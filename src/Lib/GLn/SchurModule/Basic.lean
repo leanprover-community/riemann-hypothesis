@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+public import TauCeti.RingTheory.MvPolynomial.JetPairing
 public import Lib.Speed
 
 /-!
@@ -92,8 +93,7 @@ variable {m} {h N : ℕ} {k : ℕ → ℕ}
 
 /-- The bilinear pairing of a polynomial P with a formal power series F giving P(∂)F(0), the sum
 over exponents d of d! times both d-th coefficients. -/
-def jet : MvPolynomial σ R →ₗ[R] MvPowerSeries σ R →ₗ[R] R :=
-  (basisMonomials σ R).constr ℕ fun d ↦ (d.prod fun _ j ↦ j !) • MvPowerSeries.coeff d
+def jet : MvPolynomial σ R →ₗ[R] MvPowerSeries σ R →ₗ[R] R := MvPolynomial.jetPairing
 
 /-- The bilinear form on polynomials ⟨P,Q⟩ = P(∂)Q(0), for which monomials are orthogonal and
 ⟨x^d,x^d⟩ = d!. -/
@@ -291,32 +291,20 @@ the sum of `f.coeff d * d! * F.coeff d` over the monomials `d` of `f`, where `d!
 the factorials of the exponents. -/
 @[local simp↓ low]
 lemma jet_eq_sum :
-    jet R f F = ∑ d ∈ f.support, f.coeff d * (d.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff d := by
-  simp [jet, Basis.constr_apply]
-  -- Both sides are the same sum; the factors of each term are in a different order.
-  ac_rfl
+    jet R f F = ∑ d ∈ f.support, f.coeff d * (d.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff d :=
+  MvPolynomial.jetPairing_eq_sum f F
 
 /-- The pairing of the monomial `a * X ^ α` with the power series `F` is `a * α! * F.coeff α`,
 where `α!` is the product of the factorials of the exponents. -/
 lemma jet_monomial :
-    jet R (monomial α a) F = a * (α.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff α := by
-  classical
-  aesop
+    jet R (monomial α a) F = a * (α.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff α :=
+  MvPolynomial.jetPairing_monomial α a F
 
 /-- For the pairing `jet R f F = f(∂) F (0)` of a polynomial with a power series, multiplication of
 `f` by `X i` is adjoint to the derivative of `F` in `X i`. -/
 @[local simp↓]
-lemma jet_mul_X : jet R (f * X i) F = jet R f (F.pderiv i) := by
-  -- The monomials of `f * X i` are those of `f` shifted by `X i`; compare term by term.
-  rw [jet_eq_sum, jet_eq_sum, support_mul_X, sum_map]
-  refine sum_congr rfl fun x _ ↦ ?_
-  -- At the exponent `x + single i 1`: `(x i + 1)! = (x i + 1) * (x i)!` matches the derivative.
-  rw [addRightEmbedding_apply, coeff_mul_X, F.coeff_pderiv,
-    ← mul_prod_erase' (x + Finsupp.single i 1) i _ (by simp), ← mul_prod_erase' x i _ (by simp),
-    Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.add_apply, Finsupp.single_eq_same,
-    factorial_succ]
-  push_cast
-  ring
+lemma jet_mul_X : jet R (f * X i) F = jet R f (F.pderiv i) :=
+  MvPolynomial.jetPairing_mul_X f F i
 
 /-- The Fock pairing `⟨a * X ^ α, g⟩` is `α! * a * g.coeff α`, where `α!` is the product of the
 factorials of the exponents. -/
@@ -327,9 +315,8 @@ lemma fockPairing_monomial :
   grind
 
 /-- The Fock pairing of a constant `a` with `g` is `a` times the constant term of `g`. -/
-lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g := by
-  classical
-  aesop
+lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g :=
+  MvPolynomial.jetPairing_C a (g : MvPowerSeries σ R)
 
 /-- For the Fock form, multiplication by `X i` is adjoint to the derivative in `X i`. -/
 lemma fockPairing_mul_X : fockPairing R (f * X i) g = fockPairing R f (pderiv i g) := by
@@ -651,10 +638,8 @@ lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
   exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
 
 lemma map_jet (F : MvPowerSeries σ R) :
-    φ (jet R p F) = jet S (MvPolynomial.map φ p) (MvPowerSeries.map φ F) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial d a => simp [jet_monomial, map_finsuppProd]
-  | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
+    φ (jet R p F) = jet S (MvPolynomial.map φ p) (MvPowerSeries.map φ F) :=
+  MvPolynomial.map_jetPairing φ p F
 
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
