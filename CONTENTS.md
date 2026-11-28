@@ -537,16 +537,14 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/Analytic/ZeroSymmetry` (16): Dirichlet characters and the primitive characters that induce them
 - `Lib/Analytic/PolyaVinogradov` (146): Gauss sums of primitive characters and the Pólya–Vinogradov bound
 - `Lib/Analytic/DirichletTheta` (373): Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
-- `Lib/Analytic/EntireLFunction` (123): Quadratic twists, polar functions and logarithmic derivatives of Dirichlet L-functions
+- `Lib/Analytic/EntireLFunction` (169): Quadratic twists, polar functions and entire Dirichlet L-functions
 - `Lib/Analytic/Landau` (179): Landau's lemma
 - `Lib/Analytic/QuadraticTwist` (620): A prime `d` in a class whose quadratic twists have no zero in a box
 - `Lib/Analytic/Primes` (333): Primes congruent to `1` modulo `M ^ k` with logarithm in a prescribed window
 
 **PrimeNumberTheorem**: The prime number theorem in progressions
 
-- `Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth` (293): Growth of Dirichlet L-functions near the line `re s = 1`
 - `Lib/Analytic/PrimeNumberTheorem/Tauberian` (291): A Tauberian theorem with a power of the logarithm
-- `Lib/Analytic/PrimeNumberTheorem/ZeroFreeRegion` (150): A zero-free region for Dirichlet L-functions
 
 ### CM: Complex multiplication
 
