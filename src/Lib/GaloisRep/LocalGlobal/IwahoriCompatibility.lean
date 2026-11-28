@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Module.CharacterModule
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -314,7 +315,9 @@ lemma exists_char_trivial_of_prime_dvd_index {G : Type} [CommGroup G] (D : Subgr
   -- The dual of `G ⧸ D` has as many elements as `G ⧸ D`, so it has an element `ψ` of order `p`.
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨ψ, hψ⟩ :=
-    exists_prime_addOrderOf_dvd_card' (G := Additive (G ⧸ D) →+ QZ) p (by rwa [card_hom_QZ])
+    exists_prime_addOrderOf_dvd_card' (G := Additive (G ⧸ D) →+ QZ) p (by
+      change p ∣ Nat.card (CharacterModule (Additive (G ⧸ D)))
+      rwa [TauCeti.natCard_characterModule])
   obtain ⟨hψp, ⟨x₀⟩, hψ₀⟩ : (∀ a : G ⧸ D, p • ψ (Additive.ofMul a) = 0) ∧
       ∃ a : G ⧸ D, ψ (Additive.ofMul a) ≠ 0 := by
     simpa [addOrderOf_eq_prime_iff, DFunLike.ext_iff] using hψ

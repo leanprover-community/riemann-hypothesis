@@ -1,6 +1,7 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.Module.CharacterModule
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.Chebotarev
@@ -459,7 +460,8 @@ lemma card_relations_ge (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
       Nat.card_congr (Equiv.subtypeEquivRight fun n ↦ by
         simp [pair, Z, pairingAnnihilator, ← SetLike.mem_coe, AddSubgroup.coe_copy])
     rw [ann_eq, card_pairingAnnihilator_mul_card pair (.refl _) Z]
-    simp [Nat.card_pi]
+    have h_card : Nat.card (M →+ QZ) = Nat.card M := TauCeti.natCard_characterModule M
+    simp [Nat.card_pi, h_card]
   have Z_le : Nat.card Z * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card M ^ (card ι + 1) * loc := card_mul_pow_le hu hA L hL hcM s h_few hS
   refine Nat.le_of_mul_le_mul_left ?_ (pow_pos (Nat.card_pos (α := M)) (card ι))
