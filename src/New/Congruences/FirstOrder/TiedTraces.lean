@@ -614,10 +614,16 @@ lemma weightedSum_indDet_mul_tameTrace (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
   let B : D.formsOfLevel Q.place →ₗ[ℂ] V.forms κ :=
     (formsOfLevel _).subtype ∘ₗ (D.placeRep Q j P.diamond - 1).val
   -- It suffices to compare the traces on eigenvectors, where `γ` acts as the diamond element.
+  have dict (x : D.Eigensystem Q.place) (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ)
+      (z : D.formsOfLevel Q.place) (hz : (z : V.forms κ) ∈ (x : Isotypic V κ).val)
+      (hz_eigen : ∀ k : GL (Fin (card n)) (ResField (Q.place j)),
+        (D.placeRep Q j k).val z = ψ (P.indDet k).toAdd • z) :
+      ιℓ.symm ((tameTrace Q hN j p g).val x) • (z : V.forms κ) =
+        ιℓ.symm ((traceElement hN p (Q.frobData j).frob g : D.heckeAlgebra Q.place).val x) • B z :=
+    tameTrace_smul_eq_diamond_sub_one hQ hN ha P p g ψ hz hz_eigen
   exact weightedSum_mul_heckeAction_eq_of_eigen Q (shift := 0) (root := 0) (B := B) placeRep_mem
     (fun _ ↦ rfl) (f := fun s ↦ (f s : ℂ))
-    (fun _ ψ _ hz hz_eigen _ ↦
-      tameTrace_smul_eq_diamond_sub_one hQ hN ha P p g ψ hz hz_eigen) (by simp)
+    (fun x ψ z hz hz_eigen _ ↦ dict x ψ z hz hz_eigen) (by simp)
 
 /-- Let the auxiliary places be off the base level (`hQ`), and let `N x` be the twist of `x.galRep`
 by `a`, which is `1` at the tame generator at `w` (`hN`, `ha`). The norm over `GL_n(𝔽_w)` at
@@ -710,10 +716,16 @@ lemma map_aevalHecke_valMinAbs_mul_tameTrace (hQ : ∀ j : J, D.IsOffLevel (ℓ 
     residueRep_mem_localOperators hQ _
   let U : D.formsOfLevel Q.place →ₗ[ℂ] V.forms κ :=
     LinearMap.domRestrict (aevalHecke V κ P a p) _
+  have dict (x : D.Eigensystem Q.place) (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ)
+      (z : D.formsOfLevel Q.place) (hz : (z : V.forms κ) ∈ (x : Isotypic V κ).val)
+      (hz_eigen : ∀ k : residueLineStabilizer (ResField (Q.place j)) (card n),
+        (D.lineRep Q j k).val z = ψ (P.indLine k).toAdd • z)
+      (hψ : ψ ((card n)! : ZMod (ℓ ^ ν)) ≠ 1) :
+      ιℓ.symm ((tameTrace Q hN j p g).val x) • (z : V.forms κ) =
+        ιℓ.symm ((tameTrace Q hN j 1 g).val x) • U z :=
+    tameTrace_smul_eq_aevalHecke hQ hN ha P p g hψ hz hz_eigen
   exact weightedSum_mul_heckeAction_eq_of_eigen Q (shift := ((card n)! : ZMod (ℓ ^ ν))) (root := 1)
-    (B := U) lineRep_mem (hB _) (f := fun s ↦ (f s : ℂ))
-    (fun _ _ _ hz hz_eigen hψ ↦ tameTrace_smul_eq_aevalHecke hQ hN ha P p g hψ hz hz_eigen)
-    (by simp)
+    (B := U) lineRep_mem (hB _) (f := fun s ↦ (f s : ℂ)) dict (by simp)
 
 omit [V.IsStd] [WeilData E] in
 /-- Let the auxiliary places be off the base level (`hQ`), let `P` be a local choice at
