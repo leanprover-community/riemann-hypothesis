@@ -43,6 +43,50 @@ lemma re_star_dotProduct_self_le {κ : Type} [Fintype κ] {y : κ → ℂ} {R : 
         exact h_le i
     _ = card κ * R ^ 2 := by simp
 
+/-- Polar-coordinates disintegration step for `exists_isDisintegration_le_sphereDensity`:
+integrating `f (y* y, y)` over `ℂ^κ` equals iterating the weighted sphere kernel over the skew
+axis via the substitution `r = 2 t`. -/
+private lemma lintegral_sphereDisintegration {κ : Type} [Fintype κ] [DecidableEq κ] (i₀ : κ)
+    {l : Kernel (skewAdjoint ℂ) (κ → ℂ)} [IsSFiniteKernel l]
+    {mass : ℝ → ENNReal}
+    (h_form : ∀ {r : ℝ}, 0 ≤ r → ∀ h : U (1 : Matrix κ κ ℂ),
+      star (h.val.val *ᵥ √r • Pi.single i₀ 1) ⬝ᵥ
+        (1 : Matrix κ κ ℂ) *ᵥ (h.val.val *ᵥ √r • Pi.single i₀ 1) = r)
+    (h_meas : Measurable mass)
+    (h_zero : ∀ {r : ℝ}, r ≤ 0 → mass r = 0)
+    (h_mass : ∀ {r : ℝ}, 0 < r → mass r = ENNReal.ofReal (sphereDensity (card κ) r))
+    (h_lintegral : ∀ (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal}, Measurable F →
+      ∫⁻ x : κ → ℂ, F x ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β =
+        mass (2 * β.val.im) *
+          ∫⁻ h : U (1 : Matrix κ κ ℂ), F (h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1))
+    {f : ℂ × (κ → ℂ) → ENNReal} (hf : Measurable f) :
+    ∫⁻ y : κ → ℂ, f (star y ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ y, y) =
+      ∫⁻ β : skewAdjoint ℂ,
+        ∫⁻ y : κ → ℂ, f (complexPlace.skewUnit⁻¹.val * β.val, y)
+          ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β ∂complexPlace.skewMeasure := by
+  let point (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ := h.val.val *ᵥ √r • Pi.single i₀ 1
+  let rhs (r : ℝ) : ENNReal := mass r * ∫⁻ h : U (1 : Matrix κ κ ℂ), f (r, point r h)
+  have h_im (t : ℝ) : ((t : ℂ) * Complex.I).im = t := by simp
+  have h_level (t : ℝ) : complexPlace.skewUnit⁻¹.val * (t * Complex.I) = (2 * t : ℝ) := by
+    simp [field]
+  simp (disch := fun_prop) only [h_lintegral]
+  rw [lintegral_eq_polar i₀ (by fun_prop), ← lintegral_indicator measurableSet_Ioi,
+    complexPlace_skewMeasure, lintegral_map (by fun_prop) (by fun_prop)]
+  simp_rw [h_im, h_level]
+  change _ = ∫⁻ t : ℝ, rhs ((2 : ℝ) • t)
+  rw [Measure.lintegral_comp_smul volume rhs two_ne_zero,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr fun r ↦ ?_
+  obtain hr | hr := le_or_gt r 0
+  · simp [rhs, indicator_of_notMem (notMem_Ioi.2 hr), h_zero hr]
+  · have h_half : ENNReal.ofReal |((2 : ℝ) ^ Module.finrank ℝ ℝ)⁻¹| * mass r =
+        .ofReal (sphereDensity (card κ) r / 2) := by
+      rw [h_mass hr, ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, div_eq_mul_inv,
+        mul_comm (ENNReal.ofReal (sphereDensity (card κ) r)) 2⁻¹]
+      simp
+    simp only [rhs, indicator_of_mem (mem_Ioi.2 hr), ← mul_assoc, h_half]
+    exact congrArg _ (lintegral_congr fun h ↦ by rw [h_form hr.le h])
+
 /-- Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
 standard form y ↦ y* y into an s-finite kernel l from the skew (purely imaginary) numbers β to ℂ^κ:
 the integral of f (y* y, y) over the volume is the iterated integral of f (-2 i β, y) against l β
@@ -92,27 +136,8 @@ theorem exists_isDisintegration_le_sphereDensity {κ : Type} [Fintype κ] [Decid
     exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
       fun β h _ ↦ mem_univ h
   · -- polar coordinates, then the substitution `r = 2 t`
-    let rhs (r : ℝ) : ENNReal := mass r * ∫⁻ h : U (1 : Matrix κ κ ℂ), f (r, point r h)
-    have h_im (t : ℝ) : ((t : ℂ) * Complex.I).im = t := by simp
-    have h_level (t : ℝ) : complexPlace.skewUnit⁻¹.val * (t * Complex.I) = (2 * t : ℝ) := by
-      simp [field]
-    simp (disch := fun_prop) only [h_lintegral]
-    rw [lintegral_eq_polar i₀ (by fun_prop), ← lintegral_indicator measurableSet_Ioi,
-      complexPlace_skewMeasure, lintegral_map (by fun_prop) (by fun_prop)]
-    simp_rw [h_im, h_level]
-    change _ = ∫⁻ t : ℝ, rhs ((2 : ℝ) • t)
-    rw [Measure.lintegral_comp_smul volume rhs two_ne_zero,
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_congr fun r ↦ ?_
-    obtain hr | hr := le_or_gt r 0
-    · simp [rhs, indicator_of_notMem (notMem_Ioi.2 hr), h_zero hr]
-    · have h_half : ENNReal.ofReal |((2 : ℝ) ^ Module.finrank ℝ ℝ)⁻¹| * mass r =
-          .ofReal (sphereDensity (card κ) r / 2) := by
-        rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, div_eq_mul_inv,
-          mul_comm (ENNReal.ofReal (sphereDensity (card κ) r)) 2⁻¹]
-        simp [mass, posPart_eq_self.2 hr.le]
-      simp only [rhs, indicator_of_mem (mem_Ioi.2 hr), ← mul_assoc, h_half]
-      exact congrArg _ (lintegral_congr fun h ↦ by rw [h_form hr.le h])
+    exact lintegral_sphereDisintegration i₀ h_form (by fun_prop) h_zero
+      (fun hr ↦ by simp [mass, posPart_eq_self.2 hr.le]) h_lintegral hf
   · -- if the box meets the sphere of squared radius `2 * β.val.im`, that is at most `card κ * R²`
     rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
       smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
