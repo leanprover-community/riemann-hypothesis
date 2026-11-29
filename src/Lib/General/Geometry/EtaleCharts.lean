@@ -90,6 +90,7 @@ structure HodgeTest where
 attribute [instance] HodgeTest.fintypeIndex HodgeTest.linearOrderIndex
 
 /-- Affine d-space: the functor A ↦ A^d on k-algebras. -/
+/-- Field-locus helper in `EtaleCharts`. -/
 def affineSpace : CommAlg k ⥤ Type 1 where
   obj A := ULift (Fin d → A)
   map f := ↾fun v ↦ ⟨f ∘ v.down⟩
