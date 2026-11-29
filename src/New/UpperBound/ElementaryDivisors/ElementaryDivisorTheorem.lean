@@ -123,6 +123,8 @@ variable (X) in
 def valuedIn (C : Submodule O (I → O)) : Submodule O (X × I → O) :=
   ⨅ x : X, C.comap (LinearMap.funLeft O O (Prod.mk x))
 
+/-- Membership of `φ` in `valuedIn X C` holds iff `fun i ↦ φ (x, i)` lies in
+`C` for every `x : X`. -/
 lemma mem_valuedIn {C : Submodule O (I → O)} {φ : X × I → O} :
     φ ∈ valuedIn X C ↔ ∀ x : X, (fun i : I ↦ φ (x, i)) ∈ C := mem_iInf _
 
