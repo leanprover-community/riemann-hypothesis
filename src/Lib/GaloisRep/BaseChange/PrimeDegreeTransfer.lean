@@ -706,6 +706,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   have X'_off (x : X') : x.val ∉ (placesAbove E' Z).conjClosure := by
     simpa using x.property.right.left
   have X'_max (x : X') : maxCompactAt n x.val ≤ 𝓛 := x.property.right.right
+  -- Lift a split place `u` above `X` into `X'` via `isStepUnramifiedAt`.
   let above (u : FinPlace E') (hu : u.below E ∈ X) : X' :=
     ⟨u, ne_of_apply_ne (FinPlace.below E) (by simpa only [below_star] using hu.2.1), hu.1,
       h_level.kf_inf_supportedOn_le (u.below E) hu.1 hu.2.2.1.isStepUnramifiedAt hu.2.2.2
