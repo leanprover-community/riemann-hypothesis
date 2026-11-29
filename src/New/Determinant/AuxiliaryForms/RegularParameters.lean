@@ -57,8 +57,7 @@ lemma boxes_le_card_mul_of_isHCParam {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} 
 `|l w i| ≤ β` for all `i`, then the power of the determinant at `w` satisfies `|e w| ≤ β`. -/
 lemma natAbs_le_of_isHCParam [Nonempty n] {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ → n → ℤ}
     (hl : IsHCParam κ e l) {β : ℕ} {w : Φ} (hβ : ∀ i : n, |l w i| ≤ β) : (e w).natAbs ≤ β := by
-  rw [← Nat.cast_le (α := ℤ), Int.natCast_natAbs]
-  exact (isHCParam_iff.mp hl w).abs_le hβ
+  rw [← Nat.cast_le (α := ℤ), Int.natCast_natAbs]; exact (isHCParam_iff.mp hl w).abs_le hβ
 
 /-- Let each `l w` be a parameter of gap `c` for the signs `s`, and let
 `e w ≤ l w i / 2 + card n / 2` for all `i` (integer divisions). Then `l` is twice the Harish-Chandra
