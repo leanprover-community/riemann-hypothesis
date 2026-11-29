@@ -81,12 +81,17 @@ let `N` be at most the number of infinite places, and let `D.m ≤ T.frobExp * N
 `a = D.a` and `θ = 1 / (m ^ 2 f)` for the numerical parameters `m = D.m`, `f = D.f` of the data, the
 size conditions `IsLargeDegree` then hold: `0 < r`, `2 r ≤ k`, `0 < θ ≤ 1`, `a ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ a`. -/
+/-- Proportion parameter `1 / (m ^ 2 * f)` passed to `FrobeniusCycle.IsLargeDegree`
+for admissible data `D`. -/
+private def largeDegreeProportion {P : Parameters} (D : Data P) : ℝ :=
+  1 / (D.m ^ 2 * D.f)
+
 theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O) (h13 : 13 ≤ T.p)
     (hp : T.p < D.x₁) (hfrobExp_pos : 0 < T.frobExp)
     (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p)
     (hN_le : N ≤ Fintype.card D.Φ) (hm_le : D.m ≤ T.frobExp * N) :
-    T.IsLargeDegree D.k D.a (D.ceilLogLifts T.p) (1 / (D.m ^ 2 * D.f)) := by
+    T.IsLargeDegree D.k D.a (D.ceilLogLifts T.p) D.largeDegreeProportion := by
   have : Fact T.p.Prime := ⟨T.prime⟩
   have hq : T.q = T.p ^ (T.frobExp * N) := (pow_mul _ _ _).symm
   have h_logX₁ : 0 < D.logX₁ := HasLogBound.pos D
@@ -118,9 +123,9 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
       exact (log_le_iff_le_exp (by positivity)).2 hp.le
     have h_pow : (D.x₁ ^ T.frobExp) ^ (3 * D.ceilLogLifts T.p) ≤ √D.b :=
       D.pow_frobExp_mul_ceilLogLifts_le_sqrt_b T hfrobExp_le h_logX₁
-    calc ((N : ℝ) * D.k * Real.log T.q / (1 / (D.m ^ 2 * D.f))) ^ 5 *
+    calc ((N : ℝ) * D.k * Real.log T.q / D.largeDegreeProportion) ^ 5 *
           (T.P : ℝ) ^ (3 * D.ceilLogLifts T.p)
-        ≤ ((N : ℝ) * D.k * (T.frobExp * N * D.logX₁) / (1 / (D.m ^ 2 * D.f))) ^ 5 * √D.b := by
+        ≤ ((N : ℝ) * D.k * (T.frobExp * N * D.logX₁) / D.largeDegreeProportion) ^ 5 * √D.b := by
           grw [h_log, T.p.cast_pow, hp, h_pow]
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
