@@ -108,11 +108,12 @@ lemma Form.integral_levelTrace_mul {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n
       J.relIndex K * ∫ x : G E s, z x * y x ∂V.quotMeasure := by
   have h_aut : V.IsAutomorphic fun x ↦ z x * y x :=
     z.property.toIsAutomorphic.map₂ y.property.toIsAutomorphic (fun a b ↦ a * b) (by fun_prop)
-  -- The integral is invariant under right translation, which fixes `y`.
+  -- Right translation by `(1, k)` preserves `V.quotMeasure` and fixes `y` because `HasLevel y K`.
   have h_term (k : K) : ∫ x, z (x * (1, (k : Gf E n))) * y x ∂V.quotMeasure =
       ∫ x, z x * y x ∂V.quotMeasure := by
     rw [← (integral_comp_mul_right (1, (k : Gf E n)) h_aut.rat_mul h_aut.continuous).1]
-    simp only [hy k k.property]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    rw [hy k k.property x]
   have h_int (k : K) : Integrable (fun x ↦ z (x * (1, (k : Gf E n))) * y x) V.quotMeasure :=
     (z.property.comp_mul_right k).memLp.integrable_mul y.property.memLp
   simp only [levelTrace_apply, Finset.sum_mul]
