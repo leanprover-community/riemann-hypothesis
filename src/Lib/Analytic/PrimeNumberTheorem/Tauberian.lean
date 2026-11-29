@@ -62,7 +62,8 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
         grw [lt_add_one (v * ε), Real.add_one_le_exp, ← Real.exp_add, Real.exp_le_exp]
         nlinarith
       have h_norm (w : ℂ) : ‖G w v‖ = v ^ k * |R v| * rexp ((1 - w.re) * v) := by
-        simp [G, abs_of_pos hv, norm_exp]
+        simp only [G, norm_mul, norm_pow, norm_neg, norm_real, Real.norm_eq_abs,
+          abs_of_pos hv, Complex.norm_exp, sub_re, one_re, ofReal_re, mul_comm]
       rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hv.le, h_norm, h_norm, add_re,
         ofReal_re, re_ofNat, le_div_iff₀ hε]
       calc v * (v ^ k * |R v| * rexp ((1 - z.re) * v)) * ε
