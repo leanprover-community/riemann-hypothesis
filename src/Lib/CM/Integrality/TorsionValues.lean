@@ -367,9 +367,8 @@ lemma translateHeight_pow_four_mul (y w : ℂ) :
     rw [← exp_natCast_mul, ← exp_add]
     simp only [hermitianForm_apply]
     ring_nf
-  simp only [translateHeight]
-  rw [mul_pow, ← norm_pow, ← map_pow, h_factor, map_mul, norm_mul, ← C.naiveHeight_two_mul,
-    mul_add 2 w y, two_mul y, ← add_assoc]
+  simp only [translateHeight, mul_pow, ← norm_pow, ← map_pow, h_factor, map_mul, norm_mul,
+    ← C.naiveHeight_two_mul, mul_add 2 w y, two_mul y, ← add_assoc]
   ring
 
 omit [PrimeSevenModEight d] in
