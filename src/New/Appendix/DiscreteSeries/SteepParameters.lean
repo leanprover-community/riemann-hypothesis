@@ -49,9 +49,11 @@ matrix. -/
 lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : Matrix X X ℂ}
     (ha : IsUnit a) :
     ∃ k ∈ unitaryGroup X ℂ, ∃ z : Matrix X X ℂ, z.PosSemidef ∧ a = k * z := by
+  -- Use the polar unitary factor and the positive semidefinite absolute value of `u`.
   obtain ⟨u, rfl⟩ := ha
+  have h_psd : (CFC.abs (u : Matrix X X ℂ)).PosSemidef := (CFC.abs_nonneg _).posSemidef
   exact ⟨u.polarUnitary, u.polarUnitary.property, CFC.abs (u : Matrix X X ℂ),
-    (CFC.abs_nonneg _).posSemidef, u.polarUnitary_mul_sqrt_star_mul.symm⟩
+    h_psd, u.polarUnitary_mul_sqrt_star_mul.symm⟩
 
 open Norms.Frobenius
 
