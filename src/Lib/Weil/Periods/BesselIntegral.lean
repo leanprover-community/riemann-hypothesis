@@ -328,7 +328,9 @@ private lemma besselRow_eq_of_ratCoordMatrix_eq_eichlerMap {q : Type*} [Fintype 
     (if l = Y.indexEquiv (.inl k.snd) then ↑(Y.genericConst : E)⁻¹ else 0) * star (b k)
   -- The row at `(j, x')` is `Y.genericConst` times
   -- `x (v j) (ȳ J) x' - (y + ς x) (v j) (x̄ J) x'`, where:
-  have h_x : x (v j) = 1 := by simp [x, (v j).property]
+  have h_x : x (v j) = 1 := by
+    simp only [x, (v j).property, Function.comp_apply,
+      Pi.single_apply, ite_true]
   have h_xJ : (star x ᵥ* V.J.map toAdele) (Y.indexEquiv (.inl x')) = 0 := by
     simp [x, Y.vecMul_J_apply, stringReversal]
   have h_yJ : (star y ᵥ* V.J.map toAdele) (Y.indexEquiv (.inl x')) = ↑(Y.genericConst : E)⁻¹ * b
