@@ -155,6 +155,12 @@ and by `ξ (star x)⁻¹` otherwise, apply `(g, h)` in the representation twiste
 by `√|u|^(2 card r + 2) / (a.spaceChar (card n) x * √|x|^(card n + 2))`, where the `+ 2` in the last
 exponent is present only when `β` is false. Here `a.spaceChar k` is the idele character attached to
 `a` in rank `k`, and `|·|` is the idele norm `ideleAbs`. -/
+/-- For any adele unit `y : (𝔸 E)ˣ`, `(Real.sqrt (ideleAbs y) : ℂ) ≠ 0`. -/
+private lemma sqrt_ideleAbs_ne_zero {E : Type} [Field E] [CMType E] [WeilData E]
+    (y : (𝔸 E)ˣ) : (Real.sqrt (ideleAbs y) : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr
+    ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+
 lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (a : AutChar E) (β : Bool)
     (ξ : 𝔸 E) (g : G E s) (c : (𝔸 E)ˣ) (h : G E t) (f : 𝒮 (W'.hom V')) :
     let x : (𝔸 E)ˣ := c * u
@@ -190,8 +196,7 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
       √(ideleAbs u) ^ (2 * card r + 2) /
         ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ (card n + 2)) := by
     have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr
-        ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+      sqrt_ideleAbs_ne_zero y
     obtain hu | hu := hu
     · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, card_unique, mul_one,
         pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv, hu,
