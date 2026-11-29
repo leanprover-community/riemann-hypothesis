@@ -247,21 +247,27 @@ lemma norm_regularL_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1
     _ ≤ 2 * (3 ^ 18 * (1 + l)) := by grw [three_lines, left_factor, right_factor]
     _ ≤ l ^ 2 := by nlinarith
 
+/-- For `l ≥ 10 ^ 10` and `‖s‖ ≤ 2 * rexp l`, every point `z` in `closedBall s (1 / l / 2)`
+satisfies `1 - 1 / l ≤ z.re` and `‖z‖ ≤ 3 * rexp l`. -/
+private lemma re_ge_and_norm_le_of_mem_closedBall {l : ℝ} (hl : 10 ^ 10 ≤ l) {s z : ℂ}
+    (h_norm : ‖s‖ ≤ 2 * rexp l) (hz : z ∈ closedBall s (1 / l / 2)) :
+    1 - 1 / l ≤ z.re ∧ ‖z‖ ≤ 3 * rexp l :=
+  ⟨by linarith [mem_closedBall_iff_norm.mp hz, neg_le_of_abs_le (abs_re_le_norm (z - s)),
+      sub_re z s],
+    by linarith [mem_closedBall_iff_norm.mp hz, norm_le_norm_sub_add z s, add_one_le_exp l]⟩
+
 /-- Cauchy's estimate: if `l ≥ 10¹⁰` and the modulus `N` is at most `e^l`, then `|𝖿_χ'(s)| ≤ 2 l³`
 for `re s ≥ 1 - 1 / (2 l)` and `|s| ≤ 2 e^l`. Here `𝖿_χ` (`regularL χ`) is `L(s, χ)`, times
 `(s - 1) / s` if `χ` is principal. -/
 lemma norm_deriv_regularL_le (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1 / l / 2 ≤ s.re)
     (h_norm : ‖s‖ ≤ 2 * rexp l) : ‖deriv (regularL χ) s‖ ≤ 2 * l ^ 3 := by
-  have inv_le : 1 / l ≤ 1 / 6 := one_div_le_one_div_of_le (by norm_num) (by linarith)
-  have disc {z : ℂ} (hz : z ∈ closedBall s (1 / l / 2)) : 1 - 1 / l ≤ z.re ∧ ‖z‖ ≤ 3 * rexp l :=
-    ⟨by linarith [mem_closedBall_iff_norm.mp hz, neg_le_of_abs_le (abs_re_le_norm (z - s)),
-        sub_re z s],
-      by linarith [mem_closedBall_iff_norm.mp hz, norm_le_norm_sub_add z s, add_one_le_exp l]⟩
+  have h_ball : ∀ {z : ℂ}, z ∈ closedBall s (1 / l / 2) → 1 - 1 / l ≤ z.re ∧ ‖z‖ ≤ 3 * rexp l :=
+    fun hz ↦ re_ge_and_norm_le_of_mem_closedBall hl h_norm hz
   refine ((norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
     (DifferentiableOn.diffContOnCl_ball (fun _ hz ↦ (differentiableAt_regularL χ
-      (by linarith [(disc hz).1])).differentiableWithinAt) subset_rfl)
-    fun _ hz ↦ norm_regularL_le_sq χ hl hN (disc (sphere_subset_closedBall hz)).1
-      (disc (sphere_subset_closedBall hz)).2 : _ ≤ l ^ 2 / (1 / l / 2))).trans_eq (by field)
+      (by linarith [(h_ball hz).1])).differentiableWithinAt) subset_rfl)
+    fun _ hz ↦ norm_regularL_le_sq χ hl hN (h_ball (sphere_subset_closedBall hz)).1
+      (h_ball (sphere_subset_closedBall hz)).2 : _ ≤ l ^ 2 / (1 / l / 2))).trans_eq (by field)
 
 end New
 
