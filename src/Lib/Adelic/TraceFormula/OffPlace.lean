@@ -77,6 +77,10 @@ the components of `a` at `v` and its conjugate and deepening the level to
 `K ⊓ J.comap (Gf.atPlace v)` gives the function of `a` of level `K`, cut off outside the points
 with component at `v` in `J`. Here `convIndicator` sends a group algebra element to its
 convolution with the characteristic function of the level. -/
+/-- For a split place `v`, `maxCompactAt n v ≤ K`, `a` in the span of
+elements integral at `v`, and `K' = K ⊓ J.comap (Gf.atPlace v)`,
+`convIndicator` on `mapDomain (offPlace hv) a` equals `convIndicator`
+of `a` at level `K` when `g.atPlace v ∈ J` and `0` otherwise. -/
 lemma convIndicator_mapDomain_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
     {hK_compact : IsCompact (K : Set (Gf E n))}
     {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
@@ -107,6 +111,11 @@ let `a` be a combination (`spanOn`) of elements that are integral at `v` (compon
 `a ⋆ 1_K` (`convIndicator`) is cuspidal at `w` (its sums of translates over the cosets of each
 unipotent radical at `w` vanish), then so is the function of level `K ⊓ J.comap (Gf.atPlace v)`
 of `a` with the components at `v` and its conjugate removed (`offPlace`). -/
+/-- Under the hypotheses of `convIndicator_mapDomain_offPlace`, if
+`convIndicator` of `a` at level `K` is cuspidal at a split place `w`
+distinct from `v` and `star v`, then `convIndicator` of
+`mapDomain (offPlace hv) a` at level `K ⊓ J.comap (Gf.atPlace v)` is
+cuspidal at `w`. -/
 lemma IsCuspidalAt.convIndicator_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
     {hK_compact : IsCompact (K : Set (Gf E n))}
     {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
