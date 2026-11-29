@@ -592,7 +592,7 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
     {M : ℝ≥0∞} (hM : M ≠ ⊤) (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) :
     ∃ y : levelSpace (V.formRep e) K.toSubgroup,
       (y.val : G E s → ℂ) = fun g : G E s ↦ ∑' i : ι, realConv e (W i) g := by
-  -- The series is the convolution with `e` of the bounded sum of the `W i`.
+  -- Bound the pointwise series norm at `g` via `toReal_mono` and `eNorm_tsum_le_tsum_eNorm`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
   -- Convolve term by term: the kernel is integrable and the sum of the norms is at most `M`.
