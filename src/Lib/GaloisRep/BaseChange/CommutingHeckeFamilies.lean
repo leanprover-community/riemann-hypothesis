@@ -296,8 +296,8 @@ lemma IsOperatorOf.heckeFun_mul {φ : G → ℂ} {a : G' →* G}
       (f = fun g : G ↦ cosetFn K b g) ∧ ∀ v : ↥(levelSpace π K), T v = π.asAlgebraHom b v := hTf
   -- The new element of the group ring is the Hecke sum `∑ q, F q • a q` times `b`.
   refine ⟨(∑ q ∈ hF.toFinset, .single (a q.out) (F q.out)) * b, ?_, fun v ↦ ?_⟩
-  · simp [hφ, hf, hF, cosetFn, funext_iff, leftTranslation, heckeFun_eq_sum_toFinset]
-  · simp [hT, hF, heckeFun_eq_sum_toFinset]
+  · simp only [hφ, hf, hF, cosetFn, funext_iff, leftTranslation, heckeFun_eq_sum_toFinset]
+  · simp only [hT, hF, heckeFun_eq_sum_toFinset]
 
 end HeckeOperatorOfFunction
 
