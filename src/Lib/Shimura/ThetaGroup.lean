@@ -402,6 +402,15 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- For a family of additive characters `c : H → AddChar H R` satisfying
+`c s (-t) = c t s`, `c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t)`
+for all `s t : H`. -/
+private lemma mul_addChar_relation_of_neg_eq_swap {H : Type*} [AddCommGroup H]
+    {R : Type*} [CommRing R] {c : H → AddChar H R}
+    (hc_swap : ∀ s t : H, c s (-t) = c t s) (s t : H) :
+    c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
+  grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -485,8 +494,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     refine LinearMap.ext_on_range h_span ?_
     -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
     have h_coeff (t : H) :
-        c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
-      grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
+        c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) :=
+      mul_addChar_relation_of_neg_eq_swap h.neg_eq_swap s t
     simp [U_coord, smul_smul, h_coeff]
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
