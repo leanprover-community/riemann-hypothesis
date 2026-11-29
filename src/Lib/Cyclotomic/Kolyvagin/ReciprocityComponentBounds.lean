@@ -425,6 +425,20 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Combine `(u.val.val ^ e * ψ u.val.val : O) • u.val.val • y` into
+`(cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y` when `κ` is `l`-torsion. -/
+private lemma smul_pow_dirichlet_of_tors
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M} (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * l))ˣ, cyclotomicCharMod Ω (N * l) (σ u) = u)
+    (u : (ZMod (N * l))ˣ) (y : M) :
+    (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y =
+      (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y := by
+  have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
+  rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
+    cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -505,9 +519,8 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
         hτ.sub_nsmul_mem_principalUnits unit
     rw [b.equivFun.symm_apply_eq.2 (funext coord)]
     calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
-        = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
-          rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
-            cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
+        = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val :=
+          smul_pow_dirichlet_of_tors hκ_tors hσ u y.val
       _ = κ τ := by simp [y, ↓κ_conj, smul_smul]
   -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords` this
   -- makes `κ τ` killed by a unit.
