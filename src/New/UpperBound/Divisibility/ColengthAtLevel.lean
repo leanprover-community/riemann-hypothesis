@@ -116,8 +116,8 @@ lemma exists_mul_dualPointN_mem_integralAbove (c : Gf D.E (D.X 0)) :
       (D.diagPoint 0 D.nonInducedPlaces)⁻¹ * (stdEmbFin γ * c * D.diagPointN 0) ∈
         integralAbove (D.X 0) D.N := by
   convert exists_mul_mem_integralAbove D.N (c * D.dualPointN 0)
-    (D.diagPoint 0 D.nonInducedPlaces)⁻¹ using 2
-  simp [mul_assoc]
+    (D.diagPoint 0 D.nonInducedPlaces)⁻¹ using 2 <;>
+    simp only [mul_assoc]
 
 /-- Let `𝒜^L` and `𝒜^∨` be the modules of source forms `φ` integral at `δ_0 = D.diagPointN 0` and at
 `δ_0^∨ = D.dualPointN 0`. The colength (`ColengthDvd`) of `𝒜^L` in `𝒜^∨` divides `N ^ l`, with
