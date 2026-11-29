@@ -74,6 +74,7 @@ lemma relFreeAb.isCohomEquiv_iff_subsingleton_rel (U : Subfunctor V) :
 
 variable (v : V'' ⟶ V') (u : V' ⟶ V) (h : U'' ≤ U'.preimage v) (h' : U' ≤ U.preimage u)
 
+/-- `mk U x = 0` holds whenever `x ∈ U A`. -/
 lemma relFreeAb.mk_eq_zero {A : C} {x : V.obj A} (hx : x ∈ U A) : mk U x = 0 :=
   (eq_zero_iff _).2 ⟨of ⟨x, hx⟩, rfl⟩
 
@@ -295,8 +296,10 @@ namespace relFreeAb
 def map : relFreeAb U' ⟶ relFreeAb U :=
   abCoker.desc (freeAb.map u ≫ π U) (freeAb.hom_ext fun A x ↦ mk_eq_zero (U := U) (h' A x.property))
 
+/-- `π U' ≫ map u h' = freeAb.map u ≫ π U`. -/
 lemma π_map : π U' ≫ map u h' = freeAb.map u ≫ π U := rfl
 
+/-- `map v h ≫ map u h' = map (v ≫ u) (by tauto)`. -/
 @[simp]
 lemma map_comp_map : map v h ≫ map u h' = map (v ≫ u) (by tauto) := hom_ext
 
