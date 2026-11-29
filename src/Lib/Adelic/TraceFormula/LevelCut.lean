@@ -185,11 +185,9 @@ the component at `w`. -/
 lemma commute_offAction_localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
     (a : levelAlgebra (offRep hw ρ) K) (u : levelAlgebra (localRep hw ρ) J) :
     Commute (offAction hw ρ hK hJ a) (localAction hw ρ hK hJ u) := by
-  have h_comm : Commute ((offRep hw ρ).asAlgebraHom a) ((localRep hw ρ).asAlgebraHom u) :=
-    Representation.commute_asAlgebraHom_of_forall_commute _
-        (fun x ↦ (commute_localRep_offRep hw ρ x a).symm) u
   ext y
-  simpa [coe_offAction_apply, coe_localAction_apply] using LinearMap.congr_fun h_comm.eq y
+  simp only [Commute, SemiconjBy, mul_apply_eq_comp, coe_offAction_apply, coe_localAction_apply]
+  exact (commute_localRep_offRep hw ρ u.val a.val y.val).symm
 
 /-- Let `a` map the vectors fixed by the part of `K` off `w` to themselves, and `u` those fixed by
 `J` at `w`. On the cut level, the operator of `a` times that of `u` is the action of the product of
