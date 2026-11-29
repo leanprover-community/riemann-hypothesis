@@ -114,8 +114,8 @@ def π₁ : Z1 A.ρ →ₗ[R] A.H 1 where
   map_smul' r z := by
     change @Eq (continuousCohomology 1 A.toTopRep : Type) (A.classMap (r • z))
       ((TauCeti.ContinuousCohomology.coeffMap (A.smulMor r) 1).hom (A.classMap z))
-    simp only [classMap, AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom]
-    rw [explicitH1AddEquivContinuousCohomology_coeffMap]
+    simp only [classMap, AddMonoidHom.coe_comp, Function.comp_apply,
+      AddEquiv.coe_toAddMonoidHom, explicitH1AddEquivContinuousCohomology_coeffMap]
     refine congrArg _ ?_
     simp only [H1pi, QuotientAddGroup.mk'_apply, explicitCoeff1_mk]
     refine congrArg _ (Subtype.ext ?_)
