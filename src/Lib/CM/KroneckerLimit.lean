@@ -98,7 +98,7 @@ lemma New.kronecker_limit (L : PeriodPair) (k : ℝ) (hk : 0 < k) :
     Function.update_of_ne hs.ne' _ _
   have hF_one : F 1 = π * k := Function.update_self _ _ _
   refine ⟨F, hF_one, ?_, fun s hs ↦ e.hasSum_iff.1 ?_⟩
-  · -- the slope of `F` at `1` is `k ^ s (E s - π / (s - 1)) + π (k ^ s - k) / (s - 1)`
+  · -- Combine the `k ^ s` factor derivative and `slope (fun s ↦ k ^ s) 1` limit at `1`.
     have hk_deriv : HasDerivAt (fun s : ℝ ↦ k ^ s) (Real.log k * 1 * k ^ (1 : ℝ)) 1 :=
       (hasDerivAt_id (1 : ℝ)).const_rpow hk
     have h_lim := ((hk_deriv.continuousAt.continuousWithinAt (s := Ioi 1)).tendsto.mul
