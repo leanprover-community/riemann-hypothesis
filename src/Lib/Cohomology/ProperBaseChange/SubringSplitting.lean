@@ -56,6 +56,8 @@ def absIntegrallyClosedSubrings : Set (Subring K) :=
 lemma absIntegrallyClosedSubrings.range_le {γ : D →+* K} (B : absIntegrallyClosedSubrings γ) :
   γ.range ≤ B.val := B.prop.1
 
+/-- Any subring `B` in `absIntegrallyClosedSubrings γ` is absolutely integrally
+closed. -/
 lemma absIntegrallyClosedSubrings.isAbsIntegrallyClosed {γ : D →+* K}
     (B : absIntegrallyClosedSubrings γ) : IsAbsIntegrallyClosed B.val := B.prop.2
 
