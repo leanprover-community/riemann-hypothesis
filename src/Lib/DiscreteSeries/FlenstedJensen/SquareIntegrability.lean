@@ -150,6 +150,8 @@ theorem norm_det_blockDiagPart (σ : ℤˣ) (g : USign ε) :
         h_block (¬ε · = σ) (by simp +contextual [Int.units_ne_iff_eq_neg])]
     _ = ‖principalMinor g (ε · = σ)‖ ^ 2 := by simp [principalMinor_compl, sq]
 
+/-- For `g : USign ε` and `σ : ℤˣ`, the principal minor `principalMinor g (ε · = σ)`
+is nonzero. -/
 @[simp]
 theorem U.principalMinor_sign_ne_zero (σ : ℤˣ) (g : USign ε) : principalMinor g (ε · = σ) ≠ 0 := by
   -- if the minor vanished, so would the determinant of the invertible matrix `blockDiagPart ε g`
