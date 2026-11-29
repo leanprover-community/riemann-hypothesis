@@ -136,6 +136,7 @@ noncomputable def modKernelScale (L N : Type) [Fintype L] [Fintype N] {P : Param
 
 variable (L N) in
 omit [DecidableEq L] [DecidableEq N] in
+/-- The scaling factor `modKernelScale L N D d` is nonzero. -/
 lemma modKernelScale_ne_zero {P : Parameters} (D : Data P) (d : ℕ) :
     modKernelScale L N D d ≠ 0 := by
   simp [modKernelScale, NeZero.ne]
