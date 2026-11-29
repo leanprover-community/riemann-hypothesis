@@ -137,6 +137,7 @@ variable (O : Type*) {Γ : Type*} {K Ω : outParam Type*} [Group Γ] [Field K] [
   {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω']
   {φ : Γ' → Γ} {j : Ω →+* Ω'} {A' : ValuationSubring Ω'} {q' : ℕ}
 
+/-- Any Frobenius element for `q` at `A` lies in the decomposition group `decompGroup Γ A`. -/
 lemma IsFrob.mem_decompGroup (h : IsFrob A q σ) : σ ∈ decompGroup Γ A := h.left
 
 /-- A Frobenius element for `q` sends each `x` of `A` to `x ^ q` modulo the maximal ideal of `A`. -/
@@ -144,20 +145,25 @@ lemma IsFrob.valuation_sub_pow_lt_one (h : IsFrob A q σ) {x : Ω} (hx : A.valua
     A.valuation (σ • x - x ^ q) < 1 :=
   h.right x hx
 
+/-- `σ ∈ decompGroup Γ A` holds iff `σ • x ∈ A ↔ x ∈ A` for all `x : Ω`. -/
 lemma mem_decompGroup_iff : σ ∈ decompGroup Γ A ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A :=
   ext'_iff.trans mem_stabilizer_set
 
+/-- If `σ ∈ decompGroup Γ A`, then `g * σ * g⁻¹ ∈ decompGroup Γ (g • A)`. -/
 lemma conj_mem_decompGroup_smul (hσ : σ ∈ decompGroup Γ A) :
     g * σ * g⁻¹ ∈ decompGroup Γ (g • A) := by
   simp [mem_stabilizer_iff, mul_smul, mem_stabilizer_iff.mp hσ]
 
+/-- The valuation of `comap A' j` is equivalent to the pulled-back valuation of `A'`. -/
 lemma isEquiv_comap : (comap A' j).valuation.IsEquiv (A'.valuation.comap j) :=
   Valuation.isEquiv_of_val_le_one fun {x} ↦ by
     rw [valuation_le_one_iff, mem_comap, Valuation.comap_apply, valuation_le_one_iff]
 
+/-- For `x : Ω`, `(comap A' j) x < 1` holds iff `A' (j x) < 1`. -/
 lemma comap_apply_lt_one_iff {x : Ω} : (comap A' j) x < 1 ↔ A' (j x) < 1 :=
   isEquiv_comap.lt_one_iff_lt_one
 
+/-- For `g : Γ` and `x : Ω`, `(g • A) (g • x) < 1` holds iff `A x < 1`. -/
 lemma smul_apply_smul_lt_one_iff (g : Γ) {x : Ω} : (g • A) (g • x) < 1 ↔ A x < 1 := by
   rw [pointwise_smul_eq_comap, comap_apply_lt_one_iff]
   simp
