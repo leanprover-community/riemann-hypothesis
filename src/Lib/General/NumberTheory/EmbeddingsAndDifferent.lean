@@ -88,6 +88,8 @@ lemma dvd_differentIdeal_of_mem_sq {P : Ideal (𝓞 L)} {p : ℕ} [Fact p.Prime]
 /-- The number of infinite places of the number field `K`. -/
 noncomputable abbrev Core.numInfPlaces : ℕ := card (InfinitePlace K)
 
+/-- For a totally complex number field `K`, its degree over `ℚ` equals
+twice the number of infinite places. -/
 lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
     finrank ℚ K = 2 * Core.numInfPlaces K := by simp [← sum_mult_eq, mul_comm]
 
@@ -244,6 +246,8 @@ open NumberField Polynomial ComplexEmbedding InfinitePlace Finset IsTotallyCompl
 
 namespace New.Variety
 
+/-- Over a totally complex field `E`, the conjugate of a complex embedding
+differs from the embedding itself. -/
 @[simp, grind .]
 lemma conjugate_ne_self {E : Type*} [Field E] [IsTotallyComplex E] (σ : E →+* ℂ) :
     conjugate σ ≠ σ :=
