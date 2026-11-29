@@ -224,6 +224,7 @@ lemma dim_simClassOf : (simClassOf g).dim = finrank k V :=
   SimClass.dim_mk (k := k) _
 
 @[simp]
+/-- The characteristic polynomial of `simClassOf g` equals `g.charpoly`. -/
 lemma charpoly_simClassOf : (simClassOf g).charpoly = g.charpoly :=
   charpoly_conj (finBasis k V).equivFun g
 
@@ -262,18 +263,24 @@ lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.d
     rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
 
 @[simp]
+/-- Evaluating `f + h` at `c` equals `f c + h c`. -/
 lemma Hall.add_apply (c : SimClass k) : (f + h) c = f c + h c := rfl
 
 @[simp]
+/-- Evaluating `(0 : Hall k)` at `c` yields `0`. -/
 lemma Hall.zero_apply (c : SimClass k) : (0 : Hall k) c = 0 := rfl
 
 @[simp]
+/-- Evaluating `-f` at `c` equals `-f c`. -/
 theorem Hall.neg_apply (c : SimClass k) : (-f) c = -f c := rfl
 
 @[simp]
+/-- Evaluating `a • f` at `c` equals `a * f c`. -/
 lemma Hall.smul_apply (a : ℂ) (c : SimClass k) : (a • f) c = a * f c := rfl
 
 @[simp]
+/-- Evaluating `(1 : Hall k)` at `c` gives `1` when `c.dim = 0` and `0`
+otherwise. -/
 lemma Hall.one_apply (c : SimClass k) : (1 : Hall k) c = if c.dim = 0 then 1 else 0 := rfl
 
 /-- The block triangular endomorphism `(w, v) ↦ (b w, x w + a v)` of `V' × V`. -/
@@ -952,6 +959,7 @@ lemma eq_simClassOf_zero_of_dim_eq_zero (h_dim : o.dim = 0) :
   exact simClassOf_eq_of_equiv (.funCongrLeft k k (finCongr h_dim.symm)) (by subsingleton)
 
 @[simp]
+/-- When `o.dim = 0`, evaluating `F * H` at `o` equals `F o * H o`. -/
 lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
   -- In size zero an average has one term, so `rankInner_mul_eq_sum_skew` against `1` is the
   -- conjugate of the claim.
