@@ -292,10 +292,8 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
   calc classSum Γ K' F = ∑ᶠ q, weight q • value (π q) := by
         rw [classSum, ← finsum_comp_equiv fineEquiv]
         refine finsum_congr fun q ↦ ?_
-        have hq : fineEquiv q = orbitEquiv L₀ (mk Γ L₀ (q.out * a)) := by
-          conv_lhs => rw [← out_eq' q]
-          simp only [fineEquiv, Equiv.trans_apply, quotientConjRight_apply_mk, L₀]
-        rw [hq, weight_mk, translate_aut]
+        simp only [fineEquiv, Equiv.trans_apply, quotientConjRight_apply_mk, L₀,
+          ← out_eq' q, weight_mk, translate_aut]
         simp [value, orbitEquiv, π, TauCeti.doubleCosetQuotientEquivOrbitRelQuotient_mk,
           TauCeti.Setoid.map_of_le_mk, ← hfF]
     _ = ∑ᶠ p, ((L₀.relIndex K : ℚ) * weight p) • value p := by
