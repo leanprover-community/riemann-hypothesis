@@ -345,13 +345,18 @@ theorem exists_height_le_mul (hK : IsCompact K) :
 /-- For a compact set K ⊆ G, a real C and a natural number B, the function g ↦ C·ht(g)^B is bounded
 above on the set of g that a point of Γ moves into K. Here ht is the height of V, the inverse of
 the first minimum cut off at 1. -/
+/-- `0 ≤ V.height g` for any `g : G E s`. -/
+private lemma height_nonneg {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) (g : G E s) :
+    0 ≤ V.height g := (V.height_pos g).le
+
 theorem exists_mul_height_pow_le (hK : IsCompact K) (C : ℝ) :
     ∃ D : ℝ, ∀ g : G E s, ∀ γ ∈ V.Γ, γ * g ∈ K → C * V.height g ^ B ≤ D := by
   obtain ⟨C', hC'_one, hC'⟩ := V.exists_height_le_mul hK
   refine ⟨|C| * (C' * V.height 1) ^ B, fun g _ ⟨γ, hγ⟩ hg ↦ ?_⟩
   -- As `γ * g ∈ K`, the height of `g` is comparable to the height of `1`.
   have h_ht : V.height g ≤ C' * V.height 1 := hC' γ 1 g (by simpa [hγ] using hg)
-  have h_nonneg : 0 ≤ V.height g := (height_pos g).le
+  have h_nonneg : 0 ≤ V.height g := V.height_nonneg g
   grw [le_abs_self C, h_ht]
 
 /-! ### Rapidly decaying functions -/
@@ -366,7 +371,7 @@ lemma IsRapid.mul (hF : V.IsRapid F) (hM : V.IsModerate M) : V.IsRapid (M * F) :
   obtain ⟨C, b, hC⟩ := hM
   obtain ⟨D, hD⟩ := hF (b + B)
   refine ⟨|C| * D, fun g ↦ ?_⟩
-  have h_nonneg : 0 ≤ V.height g := (height_pos g).le
+  have h_nonneg : 0 ≤ V.height g := V.height_nonneg g
   calc
     ‖M g * F g‖ * V.height g ^ B ≤ |C| * V.height g ^ b * ‖F g‖ * V.height g ^ B := by
       grw [norm_mul, hC g, le_abs_self C]
@@ -383,7 +388,7 @@ theorem IsRapid.comp_mul_right (hF : V.IsRapid F) {x : G E s} :
   refine ⟨C ^ B * D, fun g ↦ ?_⟩
   -- `(g * x)⁻¹ * g = x⁻¹`, so the heights of `g` and `g * x` are comparable.
   have h_ht : V.height g ≤ C * V.height (g * x) := hC 1 (g * x) g (by simp)
-  have h_nonneg : 0 ≤ V.height g := (height_pos g).le
+  have h_nonneg : 0 ≤ V.height g := V.height_nonneg g
   calc
     ‖F (g * x)‖ * V.height g ^ B ≤ ‖F (g * x)‖ * (C * V.height (g * x)) ^ B := by gcongr
     _ = C ^ B * (‖F (g * x)‖ * V.height (g * x) ^ B) := by ring
@@ -403,7 +408,7 @@ theorem IsRapid.smul_add_smul {F' : G E s → ℂ} (hF : V.IsRapid F) (hF' : V.I
   obtain ⟨C, hC⟩ := hF B
   obtain ⟨C', hC'⟩ := hF' B
   refine ⟨‖a‖ * C + ‖b‖ * C', fun g ↦ ?_⟩
-  have h_nonneg : 0 ≤ V.height g := (height_pos g).le
+  have h_nonneg : 0 ≤ V.height g := V.height_nonneg g
   calc
     ‖a • F g + b • F' g‖ * V.height g ^ B
         ≤ ‖a‖ * (‖F g‖ * V.height g ^ B) + ‖b‖ * (‖F' g‖ * V.height g ^ B) := by
