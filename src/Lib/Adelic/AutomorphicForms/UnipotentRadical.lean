@@ -138,6 +138,8 @@ section Height
 
 variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {A : Matrix n n ℂ}
 
+/-- Left-multiplying a nonzero matrix `A` by an element `z` of the
+unitary group `USign s` gives a nonzero matrix. -/
 theorem coe_uSign_mul_ne_zero (hA : A ≠ 0) (z : USign s) : (z : Matrix n n ℂ) * A ≠ 0 :=
   mt (z : GL n ℂ).mul_right_eq_zero.1 hA
 
@@ -479,18 +481,26 @@ def IsIntBounded (r : ℝ) (a : Matrix n n (𝔸 E)) : Prop :=
 
 variable {r : ℝ} {a b : Matrix n n (𝔸 E)} {t : ℝ}
 
+/-- The conjugate transpose of an `IsIntBounded r` adelic matrix has the
+same bound `r`. -/
 lemma IsIntBounded.star (ha : IsIntBounded r a) : IsIntBounded r aᴴ := by
   refine ⟨fun i j ↦ star_mem_Ô (ha.1 j i), fun w ↦ ?_⟩
   exact (norm_star ((evalInf w).mapMatrix a)).trans_le (ha.2 w)
 
+/-- Scaling an `IsIntBounded r` adelic matrix by `M : ℕ` yields an
+`IsIntBounded (M * r)` matrix. -/
 lemma IsIntBounded.nsmul (ha : IsIntBounded r a) (M : ℕ) : IsIntBounded (M * r) (M • a) :=
   ⟨nsmul_mem ha.1 M, fun w ↦ by grw [map_nsmul, norm_nsmul_le, ha.2 w]⟩
 
+/-- The product of an `IsIntBounded r` matrix and an `IsIntBounded t`
+matrix is `IsIntBounded (r * t)`. -/
 lemma IsIntBounded.mul (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r * t) (a * b) :=
   ⟨by simpa only [map_mul] using mul_mem ha.1 hb.1,
     fun w ↦ by simpa only [map_mul] using norm_mul_le_of_le (ha.2 w) (hb.2 w)⟩
 
+/-- The difference of an `IsIntBounded r` matrix and an `IsIntBounded t`
+matrix is `IsIntBounded (r + t)`. -/
 lemma IsIntBounded.sub (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r + t) (a - b) :=
   ⟨by simpa only [map_sub] using sub_mem ha.1 hb.1,
