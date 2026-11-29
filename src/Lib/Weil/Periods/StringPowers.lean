@@ -135,6 +135,8 @@ def stringSum (t : ℕ → 𝔸f E) : ι → 𝔸f E :=
 
 variable {Y}
 
+/-- The projection `Y.stringProj` onto the span of the string vectors fixes
+`Y.stringSum t`. -/
 lemma stringProj_stringSum (t : ℕ → 𝔸f E) :
     Y.stringProj (Y.stringSum t) = Y.stringSum t :=
   stringProj_eq_self_iff.2 (by simp [stringSum, stringPower])
