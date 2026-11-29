@@ -220,21 +220,6 @@ lemma PlaceData.tsum_extendedBesselChar_mul_star_extendedBesselChar {F : PlaceDa
     rw [ite_eq_left h_cond, extendedBesselChar_eq_of_inv_mul_mem h_left,
       extendedBesselChar_eq_of_inv_mul_mem h_right]
 
-/-- Assume `P.IsLargeLatticeData F`, which says, with `R = P.integers`, that: the form is unimodular
-over `R`, and the basis and the level `M = F.levelUnit` are integral;
-* the compact set, the close pairs, the positions and the measures of `F` are those given by the
-lattice of integral vectors, and some isotropic vector is dual to the last frame vector;
-* the rank is large: `ζ_R(m) ^ 𝔰.n ≤ 1 + 2⁻¹ ^ 𝔰.n` for the ideal zeta function `ζ_R`,
-`m < 9 * 𝔰.n`, and `ι` has at least `53 * 𝔰.n` elements;
-* the character of the place is trivial on traces, and the unitary group `T.G` is unimodular.
-
-Then `μ = F.groupMeasure`, the measure on `T.G` built from `F`, is a Haar measure. Let `Z` be a
-group between the principal congruence subgroup `K(M) = F.congruenceSubgroup` and the integral
-points, and `a`, `b` cosets of `K(M)` in `Z` whose representatives satisfy `a b⁻¹ ∈ s K(M)`. Let `W`
-be the Bessel vector of `Z`, with coordinates `W_a(y) = χ(y a⁻¹)` for the finite Bessel function
-`χ = extendedBesselChar F.levelUnit`. Then `∫ W_a(y) conj W_b(x⁻¹ y) dμ(y)` is `μ(K(M))` times the
-Kloosterman sum of `x` at `s`. -/
-
 /-- On `T.G`, the translated Bessel product is constant on cosets of `F.congruenceSubgroup`
 when `s⁻¹ * a.out * b.out⁻¹ ∈ F.congruenceSubgroup` and `s` lies in the level-1 unitary group. -/
 private lemma coset_integrand_eq_extendedBesselChar_mul
@@ -255,7 +240,20 @@ private lemma coset_integrand_eq_extendedBesselChar_mul
   rw [← extendedBesselChar_eq_of_inv_mul_mem h_first,
     ← extendedBesselChar_eq_of_inv_mul_mem h_second]
 
+/-- Assume `P.IsLargeLatticeData F`, which says, with `R = P.integers`, that: the form is unimodular
+over `R`, and the basis and the level `M = F.levelUnit` are integral;
+* the compact set, the close pairs, the positions and the measures of `F` are those given by the
+lattice of integral vectors, and some isotropic vector is dual to the last frame vector;
+* the rank is large: `ζ_R(m) ^ 𝔰.n ≤ 1 + 2⁻¹ ^ 𝔰.n` for the ideal zeta function `ζ_R`,
+`m < 9 * 𝔰.n`, and `ι` has at least `53 * 𝔰.n` elements;
+* the character of the place is trivial on traces, and the unitary group `T.G` is unimodular.
 
+Then `μ = F.groupMeasure`, the measure on `T.G` built from `F`, is a Haar measure. Let `Z` be a
+group between the principal congruence subgroup `K(M) = F.congruenceSubgroup` and the integral
+points, and `a`, `b` cosets of `K(M)` in `Z` whose representatives satisfy `a b⁻¹ ∈ s K(M)`. Let `W`
+be the Bessel vector of `Z`, with coordinates `W_a(y) = χ(y a⁻¹)` for the finite Bessel function
+`χ = extendedBesselChar F.levelUnit`. Then `∫ W_a(y) conj W_b(x⁻¹ y) dμ(y)` is `μ(K(M))` times the
+Kloosterman sum of `x` at `s`. -/
 theorem IntegralPlace.IsLargeLatticeData.besselOrbitalIntegral_besselVector_apply
     [hF : P.IsLargeLatticeData F] (Z : F.IntermediateGroup) (x : T.G) {s : T.G} {a b : Z.Cosets}
     (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup) :
