@@ -284,10 +284,20 @@ lemma mem_unipotent {g : G E ε} :
 omit [Fintype X] in
 /-- For a string of odd length all grades are even, so an element of the unipotent group, whose
 matrix minus 1 raises grades, raises them by at least 2. -/
+/-- Decomposes a basis index `i : ι` along `Y.indexEquiv` into a summand
+element of `X` or `Fin s`. -/
+private def indexEquivSum (i : ι) : X ⊕ Fin s :=
+  Y.indexEquiv.symm i
+
+private lemma exists_indexEquivSum (i : ι) :
+    ∃ z : X ⊕ Fin s, Y.indexEquiv z = i := by
+  exact ⟨Y.indexEquiv.symm i, Y.indexEquiv.apply_symm_apply i⟩
+
 lemma hasDegreeGe_two_of_odd {g : G E ε} (hs : Odd s) (hg : g ∈ Y.unipotent) :
     HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix g - 1) := by
   have h_even (i : ι) : Even (Y.gradeOf i) := by
-    obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;> simp [hs, parity_simps]
+    obtain ⟨x | a, rfl⟩ := Y.exists_indexEquivSum i <;>
+      simp [hs, parity_simps]
   exact fun i k hik ↦ Y.mem_unipotent.1 hg i k (by grind [h_even i, h_even k])
 
 omit [Fintype X] in
