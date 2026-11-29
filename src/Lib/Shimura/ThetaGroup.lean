@@ -402,6 +402,24 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- Summing `U (-l)` over `l ∈ Lg` sends every coordinate `coordSection hN t` into
+`R ∙ coordSection hN 0` when `h.sum_sq_eq_zero` holds outside `Lg`. -/
+private lemma sum_neg_coordSection_mem_span_singleton {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
+    [Fintype H] {Lg : AddSubgroup H} [Fintype Lg] {c : H → AddChar H R}
+    (hc_swap : ∀ s t : H, c s (-t) = c t s)
+    (h_eq_zero : ∀ s ∈ Lg, coordSection hL s = coordSection hL 0)
+    (h_sum_sq : ∀ s ∉ Lg, ∑ l : Lg, c s l ^ 2 = 0)
+    {U : H → Module.End R (L.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
+    (t : H) : (∑ l : Lg, U (-l)) (coordSection hL t) ∈
+      Submodule.span R {coordSection hL 0} := by
+  by_cases ht : t ∈ Lg
+  · simp_all [h_eq_zero, Submodule.nsmul_mem]
+  · simp_all [← sq, h_sum_sq, ← hc_swap t, add_comm _ t, ← Finset.sum_smul,
+      smul_smul]
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -428,11 +446,9 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
   -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
-  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
-    by_cases ht : t ∈ Lg
-    · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
+  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 :=
+    sum_neg_coordSection_mem_span_singleton h.neg_eq_swap
+      h.coordSection_eq_of_mem h.sum_sq_eq_zero U_coord t
         smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
