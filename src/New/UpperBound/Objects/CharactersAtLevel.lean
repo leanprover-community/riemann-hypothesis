@@ -109,7 +109,7 @@ theorem tensorChainLift_sub_scaling_eq_zero {m j : ℕ} (hj : j < m)
     TensorChain.lift_algFormRep_of_map_eq (D.liftKernel ϑ)
       (z := fun i : ℕ ↦ scalarFin (D.X i) z) (fun i ↦ D.liftKernel_omega_scaling ϑ i w hz) hj h_fix
         ψ
-  rw [TensorChain.lift_sub, h_moved, sub_self]
+  simp only [TensorChain.lift_sub, h_moved, sub_self]
 
 /-- Let `w` be a prime dividing `π = D.piN`, the integer of `E` with `π π̄ = N` for the level
 `N = D.N`, let `t` be a tensor of data of the first `m` lifts, and let `j < m`. If `ω(1, z_w)`,
