@@ -201,9 +201,7 @@ lemma New.classNumber_le (F : Type*) [Field F] [NumberField F] :
       ≤ d * 4 ^ n := classNumber_le_nat_of_abs_discr_le F (Int.abs_eq_natAbs _).le
     _ = d * (2 ^ n) ^ 2 := by rw [← pow_mul, mul_comm n 2, pow_mul]; norm_num
     _ ≤ d ^ (n + 1) * (2 ^ n) ^ (n + 1) := by
-        gcongr
-        · exact Nat.le_self_pow (Nat.succ_ne_zero n) d
-        · omega
+        gcongr <;> [exact Nat.le_self_pow (Nat.succ_ne_zero n) d; omega]
     _ = (2 ^ n * d) ^ (n + 1) := by rw [← mul_pow, mul_comm]
 
 end ClassNumberBound
