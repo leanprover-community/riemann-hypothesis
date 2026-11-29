@@ -425,6 +425,41 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Show `l • (m i u • π - σ u • r i)` has valuation `1` at `B` and `τ` moves
+`m i u • π - σ u • r i` by a principal unit matching the `i`-th coordinate of `u • y`. -/
+private lemma sub_nsmul_mem_principalUnits_of_ordRat
+    {M : Type} [AddCommGroup M] [Module O M] {κ : Gal(Ω/ℚ) → M}
+    {τ : Gal(Ω/ℚ)} [Module (ZMod l) (O ∙ κ τ)]
+    (hB : B.valuation q < 1) (hq_one : q ≡ 1 [MOD N * l])
+    (τ_fix : cyclotomicCharMod Ω (N * l) τ = 1)
+    {v : FinPlace ℚ} (hv : IsPlaceOver B v)
+    (ord_q : ordRat ℚ B (q : DiscreteUnits Ω) = 1)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * l))ˣ, cyclotomicCharMod Ω (N * l) (σ u) = u)
+    {μ : ZMod l →+ DiscreteUnits Ω} (hμ : μ = (rootPowHom Ω l).val)
+    {π : DiscreteUnits Ω} (hπ : l • π = (q : DiscreteUnits Ω))
+    {j : ZMod l} (hj : galUnitsRep τ π - π = μ j)
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ κ τ))) (ZMod l) (O ∙ κ τ))
+    {L : Fin (Module.finrank (ZMod l) (O ∙ κ τ)) → M →+ DiscreteUnits Ω}
+    (hL : ∀ i y hy, L i y = μ (b.repr ⟨y, hy⟩ i))
+    {r : Fin (Module.finrank (ZMod l) (O ∙ κ τ)) → DiscreteUnits Ω}
+    (hr : ∀ i g, L i (κ g) = galUnitsRep g (r i) - r i)
+    (m : Fin (Module.finrank (ZMod l) (O ∙ κ τ)) → (ZMod (N * l))ˣ → ℤ)
+    (hm : ∀ i u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = m i u)
+    (hτ : τ ∈ inertiaGroup Gal(Ω/ℚ) B) (u : (ZMod (N * l))ˣ) (y : O ∙ κ τ)
+    (hy_conj : y.val = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ)
+    (i : Fin (Module.finrank (ZMod l) (O ∙ κ τ))) :
+    m i u * j = b.equivFun (u.val.val • y) i := by
+  have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
+  have unit : B.valuation (l • (m i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 := by
+    simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hm]
+  refine eq_of_mem_principalUnits
+    (hq_one.of_mul_left.coprime_of_modEq_one.valuation_eq_one hB) ?_
+  -- `using!` matches the conjugation by `σ u` inside `galUnitsRep`.
+  simpa [y, hy_conj, smul_smul, ← hμ, hj, τ_fix, hr _ ⟨_, _⟩, ← zsmul_eq_mul, smul_sub,
+    ↓map_nsmul, ← hL, ← cyclotomicCharMod_eq_of_dvd _ cyc_u, sub_sub_sub_comm,
+    map_cyclotomicCharMod_mul] using! hτ.sub_nsmul_mem_principalUnits unit
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -492,17 +527,9 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
       cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hκ)
         (cyclotomicPowDirichlet_smul_eq_self τ_fix (hκ_tors _)).left
     let y : O ∙ κ τ := ⟨_, mem_span_singleton.2 ⟨_, κ_conj.symm⟩⟩
-    -- `l • (m i u • π - σ u • r i)` is a unit at `B`, so `τ` moves `m i u • π - σ u • r i` by a
-    -- principal unit; it moves it by the root of unity `μ (m i u * j - u * b.repr y i)`.
-    have coord i : m i u * j = b.equivFun (u.val.val • y) i := by
-      have unit : B.valuation (l • (m i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 := by
-        simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hm]
-      refine eq_of_mem_principalUnits
-        (hq_one.of_mul_left.coprime_of_modEq_one.valuation_eq_one hB) ?_
-      -- `using!` matches the conjugation by `σ u` inside `galUnitsRep`.
-      simpa [y, smul_smul, ← hμ, hj, τ_fix, hr _ ⟨_, _⟩, ← zsmul_eq_mul, smul_sub, ↓map_nsmul, ← hL,
-        ← cyclotomicCharMod_eq_of_dvd _ cyc_u, sub_sub_sub_comm, map_cyclotomicCharMod_mul] using!
-        hτ.sub_nsmul_mem_principalUnits unit
+    have coord i : m i u * j = b.equivFun (u.val.val • y) i :=
+      sub_nsmul_mem_principalUnits_of_ordRat hB hq_one τ_fix hv ord_q hσ hμ hπ hj b hL hr
+        m hm hτ u y κ_conj.symm i
     rw [b.equivFun.symm_apply_eq.2 (funext coord)]
     calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
         = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
