@@ -92,8 +92,9 @@ lemma derivative_nodal_sign_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
       ← Fin.card_Iio, mul_left_comm, ← prod_neg]
     simp_rw [neg_sub]
   rw [eval_derivative_nodal, h_split]
-  exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
-    (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
+  refine mul_pos ?_ ?_
+  · exact prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj))
+  · exact prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj))
 
 /-- For increasing roots `x 0 < … < x (M - 1)` of `p = nodal univ x` the number `p' (x i)` has the
 sign `(-1) ^ (M - 1 - i)`. -/
