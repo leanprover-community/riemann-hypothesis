@@ -217,6 +217,7 @@ lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
 
 omit [WeilData E] in
 @[simp]
+/-- Evaluating `idem univ` yields `(1 : 𝔸f E)`. -/
 lemma idem_univ : idem univ = (1 : 𝔸f E) := by
   ext w
   simp
@@ -288,6 +289,7 @@ lemma map_projOn {f : 𝒮 V} {F : (n → 𝔸f E) → Y}
   rw [projOn_eq_integral, V.map_projOn _ fun x _ ↦ h_comm x]
 
 @[simp]
+/-- `V.projOn S` commutes with `V.integrated v`. -/
 lemma projOn_integrated : V.projOn S (V.integrated v f) = V.integrated v (V.projOn S f) := by
   apply map_integrated
   intro y g
@@ -469,10 +471,12 @@ lemma dataInner_finHeisenbergOp_vacElem_vacElem (y : n → 𝔸f E) :
   simp [h_left, h_right, h_self]
 
 @[simp]
+/-- Evaluating `V.projOn S` at `V.vacElem` yields `V.vacElem`. -/
 lemma projOn_vacElem : V.projOn S V.vacElem = V.vacElem :=
   V.map_projOn_eq_const 1 fun _ hy ↦
     finHeisenbergOp_vacElem (smul_mem_stdLattice (idem_mem_Ô S.conjClosure) hy)
 
+/-- Evaluating `V.projReal` at `V.vacElem` yields `V.vacElem`. -/
 lemma projReal_vacElem : V.projReal V.vacElem = V.vacElem := by
   simpa using (V.dataInner_vacElem_smul_vacElem V.vacElem).symm
 
@@ -527,6 +531,7 @@ lemma projOn_val (f : 𝒮 V) (y : n → 𝔸 E) :
   by_cases h_int : finCoord y ∈ integralBox n S.conjClosure <;>
     simp [projOn_finHeisenbergOp, h_int]
 
+/-- Evaluating `V.projOn ∅` at `f` returns `f`. -/
 lemma projOn_empty (f : 𝒮 V) : V.projOn ∅ f = f := by
   refine IsVacuum.ext ?_
   simp [projOn_val, mem_integralBox, idem_mul_mem_Ô]
@@ -772,6 +777,7 @@ noncomputable def finitePart (V : Space E n s) : Submodule ℂ (𝒮 V) :=
   span ℂ (range fun z ↦ V.finHeisenbergOp z V.vacElem)
 
 @[simp]
+/-- `V.vacElem` belongs to `V.finitePart`. -/
 lemma vacElem_mem_finitePart : V.vacElem ∈ V.finitePart := subset_span ⟨0, by simp⟩
 
 private lemma mapsTo_finitePart_of_translates (L : 𝒮 V →L[ℂ] 𝒮 V)
