@@ -5,7 +5,8 @@ public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
-public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
+public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed
+definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
@@ -112,9 +113,9 @@ those roots e_i − e_j selected by r that are positive for l, when r is symmetr
 def twoRho (r : n → n → Prop) [DecidableRel r] (i : n) : ℤ :=
   (#{j : n | r i j ∧ l j < l i} - #{j : n | r i j ∧ l i < l j} : ℤ)
 
-omit [DecidableEq n] in
 /-- For an integer vector `l`, the sum `2ρ = twoRho l ⊤` of all roots that are positive for `l` has
 its entries in the strict order of those of `l`. -/
+omit [DecidableEq n] in
 theorem twoRho_lt_twoRho {l : n → ℤ} {a b : n} (hab : l a < l b) : twoRho l ⊤ a < twoRho l ⊤ b := by
   -- both sides are sums of signs of differences of entries of `l`; compare them term by term
   have h_sum (i : n) : twoRho l ⊤ i =
@@ -413,14 +414,14 @@ variable {n Φ : Type} [Fintype n] [DecidableEq n] (ε : n → ℤˣ) (o w : n �
 entries b_ii raised to the power w_i. -/
 def diagChar : ℂ := ∏ i : n, b i i ^ w i
 
-omit [DecidableEq n] in
 /-- On a matrix with nonzero diagonal, adding weights multiplies their diagonal characters. -/
+omit [DecidableEq n] in
 theorem diagChar_add (u v : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
     diagChar (u + v) b = diagChar u b * diagChar v b := by
   simp [diagChar, zpow_add₀, hb, Finset.prod_mul_distrib]
 
-omit [DecidableEq n] in
 /-- A diagonal character is nonzero when all diagonal entries are nonzero. -/
+omit [DecidableEq n] in
 theorem diagChar_ne_zero (w : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
     diagChar w b ≠ 0 :=
   Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb i)
