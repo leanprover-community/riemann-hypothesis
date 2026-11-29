@@ -499,6 +499,7 @@ lemma conj_mem_blockLocus_iff {P p : (LocField w)[X]} {ε : Matrix n n (LocField
   · simp [mem_charpolyLocus, atPlace_ofSplitPlace, charpoly_units_conj']
   · rw [SemiconjBy, ← (semiconjBy_aeval_atPlace_conj hw g x p).eq, Units.mul_right_inj, eq_comm]
 
+/-- Evaluating polynomial `p` at `(y.atPlace w).val` is continuous in `y : Gf E n`. -/
 lemma continuous_aeval_atPlace (p : (LocField w)[X]) :
     Continuous fun y : Gf E n ↦ aeval (y.atPlace w).val p :=
   p.continuous_aeval.comp (Units.continuous_val.comp (Gf.continuous_atPlace w))
