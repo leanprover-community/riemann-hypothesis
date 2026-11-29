@@ -92,6 +92,8 @@ def formFin (y z : ι → 𝔸f E) : 𝔸f E := star y ⬝ᵥ V.J.map (algebraMa
 
 variable {V} {x x' g : Gf E ι} {y z : ι → 𝔸f E}
 
+/-- A vector `y` lies in `V.lattice x` if and only if each entry of
+`((V.xFin * x.val)⁻¹.val *ᵥ y)` lies in `Ô E`. -/
 lemma mem_lattice : y ∈ V.lattice x ↔ ∀ i : ι, ((V.xFin * x.val)⁻¹.val *ᵥ y) i ∈ Ô E := Iff.rfl
 
 /-- The lattice of `x` consists of the images of the integral vectors in the frame
@@ -234,10 +236,13 @@ def stringMapFin {X' ι' : Type} [Fintype ι'] [DecidableEq ι'] [DecidableEq X'
 
 variable {Y} {x x' : Gf E ι} {y z : ι → 𝔸f E} {c : 𝔸f E}
 
+/-- Evaluating `Y.stringProj y` at an index from `X` gives `0`. -/
 lemma stringProj_apply_inl (y : ι → 𝔸f E) (a : X) :
     Y.stringProj y (Y.indexEquiv (.inl a)) = 0 := by
   simp [stringProj, mulVec_diagonal]
 
+/-- Evaluating `Y.stringProj y` at a string index `Y.indexEquiv (.inr b)`
+preserves `y`. -/
 lemma stringProj_apply_inr (y : ι → 𝔸f E) (b : Fin s) :
     Y.stringProj y (Y.indexEquiv (.inr b)) = y (Y.indexEquiv (.inr b)) := by
   simp [stringProj, mulVec_diagonal]
@@ -247,17 +252,23 @@ lemma stringProj_eq_self_iff : Y.stringProj y = y ↔ ∀ a : X, y (Y.indexEquiv
   simp [funext_iff, Y.indexEquiv.forall_congr_right.symm, stringProj_apply_inl,
     stringProj_apply_inr, eq_comm]
 
+/-- Applying `Y.stringProj` twice to `y` gives `Y.stringProj y`. -/
 lemma stringProj_stringProj (y : ι → 𝔸f E) : Y.stringProj (Y.stringProj y) = Y.stringProj y :=
   stringProj_eq_self_iff.2 (stringProj_apply_inl y)
 
+/-- Membership in `Y.latticeMinus x` holds if and only if `y ∈ V.lattice x`
+and `Y.stringProj y = y`. -/
 lemma mem_latticeMinus : y ∈ Y.latticeMinus x ↔ y ∈ V.lattice x ∧ Y.stringProj y = y := by
   simp only [latticeMinus, Submodule.mem_inf, Submodule.restrictScalars_mem, LinearMap.mem_range]
   refine and_congr_right fun _ ↦ ⟨?_, fun h ↦ ⟨y, h⟩⟩
   rintro ⟨z, rfl⟩
   exact stringProj_stringProj z
 
+/-- Membership in `Y.latticePlus x` holds if and only if `y` is the image
+under `Y.stringProj` of some `z ∈ V.lattice x`. -/
 lemma mem_latticePlus : y ∈ Y.latticePlus x ↔ ∃ z ∈ V.lattice x, Y.stringProj z = y := Iff.rfl
 
+/-- Any element `y ∈ Y.latticePlus x` is fixed by `Y.stringProj`. -/
 lemma stringProj_eq_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) : Y.stringProj y = y := by
   obtain ⟨z, -, rfl⟩ := mem_latticePlus.1 hy
   exact stringProj_stringProj z
