@@ -56,7 +56,7 @@ theorem sum_eval_div_eval_derivative_nodal (hx : Function.Injective x) (hF : F.M
   simp_rw [eval_derivative_nodal]
   rw [← coeff_eq_sum hx.injOn (degree_le_natDegree.trans_lt (Nat.cast_lt.2 h_degree)), card_univ]
   split_ifs with h_top
-  · rw [← h_top, Nat.add_sub_cancel, hF.coeff_natDegree]
+  · simp [← h_top, hF.coeff_natDegree]
   · exact coeff_eq_zero_of_natDegree_lt (by lia)
 
 /-- Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
