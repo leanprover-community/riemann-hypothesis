@@ -175,13 +175,20 @@ distance `((b + 1) Ht(x)²)⁻¹` of the identity at the infinite places, then t
 fixes every vector of length at most `b Ht(x)` of the lattice of `V.move x`, the translate of `V`
 by `x`. Here `Ht(x) = V.height x` is the inverse of the first minimum of that lattice, this minimum
 being cut off at `1` from above, so that `Ht(x) ≥ 1`. -/
-lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
+omit [Nonempty n] in
+/-- When `x⁻¹ * γ * x` is integral at finite places and within `((b + 1) * V.height x ^ 2)⁻¹`
+of `1` at every infinite place, the difference `γ.val.val *ᵥ y - y` for `y` in the lattice
+ball of radius `b * V.height x` lies in `(V.move x).baseLattice` and has archimedean coordinate
+norm bounded by `((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x)`. -/
+private lemma mem_baseLattice_and_norm_archCoords_mulVec_sub_self
+    {s : n → ℤˣ} (V : Space E n s) {x : G E s} {γ : U V.J} {b : ℕ}
     (h_int : (x⁻¹ * V.ratEmbed γ * x).2 ∈ stdLevel E n)
     (h_close : ∀ w : InfinitePlace E,
       ‖((x⁻¹ * V.ratEmbed γ * x).1 w).val.val - 1‖ ≤ ((b + 1) * V.height x ^ 2)⁻¹)
     {y : n → E} (hy : y ∈ (V.move x).latticeBall (b * V.height x)) :
-    γ.val.val *ᵥ y = y := by
-  -- Otherwise `γ y - y` would be a nonzero lattice vector shorter than the first minimum.
+    γ.val.val *ᵥ y - y ∈ (V.move x).baseLattice ∧
+      ‖(V.move x).archCoords (γ.val.val *ᵥ y - y)‖ ≤
+        ((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x) := by
   obtain ⟨hy_mem, hy_norm⟩ := hy
   set t : G E s := x⁻¹ * V.ratEmbed γ * x
   have h_arch (w : InfinitePlace E) :
@@ -189,8 +196,6 @@ lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
     convert h_close w
     ext i j
     rcases eq_or_ne i j with rfl | hij <;> simp [*]
-  -- The factor `1` here and below is the common denominator that `mem_and_norm_le_of_vecAtPoint`
-  -- allows for the entries of the matrix.
   have h_fin (i j : n) : ((1 : ℕ) : 𝔸f E) * ((t.adeleMatrix - 1) i j).2 ∈ Ô E := by
     rw [Nat.cast_one, one_mul]
     refine sub_mem (mem_stdLevel.1 h_int i j) ?_
@@ -200,13 +205,23 @@ lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
     rw [one_smul, sub_mulVec, one_mulVec, map_sub, vecAtPoint_move_mulVec]
   obtain ⟨h_mem_of_integral, h_norm⟩ :=
     (V.move x).mem_and_norm_le_of_vecAtPoint _ (V.move x) y (t.adeleMatrix - 1) 1 h_arch h_coords
-  have h_mem : γ.val.val *ᵥ y - y ∈ (V.move x).baseLattice := h_mem_of_integral h_fin hy_mem
+  rw [Nat.cast_one, one_mul] at h_norm
+  exact ⟨h_mem_of_integral h_fin hy_mem, h_norm.trans (by gcongr)⟩
+
+lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
+    (h_int : (x⁻¹ * V.ratEmbed γ * x).2 ∈ stdLevel E n)
+    (h_close : ∀ w : InfinitePlace E,
+      ‖((x⁻¹ * V.ratEmbed γ * x).1 w).val.val - 1‖ ≤ ((b + 1) * V.height x ^ 2)⁻¹)
+    {y : n → E} (hy : y ∈ (V.move x).latticeBall (b * V.height x)) :
+    γ.val.val *ᵥ y = y := by
+  -- Otherwise `γ y - y` would be a nonzero lattice vector shorter than the first minimum.
+  obtain ⟨h_mem, h_bound⟩ :=
+    V.mem_baseLattice_and_norm_archCoords_mulVec_sub_self h_int h_close hy
   by_contra h_ne
   refine (firstMinimum_le h_mem (sub_ne_zero.2 h_ne)).not_gt ?_
   have h_height : 0 < V.height x := V.height_pos x
-  rw [Nat.cast_one, one_mul] at h_norm
   calc ‖(V.move x).archCoords (γ.val.val *ᵥ y - y)‖
-      ≤ ((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x) := h_norm.trans (by gcongr)
+      ≤ ((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x) := h_bound
     _ < (V.height x)⁻¹ := by field_simp; exact lt_add_one _
     _ = (V.move x).firstMinimum := by rw [Space.height, inv_inv]
 
