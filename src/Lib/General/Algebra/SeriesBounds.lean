@@ -83,9 +83,7 @@ lemma New.exists_val_coeff_le_val_eval {K σ : Type*} {n : ℕ} [Field K] [IsAlg
     obtain ⟨k, hk⟩ : ∃ k : σ →₀ ℕ, ∀ m ∈ q.support,
         V.valuation (q.coeff m) ≤ V.valuation (q.coeff k) :=
       Set.exists_upper_bound_image q.support (V.valuation ∘ q.coeff) (Set.toFinite _)
-    have h_dvd : ∀ m ∈ q.support, ∃ w : V, (w : K) * q.coeff k = q.coeff m :=
-      fun m hm ↦ (V.valuation_le_iff _ _).1 (hk m hm)
-    choose! w hw using h_dvd
+    choose! w hw using fun m hm ↦ (V.valuation_le_iff _ _).1 (hk m hm)
     let g : MvPolynomial σ V := monomial k 1 + ∑ d ∈ q.support.erase k, monomial d (w d)
     have h_coeff (d : σ →₀ ℕ) :
         g.coeff d = if k = d then 1 else if d ∈ q.support then w d else 0 := by
