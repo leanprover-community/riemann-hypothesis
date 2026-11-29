@@ -96,6 +96,8 @@ variable {E n n₀ p : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [F
 `f ↦ D.zeroTerm (v ⊗ f)`, where `⊗` is `V.integrated` and `v` is the Fock vacuum moved by the real
 part of a chosen point `g` of the unitary group with `D.IsAdapted g 1` (the frame of `D` moved by
 `g⁻¹` is orthonormal at the infinite places and integral at the finite places). -/
+/-- Define the finite part `zeroTermFin D` of the zero term along the splitting `D`
+of `V` over `V₀`. -/
 @[local simp]
 noncomputable def zeroTermFin (D : V.Splitting V₀ p) : 𝒮 V →L[ℂ] 𝒮 V₀ :=
   D.zeroTerm ∘L
