@@ -206,12 +206,23 @@ lemma majorant_le_pow_mul {B : ℕ} {φ : Gf E n → ℂ} {A j : ℕ} (hB : A + 
   · simp [majorant, hφ]
   set N : ℝ := ∏ w : InfinitePlace E, ‖((y.1 w : GL n ℂ) : Matrix n n ℂ)‖
   have hN : 1 ≤ N := (le_prod_opNorm y.1).1
-  have h_gain : (N ^ B)⁻¹ ≤ r ^ j * (N ^ A)⁻¹ :=
-    calc (N ^ B)⁻¹ ≤ (r * N) ^ j * (N ^ (A + j))⁻¹ :=
-          (inv_anti₀ (by positivity) (pow_le_pow_right₀ hN hB)).trans
-            (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (hr hφ)))
-      _ = r ^ j * (N ^ A)⁻¹ := by field_simp; ring
-  simpa [majorant, mul_left_comm] using mul_le_mul_of_nonneg_left h_gain (norm_nonneg (φ y.2))
+  have hN_pos : 0 < N := by positivity
+  -- Bound `(N ^ B)⁻¹` by `(N ^ (A + j))⁻¹` and use `1 ≤ (r * N) ^ j` on the support of `φ`.
+  have h_inv_pow : (N ^ B)⁻¹ ≤ (N ^ (A + j))⁻¹ :=
+    inv_anti₀ (by positivity) (pow_le_pow_right₀ hN hB)
+  have h_mul_inv : (N ^ (A + j))⁻¹ ≤ r ^ j * (N ^ A)⁻¹ := by
+    have h_step : (N ^ (A + j))⁻¹ ≤ (r * N) ^ j * (N ^ (A + j))⁻¹ :=
+      le_mul_of_one_le_left (by positivity) (one_le_pow₀ (hr hφ))
+    refine h_step.trans_eq ?_
+    rw [pow_add, mul_inv, mul_pow, ← mul_assoc, ← mul_assoc]
+    have hNj : N ^ j * (N ^ j)⁻¹ = 1 := mul_inv_cancel₀ (by positivity)
+    rw [mul_right_comm, hNj, one_mul, mul_comm]
+  rw [majorant, majorant]
+  have h_gain : (N ^ B)⁻¹ ≤ r ^ j * (N ^ A)⁻¹ := h_inv_pow.trans h_mul_inv
+  nlinarith [norm_nonneg (φ y.2), div_eq_mul_inv (‖φ y.2‖) (N ^ B),
+    div_eq_mul_inv (‖φ y.2‖) (N ^ A),
+    mul_le_mul_of_nonneg_left h_gain (norm_nonneg (φ y.2)),
+    pow_nonneg (by positivity : 0 ≤ r) j]
 
 
 /-- The bound for the kernel, with the gain from rational points that are large at infinity. Let
