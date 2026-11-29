@@ -69,8 +69,8 @@ theorem sum_eval_div_sub_mul_eval_derivative_nodal (hx : Function.Injective x) {
   -- This is the barycentric form of Lagrange's formula for `F (c)`.
   have h_value : F.eval c = (nodal univ x).eval c *
       ∑ i : ι, nodalWeight univ x i * (c - x i)⁻¹ * F.eval (x i) := by
-    rw [← eval_interpolate_not_at_node _ fun i _ ↦ hc i,
-      ← eq_interpolate hx.injOn (degree_le_natDegree.trans_lt (Nat.cast_lt.2 h_degree))]
+    rw [← eval_interpolate_not_at_node _ fun i _ ↦ hc i]
+    rw [← eq_interpolate hx.injOn (degree_le_natDegree.trans_lt (Nat.cast_lt.2 h_degree))]
   rw [h_value, mul_div_cancel_left₀ _ (eval_nodal_not_at_node fun i _ ↦ hc i), ← sum_neg_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
   grind [nodalWeight_eq_eval_derivative_nodal (mem_univ i)]
