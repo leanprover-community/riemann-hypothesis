@@ -264,6 +264,8 @@ lemma expand_polyOfCoeffs {n : ℕ} (m : ℕ) (G : Exponents N k n → K) :
     expand m (polyOfCoeffs G) = ∑ δ : Exponents N k n, monomial (m • exponentOf δ) (G δ) := by
   simp [polyOfCoeffs, expand_monomial]
 
+/-- Expand `powerPacking a n m F` as the sum over `u` of `expand m (polyOfCoeffs (F u))`
+times `monomial (residueExponent a u) 1`. -/
 lemma powerPacking_apply {n m : ℕ} {a : Fin k}
     {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} :
     powerPacking a n m F = ∑ u : Fin k × ZMod N → Fin m,
