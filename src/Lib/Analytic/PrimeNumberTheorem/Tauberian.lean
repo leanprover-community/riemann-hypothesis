@@ -126,24 +126,18 @@ lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
       4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
   have hH : 0 < H := hη.trans_le hηH
   have hM : 0 ≤ M := (norm_nonneg _).trans (hF _ (mem_closedBall_self (by positivity))).right
-  have h_ratio : H / (H + η) ≤ rexp (-(η / (2 * H))) :=
+  have h_ratio : H / (H + η) ≤ rexp (-(η / (2 * H))) := by
     calc H / (H + η) = 1 - η / (H + η) := by field
-      _ ≤ 1 - η / (2 * H) := by
-        gcongr
-        linarith
+      _ ≤ 1 - η / (2 * H) := by gcongr; linarith
       _ ≤ rexp (-(η / (2 * H))) := Real.one_sub_le_exp_neg _
   calc ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖
       = H ^ k * H / k ! * ‖iteratedDeriv k (dslope F 1) (1 + H)‖ := by simp [abs_of_pos hH]
     _ ≤ H ^ k * H / k ! * (k ! * (2 * M / η) / (H + η) ^ k) := by
-        gcongr
-        exact norm_iteratedDeriv_dslope_le hH.le hη hF k
-    _ = 2 * M / η * (H + η) * (H / (H + η)) ^ (k + 1) := by
-        rw [div_pow]
-        field
+        gcongr; exact norm_iteratedDeriv_dslope_le hH.le hη hF k
+    _ = 2 * M / η * (H + η) * (H / (H + η)) ^ (k + 1) := by rw [div_pow]; field
     _ ≤ 2 * M / η * (H + H) * rexp (-(η / (2 * H))) ^ (k + 1) := by gcongr
     _ = 4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
-        rw [← Real.exp_natCast_mul, Nat.cast_succ]
-        ring_nf
+        rw [← Real.exp_natCast_mul, Nat.cast_succ]; ring_nf
 
 /-- If `|R v - R u| ≤ L (v - u)` for all steps `0 ≤ u ≤ v ≤ u + 1`, then `R` is Lipschitz with
 constant `L` on `[0, ∞)`. -/
