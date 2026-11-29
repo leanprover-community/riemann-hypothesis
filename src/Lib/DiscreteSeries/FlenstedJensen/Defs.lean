@@ -239,18 +239,23 @@ variable {α β : Type*} [Fintype α] [Fintype β] (a : α → ℤˣ) {b : β �
 @[local simp]
 def negCount : ℕ := Fintype.card {x // a x = -1}
 
+/-- The sum `negCount (-a) + negCount a` equals `Fintype.card α`. -/
 lemma negCount_neg_add : negCount (-a) + negCount a = Fintype.card α := by
   simp [← units_ne_iff_eq_neg, card_subtype_le]
 
 @[simp]
+/-- Evaluating `negCount` on `a ⊕ᵥ b` equals `negCount a + negCount b`. -/
 lemma negCount_sumElim : negCount (a ⊕ᵥ b) = negCount a + negCount b :=
   (card_congr subtypeSum).trans card_sum
 
+/-- Evaluating `negCount` at the constant-one vector gives `0`. -/
 lemma negCount_one : negCount (1 : α → ℤˣ) = 0 := by simp
 
+/-- Evaluating `negCount` at `-1` equals `Fintype.card α`. -/
 lemma negCount_neg_one : negCount (-1 : α → ℤˣ) = Fintype.card α := by simp
 
 @[simp]
+/-- `negCount 1` equals `0` and `negCount (-1)` equals `Fintype.card α`. -/
 lemma negCount_one_and_neg_one :
     negCount (1 : α → ℤˣ) = 0 ∧ negCount (-1 : α → ℤˣ) = Fintype.card α :=
   ⟨negCount_one, negCount_neg_one⟩
@@ -360,6 +365,7 @@ theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| �
   have h_eq : |twoRho l (fun a b : n ↦ ε a = ε b) a| ≤ Fintype.card n := abs_twoRho_le _ a l
   grind [hL a]
 
+/-- If `l.HasGap h` holds and `h' ≤ h`, then `l.HasGap h'` holds. -/
 theorem HCParam.HasGap.mono (hg : l.HasGap h) (h_le : h' ≤ h) : l.HasGap h' :=
   { hg with gap i j h_ne := by linarith [hg.gap i j h_ne] }
 
@@ -370,6 +376,7 @@ well. -/
 theorem HCParam.HasGap.signs_one (hg : l.HasGap h) : l.compactForm.HasGap h :=
   { hg with gap := by simp }
 
+/-- If `l.HasGap h` holds, then `(-l).HasGap h` holds. -/
 theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
   injective := neg_injective.comp hg.injective
   parity i := by grind [hg.parity i, Pi.neg_apply]
