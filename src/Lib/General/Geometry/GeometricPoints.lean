@@ -152,6 +152,21 @@ lemma smoothOfRelativeDimension_fromSpec_comp {X S : Scheme} {f : X ⟶ S} {U : 
   -- The open immersion `hU.fromSpec` has relative dimension `0`.
   exact smoothOfRelativeDimension_comp n 0 (Spec.map (f.appLE U V hVU)) hU.fromSpec
 
+/-- Given a chart neighborhood `V` of `x : A.left` of relative dimension `n` and a dense
+family of complex points `y i` over `η i`, pick a point `y i` landing in `V` and use
+uniqueness of the fibre relative dimension `g` to conclude `n = g`. -/
+private lemma eq_target_dim_of_mem_open {S : Scheme} {κ : Type} {g : ℕ}
+    {A : Over S} {η : κ → (Spec (.of ℂ) ⟶ S)}
+    {y : ∀ i : κ, Over.mk (η i) ⟶ A} (hy : IsDenseFamily fun i : κ ↦ (y i).left)
+    (h_dim : ∀ (i : κ) (n : ℕ), SmoothOfRelativeDimension n (snd A.hom (η i)) → n = g)
+    {n : ℕ} {V : A.left.Opens} {x : A.left} (hxV : x ∈ V)
+    (h_fibre : ∀ (i : κ) (c : Spec (.of ℂ)), (y i).left c ∈ V →
+      SmoothOfRelativeDimension n (snd A.hom (η i))) :
+    n = g := by
+  let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
+  obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
+  exact h_dim i n (h_fibre i c hi)
+
 /-- Let `A` be an abelian scheme over `S` (`New.IsAbelianScheme`) with complex points `y i` over
 `η i` whose images are dense in `A`. If `g` is the only possible relative dimension of each fibre
 over `η i`, then `A` is smooth of relative dimension `g` over `S`. -/
@@ -167,11 +182,8 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   refine ⟨fun x ↦ ?_⟩
   obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
     A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
-  let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
-  obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
-  suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
-    obtain rfl : n = g := h_dim i n h_fibre
-    exact ⟨U, hU, V, hV, hxV, hVU, hn⟩
+  suffices h_dim_eq : n = g from h_dim_eq ▸ ⟨U, hU, V, hV, hxV, hVU, hn⟩
+  refine eq_target_dim_of_mem_open hy h_dim hxV fun i c hi ↦ ?_
   -- Let `j` be the inclusion of the open part of the fibre that lies over `V`.
   let π : Limits.pullback A.hom (η i) ⟶ A.left := fst A.hom (η i)
   let j : Limits.pullback hV.fromSpec π ⟶ Limits.pullback A.hom (η i) := snd hV.fromSpec π
