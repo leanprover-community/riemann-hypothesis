@@ -402,6 +402,17 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- Specialize a theta-law lift `U m s` to `m = 1` so `U 1 s (coordSection hN t)`
+equals `c s t • coordSection hN (s + t)`. -/
+private lemma coordSection_lift_one_apply {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
+    {c : H → AddChar H R} {U : ℤˣ → H → Module.End R (L.H0 R)}
+    (hU_coord : ∀ (m : ℤˣ) (s t : H),
+      U m s (coordSection hL t) = c s t • coordSection hL ((m : ℤ) • (s + t)))
+    (s t : H) : U 1 s (coordSection hL t) = c s t • coordSection hL (s + t) := by
+  simpa using hU_coord 1 s t
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -496,8 +507,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
       rw [← mul_apply_eq_comp, ← h_rel s]
       rfl
     simpa only [hb, map_smul, smul_smul, mul_comm] using h_rel_T
-  have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
-    simpa using U_coord 1 s t
+  have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) :=
+    coordSection_lift_one_apply U_coord s t
   -- as `card H` is odd, every element of `H` is `s + s` for some `s`
   have h_two : Function.Surjective fun s : H ↦ 2 • s :=
     h_odd.coprime_two_right.nsmul_right_bijective.surjective
