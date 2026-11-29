@@ -116,6 +116,16 @@ lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
         linarith [(hF s (sphere_subset_closedBall hs)).right,
           (hF 1 (ball_subset_closedBall h_one)).right]
 
+/-- For `0 < η ≤ H`, the ratio `H / (H + η)` is bounded above by
+`Real.exp (-(η / (2 * H)))`. -/
+private lemma div_add_le_exp_neg {H η : ℝ} (hη : 0 < η) (hηH : η ≤ H) :
+    H / (H + η) ≤ Real.exp (-(η / (2 * H))) :=
+  calc H / (H + η) = 1 - η / (H + η) := by field
+    _ ≤ 1 - η / (2 * H) := by
+      gcongr
+      linarith
+    _ ≤ Real.exp (-(η / (2 * H))) := Real.one_sub_le_exp_neg _
+
 /-- The normalised Taylor coefficient `(-H) ^ k H / k! · g⁽ᵏ⁾(1 + H)` of the slope `g = dslope F 1`,
 that is `(F s - F 1) / (s - 1)`, is at most `4 M H / η · exp (-(k + 1) η / (2 H))` in norm if `F`
 is holomorphic and at most `M` in norm on the disc about `1 + H` that reaches to `1 - η`, with
@@ -126,12 +136,7 @@ lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
       4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
   have hH : 0 < H := hη.trans_le hηH
   have hM : 0 ≤ M := (norm_nonneg _).trans (hF _ (mem_closedBall_self (by positivity))).right
-  have h_ratio : H / (H + η) ≤ rexp (-(η / (2 * H))) :=
-    calc H / (H + η) = 1 - η / (H + η) := by field
-      _ ≤ 1 - η / (2 * H) := by
-        gcongr
-        linarith
-      _ ≤ rexp (-(η / (2 * H))) := Real.one_sub_le_exp_neg _
+  have h_ratio : H / (H + η) ≤ rexp (-(η / (2 * H))) := div_add_le_exp_neg hη hηH
   calc ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖
       = H ^ k * H / k ! * ‖iteratedDeriv k (dslope F 1) (1 + H)‖ := by simp [abs_of_pos hH]
     _ ≤ H ^ k * H / k ! * (k ! * (2 * M / η) / (H + η) ^ k) := by
