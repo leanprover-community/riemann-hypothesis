@@ -209,7 +209,7 @@ def baseChangeMap (n : ℕ) :
       -- By `push_comp`, as `tensorWith.mk T (t • m) Φ` is `tensorWith.mk T m Φ` followed by `t`.
       exact .symm (push_comp ..).symm
 
-/-- The abelian-group-valued functor N : `New.Variety.AbFunctor` C on C has flat base change: M ⊗_S
+/-- The abelian-group-valued functor N : `AbFunctor C` on C has flat base change: M ⊗_S
 H^n(N, Φ) → H^n(N, M ⊗_S Φ) is bijective for all n, all functors Φ to S-modules and all S-flat M. -/
 def HasFlatBaseChange : Prop :=
   ∀ (S T M : Type) [CommRing S] [CommRing T] [Algebra S T] [AddCommGroup M] [Module S M]
