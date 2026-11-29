@@ -326,6 +326,28 @@ private lemma subsingleton_H_succ_of_shortExact {D : Type 1} [Category D]
     (contravariant hS _).f_injective_of_g_surjective fun m _ ↦ hf_surj m
   exact ⟨fun _ _ ↦ hg_inj (h_high₂.elim _ _)⟩
 
+/-- Degree-`0` bijectivity of pullback along `q` for `IsLine.of_acyclic` from the Wang
+sequence section map `r`, shift relation `hf`, and Koszul exactness of `(F'.map i, F'.map g)`. -/
+private lemma bijective_homOfValue_q_of_wang {C : Type 1} [Category C] {C' : Type 1}
+    [Category C'] {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C} {E : C'}
+    {F' : AbFunctor C'} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A}
+    {S : ShortComplex (TimesBNat C ⥤ AddCommGrpCat.{1})} (hS : S.ShortExact)
+    {r : F'.obj E →+ (S.X₂ ⟶ TimesBNat.fst C ⋙ ψ ⋙ F')} (hr_bij : Bijective r)
+    {i : ψ.obj A ⟶ E} {g : E ⟶ E}
+    (hf : ∀ z : F'.obj E, S.f ≫ r z = r (F'.map g z - z))
+    (hq : ∀ y : (ψ ⋙ F').obj A,
+      S.g ≫ homOfValue (.restrict _ (ψ ⋙ F')) q y = r (F'.map i y))
+    (h_koszul : KoszulExact (F'.map i) (F'.map g)) :
+    Bijective (homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') q) := by
+  obtain ⟨h_inj, h_ker, _⟩ := h_koszul
+  refine ⟨fun y y' hy ↦ ?_, fun φ ↦ ?_⟩
+  · exact h_inj (hr_bij.injective (by rw [← hq, ← hq, hy]))
+  · obtain ⟨z, hz⟩ : ∃ z : F'.obj E, r z = S.g ≫ φ := hr_bij.surjective (S.g ≫ φ)
+    have hz_fixed : F'.map g z - z = 0 :=
+      hr_bij.injective (by rw [← hf, hz, S.zero_assoc, Limits.zero_comp, map_zero])
+    obtain ⟨y, rfl⟩ : z ∈ Set.range (F'.map i) := h_ker (sub_eq_zero.mp hz_fixed)
+    exact ⟨y, hS.epi_g.left_cancellation _ _ ((hq y).trans hz)⟩
+
 /-- Let `Y` be a set-valued functor on `C × Bℕ`, let `ψ : C ⥤ C'`, `A : C` and `E : C'`, and let
 `F'` be an abelian-group-valued functor on `C'`. Let `e` identify the restriction of `Y` to `C` with
 `Hom(E, ψ −)`, let `q : Y → Hom(A, −)` be induced by `i : ψ A → E` (`hq_eq_comp`), and let the
@@ -343,13 +365,8 @@ lemma IsLine.of_acyclic {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C} {E 
     (h_shift_square : CommSq (ψ.whiskerLeft (reprMap g)) e.hom e.hom (shiftEnd Y 1).asHom)
     (h_koszul : KoszulExact (F'.map i) (F'.map g)) :
     IsLine (ψ ⋙ F') q := by
-  -- Use the Wang sequence `0 → S.X₁ → S.X₂ → freeAb.obj Y → 0` (`wangComplex`). Its first two terms
-  -- have cohomology `F'.obj E` in degree `0` only, and `S.f` acts there as `F'.map g - 1`; so
-  -- `h_koszul` gives the cohomology of `Y`.
   let S : ShortComplex (TimesBNat C ⥤ AddCommGrpCat.{1}) := wangComplex Y
   have hS : S.ShortExact := shortExact_wangComplex Y
-  -- `r z` is the section `(x, k) ↦ F'(e⁻¹ x) z` on `S.X₂`. By `isBijective_reprBy_iff`, a
-  -- comparison from `reprBy E` is bijective iff this map is and the higher cohomology vanishes.
   let r : F'.obj E →+ (S.X₂ ⟶ TimesBNat.fst C ⋙ ψ ⋙ F') :=
     homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e)
   obtain ⟨hr_bij, h_high⟩ :
@@ -359,24 +376,11 @@ lemma IsLine.of_acyclic {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C} {E 
     wangSub_comp_homOfValue_wangProj e h_shift_square z
   have hq (y : (ψ ⋙ F').obj A) : S.g ≫ homOfValue (.restrict _ (ψ ⋙ F')) q y = r (F'.map i y) :=
     wangPow_comp_homOfValue e hq_eq_comp y
-  obtain ⟨h_inj, h_ker, h_surj⟩ : Injective (F'.map i) ∧
-      fixedPoints (F'.map g) ⊆ Set.range (F'.map i) ∧
-      Surjective fun z : F'.obj E ↦ F'.map g z - z := h_koszul
-  refine isBijective_reprBy_iff.mpr ⟨⟨fun y y' hy ↦ ?_, fun φ ↦ ?_⟩, fun n ↦ ?_⟩
-  · -- Injective: pulled back along `S.g`, the section of `y` is `r (F'.map i y)`.
-    exact h_inj (hr_bij.injective (by rw [← hq, ← hq, hy]))
-  · -- A section `φ` on `Y` pulls back to some `r z` that `S.f` kills, so `z` is fixed by `g`.
-    obtain ⟨z, hz⟩ : ∃ z : F'.obj E, r z = S.g ≫ φ := hr_bij.surjective (S.g ≫ φ)
-    have hz_fixed : F'.map g z - z = 0 :=
-      hr_bij.injective (by rw [← hf, hz, S.zero_assoc, Limits.zero_comp, map_zero])
-    obtain ⟨y, rfl⟩ : z ∈ Set.range (F'.map i) := h_ker (sub_eq_zero.mp hz_fixed)
-    exact ⟨y, hS.epi_g.left_cancellation _ _ ((hq y).trans hz)⟩
-  · -- `S.f` is onto on cohomology in all degrees, so that of `Y` embeds in that of `S.X₂`.
-    refine subsingleton_H_succ_of_shortExact hS _ h_high (fun φ ↦ ?_) (h_high n)
-    -- a class of degree `0` is some `r (F'.map g z - z)`, the image of `r z`
-    obtain ⟨z, rfl⟩ : ∃ z : F'.obj E, r (F'.map g z - z) = φ := hr_bij.surjective.comp h_surj φ
-    exact ⟨r z, hf z⟩
-
+  refine isBijective_reprBy_iff.mpr
+    ⟨bijective_homOfValue_q_of_wang hS hr_bij hf hq h_koszul, fun n ↦ ?_⟩
+  refine subsingleton_H_succ_of_shortExact hS _ h_high (fun φ ↦ ?_) (h_high n)
+  obtain ⟨z, rfl⟩ : ∃ z : F'.obj E, r (F'.map g z - z) = φ := hr_bij.surjective.comp h_koszul.2.2 φ
+  exact ⟨r z, hf z⟩
 end New.Variety
 
 end WangSequence
