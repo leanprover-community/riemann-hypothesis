@@ -107,7 +107,7 @@ lemma blockSumOne_mem_integralAbove {p : ℕ} {g : Gf E L} {g' : Gf E N}
     U.blockSumOne (g, g') ∈ integralAbove (L ⊕ N) p := by
   rw [mem_localLevel] at hg hg' ⊢
   simpa [mem_intGL, Gf.atPlace, U.sum, ← map_inv, and_and_and_comm] using
-    fun w hw ↦ And.intro (hg w hw) (hg' w hw)
+    fun w hw ↦ ⟨hg w hw, hg' w hw⟩
 
 /-- The embedding of rational points into finite adelic points commutes with block sums. -/
 lemma stdEmbFin_blockSumOne (γ : U (stdSpace E L).J) (γ' : U (stdSpace E N).J) :
