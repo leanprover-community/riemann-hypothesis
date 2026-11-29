@@ -154,15 +154,23 @@ lemma isEquivariant_sourceFn (φ : D.SourceForm) :
 /-- The Bessel period `∫_{[R₀]} 𝒲_φ (r) conj (y (r g)) dr`, linear in the source form `φ` and
 conjugate linear in the form `y` on `Y₀`. Here `g` is an archimedean point of `G₀`, and `𝒲_φ` is
 formed with the linear form `t`. -/
+/-- Integrand on `[R₀]` pairing `sourceFn t φ.val` with a translated form or its
+conjugate along a pair `(g, k)`. -/
+private def besselPeriodIntegrand
+    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
+    (k : Gf D.E (D.Y 0)) (f : New.G D.E (D.signsY 0) → ℂ)
+    (r : (D.gradingY 0).besselGroup) : ℂ :=
+  (D.gradingY 0).sourceFn t φ.val r * f (r.val * (g, k))
+
 def besselPeriod : D.SourceForm →ₗ[ℂ] D.principalForms (D.spaceY 0) →ₗ⋆[ℂ] ℂ :=
   have h_int (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0)) : Integrable
-      (fun r : (D.gradingY 0).besselGroup ↦
-        (D.gradingY 0).sourceFn t φ.val r * conj (y.val (r.val * (g, 1))))
+      (D.besselPeriodIntegrand g t φ 1 (fun x ↦ conj (y.val x)))
       (D.gradingY 0).besselMeasure :=
     (D.isEquivariant_sourceFn t φ).integrable_mul y.val.property.toIsAutomorphic.conj (g, 1)
   LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ)
     (fun (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0)) ↦
-      ∫ r : (D.gradingY 0).besselGroup, (D.gradingY 0).sourceFn t φ.1 r * conj (y.1 (r.1 * (g, 1)))
+      ∫ r : (D.gradingY 0).besselGroup,
+        D.besselPeriodIntegrand g t φ 1 (fun x ↦ conj (y.1 x)) r
         ∂(D.gradingY 0).besselMeasure)
     (fun φ ψ y ↦ by
       simp [Grading.sourceFn_add, add_mul, integral_add (h_int φ y) (h_int ψ y)])
@@ -179,7 +187,7 @@ conj (y (r g)) dr`. -/
 lemma besselPeriod_apply (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0)) :
     D.besselPeriod g t φ y =
       ∫ r : (D.gradingY 0).besselGroup,
-        (D.gradingY 0).sourceFn t φ.val r * conj (y.val (r.val * (g, 1)))
+        D.besselPeriodIntegrand g t φ 1 (fun x ↦ conj (y.val x)) r
         ∂(D.gradingY 0).besselMeasure :=
   rfl
 
@@ -199,7 +207,7 @@ archimedean type is the discrete series of doubled parameter `D.paramW`. Then th
 theorem inner_poincareAt (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0)) :
     inner ℂ y (D.poincareAt g t φ) =
       ∫ r : (D.gradingY 0).besselGroup,
-        (D.gradingY 0).sourceFn t φ.val r * conj (y.val (r.val * (g, 1)))
+        D.besselPeriodIntegrand g t φ 1 (fun x ↦ conj (y.val x)) r
         ∂(D.gradingY 0).besselMeasure := by
   rw [poincareAt, inner_rieszMap, besselPeriod_apply]
 
