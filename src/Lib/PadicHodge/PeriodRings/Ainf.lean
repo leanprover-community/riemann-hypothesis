@@ -190,6 +190,7 @@ def epsRoot : OFlat := epsPow (Multiplicative.ofAdd p⁻¹)
 ε^{1/p}. -/
 def epsTilt : OFlat := epsRoot ^ p
 
+/-- `epsPow (Multiplicative.ofAdd 1)` equals `epsTilt`. -/
 @[simp]
 lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
   simp [epsTilt, epsRoot, ← map_pow, ← ofAdd_nsmul]
@@ -198,6 +199,7 @@ lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
 lemma isPrimitiveRoot_untilt_epsRoot : IsPrimitiveRoot epsRoot.untilt p := by
   simpa [epsRoot, NeZero.ne] using isPrimitiveRoot_untilt_epsPow (Multiplicative.ofAdd (p : ℚ)⁻¹)
 
+/-- The untilt of `epsTilt` in `O_C` is `1`. -/
 @[simp]
 lemma untilt_epsTilt : epsTilt.untilt = 1 := by simpa using isPrimitiveRoot_untilt_epsPow (.ofAdd 1)
 
@@ -212,6 +214,7 @@ def mu : Ainf := TauCeti.WittVector.cyclotomicMu p epsTilt
 cyclotomic period element `cyclotomicXi p ε`. -/
 def xi : Ainf := TauCeti.WittVector.cyclotomicXi p epsTilt
 
+/-- `mu` equals `WittVector.teichmuller p epsTilt - 1`. -/
 lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cyclotomicMu_def ..
 
 /-- The `p`-th root of ε in the perfect ring `O^♭` is ε^{1/p}. -/
@@ -219,6 +222,7 @@ lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cy
 lemma frobeniusEquiv_symm_epsTilt : (frobeniusEquiv OFlat p).symm epsTilt = epsRoot :=
   (frobeniusEquiv OFlat p).symm_apply_apply epsRoot
 
+/-- `xi` equals the sum of `WittVector.teichmuller p epsRoot ^ i` over `i < p`. -/
 lemma xi_eq_sum : xi = ∑ i ∈ Finset.range p, WittVector.teichmuller p epsRoot ^ i := by
   rw [xi, TauCeti.WittVector.cyclotomicXi_def, frobeniusEquiv_symm_epsTilt]
 
