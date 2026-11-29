@@ -810,6 +810,7 @@ lemma map_valueMetric :
   ext i k
   simp [valueMetric, Matrix.one_apply, apply_ite (Rat.cast : ℚ → ℂ)]
 
+/-- The complexified value metric matrix `valueMetric H κ` is positive definite. -/
 lemma posDef_valueMetric :
     ((valueMetric H κ).map (↑) : Matrix (ValueIndex H κ) (ValueIndex H κ) ℂ).PosDef := by
   classical
