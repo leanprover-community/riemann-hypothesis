@@ -254,6 +254,7 @@ lemma _root_.New.Lift.diagTensor_induction {P : DiagTensor ρ → Prop}
     (x : DiagTensor ρ) : P x :=
   DiagTensor.induction x h h_add
 
+/-- Formula for acting by `m : FrobGroup Γ` on `no_index (mk a t)`. -/
 @[simp]
 lemma smul_mk (m : FrobGroup Γ) (a : WittCFlat) (t : ρ) :
     m • no_index (mk a t) = mk (m • a) (ρ.ρ (FrobGroup.snd m) t) :=
@@ -267,9 +268,12 @@ instance [SMul (FrobGroup Γ) R] [SMulDistribClass (FrobGroup Γ) R WittCFlat] :
     | h_mk a t => exact congrArg (mk · _) (smul_distrib_smul m r a)
     | h_add x y hx hy => rw [smul_add, smul_add, smul_add, smul_add, hx, hy]
 
+/-- Applying `map f` to `no_index (mk a t)` yields `mk a (f t)`. -/
 @[simp]
 lemma map_mk (a : WittCFlat) (t : ρ) : map f (no_index (mk a t)) = mk a (f t) := rfl
 
+/-- Evaluating `pair b` on `no_index (mk a t)` and
+`no_index (mk a' t')` yields `mk (a * a') (b t t')`. -/
 @[simp]
 lemma pair_mk (a a' : WittCFlat) (t : ρ) (t' : ρ') :
     pair b (no_index (mk a t)) (no_index (mk a' t')) = mk (a * a') (b t t') :=
@@ -303,12 +307,15 @@ noncomputable def smallPart (m : ℕ) :
       (DiagTensor.mk 1 1))
     wittOfMaxIdeal
 
+/-- Applying `snd` to `FrobGroup.inr g` returns `g`. -/
 @[simp]
 lemma FrobGroup.snd_inr (g : GroupOverGp.G) : snd (FrobGroup.inr g) = g := rfl
 
+/-- Applying `snd` to `φ` yields `1`. -/
 @[simp]
 lemma FrobGroup.snd_phi : snd φ = 1 := rfl
 
+/-- `φ` commutes with every `n : FrobGroup Γ`. -/
 lemma FrobGroup.commute_phi (n : FrobGroup Γ) : Commute φ n :=
   .prod (.all _ _) (.one_left _)
 
