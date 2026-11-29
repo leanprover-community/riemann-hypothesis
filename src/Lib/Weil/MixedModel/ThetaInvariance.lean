@@ -326,6 +326,62 @@ lemma levi_mulVec_lAdelic_mulVec_conjTranspose_mulVec (x : p → 𝔸 E) :
     (D.levi (a, g₀)).adeleMatrix *ᵥ D.lAdelic *ᵥ a.valᴴ *ᵥ x = D.lAdelic *ᵥ x := by
   simp [levi_mul_lAdelic, ← Matrix.mul_assoc, Matrix.mul_assoc D.lAdelic, ← conjTranspose_mul]
 
+/-- Compute the three `dataInner` relations (`h_uu`, `h_uv`, `h_vv`) relating
+`w * star w * I = C`, `w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v`,
+and `w * star w * (c * star c) * ((ideleAbs a.det)⁻¹ * I) = C` in `zeroTerm_omega_levi`. -/
+private lemma levi_pairings_eq_const {k : G E s} (h_adapted : k.IsAdapted D 1)
+    {e : (p ⊕ p) ⊕ n₀ ≃ n} (hs : s ∘ e = hyperbolicSigns p ⊕ᵥ s₀)
+    (h_frame : D.frameAt 1 1 * fromBlocks (o := n₀)
+      (hyperbolicSpace E p).x.val 0 0 1 = k.adeleMatrix.submatrix id e)
+    {g₁ : G E (hyperbolicSigns p)}
+    (hg₁ : g₁.adeleMatrix = (hyperbolicSpace E p).x⁻¹.val *
+      fromBlocks a⁻¹.valᴴ 0 0 a.val * (hyperbolicSpace E p).x)
+    {c : ℂ} (hc : ∀ f : 𝒮 V, D.zeroTerm (V.ω (D.levi (a, g₀)) f) =
+      c • V₀.ω g₀ (D.zeroTerm f))
+    {w : ℂ} (hw : w ≠ 0)
+    (hu : ∀ x : p → 𝔸 E, D.slice x (V.ω k V.vacElem) =
+      (w * ‖vacuumFn x‖ ^ 2) • V₀.vacElem)
+    {C : ℂ} (hC : ∀ f f' : 𝒮 V,
+      ∫ x : p → 𝔸 E, V₀.dataInner (D.slice x f) (D.slice x f') = C * V.dataInner f f') :
+    let φ : (p → 𝔸 E) → ℝ := fun x ↦ ‖vacuumFn x‖ ^ 2
+    let I : ℝ := ∫ x : p → 𝔸 E, φ x * φ x
+    let J : ℝ := ∫ x : p → 𝔸 E, φ (a.valᴴ *ᵥ x) * φ x
+    let u : 𝒮 V := V.ω k V.vacElem
+    let v : 𝒮 V := V.ω (D.levi (a, g₀)) u
+    (w * star w * I = C) ∧
+      (w * star w * c * (star (weilMultiplier g₀))⁻¹ * J =
+        C * V.dataInner u v) ∧
+      (w * star w * (c * star c) * ((ideleAbs a.det)⁻¹ * I) = C) := by
+  intro φ I J u v
+  have hφ_cont : Continuous φ := (cont (adelicHeisenberg E 1)).norm.pow 2
+  have h_scale : ∫ x, φ (a.valᴴ *ᵥ x) * φ (a.valᴴ *ᵥ x) = (ideleAbs a.det)⁻¹ * I :=
+    integral_comp_conjTranspose_mulVec a (hφ_cont.mul hφ_cont)
+  have hv (x : p → 𝔸 E) : D.slice x v = c • V₀.ω g₀ (D.slice (aᴴ *ᵥ x) u) := by
+    rw [v, slice, ContinuousLinearMap.comp_apply,
+      ← D.levi_mulVec_lAdelic_mulVec_conjTranspose_mulVec g₀ a x, ← omega_rho]
+    exact hc _
+  have pair (f f' : 𝒮 V) {r : ℂ} {F : (p → 𝔸 E) → ℝ}
+      (h : ∀ x : p → 𝔸 E, V₀.dataInner (D.slice x f) (D.slice x f') = r * F x) :
+      r * (∫ x, F x : ℝ) = C * V.dataInner f f' := by
+    simp [← hC, h, integral_const_mul, integral_complex_ofReal]
+  have h_uu : w * star w * I = C := by
+    refine (pair u u fun x ↦ ?_).trans (by simp [u])
+    simp [hu φ]
+    ring
+  have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
+    rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
+    exact V.dataInner_omega_vacElem_omega (D.levi (a, g₀)) k
+  have h_uv : w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v := by
+    refine pair u v fun x ↦ ?_
+    simp [hu φ, hv, dataInner_vacElem_omega_vacElem]
+    ring
+  have h_vv : w * star w * (c * star c) * ↑((ideleAbs a.det)⁻¹ * I) = C := by
+    rw [← h_scale]
+    refine (pair v v fun x ↦ ?_).trans (by simp [u, v])
+    simp [hu φ, hv]
+    ring
+  exact ⟨h_uu, h_uv, h_vv⟩
+
 /-- For the Levi element `D.levi (a, g₀)` attached to `a ∈ GL_p(𝔸)` and `g₀` in the group of `V₀`,
 one has ev ω(`D.levi (a, g₀)`) = χ_𝔸(det a)⁻¹ ω(g₀) ev. Here ev is the zero term
 `New.Space.Splitting.zeroTerm`, and `χ_𝔸 = υ |·|^(-1/2)`. -/
@@ -359,31 +415,8 @@ lemma zeroTerm_omega_levi (f : 𝒮 V) :
       integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop)
         (D.integrable_dataInner_slice u u).norm (fun _ ↦ norm_nonneg _)
         (by simp [hu, hw, φ, vacuumFn])
-  have hφ_cont : Continuous φ := (cont (adelicHeisenberg E 1)).norm.pow 2
-  have h_scale : ∫ x, φ (a.valᴴ *ᵥ x) * φ (a.valᴴ *ᵥ x) = (ideleAbs a.det)⁻¹ * I :=
-    integral_comp_conjTranspose_mulVec a (hφ_cont.mul hφ_cont)
-  -- If the integrand of `hC` is `r * F x` with `F` real, the constant `r` comes out.
-  have pair (f f' : 𝒮 V) {r : ℂ} {F : (p → 𝔸 E) → ℝ}
-      (h : ∀ x : p → 𝔸 E, V₀.dataInner (D.slice x f) (D.slice x f') = r * F x) :
-      r * (∫ x, F x : ℝ) = C * V.dataInner f f' := by
-    simp [← hC, h, integral_const_mul, integral_complex_ofReal]
-  have h_uu : w * star w * I = C := by
-    refine (pair u u fun x ↦ ?_).trans (by simp [u])
-    simp [hu]
-    ring
-  -- the scalar product of `u` and `ω(g) u` is `(conj weilMultiplier(k⁻¹gk))⁻¹`
-  have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
-    rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
-    exact V.dataInner_omega_vacElem_omega g k
-  have h_uv : w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v := by
-    refine pair u v fun x ↦ ?_
-    simp [hu, hv, dataInner_vacElem_omega_vacElem]
-    ring
-  have h_vv : w * star w * (c * star c) * ↑((ideleAbs a.det)⁻¹ * I) = C := by
-    rw [← h_scale]
-    refine (pair v v fun x ↦ ?_).trans (by simp [u, v])
-    simp [hu, hv]
-    ring
+  obtain ⟨h_uu, h_uv, h_vv⟩ :=
+    levi_pairings_eq_const D g₀ a h_adapted hs h_frame hg₁ hc hw hu hC
   rw [← h_uu] at h_vv
   rw [← h_uu, h_coeff] at h_uv
   have h_phase : c * J * star (weilMultiplier g₁) = I := by
