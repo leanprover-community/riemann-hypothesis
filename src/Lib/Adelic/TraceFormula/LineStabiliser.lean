@@ -282,7 +282,7 @@ lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
 omit [Fintype n] in
 /-- A property `p` of index pairs holds everywhere if it holds at `(i, i)`, on the rest of row `i`
 and of column `i`, and off both. -/
-lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
+lemma forall_entries (i : n) {p : n → n → Prop} (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
   by_cases ha : a = i <;> by_cases hb : b = i <;> simp_all
 
@@ -312,12 +312,12 @@ lemma conj_lineElement_mem_lineStabilizer_iff :
   constructor
   · rintro ⟨⟨h_int, h_unit⟩, h_small⟩
     have h_small' (j : n) (hj : j ≠ i) : v (g i j) < 1 := (h_row j hj).1 (h_int i j)
-    exact ⟨⟨forall_entries i (h_diag.1 (h_int i i)) (fun j hj ↦ (h_small' j hj).le)
+    exact ⟨⟨forall_entries i (fun j hj ↦ (h_small' j hj).le)
       (fun j hj ↦ (h_col j hj).1 (h_small j hj))
       fun a ha b hb ↦ (h_rest a b ha hb).1 (h_int a b), h_unit⟩, h_small'⟩
   · rintro ⟨⟨h_int, h_unit⟩, h_small⟩
     have h_small' (j : n) (hj : j ≠ i) : v (g' j i) < 1 := (h_col j hj).2 (h_int j i)
-    exact ⟨⟨forall_entries i (h_diag.2 (h_int i i)) (fun j hj ↦ (h_row j hj).2 (h_small j hj))
+    exact ⟨⟨forall_entries i (fun j hj ↦ (h_row j hj).2 (h_small j hj))
       (fun j hj ↦ (h_small' j hj).le)
       fun a ha b hb ↦ (h_rest a b ha hb).2 (h_int a b), h_unit⟩, h_small'⟩
 
