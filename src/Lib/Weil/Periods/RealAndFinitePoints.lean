@@ -123,6 +123,16 @@ theorem isMulRightInvariant_haar_besselReal [Fintype X] :
 for compatible Haar measures, with this property. Let `t₀` be a point of `R(𝔸_fin)`, and let `f`
 be integrable on `R(𝔸)`, vanish off `R(F_∞) × t₀ J` and equal `a s` at the points `(s, t)` of this
 set. Then `a` is integrable on `R(F_∞)` and `∫_{R(𝔸)} f = c ∫_{R(F_∞)} a`. -/
+/-- For a level `K`, `Subtype.val ⁻¹' K` in `Y.besselFin` is open, compact, and has
+nonzero Haar measure. -/
+private lemma besselFin_preimage_open_compact_pos (K : Subgroup (Gf E ι)) [hK : IsLevel K] :
+    IsOpen (Subtype.val ⁻¹' (K : Set (Gf E ι)) : Set Y.besselFin) ∧
+      IsCompact (Subtype.val ⁻¹' (K : Set (Gf E ι)) : Set Y.besselFin) ∧
+      (haar : Measure Y.besselFin) (Subtype.val ⁻¹' (K : Set (Gf E ι))) ≠ 0 := by
+  refine ⟨hK.isOpen.preimage continuous_subtypeVal,
+    (IsClosed.isClosedEmbedding_subtypeVal inferInstance).isCompact_preimage hK.isCompact,
+    (hK.isOpen.preimage continuous_subtypeVal).measure_ne_zero haar ⟨1, one_mem K⟩⟩
+
 lemma exists_integral_eq_mul_integral_besselReal (K : Subgroup (Gf E ι)) [hK : IsLevel K] :
     ∃ c : ℝ, c ≠ 0 ∧ ∀ (t₀ : Y.besselFin) {f : Y.besselGroup → ℂ} {a : Y.besselReal → ℂ},
       (∀ (s : Y.besselReal) (t : Y.besselFin), f (Y.besselProdEquiv (s, t₀ * t)) =
@@ -135,10 +145,8 @@ lemma exists_integral_eq_mul_integral_besselReal (K : Subgroup (Gf E ι)) [hK : 
   have h_emb : MeasurableEmbedding Y.besselProdEquiv :=
     Y.besselProdEquiv.toHomeomorph.measurableEmbedding
   let J : Set Y.besselFin := Subtype.val ⁻¹' K
-  have hJ_open : IsOpen J := hK.isOpen.preimage continuous_subtypeVal
-  have hJ_compact : IsCompact J :=
-    (IsClosed.isClosedEmbedding_subtypeVal inferInstance).isCompact_preimage hK.isCompact
-  have hJ_pos : haar J ≠ 0 := hJ_open.measure_ne_zero haar ⟨1, one_mem K⟩
+  obtain ⟨hJ_open, hJ_compact, hJ_pos⟩ :=
+    Y.besselFin_preimage_open_compact_pos K
   refine ⟨c⁻¹ * haar.real J, ?_, fun t₀ f a h_eq hf ↦ ?_⟩
   · simp [hc_pos.ne', Measure.real, ENNReal.toReal_eq_zero_iff, hJ_pos, hJ_compact.measure_ne_top]
   -- Translate by `t₀`; in the coordinates `(s, t)` the function is a product.
