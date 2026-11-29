@@ -451,6 +451,8 @@ lemma subst_seriesToCp_mem_integralBelow (hT₀ : constantCoeff T = 0) (hT : T �
 lemma integralBelow_anti {k n : ℕ} (hkn : k ≤ n) : integralBelow p n ≤ integralBelow p k :=
   fun _ hf j hj ↦ hf j (hj.trans_le hkn)
 
+/-- If `‖π‖ < 1` in `ℂ_[p]` and `n ≠ 0`, then `‖π ^ n - 1‖` equals `1`. -/
+/-- If `‖π‖ < 1` in `ℂ_[p]` and `n ≠ 0`, then `‖π ^ n - 1‖` equals `1`. -/
 lemma norm_pow_sub_one_eq_one {π : ℂ_[p]} (hπ : ‖π‖ < 1) {n : ℕ} (hn : n ≠ 0) :
     ‖π ^ n - 1‖ = 1 := by
   have h_lt : ‖π ^ n‖ < ‖(-1 : ℂ_[p])‖ := by simpa using pow_lt_one₀ (norm_nonneg π) hπ hn
