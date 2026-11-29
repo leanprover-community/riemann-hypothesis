@@ -118,14 +118,19 @@ def joinCol (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) :
   joinCols e (p.1, toCol ι ℂ p.2)
 
 @[simp]
+/-- Evaluating `joinCol e p` at row `i` and column `e (.inl a)` gives
+`p.1 i a`. -/
 theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) (a : n₁) :
     joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol, joinCols]
 
 @[simp]
+/-- Evaluating `joinCol e p` at row `i` and column `e (.inr ())` gives
+`p.2 i`. -/
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
     joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
 
 @[fun_prop]
+/-- The map `joinCol e` is continuous. -/
 theorem continuous_joinCol [Fintype ι] [Fintype n₁] (e : n₁ ⊕ Unit ≃ n) :
     Continuous (joinCol (ι := ι) e) := (continuous_joinCols e).comp (by fun_prop)
 
@@ -215,10 +220,12 @@ def gramCoords (J : Matrix ι ι ℂ) (Y : Matrix ι n ℂ) : Matrix n n ℝ :=
   skewCoords (I • (Yᴴ * J * Y))
 
 @[simp]
+/-- The matrix `hermOfReal t` is Hermitian (`(hermOfReal t)ᴴ = hermOfReal t`). -/
 theorem conjTranspose_hermOfReal (t : Matrix n n ℝ) : (hermOfReal t)ᴴ = hermOfReal t := by
   simp [hermOfReal, conjTranspose_smul]
 
 @[simp]
+/-- Applying `skewCoords` to `I • hermOfReal t` recovers `t`. -/
 theorem skewCoords_I_smul_hermOfReal (t : Matrix n n ℝ) : skewCoords (I • hermOfReal t) = t := by
   simp [hermOfReal, smul_smul]
 
@@ -231,6 +238,7 @@ theorem hermOfReal_gramCoords {J : Matrix ι ι ℂ} (hJ : J.IsHermitian) (Y : M
   simp [hermOfReal, gramCoords, skewOfReal_skewCoords h_skew, smul_smul]
 
 @[fun_prop]
+/-- The coordinate map `gramCoords J` is continuous. -/
 theorem continuous_gramCoords [Fintype n] (J : Matrix ι ι ℂ) :
     Continuous (gramCoords J : Matrix ι n ℂ → Matrix n n ℝ) :=
   skewCoords.continuous_of_finiteDimensional.comp (by fun_prop)
