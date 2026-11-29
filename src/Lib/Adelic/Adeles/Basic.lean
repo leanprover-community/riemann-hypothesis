@@ -567,6 +567,7 @@ lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrdere
     algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.asIdeal :=
   residue_eq_iff_valuation_sub_lt_one.trans (by simp [valuation_lt_one_iff_mem])
 
+/-- For any `γ`, `{x : LocField w | v x < γ}` is open in `LocField w`. -/
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
 
@@ -593,6 +594,7 @@ instance : ProperSpace (LocField w) :=
 instance compactSpace_LocInt : CompactSpace (LocInt w) :=
   properSpace_iff_compactSpace_integer.mp inferInstance
 
+/-- The ring of integers `LocInt w` is compact in `LocField w`. -/
 lemma isCompact_LocInt : IsCompact (LocInt w : Set (LocField w)) :=
   isCompact_iff_compactSpace.mpr (compactSpace_LocInt w)
 
@@ -602,11 +604,14 @@ deriving instance PolishSpace for LocField
 
 /-! ### The topology of the finite adeles -/
 
+/-- The ring `Ô E` of integral finite adeles is compact in `𝔸f E`. -/
 lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
   FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
 
+/-- The ring `Ô E` of integral finite adeles is open in `𝔸f E`. -/
 lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E
 
+/-- The local evaluation map `evalAt w` on `𝔸f E` is continuous. -/
 @[fun_prop]
 lemma continuous_evalAt : Continuous (evalAt w) := continuous_eval w
 
