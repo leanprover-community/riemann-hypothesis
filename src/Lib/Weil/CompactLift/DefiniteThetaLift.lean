@@ -84,7 +84,7 @@ private lemma shiftedEntry_union_doubledBlock_eq (hl : IsHCParam κ ec l)
       entry w p = card n' + card n - 1 - 2 * p)
     (w : InfinitePlace E) :
     univ.image (shiftedEntry (eb w) (card n') (l w)) ∪
-        doubledBlock (card n' - card n) =
+        (doubledBlock (card n' - card n) : Finset ℤ) =
       (range (card n')).image (entry w) := by
   classical
   have h_small : univ.image (shiftedEntry (eb w) (card n') (l w)) =
