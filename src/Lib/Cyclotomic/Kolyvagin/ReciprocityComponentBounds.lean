@@ -421,9 +421,18 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
       (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
         ∑ u : (ZMod (N * l))ˣ, z :=
     sum_congr rfl fun u _ ↦ h_coords u
-  rw [← unit.smul_eq_zero, sub_smul, sub_eq_zero, ht]
-  simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
+  exact eq_zero_of_sub_smul_eq_zero_of_isUnit_v11 unit ht
+    (by simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul,
+      Nat.cast_smul_eq_nsmul, smul_comm (_ : O)] using sum_coords)
     smul_comm (_ : O)] using sum_coords
+
+/-- Conclude `z = 0` from `t - unit • z = 0` when `unit` is a unit of `O`
+and `t = unit`. -/
+private lemma eq_zero_of_sub_smul_eq_zero_of_isUnit_v11 {O : Type} [CommRing O]
+    {M : Type} [AddCommGroup M] [Module O M] {z t unit : M}
+    (hunit : IsUnit unit) (ht : t = unit) (hsub : t - unit • z = 0) : z = 0 := by
+  rw [← hunit.smul_eq_zero, sub_smul, sub_eq_zero, ht] at hsub
+  exact hsub
 
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
