@@ -85,6 +85,7 @@ open Pi ComplexOrder New.Variety
 /-- The matrix `β` of a polarised period map for `(g, ℓ)` has `g` as a frame (`gᴴ β g` is a
 scalar matrix, a unit of `Ẑ`), `Φ v β` is positive definite for every infinite place `v ≠ v₀`,
 and `Φ v₀ β * ℓ` is positive definite (hermitian in particular). -/
+/-- Lifted theta analyticity helper in `BallModel`. -/
 lemma New.ThetaTori.PeriodMap.isSignedFrameFor {E : Type} [Field E] [CMBase E] {V : Type}
     [FinComplexSpace V] {D : PEL E} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
     (x : PeriodMap D g ℓ V) :
