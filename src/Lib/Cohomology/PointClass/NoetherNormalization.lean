@@ -479,7 +479,7 @@ private lemma exists_galois_shift_of_evalForms_eq {B K Ω : Type} [CommRing B]
     exists_algEquiv_of_comp_eq hinv h_agree
   refine ⟨τ, fun σ ↦ ?_⟩
   rw [← hχb (τ * σ)]
-  exact funext fun i ↦ hτ (b σ i)
+  exact funext fun i ↦ hτ ((b σ) i)
 
 /-- A Noether normalisation `Λ` of a finite tuple `g` with entries in a field `L`, over a field `k`
 of characteristic zero, has a Galois closure
@@ -534,6 +534,9 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
     G := .of Gal(B/A), B := .of k B, fintype := inferInstance, f := f, b := b,
     isHomogeneousSolution := hb, evalForms_eq := hΛb, finite := hfin, injective := hf_inj,
     exists_shift := fun {K _ _ _} φ ψ u hu ↦ ?_ }⟩
+  have hw_int : ∀ (σ : Gal(B/A)) (i : ι), IsIntegral L ((t⁻¹ • j ∘ b σ) i) :=
+    fun σ i ↦ (h_integral (aeval (R := k) (evalForms Λ (b σ))) X
+      (fun l ↦ (aeval_X _ l).symm) (hb σ) (hΛb σ) i).tower_top
   exact exists_galois_shift_of_evalForms_eq ht ht_ne j hj_ker b hb hw_int f hfin
     hΛb hinv φ ψ u hu
 
