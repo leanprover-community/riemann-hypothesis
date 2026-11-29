@@ -465,7 +465,8 @@ noncomputable instance : SemilocalField (LocProd P) where
     have h_local (i : P) : ∃ e ∈ LocInt i.val, ∃ y ∈ LocInt i.val, ∃ z ∈ LocInt i.val,
         e * e = e ∧ y * (a i - e * (a i - b i)) = a i ∧ z * (a i - e * (a i - b i)) = b i := by
       obtain ⟨e, he_idem, he_le⟩ := isValuationPair_valuationSubring (LocInt i.val) (a i) (b i)
-      simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
+    simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem,
+      Submodule.mem_span_singleton]
         at he_le
       obtain ⟨⟨y, hy⟩, z, hz⟩ := he_le
       exact ⟨e, e.prop, y, y.prop, z, z.prop, he_idem, hy, hz⟩
@@ -476,6 +477,14 @@ noncomputable instance : SemilocalField (LocProd P) where
 
 /-- An element of the product of the completions at `P` lies in the ring of integers `O` exactly
 when each of its components has valuation at most `1`. -/
+/-- Extract a multiplier `u : R` with `u • x = z` from `Submodule.span R {x} ≤ I` and
+`z ∈ I`. -/
+private lemma exists_mult_of_le_sup_span_singleton {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {x : R} {z : M} {I : Submodule R M}
+    (h_le : Submodule.span R {x} ≤ I) (hz : z ∈ I) :
+    ∃ u : R, u • x = z :=
+  Submodule.span_singleton_le_iff_mem.mp h_le hz
+
 lemma mem_O_locProd {x : LocProd P} : x ∈ SemilocalField.O ↔ ∀ i : P, v (x i) ≤ 1 := Set.mem_univ_pi
 
 end New
