@@ -214,6 +214,16 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
   | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
 
 variable {ϑ} in
+/-- Show a representative `t.val.out` of an element `t` of `T` lies in
+`stdLevel D.E (D.Y k)` when `ϑ.Q = ∅` and `hT` holds for `T`. -/
+private lemma out_mem_stdLevel_of_q_eq_empty (hQ : ϑ.Q = ∅) {k : ℕ}
+    {T : Finset (Gf D.E (D.Y k) ⧸ levelY ϑ k)}
+    (hT : ∀ x : Gf D.E (D.Y k),
+      ↑x ∈ T → x ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal})
+    (t : T) : t.val.out ∈ stdLevel D.E (D.Y k) := by
+  simpa [hQ, mem_stdLevel_iff, localLevel, Ideal.one_notMem] using
+    hT t.val.out (by simp)
+
 /-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k < D.m`. Let `T` be a finite
 set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
 lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
@@ -226,8 +236,8 @@ lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
     T.card ≤ D.residueMatrixCount := by
   -- As `Q = ∅`, the points over `T` lie in `stdLevel` and the principal level of `D.piM` lies in
   -- `levelY ϑ k`. So `T` injects into `stdLevel` modulo that principal level.
-  have h_out (t : T) : t.val.out ∈ stdLevel D.E (D.Y k) := by
-    simpa [hQ, mem_stdLevel_iff, localLevel, Ideal.one_notMem] using hT t.val.out (by simp)
+  have h_out (t : T) : t.val.out ∈ stdLevel D.E (D.Y k) :=
+    out_mem_stdLevel_of_q_eq_empty (ϑ := ϑ) hQ hT t
   have h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k := fun g hg ↦
     D.chosenLevel_inf_trivialOn_le ϑ ⟨D.principalLevel_le_chosenLevel dvd_rfl hg, by simp [hQ]⟩
   have h_inj (t t' : T) (h_quot : t.val.out⁻¹ * t'.val.out ∈ principalLevel (D.Y k) D.piM) :
