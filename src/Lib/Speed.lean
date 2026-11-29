@@ -84,7 +84,6 @@ attribute [instance 20] SetLike.GradeZero.instMonoid SetLike.GradeZero.instCommM
 -- Mathlib prefers not to tune, so they are lowered here.
 attribute [instance 20] Prod.distribMulAction MeasureTheory.instSFiniteOfCountable
   MulSemiringAction.toDistribMulAction Module.free_of_finite_type_torsion_free'
-  Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT
 
 -- These lemmas leave the default `simp` set of every importing file. They match very many terms
 -- and then fail on a side condition. Tagging a lemma in both directions erases both, and, unlike
