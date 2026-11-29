@@ -224,6 +224,12 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
       map_one, Algebra.smul_def, hF, Subfield.coe_add, Subfield.coe_mul, hsF, sub_eq_zero]
     ring
 
+/-- The generator `√-d` of `QuadField d` is nonzero. -/
+private lemma sqrtNegD_ne_zero {d : ℕ} [Fact (d % 4 = 3)] [NeZero d] : sqrtNegD d ≠ 0 := fun h ↦ by
+  have hsq := sqrtNegD_sq d
+  rw [h, zero_pow two_ne_zero] at hsq
+  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+
 /-- For an embedding `σ` of `E ⊇ QuadField d`, some CM type picks `σ` at its base place and, at
 every other place, an embedding whose restriction to `QuadField d` differs from that of `σ`. -/
 lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
@@ -249,12 +255,8 @@ lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [
   have h_star_ne (f : E →+* ℂ) : (star f).comp i ≠ f.comp i := fun h ↦ by
     have hval : star (f (i (sqrtNegD d))) = f (i (sqrtNegD d)) := DFunLike.congr_fun h (sqrtNegD d)
     rw [← map_star_complex f, ← map_star_CM i] at hval
-    have hq : star (sqrtNegD d) = sqrtNegD d := i.injective (f.injective hval)
-    rw [star_sqrtNegD] at hq
-    have h0 : sqrtNegD d = 0 := by linear_combination -hq / 2
-    have hsq := sqrtNegD_sq d
-    rw [h0, zero_pow two_ne_zero] at hsq
-    exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+    have hq : -sqrtNegD d = sqrtNegD d := by simpa using i.injective (f.injective hval)
+    exact sqrtNegD_ne_zero (by linear_combination -hq / 2)
   refine ⟨{ v₀ := mk σ, Φ := Φfun, mk_Φ := hmk }, ite_eq_left rfl, fun v hv ↦ ?_⟩
   change (Φfun v).comp i ≠ (Φfun (mk σ)).comp i
   dsimp only [Φfun]
@@ -438,6 +440,46 @@ private lemma natCast_notMem_of_coprime {E : Type} [Field E] [NumberField E] {s 
     (w : FinPlace E) (h_dvd : w.q ∣ s) (h_coprime : s.Coprime N) :
     (N : 𝓞 E) ∉ w.asIdeal :=
   w.isPrime.notMem_of_isCoprime_of_mem (h_coprime.of_dvd_left h_dvd).cast w.asIdeal.absNorm_mem
+
+/-- The image `β` of `betaK d` in `𝓞 E` satisfies `star β = 1 - β`. -/
+private lemma star_algebraMap_betaK {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
+    [HasQuadSubfield d E] :
+    star (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)) =
+      1 - algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) := by
+  apply RingOfIntegers.ext
+  change star (algebraMap (QuadField d) E (betaK d)) = 1 - algebraMap (QuadField d) E (betaK d)
+  rw [← map_star_CM, ← coe_star_ringOfIntegers, star_betaK]
+  simp
+
+/-- If `Φ v` and `Φ v₀` restrict to different embeddings of `QuadField d`, then `Φ v` agrees with
+`Φ v₀ ∘ star` on `QuadField d`. -/
+private lemma phi_algebraMap_eq_phi_star {d : ℕ} {E : Type} [Field E] [CMBase E]
+    [HasQuadSubfield d E] {v : InfinitePlace E}
+    (h_ne : (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E))
+    (x : QuadField d) :
+    Φ v (algebraMap (QuadField d) E x) = Φ v₀ (star (algebraMap (QuadField d) E x)) := by
+  let incl : QuadField d →+* E := algebraMap (QuadField d) E
+  have hc := DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (star x)
+  rw [← map_star_CM incl]
+  change ((Φ v).comp incl) x = ((Φ v₀).comp incl) (star x)
+  rw [← hc]
+  change Φ v (incl x) = starRingEnd ℂ (Φ v (incl (star x)))
+  rw [← Complex.star_def, ← map_star_complex (Φ v), ← map_star_CM incl, star_star]
+
+/-- At the base place `v₀`, the image of `betaK d` in `E` differs from its conjugate. -/
+private lemma phi_v₀_star_betaK_ne {d : ℕ} {E : Type} [Field E] [CMBase E]
+    [HasQuadSubfield d E] :
+    let β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
+    Φ v₀ (star (β : E)) ≠ Φ v₀ (β : E) := fun h ↦ by
+  let incl : QuadField d →+* E := algebraMap (QuadField d) E
+  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
+      incl ((1 + sqrtNegD d) / 2) := rfl
+  rw [hβ, ← map_star_CM incl] at h
+  have hq : star ((1 + sqrtNegD d) / 2) = (1 + sqrtNegD d) / 2 :=
+    incl.injective ((Φ v₀).injective h)
+  rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat] at hq
+  exact sqrtNegD_ne_zero (by linear_combination -hq)
+
 /-- PEL data `D` as `exists_pel` supplies them at the level `𝔑`: rank `n`, level `𝔑`,
 `β = (1 + √-d) / 2`, and good reduction (`New.PEL.IsGoodAt`) at every place `w` that is safe for
 `𝔑` (`New.Variety.IsSafe 𝔑 w`). -/
@@ -467,23 +509,7 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   -- `exists_star_eq_neg_and_im_pos`, its dual group `T`, a Lagrangian through the `r`-torsion, and
   -- `N = r ^ (j + 1) * #T`. The point is that `#T`, like `r`, is prime to `s`, hence odd and prime
   -- to the norms of the places in `B`.
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
   let β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
-  have hβ : (β : E) = incl ((1 + sqrtNegD d) / 2) := rfl
-  have h_star : star β = 1 - β := eq_sub_iff_add_eq.mpr <| by
-    apply RingOfIntegers.ext
-    have hq : star ((1 + sqrtNegD d) / 2) + (1 + sqrtNegD d) / 2 = 1 := by
-      rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat]
-      ring
-    have haddO (x y : 𝓞 E) :
-        algebraMap (𝓞 E) E (x + y) = algebraMap (𝓞 E) E x + algebraMap (𝓞 E) E y :=
-      (algebraMap (𝓞 E) E).map_add' x y
-    have hadd (x y : QuadField d) : incl (x + y) = incl x + incl y := incl.map_add' x y
-    have hone : incl 1 = 1 := incl.map_one'
-    rw [RingOfIntegers.coe_eq_algebraMap (star β + β), haddO,
-      ← RingOfIntegers.coe_eq_algebraMap (star β), ← RingOfIntegers.coe_eq_algebraMap β,
-      coe_star_ringOfIntegers, hβ, ← map_star_CM, ← hadd, hq, hone]
-    exact ((RingOfIntegers.coe_eq_algebraMap 1).trans (algebraMap (𝓞 E) E).map_one').symm
   obtain ⟨r₀, h_pad⟩ : ∃ r₀ : ℕ, ∀ r ≥ r₀, HasPadding E r 1 ∧ HasPadding E r β :=
     ((eventually_hasPadding 1).and (eventually_hasPadding β)).exists_forall_of_atTop
   let s : ℕ := (r₀ + B.sup FinPlace.q + 2)!
@@ -528,16 +554,12 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
     apply Submodule.torsionBy_le_torsionBy_of_dvd _ _
       ((mul_dvd_mul_right (pow_dvd_pow r hl.step) (Nat.card T)).natCast.trans hN)
     simpa [-cast_mul, cast_smul_eq_nsmul, mul_nsmul] using nsmul_relIndex_mem ⊥ ht
-  -- Two distinct embeddings of the quadratic field `QuadField d` are conjugate.
-  have h_conj (v : InfinitePlace E) (hv : v ≠ v₀) :
-      ComplexEmbedding.conjugate ((Φ v).comp incl) = (Φ v₀).comp incl :=
-    conjugate_comp_eq_of_comp_ne (h_restrict v hv)
   obtain ⟨h_pad_one, h_pad_beta⟩ := h_pad r (by omega)
   let D : PEL E :=
     { β, level := 𝔑, paddedNorm := r, dualTorsion := T, ξ := r ^ 2 * ξ, rank := n
       exponentBound := j
       lagrangian := Λ.map torsionClass.toAddMonoidHom
-      star_beta := h_star, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
+      star_beta := star_algebraMap_betaK, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
       three_le_paddedNorm := by omega
       isCutDegree := hj
       mem_torsionBy_level := h_level
@@ -549,22 +571,8 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
       hasPadding_beta := h_pad_beta
       xi_im_pos v := by simpa [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star] using hξ_im v
       xi_re_eq_zero v := by simp [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star]
-      emb_beta_eq_of_ne v hv := by
-        have hc := DFunLike.congr_fun (h_conj v hv) (star ((1 + sqrtNegD d) / 2))
-        rw [hβ, ← map_star_CM incl]
-        change ((Φ v).comp incl) _ = ((Φ v₀).comp incl) _
-        rw [← hc]
-        change (Φ v) (incl _) = starRingEnd ℂ ((Φ v) (incl (star _)))
-        rw [← Complex.star_def, ← map_star_complex (Φ v), ← map_star_CM incl, star_star]
-      emb_star_beta_ne := fun h ↦ by
-        rw [hβ, ← map_star_CM incl] at h
-        have hq : star ((1 + sqrtNegD d) / 2) = (1 + sqrtNegD d) / 2 :=
-          incl.injective ((Φ v₀).injective h)
-        rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat] at hq
-        have h0 : sqrtNegD d = 0 := by linear_combination -hq
-        have hsq := sqrtNegD_sq d
-        rw [h0, zero_pow two_ne_zero] at hsq
-        exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm }
+      emb_beta_eq_of_ne v hv := phi_algebraMap_eq_phi_star (h_restrict v hv) (betaK d)
+      emb_star_beta_ne := phi_v₀_star_betaK_ne }
   refine ⟨D, rfl, rfl, rfl, fun w hw ↦ ?_⟩
   -- `r` and `#T` divide `N`, which divides the level, and the level is not in `w`.
   obtain ⟨-, h𝔑_notMem, -⟩ := id hw
