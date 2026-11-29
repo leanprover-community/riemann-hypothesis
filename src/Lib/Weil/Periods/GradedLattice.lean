@@ -129,6 +129,12 @@ lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
 `G i j = 0` for `w i + w j > 0` and `G⁻¹ i j = 0` for `w i + w j < 0`. Then a change of basis `n` in
 `GL(Ô)`, with `n - 1` raising the weights `w`, carries `G` to its part on the entries with
 `w i + w j = 0`. -/
+/-- For `u : GL ι (𝔸f E)` with `u ∈ intGL ι (Ô E)`, `isPrimitiveMatrix_iff.2`
+gives that `u.val` has an integral left inverse. -/
+private lemma isPrimitiveMatrix_val_of_mem_intGL {u : GL ι (𝔸f E)}
+    (hu : u ∈ intGL ι (Ô E)) : IsPrimitiveMatrix (Ô E) u.val := by
+  exact isPrimitiveMatrix_iff.2 ⟨u, hu, rfl⟩
+
 lemma exists_gram_eq_degreeZeroPart [HasPrimitiveRoot5040 E] {w : ι → ℤ} {k : GL ι (𝔸f E)}
     (hk : k ∈ intGL ι (Ô E)) (hG_deg : HasDegreeGe (-w) w 0 (k.valᴴ * k.val))
     (hG'_deg : HasDegreeGe w (-w) 0 (k⁻¹.val * k⁻¹.valᴴ)) :
@@ -160,8 +166,10 @@ lemma exists_gram_eq_degreeZeroPart [HasPrimitiveRoot5040 E] {w : ι → ℤ} {k
         (m⁻¹.valᴴ * m⁻¹.val) (p i) (p j) = G (p i) (p j) := by
       rw [← h_agree (add_nonneg i.property j.property), ← hG₀, mul_one]
     refine witt_Ô ?_ ?_ (ext h_cols)
-    · exact (isPrimitiveMatrix_iff.2 ⟨m⁻¹, inv_mem hm, rfl⟩).submatrix_cols Subtype.val_injective
-    · exact (isPrimitiveMatrix_iff.2 ⟨k, hk, rfl⟩).submatrix_cols Subtype.val_injective
+    · exact (isPrimitiveMatrix_val_of_mem_intGL (inv_mem hm)).submatrix_cols
+        Subtype.val_injective
+    · exact (isPrimitiveMatrix_val_of_mem_intGL hk).submatrix_cols
+        Subtype.val_injective
   let n : GL ι (𝔸f E) := k⁻¹ * (κ.val * m⁻¹)
   have hκ_gram : κ.val.valᴴ * 1 * κ.val.val = 1 := mem_unitaryGroupOf_iff.1 κ.property
   have hn_gram : n.valᴴ * G * n.val = G₀ :=
