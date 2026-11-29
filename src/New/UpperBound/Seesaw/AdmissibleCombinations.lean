@@ -325,6 +325,7 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
   have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
   have hπ1 : ((star π)⁻¹ : Rˣ).val * star (π : R) = 1 := (star π).inv_mul
   have hπ2 : (π⁻¹ : Rˣ).val * (π : R) = 1 := π.inv_mul
+  -- Commute `star` with taking inverses in `Rˣ` via `z.mul_inv` and `(star z).mul_inv`.
   have h_star_inv (z : Rˣ) : star (z⁻¹ : Rˣ).val = ((star z)⁻¹ : Rˣ).val := by
     have h : star (z⁻¹ : Rˣ).val * star (z : R) = 1 := by rw [← star_mul, z.mul_inv, star_one]
     calc star (z⁻¹ : Rˣ).val = star (z⁻¹ : Rˣ).val * 1 := (mul_one _).symm
