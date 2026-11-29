@@ -54,11 +54,15 @@ variable {ℓ : ℕ} [ThePrime ℓ] {ι : Type*} {ρ ρ' : ℚ≥0}
 
 lemma norm_coe_le_one (x : intQpBar ℓ) : ‖x.val‖ ≤ 1 := x.property
 
+/-- The valuation `ellVal x` equals `⊤` if and only if `x = 0`. -/
 lemma ellVal_eq_top_iff {x : PadicAlgCl ℓ} : ellVal x = ⊤ ↔ x = 0 := by
   simp [ellVal]
 
+/-- The valuation `ellVal 0` at zero equals `⊤`. -/
 lemma ellVal_zero : ellVal (0 : PadicAlgCl ℓ) = ⊤ := ellVal_eq_top_iff.2 rfl
 
+/-- Two elements of `PadicAlgCl ℓ` with the same norm have equal
+`ellVal` valuations. -/
 lemma ellVal_congr_norm {x y : PadicAlgCl ℓ} (h_norm : ‖x‖ = ‖y‖) : ellVal x = ellVal y :=
   le_antisymm (ellVal_le_ellVal h_norm.ge) (ellVal_le_ellVal h_norm.le)
 
@@ -99,10 +103,14 @@ def ellAddVal : AddValuation (intQpBar ℓ) ℝ≥0∞ :=
   .of (fun x : intQpBar ℓ ↦ ellVal x.val) ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add
     ellVal_val_mul
 
+/-- Evaluating `ellAddVal` on `x : intQpBar ℓ` equals `ellVal x.val`. -/
 lemma ellAddVal_apply (x : intQpBar ℓ) : ellAddVal x = ellVal x.val := rfl
 
+/-- Negating `x : intQpBar ℓ` preserves the underlying `ellVal` valuation. -/
 lemma ellVal_neg (x : intQpBar ℓ) : ellVal (-x).1 = ellVal x.1 := ellVal_congr_norm (norm_neg x.1)
 
+/-- The minimum of `ellVal x.val` and `ellVal y.val` is at most
+`ellVal (x - y).val`. -/
 lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
@@ -124,6 +132,8 @@ lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
     (h_le : ∀ i ∈ s, c ≤ ellVal (f i).val) : c ≤ ellVal (∑ i ∈ s, f i).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_le_sum (f := f) h_le
 
+/-- An element `x : intQpBar ℓ` has `ellVal x.val = 0` if and only if
+`x` is a unit. -/
 lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit x := by
   rw [isUnit_iff_dvd_one, dvd_iff_ellVal_le, ← ellAddVal_apply 1, AddValuation.map_one,
     nonpos_iff_eq_zero]
