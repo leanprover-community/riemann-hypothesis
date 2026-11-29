@@ -89,6 +89,7 @@ noncomputable def piPrimeValuation (d p : ℕ) : ℝ := if p = d then 1 / 2 else
 lemma piPrimeValuation_self (d : ℕ) : piPrimeValuation d d = 1 / 2 := ite_eq_left rfl
 
 /-- The valuation `piPrimeValuation d p` at a prime `p ≠ d` is `1`. -/
+/-- For `p ≠ d`, `piPrimeValuation d p` equals `1`. -/
 lemma piPrimeValuation_of_ne {d p : ℕ} (hd : p ≠ d) : piPrimeValuation d p = 1 := ite_eq_right hd
 
 /-- The valuation `v(π_p) = piPrimeValuation d p` is positive. -/
