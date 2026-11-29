@@ -781,6 +781,7 @@ def conjForm {e' : GInf E s → ℂ} (h : e' = star e) : S.Form e →ₗ⋆[ℂ]
     exact hF.conj
 
 /-- `conjForm h y` is the pointwise complex conjugate of `y`. -/
+/-- Unwrap `(conjForm he' y : S.Form e')` as pointwise complex conjugation of `y`. -/
 @[simp]
 lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
     (conjForm he' y : S.Form e') = fun g : G E s ↦ conj (y g) := rfl
