@@ -324,13 +324,23 @@ lemma norm_cocycle_eq_one (g s : Gf E ι) : ‖finProjAction.1 g s‖ = 1 := by
 /-- For `a`, `s` supported on a split place `w` and its conjugate, `Δ a / Δ (a * s) / Δ s⁻¹` is
 nonnegative, that is real and `≥ 0` in `ComplexOrder`, with `Δ = finMultiplier`: the phase of
 `Δ x` is a character of the determinant of `x` at `w`. -/
+/-- For `x : Gf E ι` supported on `{w}` where `w.IsSplit`, expresses
+`finMultiplier x` via `cutGL_idem_mul_self` as `‖glMultiplier _‖ ^ 2`
+times `star (chiFin _)`. -/
+private lemma finMultiplier_eq_norm_sq_mul_conj_chiFin {w : FinPlace E}
+    (hw : w.IsSplit) {x : Gf E ι} (hx : x ∈ supportedOn ι {w}) :
+    finMultiplier x =
+      ‖glMultiplier (cutGL (idem_mul_self {w}) x.val)‖ ^ 2 *
+        starRingEnd ℂ (chiFin (cutGL (idem_mul_self {w}) x.val).det) := by
+  exact finMultiplier_eq_of_supportedOn (by simp [hw]) hx
+
 lemma finMultiplier_div_nonneg_of_isSplit {w : FinPlace E} (hw : w.IsSplit) {a s : Gf E ι}
     (ha : a ∈ supportedOn ι {w}) (hs : s ∈ supportedOn ι {w}) :
     0 ≤ finMultiplier a / finMultiplier (a * s) / finMultiplier s⁻¹ := by
   let cut (x : Gf E ι) : GL ι (𝔸f E) := cutGL (idem_mul_self {w}) x.val
   have h_eq {x : Gf E ι} (hx : x ∈ supportedOn ι {w}) :
       finMultiplier x = ‖glMultiplier (cut x)‖ ^ 2 * starRingEnd ℂ (chiFin (cut x).det) :=
-    finMultiplier_eq_of_supportedOn (by simp [hw]) hx
+    finMultiplier_eq_norm_sq_mul_conj_chiFin hw hx
   have h_phase : chiFin (cut (a * s)).det * chiFin (cut s⁻¹).det = chiFin (cut a).det := by
     rw [← map_mul, ← map_mul, show cut (a * s) * cut s⁻¹ = cut a by simp [cut]]
   have h_ne (x : Gf E ι) : starRingEnd ℂ (chiFin (cut x).det) ≠ 0 :=
