@@ -204,6 +204,7 @@ lemma map_def :
   unfold map
   exact exists_eq.choose_spec
 
+/-- Applying `map Θ` after `map Φ` to `x` equals `map (Φ ⋙ Θ) x`. -/
 lemma map_map (Θ : (C' ⥤ Ab) ⥤ AbFunctor A) [IsExactFunctor (C' := A) Θ] (x : TotalH N F) :
     map Θ (map Φ x) = map (Φ ⋙ Θ) x := by aesop (add simp mapExactFunctor_mapExactFunctor)
 
