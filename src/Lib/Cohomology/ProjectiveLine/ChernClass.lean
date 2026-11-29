@@ -669,6 +669,7 @@ lemma isUnit_unimodularRow_affinePt_iff {x : B} :
     simpa [affinePt] using congrArg Prod.fst h_ε
   rw [← ε.isUnit_units_mul, ← h_fst]
 
+/-- The affine point embedding `affinePt` on `B` is injective. -/
 lemma affinePt_injective : Function.Injective (affinePt (B := B)) := by
   intro x y
   simp [affinePt, projLine, projLineSetoid, Quotient.eq]
