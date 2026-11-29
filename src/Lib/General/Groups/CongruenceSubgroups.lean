@@ -106,7 +106,7 @@ lemma HasCompactSupport.integrable (hc : HasCompactSupport f) (hf : Continuous f
 ν on `X` that is finite on compact sets. Continuity is proved automatically by default. -/
 lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
     (hf : Continuous f := by fun_prop (disch := simp)) : Integrable f ν :=
-  HasCompactSupport.integrable (.of_compactSpace f) hf
+  hf.integrable_of_hasCompactSupport (.of_compactSpace f)
 
 namespace New
 
