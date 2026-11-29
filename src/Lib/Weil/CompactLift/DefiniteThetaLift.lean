@@ -69,6 +69,41 @@ lemma New.IsHCParam.image_comp_eq (h : IsHCParam κ ec l) (w : InfinitePlace E) 
   classical
   simpa [image_image, Function.comp_def] using congrArg (image f) (h.image_eq w)
 
+/-- For an infinite place `w`, the union of the shifted entries of `l` and
+`doubledBlock (card n' - card n)` equals the image of the rank-`n'` shifted
+Harish-Chandra entries over `range (card n')`. -/
+private lemma shiftedEntry_union_doubledBlock_eq (hl : IsHCParam κ ec l)
+    (h_lt : card n < card n')
+    (sum_eq : ∀ (w : InfinitePlace E) (p : ℕ),
+      ∑ x ∈ Ioo p (card n'), κ w x = ∑ x ∈ Ioc p (card n), κ w x)
+    (entry : InfinitePlace E → ℕ → ℤ)
+    (h_low : ∀ (w : InfinitePlace E) (p : ℕ), p < card n →
+      hcParameter κ (fun τ ↦ eb τ + κ τ (card n)) (card n) w p -
+          2 * eb w + card n' = entry w p ∧ 0 < entry w p)
+    (h_high : ∀ (w : InfinitePlace E) (p : ℕ), card n ≤ p →
+      entry w p = card n' + card n - 1 - 2 * p)
+    (w : InfinitePlace E) :
+    univ.image (shiftedEntry (eb w) (card n') (l w)) ∪
+        doubledBlock (card n' - card n) =
+      (range (card n')).image (entry w) := by
+  classical
+  have h_small : univ.image (shiftedEntry (eb w) (card n') (l w)) =
+      (range (card n)).image (entry w) :=
+    (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
+      (image_congr fun p hp ↦ (h_low w p (mem_range.1 hp)).1)
+  have h_block : doubledBlock (card n' - card n) =
+      (Ico (card n) (card n')).image (entry w) := by
+    ext y
+    simp only [doubledBlock, mem_image, mem_range, mem_Ico]
+    refine ⟨fun ⟨b, hb, hy⟩ ↦ ⟨card n + b, ⟨Nat.le_add_right .., by omega⟩, ?_⟩,
+      fun ⟨p, hp, hy⟩ ↦ ⟨p - card n, by omega, ?_⟩⟩
+    · rw [h_high w (card n + b) (Nat.le_add_right ..)]
+      omega
+    · rw [h_high w p hp.1] at hy
+      omega
+  rw [h_small, h_block, ← image_union, range_eq_Ico, range_eq_Ico,
+    Ico_union_Ico_eq_Ico (Nat.zero_le _) h_lt.le]
+
 /-- Theta correspondence of definite spaces of ranks `n < n'`. Let `E` be a number field, let
 `κ τ h` be the number of columns of height `h` at the infinite place `τ`, and let the weight
 `(κ, ec)` go up from rank `n` to rank `n'` along `eb` (`New.IsLiftWeight`): `card n < card n'`, no
@@ -107,22 +142,8 @@ lemma New.IsHCParam.paramsCorrespond_iff (hl : IsHCParam κ ec l) (hκ : IsLiftW
     omega
   have h_entries (w : InfinitePlace E) :
       univ.image (shiftedEntry (eb w) (card n') (l w)) ∪ doubledBlock (card n' - card n) =
-        (range (card n')).image (entry w) := by
-    have h_small : univ.image (shiftedEntry (eb w) (card n') (l w)) =
-        (range (card n)).image (entry w) :=
-      (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
-        (image_congr fun p hp ↦ (h_low w p (mem_range.1 hp)).1)
-    have h_block : doubledBlock (card n' - card n) = (Ico (card n) (card n')).image (entry w) := by
-      ext y
-      simp only [doubledBlock, mem_image, mem_range, mem_Ico]
-      refine ⟨fun ⟨b, hb, hy⟩ ↦ ⟨card n + b, ⟨Nat.le_add_right .., by omega⟩, ?_⟩,
-        fun ⟨p, hp, hy⟩ ↦ ⟨p - card n, by omega, ?_⟩⟩
-      · rw [h_high w (card n + b) (Nat.le_add_right ..)]
-        omega
-      · rw [h_high w p hp.1] at hy
-        omega
-    rw [h_small, h_block, ← image_union, range_eq_Ico, range_eq_Ico,
-      Ico_union_Ico_eq_Ico (Nat.zero_le _) h_lt.le]
+        (range (card n')).image (entry w) :=
+    shiftedEntry_union_doubledBlock_eq hl h_lt sum_eq entry h_low h_high w
   constructor
   · intro h_rule w
     refine ⟨(h_rule w).hasGap_right.injective, fun r ↦ ?_⟩
