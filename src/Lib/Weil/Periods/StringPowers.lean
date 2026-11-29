@@ -91,8 +91,8 @@ lemma stringMap_factor_mul_powerCoeff (Y' : Grading V' N X' (s - 1))
   have hc_ne : Y.genericConst.val ≠ 0 := Y.genericConst.property.left
   -- The exponent of `c` in the factor.
   set e : ℤ := if s % 2 = 1 ↔ 2 * i + 1 < s then 0 else 1
-  have h_factor : (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) = Y.genericConst.val ^
-    e := by
+  have h_factor : (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) =
+      Y.genericConst.val ^ e := by
     simp [e, Nat.odd_iff]
   rw [h_factor]
   have h_nonneg (hi : 2 * i < s) : Y.powerCoeff i = Y.genericConst.val ^ (i - s / 2 : ℤ) :=
