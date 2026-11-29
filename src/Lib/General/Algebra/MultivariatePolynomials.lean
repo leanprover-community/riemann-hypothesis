@@ -424,11 +424,13 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
     simpa [origin, constantCoeff_eq] using hq
   have hker : Ideal.span (Set.range (X - p)) ≤ RingHom.ker origin :=
     Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
+  -- Partial derivatives of `p j` have constant term in `maximalIdeal A`, so `origin` kills them.
   have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
     ext i j
     have h_deriv : origin (pderiv i (p j)) = 0 :=
       origin_eq_zero (by simpa [coeff_pderiv] using hp j _)
     have h_entry : Z.jacobiMatrix i j = pderiv i (X j - p j) := jacobiMatrix_apply Z i j
+    -- Off-diagonal terms vanish while `i = j` gives `1 - 0 = 1`.
     simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
   have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
     rw [Z.jacobian_eq_jacobiMatrix_det]
