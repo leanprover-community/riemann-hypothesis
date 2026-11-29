@@ -42,9 +42,13 @@ variable {P : Parameters} (D : Data P)
 values of source forms. A basis vector is a family of tableaux (`WeylIndex`), one for each infinite
 place `τ : D.Φ` of `E`; its degree in `a` is the number of entries equal to `a` (`tableauWeight`),
 summed over `τ`. -/
+/-- Pairs of a level class in `StdClasses (D.levelX 0)` and a Weyl tableau index
+in `WeylIndex (D.X 0) D.columnCount` indexing source-form evaluations. -/
+private abbrev ClassTableauPair : Type _ :=
+  StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
+
 noncomputable def sumDegreeOf (a : D.X 0) : ℕ :=
-  ∑ i : StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount, ∑ τ : D.Φ,
-    tableauWeight i.2 τ a
+  ∑ i : D.ClassTableauPair, ∑ τ : D.Φ, tableauWeight i.2 τ a
 
 /-- The summed degree `D.sumDegreeOf a`, the degree in the variable `a` summed over all pairs of a
 class and a basis vector of the values of source forms, is the same for all variables `a` of
@@ -67,7 +71,7 @@ for the level `D.levelX 0` and such a basis vector. There are `D_X = finrank ℂ
 and the mean is at most `D.f * D.a / D.k`. -/
 lemma mul_sumDegreeOf_le (u : D.X 0) :
     D.k * D.sumDegreeOf u ≤ Module.finrank ℂ D.SourceForm * (D.f * D.a) := by
-  let J : Type := StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
+  let J : Type := D.ClassTableauPair
   have h_rank : Module.finrank ℂ D.SourceForm = Fintype.card J := by
     simp [J, finrank_levelSpace_smoothFormRep, classAut_levelX_zero_eq_bot, -Fintype.card_pi,
       -MonoidHom.coe_range]
@@ -128,7 +132,7 @@ lemma colengthDvd_integralFormsAt_diagPointN :
   classical
   -- Evaluate at class representatives `r c` adapted to both points. A form lies in `𝒜^L` if each
   -- coordinate is divisible by `N` to its degree in the last variable.
-  let J : Type := StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
+  let J : Type := D.ClassTableauPair
   let d : Gf D.E (D.X 0) := (D.diagPoint 0 D.nonInducedPlaces)⁻¹
   choose γ h_dual h_diagPoint using D.exists_mul_dualPointN_mem_integralAbove
   let r (c : StdClasses (D.levelX 0)) : Gf D.E (D.X 0) := stdEmbFin (γ c.out) * c.out
