@@ -126,8 +126,7 @@ lemma star_neighbourTranslation_dotProduct_eq_zero (hπ : IsSplitSquarefree P (N
     (y : X' → P → ZMod N) (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) :
     star (neighbourTranslation X X'' y) ⬝ᵥ x = 0 := by
   rw [← idem_conjClosure_smul_neighbourTranslation hπ, star_smul, star_idem_conjClosure,
-    smul_dotProduct,
-    ← dotProduct_smul, mem_vanishingAbove.1 hx, dotProduct_zero]
+    smul_dotProduct, ← dotProduct_smul, mem_vanishingAbove.1 hx, dotProduct_zero]
 
 /-- Let `N = π π̄` with `π` a uniformiser at the places of `P`, none conjugate to another, and a
 unit elsewhere (`hπ`). The matrix `neighbourTranslation X X'' y`, made from residues `y` modulo
@@ -150,8 +149,8 @@ lemma finHeisenbergOp_comm_neighbourTranslation (hπ : IsSplitSquarefree P (N : 
     (y : X' → P → ZMod N) (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) (f : 𝒮 Z) :
     Z.finHeisenbergOp x (Z.finHeisenbergOp (neighbourTranslation X X'' y) f) =
       Z.finHeisenbergOp (neighbourTranslation X X'' y) (Z.finHeisenbergOp x f) := by
-  rw [finHeisenbergOp_comm, star_neighbourTranslation_dotProduct_eq_zero hπ y hx,
-    AddChar.map_zero_eq_one, one_smul]
+  rw [finHeisenbergOp_comm, star_neighbourTranslation_dotProduct_eq_zero hπ y hx]
+  simp
 
 end Commute
 
