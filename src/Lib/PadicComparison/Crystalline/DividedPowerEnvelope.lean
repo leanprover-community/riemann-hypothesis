@@ -417,8 +417,8 @@ lemma koszulExact_pd_line {K : Type} [CommRing K] [Algebra A K] (E : CrysTest A)
     isAdicComplete_over_base E.property.complete
   have hB_complete : IsAdicComplete (Ideal.span {(p : B)}) B := B.property.complete
   have hy_zero : y 0 = 1 := by simpa using (hy 0).symm
-  -- `γ` moves `t - v` by `-q • v`, a multiple of `p ^ 3`; Taylor expansion of
-  -- `P = (x + p X) ^ (n + 1) / (n + 1)!` at `p ^ 2 * (-d • v)` gives `γ (y (n + 1))`.
+  -- `γ` shifts `t - v` by `p ^ 3 * (-d • v)`, so expanding `(x + p X) ^ (n + 1)` at
+  -- `p ^ 2 * (-d • v)` gives the `y n.succ` shift identity.
   have h_taylor (n : ℕ) : ∃ w : E, γ (y n.succ) = y n.succ - q • v * (y n + p • w) := by
     let x : E := algebraMap B E t - v
     let z : E := -d • v
