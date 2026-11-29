@@ -67,9 +67,8 @@ private lemma norm_scaled_inv_generator_le_one {K : Type*} [Field K] [NumberFiel
     (h_big : ⌈|C / r| ^ Module.finrank ℚ K⌉₊ < absNorm (span {a}))
     (u : (𝓞 K)ˣ) :
     mixedEmbedding.norm ((C / r) • u • mixedEmbedding K (a : K)⁻¹) ≤ 1 := by
-  calc _ = |C / r| ^ Module.finrank ℚ K / absNorm (span {a}) := by
-        simp [div_eq_mul_inv, ← coe_norm_int a, Algebra.norm_inv, mixedEmbedding.norm_smul]
-    _ ≤ 1 := div_le_one_of_le₀ (Nat.ceil_le.1 h_big.le) (by positivity)
+  refine (div_le_one_of_le₀ (Nat.ceil_le.1 h_big.le) (by positivity)).trans_eq' ?_
+  simp [div_eq_mul_inv, ← coe_norm_int a, Algebra.norm_inv, mixedEmbedding.norm_smul]
 
 open NumberField mixedEmbedding fundamentalCone Ideal Algebra in
 /-- If `I` is an ideal of norm greater than 1 in the ring of integers of a number field `K` and
