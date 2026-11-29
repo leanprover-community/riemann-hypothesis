@@ -200,6 +200,15 @@ lemma taylorCoeff_transform_eq_integral_gammaMeasure {H : ℝ} (hR : Measurable 
   simp only [sub_add_cancel_left, Complex.ofReal_neg, Complex.ofReal_mul, neg_mul]
   linear_combination (H / k ! * (R v : ℂ) * cexp (-(H * v : ℂ))) * hsign
 
+/-- For a function `R : ℝ → ℝ` satisfying `|R y - R x| ≤ L * |y - x|` on `[0, ∞)`,
+`|R v| ≤ (|R 0| + L) * rexp v` for every `v ≥ 0`. -/
+private lemma abs_le_add_mul_exp_of_lipschitz {R : ℝ → ℝ} {L : ℝ}
+    (h_lip : ∀ x : ℝ, 0 ≤ x → ∀ y : ℝ, 0 ≤ y → |R y - R x| ≤ L * |y - x|)
+    {v : ℝ} (hv : 0 ≤ v) :
+    |R v| ≤ (|R 0| + L) * Real.exp v := by
+  have h_sub : |R v - R 0| ≤ L * v := by simpa [abs_of_nonneg hv] using h_lip 0 le_rfl v hv
+  nlinarith [abs_sub_abs_le_abs_sub (R v) (R 0), Real.add_one_le_exp v, abs_nonneg (R 0)]
+
 /-- Let `R` be measurable and `L`-Lipschitz on `[0, ∞)`, with transform
 `Φ s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for `re s > 2`. For `u > 0` and `H = (k + 1) / u > 1`,
 `(-H)^k H Φ⁽ᵏ⁾(1 + H) / k!` differs from `R(u)` by at most `L u / √(k + 1)`, the Lipschitz
@@ -210,9 +219,8 @@ lemma norm_taylorCoeff_transform_sub_le_of_lipschitz (hR : Measurable R)
     {u H : ℝ} {k : ℕ} (hu : 0 < u) (H_eq : H = (k + 1) / u) (hH : 1 < H) :
     ‖(-H) ^ k * H / k ! * iteratedDeriv k Φ (1 + H) - R u‖ ≤ L * (u / √(k + 1)) := by
   have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (h_lip 0 le_rfl 1 zero_le_one)
-  have R_le (v : ℝ) (hv : 0 ≤ v) : |R v| ≤ (|R 0| + L) * rexp v := by
-    have h_sub : |R v - R 0| ≤ L * v := by simpa [abs_of_nonneg hv] using h_lip 0 le_rfl v hv
-    nlinarith [abs_sub_abs_le_abs_sub (R v) (R 0), Real.add_one_le_exp v, abs_nonneg (R 0)]
+  have R_le (v : ℝ) (hv : 0 ≤ v) : |R v| ≤ (|R 0| + L) * rexp v :=
+    abs_le_add_mul_exp_of_lipschitz h_lip hv
   let P := gammaMeasure ((k : ℝ) + 1) H
   have hshape : 0 < (k : ℝ) + 1 := by positivity
   have hrate : 0 < H := one_pos.trans hH
