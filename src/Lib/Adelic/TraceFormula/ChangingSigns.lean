@@ -175,8 +175,8 @@ lemma posDef_mul_interpolate_iff {ν : ℚ} {β : Matrix n n E} (h : IsEllipticS
   have h_scalar (i : n) : 0 < d i * (ε i : ℂ) ↔
       0 < d i * ((δ.map (Φ w)).eval (r i) * ((ε i : ℂ) * (η i : ℂ))) := by
     rw [← mul_pos_iff_of_pos_right (h_sign i)]
-    simp only [r, mul_assoc, mul_comm, mul_left_comm]
-  rw [Matrix.map_mul, map_aeval_matrix, mul_assoc, ← map_mul, h_diag, h_diag]
+  simp only [r, mul_assoc, mul_comm, mul_left_comm, Matrix.map_mul, map_aeval_matrix,
+    ← map_mul, h_diag]
   simpa [r, -interpolate_apply, eval_interpolate_univ_node] using forall_congr' h_scalar
 
 /-- Let y be an elliptic similitude of a form with multiplier ν
