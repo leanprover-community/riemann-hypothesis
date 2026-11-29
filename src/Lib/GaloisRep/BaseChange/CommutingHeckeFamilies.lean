@@ -287,6 +287,11 @@ lemma indicator_subgroup_mul_left {k g : G} :
 `f`, then the Hecke sum `∑ q : G' ⧸ J, F q • π (a q)` composed with `T` is the operator of the
 function `φ` obtained from `f` by the same sum of left translations. The hypothesis `s` says that
 the Hecke sum keeps the `K`-fixed vectors. -/
+/-- Group-ring element representing the finite Hecke sum `∑ q : G' ⧸ J, F q • a q`. -/
+private noncomputable def heckeSumRingElem (a : G' →* G) (F : G' → ℂ)
+    (hF : HasFiniteCosets J F) : MonoidAlgebra ℂ G :=
+  ∑ q ∈ hF.toFinset, .single (a q.out) (F q.out)
+
 lemma IsOperatorOf.heckeFun_mul {φ : G → ℂ} {a : G' →* G}
     {s : ∀ x ∈ levelSpace π K, (heckeFun (MonoidHom.comp π a) J F) x ∈ levelSpace π K}
     (hF : HasFiniteCosets J F) (hφ : φ = heckeFun (leftTranslation.comp a) J F f)
@@ -294,10 +299,10 @@ lemma IsOperatorOf.heckeFun_mul {φ : G → ℂ} {a : G' →* G}
     IsOperatorOf π K ((heckeFun (π.comp a) J F).restrict s * T) φ := by
   obtain ⟨b, hf, hT⟩ : ∃ b : MonoidAlgebra ℂ G,
       (f = fun g : G ↦ cosetFn K b g) ∧ ∀ v : ↥(levelSpace π K), T v = π.asAlgebraHom b v := hTf
-  -- The new element of the group ring is the Hecke sum `∑ q, F q • a q` times `b`.
-  refine ⟨(∑ q ∈ hF.toFinset, .single (a q.out) (F q.out)) * b, ?_, fun v ↦ ?_⟩
-  · simp [hφ, hf, hF, cosetFn, funext_iff, leftTranslation, heckeFun_eq_sum_toFinset]
-  · simp [hT, hF, heckeFun_eq_sum_toFinset]
+  refine ⟨heckeSumRingElem (J := J) a F hF * b, ?_, fun v ↦ ?_⟩
+  · simp [heckeSumRingElem, hφ, hf, hF, cosetFn, funext_iff, leftTranslation,
+      heckeFun_eq_sum_toFinset]
+  · simp [heckeSumRingElem, hT, hF, heckeFun_eq_sum_toFinset]
 
 end HeckeOperatorOfFunction
 
