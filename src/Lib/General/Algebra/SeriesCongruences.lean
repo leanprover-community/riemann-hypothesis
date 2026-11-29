@@ -344,8 +344,8 @@ namespace New
 lemma dvd_sub_smul_of_dvd_sub {R : Type*} [CommRing R] {l : R} {D F G H : R⟦X⟧}
     (hF : D ∣ F - l • G) (hG : D ∣ G - H) : D ∣ F - l • H := by
   have h_eq : F - l • H = (F - l • G) + l • (G - H) := by module
-  rw [h_eq, smul_eq_C_mul (G - H)]
-  exact hF.add (hG.mul_left _)
+  rw [h_eq]
+  exact hF.add (by rw [smul_eq_C_mul]; exact hG.mul_left _)
 
 /-- In `ℂ_[p]` let `‖t‖ ≤ ‖π‖ < 1` and `‖a‖ ≤ 1`. If `(1 - t) x ≡ a` modulo `π`, then `x ≡ a` modulo
 `π`, where `y ≡ y'` means `‖y - y'‖ ≤ ‖π‖`. -/
