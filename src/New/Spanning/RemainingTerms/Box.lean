@@ -88,8 +88,7 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
   have hS : ∀ v ∈ S, ∀ i (w : InfinitePlace E), w (v i) ≤ r := fun _ hv ↦ hv
   let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
   have h_maps : MapsTo g A S := fun a ha i w ↦ by
-    simp only [g, ha, ↓reduceDIte]
-    rw [← PlaceEmbedding.norm_apply]
+    simp only [g, ha, ↓reduceDIte, ← PlaceEmbedding.norm_apply]
     exact (hf a ha i).2 w
   have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
     simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
