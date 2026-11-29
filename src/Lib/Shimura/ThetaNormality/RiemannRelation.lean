@@ -658,7 +658,6 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
   have h_lift (d : ℕ) : Surjective fun f : homogeneousSubmodule D.dualTorsion v.valuationSubring d ↦
       (⟨f.val.map φ, f.property.map φ⟩ : homogeneousSubmodule D.dualTorsion k d) :=
     surjective_map_homogeneous hφ d
-  have h_dual (j : ℕ) := dualLattice_nsmul_eq_latticeOver x h_good j
   refine ⟨by simp +contextual, fun j ↦ ?_, fun j hj ↦ ?_⟩
   · -- The rank is the dimension of the theta space, whose square is an index of lattices.
     let red : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j) →ₛₗ[φ]
@@ -693,14 +692,15 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
       (pow_ne_zero _ (x.thetaCoord_ne_zero c)) h_ball hφ h_zero]
     -- ... whose square is the index of `x.periodLattice` in the dual lattice.
     rw [← Nat.sqrt_eq' (finrank ..),
-      (h_good.pow j).finrank_thetaSpace_sq (hp := (h_good.pow j).isPosRiemann), h_dual,
-      h_dual j ▸ x.relIndex_latticeOver]
+      (h_good.pow j).finrank_thetaSpace_sq (hp := (h_good.pow j).isPosRiemann),
+      dualLattice_nsmul_eq_latticeOver x h_good j,
+      (dualLattice_nsmul_eq_latticeOver x h_good j) ▸ x.relIndex_latticeOver]
     simp [thetaRanks]
   · -- For `j ≤ D.exponentBound` the level points represent the dual lattice in degree `r ^ j`
     -- modulo `x.periodLattice`: its classes are killed by the level (`D.mem_torsionBy_level`).
     have h_repr : ∀ u : (D.paddedNorm ^ j • x.automorphyForm).dualLattice, ∃ l : D.levelTorsion,
         x.torsionLift l - u ∈ x.periodLattice := by
-      rw [h_dual]
+      rw [dualLattice_nsmul_eq_latticeOver x h_good j]
       rintro ⟨_, y, hy_class, rfl⟩
       use ⟨_, D.mem_torsionBy_level _ hj _ hy_class⟩
       simp [torsionLift, sub_mem_periodLattice_iff]
