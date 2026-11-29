@@ -59,6 +59,8 @@ open CategoryTheory Limits Subfunctor IsCohomEquiv Comparison Types biprod Short
 
 variable {C : Type _} [Category C] {F} {Y E : C ⥤ Type 1} {U V : Subfunctor Y} {g : E ⟶ Y}
 
+/-- A natural transformation `g` is a monomorphism if each component `g A` is
+injective. -/
 lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g := by
   simpa [g.mono_iff_mono_app, mono_iff_injective] using h
 
