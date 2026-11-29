@@ -115,10 +115,12 @@ def G.det : G E s →* unitary (𝔸 E) :=
 
 variable (g : G E s) in
 @[simp]
+/-- Coercing `g.det` to `𝔸 E` equals `g.adeleMatrix.det`. -/
 lemma G.coe_det : g.det.val = g.adeleMatrix.det := rfl
 
 variable (g : G E s) in
 @[simp↓]
+/-- The finite adelic part of `(g.det : 𝔸 E)` equals `(g.2).det`. -/
 lemma G.det_snd : (g.det : 𝔸 E).2 = (g.2 : Matrix n n (𝔸f E)).det :=
   (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)).map_det g.adeleMatrix
 
@@ -339,6 +341,7 @@ multiples of `t` in `Ô E`. See `generator_mem`, `generator_apply_of_notMem`,
 `reduction_eq_zero_iff_generator_inv_mul_mem` and `valued_generator`. -/
 noncomputable def generator : (𝔸f E)ˣ := 𝔪.exists_generator.choose
 
+/-- The chosen element `𝔪.generator` satisfies `𝔪.IsGenerator`. -/
 lemma isGenerator_generator : 𝔪.IsGenerator 𝔪.generator := 𝔪.exists_generator.choose_spec
 
 /-- The set of primes dividing a modulus is disjoint from its complex conjugate. -/
@@ -350,6 +353,7 @@ lemma isConjDisjoint_places : 𝔪.places.IsConjDisjoint :=
 lemma reduction_algebraMap (a : 𝓞 E) : 𝔪.reduction (algebraMap (𝓞 E) (Ô E) a) = a :=
   (exists_reduction_and_idele_generator 𝔪.ne_bot).choose_spec.left a
 
+/-- The quotient map `𝔪.reduction` is surjective. -/
 lemma reduction_surjective : Surjective 𝔪.reduction := by
   rintro ⟨a⟩
   exact ⟨algebraMap (𝓞 E) (Ô E) a, 𝔪.reduction_algebraMap a⟩
@@ -366,11 +370,15 @@ lemma isValuationPair_residueRing : IsValuationPair (⊤ : Subring 𝔪.ResidueR
   · simpa [dvd_def] using map_dvd 𝔪.reduction ha
   · simpa [dvd_def] using map_dvd 𝔪.reduction hb
 
+/-- The underlying finite adele `𝔪.generator.val` lies in `Ô E`. -/
 lemma generator_mem : 𝔪.generator.val ∈ Ô E := 𝔪.isGenerator_generator.mem
 
+/-- For any finite place `w ∉ 𝔪.places`, `𝔪.generator.val w` equals `1`. -/
 lemma generator_apply_of_notMem {w : FinPlace E} (hw : w ∉ 𝔪.places) : 𝔪.generator.val w = 1 :=
   𝔪.isGenerator_generator.apply_of_notMem w hw
 
+/-- `𝔪.reduction x = 0` holds if and only if `𝔪.generator⁻¹.val * x`
+belongs to `Ô E`. -/
 lemma reduction_eq_zero_iff_generator_inv_mul_mem (x : Ô E) :
     𝔪.reduction x = 0 ↔ 𝔪.generator⁻¹.val * x ∈ Ô E :=
   𝔪.isGenerator_generator.reduction_eq_zero_iff x
