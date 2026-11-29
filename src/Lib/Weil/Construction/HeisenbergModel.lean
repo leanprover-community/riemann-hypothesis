@@ -173,6 +173,7 @@ lemma beta_mul_beta : H.β x y * H.β y x = 1 := by
 @[simp]
 lemma beta_zero_right : H.β y 0 = 1 := by simpa using beta_mul_beta 0 y
 
+/-- `H.β (-x) y` equals `H.β y x`. -/
 @[simp]
 lemma beta_neg_left : H.β (-x) y = H.β y x := by
   -- Both sides are inverse to `β x y`.
@@ -180,9 +181,11 @@ lemma beta_neg_left : H.β (-x) y = H.β y x := by
     rw [← H.add_left, add_neg_cancel, beta_zero_left]
   exact inv_unique h_inv (beta_mul_beta x y)
 
+/-- `H.β x (-y)` equals `H.β y x`. -/
 @[simp]
 lemma beta_neg_right : H.β x (-y) = H.β y x := by rw [← beta_neg_left, neg_neg]
 
+/-- The complex conjugate of `H.β x y` equals `H.β y x`. -/
 @[simp]
 lemma conj_beta : starRingEnd ℂ (H.β x y) = H.β y x := by
   rw [← Complex.inv_eq_conj (H.norm_eq_one x y)]
@@ -247,6 +250,7 @@ def moveBy : H.Rep X where
   norm_map := by simp [norm_map]
   cont := by fun_prop
 
+/-- Twisting `R` by the identity element `1 : G` returns `R`. -/
 @[simp]
 lemma moveBy_one : R.moveBy A 1 = R := by simp [moveBy]
 
