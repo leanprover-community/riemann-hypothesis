@@ -228,10 +228,11 @@ lemma rescale_mem_multiSeriesRing {μ : I → X → ℂ_[p]} {H : MvPowerSeries 
   -- Write `H` as `G(y(μ_i z))`; then `H(a z)` is `G(y((a μ_i) z))`.
   obtain ⟨G, rfl⟩ := C.mem_multiSeriesRing_iff.1 hH
   refine C.mem_multiSeriesRing_iff.2 ⟨G, ?_⟩
+  -- Rewrite `rescale` as substitution and simplify each `μ i` term via `Pi.smul_apply`.
   have h_rescale (i : I) : rescale (fun _ : X ↦ a)
       ((taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
         (taylorVia ιₚ C.translatedY).subst (linearSeries ((a • μ) i)) := by
-    rw [rescale_subst_linearSeries_eq_subst_smul, Pi.smul_apply]
+    simp only [rescale_subst_linearSeries_eq_subst_smul, Pi.smul_apply]
   rw [rescale_eq_subst, subst_comp_subst_apply (C.hasSubst_translatedY_subst μ) (.smul_X _)]
   simp only [← rescale_eq_subst, h_rescale]
 
