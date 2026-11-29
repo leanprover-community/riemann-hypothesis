@@ -84,6 +84,8 @@ noncomputable def toBesselH (𝔰 : Shape) (N : A) : U (1 : Matrix 𝔰.κ 𝔰.
         splitGram, fromBlocks_multiply,
       fromBlocks_mul_fromRows, fromCols_mul_fromBlocks])
 
+/-- `toBesselH 𝔰 N u ∈ besselH` for any
+`u : U (1 : Matrix 𝔰.κ 𝔰.κ A)`. -/
 @[simp]
 lemma toBesselH_mem (u : U (1 : Matrix 𝔰.κ 𝔰.κ A)) : toBesselH 𝔰 N u ∈ besselH := by
   -- In the columns not indexed by κ the block matrix agrees with the identity.
@@ -344,6 +346,7 @@ family x. -/
 def unitriangularMatrix (x : UpperEntries j) : Matrix (Fin j) (Fin j) ℂ :=
   of fun a b : Fin j ↦ if h : a < b then x ⟨(a, b), h⟩ else if a = b then 1 else 0
 
+/-- `unitriangularMatrix` is continuous on `UpperEntries j`. -/
 @[fun_prop]
 lemma continuous_unitriangularMatrix :
     Continuous (unitriangularMatrix : UpperEntries j → Matrix (Fin j) (Fin j) ℂ) := by
