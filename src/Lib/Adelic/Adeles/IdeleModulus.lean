@@ -128,6 +128,11 @@ lemma ideleAbs_finIdeleIncl_eq_one {y : (𝔸f E)ˣ} (hy : y ∈ idelesUnitOff �
     ideleAbs (finIdeleIncl y) = 1 := by
   simp [ideleAbs_eq_prod_of_v_eq_one (x := finIdeleIncl y) (by simpa using hy)]
 
+/-- The product of squared norms over infinite places is continuous on ideles. -/
+private lemma continuous_prod_norm_sq_fst :
+    Continuous (fun x : (𝔸 E)ˣ ↦ ∏ w : InfinitePlace E, ‖(x : 𝔸 E).1 w‖ ^ 2) := by
+  fun_prop
+
 /-- The module `ideleAbs` is continuous on the idele group of `E`. -/
 @[fun_prop]
 lemma continuous_ideleAbs : Continuous (ideleAbs (E := E)) := by
@@ -136,7 +141,8 @@ lemma continuous_ideleAbs : Continuous (ideleAbs (E := E)) := by
   have h_near : ∀ᶠ x : (𝔸 E)ˣ in nhds 1, x.map (snd _ (𝔸f E)) ∈ idelesUnitOff ∅ :=
     ((isOpen_idelesUnitOff ∅).preimage (continuous_snd.units_map _)).mem_nhds (by simp)
   refine ContinuousAt.congr
-    (f := fun x : (𝔸 E)ˣ ↦ ∏ w : InfinitePlace E, ‖(x : 𝔸 E).1 w‖ ^ 2) (by fun_prop) ?_
+    (f := fun x : (𝔸 E)ˣ ↦ ∏ w : InfinitePlace E, ‖(x : 𝔸 E).1 w‖ ^ 2)
+    continuous_prod_norm_sq_fst ?_
   filter_upwards [h_near] with x hx using (ideleAbs_eq_prod_of_v_eq_one (by simpa using hx)).symm
 
 /-- For `x : E`, the product of the norms of the components of the principal finite adele `x` is the
