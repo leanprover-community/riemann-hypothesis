@@ -320,6 +320,8 @@ omit [WeilData E] in
 /-- The value of `New.DescentPair.tensorPoly` at a pure tensor a ⊗ b, the vector with entry a_i b_j
 at (i, j) (that is, `(vecMulVec b a).vec`), is the product of the polynomials (`New.letterPoly`) of
 a and b in the variables of the positive, resp. negative, sign. -/
+/-- Evaluating `O.tensorPoly` at `(vecMulVec b a).vec` factors into the
+product of `letterPoly` for `a` and `b`. -/
 @[simp]
 lemma tensorPoly_vecMulVec (a : WeylIndex n O.colsPlus → ℂ) (b : WeylIndex n O.colsMinus → ℂ) :
     O.tensorPoly (vecMulVec b a).vec =
