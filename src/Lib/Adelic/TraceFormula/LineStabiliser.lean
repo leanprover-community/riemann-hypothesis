@@ -202,12 +202,15 @@ lemma coe_lineElement_inv :
 
 variable {w : FinPlace E} {i : n} {g h : GL n (LocField w)} {k l : localIntGL n w}
 
+/-- If `g` lies in `localIntGL n w`, every matrix entry of `g` has valuation at most `1`. -/
 lemma v_le_one_of_mem_localIntGL (hg : g ∈ localIntGL n w) (a b : n) : v (g a b) ≤ 1 :=
   (mem_intGL.1 hg).1 a b
 
+/-- Reduction modulo `w` is multiplicative on `localIntGL n w`. -/
 lemma reduceGL_mul (k l : localIntGL n w) :
     reduceGL (k * l : localIntGL n w) = reduceGL k * reduceGL l := reduceGL.map_mul k l
 
+/-- Reduction modulo `w` sends inverses in `localIntGL n w` to inverses in `GL_n(k_w)`. -/
 lemma reduceGL_inv (k : localIntGL n w) : reduceGL (k⁻¹ : localIntGL n w) = (reduceGL k)⁻¹ :=
   reduceGL.map_inv k
 
