@@ -93,7 +93,7 @@ lemma _root_.New.valRingCp.isRingOfIntegralElements : IsRingOfIntegralElements (
   exact h_eq ▸ isRingOfIntegralElements_powerBoundedSubring ℂ_[p]
 
 /-- `O_C` is an integral perfectoid ring; in particular it is `p`-adically complete
-(`TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_natCast`). -/
+(`TauCeti.Huber.IsRingOfIntegralElements.isAdicComplete_span_natCast`). -/
 instance : TauCeti.Perfectoid.IsIntegralPerfectoid p OC :=
   valRingCp.isRingOfIntegralElements.isIntegralPerfectoid
 
