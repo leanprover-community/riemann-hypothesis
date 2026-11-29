@@ -161,7 +161,8 @@ theorem star_inequality {P : Parameters} (D : Data P) :
   calc n * (D.m * D.totalRemainder) ≤ D.targetDim * |totalErrorPerDim| := by
         grw [h_main_cancelled, ← le_abs_self]
     _ ≤ n * 2 * |totalErrorPerDim| := by grw [h_half_dimension]
-    _ = n * |2 * totalErrorPerDim| := by rw [abs_mul, Nat.abs_ofNat, mul_assoc]
-    _ ≤ n * (D.f * D.a * D.logB ^ 5) := by grw [h_error_budget]
+    _ ≤ n * (D.f * D.a * D.logB ^ 5) := by
+        simpa only [abs_mul, Nat.abs_ofNat, mul_assoc] using mul_le_mul_of_nonneg_left
+          h_error_budget hn_pos.le
 
 end New
