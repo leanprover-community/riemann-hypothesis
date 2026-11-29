@@ -114,6 +114,7 @@ lemma inv_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
     diagonal_mul_diagonal, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero,
     inv_mul_cancel₀, diagonal_one, one_mul, inv_mul_of_invertible])
 
+/-- The determinant of `twoPowDiagConj u f` is nonzero. -/
 lemma det_twoPowDiagConj_ne_zero : (twoPowDiagConj u f).det ≠ 0 := by
   simp only [twoPowDiagConj, det_mul, det_conjTranspose, star_def, det_diagonal, ne_eq,
     mul_eq_zero, map_eq_zero, GeneralLinearGroup.det_ne_zero, prod_eq_zero_iff, mem_univ,
