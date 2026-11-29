@@ -120,6 +120,7 @@ lemma IsCuspidalAt.convIndicator_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
   intro T hT_empty hT_univ t lift h_lift g
   -- A translation at `w` does not change the component at `v`.
   have h_place (k : GL n (LocField w)) : (g * ofSplitPlace hw k).atPlace v = g.atPlace v := by
+    -- Since `v ≠ w` and `star v ≠ w`, `ofSplitPlace hw k` has trivial component at `v`.
     rw [map_mul, atPlace_ofSplitPlace_of_ne hw k h_ne h_star_ne, mul_one]
   simp only [convIndicator_mapDomain_offPlace (hK_open := hK_open) (hK_compact := hK_compact)
     hv hK_max ha, h_place]
