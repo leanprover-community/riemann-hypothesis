@@ -581,8 +581,8 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [Numbe
         (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using hη_le _)
   -- exchange the mean over `z` and the integral over `x`, then apply `h_shift`
   simp only [ψ, quotMean, mk_add, out_eq'] at h_shift ⊢
-  simp only [← integral_const_mul, ← mul_assoc]
-  rw [integral_integral_swap h_int]
+  simp only [← integral_const_mul, ← mul_assoc,
+    integral_integral_swap h_int]
   simp only [integral_mul_const, h_shift]
 
 /-- Upper bound for `∫ η F` by Fourier inversion on `𝔸 E ⧸ E`. Let `F` be integrable on the adeles
