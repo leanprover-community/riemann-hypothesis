@@ -404,17 +404,14 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 
 /-- If `span R (range (coordSection hL)) = ⊤` and every coordinate is sent into
 `R ∙ coordSection hL 0` by `P`, then `P v ∈ R ∙ coordSection hL 0` for all `v`. -/
-private lemma map_mem_span_singleton_of_span_coordSection {R : Type*} [CommRing R]
-    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
-    {L : LineBundle X.left ι} {hL : L.IsLinearSystem}
-    (h_span : Submodule.span R (Set.range (coordSection hL)) = ⊤)
-    (P : L.H0 R →ₗ[R] L.H0 R)
-    (hP_coord : ∀ t : ι, P (coordSection hL t) ∈ Submodule.span R {coordSection hL 0})
-    (v : L.H0 R) : P v ∈ Submodule.span R {coordSection hL 0} := by
-  have h_le : Submodule.span R (Set.range (coordSection hL)) ≤
-      (Submodule.span R {coordSection hL 0}).comap P :=
-    Submodule.span_le.mpr (Set.forall_mem_range.mpr hP_coord)
-  exact h_le (h_span.ge Submodule.mem_top)
+private lemma map_mem_span_singleton_of_span_coordSection
+    (h_span : span R (range (coordSection hN)) = ⊤)
+    (P : N.H0 R →ₗ[R] N.H0 R)
+    (hP_coord : ∀ t : H, P (coordSection hN t) ∈ R ∙ coordSection hN 0)
+    (v : N.H0 R) : P v ∈ R ∙ coordSection hN 0 := by
+  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
+    span_le.mpr (forall_mem_range.mpr hP_coord)
+  exact h_le (h_span.ge mem_top)
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
