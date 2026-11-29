@@ -450,6 +450,36 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     simpa [← ha, hU] using h_intertwine s
   exact hT.pull_eq_of_coordSection hN' hN h_coord
 
+/-- Show that `T ∘ U' m s` and `U m s ∘ T` are proportional along `f` when `f` is
+additive and carries `η s` to `η' s`. -/
+private lemma exists_smul_lift_comp_eq_comp_lift
+    {R : Type} [CommRing R] {A : Over (Spec ⟨R⟩)} {ι : Type}
+    {L : LineBundle A.1 ι} [AddObj A] {H : Type} [AddCommGroup H]
+    {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
+    {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
+    (h : IsThetaStructure Lg η hN c) (h_const : HasConstFunctions A.hom)
+    {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
+    {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')}
+    {N' : LineBundle A'.left H} {c' : H → AddChar H R}
+    (h' : IsThetaStructure Lg η' hN' c') {f : A ⟶ A'} [IsAdditive f]
+    (hη : ∀ s : H, η s ≫ f = η' s) {T : ↥(N'.H0 R) → ↥(N.H0 R)}
+    {U : H → Module.End R (N.H0 R)}
+    (hU : ∀ (m : ℤˣ) (s : H),
+      IsSectionLift N N (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left (U m s))
+    {U' : H → Module.End R (N'.H0 R)}
+    (hU' : ∀ (m : ℤˣ) (s : H),
+      IsSectionLift N' N' (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left (U' m s))
+    (m : ℤˣ) (s : H) :
+    ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
+  -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `A` and
+  -- `y ↦ m y + η' s` on `A'`
+  have h_map : (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left =
+      f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left := by
+    simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
+  have h_lift : IsSectionLift N N' (f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left)
+      (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
+  exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
+
 /-- Rigidity. Let `N` on `A` and `N'` on `A'` be theta structures over the ring `R` for the same
 finite group `H` of odd order and the same subgroup `Lg`. Assume that global functions on `A` are
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
@@ -470,15 +500,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
   -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
-  have h_scalar (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
-    -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `A` and
-    -- `y ↦ m y + η' s` on `A'`
-    have h_map : (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left =
-        f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left := by
-      simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
-    have h_lift : IsSectionLift N N' (f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left)
-        (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
-    exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
+  have h_scalar (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) :=
+    exists_smul_lift_comp_eq_comp_lift h h_const h' hη hU hU' m s
   choose b hb using h_scalar
   -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
   have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
