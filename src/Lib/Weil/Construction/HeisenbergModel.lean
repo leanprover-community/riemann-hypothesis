@@ -174,6 +174,8 @@ lemma beta_mul_beta : H.β x y * H.β y x = 1 := by
 lemma beta_zero_right : H.β y 0 = 1 := by simpa using beta_mul_beta 0 y
 
 @[simp]
+/-- Negating the first argument of the bicharacter `H.β` swaps its
+arguments (`H.β y x`). -/
 lemma beta_neg_left : H.β (-x) y = H.β y x := by
   -- Both sides are inverse to `β x y`.
   have h_inv : H.β x y * H.β (-x) y = 1 := by
@@ -181,9 +183,12 @@ lemma beta_neg_left : H.β (-x) y = H.β y x := by
   exact inv_unique h_inv (beta_mul_beta x y)
 
 @[simp]
+/-- Negating the second argument of the bicharacter `H.β` swaps its
+arguments (`H.β y x`). -/
 lemma beta_neg_right : H.β x (-y) = H.β y x := by rw [← beta_neg_left, neg_neg]
 
 @[simp]
+/-- The complex conjugate of `H.β x y` equals `H.β y x`. -/
 lemma conj_beta : starRingEnd ℂ (H.β x y) = H.β y x := by
   rw [← Complex.inv_eq_conj (H.norm_eq_one x y)]
   exact inv_eq_of_mul_eq_one_right (beta_mul_beta x y)
@@ -248,6 +253,7 @@ def moveBy : H.Rep X where
   cont := by fun_prop
 
 @[simp]
+/-- Translating a representation `R` along `A` by `1` leaves `R` unchanged. -/
 lemma moveBy_one : R.moveBy A 1 = R := by simp [moveBy]
 
 end New.Heisenberg.Rep
@@ -343,12 +349,16 @@ section
 omit [μ.IsAddHaarMeasure]
 
 @[simp]
+/-- Evaluation of a sum `v + w` in `Model H` at `x` equals `v x + w x`. -/
 lemma add_apply : (v + w) x = v x + w x := rfl
 
 @[simp]
+/-- Evaluation of a scalar multiple `c • v` in `Model H` at `x` equals
+`c * v x`. -/
 lemma smul_apply (c : ℂ) : (c • v) x = c * v x := rfl
 
 @[simp]
+/-- Evaluation of `(0 : Model H)` at `x` equals `0`. -/
 lemma zero_apply : (0 : Model H) x = 0 := rfl
 
 @[ext]
