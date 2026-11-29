@@ -173,8 +173,7 @@ private lemma integral_abs_sub_mean_le_stdDev {Ω : Type*} [MeasurableSpace Ω]
   have hY : MemLp Y 2 μ := hX.sub (memLp_const _)
   have h := variance_nonneg (fun x ↦ ‖Y x‖) μ
   rw [variance_eq_sub hY.norm] at h
-  apply Real.le_sqrt_of_sq_le
-  rw [variance_eq_integral hX.aemeasurable]
+  apply Real.le_sqrt_of_sq_le; rw [variance_eq_integral hX.aemeasurable]
   simpa [Y, Real.norm_eq_abs] using sub_nonneg.mp h
 
 /-- Suppose `Φ s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for `re s > 2`, where `R` is measurable and
