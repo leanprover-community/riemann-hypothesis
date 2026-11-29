@@ -49,6 +49,22 @@ variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [Fintype X] [Decidabl
 
 /-- The archimedean component of `diag((y, k), 1) = G.blockEmb hσ ((y, k), 1)` at a place `τ` is the
 block matrix `diag(y τ, 1)`, reindexed along `σ` (`GL.blockScalar`). -/
+/-- Prove equality of two `X × X` matrices over a ring by splitting
+`a, b : X` along a surjection `σ : ι ⊕ Unit → X`. -/
+private lemma ext_sum_of_surjective {R ι X : Type*} [Semiring R]
+    {σ : ι ⊕ Unit → X} (hσ : Function.Surjective σ) {M N : Matrix X X R}
+    (h_inl_inl : ∀ i j, M (σ (.inl i)) (σ (.inl j)) = N (σ (.inl i)) (σ (.inl j)))
+    (h_inl_inr : ∀ i j, M (σ (.inl i)) (σ (.inr j)) = N (σ (.inl i)) (σ (.inr j)))
+    (h_inr_inl : ∀ i j, M (σ (.inr i)) (σ (.inl j)) = N (σ (.inr i)) (σ (.inl j)))
+    (h_inr_inr : ∀ i j, M (σ (.inr i)) (σ (.inr j)) = N (σ (.inr i)) (σ (.inr j))) :
+    M = N := by
+  ext a b
+  obtain ⟨a | a, rfl⟩ := hσ a <;> obtain ⟨b | b, rfl⟩ := hσ b
+  · exact h_inl_inl a b
+  · exact h_inl_inr a b
+  · exact h_inr_inl a b
+  · exact h_inr_inr a b
+
 lemma val_fst_blockEmb_one {σ : ι ⊕ Unit ≃ X} (hσ : (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1)
     (y : GInf E (1 : ι → ℤˣ)) (k : Gf E ι) (τ : InfinitePlace E) :
     ((G.blockEmb hσ ((y, k), (1 : G E (1 : Unit → ℤˣ)))).1 τ : GL X ℂ).val =
