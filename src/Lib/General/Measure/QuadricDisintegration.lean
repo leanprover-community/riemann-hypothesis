@@ -380,6 +380,19 @@ lemma map_skewMeasure_hermitianMul (hu : star u.val = u) :
   apply eq_smul_of_prod_self_eq_sq_smul
   simpa [← rpow_mul_natCast, rpow_neg_one] using h_prod
 
+/-- For a hermitian unit `u` in a place `A`, `skewPart (P.element * u * β.val)` equals
+`hermitianMul u.val hu β`. -/
+private lemma skewPart_element_mul_unit_mul {A : Type} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [MeasureSpace A] [P : Place A] (u : Aˣ) (hu : star u.val = u)
+    (β : skewAdjoint A) :
+    skewPart (P.element * u * β.val) = hermitianMul u.val hu β := by
+  refine Subtype.ext ?_
+  calc P.element * u * β.val - star (P.element * u * β.val) =
+        (P.element + star P.element) * (u * β.val) := by
+        rw [star_mul', star_mul', hu, skewAdjoint.star_val_eq]
+        ring
+    _ = u * β.val := by rw [element_add_star, one_mul]
+
 /-- For a hermitian unit u, the map β ↦ skew part of τuβ (τ the trace-one element of the place, skew
 part of x being x − x̄), which equals β ↦ uβ, maps the measure ν on the skew elements to (`modulus`
 u)^(-1/2) times ν. -/
@@ -387,13 +400,8 @@ lemma map_skewMeasure_mul_unit (hu : star u.val = u) :
     skewMeasure.map (fun β : skewAdjoint A ↦ skewPart (P.element * u * β.val)) =
       (P.modulus u ^ (2⁻¹ : ℝ))⁻¹ • skewMeasure := by
   have h_skewPart (β : skewAdjoint A) :
-      skewPart (P.element * u * β.val) = hermitianMul u.val hu β := by
-    refine Subtype.ext ?_
-    calc P.element * u * β.val - star (P.element * u * β.val) = (P.element + star P.element) *
-           (u * β.val) := by
-          rw [star_mul', star_mul', hu, skewAdjoint.star_val_eq]
-          ring
-      _ = u * β.val := by rw [element_add_star, one_mul]
+      skewPart (P.element * u * β.val) = hermitianMul u.val hu β :=
+    P.skewPart_element_mul_unit_mul u hu β
   rw [funext h_skewPart, map_skewMeasure_hermitianMul u hu, rpow_neg, one_div]
 
 /-! ### Properties of the chart and of disintegrations -/
