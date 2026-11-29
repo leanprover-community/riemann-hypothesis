@@ -278,16 +278,26 @@ lemma mem_latticeMinus_iff_formFin (hz : Y.stringProj z = z) :
 
 /-- The form of `V` is nondegenerate on `X^⊥`: vectors with the same products against `X^⊥` have the
 same projection to `X^⊥`. -/
+/-- Evaluates `V.formFin (Pi.single i 1) (Y.stringProj z)` via
+`formFin_stringProj` and `stringProj_stringProj`. -/
+private lemma formFin_single_stringProj {V : Space E ι ε} {Y : Grading V N X s}
+    (i : ι) (z : ι → 𝔸f E) :
+    V.formFin (Pi.single i 1) (Y.stringProj z) =
+      (V.J.map (algebraMap E (𝔸f E)) *ᵥ Y.stringProj z) i := by
+  rw [← formFin_stringProj, stringProj_stringProj]
+  simp [Space.formFin]
+
 lemma stringProj_eq_of_formFin_eq {z' : ι → 𝔸f E}
     (h_eq : ∀ y : ι → 𝔸f E, Y.stringProj y = y → V.formFin y z = V.formFin y z') :
     Y.stringProj z = Y.stringProj z' := by
   -- The Gram matrix is invertible, so it suffices to compare the images under it.
   refine mulVec_injective_of_isUnit (V.isUnit_J.map (algebraMap E (𝔸f E)).mapMatrix) (funext
     fun i ↦ ?_)
-  have h_form : V.formFin (Pi.single i 1) (Y.stringProj z) =
-      V.formFin (Pi.single i 1) (Y.stringProj z') := by
-    rw [← formFin_stringProj, ← formFin_stringProj, h_eq _ (stringProj_stringProj _)]
-  simpa [Space.formFin] using h_form
+  have h_form : (V.J.map (algebraMap E (𝔸f E)) *ᵥ Y.stringProj z) i =
+      (V.J.map (algebraMap E (𝔸f E)) *ᵥ Y.stringProj z') i := by
+    rw [← formFin_single_stringProj, ← formFin_single_stringProj,
+      h_eq _ (stringProj_stringProj _)]
+  exact h_form
 
 variable (Y x) in
 omit [Fintype X] in
