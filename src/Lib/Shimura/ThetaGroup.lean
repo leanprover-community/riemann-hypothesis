@@ -177,6 +177,30 @@ lemma exists_isSectionLift (h_cls : N.picClass = L.picClass.pull F.left) :
   obtain ⟨Φ, hΦ⟩ := exists_isPullbackVia F u hu
   exact ⟨Φ, u, hΦ⟩
 
+/-- Relate the `k`-th coordinate evaluation of `Φ (coordSection h k)` to the transition
+product `u (i, j) * (L.pull f).transition j k` when `Φ` sends each coordinate `coordSection h k`
+to `a • coordSection h' k`. -/
+private lemma coordSection_pullback_eq_mul_of_smul
+    {R R' : Type} [CommRing R] [CommRing R']
+    {X : Over (Spec (CommRingCat.of R))} {X' : Over (Spec (CommRingCat.of R'))}
+    {ι : Type} {L' : LineBundle X'.left ι} {L : LineBundle X.left ι}
+    {f : X'.left ⟶ X.left} (h : L.IsLinearSystem) {Φ : ↥(L.H0 R) → ↥(L'.H0 R')} {a : R'}
+    (h_coord : ∀ j : ι, Φ (coordSection h j) = a • coordSection h' j)
+    {u : ι × ι → PointFn X'.left}
+    (hΦ : ∀ (s : L.H0 R) (i a : ι) (B : CommRingCat) (t : Spec B ⟶ X'.left),
+      LandsIn t (L'.opens i) → LandsIn (t ≫ f) (L.opens a) →
+      (Φ s).val i B t = u (i, a) B t * s.val a B (t ≫ f))
+    {i j : ι} (k : ι) {B : CommRingCat} (t : Spec B ⟶ X'.left)
+    (hi : LandsIn t (L'.opens i)) (hj : LandsIn t ((L.pull f).opens j)) :
+    (AlgebraicGeometry.Scheme.Hom.preimage (t ≫ X'.hom)).hom a *
+        L'.transition i k B t =
+      u (i, j) B t * (L.pull f).transition j k B t := by
+  calc (AlgebraicGeometry.Scheme.Hom.preimage (t ≫ X'.hom)).hom a *
+        L'.transition i k B t = (Φ (coordSection h k)).val i B t := by
+        rw [h_coord, LineBundle.H0_smul, LineBundle.coordSection_val]
+    _ = u (i, j) B t * (L.pull f).transition j k B t :=
+        hΦ (coordSection h k) i j B t hi hj
+
 /-- If a lift `Φ` along `f` sends each coordinate of `L` to `a` times the corresponding coordinate
 of `L'`, then `f^* L = L'` as linear systems. -/
 lemma IsSectionLift.pull_eq_of_coordSection {L' : LineBundle X'.left ι}
@@ -191,9 +215,7 @@ lemma IsSectionLift.pull_eq_of_coordSection {L' : LineBundle X'.left ι}
   let α : A := (preimage (t ≫ X'.hom)).hom a
   have h_val (k : ι) :
       α * L'.transition i k A t = u (i, j) A t * (L.pull f).transition j k A t :=
-    calc α * L'.transition i k A t = (Φ (coordSection h k)).val i A t := by
-          rw [h_coord, H0_smul, coordSection_val]
-      _ = u (i, j) A t * (L.pull f).transition j k A t := hΦ (coordSection h k) i j A t hi hj
+    coordSection_pullback_eq_mul_of_smul h h_coord hΦ k t hi hj
   -- at `k = i` this says `α = u (i, j) * transition j i`; cancel the unit `u (i, j)`
   have h_unit : IsUnit (u (i, j) A t) := hu_unit (i, j) A t (by tauto)
   rw [← h_unit.mul_right_inj, ← h_val, ← mul_assoc, ← h_val, L'.transition_self i A t hi, mul_one]
