@@ -101,8 +101,8 @@ section Adjoint
 /-- The adjoint for the forms reverses products: `(A A')† = A'† A†`. -/
 lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] (A : Matrix n m ℂ)
     (A' : Matrix m p ℂ) : formAdjoint ε κ (A * A') = formAdjoint η κ A' * formAdjoint ε η A := by
-  simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
+  simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
 
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
