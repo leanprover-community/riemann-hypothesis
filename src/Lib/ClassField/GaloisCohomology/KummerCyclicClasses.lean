@@ -84,6 +84,8 @@ namespace New.DiscreteUnits
 variable {Ω Γ K : Type*} [Field Ω] (x : DiscreteUnits Ω)
   (a : Ω) [Group Γ] [Field K] [Algebra K Ω] [MulSemiringAction Γ Ω] [SMulCommClass Γ K Ω]
 
+/-- Two elements `x y : DiscreteUnits Ω` are equal if
+`x.toMul.val = y.toMul.val`. -/
 @[ext]
 lemma ext {x y : DiscreteUnits Ω} (h : x.toMul.val = y.toMul.val) : x = y := Units.ext h
 
@@ -91,12 +93,15 @@ lemma ext {x y : DiscreteUnits Ω} (h : x.toMul.val = y.toMul.val) : x = y := Un
 multiplicative group `New.DiscreteUnits` Ω. -/
 def ofNeZero (ha : a ≠ 0) : DiscreteUnits Ω := Units.mk0 a ha
 
+/-- `((ofNeZero a ha).toMul : Ω) = a` when `ha : a ≠ 0`. -/
 @[simp]
 theorem val_ofNeZero (ha : a ≠ 0) : ((ofNeZero a ha).toMul : Ω) = a := rfl
 
+/-- `(unitsRep g x).toMul.val = g • x.toMul` for any `g : Γ`. -/
 @[simp]
 lemma val_unitsRep (g : Γ) : (unitsRep g x).toMul.val = g • x.toMul := rfl
 
+/-- `((ofBase Γ Ω a : DiscreteUnits Ω).toMul : Ω) = algebraMap K Ω (a.toMul : K)`. -/
 @[simp]
 lemma val_ofBase (a : Additive Kˣ) :
     ((ofBase Γ Ω a : DiscreteUnits Ω).toMul : Ω) = algebraMap K Ω (a.toMul : K) :=
