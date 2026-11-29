@@ -205,6 +205,7 @@ instance finite_relations [Finite M] (T : Finset (FinPlace K)) : Finite (D.relat
     · exact congrFun h ⟨g, hg⟩
     · rw [hy.eq_zero_of_notMem g hg, hy'.eq_zero_of_notMem g hg]
 
+/-- `D.cocycles` is monotone in its subgroup argument. -/
 lemma cocycles_mono : Monotone D.cocycles := fun _ _ hP _ ⟨⟨hz_cocycle, hz_unram⟩, hz_local⟩ ↦
   ⟨⟨hz_cocycle, fun τ ⟨v, hv, hτ⟩ ↦
     hz_unram τ ⟨v, fun h ↦ hv (Set.union_subset_union_right _ hP h), hτ⟩⟩, hz_local⟩
@@ -509,6 +510,7 @@ structure Avoids (p : ℕ) : Prop where
   inertiaGroup_le (v : FinPlace K) (hv : ↑p ∈ v.asIdeal) (B : ClosurePlace)
     (hB : IsPlaceOver B v) : inertiaGroup Gal(Ω/K) B ≤ D.subgroup
 
+/-- `D.Avoids 1` holds. -/
 lemma avoids_one : D.Avoids 1 :=
   have h_one (v : FinPlace K) : ((1 : ℕ) : 𝓞 K) ∉ v.asIdeal := by
     simpa using (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top
