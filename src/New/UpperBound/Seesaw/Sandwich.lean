@@ -96,7 +96,8 @@ lemma LatticeSplitsAt.idem_smul_sub_stringProj_mem {Y : Grading V N X s} {w : Fi
   have h_minus : (idem {w} : 𝔸f E) • Y.stringProj y ∈ Y.latticeMinus x :=
     smul_le_iff_forall.1 h_split _ (Submodule.mem_map_of_mem hy)
   rw [smul_sub]
-  exact sub_mem ((V.lattice x).smul_mem ⟨_, idem_mem_Ô _⟩ hy) (mem_latticeMinus.1 h_minus).1
+  exact Submodule.sub_mem _ ((V.lattice x).smul_mem ⟨_, idem_mem_Ô _⟩ hy)
+    (mem_latticeMinus.1 h_minus).1
 
 /-- At a place `u` where the unitary adele `z` is `1`, the finite point that scales `X` by `z`,
 conjugated by the finite frame `V.xFin` into rational coordinates, has the identity matrix. -/
