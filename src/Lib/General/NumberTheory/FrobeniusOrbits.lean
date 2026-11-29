@@ -126,8 +126,7 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
   let : StarRing (𝓞 E ⧸ w.asIdeal) := starRingOfInvolution conj <|
     Ideal.Quotient.mk_surjective.forall.2 fun x ↦ congrArg π (star_star x)
   have πi_sq : π i * π i = -1 := by simp [← map_mul, hi_sq]
-  have two_ne : (2 : 𝓞 E ⧸ w.asIdeal) ≠ 0 := by
-    simpa [← map_ofNat π 2, π, eq_zero_iff_mem] using h_two
+  have two_ne : (2 : 𝓞 E ⧸ w.asIdeal) ≠ 0 := fun h ↦ h_two (Ideal.Quotient.eq_zero_iff_mem.1 h)
   have star_πi : star (π i) = -π i := (congrArg π hi_star).trans (map_neg π i)
   have star_πi_ne : star (π i) ≠ π i := by grind
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
