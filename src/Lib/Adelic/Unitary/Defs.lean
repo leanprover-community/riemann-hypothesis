@@ -210,6 +210,7 @@ lemma Gf.coe_mul (g k : Gf E n) : (g * k).val = g.val * k.val := rfl
 @[simp]
 lemma Gf.coe_inv (g : Gf E n) : g⁻¹.val = g.val⁻¹ := rfl
 
+/-- The underlying matrix in `GL n (𝔸f E)` of `(1 : Gf E n)` is `1`. -/
 @[simp]
 lemma Gf.coe_one : (1 : Gf E n).val = 1 := rfl
 
@@ -228,6 +229,8 @@ lemma Gf.codRestrict_eq_mk {M : Type*} [Monoid M] (f : M →* GL n (𝔸f E))
       ⟨f x, h x⟩ :=
   rfl
 
+/-- Two elements of `Gf E n` are equal if their underlying elements in
+`GL n (𝔸f E)` agree. -/
 @[ext]
 lemma Gf.val_ext {g k : Gf E n} (h : g.val = k.val) : g = k := Subtype.ext h
 
