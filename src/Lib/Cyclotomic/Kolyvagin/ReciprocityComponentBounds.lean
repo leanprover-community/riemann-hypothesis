@@ -395,6 +395,18 @@ private lemma exists_apply_eq_galUnitsRep_sub {κ : Gal(Ω/ℚ) → M} {s : Set 
     cyclotomicPowDirichlet_smul_eq_self g.property]
   · simp [mul_smul, ← map_nsmul, hκ_tors]
 
+/-- Sum `(u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j)` over all
+`u : (ZMod (N * l))ˣ` when each weighted term equals `z`. -/
+private lemma sum_weighted_equivFun_symm_of_eq {z : M} [Module (ZMod l) (O ∙ z)]
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ z))) (ZMod l) (O ∙ z))
+    (m : Fin (Module.finrank (ZMod l) (O ∙ z)) → (ZMod (N * l))ˣ → ℤ) (j : ZMod l)
+    (h_coords : ∀ u : (ZMod (N * l))ˣ,
+      (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) = z) :
+    ∑ u : (ZMod (N * l))ˣ,
+        (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
+      ∑ u : (ZMod (N * l))ˣ, z :=
+  Finset.sum_congr rfl fun u _ ↦ h_coords u
+
 /-- Let `z` be an element of `M`, let `b` be a basis of `O ∙ z` over `ZMod l`, and let `j ∈ ZMod l`.
 Suppose that for every unit `u` modulo `N l` the vector with coordinates `m i u * j` in the basis
 `b`, scaled by `u ^ e ψ(u)`, is `z`. Suppose also that each weighted sum `∑_u m i u u ^ e ψ(u)`
@@ -420,24 +432,10 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   have sum_coords : ∑ u : (ZMod (N * l))ˣ,
       (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
         ∑ u : (ZMod (N * l))ˣ, z :=
-    sum_weighted_equivFun_symm_of_eq b m j h_coords
+    sum_weighted_equivFun_symm_of_eq b m j fun u ↦ congrArg Subtype.val (h_coords u)
   rw [← unit.smul_eq_zero, sub_smul, sub_eq_zero, ht]
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
-
-/-- Sum `(u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j)` over all
-`u : (ZMod (N * l))ˣ` when each weighted term equals `h_coords u`. -/
-private lemma sum_weighted_equivFun_symm_of_eq {O : Type} [CommRing O] {N l e : ℕ}
-    [NeZero N] [Fact l.Prime] [PadicIntegerRing O l] {ψ : DirichletCharacter O N}
-    {M : Type} [AddCommGroup M] [Module O M] {z : M} [Module (ZMod l) (O ∙ z)]
-    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ z))) (ZMod l) (O ∙ z))
-    (m : Fin (Module.finrank (ZMod l) (O ∙ z)) → (ZMod (N * l))ˣ → ℤ) (j : ZMod l)
-    (h_coords : ∀ u : (ZMod (N * l))ˣ,
-      (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) = z) :
-    ∑ u : (ZMod (N * l))ˣ,
-        (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
-      ∑ u : (ZMod (N * l))ˣ, z := by
-  exact Finset.sum_congr rfl fun u _ ↦ h_coords u
 
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
