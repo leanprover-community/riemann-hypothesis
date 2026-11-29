@@ -646,10 +646,6 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
   -- In the chart `c` the forms of degree `r ^ j` vanishing at the reduced points are the small
   -- ones, so the ranks are those of the reduced norm balls and may be read at the level points.
   intro chart h_chart c
-  have h_dual (j : ℕ) :
-      (D.paddedNorm ^ j • x.automorphyForm).dualLattice = x.latticeOver
-        (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))) :=
-    dualLattice_nsmul_eq_latticeOver x h_good j
   -- `J` is the ideal of the reduced points in the chart `c`.
   let J : Ideal (MvPolynomial D.dualTorsion k) :=
     ⨅ pt ∈ {pt ∈ Set.range (fun z : V ↦ φ ∘ q z) | pt c ≠ 0},
@@ -697,7 +693,7 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
     -- ... whose square is the index of `x.periodLattice` in the dual lattice.
     rw [← Nat.sqrt_eq' (finrank ..),
       (h_good.pow j).finrank_thetaSpace_sq (hp := (h_good.pow j).isPosRiemann), h_dual,
-      x.relIndex_latticeOver]
+      dualLattice_nsmul_eq_latticeOver x h_good j ▸ x.relIndex_latticeOver]
     simp [thetaRanks]
   · -- For `j ≤ D.exponentBound` the level points represent the dual lattice in degree `r ^ j`
     -- modulo `x.periodLattice`: its classes are killed by the level (`D.mem_torsionBy_level`).
