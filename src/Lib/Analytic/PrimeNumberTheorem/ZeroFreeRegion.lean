@@ -161,6 +161,19 @@ lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
     _ = l ^ 25 / 4 := by field
     _ ≤ l ^ 25 := div_le_self (by positivity) (by norm_num)
 
+/-- For `l ≥ 10 ^ 10` and `1 - 1 / l ^ 25 ≤ s.re`, the logarithmic derivative of the
+principal-pole denominator factor `z ↦ if χ = 1 then z else 1` at `s` has norm at most `2`. -/
+private lemma norm_logDeriv_poleFactor_le_two {N : ℕ} (χ : DirichletCharacter ℂ N)
+    {s : ℂ} {l : ℝ} (hl : 10 ^ 10 ≤ l) (h_re : 1 - 1 / l ^ 25 ≤ s.re) :
+    ‖logDeriv (fun z : ℂ ↦ if χ = 1 then z else 1) s‖ ≤ 2 := by
+  have two_le : 2 ≤ l ^ 25 := by
+    linarith [le_self_pow₀ (by linarith : 1 ≤ l) (by norm_num : 25 ≠ 0)]
+  have hs_norm : 1 / 2 ≤ ‖s‖ := by
+    linarith [re_le_norm s, one_div_le_one_div_of_le two_pos two_le]
+  by_cases hχ : χ = 1
+  · simpa [hχ] using (one_div_le (by linarith) two_pos).2 hs_norm
+  · simp [hχ]
+
 /-- Let `χ` be a Dirichlet character mod `N ≥ 1`, `l ≥ 10¹⁰` and `N ≤ e^l`. If `χ²` is principal,
 assume `|regularL χ z| ≥ 1 / l` whenever `|z - 1| ≤ 1 / l`, where `regularL χ` is `L(s, χ)` times
 `(s - 1) / s` if `χ` is principal and `L(s, χ)` otherwise. Then for `re s ≥ 1 - l⁻²⁵` and
@@ -172,8 +185,6 @@ lemma norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
     (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
     (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l) :
     entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
-  have two_le : 2 ≤ l ^ 25 := by
-    linarith [le_self_pow₀ (by linarith : 1 ≤ l) (by norm_num : 25 ≠ 0)]
   obtain ⟨h_ne, h_bound⟩ := norm_logDeriv_regularL_le χ hl hN h_near h_re h_norm
   -- `regularL χ` is `entireL χ` divided by the factor `u`, which is `s` or `1`
   let u (z : ℂ) : ℂ := if χ = 1 then z else 1
@@ -187,12 +198,7 @@ lemma norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
         logDeriv (entireL χ) s - logDeriv u s :=
       logDeriv_div s h_entire hu (analyticAt_entireL χ s).differentiableAt u_diff
     rw [h_eq, h_div, sub_add_cancel]
-  have u_bound : ‖logDeriv u s‖ ≤ 2 := by
-    have hs_norm : 1 / 2 ≤ ‖s‖ := by
-      linarith [re_le_norm s, one_div_le_one_div_of_le two_pos two_le]
-    by_cases hχ : χ = 1
-    · simpa [u, hχ] using (one_div_le (by linarith) two_pos).2 hs_norm
-    · simp [u, hχ]
+  have u_bound : ‖logDeriv u s‖ ≤ 2 := norm_logDeriv_poleFactor_le_two χ hl h_re
   refine ⟨h_entire, ?_⟩
   rw [h_split]
   linarith [norm_add_le (logDeriv (regularL χ) s) (logDeriv u s)]
