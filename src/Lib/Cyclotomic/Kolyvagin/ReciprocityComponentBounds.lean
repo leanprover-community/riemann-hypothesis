@@ -425,6 +425,14 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Show `galUnitsRep τ π - π` lies in the image of `rootPowHom Ω l` when
+`l • π = (q : DiscreteUnits Ω)`. -/
+private lemma galUnitsRep_sub_mem_rootPowHom_range
+    {τ : Gal(Ω/ℚ)} {π : DiscreteUnits Ω} (hπ : l • π = (q : DiscreteUnits Ω)) :
+    galUnitsRep τ π - π ∈ (rootPowHom Ω l).val.range := by
+  obtain ⟨-, μ_range⟩ := (rootPowHom Ω l).property
+  exact (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -457,10 +465,8 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   -- `μ` identifies `ℤ/l` with the `l`-th roots of unity; `τ` moves an `l`-th root `π` of `q`
   -- by `μ j`.
   set μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val with hμ
-  obtain ⟨-, μ_range⟩ := (rootPowHom Ω l).property
-  obtain ⟨π, hπ⟩ := (ofNeZero (q : Ω) (NeZero.ne _)).exists_nsmul (NeZero.ne l)
   obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
-    (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
+    galUnitsRep_sub_mem_rootPowHom_range hπ
   -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
     simpa [DFunLike.ext_iff] using
