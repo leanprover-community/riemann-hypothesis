@@ -152,31 +152,6 @@ noncomputable def pullSections : L.H0 R →ₛₗ[φ] M.H0 R' where
     simp [hf]
     simp [← Category.assoc]
 
-/-- A frame `u` of `N ⊗ (F^* L)⁻¹` gives the `R`-linear map `s ↦ u * F^* s` on sections, which is
-pull-back along `F` followed by `u`. -/
-lemma exists_isPullbackVia (u : κ × ι → PointFn Y.left)
-    (hu : (N.mul (L.pull F.left).inv).IsFrame u) :
-    ∃ Φ : ↥(L.H0 R) →ₗ[R] ↥(N.H0 R), IsPullbackVia N L F.left Φ u := by
-  obtain ⟨hu_sec, hu_unit⟩ := hu
-  -- for each `s`: a section `r s` of `N` (`hr`) with `r s = u * F^* s` locally (`h_eq`)
-  choose r hr h_eq _ using fun s : L.H0 R ↦
-    exists_section_mul (𝟙 Y.left) hu_sec ((isSection_val s).pull F.left) (h_fibre := by simp)
-  simp only [Category.comp_id] at h_eq
-  -- it is additive and `R`-linear in `s`, as the local formula `h_eq` is
-  refine ⟨⟨⟨fun s ↦ ⟨r s, hr s⟩, fun s s' ↦ ?_⟩, fun c s ↦ ?_⟩, ⟨hu_sec, hu_unit⟩, h_eq⟩
-  all_goals
-    refine H0_ext fun h₁ h₂ ↦ h₁.ext_of_dominant (𝟙 _) h₂ (L.pull F.left) fun a ↦ ?_
-    simp +contextual [h_eq _ _ a, mul_add, mul_left_comm]
-
-/-- If `[N] = F^* [L]` in the Picard group, there is an `R`-linear lift `Φ` of `F` from sections
-of `L` to sections of `N`. -/
-lemma exists_isSectionLift (h_cls : N.picClass = L.picClass.pull F.left) :
-    ∃ Φ : L.H0 R →ₗ[R] N.H0 R, IsSectionLift N L F.left Φ := by
-  -- an isomorphism `F^* L ≅ N` is a frame `u` of `N ⊗ (F^* L)⁻¹`
-  obtain ⟨u, hu⟩ := picClass_eq_iff.mp h_cls
-  obtain ⟨Φ, hΦ⟩ := exists_isPullbackVia F u hu
-  exact ⟨Φ, u, hΦ⟩
-
 /-- If a lift `Φ` along `f` sends each coordinate of `L` to `a` times the corresponding coordinate
 of `L'`, then `f^* L = L'` as linear systems. -/
 lemma IsSectionLift.pull_eq_of_coordSection {L' : LineBundle X'.left ι}
@@ -197,6 +172,42 @@ lemma IsSectionLift.pull_eq_of_coordSection {L' : LineBundle X'.left ι}
   -- at `k = i` this says `α = u (i, j) * transition j i`; cancel the unit `u (i, j)`
   have h_unit : IsUnit (u (i, j) A t) := hu_unit (i, j) A t (by tauto)
   rw [← h_unit.mul_right_inj, ← h_val, ← mul_assoc, ← h_val, L'.transition_self i A t hi, mul_one]
+
+/-- Show that the transition functions of `L.pull f` form a frame of
+`(L.pull f).mul (L.pull f).inv` using regularity and unit-transition lemmas on `L`. -/
+private lemma isFrame_pull_transition
+    {R : Type} [CommRing R] {X : Over (Spec (CommRingCat.of R))} {ι : Type}
+    {L : LineBundle X.left ι} (h : L.IsLinearSystem)
+    {R' : Type} [CommRing R'] {X' : Over (Spec (CommRingCat.of R'))}
+    (f : X'.left ⟶ X.left) :
+    ((L.pull f).mul (L.pull f).inv).IsFrame (L.pull f).transition.uncurry := by
+  simp_all [h.regular _ _ _, LineBundle.transition_trans, LineBundle.isUnit_transition,
+    mul_right_comm, LineBundle.IsFrame, LineBundle.IsSection, LineBundle.IsRegularOn]
+
+/-- If `[N] = F^* [L]` in the Picard group, there is an `R`-linear lift `Φ` of `F` from sections
+of `L` to sections of `N`. -/
+lemma exists_isSectionLift (h_cls : N.picClass = L.picClass.pull F.left) :
+    ∃ Φ : L.H0 R →ₗ[R] N.H0 R, IsSectionLift N L F.left Φ := by
+  -- an isomorphism `F^* L ≅ N` is a frame `u` of `N ⊗ (F^* L)⁻¹`
+  obtain ⟨u, hu⟩ := picClass_eq_iff.mp h_cls
+  obtain ⟨Φ, hΦ⟩ := exists_isPullbackVia F u hu
+  exact ⟨Φ, u, hΦ⟩
+
+/-- A frame `u` of `N ⊗ (F^* L)⁻¹` gives the `R`-linear map `s ↦ u * F^* s` on sections, which is
+pull-back along `F` followed by `u`. -/
+lemma exists_isPullbackVia (u : κ × ι → PointFn Y.left)
+    (hu : (N.mul (L.pull F.left).inv).IsFrame u) :
+    ∃ Φ : ↥(L.H0 R) →ₗ[R] ↥(N.H0 R), IsPullbackVia N L F.left Φ u := by
+  obtain ⟨hu_sec, hu_unit⟩ := hu
+  -- for each `s`: a section `r s` of `N` (`hr`) with `r s = u * F^* s` locally (`h_eq`)
+  choose r hr h_eq _ using fun s : L.H0 R ↦
+    exists_section_mul (𝟙 Y.left) hu_sec ((isSection_val s).pull F.left) (h_fibre := by simp)
+  simp only [Category.comp_id] at h_eq
+  -- it is additive and `R`-linear in `s`, as the local formula `h_eq` is
+  refine ⟨⟨⟨fun s ↦ ⟨r s, hr s⟩, fun s s' ↦ ?_⟩, fun c s ↦ ?_⟩, ⟨hu_sec, hu_unit⟩, h_eq⟩
+  all_goals
+    refine H0_ext fun h₁ h₂ ↦ h₁.ext_of_dominant (𝟙 _) h₂ (L.pull F.left) fun a ↦ ?_
+    simp +contextual [h_eq _ _ a, mul_add, mul_left_comm]
 
 /-- Let `L` be a linear system on `X`, `F : Y ⟶ X`, and `s j` sections of `N` indexed like the
 coordinates of `L`. Suppose that at each point in `N.opens i` whose image lies in `L.opens a`, (a)
@@ -222,17 +233,6 @@ lemma exists_isSectionLift_coordSection {s : ι → N.H0 R}
   simp only [Category.comp_id, pull_opens, landsIn_preimage]
   intro a B t ht hta
   rw [hΦ_eq (coordSection h j) i a B t ht hta, coordSection_val, ((hs i a B t ht hta).2 j).symm]
-
-/-- Show that the transition functions of `L.pull f` form a frame of
-`(L.pull f).mul (L.pull f).inv` using regularity and unit-transition lemmas on `L`. -/
-private lemma isFrame_pull_transition
-    {R : Type} [CommRing R] {X : Over (Spec (CommRingCat.of R))} {ι : Type}
-    {L : LineBundle X.left ι} (h : L.IsLinearSystem)
-    {R' : Type} [CommRing R'] {X' : Over (Spec (CommRingCat.of R'))}
-    (f : X'.left ⟶ X.left) :
-    ((L.pull f).mul (L.pull f).inv).IsFrame (L.pull f).transition.uncurry := by
-  simp_all [h.regular _ _ _, LineBundle.transition_trans, LineBundle.isUnit_transition,
-    mul_right_comm, LineBundle.IsFrame, LineBundle.IsSection, LineBundle.IsRegularOn]
 
 /-- The pull-back of sections `pullSections φ hf e` along `f` is a lift of `f` from sections of `L`
 to sections of `M = f^* L`. -/
