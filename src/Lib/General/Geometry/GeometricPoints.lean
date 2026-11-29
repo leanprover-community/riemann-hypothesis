@@ -151,6 +151,27 @@ lemma smoothOfRelativeDimension_fromSpec_comp {X S : Scheme} {f : X ⟶ S} {U : 
   -- The open immersion `hU.fromSpec` has relative dimension `0`.
   exact smoothOfRelativeDimension_comp n 0 (Spec.map (f.appLE U V hVU)) hU.fromSpec
 
+/-- If a complex point `y` over `η` lands in an open `V ⊆ A.left` where `hV.fromSpec ≫ A.hom`
+is smooth of relative dimension `n`, then the fibre projection `snd A.hom η` is smooth of
+relative dimension `n`. -/
+private lemma smoothOfRelativeDimension_snd_of_mem_chart {S : Scheme} {A : Over S}
+    [IsAbelianScheme A] (η : Spec (.of ℂ) ⟶ S) (y : Over.mk η ⟶ A) {V : A.left.Opens}
+    (hV : IsAffineOpen V) {n : ℕ}
+    (hy : y.left (IsLocalRing.closedPoint ℂ) ∈ V)
+    (hn : SmoothOfRelativeDimension n (hV.fromSpec ≫ A.hom)) :
+    SmoothOfRelativeDimension n (snd A.hom η) := by
+  let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
+  let π : Limits.pullback A.hom η ⟶ A.left := fst A.hom η
+  let j : Limits.pullback hV.fromSpec π ⟶ Limits.pullback A.hom η := snd hV.fromSpec π
+  let p : Spec (.of ℂ) ⟶ Limits.pullback A.hom η := lift y.left (𝟙 _) y.w
+  obtain ⟨p', -⟩ : p c ∈ range j := by
+    rwa [range_snd, mem_preimage, ← Hom.comp_apply, show p ≫ π = y.left from lift_fst _ _ _,
+      hV.range_fromSpec]
+  refine (pullbackAddObj η).property_of_isOpenImmersion (snd A.hom η) j ⟨p'⟩ ?_
+  have h_square : IsPullback _ (j ≫ snd A.hom η) (hV.fromSpec ≫ A.hom) η :=
+    (IsPullback.of_hasPullback hV.fromSpec π).paste_vert (IsPullback.of_hasPullback A.hom η)
+  exact (smoothOfRelativeDimension_isStableUnderBaseChange n).of_isPullback h_square hn
+
 /-- Let `A` be an abelian scheme over `S` (`New.IsAbelianScheme`) with complex points `y i` over
 `η i` whose images are dense in `A`. If `g` is the only possible relative dimension of each fibre
 over `η i`, then `A` is smooth of relative dimension `g` over `S`. -/
@@ -171,20 +192,7 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
     obtain rfl : n = g := h_dim i n h_fibre
     exact ⟨U, hU, V, hV, hxV, hVU, hn⟩
-  -- Let `j` be the inclusion of the open part of the fibre that lies over `V`.
-  let π : Limits.pullback A.hom (η i) ⟶ A.left := fst A.hom (η i)
-  let j : Limits.pullback hV.fromSpec π ⟶ Limits.pullback A.hom (η i) := snd hV.fromSpec π
-  -- It contains the point `p` of the fibre given by `y i`.
-  let p : Spec (.of ℂ) ⟶ Limits.pullback A.hom (η i) := lift (y i).left (𝟙 _) (y i).w
-  obtain ⟨p', -⟩ : p c ∈ range j := by
-    rwa [range_snd, mem_preimage, ← Hom.comp_apply, show p ≫ π = (y i).left from lift_fst _ _ _,
-      hV.range_fromSpec]
-  -- `pullbackAddObj` is the group structure on the fibre.
-  refine (pullbackAddObj (η i)).property_of_isOpenImmersion (snd A.hom (η i)) j ⟨p'⟩ ?_
-  -- This open part of the fibre is the base change of the chart along `η i`.
-  have h_square : IsPullback _ (j ≫ snd A.hom (η i)) (hV.fromSpec ≫ A.hom) (η i) :=
-    (IsPullback.of_hasPullback hV.fromSpec π).paste_vert (IsPullback.of_hasPullback A.hom (η i))
-  exact (smoothOfRelativeDimension_isStableUnderBaseChange n).of_isPullback h_square
+  exact smoothOfRelativeDimension_snd_of_mem_chart (η i) (y i) hV hi
     (smoothOfRelativeDimension_fromSpec_comp hU hV hVU hn)
 
 end New
