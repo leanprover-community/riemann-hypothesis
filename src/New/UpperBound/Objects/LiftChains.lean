@@ -380,6 +380,8 @@ lemma nonempty_infinitePlace_equiv_chosenPlace (i : Fin 2) : Nonempty (D.Φ ≃ 
 /-- A chosen bijection from the infinite places of E to the chosen places above p_i. -/
 def chosenEquiv : D.Φ ≃ D.ChosenPlace i := (nonempty_infinitePlace_equiv_chosenPlace i).some
 
+/-- The number of chosen places above `p_i` is `D.f`, the number of infinite
+places of `E`. -/
 lemma card_chosenPlace : Fintype.card (D.ChosenPlace i) = D.f :=
   (card_congr (D.chosenEquiv i)).symm
 
