@@ -89,6 +89,11 @@ the vectors `y` on `X_{2i+1}` of classes modulo `N` at each place `w ∣ π`, th
 `translateDatum t (2 i) ⊗ translateDatum t (2 i + 1)` by the last column `-y / N` and the last row
 `-ȳ / N`. The projection on the vacuum at the places above `N`, applied to both factors of this sum
 `D.gluedDoubleLiftDatum`, keeps only the term `y = 0`, so it undoes the gluing. -/
+/-- Integral-box indicator on edge matrices for the conjugate closure of `D.piNPlaces`. -/
+private def piNEdgeBoxIndicator (j : ℕ) :
+    (D.X (j + 1) × D.X j → 𝔸f D.E) → ℝ :=
+  boxIndicator (D.X (j + 1) × D.X j) (D.piNPlaces : Set (FinPlace D.E)).conjClosure
+
 lemma vacuumProjFinPart_gluedDoubleLiftDatum (ϑ : D.TameChar) {t : D.Translations}
     (ht : t ∈ D.admissibleTranslations ϑ.normQ) (i : ℕ) :
     map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
@@ -100,7 +105,7 @@ lemma vacuumProjFinPart_gluedDoubleLiftDatum (ϑ : D.TameChar) {t : D.Translatio
   have h_proj (j : ℕ) (y : D.X (j + 1) × D.X j → 𝔸f D.E) :
       vacuumProjFinPart (D.homX j) D.piNPlaces
         (heisenbergFinPart (D.homX j) y (D.translateDatum t j)) =
-        boxIndicator (D.X (j + 1) × D.X j) (D.piNPlaces : Set (FinPlace D.E)).conjClosure y •
+        D.piNEdgeBoxIndicator j y •
           heisenbergFinPart (D.homX j) y (D.translateDatum t j) :=
     Subtype.ext (projOn_finHeisenbergOp _
       (Subtype.ext_iff.1 (D.vacuumProjFinPart_translateDatum ϑ ht j)) y)
