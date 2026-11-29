@@ -603,8 +603,7 @@ lemma formAdjoint_mul_self_mulVec_apply_eq_of_survives {w : Matrix ι' ι (𝔸 
     have h_va {a : ι} (h : v (Y.stringReversal a) ≠ 0) :
         max 1 (2 + Y.gradeOf k) ≤ -Y.gradeOf a := by
       have := mt (hv _) h
-      rw [gradeOf_stringReversal] at this
-      omega
+      rw [gradeOf_stringReversal] at this; omega
     have h_rev {b : ι} (h : Y.gradeOf b ≠ -Y.gradeOf k) : b ≠ Y.stringReversal k := by
       rintro rfl
       exact h (gradeOf_stringReversal _ _)
