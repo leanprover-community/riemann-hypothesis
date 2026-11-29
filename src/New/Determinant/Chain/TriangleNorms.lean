@@ -83,6 +83,8 @@ lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
         Nat.card (GL N R) * Nat.card (GL T R) ^ j by
     let b := blockNumber (R := N) (T := T) j
     refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
+    -- Identify `parabolic R b` with `TauCeti.blockTriangularGroup R b` and apply its
+    -- cardinality formula over diagonal blocks and strict upper pairs.
     have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
       ext g
       exact TauCeti.mem_blockTriangularGroup_iff.symm
