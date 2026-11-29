@@ -425,6 +425,18 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Extend `μ.comp (b.coord i)` from `O ∙ z` to `M` as an additive group homomorphism
+agreeing with `μ (b.repr ⟨y, hy⟩ i)` on `O ∙ z`. -/
+private lemma exists_addMonoidHom_coord_extend
+    {M : Type} [AddCommGroup M] [Module O M] {z : M}
+    [Module (ZMod l) (O ∙ z)]
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ z))) (ZMod l) (O ∙ z))
+    (μ : ZMod l →+ DiscreteUnits Ω)
+    (i : Fin (Module.finrank (ZMod l) (O ∙ z))) :
+    ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
+  simpa [DFunLike.ext_iff] using
+    exists_extend (O ∙ z).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -462,9 +474,8 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
     (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
   -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
-  have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using
-      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+  have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) :=
+    exists_addMonoidHom_coord_extend b μ i
   choose L hL using extend
   have kummer i :
       ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
