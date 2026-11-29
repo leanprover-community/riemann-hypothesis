@@ -280,10 +280,17 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
     (fun _ hy ↦ hy)
 
 /-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
+/-- For any `M` with `[Module ℝ M]` and `[TopologicalSpace M]` and `a : M`, the
+scaled vectors `n⁻¹ • a` tend to `0` as `n : ℕ` tends to `⊤`. -/
+private lemma tendsto_inv_nat_smul_atTop {M : Type*} [AddCommGroup M] [Module ℝ M]
+    [TopologicalSpace M] (a : M) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • a) atTop (nhds 0) :=
+  tendsto_inv_atTop_nhds_zero_nat.zero_smul_const a
+
 lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
   -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
   have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
+    tendsto_inv_nat_smul_atTop _
   -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
   refine dense_of_small_mesh (L := L) <|
     h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
@@ -584,7 +591,7 @@ lemma IsAmpleType.eventually_isPosRiemann_smul_sub (h_ample : IsAmpleType B χ) 
     ∀ᶠ m : ℕ in atTop, m ≠ 0 ∧ IsPosRiemann (m • B + -A) := by
   -- For large `m` the form `B - m⁻¹ A` is positive; multiply it by `m`.
   have h_tend : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • A) atTop (nhds 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const A
+    tendsto_inv_nat_smul_atTop A
   have h_pos : ∀ᶠ m : ℕ in atTop, IsPosRiemann (B + -((m : ℝ)⁻¹ • A)) :=
     h_tend.eventually h_ample.isPosRiemann.eventually_add_neg
   filter_upwards [h_pos, eventually_ne_atTop 0] with m hm hm0
