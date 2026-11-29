@@ -113,6 +113,8 @@ lemma card_filter_mem_bPlaces (n : ℕ) :
   · simpa [filter_eq_empty_iff] using
       fun τ hτa hτb ↦ hn ((D.mem_aPlaces_iff_of_mul_mem_bPlaces (τ := τ) hτb).1 hτa)
 
+/-- Decompose a sum of `g (D.weight (place τ))` over `s : Finset D.Φ` into the
+base term at `D.a / D.x₁` plus a correction for places landing in `D.bPlaces`. -/
 private lemma sum_apply_weight (s : Finset D.Φ) (place : D.Φ → D.Φ) (g : ℝ → ℝ) :
     ∑ τ ∈ s, g (D.weight (place τ)) =
       #s * g (D.a / D.x₁) +
