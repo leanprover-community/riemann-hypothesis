@@ -68,6 +68,8 @@ abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
 /-- The valuation ring `𝒪_ι` of the valuation that `ι` induces on `ℂ`. -/
 abbrev integers : ValuationSubring ℂ := (NormedField.valuation.comap ι.place.ιₚ).valuationSubring
 
+/-- Evaluating `ι.conj.iso` at `z : ℂ` equals `ι.iso` applied to the complex
+conjugate of `z`. -/
 lemma conj_snd_apply (z : ℂ) : ι.conj.iso z = ι.iso (starRingEnd ℂ z) := rfl
 
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l` induces the same absolute value on `ℂ` as `ι`. -/
