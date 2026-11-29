@@ -360,6 +360,7 @@ variable {a i c} {L' : JumpLattice O} {c' : ℕ → ℤ → ℤ} {μ : L.Functio
 lemma valueAt_def : L.valueAt a μ x = μ ((φ ^ a)⁻¹ • x) := rfl
 
 @[simp]
+/-- Evaluating `L.valueAt 0 μ x` at index `0` equals `μ x`. -/
 lemma valueAt_zero : L.valueAt 0 μ x = μ x := by simp [valueAt]
 
 /-- If `r` divides `k.frobE a` = φ^a E and `r • x` lies in `L.kisinLocAinf`, then so does `x`. So a
@@ -374,8 +375,10 @@ lemma frobE_smul_mem_kisinLocAinf_iff :
     (k.frobE a).val • x ∈ L.kisinLocAinf ↔ x ∈ L.kisinLocAinf :=
   ⟨mem_kisinLocAinf_of_smul_of_dvd_frobE dvd_rfl, smul_mem _ _⟩
 
+/-- Any element of `L.kisinLoc` lies in `L.kisinLocAinf`. -/
 lemma mem_kisinLocAinf_of_mem_kisinLoc (hx : x ∈ L.kisinLoc) : x ∈ L.kisinLocAinf := hx.1
 
+/-- The Kisin module `L.kisinModule` is contained in `L.kisinLoc`. -/
 lemma kisinModule_le_kisinLoc : L.kisinModule ≤ L.kisinLoc :=
   fun _ ⟨h_span, h_val⟩ ↦ ⟨mem_saturateBy_of_mem h_span, h_val⟩
 
@@ -426,6 +429,8 @@ lemma galMonoid_smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : g • x ∈ L.kisi
   obtain ⟨_, γ, rfl⟩ := g
   exact smul_mem_kisinAinf (fun h hh ↦ mul_mem (mul_mem γ.prop hh) (inv_mem γ.prop)) hx
 
+/-- Acting by `g : k.galMonoid` on `(k.frobE a).val` yields a divisor of
+`(k.frobE a).val`. -/
 lemma galMonoid_smul_frobE_dvd_frobE (g : k.galMonoid) : g • (k.frobE a).val ∣ (k.frobE a).val := by
   obtain ⟨_, γ, rfl⟩ := g
   change toGp γ.val • (k.frobE a).val ∣ (k.frobE a).val
@@ -452,9 +457,11 @@ lemma mem_withOrders_iff :
         ∀ μ ∈ L.formsOfType (i.stepBack a) u, L.valueAt a μ x ∈ hodgeFil (c a u) :=
   and_assoc
 
+/-- The lattice `L.withOrders i c` is contained in `L.kisinLocAinf`. -/
 lemma withOrders_le_kisinLocAinf : L.withOrders i c ≤ L.kisinLocAinf :=
   inf_le_left.trans inf_le_left
 
+/-- The lattice `L.withOrders i c` is contained in `L.letterPart i`. -/
 lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i :=
   inf_le_left.trans inf_le_right
 
@@ -912,6 +919,7 @@ orders `lo` that is invariant modulo the elements with orders `hi` has these ord
 abbrev improvedOrders (lo hi : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) : ℤ :=
   min (hi a u) (if 0 < lo a u then hi a u else 0)
 
+/-- The improved bound `improvedOrders lo hi a u` is at most `hi a u`. -/
 lemma improvedOrders_le {lo hi : ℕ → ℤ → ℤ} {u : ℤ} : improvedOrders lo hi a u ≤ hi a u :=
   min_le_left _ _
 
