@@ -918,8 +918,8 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
     ext1 (_ | _ | _ | _ | _) <;> rfl
   rw [← modKernel_reindex (regroupEquiv ..).symm h_sign (.refl _) rfl]
   conv_rhs =>
-    simp only [← modKernelBilin_apply]
-    rw [← map_sum, modKernelBilin_apply]
+    simp only [← modKernelBilin_apply, ← map_sum]
+    rw [modKernelBilin_apply]
   -- compare the two kernels argument by argument
   congr! 1
   · -- the first spaces
