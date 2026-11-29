@@ -242,6 +242,7 @@ lemma coe_lowerAt_apply (hK : maxCompactAt n w ≤ K) (i : n)
     (lowerAt hw ρ hK i y : M) = lineLower i (localRep hw ρ) y := by
   rw [lowerAt, coe_localAction_apply, asAlgebraHom_lineHeckeLower]
 
+/-- Unwrap `(cutInclusion w K ρ i y : M)` to `y`. -/
 omit [IsLevel K] in
 lemma coe_cutInclusion_apply (i : n) (y : levelSpace ρ K) : (cutInclusion w K ρ i y : M) = y := rfl
 
