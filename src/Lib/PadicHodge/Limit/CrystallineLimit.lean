@@ -116,6 +116,30 @@ section UniformBound
 
 open New.Period TensorProduct Matrix Module Submodule MulSemiringAction Function algebraMap
 
+/-- Given a period matrix relation `U * U' = a • 1` over `Amax` with invariant columns
+under `ρ`, every element `a ⊗ₜ t` lies in the `Amax`-span of `fixedPeriods ρ Amax ⊤`. -/
+private lemma mem_span_fixedPeriods_of_period_matrix {p : ℕ} [ThePrime p]
+    {Γ T ι : Type} [Group Γ] [OverGp Γ p] [AddCommGroup T] [Module ℤ_[p] T]
+    [Fintype ι] [DecidableEq ι] (e : Basis ι ℤ_[p] T) (ρ : Representation ℤ_[p] Γ T)
+    {a : Amax} {U U' : Matrix ι ι Amax} (h_mul : U * U' = a • 1)
+    (h_inv : ∀ g : Γ,
+      ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) *
+        U.map (fun x : Amax ↦ toGp g • x) = U) (t : T) :
+    a ⊗ₜ[ℤ_[p]] t ∈ span Amax (fixedPeriods ρ Amax ⊤) := by
+  let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
+  obtain ⟨u, U'', h_mul_u, h_inv_u⟩ :=
+    (toLinAlgEquiv b).symm.surjective.exists.mp h_mul
+  have h_comb : (a ⊗ₜ[ℤ_[p]] t : Amax ⊗[ℤ_[p]] T) =
+      ∑ n, (U'' *ᵥ b.repr (1 ⊗ₜ[ℤ_[p]] t)) n • u (b n) := by
+    simpa [toLinAlgEquiv_apply, smul_tmul'] using
+      (congrArg (toLinAlgEquiv b · (1 ⊗ₜ[ℤ_[p]] t)) h_mul_u).symm
+  refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
+  have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
+    funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
+  refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
+  rw [h_coord]
+  exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv_u g)
+
 /-- **Uniform period bound.** For `Γ` over `G_p` with open image (instance `OverGp Γ p`) and `h : ℕ`
 there is `a` in `A = Amax`, a unit in `B = Bmax`, such that for every crystalline `ρ` on `T` with
 basis `e` and jumps in `[0, h]`: (a) each `a ⊗ t` lies in the `A`-span of the invariants of `A ⊗ T`;
@@ -134,13 +158,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
           ∀ g : Γ,
             ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) =
               U := by
-  -- A period matrix `U` of `ρ` has entries in `BPlus = Amax [1/p]`. After a Frobenius power `m`
-  -- that depends on `Γ` only, a change of basis fixed by `toGp Γ` brings it into `Amax`. The Kummer
-  -- chart `k` of the fixed field of `toGp Γ` has a coordinate `z` and an Eisenstein element `E` of
-  -- degree `k.e`; `toGp Γ` fixes its constants `Λ` and `θ z` (`h_fix`).
   obtain ⟨k, h_fix, -⟩ := exists_kummerChart Γ
-  -- `m` is `φ ^ l` with `3 k.e ≤ p ^ l` (as the radius lemma asks), `α : Ainf → Amax` is `m`
-  -- followed by the structure map, and `a = α (E τ) ^ h`, a unit of `Bmax` as `E τ ∣ μ`.
   let m : FrobGal := (.ofAdd (p.clog (3 * k.e)), 1)
   let α : Ainf →+* Amax := (algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)
   have h_unit : IsUnit ((α (k.E * tau) ^ h : Amax) : Bmax) := by
@@ -148,46 +166,24 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
       (isUnit_smul_of_dvd_mu m k.associated_E_mul_tau_mu.dvd).pow h
   refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
   intro T ι _ _ _ _ e ρ hρ
-  -- It suffices to prove (b), from which (a) follows.
-  refine (and_iff_right_of_imp fun h_matrix t ↦ ?_).mpr ?_
-  · -- Claim (a) follows from (b): if `u` is the linear map with matrix `U`, then
-    -- `a ⊗ t = U U' (1 ⊗ t)` is a combination of the columns `u (b n)` of `U`, which are invariant.
-    let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
-    obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
-    -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
-    have h_comb : (α (k.E * tau) ^ h) ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
-      simpa [toLinAlgEquiv_apply, smul_tmul'] using
-        (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
-    refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
-    have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
-      funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
-    refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
-    rw [h_coord]
-    exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
-  -- Take a period matrix `U` over `BPlus`, equal over `Bmax` to a matrix `M` with invariant
-  -- columns, and its frame: `Q L = τ ^ h` over `Ainf`, `U Z = E ^ h Q`, `Z' Z = E ^ h`, and
-  -- `g Z = Z G` with `G` over `Ainf` for `g` fixing `Λ` and `θ z` (`Z_gal`).
+  refine (and_iff_right_of_imp fun ⟨U, U', h_mul, h_inv⟩ t ↦
+    mem_span_fixedPeriods_of_period_matrix e ρ h_mul h_inv t).mpr ?_
   obtain ⟨hρ_crys, hρ_jumps⟩ := hρ
   obtain ⟨M, U, v, M_inv, -, hU, hUM⟩ :=
     k.chart_isChartOf.exists_isPeriodMatrixOf 0 h hρ_crys e (hρ_jumps _)
   rw [zero_add, pow_zero] at hU
   rw [pow_zero, one_smul] at hUM
   obtain ⟨Q, L, Z, Z', -, hQL, hZ, hUZ, hZ', -, Z_gal⟩ := hU.exists_frame
-  -- The radius lemma, for `t` with `t z = [ε] z`, gives `m Z = C V` with `V` invertible over
-  -- `Amax` and `C` fixed by whatever fixes `Λ`, so by `toGp Γ`.
   obtain ⟨t, ht⟩ := k.exists_smul_z 1
   obtain ⟨G, hG⟩ := Z_gal _ (h_fix t.val)
   obtain ⟨V, C, hC, hV, -⟩ :=
     k.radius_lemma (h_fix t.val) (by simpa using ht) hZ hZ' hG (p.le_pow_clog Fact.out _) 0
-  -- on matrices: `act x` is the action of `x`, and `incl` the inclusion of `Amax` in `BPlus`
   let act (x : FrobGal) : Matrix ι ι BPlus →+* Matrix ι ι BPlus :=
     (toRingHom FrobGal BPlus x).mapMatrix
   let incl : Matrix ι ι Amax →+* Matrix ι ι BPlus := (algebraMap Amax BPlus).mapMatrix
   have h_act_Z : act m Z = C * incl V.val := by
     simpa [← ext_iff, act, m, incl, FrobGal.smul_def] using hV
-  -- The new matrix is `α (E ^ h Q) V⁻¹`, over `Amax`; over `BPlus` it equals `(m U) C`.
   have h_new_matrix : incl ((k.E.val ^ h • Q).map α * V.val⁻¹) = act m U * C := by
-    -- multiplied by `incl V`, both sides become `m (U Z) = m (E ^ h Q)`
     have h_mul_V : incl ((k.E.val ^ h • Q).map α) = act m U * C * incl V.val := by
       rw [mul_assoc, ← h_act_Z, ← _root_.map_mul, hUZ]
       ext i j
@@ -197,8 +193,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     rw [_root_.map_mul, ← coe_units_inv, h_mul_V, mul_assoc, ← _root_.map_mul, Units.mul_inv,
       _root_.map_one, mul_one]
   refine ⟨(k.E.val ^ h • Q).map α * V.val⁻¹, V * L.map α, ?_, fun g ↦ ?_⟩
-  · -- `α (E ^ h Q) V⁻¹ · V α L = α (E ^ h τ ^ h)`, as `Q L = τ ^ h`
-    calc (k.E.val ^ h • Q).map α * V.val⁻¹ * (V * L.map α)
+  · calc (k.E.val ^ h • Q).map α * V.val⁻¹ * (V * L.map α)
       _ = α (k.E.val ^ h) • (Q * L).map α := by
           rw [Matrix.map_smul' (hf := _root_.map_mul α), Matrix.smul_mul, Matrix.smul_mul,
             mul_assoc, ← mul_assoc V.val⁻¹, ← coe_units_inv, Units.inv_mul, one_mul,
@@ -209,11 +204,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
             Matrix.map_one α (map_zero α) (_root_.map_one α), smul_smul, ← _root_.map_mul,
             ← mul_pow, map_pow]
           rfl
-  · -- Invariance can be checked over `BPlus`: `U` is invariant, `m` commutes with `toGp g`, and
-    -- `toGp g` fixes `C`.
-    -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
-    -- after unfolding
-    have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
+  · have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
       map_injective injective_BPlus_Bmax (by simpa [← hUM, comp_def] using! M_inv g)
     have incl_gal (X : Matrix ι ι Amax) :
         incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
@@ -221,11 +212,8 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     have C_fix : act (1, toGp g) C = C := hC _ (h_fix g).left
     apply map_injective injective_Amax_BPlus
     change incl _ = incl _
-    -- `using!`: the matrix of `ρ g` with entries cast to `Amax` and then to `BPlus` matches the one
-    -- in `U_inv` only after unfolding the casts
     simpa [map_mul, incl_gal, ↓h_new_matrix, mul_assoc, C_fix, act, m, comp_def, smul_smul] using!
       congrArg (act m · * C) U_inv
-
 end UniformBound
 
 /-!
