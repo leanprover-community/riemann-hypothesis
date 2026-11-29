@@ -346,8 +346,7 @@ theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
       DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A := by
     obtain ⟨h_re, h_norm⟩ := one_sub_le_re_and_norm_le_of_mem_closedBall (by positivity) hs
     refine hF_region s h_re (h_norm.trans ?_)
-    rw [l_def, Real.exp_natCast_mul, Real.exp_log hu_pos, pow_succ']
-    linarith
+    rw [l_def, Real.exp_natCast_mul, Real.exp_log hu_pos, pow_succ']; linarith
   have h_small : ‖coeff‖ ≤ 1 / u ^ (B + 1) :=
     norm_taylorCoeff_dslope_le_inv_pow hu_pos hl_one rfl hH_gt (by linarith) h_log_pow_le
       h_pow_le_exp h_disc
