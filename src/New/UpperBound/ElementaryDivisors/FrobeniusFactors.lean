@@ -395,6 +395,8 @@ lemma substitutionOperator_mem (G : ℝ → AddSubgroup R) [IsRealFiltration G]
 /-! ### Weights of indices and the Gauss filtration -/
 
 omit [NeZero N] in
+/-- For any index `b : Fin k`, `|T.indexWeight ℓ a a' b|` is at most
+`1 / T.P ^ ℓ`. -/
 lemma abs_indexWeight_le (b : Fin k) : |T.indexWeight ℓ a a' b| ≤ 1 / T.P ^ ℓ := by
   rw [indexWeight, abs_div, abs_pow, abs_cast]
   gcongr
