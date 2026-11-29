@@ -80,7 +80,7 @@ lemma fst_mem_besselReal (r : Y.besselGroup) : (r : G E ε).1 ∈ Y.besselReal :
   -- `(r_∞, 1) = r (1, r_fin)⁻¹`, and `(1, r_fin)` lies in the Bessel group.
   have h_fin : ((1 : GInf E ε), (r : G E ε).2) ∈ Y.besselGroup :=
     Y.mem_besselFin_iff.mp (Y.snd_mem_besselFin r.prop)
-  simpa [Y.mem_besselReal_iff, Prod.mul_def] using mul_mem r.prop (inv_mem h_fin)
+  exact (Y.mem_besselReal_iff.mpr (by simpa [Prod.mul_def] using mul_mem r.prop (inv_mem h_fin)))
 
 /-- The decomposition `R(𝔸) = R(F_∞) × R(𝔸_fin)`: the map `(s, t) ↦ (s, t)` from the real points
 times the finite points of the Bessel group to the Bessel group, as an isomorphism of
