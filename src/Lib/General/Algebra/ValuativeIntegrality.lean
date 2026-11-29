@@ -24,6 +24,7 @@ lemma RingHom.isIntegralElem_iff_forall_valuationSubring {A K : Type*} [CommRing
   rw [← mem_integralClosure_iff, ← Subalgebra.mem_toSubring,
     Subring.eq_iInf_of_isIntegrallyClosedIn (R := (integralClosure A K).toSubring),
     Subring.mem_iInf]
+  -- View `V.toSubring` as integrally closed in `K` so `Subring.integralClosure_le_iff` applies.
   have h_image (V : ValuationSubring K) :
       (integralClosure A K).toSubring ≤ V.toSubring ↔ ∀ a : A, f a ∈ V := by
     let : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
