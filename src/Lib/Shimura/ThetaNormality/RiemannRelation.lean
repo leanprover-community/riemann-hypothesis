@@ -608,6 +608,19 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
     (fun u ↦ ⟨(u : V), by simp⟩) hq f']
   simp [f', he_pos.ne', or_iff_not_imp_right]
 
+/-- Under good reduction, the dual lattice of `D.paddedNorm ^ j • x.automorphyForm` is the
+lattice over `D.dualTorsion` pulled back along multiplication by `D.paddedNorm ^ j`. -/
+private lemma dualLattice_nsmul_eq_latticeOver {V E k K : Type} [FinComplexSpace V]
+    {v : Valuation ℂ ℝ≥0} [Field E] [CMBase E] {D : PEL E}
+    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
+    (x : ThetaTorus D g ℓ V)
+    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm) (j : ℕ) :
+    (D.paddedNorm ^ j • x.automorphyForm).dualLattice =
+      x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))) := by
+  ext u
+  rw [mem_dualLattice_nsmul, x.dualLattice_periodLattice,
+    x.nsmul_mem_latticeOver (pow_ne_zero j h_good.one_lt.ne_bot)]
+
 /-- Under good reduction at `v` (`h_good`), with `φ` onto a field `k`, `q z` integral coordinates of
 the theta vector `(θ_s(z))_s` at every `z ∈ V` and `p l` those at the lift of each level point `l`:
 if each `N l` has the coordinates `φ ∘ p l` at `t`, then `N` cuts out at `t` the reduced vectors
@@ -635,10 +648,8 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
   intro chart h_chart c
   have h_dual (j : ℕ) :
       (D.paddedNorm ^ j • x.automorphyForm).dualLattice = x.latticeOver
-        (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))) := by
-    ext u
-    rw [mem_dualLattice_nsmul, x.dualLattice_periodLattice,
-      x.nsmul_mem_latticeOver (pow_ne_zero j h_good.one_lt.ne_bot)]
+        (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))) :=
+    dualLattice_nsmul_eq_latticeOver x h_good j
   -- `J` is the ideal of the reduced points in the chart `c`.
   let J : Ideal (MvPolynomial D.dualTorsion k) :=
     ⨅ pt ∈ {pt ∈ Set.range (fun z : V ↦ φ ∘ q z) | pt c ≠ 0},
