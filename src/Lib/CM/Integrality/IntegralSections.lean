@@ -88,6 +88,8 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
     · refine ⟨0, .monomial k c, by simp, by grind [Polynomial.coeff_monomial], fun z hz ↦ ?_⟩
       simp [C.monomialSection_eq _ z hz, mul_comm, mul_assoc]
 
+/-- Every complex number `c` is a value of `C.translatedX z` for some `z` with
+`z + C.t ∉ C.Λ`. -/
 lemma exists_translatedX_eq (c : ℂ) : ∃ z : ℂ, z + C.t ∉ C.Λ ∧ C.translatedX z = c := by
   obtain ⟨w, hw, hw_eq⟩ := C.periodPair.exists_weierstrassP_eq (c + C.weierstrassP C.t)
   exact ⟨w - C.t, by simpa using hw, by simp [translatedX, hw_eq]⟩
