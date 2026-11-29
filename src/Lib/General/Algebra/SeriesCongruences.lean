@@ -58,6 +58,8 @@ noncomputable def primePowerSeries : R⟦X⟧ :=
   mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
 omit [Fact p.Prime] in
+/-- Mapping a ring homomorphism `f : R →+* S` over `primePowerSeries R p I`
+gives `primePowerSeries S p I`. -/
 lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
     (primePowerSeries R p I).map f = primePowerSeries S p I := by
   ext n
