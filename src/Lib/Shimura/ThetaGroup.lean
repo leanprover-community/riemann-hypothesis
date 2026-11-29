@@ -410,13 +410,15 @@ private lemma exists_smul_lift_comp_eq_comp_lift {R : Type*} [CommRing R]
     {M : LineBundle A.left ι} (h_const : HasConstFunctions X.hom)
     {H : Type*} [AddCommGroup H] {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)}
     {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
-    {N : LineBundle A.left ι} {f : X ⟶ A} [IsAdditive f]
+    {f : X ⟶ A} [IsAdditive f]
     (hη : ∀ s : H, η s ≫ f = η' s) {T : ↥(M.H0 R) → ↥(L.H0 R)} (hT : IsSectionLift L M f.left T)
     {U : H → Module.End R (L.H0 R)} (hU : ∀ (m : ℤˣ) (s : H),
       IsSectionLift L L (((m : ℤ) • 𝟙 X) ≫ translation (η s)).left (U m s))
     {U' : H → Module.End R (M.H0 R)} (hU' : ∀ (m : ℤˣ) (s : H),
       IsSectionLift M M (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left (U' m s))
     (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
+  -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `X` and
+  -- `y ↦ m y + η' s` on `A`
   have h_map : (((m : ℤ) • 𝟙 X) ≫ translation (η s)).left ≫ f.left =
       f.left ≫ (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left := by
     simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
