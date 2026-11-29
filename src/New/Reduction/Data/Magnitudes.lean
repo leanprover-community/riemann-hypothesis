@@ -522,6 +522,7 @@ instance : D.HasLogUpper P.constantBound (Real.log D.logB) := by
 lemma ten_thousand_le_m : 10000 ≤ D.m := D.nat_le_of_hasLogBound
 
 /-- `r + 1 = k + m`, as the subtraction in `k = r + 1 - m` is exact. -/
+/-- For `D : Data P`, `D.r + 1` equals `D.k + D.m`. -/
 @[grind! .]
 lemma r_add_one : D.r + 1 = D.k + D.m := by
   have h_le : D.m ≤ D.r + 1 := D.nat_le_of_hasLogBound
