@@ -68,9 +68,8 @@ lemma v_alpha_mul_star_eq_ideleA_norm_mul_M (w : FinPlace D.E) :
       v ((D.ideleA.val * star D.ideleA.val) w) * w.valuation D.E (D.M : D.E) := by
   have h_α : D.ideleA.val * (star D.chosenIdele).val = (WeilData.α (E := D.E)).val := by
     rw [← Units.val_mul, ideleA, div_mul_cancel]
-  have h_piM_mul_star : ((D.piM * star D.piM : 𝓞 D.E) : D.E) = D.M := by
-    rw [D.piM_mul_star]
-    rfl
+  have h_piM_mul_star : ((D.piM * star D.piM : 𝓞 D.E) : D.E) = D.M :=
+    congrArg (fun x : 𝓞 D.E ↦ (x : D.E)) D.piM_mul_star
   -- `D.chosenIdele` has the valuations of `D.piM`, whose norm is `M`.
   have h_norm : v ((D.chosenIdele * star D.chosenIdele.val) w) =
       w.valuation D.E (D.M : D.E) := by
@@ -87,6 +86,15 @@ the completion at `w`, this constant has the valuation of `a ā`.
 Here `j` and `α` are the purely imaginary element and the finite idele of the Weil data of `E`,
 `δ_E = P.deltaE D.towerExp` generates the different of `E`, and
 `a = D.ideleA = α / star D.chosenIdele`. -/
+/-- At each finite place `w` of `E`, the valuation of `P.deltaE D.towerExp` equals
+`exp (-multiplicity w.asIdeal (differentIdeal ℤ (𝓞 D.E)))`. -/
+private lemma valuation_deltaE_eq (w : FinPlace D.E) :
+    w.valuation D.E (P.deltaE D.towerExp) =
+      .exp (-multiplicity w.asIdeal (differentIdeal ℤ (𝓞 D.E))) := by
+  rw [w.valuation_of_algebraMap, differentIdeal_eq_span_deltaE,
+    w.intValuation_eq_exp_neg_multiplicity
+      (ne_zero_of_differentIdeal_eq_span differentIdeal_eq_span_deltaE)]
+
 lemma v_gradingY_genericConst_eq_ideleA_mul_star {k : ℕ} {hk : k ≤ 2 * D.ϱ + 1} (w : FinPlace D.E) :
     v (((D.gradingY k hk).genericConst.val : 𝔸f D.E) w) =
       v ((D.ideleA.val * star D.ideleA.val) w) := by
@@ -94,11 +102,7 @@ lemma v_gradingY_genericConst_eq_ideleA_mul_star {k : ℕ} {hk : k ≤ 2 * D.ϱ 
   let α : (𝔸f D.E)ˣ := WeilData.α
   -- The order of `j α ᾱ` is minus the order of the different, which `δ_E` generates, so
   -- `j α ᾱ δ_E` is a unit at `w`. As `α ᾱ` has the valuation of `a ā M`, so is `j M δ_E a ā`.
-  have h_deltaE : w.valuation D.E (P.deltaE D.towerExp) =
-      .exp (-multiplicity w.asIdeal (differentIdeal ℤ (𝓞 D.E))) := by
-    rw [w.valuation_of_algebraMap, differentIdeal_eq_span_deltaE,
-      w.intValuation_eq_exp_neg_multiplicity
-        (ne_zero_of_differentIdeal_eq_span differentIdeal_eq_span_deltaE)]
+  have h_deltaE := D.valuation_deltaE_eq w
   have h_unit : v ((algebraMap D.E (𝔸f D.E) j * α.val * star α.val : 𝔸f D.E) w) *
       w.valuation D.E (P.deltaE D.towerExp) = 1 := by
     refine (congrArg₂ HMul.hMul (v_weilData_j_mul_alpha_mul_star w) h_deltaE).trans ?_
