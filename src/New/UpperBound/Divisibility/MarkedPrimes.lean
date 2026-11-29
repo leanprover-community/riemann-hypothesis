@@ -125,8 +125,8 @@ lemma IsExceptional.odd_o₀ {p : ℕ} (h : D.IsExceptional p) : Odd (D.o₀ p) 
 exponent `s` with `2 ^ s = m ^ 22`. -/
 lemma ceilLogLifts_le_towerExp : D.ceilLogLifts p ≤ D.towerExp := by
   obtain ⟨e, hm, hs⟩ := D.exists_m_eq_two_pow
-  refine clog_le_of_le_pow (hm.trans_le ?_)
-  exact (Nat.pow_le_pow_right two_pos (by lia)).trans (Nat.pow_le_pow_left hq.out.two_le D.towerExp)
+  exact clog_le_of_le_pow (hm.trans ((Nat.pow_le_pow_right two_pos (by lia)).trans
+    (Nat.pow_le_pow_left hq.out.two_le D.towerExp)))
 
 /-- The least `r` with `m ≤ p ^ r` is at most `l₀`, the least power of `3` above `27 s`, because
 `m ≤ 2 ^ l₀`. -/
