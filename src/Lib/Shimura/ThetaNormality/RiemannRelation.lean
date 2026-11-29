@@ -625,6 +625,23 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
     (fun u ↦ ⟨(u : V), by simp⟩) hq f']
   simp [f', he_pos.ne', or_iff_not_imp_right]
 
+/-- In chart `c`, a homogeneous polynomial of degree `D.paddedNorm ^ j` over
+`v.valuationSubring` reduces into the ideal `J` of reduced points iff it is a
+small form of degree `j` at `c`. -/
+private lemma mem_ideal_chart_iff_isSmallForm [Field k]
+    {φ : v.valuationSubring →+* k} (hφ : Surjective φ)
+    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+    {q : V → D.dualTorsion → v.valuationSubring}
+    (hq_coords : ∀ z : V, IsIntegralCoords (fun s : D.dualTorsion ↦ x.thetaCoord s z) (q z))
+    (c : D.dualTorsion) (j : ℕ)
+    (f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)) :
+    f.val.map φ ∈
+      (⨅ pt ∈ {pt ∈ Set.range (fun z : V ↦ φ ∘ q z) | pt c ≠ 0},
+        RingHom.ker (MvPolynomial.eval fun s : D.dualTorsion ↦ pt s / pt c)) ↔
+      x.IsSmallForm c j f := by
+  simp +contextual [x.isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero hφ h_good hq_coords,
+    f.property.eval₂_const_mul, div_eq_inv_mul]
+
 /-- Under good reduction at `v` (`h_good`), with `φ` onto a field `k`, `q z` integral coordinates of
 the theta vector `(θ_s(z))_s` at every `z ∈ V` and `p l` those at the lift of each level point `l`:
 if each `N l` has the coordinates `φ ∘ p l` at `t`, then `N` cuts out at `t` the reduced vectors
@@ -661,9 +678,8 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
     ⨅ pt ∈ {pt ∈ Set.range (fun z : V ↦ φ ∘ q z) | pt c ≠ 0},
       RingHom.ker (MvPolynomial.eval fun s : D.dualTorsion ↦ pt s / pt c)
   have h_ideal (j : ℕ) (f : homogeneousSubmodule D.dualTorsion v.valuationSubring
-    (D.paddedNorm ^ j)) :
-      f.val.map φ ∈ J ↔ x.IsSmallForm c j f := by
-    simp +contextual [J, x.isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero hφ h_good hq_coords,
+      (D.paddedNorm ^ j)) : f.val.map φ ∈ J ↔ x.IsSmallForm c j f :=
+    mem_ideal_chart_iff_isSmallForm hφ h_good hq_coords c j f
       f.property.eval₂_const_mul, div_eq_inv_mul]
   have h_lift (d : ℕ) : Surjective fun f : homogeneousSubmodule D.dualTorsion v.valuationSubring d ↦
       (⟨f.val.map φ, f.property.map φ⟩ : homogeneousSubmodule D.dualTorsion k d) :=
