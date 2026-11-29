@@ -197,8 +197,6 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
 
 /-- Evaluating the right-translation action `V.formRep α k y` at `g` gives
 `y (g * (1, k))`. -/
-/-- Evaluating the right-translation action `V.formRep α k y` at `g` gives
-`y (g * (1, k))`. -/
 @[simp]
 theorem Space.formRep_apply (k : Gf E n) (y : V.Form α) (g : G E s) :
     V.formRep α k y g = y (g * (1, k)) :=
@@ -441,8 +439,6 @@ lemma integral_comp_mul_right (x : G E s) (h_rat : V.Γ.FixesLeft F)
 
 /-- The inner product of two forms `y, y' : V.Form e` equals their Petersson
 pairing `V.petersson y y'`. -/
-/-- The inner product of two forms `y, y' : V.Form e` equals their Petersson
-pairing `V.petersson y y'`. -/
 theorem inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y' := rfl
 
 /-- For automorphic functions `F`, `F'` and the Petersson product, right translation by `x⁻¹` is
@@ -465,8 +461,6 @@ theorem inner_formRep (k : Gf E n) (y y' : V.Form e) :
   simpa [-Prod.inv_mk] using
     y.prop.petersson_comp_mul_right (y'.prop.comp_mul_right k).toIsAutomorphic (1, k)
 
-/-- Complex conjugation swaps the arguments of the Petersson pairing
-`V.petersson F F'`. -/
 /-- Complex conjugation swaps the arguments of the Petersson pairing
 `V.petersson F F'`. -/
 @[simp]
