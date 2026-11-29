@@ -139,17 +139,20 @@ lemma LatticeSplitsAt.conj_scalarFin_mem {Y : Grading V N X s} {w : FinPlace E} 
     x⁻¹ * (Y.inclXFin (scalarFin X z) * x) ∈ maxCompactAt ι w := by
   refine ⟨V.conj_mem_stdLevel_of_mapsTo_lattice fun y hy ↦ ?_, mem_supportedOn.2 fun u hu hu' ↦ ?_⟩
   · -- The conjugate is integral, as the scaling by `z` maps the lattice of `x` into itself.
-    show V.ratCoordMatrixFin (Y.inclXFin (scalarFin X z)) *ᵥ y ∈ V.lattice x
+    change V.ratCoordMatrixFin (Y.inclXFin (scalarFin X z)) *ᵥ y ∈ V.lattice x
     have h_supp : z.val - 1 = (z.val - 1) * (idem {w} + idem {star w}) :=
       sub_one_eq_mul_idem_add_star_idem hw hz_off
     rw [inclXFin_scalarFin_mulVec, h_supp, mul_smul, add_smul]
     -- The two components of the part of `y` in `X`, at `w` and at `w̄`, lie in the lattice.
-    exact add_mem hy ((V.lattice x).smul_mem ⟨_, sub_mem hz_int (one_mem _)⟩ (add_mem
-      (h_split.idem_smul_sub_stringProj_mem hy) (h_split.conj.idem_smul_sub_stringProj_mem hy)))
+    have h_both : (idem {w} : 𝔸f E) • (y - Y.stringProj y) +
+        (idem {star w} : 𝔸f E) • (y - Y.stringProj y) ∈ V.lattice x :=
+      add_mem (h_split.idem_smul_sub_stringProj_mem hy)
+        (h_split.conj.idem_smul_sub_stringProj_mem hy)
+    exact add_mem hy ((V.lattice x).smul_mem ⟨_, sub_mem hz_int (one_mem _)⟩ h_both)
   · -- The conjugate is trivial at a place other than `w` and `w̄`, where `z` is `1`.
     have h_scaling : atPlace u (Y.inclXFin (scalarFin X z)) = 1 := by
       simpa [atPlace] using inclXFin_scalarFin_map_evalAt (hz_off u hu hu')
-    simp [h_scaling]
+    rw [conj_atPlace, h_scaling, conj_one, one_inv, one_mul, mul_one]
 
 end Splitting
 
