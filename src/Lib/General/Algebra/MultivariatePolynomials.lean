@@ -305,7 +305,9 @@ lemma New.nullstellensatz_exists_le_ker {k A : Type*} [Field k] [IsAlgClosed k] 
   obtain ⟨m, hm : m.IsMaximal, hJm : J ≤ m⟩ := J.exists_le_maximal hJ
   let : Field (A ⧸ m) := Quotient.field m
   have : Module.Finite k (A ⧸ m) := finite_of_finite_type_of_isJacobsonRing k (A ⧸ m)
-  exact ⟨IsAlgClosed.lift.comp (mkₐ k m), fun a ha ↦ by simp [eq_zero_iff_mem.2 (hJm ha)]⟩
+  -- Compose the quotient projection with the `k`-algebra embedding of `A ⧸ m` into `k`.
+  refine ⟨IsAlgClosed.lift.comp (mkₐ k m), fun a ha ↦ ?_⟩
+  simp [eq_zero_iff_mem.2 (hJm ha)]
 
 end Nullstellensatz
 
