@@ -10,7 +10,7 @@ public import Lib.Cohomology.Hodge.Site
 /-!
 # Ext¹ classes of cocycles of functors, and contraction on exterior algebras
 
-For functors `N`, `F` from `C` to abelian groups (`New.Variety.AbFunctor C`),
+For functors `N`, `F` from `C` to abelian groups (`AbFunctor C`),
 `New.Variety.TotalH N F = ⨁ₙ Extⁿ(N, F)` is the total Ext group. Its Yoneda product is
 `New.Variety.TotalH.comp x y`, with `x` first. A morphism `f` gives the class
 `New.Variety.TotalH.homClass f` of degree 0, and `New.Variety.TotalH.map Φ` applies an exact functor

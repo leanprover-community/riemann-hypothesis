@@ -36,7 +36,7 @@ public import Lib.General.Algebra.AbsIntegrallyClosed
 
 Fix a category `C` of test objects and a coefficient functor `F : C ⥤ Ab`. A space is a functor
 `Y : C ⥤ Type 1`, and its cohomology is `New.Variety.H N F n = Extⁿ(N, F)` with `N = ℤ[Y]`, computed
-in the category `New.Variety.AbFunctor C` of functors `C ⥤ Ab`. Here `H.map` is pull-back in `N` and
+in the category `AbFunctor C` of functors `C ⥤ Ab`. Here `H.map` is pull-back in `N` and
 `H.push` is push-forward in `F`. In the main case `C` is the category of test rings, a scheme is
 replaced by its functor of points, and `F` sends `A` to the locally constant functions `Spec A → Λ`
 for an abelian group `Λ`. The file proves stability properties of test rings, formal functoriality
@@ -102,8 +102,11 @@ scoped instance {F G : D ⥤ T} : CoeFun (F ⟶ G) fun _ ↦ ∀ A : D, F A ⟶ 
 /-- A subfunctor is applied to an object. -/
 scoped instance {F : D ⥤ Type _} : CoeFun (Subfunctor F) fun _ ↦ ∀ A : D, Set (F A) := ⟨(·.obj)⟩
 
-/-- The category of covariant functors from `D` to abelian groups. -/
-abbrev AbFunctor (D : Type*) [Category* D] := D ⥤ AddCommGrpCat.{1}
+/-- The category of covariant functors from `D` to abelian groups. `AbFunctor D` is notation for
+`D ⥤ AddCommGrpCat.{1}`, not a definition, so that the category has one spelling: the one that
+functors between functor categories, such as `restrictAlong φ`, have in their types. Goals show it
+as `D ⥤ AddCommGrpCat`. -/
+macro "AbFunctor " D:term:max : term => `($D ⥤ AddCommGrpCat.{1})
 
 -- `HasAbFunctorExt` is a reducible `def` and not an `abbrev`: the kernel then compares these
 -- instances by `C` alone instead of unfolding them.

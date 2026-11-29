@@ -13,7 +13,7 @@ public import Lib.Cohomology.Etale.Basic
 
 Long exact sequences of abelian groups are packaged as a structure, so that diagram chases, among
 them the four and five lemmas, are proved once for all cohomology sequences. In the category
-`New.Variety.AbFunctor C` of functors from `C` to abelian groups, with `New.Variety.H N F n`
+`AbFunctor C` of functors from `C` to abelian groups, with `New.Variety.H N F n`
 denoting Ext^n(N, F), short exact sequences in either variable give long exact Ext sequences, and
 comparison maps give morphisms between them.
 

@@ -7,7 +7,7 @@ public import Lib.Cohomology.Etale.BijectiveComparisons -- shake: keep (instance
 # Pointwise tensor product of functors, total Ext with Yoneda composition, external products
 
 Products in the cohomology `New.Variety.H N F n = Ext^n(N, F)` of functors from `C` to abelian
-groups (`New.Variety.AbFunctor C`).
+groups (`AbFunctor C`).
 
 * `New.Variety.abTensor`, `New.Variety.HasFlatValues`: the pointwise tensor product, exact for flat
   values.

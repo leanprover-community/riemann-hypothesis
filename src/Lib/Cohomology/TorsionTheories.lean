@@ -80,7 +80,7 @@ namespace New.Variety
 A class `ξ` in `Ext² (N, K)` between functors with flat values is written as a product of two
 extension classes of short exact sequences that stay exact after tensoring, and a map.
 
-Conventions: `New.Variety.AbFunctor` is the category of covariant functors to abelian groups,
+Conventions: `AbFunctor C` is the category of covariant functors to abelian groups,
 `New.Variety.H` is `Ext` in it, `New.Variety.TotalH` the sum over all degrees with the Yoneda
 product `New.Variety.TotalH.comp`, and `New.Variety.abTensor` the pointwise tensor product.
 -/
