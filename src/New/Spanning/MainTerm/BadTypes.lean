@@ -78,12 +78,12 @@ lemma New.totient_le_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finit
   exact Nat.mul_le_mul_left r (Set.ncard_le_ncard hsub (Finset.finite_toSet _))
 
 open scoped Classical in
-/-- Over a field with `q` elements and for `1 < r < q`, weight every polynomial by
+/-- Over a field with `q` elements, weight every polynomial by
 `(1 - r / q) / q ^ r`. Then the allowed polynomials of degree `r` (monic, squarefree, no root at `0`
 or at an `M`-th root of unity in the field) weigh at least `1 - ε` in total if
 `(1 + M + 2 r) / q ≤ ε`. -/
 lemma New.one_sub_le_card_allowed_mul (k : Type*) [Field k] [Finite k] {q M r : ℕ} [NeZero M]
-    {ε : ℝ} (hq : Nat.card k = q) (_hr_one_lt : 1 < r) (_hrq : r < q)
+    {ε : ℝ} (hq : Nat.card k = q)
     (hε_ge : (1 + M + 2 * r) / q ≤ ε) :
     1 - ε ≤ #{c ∈ monicsOfDegree k r | IsAllowedPolynomial M r c} * ((1 - r / q) / q ^ r) := by
   subst hq
@@ -185,7 +185,7 @@ lemma New.re_coeff_one_sub_sum_tupleIdem_le {n ι : Type*} [Fintype n] [Decidabl
   have pow_le_sum : (1 - ε) ^ f ≤ ∑ c ∈ good, ((tupleIdem n c).coeff 1).re + exp (-(f * u)) := calc
     _ = ∏ _ : ι, (1 - ε) := by simp [hf]
     _ ≤ ∏ w, #(allowed w) * m := prod_le_prod₀ (by bound) fun w _ ↦
-      one_sub_le_card_allowed_mul (k w) (hq w) hr_one_lt hrq hε_ge
+      one_sub_le_card_allowed_mul (k w) (hq w) hε_ge
     _ = #(piFinset allowed) * ∏ _ : ι, m := by simp [prod_mul_distrib]
     _ ≤ (#good + #(piFinset nonPrim)) * ∏ _ : ι, m := by
       grw [card_le_card_sdiff_add_card, card_le_card cover, cast_add]
