@@ -403,6 +403,26 @@ lemma rescale_mem_range_of_mem_multiSeriesRing [PrimeSevenModEight d]
   rw [← subst_comp_subst_apply (C.hasSubst_translatedY_subst _) (HasSubst.smul_X _)]
   simp [Function.comp_def]
 
+omit [Fintype I] in
+/-- Let `θ = taylorVia ιₚ C.θ` be the Taylor series of the theta function of `C`, read in `ℂ_p`, and
+let `θ(ϖ z) = W exp (κ Ξ)` with integral series `W`, `Ξ` and `Ξ(0) = 0`. Then for an integral
+linear form `μ_i`, `θ(μ_i z)` is at `ϖ z` the integral series `W(μ_i z)` times
+`exp (κ Ξ(μ_i z))`. -/
+private lemma rescale_subst_linearSeries_eq_mul_expSubst {κ : ℂ_[p]}
+    {W Ξ : PowerSeries (valRingCp p)} (hΞ : PowerSeries.constantCoeff Ξ = 0)
+    (h_theta : (taylorVia ιₚ C.θ).rescale ϖ = seriesToCp W * expSubst (κ • seriesToCp Ξ))
+    (i : I) :
+    ((taylorVia ιₚ C.θ).subst (linearSeries fun x ↦ (μ i x : ℂ_[p]))).rescale (fun _ ↦ ϖ) =
+      seriesToCp (W.subst (linearSeries (μ i))) *
+        expSubst (κ • seriesToCp (Ξ.subst (linearSeries (μ i)))) := by
+  have hL : constantCoeff (linearSeries (μ i)) = 0 := constantCoeff_linearSeries _
+  have h_subst : PowerSeries.HasSubst (seriesToCp (linearSeries (μ i))) :=
+    .of_constantCoeff_zero (by simp [hL])
+  rw [rescale_subst_linearSeries_coe, h_theta, PowerSeries.subst_mul h_subst,
+    seriesToCp_subst hL, seriesToCp_subst hL, ← PowerSeries.subst_smul h_subst]
+  -- It remains that substitution into an exponential is substitution into the exponent.
+  exact congrArg _ (subst_expSubst (by simpa using .inr hΞ) h_subst.const)
+
 /-- Let `C` be a lattice with complex multiplication by the integers of `ℚ(√-d)` and a point of
 order two, and `θ = taylorVia ιₚ C.θ` the Taylor series of its theta function, read in `ℂ_p` by the
 embedding `ιₚ` of `ℂ`. Let `θ(ϖ z) = W exp (κ Ξ)` with integral series `W`, `Ξ` and `Ξ(0) = 0`. Then
@@ -421,13 +441,8 @@ lemma rescale_thetaProd_eq_mul_expSubst {κ : ℂ_[p]} {W Ξ : PowerSeries (valR
   have h_factor (i : I) :
       ((taylorVia ιₚ C.θ).subst (linearSeries fun x ↦ (μ i x : ℂ_[p]))).rescale (fun _ ↦ ϖ) =
         seriesToCp (W.subst (linearSeries (μ i))) *
-          expSubst (κ • seriesToCp (Ξ.subst (linearSeries (μ i)))) := by
-    have h_subst : PowerSeries.HasSubst (seriesToCp (linearSeries (μ i))) :=
-      .of_constantCoeff_zero (by simp [hL])
-    rw [rescale_subst_linearSeries_coe, h_theta, PowerSeries.subst_mul h_subst,
-      seriesToCp_subst (hL i), seriesToCp_subst (hL i), ← PowerSeries.subst_smul h_subst]
-    -- It remains that substitution into an exponential is substitution into the exponent.
-    exact congrArg _ (subst_expSubst (by simpa using .inr hΞ) h_subst.const)
+          expSubst (κ • seriesToCp (Ξ.subst (linearSeries (μ i)))) :=
+    rescale_subst_linearSeries_eq_mul_expSubst C hΞ h_theta i
   rw [thetaProd, map_prod, map_prod, map_sum, Finset.smul_sum, expSubst_sum fun i ↦ ?_,
     ← Finset.prod_mul_distrib]
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
