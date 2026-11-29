@@ -441,8 +441,10 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
   obtain ⟨τ, -⟩ := (TauCeti.HenselianRing.comp_bijective (maximalIdeal A)).surjective π
   let σ : Q →ₐ[A] A := τ.comp (algHom A Q (Away Z.jacobian))
   refine ⟨fun i ↦ σ (Z.val i), fun i ↦ ?_⟩
+  -- Rewrite `Z.val i` via `X i - p i = 0` in `Q`, then push through `σ`.
   have h_rel : aeval Z.val (X i - p i) = 0 := Z.aeval_val_relation i
-  have h_val : Z.val i = aeval Z.val (p i) := by rwa [map_sub, aeval_X, sub_eq_zero] at h_rel
+  have h_val : Z.val i = aeval Z.val (p i) := by
+    rwa [map_sub, aeval_X, sub_eq_zero] at h_rel
   rw [← comp_aeval_apply, ← h_val]
 
 end MultivariateHensel
