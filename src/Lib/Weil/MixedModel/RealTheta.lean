@@ -484,7 +484,8 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
   have h_char (y b : InfinitePlace E × p → ℂ) :
       (adelicHeisenberg E 1).β (realVec y) (realVec b) = (realHeisenberg 1).β y b := by
     have h := (adelicSum E (n := p) 1).beta_equiv (y, 0) (b, 0)
-    simpa [adelicSum_real_eq_realVec, beta_zero_left] using h
+    rw [adelicSum_real_eq_realVec, adelicSum_real_eq_realVec, beta_zero_left, mul_one] at h
+    exact h
   let N (x : InfinitePlace E × p → ℂ) : 𝒮 V →L[ℂ] 𝒮 V₀ := T (t.val⁻¹ᴴ *ᵥ realVec x) ∘L V.ω g
   -- The law of T in the coordinates (c, b, w).
   have h_law (x c b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
