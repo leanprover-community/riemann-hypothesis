@@ -782,28 +782,20 @@ are the ramification index and residue degree of `w` over `K`. If the decomposit
 chosen additive order `Ωˣ → ℚ` for the valuation of `A`, normalised so that uniformisers of `K` have
 order 1. If inertia lies in `U`, then `e = 1`. The index of `U ⊓ decompGroup Γ A` in
 `decompGroup Γ A` is `e * f`. -/
-lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : Fact U.IsOpen]
-    {L : Type*} [Field L] [EmbeddedNumberField L] [IsProGalois U L Ω] [Algebra K L]
-    [IsScalarTower K L Ω] {w : FinPlace L} (hw : IsPlaceOver A w) :
-    let e := w.asIdeal.ramificationIdx (𝓞 K)
-    (decompGroup Γ A ≤ U → w.q = v.q ∧ ordRat L A = ordRat K A) ∧
-    (inertiaGroup Γ A ≤ U → e = 1) ∧
-    U.relIndex (decompGroup Γ A) = e * w.asIdeal.inertiaDeg (𝓞 K) := by
-  -- Pass to the decomposition fields, which are local. For the open subgroup
-  -- `V = U ∩ decompGroup Γ A`, `IsLocalGalois.of_finite` gives `e`, `f` with `e * f = V.index`,
-  -- `q' = q ^ f`, `ord' = e • ord`, and `e = 1` if inertia lies in `V`; then identify `e` and
-  -- `f` with the ramification index and the residue degree of `w`.
-  -- `A` lies over the prime of `K` below `w`, which is therefore `v`.
+/-- Compare residue card and normalized order between `L` and `K` across an open subgroup
+`U` of `Γ` when `A` lies over `v` and `w`. -/
+private lemma tower_residueCard_and_ordRat (h : IsPlaceOver A v) (U : Subgroup Γ)
+    [hU_open : Fact U.IsOpen] {L : Type*} [Field L] [EmbeddedNumberField L]
+    [IsProGalois U L Ω] [Algebra K L] [IsScalarTower K L Ω] {w : FinPlace L}
+    (hw : IsPlaceOver A w) :
+    ∃ e f : ℕ, e * f = (U.subgroupOf (decompGroup Γ A)).index ∧
+      w.q = v.q ^ f ∧ ordRat L A = e • ordRat K A ∧
+      (inertiaGroup Γ A ≤ U → e = 1) ∧ e = w.asIdeal.ramificationIdx (𝓞 K) := by
   have h_below : v = w.below K := h.unique hw.isPlaceOver_below
-  have h_lies : w.asIdeal.LiesOver v.asIdeal := by
-    rw [h_below]
-    exact ⟨rfl⟩
   obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
-  -- `id` keeps `V` folded, so that instance search finds the Galois structure over its fixed field.
   let V : OpenSubgroup (decompGroup Γ A) := id ⟨U.subgroupOf _, hU_open.out.preimage_val⟩
   obtain ⟨-, ⟨e, f, ⟨h_ef, hq, h_ord⟩, h_unram⟩, -⟩ :=
     (h.isLocalGalois_decompGroup Γ).of_finite V
-  -- The fixed field of `V` is the decomposition field of `A` over `L`.
   have h_field : (fixedFieldOf (decompGroup U A)).toSubfield =
       (fixedFieldOf (V : Subgroup (decompGroup Γ A))).toSubfield := by
     ext x
@@ -825,7 +817,6 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
     absNorm_pow_inertiaDeg v.asIdeal w.asIdeal
   obtain rfl : w.asIdeal.inertiaDeg (𝓞 K) = f :=
     Nat.pow_right_injective v.one_lt_q (h_norm.trans h_q)
-  -- The order in `L` of the uniformiser `π` of `K` is `e`, and is the ramification index.
   have hπ_image : (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) =
       ofBase U Ω (.ofMul (π.map (algebraMap K L).toMonoidHom)) :=
     ext (IsScalarTower.algebraMap_apply K L Ω π)
@@ -838,11 +829,20 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
   have h_log :
       -((w.valuation L (algebraMap K L π)).log : ℚ) = w.asIdeal.ramificationIdx (𝓞 K) := by
     simp [← v.valuation_liesOver L, hπ]
-  obtain rfl : e = w.asIdeal.ramificationIdx (𝓞 K) := by
+  have h_ram : e = w.asIdeal.ramificationIdx (𝓞 K) :=
     exact_mod_cast h_ord_π_L.symm.trans (hπL.trans h_log)
-  -- If `U` contains inertia, so does `V`, and then `e = 1`.
-  refine ⟨fun hU ↦ ?_, fun hI ↦ h_unram fun g hg ↦ hI hg, h_ef.symm⟩
-  -- If `decompGroup Γ A ≤ U`, the index `e * f` is `1`, so `e = f = 1`.
+  exact ⟨e, f, h_ef, h_q, h_ord_L, fun hI ↦ h_unram fun g hg ↦ hI hg, h_ram⟩
+
+lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : Fact U.IsOpen]
+    {L : Type*} [Field L] [EmbeddedNumberField L] [IsProGalois U L Ω] [Algebra K L]
+    [IsScalarTower K L Ω] {w : FinPlace L} (hw : IsPlaceOver A w) :
+    let e := w.asIdeal.ramificationIdx (𝓞 K)
+    (decompGroup Γ A ≤ U → w.q = v.q ∧ ordRat L A = ordRat K A) ∧
+    (inertiaGroup Γ A ≤ U → e = 1) ∧
+    U.relIndex (decompGroup Γ A) = e * w.asIdeal.inertiaDeg (𝓞 K) := by
+  obtain ⟨e, f, h_ef, h_q, h_ord_L, h_unram_e, rfl⟩ :=
+    h.tower_residueCard_and_ordRat U hw
+  refine ⟨fun hU ↦ ?_, h_unram_e, h_ef.symm⟩
   obtain ⟨h_e, h_f⟩ := mul_eq_one.mp (h_ef.trans (U.relIndex_eq_one.mpr hU))
   exact ⟨by rw [h_q, h_f, pow_one], by rw [h_ord_L, h_e, one_smul]⟩
 
