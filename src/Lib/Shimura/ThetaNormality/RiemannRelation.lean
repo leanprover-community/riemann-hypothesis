@@ -625,6 +625,18 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
     (fun u ↦ ⟨(u : V), by simp⟩) hq f']
   simp [f', he_pos.ne', or_iff_not_imp_right]
 
+/-- Under good reduction at `v` (`h_good`), the image of homogeneous polynomials of
+degree `D.paddedNorm ^ j` under `aeval x.thetaCoord` equals the norm ball of
+`D.paddedNorm ^ j • x.automorphyForm` at radius `x.thetaCoord c ^ D.paddedNorm ^ j`. -/
+private lemma range_aeval_thetaCoord_domRestrict_eq_normBall
+    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+    (c : D.dualTorsion) (j : ℕ) :
+    ((aeval x.thetaCoord).toLinearMap.domRestrict
+      (homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j))).range =
+      HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
+        (x.multiplier ^ D.paddedNorm ^ j) v (x.thetaCoord c ^ D.paddedNorm ^ j) := by
+  exact x.range_aeval_thetaCoord_eq_normBall h_good c j
+
 /-- Under good reduction at `v` (`h_good`), with `φ` onto a field `k`, `q z` integral coordinates of
 the theta vector `(θ_s(z))_s` at every `z ∈ V` and `p l` those at the lift of each level point `l`:
 if each `N l` has the coordinates `φ ∘ p l` at `t`, then `N` cuts out at `t` the reduced vectors
@@ -695,7 +707,7 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
         HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
             (x.multiplier ^ D.paddedNorm ^ j) v
         (x.thetaCoord c ^ D.paddedNorm ^ j) :=
-      x.range_aeval_thetaCoord_eq_normBall h_good c j
+      range_aeval_thetaCoord_domRestrict_eq_normBall h_good c j
     change finrank k (imageMod J (homogeneousSubmodule D.dualTorsion k (D.paddedNorm ^ j))) =
       thetaRanks D.dualTorsion D.paddedNorm j
     rw [h_range, (h_good.pow j).finrank_reduction_eq (pow (x.thetaCoord_mem_thetaSpace c) _)
