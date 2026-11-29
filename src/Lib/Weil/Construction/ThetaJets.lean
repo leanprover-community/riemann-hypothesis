@@ -269,9 +269,10 @@ lemma semichar_finiteImage {b : (InfinitePlace E × n → ℂ) →L[ℂ] Infinit
       mul_left_comm]
   have finite_part : semichar (finiteImage γ) = (stdLattice.finHeisenberg E n).β
       (finiteImage ((traceOne : E) • γ)) (finiteImage γ) := by
-    refine congrArg (selfDualAddChar E) ?_
-    simp [stdLattice.traceOneAdele, dotProduct, mul_sum, finiteImage_smul_apply, mul_assoc,
-      mul_comm]
+    -- The finite Heisenberg cocycle on `(traceOne • γ, γ)` evaluates `selfDualAddChar`
+    -- on the inner product of `finiteImage ((traceOne : E) • γ)` and `finiteImage γ`.
+    rw [semichar_apply, stdLattice.finHeisenberg_beta_apply, stdLattice.traceOneAdele_apply]
+    simp [dotProduct, mul_sum, finiteImage_smul_apply, mul_assoc, mul_comm]
   have h_product : (realHeisenberg (realSigns E (1 : n → ℤˣ))).β (realImage ((traceOne : E) • γ))
       (realImage γ) * (stdLattice.finHeisenberg E n).β (finiteImage ((traceOne : E) • γ))
       (finiteImage γ) = 1 := by
