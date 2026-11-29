@@ -196,8 +196,8 @@ lemma smul_mem_cutPoints_iff {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {b : Gf D.E (D.
   cases j with
   | zero =>
     induction c using QuotientGroup.induction_on with | H x =>
-    rw [Quotient.smul_mk, mk_mem_cutPoints_zero, mk_mem_cutPoints_zero]
-    exact (mul_mem_cancel_left (inclXFin_mem_chosenLevel hb)).symm
+    simp only [Quotient.smul_mk, mk_mem_cutPoints_zero,
+      mul_mem_cancel_left (inclXFin_mem_chosenLevel hb)]
   | succ k =>
     have hb_stdLevel : (D.gradingY (k + 1) hj).inclXFin b ∈ stdLevel D.E (D.Y (k + 1)) :=
       (D.gradingY (k + 1) hj).inclXFin_mem_stdLevel (D.spansLattice_gradingY (k + 1) hj)
