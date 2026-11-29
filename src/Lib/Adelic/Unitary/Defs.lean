@@ -111,6 +111,8 @@ lemma evalAt_singleGL_of_ne {u w : FinPlace E} (h : u ≠ w) (g : GL n (LocField
   -- `evalAt_apply` is left out so that `evalAt u` is pushed through sums as a ring homomorphism.
   simp [singleGL, -evalAt_apply, Matrix.one_apply, h_zero]
 
+/-- Two elements of `GL n (𝔸f E)` are equal if their images under `evalAt u`
+agree at every finite place `u`. -/
 lemma GL_ext_evalAt {a b : GL n (𝔸f E)}
     (h : ∀ u : FinPlace E, a.map (evalAt u) = b.map (evalAt u)) : a = b :=
   Units.ext (matrix_ext_evalAt fun u ↦ congrArg Units.val (h u))
@@ -211,9 +213,12 @@ lemma Gf.coe_mul (g k : Gf E n) : (g * k).val = g.val * k.val := rfl
 lemma Gf.coe_inv (g : Gf E n) : g⁻¹.val = g.val⁻¹ := rfl
 
 @[simp]
+/-- Coercing the identity element `1 : Gf E n` to `GL n (𝔸f E)` yields `1`. -/
 lemma Gf.coe_one : (1 : Gf E n).val = 1 := rfl
 
 @[simp]
+/-- Applying the subtype coercion from `Gf E n` to `GL n (𝔸f E)` at `g`
+equals `g.val`. -/
 lemma Gf.subtype_eq_val (g : Gf E n) :
     DFunLike.coe (F := Gf E n →* GL n (𝔸f E)) (U (1 : Matrix n n (𝔸f E))).subtype g = g.val :=
   rfl
@@ -229,6 +234,7 @@ lemma Gf.codRestrict_eq_mk {M : Type*} [Monoid M] (f : M →* GL n (𝔸f E))
   rfl
 
 @[ext]
+/-- Two elements `g` and `k` of `Gf E n` are equal if `g.val = k.val`. -/
 lemma Gf.val_ext {g k : Gf E n} (h : g.val = k.val) : g = k := Subtype.ext h
 
 /-- The subgroup K_0 = G_f ∩ GL_n(Ô) of the finite adelic unitary group, the stabiliser of the
@@ -391,8 +397,11 @@ lemma mem_stdLevel {g : Gf E n} : g ∈ stdLevel E n ↔ ∀ i j : n, g.val i j 
   refine mem_intGL.trans (and_iff_left_of_imp fun h i j ↦ ?_)
   simpa [← U.inv_val_eq_conjTranspose, ← conjTranspose_apply] using star_mem_Ô (h j i)
 
+/-- The standard level subgroup `stdLevel E n` is open in `Gf E n`. -/
 lemma isOpen_stdLevel : (stdLevel E n).IsOpen := (isOpen_intGL isOpen_Ô).preimage_val
 
+/-- The standard level subgroup `stdLevel E n` is compact as a subset of
+`Gf E n`. -/
 lemma isCompact_stdLevel : IsCompact (stdLevel E n : Set (Gf E n)) :=
   (isCompact_intGL isCompact_Ô).preimage_val (isClosed_unitaryGroupOf _)
 
@@ -458,6 +467,7 @@ G = G_∞ × G_f are the entries of the finite component of `g`. -/
 lemma G.adeleMatrix_snd (g : G E s) (i j : n) : (g.adeleMatrix i j).2 = g.2.val i j := rfl
 
 @[simp]
+/-- Evaluating `adeleMatrix` on the identity element `1 : G E s` equals `1`. -/
 lemma G.adeleMatrix_one : adeleMatrix (1 : G E s) = 1 := by simp
 
 @[simp]
