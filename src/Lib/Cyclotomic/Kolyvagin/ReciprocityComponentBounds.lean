@@ -425,6 +425,19 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Show `l • (m i u • π - σ u • r i)` has valuation `1` at `B` from `hπ`, `ord_q`,
+and `hm` when `v` lies over `B`. -/
+private lemma valuation_nsmul_sub_eq_one_of_ordRat
+    (hB : B.valuation q < 1) {v : FinPlace ℚ} (hv : IsPlaceOver B v)
+    (ord_q : ordRat ℚ B (q : DiscreteUnits Ω) = 1)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    {π : DiscreteUnits Ω} (hπ : l • π = (q : DiscreteUnits Ω))
+    {m : (ZMod (N * l))ˣ → ℤ} {r : DiscreteUnits Ω}
+    (hm : ∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r)) = m u)
+    (u : (ZMod (N * l))ˣ) :
+    B.valuation (l • (m u • π - galUnitsRep (σ u) (r))).toMul.val = 1 := by
+  simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hm]
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -495,8 +508,8 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     -- `l • (m i u • π - σ u • r i)` is a unit at `B`, so `τ` moves `m i u • π - σ u • r i` by a
     -- principal unit; it moves it by the root of unity `μ (m i u * j - u * b.repr y i)`.
     have coord i : m i u * j = b.equivFun (u.val.val • y) i := by
-      have unit : B.valuation (l • (m i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 := by
-        simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hm]
+      have unit : B.valuation (l • (m i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 :=
+        valuation_nsmul_sub_eq_one_of_ordRat hB hv ord_q hπ (hm := hm i) u
       refine eq_of_mem_principalUnits
         (hq_one.of_mul_left.coprime_of_modEq_one.valuation_eq_one hB) ?_
       -- `using!` matches the conjugation by `σ u` inside `galUnitsRep`.
