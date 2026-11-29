@@ -136,7 +136,7 @@ lemma length_linearMap_quotSpan {Q : Type*} [AddCommGroup Q] [Module O Q] [Modul
   have hs : Function.Surjective incl := by
     intro f
     have hf (x : Q) : f x ∈ S := by
-      change f x ∈ torsionBySet O E (Ideal.span {a})
+      dsimp only [S]
       rw [torsionBySet_span_singleton_eq, mem_torsionBy_iff, ← map_smul, h_kill x, map_zero]
     exact ⟨f.codRestrict S hf, LinearMap.ext fun _ ↦ rfl⟩
   calc length O (Q →ₗ[O] QuotSpan a) = length O (Q →ₗ[O] S) :=
