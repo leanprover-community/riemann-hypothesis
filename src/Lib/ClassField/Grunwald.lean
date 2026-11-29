@@ -13,7 +13,8 @@ import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ArtinReciprocity
-public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
+public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an
+exposed definition)
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Global.NormTheorems
@@ -175,9 +176,9 @@ private lemma exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIde
       _ = θ a := hμ a g hg.symm
       _ = ψ a := hθ ⟨a, ha⟩
 
-omit [Algebra E Ω] in
 /-- The idele `New.locIdele u x`, with single component `x` at `u`, is a unit outside `T` if `u ∈ T`
 or if `x` is a local unit (`v x = 1`). -/
+omit [Algebra E Ω] in
 private lemma locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one {T : Set (FinPlace E)} {u : FinPlace E}
     {x : (LocField u)ˣ} (hu : u ∈ T ∨ v x.val = 1) : locIdele u x ∈ idelesUnitOff T := by
   rcases hu with hu_T | hx_unit

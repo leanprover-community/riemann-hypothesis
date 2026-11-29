@@ -271,9 +271,9 @@ lemma IsChar.exists_classInner_eq (hχ : IsChar χ) (hf : f ∈ virtualChars S G
         simp [classInner, mul_sum, finMean_sum, Algebra.smul_def, mul_left_comm]
     _ = algebraMap S ℂ (∑ j : Fin n, a j * m j) := by simp [hm]
 
-omit [Finite G] in
 /-- The pull-back along a homomorphism from a finite group of an `S`-linear combination of
 characters is an `S`-linear combination of characters. -/
+omit [Finite G] in
 lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
     (p : H →* G) : f ∘ p ∈ virtualChars S H :=
   -- precomposition with `p` is linear and maps characters to characters
@@ -417,9 +417,9 @@ variable {G H V : Type*} [Group G] [Finite G] [Group H] {χ f : G → ℂ}
   [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
   (Z : Type*) [CommSemiring Z] [Algebra Z ℂ]
 
-omit [Group G] in
 /-- Parseval's identity: if `φ = ∑ i, ⟨χ i, φ⟩ • χ i` for the inner product `New.classInner`, then
 `⟨φ, f⟩ = ∑ i, conj ⟨χ i, φ⟩ * ⟨χ i, f⟩`. -/
+omit [Group G] in
 lemma classInner_eq_sum_of_eq_sum {ι : Type*} [Fintype ι] {χ : ι → G → ℂ} {φ : G → ℂ}
     (hφ : φ = ∑ i : ι, classInner (χ i) φ • χ i) (f : G → ℂ) :
     classInner φ f = ∑ i : ι, conj (classInner (χ i) φ) * classInner (χ i) f := by

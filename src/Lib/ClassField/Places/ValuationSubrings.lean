@@ -423,9 +423,9 @@ def placeOfEmb : FinPlace E where
       (mem_maximalIdeal_iff E (valuation.comap σ)).mpr h_norm_p
     exact NeZero.ne (p : 𝓞 E) (h_bot.le h_mem)
 
-omit [CharZero F] in
 /-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
 `New.placeOfEmb σ`. -/
+omit [CharZero F] in
 lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) :=
   (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime le_rfl).isEquiv
 
@@ -445,8 +445,8 @@ abbrev complexToCp (ι : ℂ ≃+* PadicAlgCl p) : ℂ →+* ℂ_[p] :=
 `ιℓ` from `ℂ` to the algebraic closure of `ℚ_p` that `[PadicIso p]` fixes. -/
 abbrev inducedPrime [PadicIso p] (σ : E →+* ℂ) : FinPlace E := placeOfEmb (ιℓ.toRingHom.comp σ)
 
-omit [CharZero F] in
 /-- The prime `New.placeOfEmb σ` contains `p`, as `‖p‖ < 1` in `F`. -/
+omit [CharZero F] in
 @[simp high]
 lemma natCast_mem_placeOfEmb : (p : 𝓞 E) ∈ (placeOfEmb σ).asIdeal := by
   simpa [norm_p_eq_inv] using inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
@@ -462,9 +462,9 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
 
 /-! ### Extension to the completion and to finite adeles -/
 
-omit [CharZero F] in
 /-- On `E`, the norm pulled back by `σ` is a fixed positive power of the norm pulled back
 from the completion at `placeOfEmb σ`. -/
+omit [CharZero F] in
 private lemma exists_norm_eq_completion_norm_rpow :
     ∃ c > (0 : ℝ), ∀ x : E, ‖σ x‖ =
       ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c := by
@@ -563,9 +563,9 @@ variable [IsCMField E]
 
 /-! ### Compatibility with complex conjugation -/
 
-omit [CharZero F] in
 /-- For a CM field `E`, the prime induced by `σ` composed with complex conjugation is the complex
 conjugate of the prime induced by `σ`. -/
+omit [CharZero F] in
 lemma placeOfEmb_comp_star : placeOfEmb (σ.comp conj) = star (placeOfEmb σ) := by
   -- An integer `x` lies in either prime exactly when `‖σ (star x)‖ < 1`.
   ext x

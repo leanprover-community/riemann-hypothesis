@@ -151,9 +151,9 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
     simpa [Q, shift_cancel] using congrArg (trace ℂ (B.thetaSpace χ)) hQ
   rw [← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', sum_eq, trace_eq, mul_left_comm, mul_assoc]
 
-omit hB in
 /-- If a natural number `N` that is a unit of the ring `O` kills the dual lattice modulo `L`, then
 the order of the dual lattice modulo `L` is a unit of `O`. -/
+omit hB in
 private lemma IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem
     (hB : IsAppellHumbert B χ) {O : Type*} [CommRing O] {N : ℕ} (hN : IsUnit (N : O))
     (hN_kills : ∀ a ∈ B.dualLattice, N • a ∈ L) :
@@ -366,9 +366,9 @@ noncomputable def normBall (f : V → ℂ) :
       Submodule.comap ((LinearMap.proj 0 ∘ₗ B.thetaShift x).restrictScalars v.valuationSubring)
         (v.leSubmodule (B.thetaNorm v f))
 
-omit [IsFullRankLattice L] in
 /-- The `n`-th power of the theta norm ball of `f` lies in the theta norm ball of `f ^ n` for
 the form `n • B`. This follows by multiplying the pointwise bounds at torsion points. -/
+omit [IsFullRankLattice L] in
 lemma pow_normBall_le (n : ℕ) :
     normBall B χ v f ^ n ≤ normBall (n • B) (χ ^ n) v (f ^ n) := by
   simp only [normBall]
@@ -418,8 +418,8 @@ include G
 
 /-! ### Consequences of good reduction -/
 
-omit [IsFullRankLattice L] in
 /-- Good reduction passes from (B, χ) to (r ^ j • B, χ ^ r ^ j), with the same `v` and `r`. -/
+omit [IsFullRankLattice L] in
 lemma pow (j : ℕ) : HasGoodReduction (r ^ j • B) (χ ^ r ^ j) v r := by
   have h_amp : IsAmpleType (r ^ j • B) (χ ^ r ^ j) := G.nsmul (pow_ne_zero j G.one_lt.ne_bot)
   -- If N kills the dual for B modulo L, then N * r ^ j kills the dual for r ^ j • B, and it has
@@ -641,9 +641,9 @@ lemma exists_eq_smul_normBall (hg : g ∈ B.thetaSpace χ) :
     G.thetaShift_mem_normBall hu (G.mem_normBall.mpr ⟨hf, le_rfl⟩)
 
 attribute [local instance] Ideal.Quotient.field in
-omit G hf hf_ne in
 /-- A reduction map whose kernel is contained in the maximal ideal times the module
 has image dimension equal to the minimal number of generators. -/
+omit G hf hf_ne in
 private lemma finrank_range_eq_spanFinrank {R k M Q : Type*} [CommRing R] [IsLocalRing R] [Field k]
     [AddCommGroup M] [Module R M] [AddCommGroup Q] [Module k Q]
     {P : Submodule R M} (hP : P.FG) {σ : R →+* k} [RingHomSurjective σ] (f : P →ₛₗ[σ] Q)
@@ -668,7 +668,6 @@ private lemma finrank_range_eq_spanFinrank {R k M Q : Type*} [CommRing R] [IsLoc
         (⊤ : Submodule (R ⧸ maximalIdeal R) (P ⧸ I)))
     _ = P.spanFinrank := (spanFinrank_eq_finrank_quotient P hP).symm
 
-omit G hf hf_ne in
 /-- The reduction of a ball has the dimension of the space of theta functions.
 
 Let `L` be a full lattice in the complex vector space `V`, `B` a form for `L`, `χ : V → ℂ` a
@@ -681,6 +680,7 @@ the ball `normBall B χ v f` of the theta functions `g` with `‖g‖ ≤ ‖f�
 `O` onto a field `k`, and `reduction` a `φ`-semilinear map from `W` to a `k`-vector space `Q` that
 vanishes at `w` exactly when `‖ballMap w‖ < ‖f‖`. Then the `k`-span of the image of `reduction` has
 the dimension over `k` that the space `B.thetaSpace χ` of theta functions has over `ℂ`. -/
+omit G hf hf_ne in
 lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSpace χ)
     (hf_ne : f ≠ 0) {W : Type} [AddCommGroup W] [Module v.valuationSubring W]
     {ballMap : W →ₗ[v.valuationSubring] V → ℂ} (h_range : ballMap.range = normBall B χ v f)

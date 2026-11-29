@@ -376,9 +376,9 @@ lemma weightMinors_mul_eq_of_zero_weight_block {w : n → ℤ} {x : Matrix n n �
   · rw [det_mul, mul_div_mul_left _ _ hx_det]
   · rw [one_mul]
 
-omit [Fintype n] [DecidableEq X] in
 /-- A matrix `u` on `X`, placed by `inclMatrix` in the rows and columns in the image of `σ`,
 vanishes in the other rows and in the other columns. -/
+omit [Fintype n] [DecidableEq X] in
 lemma inclMatrix_mul_mul_conjTranspose_apply_eq_zero {σ : X → n} (u : Matrix X X ℂ) {i j : n}
     (hij : i ∉ range σ ∨ j ∉ range σ) : (inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) i j = 0 := by
   simp only [Set.mem_range, not_exists] at hij
@@ -386,9 +386,9 @@ lemma inclMatrix_mul_mul_conjTranspose_apply_eq_zero {σ : X → n} (u : Matrix 
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply, fun x ↦ Ne.symm (hi x)]
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply, hj]
 
-omit [Fintype n] [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`. If a function `f` is constant on the image of `σ`, then `A i j = 0` for `f i ≠ f j`. -/
+omit [Fintype n] [DecidableEq X] in
 lemma apply_eq_zero_of_sub_one_eq_inclMatrix {α : Type*} {f : n → α} {c : α} {σ : X → n}
     (hσ : ∀ x : X, f (σ x) = c) {u : Matrix X X ℂ} {A : Matrix n n ℂ}
     (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) {i j : n} (hij : f i ≠ f j) :
@@ -416,18 +416,18 @@ lemma diagonal_mul_sub_one_and_commute {ι : Type*} [Fintype ι] {f : n → ℂ}
     h_mul_left.trans (by simp only [hA, Matrix.mul_assoc, h_right, Matrix.mul_smul])
   exact ⟨h_mul_left, by simpa using h_sub.add_right (.one_right _)⟩
 
-omit [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`, where the sign is `+1`. Then `A` is block diagonal for the signs `ε`. -/
+omit [DecidableEq X] in
 lemma mem_blockDiagAlg_of_sub_one_eq_inclMatrix {σ : X → n} (hσ_sign : ∀ x : X, ε (σ x) = 1)
     {u : Matrix X X ℂ} {A : Matrix n n ℂ} (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
     A ∈ blockDiagAlg ε :=
   DiscreteSeries.mem_blockDiagAlg_iff_commute.2
     (diagonal_mul_sub_one_and_commute (c := 1) (fun x ↦ by simp [hσ_sign x]) hA).2
 
-omit [Fintype n] [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`, where the weight `w` is `0`. Then `A - 1` vanishes in the rows `i` with `w i ≠ 0`. -/
+omit [Fintype n] [DecidableEq X] in
 lemma sub_one_apply_eq_zero_of_weight_ne_zero {w : n → ℤ} {σ : X → n}
     (hσ_weight : ∀ x : X, w (σ x) = 0) {u : Matrix X X ℂ} {A : Matrix n n ℂ}
     (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) (i j : n) (hi : w i ≠ 0) :
@@ -435,20 +435,20 @@ lemma sub_one_apply_eq_zero_of_weight_ne_zero {w : n → ℤ} {σ : X → n}
   have h_outside : i ∉ range σ := by grind
   rw [hA, inclMatrix_mul_mul_conjTranspose_apply_eq_zero u (.inl h_outside)]
 
-omit [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`, where the weight `w` is `0`. Then the diagonal matrix of `w` kills `A - 1`. -/
+omit [DecidableEq X] in
 lemma intDiagonal_mul_sub_one_eq_zero {w : n → ℤ} {σ : X → n} (hσ_weight : ∀ x : X, w (σ x) = 0)
     {u : Matrix X X ℂ} {A : Matrix n n ℂ} (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
     intDiagonal w * (A - 1) = 0 := by
   simpa using (diagonal_mul_sub_one_and_commute (f := fun i ↦ (w i : ℂ)) (c := 0)
     (fun x ↦ by simp [hσ_weight x]) hA).1
 
-omit [DecidableEq X] in
 /-- Let `g₀ ∈ U(ε)` be such that `g₀ - 1` is a matrix `x` on `X` placed, by `inclMatrix`, in the
 rows and columns in the image of `σ : X → n`, where the sign is `+1` and the weight `l.lowestKType`
 of the lowest `K`-type of the parameter `l` is `0`. Then left translation by `g₀` preserves the
 discrete series coefficient `l.dsCoeff`. -/
+omit [DecidableEq X] in
 lemma dsCoeff_mul_eq_of_sub_one_eq_inclMatrix {σ : X → n} (hσ_sign : ∀ i : X, ε (σ i) = 1)
     (hσ_weight : ∀ i : X, l.lowestKType (σ i) = 0) {x : Matrix X X ℂ} {g₀ : USign ε}
     (hg₀ : (g₀ : Matrix n n ℂ) - 1 = inclMatrix ℂ σ * (x * (inclMatrix ℂ σ)ᴴ)) (g : USign ε) :

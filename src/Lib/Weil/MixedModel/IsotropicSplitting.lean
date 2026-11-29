@@ -4,7 +4,8 @@ public import Lib.Weil.Construction.AdelicRepresentation
 public import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.RationalPoints
-public import Lib.Adelic.Unitary.WeakApproximation -- shake: keep (needed public by an exposed definition)
+public import Lib.Adelic.Unitary.WeakApproximation -- shake: keep (needed public by an exposed
+definition)
 import Lib.General.LinearAlgebra.Eigenvalues
 
 /-!
@@ -193,8 +194,8 @@ lemma mul [Fintype n]
   · -- The finite part of an entry of `A * B` is a sum of products of integral finite parts.
     simp [Matrix.mul_apply, snd_sum, sum_mem, mul_mem, hA.snd_mem_Ô, hB.snd_mem_Ô]
 
-omit [DecidableEq p] in
 /-- A block sum of matrices orthonormal at infinity and integral is again such. -/
+omit [DecidableEq p] in
 lemma block_diag {B : Matrix p q (𝔸 E)} (hB : IsOrthoIntegral B) :
     IsOrthoIntegral (fromBlocks A 0 0 B) := by
   refine ⟨fun w ↦ ?_, ?_⟩
@@ -204,9 +205,9 @@ lemma block_diag {B : Matrix p q (𝔸 E)} (hB : IsOrthoIntegral B) :
   · -- Each entry is an entry of `A`, an entry of `B`, or zero.
     simp [Sum.forall, hA.snd_mem_Ô, hB.snd_mem_Ô]
 
-omit [Fintype p] in
 /-- Selecting distinct columns preserves orthonormality at the infinite places and integrality
 at the finite places. -/
+omit [Fintype p] in
 lemma submatrix_cols (e : p → n) (he : e.Injective := by simp [Function.Injective]) :
     IsOrthoIntegral (A.submatrix id e) := by
   refine ⟨fun w ↦ ?_, fun i j ↦ hA.snd_mem_Ô i (e j)⟩
@@ -247,8 +248,8 @@ lemma G.conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix :
     g.adeleMatrixᴴ * stdForm E s * g.adeleMatrix = stdForm E s :=
   mem_unitaryGroupOf_iff.1 g.toUnitary.prop
 
-omit [IsCMField E] in
 /-- The standard form `S = stdForm E s` is its own inverse: `S (S a) = a`. -/
+omit [IsCMField E] in
 @[simp]
 lemma stdForm_mul_stdForm_mul (a : Matrix n n₁ (𝔸 E)) : stdForm E s * (stdForm E s * a) = a := by
   simp [← Matrix.mul_assoc]
@@ -406,9 +407,9 @@ end
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
 
-omit [WeilData E] in
 /-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
 The coordinates on the middle space use the inverse of its Gram matrix. -/
+omit [WeilData E] in
 lemma sum_rat_frame_mul_coord_eq_one :
     D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
   let middle := V₀.J⁻¹ * D.iᴴ * V.J
@@ -513,9 +514,9 @@ lemma conjTranspose_iCoord : D.iCoordᴴ = stdForm E s * D.iAdelic * stdForm E s
 
 end
 
-omit [WeilData E] in
 /-- The adjoints of the three coordinate matrices, written through the adelic frames and the
 standard forms. -/
+omit [WeilData E] in
 @[local simp]
 lemma conjTranspose_coord :
     D.kCoordᴴ = stdForm E s * D.lAdelic ∧
@@ -838,9 +839,9 @@ lemma radicalElement_zero_mul (b' : Matrix p p (𝔸 E)) :
     D.radicalElement 0 b * D.radicalElement c b' = D.radicalElement c (b + b') := by
   simp [Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
 
-omit [WeilData E] in
 /-- Two adelic `n × n` matrices are equal when they agree on each of the three adelic frames `k`,
 `i` and `l` of a splitting. -/
+omit [WeilData E] in
 private lemma eq_of_mul_kAdelic_of_mul_iAdelic_of_mul_lAdelic {M N : Matrix n n (𝔸 E)}
     (h_k : M * D.kAdelic = N * D.kAdelic) (h_i : M * D.iAdelic = N * D.iAdelic)
     (h_l : M * D.lAdelic = N * D.lAdelic) : M = N := by
@@ -947,9 +948,9 @@ variable (g : G E s) (t : GL p (𝔸 E))
 def frameAt : Matrix n ((p ⊕ p) ⊕ n₀) (𝔸 E) :=
   g⁻¹.adeleMatrix * ((D.lAdelic * t⁻¹.valᴴ).fromCols (D.kAdelic * t.val)).fromCols D.iAdelic
 
-omit [WeilData E] in
 /-- The Gram matrix of `frameAt g t` for the standard form: the hyperbolic block `(0, 1; 1, 0)` for
 `l` and `k`, and the standard form of `V₀`. -/
+omit [WeilData E] in
 lemma gram_frameAt :
     (D.frameAt g t)ᴴ * stdForm E s * D.frameAt g t =
       fromBlocks (fromBlocks 0 1 1 0) 0 0 (stdForm E s₀) := by
@@ -1019,9 +1020,9 @@ lemma exists_isAdapted_and_frame_eq :
 
 /-! ### Rational elements -/
 
-omit [WeilData E] in
 /-- The Levi element of a rational matrix `a` in `GL_p(E)` and a rational point `g₀` of `V₀` is a
 rational point of `V`. -/
+omit [WeilData E] in
 lemma levi_mem_Gamma (a : GL p E) {g₀ : G E s₀} (hg₀ : g₀ ∈ V₀.Γ) :
     D.levi (GeneralLinearGroup.map toAdele a, g₀) ∈ V.Γ := by
   obtain ⟨γ, rfl⟩ := hg₀
@@ -1084,8 +1085,8 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
     simp [y, Matrix.mul_add]
   simp only [φ, h_first, radicalElement_mul, add_assoc]
 
-omit [WeilData E] in
 /-- The adelic frame `k` sends vectors with entries in `E` to rational vectors of `V`. -/
+omit [WeilData E] in
 lemma kAdelic_mulVec_mem_ratVectors {b : p → 𝔸 E} :
     b ∈ New.ratVectors E p → D.kAdelic *ᵥ b ∈ V.ratVectors := by
   rintro ⟨a, rfl⟩

@@ -51,9 +51,9 @@ section
 
 variable {E ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
 /-- An inclusion `c • A ≤ B` of lattices of finite adelic vectors can be checked on the vectors of
 `A`. -/
+omit [Fintype ι] [DecidableEq ι] in
 lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
@@ -310,9 +310,9 @@ lemma stringProj_eq_of_formFin_eq {z' : ι → 𝔸f E}
   simpa [Space.formFin] using h_form
 
 variable (Y x) in
-omit [Fintype X] in
 /-- The space `X^⊥` has a basis `B` that is primitive in the lattice of `x`: read in the frame
 `V.xFin * x`, the matrix `B` is integral with an integral left inverse. -/
+omit [Fintype X] in
 lemma exists_isPrimitiveMatrix_basis :
     ∃ B : Matrix ι (Fin s) (𝔸f E), IsPrimitiveMatrix (Ô E) ((V.xFin * x.val)⁻¹.val * B) ∧
       ∀ y : ι → 𝔸f E, Y.stringProj y = y ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y := by

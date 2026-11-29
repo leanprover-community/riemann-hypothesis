@@ -130,9 +130,9 @@ lemma oppositeIndex_involutive_and_floorOf_level (i : 𝔰.BesselIndex) :
     level (oppositeIndex i) + level i = 2 * 𝔰.ϱ :=
   ⟨oppositeIndex_oppositeIndex i, floorOf_oppositeIndex i, level_oppositeIndex_add_level i⟩
 
-omit [StarRing A] in
 /-- In the rows and columns of the hyperbolic pairs the Gram matrix is the permutation matrix of
 `oppositeIndex`. -/
+omit [StarRing A] in
 @[simp]
 lemma splitGram_eq_ite_oppositeIndex (i j : 𝔰.BesselIndex)
     (h_pair : floorOf i < 𝔰.ϱ ∨ floorOf j < 𝔰.ϱ) :
@@ -236,9 +236,9 @@ private lemma dotProduct_eq_on_support {ι : Type*} [Fintype ι] {R : Type*} [Se
   intro k _
   by_cases hk : w k = 0 <;> simp [hk, h]
 
-omit [StarRing A] in
 /-- At an index of a hyperbolic pair, the coordinate of `J e`, where `J = T.splitGram`, is the
 coordinate of `e` at the other index of the pair. -/
+omit [StarRing A] in
 lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
   revert i
@@ -568,8 +568,8 @@ lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
     and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
 
-omit [StarRing A] in
 /-- Multiplying by the split Gram matrix reads the opposite row at a hyperbolic basis index. -/
+omit [StarRing A] in
 lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
     (j : 𝔰.BesselIndex) : (T.splitGram * M) (inl a) j = M (eStar a) j :=
   splitGram_mulVec_apply (e := M.col j) (inl a) a.is_lt
@@ -1028,9 +1028,9 @@ instance [h : IsHermitianUnit T] : IsHermitianUnit T.splitGram where
 
 /-! ### Elements of `H` and the frame -/
 
-omit [StarRing R] in
 /-- A right factor that fixes the basis vectors outside `κ` does not change the image of the
 frame. -/
+omit [StarRing R] in
 lemma frameImage_mul_of_mem_agreeWithOneOn {g : GL 𝔰.BesselIndex R}
     (hg : g ∈ agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ floorOf j < 𝔰.n) R
       fun _ _ _ hj ↦ Or.inr hj)

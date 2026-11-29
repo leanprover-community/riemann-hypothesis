@@ -116,10 +116,10 @@ variable (e ρ χ)
                                 -- stabilisers
   [i : Fact (Injective e)] -- `e` is injective
 
-omit H i in
 /-- Let `K` be an open subgroup of `G` and `χ` a character of `K` that is trivial near `1` (given as
 a `Fact`). A function `f : G → W` on which each `k ∈ K` acts by right translation (`rightRegular`)
 as multiplication by `χ k` is smooth, that is, has an open right stabiliser. -/
+omit H i in
 lemma mem_smoothFunctions_of_eigen [IsTopologicalGroup G] (hK : IsOpen (K : Set G)) {f : G → W}
     (hf : ∀ k : K, rightRegular ℂ G W k f = χ k • f) :
     f ∈ (smoothFunctions ℂ).toSubmodule := by
@@ -169,15 +169,15 @@ noncomputable def deltaFun (x : G) : W →ₗ[ℂ] G → W :=
     if h : x⁻¹ * e γ * y ∈ K then χ ⟨x⁻¹ * e γ * y, h⟩ • ρ γ⁻¹ else 0
 
 open scoped Classical in
-omit o in
 /-- The value of `deltaFun e ρ χ x v` at `y`, as a sum over the `γ` with `x⁻¹ * e γ * y ∈ K`. -/
+omit o in
 lemma deltaFun_apply (x : G) (v : W) (y : G) :
     deltaFun e ρ χ x v y = ∑ γ ∈ transporter K e x y,
       if h : x⁻¹ * e γ * y ∈ K then χ ⟨x⁻¹ * e γ * y, h⟩ • ρ γ⁻¹ v else 0 := by
   simp [deltaFun, DFunLike.dite_apply]
 
-omit o in
 /-- Right translation by `k ∈ K` multiplies `deltaFun e ρ χ x v` by `χ k`. -/
+omit o in
 lemma rightRegular_deltaFun (x : G) (v : W) (k : K) :
     rightRegular ℂ G W k (deltaFun e ρ χ x v) = χ k • deltaFun e ρ χ x v := by
   ext y
@@ -193,8 +193,8 @@ lemma rightRegular_deltaFun (x : G) (v : W) (k : K) :
     exact congrArg χ (Subtype.ext (mul_assoc _ y k.val).symm)
   simp [mem_transporter.1 hγ, (h_mem γ).2 (mem_transporter.1 hγ), h_char, mul_smul]
 
-omit o in
 /-- The function `deltaFun e ρ χ x v` is left equivariant under `Γ`. -/
+omit o in
 lemma deltaFun_map_mul (x : G) (v : W) (γ : Γ) (y : G) :
     deltaFun e ρ χ x v (e γ * y) = ρ γ (deltaFun e ρ χ x v y) := by
   -- Right multiplication by `γ` matches the terms at `e γ * y` with those at `y`.
