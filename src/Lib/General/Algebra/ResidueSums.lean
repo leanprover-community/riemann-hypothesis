@@ -101,9 +101,9 @@ lemma derivative_nodal_sign_of_strictMono (hx : StrictMono x) (i : Fin M) :
     0 < (-1) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) := by
   have h_nodal : nodal univ (x ∘ Fin.rev) = nodal univ x :=
     (EquivLike.bijective (Fin.revPerm (n := M))).prod_comp (fun j ↦ (X : R[X]) - C (x j))
+  have h_anti := derivative_nodal_sign_of_strictAnti (hx.comp_strictAnti Fin.rev_strictAnti) i.rev
   rw [Nat.sub_sub, Nat.add_comm 1]
-  simpa only [Function.comp_apply, Fin.rev_rev, Fin.val_rev, h_nodal] using
-    derivative_nodal_sign_of_strictAnti (hx.comp_strictAnti Fin.rev_strictAnti) i.rev
+  simpa only [Function.comp_apply, Fin.rev_rev, Fin.val_rev, h_nodal] using h_anti
 
 end Signs
 
