@@ -402,12 +402,13 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
-/-- If `card H` is a unit in `R` and `Lg : AddSubgroup H` is finite, then `card Lg`
-is a unit in `R`. -/
-private lemma isUnit_card_addSubgroup_of_isUnit_card {R : Type*} [CommRing R]
-    {H : Type*} [AddCommGroup H] [Fintype H] (Lg : AddSubgroup H) [Fintype Lg]
-    (h_card : IsUnit (Fintype.card H : R)) : IsUnit (Fintype.card Lg : R) := by
-  exact isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast h_card
+/-- If `card H` is a unit in `R`, then `card Lg` is a unit in `R`. -/
+private lemma isUnit_card_addSubgroup_of_isUnit_card [Finite H]
+    (h_card : IsUnit (card H : R)) : IsUnit (card Lg : R) := by
+  haveI : Fintype H := Fintype.ofFinite H
+  simpa only [card_eq_natsCard, Nat.card_eq_fintype_card] using
+    isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast
+      (by simpa only [card_eq_natsCard, Nat.card_eq_fintype_card] using h_card)
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
@@ -448,7 +449,7 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
   -- `Lg`, a unit of `R`
   have h_unit : IsUnit (card Lg : R) :=
-    isUnit_card_addSubgroup_of_isUnit_card Lg h.isUnit_card
+    isUnit_card_addSubgroup_of_isUnit_card h.isUnit_card
   obtain ⟨a, ha⟩ : ∃ a : R, a • coordSection hN 0 = T (coordSection hN' 0) := by
     rw [← mem_span_singleton, ← smul_mem_iff_of_isUnit _ h_unit]
     simpa [P, ← h_intertwine, h'.coordSection_eq_of_mem, Nat.cast_smul_eq_nsmul] using hP
