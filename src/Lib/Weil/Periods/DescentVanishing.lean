@@ -89,9 +89,17 @@ the function `g ↦ ∫ θ_f(g, h) Y(h) dh` on `U(W)(𝔸)` is zero. The integra
 quotient `[U(V)]`, and `θ_f` is the theta kernel of the pair twisted by `a (det h)`, for the
 character `a` of `U(1)`. No twist in `g` is taken: it would only multiply a descent by a character
 of `det g`. -/
-def DescentsVanish (W : Space E n s) (V : Space E m t) (a : AutChar E) (S : Set (FinPlace E))
-    (Y : G E t → ℂ) : Prop :=
-  ∀ f : 𝒮 (W.hom V), projOn (W.hom V) S f = f → lift (pairThetaKer W V a 1).swap f Y = 0
+/-- Evaluates `lift (pairThetaKer W V a 1).swap` for `W` and `V` of matching
+type parameters. -/
+private noncomputable def descentLift {E n m : Type} [Field E] [CMType E]
+    [WeilData E] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+    {s : n → ℤˣ} {t : m → ℤˣ} (W : Space E n s) (V : Space E m t)
+    (a : AutChar E) (φ : 𝒮 (W.hom V)) (Y : G E t → ℂ) : G E s → ℂ :=
+  lift (pairThetaKer W V a 1).swap φ Y
+
+def DescentsVanish (W : Space E n s) (V : Space E m t)
+    (a : AutChar E) (S : Set (FinPlace E)) (Y : G E t → ℂ) : Prop :=
+  ∀ f : 𝒮 (W.hom V), projOn (W.hom V) S f = f → descentLift W V a f Y = 0
 
 variable {W : Space E n s} {a : AutChar E}
 
@@ -104,9 +112,10 @@ lemma DescentsVanish.comp_mul_right {V : Space E m t} {S : Set (FinPlace E)} {Y 
     DescentsVanish W V a S fun h : G E t ↦ Y (h * h₀) := by
   intro f hf
   -- The descent of the translate by `f` is the descent of `Y` by `ω(1, h₀⁻¹) f`.
-  have h_move : lift (pairThetaKer W V a 1).swap f (fun h ↦ Y (h * h₀)) =
-      lift (pairThetaKer W V a 1).swap (pairWeil W V a 1 (1, h₀⁻¹) f) Y := by
-    simpa using ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
+  have h_move : descentLift W V a f (fun h ↦ Y (h * h₀)) =
+      descentLift W V a (pairWeil W V a 1 (1, h₀⁻¹) f) Y := by
+    simpa [descentLift] using
+      ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
   -- The datum `ω(1, h₀⁻¹) f` is again vacuum above `S`, as `h₀` is integral there.
   rw [h_move]
   exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹) fun w hw ↦
@@ -124,7 +133,7 @@ lemma DescentsVanish.of_schrodingerOp {V : Space E m 1} {A : Set (FinPlace E)}
     (hA : A.IsConjDisjoint) {Y : G E 1 → ℂ} (hY : V.IsAutomorphic Y)
     (h_special : ∀ (P : MvPolynomial (NumberField.InfinitePlace E × m × n) ℂ)
       (Ψ : (m × n → 𝔸f E) → ℂ) [IsSchwartzBruhat A Ψ],
-      lift (pairThetaKer W V a 1).swap
+      descentLift W V a
         (integrated (W.hom V) (polyVector (realSigns E (homSigns s 1)) P)
           (schrodingerOp (W.hom V) A Ψ (vacElem (W.hom V)))) Y = 0) :
     DescentsVanish W V a A.conjClosureᶜ Y := by
@@ -133,8 +142,9 @@ lemma DescentsVanish.of_schrodingerOp {V : Space E m 1} {A : Set (FinPlace E)}
   -- The descent at `g` is a bounded functional `L g` of the datum, so it suffices to test the data
   -- `v_P ⊗ ρ(x) vacElem` with `x` finite and supported on `Σ`.
   obtain ⟨L, hL⟩ : ∃ L : G E s → 𝒮 (W.hom V) →L[ℂ] ℂ, ∀ (φ : 𝒮 (W.hom V)) (k : G E s),
-      lift (pairThetaKer W V a 1).swap φ Y k = L k φ :=
-    (pairThetaKer W V a 1).swap.exists_clm_lift (hY.mem_rapidFunctions fun _ _ ↦ rfl)
+      descentLift W V a φ Y k = L k φ :=
+    (pairThetaKer W V a 1).swap.exists_clm_lift
+      (hY.mem_rapidFunctions fun _ _ ↦ rfl)
   rw [hL, Pi.zero_apply]
   refine map_eq_zero_of_map_integrated_eq_zero (W.hom V) hf fun P x hx ↦ ?_
   -- `ρ(x) vacElem` is a multiple of the image of `vacElem` under an operator `schrodingerOp A Ψ`.
