@@ -148,6 +148,22 @@ lemma integral_mul_kernelTerm {k : GInf E s → ℂ} (φ : Gf E n → ℂ) (he :
     _ = a γ * φ y.2 * k y.1 := by rw [integral_const_mul, he.convolution_self]
     _ = V.kernelTerm k φ a g γ x := by rw [kernelTerm]; ring
 
+/-- Bound the `lintegral` over `h : GInf E s` of the `tsum` of `‖k h * term γ h‖ₑ` by
+`∫⁻ h, ‖k h‖ₑ * ENNReal.ofReal T < ⊤` when the `tsum` of norms is bounded by `T` in `g`. -/
+private lemma lintegral_tsum_enorm_mul_kernelTerm_lt_top {k : GInf E s → ℂ}
+    (φ : Gf E n → ℂ) (he : IsIdempotentKernel k) {Z : Set (U V.J)} {x : G E s} {T : ℝ}
+    (hT : ∀ g : G E s,
+      ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ₑ ≤ ENNReal.ofReal T)
+    (g : G E s) :
+    ∫⁻ h : GInf E s,
+      ∑' γ : U V.J, ‖k h * V.kernelTerm k φ (Z.indicator 1) (g * (h, 1)) γ x‖ₑ < ⊤ := by
+  calc _ ≤ ∫⁻ h : GInf E s, ‖k h‖ₑ * ENNReal.ofReal T := by
+        simp only [eNorm_mul, ENNReal.tsum_mul_left]
+        exact lintegral_mono fun h ↦ mul_le_mul_right (hT _) _
+    _ < ⊤ := by
+      rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+      exact ENNReal.mul_lt_top he.integrable.hasFiniteIntegral ENNReal.ofReal_lt_top
+
 /-- Let `k` be a minimal idempotent kernel on the real points (in particular continuous and
 integrable, with `k * k = k`). If the sums of the moduli of the terms in a partial kernel (the sum
 of the terms of the rational points in `Z`) are bounded in `g`, then the partial kernel, as a
@@ -160,15 +176,9 @@ lemma realConv_partialKernel {k : GInf E s → ℂ} (φ : TestFunction (Gf E n))
       fun g : G E s ↦ V.partialKernel k φ Z g x := by
   ext g
   have hk : Measurable k := he.continuous.measurable
-  let term (γ : U V.J) (h : GInf E s) : ℂ :=
-    k h * V.kernelTerm k φ (Z.indicator 1) (g * (h, 1)) γ x
-  have h_finite : ∫⁻ h : GInf E s, ∑' γ : U V.J, ‖term γ h‖ₑ < ⊤ :=
-    calc _ ≤ ∫⁻ h : GInf E s, ‖k h‖ₑ * ENNReal.ofReal T := by
-          simp only [term, eNorm_mul, ENNReal.tsum_mul_left]
-          exact lintegral_mono fun h ↦ mul_le_mul_right (hT _) _
-      _ < ⊤ := by
-        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-        exact ENNReal.mul_lt_top he.integrable.hasFiniteIntegral ENNReal.ofReal_lt_top
+  have h_finite : ∫⁻ h : GInf E s,
+      ∑' γ : U V.J, ‖k h * V.kernelTerm k φ (Z.indicator 1) (g * (h, 1)) γ x‖ₑ < ⊤ :=
+    lintegral_tsum_enorm_mul_kernelTerm_lt_top φ he hT g
   simp only [realConv, partialKernel, ← tsum_mul_left]
   -- Exchange sum and integral, which `h_finite` allows.
   rw [← (hasSum_integral_of_lintegral_tsum_lt_top h_finite (by fun_prop)).tsum_eq]
