@@ -354,8 +354,8 @@ lemma mul_t_mem_of_conj_isogeny_mul_t_mem {C' D' : CMLattice d'} {N : ℕ}
   -- At the period `σ a * C'.t` the function `D'.σ` vanishes and `D'.θ` does not.
   have hθ_ne : D'.θ (σ a * C'.t) ≠ 0 := by
     simp [theta_eq_zero_iff, add_mem_cancel_left ht, D'.t_notMem]
-  have hA_zero : A C'.t = 0 := by simpa [hθ_ne, sigma_eq_zero_iff.2 ht] using h_quot C'.t
-  exact hA_t hA_zero
+  refine hA_t ?_
+  simpa [hθ_ne, sigma_eq_zero_iff.2 ht] using h_quot C'.t
 
 omit [PrimeSevenModEight d] in
 /-- An automorphism of `ℂ` over `K` fixes the elements of `quadInt d`, the image of `𝓞_K` in `ℂ`. -/
