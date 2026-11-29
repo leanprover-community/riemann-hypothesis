@@ -583,9 +583,9 @@ lemma tmul_ext {P F : Type*} [AddCommGroup P] [FunLike F (M ⊗[S] L) P]
 instance [IsDomain S] [IsBezout S] [IsTorsionFree S L] : Flat S L := by
   rwa [flat_iff_torsion_eq_bot_of_isBezout, ← Submodule.isTorsionFree_iff_torsion_eq_bot]
 
-/-- Let `S` be a domain and `π` an element such that every nonzero element of `S` divides some power
-of `π`. Then an `S`-module without `π`-torsion is torsion-free. -/
-lemma isTorsionFree_of_dvd_pow [IsDomain S] {π : S} (hπ_reg : IsSMulRegular L π)
+/-- Let `S` be a nontrivial commutative ring and `π` an element such that every nonzero element of
+`S` divides some power of `π`. Then an `S`-module without `π`-torsion is torsion-free. -/
+lemma isTorsionFree_of_dvd_pow [Nontrivial S] {π : S} (hπ_reg : IsSMulRegular L π)
     (h_dvd : ∀ {t : S}, t ≠ 0 → ∃ n : ℕ, t ∣ π ^ n) : IsTorsionFree S L := by
   -- A nonzero `t` divides some `π ^ n`, which is regular on `L`; so is every factor of it.
   refine ⟨fun t ht ↦ ?_⟩
