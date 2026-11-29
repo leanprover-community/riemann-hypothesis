@@ -2,7 +2,6 @@ module
 
 public import New.UpperBound.Objects.LabelsAndIndexTypes
 import TauCeti.Data.Nat.Totient.LowerBound
-import TauCeti.FieldTheory.Finite.PrimitivePolynomial
 import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 
 /-!
@@ -54,25 +53,14 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
   tauto
 
 open scoped Classical in
-/-- Over a field `k` with `q` elements and for `r ≠ 0`, there are at least `φ (q ^ r - 1) / r`
-primitive polynomials of degree `r`. These are the irreducible monic polynomials of degree `r`, not
-vanishing at `0`, with a root of order `q ^ r - 1`. -/
-lemma New.totient_le_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finite k] {r : ℕ}
-    (hr : r ≠ 0) :
+/-- Over a field with `q` elements, the number of primitive polynomials of degree `r`,
+multiplied by `r`, is at least `φ (q ^ r - 1)`. -/
+lemma New.totient_le_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finite k] {r : ℕ} :
     φ (Nat.card k ^ r - 1) ≤ r * #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c} := by
   have hsub : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} ⊆
       ({c ∈ monicsOfDegree k r | New.IsPrimitivePolynomial r c} : Finset k[X]) := by
-    rintro c ⟨hc, hdeg⟩
-    have hdeg_ne : c.degree ≠ 0 := by
-      rw [degree_eq_natDegree hc.monic.ne_zero, hdeg]
-      exact_mod_cast hr
-    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c hdeg_ne
-    have hord := ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mp hc).2.2
-    rw [hdeg] at hord
-    have hprim : IsPrimitiveRoot ξ (Nat.card k ^ r - 1) := IsPrimitiveRoot.iff_orderOf.mpr hord
-    exact mem_coe.mpr (mem_filter.mpr ⟨by simp [monicsOfDegree, hc.monic, hdeg],
-      ⟨hc.monic, hc.irreducible.squarefree, hdeg, hc.coeff_zero_ne_zero⟩, hc.irreducible, ξ, hξ,
-      hprim⟩)
+    intro c hc
+    exact mem_coe.mpr (mem_filter.mpr ⟨by simp [monicsOfDegree, hc.1.monic, hc.2], hc⟩)
   refine (Polynomial.totient_le_mul_ncard_isPrimitivePolynomial (K := k) r).trans ?_
   rw [← Set.ncard_coe_finset]
   exact Nat.mul_le_mul_left r (Set.ncard_le_ncard hsub (Finset.finite_toSet _))
@@ -110,7 +98,7 @@ lemma New.card_not_primitive_mul_le (k : Type*) [Field k] [Finite k] {q r : ℕ}
   have hqr_pos : 0 < (q : ℝ) ^ r := pow_pos (mod_cast (by lia : 0 < q)) r
   have totient_le : (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) ≤ (nPrim : ℝ) / (q : ℝ) ^ r := by
     rw [div_le_div_iff₀ (by positivity) hqr_pos]
-    have h := totient_le_mul_card_isPrimitivePolynomial k hr_one_lt.ne_zero
+    have h := totient_le_mul_card_isPrimitivePolynomial k (r := r)
     rw [hq] at h
     have h' : (φ (q ^ r - 1) : ℝ) ≤ r * nPrim := by exact_mod_cast h
     nlinarith
