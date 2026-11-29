@@ -124,6 +124,7 @@ lemma schrodingerOp_projOn (f : 𝒮 V) :
     V.schrodingerOp S Ψ (V.projOn S f) = V.schrodingerOp S Ψ f := by
   simp [schrodingerOp, ← projOn_union, heisenbergCombination, Finsupp.sum]
 
+/-- `c • V.schrodingerOp S Ψ f = V.schrodingerOp S (c • Ψ) f`. -/
 lemma smul_schrodingerOp (c : ℂ) (f : 𝒮 V) :
   c • V.schrodingerOp S Ψ f = V.schrodingerOp S (c • Ψ) f := by simp
 
@@ -342,6 +343,7 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
 
 /-- Names are transported by a change of coordinates `D`. Let `S` and `S'` be disjoint from their
+/-- `finVec (0 : n → 𝔸f E) = 0`. -/
 conjugates. Let the finite part `D.finEquiv` carry parts at `S'` to parts at `S`, and parts at
 `S'.conjClosure` to parts at `S.conjClosure` (the sets with their conjugates). For `Ψ`
 Schwartz–Bruhat above `S`, `D.map` sends the vector named by `Ψ` on the vacuum of `V₁` to the vector

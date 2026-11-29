@@ -88,14 +88,19 @@ variable {S} (g : Gf E n) (hS : S.IsConjDisjoint) {Φ Ψ : (n → 𝔸f E) → �
 
 open scoped Classical in
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- `boxIndicator n S x` equals `1` if `x ∈ integralBox n S` and
+`0` otherwise. -/
 @[simp]
 lemma boxIndicator_apply (x : n → 𝔸f E) :
     boxIndicator n S x = (if x ∈ integralBox n S then 1 else 0) :=
   rfl
 
+/-- `x ∈ integralBox n S` holds if and only if
+`∀ i : n, idem S * x i ∈ Ô E`. -/
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
 lemma mem_integralBox {x : n → 𝔸f E} : x ∈ integralBox n S ↔ ∀ i : n, idem S * x i ∈ Ô E := .rfl
 
+/-- `integralBox n S` is open in `n → 𝔸f E`. -/
 omit [IsCMField E] [DecidableEq n] in
 lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
 
@@ -168,6 +173,7 @@ lemma integralBox_compl_inter :
     SetLike.coe (integralBox n Sᶜ) ∩ integralBox n S = stdLattice E n := by
   grind [mem_integralBox, mem_stdLattice, mem_Ô, SetLike.mem_coe, idem_mul_mem_Ô]
 
+/-- `selfDualAddChar E` is locally constant. -/
 lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
   -- `selfDualAddChar E` is invariant under translation by the elements of `Ô E`, a neighbourhood of
   -- `0`.

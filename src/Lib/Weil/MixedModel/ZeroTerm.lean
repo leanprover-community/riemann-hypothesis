@@ -162,6 +162,7 @@ lemma zeroTerm_rho_kAdelic : D.zeroTerm (V.ϱ (D.kAdelic *ᵥ x) f) = D.zeroTerm
   rw [zeroTerm_apply, zeroTerm_apply, ← quotMean_translate (D.isContPeriodic_along_k f y) x]
   simp [D.beta_eq_coords, add_assoc, mulVec_add]
 
+/-- `D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x (D.zeroTerm f)`. -/
 lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x (D.zeroTerm f) := by
   ext
   simp [zeroTerm_apply, D.beta_eq_coords, add_right_comm, mulVec_add]
@@ -170,6 +171,7 @@ lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x 
 zero term `New.Space.Splitting.zeroTerm`. -/
 noncomputable def slice (x : p → 𝔸 E) : 𝒮 V →L[ℂ] 𝒮 V₀ := D.zeroTerm ∘L V.ϱ (D.lAdelic *ᵥ x)
 
+/-- `D.slice 0 = D.zeroTerm`. -/
 lemma slice_zero : D.slice 0 = D.zeroTerm := by
   ext
   simp [slice]
@@ -210,6 +212,8 @@ lemma ratMap_mul_ratMap (i : Matrix n n₀ E) (k : Matrix n₀ n₁ E) :
 
 variable [Fintype p] [DecidableEq p] {V V₀} (D : V.Splitting V₀ p) (D' : V₀.Splitting V₁ q)
 
+/-- Left-multiplying `b ∈ New.ratVectors E p` by `c.map toAdele`
+gives an element of `New.ratVectors E q`. -/
 omit [DecidableEq p] [Fintype q] [DecidableEq q] in
 lemma map_mulVec_mem_ratVectors (c : Matrix q p E) :
     ∀ b ∈ New.ratVectors E p, c.map toAdele *ᵥ b ∈ New.ratVectors E q := by
@@ -331,6 +335,8 @@ def sliceDatum (x : p → 𝔸f E) (y : n₀ → 𝔸f E) : ℂ :=
 /-! ### Coordinates in the frame at `g` -/
 
 omit [WeilData E] in
+/-- `c • D.finFrameVector g t a w b` equals
+`D.finFrameVector g t (c • a) (c • w) (c • b)`. -/
 @[local simp]
 lemma smul_finFrameVector (c : 𝔸f E) :
     c • D.finFrameVector g t a w b = D.finFrameVector g t (c • a) (c • w) (c • b) := by
@@ -717,6 +723,7 @@ lemma zeroTerm_ne_zero : D.zeroTerm ≠ 0 := by
     simpa [slice, h_zero] using (D.hasSum_theta_slice f).tsum_eq.symm
   have h_vac : V.vacElem = 0 := by
     ext y
+/-- `fun ξ : p → E ↦ ‖D.slice (toAdele ∘ ξ) f‖` is summable. -/
     simpa [theta_rho] using h_theta (V.ϱ y V.vacElem)
   simpa [h_vac] using V.dataInner_vacElem_vacElem
 

@@ -135,6 +135,7 @@ coordinates, placed in the adelic vectors with finite part zero. -/
 noncomputable def entireTheta (y : NumberField.InfinitePlace E × n → ℂ) : ℂ :=
   f (realVec y) / realVac y
 
+/-- `realVec` is continuous on `NumberField.InfinitePlace E × n → ℂ`. -/
 variable {f}
 
 /-- An element f of 𝒮(V) whose values f(y) = θ(ϱ(y)f) vanish at all adelic vectors y with finite
