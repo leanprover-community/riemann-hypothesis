@@ -46,6 +46,8 @@ class IsAbsIntegrallyClosed (A : Type*) [CommRing A] : Prop where
 
 variable {A B K : Type*} [CommRing A] [CommRing B] [Field K]
 
+/-- `IsAbsIntegrallyClosed A` holds if and only if
+`TauCeti.IsAbsolutelyIntegrallyClosed A` holds. -/
 private theorem isAbsIntegrallyClosed_iff_tauCeti :
     IsAbsIntegrallyClosed A ↔ TauCeti.IsAbsolutelyIntegrallyClosed A :=
   ⟨fun h ↦ ⟨h.exists_root⟩, fun h ↦ ⟨h.exists_root⟩⟩
