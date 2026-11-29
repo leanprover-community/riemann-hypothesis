@@ -240,8 +240,7 @@ lemma norm_taylorCoeff_transform_sub_le_of_lipschitz (hR : Measurable R)
   rw [sub_eq_of_eq_add hcent]
   calc ‖∫ v, R v - R u ∂P‖ ≤ ∫ v, L * |v - u| ∂P := norm_integral_le_of_norm_le habs hbound
     _ ≤ L * (u / √(k + 1)) := by
-      rw [integral_const_mul]
-      gcongr
+      rw [integral_const_mul]; gcongr
       simpa [id_eq, hmean, hvar, Real.sqrt_sq (by positivity : 0 ≤ u / √(k + 1 : ℝ))]
         using integral_abs_sub_mean_le_stdDev P hX
 
