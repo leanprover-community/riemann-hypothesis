@@ -196,6 +196,25 @@ lemma not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) {γ :
   exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
     hX h_keeps h_singular
 
+/-- For `ν` in the unipotent radical `(ν, 1) ∈ dilationGroup X` and `γ ∈ spanStabilizer J X`,
+`ν - 1` kills `γ * X`, maps into `Xᴴ J v = 0`, and sends `γ * Y` into `(Yᴴ J ·) = 0`. -/
+private lemma radical_sub_one_action (h : IsIsotropicFrame J X Y) {ν γ : U J}
+    (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
+    ((ν : Matrix n n E) - 1) * (γ * (X : Matrix n n E)) = 0 ∧
+      Xᴴ * (J * (((ν : Matrix n n E) - 1) * (γ : Matrix n n E))) = 0 ∧
+      Yᴴ * (J * (((ν : Matrix n n E) - 1) * ((γ : Matrix n n E) * Y))) = 0 := by
+  obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, γ * X = X * r := mem_spanStabilizer.1 hγ
+  set N : Matrix n n E := ν - 1 with hN
+  have h_fix : ν * X = X := mul_eq_self_of_mem_dilationGroup hν
+  have h_kills : N * (γ * X) = 0 := by simp [hN, hr, sub_mul, ← mul_assoc, h_fix]
+  have h_gram : Xᴴ * J * ν = Xᴴ * J := by
+    simpa only [h_fix, mul_one] using U.gram_invariant ν X (1 : Matrix n n E)
+  have h_into_perp : Xᴴ * (J * N) = 0 := by simp [hN, ← mul_assoc, mul_sub, h_gram]
+  have h_perp_into : Yᴴ * (J * (N * (γ * Y))) = 0 := by
+    rw [hN, sub_mul, one_mul, mul_sub, mul_sub,
+      gram_mul_eq_of_mem_dilationGroup hν (h.orthogonal_mul hγ) h.orthogonal, sub_self]
+  exact ⟨h_kills, by simpa [hN, ← mul_assoc] using h_into_perp, h_perp_into⟩
+
 /-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
 an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
 and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
@@ -210,15 +229,8 @@ lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
   obtain ⟨e, he⟩ := h.exists_mul_mul_eq_of_orthogonal_left
   obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
   obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, γ * X = X * r := mem_spanStabilizer.1 hγ
+  obtain ⟨h_kills, h_into_perp, h_perp_into⟩ := h.radical_sub_one_action hν hγ
   set N : Matrix n n E := ν - 1 with hN
-  have h_fix : ν * X = X := mul_eq_self_of_mem_dilationGroup hν
-  have h_kills : N * (γ * X) = 0 := by simp [hN, hr, sub_mul, ← mul_assoc, h_fix]
-  have h_gram : Xᴴ * J * ν = Xᴴ * J := by
-    simpa only [h_fix, mul_one] using U.gram_invariant ν X (1 : Matrix n n E)
-  have h_into_perp : Xᴴ * (J * N) = 0 := by simp [hN, ← mul_assoc, mul_sub, h_gram]
-  have h_perp_into : Yᴴ * (J * (N * (γ * Y))) = 0 := by
-    rw [hN, sub_mul, one_mul, mul_sub, mul_sub,
-      gram_mul_eq_of_mem_dilationGroup hν (h.orthogonal_mul hγ) h.orthogonal, sub_self]
   set P : Matrix n n E := 1 - Y * e with hP
   have hP_perp {v : Matrix n n E} (hv : Xᴴ * (J * v) = 0) : P * v = 0 := by
     rw [hP, sub_mul, one_mul, mul_assoc, he v hv, sub_self]
