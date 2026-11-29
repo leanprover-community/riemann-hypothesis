@@ -181,8 +181,8 @@ theorem HasGramDensity.lintegral_conjTranspose_mulVec {W : Set (Matrix n' n' ℝ
   calc _ = ENNReal.ofReal (r ^ card n') *
           ∫⁻ w, ∫⁻ X : Matrix n' n' ℂ, F (gramCoords 1 X + outerCoords w, √r • w) := by
         rw [← h_rows.lintegral_comp (hF.fun_comp (Continuous.measurable (by fun_prop)))]
-        simp only [h_gram, h_prod]
-        rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]
+        simp only [h_gram, h_prod, volume_eq_prod,
+          lintegral_prod_symm' _ (by fun_prop)]
     _ = ENNReal.ofReal (r ^ card n') * ∫⁻ w, c * ∫⁻ t, F (t, √r • w) := by simp only [h_inner]
     _ = ∫⁻ w, c * ∫⁻ t, F (t, w) := by
         rw [eq_comm, lintegral_eq_abs_det_mul_comp volume (hT.trans_ne (by positivity))
