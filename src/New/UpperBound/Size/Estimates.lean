@@ -220,9 +220,13 @@ lemma norm_map_star_piMBar_sq (σ : ℂ ≃+* ℂ) : ‖σ (star (D.piMBar : P.K
 `rd_E` the root discriminant of `E`. For `l ≤ r + e` the jet size
 `D.jetSize l = log l! + l log (M / Ω)`, which measures a derivative of order `l`, is at most
 `D.jetSize r + e (log (r + e + 1) + log (M / Ω))`. -/
+/-- Logarithm of the ratio `D.M / P.bigOmega D.towerExp` used in derivative
+jet-size bounds. -/
+private def logRatioBigOmega : ℝ := Real.log (D.M / P.bigOmega D.towerExp)
+
 lemma jetSize_le_add {l r e : ℕ} (hl : l ≤ r + e) :
     D.jetSize l ≤
-      D.jetSize r + (Real.log (↑(r + e) + 1) + Real.log (D.M / P.bigOmega D.towerExp)) * e := by
+      D.jetSize r + (Real.log (↑(r + e) + 1) + D.logRatioBigOmega) * e := by
   -- `(r + e)!` is `r!` times `e` factors, each at most `r + e + 1`.
   have h_fact : l ! ≤ r ! * (r + e + 1) ^ e := calc
     l ! ≤ (r + e)! := factorial_le hl
@@ -230,8 +234,7 @@ lemma jetSize_le_add {l r e : ℕ} (hl : l ≤ r + e) :
     _ ≤ _ := by grw [ascFactorial_le_pow_add, (r + e).le_succ]
   have h_log_fact : Real.log l ! ≤ Real.log r ! + e * Real.log (↑(r + e) + 1) := by
     simpa (disch := positivity) [log_mul] using log_le_log (by positivity) (cast_le.2 h_fact)
-  have h_linear : l * Real.log (D.M / P.bigOmega D.towerExp) ≤
-      (r + e) * Real.log (D.M / P.bigOmega D.towerExp) :=
+  have h_linear : l * D.logRatioBigOmega ≤ (r + e) * D.logRatioBigOmega :=
     mul_le_mul_of_nonneg_right (mod_cast hl) (log_nonneg D.le_of_hasLogBound)
   rw [jetSize, jetSize]
   linarith
