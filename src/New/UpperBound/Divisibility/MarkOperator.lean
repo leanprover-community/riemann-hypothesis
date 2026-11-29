@@ -124,6 +124,19 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
           grw [h_log, T.p.cast_pow, hp, h_pow]
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
+/-- Bound `r ^ 2 / (D.k * T.P)` by `1 / (D.m * T.p)` using `D.le_of_hasLogBound`
+and `T.p ≤ T.P`. -/
+private lemma div_sq_le_one_div_mul_of_hasLogBound {P : Parameters} (D : Data P)
+    {N : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
+    (T : FrobeniusCycle N W O) (hp_le : T.p ≤ T.P) :
+    ((D.ceilLogLifts T.p : ℝ) ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
+  have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
+  have hk_pos : (0 : ℝ) < D.k := HasLogBound.pos D
+  have hp_pos : (0 : ℝ) < T.p := mod_cast T.prime.pos
+  rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← mul_assoc]
+  exact mul_le_mul (D.le_of_hasLogBound : ((D.ceilLogLifts T.p : ℝ) ^ 2 * D.m : ℝ) ≤ D.k)
+    (mod_cast hp_le) hp_pos.le hk_pos.le
+
 /-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`, where
 `0 < T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
 divisor constant `c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k`
@@ -146,10 +159,8 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
             (Nat.le_self_pow (hfrobExp_pos.trans_le hfrobExp_le).ne' T.p)
       _ = T.p ^ (2 * r) := by rw [two_mul, pow_add]
       _ ≤ T.P ^ (2 * r) := Nat.pow_le_pow_left hp_le _
-  have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← mul_assoc]
-    exact mul_le_mul (D.le_of_hasLogBound : (r ^ 2 * D.m : ℝ) ≤ D.k) (mod_cast hp_le) hp_pos.le
-      hk_pos.le
+  have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) :=
+    div_sq_le_one_div_mul_of_hasLogBound D T hp_le
   calc 3 * T.divisorConstant D.k D.a r
       = 3 * (N * D.a * (1 / T.P ^ (2 * r) + r ^ 2 / (D.k * T.P))) := by
         rw [FrobeniusCycle.divisorConstant]
