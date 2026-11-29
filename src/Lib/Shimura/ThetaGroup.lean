@@ -402,8 +402,8 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
-/-- If `span R (range (coordSection hL)) = ⊤` and every coordinate is sent into
-`R ∙ coordSection hL 0` by `P`, then `P v ∈ R ∙ coordSection hL 0` for all `v`. -/
+/-- If `span R (range (coordSection hN)) = ⊤` and every coordinate is sent into
+`R ∙ coordSection hN 0` by `P`, then `P v ∈ R ∙ coordSection hN 0` for all `v`. -/
 private lemma map_mem_span_singleton_of_span_coordSection
     (h_span : span R (range (coordSection hN)) = ⊤)
     (P : N.H0 R →ₗ[R] N.H0 R)
