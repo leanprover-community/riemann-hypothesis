@@ -402,6 +402,28 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- Since `f` carries `η s` to `η' s`, any section lift `T` of `f` and theta-law lifts
+`U m s`, `U' m s` satisfy `T ∘ U' m s = b • (U m s ∘ T)` for some scalar `b : R`. -/
+private lemma exists_smul_lift_comp_eq_comp_lift {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    [AddObj X] {L : LineBundle X.left ι} {A : Over (Spec (CommRingCat.of R))} [AddObj A]
+    {M : LineBundle A.left ι} (h_const : HasConstFunctions X.hom)
+    {H : Type*} [AddCommGroup H] {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)}
+    {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
+    {N : LineBundle A.left ι} {f : X ⟶ A} [IsAdditive f]
+    (hη : ∀ s : H, η s ≫ f = η' s) {T : ↥(M.H0 R) → ↥(L.H0 R)} (hT : IsSectionLift L M f.left T)
+    {U : H → Module.End R (L.H0 R)} (hU : ∀ (m : ℤˣ) (s : H),
+      IsSectionLift L L (((m : ℤ) • 𝟙 X) ≫ translation (η s)).left (U m s))
+    {U' : H → Module.End R (M.H0 R)} (hU' : ∀ (m : ℤˣ) (s : H),
+      IsSectionLift M M (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left (U' m s))
+    (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
+  have h_map : (((m : ℤ) • 𝟙 X) ≫ translation (η s)).left ≫ f.left =
+      f.left ≫ (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left := by
+    simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
+  have h_lift : IsSectionLift L M (f.left ≫ (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left)
+      (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
+  exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -470,16 +492,7 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
   -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
-  have h_scalar (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
-    -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `A` and
-    -- `y ↦ m y + η' s` on `A'`
-    have h_map : (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left =
-        f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left := by
-      simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
-    have h_lift : IsSectionLift N N' (f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left)
-        (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
-    exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
-  choose b hb using h_scalar
+  choose b hb using exists_smul_lift_comp_eq_comp_lift h_const hη hT hU hU'
   -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
   have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
     refine LinearMap.ext_on_range h_span ?_
