@@ -197,6 +197,7 @@ instance : IsAddHaarMeasure (volume (α := LocField w)) := isAddHaarMeasure_addH
 lemma volume_LocInt : volume (LocInt w : Set (LocField w)) = 1 := addHaarMeasure_self
 
 /-- The number `volÔ E` is nonzero. -/
+/-- The Haar volume `volÔ E` of the integral finite adeles of `E` is nonzero. -/
 @[simp]
 lemma volÔ_ne_zero : volÔ E ≠ 0 := by simp [volÔ, discr_ne_zero]
 
@@ -297,18 +298,24 @@ class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, Compac
 variable {E m n f C}
 
 /-- A vector of adeles lies in `ratVectors E n` iff every entry lies in `ratAdeles E`. -/
+/-- A tuple of adeles lies in `ratVectors E n` if and only if each coordinate is a
+rational adelic element. -/
 lemma mem_ratVectors {x : n → 𝔸 E} : x ∈ ratVectors E n ↔ ∀ i : n, x i ∈ ratAdeles E := by
   simp [ratVectors, ratAdeles, funext_iff, Classical.skolem]
 
 /-- A matrix of adeles lies in `ratMatrices E m n` iff every entry lies in `ratAdeles E`. -/
+/-- A matrix over the adeles lies in `ratMatrices E m n` if and only if every entry is a
+rational adelic element. -/
 lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]
 
+/-- The sum of two copies of `toAdele (2⁻¹ : E)` in the adeles equals `1`. -/
 @[simp, grind .]
 lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by
   norm_num [← map_add]
 
+/-- For nonzero `x : E`, `toAdele x⁻¹ * toAdele x` equals `1` in the adeles. -/
 @[grind .]
 lemma toAdele_inv_mul_cancel {x : E} (hx : x ≠ 0) : toAdele x⁻¹ * toAdele x = 1 := by
   simp [← map_mul, hx]
