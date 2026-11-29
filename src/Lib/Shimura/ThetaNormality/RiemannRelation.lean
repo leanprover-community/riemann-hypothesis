@@ -693,8 +693,7 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
     -- ... whose square is the index of `x.periodLattice` in the dual lattice.
     rw [← Nat.sqrt_eq' (finrank ..),
       (h_good.pow j).finrank_thetaSpace_sq (hp := (h_good.pow j).isPosRiemann),
-      dualLattice_nsmul_eq_latticeOver x h_good j,
-      (dualLattice_nsmul_eq_latticeOver x h_good j) ▸ x.relIndex_latticeOver]
+      dualLattice_nsmul_eq_latticeOver x h_good j, x.relIndex_latticeOver]
     simp [thetaRanks]
   · -- For `j ≤ D.exponentBound` the level points represent the dual lattice in degree `r ^ j`
     -- modulo `x.periodLattice`: its classes are killed by the level (`D.mem_torsionBy_level`).
