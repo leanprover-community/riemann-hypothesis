@@ -70,8 +70,8 @@ place `star w` too. -/
 lemma LatticeSplitsAt.conj {Y : Grading V N X s} {w : FinPlace E} {x : Gf E ι}
     (h_split : Y.LatticeSplitsAt w x) : Y.LatticeSplitsAt (star w) x := by
   have h_idem : (idem {star w} : 𝔸f E) = star (idem {w}) := by
-    rw [star_idem]
-    congr with u
+    simp only [star_idem]
+    ext1 u
     exact eq_star_iff_eq_star.trans eq_comm
   simpa only [LatticeSplitsAt, h_idem] using star_smul_latticePlus_le_latticeMinus h_split
 
