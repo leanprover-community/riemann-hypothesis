@@ -142,6 +142,7 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
 open scoped Pointwise in
 /-- The rational points are cocompact in the adelic Bessel subgroup B of Y: there is a compact C ⊆ B
 such that every g ∈ B has a rational γ ∈ B with γg ∈ C. -/
+/-- Bessel group shift helper in `BesselIntegral`. -/
 lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact := by
   -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
   -- unipotent part, whose entries are moved into a compact set by a rational unitriangular matrix.
