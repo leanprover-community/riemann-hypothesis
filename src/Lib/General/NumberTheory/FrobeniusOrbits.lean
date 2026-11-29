@@ -86,9 +86,7 @@ where `r`, the number of fixed points, is `3` modulo `4`. -/
 lemma New.card_selfAdjoint {k : Type*} [Field k] [StarRing k] [Finite k] {i : k}
     (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k) ^ 2 = Nat.card k ∧ Nat.card (selfAdjoint k) % 4 = 3 := by
-  refine ⟨?_, ?_⟩
-  · rw [sq, ← card_prod]
-    exact card_pairs_selfAdjoint_eq hi_sq hi_moved
+  refine ⟨by simpa [sq] using card_pairs_selfAdjoint_eq hi_sq hi_moved, ?_⟩
   -- `-1` is not a square in the field of fixed points: its square roots `±i` are moved.
   · cases nonempty_fintype (selfAdjoint k)
     by_contra h
