@@ -155,6 +155,12 @@ lemma finHeisenbergOp_comm_neighbourTranslation (hπ : IsSplitSquarefree P (N : 
 
 end Commute
 
+/-- Denominator weight on split-block row indices `ι ⊕ ι''`: `β` on `ι` and `star β`
+on `ι''`. -/
+private def splitBlockDenom {E : Type} [Field E] [CMType E] {ι ι'' : Type}
+    (β : Ô E) (i : ι ⊕ ι'') : 𝔸f E :=
+  selfOrConj (E := E) β i
+
 omit [WeilData E] [Fintype X] [DecidableEq X] [Fintype X''] [DecidableEq X''] in
 /-- If the scaling data `β`, `δ`, `κ` are away from `N` (`hκ`), then `β` is a unit above `N`, hence
 so are `β̄` and every denominator `selfOrConj β b` (`β` on the first block, `β̄` on the second). -/
@@ -175,9 +181,9 @@ lemma exists_finHeisenbergOp_vacElem_eq_of_coprime (hP : IsSplitLevel P N)
     {ι ι' ι'' : Type} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι'']
     [DecidableEq ι''] {s : (ι ⊕ ι'') × ι' → ℤˣ} (W : Space E ((ι ⊕ ι'') × ι') s) {n : ℕ}
     (hn : N.Coprime n) {y : (ι ⊕ ι'') × ι' → 𝔸f E}
-    (hy : y ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ selfOrConj β i.1) :
+    (hy : y ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ splitBlockDenom β i.1) :
     ∃ ζ : ℂ, IsOfFinOrder ζ ∧
-      ∃ y' ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ selfOrConj β i.1,
+      ∃ y' ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ splitBlockDenom β i.1,
         y' ∈ vanishingAbove ((ι ⊕ ι'') × ι') P ∧
           W.finHeisenbergOp y W.vacElem = ζ • W.finHeisenbergOp y' W.vacElem := by
   -- The part `l` of `y` above `N` is integral; take `y' = y - l`.
@@ -185,12 +191,14 @@ lemma exists_finHeisenbergOp_vacElem_eq_of_coprime (hP : IsSplitLevel P N)
   have hl : l ∈ stdLattice E ((ι ⊕ ι'') × ι') := by
     refine fun i ↦ idem_mul_mem_Ô.2 fun w hw ↦ ?_
     have hN : ↑N ∈ w.asIdeal := by simpa [hP.natCast_mem_iff] using hw
-    have h_le : v ((selfOrConj β i.1 * y i) w) ≤ 1 :=
+    have h_le : v ((splitBlockDenom β i.1 * y i) w) ≤ 1 :=
       hy i w (w.isPrime.notMem_of_isCoprime_of_mem hn.cast hN)
-    simpa [v_selfOrConj_eq_one hκ i.1 hN] using h_le
-  have hl_den : l ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ selfOrConj β i.1 := by
+    simpa [splitBlockDenom, v_selfOrConj_eq_one hκ i.1 hN] using h_le
+  have hl_den :
+      l ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ splitBlockDenom β i.1 := by
     intro i w _
-    have h_den : selfOrConj β i.1 ∈ Ô E := ite_mem.2 ⟨fun _ ↦ β.2, fun _ ↦ star_mem_Ô β.2⟩
+    have h_den : splitBlockDenom β i.1 ∈ Ô E :=
+      ite_mem.2 ⟨fun _ ↦ β.2, fun _ ↦ star_mem_Ô β.2⟩
     exact mem_Ô.1 (mul_mem h_den (hl i)) w
   obtain ⟨ζ, hζ, h_shift⟩ := exists_finHeisenbergOp_add_vacElem W y (neg_mem hl)
   rw [← sub_eq_add_neg] at h_shift
