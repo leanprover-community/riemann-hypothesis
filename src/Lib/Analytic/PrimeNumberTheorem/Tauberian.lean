@@ -278,13 +278,11 @@ lemma norm_taylorCoeff_dslope_le_inv_pow {u l H : ℝ} {A B k : ℕ} (hu : 0 < u
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + 1 / l ^ A), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) :
     ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖ ≤ 1 / u ^ (B + 1) := by
   have hη_le : 1 / l ^ A ≤ H := by grw [← one_le_pow₀ hl, ← hH, div_one]
-  have h_sqrt : l ^ A ≤ √u := Real.le_sqrt_of_sq_le (by rwa [← pow_mul, mul_comm])
-  have h_gain : √u / 2 ≤ (k + 1) * (1 / l ^ A / (2 * H)) :=
+  have h_gain : √u / 2 ≤ (k + 1) * (1 / l ^ A / (2 * H)) := by
+    have h_sqrt : l ^ A ≤ √u := Real.le_sqrt_of_sq_le (by rwa [← pow_mul, mul_comm])
     calc √u / 2 = u / √u / 2 := by rw [Real.div_sqrt]
       _ ≤ u / l ^ A / 2 := by gcongr
-      _ = (k + 1) * (1 / l ^ A / (2 * H)) := by
-        rw [H_eq]
-        field
+      _ = (k + 1) * (1 / l ^ A / (2 * H)) := by rw [H_eq]; field
   calc ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖
       ≤ 4 * l ^ A * H / (1 / l ^ A) * rexp (-((k + 1) * (1 / l ^ A / (2 * H)))) :=
         norm_taylorCoeff_dslope_le (by positivity) hη_le hF k
