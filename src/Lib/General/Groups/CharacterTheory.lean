@@ -113,27 +113,33 @@ attribute [local instance low] Fintype.ofFinite
 variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {g : β → ℂ}
 
 omit [Finite α] in
+/-- For `[Fintype α]`, `finMean f = (∑ x : α, f x) / Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
+/-- `finMean (fun x : α ↦ c * f x) = c * finMean f`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
   simp [finMean_eq, mul_div, mul_sum]
 
+/-- `finMean` commutes with finite sums over `s : Finset ι`. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
 
 /-- The average of a constant function over a nonempty finite type is that constant. -/
+/-- For `[Nonempty α]`, `finMean (fun _ : α ↦ c) = c`. -/
 @[simp]
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
 /-- Complex conjugation commutes with `finMean`. -/
+/-- `finMean (fun x : α ↦ conj (f x)) = conj (finMean f)`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
   simp [finMean_eq]
 
 /-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
+/-- For `[Fintype α]`, `finMean f = (∑ x : α, f x) / Fintype.card α`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
   simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
 
