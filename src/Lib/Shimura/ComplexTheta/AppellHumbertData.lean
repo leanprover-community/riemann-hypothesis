@@ -172,6 +172,7 @@ lemma differentiable_of_symm (h_symm : ∀ u v : V, B u v = B v u) : Differentia
     rw [h_symm (c • u) v, map_smul, h_symm v u, _root_.smul_apply]
   ({ B with map_smul' := h_smul } : V →L[ℂ] V →L[ℂ] ℂ).differentiable
 
+/-- If `f` is `ℂ`-differentiable, then `B.thetaShift u f` is `ℂ`-differentiable. -/
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
@@ -202,14 +203,17 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommGroup W] [Module 
   have h : (-1 : ℂ) = 1 := by simpa [hx, mul_right_comm _ _ (2⁻¹ : ℂ)] using h_exp x
   norm_num at h
 
+/-- Shifting by `0` leaves `B.thetaShift 0 f` equal to `f`. -/
 @[simp]
 lemma thetaShift_zero : B.thetaShift 0 f = f := by
   simp [funext_iff, thetaShift_apply]
 
+/-- `B.thetaShift` and `B'.thetaShift` distribute over products of functions. -/
 @[simp]
 lemma thetaShift_mul : (B + B').thetaShift u (f * g) = B.thetaShift u f * B'.thetaShift u g := by
   simp [funext_iff, thetaShift_apply, add_div, exp_add, exp_neg, fieldEq]
 
+/-- For `n : ℕ`, `(n • B).thetaShift u (f ^ n)` equals `(B.thetaShift u f) ^ n`. -/
 @[simp]
 lemma thetaShift_pow : (n • B).thetaShift u (f ^ n) = B.thetaShift u f ^ n := by
   simp [funext_iff, thetaShift_apply, exp_add, exp_neg, mul_pow, ← exp_nsmul, mul_div]
