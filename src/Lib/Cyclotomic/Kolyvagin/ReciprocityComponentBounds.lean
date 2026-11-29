@@ -594,8 +594,8 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
     ((ZMod.val_injective _).comp Units.val_injective).sumElim (mul_right_injective₀ (NeZero.ne l))
       fun u y h_eq ↦ L.out.ne_one
         (eq_one_of_dvd_coprimes (val_coe_unit_coprime u) ⟨y, h_eq⟩ ⟨_, h_level⟩)
-  rw [← sum_of_injOn (s := univ.disjSum (range (N * l ^ n))) _ h_inj.injOn ?_
-    (fun x hx h_out ↦ ?_) fun _ _ ↦ rfl]
+  rw [← sum_of_injOn (s := univ.disjSum (range (N * l ^ n))) _ h_inj.injOn
+    (fun x hx ↦ ?_) (fun x hx h_out ↦ ?_) (fun _ _ ↦ rfl)]
   · -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
     have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
       rw [h_level, mul_left_comm, Nat.mul_div_mul_left _ _ L.out.pos]
