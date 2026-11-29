@@ -248,10 +248,16 @@ instance : IsOpenUnits (LocProd S) := ⟨Units.isOpenEmbedding_val⟩
 of the completions `E_w` over the places `w` in `S`. The ideal zeta sum `∑ [R : I]⁻¹ ^ μ` (valued in
 `[0, ∞]`) over the ideals `I` of finite index is at most as large for the ring of integers `R = O`
 of `LocProd S` as for the integral finite adeles `R = Ô E`. -/
+/-- Restrict `evalPlaces S` to a ring homomorphism from `Ô E` to `O`. -/
+private noncomputable def restrictEvalPlacesÔ {E : Type*} [Field E]
+    [NumberField E] (S : Finset (FinPlace E)) :
+    Ô E →+* (O : Subring (LocProd S)) :=
+  (evalPlaces S).restrict (Ô E) O fun x hx ↦ ((mem_Ô_iff S).1 hx).left
+
 lemma idealZeta_locProd_le (μ : ℕ) : idealZeta (O : Subring (LocProd S)) μ ≤ idealZeta (Ô E) μ := by
   -- Pulling back along the surjection `f : Ô E → R` is injective on ideals and keeps the index.
   let R : Subring (LocProd S) := O
-  let f : Ô E →+* R := (evalPlaces S).restrict (Ô E) R fun x hx ↦ ((mem_Ô_iff S).1 hx).left
+  let f : Ô E →+* R := restrictEvalPlacesÔ S
   have hf : Surjective f := fun ⟨x, hx⟩ ↦
     let ⟨y, hy, hyx⟩ := (locProd_O_eq_map_evalPlaces S).le hx
     ⟨⟨y, hy⟩, Subtype.ext hyx⟩
