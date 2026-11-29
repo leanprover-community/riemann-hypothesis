@@ -502,6 +502,28 @@ lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s
     _ = ∫ x, ∫ q, f (x, q) ∂μ ∂ν := integral_integral_skew_product hT hf (by fun_prop)
     _ = ∫ p, f p ∂V.tripleMeasure γ := (integral_prod _ hf).symm
 
+/-- Given a decay bound `‖e z‖ * N z ^ B ≤ C` for `N y = ∏ w, ‖(y w : Matrix n n ℂ)‖` and
+`c.1 = y * u * z`, bound `‖e z‖` by `C * (N y * N u) ^ B / N c.1 ^ B`. -/
+private lemma norm_kernel_factor_le_div_of_mul
+    (B : ℕ) (e : GInf E s → ℂ) {C : ℝ} (h_decay : ∀ x : GInf E s,
+      ‖e x‖ * (∏ w : InfinitePlace E, ‖(x w : Matrix n n ℂ)‖) ^ B ≤ C)
+    {y u z : GInf E s} {c : G E s} (hc_eq : c.1 = y * u * z) :
+    ‖e z‖ ≤ C * (∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖) ^ B *
+      (∏ w : InfinitePlace E, ‖(u w : Matrix n n ℂ)‖) ^ B /
+        (∏ w : InfinitePlace E, ‖(c.1 w : Matrix n n ℂ)‖) ^ B := by
+  let N (g : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖
+  have hN_pos (g : GInf E s) : 0 < N g := one_pos.trans_le (le_prod_opNorm g).1
+  have hN_mul (a b : GInf E s) : N (a * b) ≤ N a * N b := (prod_le_prod₀
+    (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
+  have hc : N c.1 ≤ N y * N u * N z := calc
+    N c.1 = N (y * u * z) := by simp only [hc_eq]
+    _ ≤ N y * N u * N z := by grw [hN_mul, hN_mul]
+  rw [le_div_iff₀ (pow_pos (hN_pos _) B)]
+  calc ‖e z‖ * N c.1 ^ B ≤ ‖e z‖ * (N y * N u * N z) ^ B := by gcongr
+    _ = ‖e z‖ * N z ^ B * (N y * N u) ^ B := by ring
+    _ ≤ C * (N y * N u) ^ B := by grw [h_decay z]
+    _ = C * (N y ^ B * N u ^ B) := by rw [mul_pow]
+
 /-- Let `e` be a cusp kernel of order `B ≥ 13 (card n)^3`, `φ` a test function on `G_f`, and `γ` a
 rational point of `U V.J` with irreducible characteristic polynomial. Let `a` be a measurable weight
 on triples `(x, y, u)` (`x` in `G`; `y`, `u` in the real group) with `|a (x, y, u)| ≤ ‖y‖ ‖u‖`, each
@@ -538,14 +560,10 @@ lemma integrable_mul_tripleKernel [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     (.of_forall fun ⟨x, y, u⟩ ↦ ?_)
   let c : G E s := x⁻¹ * V.ratEmbed γ * x
   let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
-  have hc : N c.1 ≤ N y * N u * N z := calc
-    N c.1 = N (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
-    _ ≤ N y * N u * N z := by grw [hN_mul, hN_mul]
   have hz : ‖e z‖ ≤ C * (N y * N u) ^ B / N c.1 ^ B := by
-    rw [le_div_iff₀ (pow_pos (hN_pos _) B)]
-    calc ‖e z‖ * N c.1 ^ B ≤ ‖e z‖ * (N y * N u * N z) ^ B := by gcongr
-      _ = ‖e z‖ * N z ^ B * (N y * N u) ^ B := by ring
-      _ ≤ C * (N y * N u) ^ B := by grw [h_decay z]
+    simpa [N, mul_pow] using
+      norm_kernel_factor_le_div_of_mul B e h_decay (y := y) (u := u) (z := z) (c := c)
+        (by simp [z, mul_assoc, mul_inv_cancel_left])
   calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
       = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
         simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
