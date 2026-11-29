@@ -378,8 +378,7 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
       (Ring.HasFiniteQuotients.finite_absNorm_eq (S := 𝓞 K) N).countable
   -- Integrate term by term; the coefficients `χ I * N I ^ (-s)` sum to the Euler product.
   have h_value : ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W := by
-    simp only [h_Z]
-    rw [integral_tsum_mul_indicator_mul_left_of_hasSum μ
+    simp only [h_Z, integral_tsum_mul_indicator_mul_left_of_hasSum μ
       ((isOpen_idelesUnitOff ∅).inter hV).measurableSet hW_vol (hasSum_eulerProd χ hχ_norm hs) t,
       funext hχ_prime]
   -- A function with nonzero integral is integrable, and the Euler product is an exponential.
