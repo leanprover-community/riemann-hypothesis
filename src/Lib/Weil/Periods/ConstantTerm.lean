@@ -424,6 +424,7 @@ lemma exists_splitting_constTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d
 
 /-- For weights `d` odd under the string reversal of `Y'`, the constant term at a rational map
 depends only on its class modulo maps of degree `≥ 0`. -/
+/-- Congruence of constant term for rational matrices under odd weights. -/
 lemma constTerm_congr_rat (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
     (w w' : ratMatrices E ι' ι) (hw : (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) = w') :
     Y.constTerm d f w = Y.constTerm d f w' := by
