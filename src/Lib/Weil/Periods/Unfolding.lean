@@ -276,7 +276,7 @@ lemma integral_tsum_classTerm_eq_zero (hW : Y.IsEquivariant W)
   have term_smul (γ : Y.ratBessel) (w : Z) (r : Y.besselGroup) :
       classTerm α Φ W (γ • w : Z).val h (i γ * r) = classTerm α Φ W w.val h r := by
     have h_eq := classTerm_smul Y' α Φ hW hd γ 1 w h r
-    rw [OneMemClass.coe_one, one_mul] at h_eq
+    simpa using h_eq
     exact h_eq
   -- Each orbit unfolds to an integral over the quotient by the stabiliser; there left translation
   -- by some `u` multiplies the term by a constant `c ≠ 1` of modulus one.
