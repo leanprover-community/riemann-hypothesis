@@ -470,6 +470,8 @@ under s. -/
 def baseRingMap (x : X B) : R ⟶ B := (s B x).down
 
 @[simp]
+/-- Naturality of `baseRingMap s` along a morphism `f : B ⟶ B'` in
+`CommRingCat`. -/
 lemma baseRingMap_map {B' : CommRingCat} (f : B ⟶ B') (x : X.obj B) :
     baseRingMap s (X.map (X := B) (Y := B') f x) = baseRingMap s x ≫ f := by
   simp only [baseRingMap, NatTrans.naturality_apply]
@@ -752,6 +754,8 @@ lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n 
     exact h S hS n y (ih y)
 
 
+/-- Iterating `mapExactFunctor` along `Φ` and `Θ` equals `mapExactFunctor`
+along `Φ ⋙ Θ`. -/
 lemma mapExactFunctor_mapExactFunctor :
     (x.mapExactFunctor Φ).mapExactFunctor Θ = x.mapExactFunctor (Φ ⋙ Θ) :=
   (x.comp_mapExactFunctor Φ Θ).symm
@@ -766,16 +770,23 @@ lemma mapExactFunctor_naturality :
 namespace H
 
 @[simp]
+/-- Pulling back `x` along the identity morphism `𝟙 N` gives `x`. -/
 lemma map_id : map F (𝟙 N) n x = x := by simp [map]
 
+/-- Pulling back `x` along a composition `α' ≫ α` equals iterated pullback
+along `α` and `α'`. -/
 lemma map_comp : map F (α' ≫ α) n x = map F α' n (map F α n x) := by simp [map]
 
+/-- Pushing `x` forward along a composition `β ≫ β'` equals iterated push
+along `β` and `β'`. -/
 lemma push_comp : push N (β ≫ β') n x = push N β' n (push N β n x) := by simp [H.push]
 
 /-- The additive map sending a morphism α: M → N to the pull-back Ext^n(N,F) → Ext^n(M,F). -/
 def mapHom (F M N : AbFunctor C) (n : ℕ) : (M ⟶ N) →+ H N F n →+ H M F n :=
   AddMonoidHom.mk' (fun α : M ⟶ N ↦ map F α n) (by simp [map, mk₀_add])
 
+/-- Pullback along `α` and push-forward along `β` commute on cohomology
+classes. -/
 lemma map_push : map G α n (push N β n x) = push M β n (map F α n x) := by simp [map, H.push]
 
 /-- For a ring R acting on F and α: M → N, the pull-back Ext^n(N,F) → Ext^n(M,F) as an R-linear
@@ -783,6 +794,8 @@ map. -/
 def mapₗ (F : AbFunctor C) [CoeffAction R F] (α : M ⟶ N) (n : ℕ) : H N F n →ₗ[R] H M F n :=
   { map F α n with map_smul' r := map_push α (CoeffAction.act r : End F).asHom }
 
+/-- Applying `mapExactFunctor` along `restrictAlong (𝟭 C)` leaves `x`
+unchanged. -/
 lemma mapExactFunctor_restrictAlong_id : x.mapExactFunctor (restrictAlong (𝟭 C)) = x :=
   x.id_mapExactFunctor
 
