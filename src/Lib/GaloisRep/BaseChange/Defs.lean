@@ -148,6 +148,15 @@ lemma twistedNorm_map_eq_prod {σ : R →+* R} (p : ℕ) (z : R[X]) :
 /-- Let `δ = diagGL d` be the invertible diagonal matrix with unit entries `d i`. Its twisted norm
 `δ · σ(δ) ⋯ σ^(p-1)(δ)`, with `σ` acting on entries, is diagonal with entries
 `∏ l ∈ range p, (σ ^ l) (d i)`. -/
+/-- Unfolds `∏ l ∈ range (p + 1), (σ ^ l) a` into `a * σ (∏ l ∈ range p, (σ ^ l) a)`. -/
+private lemma prod_range_succ_iterate {R : Type*} [CommSemiring R] (σ : R →+* R) (p : ℕ)
+    (a : R) :
+    ∏ l ∈ range (p + 1), (σ ^ l) a = a * σ (∏ l ∈ range p, (σ ^ l) a) := by
+  simp [prod_range_succ', Function.iterate_succ_apply', mul_comm]
+
+/-- Let `δ = diagGL d` be the invertible diagonal matrix with unit entries `d i`. Its twisted norm
+`δ · σ(δ) ⋯ σ^(p-1)(δ)`, with `σ` acting on entries, is diagonal with entries
+`∏ l ∈ range p, (σ ^ l) (d i)`. -/
 @[simp]
 lemma twistedNorm_diagGL {σ : R →+* R} (d : n → Rˣ) (p : ℕ) :
     ((twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) : GL n R) : Matrix n n R) =
@@ -155,11 +164,9 @@ lemma twistedNorm_diagGL {σ : R →+* R} (d : n → Rˣ) (p : ℕ) :
   induction p with
   | zero => simp [twistedNorm]
   | succ p ih =>
-    have h_prod (a : R) : ∏ l ∈ range (p + 1), (σ ^ l) a = a * σ (∏ l ∈ range p, (σ ^ l) a) := by
-      simp [prod_range_succ', Function.iterate_succ_apply', mul_comm]
     rw [twistedNorm_succ', Units.val_mul, GeneralLinearGroup.val_map_apply, ih, coe_diagGL,
       diagonal_map (map_zero σ), diagonal_mul_diagonal]
-    simp only [h_prod]
+    simp only [prod_range_succ_iterate]
 
 end TwistedNormEval
 
