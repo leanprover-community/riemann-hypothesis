@@ -89,8 +89,7 @@ lemma two_mul_re_sub_one_apply (g : USign ε) (i : n) :
     · simp [Complex.sq_norm, normSq_apply]
       ring
     · simp [hij]
-  simp only [sum_sub_distrib, ← mul_sum] at h_signed
-  rw [sum_congr rfl fun j _ ↦ h_shift j]
+  simp only [sum_sub_distrib, ← mul_sum, h_shift] at h_signed
   simp [sum_add_distrib]
   linarith
 
