@@ -395,10 +395,12 @@ of a monic polynomial lifts to the domain. -/
 lemma New.Variety.IsAbsIntegrallyClosedLocal.henselianLocalRing {A : Type*} [CommRing A]
     [IsAbsIntegrallyClosedLocal A] : HenselianLocalRing A where
   is_henselian f hf a₀ ha _ := by
+    -- Turn `a₀ ∈ maximalIdeal A` into a root of `f.map (residue A)` at `residue A a₀`.
     have h_root : f.eval₂ (residue A) (residue A a₀) = 0 := by
       rw [Polynomial.eval₂_at_apply]
       exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
     obtain ⟨a, ha_root, ha_residue⟩ := IsAbsIntegrallyClosed.exists_root_map_eq hf h_root
+    -- Convert equality modulo `maximalIdeal A` back to membership in the maximal ideal.
     exact ⟨a, ha_root, Ideal.Quotient.eq.mp ha_residue⟩
 
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
