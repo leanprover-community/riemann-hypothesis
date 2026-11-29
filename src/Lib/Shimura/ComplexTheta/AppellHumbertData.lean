@@ -61,6 +61,8 @@ instance : SMulCommClass ℂ ℝ ℂ := inferInstance
 
 instance : ContinuousAdd ℂ := inferInstance
 
+/-- Express the real Fourier character `𝐞 t` as `exp (2 * π * I * t)`. -/
+/-- Express the real Fourier character `𝐞 t` as `exp (2 * π * I * t)`. -/
 @[simp]
 lemma coe_fourierChar_eq_exp (t : ℝ) : 𝐞 t = exp (2 * π * I * t) := by
   simp [Real.fourierChar_apply, mul_right_comm]
@@ -172,11 +174,19 @@ lemma differentiable_of_symm (h_symm : ∀ u v : V, B u v = B v u) : Differentia
     rw [h_symm (c • u) v, map_smul, h_symm v u, _root_.smul_apply]
   ({ B with map_smul' := h_smul } : V →L[ℂ] V →L[ℂ] ℂ).differentiable
 
+/-- If `f : V → ℂ` is complex differentiable, then `B.thetaShift u f` is
+complex differentiable. -/
+/-- If `f : V → ℂ` is complex differentiable, then `B.thetaShift u f` is
+complex differentiable. -/
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
   .mul (by fun_prop) (hf.comp (differentiable_id.add_const u))
 
+/-- The Riemann form of `B.pullForm φ` on `(u, v)` equals `B.riemannForm`
+on `(φ u, φ v)`. -/
+/-- The Riemann form of `B.pullForm φ` on `(u, v)` equals `B.riemannForm`
+on `(φ u, φ v)`. -/
 lemma riemannForm_pullForm (u v : V') :
     riemannForm (B.pullForm φ) u v = B.riemannForm (φ u) (φ v) :=
   rfl
@@ -202,14 +212,24 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommGroup W] [Module 
   have h : (-1 : ℂ) = 1 := by simpa [hx, mul_right_comm _ _ (2⁻¹ : ℂ)] using h_exp x
   norm_num at h
 
+/-- Shifting by `0` in `B.thetaShift` leaves `f` unchanged. -/
+/-- Shifting by `0` in `B.thetaShift` leaves `f` unchanged. -/
 @[simp]
 lemma thetaShift_zero : B.thetaShift 0 f = f := by
   simp [funext_iff, thetaShift_apply]
 
+/-- The theta shift of a product `f * g` along `B + B'` equals the product
+of the individual theta shifts. -/
+/-- The theta shift of a product `f * g` along `B + B'` equals the product
+of the individual theta shifts. -/
 @[simp]
 lemma thetaShift_mul : (B + B').thetaShift u (f * g) = B.thetaShift u f * B'.thetaShift u g := by
   simp [funext_iff, thetaShift_apply, add_div, exp_add, exp_neg, fieldEq]
 
+/-- The theta shift of a power `f ^ n` along `n • B` equals the `n`-th
+power of the theta shift. -/
+/-- The theta shift of a power `f ^ n` along `n • B` equals the `n`-th
+power of the theta shift. -/
 @[simp]
 lemma thetaShift_pow : (n • B).thetaShift u (f ^ n) = B.thetaShift u f ^ n := by
   simp [funext_iff, thetaShift_apply, exp_add, exp_neg, mul_pow, ← exp_nsmul, mul_div]
@@ -220,6 +240,10 @@ lemma isPosRiemann_of_re_pos (h_re_pos : ∀ u ≠ (0 : V), 0 < (B u u).re) : Is
     simpa [riemannForm_def, field, sub_eq_add_neg] using
       add_pos (h_re_pos u hu) (h_re_pos (I • u) (smul_ne_zero I_ne_zero hu))) (by positivity)⟩
 
+/-- A nonzero natural-number multiple `n • B` of a positive Riemann form
+`B` is again positive (`IsPosRiemann`). -/
+/-- A nonzero natural-number multiple `n • B` of a positive Riemann form
+`B` is again positive (`IsPosRiemann`). -/
 lemma IsPosRiemann.nsmul (h_pos : IsPosRiemann B) {n : ℕ} (hn : n ≠ 0) : IsPosRiemann (n • B) :=
   ⟨fun u hu ↦ by simpa using mul_pos (Nat.cast_pos.2 hn.bot_lt) (h_pos.riemannForm_pos u hu)⟩
 
