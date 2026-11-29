@@ -84,6 +84,14 @@ lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
 /-- For gradings `Y` and `Y'` of string lengths `s` and `s - 1` with the same constant `c`, the
 factor of `Y.stringMap Y'` at the string vector `i` (the two `if`s below) times the coefficient of
 `𝔢 ^ i` in `Y` is its coefficient in `Y'`. -/
+/-- Rewrites `Y'.powerCoeff i` as `-N * Y'.genericConst.val ^ (e + n)` when
+`s ≤ 2 * i` and `n' = e + n`. -/
+private lemma powerCoeff_of_le_add {V' : Space E ι' ε'} {X' : Type}
+    (Y' : Grading V' N X' (s - 1)) {i : ℕ} {e n n' : ℤ}
+    (hi : s - 1 ≤ 2 * i) (hn : n' = e + n) :
+    Y'.powerCoeff i = -N * Y'.genericConst.val ^ (e + n) := by
+  simpa [hn] using Y'.powerCoeff_of_le hi hn
+
 lemma stringMap_factor_mul_powerCoeff (Y' : Grading V' N X' (s - 1))
     (hc : Y'.genericConst = Y.genericConst) (i : ℕ) :
     (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) * (if 2 * i + 1 = s then -N else 1) *
@@ -108,8 +116,8 @@ lemma stringMap_factor_mul_powerCoeff (Y' : Grading V' N X' (s - 1))
     ring
   · have h_left : Y.powerCoeff i = -N * Y.genericConst.val ^ (i - (s - 1) / 2 : ℤ) :=
       Y.powerCoeff_of_le (by omega) rfl
-    have h_right : Y'.powerCoeff i = -N * Y'.genericConst.val ^ (e + (i - (s - 1) / 2) : ℤ) :=
-      Y'.powerCoeff_of_le (by omega) (by omega)
+      have h_right : Y'.powerCoeff i = -N * Y'.genericConst.val ^ (e + (i - (s - 1) / 2) : ℤ) :=
+        Y'.powerCoeff_of_le_add (by omega) (by omega)
     rw [ite_eq_right h.ne', h_left, h_right, hc, zpow_add₀ hc_ne]
     ring
 
