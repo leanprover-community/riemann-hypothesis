@@ -43,6 +43,7 @@ extends to its finite adeles.
 
 open NumberField in
 /-- Every intermediate field between a totally complex field and a CM number field is CM. -/
+/-- CM field intermediate field lemma in `CMFields`. -/
 lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
     [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
     IsCMField K := by
