@@ -70,6 +70,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ} {s : n → ℤˣ}
   {V : Space E n s} {φ : AlgForm n κ e}
 
+/-- When `s = 1`, `signedSpace E s` satisfies `IsStd` with trivial signs and base point. -/
 lemma isStd_signedSpace [HasPrimitiveRoot5040 E] (hs : s = 1) : (signedSpace E s).IsStd where
   signs_eq_one := hs
   point_eq_one := by aesop
