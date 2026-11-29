@@ -129,6 +129,7 @@ noncomputable def New.diagonalWeight {p : ℕ} [Fact p.Prime]
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
+/-- The weight `diagonalWeight e u i` is nonnegative. -/
 lemma New.diagonalWeight_nonneg {p : ℕ} [Fact p.Prime]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) (i : WeylIndex n κ) :
@@ -137,6 +138,7 @@ lemma New.diagonalWeight_nonneg {p : ℕ} [Fact p.Prime]
   positivity
 
 omit [DecidableEq n] in
+/-- Evaluating `diagonalWeight e u i` at the constant `1` family gives `1`. -/
 lemma New.diagonalWeight_one {p : ℕ} [Fact p.Prime]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) i = 1 := by
