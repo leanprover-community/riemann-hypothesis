@@ -283,6 +283,7 @@ lemma IsProfiniteRing.exists_algHom_semiconj (hR : IsProfiniteRing R) (σ : R �
     -- The lift of `G (x N) (y N)` and `F` of the lifts agree modulo `N !`, hence modulo `M`.
     have h_fact : mk (I N !) (G (N !) (x N) (y N)).out = mk (I N !) (F (x N).out (y N).out) := by
       simp [hG.eq]
+    -- Since `M` divides `N !` for `M ≤ N`, congruence mod `N !` descends to mod `M`.
     have h_dvd : (M : R) ∣ N ! := cast_dvd_cast (dvd_factorial (pos_of_ne_zero hM) hMN)
     calc
       mk (I M) (G (N !) (x N) (y N)).out = mk (I M) (F (x N).out (y N).out) :=
