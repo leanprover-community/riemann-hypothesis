@@ -126,6 +126,8 @@ lemma log_prod_unitSphereMass (i : ℕ) :
   simp (disch := positivity) only [log_div, log_mul, log_rpow, log_pow, Nat.cast_add, Nat.cast_one]
   ring
 
+/-- The product of `D.unitSphereMass l v` over all infinite places `v` is
+positive. -/
 lemma prod_unitSphereMass_pos (l : ℕ) : 0 < ∏ v : D.Φ, D.unitSphereMass l v :=
   prod_pos fun v _ ↦ D.unitSphereMass_pos l v
 
