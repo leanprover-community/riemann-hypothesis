@@ -438,15 +438,11 @@ lemma rescale_thetaProd_eq_mul_expSubst {κ : ℂ_[p]} {W Ξ : PowerSeries (valR
   have hL (i : I) : constantCoeff (linearSeries (μ i)) = 0 := constantCoeff_linearSeries _
   have h_zero (i : I) : constantCoeff (κ • seriesToCp (Ξ.subst (linearSeries (μ i)))) = 0 := by
     simp [PowerSeries.constantCoeff_subst_eq_zero (hL i) Ξ hΞ]
-  have h_factor (i : I) :
-      ((taylorVia ιₚ C.θ).subst (linearSeries fun x ↦ (μ i x : ℂ_[p]))).rescale (fun _ ↦ ϖ) =
-        seriesToCp (W.subst (linearSeries (μ i))) *
-          expSubst (κ • seriesToCp (Ξ.subst (linearSeries (μ i)))) :=
-    rescale_subst_linearSeries_eq_mul_expSubst C hΞ h_theta i
   rw [thetaProd, map_prod, map_prod, map_sum, Finset.smul_sum, expSubst_sum fun i ↦ ?_,
     ← Finset.prod_mul_distrib]
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [map_pow, h_factor, mul_pow, map_pow, map_nsmul, smul_comm κ, expSubst_nsmul (h_zero i)]
+    rw [map_pow, rescale_subst_linearSeries_eq_mul_expSubst C hΞ h_theta i, mul_pow, map_pow,
+      map_nsmul, smul_comm κ, expSubst_nsmul (h_zero i)]
   · rw [map_nsmul, smul_comm κ, map_nsmul, h_zero i, smul_zero]
 
 end CMLattice
