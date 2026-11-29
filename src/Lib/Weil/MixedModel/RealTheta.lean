@@ -426,17 +426,82 @@ lemma integral_beta_mul_realVac {ι : Type*} [Fintype ι] [DecidableEq ι] (x c 
     ring
   simp_rw [h_square, integral_const_mul, h_gauss, h_parallelogram, mul_assoc]
 
-/-- The real vacuum is a Gaussian in the mixed model. Let `T` obey the law of a mixed model
-(`IsMixedLaw`) for the splitting `D`, and let `g` be adapted to `t` (`IsAdapted`). With `P`, `P₀`
-the real vacuum projections of `V`, `V₀`, we have
-`T x (ω(g) P f) = exp(−|a|²) P₀ (T 0 (ω(g) P f))` at the point `x = (t⁻¹)ᴴ (realVec a)`. -/
+/-- Coordinate evaluation identity for `T (t.val⁻¹ᴴ *ᵥ realVec x) ∘L V.ω g` on
+`V.ϱ (realVec (coord c b w)) f` under an adapted element `g` and mixed law `hT`. -/
+private lemma adapted_law_on_coord {p n₀ : ℕ} {D : Data E p n₀} {V V₀ : Space E}
+    {s : p ⊕ p ⊕ n₀ → ℤˣ} {s₀ : n₀ → ℤˣ} {T : (n → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀}
+    (hT : D.IsMixedLaw T) {g : G E s} {t : GL p (𝔸 E)} (hg : D.IsAdapted g t)
+    (h_orth : (realMatrix (D.frameAt g t))ᴴ * realMatrix (D.frameAt g t) = 1)
+    (outer : (realHeisenberg (realSigns E ((1 : p ⊕ p → ℤˣ) ⊕ᵥ s₀))).OrthogonalSum
+      (realHeisenberg (realSigns E (1 : p ⊕ p → ℤˣ))) (realHeisenberg (realSigns E s₀)) realVac)
+    (inner : (realHeisenberg (realSigns E ((1 : p → ℤˣ) ⊕ᵥ (1 : p → ℤˣ)))).OrthogonalSum
+      (realHeisenberg (realSigns E (1 : p → ℤˣ))) (realHeisenberg (realSigns E (1 : p → ℤˣ)))
+        realVac)
+    (x c b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) (f : 𝒮 V) :
+    let coord := realMatrix (D.frameAt g t) *ᵥ outer.equiv (inner.equiv (c, b), w)
+    let N (z : InfinitePlace E × p → ℂ) : 𝒮 V →L[ℂ] 𝒮 V₀ :=
+      T (t.val⁻¹ᴴ *ᵥ realVec z) ∘L V.ω g
+    N x (V.ϱ (realVec coord) f) =
+      (realHeisenberg 1).β (x + (x + c)) b • V₀.ϱ (realVec w) (N (x + c) f) := by
+  intro coord N
+  have h_char (y b' : InfinitePlace E × p → ℂ) :
+      (adelicHeisenberg E 1).β (realVec y) (realVec b') = (realHeisenberg 1).β y b' := by
+    have h := (adelicSum E (n := p) 1).beta_equiv (y, 0) (b', 0)
+    rw [adelicSum_real_eq_realVec, adelicSum_real_eq_realVec, beta_zero_left, mul_one] at h
+    exact h
+  have h_vec : realVec (outer.equiv (inner.equiv (c, b), w)) =
+      (realVec c ⊕ᵥ realVec b) ⊕ᵥ realVec w := by
+    simp only [outer, inner, realVec_realCoordSum]
+  have h_g_coord : g.adeleMatrix *ᵥ realVec coord =
+      D.lAdelic *ᵥ (t.val⁻¹ᴴ *ᵥ realVec c) + D.kAdelic *ᵥ (t.val *ᵥ realVec b) +
+        D.iAdelic *ᵥ realVec w := by
+    dsimp only [coord]
+    rw [realVec_realMatrix_mulVec, h_vec, mulVec_mulVec, frameAt, ← Matrix.mul_assoc,
+      ← G.adeleMatrix_mul, mul_inv_cancel, G.adeleMatrix_one, Matrix.one_mul,
+      fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
+      fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
+      ← mulVec_mulVec, ← mulVec_mulVec, coe_units_inv]
+  have h_l : D.lCoord *ᵥ (g.adeleMatrix *ᵥ realVec coord) = t.val⁻¹ᴴ *ᵥ realVec c := by
+    rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.lCoord D.lAdelic,
+      D.lCoord_mul_lAdelic, one_mulVec, mulVec_mulVec _ D.lCoord D.kAdelic, D.lCoord_mul_kAdelic,
+      zero_mulVec, mulVec_mulVec _ D.lCoord D.iAdelic, D.lCoord_mul_iAdelic, zero_mulVec,
+      add_zero, add_zero]
+  have h_k : D.kCoord *ᵥ (g.adeleMatrix *ᵥ realVec coord) = t.val *ᵥ realVec b := by
+    rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.kCoord D.lAdelic,
+      D.kCoord_mul_lAdelic, zero_mulVec, mulVec_mulVec _ D.kCoord D.kAdelic, D.kCoord_mul_kAdelic,
+      one_mulVec, mulVec_mulVec _ D.kCoord D.iAdelic, D.kCoord_mul_iAdelic, zero_mulVec,
+      zero_add, add_zero]
+  have h_i : D.iCoord *ᵥ (g.adeleMatrix *ᵥ realVec coord) = realVec w := by
+    rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.iCoord D.lAdelic,
+      D.iCoord_mul_lAdelic, zero_mulVec, mulVec_mulVec _ D.iCoord D.kAdelic, D.iCoord_mul_kAdelic,
+      zero_mulVec, mulVec_mulVec _ D.iCoord D.iAdelic, D.iCoord_mul_iAdelic, one_mulVec,
+      zero_add, zero_add]
+  have h_sum : t.val⁻¹ᴴ *ᵥ realVec x + t.val⁻¹ᴴ *ᵥ realVec c = t.val⁻¹ᴴ *ᵥ realVec (x + c) := by
+    rw [← mulVec_add, ← realVec.map_add]
+  have h_beta :
+      (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ realVec x + t.val⁻¹ᴴ *ᵥ realVec (x + c))
+        (t.val *ᵥ realVec b) = (adelicHeisenberg E 1).β (realVec (x + (x + c))) (realVec b) := by
+    rw [← mulVec_add, ← realVec.map_add]
+    dsimp only [adelicHeisenberg]
+    congr 2
+    rw [stdForm_one, one_mulVec, one_mulVec, star_mulVec_dotProduct, mulVec_mulVec,
+      ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      conjTranspose_one, one_mulVec]
+  dsimp only [N]
+  rw [ContinuousLinearMap.comp_apply, omega_rho, hT, h_l, h_k, h_i, h_sum, h_beta, h_char]
+  rfl
+
+/-- Let `T` obey the law of a mixed model (`IsMixedLaw`) for the splitting `D`, and let `g` be
+adapted to `t` (`IsAdapted`). Then for any `x` and `f`, evaluating `T` at `(t⁻¹)ᴴ (realVec x)` on
+`ω(g) P f`, where `P` is the projection on the real vacuum of `V`, agrees with `exp(−|x|²)` times
+the integral over `c` of `P₀ (T ((t⁻¹)ᴴ (realVec c)) (ω(g) f))` weighted by `P₀(c)² 2^(card)`.
+In particular, comparing with `x = 0` after applying the real vacuum projection `P₀` of `V₀`
+gives `T ((t⁻¹)ᴴ (realVec a)) (ω(g) P f) = exp(−|a|²) P₀ (T 0 (ω(g) P f))` at the point
+`x = (t⁻¹)ᴴ (realVec a)`. -/
 lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     {t : GL p (𝔸 E)} (hg : D.IsAdapted g t) (a : InfinitePlace E × p → ℂ) (f : 𝒮 V) :
     T (t.val⁻¹ᴴ *ᵥ realVec a) (V.ω g (V.projReal f)) =
       exp (-(Star.star a ⬝ᵥ a)) • V₀.projReal (T 0 (V.ω g (V.projReal f))) := by
-  -- Write P f = ∫ e(y) ϱ(y) f dy, e the Gaussian, in the coordinates y = (c, b, w) of the adapted
-  -- frame. Under T the b-integral is a Gaussian integral and the w-integral is P₀. This gives
-  -- T((t⁻¹)ᴴ realVec x) ω(g) P f = exp(-|x|²) C with C independent of x; compare with x = 0.
   have h_orth : (realMatrix (D.frameAt g t))ᴴ * realMatrix (D.frameAt g t) = 1 :=
     conjTranspose_realMatrix_mul_self _ hg
   have h_card : card (InfinitePlace E × ((p ⊕ p) ⊕ n₀)) = card (InfinitePlace E × n) := by
@@ -444,8 +509,6 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     ring
   have h_orth' : realMatrix (D.frameAt g t) * (realMatrix (D.frameAt g t))ᴴ = 1 :=
     (mul_eq_one_comm_of_card_eq _ _ _ h_card).1 h_orth
-  -- The frame is a unitary matrix, so it keeps the Gaussian and hence (`measurePreserving_equiv`)
-  -- the measure.
   have h_vac (y : InfinitePlace E × ((p ⊕ p) ⊕ n₀) → ℂ) :
       realVac (realMatrix (D.frameAt g t) *ᵥ y) = realVac y := by
     rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec, h_orth, one_mulVec]
@@ -462,7 +525,6 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
   have h_frame : MeasurePreserving (realMatrix (D.frameAt g t) *ᵥ ·) (normalizedVolume _)
       (normalizedVolume _) :=
     measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ) h_vac
-  -- Splitting the coordinates as ((c, b), w), and then as (c, b), preserves the measure too.
   let outer : (realHeisenberg (realSigns E ((1 : p ⊕ p → ℤˣ) ⊕ᵥ s₀))).OrthogonalSum
       (realHeisenberg (realSigns E (1 : p ⊕ p → ℤˣ))) (realHeisenberg (realSigns E s₀)) realVac :=
     realCoordSum (realSigns_comp_split signs_comp_refl)
@@ -480,62 +542,14 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     obtain ⟨h_int, h_outer⟩ := (h_frame.comp outer.measurePreserving_equiv).fubini hF
     exact h_outer.symm.trans
       (inner.measurePreserving_equiv.integral_integral_comp h_int.integral_prod_left).symm
-  -- The character of the law at real vectors is the real bicharacter.
-  have h_char (y b : InfinitePlace E × p → ℂ) :
-      (adelicHeisenberg E 1).β (realVec y) (realVec b) = (realHeisenberg 1).β y b := by
-    have h := (adelicSum E (n := p) 1).beta_equiv (y, 0) (b, 0)
-    rw [adelicSum_real_eq_realVec, adelicSum_real_eq_realVec, beta_zero_left, mul_one] at h
-    exact h
   let N (x : InfinitePlace E × p → ℂ) : 𝒮 V →L[ℂ] 𝒮 V₀ := T (t.val⁻¹ᴴ *ᵥ realVec x) ∘L V.ω g
-  -- The law of T in the coordinates (c, b, w).
   have h_law (x c b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
       N x (V.ϱ (realVec (coord c b w)) f) =
-        (realHeisenberg 1).β (x + (x + c)) b • V₀.ϱ (realVec w) (N (x + c) f) := by
-    have h_vec : realVec (outer.equiv (inner.equiv (c, b), w)) =
-        (realVec c ⊕ᵥ realVec b) ⊕ᵥ realVec w := by
-      simp only [outer, inner, realVec_realCoordSum]
-    have h_g_coord : g.adeleMatrix *ᵥ realVec (coord c b w) =
-        D.lAdelic *ᵥ (t.val⁻¹ᴴ *ᵥ realVec c) + D.kAdelic *ᵥ (t.val *ᵥ realVec b) +
-          D.iAdelic *ᵥ realVec w := by
-      dsimp only [coord]
-      rw [realVec_realMatrix_mulVec, h_vec, mulVec_mulVec, frameAt, ← Matrix.mul_assoc,
-        ← G.adeleMatrix_mul, mul_inv_cancel, G.adeleMatrix_one, Matrix.one_mul,
-        fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
-        fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
-        ← mulVec_mulVec, ← mulVec_mulVec, coe_units_inv]
-    have h_l : D.lCoord *ᵥ (g.adeleMatrix *ᵥ realVec (coord c b w)) = t.val⁻¹ᴴ *ᵥ realVec c := by
-      rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.lCoord D.lAdelic,
-        D.lCoord_mul_lAdelic, one_mulVec, mulVec_mulVec _ D.lCoord D.kAdelic, D.lCoord_mul_kAdelic,
-        zero_mulVec, mulVec_mulVec _ D.lCoord D.iAdelic, D.lCoord_mul_iAdelic, zero_mulVec,
-        add_zero, add_zero]
-    have h_k : D.kCoord *ᵥ (g.adeleMatrix *ᵥ realVec (coord c b w)) = t.val *ᵥ realVec b := by
-      rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.kCoord D.lAdelic,
-        D.kCoord_mul_lAdelic, zero_mulVec, mulVec_mulVec _ D.kCoord D.kAdelic, D.kCoord_mul_kAdelic,
-        one_mulVec, mulVec_mulVec _ D.kCoord D.iAdelic, D.kCoord_mul_iAdelic, zero_mulVec,
-        zero_add, add_zero]
-    have h_i : D.iCoord *ᵥ (g.adeleMatrix *ᵥ realVec (coord c b w)) = realVec w := by
-      rw [h_g_coord, mulVec_add, mulVec_add, mulVec_mulVec _ D.iCoord D.lAdelic,
-        D.iCoord_mul_lAdelic, zero_mulVec, mulVec_mulVec _ D.iCoord D.kAdelic, D.iCoord_mul_kAdelic,
-        zero_mulVec, mulVec_mulVec _ D.iCoord D.iAdelic, D.iCoord_mul_iAdelic, one_mulVec,
-        zero_add, zero_add]
-    have h_sum : t.val⁻¹ᴴ *ᵥ realVec x + t.val⁻¹ᴴ *ᵥ realVec c = t.val⁻¹ᴴ *ᵥ realVec (x + c) := by
-      rw [← mulVec_add, ← realVec.map_add]
-    have h_beta :
-        (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ realVec x + t.val⁻¹ᴴ *ᵥ realVec (x + c))
-          (t.val *ᵥ realVec b) = (adelicHeisenberg E 1).β (realVec (x + (x + c))) (realVec b) := by
-      rw [← mulVec_add, ← realVec.map_add]
-      dsimp only [adelicHeisenberg]
-      congr 2
-      rw [stdForm_one, one_mulVec, one_mulVec, star_mulVec_dotProduct, mulVec_mulVec,
-        ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-        conjTranspose_one, one_mulVec]
-    dsimp only [N]
-    rw [ContinuousLinearMap.comp_apply, omega_rho, hT, h_l, h_k, h_i, h_sum, h_beta, h_char]
-    rfl
+        (realHeisenberg 1).β (x + (x + c)) b • V₀.ϱ (realVec w) (N (x + c) f) :=
+    adapted_law_on_coord hT hg h_orth outer inner x c b w f
   have h_vac_coord (c b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
       realVac (coord c b w) = realVac c * realVac b * realVac w := by
     simp only [coord, h_vac, OrthogonalSum.vac_equiv]
-  -- The main formula, after any bounded operator M.
   have key (x : InfinitePlace E × p → ℂ) (M : 𝒮 V₀ →L[ℂ] 𝒮 V₀) :
       M (N x (V.projReal f)) = exp (-(star x ⬝ᵥ x)) •
         ∫ c, (realVac c ^ 2 * 2 ^ Fintype.card (InfinitePlace E × p)) •
@@ -548,7 +562,6 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
             (continuous_realVec.prodMk continuous_const))).aestronglyMeasurable
         (.of_forall fun y ↦
           ((M ∘L N x).le_opNorm (V.ϱ (realVec y) f)).trans_eq (by rw [Rep.norm_map]))
-    -- The w-integral is the projection on the real vacuum of `V₀`.
     have h_proj (u : 𝒮 V₀) :
         ∫ w, realVac w • M (V₀.ϱ (realVec w) u) ∂normalizedVolume _ = M (V₀.projReal u) :=
       (V₀.map_integrated_eq_integral_realVec Fock.vacVector u M).symm
@@ -577,7 +590,6 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     rw [integral_smul]
     exact congrArg _ (integral_add_left_eq_self (fun c ↦
       (realVac c ^ 2 * 2 ^ Fintype.card (InfinitePlace E × p)) • M (V₀.projReal (N c f))) x)
-  -- At x = 0 the formula with M = P₀ identifies the integral with P₀ T₀ ω(g) P f.
   have h_proj_idem (u : 𝒮 V₀) : V₀.projReal (V₀.projReal u) = V₀.projReal u := by
     rw [projReal, integrated_integrated,
       IsVacuum.vacElem_apply (H := realHeisenberg (realSigns E s₀)),
@@ -595,7 +607,6 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     exact h0
   rw [h_zero]
   exact key a 1
-
 /-- Let `T` obey the law of a mixed model (`IsMixedLaw`) for the splitting `D`, and let `g` be
 adapted to `t` (`IsAdapted`). Then there is a bounded map `L` between the Fock spaces of `V` and
 `V₀` with `T 0 (ω(g)(v ⊗ f)) = L v ⊗ T 0 (ω(g) P f)`, where `P` is the projection on the real
