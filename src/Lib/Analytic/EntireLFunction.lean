@@ -156,6 +156,8 @@ lemma laplace_pow {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
 
 /-! ### The logarithmic derivative of a Dirichlet L-function -/
 
+/-- The entire function `entireL χ` (equal to `L(s, χ)`, or to `(s - 1) L(s, χ)`
+for principal `χ`) is complex analytic at every `s : ℂ`. -/
 @[fun_prop]
 lemma analyticAt_entireL (s : ℂ) : AnalyticAt ℂ (entireL χ) s := by
   refine Differentiable.analyticAt ?_ s
@@ -200,11 +202,13 @@ lemma LSeriesHasSum_mul_vonMangoldt (hs : 1 < s.re) :
     field [sub_ne_zero.2 hs_ne, LFunction_ne_zero_of_one_le_re 1 (.inr hs_ne) hs.le]
   · simp [hχ]
 
+/-- The analytic order of `entireL χ` at any `s : ℂ` is not `⊤`. -/
 lemma analyticOrderAt_entireL_ne_top (s : ℂ) : analyticOrderAt (entireL χ) s ≠ ⊤ := by
   -- An entire function of infinite order at a point is zero, but `entireL χ 1 ≠ 0`.
   exact fun h_top ↦ entireL_ne_zero χ le_rfl
     (congrFun ((analyticOrderAt_eq_top_iff_eq_zero s (by fun_prop)).1 h_top) 1)
 
+/-- The natural-number order of `entireL χ` at `s : ℂ` vanishes iff `entireL χ s ≠ 0`. -/
 lemma analyticOrderNatAt_entireL_eq_zero_iff (s : ℂ) :
     analyticOrderNatAt (entireL χ) s = 0 ↔ entireL χ s ≠ 0 := by
   rw [← (analyticAt_entireL χ s).analyticOrderAt_eq_zero,
