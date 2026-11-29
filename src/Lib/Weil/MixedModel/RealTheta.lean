@@ -426,6 +426,16 @@ lemma integral_beta_mul_realVac {ι : Type*} [Fintype ι] [DecidableEq ι] (x c 
     ring
   simp_rw [h_square, integral_const_mul, h_gauss, h_parallelogram, mul_assoc]
 
+omit [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] in
+/-- Evaluate the adelic Heisenberg bicharacter on two real vectors via the
+direct-sum splitting into the real Heisenberg bicharacter. -/
+private lemma adelicHeisenberg_beta_realVec [DecidableEq p]
+    (y b : InfinitePlace E × p → ℂ) :
+    (adelicHeisenberg E 1).β (realVec y) (realVec b) = (realHeisenberg 1).β y b := by
+  have h := (adelicSum E (n := p) 1).beta_equiv (y, 0) (b, 0)
+  rw [adelicSum_real_eq_realVec, adelicSum_real_eq_realVec, beta_zero_left, mul_one] at h
+  exact h
+
 /-- The real vacuum is a Gaussian in the mixed model. Let `T` obey the law of a mixed model
 (`IsMixedLaw`) for the splitting `D`, and let `g` be adapted to `t` (`IsAdapted`). With `P`, `P₀`
 the real vacuum projections of `V`, `V₀`, we have
@@ -482,10 +492,8 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
       (inner.measurePreserving_equiv.integral_integral_comp h_int.integral_prod_left).symm
   -- The character of the law at real vectors is the real bicharacter.
   have h_char (y b : InfinitePlace E × p → ℂ) :
-      (adelicHeisenberg E 1).β (realVec y) (realVec b) = (realHeisenberg 1).β y b := by
-    have h := (adelicSum E (n := p) 1).beta_equiv (y, 0) (b, 0)
-    rw [adelicSum_real_eq_realVec, adelicSum_real_eq_realVec, beta_zero_left, mul_one] at h
-    exact h
+      (adelicHeisenberg E 1).β (realVec y) (realVec b) = (realHeisenberg 1).β y b :=
+    adelicHeisenberg_beta_realVec y b
   let N (x : InfinitePlace E × p → ℂ) : 𝒮 V →L[ℂ] 𝒮 V₀ := T (t.val⁻¹ᴴ *ᵥ realVec x) ∘L V.ω g
   -- The law of T in the coordinates (c, b, w).
   have h_law (x c b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
