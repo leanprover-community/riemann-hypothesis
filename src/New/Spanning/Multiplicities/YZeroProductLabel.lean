@@ -214,7 +214,6 @@ theorem exists_common_heckePolynomial_lowerChainUpTo
     · intro X
       rw [map_smul, hstep.2 X, smul_comm]
 
-
 /-- Spherical data at the actual definite endpoint, as functions on its adelic group. -/
 theorem exists_common_heckePolynomial_lowerChain
     (p : FinPlace D.E × ℕ → ℂ) :
@@ -309,7 +308,6 @@ private theorem y0_isEigenform_of_hasHeckePolyAt
     simp_all [S, Set.mem_union]
   exact ⟨hs, h w hw⟩
 
-
 /-- A common actual definite Hecke eigensystem for every nonzero Y₀ constituent over p. -/
 theorem exists_isEigenform_lowerChain_one
     (p : FinPlace D.E × ℕ → ℂ) :
@@ -332,7 +330,6 @@ theorem exists_isEigenform_lowerChain_one
   · intro w hw
     have h := hF y hy w hw
     exact ⟨h.1, t w, rfl, ht w hw _ h⟩
-
 
 /-- An occurrence lifts to an actual nonzero definite eigenform with its explicit product label.
 The polynomial H is chosen before the primitive label and depends only on p. -/
@@ -359,6 +356,5 @@ theorem exists_product_label_witness_lowerChain_one
   intro h
   subst y
   exact hidem (by simp)
-
 
 end New.Data

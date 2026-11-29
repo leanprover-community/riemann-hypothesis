@@ -178,7 +178,6 @@ theorem IsPrimitivePolynomial.exists_cubicScaleRoots_avoiding (hc : IsPrimitiveP
   rw [card_cubicRootsOfUnity hq] at hn
   norm_num at hn
 
-
 /-- Form convenient for the determinant character at the actual finite field. -/
 theorem IsPrimitivePolynomial.exists_cubicDetTwist_avoiding (hc : IsPrimitivePolynomial r c)
     (hr : r = 3^(e+1)) (hq : 9 ∣ Nat.card k - 1)
@@ -346,6 +345,8 @@ variable {P : Parameters} (D : Data P) {s s' : D.RowIndex → ℤˣ}
 variable (V : Space D.E D.RowIndex s) (V' : Space D.E D.RowIndex s')
 
 open scoped Classical in
+/-- Replace the `x`-component of a label tuple by scaling its polynomial roots by
+the residue-field unit corresponding to `χ` under `charName`. All other components are unchanged. -/
 abbrev cubicTwistedTuple
     (c : ∀ z : (i : Fin 2) × D.ChosenPlace i, (ResField (D.chosenPlace z))[X])
     (x : (i : Fin 2) × D.ChosenPlace i) (χ : MulChar (ResField (D.chosenPlace x)) ℂ) :=

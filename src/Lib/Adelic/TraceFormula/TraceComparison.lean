@@ -779,7 +779,6 @@ theorem trace_comparison_of_irreducible_support [Nonempty n] [HasPrimitiveRoot50
   rw [V.geometricSide_singleton_eq_zero_of_forall hB _ w h_zero,
     V'.geometricSide_singleton_eq_zero_of_forall hB _ w h_zero]
 
-
 end New
 
 end

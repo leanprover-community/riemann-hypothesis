@@ -55,7 +55,6 @@ theorem HasHeckePolyAt.rightRegular_ofSplitPlace_scalar_allRanks
 
 end New
 
-
 namespace New
 open Matrix Finset Fintype
 
@@ -88,7 +87,6 @@ theorem weylRep_scalar_weight (κ : Φ → ℕ → ℕ) (e : Φ → ℤ) (t : Φ
   · exact schur_one (1 : ∀ _ : Φ, Matrix n n ℂ) (fun _ ↦ rfl)
 
 end New
-
 
 namespace New
 open NumberField Matrix Finset Fintype
@@ -131,7 +129,6 @@ theorem apply_mul_scalarFin_divStar_principalIdele_allRanks
   simp only [ht, smul_mulVec, one_mulVec, Pi.smul_apply]
 
 end New
-
 
 namespace New
 open NumberField Matrix Finset Fintype Filter Representation GaloisRep

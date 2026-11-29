@@ -14,7 +14,6 @@ public import New.UpperBound.Objects.LabelsAndIndexTypes
 
 noncomputable section
 
-
 open Polynomial Matrix
 
 namespace New
