@@ -63,6 +63,13 @@ combinations, with coefficients in the ring `embValRing` of complex numbers that
 theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
 `embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
 at `0` (`jet`) has norm at most one in `ℂ_[p]`. -/
+/-- For `δ : 𝓞 P.K`, obtain an isogeny degree `N : ℕ` with `δ * conj (δ : ℂ) = N`. -/
+private lemma exists_nat_mul_conj_eq {P : Parameters} (δ : 𝓞 P.K) :
+    ∃ N : ℕ, (δ : ℂ) * starRingEnd ℂ (δ : ℂ) = N := by
+  obtain ⟨N, -, h_area_mul⟩ := exists_isIsogeny_of_mul_mem_lattice
+    (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
+  exact ⟨N, mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos _).ne') h_area_mul⟩
+
 lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
@@ -73,10 +80,7 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
   -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, -, h_area_mul⟩ := exists_isIsogeny_of_mul_mem_lattice
-    (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
-  have hN : δ * conj (δ : ℂ) = N :=
-    mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos _).ne') h_area_mul
+  obtain ⟨N, hN⟩ := exists_nat_mul_conj_eq (P := P) δ
   obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ := exists_jetSeries_map_eq_thetaProd_pow_mul hδ hN hf
   let a : ℂ := P.d * P.periodFactor s
   let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
