@@ -82,7 +82,7 @@ private lemma pow_four_le_q_of_le_mul {P : Parameters} (D : Data P) {N : ℕ}
   have h_three : 3 ^ D.m ≤ T.q := by
     rw [hq]
     exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans
-      (Nat.pow_le_pow_left (by lia) _)
+      (Nat.pow_le_pow_left (by lia) (T.frobExp * N))
   calc (D.a : ℝ) ^ 4 ≤ Real.exp (D.logB * 5) := D.le_of_hasLogBound
     _ ≤ Real.exp 1 ^ D.m := (Real.exp_le_exp.2 D.le_of_hasLogBound).trans_eq
       (Real.exp_one_pow _).symm
