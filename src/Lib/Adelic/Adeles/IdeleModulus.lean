@@ -142,7 +142,7 @@ lemma continuous_ideleAbs : Continuous (ideleAbs (E := E)) := by
     ((isOpen_idelesUnitOff ∅).preimage (continuous_snd.units_map _)).mem_nhds (by simp)
   refine ContinuousAt.congr
     (f := fun x : (𝔸 E)ˣ ↦ ∏ w : InfinitePlace E, ‖(x : 𝔸 E).1 w‖ ^ 2)
-    continuous_prod_norm_sq_fst ?_
+    continuous_prod_norm_sq_fst.continuousAt ?_
   filter_upwards [h_near] with x hx using (ideleAbs_eq_prod_of_v_eq_one (by simpa using hx)).symm
 
 /-- For `x : E`, the product of the norms of the components of the principal finite adele `x` is the
