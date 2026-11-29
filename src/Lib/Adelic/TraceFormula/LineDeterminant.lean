@@ -166,6 +166,8 @@ lemma charpoly_eq_of_finrank_maxGenEigenspace_eq
   rw [(IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic,
     (IsAlgClosed.splits A'.charpoly).eq_prod_roots_of_monic A'.charpoly_monic, h_roots]
 
+/-- Shows that the generalised eigenspace of `T` for eigenvalue `0` has
+`ℂ`-dimension `0` when `T.det ≠ 0`. -/
 lemma finrank_maxGenEigenspace_zero_of_det_ne_zero (h_det : T.det ≠ 0) :
     finrank ℂ (T.maxGenEigenspace 0) = 0 := by
   have h_unit : IsUnit T := (isUnit_iff_isUnit_det T).2 h_det.isUnit
@@ -230,6 +232,7 @@ namespace LineRelation
 
 variable {A Tp Tm e : End ℂ B} {A' Tp' Tm' e' : End ℂ B'}
 
+/-- Expresses `e` in terms of `Tp * Tm` and `1` under `h : LineRelation d c A Tp Tm e`. -/
 lemma mean_eq (h : LineRelation d c A Tp Tm e) :
     e = (c : ℂ)⁻¹ • ((d : ℂ)⁻¹ • (Tp * Tm) - 1) := by
   rw [h.mul_eq, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 h.d_pos.ne'), add_sub_cancel_left,
@@ -294,6 +297,7 @@ lemma norm_det_sq (h : LineRelation d c A Tp Tm e) :
       rw [h.mul_eq, det_smul, det_one_add_smul_of_isIdempotentElem h.idem]
     _ = (d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) : ℝ) := by norm_cast
 
+/-- Shows that `Tp.det ≠ 0` under `h : LineRelation d c A Tp Tm e`. -/
 lemma det_ne_zero (h : LineRelation d c A Tp Tm e) : Tp.det ≠ 0 := by
   refine norm_ne_zero_iff.1 (ne_zero_pow two_ne_zero ?_)
   rw [h.norm_det_sq]
