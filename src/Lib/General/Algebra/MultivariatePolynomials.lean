@@ -242,6 +242,7 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
   have hf_span : f ∈ span K (Set.range v) := New.mem_of_forall_monomial_mem fun α hα ↦ by
     suffices b α 0 ∈ span K (Set.range v) by simpa [b]
     refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ h_le ↦ ?_) α 0 le_rfl
+    -- Monomial weights are nonnegative, so `γ.degree < d` follows from `h_low`.
     have h_nonneg : 0 ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ β := by
       simp only [weight_eq_sum, Pi.inv_apply]
       positivity
