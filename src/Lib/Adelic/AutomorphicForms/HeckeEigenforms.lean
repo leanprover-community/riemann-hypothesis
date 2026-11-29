@@ -139,12 +139,18 @@ noncomputable def transporter (x y : G) : Finset Γ :=
 
 open scoped Classical in
 variable {e} in
+/-- Right-hand side of `card_transporter`: `Nat.card (classAut e.range K x)`
+when `x` and `y` lie in the same double coset, and `0` otherwise. -/
+private noncomputable def transporterCardRhs {G Γ : Type*} [Group G] [Group Γ]
+    (K : Subgroup G) (e : Γ →* G) (x y : G) : ℕ :=
+  if DoubleCoset.mk e.range K x = DoubleCoset.mk e.range K y then
+    Nat.card (classAut e.range K x) else 0
+
 /-- The two properties of `transporter K e x y` given by `exists_transporter`: its elements and
 their number. -/
 lemma mem_transporter_iff_and_card (x y : G) :
     (∀ γ : Γ, γ ∈ transporter K e x y ↔ e γ ∈ e.range ∧ x⁻¹ * e γ * y ∈ K) ∧
-      #(transporter K e x y) = if DoubleCoset.mk e.range K x = DoubleCoset.mk e.range K y then
-        Nat.card (classAut e.range K x) else 0 :=
+      #(transporter K e x y) = transporterCardRhs K e x y :=
   (exists_transporter e.range i.out e.coe_range.subset K x y).choose_spec
 
 variable {e} in
@@ -159,8 +165,7 @@ open scoped Classical in
 `classAut e.range K x = e(Γ) ∩ x K x⁻¹` if `x` and `y` lie in the same double coset. It is empty
 otherwise. -/
 lemma card_transporter (x y : G) :
-    #(transporter K e x y) = if DoubleCoset.mk e.range K x = DoubleCoset.mk e.range K y then
-      Nat.card (classAut e.range K x) else 0 :=
+    #(transporter K e x y) = transporterCardRhs K e x y :=
   (mem_transporter_iff_and_card x y).right
 
 open scoped Classical in
