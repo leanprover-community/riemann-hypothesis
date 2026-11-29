@@ -198,6 +198,41 @@ matrix `((0; X) | Z)`, with variables `X` in `h` columns and with columns indexe
 the polynomial `toPoly ξ` = ∑ (G ξ)ᵢ bᵢ of a vector `ξ`, where G is the Gram matrix and the bᵢ are
 the basis products of minors. The squared norm `weylNormSq ξ` = ξ* G ξ is at most the product of the
 squared lengths of the columns of `Z`. -/
+/-- Minor expansion of `((fromRows 0 (fromRows 0 X).fromCols Z).submatrix id e).det`
+along the first `h` columns. -/
+private lemma det_fromRows_zero_fromCols_expand {a N c : Type} [Fintype a] [DecidableEq a]
+    [Fintype N] [DecidableEq N] [Fintype c] {h : ℕ}
+    (e : a ⊕ N ≃ Fin h ⊕ c) (Z : Matrix (a ⊕ N) c ℂ) (X : Matrix N (Fin h) ℂ) :
+    ((fromRows 0 (fromRows (0 : Matrix a (Fin h) ℂ) X).fromCols Z).submatrix id e).det =
+      ∑ S : Set.powersetCard N h,
+        (X.submatrix (enumSubset S) id).det *
+          ((fromRows 0
+            (fromRows (0 : Matrix a (Fin h) ℂ)
+                ((1 : Matrix N N ℂ).submatrix id (enumSubset S))).fromCols Z).submatrix id
+            e).det := by
+  let _ : LinearOrder N := .lift' (Fintype.equivFin N) (Equiv.injective _)
+  let one : Matrix (a ⊕ N) (a ⊕ N) ℂ := 1
+  let F (M : Matrix N (Fin h) ℂ) : ℂ :=
+    ((fromCols (one.submatrix id Sum.inr * M) Z).submatrix id e).det
+  have h_rows (M : Matrix N (Fin h) ℂ) : one.submatrix id Sum.inr * M = fromRows 0 M := by
+    ext (u | u) b <;> simp [one, Matrix.mul_apply, Matrix.one_apply]
+  have h_unit (S : Set.powersetCard N h) :
+      one.submatrix id Sum.inr * (1 : Matrix N N ℂ).submatrix id (enumSubset S) =
+        one.submatrix id (Sum.inr ∘ enumSubset S) := by
+    ext
+    simp [Matrix.mul_apply, Matrix.one_apply]
+  have h_expand (M : Matrix N (Fin h) ℂ) : F M = ∑ S : Set.powersetCard N h,
+      (M.submatrix (enumSubset S) id).det *
+        F ((1 : Matrix N N ℂ).submatrix id (enumSubset S)) := by
+    simp only [F, h_unit]
+    exact det_fromCols_eq_sum_minors e Sum.inr M Z
+  simpa only [F, h_rows] using h_expand X
+/-- Take the weight whose diagram is one column of height `h < card N` at the place `τ` in `Φ` and
+is empty at the other places; `WeylIndex` indexes a basis of its Weyl module. The determinant of the
+matrix `((0; X) | Z)`, with variables `X` in `h` columns and with columns indexed through `e`, is
+the polynomial `toPoly ξ` = ∑ (G ξ)ᵢ bᵢ of a vector `ξ`, where G is the Gram matrix and the bᵢ are
+the basis products of minors. The squared norm `weylNormSq ξ` = ξ* G ξ is at most the product of the
+squared lengths of the columns of `Z`. -/
 lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [DecidableEq a]
     [Fintype N] [DecidableEq N] [Fintype c] (τ : Φ) {h : ℕ} (h_lt : h < Fintype.card N)
     (e : a ⊕ N ≃ Fin h ⊕ c) (Z : Matrix (a ⊕ N) c ℂ) :
@@ -207,31 +242,22 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
           (((fromRows 0 (of fun (u : N) (b : Fin h) ↦ x (⟨τ, u⟩, b))).fromCols Z).submatrix
             id e).det) ∧
       weylNormSq ξ ≤ ∏ b : c, ∑ x : a ⊕ N, ‖Z x b‖ ^ 2 := by
-  -- Expand along the first `h` columns. Up to sign the coordinates are the complementary minors;
-  -- the Cauchy–Binet formula and Hadamard's inequality bound the sum of their squared moduli.
   let _ : LinearOrder N := .lift' (Fintype.equivFin N) (Equiv.injective _)
-  let one : Matrix (a ⊕ N) (a ⊕ N) ℂ := 1
   let F (X : Matrix N (Fin h) ℂ) : ℂ :=
-    ((fromCols (one.submatrix id Sum.inr * X) Z).submatrix id e).det
-  have h_rows (X : Matrix N (Fin h) ℂ) : one.submatrix id Sum.inr * X = fromRows 0 X := by
-    ext (u | u) b <;> simp [one, Matrix.mul_apply, Matrix.one_apply]
-  have h_unit (S : Set.powersetCard N h) :
-      one.submatrix id Sum.inr * (1 : Matrix N N ℂ).submatrix id (enumSubset S) =
-        one.submatrix id (Sum.inr ∘ enumSubset S) := by
-    ext
-    simp [Matrix.mul_apply, Matrix.one_apply]
+    ((fromRows 0 (fromRows (0 : Matrix a (Fin h) ℂ) X).fromCols Z).submatrix id e).det
   have h_expand (X : Matrix N (Fin h) ℂ) : F X = ∑ S : Set.powersetCard N h,
       (X.submatrix (enumSubset S) id).det *
-        F ((1 : Matrix N N ℂ).submatrix id (enumSubset S)) := by
-    simp only [F, h_unit]
-    exact det_fromCols_eq_sum_minors e Sum.inr X Z
+        F ((1 : Matrix N N ℂ).submatrix id (enumSubset S)) :=
+    det_fromRows_zero_fromCols_expand e Z X
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_single_eq τ h_lt F h_expand
-  refine ⟨ξ, fun x ↦ by simp only [h_eval, F, h_rows], ?_⟩
+  refine ⟨ξ, fun x ↦ by simp only [h_eval, F, of_apply], ?_⟩
   calc weylNormSq ξ = ∑ S : Set.powersetCard N h,
-        ‖((fromCols (one.submatrix id (Sum.inr ∘ enumSubset S)) Z).submatrix id e).det‖ ^ 2 := by
-        simp only [h_norm, F, h_unit]
+        ‖((fromRows 0
+            (fromRows (0 : Matrix a (Fin h) ℂ)
+                ((1 : Matrix N N ℂ).submatrix id (enumSubset S))).fromCols Z).submatrix id
+            e).det‖ ^ 2 := by
+        simp only [h_norm, F]
     _ ≤ ∏ b, ∑ x, ‖Z x b‖ ^ 2 := sum_norm_det_fromCols_sq_le e .inr Z
-
 end SemiInvariantNorm
 
 namespace New.Data
