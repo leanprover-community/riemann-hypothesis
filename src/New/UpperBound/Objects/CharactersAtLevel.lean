@@ -94,11 +94,17 @@ of these lifts, extended linearly in `t`. Let `z` be a scaling at a prime `w` di
 the integer of `E` with `π π̄ = N` for the level `N = D.N`, and let `j < m`. If `ω(1, z)`, acting on
 factor `j` alone, fixes `t`, then the chain with data `t` sends `ψ - z ψ` to `0` for every algebraic
 form `ψ` on `X_0`. -/
+/-- Operator on `TensorChain` data applying `(D.liftKernel ϑ l).ω (1, scalarFin (D.X (l + 1)) z)`
+at index `l = idx` and the identity elsewhere. -/
+private abbrev singleFactorScalingMap (ϑ : D.TameChar) (w : D.piNPlaces)
+    (z : unitary (𝔸f D.E)) (idx l : ℕ) :
+    (D.homX l).finitePart →ₗ[ℂ] (D.homX l).finitePart :=
+  if l = idx then (D.liftKernel ϑ l).ω (1, scalarFin (D.X (l + 1)) z) else 1
+
 theorem tensorChainLift_sub_scaling_eq_zero {m j : ℕ} (hj : j < m)
     (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m) {z : unitary (𝔸f D.E)}
     (hz : D.IsScalingAt w z)
-    (h_fix : TensorChain.map (fun i : ℕ ↦
-      if i = j then (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) z) else 1) m t = t)
+    (h_fix : TensorChain.map (D.singleFactorScalingMap ϑ w z j) m t = t)
     (ψ : D.FormX 0) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift)
       (ψ - algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) ψ) m t = 0 := by
@@ -119,8 +125,7 @@ ramified source forms: the forms on `X_0` of level `D.levelX 0` whose translates
 the chosen scaling at `v` (integral, `1` off `v` and `v̄`, of order `N - 1` modulo `v`). -/
 theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
     (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m)
-    (h_fix : TensorChain.map (fun i : ℕ ↦ if i = j then
-      (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) (D.scalingGenerator w)) else 1) m t = t)
+    (h_fix : TensorChain.map (D.singleFactorScalingMap ϑ w (D.scalingGenerator w) j) m t = t)
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift) φ.val m t = 0 := by
   obtain ⟨ψ, hψ⟩ : ∃ ψ : D.SourceForm, φ.val =
@@ -150,8 +155,8 @@ theorem doubleLiftChain_eq_zero_of_ramified
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
     doubleLiftChain (D.liftKernel ϑ) τ p φ.val = 0 := by
   -- Regroup the data into `2 * p` single factors; `ω(1, z_w)` on factor `2 * i + 1` fixes them.
-  have h_regrouped : TensorChain.map (fun l : ℕ ↦ if l = 2 * i + 1 then
-        (D.liftKernel ϑ l).ω (1, scalarFin (D.X (l + 1)) (D.scalingGenerator w)) else 1) (2 * p)
+  have h_regrouped : TensorChain.map
+      (D.singleFactorScalingMap ϑ w (D.scalingGenerator w) (2 * i + 1)) (2 * p)
       (TensorChain.ofPairs τ p) = TensorChain.ofPairs τ p := by
     rw [TensorChain.map_ofPairs]
     congr! with l
