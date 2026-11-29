@@ -194,6 +194,7 @@ def HasSimpleZero (g : GL n (LocField w)) : Prop :=
 abbrev residueKer (z : Matrix m n (LocField w)) : Submodule (ResField w) (n → ResField w) :=
   (z.map residueOrZero).mulVecLin.ker
 
+/-- Evaluating `residueOrZero` on `y.val` equals `residue (LocInt w) y`. -/
 lemma residueOrZero_coe (y : LocInt w) : residueOrZero y.val = residue (LocInt w) y :=
   dite_eq_left y.prop
 
@@ -205,6 +206,7 @@ lemma residueOrZero_eq_zero {x : LocField w} : residueOrZero x = 0 ↔ v x ≠ 1
   -- An integral element has residue `0` exactly when its valuation is `< 1`.
   exact (forall_congr' fun _ ↦ residue_eq_zero_iff_valuation_lt_one).trans (by grind)
 
+/-- When `v x ≤ 1`, `residueOrZero x = 0` holds if and only if `v x < 1`. -/
 lemma residueOrZero_eq_zero_iff_lt {x : LocField w} (hx_le : v x ≤ 1) :
     residueOrZero x = 0 ↔ v x < 1 :=
   residueOrZero_eq_zero.trans hx_le.lt_iff_ne.symm
@@ -325,6 +327,7 @@ lemma exists_residueKer_eq_and_inv_mul_mem_localIntGL (hg : g ∈ basicDoubleCos
   exact Set.smul_mem_smul_set_iff (a := reduceGL l) (s := (U : Set (n → ResField w)))
 
 omit [DecidableEq n] in
+/-- There exists a finset `s : Finset n` with `#s = finrank (ResField w) U`. -/
 lemma exists_card_eq_finrank : ∃ s : Finset n, #s = finrank (ResField w) U := by
   obtain ⟨s, -, hs⟩ := exists_subset_card_eq (U.finrank_le.trans_eq (finrank_pi _))
   exact ⟨s, hs⟩
@@ -352,10 +355,13 @@ double coset, K = GL_n(O_w). -/
 def basicCosetRep : GL n (LocField w) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose
 
+/-- `basicCosetRep U` belongs to
+`basicDoubleCoset n w (finrank (ResField w) U)`. -/
 lemma basicCosetRep_mem_basicDoubleCoset :
     basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
 
+/-- The kernel of the reduction of `(basicCosetRep U).val` equals `U`. -/
 lemma residueKer_basicCosetRep : residueKer (basicCosetRep U).val = U :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.right
 
@@ -392,6 +398,7 @@ lemma basicDoubleCoset_eq (hg : g ∈ basicDoubleCoset n w j) :
   · rintro ⟨k, hk, k', hk', rfl⟩
     exact mul_mul_mem_basicDoubleCoset hg hk hk'
 
+/-- If `g ∈ basicDoubleCoset n w j`, then `j ≤ Fintype.card n`. -/
 lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
     j ≤ Fintype.card n := by
   simp [← finrank_residueKer hg, finrank_ker_mulVecLin]
@@ -399,6 +406,8 @@ lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
 /-- The space k_w^n over the finite residue field has finitely many subspaces. -/
 instance : Fintype (Submodule (ResField w) (n → ResField w)) := .ofFinite _
 
+/-- `transposeGL g` lies in `basicDoubleCoset n w j` if and only if `g`
+does. -/
 lemma transposeGL_mem_basicDoubleCoset :
     transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j := by
   simp only [basicDoubleCoset, Set.mem_ofPred_eq]
