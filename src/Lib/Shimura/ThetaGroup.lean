@@ -419,6 +419,8 @@ private lemma isSectionLift_comp_of_intertwines {R : Type*} [CommRing R]
     (m : ℤˣ) (s : H) :
     IsSectionLift L M
       (f.left ≫ (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left) (U m s ∘ T) := by
+  -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `X` and
+  -- `y ↦ m y + η' s` on `A`
   have h_map : (((m : ℤ) • 𝟙 X) ≫ translation (η s)).left ≫ f.left =
       f.left ≫ (((m : ℤ) • 𝟙 A) ≫ translation (η' s)).left := by
     simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
