@@ -544,6 +544,19 @@ private lemma hilbert90_funModule (U : OpenSubgroup Γ)
       ∀ g : Γ, F.val g = ((unitsModule Γ).funModule U.toSubgroup).ρ g n - n :=
   (hilbert90_unitsRep ((unitsModule Γ).shapiroZ1 U F)).elim (shapiro_H1 U F)
 
+/-- The difference between a function translated on the right by `γ` and the original function. -/
+private def rightDifference {Q A : Type*} [Group Q] [AddCommGroup A] (γ : Q) :
+    (Q → A) →ₗ[ℤ] Q → A :=
+  funLeft ℤ A (fun q ↦ q * γ) - 1
+
+/-- The sum of a right difference vanishes, since right translation permutes the summands. -/
+private lemma sum_rightDifference {Q A : Type*} [Group Q] [Fintype Q] [AddCommGroup A]
+    (γ : Q) (F : Q → A) : ∑ q, rightDifference (A := A) γ F q = 0 := by
+  change ∑ q, (F (q * γ) - F q) = 0
+  have h_translate : ∑ q, F (q * γ) = ∑ q, F q :=
+    Equiv.sum_comp (Equiv.mulRight γ) F
+  rw [Finset.sum_sub_distrib, h_translate, sub_self]
+
 /-- The classes that vanish on the kernel of a character are symbols. Let `Γ` be the profinite
 Galois group of the extension `Ω/K` (`IsProGalois`), and `H²(Γ, Ωˣ)` the continuous cohomology of
 `Ωˣ`, written additively. Let `χ : Γ → ℚ/ℤ` be a continuous character with kernel `U`, an open
@@ -568,10 +581,7 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
   obtain ⟨γ, carry_step⟩ := exists_characterCarry_step f (kerLift_injective _)
   let M : DiscreteModule ℤ Γ := unitsModule Γ
   let N : DiscreteModule ℤ Γ := M.funModule U.toSubgroup
-  -- `D F q = F (q * γ) - F q`
-  let D : (Γ ⧸ U.toSubgroup → M) →ₗ[ℤ] Γ ⧸ U.toSubgroup → M := funLeft ℤ M (fun q ↦ q * γ) - 1
-  have sum_shift (F : Γ ⧸ U.toSubgroup → M) : ∑ q, F (q * γ) = ∑ q, F q :=
-    (mulRight_bijective γ).sum_comp F
+  let D := rightDifference (A := M.V) γ
   obtain ⟨z, rfl⟩ : ∃ z : Z2 M.ρ, ⟦z⟧ = x := Quot.exists_rep x
   -- The cocycle `z` dies on `U`, so with values in the functions it is the coboundary of some `a`.
   obtain ⟨a, a_cont : Continuous a,
@@ -582,7 +592,7 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
     funext q
     have hD_ha : D (fun _ ↦ z.val (g, l)) q = D (N.ρ g (a l) - a (g * l) + a g) q := by rw [ha g l]
     linear_combination (norm :=
-      (simp [N, D, smul_eq, mul_assoc, sub_eq_zero]
+      (simp [N, D, rightDifference, smul_eq, mul_assoc, sub_eq_zero]
        abel)) hD_ha
   -- Hilbert 90 for `U`, with Shapiro's lemma.
   obtain ⟨ε, hε : ∀ g : Γ, D (a g) = N.ρ g ε - ε⟩ :=
@@ -590,7 +600,7 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
   -- The sum of `D (a g)` is zero, so the sum of `ε` is invariant: it comes from `Kˣ`.
   have sum_invariant : M.sum U ε ∈ M.H0 := fun g : Γ ↦ by
     rw [← (M.sum U).isIntertwining, ← sub_eq_zero, ← map_sub, ← hε]
-    simp [D, sum_shift, sum]
+    simpa [sum, D] using sum_rightDifference γ (a g)
   obtain ⟨w, hw⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨M.sum U ε, sum_invariant⟩
   -- `z` differs from the cocycle of the symbol of `M.sum U ε` by the coboundary of
   -- `g ↦ a g γ - g (s g)`.
@@ -601,8 +611,8 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
   -- Sum `hε l` against `c g`; summing by parts on the left, only `q = g⁻¹` and `q = 1` survive.
   have h_parts : ∑ q, c g q • D (a l) q = a l (g⁻¹ • γ) - a l γ := by
     linear_combination (norm :=
-      simp [D, c, smul_eq, carry_step, smul_sub, mul_eq_one_iff_inv_eq, sub_smul])
-      sum_shift (c g • a l)
+      simp [D, rightDifference, c, smul_eq, carry_step, smul_sub, mul_eq_one_iff_inv_eq, sub_smul])
+      Equiv.sum_comp (Equiv.mulRight γ) (c g • a l)
   -- On the right, translate by `q ↦ l * q`.
   have h_translate : ∑ q, c g q • N.ρ l ε q = M.ρ l (c g l • M.sum U ε - s l + s (g * l)) := by
     rw [← (mulLeft_bijective (l : Γ ⧸ U.toSubgroup)).sum_comp]
@@ -641,10 +651,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
   obtain ⟨γ, carry_step⟩ := exists_characterCarry_step f (kerLift_injective _)
   let M : DiscreteModule ℤ Γ := unitsModule Γ
   let N : DiscreteModule ℤ Γ := M.funModule U.toSubgroup
-  -- `D F q = F (q * γ) - F q`
-  let D : (Γ ⧸ U.toSubgroup → M) →ₗ[ℤ] Γ ⧸ U.toSubgroup → M := funLeft ℤ M (fun q ↦ q * γ) - 1
-  have sum_shift (F : Γ ⧸ U.toSubgroup → M) : ∑ q, F (q * γ) = ∑ q, F q :=
-    (mulRight_bijective γ).sum_comp F
+  let D := rightDifference (A := M.V) γ
   have carry_cocycle (p q r : Γ ⧸ U.toSubgroup) :
       c p (q * r) = c p q - (c q r - c (p * q) r) :=
     carry_mul_right (kerLift (toHom χ)) p q r
@@ -670,7 +677,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
     have hD_hη : D (z g) q = D (N.ρ g η - η) q := by rw [hη g]
     -- The difference of the carry in `z g` gives exactly the two translated point masses.
     linear_combination (norm :=
-      (simp [z, N, D, c, δ, Pi.single_apply, smul_eq, mul_assoc, apply_ite (M.ρ g),
+      (simp [z, N, D, rightDifference, c, δ, Pi.single_apply, smul_eq, mul_assoc, apply_ite (M.ρ g),
         hw_fixed, sub_smul]
        abel)) hD_hη - (carry_step g (g⁻¹ • q)) • w.val
   obtain ⟨y, hy⟩ : ∃ y : ↥(M.restrictTo U.toSubgroup).H0,
@@ -680,7 +687,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
   refine ⟨y, ?_⟩
   change M.sum U (fun q ↦ M.ρ q.out y) = w.val
   rw [hy]
-  simp [D, δ, sum_shift, sum]
+  simp [sum, D, δ, Finset.sum_sub_distrib, sum_rightDifference]
 
 /-- Let `χ : Γ → ℚ/ℤ` be a continuous character and `U` its kernel, an open subgroup of `Γ`. A class
 in `H²(Γ, Ωˣ)` dies on `U` exactly when it is a symbol `(χ, w)` with `w` in `Kˣ`; and for a
