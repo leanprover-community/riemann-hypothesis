@@ -488,8 +488,7 @@ lemma exists_sum_choiceFn_eq_integral {o : D.CarrierIndex → ℤ} (ho : IsPosFi
   have h_seesaw (r : D.RowChoice) (g : New.G D.E (D.signsW j))
       (x : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)) :
       θ₁ g x * θ₂ r x = ∑ Λ, f Λ * θ (Λ, r) g x := by
-    simp only [θ₁, θ₂, θ]
-    rw [← modKernel_sum_right, ← h_fourier, mul_one]
+    simp only [θ₁, θ₂, θ, ← modKernel_sum_right, ← h_fourier, mul_one]
     simp only [← modKernelBilin_apply, map_sum, map_smul, LinearMap.sum_apply,
       LinearMap.smul_apply, smul_eq_mul]
   -- The products of `φ` with the kernels are rapidly decreasing of level `ϖ²`.
