@@ -63,12 +63,16 @@ def vectorKernel (g : G E O.signs) (h : Gf E n) : WeylIndex n O.columnCount → 
 /-- For every coordinate vector `ζ` of the representation of weight `(O.columnCount, O.detExp)`, the
 Gram pairing `⟨ζ, θ_W(g, h)⟩` is the theta kernel `New.pairTheta` of `O.fockDatum (star ζ)` at
 `(g, 1, h)`. -/
+/-- `weylGramOver` over `WeylIndex n O.columnCount` has invertible determinant. -/
+private lemma isUnit_det_weylGramOver_columnCount :
+    IsUnit (weylGramOver : Matrix (WeylIndex n O.columnCount)
+      (WeylIndex n O.columnCount) ℂ).det :=
+  (isUnit_iff_isUnit_det _).1 weylGramOver_posDef.isUnit
+
 lemma gramForm_vectorKernel (g : G E O.signs) (h : Gf E n) (ζ : WeylIndex n O.columnCount → ℂ) :
     gramForm ζ (O.vectorKernel g h) =
       pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ζ)) (g, 1, h) := by
-  have isUnit_det_gram : IsUnit (weylGramOver : Matrix (WeylIndex n O.columnCount)
-    (WeylIndex n O.columnCount) ℂ).det :=
-    (isUnit_iff_isUnit_det _).1 weylGramOver_posDef.isUnit
+  have isUnit_det_gram := isUnit_det_weylGramOver_columnCount (n := n) (O := O)
   calc gramForm ζ (O.vectorKernel g h)
       = conj (∑ i : WeylIndex n O.columnCount, ζ i * O.conjKernel g h (Pi.single i 1)) := by
         simp [gramForm_apply, vectorKernel, mul_nonsing_inv _ isUnit_det_gram, dotProduct]
