@@ -148,6 +148,8 @@ finite, killed by `n`, fixed by `Q` and on which `ρ z - m` is injective. Let `P
 subgroup each of whose elements `g` has a power `g ^ l ^ i` in `Q`. If `p` holds for the modules
 that are also killed by `l` and fixed by `P`, and is stable under extensions, then it always
 holds. -/
+/-- Induction principle by dévissage along `n = l ^ j` for `FiniteKilledFixedInj`
+discrete modules, reducing to base modules and short exact extensions. -/
 @[elab_as_elim]
 lemma devissage_induction {l n : ℕ} [hl : Fact l.Prime] {z : G} {m j : ℕ} (hn : l ^ j = n)
     (P Q : Subgroup G) [P.Normal]
