@@ -304,6 +304,24 @@ lemma IsSectionLift.exists_eq_smul {Ψ : L.H0 R → L'.H0 R'} [AddObj X']
   have h_lands : LandsIn t ((L'.mul (L.pull f).inv).opens (i, a)) := by tauto
   simp [hconst, hΦ s i a B t hi ha, hΨ s i a B t hi ha, hc (i, a) B t h_lands, mul_assoc]
 
+/-- Compare pulled-back evaluations of two sections `s` and `s'` along `f` after
+multiplying by the frame entry `u (a, i)` when `Φ s = Φ s'`. -/
+private lemma mul_pullback_eq_of_lift_eq
+    {R R' : Type} [CommRing R] [CommRing R']
+    {X : Over (Spec (CommRingCat.of R))} {X' : Over (Spec (CommRingCat.of R'))}
+    {ι κ : Type} {L' : LineBundle X'.left κ} {L : LineBundle X.left ι}
+    {f : X'.left ⟶ X.left} {Φ : L.H0 R → L'.H0 R'}
+    {u : κ × ι → PointFn X'.left}
+    (hΦ_eq : ∀ (s : L.H0 R) (i : κ) (a : ι) (B : CommRingCat) (t : Spec B ⟶ X'.left),
+      LandsIn t (L'.opens i) → LandsIn (t ≫ f) (L.opens a) →
+      (Φ s).val i B t = u (i, a) B t * s.val a B (t ≫ f))
+    {s s' : L.H0 R} (h_eq : Φ s = Φ s') (a : κ) (i : ι)
+    {A : AlgebraicGeometry.CommRingCat} (t : AlgebraicGeometry.Spec A ⟶ X'.left)
+    (hti : AlgebraicGeometry.Scheme.Hom.LandsIn t (L'.opens a))
+    (hta : AlgebraicGeometry.Scheme.Hom.LandsIn (t ≫ f) (L.opens i)) :
+    u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by
+  rw [← hΦ_eq s a i A t hti hta, ← hΦ_eq s' a i A t hti hta, h_eq]
+
 /-- A lift along a quasi-compact, scheme-theoretically dominant morphism `f` is injective: a section
 is determined by its pull-back along `f`. -/
 lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
@@ -314,8 +332,7 @@ lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
   -- as `f` is dominant it suffices to compare the pull-backs of `s` and `s'` along `f`;
   -- these agree after multiplication by the unit `u`
   refine H0_ext fun {i} h₁ h₂ ↦ h₁.ext_of_dominant f h₂ L' fun a A t hti hta ↦ ?_
-  have h_pull : u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by
-    rw [← hΦ_eq s a i A t hta hti, ← hΦ_eq s' a i A t hta hti, h_eq]
+  have h_pull := mul_pullback_eq_of_lift_eq hΦ_eq h_eq a i t hti hta
   exact (hu_unit (a, i) A t (by tauto)).mul_right_inj.mp h_pull
 
 end SectionLifts
