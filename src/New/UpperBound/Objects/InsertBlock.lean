@@ -120,9 +120,12 @@ lemma IsSeparated.subset {ι : Type} {X : CentreSystem ι} {h : ℕ} (hX : X.IsS
 
 variable {ι : Type} [DecidableEq ι] {X : CentreSystem ι} {h : ℕ} {B : Finset ι} {c : ι} {y : ℤ}
 
+/-- Inserting `c` into `B` replaces `X.entries B` with the union of `X.entries B`
+and `X.block c`. -/
 lemma entries_insert : X.entries (insert c B) = X.entries B ∪ X.block c := by
   rw [entries, entries, biUnion_insert, union_comm (X.block c), union_assoc]
 
+/-- When `c ∉ B`, inserting `c` into `B` adds `X.length c` to `X.rank B`. -/
 lemma rank_insert (hcB : c ∉ B) : X.rank (insert c B) = X.rank B + X.length c := by
   rw [rank, rank, sum_insert hcB, add_comm (X.length c), add_assoc]
 
