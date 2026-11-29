@@ -2,6 +2,7 @@ module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
+import TauCeti.RingTheory.MvPowerSeries.Rename
 public import Lib.CM.FormalGroup.FormalParameter
 import Lib.General.Algebra.SeriesBounds
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -110,15 +111,13 @@ lemma coeff_subst_mul_subst (g h : ℂ_[p]⟦X⟧) (m n : ℕ) :
     MvPowerSeries.coeff (.single 0 m + .single 1 n)
       (g.subst (linearSeries ![1, 0]) * h.subst (linearSeries ![0, 1])) =
       coeff m g * coeff n h := by
-  rw [MvPowerSeries.coeff_mul, Finset.sum_eq_single_of_mem (.single 0 m, .single 1 n) (by simp)]
-  · simp [coeff_subst_linearSeries, factorial_ne_zero]
-  · -- In any other term `z₁` occurs in the first factor or `z₀` in the second.
-    rintro ⟨a, b⟩ h_mem h_ne
-    have h_add : a 0 + b 0 = m ∧ a 1 + b 1 = n := by simpa [Finsupp.ext_iff] using h_mem
-    have h_not : ¬(a 0 = m ∧ a 1 = 0 ∧ b 0 = 0 ∧ b 1 = n) := by simpa [Finsupp.ext_iff] using h_ne
-    obtain ha | hb : a 1 ≠ 0 ∨ b 0 ≠ 0 := by omega
-    · simp [coeff_subst_linearSeries, ha]
-    · simp [coeff_subst_linearSeries, hb]
+  -- Substitution into a single coordinate is a renaming of the univariate series.
+  let coordinate (i : Fin 2) : Unit ↪ Fin 2 := ⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩
+  simpa [Finsupp.embDomain_single, MvPowerSeries.rename_eq_subst, PowerSeries.subst, coordinate,
+    Function.comp_def, linearSeries, Fin.sum_univ_two, ← PowerSeries.coeff_coeToMvPowerSeries] using
+    MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename
+      (e₁ := coordinate 0) (e₂ := coordinate 1) g h
+      (fun _ _ ↦ show (0 : Fin 2) ≠ 1 by decide) (Finsupp.single () m) (Finsupp.single () n)
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) [PadicPlace p]
