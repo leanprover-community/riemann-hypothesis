@@ -164,6 +164,8 @@ end FiniteField
 variable {E n ι : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
   {w : ι → FinPlace E} [Fintype ι]
 
+/-- An element `k` of `stdLevel E n` lies in `levelOf w ⊥` iff its reduction family
+is `1`. -/
 omit [Fintype ι] in
 lemma coe_mem_levelOf_bot {k : stdLevel E n} :
     k.val ∈ levelOf w ⊥ ↔ stdLevel.reduceFamily w k = 1 := by
