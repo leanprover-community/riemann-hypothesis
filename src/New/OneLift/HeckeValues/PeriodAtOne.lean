@@ -215,8 +215,8 @@ lemma stdLevel_le_rightStabilizer_detKernel
       fun y : Matrix n n 𝔪.ResidueRing ↦ 𝔪.charOfTamePart ψ y.det := by
     ext y
     simp [hα.apply_det_eq_charOfTamePart hψ ⟨k, hk⟩, ← map_mul, ← det_mul]
-  simp only [detKernel, modKernelStdSpace]
-  rw [modKernel_mul_stdLevel_right (k := ⟨k, hk⟩), h_datum]
+  simp only [detKernel, modKernelStdSpace,
+    modKernel_mul_stdLevel_right (k := ⟨k, hk⟩), h_datum]
 
 /-- Let `α` have weight `-c` and tame part `ψ` trivial outside the primes of `𝔪`, and let the primes
 of `𝔪'` be those of `𝔪` and one new split prime `v`. Translate the datum of `χ ∘ det` modulo `𝔪`,
