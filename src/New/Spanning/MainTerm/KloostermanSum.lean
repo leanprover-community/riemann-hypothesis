@@ -220,21 +220,6 @@ lemma PlaceData.tsum_extendedBesselChar_mul_star_extendedBesselChar {F : PlaceDa
     rw [ite_eq_left h_cond, extendedBesselChar_eq_of_inv_mul_mem h_left,
       extendedBesselChar_eq_of_inv_mul_mem h_right]
 
-/-- On `T.G`, the translated Bessel product is constant on cosets of `F.congruenceSubgroup`
-when `s⁻¹ * a.out * b.out⁻¹ ∈ F.congruenceSubgroup` and `s` lies in the level-1 unitary group. -/
-private lemma coset_integrand_eq_extendedBesselChar_mul
-    [hF : P.IsLargeLatticeData F] (x : T.G) {s : T.G}
-    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
-    {Z : F.IntermediateGroup} {a b : Z.Cosets}
-    (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup)
-    (y : T.G) :
-    extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) *
-        star (extendedBesselChar F.levelUnit (x⁻¹ * y)) =
-      extendedBesselChar F.levelUnit ((y : T.G ⧸ F.congruenceSubgroup).out * s⁻¹) *
-        star (extendedBesselChar F.levelUnit (x⁻¹ * (y : T.G ⧸ F.congruenceSubgroup).out)) := by
-  let z : T.G := (y : T.G ⧸ F.congruenceSubgroup).out
-  have hz : y⁻¹ * z ∈ F.congruenceSubgroup := inv_mul_out_coe_mem _ y
-  have h_first : (y * (b.out : T.G) * (a.out : T.G)⁻¹)⁻¹ * (z * s⁻¹) ∈ F.congruenceSubgroup := by
     simpa [mul_assoc] using conj_mem_unitaryLevel hs (mul_mem hab hz)
   have h_second : (x⁻¹ * y)⁻¹ * (x⁻¹ * z) ∈ F.congruenceSubgroup := by simpa [mul_assoc] using hz
   rw [← extendedBesselChar_eq_of_inv_mul_mem h_first,
@@ -254,8 +239,22 @@ points, and `a`, `b` cosets of `K(M)` in `Z` whose representatives satisfy `a b�
 be the Bessel vector of `Z`, with coordinates `W_a(y) = χ(y a⁻¹)` for the finite Bessel function
 `χ = extendedBesselChar F.levelUnit`. Then `∫ W_a(y) conj W_b(x⁻¹ y) dμ(y)` is `μ(K(M))` times the
 Kloosterman sum of `x` at `s`. -/
-theorem IntegralPlace.IsLargeLatticeData.besselOrbitalIntegral_besselVector_apply
-    [hF : P.IsLargeLatticeData F] (Z : F.IntermediateGroup) (x : T.G) {s : T.G} {a b : Z.Cosets}
+
+/-- On `T.G`, the translated Bessel product is constant on cosets of `F.congruenceSubgroup`
+when `s⁻¹ * a.out * b.out⁻¹ ∈ F.congruenceSubgroup` and `s` lies in the level-1 unitary group. -/
+private lemma coset_integrand_eq_extendedBesselChar_mul
+    [hF : P.IsLargeLatticeData F] (x : T.G) {s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
+    {Z : F.IntermediateGroup} {a b : Z.Cosets}
+    (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup)
+    (y : T.G) :
+    extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) *
+        star (extendedBesselChar F.levelUnit (x⁻¹ * y)) =
+      extendedBesselChar F.levelUnit ((y : T.G ⧸ F.congruenceSubgroup).out * s⁻¹) *
+        star (extendedBesselChar F.levelUnit (x⁻¹ * (y : T.G ⧸ F.congruenceSubgroup).out)) := by
+  let z : T.G := (y : T.G ⧸ F.congruenceSubgroup).out
+  have hz : y⁻¹ * z ∈ F.congruenceSubgroup := inv_mul_out_coe_mem _ y
+
     (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup) :
     besselOrbitalIntegral F.groupMeasure Z.besselVector x (a, b) =
       F.groupMeasure.real F.congruenceSubgroup • F.kloostermanSum x s := by
