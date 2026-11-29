@@ -387,6 +387,7 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   let P : Type _ := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))
   let θ : MatrixPoly {a // a ≠ x} R →ₐ[R] P :=
     aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
+  -- Evaluate `θ` at degree `0` in `T` by induction on `MvPolynomial` structure.
   have hθ (p : MatrixPoly {a // a ≠ x} R) : (θ p).coeff 0 = .C p := by
     induction p using MvPolynomial.induction_on with
     | C r => simp [P, θ, Polynomial.algebraMap_apply]
