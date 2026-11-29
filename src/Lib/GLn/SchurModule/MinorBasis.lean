@@ -361,6 +361,23 @@ private lemma columnOrder_lt_of_forall_add_ite_eq {γ n : ℕ →₀ ℕ} {i : �
 variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
   {c : m → Φ} {x : m} {l : Φ × ℕ →₀ ℕ} {f : MatrixPoly m R}
 
+/-- Evaluating the column-shift map in `Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))`
+at `0` recovers the constant polynomial `.C p` for every `p`. -/
+private lemma coeff_zero_aeval_shift {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
+    {c : m → Φ} {x : m} (i : ℕ)
+    (p : MatrixPoly {a // a ≠ x} R) :
+    (aeval (R := R) (A := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)))
+      (fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2)))
+      p).coeff 0 = .C p := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp [Polynomial.algebraMap_apply]
+  | add p q hp hq => rw [map_add, Polynomial.coeff_add, hp, hq, map_add]
+  | mul_X p y hp =>
+    have h_X : ((aeval (R := R) (A := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)))
+        (fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2)))
+        (X y)).coeff 0) = .C (X y) := by simp
+    rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
+
 /-- Let `f` be a Borel semi-invariant of weight `l` for the row colouring `c` (`f ∈ nabla R c l`),
 and let `γ` be the leading exponent of `f` in the variables `X (x, i)` of the row `x`, for the order
 `columnOrder` (which compares the highest column first). Then `γ i ≤ l (c x, i) - l (c x, i + 1)`
@@ -387,13 +404,8 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   let P : Type _ := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))
   let θ : MatrixPoly {a // a ≠ x} R →ₐ[R] P :=
     aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
-  have hθ (p : MatrixPoly {a // a ≠ x} R) : (θ p).coeff 0 = .C p := by
-    induction p using MvPolynomial.induction_on with
-    | C r => simp [P, θ, Polynomial.algebraMap_apply]
-    | add p q hp hq => rw [map_add, Polynomial.coeff_add, hp, hq, map_add]
-    | mul_X p y hp =>
-      have h_X : (θ (X y)).coeff 0 = .C (X y) := by simp [P, θ]
-      rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
+  have hθ (p : MatrixPoly {a // a ≠ x} R) : (θ p).coeff 0 = .C p :=
+    coeff_zero_aeval_shift i p
   -- `Ψ` does the same in row `x`, at `v = 0` and `v' = X i * X (i + 1)`.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P :=
     (aevalTower ((mapAlgHom θ).comp
