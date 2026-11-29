@@ -404,10 +404,11 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 
 /-- In a finite abelian group `H` of odd cardinality, doubling `s ↦ 2 • s` is
 surjective. -/
-private lemma surjective_two_nsmul_of_odd_card {H : Type*} [AddCommGroup H]
-    [Fintype H] (h_odd : Odd (Fintype.card H)) :
+private lemma surjective_two_nsmul_of_odd_card [Finite H] (h_odd : Odd (card H)) :
     Function.Surjective fun s : H ↦ 2 • s := by
-  exact h_odd.coprime_two_right.nsmul_right_bijective.surjective
+  haveI : Fintype H := Fintype.ofFinite H
+  simpa only [Fintype.card_eq_nat_card, card_eq_natsCard] using
+    h_odd.coprime_two_right.nsmul_right_bijective.surjective
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
