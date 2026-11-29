@@ -242,6 +242,8 @@ def detCocycle : abCoker (boundary (jouanolouRel f) d) ⟶ hodgeCoeff :=
       simpa [boundary, sum_app_apply, -NatTrans.app_sum, ← smul_assoc, sum_smul, reindexWitness]
         using congrArg (· • ω.app c (.of v)) h_sum
 
+/-- `abCoker.π (boundary (jouanolouRel f) d) ≫ detCocycle f ω =
+detCochain ω`. -/
 @[simp]
 lemma pi_comp_detCocycle :
     abCoker.π (boundary (jouanolouRel f) d) ≫ detCocycle f ω = detCochain ω :=
@@ -909,6 +911,7 @@ lemma HodgeH.map_comp {N : CommAlg k ⥤ AddCommGrpCat} {N' M : AbFunctor (CommA
     (β : N' ⟶ N) (x : HodgeH (k := k) N d) :
     x.map (α ≫ β) = (x.map β).map α := .symm (H.map_comp ..).symm
 
+/-- `ξ.map (N' := N) 0 = 0` for any `N : AbFunctor (CommAlg k)`. -/
 @[simp]
 lemma HodgeH.map_zero {N : AbFunctor (CommAlg k)} : ξ.map (N' := N) 0 = 0 :=
   ((H.mapHom ..).flip ξ).map_zero
