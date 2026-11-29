@@ -112,14 +112,13 @@ lemma norm_le_two_of_norm_sub_one_le {z : USign s} (hz : ‖z.val.val - 1‖ ≤
 within distance `4 δ` of it. -/
 lemma norm_mul_inv_sub_one_le {z z' : USign s} {δ : ℝ} (hδ : δ ≤ 1) (hz : ‖z.val.val - 1‖ ≤ δ)
     (hz' : ‖z'.val.val - 1‖ ≤ δ) : ‖(z' * z⁻¹).val.val - 1‖ ≤ 4 * δ := by
+  -- Factor `(z' * z⁻¹).val.val - 1` as `((z'.val.val - 1) - (z.val.val - 1)) * z⁻¹.val.val`.
   have h_factor : (z' * z⁻¹).val.val - 1 =
       ((z'.val.val - 1) - (z.val.val - 1)) * z⁻¹.val.val := by simp [sub_mul]
   have h_inv : ‖z⁻¹.val.val‖ ≤ 2 :=
     (U.norm_inv z).trans_le (norm_le_two_of_norm_sub_one_le (hz.trans hδ))
-  calc ‖(z' * z⁻¹).val.val - 1‖ ≤ (δ + δ) * 2 := by
-        rw [h_factor]
-        exact norm_mul_le_of_le (norm_sub_le_of_le hz' hz) h_inv
-    _ = 4 * δ := by ring
+  rw [h_factor]
+  exact (norm_mul_le_of_le (norm_sub_le_of_le hz' hz) h_inv).trans_eq (by ring)
 
 variable (E s) in
 /-- The box of the points whose real components are within distance `δ` of the identity and whose
