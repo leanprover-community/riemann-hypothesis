@@ -104,8 +104,8 @@ theorem trace_eq_of_isCuspidalAt (hE : Even (Core.numInfPlaces E)) (hn : 2 ≤ c
   have : Module.Finite ℂ (levelSpace (V'.formRep (typeKernel l s')) K'.toSubgroup) :=
     V'.finite_levelSpace (isCuspKernel_typeKernel h_gap') K'
   refine trace_eq_of_trace_cutLevel_eq hv h_max i V.inner_formRep V'.inner_formRep ha h_int
-    (fun j m S S' hS hS' ↦ ?_) hT hT'
-  refine trace_comparison hE hn V V' h_gap h_gap' (w' := v) hw ?_ (fun g hg ↦ ?_) hS hS'
+    (fun j m S S' hS hS' ↦
+      trace_comparison hE hn V V' h_gap h_gap' (w' := v) hw ?_ (fun g hg ↦ ?_) hS hS') hT hT'
   · -- Cuspidality at `w` survives the cut at `v` and convolution on the left.
     obtain ⟨h_ne, h_star_ne⟩ : v ≠ w ∧ star v ≠ w := not_or.1 hv_ne
     rw [pow_succ a, mapDomain_mul, ← mul_assoc]
