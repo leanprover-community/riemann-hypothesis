@@ -82,8 +82,10 @@ lemma hookNumber_pos : 0 < hookNumber κ N := by
   simpa only [hookNumber, h_star] using fockPairing_star_self_pos h_ne
 
 @[simp]
+/-- `hookNumber κ N` is nonzero. -/
 lemma hookNumber_ne_zero : hookNumber κ N ≠ 0 := hookNumber_pos.ne'
 
+/-- The product of `(a i)!` over `s` is at most `(∑ i ∈ s, a i)!`. -/
 lemma prod_factorial_le_factorial_sum {ι : Type} (s : Finset ι) (a : ι → ℕ) :
     ∏ i ∈ s, (a i)! ≤ (∑ i ∈ s, a i)! :=
   le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum s a)
@@ -233,6 +235,8 @@ section
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)]
 
+/-- Applying `MvPolynomial.map φ` to `weylKernel n κ y` equals
+`weylKernel n κ (φ ∘ y)`. -/
 lemma map_weylKernel : MvPolynomial.map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y) := by
   simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul']
 
@@ -287,6 +291,8 @@ lemma eval_toPoly : MvPolynomial.eval y (toPoly n κ ξ) = weylEval n κ y ⬝�
   simp [toPoly, mul_comm, linearCombination_apply, dotProduct, weylEval]
 
 omit [(τ : Φ) → DecidableEq (n τ)] in
+/-- Applying `nablaCombination κ` to `weylGramOver *ᵥ ξ` equals
+`toPoly n κ ξ`. -/
 lemma nablaCombination_weylGramOver_mulVec :
     nablaCombination κ (weylGramOver *ᵥ ξ) = toPoly n κ ξ := rfl
 
@@ -330,6 +336,8 @@ lemma rowSubst_weylKernel_permArray (hg_tri : ∀ τ : Φ, (g τ)ᵀ.BlockTriang
     exact prod_congr rfl fun τ _ ↦ prod_congr rfl fun a _ ↦ ite_eq_right_iff.2 fun h ↦ by simp [h]
 
 omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- Given equivalences `ι τ : n τ ⊕ Unit ≃ n' τ`, `rankAt n' τ` equals
+`rankAt n τ + 1`. -/
 lemma rankAt_eq_succ (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ n' τ) (τ : Φ) : rankAt n' τ = rankAt n τ + 1 := by
   simp [← card_congr (ι τ)]
 
@@ -399,6 +407,8 @@ lemma GL.weylGram_eq_submatrix {Ψ : Type} [Fintype Ψ] [DecidableEq Ψ] (κ : �
 
 omit [∀ τ : Φ, DecidableEq (n τ)] in
 @[simp]
+/-- Applying `MvPolynomial.map φ` to `toPoly n κ ξ` equals
+`toPoly n κ (φ ∘ ξ)`. -/
 lemma map_toPoly : MvPolynomial.map φ (toPoly n κ ξ) = toPoly n κ (φ ∘ ξ) := by
   simp [toPoly, ← C_mul', linearCombination_apply, mulVec, dotProduct]
 
