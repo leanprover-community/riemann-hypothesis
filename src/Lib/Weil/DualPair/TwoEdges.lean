@@ -155,12 +155,17 @@ lemma homHeisenbergOp_arrowProduct (w : Matrix ι' ι (𝔸 E)) (w' : Matrix ι'
 /-- The finite Heisenberg operator of `y` on the joined datum acts on `f'` by the second block of
 `y` and on `f` by `normNegOne` (the fixed unit u of Ô with ūu = −1) times the conjugate transpose of
 the first block. The scalar is `stdLattice.semichar` of the first block, squared. -/
+/-- Maps `y : ι' × ι → 𝔸f E` to its flipped first-block finite adelic vector
+scaled by `normNegOne` and conjugated. -/
+private abbrev flipConjNormVec (y : ι' × ι → 𝔸f E) : ι' × ι → 𝔸f E :=
+  fun q : ι' × ι ↦ ((normNegOne : (Ô E)ˣ) : 𝔸f E) * star (y (Sum.inl q.2, q.1))
+
 lemma finHeisenbergOp_arrowProduct (y : (ι ⊕ ι'') × ι' → 𝔸f E) :
     finHeisenbergOp (V'.hom (flipSum V V'')) y (arrowProduct f f') =
       stdLattice.semichar (fun q : ι' × ι ↦ y (Sum.inl q.2, q.1)) ^ 2 •
         arrowProduct
           (finHeisenbergOp (V.hom V')
-            (fun q : ι' × ι ↦ ((normNegOne : (Ô E)ˣ) : 𝔸f E) * star (y (Sum.inl q.2, q.1))) f)
+            (flipConjNormVec y) f)
           (finHeisenbergOp (V'.hom V'') (fun q : ι'' × ι' ↦ y (Sum.inr q.1, q.2)) f') := by
   -- `stdLattice.semichar y` is an additive character at a multiple of the norm form `y* y`, the sum
   -- over the two blocks. The flip changes the sign of the first block; the square corrects it.
@@ -180,7 +185,7 @@ lemma finHeisenbergOp_arrowProduct (y : (ι ⊕ ι'') × ι' → 𝔸f E) :
     ← mul_smul]
   have h_vec : (flipCoords star_normNegOne_mul_self rfl (t := ε) (s := ε')).φ
       (finVec y ∘ (Equiv.sumProdDistrib ι ι'' ι').symm ∘ Sum.inl) =
-      finVec (fun q : ι' × ι ↦ ((normNegOne : (Ô E)ˣ) : 𝔸f E) * star (y (Sum.inl q.2, q.1))) :=
+      finVec (flipConjNormVec y) :=
     CoordChange.apply_finVec _ (fun q : ι × ι' ↦ y (Sum.inl q.1, q.2))
   rw [h_vec, h_scalar]
   rfl -- The second-block vectors agree by the definition of `finVec`.
@@ -246,7 +251,7 @@ lemma range_arrowTensor : arrowTensor.range = (V'.hom (flipSum V V'')).finitePar
           (stdLattice.semichar fun q : ι' × ι ↦ z (Sum.inl q.2, q.1)) ^ 2 •
             arrowProduct
               ((V.hom V').finHeisenbergOp
-                (fun q : ι' × ι ↦ ((normNegOne : (Ô E)ˣ) : 𝔸f E) * star (z (Sum.inl q.2, q.1)))
+                (flipConjNormVec z)
                 (V.hom V').vacElem)
               ((V'.hom V'').finHeisenbergOp (fun q : ι'' × ι' ↦ z (Sum.inr q.1, q.2))
                 (V'.hom V'').vacElem)) by
