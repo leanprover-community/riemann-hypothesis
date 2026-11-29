@@ -63,11 +63,20 @@ noncomputable section
 /-- Suppose that for every `y` in `C`, the point `γ • y` lies in `C` exactly when `γ` lies in `S`,
 and let `D` be the union of the translates of `C`. Then `(q, y) ↦ q.out • y` is a bijection from the
 pairs of a left coset of `S` and a point of `C` onto `D`. -/
+/-- For `q : Λ ⧸ S` and `y : C`, builds the subtype element of `D` given by
+`q.out • (y : Y)`. -/
+private lemma smul_out_mem_union {Λ Y : Type*} [Group Λ] [MulAction Λ Y]
+    {S : Subgroup Λ} {C D : Set Y}
+    (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C)
+    (q : Λ ⧸ S) (y : C) : q.out • (y : Y) ∈ D := by
+  exact (hD _).2 ⟨q.out⁻¹, by simp⟩
+
 lemma New.exists_equiv_quotient_prod_block {Λ Y : Type*} [Group Λ] [MulAction Λ Y] {S : Subgroup Λ}
     {C D : Set Y} (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ γ ∈ S)
     (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) :
     ∃ e : (Λ ⧸ S) × C ≃ D, ∀ (q : Λ ⧸ S) (y : C), (e (q, y) : Y) = q.out • (y : Y) := by
-  let f (p : (Λ ⧸ S) × C) : D := ⟨p.1.out • (p.2 : Y), (hD _).2 ⟨p.1.out⁻¹, by simp⟩⟩
+  let f (p : (Λ ⧸ S) × C) : D :=
+    ⟨p.1.out • (p.2 : Y), smul_out_mem_union hD p.1 p.2⟩
   have f_inj : Function.Injective f := by
     rintro ⟨q, y⟩ ⟨q', y'⟩ h_eq
     have h_smul : q.out • (y : Y) = q'.out • (y' : Y) := congrArg Subtype.val h_eq
