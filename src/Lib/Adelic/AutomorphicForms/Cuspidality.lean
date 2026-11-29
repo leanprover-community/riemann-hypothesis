@@ -108,6 +108,7 @@ lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
 
+/-- Monotonicity of `IsIntBounded` with respect to the real bound `r ≤ t`. -/
 lemma Reduction.IsIntBounded.mono {r t : ℝ} {a : Matrix n n (𝔸 E)} (ha : IsIntBounded r a)
     (h_le : r ≤ t) : IsIntBounded t a :=
   ⟨ha.1, fun w ↦ (ha.2 w).trans h_le⟩
