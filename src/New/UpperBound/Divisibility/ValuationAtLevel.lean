@@ -420,9 +420,9 @@ lemma liftInPairs_gluedDoubleLiftDatum (v : ∀ j : ℕ, (D.homX j).finitePart) 
           ρ (D.diagPointN (2 * i + 1))⁻¹ (D.liftAtN ϑ (2 * i) (v (2 * i)) (liftFn f) φ) := by
     have h := D.lift_schrodingerOpAt_comp ϑ (2 * i) (v (2 * i)) f
       (diagN (N := D.N) _ D.piNPlaces) 1 φ
-    simp only [inv_one, Units.val_one, Matrix.one_mul, map_one, div_one, one_apply_eq_self] at h
-    -- Rewriting with `h` matches its two sides argument by argument; `exact h` would compare the
-    -- two scalar multiples of forms through their values.
+    simp only [inv_one, Units.val_one, Matrix.one_mul, map_one,
+      div_one, one_apply_eq_self] at h
+    -- Rewriting with `h` matches its two sides argument by argument.
     rw [h, liftAtN_apply, ρ.inv_self_apply]
   let k₂ : GL (D.X (2 * i + 1 + 1)) (LocProd D.nonInducedPlaces) :=
     diagN (N := D.N) (D.InitIndex (2 * i + 1 + 1)) (D.nonInducedPlaces \ D.piNPlaces)
@@ -436,12 +436,12 @@ lemma liftInPairs_gluedDoubleLiftDatum (v : ∀ j : ℕ, (D.homX j).finitePart) 
             (D.liftAtN ϑ (2 * i + 1) (v (2 * i + 1))
               (liftFn f) (ρ (D.diagPointN (2 * i + 1)) ψ)) := by
     -- The matrix `diagN` for all of `Σ_N` is the one moved here times the one of `δ_{2i+2}`.
-    have h := D.lift_schrodingerOpAt_comp ϑ (2 * i + 1) (v (2 * i + 1)) f 1 k₂⁻¹ ψ
-    simp only [ρ, conjEmbedGL, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp,
-      MonoidHom.coe_ofClass, Function.comp_apply, map_inv,
-      diagN_eq_sdiff_mul (N := D.N) (P := D.nonInducedPlaces) D.piNPlaces, map_mul,
-      mul_inv_rev, MulAut.conj_apply, mul_inv_cancel_left, liftAtN_apply,
-      Representation.inv_self_apply, mul_apply_eq_comp, inv_inv, Units.val_one, Matrix.mul_one,
+    have h := D.lift_schrodingerOpAt_comp ϑ (2 * i) (v (2 * i)) f
+      (diagN (N := D.N) _ D.piNPlaces) 1 φ
+    simp only [inv_one, Units.val_one, Matrix.one_mul, map_one,
+      div_one, one_apply_eq_self] at h
+    -- Rewriting with `h` matches its two sides argument by argument.
+    rw [h, liftAtN_apply, ρ.inv_self_apply]
       map_one, div_inv_eq_mul, one_mul, inv_one, one_apply_eq_self, k₂] at h ⊢
     rw [h]
   -- The glued datum is a sum over `y` of tensors of the two kinds of data treated above.
