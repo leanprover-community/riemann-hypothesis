@@ -170,8 +170,9 @@ def localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w) :
 lemma coe_offAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
     (a : levelAlgebra (offRep hw ρ) K) (y : levelSpace ρ (cutLevel K w J)) :
     (offAction hw ρ hK hJ a y : M) = (offRep hw ρ).asAlgebraHom a y := by
+  -- Unfold `offAction` and `offRep` to rewrite the pushed-forward group algebra action.
   change ρ.asAlgebraHom (mapDomain (offPlace hw) (a : ℂ[Gf E n])) y = _
-  rw [asAlgebraHom_mapDomain]
+  exact asAlgebraHom_mapDomain
 
 /-- On the vectors of the cut level, `localAction` of `u` is the action of `u` at `w`. -/
 lemma coe_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
