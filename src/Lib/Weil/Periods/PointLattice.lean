@@ -334,8 +334,9 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
   let t : Fin s → 𝔸f E := (Bᴴ * J) *ᵥ z
   have ht : t ∈ intVectors (Ô E) (Fin s) := fun j ↦ by
     have h_col : B *ᵥ Pi.single j 1 ∈ Y.latticeMinus x := by
-      rw [mem_latticeMinus, Space.mem_lattice, mulVec_mulVec]
-      exact ⟨hB_int.mulVec (single_mem_intVectors j), (hB_span _).2 ⟨Pi.single j 1, rfl⟩⟩
+      simp only [mem_latticeMinus, Space.mem_lattice, mulVec_mulVec]
+      exact ⟨hB_int.mulVec (single_mem_intVectors j),
+        (hB_span _).2 ⟨Pi.single j 1, rfl⟩⟩
     simpa only [h_basis, Pi.star_single, star_one, single_one_dotProduct] using h _ h_col
   let w : ι → 𝔸f E := g.val *ᵥ Lᴴ *ᵥ t
   have hw : w ∈ V.lattice x := Space.mulVec_mem_lattice.2 (hL_int.conjTranspose.mulVec ht)
