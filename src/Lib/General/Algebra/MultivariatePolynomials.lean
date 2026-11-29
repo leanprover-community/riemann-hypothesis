@@ -134,8 +134,10 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
 /-- A submodule that contains the monomials occurring in `p` contains `p`. -/
 lemma New.mem_of_forall_monomial_mem {K ι : Type} [Field K] {N : Submodule K (MvPolynomial ι K)}
     {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
+  -- Expand `p` as a sum of scaled monomials over its support and close each term.
   rw [p.as_sum]
-  exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
+  refine N.sum_mem fun α hα ↦ ?_
+  simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
 
 /-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
 lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
