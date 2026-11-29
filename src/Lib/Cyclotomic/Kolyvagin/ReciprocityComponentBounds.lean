@@ -425,6 +425,12 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Obtain a root `π : DiscreteUnits Ω` such that `l • π = (q : DiscreteUnits Ω)`
+when `q ≠ 0` in `Ω` and `l ≠ 0`. -/
+private lemma exists_nsmul_eq_coe_of_ne_zero (h_ne : (q : Ω) ≠ 0) :
+    ∃ π : DiscreteUnits Ω, l • π = (q : DiscreteUnits Ω) := by
+  exact (ofNeZero (q : Ω) ⟨h_ne⟩).exists_nsmul (NeZero.ne l)
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -458,7 +464,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   -- by `μ j`.
   set μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val with hμ
   obtain ⟨-, μ_range⟩ := (rootPowHom Ω l).property
-  obtain ⟨π, hπ⟩ := (ofNeZero (q : Ω) (NeZero.ne _)).exists_nsmul (NeZero.ne l)
+  obtain ⟨π, hπ⟩ := exists_nsmul_eq_coe_of_ne_zero (NeZero.ne (q : Ω))
   obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
     (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
   -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
