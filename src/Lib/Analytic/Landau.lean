@@ -48,6 +48,16 @@ namespace New
 
 variable {E : ℝ → ℝ}
 
+/-- Convert an eventual bound `E v ≤ A * exp ((β - 1) * v)` into the `Ioi u₀`
+almost-everywhere bound `E u * exp u ≤ A * exp (β * u)` for Landau's lemma. -/
+private lemma ae_mul_exp_le_of_eventually_le {E : ℝ → ℝ} {A β u₀ : ℝ}
+    (hu₀ : ∀ v ≥ u₀, E v ≤ A * Real.exp ((β - 1) * v)) :
+    ∀ᵐ u ∂volume.restrict (Ioi u₀), E u * Real.exp u ≤ A * Real.exp (β * u) :=
+  ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : u₀ < u) ↦
+    calc E u * Real.exp u
+        ≤ A * Real.exp ((β - 1) * u) * Real.exp u := by grw [hu₀ u hu.le]
+      _ = A * Real.exp (β * u) := by rw [mul_assoc, ← Real.exp_add]; ring_nf
+
 /-- **No pole to the right of `β`**, by Landau's lemma and the sign of the residues at real points.
 Suppose `IsPolar E r`: the transform `∫₀^∞ E(v) e^{(1-s)v} dv` converges for `re s > 2` and has a
 meromorphic continuation to `re s > 0` with at most simple poles of residue `r ρ` there. Let
@@ -61,10 +71,7 @@ lemma IsPolar.landau {r : ℂ → ℂ} (h : IsPolar E r) {A β : ℝ} (hβ : 0 <
   -- `Φ` is the Laplace transform of `g(v) = E(v) e^v`, and `g(v) ≤ A e^{βv}` for large `v`.
   obtain ⟨Φ, hΦ, hL, h_res⟩ := h
   obtain ⟨u₀, hu₀⟩ := hE_le.exists_forall_of_atTop
-  have hg : ∀ᵐ u ∂volume.restrict (Ioi u₀), E u * Real.exp u ≤ A * Real.exp (β * u) :=
-    ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : u₀ < u) ↦
-      calc E u * Real.exp u ≤ A * Real.exp ((β - 1) * u) * Real.exp u := by grw [hu₀ u hu.le]
-        _ = A * Real.exp (β * u) := by rw [mul_assoc, ← Real.exp_add]; ring_nf
+  have hg := ae_mul_exp_le_of_eventually_le (E := E) (A := A) (β := β) hu₀
   have h_sign (x : ℝ) (hx : x ∈ Ioc β 2) (h_neg : meromorphicOrderAt Φ x < 0) :
       0 ≤ (meromorphicTrailingCoeffAt Φ x).re := by
     simpa [(h_res x (by simpa using hβ.trans hx.1)).2, h_neg] using hr x hx.1
