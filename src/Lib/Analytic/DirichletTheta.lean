@@ -81,6 +81,16 @@ lemma mellinConvergent_and_differentiableAt {D : ℝ} {f : ℝ → ℂ}
   exact ⟨mellinConvergent_of_isBigO_rpow_exp one_pos h_loc h_top h_zero hs,
     mellin_differentiableAt_of_isBigO_rpow_exp one_pos h_loc h_top h_zero hs⟩
 
+/-- For `t > 0` and `z.re ∈ Icc (1/2) 2`, bound the Mellin integrand norm by the sum
+of its norms at `1/2` and `2`. -/
+private lemma norm_cpow_sub_one_smul_le_add {f : ℝ → ℂ} {z : ℂ}
+    (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) {t : ℝ} (ht : 0 < t) :
+    ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
+      ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
+  simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
+    (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
+    (norm_nonneg (f t))
+
 /-- If a measurable function `f` satisfies `‖f(t)‖ ≤ D e^(-t)` for `t > 0`, then its Mellin
 transform is holomorphic in `re s > 0` and bounded on `1/2 ≤ re s ≤ 2`. -/
 lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
@@ -91,16 +101,11 @@ lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
   -- `t ≤ 1`) and at `z = 2` (for `t ≥ 1`).
   obtain ⟨h_half, -⟩ := mellinConvergent_and_differentiableAt (s := 2⁻¹) h_bound h_meas (by simp)
   obtain ⟨h_two, -⟩ := mellinConvergent_and_differentiableAt (s := 2) h_bound h_meas (by simp)
-  have h_integrand (z : ℂ) (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) (t : ℝ) (ht : 0 < t) :
-      ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
-        ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
-    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
-      (norm_nonneg (f t))
   exact ⟨fun z hz ↦
       (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt,
     _, fun z hz ↦ norm_integral_le_of_norm_le (h_half.norm.add h_two.norm)
-      (ae_restrict_of_forall_mem measurableSet_Ioi (h_integrand z hz))⟩
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
+        norm_cpow_sub_one_smul_le_add hz ht)⟩
 
 /-- For `t ≥ 0` the weight `w(t) = t ^ j e^(-π t²)` satisfies `|w(t)| ≤ 3 e^(-2t)`. -/
 lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3 * rexp (-t) ^ 2 := by
