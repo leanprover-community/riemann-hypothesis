@@ -239,17 +239,21 @@ section
 
 variable {D}
 
+/-- If `G ≤ F ≤ H`, `exp l ≤ G`, and `|H| ≤ exp l'`, then `exp l ≤ F` and `F ≤ exp l'`. -/
+private lemma bounds_of_mem_Icc_of_exp {F G H l l' : ℝ}
+    (hG : D.HasLogLower G l) (hH : D.HasLogUpper H l') (h_mem : F ∈ Set.Icc G H) :
+    exp l ≤ F ∧ F ≤ exp l' :=
+  ⟨(hG.out).trans h_mem.1,
+    h_mem.2.trans ((le_abs_self H).trans (hH.out))⟩
+
 /-- Let `G ≤ F ≤ H` with `exp l ≤ G` and `|H| ≤ exp l'`. The Boolean `u` selects the bound. If `u`
 is `true` and `l' ≤ c`, then `c` is an upper exponent of `F`. If `u` is `false` and `c ≤ l`, then
 `c` is a lower exponent of `F`. -/
 lemma HasLogBound.of_mem_Icc {F l l' c : ℝ} {u : Bool} (G H : ℝ)
-    [D.HasLogLower G l] [D.HasLogUpper H l']
+    [hG : D.HasLogLower G l] [hH : D.HasLogUpper H l']
     (h_mem : F ∈ Set.Icc G H) (h_exp : if u then l' ≤ c else c ≤ l) :
     HasLogBound D u F c := by
-  obtain ⟨hG, hH⟩ : G ≤ F ∧ F ≤ H := h_mem
-  have h_lower : exp l ≤ F := (D.hasLogLower_iff.1 inferInstance).trans hG
-  have h_upper : F ≤ exp l' :=
-    hH.trans ((le_abs_self H).trans (D.hasLogUpper_iff.1 inferInstance))
+  obtain ⟨h_lower, h_upper⟩ := D.bounds_of_mem_Icc_of_exp hG hH h_mem
   cases u
   · exact D.hasLogLower_iff.2 ((exp_le_exp.2 h_exp).trans h_lower)
   · have h_abs : |F| = F := abs_of_pos ((exp_pos l).trans_le h_lower)
