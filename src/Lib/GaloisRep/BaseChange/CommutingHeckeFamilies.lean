@@ -185,9 +185,11 @@ lemma map_locMap_mem_intGL_iff {f : E →+* E'} (h : u.comap f = w)
     .map (locMap f h) g ∈ intGL n v.integer ↔ g ∈ intGL n v.integer := by
   simp [mem_intGL, ← map_inv, v.mem_integer_iff]
 
+/-- `baseChangeGf g` lies in `stdLevel E' n` iff `g` lies in `stdLevel E n`. -/
 lemma baseChangeGf_mem_stdLevel : baseChangeGf g ∈ stdLevel E' n ↔ g ∈ stdLevel E n := by
   simp [mem_stdLevel, baseChangeGf, U.map]
 
+/-- `baseChangeGf` maps elements supported on `S` to those supported on `placesAbove E' S`. -/
 lemma baseChangeGf_mem_supportedOn :
     g ∈ supportedOn n S → baseChangeGf g ∈ supportedOn n (placesAbove E' S) := by
   simp_all [atPlace_baseChangeGf, placesAbove]
@@ -200,6 +202,7 @@ lemma idem_smul_eq_iff_mem_trivialOn : idem S • g.val.val = idem S • 1 ↔ g
     ite_prop_iff_and, Matrix.one_apply]
   grind
 
+/-- `trivialOn n S` is contained in `localLevel n S K` for any local subgroups `K`. -/
 lemma trivialOn_le_localLevel {K : (w : FinPlace E) → Subgroup (GL n (LocField w))} :
     trivialOn n S ≤ localLevel n S K := by
   aesop_cat
@@ -210,6 +213,7 @@ lemma Gf.supportedOn_le_trivialOn {T : Set (FinPlace E)} (H : ∀ w ∈ T, w ∉
     supportedOn n S ≤ trivialOn n T :=
   biInf_mono H
 
+/-- `adeleMap σ` fixes the idempotent associated to `placesAbove E' S`. -/
 lemma adeleMap_idem_placesAbove :
     adeleMap σ (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
   -- A place `u` and its pullback under `σ` lie above the same place of `E`.
