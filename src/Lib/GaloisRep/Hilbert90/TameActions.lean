@@ -302,13 +302,14 @@ lemma IsProfiniteRing.exists_algHom_semiconj (hR : IsProfiniteRing R) (σ : R �
 /-- Each quotient `R ⧸ (N)` of a profinite ring `R` by a natural number `N ≠ 0` is finite. -/
 lemma IsProfiniteRing.finite_quotient_natCast (hR : IsProfiniteRing R) {N : ℕ} (hN : N ≠ 0) :
     Finite (R ⧸ span {(N : R)}) := by
-  -- A sequence of distinct residues would have a limit, so it would be constant on a set of the
-  -- hyperfilter; but it takes each value at most once, and finite sets are not in it.
+  -- Assume `R ⧸ (N)` is infinite: an embedding `x : ℕ ↪ R ⧸ (N)` would have a limit
+  -- `L` along `hyperfilter ℕ`, forcing `x` to land in a singleton set of the hyperfilter.
   refine .of_not_infinite fun h_inf ↦ ?_
   let x : ℕ ↪ R ⧸ span {(N : R)} := h_inf.natEmbedding _
   obtain ⟨L, hL, -⟩ := hR fun n ↦ (x n).out
   have h_ev : ∀ᶠ n : ℕ in hyperfilter ℕ, x n = mk (span {(N : R)}) L := by
     simpa [← eq_zero_iff_dvd, sub_eq_zero] using hL N hN
+  -- Preimage of a singleton under an embedding is finite, hence outside `hyperfilter ℕ`.
   exact ((Set.toFinite {mk (span {(N : R)}) L}).preimage_embedding x).notMem_hyperfilter h_ev
 
 /-- If `σ` is tame at level `m`, the map `quotientNatMap σ N` it induces on `R ⧸ (N)` is tame at
