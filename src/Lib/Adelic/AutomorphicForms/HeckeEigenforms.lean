@@ -240,8 +240,8 @@ lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
     rw [← card_eq_zero, card_transporter, ite_eq_right (by rwa [hr, hr])]
   have h_diag : transporter K e (r d) (r d) = {1} := (eq_of_subset_of_card_le
     (by simp [mem_transporter]) (by rw [card_transporter, ite_eq_left rfl]; simp [h_free])).symm
-  simp only [Submodule.coe_sum, Finset.sum_apply, deltaForm_apply]
-  rw [Fintype.sum_eq_single d fun c hc ↦ by rw [h_off c hc, sum_empty], h_diag]
+  simp only [Submodule.coe_sum, Finset.sum_apply, deltaForm_apply,
+    Fintype.sum_eq_single d fun c hc ↦ by rw [h_off c hc, sum_empty], h_diag]
   simp [← K.one_def]
 
 /-- If every stabiliser `classAut e.range K g` is trivial, evaluation at representatives `r c` of
