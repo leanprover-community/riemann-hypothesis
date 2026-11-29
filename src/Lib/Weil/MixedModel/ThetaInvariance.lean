@@ -368,9 +368,6 @@ private lemma levi_pairings_eq_const {k : G E s} (h_adapted : IsAdapted D 1 k)
     refine (pair u u fun x ↦ ?_).trans (by simp [u])
     simp [hu φ]
     ring
-  have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
-    rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
-    exact V.dataInner_omega_vacElem_omega (D.levi (a, g₀)) k
   have h_uv : w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v := by
     refine pair u v fun x ↦ ?_
     simp [hu φ, hv, dataInner_vacElem_omega_vacElem]
@@ -418,6 +415,9 @@ lemma zeroTerm_omega_levi (f : 𝒮 V) :
   obtain ⟨h_uu, h_uv, h_vv⟩ :=
     levi_pairings_eq_const D g₀ a h_adapted hs h_frame hg₁ hc hw hu hC
   rw [← h_uu] at h_vv
+  have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
+    rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
+    exact V.dataInner_omega_vacElem_omega (D.levi (a, g₀)) k
   rw [← h_uu, h_coeff] at h_uv
   have h_phase : c * J * star (weilMultiplier g₁) = I := by
     simpa [field, hw, weilMultiplier_ne_zero g₁, weilMultiplier_ne_zero g₀] using h_uv
