@@ -954,6 +954,30 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
   · -- It is intertwined with `r'` by the embedding, which is `D.intertwines`.
     simp [hyperbolicSum, r', r, D.intertwines, ratCoordMatrix_sum]
 
+/-- The finite vector of `stackedStringMapFin Y Y' Y''` equals the image of
+`fromRows (V.formAdjoint V' (((0, 1) : 𝔸 E) • Y.stringMap Y'))
+(((0, 1) : 𝔸 E) • Y'.stringMap Y'')` under `(V'.hom (flipSum V V'')).homAtPoint`. -/
+private lemma finVec_stackedStringMapFin_eq_homAtPoint
+    {E : Type} [Field E] [NumberField E] {s s' s'' : ℕ}
+    {X X' X'' ι ι' ι'' : Type} [Fintype X] [DecidableEq X]
+    [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X'']
+    [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+    [Fintype ι''] [DecidableEq ι'']
+    {V : Space E ι} {V' : Space E ι'} {V'' : Space E ι''}
+    (Y : GradedData E X s V) (Y' : GradedData E X' s' V')
+    (Y'' : GradedData E X'' s'' V'') :
+    finVec (stackedStringMapFin Y Y' Y'') =
+      (V'.hom (flipSum V V'')).homAtPoint
+        (Matrix.fromRows (V.formAdjoint V' (((0, 1) : 𝔸 E) • Y.stringMap Y'))
+          (((0, 1) : 𝔸 E) • Y'.stringMap Y'')) := by
+  ext <;> simp only [finVec, stackedStringMapFin, Space.homAtPoint, matrixToVec,
+    stackedStringMap, Space.formAdjoint, AddMonoidHom.mk'_apply, Units.mul_inv_cancel_left,
+    Matrix.mul_apply, sum_sum_type, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr,
+    Matrix.conjTranspose_smul, Matrix.smul_apply, smul_eq_mul, Prod.fst_sum, Prod.snd_sum,
+    Prod.fst_mul, Prod.snd_mul, Prod.fst_add, Prod.snd_add, Prod.fst_star, Prod.snd_star,
+    Pi.zero_apply, star_zero, star_one, zero_mul, mul_zero, one_mul, add_zero,
+    Finset.sum_const_zero]
+
 /-- Let `Y`, `Y'`, `Y''` present `V`, `V'`, `V''` as definite spaces on `X`, `X'`, `X₀` plus strings
 of lengths `s` (odd), `s - 1` and `s - 1 - 1`, and let the data `D` identify the part of weight zero
 of `V⁻ ⊕ V''` with `X⁻ ⊕ X''` plus hyperbolic planes indexed by `q`; `D.embX` maps `U(X₀)` to
@@ -971,40 +995,22 @@ lemma finEval_arrowProduct_equivariant (D : DoubleLiftData X'' q Y Y' Y'') (a b 
         (liftWeilFin b (Y'.inclXFin g', Y''.inclXFin k) Φ').val) =
       TensorProduct.map (liftWeilFin a (g, g')) (liftWeilFin b (g', k'))
         (D.finEval (arrowProduct Φ.val Φ'.val)) := by
-  -- Apply `arrowTensor` to the right side and move `tripleWeil` inside the constant term
-  -- (`zeroTerm_splitting_tripleWeil`). There it passes `integrated` and the translation by
-  -- `stackedStringMapFin`, because the elements `inclX` fix `Y.stringMap Y'` and `Y'.stringMap Y''`
-  -- (`inclX_mul_stringMap_mul_inclX_inv`).
   let W := tripleWeil (V := V) (V' := V') (V'' := V'') a b
     (Y.inclX (1, g), Y'.inclX (1, g'), Y''.inclX (1, k))
-  -- These elements have trivial real part, so they do not move a Fock vector `v`.
   have h_comm (v f) : W ((V'.hom (flipSum V V'')).integrated v f) =
       (V'.hom (flipSum V V'')).integrated v (W f) := by
     simp [W, tripleWeil, omega_integrated, inclX_inr, G.onHom_eq, G.sum, G.neg, ← Pi.one_def,
       MulEquiv.prodCongr, Prod.mk_one_one]
-  -- Hence the finite constant term, too, carries `W` to the operator of the definite spaces.
   have h_equivariant (f : 𝒮 (V'.hom (flipSum V V''))) :
       tripleWeil a b ((1, g), (1, g'), 1, k') (zeroTermFin D.splitting f) =
         zeroTermFin D.splitting (W f) := by
     simp [zeroTermFin, ← h_comm, W, D.zeroTerm_splitting_tripleWeil, hk']
-  -- The adelic point of `stackedStringMapFin` is the pair of the finite parts of `Y.stringMap Y'`
-  -- and `Y'.stringMap Y''`.
-  have h_point : finVec (stackedStringMapFin Y Y' Y'') = V'.homAtPoint (flipSum V V'')
-      (fromRows (V.formAdjoint V' (((0, 1) : 𝔸 E) • Y.stringMap Y'))
-        (((0, 1) : 𝔸 E) • Y'.stringMap Y'')) := by
-    ext <;> simp only [finVec, stackedStringMapFin, homAtPoint, matrixToVec, stackedStringMap,
-      formAdjoint, AddMonoidHom.mk'_apply, Units.mul_inv_cancel_left, Matrix.mul_apply,
-      sum_sum_type, fromRows_apply_inl, fromRows_apply_inr, conjTranspose_smul, Matrix.smul_apply,
-      smul_eq_mul, Prod.fst_sum, Prod.snd_sum, Prod.fst_mul, Prod.snd_mul, Prod.fst_add,
-      Prod.snd_add, Prod.fst_star, Prod.snd_star, Pi.zero_apply, star_zero, star_one, zero_mul,
-      mul_zero, one_mul, add_zero, Finset.sum_const_zero]
+  have h_point : finVec (stackedStringMapFin Y Y' Y'') =
+      finVec_stackedStringMapFin_eq_homAtPoint Y Y' Y''
   rw [← leftInverse_arrowTensor (TensorProduct.map _ _ _), arrowTensor_map_liftWeilFin,
     arrowTensor_finEval, h_equivariant]
-  -- Split the translation over the two factors (`homHeisenbergOp_arrowProduct`,
-  -- `arrowProduct_twistedPairWeil`) and commute on each (`pairWeil_homHeisenbergOp`).
   simp [W, finEval, finHeisenbergOp, h_point, homHeisenbergOp_arrowProduct, ← inclX_inr,
     ← arrowProduct_twistedPairWeil, pairWeil_homHeisenbergOp, inclX_mul_stringMap_mul_inclX_inv]
-
 end DoubleLiftData
 
 variable (Y Y' Y'')
