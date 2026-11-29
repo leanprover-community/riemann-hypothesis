@@ -222,6 +222,7 @@ end Space
 /-- Pairing from both ends: if the square of a product of `k` real numbers is below `c ^ k` with
 `0 ≤ c`, then at some pair of opposite indices `i`, `i.rev` with `m i ≤ m i.rev`, the two
 numbers have a product below `c`. -/
+/-- Existence of a reverse-ordered pair with product below `c` in `Cuspidality`. -/
 lemma exists_le_rev_and_mul_rev_lt {k : ℕ} {m : Fin k → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h_prod : (∏ i : Fin k, m i) ^ 2 < c ^ k) :
     ∃ i : Fin k, m i ≤ m i.rev ∧ m i * m i.rev < c := by
