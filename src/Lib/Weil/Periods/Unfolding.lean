@@ -273,6 +273,7 @@ lemma integral_tsum_classTerm_eq_zero (hW : Y.IsEquivariant W)
   -- the action on `Z`, given once so that instance search does not look for it again
   let : MulAction Y.ratBessel Z := Z.mulAction
   let i : Y.ratBessel →* Y.besselGroup := Subgroup.inclusion inf_le_right
+  -- Specialize `classTerm_smul` at the trivial second parameter `1` and simplify `1 * r`.
   have term_smul (γ : Y.ratBessel) (w : Z) (r : Y.besselGroup) :
       classTerm α Φ W (γ • w : Z).val h (i γ * r) = classTerm α Φ W w.val h r := by
     have h_eq := classTerm_smul Y' α Φ hW hd γ 1 w h r
