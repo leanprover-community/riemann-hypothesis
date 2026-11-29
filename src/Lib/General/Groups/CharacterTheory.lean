@@ -692,8 +692,8 @@ lemma New.IsCentralProj.norm_coeff_le_one (h : IsCentralProj e) (g : G) : ‖e.c
   obtain ⟨V, hV, h_dim⟩ := h.exists_character_eq_and_finrank_le_card
   refine le_of_mul_le_mul_left (a := (Nat.card G : ℝ)) ?_ (Nat.cast_pos.2 Nat.card_pos)
   calc (Nat.card G : ℝ) * ‖e.coeff g‖ = ‖V.character g‖ := by simp [hV]
-    _ ≤ ‖V.character 1‖ := IsChar.norm_apply_le ⟨V, rfl⟩ g
-    _ ≤ Nat.card G * 1 := by simpa [FDRep.char_one] using h_dim
+    _ ≤ Nat.card G * 1 := (IsChar.norm_apply_le ⟨V, rfl⟩ g).trans
+        (by simpa [FDRep.char_one] using h_dim)
 
 end ProjectionCharacter
 
