@@ -223,17 +223,26 @@ lemma exists_isSectionLift_coordSection {s : ι → N.H0 R}
   intro a B t ht hta
   rw [hΦ_eq (coordSection h j) i a B t ht hta, coordSection_val, ((hs i a B t ht hta).2 j).symm]
 
+/-- Show that the transition functions of `L.pull f` form a frame of
+`(L.pull f).mul (L.pull f).inv` using regularity and unit-transition lemmas on `L`. -/
+private lemma isFrame_pull_transition
+    {R : Type} [CommRing R] {X : Over (Spec (CommRingCat.of R))} {ι : Type}
+    {L : LineBundle X.left ι} (h : L.IsLinearSystem)
+    {R' : Type} [CommRing R'] {X' : Over (Spec (CommRingCat.of R'))}
+    (f : X'.left ⟶ X.left) :
+    ((L.pull f).mul (L.pull f).inv).IsFrame (L.pull f).transition.uncurry := by
+  simp_all [h.regular _ _ _, LineBundle.transition_trans, LineBundle.isUnit_transition,
+    mul_right_comm, LineBundle.IsFrame, LineBundle.IsSection, LineBundle.IsRegularOn]
+
 /-- The pull-back of sections `pullSections φ hf e` along `f` is a lift of `f` from sections of `L`
 to sections of `M = f^* L`. -/
 lemma isSectionLift_pullSections : IsSectionLift M L f (pullSections φ hf e) := by
   -- The isomorphism is the identity of `M = L.pull f`, given by the transition functions of `M`;
   -- in local coordinates this is the cocycle rule of a section `s` of `L`.
   subst e
-  refine ⟨(L.pull f).transition.uncurry, ?_, fun s i a B t ↦ ?_⟩
-  · simp_all [L.regular _ _ _, LineBundle.transition_trans, isUnit_transition, mul_right_comm,
-      IsFrame, IsSection, IsRegularOn]
-  · obtain ⟨⟨-, hs_cocycle⟩, -⟩ := s.prop
-    exact hs_cocycle i a B (t ≫ f)
+  refine ⟨(L.pull f).transition.uncurry, isFrame_pull_transition h f, fun s i a B t ↦ ?_⟩
+  obtain ⟨⟨-, hs_cocycle⟩, -⟩ := s.prop
+  exact hs_cocycle i a B (t ≫ f)
 
 /-! ### Composition, uniqueness and injectivity -/
 
