@@ -395,6 +395,14 @@ private lemma exists_apply_eq_galUnitsRep_sub {κ : Gal(Ω/ℚ) → M} {s : Set 
     cyclotomicPowDirichlet_smul_eq_self g.property]
   · simp [mul_smul, ← map_nsmul, hκ_tors]
 
+/-- Show `t - (N * l).totient` is a unit of `O` when `t ∈ maximalIdeal O`
+and `(N * l).totient` is a unit of `O`. -/
+private lemma isUnit_sub_totient_of_mem_maximalIdeal {t : O}
+    (ht_mem : t ∈ maximalIdeal O) (h_totient : IsUnit ((N * l).totient : O)) :
+    IsUnit (t - ((N * l).totient : O)) := by
+  by_contra h
+  exact (sub_mem_iff_right _ ht_mem).1 h h_totient
+
 /-- Let `z` be an element of `M`, let `b` be a basis of `O ∙ z` over `ZMod l`, and let `j ∈ ZMod l`.
 Suppose that for every unit `u` modulo `N l` the vector with coordinates `m i u * j` in the basis
 `b`, scaled by `u ^ e ψ(u)`, is `z`. Suppose also that each weighted sum `∑_u m i u u ^ e ψ(u)`
@@ -416,7 +424,7 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
     mem_smul_span_singleton.1 <| sum_mem fun i _ ↦
       (maximalIdeal O).smul_mem_smul (fun h ↦ hc (h.smul_eq_zero.1 (h_kill i))) (j • b i).prop
   have unit : IsUnit (t - (N * l).totient) :=
-    by_contra fun h ↦ (sub_mem_iff_right _ t_mem).1 h h_totient
+    isUnit_sub_totient_of_mem_maximalIdeal t_mem h_totient
   have sum_coords : ∑ u : (ZMod (N * l))ˣ,
       (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
         ∑ u : (ZMod (N * l))ˣ, z :=
