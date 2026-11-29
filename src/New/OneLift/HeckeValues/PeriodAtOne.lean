@@ -130,6 +130,7 @@ lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
         ∀ (w : 𝔪.places) (p : n × n), x p w ∈ LocInt w.val := by
     simp only [Subtype.forall, h_places, mem_insert_iff, forall_const]
     grind
+  -- Split the `finprod` over `𝔪'.places = insert v 𝔪.places` at the fresh prime `v`.
   let ψDetAt (w : FinPlace E) : ℂ :=
     ψ w ((vecToMatrix x : Matrix n n (𝔸f E)).map (residueOrZero ∘ evalAt w)).det
   have h_prod : ∏ᶠ w : 𝔪'.places, ψDetAt w = ψDetAt v * ∏ᶠ w : 𝔪.places, ψDetAt w := by
