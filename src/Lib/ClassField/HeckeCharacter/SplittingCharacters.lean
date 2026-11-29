@@ -54,7 +54,9 @@ theorem spaceChar_rankTwist_eq_ite (ν : AutChar E) (n : Type*) [Fintype n] :
       if Even (card n) then ν.baseChange else ν.baseChange * υ⁻¹ := by
   -- `rankTwist` adds `card n / 2` hyperbolic planes to a space of rank `card n % 2`.
   have h_mod_two : (rankTwist ν n).spaceChar (card n) = ν.spaceChar (card n % 2) := by
-    rw [rankTwist, ← spaceChar_add_two_mul (ν := ν), Nat.mod_add_div]
+    rw [rankTwist, ← spaceChar_add_two_mul (ν := ν)]
+    congr 1
+    exact (Nat.mod_add_div (card n) 2).symm
   split_ifs with hn
   · rw [h_mod_two, Nat.even_iff.mp hn, spaceChar, pow_zero, mul_one]
   · rw [h_mod_two, Nat.not_even_iff.mp hn, spaceChar, pow_one]
