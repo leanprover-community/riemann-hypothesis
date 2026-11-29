@@ -277,9 +277,7 @@ their Gauss valuations. Evaluate at a point that is generic for `f`, `g` and `f 
 lemma gaussVal_mul (f g : (intQpBar ℓ)[X]) :
     gaussVal ρ (f * g) = gaussVal ρ f + gaussVal ρ g := by
   obtain ⟨y, -, hy⟩ := exists_forall_ellVal_eval_eq_gaussVal ρ ![f, g, f * g]
-  calc gaussVal ρ (f * g) = ellVal ((f * g).eval y).val := (hy 2).symm
-    _ = ellVal (f.eval y).val + ellVal (g.eval y).val := by rw [eval_mul, ellVal_val_mul]
-    _ = gaussVal ρ f + gaussVal ρ g := congrArg₂ (· + ·) (hy 0) (hy 1)
+  rw [← hy 2, ← hy 0, ← hy 1, eval_mul, ellVal_val_mul]
 
 /-- The Gauss valuation of a finite product of polynomials is the sum of their Gauss valuations. -/
 lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
