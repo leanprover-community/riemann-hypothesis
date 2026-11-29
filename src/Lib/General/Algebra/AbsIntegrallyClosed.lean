@@ -120,7 +120,7 @@ lemma exists_pow_sub_mul_eq [hA : IsAbsIntegrallyClosed A] [Nontrivial A] (n : �
   let P : A[X] := X ^ n - (C c * X + C b)
   have hP : P.IsMonicOfDegree n :=
     (isMonicOfDegree_X_pow A n).sub (natDegree_linear_le.trans_lt hn.out)
-  have h_deg : 0 < P.natDegree := (zero_lt_one.trans hn.out).trans_eq hP.natDegree_eq.symm
+  have h_deg : 0 < P.natDegree := hP.natDegree_eq ▸ zero_lt_one.trans hn.out
   simpa [P, ← sub_sub, sub_eq_zero] using hA.exists_root P hP.monic h_deg
 
 /-- If `A` is absolutely integrally closed and `f : A →+* B` is a surjective ring map, then `B` is
