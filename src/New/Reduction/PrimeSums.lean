@@ -147,8 +147,8 @@ lemma sum_aPlaces_primeSum :
           #D.aPlaces * primeRemainder P.d 1 D.x₁) +
         D.a * (#D.aPlaces * (D.logX₁ + (logDerivMean P.d 1 1).re) +
           #D.bPlaces * ((D.logX - D.logX₁) / P.q₀.totient)) := by
-  simp only [primeSum]
-  rw [sum_comm, sum_congr rfl fun n _ ↦ D.sum_aPlaces_lambdaKResidueClass_mul_posPart n]
+  simp only [primeSum, sum_comm,
+    sum_congr rfl fun n _ ↦ D.sum_aPlaces_lambdaKResidueClass_mul_posPart n]
   simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum]
   rw [sum_lambdaKResidueClass_mul_posPart (q := 1) D.a (exp_pos D.logX₁) D.le_of_hasLogBound,
     sum_lambdaKResidueClass_mul_posPart (q := P.q₀) D.a (exp_pos D.logX) D.le_of_hasLogBound,
