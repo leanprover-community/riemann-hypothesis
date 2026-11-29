@@ -425,6 +425,25 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Conclude `κ τ = 0` from weighted coordinate formulas `coords` and the
+annihilator condition `m_sum` on `(2 * (a ^ e - 1) : O) • x φ ≠ 0`. -/
+private lemma kappa_eq_zero_of_weighted_coords
+    {M : Type} [AddCommGroup M] [Module O M] [Finite M]
+    {τ : Gal(Ω/ℚ)} [Module (ZMod l) (O ∙ κ τ)]
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ κ τ))) (ZMod l) (O ∙ κ τ))
+    (m : Fin (Module.finrank (ZMod l) (O ∙ κ τ)) → (ZMod (N * l))ˣ → ℤ)
+    (j : ZMod l)
+    (coords : ∀ u : (ZMod (N * l))ˣ,
+      (u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) = κ τ)
+    {a : ℕ} {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} {φ : Gal(Ω/ℚ)}
+    (h_ne : (2 * (a ^ e - 1) : O) • x φ ≠ 0)
+    (m_sum : ∀ i : Fin (Module.finrank (ZMod l) (O ∙ κ τ)),
+      (∑ u, m u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ = 0)
+    (h_totient : IsUnit ((N * l).totient : O)) : κ τ = 0 := by
+  -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords`
+  -- this makes `κ τ` killed by a unit.
+  exact eq_zero_of_forall_smul_equivFun_symm_eq b m j coords h_ne m_sum h_totient
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -509,9 +528,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
           rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
             cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
       _ = κ τ := by simp [y, ↓κ_conj, smul_smul]
-  -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords` this
-  -- makes `κ τ` killed by a unit.
-  exact eq_zero_of_forall_smul_equivFun_symm_eq b m j coords h_ne m_sum h_totient
+  exact kappa_eq_zero_of_weighted_coords b m j coords h_ne m_sum h_totient
 
 end ReciprocityLaw
 
