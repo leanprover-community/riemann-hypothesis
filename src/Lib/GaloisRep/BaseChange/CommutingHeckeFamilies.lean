@@ -242,8 +242,8 @@ lemma adeleMap_pow_finrank_eq_one [IsGalois E E'] :
   -- `1 : Gal(E'/E)` is the identity ring map up to unfolding.
   ext x v
   simp only [← card_aut_eq_finrank, Nat.card_eq_fintype_card, adeleMap_gal_pow, pow_card_eq_one,
-    RingHom.coe_one, id_eq]
-  exact congrArg (fun y ↦ (y v).toCompletion) (adeleMap_id x)
+    RingHom.coe_one, id_eq, adeleMap_id]
+  rfl
 
 end BaseChangePlaces
 
