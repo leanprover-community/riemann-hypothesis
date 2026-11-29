@@ -375,8 +375,6 @@ lemma isShort_deltaForm {K : Subgroup (Gf E n)} [IsLevel K]
       _ = weylNormSq (σ ∘ v) := by rw [h_card, Nat.cast_one, one_pow, one_mul]
       _ ≤ B := h_norm σ
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Consider algebraic forms on the finite adelic unitary group G_f of rank n over E, of weight (κ,
 e): at the infinite place τ the Young diagram has κ τ h columns of height h, and e τ is the power of
 the determinant. Let K be a level that is free: Γ ∩ gKg⁻¹ is trivial for every g, where Γ is the
@@ -394,7 +392,8 @@ lemma span_isShort_eq_top {K : Subgroup (Gf E n)} [IsLevel K] [Nonempty n]
   -- find, for each `c`, a spanning set of vectors that are integral at `c` and short.
   refine top_unique fun φ _ ↦ ?_
   rw [← (freeLevelEquiv _ _ 1 free Quot.out_eq).left_inv φ]
-  refine sum_mem fun c _ ↦ ?_
+  dsimp only [freeLevelEquiv]
+  refine Submodule.sum_mem _ fun c _ ↦ ?_
   -- `Y g` is a short basis of the lattice of `g`: `g⁻¹ * Y g` is integral, the entries are small.
   choose Y hY_int hY_le using exists_short_basis_stdSpace (E := E) (n := n) hN_diff
   -- The vectors are `A *ᵥ weylEval n κ y`, all entries of `y` roots of unity. `A` is the action of
@@ -433,7 +432,8 @@ lemma span_isShort_eq_top {K : Subgroup (Gf E n)} [IsLevel K] [Nonempty n]
     have infinite : {z : ℂ | 0 < orderOf z}.Infinite := (Set.Ioi_infinite 0).preimage
       fun k hk ↦ ⟨_, (Complex.isPrimitiveRoot_exp k hk.ne').eq_orderOf.symm⟩
     refine GL.ext_weylEval 0 (fun y hy _ ↦ ?_) infinite
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, mkQ_apply, Quotient.mk_eq_zero]
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, mulVecLin_apply, mkQ_apply,
+      Quotient.mk_eq_zero]
     -- The entries of y are roots of unity, hence of absolute value 1 in every normed field.
     have norm_le {R : Type} [NormedField R] (f : ℂ →+* R) (x : (Σ _ : InfinitePlace E, n) × ℕ) :
         ‖f (y x)‖ ≤ 1 := (f.isOfFinOrder (by simpa using hy x)).norm_eq_one.le
@@ -441,8 +441,9 @@ lemma span_isShort_eq_top {K : Subgroup (Gf E n)} [IsLevel K] [Nonempty n]
       fun σ ↦ ev_le σ y (norm_le _)
   -- As `A` is invertible, every delta form at `c` lies in the span of the short forms.
   have h_unit : IsUnit (A (.id ℂ)) := ((Group.isUnit _).map _).smul _
-  have h_surj : Function.Surjective (A (.id ℂ)).mulVecLin :=
-    mulVec_surjective_iff_isUnit.2 h_unit
+  have h_surj : Function.Surjective (A (.id ℂ)).mulVecLin := by
+    rw [coe_mulVecLin]
+    exact mulVec_surjective_iff_isUnit.2 h_unit
   rw [← LinearMap.zero_comp (A (.id _)).mulVecLin, LinearMap.cancel_right h_surj] at h_zero
   exact (Quotient.mk_eq_zero _).1 (LinearMap.congr_fun h_zero _)
 
