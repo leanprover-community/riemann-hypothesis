@@ -81,32 +81,53 @@ namespace Splitting
 
 /-! ### The induced splittings and their frames -/
 
+/-- Pairing two Kronecker products against a Kronecker product of forms gives the Kronecker
+product of the two pairings. -/
+private lemma kronecker_gram {R m₁ m₂ a₁ a₂ b₁ b₂ : Type*} [CommSemiring R] [StarRing R]
+    [Fintype m₁] [Fintype m₂] (J₁ : Matrix m₁ m₁ R) (J₂ : Matrix m₂ m₂ R)
+    (A₁ : Matrix m₁ a₁ R) (A₂ : Matrix m₂ a₂ R) (B₁ : Matrix m₁ b₁ R)
+    (B₂ : Matrix m₂ b₂ R) :
+    (A₁ ⊗ₖ A₂)ᴴ * (J₁ ⊗ₖ J₂) * (B₁ ⊗ₖ B₂) =
+      (A₁ᴴ * J₁ * B₁) ⊗ₖ (A₂ᴴ * J₂ * B₂) := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul]
+
+omit [WeilData E] in
+/-- The Gram pairing of frames on `Hom(V,T)` in source coordinates. The inverse source form
+cancels one occurrence of `V.J`, leaving the source pairing in reverse order under transpose. -/
+private lemma homSource_gram {u v : Type} (A B : Matrix n' n' E)
+    (K : Matrix u n E) (L : Matrix v n E) :
+    (A ⊗ₖ (K * V.J)ᵀ)ᴴ * (V.hom T).J * (B ⊗ₖ (L * V.J)ᵀ) =
+      (Aᴴ * T.J * B) ⊗ₖ (L * V.J * Kᴴ)ᵀ := by
+  rw [hom_J, kronecker_gram, conjTranspose_transpose_eq_transpose_conjTranspose,
+    ← transpose_mul, ← transpose_mul]
+  simp [conjTranspose_J, Matrix.mul_assoc]
+
 /-- From a splitting (k, l, ι) of V over V₀, the splitting of Hom(V,T) over Hom(V₀,T) with
 frames J_T⁻¹⊗(k*J)ᵀ, 1⊗(l*J)ᵀ, 1⊗(J₀⁻¹ι*J)ᵀ; the first spans the maps killing k^⊥. -/
 def homSource : (V.hom T).Splitting (V₀.hom T) (n' × p) where
   k := T.J⁻¹ ⊗ₖ (D.kᴴ * V.J)ᵀ
   l := 1 ⊗ₖ (D.lᴴ * V.J)ᵀ
   i := 1 ⊗ₖ (V₀.J⁻¹ * D.iᴴ * V.J)ᵀ
-  gram_kk := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ll := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  gram_kk := by
+    rw [homSource_gram]
+    simp
+  gram_ll := by
+    rw [homSource_gram]
+    simp
   gram_lk := by
-    rw [← conjTranspose_inj]
-    simp [-gram_kl, conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    rw [homSource_gram]
+    simp
   gram_ii := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    rw [homSource_gram, hom_J, conjTranspose_mul, conjTranspose_conjTranspose,
+      Matrix.mul_assoc V₀.J⁻¹ D.iᴴ, Matrix.mul_assoc V₀.J⁻¹ (D.iᴴ * V.J),
+      ← Matrix.mul_assoc (D.iᴴ * V.J), D.gram_ii]
+    simp [conjTranspose_nonsing_inv, conjTranspose_J]
   gram_ik := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    rw [homSource_gram]
+    simp [← Matrix.mul_assoc]
   gram_il := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    rw [homSource_gram]
+    simp [← Matrix.mul_assoc]
   card_eq := by
     simp [D.card_eq]
     ring
@@ -117,12 +138,12 @@ def homTarget : (T.hom V).Splitting (T.hom V₀) (p × n') where
   k := D.k ⊗ₖ T.Jᵀ
   l := D.l ⊗ₖ 1
   i := D.i ⊗ₖ 1
-  gram_kk := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
-  gram_ll := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
-  gram_lk := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ii := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
-  gram_ik := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
-  gram_il := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
+  gram_kk := by simp [hom_J, kronecker_gram]
+  gram_ll := by simp [hom_J, kronecker_gram]
+  gram_lk := by simp [hom_J, kronecker_gram, ← transpose_mul]
+  gram_ii := by simp [hom_J, kronecker_gram]
+  gram_ik := by simp [hom_J, kronecker_gram]
+  gram_il := by simp [hom_J, kronecker_gram]
   card_eq := by
     simp [D.card_eq]
     ring
@@ -133,8 +154,9 @@ lemma zeroTerm_homSource_congr {D' : V.Splitting V₀ q} (hk : D'.kᴴ * V.J * D
     (hi : D'.i = D.i) :
     (D'.homSource T).zeroTerm = (D.homSource T).zeroTerm := by
   apply zeroTerm_congr
-  · simp [hk, hom, homSource, conjTranspose_kronecker, conjTranspose_J,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  · simp only [homSource]
+    rw [homSource_gram]
+    simp [hk]
   · simp [hi, homSource]
 
 /-- Zero terms on Hom(·, T) can be taken in stages: for splittings D of V over V₀ and D' of V₀ over
