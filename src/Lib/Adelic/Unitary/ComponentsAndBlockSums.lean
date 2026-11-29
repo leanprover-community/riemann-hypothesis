@@ -75,9 +75,13 @@ lemma mem_intGL_Ô {g : GL n (𝔸f E)} :
     g ∈ intGL n (Ô E) ↔ ∀ w : FinPlace E, g.map (evalAt w) ∈ localIntGL n w := by
   simp [Ô, ← map_inv, mem_intGL, forall_and, forall_comm (α := FinPlace E)]
 
+/-- The local integral general linear subgroup `localIntGL n w` is open
+in `GL n (LocField w)`. -/
 lemma isOpen_localIntGL (w : FinPlace E) : (localIntGL n w).IsOpen :=
   isOpen_intGL (Valued.isOpen_integer _)
 
+/-- The local integral general linear subgroup `localIntGL n w` is compact
+in `GL n (LocField w)`. -/
 lemma isCompact_localIntGL (w : FinPlace E) :
     IsCompact (localIntGL n w : Set (GL n (LocField w))) :=
   isCompact_intGL (isCompact_LocInt w)
@@ -87,6 +91,8 @@ variable [IsCMField E] (S : Set (FinPlace E)) {g k : Gf E n} {u : FinPlace E} (w
 /-- The set S ∪ S̄ of the finite places in S and their complex conjugates. -/
 abbrev _root_.Set.conjClosure : Set (FinPlace E) := S ∪ star ⁻¹' S
 
+/-- The conjugate closure `S.conjClosure` of a finite set `S` of finite
+places is finite. -/
 lemma _root_.Set.Finite.conjClosure (hS : S.Finite) : S.conjClosure.Finite := hS.union hS.star
 
 /-- The set S of finite places is disjoint from its complex conjugate: its places are not
@@ -100,6 +106,8 @@ lemma _root_.Disjoint.conjClosure_right {S T : Set (FinPlace E)}
   grind [star_star]
 
 @[fun_prop]
+/-- Evaluating a finite unitary adelic element at a finite place `w` is
+continuous. -/
 lemma Gf.continuous_atPlace : Continuous (Gf.atPlace (n := n) w) := by
   simp only [atPlace, MonoidHom.coe_comp]
   fun_prop
@@ -107,6 +115,8 @@ lemma Gf.continuous_atPlace : Continuous (Gf.atPlace (n := n) w) := by
 variable {S w}
 
 @[ext]
+/-- Two elements of `Gf E n` are equal if their evaluations at every finite
+place `w` agree. -/
 lemma Gf.ext (h_eq : ∀ w : FinPlace E, g.atPlace w = k.atPlace w) : g = k :=
   Subtype.ext (GL_ext_evalAt h_eq)
 
@@ -152,6 +162,8 @@ lemma Gf.mem_supportedOn :
   simp [supportedOn]
 
 @[simp low]
+/-- An element `g` lies in `trivialOn n S` if and only if its evaluation at
+every place in `S` is `1`. -/
 lemma Gf.mem_trivialOn : g ∈ trivialOn n S ↔ ∀ w ∈ S, g.atPlace w = 1 := by simp [trivialOn]
 
 /-- By unitarity, the component at `w̄` is `1` if and only if the component at `w` is. -/
@@ -160,6 +172,7 @@ lemma Gf.atPlace_star_eq_one_iff : g.atPlace (star w) = 1 ↔ g.atPlace w = 1 :=
     Units.ext (by simp [atPlace_star huv, hu])
   exact ⟨h_imp (star w) w (star_star w), h_imp w (star w) rfl⟩
 
+/-- If `S ⊆ T`, then `supportedOn n S ≤ supportedOn n T`. -/
 lemma Gf.supportedOn_mono {T : Set (FinPlace E)} (hST : S ⊆ T) :
     supportedOn n S ≤ supportedOn n T := by
   grind [mem_supportedOn, IsConcreteLE.le_iff]
