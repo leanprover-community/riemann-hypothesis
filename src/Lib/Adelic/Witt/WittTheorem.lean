@@ -131,12 +131,15 @@ lemma HasLeftInv.of_ne_zero {x : n → R} (h_ne : x ≠ 0) : HasLeftInv (replica
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
+  -- Identify `L` with a coordinate space of dimension `Module.finrank R L` and take its matrix.
   let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := .ofFinrankEq _ _ (by simp)
   let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
   have h_lin : f.toMatrix'.mulVecLin = f := by rw [← toLin'_apply', toLin'_toMatrix']
   have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
   have h_range : f.range = L := by simp [f]
-  exact ⟨f.toMatrix', .of_ker_le_bot (by rw [h_lin, h_ker]), by rw [colSpan, h_lin, h_range]⟩
+  refine ⟨f.toMatrix', .of_ker_le_bot ?_, ?_⟩
+  · rw [h_lin, h_ker]
+  · rw [colSpan, h_lin, h_range]
 
 variable [StarRing R] {J : Matrix n n R}
 
