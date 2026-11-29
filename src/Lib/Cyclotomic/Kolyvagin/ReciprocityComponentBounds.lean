@@ -562,12 +562,13 @@ omit [PadicIntegerRing O l] in
 /-- A natural number `x < N * l ^ (n + 1)` outside the image of
 `(ZMod (N * l ^ (n + 1)))ˣ` and `y < N * l ^ n` via `l * y` is not a unit
 modulo `N`, so `(ψ x : O) = 0`. -/
-private lemma map_eq_zero_of_not_mul_or_unit {n x : ℕ} (hx : x < N * l ^ (n + 1))
-    (h_out : x ∉ Set.range (Sum.elim (fun u : (ZMod (N * l ^ (n + 1)))ˣ ↦ u.val.val)
-      fun y : ℕ ↦ l * y)) :
+private lemma map_eq_zero_of_not_mul_or_unit {n x : ℕ}
+    (h_level : N * l ^ (n + 1) = l * (N * l ^ n))
+    (h_lt : ∀ y : ℕ, l * y < N * l ^ (n + 1) ↔ y < N * l ^ n)
+    (hx : x < N * l ^ (n + 1))
+    (h_out : x ∉ (Sum.elim (fun u : (ZMod (N * l ^ (n + 1)))ˣ ↦ u.val.val)
+      fun y : ℕ ↦ l * y) '' ↑(univ.disjSum (range (N * l ^ n)))) :
     (ψ x : O) = 0 := by
-  have h_level : N * l ^ (n + 1) = l * (N * l ^ n) := by ring
-  have h_lt (y : ℕ) : l * y < N * l ^ (n + 1) ↔ y < N * l ^ n := by simp [h_level, L.out.pos]
   suffices h_nonunit : ¬IsUnit (x : ZMod N) by simp [ψ.map_nonunit h_nonunit]
   refine fun h_unit ↦ h_out ?_
   by_cases h_dvd : l ∣ x
@@ -604,7 +605,7 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
   · -- Both kinds of numbers lie below `N lⁿ⁺¹`.
     simp [Set.MapsTo, val_lt, h_lt]
   · -- At the other numbers `ψ` is zero.
-    exact map_eq_zero_of_not_mul_or_unit hx h_out
+    exact map_eq_zero_of_not_mul_or_unit h_level h_lt hx h_out
 
 /-- Let `O` be the integer ring of a finite extension of `ℚ_l` (`PadicIntegerRing O l`), and let `X`
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that
