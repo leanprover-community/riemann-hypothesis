@@ -130,7 +130,8 @@ lemma adjoint_orthoProj (U : Submodule ℂ S) : (orthoProj U).adjoint = orthoPro
 
 /-- The orthogonal projection onto a subspace is idempotent. -/
 lemma orthoProj_comp_self (U : Submodule ℂ S) : orthoProj U ∘ₗ orthoProj U = orthoProj U :=
-  LinearMap.ext fun x ↦ Submodule.starProjection_eq_self_iff.2 (U.starProjection_apply_mem x)
+  LinearMap.ext fun x ↦
+    (Submodule.starProjection_eq_self_iff (K := U)).2 (U.starProjection_apply_mem x)
 
 /-- The squared Hilbert–Schmidt norm of the orthogonal projection onto `U` is `dim U`. -/
 lemma hilbertSchmidtNorm_orthoProj_sq (U : Submodule ℂ S) :
