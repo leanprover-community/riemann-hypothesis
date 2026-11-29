@@ -74,6 +74,7 @@ lemma relFreeAb.isCohomEquiv_iff_subsingleton_rel (U : Subfunctor V) :
 
 variable (v : V'' ⟶ V') (u : V' ⟶ V) (h : U'' ≤ U'.preimage v) (h' : U' ≤ U.preimage u)
 
+/-- If `x ∈ U A`, the quotient class `mk U x` in `relFreeAb U A` is zero. -/
 lemma relFreeAb.mk_eq_zero {A : C} {x : V.obj A} (hx : x ∈ U A) : mk U x = 0 :=
   (eq_zero_iff _).2 ⟨of ⟨x, hx⟩, rfl⟩
 
