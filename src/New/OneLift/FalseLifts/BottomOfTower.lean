@@ -138,6 +138,8 @@ lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
+/-- Left-multiplying `x` by `rowShear ι v l` leaves `x` unchanged when
+`l ᵥ* x = 0`. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
@@ -174,6 +176,8 @@ lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     vecMul_inclMatrix]
 
 omit [Fintype n] in
+/-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` yields
+`rowShear ι (f ∘ v) (f ∘ l)`. -/
 lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
     (rowShear ι v l).map f = rowShear ι (f ∘ v) (f ∘ l) := by
   ext a b
@@ -214,6 +218,8 @@ def hyperplaneGroup (l : r → k) : Subgroup (GL r k) where
     refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
     rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
 
+/-- Membership in `hyperplaneGroup l` for `s : GL r k` holds iff `s` has the
+form `1 + vecMulVec v l` for some column `v`. -/
 lemma mem_hyperplaneGroup {l : r → k} {s : GL r k} :
     s ∈ hyperplaneGroup l ↔ ∃ v : r → k, (s : Matrix r r k) = 1 + vecMulVec v l := .rfl
 
