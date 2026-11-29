@@ -81,6 +81,7 @@ lemma exists_eq_smul_single_iff {z : n → F} :
 
 /-- The elements `g` and `h` have the same left coset of `parabolic (· ≠ i)`, the stabiliser of
 the line of `e_i`, exactly when `h e_i` lies on the line of `g e_i`. -/
+/-- Membership equivalence for inverse product in parabolic subgroup. -/
 lemma inv_mul_mem_parabolic_ne :
     g⁻¹ * h ∈ parabolic (· ≠ i) ↔
       ∃ c : F, (h : Matrix n n F).col i = c • (g : Matrix n n F).col i := by
