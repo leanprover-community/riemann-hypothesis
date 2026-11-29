@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.NearIsometry
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Order.CompletePartialOrder
@@ -7,28 +8,36 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import TauCeti.LinearAlgebra.Spreading
 public import Lib.Speed
-import Lib.PadicComparison.Descent.TestCategory
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.FiniteGroupInnerProduct
-public import New.Spanning.SecondMoment.Spread
 
 /-!
-# Hilbert–Schmidt norms and the second-moment criterion for spread
+# A Hilbert-Schmidt criterion for spreading
 
-A unitary action on the target lets us estimate the squared Hilbert–Schmidt
-norms of projected translates by the second moment. If the original map is
-nearly isometric on average, this estimate bounds the dimension of the preimage
-of each subspace under some translate.
+Let a finite group act unitarily on `T`, let `pr₀` be the projection onto a stable subspace `T₀`,
+and let `B : S → T` be linear. Suppose that `pr₀ B` is almost an isometry from below in mean square
+and that the second moment of the operators `B* s B` is nearly as small as Cauchy–Schwarz allows.
+Then a few translates `s pr₀ B` span almost all of `T₀`. In this file `‖A‖`, written of a linear map
+`A`, is its Hilbert–Schmidt norm.
+
+* `New.hilbertSchmidtNorm`, `New.IsNearIsometry`: the Hilbert–Schmidt norm, and the first
+  hypothesis.
+* `New.isSpread_of_second_moment`: for any subspace `W` of `T₀`, the preimage of `W` under some
+  translate `s pr₀ B` is small, in terms of the share of `W` in `T₀` (`TauCeti.IsSpread`).
+* `TauCeti.IsSpread.exists_card_mul_finrank_le_and_le_finrank_biSup_range`: a logarithm times
+  `dim T₀ / dim S` translates span almost all of `T₀`.
 
 ## Relation to the literature
 
-Rank bounds from second moments: Welch, 1974.
+Rank bounds from second moments: Welch 1974. Greedy covering with a logarithmic loss: Wolsey, Greedy
+algorithm for the submodular set covering problem, 1982.
 -/
 
 @[expose] public section
 
 open Module LinearMap Finset
+
 open scoped InnerProductSpace
 
 namespace New
@@ -76,6 +85,14 @@ lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type} [Fintype ι] (b : OrthonormalBasi
   apply ofReal_injective
   rw [hilbertSchmidtNorm_sq_eq_trace, trace_eq_sum_inner _ b, ofReal_sum]
   simp [inner_self_eq_norm_sq_to_K, adjoint_inner_right]
+
+private lemma hilbertSchmidtNorm_toLinearMap (A : S →L[ℂ] T) :
+    hilbertSchmidtNorm A.toLinearMap = A.hilbertSchmidtNorm := by
+  rw [← sq_eq_sq₀ (hilbertSchmidtNorm_nonneg _)
+    (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _),
+    hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S),
+    ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis ℂ S)]
+  rfl
 
 /-- The squared Hilbert–Schmidt norm is the sum of the squared moduli of the matrix entries. -/
 lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype κ]
@@ -140,39 +157,21 @@ its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim 
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
+private lemma isNearIsometry_toLinearMap (A : S →L[ℂ] T) (ε : ℝ) :
+    IsNearIsometry A.toLinearMap ε ↔ A.IsNearIsometry ε := by
+  simp only [IsNearIsometry, ContinuousLinearMap.isNearIsometry_iff,
+    ← hilbertSchmidtNorm_toLinearMap, ContinuousLinearMap.toLinearMap_comp, orthoProj]
+
 /-- If the squared Hilbert–Schmidt norm of `A* A - 1` is at most `ε² dim S`, then
 `IsNearIsometry A ε`: on every subspace `U` the squared Hilbert–Schmidt norm of `A` is at least
 `dim U - ε dim S`. -/
 lemma isNearIsometry_of_hilbertSchmidtNorm_le {A : S →ₗ[ℂ] T} {ε : ℝ} (hε : 0 ≤ ε)
     (h_defect : hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1) ^ 2 ≤ ε ^ 2 * finrank ℂ S) :
       IsNearIsometry A ε := by
-  intro U
-  set p : S →ₗ[ℂ] S := orthoProj U
-  have h_norm : hilbertSchmidtNorm (A ∘ₗ p) ^ 2 = re ⟪hilbertSchmidtVector p,
-    hilbertSchmidtVector (A.adjoint ∘ₗ A)⟫_ℂ := by
-    rw [← hilbertSchmidtNorm_adjoint, adjoint_comp, adjoint_orthoProj,
-      hilbertSchmidtNorm_orthoProj_comp_sq,
-      adjoint_adjoint]
-  have h_dim : (finrank ℂ U : ℝ) = re ⟪hilbertSchmidtVector p,
-    hilbertSchmidtVector (1 : S →ₗ[ℂ] S)⟫_ℂ := by
-    simpa [hilbertSchmidtNorm_orthoProj_sq, End.one_eq_id] using
-      hilbertSchmidtNorm_orthoProj_comp_sq U (1 : S →ₗ[ℂ] S)
-  have h_diff : hilbertSchmidtNorm (A ∘ₗ p) ^ 2 - finrank ℂ U =
-      re ⟪hilbertSchmidtVector p, hilbertSchmidtVector (A.adjoint ∘ₗ A - 1)⟫_ℂ := by
-    rw [map_sub, inner_sub_right, sub_re, h_norm, h_dim]
-  have h_bound : hilbertSchmidtNorm p * hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1) ≤ ε * finrank ℂ
-    S := by
-    refine (abs_le_of_sq_le_sq' ?_ (by positivity)).2
-    calc (hilbertSchmidtNorm p * hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1)) ^ 2
-        ≤ finrank ℂ S * (ε ^ 2 * finrank ℂ S) := by
-          rw [mul_pow, hilbertSchmidtNorm_orthoProj_sq]
-          gcongr
-          exact U.finrank_le
-      _ = (ε * finrank ℂ S) ^ 2 := by ring
-  have h_cs : |re ⟪hilbertSchmidtVector p,
-    hilbertSchmidtVector (A.adjoint ∘ₗ A - 1)⟫_ℂ| ≤ ε * finrank ℂ S :=
-    (abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans h_bound)
-  linarith [(abs_le.1 h_cs).1]
+  apply (isNearIsometry_toLinearMap A.toContinuousLinearMap ε).mpr
+  apply ContinuousLinearMap.isNearIsometry_of_sq_hilbertSchmidtNorm_le hε
+  simpa [← hilbertSchmidtNorm_toLinearMap, ← ContinuousLinearMap.adjoint_toLinearMap]
+    using h_defect
 
 omit [FiniteDimensional ℂ T] in
 /-- A near isometry with the error `ε` is one with any larger error. -/
@@ -191,36 +190,17 @@ lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} 
   have h_pos : (0 : ℝ) < finrank ℂ S := by exact_mod_cast finrank_pos
   nlinarith
 
-omit [FiniteDimensional ℂ T] in
-/-- An orthogonal projection `pr` splits `y` orthogonally: `‖y‖² = ‖pr y‖² + ‖(1 - pr) y‖²`. -/
-lemma norm_sq_eq_add_of_isSymmetricProjection {pr : T →ₗ[ℂ] T} (hpr : pr.IsSymmetricProjection)
-    (y : T) : ‖y‖ ^ 2 = ‖pr y‖ ^ 2 + ‖(1 - pr) y‖ ^ 2 := by
-  have h_orth : ⟪pr y, (1 - pr) y⟫_ℂ = 0 := by
-    rw [hpr.isSymmetric, ← mul_apply_eq_comp, hpr.isIdempotentElem.mul_one_sub_self,
-      LinearMap.zero_apply, inner_zero_right]
-  simpa [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth
-
 /-- For an orthogonal projection `p` and any `q`: in squared Hilbert–Schmidt norm, the part
 `(1 - p q) A` that `p q` misses is at most the sum of the parts that `p` and `q` miss. -/
 lemma hilbertSchmidtNorm_one_sub_mul_comp_sq_le {p : T →ₗ[ℂ] T} (hp : p.IsSymmetricProjection)
     (q : T →ₗ[ℂ] T) (A : S →ₗ[ℂ] T) : hilbertSchmidtNorm ((1 - p * q) ∘ₗ A) ^ 2 ≤
       hilbertSchmidtNorm ((1 - p) ∘ₗ A) ^ 2 + hilbertSchmidtNorm ((1 - q) ∘ₗ A) ^ 2 := by
-  simp only [hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S), ← sum_add_distrib, comp_apply]
-  refine sum_le_sum fun i _ ↦ ?_
-  -- The inequality holds for the value `y` of `A` at each basis vector.
-  generalize A (stdOrthonormalBasis ℂ S i) = y
-  -- Split `1 - p q` into the orthogonal parts `p (1 - q)` and `1 - p`.
-  have h_range : p * (1 - p * q) = p * (1 - q) := by
-    simp [mul_sub, ← mul_assoc, hp.isIdempotentElem.eq]
-  have h_ker : (1 - p) * (1 - p * q) = 1 - p := by
-    simp [mul_sub, ← mul_assoc, hp.isIdempotentElem.one_sub_mul_self]
-  have h_split : ‖(1 - p * q) y‖ ^ 2 = ‖p ((1 - q) y)‖ ^ 2 + ‖(1 - p) y‖ ^ 2 := by
-    rw [norm_sq_eq_add_of_isSymmetricProjection hp, ← mul_apply_eq_comp,
-      ← mul_apply_eq_comp (1 - p), h_range, h_ker, mul_apply_eq_comp]
-  have h_contract : ‖p ((1 - q) y)‖ ^ 2 ≤ ‖(1 - q) y‖ ^ 2 := by
-    linarith [norm_sq_eq_add_of_isSymmetricProjection hp ((1 - q) y),
-      sq_nonneg ‖(1 - p) ((1 - q) y)‖]
-  linarith
+  simpa [← hilbertSchmidtNorm_toLinearMap, LinearMap.sub_comp] using
+    ContinuousLinearMap.sq_hilbertSchmidtNorm_one_sub_mul_comp_le
+      (p := p.toContinuousLinearMap)
+      (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mpr hp)
+      q.toContinuousLinearMap A.toContinuousLinearMap (stdOrthonormalBasis ℂ S).toHilbertBasis
+      (ContinuousLinearMap.hilbertSchmidtEnergy_ne_top _ _)
 
 /-- Let `IsNearIsometry A ε`: `dim U - ε dim S ≤ ‖A pr_U‖²` in Hilbert–Schmidt norm for all
 subspaces `U`. If an orthogonal projection `pr` misses at most `δ dim S` of the squared norm of
@@ -229,17 +209,11 @@ lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearI
     {pr : T →ₗ[ℂ] T} (hpr : pr.IsSymmetricProjection)
     (h_rest : hilbertSchmidtNorm ((1 - pr) ∘ₗ A) ^ 2 ≤ δ * finrank ℂ S) :
     IsNearIsometry (pr ∘ₗ A) (ε + δ) := by
-  intro U
-  have h_split : hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2 = hilbertSchmidtNorm
-    ((pr ∘ₗ A) ∘ₗ orthoProj U) ^ 2 +
-      hilbertSchmidtNorm (((1 - pr) ∘ₗ A) ∘ₗ orthoProj U) ^ 2 := by
-    simp only [hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S), ← sum_add_distrib,
-      comp_apply]
-    exact sum_congr rfl fun i _ ↦ norm_sq_eq_add_of_isSymmetricProjection hpr _
-  have h_cut : hilbertSchmidtNorm (((1 - pr) ∘ₗ A) ∘ₗ orthoProj U) ^ 2 ≤ hilbertSchmidtNorm
-    ((1 - pr) ∘ₗ A) ^ 2 :=
-    pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _) (hilbertSchmidtNorm_comp_orthoProj_le _ U) 2
-  linarith [hA U]
+  apply (isNearIsometry_toLinearMap (pr.toContinuousLinearMap ∘L A.toContinuousLinearMap) _).mpr
+  apply ContinuousLinearMap.IsNearIsometry.isStarProjection_comp
+    ((isNearIsometry_toLinearMap A.toContinuousLinearMap ε).mp hA)
+    (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mpr hpr)
+  simpa [← hilbertSchmidtNorm_toLinearMap, LinearMap.sub_comp] using h_rest
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
@@ -303,20 +277,21 @@ lemma sq_sum_hilbertSchmidtNorm_orthoProj_comp_le [Fintype Γ]
 /-- **One translate.** Let a finite group `Γ` act unitarily on `T` by `ρ`, and let `pr₀` be the
 orthogonal projection onto a stable subspace `T₀`, so that `pr₀ s = s pr₀`. Suppose that `pr₀ B` is
 almost an isometry in mean square with the error `ε`, and that `dim T₀` times the mean of
-`‖B* s B‖²` is at most `(1 + ε) (dim S)²`. Then the maps `pr₀ s B` spread (`IsSpread`): for every
-subspace `W` of `T₀`, of dimension `α dim T₀`, the preimage of `W` under some `pr₀ s B` has
-dimension at most `(1 + α + 3 ε) / 2 · dim S`. -/
+`‖B* s B‖²` is at most `(1 + ε) (dim S)²`. Then the maps `pr₀ s B` spread (`TauCeti.IsSpread`):
+for every subspace `W` of `T₀`, of dimension `α dim T₀`, the preimage of `W` under some `pr₀ s B`
+has dimension at most `(1 + α + 3 ε) / 2 · dim S`. -/
 theorem isSpread_of_second_moment [Fintype Γ]
     (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) {pr₀ : T →ₗ[ℂ] T}
     (hpr₀ : pr₀.IsSymmetricProjection) (h_comm : ∀ s : Γ, Commute pr₀ (ρ s)) {B : S →ₗ[ℂ] T}
     {ε : ℝ} (hε : 0 ≤ ε) (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε)
     (h_moment : finrank ℂ (range pr₀) * ∑ s : Γ, hilbertSchmidtNorm (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 ≤
       Fintype.card Γ * ((1 + ε) * finrank ℂ S ^ 2)) :
-    IsSpread (fun s : Γ ↦ pr₀.rangeRestrict ∘ₗ ρ s ∘ₗ B) (3 / 2 * ε) := by
+    TauCeti.IsSpread (fun s : Γ ↦ pr₀.rangeRestrict ∘ₗ ρ s ∘ₗ B) (3 / 2 * ε) := by
   -- Cauchy–Schwarz bounds the mean of `‖pr_W s B‖²`, so for some `s` this squared norm is within
   -- that bound. For this `s` the near isometry, applied to the preimage of `W`, bounds the
   -- dimension of that preimage. Here `W₀` is `W` inside `T₀`, and `α = dim W / dim T₀`.
-  intro W₀ α
+  refine TauCeti.isSpread_iff.2 fun W₀ ↦ ?_
+  let α : ℝ := finrank ℂ W₀ / finrank ℂ (range pr₀)
   set W : Submodule ℂ T := W₀.map (range pr₀).subtype
   have h_dim : (finrank ℂ W : ℝ) = α * finrank ℂ (range pr₀) := by
     rw [Submodule.finrank_map_subtype_eq]
