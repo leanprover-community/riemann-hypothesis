@@ -520,6 +520,7 @@ def _root_.New.Rows.evalForm (g : Gf E n) : S.LevelForm H χ κ e →ₗ[ℂ] We
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- Evaluating `φ : S.LevelForm H χ κ e` at `g : Gf E n` equals `Rows.evalForm g φ`. -/
 lemma _root_.New.Rows.apply_eq_evalForm (g : Gf E n) : φ g = Rows.evalForm g φ := rfl
 
 /-- An algebraic form of level H on the standard definite space, viewed as a smooth form, that is, a
@@ -810,6 +811,7 @@ lemma map_valueMetric :
   ext i k
   simp [valueMetric, Matrix.one_apply, apply_ite (Rat.cast : ℚ → ℂ)]
 
+/-- The complexified value metric matrix `(valueMetric H κ).map (↑)` is positive definite. -/
 lemma posDef_valueMetric :
     ((valueMetric H κ).map (↑) : Matrix (ValueIndex H κ) (ValueIndex H κ) ℂ).PosDef := by
   classical
