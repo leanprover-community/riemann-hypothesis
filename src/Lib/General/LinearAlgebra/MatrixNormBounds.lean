@@ -124,7 +124,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
       posDef_cauchy_schwarz weylGramOver_posDef (σ ∘ v) (σ ∘ w)
     simpa [weylNormSq_nonneg, hN] using Real.abs_le_sqrt h_sq
   -- At `w = v` the value is `N ^ 2 / N = N`.
-  refine le_of_eq_of_le ?_ (h_dual c h_norm)
+  refine (le_of_eq ?_).trans (h_dual c h_norm)
   simp [hc, ← coe_weylNormSq, abs_of_nonneg (weylNormSq_nonneg _), hN]
 
 /-- Triangle inequality for the Gram norm `ξ ↦ √(weylNormSq ξ)` on vectors indexed by
