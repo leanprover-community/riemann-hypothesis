@@ -534,6 +534,129 @@ private lemma isZariskiLocallyTop_range_rootPairsToProdLine_sup :
 
 /-! ### Principal open sets of affine space and standard étale charts -/
 
+/-- Transfer a Leray–Hirsch basis along a morphism `u : E ⟶ Y` that is bijective on the special
+fiber of `Spec A`, when the target coefficient functor `F` is supported on the special fiber. -/
+private lemma isLerayHirschBasis_of_bijective_on_specialFiber
+    {C : Type 1} [Category C] {p : C ⥤ TestOver A} {F : AbFunctor C}
+    {ι : Type*} [DecidableEq ι] {k : ι → ℕ}
+    {θ : ∀ i : ι, H ((restrictAlong p).obj
+      ((IdealFamily.ofMaximalIdeal (A := A)).zerosCoeff (locConstAlong (𝟭 (TestOver A)))))
+      F (k i)}
+    (h_dense : IsCohomDense F ((IdealFamily.ofMaximalIdeal (A := A)).botLocus.whisker p))
+    (u : E ⟶ Y)
+    (hu : ∀ c, (IdealFamily.ofMaximalIdeal (A := A)).ideal c = ⊥ → Function.Bijective (u.app c))
+    (hE : IsLerayHirschBasis θ (freeAb E)) :
+    IsLerayHirschBasis θ (freeAb Y) := by
+  let Q := IdealFamily.ofMaximalIdeal (A := A)
+  have hZ (c : TestOver A) (hc : Q.ideal c = ⊥) : Function.Bijective ((freeAb.map u).app c) :=
+    (FreeAddCommGroup.equivOfEquiv (.ofBijective _ (hu c hc))).bijective
+  have h_source : IsCohomEquiv (Q.zerosCoeff (locConstAlong (𝟭 (TestOver A)))) (freeAb.map u) :=
+    (Theory.locallyConstant.isCohomDense_botLocus Q).isCohomEquiv_of_bijective_on hZ
+  have h_target : IsCohomEquiv F ((restrictAlong p).map (freeAb.map u)) :=
+    h_dense.isCohomEquiv_of_bijective_on fun _ ↦ hZ _
+  exact (Comparison.bijective_iff_of_comm_sq (lerayHirsch_mapRange_comp θ map_homClass)
+    (mapRange_bijective _ _ h_source.bijective_pullbackAlong) h_target.bijective_pullbackAlong).2 hE
+
+/-- Lift a Leray–Hirsch basis at a representable test `c` from locally constant coefficients to the
+special-fiber quotient `Q.zerosCoeff`, along the surjection induced by `Q.toZerosCoeff`. -/
+private lemma isLerayHirschBasis_of_pullbackAlong_toZerosCoeff
+    {C : Type 1} [Category C] {p : C ⥤ TestOver A} {F : AbFunctor C}
+    {ι : Type*} [DecidableEq ι] {k : ι → ℕ}
+    {θ : ∀ i : ι, H ((restrictAlong p).obj
+      ((IdealFamily.ofMaximalIdeal (A := A)).zerosCoeff (locConstAlong (𝟭 (TestOver A)))))
+      F (k i)}
+    {θ₀ : ∀ i : ι, H ((restrictAlong p).obj (locConstAlong (𝟭 (TestOver A)))) F (k i)}
+    (hθ : ∀ i, H.map F ((restrictAlong p).map
+      ((IdealFamily.ofMaximalIdeal (A := A)).toZerosCoeff (locConstAlong (𝟭 (TestOver A)))))
+      (k i) (θ i) = θ₀ i)
+    {c : TestOver A} (h_basis : IsLerayHirschBasis θ₀ (freeAb (reprBy c))) :
+    IsLerayHirschBasis θ (freeAb (reprBy c)) := by
+  let Q := IdealFamily.ofMaximalIdeal (A := A)
+  let G := Q.zerosCoeff (locConstAlong (𝟭 (TestOver A)))
+  -- The bijective map of `h_basis` factors as `lerayHirsch θ` after a surjection `r`.
+  let r : TotalH (freeAb (reprBy c)) (locConstAlong (𝟭 _)) →+ TotalH (freeAb (reprBy c)) G :=
+    comp.flip (.homClass (Q.toZerosCoeff _))
+  have hr : Function.Surjective r := by
+    refine (sectionEquiv ..).surjective.forall.2 (Quot.ind fun s ↦ ⟨sectionEquiv _ _ s, ?_⟩)
+    exact (of_comp_homClass ..).trans (congrArg _ (push_homReprEquiv_symm ..))
+  have factor : lerayHirsch θ _ ∘ mapRange r r.map_zero = lerayHirsch θ₀ _ := by
+    refine _root_.funext (lerayHirsch_naturality _ r (r' := .id _) fun i x ↦ ?_)
+    let Φ : AbFunctor (TestOver A) ⥤ AbFunctor C := restrictAlong p
+    let π := Q.toZerosCoeff (locConstAlong (𝟭 (TestOver A)))
+    change comp (TotalH.map Φ (comp x (homClass π))) (θ i).toTotalH =
+      comp (TotalH.map Φ x) (θ₀ i).toTotalH
+    refine (map_comp_assoc Φ (θ i).toTotalH).trans (congrArg (comp (TotalH.map Φ x)) ?_)
+    refine (congrArg (fun y ↦ comp y (θ i).toTotalH) (map_homClass (f := π) (Φ := Φ))).trans ?_
+    exact (pullbackAlong_of (f := Φ.map π) (θ i)).trans (congrArg (DirectSum.of _ _) (hθ i))
+  have h_comp : (lerayHirsch θ _ ∘ mapRange r r.map_zero).Bijective := by
+    rw [factor]
+    exact h_basis
+  exact ⟨h_comp.1.of_comp_right (mapRange_surjective _ _ hr), h_comp.2.of_comp⟩
+
+/-- Extend a Leray–Hirsch basis from tests in the special fiber of `Spec A` to every functor covered
+by affine schemes, via reduction modulo `𝔪_A` and dévissage. -/
+private lemma isLerayHirschBasis_of_isAffinelyCovered
+    {C : Type 1} [Category C] {p : C ⥤ TestOver A} {F : AbFunctor C}
+    {ι : Type*} [DecidableEq ι] {k : ι → ℕ}
+    {θ : ∀ i : ι, H ((restrictAlong p).obj
+      ((IdealFamily.ofMaximalIdeal (A := A)).zerosCoeff (locConstAlong (𝟭 (TestOver A)))))
+      F (k i)}
+    (h_dense : IsCohomDense F ((IdealFamily.ofMaximalIdeal (A := A)).botLocus.whisker p))
+    (h_fibre : ∀ c, (IdealFamily.ofMaximalIdeal (A := A)).ideal c = ⊥ →
+      IsLerayHirschBasis θ (freeAb (reprBy c)))
+    {Y : CommAlg A ⥤ Type 1} (hY : IsAffinelyCovered (ObjectProperty.ι _ : TestOver A ⥤ _) Y) :
+    IsLerayHirschBasis θ (freeAb (ObjectProperty.ι _ ⋙ Y)) := by
+  let Q := IdealFamily.ofMaximalIdeal (A := A)
+  have lh_rep (c : TestOver A) : IsLerayHirschBasis θ (freeAb (reprBy c)) := by
+    -- Pass to the reduced quotient `q : c ⟶ c'` by `𝔪_A`, which has the same points in the fibre.
+    obtain ⟨c', q, -, -, h_univ, hq⟩ := TestOver.exists_quotient c (Q.ideal c)
+    have hc' : Q.ideal c' = ⊥ := (Q.map_eq q).symm.trans hq
+    refine isLerayHirschBasis_of_bijective_on_specialFiber h_dense (reprFunctor.map q.op)
+      (fun _ h ↦ ULift.map_bijective.2 ?_) (h_fibre c' hc')
+    exact (Function.bijective_iff_existsUnique _).2 fun f ↦ h_univ _ f ((Q.map_eq f).trans h)
+  exact isLerayHirschBasis_iff_allBijective_truncMap.2
+    (IsAffinelyCovered.devissage_bijective lerayHirsch.devissage
+      (fun c ↦ isLerayHirschBasis_iff_allBijective_truncMap.1 (lh_rep c)) hY)
+
+/-- The union of `Spec T[1/a]` and the complement of the special fiber lies in the open locus
+`topPoints` of `multihomFamily (e.symm a) (maximalIdeal A)` inside `(ℙ¹)^d`. -/
+private lemma principalOpen_le_multihomTopPoints (a : T) :
+    Subfunctor.range ((testUnitLocus a).ι ≫ affineToLines e) ⊔
+        offClosedFiber (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)) ≤
+      (multihomFamily (e.symm a) (maximalIdeal A)).pullToTests.topPoints := by
+  rintro c q (hq | hq)
+  · exact eq_top_mono (sup_le_sup_left (map_mono bot_le) _)
+      ((multihomogeneousIdeal_eq_top_iff ..).2 hq)
+  · exact eq_top_mono le_sup_right hq
+
+/-- By Zariski descent, goodness of the principal open pair for `Spec T[1/a] ∪ offClosedFiber` in
+`(ℙ¹)^d` is equivalent to goodness of the pair for `multihomFamily (e.symm a) (maximalIdeal A)`. -/
+private lemma isFiniteLerayHirsch_principalOpen_iff_multihomTopPoints (a : T) :
+    D.IsFiniteLerayHirsch (relFreeAb (Subfunctor.range ((testUnitLocus a).ι ≫ affineToLines e) ⊔
+      offClosedFiber (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)))) ↔
+    D.IsFiniteLerayHirsch
+      (relFreeAb (multihomFamily (e.symm a) (maximalIdeal A)).pullToTests.topPoints) := by
+  let I (J : Ideal A) := multihomFamily (e.symm a) J
+  let Q := IdealFamily.ofMaximalIdeal (A := A)
+  let X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)
+  let W := (I (maximalIdeal A)).pullToTests
+  let U : Subfunctor X := .range ((testUnitLocus a).ι ≫ affineToLines e) ⊔ offClosedFiber X
+  have h_le : U ≤ W.topPoints := principalOpen_le_multihomTopPoints e a
+  -- Zariski-locally the reverse inclusion holds: near `m` either `𝔪_A` generates the unit ideal,
+  -- or the generator of `multihomogeneousIdeal` becomes a unit.
+  refine D.isFiniteLerayHirsch_iff_of_isCohomEquiv (relFreeAb.map (𝟙 _) h_le) fun g h_zar ↦
+    relFreeAb.isCohomEquiv_of_le (U := W.topPoints.whisker g) (U' := U.whisker g)
+      (fun _ ↦ h_le _) (h_zar fun c q m hm ↦ ?_)
+  by_cases h_fibre : (Q.whisker g).ideal c ≤ m
+  · have h_form : ¬(I ⊥).pullToTests.ideal (.mk (obj := g.obj c) q.val) ≤ m :=
+      fun h ↦ hm.ne_top (eq_top_mono (sup_le (le_sup_left.trans h) h_fibre) q.property)
+    obtain ⟨b, hb, h_unit⟩ := (I ⊥).pullToTests.exists_notMem_eq_top h_form
+    exact ⟨b, hb, fun c' f hf ↦
+      .inl ((multihomogeneousIdeal_eq_top_iff ..).1
+        (h_unit (.mk (obj := g.obj c') _) ⟨g.map f, rfl⟩ hf))⟩
+  · obtain ⟨b, hb, h_top⟩ := (Q.whisker g).exists_notMem_eq_top h_fibre
+    exact ⟨b, hb, fun c' f hf ↦ .inr (h_top c' f hf)⟩
+
 /-- Alexander duality for a principal open set of `Spec T ⊆ (ℙ¹)^d`, embedded by the presentation
 `e` of `T` as a polynomial ring. `D.IsFiniteLerayHirsch N` requires, among other things, that
 `w ↦ ∑ i, (w i restricted along g) · D.comparison i` be a bijection from families in total
@@ -573,78 +696,15 @@ lemma isFiniteLerayHirsch_principal_open
   have h_quot : IsCohomEquiv F ((restrictAlong p).map (Q.toZerosCoeff (locConstAlong (𝟭 _)))) :=
     dense_fibre.isCohomEquiv_of_bijective_on fun _ ↦ Q.bijective_toZerosCoeff _ _
   choose θ hθ using fun i : ι ↦ (h_quot _).2 i.val.2
-  -- Source and target of `lerayHirsch θ` only see the special fibre.
-  have transfer {E Y : TestOver A ⥤ Type 1} (u : E ⟶ Y)
-      (hu : ∀ c, Q.ideal c = ⊥ → Function.Bijective (u.app c)) :
-      IsLerayHirschBasis θ (freeAb E) → IsLerayHirschBasis θ (freeAb Y) := by
-    have hZ (c : TestOver A) (hc : Q.ideal c = ⊥) : Function.Bijective ((freeAb.map u).app c) :=
-      (FreeAddCommGroup.equivOfEquiv (.ofBijective _ (hu c hc))).bijective
-    have h_source : IsCohomEquiv G (freeAb.map u) :=
-      (Theory.locallyConstant.isCohomDense_botLocus Q).isCohomEquiv_of_bijective_on hZ
-    have h_target : IsCohomEquiv F ((restrictAlong p).map (freeAb.map u)) :=
-      dense_fibre.isCohomEquiv_of_bijective_on fun _ ↦ hZ _
-    exact (Comparison.bijective_iff_of_comm_sq (lerayHirsch_mapRange_comp θ map_homClass)
-      (mapRange_bijective _ _ h_source.bijective_pullbackAlong) h_target.bijective_pullbackAlong).2
-  have lh_fibre (c : TestOver A) (hc : Q.ideal c = ⊥) :
-      IsLerayHirschBasis θ (freeAb (reprBy c)) := by
-    -- The bijective map of `h_basis` factors as `lerayHirsch θ` after a surjection `r`.
-    let r : TotalH (freeAb (reprBy c)) (locConstAlong (𝟭 _)) →+ TotalH (freeAb (reprBy c)) G :=
-      comp.flip (.homClass (Q.toZerosCoeff _))
-    have hr : Function.Surjective r := by
-      refine (sectionEquiv ..).surjective.forall.2 (Quot.ind fun s ↦ ⟨sectionEquiv _ _ s, ?_⟩)
-      exact (of_comp_homClass ..).trans (congrArg _ (push_homReprEquiv_symm ..))
-    have factor : lerayHirsch θ _ ∘ mapRange r r.map_zero = lerayHirsch (fun i : ι ↦ i.1.2) _ := by
-      refine _root_.funext (lerayHirsch_naturality _ r (r' := .id _) fun i x ↦ ?_)
-      let Φ : AbFunctor (TestOver A) ⥤ AbFunctor X.Elements := restrictAlong p
-      let π := Q.toZerosCoeff (locConstAlong (𝟭 (TestOver A)))
-      change comp (TotalH.map Φ (comp x (homClass π))) (θ i).toTotalH =
-        comp (TotalH.map Φ x) i.val.2.toTotalH
-      refine (map_comp_assoc Φ (θ i).toTotalH).trans (congrArg (comp (TotalH.map Φ x)) ?_)
-      refine (congrArg (fun y ↦ comp y (θ i).toTotalH) (map_homClass (f := π) (Φ := Φ))).trans ?_
-      exact (pullbackAlong_of (f := Φ.map π) (θ i)).trans
-        (congrArg (DirectSum.of _ _) (hθ i))
-    have h_comp : (lerayHirsch θ _ ∘ mapRange r r.map_zero).Bijective := by
-      rw [factor]
-      exact h_basis c hc
-    exact ⟨h_comp.1.of_comp_right (mapRange_surjective _ _ hr), h_comp.2.of_comp⟩
-  have lh_rep (c : TestOver A) : IsLerayHirschBasis θ (freeAb (reprBy c)) := by
-    -- Pass to the reduced quotient `q : c ⟶ c'` by `𝔪_A`, which has the same points in the fibre.
-    obtain ⟨c', q, -, -, h_univ, hq⟩ := TestOver.exists_quotient c (Q.ideal c)
-    have hc' : Q.ideal c' = ⊥ := (Q.map_eq q).symm.trans hq
-    refine transfer (reprFunctor.map q.op) (fun _ h ↦ ULift.map_bijective.2 ?_) (lh_fibre c' hc')
-    exact (Function.bijective_iff_existsUnique _).2 fun f ↦ h_univ _ f ((Q.map_eq f).trans h)
-  -- By dévissage `lerayHirsch θ` is then bijective on every functor covered by affine schemes.
   have lh_qc {Y} (hY : IsAffinelyCovered (ObjectProperty.ι _ : TestOver A ⥤ _) Y) :
       IsLerayHirschBasis θ (freeAb (ObjectProperty.ι _ ⋙ Y)) :=
-    isLerayHirschBasis_iff_allBijective_truncMap.2
-      (IsAffinelyCovered.devissage_bijective lerayHirsch.devissage
-      (fun c ↦ isLerayHirschBasis_iff_allBijective_truncMap.1 (lh_rep c)) hY)
-  let U : Subfunctor X := .range ((testUnitLocus a).ι ≫ affineToLines e) ⊔ offClosedFiber X
-  have h_le : U ≤ W.topPoints := by
-    rintro c q (hq | hq)
-    · exact eq_top_mono (sup_le_sup_left (map_mono bot_le) _)
-        ((multihomogeneousIdeal_eq_top_iff ..).2 hq)
-    · exact eq_top_mono le_sup_right hq
-  -- Zariski-locally the reverse inclusion holds: near `m` either `𝔪_A` generates the unit ideal,
-  -- or the generator of `multihomogeneousIdeal` becomes a unit.
-  have h_descent : D.IsFiniteLerayHirsch (relFreeAb U) ↔
-      D.IsFiniteLerayHirsch (relFreeAb W.topPoints) := by
-    refine D.isFiniteLerayHirsch_iff_of_isCohomEquiv (relFreeAb.map (𝟙 _) h_le) fun g h_zar ↦
-      relFreeAb.isCohomEquiv_of_le (U := W.topPoints.whisker g) (U' := U.whisker g)
-        (fun _ ↦ h_le _) (h_zar fun c q m hm ↦ ?_)
-    by_cases h_fibre : (Q.whisker g).ideal c ≤ m
-    · have h_form : ¬(I ⊥).pullToTests.ideal (.mk (obj := g.obj c) q.val) ≤ m :=
-        fun h ↦ hm.ne_top (eq_top_mono (sup_le (le_sup_left.trans h) h_fibre) q.property)
-      obtain ⟨b, hb, h_unit⟩ := (I ⊥).pullToTests.exists_notMem_eq_top h_form
-      exact ⟨b, hb, fun c' f hf ↦
-        .inl ((multihomogeneousIdeal_eq_top_iff ..).1
-          (h_unit (.mk (obj := g.obj c') _) ⟨g.map f, rfl⟩ hf))⟩
-    · obtain ⟨b, hb, h_top⟩ := (Q.whisker g).exists_notMem_eq_top h_fibre
-      exact ⟨b, hb, fun c' f hf ↦ .inr (h_top c' f hf)⟩
+    isLerayHirschBasis_of_isAffinelyCovered dense_fibre
+      (fun c hc ↦ isLerayHirschBasis_of_pullbackAlong_toZerosCoeff hθ (h_basis c hc)) hY
   -- `lerayHirsch θ` is bijective at `Spec T[1/a]`, hence at `W.topPoints`: they agree on the
   -- special fibre.
   have lh_open : IsLerayHirschBasis θ (freeAb W.topPoints.toFunctor) := by
-    refine transfer (homOfLe (le_sup_left.trans h_le))
+    refine isLerayHirschBasis_of_bijective_on_specialFiber dense_fibre
+      (homOfLe (le_sup_left.trans (principalOpen_le_multihomTopPoints e a)))
       (fun c hc ↦ ⟨injective_of_mono _, fun q ↦
         ⟨⟨_, (multihomogeneousIdeal_eq_top_iff ..).1 ?_⟩, rfl⟩⟩) ?_
     · exact eq_top_mono (sup_le le_sup_left (hc.trans_le bot_le)) q.property
@@ -660,7 +720,8 @@ lemma isFiniteLerayHirsch_principal_open
       Q.isCohomEquiv_constToZeros g .locallyConstant rfl).1
       ((D.isClosedClass_isFiniteLerayHirsch.2 _
         (shortExact_nsmul_abCoker (N := relFreeAb _)).2 L).1 L)
-  exact h_descent.2 (D.isFiniteLerayHirsch_topPoints_of_surjective W lh_rel.2 hG)
+  exact (D.isFiniteLerayHirsch_principalOpen_iff_multihomTopPoints e a).2
+    (D.isFiniteLerayHirsch_topPoints_of_surjective W lh_rel.2 hG)
 
 /-- Assume `L`: the pair of the point and its part away from the special fibre is good for `D`.
 Let `e` present `R[X]` as the polynomial ring in `d` variables over `A`, and let `P = (f, g)` be
