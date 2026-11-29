@@ -36,6 +36,19 @@ For the area-normalized sum (`k = 1`), take `Q(u,v) = |u − vτ|² / Im τ`. Th
 
 open Complex Nat Equiv MeasureTheory Set Real Function Periodic ModularForm Filter Topology
 
+/-- Expand `Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖` in terms of `a`, `τ.im`, and the
+eta product `P = ∏' j : ℕ, (1 - eta_q j (τ : ℂ))` when `L.lattice` is `a (ℤ τ + ℤ)`. -/
+private lemma log_norm_discriminant_eq {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane}
+    {e : ℤ × ℤ ≃ L.lattice} (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0) :
+    Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ =
+      12 * (Real.log 2 + Real.log π - Real.log ‖a‖) - 2 * π * τ.im +
+        24 * Real.log ‖∏' j : ℕ, (1 - eta_q j (τ : ℂ))‖ := by
+  let P : ℂ := ∏' j : ℕ, (1 - eta_q j (τ : ℂ))
+  have hP : P ≠ 0 := eta_tprod_ne_zero τ.im_pos
+  rw [g₂_pow_three_sub_g₃_sq_eq_discriminant hL]
+  norm_num [discriminant, ModularForm.eta, P, hP, norm_exp, qParam, Real.log_mul, log_div, ha]
+  ring
+
 /-- If the lattice of `L` is `a (ℤ τ + ℤ)`, enumerated by `e`, then the logarithmic period of `τ` is
 `log A - log π + log |g₂³ - 27 g₃²| / 6`, `A` being the area of `L`. This uses
 `g₂³ - 27 g₃² = (2 π / a)^12 * q * ∏ (1 - q^(j+1))^24` and `|q| = exp (-2 π Im τ)`. -/
@@ -45,13 +58,7 @@ private lemma New.logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : Up
     UpperHalfPlane.logPeriod τ =
       Real.log L.area - Real.log π + Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ / 6 := by
   have hy := τ.im_pos
-  let P : ℂ := ∏' j : ℕ, (1 - eta_q j (τ : ℂ))
-  have hP : P ≠ 0 := eta_tprod_ne_zero hy
-  have h_disc : Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ =
-      12 * (Real.log 2 + Real.log π - Real.log ‖a‖) - 2 * π * τ.im + 24 * Real.log ‖P‖ := by
-    rw [g₂_pow_three_sub_g₃_sq_eq_discriminant hL]
-    norm_num [discriminant, ModularForm.eta, P, hP, norm_exp, qParam, Real.log_mul, log_div, ha]
-    ring
+  have h_disc := log_norm_discriminant_eq hL ha
   rw [UpperHalfPlane.logPeriod_eq_log_tprod, h_disc, h_area,
     Real.log_mul (by positivity) hy.ne', Real.log_pow, Real.log_mul (by norm_num) pi_ne_zero,
     show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
