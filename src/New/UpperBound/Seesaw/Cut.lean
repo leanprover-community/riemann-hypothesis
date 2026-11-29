@@ -128,7 +128,7 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
       (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
         (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
   refine ⟨T, h_stable, h_integral, fun x hx ↦ h_dvd x (.inl hx), fun x hx ↦ ?_⟩
-  obtain ⟨n, hn⟩ := h_dvd x (.inr hx)
+  rcases h_dvd x (.inr hx) with ⟨n, hn⟩
   exact ne_zero_of_dvd_ne_zero
     (pow_ne_zero n (by simp [prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])) hn
 
@@ -168,9 +168,9 @@ lemma mk_mem_cutPoints_zero {hj : 0 ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y 0)} :
 lemma mem_localLevel_of_mem_cutPoints {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)}
     (hx : ↑x ∈ cutPoints ϑ j hj) :
     x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := by
-  cases j with
-  | zero => exact stdLevel_le_localLevel (levelOf_le_stdLevel ((mk_mem_cutPoints_zero ϑ).1 hx))
-  | succ k => exact (isStageCut_cutPoints ϑ k hj).integral x hx
+  rcases j with _ | k
+  · exact stdLevel_le_localLevel (levelOf_le_stdLevel ((mk_mem_cutPoints_zero ϑ).1 hx))
+  · exact (isStageCut_cutPoints ϑ k hj).integral x hx
 
 /-- If the class of a point `x` lies in `cutPoints ϑ j`, then its multiplicity
 `cutMultiplicity ϑ j hj x` divides some power `ϑ.normQ ^ n` of `ϑ.normQ`. -/
