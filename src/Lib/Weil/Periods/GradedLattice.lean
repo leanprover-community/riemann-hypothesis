@@ -250,7 +250,7 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
   have hJ_zero {i k : ι} (h_ne : -w i ≠ w k) : J i k = 0 := by
     simpa only [J, Y.gram_eq] using Y.map_gradedGram_apply_eq_zero N h_ne
   have hJ'_deg : HasDegreeGe w (-w) 0 J' := fun i k h_lt ↦ by
-    simp only [J', Y.J_inv_eq_gradedGram]
+    rw [J', Y.J_inv_eq_gradedGram]
     exact Y.map_gradedGram_apply_eq_zero N⁻¹ (by grind [Pi.neg_apply])
   have hJ_deg : HasDegreeGe (-w) w 0 J := fun i k h_lt ↦ hJ_zero (by grind [Pi.neg_apply])
   have hJ_part : degreeZeroPart (-w) w J = J :=
