@@ -440,22 +440,31 @@ lemma exists_hasFundDomain_toAdele :
   let ⟨e, he, h_emb⟩ := exists_mixedEquiv (E := E)
   exact exists_hasFundDomain (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)) e he h_emb
 
+/-- `HasFundDomain (toAdele : E →+* 𝔸 E).toAddMonoidHom` holds on some
+`closedBall (0 : InfinitePlace E → ℂ) R ×ˢ Ô E`. -/
+private lemma exists_hasFundDomain_toAdele_ball :
+    ∃ R > (0 : ℝ), ∃ D : Set ((InfinitePlace E → ℂ) × 𝔸f E),
+      HasFundDomain (toAdele : E →+* 𝔸 E).toAddMonoidHom D ∧
+        D ⊆ closedBall (0 : InfinitePlace E → ℂ) R ×ˢ Ô E := by
+  obtain ⟨R, hR, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
+  exact ⟨R, hR, h_dom.choose, h_dom.choose_spec.1, h_dom.choose_spec.2.1⟩
+
 /-- For totally complex `E` the rational points `New.ratAdeles E` form a lattice of covolume one in
 the adeles of `E`: a discrete subgroup whose compact quotient has measure one. -/
 instance isCovolOneLattice_ratAdeles : IsCovolOneLattice (ratAdeles E) := by
-  obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
+  obtain ⟨_, _, _, h_dom, _⟩ := exists_hasFundDomain_toAdele_ball (E := E)
   exact h_dom.isCovolOneLattice
 
 /-- For totally complex `E` and finite `n` the rational vectors `New.ratVectors E n` form a lattice
 of covolume one in the adelic vectors indexed by `n`. -/
 instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n) := by
-  obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
+  obtain ⟨_, _, _, h_dom, _⟩ := exists_hasFundDomain_toAdele_ball (E := E)
   exact h_dom.pi.isCovolOneLattice
 
 /-- For totally complex `E` and finite `m`, `n` the rational matrices `New.ratMatrices E m n` form
 a lattice of covolume one in the adelic `m × n` matrices. -/
 instance isCovolOneLattice_ratMatrices [Fintype m] : IsCovolOneLattice (ratMatrices E m n) := by
-  obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
+  obtain ⟨_, _, _, h_dom, _⟩ := exists_hasFundDomain_toAdele_ball (E := E)
   -- a matrix is by definition a family of rows, so the power is taken twice
   exact h_dom.pi.pi.isCovolOneLattice
 
