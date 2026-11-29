@@ -528,8 +528,8 @@ lemma New.ofReal_mul_lintegral_quotMeasure_tsum
   -- Write the elements of `Γ` as `i (δ d) * γ` with `γ ∈ Γ ∩ N`, unfold the quotient measure to
   -- `lam`, and move `i m` past `n`.
   obtain ⟨e, he⟩ := exists_equiv_prod_subgroupOf h_triv hδ hδ_mem hΓ
-  simp only [← e.tsum_eq, tsum_prod', he]
-  rw [lintegral_tsum (by fun_prop), ← ENNReal.tsum_mul_left]
+  simp only [← e.tsum_eq, tsum_prod', he,
+    lintegral_tsum (by fun_prop), ← ENNReal.tsum_mul_left]
   refine tsum_congr fun d ↦ ?_
   calc ENNReal.ofReal (w m) * ∫⁻ n : N, ∑' γ : Γ.subgroupOf N,
         f (i (δ d) * (γ : N) * (n * (i m * k))) ∂(Γ.subgroupOf N).quotMeasure lam
