@@ -166,6 +166,7 @@ noncomputable def gluingTuple (y : D.GluingClasses) : D.Translations :=
     Pi.single (2 * (i : ℕ) + 1) (poleRow (D.InitIndex (2 * i + 1 + 1)) (y i)))
 
 variable {D} in
+/-- At index `2 * i`, `gluingTuple y` equals `poleColumn (D.InitIndex (2 * i)) (y i)`. -/
 lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i) = poleColumn (D.InitIndex (2 * i)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
@@ -174,6 +175,8 @@ lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) ≠ 2 * i' + 1 by lia]
 
 variable {D} in
+/-- At index `2 * i + 1`, `gluingTuple y` equals
+`poleRow (D.InitIndex (2 * i + 1 + 1)) (y i)`. -/
 lemma gluingTuple_two_mul_add_one (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i + 1) = poleRow (D.InitIndex (2 * i + 1 + 1)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
