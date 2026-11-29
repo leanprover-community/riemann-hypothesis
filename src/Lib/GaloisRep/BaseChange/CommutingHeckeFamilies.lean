@@ -236,14 +236,18 @@ lemma IsStep.exists_gal_ne_one (hμ : IsStep E' μ) : ∃ σ : Gal(E'/E), σ ≠
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
+/-- At any place `v`, evaluating `(adeleMap 1) x` at `v` equals `x v` after casting. -/
+private lemma adeleMap_one_apply_at (x : 𝔸 E') (v) :
+    ((adeleMap (1 : E' →+* E') x) v).toCompletion = x v :=
+  congrArg (fun y ↦ (y v).toCompletion) (adeleMap_id x)
+
 lemma adeleMap_pow_finrank_eq_one [IsGalois E E'] :
     adeleMap (σ : E' →+* E') ^ finrank E E' = 1 := by
-  -- `σ ^ [E' : E] = 1`, as the order of the Galois group is the degree. The image of
-  -- `1 : Gal(E'/E)` is the identity ring map up to unfolding.
+  -- `σ ^ [E' : E] = 1`, as the order of the Galois group is the degree.
   ext x v
   simp only [← card_aut_eq_finrank, Nat.card_eq_fintype_card, adeleMap_gal_pow, pow_card_eq_one,
     RingHom.coe_one, id_eq]
-  exact congrArg (fun y ↦ (y v).toCompletion) (adeleMap_id x)
+  exact adeleMap_one_apply_at x v
 
 end BaseChangePlaces
 
