@@ -75,6 +75,8 @@ def smoothMatrixFunctions : Submodule ℂ (Matrix n n ℂ → E) where
   zero_mem' := contDiff_const (n := ∞)
   smul_mem' c _ := ContDiff.const_smul (n := ∞) c
 
+/-- The underlying function `f.val` of an element `f : smoothMatrixFunctions n E`
+is real-differentiable. -/
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n E) :
     Differentiable ℝ f.val :=
   ContDiff.differentiable (n := ∞) f.property nofun
