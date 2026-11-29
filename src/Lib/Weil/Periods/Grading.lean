@@ -328,17 +328,26 @@ lemma continuous_inclX : Continuous Y.inclX := by
   simp only [Function.comp_def, ratCoordMatrix_inclX]
   fun_prop
 
-/-- The embedding `Y.inclX` sends the rational points of the standard definite space on `X` to
-rational points in the Bessel subgroup. -/
-lemma inclX_mem_ratBessel {a : G E (1 : X → ℤˣ)} (ha : a ∈ (stdSpace E X).Γ) :
-    Y.inclX a ∈ Y.ratBessel := by
-  refine ⟨mem_Gamma_iff_ratCoordMatrix.2 fun i k ↦ ?_, Y.inclX_mem_besselGroup a⟩
-  -- The entries are those of `a` on the `X`-block, and `0` or `1` elsewhere.
+/-- Given a rational point `a ∈ (stdSpace E X).Γ` and indices `i k : ι`, the
+`(i, k)` entry of `V.ratCoordMatrix (Y.inclX a)` lies in `ratAdeles E`. -/
+private lemma ratCoordMatrix_inclX_mem_ratAdeles
+    {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
+    [Fintype X] [DecidableEq X] {s : ℕ} {ε : ι → ℤˣ} {N : E}
+    {V : Space E ι ε} (Y : Grading V N X s)
+    {a : G E (1 : X → ℤˣ)} (ha : a ∈ (stdSpace E X).Γ) (i k : ι) :
+    V.ratCoordMatrix (Y.inclX a) i k ∈ ratAdeles E := by
   rw [ratCoordMatrix_inclX]
   obtain ⟨x | b, rfl⟩ := Y.indexEquiv.surjective i <;>
     obtain ⟨y | c, rfl⟩ := Y.indexEquiv.surjective k
   · simpa using mem_Gamma_iff_ratCoordMatrix.1 ha x y
   all_goals simp [Matrix.one_apply, apply_ite]
+
+/-- The embedding `Y.inclX` sends the rational points of the standard definite space on `X` to
+rational points in the Bessel subgroup. -/
+lemma inclX_mem_ratBessel {a : G E (1 : X → ℤˣ)} (ha : a ∈ (stdSpace E X).Γ) :
+    Y.inclX a ∈ Y.ratBessel :=
+  ⟨mem_Gamma_iff_ratCoordMatrix.2 (Y.ratCoordMatrix_inclX_mem_ratAdeles ha),
+    Y.inclX_mem_besselGroup a⟩
 
 end Grading
 
