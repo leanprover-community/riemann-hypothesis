@@ -200,6 +200,7 @@ lemma LSeriesHasSum_mul_vonMangoldt (hs : 1 < s.re) :
     field [sub_ne_zero.2 hs_ne, LFunction_ne_zero_of_one_le_re 1 (.inr hs_ne) hs.le]
   · simp [hχ]
 
+/-- The analytic order of `entireL χ` at any `s : ℂ` is not `⊤`. -/
 lemma analyticOrderAt_entireL_ne_top (s : ℂ) : analyticOrderAt (entireL χ) s ≠ ⊤ := by
   -- An entire function of infinite order at a point is zero, but `entireL χ 1 ≠ 0`.
   exact fun h_top ↦ entireL_ne_zero χ le_rfl
