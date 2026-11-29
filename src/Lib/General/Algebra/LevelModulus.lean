@@ -169,6 +169,8 @@ variable {n n' E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- For a place `w` dividing the modulus `𝔪` and an element `k` of the integral finite adelic
 unitary group `stdLevel E n`, reducing `k` modulo `𝔪` (`reductionGL`) and then modulo `w`
 (`modulusResidue`) is the reduction `stdLevel.reduceAt w k` of `k` at `w`. -/
+/-- Reducing `(reductionGL 𝔪 k).val` modulo `modulusResidue 𝔪 h` gives
+`(stdLevel.reduceAt w k).val` for `w ∈ 𝔪.places`. -/
 @[simp]
 lemma Rows.reductionGL_map_modulusResidue (𝔪 : Modulus E) {w : FinPlace E} (h : w ∈ 𝔪.places)
     (k : stdLevel E n) :
@@ -249,6 +251,8 @@ type (`CMType E`) and Weil data (`WeilData E`). For a function `Φ` on finite ad
 contains the vacuum `vacElem`) that realizes `Φ` at the places `P`: the combination of Heisenberg
 translations whose counterpart in the Schrödinger model at `P` carries the indicator of the integral
 vectors to `Φ`, if there is one. -/
+/-- Evaluating `modDatum V V' 𝔪 Ψ Fock.vacVector` matches `schrodingerOp` applied
+to `𝔪.liftFn (Ψ ∘ vecToMatrix)` and `Space.vacElem (V.hom V')`. -/
 @[simp↓]
 lemma modDatum_vacVector (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
     modDatum V V' 𝔪 Ψ Fock.vacVector =
