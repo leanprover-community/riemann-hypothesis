@@ -124,6 +124,7 @@ lemma isSeriesGenerator_formalParam :
   · simp [formalParam, ← coeff_zero_eq_constantCoeff_apply, coeff_congruencePart]
   · simp [formalParam, coeff_congruencePart, hy.coeff_one, Nat.ModEq.refl]
 
+/-- The constant coefficient of `C.formalParam` is zero. -/
 lemma constantCoeff_formalParam : constantCoeff (C.formalParam : ℂ_[p]⟦X⟧) = 0 :=
   C.isSeriesGenerator_formalParam.constantCoeff_eq_zero
 
