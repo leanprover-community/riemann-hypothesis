@@ -297,7 +297,7 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
       rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
       simp [upsilonU1_detFin_eq_one_of_mem_stdLevel hk.1]
     have h_kernel : ϑ (h * (1, k)) = ϑ h := by
-      simp only [ϑ]
+      dsimp only [ϑ]
       rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
       exact congrArg (pairTheta O.W (stdSpace E n) O.charW 1 · (g, h)) h_datum
     have h_form : algFormRep O.columnCount O.detExp k Ξ.val = Ξ.val :=
