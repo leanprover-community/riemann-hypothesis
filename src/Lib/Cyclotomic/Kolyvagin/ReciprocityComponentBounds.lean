@@ -425,6 +425,35 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Apply `artin_reciprocity_of_mem_component` to a coboundary generator `r` to obtain
+unit-valuation indices `m` whose weighted sum kills `(2 * (a ^ e - 1) : O) • x φ`. -/
+private lemma exists_ordRat_and_sum_smul_eq_zero_of_coboundary
+    {M : Type} [AddCommGroup M] [Module O M] [Finite M]
+    (h_totient : IsUnit ((N * l).totient : O))
+    {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
+    (hB : B.valuation q < 1) (hφ : IsFrob B q φ)
+    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
+    (hq_one : q ≡ 1 [MOD N * l]) (hx_tors : l • x = 0)
+    {κ : Gal(Ω/ℚ) → M} (hκ : κ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) M
+      (inertiaOff N l T)) (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    (h_away : ∀ A : ValuationSubring Ω, A.valuation (q : Ω) = 1 →
+      (∀ r ∈ T, ¬A.valuation r < 1) ∨ ∀ g ∈ decompGroup Gal(Ω/ℚ) A, x g = 0)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * l))ˣ, cyclotomicCharMod Ω (N * l) (σ u) = u)
+    (L : M →+ DiscreteUnits Ω) (r : DiscreteUnits Ω)
+    (hr : ∀ g : cycloGalGroup (N * l), L (κ g) = galUnitsRep g r - r) :
+    ∃ m : (ZMod (N * l))ˣ → ℤ,
+      (∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r)) = m u) ∧
+      (∑ u, m u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ = 0 := by
+  refine artin_reciprocity_of_mem_component ha ha_one hB hφ hx hq_one (congrFun hx_tors)
+    (fun g ↦ ?_) (fun A hAl hAq ↦ ?_) hσ
+  · simp [← add_eq_of_eq_sub (hr g), ← map_nsmul, hκ_tors]
+  · -- At a place off `l` and `T` the cocycle `κ` kills inertia, which therefore fixes `r`.
+    refine (h_away A hAq).imp_left fun off_T ↦ ⟨r, by simp, fun g hg ↦ ?_⟩
+    have hκ_g : κ g = 0 := apply_eq_zero_of_mem_vanishingCocycles hκ
+      ⟨A, ⟨cyclotomicCharMod_eq_one_of_dvd (N.dvd_mul_right l) g.prop, hAl, hg⟩, off_T⟩
+    simp [← sub_eq_zero, ← hr, hκ_g]
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -472,16 +501,9 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
       (∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = m u) ∧
-      (∑ u, m u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ = 0 := by
-    refine artin_reciprocity_of_mem_component ha ha_one hB hφ hx hq_one (congrFun hx_tors)
-      (fun g ↦ ?_)
-      (fun A hAl hAq ↦ ?_) hσ
-    · simp [← add_eq_of_eq_sub (hr i g), ← map_nsmul, hκ_tors]
-    · -- At a place off `l` and `T` the cocycle `κ` kills inertia, which therefore fixes `r i`.
-      refine (h_away A hAq).imp_left fun off_T ↦ ⟨r i, by simp, fun g hg ↦ ?_⟩
-      have hκ_g : κ g = 0 := apply_eq_zero_of_mem_vanishingCocycles hκ
-        ⟨A, ⟨cyclotomicCharMod_eq_one_of_dvd (N.dvd_mul_right l) g.prop, hAl, hg⟩, off_T⟩
-      simp [← sub_eq_zero, ← hr, hκ_g]
+      (∑ u, m u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ = 0 :=
+    exists_ordRat_and_sum_smul_eq_zero_of_coboundary h_totient ha ha_one hB hφ hx hq_one
+      hx_tors hκ hκ_tors h_away hσ (L i) (r i) (hr i)
   choose m hm m_sum using reciprocity
   -- For each `u`, the `m i u * j` are the coordinates of `κ τ` up to the weight `u ^ e * ψ u`.
   have coords (u : (ZMod (N * l))ˣ) :
