@@ -61,9 +61,11 @@ noncomputable def reducedOrder (f : ℂ_[p]⟦X⟧) : ℕ∞ :=
     Function.invFun (fun g ↦ subst (taylorVia ιₚ C.translatedY) (seriesToCp g)) f
   (expansion.map (residue (valRingCp p))).order
 
+/-- The constant coefficient of `taylorVia ιₚ C.translatedY` is zero. -/
 lemma constantCoeff_taylorVia_translatedY : constantCoeff (taylorVia ιₚ C.translatedY) = 0 :=
   C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
 
+/-- The degree-one coefficient of `taylorVia ιₚ C.translatedY` is one. -/
 lemma coeff_one_taylorVia_translatedY : coeff 1 (taylorVia ιₚ C.translatedY) = 1 :=
   C.isSeriesGenerator_translatedY.coeff_one
 
@@ -195,6 +197,8 @@ lemma insepDegree_eq_one {α : ℂ} (hα : α ∈ quadInt d) (hα_unit : ‖ι�
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
+/-- For `α ∈ quadInt d` and `n : ℕ`, `C.insepDegree (α ^ n)` equals
+`C.insepDegree α ^ n`. -/
 lemma insepDegree_pow {α : ℂ} (hα : α ∈ quadInt d) (n : ℕ) :
     C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
