@@ -69,6 +69,21 @@ the power `e / 2` times the numbers `D.turnRatio i j ϑ` for `0 ≤ i, j < m`, a
 `D.targetForms` is spanned by the forms `y` that are auxiliary for `γ`: each lift `γ ϑ • D.Θ ϑ y` is
 integral at the primes not dividing `ϑ.normQ`, and every conjugate of `D.Θ 1 y` has squared norm at
 most `exp (2 x₁² b²)`, for the scales `x₁`, `b` of `D`. -/
+/-- Product of `D.turnRatio i j` over `i, j ∈ range D.m` as a function on `D.MFoldTwist`. -/
+private def prodTurnRatio (D : Data P) : D.MFoldTwist → ℝ :=
+  fun ϑ ↦ ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ
+
+/-- `prodTurnRatio D 1 = 1`. -/
+private lemma prodTurnRatio_one (D : Data P) : D.prodTurnRatio 1 = 1 :=
+  Finset.prod_eq_one fun i hi ↦ Finset.prod_eq_one fun j hj ↦
+    (isRamifiedRatio_turnRatio (Finset.mem_range.1 hi) (Finset.mem_range.1 hj)).apply_one
+
+/-- `0 ≤ D.prodTurnRatio ϑ` for every `ϑ : D.MFoldTwist`. -/
+private lemma prodTurnRatio_nonneg (D : Data P) (ϑ : D.MFoldTwist) :
+    0 ≤ D.prodTurnRatio ϑ :=
+  Finset.prod_nonneg fun i hi ↦ Finset.prod_nonneg fun j hj ↦
+    (isRamifiedRatio_turnRatio (Finset.mem_range.1 hi) (Finset.mem_range.1 hj)).nonneg ϑ
+
 theorem exists_span_isAuxiliaryForm_eq_top :
     ∃ (e : ℤ) (γ : D.MFoldTwist → ℂ),
       (∀ ϑ : D.MFoldTwist, γ ϑ ≠ 0) ∧
@@ -80,24 +95,12 @@ theorem exists_span_isAuxiliaryForm_eq_top :
   -- forms on `Y₀` with short lifts. The lifts stay integral, and the logarithms of their squared
   -- norms are at most `x ^ 99 + x ^ 202 b²`.
   obtain ⟨scalar, h_modulus, h_span⟩ := D.exists_span_short_lifts_eq_top
-  set F : D.MFoldTwist → ℝ := ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j
-  have hF (ϑ : D.MFoldTwist) :
-      F ϑ = ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
-    simp only [F, Finset.prod_apply]
-  have hF_one : F 1 = 1 := by
-    rw [hF]
-    exact prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦
-      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).apply_one
-  have hF_nonneg (ϑ : D.MFoldTwist) : 0 ≤ F ϑ := by
-    rw [hF]
-    exact prod_nonneg fun i hi ↦ prod_nonneg fun j hj ↦
-      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).nonneg ϑ
   obtain ⟨e, he⟩ : ∃ e : ℤ, ∀ ϑ : D.MFoldTwist,
-      ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * F ϑ :=
-    h_modulus.exists_norm_div_eq hF_one hF_nonneg (scalar 1).ne_zero
+      ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * D.prodTurnRatio ϑ :=
+    h_modulus.exists_norm_div_eq D.prodTurnRatio_one D.prodTurnRatio_nonneg (scalar 1).ne_zero
   have hγ_norm (ϑ : D.MFoldTwist) : ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-      ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
-    rw [he, hF]
+      ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ :=
+    he ϑ
   refine ⟨e, fun ϑ ↦ scalar ϑ / scalar 1,
     fun ϑ ↦ div_ne_zero (scalar ϑ).ne_zero (scalar 1).ne_zero, div_self (scalar 1).ne_zero,
     hγ_norm, ?_⟩
