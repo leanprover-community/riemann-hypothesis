@@ -381,6 +381,8 @@ instance finite_largeWeightSubmodule {k : ℕ} {O : Type} [CommRing O] (τ : Fin
   inferInstanceAs (Module.Finite O (⨆ j : {j : Fin d → Fin k // t < ∑ l : Fin d, ρ (j l)},
     range (tensorOrbit O τ j.val) : Submodule O ((Fin d → Fin k) → O)))
 
+/-- Evaluating `tensorOrbit O τ j c` equals multiplying `schurMap O τ d c` by
+`Pi.single j 1`. -/
 lemma tensorOrbit_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
     (j : Fin d → Fin k) (c : Monomials (Fin k × Fin k) d → O) :
     tensorOrbit O τ j c = schurMap O τ d c *ᵥ Pi.single j 1 := rfl
