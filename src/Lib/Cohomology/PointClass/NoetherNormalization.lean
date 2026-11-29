@@ -97,19 +97,23 @@ lemma IsHomogeneousSolution.of_ker {D : Type} [CommRing D] [Algebra k D] (χ : A
   -- `F (χ ∘ v) = χ (F v)`, and `φ (F v) = F (φ ∘ v) = 0`
   (comp_aeval_apply v χ F).symm.trans (h_ker _ ((comp_aeval_apply v φ F).trans (h_sol hF h_g)))
 
+/-- Composing `v` with `φ` preserves `IsHomogeneousSolution k g`. -/
 lemma IsHomogeneousSolution.map : IsHomogeneousSolution k g v → IsHomogeneousSolution k g (φ ∘ v) :=
   of_ker 1 φ (by simp)
 
+/-- Scaling `φ ∘ v` by `u : C` preserves `IsHomogeneousSolution k g`. -/
 lemma IsHomogeneousSolution.smul (u : C) (h : IsHomogeneousSolution k g v) :
     IsHomogeneousSolution k g (u • φ ∘ v) := by
   intro n F hF h_g
   have h_map : aeval (φ ∘ v) F = 0 := h.map φ hF h_g
   rw [aeval_smul_of_isHomogeneous hF, h_map, mul_zero]
 
+/-- `evalForms Λ (φ ∘ v) = φ ∘ evalForms Λ v` for any `v : ι → A`. -/
 @[simp]
 lemma evalForms_map (v : ι → A) : evalForms Λ (φ ∘ v) = φ ∘ evalForms Λ v := by
   simp [comp_aeval_apply, comp_def]
 
+/-- `evalForms Λ (u • v) = u • evalForms Λ v`. -/
 @[simp]
 lemma evalForms_smul : evalForms Λ (u • v) = u • evalForms Λ v := by
   simp [funext_iff, aeval_smul_of_isHomogeneous (Λ _).prop]
@@ -136,6 +140,7 @@ lemma IsHomogeneousSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsSca
   simpa [P, Polynomial.coeff_monomial, Finsupp.single_apply, hn] using
     congrArg (fun p : Polynomial B ↦ p.coeff n) hP
 
+/-- `IsHomogeneousSolution k v v` holds for any `v`. -/
 lemma IsHomogeneousSolution.refl : IsHomogeneousSolution k v v := by tauto
 
 /-! ### Noether normalisation -/
@@ -621,6 +626,8 @@ lemma IsCoordsWithUnit.map_unit_smul (hv : IsCoordsWithUnit L x v) (φ : A ⟶ B
     (h_lifts.map hL.out.isLinearSystem hi _).smul u.isUnit
   exact ⟨h_coords, i, u.isUnit.mul (hi.map φ.hom)⟩
 
+/-- `IsCoordsWithUnit L (x.map φ) (φ ∘ v)` holds when
+`h : IsCoordsWithUnit L x v`. -/
 lemma IsCoordsWithUnit.comp (h : IsCoordsWithUnit L x v) (φ : A ⟶ B) :
     IsCoordsWithUnit L (x.map φ) (φ ∘ v) := by
   simpa using h.map_unit_smul φ 1
