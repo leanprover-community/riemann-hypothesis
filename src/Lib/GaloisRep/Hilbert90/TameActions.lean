@@ -128,16 +128,23 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
   ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by omega⟩
 
+/-- For an involution `σ ^ 2 = 1` on a commutative ring `R`, if `x - σ x` has a right
+inverse `z`, then `σ` negates `z`. -/
+private lemma map_rightInv_sub_eq_neg {R : Type*} [CommRing R] {σ : R →+* R} {x z : R}
+    (hσ : σ ^ 2 = 1) (hz : (x - σ x) * z = 1) : σ z = -z := by
+  have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
+  -- Applying `σ` to `hz` gives `(σ x - x) * σ z = 1`, from which `σ z = -z` follows.
+  have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
+  linear_combination (-σ z) * hz - z * h_map
+
 /-- If a ring endomorphism `σ` of a commutative ring `R` has `σ ^ 2 = 1`, some `x - σ x` is a unit,
 and `σ m = m`, then `σ` acts tamely (`New.IsTameAtLevel`) at level `m` with exponent `2`. -/
 lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (x - σ x))
     (hm : σ m = m) :
     IsTameAtLevel σ 2 m := by
   obtain ⟨z, hz⟩ := hx.exists_right_inv
-  have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
-  -- `σ` negates `x - σ x`, hence also its inverse `z`, so `x * z` has trace `(x - σ x) * z = 1`
-  have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
-  have hσz : σ z = -z := by linear_combination (-σ z) * hz - z * h_map
+  -- `σ` negates the right inverse `z` of `x - σ x`, giving trace `x * z + σ x * σ z = 1`.
+  have hσz : σ z = -z := map_rightInv_sub_eq_neg hσ hz
   refine ⟨hm, ⟨x * z, ?_⟩, hσ, two_pos, ?_⟩
   · have h_trace : x * z + σ x * σ z = 1 := by linear_combination σ x * hσz + hz
     simp [sum_range_succ, h_trace]
