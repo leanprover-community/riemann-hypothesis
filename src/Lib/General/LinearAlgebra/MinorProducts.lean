@@ -63,8 +63,10 @@ theorem DiscreteSeries.neg_sum_abs_le_and_le_sum_abs (w : n → ℤ) (i : n) :
     -∑ j : n, |w j| ≤ w i ∧ w i ≤ ∑ j : n, |w j| :=
   abs_le.1 (single_le_sum (fun j _ ↦ abs_nonneg (w j)) (mem_univ i))
 
+/-- `weightMinors w` is invariant under matrix transpose (`xᵀ`). -/
 theorem weightMinors_transpose : weightMinors w xᵀ = weightMinors w x := by simp [weightMinors]
 
+/-- Complex conjugation of `weightMinors w x` equals `weightMinors w xᴴ`. -/
 lemma conj_weightMinors : conj (weightMinors w x) = weightMinors w xᴴ := by
   have h_map (F : ℤ → ℂ) : conj (∏ᶠ t, F t) = ∏ᶠ t, conj (F t) := conjAe.toMulEquiv.map_finprod F
   simp [weightMinors, h_map, apply_ite conj]
@@ -133,6 +135,8 @@ lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors 
   fun_prop (disch := tauto)
 
 @[simp]
+/-- For invertible `x`, `weightMinors` for a constant weight `c` equals
+`x.det ^ c`. -/
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
     weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
   simp [Ioc_self, weightMinors_eq_det_zpow_mul_prod hx c c]
@@ -206,9 +210,12 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
     mul_zpow, prod_comm (s := Ioc (-S) S), mul_mul_mul_comm]
 
 @[simp]
+/-- Evaluating `weightMinors w` at the identity matrix gives `1`. -/
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
 
 @[simp]
+/-- For a diagonal matrix with nonzero entries `d`, `weightMinors w`
+equals the weighted product `∏ i : n, d i ^ w i`. -/
 theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
     weightMinors w (diagonal d) = ∏ i : n, d i ^ w i := by
   simpa using weightMinors_diagonal_mul (x := 1) (by simp) hd
@@ -218,10 +225,13 @@ theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
 theorem IsBorelMatrix.mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
     IsBorelMatrix o (b * b') := ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
 
+/-- If `b` satisfies `IsBorelMatrix o b`, then so does its inverse `b⁻¹`. -/
 theorem IsBorelMatrix.inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
   let _ : Invertible b := b.invertibleOfIsUnitDet hb.2.isUnit
   exact ⟨blockTriangular_inv_of_blockTriangular hb.1, by simp [hb.2]⟩
 
+/-- When `o` is injective and `IsBorelMatrix o b` holds, every diagonal
+entry `b i i` is nonzero. -/
 theorem IsBorelMatrix.diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b i i ≠ 0 :=
   prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i
