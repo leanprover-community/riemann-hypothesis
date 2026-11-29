@@ -164,17 +164,25 @@ lemma commute_shift_ratCoordMatrix_inclX (a : G E (1 : X → ℤˣ)) :
 
 /-- Conjugation by an element `r` of `R` keeps the property that the matrix of `u`, minus `1`,
 raises grades by at least `d`. -/
+/-- For `r : Y.besselGroup`, `V.ratCoordMatrix r` has degree at least `0`
+along `Y.gradeOf`. -/
+private lemma hasDegreeGe_zero_ratCoordMatrix {r : Y.besselGroup} :
+    HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrix r.val) := by
+  exact Y.hasDegreeGe_zero_of_mem_besselGroup r.property
+
 lemma hasDegreeGe_conj {d : ℤ} {r u : G E ε} (hr : r ∈ Y.besselGroup)
     (hu : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix u - 1)) :
     HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix (r * u * r⁻¹) - 1) := by
   have h_conj : V.ratCoordMatrix (r * u * r⁻¹) - 1 =
       V.ratCoordMatrix r * (V.ratCoordMatrix u - 1) * V.ratCoordMatrix r⁻¹ := by
     rw [mul_sub, sub_mul, mul_one, ← map_mul, ← map_mul, ← map_mul, mul_inv_cancel, map_one]
-  have h_left :
-      HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix r * (V.ratCoordMatrix u - 1)) :=
-    (Y.hasDegreeGe_zero_of_mem_besselGroup hr).mul hu (zero_add d).ge
+  have h_left : HasDegreeGe Y.gradeOf Y.gradeOf d
+      (V.ratCoordMatrix r * (V.ratCoordMatrix u - 1)) :=
+    Y.hasDegreeGe_zero_ratCoordMatrix.mul hu (zero_add d).ge
   rw [h_conj]
-  exact h_left.mul (Y.hasDegreeGe_zero_of_mem_besselGroup (inv_mem hr)) (add_zero d).ge
+  exact h_left.mul
+    (Y.hasDegreeGe_zero_ratCoordMatrix (r := ⟨r⁻¹, inv_mem hr⟩))
+    (add_zero d).ge
 
 variable [WeilData E]
 
