@@ -161,7 +161,7 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
       have h_fix : θ (1 + AdjoinRoot.of Q m * root Q) = 1 + AdjoinRoot.of Q m * root Q := by
         simp [hθ_of, hθ_root, hm]
       rw [← h_fix, ← map_mul, hw, map_one]
-    refine (commute_iff_eq θ ρ).mpr ?_
+    rw [commute_iff_eq]
     ext a
     · simp [hθ_of, hρ_of, hτ]
     · simp [hθ_root, hρ_root, hθw]
