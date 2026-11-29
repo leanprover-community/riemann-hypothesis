@@ -96,6 +96,7 @@ lemma pairTheta_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤ
         (W.hom V).θ ((W.hom V).integrated x (W.hom V).vacElem) := by
   -- The space `H` of homomorphisms is `0`: the group acts trivially and `Φ` is read at `0`.
   set H : Space E (m × n) (homSigns s t) := W.hom V
+  -- In rank zero, `Φ` is constant at `0`, so `schrodingerOp` scales `vacElem` by `Φ 0`.
   have h_datum : localDatum W V x Φ 𝔠.readsAt = H.integrated x (Φ 0 • H.vacElem) := by
     rw [localDatum, schrodingerOp_vacElem_of_isEmpty,
       congrArg Φ (Matrix.ext fun i j ↦ isEmptyElim (i, j))]
