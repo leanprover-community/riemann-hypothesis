@@ -178,22 +178,29 @@ lemma relLength_bot : relLength S ⊥ = length A S := by rw [← ker_id, relLeng
 
 variable {R B S T Z}
 
+/-- Scalar multiplication by an element dividing the annihilator
+vanishes on the quotient. -/
 lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 := by
   simp [Algebra.smul_def, (Ideal.Quotient.eq_zero_iff_dvd a p).2 h_dvd]
 
+/-- Multiplying an element of the Selmer quotient by `n` gives zero
+when `n` annihilates the relevant module. -/
 lemma Selmer.nsmul_quot_eq_zero {ℓ M : ℕ} (h_dvd : a ∣ (ℓ : O) ^ M) :
     ∀ x : QuotSpan a, ℓ ^ M • x = 0 :=
   mod_cast smul_quot_eq_zero_of_dvd h_dvd
 
 /-- A natural-number power annihilating the quotient also annihilates every vector in it. -/
+/-- A natural-number power annihilating the quotient also annihilates every vector in it. -/
 lemma Selmer.nsmul_pi_quot_eq_zero {ℓ M : ℕ} {ι : Type*} (h_dvd : a ∣ (ℓ : O) ^ M)
     (x : ι → QuotSpan a) : ℓ ^ M • x = 0 :=
   funext fun i ↦ nsmul_quot_eq_zero h_dvd (x i)
 
+/-- `relEval B f c` is `f.sum fun γ x ↦ x • c γ`. -/
 lemma relEval_apply (f : Γ →₀ Matrix n n O) (c : Γ → n → B) :
     relEval B f c = f.sum fun (γ : Γ) (x : Matrix n n O) ↦ x • c γ :=
   rfl
 
+/-- Membership characterization for `obeying`. -/
 lemma mem_obeying : c ∈ obeying R B ↔ ∀ f ∈ R, relEval B f c = 0 := by simp [obeying]
 
 /-- A linear map `φ` applied coordinatewise to `c : Γ → Bⁿ` gives a function killed by all the
@@ -243,6 +250,7 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
         (by simp [K, ← ker_eq_bot, ker_mapQ])
 
+/-- `relLength` is monotone with respect to submodule inclusion. -/
 lemma relLength_mono {S' T' : Submodule A M} (hS : S ≤ S') (hT : T' ≤ T) :
     relLength S T ≤ relLength S' T' :=
   relLength_le_of_mapsTo .id (fun _ hx ↦ hS hx) fun _ _ hx ↦ hT hx
@@ -253,9 +261,11 @@ lemma relLength_anti_right_of_inf_le {U : Submodule A M} (h : S ⊓ U ≤ T) :
     relLength S T ≤ relLength S U :=
   relLength_le_of_mapsTo LinearMap.id (fun _ hx ↦ hx) fun _ hx hu ↦ h ⟨hx, hu⟩
 
+/-- `relLength` vanishes when the submodules coincide. -/
 @[simp]
 lemma relLength_eq_zero : relLength S T = 0 ↔ S ≤ T := by simp [relLength, length_quotient]
 
+/-- Module `length` is monotone with respect to submodule inclusion. -/
 lemma length_mono (h_le : S ≤ T) : length A S ≤ length A T := by
   grw [length_submodule, length_submodule, h_le]
 
