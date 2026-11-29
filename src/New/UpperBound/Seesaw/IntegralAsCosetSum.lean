@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.Periods.BesselIntegral
@@ -383,7 +384,7 @@ lemma integral_quotMeasure_eq_integral_withDensity {w : G E ε → ENNReal} (hw 
       ((volume.withDensity w).prod haar) (volume.restrict U) := by
     rw [← withDensity_indicator_one hU, ← funext h_orbit]
     simpa only [Measure.inv_eq_self, Subgroup.smul_def, smul_eq_mul] using
-      measurePreserving_smul_prod (ν := (haar : Measure Y.besselGroup)) (μ := volume) hw
+      measurePreserving_smul_prod_withDensity (ν := (haar : Measure Y.besselGroup)) (μ := volume) hw
   have h_restrict :
       Y.ratBessel.quotMeasure.restrict U = Y.ratBessel.quotMeasure (volume.restrict U) :=
     restrict_withDensity' U _

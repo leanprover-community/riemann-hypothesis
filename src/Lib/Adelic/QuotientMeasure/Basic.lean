@@ -4,6 +4,8 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+import Mathlib.Algebra.Group.Action.TypeTags
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Dynamics.Ergodic.Action.Regular
@@ -188,6 +190,34 @@ lemma identDistrib_orbitMeasure_of_unfold [SMul H X] [MeasurableSMul₂ H X] {ν
     _ = ∫⁻ z, f (F (T z)) ∂m := by simp (disch := fun_prop) [lintegral_mul_const, h_orbit]
     _ = ∫⁻ y, f y ∂m.map (F ∘ T) := (lintegral_map hf (hF.comp hT)).symm
 
+section AdditiveUnfolding
+
+variable [AddGroup H] [AddAction H X] [MeasurableNeg H] [MeasurableVAdd₂ H X]
+  {ν : Measure H} [SFinite ν] {μ : Measure X} [SFinite μ] [VAddInvariantMeasure H X μ]
+  {β : X → ENNReal}
+
+/-- The action map sends the product of a weighted invariant measure and `ν` to the invariant
+measure weighted by the integral along each orbit against `ν.neg`. -/
+lemma measurePreserving_vadd_sum (hβ : Measurable β) :
+    MeasurePreserving (fun p : X × H ↦ p.2 +ᵥ p.1) ((μ.withDensity β).prod ν)
+      (μ.withDensity fun x ↦ ∫⁻ h, β (h +ᵥ x) ∂ν.neg) := by
+  -- Use the multiplicative type tag on `H` to apply Tau Ceti’s theorem to the additive action.
+  have hInv : MeasurableInv (Multiplicative H) := ⟨measurable_neg (G := H)⟩
+  have hAction : MeasurableSMul₂ (Multiplicative H) X := ⟨measurable_vadd (M := H) (α := X)⟩
+  have hInvariant : SMulInvariantMeasure (Multiplicative H) X μ :=
+    ⟨fun h ↦ VAddInvariantMeasure.measure_preimage_vadd h.toAdd⟩
+  have hFinite : SFinite (show Measure (Multiplicative H) from ν) := ‹SFinite ν›
+  exact @measurePreserving_smul_prod_withDensity (Multiplicative H) X _ _ _ _
+    hInv hAction ν hFinite μ _ hInvariant β hβ
+
+/-- Unfolding for an additive cutoff and a measure invariant under negation. -/
+lemma IsAddCutoff.measurePreserving [ν.IsNegInvariant] (hβ : IsAddCutoff ν β) :
+    MeasurePreserving (fun p : X × H ↦ p.2 +ᵥ p.1) ((μ.withDensity β).prod ν) μ := by
+  have ⟨hβ_meas, hβ_one⟩ := hβ
+  simpa [hβ_one] using measurePreserving_vadd_sum (ν := ν) (μ := μ) hβ_meas
+
+end AdditiveUnfolding
+
 variable [Group H] [MulAction H X] [MeasurableInv H] [MeasurableSMul₂ H X]
   {ν : Measure H} [SFinite (α := H) ν]
   {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ] {β : X → ENNReal}
@@ -197,35 +227,14 @@ instance {S : Subgroup H} : MeasurableSMul₂ S X := ⟨.smul (by fun_prop) meas
 
 /-! ### Unfolding with a given cutoff -/
 
-/-- Let a group H act measurably on X, ν an s-finite measure on H, μ an s-finite H-invariant
-measure on X, β : X → [0,∞] measurable. Then (x,h) ↦ hx pushes (βμ) × ν forward to the measure
-with density x ↦ ∫ β(h⁻¹x) dν(h) with respect to μ. -/
-@[to_additive]
-lemma measurePreserving_smul_prod (hβ : Measurable β) :
-    MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((μ.withDensity β).prod ν)
-      (μ.withDensity fun x : X ↦ ∫⁻ h : H, β (h • x) ∂ν.inv) := by
-  have h_smul : Measurable fun p : X × H ↦ p.2 • p.1 := by fun_prop
-  refine ⟨h_smul, ext fun s hs ↦ ?_⟩
-  -- Both sides are integrals over `h`; for fixed `h` substitute `x ↦ h • x`, which preserves `μ`.
-  have h_slice (h : H) : μ.withDensity β ((h • ·) ⁻¹' s) = ∫⁻ x in s, β (h⁻¹ • x) ∂μ := by
-    rw [← (measurePreserving_smul h μ).setLIntegral_comp_preimage hs (by fun_prop)]
-    simp (disch := measurability)
-  rw [map_apply h_smul hs, prod_apply_symm (h_smul hs), withDensity_apply _ hs]
-  calc
-    _ = ∫⁻ h, ∫⁻ x in s, β (h⁻¹ • x) ∂μ ∂ν := lintegral_congr h_slice
-    _ = ∫⁻ x in s, ∫⁻ h, β (h⁻¹ • x) ∂ν ∂μ := lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ x in s, ∫⁻ h, β (h • x) ∂ν.inv ∂μ := by
-      simp (disch := fun_prop) [Measure.inv, lintegral_map]
-
 /-- Unfolding: for an inversion invariant s-finite measure `ν` on `H`, an s-finite invariant measure
 `μ` on `X` and a cutoff `β`, the map `(x, h) ↦ h • x` carries `(β μ) × ν` to `μ`. -/
-@[to_additive]
+@[to_additive existing]
 lemma IsCutoff.measurePreserving [IsInvInvariant ν] (hβ : IsCutoff ν β) :
     MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((μ.withDensity β).prod ν) μ := by
-  -- The density in `measurePreserving_smul_prod` is `1`: `ν` is invariant under inversion and the
-  -- integral of `β` over each orbit is `1`.
+  -- Inversion leaves `ν` unchanged, so the cutoff condition makes the density equal to `1`.
   have ⟨hβ_meas, hβ_one⟩ := hβ
-  simpa [hβ_one] using measurePreserving_smul_prod (ν := ν) (μ := μ) hβ_meas
+  simpa [hβ_one] using measurePreserving_smul_prod_withDensity (ν := ν) (μ := μ) hβ_meas
 
 /-- Independence of the cutoff. Let `ν` be an s-finite, inversion-invariant measure on the group `H`
 and `μ` an s-finite, `H`-invariant measure on `X`. If `β` is a cutoff (measurable, with
