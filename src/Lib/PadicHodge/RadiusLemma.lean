@@ -190,6 +190,8 @@ def natCongruentSet (c : Chart) (M : Matrix d d BPlus) (A : ℕ) : Set (d → c.
     ∃ r : d → ℕ, ∀ i : d, ainfToBPlus c.E ^ A ∣ (M *ᵥ fun k : d ↦ ainfToBPlus (y k)) i - r i}
 
 omit [DecidableEq d] in
+/-- Membership in `natCongruentSet c M A` holds iff some `r : d → ℕ` satisfies the
+`ainfToBPlus c.E ^ A` divisibility condition for all `i : d`. -/
 lemma mem_natCongruentSet {M : Matrix d d BPlus} {A : ℕ} {y : d → c.S} :
     y ∈ natCongruentSet c M A ↔
       ∃ r : d → ℕ, ∀ i : d, ainfToBPlus c.E ^ A ∣ (M *ᵥ fun k : d ↦ ainfToBPlus (y k)) i - r i :=
