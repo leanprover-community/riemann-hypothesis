@@ -52,6 +52,8 @@ noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
       · simp
       · exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨1, by simp [Algebra.smul_def, ha]⟩))
 
+/-- On a quotient class `Ideal.Quotient.mk _ t`, `divQuot a` equals the
+class of `t • (algebraMap O (FractionRing O) a)⁻¹`. -/
 lemma divQuot_mk (a t : O) : divQuot a (Ideal.Quotient.mk _ t) =
     Submodule.Quotient.mk (t • (algebraMap O (FractionRing O) a)⁻¹) := rfl
 
