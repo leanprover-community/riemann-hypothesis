@@ -975,8 +975,8 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
             reprMap (colimit.ι (B ⋙ E) j.unop) ≫ reprMap (θ.app (B.obj j.unop)) ≫
               e.hom.app j ≫ ε.app (D.obj j) :=
           (a.π.app j).w.symm
-        simp only [Functor.mapCone_π_app, Category.assoc]
-        rw [h_nat, h_iso, h_a]
+        simp only [Functor.mapCone_π_app, Category.assoc,
+          h_nat, h_iso, h_a]
         simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
           ← θ.naturality, Functor.id_map]
       refine ((h_dense none e').mono ?_).isCohomEquiv
