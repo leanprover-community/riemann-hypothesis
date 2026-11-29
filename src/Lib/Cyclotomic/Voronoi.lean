@@ -262,6 +262,51 @@ lemma exists_modEq_one_coprime_dvd_of_prime {l : ℕ} (hl : l.Prime) (Y : ℕ) :
   · have h_cop : l.Coprime (1 + N + N) := .of_dvd_left hl_dvd (by simp)
     exact ⟨1 + N + N, by simp, h_cop, .mul_left (dvd_mul_right _ _) _⟩
 
+/-- In `K = FractionRing O`, show that `∑ a : ZMod N, χ a * b a.val` divides
+`q * TauCeti.bernoulliGroupDet N (e + 1)` in `O` whenever `(b t : ℚ)` equals
+`(e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((t : ℚ) / N)`
+and `primorial (e + 2) ∣ (e + 2)!` with witness `q`. -/
+private lemma sum_mul_dvd_mul_bernoulliGroupDet {O : Type*} [CommRing O]
+    [IsDomain O] [CharZero O] (χ : DirichletCharacter ℂ N)
+    (hχ : χ (-1) = -(-1 : ℂ) ^ e) {q : ℕ} (hq : primorial (e + 2) ∣ (e + 2)!)
+    (hq_eq : (e + 2)! = primorial (e + 2) * q) {b : ℕ → ℤ}
+    (hb_rat : ∀ t : ℕ,
+      (b t : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((t : ℚ) / N))
+    (he : e ≠ 0) :
+    (∑ a : ZMod N, χ a * (b a.val : O)) ∣
+      ((q * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs : ℕ) : O) := by
+  let K := FractionRing O
+  let ι : O →+* K := algebraMap O K
+  have hι_inj : Function.Injective ι := IsFractionRing.injective O K
+  have hχ_K : (χ.ringHomComp ι) (-1) = (-1) ^ (e + 1) := by
+    rw [MulChar.ringHomComp_apply, hχ, map_neg, map_pow, map_neg, map_one, pow_succ]
+    ring
+  obtain ⟨x, hx_mem, hx_eq⟩ := TauCeti.exists_mem_adjoin_bernoulliGroupDet_eq (M := N)
+    (k := e + 1) (by omega) (χ.ringHomComp ι) hχ_K
+  have hx_range : x ∈ ι.range := by
+    let : Algebra ℤ K := Ring.toIntAlgebra K
+    refine Algebra.adjoin_le (S := ι.toIntAlgHom.range) ?_ hx_mem
+    rintro _ ⟨a, rfl⟩
+    exact ⟨χ a, rfl⟩
+  obtain ⟨u₀, hu₀⟩ := hx_range
+  have h_sum_dvd : ∑ a : ZMod N, χ a * b a.val ∣
+      (q * TauCeti.bernoulliGroupDet N (e + 1) : O) := by
+    refine ⟨u₀, hι_inj ?_⟩
+    have hsum := sum_mul_bernoulli_eq_generalizedBernoulli N e (χ.ringHomComp ι) he b hb_rat
+    simp only [map_mul, map_sum, map_intCast, map_natCast, MulChar.ringHomComp_apply]
+      at hsum ⊢
+    rw [hsum, hx_eq, ← hu₀]
+    have hq_cast : ((e + 2)! : K) = (primorial (e + 2) : K) * q := by exact_mod_cast hq_eq
+    rw [hq_cast]
+    ring
+  obtain ⟨w, hw⟩ := h_sum_dvd
+  refine ⟨w, ?_⟩
+  have h_abs : (TauCeti.bernoulliGroupDet N (e + 1) : O) =
+      ((TauCeti.bernoulliGroupDet N (e + 1)).natAbs : O) := by
+    simpa only [eq_intCast, Int.cast_natCast] using
+      (Int.natCast_natAbs (TauCeti.bernoulliGroupDet N (e + 1))).symm
+  rw [hw, h_abs, mul_assoc]
+
 /-- For `N, e ≥ 1` there is an integer `1 ≤ X ≤ 2^{(N+e+3)^6}` with the Stickelberger property
 `New.OddPart.IsStickelbergerBound N e X`, namely a divisibility condition for each prime together
 with a congruence for the Stickelberger sums. It comes from Tau Ceti's Bernoulli group determinant
@@ -310,29 +355,10 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
       lia
   · -- In `K = FractionRing O`, `bernoulliGroupDet N (e + 1) = P_{e+2} * N * B_{e+1, χ} * x`
     -- for some `x ∈ ℤ[χ]`, hence `x = algebraMap O K u` for some `u : O`.
-    let K := FractionRing O
-    let ι : O →+* K := algebraMap O K
-    have hι_inj : Function.Injective ι := IsFractionRing.injective O K
-    have hχ_K : (χ.ringHomComp ι) (-1) = (-1) ^ (e + 1) := by
-      rw [MulChar.ringHomComp_apply, hχ, map_neg, map_pow, map_neg, map_one, pow_succ]
-      ring
-    obtain ⟨x, hx_mem, hx_eq⟩ := TauCeti.exists_mem_adjoin_bernoulliGroupDet_eq (M := N)
-      (k := e + 1) (by omega) (χ.ringHomComp ι) hχ_K
-    have hx_range : x ∈ ι.range := by
-      let : Algebra ℤ K := Ring.toIntAlgebra K
-      refine Algebra.adjoin_le (S := ι.toIntAlgHom.range) ?_ hx_mem
-      rintro _ ⟨a, rfl⟩
-      exact ⟨χ a, rfl⟩
-    obtain ⟨u₀, hu₀⟩ := hx_range
-    have h_sum_dvd : ∑ a : ZMod N, χ a * b a.val ∣
-        (q * TauCeti.bernoulliGroupDet N (e + 1) : O) := by
-      refine ⟨u₀, hι_inj ?_⟩
-      have hsum := sum_mul_bernoulli_eq_generalizedBernoulli N e (χ.ringHomComp ι) he b hb_rat
-      simp only [map_mul, map_sum, map_intCast, map_natCast, MulChar.ringHomComp_apply] at hsum ⊢
-      rw [hsum, hx_eq, ← hu₀]
-      have hq_cast : ((e + 2)! : K) = (primorial (e + 2) : K) * q := by exact_mod_cast hq
-      rw [hq_cast]
-      ring
+    have hq_eq : (e + 2)! = primorial (e + 2) * q := by linarith
+    have h_sum_dvd : (∑ a : ZMod N, χ a * (b a.val : O)) ∣
+        ((q * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs : ℕ) : O) :=
+      sum_mul_dvd_mul_bernoulliGroupDet N e χ hχ hq hq_eq b hb_rat he
     have h_dvd_X : 2 * ∑ a : ZMod N, χ a * b a.val ∣ (X : O) := by
       refine (mul_dvd_mul_left 2 h_sum_dvd).trans ?_
       have h_abs : (TauCeti.bernoulliGroupDet N (e + 1) : O) ∣
