@@ -334,6 +334,53 @@ theorem Gauge.inner_besselOrbitalIntegral {p q : ℕ → Aˣ} {W : T.G → Eucli
         _root_.map_sum, map_mul, conj_conj]
       exact sum_congr rfl fun i _ ↦ sum_congr rfl fun i' _ ↦ by ring
 
+/-- Show that `F.partialCorrelation l (frameCorrelation W (weylRatio j p q))`
+satisfies the unipotent equivariance law for `u ∈ unipotentBelow l` and
+`v ∈ unipotentBelow l` when `W` is cut for `F`. -/
+private lemma partialCorrelation_frameCorrelation_equivariance (hW : F.IsCut W)
+    (l : ℕ) {u v : T.G} (hu : u ∈ unipotentBelow l) (hv : v ∈ unipotentBelow l)
+    (g y : T.G) :
+    F.partialCorrelation l (frameCorrelation W (weylRatio j p q)) (u * g) (v * y) =
+      (P.ψ (F.levelUnit⁻¹.val * simpleRootSum u) *
+        conj (P.ψ (F.levelUnit⁻¹.val *
+          simpleRootSum (weylRatio j p q * v * (weylRatio j p q)⁻¹)))) *
+        F.partialCorrelation l (frameCorrelation W (weylRatio j p q)) g y := by
+  -- Move `u` and `v` to the left by conjugation; they stay in the Bessel group `besselU`,
+  -- where `W` transforms by the character `ψ (simpleRootSum · / F.levelUnit)`.
+  simp only [partialCorrelation, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_descConv_mem ae_floorMeasure_mem] with σ hσ
+  have hσ' : σ ∈ floorGroup l := floorGroup_anti l.le_succ hσ
+  have h_left : W (σ * (u * g)) =
+      ψ (F.levelUnit⁻¹.val * simpleRootSum (σ * u * σ⁻¹)) • W (σ * g) := by
+    rw [show σ * (u * g) = σ * u * σ⁻¹ * (σ * g) by group]
+    exact hW.map_unipotent_mul _
+      (unipotentBelow_le_besselU (conj_mem_unipotentBelow hσ' hu)) (σ * g)
+  let v' : T.G := (weylRatio j q p)⁻¹ * (σ * v * σ⁻¹) * weylRatio j q p
+  have hv' : v' ∈ T.besselU :=
+    conj_mem_unitriangular (by simp [coe_weylRatio, blockTriangular_diagonal])
+      (unipotentBelow_le_besselU (conj_mem_unipotentBelow hσ' hv))
+  have h_right : W (weylRatio j p q * (σ * (v * y))) =
+      ψ (F.levelUnit⁻¹.val * simpleRootSum v') • W (weylRatio j p q * (σ * y)) := by
+    have h_point : weylRatio j p q * (σ * (v * y)) =
+        v' * (weylRatio j p q * (σ * y)) := by
+      simp [v', weylRatio, mul_assoc]
+    rw [h_point, hW.map_unipotent_mul v' hv']
+  -- Conjugation by `σ` keeps the entries summed by `simpleRootSum`, and `weylRatio` is
+  -- diagonal.
+  have h_sum_left : simpleRootSum (σ * u * σ⁻¹) = simpleRootSum u :=
+    sum_congr rfl fun a _ ↦ superdiag_conj_eq hu hσ
+  have h_sum_right :
+      simpleRootSum v' = simpleRootSum (weylRatio j p q * v * (weylRatio j p q)⁻¹) := by
+    -- `besselFrame_castSucc` would rewrite the indices that `superdiag_conj_eq` has to match.
+    simp [v', simpleRootSum, ← superdiag_conj_eq hv hσ, -besselFrame_castSucc, weylRatio_inv,
+      coe_weylRatio]
+  simp only [frameCorrelation, h_left, h_right]
+  -- The first scalar leaves the inner product conjugated, that is inverted.
+  rw [h_sum_left, h_sum_right, inner_smul_left, inner_smul_right, mul_sub, P.ψ.map_sub_eq_div,
+    ← inv_eq_conj (P.norm_psi _), div_eq_mul_inv]
+  ring
+
 /-- Let `W` be a cut Bessel function for the place datum `F`, which has a gauge, and `p`, `q` two
 sequences of units. The kernel `⟪W g, W (w y)⟫`, with `w` = `weylRatio j p q`, satisfies the rules
 of `New.Floors.PlaceData.IsPairingKernel`: it is measurable, transforms by a character under the
@@ -349,40 +396,7 @@ lemma Gauge.isPairingKernel_frameCorrelation (Γ : Gauge F) (hW : F.IsCut W) (j 
       conj_eq_self := fun σ hσ ↦ ?_
       exists_lintegral_le := fun l ↦ ?_
       isNear_of_partialCorrelation_ne_zero := fun {l g y} h_ne ↦ ?_ }
-  · -- The law holds under the integral. Move `u` and `v` to the left by conjugation; they stay in
-    -- the Bessel group `besselU`, where `W` transforms by the character
-    -- `ψ (simpleRootSum · / F.levelUnit)`.
-    simp only [partialCorrelation, ← integral_const_mul]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_descConv_mem ae_floorMeasure_mem] with σ hσ
-    have hσ' : σ ∈ floorGroup l := floorGroup_anti l.le_succ hσ
-    have h_left : W (σ * (u * g)) = ψ (F.levelUnit⁻¹.val * simpleRootSum (σ * u * σ⁻¹)) • W
-      (σ * g) := by
-      rw [show σ * (u * g) = σ * u * σ⁻¹ * (σ * g) by group]
-      exact hW.map_unipotent_mul _ (unipotentBelow_le_besselU (conj_mem_unipotentBelow hσ' hu))
-        (σ * g)
-    let v' : T.G := (weylRatio j q p)⁻¹ * (σ * v * σ⁻¹) * weylRatio j q p
-    have hv' : v' ∈ T.besselU :=
-      conj_mem_unitriangular (by simp [coe_weylRatio, blockTriangular_diagonal])
-        (unipotentBelow_le_besselU (conj_mem_unipotentBelow hσ' hv))
-    have h_right : W (weylRatio j p q * (σ * (v * y))) =
-        ψ (F.levelUnit⁻¹.val * simpleRootSum v') • W (weylRatio j p q * (σ * y)) := by
-      have h_point : weylRatio j p q * (σ * (v * y)) = v' * (weylRatio j p q * (σ * y)) := by
-        simp [v', weylRatio, mul_assoc]
-      rw [h_point, hW.map_unipotent_mul v' hv']
-    -- Conjugation by `σ` keeps the entries summed by `simpleRootSum`, and `weylRatio` is diagonal.
-    have h_sum_left : simpleRootSum (σ * u * σ⁻¹) = simpleRootSum u :=
-      sum_congr rfl fun a _ ↦ superdiag_conj_eq hu hσ
-    have h_sum_right :
-        simpleRootSum v' = simpleRootSum (weylRatio j p q * v * (weylRatio j p q)⁻¹) := by
-      -- `besselFrame_castSucc` would rewrite the indices that `superdiag_conj_eq` has to match.
-      simp [v', simpleRootSum, ← superdiag_conj_eq hv hσ, -besselFrame_castSucc, weylRatio_inv,
-        coe_weylRatio]
-    simp only [frameCorrelation, h_left, h_right]
-    -- The first scalar leaves the inner product conjugated, that is inverted.
-    rw [h_sum_left, h_sum_right, inner_smul_left, inner_smul_right, mul_sub, P.ψ.map_sub_eq_div,
-      ← inv_eq_conj (P.norm_psi _), div_eq_mul_inv]
-    ring
+  · exact partialCorrelation_frameCorrelation_equivariance j p q W hW l hu hv g y
   · exact (commute_weylRatio hσ).mul_inv_cancel
   · -- The kernel is bounded and lives on near points, whose mass on each floor is at most the
     -- finite number `V` given by `floorMassLe_one`.
