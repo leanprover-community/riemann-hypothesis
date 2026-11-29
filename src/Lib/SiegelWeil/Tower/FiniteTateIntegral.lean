@@ -112,10 +112,14 @@ theorem lValueProd_pos (e : ℕ) : 0 < lValueProd 𝔠.ramifiedPlaces 𝔠.chara
 theorem lValueProdInt_pos (e : ℤ) : 0 < lValueProdInt 𝔠 e :=
   div_pos (lValueProd_pos 𝔠 _) (lValueProd_pos 𝔠 _)
 
+/-- Evaluating `lValueProdInt 𝔠` at a natural number `z` equals
+`lValueProd 𝔠.ramifiedPlaces 𝔠.character z`. -/
 theorem lValueProdInt_natCast (z : ℕ) : lValueProdInt 𝔠 z = lValueProd 𝔠.ramifiedPlaces 𝔠.character
   z := by
   simp [lValueProdInt, lValueProd]
 
+/-- Evaluating `lValueProdInt 𝔠` at `-z` for `z : ℕ` equals
+`(lValueProd 𝔠.ramifiedPlaces 𝔠.character z)⁻¹`. -/
 theorem lValueProdInt_neg_natCast (z : ℕ) :
     lValueProdInt 𝔠 (-z) = (lValueProd 𝔠.ramifiedPlaces 𝔠.character z)⁻¹ := by
   simp [lValueProdInt, lValueProd]
@@ -151,6 +155,7 @@ def lineFinFactor (p : LocProd 𝔠.ramifiedPlaces) (a : 𝔸f E) : ℂ :=
       (evalPlaces 𝔠.ramifiedPlaces (star a) * p)
   else 0
 
+/-- Evaluating `lineFinFactor 𝔠 p` at `0` gives `0`. -/
 lemma lineFinFactor_zero (p : LocProd 𝔠.ramifiedPlaces) : lineFinFactor 𝔠 p 0 = 0 := by
   simp [lineFinFactor, invOnUnits, IsIntegralUnit]
 
@@ -218,6 +223,8 @@ of `𝔠.character` times the `x`-th power of the module. -/
 def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
   lineFinFactor 𝔠 1 a * 𝔠.character.baseChange.finPart a * (finIdeleAbs a ^ x : ℝ)
 
+/-- For any Haar measure `ρ` on `(𝔸f E)ˣ`, the real measure of
+`idelesUnitOff (K := E) ∅` is positive. -/
 lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
     0 < ρ.real (idelesUnitOff (K := E) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
@@ -255,8 +262,10 @@ variable (E) in
 def poissonVariable (β : Bool) : (𝔸 E)ˣ ≃ₜ* (𝔸 E)ˣ :=
   cond β (.refl (𝔸 E)ˣ) ⟨.inv (𝔸 E)ˣ * starMulAut, continuous_star.inv, continuous_inv.star⟩
 
+/-- Evaluating `poissonVariable E true a` equals `a`. -/
 lemma poissonVariable_true (a : (𝔸 E)ˣ) : poissonVariable E true a = a := rfl
 
+/-- Evaluating `poissonVariable E false a` equals `(star a)⁻¹`. -/
 lemma poissonVariable_false (a : (𝔸 E)ˣ) : poissonVariable E false a = (star a)⁻¹ := rfl
 
 /-- The base change `x ↦ ν(x / x̄)` of a character `ν` of `[U(1)]` has the same value at `a` and at
@@ -269,6 +278,7 @@ lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     exact congrArg ν.val h_div
   · rw [poissonVariable_true]
 
+/-- The idele norm of `poissonVariable E false a` equals `(ideleAbs a)⁻¹`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :
     ideleAbs (poissonVariable E false a) = (ideleAbs a)⁻¹ := by
   rw [poissonVariable_false, map_inv, ideleAbs_star]
