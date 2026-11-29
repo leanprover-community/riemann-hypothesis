@@ -481,6 +481,22 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`: `Z` is proper over `D`, `P` is absolutely flat, the
 residue fields of `P` are algebraically closed, and the point of `z` agrees with `ξ` over the
 product of the residue fields. Then the space of places of `z` is proper over `D`. -/
+/-- Push forward the preimage of a valuation subring `O` along a local ring
+homomorphism `φ : j.valuationSubring →+* K` to a valuation subring of `j.PlaceField`. -/
+private def preimageValuationSubring {α : D ⟶ P} (j : ResiduePlace α)
+    {K : Type} [Field K] (O : ValuationSubring K) (φ : j.valuationSubring →+* K)
+    [IsLocalHom φ] : ValuationSubring j.PlaceField where
+  toSubring := (O.toSubring.comap φ).map j.valuationSubring.subtype
+  mem_or_inv_mem' y := by
+    wlog hy : y ∈ j.valuationSubring generalizing y
+    · grind [j.valuationSubring.mem_or_inv_mem]
+    refine or_iff_not_imp_left.mpr fun h_not ↦ ?_
+    have hφ_unit : IsUnit (φ ⟨y, hy⟩) := by aesop
+    obtain ⟨u, hu⟩ : IsUnit (⟨y, hy⟩ : j.valuationSubring) := hφ.map_nonunit _ hφ_unit
+    have h_inv_mem : (φ u)⁻¹ ∈ O :=
+      (O.mem_or_inv_mem _).resolve_left fun h_mem ↦ h_not ⟨u, h_mem, by simp [hu]⟩
+    exact ⟨↑u⁻¹, by simpa using h_inv_mem, by aesop⟩
+
 lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {s : Z ⟶ reprBy D}
     {ξ : Z P} {z : ValuativeLift s ξ} : IsProperOver (placeSpaceMap z ≫ s) := by
   refine ⟨?_, prodValuationRing (baseRingMap s ξ), ⟨⟦𝟙 _⟧⟩, fun {K} _ _ O x hx ↦ ?_⟩
@@ -493,21 +509,10 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
     -- two classes are equal iff the points and all the ratios agree
     refine ULift.up_inj.trans (Quotient.eq.trans ?_)
     simp [← hI, sub_eq_zero]
-  -- Valuative criterion: `x` comes from a local map `φ : j.valuationSubring → K`, and the preimage
-  -- `O'` of `O` is a valuation ring inside `j.valuationSubring` that gives the lift.
+  -- Valuative criterion: `x` comes from a local map `φ : j.valuationSubring → K`, and the
+  -- preimage `O'` of `O` is a valuation ring inside `j.valuationSubring` that gives the lift.
   obtain ⟨j, φ, hφ : IsLocalHom φ, hx_eq⟩ := exists_isLocalHom_eq_projHom_comp x
-  let O' : Subring j.PlaceField := (O.toSubring.comap φ).map j.valuationSubring.subtype
-  have h_val (y : j.PlaceField) : y ∈ O' ∨ y⁻¹ ∈ O' := by
-    -- if `y ∉ j.valuationSubring`, then `y⁻¹ ∈ j.valuationSubring` and the claim for `y⁻¹` gives it
-    wlog hy : y ∈ j.valuationSubring generalizing y
-    · grind [j.valuationSubring.mem_or_inv_mem]
-    -- If `y ∉ O'` then `φ y ≠ 0`, so `y` is a unit of `j.valuationSubring` and `φ y⁻¹ ∈ O`.
-    refine or_iff_not_imp_left.mpr fun h_not ↦ ?_
-    have hφ_unit : IsUnit (φ ⟨y, hy⟩) := by aesop
-    obtain ⟨u, hu⟩ : IsUnit (⟨y, hy⟩ : j.valuationSubring) := hφ.map_nonunit _ hφ_unit
-    have h_inv_mem : (φ u)⁻¹ ∈ O :=
-      (O.mem_or_inv_mem _).resolve_left fun h_mem ↦ h_not ⟨u, h_mem, by simp [hu]⟩
-    exact ⟨↑u⁻¹, by simpa using h_inv_mem, by aesop⟩
+  let O' : ValuationSubring j.PlaceField := preimageValuationSubring j O φ
   -- `O'` lies over `D`: the value of `x` at `baseRingMap s ξ d` is both its image under `φ`
   -- (`mem_fractionGraph_projHom`) and the image of `d` under the structure map of `x`
   -- (`baseRingMap_mem_placeGraph`), which lies in `O`.
