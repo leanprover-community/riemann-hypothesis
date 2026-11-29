@@ -195,12 +195,15 @@ lemma exists_above :
     (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
   exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
 
+/-- For `h : IsPlaceOver A v`, `A n < 1` holds iff `↑n ∈ v.asIdeal`. -/
 lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
+/-- For `h : IsPlaceOver A v`, `A n = 1` holds iff `↑n ∉ v.asIdeal`. -/
 lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
+/-- For `h : IsPlaceOver A v` over a number field `K`, `A v.q < 1`. -/
 lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
@@ -237,6 +240,7 @@ def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
     apply (irreducible_of_irreducible_absNorm ?_).prime
     rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)])
 
+/-- The norm cardinality `(ratPlace hp).q` of `ratPlace hp` equals `p`. -/
 lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p :=
   RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
 
