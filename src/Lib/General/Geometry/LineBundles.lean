@@ -488,6 +488,25 @@ lemma ofSection_topIso_hom (c : Γ(U, ⊤)) (x : Spec A ⟶ U.toScheme) :
   have h_pull : U.ι.appLE U ⊤ (by simp) = U.topIso.inv := U.ι_appLE U ⊤ (by simp)
   rw [← ofSection_appLE U.ι (by simp) _ landsIn_top, h_pull, Iso.hom_inv_id_apply]
 
+/-- Given a point `t : Spec A ⟶ Y` landing in `U` after composing with `p : Y ⟶ X`,
+the induced morphism `tU : Spec A ⟶ U.toScheme` composed with `desc (snd p U.ι) q descends`
+agrees with `specMap (FreeCommRing.lift ![f a A t])`. -/
+private lemma lift_comp_desc_eq_specMap_lift {U : X.Opens} (p : Y ⟶ X)
+    [Flat p] [Surjective p] [QuasiCompact p]
+    {V : κ → Y.Opens} (f : κ → PointFn Y)
+    {q : Limits.pullback p U.ι ⟶ Spec (CommRingCat.of (FreeCommRing (Fin 1)))}
+    (hq : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
+      LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
+      t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]))
+    (descends : ∀ {Z : Scheme} (a b : Z ⟶ Limits.pullback p U.ι),
+      a ≫ snd p U.ι = b ≫ snd p U.ι → a ≫ q = b ≫ q)
+    {a : κ} {A : CommRingCat} {t : Spec A ⟶ Y}
+    (hta : LandsIn t (V a))
+    {tU : Spec A ⟶ U.toScheme} (htU : tU ≫ U.ι = t ≫ p) :
+    tU ≫ desc (snd p U.ι) q descends = specMap (FreeCommRing.lift ![f a A t]) := by
+  rw [← lift_snd t tU htU.symm, assoc, fac,
+    hq a A (Limits.pullback.lift t tU htU.symm) (by rwa [landsIn_preimage, lift_fst]), lift_fst]
+
 /-- Descent of functions along a flat, surjective, quasi-compact `p : Y ⟶ X`. Let `V` be an open
 cover of `Y`. If the functions `f a`, regular on `p ⁻¹ᵁ U ⊓ V a`, agree at points with the same
 image in `X`, they are pull-backs of one section over `U`. -/
@@ -530,13 +549,12 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
   let d : U.toScheme ⟶ 𝔸 := desc (snd p U.ι) q descends
   let T : Γ(𝔸, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
-  -- Factor `t ≫ p` through `U`, and `t` through the fibre product.
+  -- Factor `t ≫ p` through `U`, and evaluate `d` on the lifted point.
   obtain ⟨tU, htU⟩ : ∃ tU : Spec A ⟶ U.toScheme, tU ≫ U.ι = t ≫ p :=
     ⟨_, IsOpenImmersion.lift_fac U.ι (t ≫ p)
       (by simpa [Set.range_subset_iff] using fun y ↦ ht (mem_top y))⟩
-  have value : tU ≫ d = specMap (FreeCommRing.lift ![f a A t]) := by
-    rw [← lift_snd t tU htU.symm, assoc, fac,
-      hq a A (Limits.pullback.lift t tU htU.symm) (by rwa [landsIn_preimage, lift_fst]), lift_fst]
+  have value : tU ≫ d = specMap (FreeCommRing.lift ![f a A t]) :=
+    lift_comp_desc_eq_specMap_lift p f hq descends hta htU
   -- The value of `d^* T` at `tU` is the value of `T` at `tU ≫ d`, which is `f a A t` by `value`.
   rw [← htU, ofSection_topIso_hom, ofSection_appTop, value, ofSection_ΓSpecIso_inv]
   simp
