@@ -96,6 +96,7 @@ lemma inclMatrix_transpose_mul (u : r ↪ n) :
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
 /-- For an embedding `u : r ↪ n`, `(inclMatrix R u)ᵀ * inclMatrix R u = 1`. -/
+/-- For an embedding `u : r ↪ n`, `(inclMatrix R u)ᵀ * inclMatrix R u = 1`. -/
 @[simp]
 lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
     (inclMatrix R u)ᵀ * inclMatrix R u = 1 := by
