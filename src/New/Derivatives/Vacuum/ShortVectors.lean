@@ -276,6 +276,8 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
   have hζ : IsPrimitiveRoot (P.zetaInt s) N := isPrimitiveRoot_zetaInt
   have hβ_mul : P.betaKInE s * (1 - P.betaKInE s) = (n : 𝓞 (P.E s)) := P.betaKInE_mul_one_sub s
   -- Factor `Φ_N'(ζ)` at each prime `ℓ ∣ N`, and solve `n z² + z + 1 = N e`.
+  -- Decompose each prime factor `ℓ ∣ N` of the cyclotomic order using
+  -- `exists_cyclotomic_different_factor` on `hζ`.
   choose r M hM_le hN_eq hM_primes V hV_dvd hV_eq using
     fun ℓ : N.primeFactors ↦ exists_cyclotomic_different_factor hζ ℓ
   obtain ⟨z, hz_lt, e, he_eq⟩ := exists_quad_congr_mod_q₁ (P := P) (s := s)
