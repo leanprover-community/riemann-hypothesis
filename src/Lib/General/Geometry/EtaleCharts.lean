@@ -994,6 +994,14 @@ lemma IsClosedClass.freeAb_iSup_locus [IsSeparatedFunctor X] {P : CommAlg k ⥤ 
     exact (b.exists_locus_eq_inf c).imp fun e he ↦ ⟨he, p, inf_le_left.trans hb⟩
   exact hP.freeAb_iSup S h_class h_inf h_mem
 
+/-- Every coordinate of a `Fin d`-indexed family `x` becomes a unit in `Localization.Away` of
+the product over `Fin d`. -/
+private lemma isUnit_coordinate_localizationAway_prod {R : Type*} [CommRing R] {d : ℕ}
+    (x : Fin d → R) (j : Fin d) :
+    IsUnit (algebraMap R (Localization.Away (∏ i : Fin d, x i)) (x j)) :=
+  isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)))
+    (IsLocalization.Away.algebraMap_isUnit (∏ i : Fin d, x i))
+
 /-- Let `k` be Noetherian and let `X` be a functor on commutative `k`-algebras with an atlas of
 dimension `d` (`HasAtlas d X`): `X` is separated and has finitely many charts, each with exactly `d`
 étale coordinates, that together contain every field-valued point. Then some subfunctor `V` of `X`
@@ -1014,10 +1022,8 @@ lemma HasAtlas.exists_isCharting (hX : HasAtlas d X) : ∃ V : Subfunctor X, IsC
     (a i).etale_polyEval_coordinate_add_ite S
   let u (p : Fin n × Set (Fin d)) : EtaleChart d X :=
     away { a p.1 with coordinate := x p.1 p.2, etale := h_etale p.1 p.2 } (∏ j, x p.1 p.2 j)
-  have hu_unit (p : Fin n × Set (Fin d)) (j : Fin d) : IsUnit ((u p).coordinate j) := by
-    change IsUnit (algebraMap _ (Localization.Away (∏ j, x p.1 p.2 j)) (x p.1 p.2 j))
-    exact isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)))
-      (algebraMap_isUnit _)
+  have hu_unit (p : Fin n × Set (Fin d)) (j : Fin d) : IsUnit ((u p).coordinate j) :=
+    isUnit_coordinate_localizationAway_prod (x p.1 p.2) j
   have hu_cover (K : CommAlg k) (hK : IsField K) (y : X.obj K) :
       ∃ p : Fin n × Set (Fin d), y ∈ (u p).locus K := by
     -- At a field point `φ` of a chart, shift exactly the coordinates that vanish there.
