@@ -209,17 +209,14 @@ lemma norm_regularL_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1
         nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
   have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l := by
     have hz_norm : 0 < ‖z‖ := by linarith [re_le_norm z]
+    have h_re_right : 1 + 1 / l ≤ z.re := by linarith
     calc
       ‖g z‖ ≤ ‖regularL χ z‖ :=
         (norm_div _ _).trans_le (div_le_self (norm_nonneg _) (denom_ge z (by linarith)))
-      _ ≤ ‖LSeries (χ ·) z‖ / ‖z‖ * ‖z‖ := by
-        rw [regularL_eq χ (by linarith), norm_mul, norm_div]
-        gcongr
-        exact norm_sub_ite_le (by linarith)
-      _ = ‖LSeries (χ ·) z‖ := div_mul_cancel₀ _ hz_norm.ne'
-      _ ≤ 1 + l := by
-        have h_re_right : 1 + 1 / l ≤ z.re := by linarith
-        exact norm_LSeries_char_le χ (by linarith) h_re_right
+      _ ≤ ‖LSeries (χ ·) z‖ := by
+        rw [regularL_eq χ (by linarith), norm_mul, norm_div, div_mul_cancel₀ _ hz_norm.ne']
+        exact mul_le_of_le_one_left (norm_nonneg _) (norm_sub_ite_le (by linarith))
+      _ ≤ 1 + l := norm_LSeries_char_le χ (by linarith) h_re_right
   have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) := by
     refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
     rw [verticalStrip, closure_preimage_re, closure_Ioo (by linarith)] at hz
