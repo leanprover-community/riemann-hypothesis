@@ -423,14 +423,20 @@ lemma linSubst_eq_bind₁ : linSubst A = aeval Aᵀ.toMvPolynomial := by
   simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 @[simp]
+/-- Substituting the identity matrix `1` in `linSubst 1 f` leaves `f`
+unchanged. -/
 lemma linSubst_one : linSubst 1 f = f := by
   simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
+/-- Linear substitution along a product `A * B` equals iterated linear
+substitution along `B` and `A`. -/
 lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f) := by
   simp [linSubst_eq_bind₁, comp_aeval_apply, ← toMvPolynomial_mul]
 
 omit [DecidableEq σ] in
+/-- Mapping a ring homomorphism `ψ` over `linSubst A f` equals
+`linSubst (A.map ψ)` applied to `MvPolynomial.map ψ f`. -/
 lemma map_linSubst :
     MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f) := by
   simp [linSubst, ← C_mul', aeval_def, eval₂_map, MvPolynomial.algebraMap_eq, hom_eval₂, map_comp_C]
@@ -441,6 +447,8 @@ variable {a f} {S : Type _} [Fintype S] [DecidableEq S] (α : Monomials σ a)
 lemma Monomials.degree_eq : α.val.degree = a := by
   simpa [degree_eq_sum] using (mem_finsuppAntidiag.mp α.property).left
 
+/-- For `α : Monomials σ a`, `linSubst A (monomial α 1)` is homogeneous
+of degree `a`. -/
 lemma Monomials.isHomogeneous_linSubst : (linSubst A (monomial α 1)).IsHomogeneous a := by
   rw [linSubst_eq_bind₁]
   simpa only [one_mul] using
@@ -481,6 +489,8 @@ x^β in the variables (b,s). -/
 def polyOfCoeffs : ((S → Monomials σ a) → R) →ₗ[R] MvPolynomial (σ × S) R :=
   ∑ β : S → Monomials σ a, monomial (R := R) (exponentOf β) ∘ₗ LinearMap.proj β
 
+/-- Mapping a ring homomorphism `ψ` over `symPowMatrix a A` equals
+`(symPowMatrix a A).map ψ`. -/
 lemma symPowMatrix_map : symPowMatrix a (A.map ψ) = (symPowMatrix a A).map ψ := by
   simp [symPowMatrix, ← coeff_map, map_linSubst, ← ext_iff]
 
@@ -602,6 +612,7 @@ lemma rowSubst_rowSubst (z' : (τ : Φ) → Matrix (n'' τ) (n' τ) R)
     Matrix.mul_apply]
 
 @[simp]
+/-- Row substitution along the identity family leaves `f` unchanged. -/
 lemma rowSubst_one [∀ τ : Φ, DecidableEq (n τ)] (f : MatrixPoly (Sigma n) R) :
     rowSubst (fun τ : Φ ↦ (1 : Matrix (n τ) (n τ) R)) f = f := by
   simp [rowSubst, Matrix.one_apply, aeval_X_left_apply]
@@ -702,6 +713,7 @@ private lemma map_minor {h : ℕ} (I : Fin h → m) :
   simp
 
 @[simp]
+/-- Mapping `φ` over `nablaBasis R n κ i` yields `nablaBasis S n κ i`. -/
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
   simp [nablaBasis, tableauPoly, map_minor]
