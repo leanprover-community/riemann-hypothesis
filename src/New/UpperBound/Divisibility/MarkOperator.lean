@@ -73,6 +73,22 @@ private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data 
     _ ≤ √D.b := D.x₁_pow_le_sqrt_b
 
 
+/-- Bound `(D.a : ℝ) ^ 4` by `T.q` when `D.m ≤ T.frobExp * N` and
+`T.q = T.p ^ (T.frobExp * N)`. -/
+private lemma pow_four_le_q_of_le_mul {P : Parameters} (D : Data P) {N : ℕ}
+    {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
+    (h13 : 13 ≤ T.p) (hm_le : D.m ≤ T.frobExp * N)
+    (hq : T.q = T.p ^ (T.frobExp * N)) : ((D.a : ℝ) ^ 4 : ℝ) ≤ T.q := by
+  have h_three : 3 ^ D.m ≤ T.q := by
+    rw [hq]
+    exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans
+      (Nat.pow_le_pow_left (by lia) _)
+  calc (D.a : ℝ) ^ 4 ≤ Real.exp (D.logB * 5) := D.le_of_hasLogBound
+    _ ≤ Real.exp 1 ^ D.m := (Real.exp_le_exp.2 D.le_of_hasLogBound).trans_eq
+      (Real.exp_one_pow _).symm
+    _ ≤ (3 : ℝ) ^ D.m := by grw [Real.exp_one_lt_three.le]
+    _ ≤ T.q := mod_cast h_three
+
 /-- Let `T` be a Frobenius cycle with `N` letters: a cycle of `N` ring maps from a local ring `W`,
 each congruent modulo the prime `p = T.p` to the `P`-th power of the one before, with
 `P = p ^ T.frobExp`; put `q = P ^ N`, the size of the residue field. Let `13 ≤ p < D.x₁`, let
@@ -98,14 +114,7 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
       degree_pow_le := ?_
       le_degree := ?_ }
   · -- `q = p ^ (frobExp * N) ≥ 3 ^ m ≥ exp m ≥ exp (logB * 5)`
-    have h_three : 3 ^ D.m ≤ T.q := by
-      rw [hq]
-      exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans (Nat.pow_le_pow_left (by lia) _)
-    rw [← Nat.cast_le (α := ℝ), Nat.cast_pow]
-    calc (D.a : ℝ) ^ 4 ≤ exp (D.logB * 5) := D.le_of_hasLogBound
-      _ ≤ exp 1 ^ D.m := (exp_le_exp.2 D.le_of_hasLogBound).trans_eq (exp_one_pow _).symm
-      _ ≤ 3 ^ D.m := by grw [exp_one_lt_three.le]
-      _ ≤ T.q := mod_cast h_three
+    exact pow_four_le_q_of_le_mul D T h13 hm_le hq
   · -- `log q ≤ frobExp N log x₁` and `T.P ^ (3 * ceilLogLifts p) ≤ √b`, since `p < x₁`.
     -- The final bound compares magnitudes; it uses `hfrobExp_upper` and `hN_upper`.
     have hfrobExp_upper : D.HasLogUpper T.frobExp (Real.log D.logX₁) :=
