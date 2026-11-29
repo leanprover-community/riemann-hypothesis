@@ -729,9 +729,9 @@ lemma prod_opNorm_mul_le (z v : GInf E s) :
     ∏ w : InfinitePlace E, ‖((z * v) w : Matrix n n ℂ)‖ ≤
       (∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖) *
         ∏ w : InfinitePlace E, ‖(v w : Matrix n n ℂ)‖ := by
+  -- Pull the product over the two factors out first, then bound each place factorwise.
   rw [← Finset.prod_mul_distrib]
-  gcongr with w
-  exact norm_mul_le _ _
+  exact Finset.prod_le_prod (fun _ _ ↦ norm_nonneg _) fun w _ ↦ norm_mul_le _ _
 
 /-- Small oscillation. For a cusp kernel `e` and `j ≥ 0` there is `δ₀ > 0` with the following
 property. If a bounded continuous function `f` is fixed by `e` and `|f (g v)| ≤ C ‖v‖ ^ j` for all
