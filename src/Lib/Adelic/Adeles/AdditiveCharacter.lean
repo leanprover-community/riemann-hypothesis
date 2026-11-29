@@ -323,6 +323,14 @@ omit [T2Space B] in
 /-- If a compact set `C` contains a fundamental domain of volume one for `f : I →+ B`
 (`HasFundDomain f C`), then for a finite index type `n` the power `C^n` contains one for the
 coordinatewise map `(n → I) →+ (n → B)`. -/
+/-- Extract a measurable subset `D ⊆ C` of volume `1` with unique
+translates covering `B` from `HasFundDomain f C`. -/
+private lemma hasFundDomain_exists_sub_mem {I B : Type*}
+    [AddCommGroup I] [AddCommGroup B] [TopologicalSpace B]
+    [MeasureSpace B] {f : I →+ B} {C : Set B} (h : HasFundDomain f C) :
+    ∃ D ⊆ C, MeasurableSet D ∧ volume D = 1 ∧
+      ∀ x : B, ∃! a : I, f a + x ∈ D := h.2
+
 lemma HasFundDomain.pi (h : HasFundDomain f C) :
     HasFundDomain (f.compLeft n) (Set.pi Set.univ fun _ : n ↦ C) := by
   -- A power of the fundamental domain `D ⊆ C` is a fundamental domain in the power of `C`.
