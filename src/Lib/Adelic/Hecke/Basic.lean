@@ -108,12 +108,19 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
+/-- `r` selects a representative in every double coset of
+`e.range` and `K` in `G`. -/
+private def IsDoubleCosetRep {G Δ : Type*} [Group G] [Group Δ]
+    (e : Δ →* G) (K : Subgroup G)
+    (r : DoubleCoset.Quotient (e.range : Set G) K → G) : Prop :=
+  ∀ c : DoubleCoset.Quotient (e.range : Set G) (K : Set G),
+    DoubleCoset.mk e.range K (r c) = c
+
 /-- If `r` is a system of representatives of the double cosets `e(Δ) \ G / K`, every `g` is
 `e γ * r c * k` with `γ ∈ Δ`, `c` a double coset and `k ∈ K`. -/
 lemma exists_eq_map_mul_rep_mul (e : Δ →* G) (K : Subgroup G)
     {r : DoubleCoset.Quotient (e.range : Set G) K → G}
-    (hr : ∀ c : DoubleCoset.Quotient (e.range : Set G) (K : Set G),
-      DoubleCoset.mk e.range K (r c) = c) (g : G) :
+    (hr : IsDoubleCosetRep e K r) (g : G) :
     ∃ (c : DoubleCoset.Quotient (e.range : Set G) (K : Set G)) (γ : Δ), ∃ k : K,
       g = e γ * r c * k := by
   -- `g` and the representative of its class lie in the same double coset
@@ -124,8 +131,7 @@ lemma exists_eq_map_mul_rep_mul (e : Δ →* G) (K : Subgroup G)
 freely at the point r(d)K of G/K. Then e(γ) r(d)K = r(c)K only for c = d and γ = 1. -/
 lemma eq_and_eq_one_of_doubleCoset_rep {e : Δ →* G}
     {r : DoubleCoset.Quotient (e.range : Set G) K → G}
-    (hr : ∀ c : DoubleCoset.Quotient (e.range : Set G) (K : Set G),
-      DoubleCoset.mk e.range K (r c) = c)
+    (hr : IsDoubleCosetRep e K r)
     {c d : DoubleCoset.Quotient (e.range : Set G) (K : Set G)}
     (h_free : ∀ γ : Δ, (r d)⁻¹ * e γ * r d ∈ K → γ = 1) (γ : Δ) (hγ : (r c)⁻¹ * e γ * r d ∈ K) :
     c = d ∧ γ = 1 := by
