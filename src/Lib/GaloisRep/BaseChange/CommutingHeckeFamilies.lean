@@ -294,7 +294,7 @@ lemma IsOperatorOf.heckeFun_mul {φ : G → ℂ} {a : G' →* G}
     IsOperatorOf π K ((heckeFun (π.comp a) J F).restrict s * T) φ := by
   obtain ⟨b, hf, hT⟩ : ∃ b : MonoidAlgebra ℂ G,
       (f = fun g : G ↦ cosetFn K b g) ∧ ∀ v : ↥(levelSpace π K), T v = π.asAlgebraHom b v := hTf
-  -- The new element of the group ring is the Hecke sum `∑ q, F q • a q` times `b`.
+  -- Form the composite group-ring element from the finite coset sum and `b`.
   refine ⟨(∑ q ∈ hF.toFinset, .single (a q.out) (F q.out)) * b, ?_, fun v ↦ ?_⟩
   · simp [hφ, hf, hF, cosetFn, funext_iff, leftTranslation, heckeFun_eq_sum_toFinset]
   · simp [hT, hF, heckeFun_eq_sum_toFinset]
