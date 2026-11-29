@@ -405,18 +405,15 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 /-- If `card Lg` is a unit in `R` and `(∑ l : Lg, U (-l)) (T (coordSection hM 0))`
 lies in `R ∙ coordSection hL 0`, then `T (coordSection hM 0)` is a scalar multiple
 `a • coordSection hL 0` whenever `U (-l)` fixes `T (coordSection hM 0)` for each `l`. -/
-private lemma exists_smul_coordSection_zero_of_sum_neg_mem {R : Type*} [CommRing R]
-    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
-    {L : LineBundle X.left ι} {A : Over (Spec (CommRingCat.of R))}
-    {M : LineBundle A.left ι} {H : Type*} [AddCommGroup H] [Fintype H]
-    (Lg : AddSubgroup H) [Fintype Lg] (h_card : IsUnit (Fintype.card H : R))
-    {U : H → Module.End R (L.H0 R)} {T : ↥(M.H0 R) → ↥(L.H0 R)}
-    (hU_fix : ∀ l : Lg, U (-l) (T (coordSection hM 0)) = T (coordSection hM 0))
-    (hP : (∑ l : Lg, U (-l)) (T (coordSection hM 0)) ∈ Submodule.span R {coordSection hL 0}) :
-    ∃ a : R, a • coordSection hL 0 = T (coordSection hM 0) := by
-  have h_unit : IsUnit (Fintype.card Lg : R) :=
-    isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast h_card
-  rw [← Submodule.mem_span_singleton, ← smul_mem_iff_of_isUnit _ h_unit]
+private lemma exists_smul_coordSection_zero_of_sum_neg_mem [Fintype H] [Fintype Lg]
+    {A' : Over (Spec (CommRingCat.of R))} {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem}
+    {U : H → Module.End R (N.H0 R)} {T : ↥(N'.H0 R) → ↥(N.H0 R)}
+    (hU_fix : ∀ l : Lg, U (-l) (T (coordSection hN' 0)) = T (coordSection hN' 0))
+    (hP : (∑ l : Lg, U (-l)) (T (coordSection hN' 0)) ∈ span R {coordSection hN 0}) :
+    ∃ a : R, a • coordSection hN 0 = T (coordSection hN' 0) := by
+  have h_unit : IsUnit (card Lg : R) :=
+    isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast h.isUnit_card
+  rw [← mem_span_singleton, ← smul_mem_iff_of_isUnit _ h_unit]
   simpa [Module.End.sum_apply, hU_fix, Nat.cast_smul_eq_nsmul] using hP
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
@@ -457,7 +454,7 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
   have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 := h_le (h_span.ge mem_top)
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
   obtain ⟨a, ha⟩ : ∃ a : R, a • coordSection hN 0 = T (coordSection hN' 0) :=
-    exists_smul_coordSection_zero_of_sum_neg_mem Lg h.isUnit_card
+    exists_smul_coordSection_zero_of_sum_neg_mem
       (fun l ↦ by simp [h_intertwine (-l).1, h'.coordSection_eq_of_mem (-l) l.2]) hP
     simpa [P, ← h_intertwine, h'.coordSection_eq_of_mem, Nat.cast_smul_eq_nsmul] using hP
   -- a lift of `f` that sends each `X' s` to `a • X s` forces `f^* N' = N`
