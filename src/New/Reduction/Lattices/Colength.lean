@@ -100,6 +100,8 @@ lemma ColengthDvd.map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' �
 in `M` is carried into `f (M) + a • M` by a square matrix whose determinant divides `z`, and into
 `N + a • M` by one whose determinant divides `z'` (these are instances of `ColengthDvd`), then it is
 carried into `f (N) + a • M` by one whose determinant divides `z * z'`. -/
+/-- Composition of bounded-colength endomorphism images multiplies the
+determinant divisibility bound to `z * z'`. -/
 lemma ColengthDvd.comp {f : V →ₗ[O] V} (hf_keep : M.map f ≤ M)
     (hf_onto : ColengthDvd M (M.map f ⊔ a • M) z) (hMN : ColengthDvd M (N ⊔ a • M) z') :
     ColengthDvd M (N.map f ⊔ a • M) (z * z') := by
