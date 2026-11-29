@@ -390,18 +390,24 @@ lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : F
 /-- Let `P = T.P` be the prime power of the Frobenius cycle, which is at least `5`, and let
 `q = T.q = P ^ N`. As `s` runs over the letters, the exponent `1 + (s - 1 - i).val` runs over
 `1, …, N`, and the sum `P + P ^ 2 + ⋯ + P ^ N` is at most `2 (q - 1)`. -/
+/-- Real power `T.P ^ (1 + (s - 1 - i).val)` governing the leading term of
+`defectWeight` at letter `s` relative to reference letter `i`. -/
+private def defectLetterPow {k N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W]
+    [CommRing R] (T : FrobeniusCycle N W R) (i s : ZMod N) : ℝ :=
+  (T.P : ℝ) ^ (1 + (s - 1 - i).val)
+
 lemma sum_P_pow_le (T : FrobeniusCycle N W R) (i : ZMod N) :
-    ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) ≤ 2 * (T.q - 1) := by
+    ∑ s : ZMod N, T.defectLetterPow i s ≤ 2 * (T.q - 1) := by
   -- With `S = 1 + P + ⋯ + P ^ (N - 1)` the sum is both `P S` and `S + (q - 1)`.
   set S : ℝ := ∑ s : ZMod N, (T.P : ℝ) ^ (s - i).val with hS
-  have h_mul : ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) = T.P * S := by
-    simp only [pow_add, pow_one, ← mul_sum]
+  have h_mul : ∑ s : ZMod N, T.defectLetterPow i s = T.P * S := by
+    simp only [defectLetterPow, pow_add, pow_one, ← mul_sum]
     exact congrArg _ ((Equiv.subRight 1).sum_comp fun s : ZMod N ↦ (T.P : ℝ) ^ (s - i).val)
-  have h_term (s : ZMod N) : (T.P : ℝ) ^ (1 + (s - 1 - i).val) =
+  have h_term (s : ZMod N) : T.defectLetterPow i s =
       T.P ^ (s - i).val + if s = i then (T.q - 1 : ℝ) else 0 := by
-    rw [one_add_val_sub_one_sub]
+    rw [defectLetterPow, one_add_val_sub_one_sub]
     split_ifs with hs <;> simp [hs]
-  have h_add : ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) = S + (T.q - 1) := by
+  have h_add : ∑ s : ZMod N, T.defectLetterPow i s = S + (T.q - 1) := by
     simp only [h_term, sum_add_distrib, Fintype.sum_ite_eq', hS]
   have hP : 5 * S ≤ T.P * S := mul_le_mul_of_nonneg_right (mod_cast T.five_le_P) (by positivity)
   linarith [T.one_lt_q]
@@ -414,17 +420,23 @@ lemma abs_weight_defectWeight_le (T : FrobeniusCycle N W R) {i : ZMod N} {a a' :
     |α.weight (T.defectWeight i a a')| ≤ 2 * d := by
   have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
   have hd : 0 ≤ d := le_trans (by positivity) (hα i)
-  let bound (s : ZMod N) : ℝ := T.P ^ (1 + (s - 1 - i).val) / (T.q - 1)
+  let bound (s : ZMod N) : ℝ := T.defectLetterPow i s / (T.q - 1)
   have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 := by
     have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
-      rw [one_add_val_sub_one_sub]
-      split_ifs
-      exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
+      rw [← Real.natCast_le, ← Real.log_le_log_iff (by positivity) (by positivity)]
+      simpa [defectLetterPow, Real.log_pow] using
+        Real.log_le_log (by positivity)
+          (show (T.P : ℝ) ^ (x.2 - i).val ≤ T.defectLetterPow i x.2 by
+            have h_idx : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
+              rw [one_add_val_sub_one_sub]
+              split_ifs
+              exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
+            exact pow_le_pow_right₀ T.one_lt_P.le h_idx)
     have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
-    have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
+    have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ T.defectLetterPow i x.2 :=
       pow_le_pow_right₀ T.one_lt_P.le h_exp
-    -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
-    rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
+    -- The numerator is a difference of two numbers in `[0, defectLetterPow T i s]`.
+    rw [defectWeight, defectLetterPow, abs_div, abs_of_pos q_sub_one_pos]
     refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
     · split_ifs <;> linarith
     · split_ifs <;> linarith
@@ -436,7 +448,7 @@ lemma abs_weight_defectWeight_le (T : FrobeniusCycle N W R) {i : ZMod N} {a a' :
     _ = ∑ s : ZMod N, (∑ b : Fin k, (α (b, s) : ℝ)) * bound s := by
         simp only [sum_prod_type_right, sum_mul]
     _ ≤ ∑ s : ZMod N, d * bound s := by grw [hα]
-    _ = (∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val)) / (T.q - 1) * d := by
+    _ = (∑ s : ZMod N, T.defectLetterPow i s) / (T.q - 1) * d := by
         rw [← mul_sum, Finset.sum_div, mul_comm]
     _ ≤ 2 * d := mul_le_mul_of_nonneg_right ((div_le_iff₀ q_sub_one_pos).2 (T.sum_P_pow_le i)) hd
 
