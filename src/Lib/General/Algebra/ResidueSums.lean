@@ -91,6 +91,7 @@ lemma derivative_nodal_sign_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
     rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion (disjoint_Ioi_Iio i),
       ← Fin.card_Iio, mul_left_comm, ← prod_neg]
     simp_rw [neg_sub]
+  -- Strict anti-monotonicity of `x` gives `0 < x i - x j` on `Ioi i` and `0 < x j - x i` on `Iio`.
   rw [eval_derivative_nodal, h_split]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
