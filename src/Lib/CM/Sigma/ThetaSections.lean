@@ -86,9 +86,11 @@ lemma theta_mem : C.θ ∈ C.sections 1 := by
   exact ⟨by fun_prop [θ], fun l hl z ↦ by simp [θ, twistedTranslate, h_shift.2 l hl, field]⟩
 
 @[fun_prop]
+/-- The function `C.θ` is differentiable over `ℂ`. -/
 lemma differentiable_theta : Differentiable ℂ C.θ := C.theta_mem.1
 
 @[simp]
+/-- Evaluating `C.θ` at `0` yields `1`. -/
 lemma theta_zero : C.θ 0 = 1 := by simp [θ, thetaShift_apply, t_notMem]
 
 /-- For a CM lattice `C` (a lattice `Λ` with a point `t` of order two modulo `Λ`, scaled so that
@@ -217,6 +219,7 @@ lemma g₃_eq : C.g₃ = 4 * ℘[C.periodPair] C.t ^ 3 - C.g₂ * ℘[C.periodPa
 `Λ` equals a₁⁴ − 64. -/
 lemma disc_eq : C.g₂ ^ 3 - 27 * C.g₃ ^ 2 = C.a₁ ^ 4 - 64 := by grind [g₃_eq, a₁_sq, g₂_eq]
 
+/-- When `l ∈ C.Λ`, `C.translatedX (z + l)` equals `C.translatedX z`. -/
 lemma translatedX_add_of_mem (z : ℂ) {l : ℂ} (hl : l ∈ C.Λ) :
     C.translatedX (z + l) = C.translatedX z := by
   rw [translatedX, translatedX, add_right_comm, C.weierstrassP_add_coe (z + C.t) ⟨l, hl⟩]
@@ -287,10 +290,12 @@ lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
   linear_combination sigma_add_mul_sigma_sub hz hw
 
 @[fun_prop]
+/-- `C.translatedX` is analytic at `0` over `ℂ`. -/
 lemma analyticAt_translatedX_zero : AnalyticAt ℂ C.translatedX 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedX]
 
 @[fun_prop]
+/-- `C.translatedY` is analytic at `0` over `ℂ`. -/
 lemma analyticAt_translatedY_zero : AnalyticAt ℂ C.translatedY 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedY]
 
@@ -632,6 +637,8 @@ noncomputable def monomialSection (x : ℕ × ℕ × ℕ) : ℂ → ℂ :=
   C.θ ^ x.1 * ((C.σ ^ 2) ^ x.2.1 * C.translatedYThetaCube ^ x.2.2)
 
 @[fun_prop]
+/-- For any exponent triple `e`, `C.monomialSection e` is differentiable
+over `ℂ`. -/
 lemma differentiable_monomialSection (e : ℕ × ℕ × ℕ) : Differentiable ℂ (C.monomialSection e) := by
   fun_prop [monomialSection, translatedYThetaCube]
 
@@ -763,6 +770,8 @@ lemma monomialSection_neg_t_ne_zero (b c : ℕ) : C.monomialSection (0, b, c) (-
 def spanningExponents (m : ℕ) : Set (ℕ × ℕ × ℕ) := {e : ℕ × ℕ × ℕ | e.2.2 ≤ 1 ∧ monomialDeg e = m}
 
 @[simp]
+/-- `(a, b, c)` belongs to `spanningExponents m` if and only if
+`c ≤ 1` and `monomialDeg (a, b, c) = m`. -/
 lemma mk_mem_spanningExponents {a b c m : ℕ} :
     (a, b, c) ∈ spanningExponents m ↔ c ≤ 1 ∧ monomialDeg (a, b, c) = m := Iff.rfl
 
