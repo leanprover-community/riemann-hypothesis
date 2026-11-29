@@ -124,6 +124,8 @@ lemma schrodingerOp_projOn (f : 𝒮 V) :
     V.schrodingerOp S Ψ (V.projOn S f) = V.schrodingerOp S Ψ f := by
   simp [schrodingerOp, ← projOn_union, heisenbergCombination, Finsupp.sum]
 
+/-- Scalar multiplication by `c : ℂ` on `V.schrodingerOp S Ψ f` equals
+`V.schrodingerOp S (c • Ψ) f`. -/
 lemma smul_schrodingerOp (c : ℂ) (f : 𝒮 V) :
   c • V.schrodingerOp S Ψ f = V.schrodingerOp S (c • Ψ) f := by simp
 

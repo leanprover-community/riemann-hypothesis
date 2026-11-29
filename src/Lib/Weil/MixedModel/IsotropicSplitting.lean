@@ -160,10 +160,13 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace :
 namespace Exchange.IsOrthoIntegral
 
 omit [WeilData E] in
+/-- For any `s : n → ℤˣ`, `stdForm E s` satisfies `IsOrthoIntegral`. -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
 omit [WeilData E] in
+/-- The identity matrix `(1 : Matrix n n (𝔸 E))` satisfies
+`IsOrthoIntegral`. -/
 lemma one [Fintype n] :
     IsOrthoIntegral (1 : Matrix n n (𝔸 E)) := by aesop (add simp Matrix.one_apply)
 
