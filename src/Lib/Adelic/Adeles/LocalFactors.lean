@@ -415,6 +415,7 @@ class TameLocalChar where
 attribute [instance_reducible, instance] TameLocalChar.commRing
 attribute [instance] TameLocalChar.finite
 
+/-- `IsIntegralUnit u.val` holds iff `u` is a unit in `V.O`. -/
 lemma isIntegralUnit_iff_isUnit {u : V.O} : IsIntegralUnit u.val ↔ IsUnit u := by
   simp [isUnit_iff_exists_inv', Subtype.ext_iff]
 
