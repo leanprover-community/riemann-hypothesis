@@ -62,9 +62,11 @@ lemma IsTameAtLevel.exists_dvd_sum_sub_one (h_tame : IsTameAtLevel σ p m) :
     ∃ e : R, m ∣ ∑ i ∈ range p, (σ ^ i) e - 1 :=
   let ⟨_, h_trace, _⟩ := h_tame; h_trace
 
+/-- From `h_tame : IsTameAtLevel σ p m`, it follows that `σ ^ p = 1`. -/
 lemma IsTameAtLevel.pow_eq_one (h_tame : IsTameAtLevel σ p m) : σ ^ p = 1 :=
   let ⟨_, _, h_pow, _⟩ := h_tame; h_pow
 
+/-- From `h_tame : IsTameAtLevel σ p m`, it follows that `0 < p`. -/
 lemma IsTameAtLevel.pos (h_tame : IsTameAtLevel σ p m) : 0 < p :=
   let ⟨_, _, _, hp, _⟩ := h_tame; hp
 
@@ -81,6 +83,8 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
 `a i` with `i < p`. -/
 @[to_additive fixed_sum /-- If `τ` sends each `a i` to `a (i + 1)` and `a p = a 0`, then `τ` fixes
 the sum of the `a i` with `i < p`. -/]
+/-- If `a p = a 0` and `a (i + 1) = τ (a i)` for all `i`, then `τ` fixes
+`∏ i ∈ range p, a i`. -/
 lemma map_prod_range_eq_self_of_periodic {M : Type*} [CommMonoid M] (τ : M →* M) (a : ℕ → M)
     (h_period : a p = a 0) (h_succ : ∀ i : ℕ, a (i + 1) = τ (a i)) :
     τ (∏ i ∈ range p, a i) = ∏ i ∈ range p, a i := by
@@ -125,6 +129,7 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
       simpa [eq_bot_of_prime P, sub_eq_zero, ← AlgEquiv.coe_pow] using h_triv y
     exact absurd h_id (pow_ne_one_of_lt_orderOf hi_pos.ne' hi_lt)
 
+/-- The identity endomorphism `1` satisfies `IsTameAtLevel 1 1 m`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
   ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by omega⟩
 
@@ -147,6 +152,7 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
+/-- If `σ ^ p = 1`, then `σ` fixes `∏ i ∈ range p, (σ ^ i) x`. -/
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
   map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x) (by rw [hσ, pow_zero])
     fun i ↦ by simp [iterate_succ_apply', -iterate_succ]
@@ -252,6 +258,7 @@ lemma IsTameAtLevel.of_semiconj (h_tame : IsTameAtLevel σ p m) (f : R →+* B) 
   have h_comap (y : R) : (σ ^ i) y - y ∈ P.comap f := by simpa [h_pow] using h_triv (f y)
   exact h_tame.mem_of_forall_sub_mem hi (P.comap f) h_comap
 
+/-- `span {(N : R)}` is contained in its preimage under `σ`. -/
 lemma span_natCast_le_comap (σ : R →+* R) (N : ℕ) : span {(N : R)} ≤ (span {(N : R)}).comap σ := by
   simp [span_le]
 
