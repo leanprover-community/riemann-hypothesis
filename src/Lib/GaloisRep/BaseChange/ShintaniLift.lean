@@ -94,6 +94,12 @@ lemma exists_representation_heckeFun_inflateConj (hw : w.IsSplit) {κ : Weight E
   let ρ : Representation ℂ (GL n (ResField w)) ↥(K ⊓ W.toSubmodule) :=
     (Units.coeHom _).comp (reduceGL.liftOfSurjective reduceGL_surjective ⟨π₁, h_ker⟩)
   let lift : GL n (ResField w) → GL n (LocField w) := Subtype.val ∘ surjInv reduceGL_surjective
+  -- Cosets of `lift x` modulo `localCongruence n w 0` are pairwise distinct across `ResField w`.
+  have h_inj : Set.InjOn (fun x ↦ (lift x : GL n (LocField w) ⧸ localCongruence n w 0))
+      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
+    simp +contextual [lift, surjInv_eq, Set.InjOn, inv_mul_eq_one, QuotientGroup.eq,
+      ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
+      mul_mem_cancel_left]
   refine ⟨ρ, fun χ v ↦ ?_⟩
   obtain ⟨hv_K, -⟩ := Submodule.mem_inf.mp v.prop
   have h_sum : (ρ.asAlgebraHom (groupAlgElem fun g ↦ conj (χ g)) v).val =
@@ -106,17 +112,11 @@ lemma exists_representation_heckeFun_inflateConj (hw : w.IsSplit) {κ : Weight E
       rightRegular ℂ (Gf E n) (WeylIndex n κ.1 → ℂ) (ofSplitPlace hw k.val) v.val.val = v.val.val :=
     fun k hk ↦ congrArg Subtype.val (hK.le hv_K ⟨k, hk⟩)
   refine ⟨?_, (and_iff_right h_fixed).trans ?_⟩
-  · -- The cosets of the lifts modulo `localCongruence n w 0` are distinct and cover `GL n 𝒪_w`,
-    -- off which `inflateConj χ` is zero.
+  · -- Right-invariance and coset coverage for `inflateConj χ` off `localCongruence n w 0`.
     have h_right : ∀ (g : GL n (LocField w)) (k : localCongruence n w 0),
         inflateConj χ (g * k) = inflateConj χ g := by
       simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
         ← MulMemClass.mk_mul_mk]
-    have h_inj : Set.InjOn (fun x ↦ (lift x : GL n (LocField w) ⧸ localCongruence n w 0))
-        (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-      simp +contextual [lift, surjInv_eq, Set.InjOn, inv_mul_eq_one, QuotientGroup.eq,
-        ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
-        mul_mem_cancel_left]
     have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
         ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
           (lift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
