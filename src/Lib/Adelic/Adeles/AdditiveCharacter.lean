@@ -305,10 +305,12 @@ lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]
 
+/-- In the adeles `𝔸 E`, `toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E)` equals `1`. -/
 @[simp, grind .]
 lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by
   norm_num [← map_add]
 
+/-- For `x ≠ 0` in `E`, `toAdele x⁻¹ * toAdele x` equals `1` in `𝔸 E`. -/
 @[grind .]
 lemma toAdele_inv_mul_cancel {x : E} (hx : x ≠ 0) : toAdele x⁻¹ * toAdele x = 1 := by
   simp [← map_mul, hx]
