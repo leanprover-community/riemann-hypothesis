@@ -328,8 +328,8 @@ theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
   have hk_ge : u ^ (2 * B + 4) ≤ k + 1 := (Nat.lt_floor_add_one _).le
   have hk_le : (k : ℝ) ≤ u ^ (2 * B + 4) := Nat.floor_le (by positivity)
   let H : ℝ := (k + 1) / u
-  have hH_gt : 1 < H :=
-    (one_lt_div hu_pos).2 ((lt_self_pow₀ (by linarith) (by omega)).trans_le hk_ge)
+  have h_pow_gt : u < u ^ (2 * B + 4) := lt_self_pow₀ (by linarith) (by omega)
+  have hH_gt : 1 < H := (one_lt_div hu_pos).2 (h_pow_gt.trans_le hk_ge)
   have hH_le : H ≤ 2 * u ^ (2 * B + 4) :=
     (div_le_self (by positivity) hu_one).trans (by linarith [one_le_pow₀ hu_one (n := 2 * B + 4)])
   let η : ℝ := 1 / l ^ A
