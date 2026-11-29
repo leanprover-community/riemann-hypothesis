@@ -845,7 +845,7 @@ private lemma sum_range_eq_sum_submodule (M : ℕ → ℂ) :
       M (finrank k U) /
         #(univ.filter fun Y : Submodule k (Fin n → k) ↦ finrank k Y = finrank k U) := by
   let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
-  show ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U}
+  change ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U}
   have image_d : Finset.range (n + 1) = univ.image d := by
     refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
     obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
