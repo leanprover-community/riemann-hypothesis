@@ -102,6 +102,25 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
   rw [hf, hg]
   rfl
 
+/-- For maps `l : c' ⟶ p` and `q : c ⟶ p` into the sum test `p`, the product of the pushed
+basis forms for `S` and `T` is a `ℤˣ`-multiple of `p.formBasis (S.disjSum T)`. -/
+private lemma exteriorMap_mul_formBasis_disjSum {k : Type} [Field k]
+    {c c' p : HodgeTest k} (l : c' ⟶ p) (q : c ⟶ p)
+    (hl : ∀ i : c'.Index, l.snd (Pi.single i 1) = Pi.single (Sum.inl i) 1)
+    (hq : ∀ i : c.Index, q.snd (Pi.single i 1) = Pi.single (Sum.inr i) 1)
+    (S : Finset c'.Index) (T : Finset c.Index) :
+    ∃ η : ℤˣ,
+      exteriorMap l.snd (c'.formBasis S) * exteriorMap q.snd (c.formBasis T) =
+        η • p.formBasis (S.disjSum T) := by
+  have h_left : exteriorMap l.snd (c'.formBasis S) = p.formBasis (S.map .inl) :=
+    exteriorMap_formBasis l (.sumLexInl ..) hl S
+  have h_right : exteriorMap q.snd (c.formBasis T) = p.formBasis (T.map .inr) :=
+    exteriorMap_formBasis q (.sumLexInr ..) hq T
+  have h_disjoint : Disjoint (S.map .inl) (T.map .inr) := disjoint_map_inl_map_inr S T
+  have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by tauto
+  rw [h_left, h_right, ← h_union]
+  exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := p.Index) _ ⟨_, rfl⟩ ⟨_, rfl⟩ h_disjoint⟩
+
 /-- Some basis `b` over `k` of the forms on a test `c = (A, I)` (the exterior algebra `⋀_A A^I`) has
 the Leray–Hirsch property: for every test `c'`, the Leray–Hirsch map for `Φ = – ⊗ ℤ[h_c]` and the
 classes `θ j` (the product with the form `b j`, read as a class of degree `0` on `h_c`) is bijective
@@ -157,20 +176,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
   let π :
       freeAb.obj (reprBy p) ⟶ (abTensor.obj (freeAb.obj (reprBy c'))).obj (freeAb.obj (reprBy c)) :=
     freeAb.map (isoOfAppBijective (pointMap z) h_coprod).hom ≫ freeAb.prod ..
-  -- Up to a sign `ε`, the basis of the forms on `p` consists of the products of basis forms.
-  have h_wedge (S : Finset c'.Index) (T : Finset c.Index) :
-      ∃ η : ℤˣ,
-        exteriorMap l.snd (c'.formBasis S) * exteriorMap q.snd (c.formBasis T) =
-          η • p.formBasis (S.disjSum T) := by
-    have h_left : exteriorMap l.snd (c'.formBasis S) = p.formBasis (S.map .inl) :=
-      exteriorMap_formBasis l (.sumLexInl ..) hl S
-    have h_right : exteriorMap q.snd (c.formBasis T) = p.formBasis (T.map .inr) :=
-      exteriorMap_formBasis q (.sumLexInr ..) hq T
-    have h_disjoint : Disjoint (S.map .inl) (T.map .inr) := disjoint_map_inl_map_inr S T
-    have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by tauto
-    rw [h_left, h_right, ← h_union]
-    exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := p.Index) _ ⟨_, rfl⟩ ⟨_, rfl⟩ h_disjoint⟩
-  choose ε hε using h_wedge
+  choose ε hε using exteriorMap_mul_formBasis_disjSum l q hl hq
   -- In the coordinates `formCoord` for classes on represented functors, the map becomes the
   -- isomorphism `formTensor c c' b`.
   refine ((of_isIso π).bijective_pullbackAlong.of_comp_iff' _).mp
