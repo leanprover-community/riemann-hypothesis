@@ -146,6 +146,7 @@ lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
 
 variable (d : ℕ) [PrimeSevenModEight d]
 
+/-- The element `I * √d` belongs to `quadInt d`. -/
 lemma I_mul_sqrt_mem_quadInt : I * √d ∈ quadInt d := ⟨sqrtNegDInt d, by simp [two_mul]⟩
 
 /-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
@@ -195,6 +196,7 @@ lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k
 variable [PadicPlace p]
 
 omit [PrimeSevenModEight d] in
+/-- Squaring `ιₚ (I * √d)` gives `-d`. -/
 lemma map_I_mul_sqrt_sq : ιₚ (I * √d) ^ 2 = -d := by
   simpa using congrArg (fun w : QuadField d ↦ ιₚ (w : ℂ)) (sqrtNegD_sq d)
 
@@ -303,6 +305,7 @@ lemma ellVal_mul_le : ellVal (x * y) ≤ ellVal x + ellVal y := by
   exact ofReal_add_le
 
 @[simp]
+/-- The valuation `ellVal` of `x ^ k` equals `k * ellVal x`. -/
 lemma ellVal_pow (k : ℕ) : ellVal (x ^ k) = k * ellVal x := by
   obtain rfl | hk := eq_or_ne k 0
   · simp [ellVal]
@@ -317,6 +320,7 @@ lemma ellVal_natCast {n : ℕ} (hn : n ≠ 0) : ellVal (ℓ := ℓ) n = padicVal
     Nat.padicValNat_def]
 
 @[simp]
+/-- The `ℓ`-adic valuation of `(ℓ : PadicAlgCl ℓ)` is `1`. -/
 lemma ellVal_ell : ellVal (ℓ : PadicAlgCl ℓ) = 1 := by
   simp [norm_p_eq_inv, ellVal, NeZero.ne, Fact.out]
 
@@ -335,6 +339,7 @@ variable (O) in
 protected noncomputable def uniformizer : ↑O := (exists_irreducible O).choose
 
 variable (O) in
+/-- The chosen uniformizer `O.uniformizer` is irreducible. -/
 lemma irreducible_uniformizer : Irreducible O.uniformizer := (exists_irreducible O).choose_spec
 
 /-- Normalised length: the additive map sending n to n·v(ϖ) and ∞ to ∞, where ϖ is the chosen
@@ -345,6 +350,7 @@ noncomputable def normLength : ℕ∞ →+ ℝ≥0∞ :=
       map_zero' := by simp
       map_add' := by simp [add_mul] }
 
+/-- Evaluating `O.normLength` at `⊤` yields `∞`. -/
 lemma normLength_top : O.normLength ⊤ = ∞ := rfl
 
 /-- The normalised length of `n` is `-n log_ℓ ‖ϖ‖`, with `ϖ` the chosen uniformiser of `O`. -/
@@ -370,6 +376,7 @@ lemma normLength_addVal (x : ↑O) : O.normLength (addVal O x) = ellVal x.val :=
   rw [addVal_def' u hϖ n, h_ellVal, normLength_natCast]
 
 @[simp]
+/-- Evaluating `O.normLength` at `k * g` for `k : ℕ` equals `k * O.normLength g`. -/
 lemma normLength_natCast_mul (k : ℕ) (g : ℕ∞) : O.normLength (k * g) = k * O.normLength g := by
   simp [← nsmul_eq_mul]
 
