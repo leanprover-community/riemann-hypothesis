@@ -111,6 +111,14 @@ structure IsTwistedRoot (τ : O →+* O) (p : ℕ) (m : O) (k : ℕ) {A : Type w
     aeval B (1 + m • (X ^ (1 - k) * y)) ^ (1 - k) * (1 + m • B) *
       star (aeval B (1 + m • (X ^ (1 - k) * y))) = aeval B (1 + m • (X ^ (1 - k) * y)) ^ k
 
+omit [StarRing O] in
+/-- Given a ring endomorphism `θ` of `AdjoinRoot Q` acting on `mk Q q` by `mk Q (q.map τ)`,
+evaluate `θ` on `AdjoinRoot.of Q a` and `root Q`. -/
+private lemma adjoinRoot_map_of_and_root {Q : O[X]} {θ : AdjoinRoot Q →+* AdjoinRoot Q}
+    (hθ : ∀ q : O[X], θ (mk Q q) = mk Q (q.map τ)) (a : O) :
+    θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) ∧ θ (root Q) = root Q :=
+  ⟨by simp [hθ, ← mk_C], by simp [hθ, ← mk_X]⟩
+
 universe w in
 /-- Roots in `O[X]/Q`. Let `O` be profinite, let `τ` be tame at level `0` (`τ ^ p = 1`, `0 < p`,
 and some element has trace `1`), commute with `star` and fix `c`, with `c - star c` a unit. Let `m`
@@ -149,8 +157,10 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
   obtain ⟨ρ, hρ⟩ := exists_adjoinRoot_map_comp (starRingEnd O) (X * (-w) ^ k) hQ_dvd
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
-  have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
-  have hθ_root : θ (root Q) = root Q := by simp [hθ, ← mk_X]
+  have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) :=
+    (adjoinRoot_map_of_and_root hθ a).1
+  have hθ_root : θ (root Q) = root Q :=
+    (adjoinRoot_map_of_and_root hθ 0).2
   have hρ_of (a : O) : ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a) := by
     rw [← mk_C, hρ, Polynomial.map_C, C_comp, starRingEnd_apply, mk_C]
   have hρ_root : ρ (root Q) = root Q * (-mk Q w) ^ k := by
