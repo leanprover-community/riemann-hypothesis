@@ -171,11 +171,11 @@ private lemma integral_abs_sub_mean_le_stdDev {Ω : Type*} [MeasurableSpace Ω]
     (∫ x, |X x - ∫ t, X t ∂μ| ∂μ) ≤ √(variance X μ) := by
   let Y := fun x ↦ X x - ∫ t, X t ∂μ
   have hY : MemLp Y 2 μ := hX.sub (memLp_const _)
-  have h := variance_nonneg (fun x ↦ ‖Y x‖) μ
-  rw [variance_eq_sub hY.norm] at h
-  apply Real.le_sqrt_of_sq_le
-  rw [variance_eq_integral hX.aemeasurable]
-  simpa [Y, Real.norm_eq_abs] using sub_nonneg.mp h
+  have h_sq : (∫ x, ‖Y x‖ ∂μ) ^ 2 ≤ variance X μ := by
+    have h := variance_nonneg (fun x ↦ ‖Y x‖) μ
+    rw [variance_eq_sub hY.norm, variance_eq_integral hX.aemeasurable] at h
+    simpa [Y, Real.norm_eq_abs] using sub_nonneg.mp h
+  simpa [Y, Real.norm_eq_abs] using Real.le_sqrt_of_sq_le h_sq
 
 /-- Suppose `Φ s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for `re s > 2`, where `R` is measurable and
 `|R(v)| ≤ C e^v` for `v ≥ 0`. For `H > 1`, the coefficient `(-H)^k H Φ⁽ᵏ⁾(1 + H) / k!` is
