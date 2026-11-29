@@ -245,8 +245,6 @@ theorem CriticalPair.trivialLiftClassSum_mem {l : ℕ} [Fact l.Prime] {ϑ : D.Ta
     fun g ↦
     N.smul_mem ⟨_, mul_mem h_quot (h_gram g)⟩ (hF g)
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let `ϑ` be a tame character, `g` a point of `Gf D.E Unit`, and `F` a map from `Gf D.E (Fin m)`
 to the forms `X.descentPair.FormV`. Let the pair `q = (ν, z)` have an empty row on `Fin m`. Let a
 conjugate-linear form `L` take at `F h` the value `B * (A * kernelForm g h i)`, for every `h` and

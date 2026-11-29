@@ -58,8 +58,6 @@ open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField 
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 open scoped Classical in
 /-- Let `E` be the CM field, `N` the level prime, `b` the weight and `m` the number of lifts of the
 admissible data `D`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. Each infinite place

@@ -383,8 +383,6 @@ lemma etaOneClass_residueTest_bot_eq_zero {ℓ : ℕ} {A : Type} [CommRing A] [I
   have h_specializes : (⊥ : PrimeSpectrum A) ⤳ Q := (PrimeSpectrum.le_iff_specializes ..).mp bot_le
   exact h_specializes.mem_open h_open h_eta_under
 
--- Keeps unification from unfolding these two functors and the group structure of the Ext groups.
-seal locConstCoeff projLine addCommGroupH in
 /-- Let A be a valuation ring that is an absolutely integrally closed local domain (not a separate
 hypothesis: it is derived from the stated instances `PreValuationRing A` and `InvertsPrime A ℓ`)
 with ℓ invertible, g a functor to tests over A, and M a coefficient along g. Suppose that (a) every

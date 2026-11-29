@@ -308,8 +308,6 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
     rw [hξ]
     exact congrArg (Θ.mulClass ξφ) (mapThenComp_comp map_homClass)
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- A pair is a retract of its product with `(ℙ¹, S)`, where `S ≅ 𝔸¹` is the complement
 `affineChart` of `(0 : 1)`. Let `V` be a subfunctor of `Y`. If the product pair
 `(Y × ℙ¹, V × ℙ¹ ∪ Y × S)` is good for the compared theory `D` (`h_prod`), so is `(Y, V)`. -/

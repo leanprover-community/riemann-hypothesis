@@ -1198,8 +1198,6 @@ lemma New.Variety.projSpace.exists_map_pointClass_eq_nsmul_map_cup {k : Type} [F
   erw [← IsPointSum.cup_pointClass, pointClass_eq_pointClass_affinePoint v,
     pointClass_eq_pointClass_affinePoint w, pointClass_eq_pointClass_affinePoint z]
 
--- Keeps definitional checks from unfolding the Ext groups.
-seal CategoryTheory.Abelian.Ext in
 /-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `z` be a
 `k`-point of projective `d`-space. The Hodge–Tate map `hodgeTateMap d` does not kill the class
 `pointClass d z` of `z` in the degree-`d` Hodge cohomology of projective `d`-space. -/

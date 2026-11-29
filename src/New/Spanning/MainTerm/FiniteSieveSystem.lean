@@ -241,8 +241,6 @@ theorem IsFillingData.exists_intermediateGroup_norm_floorForm_div_le {E : Type} 
   rw [floorForm_zero_eq_integral hF.gauge (isCut_besselVector Z), ← Complex.ofReal_div]
   positivity
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let `F` be a filling datum on the unitary group over the completions at `T`, and let `Z` lie
 between its congruence subgroup and the integral points. Let `S.piNAt T` be the component at `T` of
 the idele `π_N` with `π π̄ = N`, where `N = S.N` is the split rational prime of `S`. For sequences

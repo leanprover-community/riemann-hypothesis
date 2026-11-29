@@ -583,8 +583,6 @@ theorem HasAmplitudeBlocks.sum_hilbertSchmidtNorm_sq_le [WeilData E] (hP : S.Has
 
 /-! ## Good forms: the remainder -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 open scoped Classical in
 omit ok in
 /-- **The remainder.** Let `S` be admissible filling data (`Filling`, `IsAdmissible`) for a unitary
