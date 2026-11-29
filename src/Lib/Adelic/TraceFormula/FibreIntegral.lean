@@ -71,10 +71,13 @@ variable {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
 def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
   (LinearMap.proj x).comp (TestFunction Y).subtype
 
+/-- Evaluating `TestFunction.eval x` at `f` gives `f.val x`. -/
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
+/-- The underlying function of a test function is locally constant. -/
 lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
   f.property.1
 
+/-- The underlying function of a test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
   f.property.2.1
 
@@ -350,6 +353,7 @@ lemma mem_image_tsupport_of_fiberIntegral_ne_zero {g : Γ} {y : G}
   obtain ⟨h, hΨ⟩ := exists_ne_zero_of_integral_ne_zero h_ne
   exact ⟨(g * h, (j h)⁻¹ * y * j h), subset_tsupport _ hΨ, by simp [mul_assoc]⟩
 
+/-- Scaling `Ψ` and `f` by `c : ℂ` preserves `IsImage j ν X`. -/
 lemma IsImage.smul (hf : IsImage j ν X Ψ f) (c : ℂ) : IsImage j ν X (c • Ψ) (c • f) :=
   fun g y hy ↦ by simp [hf g y hy, fiberIntegral, integral_const_mul]
 
