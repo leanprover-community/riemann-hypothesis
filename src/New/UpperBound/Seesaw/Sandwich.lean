@@ -145,6 +145,31 @@ lemma LatticeSplitsAt.conj_scalarFin_mem {Y : Grading V N X s} {w : FinPlace E} 
 
 end Splitting
 
+/-- When `(Y.latticePlus 1).map ((Y.stringMapFin Y').restrictScalars (Ô E)) = a.val •
+Y'.latticeMinus 1` and `q.val ^ k • Y.latticeMinus x ≤ Y.latticeMinus 1`, any `y ∈
+Y'.latticeMinus x'` admits `z ∈ Y.latticePlus x` with `star q.val ^ (k + 1) • y = (star q /
+a).val • Y.stringMapFin Y' z`. -/
+private lemma exists_smul_stringMapFin_eq_pow_succ_smul {E X X' ι ι' : Type} [Field E]
+    [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype X]
+    [DecidableEq X] [DecidableEq X'] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {s : ℕ} {N : E}
+    {V : Space E ι ε} {V' : Space E ι' ε'} {Y : Grading V N X s} {Y' : Grading V' N X' (s - 1)}
+    {a q : (𝔸f E)ˣ} {k : ℕ} {x : Gf E ι}
+    (h_shift_one_eq : (Y.latticePlus 1).map ((Y.stringMapFin Y').restrictScalars (Ô E)) =
+      a.val • Y'.latticeMinus 1)
+    (h_upper : q.val ^ k • Y.latticeMinus x ≤ Y.latticeMinus 1)
+    {y : ι' → 𝔸f E} (hy : y ∈ Y'.latticeMinus x') :
+    ∃ z ∈ Y.latticePlus x,
+      star q.val ^ (k + 1) • y =
+        (star q / a).val • Y.stringMapFin Y' z := by
+  obtain ⟨z₀, hz₀, hzy⟩ : ∃ z₀ ∈ Y.latticePlus 1, Y.stringMapFin Y' z₀ = a.val • y :=
+    h_shift_one_eq.ge (Submodule.smul_mem_pointwise_smul y a.val _ hy)
+  -- The dual `q̄ ^ k Λ⁺ ⊆ Λ'⁺` of the upper bound puts `q̄ ^ k z₀` into `Λ'⁺`.
+  have h_mem : star (q.val ^ k) • z₀ ∈ Y.latticePlus x :=
+    smul_le_iff_forall.1 (smul_latticeMinus_le_iff.1 h_upper) z₀ hz₀
+  refine ⟨star (q.val ^ k) • z₀, h_mem, ?_⟩
+  rw [map_smul, hzy, smul_smul, smul_smul, mul_right_comm, ← Units.val_mul, div_mul_cancel,
+    Units.coe_star, star_pow, pow_succ']
+
 /-- Write `Λ⁺` and `Λ'⁺` for the projections to `X^⊥` of the lattices of `1` and `x`, `Λ⁻` and `Λ'⁻`
 for their intersections with `X^⊥`, and `M⁻` and `M'⁻` for the intersections with `X'^⊥` of the
 lattices of `1` and `x'` in `V'`. Let `sh Λ⁺ = a M⁻` and `(q̄ / a) sh Λ'⁺ ⊆ M'⁻` for finite ideles
@@ -158,17 +183,10 @@ lemma smul_latticeMinus_le_of_map_latticePlus {Y : Grading V N X s} {Y' : Gradin
       (Y.latticePlus x).map ((Y.stringMapFin Y').restrictScalars (Ô E)) ≤ Y'.latticeMinus x') :
     star q.val ^ (k + 1) • Y'.latticeMinus 1 ≤ Y'.latticeMinus x' := by
   refine smul_le_iff_forall.2 fun y hy ↦ ?_
-  obtain ⟨z, hz, hzy⟩ : ∃ z ∈ Y.latticePlus 1, Y.stringMapFin Y' z = a.val • y :=
-    h_shift_one_eq.ge (Submodule.smul_mem_pointwise_smul y a.val _ hy)
-  -- The dual `q̄ ^ k Λ⁺ ⊆ Λ'⁺` of the upper bound puts `q̄ ^ k z` into `Λ'⁺`.
-  have h_mem : star (q.val ^ k) • z ∈ Y.latticePlus x :=
-    smul_le_iff_forall.1 (smul_latticeMinus_le_iff.1 h_upper) z hz
-  have h_eq : star q.val ^ (k + 1) • y =
-      (star q / a).val • Y.stringMapFin Y' (star (q.val ^ k) • z) := by
-    rw [map_smul, hzy, smul_smul, smul_smul, mul_right_comm, ← Units.val_mul, div_mul_cancel,
-      Units.coe_star, star_pow, pow_succ']
+  obtain ⟨z, hz, h_eq⟩ :=
+    exists_smul_stringMapFin_eq_pow_succ_smul h_shift_one_eq h_upper hy
   rw [h_eq]
-  exact smul_le_iff_forall.1 h_shift_le _ (Submodule.mem_map_of_mem h_mem)
+  exact smul_le_iff_forall.1 h_shift_le _ (Submodule.mem_map_of_mem hz)
 
 omit [Fintype X] in
 /-- Write `Λ±` and `Λ'±` for the projection to `X^⊥` (`+`) and the intersection with it (`-`) of the
