@@ -125,6 +125,7 @@ lemma reduction_eq_iff {x : O (F := LocProd P)} {c : P → ZMod N} :
 
 instance : IsLocalHom Λ.reduction := ⟨by simp [reduction, Pi.isUnit_iff]⟩
 
+/-- Reduction modulo `N` at `P` is surjective onto `∀ w : P, ResidueField w.val`. -/
 lemma reduction_surjective : Surjective Λ.reduction := by
   intro y
   have h_int : (fun w : P ↦ ((y w).val : LocField w.val)) ∈ O (F := LocProd P) :=
@@ -142,6 +143,7 @@ abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) := map �
 abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
   surjInv (Matrix.GeneralLinearGroup.map_surjective Λ.reduction reduction_surjective)
 
+/-- Composing `reductionGL` with `Λ.liftGL k` recovers `k`. -/
 lemma reductionGL_liftGL (k : GL n (P → ZMod N)) : reductionGL (Λ.liftGL k) = k := surjInv_eq _ k
 
 end
