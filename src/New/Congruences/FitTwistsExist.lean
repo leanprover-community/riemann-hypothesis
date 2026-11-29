@@ -9,6 +9,7 @@ import New.Congruences.GaloisRepresentations.RowsFromEigensystems
 import New.Congruences.Selmer.ClassSums
 import New.Congruences.Selmer.TwistingTheorem
 import New.Determinant.Chain.NormOfChain
+import New.Spanning.Multiplicities.RowSpaceLabelRigidity
 import New.OneLift.HeckeValues.CentralAction
 import New.Reduction.Data.Sizes
 import New.UpperBound.Size.Estimates
@@ -355,7 +356,8 @@ theorem New.Selmer.range_goodLift_le_span_hasLiftHeckePolynomial {P : Parameters
   -- the eigensystem `q` of `y` also occurs on `W_m`
   let jmax : D.LiftIndex := ⟨D.m, D.nat_le_of_hasLogBound, le_rfl⟩
   have hq : D.goodForms (D.spaceW D.m) ⊓ D.eigenPart (D.spaceW D.m) q ≠ ⊥ := fun h_bot ↦
-    hy_ne ((D.goodForms_inf_eigenPart_eq_bot_of_eq_bot (D.spaceW j) (D.spaceW jmax) h_bot).le hy)
+    hy_ne ((D.goodForms_inf_eigenPart_eq_bot_of_eq_bot (D.spaceW j) (D.spaceW jmax)
+      (D.rigidLabels_W j) (D.rigidLabels_W jmax) h_bot).le hy)
   obtain ⟨hy_good : y ∈ D.goodForms (D.spaceW j), hy_eigen : y ∈ D.eigenPart (D.spaceW j) q⟩ := hy
   have h_range : D.singleLift ϑ j y ∈ (D.goodLift ϑ j).range := ⟨⟨y, hy_good⟩, rfl⟩
   have h_lifts : (D.descentPair ϑ j).HasLiftHeckePolynomial (D.singleLift ϑ j y) fun w i ↦

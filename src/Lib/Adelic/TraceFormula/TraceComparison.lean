@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.GroupTheory.Subgroup.Centralizer
@@ -42,6 +43,8 @@ forms depends neither on the space nor on its signs.
   split place and, at a place `w'`, the elements of its support are integral with `0` a simple root
   of the characteristic polynomial modulo `w'`, the reducible `R` contribute nothing, so the trace
   depends neither on the space nor on its signs.
+* `New.trace_comparison_of_irreducible_support`: the same comparison holds if the test function
+  is supported on elements with irreducible characteristic polynomial at a fixed finite place.
 
 Notions from other files:
 * `New.Space E n s`: a hermitian form `J` over `E` with an adelic frame `x` in which it is `diag s`
@@ -668,6 +671,51 @@ theorem exists_geometricSide_singleton_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤
 
 end Space
 
+private theorem trace_comparison_of_reducible_eq [Nonempty n] [HasPrimitiveRoot5040 E]
+    (hE : Even (Core.numInfPlaces E))
+    (hn : 2 ≤ card n) {s s' : n → ℤˣ} (V : Space E n s) (V' : Space E n s')
+    {l : InfinitePlace E → n → ℤ}
+    (h_gap : ∀ v : InfinitePlace E, (toHCParam s (l v)).HasLargeGap (10 * card n ^ 5))
+    (h_gap' : ∀ v : InfinitePlace E, (toHCParam s' (l v)).HasLargeGap (10 * card n ^ 5))
+    {K : Subgroup (Gf E n)} [hK : IsLevel K] {a : MonoidAlgebra ℂ (Gf E n)}
+    (h_term : ∀ (hB : 13 * card n ^ 3 ≤ 10 * card n ^ 5) (R : E[X]), ¬ Irreducible R →
+      V.geometricSide hB (isCuspKernel_typeKernel h_gap) {R} (convIndicator hK.isOpen hK.isCompact a) =
+      V'.geometricSide hB (isCuspKernel_typeKernel h_gap') {R} (convIndicator hK.isOpen hK.isCompact a))
+    {T : End ℂ (levelSpace (V.formRep (typeKernel l s)) K)}
+    (hT : ∀ y : levelSpace (V.formRep (typeKernel l s)) K,
+      (T y).val = (V.formRep (typeKernel l s)).asAlgebraHom a y.val)
+    {T' : End ℂ (levelSpace (V'.formRep (typeKernel l s')) K)}
+    (hT' : ∀ y : levelSpace (V'.formRep (typeKernel l s')) K,
+      (T' y).val = (V'.formRep (typeKernel l s')).asAlgebraHom a y.val) :
+    LinearMap.trace ℂ (levelSpace (V.formRep (typeKernel l s)) K) T =
+      LinearMap.trace ℂ (levelSpace (V'.formRep (typeKernel l s')) K) T' := by
+  -- Up to `vol K` each trace is the geometric side, a sum over characteristic polynomials `R`.
+  let φ : TestFunction (Gf E n) := convIndicator hK.isOpen hK.isCompact a
+  have hB : 13 * card n ^ 3 ≤ 10 * card n ^ 5 := by
+    nlinarith [Nat.mul_le_mul_left (card n ^ 3) (Nat.pow_le_pow_left hn 2)]
+  have he : IsCuspKernel (10 * card n ^ 5) (typeKernel l s) := isCuspKernel_typeKernel h_gap
+  have he' : IsCuspKernel (10 * card n ^ 5) (typeKernel l s') := isCuspKernel_typeKernel h_gap'
+  -- The terms of each polynomial `R` agree: elliptic terms match, the others are zero.
+  have h_term_eq (R : E[X]) : V.geometricSide hB he {R} φ = V'.geometricSide hB he' {R} φ := by
+    by_cases hR : Irreducible R
+    · by_cases h_norm : ∀ (v : InfinitePlace E) (i : n), ‖numberedRoots (Φ v) R i‖ = 1
+      · let z (v : InfinitePlace E) : n ↪ Circle :=
+          (numberedRoots (Φ v) R).codRestrict _ fun i ↦ mem_sphere_zero_iff_norm.2 (h_norm v i)
+        obtain ⟨c, hc⟩ := Space.exists_geometricSide_singleton_eq hB φ hE hR (z := z) fun _ _ ↦ rfl
+        rw [hc V he h_gap, hc V' he' h_gap']
+      · obtain ⟨v, i, h_root⟩ : ∃ v i, ‖numberedRoots (Φ v) R i‖ ≠ 1 := by simpa using h_norm
+        rw [V.geometricSide_singleton_eq_zero_of_norm_ne_one hB φ he hR h_root,
+          V'.geometricSide_singleton_eq_zero_of_norm_ne_one hB φ he' hR h_root]
+    · exact h_term hB R hR
+  refine mul_left_cancel₀ (ofReal_ne_zero.2 (measureReal_pos_of_isLevel K).ne') ?_
+  calc volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ _ T
+      = V.geometricSide hB he .univ φ := V.volume_mul_trace_eq hB he hT
+    _ = ∑' R : E[X], V.geometricSide hB he {R} φ := (V.hasSum_geometricSide hB he φ).tsum_eq.symm
+    _ = ∑' R : E[X], V'.geometricSide hB he' {R} φ := tsum_congr h_term_eq
+    _ = V'.geometricSide hB he' .univ φ := (V'.hasSum_geometricSide hB he' φ).tsum_eq
+    _ = volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ _ T' :=
+        (V'.volume_mul_trace_eq hB he' hT').symm
+
 /-- Comparison of traces. Let the CM field `E` contain the 5040th roots of unity and have an even
 number of infinite places, let `V`, `V'` be spaces of rank `n ≥ 2` over `E`, and let `l` be a family
 of doubled Harish-Chandra parameters with gap at least `500 n³ + 10 n⁵` for the signs of both;
@@ -693,33 +741,42 @@ theorem trace_comparison [Nonempty n] [HasPrimitiveRoot5040 E] (hE : Even (Core.
       (T' y).val = (V'.formRep (typeKernel l s')).asAlgebraHom a y.val) :
     LinearMap.trace ℂ (levelSpace (V.formRep (typeKernel l s)) K) T =
       LinearMap.trace ℂ (levelSpace (V'.formRep (typeKernel l s')) K) T' := by
-  -- Up to `vol K` each trace is the geometric side, a sum over characteristic polynomials `R`.
-  let φ : TestFunction (Gf E n) := convIndicator hK.isOpen hK.isCompact a
-  have hB : 13 * card n ^ 3 ≤ 10 * card n ^ 5 := by
-    nlinarith [Nat.mul_le_mul_left (card n ^ 3) (Nat.pow_le_pow_left hn 2)]
-  have he : IsCuspKernel (10 * card n ^ 5) (typeKernel l s) := isCuspKernel_typeKernel h_gap
-  have he' : IsCuspKernel (10 * card n ^ 5) (typeKernel l s') := isCuspKernel_typeKernel h_gap'
-  -- The terms of each polynomial `R` agree: elliptic terms match, the others are zero.
-  have h_term (R : E[X]) : V.geometricSide hB he {R} φ = V'.geometricSide hB he' {R} φ := by
-    by_cases hR : Irreducible R
-    · by_cases h_norm : ∀ (v : InfinitePlace E) (i : n), ‖numberedRoots (Φ v) R i‖ = 1
-      · let z (v : InfinitePlace E) : n ↪ Circle :=
-          (numberedRoots (Φ v) R).codRestrict _ fun i ↦ mem_sphere_zero_iff_norm.2 (h_norm v i)
-        obtain ⟨c, hc⟩ := Space.exists_geometricSide_singleton_eq hB φ hE hR (z := z) fun _ _ ↦ rfl
-        rw [hc V he h_gap, hc V' he' h_gap']
-      · obtain ⟨v, i, h_root⟩ : ∃ v i, ‖numberedRoots (Φ v) R i‖ ≠ 1 := by simpa using h_norm
-        rw [V.geometricSide_singleton_eq_zero_of_norm_ne_one hB φ he hR h_root,
-          V'.geometricSide_singleton_eq_zero_of_norm_ne_one hB φ he' hR h_root]
-    · rw [V.geometricSide_singleton_eq_zero hB he h_cusp h_simple hR,
-        V'.geometricSide_singleton_eq_zero hB he' h_cusp h_simple hR]
-  refine mul_left_cancel₀ (ofReal_ne_zero.2 (measureReal_pos_of_isLevel K).ne') ?_
-  calc volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ _ T
-      = V.geometricSide hB he .univ φ := V.volume_mul_trace_eq hB he hT
-    _ = ∑' R : E[X], V.geometricSide hB he {R} φ := (V.hasSum_geometricSide hB he φ).tsum_eq.symm
-    _ = ∑' R : E[X], V'.geometricSide hB he' {R} φ := tsum_congr h_term
-    _ = V'.geometricSide hB he' .univ φ := (V'.hasSum_geometricSide hB he' φ).tsum_eq
-    _ = volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ _ T' :=
-        (V'.volume_mul_trace_eq hB he' hT').symm
+  refine trace_comparison_of_reducible_eq hE hn V V' h_gap h_gap' ?_ hT hT'
+  intro hB R hR
+  rw [V.geometricSide_singleton_eq_zero hB _ h_cusp h_simple hR,
+    V'.geometricSide_singleton_eq_zero hB _ h_cusp h_simple hR]
+
+/-- If the characteristic polynomial is irreducible at one fixed finite place on the
+support of the test function, the two spaces have the same trace. -/
+theorem trace_comparison_of_irreducible_support [Nonempty n] [HasPrimitiveRoot5040 E]
+    (hE : Even (Core.numInfPlaces E))
+    (hn : 2 ≤ card n) {s s' : n → ℤˣ} (V : Space E n s) (V' : Space E n s')
+    {l : InfinitePlace E → n → ℤ}
+    (h_gap : ∀ v : InfinitePlace E, (toHCParam s (l v)).HasLargeGap (10 * card n ^ 5))
+    (h_gap' : ∀ v : InfinitePlace E, (toHCParam s' (l v)).HasLargeGap (10 * card n ^ 5))
+    {K : Subgroup (Gf E n)} [hK : IsLevel K] {a : MonoidAlgebra ℂ (Gf E n)} {w : FinPlace E}
+    (h_support : ∀ g : Gf E n, (convIndicator hK.isOpen hK.isCompact a : Gf E n → ℂ) g ≠ 0 →
+      Irreducible (g.atPlace w).val.charpoly)
+    {T : End ℂ (levelSpace (V.formRep (typeKernel l s)) K)}
+    (hT : ∀ y : levelSpace (V.formRep (typeKernel l s)) K,
+      (T y).val = (V.formRep (typeKernel l s)).asAlgebraHom a y.val)
+    {T' : End ℂ (levelSpace (V'.formRep (typeKernel l s')) K)}
+    (hT' : ∀ y : levelSpace (V'.formRep (typeKernel l s')) K,
+      (T' y).val = (V'.formRep (typeKernel l s')).asAlgebraHom a y.val) :
+    LinearMap.trace ℂ (levelSpace (V.formRep (typeKernel l s)) K) T =
+      LinearMap.trace ℂ (levelSpace (V'.formRep (typeKernel l s')) K) T' := by
+  refine trace_comparison_of_reducible_eq hE hn V V' h_gap h_gap' ?_ hT hT'
+  intro hB R hR
+  have h_zero (g : Gf E n)
+      (hpoly : (g.atPlace w).val.charpoly = R.map (algebraMap E (LocField w))) :
+      (convIndicator hK.isOpen hK.isCompact a).val g = 0 := by
+    by_contra h_ne
+    have h_monic : R.Monic := monic_map_iff.1 <| by
+      simpa only [hpoly] using charpoly_monic (g.atPlace w : Matrix n n (LocField w))
+    exact hR (Monic.irreducible_of_irreducible_map _ R h_monic (hpoly ▸ h_support g h_ne))
+  rw [V.geometricSide_singleton_eq_zero_of_forall hB _ w h_zero,
+    V'.geometricSide_singleton_eq_zero_of_forall hB _ w h_zero]
+
 
 end New
 

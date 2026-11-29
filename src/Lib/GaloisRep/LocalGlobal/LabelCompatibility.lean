@@ -10,6 +10,8 @@ import Lib.ClassField.Places.TameInertia
 import Lib.GaloisRep.BaseChange.ShintaniLift
 import Lib.GaloisRep.LocalGlobal.IwahoriCompatibility
 import Lib.GaloisRep.Main.OddRank
+import Lib.GaloisRep.Main.DeterminantDescent
+import Lib.GaloisRep.LocalGlobal.SplitLabelDeterminant
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.LabelCharacters
 import Lib.LocalGL.Iwahori.SortedExponents
@@ -290,6 +292,8 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
     IsFiniteTypeAt r A ∧
     HasJumpsAt r A (jumps κ (Fintype.card n)) ∧
     IsLabelledAt A T 1 (PolyKillsAt r A)
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) ∧
+    IsLabelledAt A T 1 (fun σ Q ↦ A.valuation (ℓ : Ω) = 1 → (r σ).val.det = Q.roots.prod)
       (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) := by
   obtain ⟨h_label, h_sep, h_deg, h_has⟩ := h_prod_label
   obtain ⟨ψ, rfl⟩ := h_label.exists_eq_prod_charName_of_root_pow_card_eq T fun y hy ↦ by
@@ -318,7 +322,13 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   have hez : IsEigenform z.val P := he.of_mem_cyclicSpan hz h_eig.ne_zero
   obtain ⟨h_fin, h_jump, -⟩ := hr.local_global_of_eigencharacter h_eig hez h_sorted hA 1 1 0
     (by simp [← mem_inertiaGroup_iff]) (by simp)
-  refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
+  refine ⟨h_fin, h_jump, ?_⟩
+  suffices both : IsLabelledAt A T 1 (fun σ Q ↦ PolyKillsAt r A σ Q ∧
+      (A.valuation (ℓ : Ω) = 1 → (r σ).val.det = Q.roots.prod))
+      ((∏ i : Fin d, (X - C (charName T (ψ i)).val)) *
+        ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) from
+    ⟨fun _ _ h ↦ (both h).1, fun _ _ h ↦ (both h).2⟩
+  intro σ a h_tame
   have hσ := h_tame.mem_inertiaGroup
   obtain ⟨x, hx, hxσ⟩ := hA.exists_localArtin_eq (inv_mem hσ) 0
   have hx_unit : Valued.v x.val = 1 := by simpa using hx
@@ -328,8 +338,12 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
         simp [prod_univ_add], prod_map_aroots_prod_X_sub_C_pow]
   simp_rw [h_tame.pow_apply_charName T hx_unit hxσ]
   rw [← prod_X_sub_C_eq_prod_pow_of_card_fiber h_lab.1 fun i ↦ congrArg ιℓ (h_lab.2 x hx_unit i)]
-  exact (hr.local_global_of_eigencharacter h_eig hez h_sorted hA
-    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ).2.2
+  refine ⟨(hr.local_global_of_eigencharacter h_eig hez h_sorted hA
+    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ).2.2, fun hℓ ↦ ?_⟩
+  rw [hr.det_eq_of_iwahori_unit_artin hez h_eig hA (hA.valuation_natCast_eq_one_iff.1 hℓ)
+    x hx_unit ⟨σ, hσ.1⟩ hxσ]
+  rw [roots_prod _ _ (prod_ne_zero_iff.2 fun i _ ↦ X_sub_C_ne_zero _)]
+  simp [List.prod_ofFn]
 
 omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
 /-- Multiplying a Shintani lift `Lift ℕ F F'` by rank parts of determinant characters whose names
@@ -368,6 +382,7 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
       letI : WeilData (stepField μ) := h_step.nonempty_weilData.some
       f' ∈ (stdSpace (stepField μ) n).forms κ.baseChange ∧
       IsEigenform f' P' ∧ Attached P' r' ∧ DescendsAt μ r' r A ∧
+      (∀ g : stepKer μ, (r' (stepKerInclusion μ g)).val.det = (r g).val.det) ∧
       HasProductLabel f' h_step.isSplit T d (c.map j) χ' t := by
   obtain ⟨h_label, h_sep, h_deg, h_has⟩ := h_prod_label
   obtain ⟨_⟩ := h_step.nonempty_weilData
@@ -388,6 +403,7 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
   have h_sep' : (c.map j * ∏ l, (X - C (charName T (χ' l)).val)).Separable := by
     simpa [hχ', Polynomial.map_prod] using h_sep.map (f := j)
   exact ⟨f', P', r', hf', he', hr', h_bc.descendsAt hr' he' he hr A,
+    h_bc.det_eq_of_attached_stepKer hr' he' he hr,
     ⟨h_label.map _, h_sep', h_deg, h_has'⟩⟩
 
 /-- Level-`g` case (`g ≠ 0`) of `New.GaloisRep.Attached.isLabelledAt`. -/
@@ -398,6 +414,8 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     IsFiniteTypeAt r A ∧
     HasJumpsAt r A (jumps κ (Fintype.card n)) ∧
     IsLabelledAt A T g (PolyKillsAt r A)
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) ∧
+    IsLabelledAt A T g (fun σ Q ↦ A.valuation (ℓ : Ω) = 1 → (r σ).val.det = Q.roots.prod)
       (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) := by
   induction g using induction_on_primes generalizing E with
   | zero => exact absurd rfl hg
@@ -421,34 +439,46 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     have descend [Algebra (ResField u) K] [IsScalarTower (ResField w) (ResField u) K] :
         (IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n))) ∧
         ∃ r' : GalRep ℓ (stepField μ) n, DescendsAt μ r' r A ∧
-          IsLabelledAt A T g (PolyKillsAt r' A)
+          (∀ g : stepKer μ, (r' (stepKerInclusion μ g)).val.det = (r g).val.det) ∧
+          IsLabelledAt A T g (fun σ Q ↦ PolyKillsAt r' A σ Q ∧
+            (A.valuation (ℓ : Ω) = 1 → (r' σ).val.det = Q.roots.prod))
             ((c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j) := by
-      obtain ⟨f', P', r', hf', he', hr', h_down, h_prod_label'⟩ :=
+      obtain ⟨f', P', r', hf', he', hr', h_down, h_det, h_prod_label'⟩ :=
         New.GaloisRep.exists_baseChange_productLabel_of_inertStep hp h_step h_res h_res_rank
           hf he hr h_prod_label
-      obtain ⟨h_fin, h_jump, h_lab⟩ := ih hf' he' hr' hAu h_prod_label'
+      obtain ⟨h_fin, h_jump, h_lab, h_dl⟩ := ih hf' he' hr' hAu h_prod_label'
         (right_ne_zero_of_mul hg) fun x hx ↦ by
           rw [← hq, ← pow_mul]
           exact h_roots x ((c.aeval_map_algebraMap (ResField u) x).symm.trans hx)
-      refine ⟨⟨h_down.isFiniteTypeAt h_fin, h_down.hasJumpsAt _ h_jump⟩, r', h_down, ?_⟩
+      refine ⟨⟨h_down.isFiniteTypeAt h_fin, h_down.hasJumpsAt _ h_jump⟩, r', h_down, h_det, ?_⟩
+      have h_both : IsLabelledAt A T g (fun σ Q ↦ PolyKillsAt r' A σ Q ∧
+          (A.valuation (ℓ : Ω) = 1 → (r' σ).val.det = Q.roots.prod)) _ :=
+        fun _ _ h ↦ ⟨h_lab h, h_dl h⟩
       rwa [show c.map j * ∏ l, (X - C (charName T ((charName T).symm
           (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
           (c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j by
-            simp [Polynomial.map_prod]] at h_lab
+            simp [Polynomial.map_prod]] at h_both
     obtain ⟨h_fin, h_jump⟩ : IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n)) := by
       let φ : ResField u →ₐ[ResField w] K := IsAlgClosed.lift
       algebraize [φ.toRingHom]
       have : IsScalarTower (ResField w) (ResField u) K :=
         .of_algebraMap_eq fun y ↦ (φ.commutes y).symm
       exact descend.1
-    refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
+    refine ⟨h_fin, h_jump, ?_⟩
+    suffices both : IsLabelledAt A T (p * g) (fun σ Q ↦ PolyKillsAt r A σ Q ∧
+        (A.valuation (ℓ : Ω) = 1 → (r σ).val.det = Q.roots.prod))
+        (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) from
+      ⟨fun _ _ h ↦ (both h).1, fun _ _ h ↦ (both h).2⟩
+    intro σ a h_tame
     have hσ := h_tame.mem_inertiaGroup
     obtain ⟨_, _, h_tame'⟩ := h_tame.of_unramified T
       (σ := { σ with commutes' := fun x ↦ x.property ⟨σ, h_unram hσ⟩ }) h_below hAu h_ram hq h_res
-    obtain ⟨-, r', h_down, h_lab⟩ := descend
-    exact h_down.polyKillsAt ⟨σ, h_unram hσ,
-      (hA.artinAt_trivial_iff_decompGroup_le μ).1 h_step.abelianLift_artinAt hσ.1⟩ _ <| by
-        have h_kill := h_lab h_tame'; rwa [aroots_map] at h_kill
+    obtain ⟨-, r', h_down, h_det, h_lab⟩ := descend
+    let q : stepKer μ := ⟨σ, h_unram hσ,
+      (hA.artinAt_trivial_iff_decompGroup_le μ).1 h_step.abelianLift_artinAt hσ.1⟩
+    have h := h_lab h_tame'
+    rw [aroots_map] at h
+    exact ⟨h_down.polyKillsAt q _ h.1, fun hℓ ↦ (h_det q).symm.trans (h.2 hℓ)⟩
 
 /-- Let the Galois representation `r` be attached to the Hecke polynomials `P` of the eigenform `f`
 of weight `κ`, which has the label `c` (of degree `d`), `χ l`, `t l` at the split place `w`
@@ -470,7 +500,17 @@ lemma New.GaloisRep.Attached.isLabelledAt (hf : f ∈ (stdSpace E n).forms κ) (
     HasJumpsAt r A (jumps κ (Fintype.card n)) ∧
     IsLabelledAt A T d.factorial (PolyKillsAt r A)
       (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) :=
-  hr.isLabelledAt_of_root_pow_eq_one hf he hA h_prod_label d.factorial_ne_zero
+  let h := hr.isLabelledAt_of_root_pow_eq_one hf he hA h_prod_label d.factorial_ne_zero
     fun _ hx ↦ (h_prod_label.1.root_pow_eq_one hx).1
+  ⟨h.1, h.2.1, h.2.2.1⟩
+
+/-- Away from the coefficient prime, the same labelled inertia polynomial has the correct
+product of roots for the attached determinant. -/
+lemma New.GaloisRep.Attached.detLabelledAt (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P)
+    (hr : Attached P r) (h_prod_label : HasProductLabel f hw T d c χ t) (hA : IsPlaceOver A w) :
+    IsLabelledAt A T d.factorial (fun σ Q ↦ A.valuation (ℓ : Ω) = 1 → (r σ).val.det = Q.roots.prod)
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l) :=
+  (hr.isLabelledAt_of_root_pow_eq_one hf he hA h_prod_label d.factorial_ne_zero
+    fun _ hx ↦ (h_prod_label.1.root_pow_eq_one hx).1).2.2.2
 
 end LabelCompatibility

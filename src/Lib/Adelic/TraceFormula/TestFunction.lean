@@ -86,6 +86,32 @@ lemma convIndicator_single {K : Subgroup G} (hK_open : IsOpen (K : Set G))
       if b⁻¹ * x ∈ K then c else 0 := by
   simp [convIndicator, TestFunction.indicator, Set.indicator_apply]
 
+open scoped Classical in
+/-- If `K` is the kernel of reduction on `L`, convolving the lifted coefficients of `a`
+with the indicator of `K` pulls back those coefficients to `L` and vanishes off `L`.
+Any section of reduction gives the same function. -/
+lemma convIndicator_mapDomain_section {H : Type} [Group H] {L K : Subgroup G}
+    (hK_open : IsOpen (K : Set G)) (hK_compact : IsCompact (K : Set G)) (hKL : K ≤ L)
+    (ρ : L →* H) (hK : ∀ l : L, (l : G) ∈ K ↔ ρ l = 1)
+    (s : H → L) (hs : Function.RightInverse s ρ) (a : MonoidAlgebra ℂ H) (g : G) :
+    (convIndicator hK_open hK_compact
+      (MonoidAlgebra.mapDomain (fun h ↦ (s h : G)) a)).val g =
+      if hg : g ∈ L then a.coeff (ρ ⟨g, hg⟩) else 0 := by
+  classical
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => by_cases hg : g ∈ L <;> simp [hg]
+  | add a b ha hb => by_cases hg : g ∈ L <;> simp_all [MonoidAlgebra.mapDomain_add]
+  | single h c =>
+    rw [MonoidAlgebra.mapDomain_single, convIndicator_single]
+    by_cases hg : g ∈ L
+    · have h_mem : (s h : G)⁻¹ * g ∈ K ↔ h = ρ ⟨g, hg⟩ := by
+        change ((s h)⁻¹ * (⟨g, hg⟩ : L) : L).val ∈ K ↔ _
+        rw [hK, map_mul, map_inv, hs h, inv_mul_eq_one]
+      simp [hg, h_mem, Finsupp.single_apply]
+    · have h_mem : (s h : G)⁻¹ * g ∉ K := fun h₀ ↦
+        hg ((L.mul_mem_cancel_left (inv_mem (s h).property)).1 (hKL h₀))
+      simp [hg, h_mem]
+
 /-- For a compact open subgroup `K` and an element `a` of the group algebra, write `a ⋆ 1_K` for
 the test function given by `convIndicator`. Then `(c b * a) ⋆ 1_K` is `c` times the left translate
 of `a ⋆ 1_K` by the group element `b`. -/

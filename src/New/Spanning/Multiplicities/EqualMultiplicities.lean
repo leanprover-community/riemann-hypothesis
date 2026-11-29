@@ -7,8 +7,8 @@ import Mathlib.LinearAlgebra.PID
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Determinant.Norms.AdjointThetaLift
-import Lib.Adelic.TraceFormula.CuspidalComparison
-import Lib.Adelic.TraceFormula.CuspidalType
+public import New.Spanning.Multiplicities.CubicTraceComparison
+import New.Spanning.Multiplicities.RowSpaceLabelRigidity
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
 
@@ -18,8 +18,9 @@ import New.Reduction.Data.Sizes
 The spaces `Y_0, W_1, …, W_m` share the group `G_fin`, the level and the parameter, and differ only
 in their signs at the real places. Let `V`, `V'` be two hermitian spaces for whose signs the
 parameter `New.Data.paramW` has gap `D.gap`. Then a spherical Hecke operator away from the level `M`
-has the same trace on their good forms. The equality of traces is deduced from the comparison of
-traces for a test function that is cuspidal at one split place (`New.trace_eq_of_isCuspidalAt`).
+has the same trace on their good forms. The equality of traces compares cubic
+determinant differences with irreducible support at one chosen place, then recovers good traces
+using label rigidity.
 
 ## Main definitions and results
 
@@ -237,72 +238,48 @@ lemma trace_heckeOnGood_eq_sum [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).Ha
   simp [he, e₀, Finset.mul_sum]
 
 open scoped Classical in
-/-- Let the doubled parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`: at each
-infinite place its entries are distinct and have the parity of `card D.RowIndex - 1`, and entries
-with different signs are at least `2 * D.gap` apart. Let `c` be a good family of
-labels: a polynomial `c x` of degree `r = card D.RowIndex` over the residue field of each chosen
-place `x`, subject to the conditions of `D.goodTupleFamilies`. The product of the label idempotents
-of the `c x` is an idempotent `e_c = tupleIdem D.RowIndex c` in the group algebra of the product of
-the finite groups `GL_r`. For a spherical Hecke operator `T`, the operator `T e_c` has the same
-trace on the forms of principal level of `V` and of `V'`: its test function is cuspidal at a place
-`x` where the polynomial `c x` is primitive. -/
+/-- On spaces with rigid primitive labels, a good tuple idempotent composed with an
+off-level spherical Hecke operator has the same trace on the two sign spaces. -/
 lemma trace_mul_tupleIdem_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra)
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (T : D.heckeAlgebra)
     {c : ∀ x : (i : Fin 2) × D.ChosenPlace i, Polynomial (ResField (D.chosenPlace x))}
     (hc : c ∈ D.goodTupleFamilies) :
     trace ℂ (D.principalForms V)
         (T.val V * (D.principalRep V).asAlgebraHom (tupleIdem D.RowIndex c)) =
       trace ℂ (D.principalForms V')
-        (T.val V' * (D.principalRep V').asAlgebraHom (tupleIdem D.RowIndex c)) := by
-  obtain ⟨a, ha, hT⟩ : ∃ a ∈ D.sphericalAlgebra,
-      ∀ {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W),
-        (T.val W y).val = (W.formRep (typeKernel D.paramW s)).asAlgebraHom
-          (mapDomain D.offLevelGroup.subtype a) y := T.prop
-  obtain ⟨x, h_label, h_irr, -⟩ := D.exists_isPrimitivePolynomial hc
-  -- The element `f` of the group algebra of the finite points acts as `T e_c` on every space.
-  let f : ℂ[Gf D.E D.RowIndex] :=
-    mapDomain D.offLevelGroup.subtype a * D.liftGroupAlgebra (tupleIdem D.RowIndex c)
-  have hf_mem : f ∈ universalLevelAlgebra ℂ D.chosenLevel :=
-    mul_mem (D.mem_sphericalAlgebra.1 ha) (D.liftGroupAlgebra_mem_universalLevelAlgebra _)
-  have hf_acts {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W) :
-      ((T.val W * (D.principalRep W).asAlgebraHom (tupleIdem D.RowIndex c)) y).val =
-        (W.formRep (typeKernel D.paramW s)).asAlgebraHom f y := by
-    rw [mul_apply_eq_comp, hT, coe_principalRep_asAlgebraHom_apply, map_mul, mul_apply_eq_comp]
-  have h_rank : 2 ≤ Fintype.card D.RowIndex := D.nat_le_of_hasLogBound
-  have h_gap : gapThreshold D.RowIndex (10 * Fintype.card D.RowIndex ^ 5) ≤ D.gap :=
-    D.nat_le_of_hasLogBound
-  have h_cusp : IsCuspidalAt (D.isConjApart_chosenPlace.star_ne x x)
-      (convIndicator isOpen_levelOf (IsLevel.isCompact (K := D.chosenLevel)) f) :=
-    isCuspidalAt_convIndicator_tupleIdem h_label h_irr _
-  exact trace_eq_of_isCuspidalAt D.f_even h_rank V V' (fun v ↦ (hs v).mono h_gap)
-    (fun v ↦ (hs' v).mono h_gap) hf_mem _ h_cusp (hf_acts V) (hf_acts V')
+        (T.val V' * (D.principalRep V').asAlgebraHom (tupleIdem D.RowIndex c)) :=
+  D.trace_mul_goodTuple_eq_of_rigid V V' T hRigid hRigid' hc
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same trace on the good forms of `V` and of `V'`. -/
 theorem trace_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (T : D.heckeAlgebra) :
     trace ℂ (D.goodForms V) (D.heckeOnGood V T) =
       trace ℂ (D.goodForms V') (D.heckeOnGood V' T) := by
   simp only [trace_heckeOnGood_eq_sum]
-  exact Finset.sum_congr rfl fun c hc ↦ D.trace_mul_tupleIdem_eq V V' T hc
+  exact Finset.sum_congr rfl fun c hc ↦ D.trace_mul_tupleIdem_eq V V' hRigid hRigid' T hc
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same characteristic polynomial on the good forms of `V` and of
 `V'`, as the traces of all its powers agree. -/
 theorem charpoly_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (T : D.heckeAlgebra) :
     (D.heckeOnGood V T).charpoly = (D.heckeOnGood V' T).charpoly := by
   refine LinearMap.charpoly_eq_of_trace_pow_eq (Nat.cast_injective (R := ℂ) ?_) fun l _ _ ↦ by
-    rw [← map_pow, ← map_pow, D.trace_heckeOnGood_eq V V']
+    rw [← map_pow, ← map_pow, D.trace_heckeOnGood_eq V V' hRigid hRigid']
   -- The dimensions agree, being the traces of the identity.
-  simpa using D.trace_heckeOnGood_eq V V' 1
+  simpa using D.trace_heckeOnGood_eq V V' hRigid hRigid' 1
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same determinant on the good forms of `V` and of `V'`. -/
 theorem det_heckeOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (T : D.heckeAlgebra) :
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (T : D.heckeAlgebra) :
     (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det :=
-  LinearMap.det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
+  LinearMap.det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' hRigid hRigid' T)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. One spherical
 Hecke operator acts on the forms of principal level of both spaces as `D.rallisOperator ϑ j`, the
@@ -346,7 +323,8 @@ gap `D.gap` for both. Let `D.rallisOnGood V ϑ j` be the series of Rallis' formu
 character `ϑ` and the descent pair `D.descentPair ϑ j`, restricted to the good forms of `V`. It has
 the same determinant as the corresponding operator on the good forms of `V'`. -/
 theorem det_rallisOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (ϑ : D.TameChar) (j : ℕ) :
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (ϑ : D.TameChar) (j : ℕ) :
     (D.rallisOnGood V ϑ j).det = (D.rallisOnGood V' ϑ j).det := by
   obtain ⟨p, hp, hp'⟩ := D.exists_hecke_eq_rallisOperator V V' ϑ j
   have h_good {t : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex t)
@@ -354,7 +332,7 @@ theorem det_rallisOnGood_eq [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGa
       (hW : p.val W = D.rallisOperator ϑ j W) : D.rallisOnGood W ϑ j = D.heckeOnGood W p := by
     ext y : 2
     rw [coe_rallisOnGood_apply, coe_heckeOnGood_apply, hW]
-  rw [h_good V hp, h_good V' hp', D.det_heckeOnGood_eq V V']
+  rw [h_good V hp, h_good V' hp', D.det_heckeOnGood_eq V V' hRigid hRigid']
 
 open scoped Classical in
 /-- Let `V` be a hermitian space with signs `s`, such that for each `v : D.Φ` the doubled parameter
@@ -384,7 +362,8 @@ lemma trace_heckeOnGood_eq_finrank [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)
 on `V` and on `V'` make up spaces of the same dimension. -/
 theorem finrank_goodForms_inf_eigenPart_eq
     [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] (q : FinPlace D.E × ℕ → ℂ) :
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') (q : FinPlace D.E × ℕ → ℂ) :
     finrank ℂ (D.goodForms V ⊓ D.eigenPart V q : Submodule ℂ (D.principalForms V)) =
       finrank ℂ (D.goodForms V' ⊓ D.eigenPart V' q : Submodule ℂ (D.principalForms V')) := by
   classical
@@ -401,7 +380,7 @@ theorem finrank_goodForms_inf_eigenPart_eq
     by_cases hd : d ∈ F
     · exact hT d (Finset.mem_insert_of_mem hd) y hy
     · simp [(Submodule.mem_bot ℂ).1 ((hF d hd).le hy)]
-  have h_trace := D.trace_heckeOnGood_eq V V' T
+  have h_trace := D.trace_heckeOnGood_eq V V' hRigid hRigid' T
   rw [D.trace_heckeOnGood_eq_finrank V (h_proj V (by simp +contextual [F, top_inf_eq])),
     D.trace_heckeOnGood_eq_finrank V' (h_proj V' (by simp +contextual [F, top_inf_eq]))] at h_trace
   exact_mod_cast h_trace
@@ -410,15 +389,17 @@ theorem finrank_goodForms_inf_eigenPart_eq
 `q` that does not occur in the good forms of `V'` does not occur in those of `V`. -/
 lemma goodForms_inf_eigenPart_eq_bot_of_eq_bot
     [hs : ∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap]
-    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap] {q : FinPlace D.E × ℕ → ℂ}
+    [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
+    (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') {q : FinPlace D.E × ℕ → ℂ}
     (h_bot : D.goodForms V' ⊓ D.eigenPart V' q = ⊥) : D.goodForms V ⊓ D.eigenPart V q = ⊥ := by
-  rw [← finrank_eq_zero, D.finrank_goodForms_inf_eigenPart_eq V V', h_bot, finrank_bot]
+  rw [← finrank_eq_zero, D.finrank_goodForms_inf_eigenPart_eq V V' hRigid hRigid', h_bot, finrank_bot]
 
 /-- For `1 ≤ j ≤ m` the good forms on `W_j = D.spaceW j` have dimension `D.targetDim`, which is the
 dimension of the good forms on `Y_0 = D.spaceY 0`: the identity has the same trace on both. -/
 theorem targetDim_eq_finrank_goodForms_spaceW (j : D.LiftIndex) :
     D.targetDim = finrank ℂ (D.goodForms (D.spaceW j)) := by
-  simpa [trace_one] using D.trace_heckeOnGood_eq (D.spaceY 0) (D.spaceW j) 1
+  simpa [trace_one] using D.trace_heckeOnGood_eq (D.spaceY 0) (D.spaceW j)
+    D.rigidLabels_YZero (D.rigidLabels_W j) 1
 
 end Data
 

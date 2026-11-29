@@ -4,6 +4,7 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Algebra.Order.Star.Real
 public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
 public import New.Spanning.Multiplicities.EqualMultiplicities
+import New.Spanning.Multiplicities.RowSpaceLabelRigidity
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts
 public import New.Determinant.Chain.TriangleNorms
@@ -138,7 +139,8 @@ lemma exists_normDet_goodLift_sq_eq (j : D.LiftIndex) :
   obtain ⟨A, hA, h_norm⟩ := D.exists_adjoint_singleLift_comp_eq j
   refine ⟨A, hA, fun ϑ ↦ ?_⟩
   -- The series has the same determinant on the target forms and on the good forms on `W_j`.
-  rw [D.targetDim_eq_finrank_goodForms_spaceW j, D.det_rallisOnGood_eq (D.spaceY 0) (D.spaceW j)]
+  rw [D.targetDim_eq_finrank_goodForms_spaceW j, D.det_rallisOnGood_eq (D.spaceY 0) (D.spaceW j)
+    D.rigidLabels_YZero (D.rigidLabels_W j)]
   refine normDet_sq_eq_pow_mul_det _ _ fun x y ↦ ?_
   calc inner ℂ (D.goodLift ϑ j x) (D.goodLift ϑ j y)
       = inner ℂ x.val (((D.singleLift ϑ j).adjoint ∘ₗ D.singleLift ϑ j) y.val) :=
