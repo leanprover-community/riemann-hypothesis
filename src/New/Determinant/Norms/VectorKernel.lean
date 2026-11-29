@@ -73,7 +73,7 @@ lemma gramForm_vectorKernel (g : G E O.signs) (h : Gf E n) (ζ : WeylIndex n O.c
       = conj (∑ i : WeylIndex n O.columnCount, ζ i * O.conjKernel g h (Pi.single i 1)) := by
         simp [gramForm_apply, vectorKernel, mul_nonsing_inv _ isUnit_det_gram, dotProduct]
     _ = conj (O.conjKernel g h ζ) := by
-        conv_rhs => rw [pi_eq_sum_univ' ζ, map_sum]
+        rw [pi_eq_sum_univ' ζ, map_sum]
         simp only [map_smul, smul_eq_mul]
     _ = pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ζ)) (g, 1, h) :=
         Complex.conj_conj _
