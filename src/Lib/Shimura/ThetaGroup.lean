@@ -402,19 +402,18 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
-/-- If a section lift `T` sends `coordSection hN' 0` to `a • coordSection hN 0` and
-`U s (coordSection hN t) = c s t • coordSection hN (s + t)`, then `h_intertwine`
-implies `T (coordSection hN' s) = a • coordSection hN s` for every `s`. -/
-private lemma coordSection_lift_eq_smul_of_zero {R : Type*} [CommRing R]
-    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
-    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {A : Over (Spec (CommRingCat.of R))}
-    {M : LineBundle A.left ι} {hM : M.IsLinearSystem} {H : Type*} [AddCommGroup H]
-    {c : H → AddChar H R} {U : H → Module.End R (L.H0 R)}
+/-- If a map `T : H⁰(N') → H⁰(N)` sends `coordSection hN' 0` to `a • coordSection hN 0`
+and `U s` acts on `coordSection hN t` by `c s t • coordSection hN (s + t)`, then
+`h_intertwine` implies `T (coordSection hN' s) = a • coordSection hN s` for every `s`. -/
+private lemma coordSection_lift_eq_smul_of_zero {ι : Type*} [DecidableEq ι]
+    {hL : N.IsLinearSystem} {A' : Over (Spec (CommRingCat.of R))}
+    {N' : LineBundle A'.left ι} {hN' : N'.IsLinearSystem}
+    {U : H → Module.End R (N.H0 R)}
     (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
-    {T : ↥(M.H0 R) → ↥(L.H0 R)}
-    (h_intertwine : ∀ s : H, T (coordSection hM s) = U s (T (coordSection hM 0)))
-    {a : R} (ha : a • coordSection hL 0 = T (coordSection hM 0)) (s : H) :
-    T (coordSection hM s) = a • coordSection hL s := by
+    {T : ↥(N'.H0 R) → ↥(N.H0 R)}
+    (h_intertwine : ∀ s : H, T (coordSection hN' s) = U s (T (coordSection hN' 0)))
+    {a : R} (ha : a • coordSection hL 0 = T (coordSection hN' 0)) (s : H) :
+    T (coordSection hN' s) = a • coordSection hL s := by
   simpa [← ha, hU] using h_intertwine s
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
@@ -462,7 +461,7 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     simpa [P, ← h_intertwine, h'.coordSection_eq_of_mem, Nat.cast_smul_eq_nsmul] using hP
   -- a lift of `f` that sends each `X' s` to `a • X s` forces `f^* N' = N`
   have h_coord (s : H) : T (coordSection hN' s) = a • coordSection hN s :=
-    coordSection_lift_eq_smul_of_zero U_coord h_intertwine ha s
+    coordSection_lift_eq_smul_of_zero (hL := hN) (hN' := hN') hU h_intertwine ha s
   exact hT.pull_eq_of_coordSection hN' hN h_coord
 
 /-- Rigidity. Let `N` on `A` and `N'` on `A'` be theta structures over the ring `R` for the same
