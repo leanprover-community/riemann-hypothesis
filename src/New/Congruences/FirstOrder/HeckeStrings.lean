@@ -160,6 +160,7 @@ lemma norm_coeff_lt_one_of_mul_monic {Q R : (PadicAlgCl ℓ)[X]} (hR : R.Monic)
     _ = ‖(Q * R).coeff j‖ := hj
     _ < 1 := h_lt j
 
+/-- If `‖Q.coeff i‖ < 1` for every `i : ℕ`, then `‖Q.eval 1‖ < 1`. -/
 lemma norm_eval_one_lt_one {Q : (PadicAlgCl ℓ)[X]} (h_lt : ∀ i : ℕ, ‖Q.coeff i‖ < 1) :
     ‖Q.eval 1‖ < 1 := by
   obtain ⟨j, -, hj⟩ := exists_norm_finsetSum_le (Finset.range (Q.natDegree + 1)) Q.coeff
