@@ -44,6 +44,7 @@ open Matrix New.Floors FloorGroups Sum Function Fin
 
 namespace New.Filling
 
+/-- Expresses a group element `σ` as `a * ((σ⁻¹ * a)⁻¹ * b) * b⁻¹`. -/
 private lemma group_split_eq {G : Type*} [Group G] (σ a b : G) :
     σ = a * ((σ⁻¹ * a)⁻¹ * b) * b⁻¹ := by
   rw [_root_.mul_inv_rev, inv_inv, ← mul_assoc, mul_inv_cancel_left, mul_inv_cancel_right]
