@@ -166,6 +166,7 @@ lemma isOfFinOrder_ψf (x : 𝔸f E) : IsOfFinOrder (ψf E x : ℂ) := by
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN.bot_lt, ?_⟩
   rw [← Circle.coe_pow, ← map_nsmul_eq_pow, nsmul_eq_mul, ψf_eq_one_of_mem h_mem, Circle.coe_one]
 
+/-- The finite-adele additive character `ψf E` is continuous. -/
 @[fun_prop]
 lemma continuous_ψf : Continuous (ψf E) := by
   -- a character that is trivial on the open subring `Ô E` is continuous at zero
@@ -178,6 +179,7 @@ infinite places, times `ψf E` of the finite part. -/
 lemma stdAddChar_eq_mul_ψf (x : 𝔸 E) :
     stdAddChar E x = Real.fourierChar (-∑ w : InfinitePlace E, 2 * (x.1 w).re) * ψf E x.2 := rfl
 
+/-- The global adelic additive character `stdAddChar E` is continuous. -/
 @[fun_prop]
 lemma continuous_stdAddChar : Continuous (stdAddChar E) := by
   simp only [funext stdAddChar_eq_mul_ψf]
