@@ -173,6 +173,7 @@ lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [Ne
     exacts [hG_le, hGX_le]
   have h_invariant_inj : Function.Injective invariant := by
     intro g' g h_eq
+    -- Recover both the Gram matrix equality (`false`) and the `G * X` equality (`true`).
     have hG : (G g').val = G g := Matrix.ext fun i j ↦ congrFun h_eq (false, i, j)
     have hGX : G g' * X g' = G g * X g := Matrix.ext fun i j ↦ congrFun h_eq (true, i, j)
     have hX : X g' = X g := (G g).mul_right_inj.1 (by rw [← hGX, hG])
