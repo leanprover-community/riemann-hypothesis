@@ -142,6 +142,8 @@ theorem leGramFiber_haar :
 /-! ### Choosing vectors in turn -/
 
 omit [DecidableEq ι] [DecidableEq n] in
+/-- For `Y : Matrix ι n ℂ`, the sum of `‖Y a b‖ ^ 2` over all entries equals
+`(Yᴴ * Y).trace.re`. -/
 theorem sum_norm_sq_eq_re_trace (Y : Matrix ι n ℂ) :
     ∑ a : ι, ∑ b : n, ‖Y a b‖ ^ 2 = (Yᴴ * Y).trace.re := by
   simp [trace, Matrix.mul_apply, Finset.sum_comm (s := (Finset.univ : Finset ι)), conj_mul',
@@ -169,6 +171,7 @@ theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n�
   · simp [sum_norm_sq_eq_re_trace, h_gram]
 
 omit [Fintype n] in
+/-- `gramCoords J Y = t` holds if and only if `Yᴴ * J * Y = hermOfReal t`. -/
 theorem gramCoords_eq_iff {Y : Matrix ι n ℂ} {t : Matrix n n ℝ} :
     gramCoords J Y = t ↔ Yᴴ * J * Y = hermOfReal t := by
   refine ⟨fun h ↦ by rw [← h, hermOfReal_gramCoords IsHermitianInvolution.isHermitian], fun h ↦ ?_⟩
