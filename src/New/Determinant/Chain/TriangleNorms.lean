@@ -74,6 +74,12 @@ variable (N T) [Fintype N] [Fintype T] [DecidableEq T] [DecidableEq N]
 /-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
 diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
 `#GL N R * (#GL T R) ^ j * #R ^ k`, with `k` independent of the commutative ring `R`. -/
+/-- Cardinality of `GL` over a subtype equivalence matches that of the target group. -/
+private lemma card_gl_congr_equiv {R α β : Type*} [CommRing R] [Fintype α] [DecidableEq α]
+    [Fintype β] [DecidableEq β] (e : α ≃ β) :
+    Nat.card (GL α R) = Nat.card (GL β R) :=
+  Nat.card_congr (Matrix.GeneralLinearGroup.reindex (R := R) e).toEquiv
+
 lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
     ∃ k : ℕ, ∀ (R : Type u) [CommRing R],
       Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) =
@@ -98,11 +104,11 @@ lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
     have h_prev (k : Fin (j + 1)) :
         Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} R) =
           Nat.card (GL {a : BlockIndex N T j // blockNumber j a = k} R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberCastSucc k)).toEquiv
+      card_gl_congr_equiv (blockFiberCastSucc k)
     have h_last :
         Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} R) =
           Nat.card (GL T R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberLast (N := N) j)).toEquiv
+      card_gl_congr_equiv (blockFiberLast (N := N) j)
     simp only [h_prev, h_last, ih, pow_succ, mul_assoc]
 
 end New
