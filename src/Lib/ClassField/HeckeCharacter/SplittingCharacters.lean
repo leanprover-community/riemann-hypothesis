@@ -33,6 +33,7 @@ variable {ν ν' : AutChar E} {k l : ℕ}
 
 /-- The splitting character of `ν * ν'` at rank `k + l` is the product of those of `ν` at rank `k`
 and of `ν'` at rank `l`, as for an orthogonal sum of spaces. -/
+/-- Splitting-characters helper in `SplittingCharacters`. -/
 lemma spaceChar_mul : (ν * ν').spaceChar (k + l) = ν.spaceChar k * ν'.spaceChar l := by
   rw [spaceChar, map_mul, pow_add, mul_mul_mul_comm, spaceChar, spaceChar]
 
