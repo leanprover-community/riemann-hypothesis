@@ -88,6 +88,24 @@ lemma pow_three_le_mul_norm_regularL_pow (χ : DirichletCharacter ℂ N) {s : �
         grw [← trivial_char_le, ← char_le, ← sq_char_le, ← product, mul_one]
     _ = 256 * l ^ 7 * ‖regularL χ s‖ ^ 4 := by field
 
+/-- Deduce `12 / l ^ 22 ≤ ‖regularL χ s‖` from `pow_three_le_mul_norm_regularL_pow`
+when `l ≥ 10 ^ 10` and `χ ^ 2 = 1 → 1 / l ≤ ‖s - 1‖`. -/
+private lemma div_pow_le_norm_regularL_of_far {N : ℕ} [NeZero N]
+    (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ} (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+    (h_far : χ ^ 2 = 1 → 1 / l ≤ ‖s - 1‖) (h_re : 1 + 1 / l ^ 25 ≤ s.re)
+    (h_norm : ‖s‖ ≤ 3 / 2 * rexp l) :
+    12 / l ^ 22 ≤ ‖regularL χ s‖ := by
+  have hl_one : 1 ≤ l := by linarith
+  have hη_le : 1 / l ^ 25 ≤ 1 := div_le_one_of_le₀ (one_le_pow₀ hl_one) (by positivity)
+  have h_const : 256 * 12 ^ 4 ≤ l ^ 6 := by linarith [le_self_pow₀ hl_one (by norm_num : 6 ≠ 0)]
+  have h_mul : 256 * l ^ 7 * (12 / l ^ 22) ^ 4 ≤ 256 * l ^ 7 * ‖regularL χ s‖ ^ 4 := calc
+    _ = 256 * 12 ^ 4 / l ^ 81 := by field
+    _ ≤ l ^ 6 / l ^ 81 := by gcongr
+    _ = (1 / l ^ 25) ^ 3 := by field
+    _ ≤ _ := pow_three_le_mul_norm_regularL_pow χ hl hN (by positivity) hη_le h_far h_re h_norm
+  exact le_of_pow_le_pow_left₀ four_ne_zero (norm_nonneg _)
+    (le_of_mul_le_mul_left h_mul (by positivity))
+
 /-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
 where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
 Then `|𝖿_χ(s)| ≥ 12 / l²²` for `re s ≥ 1 + l⁻²⁵` and `|s| ≤ 3 e^l / 2`. -/
@@ -96,18 +114,8 @@ lemma div_pow_le_norm_regularL (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
     (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
     (h_re : 1 + 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ 3 / 2 * rexp l) :
     12 / l ^ 22 ≤ ‖regularL χ s‖ := by
-  have hl_one : 1 ≤ l := by linarith
   by_cases! h_far : χ ^ 2 = 1 → 1 / l ≤ ‖s - 1‖
-  · -- if `χ²` is not principal or `s` is not near `1`, the 3-4-1 bound with `η = l⁻²⁵` applies
-    have hη_le : 1 / l ^ 25 ≤ 1 := div_le_one_of_le₀ (one_le_pow₀ hl_one) (by positivity)
-    have h_const : 256 * 12 ^ 4 ≤ l ^ 6 := by linarith [le_self_pow₀ hl_one (by norm_num : 6 ≠ 0)]
-    have h_mul : 256 * l ^ 7 * (12 / l ^ 22) ^ 4 ≤ 256 * l ^ 7 * ‖regularL χ s‖ ^ 4 := calc
-      _ = 256 * 12 ^ 4 / l ^ 81 := by field
-      _ ≤ l ^ 6 / l ^ 81 := by gcongr
-      _ = (1 / l ^ 25) ^ 3 := by field
-      _ ≤ _ := pow_three_le_mul_norm_regularL_pow χ hl hN (by positivity) hη_le h_far h_re h_norm
-    exact le_of_pow_le_pow_left₀ four_ne_zero (norm_nonneg _)
-      (le_of_mul_le_mul_left h_mul (by positivity))
+  · exact div_pow_le_norm_regularL_of_far χ hl hN h_far h_re h_norm
   · obtain ⟨hχ, h_close⟩ : χ ^ 2 = 1 ∧ ‖s - 1‖ < 1 / l := h_far
     calc 12 / l ^ 22 ≤ l / l ^ 2 := by gcongr <;> linarith
       _ = 1 / l := by field
