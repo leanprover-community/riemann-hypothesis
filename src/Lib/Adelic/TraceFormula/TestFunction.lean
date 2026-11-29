@@ -116,8 +116,8 @@ instance : IsSmoothRep (TestFunction.translate (G := G)) := by
     schwartzBruhat.isLocallyConstant_curry f.property (fun (g : G × G) (x : G) ↦ g.1⁻¹ * x * g.2)
       (fun (g : G × G) (x : G) ↦ g.1 * (x * g.2⁻¹)) (fun g x ↦ by group)
   filter_upwards [h_const.eventually_eq 1] with g hg
-  ext x
-  simpa using congrFun hg x
+  -- Evaluate the neighborhood constant equality at each point `x : G`.
+  exact funext fun x ↦ congrFun hg x
 
 end Group
 
