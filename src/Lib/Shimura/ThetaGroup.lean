@@ -405,15 +405,14 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 /-- For a theta structure over a ring `R` whose coordinates span `H⁰(N)` and satisfy
 `U s (coordSection hN t) = c s t • coordSection hN (s + t)`, the operators `U` satisfy
 `U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0` for every `s : H`. -/
-private lemma theta_lift_relation_of_span {R : Type*} [CommRing R]
-    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))} [AddObj X]
-    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
-    {c : H → AddChar H R} (hc_swap : ∀ s t : H, c s (-t) = c t s)
-    (h_span : span R (range (coordSection hL)) = ⊤)
-    {U : H → Module.End R (L.H0 R)}
-    (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
+private lemma theta_lift_relation_of_span
+    (hc_swap : ∀ s t : H, c s (-t) = c t s)
+    (h_span : span R (range (coordSection hN)) = ⊤)
+    {U : ℤˣ → H → Module.End R (N.H0 R)}
+    (hU : ∀ (m : ℤˣ) (s t : H),
+      U m s (coordSection hN t) = c (m • s) t • coordSection hN ((m : ℤ) • (s + t)))
     (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
-  refine LinearMap.ext_on_range h_span ?_
+  refine LinearMap.ext_on_range h_span fun i ↦ ?_
   -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
   have h_coeff (t : H) :
       c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
