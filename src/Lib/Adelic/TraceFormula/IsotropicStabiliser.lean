@@ -174,12 +174,14 @@ lemma mem_spanStabilizer_iff (h : IsIsotropicFrame J X Y) {γ : U J} :
 that keeps `A` also keeps `A^⊥`: it maps the columns of `Y` into the orthogonal of `A`. -/
 lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     Xᴴ * (J * (γ * Y)) = 0 := by
-  -- Apply the isometry `γ⁻¹`, which keeps the span, to both arguments of the form.
-  let β : U J := γ⁻¹
-  obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, β * X = X * r := mem_spanStabilizer.1 (inv_mem hγ)
-  calc Xᴴ * (J * (γ * Y)) = ((β : Matrix n n E) * X)ᴴ * J * (β * (γ * Y)) := by
+  -- Apply the inverse isometry `γ⁻¹`, which preserves `spanStabilizer J X`.
+  obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, (γ⁻¹ : U J).val * X = X * r :=
+    mem_spanStabilizer.1 (inv_mem hγ)
+  calc Xᴴ * (J * (γ * Y)) = ((γ⁻¹ : U J).val * X)ᴴ * J * ((γ⁻¹ : U J).val * (γ * Y)) := by
         rw [U.gram_invariant, mul_assoc]
-    _ = rᴴ * (Xᴴ * (J * Y)) := by rw [hr]; simp [β, mul_assoc]
+    _ = rᴴ * (Xᴴ * (J * Y)) := by
+        rw [hr, conjTranspose_mul, ← mul_assoc, ← mul_assoc, ← mul_assoc]
+        simp [mul_assoc]
     _ = 0 := by rw [h.orthogonal, mul_zero]
 
 /-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
