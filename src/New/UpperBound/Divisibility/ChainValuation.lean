@@ -79,10 +79,16 @@ lemma natCast_notMem_and_star_notMem_piNPlaces_of_ne (hp : p ≠ D.N) {w : FinPl
 prime to q after multiplication by the image of `New.Data.piMBar`), and S a set of places such that
 at each w in S, q is not in w, and δ is `New.Data.piMBar` or the conjugate of w is not chosen. Then
 x_j lies in `integralAfter δ S`. -/
+/-- Predicate on a finite place `w` and weight `δ : 𝓞 P.K` requiring `q` not to lie
+in `w` and either `δ = D.piMBar` or `star w` not to be chosen. -/
+private def IsWeightPlaceCond {P : Parameters} (D : Data P) (q : ℕ)
+    (δ : NumberField.RingOfIntegers P.K) (w : FinPlace D.E) : Prop :=
+  ↑q ∉ w.asIdeal ∧ (δ = D.piMBar ∨ ¬D.IsChosen (star w))
+
 lemma mem_integralAfter_of_mem_admissibleTranslations {q : ℕ} {x : D.Translations} {j : ℕ}
     {δ : NumberField.RingOfIntegers P.K}
     {S : FinPlace (P.E D.towerExp) → Prop} (hx : x ∈ D.admissibleTranslations q)
-    (hS : ∀ w : FinPlace D.E, S w → ↑q ∉ w.asIdeal ∧ (δ = D.piMBar ∨ ¬D.IsChosen (star w))) :
+    (hS : ∀ w : FinPlace D.E, S w → D.IsWeightPlaceCond q δ w) :
     x j ∈ integralAfter δ S := by
   intro i w hw
   obtain ⟨hq, hδ⟩ := hS w hw
@@ -130,7 +136,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   -- the hypothesis of `mem_integralAfter_of_mem_admissibleTranslations` for `δ = 1`; outside `S`,
   -- both `q` and `M = piM * star piM` are units
   have h_unit_outside (w : FinPlace D.E) (hw : w ∈ Sᶜ) :
-      ↑q ∉ w.asIdeal ∧ (1 = D.piMBar ∨ ¬D.IsChosen (star w)) := by
+      D.IsWeightPlaceCond q 1 w := by
     simp_all [S, ← piM_mul_star, IsChosen, w.isPrime.mul_mem_iff_mem_or_mem]
   have h_int : idem Sᶜ • x j ∈ stdLattice D.E (D.X (j + 1) × D.X j) := fun i ↦
     idem_mul_mem_Ô.2 fun w hw ↦ by simpa using D.mem_integralAfter_of_mem_admissibleTranslations hx
@@ -185,8 +191,8 @@ lemma IsWeakChainDatum.translateDatum_mem_standardData (h_weak : IsWeakChainDatu
   -- The datum is the translate of the vacuum by `x j`, which `δ` has to make integral above `p`.
   suffices h_int : x j ∈ Parameters.integralAfter δ fun w ↦ ↑p ∈ w.asIdeal from
     Submodule.subset_span ⟨x j, h_int, rfl⟩
-  refine D.mem_integralAfter_of_mem_admissibleTranslations (h_weak.support_subset x hx) fun w hw ↦
-    ⟨?_, ?_⟩
+  refine D.mem_integralAfter_of_mem_admissibleTranslations (h_weak.support_subset x hx)
+    fun w hw ↦ ⟨?_, ?_⟩
   · -- `w` lies above `p`, which is prime to `ϑ.normQ` and to `N`
     rw [Nat.cast_mul, w.isPrime.mul_mem_iff_mem_or_mem, not_or]
     exact ⟨w.isPrime.notMem_of_isCoprime_of_mem hQ.cast hw,
