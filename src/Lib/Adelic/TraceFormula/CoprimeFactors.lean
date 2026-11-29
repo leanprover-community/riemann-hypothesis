@@ -671,9 +671,8 @@ lemma map_mul_right_eq_self_of_mem_range_radicalHom (μ : Measure (GL n (LocFiel
   have h_sq : Measure.modularCharacter m =
       Measure.modularCharacter m * Measure.modularCharacter m := by
     simpa using Measure.modularCharacter.map_isConj (isConj_mul_self_of_mem_range_radicalHom hε hm)
-  have h_one : Measure.modularCharacterFun m = 1 :=
-    (left_eq_mul₀ (Measure.modularCharacterFun_pos m).ne').1 h_sq
-  rw [Measure.map_right_mul_eq_modularCharacterFun_smul, h_one, one_smul]
+  rw [Measure.map_right_mul_eq_modularCharacterFun_smul,
+    (left_eq_mul₀ (Measure.modularCharacterFun_pos m).ne').1 h_sq, one_smul]
 
 /-- If `p(y_w)` is the idempotent `ε`, the conjugates of `y` under the radical `N` of `ε` fill the
 coset `y N`. -/
