@@ -304,8 +304,8 @@ lemma ellVal_mul_le : ellVal (x * y) ≤ ellVal x + ellVal y := by
     ite_eq_right (mul_ne_zero hx hy), logb_mul hx hy, neg_add]
   exact ofReal_add_le
 
-@[simp]
 /-- The valuation `ellVal` of `x ^ k` equals `k * ellVal x`. -/
+@[simp]
 lemma ellVal_pow (k : ℕ) : ellVal (x ^ k) = k * ellVal x := by
   obtain rfl | hk := eq_or_ne k 0
   · simp [ellVal]
@@ -319,8 +319,8 @@ lemma ellVal_natCast {n : ℕ} (hn : n ≠ 0) : ellVal (ℓ := ℓ) n = padicVal
   simp [hn, h_norm, Padic.norm_eq_zpow_neg_valuation, ellVal, logb_pow, Fact.out, NeZero.ne,
     Nat.padicValNat_def]
 
-@[simp]
 /-- The `ℓ`-adic valuation of `(ℓ : PadicAlgCl ℓ)` is `1`. -/
+@[simp]
 lemma ellVal_ell : ellVal (ℓ : PadicAlgCl ℓ) = 1 := by
   simp [norm_p_eq_inv, ellVal, NeZero.ne, Fact.out]
 
@@ -375,8 +375,8 @@ lemma normLength_addVal (x : ↑O) : O.normLength (addVal O x) = ellVal x.val :=
     simp [← mul_neg, hϖ.ne_zero, hu_norm, ellVal, logb_pow]
   rw [addVal_def' u hϖ n, h_ellVal, normLength_natCast]
 
-@[simp]
 /-- Evaluating `O.normLength` at `k * g` for `k : ℕ` equals `k * O.normLength g`. -/
+@[simp]
 lemma normLength_natCast_mul (k : ℕ) (g : ℕ∞) : O.normLength (k * g) = k * O.normLength g := by
   simp [← nsmul_eq_mul]
 
