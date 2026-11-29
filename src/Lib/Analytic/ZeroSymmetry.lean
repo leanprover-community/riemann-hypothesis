@@ -23,8 +23,9 @@ omit [NeZero N] in
 /-- For a Dirichlet character `χ` and `re s ≠ 0`, the product of the inverse Euler factors
 `1 - χ(p) p ^ (-s)` over the primes `p` dividing `M` does not vanish. -/
 lemma New.prod_euler_factor_ne_zero {M : ℕ} {s : ℂ} (h_re : s.re ≠ 0) :
-    ∏ p ∈ M.primeFactors, (1 - χ p * (p : ℂ) ^ (-s)) ≠ 0 :=
-  prod_one_sub_mul_prime_cpow_ne_zero χ h_re
+    ∏ p ∈ M.primeFactors, (1 - χ p * (p : ℂ) ^ (-s)) ≠ 0 := by
+  -- Away from the critical line `re s = 0`, each Euler factor `1 - χ(p) p^(-s)` is nonzero.
+  exact prod_one_sub_mul_prime_cpow_ne_zero χ h_re
 
 /-- Every complex Dirichlet character χ mod N, with N ≥ 1, is induced by a primitive character ψ
 mod M for some divisor M ≥ 1 of N. -/
