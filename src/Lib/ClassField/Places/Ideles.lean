@@ -93,13 +93,16 @@ def ideleAt : (𝔸f K)ˣ →* (LocField v)ˣ := map (evalAt v).toMonoidHom
 /-- The group of finite ideles of K whose components at all places outside S are units. -/
 def idelesUnitOff : Subgroup (𝔸f K)ˣ := ⨅ v ∉ S, ((map Valued.v.toMonoidHom).comp (ideleAt v)).ker
 
+/-- The component of `locIdele v x` at `v` equals `x`. -/
 @[simp]
 lemma locIdele_apply_self (x : (LocField v)ˣ) : (locIdele v x).val v = x := by simp [locIdele]
 
+/-- Evaluating `ideleAt v` on `locIdele v x` gives `x`. -/
 @[simp]
 lemma ideleAt_locIdele (x : (LocField v)ˣ) : ideleAt v (locIdele v x) = x :=
   ext (locIdele_apply_self v x)
 
+/-- `ideleAt v` is continuous on the finite idele group. -/
 @[fun_prop]
 lemma continuous_ideleAt : Continuous (ideleAt v) := (continuous_evalAt v).units_map
 
@@ -119,16 +122,19 @@ lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
   rw [idelesUnitOff_eq_sIntegralUnits, sIntegralUnits_empty]
   exact integralUnits_eq_units_integralAdeles (NumberField.RingOfIntegers K) K
 
+/-- `idelesUnitOff S` is open in the finite idele group. -/
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
   rw [idelesUnitOff_eq_sIntegralUnits]
   exact TauCeti.isOpen_sIntegralUnits (NumberField.RingOfIntegers K) K S
 
 variable {S a v} {w : FinPlace K}
 
+/-- For `w ≠ v`, the component of `locIdele v x` at `w` equals `1`. -/
 @[simp]
 lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x).val w = 1 := by
   simp_all [locIdele]
 
+/-- For `w ≠ v`, `ideleAt w (locIdele v x)` equals `1`. -/
 @[simp]
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
