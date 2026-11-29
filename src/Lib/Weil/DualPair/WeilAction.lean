@@ -104,9 +104,11 @@ lemma matrixToVec_add [Add R] (x y : Matrix m' m R) :
   matrixToVec (x + y) = matrixToVec x + matrixToVec y := rfl
 
 @[simp]
+/-- Applying `matrixToVec` to the zero matrix yields `0`. -/
 lemma matrixToVec_zero [Zero R] : matrixToVec (0 : Matrix m' m R) = 0 := rfl
 
 @[simp]
+/-- `matrixToVec` commutes with scalar multiplication by `c`. -/
 lemma matrixToVec_smul {M : Type*} [SMul M R] (c : M) (x : Matrix m' m R) :
     matrixToVec (c • x) = c • matrixToVec x := rfl
 
@@ -143,6 +145,8 @@ variable {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E] (p : G 
   (g : G E s)
 
 @[simp]
+/-- The adelic matrix of `onHom p` equals
+`p.2.adeleMatrix ⊗ₖ p.1⁻¹.adeleMatrixᵀ`. -/
 lemma G.adeleMatrix_onHom : (onHom p).adeleMatrix = p.2.adeleMatrix ⊗ₖ p.1⁻¹.adeleMatrixᵀ := rfl
 
 /-- The image of a pair (g, h) in the unitary group of Hom(S,T) acts on an adelic vector x, read
@@ -152,6 +156,8 @@ lemma G.onHom_mulVec (x : n' × n → 𝔸 E) :
       matrixToVec (p.2.adeleMatrix * vecToMatrix x * p.1⁻¹.adeleMatrix) := by simp
 
 @[fun_prop]
+/-- The map `onHom` from `G E s × G E s'` to `G E (homSigns s s')` is
+continuous. -/
 lemma G.continuous_onHom : Continuous (onHom : G E s × G E s' → G E (homSigns s s')) := by
   rw [continuous_iff]
   simp only [adeleMatrix_onHom]
@@ -177,6 +183,7 @@ lemma G.onHom_fin (g : Gf E n) (h : Gf E n') :
   simp [onHom_eq, mk_one_one, ← Pi.one_def]
 
 @[fun_prop]
+/-- The determinant map `det : G E s → unitary (𝔸 E)` is continuous. -/
 lemma G.continuous_det : Continuous (det : G E s → unitary (𝔸 E)) :=
   continuous_adeleMatrix.matrix_det.subtype_mk fun g : G E s ↦ (det g).property
 
@@ -218,6 +225,8 @@ lemma G.onHom_mem_Gamma {g : G E s} {h : G E s'} (hg : g ∈ S.Γ) (hh : h ∈ T
     ← transpose_mul]
 
 @[simp]
+/-- Evaluating `pairChar a b` at `p` equals
+`a.val p.2.det * (b.val p.1.det : ℂ)⁻¹`. -/
 lemma pairChar_apply : pairChar a b p = a.val p.2.det * (b.val p.1.det : ℂ)⁻¹ := mul_comm ..
 
 /-- A character of `[U(1)]` is trivial on the determinants of rational points. -/
@@ -240,6 +249,8 @@ lemma pairWeil_apply (f : 𝒮 (S.hom T)) :
     pairWeil S T a b p f = pairChar a b p • ω (S.hom T) (G.onHom p) f := rfl
 
 @[fun_prop]
+/-- The pairing map `pairWeil S T a b` is continuous on
+`(G E s × G E s') × 𝒮 (S.hom T)`. -/
 lemma continuous_pairWeil :
     Continuous fun q : (G E s × G E s') × 𝒮 (S.hom T) ↦ pairWeil S T a b q.1 q.2 := by
   -- `pairChar a b q` is `a (det h) * (b (det g))⁻¹`, and `b (det g)` lies on the unit circle, so
