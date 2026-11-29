@@ -412,12 +412,32 @@ lemma zeroTerm_omega_levi (f : 𝒮 V) :
       integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop)
         (D.integrable_dataInner_slice u u).norm (fun _ ↦ norm_nonneg _)
         (by simp [hu, hw, φ, vacuumFn])
-  obtain ⟨h_uu, h_uv, h_vv⟩ :=
-    levi_pairings_eq_const D g₀ a h_adapted hs h_frame hg₁ hc hw hu hC
-  rw [← h_uu] at h_vv
+  have hφ_cont : Continuous φ := (cont (adelicHeisenberg E 1)).norm.pow 2
+  have h_scale : ∫ x, φ (a.valᴴ *ᵥ x) * φ (a.valᴴ *ᵥ x) = (ideleAbs a.det)⁻¹ * I :=
+    integral_comp_conjTranspose_mulVec a (hφ_cont.mul hφ_cont)
+  -- If the integrand of `hC` is `r * F x` with `F` real, the constant `r` comes out.
+  have pair (f f' : 𝒮 V) {r : ℂ} {F : (p → 𝔸 E) → ℝ}
+      (h : ∀ x : p → 𝔸 E, V₀.dataInner (D.slice x f) (D.slice x f') = r * F x) :
+      r * (∫ x, F x : ℝ) = C * V.dataInner f f' := by
+    simp [← hC, h, integral_const_mul, integral_complex_ofReal]
+  have h_uu : w * star w * I = C := by
+    refine (pair u u fun x ↦ ?_).trans (by simp [u])
+    simp [hu]
+    ring
+  -- the scalar product of `u` and `ω(g) u` is `(conj weilMultiplier(k⁻¹gk))⁻¹`
   have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
     rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
-    exact V.dataInner_omega_vacElem_omega (D.levi (a, g₀)) k
+    exact V.dataInner_omega_vacElem_omega g k
+  have h_uv : w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v := by
+    refine pair u v fun x ↦ ?_
+    simp [hu, hv, dataInner_vacElem_omega_vacElem]
+    ring
+  have h_vv : w * star w * (c * star c) * ↑((ideleAbs a.det)⁻¹ * I) = C := by
+    rw [← h_scale]
+    refine (pair v v fun x ↦ ?_).trans (by simp [u, v])
+    simp [hu, hv]
+    ring
+  rw [← h_uu] at h_vv
   rw [← h_uu, h_coeff] at h_uv
   have h_phase : c * J * star (weilMultiplier g₁) = I := by
     simpa [field, hw, weilMultiplier_ne_zero g₁, weilMultiplier_ne_zero g₀] using h_uv
