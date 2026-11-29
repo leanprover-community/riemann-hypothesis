@@ -612,8 +612,7 @@ lemma formAdjoint_mul_self_mulVec_apply_eq_of_survives {w : Matrix ι' ι (𝔸 
     · rcases eq_or_ne (v (Y.stringReversal a)) 0 with hva | hva
       · simp only [hva, star_zero, zero_mul, mul_zero, sub_zero, add_eq_left, ite_eq_right_iff]
         exact fun h ↦ by rw [hv b (by have := h_dual h; omega), zero_mul]
-      · have ha := h_va hva
-        simp [h_rev (b := b) (by omega), hv b (by omega)]
+      · have ha := h_va hva; simp [h_rev (b := b) (by omega), hv b (by omega)]
     · rcases eq_or_ne (v (Y.stringReversal a)) 0 with hva | hva
       · simp only [hva, star_zero, zero_mul, mul_zero, sub_zero, add_eq_left, ite_eq_right_iff]
         exact fun h ↦ by rw [hwv b (by have := h_dual h; omega), zero_mul]
