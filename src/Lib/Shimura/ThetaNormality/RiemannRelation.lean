@@ -675,10 +675,8 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
       { toFun f := Ideal.Quotient.mk J (f.val.map φ)
         map_add' := by simp
         map_smul' c f := by
-          have h_alg :
-              algebraMap k (MvPolynomial D.dualTorsion k ⧸ J) (φ c) = Ideal.Quotient.mk J
-                (C (φ c)) := rfl
-          simp [Algebra.smul_def, h_alg] }
+          simp only [Algebra.smul_def, MvPolynomial.algebraMap_eq]
+          rfl }
     have h_range : imageMod J (homogeneousSubmodule D.dualTorsion k (D.paddedNorm ^ j)) = span k
       (Set.range red) := by
       rw [← (imageMod ..).span_eq, map_coe, Set.image_eq_range, ← (h_lift _).range_comp]
