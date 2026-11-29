@@ -234,19 +234,19 @@ points, and `a`, `b` cosets of `K(M)` in `Z` whose representatives satisfy `a b�
 be the Bessel vector of `Z`, with coordinates `W_a(y) = χ(y a⁻¹)` for the finite Bessel function
 `χ = extendedBesselChar F.levelUnit`. Then `∫ W_a(y) conj W_b(x⁻¹ y) dμ(y)` is `μ(K(M))` times the
 Kloosterman sum of `x` at `s`. -/
+
 /-- On `T.G`, the translated Bessel product is constant on cosets of `F.congruenceSubgroup`
-when `s⁻¹ * a.out * b.out⁻¹ ∈ F.congruenceSubgroup`. -/
+when `s⁻¹ * a.out * b.out⁻¹ ∈ F.congruenceSubgroup` and `s` lies in the level-1 unitary group. -/
 private lemma coset_integrand_eq_extendedBesselChar_mul
-    [hF : P.IsLargeLatticeData F] (Z : F.IntermediateGroup) (x : T.G) {s : T.G}
-    {a b : Z.Cosets} (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup)
+    [hF : P.IsLargeLatticeData F] (x : T.G) {s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
+    {Z : F.IntermediateGroup} {a b : Z.Cosets}
+    (hab : s⁻¹ * (a.out : T.G) * (b.out : T.G)⁻¹ ∈ F.congruenceSubgroup)
     (y : T.G) :
     extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) *
         star (extendedBesselChar F.levelUnit (x⁻¹ * y)) =
       extendedBesselChar F.levelUnit ((y : T.G ⧸ F.congruenceSubgroup).out * s⁻¹) *
         star (extendedBesselChar F.levelUnit (x⁻¹ * (y : T.G ⧸ F.congruenceSubgroup).out)) := by
-  have hZ : (Z : Subgroup T.G) ≤ unitaryLevel P.integers 1 T.splitGram := Z.property.2
-  have hs : s ∈ unitaryLevel P.integers 1 T.splitGram :=
-    mem_unitaryLevel_one_of_inv_mul_mul_inv_mem (hZ a.out.property) (hZ b.out.property) hab
   let z : T.G := (y : T.G ⧸ F.congruenceSubgroup).out
   have hz : y⁻¹ * z ∈ F.congruenceSubgroup := inv_mul_out_coe_mem _ y
   have h_first : (y * (b.out : T.G) * (a.out : T.G)⁻¹)⁻¹ * (z * s⁻¹) ∈ F.congruenceSubgroup := by
@@ -270,7 +270,7 @@ theorem IntegralPlace.IsLargeLatticeData.besselOrbitalIntegral_besselVector_appl
   have h_coset (y : T.G) :
       extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) * star
         (extendedBesselChar F.levelUnit (x⁻¹ * y)) = Φ y :=
-    coset_integrand_eq_extendedBesselChar_mul Z x hab y
+    coset_integrand_eq_extendedBesselChar_mul x hs hab y
   have h_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
   calc
     _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * (a.out : T.G)⁻¹) *
