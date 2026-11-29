@@ -268,8 +268,7 @@ lemma subspaceMean_theta_sub_zeroTerm_eq_zero (D : W'.Splitting W Unit) {d : Mat
   have h_iso : ∀ γ ∈ L, ∀ η ∈ L, star γ ⬝ᵥ (W'.hom V).J *ᵥ η = 0 := by
     simpa only [h_frame] using isotropic_span_rankOneMaps (.inr D.gram_kk)
   rw [h_span, subspaceMean_span_range _ _ (isContPeriodic_ratPoints h_iso h_inv φ)]
-  simp only [h_sum, h_term]
-  rw [quotMean, integral_sub h_int (integrable_const _), zeroTerm_apply]
+  simp only [h_sum, h_term, quotMean, integral_sub h_int (integrable_const _), zeroTerm_apply]
   simp [quotMean]
 
 /-- Let `D` split one hyperbolic plane off `W'`, and let `φ = v_P ⊗ Ψ ⊗ vac` be the datum made of
