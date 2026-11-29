@@ -493,9 +493,11 @@ lemma ite_mul_div_mem_Icc {x x₁ b : ℕ} (hx : 1 ≤ x) (hx₁ : x ≤ x₁) (
   exacts [⟨by omega, le_rfl⟩, ⟨Nat.div_pos (hb.trans (Nat.le_mul_of_pos_left b hx)) (by omega),
     Nat.div_le_of_le_mul (Nat.mul_le_mul_right b hx₁)⟩]
 
+/-- For positive `x : ℝ`, `exp (5 * log x)` equals `x ^ 5`. -/
 lemma exp_five_mul_log {x : ℝ} (hx : 0 < x) : exp (5 * log x) = x ^ 5 := by
   simpa [exp_log hx] using exp_natCast_mul 5 (log x)
 
+/-- Raising `(x : ℝ) ^ (ε / 6)` to the sixth power yields `(x : ℝ) ^ ε`. -/
 lemma rpow_div_six_pow_six (x : ℕ) (ε : ℝ) : ((x : ℝ) ^ (ε / 6)) ^ 6 = (x : ℝ) ^ ε := by
   simp [← rpow_mul_natCast x.cast_nonneg]
 
