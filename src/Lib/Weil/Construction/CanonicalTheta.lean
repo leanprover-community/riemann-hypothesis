@@ -181,6 +181,23 @@ lemma vacElem_apply_eq_prod_lineTheta
 
 /-- The functional `θ` is multiplicative: if the point of `V` is the block sum of the points of
 `V₁` and `V₂` along `e`, then `θ_V (f₁ ⊠ f₂) = θ_{V₁} f₁ * θ_{V₂} f₂`. -/
+/-- Maps a coordinate `γ : n₁ ⊕ n₂ → 𝔸 E` in `(signedSpace E s).ratVectors`
+along `e` and a summand inclusion `inj` into the corresponding rational vector
+of `V₀` when `s ∘ e = s₁ ⊕ᵥ s₂`. -/
+private lemma smul_comp_sum_mem_ratVectors_of_mem_signedSpace
+    {m : Type*} [Fintype m] {s₀ : m → ℤˣ} {V₀ : Space E m s₀}
+    {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
+    {g₀ : G E s₀} (hg₀ : ∀ v ∈ (signedSpace E s₀).ratVectors, g₀ • v ∈ V₀.ratVectors)
+    {γ : n → 𝔸 E} (hγ : γ ∈ (signedSpace E s).ratVectors) (inj : m → n₁ ⊕ n₂)
+    (hinj : ∀ j : m, s₀ j = s (e (inj j))) :
+    g₀ • (γ ∘ e ∘ inj) ∈ V₀.ratVectors := by
+  have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
+  have h_coord : ∀ j : m, ((signedSpace E s).x.val *ᵥ γ) (e (inj j)) ∈ ratAdeles E :=
+    fun j ↦ mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e (inj j))
+  refine hg₀ _ ((signedSpace E s₀).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun j ↦ ?_))
+  have h_s : s₀ j = (s₁ ⊕ᵥ s₂) (inj j) := (hinj j).trans (h_sign (inj j))
+  simpa [signedSpace, h_s, mulVec_diagonal] using h_coord j
+
 lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂) {V₁ : Space E n₁ s₁}
     {V₂ : Space E n₂ s₂} (h_blocks : V.x.val.submatrix e e = fromBlocks V₁.x 0 0 V₂.x)
     (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) : V.θ (V.boxProd hs f₁ f₂) = V₁.θ f₁ * V₂.θ f₂ := by
@@ -192,14 +209,12 @@ lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e =
     -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
     -- of `Vᵢ`; the point of `V` acts block by block.
     intro γ hγ
-    have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
-      mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
     have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
-      hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
+      smul_comp_sum_mem_ratVectors_of_mem_signedSpace hs hg₁ hγ Sum.inl
+        (fun j ↦ (congrFun hs (.inl j)).symm)
     have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
-      hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
+      smul_comp_sum_mem_ratVectors_of_mem_signedSpace hs hg₂ hγ Sum.inr
+        (fun j ↦ (congrFun hs (.inr j)).symm)
     have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
       congr_fun₂ h_blocks
     simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,
