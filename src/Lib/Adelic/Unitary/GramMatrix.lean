@@ -48,12 +48,14 @@ lemma stdForm_mul_self : stdForm E s * stdForm E s = 1 := by
   simp [stdForm, funext_iff, ← Int.cast_mul]
 
 omit [Fintype n] in
+/-- Evaluating `stdForm E` at the constant sign `1 : n → ℤˣ` yields `1`. -/
 @[simp]
 lemma stdForm_one : stdForm E (1 : n → ℤˣ) = 1 := by
   rw [stdForm, ← diagonal_one, diagonal_eq_diagonal_iff]
   intro i
   ext <;> simp
 
+/-- Any standard form `stdForm E s` is a unit in the matrix ring. -/
 @[simp]
 lemma isUnit_stdForm : IsUnit (stdForm E s) := .of_mul_eq_one _ stdForm_mul_self
 
