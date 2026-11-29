@@ -95,6 +95,10 @@ lemma thetaTailIntegral_eq_add (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hT : 0 < T) 
   exact integral_add (integrableOn_norm_thetaSeries_div hc (inv_pos.2 hT))
     (integrableOn_norm_thetaSeries_div (norm_mul_moebius_le_one hc) (inv_pos.2 hT))
 
+/-- For `0 ≤ r`, the integral of `‖thetaSeries j c u‖ / u` over `u > r` is
+nonnegative. -/
+/-- For `0 ≤ r`, the integral of `‖thetaSeries j c u‖ / u` over `u > r` is
+nonnegative. -/
 lemma integral_norm_thetaSeries_div_nonneg {r : ℝ} (hr : 0 ≤ r) :
     0 ≤ ∫ u : ℝ in Ioi r, ‖thetaSeries j c u‖ / u :=
   setIntegral_nonneg measurableSet_Ioi fun _ hu ↦ div_nonneg (norm_nonneg _) (hr.trans hu.out.le)
@@ -322,9 +326,13 @@ theorem eventually_rpow_lt_thetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
 
 end ThreeLines
 
+/-- The complex norm of the Jacobi symbol `J(v | m)` is at most `1`. -/
+/-- The complex norm of the Jacobi symbol `J(v | m)` is at most `1`. -/
 lemma norm_jacobiSym_le_one (v : ℤ) (m : ℕ) : ‖(J(v | m) : ℂ)‖ ≤ 1 := by
   obtain h | h | h := trichotomy v m <;> simp [h]
 
+/-- If `‖α n‖ ≤ 1` for every `n`, then `‖α n * J(-v | ordCompl[2] n)‖` is at most `1`. -/
+/-- If `‖α n‖ ≤ 1` for every `n`, then `‖α n * J(-v | ordCompl[2] n)‖` is at most `1`. -/
 lemma norm_mul_jacobiSym_le_one {α : ℕ → ℂ} (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
     ‖α n * J(-v | ordCompl[2] n)‖ ≤ 1 := by
   grw [norm_mul, hα, norm_jacobiSym_le_one, mul_one]
