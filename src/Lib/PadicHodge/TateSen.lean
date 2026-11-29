@@ -259,9 +259,11 @@ noncomputable def tUnit : BdRˣ := Units.mk0 tPeriod (mod_cast prime_tPeriod.ne_
 /-- The step `tⁿ B_dR⁺` of the filtration of B_dR, a B_dR⁺-submodule, for any integer `n`. -/
 noncomputable def hodgeFil (n : ℤ) : Submodule BdRPlus BdR := BdRPlus ∙ (tUnit ^ n).val
 
+/-- `x` belongs to `hodgeFil n` iff `x = y * (tUnit ^ n).val` for some `y : BdRPlus`. -/
 lemma mem_hodgeFil : x ∈ hodgeFil n ↔ ∃ y : BdRPlus, y * (tUnit ^ n).val = x := by
   simp [hodgeFil, mem_span_singleton, smul_def']
 
+/-- The image of `y : BdRPlus` under `algebraMap BdRPlus BdR` lies in `hodgeFil 0`. -/
 @[simp]
 lemma algebraMap_mem_hodgeFil_zero : algebraMap BdRPlus BdR y ∈ hodgeFil 0 := by
   simp [hodgeFil, mem_span_singleton, smul_def']
