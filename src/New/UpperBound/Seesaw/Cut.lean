@@ -214,6 +214,13 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
   | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
 
 variable {ϑ} in
+/-- Show `principalLevel (D.Y k) D.piM ≤ levelY ϑ k` when `ϑ.Q = ∅`. -/
+private lemma principalLevel_le_levelY_of_q_eq_empty (hQ : ϑ.Q = ∅) {k : ℕ} :
+    principalLevel (D.Y k) D.piM ≤ levelY ϑ k := by
+  intro g hg
+  exact D.chosenLevel_inf_trivialOn_le ϑ
+    ⟨D.principalLevel_le_chosenLevel dvd_rfl hg, by simp [hQ]⟩
+
 /-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k < D.m`. Let `T` be a finite
 set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
 lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
@@ -228,8 +235,8 @@ lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
   -- `levelY ϑ k`. So `T` injects into `stdLevel` modulo that principal level.
   have h_out (t : T) : t.val.out ∈ stdLevel D.E (D.Y k) := by
     simpa [hQ, mem_stdLevel_iff, localLevel, Ideal.one_notMem] using hT t.val.out (by simp)
-  have h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k := fun g hg ↦
-    D.chosenLevel_inf_trivialOn_le ϑ ⟨D.principalLevel_le_chosenLevel dvd_rfl hg, by simp [hQ]⟩
+  have h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k :=
+    principalLevel_le_levelY_of_q_eq_empty (ϑ := ϑ) hQ
   have h_inj (t t' : T) (h_quot : t.val.out⁻¹ * t'.val.out ∈ principalLevel (D.Y k) D.piM) :
       t = t' := by
     simpa using QuotientGroup.eq.2 (h_level h_quot)
