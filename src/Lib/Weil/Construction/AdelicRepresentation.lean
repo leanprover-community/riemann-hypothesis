@@ -195,6 +195,8 @@ function types would otherwise be tried first and look for an action of `G E s` 
 instance : SMul (G E s) (n → 𝔸 E) := ⟨fun g x ↦ g.adeleMatrix *ᵥ x⟩
 
 @[simp]
+/-- Action of `g : G E s` on `x : n → 𝔸 E` equals matrix-vector
+multiplication `g.adeleMatrix *ᵥ x`. -/
 lemma smul_eq_adeleMatrix_mulVec (x : n → 𝔸 E) : g • x = g.adeleMatrix *ᵥ x := rfl
 
 instance : DistribMulAction (G E s) (n → 𝔸 E) where
@@ -336,6 +338,7 @@ def finVec (x : n → 𝔸f E) (i : n) : (InfinitePlace E → ℂ) × 𝔸f E :=
 
 omit [Fintype n] [DecidableEq n] in
 @[simp]
+/-- Applying `finVec` to the zero vector gives `0`. -/
 lemma finVec_zero : finVec (0 : n → 𝔸f E) = 0 := by simp [funext_iff, finVec]
 
 omit [Fintype n] [DecidableEq n] in
@@ -551,6 +554,7 @@ def IsThetaFunctional : Prop :=
 
 variable {V ℓ ℓ' θ}
 
+/-- A theta functional `h : V.IsThetaFunctional θ` is rational-invariant. -/
 lemma IsThetaFunctional.isRatInvariant (h : V.IsThetaFunctional θ) : V.IsRatInvariant θ := h.1
 
 /-- For a theta functional θ, the mean of |θ(ρ(x) vac)|² over 𝔸^n modulo the rational points
@@ -981,6 +985,7 @@ since `ϱ 0` is the identity. The factor `ϱ 0` makes `V.θ f = f 0` hold by def
 `f x = V.rawTheta (ϱ x f)` is the theta function of `f`. -/
 def θ : 𝒮 V →L[ℂ] ℂ := V.rawTheta ∘L V.ϱ 0
 
+/-- The theta functional `V.θ` equals `V.rawTheta`. -/
 lemma theta_eq_rawTheta : V.θ = V.rawTheta := by
   ext
   simp [θ]
@@ -1063,10 +1068,13 @@ lemma rho_apply : V.ϱ y f x = (adelicHeisenberg E s).β x y * f (x + y) := by
     V.heisenbergRep.mul x y f
   simp only [apply_eq_rawTheta, h_mul, map_smul, smul_eq_mul]
 
+/-- Evaluating `V.θ f` equals `f 0`. -/
 lemma theta_apply : V.θ f = f 0 := rfl
 
+/-- Evaluating a sum `f + f'` at `x` equals `f x + f' x`. -/
 lemma add_apply : (f + f') x = f x + f' x := map_add (V.rawTheta ∘L V.ϱ x) f f'
 
+/-- Evaluating a scalar multiple `c • f` at `x` equals `c * f x`. -/
 lemma smul_apply : (c • f) x = c * f x := map_smul (V.rawTheta ∘L V.ϱ x) c f
 
 lemma zero_apply : (0 : 𝒮 V) x = 0 := map_zero (V.rawTheta ∘L V.ϱ x)
