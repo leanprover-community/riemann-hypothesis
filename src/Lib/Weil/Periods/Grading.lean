@@ -470,7 +470,7 @@ lemma vecMul_J_apply (y : ι → 𝔸 E) :
 /-- The inverse of the Gram matrix `V.J` is the graded Gram matrix with `N⁻¹` in place of `N`. -/
 lemma J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹ := by
   rw [Y.gram_eq]
-  refine inv_eq_left_inv ?_
+  apply inv_eq_left_inv
   -- Blockwise: on the string both matrices are antidiagonal, with middle product (-N⁻¹) * (-N).
   simp [gradedGram, ← ext_iff, Matrix.mul_apply, reindex_equiv Y.indexEquiv, Matrix.one_apply]
   grind [Y.N_ne_zero_and_star_eq]
