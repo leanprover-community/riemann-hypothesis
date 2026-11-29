@@ -288,7 +288,7 @@ lemma IsProfiniteRing.exists_algHom_semiconj (hR : IsProfiniteRing R) (σ : R �
       mk (I M) (G (N !) (x N) (y N)).out = mk (I M) (F (x N).out (y N).out) :=
         mk_span_eq_iff_dvd_sub.mpr (h_dvd.trans (mk_span_eq_iff_dvd_sub.mp h_fact))
       _ = mk (I M) (F (Λ x) (Λ y)) := by rw [hG.eq, hx, hy, ← hG.eq]
-  -- constants and `σ` are operations that ignore both or the first of their arguments
+  -- Constant families and `σ` are binary quotient operations ignoring one or both inputs.
   have hΛ_const (a : R) : Λ (fun N ↦ mk (I N !) a) = a :=
     hΛ_op (fun M _ _ ↦ mk (I M) a) (fun _ _ ↦ rfl) (x := 0) (y := 0)
   have hΛ_mul (x y : ∀ N : ℕ, R ⧸ I N !) : Λ (x * y) = Λ x * Λ y := hΛ_op _ (map_mul _) x y
@@ -296,7 +296,8 @@ lemma IsProfiniteRing.exists_algHom_semiconj (hR : IsProfiniteRing R) (σ : R �
   have hΛ_σ (x : ∀ N : ℕ, R ⧸ I N !) : Λ (fun N ↦ quotientNatMap σ N ! (x N)) = σ (Λ x) :=
     hΛ_op (F := fun _ b ↦ σ b) (fun M _ b ↦ quotientNatMap σ M b) (fun _ _ ↦ rfl)
       (x := 0) (y := x)
-  exact ⟨{ toFun := Λ, map_one' := hΛ_const 1, map_mul' := hΛ_mul, map_zero' := hΛ_const 0,
+  -- Assemble the `R`-algebra structure from `hΛ_const`, `hΛ_mul`, and `hΛ_add`.
+  refine ⟨{ toFun := Λ, map_one' := hΛ_const 1, map_mul' := hΛ_mul, map_zero' := hΛ_const 0,
            map_add' := hΛ_add, commutes' := hΛ_const }, hΛ_σ⟩
 
 /-- Each quotient `R ⧸ (N)` of a profinite ring `R` by a natural number `N ≠ 0` is finite. -/
