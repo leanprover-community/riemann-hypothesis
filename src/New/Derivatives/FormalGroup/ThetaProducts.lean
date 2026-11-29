@@ -77,8 +77,8 @@ open MvPolynomial
 /-- Scaling all variables of `g(∑ c_x z_x)` by `a` is scaling the variable of `g` by `a`. -/
 @[simp] lemma rescale_subst_linearSeries {a : ℂ_[p]} (c : X → ℂ_[p]) (g : PowerSeries ℂ_[p]) :
     rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = (g.rescale a).subst (linearSeries c) := by
-  ext D
-  simp [coeff_subst_linearSeries, prod_pow_eq_pow_sum, degree_eq_sum, field]
+  rw [rescale_subst_linearSeries_eq_subst_smul, linearSeries_smul,
+    subst_rescale_eq_subst_smul _ (hasSubst_linearSeries _)]
 
 end New
 
