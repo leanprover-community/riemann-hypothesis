@@ -328,14 +328,18 @@ def signsW (i : D.RowIndex) : ℤˣ := if D.posRank j ≤ D.basisNumber i then (
 the underlying finite place w of E. The chosen places above p_i (`New.Data.ChosenPlace`) are the
 finite places of E that divide both p_i and `D.piM`, the complex conjugate of the integer
 `D.piMBar` of K of norm p₀p₁. -/
-def chosenPlace (x : Σ i : Fin 2, D.ChosenPlace i) : New.FinPlace D.E := x.2.val
+/-- Dependent index type of chosen places `⟨i, w⟩` across the two level primes
+`i : Fin 2` and `w : D.ChosenPlace i`. -/
+private abbrev ChosenPlaceIndex : Type _ := Σ i : Fin 2, D.ChosenPlace i
+
+def chosenPlace (x : D.ChosenPlaceIndex) : New.FinPlace D.E := x.2.val
 
 /-! ### The finite group and the good idempotent -/
 
 /-- The finite group 𝖦 = ∏ GL_r(𝔽_w), over the chosen places w (`New.Data.ChosenPlace`) above the
 two level primes p₀ and p₁ (`D.levelPrime`), where 𝔽_w is the residue field at w and the r rows are
 indexed by `New.Data.RowIndex`. -/
-abbrev chosenGL : Type := ∀ x : (i : Fin 2) × D.ChosenPlace i,
+abbrev chosenGL : Type := ∀ x : D.ChosenPlaceIndex,
   GL D.RowIndex (ResField (D.chosenPlace x))
 
 /-- There are only finitely many chosen places above the prime p_i = `D.levelPrime i`. -/
@@ -347,7 +351,7 @@ above p₀, p₁. For each p_i, the tuple of the c_w with w above p_i lies in `N
 integer `New.Parameters.q₂` at s and the rank r. -/
 def goodTupleFamilies :
     Finset
-      ((x : (i : Fin 2) × D.ChosenPlace i) → Polynomial
+      ((x : D.ChosenPlaceIndex) → Polynomial
         (ResField (D.chosenPlace ⟨x.fst, x.snd⟩))) :=
   (piFinset fun _ ↦ goodTuples (P.q₂ D.towerExp) (card D.RowIndex)).map
     (Equiv.piCurry fun i w ↦ Polynomial (ResField (D.chosenPlace ⟨i, w⟩))).symm.toEmbedding
@@ -359,7 +363,7 @@ finite places of E that divide `D.piM` and one of the two level primes p₀, p�
 form a good tuple (`New.goodTuples`): each is a label of degree `r = card D.RowIndex` with no
 `q₂`-th root of unity of the residue field as a root, and at least one is primitive. -/
 lemma mem_goodTupleFamilies
-    {c : (x : (i : Fin 2) × D.ChosenPlace i) → Polynomial (ResField
+    {c : (x : D.ChosenPlaceIndex) → Polynomial (ResField
       (D.chosenPlace ⟨x.fst, x.snd⟩))} :
     c ∈ D.goodTupleFamilies ↔
       ∀ i : Fin 2, (fun w : D.ChosenPlace i ↦ c ⟨i, w⟩) ∈
@@ -371,7 +375,7 @@ open scoped Classical in
 /-- The element e₀ of ℂ[𝖦]: the sum of the idempotents `New.tupleIdem` over the families in
 `New.Data.goodTupleFamilies`. -/
 def e₀ :
-    MonoidAlgebra ℂ ((i : (i : Fin 2) × D.ChosenPlace i) →
+    MonoidAlgebra ℂ ((i : D.ChosenPlaceIndex) →
       GL D.RowIndex (ResField (D.chosenPlace ⟨i.fst, i.snd⟩))) :=
   ∑ c ∈ D.goodTupleFamilies, tupleIdem D.RowIndex c
 
@@ -404,9 +408,9 @@ residue field. Suppose that at one place `v` the member `x_v` is `New.hyperplane
 `χ ^ q₂ = 1` for `q₂ = (q₀ d) ^ (s + 6)` (`q₀`, `d` the parameters of `P`, `s = D.towerExp`). Then
 `(⊗ x_v) * e₀ = 0`. -/
 lemma hyperplaneSum_mul_e₀
-    {x : ∀ v : Σ i : Fin 2, D.ChosenPlace i,
+    {x : ∀ v : D.ChosenPlaceIndex,
       MonoidAlgebra ℂ (GL D.RowIndex (ResField (D.chosenPlace v)))}
-    (v : Σ i : Fin 2, D.ChosenPlace i) {χ : MulChar (ResField (D.chosenPlace v)) ℂ}
+    (v : D.ChosenPlaceIndex) {χ : MulChar (ResField (D.chosenPlace v)) ℂ}
     {l : D.RowIndex → ResField (D.chosenPlace v)} (hχ : χ ^ P.q₂ D.towerExp = 1) (hl : l ≠ 0)
     (hx : x v = hyperplaneSum χ l) : piTensorElem x * D.e₀ = 0 := by
   obtain ⟨i, w⟩ := v
