@@ -77,6 +77,7 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 /-- For y in G₁, the infimum of ‖sy‖ + 1 (operator norm) over s in the Bessel subgroup S. -/
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
+/-- `besselLength y` is nonnegative for every `y : 𝔰.G₁`. -/
 lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
   Real.iInf_nonneg fun _ ↦ by positivity
 
@@ -84,6 +85,7 @@ lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
 norm at most ρ. -/
 def frameBox (ρ : ℝ) : Set 𝔰.G₁ := {y : 𝔰.G₁ | ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector y a‖ ≤ ρ}
 
+/-- For each index `a`, `fun y : 𝔰.G₁ ↦ frameVector y a` is continuous. -/
 @[fun_prop]
 lemma continuous_frameVector : Continuous fun y : 𝔰.G₁ ↦ frameVector y a := by
   fun_prop [frameVector]
@@ -132,6 +134,7 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
   simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
 
+/-- For `s ∈ besselS`, `besselLength y ≤ ‖(s * y).val.val‖ + 1`. -/
 lemma besselLength_le_norm_mul_add_one (hs : s ∈ besselS) :
     besselLength y ≤ ‖(s * y).val.val‖ + 1 :=
   csInf_le ⟨1, Set.forall_mem_range.mpr (by simp)⟩ ⟨⟨s, hs⟩, rfl⟩
@@ -149,6 +152,7 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   rw [← h_inv, mul_assoc, norm_embedH_mul]
   linarith
 
+/-- Left multiplication by `s ∈ besselS` leaves `besselLength` unchanged. -/
 lemma besselLength_besselS_mul (hs : s ∈ besselS) : besselLength (s * y) = besselLength y :=
   (Equiv.mulRight ⟨s, hs⟩).iInf_congr (by simp [mul_assoc])
 
