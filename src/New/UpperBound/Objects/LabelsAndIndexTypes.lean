@@ -52,7 +52,9 @@ open Polynomial Finset Nat
 
 variable {k : Type*} [Field k] [Finite k] {c : k[X]} {r : ℕ}
 
-/-- A primitive polynomial over `k` with specified degree `r`. -/
+/-- A primitive polynomial of degree `r` over `k` is monic and irreducible, has nonzero constant
+coefficient, and has a root of order `|k| ^ r - 1` that generates the units of the field with
+`|k| ^ r` elements. -/
 def IsPrimitivePolynomial (r : ℕ) (c : k[X]) : Prop :=
   c.IsPrimitivePolynomial ∧ c.natDegree = r
 
@@ -108,8 +110,8 @@ lemma IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynom
     {ξ : AlgebraicClosure k} (hξ : c.aeval ξ = 0) :
     ξ ^ ∑ i ∈ range r, Nat.card k ^ i = (c.aroots (AlgebraicClosure k)).prod := by
   -- The roots of `c` are the conjugates `ξ ^ q ^ i` for `i < r`.
-  rw [aroots_eq_frobenius_orbit hc.1.irreducible hξ, hc.2, ← prod_pow_eq_pow_sum, prod_eq_multiset_prod,
-    range_val]
+  rw [aroots_eq_frobenius_orbit hc.1.irreducible hξ, hc.2, ← prod_pow_eq_pow_sum,
+    prod_eq_multiset_prod, range_val]
 
 /-- The norm of a generator is a generator: the product of the roots of a primitive polynomial has
 order `|k| - 1`. -/

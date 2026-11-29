@@ -54,7 +54,8 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
 
 open scoped Classical in
 /-- Over a field with `q` elements, the number of primitive polynomials of degree `r`,
-multiplied by `r`, is at least `φ (q ^ r - 1)`. -/
+multiplied by `r`, is at least `φ (q ^ r - 1)`. The count is over monic irreducible polynomials
+of degree `r` with nonzero constant coefficient and a root of order `q ^ r - 1`. -/
 lemma New.totient_le_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finite k] {r : ℕ} :
     φ (Nat.card k ^ r - 1) ≤ r * #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c} := by
   have hsub : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} ⊆
