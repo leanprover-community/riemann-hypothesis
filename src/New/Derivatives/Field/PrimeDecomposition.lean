@@ -114,6 +114,7 @@ lemma coe_sqrtNegDInE :
   change algebraMap P.K (P.E s) (sqrtNegDInt P.d).val = algebraMap P.K (P.E s) (sqrtNegD P.d)
   simp [two_mul]
 
+/-- `star (P.sqrtNegDInE s)` equals `-P.sqrtNegDInE s`. -/
 lemma star_sqrtNegDInE : star (P.sqrtNegDInE s) = -P.sqrtNegDInE s :=
   ext (by simp [← map_star_CM])
 
@@ -122,9 +123,11 @@ lemma star_zetaInt_pow_mul_zetaInt_pow_eq_one (c : ℕ) :
     star (P.zetaInt s) ^ c * P.zetaInt s ^ c = 1 :=
   ext (by simp [isPrimitiveRoot_zeta.ne_zero, ne])
 
+/-- Squaring `P.sqrtNegDInE s` gives `-P.d`. -/
 lemma sqrtNegDInE_sq : P.sqrtNegDInE s ^ 2 = -P.d := by
   rw [sqrtNegDInE, ← map_pow, sqrtNegDInt_sq, map_neg, map_natCast]
 
+/-- `P.sqrtNegDInE s` divides `P.d`. -/
 lemma sqrtNegDInE_dvd_d : P.sqrtNegDInE s ∣ P.d :=
   ⟨-P.sqrtNegDInE s, by rw [mul_neg, ← sq, sqrtNegDInE_sq, neg_neg]⟩
 
