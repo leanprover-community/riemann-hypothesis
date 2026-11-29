@@ -94,8 +94,7 @@ lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
 /-- The root discriminant of a number field is at least `1`. -/
 lemma one_le_rootDiscr : 1 ≤ rootDiscr K := by
   have h_one : (1 : ℝ) ≤ |(discr K : ℝ)| := mod_cast Int.one_le_abs (discr_ne_zero K)
-  rw [rootDiscr_def, Int.cast_abs]
-  exact one_le_rpow h_one (by positivity)
+  simpa only [rootDiscr_def, Int.cast_abs] using one_le_rpow h_one (by positivity)
 
 /-- The root discriminant `|disc K| ^ (1 / [K : ℚ])` of a number field is positive. -/
 lemma rootDiscr_pos : 0 < rootDiscr K :=
