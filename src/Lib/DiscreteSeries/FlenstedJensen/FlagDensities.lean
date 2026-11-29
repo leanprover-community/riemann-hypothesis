@@ -599,15 +599,19 @@ theorem signBlocks_mul :
     signBlocks ε a b * signBlocks ε a' b' = signBlocks ε (a * a') (b * b') := by
   simp [signBlocks, fromBlocks_multiply]
 
+/-- The determinant of `signBlocks ε a b` equals `a.det * b.det`. -/
 theorem det_signBlocks : (signBlocks ε a b).det = a.det * b.det := by simp [signBlocks]
 
 section
 
 omit [Fintype n]
 
+/-- Evaluating `signBlocks ε` at `(1, 1)` yields the identity matrix `1`. -/
 theorem signBlocks_one : signBlocks ε 1 1 = 1 := by simp [signBlocks]
 
 omit [DecidableEq n] in
+/-- Taking the conjugate transpose of `signBlocks ε a b` gives
+`signBlocks ε aᴴ bᴴ`. -/
 theorem conjTranspose_signBlocks : (signBlocks ε a b)ᴴ = signBlocks ε aᴴ bᴴ := by
   simp [signBlocks, fromBlocks_conjTranspose]
 
@@ -627,6 +631,7 @@ theorem signBlocks_mem_blockDiagAlg : signBlocks ε a b ∈ blockDiagAlg ε :=
     grind [signBlocks_apply, Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
 
 omit [Fintype n] in
+/-- `signBlocks ε a b = 1` holds if and only if `a = 1` and `b = 1`. -/
 theorem signBlocks_eq_one_iff : signBlocks ε a b = 1 ↔ a = 1 ∧ b = 1 := by
   rw [← signBlocks_one (ε := ε), signBlocks, signBlocks, Equiv.apply_eq_iff_eq, fromBlocks_inj]
   simp
@@ -685,9 +690,12 @@ noncomputable def signBlocksHom (ε : n → ℤˣ) :
       mem_maxCompactU.2 signBlocks_mem_blockDiagAlg⟩)
     fun u v ↦ Subtype.ext <| Subtype.ext <| Units.ext (by simp [signBlocks_mul])
 
+/-- Coercing `signBlocksHom ε (u, v)` to a matrix equals
+`signBlocks ε u v`. -/
 theorem coe_signBlocksHom (u : USign (1 : PosIndex ε → ℤˣ)) (v : USign (1 : NegIndex ε → ℤˣ)) :
     (signBlocksHom ε (u, v) : Matrix n n ℂ) = signBlocks ε u v := rfl
 
+/-- The homomorphism `signBlocksHom ε` is continuous. -/
 theorem continuous_signBlocksHom : Continuous (signBlocksHom ε) := by
   rw [continuous_induced_rng, continuous_U_iff_matrix]
   exact continuous_signBlocks (by fun_prop) (by fun_prop)
