@@ -137,6 +137,8 @@ def leadingMonomials (l : n → ℤ) : Submonoid (Multiplicative (n → ℤ) × 
       dotProduct_add l a.1.toAdd b.1.toAdd]
   one_mem' := by simp [← Finsupp.mem_support_iff]
 
+/-- Characterizes membership in `leadingMonomials l` by unit leading coefficient at `a`
+and nonnegativity and level bounds on nonzero terms. -/
 omit [DecidableEq n] in
 lemma mem_leadingMonomials_iff (l : n → ℤ) {a : n → ℤ} {P : ℂ[n → ℤ]} :
     (Multiplicative.ofAdd a, P) ∈ leadingMonomials l ↔
