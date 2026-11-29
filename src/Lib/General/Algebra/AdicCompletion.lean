@@ -109,6 +109,7 @@ noncomputable instance : PadicField ℂ_[p] p where
 
 noncomputable instance : PadicField (PadicAlgCl p) p where
 
+/-- The norm of `(p : F)` equals `(↑p)⁻¹`. -/
 lemma norm_p_eq_inv : ‖(p : F)‖ = (↑p)⁻¹ := by
   simpa using norm_algebraMap' F (p : ℚ_[p])
 
@@ -118,11 +119,15 @@ noncomputable def valRingCp (p : ℕ) [Fact p.Prime] : Subring ℂ_[p] :=
   (NormedField.valuation (K := ℂ_[p])).integer
 
 @[simp]
+/-- An element `x : ℂ_[p]` belongs to `valRingCp p` if and only if
+`‖x‖ ≤ 1`. -/
 lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.rfl
 
 @[simp]
+/-- Coercing `x : valRingCp p` to `ℂ_[p]` via `algebraMap` yields `x`. -/
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 
+/-- In `valRingCp p`, `x ∣ y` holds if and only if `‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖`. -/
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
@@ -193,6 +198,7 @@ lemma isAdicComplete_over_base [Algebra S R] (h_complete : IsAdicComplete (span 
 /-- The operator `(x_j) ↦ (x_j - π x_{j+1})` on sequences in an `R`-module `N`. -/
 def shiftDiff (π : R) (x : ℕ → N) (j : ℕ) : N := x j - π • x (j + 1)
 
+/-- Evaluating `shiftDiff N π u` at index `j` equals `u j - π • u (j + 1)`. -/
 lemma shiftDiff_apply (π : R) (u : ℕ → N) (j : ℕ) : shiftDiff N π u j = u j - π • u (j + 1) := rfl
 
 /-- Let R be a commutative ring with elements x and y. Write `shiftDiff R π` for the operator
@@ -312,6 +318,7 @@ abbrev actionOfHoms (h_one : f 1 = 1) (h_mul : ∀ a b : M, f (a * b) = f a * f 
     smul := fun m ↦ f m }
 
 @[simp]
+/-- Acting by `m` on `(n : R)` for `n : ℕ` equals `(n : R)`. -/
 lemma smul_natCast' (n : ℕ) : m • (n : R) = n := smul_algebraMap m n
 
 /-- The M-action on B given by endomorphisms f(m) compatible with the action on R along i: R →
@@ -390,6 +397,8 @@ lemma pow_dvd_iff {n : ℕ} {y : R} :
     (π : PrincipalCompletion R π) ^ n ∣ (y : PrincipalCompletion R π) ↔ π ^ n ∣ y := by
   simp [Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
 
+/-- If `(π : AdicCompletion (span {π}) R) ^ n ∣ x` for every `n : ℕ`,
+then `x = 0`. -/
 lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span {π}) R) ^ n ∣ x) :
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
