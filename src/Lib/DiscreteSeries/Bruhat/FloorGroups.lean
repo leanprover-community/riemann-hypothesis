@@ -106,9 +106,11 @@ lemma floorOf_level_cases (i : 𝔰.BesselIndex) :
       and_false, Std.le_refl, le_add_iff_nonneg_right, zero_le, and_self, or_true]
   · simp only [floorOf, level, elim_inr, Fin.is_lt, and_true]; lia
 
+/-- Applying `oppositeIndex` twice to `i` returns `i`. -/
 lemma oppositeIndex_oppositeIndex (i : 𝔰.BesselIndex) : oppositeIndex (oppositeIndex i) = i := by
   obtain a | m | a := i <;> rfl
 
+/-- `floorOf` is invariant under `oppositeIndex`. -/
 lemma floorOf_oppositeIndex (i : 𝔰.BesselIndex) : floorOf (oppositeIndex i) = floorOf i := by
   obtain a | m | a := i <;> simp only [oppositeIndex, floorOf]
 
@@ -424,6 +426,7 @@ lemma floorGroup_anti : Antitone T.floorGroup := by
   exact fun i j hj ↦ hg i j (hj.trans_le hab)
 
 @[simp]
+/-- Evaluating `T.floorGroup` at `0` gives the top subgroup `⊤`. -/
 lemma floorGroup_zero : T.floorGroup 0 = ⊤ :=
   eq_top_iff.2 fun _ _ ↦ mem_floorGroup.2 fun _ _ h ↦ absurd h (Nat.not_lt_zero _)
 
@@ -756,6 +759,7 @@ lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s �
       ite_eq_left rfl, ite_eq_left rfl, one_mul, mul_one]
 
 @[simp]
+/-- Coercing `weylElem 0 p` to `T.G` yields the identity element `1`. -/
 lemma weylElem_zero : (weylElem 0 p : T.G) = 1 := by
   ext i k
   exact weylOn_apply_of_not_swapped i
@@ -817,10 +821,14 @@ lemma weylElem_star : (weylElem l (star p) : T.G) = (weylElem l p)⁻¹ := by
   ext
   rfl
 
+/-- When `s ∈ floorGroup l`, `weylElem l p * (s * g)` equals
+`s * (weylElem l p * g)`. -/
 lemma weylElem_left_comm (hs : s ∈ floorGroup l) :
     weylElem l p * (s * g) = s * (weylElem l p * g) :=
   (commute_weylElem hs).left_comm g
 
+/-- When `s ∈ floorGroup l`, `(weylElem l p)⁻¹ * (s * g)` equals
+`s * ((weylElem l p)⁻¹ * g)`. -/
 lemma weylElem_inv_left_comm (hs : s ∈ floorGroup l) :
     (weylElem l p)⁻¹ * (s * g) = s * ((weylElem l p)⁻¹ * g) :=
   (commute_weylElem hs).inv_left.left_comm g
@@ -1047,6 +1055,7 @@ lemma frameImage_mul_of_mem_agreeWithOneOn {g : GL 𝔰.BesselIndex R}
 lemma frameMatrix_mul_besselH (s : T.G) (hh : h ∈ besselH) : frameMatrix (s * h) = frameMatrix s :=
   funext fun i ↦ congrFun (frameImage_mul_of_mem_agreeWithOneOn hh s) (𝔰.besselFrame i)
 
+/-- If `u ∈ besselU0`, then `u ∈ besselFixer`. -/
 lemma mem_besselFixer_of_mem_besselU0 (hu : u ∈ besselU0) : u ∈ besselFixer :=
   (mem_inf.1 hu).right
 
