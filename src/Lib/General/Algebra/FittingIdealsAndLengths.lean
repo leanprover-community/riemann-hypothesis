@@ -135,7 +135,8 @@ lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) := by
 
 /-- The length of `S` modulo `T'.comap f` equals the length of `S.map f` modulo `T'`. -/
 lemma relLength_comap : relLength S (Submodule.comap f T') = relLength (S.map f) T' := by
-  rw [← T'.ker_mkQ, ← f.ker_comp, relLength_ker, map_comp, relLength_ker]
+  rw [← T'.ker_mkQ, ← f.ker_comp, relLength_ker]
+  rw [Submodule.map_comp, relLength_ker]
 
 /-- The length of `S` modulo an intersection is at most the sum of its lengths modulo each of the
 finitely many submodules intersected. -/
