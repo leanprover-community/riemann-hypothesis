@@ -181,10 +181,8 @@ lemma exists_isSectionLift (h_cls : N.picClass = L.picClass.pull F.left) :
 product `u (i, j) * (L.pull f).transition j k` when `Φ` sends each coordinate `coordSection h k`
 to `a • coordSection h' k`. -/
 private lemma coordSection_pullback_eq_mul_of_smul
-    {R R' : Type} [CommRing R] [CommRing R']
-    {X : Over (Spec (CommRingCat.of R))} {X' : Over (Spec (CommRingCat.of R'))}
     {ι : Type} {L' : LineBundle X'.left ι} {L : LineBundle X.left ι}
-    {f : X'.left ⟶ X.left} (h : L.IsLinearSystem) {Φ : ↥(L.H0 R) → ↥(L'.H0 R')} {a : R'}
+    (h : L.IsLinearSystem) {Φ : ↥(L.H0 R) → ↥(L'.H0 R')} {a : R'}
     (h_coord : ∀ j : ι, Φ (coordSection h j) = a • coordSection h' j)
     {u : ι × ι → PointFn X'.left}
     (hΦ : ∀ (s : L.H0 R) (i a : ι) (B : CommRingCat) (t : Spec B ⟶ X'.left),
@@ -192,12 +190,11 @@ private lemma coordSection_pullback_eq_mul_of_smul
       (Φ s).val i B t = u (i, a) B t * s.val a B (t ≫ f))
     {i j : ι} (k : ι) {B : CommRingCat} (t : Spec B ⟶ X'.left)
     (hi : LandsIn t (L'.opens i)) (hj : LandsIn t ((L.pull f).opens j)) :
-    (AlgebraicGeometry.Scheme.Hom.preimage (t ≫ X'.hom)).hom a *
-        L'.transition i k B t =
+    (preimage (t ≫ X'.hom)).hom a * L'.transition i k B t =
       u (i, j) B t * (L.pull f).transition j k B t := by
-  calc (AlgebraicGeometry.Scheme.Hom.preimage (t ≫ X'.hom)).hom a *
-        L'.transition i k B t = (Φ (coordSection h k)).val i B t := by
-        rw [h_coord, LineBundle.H0_smul, LineBundle.coordSection_val]
+  calc (preimage (t ≫ X'.hom)).hom a * L'.transition i k B t =
+        (Φ (coordSection h k)).val i B t := by
+        rw [h_coord, H0_smul, coordSection_val]
     _ = u (i, j) B t * (L.pull f).transition j k B t :=
         hΦ (coordSection h k) i j B t hi hj
 
