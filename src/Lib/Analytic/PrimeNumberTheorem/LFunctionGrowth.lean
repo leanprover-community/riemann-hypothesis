@@ -231,8 +231,10 @@ lemma norm_regularL_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1
       _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
         gcongr
         nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
-  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l :=
-    norm_regularL_div_sub_le_one_add_of_re_eq hl hN h_re h_norm (by rw [← ha]; exact hz)
+  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l := by
+    apply norm_regularL_div_sub_le_one_add_of_re_eq hl hN h_re h_norm
+    rw [ha]
+    linarith
   have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) := by
     refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
     rw [verticalStrip, closure_preimage_re, closure_Ioo (by linarith)] at hz
