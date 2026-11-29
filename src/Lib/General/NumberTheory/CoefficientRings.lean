@@ -60,7 +60,7 @@ lemma length_eq_top_of_infinite [AddCommGroup Y] [Module R Y] [Infinite Y] : len
   by_contra h_length
   -- the cardinality of `Y` would be a power of the size of the residue field, hence not `0`
   have h_card : Nat.card Y ≠ 0 := by
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h_length
+    rcases ENat.ne_top_iff_exists.1 h_length with ⟨n, hn⟩
     rw [TauCeti.natCard_eq_pow_of_length_eq hn.symm]
     exact pow_ne_zero _ Nat.card_pos.ne'
   exact h_card Nat.card_eq_zero_of_infinite
