@@ -198,16 +198,20 @@ def closurePart {E : Type} [Field E] [NumberField E] [IsCMField E] (S : Set (Fin
     G E s →* G E s :=
   MonoidHom.prodMap 1 (componentOn n S)
 
+/-- `x ∈ closureIntegers S` holds if and only if
+`(idemAdele S.conjClosure * x).2 ∈ Ô E`. -/
 lemma mem_closureIntegers_iff {x : 𝔸 E} :
     x ∈ closureIntegers S ↔ (idemAdele S.conjClosure * x).2 ∈ Ô E :=
   Iff.rfl
 
 @[simp high]
+/-- `idemAdele S.conjClosure` is idempotent under multiplication. -/
 lemma idemAdele_conjClosure_mul_self :
     idemAdele S.conjClosure * idemAdele S.conjClosure = idemAdele S.conjClosure := by
   simp [idem_mul_self]
 
 @[simp]
+/-- `idemAdele S.conjClosure` is fixed by `star`. -/
 lemma star_idemAdele_conjClosure : star (idemAdele S.conjClosure) = idemAdele S.conjClosure :=
   Prod.ext (star_zero _) star_idem_conjClosure
 
@@ -236,6 +240,8 @@ variable [WeilData E]
 def invDifferentIdele (E : Type) [Field E] [CMType E] [WeilData E] : (𝔸 E)ˣ :=
   Units.map (toAdele (E := E)) (Units.mk0 (j : E) j_ne_zero) * scaleIdele E * star (scaleIdele E)
 
+/-- The second component of `(invDifferentIdele E).val` equals
+`algebraMap E (𝔸f E) j * α.val * star α.val`. -/
 lemma snd_invDifferentIdele :
     (invDifferentIdele E).val.2 = algebraMap E (𝔸f E) j * α.val * star α.val :=
   rfl
@@ -245,6 +251,8 @@ by the idele δ = ȷκκ̄ (`New.Exchange.invDifferentIdele`). -/
 def siegelBracket (T : Matrix p p E) (γ : Matrix p p (𝔸 E)) : Matrix p p (𝔸 E) :=
   (invDifferentIdele E)⁻¹.val • (γᴴ * T.map toAdele * γ)
 
+/-- Applying `star` to `(invDifferentIdele E)⁻¹.val` yields
+`-(invDifferentIdele E)⁻¹.val`. -/
 lemma star_invDifferentIdele_inv :
     star (invDifferentIdele E)⁻¹.val = -(invDifferentIdele E)⁻¹.val := by
   simp [invDifferentIdele, mul_left_comm]
@@ -652,6 +660,7 @@ lemma actsOnFrame (hD : D.kAdelic = A.iAdelic * B.kAdelic) : D.ActsOnFrame P.blo
   exact h_blocks.2
 
 omit [WeilData E] in
+/-- If `D.kAdelic = A.iAdelic * B.kAdelic`, then `P.γ.det` is a unit. -/
 lemma isUnit_det (hD : D.kAdelic = A.iAdelic * B.kAdelic) : IsUnit P.γ.det :=
   P.γ.isUnit_iff_isUnit_det.1 (P.actsOnFrame hD).isUnit
 
