@@ -283,6 +283,13 @@ lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])
 
+/-- Evaluates `heckeFun (π.comp a) J F` on `π.asAlgebraHom b v` as a finite coset sum. -/
+private lemma heckeFun_rep_comp_asAlgebraHom_apply (a : G' →* G) (F : G' → ℂ)
+    (hF : HasFiniteCosets J F) (b : MonoidAlgebra ℂ G) (v : W) :
+    heckeFun (π.comp a) J F (π.asAlgebraHom b v) =
+      ∑ q : G' ⧸ J, F q • π (a q) (π.asAlgebraHom b v) := by
+  simp [hF, heckeFun_eq_sum_toFinset]
+
 /-- Let `a : G' →* G` and let `F` live on finitely many cosets of `J`. If `T` is the operator of
 `f`, then the Hecke sum `∑ q : G' ⧸ J, F q • π (a q)` composed with `T` is the operator of the
 function `φ` obtained from `f` by the same sum of left translations. The hypothesis `s` says that
@@ -294,7 +301,6 @@ lemma IsOperatorOf.heckeFun_mul {φ : G → ℂ} {a : G' →* G}
     IsOperatorOf π K ((heckeFun (π.comp a) J F).restrict s * T) φ := by
   obtain ⟨b, hf, hT⟩ : ∃ b : MonoidAlgebra ℂ G,
       (f = fun g : G ↦ cosetFn K b g) ∧ ∀ v : ↥(levelSpace π K), T v = π.asAlgebraHom b v := hTf
-  -- The new element of the group ring is the Hecke sum `∑ q, F q • a q` times `b`.
   refine ⟨(∑ q ∈ hF.toFinset, .single (a q.out) (F q.out)) * b, ?_, fun v ↦ ?_⟩
   · simp [hφ, hf, hF, cosetFn, funext_iff, leftTranslation, heckeFun_eq_sum_toFinset]
   · simp [hT, hF, heckeFun_eq_sum_toFinset]
