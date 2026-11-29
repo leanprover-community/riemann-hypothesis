@@ -183,6 +183,8 @@ lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [Topological
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
 
+/-- When `[L : IsLocalGalois Γ K A]`, there exists `φ : Γ` with
+`IsFrob A (residueCard K A) φ`. -/
 lemma New.IsLocalGalois.exists_isFrob [L : IsLocalGalois Γ K A] :
     ∃ φ : Γ, IsFrob A (residueCard K A) φ :=
   L.frobenius_spec.left
@@ -228,6 +230,8 @@ lemma IsUniformizer.valuationVia_eq {π π' : k} (hπ : IsUniformizer A π)
     (hπ' : IsUniformizer A π') : valuationVia k A π = valuationVia k A π' :=
   ((hπ' π).mp hπ.valuationVia_lt_one).antisymm ((hπ π').mp hπ'.valuationVia_lt_one)
 
+/-- For `x y : valRingBelow k A`, `x ∣ y` holds if and only if
+`valuationVia k A y ≤ valuationVia k A x`. -/
 lemma dvd_iff_valuationVia_le {x y : valRingBelow k A} :
     x ∣ y ↔ valuationVia k A y ≤ valuationVia k A x :=
   (integer.integers _).dvd_iff_le
@@ -373,6 +377,8 @@ lemma IsUniformizer.ordRat_eq_one (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsU
       valuationVia k A π := rfl
   simpa using (h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1 1).mp (by simpa using h_val)
 
+/-- When `[L : IsLocalGalois Γ k A]`, there exists `π : kˣ` with
+`IsUniformizer A π.val`. -/
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
@@ -380,6 +386,8 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
   exact ⟨.mk0 (π : k) (by simpa using hπ.ne_zero),
     isUniformizer_iff_irreducible.mpr ⟨π.property, hπ⟩⟩
 
+/-- For `x : DiscreteUnits Ω`, `ordRat k A x = 0` holds if and only if
+`A x.toMul = 1`. -/
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
   simpa using (L.exists_isUniformizer.choose_spec.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1
