@@ -421,7 +421,22 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
       (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
         ∑ u : (ZMod (N * l))ˣ, z :=
     sum_congr rfl fun u _ ↦ h_coords u
-  rw [← unit.smul_eq_zero, sub_smul, sub_eq_zero, ht]
+  exact eq_zero_of_sum_weighted_equivFun_symm b m j unit rfl m_sum sum_coords
+
+/-- Conclude `z = 0` from a weighted coordinate sum over `(ZMod (N * l))ˣ`
+when `unit` is a unit in `O` and `m_sum` annihilates `z` on each coordinate. -/
+private lemma eq_zero_of_sum_weighted_equivFun_symm {O : Type} [CommRing O] {N l e : ℕ}
+    [NeZero N] [Fact l.Prime] [PadicIntegerRing O l] {ψ : DirichletCharacter O N}
+    {M : Type} [AddCommGroup M] [Module O M] {z : M} [Module (ZMod l) (O ∙ z)]
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ z))) (ZMod l) (O ∙ z))
+    (m : Fin (Module.finrank (ZMod l) (O ∙ z)) → (ZMod (N * l))ˣ → ℤ) (j : ZMod l)
+    {unit : O} (hunit : IsUnit unit) {t : O} (ht : t = unit)
+    (m_sum : ∀ i, ∑ u : (ZMod (N * l))ˣ,
+      (u.val.val ^ e * ψ u.val.val : O) * (m i u : O) = 0)
+    (sum_coords : ∑ u : (ZMod (N * l))ˣ,
+      (((u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) : O ∙ z) : M) =
+        ∑ u : (ZMod (N * l))ˣ, z) : z = 0 := by
+  rw [← hunit.smul_eq_zero, sub_smul, sub_eq_zero, ht]
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
