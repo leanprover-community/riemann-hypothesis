@@ -256,6 +256,8 @@ lemma measurable_cellDensity {l : ℕ} : Measurable (cellDensity 𝔰 l) := by
 /-- For `1 ≤ ‖c‖` the boost `w = cellChart 𝔰 ϱ c` has `h(z, w z) = c`: this is the entry at
 (`top`, `top`) of the matrix `realFrameGram` of products of the frame with its translate by `w`,
 `top` being the position of `z`. -/
+/-- For `1 ≤ ‖c‖`, the `(𝔰.top, 𝔰.top)` entry of `realFrameGram (cellChart 𝔰 𝔰.ϱ c)`
+equals `c`. -/
 lemma realFrameGram_cellChart {c : ℂ} (hc : 1 ≤ ‖c‖) :
     realFrameGram (cellChart 𝔰 𝔰.ϱ c) 𝔰.top 𝔰.top = c := by
   simp [cellChart_top_of_one_le hc, cellBoost, U.of, middleGram, splitGram, frameGram,
