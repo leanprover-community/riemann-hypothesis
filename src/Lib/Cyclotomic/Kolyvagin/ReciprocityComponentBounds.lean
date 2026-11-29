@@ -425,6 +425,30 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Reconstruct `κ τ` from coordinate values `coord` and the conjugate relation
+`κ_conj` for a unit `u : (ZMod (N * l))ˣ`. -/
+private lemma smul_coord_equivFun_symm_eq_of_coord
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M} {τ : Gal(Ω/ℚ)} [Module (ZMod l) (O ∙ κ τ)]
+    (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * l))ˣ, cyclotomicCharMod Ω (N * l) (σ u) = u)
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ κ τ))) (ZMod l) (O ∙ κ τ))
+    (m : Fin (Module.finrank (ZMod l) (O ∙ κ τ)) → (ZMod (N * l))ˣ → ℤ)
+    (j : ZMod l) (u : (ZMod (N * l))ˣ) (y : O ∙ κ τ)
+    (κ_conj : κ ((σ u)⁻¹ * τ * (σ u)⁻¹⁻¹) =
+      (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ)
+    (hy_eq : y.val = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ)
+    (coord : ∀ i, m i u * j = b.equivFun (u.val.val • y) i) :
+    (u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) = κ τ := by
+  have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
+  rw [b.equivFun.symm_apply_eq.2 (funext coord)]
+  calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
+      = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
+        rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
+          cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
+    _ = κ τ := by simp [hy_eq, ← κ_conj, smul_smul]
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -503,12 +527,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
       simpa [y, smul_smul, ← hμ, hj, τ_fix, hr _ ⟨_, _⟩, ← zsmul_eq_mul, smul_sub, ↓map_nsmul, ← hL,
         ← cyclotomicCharMod_eq_of_dvd _ cyc_u, sub_sub_sub_comm, map_cyclotomicCharMod_mul] using!
         hτ.sub_nsmul_mem_principalUnits unit
-    rw [b.equivFun.symm_apply_eq.2 (funext coord)]
-    calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
-        = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
-          rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
-            cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
-      _ = κ τ := by simp [y, ↓κ_conj, smul_smul]
+    exact smul_coord_equivFun_symm_eq_of_coord hκ_tors hσ b m j u y κ_conj rfl coord
   -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords` this
   -- makes `κ τ` killed by a unit.
   exact eq_zero_of_forall_smul_equivFun_symm_eq b m j coords h_ne m_sum h_totient
