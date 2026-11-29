@@ -295,12 +295,12 @@ omit [Fintype X] in
 The cross term `(n - 1) (m - 1)` raises grades by at least `2`, while the row has entries from
 grade `0` to grade `1`. -/
 private lemma besselRow_mul_of_mem_unipotent {q : Type*} (v : q ↪ {l : ι // Y.gradeOf l = 1})
-    {n m : G E ε} (hn : n ∈ Y.unipotent) (hm : m ∈ Y.unipotent) :
-    Y.besselRow v (n * m) = Y.besselRow v n + Y.besselRow v m := by
+private lemma besselRow_mul_of_mem_unipotent {q : Type*} (v : q ↪ {l : ι // Y.gradeOf l = 1})
+    {n m : G E ε} (hn : n ∈ Y.unipotent) :
   funext p
   have h := Y.degreePart_ratCoordMatrix_mul (by decide : (0 : ℤ) < 1)
     (Y.mem_unipotent.mp hn) (Y.mem_unipotent.mp hm)
-  have h_ne : (v p.1 : ι) ≠ Y.indexEquiv (.inl p.2) :=
+    (Y.mem_unipotent.mp hn) (by simp [Y.mem_unipotent])
     ne_of_apply_ne Y.gradeOf (by simp [(v p.1).property])
   simpa [besselRow, degreePart_apply, (v p.1).property, Matrix.one_apply_ne h_ne, mul_add]
     using congrArg (fun A : Matrix ι ι (𝔸 E) ↦
