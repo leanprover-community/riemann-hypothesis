@@ -46,12 +46,20 @@ namespace New.DiscreteSeries
 open MatrixOrder in
 /-- Polar decomposition: an invertible matrix is a unitary matrix times a positive semidefinite
 matrix. -/
+/-- Extract the unitary factor and positive semidefinite factor of a unit in `Matrix X X ℂ`
+from its polar decomposition. -/
+private lemma exists_unitary_mul_posSemidef_of_unit {X : Type} [Fintype X] [DecidableEq X]
+    (u : GL X X ℂ) :
+    ∃ k ∈ Matrix.unitaryGroup X ℂ, ∃ z : Matrix X X ℂ,
+      z.PosSemidef ∧ (u : Matrix X X ℂ) = k * z :=
+  ⟨u.polarUnitary, u.polarUnitary.property, CFC.abs (u : Matrix X X ℂ),
+    (CFC.abs_nonneg _).posSemidef, u.polarUnitary_mul_sqrt_star_mul.symm⟩
+
 lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : Matrix X X ℂ}
     (ha : IsUnit a) :
     ∃ k ∈ unitaryGroup X ℂ, ∃ z : Matrix X X ℂ, z.PosSemidef ∧ a = k * z := by
   obtain ⟨u, rfl⟩ := ha
-  exact ⟨u.polarUnitary, u.polarUnitary.property, CFC.abs (u : Matrix X X ℂ),
-    (CFC.abs_nonneg _).posSemidef, u.polarUnitary_mul_sqrt_star_mul.symm⟩
+  exact exists_unitary_mul_posSemidef_of_unit u
 
 open Norms.Frobenius
 
