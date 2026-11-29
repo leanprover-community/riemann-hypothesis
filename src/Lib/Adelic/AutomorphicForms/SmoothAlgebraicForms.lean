@@ -173,6 +173,7 @@ the entries of l (a unit vector for ⟨·,·⟩ = `New.gramForm` when each l w i
 noncomputable abbrev ofAlgForm (s : n → ℤˣ) : ↥(AlgForm n κ e) →ₗ[ℂ] G E s → ℂ :=
   algFormCoeff (E := E) (e := e) s (gramForm (n := n) (highestVector κ l))
 
+/-- Any standard space `V : Space E n 1` equals `stdSpace E n`. -/
 lemma Space.IsStd.eq_stdSpace (V : Space E n 1) [IsStd V] : V = stdSpace E n := ext point_eq_one
 
 /-- Induction principle for standard spaces (all signs `1`, point the identity matrix). To prove a
