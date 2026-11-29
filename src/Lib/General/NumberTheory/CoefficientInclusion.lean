@@ -98,8 +98,8 @@ lemma pow_dvd_geom_sum {O : Type*} [CommRing O] (f : O →+* intQpBar ℓ)
   calc
     ellVal (f (ℓ ^ M)).val = M := by simp
     _ ≤ N * (r : ℝ≥0) := by exact_mod_cast hMN
-    _ ≤ ellVal (∑ i ∈ range (ℓ ^ N), f α ^ i).val := le_ellVal_geom_sum hr hα N
-    _ = ellVal (f (∑ i ∈ range (ℓ ^ N), α ^ i)).val := by simp only [map_pow, map_sum]
+    _ ≤ ellVal (f (∑ i ∈ range (ℓ ^ N), α ^ i)).val := by
+      simpa only [map_pow, map_sum] using le_ellVal_geom_sum hr hα N
 
 end Selmer
 
