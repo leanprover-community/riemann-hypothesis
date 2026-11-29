@@ -124,6 +124,7 @@ def π₁ : Z1 A.ρ →ₗ[R] A.H 1 where
     refine (cocyclesMap1_apply Γ A.V Γ A.V (ContinuousMonoidHom.id Γ) _ _ _ _ g).trans ?_
     rfl
 
+/-- Shows that `A.π₁` is surjective. -/
 lemma π₁_surjective : Function.Surjective A.π₁ := A.classMap_surjective
 
 /-- A continuous 1-cocycle has class `0` in `H¹(Γ, A)` exactly when it is a coboundary. -/
@@ -162,9 +163,13 @@ def resZ1 : Z1 A.ρ →ₗ[R] Z1 (A.restrictAlong φ).ρ where
   map_smul' _ _ := rfl
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup G] in
+/-- Evaluates `(A.resZ1 φ z : G → A) g` as `(z : Γ → A) (φ g)` by
+definition. -/
 lemma coe_resZ1_apply (z : Z1 A.ρ) (g : G) : (A.resZ1 φ z : G → A) g = (z : Γ → A) (φ g) := rfl
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup G] in
+/-- Shows that `A.resZ1 φ z ∈ B1 (A.restrictAlong φ).ρ` whenever
+`z ∈ B1 A.ρ`. -/
 lemma resZ1_mem_B1 {z : Z1 A.ρ} (hz : z ∈ B1 A.ρ) : A.resZ1 φ z ∈ B1 (A.restrictAlong φ).ρ := by
   obtain ⟨m, hm⟩ := mem_B1_iff.1 hz
   exact mem_B1_iff.2 ⟨m, fun g ↦ hm (φ g)⟩
@@ -177,6 +182,8 @@ def resH1 : A.H 1 →ₗ[R] (A.restrictAlong φ).H 1 :=
     (B1 A.ρ).mapQ (B1 (A.restrictAlong φ).ρ) (A.resZ1 φ) (fun _ hz ↦ A.resZ1_mem_B1 φ hz) ∘ₗ
       A.quotEquivH1.symm.toLinearMap
 
+/-- For `z : Z1 A.ρ`, `A.resH1 φ (A.π₁ z)` equals
+`(A.restrictAlong φ).π₁ (A.resZ1 φ z)`. -/
 @[simp]
 lemma resH1_π₁ (z : Z1 A.ρ) : A.resH1 φ (A.π₁ z) = (A.restrictAlong φ).π₁ (A.resZ1 φ z) := by
   have h : A.quotEquivH1.symm (A.π₁ z) = Submodule.Quotient.mk z :=
@@ -243,6 +250,7 @@ def π₂ : Z2 A.ρ →ₗ[R] A.H 2 where
     refine (cocyclesMap2_apply Γ A.V Γ A.V (ContinuousMonoidHom.id Γ) _ _ _ _ g h).trans ?_
     rfl
 
+/-- Shows that `A.π₂` is surjective. -/
 lemma π₂_surjective : Function.Surjective A.π₂ := by
   refine (explicitH2AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩
