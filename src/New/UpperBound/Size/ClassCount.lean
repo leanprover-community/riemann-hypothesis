@@ -42,6 +42,7 @@ open NumberField Matrix Fintype DoubleCoset Units
 
 /-- If the entries of `M` and `M'` have absolute values at most `a` and `b` under a complex
 embedding `φ`, then those of `M M'` have absolute value at most `#n · a b`. -/
+/-- Class count bound helper in `ClassCount`. -/
 lemma New.Space.norm_map_mul_apply_le {E n : Type} [Field E] [Fintype n] (φ : E →+* ℂ)
     {M M' : Matrix n n E} {a b : ℝ}
     (hM : ∀ i j : n, ‖φ (M i j)‖ ≤ a) (hM' : ∀ i j : n, ‖φ (M' i j)‖ ≤ b) (i j : n) :
