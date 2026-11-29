@@ -267,6 +267,7 @@ lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [Meas
   refine (lintegral_mono_set' cover).trans ((lintegral_iUnion_le T f).trans ?_)
   grw [piece, ENNReal.tsum_mul_right, idealZeta]
 
+/-- Coercing `stdLattice E n` to a set gives the product of `Ô E` over all `n`. -/
 lemma coe_stdLattice :
     (stdLattice E n : Set (n → 𝔸f E)) = univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)) :=
   Set.ext fun _ ↦ Set.mem_univ_pi.symm
