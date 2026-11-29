@@ -257,26 +257,32 @@ integral at `w'` with `0` a simple root of its characteristic polynomial modulo 
 (`HasSimpleZero`). If the polynomial `R` is not irreducible, then the part of the geometric side
 given by `R`, the integral of the sum over the rational points with characteristic polynomial `R`,
 is `0`. -/
+/-- Given a point `y` in the support of `φ` whose characteristic polynomial at `w'` matches
+`R`, `R` is monic and cannot be written as a proper power `Q ^ j` (`1 < j`). -/
+private lemma monic_and_not_pow_of_support_charpoly {w' : FinPlace E} {φ : TestFunction (Gf E n)}
+    (h_supp : ∀ g : Gf E n, φ.val g ≠ 0 → HasSimpleZero (g.atPlace w')) {R : E[X]}
+    {y : Gf E n} (hy_charpoly : (y.atPlace w').val.charpoly = R.map (algebraMap E (LocField w')))
+    (hy_ne : φ.val y ≠ 0) :
+    R.Monic ∧ ∀ (Q : E[X]) (j : ℕ), 1 < j → R ≠ Q ^ j := by
+  have h_monic : R.Monic := monic_map_iff.1 <| by
+    simpa only [hy_charpoly] using charpoly_monic (y.atPlace w' : Matrix n n (LocField w'))
+  refine ⟨h_monic, fun Q j hj hQ ↦ ?_⟩
+  exact (h_supp y hy_ne).charpoly_ne_pow (Q.map (algebraMap E _)) hj (by simp [hy_charpoly, hQ])
+
 theorem geometricSide_singleton_eq_zero (hB : 13 * Fintype.card n ^ 3 ≤ B)
     (hk : IsCuspKernel B k) {w w' : FinPlace E} {hw : w.IsSplit} {φ : TestFunction (Gf E n)}
     (h_cusp : IsCuspidalAt hw φ)
     (h_supp : ∀ g : Gf E n, φ.val g ≠ 0 → HasSimpleZero (g.atPlace w')) {R : E[X]}
     (hR : ¬Irreducible R) : V.geometricSide hB hk {R} φ = 0 := by
   by_contra h_ne
-  -- Some point of the support has the image of `R` as its polynomial at `w'`.
-  -- Hence `R` is not a proper power.
   obtain ⟨y, hy_charpoly, hy_ne⟩ : ∃ y : Gf E n,
       (y.atPlace w').val.charpoly = R.map (algebraMap E (LocField w')) ∧ φ.val y ≠ 0 := by
     by_contra! h_zero
     exact h_ne (V.geometricSide_singleton_eq_zero_of_forall hB hk w' h_zero)
-  have h_monic : R.Monic := monic_map_iff.1 <| by
-    simpa only [hy_charpoly] using charpoly_monic (y.atPlace w' : Matrix n n (LocField w'))
-  have h_pow (Q : E[X]) (j : ℕ) (hj : 1 < j) : R ≠ Q ^ j := fun hQ ↦
-    (h_supp y hy_ne).charpoly_ne_pow (Q.map (algebraMap E _)) hj (by simp [hy_charpoly, hQ])
+  obtain ⟨h_monic, h_pow⟩ := monic_and_not_pow_of_support_charpoly h_supp hy_charpoly hy_ne
   obtain ⟨A, C, h_coprime, hA, hC, rfl⟩ :=
     exists_isCoprime_mul_of_not_irreducible h_monic hR h_pow
   exact h_ne (V.geometricSide_singleton_eq_zero_of_coprime_factors hB hk h_cusp h_coprime hA hC)
-
 end Space
 
 end New
