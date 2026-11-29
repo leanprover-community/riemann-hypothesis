@@ -53,11 +53,17 @@ Then there is an integral matrix `R` such that the image of every `h` is the mat
 Here `M = h - 1` if `s` is even; if `s` is odd, the last row (index `Sum.inr ()`) of `h - 1` is
 divided by `π` and its last column by `star π` (`scaleAt p o` is the diagonal matrix with `p` at
 `o` and `1` elsewhere). -/
+/-- Scaled difference matrix on `X ⊕ Unit` used in glued-lattice decomposition: divides
+row and column `Sum.inr ()` by `π` and `star π` when `s` is odd. -/
+private def scaledDiffMatrix (π : (𝔸f E)ˣ) (s : ℕ) (h : Gf E (X ⊕ Unit)) :
+    Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) :=
+  if Odd s then
+    scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
+  else h.val.val - 1
+
 lemma Grading.exists_inclXFin_sub_one_eq {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u) :
     ∃ R : Matrix (X ⊕ Unit) ι (𝔸f E), IsIntMatrix (Ô E) R ∧ ∀ h : Gf E (X ⊕ Unit),
-      (Y.inclXFin h).val.val - 1 = Rᴴ * ((if Odd s then
-        scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-        else h.val.val - 1) * R) := by
+      (Y.inclXFin h).val.val - 1 = Rᴴ * (Y.scaledDiffMatrix π s h * R) := by
   -- In rational coordinates the element acts as `h` on `X ⊕ Unit` and as `1` on the string, so its
   -- matrix is `1 + Aᴴ (h - 1) A`, with `A` the rows of `V.xFin = gradedLatticeBasis · k` indexed by
   -- `X ⊕ Unit`. These are the rows `R` of `k`, the last divided by `star π` when `s` is odd.
@@ -106,9 +112,7 @@ lemma Grading.inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {u : unitary (𝔸
     Y.inclXFin h ∈ stdLevel E ι := by
   obtain ⟨R, R_int, h_eq⟩ := Y.exists_inclXFin_sub_one_eq hL
   rw [mem_stdLevel, sub_eq_iff_eq_add.mp (h_eq h)]
-  suffices M_int : IsIntMatrix (Ô E) (if Odd s then
-      scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-      else h.val.val - 1) from
+  suffices M_int : IsIntMatrix (Ô E) (Y.scaledDiffMatrix π s h) from
     (R_int.conjTranspose.mul (M_int.mul R_int)).add .one
   -- At every place `π` or its conjugate is a unit.
   have h_unit (w : FinPlace E) : Valued.v (π.val w) = 1 ∨ Valued.v (π.val (star w)) = 1 := by
@@ -148,9 +152,7 @@ lemma Grading.inclXFin_mem_levelOf {P : Finset (FinPlace E)} {u : unitary (𝔸f
   refine mem_levelOf_bot.mpr ⟨Y.inclXFin_mem_stdLevel hL hπ h_cong, fun i b c ↦ ?_⟩
   obtain ⟨-, h_small⟩ := mem_levelOf_bot.mp h_level
   rw [h_eq h]
-  set M : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) := if Odd s then
-    scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-    else h.val.val - 1 with hM
+  set M : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) := Y.scaledDiffMatrix π s h with hM
   have M_small (x x' : X ⊕ Unit) : Valued.v (evalAt (w i) (M x x')) < 1 := by
     rw [hM]
     split
