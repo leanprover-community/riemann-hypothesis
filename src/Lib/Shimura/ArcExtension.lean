@@ -475,7 +475,8 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
     refine h_ne ?_
     wlog ha : LandsIn ((ζ ≫ p ≫ π.left) ≫ (translation (u.expMap z₀)).left) (N.opens a)
     · exact LineBundle.H0.val_eq_zero_of_not_landsIn (r j : N.H0 O) a _ _ ha
-    -- `T` is the translation by `s' z₀`; `T ≫ ν = ν` because `n • z₀` lies in the lattice.
+    -- Translate by `T = (translation (s' z₀)).left`; `T ≫ ν = ν` holds since
+    -- `n • z₀ ∈ u.lattice`.
     obtain ⟨h_tors, -⟩ := h_tors_lift z₀ hz₀
     let T : A'.left ⟶ A'.left := (translation (s' z₀)).left
     have hTν : T ≫ ν = ν := by
