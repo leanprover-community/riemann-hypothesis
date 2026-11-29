@@ -107,11 +107,16 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω)
       _ = c * (‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖) *
             ‖(t.1 w : Matrix n n ℂ)‖ := by ring
       _ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ := by gcongr
+  have h_prod_bound :
+      ∏ w : InfinitePlace E, ‖Φ w (c * z)‖ ≤
+        (∏ _w : InfinitePlace E, (c : ℝ) * δ) *
+          ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_le_prod₀ (fun w _ ↦ norm_nonneg _) fun w _ ↦ by
+      simpa only [mul_assoc] using h_place w
   calc 1 ≤ ∏ w : InfinitePlace E, ‖Φ w (c * z)‖ :=
         one_le_prod_norm_Φ h_int (mul_ne_zero (Nat.cast_ne_zero.2 hc) h_ne)
-    _ ≤ ∏ w : InfinitePlace E, c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
-        Finset.prod_le_prod₀ (fun w _ ↦ norm_nonneg _) fun w _ ↦ h_place w
-    _ = (c * δ) ^ Core.numInfPlaces E * ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+    _ ≤ (c * δ) ^ Core.numInfPlaces E * ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
+        simpa only [Finset.prod_const, Finset.card_univ] using h_prod_bound
 
 end New.Space
