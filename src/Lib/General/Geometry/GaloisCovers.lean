@@ -322,6 +322,16 @@ lemma ReducedClosure.hom_ext (C : ReducedClosure F) {T : Over S} {f g : T ⟶ C.
     (h : ∀ j : J, f ≫ C.proj j = g ≫ C.proj j) : f = g :=
   (mono_of_mono_left C.incl).right_cancellation f g (Pi.hom_ext _ _ h)
 
+/-- At each index `a : A`, composing `C.point (σ a)` with `C.incl` equals composing
+`C'.point a` with `Pi.lift f` when `C'.point a ≫ f j = F j (σ a)` for all `j`. -/
+private lemma point_comp_incl_eq_point_comp_piLift (C : ReducedClosure F)
+    {J' : Type} [Finite J'] {Z' : J' → Over S}
+    {F' : (j : J') → A → (Over.mk b ⟶ Z' j)} {C' : ReducedClosure F'}
+    (σ : A → A) (f : (j : J) → (C'.scheme ⟶ Z j))
+    (h : ∀ (a : A) (j : J), C'.point a ≫ f j = F j (σ a)) (a : A) :
+    C.point (σ a) ≫ C.incl = C'.point a ≫ Pi.lift f :=
+  (C.point_incl (σ a)).trans (Pi.hom_ext _ _ fun j ↦ by simp [h])
+
 /-- Let `C` and `C'` be reduced closures (reduced closed subschemes of `∏ᶜ Z` and `∏ᶜ Z'` over `S`
 with dense complex points) of families `F` and `F'` of complex points indexed by the
 same set `A`. Maps `f j` from `C'` to the factors `Z j` that send the point `a` of `C'` to
@@ -337,7 +347,7 @@ lemma ReducedClosure.exists_lift (C : ReducedClosure F) {J' : Type} [Finite J'] 
   -- The map `Pi.lift f` sends the dense points of the reduced scheme `C'.scheme` into the closed
   -- subscheme `C.scheme`, so it factors through it.
   have h_pt (a : A) : C.point (σ a) ≫ C.incl = C'.point a ≫ Pi.lift f :=
-    (C.point_incl (σ a)).trans (Pi.hom_ext _ _ fun j ↦ by simp [h])
+    point_comp_incl_eq_point_comp_piLift C σ f h a
   obtain ⟨g, hg⟩ := exists_lift_of_dense_preimage C.incl.left (Pi.lift f).left <|
     C'.isSeparatingFamily.2.mono <| range_subset_iff.2 fun a ↦
       ⟨(C.point (σ a)).left (IsLocalRing.closedPoint ℂ),
