@@ -242,6 +242,8 @@ instance [IsCMField E] : IsStarStable (Ô E) := ⟨star_mem_Ô⟩
 `x` and component `1` at the infinite places. -/
 noncomputable def finIdeleAbs : (𝔸f E)ˣ →* ℝ := ideleAbs.comp finIdeleIncl
 
+/-- Express `finIdeleAbs x` as the finitary product over finite places `w`
+of `‖x.val w‖`. -/
 lemma finIdeleAbs_apply (x : (𝔸f E)ˣ) : finIdeleAbs x = ∏ᶠ w : FinPlace E, ‖x.val w‖ := by
   simp [finIdeleAbs, ideleAbs_apply]
 
@@ -254,6 +256,7 @@ lemma finIdeleAbs_principalIdele (x : Eˣ) :
   rw [← prod_eq_inv_abs_norm x.ne_zero, ← finprod_norm_algebraMap_apply, finIdeleAbs_apply]
   rfl
 
+/-- The finite idele modulus `finIdeleAbs (locIdele w x)` equals `‖x.val‖`. -/
 @[simp]
 lemma finIdeleAbs_locIdele (x : (LocField w)ˣ) : finIdeleAbs (locIdele w x) = ‖x.val‖ := by
   simp +contextual [finIdeleAbs_apply, finprod_eq_single _ w]
