@@ -169,6 +169,7 @@ lemma taylorVia_theta_eq_expSubst : taylorVia ιₚ C.θ = expSubst (-C.negLogTh
   rw [negLogTheta, neg_neg]
   exact (subst_exp_logOf C.constantCoeff_taylorVia_theta).symm
 
+/-- The derivative of `taylorVia ιₚ C.θ` equals `-(taylorVia ιₚ C.θ * d⁄dX C.negLogTheta)`. -/
 lemma derivative_taylorVia_theta :
     d⁄dX (taylorVia ιₚ C.θ) = -(taylorVia ιₚ C.θ * d⁄dX C.negLogTheta) := by
   rw [negLogTheta, map_neg, mul_neg, neg_neg,
