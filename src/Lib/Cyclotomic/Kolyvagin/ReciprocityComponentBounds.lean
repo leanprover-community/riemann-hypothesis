@@ -425,6 +425,26 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Extend the `i`-th coordinate functional `μ ∘ b.coord i` from `O ∙ κ τ` to `M` and
+choose a Hilbert-90 coboundary element `r i` for `L i ∘ κ` over `ℚ(μ_{N l})`. -/
+private lemma exists_coboundary_of_coord_extend
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M} {τ : Gal(Ω/ℚ)} [Module (ZMod l) (O ∙ κ τ)]
+    (hκ : κ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) M
+      (inertiaOff N l T)) (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    (μ : ZMod l →+ DiscreteUnits Ω)
+    (b : Module.Basis (Fin (Module.finrank (ZMod l) (O ∙ κ τ))) (ZMod l) (O ∙ κ τ))
+    (i : Fin (Module.finrank (ZMod l) (O ∙ κ τ))) :
+    ∃ L : M →+ DiscreteUnits Ω, (∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i)) ∧
+      ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l),
+        L (κ g) = galUnitsRep g r - r := by
+  have h_ext : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
+    simpa [DFunLike.ext_iff] using
+      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+  obtain ⟨L, hL⟩ := h_ext
+  obtain ⟨r, hr⟩ := exists_apply_eq_galUnitsRep_sub hκ hκ_tors L
+  exact ⟨L, hL, r, hr⟩
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -461,15 +481,10 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   obtain ⟨π, hπ⟩ := (ofNeZero (q : Ω) (NeZero.ne _)).exists_nsmul (NeZero.ne l)
   obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
     (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
-  -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
-  have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using
-      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
-  choose L hL using extend
-  have kummer i :
-      ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
-    exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
-  choose r hr using kummer
+  obtain ⟨L, hL, r, hr⟩ : ∀ i, ∃ L : M →+ DiscreteUnits Ω,
+      (∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i)) ∧ ∃ r : DiscreteUnits Ω,
+        ∀ g : cycloGalGroup (N * l), L (κ g) = galUnitsRep g r - r := fun i ↦
+    exists_coboundary_of_coord_extend hκ hκ_tors μ b i
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
       (∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = m u) ∧
       (∑ u, m u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ = 0 := by
