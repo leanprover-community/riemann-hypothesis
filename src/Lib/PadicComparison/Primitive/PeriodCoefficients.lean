@@ -164,6 +164,92 @@ lemma exists_comp_eq_tau_smul_id {p : ℕ} [ThePrime p] (S : Type*) [CommRing S]
     ext
     simp [Algebra.algebraMap_eq_smul_one]
 
+/-- Rearrange `(S ⊗[Ainf] MaxIdealFlat) ⊗[Ainf] b` to
+`b ⊗[OFlat] ((OFlat ⊗[Ainf] S) ⊗[OFlat] MaxIdealFlat)`. -/
+private def rearrangeAlmostCoeff {p : ℕ} [ThePrime p] (S : Type) [CommRing S] [Algebra Ainf S]
+    (b : CommAlg OFlat) :
+    S ⊗[Ainf] MaxIdealFlat ⊗[Ainf] b ≃ₗ[Ainf]
+      b ⊗[OFlat] (OFlat ⊗[Ainf] S ⊗[OFlat] MaxIdealFlat) :=
+  have : TensorProduct.CompatibleSMul Ainf OFlat (OFlat ⊗[Ainf] S) MaxIdealFlat :=
+    CompatibleSMul.of_algebraMap_surjective (OFlat ⊗[Ainf] S) MaxIdealFlat
+      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat).left.left
+  TensorProduct.comm Ainf (S ⊗[Ainf] MaxIdealFlat) b ≪≫ₗ
+    LinearEquiv.restrictScalars Ainf
+      ((cancelBaseChange Ainf OFlat OFlat b (S ⊗[Ainf] MaxIdealFlat)).symm ≪≫ₗ .lTensor b
+        ((assoc Ainf Ainf OFlat OFlat S MaxIdealFlat).symm ≪≫ₗ
+          equivOfCompatibleSMul OFlat Ainf OFlat (OFlat ⊗[Ainf] S) MaxIdealFlat))
+
+/-- Reduction map `(S ⊗ W(𝔪)) ⊗ W(b) → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` obtained by taking zeroth Witt
+coordinates, applying `c : W(𝔪) → 𝔪`, and rearranging the tensor factors. -/
+private def wittOfMaxIdealRed {p : ℕ} [ThePrime p] (S : Type) [CommRing S] [Algebra Ainf S]
+    (c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat) (b : CommAlg OFlat) :
+    (asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)).obj b →+
+      (almostCoeff (OFlat ⊗[Ainf] S)).obj b :=
+  ((rearrangeAlmostCoeff S b).toLinearMap ∘ₗ (c.lTensor S).rTensor b ∘ₗ
+    (wittConstCoeff b).lTensor _).toAddMonoidHom
+
+/-- For a perfect `O♭`-algebra `b` and a reduction `c : W(𝔪) → 𝔪` modulo `p`, `wittOfMaxIdealRed`
+is a reduction modulo `p`. -/
+private lemma isReductionMod_wittOfMaxIdealRed {p : ℕ} [ThePrime p] (S : Type) [CommRing S]
+    [Algebra Ainf S] {c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat} (hc : IsReductionMod p c)
+    (b : CommAlg OFlat) [PerfectRing b p] :
+    IsReductionMod p (wittOfMaxIdealRed S c b) := by
+  have h_bij : Bijective ((rearrangeAlmostCoeff S b).toLinearMap ∘ₗ (c.lTensor S).rTensor b) :=
+    (rearrangeAlmostCoeff S b).bijective.comp
+      ((hc.lTensor _).bijective_rTensor _ (by simp [natCast_eq_zero_of_algebra_oFlat]))
+  have h_mod : IsReductionMod p ((wittConstCoeff b).lTensor (S ⊗[Ainf] wittOfMaxIdeal)) :=
+    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left.lTensor _
+  exact ⟨h_bij.surjective.comp h_mod.left,
+    fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
+
+/-- Natural reduction map from the `p`-adic completion of `(S ⊗ W(𝔪)) ⊗ W(b)` to
+`almostCoeff (OFlat ⊗[Ainf] S)` induced by `wittOfMaxIdealRed`. -/
+private def completionWittOfMaxIdealRed {p : ℕ} [ThePrime p] (S : Type) [CommRing S]
+    [Algebra Ainf S] (c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat) :
+    ((asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙
+        moduleCompletion S p) ⋙ forget₂ _ Ab ⟶
+      almostCoeff (OFlat ⊗[Ainf] S) ⋙ forget₂ _ Ab where
+  app b := ofHom <| (QuotientAddGroup.lift _ (wittOfMaxIdealRed S c b) fun x hx ↦ by
+      -- A multiple of `p` goes to `p` times an element of an `O♭`-module, where `p = 0`.
+      obtain ⟨y, rfl⟩ : ∃ y, p ^ 1 • y = x := nsmulRange.mem_span_pow_smul_top_iff.mp hx
+      simp [natCast_eq_zero_of_algebra_oFlat, ← Nat.cast_smul_eq_nsmul OFlat]).comp
+    (AdicCompletion.eval _ _ 1).toAddMonoidHom
+  naturality b b' f := by
+    have h_nat : (wittOfMaxIdealRed S c b').comp
+        (((asModules (wittFunctor (k := OFlat)) ⋙
+          tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)).map f).hom.toAddMonoidHom) =
+        ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp
+          (wittOfMaxIdealRed S c b) :=
+      tmul_ext fun _ _ ↦ rfl
+    exact ConcreteCategory.coe_ext (map_ext _ fun x ↦ DFunLike.congr_fun h_nat (x 1))
+
+/-- For a perfect `O♭`-algebra `b` and a reduction `c : W(𝔪) → 𝔪` modulo `p`,
+`completionWittOfMaxIdealRed` is a reduction modulo `p`. -/
+private lemma isReductionMod_completionWittOfMaxIdealRed {p : ℕ} [ThePrime p] (S : Type)
+    [CommRing S] [Algebra Ainf S] {c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat}
+    (hc : IsReductionMod p c) (b : CommAlg OFlat) [PerfectRing b p] :
+    IsReductionMod p fun y ↦ (completionWittOfMaxIdealRed S c).app b y := by
+  let P : CommAlg OFlat ⥤ ModuleCat S :=
+    asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
+  have h_fg : (Ideal.span {(p : S)}).FG := fg_span_singleton _
+  refine ⟨.of_comp (g := of _ _) (isReductionMod_wittOfMaxIdealRed S hc b).left,
+    fun y : AdicCompletion (Ideal.span {(p : S)}) (P.obj b) ↦ ?_⟩
+  obtain ⟨x, hx⟩ : ∃ x : P.obj b,
+      (Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b))).mkQ x = y.val 1 :=
+    mkQ_surjective _ (y.val 1)
+  -- `redCompl y = red x`, and `x ∈ p P b` if and only if `y` vanishes modulo `p`.
+  have hxy : (completionWittOfMaxIdealRed S c).app b y = wittOfMaxIdealRed S c b x :=
+    congrArg (Quot.lift _ _) hx.symm
+  have h_ker : y ∈ (AdicCompletion.eval (Ideal.span {(p : S)}) (P.obj b) 1).ker ↔
+      y ∈ nsmulRange p _ := by
+    rw [← pow_smul_top_eq_ker_eval h_fg, nsmulRange.mem_span_pow_smul_top_iff, pow_one]
+  have h_rep_zero : y.val 1 = 0 ↔ x ∈ nsmulRange p _ := by
+    rw [← hx, mkQ_apply, Submodule.Quotient.mk_eq_zero, nsmulRange.mem_span_pow_smul_top_iff,
+      pow_one]
+  change (completionWittOfMaxIdealRed S c).app b y = 0 ↔ ∃ z, p • z = y
+  rw [hxy, (isReductionMod_wittOfMaxIdealRed S hc b).right x]
+  exact h_rep_zero.symm.trans h_ker
+
 /-- The completed step of `CoeffCompBijective.periodAlg_of_almostCoeff`. Let `ψ`, `ψ'` be functors
 to `O♭`-algebras with perfect values on which `pFlat` is regular, compared by `β` along `φ`, and let
 `S` be a `p`-torsion-free `A_inf`-algebra; `α : N' ⟶ φ ⋙ N` compares `N` and `N'`, the functors on
@@ -179,9 +265,8 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
     (h_red : CoeffCompBijective β α (almostCoeff (OFlat ⊗[Ainf] S))) :
     CoeffCompBijective β α ((asModules (wittFunctor (k := OFlat)) ⋙
       tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙ moduleCompletion S p) := by
-  -- Put `P b = (S ⊗ W(𝔪)) ⊗ W(b)`. The zeroth coordinates give a natural map
-  -- `red b : P b → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` that kills `p` and is reduction modulo `p` for perfect `b`.
-  -- It induces `redCompl` on the completion of `P`, to which the adic step lifts `h_red`.
+  -- `completionWittOfMaxIdealRed S c` induces a reduction modulo `p` on the completion of
+  -- `P b = (S ⊗ W(𝔪)) ⊗ W(b)`, to which the adic step lifts `h_red`.
   obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
     (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
       isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
@@ -190,64 +275,8 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
   let P : CommAlg OFlat ⥤ ModuleCat S :=
     asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
   let Q : ModuleCat S ⥤ ModuleCat S := moduleCompletion S p
-  -- `red b` takes zeroth coordinates, applies `c`, then rearranges the factors.
-  have h_smul : TensorProduct.CompatibleSMul Ainf OFlat (OFlat ⊗[Ainf] S) MaxIdealFlat :=
-    CompatibleSMul.of_algebraMap_surjective (OFlat ⊗[Ainf] S) MaxIdealFlat h_modW.left
-  let rearrange (b : CommAlg OFlat) : S ⊗[Ainf] MaxIdealFlat ⊗[Ainf] b ≃ₗ[Ainf]
-      b ⊗[OFlat] (OFlat ⊗[Ainf] S ⊗[OFlat] MaxIdealFlat) :=
-    TensorProduct.comm Ainf (S ⊗[Ainf] MaxIdealFlat) b ≪≫ₗ
-      LinearEquiv.restrictScalars Ainf
-        ((cancelBaseChange Ainf OFlat OFlat b (S ⊗[Ainf] MaxIdealFlat)).symm ≪≫ₗ .lTensor b
-          ((assoc Ainf Ainf OFlat OFlat S MaxIdealFlat).symm ≪≫ₗ
-            equivOfCompatibleSMul OFlat Ainf OFlat (OFlat ⊗[Ainf] S) MaxIdealFlat))
-  let red (b : CommAlg OFlat) : P.obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b :=
-    ((rearrange b).toLinearMap ∘ₗ (c.lTensor S).rTensor b ∘ₗ
-      (wittConstCoeff b).lTensor _).toAddMonoidHom
-  have h_red_zero (b : CommAlg OFlat) :
-      ∀ x ∈ Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b)), red b x = 0 := by
-    -- A multiple of `p` goes to `p` times an element of an `O♭`-module, where `p = 0`.
-    intro x hx
-    obtain ⟨y, rfl⟩ : ∃ y : P.obj b, p ^ 1 • y = x := nsmulRange.mem_span_pow_smul_top_iff.mp hx
-    simp [natCast_eq_zero_of_algebra_oFlat, ← Nat.cast_smul_eq_nsmul OFlat]
-  have h_red_nat {b b' : CommAlg OFlat} (f : b ⟶ b') :
-      (red b').comp (P.map f).hom.toAddMonoidHom =
-        ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b) :=
-    tmul_ext fun _ _ ↦ rfl
-  -- For perfect `b`, `red b` is reduction modulo `p`: so is `wittConstCoeff b`, and `c` becomes
-  -- bijective after tensoring with `b`, which `p` kills.
-  have h_red_mod (b : CommAlg OFlat) [PerfectRing b p] : IsReductionMod p (red b) := by
-    have h_bij : Bijective ((rearrange b).toLinearMap ∘ₗ (c.lTensor S).rTensor b) :=
-      (rearrange b).bijective.comp
-        ((hc.lTensor _).bijective_rTensor _ (by simp [natCast_eq_zero_of_algebra_oFlat]))
-    have h_mod : IsReductionMod p ((wittConstCoeff b).lTensor (S ⊗[Ainf] wittOfMaxIdeal)) :=
-      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left.lTensor _
-    exact ⟨h_bij.surjective.comp h_mod.left,
-      fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
-  -- As `red b` kills `p P b`, it induces a natural map on the completion, via `P b / p`.
-  let redCompl : (P ⋙ Q) ⋙ forget₂ _ Ab ⟶ almostCoeff (OFlat ⊗[Ainf] S) ⋙ forget₂ _ Ab :=
-    { app b := ofHom <| (QuotientAddGroup.lift _ (red b) (h_red_zero b)).comp
-        (AdicCompletion.eval _ _ 1).toAddMonoidHom
-      naturality _ _ f :=
-        ConcreteCategory.coe_ext (map_ext _ fun x ↦ DFunLike.congr_fun (h_red_nat f) (x 1)) }
+  let redCompl := completionWittOfMaxIdealRed S c
   have h_fg : (Ideal.span {(p : S)}).FG := fg_span_singleton _
-  have h_compl_mod (b : CommAlg OFlat) [PerfectRing b p] :
-      IsReductionMod p fun y : (P ⋙ Q).obj b ↦ redCompl.app b y := by
-    refine ⟨.of_comp (g := of _ _) (h_red_mod b).left,
-      fun y : AdicCompletion (Ideal.span {(p : S)}) (P.obj b) ↦ ?_⟩
-    obtain ⟨x, hx⟩ : ∃ x : P.obj b,
-        (Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b))).mkQ x = y.val 1 :=
-      mkQ_surjective _ (y.val 1)
-    -- `redCompl y = red x`, and `x ∈ p P b` if and only if `y` vanishes modulo `p`.
-    have hxy : redCompl.app b y = red b x := congrArg (Quot.lift _ _) hx.symm
-    have h_ker : y ∈ (AdicCompletion.eval (Ideal.span {(p : S)}) (P.obj b) 1).ker ↔
-        y ∈ nsmulRange p _ := by
-      rw [← pow_smul_top_eq_ker_eval h_fg, nsmulRange.mem_span_pow_smul_top_iff, pow_one]
-    have h_rep_zero : y.val 1 = 0 ↔ x ∈ nsmulRange p _ := by
-      rw [← hx, mkQ_apply, Submodule.Quotient.mk_eq_zero, nsmulRange.mem_span_pow_smul_top_iff,
-        pow_one]
-    change redCompl.app b y = 0 ↔ ∃ z, p • z = y
-    rw [hxy, (h_red_mod b).right x]
-    exact h_rep_zero.symm.trans h_ker
   -- So on values with `IsPerfectTorsionFree` the sequence of `p` and `redCompl` is short exact.
   have h_exact {D : Type 1} [Category D] {χ : D ⥤ CommAlg OFlat}
       (hχ : ∀ A : D, IsPerfectTorsionFree (χ.obj A)) :
@@ -259,7 +288,7 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
       isSMulRegular_tensor_of_flat_mod c h_modW hc
         (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg
     exact ⟨Adic.isSMulRegular_completion (isSMulRegular_tensor_witt h_reg_tensor (hχ A)),
-      h_compl_mod _⟩
+      isReductionMod_completionWittOfMaxIdealRed S hc _⟩
   -- A comparison of derived complete cohomology groups is bijective if it is so modulo `p`.
   have h_dc {D : Type 1} [Category D] (χ : D ⥤ CommAlg OFlat) (L : AbFunctor D) (n : ℕ) :
       IsDerivedComplete (p : S) (H L (moduleCoeff (χ ⋙ P ⋙ Q)) n) :=
