@@ -86,6 +86,15 @@ a coordinate, `daggerForms u j x` is the image under `ιₚ` of the complex conj
 with `Φ_v : E → ℂ` the embedding that the CM type chooses at `v`. If the finite adelic vector
 `α⁻¹ y` (`finiteImage (u j)`) is integral at all places above `p` (`integralAfter 1`), then the
 product of `ιₚ periodFactor` and this coefficient has norm at most one. -/
+/-- `daggerForms u j x` equals `weightEmbedding ιₚ x.1 (u j x.2)` along the
+`p`-adic weight embedding chosen at `x.1`. -/
+private lemma daggerForms_eq_weightEmbedding {P : Parameters} {s : ℕ} {n : Type}
+    {p : ℕ} [Fact p.Prime] [PadicPlace p] {J : Type} (u : J → n → P.E s) (j : J)
+    (x : NumberField.InfinitePlace (P.E s) × n) :
+    daggerForms u j x = weightEmbedding (P := P) (s := s) p x.1 (u j x.2) := by
+  rw [daggerForms, dagger, RingHom.comp_apply, RingHom.comp_apply, starRingEnd_apply,
+    starRingEnd_apply, map_star_complex]
+
 lemma norm_periodFactor_mul_daggerForms_le_one {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {J : Type} {u : J → n → P.E s} {j : J}
     (h_integral :
@@ -102,9 +111,7 @@ lemma norm_periodFactor_mul_daggerForms_le_one {P : Parameters} {s : ℕ} {n : T
     exact (norm_adeleExtension_le_one_iff σ).2 h_val
   have h_image : finiteImage (u j) x.2 =
       ((P.α s)⁻¹).val * algebraMap (P.E s) (𝔸f (P.E s)) (u j x.2) := rfl
-  have h_form : daggerForms u j x = σ (u j x.2) := by
-    rw [daggerForms, dagger, RingHom.comp_apply, RingHom.comp_apply, starRingEnd_apply,
-      starRingEnd_apply, map_star_complex]
+  have h_form : daggerForms u j x = σ (u j x.2) := daggerForms_eq_weightEmbedding u j x
   rw [h_image, map_mul, norm_mul, map_units_inv, norm_inv, adeleExtension_algebraMap] at h_int
   rwa [norm_mul, norm_iota_periodFactor x.1, h_form]
 
