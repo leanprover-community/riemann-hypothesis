@@ -235,9 +235,8 @@ lemma norm_taylorCoeff_transform_sub_le_of_lipschitz (hR : Measurable R)
   -- Center the integrand before applying the Lipschitz bound.
   have hcent := integral_add hsub (integrable_const (R u))
   simp only [sub_add_cancel, integral_const, probReal_univ, one_smul] at hcent
-  rw [taylorCoeff_transform_eq_integral_gammaMeasure hR R_le Φ_eq hH k, ← ofReal_sub, norm_real]
-  change ‖(∫ v, R v ∂P) - R u‖ ≤ _
-  rw [sub_eq_of_eq_add hcent]
+  rw [taylorCoeff_transform_eq_integral_gammaMeasure hR R_le Φ_eq hH k, ← ofReal_sub,
+    norm_real, sub_eq_of_eq_add hcent]
   calc ‖∫ v, R v - R u ∂P‖ ≤ ∫ v, L * |v - u| ∂P := norm_integral_le_of_norm_le habs hbound
     _ ≤ L * (u / √(k + 1)) := by
       rw [integral_const_mul]
