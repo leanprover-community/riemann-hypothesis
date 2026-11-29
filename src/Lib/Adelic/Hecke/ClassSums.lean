@@ -239,6 +239,7 @@ lemma classSum_pos [HasFiniteType Γ K] [PartialOrder W] [IsOrderedAddMonoid W]
   exact sum_pos' (fun q _ ↦ smul_nonneg (h_weight q).le (h_nonneg _))
     ⟨c, mem_univ c, smul_pos (h_weight c) hc⟩
 
+/-- The class sum of the constant function `1` is strictly positive. -/
 lemma classSum_one_pos [HasFiniteType Γ K] : (0 : ℝ) < classSum Γ K 1 :=
   classSum_pos (fun _ ↦ zero_le_one) (c := mk Γ K 1) zero_lt_one
 
@@ -767,6 +768,7 @@ lemma classSum_comm (f : G → G' → W) :
       classSum Γ' K' fun g' : G' ↦ classSum Γ K fun g : G ↦ f g g' := by
   simpa only [classSum, finsum_eq_sum_of_fintype, smul_sum, smul_smul, mul_comm] using sum_comm
 
+/-- Left multiplication by `a` distributes over `classSum Γ K f`. -/
 lemma mul_classSum (a : A) (f : G → A) :
     a * classSum Γ K f = classSum Γ K fun g : G ↦ a * f g := by
   simp only [classSum, finsum_eq_sum_of_fintype, mul_sum, mul_smul_comm]
