@@ -67,7 +67,7 @@ lemma Grading.exists_inclXFin_sub_one_eq {u : unitary (𝔸f E)} (hL : Y.SpansLa
   refine ⟨R, fun x ↦ hk.isIntMatrix _, fun h ↦ ?_⟩
   have h_conj : (Y.inclXFin h).val.val - 1 =
       V.xFin⁻¹ * (V.ratCoordMatrixFin (Y.inclXFin h) - 1) * V.xFin := by
-    simp [ratCoordMatrixFin, sub_mul, mul_sub, mul_assoc]
+    simp [ratCoordMatrixFin, mul_sub, sub_mul, mul_assoc]
   set D : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) :=
     if Odd s then scaleAt (star π⁻¹.val) (Sum.inr ()) else 1 with hD
   -- The Gram matrix times `(h ⊕ 1) - 1` lives on the block `X ⊕ Unit`, where it is `h - 1`.
@@ -114,9 +114,10 @@ lemma Grading.inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {u : unitary (𝔸
   have h_unit (w : FinPlace E) : Valued.v (π.val w) = 1 ∨ Valued.v (π.val (star w)) = 1 := by
     by_cases hw : w ∈ P <;> simp [hπ.v_apply, hw, hπ.star_notMem w]
   -- For odd `s`, as `h` is unitary, the congruence on its last row absorbs both divisions.
+  rcases h_cong with ⟨h_int, h_last⟩
   split
-  · exact isIntMatrix_scaleAt_mul_sub_one_mul_scaleAt π (Sum.inr ()) h_unit h_cong
-  · exact h_cong.1.isIntMatrix.sub .one
+  · exact isIntMatrix_scaleAt_mul_sub_one_mul_scaleAt π (Sum.inr ()) h_unit ⟨h_int, h_last⟩
+  · exact h_int.isIntMatrix.sub .one
 
 omit [CMType E] in
 /-- An element of the finite adelic unitary group lies in `levelOf w ⊥`, the integral elements whose
