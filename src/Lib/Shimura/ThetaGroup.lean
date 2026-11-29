@@ -405,15 +405,14 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 /-- If a map `T : H⁰(N') → H⁰(N)` sends `coordSection hN' 0` to `a • coordSection hN 0`
 and `U s` acts on `coordSection hN t` by `c s t • coordSection hN (s + t)`, then
 `h_intertwine` implies `T (coordSection hN' s) = a • coordSection hN s` for every `s`. -/
-private lemma coordSection_lift_eq_smul_of_zero {ι : Type*} [DecidableEq ι]
-    {hL : N.IsLinearSystem} {A' : Over (Spec (CommRingCat.of R))}
-    {N' : LineBundle A'.left ι} {hN' : N'.IsLinearSystem}
+private lemma coordSection_lift_eq_smul_of_zero
+    {A' : Over (Spec (CommRingCat.of R))} {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem}
     {U : H → Module.End R (N.H0 R)}
-    (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
+    (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
     {T : ↥(N'.H0 R) → ↥(N.H0 R)}
     (h_intertwine : ∀ s : H, T (coordSection hN' s) = U s (T (coordSection hN' 0)))
-    {a : R} (ha : a • coordSection hL 0 = T (coordSection hN' 0)) (s : H) :
-    T (coordSection hN' s) = a • coordSection hL s := by
+    {a : R} (ha : a • coordSection hN 0 = T (coordSection hN' 0)) (s : H) :
+    T (coordSection hN' s) = a • coordSection hN s := by
   simpa [← ha, hU] using h_intertwine s
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
