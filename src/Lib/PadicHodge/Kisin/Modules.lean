@@ -266,7 +266,7 @@ def valueFieldPoints (Q : Submodule Ainf L.Ambient) : Submodule k.S L.Ambient wh
     obtain ⟨hx_mem, hx_val⟩ := hx
     refine ⟨smul_mem _ _ hx_mem, fun μ hμ ↦ ?_⟩
     -- `μ (s • x)` is the product of the image of `s` and `μ x`, both in `valueField 0`
-    simpa [phiInvToBdR, smul_def', IsScalarTower.algebraMap_apply k.S Ainf BdR] using
+    simpa [phiInvToBdR, smul_def' (R := k.S), IsScalarTower.algebraMap_apply k.S Ainf BdR] using
       mul_mem (phiInvToBdR_mem_valueField s) (hx_val μ hμ)
 
 /-- The Kisin module of L: the S-module of the x in `New.Lift.KummerChart.JumpLattice.kisinAinf` on
@@ -338,7 +338,7 @@ def jumpBound : ℕ :=
 B_dR. -/
 def valueAt (μ : L.Functional) : L.Ambient →ₛₗ[phiInvToBdR a] BdR where
   toAddHom := μ.toAddHom.comp (semilinearAct (φ ^ a)⁻¹).toAddHom
-  map_smul' := by simp [phiInvToBdR, smul_def']
+  map_smul' := by simp [phiInvToBdR, smul_def' (R := Ainf)]
 
 end JumpLattice
 
@@ -701,7 +701,8 @@ the subgroup `Γ'` of the Kummer chart: `g ∈ Γ'` acts on `tUnit ^ (-u)` by `�
 private lemma leadingSymbol_gal (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
     (t : Rep.of (overZp L.ρ)) (g : k.subgroup) :
     L.leadingSymbol i u μ (L.ρ g t) = (χ g ^ (-u)).val • toGp g • L.leadingSymbol i u μ t :=
-  thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
+  thetaBdR_formsOfTypeCoeff_eq
+      (hz := by simp [leadingSymbol, smul_def' (R := ℤ_[p]), -toRingHom_ofId]) <| by
     have h_inv : μ.val (L.letterProj i (.mk 1 (L.ρ g t))) =
         toGp g.val • μ.val (L.letterProj i (.mk 1 t)) :=
       comp_letterProj_mem_forms μ.property.1 t g
@@ -733,13 +734,14 @@ private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (i : Letter) (u : ℤ)
     have c'_fixed (m) : toGp g.val • algebraMap _ BdR (c' m) = algebraMap _ BdR (c' m) :=
       (BdR.smul_algebraMap_padicAlgCl _ _).trans (congrArg _ (mem_localFieldOf.1 (hc' m) g))
     simp only [LinearMap.sub_apply, LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply,
-      μ.property.1 t, (ν _).property.1 t, smul_sub, smul_sum, smul_def', smul_mul', c'_fixed]
+      μ.property.1 t, (ν _).property.1 t, smul_sub, smul_sum, smul_def' (R := PadicAlgCl p),
+      smul_mul', c'_fixed]
   · -- The leading coefficient of the difference vanishes, so its pole has order at most `u - 1`.
     have lead :
         thetaBdR (L.formsOfTypeCoeff i u μ t - ∑ m, c' m • L.formsOfTypeCoeff i u (ν m) t) = 0 := by
       simpa [leadingSymbol, smul_def' (R := PadicAlgCl p), sub_eq_zero, -toRingHom_ofId] using!
         LinearMap.congr_fun h_sym.symm t
-    simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def', sub_smul, sum_smul] using!
+    simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def' (R := BdRPlus), sub_smul, sum_smul] using!
       mul_mem_hodgeFil (n := -u) (algebraMap_mem_hodgeFil_one_iff.2 lead) (subset_span rfl)
 
 /-- For a lattice with jump sets `L`, a letter `i` and `u : ℤ`, `formsOfType i u` is the set of
