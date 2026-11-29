@@ -72,6 +72,7 @@ variable {n k : Type} [Fintype n] [DecidableEq n] [CommRing k] {ε : Matrix n n 
 variable (ε) in
 /-- The invertible matrices that commute with `ε`: for an idempotent `ε`, the block diagonal group
 of the decomposition into the image and the kernel of `ε`. -/
+/-- Modular character idempotence helper in `CoprimeFactors`. -/
 def blockDiagonalGroup : Subgroup (GL n k) where
   carrier := {h : GL n k | Commute h.val ε}
   one_mem' := Commute.one_left ε
