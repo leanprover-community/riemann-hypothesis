@@ -125,6 +125,14 @@ lemma New.Space.stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fint
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
 `(1 + 2 c³) ^ (4 f r²)` elements, where `c = shortBasisConst E n N = 6 N (f r)²`. -/
+/-- Extract the `false` or `true` matrix component from a class-invariant map on
+`Bool × n × n`. -/
+private lemma invariant_matrix_eq {E n : Type} [Field E] [Fintype n]
+    {f g : Bool × n × n → E} (h_eq : f = g) (b : Bool)
+    (M₁ M₂ : Matrix n n E) (h₁ : ∀ i j, f (b, i, j) = M₁ i j)
+    (h₂ : ∀ i j, g (b, i, j) = M₂ i j) : M₁ = M₂ :=
+  Matrix.ext fun i j ↦ (h₁ i j).symm.trans ((congrFun h_eq (b, i, j)).trans (h₂ i j))
+
 lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
     (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n] :
     Nat.card (StdClasses (stdLevel E n)) ≤
@@ -173,8 +181,11 @@ lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [Ne
     exacts [hG_le, hGX_le]
   have h_invariant_inj : Function.Injective invariant := by
     intro g' g h_eq
-    have hG : (G g').val = G g := Matrix.ext fun i j ↦ congrFun h_eq (false, i, j)
-    have hGX : G g' * X g' = G g * X g := Matrix.ext fun i j ↦ congrFun h_eq (true, i, j)
+    have hG : (G g').val = G g :=
+      invariant_matrix_eq h_eq false (G g').val (G g) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+    have hGX : G g' * X g' = G g * X g :=
+      invariant_matrix_eq h_eq true (G g' * X g') (G g * X g)
+        (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
     have hX : X g' = X g := (G g).mul_right_inj.1 (by rw [← hGX, hG])
     -- `A g' (A g)⁻¹` is the sum of the integral `A g' (A g)⁻¹ - A g' X g` and `A g' X g'`.
     have h_int : IsIntMatrix (Ô E) (A g' * (A g)⁻¹).val := by
