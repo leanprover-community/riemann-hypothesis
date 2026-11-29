@@ -258,6 +258,7 @@ lemma lerayHirsch.devissage :
   aesop
 
 omit [DecidableEq I] in
+/-- `lerayHirsch θ S (.single i x) = .comp (.map Φ x) (θ i).toTotalH`. -/
 /-- The functors `S` at which `θ` is a Leray–Hirsch basis form a closed class
 (`New.Variety.IsClosedClass`): the class contains the zero functors, and along a short exact
 sequence whose subobject is in it, the middle term is in it exactly when the quotient is. -/
