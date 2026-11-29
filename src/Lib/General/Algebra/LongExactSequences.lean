@@ -152,12 +152,15 @@ def BijectiveUpTo (r : ℕ) : Prop :=
 
 variable {f}
 
+/-- `f n` is injective whenever `BijectiveUpTo f r` holds and `2 * n < r`. -/
 lemma BijectiveUpTo.injective (h : BijectiveUpTo f r) (hn : 2 * n < r) : Function.Injective (f n) :=
   (h n).1 hn
 
+/-- `f n` is surjective whenever `BijectiveUpTo f r` holds and `2 * n + 1 < r`. -/
 lemma BijectiveUpTo.surjective (h : BijectiveUpTo f r) (hn : 2 * n + 1 < r) : Surjective (f n) :=
   (h n).2 hn
 
+/-- `AllBijective f` holds if and only if `BijectiveUpTo f r` holds for all `r : ℕ`. -/
 lemma allBijective_iff_forall_bijectiveUpTo : AllBijective f ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   -- for the converse, the first 2n + 2 conditions contain both conditions on f n
   ⟨fun h r n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
@@ -480,6 +483,7 @@ def kerComplex : ShortComplex (AbFunctor C) where
     ext A ⟨x, hx⟩
     exact hx
 
+/-- `kerComplex α` is short exact when every component map `α c` is surjective. -/
 lemma kerComplex_shortExact {α : M ⟶ G} (hα : ∀ c : C, Surjective (α c)) :
     (kerComplex α).ShortExact :=
   (shortExact_of_app (by simp) (by simp [Exact]) hα).2
