@@ -412,8 +412,9 @@ lemma tsum_integral_classTerm_agreeingClasses (hW : Y.IsEquivariant W) (h : G E 
           exact ⟨(smul_mem_agreeingClasses_iff Y' le_sup_left _ agrees).2 (one_mem _),
             ((MulAction.injective _).ne ne_T).trans_eq (T_fixed γ)⟩
     _ = Y.unfoldStep Y' α Φ W h := by
-        simp only [(hasSum_unique _).tsum_eq, default_coe_singleton, classTerm,
-          constTerm_out Y'.gradeOf_stringReversal, unfoldStep, T]
+        simp only [(hasSum_unique _).tsum_eq, default_coe_singleton,
+          classTerm, constTerm_out Y'.gradeOf_stringReversal,
+          unfoldStep, T]
 
 /-- Let `W` be equivariant and `𝒞 = Y.agreeingClasses Y' 0`. The union of the translates of `𝒞` is
 in bijection with the pairs of a left coset `q` of `Y'.ratBessel` in `V'.Γ` and a class `w` of `𝒞`,
