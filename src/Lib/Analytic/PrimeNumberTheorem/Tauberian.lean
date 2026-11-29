@@ -84,7 +84,7 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
     have h_eq : iteratedDeriv k Φ =ᶠ[𝓝 s] fun z : ℂ ↦ ∫ v in Ioi 0, G z v :=
       .mono h_nhds fun z hz ↦ (ih z hz).right
     have h_succ (v : ℝ) : (-v : ℂ) ^ (k + 1) * R v * cexp ((1 - s) * v) = -v * G s v := by
-      simp [G, pow_succ', mul_assoc]
+      simp only [G, pow_succ', mul_assoc, neg_mul]
     simp only [h_succ, iteratedDeriv_succ]
     exact ⟨h_int, (h_deriv.congr_of_eventuallyEq h_eq).deriv⟩
 
