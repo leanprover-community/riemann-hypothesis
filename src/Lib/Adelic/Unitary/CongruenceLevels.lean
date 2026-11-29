@@ -158,6 +158,7 @@ lemma reduceGL_surjective : Surjective (reduceGL (n := n) (w := w)) := fun s ↦
   -- The matrix `g`, read in GL_n(E_w), is integral, and its reduction is by definition that of `g`.
   exact ⟨⟨GeneralLinearGroup.map (LocInt w).subtype g, g, rfl⟩, rfl⟩
 
+/-- When `a ≠ 0`, the image `(a : 𝔸f E)` is a unit in `𝔸f E`. -/
 lemma isUnit_algebraMap_finAdele (ha_ne : a ≠ 0) : IsUnit (a : 𝔸f E) :=
   (RingOfIntegers.coe_ne_zero_iff.2 ha_ne).isUnit.map (algebraMap E (𝔸f E))
 
@@ -233,16 +234,19 @@ lemma Variety.isOpen_congruenceGL_span (ha_ne : a ≠ 0) :
   rw [h_image]
   exact (isUnit_algebraMap_finAdele ha_ne).isOpenMap_smul _ (isOpen_Ô (E := E))
 
+/-- When `a ≠ 0`, the subgroup `principalLevel n a` is open. -/
 lemma isOpen_principalLevel (ha_ne : a ≠ 0) : (principalLevel n a).IsOpen := by
   rw [principalLevel, copy_eq]
   exact (Variety.isOpen_congruenceGL_span ha_ne).preimage_val
 
+/-- The subgroup `principalLevel n a` is contained in `stdLevel E n`. -/
 lemma principalLevel_le_stdLevel : principalLevel n a ≤ stdLevel E n := fun _ hg ↦ hg.1
 
 instance [Fact (a ≠ 0)] : IsLevel (principalLevel n a) where
   le := principalLevel_le_stdLevel
   isOpen := isOpen_principalLevel Fact.out
 
+/-- If `a ∣ b`, then `principalLevel n b` is contained in `principalLevel n a`. -/
 lemma principalLevel_le_of_dvd (hab : a ∣ b) : principalLevel n b ≤ principalLevel n a := by
   obtain ⟨c, rfl⟩ := hab
   refine fun x ⟨hx, h_cong⟩ ↦ ⟨hx, fun i j ↦ ?_⟩
@@ -313,6 +317,7 @@ def levelOf (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (ResField (w
     Subgroup (Gf E n) :=
   (H.comap (reduceFamily w)).map (stdLevel E n).subtype
 
+/-- The subgroup `levelOf w H` is contained in `stdLevel E n`. -/
 lemma levelOf_le_stdLevel : levelOf w H ≤ stdLevel E n := map_subtype_le _
 
 /-- An element of G_f is in `levelOf w H` if and only if it lies in K₀ = `stdLevel E n` and its
@@ -328,6 +333,7 @@ def levelOf.reduction (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (R
   ((reduceFamily w).comp (inclusion levelOf_le_stdLevel)).codRestrict H fun g ↦
     (mem_levelOf.1 g.property).2
 
+/-- `stdLevel E n ⊓ trivialOn n (Set.range w)` is contained in `levelOf w H`. -/
 lemma inf_trivialOn_le_levelOf : stdLevel E n ⊓ trivialOn n (Set.range w) ≤ levelOf w H :=
   -- An element of the left side has component `1` at each `w i`, so it reduces to `1 ∈ H`.
   fun _ ⟨hg, h_trivial⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
@@ -574,6 +580,8 @@ of K₀ supported at the w_i and their conjugates whose reductions modulo the w_
 @[local grind]
 noncomputable def liftResidue : stdLevel E n := (exists_reduceFamily_eq s).choose
 
+/-- The underlying value of `liftResidue s` lies in
+`Gf.supportedOn n (Set.range w)`. -/
 lemma liftResidue_mem_supportedOn : (liftResidue s).val ∈ Gf.supportedOn n (Set.range w) :=
   (exists_reduceFamily_eq s).choose_spec.1
 
