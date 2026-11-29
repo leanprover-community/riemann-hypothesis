@@ -961,8 +961,7 @@ lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E} {hw : star w �
     _ = 0 := by
         rw [inner_adjoint_glue]
         refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' _ ↦ ?_)
-        simp only [classSum, finsum_eq_sum_of_fintype]
-        rw [sum_comm]
+        simp only [classSum, finsum_eq_sum_of_fintype, sum_comm]
         refine Finset.sum_eq_zero fun h _ ↦ ?_
         rw [← smul_sum, h_slice, smul_zero]
 
