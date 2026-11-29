@@ -173,6 +173,7 @@ lemma realConv_typeKernel (h : IsHCParam (n := n) κ e l) {y : G E (1 : n → �
 on the group of the standard space, with `v⁺` the highest vector for `l`. For a function `y` on that
 group, `y♭ = toAlgFormFun κ e l y` is `g ↦ d ∫_{G_∞} y(x, g) ρ(x) v⁺ dx`, with `d` the dimension of
 the Weyl module and `ρ = conjWeylRep`. -/
+/-- Recovery of `ψ` from `ofAlgForm l 1 ψ` via `toAlgFormFun`. -/
 lemma toAlgFormFun_ofAlgForm (h : IsHCParam (n := n) κ e l) (ψ : AlgForm n κ e) :
     toAlgFormFun κ e l (ofAlgForm l 1 ψ) = ψ.val := by
   -- Schur orthogonality at the unit vector `v = highestVector κ l`, one coordinate at a time.
