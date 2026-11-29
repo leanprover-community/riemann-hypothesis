@@ -96,11 +96,13 @@ def unitSphereMass (l : ℕ) (v : D.Φ) : ℝ :=
 def frameMass (v : D.Φ) : ℝ :=
   D.N ^ D.k * ∏ i ∈ Ico D.k D.r, D.unitSphereMass (i + 1) v
 
+/-- The unit sphere mass `D.unitSphereMass l v` is positive. -/
 lemma unitSphereMass_pos (l : ℕ) (v : D.Φ) : 0 < D.unitSphereMass l v := by
   have hϖ : 0 < v (P.deltaE D.towerExp).val := InfinitePlace.pos_iff.mpr D.filling.deltaE_ne_zero
   unfold unitSphereMass
   positivity
 
+/-- The frame mass `D.frameMass v` at the infinite place `v` is positive. -/
 lemma frameMass_pos (v : D.Φ) : 0 < D.frameMass v :=
   mul_pos (pow_pos (mod_cast D.N_prime.pos) _) (prod_pos fun _ _ ↦ D.unitSphereMass_pos _ v)
 
@@ -126,6 +128,8 @@ lemma log_prod_unitSphereMass (i : ℕ) :
   simp (disch := positivity) only [log_div, log_mul, log_rpow, log_pow, Nat.cast_add, Nat.cast_one]
   ring
 
+/-- The product of `D.unitSphereMass l v` over all infinite places `v` is
+positive. -/
 lemma prod_unitSphereMass_pos (l : ℕ) : 0 < ∏ v : D.Φ, D.unitSphereMass l v :=
   prod_pos fun v _ ↦ D.unitSphereMass_pos l v
 
