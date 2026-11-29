@@ -414,6 +414,18 @@ private lemma IsThetaStructure.coordSection_add_of_mem
     rw [h.coordSection_eq_of_mem l hl]
   simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
 
+/-- If `U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0` on `M₀`, scaling by
+`c_s * c_zero` equates `c_s * c_zero • U 1 s (U (-1) 0 y)` with
+`c_s * c_zero • U 1 (s + s) (U (-1) 0 (U 1 s y))`. -/
+private lemma smul_lift_comp_eq_of_relation {R : Type*} [CommRing R] [Module R M₀]
+    {H : Type*} [AddCommGroup H] {U : H → Module.End R M₀}
+    (h_rel : ∀ s : H, U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0)
+    (c_s c_zero : R) (s : H) (y : M₀) :
+    (c_s * c_zero) • U 1 s (U (-1) 0 y) =
+      (c_s * c_zero) • U 1 (s + s) (U (-1) 0 (U 1 s y)) := by
+  rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← h_rel s]
+  rfl
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -501,9 +513,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
     have h_rel_T : (b 1 s * b (-1) 0) • U 1 s (U (-1) 0 (T v)) =
-        (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) := by
-      rw [← mul_apply_eq_comp, ← h_rel s]
-      rfl
+        (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) :=
+      smul_lift_comp_eq_of_relation h_rel (b 1 s) (b (-1) 0) s (T v)
     simpa only [hb, map_smul, smul_smul, mul_comm] using h_rel_T
   have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
     simpa using U_coord 1 s t
