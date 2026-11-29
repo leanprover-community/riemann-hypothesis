@@ -310,15 +310,19 @@ lemma measurePreserving_mulVec (T : Matrix ι ι A) (h_det_norm : star T.det * T
 variable {T b μ}
 
 @[simp]
+/-- Evaluating `P.modulus` at `↑u⁻¹` equals `(P.modulus u)⁻¹`. -/
 lemma modulus_inv (u : Aˣ) : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
   ENNReal.eq_inv_of_mul_eq_one_left (by rw [← map_mul, Units.inv_mul, map_one])
 
 @[simp]
+/-- For any unit `u : Aˣ`, `P.modulus u` is neither zero nor top. -/
 lemma modulus_ne_zero_and_ne_top (u : Aˣ) : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
   isUnit_iff.1 (u.isUnit.map P.modulus)
 
+/-- For any unit `u : Aˣ`, `P.modulus u` is nonzero. -/
 lemma modulus_ne_zero (u : Aˣ) : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
+/-- For any unit `u : Aˣ`, `P.modulus u` is not equal to `∞`. -/
 lemma modulus_ne_top (u : Aˣ) : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
 /-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
@@ -342,6 +346,7 @@ lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
     (u.val • (1 : Matrix ι ι A)) (by simp [u.isUnit.pow])
 
 @[simp]
+/-- Applying `star` to `P.skewUnit⁻¹.val` yields `-P.skewUnit⁻¹.val`. -/
 lemma star_skewUnit_inv : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
   have h_star : star P.skewUnit = -P.skewUnit := Units.ext star_skewUnit
   rw [← coe_star_inv, h_star, _root_.inv_neg, Units.val_neg]
@@ -403,6 +408,8 @@ variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace
   {μ : Measure (ι → A)} {κ : Type} [Fintype κ]
 
 @[fun_prop]
+/-- The map `flatChart T` is measurable on
+`skewAdjoint A × (A × (ι → A)) × skewAdjoint A`. -/
 lemma measurable_flatChart :
     Measurable fun p : skewAdjoint A × (A × (ι → A)) × skewAdjoint A ↦ flatChart T p.1 p.2 := by
   fun_prop [flatChart]
