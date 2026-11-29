@@ -140,8 +140,14 @@ divide `π` and `1` at the others. The matrix of `δ_j⁻¹ k δ_j` at `Σ_N` is
 that of `1` modulo `N` exactly if, for each `w` in `Σ_N`, `k` is integral at `w`, the last row of
 `k⁻¹` is that of `1` modulo `w̄` if `w̄ ∣ π`, and the last row of `k` is that of `1` modulo `w` if
 `w ∣ π`. -/
+/-- Conjugation of `g : Gf D.E (D.X j)` by `D.diagPointN j`, restricted to the
+places `D.nonInducedPlaces`. -/
+private def conjDiagPointNAtNonInduced (j : ℕ) (g : Gf D.E (D.X j)) :
+    GL (D.X j) (LocProd D.nonInducedPlaces) :=
+  atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * g * D.diagPointN j)
+
 lemma directDatum_conj_ne_zero_iff {j : ℕ} (k : Gf D.E (D.X j)) :
-    directDatum (atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k * D.diagPointN j)).val ≠ 0 ↔
+    directDatum (D.conjDiagPointNAtNonInduced j k).val ≠ 0 ↔
       ∀ w ∈ D.nonInducedPlaces,
         (∀ b c : D.X j, v (k.atPlace w b c) ≤ 1) ∧
         (star w ∈ D.piNPlaces → ∀ b : D.X j,
@@ -155,7 +161,7 @@ lemma directDatum_conj_ne_zero_iff {j : ℕ} (k : Gf D.E (D.X j)) :
   let t (i : D.X j) : LocField w.val :=
     if i.isLeft then 1 else if w.val ∈ D.piNPlaces then D.N else 1
   have h_conj (b c : D.X j) :
-      (atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k * D.diagPointN j)).val b c w =
+      (D.conjDiagPointNAtNonInduced j k).val b c w =
         (t b)⁻¹ * k.atPlace w b c * t c := by
     have h_entry : atPlaces D.nonInducedPlaces k b c w = k.atPlace w b c := rfl
     cases b <;> cases c <;> simp [t, ← map_inv, diagN, h_entry, apply_ite Units.val]
@@ -203,9 +209,9 @@ of the unitary group of the hermitian space `X_j` (basis `D.X j`) that lie in th
 `Σ_N` lie in `mirabolic`, the group of integral invertible matrices whose last column is that of
 `1` modulo `N`. -/
 lemma atPlaces_conj_mem_mirabolic {j : ℕ} (k : D.levelX j) :
-    atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k.val * D.diagPointN j) ∈ mirabolic := by
+    D.conjDiagPointNAtNonInduced j k.val ∈ mirabolic := by
   have h_ne (k' : D.levelX j) : directDatum
-      (atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k'.val * D.diagPointN j)).val ≠ 0 :=
+      (D.conjDiagPointNAtNonInduced j k'.val).val ≠ 0 :=
     (D.directDatum_conj_ne_zero_iff _).2 fun w _ ↦
       ⟨(mem_stdLevel_iff.1 (levelOf_le_stdLevel (D.mem_levelX.1 k'.prop).1) w).isIntMatrix,
         (D.mem_levelX.1 k'⁻¹.prop).2 (star w), (D.mem_levelX.1 k'.prop).2 w⟩
@@ -225,7 +231,7 @@ they are integral and invertible, with last column that of `1` modulo `N`. Then 
 modulo `π`. -/
 lemma mem_levelX_of_mem_mirabolic {j : ℕ} {g : Gf D.E (D.X j)}
     (h_supp : g ∈ supportedOn (D.X j) D.nonInducedPlaces)
-    (h_mir : atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * g * D.diagPointN j) ∈ mirabolic) :
+    (h_mir : D.conjDiagPointNAtNonInduced j g ∈ mirabolic) :
     g ∈ D.levelX j := by
   choose h_int _ h_row using (D.directDatum_conj_ne_zero_iff g).1
     (directDatum_ne_zero_of_mem_mirabolic h_mir)
@@ -294,8 +300,7 @@ lemma upOperator_mem_sourceForm {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm) :
   -- times a part `b` away from `N`. Both parts lie in the level. `Up` commutes with `b`, which
   -- fixes `φ`, and preserves the forms fixed by the part of the level above `N`.
   intro k
-  let a : GL (D.X 0) (LocProd D.nonInducedPlaces) :=
-    atPlaces D.nonInducedPlaces ((D.diagPointN 0)⁻¹ * k.val * D.diagPointN 0)
+  let a := D.conjDiagPointNAtNonInduced 0 k.val
   have ha : a ∈ mirabolic := D.atPlaces_conj_mem_mirabolic k
   let b : Gf D.E (D.X 0) := (D.conjEmbedGL 0 a)⁻¹ * k.val
   have hb_away : b ∈ trivialOn (D.X 0) D.nonInducedPlaces := by
