@@ -248,7 +248,7 @@ lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
     exact charpoly_add_mul_of_mul_eq_zero h_keeps h_zero
   have h_sum : δ + X * (c * (N * (γ * Y)) * e) = (ν : Matrix n n E) * γ := by
     have h_perp : Xᴴ * (J * (N * (γ * P))) = 0 := by
-      rw [← mul_assoc J, ← mul_assoc, h_into_perp, zero_mul, mul_zero]
+      simp only [← mul_assoc, h_into_perp, zero_mul]
     have h_part : X * (c * (N * (γ * Y)) * e) = N * (γ * Y) * e := by
       rw [← mul_assoc X, hc _ h_perp_into]
     rw [hδ, he _ h_perp, h_part, hN, hP]
