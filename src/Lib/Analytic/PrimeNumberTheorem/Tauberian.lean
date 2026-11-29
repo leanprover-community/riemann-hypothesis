@@ -191,10 +191,9 @@ lemma taylorCoeff_transform_eq_integral_gammaMeasure {H : ℝ} (hR : Measurable 
   rw [h_deriv, TauCeti.Probability.integral_gammaMeasure_eq_integral_Ioi
     (by positivity) (by positivity), ← integral_complex_ofReal, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun v hv ↦ ?_
-  rw [Real.Gamma_nat_eq_factorial, add_sub_cancel_right, Real.rpow_natCast, ← Nat.cast_succ,
-    Real.rpow_natCast, pow_succ]
-  simp only [smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-    Complex.ofReal_natCast, Complex.ofReal_exp]
+  rw [Real.Gamma_nat_eq_factorial, add_sub_cancel_right, ← Nat.cast_succ,
+    Real.rpow_natCast, Real.rpow_natCast, pow_succ]
+  simp only [smul_eq_mul, ofReal_mul, ofReal_div, ofReal_pow, ofReal_natCast, ofReal_exp]
   have hsign : (-(H : ℂ)) ^ k * (-(v : ℂ)) ^ k = (H : ℂ) ^ k * (v : ℂ) ^ k := by
     simp [← mul_pow]
   simp only [sub_add_cancel_left, Complex.ofReal_neg, Complex.ofReal_mul, neg_mul]
