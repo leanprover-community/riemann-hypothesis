@@ -402,6 +402,24 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- For a theta structure over a ring `R` whose coordinates span `H⁰(N)` and satisfy
+`U s (coordSection hN t) = c s t • coordSection hN (s + t)`, the operators `U` satisfy
+`U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0` for every `s : H`. -/
+private lemma theta_lift_relation_of_span {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))} [AddObj X]
+    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
+    {c : H → AddChar H R} (hc_swap : ∀ s t : H, c s (-t) = c t s)
+    (h_span : span R (range (coordSection hL)) = ⊤)
+    {U : H → Module.End R (L.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
+    (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
+  refine LinearMap.ext_on_range h_span ?_
+  -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
+  have h_coeff (t : H) :
+      c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
+    grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
+  simp [hU, smul_smul, h_coeff]
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -481,13 +499,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
   choose b hb using h_scalar
   -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
-  have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
-    refine LinearMap.ext_on_range h_span ?_
-    -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
-    have h_coeff (t : H) :
-        c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
-      grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
-    simp [U_coord, smul_smul, h_coeff]
+  have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 :=
+    theta_lift_relation_of_span h.neg_eq_swap h_span U_coord s
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
