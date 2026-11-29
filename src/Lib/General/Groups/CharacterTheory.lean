@@ -113,24 +113,34 @@ attribute [local instance low] Fintype.ofFinite
 variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {g : β → ℂ}
 
 omit [Finite α] in
+/-- Express the average `finMean f` over a finite type `α` as a finset sum
+divided by `Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
 @[simp]
+/-- The average `finMean` of a scalar multiple `c * f` is `c * finMean f`. -/
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
   simp [finMean_eq, mul_div, mul_sum]
 
+/-- The average `finMean` of a finite sum of functions is the sum of their
+averages `finMean (f i)`. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
 
 @[simp]
+/-- The average `finMean` of a constant function on a nonempty finite type is
+that constant. -/
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+/-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
   simp [finMean_eq]
 
+/-- Two functions agreeing along an equivalence `e : β ≃ α` have the same
+average `finMean`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
   simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
 
@@ -177,6 +187,7 @@ lemma IsChar.mul (hχ : IsChar χ) (hψ : IsChar ψ) : IsChar (χ * ψ) := by
   obtain ⟨W, rfl⟩ := hψ
   exact ⟨CategoryTheory.MonoidalCategory.tensorObj V W, FDRep.char_tensor V W⟩
 
+/-- Any group homomorphism `l : G →* ℂ` is a character (`New.IsChar`) of `G`. -/
 lemma isChar_monoidHom (l : G →* ℂ) : IsChar l :=
   -- the one-dimensional representation in which `g` acts as multiplication by `l g`
   ⟨.of (.comp MonoidHom.smulOneHom l), funext fun g ↦ Algebra.trace_self_apply (l g)⟩
