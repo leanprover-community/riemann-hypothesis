@@ -600,25 +600,27 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
           simp only [h_col b hb, hab, har, h1, h2, ha, ↓reduceIte, ite_self, mul_zero,
             add_zero]
 
-/-- For `N = 1` the frame `stringFrame s N` is unitary. -/
-lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFrame s 1 = 1 := by
+/-- Describe the entries of `stringFrame s 1` on middle elements (`b = b.rev`)
+and non-middle elements (`b ≠ b.rev`), together with self-adjointness of each
+entry and uniqueness of fixed points of `Fin.rev`. -/
+private lemma stringFrame_one_entry_and_star_eq (s : ℕ) :
+    (∀ (b : Fin s), b = b.rev → ∀ i : Fin s,
+      stringFrame s 1 i b = if i = b then 1 else 0) ∧
+    (∀ (b : Fin s), b ≠ b.rev → ∀ i : Fin s,
+      stringFrame s 1 i b =
+        (if i = b then (stringSign s b : ℂ) * ((√2⁻¹ : ℝ) : ℂ) else 0) +
+          if i = b.rev then ((√2⁻¹ : ℝ) : ℂ) else 0) ∧
+    (∀ i b : Fin s, star (stringFrame s 1 i b) = stringFrame s 1 i b) ∧
+    (∀ x y : Fin s, x = x.rev → y = y.rev → x = y) := by
   let σ (b : Fin s) : ℂ := stringSign s b
   let t : ℂ := (√2⁻¹ : ℝ)
-  have ht : t * t = 2⁻¹ := by
-    simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
-      Nat.ofNat_nonneg, Real.mul_self_sqrt, Complex.ofReal_ofNat, t]
-  have hσ_rev (a : Fin s) (ha : a ≠ a.rev) : σ a + σ a.rev = 0 := by
-    simp only [σ, stringSign, rev_lt_half_iff a ha]
-    by_cases h_lt : (a : ℕ) < (s + 1) / 2 <;>
-      simp only [h_lt, ↓reduceIte, Units.val_neg, Units.val_one, Int.reduceNeg, Int.cast_neg,
-        Int.cast_one, not_true_eq_false, not_false_eq_true, neg_add_cancel, add_neg_cancel]
   have h_col_mid (b : Fin s) (hb : b = b.rev) (i : Fin s) :
       stringFrame s 1 i b = if i = b then 1 else 0 := by
     by_cases hi : i = b <;>
       simp only [stringFrame, Complex.ofReal_div, Complex.ofReal_intCast, Real.sqrt_inv,
         Nat.cast_one, inv_one, Real.sqrt_one, Complex.ofReal_add, Complex.ofReal_inv,
-        hi, of_apply, ↓reduceIte, stringSign_mid b hb, neg_div, one_div, ← hb, neg_add_cancel_left,
-        add_zero, Complex.ofReal_one]
+        hi, of_apply, ↓reduceIte, stringSign_mid b hb, neg_div, one_div, ← hb,
+        neg_add_cancel_left, add_zero, Complex.ofReal_one]
   have h_col (b : Fin s) (hb : b ≠ b.rev) (i : Fin s) :
       stringFrame s 1 i b = (if i = b then σ b * t else 0) + if i = b.rev then t else 0 := by
     by_cases hi : i = b <;>
@@ -631,6 +633,22 @@ lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFram
       star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
   have rev_eq_self (x y : Fin s) (hx : x = x.rev) (hy : y = y.rev) : x = y := by
     rw [Fin.ext_iff, Fin.val_rev] at hx hy; exact Fin.ext (by omega)
+  exact ⟨h_col_mid, h_col, h_star, rev_eq_self⟩
+
+/-- For `N = 1` the frame `stringFrame s N` is unitary. -/
+lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFrame s 1 = 1 := by
+  let σ (b : Fin s) : ℂ := stringSign s b
+  let t : ℂ := (√2⁻¹ : ℝ)
+  have ht : t * t = 2⁻¹ := by
+    simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
+      Nat.ofNat_nonneg, Real.mul_self_sqrt, Complex.ofReal_ofNat, t]
+  have hσ_rev (a : Fin s) (ha : a ≠ a.rev) : σ a + σ a.rev = 0 := by
+    simp only [σ, stringSign, rev_lt_half_iff a ha]
+    by_cases h_lt : (a : ℕ) < (s + 1) / 2 <;>
+      simp only [h_lt, ↓reduceIte, Units.val_neg, Units.val_one, Int.reduceNeg, Int.cast_neg,
+        Int.cast_one, not_true_eq_false, not_false_eq_true, neg_add_cancel, add_neg_cancel]
+  obtain ⟨h_col_mid, h_col, h_star, rev_eq_self⟩ :=
+    stringFrame_one_entry_and_star_eq s
   ext a b
   simp only [Matrix.mul_apply, conjTranspose_apply, h_star, Matrix.one_apply]
   by_cases ha : a = a.rev
