@@ -373,6 +373,7 @@ def ratLift (g : GL n (𝔸f E)) (s : AdelicTorsion E n) : n → E :=
     surjInv (frameTorsionClass_surjective (g := g)) 0
 
 @[simp]
+/-- Evaluating `frameTorsionClass g` on `ratLift g s` returns `s`. -/
 lemma frameTorsionClass_ratLift (s : AdelicTorsion E D.Index) :
     frameTorsionClass g (ratLift g s) = s := by
   simp [ratLift, surjInv_eq]
@@ -429,6 +430,7 @@ def torsionLift (s : AdelicTorsion E D.Index) : V := x.periodPoint (ratLift g s)
 attribute [instance] isPosRiemann
 
 @[simp]
+/-- Evaluating `x.torsionLift` at `0` yields `0`. -/
 lemma torsionLift_zero : x.torsionLift 0 = 0 := by simp [ratLift, torsionLift]
 
 /-- The image `x.periodPoint y` of a rational vector lies in the lattice over `S` exactly when
@@ -631,6 +633,7 @@ lemma sub_mem_periodLattice_iff :
       frameTorsionClass g y = frameTorsionClass g z := by
   simp [← map_sub, ← sub_eq_zero]
 
+/-- `x.torsionLift s` belongs to `x.latticeOver D.dualTorsion`. -/
 lemma torsionLift_mem_latticeOver : x.torsionLift s ∈ x.latticeOver D.dualTorsion := by
   simp [torsionLift]
 
@@ -769,11 +772,14 @@ subgroup. -/
 def lagrangianTheta : V → ℂ :=
   x.exists_generator_thetaSpace.choose
 
+/-- `x.lagrangianTheta` belongs to
+`x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier`. -/
 lemma lagrangianTheta_mem_thetaSpace_lagrangian :
     x.lagrangianTheta ∈ x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian)
       x.multiplier :=
   x.exists_generator_thetaSpace.choose.prop
 
+/-- `x.lagrangianTheta` is nonzero. -/
 lemma lagrangianTheta_ne_zero : x.lagrangianTheta ≠ 0 :=
   fun h_zero ↦ x.exists_generator_thetaSpace.choose_spec.1 (Subtype.ext h_zero)
 
@@ -810,6 +816,7 @@ lemma thetaCoord_mem_thetaSpace_lagrangian :
       fun l : V ↦ x.multiplier l * x.automorphyForm.riemannPhase l (x.torsionLift t) :=
   smul_mem _ _ (thetaShift_mem x.lagrangianTheta_mem_thetaSpace_lagrangian (x.torsionLift t))
 
+/-- For any `t`, `x.thetaCoord t` is nonzero. -/
 lemma thetaCoord_ne_zero : x.thetaCoord t ≠ 0 := by
   -- Translating back by `-x.torsionLift t` gives a nonzero multiple of `x.lagrangianTheta`.
   refine ne_of_apply_ne (x.automorphyForm.thetaShift (-x.torsionLift t)) ?_
