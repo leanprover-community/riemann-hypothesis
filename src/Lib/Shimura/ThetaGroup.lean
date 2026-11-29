@@ -307,18 +307,14 @@ lemma IsSectionLift.exists_eq_smul {Ψ : L.H0 R → L'.H0 R'} [AddObj X']
 /-- Compare pulled-back evaluations of two sections `s` and `s'` along `f` after
 multiplying by the frame entry `u (a, i)` when `Φ s = Φ s'`. -/
 private lemma mul_pullback_eq_of_lift_eq
-    {R R' : Type} [CommRing R] [CommRing R']
-    {X : Over (Spec (CommRingCat.of R))} {X' : Over (Spec (CommRingCat.of R'))}
     {ι κ : Type} {L' : LineBundle X'.left κ} {L : LineBundle X.left ι}
-    {f : X'.left ⟶ X.left} {Φ : L.H0 R → L'.H0 R'}
-    {u : κ × ι → PointFn X'.left}
+    {Φ : L.H0 R → L'.H0 R'} {u : κ × ι → PointFn X'.left}
     (hΦ_eq : ∀ (s : L.H0 R) (i : κ) (a : ι) (B : CommRingCat) (t : Spec B ⟶ X'.left),
       LandsIn t (L'.opens i) → LandsIn (t ≫ f) (L.opens a) →
       (Φ s).val i B t = u (i, a) B t * s.val a B (t ≫ f))
     {s s' : L.H0 R} (h_eq : Φ s = Φ s') (a : κ) (i : ι)
-    {A : AlgebraicGeometry.CommRingCat} (t : AlgebraicGeometry.Spec A ⟶ X'.left)
-    (hti : AlgebraicGeometry.Scheme.Hom.LandsIn t (L'.opens a))
-    (hta : AlgebraicGeometry.Scheme.Hom.LandsIn (t ≫ f) (L.opens i)) :
+    {A : CommRingCat} (t : Spec A ⟶ X'.left)
+    (hti : LandsIn t (L'.opens a)) (hta : LandsIn (t ≫ f) (L.opens i)) :
     u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by
   rw [← hΦ_eq s a i A t hti hta, ← hΦ_eq s' a i A t hti hta, h_eq]
 
