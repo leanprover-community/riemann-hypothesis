@@ -289,8 +289,7 @@ lemma norm_taylorCoeff_dslope_le_inv_pow {u l H : ℝ} {A B k : ℕ} (hu : 0 < u
       ≤ 4 * l ^ A * H / (1 / l ^ A) * rexp (-((k + 1) * (1 / l ^ A / (2 * H)))) :=
         norm_taylorCoeff_dslope_le (by positivity) hη_le hF k
     _ = l ^ (2 * A) * (4 * H) / rexp ((k + 1) * (1 / l ^ A / (2 * H))) := by
-        rw [Real.exp_neg]
-        field
+        rw [Real.exp_neg]; field
     _ ≤ u * (u * u ^ (2 * B + 4)) / u ^ (3 * B + 7) := by
         grw [h_pow, hH_le, ← h_gain, ← h_exp]
     _ = 1 / u ^ (B + 1) := by field
