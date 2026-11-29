@@ -102,6 +102,7 @@ lemma isComplexConj_conjPlus : IsComplexConj (conjPlus E) := isComplexConj_cmCon
 /-- The square of `conjPlus` is the identity. -/
 lemma conjPlus_mul_self : conjPlus E * conjPlus E = 1 := isComplexConj_conjPlus.mul_self
 
+/-- `IsFrob A q (toGalPlus E g)` holds if and only if `IsFrob A q g` holds. -/
 lemma isFrob_toGalPlus_iff {A : ClosurePlace} {q : ℕ} {g : Gal(Ω/E)} :
     IsFrob A q (toGalPlus E g) ↔ IsFrob A q g := Iff.rfl
 
@@ -240,6 +241,8 @@ def cyclotomicPlus : Gal(Ω/maximalRealSubfield E) →* ℤ_[ℓ]ˣ :=
   .mk' (fun g : Gal(Ω/maximalRealSubfield E) ↦ cyclotomicChar Ω ℓ (ofGalPlus g)) fun g h ↦ by
     rcases ofGalPlus_mul_eq_or g h with h_mul | h_mul <;> simp [h_mul]
 
+/-- Evaluating `cyclotomicPlus ℓ E` at `g` equals
+`cyclotomicChar Ω ℓ (ofGalPlus g)`. -/
 lemma cyclotomicPlus_apply (g : Gal(Ω/maximalRealSubfield E)) :
     cyclotomicPlus ℓ E g = cyclotomicChar Ω ℓ (ofGalPlus g) := rfl
 
@@ -282,16 +285,22 @@ variable (ℓ E) in
 def cyclotomicPlusMod (ν : ℕ) : Gal(Ω/maximalRealSubfield E) →* (ZMod (ℓ ^ ν))ˣ :=
   (Units.map (toZModPow ν).toMonoidHom).comp (cyclotomicPlus ℓ E)
 
+/-- Evaluating `cyclotomicPlusMod ℓ E ν` at `g` equals
+`cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g)`. -/
 lemma cyclotomicPlusMod_apply (ν : ℕ) (g : Gal(Ω/maximalRealSubfield E)) :
     cyclotomicPlusMod ℓ E ν g = cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g) := by
   simp [cyclotomicPlusMod, cyclotomicCharMod_prime_pow_eq, cyclotomicPlus_apply]
 
+/-- `(cyclotomicKerPlus ℓ E ν).toSubgroup` is contained in
+`(cyclotomicPlusMod ℓ E ν).ker`. -/
 lemma cyclotomicKerPlus_le_ker (ν : ℕ) :
     (cyclotomicKerPlus ℓ E ν).toSubgroup ≤ (cyclotomicPlusMod ℓ E ν).ker := by
   intro g hg
   obtain ⟨s, rfl⟩ := (mem_inf.1 hg).left
   simpa [cyclotomicPlusMod_apply] using toGalPlus_mem_cyclotomicKerPlus_iff.1 hg
 
+/-- The kernel of `cyclotomicPlusMod ℓ E ν` is open in
+`Gal(Ω/maximalRealSubfield E)`. -/
 lemma isOpen_ker_cyclotomicPlusMod (ν : ℕ) :
     IsOpen ((cyclotomicPlusMod ℓ E ν).ker : Set Gal(Ω/maximalRealSubfield E)) :=
   isOpen_mono (cyclotomicKerPlus_le_ker ν) (cyclotomicKerPlus ℓ E ν).isOpen
@@ -303,6 +312,7 @@ abbrev tateTwistPlus (ν e : ℕ) : DiscreteModule (ZMod (ℓ ^ ν)) Gal(Ω/maxi
     (((Continuous.of_isOpen_ker _ (isOpen_ker_cyclotomicPlusMod ν)).pow e).inv.fst'.smul
       continuous_snd)
 
+/-- Formula for the action `(tateTwistPlus ℓ E ν e).ρ g a`. -/
 lemma tateTwistPlus_ρ (ν e : ℕ) (g : Gal(Ω/maximalRealSubfield E)) (a : ZMod (ℓ ^ ν)) :
     (tateTwistPlus ℓ E ν e).ρ g a = ((cyclotomicPlusMod ℓ E ν g ^ e)⁻¹).val * a := rfl
 
