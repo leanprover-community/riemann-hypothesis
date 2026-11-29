@@ -342,15 +342,19 @@ section
 
 omit [μ.IsAddHaarMeasure]
 
+/-- Evaluating `v + w` at `x` equals `v x + w x`. -/
 @[simp]
 lemma add_apply : (v + w) x = v x + w x := rfl
 
+/-- Evaluating `c • v` at `x` equals `c * v x`. -/
 @[simp]
 lemma smul_apply (c : ℂ) : (c • v) x = c * v x := rfl
 
+/-- Evaluating `(0 : Model H)` at `x` equals `0`. -/
 @[simp]
 lemma zero_apply : (0 : Model H) x = 0 := rfl
 
+/-- Two elements of `Model H` are equal if they agree pointwise on `W`. -/
 @[ext]
 lemma ext {v w : Model H} : (∀ x : W, v x = w x) → v = w := Subtype.ext ∘ funext
 
@@ -359,6 +363,7 @@ v(x) = ∫ v(y) β(y,x) e(x−y) dμ(y). The norm of the model is the L¹ norm �
 lemma norm_eq_integral_norm : ‖v‖ = ∫ x : W, ‖v x‖ ∂μ :=
   L1.norm_of_fun_eq_integral_norm (And.left v.prop)
 
+/-- Any element `v : Model H` is integrable with respect to `μ`. -/
 lemma Model.integrable : Integrable (⇑v) μ := And.left v.prop
 
 /-- The reproducing identity of an element v of the model: ∫ v(y) β(y, x) e(x - y) dμ(y) = v(x). -/
