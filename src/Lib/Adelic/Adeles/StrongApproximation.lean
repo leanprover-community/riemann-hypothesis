@@ -191,13 +191,20 @@ lemma exists_ψf_eq_fourierChar (x : 𝔸f E) : ∃ q : ℚ, ψf E x = Real.four
 /-- For a finite adele `x` of `E`, the character `ψf E` (the finite part of the standard additive
 character) is trivial on `u * x` for all integral finite adeles `u ∈ Ô E` if and only if `d * x`
 is integral for every `d` in the different of `E` over `ℚ`. -/
+/-- Any `u : 𝓞 E` maps into `Ô E` under `algebraMap E (𝔸f E)`. -/
+private lemma algebraMap_ringOfIntegers_mem_Ô {E : Type*} [Field E]
+    [NumberField E] (u : 𝓞 E) :
+    algebraMap E (𝔸f E) u ∈ Ô E :=
+  algebraMap_mem_Ô.2 (isIntegral_coe u)
+
 lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
     (∀ u ∈ Ô E, ψf E (u * x) = 1) ↔
       ∀ d ∈ differentIdeal ℤ (𝓞 E), algebraMap E (𝔸f E) d * x ∈ Ô E := by
   -- Choose `a` in `E` with `x - a` integral. The left side says that `a` lies in the trace dual
   -- of `𝓞 E`, the right side that it lies in the inverse different.
   obtain ⟨a, ha⟩ : ∃ a : E, x - a ∈ Ô E := exists_sub_mem_Ô x
-  have h_mem (u : 𝓞 E) : algebraMap E (𝔸f E) u ∈ Ô E := algebraMap_mem_Ô.2 (isIntegral_coe u)
+  have h_mem (u : 𝓞 E) : algebraMap E (𝔸f E) u ∈ Ô E :=
+    algebraMap_ringOfIntegers_mem_Ô u
   have h_trace (u : 𝓞 E) :
       ψf E (algebraMap E (𝔸f E) u * x) = Real.fourierChar (trace ℚ E (u * a)) := by
     rw [← sub_add_cancel x a, mul_add, map_add_eq_mul, ψf_eq_one_of_mem (mul_mem (h_mem u) ha),
