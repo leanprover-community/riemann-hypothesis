@@ -101,8 +101,8 @@ lemma v_gradingY_genericConst_eq_ideleA_mul_star {k : ℕ} {hk : k ≤ 2 * D.ϱ 
         (ne_zero_of_differentIdeal_eq_span differentIdeal_eq_span_deltaE)]
   have h_unit : v ((algebraMap D.E (𝔸f D.E) j * α.val * star α.val : 𝔸f D.E) w) *
       w.valuation D.E (P.deltaE D.towerExp) = 1 := by
-    refine (congrArg₂ HMul.hMul (v_weilData_j_mul_alpha_mul_star w) h_deltaE).trans ?_
-    rw [← WithZero.exp_add, add_neg_cancel, WithZero.exp_zero]
+    rw [v_weilData_j_mul_alpha_mul_star w, h_deltaE, ← WithZero.exp_add, add_neg_cancel,
+      WithZero.exp_zero]
   have h_genericConst : v (((D.gradingY k hk).genericConst.val : 𝔸f D.E) w) =
       (w.valuation D.E j * (w.valuation D.E (D.M : D.E) * w.valuation D.E
         (P.deltaE D.towerExp)))⁻¹ := by
