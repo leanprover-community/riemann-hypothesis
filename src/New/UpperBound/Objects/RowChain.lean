@@ -244,6 +244,14 @@ translate by `k` of `lowerChainUpTo ϑ j y`, the composite of the first `j` lift
 that composite applied to `c • (s · y)`, where `s · y` is the action `principalRep`. Here `c` is the
 product over the level places and `l < j` of the tame character `chainTamePart ϑ l` of lift `l + 1`
 at the determinant of the diagonal block `l + 1` of `g`. -/
+/-- Product over level places and blocks `l < j` of `chainTamePart ϑ l` evaluated
+on the determinant of the `(l.succ)`-th diagonal block of `g x`. -/
+private def liftChainBlockCharProd (ϑ : D.TameChar) (j : ℕ)
+    (g : LevelReductionsY ϑ j) : ℂ :=
+  ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin j,
+    chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
+      ((g x).val.toSquareBlock (blockNumber j) l.succ).det
+
 lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} (hj : j ≤ D.m)
     (s : D.chosenGL)
     (y : D.principalForms (D.spaceY 0)) (k : stdLevel D.E (D.Y j)) (g : LevelReductionsY ϑ j)
@@ -255,10 +263,7 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} 
         (s x).val) :
     (D.spaceY j).formRep (typeKernel (D.paramY j) (D.signsY j)) k.val (lowerChainUpTo ϑ j y) =
       lowerChainUpTo ϑ j
-        ((∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin j,
-            chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-              ((g x).val.toSquareBlock (blockNumber j) l.succ).det) •
-          D.principalRep (D.spaceY 0) s y) := by
+        (D.liftChainBlockCharProd ϑ j g • D.principalRep (D.spaceY 0) s y) := by
   -- Induction on `j`: the last lift turns the action of `k` into that of a lift of the upper left
   -- block of `g`, up to the character value on the last diagonal block.
   induction j with
@@ -295,9 +300,7 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} 
       chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
         ((g' x).val.toSquareBlock (blockNumber j) l.succ).det
     -- By `h_det` the new factor is `chainTamePart ϑ j` at the determinant of the last block.
-    have h_scalar : c_last * c_init = ∏ x : ι, ∏ l : Fin (j + 1),
-        chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-          ((g x).val.toSquareBlock (blockNumber (j + 1)) l.succ).det := by
+    have h_scalar : c_last * c_init = D.liftChainBlockCharProd ϑ (j + 1) g := by
       rw [mul_comm, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun x _ ↦ ?_
       simp [g', A, prod_univ_castSucc, det_toSquareBlock_toBlocks₁₁, h_det, hA_det,
@@ -313,9 +316,7 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} 
       _ = liftY ϑ j (lowerChainUpTo ϑ j ((c_last * c_init) • D.principalRep (D.spaceY 0) s y)) := by
         rw [map_smul, map_smul, map_smul, map_smul, smul_smul]
       _ = lowerChainUpTo ϑ (j + 1)
-            ((∏ x : ι, ∏ l : Fin (j + 1), chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-                ((g x).val.toSquareBlock (blockNumber (j + 1)) l.succ).det) •
-              D.principalRep (D.spaceY 0) s y) := by
+            (D.liftChainBlockCharProd ϑ (j + 1) g • D.principalRep (D.spaceY 0) s y) := by
         rw [h_scalar]
         rfl
 
@@ -334,10 +335,7 @@ lemma algFormRep_lowerChain (ϑ : D.TameChar) (s : D.chosenGL) (y : D.principalF
       (g (Sum.inl x)).val.submatrix (BlockIndex.firstBlock D.m) (BlockIndex.firstBlock D.m) =
         (s x).val) :
     algFormRep D.columnsY (D.lastEntry D.m) k.val (lowerChain ϑ y) =
-      (∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin D.m,
-          chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-            ((g x).val.toSquareBlock (blockNumber D.m) l.succ).det) •
-        lowerChain ϑ (D.principalRep (D.spaceY 0) s y) := by
+      D.liftChainBlockCharProd ϑ D.m g • lowerChain ϑ (D.principalRep (D.spaceY 0) s y) := by
   -- Pass from algebraic forms back to forms on `Y_m`; `toAlgForm` commutes with translation.
   let toAlg : D.FormY D.m ≃ₗ[ℂ] AlgForm (D.Y D.m) D.columnsY (D.lastEntry D.m) :=
     (D.spaceY D.m).toAlgForm D.isHCParam_paramY
@@ -347,10 +345,7 @@ lemma algFormRep_lowerChain (ϑ : D.TameChar) (s : D.chosenGL) (y : D.principalF
           (lowerChainUpTo ϑ D.m y)) :=
       (toAlgForm_formRep D.isHCParam_paramY k.val (lowerChainUpTo ϑ D.m y)).symm
     _ = toAlg (lowerChainUpTo ϑ D.m
-          ((∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin D.m,
-              chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-                ((g x).val.toSquareBlock (blockNumber D.m) l.succ).det) •
-            D.principalRep (D.spaceY 0) s y)) :=
+          (D.liftChainBlockCharProd ϑ D.m g • D.principalRep (D.spaceY 0) s y)) :=
       congrArg toAlg (formRep_lowerChainUpTo_eq_lowerChainUpTo_smul ϑ le_rfl s y k g hk h_tri
         h_first)
 
@@ -393,10 +388,7 @@ lemma lowerChain_mem_levelSpace (ϑ : D.TameChar) (y : D.principalForms (D.space
     rw [eq_one_of_mem_lastResidueLevel ϑ hg_mem x]
     exact submatrix_one_embedding _
   -- Take `s = 1` in the law of the chain; its scalar is the value of `lastLevelChar` at `g`.
-  have h_scalar : lastLevelChar ϑ ⟨g, hg_mem⟩ =
-      ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin D.m,
-        chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-          ((g x).val.toSquareBlock (blockNumber D.m) l.succ).det := by
+  have h_scalar : lastLevelChar ϑ ⟨g, hg_mem⟩ = D.liftChainBlockCharProd ϑ D.m g := by
     simp only [lastLevelChar, MonoidHom.finsetProd_apply]
     rfl
   refine (algFormRep_lowerChain ϑ 1 y ⟨k.val, hk⟩ g rfl h_tri h_first).trans ?_
@@ -449,9 +441,7 @@ lemma lowerChain_principalRep (ϑ : D.TameChar) (s : D.chosenGL)
       (l : Fin D.m) : (g x).val.toSquareBlock (blockNumber D.m) l.succ = 1 := by
     simp +contextual [← ext_iff, Matrix.one_apply, toSquareBlock_def, h_row]
   -- So all the character values in the law of the chain are 1.
-  have h_scalar : ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-      ∏ l : Fin D.m, chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-        ((g x).val.toSquareBlock (blockNumber D.m) l.succ).det = 1 := by
+  have h_scalar : D.liftChainBlockCharProd ϑ D.m g = 1 := by
     simp [h_block]
   refine Eq.symm ((algFormRep_lowerChain ϑ s y (firstBlockLift ϑ s) g (reduceFamily_liftResidue g)
     h_tri h_first).trans ?_)
