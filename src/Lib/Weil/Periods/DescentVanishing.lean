@@ -254,7 +254,7 @@ rational. -/
 lemma thetaTerm_mul_ratEmbed_mul (hΓ : V.Γ.FixesLeft y) (γ : U V.J) (x : Matrix m p E) (h : G E t) :
     D.thetaTerm V a b f g ((γ : Matrix m m E) * x) (V.ratEmbed γ * h) * y (V.ratEmbed γ * h) =
       D.thetaTerm V a b f g x h * y h := by
-  rw [thetaTerm_ratEmbed_mul, hΓ (V.ratEmbed γ) ⟨γ, rfl⟩]
+  simp only [thetaTerm_ratEmbed_mul, hΓ (V.ratEmbed γ) ⟨γ, rfl⟩]
 
 /-- For `y` left invariant under the rational points `V.Γ`, the term of the frame `x` in the theta
 kernel, times `y`, is left invariant under the rational stabiliser of `x`. -/
