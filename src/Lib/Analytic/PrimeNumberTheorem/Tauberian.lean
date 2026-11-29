@@ -156,8 +156,7 @@ lemma abs_sub_le_of_unit_steps
     refine (convex_Ici _).lipschitzOnWith_of_locally_dist_le fun x hx ↦ ?_
     filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x zero_lt_one),
       self_mem_nhdsWithin] with y hy hy0
-    simp only [Metric.mem_ball, Real.dist_eq, abs_lt] at hy
-    rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mk]
+    simp only [Metric.mem_ball, Real.dist_eq, abs_lt, Real.dist_eq, NNReal.coe_mk] at hy ⊢
     rcases le_total x y with hxy | hyx
     · rw [abs_of_nonneg (sub_nonneg.mpr hxy)]
       exact h_step_le x y hx hxy (by linarith [hy.2])
