@@ -62,6 +62,7 @@ open Matrix Polynomial New U Set
 
 /-- If `ι Y = v • (g - 1)` with `ι` injective, `ι` carries `τ` to `σ`, and `σ` fixes `v` and the
 characteristic polynomial of `g`, then `τ` fixes the characteristic polynomial of `Y`. -/
+/-- Congruence level matching helper in `CongruenceLevelMatching`. -/
 lemma New.charpoly_map_eq_self_of_smul_sub_one {O R n : Type} [CommRing O] [CommRing R] [Fintype n]
     [DecidableEq n] {ι : O →+* R} (h_inj : (⇑ι).Injective) {τ : O →+* O} {σ : R →+* R}
     (hιτ : ∀ x : O, ι (τ x) = σ (ι x)) {v : R} (hσv : σ v = v) {Y : Matrix n n O} {g : Matrix n n R}
