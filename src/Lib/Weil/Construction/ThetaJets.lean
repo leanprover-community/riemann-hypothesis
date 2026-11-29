@@ -161,6 +161,7 @@ variable {E n : Type} [Field E] [CMType E] [WeilData E] (γ : n → E)
 Im τ(ȷ))·τ(γ_i) at (τ, i), where τ(c) is written `Φ τ c`. -/
 noncomputable def realImage (p : InfinitePlace E × n) : ℂ := realCoord (toAdele ∘ γ) p
 
+/-- Rational vectors `γ : n → E` have dense image under `finiteImage`. -/
 lemma denseRange_finiteImage : DenseRange (α := n → E) finiteImage :=
   -- In each coordinate: `E` is dense in the finite adeles, and multiplication by `α⁻¹` is onto.
   DenseRange.piMap fun _ ↦
@@ -233,6 +234,8 @@ lemma realImage_smul_apply (c : E) (p : InfinitePlace E × n) :
   simp [realImage, realCoord, fieldEq]
 
 omit [Fintype n] [DecidableEq n] in
+/-- The `j`-th entry of `finiteImage (c • γ)` scales `finiteImage γ j` by
+`algebraMap E (𝔸f E) c`. -/
 lemma finiteImage_smul_apply (c : E) (j : n) :
     finiteImage (c • γ) j = algebraMap E (𝔸f E) c * finiteImage γ j := by
   simp [finiteImage, mul_left_comm]
