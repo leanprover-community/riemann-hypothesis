@@ -844,9 +844,10 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
       ∃ a : ι → localFieldOf Γ, ∀ i : ι, (u y - w a) i ∈ S i :=
     Classical.skolem.1 fun i ↦ BdR.exists_sub_mem_of_smul_sub_mem Γ (S i) fun g ↦ by
       simpa only [hu, Pi.sub_apply, Pi.smul_apply] using hy g i
-  -- `D` commutes with `φ`, so `φ y - y` is invariant iff `φ` fixes the entries of `D y`.
+  -- Because `D` commutes with `frobEnd`, `frobEnd ∘ y - y` lies in `D.ker` iff `frobEnd`
+  -- fixes each coboundary `D y g`.
   have hφ (y : ι → Bmax) : frobEnd ∘ y - y ∈ D.ker ↔ (fun g ↦ frobEnd ∘ D y g) = D y := by
-    -- In coordinates; `φ` fixes the entries of `repMatrix`, which lie in `ℤ_[p]`.
+    -- Check entrywise; `frobEnd` fixes `repMatrix` entries because they lie in `ℤ_[p]`.
     have hD_frob : D (frobEnd ∘ y) = fun g ↦ frobEnd ∘ D y g := by
       funext g i
       change (∑ j, algebraMap ℤ_[p] Bmax (repMatrix ρ ε g i j) * toGp g • frobEnd (y j)) -
