@@ -315,7 +315,8 @@ lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : ∀ b : ι', d (Y'.stringReversal 
   -- The entry is a product of entries of two graded Gram matrices. Both are nonzero only at dual
   -- indices, and dual indices have opposite weights.
   have h_entry : (V.hom V').J a b =
-      gradedGram Y'.indexEquiv N a.1 b.1 * gradedGram Y.indexEquiv N⁻¹ b.2 a.2 := by
+      gradedGram Y'.indexEquiv N a.1 b.1 *
+        gradedGram Y.indexEquiv N⁻¹ b.2 a.2 := by
     rw [← Y'.gram_eq, ← Y.J_inv_eq_gradedGram]
     rfl
   by_cases h_target : Y'.stringReversal a.1 = b.1
