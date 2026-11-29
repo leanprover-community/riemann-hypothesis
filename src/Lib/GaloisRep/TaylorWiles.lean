@@ -221,15 +221,19 @@ lemma zero_apply (y : D.formsOfLevel L) : (0 : D.FormEnd L) y = 0 := rfl
 @[simp]
 lemma one_apply (y : D.formsOfLevel L) : (1 : D.FormEnd L) y = y := rfl
 
+/-- Evaluating `a + b` at `y` equals `a y + b y`. -/
 @[simp]
 lemma add_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a + b) y = a y + b y := rfl
 
+/-- Evaluating `a - b` at `y` equals `a y - b y`. -/
 @[simp]
 lemma sub_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a - b) y = a y - b y := rfl
 
+/-- Evaluating `a * b` at `y` equals `a (b y)`. -/
 @[simp]
 lemma mul_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a * b) y = a (b y) := rfl
 
+/-- Evaluating `k • a` for `k : ℕ` at `y` equals `k • a y`. -/
 @[simp]
 lemma nsmul_apply (k : ℕ) (a : D.FormEnd L) (y : D.formsOfLevel L) : (k • a) y = k • a y := rfl
 
