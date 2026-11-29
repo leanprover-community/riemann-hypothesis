@@ -227,8 +227,8 @@ lemma sum_coeff_tupleIdem_radicalHom {k : ι → Type} [∀ i : ι, Field (k i)]
     rw [h_prod, Fintype.prod_eq_mul_prod_compl x, Pi.mulSingle_eq_same]
     exact congrArg _ (prod_congr rfl fun i hi ↦ by
       simp_all [Pi.mulSingle_eq_of_ne])
-  simp only [h_coeff]
-  rw [← finsum_mul, sum_coeff_labelIdem_radicalHom hc hc_irr hT_empty hT_univ, zero_mul]
+  simp only [h_coeff, ← finsum_mul, sum_coeff_labelIdem_radicalHom hc hc_irr hT_empty hT_univ,
+    zero_mul]
 
 /-- Let `w` be a family of places, none conjugate to another or to itself, and `c` a tuple of
 polynomials over their residue fields whose member at `x` is an irreducible label of degree
