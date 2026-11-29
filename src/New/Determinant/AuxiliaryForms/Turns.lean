@@ -210,9 +210,11 @@ variable {S : EdgeTuple ϑ}
   (v' : Matrix T B (gridModulus ϑ).ResidueRing)
 
 omit [Fintype T] [DecidableEq T] in
+/-- Extracting `oldColumn` from `c.oldTuple S y v` recovers `v`. -/
 lemma oldColumn_oldTuple : c.oldColumn (c.oldTuple S y v) = v := by simp [oldColumn, oldTuple]
 
 omit [Fintype T] [DecidableEq T] in
+/-- Extracting `newRow` from `c.newTuple S x v'` recovers `v'`. -/
 lemma newRow_newTuple : c.newRow (c.newTuple S x v') = v' := by simp [newRow, newTuple]
 
 namespace IsTurn
@@ -234,12 +236,15 @@ lemma newTuple_apply_of_mem (hc : c.IsTurn ϑ w) {e : GridNode × GridNode} (he 
     c.newTuple S x v' e = S e := by
   simp [newTuple, ne_of_mem_of_not_mem he hc.highExt_notMem, ne_of_mem_of_not_mem he hc.high_notMem]
 
+/-- For a turn `hc : c.IsTurn ϑ w`, `c.oldTuple S y v` at `(c.low, c.fst)` equals `y.toRows₁`. -/
 lemma oldTuple_low (hc : c.IsTurn ϑ w) : c.oldTuple S y v (c.low, c.fst) = y.toRows₁ := by
   simp [oldTuple, hc.fst_ne_snd]
 
+/-- For a turn `hc : c.IsTurn ϑ w`, `c.oldMatrix (c.oldTuple S y v)` equals `y`. -/
 lemma oldMatrix_oldTuple (hc : c.IsTurn ϑ w) : c.oldMatrix (c.oldTuple S y v) = y := by
   simp [oldMatrix, oldTuple, hc.fst_ne_snd]
 
+/-- For a turn `hc : c.IsTurn ϑ w`, `c.newMatrix (c.newTuple S x v')` equals `x`. -/
 lemma newMatrix_newTuple (hc : c.IsTurn ϑ w) : c.newMatrix (c.newTuple S x v') = x := by
   simp [newMatrix, newTuple, hc.fst_ne_snd]
 
