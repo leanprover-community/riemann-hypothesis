@@ -708,6 +708,7 @@ lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichl
 
 end
 
+/-- The Eichler vectors of `unipotentOf q` equal `q.1ᴴ`. -/
 lemma eichlerVectors_unipotentOf (q : 𝔰.UnipotentParams) : eichlerVectors (unipotentOf q) = q.1ᴴ :=
   eichlerVectors_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
 
