@@ -73,21 +73,23 @@ private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data 
     _ ≤ √D.b := D.x₁_pow_le_sqrt_b
 
 
-/-- Bound `(D.a : ℝ) ^ 4` by `T.q` when `D.m ≤ T.frobExp * N` and
+/-- Bound `D.a ^ 4` by `T.q` when `13 ≤ T.p`, `D.m ≤ T.frobExp * N`, and
 `T.q = T.p ^ (T.frobExp * N)`. -/
 private lemma pow_four_le_q_of_le_mul {P : Parameters} (D : Data P) {N : ℕ}
     {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
     (h13 : 13 ≤ T.p) (hm_le : D.m ≤ T.frobExp * N)
-    (hq : T.q = T.p ^ (T.frobExp * N)) : (D.a : ℝ) ^ 4 ≤ (T.q : ℝ) := by
+    (hq : T.q = T.p ^ (T.frobExp * N)) : D.a ^ 4 ≤ T.q := by
   have h_three : 3 ^ D.m ≤ T.q := by
     rw [hq]
     exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans
       (Nat.pow_le_pow_left (by lia) (T.frobExp * N))
-  calc (D.a : ℝ) ^ 4 ≤ Real.exp (D.logB * 5) := D.le_of_hasLogBound
-    _ ≤ Real.exp 1 ^ D.m := (Real.exp_le_exp.2 D.nat_le_of_hasLogBound).trans_eq
-      (Real.exp_one_pow _).symm
-    _ ≤ (3 : ℝ) ^ D.m := by grw [Real.exp_one_lt_three.le]
-    _ ≤ T.q := mod_cast h_three
+  have h_real : (D.a : ℝ) ^ 4 ≤ (T.q : ℝ) := by
+    calc (D.a : ℝ) ^ 4 ≤ Real.exp (D.logB * 5) := D.le_of_hasLogBound
+      _ ≤ Real.exp 1 ^ D.m := (Real.exp_le_exp.2 D.le_of_hasLogBound).trans_eq
+        (Real.exp_one_pow _).symm
+      _ ≤ (3 : ℝ) ^ D.m := by grw [Real.exp_one_lt_three.le]
+      _ ≤ T.q := mod_cast h_three
+  exact_mod_cast h_real
 
 /-- Let `T` be a Frobenius cycle with `N` letters: a cycle of `N` ring maps from a local ring `W`,
 each congruent modulo the prime `p = T.p` to the `P`-th power of the one before, with
