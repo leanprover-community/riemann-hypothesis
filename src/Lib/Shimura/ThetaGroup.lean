@@ -404,13 +404,11 @@ variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R)
 
 /-- Specialize a theta-law lift `U m s` to `m = 1` so `U 1 s (coordSection hN t)`
 equals `c s t • coordSection hN (s + t)`. -/
-private lemma coordSection_lift_one_apply {R : Type*} [CommRing R]
-    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
-    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
-    {c : H → AddChar H R} {U : ℤˣ → H → Module.End R (L.H0 R)}
+private lemma coordSection_lift_one_apply
+    {U : ℤˣ → H → Module.End R (N.H0 R)}
     (hU_coord : ∀ (m : ℤˣ) (s t : H),
-      U m s (coordSection hL t) = c s t • coordSection hL ((m : ℤ) • (s + t)))
-    (s t : H) : U 1 s (coordSection hL t) = c s t • coordSection hL (s + t) := by
+      U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t)))
+    (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
   simpa using hU_coord 1 s t
 
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
