@@ -78,14 +78,17 @@ of `E` with `π π̄ = N` for the level `N = D.N`, and `z` a scaling at `w`. The
 `(z, z)` acts trivially. -/
 lemma liftKernel_omega_scaling {z : unitary (𝔸f D.E)} (hz : D.IsScalingAt w z) :
     (D.liftKernel ϑ j).ω (scalarFin (D.X j) z, scalarFin (D.X (j + 1)) z) = 1 := by
-  -- The pair fixes every linear map from `X_j` to `X_{j+1}`, and the characters of the lift are
-  -- unramified above `N`.
+  -- Each scalar determinant lies in `maxCompactAt` at a split place above `N`, where the
+  -- twisted character of the lift is unramified.
   have h_split : star w.val ≠ w.val :=
     (ne_of_mem_of_not_mem w.property (D.isSplitLevel_piNPlaces.star_notMem _ w.property)).symm
   have hN_mem : ↑D.N ∈ w.val.asIdeal := D.isSplitLevel_piNPlaces.natCast_level_mem _ w.property
+  have h_unram (n : Type*) [Fintype n] :
+      CharUnramifiedAt (rankTwist (D.chainChar ϑ (j + 1)) n).baseChange.finPart w.val :=
+    D.charUnramifiedAt_rankTwist_of_N_mem ϑ (j + 1) n w hN_mem
   have h_det (n m : Type) [Fintype n] [Fintype m] [DecidableEq m] (s : m → ℤˣ) :
       (rankTwist (D.chainChar ϑ (j + 1)) n).val (detFin s (scalarFin m z)) = 1 :=
-    (D.charUnramifiedAt_rankTwist_of_N_mem ϑ (j + 1) n w hN_mem).det_maxCompactAt_eq_one h_split
+    (h_unram n).det_maxCompactAt_eq_one h_split
       (D.scalarFin_mem_maxCompactAt_of_isScalingAt w m hz)
   simp [liftKernel_ω, Seesaw.pairWeilFinite_scalarFin, Prod.mk_one_one, h_det]
 
