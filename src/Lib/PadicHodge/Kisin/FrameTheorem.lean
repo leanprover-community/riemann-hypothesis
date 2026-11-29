@@ -318,8 +318,8 @@ private lemma frobE_pow_smul_apply_comb (F : Frame L) (μ : L.Functional) (m : �
     (frobPowToBdR m)).mul_left_cancel
   -- The normalisation unfolds the maps and the coordinates; `ring_nf` then closes the goal.
   linear_combination (norm := (
-    simp [latticeVec, frobPowToBdR, smul_def', ↓map_apply, val_frobE, phi_pow_smul, mul_sum,
-      ↓RingHom.mapMatrix_apply, FrobGal.smul_def, sum_mul, mul_comm (μ _),
+    simp [latticeVec, frobPowToBdR, smul_def' (R := Ainf), ↓map_apply, val_frobE, phi_pow_smul,
+      mul_sum, ↓RingHom.mapMatrix_apply, FrobGal.smul_def, sum_mul, mul_comm (μ _),
       ← IsScalarTower.algebraMap_apply, Fintype.linearCombination_apply, mulVec, dotProduct,
       basisValues, vecMul, sub_eq_zero]
     ring_nf)) h_cmp
