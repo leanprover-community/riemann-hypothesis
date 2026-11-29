@@ -196,8 +196,8 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
     intro i k h_grade_le _
     have β_ik : ((β : GL ι E) : Matrix ι ι E) i k = (1 : Matrix ι ι E) i k :=
       mem_agreeWithOneOn.mp β_uni i k (neg_le_neg h_grade_le)
-    rw [h_matrix, Matrix.map_apply, β_ik]
-    simp [Matrix.one_apply]
+    rw [h_matrix, Matrix.map_apply, β_ik, Matrix.one_apply]
+    split_ifs <;> simp
   have β_rat : V.ratEmbed β ∈ Y.ratBessel := Subgroup.mem_inf.mpr ⟨⟨β, rfl⟩, β_bessel⟩
   let βB : Y.besselGroup := ⟨V.ratEmbed β, β_bessel⟩
   have βγ_rat : βB * γ ∈ Y.ratBessel.subgroupOf Y.besselGroup :=
