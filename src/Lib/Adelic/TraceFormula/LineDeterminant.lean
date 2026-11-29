@@ -92,8 +92,9 @@ lemma trace_pow_mul_eq_sum (h : Commute A T) {S : Finset ℂ}
     trace ℂ B (A ^ l * T) =
       ∑ μ ∈ S, μ ^ l * trace ℂ (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
   have h_subset : {μ : ℂ | A.maxGenEigenspace μ ≠ ⊥} ⊆ (S : Set ℂ) :=
-    fun μ hμ ↦ by_contra fun hμS ↦ hμ (hS μ hμS)
-  have h_finite : {μ : ℂ | A.maxGenEigenspace μ ≠ ⊥}.Finite := S.finite_toSet.subset h_subset
+    fun μ hμ ↦ not_imp_comm.1 (hS μ) hμ
+  have h_finite : {μ : ℂ | A.maxGenEigenspace μ ≠ ⊥}.Finite :=
+    Submodule.finite_ne_bot_of_iSupIndep A.independent_maxGenEigenspace
   have h_internal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     A.independent_maxGenEigenspace A.iSup_maxGenEigenspace_eq_top
   have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
