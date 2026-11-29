@@ -158,7 +158,7 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
     classSum Γ K (fun g ↦ (χ ψ).val.1.val (detFin 1 (g * z)) * s (g * z)) / classSum Γ K 1
   have h_orth : ∑ ψ, term ψ = s 1 := by
     simp only [term, hχ, h_sum, ← sum_div]
-    rw [sum_comm]
+    rw [Finset.sum_comm]
     simp [z, ← sum_mul, AddChar.sum_apply_eq_ite]
   obtain ⟨ψ, -, hψ⟩ : ∃ ψ ∈ univ, ‖∑ ψ', ι (term ψ')‖ ≤ ‖ι (term ψ)‖ :=
     exists_norm_finsetSum_le_of_nonempty univ_nonempty fun ψ ↦ ι (term ψ)
