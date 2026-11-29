@@ -312,7 +312,7 @@ theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
     have hs_ne : s ≠ 1 := fun h ↦ by norm_num [h] at hs
     rw [← h_transform s hs, dslope_of_ne _ hs_ne, slope_def_field]
   have h_log : Tendsto (fun u : ℝ ↦ (2 * B + 5 : ℕ) * u.log) atTop atTop :=
-    Real.tendsto_log_atTop.const_mul_atTop (by positivity)
+    Real.tendsto_log_atTop.const_mul_atTop (Nat.cast_pos.2 (by omega))
   -- Compare `R u` with one normalised Taylor coefficient of `dslope F 1` at a point `1 + H`: the
   -- two differ by `O(u ^ (-(B + 1)))`, and Cauchy's estimate makes the coefficient as small.
   filter_upwards [h_log.eventually hF, h_log.eventually_ge_atTop 1, eventually_ge_atTop (L + 8),
