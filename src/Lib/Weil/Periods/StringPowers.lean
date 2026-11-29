@@ -75,6 +75,7 @@ lemma stringPower_eq_single (i : Fin s) :
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k <;>
     simp [stringPower, Pi.single_apply, Fin.ext_iff]
 
+/-- For `s ≤ i`, the string power vector `Y.stringPower i` is zero. -/
 lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
   funext k
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k
@@ -135,6 +136,8 @@ def stringSum (t : ℕ → 𝔸f E) : ι → 𝔸f E :=
 
 variable {Y}
 
+/-- The projection `Y.stringProj` onto the span of the string vectors fixes
+`Y.stringSum t`. -/
 lemma stringProj_stringSum (t : ℕ → 𝔸f E) :
     Y.stringProj (Y.stringSum t) = Y.stringSum t :=
   stringProj_eq_self_iff.2 (by simp [stringSum, stringPower])
