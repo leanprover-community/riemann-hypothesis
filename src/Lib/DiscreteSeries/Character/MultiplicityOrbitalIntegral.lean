@@ -857,8 +857,8 @@ lemma New.Orbital.inner_virtualChar_formalDegree_smul_integral (hl : l.Injective
     ((innerSL ℂ _ ∘L L).integral_comp_comm h_int).symm
   rw [L.map_smul_of_tower, inner_smul_right_eq_smul, swap]
   simp only [L, hXY.inner_toLp_mul hl hd, Finsupp.sum] at inner_ψ ⊢
-  simp only [inner_ψ]
-  rw [integral_finsetSum _ fun β _ ↦ ((int_m _).const_mul _).const_mul _]
+  simp only [inner_ψ, integral_finsetSum _ fun β _ ↦
+    ((int_m _).const_mul _).const_mul _]
   -- termwise: pull the constants out of the integral and insert `hm`
   rw [Complex.real_smul, mul_sum]
   refine sum_congr rfl fun β _ ↦ ?_
