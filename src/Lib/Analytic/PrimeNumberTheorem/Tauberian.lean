@@ -268,6 +268,18 @@ lemma one_sub_le_re_and_norm_le_of_mem_closedBall {H η : ℝ} (hH : 0 ≤ H) {s
   have h_centre : ‖(1 + H : ℂ)‖ = 1 + H := mod_cast Real.norm_of_nonneg (by linarith)
   exact ⟨by linarith [abs_le.1 h_re], by linarith [norm_le_norm_sub_add s (1 + H)]⟩
 
+/-- For `u > 0`, `l ≥ 1`, and `H = (k + 1) / u > 0` with `l ^ (2 * A) ≤ u`, bound
+`√u / 2` by `(k + 1) * ((1 / l ^ A) / (2 * H))`. -/
+private lemma sqrt_div_two_le_gain_exp {u l H : ℝ} {A k : ℕ} (hu : 0 < u) (hl : 1 ≤ l)
+    (H_eq : H = (k + 1) / u) (hH_pos : 0 < H) (h_pow : l ^ (2 * A) ≤ u) :
+    √u / 2 ≤ (k + 1) * (1 / l ^ A / (2 * H)) := by
+  have h_sqrt : l ^ A ≤ √u := Real.le_sqrt_of_sq_le (by rwa [← pow_mul, mul_comm])
+  calc √u / 2 = u / √u / 2 := by rw [Real.div_sqrt]
+    _ ≤ u / l ^ A / 2 := by gcongr
+    _ = (k + 1) * (1 / l ^ A / (2 * H)) := by
+      rw [H_eq]
+      field
+
 /-- Let `l ≥ 1`, let `H = (k + 1) / u > 1` with `4 H ≤ u ^ (2 B + 5)`, and let `F` be holomorphic
 and at most `l ^ A` on the disc of radius `H + l ^ (-A)` about `1 + H`. If `l ^ (2 A) ≤ u` and
 `u ^ (3 B + 7) ≤ exp (√u / 2)`, the normalised Taylor coefficient of `dslope F 1` at `1 + H` is at
@@ -278,13 +290,8 @@ lemma norm_taylorCoeff_dslope_le_inv_pow {u l H : ℝ} {A B k : ℕ} (hu : 0 < u
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + 1 / l ^ A), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) :
     ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖ ≤ 1 / u ^ (B + 1) := by
   have hη_le : 1 / l ^ A ≤ H := by grw [← one_le_pow₀ hl, ← hH, div_one]
-  have h_sqrt : l ^ A ≤ √u := Real.le_sqrt_of_sq_le (by rwa [← pow_mul, mul_comm])
   have h_gain : √u / 2 ≤ (k + 1) * (1 / l ^ A / (2 * H)) :=
-    calc √u / 2 = u / √u / 2 := by rw [Real.div_sqrt]
-      _ ≤ u / l ^ A / 2 := by gcongr
-      _ = (k + 1) * (1 / l ^ A / (2 * H)) := by
-        rw [H_eq]
-        field
+    sqrt_div_two_le_gain_exp hu hl H_eq (by positivity) h_pow
   calc ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖
       ≤ 4 * l ^ A * H / (1 / l ^ A) * rexp (-((k + 1) * (1 / l ^ A / (2 * H)))) :=
         norm_taylorCoeff_dslope_le (by positivity) hη_le hF k
