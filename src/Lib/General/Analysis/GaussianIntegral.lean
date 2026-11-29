@@ -53,6 +53,7 @@ open Matrix Norms.L2Operator ComplexOrder Fintype
 
 variable {m n : Type _} [Fintype m] [Fintype n] [DecidableEq n] {A : Matrix m n ℂ}
 
+/-- The `ℓ²` operator norm of a single-entry matrix `single i j c` equals `‖c‖`. -/
 lemma l2_opNorm_single [DecidableEq m] {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖ := by
   simp [← mul_self_inj, ← l2_opNorm_conjTranspose_mul_self, ← diagonal_single, Pi.norm_single]
 
@@ -79,8 +80,10 @@ variable {ι : Type _} [Fintype ι] (x : ι → ℂ) {A : Matrix ι ι ℂ}
 def Matrix.IsAccretive (A : Matrix ι ι ℂ) : Prop := (A + Aᴴ).PosDef
 
 omit [Fintype ι] in
+/-- Any positive definite matrix `A` is accretive (`A + Aᴴ` is positive definite). -/
 lemma Matrix.PosDef.isAccretive (hA : A.PosDef) : A.IsAccretive := hA.add hA.conjTranspose
 
+/-- Any accretive complex square matrix `A` has nonzero determinant. -/
 lemma Matrix.IsAccretive.det_ne_zero [DecidableEq ι]
     (hA : A.IsAccretive) : A.det ≠ 0 :=
   Matrix.IsStrictlyAccretive.det_ne_zero (Matrix.isStrictlyAccretive_iff_posDef.mpr hA)
@@ -93,9 +96,11 @@ noncomputable def normalizedVolume (ι : Type*) [Fintype ι] : Measure (ι → �
 
 instance : (normalizedVolume ι).IsAddHaarMeasure := .nnreal_smul _ (by simp [pi_ne_zero])
 
+/-- For `x : ι → ℂ`, `star x ⬝ᵥ x` equals `(∑ i : ι, ‖x i‖ ^ 2 : ℝ)`. -/
 lemma star_dotProduct_self_eq_sum : star x ⬝ᵥ x = (∑ i : ι, ‖x i‖ ^ 2 : ℝ) := by
   simp [dotProduct, conj_mul']
 
+/-- For `x : ι → ℂ`, `star x ⬝ᵥ x` equals `(‖toLp 2 x‖ : ℂ) ^ 2`. -/
 lemma star_dotProduct_self_eq_norm_sq : star x ⬝ᵥ x = (‖toLp 2 x‖ : ℂ) ^ 2 := by
   rw [star_dotProduct_self_eq_sum, ← ofReal_pow, norm_sq_eq_of_L2]
 
