@@ -171,6 +171,8 @@ omit [DecidableEq n] in
 /-- The weight of `X.descentPair` has no `colsMinus`, so the exponent `detExp` of the determinant
 vanishes at every place. -/
 @[simp]
+/-- For `X : LValueData E n`, the determinant exponent `X.descentPair.detExp τ`
+equals `0` at every infinite place `τ`. -/
 lemma detExp_descentPair (τ : NumberField.InfinitePlace E) : X.descentPair.detExp τ = 0 :=
   congrFun (mixedDetExp_zero n) τ
 
