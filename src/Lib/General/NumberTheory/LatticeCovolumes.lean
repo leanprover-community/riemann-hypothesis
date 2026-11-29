@@ -81,13 +81,10 @@ lemma Filling.submoduleIndex_dvd_of_le (hD : D ≤ K.comap P) (hK' : K' ≤ M.ma
     submoduleIndex K K' ∣ submoduleIndex D M := by
   -- The index of `K` in `K'` divides the index of `K` in `M.map P ⊔ K`, which is the index of
   -- `K.comap P` in `M`; that divides the index of `D ≤ K.comap P` in `M`.
-  calc submoduleIndex K K'
-    _ ∣ submoduleIndex K (M.map P ⊔ K) := by
-      rw [submoduleIndex, ← relIndex_addSubgroupOf (toAddSubgroup_mono hK')]
-      exact relIndex_dvd_index_of_normal _ _
-    _ ∣ (AddSubgroup.comap (P : (τ → A) →+ σ → A) K.toAddSubgroup).relIndex M.toAddSubgroup := by
-      simp [submoduleIndex, sup_toAddSubgroup, map_toAddSubgroup, ← relIndex_comap]
-    _ ∣ submoduleIndex D M := relIndex_dvd_of_le_left _ (toAddSubgroup_mono hD)
+  refine dvd_trans ?_ (dvd_trans ?_ (relIndex_dvd_of_le_left _ (toAddSubgroup_mono hD)))
+  · rw [submoduleIndex, ← relIndex_addSubgroupOf (toAddSubgroup_mono hK')]
+    exact relIndex_dvd_index_of_normal _ _
+  · simp [submoduleIndex, sup_toAddSubgroup, map_toAddSubgroup, ← relIndex_comap]
 
 lemma ne_zero_and_le_of_dvd {a b : ℕ} (hb : b ≠ 0) (hab : a ∣ b) : a ≠ 0 ∧ a ≤ b :=
   ⟨ne_zero_of_dvd_ne_zero hb hab, Nat.le_of_dvd hb.pos hab⟩
