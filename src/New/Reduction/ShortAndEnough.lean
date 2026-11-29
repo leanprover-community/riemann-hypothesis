@@ -73,6 +73,7 @@ lemma prime_of_mem_smallNonsplitPrimes_union {l : ℕ} (hl : l ∈ D.smallNonspl
   · rw [mem_singleton.1 hN]
     exact D.N_prime
 
+/-- The inverse gain factor `D.invGainFactor` is positive. -/
 lemma invGainFactor_pos : 0 < D.invGainFactor :=
   prod_pos fun _ hl ↦ zpow_pos (mod_cast (D.prime_of_mem_smallNonsplitPrimes_union hl).pos) _
 
