@@ -76,15 +76,15 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
     volume (Set.pi ⊤ fun _ : {p : Fin j × Fin j // p.1 < p.2} ↦ Metric.closedBall (0 : ℂ) R) ≤
       ENNReal.ofReal ((2 * R) ^ (2 * j ^ 2)) := by
   -- The box is a product of at most `j ^ 2` discs of area `π R ^ 2 ≤ (2 * R) ^ 2`.
-  have h_disc : R ^ 2 * Real.pi ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
+  have h_disc : Real.pi * R ^ 2 ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
   have h_card : Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤ j ^ 2 :=
     (Fintype.card_subtype_le _).trans (by simp [sq])
-  suffices h_pow : (R ^ 2 * Real.pi) ^ Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤
+  suffices h_pow : (Real.pi * R ^ 2) ^ Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤
       ((2 * R) ^ 2) ^ j ^ 2 by
-    rw [volume_pi, Set.top_eq_univ, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
-      Complex.volume_closedBall, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-      ← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_mul (sq_nonneg R),
-      ← ENNReal.ofReal_pow (by positivity), pow_mul]
+    have hR_nonneg : 0 ≤ R := zero_le_one.trans hR
+    have h_box := closedBall_pi (0 : {p : Fin j × Fin j // p.1 < p.2} → ℂ) hR_nonneg
+    simp only [Pi.zero_apply] at h_box
+    rw [Set.top_eq_univ, ← h_box, New.volume_closedBall_pi_complex hR_nonneg, pow_mul]
     exact ENNReal.ofReal_le_ofReal h_pow
   grw [h_disc, pow_le_pow_right₀ (by nlinarith) h_card]
 

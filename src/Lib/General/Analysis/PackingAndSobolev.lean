@@ -5,6 +5,7 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
@@ -43,6 +44,14 @@ section Packing
 open Module MeasureTheory Measure Metric
 
 namespace New
+
+/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
+lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
+    volume (closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((Real.pi * r ^ 2) ^ Fintype.card ι) := by
+  rw [MeasureTheory.volume_pi_closedBall _ hr, ENNReal.ofReal_pow (by positivity),
+    ENNReal.ofReal_mul Real.pi_pos.le, ENNReal.ofReal_pow hr, ← NNReal.coe_real_pi,
+    ENNReal.ofReal_coe_nnreal, mul_comm]
+  simp only [Complex.volume_closedBall, Finset.prod_const, Finset.card_univ]
 
 variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {f : I → V} {m R A c : ℝ}

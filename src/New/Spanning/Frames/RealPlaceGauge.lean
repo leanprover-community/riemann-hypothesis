@@ -22,6 +22,7 @@ public import Lib.DiscreteSeries.Bruhat.SphereFibres -- shake: keep (needed publ
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 public import Lib.DiscreteSeries.Haar.TotalMass -- shake: keep (needed public by an exposed definition)
 public import Lib.General.Analysis.GaussianIntegral -- shake: keep (needed public by an exposed definition)
+import Lib.General.Analysis.PackingAndSobolev
 import New.Spanning.Bessel.Basic
 
 /-!
@@ -604,13 +605,6 @@ attribute [local simp] inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volu
   pi_norm_le_iff_of_nonneg
 
 open Fock Set ComplexOrder ProbabilityTheory Complex EuclideanSpace Size
-
-/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
-lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
-    volume (closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((π * r ^ 2) ^ card ι) := by
-  rw [MeasureTheory.volume_pi_closedBall _ hr, ofReal_pow (by positivity), ofReal_mul pi_pos.le,
-    ofReal_pow hr, ← NNReal.coe_real_pi, ofReal_coe_nnreal, mul_comm]
-  simp only [Complex.volume_closedBall, Finset.prod_const, Finset.card_univ]
 
 /-- If the rank of `C` plus `d` is at most the number of columns of `C`, then some `d` columns of a
 unitary matrix `Q` lie in the kernel of `C`. -/
