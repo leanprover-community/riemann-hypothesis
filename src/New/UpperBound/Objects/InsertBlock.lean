@@ -274,14 +274,19 @@ c ∈ `X.centres` outside B ⊆ `X.centres`. Raise each entry of l by `card n'` 
 by `card n` % 2. Then the raised entries of l' are those of l together with
 `centeredBlock (X.center c) (card n' - card n)`. Take coordinates x of l and r of l' with equal
 raised entries. Then `s x ≠ t r` exactly if `X.CountsFor c` holds for that entry. -/
+/-- Doubled parameter entry `l x` raised by `m % 2` (in `ℤ`), used when comparing
+parameters before and after inserting a block. -/
+private def raisedEntry {α : Type} (l : α → ℤ) (m : ℕ) (x : α) : ℤ :=
+  l x + (m : ℤ) % 2
+
 lemma IsParam.image_eq_union_and_sign_ne_iff (hl : X.IsParam B σ l)
     (hl' : X.IsParam (insert c B) σ l') (hX : X.IsSeparated h) (hB : B ⊆ X.centres)
     (hc : c ∈ X.centres) (hcB : c ∉ B) :
-    univ.image (fun r : n' ↦ l' r + (card n : ℤ) % 2) =
-        univ.image (fun x : n ↦ l x + (card n' : ℤ) % 2) ∪
+    univ.image (raisedEntry l' (card n)) =
+        univ.image (raisedEntry l (card n')) ∪
           centeredBlock (X.center c) (card n' - card n) ∧
-      ∀ (x : n) (r : n'), l x + (card n' : ℤ) % 2 = l' r + (card n : ℤ) % 2 →
-        (s x ≠ t r ↔ X.CountsFor c (l x + (card n' : ℤ) % 2)) := by
+      ∀ (x : n) (r : n'), raisedEntry l (card n') x = raisedEntry l' (card n) r →
+        (s x ≠ t r ↔ X.CountsFor c (raisedEntry l (card n') x)) := by
   obtain ⟨h_low, h_low'⟩ : X.lowering B = (X.rank (insert c B) : ℤ) % 2 ∧
       X.lowering (insert c B) = (X.rank B : ℤ) % 2 := hX.lowering_eq_rank_emod_two hB hc hcB
   rw [hl.card_eq, hl'.card_eq, ← h_low, ← h_low']
@@ -325,8 +330,8 @@ theorem IsParam.isBlockRule_neg_insert_of_up {B' : Finset ι} (hl : X.IsParam B 
   rw [isBlockRule_iff_of_character_conj (hl.card_le_card_insert hl' hcB) rfl rfl]
   refine ⟨((hl.hasGap hX hB).mono h_gap).neg,
     ((hl'.hasGap hX (insert_subset hc hB)).mono h_gap).neg, ?_, fun x r h_eq ↦ ?_⟩
-  · have h_neg : (univ.image fun r : n' ↦ l' r + (card n : ℤ) % 2).image Neg.neg =
-        (univ.image fun x : n ↦ l x + (card n' : ℤ) % 2).image Neg.neg ∪
+  · have h_neg : (univ.image (raisedEntry l' (card n))).image Neg.neg =
+        (univ.image (raisedEntry l (card n'))).image Neg.neg ∪
           centeredBlock (-X.center c) (card n' - card n) := by
       rw [h_entries, image_union, image_neg_centeredBlock]
     simpa only [image_image, Function.comp_def, neg_add, sub_eq_add_neg, Pi.neg_apply,
