@@ -78,7 +78,7 @@ private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data 
 private lemma pow_four_le_q_of_le_mul {P : Parameters} (D : Data P) {N : ℕ}
     {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
     (h13 : 13 ≤ T.p) (hm_le : D.m ≤ T.frobExp * N)
-    (hq : T.q = T.p ^ (T.frobExp * N)) : ((D.a : ℝ) ^ 4 : ℝ) ≤ T.q := by
+    (hq : T.q = T.p ^ (T.frobExp * N)) : (D.a : ℝ) ^ 4 ≤ (T.q : ℝ) := by
   have h_three : 3 ^ D.m ≤ T.q := by
     rw [hq]
     exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans
