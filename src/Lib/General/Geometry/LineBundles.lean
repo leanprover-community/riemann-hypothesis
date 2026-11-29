@@ -488,6 +488,30 @@ lemma ofSection_topIso_hom (c : Γ(U, ⊤)) (x : Spec A ⟶ U.toScheme) :
   have h_pull : U.ι.appLE U ⊤ (by simp) = U.topIso.inv := U.ι_appLE U ⊤ (by simp)
   rw [← ofSection_appLE U.ι (by simp) _ landsIn_top, h_pull, Iso.hom_inv_id_apply]
 
+/-- Given a glued morphism `q` into the affine line over `Limits.pullback p U.ι` whose
+restrictions on `V a` agree with `f a`, any two morphisms `a b : Z ⟶ Limits.pullback p U.ι`
+with equal projections to `U.toScheme` induce equal compositions with `q`. -/
+private lemma comp_eq_of_snd_comp_eq {U : X.Opens} (p : Y ⟶ X)
+    {V : κ → Y.Opens} (hV : IsOpenCover V) (f : κ → PointFn Y)
+    (h : ∀ (a b : κ) (A : CommRingCat) (t s : Spec A ⟶ Y), t ≫ p = s ≫ p →
+      LandsIn (t ≫ p) U → LandsIn t (V a) → LandsIn s (V b) → f a A t = f b A s)
+    {q : Limits.pullback p U.ι ⟶ Spec (CommRingCat.of (FreeCommRing (Fin 1)))}
+    (hq : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
+      LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
+      t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]))
+    {Z : Scheme} (a b : Z ⟶ Limits.pullback p U.ι)
+    (hab : a ≫ snd p U.ι = b ≫ snd p U.ι) : a ≫ q = b ≫ q := by
+  have in_U {W : Scheme} (r : W ⟶ Limits.pullback p U.ι) :
+      LandsIn ((r ≫ fst p U.ι) ≫ p) U := by
+    simpa only [assoc, condition] using landsIn_comp_incl (t := r ≫ snd p U.ι)
+  refine hom_ext_of_isOpenCover (isOpenCover_inf (isOpenCover_preimage hV (a ≫ fst p U.ι))
+    (isOpenCover_preimage hV (b ≫ fst p U.ι))) fun i A r hr ↦ ?_
+  obtain ⟨ha, hb⟩ : LandsIn ((r ≫ a) ≫ fst p U.ι) (V i.1) ∧
+      LandsIn ((r ≫ b) ≫ fst p U.ι) (V i.2) := by simpa using hr
+  have h_image : ((r ≫ a) ≫ fst p U.ι) ≫ p = ((r ≫ b) ≫ fst p U.ι) ≫ p := by
+    simp [condition, reassoc_of% hab]
+  rw [← assoc, ← assoc, hq i.1 A _ ha, hq i.2 A _ hb, h i.1 i.2 A _ _ h_image (in_U _) ha hb]
+
 /-- Descent of functions along a flat, surjective, quasi-compact `p : Y ⟶ X`. Let `V` be an open
 cover of `Y`. If the functions `f a`, regular on `p ⁻¹ᵁ U ⊓ V a`, agree at points with the same
 image in `X`, they are pull-backs of one section over `U`. -/
@@ -517,16 +541,8 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
     simpa using natural
   -- By `h`, the morphism `q` is constant on the fibres of `p`.
   have descends {Z : Scheme} (a b : Z ⟶ Limits.pullback p U.ι)
-      (hab : a ≫ snd p U.ι = b ≫ snd p U.ι) : a ≫ q = b ≫ q := by
-    refine hom_ext_of_isOpenCover (isOpenCover_inf (isOpenCover_preimage hV (a ≫ fst p U.ι))
-      (isOpenCover_preimage hV (b ≫ fst p U.ι))) fun i A r hr ↦ ?_
-    -- At a point `r` of `Z`, `hq` computes both sides; `r ≫ a` and `r ≫ b` have the same image
-    -- in `X` by `hab` and `condition`, so the values of the `f` there agree by `h`.
-    obtain ⟨ha, hb⟩ : LandsIn ((r ≫ a) ≫ fst p U.ι) (V i.1) ∧
-        LandsIn ((r ≫ b) ≫ fst p U.ι) (V i.2) := by simpa using hr
-    have h_image : ((r ≫ a) ≫ fst p U.ι) ≫ p = ((r ≫ b) ≫ fst p U.ι) ≫ p := by
-      simp [condition, reassoc_of% hab]
-    rw [← assoc, ← assoc, hq i.1 A _ ha, hq i.2 A _ hb, h i.1 i.2 A _ _ h_image (in_U _) ha hb]
+      (hab : a ≫ snd p U.ι = b ≫ snd p U.ι) : a ≫ q = b ≫ q :=
+    comp_eq_of_snd_comp_eq p hV f h hq a b hab
   let d : U.toScheme ⟶ 𝔸 := desc (snd p U.ι) q descends
   let T : Γ(𝔸, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
