@@ -76,7 +76,6 @@ lemma natDegree_minpoly_le_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl �
   -- The `(ℓ ^ k - 1)`-st roots of unity lie in the degree-`k` unramified extension.
   let U := TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
   have h_mem : ζ ∈ U := by
-    change ζ ∈ TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
     rw [TauCeti.unramifiedExtension_eq_adjoin_setOf_pow_eq_one (NeZero.ne k)]
     exact subset_adjoin _ _ (by simpa [Padic.natCard_residueField] using hζ)
   have h_degree : finrank ℚ_[ℓ] U = k := TauCeti.finrank_unramifiedExtension (NeZero.ne k)
