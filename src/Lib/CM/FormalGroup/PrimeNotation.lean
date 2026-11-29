@@ -273,14 +273,21 @@ lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
         ((p : ℝ)⁻¹ ^ e - (chiK d p / p) ^ e) / 2 := by
     rw [← zero_div ((p : ℝ) ^ e), ← ite_div, ← one_sub_chiK_pow_div_two, div_pow, inv_pow]
     ring
-  have h_value : gammaPrime d p = ((1 - (p : ℝ)⁻¹)⁻¹ - (1 - chiK d p / p : ℝ)⁻¹) / 2 := by
-    have h_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-    obtain ⟨rfl, h_zero⟩ | ⟨-, h_split | h_inert⟩ := chiK_cases d p
-    · rw [gammaPrime_self, h_zero]
-      grind
-    · simp [gammaPrime_of_split h_split, h_split]
-    · rw [gammaPrime_of_inert h_inert, h_inert]
-      grind
+/-- Express `gammaPrime d p` as half the difference of the two geometric series limits
+`((1 - p⁻¹)⁻¹ - (1 - (chiK d p / p))⁻¹) / 2`. -/
+private lemma gammaPrime_eq_half_sub_geom_limit (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
+    gammaPrime d p = ((1 - (p : ℝ)⁻¹)⁻¹ - (1 - chiK d p / p : ℝ)⁻¹) / 2 := by
+  have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
+  have h_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
+  obtain ⟨rfl, h_zero⟩ | ⟨-, h_split | h_inert⟩ := chiK_cases d p
+  · rw [gammaPrime_self, h_zero]
+    grind
+  · simp [gammaPrime_of_split h_split, h_split]
+  · rw [gammaPrime_of_inert h_inert, h_inert]
+    grind
+
+  have h_value : gammaPrime d p = ((1 - (p : ℝ)⁻¹)⁻¹ - (1 - chiK d p / p : ℝ)⁻¹) / 2 :=
+    gammaPrime_eq_half_sub_geom_limit d p
   simp only [h_term, h_value]
   exact ((hasSum_geometric_of_abs_lt_one h_inv).sub
     (hasSum_geometric_of_abs_lt_one h_quot)).div_const 2
