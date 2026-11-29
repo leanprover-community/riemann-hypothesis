@@ -435,6 +435,7 @@ lemma integral_comp_mul_right (x : G E s) (h_rat : V.Γ.FixesLeft F)
     identDistrib_orbitMeasure_mul_right x fun γ ↦ h_rat γ γ.property
   exact ⟨h.integral_eq, h.integrable_iff⟩
 
+/-- The inner product on `V.Form e` equals `V.petersson`. -/
 theorem inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y' := rfl
 
 /-- For automorphic functions `F`, `F'` and the Petersson product, right translation by `x⁻¹` is
