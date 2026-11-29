@@ -806,7 +806,7 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
   have h𝔪 (i : I) : Nonempty (𝔪 i).places := by
     obtain ⟨h_places, -⟩ := h_tame i
     exact h_places
-  -- One character `ν₀` relates both pairs: `b₂ * ν₀ = b₁` on `A` and `b₁' * ν₀ = b₂'` on `A'`.
+  -- Define `ν₀ = b₁ / b₂` so `b₂ * ν₀ = b₁` and `b₁' * ν₀ = b₂'` hold for each `i : I`.
   let ν₀ (i : I) : AutChar E := b₁ i / b₂ i
   have hν₀ (i : I) : b₂ i * ν₀ i = b₁ i := mul_div_cancel (b₂ i) (b₁ i)
   have hν₀' (i : I) : b₁' i * ν₀ i = b₂' i := by
