@@ -140,6 +140,17 @@ lemma hasDegreeGe_zero_ratCoordMatrixFin [Finite X] {r : Gf E ι} (hr : r ∈ Y.
   rw [V.ratCoordMatrixFin_snd (1, r)]
   exact (Y.hasDegreeGe_zero_of_mem_besselGroup h_mem).map _
 
+/-- Finite adelic matrix `(Y.stringMap Y').map Prod.snd` representing the shift
+between the string bases of `Y` and `Y'`. -/
+private def finiteStringShift {E X X' ι ι' : Type} [Field E] [CMType E]
+    [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+    [Fintype X] [DecidableEq X] [DecidableEq X']
+    {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {s : ℕ} {N : E}
+    {V : Space E ι ε} {V' : Space E ι' ε'}
+    (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1)) :
+    Matrix ι' ι (𝔸f E) :=
+  (Y.stringMap Y').map Prod.snd
+
 omit [Fintype X] in
 /-- The Bessel group of a grading fixes each string vector of grade `≥ 0` up to vectors of higher
 grade. If `W` agrees with `c` times the finite part of the shift up to a matrix that does not lower
@@ -147,14 +158,14 @@ grades, then so does `r' W r`, read in rational coordinates. Here `r ∈ Y.besse
 `r' ∈ Y'.besselFin` are finite points of the Bessel groups of `Y` and `Y'`. -/
 lemma hasDegreeGe_zero_mul_mul_sub [Finite X] [Finite X'] {W : Matrix ι' ι (𝔸f E)}
     {c : 𝔸f E}
-    (hW : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (W - c • (Y.stringMap Y').map Prod.snd))
+    (hW : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (W - c • Y.finiteStringShift Y'))
     {r : Gf E ι} (hr : r ∈ Y.besselFin) {r' : Gf E ι'} (hr' : r' ∈ Y'.besselFin) :
     HasDegreeGe Y'.gradeOf Y.gradeOf 0
       (V'.ratCoordMatrixFin r' * (W * V.ratCoordMatrixFin r) -
-        c • (Y.stringMap Y').map Prod.snd) := by
+        c • Y.finiteStringShift Y') := by
   let := Fintype.ofFinite X
   let := Fintype.ofFinite X'
-  set sh : Matrix ι' ι (𝔸f E) := (Y.stringMap Y').map Prod.snd
+  set sh : Matrix ι' ι (𝔸f E) := Y.finiteStringShift Y'
   set A : Matrix ι ι (𝔸f E) := V.ratCoordMatrixFin r
   set A' : Matrix ι' ι' (𝔸f E) := V'.ratCoordMatrixFin r'
   have h_fixed : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (A' * (sh * A) - sh) := by
