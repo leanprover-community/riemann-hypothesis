@@ -425,6 +425,19 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Express `κ ((σ u)⁻¹ * τ * (σ u)⁻¹⁻¹)` as a scalar multiple of `κ τ`
+when `τ` fixes `ℚ(μ_{N l})` and `κ` is killed by `l`. -/
+private lemma cocycle_conj_eq_smul_of_tors
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M} {τ : Gal(Ω/ℚ)}
+    (hκ : κ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) M
+      (inertiaOff N l T)) (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    (τ_fix : cyclotomicCharMod Ω (N * l) τ = 1) (σ_inv : Gal(Ω/ℚ)) :
+    κ (σ_inv * τ * σ_inv⁻¹) =
+      (cyclotomicPowDirichlet l (e + 1) ψ σ_inv).val • κ τ := by
+  exact cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hκ)
+    (cyclotomicPowDirichlet_smul_eq_self τ_fix (hκ_tors _)).left
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -489,7 +502,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
     have κ_conj :
         κ ((σ u)⁻¹ * τ * (σ u)⁻¹⁻¹) = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ :=
-      cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hκ)
+      cocycle_conj_eq_smul_of_tors hκ hκ_tors τ_fix (σ u)⁻¹
         (cyclotomicPowDirichlet_smul_eq_self τ_fix (hκ_tors _)).left
     let y : O ∙ κ τ := ⟨_, mem_span_singleton.2 ⟨_, κ_conj.symm⟩⟩
     -- `l • (m i u • π - σ u • r i)` is a unit at `B`, so `τ` moves `m i u • π - σ u • r i` by a
