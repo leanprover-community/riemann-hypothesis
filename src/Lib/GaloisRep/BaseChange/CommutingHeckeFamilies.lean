@@ -173,8 +173,8 @@ variable {σ μ S g}
 @[simp]
 lemma star_mem_placesAbove : star u ∈ placesAbove E' S ↔ u ∈ placesAbove E' S := by
   -- `star` exchanges the two parts of `S.conjClosure`.
-  simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union, star_star]
-  exact or_comm
+  simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union,
+    star_star, or_comm]
 
 omit [Algebra E E'] in
 /-- An invertible matrix over the completion at `w` is integral with integral inverse exactly when
