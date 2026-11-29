@@ -100,6 +100,8 @@ lemma U.mem_range_sum_right {R : Type*} [CommRing R] [StarRing R] {J : Matrix n 
 
 /-- The block diagonal embedding of the product of the adelic unitary groups for signs `s` and `t`
 into the one for the concatenated signs is a closed embedding. -/
+/-- The block-diagonal map `sum` from `G E s × G E t` to `G E (s ⊕ᵥ t)` is a
+closed embedding. -/
 @[fun_prop]
 lemma G.isClosedEmbedding_sum : IsClosedEmbedding (sum : G E s × G E t → G E (s ⊕ᵥ t)) := by
   -- Pass to matrices: there the map is `(A, B) ↦ fromBlocks A 0 0 B`, which is continuous
@@ -113,6 +115,8 @@ lemma G.isClosedEmbedding_sum : IsClosedEmbedding (sum : G E s × G E t → G E 
 
 /-- Relabelling the indices along a bijection that carries the signs `s` to `t` is continuous on
 the adelic unitary groups. -/
+/-- Reindexing along `e : n ≃ m` with `s ∘ e.symm = t` induces a continuous
+map `reindex e h : G E s → G E t`. -/
 @[fun_prop]
 lemma G.continuous_reindex (e : n ≃ m) (h : s ∘ e.symm = t) :
     Continuous (reindex e h : G E s → G E t) := by
@@ -121,6 +125,7 @@ lemma G.continuous_reindex (e : n ≃ m) (h : s ∘ e.symm = t) :
 
 /-- The isomorphism of adelic unitary groups for signs `s` and `-s` that is the identity on
 matrices is continuous. -/
+/-- The sign-flip map `neg : G E s → G E (-s)` is continuous. -/
 @[fun_prop]
 lemma G.continuous_neg : Continuous (neg : G E s → G E (-s)) :=
   continuous_iff.2 continuous_adeleMatrix
@@ -133,6 +138,7 @@ variable {E : Type*} [Field E] [CMType E] (V : Space E n s) (W : Space E m t)
 
 /-- Two spaces with the same signs and the same point are equal: the point determines the
 matrix. -/
+/-- Two spaces `V, V' : Space E n s` are equal if `V.x = V'.x`. -/
 @[ext]
 lemma ext {V V' : Space E n s} (h : V.x = V'.x) : V = V' := by
   -- `map_J` expresses the image of `J` over the adeles by the point alone.
@@ -143,6 +149,8 @@ lemma ext {V V' : Space E n s} (h : V.x = V'.x) : V = V' := by
 /-- `g` is a rational point of `V` (an element of `V.Γ`) if and only if all entries of the adelic
 matrix `x g x⁻¹`, for the point `x` of `V`, are images of elements of `E` under the diagonal
 embedding `toAdele` of `E` in its adeles. -/
+/-- `g ∈ V.Γ` holds iff each entry of `V.x * g.adeleMatrix * V.x⁻¹` lies in
+`toAdele.range`. -/
 @[local simp]
 lemma mem_Gamma_iff_range {g : G E s} :
     g ∈ V.Γ ↔ ∀ i j : n, (V.x * g.adeleMatrix * V.x⁻¹) i j ∈ toAdele.range := by
