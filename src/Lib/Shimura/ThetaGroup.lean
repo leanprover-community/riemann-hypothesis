@@ -402,6 +402,23 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- Given section lifts `T` of `f` and `U`, `U'` satisfying `T (U' m s v) = b m s • U m s (T v)`
+and `U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0`, conjugating `U' 1 s ∘ U' (-1) 0`
+by `T` matches `U 1 (s + s) ∘ T ∘ U' (-1) 0 ∘ U' 1 s`. -/
+private lemma lift_comp_swap_eq {R : Type*} [CommRing R] [Module R M₀] [Module R N₀]
+    {H : Type*} [AddCommGroup H] {T : N₀ → M₀}
+    {U : H → Module.End R M₀} {U' : H → Module.End R N₀}
+    (hU_lin : ∀ (m : ℤˣ) (s : H), IsLinearMap R (U m s))
+    {b : ℤˣ → H → R} (hb : ∀ (m : ℤˣ) (s : H) (v : N₀), T (U' m s v) = b m s • U m s (T v))
+    (h_rel : ∀ s : H, U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0)
+    (s : H) (v : N₀) :
+    T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
+  have h_rel_T : (b 1 s * b (-1) 0) • U 1 s (U (-1) 0 (T v)) =
+      (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) := by
+    rw [← mul_apply_eq_comp, ← h_rel s]
+    rfl
+  simpa only [hb, (hU_lin _ _).map_smul, smul_smul, mul_comm] using h_rel_T
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -490,12 +507,8 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     simp [U_coord, smul_smul, h_coeff]
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
-      T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
-    have h_rel_T : (b 1 s * b (-1) 0) • U 1 s (U (-1) 0 (T v)) =
-        (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) := by
-      rw [← mul_apply_eq_comp, ← h_rel s]
-      rfl
-    simpa only [hb, map_smul, smul_smul, mul_comm] using h_rel_T
+      T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) :=
+    lift_comp_swap_eq (fun m t ↦ (U m t).isLinear) hb h_rel s v
   have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
     simpa using U_coord 1 s t
   -- as `card H` is odd, every element of `H` is `s + s` for some `s`
