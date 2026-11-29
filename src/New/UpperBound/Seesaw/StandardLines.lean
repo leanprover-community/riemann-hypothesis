@@ -123,7 +123,8 @@ lemma odd_of_eq_rev {b : Fin s} (hb : b = b.rev) : Odd s :=
 /-- Show two elements `b, b' : Fin s` equal to their own reverses are equal. -/
 lemma eq_of_eq_rev {b b' : Fin s} (hb : b = b.rev) (hb' : b' = b'.rev) : b = b' := by
   rw [eq_rev_iff] at hb hb'
-  exact Fin.ext (by omega)
+  ext
+  omega
 
 open scoped Classical in
 /-- Let `N = π π̄`, with `π` a uniformiser at the places of `P` and a unit elsewhere, and no place
