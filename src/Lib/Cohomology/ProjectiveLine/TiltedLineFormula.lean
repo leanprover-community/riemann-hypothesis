@@ -587,6 +587,7 @@ section
 
 variable {p : ℕ} [ThePrime p]
 
+/-- Applying `gluing.app c` to a point generator gives its evaluation at zero in `twoDiscs`. -/
 open Period in
 lemma gluing_apply_point (c : PadicTest)
     (t : (PadicTest.tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
