@@ -94,29 +94,36 @@ def stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ :
 matrix `x_τ`; `stackedDetProd` is a product of these. Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in the
 product of the `det (M τ k * g_τᵀ; x_τ)` gives the product of the `det (M τ k; x_τ)`, each factor
 at `τ` multiplied by `det c_τ * det g_τ`. -/
+/-- Single-factor substitution formula for `stackedDet` under `twoSidedSubst` with
+`M τ * (g τ)ᵀ`. -/
+private lemma twoSidedSubst_stackedDet_mul_transpose {Φ a L N : Type}
+    [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L] [DecidableEq L]
+    (e : a ⊕ N ≃ L) (M : Φ → Matrix a L ℂ) (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ)
+    (τ : Φ) :
+    twoSidedSubst c g (stackedDet τ (M τ * (g τ)ᵀ) e) =
+      ((c τ).det * (g τ).det) • stackedDet τ (M τ) e := by
+  let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
+    (((M τ).map C).fromRows (Matrix.of fun i j ↦ X (τ, i, j))).submatrix id e
+  have h_left : twoSidedSubst c g (stackedDet τ (M τ * (g τ)ᵀ) e) =
+      (C.mapMatrix (Matrix.fromBlocks 1 0 0 (c τ))ᵀ *
+        (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
+    rw [stackedDet, AlgHom.map_det]
+    congr 1
+    ext (i | i) j : 2
+    · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
+    · simp [A, Matrix.mul_apply, Finset.mul_sum, mul_add, mul_assoc, mul_comm (X _),
+        ← e.sum_comp, ← C_mul']
+  simp only [h_left, Matrix.det_mul, ← RingHom.map_det]
+  simpa [stackedDet, A, ← C_mul', mul_assoc] using Or.inl (mul_comm _ _)
+
 lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type}
     [∀ τ : Φ, Fintype (ι τ)] (M : (τ : Φ) → ι τ → Matrix a L ℂ) (c : Φ → Matrix N N ℂ)
     (g : Φ → Matrix L L ℂ) :
     twoSidedSubst c g (stackedDetProd e fun (τ : Φ) (k : ι τ) ↦ M τ k * (g τ)ᵀ) =
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
-  -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
-  -- `diag(1, c)ᵀ · A · gᵀ`.
-  have h_factor (τ : Φ) (B : Matrix a L ℂ) :
-      twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        ((c τ).det * (g τ).det) • stackedDet τ B e := by
-    let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
-      ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
-    have h_left : twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
-      rw [stackedDet, AlgHom.map_det]
-      congr 1
-      ext (i | i) j : 2
-      · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
-      · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
-          ← C_mul']
-    simp only [h_left, det_mul, ← RingHom.map_det]
-    simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
-  simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
+  -- Factor each `(τ, k)` term through `twoSidedSubst_stackedDet_mul_transpose`.
+  simp only [stackedDetProd, map_prod, twoSidedSubst_stackedDet_mul_transpose,
+    prod_smul, prod_const, card_univ]
 
 /-- The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
 columns (`New.Rows.inFirstCols`), pair it with the basis polynomial `l` of weight `κ` (a product of
