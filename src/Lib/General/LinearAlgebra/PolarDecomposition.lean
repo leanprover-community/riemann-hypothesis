@@ -118,26 +118,31 @@ variable {n : Type _} [Fintype n] [DecidableEq n]
 /-- Polar decomposition in `USign ε = U(diag ε)`, the unitary group of the diagonal form with signs
 ε: every g is kz with k in `maxCompactU ε`, the subgroup of unitary matrices, and z positive
 definite and in the range of `expU`, the exponential map on the Lie algebra of the group. -/
+/-- Conjugating a self-adjoint complex matrix `A` by `signMatrix ε` and negating
+gives a self-adjoint matrix, using `J⁻¹ = J`. -/
+private lemma isSelfAdjoint_neg_signMatrix_conjTranspose_mul
+    (ε : n → ℤˣ) {A : Matrix n n ℂ} (hA : Aᴴ = A) :
+    IsSelfAdjoint (-((signMatrix ε)⁻¹ * Aᴴ * signMatrix ε)) := by
+  have hJ : (signMatrix ε)⁻¹ = signMatrix ε :=
+    inv_eq_left_inv IsHermitianInvolution.mul_self
+  simp [hJ, star, IsSelfAdjoint, isHermitian.eq, hA, mul_assoc]
+
 theorem New.exists_polar {ε : n → ℤˣ} (g : USign ε) :
     ∃ (k : maxCompactU ε) (z : USign ε), z.val.val.PosDef ∧ g = k * z ∧ z ∈ Set.range expU := by
-  -- Put `P = gᴴ g`, `L = log P`, `J = signMatrix ε`. The map `X ↦ -J⁻¹ Xᴴ J` fixes `L`, as
-  -- `x ↦ (J⁻¹ xᴴ J)⁻¹` fixes `P`; so `L` is in the Lie algebra. Take `z = exp (L / 2)` and
-  -- `k = g z⁻¹`.
+  -- Put `P = gᴴ g`, `L = log P`, and `J = signMatrix ε`; `-J⁻¹ Lᴴ J = L` places `L`
+  -- in the Lie algebra of `USign ε`, so `z = exp (L / 2)` gives `k = g z⁻¹` unitary.
   let P : Matrix n n ℂ := g.val.valᴴ * g.val.val
   let L : Matrix n n ℂ := log P
   have exp_L : NormedSpace.exp L = P := exp_log P ⟨star_mul_self_nonneg _, by simp [P]⟩
   have L_herm : Lᴴ = L := IsSelfAdjoint.log
   have J_inv : (signMatrix ε)⁻¹ = signMatrix ε := inv_eq_left_inv IsHermitianInvolution.mul_self
-  -- `g⁻¹ = J gᴴ J` and `J² = 1` give `(J⁻¹ P J)⁻¹ = P`.
   have P_fixed : ((signMatrix ε)⁻¹ * Pᴴ * signMatrix ε)⁻¹ = P := by
     simp [P, J_inv, ← conjTranspose_nonsing_inv, isHermitian.eq, Matrix.mul_inv_rev,
       inv_coe_eq_mul_conjTranspose_mul,
       ← mul_assoc (signMatrix ε) (signMatrix ε), IsHermitianInvolution.mul_self, mul_assoc]
   have L_fixed : -((signMatrix ε)⁻¹ * Lᴴ * signMatrix ε) = L := by
-    -- The left side is hermitian, hence the logarithm of its exponential.
-    have h_selfAdjoint : IsSelfAdjoint (-((signMatrix ε)⁻¹ * Lᴴ * signMatrix ε)) := by
-      simp [J_inv, star, IsSelfAdjoint, isHermitian.eq, L_herm, mul_assoc]
-    rw [← log_exp _ h_selfAdjoint, exp_neg, exp_conj' _ _ isUnit, exp_conjTranspose, exp_L, P_fixed]
+    rw [← log_exp _ (isSelfAdjoint_neg_signMatrix_conjTranspose_mul ε L_herm), exp_neg,
+      exp_conj' _ _ isUnit, exp_conjTranspose, exp_L, P_fixed]
   have L_mem : Lᴴ * signMatrix ε + signMatrix ε * L = 0 := by
     nth_rw 2 [← L_fixed]
     simp [IsHermitianInvolution.det_ne_zero, mul_assoc]
