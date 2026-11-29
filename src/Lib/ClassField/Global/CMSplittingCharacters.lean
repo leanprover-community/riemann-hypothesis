@@ -745,6 +745,7 @@ lemma star_mem_placesDividing {T : ℕ} : star v ∈ placesDividing E T ↔ v �
 /-- The element `g` if `b` is true, and `(conjGal g)⁻¹ = (c g c)⁻¹` if `b` is false. -/
 noncomputable def idOrConjInv (b : Bool) (g : Gal(Ω/E)) : Gal(Ω/E) := cond b g (conjGal g)⁻¹
 
+/-- `conjGal (conjGal g) = g` for any `g : Gal(Ω/E)`. -/
 @[simp]
 lemma conjGal_conjGal : conjGal (conjGal g) = g := by
   ext
@@ -755,10 +756,13 @@ lemma cmConj_conjGal_smul (x : Ω) : cmConj.toRingHom (conjGal g • x) = g • 
   -- by definition `conjGal g • x = c (g (c x))`, and `c (c z) = z`
   cmConj_cmConj _
 
+/-- Shows that `conjGal (E := E)` is continuous. -/
 @[fun_prop]
 lemma continuous_conjGal : Continuous (conjGal (E := E)) :=
   continuous_of_equivariant_emb _ cmConj_conjGal_smul
 
+/-- `cyclotomicChar Ω ℓ (conjGal g) = cyclotomicChar Ω ℓ g` for
+`g : Gal(Ω/E)`. -/
 @[simp]
 lemma cyclotomicChar_conjGal : cyclotomicChar Ω ℓ (conjGal g) = cyclotomicChar Ω ℓ g :=
   cyclotomicChar_eq_of_equivariant ℓ (cmConj_conjGal_smul g)
@@ -787,6 +791,7 @@ noncomputable def conjPlace (A : ClosurePlace) : ValuationSubring Ω := A.comap 
 
 variable {g}
 
+/-- `conjPlace (conjPlace A) = A` for any `A : ClosurePlace`. -/
 @[simp]
 lemma conjPlace_conjPlace : conjPlace (conjPlace A) = A := by
   ext
