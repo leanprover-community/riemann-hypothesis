@@ -610,7 +610,7 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
 
 /-- Under good reduction, the dual lattice of `D.paddedNorm ^ j • x.automorphyForm` is the
 lattice over `D.dualTorsion` pulled back along multiplication by `D.paddedNorm ^ j`. -/
-private lemma dualLattice_nsmul_eq_latticeOver {V E k K : Type} [FinComplexSpace V]
+private lemma dualLattice_nsmul_eq_latticeOver {V E : Type} [FinComplexSpace V]
     {v : Valuation ℂ ℝ≥0} [Field E] [CMBase E] {D : PEL E}
     {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
     (x : ThetaTorus D g ℓ V)
