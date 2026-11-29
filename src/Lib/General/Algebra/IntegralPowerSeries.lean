@@ -51,6 +51,7 @@ a ring homomorphism. -/
 noncomputable abbrev New.seriesToCp : MvPowerSeries σ (valRingCp p) →+* MvPowerSeries σ ℂ_[p] :=
   MvPowerSeries.map (σ := σ) (valRingCp p).subtype
 
+/-- `seriesToCp` commutes with scalar multiplication by `k : valRingCp p`. -/
 @[simp]
 lemma New.seriesToCp_smul (k : valRingCp p) (f : MvPowerSeries σ (valRingCp p)) :
     seriesToCp (p := p) (σ := σ) (k • f) = (k : ℂ_[p]) • seriesToCp f :=
@@ -97,15 +98,18 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
 
+/-- Mapping a ring homomorphism `Ψ` commutes with `MvPowerSeries.pderiv i`. -/
 lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
     MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) := by
   ext
   simp [coeff_pderiv]
 
+/-- `c : valRingCp p` is a unit if and only if its norm in `ℂ_[p]` equals `1`. -/
 @[simp]
 lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
   Valued.integer.isUnit_iff_norm_eq_one
 
+/-- The constant coefficient of `linearSeries c` is `0`. -/
 @[simp]
 lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :
     MvPowerSeries.constantCoeff (linearSeries c) = 0 := by
