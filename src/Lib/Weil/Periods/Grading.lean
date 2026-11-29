@@ -243,6 +243,7 @@ lemma HasDegreeGe.mul {R ι κ : Type*} [NonUnitalNonAssocSemiring R]
   · simp [hx c b hcb]
   · simp [hy b a (by lia)]
 
+/-- The rational coordinate map `V.ratCoordMatrix` is a topological embedding. -/
 @[fun_prop]
 lemma Space.isEmbedding_ratCoordMatrix : Topology.IsEmbedding V.ratCoordMatrix := by
   -- The map is `G.adeleMatrix` followed by conjugation with the point `V.x`.
@@ -255,6 +256,8 @@ lemma Space.mem_Gamma_iff_ratCoordMatrix {g : G E ε} :
     g ∈ V.Γ ↔ ∀ i k : ι, V.ratCoordMatrix g i k ∈ toAdele.range :=
   mem_Gamma_iff_range _
 
+/-- On the standard space `stdSpace E X`, the rational coordinate matrix of
+`g` equals `g.adeleMatrix`. -/
 @[simp]
 lemma ratCoordMatrix_stdSpace (g : G E (1 : X → ℤˣ)) :
     (stdSpace E X).ratCoordMatrix g = g.adeleMatrix := by
@@ -317,6 +320,8 @@ instance isClosed_besselGroup : IsClosed (Y.besselGroup : Set (G E ε)) := by
   refine isClosed_of_closure_subset fun g hg i k hik ↦ closure_singleton.le ?_
   exact map_mem_closure (f := (V.ratCoordMatrix · i k)) (by fun_prop) hg fun γ hγ ↦ hγ i k hik
 
+/-- The inclusion `Y.inclX` from `G E (1 : X → ℤˣ)` into `G E ε` is
+continuous. -/
 @[fun_prop]
 lemma continuous_inclX : Continuous Y.inclX := by
   refine V.isEmbedding_ratCoordMatrix.continuous_iff.2 ?_
@@ -422,6 +427,7 @@ Gram matrix J'. -/
 noncomputable def Space.formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
   V.J⁻¹.map toAdele * yᴴ * V'.J.map toAdele
 
+/-- Applying `V'.formAdjoint V` after `V.formAdjoint V'` recovers `x`. -/
 lemma Space.formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
     V'.formAdjoint V (V.formAdjoint V' x) = x := by
   simp [conjTranspose_nonsing_inv, conjTranspose_J, ← Matrix.mul_assoc, x.mul_assoc, formAdjoint,
@@ -437,6 +443,7 @@ variable {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s) (Y' : 
 namespace Grading
 
 omit [Fintype X] in
+/-- Reversing an index `i` along the string negates its grade `Y.gradeOf i`. -/
 @[simp]
 lemma gradeOf_stringReversal : ∀ i : ι, Y.gradeOf (Y.stringReversal i) = -Y.gradeOf i := by
   simp +arith [reindex_equiv Y.indexEquiv, stringReversal]
@@ -459,6 +466,7 @@ lemma vecMul_J_apply (y : ι → 𝔸 E) :
   simp [Y.gram_eq, gradedGram, vecMul_apply_eq_sum, reindex_equiv Y.indexEquiv, apply_ite toAdele,
     stringReversal, Matrix.one_apply]
 
+/-- The inverse of the Gram matrix `V.J` equals `gradedGram Y.indexEquiv N⁻¹`. -/
 lemma J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹ := by
   rw [Y.gram_eq]
   refine inv_eq_left_inv ?_
