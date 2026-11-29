@@ -402,6 +402,20 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- If `span R (range (coordSection hL)) = ⊤` and every coordinate is sent into
+`R ∙ coordSection hL 0` by `P`, then `P v ∈ R ∙ coordSection hL 0` for all `v`. -/
+private lemma map_mem_span_singleton_of_span_coordSection {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    {L : LineBundle X.left ι} {hL : L.IsLinearSystem}
+    (h_span : Submodule.span R (Set.range (coordSection hL)) = ⊤)
+    (P : L.H0 R →ₗ[R] L.H0 R)
+    (hP_coord : ∀ t : ι, P (coordSection hL t) ∈ Submodule.span R {coordSection hL 0})
+    (v : L.H0 R) : P v ∈ Submodule.span R {coordSection hL 0} := by
+  have h_le : Submodule.span R (Set.range (coordSection hL)) ≤
+      (Submodule.span R {coordSection hL 0}).comap P :=
+    Submodule.span_le.mpr (Set.forall_mem_range.mpr hP_coord)
+  exact h_le (h_span.ge Submodule.mem_top)
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -435,9 +449,9 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
         smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
-  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
-    span_le.mpr (forall_mem_range.mpr hP_coord)
-  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 := h_le (h_span.ge mem_top)
+  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 :=
+    map_mem_span_singleton_of_span_coordSection h_span P hP_coord
+      (T (coordSection hN' 0))
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
   -- `Lg`, a unit of `R`
   have h_unit : IsUnit (card Lg : R) :=
