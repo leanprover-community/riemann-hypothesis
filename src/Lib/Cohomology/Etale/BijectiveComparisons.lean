@@ -142,6 +142,8 @@ def noWitness : witnessed R 0 ≅ V :=
 
 variable {R}
 
+/-- Evaluates `(boundary R m).app A (of t)` as the alternating sum over
+`j : Fin (m + 1)` of reindexed witness generators. -/
 private lemma boundary_apply {A : C} (t : (witnessed R (m + 1)).obj A) :
     (boundary R m).app A (of t) =
       ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val • of ((reindexWitness R j.succAbove).app A t) := by
