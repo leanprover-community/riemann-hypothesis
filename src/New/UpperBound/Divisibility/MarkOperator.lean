@@ -161,6 +161,13 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
       push_cast
       ring
 
+/-- Characterize membership in `D.aPlaces` along powers of `D.placeOfInt (-p)`
+by divisibility by `o = D.o₀ p`. -/
+private lemma mem_aPlaces_pow_mul_iff {P : Parameters} {p : ℕ} (D : Data P)
+    [Fact p.Prime] [PadicPlace p] {τ : D.Φ} (i : ℕ) :
+    D.placeOfInt (-p) ^ i * τ ∈ D.aPlaces ↔ D.o₀ p ∣ i := by
+  simp_all [aPlaces, o₀, orderOf_dvd_iff_pow_eq_one]
+
 /-- For an inert prime `p` and an a-place `τ`, the a-places inducing the same prime as `τ`
 or its conjugate form one orbit. Its step is the `o₀`-th power of the place named by `-p`,
 where `o₀` is the order of `-p` modulo `q₀`. Index the orbit by the integers modulo the order
@@ -183,8 +190,8 @@ theorem exists_orbit_of_mem_aPlaces {P : Parameters} {p : ℕ} (D : Data P) [Fac
   · simp [c, _root_.pow_succ', val_add, val_one_eq_one_mod, mul_assoc]
   · -- The places inducing `inducedPlace τ` or its conjugate are the `placeOfInt (-p) ^ i * τ`, and
     -- such a place is an a-place exactly if `o ∣ i`.
-    have h_aPlace_iff (i : ℕ) : D.placeOfInt (-p) ^ i * τ ∈ D.aPlaces ↔ o ∣ i := by
-      simp_all [o, aPlaces, o₀, orderOf_dvd_iff_pow_eq_one]
+    have h_aPlace_iff (i : ℕ) : D.placeOfInt (-p) ^ i * τ ∈ D.aPlaces ↔ o ∣ i :=
+      mem_aPlaces_pow_mul_iff D i
     have h_range : σ ∈ Set.range (fun i : ZMod (orderOf c) ↦ c ^ i.val * τ) ↔
         ∃ k : ℕ, D.placeOfInt (-p) ^ (o * k) * τ = σ := by
       simp [natCast_zmod_surjective.exists, c, pow_mul]
