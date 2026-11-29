@@ -425,6 +425,17 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Convert a coboundary relation `L (κ g) = galUnitsRep g r - r` into
+`galUnitsRep g (l • r) = l • r + L (κ g)` when `κ` is killed by `l`. -/
+private lemma galUnitsRep_nsmul_eq_add_of_coboundary
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M} (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    (L : M →+ DiscreteUnits Ω) (r : DiscreteUnits Ω)
+    (hr : ∀ g : cycloGalGroup (N * l), L (κ g) = galUnitsRep g r - r)
+    (g : cycloGalGroup (N * l)) :
+    galUnitsRep g (l • r) = l • r + L (κ g) := by
+  simp [← add_eq_of_eq_sub (hr g), ← map_nsmul, hκ_tors]
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -476,7 +487,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     refine artin_reciprocity_of_mem_component ha ha_one hB hφ hx hq_one (congrFun hx_tors)
       (fun g ↦ ?_)
       (fun A hAl hAq ↦ ?_) hσ
-    · simp [← add_eq_of_eq_sub (hr i g), ← map_nsmul, hκ_tors]
+    · exact galUnitsRep_nsmul_eq_add_of_coboundary hκ_tors (L i) (r i) (hr i) g
     · -- At a place off `l` and `T` the cocycle `κ` kills inertia, which therefore fixes `r i`.
       refine (h_away A hAq).imp_left fun off_T ↦ ⟨r i, by simp, fun g hg ↦ ?_⟩
       have hκ_g : κ g = 0 := apply_eq_zero_of_mem_vanishingCocycles hκ
