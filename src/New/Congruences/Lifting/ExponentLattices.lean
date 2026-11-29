@@ -359,8 +359,8 @@ variable {a i c} {L' : JumpLattice O} {c' : ℕ → ℤ → ℤ} {μ : L.Functio
 /-- `L.valueAt a μ x` is the form `μ` evaluated at `φ^{-a} x`. -/
 lemma valueAt_def : L.valueAt a μ x = μ ((φ ^ a)⁻¹ • x) := rfl
 
-@[simp]
 /-- Evaluating `L.valueAt 0 μ x` at index `0` equals `μ x`. -/
+@[simp]
 lemma valueAt_zero : L.valueAt 0 μ x = μ x := by simp [valueAt]
 
 /-- If `r` divides `k.frobE a` = φ^a E and `r • x` lies in `L.kisinLocAinf`, then so does `x`. So a
