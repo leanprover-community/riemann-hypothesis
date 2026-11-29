@@ -55,6 +55,7 @@ variable {E n : Type} [Field E] [CMBase E] [Fintype n] [DecidableEq n] {x g : GL
 
 /-- For y, z in GL_n(E), conjugating the eigenline reflection `New.Variety.eigenReflection` of y by
 Φ_{v₀}(z) gives the eigenline reflection of zyz⁻¹. -/
+/-- Marked-pairs reflection helper in `MarkedPairs`. -/
 lemma ratConj_eigenReflection {ε : Prop} {μ : n} (z : GL n E) :
     ratConj z (eigenReflection ε y μ) = eigenReflection ε (z * y * z⁻¹) μ := by
   simp [eigenReflection, ratConj, ← aeval_smul, units_smul_def, ← map_inv]
