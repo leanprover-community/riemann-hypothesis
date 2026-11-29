@@ -402,6 +402,21 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- For `l ∈ Lg` and `t : H`, applying `U t` to `coordSection hN l = coordSection hN 0`
+and `coordSection hN t` yields `coordSection hN (t + l) = c t (-l) • coordSection hN t`. -/
+private lemma coordSection_add_mem_of_coordSection_eq {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    {L : LineBundle X.left ι} {hL : L.IsLinearSystem} {H : Type*} [AddCommGroup H]
+    {Lg : AddSubgroup H} {c : H → AddChar H R}
+    (h_eq_zero : ∀ s ∈ Lg, coordSection hL s = coordSection hL 0)
+    {U : H → Module.End R (L.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hL t) = c s t • coordSection hL (s + t))
+    {l : H} (hl : l ∈ Lg) (t : H) :
+    coordSection hL (t + l) = c t (-l) • coordSection hL t := by
+  have h_Ut : c t (-l) • U t (coordSection hL l) = c t (-l) • U t (coordSection hL 0) := by
+    rw [h_eq_zero l hl]
+  simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -423,9 +438,7 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
   have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
       coordSection hN (t + l) = c t (-l) • coordSection hN t := by
     -- `U t` sends `X l = X 0` to `c t l • X (t + l)` and to `c t 0 • X t = X t`
-    have h_Ut : c t (-l) • U t (coordSection hN l) = c t (-l) • U t (coordSection hN 0) := by
-      rw [h.coordSection_eq_of_mem l hl]
-    simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
+      coordSection_add_mem_of_coordSection_eq h.coordSection_eq_of_mem hU hl t
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
   -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
   -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
