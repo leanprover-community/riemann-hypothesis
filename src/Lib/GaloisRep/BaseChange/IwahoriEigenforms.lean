@@ -140,13 +140,13 @@ private lemma exists_twisted_conj_diag_and_twistedNorm_conj [CompactSpace 𝒪[F
     ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
       k⁻¹ * δ * k.map σ = diagGL (t * d) ∧
       k⁻¹ * twistedNorm (.map σ) p δ * k = twistedNorm (.map σ) p (diagGL (t * d)) := by
-  -- As `σ ^ p = 1` with `p > 0`, `σ` acts on `GL N F` with period `p`, hence onto.
-  have h_iterate (i : ℕ) (k : GL (Fin N) F) : (map (n := Fin N) σ)^[i] k = k.map (σ ^ i) := by
-    induction i generalizing k with
-    | zero => rfl
-    | succ i ih => exact ih (k.map σ)
+  -- As `σ ^ p = 1` with `p > 0`, `map (n := Fin N) σ` has period `p` on `GL (Fin N) F`.
   have h_period (k : GL (Fin N) F) : (map (n := Fin N) σ)^[p] k = k := by
-    simp [h_iterate, hσ, RingHom.one_def]
+    have h_iter (i : ℕ) (g : GL (Fin N) F) : (map (n := Fin N) σ)^[i] g = g.map (σ ^ i) := by
+      induction i generalizing g with
+      | zero => rfl
+      | succ i ih => exact ih (g.map σ)
+    simp [h_iter, hσ, RingHom.one_def]
   obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv hσ_cont
     (fun k ↦ periodicPts_subset_range ⟨p, hp, h_period k⟩) hδ
   refine ⟨k, hk, d, hd, h_conj, ?_⟩
