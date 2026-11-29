@@ -64,6 +64,7 @@ section DeepForms
 
 variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
+/-- For any `r : ℕ` and index `v`, `T.deepIndicator r v` equals `0` or `1`. -/
 theorem deepIndicator_eq_zero_or_eq_one (r : ℕ) (v : Fin k × ZMod N) :
     T.deepIndicator r v = 0 ∨ T.deepIndicator r v = 1 :=
   (ite_eq_or_eq _ 1 0).symm
