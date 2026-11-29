@@ -81,17 +81,21 @@ section Signs
 
 variable {M : ℕ} {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {x : Fin M → R}
 
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- Rewrites `(-1) ^ (i : ℕ) * ∏ j ∈ univ.erase i, (x i - x j)` into positive factors
+above `i` and flipped positive factors below `i`. -/
+private lemma mul_prod_erase_eq_pos_factors (i : Fin M) :
+    (-1) ^ (i : ℕ) * ∏ j ∈ univ.erase i, (x i - x j) =
+      (∏ j ∈ Ioi i, (x i - x j)) * ∏ j ∈ Iio i, (x j - x i) := by
+  rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion (disjoint_Ioi_Iio i),
+    ← Fin.card_Iio, mul_left_comm, ← prod_neg]
+  simp_rw [neg_sub]
+
 /-- For decreasing roots `x 0 > x 1 > …` of `p = nodal univ x` the number `p' (x i)` has the sign
 `(-1) ^ i`. -/
 lemma derivative_nodal_sign_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
     0 < (-1) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) := by
-  -- The factors `x i - x j` with `j < i` are negative, and those with `j > i` are positive.
-  have h_split : (-1) ^ (i : ℕ) * ∏ j ∈ univ.erase i, (x i - x j) =
-      (∏ j ∈ Ioi i, (x i - x j)) * ∏ j ∈ Iio i, (x j - x i) := by
-    rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion (disjoint_Ioi_Iio i),
-      ← Fin.card_Iio, mul_left_comm, ← prod_neg]
-    simp_rw [neg_sub]
-  rw [eval_derivative_nodal, h_split]
+  rw [eval_derivative_nodal, mul_prod_erase_eq_pos_factors]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
 
