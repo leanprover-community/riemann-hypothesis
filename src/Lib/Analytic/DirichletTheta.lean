@@ -493,6 +493,28 @@ lemma image_inv_const_mul_Ioo {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (h_fix : (b 
   rw [← image_image Inv.inv (b * ·), image_mul_left_Ioo hb, mul_zero, image_inv_eq_inv,
     inv_Ioo_0_left (mul_pos hb hr), h_fix]
 
+/-- Fold the integral of an `f` invariant under `u ↦ (q * u)⁻¹` on `(0, r)` from
+`(r, ∞)` onto `(0, r]`, where `r = (√q)⁻¹` is the fixed point of `u ↦ (q * u)⁻¹`. -/
+private lemma integral_Ioi_eq_integral_Ioc_inv_mul {q : ℕ} [NeZero q] (f : ℝ → ℝ)
+    (h_inv : ∀ u ∈ Ioo (0 : ℝ) (√(q : ℝ))⁻¹,
+      |-((q : ℝ)) / ((q : ℝ) * u) ^ 2| • f ((q : ℝ) * u)⁻¹ = f u) :
+    ∫ u : ℝ in Ioi (√(q : ℝ))⁻¹, f u = ∫ u : ℝ in Ioc (0 : ℝ) (√(q : ℝ))⁻¹, f u := by
+  let r : ℝ := (√(q : ℝ))⁻¹
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
+  have hr : 0 < r := by positivity
+  have h_fix : ((q : ℝ) * r)⁻¹ = r := by
+    dsimp [r]
+    rw [← div_eq_mul_inv, div_sqrt]
+  have h_deriv (u : ℝ) (hu : u ∈ Ioo 0 r) :
+      HasDerivWithinAt (fun u : ℝ ↦ ((q : ℝ) * u)⁻¹) (-((q : ℝ)) / ((q : ℝ) * u) ^ 2)
+        (Ioo 0 r) u :=
+    (hasDerivAt_const_mul _).hasDerivWithinAt.fun_inv (mul_pos hq hu.1).ne'
+  have h_inj : InjOn (fun u : ℝ ↦ ((q : ℝ) * u)⁻¹) (Ioo 0 r) :=
+    fun u _ v _ h ↦ by simp_all [hq.ne']
+  rw [← image_inv_const_mul_Ioo hq hr h_fix,
+    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo h_deriv h_inj,
+    setIntegral_congr_fun measurableSet_Ioo h_inv, integral_Ioc_eq_integral_Ioo]
+
 /-- The fold: for primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j`,
 `∫_0^∞ |θ_χ(u)| du / u = 2 ∫_{q ^ (-1/2)}^∞ |θ_χ(u)| du / u`, where
 `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is `thetaSeries`. -/
@@ -504,26 +526,19 @@ lemma integral_norm_thetaSeries_div (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = 
   -- `|θ_χ|`.
   let f (u : ℝ) : ℝ := ‖thetaSeries j (fun n : ℕ ↦ χ n) u‖ / u
   let r : ℝ := (√q)⁻¹
-  have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
   have hr : 0 < r := by positivity
-  have h_fix : (q * r)⁻¹ = r := by rw [← div_eq_mul_inv, div_sqrt]
   have h_int : IntegrableOn f (Ioi 0) := by
     refine (hasMellin_thetaSeries_char hχ_ne hχ_parity (s := 2⁻¹) (by simp)).1.norm.congr
       (ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_)
     simp [f, cpow_neg_one, abs_of_pos hu, div_eq_inv_mul]
-  have h_deriv (u : ℝ) (hu : u ∈ Ioo 0 r) :
-      HasDerivWithinAt (fun u : ℝ ↦ (q * u)⁻¹) (-q / (q * u) ^ 2) (Ioo 0 r) u :=
-    (hasDerivAt_const_mul _).hasDerivWithinAt.fun_inv (mul_pos hq hu.1).ne'
-  have h_inj : InjOn (fun u : ℝ ↦ (q * u)⁻¹) (Ioo 0 r) := fun u _ v _ h ↦ by simp_all [hq.ne']
-  have h_invariant (u : ℝ) (hu : u ∈ Ioo 0 r) : |-q / (q * u) ^ 2| • f (q * u)⁻¹ = f u := by
+  have h_invariant (u : ℝ) (hu : u ∈ Ioo 0 r) :
+      |-((q : ℝ)) / ((q : ℝ) * u) ^ 2| • f ((q : ℝ) * u)⁻¹ = f u := by
     have hu_pos : 0 < u := hu.1
     simp only [f, norm_thetaSeries_inv hχ_ne hχ_parity hχ hu_pos, neg_div, abs_neg, smul_eq_mul]
     rw [abs_of_pos (by positivity)]
     field
-  have h_fold : ∫ u : ℝ in Ioi r, f u = ∫ u : ℝ in Ioc 0 r, f u := by
-    rw [← image_inv_const_mul_Ioo hq hr h_fix,
-      integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo h_deriv h_inj,
-      setIntegral_congr_fun measurableSet_Ioo h_invariant, integral_Ioc_eq_integral_Ioo]
+  have h_fold : ∫ u : ℝ in Ioi r, f u = ∫ u : ℝ in Ioc 0 r, f u :=
+    integral_Ioi_eq_integral_Ioc_inv_mul f h_invariant
   calc ∫ u : ℝ in Ioi 0, f u = (∫ u : ℝ in Ioc 0 r, f u) + ∫ u : ℝ in Ioi r, f u := by
         rw [← setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
           (h_int.mono_set Ioc_subset_Ioi_self) (h_int.mono_set (Ioi_subset_Ioi hr.le)),
