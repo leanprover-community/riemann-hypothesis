@@ -582,11 +582,13 @@ def Place.heisenbergMeasure [H : IsHermitianUnit T.splitGram] (l : ℕ) : Measur
 lemma measurableSet_floorGroup : MeasurableSet (T.floorGroup l : Set T.G) :=
   (isClosed_of_entries_eq_one mem_floorGroup).measurableSet
 
+/-- For `𝔰.ϱ ≤ l`, `heisenbergMeasure l` equals `dirac (1 : T.G)`. -/
 @[simp]
 lemma heisenbergMeasure_eq_dirac_one [H : IsHermitianUnit T.splitGram]
     (h : 𝔰.ϱ ≤ l) : heisenbergMeasure l = dirac (1 : T.G) :=
   dite_eq_right h.not_gt
 
+/-- `orbitPoint b` is continuous as a map `T.G → 𝔰.BesselIndex → A`. -/
 @[fun_prop]
 lemma continuous_orbitPoint : Continuous (orbitPoint b : T.G → 𝔰.BesselIndex → A) := by
   fun_prop [orbitPoint]
@@ -606,6 +608,7 @@ lemma measurable_unitary_of_coe [H : IsHermitianUnit T.splitGram] {f : Z → T.G
     (hf : Measurable fun z : Z ↦ (f z : GL 𝔰.BesselIndex A).val) : Measurable f :=
   isClosedEmbedding_unitary_coe.measurableEmbedding.measurable_comp_iff.1 hf
 
+/-- `weylElem 𝔰.ϱ` is continuous as a map `(ℕ → Aˣ) → T.G`. -/
 @[fun_prop]
 lemma continuous_weylElem [H : IsHermitianUnit T.splitGram] :
     Continuous (weylElem 𝔰.ϱ : (ℕ → Aˣ) → T.G) := by
@@ -616,6 +619,7 @@ lemma continuous_weylElem [H : IsHermitianUnit T.splitGram] :
   -- each entry is constant, a parameter, or its conjugate inverse
   split_ifs <;> fun_prop
 
+/-- `floorWeyl l` is measurable as a map `A → T.G`. -/
 @[fun_prop]
 lemma measurable_floorWeyl [H : IsHermitianUnit T.splitGram] :
     Measurable (floorWeyl l : A → T.G) := by
@@ -726,10 +730,14 @@ instance : SFinite (ascConv σ j) := by fun_induction ascConv <;> infer_instance
 
 variable {σ}
 
+/-- The Lebesgue integral of `f` against `μ ∗ₘ dirac s` equals the integral of
+`x ↦ f (x * s)` against `μ`. -/
 lemma lintegral_mconv_dirac (f : T.G → ℝ≥0∞) :
     lintegral (μ ∗ₘ dirac s) f = ∫⁻ x : T.G, f (x * s) ∂μ := by
   simpa [↓ mconv_dirac] using lintegral_map_equiv f (.mulRight s)
 
+/-- The Lebesgue integral of `f` against `dirac s ∗ₘ μ` equals the integral of
+`x ↦ f (s * x)` against `μ`. -/
 lemma lintegral_dirac_mconv (f : T.G → ℝ≥0∞) (s : T.G) :
     lintegral (dirac s ∗ₘ μ) f = ∫⁻ x : T.G, f (s * x) ∂μ := by
   simpa [↓ dirac_mconv] using lintegral_map_equiv f (.mulLeft s)
