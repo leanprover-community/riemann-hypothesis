@@ -74,7 +74,7 @@ lemma localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (y : ℝ) (σ : D.Φ) :
     (succ_injective.tsum_eq fun e he ↦ by cases e <;> simp_all).symm
   rw [localPrimeSum, ← tsum_mul_left, h_shift _ (by simp [mem_positivePartnerExponents])]
   refine tsum_congr fun e ↦ ?_
-  rw [map_pow, Int.cast_pow, one_sub_chiK_pow_div_two]
+  simp only [map_pow, Int.cast_pow, one_sub_chiK_pow_div_two]
   split_ifs <;> simp
 
 /-- For a natural number `p ≥ x₁` and `y ≤ a` the local term `D.localPrimeSum p y σ` vanishes,
