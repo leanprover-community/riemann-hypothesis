@@ -440,11 +440,18 @@ lemma exists_hasFundDomain_toAdele :
   let ⟨e, he, h_emb⟩ := exists_mixedEquiv (E := E)
   exact exists_hasFundDomain (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)) e he h_emb
 
+/-- Any `HasFundDomain` for `(toAdele : E →+* 𝔸 E).toAddMonoidHom` yields a covolume-one
+lattice instance on `ratAdeles E`. -/
+private lemma isCovolOneLattice_ratAdeles_of_hasFundDomain {C : Set (𝔸 E)}
+    (h_dom : HasFundDomain (toAdele : E →+* 𝔸 E).toAddMonoidHom C) :
+    IsCovolOneLattice (ratAdeles E) :=
+  h_dom.isCovolOneLattice
+
 /-- For totally complex `E` the rational points `New.ratAdeles E` form a lattice of covolume one in
 the adeles of `E`: a discrete subgroup whose compact quotient has measure one. -/
 instance isCovolOneLattice_ratAdeles : IsCovolOneLattice (ratAdeles E) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
-  exact h_dom.isCovolOneLattice
+  exact isCovolOneLattice_ratAdeles_of_hasFundDomain h_dom
 
 /-- For totally complex `E` and finite `n` the rational vectors `New.ratVectors E n` form a lattice
 of covolume one in the adelic vectors indexed by `n`. -/
