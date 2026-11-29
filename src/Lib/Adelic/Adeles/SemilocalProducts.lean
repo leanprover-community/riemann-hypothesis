@@ -398,12 +398,18 @@ variable [IsCMField E] [S.StarStable]
 
 /-- The involution of `LocProd S`: the component of `star x` at `w` is the conjugate of the
 component of `x` at `star w`. -/
+/-- Lift any `x : LocProd S` along `evalPlaces S` using
+`adeleOfLocal S x`. -/
+private lemma exists_evalPlaces_eq_adeleOfLocal {E : Type*} [Field E] [NumberField E]
+    (S : Finset (FinPlace E)) (x : LocProd S) :
+    ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
+
 instance : StarRing (LocProd S) :=
   starRingOfInvolution
     (.pi fun w ↦ (conjLoc (star_star w.val)).comp
       (evalRingHom _ (⟨star w.val, star_mem_of_starStable w.prop⟩ : S)))
     fun x ↦ by
-      obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
+      obtain ⟨y, rfl⟩ := exists_evalPlaces_eq_adeleOfLocal S x
       simp [funext_iff, ← finAdele_star_apply]
 
 /-- Complex conjugation commutes with `evalPlaces S` on finite adeles. -/
@@ -416,7 +422,7 @@ lemma adeleOfLocal_star (x : LocProd S) : adeleOfLocal S (star x) = star (adeleO
   -- which `star` fixes because `S` is stable under `star`.
   have hS : star ⁻¹' (S : Set (FinPlace E)) = S :=
     Set.ext fun w ↦ ⟨fun hw ↦ by simpa using star_mem_of_starStable hw, star_mem_of_starStable⟩
-  obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
+  obtain ⟨y, rfl⟩ := exists_evalPlaces_eq_adeleOfLocal S x
   rw [star_evalPlaces, adeleOfLocal_evalPlaces, adeleOfLocal_evalPlaces, star_mul', star_idem, hS]
 
 instance : ContinuousStar (LocProd S) where
