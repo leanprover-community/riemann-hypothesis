@@ -3,8 +3,10 @@ module
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform -- shake: keep (needed public by an exposed definition)
-public import Mathlib.Analysis.SpecialFunctions.Pow.Integral -- shake: keep (needed public by an exposed definition)
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform -- shake: keep
+(needed public by an exposed definition)
+public import Mathlib.Analysis.SpecialFunctions.Pow.Integral -- shake: keep (needed public by
+an exposed definition)
 import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Matrix
