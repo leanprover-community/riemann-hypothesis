@@ -129,7 +129,8 @@ theorem exists_common_heckePolynomial_singleLift (j : D.LiftIndex)
     exact Subtype.ext (Subtype.ext h)
   refine D.isEigenform_of_hasHeckePolyAt hf fun w hw ↦ ?_
   have h_off : w ∉ O.places.conjClosure := by
-    simpa [O, descentPair, levelPlaces, toAutChar_one_and_toTwist_one_and_Q_one] using hw.notMem_conjClosure
+    simpa [O, descentPair, levelPlaces, toAutChar_one_and_toTwist_one_and_Q_one] using
+      hw.notMem_conjClosure
   have h_poly := D.hasLiftHeckePolynomial_singleLift TameChar.one hy w hw.isSplit h_off
   exact ⟨h_poly.1, t w, rfl, ht w hw.isSplit _ h_poly⟩
 
@@ -151,7 +152,8 @@ theorem q₂_lt_residue_card_sub_one (x : (i : Fin 2) × D.ChosenPlace i) :
   have hlarge : 3 ≤ P.q₂ D.towerExp := Nat.le_of_dvd (NeZero.pos _) hthree
   rw [card_ResField, hq]
   exact (show P.q₂ D.towerExp < (P.q₂ D.towerExp) ^ 2 by nlinarith).trans_le
-    (Nat.le_of_dvd (Nat.sub_pos_of_lt (D.levelPrime_prime x.1).one_lt) (D.dvd_levelPrime_sub_one x.1))
+    (Nat.le_of_dvd (Nat.sub_pos_of_lt (D.levelPrime_prime x.1).one_lt)
+      (D.dvd_levelPrime_sub_one x.1))
 
 theorem two_is_unit_at_chosen (x : (i : Fin 2) × D.ChosenPlace i) :
     (placeOver (D.chosenPlace x)).valuation (2 : Ω) = 1 := by
@@ -196,8 +198,10 @@ theorem rigidLabels_W (j : D.LiftIndex) : D.RigidLabels (D.spaceW j) := by
   letI : ThePrime 2 := { out := Nat.prime_two }
   letI : PadicIso 2 := padicIso_two
   obtain ⟨H, hH⟩ := D.exists_common_heckePolynomial_singleLift j p
-  obtain ⟨hprim, y, hy, hy_ne, hp⟩ := D.singleLift_primitive_product_label (j := j) (q := p) (x := x) hc
-  obtain ⟨hprim', y', hy', hy'_ne, hp'⟩ := D.singleLift_primitive_product_label (j := j) (q := p) (x := x) hc'
+  obtain ⟨hprim, y, hy, hy_ne, hp⟩ :=
+    D.singleLift_primitive_product_label (j := j) (q := p) (x := x) hc
+  obtain ⟨hprim', y', hy', hy'_ne, hp'⟩ :=
+    D.singleLift_primitive_product_label (j := j) (q := p) (x := x) hc'
   have he := hH y hy hy_ne
   have he' := hH y' hy' hy'_ne
   have h_scaled := rigid_label_of_common_definite_eigen (ℓ := 2) (E := D.E) (w := D.chosenPlace x)

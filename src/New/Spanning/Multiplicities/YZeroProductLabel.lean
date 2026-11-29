@@ -51,7 +51,10 @@ theorem hasParahoricType_lowerChain_one
     · subst j
       have hkt : (reduceGL k).val.BlockTriangular (blockNumber D.m) := hk
       simpa only [g, Pi.mulSingle_eq_same] using hkt
-    · simpa only [g, Pi.mulSingle_eq_of_ne hj, Units.val_one] using (Matrix.blockTriangular_one : (1 : Matrix (D.Y D.m) (D.Y D.m) (ResField (O.placeAt j))).BlockTriangular (blockNumber D.m))
+    · simpa only [g, Pi.mulSingle_eq_of_ne hj, Units.val_one] using
+        (Matrix.blockTriangular_one :
+          (1 : Matrix (D.Y D.m) (D.Y D.m) (ResField (O.placeAt j))).BlockTriangular
+            (blockNumber D.m))
   have hfirst (j : O.ChosenIndex) :
       (g (.inl j)).val.submatrix (BlockIndex.firstBlock D.m) (BlockIndex.firstBlock D.m) =
         (q j).val := by
@@ -154,9 +157,11 @@ theorem charUnramifiedAt_rankTwist_one_of_splitOffLevel (j : ℕ) (n : Type*) [F
   obtain ⟨h1, h2⟩ : w ∉ Set.range D.chosenPlace ∧ star w ∉ Set.range D.chosenPlace := by
     simpa only [Set.mem_union, Set.mem_preimage, not_or] using hw.notMem_conjClosure
   have hN₁ : ¬ D.IsChosen w := by simpa only [D.range_chosenPlace, Set.mem_ofPred_eq] using h1
-  have hN₂ : ¬ D.IsChosen (star w) := by simpa only [D.range_chosenPlace, Set.mem_ofPred_eq] using h2
+  have hN₂ : ¬ D.IsChosen (star w) := by
+    simpa only [D.range_chosenPlace, Set.mem_ofPred_eq] using h2
   have ht (v : FinPlace D.E) : (TameChar.one : D.TameChar).tamePart v = 1 :=
-    (TameChar.one : D.TameChar).tamePart_eq_one v (by simp [toAutChar_one_and_toTwist_one_and_Q_one])
+    (TameChar.one : D.TameChar).tamePart_eq_one v
+      (by simp [toAutChar_one_and_toTwist_one_and_Q_one])
   apply D.hasWeight_liftChar.hasWeight_rankTwist.charUnramifiedAt <;>
     simp [liftTamePart, TameChar.pow, ht, D.chiMLocal_eq_one_of_not_isChosen hN₁,
       D.chiMLocal_eq_one_of_not_isChosen hN₂]
@@ -166,7 +171,8 @@ theorem datumY_one_projOn_eq_of_splitOffLevel (j : ℕ) {w : FinPlace D.E}
     ((D.spaceY j).hom (D.spaceY (j+1))).projOn {w} (D.datumY TameChar.one j) =
       D.datumY TameChar.one j := by
   have hdisj : Disjoint (D.twistModulus TameChar.one 1).places.conjClosure {w} := by
-    simpa [places_twistModulus, ← D.range_chosenPlace, toAutChar_one_and_toTwist_one_and_Q_one] using hw.notMem_conjClosure
+    simpa [places_twistModulus, ← D.range_chosenPlace,
+      toAutChar_one_and_toTwist_one_and_Q_one] using hw.notMem_conjClosure
   simp only [datumY, pointDatumY, projOn_integrated]
   rw [projOn_schrodingerOp_vacElem _ hdisj]
 
@@ -276,7 +282,8 @@ theorem lowerChain_one_product_label
   let T := faithfulChar (ResField (D.chosenPlace x))
   have hs : IsPrimitivePolynomial (Fintype.card D.RowIndex)
       (c.scaleRoots (charName T 1).val) :=
-    hc.scaleRoots _ (charName_pow_eq_one (show (1 : MulChar (ResField (D.chosenPlace x)) ℂ) ^ (1 : ℕ) = 1 by simp))
+    hc.scaleRoots _ (charName_pow_eq_one
+      (show (1 : MulChar (ResField (D.chosenPlace x)) ℂ) ^ (1 : ℕ) = 1 by simp))
       (by simp : (1 : ℕ)^2 ∣ Nat.card (ResField (D.chosenPlace x)) - 1)
   apply hs.2.1.not_isRoot_of_natDegree_ne_one _ hr
   rw [hs.1.2.2.1, D.card_rowIndex]
@@ -347,7 +354,8 @@ theorem exists_product_label_witness_lowerChain_one
           (fun l : Fin D.m => D.chainTamePart TameChar.one l (D.chosenPlace x))
           (fun l : Fin D.m => Fintype.card {i : D.Y D.m // blockNumber D.m i = l.succ}) := by
   obtain ⟨H, hH⟩ := D.exists_isEigenform_lowerChain_one p
-  refine ⟨H, fun c ⟨hc, y, hy, hidem⟩ => ⟨y, hy, hH y hy ?_, D.lowerChain_one_product_label x y hc hidem⟩⟩
+  refine ⟨H, fun c ⟨hc, y, hy, hidem⟩ =>
+    ⟨y, hy, hH y hy ?_, D.lowerChain_one_product_label x y hc hidem⟩⟩
   intro h
   subst y
   exact hidem (by simp)

@@ -679,8 +679,10 @@ private theorem trace_comparison_of_reducible_eq [Nonempty n] [HasPrimitiveRoot5
     (h_gap' : ∀ v : InfinitePlace E, (toHCParam s' (l v)).HasLargeGap (10 * card n ^ 5))
     {K : Subgroup (Gf E n)} [hK : IsLevel K] {a : MonoidAlgebra ℂ (Gf E n)}
     (h_term : ∀ (hB : 13 * card n ^ 3 ≤ 10 * card n ^ 5) (R : E[X]), ¬ Irreducible R →
-      V.geometricSide hB (isCuspKernel_typeKernel h_gap) {R} (convIndicator hK.isOpen hK.isCompact a) =
-      V'.geometricSide hB (isCuspKernel_typeKernel h_gap') {R} (convIndicator hK.isOpen hK.isCompact a))
+      V.geometricSide hB (isCuspKernel_typeKernel h_gap) {R}
+        (convIndicator hK.isOpen hK.isCompact a) =
+      V'.geometricSide hB (isCuspKernel_typeKernel h_gap') {R}
+        (convIndicator hK.isOpen hK.isCompact a))
     {T : End ℂ (levelSpace (V.formRep (typeKernel l s)) K)}
     (hT : ∀ y : levelSpace (V.formRep (typeKernel l s)) K,
       (T y).val = (V.formRep (typeKernel l s)).asAlgebraHom a y.val)

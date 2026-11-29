@@ -112,14 +112,16 @@ theorem apply_mul_scalarFin_divStar_principalIdele_allRanks
   have h_comm : g * scalarFin n (divStar (principalIdele x)) = stdEmbFin γ * g := by
     refine Subtype.ext (Units.ext ?_)
     ext
-    simp [γ, Space.embFin, Space.ratEmbed, Space.toRatCoords, G.toUnitary, U.conj, U.map, scalarFin, coe_divStar, Matrix.map_smul', mul_comm, div_eq_mul_inv]
+    simp [γ, Space.embFin, Space.ratEmbed, Space.toRatCoords, G.toUnitary, U.conj, U.map,
+      scalarFin, coe_divStar, Matrix.map_smul', mul_comm, div_eq_mul_inv]
   rw [h_comm, hf.2 γ g, stdSpace_weightRep_apply]
   let t (v : InfinitePlace E) : ℂˣ :=
     Units.map (Φ v).toMonoidHom (star x / x)
   have ht (v : InfinitePlace E) : (t v : ℂ) = star (Φ v x.val) / Φ v x.val := by
     simp [t, div_eq_mul_inv]
   have hγ (v : InfinitePlace E) :
-      GeneralLinearGroup.map ((Φ v).comp (starRingEnd E)) γ = GeneralLinearGroup.scalar n (t v) := by
+      GeneralLinearGroup.map ((Φ v).comp (starRingEnd E)) γ =
+        GeneralLinearGroup.scalar n (t v) := by
     ext a b
     by_cases h : a = b <;> simp [γ, t, GeneralLinearGroup.scalar, h,
       div_eq_mul_inv, _root_.mul_comm, starRingEnd_apply (R := E)]

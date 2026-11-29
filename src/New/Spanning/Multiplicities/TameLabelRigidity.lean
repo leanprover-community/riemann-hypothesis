@@ -35,7 +35,8 @@ theorem exists_root_nontrivial_power (M : Matrix n n K) {B : ℕ}
     intro x hx
     obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hx
     exact h y ((mem_roots (charpoly_monic M).ne_zero).1 hy)
-  simpa [id] using (Multiset.prod_map_pow (m := M.charpoly.roots) (f := id) (n := B)).symm.trans hprod
+  simpa [id] using
+    (Multiset.prod_map_pow (m := M.charpoly.roots) (f := id) (n := B)).symm.trans hprod
 
 /-- For two matrices with equal characteristic polynomials, an inertial determinant not killed by
 B forces the original (non-auxiliary) label factors to share a root. No semisimplicity is used. -/
@@ -192,7 +193,8 @@ theorem aux_root_power (f : K → L) {ι : Type*} [Fintype ι]
   simp only [IsRoot.def, eval_prod, eval_pow, eval_sub, eval_X, eval_C,
     Finset.prod_eq_zero_iff] at hx
   obtain ⟨i, _, hi⟩ := hx
-  have heq : x = f (algebraMap k K (χ i)) := sub_eq_zero.1 (not_ne_iff.1 (fun hn ↦ (pow_ne_zero _ hn) hi))
+  have heq : x = f (algebraMap k K (χ i)) :=
+    sub_eq_zero.1 (not_ne_iff.1 (fun hn ↦ (pow_ne_zero _ hn) hi))
   simpa only [heq] using hχ i
 
 theorem roots_product_pow_eq_one {Q : L[X]} (hQ : Q ≠ 0)

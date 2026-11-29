@@ -392,7 +392,8 @@ lemma goodForms_inf_eigenPart_eq_bot_of_eq_bot
     [hs' : ∀ v : D.Φ, (toHCParam s' (D.paramW v)).HasGap D.gap]
     (hRigid : D.RigidLabels V) (hRigid' : D.RigidLabels V') {q : FinPlace D.E × ℕ → ℂ}
     (h_bot : D.goodForms V' ⊓ D.eigenPart V' q = ⊥) : D.goodForms V ⊓ D.eigenPart V q = ⊥ := by
-  rw [← finrank_eq_zero, D.finrank_goodForms_inf_eigenPart_eq V V' hRigid hRigid', h_bot, finrank_bot]
+  rw [← finrank_eq_zero, D.finrank_goodForms_inf_eigenPart_eq V V' hRigid hRigid',
+    h_bot, finrank_bot]
 
 /-- For `1 ≤ j ≤ m` the good forms on `W_j = D.spaceW j` have dimension `D.targetDim`, which is the
 dimension of the good forms on `Y_0 = D.spaceY 0`: the identity has the same trace on both. -/

@@ -276,7 +276,9 @@ theorem coeff_tuple_diff_irreducible {x : (i : Fin 2) × D.ChosenPlace i}
     {χ : MulChar (ResField (D.chosenPlace x)) ℂ} (hχ : χ ^ 3 = 1)
     (s : D.chosenGL) (h_red : ¬Irreducible (s x).val.charpoly) :
     ((tupleIdem D.RowIndex c) - tupleIdem D.RowIndex
-      (Function.update c x ((c x).scaleRoots (charName (faithfulChar (ResField (D.chosenPlace x))) χ)))).coeff s = 0 := by
+      (Function.update c x
+        ((c x).scaleRoots
+          (charName (faithfulChar (ResField (D.chosenPlace x))) χ)))).coeff s = 0 := by
   obtain ⟨e, he⟩ := D.exists_r_eq_three_pow
   have hₓ := labelIdem_cubic_twist_off_irreducible (n := D.RowIndex)
     (D.card_rowIndex.trans he) hc hi hχ (s x) h_red
@@ -305,7 +307,8 @@ theorem trace_mul_tupleIdem_sub_cubic_eq {s s' : D.RowIndex → ℤˣ}
     {c : ∀ z : (i : Fin 2) × D.ChosenPlace i, (ResField (D.chosenPlace z))[X]}
     (hc : IsLabel (card D.RowIndex) (c x)) (hi : Irreducible (c x))
     {χ : MulChar (ResField (D.chosenPlace x)) ℂ} (hχ : χ ^ 3 = 1) :
-    let c' := Function.update c x ((c x).scaleRoots (charName (faithfulChar (ResField (D.chosenPlace x))) χ))
+    let c' := Function.update c x
+      ((c x).scaleRoots (charName (faithfulChar (ResField (D.chosenPlace x))) χ))
     let f := tupleIdem D.RowIndex c - tupleIdem D.RowIndex c'
     trace ℂ (D.principalForms V) (T.val V * (D.principalRep V).asAlgebraHom f) =
     trace ℂ (D.principalForms V') (T.val V' * (D.principalRep V').asAlgebraHom f) := by
