@@ -148,9 +148,12 @@ lemma IsResolution.sum_smul_linearSeries [PadicPlace p] [Fintype n] {u : J → n
     (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
     (hμ : ∀ (j : J) (y : InfinitePlace E × n), (μ j y : ℂ_[p]) = daggerForms u j y) :
     ∑ j : J, (m j * ν j) • linearSeries (μ j) = MvPowerSeries.X x := by
+  -- Pull scalar multiples and the `J`-sum inside `linearSeries`, then evaluate at each coordinate.
   simp_rw [← linearSeries_smul]
   rw [← linearSeries_sum]
-  simp [linearSeries, Finset.sum_apply, sum_mul_valRingCp_eq_ite hu x hν hμ]
+  simp only [linearSeries, Finset.sum_apply, sum_mul_valRingCp_eq_ite hu x hν hμ]
+  ext d
+  simp [MvPowerSeries.coeff_X, Finsupp.single_eq_same, Finsupp.single_eq_of_ne]
 
 /-- The product `∏ θ(μ_j z) ^ m j` of copies of the theta function `C.θ` along linear forms `μ_j`,
 as a power series with coefficients in `ℂ_p`. Here `C` is a lattice in `ℂ` with a point `t` of
