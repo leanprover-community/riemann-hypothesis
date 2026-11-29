@@ -90,6 +90,25 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
 
 variable {R : ℝ → ℝ} {F Φ : ℂ → ℂ} {C L : ℝ}
 
+/-- For `s` on the sphere of radius `H + η` centered at `1 + H`, bound `‖dslope F 1 s‖`
+by `(2 * M / η) / (H + η) ^ 0` using `‖s - 1‖ ≥ η` and `‖F s - F 1‖ ≤ 2 * M`. -/
+private lemma norm_dslope_le_two_mul_div_of_mem_sphere {F : ℂ → ℂ} {H η M : ℝ}
+    (hH : 0 ≤ H) (hη : 0 < η)
+    (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + η), ‖F s‖ ≤ M)
+    {s : ℂ} (hs : s ∈ sphere (1 + H : ℂ) (H + η)) :
+    ‖dslope F 1 s‖ ≤ (2 * M / η) / (H + η) ^ 0 := by
+  have h_one : (1 : ℂ) ∈ ball (1 + H : ℂ) (H + η) := by
+    simp [dist_eq_norm, abs_of_nonneg hH, hη]
+  have h_far : η ≤ ‖s - 1‖ := by
+    linarith [dist_triangle s 1 (1 + H), mem_sphere.1 hs, dist_eq_norm s 1]
+  rw [pow_zero, div_one, le_div_iff₀' hη]
+  calc η * ‖dslope F 1 s‖ ≤ ‖(s - 1) • dslope F 1 s‖ := by grw [norm_smul, h_far]
+    _ = ‖F s - F 1‖ := by rw [sub_smul_dslope]
+    _ ≤ ‖F s‖ + ‖F 1‖ := norm_sub_le _ _
+    _ ≤ 2 * M := by
+        linarith [hF s (sphere_subset_closedBall hs),
+          hF 1 (ball_subset_closedBall h_one)]
+
 /-- Cauchy's estimate for the derivatives of the slope `(F s - F 1) / (s - 1)`, written
 `dslope F 1`, at `1 + H`: if `F` is holomorphic and at most `M` in norm on the disc of radius
 `H + η` about `1 + H`, the `k`-th one is at most `k! (2 M / η) / (H + η) ^ k`. Indeed
@@ -105,16 +124,8 @@ lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
     (differentiableOn_dslope h_nhds).2 fun s hs ↦ (hF s hs).left.differentiableWithinAt
   refine norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k (by positivity)
     (h_diff.diffContOnCl_ball le_rfl) fun s hs ↦ ?_
-  have h_centre : dist (1 : ℂ) (1 + H) = H := by simp [dist_eq_norm, hH]
-  have h_far : η ≤ ‖s - 1‖ := by
-    linarith [dist_triangle s 1 (1 + H), mem_sphere.1 hs, dist_eq_norm s 1]
-  rw [le_div_iff₀' hη]
-  calc η * ‖dslope F 1 s‖ ≤ ‖(s - 1) • dslope F 1 s‖ := by grw [norm_smul, h_far]
-    _ = ‖F s - F 1‖ := by rw [sub_smul_dslope]
-    _ ≤ ‖F s‖ + ‖F 1‖ := norm_sub_le _ _
-    _ ≤ 2 * M := by
-        linarith [(hF s (sphere_subset_closedBall hs)).right,
-          (hF 1 (ball_subset_closedBall h_one)).right]
+  simpa using norm_dslope_le_two_mul_div_of_mem_sphere hH hη
+    (fun z hz ↦ (hF z hz).right) hs
 
 /-- The normalised Taylor coefficient `(-H) ^ k H / k! · g⁽ᵏ⁾(1 + H)` of the slope `g = dslope F 1`,
 that is `(F s - F 1) / (s - 1)`, is at most `4 M H / η · exp (-(k + 1) η / (2 H))` in norm if `F`
