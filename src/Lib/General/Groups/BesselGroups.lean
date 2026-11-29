@@ -81,6 +81,7 @@ lemma kroneckerPi_one [∀ s : S, DecidableEq (a s)] :
     kroneckerPi (fun s : S ↦ (1 : Matrix (a s) (a s) R)) = 1 := by
   simp [kroneckerPi, ← ext_iff, prod_boole, funext_iff, Matrix.one_apply]
 
+/-- Mapping entries by `φ` commutes with `kroneckerPi` over `S`. -/
 lemma kroneckerPi_map : kroneckerPi (fun s : S ↦ (A s).map φ) = (kroneckerPi A).map φ := by
   simp [kroneckerPi, ← ext_iff]
 

@@ -201,10 +201,12 @@ lemma continuous_val (χ : QZChar G) : Continuous χ.val :=
 instance (χ : QZChar G) : Fact (toHom χ).ker.IsOpen :=
   ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
+/-- Evaluates `abelianLift χ` on `g` as `Multiplicative.ofAdd (χ.val g)`. -/
 @[simp]
 theorem abelianLift_mk (χ : QZChar G) (g : G) :
     abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
 
+/-- The abelian lift `abelianLift χ` is continuous on `G`. -/
 @[fun_prop]
 lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
   (continuous_val χ).quotient_lift _
