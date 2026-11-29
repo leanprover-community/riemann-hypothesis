@@ -437,24 +437,28 @@ namespace New.Space
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {F : G E s → ℂ}
 
-/-- If the group Γ of rational points is cocompact, a continuous left Γ-invariant function F has
-rapid decay: |F|·ht^B is bounded for every B, with ht the height of V. -/
-lemma isRapid_of_isCocompact (hF : Continuous F) (h_inv : V.Γ.FixesLeft F)
-    (h_cocompact : V.Γ.IsCocompact) : V.IsRapid F := by
-  intro B
-  obtain ⟨K, hK, h_cover⟩ : ∃ K : Set (G E s), IsCompact K ∧ ∀ g, ∃ γ ∈ V.Γ, γ * g ∈ K :=
-    h_cocompact
+/-- Bounds `‖F g‖ * V.height g ^ B` uniformly for a fixed exponent `B : ℝ` when `F` is
+continuous, left `Γ`-invariant, and `Γ` is cocompact. -/
+private lemma mul_height_pow_le_of_isCocompact (hF : Continuous F)
+    (h_inv : V.Γ.FixesLeft F) (h_cocompact : V.Γ.IsCocompact) (B : ℝ) :
+    ∃ D : ℝ, ∀ g : G E s, ‖F g‖ * V.height g ^ B ≤ D := by
+  obtain ⟨K, hK, h_cover⟩ := h_cocompact
   -- `F` is bounded on `K`, and the height is bounded on the `Γ`-orbit of `K`, the whole group.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ g ∈ K, ‖F g‖ ≤ C :=
-    hK.exists_bound_of_continuousOn hF.continuousOn
-  obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g, ∀ γ ∈ V.Γ, γ * g ∈ K → C * V.height g ^ B ≤ D :=
-    exists_mul_height_pow_le hK C
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hF.continuousOn
+  obtain ⟨D, hD⟩ := exists_mul_height_pow_le hK C B
   refine ⟨D, fun g ↦ ?_⟩
   obtain ⟨γ, hγ, hγg⟩ := h_cover g
   calc
     ‖F g‖ * V.height g ^ B = ‖F (γ * g)‖ * V.height g ^ B := by rw [h_inv γ hγ]
-    _ ≤ C * V.height g ^ B := mul_le_mul_of_nonneg_right (hC _ hγg) (pow_pos (height_pos g) B).le
+    _ ≤ C * V.height g ^ B :=
+      mul_le_mul_of_nonneg_right (hC _ hγg) (pow_pos (height_pos g) B).le
     _ ≤ D := hD g γ hγ hγg
+
+/-- If the group Γ of rational points is cocompact, a continuous left Γ-invariant function F has
+rapid decay: |F|·ht^B is bounded for every B, with ht the height of V. -/
+lemma isRapid_of_isCocompact (hF : Continuous F) (h_inv : V.Γ.FixesLeft F)
+    (h_cocompact : V.Γ.IsCocompact) : V.IsRapid F :=
+  fun B ↦ mul_height_pow_le_of_isCocompact hF h_inv h_cocompact B
 
 /-- On a definite space (all signs `s i` are equal) every automorphic function F (continuous, left
 Γ-invariant, with a level) has rapid decay (|F|·ht^B is bounded for every B), so it lies in
