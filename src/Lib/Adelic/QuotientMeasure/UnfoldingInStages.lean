@@ -54,6 +54,8 @@ variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure G) [IsHaarMeasure μ]
   (ν : Measure H) [IsHaarMeasure ν]
 
+/-- A measurable left `Γ`-invariant map `F` has the same distribution under `Γ.cutoffMeasure μ`
+and `Γ.quotMeasure μ`. -/
 private lemma identDistrib_cutoffMeasure_quotMeasure {G Y : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSpace Y]
