@@ -226,10 +226,20 @@ variable {V κ} {σ : ℂ →+* ℂ} {B : (WeylIndex n κ.1 → ℂ) →ₛₗ[�
 definite space V, and B invariant under `New.Space.weightRep`, the function g ↦ B(φ(g), ψ(g)) is
 left invariant under the group `V.Γf` of rational points and fixed by an open subgroup under right
 translation, so that `New.classIntegral` applies to it. -/
+/-- `B` is invariant under `V.weightRep κ.1 κ.2 γ` for all
+`γ : U V.J`. -/
+private abbrev WeightRepInvariant {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s)
+    (κ : (InfinitePlace E → ℕ → ℕ) × (InfinitePlace E → ℤ))
+    {σ : ℂ →+* ℂ}
+    (B : (WeylIndex n κ.1 → ℂ) →ₛₗ[σ] (WeylIndex n κ.1 → ℂ) →ₗ[ℂ] ℂ) :
+    Prop :=
+  ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
+    B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v'
+
 @[local simp]
 lemma pairing_mem_smoothInvariants
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+    (hB : WeightRepInvariant V κ B)
     (φ ψ : V.forms κ) :
     (fun g : Gf E n ↦ B (φ.val g) (ψ.val g)) ∈ smoothInvariants V.Γf := by
   obtain ⟨φ, hφ_smooth, hφ_equivariant⟩ := φ
@@ -246,8 +256,7 @@ variable (B) in
 /-- For a σ-sesquilinear B invariant under the weight κ action of U(J)(E), this is the pairing (φ,
 φ') ↦ ∫ B(φ(g), φ'(g)) dg of forms on the definite space V, over Γ\G_f with vol K₀ = 1. -/
 def smoothPairing
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v') :
+    (hB : WeightRepInvariant V κ B) :
     V.forms κ →ₛₗ[σ] V.forms κ →ₗ[ℂ] ℂ :=
   LinearMap.mk₂'ₛₗ σ (RingHom.id ℂ)
     (fun φ φ' ↦ classIntegral V.Γf (stdLevel E n) fun g ↦ B (φ.val g) (φ'.val g))
@@ -259,8 +268,7 @@ def smoothPairing
 
 /-- The value of `New.smoothPairing` at two forms is the integral of their pointwise pairing. -/
 lemma smoothPairing_apply
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+    (hB : WeightRepInvariant V κ B)
     (φ φ' : V.forms κ) :
     smoothPairing B hB φ φ' =
       classIntegral V.Γf (stdLevel E n) fun g : Gf E n ↦ B (φ.val g) (φ'.val g) :=
@@ -270,8 +278,7 @@ lemma smoothPairing_apply
 invariant under `New.Space.weightRep`, is unchanged when both forms are translated on the right by
 the same finite adelic point `a`. -/
 lemma smoothPairing_formTranslation
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+    (hB : WeightRepInvariant V κ B)
     (a : Gf E n) (φ φ' : V.forms κ) :
     smoothPairing B hB (V.formTranslation κ a φ) (V.formTranslation κ a φ') =
       smoothPairing B hB φ φ' := by
