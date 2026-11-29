@@ -130,7 +130,7 @@ lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L
     -- The product `T a ∘ ∏ L` keeps `M`, and the bounds multiply by `ColengthDvd.comp`.
     obtain ⟨ha_map, i, hi, ha⟩ := hT a List.mem_cons_self
     obtain ⟨hL_map, j, hj, hL⟩ := ih fun l hl ↦ hT l (List.mem_cons_of_mem a hl)
-    rw [IsOntoUpToColength, List.map_cons, List.prod_cons, End.mul_eq_comp, map_comp]
+    simp only [IsOntoUpToColength, List.map_cons, List.prod_cons, End.mul_eq_comp, map_comp]
     refine ⟨by grw [hL_map, ha_map], i + j, by simpa using add_le_add hi hj, ?_⟩
     simpa [pow_add] using ColengthDvd.comp ha_map ha hL
 
