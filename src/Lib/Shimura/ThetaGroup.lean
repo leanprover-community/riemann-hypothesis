@@ -402,6 +402,13 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- In a finite abelian group `H` of odd cardinality, doubling `s ↦ 2 • s` is
+surjective. -/
+private lemma surjective_two_nsmul_of_odd_card {H : Type*} [AddCommGroup H]
+    [Fintype H] (h_odd : Odd (Fintype.card H)) :
+    Function.Surjective fun s : H ↦ 2 • s := by
+  exact h_odd.coprime_two_right.nsmul_right_bijective.surjective
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -500,7 +507,7 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     simpa using U_coord 1 s t
   -- as `card H` is odd, every element of `H` is `s + s` for some `s`
   have h_two : Function.Surjective fun s : H ↦ 2 • s :=
-    h_odd.coprime_two_right.nsmul_right_bijective.surjective
+    surjective_two_nsmul_of_odd_card h_odd
   refine h.pull_eq_of_intertwines h_span h' hU_one hT (h_two.forall.mpr fun s ↦ ?_)
   -- At `v = coordSection hN' (-s)` both sides carry the unit `c' s s`.
   simpa [U'_coord, h'.neg_eq_swap, two_smul, ((c' s).val_isUnit s).smul_left_cancel] using
