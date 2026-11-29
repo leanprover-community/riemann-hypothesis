@@ -405,6 +405,20 @@ lemma gaussianTheta_poisson_summation (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) 
   rw [h_eq]
   simp [abs_of_pos ht]
 
+/-- For a primitive Dirichlet character `χ` mod `q`, `√q` times the norm of the dual
+Gaussian theta series along `𝓕⁻ χ` equals the norm of the Gaussian theta series along `χ`. -/
+private lemma sqrt_mul_norm_gaussianTheta_invDFT {q : ℕ} [NeZero q]
+    (χ : DirichletCharacter ℂ q) (hχ : χ.IsPrimitive) (j : Fin 2) (u : ℝ) :
+    √(q : ℝ) * ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u‖ =
+      ‖gaussianTheta j (fun n : ℕ ↦ χ n) u‖ := by
+  have h_coeff (n : ZMod q) : 𝓕⁻ χ n = (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (χ n) := by
+    rw [invDFT_apply', hχ.fourierTransform_eq_inv_mul_gaussSum, neg_neg, smul_eq_mul,
+      χ.star_apply', mul_comm (χ⁻¹ n), mul_assoc]
+  have h_theta : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u =
+      (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
+    simp [gaussianTheta, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
+  simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
+
 /-- **Symmetry.** For primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j` and `t > 0` we have
 `|θ_χ(t)| = |θ_χ(1 / (q t))|`, where `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is
 `thetaSeries`. This is the functional equation of the theta series of a primitive character, in
@@ -413,16 +427,7 @@ theorem norm_thetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ 
     (hχ : χ.IsPrimitive) (ht : 0 < t) :
     ‖thetaSeries j (fun n : ℕ ↦ χ n) (q * t)⁻¹‖ = ‖thetaSeries j (fun n : ℕ ↦ χ n) t‖ := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
-  -- `q 𝓕⁻ χ` is a Gauss sum, of modulus `√q`, times the conjugate of `χ`, and `w` is real.
-  have h_dual (u : ℝ) : √q * ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u‖ =
-      ‖gaussianTheta j (fun n : ℕ ↦ χ n) u‖ := by
-    have h_coeff (n : ZMod q) : 𝓕⁻ χ n = (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (χ n) := by
-      rw [invDFT_apply', hχ.fourierTransform_eq_inv_mul_gaussSum, neg_neg, smul_eq_mul,
-        χ.star_apply', mul_comm (χ⁻¹ n), mul_assoc]
-    have h_theta : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u =
-        (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
-      simp [gaussianTheta, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
-    simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
+  have h_dual := sqrt_mul_norm_gaussianTheta_invDFT χ hχ j
   rw [norm_thetaSeries, norm_thetaSeries, ← h_dual,
     ← gaussianTheta_poisson_summation hχ_ne hχ_parity ht, sqrt_inv, sqrt_mul hq.le]
   simp [field, sq_sqrt ht.le]
