@@ -145,9 +145,7 @@ lemma LatticeSplitsAt.conj_scalarFin_mem {Y : Grading V N X s} {w : FinPlace E} 
 
 end Splitting
 
-/-- Lift `y` through the string map and scale it into `Y.latticePlus x` when
-`(Y.latticePlus 1).map ((Y.stringMapFin Y').restrictScalars (Ô E)) = a.val •`
-`Y'.latticeMinus 1` and `q.val ^ k • Y.latticeMinus x ≤ Y.latticeMinus 1`. -/
+/-- Lift `y` through the string map and scale it into `Y.latticePlus x`. -/
 private lemma exists_smul_stringMapFin_eq_pow_succ_smul {E X X' ι ι' : Type} [Field E]
     [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype X]
     [DecidableEq X] [DecidableEq X'] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {s : ℕ} {N : E}
