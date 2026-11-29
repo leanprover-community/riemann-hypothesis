@@ -382,10 +382,9 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL [IsHermitianUnit T.splitGram]
     refine inv_mul_mem_of_orbitPoint_eq (b := j.castSucc) hσ
       (mul_mem (heisenbergElem_mem_floorUnipotent j v).1 floorWeyl_mem_floorGroup) ?_
     funext i
-    simp only [orbitPoint, inv_inv]
-    rw [mulVec_single_one, mulVec_single_one, col_apply, col_apply,
-      Shape.besselFrame, snoc_castSucc, Subgroup.coe_mul, Units.val_mul, floorWeyl,
-      mul_weylOn_apply, h_cols i]
+    simp only [orbitPoint, inv_inv, mulVec_single_one, col_apply, Shape.besselFrame,
+      snoc_castSucc, Subgroup.coe_mul, Units.val_mul, floorWeyl, mul_weylOn_apply,
+      h_cols i]
     simp [BesselIndex.level]
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
     mul_mem (inv_mem σ_int) (mul_mem v_int (weylOn_mem_intGL hT fun _ _ ↦ by
