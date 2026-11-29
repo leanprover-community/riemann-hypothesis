@@ -90,11 +90,13 @@ lemma val_fst_apply_ne_zero (x : (𝔸 E)ˣ) (w : InfinitePlace E) : (x : 𝔸 E
 squared norms of the components at the infinite places (each a copy of `ℂ`) and of the norms at the
 finite places. For a totally complex `E` this is the idelic module. -/
 noncomputable def ideleAbs : (𝔸 E)ˣ →* ℝ where
+/-- `0 ≤ ideleAbs x` and `ideleAbs x ≠ 0` for any `x : (𝔸 E)ˣ`. -/
   toFun x := (∏ w : InfinitePlace E, ‖(x : 𝔸 E).1 w‖ ^ 2) *
     ∏ᶠ w : IsDedekindDomain.HeightOneSpectrum (𝓞 E), ‖(x : 𝔸 E).2 w‖
   map_one' := by simp
   map_mul' x y := by
     -- an idele is a unit at almost all finite places, so the infinite product splits
+/-- `0 < ideleAbs x` for any `x : (𝔸 E)ˣ`. -/
     have h_finite (z : (𝔸 E)ˣ) : (Function.mulSupport fun w ↦ ‖(z : 𝔸 E).2 w‖).Finite := by
       refine (finite_setOf_valued_val_ne_one (z.map (snd _ (𝔸f E)))).subset ?_
       simp +contextual [norm_def, not_imp_not]
@@ -231,6 +233,8 @@ lemma isValuationPair_Ô : IsValuationPair (Ô E) := by
       v (a w) ≤ v ((a - idem S * (a - b)) w) ∧ v (b w) ≤ v ((a - idem S * (a - b)) w) := by
     by_cases hw : v (a w) ≤ v (b w) <;> simp [S, hw, le_of_not_ge]
   refine ⟨⟨idem S, idem_mem_Ô S⟩, h_idem, ?_⟩
+/-- `finIdeleAbs x` equals `∏ᶠ w : FinPlace E, ‖x.val w‖` for any
+`x : (𝔸f E)ˣ`. -/
   change Ô E ∙ a ⊔ Ô E ∙ b ≤ Ô E ∙ (a - idem S * (a - b))
   simpa [exists_eq_mul_iff_v_le] using forall_and.1 h_le
 
@@ -243,6 +247,7 @@ instance [IsCMField E] : IsStarStable (Ô E) := ⟨star_mem_Ô⟩
 noncomputable def finIdeleAbs : (𝔸f E)ˣ →* ℝ := ideleAbs.comp finIdeleIncl
 
 /-- Evaluates `finIdeleAbs x` as the finprod over finite places `w` of
+/-- `finIdeleAbs (locIdele w x) = ‖x.val‖` for any `x : (LocField w)ˣ`. -/
 `‖x.val w‖`. -/
 lemma finIdeleAbs_apply (x : (𝔸f E)ˣ) : finIdeleAbs x = ∏ᶠ w : FinPlace E, ‖x.val w‖ := by
   simp [finIdeleAbs, ideleAbs_apply]
@@ -500,6 +505,7 @@ lemma IsPlaceOver.finite_and_localNorm_eq_norm {K : Type} [Field K] [NumberField
     Module.Finite (LocField (w.below k)) (LocField w) ∧
     ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField (w.below k))) := by
   classical
+/-- `adeleNorm K L y ∈ Ô K` whenever `y ∈ Ô L`. -/
   let u := w.below k
   let _ : w.asIdeal.LiesOver u.asIdeal := ⟨rfl⟩
   let P (a : Algebra (LocField u) (LocField w)) : Prop :=
