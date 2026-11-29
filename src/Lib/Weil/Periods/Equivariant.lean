@@ -273,7 +273,8 @@ lemma sourceFn_mul {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤ
 /-- On `H`, the function `𝒲_φ` is the coefficient function `algFormCoeff 1 t φ` of `φ`. -/
 lemma sourceFn_inclX (a : G E (1 : X → ℤˣ)) :
     Y.sourceFn t φ ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = algFormCoeff 1 t φ a := by
-  rw [sourceFn, leviPart_inclX, mul_inv_cancel, Y.unipotentChar_of_mem_Gamma (one_mem _), one_mul]
+  simp only [sourceFn, leviPart_inclX, mul_inv_cancel,
+    Y.unipotentChar_of_mem_Gamma (one_mem _), one_mul]
 
 /-- Right translation of `𝒲_φ` by a finite point of `H` is right translation of `φ`. -/
 lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
