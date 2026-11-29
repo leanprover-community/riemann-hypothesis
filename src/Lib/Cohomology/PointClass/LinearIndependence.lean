@@ -517,6 +517,86 @@ lemma New.Variety.isSeparatedFunctor_of_injective {k : Type} [CommRing k] {W X :
     simpa only [← (hj _).eq_iff, j.naturality_apply] using
       hX.exists_ideal A (j.app A y) (j.app A y')⟩
 
+/-- The graph of the linear projection of `Y` to `ℙⁿ` defined by linear forms `Λ` on coordinates
+for `L`. -/
+private def New.Variety.projectionGraph {k : Type} [Field k] {R : CommRingCat} [Algebra R.carrier k]
+    {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} {n : ℕ} (L : LineBundle Y.left ι)
+    [Fact (L.IsProjEmbedding Y.hom)] (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) :
+    Subfunctor (algPointsOf k R Y ⊗ projSpace k n) :=
+  ⟨fun _ ↦ {x | ∃ v h, IsCoordsWithUnit L x.1 v ∧ x.2 = projSpace.mk (evalForms Λ v) h},
+    fun φ _ ⟨v, _, hv, e⟩ ↦ ⟨φ ∘ v, evalForms_map Λ φ.hom' _ ▸ ⟨_, hv.comp φ, congrArg _ e⟩⟩⟩
+
+/-- The first projection from `projectionGraph L Λ` to `Y` is a monomorphism. -/
+private lemma New.Variety.mono_projectionGraph_fst {k : Type} [Field k] {R : CommRingCat}
+    [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} {n : ℕ}
+    (L : LineBundle Y.left ι) [Fact (L.IsProjEmbedding Y.hom)]
+    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) :
+    Mono ((projectionGraph L Λ).ι ≫ fst (algPointsOf k R Y) (projSpace k n)) :=
+  mono_of_app_injective <| by
+    rintro A ⟨⟨⟩, v, _, hv, ⟨⟩⟩ ⟨⟨⟩, v', _, hv', ⟨⟩⟩ ⟨⟩
+    obtain ⟨u, rfl⟩ : ∃ u : Aˣ, u • v = v' := hv.exists_unit_smul_eq hv'
+    congrm ⟨(_, $(mk_eq_mk_iff_exists_unit.mpr ⟨u, (evalForms_smul _).symm⟩)), _⟩
+
+/-- If every point of `W` lying over the affine point `Q = [1 : q]` of `ℙⁿ` belongs to an étale
+chart `C` whose coordinates are the ratios of `f` (`f 0 = 1`, `C.coordinate = f ∘ succ`), then the
+fiber of `proj` over `Q` is a finite reduced coincidence set. -/
+private lemma New.Variety.exists_isCoincidenceSet_over_affinePoint {k : Type} [Field k]
+    [IsAlgClosed k] {n : ℕ} {W : CommAlg k ⥤ Type 1} (proj : W ⟶ projSpace k n) (q : Fin n → k)
+    (C : EtaleChart n W) (f : Fin (n + 1) → C.coordRing) (hf₀ : f 0 = 1)
+    (hC_coords : C.coordinate = f ∘ succ)
+    (hC_proj : proj.app C.coordRing C.point =
+      projSpace.mk f (span_eq_top_of_isUnit 0 (by simp [hf₀])))
+    (h_over : ∀ {A : CommAlg k} {y : W.obj A},
+      proj.app A y = (projSpace k n).map structureMap (projSpace.affinePoint 0 q) →
+        y ∈ C.locus.obj A) :
+    ∃ t : Finset (W.obj (of k k)), IsCoincidenceSet (constMap (projSpace.affinePoint 0 q)) proj t :=
+  by
+  refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
+  obtain ⟨⟨ψ : C.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
+  have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
+    refine C.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
+      fun i ↦ ?_
+    have hy' : (projSpace k n).map ψ (projSpace.mk f (span_eq_top_of_isUnit 0 (by simp [hf₀]))) =
+        (projSpace k n).map structureMap (projSpace.affinePoint 0 q) := by
+      rw [← hC_proj, ← proj.naturality_apply]
+      exact hy
+    have h_coord : ψ (f i.succ) = algebraMap k _ (q i) := by
+      simpa [hf₀] using mk_eq_mk_iff_cross_mul (v := ψ ∘ f).mp hy' i.succ 0
+    simp [hC_coords, h_coord]
+  let A := of k (DualNumber k)
+  let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
+  let α := pointMap C.point
+  have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
+  have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
+  change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
+  exact (congrArg (fun g : C.coordRing ⟶ A ↦ α.app A ⟨g⟩) h_comp).symm.trans h_nat
+
+/-- If `j y` lies in the locus of a chart `U` on the cone of `g`, then `j y` has the same point
+class as `z₀`, so `pointClass n y` is the pull-back along `j` of `pointClass n z₀`. -/
+private lemma New.Variety.pointClass_eq_map_pointClass_of_mem_locus {k : Type} [Field k]
+    [CharZero k] [IsAlgClosed k] {R : CommRingCat} [Algebra R.carrier k]
+    {Y : Over (AlgebraicGeometry.Spec R)} {n : ℕ} [HasAtlas n (algPointsOf k R Y)] {ι : Type}
+    [Finite ι] {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {F : Type} [Field F]
+    [Algebra k F] {η : PointsIn Y (of k F)} {g : ι → F} (hg : IsCoordsWithUnit L η g)
+    {z₀ : PointsIn Y (of k k)} {v₀ : ι → k} (hz₀ : IsCoordsWithUnit L z₀ v₀)
+    (hv₀ : CutsOutLocus.IsHomogeneousSolution k g v₀) {W : CommAlg k ⥤ Type 1}
+    [IsSeparatedFunctor W] [IsChartCovered n W] (j : W ⟶ algPointsOf k R Y)
+    (hj : ∀ A : CommAlg k, Function.Injective (j.app A))
+    {U : EtaleChart n (algPointsOf k R Y)} {w : ι → U.coordRing} (hw : IsCoordsWithUnit L U.point w)
+    (hw_hom : CutsOutLocus.IsHomogeneousSolution k g w) {y : W.obj (of k k)}
+    (hy : j.app (of k k) y ∈ U.locus.obj (of k k)) :
+    pointClass n y = HodgeH.map (freeAb.map j) (pointClass n z₀) := by
+  obtain ⟨ζ, hζ⟩ := hy
+  have h_point : (algPointsOf k R Y).map ζ.down U.point =
+      (algPointsOf k R Y).map structureMap (j.app (of k k) y) := by
+    simp [← hζ]
+    rfl
+  have h_eq : pointClass n (j.app (of k k) y) = pointClass n z₀ := by
+    by_contra h_ne
+    exact mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom {j.app _ y} _ ζ.down
+      (toIsField k) ⟨_, ⟨rfl, h_ne⟩, h_point⟩
+  rw [← h_eq, map_pointClass_app_of_injective j hj y]
+
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
 a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
 dimension `d`. Let `pointClass d z` denote the class of a `k`-point `z` of `Y` in degree-`d` Hodge
@@ -541,14 +621,9 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
   have hg : IsCoordsWithUnit L (PointsIn.map κ c.point) (κ ∘ w₀) := hw₀.comp κ
   let Q : (projSpace k n).obj (of k k) := projSpace.affinePoint 0 q
   -- `Γ` is the graph of the projection; its first projection `π` is injective.
-  let Γ : Subfunctor (algPointsOf k R Y ⊗ projSpace k n) :=
-    ⟨fun _ ↦ {x | ∃ v h, IsCoordsWithUnit L x.1 v ∧ x.2 = projSpace.mk (evalForms Λ v) h},
-      fun φ _ ⟨v, _, hv, e⟩ ↦ ⟨φ ∘ v, evalForms_map Λ φ.hom' _ ▸ ⟨_, hv.comp φ, congrArg _ e⟩⟩⟩
+  let Γ : Subfunctor (algPointsOf k R Y ⊗ projSpace k n) := projectionGraph L Λ
   let π : Γ.toFunctor ⟶ algPointsOf k R Y := Γ.ι ≫ fst (algPointsOf k R Y) (projSpace k n)
-  have h_mono : Mono π := mono_of_app_injective <| by
-    rintro A ⟨⟨⟩, v, _, hv, ⟨⟩⟩ ⟨⟨⟩, v', _, hv', ⟨⟩⟩ ⟨⟩
-    obtain ⟨u, rfl⟩ : ∃ u : Aˣ, u • v = v' := hv.exists_unit_smul_eq hv'
-    congrm ⟨(_, $(mk_eq_mk_iff_exists_unit.mpr ⟨u, (evalForms_smul _).symm⟩)), _⟩
+  have h_mono : Mono π := mono_projectionGraph_fst L Λ
   -- `O` is `Γ` without the points of `T` of another class and the points over `Q` outside `U`.
   let O : Subfunctor Γ.toFunctor :=
     (offPoints (T \ pointClass n ⁻¹' {pointClass n z₀})).preimage π ⊓
@@ -570,32 +645,17 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
     U.comap j ⟨⟨(_, _), _, span_eq_top_of_isUnit 0 (by simp [hw₁]), hw, rfl⟩,
       mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom T,
       fun _ φ _ _ ↦ ⟨⟨φ⟩, rfl⟩⟩ rfl
+  let proj : O.toFunctor ⟶ projSpace k n :=
+    O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k n)
   have h_over {A : CommAlg k} {y : O.toFunctor.obj A}
-      (hy : y.val.val.2 = (projSpace k n).map structureMap Q) : y ∈ C.locus.obj A :=
+      (hy : proj.app A y = (projSpace k n).map structureMap Q) : y ∈ C.locus.obj A :=
     (U.range_pointMap_eq_preimage_locus j rfl).ge _ <|
       U.isOpenSubfunctor.fieldLocus_le _ fun K φ hK ↦
       y.prop.2 K φ hK (show (projSpace k n).map structureMap Q = (projSpace k n).map φ y.val.val.2
-        by rw [hy, map_map_structureMap])
-  -- The fibre over `Q` is finite and reduced: a tangent vector in it fixes the coordinates of `U`.
-  let proj : O.toFunctor ⟶ projSpace k n :=
-    O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k n)
+        by rw [show y.val.val.2 = proj.app A y from rfl, hy, map_map_structureMap])
   obtain ⟨t, ht⟩ :
-      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t := by
-    refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
-    obtain ⟨⟨ψ : U.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
-    have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
-      refine U.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
-        fun i ↦ ?_
-      have h_coord : ψ (evalForms Λ w i.succ) = algebraMap k _ (q i) := by
-        simpa [hw₁, hU] using mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
-      simp [hU, h_coord]
-    let A := of k (DualNumber k)
-    let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
-    let α := pointMap C.point
-    have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
-    have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
-    change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
-    exact (congrArg (fun f : U.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t :=
+    exists_isCoincidenceSet_over_affinePoint proj q C (evalForms Λ w) hw₁ hU rfl h_over
   have h_sep : IsSeparatedFunctor O.toFunctor := isSeparatedFunctor_of_injective j hj
   -- Pull-back along `proj` is injective, by the Noether normalisation `Λ`.
   have h_inj :
@@ -606,21 +666,9 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
         obtain ⟨u, hu⟩ := mk_eq_mk_iff_exists_unit.mp e.symm
         exact h_fibre K hK _ _ (hv.smul _ _) (by simpa using! hu) (hx.map_unit_smul φ u)⟩
   refine ⟨O.toFunctor, j, ?_, fun z hz h_ne ↦ ?_⟩
-  · -- A point `y` of `t` lies in `U`, so `j y` has the class of `z₀`. The fibre of `j` over
-    -- `j y` is `{y}`, so the class of `y` is the pull-back of the class of `z₀`.
-    refine hodgeTateMap_ne_zero_of_isCoincidenceSet proj h_inj Q t ht _ fun y hy ↦ ?_
-    obtain ⟨-, h_t_mem, -⟩ := ht
-    obtain ⟨ζ, hζ⟩ : y ∈ C.locus.obj (of k k) := h_over (h_t_mem y hy)
-    -- `ζ` sends the point of `U` to `j y`, so `j y` avoids the points of another class.
-    have h_point : (algPointsOf k R Y).map ζ.down U.point =
-        (algPointsOf k R Y).map structureMap (j.app (of k k) y) := by
-      simp [← hζ]
-      rfl
-    have h_eq : pointClass n (j.app (of k k) y) = pointClass n z₀ := by
-      by_contra h_ne
-      exact mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom {j.app _ y} _ ζ.down
-        (toIsField k) ⟨_, ⟨rfl, h_ne⟩, h_point⟩
-    rw [← h_eq, map_pointClass_app_of_injective j hj y]
+  · refine hodgeTateMap_ne_zero_of_isCoincidenceSet proj h_inj Q t ht _ fun y hy ↦
+      pointClass_eq_map_pointClass_of_mem_locus hg hz₀ hv₀ j hj hw hw_hom
+        ((U.range_pointMap_eq_preimage_locus j rfl).le _ (h_over (ht.2.1 y hy)))
   · -- No point of `O` lies over `z`, as `O` avoids the points of `T` of another class.
     refine map_pointClass_eq_zero_of_injective j hj z fun K hK y hy ↦ ?_
     obtain ⟨h_off, -⟩ := y.prop
