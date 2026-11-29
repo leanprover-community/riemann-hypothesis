@@ -93,6 +93,8 @@ abbrev DoubleCosets : Type _ := DoubleCoset.Quotient (Γ : Set G) K
 
 variable {π Γ K H} {Δ : Type*} [Group Δ]
 
+/-- `v ∈ levelSpace π K χ` holds if and only if `π k v = χ k • v` for all
+`k : K`. -/
 @[simp]
 lemma mem_levelSpace {χ : K →* A} {v : W} : v ∈ levelSpace π K χ ↔ ∀ k : K, π k v = χ k • v :=
   .rfl
@@ -105,6 +107,8 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
   intro k
   rw [show π k (a v) = a (π k v) from LinearMap.congr_fun (h_comm k).eq v, hv k, map_smul]
 
+/-- `γ ∈ classAut Γ K g` holds if and only if `γ ∈ Γ` and
+`g⁻¹ * γ * g ∈ K`. -/
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
@@ -251,6 +255,7 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- If `K ≤ K'`, then `levelSpace π K' ≤ levelSpace π K`. -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
 
