@@ -89,8 +89,7 @@ lemma IsGraded.mulVec_mem_of_homogeneous {L : Submodule (Ô E) (ι → 𝔸f E)}
     ext p q : 2
     -- Only the summand of the grade of `q` contributes to the entry `(p, q)`.
     simp [Matrix.sum_apply, hT, ← Matrix.mul_assoc]
-  rw [h_sum]
-  exact L'.sum_mem fun d _ ↦ hL' (d + e) _ (hW _ (hL d y hy))
+  exact h_sum ▸ L'.sum_mem fun d _ ↦ hL' (d + e) _ (hW _ (hL d y hy))
 
 omit [Fintype X] in
 /-- The shift `Y.stringMap Y'` from the string of basis vectors of `V` to that of `V'` is
