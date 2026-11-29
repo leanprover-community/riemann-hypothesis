@@ -425,6 +425,18 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Obtain a Kummer element `r` satisfying `L (κ g) = galUnitsRep g r - r`
+for all `g : cycloGalGroup (N * l)` from `hκ` and `hκ_tors`. -/
+private lemma exists_galUnitsRep_sub_of_vanishingCocycle
+    {M : Type} [AddCommGroup M] [Module O M]
+    {κ : Gal(Ω/ℚ) → M}
+    (hκ : κ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) M
+      (inertiaOff N l T)) (hκ_tors : ∀ g : Gal(Ω/ℚ), l • κ g = 0)
+    (L : M →+ DiscreteUnits Ω) :
+    ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l),
+      L (κ g) = galUnitsRep g r - r := by
+  exact exists_apply_eq_galUnitsRep_sub hκ hκ_tors L
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -468,7 +480,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   choose L hL using extend
   have kummer i :
       ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
-    exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
+    exists_galUnitsRep_sub_of_vanishingCocycle hκ hκ_tors (L i)
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
       (∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = m u) ∧
