@@ -695,11 +695,13 @@ lemma norm_quotMean_le {F : B → ℂ} {C : ℝ} (h : ∀ x : B, ‖F x‖ ≤ C
 
 variable {B₀ F}
 
+/-- Constant multiplication factors out of `quotMean B₀`. -/
 @[simp]
 lemma quotMean_const_mul (c : ℂ) (F : B → ℂ) :
     quotMean B₀ (fun x : B ↦ c * F x) = c * quotMean B₀ F :=
   integral_const_mul c _
 
+/-- The quotient mean `quotMean B₀` of a constant function `c` is `c`. -/
 @[simp]
 lemma quotMean_const (c : ℂ) : quotMean B₀ (fun _ : B ↦ c) = c := by simp [quotMean]
 
