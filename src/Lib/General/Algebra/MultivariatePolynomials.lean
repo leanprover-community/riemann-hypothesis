@@ -432,6 +432,7 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
     simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
   have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
     rw [Z.jacobian_eq_jacobiMatrix_det]
+    -- Map the Jacobian determinant through `origin` to `1`, which is a unit.
     change IsUnit (origin Z.jacobiMatrix.det)
     simp [origin.map_det, hjac]
   let π : Away Z.jacobian →ₐ[A] ResidueField A := liftAlgHom Z.jacobian hunit
