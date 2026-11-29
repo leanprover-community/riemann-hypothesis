@@ -173,27 +173,33 @@ open scoped Classical
 
 variable {E : Type} [Field E] [EmbeddedNumberField E] {b c : Ω} {x : E}
 
+/-- The `{±1}` sign sending `g` to `1` if `g c = c` and `-1` otherwise. -/
+private noncomputable def sqrtSignChoice (c : Ω) (g : Gal(Ω/E)) : ℤˣ :=
+  if g c = c then 1 else -1
+
+/-- Action of `sqrtSignChoice c g` on `c` equals `g c` when `c ^ 2` lies in `E`. -/
+private lemma mul_sqrtSignChoice (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
+    ((sqrtSignChoice c g : ℤ) : Ω) * c = g c := by
+  by_cases h : g c = c
+  · simp [sqrtSignChoice, h]
+  · rw [sqrtSignChoice, ite_eq_right h]
+    simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+
 /-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
 private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
     Gal(Ω/E) →* ℤˣ :=
-  let ε (g : Gal(Ω/E)) : ℤˣ := if g c = c then 1 else -1
-  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := by
-    by_cases h : g c = c
-    · simp [ε, h]
-    · dsimp only [ε]; rw [ite_eq_right h]; simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
-  MonoidHom.mk' ε fun g h ↦
-      Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
-    calc ((ε (g * h) : ℤ) : Ω) * c = g (h c) := hε (g * h)
-      _ = g (((ε h : ℤ) : Ω) * c) := by rw [hε h]
-      _ = ((ε h : ℤ) : Ω) * (((ε g : ℤ) : Ω) * c) := by simp [hε g]
-      _ = ((↑(ε g * ε h) : ℤ) : Ω) * c := by push_cast; ring
+  MonoidHom.mk' (sqrtSignChoice c) fun g h ↦
+    Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
+      calc ((sqrtSignChoice c (g * h) : ℤ) : Ω) * c = g (h c) := mul_sqrtSignChoice hc (g * h)
+        _ = g (((sqrtSignChoice c h : ℤ) : Ω) * c) := by rw [mul_sqrtSignChoice hc h]
+        _ = ((sqrtSignChoice c h : ℤ) : Ω) * (((sqrtSignChoice c g : ℤ) : Ω) * c) := by
+            simp [mul_sqrtSignChoice hc g]
+        _ = ((↑(sqrtSignChoice c g * sqrtSignChoice c h) : ℤ) : Ω) * c := by push_cast; ring
 
+/-- Multiplying `sqrtSign hc hc_ne g` cast to `ℤ` by `c` yields `g c`. -/
 private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) (g : Gal(Ω/E)) :
-    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := by
-  by_cases h : g c = c
-  · simp [sqrtSign, h]
-  · rw [sqrtSign, MonoidHom.mk'_apply, ite_eq_right h]
-    simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c :=
+  mul_sqrtSignChoice hc g
 
 private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
