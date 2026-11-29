@@ -99,15 +99,20 @@ def linkedX₀ (γ : S.G E) : Submodule E (𝔰.κ → E) :=
 def framePerpToX₀ (γ : S.G E) : framePerp γ →ₗ[E] (𝔰.κ → E) :=
   (LinearMap.funLeft E E 𝔰.indexX₀).domRestrict (framePerp γ)
 
+/-- Evaluating `framePerpToX₀ γ` at `y` equals `y.val ∘ 𝔰.indexX₀`. -/
 lemma framePerpToX₀_apply (y : framePerp γ) : framePerpToX₀ γ y = y.val ∘ 𝔰.indexX₀ := rfl
 
+/-- Membership in `commonIsotropic γ` holds if and only if `y` belongs
+to both `isotropicSpan 1` and `isotropicSpan γ.val.val`. -/
 lemma mem_commonIsotropic_iff :
     y ∈ commonIsotropic γ ↔ y ∈ isotropicSpan 1 ∧ y ∈ isotropicSpan γ.val.val :=
   Submodule.mem_inf
 
+/-- `commonIsotropic γ` is contained in `isotropicSpan 1`. -/
 lemma commonIsotropic_le_isotropicSpan_one (γ : S.G E) : commonIsotropic γ ≤ isotropicSpan 1 :=
   inf_le_left
 
+/-- `commonIsotropic γ` is contained in `isotropicSpan γ.val.val`. -/
 lemma commonIsotropic_le_isotropicSpan_coe (γ : S.G E) :
     commonIsotropic γ ≤ isotropicSpan γ.val.val :=
   inf_le_right
@@ -257,10 +262,12 @@ lemma isotropicSpan_le_colSpan_frameImage (M : Matrix 𝔰.BesselIndex 𝔰.Bess
   intro w hw
   exact ((mem_colSpan_submatrix (castSucc_injective 𝔰.ϱ)).1 hw).imp fun x hx ↦ hx.2
 
+/-- `commonIsotropic γ` is contained in `colSpan (frameImage 1)`. -/
 lemma commonIsotropic_le_colSpan_frameImage_one (γ : S.G E) :
     commonIsotropic γ ≤ colSpan (frameImage 1) :=
   (commonIsotropic_le_isotropicSpan_one γ).trans (isotropicSpan_le_colSpan_frameImage 1)
 
+/-- `commonIsotropic γ` is contained in `colSpan (frameImage γ.val.val)`. -/
 lemma commonIsotropic_le_colSpan_frameImage_coe (γ : S.G E) :
     commonIsotropic γ ≤ colSpan (frameImage γ.val.val) :=
   (commonIsotropic_le_isotropicSpan_coe γ).trans (isotropicSpan_le_colSpan_frameImage γ.val.val)
@@ -718,6 +725,7 @@ lemma isStable_remainingTerms : S.IsStable S.remainingTerms := by
     finrank_commonIsotropic_besselU_mul (inv_mem hu) hu']
 
 omit [CMType E] in
+/-- Evaluating `flagSpan M` at `0` yields the bottom submodule `⊥`. -/
 lemma flagSpan_zero (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) : flagSpan M 0 = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_
   obtain ⟨x, hx, rfl⟩ := mem_flagSpan.1 hy
