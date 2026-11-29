@@ -80,8 +80,9 @@ lemma length_le_of_card_le [AddCommGroup X] [Module R X] [AddCommGroup Y] [Modul
     TauCeti.natCard_eq_pow_length_toNat (A := R) (M := Y),
     pow_le_pow_iff_right₀ Finite.one_lt_card] at h_card
   rw [← ENat.natCast_toNat (length_ne_top (R := R) (M := X)),
-    ← ENat.natCast_toNat (length_ne_top (R := R) (M := Y))]
-  exact_mod_cast h_card
+    ← ENat.natCast_toNat (length_ne_top (R := R) (M := Y)),
+    ENat.natCast_le_natCast]
+  exact h_card
 
 /-- Let `R` be a local ring with finite residue field, and let `X` and `Y` be `R`-modules. If
 `Nat.card X` divides `Nat.card Y`, then `length R X ≤ length R Y`. Since `Nat.card` is `0` for an
