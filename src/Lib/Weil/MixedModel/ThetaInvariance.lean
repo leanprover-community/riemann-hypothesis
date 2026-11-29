@@ -329,7 +329,7 @@ lemma levi_mulVec_lAdelic_mulVec_conjTranspose_mulVec (x : p → 𝔸 E) :
 /-- Compute the three `dataInner` relations (`h_uu`, `h_uv`, `h_vv`) relating
 `w * star w * I = C`, `w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v`,
 and `w * star w * (c * star c) * ((ideleAbs a.det)⁻¹ * I) = C` in `zeroTerm_omega_levi`. -/
-private lemma levi_pairings_eq_const {k : G E s} (h_adapted : k.IsAdapted D 1)
+private lemma levi_pairings_eq_const {k : G E s} (h_adapted : IsAdapted D 1 k)
     {e : (p ⊕ p) ⊕ n₀ ≃ n} (hs : s ∘ e = hyperbolicSigns p ⊕ᵥ s₀)
     (h_frame : D.frameAt 1 1 * fromBlocks (o := n₀)
       (hyperbolicSpace E p).x.val 0 0 1 = k.adeleMatrix.submatrix id e)
