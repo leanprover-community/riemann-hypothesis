@@ -104,7 +104,8 @@ lemma totient_mul_totient_le_finrank (d n : ℕ) [NeZero n] {M : Type} [Field M]
     (hy : IsPrimitiveRoot y d) :
     d.totient * n.totient ≤ finrank ℚ M := by
   rw [mul_comm, ← Nat.totient_mul h_cop, ← h_cop.lcm_eq_mul]
-  exact hx.lcm_totient_le_finrank hy (cyclotomic.irreducible_rat (by simp [NeZero.pos]))
+  exact hx.lcm_totient_le_finrank hy
+    (cyclotomic.irreducible_rat (Nat.lcm_pos (NeZero.pos n) (NeZero.pos d)))
 
 variable (d : ℕ)
 
