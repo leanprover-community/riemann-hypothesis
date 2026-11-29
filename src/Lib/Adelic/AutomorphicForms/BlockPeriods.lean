@@ -152,6 +152,27 @@ subgroup of `stdLevel`) and automorphic `Φ(x, g) = L_g(ρ₀(x) c)`, the integr
 `Φ(h) ψ_t(diag(h, u))` over `Γ \ G` is `C / [stdLevel : K]` times the class integral at level `K` of
 `g ↦ L_g(A ψ(diag(g, u)))`. Here `ρ₀ = conjWeylRep κ₀ e₀`, `ψ_t = algFormCoeff 1 t ψ` and
 `[stdLevel : K] = stdLevelIndex K`. -/
+/-- Factor the archimedean integrand along `x` using `hΦ_eq`. -/
+private lemma mulVec_integrand_eq
+    (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) (c : WeylIndex ι κ₀ → ℂ)
+    (R : GInf E (1 : ι → ℤˣ) →* Matrix (WeylIndex X κ) (WeylIndex X κ) ℂ)
+    (ψ : AlgForm X κ e) (Φ : G E (1 : ι → ℤˣ) → ℂ)
+    (j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ))
+    (L : Gf E (1 : ι → ℤˣ) → (WeylIndex ι κ₀ → ℂ) →ₗ[ℂ] ℂ)
+    (hΦ_eq : ∀ (x : GInf E (1 : ι → ℤˣ)) (g : Gf E ι),
+      Φ (x, g) = L g (conjWeylRep κ₀ e₀ x c))
+    (g : Gf E ι) (u : Gf E Unit) (x : GInf E (1 : ι → ℤˣ)) :
+    L g ((conjWeylMatrix κ₀ e₀ x * (t.smulRight c).toMatrix' * R x⁻¹) *ᵥ
+        ψ.val (j ((1, g), 1, u)).2) =
+      Φ (x, g) * algFormCoeff 1 t ψ (j ((x, g), 1, u)) := by
+  have h_rank_one :
+      (t.smulRight c).toMatrix' *ᵥ R x⁻¹ *ᵥ ψ.val (j ((1, g), 1, u)).2 =
+        t (R x⁻¹ *ᵥ ψ.val (j ((1, g), 1, u)).2) • c :=
+    LinearMap.toMatrix'_mulVec _ _
+  rw [← mulVec_mulVec, ← mulVec_mulVec, h_rank_one, mulVec_smul, map_smul, smul_eq_mul,
+    hΦ_eq, mul_comm]
+  rfl
+
 lemma integral_algFormCoeff_blockEmb {s : ι → ℤˣ}
     (V : Space E ι s) [hV : V.IsStd] {σ : ι ⊕ Unit ≃ X} (hσ : (1 : X → ℤˣ) ∘ σ = s ⊕ᵥ 1)
     {A : Matrix (WeylIndex ι κ₀) (WeylIndex X κ) ℂ}
