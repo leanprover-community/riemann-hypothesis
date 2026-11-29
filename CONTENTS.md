@@ -868,7 +868,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Analysis**: Real and complex analysis
 
 - `Lib/General/Analysis/FiniteFourier` (148): Orthogonality, Fourier inversion and matrix Gauss sums over a finite ring
-- `Lib/General/Analysis/FiniteGroupInnerProduct` (33): Translation-invariant inner products on a finite group
 - `Lib/General/Analysis/GaussianIntegral` (146): Matrix norm estimates and the complex Gaussian integral
 - `Lib/General/Analysis/FourierTransforms` (207): Fourier inversion for periodic functions and decay of Fourier transforms
 - `Lib/General/Analysis/HolomorphicIntegrals` (456): Strong operator integrals, analyticity of parameter integrals, and Hua's integral bound

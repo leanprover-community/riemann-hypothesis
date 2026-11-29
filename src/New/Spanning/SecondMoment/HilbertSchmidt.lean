@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.NearIsometry
+import TauCeti.GroupTheory.PositiveDefinite.GramSum
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Order.CompletePartialOrder
@@ -10,7 +11,6 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import TauCeti.LinearAlgebra.Spreading
 public import Lib.Speed
-import Lib.General.Analysis.FiniteGroupInnerProduct
 
 /-!
 # A Hilbert-Schmidt criterion for spreading
@@ -256,7 +256,7 @@ lemma sq_sum_hilbertSchmidtNorm_orthoProj_comp_le [Fintype Γ]
     ∑ s : Γ, hilbertSchmidtVector ((ρ s ∘ₗ B) ∘ₗ (ρ s ∘ₗ B).adjoint)
   have h_norm : ‖sumBB‖ ^ 2 = Fintype.card Γ * ∑ s,
     hilbertSchmidtNorm (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 := by
-    rw [norm_sq_eq_re_inner (𝕜 := ℂ), inner_sum_sum_eq_card_mul
+    rw [norm_sq_eq_re_inner (𝕜 := ℂ), TauCeti.inner_sum_sum_eq_card_mul_sum
       (fun s ↦ ((hilbertSchmidtNorm (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 : ℝ) : ℂ))
         (inner_hilbertSchmidtVector_translate hρ B),
       ← ofReal_sum, ← ofReal_natCast, ← ofReal_mul]
