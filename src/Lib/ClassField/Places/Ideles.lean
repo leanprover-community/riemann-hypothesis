@@ -94,13 +94,16 @@ def ideleAt : (𝔸f K)ˣ →* (LocField v)ˣ := map (evalAt v).toMonoidHom
 def idelesUnitOff : Subgroup (𝔸f K)ˣ := ⨅ v ∉ S, ((map Valued.v.toMonoidHom).comp (ideleAt v)).ker
 
 @[simp]
+/-- Evaluating `(locIdele v x).val` at `v` recovers `x`. -/
 lemma locIdele_apply_self (x : (LocField v)ˣ) : (locIdele v x).val v = x := by simp [locIdele]
 
 @[simp]
+/-- Projecting `locIdele v x` at `v` via `ideleAt v` recovers `x`. -/
 lemma ideleAt_locIdele (x : (LocField v)ˣ) : ideleAt v (locIdele v x) = x :=
   ext (locIdele_apply_self v x)
 
 @[fun_prop]
+/-- The component map `ideleAt v` is continuous. -/
 lemma continuous_ideleAt : Continuous (ideleAt v) := (continuous_evalAt v).units_map
 
 /-! ### First properties: membership, openness and compactness -/
@@ -119,6 +122,7 @@ lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
   rw [idelesUnitOff_eq_sIntegralUnits, sIntegralUnits_empty]
   exact integralUnits_eq_units_integralAdeles (NumberField.RingOfIntegers K) K
 
+/-- The subgroup `idelesUnitOff S` is open in the finite ideles. -/
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
   rw [idelesUnitOff_eq_sIntegralUnits]
   exact TauCeti.isOpen_sIntegralUnits (NumberField.RingOfIntegers K) K S
@@ -126,10 +130,12 @@ lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
 variable {S a v} {w : FinPlace K}
 
 @[simp]
+/-- When `w ≠ v`, evaluating `(locIdele v x).val` at `w` gives `1`. -/
 lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x).val w = 1 := by
   simp_all [locIdele]
 
 @[simp]
+/-- When `w ≠ v`, `ideleAt w (locIdele v x)` equals `1`. -/
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
 
@@ -142,6 +148,8 @@ lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
   simp
 
 @[simp]
+/-- Membership in `idelesUnitOff S` holds if and only if `Valued.v (a.val v) = 1`
+for every `v ∉ S`. -/
 lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
   rw [idelesUnitOff_eq_sIntegralUnits, mem_sIntegralUnits_iff]
