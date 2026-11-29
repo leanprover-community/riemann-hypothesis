@@ -64,10 +64,14 @@ variable {E : Type*} [Field E] [CMType E]
 
 /-! ### Base change at local units -/
 
+/-- At any finite place `v`, the finite part of the splitting character
+`υ` is unramified (`CharUnramifiedAt`). -/
 lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Rewrite the weight `e` to `e'` along `he : e = e'` in a `HasWeight`
+witness. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
