@@ -92,6 +92,7 @@ lemma convIndicator_mapDomain_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
     obtain ⟨x, hx, rfl⟩ : ∃ x : Gf E n, x.atPlace v ∈ localIntGL n v ∧ of ℂ (Gf E n) x = a := ha
     have h_mem : ofSplitPlace hv (x.atPlace v) ∈ K :=
       ofSplitPlace_mem_of_maxCompactAt_le hv hK_max hx
+    -- Rewrite membership in `K ⊓ J.comap (Gf.atPlace v)` directly using `h_mem`.
     have h_coset : (offPlace hv x)⁻¹ * g ∈ K ⊓ J.comap (Gf.atPlace v) ↔
         g.atPlace v ∈ J ∧ x⁻¹ * g ∈ K := by
       simp [offPlace_apply, mul_assoc, K.mul_mem_cancel_left h_mem, and_comm]
