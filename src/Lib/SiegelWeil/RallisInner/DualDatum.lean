@@ -242,7 +242,8 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
   refine ⟨(S.hom T).finHeisenbergOp e f₀, fun g ↦ ?_⟩
   set w₀ : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hw₀
   split_ifs with hg
-  · -- At `g` integral at `A`, `ω(g) f` is a vacuum above `A`, fixed by `ϱ(e)` and `projOn A`.
+  · -- For `g` integral at `A`, `w₀ = pairWeil S T 1 b (g, 1) f` is fixed by `projOn A` and
+    -- `finHeisenbergOp e`, reducing the matrix coefficient to `f₀`.
     have h_vac : (S.hom T).projOn A w₀ = w₀ :=
       projOn_pairWeil hf (g, 1) fun w hw ↦ onHom_atPlace_mem (hg w hw) (by simp)
     have h_e : (S.hom T).finHeisenbergOp e w₀ = w₀ := by
