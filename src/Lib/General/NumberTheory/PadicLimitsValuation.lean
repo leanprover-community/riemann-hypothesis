@@ -119,9 +119,8 @@ private lemma norm_eq_one_of_pow_eq_self_of_dvd {q : ℕ} (hq : p ∣ q) {y : �
     (hy_ne : y ≠ 0) (hy : y ^ q = y) : ‖y‖ = 1 := by
   have hq_one : q ≠ 1 := fun h ↦ hp.out.not_dvd_one (h ▸ hq)
   by_contra h_norm
-  apply hq_one
-  apply pow_right_injective₀ (norm_pos_iff.mpr hy_ne) h_norm
-  simpa only [norm_pow, pow_one] using congrArg norm hy
+  exact hq_one ((pow_right_injective₀ (norm_pos_iff.mpr hy_ne) h_norm)
+    (by simpa only [norm_pow, pow_one] using congrArg norm hy))
 
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
