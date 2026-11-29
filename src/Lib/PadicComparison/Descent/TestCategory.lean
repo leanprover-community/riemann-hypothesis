@@ -332,21 +332,33 @@ open PadicTest Int
 
 /-! ### Completion, Witt vectors and functors of points -/
 
+/-- Extensionality criterion for elements of the `p`-adic completion via evaluation into
+quotients by powers of `(p : A)`. -/
+private lemma ext_adicCompletion_span_p {A : Type*} [CommRing A] (p : ℕ)
+    {x y : AdicCompletion (span {(p : A)}) A}
+    (h : ∀ n : ℕ,
+      (evalₐ (I := span {(p : A)}) n x).hom =
+        (evalₐ (I := span {(p : A)}) n y).hom) :
+    x = y := by
+  refine (ext_evalₐ ?_).hom_ext
+  ext n
+  exact h n
+
 /-- The functor sending a commutative S-algebra to its p-adic completion. -/
 def algCompletion : CommAlg S ⥤ CommAlg S where
   obj A := CommAlgCat.of S (AdicCompletion (span {(p : A)}) A)
   map {A B} f :=
     CommAlgCat.ofHom ⟨adicMap (I := span {(p : A)}) (J := span {(p : B)}) f.hom.toRingHom
-      (by simp), fun s ↦ ext_evalₐ (by simp [evalₐ_adicMap])⟩
+      (by simp), fun s ↦ ext_adicCompletion_span_p p fun n ↦ by simp [evalₐ_adicMap]⟩
   -- The functor laws are checked in each quotient by a power of `p`.
-  map_id _ := by
+  map_id A := by
     ext x : 2
     cases x using induction_on
-    exact ext_evalₐ (by simp [evalₐ_adicMap])
-  map_comp _ _ := by
+    exact ext_adicCompletion_span_p p fun n ↦ by simp [evalₐ_adicMap]
+  map_comp f g := by
     ext x : 2
     cases x using induction_on
-    exact ext_evalₐ (by simp [evalₐ_adicMap])
+    exact ext_adicCompletion_span_p p fun n ↦ by simp [evalₐ_adicMap]
 
 variable {p S}
 
