@@ -184,22 +184,39 @@ def AutChar.spaceChar (k : ℕ) : HeckeChar E := a.baseChange * υ⁻¹ ^ k
 where υ is restricted to the norm-one ideles (`upsilonU1`). -/
 def rankTwist (n : Type*) [Fintype n] : AutChar E := a * upsilonU1 ^ (Fintype.card n / 2)
 
+/-- Evaluation formula for `pairChar a b` on `(g, h) : G E s × G E s'`. -/
+private lemma pairChar_apply {E : Type*} [Field E] [CMType E] [WeilData E]
+    {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+    {s : n → ℤˣ} {s' : n' → ℤˣ} (a b : AutChar E) (g : G E s) (h : G E s') :
+    pairChar (E := E) a b (g, h) =
+      ((a.val.toMonoidHom.comp G.det) h).1 * ((b⁻¹.val.toMonoidHom.comp G.det) g).1 := by
+  simp [pairChar, mul_comm]
+
 /-- For characters a, b of [U(1)], the complex character (g, h) ↦ a(det h) b(det g)⁻¹ of
 G(s) × G(s′). -/
 def pairChar : G E s × G E s' →* ℂ :=
   Circle.coeHom.comp ((b⁻¹.val.toMonoidHom.comp G.det).coprod (a.val.toMonoidHom.comp G.det))
+
+/-- Evaluation formula for `pairChar a b` on `(g, h)`. -/
+lemma pairChar_apply_pair (a b : AutChar E) (g : G E s) (h : G E s') :
+    pairChar (E := E) a b (g, h) =
+      ((a.val.toMonoidHom.comp G.det) h).1 * ((b⁻¹.val.toMonoidHom.comp G.det) g).1 :=
+  pairChar_apply a b g h
 
 /-- The representation (g, h) ↦ a(det h) b(det g)⁻¹ ω(x ↦ hxg⁻¹) of the product of the two adelic
 unitary groups on the data space of Hom(S, T). -/
 def pairWeil : G E s × G E s' →* 𝒮 (S.hom T) →L[ℂ] 𝒮 (S.hom T) where
   toFun p := pairChar a b p • (S.hom T).ω (G.onHom p)
   map_one' := by simp
-  map_mul' := by simp [← smul_mul_smul]
+  map_mul' p q := by
+    ext f
+    simp only [ContinuousLinearMap.mul_apply, ContinuousLinearMap.smul_apply, map_mul,
+      LinearMap.smul_apply, smul_smul, map_smul]
+    rw [mul_comm (pairChar a b p) (pairChar a b q), smul_smul]
 
 /-- The theta kernel θ^{S,T}_{a,b}(f)(g, h) = θ(ω_{a,b}(g,h)f), for f in 𝒮(Hom(S,T)) and θ the
 theta functional of Hom(S,T). -/
 def pairTheta (f : 𝒮 (S.hom T)) (p : G E s × G E s') : ℂ := (S.hom T).θ (pairWeil S T a b p f)
-
 end PairDefs
 
 /-!
