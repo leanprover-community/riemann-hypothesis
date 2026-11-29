@@ -95,6 +95,7 @@ noncomputable abbrev kerCompNorm : Subgroup (𝔸f E')ˣ := (μ.comp (Units.map 
 /-- The place `w` of `E` is matched: `μ` is trivial on `E_w^×`, and every place `u` of `E'` above
 `w` has the same norm as `w` (`u.q = w.q`, the sizes of the residue fields; so `u` has residue
 degree `1`) and is moved by every `σ ≠ 1`. -/
+/-- Algebra-hom helper in `CommutingHeckeFamilies`. -/
 def IsMatched (w : FinPlace E) : Prop :=
   -- (a) `μ` is trivial on the ideles supported at `w`
   (∀ x : (LocField w)ˣ, μ (locIdele w x) = 1) ∧
