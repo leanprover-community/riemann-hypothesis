@@ -874,6 +874,7 @@ private lemma exists_tilt_lift_compatibleRootsOfUnity [Algebra A ℂ_[ℓ]] :
     ∃ χ : Multiplicative ℚ →* OFlat, ∀ s : Multiplicative ℚ,
       ((χ s).untilt : ℂ_[ℓ]) = algebraMap A ℂ_[ℓ]
         ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val s : A) := by
+  -- `compatibleRootsOfUnity` has value `1` at `.ofAdd 1` by its left component.
   have h_root : (compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd 1) = 1 :=
     (compatibleRootsOfUnity (ℓ := ℓ) (A := A)).property.left
   let a : Multiplicative ℚ →* ℂ_[ℓ] :=
