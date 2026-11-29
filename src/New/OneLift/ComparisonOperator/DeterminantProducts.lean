@@ -101,6 +101,8 @@ lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ →
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
   -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
   -- `diag(1, c)ᵀ · A · gᵀ`.
+  -- Factor each `τ`-component determinant by rewriting `stackedDet` on the left via `h_left`
+  -- and expanding the product of `fromBlocks 1 0 0 (c τ)ᵀ` and `((g τ).submatrix e e)ᵀ`.
   have h_factor (τ : Φ) (B : Matrix a L ℂ) :
       twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
         ((c τ).det * (g τ).det) • stackedDet τ B e := by
@@ -114,7 +116,7 @@ lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ →
       · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
       · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
           ← C_mul']
-    simp only [h_left, det_mul, ← RingHom.map_det]
+    rw [h_left, det_mul, det_mul, ← RingHom.map_det, ← RingHom.map_det]
     simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
   simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
 
