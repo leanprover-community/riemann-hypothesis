@@ -849,6 +849,30 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
       _ = 1 := by rw [h_sq, sub_zero]
   rw [← mul_assoc, h_cancel, one_mul]
 
+/-- Evaluation at the origin of the `true` disc sends `one` to `1`, so tensoring with
+`origin ⟨true⟩ ≫ projFirst ≫ one` reduces `mulPairing` to the identity on `genericCoeff`. -/
+private lemma tensorPoint_origin_true_one_comp_mulPairing_eq_id
+    {p : ℕ} [ThePrime p] {k : Type} [Field k] [IsAbsIntegrallyClosed k] :
+    let one : freeAb (X := PadicTest) (fun _ ↦ monoidAlg ℚ≥0) ⟶ genericCoeff :=
+      desc (fun c _ ↦ ⟨(1 : genericAlg c)⟩) fun _ _ _ _ ↦
+        congrArg _ (map_one (genericAlg.map _).hom').symm
+    tensorPoint (origin ⟨true⟩ ≫ projFirst ≫ one) genericCoeff ≫
+        (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing =
+      𝟙 genericCoeff := by
+  intro one
+  ext c ⟨x⟩
+  let o : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
+  have ho : ((origin ⟨true⟩).app c).hom (.of PUnit.unit) = .of o := freeAb.desc_of ..
+  have h_one : (one.app c).hom (.of o.snd) = ⟨(1 : genericAlg c)⟩ := freeAb.desc_of ..
+  let x' : genericAlg c := x
+  let y : genericAlg c := ((one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom
+    (((origin ⟨true⟩).app c).hom (.of PUnit.unit)))).down
+  change ULift.up (x' * y) = ULift.up x'
+  have hy : y = 1 := by
+    dsimp only [y]
+    erw [ho, projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c o.snd, h_one]
+  rw [hy, mul_one]
+
 /-- Let `k` be a field of characteristic `0` with an embedding in `ℚ̄_p`. There is a degree-two
 cohomology class `η` of the functor `S ↦ ℤ[ℙ¹(S[1/p])]` on `p`-adic tests `S` (with ring `R`,
 written `S[1/p] = R[1/p]`), with coefficients `S ↦ R[1/p]` (`genericCoeff`), such that the following
@@ -1035,19 +1059,8 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
   have h_unit :
       tensorPoint (origin ⟨true⟩ ≫ projFirst ≫ one) genericCoeff ≫
           (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing =
-        𝟙 genericCoeff := by
-    ext c ⟨x⟩
-    let o : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
-    have ho : ((origin ⟨true⟩).app c).hom (.of PUnit.unit) = .of o := freeAb.desc_of ..
-    have h_one : (one.app c).hom (.of o.snd) = ⟨(1 : genericAlg c)⟩ := freeAb.desc_of ..
-    let x' : genericAlg c := x
-    let y : genericAlg c := ((one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom
-      (((origin ⟨true⟩).app c).hom (.of PUnit.unit)))).down
-    change ULift.up (x' * y) = ULift.up x'
-    have hy : y = 1 := by
-      dsimp only [y]
-      erw [ho, projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c o.snd, h_one]
-    rw [hy, mul_one]
+        𝟙 genericCoeff :=
+    tensorPoint_origin_true_one_comp_mulPairing_eq_id (p := p) (k := k)
   exact eq_zero_of_cup_eq_zero_of_isTodaCancellation h_toda h_unit h_pull x hx
 
 end New.Variety
