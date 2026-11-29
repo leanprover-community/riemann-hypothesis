@@ -804,6 +804,7 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
       F_r (Y.realEquiv w) = Y'.realEquiv (realVecAction z.val w) := by
     change Y'.realEquiv (realVecAction z.val (Y.realEquiv.symm (Y.realEquiv w))) = _
     rw [ContinuousLinearEquiv.symm_apply_apply]
+  -- Assemble the `ℝ`-linear map `F_r` into a `ℂ`-linear map using `Y.isPeriodMap` and `hF_I`.
   let F : V →L[ℂ] V' :=
     { F_r with
       map_smul' a v := by
