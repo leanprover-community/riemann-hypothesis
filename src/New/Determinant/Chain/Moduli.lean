@@ -72,6 +72,7 @@ lemma CriticalPair.L_inv (p : D.CriticalPair) :
       p.character.L {w : FinPlace D.E | D.IsChosen w} :=
   p.hasWeight.L_inv p.tamePart_eq_one
 
+/-- `D.lRatioProd ν s ϑ` is nonnegative. -/
 lemma lRatioProd_nonneg (ν : AutChar D.E) (s : ℕ) (ϑ : D.TameChar) : 0 ≤ D.lRatioProd ν s ϑ :=
   prod_nonneg fun _ _ ↦ div_nonneg (norm_nonneg _) (norm_nonneg _)
 
@@ -142,11 +143,15 @@ lemma HasAbsUpToNormPower.of_norm_sq_eq_mul_card_zpow (e : ℕ) (C : ℝ) (k : �
   refine ⟨C * (((∏ i, (D.chosenPlace i).q) ^ e : ℕ) : ℝ) ^ k, k, fun ϑ ↦ ?_⟩
   simp [hc, card_residueRing_twistModulus, mul_zpow, mul_assoc]
 
+/-- `D.HasAbsUpToNormPower 1 1` holds. -/
 lemma HasAbsUpToNormPower.one : D.HasAbsUpToNormPower 1 1 := ⟨1, 0, by simp⟩
 
+/-- Any constant function `fun _ ↦ a` satisfies `HasAbsUpToNormPower _ 1`. -/
 lemma HasAbsUpToNormPower.const (a : ℂ) : D.HasAbsUpToNormPower (fun _ : D.MFoldTwist ↦ a) 1 :=
   ⟨‖a‖ ^ 2, 0, by simp⟩
 
+/-- If `D.HasAbsUpToNormPower c f` holds, then `D.HasAbsUpToNormPower c⁻¹ f⁻¹`
+holds. -/
 lemma HasAbsUpToNormPower.inv (h : D.HasAbsUpToNormPower c f) : D.HasAbsUpToNormPower c⁻¹ f⁻¹ := by
   obtain ⟨C, k, hc⟩ := h
   exact ⟨C⁻¹, -k, fun ϑ ↦ by simp [hc, zpow_neg, mul_comm]⟩
@@ -246,6 +251,7 @@ lemma IsRamifiedRatio.nonneg {G : D.MFoldTwist → ℝ} (h : D.IsRamifiedRatio G
   obtain ⟨p, n, -, h_eq⟩ := h
   simpa [h_eq] using lRatioProd_nonneg p.character p.z (ϑ.pow n)
 
+/-- If `h : D.IsRamifiedRatio G`, then evaluating `G` at `1` gives `1`. -/
 lemma IsRamifiedRatio.apply_one {G : D.MFoldTwist → ℝ} (h : D.IsRamifiedRatio G) : G 1 = 1 := by
   obtain ⟨p, n, -, h_eq⟩ := h
   rw [h_eq, p.lRatioProd_one_pow]
@@ -271,6 +277,8 @@ noncomputable def quotientPair (n : D.LiftIndex) : D.CriticalPair where
     grw [(Set.mem_Icc.1 n.property).2]
     exact D.le_of_hasLogBound
 
+/-- The character of `D.quotientPair n` equals
+`D.untwistedLiftChar (i + n) / D.untwistedLiftChar i`. -/
 lemma quotientPair_character (n : D.LiftIndex) (i : ℕ) :
     (D.quotientPair n).character = D.untwistedLiftChar (i + n) / D.untwistedLiftChar i := by
   simp [quotientPair, untwistedLiftChar, pow_add, ← mul_assoc]
@@ -289,6 +297,8 @@ D.chiM) ^ j` of U(1)(𝔸), with `υ = WeilData.upsilonU1`, form a geometric pro
 noncomputable def quotientRatio (i j : ℕ) (ϑ : D.MFoldTwist) : ℝ :=
   D.lRatioProd (D.untwistedLiftChar j / D.untwistedLiftChar i) D.t (ϑ.pow (j - i))
 
+/-- Expresses `D.quotientRatio i (i + n) ϑ` as an `lRatioProd` value for
+`D.quotientPair n`. -/
 lemma quotientRatio_add_eq_lRatioProd (n : D.LiftIndex) (i : ℕ) (ϑ : D.MFoldTwist) :
     D.quotientRatio i (i + n) ϑ =
       D.lRatioProd (D.quotientPair n).character (D.quotientPair n).z (ϑ.pow n) := by
