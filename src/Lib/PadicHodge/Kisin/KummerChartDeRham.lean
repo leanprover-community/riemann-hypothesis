@@ -173,6 +173,7 @@ instance : OverGp k.subgroup p where
 /-- The element `(k.frobE a).val` does not divide the prime `p`. -/
 lemma not_frobE_dvd_p (a : ℕ) : ¬(k.frobE a).val ∣ p := by simp [frobE_dvd_iff, NeZero.ne]
 
+/-- When `a < b`, `(k.frobE a).val` divides `φ ^ b • tau`. -/
 lemma frobE_dvd_phi_pow_tau (h_lt : a < b) : (k.frobE a).val ∣ φ ^ b • tau := by
   -- Write `b` as `a + c + 1`: `thetaPhiInv a` sends `φ ^ (a + c + 1) τ` to `θ (φ ^ c μ) = 0`, as
   -- `φ τ = μ`.
@@ -204,10 +205,12 @@ lemma smul_phi_pow_comm {X : Type*} [MulAction (FrobGroup Γ) X] (x : X) :
 /-- The coordinate z is a Teichmüller lift, so φ^a z = z^(p^a). -/
 lemma phi_pow_smul_z : φ ^ a • k.z.val = k.z ^ p ^ a := by simp [phi_pow_smul, k.z_eq_teichmuller]
 
+/-- For any `a : ℕ`, `k.zTau` divides `φ ^ a • k.zTau`. -/
 lemma zTau_dvd_phi_pow_smul (a : ℕ) : k.zTau ∣ φ ^ a • k.zTau := by
   simp [k.z_eq_teichmuller, phi_pow_smul, mul_dvd_mul, tau, sub_one_dvd_pow_sub_one, zTau,
     NeZero.ne]
 
+/-- For any `a : ℕ`, `(k.frobE a : Ainf)` does not divide `k.zTau`. -/
 lemma not_frobE_dvd_zTau (a : ℕ) : ¬(k.frobE a : Ainf) ∣ k.zTau := by
   -- `zTau` divides `φ ^ a • zTau`, and `φ ^ a • E` does not divide the latter.
   intro h
@@ -280,6 +283,7 @@ omit [KummerChart Γ] in
   simp [phiInvToBdR, inv_smul_eq_iff]
 
 omit Γ k in
+/-- For `g : Gp p`, acting on `x ∈ hodgeFil n` stays inside `hodgeFil n`. -/
 lemma smul_mem_hodgeFil (g : Gp p) (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n := by
   -- `g` multiplies `tUnit ^ n` by a scalar (`smul_tUnit_zpow`)
   obtain ⟨y, rfl⟩ := mem_hodgeFil.mp hx
@@ -301,6 +305,7 @@ BdR. -/
 @[simp] lemma smul_phiInvToBdR : g • phiInvToBdR a r = phiInvToBdR a (g • r) := by
   simp [phiInvToBdR, eq_inv_smul_iff, ← smul_phi_pow_comm]
 
+/-- Acting by `g` on `x ∈ hodgeFil n` stays inside `hodgeFil n`. -/
 lemma galMonoid_smul_mem_hodgeFil (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n :=
   smul_mem_hodgeFil _ hx
 
@@ -335,9 +340,12 @@ lemma phiInvToBdR_frobE_zpow_mem_hodgeFil (a : ℕ) (m : ℤ) :
   cases m <;>
     simp [phiInvToBdR, val_frobE, tUnit, ← hw, mul_pow, field, ← IsScalarTower.algebraMap_apply]
 
+/-- For `s : k.S`, `phiInvToBdR a s` lies in `valueField a`. -/
 lemma phiInvToBdR_mem_valueField (s : k.S) : phiInvToBdR a s ∈ valueField a :=
   subset_adjoin _ _ ⟨(1, s), by simp⟩
 
+/-- The image of `b : k.bicommutant` under `algebraMap` lies in
+`valueField a`. -/
 lemma algebraMap_bicommutant_mem_valueField (b : k.bicommutant) :
     algebraMap k.bicommutant BdR b ∈ valueField a :=
   subset_adjoin _ _ ⟨(b, 1), by simp⟩
