@@ -122,6 +122,7 @@ variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
     f ∈ gaussFiltration F c t ↔ ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α) := Iff.rfl
 
+/-- Any `x : R` with `t ≤ 0` whenever `x ≠ 0` lies in `adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
     x ∈ adicFiltration w t := by
   by_cases hx : x = 0
@@ -138,6 +139,7 @@ lemma monomial_mem_gaussFiltration {α : σ →₀ ℕ} {x : R} (hx : x ∈ F (t
   · subst h; rwa [coeff_monomial, ite_eq_left rfl]
   · rw [coeff_monomial, ite_eq_right fun heq ↦ h heq.symm]; exact zero_mem _
 
+/-- A constant polynomial `C x` lies in `gaussFiltration F c t` when `x ∈ F t`. -/
 lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
     (C x : MvPolynomial σ R) ∈ gaussFiltration F c t :=
   monomial_mem_gaussFiltration (by simpa only [map_zero, sub_zero])
@@ -216,6 +218,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
     (fun _ _ _ hij ↦ hij.imp .inl .inr) ⊓ GeneralLinearGroup.det.ker
 
 omit [IsLocalRing W] in
+/-- `rootSL W a a'` is contained in `levi W τ` whenever `τ a = τ a'`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
   fun _ hg i j hij ↦ (hg.1 i j <| by
     by_cases hi : i = a ∨ i = a'
