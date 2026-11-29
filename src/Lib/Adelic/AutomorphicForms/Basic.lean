@@ -186,7 +186,8 @@ lemma IsAutomorphic.eq_zero_of_petersson_self (h : V.IsAutomorphic F)
     F = 0 := by
   -- The invariant nonnegative function `‖F‖ ^ 2` has integral zero on the quotient.
   have h_int : ∫ g, ‖F g‖ ^ 2 ∂V.quotMeasure = 0 := by
-    simpa [RCLike.conj_mul, ← Complex.ofReal_pow, integral_complex_ofReal, petersson] using h_pet
+    simpa [RCLike.conj_mul, ← Complex.ofReal_pow,
+      integral_complex_ofReal, petersson] using h_pet
   have h_dense : Dense {g | F g = 0} := by
     simpa using dense_eq_zero_of_integral_orbitMeasure_eq_zero (ρ := fun g ↦ ‖F g‖ ^ 2)
       (fun g ↦ sq_nonneg _) (fun (γ : V.Γ) g ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2)
