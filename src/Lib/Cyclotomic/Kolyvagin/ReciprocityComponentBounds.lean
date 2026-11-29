@@ -425,6 +425,14 @@ private lemma eq_zero_of_forall_smul_equivFun_symm_eq {z : M} [Module (ZMod l) (
   simpa [smul_sum, sum_smul, sum_comm (γ := _ˣ), ← zsmul_eq_mul, Nat.cast_smul_eq_nsmul,
     smul_comm (_ : O)] using sum_coords
 
+/-- Show `τ` fixes `ℚ(μ_{N l})` when `τ` lies in the inertia group of `B` and
+`q ≡ 1 [MOD N * l]` with `B.valuation q < 1`. -/
+private lemma cyclotomicCharMod_eq_one_of_mem_inertiaGroup
+    (hB : B.valuation q < 1) (hq_one : q ≡ 1 [MOD N * l])
+    {τ : Gal(Ω/ℚ)} (hτ : τ ∈ inertiaGroup Gal(Ω/ℚ) B) :
+    cyclotomicCharMod Ω (N * l) τ = 1 := by
+  exact mem_ker.1 (decompGroup_le_cycloGalGroup hB hq_one (IsFrob.mem_decompGroup hτ))
+
 /-- Reciprocity modulo `l`, when the totient of `N l` is a unit of `O`. The space
 `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local
 conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`. Let `φ` be a
@@ -451,7 +459,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
   have τ_fix : cyclotomicCharMod Ω (N * l) τ = 1 :=
-    mem_ker.1 (decompGroup_le_cycloGalGroup hB hq_one (IsFrob.mem_decompGroup hτ))
+    cyclotomicCharMod_eq_one_of_mem_inertiaGroup hB hq_one hτ
   obtain ⟨v, hv, -, ord_q⟩ := exists_isPlaceOver_prime hB
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
   -- `μ` identifies `ℤ/l` with the `l`-th roots of unity; `τ` moves an `l`-th root `π` of `q`
