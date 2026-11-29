@@ -430,6 +430,7 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
       origin_eq_zero (by simpa [coeff_pderiv] using hp j _)
     have h_entry : Z.jacobiMatrix i j = pderiv i (X j - p j) := jacobiMatrix_apply Z i j
     simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
+  -- Rewrite `Z.jacobian` as the Jacobian determinant so `origin` evaluates it to `1`.
   have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
     rw [Z.jacobian_eq_jacobiMatrix_det]
     change IsUnit (origin Z.jacobiMatrix.det)
