@@ -97,6 +97,7 @@ lemma comap_tiedSelmer_eq :
   ext z
   exact T.mem_tiedSelmer_iff
 
+/-- `T.tiedSelmer R J x i a` lies in `Z1 (T.reductionModule ha).ρ`. -/
 lemma tiedSelmer_le_Z1 : T.tiedSelmer R J x i a ≤ Z1 (T.reductionModule ha).ρ := fun _ hz ↦
   T.tiedCocycles_le_Z1 ha (T.mem_tiedSelmer_iff.1 hz).1
 
