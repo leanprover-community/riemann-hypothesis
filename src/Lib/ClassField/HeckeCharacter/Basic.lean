@@ -496,8 +496,9 @@ lemma HasWeight.mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
   have h_tame (r : ∀ w : FinPlace E, ResField w) :
       ∏ w ∈ T, (ψ * ψ') w (r w) = (∏ w ∈ T, ψ w (r w)) * ∏ w ∈ T, ψ' w (r w) := by
     simp only [Pi.mul_apply, MulChar.mul_apply, Finset.prod_mul_distrib]
-  rw [h_μν, h.apply_eq u hu, h'.apply_eq u hu, finprod_tame_eq_prod_reduceU1 u hψ hu,
-    finprod_tame_eq_prod_reduceU1 u hψ' hu, finprod_tame_eq_prod_reduceU1 u hψψ' hu, h_arch,
+  simp only [h_μν, h.apply_eq u hu, h'.apply_eq u hu,
+    finprod_tame_eq_prod_reduceU1 u hψ hu, finprod_tame_eq_prod_reduceU1 u hψ' hu,
+    finprod_tame_eq_prod_reduceU1 u hψψ' hu, h_arch,
     h_tame fun w ↦ reduceU1 w ⟨u, mem_integralU1_empty_of_snd_mem_Ô hu⟩]
   ring
 
