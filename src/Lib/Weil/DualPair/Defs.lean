@@ -350,6 +350,8 @@ lemma isConjDisjoint_places : 𝔪.places.IsConjDisjoint :=
 lemma reduction_algebraMap (a : 𝓞 E) : 𝔪.reduction (algebraMap (𝓞 E) (Ô E) a) = a :=
   (exists_reduction_and_idele_generator 𝔪.ne_bot).choose_spec.left a
 
+/-- The reduction map `𝔪.reduction : Ô E →+* 𝔪.ResidueRing` is
+surjective. -/
 lemma reduction_surjective : Surjective 𝔪.reduction := by
   rintro ⟨a⟩
   exact ⟨algebraMap (𝓞 E) (Ô E) a, 𝔪.reduction_algebraMap a⟩
