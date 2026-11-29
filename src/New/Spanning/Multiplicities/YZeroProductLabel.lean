@@ -23,7 +23,6 @@ open scoped BigOperators Classical
 
 variable {P : Parameters} (D : Data P)
 
-set_option maxHeartbeats 1500000 in
 theorem hasParahoricType_lowerChain_one
     (x : (D.levelPlaces (TameChar.one : D.TameChar)).ChosenIndex)
     (y : D.principalForms (D.spaceY 0)) :
@@ -236,7 +235,6 @@ open scoped Classical
 
 variable {P : Parameters} (D : Data P)
 
-set_option maxHeartbeats 1000000 in
 theorem lowerChain_one_product_label
     (x : Σ i : Fin 2, D.ChosenPlace i)
     (y : D.principalForms (D.spaceY 0)) {c : (ResField (D.chosenPlace x))[X]}

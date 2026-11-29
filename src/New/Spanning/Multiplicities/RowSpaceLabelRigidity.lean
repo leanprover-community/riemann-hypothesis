@@ -19,9 +19,6 @@ public import Lib.General.NumberTheory.ImaginaryQuadraticField
 
 noncomputable section
 
-set_option maxHeartbeats 4500000
-set_option backward.isDefEq.respectTransparency false
-
 open Fintype Polynomial Matrix MonoidAlgebra Module Submodule Representation Function
 
 namespace New

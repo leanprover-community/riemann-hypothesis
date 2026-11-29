@@ -14,7 +14,6 @@ public import New.UpperBound.Objects.LabelsAndIndexTypes
 
 noncomputable section
 
-set_option maxHeartbeats 1500000
 
 open Polynomial Matrix
 

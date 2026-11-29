@@ -10,7 +10,6 @@ namespace New
 open NumberField Matrix Finset Fintype Filter Representation GaloisRep Polynomial
 open Patching
 open scoped Classical
-set_option maxHeartbeats 1500000
 noncomputable section
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E n : Type} [Nonempty n] [Field E] [CMType E]
