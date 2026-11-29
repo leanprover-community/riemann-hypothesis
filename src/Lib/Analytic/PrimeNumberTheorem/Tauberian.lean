@@ -150,8 +150,8 @@ constant `L` on `[0, ∞)`. -/
 lemma abs_sub_le_of_unit_steps
     (h_step_le : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u)) {u v : ℝ}
     (hu : 0 ≤ u) (hv : 0 ≤ v) : |R v - R u| ≤ L * |v - u| := by
-  have hL : 0 ≤ L := by
-    simpa using (abs_nonneg _).trans (h_step_le 0 1 le_rfl zero_le_one (by simp))
+  have hL : 0 ≤ L :=
+    by simpa using (abs_nonneg _).trans (h_step_le 0 1 le_rfl zero_le_one (by simp))
   have h_lip : LipschitzOnWith (NNReal.mk L hL) R (Ici (0 : ℝ)) := by
     refine (convex_Ici _).lipschitzOnWith_of_locally_dist_le fun x hx ↦ ?_
     filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x zero_lt_one),
