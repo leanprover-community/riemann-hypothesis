@@ -706,8 +706,8 @@ lemma LValueData.map_pairWeilFinite_blockDatum {P : Parameters} {s : ℕ} {n : T
     rw [hfY, h_onHom, MonoidHom.map_mul, mul_apply_eq_comp,
       hL_scale.map_omega g' (omega_mem_finitePart h' h_mem), hL_scale.map_omega h' h_mem, h_datum]
     simp only [V, map_smul, smul_smul, mul_assoc]
-  -- The ratio `σ Δ / Δ` at `g'` is that at `g⁻¹` to the power `2 * m`, and the ratio at `g⁻¹` has
-  -- square `σ υ / υ` at `u = det g`.
+  -- Rewrite `multiplierRatio σ g'` as the `m`-th power of `(σ υ(u) / υ(u))` via
+  -- `multiplierRatio_sq` on `detFin 1 g⁻¹`.
   let u : unitary (𝔸 (P.E s)) := detFin 1 g
   let v : unitary (𝔸 (P.E s)) := detFin 1 (scalarFin Unit z⁻¹)
   have h_ratio : multiplierRatio σ g' =
