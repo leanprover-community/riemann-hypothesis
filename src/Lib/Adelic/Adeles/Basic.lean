@@ -148,6 +148,8 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
+/-- For any finite place `w`, the residue field cardinality `w.q` is strictly
+greater than `1`. -/
 @[simp] lemma FinPlace.one_lt_q : 1 < w.q := one_lt_absNorm w
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
@@ -159,6 +161,7 @@ lemma FinPlace.one_le_q : 1 ≤ w.q := w.one_lt_q.le
 /-- For any finite place `w`, the cardinality `w.q` of the residue field is strictly positive. -/
 lemma FinPlace.q_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
 
+/-- For any finite place `w`, the residue field cardinality `w.q` is nonzero. -/
 lemma FinPlace.q_ne_zero : w.q ≠ 0 := w.q_pos.ne'
 
 /-- The four consequences of `1 < w.q` for the order `w.q` of the residue field at `w`, collected
@@ -189,8 +192,10 @@ def singleAdele : LocField w →ₙ+* 𝔸f E where
   map_zero' := single_zero LocInt w
   map_add' := single_add LocInt w
 
+/-- Evaluating `singleAdele w x` at `w` itself recovers `x`. -/
 @[simp] lemma singleAdele_same (x : LocField w) : singleAdele w x w = x := dite_eq_left rfl
 
+/-- Evaluating `singleAdele w x` at any place `v ≠ w` gives `0`. -/
 @[simp]
 lemma singleAdele_of_ne {v w : FinPlace E} (hv : v ≠ w) (x : LocField w) : singleAdele w x v = 0 :=
   dite_eq_right hv
