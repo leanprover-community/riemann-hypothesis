@@ -84,6 +84,7 @@ theorem exists_span_isAuxiliaryForm_eq_top :
   have hF (ϑ : D.MFoldTwist) :
       F ϑ = ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
     simp only [F, Finset.prod_apply]
+  -- Evaluate `F` at `1` and bound it below by `0` using each `turnRatio` factor.
   have hF_one : F 1 = 1 := by
     rw [hF]
     exact prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦
