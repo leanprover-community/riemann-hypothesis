@@ -359,6 +359,22 @@ lemma exists_aeval_hasSignType_mul_iff (P : E[X]) {η : InfinitePlace E → n �
     rw [Units.val_mul, gram_mul, hU, gram_aeval_eq_map_mul_aeval h (hc ν h.root_mul_star) hg]
   rw [h_frame]
 
+/-- A unit-valued map `V : GL n E → GL n (𝔸f E)` whose underlying matrix is
+`aeval (y.val.map _) (υ y.val.charpoly)` satisfies `SemiconjBy (toFinGL z) (V y) (V (z * y * z⁻¹))`
+for all `z, y : GL n E`. -/
+private lemma semiconj_conj_of_aeval
+    (υ : E[X] → (𝔸f E)[X]) (V : GL n E → GL n (𝔸f E))
+    (hV : ∀ y : GL n E,
+      (V y).val = aeval (y.val.map (algebraMap E (𝔸f E))) (υ y.val.charpoly))
+    (z y : GL n E) :
+    SemiconjBy (toFinGL z) (V y) (V (z * y * z⁻¹)) := by
+  have h_semiconj : SemiconjBy (toFinGL z) (toFinGL y) (toFinGL (z * y * z⁻¹)) :=
+    (SemiconjBy.conj_mk z y).map toFinGL
+  have h_charpoly : (z * y * z⁻¹).val.charpoly = y.val.charpoly := by simp
+  refine .units_of_val ?_
+  simp only [hV, h_charpoly]
+  exact aeval_semiconj h_semiconj.units_val (υ y.val.charpoly)
+
 /-- Change of signs. Let η assign a sign to each mark μ, infinite place w and index i, with product
 1 for each μ. A marked triple (q, y, μ) is a coset q ∈ GL_n(𝔸_f)/`K`, y ∈ GL_n(E) and a mark μ;
 GL_n(E) acts by left translation on q and by conjugation on y. There is a permutation e of the
@@ -380,14 +396,8 @@ lemma exists_hasSignType_mul_iff (η : Z → InfinitePlace E → n → ℤˣ)
   choose υ U hU h_typ using fun (P : E[X]) (μ : Z) ↦ exists_aeval_hasSignType_mul_iff P (hη μ)
   let V (μ : Z) (y : GL n E) : GL n (𝔸f E) := U y.val.charpoly μ y rfl
   -- so `U` is compatible with conjugation by rational matrices
-  have h_conj (z y : GL n E) (μ : Z) : SemiconjBy (toFinGL z) (V μ y) (V μ (z * y * z⁻¹)) := by
-    have h_semiconj : SemiconjBy (toFinGL z) (toFinGL y) (toFinGL (z * y * z⁻¹)) :=
-      (SemiconjBy.conj_mk z y).map toFinGL
-    -- `V μ y` and `V μ (z * y * z⁻¹)` are values of one polynomial
-    have h_charpoly : (z * y * z⁻¹).val.charpoly = y.val.charpoly := by simp
-    refine .units_of_val ?_
-    simp only [V, hU, h_charpoly]
-    exact aeval_semiconj h_semiconj.units_val (υ y.val.charpoly μ)
+  have h_conj (z y : GL n E) (μ : Z) : SemiconjBy (toFinGL z) (V μ y) (V μ (z * y * z⁻¹)) :=
+    semiconj_conj_of_aeval (fun P ↦ υ P μ) (V μ) (fun w ↦ hU w.val.charpoly μ w rfl) z y
   -- hence `(q, y, μ) ↦ (U • q, y, μ)` is equivariant and passes to the orbits
   let σ : Perm (MarkedTriple K Z) := prodCongrLeft fun (y, μ) ↦ toPerm (V μ y)
   have h_equiv (z : GL n E) : ∀ p : MarkedTriple K Z, σ (z • p) = z • σ p := fun (q, y, μ) ↦ by
