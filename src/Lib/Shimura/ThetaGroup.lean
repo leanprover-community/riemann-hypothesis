@@ -402,6 +402,23 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- If `card Lg` is a unit in `R` and `(∑ l : Lg, U (-l)) (T (coordSection hM 0))`
+lies in `R ∙ coordSection hL 0`, then `T (coordSection hM 0)` is a scalar multiple
+`a • coordSection hL 0` whenever `U (-l)` fixes `T (coordSection hM 0)` for each `l`. -/
+private lemma exists_smul_coordSection_zero_of_sum_neg_mem {R : Type*} [CommRing R]
+    {ι : Type*} [DecidableEq ι] {X : Over (Spec (CommRingCat.of R))}
+    {L : LineBundle X.left ι} {A : Over (Spec (CommRingCat.of R))}
+    {M : LineBundle A.left ι} {H : Type*} [AddCommGroup H] [Fintype H]
+    (Lg : AddSubgroup H) [Fintype Lg] (h_card : IsUnit (Fintype.card H : R))
+    {U : H → Module.End R (L.H0 R)} {T : ↥(M.H0 R) → ↥(L.H0 R)}
+    (hU_fix : ∀ l : Lg, U (-l) (T (coordSection hM 0)) = T (coordSection hM 0))
+    (hP : (∑ l : Lg, U (-l)) (T (coordSection hM 0)) ∈ Submodule.span R {coordSection hL 0}) :
+    ∃ a : R, a • coordSection hL 0 = T (coordSection hM 0) := by
+  have h_unit : IsUnit (Fintype.card Lg : R) :=
+    isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast h_card
+  rw [← Submodule.mem_span_singleton, ← smul_mem_iff_of_isUnit _ h_unit]
+  simpa [Module.End.sum_apply, hU_fix, Nat.cast_smul_eq_nsmul] using hP
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -439,11 +456,9 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     span_le.mpr (forall_mem_range.mpr hP_coord)
   have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 := h_le (h_span.ge mem_top)
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
-  -- `Lg`, a unit of `R`
-  have h_unit : IsUnit (card Lg : R) :=
-    isUnit_of_dvd_unit Lg.card_addSubgroup_dvd_card.natCast h.isUnit_card
-  obtain ⟨a, ha⟩ : ∃ a : R, a • coordSection hN 0 = T (coordSection hN' 0) := by
-    rw [← mem_span_singleton, ← smul_mem_iff_of_isUnit _ h_unit]
+  obtain ⟨a, ha⟩ : ∃ a : R, a • coordSection hN 0 = T (coordSection hN' 0) :=
+    exists_smul_coordSection_zero_of_sum_neg_mem Lg h.isUnit_card
+      (fun l ↦ by simp [h_intertwine (-l).1, h'.coordSection_eq_of_mem (-l) l.2]) hP
     simpa [P, ← h_intertwine, h'.coordSection_eq_of_mem, Nat.cast_smul_eq_nsmul] using hP
   -- a lift of `f` that sends each `X' s` to `a • X s` forces `f^* N' = N`
   have h_coord (s : H) : T (coordSection hN' s) = a • coordSection hN s := by
