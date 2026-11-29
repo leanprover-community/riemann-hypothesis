@@ -171,10 +171,12 @@ lemma selfDualAddChar_apply (z : 𝔸f E) : selfDualAddChar E z = ψf E
   rfl
 
 /-- The character `ψ₀ = selfDualAddChar E` has norm `1` at every finite adele `z`. -/
+/-- `selfDualAddChar E z` has complex norm `1` for every `z : 𝔸f E`. -/
 @[simp]
 lemma norm_selfDualAddChar (z : 𝔸f E) : ‖selfDualAddChar E z‖ = 1 := norm_coe _
 
 /-- The character `ψ₀ = selfDualAddChar E` of the finite adeles is continuous. -/
+/-- `selfDualAddChar E` is continuous on `𝔸f E`. -/
 @[fun_prop]
 lemma continuous_selfDualAddChar : Continuous (selfDualAddChar E) :=
   continuous_ψf.subtypeVal.comp (continuous_const_mul _)
@@ -201,15 +203,18 @@ lemma forall_selfDualAddChar_mul_eq_one_iff (z : 𝔸f E) :
   simp [mem_Ô, ← mul_assoc, h_unit]
 
 /-- The finite adele `c₀` is integral, that is, lies in `Ô E`. -/
+/-- `traceOneAdele` lies in the ring `Ô E` of integral finite adeles. -/
 lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isIntegral_traceOne
 
 /-- The finite adele `c₀` satisfies `c₀ + c̄₀ = 1`. -/
+/-- `traceOneAdele + star traceOneAdele` equals `(1 : 𝔸f E)`. -/
 @[simp]
 lemma traceOneAdele_add_star : traceOneAdele + star traceOneAdele = (1 : 𝔸f E) := by
   simp [traceOneAdele, WeilData.traceOne, ← map_add, ← add_div]
 
 omit [WeilData E] in
 /-- Twice the finite adele `½` is `1`. -/
+/-- Multiplying `half` by `2` gives `(1 : 𝔸f E)`. -/
 lemma two_mul_half : 2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
 
 omit [WeilData E] in
