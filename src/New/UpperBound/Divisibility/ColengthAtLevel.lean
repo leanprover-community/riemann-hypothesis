@@ -95,6 +95,7 @@ lemma integralFormsAt_one_le :
       diagN_eq_sdiff_mul (N := D.N) (P := D.nonInducedPlaces) D.piNPlaces]
   let A (τ : D.Φ) : Matrix (D.X 0) (D.X 0) ℂ_[D.N] :=
     (GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) d.val).val
+  -- At places outside `Σ_N \ πNPlaces`, `d` is `1`, while inside it `d` is `N⁻¹` with `1 ≤ N`.
   have hA (τ : D.Φ) (i j : D.X 0) : ‖A τ i j‖ ≤ 1 := by
     simp only [A, d, map_adeleExtension_diagPoint, coe_diagGL, diagonal_apply]
     split_ifs <;> simp [inv_le_one_of_one_le₀, (Fact.out : D.N.Prime).one_le]
