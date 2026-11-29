@@ -138,8 +138,7 @@ lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
         gcongr
         exact norm_iteratedDeriv_dslope_le hH.le hη hF k
     _ = 2 * M / η * (H + η) * (H / (H + η)) ^ (k + 1) := by
-        rw [div_pow]
-        field
+        rw [div_pow]; field
     _ ≤ 2 * M / η * (H + H) * rexp (-(η / (2 * H))) ^ (k + 1) := by gcongr
     _ = 4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
         rw [← Real.exp_natCast_mul, Nat.cast_succ]
