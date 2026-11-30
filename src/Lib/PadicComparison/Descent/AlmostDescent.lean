@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.RingTheory.Perfect.Basic
 public import Lib.General.Algebra.PerfectAlgebras
 public import Lib.Cohomology.Hodge.CupProduct
 public import Lib.General.Algebra.CohomologyBaseChange
@@ -606,11 +607,9 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   have : IsReduced b.obj := isReduced_of_perfectRing b.property
   have h_prime : (RingHom.ker k).IsPrime :=
     isPrime_ker_of_dvd_total k hk hk_total
-  have h_perf : PerfectRing (d.obj ⧸ RingHom.ker k) p := by
-    refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨x, rfl⟩ := d.property.bijective_frobenius.surjective y
-    exact ⟨mkₐ S _ x, rfl⟩
+  have : Nontrivial d.obj := (Ideal.Quotient.mk (RingHom.ker k)).domain_nontrivial
+  have : CharP d.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).2 natCast_eq_zero_of_algebra_oFlat
+  have h_perf := h_prime.isRadical.perfectRing_quotient p
   let f : a.obj →ₐ[S] d.obj ⧸ RingHom.ker k := (mkₐ S (RingHom.ker k)).comp ψ
   let V : Subalgebra S (d.obj ⧸ RingHom.ker k) :=
     f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors _) inf_le_left
