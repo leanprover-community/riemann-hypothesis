@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.SumCoeff
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import Lib.Analytic.EntireLFunction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
 
@@ -16,7 +17,7 @@ Let `d` be a prime and `χ_K = (·/d)` the Legendre symbol. We study the remaind
 sum over the prime powers `n ≡ 1` modulo `q` with `χ_K(n) ≠ 1`. Its Laplace transform sees the zeros
 of the Dirichlet `L`-functions modulo `q` and of their twists by `χ_K`.
 
-* `New.lambdaKResidueClass`: the weight `λ(n) = Λ(n) (1 - χ_K(n))` on `n ≡ 1` modulo `q`; it is
+* `TauCeti.OneSidedBound.primeWeight`: the weight `λ(n) = Λ(n) (1 - χ_K(n))` on `n ≡ 1` modulo `q`; it is
   nonnegative.
 * `New.logDerivMean`: the mean `G_q` over the characters `ψ` modulo `q` of the differences of the
   logarithmic derivatives of `New.entireL (New.quadTwist ψ d)` and `New.entireL ψ`, less `1 / φ(q)`.
@@ -42,6 +43,9 @@ and partial summation. Source: Davenport, Multiplicative Number Theory.
 
 noncomputable section
 
+open TauCeti.OneSidedBound (primeWeight primeWeight_def primeWeight_nonneg
+  primeWeight_le_two_mul_vonMangoldt)
+
 open ArithmeticFunction DirichletCharacter Complex Finset Filter MeasureTheory Nat Real Topology
   vonMangoldt
 
@@ -51,14 +55,10 @@ variable (d : ℕ) [Fact d.Prime] (q : ℕ)
 
 /-! ### The weights, their partial sums and the error term -/
 
-/-- The weight `λ(n) = Λ(n) (1 - χ_K(n))` for `n ≡ 1` mod `q`, and `0` for other `n`. Here `Λ` is
-the von Mangoldt function and `χ_K = chiK d` is the Legendre symbol `(·/d)`. -/
-def lambdaKResidueClass (n : ℕ) : ℝ := residueClass (1 : ZMod q) n * (1 - chiK d n)
-
-/-- The sum `y ^ (-r) ∑_{1 ≤ n ≤ y} λ(n) n ^ (r - 1)` with `λ = lambdaKResidueClass d q`, used for
+/-- The sum `y ^ (-r) ∑_{1 ≤ n ≤ y} λ(n) n ^ (r - 1)` with `λ = primeWeight d q`, used for
 `r = 0` and `r = 1`. -/
 def lambdaKSum (r : ℕ) (y : ℝ) : ℝ :=
-  (∑ n ∈ Icc 1 ⌊y⌋₊, lambdaKResidueClass d q n / n * n ^ r) / y ^ r
+  (∑ n ∈ Icc 1 ⌊y⌋₊, primeWeight d q n / n * n ^ r) / y ^ r
 
 /-- The function `G_q` with `φ(q) G_q = (L_q^K)' / L_q^K - L_q' / L_q - 1` away from the zeros of
 `L_q` and `L_q^K`, which are the products of the `entireL ψ` and of the `entireL (quadTwist ψ d)`
@@ -69,37 +69,16 @@ def logDerivMean [NeZero q] (s : ℂ) : ℂ :=
     (logDeriv (entireL (quadTwist ψ d)) s - logDeriv (entireL ψ) s) - 1) / φ q
 
 /-- The remainder `R_q(x) = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q) - c_q`, with
-`λ = lambdaKResidueClass d q` and `c_q = re G_q(1)`, `G_q = logDerivMean d q`; see
+`λ = primeWeight d q` and `c_q = re G_q(1)`, `G_q = logDerivMean d q`; see
 `primeRemainder_eq_sum_posPart`. For odd `d` prime to `q` this is the constant for which
 `R_q(x) → 0` as `x → ∞`, by `eventually_abs_primeRemainder_exp_le_inv_pow` in
 `New.Reduction.Zeros.PrimeNumberTheorem` with `B = 1`. -/
 def primeRemainder [NeZero q] (x : ℝ) : ℝ :=
   lambdaKSum d q 0 x - lambdaKSum d q 1 x - x.log / φ q - re (logDerivMean d q 1)
 
-/-- For a prime `d`, the Legendre symbol `chiK d n = (n/d)` takes the values `0`, `1` and `-1`, so
-`0 ≤ 1 - (n/d) ≤ 2`. -/
-lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ) 2 := by
-  obtain h_val | h_val | h_val :
-      legendreSym d n = 0 ∨ legendreSym d n = 1 ∨ legendreSym d n = -1 :=
-    quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
-    norm_num [chiK_eq_legendreSym, h_val]
-
-lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
-  mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
-
-variable {d q} in
-/-- For a prime `d` and any `q : ℕ`, the weight `lambdaKResidueClass d q n`, which is
-`Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q` and `0` otherwise, is at most `2 Λ(n)`, where
-`Λ = vonMangoldt`. -/
-lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
-    lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := by
-  obtain ⟨h_chi_nonneg, h_chi_le⟩ := one_sub_chiK_mem_Icc d n
-  rw [lambdaKResidueClass, mul_comm 2]
-  exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
-
-lemma lambdaKResidueClass_le_two_mul (n : ℕ) : lambdaKResidueClass d q n ≤ 2 * n :=
+lemma lambdaKResidueClass_le_two_mul (n : ℕ) : primeWeight d q n ≤ 2 * n :=
   calc
-    lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := lambdaKResidueClass_le_two_mul_vonMangoldt n
+    primeWeight d q n ≤ 2 * vonMangoldt n := primeWeight_le_two_mul_vonMangoldt _ _ n
     _ ≤ 2 * Real.log n := mul_le_mul_of_nonneg_left vonMangoldt_le_log zero_le_two
     _ ≤ 2 * n := mul_le_mul_of_nonneg_left (Real.log_le_self n.cast_nonneg) zero_le_two
 
@@ -127,21 +106,21 @@ lemma sum_vonMangoldt_div_le (N : ℕ) : ∑ n ∈ Ioc 0 N, vonMangoldt n / n �
 
 
 /-- Growth of the partial sums. Let `d` be a prime, `q` any natural number, and
-`λ = lambdaKResidueClass d q` the weight `Λ(n) (1 - (n/d))` on `n ≡ 1` mod `q` and `0` elsewhere,
+`λ = primeWeight d q` the weight `Λ(n) (1 - (n/d))` on `n ≡ 1` mod `q` and `0` elsewhere,
 with `(·/d)` the Legendre symbol. For every `r : ℕ` and real `v`, the sum `lambdaKSum d q r y = y ^
 (-r) ∑_{1 ≤ n ≤ y} λ(n) n ^ (r - 1)` at `y = e ^ v` has absolute value at most `2 e ^ v`. -/
 lemma abs_lambdaKSum_exp_le (r : ℕ) (v : ℝ) : |lambdaKSum d q r (rexp v)| ≤ 2 * rexp v := by
   -- There are at most `exp v` terms, each at most `2 * exp v ^ r` since `0 ≤ λ(n) ≤ 2 n`.
   have h_term (n : ℕ) (hn : n ∈ Icc 1 ⌊rexp v⌋₊) :
-      |lambdaKResidueClass d q n / n * n ^ r| ≤ 2 * rexp v ^ r := by
+      |primeWeight d q n / n * n ^ r| ≤ 2 * rexp v ^ r := by
     have hn_le : (n : ℝ) ≤ rexp v := (le_floor_iff (exp_nonneg v)).1 (mem_Icc.1 hn).2
-    have h_div : lambdaKResidueClass d q n / n ≤ 2 :=
+    have h_div : primeWeight d q n / n ≤ 2 :=
       div_le_of_le_mul₀ n.cast_nonneg zero_le_two (lambdaKResidueClass_le_two_mul d q n)
-    rw [abs_mul, abs_div, abs_pow, Nat.abs_cast, abs_of_nonneg (lambdaKResidueClass_nonneg d q n)]
+    rw [abs_mul, abs_div, abs_pow, Nat.abs_cast, abs_of_nonneg (primeWeight_nonneg d q n)]
     gcongr
   rw [lambdaKSum, abs_div, abs_pow, Real.abs_exp, div_le_iff₀ (by positivity), mul_assoc,
     mul_left_comm]
-  calc |∑ n ∈ Icc 1 ⌊rexp v⌋₊, lambdaKResidueClass d q n / n * n ^ r|
+  calc |∑ n ∈ Icc 1 ⌊rexp v⌋₊, primeWeight d q n / n * n ^ r|
       ≤ ∑ _n ∈ Icc 1 ⌊rexp v⌋₊, 2 * rexp v ^ r :=
         (abs_sum_le_sum_abs _ _).trans (sum_le_sum h_term)
     _ = ⌊rexp v⌋₊ * (2 * rexp v ^ r) := by simp
@@ -230,7 +209,7 @@ variable {d q}
 after subtracting the logarithmic main term and the constant at infinity. -/
 lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} (hy : 0 < y) :
     (primeRemainder d q y : ℂ) =
-      TauCeti.rieszSum (fun n ↦ (lambdaKResidueClass d q n : ℂ)) y / y -
+      TauCeti.rieszSum (fun n ↦ (primeWeight d q n : ℂ)) y / y -
         (φ q : ℂ)⁻¹ * Real.log y - (logDerivMean d q 1).re := by
   have weight (n : ℕ) (hn : n ∈ Icc 1 ⌊y⌋₊) (w : ℂ) :
       w / n - w / n * n / y = w * ((y : ℂ) / n - 1) / y := by
@@ -238,7 +217,7 @@ lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} (hy : 0 < y) :
     field [hn_pos.ne', hy.ne']
   simpa [primeRemainder, lambdaKSum, TauCeti.rieszSum_def, ← div_eq_inv_mul, sum_div,
     ← sum_sub_distrib] using
-    (sum_congr (rfl : Icc 1 ⌊y⌋₊ = _) fun n hn ↦ weight n hn (lambdaKResidueClass d q n))
+    (sum_congr (rfl : Icc 1 ⌊y⌋₊ = _) fun n hn ↦ weight n hn (primeWeight d q n))
 
 /-- Multiplying the positive part of a difference of reciprocals by a nonnegative scale is
 the positive part of the corresponding scaled difference. -/
@@ -250,7 +229,7 @@ private lemma mul_posPart_one_div_sub_one_div {a : ℝ} (ha : 0 ≤ a) (x z : �
 G_q(1)` with `z > 0`, the sum equals `∑_{1 ≤ n ≤ A} λ(n) (1/n - 1/z)⁺` for any integer `A ≥ ⌊z⌋`. -/
 lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le : ⌊z⌋₊ ≤ A) :
     primeRemainder d q z = ∑ n ∈ Icc 1 A,
-      lambdaKResidueClass d q n * (1 / n - 1 / z)⁺ - z.log / φ q -
+      primeWeight d q n * (1 / n - 1 / z)⁺ - z.log / φ q -
       re (logDerivMean d q 1) := by
   apply Complex.ofReal_injective
   rw [primeRemainder_eq_normalized_rieszSum hz_pos, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
@@ -268,7 +247,7 @@ G_q(1)` with `z > 0`, the sum equals `A⁻¹ ∑_{1 ≤ n ≤ A} λ(n) (A/n - A/
 `A ≥ z`. -/
 lemma primeRemainder_eq_sum (A : ℕ) {z : ℝ} (hz_pos : 0 < z) (hz_le : z ≤ A) :
     primeRemainder d q z = ∑ n ∈ Icc 1 A,
-      lambdaKResidueClass d q n * (A / n - A / z)⁺ / A - z.log / φ q -
+      primeWeight d q n * (A / n - A / z)⁺ / A - z.log / φ q -
       re (logDerivMean d q 1) := by
   have hA : (0 : ℝ) < A := hz_pos.trans_le hz_le
   simp [primeRemainder_eq_sum_posPart hz_pos (Nat.floor_le_of_le hz_le),
@@ -277,21 +256,23 @@ lemma primeRemainder_eq_sum (A : ℕ) {z : ℝ} (hz_pos : 0 < z) (hz_le : z ≤ 
 /-! ### The Dirichlet series and the Laplace transform -/
 
 /-- Let `d` be an odd prime coprime to `q ≥ 1`, `χ_K = (·/d)` the Legendre symbol, and
-`λ = lambdaKResidueClass d q` the weight `Λ(n) (1 - χ_K(n))` on `n ≡ 1` mod `q` and `0` elsewhere.
+`λ = primeWeight d q` the weight `Λ(n) (1 - χ_K(n))` on `n ≡ 1` mod `q` and `0` elsewhere.
 For `re s > 1`, `∑ λ(n) n ^ (-s) = s / (φ(q) (s - 1)) + G_q(s)`. -/
 lemma LSeries_lambdaKResidueClass_eq_add_logDerivMean (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ}
     (hs : 1 < s.re) :
-    LSeries (fun n : ℕ ↦ lambdaKResidueClass d q n) s =
+    LSeries (fun n : ℕ ↦ primeWeight d q n) s =
       s / (φ q * (s - 1)) + logDerivMean d q s := by
   -- Orthogonality of the characters mod `q` expresses `λ` through `ψ Λ - ψ χ_K Λ`.
   let a (ψ : DirichletCharacter ℂ q) : ℕ → ℂ :=
     (fun n : ℕ ↦ ψ n * vonMangoldt n) - fun n : ℕ ↦ quadTwist ψ d n * vonMangoldt n
   have h_orth (n : ℕ) :
-      (lambdaKResidueClass d q n : ℂ) = ((φ q : ℂ)⁻¹ • ∑ ψ : DirichletCharacter ℂ q, a ψ) n := by
+      (primeWeight d q n : ℂ) = ((φ q : ℂ)⁻¹ • ∑ ψ : DirichletCharacter ℂ q, a ψ) n := by
     have h_twist (ψ : DirichletCharacter ℂ q) : quadTwist ψ d n = ψ n * legendreSym d n :=
       mod_cast quadTwist_apply ψ d n
-    simp [a, lambdaKResidueClass, chiK_eq_legendreSym, residueClass_apply, h_twist, ← sum_mul,
-      field]
+    have h_weight :
+        primeWeight d q n = residueClass (1 : ZMod q) n * (1 - (legendreSym d n : ℝ)) := by
+      simp [primeWeight_def, residueClass, Set.indicator, ite_mul]
+    simp [a, h_weight, residueClass_apply, h_twist, ← sum_mul, field]
   -- No twist is principal, so only `ψ = 1` contributes the term `1 / (s - 1)`.
   let D (ψ : DirichletCharacter ℂ q) : ℂ :=
     logDeriv (entireL (quadTwist ψ d)) s - logDeriv (entireL ψ) s
@@ -313,19 +294,19 @@ lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs
     ∫ v : ℝ in Set.Ioi 0, primeRemainder d q (Real.exp v) * Complex.exp ((1 - s) * v) =
       (logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1) := by
   have hs_one : 1 < s.re := by linarith
-  have h_sum : LSeriesSummable (fun n : ℕ ↦ (lambdaKResidueClass d q n : ℂ)) s :=
+  have h_sum : LSeriesSummable (fun n : ℕ ↦ (primeWeight d q n : ℂ)) s :=
     ((LSeriesSummable_vonMangoldt hs_one).norm.mul_left 2).of_norm_bounded fun n ↦ by
       rcases eq_or_ne n 0 with rfl | hn
       · simp
       · simp only [LSeries.term_of_ne_zero hn, norm_div, Complex.norm_real,
-          Real.norm_of_nonneg (lambdaKResidueClass_nonneg d q n),
+          Real.norm_of_nonneg (primeWeight_nonneg d q n),
           Real.norm_of_nonneg vonMangoldt_nonneg, mul_div_assoc']
         gcongr
-        exact lambdaKResidueClass_le_two_mul_vonMangoldt n
+        exact primeWeight_le_two_mul_vonMangoldt _ _ n
   have h_lap := (TauCeti.hasLaplace_iff.mp (TauCeti.hasLaplace_normalized_riesz_remainder
     hs_one h_sum (φ q : ℂ)⁻¹ (re (logDerivMean d q 1) : ℂ))).2
   have h_eq (v : ℝ) :
-      cexp (-(s - 1) * v) • (TauCeti.rieszSum (fun n ↦ (lambdaKResidueClass d q n : ℂ)) (rexp v) /
+      cexp (-(s - 1) * v) • (TauCeti.rieszSum (fun n ↦ (primeWeight d q n : ℂ)) (rexp v) /
           (rexp v : ℂ) - (φ q : ℂ)⁻¹ * v - (re (logDerivMean d q 1) : ℂ)) =
         primeRemainder d q (rexp v) * cexp ((1 - s) * v) := by
     rw [primeRemainder_eq_normalized_rieszSum (Real.exp_pos v), Real.log_exp]

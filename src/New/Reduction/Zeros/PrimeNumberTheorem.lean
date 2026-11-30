@@ -15,7 +15,7 @@ to `q` its absolute value is at most `(log y) ^ (-B)` for all large `y`, for eve
 `B`; so it tends to `0`, which characterises the constant `c_q` in its definition.
 
 Notions from other files:
-* `lambdaKResidueClass d q n` is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q`, and `0` for other
+* `primeWeight d q n` is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q`, and `0` for other
   `n`.
 * `entireL ψ` is `L(s, ψ)`, multiplied by `s - 1` if `ψ` is principal; `quadTwist ψ d` is the
   product of `ψ` and the Legendre symbol `(·/d)`.
@@ -35,6 +35,9 @@ the smoothed sum `∑_{n ≤ y} λ(n) (1/n - 1/y)` over the prime powers `n ≡ 
 
 @[expose] public section
 
+open TauCeti.OneSidedBound (primeWeight primeWeight_def primeWeight_nonneg
+  primeWeight_le_two_mul_vonMangoldt)
+
 open ArithmeticFunction.vonMangoldt Complex Filter Finset MeasureTheory Nat Real Topology
 
 namespace New
@@ -49,30 +52,30 @@ lemma sum_Icc_vonMangoldt_le_six_mul {z : ℝ} (hz : 0 ≤ z) : ∑ n ∈ Icc 0 
 
 variable (d q) in
 /-- The error `𝓔_q(t) = ∑_{n ≤ t} λ(n) - t / φ(q)` in the count with the weights
-`λ = lambdaKResidueClass d q`, that is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q` and `λ(n) = 0`
+`λ = primeWeight d q`, that is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q` and `λ(n) = 0`
 otherwise. -/
-noncomputable def countError (t : ℝ) : ℝ := ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n - t / φ q
+noncomputable def countError (t : ℝ) : ℝ := ∑ n ∈ Icc 0 ⌊t⌋₊, primeWeight d q n - t / φ q
 
-/-- Let `d` be a prime and `q ≠ 0`, and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))`
+/-- Let `d` be a prime and `q ≠ 0`, and let `λ(n) = primeWeight d q n` be `Λ(n) (1 - (n/d))`
 for `n ≡ 1` mod `q` and `0` otherwise. The error `𝓔_q(t) = countError d q t`, that is
 `∑_{n ≤ t} λ(n) - t / φ(q)`, satisfies `|𝓔_q(t)| ≤ 13 t` for `t ≥ 0`, by Chebyshev's bound. -/
 lemma abs_countError_le {t : ℝ} (ht : 0 ≤ t) : |countError d q t| ≤ 13 * t := by
-  have h_sum : ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n ≤ 2 * (6 * t) := by
-    grw [lambdaKResidueClass_le_two_mul_vonMangoldt, ← mul_sum, sum_Icc_vonMangoldt_le_six_mul ht]
-  grw [countError, abs_sub, abs_of_nonneg (sum_nonneg fun n _ ↦ lambdaKResidueClass_nonneg d q n),
+  have h_sum : ∑ n ∈ Icc 0 ⌊t⌋₊, primeWeight d q n ≤ 2 * (6 * t) := by
+    grw [primeWeight_le_two_mul_vonMangoldt, ← mul_sum, sum_Icc_vonMangoldt_le_six_mul ht]
+  grw [countError, abs_sub, abs_of_nonneg (sum_nonneg fun n _ ↦ primeWeight_nonneg d q n),
     abs_of_nonneg (by positivity), h_sum,
     div_le_self ht (mod_cast totient_pos.2 (NeZero.pos q) : (1 : ℝ) ≤ φ q)]
   linarith
 
 omit [NeZero q] in
-/-- Let `d` be a prime and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))` for `n ≡ 1`
+/-- Let `d` be a prime and let `λ(n) = primeWeight d q n` be `Λ(n) (1 - (n/d))` for `n ≡ 1`
 mod `q` and `0` otherwise. For the error `𝓔_q(t) = countError d q t`, that is
 `∑_{n ≤ t} λ(n) - t / φ(q)`, the function `𝓔_q(t) t⁻²` is integrable on every interval `[y, z]` with
 `1 ≤ y ≤ z`. -/
 lemma intervalIntegrable_countError_div_sq {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
     IntervalIntegrable (fun t : ℝ ↦ countError d q t / t ^ 2) volume y z := by
   have h_ne (t : ℝ) (ht : t ∈ Set.Icc y z) : t ^ 2 ≠ 0 := by positivity [hy.trans ht.1]
-  have h_sum : IntegrableOn (fun t : ℝ ↦ (t ^ 2)⁻¹ * ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n)
+  have h_sum : IntegrableOn (fun t : ℝ ↦ (t ^ 2)⁻¹ * ∑ n ∈ Icc 0 ⌊t⌋₊, primeWeight d q n)
       (Set.Icc y z) := integrableOn_mul_sum_Icc _ (zero_le_one.trans hy)
     (ContinuousOn.integrableOn_Icc (by fun_prop (disch := assumption)))
   have h_main : IntegrableOn (fun t : ℝ ↦ t / φ q / t ^ 2) (Set.Icc y z) :=
@@ -86,9 +89,9 @@ lemma intervalIntegrable_countError_div_sq {y z : ℝ} (hy : 1 ≤ y) (hyz : y �
 lemma primeRemainder_eq_integral_countError_sub {y : ℝ} (hy : 1 ≤ y) :
     primeRemainder d q y = (∫ t in 1..y, countError d q t / t ^ 2) - re (logDerivMean d q 1) := by
   have count (t : ℝ) : (countError d q t : ℂ) =
-      (∑ n ∈ Icc 1 ⌊t⌋₊, (lambdaKResidueClass d q n : ℂ)) - (φ q : ℂ)⁻¹ * t := by
+      (∑ n ∈ Icc 1 ⌊t⌋₊, (primeWeight d q n : ℂ)) - (φ q : ℂ)⁻¹ * t := by
     simp [countError, Icc_eq_cons_Ioc (Nat.zero_le _), ← Icc_add_one_left_eq_Ioc,
-      lambdaKResidueClass, residueClass, div_eq_inv_mul]
+      primeWeight_def, div_eq_inv_mul]
   apply Complex.ofReal_injective
   rw [primeRemainder_eq_normalized_rieszSum (zero_lt_one.trans_le hy),
     TauCeti.rieszSum_div_sub_log_eq_integral _ _ hy, Complex.ofReal_sub,
