@@ -844,23 +844,42 @@ lemma exists_short_basis (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
   generalize M • y = z at h_mem ⊢
   cases isEmpty_or_nonempty n
   · simp [Subsingleton.elim z 0]
-  have hr : 0 < shortBasisConst E n N / V.firstMinimum / 6 := by
-    simp [shortBasisConst, firstMinimum_pos, NeZero.pos]
-  obtain ⟨k, hk⟩ := Archimedean.arch
-    (‖V.archCoords z‖ - shortBasisConst E n N / V.firstMinimum) hr
-  induction' k with k ih generalizing z
-  · exact subset_span ⟨h_mem, by simpa using hk⟩
-  -- Approximate z by twice a lattice vector; both the remainder and the approximant
-  -- lie lower in the induction bound.
-  obtain ⟨a, ha, h_near⟩ := V.exists_norm_sub_archCoords_le NeZero.out h_diff
-    ((N : ℝ)⁻¹ • V.archCoords z)
-  have h_triangle := norm_le_insert (V.archCoords z) ((2 : ℝ) • V.archCoords a)
-  refine (sub_mem_iff_left _ (nsmul_mem (ih a ha ?_) 2)).1 (ih _ (by bound) ?_)
-  all_goals
-    simp [div_eq_inv_mul, -smul_add, ← smul_sub, ↓norm_smul,
-      map_inv_natCast_smul _ E ℝ, two_smul, inv_mul_le_iff₀, NeZero.pos, mul_smul,
-      shortBasisConst] at *
-    nlinarith
+  let R : ℝ := shortBasisConst E n N / V.firstMinimum
+  have hr : 0 < R / 6 := by
+    simp [R, shortBasisConst, firstMinimum_pos, NeZero.pos]
+  obtain ⟨k, hk⟩ := Archimedean.arch (‖V.archCoords z‖ - R) hr
+  induction k generalizing z with
+  | zero => exact subset_span ⟨h_mem, by simpa [R] using hk⟩
+  | succ k ih =>
+    -- The covering-radius estimate approximates z by 2a with error at most 2R/3.
+    obtain ⟨a, ha, h_near⟩ := V.exists_norm_sub_archCoords_le NeZero.out h_diff
+      ((N : ℝ)⁻¹ • V.archCoords z)
+    have h_near_scaled : (N : ℝ)⁻¹ * ‖V.archCoords (z - 2 • a)‖ ≤
+        (2 * (Core.numInfPlaces E * Fintype.card n)) ^ 2 / V.firstMinimum := by
+      simpa [div_eq_inv_mul, -smul_add, ← smul_sub, ↓norm_smul,
+        map_inv_natCast_smul _ E ℝ, two_smul, mul_smul] using h_near
+    have h_error : ‖V.archCoords (z - 2 • a)‖ ≤ 2 / 3 * R := by
+      calc
+        _ ≤ (N : ℝ) * ((2 * (Core.numInfPlaces E * Fintype.card n)) ^ 2 /
+            V.firstMinimum) := (inv_mul_le_iff₀ (by exact_mod_cast NeZero.pos N)).mp h_near_scaled
+        _ = 2 / 3 * R := by
+          simp only [R, shortBasisConst, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+          ring
+    -- The remainder already has length below R, hence satisfies the preceding bound.
+    have h_remainder : ‖V.archCoords (z - 2 • a)‖ - R ≤ k • (R / 6) := by
+      have hk_nonneg : 0 ≤ k • (R / 6) := by positivity
+      linarith
+    -- The triangle inequality gives 2‖a‖ ≤ ‖z‖ + 2R/3, so a also descends.
+    have h_triangle : 2 * ‖V.archCoords a‖ ≤
+        ‖V.archCoords z‖ + ‖V.archCoords (z - 2 • a)‖ := by
+      simpa [-smul_add, ← smul_sub, ↓norm_smul, two_smul] using
+        norm_le_insert (V.archCoords z) ((2 : ℝ) • V.archCoords a)
+    have h_approximant : ‖V.archCoords a‖ - R ≤ k • (R / 6) := by
+      have hk_nonneg : 0 ≤ k • (R / 6) := by positivity
+      rw [succ_nsmul] at hk
+      linarith
+    exact (sub_mem_iff_left _ (nsmul_mem (ih a ha h_approximant) 2)).1
+      (ih _ (by bound) h_remainder)
 
 /-- Short bases in the standard space `New.stdSpace`, which has all signs `1` and so is definite.
 Let `N ≠ 0` be a natural number in the different of `E` and `g` a finite adelic unitary matrix. Some
