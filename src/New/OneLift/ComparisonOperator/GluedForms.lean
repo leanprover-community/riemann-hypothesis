@@ -440,10 +440,9 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
     (x * ((O.levelModulus 2).reductionGL (liftMod Y.val)).val).submatrix (V.ε ∘ inl) id
   have hS : V.genResidue • S.map reduceToChosenModulusSq =
       V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing V.fixedEmb := by
-    have h_eq : S.map reduceToChosenModulusSq =
-        (x.map reduceToChosenModulusSq * Y.val.val).submatrix (V.ε ∘ inl) id := by
-      simp only [S, ← submatrix_map, Matrix.map_mul, factor_reductionGL, reductionGL_liftMod]
-    rw [h_eq]
+    rw [show S.map reduceToChosenModulusSq =
+        (x.map reduceToChosenModulusSq * Y.val.val).submatrix (V.ε ∘ inl) id by
+      simp only [S, ← submatrix_map, Matrix.map_mul, factor_reductionGL, reductionGL_liftMod]]
     simpa only [stackOverGenScalar, fromRows_mul, toRows₂_fromRows, Matrix.smul_mul, Matrix.one_mul]
       using congrArg toRows₂ h_stack_mul_eq
   -- So at the chosen places the rows `V.fixedEmb` of `S` have determinant `1`.
