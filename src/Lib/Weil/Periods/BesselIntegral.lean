@@ -252,7 +252,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
   -- `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
   have h_sub (ς : 𝔸 E) : eichlerMap J x y ς - 1 =
       vecMulVec x (star y ᵥ* J) - vecMulVec (y + ς • x) (star x ᵥ* J) := by
-    rw [eichlerMap]
+    simp only [eichlerMap]
     abel
   rw [Y.mem_unipotent, hu, h_sub, HasDegreeGe]
   intro i l h_grade
