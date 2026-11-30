@@ -585,7 +585,7 @@ private lemma IsCutBessel.formConst_mul_setLIntegral_positionBall_le
   let μ : Measure 𝔰.G₁ := hF.complexData.groupMeasure
   let c : ℝ≥0∞ := ‖(hF.formConst : ℂ)‖ₑ
   let Φ (x : 𝔰.G₁) : ℝ≥0∞ := hF.complexData.formIntegrandL1Norm 0 p q F x 1
-  show c * ∫⁻ x in C, Φ x ∂μ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg)
+  change c * ∫⁻ x in C, Φ x ∂μ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg)
   obtain ⟨⟨-, ratio_ne_top : hF.haarRatio ≠ ∞⟩, μ_eq : μ = hF.haarRatio • volume, -⟩ :=
     hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   calc
