@@ -101,7 +101,9 @@ lemma New.IsLargeLevel.exists_act_torsion_eq_nsmul {G : Type} [Group G] [Topolog
       ((fixedSUnitsRep N U).prod (Representation.trivial ℤ (G ⧸ (U.toOpenSubgroup : Subgroup G)) ℤ))
         z y = a • y := by
   -- If `k • y = 0`, take the value of the cyclotomic character modulo `l * k`.
-  obtain ⟨k, hk, hky⟩ := (torsion_int.le hy).exists_nsmul_eq_zero
+  -- Stating `IsOfFinAddOrder y` first is faster than letting `.exists_nsmul_eq_zero` find it in
+  -- the membership in the torsion subgroup.
+  obtain ⟨k, hk, hky⟩ := (show IsOfFinAddOrder y from torsion_int.le hy).exists_nsmul_eq_zero
   have hk_ne_zero : NeZero k := of_pos hk
   have hy₂ : y.2 = 0 := by simpa [hk.ne'] using congr_arg Prod.snd hky
   refine ⟨(cyclotomicCharMod Ω (l * k) z).val.val,
