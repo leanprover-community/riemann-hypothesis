@@ -610,9 +610,11 @@ def NaturalOp.integrate (r : NaturalOp (d + 1) N N') : NaturalOp d N N' where
       ((r.app t.consTautologicalPoint).comp
         (TotalH.map (restrictAlong (elementsProj (projLineAlong t.toTestOver)))))
   naturality t φ K l b x := by
-    -- Integration, `r` and restriction to the line each commute with maps of theories.
+    -- Integration, `r` and restriction to the line each commute with maps of theories. (`by exact`
+    -- delays `lineBasis_naturality b` until the functors and the exactness instance of
+    -- `lerayHirsch_naturality` are known; compared with its hypothesis before that, it is slower.)
     refine (t.line_formula.integrate_naturality _
-        (lerayHirsch_naturality _ _ (lineBasis_naturality b)) _).trans (congrArg _ ?_)
+        (lerayHirsch_naturality _ _ (by exact lineBasis_naturality b)) _).trans (congrArg _ ?_)
     refine (r.naturality t.consTautologicalPoint (precomp ..) K.onElements ..).trans (congrArg _ ?_)
     -- This is `lineBasis_naturality` for the class `1`, which is the identity.
     exact (congrArg _ comp_id).symm.trans ((lineBasis_naturality b true x).symm.trans comp_id)
