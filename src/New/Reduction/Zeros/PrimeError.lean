@@ -17,8 +17,8 @@ Let `d` be a prime and `χ_K = (·/d)` the Legendre symbol. We study the remaind
 sum over the prime powers `n ≡ 1` modulo `q` with `χ_K(n) ≠ 1`. Its Laplace transform sees the zeros
 of the Dirichlet `L`-functions modulo `q` and of their twists by `χ_K`.
 
-* `TauCeti.OneSidedBound.primeWeight`: the weight `λ(n) = Λ(n) (1 - χ_K(n))` on `n ≡ 1` modulo `q`; it is
-  nonnegative.
+* `TauCeti.OneSidedBound.primeWeight`: the weight `λ(n) = Λ(n) (1 - χ_K(n))` on `n ≡ 1` modulo `q`;
+  it is nonnegative.
 * `New.logDerivMean`: the mean `G_q` over the characters `ψ` modulo `q` of the differences of the
   logarithmic derivatives of `New.entireL (New.quadTwist ψ d)` and `New.entireL ψ`, less `1 / φ(q)`.
 * `New.primeRemainder`: `R_q(x) = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q) - re G_q(1)`.
