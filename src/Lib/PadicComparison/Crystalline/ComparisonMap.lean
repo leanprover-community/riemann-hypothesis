@@ -1102,8 +1102,12 @@ private def crysBaseChangeAdj [Module.Flat S Amax] :
   -- Maps from the completion of `Amax ⊗ A` to the complete algebra `B` are maps from `Amax ⊗ A`.
   have bij_cpl (A : CrysTest S) (B : CrysTest Amax) :
       Bijective fun g : (crysBaseChange.obj A).obj ⟶ B.obj ↦ toCrysBaseChange.app A ≫ g :=
-    (isCompletionBijective_completion (B := (algBaseChange Amax).obj A.obj)).comp_bijective
-      (toCrysBaseChange.app A) B.property.complete
+    -- `by exact` delays the lemma about the completion until the other arguments of
+    -- `comp_bijective` and its instance arguments are known. As the receiver of `.comp_bijective`
+    -- it is compared with the hypothesis `hκ` before that, which is much slower.
+    IsCompletionBijective.comp_bijective (toCrysBaseChange.app A)
+      (by exact isCompletionBijective_completion (B := (algBaseChange Amax).obj A.obj))
+      B.property.complete
   let homEquiv (A : CrysTest S) (B : CrysTest Amax) :
       (crysBaseChange.obj A ⟶ B) ≃ (A ⟶ (CrysTest.restrictScalars S).obj B) :=
     -- Forget the subcategory, restrict along the map to the completion (`B` is complete), and use
