@@ -94,6 +94,69 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
+/-- Let `g, g'` be isometries, `r` a unit, and `l : ℕ`. If `v` read at `g` agrees modulo `r` up to
+size `k` with a lift congruent via `CongrBelow l` read at `g'` (`S.AgreesModulo r g g' l k v`),
+`w` similarly agrees up to size `j`, and `α` has size `i` with `i + j ≤ k`, then `v + α • w` agrees
+modulo `r` up to size `k + 1` (`S.AgreesModulo r g g' l (k + 1) (v + α • w)`). -/
+private lemma AgreesModulo.add_smul {g' : T.G} {l k : ℕ} {α : A} {v w : 𝔰.BesselIndex → A}
+    (hv : S.AgreesModulo r g g' l k v) (hα : α ∈ S.ofSize i)
+    (hw : S.AgreesModulo r g g' l j w) (h_le : i + j ≤ k := by lia) :
+    S.AgreesModulo r g g' l (k + 1) (v + α • w) := by
+  obtain ⟨v', hv', hv_agree⟩ := hv
+  obtain ⟨w', hw', hw_agree⟩ := hw
+  refine ⟨v' + α • w', fun m hm ↦ by simp [hv' m hm, hw' m hm], ?_⟩
+  set M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g⁻¹.val.val
+  set M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g'⁻¹.val.val
+  have h_terms : r⁻¹.val • (M *ᵥ (v + α • w) - M' *ᵥ (v' + α • w')) =
+      r⁻¹.val • (M *ᵥ v - M' *ᵥ v') - (-α • r⁻¹.val • (M *ᵥ w - M' *ᵥ w')) := by
+    simp only [mulVec_add, mulVec_smul]
+    module
+  have h_smul_term : -α • r⁻¹.val • (M *ᵥ w - M' *ᵥ w') ∈ S.vecsOfSize (i + j) :=
+    smul_mem_vecsOfSize (neg_mem_ofSize hα) hw_agree
+  rw [h_terms]
+  exact sub_mem_vecsOfSize hv_agree (mem_vecsOfSize_mono h_smul_term h_le)
+
+omit [IsHermitianUnit T.splitGram] in
+/-- Let `g, g'` be isometries, `r` a self-adjoint unit of size `1`, and `a < 𝔰.ϱ`. Write `Y^(l)`
+for the vectors orthogonal to `e_0, …, e_(l-1)` modulo the span of these, where
+`e_b = Pi.single (inl b) 1`. Assume that the class of `e_a` in `Y^(a)` has a lift `f'` with
+`g'⁻¹ f'` of size `c` (`S.InducedLengthLe g' a c (Pi.single (inl a) 1)`), and that `e_a` has a
+short dual of size `c` in `Y^(a)` (`S.HasShortDual r g g' a c`). If `ω` is orthogonal to
+`e_0, …, e_a`, has `g⁻¹ ω` of size `j`, and agrees modulo `r` up to size `j` on `Y^(a+1)`
+(`S.AgreesModulo r g g' (a + 1) j ω`), then `ω` agrees modulo `r` up to size `j + 2 * c + 7` on
+`Y^(a)` (`S.AgreesModulo r g g' a (j + 2 * c + 7) ω`). -/
+private lemma AgreesModulo.of_succ {g' : T.G} {ω : 𝔰.BesselIndex → A}
+    (hr_star : star r.val = r) (hr_size : ↑r ∈ S.ofSize 1)
+    (hg' : S.InducedLengthLe g' a c (Pi.single (inl a) 1)) (h_dual : S.HasShortDual r g g' a c)
+    (hω : IsOrthogonalBelow (a + 1) ω) (hω_len : S.LengthLeAt g j ω)
+    (hω_agree : S.AgreesModulo r g g' (a + 1) j ω) :
+    S.AgreesModulo r g g' a (j + 2 * c + 7) ω := by
+  -- Pairing with the dual ζ bounds μ / r, where μ is the coefficient of e_a in ω' - ω, and
+  -- ω' - μ f' is the lift of ω in Y^(a), where f' is the short lift of e_a at g'.
+  obtain ⟨f', hf', hf'_len⟩ :
+      ∃ f', CongrBelow a (Pi.single (inl a) 1) f' ∧ S.LengthLeAt g' c f' := hg'
+  obtain ⟨ζ, hζ, hζ_one, hζ_len, ζ', hζ', hζ_agree⟩ :
+      ∃ ζ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧
+        S.LengthLeAt g c ζ ∧ S.AgreesModulo r g g' a c ζ := h_dual
+  obtain ⟨ω', hω', hω'_agree⟩ := hω_agree
+  set μ : A := ω' (inl a) - ω (inl a) with hμ
+  have hμ_size : r⁻¹.val * μ ∈ S.ofSize (c + j + 6) := by
+    rw [hμ, ← hω'.form_sub_form (T := T) hω hζ hζ_one hζ', ← U.form_mulVec_mulVec g'⁻¹,
+      ← U.form_mulVec_mulVec g⁻¹ ζ]
+    exact form_sub_form_mem_ofSize hr_star hr_size hζ_len hζ_agree hω_len hω'_agree
+  refine ⟨ω' - μ • f', hω'.sub_smul hf', ?_⟩
+  set M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g⁻¹.val.val
+  set M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g'⁻¹.val.val
+  have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (ω' - μ • f')) =
+      r⁻¹.val • (M *ᵥ ω - M' *ᵥ ω') - (-(r⁻¹.val * μ) • M' *ᵥ f') := by
+    simp only [mulVec_sub, mulVec_smul]
+    module
+  have h_frame_term : -(r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (c + j + 6 + c) :=
+    smul_mem_vecsOfSize (neg_mem_ofSize hμ_size) hf'_len
+  rw [h_terms]
+  exact mem_vecsOfSize_mono (sub_mem_vecsOfSize (mem_vecsOfSize_mono hω'_agree) h_frame_term)
+
+omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
 orthogonal to e_0, …, e_(l-1) modulo the span of these. Assume that the class of
 e_a = `Pi.single (inl a) 1` in Y^(a) has lifts f, f' with g⁻¹ f and g'⁻¹ f' of size c. Assume also
@@ -106,15 +169,12 @@ lemma GaugesDifferLe.of_succ {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
     (hg' : S.InducedLengthLe g' a c (Pi.single (inl a) 1)) (h_dual : S.HasShortDual r g g' a c)
     (h : S.GaugesDifferLe r g g' (a + 1) t) : S.GaugesDifferLe r g g' a (t + (4 * c + 12)) := by
   -- Write ω = α ζ + ω₀ with α = ⟨e_a, ω⟩, so that ω₀ is orthogonal to e_a. The class of ω₀ in
-  -- Y^(a+1) has a lift ω₀' with g'⁻¹ ω₀' close to g⁻¹ ω₀ modulo r. Pairing with the dual ζ bounds
-  -- μ / r, where μ is the coefficient of e_a in ω₀' - ω₀, and α ζ' + ω₀' - μ f' is the lift of ω,
-  -- where f' is the short lift of e_a at g'.
+  -- Y^(a+1) agrees modulo r with a lift at g'; `AgreesModulo.of_succ` lifts this agreement for ω₀
+  -- to Y^(a), and `AgreesModulo.add_smul` combines ω₀ with α ζ to give agreement for ω in Y^(a).
   intro i ω hω hω_len
   obtain ⟨f, hf, hf_len⟩ : ∃ f, CongrBelow a (Pi.single (inl a) 1) f ∧ S.LengthLeAt g c f := hg
-  obtain ⟨f', hf', hf'_len⟩ :
-      ∃ f', CongrBelow a (Pi.single (inl a) 1) f' ∧ S.LengthLeAt g' c f' := hg'
-  obtain ⟨ζ, hζ, hζ_one, hζ_len, ζ', hζ', hζ_agree⟩ : ∃ ζ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧
-      S.LengthLeAt g c ζ ∧ S.AgreesModulo r g g' a c ζ := h_dual
+  obtain ⟨ζ, hζ, hζ_one, hζ_len, hζ_agree⟩ : ∃ ζ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧
+      S.LengthLeAt g c ζ ∧ S.AgreesModulo r g g' a c ζ := id h_dual
   set α : A := ω (eStar a) with hα
   have hα_size : α ∈ S.ofSize (c + i + 3) := by
     have h_form : star (g⁻¹.val.val *ᵥ f) ⬝ᵥ T.splitGram *ᵥ g⁻¹.val.val *ᵥ ω = α := by
@@ -130,32 +190,13 @@ lemma GaugesDifferLe.of_succ {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
   have hω₀_len : S.LengthLeAt g (c + i + 3 + c + 1) ω₀ := by
     simpa only [LengthLeAt, hω₀, mulVec_sub, mulVec_smul] using
       sub_mem_vecsOfSize (mem_vecsOfSize_mono hω_len) (smul_mem_vecsOfSize hα_size hζ_len)
-  obtain ⟨ω₀', hω₀', hω₀_agree⟩ : S.AgreesModulo r g g' (a + 1) (c + i + 3 + c + 1 + t) ω₀ :=
+  have hω₀_agree_succ : S.AgreesModulo r g g' (a + 1) (c + i + 3 + c + 1 + t) ω₀ :=
     h _ ω₀ hω₀_orth hω₀_len
-  set μ : A := ω₀' (inl a) - ω₀ (inl a) with hμ
-  have hμ_size : r⁻¹.val * μ ∈ S.ofSize (c + (c + i + 3 + c + 1 + t) + 6) := by
-    rw [hμ, ← hω₀'.form_sub_form (T := T) hω₀_orth hζ hζ_one hζ', ← U.form_mulVec_mulVec g'⁻¹,
-      ← U.form_mulVec_mulVec g⁻¹ ζ]
-    exact form_sub_form_mem_ofSize hr_star hr_size hζ_len hζ_agree (mem_vecsOfSize_mono hω₀_len)
-      hω₀_agree
-  refine ⟨α • ζ' + (ω₀' - μ • f'), fun k hk ↦ ?_, ?_⟩
-  · rw [Pi.add_apply, hω₀'.sub_smul hf' k hk]
-    simp [hω₀, hζ' k hk]
-  · set M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g⁻¹.val.val
-    set M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g'⁻¹.val.val
-    have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
-        r⁻¹.val • (M *ᵥ ω₀ - M' *ᵥ ω₀') -
-          (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
-      simp only [hω₀, mulVec_add, mulVec_sub, mulVec_smul]
-      module
-    have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (c + i + 3 + c) :=
-      smul_mem_vecsOfSize (neg_mem_ofSize hα_size) hζ_agree
-    have h_frame_term :
-        (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (c + (c + i + 3 + c + 1 + t) + 6 + c) :=
-      smul_mem_vecsOfSize hμ_size hf'_len
-    rw [h_terms]
-    exact mem_vecsOfSize_mono (sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀_agree)
-      (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term) h_frame_term))
+  have hω₀_agree : S.AgreesModulo r g g' a (c + i + 3 + c + 1 + t + 2 * c + 7) ω₀ :=
+    hω₀_agree_succ.of_succ hr_star hr_size hg' h_dual hω₀_orth (mem_vecsOfSize_mono hω₀_len)
+  have h_eq : ω₀ + α • ζ = ω := sub_add_cancel ω (α • ζ)
+  rw [← h_eq, show i + (t + (4 * c + 12)) = (c + i + 3 + c + 1 + t + 2 * c + 7) + 1 by ring]
+  exact hω₀_agree.add_smul hα_size hζ_agree
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries, r a self-adjoint unit of size 1 and j ≤ ϱ. For each a < j, let the
