@@ -459,7 +459,9 @@ lemma hasTwistParahoricType_levelSpace
       submatrix_one_embedding, det_one, map_one]
   have h_act : π (ofSplitPlace hw k.val) u.val =
       O.residueLevelChar ⟨Pi.mulSingle (.inr i) (reduceGL k), hk_mem⟩ • u.val :=
-    levelSpace_levelOf_apply u.property _ ⟨_, hk_mem⟩
+    -- `by exact` delays `u.property` until the representation, level and character of the lemma
+    -- are known; it is compared with the lemma's form of the level space faster then.
+    levelSpace_levelOf_apply (by exact u.property) _ ⟨_, hk_mem⟩
       (reduceFamily_ofSplitPlace (w := O.placeAt) (.inr i) k)
   rw [apply_ofSplitPlace_eq_formTranslation hπ, h_char] at h_act
   refine (congrArg Subtype.val h_act).trans ?_
