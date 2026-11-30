@@ -1,4 +1,27 @@
+module
+
+public import Mathlib.GroupTheory.Nilpotent
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import Mathlib.Algebra.AffineMonoid.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.RingTheory.DedekindDomain.Different
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.NumberTheory.Multiplicity
+import Mathlib.RingTheory.Ideal.Int
+import Mathlib.RingTheory.KrullDimension.PID
+import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import Lib.Adelic.Adeles.Basic
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
+import Lib.General.NumberTheory.FrobeniusOrbits
+public import TauCeti.Data.Nat.Prime.Basic
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
+import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
+import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
+import TauCeti.NumberTheory.NumberField.Quadratic.DecompositionLaw
 
 /-!
 # The imaginary quadratic field ℚ(√−d): characters, Frobenius and splitting of primes
@@ -8,8 +31,9 @@ realised inside `ℂ`, and the Dirichlet characters attached to it. Throughout, 
 Legendre symbol `(p / d)` of `p` modulo the prime `d`, and `New.QuadField.betaK d` is the algebraic
 integer `(1 + √-d) / 2`. A finite place of `K` (`New.FinPlace`) is a nonzero prime of its ring of
 integers. Below, `w` is a finite place that contains the rational prime `p`, and `w.q` is its
-absolute norm. For a prime `d ≡ 7 mod 8` the file determines the ring of integers and the different
-of `K`. For `d ≡ 3 mod 4` it shows how a rational prime `p` decomposes in `K`. It also proves two
+absolute norm. For `d ≡ 3 mod 4` the file describes the ideal decomposition of rational primes in
+`K` and, when `d` is prime, determines the ring of integers and the different. For a prime
+`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol. It also proves two
 consequences of lifting the exponent at `2` for integers, which do not involve `K`.
 
 ## Main definitions and results
@@ -20,7 +44,7 @@ consequences of lifting the exponent at `2` for integers, which do not involve `
   (the degree is `New.QuadField.finrank_eq_two`). For a prime `d ≡ 3` modulo `4` it embeds in any
   field of characteristic zero with a primitive `d`-th root of unity
   (`New.QuadField.embOfPrimitiveRoot`).
-* `New.QuadField.different_eq_span_and_adjoin_betaK`: for a prime `d ≡ 7` modulo `8`, the integers
+* `New.QuadField.different_eq_span_and_adjoin_betaK`: for a prime `d ≡ 3` modulo `4`, the integers
   of `K` are `ℤ[(1 + √-d) / 2]` and the different is `(√-d)`.
 * `New.FinPlace.q_eq_pow_inertiaDeg`, `New.FinPlace.inertiaDeg_dvd_iff_forall_pow_eq`: the norm of
   `w` is `p ^ f` with `f` the residue degree, and `f` is the order of Frobenius;
@@ -30,6 +54,8 @@ consequences of lifting the exponent at `2` for integers, which do not involve `
 * `New.QuadField.span_eq_or_exists_span_eq_mul`: `p` is inert in `K`, or it is the product of two
   places of degree one; `New.QuadField.prime_inert_or_eq_mul` also lists the places above `p`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -44,8 +70,6 @@ section QuadField
 open NumberField Complex Polynomial InfinitePlace Module IntermediateField AddChar
 
 namespace New
-
-instance (d : Nat.Primes) : Fact d.val.Prime := ⟨d.prop⟩
 
 section Characters
 
@@ -102,6 +126,7 @@ namespace QuadField
 @[simps! coe]
 def sqrtNegD : QuadField d := AdjoinSimple.gen ℚ (I * √d)
 
+/-- The square of `sqrtNegD d` equals `-d`. -/
 @[local simp]
 lemma sqrtNegD_sq : sqrtNegD d ^ 2 = -d := by
   ext
@@ -123,7 +148,7 @@ instance : NeZero d := ⟨by grind [Fact]⟩
 lemma minpoly_I_mul_sqrt : X ^ 2 - C (-d : ℚ) = minpoly ℚ (I * (√d : ℂ)) := by
   have h_irred : Irreducible (X ^ 2 - C (-d : ℚ)) := by
     -- `-d` is negative, hence not a square in `ℚ`
-    refine X_pow_sub_C_irreducible_of_prime Nat.prime_two fun b hb ↦ ?_
+    refine irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb ↦ ?_
     simpa [hb, NeZero.ne] using sq_nonneg b
   exact minpoly.eq_of_irreducible_of_monic h_irred (by simp [mul_pow, ← ofReal_pow]) (by monicity!)
 
@@ -156,15 +181,14 @@ open Subalgebra Int Algebra Ideal ZMod
 contains a primitive d-th root of unity, given by the quadratic Gauss sum. -/
 def embOfPrimitiveRoot (d : ℕ) {M : Type} [Field M] [CharZero M] {x : M} [h : Fact (d % 4 = 3)]
     [Fact d.Prime] (hx : IsPrimitiveRoot x d) : QuadField d →ₐ[ℚ] M :=
-  embOfSqrt d <| by
+  embOfSqrt d <|
     -- the square of the quadratic Gauss sum is `χ(-1) d`, and `χ(-1) = -1` as `d ≡ 3` mod `4`
     have h_neg_one : quadraticChar (ZMod d) (-1) = -1 := by
       simp [quadraticCharFun, exists_sq_eq_neg_one_iff, (Fact.out : d % 4 = 3)]
     have h_ne_one : (quadraticChar (ZMod d)).ringHomComp (castRingHom M) ≠ 1 :=
       MulChar.ne_one_iff.2 ⟨-1, by simp [h_neg_one, neg_eq_self]⟩
-    rw [gaussSum_sq h_ne_one ((quadraticChar_isQuadratic _).comp (castRingHom M))
-      (zmodChar_primitive_of_primitive_root d hx)]
-    simp [h_neg_one]
+    (gaussSum_sq h_ne_one ((quadraticChar_isQuadratic _).comp (castRingHom M))
+      (zmodChar_primitive_of_primitive_root d hx)).trans (by simp [h_neg_one])
 
 /-- For `d ≡ 3 mod 4`, `4` divides `d + 1`. -/
 @[simp]
@@ -178,6 +202,7 @@ instance : IsCMField (QuadField d) := .ofCMExtension ℚ _
 lemma coe_star_eq_conj (y : QuadField d) : ((star y : QuadField d) : ℂ) = starRingEnd ℂ (y : ℂ) :=
   map_star_complex (QuadField d).val y
 
+/-- Complex conjugation negates `sqrtNegD d`. -/
 @[simp]
 lemma star_sqrtNegD : star (sqrtNegD d) = -sqrtNegD d := by
   ext
@@ -185,9 +210,9 @@ lemma star_sqrtNegD : star (sqrtNegD d) = -sqrtNegD d := by
 
 /-- For d ≡ 3 mod 4, the absolute value of the norm of x ∈ K ⊂ ℂ is |x|², as K has a single,
 complex, infinite place. -/
-lemma abs_norm_eq_norm_sq (x : QuadField d) : |(Algebra.norm ℚ x : ℝ)| = ‖(x : ℂ)‖ ^ 2 := by
-  simpa [show (default : InfinitePlace (QuadField d)) x = ‖x.val‖ from rfl] using
-    (prod_eq_abs_norm x).symm
+lemma abs_norm_eq_norm_sq (x : QuadField d) : |(Algebra.norm ℚ x : ℝ)| = ‖(x : ℂ)‖ ^ 2 :=
+  TauCeti.NumberField.abs_norm_eq_norm_sq_of_finrank_eq_two (finrank_eq_two d)
+    (val (QuadField d)).toRingHom x
 
 /-- For `d ≡ 3 mod 4`, the absolute norm of the ideal generated by an integer `y` of `K = ℚ(√-d)`
 is `y * ȳ`, where `star y = ȳ` is the complex conjugate of `y`. -/
@@ -215,6 +240,7 @@ def betaK : 𝓞 (QuadField d) where
 @[simp]
 lemma coe_betaK : (betaK d : QuadField d) = (1 + sqrtNegD d) / 2 := rfl
 
+/-- Complex conjugation acts on `betaK d` by `1 - betaK d`. -/
 @[simp]
 lemma star_betaK : star (betaK d) = 1 - betaK d := by
   suffices (1 + -sqrtNegD d) / 2 = 1 - (1 + sqrtNegD d) / 2 by simpa [RingOfIntegers.ext_iff]
@@ -234,10 +260,10 @@ abbrev sqrtNegDInt : 𝓞 (QuadField d) := 2 * betaK d - 1
 /-- For `d ≡ 3 mod 4`, the square of the algebraic integer `√-d = 2 * betaK d - 1` is `-d`. -/
 lemma sqrtNegDInt_sq : sqrtNegDInt d ^ 2 = -d := by simp [two_mul, RingOfIntegers.ext_iff]
 
-/-- For a prime `d ≡ 7` modulo `8`, the different ideal of the ring of integers of `K = ℚ(√-d)`
+/-- For a prime `d ≡ 3` modulo `4`, the different ideal of the ring of integers of `K = ℚ(√-d)`
 over `ℤ` is generated by `sqrtNegDInt d = 2 * betaK d - 1 = √-d`, and the subring `ℤ[betaK d]` is
 the whole ring of integers of `K`, where `betaK d = (1 + √-d) / 2`. -/
-lemma different_eq_span_and_adjoin_betaK [PrimeSevenModEight d] :
+lemma different_eq_span_and_adjoin_betaK [Fact d.Prime] :
     differentIdeal ℤ (𝓞 (QuadField d)) = span {sqrtNegDInt d} ∧ ℤ[betaK d] = ⊤ := by
   -- `betaK d` is not rational (twice it has imaginary part `√d`), and `K` has degree `2`.
   have adjoin_eq_top : ℚ[(betaK d : QuadField d)] = ⊤ := by
@@ -261,6 +287,13 @@ lemma different_eq_span_and_adjoin_betaK [PrimeSevenModEight d] :
     (dvd_differentIdeal_of_mem_sq h_mem)
 
 end QuadField
+
+/-- The complex number ω = (1 + i√d)/2. -/
+def quadGen (d : ℕ) : ℂ := (1 + I * √d) / 2
+
+/-- The image in ℂ of the ring of integers of K = ℚ(i√d), as a subring of ℂ. -/
+def quadInt (d : ℕ) : Subring ℂ :=
+  ((algebraMap (QuadField d) ℂ).comp (algebraMap (𝓞 (QuadField d)) (QuadField d))).range
 
 end New
 
@@ -292,18 +325,24 @@ lemma exists_natCast_mem : ∃ w : FinPlace F, (p : 𝓞 F) ∈ w.asIdeal := by
 variable {F p} (w : FinPlace F)
 
 lemma charP_quotient (hw : (p : 𝓞 F) ∈ w.asIdeal) : CharP (𝓞 F ⧸ w.asIdeal) p :=
-  (CharP.charP_iff_prime_eq_zero hp.1).2 (eq_zero_iff_mem.2 hw)
+  (CharP.charP_iff_prime_eq_zero hp.out).2 (eq_zero_iff_mem.2 hw)
 
 protected lemma natCast_mem_iff_dvd (hw : (p : 𝓞 F) ∈ w.asIdeal) {n : ℕ} :
     (n : 𝓞 F) ∈ w.asIdeal ↔ p ∣ n := by
   rw [← (w.charP_quotient hw).cast_eq_zero_iff, ← map_natCast (Ideal.Quotient.mk _),
     eq_zero_iff_mem]
 
+/-- A finite place containing a rational prime `p` contains a rational prime `q` if and only if
+`p = q`. -/
+protected lemma natCast_prime_mem_iff_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) {q : ℕ}
+    [hq : Fact q.Prime] : (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
+  (w.natCast_mem_iff_dvd hw).trans (Nat.prime_dvd_prime_iff_eq hp.out hq.out)
+
 /-- If the finite place `w` lies above the prime `p`, its absolute norm `w.q` is `p ^ f`, where
 `f = w.asIdeal.inertiaDeg ℤ` is the residue degree of `w`. -/
 lemma q_eq_pow_inertiaDeg (hw : (p : 𝓞 F) ∈ w.asIdeal) : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
   have : w.asIdeal.LiesOver (span {(p : ℤ)}) :=
-    (liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hp.1)).2 (by simpa using hw)
+    (liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hw)
   exact (pow_inertiaDeg p w.asIdeal).symm
 
 /-- The residue degree is the order of Frobenius: if the finite place `w` lies above the prime `p`,
@@ -317,12 +356,9 @@ lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : �
   have h_norm : w.q = p ^ Module.finrank (ZMod p) (𝓞 F ⧸ w.asIdeal) := by
     rw [pow_finrank_eq_natCard p, FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   have h_degree : w.asIdeal.inertiaDeg ℤ = Module.finrank (ZMod p) (𝓞 F ⧸ w.asIdeal) :=
-    Nat.pow_right_injective hp.1.two_le ((w.q_eq_pow_inertiaDeg hw).symm.trans h_norm)
-  calc
-    w.asIdeal.inertiaDeg ℤ ∣ n ↔ frobeniusAlgHom (ZMod p) (𝓞 F ⧸ w.asIdeal) ^ n = 1 := by
-      rw [h_degree, ← orderOf_frobeniusAlgHom, orderOf_dvd_iff_pow_eq_one]
-    _ ↔ ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x := by
-      simp [AlgHom.ext_iff, mk_surjective.forall, coe_frobeniusAlgHom]
+    Nat.pow_right_injective hp.out.two_le ((w.q_eq_pow_inertiaDeg hw).symm.trans h_norm)
+  rw [h_degree, finrank_dvd_iff_forall_pow_card_eq (ZMod p) (𝓞 F ⧸ w.asIdeal) n]
+  simp [mk_surjective.forall]
 
 /-- If the finite place `w` lies above the prime `p`, there is an `f` such that the absolute norm
 `w.q` is `p ^ f` and `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when `f ∣ n`. This `f` is
@@ -375,18 +411,12 @@ lemma chiK_two {d : ℕ} [PrimeSevenModEight d] : chiK d 2 = 1 := by
 characteristic `p`, `x ^ (p - 1)` is the image in `R` of the Legendre symbol `(p / d)`. -/
 lemma chiK_eq_pow_of_sq_eq_neg (hp_ne_two : p ≠ 2) {x : R} (hx : x ^ 2 = -d) :
     chiK d p = x ^ (p - 1) := by
-  -- Quadratic reciprocity and Euler's criterion give `(-d) ^ (p / 2)`, which is `x ^ (p - 1)`.
-  have hd_half : Odd (d / 2) := by grind [PrimeSevenModEight]
-  have hp_half : p - 1 = 2 * (p / 2) := by grind [hp.1.odd_of_ne_two hp_ne_two]
-  -- The sign `(-1) ^ (p / 2 * (d / 2))` is `(-1) ^ (p / 2)` because `d / 2` is odd.
-  have h_recip : chiK d p = (-1) ^ (p / 2) * legendreSym p d := by
-    simp [chiK_eq_legendreSym,
-      quadratic_reciprocity' hp_ne_two (show d ≠ 2 by grind [PrimeSevenModEight]),
-      neg_one_pow_eq_ite, Nat.even_mul, Nat.not_even_iff_odd.2 hd_half]
-  have h_euler : (legendreSym p d : R) = d ^ (p / 2) := by
-    simpa using congr_arg (castHom (dvd_refl p) R) (eq_pow p d)
-  rw [hp_half, pow_mul, hx, neg_pow (d : R)]
-  simp [h_recip, h_euler]
+  have hp_half : p - 1 = 2 * (p / 2) := by grind [hp.out.odd_of_ne_two hp_ne_two]
+  have h_recip := TauCeti.Multiquadratic.legendreSym_oddPrimeDiscriminant_eq_legendreSym
+    (p := d) (q := p) (by grind [PrimeSevenModEight]) hp_ne_two
+  rw [TauCeti.Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three Fact.out] at h_recip
+  rw [hp_half, pow_mul, hx, chiK_eq_legendreSym, ← h_recip]
+  simpa using congr_arg (castHom (dvd_refl p) R) (eq_pow p (-(d : ℤ)))
 
 /-- For a prime `d ≡ 7 mod 8`, an odd prime `p` and a ring map `φ` from the integers of `ℚ(√-d)`
 to a ring of characteristic `p`, the `n`-th power of Frobenius sends `φ (betaK d)` to the `x` with
@@ -396,17 +426,11 @@ lemma eq_map_betaK_pow_iff (hp_ne_two : p ≠ 2) (φ : 𝓞 (QuadField d) →+* 
     x = φ (betaK d) ^ p ^ n ↔ 2 * x - 1 = chiK d p ^ n * φ (sqrtNegDInt d) := by
   -- Frobenius multiplies the square root `φ (sqrtNegDInt d)` of `-d` by `chiK d p`.
   have h_frob : φ (sqrtNegDInt d) ^ p = chiK d p * φ (sqrtNegDInt d) := by
-    rw [chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ), pow_sub_one_mul hp.1.ne_zero]
+    rw [chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ), pow_sub_one_mul hp.out.ne_zero]
   have h_iter : φ (sqrtNegDInt d) ^ p ^ n = chiK d p ^ n * φ (sqrtNegDInt d) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      calc
-        φ (sqrtNegDInt d) ^ p ^ (n + 1)
-        _ = (chiK d p ^ n * φ (sqrtNegDInt d) : R) ^ p := by rw [pow_succ, pow_mul, ih]
-        _ = frobenius R p (chiK d p ^ n) * φ (sqrtNegDInt d) ^ p := by rw [mul_pow, frobenius_def]
-        _ = chiK d p ^ (n + 1) * φ (sqrtNegDInt d) := by
-          rw [map_pow, map_intCast, h_frob, ← mul_assoc, ← pow_succ]
+    have h_comm : Function.Commute (· ^ p) ((chiK d p : R) * ·) := fun y ↦ by
+      simp [← frobenius_def]
+    simpa [pow_iterate, mul_left_iterate] using h_comm.iterate_eq_of_map_eq n h_frob
   -- Frobenius is a ring map, and `2` is a unit as `p` is odd.
   have h_add : φ (sqrtNegDInt d) ^ p ^ n = 2 * φ (betaK d) ^ p ^ n - 1 := by
     simp [← iterateFrobenius_def, map_ofNat]
@@ -443,7 +467,7 @@ lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ} (ho : 0 < o)
   have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
     (intCast_eq_intCast_iff_dvd_sub 1 (q ^ (o * 2)) (2 ^ (s + 1))).1 (by simp [h_pow, pow_mul])
   have h_odd : Odd q := by
-    simpa [coe_int_isUnit_iff_isCoprime, IsCoprime.pow_left_iff] using
+    simpa [isUnit_intCast_iff_isCoprime, IsCoprime.pow_left_iff] using
       IsUnit.of_pow_eq_one h_pow ho.ne'
   have lte {e : ℤ} (he : e ^ (o * 2) = 1) (h_four : 4 ∣ q - e) : 2 ^ s ∣ (q - e) * o := by
     have h_lte : emultiplicity 2 (q ^ (o * 2) - e ^ (o * 2)) =
@@ -493,56 +517,6 @@ namespace New.QuadField
 
 variable {d p : ℕ} [Fact (d % 4 = 3)] [hp : Fact p.Prime] (w : FinPlace (QuadField d))
 
-/-- Let `d` be a prime `≡ 7 mod 8` and `w` a prime of `K = ℚ(√-d)` above the rational prime `p`.
-Then the absolute norm `w.q` of `w` is `p` if and only if the Legendre symbol
-`chiK d p = (p / d)` is not `-1`. -/
-lemma q_eq_iff_chiK_ne_neg_one (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) [PrimeSevenModEight d] :
-    w.q = p ↔ chiK d p ≠ -1 := by
-  have char_p : CharP (𝓞 (QuadField d) ⧸ w.asIdeal) p := w.charP_quotient hw
-  set π : 𝓞 (QuadField d) →+* 𝓞 (QuadField d) ⧸ w.asIdeal := Ideal.Quotient.mk w.asIdeal
-  -- `w.q = p ^ f`, and the residue degree `f` is the order of Frobenius on the residue field.
-  have q_iff_frob : w.q = p ↔ ∀ x : 𝓞 (QuadField d), π x ^ p ^ 1 = π x := by
-    rw [w.q_eq_pow_inertiaDeg hw, ← w.inertiaDeg_dvd_iff_forall_pow_eq hw 1]
-    simp [hp.1.pow_eq_iff]
-  -- Frobenius is a ring map and `betaK d` generates the ring of integers.
-  have frob_iff :
-      (∀ x : 𝓞 (QuadField d), π x ^ p ^ 1 = π x) ↔ π (betaK d) ^ p ^ 1 = π (betaK d) := by
-    refine ⟨fun h_all ↦ h_all (betaK d), fun h_gen x ↦ ?_⟩
-    have hx : x ∈ Algebra.adjoin ℤ {betaK d} := by
-      simp [(different_eq_span_and_adjoin_betaK d).right]
-    induction hx using Algebra.adjoin_induction with
-    | mem y hy => rwa [Set.mem_singleton_iff.1 hy]
-    | algebraMap r => simp [← frobenius_def]
-    | add a b _ _ ha hb => rw [map_add, add_pow_char_pow, ha, hb]
-    | mul a b _ _ ha hb => rw [map_mul, mul_pow, ha, hb]
-  rw [q_iff_frob, frob_iff]
-  obtain rfl | hp2 := eq_or_ne p 2
-  · -- Both sides hold: `betaK d * (1 - betaK d) = (d + 1) / 4` is even, and `2` is a square mod
-    -- `d`.
-    have h_prod : π (betaK d) * (1 - π (betaK d)) = 0 := by
-      rw [← map_one π, ← map_sub, ← map_mul, betaK_mul_one_sub, map_natCast,
-        CharP.cast_eq_zero_iff _ 2]
-      grind [PrimeSevenModEight]
-    have h_fixed : π (betaK d) ^ 2 = π (betaK d) := by linear_combination -h_prod
-    simp [h_fixed, chiK_two]
-  · -- Frobenius multiplies `2 * betaK d - 1 = √-d` by the Legendre symbol, so it fixes `betaK d`
-    -- iff the symbol is `1` in the residue field or `-d` vanishes there, that is `p = d`.
-    have h_sqrt : 2 * π (betaK d) - 1 = π (sqrtNegDInt d) := by simp [map_ofNat]
-    have h_fixed : π (betaK d) ^ p ^ 1 = π (betaK d) ↔
-        (chiK d p : _ ⧸ w.asIdeal) = 1 ∨ π (sqrtNegDInt d) = 0 := by
-      rw [eq_comm, eq_map_betaK_pow_iff hp2 π, h_sqrt, eq_comm, mul_left_eq_self₀, pow_one]
-    have h_ramified : π (sqrtNegDInt d) = 0 ↔ p = d := by
-      rw [← sq_eq_zero_iff, map_sqrtNegDInt_sq π, neg_eq_zero, CharP.cast_eq_zero_iff _ p,
-        Nat.prime_dvd_prime_iff_eq hp.1 Fact.out]
-    have h_neg : (-1 : 𝓞 (QuadField d) ⧸ w.asIdeal) ≠ 1 :=
-      Ring.neg_one_ne_one_of_char_ne_two (by rwa [ringChar.eq _ p])
-    rw [h_fixed, h_ramified]
-    obtain ⟨h_eq, h_symbol⟩ | ⟨h_ne, h_symbol | h_symbol⟩ := chiK_cases d p
-    · rw [h_symbol]
-      simp [h_eq]
-    · simp [h_symbol]
-    · simp [h_ne, h_symbol, h_neg]
-
 /-- Let `d ≡ 3 mod 4` and let `w` be a place of `K = ℚ(√-d)` over the prime `p`. Write `u.q` for
 the absolute norm of a place `u`. Either `p` is inert, that is, `(p) = w` and `w` has norm `p ^ 2`,
 or `(p) = w J` for a place `J`, and `w` and `J` both have norm `p` (here `J = w` is allowed: the
@@ -560,11 +534,48 @@ lemma span_eq_or_exists_span_eq_mul (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal
     exact .inl ⟨by simpa using hJ, by simpa using norm_mul⟩
   · -- Both norms are `p`, so `J` is prime.
     obtain ⟨norm_w, norm_J⟩ : absNorm w.asIdeal = p ∧ absNorm J = p := by
-      simpa [hJ_top, hp.1.mul_eq_prime_sq_iff, w.isPrime.ne_top] using norm_mul
+      simpa [hJ_top, hp.out.mul_eq_prime_sq_iff, w.isPrime.ne_top] using norm_mul
     have norm_irreducible : Irreducible (absNorm J) := by
-      simpa [norm_J, Nat.irreducible_iff_prime, Nat.prime_iff] using hp.1
+      simpa [norm_J, Nat.irreducible_iff_prime, Nat.prime_iff] using hp.out
     have J_prime : Prime J := (irreducible_of_irreducible_absNorm norm_irreducible).prime
     exact .inr ⟨ofPrime J_prime, hJ, norm_w, norm_J⟩
+
+open TauCeti.Multiquadratic in
+/-- Let `d` be a prime `≡ 7 mod 8` and `w` a prime of `K = ℚ(√-d)` above the rational prime `p`.
+Then the absolute norm `w.q` of `w` is `p` if and only if the Legendre symbol
+`chiK d p = (p / d)` is not `-1`. -/
+lemma q_eq_iff_chiK_ne_neg_one (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) [PrimeSevenModEight d] :
+    w.q = p ↔ chiK d p ≠ -1 := by
+  have hd_odd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [PrimeSevenModEight])
+  have hD : NumberField.discr (QuadField d) = oddPrimeDiscriminant d := by
+    refine discr_adjoin_singleton_eq_primeDiscriminant
+      (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hd_odd)
+      (x := Complex.I * (Real.sqrt d : ℂ)) ?_
+    rw [primeDiscriminantRadicand_oddPrimeDiscriminant hd_odd,
+      oddPrimeDiscriminant_of_mod_four_eq_three Fact.out]
+    simp [mul_pow, ← Complex.ofReal_pow]
+  have hchar (D : ℤ) (hfund : Int.IsFundamentalDiscr D) (h : D = oddPrimeDiscriminant d) :
+      fundamentalDiscriminantChar D hfund p = chiK d p := by
+    subst D
+    simpa only [Int.cast_natCast, chiK_eq_legendreSym] using
+      fundamentalDiscriminantChar_oddPrimeDiscriminant hd_odd (p : ℤ)
+  -- TauCeti identifies the inert primes with those for which the character is -1.
+  have hinert := fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (finrank_eq_two d) p
+  rw [hchar _ _ hD] at hinert
+  rw [ne_eq, hinert]
+  rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨_, _, hq, _⟩
+  · simp [hq, hp.out.pow_eq_iff, h_span, w.isPrime]
+  · refine iff_of_true hq fun hprime ↦ ?_
+    have hmax : (span {(p : 𝓞 (QuadField d))}).IsMaximal :=
+      hprime.isMaximal (by simp [hp.out.ne_zero])
+    have h_eq := hmax.eq_of_le w.isPrime.ne_top (by simpa using hw)
+    have h_norm : (span {(p : 𝓞 (QuadField d))}).absNorm = p ^ 2 := by
+      rw [pow_two]
+      exact_mod_cast absNorm_span_eq_mul_star d p
+    change w.asIdeal.absNorm = p at hq
+    rw [← h_eq, h_norm] at hq
+    have := hp.out.one_lt
+    nlinarith
 
 /-- Let `d ≡ 3 mod 4` and let `w` be a place of `K = ℚ(√-d)` over the prime `p`. Write `u.q` for
 the absolute norm of a place `u`. There is a place `J` such that

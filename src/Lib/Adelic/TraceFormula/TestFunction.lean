@@ -1,6 +1,10 @@
-import Lib.Adelic.Adeles.LocalFactors
-import Lib.General.LinearAlgebra.IdempotentRadical
-import Lib.Weil.Unramified.HeckeGL
+module
+
+import Mathlib.RingTheory.Valuation.LocalSubring
+public import Mathlib.Topology.LocallyConstant.Algebra -- shake: keep (needed public by an exposed definition)
+public import Lib.Adelic.Adeles.LocalFactors
+public import Lib.General.LinearAlgebra.IdempotentRadical
+public import Lib.Weil.Unramified.HeckeGL
 
 /-!
 # Test functions and the two local conditions of the comparison of traces
@@ -23,6 +27,8 @@ Notions from other files:
 
 Known; see `Lib.Adelic.TraceFormula.TraceComparison` for sources.
 -/
+
+@[expose] public section
 
 open NumberField Polynomial Matrix Finset IsLocalRing Multiplicative
 
@@ -89,12 +95,25 @@ lemma convIndicator_single_mul {K : Subgroup G} (hK_open : IsOpen (K : Set G))
       c * (convIndicator hK_open hK_compact a : G → ℂ) (b⁻¹ * x) := by
   simp [convIndicator]
 
+open MonoidAlgebra in
+/-- Convolution of the lift of `a` by `f` with `1_K` vanishes at `x` if no coset
+`f y K` for `y` in the support of `a` contains `x`. -/
+lemma convIndicator_mapDomain_eq_zero {H : Type*} {K : Subgroup G}
+    (hK_open : IsOpen (K : Set G)) (hK_compact : IsCompact (K : Set G))
+    {f : H → G} (a : MonoidAlgebra ℂ H) {x : G}
+    (h : ∀ y ∈ a.coeff.support, (f y)⁻¹ * x ∉ K) :
+    (convIndicator hK_open hK_compact (mapDomain f a)).val x = 0 := by
+  classical
+  rw [← sum_coeff_single a, mapDomain_sum]
+  simp only [Finsupp.sum, map_sum, Submodule.coe_sum, Finset.sum_apply]
+  exact Finset.sum_eq_zero fun y hy ↦ by simp [convIndicator_single, h y hy]
+
 /-- The representation of `G × G` on test functions by translation is smooth: each test function is
 fixed by all translations near the identity. -/
-instance [WeaklyLocallyCompactSpace G] : IsSmoothRep (TestFunction.translate (G := G)) := by
+instance : IsSmoothRep (TestFunction.translate (G := G)) := by
   refine ⟨fun f : TestFunction G ↦ ?_⟩
-  have h_const : IsLocallyConstant fun (g : G × G) (x : G) ↦ f.1 (g.1⁻¹ * x * g.2) :=
-    schwartzBruhat.isLocallyConstant_curry f.2 (fun (g : G × G) (x : G) ↦ g.1⁻¹ * x * g.2)
+  have h_const : IsLocallyConstant fun (g : G × G) (x : G) ↦ f.val (g.1⁻¹ * x * g.2) :=
+    schwartzBruhat.isLocallyConstant_curry f.property (fun (g : G × G) (x : G) ↦ g.1⁻¹ * x * g.2)
       (fun (g : G × G) (x : G) ↦ g.1 * (x * g.2⁻¹)) (fun g x ↦ by group)
   filter_upwards [h_const.eventually_eq 1] with g hg
   ext x
@@ -137,7 +156,7 @@ def IsCuspidalAt (hw : w.IsSplit) (φ : TestFunction (Gf E n)) : Prop :=
     (lift : Matrix n n (ResField w) → localIntGL n w),
     (∀ Z : Matrix n n (ResField w),
       reduceGL (lift Z) = radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z) * t) →
-    ∀ g : Gf E n, ∑ᶠ Z : Matrix n n (ResField w), φ.1 (g * ofSplitPlace hw (lift Z)) = 0
+    ∀ g : Gf E n, ∑ᶠ Z : Matrix n n (ResField w), φ.val (g * ofSplitPlace hw (lift Z)) = 0
 
 omit [IsCMField E] in
 /-- Let `T` be a set of coordinates. Every element `1 + ε Z (1 - ε)` (`radicalHom`, with `ε` the
@@ -184,7 +203,7 @@ lemma IsCuspidalAt.exists_sum_translate_eq_zero {hw : w.IsSplit} {φ : TestFunct
         ⟨k, hk⟩ := by
     rw [← hY Z]
     exact reduceGL.map_mul _ _
-  have h_sum : ∑ᶠ Z : Matrix n n (ResField w), φ.1 (g * ofSplitPlace hw (lift Z)) = 0 :=
+  have h_sum : ∑ᶠ Z : Matrix n n (ResField w), φ.val (g * ofSplitPlace hw (lift Z)) = 0 :=
     hφ T hT_empty hT_univ _ lift h_lift g
   simpa [lift, finsum_eq_sum_of_fintype] using h_sum
 
@@ -206,14 +225,9 @@ lemma IsCuspidalAt.convIndicator_mul {hw : w.IsSplit} {K : Subgroup (Gf E n)}
     simp [convIndicator_single_mul, ← mul_assoc, ← mul_finsum,
       ha T hT_empty hT_univ t lift h_lift (x⁻¹ * g)]
 
-/-- The matrix `g` has entries in `O_w`, and `0` is a simple root of its characteristic polynomial
-modulo `w`. -/
-def HasSimpleZero (g : GL n (LocField w)) : Prop :=
-  (∀ i j : n, Valued.v (g i j) ≤ 1) ∧ (g.1.map residueOrZero).charpoly.rootMultiplicity 0 = 1
-
 /-- If a monic polynomial over an integrally closed domain is a `j`-th power over the fraction
 field, with `j ≠ 0`, then it is the `j`-th power of a polynomial over the domain. -/
-lemma exists_eq_pow_of_monic_of_map_eq_pow {R K : Type} [CommRing R] [IsDomain R]
+lemma exists_eq_pow_of_monic_of_map_eq_pow {R K : Type} [CommRing R]
     [IsIntegrallyClosed R] [Field K] [Algebra R K] [IsFractionRing R K] {p : R[X]}
     (hp : p.Monic) {Q : K[X]} {j : ℕ} (hj : j ≠ 0) (h_map : p.map (algebraMap R K) = Q ^ j) :
     ∃ P : R[X], p = P ^ j := by
@@ -225,27 +239,37 @@ lemma exists_eq_pow_of_monic_of_map_eq_pow {R K : Type} [CommRing R] [IsDomain R
   refine ⟨P, Polynomial.map_injective _ (IsFractionRing.injective R K) ?_⟩
   rw [h_map, ← hP, mul_pow, ← C_pow, h_lead, C_1, mul_one, Polynomial.map_pow]
 
+/-- If a monic polynomial is a positive power over the fraction field, the exponent divides
+each root multiplicity after mapping the polynomial's coefficients to a field. -/
+lemma dvd_rootMultiplicity_map_of_monic_map_eq_pow {R K S : Type} [CommRing R]
+    [IsIntegrallyClosed R] [Field K] [Algebra R K] [IsFractionRing R K] [Field S]
+    {p : R[X]} (hp : p.Monic) {Q : K[X]} {j : ℕ} (hj : j ≠ 0)
+    (h_map : p.map (algebraMap R K) = Q ^ j) (f : R →+* S) (x : S) :
+    j ∣ (p.map f).rootMultiplicity x := by
+  classical
+  obtain ⟨P, hP⟩ := exists_eq_pow_of_monic_of_map_eq_pow hp hj h_map
+  exact ⟨(P.map f).roots.count x, by
+    rw [← count_roots, hP, Polynomial.map_pow, roots_pow, Multiset.count_nsmul]⟩
+
 omit [IsCMField E] in
 /-- If the matrix `g` has entries in `O_w` and `0` is a simple root of its characteristic polynomial
 modulo `w` (`HasSimpleZero g`), then the characteristic polynomial of `g` over `E_w` itself is no
 `j`-th power for `j > 1`. -/
 lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero g)
-    (Q : (LocField w)[X]) {j : ℕ} (hj : 1 < j) : g.1.charpoly ≠ Q ^ j := by
+    (Q : (LocField w)[X]) {j : ℕ} (hj : 1 < j) : g.val.charpoly ≠ Q ^ j := by
   classical
   intro h_pow
   obtain ⟨h_int, h_simple⟩ : (∀ a b : n, Valued.v (g a b) ≤ 1) ∧
-      (g.1.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
+      (g.val.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
   let M : Matrix n n (LocInt w) := of fun a b : n ↦ ⟨g a b, h_int a b⟩
-  have h_red : g.1.map residueOrZero = M.map (residue (LocInt w)) :=
+  have h_red : g.val.map residueOrZero = M.map (residue (LocInt w)) :=
     Matrix.ext fun a b : n ↦ residueOrZero_coe (M a b)
   have h_map : M.charpoly.map (algebraMap (LocInt w) (LocField w)) = Q ^ j := by
-    rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.1 from rfl, h_pow]
-  obtain ⟨P, h_pow_int⟩ : ∃ P : (LocInt w)[X], M.charpoly = P ^ j :=
-    exists_eq_pow_of_monic_of_map_eq_pow M.charpoly_monic (by omega) h_map
-  -- Modulo `w` every root of `P ^ j` has multiplicity divisible by `j`.
-  have h_count : j * (P.map (residue (LocInt w))).roots.count 0 = 1 := by
-    rw [← Multiset.count_nsmul, ← roots_pow, ← Polynomial.map_pow, ← h_pow_int, count_roots,
-      ← charpoly_map, ← h_red, h_simple]
-  exact hj.ne' (Nat.eq_one_of_mul_eq_one_right h_count)
+    rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.val from rfl, h_pow]
+  have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by
+    rw [← charpoly_map, ← h_red, h_simple]
+  have h_dvd := dvd_rootMultiplicity_map_of_monic_map_eq_pow M.charpoly_monic
+    (by omega) h_map (residue (LocInt w)) 0
+  exact hj.ne' (Nat.dvd_one.1 (h_multiplicity ▸ h_dvd))
 
 end New

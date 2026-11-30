@@ -1,5 +1,10 @@
-import Lib.SiegelWeil.Formula.LagrangianZeroTerms
-import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
+module
+
+import Mathlib.Topology.Algebra.Group.Units
+public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
+public import Lib.Adelic.Witt.WittTheorem
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Unitary.WeakApproximation
 
 /-!
 # Strong approximation and constancy of automorphic functions in equal rank
@@ -45,8 +50,10 @@ of the parabolic subgroup fixing the isotropic line, then the values of `D` on t
 
 Source: M. Kneser, Starke Approximation in algebraischen Gruppen I, J. reine angew. Math. 218
 (1965); G. Shimura, Arithmetic of unitary groups, Ann. of Math. 79 (1964); survey A. Rapinchuk, MSRI
-Publ. 61 (2013).
+Publ. 61 (2014).
 -/
+
+@[expose] public section
 
 section EqualRankConstant
 
@@ -71,7 +78,7 @@ lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
         = D g := by
   -- A product of three radical points has such a Levi component.
   let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J hJ v σ hσ
-  let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.1 * (replicateCol Unit v).map toAdele
+  let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
   have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
     ext1
     simp [hσ, ← stdForm_vecAtPoint]; rfl
@@ -79,28 +86,37 @@ lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
   let M (x : E) : G E s := H.symm.radicalElement (toAdele x • c)
     (toAdele (-j * x * (j * σ + 1)) • 1)
   let u : G E s := M σ⁻¹ * H.radicalElement 0 1 * M j
-  -- The product `u` keeps the isotropic line, acting on it by `-j * σ`.
-  have h_line : H.ActsOnFrame u (toAdele (-j * σ : E) • 1) := by
-    simp [u, M, radicalElement, hc, Matrix.mul_assoc, smul_smul, Matrix.mul_add, Matrix.add_mul,
-      Matrix.mul_sub, Matrix.sub_mul]
-    -- Compare coefficients; each is the image of an identity in `E`. The context is cleared
-    -- because the local facts slow the automation down.
-    clear * -
-    match_scalars
-    all_goals
-      simp only [← map_mul, ← map_add, ← map_neg, ← map_sub, ← map_one toAdele]
-      grind [σ.ne_zero, star_eq_zero]
-  -- So it is a point of the radical of `H` times `H.levi (t, x)`, with `x` its `W₀`-block.
-  obtain ⟨c', z', t, x, h_eq, -, hx⟩ := H.exists_eq_radicalElement_mul_levi h_line
   have h_reflection : (W₀.ratEmbed ρ).adeleMatrix = 1 - toAdele (σ : E)⁻¹ •
     (c * (cᴴ * stdForm E s₀)) := by
     simp [c, ρ, quasiReflection, Matrix.map_sub, map_smul', vecMulVec_eq Unit, W₀.map_J,
       replicateRow_vecMul, adeleMatrix_ratEmbed, Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul]
-  -- That block is the quasi-reflection.
-  have h_block : H.iCoord * (u.adeleMatrix * H.iAdelic) = (W₀.ratEmbed ρ).adeleMatrix := by
-    simp [h_reflection, u, M, radicalElement, hc, Matrix.mul_assoc, smul_smul, Matrix.mul_add,
-      Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul]
-    match_scalars <;> grind
+  -- The same expansion computes the action of `u` on the isotropic line and its `W₀` block.
+  have h_coordinates : H.ActsOnFrame u (toAdele (-j * σ : E) • 1) ∧
+      H.iCoord * (u.adeleMatrix * H.iAdelic) = (W₀.ratEmbed ρ).adeleMatrix := by
+    -- Associating to the right applies each radical factor to a column in turn.
+    constructor <;> simp only [ActsOnFrame, u, adeleMatrix_mul, Matrix.mul_assoc]
+    all_goals simp only [radicalElement, symm_iAdelic, Matrix.mul_smul, symm_lCoord, smul_mul,
+      Matrix.mul_assoc, symm_kAdelic, conjTranspose_smul, star_toAdele, symm_iCoord, neg_mul,
+      map_neg, map_mul, map_add, map_one, neg_smul, conjTranspose_neg, star_mul', star_j, star_add,
+      star_one, conjTranspose_one, neg_neg, smul_add, smul_neg, smul_smul, hc, Matrix.mul_add,
+      Matrix.mul_neg, Matrix.mul_one, Matrix.add_mul, Matrix.neg_mul, star_inv₀,
+      adeleMatrix_ofMatrix, Matrix.mul_zero, Matrix.zero_mul, sub_zero, conjTranspose_zero,
+      add_zero, mul_neg, Matrix.sub_mul, Matrix.one_mul, kCoord_mul_kAdelic, iCoord_mul_kAdelic,
+      smul_zero, neg_zero, Matrix.mul_sub, lCoord_mul_kAdelic, lCoord_mul_iAdelic_mul,
+      lCoord_mul_lAdelic, kCoord_mul_iAdelic_mul, iCoord_mul_iAdelic_mul, kCoord_mul_lAdelic,
+      iCoord_mul_lAdelic, kCoord_mul_iAdelic, iCoord_mul_iAdelic, mul_one, lCoord_mul_iAdelic,
+      lCoord_mul_lAdelic_mul, kCoord_mul_lAdelic_mul, iCoord_mul_lAdelic_mul, mul_zero,
+      kCoord_mul_kAdelic_mul, iCoord_mul_kAdelic_mul, zero_sub, neg_add_rev, h_reflection, M]
+    -- Compare coefficients in `E`, clearing the local facts that slow the automation down.
+    all_goals
+      clear * -
+      match_scalars
+    all_goals simp only [← map_mul, ← map_add, ← map_neg, ← map_sub, ← map_one toAdele,
+      (toAdele (E := E)).injective.eq_iff, map_eq_zero_iff _ (toAdele (E := E)).injective]
+    all_goals grind [σ.ne_zero, star_eq_zero]
+  -- The line gives the radical–Levi factorisation. The block identifies the Levi component.
+  obtain ⟨h_line, h_block⟩ := h_coordinates
+  obtain ⟨c', z', t, x, h_eq, -, hx⟩ := H.exists_eq_radicalElement_mul_levi h_line
   obtain rfl : x = W₀.ratEmbed ρ := ext_adeleMatrix (hx.trans h_block)
   refine ⟨t, fun g ↦ ?_⟩
   -- Cut `h_eq` to `R`: cut points of the radicals are points of the radicals, which fix `D`.
@@ -138,12 +154,10 @@ lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
   obtain ⟨γ', hγ'Γ, hγ⟩ :=
     witt_of_quasiReflection_mem exists_isUnit_sub_star W₀.conjTranspose_J (by simp)
       (X := (1 : Matrix m m E)) (Y := γ.val.val) ⟨1, one_mul 1⟩ ⟨γ.val.inv, γ.val.inv_val⟩
-      (by simp [mem_U.1]) Γ hΓ
+      (by simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property]) Γ hΓ
   obtain rfl : γ = γ' := Subtype.ext (Units.ext (by simp [← hγ]))
   exact (mem_Γ γ).1 hγ'Γ
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let `H` split a hyperbolic plane off `W` with complement `W₀`, and let `D` be continuous on the
 adelic unitary group of `W` and left invariant under rational points (`IsAutFunction`). Let `S` be a
 nonempty set of finite places, and let `D` be right invariant (`HasLevel`) under the points
@@ -190,14 +204,16 @@ lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
       closurePart R (H.levi (t, x)) =
         H.levi (cutGL (idemAdele_conjClosure_mul_self (S := R)) t, closurePart R x) :=
     ext_adeleMatrix <| by
-      simp [Splitting.levi, cutGL, ← H.sum_frame_mul_coord_eq_one, -coe_units_inv, Matrix.mul_assoc,
+      simp [Splitting.levi, cutGL, ← H.sum_frame_mul_coord_eq_one, -coe_units_inv,
         Matrix.add_mul, Matrix.mul_add]
       module
   -- Weak approximation in `W₀`: up to points trivial on `R`, the rational points are dense.
   have h_levi (R : Set (FinPlace E)) (hR : R.Finite) (t : GL Unit (𝔸 E)) (x : G E s₀) :
       D (closurePart R (H.levi (t, x))) = D 1 := by
     refine (W₀.weak_approximation hR).induction_on x (isClosed_singleton.preimage (hD.1.comp <| by
-      simp [↓continuous_iff, Splitting.levi, Matrix.mul_assoc]; fun_prop))
+      simp only [↓continuous_iff, Splitting.levi, Matrix.mul_assoc, coe_units_inv, inv_subsingleton,
+        diagonal_conjTranspose, MonoidHom.mk'_apply, adeleMatrix_closurePart, adeleMatrix_ofMatrix,
+        smul_add]; fun_prop))
       fun ⟨⟨_, γ, rfl⟩, k, hk⟩ ↦ ?_
     obtain ⟨a, ha⟩ := exists_torus_mul_rational_fixes H h_rad R γ
     have hk' : componentOn m R k = 1 := eq_of_supportedOn componentOn_mem_supportedOn (one_mem _)
@@ -218,7 +234,7 @@ lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
   -- It is `a * b` with `a` supported on `S ∪ S̄` and `b` integral and trivial on `S`.
   obtain ⟨a, ha, b, hb, hab, h_ab⟩ :=
     exists_supportedOn_mul_trivialOn S (k⁻¹ * componentOn n Tᶜ (k * κ.2))
-  calc D (γ.1 * (1, k)) = D (1, k) := hD.2 _ γ.2 _
+  calc D (γ.val * (1, k)) = D (1, k) := hD.2 _ γ.property _
     _ = D ((1, k) * (1, a) * (1, b)) := by rw [hK b ⟨(h_ab h_int).2, hb⟩, h_on a ha]
     _ = D (closurePart Tᶜ ((1, k) * κ)) := by simp [closurePart, mul_assoc, ← hab, Prod.map]
     _ = D (closurePart Tᶜ (H.levi (t, x))) := by

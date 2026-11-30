@@ -1,7 +1,22 @@
-import Lib.CM.FormalGroup.PrimeNotation
+module
+
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Data.Rat.Cast.OfScientific
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.Topology.Algebra.Ring.Compact
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.LinearAlgebra.Dimension.Submodule
+public import Lib.CM.FormalGroup.PrimeNotation
+public import New.UpperBound.Objects.Columns
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
 import Lib.GLn.Dual
+import Lib.GLn.SchurModule.SchurNorm
+import Lib.PadicComparison.Descent.TestCategory
+import New.Reduction.Data.Sizes
 import New.UpperBound.Kernels.JetConjugatesAndBounds
-import New.UpperBound.Objects.Columns
 
 /-!
 # Prime-by-prime divisibility measures; short forms span the ramified source forms
@@ -43,6 +58,8 @@ Notions from other files:
 The exponents are used in `New.UpperBound.Divisibility.LocalDivisibility`, the short forms in
 `New.Reduction.ShortAndEnough` and `New.Determinant.AuxiliaryForms.SpanningForms`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -183,10 +200,11 @@ lemma IsShort.sub_translate {B : ℝ} {k : Gf E n} {φ : AlgForm n κ e} (hφ : 
     change weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) ≤ 4 * B
     linarith [h_norm σ g, h_norm σ (g * k), weylNormSq_nonneg (σ ∘ (φ.val g + φ.val (g * k)))]
 
+omit [DecidableEq n] in
 /-- Let y be an array over ℂ_p with entries of absolute value at most 1. The evaluation vector
 `New.weylEval` at y has norm at most 1: its coordinates are the values at y of the products of
 minors `New.nablaBasis`, which are polynomials with integer coefficients. -/
-lemma norm_weylEval_le_one_of_integral {p : ℕ} [Fact p.Prime] [PadicPlace p]
+lemma norm_weylEval_le_one_of_integral {p : ℕ} [Fact p.Prime]
     {y : (Σ _ : InfinitePlace E, n) × ℕ → ℂ_[p]}
     (hy : ∀ x : (Σ _ : InfinitePlace E, n) × ℕ, ‖y x‖ ≤ 1) :
     ‖weylEval (fun _ : InfinitePlace E ↦ n) κ y‖ ≤ 1 := by
@@ -252,7 +270,7 @@ lemma norm_weylRep_mulVec_det_smul_weylEval_le_one {p : ℕ} [Fact p.Prime] [Pad
     exact norm_adeleExtension_le_one _ (hY τ).det_mem
   have h_entry (τ : InfinitePlace E) (i j : n) : ‖((gInv τ).val * (Y₀p τ).val) i j‖ ≤ 1 := by
     -- Without `map_inv` the inverse of `g` stays inside the image under the embedding.
-    simpa [gInv, Y₀p, mul_apply, -map_inv] using
+    simpa [gInv, Y₀p, Matrix.mul_apply, -map_inv] using
       norm_adeleExtension_le_one (weightEmbedding ιₚ τ) (hY₀ i j)
   have h_prod : ∏ τ, ‖(d τ).val‖ ≤ 1 :=
     Finset.prod_le_one₀ (fun τ _ ↦ norm_nonneg _) fun τ _ ↦ h_det τ
@@ -434,7 +452,7 @@ def algFormCentralRep {J : Subgroup (Gf E n)} {χ : J →* ℂ} :
     Representation ℂ (unitary (𝔸f E)) (levelSpace (algFormRep κ e) J χ) :=
   Representation.subrepresentation ((algFormRep κ e).comp (scalarFin n))
     (levelSpace (algFormRep κ e) J χ) fun _ _ hφ ↦ map_mem_levelSpace_of_commute hφ fun k ↦
-      (Seesaw.commute_scalarFin k.1).symm.map (algFormRep κ e)
+      (Seesaw.commute_scalarFin k.val).symm.map (algFormRep κ e)
 
 /-- For `φ` in the level space of `algFormRep κ e` for `J` and `χ`, the form underlying
 `algFormCentralRep z φ` is `φ` right-translated by the scalar matrix `scalarFin n z` under
@@ -443,6 +461,11 @@ lemma coe_algFormCentralRep_apply {J : Subgroup (Gf E n)} {χ : J →* ℂ} (z :
     (φ : levelSpace (algFormRep κ e) J χ) :
     (algFormCentralRep z φ).val = algFormRep κ e (scalarFin n z) φ.val :=
   rfl
+
+private lemma one_sub_dvd_natCast_sub_geom_sum {R : Type*} [Ring R] (x : R) (r : ℕ) :
+    1 - x ∣ (r : R) - ∑ i ∈ range r, x ^ i := by
+  rw [show (r : R) - ∑ i ∈ range r, x ^ i = ∑ i ∈ range r, (1 - x ^ i) by simp]
+  exact dvd_sum fun i _ ↦ one_sub_dvd_one_sub_pow x i
 
 /-- Let `T` be an endomorphism of a complex vector space with `T ^ r = 1`, where `r ≠ 0`. The
 vectors `T ^ i φ`, `0 ≤ i < r`, have sum `0` if and only if `φ = ψ - T ψ` for some vector `ψ`. -/
@@ -453,11 +476,11 @@ lemma sum_pow_apply_eq_zero_iff_exists_eq_sub {V : Type*} [AddCommGroup V] [Modu
   constructor
   · intro h_sum
     -- The operator `r - ∑ T ^ i` is the scalar `r` on `φ`, and `1 - T` divides it.
-    obtain ⟨S, hS⟩ : ∃ S : Module.End ℂ V, ∑ i ∈ range r, (1 - T ^ i) = (1 - T) * S :=
-      dvd_sum fun i _ ↦ one_sub_dvd_one_sub_pow T i
+    obtain ⟨S, hS⟩ := one_sub_dvd_natCast_sub_geom_sum T r
     have h_scalar : (r : ℂ) • φ = S φ - T (S φ) :=
       calc
-        (r : ℂ) • φ = (∑ i ∈ range r, (1 - T ^ i)) φ := by simp [h_sum, Nat.cast_smul_eq_nsmul]
+        (r : ℂ) • φ = ((r : Module.End ℂ V) - ∑ i ∈ range r, T ^ i) φ := by
+          simp [h_sum, Nat.cast_smul_eq_nsmul]
         _ = S φ - T (S φ) := by simp [hS]
     refine ⟨(r : ℂ)⁻¹ • S φ, ?_⟩
     rw [map_smul, ← smul_sub, ← h_scalar, inv_smul_smul₀ hr]
@@ -492,23 +515,20 @@ lemma iInf_ker_sum_pow_eq_range {G V ι : Type*} [CommGroup G] [AddCommGroup V] 
       | cons w s hw ih =>
         have h_factor : ρ (↑r - σ w) φ = (r : ℂ) • φ := by
           simp [(h_mem φ).1 hφ w, Nat.cast_smul_eq_nsmul]
-        simp only [prod_cons, map_mul, Module.End.mul_apply, ih, map_smul, h_factor, card_cons,
+        simp only [prod_cons, map_mul, mul_apply_eq_comp, ih, map_smul, h_factor, card_cons,
           pow_succ, mul_smul]
-    have h_dvd (w : ι) : 1 - y w ∣ ↑r - σ w := by
-      have h_sum : ↑r - σ w = ∑ i ∈ range r, (1 - y w ^ i) := by simp [σ]
-      rw [h_sum]
-      exact dvd_sum fun i _ ↦ one_sub_dvd_one_sub_pow (y w) i
-    obtain ⟨q, hq⟩ : ∏ w, (1 - y w) ∣ ∏ w, (↑r - σ w) :=
-      prod_dvd_prod_of_dvd _ _ fun w _ ↦ h_dvd w
+    have h_dvd : ∀ w ∈ (univ : Finset ι), 1 - y w ∣ ↑r - σ w :=
+      fun w _ ↦ one_sub_dvd_natCast_sub_geom_sum (y w) r
+    obtain ⟨q, hq⟩ := prod_dvd_prod_of_dvd _ _ h_dvd
     rw [← smul_mem_iff _ (pow_ne_zero _ hr), ← h_scalar univ, hq, map_mul]
-    exact ⟨ρ q φ, (Module.End.mul_apply _ _ φ).symm⟩
+    exact ⟨ρ q φ, (mul_apply_eq_comp _ _ φ).symm⟩
   · -- `σ w * (1 - z w) = 1 - z w ^ r` acts as `0`.
     rintro _ ⟨ψ, rfl⟩
     refine (h_mem _).2 fun w ↦ ?_
     have h_zero : ρ (σ w * (1 - y w)) = 0 := by
       rw [geom_sum_mul_neg, map_sub, map_one, map_pow, Representation.asAlgebraHom_of, hz,
         sub_self]
-    rw [← Module.End.mul_apply, ← map_mul, prod_eq_mul_prod_compl w, ← mul_assoc, map_mul, h_zero,
+    rw [← mul_apply_eq_comp, ← map_mul, prod_eq_mul_prod_compl w, ← mul_assoc, map_mul, h_zero,
       zero_mul, LinearMap.zero_apply]
 
 /-- For levels `K' ≤ K` such that `classAut stdRatPoints K g` and `classAut stdRatPoints K' g` are
@@ -683,14 +703,12 @@ lemma scalarFin_scalingGenerator_pow_mem_levelX_iff {P : Parameters} (D : Data P
     scalarFin (D.X j) (D.scalingGenerator w) ^ i ∈ D.levelX j ↔ D.N - 1 ∣ i := by
   rw [← D.valuation_scalingGenerator_pow_sub_one_lt_one_iff w i, mem_levelX,
     and_iff_right (pow_mem (D.scalarFin_scalingGenerator_mem_chosenLevel w) i)]
-  have h_lt (x : WithZero (Multiplicative ℤ)) : x < 1 ↔ x ≤ .exp (-1) := by
-    simp [← WithZero.lt_mul_exp_iff_le, ← WithZero.exp_add]
   -- At a place `u` the matrix `z_w ^ i - 1` is the scalar `(z_w u) ^ i - 1`.
   have h_entry (u : FinPlace D.E) :
       ((scalarFin (D.X j) (D.scalingGenerator w) ^ i).atPlace u).val - 1 =
         Matrix.diagonal fun _ ↦ (D.scalingGenerator w).val u ^ i - 1 := by
     simp [← map_pow, scalarFin_atPlace, ← diagonal_one, diagonal_sub]
-  simp only [h_entry, h_lt]
+  simp only [h_entry, TauCeti.lt_one_iff_le_exp_neg_one]
   -- The congruence at `w` is the condition on the right; at the other `u ∣ π` the scaling is `1`.
   refine ⟨fun h_cong ↦ ?_, fun h_cong u hu b ↦ ?_⟩
   · simpa only [diagonal_apply_eq] using h_cong w w.property (.inr ())
@@ -839,11 +857,8 @@ lemma coe_mem_levelSpace_sup_zpowers {P : Parameters} (D : Data P) {z : unitary 
     simpa using levelSpace_smoothFormRep_apply φ.property 1 g ⟨k, hk⟩
   have h_fixed : algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val = φ.val := by
     rw [← coe_centralRep_apply, hφ]
-  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦ by
-    have h_apply :
-        (algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val).val g = F g := by
-      rw [h_fixed]
-    simpa using h_apply
+  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦
+    congrArg (fun ψ ↦ ψ.val g) h_fixed
   refine mem_levelSpace.2 fun k ↦ ?_
   ext g a
   have h_eq : F (g * k) = F g := sup_le h_level (zpowers_le.2 h_scalar) k.property g
@@ -899,11 +914,8 @@ lemma finrank_ker_one_sub_scalingGenerator_le {P : Parameters} (D : Data P) (w :
 the sum of the dimensions of the two kernels. -/
 lemma _root_.New.finrank_ker_mul_le {V : Type} [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V]
     (f g : End ℂ V) : finrank ℂ (f * g).ker ≤ finrank ℂ f.ker + finrank ℂ g.ker := by
-  have h_rank : Module.rank ℂ (f.ker.comap g) ≤ Module.rank ℂ f.ker + Module.rank ℂ g.ker := by
-    simpa only [Cardinal.lift_id] using g.lift_rank_comap_le f.ker
-  simp only [← finrank_eq_rank] at h_rank
-  rw [End.mul_eq_comp, LinearMap.ker_comp]
-  exact_mod_cast h_rank
+  rw [End.mul_eq_comp, LinearMap.ker_comp, LinearMap.finrank_comap]
+  exact Nat.add_le_add_right (Submodule.finrank_mono inf_le_right) _
 
 lemma ramifyingOp_empty {P : Parameters} (D : Data P) : D.ramifyingOp ∅ = 1 := by
   simp [ramifyingOp]
@@ -913,7 +925,13 @@ lemma ramifyingOp_empty {P : Parameters} (D : Data P) : D.ramifyingOp ∅ = 1 :=
 lemma ramifyingOp_cons {P : Parameters} (D : Data P) (w : D.piNPlaces) {s : Finset D.piNPlaces}
     (hw : w ∉ s) :
     D.ramifyingOp (cons w s hw) = (1 - D.centralRep (D.scalingGenerator w)) * D.ramifyingOp s := by
-  simp [ramifyingOp]
+  -- The ring map lemmas are applied through `toRingHom`: the instance search behind `map_mul`
+  -- for `D.centralRep.asAlgebraHom` times out.
+  let φ := D.centralRep.asAlgebraHom
+  rw [ramifyingOp, ramifyingOp, Finset.prod_cons,
+    show ∀ x y, φ (x * y) = φ x * φ y from φ.toRingHom.map_mul,
+    show ∀ x y, φ (x - y) = φ x - φ y from φ.toRingHom.map_sub,
+    show φ 1 = 1 from φ.toRingHom.map_one, Representation.asAlgebraHom_of]
 
 /-- For admissible data `D`, let `s` be a finite set of primes of `E` dividing `π = D.piN`, where
 `π π̄ = N` is the prime `D.N`. For `w ∈ s` the chosen scaling `z_w = D.scalingGenerator w` acts on
@@ -925,14 +943,11 @@ lemma finrank_ker_ramifyingOp_le {P : Parameters} (D : Data P) (s : Finset D.piN
   induction s using cons_induction with
   | empty => simp [ramifyingOp_empty, End.one_eq_id]
   | cons w s hw ih =>
-    have h_ker : finrank ℂ (D.ramifyingOp (cons w s hw)).ker ≤
-        finrank ℂ (1 - D.centralRep (D.scalingGenerator w)).ker +
-          finrank ℂ (D.ramifyingOp s).ker := by
-      rw [D.ramifyingOp_cons w hw]
-      exact finrank_ker_mul_le _ _
     calc (finrank ℂ (D.ramifyingOp (cons w s hw)).ker : ℝ)
         ≤ finrank ℂ (1 - D.centralRep (D.scalingGenerator w)).ker +
-            finrank ℂ (D.ramifyingOp s).ker := by exact_mod_cast h_ker
+            finrank ℂ (D.ramifyingOp s).ker := by
+          rw [D.ramifyingOp_cons w hw]
+          exact_mod_cast finrank_ker_mul_le _ _
       _ ≤ (D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm +
             #s * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) :=
           add_le_add (D.finrank_ker_one_sub_scalingGenerator_le w) ih
@@ -953,7 +968,6 @@ lemma le_finrank_ramifiedSourceForms {P : Parameters} (D : Data P) :
 
 /-- The proportion `f / (N - 1)` is at most `b⁻⁸`, because `f ≤ b` and `b⁹ + 1 ≤ N`. -/
 lemma f_div_N_sub_one_le {P : Parameters} (D : Data P) : D.f / (D.N - 1 : ℝ) ≤ (D.b ^ 8)⁻¹ := by
-  have hb : 0 < D.b := HasLogBound.pos D
   have hf : D.f ≤ D.b := D.le_of_hasLogBound
   have hN : D.b ^ 9 ≤ D.N - 1 := le_sub_iff_add_le.2 D.le_of_hasLogBound
   calc D.f / (D.N - 1 : ℝ) ≤ D.b / D.b ^ 9 := by gcongr
@@ -989,7 +1003,8 @@ lemma span_isShort_eq_top {P : Parameters} (D : Data P) :
     simp [n]
   have h_bound : 4 ^ D.f * (6 * (D.q₁ * P.d) * (D.f * D.k) ^ 2 : ℝ) ^
       (6 * (D.k * D.f + D.f * D.a)) ≤ D.errorUnit.exp :=
-    Real.le_exp_of_log_le D.le_of_hasLogBound
+    Real.le_exp_of_log_le <| D.le_of_hasLogBound (h_exp := by
+      scale_grind D)
   have h_rank : Fintype.card (D.X 0) = D.k := by rw [card_X, n, zero_mul, add_zero]
   refine New.span_isShort_eq_top D.classAut_levelX_zero_eq_bot P.conductor_mem_differentIdeal
     (Nat.add_le_add_left h_boxes _) ?_
@@ -1007,8 +1022,8 @@ lemma span_isShort_ramifiedSourceForms_eq_top {P : Parameters} (D : Data P) :
       {φ : D.SourceForm | IsShort D.errorUnit.exp φ.val} := by
     intro φ hφ
     simpa [Z, card_piNPlaces, mul_div_cancel₀] using D.isShort_ramifyingOp univ hφ
-  exact span_setOf_mem_eq_top_of_eq_range D.ramifiedSourceForms_eq_range D.span_isShort_eq_top
-    h_maps
+  exact span_setOf_mem_eq_top_of_eq_range (T := {φ : D.SourceForm | IsShort D.errorUnit.exp φ.val})
+    D.ramifiedSourceForms_eq_range D.span_isShort_eq_top h_maps
 
 end Data
 

@@ -1,5 +1,13 @@
-import New.OneLift.ComparisonOperator.DeterminantProducts
-import New.OneLift.ComparisonOperator.GluedLattices
+module
+
+public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+import Mathlib.Data.Rat.Cast.OfScientific
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+public import New.OneLift.ComparisonOperator.DeterminantProducts
+public import New.OneLift.ComparisonOperator.GluedLattices
+public import Lib.General.LinearAlgebra.MinorProducts
+import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # The polynomial map ζ, the datum Ψ^add and the series Υ; norm, degree and denominator of ζ
@@ -43,6 +51,8 @@ Notions from other files:
 See `New.OneLift.ComparisonOperator.FirstFactors` for related work.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-! ## Norm bounds for products of semi-invariants -/
@@ -62,6 +72,8 @@ lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ
   obtain ⟨ξ, -, hξ_le⟩ := hF
   exact (weylNormSq_nonneg ξ).trans hξ_le
 
+/-- The constant polynomial `1` with zero weight satisfies `HasWeightNormSqLe` for
+bound `1`. -/
 lemma New.HasWeightNormSqLe.one :
     HasWeightNormSqLe (0 : Φ → ℕ → ℕ) (1 : MatrixPoly (Σ _ : Φ, n) ℂ) 1 := by
   -- The coordinate vector is evaluation at `0`; its polynomial is an empty product of minors.
@@ -103,6 +115,7 @@ def New.HasWeightNormSqLeIf (p : Prop) (κ : Φ → ℕ → ℕ) (F : MatrixPoly
     Prop :=
   ∃ ξ : WeylIndex n κ → ℂ, toPoly (fun _ : Φ ↦ n) κ ξ = F ∧ (p → weylNormSq ξ ≤ b)
 
+omit [DecidableEq n] in
 /-- `F` has weight `κ` and, under `p`, squared norm at most `b` exactly when it has weight `κ` and
 squared norm at most some `c` with `c ≤ b` under `p`. -/
 lemma New.hasWeightNormSqLeIf_iff {p : Prop} {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ}
@@ -125,7 +138,7 @@ lemma New.HasWeightNormSqLeIf.prod {p : Prop} {ι : Type*} {s : Finset ι} {κ :
 open Matrix in
 /-- For the weight with one column of height `h < card N` at `τ`, the kernel `weylKernel` at `y`
 (the highest weight polynomial at `yᵀ x`) is the leading `h × h` minor of `yᵀ x` in block `τ`. -/
-lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] [DecidableEq N] (τ : Φ) {h : ℕ}
+lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] (τ : Φ) {h : ℕ}
     (h_lt : h < Fintype.card N) (y x : (Σ _ : Φ, N) × ℕ → ℂ) :
     (weylKernel (fun _ : Φ ↦ N) (Pi.single τ (Pi.single h 1)) y).eval x =
       (of fun a b : Fin h ↦ ∑ u : N, y (⟨τ, u⟩, a) * x (⟨τ, u⟩, b)).det := by
@@ -159,7 +172,7 @@ lemma New.exists_toPoly_single_eq {N : Type} [Fintype N] [LinearOrder N] [Decida
       (weylKernel (fun _ ↦ N) κ (unit S)).eval x =
         ((of fun u (a : Fin h) ↦ x (⟨τ, u⟩, a)).submatrix (enumSubset S) id).det := by
     rw [eval_weylKernel_single_eq_det τ h_lt]
-    simp [unit, one_apply, Matrix.submatrix]
+    simp [unit, Matrix.one_apply, Matrix.submatrix]
   let c (S : Set.powersetCard N h) : ℂ := F ((1 : Matrix N N ℂ).submatrix id (enumSubset S))
   let ξ : WeylIndex N κ → ℂ := ∑ S, c S • weylEval (fun _ ↦ N) κ (unit S)
   have h_eval (x : (Σ _ : Φ, N) × ℕ → ℂ) :
@@ -173,7 +186,7 @@ lemma New.exists_toPoly_single_eq {N : Type} [Fintype N] [LinearOrder N] [Decida
     simp [← GL.eval_toPoly, h_eval, c, unit, Matrix.submatrix, Matrix.one_apply]
   have h_unit (S : Set.powersetCard N h) : star (unit S) = unit S := by
     ext ⟨⟨τ', u⟩, a⟩
-    simp [unit, one_apply, apply_dite (starRingEnd ℂ), apply_ite (starRingEnd ℂ)]
+    simp [unit, Matrix.one_apply, apply_dite (starRingEnd ℂ), apply_ite (starRingEnd ℂ)]
   have h_star : star ξ = ∑ S, star (c S) • weylEval (fun _ ↦ N) κ (unit S) := by
     simp_rw [ξ, star_sum, star_smul, GL.star_weylEval, h_unit]
   have h_sum : star ξ ⬝ᵥ (weylGram (fun _ ↦ N) κ).map (↑) *ᵥ ξ = ∑ S, star (c S) * c S := by
@@ -204,12 +217,12 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
   let F (X : Matrix N (Fin h) ℂ) : ℂ :=
     ((fromCols (one.submatrix id Sum.inr * X) Z).submatrix id e).det
   have h_rows (X : Matrix N (Fin h) ℂ) : one.submatrix id Sum.inr * X = fromRows 0 X := by
-    ext (u | u) b <;> simp [one, mul_apply, one_apply]
+    ext (u | u) b <;> simp [one, Matrix.mul_apply, Matrix.one_apply]
   have h_unit (S : Set.powersetCard N h) :
       one.submatrix id Sum.inr * (1 : Matrix N N ℂ).submatrix id (enumSubset S) =
         one.submatrix id (Sum.inr ∘ enumSubset S) := by
     ext
-    simp [mul_apply, one_apply]
+    simp [Matrix.mul_apply, Matrix.one_apply]
   have h_expand (X : Matrix N (Fin h) ℂ) : F X = ∑ S : Set.powersetCard N h,
       (X.submatrix (enumSubset S) id).det *
         F ((1 : Matrix N N ℂ).submatrix id (enumSubset S)) := by
@@ -316,7 +329,7 @@ def addedDatum (u : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModul
   if z.submatrix id (Sum.map id Sum.inl) = inclMatrix (D.twistModulus ϑ 2).ResidueRing
     (.map (inr ∘ inr) id)
     then
-    ∑ g : GL D.CarrierIndex _, traceChar u (z.toCols₂.toCols₂.map (forgetTwist ϑ) * g.1)
+    ∑ g : GL D.CarrierIndex _, traceChar u (z.toCols₂.toCols₂.map (forgetTwist ϑ) * g.val)
   else 0
 
 /-- The coordinate l of the series Υ at h, for the choice `i`: the kernel of ((E^j)⁻, V″)
@@ -387,17 +400,8 @@ lemma card_detIndex_le (j : D.LiftIndex) (τ : NumberField.InfinitePlace D.E) :
     Fintype.card (DetIndex j τ) ≤ D.natB + D.offWeight + D.gap + D.m * D.gap := by
   -- By `card_detIndex_add_firstFactorCharExp` the count is at most the weight `D.liftWeight j τ`,
   -- and `j ≤ m`.
-  have h_mul : j * D.gap ≤ D.m * D.gap := mul_le_mul_left j.2.2 D.gap
+  have h_mul : j * D.gap ≤ D.m * D.gap := mul_le_mul_left j.property.2 D.gap
   grind [card_detIndex_add_firstFactorCharExp j τ, D.weight_le_natB_add_offWeight τ]
-
-/-- The number `card (DetIndex j τ)` of determinants at the infinite place `τ` is the number of
-columns of μ⁺. This is the sum of `(untwistedDescentPair j).colsPlus τ h` over heights
-`h < card (FirstFactorIndex j)`. It is at most `D.natB + D.offWeight + D.gap + D.m * D.gap`. -/
-lemma card_detIndex (j : D.LiftIndex) (τ : NumberField.InfinitePlace D.E) :
-    Fintype.card (DetIndex j τ) =
-        ∑ h ∈ range (Fintype.card (FirstFactorIndex j)), (untwistedDescentPair j).colsPlus τ h ∧
-      Fintype.card (DetIndex j τ) ≤ D.natB + D.offWeight + D.gap + D.m * D.gap :=
-  ⟨card_detIndex_eq_sum j τ, card_detIndex_le j τ⟩
 
 /-- Let `Z` have the `2 m + card (FirstFactorIndex j)` rows of a determinant det(𝖼; X z) at `j`, and
 as columns the last `D.posRank j - h ≤ j` of the `D.posRank j` positive indices of W_j and the
@@ -474,29 +478,33 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
         (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
       (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
         ((posEquiv j).trans colSplit)).det := by
-    simp [stackedDet, AlgHom.map_det, RingHom.map_det, ↓ constantRows, ↓ inclMatrix]
+    simp only [stackedDet, constantRows, inclMatrix, transpose_submatrix, transpose_one,
+      AlgHom.map_det, AlgHom.mapMatrix_apply, RingHom.map_det, RingHom.mapMatrix_apply,
+      Matrix.map_map, Equiv.coe_trans]
     -- The two matrices differ by the unipotent factor (1 0; T 1), where T holds the cleared
     -- variables: it adds multiples of the upper rows.
     let T : Matrix (FirstFactorIndex j) (Fin (2 * D.m)) ℂ :=
       of fun u a ↦ if h + a < D.posRank j then x (⟨τ, u⟩, h + a) else 0
     refine det_eq_of_eq_det_one_mul (fromBlocks 1 0 T 1) (by simp)
       (ext fun a ↦ ((posEquiv j).trans colSplit).forall_congr_left.mpr ?_)
-    -- Compare entries, by the kind of the factor and of the row.
-    cases l <;> cases a
-    all_goals
-      simp [T, Z, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows, ↓ inclMatrix,
-        fromCols_map] at h_height ⊢
-      simp +contextual [colSplit, firstCols, inFirstCols, h_height, Fin.cast]
-    · -- an upper row vanishes in the first `h` columns
-      lia
-    · -- in a cleared column the sum over the upper rows has a single nonzero term
-      intro b
+    -- in a cleared column the sum over the upper rows has a single nonzero term
+    have h_single (u : FirstFactorIndex j) (b : Fin (D.posRank j - h)) :
+        ∑ a : Fin (2 * D.m), (if h + a < D.posRank j then
+          if (a : ℕ) = b then x (⟨τ, u⟩, h + b) else 0 else 0) = x (⟨τ, u⟩, h + b) := by
       have hb_lt : (b : ℕ) < 2 * D.m := by grind
       have hb_pos : h + b < D.posRank j := by lia
       rw [Fintype.sum_eq_single ⟨b, hb_lt⟩]
       · simp [hb_pos]
       · intro a ha
         simp [Fin.val_ne_of_ne ha]
+    -- Compare entries, by the kind of the factor and of the row.
+    cases l <;> cases a
+    all_goals
+      simp [T, Z, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows, ↓ inclMatrix,
+        fromCols_map] at h_height ⊢
+      simp +contextual [colSplit, firstCols, inFirstCols, h_height, Fin.cast, h_single]
+    · -- an upper row vanishes in the first `h` columns
+      lia
     · -- if `h = posRank j` there is no cleared column
       lia
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_eq_det_and_weylNormSq_le τ h_lt
@@ -542,7 +550,7 @@ lemma hasWeightNormSqLeIf_stackedDetProd (j : D.LiftIndex) (i : D.RowChoice)
       sum_add_distrib, Pi.single_apply]
     grind [descentPair, reducedHalfGap, targetParameter_eq]
   rw [h_weight] at h_factors
-  simpa [stackedDetProd, map_prod, mul_sum, ← prod_pow_eq_pow_sum, pow_mul] using h_factors
+  simpa [stackedDetProd, map_prod, ← prod_pow_eq_pow_sum, pow_mul] using h_factors
 
 /-- Take the product of the determinants of the constant rows `constantRows j i Y`, some of them
 rows of the matrix `Y` chosen by `i`, stacked over rows of variables. Its coordinates in the first
@@ -588,23 +596,6 @@ lemma weylNormSq_comp_eval_stackedDetProdCoords_le (j : D.LiftIndex) (i : D.RowC
   rw [comp_eval_stackedDetProdCoords_eq_of_toPoly_eq j i Y hξ]
   exact h_norm ⟨hY_small, hz_small⟩
 
-/-- Specialise the coordinates `stackedDetProdCoords j i Y` by values `z` for the remaining
-variables and a ring map `φ`. Then `toPoly` of the result is the specialised product of
-determinants. Assume `IsSmallSpecialization j Y φ z`: the images under `φ` of the conjugates of the
-entries of `Y`, and of the values of `z`, are at most `M ^ 4` in size. Then `weylNormSq` of the
-result is at most `(M ^ 9) ^ ((12 D.m + 1) N)`, where `N` is the sum over `τ` of
-`card (DetIndex j τ)`, the total number of determinants. -/
-lemma weylNormSq_stackedDetProdCoords_le (j : D.LiftIndex) (i : D.RowChoice)
-    (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
-    (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) :
-    toPoly (fun _ : D.Φ ↦ FirstFactorIndex j) (untwistedDescentPair j).colsPlus
-        (φ ∘ eval z ∘ stackedDetProdCoords j i Y) =
-      .map (φ.comp (eval z)) (inFirstCols (stackedDetProd (posEquiv j) (constantRows j i Y))) ∧
-    (IsSmallSpecialization j Y φ z → weylNormSq (φ ∘ eval z ∘ stackedDetProdCoords j i Y) ≤
-      ↑(D.M ^ 9) ^ ((12 * D.m + 1) * ∑ τ : D.Φ, card (DetIndex j τ))) :=
-  ⟨toPoly_comp_eval_stackedDetProdCoords j i Y φ z, fun h_small ↦
-    weylNormSq_comp_eval_stackedDetProdCoords_le j i Y h_small.norm_entry_le h_small.norm_value_le⟩
-
 /-- Take the product of the determinants of the constant rows `constantRows j i Y`, some of them
 rows of the matrix `Y` chosen by `i`, stacked over rows of variables (`stackedDetProd`). Read it as
 a polynomial in the first `D.posRank j` columns of variables, with coefficients polynomials in the
@@ -648,8 +639,8 @@ lemma aeval_smul_X_stackedDetProdCoords (j : D.LiftIndex) (i : D.RowChoice)
   have h_subst : c ^ (∑ τ, ∑ h ∈ range N, h * κ τ h) •
       aeval (fun x ↦ c • MvPolynomial.X x) (stackedDetProdCoords j i Y l) =
       c ^ (∑ τ, ∑ h ∈ range N, N * κ τ h) • stackedDetProdCoords j i Y l := by
-    simpa [h_schur, ↓ card_detIndex_eq_sum, -card_sum, prod_pow_eq_pow_sum, mul_sum, ← pow_mul,
-      Matrix.one_apply, N, κ] using
+    simpa [twoSidedSubst, h_schur, ↓ card_detIndex_eq_sum, -card_sum, prod_pow_eq_pow_sum, mul_sum,
+      ← pow_mul, Matrix.one_apply, N, κ] using
       twoSidedSubst_firstColsCoord (c • 1) 1
         (twoSidedSubst_stackedDetProd (posEquiv j) (constantRows j i Y) ..) κ l
   have h_exp : ∑ τ, ∑ h ∈ range N, N * κ τ h =
@@ -741,21 +732,17 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
         (f := map (map A.subtype) F) ?_ (by simp [coeff_map]) k
       rw [hF, ← toPoly_stackedDetProdCoords j i Y, ← nablaCombination_weylGramOver_mulVec]
       simp [detPow, Fintype.linearCombination_apply, κ]
-    choose c hc using h_coord
-    -- Over the polynomials with coefficients in `A`, the combination with coordinates `c`, times
-    -- `H`, is the polynomial of a vector `ζ`.
-    obtain ⟨ζ, hζ⟩ : ∃ ζ : WeylIndex (FirstFactorIndex j) κ →
-        MvPolynomial (D.Φ × FirstFactorIndex j × AddedIndex j) A,
-        toPoly (fun _ ↦ FirstFactorIndex j) κ ζ = H • nablaCombination κ c :=
-      exists_toPoly_eq_hookNumber_dual_smul (fun _ _ _ ↦ rfl) (range_nablaCombination.le ⟨c, rfl⟩)
-    have h_map : map (map A.subtype) (nablaCombination κ c) =
-        toPoly (fun _ ↦ FirstFactorIndex j) κ (stackedDetProdCoords j i Y) := by
-      rw [← nablaCombination_weylGramOver_mulVec, ← funext hc]
-      simp [Fintype.linearCombination_apply, ← C_mul']
-    -- A vector is determined by its polynomial, so `ζ` maps to `H • stackedDetProdCoords`.
-    have h_eq : map A.subtype ∘ ζ = H • stackedDetProdCoords j i Y :=
-      toPoly_injective (by rw [← map_toPoly, hζ, map_zsmul, h_map, map_zsmul])
-    exact ⟨ζ l, congrFun h_eq l⟩
+    -- Since the Gram matrix is symmetric, transposing its integral right inverse up to H
+    -- recovers H times the coordinates from their Gram products.
+    obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul
+      (n := fun _ : D.Φ ↦ FirstFactorIndex j) (κ := κ)
+      (κ' := fun τ h ↦ κ τ (N - h)) (fun _ _ _ ↦ rfl)
+    have h_left := congrArg Matrix.transpose hB
+    simp only [transpose_mul, weylGram_isSymm.eq, transpose_smul, transpose_one] at h_left
+    have h_mem : (Bᵀ.map (↑) *ᵥ weylGramOver *ᵥ stackedDetProdCoords j i Y) l ∈
+        (map A.subtype).range := IsIntMatrix.mulVec (fun _ _ ↦ intCast_mem _ _) h_coord l
+    rw [← map_intCast_mul_mulVec Bᵀ (weylGram _ κ), h_left] at h_mem
+    simpa [← diagonal_intCast] using h_mem
 
 end LineCoordinates
 

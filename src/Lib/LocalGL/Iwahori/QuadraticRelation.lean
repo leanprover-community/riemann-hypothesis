@@ -1,7 +1,9 @@
-import Lib.Adelic.Unitary.ComponentsAndBlockSums
+module
+
+import Mathlib.RingTheory.PiTensorProduct
+public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.LocalGL.Iwahori.ParahoricStructure
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
+import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
 # Quadratic relation and injectivity of U_t at pro-p Iwahori level
@@ -33,6 +35,8 @@ Notions from other files:
 Known; see `Lib.LocalGL.Iwahori.SphericalExponents` for sources.
 -/
 
+@[expose] public section
+
 /-!
 ## Monomial matrices and the quadratic relation
 
@@ -53,7 +57,7 @@ variable {F W : Type*} [Field F] [Valued F ℤᵐ⁰] [AddCommGroup W] [Module �
 
 /-- An element `g` lies in `New.blockParahoric c` iff it lies in `GL_N` of the valuation ring and
 its entry `g i j` has valuation less than 1 whenever `c j < c i`. -/
-@[grind]
+@[grind =]
 lemma mem_blockParahoric :
     g ∈ blockParahoric c ↔
       g ∈ intGL (Fin N) 𝒪[F] ∧ ∀ i j : Fin N, c j.val < c i.val → v (g i j) < 1 := .rfl
@@ -63,6 +67,12 @@ every diagonal entry is congruent to 1 modulo the maximal ideal. -/
 lemma mem_proIwahori_iff_blockParahoric :
     g ∈ proIwahori ↔ g ∈ blockParahoric id ∧ ∀ i : Fin N, g i i ∈ {x : F | v (x - 1) < 1} :=
   and_assoc.symm
+
+omit [Valued F ℤᵐ⁰] in
+private lemma conj_monomial_apply (t : Fin N → Fˣ) (σ : Perm (Fin N)) (a b : Fin N) :
+    ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) a b =
+      (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
+  simp [← map_inv, Matrix.mul_apply, symm_apply_eq, diagonal, mul_assoc]
 
 /-- Let `c` and `d` be level functions `ℕ → ℕ` (see `New.blockParahoric`), and let `g` lie in the
 parahoric of level function `d`. Let `m = σ diag(t)`, with `σ` a permutation matrix. Suppose that
@@ -77,20 +87,14 @@ lemma conj_monomial_mem_blockParahoric_of_mem (t : Fin N → Fˣ) (σ : Perm (Fi
         log (v (t a).val) + if d (σ b) < d (σ a) then 1 else 0) :
     (permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) ∈ blockParahoric c := by
   set k : GL (Fin N) F := (permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t)
-  have h_entry (a b : Fin N) : k a b = (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
-    simp [k, ← map_inv, mul_apply, symm_apply_eq, diagonal, mul_assoc]
   have h_det : k.val.det = g.val.det := det_units_conj' _ _
-  simp only [mem_blockParahoric, mem_intGL_iff_det, h_entry, h_det, map_mul, map_inv₀] at hg ⊢
+  simp only [mem_blockParahoric, mem_intGL_iff_det, k, conj_monomial_apply, h_det, map_mul,
+    map_inv₀] at hg ⊢
   obtain ⟨⟨hg_int, hg_det⟩, hg_below⟩ :
       ((∀ a b : Fin N, v (g a b) ≤ 1) ∧ v g.val.det = 1) ∧
         (∀ i j : Fin N, d j.val < d i.val → v (g i j) < 1) := hg
-  refine ⟨⟨fun a b ↦ ?_, hg_det⟩, fun i j hij ↦ ?_⟩
-  -- For a nonzero entry of `g` take `log` of its valuation, an integer that is `≤ 0`, or `≤ -1`
-  -- if `d (σ b) < d (σ a)`, and add the inequality `ht`.
-  · -- the entries of `k` are integral
-    grind [Units.ne_zero, =_ log_le_log, =_ log_lt_log, map_eq_zero, log_mul, log_inv, mul_eq_zero,
-      one_pos]
-  · -- the entries `(i, j)` of `k` with `c j < c i` lie in the maximal ideal
+  -- For nonzero entries, `ht` gives the required bound on the log of the valuation.
+  refine ⟨⟨fun a b ↦ ?_, hg_det⟩, fun i j hij ↦ ?_⟩ <;>
     grind [Units.ne_zero, =_ log_le_log, =_ log_lt_log, map_eq_zero, log_mul, log_inv, mul_eq_zero,
       one_pos]
 
@@ -100,11 +104,7 @@ they lie in every set `S` that holds the diagonal entries of `g`. -/
 lemma conj_monomial_apply_self_mem (t : Fin N → Fˣ) (σ : Perm (Fin N)) {S : Set F}
     (hgS : ∀ i : Fin N, g i i ∈ S) (i : Fin N) :
     ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S := by
-  have h_entry (a b : Fin N) :
-      ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) a b =
-        (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
-    simp [← map_inv, mul_apply, symm_apply_eq, diagonal, mul_assoc]
-  rw [h_entry, mul_right_comm, inv_mul_cancel₀ (t i).ne_zero, one_mul]
+  rw [conj_monomial_apply, mul_right_comm, inv_mul_cancel₀ (t i).ne_zero, one_mul]
   exact hgS (σ i)
 
 /-- Let `g` lie in the parahoric of level function `d`, with diagonal entries in `S`, and let
@@ -132,7 +132,7 @@ lemma transvectionGL_apply_permGL_inv {h : a ≠ b} {σ : Perm (Fin N)}
     simpa using (permGL_mul_transvectionGL σ⁻¹ hσ.ne c).symm
   have h_fix : ρ (transvectionGL hσ.ne c) x = x := by
     simpa using hx ⟨_, transvectionGL_mem_proIwahori hσ.ne (.inr ⟨hc, hσ⟩)⟩
-  rw [← Module.End.mul_apply, ← map_mul ρ.ρ, h_comm, map_mul ρ.ρ, Module.End.mul_apply, h_fix]
+  rw [← mul_apply_eq_comp, ← map_mul ρ.ρ, h_comm, map_mul ρ.ρ, mul_apply_eq_comp, h_fix]
 
 /-- If `c j < c i` forces `j < i`, as it does for monotone `c`, then the pro-`p` Iwahori subgroup
 lies in the parahoric subgroup for the blocks of `c`. -/
@@ -156,7 +156,7 @@ lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
         transvectionGL h.symm u.val⁻¹ := by
   -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
   ext i j
-  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, one_apply,
+  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
     diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
   grind
 
@@ -166,32 +166,21 @@ integral `c` such that the transposition of `a` and `b` conjugates `g (1 + c E_a
 lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
     ∃ c : 𝒪[F],
       MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL h.ne c.val) ∈ proIwahori := by
-  -- Choose `c` so that the column operation `transvectionGL h.ne c` clears the entry `(a, b)`. As
-  -- `a` and `b` are adjacent, this is the only entry that the swap moves from above the diagonal to
-  -- below it.
+  -- Choose `c` so `transvectionGL h.ne c` clears entry `(a, b)`, the only entry swapped across
+  -- the diagonal.
   let c : F := -g a b / g a a
-  have hc_int : v c ≤ 1 := by simp_all [c, v_diag_eq_one_of_mem_proIwahori, mem_proIwahori]
-  have h_cleared : g * transvectionGL h.ne c ∈ proIwahori :=
-    mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc_int, h.lt⟩))
-  have h_conj_eq : MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL h.ne c) =
-      (permGL (swap a b) * diagGL 1)⁻¹ * (g * transvectionGL h.ne c) *
-        (permGL (swap a b) * diagGL 1) := by simp [MulAut.conj_apply, ← map_inv]
-  refine ⟨⟨c, hc_int⟩, ?_⟩
-  rw [mem_proIwahori_iff_blockParahoric] at h_cleared
-  rw [h_conj_eq, mem_proIwahori_iff_blockParahoric]
-  refine conj_monomial_mem_blockParahoric 1 (swap a b) _ h_cleared ?_
-  -- For `t = 1` the condition of `conj_monomial_mem_blockParahoric` asks only that the entry
-  -- `(a, b)` vanish.
-  have h_entry_zero : (g.val * transvection a b c) a b = 0 := by
-    have h_aa_ne : g a a ≠ 0 := fun h_zero ↦ by
-      simpa [h_zero] using v_diag_eq_one_of_mem_proIwahori hg a
-    simp [mul_transvection_apply_same, c, h_aa_ne]
-  obtain ⟨h_lt, h_adj⟩ := h
-  -- Only the pair `(a, b)` is exchanged across the diagonal, and there the entry is `0`.
-  suffices h_pairs : ∀ i j : Fin N, (g.val * transvection a b c) (swap a b i) (swap a b j) = 0 ∨
-        ((if j < i then 1 else 0 : ℤ) ≤ if swap a b j < swap a b i then 1 else 0) by
-    simpa using h_pairs
-  grind [one_pos]
+  have hc : v c ≤ 1 := by simp_all [c, v_diag_eq_one_of_mem_proIwahori, mem_proIwahori]
+  have h_mem : (permGL (swap a b) * diagGL 1)⁻¹ * (g * transvectionGL h.ne c) *
+      (permGL (swap a b) * diagGL 1) ∈ proIwahori :=
+    mem_proIwahori_iff_blockParahoric.mpr <| conj_monomial_mem_blockParahoric 1 (swap a b) _
+      (mem_proIwahori_iff_blockParahoric.mp <|
+        mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
+    have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
+    have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
+    obtain ⟨h_lt, h_adj⟩ := h
+    simp
+    grind [one_pos]
+  exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
 
 /-- If `v u = 1`, every entry of the diagonal torus element with `-u⁻¹` at `a`, `u` at `b` and `1`
 elsewhere has valuation `1`. -/
@@ -221,7 +210,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       φ (ρ (τ * transvectionGL hab.ne w) x) = if v w < 1 then φ (ρ τ x) else c := by
     rcases hw.lt_or_eq with hw_lt | hw_eq
     · -- Moved to the left of `τ`, `transvectionGL hab.ne w` lies in `proIwahori`.
-      rw [ite_eq_left hw_lt, hτ, permGL_mul_transvectionGL, map_mul ρ.ρ, Module.End.mul_apply]
+      rw [ite_eq_left hw_lt, hτ, permGL_mul_transvectionGL, map_mul ρ.ρ, mul_apply_eq_comp]
       exact hφ _ (transvectionGL_mem_proIwahori _ (.inl hw_lt)) _
     · -- Factor `τ (1 + w E_ab) = (1 + w⁻¹ E_ab) d (1 + w⁻¹ E_ba)`: the left factor lies in
       -- `proIwahori`, the right one fixes `x`, and `φ (ρ d x) = c`.
@@ -229,7 +218,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       lift w to Fˣ using hw_unit
       have hw_inv : v w.val⁻¹ ≤ 1 := by simp [hw_eq]
       rw [ite_eq_right hw_eq.not_lt, hτ, swap_mul_transvectionGL hab.ne w]
-      simp only [map_mul ρ.ρ, Module.End.mul_apply, hx _ hw_inv,
+      simp only [map_mul ρ.ρ, mul_apply_eq_comp, hx _ hw_inv,
         hφ _ (transvectionGL_mem_proIwahori hab.ne (.inr ⟨hw_inv, hab.lt⟩))]
       exact hc w hw_eq
   have h_tv (p q : F) :
@@ -257,7 +246,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
           MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL hab.ne z.val) *
             (τ * transvectionGL hab.ne (f r - z).val) := by
         simp [τ, MulAut.conj_apply, mul_assoc, h_tv]
-      rw [h_prod, map_mul ρ.ρ, Module.End.mul_apply, hφ _ hk]
+      rw [h_prod, map_mul ρ.ρ, mul_apply_eq_comp, hφ _ hk]
     have h_lt_iff (r : 𝓀[F]) : v (f r - z).val < 1 ↔ r = residue 𝒪[F] z := by
       rw [← residue_eq_zero_iff_valuation_lt_one, map_sub, hf, sub_eq_zero]
     calc
@@ -298,6 +287,34 @@ lemma diagGL_conj_mem_proIwahori_of_v_eq_one {t : Fin N → Fˣ} {k : GL (Fin N)
   -- All entries of `t` have the same valuation, so every matrix is block triangular for it.
   exact diagGL_conj_mem_proIwahori hk fun i j hij ↦ by simp [ht] at hij
 
+/-- If a linear map `φ` is invariant under `New.proIwahori` and `t` is a diagonal element whose
+entries are units of the ring of integers, then the mean over `New.proIwahori` can be dropped
+before applying `φ ∘ ρ (diagGL t)`. -/
+private lemma apply_diagGL_compactMean_of_v_eq_one {W : Type*} [AddCommGroup W] [Module ℂ W]
+    [CompactSpace 𝒪[F]] {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {φ : ρ →ₗ[ℂ] W}
+    (hφ : ∀ k ∈ proIwahori, ∀ z : ρ, φ (ρ k z) = φ z) {t : Fin N → Fˣ}
+    (ht : ∀ i : Fin N, v (t i).val = 1) (z : ρ) :
+    φ (ρ (diagGL t) (compactMean ρ.ρ proIwahori z)) = φ (ρ (diagGL t) z) :=
+  map_compactMean_of_factor hφ fun k hk ↦ ⟨k, diagGL_conj_mem_proIwahori_of_v_eq_one hk ht, by simp⟩
+
+/-- For a uniformizer `ϖ` and index `a`, the monomial matrix `permGL (finCycle a)⁻¹ * diagGL s`
+(where `s i = ϖ⁻¹` for `a ≤ i` and `1` otherwise) conjugates `New.proIwahori` into itself. -/
+private lemma conj_finCycle_inv_mul_diagGL_mem_proIwahori (hϖ : v ϖ.val = exp (-1)) (a : Fin N)
+    {k : GL (Fin N) F} (hk : k ∈ proIwahori) :
+    (permGL (finCycle a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ * k *
+      (permGL (finCycle a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)) ∈ proIwahori := by
+  refine mem_proIwahori_iff_blockParahoric.mpr
+    -- The torus element, the permutation and the set are inferred from the goal.
+    (conj_monomial_mem_blockParahoric _ _ _ (mem_proIwahori_iff_blockParahoric.mp hk) ?_)
+  -- The valuation condition is an inequality between indicator functions on `Fin N`, which
+  -- holds for every pair of indices.
+  suffices h_ind : ∀ i j : Fin N,
+      ((if a ≤ j then 1 else 0) + if j < i then 1 else 0 : ℤ) ≤
+        (if a ≤ i then 1 else 0) + if j - a < i - a then 1 else 0 by
+    simpa [apply_ite Units.val, apply_ite v, apply_ite log, hϖ] using
+      fun i j : Fin N ↦ Or.inr (h_ind i j)
+  fin_omega
+
 /-- Let `F` have a uniformiser `ϖ` (`v ϖ = exp (-1)`) and let `ρ` be a smooth representation of
 `GL_N(F)`. For dominant diagonal `t`, `U_t = iwahoriHeckeHom ρ t` acts on the vectors fixed by the
 pro-`p` Iwahori subgroup `New.proIwahori`: it applies `ρ (diagGL t)` and then takes the mean
@@ -323,28 +340,16 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   intro a x hx
   -- A cyclic permutation makes `s a` an element `n` that normalises `proIwahori`, so `proIwahori`
   -- fixes `y`.
-  have hN : NeZero N := a.neZero
   let n : GL (Fin N) F := permGL (finCycle a)⁻¹ * diagGL (s a)
   let y : ρ := ρ n x
-  have h_conj (k : GL (Fin N) F) (hk : k ∈ proIwahori) : n⁻¹ * k * n ∈ proIwahori := by
-    refine mem_proIwahori_iff_blockParahoric.mpr
-      -- The torus element, the permutation and the set are inferred from the goal.
-      (conj_monomial_mem_blockParahoric _ _ _ (mem_proIwahori_iff_blockParahoric.mp hk) ?_)
-    -- The valuation condition is an inequality between indicator functions on `Fin N`, which
-    -- holds for every pair of indices.
-    suffices h_ind : ∀ i j : Fin N,
-        ((if a ≤ j then 1 else 0) + if j < i then 1 else 0 : ℤ) ≤
-          (if a ≤ i then 1 else 0) + if j - a < i - a then 1 else 0 by
-      simpa [s, apply_ite Units.val, apply_ite v, apply_ite log, hϖ] using
-        fun i j : Fin N ↦ Or.inr (h_ind i j)
-    fin_omega
   have hy : y ∈ levelSpace ρ.ρ proIwahori := by
-    simpa [y, Representation.inv_apply_eq_iff] using fun k hk ↦ x.prop ⟨_, h_conj k hk⟩
+    simpa [y, Representation.inv_apply_eq_iff] using fun (k : GL (Fin N) F) (hk : k ∈ proIwahori) ↦
+      x.prop ⟨n⁻¹ * k * n, conj_finCycle_inv_mul_diagGL_mem_proIwahori hϖ a hk⟩
   -- `U (s a) x = 0` says that `P` holds for the inverse of the cycle.
   let φ : Module.End ℂ ρ := compactMean ρ.ρ proIwahori
   let P (σ : Perm (Fin N)) : Prop := φ (ρ (permGL σ⁻¹) y) = 0
   have hx_zero : compactMean ρ.ρ proIwahori (ρ (diagGL (s a)) x) = 0 := congrArg Subtype.val hx
-  have h_start : P (finCycle a)⁻¹ := by simpa [P, φ, y, n] using hx_zero
+  have h_start : P (finCycle a)⁻¹ := by simpa [P, y, n] using hx_zero
   -- The quadratic relation, with `c = 0`, carries `P` across a transposition that removes an
   -- inversion.
   have h_swap (σ : Perm (Fin N)) (i j : Fin N) (hij : i ⋖ j) (hσ : σ j < σ i) (hP : P σ) :
@@ -356,13 +361,12 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
     have h_diag (t : Fin N → Fˣ) (ht : ∀ i : Fin N, v (t i).val = 1) : φ (ρ (diagGL t) z) = 0 :=
       calc
         _ = φ (ρ (diagGL t) (φ z)) :=
-          (map_compactMean_of_factor (fun _ ↦ compactMean_apply) fun k hk ↦
-            ⟨k, diagGL_conj_mem_proIwahori_of_v_eq_one hk ht, by simp⟩).symm
+          (apply_diagGL_compactMean_of_v_eq_one (fun _ ↦ compactMean_apply) ht z).symm
         _ = 0 := by simp [hz]
     have h_quad : Nat.card 𝓀[F] • φ (w (φ z)) = φ (w z) + (Nat.card 𝓀[F] - 1) • 0 :=
       quadratic_relation hij 0 (fun _ ↦ compactMean_apply) (transvectionGL_apply_permGL_inv hy hσ)
         fun u hu ↦ h_diag _ (v_mulSingle_neg_inv_mul_mulSingle_eq_one hu)
-    -- the left side vanishes by `hz`, so the first term on the right does
+    -- The left side vanishes by `hz`, so the first term on the right does too.
     simpa [P, w, z, hz, ← map_inv] using h_quad.symm
   -- Sorting (`exists_antitone_of_swap`) ends at the monotone permutation `σ = 1`, where `P` says
   -- `y = 0`; and `ρ n` is injective.
@@ -397,8 +401,7 @@ lemma IsExponent.apply_diagGL_unit (hl : IsExponent ρ ξ l) (ht : ∀ a : Fin N
   -- `t` is dominant and normalises `proIwahori`, so the mean in the eigen-equation `hl` can be
   -- dropped.
   rw [← hl (t := t) fun i j _ ↦ by simp [ht]]
-  exact (map_compactMean_of_factor hl.apply_proIwahori fun k hk ↦
-    ⟨k, diagGL_conj_mem_proIwahori_of_v_eq_one hk ht, by simp⟩).symm
+  exact (apply_diagGL_compactMean_of_v_eq_one hl.apply_proIwahori ht z).symm
 
 /-- Let `ρ` be a smooth complex representation of `GL_N(F)`, and let `l` be an exponent with
 character `ξ`: `l (ρ(t) (mean of z over New.proIwahori)) = ξ(t) l z` for all vectors `z` and all

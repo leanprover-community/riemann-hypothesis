@@ -1,5 +1,13 @@
-import Lib.Weil.Periods.DescentVanishing
-import New.UpperBound.Objects.AuxiliaryPair
+module
+
+import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+import Mathlib.NumberTheory.MulChar.Lemmas
+import Mathlib.Topology.Algebra.Group.Matrix
+public import Lib.LocalGL.Green.TauFunctions
+public import Lib.Weil.Periods.DescentVanishing
+public import New.UpperBound.Objects.AuxiliaryPair
+import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
+import Lib.ClassField.HeckeCharacter.TameModulus
 
 /-!
 # The bottom of the tower: from the block datum to all data
@@ -48,6 +56,8 @@ Notions from other files:
   over the residue fields of the chosen places.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New
@@ -64,6 +74,7 @@ lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).subma
   rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
 
 omit [Fintype r] in
+/-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
 lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
     inclMatrix R ι a b = 0 :=
   one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
@@ -71,8 +82,9 @@ lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r)
 /-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
 lemma inclMatrix_mulVec_apply_embedding [DecidableEq r] (μ : r → R) (b : r) :
     (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
-  simp [inclMatrix, mulVec, dotProduct, one_apply]
+  simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
+/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
 lemma inclMatrix_mulVec_apply_of_notMem_range (μ : r → R) {a : n} (ha : a ∉ Set.range ι) :
     (inclMatrix R ι *ᵥ μ) a = 0 := by
   simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range ι ha]
@@ -106,29 +118,33 @@ lemma completeColumns_apply_of_notMem [DecidableEq r]
     (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
     completeColumns ι u (ι a) b = 0 := by
   have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
-  simp [completeColumns, inclMatrix, mul_apply, one_apply, h_ne]
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
 
+/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
 lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
     (completeColumns ι u).map f = completeColumns ι (u.map f) := by
   ext a b
-  simp [completeColumns, inclMatrix, mul_apply, one_apply, apply_ite f]
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
 
 variable [Fintype n]
 
 omit [Fintype r] in
+/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `ι`. -/
 lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
   ext b
-  simp [inclMatrix, vecMul, dotProduct, one_apply]
+  simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
 
 /-- The matrix `h_v = (1 + v λ, v λ'; 0, 1)` of a column `v` and a row `l = (λ, λ')`, where `λ` has
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
+/-- When `l ᵥ* x = 0`, left-multiplying `x` by `rowShear ι v l` leaves `x`
+unchanged. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
   ext a b
-  simp [rowShear, Matrix.add_mul, vecMulVec_mul, hlx, vecMulVec_apply]
+  simp [rowShear, Matrix.add_mul, vecMulVec_mul, hlx]
 
 /-- The matrix `rowShear ι v l` is block upper triangular with first block `1 + v λ`, where
 `λ = l ∘ ι`. -/
@@ -160,10 +176,13 @@ lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     vecMul_inclMatrix]
 
 omit [Fintype n] in
+/-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` gives
+`rowShear ι (f ∘ v) (f ∘ l)`. -/
 lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
     (rowShear ι v l).map f = rowShear ι (f ∘ v) (f ∘ l) := by
   ext a b
-  simp [rowShear, inclMatrix, mulVec, dotProduct, vecMulVec_apply, one_apply, apply_ite f]
+  simp [rowShear, RingHom.map_mulVec, map_inclMatrix,
+      vecMulVec_apply, Matrix.one_apply, apply_ite f]
 
 /-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
 lemma submatrix_eq_of_transpose_mul_inclMatrix [DecidableEq r]
@@ -178,7 +197,7 @@ lemma apply_eq_zero_of_transpose_mul_inclMatrix {ι : r ↪ n} {t : Matrix n n R
     (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ Set.range ι) :
     t (ι a) b = 0 :=
   calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by simp [← hts, mul_inclMatrix]
-    _ = 0 := by simp [mul_apply, inclMatrix_apply_of_notMem_range ι hb]
+    _ = 0 := by simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range ι hb]
 
 end Blocks
 
@@ -186,19 +205,8 @@ section Hyperplane
 
 variable {k r : Type} [Field k] [Fintype r] [DecidableEq r]
 
-/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
-def hyperplaneGroup (l : r → k) : Subgroup (GL r k) where
-  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
-  one_mem' := ⟨0, by simp⟩
-  mul_mem' := by
-    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
-    refine ⟨v + s.val *ᵥ v', ?_⟩
-    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
-  inv_mem' := by
-    rintro s ⟨v, hv⟩
-    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
-    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
-
+/-- An element `s : GL r k` lies in `hyperplaneGroup l` if and only if
+`(s : Matrix r r k)` has the form `1 + vecMulVec v l` for some `v`. -/
 lemma mem_hyperplaneGroup {l : r → k} {s : GL r k} :
     s ∈ hyperplaneGroup l ↔ ∃ v : r → k, (s : Matrix r r k) = 1 + vecMulVec v l := .rfl
 
@@ -246,8 +254,9 @@ lemma asAlgebraHom_hyperplaneSum [Finite k] {V : Type*} [AddCommGroup V] [Module
     σ.asAlgebraHom (hyperplaneSum χ l) y =
       ∑ s : hyperplaneGroup l, χ⁻¹ ((s : GL r k) : Matrix r r k).det • σ (s : GL r k) y := by
   classical
-  have : Fintype (GL r k) := .ofFinite _
-  calc _ = ∑ s : GL r k, (hyperplaneSum χ l).coeff s • σ s y := by simp [asAlgebraHom_eq_sum]
+  let : Fintype (GL r k) := .ofFinite _
+  calc _ = ∑ s : GL r k, (hyperplaneSum χ l).coeff s • σ s y := by
+        simp [Representation.asAlgebraHom_eq_sum]
     _ = ∑ s : GL r k with s ∈ hyperplaneGroup l, χ⁻¹ (s : Matrix r r k).det • σ s y := by
       simp [coeff_hyperplaneSum_eq_ite, sum_filter]
     _ = _ := sum_subtype _ (fun s ↦ mem_filter_univ s) _
@@ -323,9 +332,7 @@ lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det =
   refine exists_isAnnihilatingRow_of_max (by rw [inclMatrix_mulVec_vecMul, h_ann]) ?_
     (fun a ↦ ?_) fun _ ↦ μ_lt
   · simpa only [μ_apply] using (Valuation.pos_iff _).1 h_pos
-  · obtain ⟨c, rfl⟩ | ha : a ∈ Set.range ι ∨ a ∉ Set.range ι := Classical.em _
-    · simpa only [μ_apply] using h_max c
-    · exact (μ_lt a ha).le
+  · grind
 
 /-- Let the block `x'` of the rows `ι` of `x` be invertible, and let `x x'⁻¹` have, in a row `a`
 outside `ι`, an entry of valuation `v ≥ 1` at `w`, and `v > 1` unless `chosen` holds. Then `x` has
@@ -354,9 +361,7 @@ lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).de
     obtain rfl | h := eq_or_ne c a <;> simp [μ, inclMatrix_mulVec_apply_of_notMem_range ι _ hc, *]
   refine exists_isAnnihilatingRow_of_max (b := b) hμ ?_ (fun c ↦ ?_) fun h_not c hc ↦ ?_
   · simpa only [μ_apply] using (Valuation.pos_iff _).1 (zero_lt_one.trans_le h_ge)
-  · obtain ⟨d, rfl⟩ | hc : c ∈ Set.range ι ∨ c ∉ Set.range ι := Classical.em _
-    · simpa only [μ_apply] using h_max d
-    · simpa only [μ_apply] using (μ_le c hc).trans h_ge
+  · grind
   · simpa only [μ_apply] using (μ_le c hc).trans_lt (h_gt h_not)
 
 /-- **Points without an integral block ratio.** If `x` has no integral block ratio, there is an
@@ -442,6 +447,7 @@ they tend to `0` at every finite place, like the powers of a uniformiser at one 
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
 variable (E) in
+/-- Coercing `factorialIdele E i` to `𝔸f E` equals `i.factorial`. -/
 lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
 
 variable (m S) in
@@ -467,6 +473,7 @@ lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
   rintro ⟨y, hy, h_eq⟩
   rwa [h_eq, smul_smul, t.inv_mul, one_smul]
 
+/-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
   (isOpen_integralBox (S := S)).preimage (continuous_const_smul (factorialIdele E i)⁻¹.val)
 
@@ -566,6 +573,7 @@ variable {E r n : Type} [Field E] [CMType E]
 def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w) :=
   (vecToMatrix x).map (evalAt w)
 
+/-- Evaluating `matrixAt w x` at row `a` and column `b` equals `x (a, b) w`. -/
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
@@ -598,6 +606,8 @@ def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
+/-- `leftMul E r n h x` is `matrixToVec` of the matrix product
+`h * vecToMatrix x`. -/
 lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
     leftMul E r n h x = matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x) := rfl
 
@@ -613,7 +623,7 @@ lemma leftMul_mem_integralBox_iff {S : Set (FinPlace E)} (k : stdLevel E n) {x :
     rintro ⟨a, b⟩
     have h_entry : idem S * leftMul E r n k x (a, b) =
         ∑ c : n, (k.val : Matrix n n (𝔸f E)) a c * (idem S * x (c, b)) := by
-      simp [leftMul_apply, matrixToVec, vecToMatrix, mul_apply, mul_sum, mul_left_comm]
+      simp [leftMul_apply, matrixToVec, vecToMatrix, Matrix.mul_apply, mul_sum, mul_left_comm]
     refine Set.mem_of_eq_of_mem h_entry (sum_mem (S := Ô E) fun c _ ↦ ?_)
     exact mul_mem (mem_stdLevel.1 k.prop a c) (hx (c, b))
   exact ⟨fun h ↦ by simpa using h_le k⁻¹ h, h_le k⟩
@@ -887,7 +897,8 @@ def levelTranslate (O : DescentPair E r n) :
     Representation ℂ O.levelGroup ((n × r → 𝔸f E) → ℂ) where
   toFun h := star (O.levelChar h) • LinearMap.funLeft ℂ ℂ (leftMul E r n h.val⁻¹)
   map_one' := LinearMap.ext fun Ψ ↦ funext fun x ↦ by simp
-  map_mul' h k := LinearMap.ext fun Ψ ↦ funext fun x ↦ by simp [mul_assoc, mul_left_comm]
+  map_mul' h k := LinearMap.ext fun Ψ ↦ funext fun x ↦ by
+    simpa [mul_assoc] using mul_left_comm (star (O.levelChar h)) (star (O.levelChar k)) _
 
 lemma levelTranslate_apply (h : O.levelGroup) (Ψ : (n × r → 𝔸f E) → ℂ) (x : n × r → 𝔸f E) :
     O.levelTranslate h Ψ x = star (O.levelChar h) * Ψ (leftMul E r n h.val⁻¹ x) := rfl
@@ -902,7 +913,7 @@ lemma finite_range_levelTranslate (i : ℕ) (z : n × r → 𝔸f E) :
   let C (q : n × r → 𝔸f E) : (n × r → 𝔸f E) → ℂ := cosetIndicator O.places (factorialIdele E i) q
   have h_cont : Continuous fun k : stdLevel E n ↦ leftMul E r n k z := by
     refine continuous_pi fun p ↦ ?_
-    simp only [leftMul_apply, matrixToVec, mul_apply]
+    simp only [leftMul_apply, matrixToVec, Matrix.mul_apply]
     fun_prop
   have : CompactSpace (stdLevel E n) := isCompact_iff_compactSpace.1 isCompact_stdLevel
   have h_class : (Set.range fun k : stdLevel E n ↦ C (leftMul E r n k z)).Finite :=
@@ -1346,7 +1357,7 @@ lemma blockAction_mulSingle_inr [DecidableEq O.TwistIndex] (i : O.TwistIndex)
   have h_one : (fun i' : O.ChosenIndex ↦ Pi.mulSingle
       (M := fun j ↦ GL r (ResField (O.placeAt j))) (.inr i) s (.inl i')) = (1 : O.ChosenGL r) :=
     funext fun _ ↦ Pi.mulSingle_eq_of_ne Sum.inl_ne_inr _
-  rw [blockAction_mulSingle, h_one, map_one, Module.End.one_apply]
+  rw [blockAction_mulSingle, h_one, map_one, one_apply_eq_self]
 
 /-- Assume `χ_w ≠ 1` for `w ∈ Q`. Assume also `O.HyperplaneSumsAnnihilate y`: for rows `λ_w` at the
 chosen places, not all zero, the product of the sums `∑ χ_w(det s)⁻¹ s` kills `y`, with

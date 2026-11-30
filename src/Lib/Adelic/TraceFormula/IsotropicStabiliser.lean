@@ -1,4 +1,10 @@
-import Lib.Adelic.Reduction.FirstMinimumShortBases
+module
+
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.RingTheory.PiTensorProduct
+public import Lib.Adelic.Reduction.FirstMinimumShortBases
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
+import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # The stabiliser of an isotropic subspace
@@ -14,6 +20,8 @@ Notions from other files:
   `g * X = c • X` and `g` is the identity on `A^⊥` modulo its radical. Its members with `c = 1`
   form the unipotent radical.
 -/
+
+@[expose] public section
 
 open Matrix Polynomial
 
@@ -66,15 +74,16 @@ def spanStabilizer (J X : Matrix n n E) : Subgroup (U J) where
     rintro γ δ ⟨r, hr⟩ ⟨t, ht⟩
     exact ⟨r * t, by
       rw [Subgroup.coe_mul, Units.val_mul, mul_assoc, ht, ← mul_assoc, hr, mul_assoc]⟩
-  inv_mem' := by
-    rintro γ ⟨r, hr⟩
-    -- The inverse of `γ` is a polynomial in `γ`.
-    obtain ⟨p, q, hpq⟩ : IsCoprime (γ : Matrix n n E).charpoly Polynomial.X :=
-      isUnit_aeval_iff_isCoprime.1 (by simpa only [aeval_X] using γ.1.isUnit)
-    have h_inv : aeval (γ : Matrix n n E) q * (γ : Matrix n n E) = 1 := by
-      simpa [aeval_self_charpoly] using congrArg (aeval (γ : Matrix n n E)) hpq
-    exact ⟨aeval r q,
-      by rw [aeval_semiconj hr.symm, Subgroup.coe_inv, Units.inv_eq_of_mul_eq_one_left h_inv]⟩
+  inv_mem' {γ} hγ := by
+    -- The matrices `M` with `M * X = X * r` for some `r` form a subalgebra,
+    -- which contains the inverses of its invertible elements.
+    let S : Subalgebra E (Matrix n n E) :=
+      { carrier := {M | ∃ r, M * X = X * r}
+        mul_mem' := fun ⟨r, hr⟩ ⟨t, ht⟩ ↦ ⟨r * t, by rw [mul_assoc, ht, ← mul_assoc, hr, mul_assoc]⟩
+        add_mem' := fun ⟨r, hr⟩ ⟨t, ht⟩ ↦ ⟨r + t, by rw [add_mul, hr, ht, mul_add]⟩
+        algebraMap_mem' c := ⟨algebraMap E _ c, by simp [Algebra.algebraMap_eq_smul_one]⟩ }
+    simpa [S, Subgroup.coe_inv, ← Matrix.inv_eq_left_inv γ.val.inv_mul] using
+      nonsing_inv_mem (S := S) hγ
 
 variable {J X Y : Matrix n n E}
 
@@ -84,6 +93,8 @@ lemma gram_eq_zero_symm (hJ : J.IsHermitian) {v w : Matrix n n E}
     (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
   simpa [hJ.eq, mul_assoc] using congrArg conjTranspose hvw
 
+/-- An isometry `γ : U J` lies in `spanStabilizer J X` if and only if
+`γ * X = X * r` for some matrix `r`. -/
 lemma mem_spanStabilizer {γ : U J} :
     γ ∈ spanStabilizer J X ↔ ∃ r : Matrix n n E, γ * X = X * r := .rfl
 
@@ -143,7 +154,7 @@ lemma exists_mul_mul_eq_of_orthogonal_right (h : IsIsotropicFrame J X Y) :
     ∃ c : Matrix n n E, ∀ v : Matrix n n E, Yᴴ * (J * v) = 0 → X * (c * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   have h_adjoint : eᴴ * Yᴴ + J * X * bᴴ = 1 := by
-    simpa [h.isHermitian.eq, mul_assoc] using congrArg conjTranspose h_one
+    simpa [h.isHermitian.eq] using congrArg conjTranspose h_one
   refine ⟨bᴴ * J, fun v hv ↦ h.isUnit.mul_left_cancel ?_⟩
   calc J * (X * (bᴴ * J * v)) = (eᴴ * Yᴴ + J * X * bᴴ) * (J * v) := by
         simp [add_mul, mul_assoc, hv]

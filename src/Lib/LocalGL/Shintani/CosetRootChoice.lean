@@ -1,5 +1,9 @@
+module
+
+public import Mathlib.GroupTheory.SemidirectProduct
+public import Lib.General.Groups.CharacterTheory
 import Lib.GaloisRep.Hilbert90.TameActions
-import Lib.LocalGL.Green.HallAlgebra
+public import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Root choices in a coset, induction, and extension of invariant characters
@@ -30,15 +34,16 @@ and `New.virtualChars` is the span of the characters.
 * `New.DescendsOnCoset.induce`: descent commutes with induction.
 
 Notions from other files:
-* `New.IsIrreducibleChar`: `f` is an irreducible character, stated as three conditions: (a) `f` is a
-  character, (b) `New.classInner f f = 1`, and (c) for every class function `h` and every `y`, `f 1
-  * New.classInner f (h (· * y)) = New.classInner f h * f y`.
+* `New.IsIrreducibleChar`: `f` is the character of a simple finite-dimensional complex
+  representation.
 
 ## Relation to the literature
 
 Known; see `Lib.LocalGL.Shintani.LiftingGreenCharacters` and `Lib.LocalGL.Green.CuspidalFunctions`
 for sources.
 -/
+
+@[expose] public section
 
 namespace New
 
@@ -94,14 +99,15 @@ lemma conjCount_conj {u y : E} (h_eq : π u = π y) (s t : E) :
     conjCount π (y * s * y⁻¹) (u * t * u⁻¹) = conjCount π s t := by
   classical
   -- The substitution `x ↦ y * x * u⁻¹` preserves the kernel of `π` and matches the conjugators.
-  refine (sum_equiv (.mulLeft y * .mulRight u⁻¹) (by simp) fun x _ ↦ ?_).symm
+  unfold conjCount
+  refine (Fintype.sum_equiv ((Equiv.mulRight u⁻¹).trans (Equiv.mulLeft y)) _ _ fun x ↦ ?_).symm
   have h_ker : π (y * (x * u⁻¹)) = 1 ↔ π x = 1 := by simp [h_eq, ← mul_assoc]
   -- both sides are the same conjugation equation, moved by `y`
   have h_conj : y * (x * u⁻¹) * (u * t * u⁻¹) * (y * (x * u⁻¹))⁻¹ = y * s * y⁻¹ ↔
       x * t * x⁻¹ = s := by
-    rw [show y * (x * u⁻¹) * (u * t * u⁻¹) * (y * (x * u⁻¹))⁻¹ = y * (x * t * x⁻¹) * y⁻¹ by group]
-    simp
-  simp only [Equiv.Perm.coe_mul, comp_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight, h_ker, h_conj]
+    rw [show y * (x * u⁻¹) * (u * t * u⁻¹) * (y * (x * u⁻¹))⁻¹ = y * (x * t * x⁻¹) * y⁻¹ by group,
+      mul_left_inj, mul_right_inj]
+  simp only [Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight, h_ker, h_conj]
 
 /-- Frobenius reciprocity for `induceClassFn`: let `ρ : E' →* E` with `π ∘ ρ` onto `Γ`, `h` a
 function on `E'`, and `χ` a class function on `E`. Then the inner product of `χ` with the induction
@@ -123,20 +129,26 @@ lemma classInner_induceClassFn_of_surjective [Finite Γ] (h_surj : Surjective (�
     simp [ite_and, hχ, ← sum_filter, Fintype.card_subtype]
   have h_conj_count (s t : E) : conj (conjCount π s t) = conjCount π s t := by
     simp [conjCount]
-  simp only [classInner, finMean, induceClassFn, h_index, h_conj_count, comp_apply,
-    finsum_eq_sum_of_fintype, mul_sum, sum_div]
-  rw [sum_comm]
-  refine sum_congr rfl fun t _ ↦ ?_
-  calc ∑ s : E, conj (χ s) * ((π.ker.index : ℂ) * (conjCount π s (ρ t) * h t / Nat.card E')) /
-        Nat.card E
-      = (∑ s : E, conj (χ s) * conjCount π s (ρ t)) *
-          ((π.ker.index : ℂ) * h t / (Nat.card E' * Nat.card E)) := by
-        rw [sum_mul]
-        exact sum_congr rfl fun s _ ↦ by ring
-    _ = conj (χ (ρ t)) * h t / Nat.card E' := by
-        rw [h_count_sum, ← π.ker.index_mul_card, Nat.cast_mul]
-        have h_ker_ne : (Nat.card π.ker : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-        field_simp [index_ne_zero_of_finite]
+  have h_kernel (t : E) :
+      (π.ker.index : ℂ) * finMean (fun s : E ↦ conj (χ s) * conjCount π s t) = conj (χ t) := by
+    rw [finMean, finsum_eq_sum_of_fintype, h_count_sum, ← mul_div_assoc, ← mul_assoc,
+      ← Nat.cast_mul, π.ker.index_mul_card,
+      mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
+  have h_weight (s : E) : conj (χ s) * induceClassFn π ρ h s =
+      finMean (fun t : E' ↦ (h t * π.ker.index) * (conj (χ s) * conjCount π s (ρ t))) := by
+    simp only [induceClassFn, h_index, classInner, comp_apply, h_conj_count, ← finMean_const_mul]
+    congr 1
+    ext t
+    ac_rfl
+  calc
+    _ = finMean (fun p : E × E' ↦ (h p.2 * π.ker.index) *
+        (conj (χ p.1) * conjCount π p.1 (ρ p.2))) := by
+      simp only [classInner, h_weight, finMean_prod]
+    _ = finMean (fun p : E' × E ↦ (h p.1 * π.ker.index) *
+        (conj (χ p.2) * conjCount π p.2 (ρ p.1))) := finMean_equiv (Equiv.prodComm E' E) fun _ ↦ rfl
+    _ = _ := by
+      simp only [classInner, finMean_prod, finMean_const_mul, mul_assoc, h_kernel, comp_apply]
+      simp only [mul_comm]
 
 /-- Let `π ∘ ρ` be onto. If `h` is a `Z`-linear combination of characters of `E'`, then so is its
 induction `induceClassFn π ρ h` to `E`. -/
@@ -156,9 +168,7 @@ lemma induceClassFn_mem_virtualChars [Finite Γ] {Z : Type*} [CommSemiring Z] [A
     congr 1
     exact finMean_equiv (MulAut.conj u) h_term
   -- a class function whose pairings with all characters come from `Z` is a `Z`-combination of them
-  obtain ⟨-, h_mem_of_pairings, -⟩ := isIrreducibleChar_and_mem_virtualChars_and_exists_mul Z
-    h_class
-  refine h_mem_of_pairings fun (χ : E → ℂ) (hχ : IsChar χ) ↦ ?_
+  refine IsClassFunction.mem_virtualChars h_class fun (χ : E → ℂ) (hχ : IsChar χ) ↦ ?_
   -- Frobenius reciprocity moves the pairing to `E'`, where `h` is a `Z`-combination of characters
   rw [classInner_induceClassFn_of_surjective h_surj hχ.isClassFunction]
   exact (hχ.comp ρ).exists_classInner_eq h_virtual
@@ -190,9 +200,13 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
   have h_fix (γ : G) : β σ (j γ) = j γ := (h_range (j γ)).mp ⟨γ, rfl⟩
   have h_ev (γ : G) (z : k'[C]) : τ (ev γ z) = ev γ (s z) := by
     induction z using induction_linear with
-    | zero => simp
+    | zero => simp only [map_zero]
     | add a b ha hb => simp only [map_add, ha, hb]
-    | single c x => simp [ev, s, Algebra.smul_def, ← hβ, h_fix, hτ.eq]
+    | single c x =>
+      have hs_single : s (single c x) = single c (σ x) := by simp [s]
+      rw [hs_single]
+      simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
+        map_mul, hτ.eq, ← hβ, h_fix]
   have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
     refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
     -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
@@ -207,20 +221,38 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
   have h_pow (γ : G) (m : ℕ) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ m =
       ⟨.map (ev γ) (∏ i ∈ range m, z.map (s ^ i).toMonoidHom), σ ^ m⟩ := by
     induction m with
-    | zero => ext <;> simp
+    | zero =>
+      refine SemidirectProduct.ext ?_ rfl
+      rw [pow_zero, SemidirectProduct.one_left, prod_range_zero, map_one]
     | succ m ih =>
       rw [pow_succ', ih]
-      ext
-      · simp [pow_succ', prod_range_succ', mul_comm, hβ, h_ev, -map_pow, left_inr]
-      · simp [pow_succ', -map_pow, right_inr, AlgEquiv.coe_pow]
+      refine SemidirectProduct.ext (Units.ext ?_) (pow_succ' σ m).symm
+      rw [SemidirectProduct.mul_left, Units.val_mul, hβ]
+      dsimp only
+      rw [Units.coe_map, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, h_ev, ← map_mul]
+      congr 1
+      rw [prod_range_succ', Units.val_mul, mul_comm]
+      congr 1
+      rw [← Units.coeHom_apply, map_prod, map_prod, ← Units.coeHom_apply, map_prod]
+      refine prod_congr rfl fun i _ ↦ ?_
+      change s ((s ^ i) z) = (s ^ (i + 1)) z
+      rw [pow_succ']
+      rfl
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
     rw [h_pow]
-    -- `map_pow` is left out: the power must stay inside `j` for `γ ^ (1 % |G|) = γ` to reduce
-    ext <;> simp_all [ev, val_one_eq_one_mod, -map_pow]
+    refine SemidirectProduct.ext (Units.ext ?_) (pow_orderOf_eq_one σ)
+    have h_prod : (↑(∏ i ∈ range (orderOf σ), z.map (s ^ i).toMonoidHom) : k'[C]) =
+        single (1 : C) (1 : k') := by
+      rw [← Units.coeHom_apply, map_prod]
+      exact hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+    rw [SemidirectProduct.left_inl, Units.coe_map, MonoidHom.coe_ofClass, h_prod]
+    simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
+      val_one_eq_one_mod, pow_mod_natCard, pow_one]
   -- z(γ) is a polynomial in j γ, so it follows conjugation
   have h_conj {γ : G} (δ : G) (u : Sˣ) (h_eq : j γ = u * j δ * u⁻¹) :
       z.map ↑(ev γ) = u * z.map ↑(ev δ) * u⁻¹ := by
-    simp [Units.ext_iff, ev, lift_apply, Finsupp.sum, h_eq, u.conj_pow, mul_sum, sum_mul]
+    simp [Units.ext_iff, ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, h_eq, u.conj_pow, mul_sum,
+      sum_mul]
   refine ⟨fun γ ↦ ⟨z.map ↑(ev γ), σ⟩,
     ⟨inl_injective.comp hj, fun γ ↦ rfl, h_root, fun v γ ↦ ?_, ?_⟩, fun B γ hγ ↦ ?_⟩
   · ext <;> simp [(h_range _).1, h_conj γ (j v)]
@@ -236,14 +268,7 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
       simpa [h_conj δ u h_j] using congrArg SemidirectProduct.left h_conj_root
     obtain ⟨a, ha⟩ : ∃ a : G, j a = u := (h_range u).mpr h_fixed
     exact ⟨a, congrArg inl ha⟩
-  · simp [ev, lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
-
-variable [Finite Γ] in
-/-- A semidirect product of finite groups is finite. -/
-instance : Finite (G ⋊[α] Γ) := .of_equiv _ equivProd.symm
-
-omit [Finite G] in
-private lemma equivProd_symm_mk_one (g : G) : (equivProd.symm (g, 1) : G ⋊[α] Γ) = inl g := rfl
+  · simp [ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
 
 open scoped Classical in
 /-- On a semidirect product `G ⋊ Γ`, take the function equal to `u` on `G` and to `w` off `G`. Its
@@ -257,7 +282,8 @@ lemma finMean_ite [Finite Γ] (u w : G ⋊[α] Γ → ℂ) :
   -- The difference of the two sums is carried by the copy of G, and |G ⋊ Γ| = |G| |Γ|. The mean
   -- over `G ⋊ Γ` is moved to `G × Γ` (`↓`) before `finMean` is unfolded.
   simp [↓finMean_equiv equivProd.symm, finMean, ite_sub, ← sub_eq_iff_eq_add', ← sum_sub_distrib,
-    field, finsum_eq_sum_of_fintype, Fintype.sum_prod_type, equivProd_symm_mk_one]
+    field, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
+  rfl
 
 open scoped Classical in
 /-- Let Y be a Γ-invariant irreducible character of G, Φ a virtual character of G⋊Γ with
@@ -269,21 +295,37 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     (h_self : Nat.card Γ * classInner Φ Φ = classInner (Φ ∘ inl) (Φ ∘ inl) + (Nat.card Γ - 1))
     (m : ℤ) (h_pair : classInner Y (Φ ∘ inl) = 1 + Nat.card Γ * m) :
     IsIrreducibleChar fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x := by
-  -- Apply the first part of `isIrreducibleChar_and_mem_virtualChars_and_exists_mul` to the function
+  -- Apply `IsClassFunction.isIrreducibleChar_of_classInner_eq_intCast` to the function
   -- f of the statement, with the test function I equal to Y on G and to 0 off G. It asks that f and
   -- I be class functions, ⟨I, f⟩ ≠ 0, ⟨f, f⟩ = 1, 0 ≤ re f(1), and ⟨χ, f⟩ ∈ ℤ for every character χ
   -- with ⟨χ, I⟩ ≠ 0 and χ(1) ⟨χ, I(· y)⟩ = ⟨χ, I⟩ χ(y). Means over G ⋊ Γ are split by the simp
   -- lemma `finMean_ite`.
-  obtain ⟨hY_char, hY_norm, hY_conv⟩ := hY
+  have hY_char := hY.isChar
+  have hY_norm := hY.classInner_self
   have hf_class : IsClassFunction fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x := by
     simp +contextual [hY_char.isClassFunction, isClassFunction_of_mem_virtualChars hΦ, h_stable]
   have hI_class : IsClassFunction fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0 := by
     simp +contextual [hY_char.isClassFunction, h_stable]
-  obtain ⟨h_irr_of_test, -, -⟩ := isIrreducibleChar_and_mem_virtualChars_and_exists_mul ℤ hf_class
   have h_card_ne : (Nat.card Γ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  refine h_irr_of_test _ hI_class ?_ ?_ ?_ fun χ hχ h_ne h_conv ↦ ?_
+  refine hf_class.isIrreducibleChar_of_classInner_eq_intCast hI_class ?_ ?_ ?_
+    fun χ hχ h_ne h_conv ↦ ?_
   · -- the pairing with I is ⟨Y, Y⟩ / |Γ|
-    simp_all +contextual [classInner]
+    have h_inner :
+        classInner (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0)
+            (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x) =
+          classInner Y Y / Nat.card Γ := by
+      simp only [classInner]
+      have h_fun :
+          (fun x : G ⋊[α] Γ ↦
+              conj (if x.right = 1 then Y x.left else 0) *
+                if x.right = 1 then Y x.left else Φ x) =
+            fun x : G ⋊[α] Γ ↦ if x.right = 1 then conj (Y x.left) * Y x.left else 0 := by
+        ext x
+        split_ifs <;> simp
+      rw [h_fun, finMean_ite]
+      simp [finMean_eq]
+    rw [h_inner, hY_norm]
+    exact div_ne_zero one_ne_zero h_card_ne
   · -- norm one: by `finMean_ite`, ⟨f, f⟩ = ⟨Φ, Φ⟩ + (⟨Y, Y⟩ - ⟨Φ|G, Φ|G⟩) / |Γ|; then `h_self`
     have h_split : classInner (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x)
           (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x) =
@@ -292,15 +334,13 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     rw [h_split, hY_norm]
     field_simp
     linear_combination h_self
-  · -- the value at 1 is `Y 1`, the dimension of a representation
-    obtain ⟨V, hV⟩ := hY_char
-    simp [← hV]
+  · simpa using hY.re_apply_one_pos.le
   -- χ meets I, so its restriction to G is a multiple of Y: compare the two convolution identities
   have h_res (g : G) : χ (inl g) = χ 1 / Y 1 * Y g := by
-    -- the identity `hY_conv` for χ|G at g⁻¹, translated by g and conjugated
+    -- `IsIrreducibleChar.mul_classInner_translate` for χ|G at g⁻¹, translated by g and conjugated
     have h_convY : conj (Y 1 * finMean fun t ↦ conj (Y (t * g)) * χ (inl (t * g * g⁻¹))) =
         conj (classInner Y (χ ∘ inl) * Y g⁻¹) := by
-      rw [← hY_conv _ (hχ.comp inl).isClassFunction]
+      rw [← hY.mul_classInner_translate (hχ.comp inl).isClassFunction]
       congr 2
       exact (finMean_equiv (.mulRight g) (by simp)).symm
     have h_conv_g : χ 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * g)) =
@@ -309,14 +349,11 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     have h_convY_g : Y 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * g)) =
         (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * Y g := by
       simp only [mul_comm (conj (χ _))]
-      simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_convY
+      simpa [← finMean_conj, ← hY_char.apply_inv, classInner] using h_convY
     have h_pair_ne : (finMean fun t : G ↦ conj (χ (inl t)) * Y t) ≠ 0 := by
       simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_ne
     have hY_one_ne : Y 1 ≠ 0 := fun h_zero ↦ by
-      -- otherwise `hY_conv` for `Y` itself gives `Y = 0`, against `⟨Y, Y⟩ = 1`
-      have hY_zero (t : G) : Y t = 0 := by
-        simpa [h_zero, hY_norm] using (hY_conv Y hY_char.isClassFunction t).symm
-      simp [classInner, hY_zero, finMean_eq] at hY_norm
+      simpa [h_zero] using hY.re_apply_one_pos
     -- the two identities share the left mean: eliminate it and cancel the pairing
     field_simp
     refine mul_left_cancel₀ h_pair_ne ?_
@@ -404,16 +441,26 @@ lemma IsRootChoice.index_mul_finMean_eq_classInner [Finite Γ]
     (hg_conj : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
     π.ker.index * finMean (fun s : E ↦ if π s = σ then conj (h s) * g s else 0) =
       classInner f f' := by
-  -- Reindex the sum over the coset by `IsRootChoice.conjRoot`; the terms do not depend on `x`.
-  have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
-  -- `erw`: the sum over the coset carries another `Fintype` instance than `Bijective.sum_comp`
-  erw [classInner, finMean, finMean_eq, finsum_eq_sum_of_fintype, ← sum_filter,
-    sum_subtype _ mem_filter_univ, ← R.bijective_conjRoot.sum_comp, ← π.ker.index_mul_card,
-    ← R.card_preimage_eq, ← Nat.card_eq_of_bijective _ R.bijective_conjRoot]
+  classical
   have h_index : (π.ker.index : ℂ) ≠ 0 := mod_cast index_ne_zero_of_finite
-  simp [IsRootChoice.conjRoot, h_ker, hh_conj, hg_conj, field, Fintype.sum_prod_type, mul_sum]
-  -- the values at r(γ) are those of f and f'
-  grind [DescendsOnCoset]
+  calc
+    _ = finMean (fun s : π ⁻¹' {σ} ↦ conj (h s) * g s) := by
+      rw [finMean_eq, ← sum_filter, ← sum_subtype_eq_sum_filter, finMean_eq,
+        ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, R.card_preimage_eq,
+        ← π.ker.index_mul_card, Nat.cast_mul, ← mul_div_assoc, mul_div_mul_left _ _ h_index]
+      simp only [subtype_univ]
+      congr 1
+    _ = finMean (fun z : (π.ker ⧸ R.rangeInKer) × G ↦ conj (f z.2) * f' z.2) := by
+      refine finMean_equiv (.ofBijective R.conjRoot R.bijective_conjRoot) fun ⟨x, γ⟩ ↦ ?_
+      have hx := π.mem_ker.mp x.out.property
+      change conj (h (R.conjRoot (x, γ))) * g (R.conjRoot (x, γ)) = _
+      rw [IsRootChoice.conjRoot, hh_conj _ _ hx, hg_conj _ _ hx,
+        hh (r γ) γ (R.map_apply γ) (R.pow_orderOf γ),
+        hg (r γ) γ (R.map_apply γ) (R.pow_orderOf γ)]
+    _ = _ := by
+      rw [finMean_prod]
+      change finMean (fun _ : π.ker ⧸ R.rangeInKer ↦ classInner f f') = _
+      exact finMean_const _
 
 omit [Finite E] [Finite G] in
 /-- A choice of roots restricts to a subgroup `H` of `E` and its preimage `H₀` in `G`, if the
@@ -451,7 +498,7 @@ lemma IsRootChoice.descendsOnCoset_comp (R : IsRootChoice π σ j r)
       _ = j γ := by rw [h_s_eq, h_pow]
   have h_comm : j γ * x = x * j γ := mem_centralizer_iff.mp hx (j γ) rfl
   have h_j_eq : j δ = j γ := mul_left_cancel <| by rwa [← h_comm, ← mul_inv_eq_iff_eq_mul]
-  show g s = g (r γ)
+  change g s = g (r γ)
   rw [← h_s_eq, h_inv (r δ) x h_ker, R.injective h_j_eq]
 
 omit [Finite G] in
@@ -465,10 +512,14 @@ private lemma IsRootChoice.conjCount_root (R : IsRootChoice π σ j r) [Fintype 
     fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
   refine (Fintype.sum_of_injective j R.injective _ _ ?_ ?_).symm
-  · grind [j.mem_range]
+  · intro x hx
+    exact ite_eq_right fun ⟨hx_ker, hx_conj⟩ ↦ hx (R.mem_range_of_conj x γ δ hx_ker hx_conj)
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
     simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, h_r_inj.eq_iff]
 
+private lemma conj_classInner {X : Type*} [Finite X] (u v : X → ℂ) :
+    conj (classInner u v) = classInner v u := by
+  simp [classInner, ← finMean_conj, mul_comm]
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with
 choices of roots on both sides. If the class function `h` descends to `f`, and the class function
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
@@ -495,7 +546,17 @@ lemma DescendsOnCoset.induce [Finite Γ]
   -- the count vanishes off the coset of σ
   have h_coset : (fun t ↦ conj (conjCount π s (ρ t)) * h t) =
       fun t ↦ if π.comp ρ t = σ then conj (conjCount π s (ρ t)) * h t else 0 := by
-    simp +contextual [funext_iff, conjCount, ne_of_apply_ne π, hs]
+    ext t
+    split_ifs with ht
+    · rfl
+    · have h0 : conjCount π s (ρ t) = 0 := by
+        refine Finset.sum_eq_zero fun x _ ↦ ite_eq_right ?_
+        rintro ⟨hx, h_eq⟩
+        apply ht
+        have hπ := congrArg π h_eq
+        simp only [map_mul, map_inv, hx, one_mul, inv_one, mul_one, hs] at hπ
+        exact hπ
+      rw [h0, map_zero, zero_mul]
   have h_lifts :
       DescendsOnCoset (π.comp ρ) σ j' (conjCount π s ∘ ρ) ((conjCount π s ∘ r) ∘ ρ₀) := by
     intro t δ ht hδ
@@ -512,26 +573,26 @@ lemma DescendsOnCoset.induce [Finite Γ]
     have h_at_root : conjCount π s (r δ) = conjCount π (r γ) (r δ) :=
       R.descendsOnCoset_comp (g := fun t ↦ conjCount π t (r δ)) (h_conj_fst _) s γ hs hγ
     rw [h_at_root, R.conjCount_root γ δ]
-  have h_count_class : IsClassFunction (conjCount π s ∘ r) := by grind [R.apply_emb_eq_one]
-  -- the count is real, so swapping the two sides of a pairing with it conjugates the pairing
-  have h_count_real (t : E) : conj (conjCount π s t) = conjCount π s t := by
-    simp [conjCount]
+  have h_count_class : IsClassFunction (conjCount π s ∘ r) := fun γ v ↦ by
+    change conjCount π s (r (v * γ * v⁻¹)) = conjCount π s (r γ)
+    rw [R.map_conj, h_conj_snd _ _ (R.apply_emb_eq_one v)]
   -- `F` is a class function, so the mean over `δ` of the count at `r δ` times `F δ` is `F γ`
   have h_mean_count : classInner (conjCount π s ∘ r) F = F γ := by
-    -- each `v` contributes `F (v⁻¹ * γ * v) = F γ`
-    have h_sum : ∑ δ : G, conj (conjCount π s (r δ)) * F δ = Nat.card G * F γ := by
-      -- `sum_boole` is left out so that the count stays a sum over `v` and the sums can be swapped;
-      -- `inv_inv` is left out so that `hF_class` matches `v⁻¹ * γ * v⁻¹⁻¹`
-      simp [h_count, apply_ite conj, -sum_boole, sum_comm (γ := G), ← map_inv,
-        hF_class, -inv_inv, sum_mul]
-    simp [classInner, finMean_eq, h_sum, ← Nat.card_eq_fintype_card, Nat.card_pos.ne']
+    -- For each `v`, the indicator selects one conjugate of `γ`.
+    have h_term (v : G) :
+        finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
+          F γ / Nat.card G := by
+      have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
+      simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
+    have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
+    simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
+      ← Nat.card_eq_fintype_card, field]
   calc induceClassFn π ρ h s
       = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := h_induce
-    _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := by
-        simp [classInner, ← finMean_conj, h_count_real, mul_comm]
+    _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := (conj_classInner _ _).symm
     _ = conj (classInner F (conjCount π s ∘ r)) := by rw [hF _ h_count_class]
-    _ = classInner (conjCount π s ∘ r) F := by
-        simp [classInner, ← finMean_conj, h_count_real, mul_comm]
+    _ = classInner (conjCount π s ∘ r) F := conj_classInner _ _
     _ = F γ := h_mean_count
 
 end CosetRoots

@@ -1,6 +1,13 @@
-import New.Spanning.RemainingTerms.Box
-import New.Spanning.RemainingTerms.SiegelLemma
-import New.Spanning.Unfolding.BesselLevelStructure
+module
+
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+public import New.Spanning.RemainingTerms.Box
+public import New.Spanning.RemainingTerms.SiegelLemma
+public import New.Spanning.Unfolding.BesselLevelStructure
+import Lib.SiegelWeil.Mass
 
 /-!
 # Near terms in the filling theorem: frames, cell ranks, nearness and integrality
@@ -21,7 +28,7 @@ algebraic integers.
   the unipotent character, the vectors common to the two flags of a term, and its cell rank.
 * `New.Filling.IsNear`: `γ` is near if some boxed point `y` (`New.Filling.boxedPoints`) has `γ⁻¹ y`
   boxed.
-* `New.Filling.norm_sq_middle_part_eq`, `New.Filling.map_termDisc_eq_norm`: a norm identity, which
+* `New.Filling.map_termDisc_eq_norm`: a norm identity, which
   makes `S.termDisc γ` real and nonnegative at every infinite place. So `S.termDisc γ` is totally
   positive or zero (`New.Filling.termDisc_pos_or_eq_zero`).
 * `New.Filling.IsNear.norm_frameProducts_le`, `New.Filling.IsNear.norm_map_leadingMinor_sq_le`: for
@@ -41,6 +48,8 @@ Notions from other files:
   sourceDim² / (besselDegree · mass), with the mass of the genus of the standard lattice, and
   sourceDim times the order of the reduced image of the Bessel subgroup `besselS`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -133,7 +142,7 @@ def IsNear (γ : S.G E) : Prop :=
 /-- The finite character `New.Filling.unipotentChar` takes the same value at u and at γ⁻¹uγ for
 every rational u in 𝖴 ∩ γ𝖴γ⁻¹. -/
 def CharsAgree (γ : S.G E) : Prop :=
-  ∀ᵉ (u ∈ besselU) (u' ∈ besselU), u * γ = γ * u' →
+  ∀ u ∈ besselU, ∀ u' ∈ besselU, u * γ = γ * u' →
     S.unipotentChar (S.ratToFin u) = S.unipotentChar (S.ratToFin u')
 
 end Filling
@@ -181,20 +190,42 @@ lemma form_frameImage_mulVec (γ : S.G E) (y : Fin (𝔰.ϱ + 1) → E) :
 
 /-! ### Vectors shared by two frames and the norm identity -/
 
+/-- Pairing the standard frame `e₁, …, e_ϱ, z` with a vector `v` reads off its coordinates
+at the dual vectors `e*_a`, followed by its coordinate at `z` multiplied by `-N`. -/
+lemma frameImage_one_conjTranspose_mulVec_ratGram (v : 𝔰.BesselIndex → E) :
+    (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ *ᵥ S.ratGram *ᵥ v =
+      Fin.snoc (fun a : Fin 𝔰.ϱ ↦ v (eStar a)) (-(S.N * v 𝔰.z)) := by
+  ext i
+  refine Fin.lastCases ?_ (fun a ↦ ?_) i
+  · simp [ratGram, Shape.middleGram, Shape.Form.splitGram, mulVec, dotProduct, Matrix.one_apply]
+  · simp [ratGram, Shape.Form.splitGram, mulVec, dotProduct, Matrix.one_apply, apply_ite star]
+
+/-- For the coefficients `x` of a combination of the frame `e_1, …, e_ϱ, z_N`, the product, for the
+form `S.ratGram`, of this combination with `y` is the sum of `x̄_a y(e*_a)` over `a ≤ ϱ` minus
+`N x̄_z y(z)`, where `x_z` is the last coefficient and `y(·)` are coordinates of `y`. -/
+lemma form_frameImage_one {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+    (x : Fin (𝔰.ϱ + 1) → E) (y : 𝔰.BesselIndex → E) :
+    star (frameImage 1 *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y =
+      ∑ a : Fin 𝔰.ϱ, star (x a.castSucc) * y (eStar a) - S.N * (star (x 𝔰.top) * y 𝔰.z) := by
+  rw [star_mulVec, ← dotProduct_mulVec, S.frameImage_one_conjTranspose_mulVec_ratGram]
+  simp [dotProduct, sum_univ_castSucc, sub_eq_add_neg, mul_left_comm]
+
+/-- The Gram matrix of the frame sends the coefficients of a translated frame vector
+to its pairings with the standard frame. -/
+private lemma frameProducts_mulVec :
+    let v := frameImage γ.val.val *ᵥ y
+    S.frameProducts γ *ᵥ y = snoc (v ∘ eStar) (-(S.N * v 𝔰.z)) := by
+  rw [frameProducts, frameGram_eq_frameImage, ← mulVec_mulVec, ← mulVec_mulVec]
+  exact S.frameImage_one_conjTranspose_mulVec_ratGram _
+
 /-- If `f · x = γ f · y`, then the `z`-coefficients of `x` and `y` have the same norm. -/
 lemma star_mul_last_eq_of_frameImage_eq
     (hxy : frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x =
       frameImage γ.val.val *ᵥ y) :
     star (x 𝔰.top) * x 𝔰.top = star (y 𝔰.top) * y 𝔰.top := by
-  -- `γ` is unitary, so `frameImage 1 *ᵥ x` and `frameImage 1 *ᵥ y` have the same norm
   have h_norm := form_frameImage_mulVec γ y
-  rw [← hxy] at h_norm
-  -- on the span of the frame only the `z`-coordinate contributes, with the factor `-N`
-  have h_scaled :
-      (S.N : E) * (star (x 𝔰.top) * x 𝔰.top) = S.N * (star (y 𝔰.top) * y 𝔰.top) := by
-    simpa [↓frameImage_one_mulVec, middleGram, dotProduct, mulVec, splitGram, mul_left_comm,
-      mul_assoc] using h_norm
-  exact mul_left_cancel₀ (by simp [Nat.Prime.ne_zero]) h_scaled
+  rw [← hxy, form_frameImage_one, form_frameImage_one] at h_norm
+  simpa [frameImage_one_mulVec, S.N_prime.ne_zero] using h_norm
 
 /-- If `γ f · y = f · x`, then its products with the frame vanish except the one with `z`, which
 is `-N` times the `z`-coefficient of `x`. -/
@@ -202,10 +233,9 @@ lemma frameProducts_mulVec_of_frameImage_eq
     (hxy : frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x =
       frameImage γ.val.val *ᵥ y) :
     S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (-S.N * x 𝔰.top) := by
-  -- the products of `γ f · y = f · x` with the frame are read off from the Gram matrix
-  simp only [frameGram_eq_frameImage, ← mulVec_mulVec, ← hxy]
-  simp [middleGram, splitGram, frameImage_one_mulVec, funext_iff, mulVec, dotProduct,
-    Matrix.one_apply, forall_fin_succ', -mulVec_mulVec]
+  rw [frameProducts_mulVec, ← hxy, frameImage_one_mulVec]
+  funext i
+  refine Fin.lastCases ?_ (fun a ↦ ?_) i <;> simp [castSucc_ne_last]
 
 /-- The middle form is anisotropic on the vectors without `z`-coordinate. -/
 lemma eq_zero_of_ratMiddle_form_eq_zero (w : 𝔰.MiddleIndex → E) (hw : w (Sum.inr ()) = 0)
@@ -223,22 +253,14 @@ lemma eq_zero_of_ratMiddle_form_eq_zero (w : 𝔰.MiddleIndex → E) (hw : w (Su
 lemma frameImage_mulVec_eStar_eq_zero {D : E}
     (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (a : Fin 𝔰.ϱ) :
     (frameImage γ.val.val *ᵥ y) (eStar a) = 0 := by
-  -- the product with the isotropic vector `e_a` reads off the dual coordinate
-  have h_row : (S.frameProducts γ *ᵥ y) a.castSucc = 0 := by simp [h_prod, castSucc_ne_last]
-  rw [frameProducts, frameGram_eq_frameImage, ← mulVec_mulVec, ← mulVec_mulVec] at h_row
-  generalize frameImage γ.val.val *ᵥ y = t at h_row
-  simpa [splitGram, mulVec, dotProduct, Matrix.one_apply, apply_ite star] using h_row
+  simpa [frameProducts_mulVec, castSucc_ne_last] using congrFun h_prod a.castSucc
 
 /-- If `γ f · y` is orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`, then `-N` times
 its `z`-coordinate is `D`. -/
 lemma neg_mul_frameImage_mulVec_z_eq {D : E}
     (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) :
     -(S.N * (frameImage γ.val.val *ᵥ y) 𝔰.z) = D := by
-  -- the product with `z` reads off the `z`-coordinate, with the factor `-N`
-  have h_row : (S.frameProducts γ *ᵥ y) 𝔰.top = D := by simp [h_prod]
-  rw [frameProducts, frameGram_eq_frameImage, ← mulVec_mulVec, ← mulVec_mulVec] at h_row
-  generalize frameImage γ.val.val *ᵥ y = t at h_row
-  simpa [middleGram, splitGram, mulVec, dotProduct, Matrix.one_apply] using h_row
+  simpa [frameProducts_mulVec] using congrFun h_prod 𝔰.top
 
 /-- If `γ f · y` is orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`, then at each
 infinite place `N` times the squared length of its `X₀`-part is `|D|² - N² |y_z|²`. -/
@@ -261,39 +283,6 @@ lemma mul_sum_norm_sq_frameImage_mulVec_eq {D : E}
   have h_D : ‖Φ v D‖ = S.N * ‖Φ v (t 𝔰.z)‖ := by simp [← neg_mul_frameImage_mulVec_z_eq h_prod, t]
   rw [h_D]
   linear_combination (S.N : ℝ) * h_norm
-
-/-- A vector `t` without `e*`-part lies in the span of the frame `f` if, at some infinite place,
-`N` times the squared length of its `X₀`-part is at most zero. -/
-lemma exists_frameImage_one_mulVec_eq_of_nonpos {t : 𝔰.BesselIndex → E}
-    (h_dual : ∀ a : Fin 𝔰.ϱ, t (eStar a) = 0) {v : InfinitePlace E}
-    (h_nonpos : S.N * ∑ i : 𝔰.κ, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2 ≤ 0) :
-    ∃ x : Fin (𝔰.ϱ + 1) → E, frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x = t := by
-  -- A sum of squares that is at most zero vanishes term by term, so `t` has only frame coordinates.
-  have h_mid : ∀ i : 𝔰.κ, t (𝔰.indexX₀ i) = 0 := by
-    simpa [Nat.Prime.ne_zero, sum_eq_zero_iff_of_nonneg] using h_nonpos.antisymm (by positivity)
-  refine ⟨t ∘ 𝔰.besselFrame, ?_⟩
-  rw [frameImage_one_mulVec]
-  simp [init, h_dual, h_mid, funext_iff]
-
-/-- Let `γ` be a rational element of the unitary group, `f = (e₁, …, e_ϱ, z)` the frame, and let
-`t = γ f · y` be the combination of the image vectors with coefficients `y`. Suppose that `t` is
-orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`. Then `t` has no component along the dual
-vectors `e*₁, …, e*_ϱ`, and `-N` times its `z`-coordinate is `D`. At each infinite place, `N` times
-the squared length of the `X₀`-part of `t` is `|D|² - N² |y_z|²`, where `y_z = y 𝔰.top`; if it is at
-most zero at some place, then `t` lies in the span of `f`. -/
-lemma norm_sq_middle_part_eq {D : E} {t : 𝔰.BesselIndex → E}
-    (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (ht : frameImage γ.val.val *ᵥ y = t) :
-    (∀ a : Fin 𝔰.ϱ, t (eStar a) = 0) ∧
-    -(S.N * t 𝔰.z) = D ∧
-    (∀ v : InfinitePlace E, S.N * ∑ i : 𝔰.κ, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2 =
-      ‖Φ v D‖ ^ 2 - (S.N * ‖Φ v (y 𝔰.top)‖) ^ 2) ∧
-    ∀ v : InfinitePlace E, S.N * ∑ i : 𝔰.κ, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2 ≤ 0 →
-      ∃ x : Fin (𝔰.ϱ + 1) → E,
-        frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x = t := by
-  subst ht
-  exact ⟨frameImage_mulVec_eStar_eq_zero h_prod, neg_mul_frameImage_mulVec_z_eq h_prod,
-    mul_sum_norm_sq_frameImage_mulVec_eq h_prod,
-    fun v ↦ exists_frameImage_one_mulVec_eq_of_nonpos (frameImage_mulVec_eStar_eq_zero h_prod)⟩
 
 /-- Let γ be any rational element of the unitary group, and let D_l be the leading minors of the
 matrix `S.frameProducts γ` of products of the frame (e₁, …, e_ϱ, z) with its image under γ. At every
@@ -364,8 +353,7 @@ lemma gramDiscReal_realFrameGram_ratToInf {γ : S.G E} (v : InfinitePlace E) :
   have h_disc : frameDisc 1 (realFrameGram (S.ratToInf γ v)) =
       ((∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 : ℝ) * Φ v (S.termDisc γ) := by
     simp [frameDisc, h_det, h_minor, frameScaleSq, prod_univ_castSucc]
-    field_simp [Nat.Prime.ne_zero]
-    ring
+    field [Nat.Prime.ne_zero]
   rw [RealPlace.gramDiscReal, h_disc, re_ofReal_mul, ← ofReal_re ‖Φ v _‖, ← map_termDisc_eq_norm]
 
 /-! ### Passing to the infinite and the finite places; the Bessel group; sizes of constants -/
@@ -376,6 +364,14 @@ lemma ratToInf_mem_besselU0 (hu : u ∈ besselU0) (v : InfinitePlace E) :
     S.ratToInf u v ∈ besselU0 :=
   ⟨hu.left.ratToInf_mem_agreeWithOneOn v, hu.right.ratToInf_mem_agreeWithOneOn v⟩
 
+/-- Dividing each coordinate by its basis scale intertwines the rational and infinite frame maps. -/
+lemma frameImage_ratToInf_mulVec_div (γ : S.G E) (v : InfinitePlace E) (x : Fin (𝔰.ϱ + 1) → E) :
+    frameImage (S.ratToInf γ v).val.val *ᵥ (fun k ↦ Φ v (x k) / S.basisScale v (𝔰.besselFrame k)) =
+      fun i ↦ Φ v ((frameImage γ *ᵥ x) i) / S.basisScale v i := by
+  funext i
+  simp only [mulVec, dotProduct, submatrix_apply, id_eq, ratToInf_apply, map_sum, map_mul, sum_div]
+  exact sum_congr rfl fun k _ ↦ by field_simp [basisScale_ne_zero]
+
 /-- The image of γ at v is the conjugate of Φ_v γ by the diagonal `S.basisScale v`, so applied to
 frame coordinates rescaled relative to a reference index a it gives the rescaled value of γf · y. -/
 lemma frameImage_ratToInf_mulVec (γ : S.G E) (v : InfinitePlace E) (a i : 𝔰.BesselIndex)
@@ -383,14 +379,10 @@ lemma frameImage_ratToInf_mulVec (γ : S.G E) (v : InfinitePlace E) (a i : 𝔰.
     (frameImage (S.ratToInf γ v).val.val *ᵥ fun l : Fin (𝔰.ϱ + 1) ↦
         S.basisScale v a / S.basisScale v (𝔰.besselFrame l) * Φ v (y l)) i =
       S.basisScale v a / S.basisScale v i * Φ v ((frameImage γ.val.val *ᵥ y) i) := by
-  simp only [mulVec, dotProduct, map_sum, map_mul, mul_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  suffices Φ v (γ.val.val i (𝔰.besselFrame l)) *
-      (S.basisScale v (𝔰.besselFrame l) / S.basisScale v i) *
-        (S.basisScale v a / S.basisScale v (𝔰.besselFrame l) * Φ v (y l)) =
-      S.basisScale v a / S.basisScale v i * (Φ v (γ.val.val i (𝔰.besselFrame l)) * Φ v (y l)) by
-    simpa
-  field [basisScale_ne_zero]
+  have h := congrFun (congrArg (fun z : 𝔰.BesselIndex → ℂ ↦ S.basisScale v a • z)
+    (frameImage_ratToInf_mulVec_div γ v y)) i
+  rw [← Matrix.mulVec_smul] at h
+  simpa [Pi.smul_def, smul_eq_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using h
 
 /-- The property that a norm-one pair occurs from `j` passes from a rational element γ to its
 rescaled image `S.ratToInf γ v` at any infinite place `v`. -/
@@ -422,7 +414,7 @@ lemma termsOver.isIntMatrix_translateByClassReps :
     γ ∈ S.termsOver c r c' → IsIntMatrix (Ô E) (S.translateByClassReps c c' γ).val.val := by
   rintro ⟨g, -, hg⟩
   rw [← hg]
-  exact g.2.isIntMatrix
+  exact g.property.isIntMatrix
 
 /-- For a class c, the matrix classCoord c, which takes rational coordinates to coordinates in the
 basis of the lattice h_cΛ₀, carries the form in rational coordinates to the form in lattice
@@ -432,7 +424,7 @@ lemma classCoord_conj_splitGram (c : S.Classes) :
       (S.ratMiddle (𝔸f E)).splitGram := by
   have h_basis : (classBasis c).valᴴ * (S.ratMiddle (𝔸f E)).splitGram * (classBasis c).val =
       (S.latticeMiddle (𝔸f E)).splitGram :=
-    gram_mul_of_gram_eq (toBesselH 𝔰 (S.N : 𝔸f E) c.out).prop
+    gram_mul_of_gram_eq (mem_unitaryGroupOf_iff.1 (toBesselH 𝔰 (S.N : 𝔸f E) c.out).prop)
       (gram_besselLatticeBasis _ _ S.piN_mul_star)
   exact gram_inv_of_gram_eq h_basis
 
@@ -470,7 +462,7 @@ lemma IsNear.mul_of_mem_besselU0 {u' : (S.ratMiddle E).G} (h_near : S.IsNear γ)
   obtain ⟨y, hy, hy'⟩ := h_near
   refine ⟨S.ratToInf u * y,
     (mul_mem_boxedPoints_iff fun v ↦ ratToInf_mem_besselU0 hu v).2 hy, ?_⟩
-  show (S.ratToInf (u * γ * u'))⁻¹ * (S.ratToInf u * y) ∈ S.boxedPoints
+  change (S.ratToInf (u * γ * u'))⁻¹ * (S.ratToInf u * y) ∈ S.boxedPoints
   simpa [mul_assoc, mul_mem_boxedPoints_iff, ratToInf_mem_besselU0, hu'] using hy'
 
 /-- An isometry that fixes every vector of the frame (e₁, …, e_ϱ, z) lies in `besselS`. -/
@@ -478,22 +470,27 @@ lemma mem_besselS_of_frameImage_eq_one (h_fix : frameImage s.val.val = frameImag
     s ∈ besselS :=
   mem_besselS_iff_frameImage.2 fun i a _ ↦ congrFun₂ h_fix i a
 
-/-- For admissible data with size parameter `b`, the powers `b ^ e` with `e ≤ 10 ^ 5 n ^ 9 f` are at
+/-- For filling data with size parameter `b`, the powers `b ^ e` with `e ≤ 10 ^ 5 n ^ 9 f` are at
 most `τ = S.tailScale = b ^ (k f / 4)`. Here `n = ϱ + 1` is the number of frame vectors, `k` is the
 rank of `X₀` and `f` is the number of infinite places. -/
-lemma pow_le_tailScale [S.IsAdmissible] {e : ℕ} (he : e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E) :
+lemma pow_le_tailScale {e : ℕ} (he : e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E) :
     S.b ^ e ≤ S.tailScale := by
   -- compare the exponents
   have h_exponent : (e : ℝ) ≤ 𝔰.k * numInfPlaces E / 4 := by
     have hk : 1000 * (2 * 𝔰.ϱ + 2) ^ 9 ≤ 𝔰.k := S.pow_le_k
     rify at he hk
     grw [he, ← hk]
-    grind
+    -- `(2 ϱ + 2) ^ 9 = 2 ^ 9 (ϱ + 1) ^ 9`, and `10 ^ 5 ≤ 1000 * 2 ^ 9 / 4`
+    have h_pos : (0 : ℝ) ≤ (𝔰.ϱ + 1) ^ 9 * numInfPlaces E := by positivity
+    have h_eq : (1000 : ℝ) * (2 * 𝔰.ϱ + 2) ^ 9 * numInfPlaces E / 4 =
+        128000 * ((𝔰.ϱ + 1) ^ 9 * numInfPlaces E) := by ring
+    rw [h_eq]
+    linarith
   simpa [tailScale] using rpow_le_rpow_of_exponent_le S.one_le_b h_exponent
 
-/-- For admissible data, the fourth power of `tailScale` `τ = b ^ (k f / 4)` is `b ^ (k f)`, where
-`k = 𝔰.k` and `f = numInfPlaces E` is the number of infinite places of `E`. -/
-lemma tailScale_pow_four [S.IsAdmissible] :
+/-- The fourth power of `tailScale` `τ = b ^ (k f / 4)` is `b ^ (k f)`, where `k = 𝔰.k` and
+`f = numInfPlaces E` is the number of infinite places of `E`. -/
+lemma tailScale_pow_four :
     S.tailScale ^ 4 = S.b ^ (𝔰.k * numInfPlaces E) := by
   rw [tailScale, ← rpow_mul_natCast (by linarith [S.thousand_le_b]), ← rpow_natCast]
   push_cast
@@ -512,10 +509,10 @@ lemma two_le_b : 2 ≤ S.b := by linarith [S.thousand_le_b]
 
 lemma b_pos : 0 < S.b := by linarith [S.thousand_le_b]
 
-lemma two_le_tailScale [S.IsAdmissible] : 2 ≤ S.tailScale :=
+lemma two_le_tailScale : 2 ≤ S.tailScale :=
   two_le_b.trans (by simpa using pow_le_tailScale (S := S) (e := 1) NeZero.one_le)
 
-lemma one_le_tailScale [S.IsAdmissible] : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
+lemma one_le_tailScale : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
 
 lemma identitySecondMoment_nonneg : 0 ≤ S.identitySecondMoment := by simp [identitySecondMoment]
 
@@ -575,15 +572,15 @@ lemma IsNear.norm_map_leadingMinor_sq_le [S.IsAdmissible] (l : Fin (𝔰.ϱ + 1 
   -- by `l ≤ ϱ + 1 ≤ b` the left side is at most a power of `b`; compare the exponents
   have hl : (l : ℝ) ≤ S.b := by grw [l.is_le, S.succ_le_b]
   have h_exponent : (l.val + 134 * 𝔰.n * l.val) * 2 ≤ 270 * 𝔰.n ^ 2 := by
-    nlinarith [S.ten_pow_five_le_varrho, l.is_le]
+    nlinarith only [S.ten_pow_five_le_varrho, l.is_le]
   grw [h_det, hl, ← pow_add, ← pow_mul]
   exact pow_le_pow_right₀ S.one_le_b h_exponent
 
-/-- Under `S.IsAdmissible`, if `γ` is a term over `(c, r, c')` and `u` is a term over `(c, r', d)`
+/-- If `γ` is a term over `(c, r, c')` and `u` is a term over `(c, r', d)`
 with the same frame image `frameImage γ = frameImage u`, then `r⁻¹ * r'` lies in
 `S.reducedImage besselS`, the reduced image of the Bessel subgroup. So `r` and `r'` lie in one left
 coset of it. -/
-lemma termsOver.inv_mul_mem_reducedImage [S.IsAdmissible] (hγ : γ ∈ S.termsOver c r c')
+lemma termsOver.inv_mul_mem_reducedImage (hγ : γ ∈ S.termsOver c r c')
     {r' : S.ResidueGL} {d : S.Classes} (hu : u ∈ S.termsOver c r' d)
     (h_same_frame : frameImage γ.val.val = frameImage u.val.val) :
     r⁻¹ * r' ∈ S.reducedImage besselS := by
@@ -608,14 +605,14 @@ lemma termsOver.eq_and_mem_classUnipotent₀ [S.IsAdmissible] (hγ : γ ∈ S.te
     eq_and_mem_classUnipotent_of_besselS (mem_besselS_of_frameImage_eq_one h_fix) h_over
   -- fixing every frame vector is the extra condition of `classUnipotent₀`
   have h_frame : frameMatrix (γ⁻¹ * u) = 1 := by
-    show (frameImage (γ⁻¹ * u).val.val).submatrix 𝔰.besselFrame id = 1
+    change (frameImage (γ⁻¹ * u).val.val).submatrix 𝔰.besselFrame id = 1
     rw [h_fix]
     simp [submatrix_submatrix, submatrix_one, besselFrame_injective]
   exact ⟨h_class, h_mem, mem_besselU0_iff.2 ⟨h_mem.1, h_frame⟩⟩
 
 /-- If `γ` is a term over `(c, r, c')`, so that `h_c⁻¹ γ h_c'` is integral, then the products of
 the frame with its image under `γ` are algebraic integers. -/
-lemma isIntegral_frameProducts [S.IsAdmissible] (hγ : γ ∈ S.termsOver c r c')
+lemma isIntegral_frameProducts (hγ : γ ∈ S.termsOver c r c')
     (i j : Fin (𝔰.ϱ + 1)) : IsIntegral ℤ (S.frameProducts γ i j) := by
   -- the adelic entry is that of a product of two integral matrices
   have h_int : (S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ) i j ∈ Ô E :=

@@ -1,5 +1,11 @@
-import New.Derivatives.FormalGroup.ThetaProducts
-import New.UpperBound.Size.ShortColumns
+module
+
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.Padics.Factorial
+public import New.Derivatives.FormalGroup.ThetaProducts
+public import New.UpperBound.Size.ShortColumns
+import New.Reduction.Data.Sizes
 
 /-!
 # Near pairs of `b`-places and the losses in the sharpness bound
@@ -43,6 +49,8 @@ Notions from other files:
 
 Legendre's formula for `v(n!)` is classical.
 -/
+
+@[expose] public section
 
 open Finset Real Nat New.Parameters
 
@@ -134,12 +142,15 @@ lemma IsNearPair.inert_and_odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h :
   obtain ⟨-, h_mem⟩ := mem_positivePartnerExponents.1 h.exponent_mem
   exact (mem_partnerExponents.1 h_mem).resolve_left h.ne_d
 
+/-- The prime `p` of a near pair is inert in the quadratic extension. -/
 lemma IsNearPair.inert {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
     chiK P.d p = -1 := h.inert_and_odd.1
 
+/-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
 lemma IsNearPair.odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : Odd e :=
   h.inert_and_odd.2
 
+/-- The exponent `e` of any near pair `(τ, e)` is strictly positive. -/
 lemma IsNearPair.pos {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : 0 < e :=
   h.odd.pos
 
@@ -205,14 +216,15 @@ namespace New
 
 /-- The `p`-adic valuation is monotone for divisibility of nonzero natural numbers. -/
 lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a ∣ b) (hb : b ≠ 0) :
-    padicValNat p a ≤ padicValNat p b :=
-  (padicValNat_dvd_iff_le hb).1 (pow_padicValNat_dvd.trans hab)
+    padicValNat p a ≤ padicValNat p b := by
+  rw [Nat.padicValNat_def, Nat.padicValNat_def]
+  exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
 
 /-- One step of Legendre's formula: for the `p`-adic valuation `v = padicValNat p`,
 `v(n!) = ⌊n / p⌋ + v(⌊n / p⌋!)`. -/
 lemma padicValNat_factorial_eq_div_add {p : ℕ} [Fact p.Prime] (n : ℕ) :
     padicValNat p n ! = n / p + padicValNat p (n / p)! := by
-  rw [← padicValNat_mul_div_factorial, padicValNat_factorial_mul, add_comm]
+  simpa [add_comm] using TauCeti.padicValNat_factorial_eq_add_sum p n 1
 
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/
@@ -248,8 +260,9 @@ and the product `B = D.lossProduct l` of the `n♯` integers after `l⁻`, as `l
 lemma padicValNat_factorial_le_add_lossProduct (D : Data P) {p : ℕ} [Fact p.Prime] (l : ℕ) :
     padicValNat p l ! ≤
       padicValNat p (l - D.lossFactorCount)! + padicValNat p (D.lossProduct l) := by
-  rw [← padicValNat.mul (factorial_ne_zero _) (D.lossProduct_ne_zero l), lossProduct,
-    factorial_mul_ascFactorial]
+  rw [Nat.padicValNat_def (n := (l - _)!), Nat.padicValNat_def (n := D.lossProduct l),
+    ← Nat.multiplicity_mul (factorial_ne_zero _) (D.lossProduct_ne_zero l),
+    ← Nat.padicValNat_def, lossProduct, factorial_mul_ascFactorial]
   exact padicValNat_mono_of_dvd (factorial_dvd_factorial le_tsub_add) (factorial_ne_zero _)
 
 /-- `x ^ 42 ≤ n♯ = ⌈6 b / k⌉` for the numbers `x`, `b` and `k` of the data `D`, as `b` is far larger
@@ -273,7 +286,7 @@ lemma padicValNat_factorial_mem_Icc_of_le (D : Data P) {p : ℕ} [Fact p.Prime] 
       _ ≤ p ^ (⌈D.logB⌉₊ + 1) := by grw [exp_one_lt_three.le, ← hp3, cast_ofNat]
   refine Set.Icc_subset_Icc_left ?_ (padicValNat_factorial_mem_Icc h_digits)
   push_cast
-  linarith [ceil_lt_add_one h_logB]
+  linarith only [ceil_lt_add_one h_logB]
 
 /-- For `p ≥ 3` and `n₁ + n₂ + n₃ ≤ 2 b`, the multinomial coefficient
 `(n₁ + n₂ + n₃)! / (n₁! n₂! n₃!)` has valuation at most `3 (log b + 2)`.
@@ -339,14 +352,13 @@ lemma mul_sum_weight_sub_localPrimeSumTotal (D : Data P) (p : ℕ) [Fact p.Prime
   rw [localPrimeSumTotal, mul_sum, mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun τ _ ↦ ?_
   have h_geom := hasSum_div_pow_positivePartnerExponents P.d p (D.weight τ : ℝ)
-  have h_sub_posPart (y z : ℝ) : y - (y - z)⁺ = min y z := by grind [posPart_def]
-  have h_min : D.partnerMinSum p τ = D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
-      ∑' e : ℕ, if e ∈ positivePartnerExponents P.d p then
-        (D.weight τ / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ) : ℝ)⁺ else 0 := by
-    rw [← h_geom.tsum_eq, ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
-    exact tsum_congr fun e ↦ by simp [partnerMinTerm, partner, ite_sub_ite, h_sub_posPart]
-  rw [h_min, localPrimeSum]
-  field [(piPrimeValuation_pos P.d p).ne']
+  have h_sub : D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
+      D.localPrimeSum p (D.weight τ) τ / piPrimeValuation P.d p = D.partnerMinSum p τ := by
+    rw [localPrimeSum, mul_div_cancel_left₀ _ (piPrimeValuation_pos P.d p).ne', ← h_geom.tsum_eq,
+      ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
+    exact tsum_congr fun _ ↦ by
+      simp [partnerMinTerm, partner, ite_sub_ite, ← inf_eq_sub_posPart_sub]
+  rw [← h_sub]; field [(piPrimeValuation_pos P.d p).ne']
 
 /-- Off the `b`-places the weight of a place is `a / x₁`. -/
 lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :

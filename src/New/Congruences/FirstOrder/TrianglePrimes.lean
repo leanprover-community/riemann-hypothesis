@@ -1,6 +1,12 @@
+module
+
+import Mathlib.Algebra.Azumaya.Basic
+public import Lib.GaloisRep.Main.Defs
+public import New.Congruences.FirstOrder.KummerMaps
+import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.Cyclotomic.OddSha
-import Lib.GaloisRep.TaylorWiles
-import New.Congruences.FirstOrder.KummerMaps
+import Lib.GaloisRep.Main.QuadraticStep
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Taylor–Wiles places in a triangle for the even classes, with prescribed Frobenii
@@ -67,6 +73,8 @@ algebras, 1995; Darmon–Diamond–Taylor, Fermat's Last Theorem (2.19), 1995; D
 reducible representations of rank 2, 2026.
 -/
 
+@[expose] public section
+
 open New Patching Function Finset Fintype Filter PadicInt WellFoundedLT OddPart
 
 /-- Let `u` be a unit of `ℤ_ℓ` such that every `u ^ a - 1` with `0 < a < t` divides `ℓ ^ h`, and
@@ -77,10 +85,7 @@ lemma New.Selmer.mul_prod_pow_sub_pow_dvd {ℓ : ℕ} [ThePrime ℓ] {t y h : �
     (hn : n ∣ ℓ ^ (3 * h)) :
     n * ∏ k ∈ {a}ᶜ, ((u ^ a.val).val - (u ^ k.val).val) ∣ ℓ ^ (y * h) := by
   have h_lt (b k : Fin t) (hkb : k < b) : (u ^ b.val).val - (u ^ k.val).val ∣ ℓ ^ h := by
-    have h_eq : (u ^ b.val).val - (u ^ k.val).val =
-        ((u ^ (b.val - k.val)).val - 1) * (u ^ k.val).val := by
-      rw [sub_one_mul, ← Units.val_mul, ← pow_add, Nat.sub_add_cancel hkb.le]
-    rw [h_eq, Units.mul_right_dvd]
+    rw [← Nat.sub_add_cancel hkb.le, pow_add, Units.val_mul, ← sub_one_mul, Units.mul_right_dvd]
     exact hu _ ⟨Nat.sub_pos_of_lt hkb, by omega⟩
   have h_ne (k : Fin t) (hk : k ∈ ({a}ᶜ : Finset (Fin t))) :
       (u ^ a.val).val - (u ^ k.val).val ∣ ℓ ^ h := by
@@ -104,7 +109,8 @@ lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [Field F] [
   | empty => simp
   | insert j s h_lt ih =>
     rw [coe_insert]
-    exact ih.insert fun h ↦ hv j (Submodule.span_mono (Set.image_mono h_lt) h)
+    exact ih.insert fun h ↦ hv j (Submodule.span_mono
+      (Set.image_mono (s := (s : Set J)) (t := Set.Iio j) fun x hx ↦ h_lt x hx) h)
 
 /-- Let `ν > 0`, and let the maps `ψ i` from a group to `ℤ/ℓ^ν` send products to sums. If their
 reductions modulo `ℓ` are linearly independent, then together they take every family of values (by
@@ -135,11 +141,10 @@ lemma New.Selmer.surjective_of_linearIndependent_cast {ℓ ν : ℕ} [Fact ℓ.P
     rw [show v = Ψ a + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
     exact Submodule.add_mem_sup ⟨a, rfl⟩
       (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
-  have h_jacobson : 𝔪 ≤ Ideal.jacobson ⊥ :=
-    (Ideal.span_singleton_le_iff_mem _).2
-      (Ideal.radical_le_jacobson ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
+  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
+    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
   intro v
-  obtain ⟨a, ha⟩ : v ∈ N := Submodule.le_of_le_smul_of_le_jacobson_bot Module.Finite.fg_top
+  obtain ⟨a, ha⟩ : v ∈ N := Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
     h_jacobson h_sup Submodule.mem_top
   exact ⟨a.toMul, ha⟩
 
@@ -221,17 +226,15 @@ lemma New.Selmer.exists_separating_element {ℓ : ℕ} {E : Type} [ThePrime ℓ]
   have h_onto : Surjective fun g o ↦ Ψ o g := by
     refine surjective_of_linearIndependent_cast hν ?_ ?_
     · rintro (_ | i) a b
-      exacts [hψ₀.map_mul a.2 b.2, (hψ i).map_mul a.2 b.2]
-    · have h_eq : (fun o g ↦ ((Ψ o g).cast : ZMod ℓ)) =
-          fun o ↦ o.casesOn' (reductionModL ψ₀) fun i ↦ reductionModL (ψ i) := by
-        funext o
-        cases o <;> rfl
-      simpa only [h_eq] using h_indep.option h_notMem
+      exacts [hψ₀.map_mul a.property b.property, (hψ i).map_mul a.property b.property]
+    · convert h_indep.option h_notMem using 1
+      funext o
+      cases o <;> rfl
   obtain ⟨g, hg⟩ := h_onto fun o ↦ o.elim 1 fun _ ↦ 0
   have hg₀ : ψ₀ g = 1 := congrFun hg none
   have hg_zero (i : I) (hi : ty i = e) : ψ i g = 0 := congrFun hg (some ⟨i, hi⟩)
   -- Remove the other exponents by conjugation.
-  obtain ⟨u, hu, huψ⟩ := exists_apply_eq_prod_mul γ g.2 {e}ᶜ
+  obtain ⟨u, hu, huψ⟩ := exists_apply_eq_prod_mul γ g.property {e}ᶜ
   refine ⟨u, hu, fun i ↦ ?_, ?_⟩
   · rw [huψ (hψ i)]
     by_cases hi : ty i = e
@@ -281,8 +284,7 @@ lemma New.Selmer.HasKummerType.eventually_eq_two_mul {ℓ : ℕ} {E : Type} [The
         hψ.map_mul (by simp [cyclotomicCharMod_prime_pow_eq, ha]) hb,
       hψ.map_conjGal hu, hψ.map_conjGal (a := g) (by simp [cyclotomicCharMod_prime_pow_eq, hg])]
     ring
-  rw [← h_val]
-  exact hψ.isLocallyConstant.eventually_eq _
+  exact h_val ▸ hψ.isLocallyConstant.eventually_eq _
 
 /-- Let `Ω` be the algebraic closure of `ℚ`, let `δ, g : Gal(Ω/E)` have trivial cyclotomic character
 and let `u` fix `μ_{ℓ^ν}`; let `conjGal` be conjugation by complex conjugation. Near
@@ -444,7 +446,7 @@ lemma New.Selmer.TriangleEntry.exists_mayFollow {ℓ : ℕ} {E : Type} [ThePrime
     (hψ₀.hasKummerType.eventually_eq_two_mul hδ hg hu).and <|
       (eventually_all.2 fun i ↦ (h_type i).eventually_eq_two_mul hδ hg hu).and <|
       (evenClasses_eventually_eq_two_nsmul e hδ hg hu).and
-        (isOpen_ker_cyclotomicCharMod.1.mem_nhds hσ_cyc)
+        (isOpen_ker_cyclotomicCharMod.out.mem_nhds hσ_cyc)
   let T' : Set (FinPlace (NumberField.maximalRealSubfield E)) :=
     T₀ ∪ ⋃ i, insert (primeBelowPlus (f i).frobeniusDatum.place) (f i).avoidedPrimes
   have h_most : ∀ᶠ x : FrobeniusDatum E in mostFrobenii E,
@@ -454,12 +456,10 @@ lemma New.Selmer.TriangleEntry.exists_mayFollow {ℓ : ℕ} {E : Type} [ThePrime
   obtain ⟨x₀, hW₀, ⟨h_off, hT'⟩, hψ₀x, hψx, h_even, h_cyc⟩ :=
     nonempty_of_mem (inter_mem hσW (inter_mem_inf h_most (preimage_mem_comap h_near)))
   have h_dvd : 2 * ψ₀ x₀.frob ∣ ↑(ℓ ^ (y * h)) := by
-    have h_int : (4 : ℤ_[ℓ]) * ∏ k ∈ {e}ᶜ,
-        ((cyclotomicChar Ω ℓ γ ^ e.val).val - (cyclotomicChar Ω ℓ γ ^ k.val).val) ∣ ℓ ^ (y * h) :=
-      mul_prod_pow_sub_pow_dvd hty hγ_dvd e h_four
     rw [hψ₀x, hψ₀u, ← mul_assoc, show (2 * 2 : ZMod (ℓ ^ ν)) = 4 by norm_num]
-    -- This is the divisibility `h_int` reduced modulo `ℓ ^ ν`.
-    simpa [cyclotomicCharMod_prime_pow_eq, map_ofNat] using map_dvd (toZModPow ν) h_int
+    -- This is `mul_prod_pow_sub_pow_dvd` reduced modulo `ℓ ^ ν`.
+    simpa [cyclotomicCharMod_prime_pow_eq, map_ofNat] using
+      map_dvd (toZModPow ν) (mul_prod_pow_sub_pow_dvd hty hγ_dvd e h_four)
   obtain ⟨h_notMem₀, h_avoid⟩ : primeBelowPlus x₀.place ∉ T₀ ∧ ∀ i : I,
       primeBelowPlus (f i).frobeniusDatum.place ≠ primeBelowPlus x₀.place ∧
         primeBelowPlus x₀.place ∉ (f i).avoidedPrimes := by simpa [T', eq_comm] using hT'
@@ -475,7 +475,7 @@ lemma New.Selmer.TriangleEntry.exists_mayFollow {ℓ : ℕ} {E : Type} [ThePrime
 instance New.Selmer.TriangleEntry.nonempty {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
     [CMFieldWithRoot5040 E] {ν : ℕ} : Nonempty (TriangleEntry ℓ E ν) := by
   have h_near : ∀ᶠ s : Gal(Ω/E) in nhds 1, cyclotomicCharMod Ω (ℓ ^ ν) s = 1 :=
-    isOpen_ker_cyclotomicCharMod.1.mem_nhds (map_one _)
+    isOpen_ker_cyclotomicCharMod.out.mem_nhds (map_one _)
   obtain ⟨x, ⟨h_off, -⟩, h_cyc⟩ := nonempty_of_mem (f := mostFrobeniiAt E 1) (inter_mem_inf
     (eventually_mostFrobenii (eventually_primeBelowPlus_notMem (ℓ := ℓ) Set.finite_empty)
       fun _ ↦ id) (preimage_mem_comap h_near))
@@ -507,16 +507,16 @@ lemma New.Selmer.TriangleEntry.exists_forall_mayFollow {ℓ : ℕ} {E : Type} [T
   refine exists_forall_of_wellFoundedLT (P := fun j f ↦
     MayFollow (fun i : Set.Iio j ↦ ty i) f (ty j) (g j) (ℓ ^ (y * h)) W) fun f j h_prev ↦ ?_
   have h_inj : Injective fun i : Set.Iio j ↦ primeBelowPlus (f i).frobeniusDatum.place :=
-    .of_lt_imp_ne fun a b hab ↦ (h_prev b b.2).primeBelowPlus_ne ⟨a, hab⟩
+    .of_lt_imp_ne fun a b hab ↦ (h_prev b b.property).primeBelowPlus_ne ⟨a, hab⟩
   have h_type (i : Set.Iio j) : HasKummerType ν (ty i) (f i).kummerCandidate :=
-    (h_prev i i.2).isKummerMap.hasKummerType
+    (h_prev i i.property).isKummerMap.hasKummerType
   -- By induction the earlier maps of the exponent of `j` are independent modulo `ℓ`.
   have h_indep : LinearIndependent (ZMod ℓ)
-      fun i : {i : Set.Iio j | ty i = ty j} ↦ reductionModL (f i.1).kummerCandidate := by
+      fun i : {i : Set.Iio j | ty i = ty j} ↦ reductionModL (f i.val).kummerCandidate := by
     refine linearIndependent_of_notMem_span_Iio fun i h_mem ↦
-      (h_prev i i.1.2).notMem_span (Submodule.span_mono ?_ h_mem)
+      (h_prev i i.val.property).notMem_span (Submodule.span_mono ?_ h_mem)
     rintro _ ⟨k, hk, rfl⟩
-    exact ⟨⟨⟨k, hk⟩, k.2.trans i.2.symm⟩, rfl⟩
+    exact ⟨⟨⟨k, hk⟩, k.property.trans i.property.symm⟩, rfl⟩
   exact exists_mayFollow hν h_inf_places hty hγ_dvd (ty j) (h_four ⟨j⟩) (hg j) hW _ h_inj h_type
     h_indep
 
@@ -662,12 +662,12 @@ lemma New.Selmer.exists_isPrimeTriangle {ℓ : ℕ} {E : Type} [ThePrime ℓ] [F
   -- `4` divides `cyc γ ^ e - 1`, which divides `ℓ ^ h`; so `4 (cyc γ ^ e - 1) ^ 2` divides
   -- `ℓ ^ (3 h)`.
   have h_four (e : {e : Fin t // 0 < e.val}) :
-      (4 * ((cyclotomicChar Ω ℓ γ ^ e.1.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
+      (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
     have he : (cyclotomicChar Ω ℓ γ ^ e.1.val).val - 1 ∣ ℓ ^ h := hγ_dvd _ ⟨e.2, e.1.isLt⟩
     have h_dvd : (2 ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ h :=
-      (four_dvd_cyclotomicChar_sub_one (γ ^ e.1.val)).trans (by simpa using he)
-    calc (4 * ((cyclotomicChar Ω ℓ γ ^ e.1.val).val - 1) ^ 2 : ℤ_[ℓ])
-        = 2 ^ 2 * ((cyclotomicChar Ω ℓ γ ^ e.1.val).val - 1) ^ 2 := by norm_num
+      (four_dvd_cyclotomicChar_sub_one (γ ^ e.val.val)).trans (by simpa using he)
+    calc (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ])
+        = 2 ^ 2 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 := by norm_num
       _ ∣ ℓ ^ h * (ℓ ^ h) ^ 2 := mul_dvd_mul h_dvd (pow_dvd_pow_of_dvd he 2)
       _ = ℓ ^ (3 * h) := by ring
   -- Well-order the test points, and order `J` lexicographically, first by the exponent.
@@ -701,6 +701,5 @@ lemma New.Selmer.exists_isPrimeTriangle {ℓ : ℕ} {E : Type} [ThePrime ℓ] [F
   · -- At the place of index `(e, i)` the even classes take twice their value at `i`.
     exact ⟨toLex (e, ⟨i, hi⟩), rfl, (hf (toLex (e, ⟨i, hi⟩))).even_apply⟩
   · simpa using mul_prod_pow_sub_pow_dvd hty hγ_dvd e (one_dvd _)
-  · have h_int : (4 * ((cyclotomicChar Ω ℓ γ ^ (e : ℕ)).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (y * h) :=
-      dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.1 (h_four e))
-    simpa [cyclotomicInv, map_ofNat] using map_dvd (algebraMap _ O) h_int
+  · simpa [cyclotomicInv, map_ofNat] using map_dvd (algebraMap _ O)
+      (dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.val (h_four e)))

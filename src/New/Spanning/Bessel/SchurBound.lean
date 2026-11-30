@@ -1,4 +1,13 @@
-import New.Spanning.Bessel.LargeFunction
+module
+
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import New.Spanning.Bessel.LargeFunction
+public import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.Bessel.SchurBound
+import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration
 
 /-!
 # Schur's bound for a Bessel function and its derivatives
@@ -34,6 +43,8 @@ Known result: Smoothness and Schur's orthogonality relations for vectors of a di
 representation (Harish-Chandra).
 -/
 
+@[expose] public section
+
 namespace New
 
 open Matrix MeasureTheory ENNReal Norms.L2Operator Fintype CStarRing Set DiscreteSeries
@@ -59,9 +70,7 @@ lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame (h_gap : l.HasLargeGap
 `p.matrix⁻¹ * Matrix.single i j 1 * p.matrix`, has norm one. -/
 lemma norm_frame_conj_single (i j : 𝔰.BesselIndex) :
     ‖p.matrix⁻¹.val * Matrix.single i j (1 : ℂ) * p.matrix.val‖ = 1 := by
-  rw [Units.inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem p.mem_unitary),
-    norm_mul_mem_unitary _ p.mem_unitary,
-    norm_mem_unitary_mul _ (Unitary.star_mem p.mem_unitary)]
+  rw [p.norm_conj]
   simp [l2_opNorm_single]
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter with `l.HasLargeGap A` (gap `500 r³ + A`) and
@@ -105,13 +114,9 @@ lemma convolve_formalDegree_mul_dsCoeffInFrame_self (h_gap : l.HasLargeGap A) :
     convolve (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g)
         (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g) =
       fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g := by
-  set idem : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
-  have idem_ker : IsIdempotentKernel idem := isIdempotentKernel_dsCoeffInFrame h_gap
-  ext y
-  have h_repro : ∫ a : 𝔰.G₁, idem a⁻¹ * idem (y * (a * 1)) = idem y / idem 1 * idem 1 :=
-    idem_ker.integral_inv_mul_translate y 1
-  rw [div_mul_cancel₀ _ idem_ker.apply_one_ne_zero] at h_repro
-  simpa only [mul_one, convolve, smul_eq_mul] using h_repro
+  funext y
+  conv_rhs => rw [← integral_formalDegree_mul_dsCoeffInFrame_mul h_gap y, ← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm _ (l.formalDegree : ℂ) _)
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter, `c_λ = l.dsCoeff` its coefficient on
 `U(diag ε)`, `deg = l.formalDegree` the inverse of `∫ |c_λ| ^ 2`, and `β` a bump function on
@@ -130,7 +135,7 @@ lemma convolve_formalDegree_mul_dsCoeffInFrame_comp_frameEquiv (l : HCParam ε) 
         ∫ a : 𝔰.G₁, (β : USign ε → ℂ) (π a)⁻¹ • l.dsCoeff (π y * π a : USign ε) := by
       simp only [← integral_const_mul, map_mul, map_inv, mul_smul_comm]
     _ = l.formalDegree * (smear l.dsCoeffSmooth.val) β (π y) := by
-      simp [smear_apply, π, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
+      simp [π, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
 
 omit [UnitarySignFrame 𝔰 ε] in
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap, `c_λ` the coefficient on
@@ -144,7 +149,7 @@ lemma HCParam.HasLargeGap.norm_sq_eq_formalDegree_mul_integral (h_gap : l.HasLar
       ∫ g : USign ε, (x : USign ε → ℂ) (g * 1) * starRingEnd ℂ ((x : USign ε → ℂ) g) :=
     h_gap.inner_toL2_rightRegularL2 x x 1
   -- The norm of `U(𝔤) c_λ` is by definition that of the image in `L²`.
-  show ‖h_gap.toL2 x‖ ^ 2 = _
+  change ‖h_gap.toL2 x‖ ^ 2 = _
   simpa [Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] using
     congrArg Complex.re h_inner
 
@@ -205,7 +210,7 @@ theorem exists_derivative_kernels (h_gap : l.HasLargeGap A)
       exists_mem_filtration_smear_word (p := p) h_gap hL hβ w
     have norm_sq : ‖x‖ ^ 2 = (∫ g : 𝔰.G₁, ‖X w g‖ ^ 2) / l.formalDegree := by
       rw [h_gap.norm_sq_eq_formalDegree_mul_integral, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
-      simp [X, π, x_eq, field, mul_pow, integral_const_mul]
+      simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
   · -- `F * X w = F * bump w`; differentiate the bump and expand `Z` in matrix units.
     rw [X_nil] at F_conv
@@ -220,7 +225,7 @@ theorem exists_derivative_kernels (h_gap : l.HasLargeGap A)
     · simpa [π, frameEquiv, U.conj, mul_assoc] using (hZ.const_mul p.matrix⁻¹.val).mul_const
         p.matrix.val
     · -- Conjugating by the frame twists the action; the letter `(a, b)` acts by a matrix unit.
-      show smear _ F_cont (bumpDeriv.adTwist p.matrix⁻¹ Z (bump w)) (π (γ t)) = _
+      change smear _ F_cont (bumpDeriv.adTwist p.matrix⁻¹ Z (bump w)) (π (γ t)) = _
       rw [(bumpDeriv.adTwist p.matrix⁻¹).apply_eq_sum Z]
       simp only [FX_eq, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
         map_smul, Finset.sum_apply, Pi.smul_apply]
@@ -260,7 +265,7 @@ theorem IsBesselFunction.lintegral_enorm_sq_integral_inner_translate
       HCParam.formalDegree, inv_inv, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
     -- `formalDegree` is the inverse of the integral of `‖dsCoeff‖ ^ 2`.
     rfl
-  simp_rw [h_coeff, enorm_mul, mul_pow, lintegral_mul_const' _ _ (pow_ne_top enorm_ne_top)]
+  simp_rw [h_coeff, eNorm_mul, mul_pow, lintegral_mul_const' _ _ (pow_ne_top eNorm_ne_top)]
   rw [h_norm, lintegral_enorm_sq F_int hF.memLp_top, ← ofReal_norm,
     Complex.norm_of_nonneg (integral_nonneg fun _ ↦ sq_nonneg _)]
 

@@ -1,6 +1,9 @@
-import New.Determinant.AuxiliaryForms.GridPaths
+module
+
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Data.Rat.Cast.OfScientific
+public import New.OneLift.HeckeValues.TwistedRatio
 import New.OneLift.ComparisonOperator.ExchangeData
-import New.OneLift.HeckeValues.TwistedRatio
 
 /-!
 # Ratios of Hecke values and heights of functions of the twist
@@ -9,15 +12,17 @@ This file treats functions of an `m`-fold twist `ϑ` with modulus Q. Here `ϖ` g
 of the chosen places, and `D.twistModulus ϑ e` is the modulus `ϖ ^ e Q`, with exponent e at the
 chosen places and 1 at the places of Q. It defines the ratios of Hecke values and the absolute
 value of a function of the twist up to a constant and a power of the norm of Q. Heights are
-stated with `New.HeightLe c y`: the family y, indexed by the ι : ℂ ≅ ℚ̄_l, has height at most c.
+stated with `TauCeti.PrimePadicIso.HeightLe y c`: the family y, indexed by the ι : ℂ ≅ ℚ̄_l, has
+height at most c.
 
 ## Main definitions and results
 
 * `New.Data.lRatioProd`, `New.Data.HasAbsUpToNormPower`: ratios of Hecke values, and the absolute
   value of a function of the twist up to a constant and a power of the norm of Q.
-* `New.Data.CriticalPair.isTameFor_mul_and_lValueProd_eq`: for a ramified pair with character ν and
-  a twist ξ, the character νξ and its inverse are tame, and their products of `L`-values are
-  expressed by the ratios of Hecke values.
+* `New.Data.CriticalPair.lValueProd_mul_inv_eq`, `New.Data.CriticalPair.isTameFor_mul`,
+  `New.Data.CriticalPair.isTameFor_mul_inv`: for a ramified pair with character ν and a twist ξ,
+  the character νξ and its inverse are tame, and the `L`-value product of `(ν ξ)⁻¹` is expressed
+  by the ratios of Hecke values.
 
 Notions from other files:
 * `New.Data.MFoldTwist`: a twist ϑ whose tame part has ψ_wⁿ non-trivial for all w in Q and
@@ -25,6 +30,8 @@ Notions from other files:
 * `New.Data.CriticalPair`: an integer 1 ≤ z ≤ t and a character ν of weight −c, z ≤ c ≤ 4b, with
   tame part supported on the chosen places.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -65,15 +72,6 @@ lemma CriticalPair.L_inv (p : D.CriticalPair) :
       p.character.L {w : FinPlace D.E | D.IsChosen w} :=
   p.hasWeight.L_inv p.tamePart_eq_one
 
-/-- For the character `ν` of a critical pair and a tame character `ϑ` of modulus `Q`, the character
-`ν ϑ` and its inverse have the same `L`-function away from the chosen places, the places of `Q` and
-their conjugates. -/
-lemma CriticalPair.L_mul_inv (p : D.CriticalPair) (ϑ : D.TameChar) :
-    (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) =
-      (p.character * ϑ.toAutChar).L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) := by
-  refine (p.hasWeight.mul ϑ.hasWeight).L_inv fun w hw ↦ ?_
-  simp [p.tamePart_eq_one w (fun h ↦ hw (.inl h)), ϑ.tamePart_eq_one w (fun h ↦ hw (.inr h))]
-
 lemma lRatioProd_nonneg (ν : AutChar D.E) (s : ℕ) (ϑ : D.TameChar) : 0 ≤ D.lRatioProd ν s ϑ :=
   prod_nonneg fun _ _ ↦ div_nonneg (norm_nonneg _) (norm_nonneg _)
 
@@ -85,16 +83,6 @@ lemma CriticalPair.ofReal_lRatioProd (p : D.CriticalPair) (ϑ : D.TameChar) :
   rw [lRatioProd, Complex.ofReal_prod]
   exact prod_congr rfl fun z hz ↦ by simp [CriticalPair.ratio, CriticalPair.lowerPoint,
     mem_Icc.1 hz]
-
-/-- For the character `ν` of a critical pair and a tame character `ϑ` of modulus `Q`, the product
-`lRatioProd` of the ratios of Hecke values can be written without inverses, as the product over
-`1 ≤ i ≤ s` of `|L^{MQ}(i, ν ϑ) / L^M(i, ν)|`. -/
-lemma CriticalPair.lRatioProd_eq_prod_norm_div (p : D.CriticalPair) (s : ℕ) (ϑ : D.TameChar) :
-    D.lRatioProd p.character s ϑ =
-      ∏ i ∈ Icc 1 s,
-        ‖(p.character * ϑ.toAutChar).L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) i /
-          p.character.L {w : FinPlace D.E | D.IsChosen w} i‖ := by
-  simp only [lRatioProd, p.L_mul_inv ϑ, p.L_inv, norm_div]
 
 /-- For a critical pair `p` (a character `ν = p.character` and an integer `z = p.z`) and a tame
 character `ϑ` with places `ϑ.Q`, the number `lValueProd` up to `z` for `(ν ϑ)⁻¹` and the chosen
@@ -142,7 +130,7 @@ lemma HasAbsUpToNormPower.mul (hcf : D.HasAbsUpToNormPower c f)
   obtain ⟨C', k', hc'⟩ := hcf'
   refine ⟨C * C', k + k', fun ϑ ↦ ?_⟩
   have h_ne : (ϑ.normQ : ℝ) ≠ 0 := by
-    simp [prod_eq_zero_iff]
+    simp [prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   rw [Pi.mul_apply, Pi.mul_apply, norm_mul, mul_pow, hc, hc', zpow_add₀ h_ne]
   ring
 
@@ -161,7 +149,7 @@ lemma HasAbsUpToNormPower.const (a : ℂ) : D.HasAbsUpToNormPower (fun _ : D.MFo
 
 lemma HasAbsUpToNormPower.inv (h : D.HasAbsUpToNormPower c f) : D.HasAbsUpToNormPower c⁻¹ f⁻¹ := by
   obtain ⟨C, k, hc⟩ := h
-  exact ⟨C⁻¹, -k, fun ϑ ↦ by simp [hc, zpow_neg, mul_comm, mul_left_comm]⟩
+  exact ⟨C⁻¹, -k, fun ϑ ↦ by simp [hc, zpow_neg, mul_comm]⟩
 
 /-- If each `γ a` has absolute value `F a` up to a norm power, then the product of the `γ a` has as
 absolute value up to a norm power the product of the `F a`. -/
@@ -227,26 +215,26 @@ the family `((N ι) ^ (e / 2) ∏_{a ∈ s} F a (θ ι))⁻¹` has height at mos
 theorem HasSmallRatios.heightLe_inv_rpow_mul_prod {A : Type} {s : Finset A}
     {F : A → D.MFoldTwist → ℝ} {θ : PrimePadicIso → D.MFoldTwist}
     (hθ : D.HasSmallRatios θ) (e : ℤ) (hF : ∀ a ∈ s, D.IsRamifiedRatio (F a)) :
-    HeightLe (#s * (D.t * D.x₁)) fun ι : PrimePadicIso ↦
-      ((((θ ι).normQ : ℝ) ^ (e / 2 : ℝ) * ∏ a ∈ s, F a (θ ι) : ℝ) : ℂ)⁻¹ := by
+    HeightLe (fun ι : PrimePadicIso ↦
+      ((((θ ι).normQ : ℝ) ^ (e / 2 : ℝ) * ∏ a ∈ s, F a (θ ι) : ℝ) : ℂ)⁻¹) (#s * (D.t * D.x₁)) := by
   -- Each factor is a product of at most `t` ratios, whose inverses have height at most `x₁`.
   have h_factor (a : A) (ha : a ∈ s) :
-      HeightLe (D.t * D.x₁) fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹ := by
+      HeightLe (fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹) (D.t * D.x₁) := by
     obtain ⟨p, n, hp, h_eq⟩ := hF a ha
-    have h_ratios : HeightLe (∑ _z ∈ Icc 1 p.z, D.x₁)
-        (∏ z ∈ Icc 1 p.z,
-          fun ι : PrimePadicIso ↦ ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹) :=
+    have h_ratios : HeightLe
+        (∏ z ∈ Icc 1 p.z, fun ι : PrimePadicIso ↦ ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹)
+        (∑ _z ∈ Icc 1 p.z, D.x₁) :=
       .prod fun z _ ↦ hθ.height_le n (p.lowerPoint z) 1 hp
     refine h_ratios.mono ?_ fun ι ↦ le_of_eq ?_
     · rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
       grw [p.z_mem.2]
     · rw [h_eq, p.ofReal_lRatioProd, Finset.prod_apply, prod_inv_distrib]
       rfl
-  have h_prod : HeightLe (#s * (D.t * D.x₁))
-      (∏ a ∈ s, fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹) :=
-    (HeightLe.prod h_factor).mono (by simp) fun _ ↦ le_rfl
+  have h_prod : HeightLe (∏ a ∈ s, fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹)
+      (#s * (D.t * D.x₁)) :=
+    (TauCeti.PrimePadicIso.HeightLe.prod h_factor).mono (by simp) fun _ ↦ le_rfl
   -- The norm of the modulus is prime to the prime of `ι`, so its power does not raise the height.
-  refine (h_prod.rpow_mul le_rfl hθ.coprime fun _ ↦ -(e / 2)).mono le_rfl fun ι ↦ le_of_eq ?_
+  refine (h_prod.rpow_mul _ (fun _ ↦ -(e / 2)) hθ.coprime).mono le_rfl fun ι ↦ le_of_eq ?_
   rw [Rat.cast_neg, Real.rpow_neg (Nat.cast_nonneg _), Complex.ofReal_inv, Finset.prod_apply,
     prod_inv_distrib, ← mul_inv, Complex.ofReal_mul, Complex.ofReal_prod]
   norm_cast
@@ -280,7 +268,7 @@ noncomputable def quotientPair (n : D.LiftIndex) : D.CriticalPair where
   z_mem := ⟨D.nat_le_of_hasLogBound, le_rfl⟩
   le_negWeight _ := (D.nat_le_of_hasLogBound : D.t ≤ D.gap).trans (Nat.le_mul_of_pos_left _ n.2.1)
   negWeight_le _ := by
-    grw [(Set.mem_Icc.1 n.2).2]
+    grw [(Set.mem_Icc.1 n.property).2]
     exact D.le_of_hasLogBound
 
 lemma quotientPair_character (n : D.LiftIndex) (i : ℕ) :
@@ -329,14 +317,11 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
   -- that `1 + c * a` is `x` at `w` and `1` at the other places.
   intro a ha
   obtain ⟨-, ψ, -, hψ, hχ⟩ := h_tame
-  obtain ⟨w, hw, ha'⟩ : ∃ᵉ (w : FinPlace D.E) (hw : w ∈ (D.twistModulus ϑ 1).places),
+  obtain ⟨w, hw, ha'⟩ : ∃ w : FinPlace D.E, ∃ hw : w ∈ (D.twistModulus ϑ 1).places,
       modulusResidue (D.twistModulus ϑ 1) hw a ≠ 0 := by
-    -- The modulus is a product of distinct primes: Chinese remainder theorem, for `a` as a
-    -- `1 × 1` matrix.
-    by_contra! h_zero
-    simpa [← Matrix.ext_iff, ha, h_zero] using
-      matrix_eq_iff_map_modulusResidue_eq (x := !![a]) (y := 0) (D.levelPlaces ϑ).apart.injective
-        (D.levelPlaces ϑ).ideal_levelModulus_one
+    contrapose! ha
+    exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
+      (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
   obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
   obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
       modulusResidue (D.twistModulus ϑ 1) hw (Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b) =
@@ -348,8 +333,8 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
       Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b
   have h_self : modulusResidue (D.twistModulus ϑ 1) hw (1 + c * a) = x := by simp [c, hb, ha']
   have h_other (v : (D.twistModulus ϑ 1).places) (hv : v ≠ ⟨w, hw⟩) :
-      modulusResidue (D.twistModulus ϑ 1) v.2 (1 + c * a) = 1 := by
-    have h_ne : v.1 ≠ w := fun h ↦ hv (Subtype.ext h)
+      modulusResidue (D.twistModulus ϑ 1) v.property (1 + c * a) = 1 := by
+    have h_ne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
     simp [c, h_ne]
   have h_apply : χ (1 + c * a) = ψ w x := by
     rw [hχ, charOfTamePart_apply, finprod_eq_single _ (Subtype.mk w hw), h_self]
@@ -377,43 +362,6 @@ lemma CriticalPair.isTameFor_mul_inv (p : D.CriticalPair) (hp : p.IsRamified) (�
       (charOfTamePart (D.twistModulus ξ.toTameChar e) (p.tamePart * ξ.tamePart))⁻¹ := by
   simpa [Pi.neg_def] using (p.isTameFor_mul hp ξ e).inv
 
-/-- For a critical pair `(ν, z)`, a twist `ξ` of modulus `Q`, `e ≠ 0` and a sign, the number
-`lValueProd` up to `z` for `(ν ξ) ^ sign` and the places of `𝔪 = ϖᵉ Q` equals the number for `ν` and
-the chosen places, times `N(Q) ^ z ^ 2` and the square of the product of the ratios of Hecke
-values. -/
-lemma CriticalPair.lValueProd_mul_zpow_eq (p : D.CriticalPair) (ξ : D.Twist) (e : ℕ) [NeZero e]
-    (sign : ℤˣ) :
-    lValueProd (D.twistModulus ξ.toTameChar e).places ((p.character * ξ.toAutChar) ^ sign.val) p.z =
-      lValueProd {w : FinPlace D.E | D.IsChosen w} p.character p.z *
-        (ξ.normQ : ℝ) ^ p.z ^ 2 * D.lRatioProd p.character p.z ξ.toTameChar ^ 2 := by
-  rw [places_twistModulus, ← p.lValueProd_mul_inv_eq]
-  obtain rfl | rfl := Int.units_eq_one_or sign
-  · simp only [Units.val_one, zpow_one, lValueProd, p.L_mul_inv]
-  · simp
-
-/-- Let `p = (ν, z)` be a ramified critical pair of `D` of weight `-negWeight`, so the tame part of
-`ν` is non-trivial exactly at the chosen places. Let `ξ` be a twist, a tame character whose tame
-part is non-trivial at each place of its modulus `Q`. Let `𝔪 = ϖᵉ Q` with `e ≠ 0`, where `ϖ` is the
-product of the chosen places. Then `ν ξ` and its inverse are tame for `𝔪`: they have weights
-`-negWeight` and `negWeight`, tame part non-trivial exactly at the places of `𝔪`, and character
-`charOfTamePart` (or its inverse). For both of them, `lValueProd` equals that for `ν` and the chosen
-places, times `ξ.normQ ^ z ^ 2` and the square of `lRatioProd`, the product of the ratios of Hecke
-values. -/
-theorem CriticalPair.isTameFor_mul_and_lValueProd_eq (p : D.CriticalPair) (hp : p.IsRamified)
-    (ξ : D.Twist) (e : ℕ) [NeZero e] :
-    IsTameFor (D.twistModulus ξ.toTameChar e) (p.character * ξ.toAutChar)
-      (fun τ : NumberField.InfinitePlace D.E ↦ -p.negWeight τ)
-      (charOfTamePart (D.twistModulus ξ.toTameChar e) (p.tamePart * ξ.tamePart)) ∧
-    IsTameFor (D.twistModulus ξ.toTameChar e) (p.character * ξ.toAutChar)⁻¹
-      (fun τ : NumberField.InfinitePlace D.E ↦ p.negWeight τ)
-      (charOfTamePart (D.twistModulus ξ.toTameChar e) (p.tamePart * ξ.tamePart))⁻¹ ∧
-    ∀ sign : ℤˣ,
-      lValueProd (D.twistModulus ξ.toTameChar e).places ((p.character * ξ.toAutChar) ^ sign.val) p.z
-        =
-        lValueProd {w : FinPlace D.E | D.IsChosen w} p.character p.z *
-          (ξ.normQ : ℝ) ^ p.z ^ 2 * D.lRatioProd p.character p.z ξ.toTameChar ^ 2 :=
-  ⟨p.isTameFor_mul hp ξ e, p.isTameFor_mul_inv hp ξ e, p.lValueProd_mul_zpow_eq ξ e⟩
-
 /-- For a ramified critical pair `(ν, z)`, `1 ≤ n ≤ m` and `e ≠ 0`, the character `(ν ϑⁿ)⁻¹` is tame
 for the modulus `twistModulus ϑ e = ϖᵉ Q` ((ϖ) the product of the chosen places, Q the modulus of
 ϑ), with weight `negWeight`. -/
@@ -421,9 +369,8 @@ lemma CriticalPair.isTameFor_inv_mul_pow (p : D.CriticalPair) (hp : p.IsRamified
     (n : D.LiftIndex) (ϑ : D.MFoldTwist) :
     IsTameFor (D.twistModulus ϑ e) (p.character * ϑ.toAutChar ^ n.val)⁻¹
       (fun τ : NumberField.InfinitePlace D.E ↦ p.negWeight τ)
-      (charOfTamePart (D.twistModulus ϑ e) (p.tamePart * ϑ.tamePart ^ n.val))⁻¹ := by
-  obtain ⟨-, h_inv, -⟩ := p.isTameFor_mul_and_lValueProd_eq hp (ϑ.powTwist n) e
-  exact h_inv
+      (charOfTamePart (D.twistModulus ϑ e) (p.tamePart * ϑ.tamePart ^ n.val))⁻¹ :=
+  p.isTameFor_mul_inv hp (ϑ.powTwist n) e
 
 end New.Data
 

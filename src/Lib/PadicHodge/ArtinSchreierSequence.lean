@@ -1,4 +1,10 @@
-import Lib.PadicHodge.Kisin.KummerChartExistence
+module
+
+public import Mathlib.RepresentationTheory.Coinduced
+import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.NumberTheory.Padics.Complex.Basic
+public import Lib.PadicHodge.Kisin.KummerChartExistence
+public import Lib.General.Algebra.FittingIdealsAndLengths
 
 /-!
 # W(𝔪^♭), the diagonal tensor module W(C^♭) ⊗ T and the Artin–Schreier sequence
@@ -45,6 +51,8 @@ is treated, on Witt vectors of the tilt of C_p modulo p^m, and the Γ-step is no
 Herr, Sur la cohomologie galoisienne des corps p-adiques, Bull. SMF 126 (1998) 563–600.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-! ## The ideal W(𝔪^♭) and continuity of the Galois action on W(C^♭) -/
@@ -72,11 +80,6 @@ lemma teichmuller_mem_wittOfMaxIdeal {x : OFlat} (hx : ¬IsUnit x) :
     | 0 => hx
     | n + 1 => by simp
 
-/-- An element `σ` of `Gp p` acts on `O^♭` as the map of tilts induced by its action on `O_C`. -/
-private lemma smul_oFlat_eq_tiltMap (σ : Gp p) (x : OFlat) :
-    σ • x = tiltMap (MulSemiringAction.toRingHom (Gp p) OC σ) x :=
-  pow_one _
-
 /-- The `n`-th coordinate of `O^♭ = PreTilt OC p` is multiplicative (stated for `O^♭`, which is the
 perfection of `O_C / p` only by definition). -/
 private lemma coeff_oFlat_mul (n : ℕ) (a b : OFlat) :
@@ -84,28 +87,17 @@ private lemma coeff_oFlat_mul (n : ℕ) (a b : OFlat) :
       Perfection.coeff (ModP OC p) p n a * Perfection.coeff (ModP OC p) p n b :=
   map_mul (Perfection.coeff (ModP OC p) p n) a b
 
-/-- The `n`-th coordinate of `O^♭` is additive on differences. -/
-private lemma coeff_oFlat_sub (n : ℕ) (a b : OFlat) :
-    Perfection.coeff (ModP OC p) p n (a - b) =
-      Perfection.coeff (ModP OC p) p n a - Perfection.coeff (ModP OC p) p n b :=
-  map_sub (Perfection.coeff (ModP OC p) p n) a b
-
 /-- For `h` near `g`, the elements `h • x` and `g • x` of the tilt have the same `n`-th coordinate
 modulo `p`: it comes from the translate of `x.untiltRoot n`, whose orbit map is continuous. -/
 lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
     ∀ᶠ h : Gp p in nhds g, Perfection.coeff (ModP OC p) p n (h • x) =
       Perfection.coeff (ModP OC p) p n (g • x) := by
-  -- `σ` acts on the tilt coordinate by coordinate (`tiltMap`), so the `n`-th coordinate of `σ • x`
-  -- is the class modulo `p` of `σ • x.untiltRoot n`.
-  have h_coeff_smul (σ : Gp p) : Perfection.coeff (ModP OC p) p n (σ • x) =
-      Ideal.Quotient.mk (span {↑p}) (σ • x.untiltRoot n) :=
-    (congrArg _ (smul_oFlat_eq_tiltMap σ x)).trans (coeff_tiltMap _ (x.mk_untiltRoot n)).symm
   have h_near : ∀ᶠ h : Gp p in nhds g,
       dist (h • (x.untiltRoot n).val) (g • (x.untiltRoot n).val) < ‖(p : ℂ_[p])‖ :=
-    tendsto_nhds.mp (continuousAt_id.smul_const _) _ (by simp [NeZero.ne])
+    tendsto_nhds.mp (continuousAt_id.smul_const _) _ (by simp [Nat.pos_of_neZero])
   filter_upwards [h_near] with h h_dist
   -- The two classes agree as the distance is at most `‖p‖`.
-  rw [h_coeff_smul, h_coeff_smul, Ideal.Quotient.eq]
+  rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
 
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
@@ -138,8 +130,10 @@ private lemma continuous_smul_cFlat (y : CFlat) :
     refine v.restrict_lt_iff.mpr (not_le.mp fun ⟨t, ht⟩ ↦ hn ?_)
     have c_eq : t * (h • x - g • x) * e = c := by
       simpa [eq_div_iff, Algebra.smul_def, ← map_mul, ← map_sub] using ht
-    rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul, coeff_oFlat_sub, h_coeff, sub_self, mul_zero,
-      zero_mul, map_zero]
+    rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul]
+    have h_diff : Perfection.coeff (ModP OC p) p n (h • x - g • x) = 0 :=
+      (map_sub (Perfection.coeff (ModP OC p) p n) _ _).trans (sub_eq_zero.mpr h_coeff)
+    rw [h_diff, mul_zero, zero_mul, map_zero]
   obtain ⟨⟨c, e⟩, rfl⟩ := mk'_surjective OFlat⁰ y
   have h_div :
       Continuous ((fun g : Gp p ↦ g • (c : CFlat)) / fun g ↦ g • ((e : OFlat) : CFlat)) :=
@@ -260,6 +254,8 @@ lemma _root_.New.Lift.diagTensor_induction {P : DiagTensor ρ → Prop}
     (x : DiagTensor ρ) : P x :=
   DiagTensor.induction x h h_add
 
+/-- An element `m` of `ℤ × Γ` acts on the pure tensor `a ⊗ t` by acting on `a` and, through its
+second component, on `t`. -/
 @[simp]
 lemma smul_mk (m : FrobGroup Γ) (a : WittCFlat) (t : ρ) :
     m • no_index (mk a t) = mk (m • a) (ρ.ρ (FrobGroup.snd m) t) :=
@@ -273,9 +269,12 @@ instance [SMul (FrobGroup Γ) R] [SMulDistribClass (FrobGroup Γ) R WittCFlat] :
     | h_mk a t => exact congrArg (mk · _) (smul_distrib_smul m r a)
     | h_add x y hx hy => rw [smul_add, smul_add, smul_add, smul_add, hx, hy]
 
+/-- The map `1 ⊗ f` sends the pure tensor `a ⊗ t` to `a ⊗ f t`. -/
 @[simp]
 lemma map_mk (a : WittCFlat) (t : ρ) : map f (no_index (mk a t)) = mk a (f t) := rfl
 
+/-- The extension of the bilinear map `b` sends the pure tensors `a ⊗ t` and `a' ⊗ t'` to the pure
+tensor `a a' ⊗ b t t'`. -/
 @[simp]
 lemma pair_mk (a a' : WittCFlat) (t : ρ) (t' : ρ') :
     pair b (no_index (mk a t)) (no_index (mk a' t')) = mk (a * a') (b t t') :=
@@ -315,6 +314,7 @@ lemma FrobGroup.snd_inr (g : GroupOverGp.G) : snd (FrobGroup.inr g) = g := rfl
 @[simp]
 lemma FrobGroup.snd_phi : snd φ = 1 := rfl
 
+/-- The Frobenius `φ` commutes with every element of `ℤ × Γ`. -/
 lemma FrobGroup.commute_phi (n : FrobGroup Γ) : Commute φ n :=
   .prod (.all _ _) (.one_left _)
 
@@ -391,10 +391,12 @@ private def TateTwist.oneTmul (m : ℕ) (x : WittCFlat) :
     DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)) :=
   .mk x 1
 
+/-- Every element of `W(C^♭) ⊗ ℤ_p/p^m(1)` is of the form `x ⊗ 1`. -/
 private lemma TateTwist.oneTmul_surjective (m : ℕ) :
     Function.Surjective (TateTwist.oneTmul (Γ := Γ) m) :=
   flip_mk_surjective _ mk_surjective
 
+/-- The difference of `x ⊗ 1` and `y ⊗ 1` is `(x - y) ⊗ 1`. -/
 private lemma TateTwist.oneTmul_sub_oneTmul {m : ℕ} (x y : WittCFlat) :
     TateTwist.oneTmul (Γ := Γ) m x - TateTwist.oneTmul m y = TateTwist.oneTmul m (x - y) :=
   (LinearMap.map_sub₂ ..).symm
@@ -486,32 +488,6 @@ lemma TateTwist.eventually_map_smul_sub_mem_smallPart {m : ℕ} {ρ : Rep ℤ_[p
   | h_add v w hv hw =>
     filter_upwards [hv, hw] with g hv_mem hw_mem
     simpa [add_sub_add_comm] using add_mem hv_mem hw_mem
-
-/-- Five facts about `M = W(C^♭) ⊗ ℤ_p/p^m(1)` and `S = W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`) in
-one statement; the elements `1 ⊗ k`, with `k` in ℤ_p/p^m(1) (in (c) and in (d)), are the constants.
-They are (a) `TateTwist.pow_smul_eq_zero`, (b) `TateTwist.exists_eq_phi_smul_sub`, (c)
-`TateTwist.exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem`, (d)
-`TateTwist.eq_zero_of_mk_one_mem_smallPart` and (e)
-`TateTwist.eventually_map_smul_sub_mem_smallPart`. -/
-lemma TateTwist.smallPart_spec {m : ℕ} {ρ : Rep ℤ_[p] Γ}
-    (h_near : ∀ y : ρ, ∀ᶠ g : GroupOverGp.G in nearOne Γ, ∃ w : ρ, ρ.ρ g y - y = p ^ m • w)
-    (L : DiagTensor ρ →ₗ[WittCFlat] DiagTensor (Rep.of (charRep (QuotSpan (p ^ m : ℤ_[p])) χ))) :
-    let S := smallPart m
-    (∀ d : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)),
-      -- (a)
-      p ^ m • d = 0 ∧
-      -- (b)
-      (∃ e : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)), d = φ • e - e) ∧
-      -- (c)
-      (φ • d - d ∈ S →
-       ∃ k : (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ) : Type), d - DiagTensor.mk 1 k ∈ S)) ∧
-    -- (d)
-    (∀ k, DiagTensor.mk 1 k ∈ S → k = 0) ∧
-    -- (e)
-    ∀ v : DiagTensor ρ, ∀ᶠ g : GroupOverGp.G in nearOne Γ, L (inr g • v - v) ∈ S :=
-  ⟨fun d ↦ ⟨pow_smul_eq_zero d, exists_eq_phi_smul_sub d,
-      exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem⟩,
-    fun _ ↦ eq_zero_of_mk_one_mem_smallPart, eventually_map_smul_sub_mem_smallPart h_near L⟩
 
 end New.Lift
 

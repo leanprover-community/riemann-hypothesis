@@ -1,3 +1,13 @@
+module
+
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import Mathlib.Tactic.Linter.Style
+public import Lib.LocalGL.Green.FaithfulCharacter
+public import Lib.LocalGL.Green.HallAlgebra
+import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
 
 /-!
@@ -13,8 +23,8 @@ orthonormal and do not depend on the chosen root.
 
 ## Main definitions and results
 
-* `New.faithfulChar`, `New.thetaChar`: a faithful character `T` of the algebraic closure, and the
-  power `θ_x` of `T` attached to an element `x` of the subfield with `Q` elements.
+* `New.thetaChar` raises a faithful character `T` of the algebraic closure to the power attached
+  to an element `x` of the subfield with `Q` elements.
 * `New.greenTau`, `New.labelChar`: the function `τ_P` of an irreducible `P`, and the product `Ξ_c`
   of the `τ_P` over the irreducible factors of `c`.
 * `New.IsLabel`: labels of degree `r`, which are monic squarefree polynomials with nonzero constant
@@ -49,6 +59,8 @@ the finite general linear groups, Trans. AMS 80 (1955), Thms 2, 9, 12-14; for th
 matrices, Z. Chen, arXiv 2408.06191, Prop. 3.2.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New
@@ -76,19 +88,6 @@ variable (k : Type*) [Field k] [Finite k]
 def monicsOfDegree : Finset k[X] :=
   @Set.toFinset k[X] {c : k[X] | c.Monic ∧ c.natDegree = r}
     (Fintype.ofEquiv (Fin r → k) ((monicEquivDegreeLT r).trans (degreeLTEquiv k r).toEquiv).symm)
-
-/-- A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
-(arbitrary if there is none). For finite `k` one exists (`New.exists_injective_mulChar`), so the
-chosen character is injective (the instance `New.faithfulChar_injective`). -/
-def faithfulChar : MulChar (AlgebraicClosure k) ℂ :=
-  Classical.epsilon fun T : MulChar (AlgebraicClosure k) ℂ ↦ Injective T
-
-/-- The field K is algebraically closed and the multiplicative character T : K → ℂ is injective,
-so it embeds K^× in ℂ^×. -/
-class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
-    Prop extends IsAlgClosed K where
-  /-- The character T is injective. -/
-  injective : Injective T
 
 variable {k}
 
@@ -155,6 +154,21 @@ def IsLabel : Prop := c.Monic ∧ Squarefree c ∧ c.natDegree = r ∧ c.coeff 0
 /-- The class function χ∘det on endomorphisms of every dimension, written through the constant
 term of the characteristic polynomial. -/
 def detChar : Hall k := fun c : SimClass k ↦ χ ((-1) ^ c.dim * c.charpoly.coeff 0)
+
+open Matrix in
+/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
+def hyperplaneGroup {k r : Type*} [Field k] [Fintype r] [DecidableEq r]
+    (l : r → k) : Subgroup (GL r k) where
+  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
+  one_mem' := ⟨0, by simp⟩
+  mul_mem' := by
+    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
+    refine ⟨v + s.val *ᵥ v', ?_⟩
+    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
+  inv_mem' := by
+    rintro s ⟨v, hv⟩
+    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
+    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
 
 open scoped Classical in
 /-- For a vector `l : n → k`, the element ∑ χ(det h)⁻¹ h of ℂ[GL_n(k)], summed over the invertible
@@ -295,7 +309,7 @@ noncomputable def charName : MulChar k ℂ ≃* kˣ :=
         by simp⟩)
       (fun a b ↦ MulChar.ext fun y ↦ by
         -- At `y`, this is θ_{ab} = θ_a θ_b on the (|k| - 1)-th roots of unity.
-        show thetaChar T (Nat.card k) (algebraMap k K ↑(a * b)) (algebraMap k K y) =
+        change thetaChar T (Nat.card k) (algebraMap k K ↑(a * b)) (algebraMap k K y) =
           thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) *
             thetaChar T (Nat.card k) (algebraMap k K b) (algebraMap k K y)
         simp [thetaChar_mul T one_lt_card, algebraMap_pow_card_pred_eq_one])
@@ -309,18 +323,13 @@ noncomputable def charName : MulChar k ℂ ≃* kˣ :=
             (DFunLike.congr_fun ha (y : k)).trans (MulChar.one_apply_coe y)
       exact h_inj.bijective_of_nat_card_le (card_eq_card_units_of_hasEnoughRootsOfUnity k ℂ).le))
 
-/-- The inverse of `charName T` sends a unit `a` to the restriction of θ_a to `k`. -/
-private lemma charName_symm_apply (a : kˣ) (y : k) :
-    (charName T).symm a y = thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) :=
-  rfl
-
 /-- Let `T` be faithful (`K` algebraically closed, `T : K → ℂ` injective), and let θ_a = T^j
 (j = `thetaExponent`) be formed with Q = |k|. Let x_χ = `charName T χ` ∈ kˣ be the element attached
 to a multiplicative character χ of `k` by inverting the isomorphism a ↦ θ_a restricted to `k`. Then
 θ_{x_χ}(y) = χ(y) for all y ∈ k, so every χ is the restriction of θ_{x_χ} to `k`. -/
 lemma thetaChar_charName (χ : MulChar k ℂ) (y : k) :
     thetaChar T (Nat.card k) (algebraMap k K (charName T χ)) (algebraMap k K y) = χ y := by
-  rw [← charName_symm_apply, MulEquiv.symm_apply_apply]
+  exact DFunLike.congr_fun ((charName T).symm_apply_apply χ) y
 
 variable {T}
 
@@ -382,7 +391,7 @@ lemma aroots_map_frobenius_pow [IsAlgClosed K] {L : Type*} [Field L] [Algebra L 
     (σ : L →+* L) (hσ : ∀ y : L, σ y = y ^ Nat.card k ^ i) (P : L[X]) :
     (P.map σ).aroots K = (P.aroots K).map fun z : K ↦ z ^ Nat.card k ^ i := by
   -- Apply `Splits.roots_map` to the `i`-th power of the Frobenius map of `K`, which extends `σ`.
-  have h_fintype : Fintype k := Fintype.ofFinite k
+  let h_fintype : Fintype k := Fintype.ofFinite k
   have h_map : (P.map σ).map (algebraMap L K) =
       (P.map (algebraMap L K)).map (frobeniusAlgHom k K ^ i).toRingHom := by
     aesop (add simp coe_frobeniusAlgHom)
@@ -443,7 +452,7 @@ lemma greenTau_eq (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) {x : K} (hx : P.ae
     exists_pow_card_pow_eq_of_root hP hx (aeval_chosenRoot hx)
   have h_roots (c : SimClass k) :
       (c.charpoly.aroots K).map (fun z : K ↦ z ^ Nat.card k ^ i) = c.charpoly.aroots K := by
-    have h_fintype : Fintype k := Fintype.ofFinite k
+    let h_fintype : Fintype k := Fintype.ofFinite k
     rw [← aroots_map_frobenius_pow (.id k) (by simp [pow_card_pow]), c.charpoly.map_id]
   have h_brauer (η : K → ℂ) :
       brauerLift k (fun z : K ↦ η (z ^ Nat.card k ^ i)) = brauerLift k η := by
@@ -457,7 +466,7 @@ open scoped Classical in
 private lemma finMean_conj_mul_eq_ite {L : Type*} [Field L] [Finite L] (χ ξ : MulChar L ℂ) :
     finMean (fun z : Lˣ ↦ conj (χ z) * ξ z) = if χ = ξ then 1 else 0 := by
   -- the sum over `Lˣ` of the character `χ⁻¹ ξ` is `|Lˣ|` if it is trivial and `0` otherwise
-  have h_fintype : Fintype Lˣ := Fintype.ofFinite Lˣ
+  let h_fintype : Fintype Lˣ := Fintype.ofFinite Lˣ
   have h_sum : ∑ z : Lˣ, ((χ⁻¹ * ξ).comp (Units.coeHom L)) z =
       ((if (χ⁻¹ * ξ).comp (Units.coeHom L) = 1 then Fintype.card Lˣ else 0 : ℕ) : ℂ) :=
     sum_hom_units ((χ⁻¹ * ξ).comp (Units.coeHom L))
@@ -467,7 +476,7 @@ private lemma finMean_conj_mul_eq_ite {L : Type*} [Field L] [Finite L] (χ ξ : 
 /-- Let `L` be a finite extension of `k` with an embedding `φ` into `K`, and `q = |k|`. The roots in
 `K` of the characteristic polynomial of multiplication by `u` on `L` are the conjugates
 `φ(u) ^ q ^ i`, `i < [L : k]`. -/
-private lemma aroots_charpoly_mulLeft {L : Type*} [Field L] [Finite L] [Algebra k L]
+private lemma aroots_charpoly_mulLeft {L : Type*} [Field L] [Algebra k L]
     [FiniteDimensional k L] (φ : L →ₐ[k] K) (u : L) :
     (mulLeft k u).charpoly.aroots K =
       Multiset.map (fun i : ℕ ↦ φ u ^ Nat.card k ^ i) (Multiset.range (finrank k L)) := by
@@ -492,6 +501,18 @@ private lemma count_aroots_eq_ite {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
     simp [hS.ne_zero, eq_comm, eq_iff_aeval_eq_zero, hS, hSm]
   rw [count_eq_of_nodup h_nodup]
   simp [h_mem_iff]
+
+/-- Pairing the cuspidal function `greenCuspidal k η` with the product `B.mulMoebius * constOne`
+obeys the Leibniz rule: it is the mean of `B` over the units of `L` times the rank `0` pairing of
+`constOne` with itself, plus the rank `0` pairing of `B.mulMoebius` with `constOne`. -/
+private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Algebra k L]
+    [Finite L] [Algebra L K] [IsScalarTower k L K] (η : MulChar K ℂ) (B : Hall k) :
+    rankInner (finrank k L) (greenCuspidal k η) (B.mulMoebius * constOne) =
+      finMean (fun z : Lˣ ↦ conj (η (algebraMap L K z)) * B (simClassOf (mulLeft k z.val))) *
+        rankInner 0 (constOne : Hall k) constOne +
+      rankInner 0 constOne B.mulMoebius * rankInner (finrank k L) (greenCuspidal k η) constOne := by
+  simp [rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal η) finrank_pos.ne',
+    rankInner_greenCuspidal_mulMoebius η (IsScalarTower.toAlgHom k L K)]
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
@@ -535,14 +556,7 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     simp only [finMean_conj_mul_eq_ite, h_j_iff]
   -- `greenCuspidal k (θ χ)` is cuspidal, so pairing with it obeys the Leibniz rule on the product
   -- `B.mulMoebius * constOne` (`rankInner_mul_of_isCuspidal`).
-  have h_pair (B : Hall k) :
-      rankInner (finrank k L) (greenCuspidal k (θ χ)) (B.mulMoebius * constOne) =
-        finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) * B (simClassOf (mulLeft k z.val))) *
-            rankInner 0 (constOne : Hall k) constOne +
-          rankInner 0 constOne B.mulMoebius *
-            rankInner (finrank k L) (greenCuspidal k (θ χ)) constOne := by
-    simp [rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal _) finrank_pos.ne',
-      rankInner_greenCuspidal_mulMoebius _ (IsScalarTower.toAlgHom k L K)]
+  have h_pair (B : Hall k) := rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ) B
   rw [greenTau_eq hP h0 hχ, h_deg, ← natCard_eq_pow_finrank]
   refine ⟨fun S hS hSm hS0 ↦ ?_, fun h1 ↦ ?_⟩
   · obtain hS_deg | hS_deg := ne_or_eq S.natDegree (finrank k L)
@@ -566,8 +580,8 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
           rankInner (finrank k L) (greenCuspidal k (θ χ))
             ((brauerLift k (θ ξ)).mulMoebius * constOne) := by
       have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
-      simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc]
-      simp_rw [mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign, one_mul]
+      simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc,
+        mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
     have h_second : rankInner 0 constOne (brauerLift k (θ ξ)).mulMoebius = 0 := by
       simp [mulMoebius, brauerLift, rankInner, charpoly_monic, eq_one_of_monic_natDegree_zero,
         charpoly_natDegree]
@@ -587,7 +601,7 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     have h_mean : finMean (fun z : Lˣ ↦ conj (χ z)) = 0 := by simpa [h_ne] using h_orth 1
     have h_left :
         rankInner (finrank k L) (greenCuspidal k (θ χ)) (constOne.mulMoebius * constOne) = 0 := by
-      simp [mulMoebius.eq_unfold, moebius_mul_constOne, rankInner, one_apply, finrank_pos.ne']
+      simp [mulMoebius.eq_unfold, moebius_mul_constOne, rankInner, Hall.one_apply, finrank_pos.ne']
     have h_first :
         finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) *
             (constOne : Hall k) (simClassOf (mulLeft k z.val))) = 0 := by
@@ -662,7 +676,7 @@ lemma _root_.sub_mul_pow_mul_prod_le_mul_prod {q : ℝ} (hq : 1 < q) (m : ℕ) :
     -- One more factor on each side; it suffices that `q - m ≤ q ^ (m + 1)`.
     have h_factor_nonneg : 0 ≤ q ^ (m + 1) - 1 := sub_nonneg.2 (one_le_pow₀ hq.le)
     have h_key : (q - (m + 1)) * q ^ (m + 1) ≤ (q - m) * (q ^ (m + 1) - 1) := by
-      nlinarith [le_self_pow₀ hq.le m.add_one_ne_zero, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+      linarith only [le_self_pow₀ hq.le m.add_one_ne_zero, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
     push_cast [Finset.prod_range_succ]
     calc (q - (m + 1)) * q ^ (m + 1) * ((∏ i ∈ Finset.range m, q ^ i) * q ^ m)
         ≤ (q - m) * (q ^ (m + 1) - 1) * ((∏ i ∈ Finset.range m, q ^ i) * q ^ m) := by gcongr
@@ -688,7 +702,7 @@ private lemma mulMoebius_greenCuspidal_one_mul (d : ℕ) [NeZero d] (η : K → 
       η 1 * Nat.card (End k (Fin d → k))ˣ := by
   have h := mulMoebius_greenCuspidal_lsmul (V := Fin d → k) (powerBasisOne k) η
   simp [minpoly.eq_X_sub_C'] at h
-  simpa [powerBasisOne, Nat.card_fun, ← Nat.card_congr (generalLinearEquiv ..).1] using h
+  simpa [powerBasisOne, Nat.card_fun, ← Nat.card_congr (generalLinearEquiv ..).toEquiv] using h
 
 omit [IsFaithfulMulChar K T] in
 /-- Let `δ` be the indicator function of the identity classes and `q = |k|`. Pairing with
@@ -709,19 +723,19 @@ private lemma rankInner_greenTau_mul_mulMoebius (P : Polynomial k) (hP : Irreduc
   -- Move `τ_P` to the other side of the pairing by adjunction. Conjugating turns the conjugates in
   -- `rankInner` into plain values; on both sides only the identity classes contribute.
   rw [rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, ← star_inj]
-  simp [identityIndicator, skew, greenTau, field, ite_div, ite_and, forall_and,
-    LinearMap.ext_iff (M := _ × _), rankInner, finMean, finsum_eq_sum_of_fintype,
-    simClassOf_out_eq_one_iff] at h_mulMu_one ⊢
-  -- The goal now reads `F(1) C(1) μ(1) μ'(1) (q ^ d - 1) = F(1) μ'(1) |GL_d|`, where `C` is
-  -- `greenCuspidal k θ_x` and `μ`, `μ'` are `moebius` at the identities of rank `d`, `m`.
-  -- This is `h_mulMu_one` at `η = θ_x`, where `θ_x 1 = 1`, multiplied by `F(1) μ'(1)`.
   set one : SimClass k := simClassOf (1 : End k (Fin P.natDegree → k))
   set one_m : SimClass k := simClassOf (1 : End k (Fin m → k))
   have h_theta_one :
       greenCuspidal k (thetaChar T (Nat.card k ^ P.natDegree) (chosenRoot K P)) one *
           moebius one * ((Nat.card k : ℂ) ^ P.natDegree - 1) =
         Fintype.card (End k (Fin P.natDegree → k))ˣ := by
-    rw [h_mulMu_one, map_one, one_mul]
+    simpa using h_mulMu_one (thetaChar T (Nat.card k ^ P.natDegree) (chosenRoot K P))
+  simp [identityIndicator, skew, greenTau, field, ite_div, ite_and, forall_and,
+    LinearMap.ext_iff (M := _ × _), rankInner, finMean, finsum_eq_sum_of_fintype,
+    simClassOf_out_eq_one_iff]
+  -- The goal now reads `F(1) C(1) μ(1) μ'(1) (q ^ d - 1) = F(1) μ'(1) |GL_d|`, where `C` is
+  -- `greenCuspidal k θ_x` and `μ`, `μ'` are `moebius` at the identities of rank `d`, `m`.
+  -- This is `h_mulMu_one` at `η = θ_x`, where `θ_x 1 = 1`, multiplied by `F(1) μ'(1)`.
   linear_combination (F one_m * moebius one_m) * h_theta_one
 
 /-- Let `c` be a label of degree `r`, `q = |k|` and `δ` the indicator function of the identity

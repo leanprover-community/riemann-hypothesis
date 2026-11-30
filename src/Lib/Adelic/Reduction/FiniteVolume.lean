@@ -1,4 +1,18 @@
-import Lib.Adelic.Reduction.MinkowskiTheorems
+module
+
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Data.Int.Log
+import Mathlib.Dynamics.Ergodic.Action.Regular
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Reduction.MinkowskiTheorems
+public import Lib.Adelic.Unitary.ComponentsAndBlockSums
+public import Lib.DiscreteSeries.Haar.CayleyChart
+import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
@@ -50,6 +64,8 @@ For the adelic points of unitary groups and their Haar measures, see
 `Lib.Adelic.Unitary.WeakApproximation`.
 -/
 
+@[expose] public section
+
 /-! ## Reduced rational bases in a compact set of adelic matrices -/
 
 section CompactBases
@@ -79,41 +95,51 @@ lemma exists_mul_twoAtInfinity_pow_mul_eq_toAdele {a : (𝔸 E)ˣ} {N : ℕ}
   simp [y, dyadicDiag, mul_assoc]
 
 open Pointwise in
+/-- The ideles in a compact set `C` of adeles with adelic absolute value at least `c > 0`
+form a compact subset of the idele group. -/
+lemma isCompact_setOf_le_ideleAbs {C : Set (𝔸 E)} (hC : IsCompact C) {c : ℝ}
+    (hc : 0 < c) : IsCompact {a : (𝔸 E)ˣ | a.val ∈ C ∧ c ≤ ideleAbs a} := by
+  -- Scale by a common archimedean power of two so that Minkowski's theorem finds
+  -- a nonzero rational element in each scaled unit box. These elements form a finite set.
+  obtain ⟨N, hN⟩ : ∃ N : ℕ,
+      (2 * NumberField.rootDiscr E) ^ numInfPlaces E / c < (2 ^ (2 * numInfPlaces E)) ^ N :=
+    pow_unbounded_of_one_lt _ (by simp [one_lt_pow₀])
+  let t : 𝔸 E := (twoAtInfinity E ^ N).val
+  have hB := isCompact_closedBall_prod_integral (E := E)
+  have hF := finite_setOf_toAdele_mem ((hC.image_of_continuous fun a ↦ a * t).mul hB)
+  -- The inverse of `a` lies in the compact image of the box times the finite set of inverses.
+  have h_inverse := (hB.mul (hF.image (fun ξ ↦ toAdele ξ⁻¹)).isCompact).image_of_continuous
+    (fun b ↦ MulOpposite.op (t * b))
+  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
+    (hC.prod h_inverse)).of_isClosed_subset
+    (.and hC.isClosed.preimage_of_continuous (isClosed_le continuous_const (by fun_prop))) ?_
+  rintro a ⟨ha, h_abs⟩
+  obtain ⟨ξ, hξ, b, hb, h_eq⟩ :=
+    exists_mul_twoAtInfinity_pow_mul_eq_toAdele (by grw [← h_abs, ← div_lt_iff₀' hc, hN])
+  have h_inv : a⁻¹.val = t * (b * toAdele ξ⁻¹) :=
+    Units.inv_eq_of_mul_eq_one_right
+      (by rw [← mul_assoc, ← mul_assoc, h_eq, ← map_mul, mul_inv_cancel₀ hξ, map_one])
+  exact ⟨ha, ⟨b * toAdele ξ⁻¹,
+    mul_mem_mul hb (mem_image_of_mem _ ⟨_, mem_image_of_mem _ ha, b, hb, h_eq⟩),
+    congrArg MulOpposite.op h_inv.symm⟩⟩
+
 /-- For a compact set `M` of adelic `n × n` matrices and `c > 0`, the invertible matrices `A` that
 lie in `M` and whose determinant has adelic absolute value `ideleAbs A.det` at least `c` form a
 compact subset of `GL n (𝔸 E)`, where `𝔸 E` is the ring of adeles of `E`. -/
 lemma isCompact_setOf_le_ideleAbs_det {M : Set (Matrix n n (𝔸 E))} (hM : IsCompact M) {c : ℝ}
     (hc : 0 < c) : IsCompact {A : GL n (𝔸 E) | A.val ∈ M ∧ c ≤ ideleAbs A.det} := by
-  -- Take `N` so large that Minkowski's theorem in rank one applies to `det A * 2 ^ N`. It gives a
-  -- rational `ξ ≠ 0` with `ξ / (det A * 2 ^ N)` in the unit box `B`. As `det A` is bounded, `ξ`
-  -- lies in a finite set `F`; so `(det A)⁻¹` is bounded, and then `A⁻¹` by the adjugate formula.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ,
-      (2 * NumberField.rootDiscr E) ^ numInfPlaces E / c < (2 ^ (2 * numInfPlaces E)) ^ N :=
-    pow_unbounded_of_one_lt _ (by simp [one_lt_pow₀])
-  let t : 𝔸 E := (twoAtInfinity E ^ N).val
-  let B : Set (𝔸 E) := Metric.closedBall 0 1 ×ˢ Ô E
-  have hB : IsCompact B := isCompact_closedBall_prod_integral
-  let F : Set E := {ξ | toAdele ξ ∈ (fun A ↦ det A * t) '' M * B}
-  have hF : F.Finite := finite_setOf_toAdele_mem ((hM.image_of_continuous fun A ↦ det A * t).mul hB)
-  let T : Set (𝔸 E) := B * (fun ξ ↦ toAdele ξ⁻¹) '' F
-  -- The set is closed, so it is enough to bound the pairs `(A, A⁻¹)` by a compact set `K`.
-  let K : Set (Matrix n n (𝔸 E) × (Matrix n n (𝔸 E))ᵐᵒᵖ) :=
-    (fun (A, b) ↦ (A, MulOpposite.op ((t * b) • A.adjugate))) '' M ×ˢ T
-  have hK : IsCompact K := (hM.prod (hB.mul (hF.image _).isCompact)).image_of_continuous _
-  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage hK).of_isClosed_subset
-    (.and hM.isClosed.preimage_of_continuous (.preimage_of_continuous isClosed_Ici)) ?_
-  rintro (A : GL n (𝔸 E)) ⟨hA, hdet⟩
-  have h_lt : (2 * NumberField.rootDiscr E) ^ numInfPlaces E <
-      ideleAbs A.det * (2 ^ (2 * numInfPlaces E)) ^ N := by grw [← hdet, ← div_lt_iff₀' hc, hN]
-  obtain ⟨ξ, hξ, b, hb, hbξ⟩ : ∃ ξ : E, ξ ≠ 0 ∧ ∃ b ∈ B, A.det.val * t * b = toAdele ξ :=
-    exists_mul_twoAtInfinity_pow_mul_eq_toAdele h_lt
-  have hξ_mem : ξ ∈ F := mem_mul.2 ⟨A.val.det * t, mem_image_of_mem _ hA, b, hb, hbξ⟩
-  have h_det_inv : A.det.val * (t * (b * toAdele ξ⁻¹)) = 1 := by
-    rw [← mul_assoc, ← mul_assoc, hbξ, ← map_mul, mul_inv_cancel₀ hξ, map_one]
-  have h_inv : A⁻¹.val = (t * (b * toAdele ξ⁻¹)) • A.val.adjugate := by
-    rw [coe_units_inv, inv_def, ← GeneralLinearGroup.val_det_apply, Ring.inverse_unit,
-      Units.inv_eq_of_mul_eq_one_right h_det_inv]
-  exact ⟨(A, b * toAdele ξ⁻¹), ⟨hA, mul_mem_mul hb (mem_image_of_mem _ hξ_mem)⟩,
+  -- The determinants lie in a compact set of ideles, and the inverse is the adjugate
+  -- divided by the determinant.
+  have h_det := isCompact_setOf_le_ideleAbs (hM.image_of_continuous Matrix.det) hc
+  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
+    ((hM.prod h_det).image_of_continuous
+      (fun (A, d) ↦ (A, MulOpposite.op (d⁻¹.val • A.adjugate))))).of_isClosed_subset
+    (.and hM.isClosed.preimage_of_continuous (isClosed_le continuous_const (by fun_prop))) ?_
+  rintro A ⟨hA, h_abs⟩
+  let d := GeneralLinearGroup.det A
+  have h_inv : A⁻¹.val = d⁻¹.val • A.val.adjugate := by
+    rw [coe_units_inv, inv_def, ← GeneralLinearGroup.val_det_apply, Ring.inverse_unit]
+  exact ⟨(A.val, d), ⟨hA, mem_image_of_mem _ hA, h_abs⟩,
     Prod.ext rfl (congrArg MulOpposite.op h_inv.symm)⟩
 
 /-- Let `M` and `K` be compact. There is a compact set `B` of adeles such that, whenever the Gram
@@ -488,7 +514,7 @@ lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n �
   -- So `1 + uᵀ` is unitriangular for the order of the `x i`.
   have h_det : (1 + (of u.curry)ᵀ).det = 1 :=
     det_eq_one_of_unitriangular fun i j (h_le : x j ≤ x i) ↦ by simp [u_zero (j, i) h_le]
-  let Z : GL n E := .mk'' (1 + (of u.curry)ᵀ) (by simp [h_det])
+  let Z : GL n E := .mk'' (1 + (of u.curry)ᵀ) (by simp [h_det, -transpose_of])
   -- The conjugate of `Z` by the diagonal matrix of `x` has its entries in the unit box.
   have h_conj : dyadicDiag x * Z.map toAdele * (dyadicDiag x)⁻¹ ∈ unitBoxGL E n := by
     refine ⟨fun i j ↦ ?_, by simp [Z, field]⟩
@@ -502,7 +528,8 @@ lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n �
     simpa [h_ne, h_le, Z, D, Core.dyadicDiag, ← map_inv diagGL, -map_inv, mul_comm,
       _root_.zpow_sub, mul_assoc, mulVec_diagonal] using h_box
   -- The basis `Y * Z` has profile `x` for `M * unitBoxGL E n`, and `Y⁻¹ * (Y * Z) - 1 = uᵀ`.
-  exact ⟨Y * Z, mem_mul.2 ⟨_, hY, _, h_conj, by simp [mul_assoc]⟩, by simp [Z, funext_iff]⟩
+  exact ⟨Y * Z, mem_mul.2 ⟨_, hY, _, h_conj, by simp [mul_assoc]⟩,
+    by simp [Z, funext_iff, -transpose_of]⟩
 
 /-- For a compact `M` there is a compact set `S` of adeles that holds the Gram entries
 `(Yᴴ V.J Y) i j`, divided by `2 ^ (x i + x j)` at the infinite places, for every space `V` with
@@ -595,7 +622,8 @@ lemma Space.encard_profileBases_mul_le_lintegral {N : Set (GL n (𝔸 E))} {x : 
   let F (T : 𝒯) : G E s → ℝ≥0∞ := ((fun h ↦ (A T)⁻¹ * h) ⁻¹' B).indicator fun _ ↦ w
   let T (Z : Bases) : 𝒯 := ⟨(Z : GL n E).valᴴ * V.J * (Z : GL n E), h_gram g Z Z.property⟩
   have h_unitary (Z : Bases) : r (T Z) * (Z : GL n E)⁻¹ ∈ U V.J :=
-    gram_mul_of_gram_eq (h_gram_basis g Z Z.property) (gram_inv_of_gram_eq rfl)
+    mem_unitaryGroupOf_iff.2 <| gram_mul_of_gram_eq (h_gram_basis g Z Z.property)
+        (gram_inv_of_gram_eq rfl)
   let γ (Z : Bases) : V.Γ := ⟨V.ratEmbed ⟨r (T Z) * (Z : GL n E)⁻¹, h_unitary Z⟩, _, rfl⟩
   have h_inj : Injective fun Z ↦ (T Z, γ Z) := by
     simp +contextual [Injective, Subtype.ext_iff, V.ratEmbed_injective.eq_iff, γ]
@@ -608,7 +636,7 @@ lemma Space.encard_profileBases_mul_le_lintegral {N : Set (GL n (𝔸 E))} {x : 
     _ ≤ ∑' q : 𝒯 × V.Γ, F q.1 (q.2 • g) :=
       tsum_comp_le_tsum_of_injective h_inj fun q ↦ F q.1 (q.2 • g)
     _ = ∫⁻ γ : V.Γ, ∑' T, F T (γ • g) ∂.count := by
-      rw [lintegral_count, ENNReal.tsum_comm, ENNReal.tsum_prod']
+      rw [lintegral_count, tsum_comm, tsum_prod']
 
 open Pointwise in
 /-- Unfolding over the rational points `V.Γ` of the adelic unitary group `G E s`, for a hermitian
@@ -665,9 +693,9 @@ lemma Space.lintegral_ne_top_of_le_encard_profileBases {N : Set (GL n (𝔸 E))}
         lintegral_tsum fun p ↦ (F_meas p).aemeasurable]
     -- Each pair `(x, T)` contributes at most `ω x` times the measure of `A x T * B`.
     _ ≤ ∑' p : Σ x, gram x, ω p.1 * volume B :=
-      ENNReal.tsum_le_tsum fun p ↦ by grw [lintegral_indicator_const_le, measure_preimage_mul]
+      tsum_le_tsum fun p ↦ by grw [lintegral_indicator_const_le, measure_preimage_mul]
     _ = (∑' x, (gram x).encard * ω x) * volume B := by
-      simp_rw [ENNReal.tsum_mul_right, ENNReal.tsum_sigma', tsum_set_const]
+      simp_rw [ENNReal.tsum_mul_right, tsum_sigma', tsum_set_const]
     _ ≤ C * (∑' x, 2 ^ (numInfPlaces E * ∑ i, ∑ j, (x i + x j).toNat) * ω x) * volume B := by
       grw [card_gram]
       simp [mul_assoc, ENNReal.tsum_mul_left]
@@ -688,7 +716,9 @@ lemma Space.exists_encard_le_of_mem_profileBases {t : Type*} [Fintype t] {M : Se
   -- Row `i` of `Y⁻¹ ξ` is `2 ^ (-x i)` times row `i` of some `A⁻¹ * V.x⁻¹ * η` with `A ∈ M` and
   -- `η ∈ Ω`; these products lie in a compact set `B`.
   let B : Set (t × n → 𝔸 E) := (fun (A, η) (j, i) ↦ (A.inv * V.x.inv * η) i j) '' M ×ˢ Ω
-  have hB : IsCompact B := (hM.prod hΩ).image_of_continuous _
+  have hB : IsCompact B := (hM.prod hΩ).image_of_continuous _ <| by
+    have : Continuous fun u : GL n (𝔸 E) ↦ u.inv := Units.continuous_coe_inv
+    fun_prop
   obtain ⟨C, hC, h_count⟩ := encard_le_of_dyadic_box (α := Matrix n t E) hB
   refine ⟨C, hC, fun {g x Y} hY ↦ ?_⟩
   have h_inj : Injective fun ξ : Matrix n t E ↦ (Y⁻¹.val * ξ).vec :=
@@ -708,7 +738,6 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
     (hΩ : IsCompact Ω) (h_rank : Nonempty n → 2 * card t < card n) :
     ∫⁻ g : G E s, {ξ : Matrix n t E | (V.toRatCoords g).val⁻¹.val * ξ.map toAdele ∈ Ω}.encard
       ∂V.quotMeasure ≠ ⊤ := by
-  classical
   -- Reduction theory gives each `g` a profile `x : n → ℤ` of a rational basis. The count at `g` is
   -- at most a weight `ω x` times the number of bases of profile `x` at `g`, and `ω x` times the
   -- bound for the number of Gram matrices is summable over `x`.
@@ -725,13 +754,13 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
   let P (x : n → ℤ) : ℝ≥0∞ := 2 ^ (numInfPlaces E * ∑ i, ∑ j, (x i + x j).toNat)
   let ω (x : n → ℤ) : ℝ≥0∞ := (∏ i, q⁻¹ ^ (x i).natAbs) * (C₂ * R) / P x
   have h_geometric : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
-    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg ENNReal.summable).ge)
-      (by simp [ENNReal.tsum_add, one_lt_q])
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, one_lt_q])
   -- `P x` cancels the denominator of `ω x`; a product of geometric series in `q⁻¹ < 1` remains.
   have hω : ∑' x : n → ℤ, P x * ω x < ∞ :=
     calc
       _ ≤ (∏ _i : n, ∑' k : ℤ, q⁻¹ ^ k.natAbs) * (C₂ * R) := by
-        grw [mul_div_le, ENNReal.tsum_mul_right, tsum_prod_le_prod_tsum fun k : ℤ ↦ q⁻¹ ^ k.natAbs]
+        grw [mul_div_le, ENNReal.tsum_mul_right, ENNReal.prod_tsum]
       _ < ∞ := by simp [C₂, R, mul_lt_top_iff, Ne.lt_top, hC₁, ENNReal.pow_lt_top h_geometric]
   refine V.lintegral_ne_top_of_le_encard_profileBases (hM.mul isCompact_unitBoxGL) hω.ne fun g ↦ ?_
   obtain ⟨x, Y, hY, hx⟩ := exists_basis (V.move g).x

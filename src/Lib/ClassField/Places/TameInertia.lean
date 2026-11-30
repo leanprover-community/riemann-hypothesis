@@ -1,5 +1,16 @@
+module
+
+public import Aesop.BuiltinRules
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.GroupTheory.Nilpotent
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Topology.Algebra.Valued.ResidueField
+public import Lib.PadicHodge.Crystalline.Basic
+public import Lib.General.Topology
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
-import Lib.PadicHodge.Crystalline.Basic
+import Lib.ClassField.Places.DecompositionCompletion
+import Lib.ClassField.Places.LocalFields
 
 /-!
 # Tame inertia, Frobenius on roots of unity over ℚ_p, the cyclotomic character, Weil pairs
@@ -32,7 +43,7 @@ determined by the Galois element.
 Notions from other files:
 * `New.IsLocalGalois`: Γ = Gal(Ω/k), with Ω algebraically closed of characteristic 0, stabilises A,
   and A ∩ k is a discrete valuation ring with finite residue field. So k is a henselian local field.
-* `New.IsUniformiser`: `π` is a uniformiser of `K` for `A`: an element of `K` lies in the maximal
+* `New.IsUniformizer`: `π` is a uniformiser of `K` for `A`: an element of `K` lies in the maximal
   ideal of `A` exactly when its valuation is at most that of `π`.
 * `New.IsFrob`: `σ` stabilises the valuation subring `A` and `σ • x ≡ x ^ q` modulo the maximal
   ideal for all `x ∈ A`.
@@ -41,6 +52,8 @@ Notions from other files:
 
 Known; see `Lib.ClassField.Places.LocalFields` for sources.
 -/
+
+@[expose] public section
 
 /-!
 ## Tame characters of inertia and roots of a uniformiser
@@ -55,7 +68,7 @@ namespace New
 open Polynomial IsSepClosed MulAction Subgroup Cohomology Set QuotientGroup Finset
 
 variable {Γ k Ω : Type*} [Group Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
-  {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformiser A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
+  {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformizer A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
   {n : ℕ} (hn : A.valuation n = 1) {y : Ω} (hy : y ^ n = algebraMap k Ω π)
 
 namespace Cohomology
@@ -74,12 +87,11 @@ of `A` fixed by `s`, then `s` fixes `w`. -/
 lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : A.valuation n = 1)
     {w u : Ω} (hw : w ^ n = u) (hu : A.valuation u = 1) (h_fix : s • u = u) :
     s • w = w := by
-  -- `s • w / w` is an `n`-th root of unity congruent to `1`, and `n` is a unit, so it is `1`.
   subst hw
   have w_unit : A.valuation w = 1 := by simpa [show n ≠ 0 by aesop] using hu
-  have root : (s • w / w) ^ n = 1 := by simp [div_pow, ← smul_pow', h_fix, show w ≠ 0 by aesop]
-  exact eq_of_div_eq_one
-    (eq_of_val_sub_lt_one hn root (one_pow n) (valuation_smul_div_sub_one_lt_one hs w_unit))
+  have h_pow : (s • w) ^ n = w ^ n := by simpa only [smul_pow'] using h_fix
+  obtain ⟨-, h_cong⟩ := hs
+  exact eq_of_pow_eq_of_val_sub_lt h_pow hu (by simpa [hn] using h_cong w w_unit.le)
 
 /-- If `n` is a unit of `A` and `y ^ n = π`, then `y ≠ 0` and `n ≠ 0`. -/
 lemma ne_zero_of_tame_root {n : ℕ} (hn : A.valuation n = 1) {y : Ω}
@@ -119,7 +131,7 @@ variable [TopologicalSpace Γ] [G : IsLocalGalois Γ k A]
 
 /-- For `y ≠ 0` whose orbit under inertia has `m` elements (the index of its stabiliser), the
 valuation of `y ^ m` is an integral power of that of the uniformiser `π` (the section hypothesis
-`hπ : IsUniformiser A π`). -/
+`hπ : IsUniformizer A π`). -/
 lemma IsLocalGalois.exists_valuation_pow_inertia_index (hy_ne : y ≠ 0) :
     ∃ d : ℤ, A y ^ (stabilizer (inertiaGroup Γ A) y).index = valuationVia k A π ^ d := by
   -- The left side is the valuation of an element `c` of the fixed field of inertia
@@ -158,7 +170,7 @@ lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset �
     -- `A x ^ index = A x ^ (n * d)`; as `A x` is neither `0` nor `1`, `index = n * d`.
     have h_index : ((orbit (inertiaGroup Γ A) x).ncard : ℤ) = n * d := by
       rw [← index_stabilizer]
-      refine zpow_right_injective₀ (zero_lt_iff.2 (by simpa using x_ne)) val_ne ?_
+      refine zpow_right_injective₀ (pos_iff_ne_zero.2 (by simpa using x_ne)) val_ne ?_
       simp only [zpow_natCast, hd, hx, zpow_mul]
     exact Int.ofNat_dvd.1 ⟨d, h_index⟩
   have card_le : (T : Set Ω).ncard ≤ (orbit (inertiaGroup Γ A) x).ncard :=
@@ -199,7 +211,6 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   have h_fact : Fact f.ker.IsOpen := ⟨hf⟩
   obtain ⟨y₁_ne, ⟨N_ne⟩⟩ :=
     ne_zero_of_tame_root (A := A) (n := n ^ M * n) (by aesop) hy
-  have hn_ne : NeZero n := ⟨right_ne_zero_of_mul N_ne⟩
   -- By Galois theory it is enough that an `r` fixing `y₁` fixes the fixed field of `f.ker`.
   intro r hr
   refine (fixingSubgroup_fixedFieldOf f.ker).le fun ⟨x, hx⟩ ↦ ?_
@@ -219,23 +230,15 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- Each `r ^ i • w / w` is `1` modulo the maximal ideal, but their sum over `i < n`
   -- telescopes to a multiple of `r ^ n • x - x = 0`. So `n` would not be a unit.
   have pow_fix : r ^ n • x = x := hx ⟨r ^ n, by simp [hP]⟩
-  have sum_eq : ∑ i ∈ range n, ((r ^ i).1 • w / w - 1) = -n := by
+  have sum_eq : ∑ i ∈ range n, ((r ^ i).val • w / w - 1) = -n := by
     -- `↓` rewrites the subgroup action before simp splits the sum
     simp [w, smul_div₀', ← sum_div, smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
       ← pow_succ, ↓← Subgroup.smul_def, sum_range_sub (r ^ · • x), pow_fix]
-  have h_sum_lt : A.valuation (∑ i ∈ range n, ((r ^ i).1 • w / w - 1)) < 1 :=
+  have h_sum_lt : A.valuation (∑ i ∈ range n, ((r ^ i).val • w / w - 1)) < 1 :=
     A.valuation.map_sum_lt' one_pos fun i _ ↦ valuation_smul_div_sub_one_lt_one (r ^ i).2 w_unit
   simp only [sum_eq, Valuation.map_neg, hn, lt_self_iff_false] at h_sum_lt
 
 /-! ### The tame theorem -/
-
-omit hπ [TopologicalSpace Γ] in
-/-- A `q`-Frobenius normalises inertia: it stabilises `A`, so it conjugates inertia into itself. -/
-lemma IsFrob.conj_mem_inertiaGroup {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) (s : inertiaGroup Γ A) :
-    φ * s * φ⁻¹ ∈ inertiaGroup Γ A := by
-  have h_conj := s.property.conj φ
-  open Pointwise in rw [MulAction.mem_stabilizer_iff.mp hφ.1] at h_conj
-  exact h_conj
 
 omit hπ in
 /-- If `f` is trivial on the stabiliser of `y` in inertia (where `y ^ n = π`), then `f g = f s ^ i`
@@ -253,7 +256,7 @@ omit hπ in
 uniformiser of `k`, `n` a unit of `A` and `y ^ n = π`. A homomorphism `f` on inertia with open
 kernel and `f g ^ n = 1` for all `g` is trivial on the stabiliser of `y` in inertia, so `f g`
 depends only on `g y / y`. -/
-lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformiser A π.val)
+lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.val)
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) :
     stabilizer (inertiaGroup Γ A) y ≤ f.ker := by
@@ -283,7 +286,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformiser A π.va
     -- `t ^ n` multiplies `y₁` by `(t y₁ / y₁) ^ n = ξ ^ n = r y₁ / y₁`, as `r` does.
     have h_ratio : (t ^ n) • y₁ / y₁ = r • y₁ / y₁ := by
       rw [inertia_pow_smul_div t_ine hN hy n, ht, mul_div_cancel_right₀ ξ y₁_ne, hξ]
-    simpa [mul_smul, inv_smul_eq_iff] using ((div_left_inj' y₁_ne).mp h_ratio).symm
+    simpa [mul_smul, inv_smul_eq_iff] using ((div_left_inj₀ y₁_ne).mp h_ratio).symm
   rw [MonoidHom.mem_ker, same, map_pow, hP]
 
 omit hπ in
@@ -293,7 +296,7 @@ algebraically closed field `Ω` of characteristic 0 over `k`, it stabilises the 
 `k` for `A`, `n` a natural number that is a unit of `A`, `y ^ n = π`, and `f` a monoid homomorphism
 on the inertia group of `A` with open kernel and `f g ^ n = 1` for all `g`. If `s` is in inertia and
 `s • y / y` is a primitive `n`-th root of unity, then every value `f g` is a power `f s ^ i`. -/
-lemma IsLocalGalois.exists_map_eq_pow_of_isPrimitiveRoot (hπ : IsUniformiser A π.val)
+lemma IsLocalGalois.exists_map_eq_pow_of_isPrimitiveRoot (hπ : IsUniformizer A π.val)
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) (hs_prim : IsPrimitiveRoot (s • y / y) n) (g : inertiaGroup Γ A) :
@@ -313,11 +316,11 @@ algebraically closed field `Ω` of characteristic 0 over `k`, it stabilises the 
 on the inertia group of `A` with open kernel and `f g ^ n = 1` for all `g`. If `s` is in inertia and
 `φ` is a `q`-Frobenius (it stabilises `A` and `φ • x ≡ x ^ q` modulo the maximal ideal for all
 `x ∈ A`), then `φ s φ⁻¹` is in inertia and `f (φ s φ⁻¹) = f s ^ q`. -/
-lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformiser A π.val)
+lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
-    f ⟨φ * s * φ⁻¹, hφ.conj_mem_inertiaGroup s⟩ = f s ^ q := by
+    f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
   obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
@@ -352,7 +355,8 @@ lemma IsLocalGalois.tame_inertia {P : Type*} [Monoid P] (f : inertiaGroup Γ A �
       φ * s * φ⁻¹ ∈ inertiaGroup Γ A, f ⟨φ * s * φ⁻¹, h_mem⟩ = f s ^ q :=
   ⟨stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP, fun s ↦
     ⟨exists_map_eq_pow_of_isPrimitiveRoot hπ hn hy f hf hP s, fun _ _ hφ ↦
-      ⟨hφ.conj_mem_inertiaGroup s, map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
+      ⟨conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property,
+        map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
 
 end New
 
@@ -371,7 +375,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {φ : Gp ℓ} {q M : ℕ} {z : PadicAlgCl 
 
 /-- `ℓ` is a uniformiser of `ℚ_ℓ` for the valuation ring `intQpBar ℓ` of `ℚ̄_ℓ`: an element of `ℚ_ℓ`
 has valuation below `1` exactly when its valuation is at most that of `ℓ`. -/
-lemma isUniformiser_ell : IsUniformiser (intQpBar ℓ) (Units.mk0 (ℓ : ℚ_[ℓ]) NeZero.out).val := by
+lemma isUniformizer_ell : IsUniformizer (intQpBar ℓ) (Units.mk0 (ℓ : ℚ_[ℓ]) NeZero.out).val := by
   -- In `ℚ_[ℓ]`, norm `< 1` means norm `≤ ℓ⁻¹`.
   intro x
   -- `-map_natCast`: `ℓ` must stay in `ℚ_ℓ`, where `simp` knows that its norm is `ℓ⁻¹`.
@@ -458,7 +462,7 @@ lemma exists_inertia_cyclotomicGp_eq (a : ℕ) (h_cop : p.Coprime a) :
   have mem_T : ξ ^ a - 1 ∈ T := by
     simpa [T, NeZero.pos] using hξ.pow_of_coprime a (h_cop.symm.pow_right _)
   suffices ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • (ξ - 1) = ξ ^ a - 1 by simpa
-  refine exists_inertia_smul_eq_of_orbit_subset isUniformiser_ell card_T ?_ (fun g ↦ ?_) mem_T
+  refine exists_inertia_smul_eq_of_orbit_subset isUniformizer_ell card_T ?_ (fun g ↦ ?_) mem_T
   · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff, norm_zeta_sub_one_pow hξ]
   · simp [T, hξ.map_of_injective, AlgEquiv.injective, NeZero.pos]
 
@@ -493,14 +497,8 @@ lemma pow (h : IsWeilPair (j s) m) (n : ℕ) : IsWeilPair (j (s ^ n)) (n * m) :=
 `q = p ^ m`. -/
 lemma eq_pow_of_isFrob (h : IsWeilPair (j s) m) {q : ℕ} (hq : IsFrob (intQpBar p) q (j s)⁻¹) :
     q = p ^ m := by
-  -- The `l`-adic cyclotomic character of `(j s)⁻¹`, for a prime `l > p`, is both `q` and `p ^ m`
-  -- (`IsFrob.cyclotomicChar_eq`: on `l`-power roots of unity a Frobenius for `q` acts as
-  -- `x ↦ x ^ q`).
-  obtain ⟨l, hpl, hl⟩ : ∃ l : ℕ, p.succ ≤ l ∧ l.Prime := p.succ.exists_infinite_primes
-  have hl_fact : Fact l.Prime := ⟨hl⟩
-  have h_not_dvd : ¬p ∣ l := (Nat.prime_dvd_prime_iff_eq ι.out hl).not.mpr (by omega)
-  have hval : (intQpBar p).valuation l = 1 := Selmer.valuation_natCast_eq_one h_not_dvd
-  exact_mod_cast (hq.cyclotomicChar_eq l hval).symm.trans (h.cyclotomicChar_eq l hval)
+  have : IsAlgClosed (IsLocalRing.ResidueField (intQpBar p)) := Valued.instIsAlgClosedResidueField
+  exact hq.exponent_eq h
 
 end New.Period.IsWeilPair
 

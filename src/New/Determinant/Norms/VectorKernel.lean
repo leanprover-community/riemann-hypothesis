@@ -1,4 +1,7 @@
-import New.UpperBound.Objects.AuxiliaryPair
+module
+
+public import New.UpperBound.Objects.AuxiliaryPair
+import Lib.GLn.SchurModule.SchurNorm
 
 /-!
 # The theta kernel of a descent pair with values in the weight representation
@@ -31,6 +34,8 @@ Notions from other files:
   weighted by the inverse of the order of its automorphism group.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.DescentPair
@@ -47,14 +52,6 @@ at the infinite places. -/
 lemma conjKernel_apply (g : G E O.signs) (h : Gf E n) (ξ : WeylIndex n O.columnCount → ℂ) :
     O.conjKernel g h ξ =
       conj (pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ξ)) (g, 1, h)) := rfl
-
-/-- The normalized descent `O.normalizedDescent Ξ` of a form `Ξ` on `V = stdSpace E n` has at `g`
-the value `∑ O.conjKernel g h (Ξ h) / #(Γ ∩ h K h⁻¹)`, where `h` runs over chosen representatives of
-the double cosets `Γ \ U(V)(𝔸_f) / K` of the rational points `Γ` and the level
-`K = O.levelGroup`. -/
-lemma normalizedDescent_apply (Ξ : O.FormV) (g : G E O.signs) :
-    O.normalizedDescent Ξ g = stdClassSum O.levelGroup fun h : Gf E n ↦ O.conjKernel g h (Ξ h) :=
-      rfl
 
 /-- The theta kernel `θ_W(g, h)` with values in the representation of weight
 `(O.columnCount, O.detExp)`, for `g` in `U(W)(𝔸)` and a finite point `h` of `U(V)`. It is the vector
@@ -107,24 +104,16 @@ lemma vectorKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup) (g :
       O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ (O.vectorKernel g x) := by
   -- The operator `c(k) ρ(γ)` is unitary for the Gram form and onto, so it is enough to pair both
   -- sides with its values; there `conjKernel_equivariant` applies.
-  set ρ : Representation ℂ (U (stdSpace E n).J) (WeylIndex n O.columnCount → ℂ) :=
-    (stdSpace E n).weightRep O.columnCount O.detExp with hρ
-  set c : ℂ := O.levelChar k with hc
-  have h_norm : conj c * c = 1 := by
-    rw [hc, Complex.conj_mul', (LevelPlaces.isOfFinOrder_level_char k).norm_eq_one]
-    simp
-  have h_unitary (u v : WeylIndex n O.columnCount → ℂ) :
-    gramForm (c • ρ γ u) (c • ρ γ v) = gramForm u v := by
-    rw [map_smul, LinearMap.map_smulₛₗ₂, smul_smul, mul_comm, h_norm, one_smul, hρ,
-      weightRep_apply, gramForm_conjWeylRep]
+  let ρ := (stdSpace E n).weightRep O.columnCount O.detExp
   refine ext_gramForm_left fun ζ ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v : WeylIndex n O.columnCount → ℂ, c • ρ γ v = ζ :=
-    ⟨conj c • ρ γ⁻¹ ζ, by rw [map_smul, smul_smul, mul_comm, h_norm, one_smul, ρ.self_inv_apply]⟩
-  calc gramForm (c • ρ γ v) (O.vectorKernel g (stdEmbFin γ * x * k.val))
+  obtain ⟨v, rfl⟩ : ∃ v : WeylIndex n O.columnCount → ℂ, O.levelChar k • ρ γ v = ζ :=
+    ⟨O.levelChar k⁻¹ • ρ γ⁻¹ ζ, by
+      rw [map_smul, smul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul, ρ.self_inv_apply]⟩
+  calc gramForm (O.levelChar k • ρ γ v) (O.vectorKernel g (stdEmbFin γ * x * k.val))
       = conj (O.conjKernel g x v) := by
         rw [← conj_gramForm, gramForm_vectorKernel_left, O.conjKernel_equivariant]
-    _ = gramForm (c • ρ γ v) (c • ρ γ (O.vectorKernel g x)) := by
-        rw [h_unitary, ← gramForm_vectorKernel_left, conj_gramForm]
+    _ = gramForm (O.levelChar k • ρ γ v) (O.levelChar k • ρ γ (O.vectorKernel g x)) := by
+        rw [O.gramForm_levelChar_smul_weightRep γ k, ← gramForm_vectorKernel_left, conj_gramForm]
 
 /-- For a rational point `γ` of `U(V)`, where `V = stdSpace E n` and `stdEmbFin γ` is the image of
 `γ` in the finite points, `θ_W(g, γ x) = ρ(γ) θ_W(g, x)`. With `k⁺ = O.colsPlus`, `k⁻ = O.colsMinus`
@@ -155,9 +144,6 @@ def vectorKernelForm (g : G E O.signs) : O.FormV :=
       fun (γ : U (stdSpace E n).J) (x : Gf E n) ↦ O.vectorKernel_rational_mul γ g x⟩,
     fun k : O.levelGroup ↦ Subtype.ext (h_level k)⟩
 
-lemma vectorKernelForm_apply (g : G E O.signs) (h : Gf E n) :
-    O.vectorKernelForm g h = O.vectorKernel g h := rfl
-
 /-- Let `Ξ` be an algebraic form on `V`. The normalized descent `O.normalizedDescent Ξ` has at `g`
 the value `⟨θ_W(g, ·), Ξ⟩`, the inner product of the form `θ_W(g, ·) = O.vectorKernelForm g` with
 `Ξ`. -/
@@ -165,7 +151,9 @@ lemma normalizedDescent_eq_inner_vectorKernelForm (Ξ : O.FormV) (g : G E O.sign
     O.normalizedDescent Ξ g = inner ℂ (O.vectorKernelForm g) Ξ := by
   have h_sum : O.normalizedDescent Ξ g =
       stdClassSum O.levelGroup fun h : Gf E n ↦ gramForm (O.vectorKernelForm g h) (Ξ h) := by
-    simp only [normalizedDescent_apply, vectorKernelForm_apply, gramForm_vectorKernel_left]
+    change stdClassSum O.levelGroup (fun h : Gf E n ↦ O.conjKernel g h (Ξ h)) =
+      stdClassSum O.levelGroup (fun h : Gf E n ↦ gramForm (O.vectorKernel g h) (Ξ h))
+    simp only [gramForm_vectorKernel_left]
   exact h_sum.trans (LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 (O.vectorKernelForm g) Ξ).symm
 
 end New.DescentPair

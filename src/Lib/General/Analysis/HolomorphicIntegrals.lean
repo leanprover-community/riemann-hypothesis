@@ -1,4 +1,30 @@
-import Lib.General.Analysis.GaussianIntegral
+module
+
+import TauCeti.Analysis.Analytic.ContinuousMap
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Complex.WeaklyHolomorphic
+import TauCeti.Analysis.Matrix.HuaIntegral
+public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.Complex.Schwarz
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Complex
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Speed
 import Lib.General.Groups.CongruenceSubgroups
 import Lib.General.Measure.HaarNormalisation
 import Lib.General.Topology
@@ -8,11 +34,10 @@ import Lib.General.Topology
 
 In the strong integral, operator-valued functions are integrated vector by vector, so no
 measurability in the operator norm is needed. In the results on analytic families, E is a
-finite-dimensional complex normed space, K a compact R₁ space and f : E → K → ℂ a family of
+finite-dimensional complex normed space, K a compact space and f : E → K → ℂ a family of
 functions on K with parameter in E. The file also contains the Schwarz lemma in normed spaces,
 holomorphy of dominated parameter integrals, a uniqueness result for analytic functions along
-submersions, and Euler's beta integral together with Hua's bound for negative powers of
-determinants.
+submersions, and Hua's bound for negative powers of determinants.
 
 ## Main definitions and results
 
@@ -23,12 +48,11 @@ determinants.
   for a finite Borel measure μ.
 * `New.analyticAt_of_eventually_differentiableAt`: a map between finite-dimensional complex spaces
   that is differentiable near p is analytic at p.
-* `New.eventually_differentiableAt_integral`: an integral of holomorphic functions of a parameter in
+* `New.analyticAt_integral`: an integral of holomorphic functions of a parameter in
   a finite-dimensional space, dominated by an integrable function, is holomorphic.
-* `New.hua_integral_le`: Hua's bound for the integral of a negative power of `|det (M + Yᴴ Y)|`,
-  where `Y = X S + A`, over the rows of `X`, one row at a time;
-  `New.lintegral_norm_det_add_inv_pow_le` is a cruder form for `Y = S X + c` and at least seven
-  columns.
+* `New.lintegral_norm_det_add_inv_pow_le`: Hua's bound for the integral of a negative power of
+  `|det (G + Yᴴ Y)|`, where `Y = S X + c`, for at least seven columns; a corollary of Tau Ceti's
+  `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`.
 
 ## Relation to the literature
 
@@ -36,6 +60,8 @@ Known result: an upper bound for Hua's determinant integral. The integral is bou
 above, with an affine change of the rows, instead of being computed exactly. Source: Hua, Harmonic
 Analysis of Functions of Several Complex Variables in the Classical Domains, AMS 1963.
 -/
+
+@[expose] public section
 
 /-! ## The strong integral of a family of bounded operators -/
 
@@ -112,14 +138,15 @@ end OperatorIntegral
 /-!
 ## Analytic maps into C(K, ℂ) and analyticity of differentiable maps
 
-The idea is Cauchy's formula in one coordinate at a time, the circle being adjoined to K.
+Point evaluations detect holomorphy on each complex coordinate line. Osgood's lemma then gives
+analyticity in all coordinates.
 The strong integral `New.strongIntegral` serves here as the functional f ↦ ∫ f dμ on C(K, ℂ)
 (`New.strongIntegral_eval`).
 -/
 
 namespace New
 
-open MeasureTheory Metric ContinuousMap Module Real Finset AbstractMeasure
+open MeasureTheory Metric ContinuousMap Module Real Finset
 
 variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {p : E} [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace K] [CompactSpace K]
@@ -129,7 +156,7 @@ variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimen
 functionals `evalCLM ℂ k : g ↦ g k` (see `New.strongIntegral`) sends a continuous f : K → ℂ to
 ∫ f dμ. -/
 lemma strongIntegral_eval {mK : MeasurableSpace K} [BorelSpace K] (μ : Measure K)
-    [IsFiniteMeasure μ] [R1Space K] (f : C(K, ℂ)) :
+    [IsFiniteMeasure μ] (f : C(K, ℂ)) :
     strongIntegral μ (evalCLM ℂ) f = ∫ k : K, f k ∂μ :=
   strongIntegral_apply μ (evalCLM ℂ) (fun g ↦ (g.memLp μ ℂ).integrable le_rfl) f
 
@@ -139,11 +166,11 @@ def DiscreteSeries.IsAnalyticFamily (f : E → K → ℂ) (a : E) : Prop :=
   ∃ g : E → C(K, ℂ), AnalyticAt ℂ g a ∧ ∀ᶠ x : E in nhds a, g x = f x
 
 omit [FiniteDimensional ℂ E] in
-/-- Let E be a complex normed space, K a compact R₁ space and μ a finite Borel
+/-- Let E be a complex normed space, K a compact space and μ a finite Borel
 measure on K. If x ↦ f(x, ·) is analytic at p ∈ E as a map to C(K, ℂ) (`IsAnalyticFamily f p`), then
 its integral against μ is an analytic function of x at p. -/
 lemma DiscreteSeries.IsAnalyticFamily.analyticAt_integral {mK : MeasurableSpace K} [BorelSpace K]
-    (μ : Measure K) [IsFiniteMeasure μ] [R1Space K] (hf : IsAnalyticFamily f p) :
+    (μ : Measure K) [IsFiniteMeasure μ] (hf : IsAnalyticFamily f p) :
     AnalyticAt ℂ (fun x : E ↦ ∫ k : K, f x k ∂μ) p := by
   obtain ⟨g, hg, h_eq⟩ := hf
   -- The integral is the continuous functional `strongIntegral μ (evalCLM ℂ)` applied to `g`.
@@ -151,109 +178,47 @@ lemma DiscreteSeries.IsAnalyticFamily.analyticAt_integral {mK : MeasurableSpace 
     (h_eq.mono fun x hx ↦ ?_)
   simp [strongIntegral_eval, hx]
 
-/-- Cauchy's integral formula with the circle parametrised by the angle: for g differentiable on
-the closed disc of radius r about c and |w - c| < r, the average over θ ∈ [0, 2π] of
-(ζ - w)⁻¹ (ζ - c) g(ζ), where ζ = c + r exp(iθ), is g(w). -/
-lemma integral_cauchyKernel_circleMap {g : ℂ → ℂ} {c w : ℂ} {r : ℝ} (hw : w ∈ ball c r)
-    (hg : DifferentiableOn ℂ g (closedBall c r)) :
-    ∫ θ : ℝ in Set.Icc 0 (2 * π),
-      (circleMap c r θ - w)⁻¹ * ((circleMap c r θ - c) * g (circleMap c r θ) / π / 2) = g w := by
-  have h_cauchy : (∮ ζ in C(c, r), (ζ - w)⁻¹ • g ζ) = (2 * π * Complex.I) • g w :=
-    hg.circleIntegral_sub_inv_smul hw
-  -- `dζ = I (ζ - c) dθ`, so the integrand of the circle integral is `2 π I` times ours.
-  have h_integrand (θ : ℝ) :
-      deriv (circleMap c r) θ • (circleMap c r θ - w)⁻¹ • g (circleMap c r θ) = 2 * π * Complex.I *
-        ((circleMap c r θ - w)⁻¹ * ((circleMap c r θ - c) * g (circleMap c r θ) / π / 2)) := by
-    simp only [deriv_circleMap, circleMap_sub_center, smul_eq_mul]
-    field
-  simp_rw [circleIntegral_def_Icc, h_integrand, integral_const_mul] at h_cauchy
-  exact mul_left_cancel₀ Complex.two_pi_I_ne_zero h_cauchy
-
-/-- The inverse of a unit of the ring of continuous complex functions is its pointwise inverse. -/
-lemma ringInverse_apply_of_isUnit {X : Type*} [TopologicalSpace X] {g : C(X, ℂ)} (hg : IsUnit g)
-    (x : X) : Ring.inverse g x = (g x)⁻¹ := by
-  apply eq_inv_of_mul_eq_one_left
-  rw [← ContinuousMap.mul_apply, Ring.inverse_mul_cancel g hg, ContinuousMap.one_apply]
-
-/-- Let E be a finite-dimensional complex normed space and K a compact R₁ space. If, for all x near
+/-- Let E be a finite-dimensional complex normed space and K a compact space. If, for all x near
 p ∈ E and all k ∈ K, f : E → K → ℂ is jointly continuous at (x, k) and f(·, k) is complex
 differentiable at x, then x ↦ f(x, ·) is analytic at p as a map to the Banach space C(K, ℂ), that
 is, `IsAnalyticFamily f p`. -/
-lemma isAnalyticFamily_of_continuousAt_of_differentiableAt [R1Space K] {f : E → K → ℂ} {p : E}
+lemma isAnalyticFamily_of_continuousAt_of_differentiableAt {f : E → K → ℂ} {p : E}
     (hf_cont : ∀ᶠ x : E in nhds p, ∀ k : K, ContinuousAt f.uncurry (x, k))
     (hf_diff : ∀ᶠ x : E in nhds p, ∀ k : K, DifferentiableAt ℂ (fun z : E ↦ f z k) x) :
     DiscreteSeries.IsAnalyticFamily f p := by
-  -- Induction on the dimension, for all compact `K` at once. One coordinate `w` is split off and
-  -- written by Cauchy's formula as an integral over a circle; the integrand, a function on
-  -- `K × circle`, is the kernel `(ζ - w)⁻¹` times a function of the remaining coordinates only.
-  induction hdim : finrank ℂ E generalizing E K with
-  | zero =>
-    -- `E` is the point `p`, and the constant map `f p` serves.
-    have : Subsingleton E := finrank_zero_iff.1 hdim
-    have h_cont : Continuous (f p) := continuous_iff_continuousAt.2 fun k ↦
-      (hf_cont.self_of_nhds k).comp (f := fun k : K ↦ (p, k)) (by fun_prop)
-    refine ⟨fun _ ↦ ⟨f p, h_cont⟩, analyticAt_const, .of_forall fun x ↦ ?_⟩
-    rw [Subsingleton.elim x p, coe_mk]
-  | succ n ih =>
-    have e : E ≃L[ℂ] ℂ × (ULift (Fin n) → ℂ) := .ofFinrankEq (by simp [hdim, add_comm])
-    -- Both hypotheses hold on a closed polydisc of radius `r` round `e p`.
-    rw [← e.symm_map_nhds_eq] at hf_cont hf_diff
-    obtain ⟨r, hr, h_ball⟩ : ∃ r > 0, ∀ y ∈ closedBall (e p) r,
-        (∀ k : K, ContinuousAt f.uncurry (e.symm y, k)) ∧
-          ∀ k : K, DifferentiableAt ℂ (fun z : E ↦ f z k) (e.symm y) :=
-      nhds_basis_closedBall.mem_iff.1 (hf_cont.and hf_diff)
-    choose h_cont_at h_diff_at using h_ball
-    -- `u w` is the function `(k, ζ) ↦ ζ - w` on `K × circle`, a unit for `w` inside the circle.
-    let u (w : ℂ) : C(K × sphere (e p).1 r, ℂ) := .mk (fun q ↦ (q.2 : ℂ)) - w • 1
-    have h_unit (w : ℂ) (hw : dist w (e p).1 < r) : IsUnit (u w) :=
-      (isUnit_iff_forall_ne_zero (u w)).2 fun q ↦ by
-        simpa [u, sub_eq_zero] using ne_of_mem_of_not_mem q.2.prop hw.ne
-    -- Induction hypothesis over `K × circle`, for `(ζ - (e p).1) f(e.symm (ζ, x), k) / (2π)`: the
-    -- first factor is, up to `I`, the derivative of the parametrisation of the circle.
-    let G (x : ULift (Fin n) → ℂ) (q : K × sphere (e p).1 r) : ℂ :=
-      u (e p).1 q * f (e.symm (q.2, x)) q.1 / π / 2
-    have hG : ∀ᶠ x : ULift (Fin n) → ℂ in nhds (e p).2, ∀ q : K × sphere (e p).1 r,
-        ContinuousAt G.uncurry (x, q) ∧ DifferentiableAt ℂ (fun z ↦ G z q) x := by
-      filter_upwards [closedBall_mem_nhds (e p).2 hr] with x hx q
-      have hy : ((q.2 : ℂ), x) ∈ closedBall (e p) r := max_le q.2.prop.le hx
-      have h_cont : ContinuousAt f.uncurry (e.symm (q.2, x), q.1) := h_cont_at _ hy q.1
-      have h_diff : DifferentiableAt ℂ (fun z : E ↦ f z q.1) _ := h_diff_at _ hy q.1
-      exact ⟨by fun_prop, by fun_prop⟩
-    obtain ⟨H, hH_an, hH_eq⟩ : DiscreteSeries.IsAnalyticFamily G (e p).2 :=
-      ih (hG.mono fun _ hx q ↦ (hx q).1) (hG.mono fun _ hx q ↦ (hx q).2) (by simp)
-    -- The Cauchy integrand `(u w)⁻¹ * H x` is analytic in `(w, x)`, because inversion is
-    -- analytic at units.
-    have h_inv : AnalyticAt ℂ (fun w : ℂ ↦ Ring.inverse (u w)) (e p).1 :=
-      (analyticOnNhd_inverse (u (e p).1) (h_unit (e p).1 (by simpa))).comp (by fun_prop)
-    have h_integrand : AnalyticAt ℂ (fun y : E ↦ Ring.inverse (u (e y).1) * H (e y).2) p :=
-      ((h_inv.comp analyticAt_fst).mul (hH_an.comp analyticAt_snd)).comp (e.analyticAt p)
-    -- Integration over the circle, by the angle, is a bounded operator `C(K × circle) → C(K)`.
-    let param (θ : ℝ) : sphere (e p).1 r :=
-      ⟨circleMap (e p).1 r θ, circleMap_mem_sphere (e p).1 hr.le θ⟩
-    let ν : Measure (sphere (e p).1 r) := (volume.restrict (.Icc 0 (2 * π))).map param
-    let avg : C(K × sphere (e p).1 r, ℂ) →L[ℂ] C(K, ℂ) :=
-      contractSndCLM (strongIntegral ν (evalCLM ℂ))
-    refine ⟨fun y : E ↦ avg (Ring.inverse (u (e y).1) * H (e y).2),
-      (avg.analyticAt _).comp h_integrand, ?_⟩
-    filter_upwards [e.continuousAt
-      (prod_mem_nhds (ball_mem_nhds (e p).1 hr) (hH_eq.and (closedBall_mem_nhds (e p).2 hr)))] with
-      y ⟨hw, hH, hx⟩
-    ext k
-    change strongIntegral ν (evalCLM ℂ) ((Ring.inverse (u (e y).1) * H (e y).2).curry k) = f y k
-    rw [strongIntegral_eval, integral_map (by fun_prop) (by fun_prop)]
-    -- What remains is Cauchy's integral formula for `z ↦ f (e.symm (z, (e y).2)) k` at `(e y).1`.
-    have h_diff : DifferentiableOn ℂ (fun z : ℂ ↦ f (e.symm (z, (e y).2)) k)
-        (closedBall (e p).1 r) :=
-      fun z hz ↦ (h_diff_at (z, (e y).2) (max_le hz hx) k).comp_differentiableWithinAt z
-        (f := fun z ↦ e.symm (z, (e y).2)) (by fun_prop)
-    simpa [hH, G, ringInverse_apply_of_isUnit (h_unit (e y).1 hw), u, param] using
-      integral_cauchyKernel_circleMap hw h_diff
+  obtain ⟨U, hU, hU_open, hp⟩ := _root_.eventually_nhds_iff.1 (hf_cont.and hf_diff)
+  let g (x : E) := ContinuousMap.mkD (f x) 0
+  have hc : ContinuousOn f.uncurry (U ×ˢ Set.univ) :=
+    fun ⟨x, k⟩ hx ↦ ((hU x hx.1).1 k).continuousWithinAt
+  have hg : ContinuousOn g U := ContinuousMap.continuousOn_mkD_of_uncurry f 0 hc
+  have heq (x : E) (hx : x ∈ U) (k : K) : g x k = f x k :=
+    ContinuousMap.mkD_apply_of_continuous (hc.comp_continuous (Continuous.prodMk_right x)
+      (fun _ ↦ ⟨hx, Set.mem_univ _⟩))
+  refine ⟨g, ?_, Filter.eventually_of_mem (hU_open.mem_nhds hp) fun x hx ↦ funext (heq x hx)⟩
+  let e := (Module.finBasis ℂ E).equivFunL
+  have h : AnalyticAt ℂ (g ∘ e.symm) (e p) := by
+    apply ContinuousOn.analyticAt_of_differentiableAt_update
+      (hg.comp e.symm.continuous.continuousOn (Set.mapsTo_preimage _ _))
+      (e.symm.continuous.continuousAt.preimage_mem_nhds (by simpa using hU_open.mem_nhds hp))
+    intro y hy i
+    let line (z : ℂ) := e.symm (Function.update y i z)
+    have hline : Differentiable ℂ line :=
+      e.symm.differentiable.comp ((contDiff_update 1 y i).differentiable (by simp))
+    have hopen : IsOpen (line ⁻¹' U) := hU_open.preimage hline.continuous
+    have hd := TauCeti.differentiableOn_of_continuousOn_of_forall_comp (evalCLM ℂ)
+      (fun h hh ↦ ContinuousMap.ext hh) (hg.comp hline.continuous.continuousOn
+        (Set.mapsTo_preimage _ _)) (fun k ↦ ?_) hopen
+    · exact hd.differentiableAt (hopen.mem_nhds (by simpa [line] using hy))
+    · apply DifferentiableOn.congr _ (fun z hz ↦ heq (line z) hz k)
+      intro z hz
+      exact (((hU (line z) hz).2 k).comp z (hline z)).differentiableWithinAt
+  simpa only [Function.comp_def, e.symm_apply_apply] using h.comp (e.analyticAt p)
 
-/-- Let E be a finite-dimensional complex normed space, K a compact R₁ space and f : E → K → ℂ. If,
+/-- Let E be a finite-dimensional complex normed space, K a compact space and f : E → K → ℂ. If,
 for all x near p ∈ E and all k ∈ K, f is jointly continuous at (x, k) and f(·, k) is complex
 differentiable at x, then x ↦ f(x, ·) is analytic at p as a map to C(K, ℂ). The two hypotheses of
 `New.isAnalyticFamily_of_continuousAt_of_differentiableAt` are here joined in one. -/
-lemma isAnalyticFamily_of_differentiable [R1Space K]
+lemma isAnalyticFamily_of_differentiable
     (hf : ∀ᶠ x : E in nhds p, ∀ k : K,
       ContinuousAt f.uncurry (x, k) ∧ DifferentiableAt ℂ (fun z : E ↦ f z k) x) :
     DiscreteSeries.IsAnalyticFamily f p :=
@@ -261,51 +226,33 @@ lemma isAnalyticFamily_of_differentiable [R1Space K]
     (hf.mono fun _ hx k ↦ (hx k).2)
 
 /-- Let E be a finite-dimensional complex normed space and F a complex normed space. If ι : K → F is
-continuous, K is compact and R₁, and Θ is analytic at (p, ι k) for every k, then x ↦ Θ(x, ι ·) is
+continuous, K is compact, and Θ is analytic at (p, ι k) for every k, then x ↦ Θ(x, ι ·) is
 analytic at p ∈ E as a map to C(K, ℂ), that is, an `IsAnalyticFamily` at p. -/
-lemma DiscreteSeries.IsAnalyticFamily.of_analyticAt [R1Space K] {ι : K → F} (hι : Continuous ι)
+lemma DiscreteSeries.IsAnalyticFamily.of_analyticAt {ι : K → F} (hι : Continuous ι)
     (Θ : E × F → ℂ) (hΘ : ∀ k : K, AnalyticAt ℂ Θ (p, ι k)) :
     IsAnalyticFamily (fun (x : E) (k : K) ↦ Θ (x, ι k)) p := by
-  -- By compactness of `K`, `Θ` is analytic at `(x, ι k)` for all `k` and all `x` near `p`.
-  have h_near : ∀ᶠ x : E in nhds p, ∀ k : K, AnalyticAt ℂ Θ (x, ι k) := by
-    simpa using isCompact_univ.eventually_forall_mem (fun x k ↦ (x, ι k))
-      {y | AnalyticAt ℂ Θ y} fun k _ ↦ (hΘ k).eventually_analyticAt
-  refine isAnalyticFamily_of_continuousAt_of_differentiableAt ?_
-    (h_near.mono fun x hx k ↦ (hx k).differentiableAt.comp x (by fun_prop))
-  filter_upwards [h_near] with x hx k
-  have h_an : AnalyticAt ℂ Θ (x, ι k) := hx k
-  fun_prop
+  obtain ⟨q, r, h_series, h_point⟩ := TauCeti.exists_hasFPowerSeriesOnBall_compact hι hΘ
+  refine ⟨_, h_series.analyticAt, ?_⟩
+  filter_upwards [eball_mem_nhds p h_series.r_pos] with x hx
+  -- Evaluating the continuous-map series and the scalar series at the same point gives equal sums.
+  funext k
+  exact ((evalCLM ℂ k).comp_hasFPowerSeriesOnBall h_series).unique (h_point k) hx
 
 /-- Let E and F be finite-dimensional complex normed spaces. A map f : E → F that is complex
 differentiable at every point near p is analytic at p. -/
 lemma analyticAt_of_eventually_differentiableAt [FiniteDimensional ℂ F] {f : E → F}
     (hf : ∀ᶠ z : E in nhds p, DifferentiableAt ℂ f z) :
-    AnalyticAt ℂ f p := by
-  -- In a basis of `F` each coordinate of `f` is a scalar function, to which
-  -- `isAnalyticFamily_of_continuousAt_of_differentiableAt` applies with `K` a point; integration
-  -- against the Dirac measure evaluates at that point.
-  let e : F ≃L[ℂ] (Fin (finrank ℂ F) → ℂ) := (finBasis ℂ F).equivFunL
-  have h_coord (i : Fin (finrank ℂ F)) : AnalyticAt ℂ (fun y : E ↦ e (f y) i) p := by
-    have h_family : DiscreteSeries.IsAnalyticFamily (fun (y : E) (_ : Unit) ↦ e (f y) i) p := by
-      refine isAnalyticFamily_of_continuousAt_of_differentiableAt (hf.mono fun z hz _ ↦ ?_)
-        (hf.mono fun z hz _ ↦ by fun_prop)
-      have h_cont : ContinuousAt f z := hz.continuousAt
-      fun_prop
-    simpa using h_family.analyticAt_integral (.dirac ())
-  simpa [Function.comp_def] using (e.symm.analyticAt _).comp (AnalyticAt.pi h_coord)
+    AnalyticAt ℂ f p :=
+  have := FiniteDimensional.completeSpace ℂ F
+  DifferentiableOn.analyticAt_of_finiteDimensional
+    (s := {z | DifferentiableAt ℂ f z}) (fun _ hz ↦ hz.differentiableWithinAt) hf
 
 /-- A complex polynomial P in finitely many variables is differentiable at every x, with
 derivative v ↦ ∑ᵢ (∂P/∂Xᵢ)(x)·vᵢ, given by the formal partial derivatives. -/
 @[fun_prop]
 lemma hasFDerivAt_mvPolynomial_eval {ι : Type*} [Fintype ι] (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
-    HasFDerivAt (𝕜 := ℂ) (P.eval ·) (∑ i : ι, (P.pderiv i).eval x • .proj i) x := by
-  classical
-  induction P using MvPolynomial.induction_on with
-  | C a => simpa using hasFDerivAt_const a x
-  | add P Q hP hQ => simpa [add_smul, sum_add_distrib] using hP.fun_add hQ
-  | mul_X P i hP =>
-    simpa [add_smul, sum_add_distrib, Pi.single_apply, mul_smul, ← smul_sum, apply_ite] using
-      hP.fun_mul (hasFDerivAt_apply i x)
+    HasFDerivAt (𝕜 := ℂ) (P.eval ·) (∑ i : ι, (P.pderiv i).eval x • .proj i) x :=
+  P.hasFDerivAt_eval x
 
 end New
 
@@ -318,23 +265,30 @@ open Complex MeasureTheory Metric Module Set
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F] [MeasurableSpace X] {μ : Measure X}
 
-/-- A map P between complex normed spaces that is complex differentiable at 0 and satisfies
-P(w + w) = P(w) + P(w) for all w equals its derivative at 0, so is ℂ-linear. -/
-lemma New.eq_fderiv_of_double (P : E → F) (hP : DifferentiableAt ℂ P 0)
-    (h_double : ∀ w : E, P (w + w) = P w + P w) (w : E) :
-    P w = fderiv ℂ P 0 w := by
-  -- The difference quotients `2 ^ n • (P ((2 ^ n)⁻¹ • w) - P 0)` tend to the derivative at `0`,
-  -- and by the doubling rule they are all equal to `P w`.
-  have h_zero : P 0 = 0 := by simpa using h_double 0
-  have h_half (x : E) : (2 : ℂ) • P ((2 : ℂ)⁻¹ • x) = P x := by
-    rw [two_smul, ← h_double, ← two_smul ℂ, smul_inv_smul₀ two_ne_zero]
-  have quotient_eq (n : ℕ) : (2 : ℂ) ^ n • (P (0 + ((2 : ℂ) ^ n)⁻¹ • w) - P 0) = P w := by
+/-- A map differentiable at zero agrees with its derivative if it commutes with scaling
+by a scalar of norm greater than one. -/
+lemma New.eq_fderiv_of_smul {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (P : V → W) (hP : DifferentiableAt 𝕜 P 0) {a : 𝕜} (ha : 1 < ‖a‖)
+    (h_scale : ∀ x, P (a • x) = a • P x) (w : V) : P w = fderiv 𝕜 P 0 w := by
+  have ha₀ : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans ha)
+  have ha₁ : a ≠ 1 := by
+    intro h
+    simp [h] at ha
+  have h_zero : P 0 = 0 := by
+    have h : (a - 1) • P 0 = 0 := by
+      rw [sub_smul, one_smul, ← h_scale, smul_zero, sub_self]
+    exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha₁)
+  have h_inverse (x : V) : a • P (a⁻¹ • x) = P x := by
+    rw [← h_scale, smul_inv_smul₀ ha₀]
+  -- The difference quotients along the shrinking vectors `(a ^ n)⁻¹ • w` all equal `P w`.
+  have quotient_eq (n : ℕ) : a ^ n • (P (0 + (a ^ n)⁻¹ • w) - P 0) = P w := by
     rw [zero_add, h_zero, sub_zero]
     induction n with
     | zero => simp
-    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_half, ih]
-  have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖(2 : ℂ) ^ n‖) .atTop .atTop := by
-    simpa using tendsto_pow_atTop_atTop_of_one_lt one_lt_two
+    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_inverse, ih]
+  have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖a ^ n‖) .atTop .atTop := by
+    simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt ha
   exact tendsto_const_nhds_iff.1 ((hP.hasFDerivAt.lim w h_norm).congr quotient_eq)
 
 /-- Schwarz lemma, at the centre of a ball: if a map f between complex normed spaces is complex
@@ -350,53 +304,21 @@ lemma New.norm_sub_le_of_holomorphic_bdd {f : E → F} {c : E} {r B : ℝ}
       ((norm_sub_le_of_le (hf_bound w hw) (hf_bound c hc)).trans_eq (two_mul B).symm)
   simpa [dist_eq_norm] using dist_le_div_mul_dist_of_mapsTo_ball hf_diff h_maps hz
 
-/-- A family `A` of bounded operators on a finite-dimensional space `E` is a.e. strongly measurable
-if `x ↦ A x y` is so for every vector `y`. -/
-lemma New.aestronglyMeasurable_clm_of_apply [FiniteDimensional ℂ E] {A : X → E →L[ℂ] F}
-    (hA : ∀ y : E, AEStronglyMeasurable (fun x : X ↦ A x y) μ) :
-    AEStronglyMeasurable A μ := by
-  -- With a basis `b` of `E`, the operator `A x` is the sum of the rank-one operators
-  -- `y ↦ (i-th coordinate of y) • A x (b i)`.
-  let b : Basis (Fin (finrank ℂ E)) ℂ E := finBasis ℂ E
-  let rankOne (i : Fin (finrank ℂ E)) : F →L[ℂ] E →L[ℂ] F :=
-    ContinuousLinearMap.smulRightL ℂ E F (b.coord i).toContinuousLinearMap
-  have h_sum (x : X) : ∑ i, rankOne i (A x (b i)) = A x :=
-    ContinuousLinearMap.coe_injective (b.ext fun i ↦ by simp [rankOne, Finsupp.single_apply])
-  exact (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    (rankOne i).continuous.comp_aestronglyMeasurable (hA (b i))).congr (.of_forall h_sum)
-
-/-- Holomorphy of a parameter integral, the parameter `w` lying in a finite-dimensional space `E`.
-Let each `f w : X → F` be a.e. strongly measurable for the measure `μ`, and for all `w` near `z`
-and all `x` let `f · x` be complex differentiable at `w` with `‖f w x‖ ≤ g x`, `g` integrable.
-Then `w ↦ ∫ f w x dμ` is differentiable at all `w` near `z`. -/
-lemma New.eventually_differentiableAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
+/-- Holomorphy of a parameter integral over a finite-dimensional parameter space `E`.
+Suppose each `f w : X → F` is a.e. strongly measurable for `μ`. If for all `w` near `z` and all
+`x`, the map `f · x` is complex differentiable at `w` and satisfies `‖f w x‖ ≤ g x` for an
+integrable `g`, then `w ↦ ∫ f w x dμ` is analytic at `z`. -/
+lemma New.analyticAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
     [FiniteDimensional ℂ E] (hg : Integrable g μ) (hf : ∀ w : E, AEStronglyMeasurable (f w) μ)
     (h_dom : ∀ᶠ w : E in nhds z, ∀ x : X, DifferentiableAt ℂ (f · x) w ∧ ‖f w x‖ ≤ g x) :
-    ∀ᶠ w : E in nhds z, DifferentiableAt ℂ (fun u : E ↦ ∫ x : X, f u x ∂μ) w := by
-  -- Differentiate under the integral sign at each point `w` near which the hypothesis holds;
-  -- the Schwarz lemma turns the bound `g` on a ball of radius `r` about `w` into the bound
-  -- `2 g / r * ‖u - w‖` for `‖f u - f w‖`.
-  filter_upwards [h_dom.eventually_nhds] with w hw
-  obtain ⟨r, hr, h_ball⟩ :
-      ∃ r > 0, ∀ u ∈ ball w r, ∀ x : X, DifferentiableAt ℂ (f · x) u ∧ ‖f u x‖ ≤ g x :=
-    eventually_nhds_iff_ball.1 hw
-  choose h_diff h_le using h_ball
-  have hw_mem : w ∈ ball w r := mem_ball_self hr
-  have h_deriv : ∀ᵐ x ∂μ, HasFDerivAt (f · x) (fderiv ℂ (f · x) w) w :=
-    ae_of_all μ fun x ↦ (h_diff w hw_mem x).hasFDerivAt
-  -- Each directional derivative is a limit of difference quotients, so it is measurable in `x`.
-  have h_dir (y : E) : AEStronglyMeasurable (fun x ↦ fderiv ℂ (f · x) w y) μ :=
-    aestronglyMeasurable_of_tendsto_ae _ (by fun_prop)
-      (h_deriv.mono fun _ hx ↦ (hx.hasLineDerivAt y).tendsto_slope_zero)
-  have h_int : Integrable (f w) μ := hg.mono' (hf w) (ae_of_all μ (h_le w hw_mem))
-  have h_lip : ∀ᵐ x ∂μ, ∀ u ∈ ball w r, ‖f u x - f w x‖ ≤ 2 * g x / r * ‖u - w‖ :=
-    .of_forall fun x u hu ↦ norm_sub_le_of_holomorphic_bdd (f := fun v : E ↦ f v x)
-      (fun v hv ↦ (h_diff v hv x).differentiableWithinAt) (fun v hv ↦ h_le v hv x) hu
-  have h_hasFDerivAt :
-      HasFDerivAt (fun u : E ↦ ∫ x, f u x ∂μ) (∫ x, fderiv ℂ (f · x) w ∂μ) w :=
-    (hasFDerivAt_integral_of_dominated_loc_of_lip' (ball_mem_nhds w hr) (fun u _ ↦ hf u) h_int
-      (aestronglyMeasurable_clm_of_apply h_dir) h_lip (by fun_prop) h_deriv).2
-  exact h_hasFDerivAt.differentiableAt
+    AnalyticAt ℂ (fun u : E ↦ ∫ x : X, f u x ∂μ) z := by
+  obtain ⟨U, hU, h_open, hz⟩ := _root_.eventually_nhds_iff.1 h_dom
+  have h_analytic : AnalyticOnNhd ℂ (fun w : E ↦ ∫ x : X, f w x ∂μ) U :=
+    TauCeti.analyticOnNhd_integral_of_dominated h_open (fun w _ ↦ hf w)
+      (fun _ hw ↦ ⟨U, h_open.mem_nhds hw, g, hg,
+        ae_of_all μ fun x v hv ↦ (hU v hv x).2⟩)
+      (ae_of_all μ fun x w hw ↦ (hU w hw x).1.differentiableWithinAt)
+  exact h_analytic z hz
 
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
@@ -425,24 +347,17 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
       DifferentiableAt ℂ (fun w ↦ T a * N a ^ w) z ∧ ‖T a * N a ^ z‖ ≤ bound a := by
     have ha : 0 < N a := hN_pos a
     refine ⟨by fun_prop (disch := simp [h_ne]), ?_⟩
-    suffices h_real : ‖T a‖ * N a ^ z.re ≤ ‖T a‖ * N a ^ s + ‖T a‖ * N a ^ t by
-      simpa only [bound, norm_mul, norm_cpow_eq_rpow_re_of_pos ha, ofReal_re] using h_real
-    -- `N a ^ re z` increases or decreases in `re z`, according as `1 ≤ N a` or `N a ≤ 1`
-    obtain h_one | h_one := le_total 1 (N a)
-    · exact le_add_of_nonneg_of_le (by positivity)
-        (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h_one hz.2) (norm_nonneg _))
-    · exact le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_ge ha h_one hz.1) (norm_nonneg _)) (by positivity)
+    simpa only [bound, norm_mul, norm_cpow_eq_rpow_re_of_pos ha, ofReal_re, ← mul_add] using
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ha hz) (norm_nonneg (T a))
   have h_dom (z : ℝ) (hz : z ∈ Icc s t) : ∀ᵐ a ∂μ, ‖T a * N a ^ (z : ℂ)‖ ≤ bound a :=
     ae_of_all μ fun a ↦ (h_strip z hz a).2
   refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩
   · exact continuousOn_of_dominated (fun z _ ↦ h_meas z) h_dom h_bound
       (.of_forall fun a ↦ .const_mul (.const_cpow (by fun_prop) (.inl (h_ne a))) (T a))
-  · -- The integral is complex differentiable near an inner point, hence analytic there;
-    -- restrict to the real line.
+  · -- Use holomorphy of dominated integrals, then restrict to the real line.
     have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
-    exact (analyticAt_of_eventually_differentiableAt (eventually_differentiableAt_integral h_bound
-      h_meas (h_near.mono h_strip))).restrictScalars.comp (ofRealCLM.analyticAt z)
+    exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
+      (ofRealCLM.analyticAt z)
 
 end HolomorphicIntegral
 
@@ -471,7 +386,7 @@ lemma New.eq_zero_of_submersion {E F : Type*} [NormedAddCommGroup E] [NormedSpac
   exact congrFun (hG.eq_of_eventuallyEq analyticOnNhd_const h_near) y
 
 /-!
-## Euler's beta integral and Hua's integral bound
+## Hua's integral bound
 
 The integrals are lower Lebesgue integrals with values in `[0, ∞]`.
 -/
@@ -479,138 +394,6 @@ The integrals are lower Lebesgue integrals with values in `[0, ∞]`.
 section HuaIntegral
 
 open ComplexOrder Fintype Function Matrix MatrixOrder MeasureTheory Real
-
-/-- Euler's beta integral: for Im z > 0 and s > 1/2, the integral over real t of |z + t|^{−2s}
-equals √π Γ(s − 1/2)/Γ(s) · (Im z)^{−(2s−1)}. -/
-lemma New.lintegral_norm_add_rpow (z : ℂ) {s : ℝ} (hz : 0 < z.im) (hs : 1 / 2 < s) :
-    ∫⁻ t : ℝ, ENNReal.ofReal (‖z + t‖ ^ (-2 * s)) =
-      ENNReal.ofReal (√π * Gamma (s - 1 / 2) / Gamma s * z.im ^ (-(2 * s - 1))) := by
-  -- After the shift by `z.re` the integrand is `(z.im ^ 2 + t ^ 2)⁻¹ ^ s`.
-  have shift (t : ℝ) : ‖z + ↑(t - z.re)‖ ^ (-2 * s) = (z.im ^ 2 + t ^ 2)⁻¹ ^ s := by
-    simp (disch := positivity) [rpow_neg, rpow_mul, Complex.norm_eq_sqrt_sq_add_sq, add_comm,
-      inv_rpow]
-  rw [← lintegral_sub_right_eq_self _ z.re]
-  simp_rw [shift]
-  rw [lintegral_inv_add_rpow (pow_pos hz 2) hs sq_nonneg (by bound)]
-  have im_pow : (1 / z.im ^ 2) ^ (s - 1 / 2) = z.im ^ (-(2 * s - 1)) := by
-    rw [one_div, inv_rpow (by positivity), ← rpow_natCast_mul hz.le, ← rpow_neg hz.le]
-    norm_num [mul_sub]
-  rw [← sqrt_eq_rpow π, im_pow]
-  ring_nf
-
-/-- For a square matrix C over ℂ and a row vector y, |det (C⋆C + (yC)⋆(yC))| = |det C|² (1 + |y|²),
-where ⋆ is the conjugate transpose. The hypothesis det C ≠ 0 is not used. -/
-lemma New.norm_det_star_mul_self_add_vecMulVec {κ : Type} [Fintype κ] [DecidableEq κ]
-    {C : Matrix κ κ ℂ} (_hC : C.det ≠ 0) (y : κ → ℂ) :
-    ‖(star C * C + vecMulVec (star (y ᵥ* C)) (y ᵥ* C)).det‖ =
-      ‖C.det‖ ^ 2 * (1 + ∑ j : κ, ‖y j‖ ^ 2) := by
-  have h_factor : star C * C + vecMulVec (star (y ᵥ* C)) (y ᵥ* C) =
-      star C * (1 + vecMulVec (star y) y) * C := by
-    simp [mul_add, add_mul, star_vecMul, mul_vecMulVec, vecMulVec_mul, star_eq_conjTranspose]
-  -- the matrix determinant lemma: `det (1 + y⋆ y) = 1 + y y⋆`
-  have h_det : (1 + vecMulVec (star y) y).det = (1 + ∑ j, ‖y j‖ ^ 2 : ℝ) := by
-    simp [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow, dotProduct, RCLike.mul_conj]
-  rw [h_factor, det_mul, det_mul, h_det, star_eq_conjTranspose, det_conjTranspose, norm_mul,
-    norm_mul, norm_star, Complex.norm_of_nonneg (by positivity)]
-  ring
-
-/-- The integral of (1 + |y|²)^{−(k+1)} over y ∈ ℂ^κ, k the number of elements of κ, is π^k/k!. -/
-lemma New.lintegral_one_add_sum_norm_sq_inv_pow {κ : Type} [Fintype κ] :
-    ∫⁻ y : κ → ℂ, ENNReal.ofReal ((1 + ∑ j : κ, ‖y j‖ ^ 2)⁻¹ ^ (card κ + 1)) =
-      ENNReal.ofReal (π ^ card κ / (card κ).factorial) := by
-  -- `lintegral_inv_add_rpow` with exponent `k + 1` in complex dimension `k = card κ`
-  simp_rw [← rpow_natCast _ (card κ + 1)]
-  rw [lintegral_inv_add_rpow one_pos (by simp) (fun y ↦ by positivity) (by positivity)]
-  simp [Gamma_nat_eq_factorial]
-
-/-- One row of Hua's bound. Let `M` be positive definite and `S` invertible, both of size `k ≤ r`,
-and put `w = v S + a` for a row vector `v` in `ℂ ^ k`. The integral of
-`|det (M + wᴴ w)| ^ (-(r + 1))` over `v` is at most `π ^ k / (k! |det S|²) |det M| ^ (-r)`. -/
-lemma New.lintegral_norm_det_add_vecMulVec_inv_pow_le {κ : Type} [Fintype κ] [DecidableEq κ]
-    {M S : Matrix κ κ ℂ} (hM : M.PosDef) (hS : det S ≠ 0) (a : κ → ℂ) {r : ℕ} (hr : card κ ≤ r) :
-    ∫⁻ v : κ → ℂ,
-        ENNReal.ofReal (‖(M + vecMulVec (star (v ᵥ* S + a)) (v ᵥ* S + a)).det‖⁻¹ ^ (r + 1)) ≤
-      ENNReal.ofReal (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖M.det‖⁻¹ ^ r) := by
-  -- With `M = C⋆ C`, substitute `v` so that `v S + a = y C`; then the determinant has absolute
-  -- value `|det C|² (1 + |y|²)`.
-  obtain ⟨C, hC_unit, rfl⟩ :=
-    CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1 hM.isStrictlyPositive
-  have hC : C.det ≠ 0 := (C.isUnit_iff_isUnit_det.1 hC_unit).ne_zero
-  have h_subst (y : κ → ℂ) : ((C * S⁻¹)ᵀ *ᵥ y + -a ᵥ* S⁻¹) ᵥ* S + a = y ᵥ* C := by
-    rw [mulVec_transpose]
-    simp [add_vecMul, hS]
-  let B : ℝ := ‖(star C * C).det‖⁻¹ ^ r / ‖S.det‖ ^ 2
-  -- The Jacobian `|det C / det S|²` cancels one factor `|det C|²`.
-  have h_jacobian (u : ℝ) :
-      ‖(C * S⁻¹)ᵀ.det‖ ^ 2 * (‖C.det‖ ^ 2 * u)⁻¹ ^ (r + 1) = B * u⁻¹ ^ (r + 1) := by
-    simp [B, pow_succ _ r, star_eq_conjTranspose, mul_pow, field, ← pow_mul, mul_comm 2 r]
-  calc
-    _ = ∫⁻ y : κ → ℂ, .ofReal (‖(C * S⁻¹)ᵀ.det‖ ^ 2) *
-          .ofReal ((‖C.det‖ ^ 2 * (1 + ∑ j, ‖y j‖ ^ 2))⁻¹ ^ (r + 1)) := by
-      rw [← lintegral_add_right_eq_self _ (-a ᵥ* S⁻¹),
-        lintegral_eq_norm_det_sq_mul_lintegral_mulVec (C * S⁻¹)ᵀ (by simp [hC, hS]),
-        ← lintegral_const_mul' _ _ (by finiteness)]
-      simp_rw [h_subst, norm_det_star_mul_self_add_vecMulVec hC]
-    _ ≤ ∫⁻ y : κ → ℂ, .ofReal B * .ofReal ((1 + ∑ j, ‖y j‖ ^ 2)⁻¹ ^ (card κ + 1)) := by
-      refine lintegral_mono fun y ↦ ?_
-      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h_jacobian]
-      refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      exact pow_le_pow_of_le_one (by positivity)
-        (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (by positivity))) (Nat.succ_le_succ hr)
-    _ = .ofReal (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖(star C * C).det‖⁻¹ ^ r) := by
-      rw [lintegral_const_mul' _ _ (by finiteness), lintegral_one_add_sum_norm_sq_inv_pow,
-        ← ENNReal.ofReal_mul (by positivity)]
-      simp only [B]
-      ring_nf
-
-/-- Hua's integral bound. Let `M` be positive definite and `S` invertible, both of size `k`, let
-`c ≥ 0`, `r ≥ k`, and put `w i = y i S + a i` for row vectors `y i` in `ℂ ^ k`. The integral of
-`c |det (M + ∑_{i ∈ s} (w i)ᴴ (w i))| ^ (-(|s| + r))` over the rows `y i`, `i ∈ s`, is at most
-`c (π ^ k / (k! |det S|²)) ^ |s| |det M| ^ (-r)`. The argument `x` of the iterated integral
-`∫⋯∫⁻_s` (`MeasureTheory.lmarginal`) fixes the rows outside `s`, which do not occur in the
-integrand. -/
-lemma New.hua_integral_le {ι κ : Type} [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    {M : Matrix κ κ ℂ} (S : Matrix κ κ ℂ) (hS : det S ≠ 0) (a : ι → κ → ℂ) (hM : M.PosDef) {c : ℝ}
-    (hc : 0 ≤ c) (s : Finset ι) {r : ℕ} (hr : card κ ≤ r) (x : ι → κ → ℂ) :
-    (∫⋯∫⁻_s, fun y : ι → κ → ℂ ↦ ENNReal.ofReal (c *
-        ‖(M + ∑ i ∈ s, vecMulVec (star (y i ᵥ* S + a i)) (y i ᵥ* S + a i)).det‖⁻¹ ^
-          (s.card + r))) x ≤
-      ENNReal.ofReal
-        (c * ((π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2) ^ s.card * ‖M.det‖⁻¹ ^ r)) := by
-  -- Induction on the set `s` of rows; each row contributes one factor `K`.
-  set K : ℝ := π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2
-  have hK : 0 ≤ K := by positivity
-  induction s using Finset.induction generalizing M r x with
-  | empty => simp
-  | insert i s hi ih =>
-    -- Integrate over the rows in `s` first, the row `v` with index `i` being absorbed into `M`:
-    -- the induction hypothesis for `M' v = M + wᴴ w`, `w = v S + a i`, and `r + 1` bounds the inner
-    -- integral.
-    let F (A : Matrix κ κ ℂ) (t : Finset ι) (n : ℕ) (x' : ι → κ → ℂ) : ENNReal :=
-      .ofReal (c *
-        ‖(A + ∑ j ∈ t, vecMulVec (star (x' j ᵥ* S + a j)) (x' j ᵥ* S + a j)).det‖⁻¹ ^ n)
-    let M' (v : κ → ℂ) : Matrix κ κ ℂ := M + vecMulVec (star (v ᵥ* S + a i)) (v ᵥ* S + a i)
-    have h_pos (v : κ → ℂ) : (M' v).PosDef := hM.add_posSemidef (posSemidef_vecMulVec_star_self _)
-    have inner_eq (v : κ → ℂ) :
-        (∫⋯∫⁻_s, F M (insert i s) ((insert i s).card + r)) (update x i v) =
-          (∫⋯∫⁻_s, F (M' v) s (s.card + (r + 1))) (update x i v) :=
-      -- the row with index `i ∉ s` is not integrated, so it is `v` in the integrand
-      lintegral_congr fun y ↦ by simp [F, M', updateFinset, hi, add_assoc, add_comm 1 r]
-    calc
-      _ = ∫⁻ v : κ → ℂ, (∫⋯∫⁻_s, F M (insert i s) ((insert i s).card + r)) (update x i v) :=
-        lmarginal_insert _ (by fun_prop) hi x
-      _ ≤ ∫⁻ v : κ → ℂ, .ofReal (c * (K ^ s.card * ‖(M' v).det‖⁻¹ ^ (r + 1))) :=
-        lintegral_mono fun v ↦ (inner_eq v).trans_le
-          (ih (h_pos v) (Nat.le_succ_of_le hr) (update x i v))
-      _ = .ofReal (c * K ^ s.card) * ∫⁻ v : κ → ℂ, .ofReal (‖(M' v).det‖⁻¹ ^ (r + 1)) := by
-        simp_rw [← mul_assoc, ENNReal.ofReal_mul (mul_nonneg hc (pow_nonneg hK s.card))]
-        exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ ≤ .ofReal (c * K ^ s.card) * .ofReal (K * ‖M.det‖⁻¹ ^ r) := by
-        gcongr
-        exact lintegral_norm_det_add_vecMulVec_inv_pow_le hM hS (a i) hr
-      _ = .ofReal (c * (K ^ (insert i s).card * ‖M.det‖⁻¹ ^ r)) := by
-        rw [← ENNReal.ofReal_mul (by positivity), Finset.card_insert_of_notMem hi]
-        ring_nf
 
 /-- The volume `π ^ k / k!` of the unit ball of `ℂ ^ k` is at most `1` for `k ≥ 7`. -/
 lemma New.pi_pow_div_factorial_le_one {k : ℕ} (hk : 7 ≤ k) : π ^ k / k.factorial ≤ 1 := by
@@ -623,36 +406,6 @@ lemma New.pi_pow_div_factorial_le_one {k : ℕ} (hk : 7 ≤ k) : π ^ k / k.fact
     have h_le : π ≤ k + 1 := by linarith [pi_le_four, (Nat.ofNat_le_cast.2 hk : (7 : ℝ) ≤ k)]
     rw [pow_succ', Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
     gcongr
-
-/-- For an invertible matrix `S` and a measurable `g`, the substitution `A ↦ S A + c` on matrices
-with rows in `ℂ ^ κ` multiplies `∫⁻ g` by `|det S| ^ (-2 #κ)`. -/
-lemma New.lintegral_comp_mul_add {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) (c : Matrix ι κ ℂ) {g : (ι → κ → ℂ) → ENNReal}
-    (hg : Measurable g) :
-    ∫⁻ A : ι → κ → ℂ, g (S * of A + c) =
-      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ)) * ∫⁻ A : ι → κ → ℂ, g A := by
-  -- In the coordinates `ι × κ` the map `A ↦ S A` is given by the Kronecker product of `S` and `1`.
-  classical
-  let e : (ι × κ → ℂ) ≃ₗ[ℂ] (ι → κ → ℂ) := LinearEquiv.curry ℂ ℂ ι κ
-  let f : (ι → κ → ℂ) →ₗ[ℂ] (ι → κ → ℂ) :=
-    e.toLinearMap ∘ₗ (kroneckerMap (· * ·) S (1 : Matrix κ κ ℂ)).toLin' ∘ₗ e.symm.toLinearMap
-  have hf (A : ι → κ → ℂ) : f A = S * of A := by
-    ext a b
-    simp [f, e, mulVec, dotProduct, mul_apply, sum_prod_type, one_apply]
-  have h_det : LinearMap.det (f.restrictScalars ℝ) = ‖S.det‖ ^ (2 * card κ) := by
-    rw [LinearMap.det_restrictScalars, LinearMap.det_conj]
-    simp [det_kronecker, Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, ← pow_mul, mul_comm]
-  have h_pos : 0 < ‖S.det‖ ^ (2 * card κ) := pow_pos (norm_pos_iff.2 hS) _
-  calc
-    _ = ∫⁻ A : ι → κ → ℂ, g (f.restrictScalars ℝ A + of.symm c) :=
-      lintegral_congr fun A ↦ congrArg g (congrArg (· + c) (hf A).symm)
-    _ = ∫⁻ A, g (A + of.symm c) ∂(Measure.map (f.restrictScalars ℝ) volume) :=
-      (lintegral_map (hg.comp (measurable_add_const _))
-        (f.restrictScalars ℝ).continuous_of_finiteDimensional.measurable).symm
-    _ = _ := by
-      rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume (h_det.trans_ne h_pos.ne'),
-        lintegral_smul_measure, lintegral_add_right_eq_self, h_det,
-        abs_of_pos (inv_pos.2 h_pos), inv_pow, smul_eq_mul]
 
 /-- For fixed matrices `S`, `c`, `G` the map `A ↦ det (G + (S A + c)ᴴ (S A + c))` is measurable. -/
 lemma New.measurable_det_add_conjTranspose_mul {ι κ : Type} [Fintype ι] [Fintype κ]
@@ -669,23 +422,14 @@ lemma New.lintegral_norm_det_add_inv_pow_le {ι κ : Type} [Fintype ι] [Decidab
     ∫⁻ A : ι → κ → ℂ,
         ENNReal.ofReal (C * ‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι)) ≤
       ENNReal.ofReal (C * (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
-  let g (v : ι → κ → ℂ) : ENNReal :=
-    .ofReal (C * ‖(G + (of v)ᴴ * of v).det‖⁻¹ ^ (card κ + card ι))
-  have h_det : Measurable fun v : ι → κ → ℂ ↦ (G + (of v)ᴴ * of v).det := by
-    simpa using measurable_det_add_conjTranspose_mul (1 : Matrix ι ι ℂ) (0 : Matrix ι κ ℂ) G
-  have hg : Measurable g := by fun_prop
-  have h_rows (v : ι → κ → ℂ) : (of v)ᴴ * of v = ∑ i, vecMulVec (star (v i)) (v i) := by
-    ext a b
-    simp [mul_apply, Matrix.sum_apply, vecMulVec_apply]
-  -- `hua_integral_le`, applied with the identity matrix and no shift, over all the rows
-  have h_hua : ∫⁻ v, g v ≤ .ofReal (C * ‖G.det‖⁻¹ ^ card κ) := calc
-    _ = (∫⋯∫⁻_Finset.univ, g) 0 := lintegral_eq_lmarginal_univ 0
-    _ ≤ .ofReal (C * ((π ^ card κ / (card κ).factorial) ^ card ι * ‖G.det‖⁻¹ ^ card κ)) := by
-      simpa [g, h_rows, add_comm (card κ)] using
-        hua_integral_le 1 (by simp) 0 hG hC Finset.univ le_rfl 0
-    _ ≤ _ := by grw [pi_pow_div_factorial_le_one hκ, one_pow, one_mul]
-  calc
-    _ = .ofReal (‖S.det‖⁻¹ ^ (2 * card κ)) * ∫⁻ v, g v := lintegral_comp_mul_add hS c hg
-    _ ≤ _ := by grw [h_hua, ← ENNReal.ofReal_mul (by positivity), mul_left_comm]
+  -- Tau Ceti's two-sided bound with `T = 1` and `r = #κ`, and `π ^ #κ / #κ! ≤ 1`
+  have h := TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS (T := 1) (by simp) c hG
+    (r := card κ) le_rfl
+  simp only [Matrix.mul_one, det_one, norm_one, inv_one, one_pow, one_mul] at h
+  simp_rw [ENNReal.ofReal_mul hC]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  gcongr
+  refine h.trans (ENNReal.ofReal_le_ofReal ?_)
+  grw [pi_pow_div_factorial_le_one hκ, one_pow, one_mul]
 
 end HuaIntegral

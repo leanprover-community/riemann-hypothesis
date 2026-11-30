@@ -1,5 +1,13 @@
+module
+
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Lib.Cohomology.LerayHirsch
+public import Lib.Cohomology.Etale.RelativeChains
+public import Lib.Cohomology.Hodge.Site
+import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.Cohomology.Hodge.DepthVanishing
-import Lib.Cohomology.LerayHirsch
+import Lib.General.Algebra.CohomologyBaseChange
 
 /-!
 # Künneth formula: Hodge classes on X × X are sums of external products
@@ -35,6 +43,8 @@ Notions from other files:
 
 Known; see `Lib.Cohomology.Hodge.FixedPointFormula` for sources.
 -/
+
+@[expose] public section
 
 namespace New.Variety
 
@@ -86,8 +96,8 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
   rw [map_homClass, ← homClass_comp, ← homClass_comp]
   refine congrArg homClass ((AddEquiv.eq_symm_apply _).mpr ?_)
   -- By Yoneda it corresponds to the product of the values of `f` at `l` and of `g` at `q`.
-  have hf : f p (.of ⟨l⟩) = ⟨exteriorMap l.snd x⟩ := FreeAbelianGroup.lift_apply_of ..
-  have hg : g p (.of ⟨q⟩) = ⟨exteriorMap q.snd y⟩ := FreeAbelianGroup.lift_apply_of ..
+  have hf : f p (.of ⟨l⟩) = ⟨exteriorMap l.snd x⟩ := FreeAddCommGroup.lift_apply_of ..
+  have hg : g p (.of ⟨q⟩) = ⟨exteriorMap q.snd y⟩ := FreeAddCommGroup.lift_apply_of ..
   change exteriorAlg.mulPairing p (f p (.of ⟨l⟩) ⊗ₜ g p (.of ⟨q⟩)) = _
   rw [hf, hg]
   rfl
@@ -157,7 +167,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
     have h_right : exteriorMap q.snd (c.formBasis T) = p.formBasis (T.map .inr) :=
       exteriorMap_formBasis q (.sumLexInr ..) hq T
     have h_disjoint : Disjoint (S.map .inl) (T.map .inr) := disjoint_map_inl_map_inr S T
-    have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by aesop
+    have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by tauto
     rw [h_left, h_right, ← h_union]
     exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := p.Index) _ ⟨_, rfl⟩ ⟨_, rfl⟩ h_disjoint⟩
   choose ε hε using h_wedge
@@ -245,7 +255,7 @@ private lemma bijective_lerayHirsch_reprBy {k : Type} [Field k] [CharZero k]
   let forms : (I × J →₀ k) ≃+ (I →₀ TotalH (freeAb (reprBy c)) hodgeCoeff) :=
     curryAddEquiv (α := I).trans (mapRange.addEquiv
       (b.repr.symm.toAddEquiv.trans (.trans (.symm .ulift) (sectionEquiv hodgeCoeff c))))
-  let classes : (I × J →₀ k) ≃ₗ[k] (J →₀ Π₀ a, H N hodgeCoeff a) :=
+  let classes : (I × J →₀ k) ≃ₗ[k] (J →₀ TotalH N hodgeCoeff) :=
     Finsupp.domLCongr (.prodComm _ J) ≪≫ₗ curryLinearEquiv k ≪≫ₗ
       mapRange.linearEquiv (DFinsupp.basis fun a ↦ ofVectorSpace k (H N hodgeCoeff a)).repr.symm
   refine (bijective_iff_of_comm_sq ?_ forms.bijective
@@ -253,21 +263,20 @@ private lemma bijective_lerayHirsch_reprBy {k : Type} [Field k] [CharZero k]
   -- Both sides are additive: compare them on `r • x ⊗ b j`.
   refine fun w ↦ w.induction_linear (by simp [map_zero])
     (fun u v hu hv ↦ by simp only [map_add, hu, hv]) fun ⟨⟨a, x⟩, j⟩ r ↦ ?_
+  let ρ : hodgeCoeff (k := k) ⟶ hodgeCoeff := (CoeffAction.act r).asHom
   have h_forms : forms (single (⟨a, x⟩, j) r) =
-      single ⟨a, x⟩ (sectionEquiv hodgeCoeff c ⟨r • b j⟩) := by
-    simp [I, forms]
+      single ⟨a, x⟩ (homClass ((homReprEquiv c hodgeCoeff).symm (ρ.app c ⟨b j⟩))) := by
+    simp [I, forms, ρ, sectionEquiv]
     rfl
   have h_classes : classes (single (⟨a, x⟩, j) r) = single j (r • x.val.toTotalH) := by
     simp [I, classes, DFinsupp.basis]
     rfl
   -- The scalar `r` acts on the coefficients by `ρ`; move it out of the class of `r • b j` ...
-  let ρ : hodgeCoeff (k := k) ⟶ hodgeCoeff := (CoeffAction.act r).asHom
   have h_scalar :
       (homReprEquiv c hodgeCoeff).symm (ρ.app c ⟨b j⟩) =
-        (homReprEquiv c hodgeCoeff).symm ⟨b j⟩ ≫ ρ := by
-    apply (mk₀_bijective ..).injective
-    rw [← mk₀_comp_mk₀]
-    exact (push_homReprEquiv_symm ρ c ⟨b j⟩).symm
+        (homReprEquiv c hodgeCoeff).symm ⟨b j⟩ ≫ ρ :=
+    (AddEquiv.symm_apply_eq _).2 (by
+      rw [homReprEquiv_comp, (homReprEquiv c hodgeCoeff).apply_symm_apply ⟨b j⟩])
   -- ... and across the product of forms, which is bilinear.
   have h_balanced :
       (abTensor hodgeCoeff).map ρ ≫ exteriorAlg.mulPairing =

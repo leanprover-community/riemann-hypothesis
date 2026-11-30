@@ -1,3 +1,13 @@
+module
+
+public import Mathlib.GroupTheory.Nilpotent
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Finset.Functor
+import Mathlib.Order.Filter.AtTopBot.Interval
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Tactic.Linter.Style
+public import Lib.Cohomology.Etale.Basic
+public import Lib.General.Algebra.AdicCompletion
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.PadicComparison.Descent.TestCategory
 
@@ -32,6 +42,8 @@ Notions from other files:
 
 Known; see `Lib.Cohomology.ProperBaseChange.Theorem` for sources.
 -/
+
+@[expose] public section
 
 namespace New.Variety
 
@@ -166,7 +178,6 @@ lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
       IsInteger B (((τ ^ j : Dˣ) : D) * x) ∧ IsInteger C (((τ⁻¹ ^ j : Dˣ) : D) * x) :=
     eventually_forall_ge_atTop.mpr (S.eventually_all.mpr fun x _ ↦
       (eventually_zpow_mul_mem_range t τ rfl x).and (eventually_zpow_mul_mem_range s τ⁻¹ rfl x))
-
   have h_laurent (x : L) : (x : D) ∈ span A (range T) :=
     mem_span_range_zpowers_of_mem_adjoin τ x.prop
   -- the finitely many `r x g ∈ L` involve only exponents in `[-k, k]`, with coefficients in the
@@ -332,7 +343,7 @@ lemma exists_pow_eq_mul_of_local (hts : (t * s : D) = 1)
         have h_mem : 1 ^ m * c * (κ G + m • c) ∈ T N ^ m * T N * T N :=
           mul_mem_mul (mul_mem_mul (pow_mem_pow _ h_one m) hc) (add_mem hG (nsmul_mem hc m))
         rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
-      · simp [pow_succ', mul_assoc, ih]
+      · simp only [pow_succ', mul_assoc, ih]
         algebra
   obtain ⟨Φ, hΦ, h_expand⟩ := h_binom ℓ
   -- `Φ` and `L a * L b` lie in the spans of `N ^ (ℓ + 1)` and `P * Q`, hence in the span of `e`.
@@ -344,8 +355,9 @@ lemma exists_pow_eq_mul_of_local (hts : (t * s : D) = 1)
         hN, hPQ, sup_idem]
     grw [h_le, ← κ.coe_toLinearMap, image_span_subset_span, span_span_of_tower] at h_mem
     exact (mem_span_image_finset_iff_exists_fun _).mp h_mem
+  have := IsAbsIntegrallyClosedLocal.henselianLocalRing (A := A)
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
-    IsAbsIntegrallyClosedLocal.multivariate_hensel fun _ _ h ↦ hϖ (isUnit_of_mul_isUnit_left h)
+    multivariate_hensel fun _ _ h ↦ hϖ (isUnit_of_mul_isUnit_left h)
   let ev : MvPolynomial e D →+* D := MvPolynomial.eval (algebraMap A D ∘ x)
   let a₀ : B := ∑ k, x k • a k
   let b₀ : C := ∑ k, x k • b k
@@ -375,7 +387,7 @@ private lemma isPrimitiveRoot_map_of_isRoot_cyclotomic {ℓ : ℕ} (hℓ : IsUni
     IsPrimitiveRoot (ψ ζ) ℓ := by
   have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
   rw [← isRoot_cyclotomic_iff, ← map_cyclotomic ℓ ψ]
-  exact hζ.map
+  exact hζ.map ψ
 
 /-- Logarithms of roots of unity on a spectrum. Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the
 `ℓ`-th cyclotomic polynomial. If `y ^ ℓ = 1` in an `A`-algebra `S`, then there is a locally constant
@@ -555,18 +567,15 @@ lemma exists_eq_basicOpen_of_isClopen_of_preimage_eq (hts : (t * s : D) = 1)
   have huv : mk K (u : D) = mk K (v : D) :=
     basicOpen_injOn_isIdempotentElem (he.map r) (hf.map q) (SetLike.ext' h_preimage)
   have h_idem : IsIdempotentElem (mk K (v : D)) := hf.map q
-  -- so `u (1 - v)` and `v (1 - u)` lie in `K = ID`
-  have h_fst : (u : D) * (1 - v) ∈ K := by
-    rw [← eq_zero_iff_mem, map_mul, map_sub, map_one, huv, h_idem.mul_one_sub_self]
-  have h_snd : (v : D) * (1 - u) ∈ K := by
-    rw [← eq_zero_iff_mem, map_mul, map_sub, map_one, huv, h_idem.mul_one_sub_self]
   subst hJ hL hK
   -- `hI` for the ring `D × D` gives one `ϖ ∈ I` that divides both elements
   have h_mem : ((u : D) * (1 - v), (v : D) * (1 - u)) ∈
       I.map ((algebraMap A D).prod (algebraMap A D)) := by
     apply (Ideal.ideal_prod_eq _).ge
     rw [Ideal.mem_prod, I.map_map, I.map_map, RingHom.fst_comp_prod, RingHom.snd_comp_prod]
-    exact ⟨h_fst, h_snd⟩
+    -- Both products vanish in the quotient since the images are the same idempotent.
+    constructor <;> rw [← eq_zero_iff_mem, map_mul, map_sub, map_one, huv,
+      h_idem.mul_one_sub_self]
   obtain ⟨ϖ, hϖ, ⟨α, β⟩, h_div⟩ := hI _ _ h_mem
   obtain ⟨hα, hβ⟩ : (u : D) * (1 - v) = ϖ • α ∧ (v : D) * (1 - u) = ϖ • β := by
     simpa [Algebra.smul_def] using h_div

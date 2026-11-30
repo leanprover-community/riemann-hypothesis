@@ -1,6 +1,12 @@
+module
+
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Adeles.LocalFactors
+public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
+public import Lib.Weil.MixedModel.Slices
+public import Lib.General.LinearAlgebra.PartnerAlgebra
+import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.HeckeCharacter.TameModulus
-import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
-import Lib.Weil.MixedModel.Slices
 
 /-!
 # Standard partners, shear invariance, Gauss sums along lines and coefficients of lifts
@@ -8,7 +14,7 @@ import Lib.Weil.MixedModel.Slices
 Let `s` be an integral `b × n` matrix over a semilocal field (`New.SemilocalField`) with compact
 open subring `O`, and let `χ` be a character; where `χ` is tame (`TameLocalChar`), `invOnUnits χ` is
 locally constant and `χ` has absolute value one on units of `O`. The file constructs the standard
-pair of partners attached to `s`. Finally it describes the Fourier coefficients `H.centreCoeff T`
+pair of partners attached to `s`. Finally it describes the Fourier coefficients `H.centerCoeff T`
 along a splitting `H` of a hermitian space `X` of an equivariant lift `𝒟`
 (`New.Exchange.IsEquivariantLift`) on a space `M` of local data.
 
@@ -43,9 +49,9 @@ Notions from other files:
 * `New.schwartzBruhat`: The space of locally constant, compactly supported complex functions that
   vanish outside a given set.
 * `New.invOnUnits`: `χ⁻¹` on the units of `O`, zero elsewhere.
-* `New.Space.Splitting.centreCoeff`: `H.centreCoeff T D g` is the mean of
-  `ψ (tr (T M)) * D (H.radicalCentre M * g)` over adelic matrices `M` modulo rational ones;
-  `H.radicalCentre M` has matrix `1 + H.kAdelic * (M - Mᴴ) * H.lCoord`.
+* `New.Space.Splitting.centerCoeff`: `H.centerCoeff T D g` is the mean of
+  `ψ (tr (T M)) * D (H.radicalCenter M * g)` over adelic matrices `M` modulo rational ones;
+  `H.radicalCenter M` has matrix `1 + H.kAdelic * (M - Mᴴ) * H.lCoord`.
 * `New.Exchange.SplitTameChar`: A character ν of the idele classes of norm one with positive weight
   at every infinite place, whose tame part is non-trivial exactly on a non-empty finite set S of
   places disjoint from its conjugate.
@@ -55,6 +61,8 @@ Notions from other files:
 Known; see `Lib.SiegelWeil.Tower.LargeSideConstantTerm` and
 `Lib.SiegelWeil.SingularForms.UnimodularCoefficients` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -78,35 +86,7 @@ def stdColDatum (y : Matrix n b F) : ℂ := if IsIntMatrix O y then invOnUnits �
 `s` and `x`, ordered by `e`, if that matrix lies in `GL_n(O)`, and to zero otherwise. -/
 def stdRowDatum (x : Matrix a n F) : ℂ := stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id)
 
-/-- A square matrix over `F` is primitive over the compact open subring `O = SemilocalField.O` of
-`F` (integral, with an integral left inverse) if and only if it is integral and its determinant is a
-unit of `O`. -/
-lemma isPrimitiveMatrix_iff_int_and_unit_det {A : Matrix n n F} :
-    IsPrimitiveMatrix O A ↔ IsIntMatrix O A ∧ IsIntegralUnit A.det :=
-  -- The determinant of an integral left inverse inverts `A.det`; conversely, if `c * A.det = 1`,
-  -- then `c` times the adjugate is an integral left inverse.
-  ⟨fun ⟨hA, L, hL, h⟩ ↦ ⟨hA, hA.det_mem, L.det, hL.det_mem, by simp [← det_mul, h]⟩,
-    fun ⟨hA, _, c, hc, h⟩ ↦
-      ⟨hA, c • A.adjugate, hA.adjugate.smul hc, by simp [adjugate_mul, smul_smul, h]⟩⟩
-
 variable {χ : MulChar F ℂ} {s : Matrix b n F} {Ψ : Matrix n b F → ℂ}
-
-omit [Fintype b] [DecidableEq n] in
-/-- If `Ψ` is locally constant with compact support in the matrices with a left inverse, then
-`y ↦ Ψ yᵀ` is locally constant with compact support in the matrices with a right inverse. -/
-lemma _root_.Membership.mem.transpose_mem_schwartzBruhat (h : Ψ ∈ schwartzBruhat HasLeftInv) :
-    (fun y : Matrix b n F ↦ Ψ yᵀ) ∈ schwartzBruhat fun x : Matrix b n F ↦ HasLeftInv xᵀ :=
-  schwartzBruhat.comp h transpose transpose_transpose fun _ hx ↦ hx
-
-omit [DecidableEq n] in
-/-- A locally constant function that vanishes off the primitive matrices has compact support and
-vanishes off the matrices with a left inverse. -/
-lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
-    (hs : ∀ y : Matrix n b F, Ψ y ≠ 0 → IsPrimitiveMatrix O y) :
-    Ψ ∈ schwartzBruhat HasLeftInv := by
-  refine ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1, fun y hy ↦ ?_⟩
-  obtain ⟨-, L, -, hL⟩ := hs y hy
-  exact ⟨L, hL⟩
 
 /-! ### Supports, and the identity of partners -/
 
@@ -185,7 +165,7 @@ omit [DecidableEq n] in
 compact support in the matrices that have a left inverse: it is a locally constant function cut off
 by the clopen set of integral matrices, and it vanishes off the primitive ones. -/
 lemma stdColDatum_mem_schwartzBruhat (hs : IsIntMatrix O s) :
-    stdColDatum χ s ∈ schwartzBruhat HasLeftInv := by
+    stdColDatum χ s ∈ schwartzBruhat {y | HasLeftInv y} := by
   have h_loc : IsLocallyConstant fun y : Matrix n b F ↦ invOnUnits χ (s * y).det :=
     hχ.isLocallyConstant_invOnUnits.comp_continuous (by fun_prop)
   have h_clopen : IsClopen {y : Matrix n b F | IsIntMatrix O y} :=
@@ -198,12 +178,12 @@ omit [Fintype b] [DecidableEq b] in
 /-- For tame χ, the datum `stdRowDatum e χ s`, that is `x ↦ χ⁻¹ (det (s; x))`, is locally constant
 with compact support in the matrices that have a right inverse. -/
 lemma stdRowDatum_mem [DecidableEq a] :
-    stdRowDatum e χ s ∈ schwartzBruhat fun x : Matrix a n F ↦ HasLeftInv xᵀ := by
+    stdRowDatum e χ s ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ} := by
   -- `stdRowDatum e χ s` is `stdColDatum χ 1` composed with the map that stacks `x` under `s`;
   -- this map is continuous, and taking the rows `a` is a left inverse of it.
   let rows (M : Matrix n n F) : Matrix a n F := M.submatrix (e ∘ .inr) id
   -- Rows of an invertible matrix have a right inverse.
-  have rows_full : Set.MapsTo rows HasLeftInv fun x ↦ HasLeftInv xᵀ := fun M ⟨L, hL⟩ ↦
+  have rows_full : Set.MapsTo rows {M | HasLeftInv M} {x | HasLeftInv xᵀ} := fun M ⟨L, hL⟩ ↦
     hasLeftInv_invLastRows_transpose e (.mkOfMulEqOne L M hL)
   have stack_cont : Continuous fun x : Matrix a n F ↦ (s.fromRows x).submatrix e.symm id := by
     refine (continuous_matrix fun i j ↦ ?_).matrix_submatrix _ _
@@ -242,7 +222,7 @@ lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F
   let Ψ (y : Matrix n b F) : ℂ := stdColDatum χ s (y + u * (r * y))
   let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
   have : CompactSpace S := isCompact_iff_compactSpace.1 isCompact_O.matrix
-  let τ (t : S) (y : Matrix n b F) : Matrix n b F := y + u * (r * t.1 * (s * y))
+  let τ (t : S) (y : Matrix n b F) : Matrix n b F := y + u * (r * t.val * (s * y))
   let mean (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ := ⨍ t, Φ (τ t y) ∂.addHaar
   have h_mean {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) : Λ (mean Φ) = Λ Φ := by
     have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (τ t y) :=
@@ -334,12 +314,13 @@ lemma stdColDatum_one_mul_mul {m : Type} [Fintype m] [DecidableEq m] {G P : Matr
     (hRP : R * P = 1) (T : Matrix m m F) :
     stdColDatum χ 1 (G * T * R) = invOnUnits χ (R * G).det * stdColDatum χ 1 T := by
   classical
-  obtain ⟨G_int, G', G'_int, hG' : G' * G = 1⟩ := hG
+  have G_int := hG.1
   have h_det : (G * T * R).det = (R * G).det * T.det := by
     rw [← det_comm' hRP hPR, ← Matrix.mul_assoc, det_mul]
   have h_int : IsIntMatrix O (G * T * R) ↔ IsIntMatrix O T := by
-    refine ⟨fun hT ↦ ?_, fun hT ↦ (G_int.mul hT).mul hR⟩
-    simpa [← G'.mul_assoc, hG', hRP, mul_assoc, Matrix.mul_assoc] using G'_int.mul (hT.mul hP)
+    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff]
+    refine ⟨fun hT ↦ ?_, fun hT ↦ hT.mul hR⟩
+    simpa [Matrix.mul_assoc, hRP] using hT.mul hP
   -- `invOnUnits χ` is multiplicative on `O`.
   simp only [stdColDatum, h_int, Matrix.one_mul, h_det]
   grind [invOnUnits_mul, IsIntMatrix.det_mem, IsIntMatrix.mul]
@@ -372,15 +353,30 @@ lemma mul_stdColDatum_triangularForm (ε : ℂ) (β : Bool) (c : F) (p : Matrix 
   have h_int : IsIntMatrix O (triangularForm σ β c p y z) ↔
       IsIntMatrix O M ∧ c ∈ O ∧ ∀ i, z i ∈ O := by
     cases β <;> simp [triangularForm, M, IsIntMatrix, reindex_equiv σ, Unique.forall_iff,
-      vecToMatrix] <;> grind
+      vecToMatrix] <;>
+      simp only [show (0 : Unit × Unit) = (PUnit.unit, PUnit.unit) from rfl] at * <;> grind
   have h_det : (triangularForm σ β c p y z).det = c * z (.inr 0) * M.det := by
     cases β <;> simp [triangularForm, M, det_fromBlocks_zero₂₁] <;> ring
   have h_prod : (∏ i, if z i ∈ O then f i (z i) else 0) =
       if ∀ i, z i ∈ O then ε * invOnUnits χ c * invOnUnits χ (z (.inr 0)) else 0 := by
     simp [f, prod_ite_zero, prod_prod_type]
   -- It remains that `invOnUnits χ` is multiplicative on `O` and vanishes off `O`.
-  simp only [h_prod, stdRowDatum, stdColDatum, Matrix.one_mul, h_int, h_det]
-  grind [invOnUnits_mul, mul_mem, invOnUnits, IsIntMatrix.det_mem]
+  simp only [h_prod, stdRowDatum, stdColDatum, Matrix.one_mul, h_int, h_det,
+    show (p.fromRows y).submatrix σ.symm id = M from rfl]
+  clear_value M
+  by_cases hM : IsIntMatrix O M
+  · by_cases hc : c ∈ O
+    · by_cases hz : ∀ i, z i ∈ O
+      · rw [ite_eq_left ⟨hM, hc, hz⟩, ite_eq_left hz, ite_eq_left hM,
+          invOnUnits_mul (mul_mem hc (hz _)) hM.det_mem, invOnUnits_mul hc (hz _)]
+        ring
+      · rw [ite_eq_right fun h ↦ hz h.2.2, ite_eq_right hz]
+        simp
+    · have h0 : invOnUnits χ c = 0 := ite_eq_right fun h ↦ hc h.1
+      rw [ite_eq_right fun h ↦ hc h.2.1]
+      split_ifs <;> simp [h0]
+  · rw [ite_eq_right fun h ↦ hM h.1, ite_eq_right hM]
+    simp
 
 /-- The quotient `invOnUnits χ x / invOnUnits χ y` is `χ⁻¹(x) χ(y)` if `x` and `y` are units of
 `O`. Otherwise it is `0`, as its numerator or its denominator is `0`. The lemma states this under
@@ -424,7 +420,8 @@ lemma stdRowDatum_frameAt_lineTermSplitting (X : V'.Splitting V Unit) [IsBaseAda
     fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, fromCols_mul_fromRows, Matrix.add_mul]
   -- It remains to rearrange the products and sums in each entry.
   cases β <;> congr with ⟨⟩ <;>
-    simp [Finset.mul_sum, diagonal, mul_add, mul_assoc, Matrix.mul_apply, Finset.sum_add_distrib]
+    simp [Finset.mul_sum, diagonal, mul_add, mul_assoc, Matrix.mul_apply]
+  all_goals simp only [show (0 : Unit × Unit) = (PUnit.unit, PUnit.unit) from rfl] at *
   all_goals grind
 
 open scoped Classical in
@@ -493,7 +490,8 @@ lemma exists_lineTerm_localDatum (X : V'.Splitting V Unit) [IsBaseAdapted A] [Is
   -- `slice_localDatum` leaves one integral for each `f i`; the last one is given by `h_gauss`.
   have h_integrals : ∏ i, ∫ t in (O : Subring F), rd.ψ (π (star (w i).2) * t) * f i t =
       ε * γ * (invOnUnits χ (π a.2) / invOnUnits χ (π (star a.2) * ϖ.val)) := by
-    simp [w, f, integral_const_mul, volume_O, Measure.real, h_gauss, mul_comm (rd.ψ _), mul_assoc,
+    simp [w, f, integral_const_mul, Set.univ_inter _, volume_O, Measure.real, h_gauss,
+      mul_comm (rd.ψ _), mul_assoc,
       mul_comm ϖ.val, mul_div_left_comm]
   rw [ite_isIntegralUnit_eq_ite_invOnUnits_div, lineTermReal, lineTerm_eq_slice, h_point,
     slice_localDatum rd (isAdapted_lineTermSplitting A X β) (stdRowDatum_mem _ _) w v f h_factor,
@@ -529,15 +527,15 @@ lemma components_of_mat_eq_one_add (g : G E r) (C C' : Matrix m m (𝔸 E))
     (hg : g.adeleMatrix = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • C - star
       (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • C')) :
     ((1, g.2) : G E r) = g ∧ g.2 ∈ New.Gf.supportedOn m 𝔠.ramifiedPlaces ∧
-      (atPlaces 𝔠.ramifiedPlaces g.2).1 = (1 + C).map (componentsAt 𝔠) := by
+      (atPlaces 𝔠.ramifiedPlaces g.2).val = (1 + C).map (componentsAt 𝔠) := by
   refine ⟨?_, ?_, ?_⟩
   · -- both idempotents vanish at infinity
-    aesop (add simp [Prod.ext_iff, funext_iff, one_apply, ext_iff.symm])
+    aesop (add simp [Prod.ext_iff, funext_iff, Matrix.one_apply, ext_iff.symm])
   · -- both idempotents vanish at the places outside `S ∪ S̄`
-    aesop (add simp [Gf.supportedOn, Gf.atPlace, star_idem, one_apply, ext_iff.symm, Prod.ext_iff,
-      funext_iff])
+    aesop (add simp [Gf.supportedOn, Gf.atPlace, star_idem, Matrix.one_apply, ext_iff.symm,
+      Prod.ext_iff, funext_iff])
   · -- at the places of `S` the first idempotent is `1` and the second is `0`
-    aesop (add simp [atPlaces, 𝔠.star_notMem, funext_iff, star_idem, one_apply, ext_iff.symm,
+    aesop (add simp [atPlaces, 𝔠.star_notMem, funext_iff, star_idem, Matrix.one_apply, ext_iff.symm,
       Prod.ext_iff])
 
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
@@ -567,7 +565,7 @@ lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (Lo
   have h_det : (atPlaces 𝔠.ramifiedPlaces g.2).val.det = 1 := by
     rw [h_at, ← RingHom.mapMatrix_apply, ← RingHom.map_det, det_one_add_mul_comm]
     simp [← Matrix.mul_assoc, k.mul_assoc, ← adeleMatrix_mul, hkc]
-  have h_shear : (fun y ↦ Ψ ((atPlaces 𝔠.ramifiedPlaces g.2).1 * y)) = Ψ' := by
+  have h_shear : (fun y ↦ Ψ ((atPlaces 𝔠.ramifiedPlaces g.2).val * y)) = Ψ' := by
     simp [Ψ', h_at, Matrix.map_add, Matrix.add_mul, Matrix.mul_assoc]
   obtain ⟨h_mem, h_law⟩ := h𝒟.map_translate hΨ g.2 h_supp
   simp only [h_shear, h_det, h_fin] at h_mem h_law
@@ -576,7 +574,7 @@ lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (Lo
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
 `1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
 Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M` and
-moves the point at which the Fourier coefficient `H.centreCoeff T` of its lift is taken from
+moves the point at which the Fourier coefficient `H.centerCoeff T` of its lift is taken from
 `ν⁻¹ x` to `x`. -/
 lemma centreCoeff_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [DecidableEq p] [Fintype n₀]
     [DecidableEq n₀] {s₀ : n₀ → ℤˣ} {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
@@ -587,13 +585,13 @@ lemma centreCoeff_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [D
     (hkc : k * c = 0) (x : G E r) :
     let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ := Ψ (y +
       (adeleMatrix x⁻¹ * c).map (componentsAt 𝔠) * ((k * adeleMatrix x).map (componentsAt 𝔠) * y))
-    Ψ' ∈ M ∧ H.centreCoeff T (𝒟 Ψ') x = H.centreCoeff T (𝒟 Ψ) (ν⁻¹ * x) :=
-  (h𝒟.apply_shear hΨ hν hkc x).imp_right fun h_shift ↦ by simp only [centreCoeff, h_shift]
+    Ψ' ∈ M ∧ H.centerCoeff T (𝒟 Ψ') x = H.centerCoeff T (𝒟 Ψ) (ν⁻¹ * x) :=
+  (h𝒟.apply_shear hΨ hν hkc x).imp_right fun h_shift ↦ by simp only [centerCoeff, h_shift]
 
 /-- Let `𝒟` be an equivariant lift on `M` (functions of `m × b` matrices over the completions at the
 ramified places `S` of `𝔠`) to functions on the unitary group of `X`, and let `H` split `X` over
 `X₀`. Fix `T` a `p × p` matrix over `E`. (a) At each point `x`, the `T`-th Fourier coefficient
-`Ψ ↦ H.centreCoeff T (𝒟 Ψ) x` along the centre of the radical of `H` is, on `M`, the restriction of
+`Ψ ↦ H.centerCoeff T (𝒟 Ψ) x` along the centre of the radical of `H` is, on `M`, the restriction of
 a linear functional `L`. Here `H.kAdelic` is the adelic frame of the isotropic subspace of `H` and
 `H.lCoord` its conjugate transpose times the form, a matrix of coordinates. (b) The shear of `Ψ` by
 `z` along this frame at `x` stays in `M` and multiplies `L Ψ` by `ψ_S (tr (T_S z))`, with `ψ_S` the
@@ -604,7 +602,7 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
     (T : Matrix p p E) (x : G E r) :
     ∃ L : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] ℂ, ∀ Ψ ∈ M,
       -- (a)
-      L Ψ = H.centreCoeff T (𝒟 Ψ) x ∧
+      L Ψ = H.centerCoeff T (𝒟 Ψ) x ∧
       -- (b)
       ∀ z : Matrix p p (LocProd 𝔠.ramifiedPlaces),
         let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ :=
@@ -614,21 +612,21 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
           (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠) * z).trace • L Ψ := by
   -- The coefficient is linear on M; extend it to a functional on all functions.
   let L₀ : M →ₗ[ℂ] ℂ :=
-    { toFun Ψ := H.centreCoeff T (𝒟 Ψ) x
+    { toFun Ψ := H.centerCoeff T (𝒟 Ψ) x
       map_add' Ψ Φ := by
         simpa using H.centreCoeff_add (h𝒟.isAutFunction Ψ.2) (h𝒟.isAutFunction Φ.2) T x
-      map_smul' := by simp [centreCoeff, ← quotMean_const_mul, mul_left_comm] }
+      map_smul' := by simp [centerCoeff, mul_left_comm] }
   obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
-  have hL Φ (hΦ : Φ ∈ M) : L Φ = H.centreCoeff T (𝒟 Φ) x := LinearMap.congr_fun hL₀ ⟨Φ, hΦ⟩
+  have hL Φ (hΦ : Φ ∈ M) : L Φ = H.centerCoeff T (𝒟 Φ) x := LinearMap.congr_fun hL₀ ⟨Φ, hΦ⟩
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩
   -- Lift z to an adelic matrix N. The shear by z is the one of `centreCoeff_shear` for the central
-  -- element `ν = H.radicalCentre (idemAdele S • N)`.
+  -- element `ν = H.radicalCenter (idemAdele S • N)`.
   obtain ⟨N, rfl⟩ : ∃ N : Matrix p p (𝔸 E), N.map (componentsAt 𝔠) = z :=
     ⟨z.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (z i j)⟩
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
-  have h_mat : (H.radicalCentre (e • N)).adeleMatrix = 1 +
+  have h_mat : (H.radicalCenter (e • N)).adeleMatrix = 1 +
       (e • (H.kAdelic * N * H.lCoord) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
-    rw [H.adeleMatrix_radicalCentre]
+    rw [H.adeleMatrix_radicalCenter]
     simp [Matrix.mul_sub, Matrix.sub_mul]
   obtain ⟨h_mem, h_cf⟩ := h𝒟.centreCoeff_shear H T hΨ h_mat (by simp [← Matrix.mul_assoc]) x
   -- The coefficient at `ν⁻¹ * x` is `ψ (tr (T * idemAdele S • N))` times the coefficient at `x`.
@@ -636,13 +634,12 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
     mul_inv_cancel_left] at h_cf
   -- The character at S is `ψf` twisted by the finite part of `invDifferentIdele E`, which cancels
   -- `(invDifferentIdele E)⁻¹`.
-  have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.1 • T.map toAdele * N).map
+  have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele * N).map
       (componentsAt 𝔠)).trace = stdAddChar E (T.map toAdele * e • N).trace := by
-    have h_δ : algebraMap E (𝔸f E) WeilData.j * WeilData.α.val * star WeilData.α.val =
-        (invDifferentIdele E).1.2 := rfl
-    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply,
-      stdLattice.selfDualAddChar_apply, h_δ, mul_left_comm, RingHom.coe_snd, ← Prod.snd_mul]
-    simp [stdAddChar, e]
+    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply]
+    simpa [e, mul_smul, smul_mul, trace_smul, smul_eq_mul, mul_assoc] using
+      (stdAddChar_idemAdele_mul (𝔠.ramifiedPlaces : Set (FinPlace E))
+        ((invDifferentIdele E)⁻¹.val • T.map toAdele * N).trace).symm
   simp only [← Matrix.map_mul, Matrix.mul_assoc x⁻¹.adeleMatrix]
   exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, h_cf, h_char, smul_eq_mul]⟩
 

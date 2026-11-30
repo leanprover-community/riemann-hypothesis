@@ -1,7 +1,10 @@
-import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
-import Lib.ClassField.GreenbergWiles.SelmerLevels
+module
+
+public import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
+public import Lib.ClassField.GreenbergWiles.SelmerLevels
+public import New.Congruences.Selmer.AuxiliaryPrimes
+import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
-import New.Congruences.Selmer.AuxiliaryPrimes
 
 /-!
 # Selmer data, tied Selmer groups and classes as functions
@@ -11,6 +14,8 @@ A lattice `T` is given by matrices `ρ g` over `O`, and `W = (O / a) ^ n` is its
 with `ζ_* ^ 2 - 1` a unit. A class in `H¹(E, W)` is identified with its cocycle that vanishes at
 `γ_*`.
 
+* `New.Selmer.finite_selmerModule`: for finite `S` and `ρ` locally constant modulo `ℓ ^ M`, the
+  Selmer module with coefficients in a finite `O / a`, `a ∣ ℓ ^ M`, is finite.
 * `New.Selmer.SelmerDatum`: a lattice with modules `Z_w` of local cocycles above `ℓ`;
   `New.Selmer.SelmerDatum.β` is the sum of a global term and local terms.
 * `New.Selmer.SelmerDatum.localRelations`,
@@ -39,9 +44,43 @@ Known result: Sah's lemma, by which cocycles vanishing at an element that acts b
 See `New.Congruences.Selmer.Descent` for related work.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.Selmer
+
+section Finite
+
+open Module Matrix.Module
+
+variable {E n O : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n] [CommRing O]
+  {ℓ M : ℕ} {ρ : Gal(Ω/E) →* Matrix n n O} {S : Set (FinPlace E)}
+
+/-- Let `E` be a number field embedded in the algebraic closure `Ω` of `ℚ`, let `ρ` be a
+representation of `Gal(Ω/E)` by matrices over `O` that is locally constant modulo `ℓ ^ M`, and let
+`S` be a finite set of primes of `E`. Let `a ∣ ℓ ^ M` with `QuotSpan a = O / a` finite, and let `L`
+be a set of relations `∑ γ, f γ • c γ = 0` on functions `c`. Then the Selmer module of `ρ` with
+coefficients in `O / a` is finite. -/
+theorem finite_selmerModule {a : O} [Finite (QuotSpan a)] (ha : a ∣ ℓ ^ M)
+    (hρ : IsLocallyConstant (reduceModPow ℓ M ρ)) (hS : S.Finite)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) : Finite (selmerModule ρ S L (QuotSpan a)) := by
+  let : TopologicalSpace (QuotSpan a) := ⊥
+  have : DiscreteTopology (QuotSpan a) := ⟨rfl⟩
+  -- The ring `O / ℓ ^ M` acts on `O / a`, so `ρ` acts through its reduction, hence continuously.
+  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
+    Module.IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+  have h_cont (b : n → QuotSpan a) : IsLocallyConstant fun g : Gal(Ω/E) ↦ ρ g • b :=
+    hρ.comp fun m : Matrix n n (QuotSpan (ℓ ^ M : O)) ↦ m • b
+  let V : DiscreteModule O Gal(Ω/E) := .of (actionRep O (n → QuotSpan a) ρ)
+    (continuous_prod_of_discrete_right.2 fun b ↦ (h_cont b).continuous)
+  -- The Selmer module lies in the finite set of cocycles in `V` unramified outside `S`.
+  change (selmerModule ρ S L (QuotSpan a) : Set (Gal(Ω/E) → n → QuotSpan a)).Finite
+  refine (finite_cocycles_unramified_outside V hS).subset fun z hz ↦ ?_
+  obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
+  exact ⟨⟨h_const.continuous, h_cocycle⟩, fun v hv A hA g hg ↦ h_unr g ⟨v, hv, A, hA, hg⟩⟩
+
+end Finite
 
 section Data
 
@@ -67,7 +106,7 @@ def conjDualHom (a : O) :
     η (ρ g • u) m = η u ((cyclotomicCharIn O Ω ℓ (conjGal g) : O) • ρ (conjGal g)⁻¹ • m)}
   zero_mem' _ _ _ := rfl
   add_mem' {η η'} hη hη' g u m := by
-    show η (ρ g • u) m + η' (ρ g • u) m = η u _ + η' u _
+    change η (ρ g • u) m + η' (ρ g • u) m = η u _ + η' u _
     rw [hη g u m, hη' g u m]
   smul_mem' t η hη g u m := by simpa [smul_comm t] using hη g u (t • m)
 
@@ -119,12 +158,12 @@ structure SelmerDatum (S₀ : Finset (FinPlace E)) (g₀ : Gal(Ω/E)) (O : Type)
   /-- `T` is unramified outside `S`. -/
   unramified : ∀ g ∈ inertiaAbove placesᶜ, ρ g = 1
   /-- The module `Z_w` of maps from the decomposition group at `w ∣ ℓ` to `T`. -/
-  Z (w : placesDividing E ℓ) : Submodule O (decompGroup Gal(Ω/E) (placeOver w.1) → n → O)
+  Z (w : placesDividing E ℓ) : Submodule O (decompGroup Gal(Ω/E) (placeOver w.val) → n → O)
   /-- `Z_w` is finitely generated. -/
   finite_Z (w : placesDividing E ℓ) : Module.Finite O (Z w)
   /-- `Z_w` contains the coboundaries. -/
   coboundary_mem_Z (w : placesDividing E ℓ) (b : n → O) :
-    (fun g : decompGroup Gal(Ω/E) (placeOver w.1) ↦ ρ g • b - b) ∈ Z w
+    (fun g : decompGroup Gal(Ω/E) (placeOver w.val) ↦ ρ g • b - b) ∈ Z w
   /-- `T / ϖ` is absolutely irreducible, in Burnside's form: the matrices `ρ g` span all
   matrices. -/
   span_range_eq_top : Submodule.span O (Set.range ρ) = ⊤
@@ -193,7 +232,7 @@ decomposition group obeys all the relations that the members of `Z_w = T.Z w` ob
 lemma mem_obeying_localRelations_iff {B : Type} [AddCommGroup B] [Module O B]
     {c : Gal(Ω/E) → n → B} :
     c ∈ obeying T.localRelations B ↔ ∀ w : placesDividing E ℓ,
-      (fun g : decompGroup Gal(Ω/E) (placeOver w.1) ↦ c g) ∈ obeying (relationsOn (T.Z w)) B := by
+      (fun g : decompGroup Gal(Ω/E) (placeOver w.val) ↦ c g) ∈ obeying (relationsOn (T.Z w)) B := by
   -- A relation pushed forward by `Finsupp.mapDomain` is evaluated on the restriction of `c`.
   simp [localRelations, obeying, forall_comm (α := _ →₀ _), Function.comp_def]
 
@@ -206,7 +245,7 @@ lemma coboundary_mem_obeying_localRelations (a : O) (b : n → QuotSpan a) :
   refine T.mem_obeying_localRelations_iff.2 fun w ↦ ?_
   have h_lift (k : n) : ∃ c : O, Ideal.Quotient.mk _ c = b k := Ideal.Quotient.mk_surjective _
   choose c hc using h_lift
-  have h_red (g : decompGroup Gal(Ω/E) (placeOver w.1)) :
+  have h_red (g : decompGroup Gal(Ω/E) (placeOver w.val)) :
       T.ρ g • b - b = fun k : n ↦ (Ideal.span {a}).mkQ ((T.ρ g • c - c) k) := by
     ext k
     simp [Matrix.Module.smul_apply, hc, Algebra.smul_def]
@@ -216,7 +255,7 @@ lemma coboundary_mem_obeying_localRelations (a : O) (b : n → QuotSpan a) :
 `w` of the cocycles for `T.ρ` with values in `(O / a) ^ n` that obey the local conditions
 `T.localRelations` form a module of length at most `rk (T.Z w) · len (O / a)`. -/
 lemma length_localCocycles_le_finrank_mul (a : O) (w : placesDividing E ℓ) :
-    length O (localCocycles T.ρ T.localRelations (placeOver w.1) (QuotSpan a)) ≤
+    length O (localCocycles T.ρ T.localRelations (placeOver w.val) (QuotSpan a)) ≤
       finrank O (T.Z w) * length O (QuotSpan a) := by
   have : Module.Finite O (T.Z w) := T.finite_Z w
   have : Nonempty n := T.nonempty
@@ -418,22 +457,16 @@ lemma eq_top_of_stable_of_isUnit {O n : Type} [CommRing O] [Fintype n] [Decidabl
     {s : Set (Matrix n n O)} (hs : Submodule.span O s = ⊤) {X : Submodule O (n → QuotSpan a)}
     (h_stable : ∀ B ∈ s, ∀ u ∈ X, B • u ∈ X) {u : n → QuotSpan a} (hu : u ∈ X) {j : n}
     (hu_unit : IsUnit (u j)) : X = ⊤ := by
-  have h_all (B : Matrix n n O) : B • u ∈ X := by
-    induction Submodule.eq_top_iff'.1 hs B using Submodule.span_induction with
-    | mem B hB => exact h_stable B hB u hu
-    | zero => simp
-    | add B C _ _ hB hC => simpa only [add_smul] using X.add_mem hB hC
-    | smul t B _ hB => simpa only [smul_assoc] using X.smul_mem t hB
-  -- The matrix whose only nonzero column, the `j`-th, lifts `m / u j` takes `u` to `m`.
   refine Submodule.eq_top_iff'.2 fun m ↦ ?_
-  obtain ⟨w, hw⟩ : ∃ w : QuotSpan a, w * u j = 1 := hu_unit.exists_left_inv
-  have h_lift (k : n) : ∃ c : O, Ideal.Quotient.mk _ c = m k * w := Ideal.Quotient.mk_surjective _
-  choose c hc using h_lift
-  have h_eq : (Matrix.of fun k k' ↦ if k' = j then c k else 0) • u = m := by
-    ext k
-    simp [Matrix.Module.smul_apply, ite_smul, Algebra.smul_def (c k), hc, mul_assoc, hw]
-  rw [← h_eq]
-  exact h_all _
+  obtain ⟨w, hw⟩ := hu_unit.exists_left_inv
+  choose c hc using fun k ↦ Ideal.Quotient.mk_surjective (m k * w)
+  -- The matrix whose only nonzero column, the `j`-th, lifts `m / u j` takes `u` to `m`.
+  convert Submodule.span_induction (p := fun B _ ↦ B • u ∈ X) (fun B hB ↦ h_stable B hB u hu)
+    (by simp) (fun _ _ _ _ hB hC ↦ by simpa only [add_smul] using X.add_mem hB hC)
+    (fun t _ _ hB ↦ by simpa only [smul_assoc] using X.smul_mem t hB)
+    (Submodule.eq_top_iff'.1 hs (Matrix.of fun k k' ↦ if k' = j then c k else 0))
+  ext k
+  simp [Matrix.Module.smul_apply, ite_smul, Algebra.smul_def (c k), hc, mul_assoc, hw]
 
 namespace SelmerDatum
 
@@ -506,7 +539,7 @@ lemma ρ_eq_one_of_mem_sahGroup {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) : T.ρ h
   refine T.sahGroup_le (fun g ↦ ?_) (fun g ↦ ?_) hh <;>
     rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_commute]
   · exact h_comm T.ρ_γ g
-  · simpa using (h_comm T.ρ_conjGal_γ_inv g).inv_right
+  · exact (h_comm T.ρ_conjGal_γ_inv g).inv_right
 
 /-- Let `R` contain the places of `T.places` prime to `ℓ` and their conjugates. Then `T.sahGroup`,
 the group generated by the commutators with `γ_*` and with its complex conjugate
@@ -534,14 +567,6 @@ variable {B : Type} [AddCommGroup B] [Module O B]
 lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) {B : Type} [AddCommGroup B]
     [Module O B] : Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
-
-/-- Let `z` be a cocycle with values in `B ^ n` for the action `T.ρ`. If `h` acts trivially, then
-`z (g h g⁻¹) = g z(h)`. -/
-lemma cocycle_conj_of_fixed {z : Gal(Ω/E) → n → B}
-    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (g : Gal(Ω/E)) {h : Gal(Ω/E)}
-    (hh : ∀ b : n → B, T.ρ h • b = b) : z (g * h * g⁻¹) = T.ρ g • z h := by
-  have h_inv : T.ρ g • z g⁻¹ = -z g := by simp [cocycle_apply_inv hz, ← mul_smul, ← map_mul]
-  simp [hz, mul_smul, hh, h_inv]
 
 /-- Sah's identity `z [g, γ_*] = (1 - ζ_*) z(g)` for a cocycle `z` that vanishes at `γ_* = T.γ`,
 which acts by the scalar `ζ_* = T.ζ`. -/
@@ -605,8 +630,8 @@ lemma span_image_sahGroup_eq_top {T : SelmerDatum ℓ S₀ g₀ O n} {a : O}
   have h_stable (g : Gal(Ω/E)) : ∀ u ∈ X, T.ρ g • u ∈ X := by
     refine fun _ ↦ smul_mem_span_of_forall_smul_mem (T.ρ g) ?_
     rintro _ ⟨h, hh, rfl⟩
-    rw [← cocycle_conj_of_fixed hz g (by simp [ρ_eq_one_of_mem_sahGroup hh])]
-    exact h_mem (Normal.conj_mem inferInstance h hh g)
+    rw [← cocycle_conj_eq_smul hz (γ := g) (g := h) (by simp [ρ_eq_one_of_mem_sahGroup hh])]
+    exact h_mem (Normal.conj_mem h hh g)
   -- It contains a vector with a unit coordinate.
   obtain ⟨h, hh, j, h_unit⟩ := exists_mem_sahGroup_isUnit_apply hz hγ hz_unit
   exact eq_top_of_stable_of_isUnit T.span_range_eq_top (Set.forall_mem_range.2 h_stable)
@@ -645,26 +670,34 @@ lemma span_range_smul_single_eq_top {G : Type} [Monoid G] {ρ : G →* Matrix n 
   exact eq_top_of_stable_of_isUnit hρ (Set.forall_mem_range.2 h_stable)
     (subset_span ⟨1, by simp⟩ : Pi.single i 1 ∈ X) (j := i) (by simp)
 
-/-- Let `O` be the integer ring of a finite extension of `ℚ_ℓ`, and let `X` be a finite `O`-module.
-The `ε`-torsion of its character module `CharacterModule X` (the dual `Hom(X, ℚ/ℤ)`) has length at
-most that of the `ε`-torsion of `X`. -/
-lemma length_torsionBy_characterModule_le {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {X : Type}
+/-- Over a ring of `ℓ`-adic integers, the `ε`-torsion of a finite module and the
+`ε`-torsion of its character module have equal length. The latter is the dual of `X / ε X`. -/
+lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {X : Type}
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
-    length O (torsionBy O (CharacterModule X) ε) ≤ length O (torsionBy O X ε) := by
-  -- A character killed by `ε` is a character of `X / ε X`, which has as many elements as `X[ε]`.
+    length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  have h_range : torsionBy O (CharacterModule X) ε ≤ map (CharacterModule.dual δ.range.mkQ) ⊤ := by
-    intro χ hχ
-    have h_vanish : δ.range.toAddSubgroup ≤ AddMonoidHom.ker χ := by
-      rintro _ ⟨m, rfl⟩
-      exact (DFunLike.congr_fun ((mem_torsionBy_iff ε χ).1 hχ) m : χ (ε • m) = 0)
-    -- The lift of `χ`, composed with the quotient map, is `χ`.
-    exact ⟨QuotientAddGroup.lift δ.range.toAddSubgroup χ h_vanish, mem_top, by ext; rfl⟩
+  let pullback := CharacterModule.dual δ.range.mkQ
+  -- Pullback identifies the characters of `X / ε X` with those that vanish on `ε X`.
+  have h_range : torsionBy O (CharacterModule X) ε = LinearMap.range pullback := by
+    ext χ
+    constructor
+    · intro hχ
+      have h_vanish : δ.range.toAddSubgroup ≤ AddMonoidHom.ker χ := by
+        rintro _ ⟨m, rfl⟩
+        exact (DFunLike.congr_fun ((mem_torsionBy_iff ε χ).1 hχ) m : χ (ε • m) = 0)
+      exact ⟨QuotientAddGroup.lift δ.range.toAddSubgroup χ h_vanish, by ext; rfl⟩
+    · rintro ⟨χ, rfl⟩
+      refine (mem_torsionBy_iff ε _).2 (DFunLike.ext _ _ fun x ↦ ?_)
+      change χ ((δ.range.mkQ.comp δ) x) = 0
+      rw [LinearMap.range_mkQ_comp, LinearMap.zero_apply, map_zero]
+  have h_injective : Function.Injective pullback :=
+    CharacterModule.dual_injective_of_surjective _ δ.range.mkQ_surjective
+  -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
   have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
-  have h_card : Nat.card (CharacterModule (X ⧸ δ.range)) = Nat.card (torsionBy O X ε) :=
-    (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
-  grw [length_le_of_le_map _ _ h_range, length_top]
-  exact length_le_of_card_dvd_or_le ℓ (.inl h_card.dvd)
+  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
+    rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
+    exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
+  exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]
   [EmbeddedNumberField E] [NumberField.IsCMField E] {ρ : Gal(Ω/E) →* Matrix n n O}
@@ -700,15 +733,14 @@ lemma congruenceTerm_le [Nonempty n] (hρ : span O (Set.range ρ) = ⊤) {g : Ga
   have h_maps : ∀ η ∈ conjDualHom ℓ ρ a, ev η ∈ torsionBy O _ Δ := fun η hη ↦
     (mem_torsionBy_iff Δ (ev η)).2 (smul_apply_eq_zero_of_mem_conjDualHom hα hα' hη e)
   -- A `G`-map that vanishes at `e` vanishes on the translates of `e`, which span `n → QuotSpan a`.
-  have h_inj : ∀ η ∈ conjDualHom ℓ ρ a, ev η = 0 → η = 0 := by
-    intro η hη (h_e : η e = 0)
+  have h_inj : Function.Injective (ev.restrict h_maps) := by
+    refine (injective_iff_map_eq_zero _).mpr fun ⟨η, hη⟩ h_e ↦ Subtype.ext ?_
     refine LinearMap.ext_on_range (span_range_smul_single_eq_top hρ a i) fun k ↦ ?_
     ext m
-    exact (hη k e m).trans (by rw [h_e]; rfl)
-  calc _ ≤ length O (torsionBy O (CharacterModule (n → QuotSpan a)) Δ) := by
-        rw [← relLength_bot, ← relLength_bot]
-        exact relLength_le_of_mapsTo ev h_maps h_inj
-    _ ≤ length O (torsionBy O (n → QuotSpan a) Δ) := length_torsionBy_characterModule_le (ℓ := ℓ) Δ
+    exact (hη k e m).trans (by rw [show η e = 0 from congrArg Subtype.val h_e]; rfl)
+  calc _ ≤ length O (torsionBy O (CharacterModule (n → QuotSpan a)) Δ) :=
+        length_le_of_injective (ev.restrict h_maps) h_inj
+    _ = length O (torsionBy O (n → QuotSpan a) Δ) := length_torsionBy_characterModule_eq (ℓ := ℓ) Δ
     _ ≤ Fintype.card n * addVal O Δ := length_torsionBy_pi_quot_le a Δ
 
 end Global

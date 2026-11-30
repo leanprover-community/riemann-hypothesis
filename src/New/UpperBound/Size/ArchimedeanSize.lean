@@ -1,8 +1,15 @@
-import New.Reduction.PrimeSums
-import New.Spanning.Unfolding.FillingAdmissible
+module
+
+import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
+public import New.Reduction.PrimeSums
+public import New.Spanning.Unfolding.FillingAdmissible
+public import New.UpperBound.Objects.RowChain
+public import New.UpperBound.Size.Estimates
+import Lib.General.LinearAlgebra.MatrixNormBounds
+import New.Reduction.Data.Sizes
 import New.UpperBound.Divisibility.ChainDatumExpansion
-import New.UpperBound.Objects.RowChain
-import New.UpperBound.Size.Estimates
+import New.UpperBound.Divisibility.ChainValuation
 
 /-!
 # Archimedean size of the composite lift, and passage to target forms by the good projection
@@ -44,6 +51,8 @@ on lattice classes: Gross, Algebraic modular forms, 1999; Greenberg–Voight, La
 algebraic modular forms on classical groups, 2014.
 -/
 
+@[expose] public section
+
 /-!
 ## Archimedean size bound for the composite of theta lifts on source forms
 
@@ -60,7 +69,7 @@ open Finset Real
 
 namespace New.Data
 
-open Parameters Stirling
+open Parameters
 
 /-! ### The level compensates the excess -/
 
@@ -75,14 +84,7 @@ lemma jetSize_sub_mainPrimeSum_le {P : Parameters} (D : Data P) :
     D.jetSize D.a - D.mainPrimeSum ≤
       D.a * ((∑ τ : D.Φ, log (D.weight τ)) / D.f + log (D.M * D.rootDisc / (2 * Real.pi))) +
         (1 + log D.a / 2) := by
-  have stirling : log D.a.factorial ≤ D.a * log D.a - D.a + (1 + log D.a / 2) := by
-    have ha : 1 ≤ D.a := D.nat_le_of_hasLogBound
-    have h_seq : log D.a.factorial ≤
-        1 - log 2 / 2 + D.a * (log D.a - 1) + 2⁻¹ * (log 2 + log D.a) := by
-      -- The logarithm of the Stirling sequence is antitone, so it is at most its value at `1`.
-      simpa [log_stirlingSeq_formula, log_div, log_mul, log_sqrt, (HasLogBound.pos D).ne', ha]
-        using log_stirlingSeq'_antitone D.a.pred.zero_le
-    linarith
+  have stirling := Real.log_factorial_le D.a
   -- We have `log Ω = -1 - c₁ + log (2π / rd_E)`, with `c₁` the real part of `logDerivMean P.d 1 1`.
   have period : log (D.M / P.bigOmega D.towerExp) =
       1 + (logDerivMean P.d 1 1).re + log (D.M * D.rootDisc / (2 * Real.pi)) := by
@@ -108,10 +110,10 @@ lemma mul_jetSize_sub_mainPrimeSum_sub_le {P : Parameters} (D : Data P) :
   set G : ℝ := log (D.M * D.rootDisc / (2 * Real.pi))
   -- The lower end of the window for `log N`.
   have level : D.m * (w + G) - (G + 15 / 2 * D.logB) ≤ log D.N := by
-    grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget]
+    grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget, New.Parameters.logLevelMin]
     linarith
   have h_stirling : D.m * (1 + log D.a / 2) ≤ D.a * D.logB := D.le_of_hasLogBound
-  have h_size : G ≤ 23 * D.logB := le_of_abs_le D.abs_log_M_mul_rootDisc_le
+  have h_size : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
   calc D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N
       ≤ D.m * (D.a * (w + G) + (1 + log D.a / 2)) -
@@ -243,7 +245,10 @@ lemma sqrt_weylNormSq_jetMap_le {P : Parameters} (D : Data P) (σ : ℂ ≃+* �
     grw [D.diagramWeight_le_rowMainLength_add_rowSlack hj, D.rowMainLength_add_rowSlack_le]
     simp only [n, sum_const, card_univ, card_range, nsmul_eq_mul]
     push_cast
-    exact D.le_of_hasLogBound
+    refine D.le_of_hasLogBound (h_exp := ?_)
+    clear_aux_decl
+    clear * - D
+    scale_grind D
   have h_kernel : √(weylNormSq (σ ∘ (D.liftKernel TameChar.one j).jetMap
       ((D.liftKernel TameChar.one j).ω (g, g') (D.translateDatum t j)) ξ)) ≤
       exp (const + (count + (lengths + D.rowSizeSum j) / 2)) * √(weylNormSq (σ ∘ ξ)) := by
@@ -301,7 +306,7 @@ lemma sum_rowSizeSum_le {P : Parameters} (D : Data P) :
     grw [D.jetSize_le_add (D.diagramWeight_le_rowMainLength_add_rowSlack hj τ i),
       D.rowMainLength_add_rowSlack_le τ i, h_box]
   have h_first : ∑ τ : D.Φ, D.jetSize (D.columnCount τ 1) = #D.aPlaces * D.jetSize D.a := by
-    simp [columnCount, apply_ite D.jetSize, D.jetSize_zero]
+    simp [columnCount, apply_ite D.jetSize, D.jetSize_zero, Finset.univ_inter]
   let main : ℝ :=
     ∑ τ : D.Φ, D.jetSize (D.columnCount τ 1) + (D.k - 1) * ∑ τ : D.Φ, D.jetSize (D.weight τ)
   let slack : ℝ := D.f * (25 * D.logB * (D.natB + D.offWeight + D.n D.m * D.halfGap ^ 2))
@@ -340,9 +345,20 @@ lemma chainSize_sub_le {P : Parameters} (D : Data P) :
       D.mainAmount - D.m * D.totalRemainder + 2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p +
         32 * (D.f * D.a * D.logB) := by
   rw [mainAmount_sub_add_two_mul_sum_gain, chainSize]
-  linarith [D.card_aPlaces_mul_excess_le]
+  linarith only [D.card_aPlaces_mul_excess_le]
 
 /-! ### The terms and the restriction -/
+
+/-- The number of tuples of standard classes at the levels of a chain is at most
+`exp (D.x ^ 30) ^ D.m`: each lift has at most `exp (D.x ^ 30)` standard classes. -/
+private lemma card_chainStdClasses_le {P : Parameters} (D : Data P) :
+    (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) ^ D.m := by
+  have h_classes (j : Fin D.m) :
+      (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
+    rw [← Nat.card_eq_fintype_card]
+    exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
+      (by grw [card_X, D.n_mono j.isLt.le])
+  grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
 
 /-- Let `X_j`, `Y_m` be the hermitian spaces over the CM field `E = D.E` of the chain of `m = D.m`
 theta lifts; `Gf` denotes finite adelic points of their unitary groups and `D.FormX j` the forms on
@@ -376,14 +392,7 @@ lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Transl
     apply_kernelProduct_le_prod_mul _ (fun j _ ↦ size j) (fun _ ↦ exp_nonneg _)
       (fun _ ↦ D.sqrt_weylNormSq_jetMap_le σ t) (fun g ↦ sqrt_le_sqrt (hB g)) p
   have h_coeff : ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ ≤ exp (D.x ^ 60) := hΨ.sum_norm_le rfl σ
-  have h_count : (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤
-      exp (D.x ^ 30) ^ D.m := by
-    have h_classes (j : Fin D.m) :
-        (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
-      rw [← Nat.card_eq_fintype_card]
-      exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
-        (by grw [card_X, D.n_mono j.isLt.le])
-    grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+  have h_count := D.card_chainStdClasses_le
   -- The value of the chain at `diag (y, 1)` is a sum over classes and translations.
   have h_chain :
       size D.m (ψ.val (D.borderU y)) ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R) := by
@@ -403,7 +412,7 @@ lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Transl
       2 * (D.m * exp (30 * D.logX) + exp (60 * D.logX) + D.m * exp (50 * D.logX)) +
       32 * (D.f * D.a * D.logB) ≤ D.errorUnit / 2 :=
     D.le_of_hasLogBound
-  have hx (k : ℕ) : D.x ^ k = exp (k * D.logX) := (exp_nat_mul _ _).symm
+  have hx (k : ℕ) : D.x ^ k = exp (k * D.logX) := (exp_natCast_mul _ _).symm
   calc weylNormSq (σ ∘ (restrictedChain TameChar.one Ψ φ).val y)
     _ ≤ exp (D.x ^ 70 - (∑ τ : D.Φ, D.branchExponent τ : ℝ) * log D.N) *
         size D.m (ψ.val (D.borderU y)) ^ 2 := by
@@ -415,7 +424,7 @@ lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Transl
     _ = exp (D.x ^ 70 - (#D.aPlaces * D.a - D.f * (D.m * D.halfGap)) * log D.N +
         2 * (D.m * D.x ^ 30 + (D.x ^ 60 +
           (D.m * D.x ^ 50 + (∑ j ∈ range D.m, D.rowSizeSum j) / 2 + B / 2)))) := by
-      simp [R, ← exp_nat_mul, ← exp_sum, sum_add_distrib, ← sum_div, ← exp_half, ← exp_add]
+      simp [R, ← exp_natCast_mul, ← exp_sum, sum_add_distrib, ← sum_div, ← exp_half, ← exp_add]
     _ ≤ exp (B + (D.mainAmount - D.m * D.totalRemainder +
         2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p + D.errorUnit)) := by
       refine exp_le_exp.2 ?_
@@ -484,8 +493,8 @@ lemma lowerChain_goodProjTranslate_apply {P : Parameters} {D : Data P} (ϑ : D.T
         (g * firstBlockLift ϑ (t * s)) := by
   -- Expand the action of `e₀` as a sum over `𝖦`; the lift turns the action of `t * s` into right
   -- translation by `firstBlockLift ϑ (t * s)` (`lowerChain_principalRep`).
-  simp [asAlgebraHom_eq_sum, ← Module.End.mul_apply, ← map_mul, lowerChain_principalRep, smul_sum,
-    mul_smul]
+  simp [Representation.asAlgebraHom_eq_sum, ← mul_apply_eq_comp, ← map_mul, lowerChain_principalRep,
+    smul_sum, mul_smul]
 
 /-- Passage to the good part keeps integrality. Let `j : ℂ → ℂ_l` be a ring homomorphism; a form is
 integral at `j` if each value `φ(g)`, mapped by `j` and moved by `g⁻¹`, has coordinates of `l`-adic
@@ -512,7 +521,7 @@ lemma goodProjTranslate_mem_integralForms {P : Parameters} {D : Data P} {l : ℕ
   have h_int : IsIntegral ℤ (Nat.card D.chosenGL * D.e₀.coeff t) :=
     D.isCentralProj_e₀.isChar_card_mul_coeff.isIntegral _
   rw [weylGauge_smul, ← weylGauge_mul_of_mem_integralAbove
-    (hk := stdLevel_le_localLevel (firstBlockLift ϑ (t * s)).2)]
+    (hk := stdLevel_le_localLevel (firstBlockLift ϑ (t * s)).property)]
   exact (mul_le_of_le_one_left (norm_nonneg _) (norm_le_one_of_isIntegral _ h_int)).trans
     (h_integral _)
 

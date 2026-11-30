@@ -1,6 +1,20 @@
-import Lib.Adelic.Unitary.Defs
-import Lib.GLn.SchurModule.TensorModel
-import Lib.Shimura.ComplexTheta.AppellHumbertData
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.CStarAlgebra.Exponential
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TotallySplit
+public import Lib.GLn.SchurModule.TensorModel
+import Lib.GLn.SchurModule.SchurMatrix
+import Lib.General.Analysis.HolomorphicIntegrals
+import Lib.General.Groups.CongruenceSubgroups
 
 /-!
 # The Weyl kernel and its Gram matrix: the hook number bound, positivity, Schur's lemma
@@ -37,6 +51,8 @@ Notions from other files:
 Known; see `Lib.GLn.SchurModule.SchurNorm` and `Lib.GLn.Dual` for sources.
 -/
 
+@[expose] public section
+
 /-!
 ## Positivity and a bound for the hook number
 
@@ -65,9 +81,12 @@ lemma hookNumber_pos : 0 < hookNumber κ N := by
     MvPolynomial.ext _ _ fun d ↦ by simp
   simpa only [hookNumber, h_star] using fockPairing_star_self_pos h_ne
 
+/-- The hook number `hookNumber κ N` is nonzero. -/
 @[simp]
 lemma hookNumber_ne_zero : hookNumber κ N ≠ 0 := hookNumber_pos.ne'
 
+/-- The product of the factorials `(a i)!` over a finite set `s` is at most the factorial of the
+sum of the `a i`. -/
 lemma prod_factorial_le_factorial_sum {ι : Type} (s : Finset ι) (a : ι → ℕ) :
     ∏ i ∈ s, (a i)! ≤ (∑ i ∈ s, a i)! :=
   le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum s a)
@@ -107,7 +126,7 @@ lemma fockPairing_tableauPoly_le {n : Φ → Type} (T : ∀ τ : Φ, Tableau (n 
   have h_card : Fintype.card S ≤ d ! := by
     -- the product over all columns of (height)! is at most the factorial of the sum of the heights
     let height : (Σ (τ : Φ) (h : Fin (N τ)), Fin (κ τ h)) → ℕ := fun ⟨_, h, _⟩ ↦ h
-    simpa [S, d, height, Fintype.card_perm, Fintype.prod_sigma, Fintype.sum_sigma] using
+    simpa [S, height, Fintype.card_perm, Fintype.prod_sigma, Fintype.sum_sigma] using
       prod_factorial_le_factorial_sum univ height
   have h_d_le : d ≤ L := by simpa only [d, sum_range, mul_comm] using h_degree
   rw [h_expand]
@@ -217,8 +236,10 @@ section
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)]
 
+/-- Mapping the coefficients of the kernel `weylKernel n κ y` along a ring homomorphism `φ` gives
+the kernel at the array `φ ∘ y`. -/
 lemma map_weylKernel : MvPolynomial.map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y) := by
-  simp [weylKernel, rowSubst, map_bind₁, ← C_mul']
+  simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul']
 
 /-- `f(yᵀ x)` as a polynomial in `x`: the product of the leading minors of `yᵀ x`. -/
 lemma rowSubst_highestPoly :
@@ -240,7 +261,7 @@ lemma weylKernel_symm :
 
 end
 
-omit [∀ τ : Φ, DecidableEq (n τ)] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- Multiplying `y` on the right by the upper triangular part of `b` scales the kernel `K(·, y)`
 by `∏ b(τ, i, i) ^ λ(τ, i)`, with `λ = New.diagramWeight (rankAt n) κ`. -/
 lemma weylKernel_borelMul (b : Φ × ℕ × ℕ → R) :
@@ -260,6 +281,7 @@ lemma weylKernel_borelMul (b : Φ × ℕ × ℕ → R) :
   simp only [MvPolynomial.aeval_eq_eval, h_C_borelMul] at h_semi
   simpa [K, ← C_mul', map_finsuppProd, weylKernel_symm (R := R), comp_def] using h_semi
 
+omit [(τ : Φ) → DecidableEq (n τ)] in
 /-- For a vector ξ of the Weyl module over a commutative ring `R` and an array `y` over `R`, the
 value at `y` of the polynomial `toPoly n κ ξ = Σ_i (Gξ)_i b_i` equals ev_yᵀ G ξ. Here the b_i are
 the basis products of minors `nablaBasis`, indexed by `WeylIndexFamily n κ`, and
@@ -269,6 +291,9 @@ coefficients of the generic kernel in the products b_i(x) b_j(y), mapped into `R
 lemma eval_toPoly : MvPolynomial.eval y (toPoly n κ ξ) = weylEval n κ y ⬝ᵥ weylGramOver *ᵥ ξ := by
   simp [toPoly, mul_comm, linearCombination_apply, dotProduct, weylEval]
 
+omit [(τ : Φ) → DecidableEq (n τ)] in
+/-- The combination of the basis minor products `b_i` with coefficients `weylGramOver *ᵥ ξ` is
+the polynomial `toPoly n κ ξ`. -/
 lemma nablaCombination_weylGramOver_mulVec :
     nablaCombination κ (weylGramOver *ᵥ ξ) = toPoly n κ ξ := rfl
 
@@ -280,7 +305,7 @@ noncomputable def blockScalar (τ : Φ) : Matrix (n' τ) (n' τ) R :=
 omit [DecidableEq Φ] in
 /-- The weight at `(τ, i)` is the weight at `(τ, i + 1)` plus `κ τ (i + 1)` when `i + 1 < N τ`:
 the columns of height `i + 1` are counted at `i` but not at `i + 1`. -/
-@[grind]
+@[grind =]
 lemma diagramWeight_eq_succ_add (τ : Φ) (i : ℕ) :
     diagramWeight N κ (τ, i) =
       diagramWeight N κ (τ, i + 1) + if i + 1 < N τ then κ τ (i + 1) else 0 := by
@@ -297,26 +322,23 @@ lemma rowSubst_weylKernel_permArray (hg_tri : ∀ τ : Φ, (g τ)ᵀ.BlockTriang
   -- Substituting `g` multiplies the array on the right by the triangular array `t` of the entries
   -- of `g` in the numbering `e`; by `weylKernel_borelMul` this scales the kernel by a monomial in
   -- the diagonal entries. In the product defining `t` the condition selects at most one factor.
-  set w : (Σ τ : Φ, n τ) × ℕ → R := permArray fun (τ : Φ) (i : n τ) ↦ (e τ i : ℕ)
-  let t (x : Φ × ℕ × ℕ) : R :=
-    ∏ τ : Φ, ∏ a : n τ, ∏ b : n τ, if x = (τ, (e τ a : ℕ), (e τ b : ℕ)) then g τ b a else 1
-  have h_sub : rowSubst g (weylKernel n κ w) = weylKernel n κ (borelMul fst t w) := by
-    have h_tri (τ : Φ) (a b : n τ) (hab : e τ a < e τ b) : g τ a b = 0 := hg_tri τ hab
-    rw [weylKernel, rowSubst_rowSubst, weylKernel]
+  let t x := ∏ τ, ∏ a, ∏ b, if x = (τ, (e τ a : ℕ), (e τ b : ℕ)) then g τ b a else 1
+  trans weylKernel n κ (borelMul fst t (permArray fun τ i ↦ (e τ i : ℕ)))
+  · rw [weylKernel, rowSubst_rowSubst, weylKernel]
     congr 2
     -- Entrywise, `borelMul` keeps only the entries on one side of the diagonal; the others vanish.
-    simpa +instances [t, w, funext_iff, ← ext_iff, (e _).surjective.forall, borelMul, permArray,
-      Fin.val_inj, ite_and, Matrix.mul_apply] using h_tri
-  have h_diag : ((diagramWeight (rankAt n) κ).prod fun p k ↦ t (p.1, p.2, p.2) ^ k) =
-      ∏ τ, ∏ a, g τ a a ^ diagramWeight (rankAt n) κ (τ, e τ a) := by
+    simpa +instances [t, funext_iff, ← ext_iff, (e _).surjective.forall, borelMul, permArray,
+      Fin.val_inj, ite_and, Matrix.mul_apply] using fun τ a b (hab : e τ a < e τ b) ↦ hg_tri τ hab
+  · rw [weylKernel_borelMul]
+    congr 1
     simp [t, ← prod_pow, Finsupp.prod_finsetProd_comm, ← and_assoc,
       ← Prod.ext_iff (y := (_, _)), ite_and, Fin.val_inj]
     -- Outside the support of the weight the exponent is zero.
-    exact prod_congr rfl fun τ _ ↦ prod_congr rfl fun a _ ↦
-      ite_eq_right_iff.2 fun h_zero ↦ by rw [h_zero, pow_zero]
-  rw [h_sub, weylKernel_borelMul, h_diag]
+    exact prod_congr rfl fun τ _ ↦ prod_congr rfl fun a _ ↦ ite_eq_right_iff.2 fun h ↦ by simp [h]
 
 omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- If `n' τ` is in bijection with `n τ ⊕ Unit` for every `τ`, then the cardinality `rankAt n' τ`
+is `rankAt n τ + 1`. -/
 lemma rankAt_eq_succ (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ n' τ) (τ : Φ) : rankAt n' τ = rankAt n τ + 1 := by
   simp [← card_congr (ι τ)]
 
@@ -364,13 +386,29 @@ lemma GL.weylGram_eq_submatrix {Ψ : Type} [Fintype Ψ] [DecidableEq Ψ] (κ : �
   -- `nablaCombination κ`. For `Φ` this gives the kernel at `y` (`toPoly_weylEval`); for `Ψ` the
   -- same after renaming the variables.
   let e : (Σ σ, n (p.symm σ)) × ℕ → (Σ τ, n τ) × ℕ := Prod.map p.symm.sigmaCongrLeft id
+  -- Renaming the variables by `e` sends each basis product for `Ψ` to the one for `Φ`.
+  have h_basis (i : WeylIndexFamily (fun σ ↦ n (p.symm σ)) fun σ ↦ κ (p.symm σ)) :
+      rename e (nablaBasis ℤ (fun σ ↦ n (p.symm σ)) (fun σ ↦ κ (p.symm σ)) i) =
+        nablaBasis ℤ n κ
+          ((p.piCongrLeft' fun τ ↦ BasisTableau (n τ) (rankAt n τ) (κ τ)).symm i) := by
+    simp [nablaBasis, tableauPoly, minor, e, AlgHom.map_det, Matrix.map, reindex_equiv p.symm]
   refine toLin'.injective (ext_weylEval 0 (fun y _ _ ↦ ?_) Set.infinite_univ)
   refine nablaCombination_injective ((toPoly_weylEval y).trans ?_)
-  simpa [toPoly, rowSubst, nablaBasis, e, weylKernel, highestPoly, reindex_equiv p.symm,
+  have h_eval (i : WeylIndexFamily (fun σ ↦ n (p.symm σ)) fun σ ↦ κ (p.symm σ)) :
+      eval (y ∘ e) (nablaBasis ℤ (fun σ ↦ n (p.symm σ)) (fun σ ↦ κ (p.symm σ)) i) =
+        eval y (nablaBasis ℤ n κ
+          ((p.piCongrLeft' fun τ ↦ BasisTableau (n τ) (rankAt n τ) (κ τ)).symm i)) := by
+    rw [← eval_rename, h_basis]
+  have h := congrArg (rename (R := ℤ) e)
+    (toPoly_weylEval (κ := fun σ ↦ κ (p.symm σ)) (y ∘ e)).symm
+  simp [toPoly, rowSubst, e, weylKernel, highestPoly, reindex_equiv p.symm,
     reindex_equiv (p.piCongrLeft' _).symm, tableauPoly, minor, AlgHom.map_det, Matrix.map,
-    linearCombination_apply, mulVec, dotProduct, weylEval, RingHom.map_det] using
-    congrArg (rename (R := ℤ) e) (toPoly_weylEval (y ∘ e)).symm
+    linearCombination_apply, mulVec, dotProduct, weylEval, h_basis, h_eval] at h ⊢
+  exact h
 
+omit [∀ τ : Φ, DecidableEq (n τ)] in
+/-- Mapping the coefficients of `toPoly n κ ξ` along a ring homomorphism `φ` gives the polynomial
+`toPoly n κ (φ ∘ ξ)`. -/
 @[simp]
 lemma map_toPoly : MvPolynomial.map φ (toPoly n κ ξ) = toPoly n κ (φ ∘ ξ) := by
   simp [toPoly, ← C_mul', linearCombination_apply, mulVec, dotProduct]
@@ -383,7 +421,7 @@ lemma weylKernel_eq_sum_fillingPoly (y : (Σ τ : Φ, n τ) × ℕ → R) :
     weylKernel n κ y = ∑ T : ColumnFilling n κ, eval y (fillingPoly R T) • fillingPoly R T := by
   -- the Cauchy–Binet formula for one leading minor of `yᵀ x`
   let m (τ : Φ) (h : ℕ) (I : IncreasingMap (rankAt n τ) h) : MatrixPoly (Σ τ : Φ, n τ) R :=
-    minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.1)
+    minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val)
   have hminor (τ : Φ) (h : ℕ) :
       (of fun s t : Fin h ↦ ∑ a : n τ, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det =
         ∑ I : IncreasingMap (rankAt n τ) h, eval y (m τ h I) • m τ h I := by
@@ -420,12 +458,6 @@ lemma weylGramOver_eq_transpose_mul :
       (fillingMatrixOver R n κ)ᵀ * fillingMatrixOver R n κ := by
   rw [weylGramOver, ← fillingMatrix_transpose_mul_self]
   exact Matrix.map_mul (f := Int.castRingHom R)
-
-/-- The polynomial of a vector is the pairing of its tensor with the tensor of the variables. -/
-lemma toPoly_eq_sum_fillingPoly (ξ : WeylIndexFamily n κ → R) :
-    toPoly n κ ξ = ∑ T : ColumnFilling n κ, (fillingMatrixOver R n κ *ᵥ ξ) T • fillingPoly R T := by
-  rw [← nablaCombination_weylGramOver_mulVec, weylGramOver_eq_transpose_mul, ← mulVec_mulVec,
-    nablaCombination_transpose_mulVec]
 
 /-- The integer Gram matrix `weylGram n κ` is symmetric. Its entries are the chosen coefficients of
 the generic kernel `weylKernel n κ` in the products b_i(x) b_j(y) of the basis minor products
@@ -470,6 +502,7 @@ lemma weylGramOver_mul_schur :
 
 /-! ### Schur matrices and substitution -/
 
+omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- If the ranks fit `κ`, then `c ᵥ* S_κ(z) = x` if and only if the substitution `y ↦ z y` sends
 `Σ_i c_i b'_i` to `(Σ_j x_j b_j) · ∏_τ det(y_τ)^{d_τ}`, with `d = New.schurDetExp n n' κ`. -/
 lemma GL.vecMul_schur_eq_iff (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) R)
@@ -596,17 +629,14 @@ lemma GL.zariski_dense_unitary (x : (τ : Φ) → Matrix (n τ) (n τ) ℂ)
   have h_entire : AnalyticOnNhd ℂ (fun s : ℂ ↦ evalMatrix (NormedSpace.exp (path s)) P) Set.univ :=
     analyticOnNhd_evalMatrix.comp (fun _ _ ↦ .comp (exp_analytic _) (f := path) (by fun_prop))
       (by simp)
-  have h_real (t : ℝ) : evalMatrix (NormedSpace.exp (path t)) P = 0 := by
-    -- at real `s` the exponent is skew-adjoint, so its exponential is unitary
-    have h_unitary : star (NormedSpace.exp (path t)) * NormedSpace.exp (path t) = 1 :=
-      Unitary.star_mul_self_of_mem (selfAdjoint.expUnitary (t • -ℜ y + ℑ y)).prop
-    exact hP _ (congrFun h_unitary)
+  -- at real `s` the exponent is skew-adjoint, so its exponential is unitary
+  have h_real (t : ℝ) : evalMatrix (NormedSpace.exp (path t)) P = 0 :=
+    hP _ (congrFun (Unitary.star_mul_self_of_mem (selfAdjoint.expUnitary (t • -ℜ y + ℑ y)).prop))
   -- The real points accumulate at `0`, so the identity theorem applies.
   have h_zero : (fun s : ℂ ↦ evalMatrix (NormedSpace.exp (path s)) P) = fun _ ↦ 0 :=
     h_entire.eq_of_frequently_eq analyticOnNhd_const
       (((hasDerivAt_id 0).ofReal_comp.tendsto_nhdsNE one_ne_zero).frequently (.of_forall h_real))
-  have h_path_I : path I = y := by simp [path, smul_smul, realPart_add_I_smul_imaginaryPart]
-  simpa [h_path_I] using congrFun h_zero I
+  simpa [path, smul_smul, realPart_add_I_smul_imaginaryPart] using congrFun h_zero I
 
 end Density
 

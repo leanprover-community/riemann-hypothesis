@@ -1,4 +1,7 @@
-import New.UpperBound.Objects.Rows
+module
+
+public import New.UpperBound.Objects.Rows
+public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 
 /-!
 # The chain of theta lifts ι_μ along the spaces Y_j: level, character and 𝖦-equivariance
@@ -28,6 +31,8 @@ Notions from other files:
 * `New.Data.pointDatumY`: the finite datum on Hom(Y_j, Y_{j+1}), the indicator of the inclusion
   modulo the level places and the vacuum elsewhere.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -135,7 +140,7 @@ def lastResidueLevel (ϑ : D.TameChar) :
 
 /-- A family lies in `New.Data.lastResidueLevel` if and only if it is 1 at the chosen places above
 p₀, p₁ and block upper triangular at the places of Q. -/
-lemma mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m} :
+lemma mem_lastResidueLevel {ϑ : D.TameChar} {g : LevelReductionsY ϑ D.m} :
     g ∈ lastResidueLevel ϑ ↔
       (∀ x : (D.levelPlaces ϑ).ChosenIndex, g (Sum.inl x) = 1) ∧
       ∀ x : (D.levelPlaces ϑ).TwistIndex, g (Sum.inr x) ∈ parabolic (blockNumber D.m) := by
@@ -146,7 +151,7 @@ lemma mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m} :
 lemma eq_one_of_mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m}
     (hg : g ∈ lastResidueLevel ϑ) (x : (D.levelPlaces ϑ).ChosenIndex) :
     g (Sum.inl x) = 1 :=
-  ((mem_lastResidueLevel ϑ).mp hg).left x
+  (mem_lastResidueLevel.mp hg).left x
 
 /-- For a tame character ϑ, the component of a family in `New.Data.lastResidueLevel` at any level
 place (a chosen place above p₀, p₁ or a place of the modulus Q of ϑ) is block upper triangular for
@@ -155,7 +160,7 @@ lemma mem_parabolic_of_mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductio
     (hg : g ∈ lastResidueLevel ϑ)
     (x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex) :
     g x ∈ parabolic (blockNumber D.m) := by
-  obtain ⟨h_one, h_tri⟩ := (mem_lastResidueLevel ϑ).mp hg
+  obtain ⟨h_one, h_tri⟩ := mem_lastResidueLevel.mp hg
   cases x with
   | inl x =>
     rw [h_one x]
@@ -395,7 +400,7 @@ lemma lowerChain_mem_levelSpace (ϑ : D.TameChar) (y : D.principalForms (D.space
     simp only [lastLevelChar, MonoidHom.finsetProd_apply]
     rfl
   refine (algFormRep_lowerChain ϑ 1 y ⟨k.val, hk⟩ g rfl h_tri h_first).trans ?_
-  rw [← h_scalar, map_one, Module.End.one_apply]
+  rw [← h_scalar, map_one, one_apply_eq_self]
   rfl
 
 /-- The map ι_μ with its target restricted to the space of algebraic forms on Y_m with level J_m
@@ -427,7 +432,9 @@ lemma lowerChain_principalRep (ϑ : D.TameChar) (s : D.chosenGL)
   have h_row (x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex) (a b : D.Y D.m)
       (ha : blockNumber D.m a ≠ 0) : g x a b = if a = b then 1 else 0 := by
     cases x with
-    | inl x => exact extendGL_apply_of_notMem_range _ (s x) (by rwa [← blockNumber_eq_zero_iff]) b
+    | inl x =>
+        exact (BlockIndex.firstBlock D.m).coe_extendGL_apply_of_notMem_left (s x)
+          (by rwa [← blockNumber_eq_zero_iff]) b
     | inr x => rfl
   have h_first (x : (D.levelPlaces ϑ).ChosenIndex) :
       (g (Sum.inl x)).val.submatrix (BlockIndex.firstBlock D.m) (BlockIndex.firstBlock D.m) =
@@ -440,7 +447,7 @@ lemma lowerChain_principalRep (ϑ : D.TameChar) (s : D.chosenGL)
     rw [h_row x a b (Fin.ne_zero_of_lt hab), ite_eq_right fun h_eq : a = b ↦ hab.ne (by rw [h_eq])]
   have h_block (x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex)
       (l : Fin D.m) : (g x).val.toSquareBlock (blockNumber D.m) l.succ = 1 := by
-    simp +contextual [← ext_iff, one_apply, toSquareBlock_def, h_row]
+    simp +contextual [← ext_iff, Matrix.one_apply, toSquareBlock_def, h_row]
   -- So all the character values in the law of the chain are 1.
   have h_scalar : ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
       ∏ l : Fin D.m, chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)

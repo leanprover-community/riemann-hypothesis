@@ -1,4 +1,11 @@
-import Lib.Cohomology.Etale.FilteredLimits
+module
+
+public import Aesop.BuiltinRules
+public import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.Localization.Pi
+import Mathlib.RingTheory.SimpleRing.Principal
+public import Lib.Cohomology.Etale.FilteredLimits
 
 /-!
 # The space of places of residue fields and its properness over the base
@@ -27,6 +34,8 @@ Notions from other files:
 
 Known; see `Lib.Cohomology.ProperBaseChange.Theorem` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -105,6 +114,7 @@ abbrev PlaceField : Type := j.prime.asIdeal.ResidueField
 abbrev toFieldProd : prodValuationRing α ⟶ ⟨∀ j : ResiduePlace α, j.PlaceField⟩ :=
   ofHom (algebraMap ..)
 
+/-- Any element outside the valuation subring is nonzero. -/
 lemma ne_zero_of_notMem_valuationSubring (h_notMem : ↑t ∉ j.valuationSubring) :
     ↑t ≠ (0 : j.PlaceField) :=
   fun h_zero ↦ by simp [h_zero] at h_notMem
@@ -136,6 +146,11 @@ lemma isCoprime_denominator_numerator : IsCoprime (f (denominator t)) (f (numera
   · simp [numerator, denominator, h_mem]
   · simp [numerator, denominator, h_mem, mul_inv_cancel₀
     (ne_zero_of_notMem_valuationSubring t j h_mem)]
+
+/-- The image of the denominator is a unit exactly when it divides the image of the numerator. -/
+lemma isUnit_denominator_iff_dvd_numerator :
+    IsUnit (f (denominator t)) ↔ f (denominator t) ∣ f (numerator t) :=
+  ⟨IsUnit.dvd, (isCoprime_denominator_numerator f t).isUnit_of_dvd⟩
 
 /-- For `f : ∏ O → C`, the subring of pairs `(t, c)` in `P × C` with the following property: there
 are `r`, `r'` in the product of the valuation rings such that `f r` is a unit, `r · t = r'` in
@@ -187,7 +202,7 @@ lemma mem_fractionGraph {c : C} :
     -- witness is `denominator t`, `numerator t`
     intro h
     have h_unit : IsUnit (f (denominator t)) :=
-      (isCoprime_denominator_numerator f t).isUnit_of_dvd ⟨c, h⟩
+      (isUnit_denominator_iff_dvd_numerator f t).2 ⟨c, h⟩
     refine ⟨_, ⟨⟨denominator t, rfl⟩, h_unit⟩, numerator t, Prod.ext ?_ h⟩
     -- at each place `numerator t = t * denominator t`
     ext j
@@ -207,7 +222,7 @@ def placeSpace : PointFunctor where
       iseqv := by
         -- transitivity: the middle pair can be cancelled because it is coprime
         constructor <;> intros <;> grind [!isCoprime_denominator_numerator, IsCoprime] }
-  map k := ↾fun x ↦ ULift.up (x.1.map' (· ≫ k) (by simp_all [← map_mul]))
+  map k := ↾fun x ↦ ULift.up (x.down.map' (· ≫ k) (by simp_all [← map_mul]))
   map_id C := by
     ext ⟨⟨f⟩⟩
     rfl
@@ -217,7 +232,7 @@ def placeSpace : PointFunctor where
 
 /-- The map from the space of places of `z` to `Z` that sends the class of `f` to `f z ∈ Z(C)`. -/
 def placeSpaceMap : placeSpace z ⟶ Z where
-  app _ := ↾fun x ↦ x.1.lift (fun f ↦ Z.map f z.point) fun _ _ ↦ And.left
+  app _ := ↾fun x ↦ x.down.lift (fun f ↦ Z.map f z.point) fun _ _ ↦ And.left
   naturality _ _ _ := by
     ext ⟨⟨f⟩⟩
     apply Z.map_comp_apply
@@ -228,7 +243,7 @@ variable {z} {R : Type} [CommRing R] [IsLocalRing R] {q : Ideal P} [M : q.IsMaxi
 /-- A ring map `g : P ⟶ F` to a field factors through the residue field of some prime `q` of
 `P`. -/
 lemma exists_algebraMap_residueField_comp_eq (g : P ⟶ of F) :
-    ∃ᵉ (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of F),
+    ∃ q : PrimeSpectrum P, ∃ l : of q.asIdeal.ResidueField ⟶ of F,
       ofHom (algebraMap P q.asIdeal.ResidueField) ≫ l = g := by
   -- Take `q = ker g`: elements outside it go to units of the field `F`.
   have := ker_isPrime g.hom
@@ -241,7 +256,7 @@ that `x` gives `t` the finite value `c`. For any representative `f` of `x`, thes
 `New.Variety.ResiduePlace.fractionGraph f`, that is, `f (numerator t) = f (denominator t) * c`. This
 does not depend on the choice of `f`. -/
 def placeGraph : Subring (P × C) :=
-  x.1.lift fractionGraph (by
+  x.down.lift fractionGraph (by
     -- equal values give the same graph, by `mem_fractionGraph` and coprimality
     rintro _ _ ⟨⟩
     grind +extAll [mem_fractionGraph, isCoprime_denominator_numerator, IsCoprime])
@@ -290,7 +305,7 @@ lemma placeGraph_unique {c d : C} (hc : (t, c) ∈ placeGraph x) (hd : (t, d) �
   -- `f (denominator t)` divides `f (numerator t)` and is coprime to it, so it is a unit and cancels
   have hc_eq : f (numerator t) = f (denominator t) * c := mem_fractionGraph.mp hc
   have h_unit : IsUnit (f (denominator t)) :=
-    (isCoprime_denominator_numerator f t).isUnit_of_dvd ⟨c, hc_eq⟩
+    (isUnit_denominator_iff_dvd_numerator f t).2 ⟨c, hc_eq⟩
   exact h_unit.mul_left_cancel (hc_eq.symm.trans (mem_fractionGraph.mp hd))
 
 /-- For an ideal `I` of `P`, the inclusion of the places that give every `t ∈ I` the value `0`
@@ -315,8 +330,8 @@ lemma mem_finiteValueSubring_iff {f : prodValuationRing (baseRingMap s ξ) ⟶ C
     have h_diff : t - u ∈ q := by simp_all [← algebraMap_residueField_eq_zero]
     have h_sum : (u, c) + (t - u, 0) ∈ fractionGraph f := add_mem huc (h_kill _ h_diff)
     have h_mem : (t, c) ∈ fractionGraph f := by simpa using h_sum
-    exact (isCoprime_denominator_numerator f t).isUnit_of_dvd ⟨c, mem_fractionGraph.mp h_mem⟩
-  · obtain ⟨c, hc⟩ : f (denominator t) ∣ f (numerator t) := h_unit.dvd
+    exact (isUnit_denominator_iff_dvd_numerator f t).2 ⟨c, mem_fractionGraph.mp h_mem⟩
+  · obtain ⟨c, hc⟩ := (isUnit_denominator_iff_dvd_numerator f t).1 h_unit
     exact ⟨⟨(t, c), mem_fractionGraph.mpr hc⟩, rfl⟩
 
 /-- Through the place `j`, an element `t` with residue in the valuation ring of `j` has as value the

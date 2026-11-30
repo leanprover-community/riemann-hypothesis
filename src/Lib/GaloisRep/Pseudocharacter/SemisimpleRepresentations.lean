@@ -1,7 +1,23 @@
+module
+
+import Mathlib.Algebra.Algebra.Subalgebra.Matrix
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+public import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.SimpleModule.IsAlgClosed
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.Trace.Idempotent
+public import Lib.General.NumberTheory.CoefficientRings
+public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.ClassField.Places.DecompositionCompletion
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixNormBounds
-import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -35,6 +51,8 @@ Notions from other files:
 
 Known; see `Lib.GaloisRep.Pseudocharacter.Pseudorepresentations` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -72,13 +90,7 @@ the m_i, sending a family of square matrices to the block diagonal matrix. -/
 def blockDiagonalAlgHom {R o : Type*} {m : o → Type} [CommRing R] [DecidableEq o] [Fintype o]
     [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] :
     (∀ i : o, Matrix (m i) (m i) R) →ₐ[R] Matrix (Σ i : o, m i) (Σ i : o, m i) R :=
-  AlgHom.mk'
-    { toFun := blockDiagonal'
-      map_one' := by simp
-      map_mul' := by simp [Pi.mul_def]
-      map_zero' := by simp
-      map_add' := by simp }
-    (by simp)
+  AlgHom.mk' (blockDiagonal'RingHom m R) (by simp)
 
 /-- The element of the product of matrix algebras M_{d_i}(k) that is the matrix unit E_ab in
 factor i and zero elsewhere; a, b default to 0. -/
@@ -97,7 +109,8 @@ lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A
   -- and a left inverse of `J` gives `U'`.
   let R : Submodule k (N → k) := range A.mulVecLin
   let R' : Submodule k (n → k) := range A'.mulVecLin
-  obtain ⟨J, J_inj⟩ : ∃ J : R' →ₗ[k] R, Function.Injective J := finrank_le_iff_exists_linearMap.1 h
+  obtain ⟨J, J_inj⟩ : ∃ J : R' →ₗ[k] R, Function.Injective J :=
+    finrank_le_iff_exists_linearMap.1 (by simpa only [R, R', finrank_range_mulVecLin] using h)
   obtain ⟨lift, h_lift⟩ : ∃ lift : R' →ₗ[k] N → k, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
     Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
   obtain ⟨L, hL⟩ : ∃ L : (N → k) →ₗ[k] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
@@ -114,18 +127,13 @@ variable {p : Matrix n n k} (f : PiMatrix k d →ₐ[k] Matrix N N k)
   (f' : PiMatrix k d →ₐ[k] Matrix n n k) [Ring B] [Group H] [Algebra k B] [Module.Finite k B]
   (ρ : G →* B)
 
-lemma eq_zero_iff_trace_eq_zero_of_isIdempotentElem [CharZero k] [IsAlgClosed k]
-    (hp : IsIdempotentElem p) :
-    p = 0 ↔ p.trace = 0 := by
-  have h_rank : p.rank = 0 ↔ p = 0 := by
-    rw [Matrix.rank, finrank_eq_zero, range_eq_bot, ← toLin'_apply', toLin'.map_eq_zero_iff]
-  rw [trace_eq_rank_of_isIdempotentElem hp, Nat.cast_eq_zero, h_rank]
-
+omit [DecidableEq n] in
 /-- The trace of an idempotent matrix is its rank. In characteristic zero, the matrix is zero
 exactly when its trace is zero. -/
-lemma trace_of_idempotent [CharZero k] [IsAlgClosed k] (hp : IsIdempotentElem p) :
+lemma trace_of_idempotent [CharZero k] (hp : IsIdempotentElem p) :
     p.trace = p.rank ∧ (p = 0 ↔ p.trace = 0) :=
-  ⟨trace_eq_rank_of_isIdempotentElem hp, eq_zero_iff_trace_eq_zero_of_isIdempotentElem hp⟩
+  ⟨IsIdempotentElem.trace_eq_rank hp, fun h ↦ by simp [h],
+    Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hp⟩
 
 attribute [local ext] ext_linearMap
 
@@ -135,10 +143,10 @@ lemma isIdempotentElem_map_piMatrixUnit (f : PiMatrix k d →ₐ[k] B) (i : Fin 
   IsIdempotentElem.map (by simp [IsIdempotentElem, ← Pi.single_mul]) f
 
 omit [∀ i, NeZero (d i)] in
-/-- Let `k` be algebraically closed of characteristic zero. If `r = f' ∘ s`, where the image of
+/-- Let `k` have characteristic zero. If `r = f' ∘ s`, where the image of
 `s` spans a finite product of matrix algebras and `f'` is an algebra map to `M_n(k)`, then the
 trace form on the span of `r(G)` is non-degenerate. -/
-lemma IsTraceNondeg.of_span_piMatrix [CharZero k] [IsAlgClosed k]
+lemma IsTraceNondeg.of_span_piMatrix [CharZero k]
     {s : G → PiMatrix k d} (s_span : span k (Set.range s) = ⊤) (hr : ∀ g : G, f' (s g) = r g) :
     IsTraceNondeg r := by
   -- Write `x = f' a`. The left ideal spanned by `a` is spanned by an idempotent `c * a`. Its image
@@ -156,7 +164,7 @@ lemma IsTraceNondeg.of_span_piMatrix [CharZero k] [IsAlgClosed k]
       LinearMap.ext_on_range s_span fun g ↦ by simp [hr, Matrix.trace_mul_comm _ (f' a), h_trace]
     simpa using LinearMap.congr_fun h_lin y
   have idem_zero : f' (c * a) = 0 :=
-    (eq_zero_iff_trace_eq_zero_of_isIdempotentElem (idem.map f')).2 (trace_zero c)
+    Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero (idem.map f') (trace_zero c)
   rw [← hb, map_mul, idem_zero, mul_zero]
 
 /-- Let `k` be an algebraically closed field of characteristic zero, and let `s : G →* PiMatrix k d`
@@ -166,7 +174,7 @@ value on `piMatrixUnit i` (the matrix unit E_00 in factor `i`, zero elsewhere) f
 with `τ 1 = card n`. Then there is a representation `r : G →* GL n k` with trace `τ ∘ s` whose trace
 form is non-degenerate on the span of the `r g`, meaning any `x` in that span with
 `tr (x * r g) = 0` for all `g` is zero. -/
-lemma exists_rep_of_trace [CharZero k] [IsAlgClosed k]
+lemma exists_rep_of_trace [CharZero k]
     {s : G →* PiMatrix k d} (h_span : span k (Set.range s) = ⊤)
     (τ : PiMatrix k d →ₗ[k] k) (h_comm : ∀ x y : PiMatrix k d, τ (x * y) = τ (y * x))
     (h_nat : ∀ i : Fin m, ∃ c : ℕ, τ (piMatrixUnit i) = c) (h_one : τ 1 = Fintype.card n) :
@@ -226,15 +234,6 @@ lemma map_piMatrixUnit_mul_intertwiner (U : Fin m → Matrix N n k) (i : Fin m) 
   simp +contextual [intertwiner, ← map_mul, ← (f _).mul_assoc (f _), eq_comm, sum_eq_single i,
     sum_eq_single b, Matrix.mul_assoc, ← single_mul_left, Matrix.mul_sum]
 
-/-- Multiplying `intertwiner f f' U` by the image of the matrix unit E^i_{ab}, on the right under
-`f'` or on the left under `f`, gives the same matrix f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma intertwiner_mul_piMatrixUnit (U : Fin m → Matrix N n k) (i : Fin m) (a b : Fin (d i)) :
-    intertwiner f f' U * f' (piMatrixUnit i a b) =
-      f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) ∧
-    f (piMatrixUnit i a b) * intertwiner f f' U =
-      f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) :=
-  ⟨intertwiner_mul_map_piMatrixUnit f f' U i a b, map_piMatrixUnit_mul_intertwiner f f' U i a b⟩
-
 /-- `intertwiner f f' U` intertwines the two actions of the product of matrix algebras. -/
 lemma mul_intertwiner (U : Fin m → Matrix N n k) (z : PiMatrix k d) :
     f z * intertwiner f f' U = intertwiner f f' U * f' z := by
@@ -266,19 +265,26 @@ lemma exists_piMatrix_retract
       simp only [retract, ← map_mul, unit_mul]
     _ = 1 := by simp only [← map_sum, sum_piMatrixUnit, map_one]
 
-variable [IsAlgClosed k]
-
 variable (k) in
 /-- The span of ρ(G) in B is semiprime: any x in it with x ρ(g) x = 0 for all g is zero. -/
 def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * ρ g * x = 0) → x = 0
+
+omit [Module.Finite k B] in
+/-- In a semiprime component, the sandwich condition forces the projected element to vanish. -/
+private lemma component_eq_zero {A : Type} [Ring A] [Algebra k A] {σ : G →* B} {x : B}
+    (hx : x ∈ span k (Set.range σ)) (hz : ∀ g, x * σ g * x = 0)
+    (f : B →ₐ[k] A) (h : HasSemiprimeSpan k (f.toMonoidHom.comp σ)) : f x = 0 := by
+  apply h _ ?_ fun g ↦ by simpa [MonoidHom.comp_apply] using congrArg f (hz g)
+  change f.toLinearMap x ∈ span k (range (f.toLinearMap ∘ σ))
+  simpa only [range_comp] using apply_mem_span_image_of_mem_span f.toLinearMap hx
 
 /-! ### The Wedderburn decomposition and its consequences -/
 
 /-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
 let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
 matrix algebras and the algebra map `F` kills no block of that product. -/
-lemma exists_wedderburn [CharZero k] (f : H →* G) (h_semiprime : HasSemiprimeSpan k ρ)
-    (h_normal : f.range.Normal) :
+lemma exists_wedderburn [IsAlgClosed k] [CharZero k] (f : H →* G)
+    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
     ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
       (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
       (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧
@@ -335,9 +341,12 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
   -- If `x * r g * x = 0`, then `x * r g` has square zero, so its trace is zero.
   refine fun x hx h_zero ↦ h x hx fun g ↦ ?_
   have h_sandwich : x * (r g).val * x = 0 := h_zero g
-  have h_nilpotent : IsNilpotent (x * (r g).val) :=
-    ⟨2, by rw [sq, ← mul_assoc, h_sandwich, zero_mul]⟩
+  have h_square_zero : (x * (r g).val) ^ 2 = 0 := by
+    rw [sq, ← mul_assoc, h_sandwich, zero_mul]
+  have h_nilpotent : IsNilpotent (x * (r g).val) := ⟨2, h_square_zero⟩
   exact (Matrix.isNilpotent_trace_of_isNilpotent h_nilpotent).eq_zero
+
+variable [IsAlgClosed k]
 
 /-- Clifford's theorem for the trace form. Let `k` be algebraically closed of characteristic zero.
 If the trace form of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then
@@ -361,20 +370,18 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
   -- algebra maps `F₁`, `F₂` of equal trace, and `exists_piMatrix_retract` intertwines these.
   let pair : G →* Matrix n n k × B := ((coeHom (Matrix n n k)).comp r).prod ρ
   have pair_semiprime : HasSemiprimeSpan k pair := by
-    rintro ⟨x, y⟩ h_mem h_zero
-    obtain ⟨x_mem, y_mem⟩ :
-        x ∈ span k (range ((coeHom (Matrix n n k)).comp r)) ∧ y ∈ span k (range ρ) :=
-      span_prod_le _ _ (span_mono (range_pair_subset ..) h_mem)
-    exact Prod.ext (hr.hasSemiprimeSpan x x_mem fun g ↦ congrArg Prod.fst (h_zero g))
-      (hρ y y_mem fun g ↦ congrArg Prod.snd (h_zero g))
+    intro x hx hz
+    exact Prod.ext (component_eq_zero hx hz (AlgHom.fst k _ _) hr.hasSemiprimeSpan)
+      (component_eq_zero hx hz (AlgHom.snd k _ _) hρ)
   obtain ⟨b, d, _, s, F, -, s_span, hF⟩ :=
     exists_wedderburn pair (.id G) pair_semiprime ⟨by simp⟩
   let F₁ : PiMatrix k d →ₐ[k] Matrix n n k := (AlgHom.fst k (Matrix n n k) B).comp F
   let F₂ : PiMatrix k d →ₐ[k] Matrix n n k := φ.comp ((AlgHom.snd k (Matrix n n k) B).comp F)
   have F₁_s (g : G) : F₁ (s g) = r g := congrArg Prod.fst (hF g)
   have F₂_s (g : G) : F₂ (s g) = φ (ρ g) := congrArg (fun z ↦ φ z.2) (hF g)
-  -- The traces agree on the spanning family `s`, hence everywhere; an idempotent has its rank as
-  -- trace.
+  -- Equal traces on the spanning family give equal traces on each matrix factor's
+  -- matrix-unit idempotent. In characteristic zero these traces recover the ranks,
+  -- which are the multiplicities used to construct the intertwiner.
   have trace_eq (y : PiMatrix k d) : (F₁ y).trace = (F₂ y).trace := by
     have h_lin :
         traceLinearMap n k k ∘ₗ F₁.toLinearMap = traceLinearMap n k k ∘ₗ F₂.toLinearMap :=
@@ -382,8 +389,8 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
     simpa using LinearMap.congr_fun h_lin y
   have rank_eq (i : Fin b) : (F₂ (piMatrixUnit i)).rank = (F₁ (piMatrixUnit i)).rank := by
     refine Nat.cast_injective (R := k) ?_
-    rw [← trace_eq_rank_of_isIdempotentElem (isIdempotentElem_map_piMatrixUnit F₁ i),
-      ← trace_eq_rank_of_isIdempotentElem (isIdempotentElem_map_piMatrixUnit F₂ i), trace_eq]
+    rw [← IsIdempotentElem.trace_eq_rank (isIdempotentElem_map_piMatrixUnit F₁ i),
+      ← IsIdempotentElem.trace_eq_rank (isIdempotentElem_map_piMatrixUnit F₂ i), trace_eq]
   obtain ⟨P, Q, QP, hP⟩ := exists_piMatrix_retract F₁ F₂ fun i ↦ (rank_eq i).le
   exact ⟨⟨P, Q, mul_eq_one_comm.1 QP, QP⟩, fun g ↦ by rw [← F₁_s, ← F₂_s, hP]⟩
 
@@ -474,17 +481,10 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k] [IsAlgC
   have hsemi : HasSemiprimeSpan k ρ := by
     intro x hx h_zero
     funext i
-    -- the matrix component of `x i` lies in the span of `r i G`
-    have hspan : (x i).fst ∈ span k (Set.range ((Units.coeHom (Matrix m m k)).comp (r i))) := by
-      refine span_mono ?_ (apply_mem_span_image_of_mem_span (LinearMap.fst k _ _ ∘ₗ .proj i) hx)
-      rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-      exact ⟨g, rfl⟩
-    have h_mat : (x i).fst = 0 := (h_nondeg i).hasSemiprimeSpan (x i).fst hspan fun g ↦ by
-      simpa [ρ] using congrArg (fun y ↦ (y i).fst) (h_zero g)
+    refine Prod.ext (component_eq_zero hx h_zero
+      ((AlgHom.fst k _ _).comp (Pi.evalAlgHom k _ i)) (h_nondeg i).hasSemiprimeSpan) ?_
     -- at `g = 1` the character components give `(x i).snd j ^ 2 = 0`
-    have h_chars : (x i).snd = 0 :=
-      funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
-    exact Prod.ext h_mat h_chars
+    exact funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
   -- Wedderburn: `ρ = F ∘ s`, where `s G` spans a product `PiMatrix k d` of matrix algebras and `F`
   -- is an algebra map on it.
   obtain ⟨b, d, hd, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
@@ -563,15 +563,16 @@ lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
   rw [← h_conj, hP g]
   simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
 
-/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
-every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
-there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
-lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    (hr : Continuous r) :
-    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
-  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+/-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
+group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
+entries all have norm at most `1`. -/
+private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G n : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    [Fintype n] [DecidableEq n] (r : G →* GL n (PadicAlgCl ℓ)) (hr : Continuous r) :
+    ∃ (s : G →* GL n (PadicAlgCl ℓ)) (P : GL n (PadicAlgCl ℓ)),
+      (∀ g : G, (P⁻¹).val * (r g).val * P.val = (s g).val) ∧
+      (∀ (g : G) (p : n × n), ‖s g p.fst p.snd‖ ≤ 1) ∧
+      (∀ p : n × n, Continuous fun g : G ↦ s g p.fst p.snd) := by
   -- The family of linear forms `v ↦ (r g v) i`, for `⟨i, g⟩` in the compact space `Σ _ : n, G`.
   let forms (x : Σ _ : n, G) : Module.Dual (PadicAlgCl ℓ) (n → PadicAlgCl ℓ) :=
     .proj x.fst ∘ₗ (r x.snd).val.toLin'
@@ -601,12 +602,25 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
       simpa [s] using this
     fun_prop
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+
+/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
+every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
+there is a representation `u` with entries in `O` that is a lattice in `r`
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    (hr : Continuous r) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
+  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
+  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+  obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
   -- The values of an entry lie in the closure of a countable set `D p`, hence in the field that
   -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
   choose D hD_count hD_dense using fun p : n × n ↦ (isCompact_range (hs_cont p)).isSeparable
   have h_gen (g : G) (p : n × n) : ∃ S : Finset (PadicAlgCl ℓ),
       ↑S ⊆ D p ∧ s g p.fst p.snd ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
-    refine exists_finset_of_mem_adjoin ((fixedField_fixingSubgroup _).le fun σ ↦ ?_)
+    refine exists_finset_of_mem_adjoin
+      ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
     -- `σ` fixes `D p`, hence its closure, which contains `s g p.fst p.snd`
     exact EqOn.closure (fun x hx ↦ σ.prop ⟨x, subset_adjoin ℚ_[ℓ] _ hx⟩) (by fun_prop) continuous_id
       (hD_dense p ⟨g, rfl⟩)
@@ -623,7 +637,7 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
   have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
     -- `O (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it
     .preimage (hs_cont p) <| by
-      simpa using (isCompact_range (X := O (m p)) continuous_subtype_val).isClosed
+      simpa using (isCompact_range (X := O (m p)) continuous_subtypeVal).isClosed
   have hZ_cover : ⋃ m, Z m = univ := by
     refine eq_univ_of_forall fun g ↦ ?_
     choose m hm hg using h_gen g
@@ -643,10 +657,10 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
   -- The entries of `s` as a representation with values in matrices over `O'`.
   let u : G →* Matrix n n O' :=
     { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
-      map_one' := by simp [← ext_iff, Subtype.ext_iff, one_apply, apply_ite]
-      map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, mul_apply] }
-  -- `(P⁻¹)⁻¹ * r g * P⁻¹ = s g`, whose entries are those of `u g`
-  exact ⟨u, P⁻¹, fun g ↦ by ext i j; simp [u, s]⟩
+      map_one' := by simp [← ext_iff, Subtype.ext_iff, Matrix.one_apply, apply_ite]
+      map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
+  -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
+  exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
 
 end New
 

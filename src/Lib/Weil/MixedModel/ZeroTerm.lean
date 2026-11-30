@@ -1,5 +1,13 @@
-import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Lib.Weil.MixedModel.NamedData
+module
+
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.PicardGroup
+import Mathlib.RingTheory.TotallySplit
+public import Lib.Weil.MixedModel.NamedData
+public import Lib.Weil.MixedModel.IsotropicSplitting
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Base
+import Lib.Cohomology.Etale.Basic
 import Lib.Weil.MixedModel.RealTheta
 
 /-!
@@ -43,6 +51,8 @@ Notions from other files:
 
 Known; see `Lib.Weil.MixedModel.ThetaInvariance` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -188,7 +198,6 @@ variable {E n n₀ p n₁ q : Type*} [Field E] [CMType E] [Fintype n] [Decidable
 
 /-- The rational map of a matrix i carries the frame x₀⁻¹k of V₀, for a rational matrix k, to the
 frame x⁻¹(ik) of V, where x and x₀ are the points of V and V₀. -/
-@[simp]
 lemma ratMap_mul_toAdele (i : Matrix n n₀ E) (k : Matrix n₀ p E) :
     V.ratMap V₀ i * (V₀.x⁻¹.val * k.map toAdele) = V.x⁻¹.val * (i * k).map toAdele := by
   simp [ratMap, Matrix.mul_assoc]
@@ -214,6 +223,15 @@ the image under its embedding ι of the frame k of the second. -/
 lemma comp_kAdelic : (D.comp D').kAdelic = D.kAdelic.fromCols (D.iAdelic * D'.kAdelic) := by
   simp [kAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
 
+/-- The adelic embedding of a composite splitting is the product of the two embeddings. -/
+lemma comp_iAdelic : (D.comp D').iAdelic = D.iAdelic * D'.iAdelic :=
+  (V.ratMap_mul_ratMap V₀ D.i D'.i).symm
+
+/-- The adelic frame `l` of a composite consists of the first `l` frame and the image of the
+second `l` frame under the first embedding. -/
+lemma comp_lAdelic : (D.comp D').lAdelic = D.lAdelic.fromCols (D.iAdelic * D'.lAdelic) := by
+  simp [lAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
+
 /-- Zero terms can be taken in stages. For splittings `D` of V over V₀ and `D'` of V₀ over V₁, the
 zero term of the composite splitting `D.comp D'` is the zero term of `D'` applied after that of `D`.
 Here the zero term along `k` is the map 𝒮(V) → 𝒮(V₀) sending f to y ↦ the mean of θ(ϱ(ιy + kb) f)
@@ -224,18 +242,11 @@ lemma zeroTerm_comp [WeilData E]
   ext y
   let φ : (q → 𝔸 E) × (p → 𝔸 E) →+ (p ⊕ q → 𝔸 E) :=
     .mk' (fun a ↦ a.2 ⊕ᵥ a.1) (by simp [funext_iff])
-  have hφ : Continuous φ :=
-    Homeomorph.sumArrowHomeomorphProdArrow.continuous_invFun.comp continuous_swap
-  have h_rat : ∀ a ∈ New.ratVectors E q, ∀ b ∈ New.ratVectors E p,
-      φ (a, b) ∈ New.ratVectors E (p ⊕ q) := by simp_all [φ, mem_ratVectors]
-  have h_point (a : q → 𝔸 E) (b : p → 𝔸 E) :
-      (D.comp D').iAdelic *ᵥ y + (D.comp D').kAdelic *ᵥ φ (a, b) =
-        D.iAdelic *ᵥ (D'.iAdelic *ᵥ y + D'.kAdelic *ᵥ a) + D.kAdelic *ᵥ b := by
-    simp [φ, iAdelic, ratMap, comp, Matrix.mul_assoc, kAdelic, fromCols_map, mulVec_add,
-      add_right_comm, add_assoc]
   rw [zeroTerm_apply, ← quotMean_quotMean (New.ratVectors E q) (isContPeriodic_along_k f _)
-    (New.ratVectors E p) φ hφ h_rat fun b ↦ ⟨(b ∘ Sum.inr, b ∘ Sum.inl), Sum.elim_comp_inl_inr b⟩]
-  simp only [h_point, zeroTerm_apply]
+    (New.ratVectors E p) φ (Homeomorph.sumArrowHomeomorphProdArrow.continuous_invFun.comp
+      continuous_swap) (by simp_all [φ, mem_ratVectors])
+    fun b ↦ ⟨(b ∘ Sum.inr, b ∘ Sum.inl), Sum.elim_comp_inl_inr b⟩]
+  simp [φ, zeroTerm_apply, comp_kAdelic, comp_iAdelic, mulVec_add, add_right_comm, add_assoc]
 
 /-- If the frame k′ of a second splitting D′ of V over V₀ has no l-coordinate in D and both
 splittings read off the same V₀-coordinate, then k′ is spanned by k, with its k-coordinates in D as
@@ -293,7 +304,7 @@ This section treats any family `T` of maps that obeys the law of a mixed Schröd
 splitting `V = l Eᵖ ⊕ V₀ ⊕ k Eᵖ` (`New.Space.Splitting.IsMixedLaw`), at a point `g` adapted to `t`
 (`New.Space.Splitting.IsAdapted`). The slices `New.Space.Splitting.slice` are such a family.
 
-* `New.Space.Splitting.IsAdapted.omega_projOn_adelic_of_isMixedLaw`: the values of `T` on a
+* `New.Space.Splitting.IsAdapted.omega_projOn_of_isMixedLaw`: the values of `T` on a
   vector that is a vacuum above a set `S` of finite places and its conjugate.
 * `New.Space.Splitting.IsAdapted.exists_omega_vacElem_of_isMixedLaw`: the law determines the values
   of `T` on ω(g) vac up to a constant.
@@ -415,7 +426,7 @@ lemma IsMixedLaw.apply_omega_rho_finFrameVector
     ext1 ((i | i) | i) <;> rfl
   obtain ⟨h_l, h_k, h_i⟩ : D.lCoord *ᵥ v = t.val⁻¹ᴴ *ᵥ finVec a ∧
       D.kCoord *ᵥ v = t.val *ᵥ finVec b ∧ D.iCoord *ᵥ v = finVec w := by
-    simp [hv, h_split, frameAt, G.adeleMatrix, mulVec_add, ← Matrix.mul_assoc]
+    simp [hv, h_split, frameAt, G.adeleMatrix, mulVec_add]
   have h_add : finVec (x + a) = finVec x + finVec a := by simp [finVec, funext_iff, mul_add]
   -- `finVec` scales by `α`, so `stdAddChar` with the factor `j / 2` becomes `selfDualAddChar` with
   -- `half`.
@@ -483,51 +494,6 @@ lemma IsAdapted.omega_projOn_of_isMixedLaw
     refine hx (mem_stdLattice_iff_selfDualAddChar.2 fun b hb ↦ smul_left_injective ℂ h_ne ?_)
     simpa using (h_character b hb).symm
 
-/-- For a splitting `D` of `V` as `(l E^p ⊕ k E^p) ⊥ ι V₀`, a set `S` of finite places, `g` adapted
-to `t` (`g⁻¹ (l (t⁻¹)ᴴ, k t, ι)` has orthonormal columns at every infinite place and integral finite
-entries) and `T` obeying the law of a mixed Schrödinger model (`D.IsMixedLaw`), let `F = ω(g) P f`,
-where `P = V.projOn S` is the mean of the finite Heisenberg operators over `Ô^n` above `S ∪ S̄` and
-`S̄` is the set of conjugate places. For an adelic point `y`, the value `T (t⁻¹ᴴ y) F` vanishes
-unless the finite coordinate `α⁻¹ y_f` (`New.finCoord`) is integral at every place of `S ∪ S̄`. In
-that case it equals `V₀.projOn S (T (t⁻¹ᴴ y') F)`, where `y'` is `y` with its finite part above
-`S ∪ S̄` removed. -/
-lemma IsAdapted.omega_projOn_adelic_of_isMixedLaw {E : Type u_1} {n : Type u_2} {n₀ : Type u_3}
-    {p : Type u_4} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-    [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s₀ : n₀ → ℤˣ} {V : Space E n s}
-    {V₀ : Space E n₀ s₀} {D : V.Splitting V₀ p}
-    {S : Set (FinPlace E)} {g : G E s} {t : GL p (𝔸 E)} {T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀}
-    (h_adapted : D.IsAdapted g t) (hT : D.IsMixedLaw T) (y : p → 𝔸 E) (f : 𝒮 V) :
-    T (t.val⁻¹ᴴ *ᵥ y) (V.ω g (V.projOn S f)) =
-      boxIndicator p S.conjClosure (finCoord y) •
-        V₀.projOn S (T (t.val⁻¹ᴴ *ᵥ (y - finVec (idem S.conjClosure • finCoord y)))
-          (V.ω g (V.projOn S f))) := by
-  -- Split `y` into its real part `realVec a` and its finite part `finVec z`. The translation by
-  -- the real part is moved into the vector as `ϱ r`, which commutes with `P`; then the case of a
-  -- finite point, `IsAdapted.omega_projOn_of_isMixedLaw`, applies.
-  set a : NumberField.InfinitePlace E × p → ℂ := realCoord y
-  set z : p → 𝔸f E := finCoord y
-  have h_split : y = realVec a + finVec z := by
-    simpa [z, finVec, finCoord, funext_iff] using (realVec_realCoord_add y).symm
-  let r : n → 𝔸 E := g⁻¹.adeleMatrix *ᵥ (D.lAdelic *ᵥ (t.val⁻¹ᴴ *ᵥ realVec a))
-  have h_real : ∀ i : n, ∀ w ∈ S.conjClosure, (r i).2 w = 0 := by
-    simp [r, Matrix.mulVec, dotProduct, realVec, snd_sum]
-  have h_back : g.adeleMatrix *ᵥ r = D.lAdelic *ᵥ (t.val⁻¹ᴴ *ᵥ realVec a) := by
-    simp [r, mulVec_mulVec, ← Matrix.mul_assoc, ← G.adeleMatrix_mul]
-  have h_shift (x : p → 𝔸f E) :
-      T (t.val⁻¹ᴴ *ᵥ (realVec a + finVec x)) (V.ω g (V.projOn S f)) =
-        T (t.val⁻¹ᴴ *ᵥ finVec x) (V.ω g (V.projOn S (V.ϱ r f))) := by
-    rw [projOn_rho _ h_real, omega_rho, h_back, hT.apply_rho_lAdelic_mulVec, mulVec_add, add_comm]
-  have h_rest : y - finVec (idem S.conjClosure • z) =
-      realVec a + finVec (idem S.conjClosureᶜ • z) := by
-    rw [h_split, add_sub_assoc, idem_compl]
-    simp [finVec, funext_iff, sub_mul, mul_sub]
-  calc T (t.val⁻¹ᴴ *ᵥ y) (V.ω g (V.projOn S f))
-    _ = T (t.val⁻¹ᴴ *ᵥ finVec z) (V.ω g (V.projOn S (V.ϱ r f))) := by rw [h_split, h_shift]
-    _ = boxIndicator p S.conjClosure z • V₀.projOn S
-          (T (t.val⁻¹ᴴ *ᵥ finVec (idem S.conjClosureᶜ • z)) (V.ω g (V.projOn S (V.ϱ r f)))) :=
-      h_adapted.omega_projOn_of_isMixedLaw hT z _
-    _ = _ := by rw [h_rest, h_shift]
-
 /-- Let `D` split `V` as `V₀ ⊥ (l E^p ⊕ k E^p)` via `ι`, let `g` be adapted to `t`
 (`g⁻¹ (l (t⁻¹)ᴴ, k t, ι)` has orthonormal columns at every infinite place and integral finite
 entries), and let `T` obey the mixed-model law `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)` for
@@ -548,28 +514,30 @@ lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw {E : Type u_1} {n : Type u_3}
   -- projections together project onto the line of the vacuum.
   let u : 𝒮 V := V.ω g V.vacElem
   refine ⟨V₀.dataInner V₀.vacElem (T 0 u), fun x ↦ ?_⟩
-  obtain ⟨⟨a, z⟩, haz⟩ := (adelicSum E 1).equiv.surjective (t.1ᴴ *ᵥ x)
-  have h_sum : realVec a + finVec z = t.1ᴴ *ᵥ x := by simpa [realVec, finVec, funext_iff] using! haz
-  have h_split : t.1⁻¹ᴴ *ᵥ realVec a + t.1⁻¹ᴴ *ᵥ finVec z = x := by
+  obtain ⟨⟨a, z⟩, haz⟩ := (adelicSum E 1).equiv.surjective (t.valᴴ *ᵥ x)
+  have h_sum : realVec a + finVec z = t.valᴴ *ᵥ x := by simpa [realVec, finVec,
+    funext_iff] using! haz
+  have h_split : t.val⁻¹ᴴ *ᵥ realVec a + t.val⁻¹ᴴ *ᵥ finVec z = x := by
     simp [h_sum, ← mulVec_add, ← conjTranspose_mul]
   -- The vector `D.finFrameVector g t z 0 0` lies in the first block of the frame, spanned by the
   -- columns of g⁻¹ `D.l` t*⁻¹. By the law, the finite Heisenberg operator along it translates the
   -- argument of `T`.
   have h_shift (y : p → 𝔸 E) :
       T y (V.ω g (V.projReal (V.finHeisenbergOp (D.finFrameVector g t z 0 0) V.vacElem))) =
-      T (y + t.1⁻¹ᴴ *ᵥ finVec z) u := by
+      T (y + t.val⁻¹ᴴ *ᵥ finVec z) u := by
     simp [u, hT, ↓integrated_finHeisenbergOp, finFrameVector, ↓star_dot_finFrameVector, omega_rho,
       finHeisenbergOp,
       semichar, frameAt, G.adeleMatrix, fromCols_map, ← mulVec_finVec]
   -- Real part: `omega_projReal_of_isMixedLaw` gives the Gaussian factor and the real vacuum
   -- projection.
-  have h_real : T x u = exp (-(star a ⬝ᵥ a)) • V₀.projReal (T (t.1⁻¹ᴴ *ᵥ finVec z) u) := by
+  have h_real : T x u = exp (-(star a ⬝ᵥ a)) • V₀.projReal (T (t.val⁻¹ᴴ *ᵥ finVec z) u) := by
     rw [← h_split, ← h_shift, h_adapted.omega_projReal_of_isMixedLaw hT, h_shift, zero_add]
   -- Finite part: `omega_projOn_of_isMixedLaw` at all finite places gives the indicator of
   -- integrality.
-  have h_fin : T (t.1⁻¹ᴴ *ᵥ finVec z) u =
+  have h_fin : T (t.val⁻¹ᴴ *ᵥ finVec z) u =
       boxIndicator p (⊤ : Set (FinPlace E)).conjClosure z • V₀.projOn ⊤ (T 0 u) := by
-    simpa [u, ↓idem_compl] using h_adapted.omega_projOn_of_isMixedLaw hT z V.vacElem (S := ⊤)
+    simpa [u, ↓idem_compl, Set.conjClosure] using
+      h_adapted.omega_projOn_of_isMixedLaw hT z V.vacElem (S := ⊤)
   -- The two projections together land on the line of the vacuum; the vacuum function at
   -- `t.1ᴴ *ᵥ x` is the product of its real and finite factors.
   have h_line : V₀.projReal (V₀.projOn Set.univ (T 0 u)) =
@@ -579,8 +547,8 @@ lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw {E : Type u_1} {n : Type u_3}
   by_cases hz : z ∈ stdLattice E p
   · simp [hz, stdLattice.finVac, sq, star_dotProduct_self_eq_sum, realVac, mul_comm (exp _),
     mul_assoc,
-      integralBox, h_line, smul_smul, norm_exp, ← exp_add]
-  · simp [hz, stdLattice.finVac, integralBox]
+      integralBox, h_line, smul_smul, norm_exp, ← exp_add, Set.conjClosure]
+  · simp [hz, stdLattice.finVac, integralBox, Set.conjClosure]
 
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of
@@ -614,7 +582,7 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
     -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
     simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
       mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
-      (IsSchwartzBruhat.comp ((t⁻¹.1 * D.kCoord * g.adeleMatrix).map snd)
+      (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
         (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
         (by fun_prop)
   -- The datum of one translate: its integral is the Fourier transform of the box moved by `b`.
@@ -738,7 +706,9 @@ lemma hasSum_theta_slice :
     congr! with b
     -- Commute ϱ(l ξ) past ϱ(k b); the commutator is the character, and θ absorbs ϱ(l ξ).
     rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul]
-    erw [V.isThetaFunctional_rawTheta.left _ (D.symm.kAdelic_mulVec_mem_ratVectors ⟨ξ, rfl⟩)]
+    have h_inv (v : 𝒮 V) : V.rawTheta (V.ϱ (D.lAdelic *ᵥ (toAdele ∘ ξ)) v) = V.rawTheta v :=
+      V.isThetaFunctional_rawTheta.left _ (D.symm.kAdelic_mulVec_mem_ratVectors ⟨ξ, rfl⟩) v
+    rw [h_inv]
     simp [D.beta_eq_coords, vecAtPoint]
     -- The rest is the definition of evaluation: `θ (ϱ(k b) f) = f (k b)`.
     rfl
@@ -775,40 +745,6 @@ lemma IsAdapted.slice_omega_vacElem {g : G E s} {t : GL p (𝔸 E)} (h_adapted :
   refine D.zeroTerm_ne_zero (V.ext_of_vacElem g fun y ↦ ?_)
   rw [← slice_zero, omega_rho, isMixedLaw_slice, hc, hc₀]
   simp
-
-/-- The mixed model as an integral. Let `g` be adapted to `t`, and for an adelic vector `y` write
-`g y = l a + ι w + k b`. There is `c ≠ 0` such that, for all `f` and `x`, the value `(ω(g) f)[x]`
-is `c` times the integral over `y` of the coefficient `⟨ϱ(y) vac, f⟩`, times
-`β (2 x + a) b * ‖vacuumFn (tᴴ (x + a))‖ ^ 2`, times the translate by `w` of the vacuum of `V₀`.
-Here `β` is the bicharacter of `adelicHeisenberg E 1`. The middle factor is the value at `x` of the
-translate by `l a + k b` of the function `‖vacuumFn (tᴴ ·)‖ ^ 2` in the Schrödinger model. -/
-lemma IsAdapted.slice_omega_eq_integral {g : G E s} {t : GL p (𝔸 E)}
-    (h_adapted : D.IsAdapted g t) :
-    ∃ c ≠ (0 : ℂ), ∀ (f : 𝒮 V) (x : p → 𝔸 E),
-      D.slice x (V.ω g f) = c • ∫ y : n → 𝔸 E,
-        (V.dataInner (V.ϱ y V.vacElem) f *
-          ((adelicHeisenberg E 1).β (x + (x + D.lCoord *ᵥ g.adeleMatrix *ᵥ y))
-            (D.kCoord *ᵥ g.adeleMatrix *ᵥ y) *
-            ‖vacuumFn (t.valᴴ *ᵥ (x + D.lCoord *ᵥ g.adeleMatrix *ᵥ y))‖ ^ 2)) •
-          V₀.ϱ (D.iCoord *ᵥ g.adeleMatrix *ᵥ y) V₀.vacElem ∂vacuumMeasure := by
-  -- By superposition it suffices to know the mixed model of the translates `ω(g) ϱ(y) vac`; it
-  -- comes from the law of the mixed model and the values at `ω(g) vac`.
-  obtain ⟨c, hc_ne, hc⟩ := h_adapted.slice_omega_vacElem
-  refine ⟨c, hc_ne, fun f x ↦ ?_⟩
-  have h_translate (y : n → 𝔸 E) : D.slice x (V.ω g (V.ϱ y V.vacElem)) =
-      (c * ((adelicHeisenberg E 1).β (x + (x + D.lCoord *ᵥ g.adeleMatrix *ᵥ y))
-        (D.kCoord *ᵥ g.adeleMatrix *ᵥ y) *
-        ‖vacuumFn (t.valᴴ *ᵥ (x + D.lCoord *ᵥ g.adeleMatrix *ᵥ y))‖ ^ 2)) •
-        V₀.ϱ (D.iCoord *ᵥ g.adeleMatrix *ᵥ y) V₀.vacElem := by
-    rw [omega_rho, isMixedLaw_slice, hc, map_smul, smul_smul, mul_left_comm]
-  calc D.slice x (V.ω g f)
-    _ = ∫ y : n → 𝔸 E, V.dataInner (V.ϱ y V.vacElem) f •
-          D.slice x (V.ω g (V.ϱ y V.vacElem)) ∂vacuumMeasure :=
-      V.map_eq_integral_dataInner f (D.slice x ∘L V.ω g)
-    _ = _ := by
-      rw [← MeasureTheory.integral_smul]
-      congr with y : 1
-      rw [h_translate, smul_smul, smul_smul, mul_left_comm]
 
 end RationalSums
 

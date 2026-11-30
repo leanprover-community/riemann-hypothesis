@@ -1,4 +1,6 @@
-import Lib.Weil.Periods.PointLattice
+module
+
+public import Lib.Weil.Periods.PointLattice
 
 /-!
 # Finitely many orbits of lattices satisfy the bounds
@@ -34,6 +36,10 @@ Notions from other files:
 Known result: there are finitely many lattices between two given ones, and a lattice is determined
 by its local components. Source: O'Meara, Introduction to Quadratic Forms, §81.
 -/
+
+@[expose] public section
+
+open IsDedekindDomain (FiniteAdeleRing)
 
 open Matrix Pointwise Valued
 
@@ -93,7 +99,7 @@ lemma smul_idem_smul_mem_lattice {c : 𝔸f E} (hc : ∀ w ∈ T, v (c w) = 1) :
     c • idem T • y ∈ V.lattice x ↔ idem T • y ∈ V.lattice x := by
   rw [smul_comm]
   simp +contextual only [idem_smul_mem_lattice, mulVec_smul, Pi.smul_apply, smul_eq_mul,
-    finAdele_mul_apply, map_mul, hc, one_mul]
+    FiniteAdeleRing.mul_apply, map_mul, hc, one_mul]
 
 /-- A vector lies in a lattice if and only if its parts at the places of `T` and off `T` do. -/
 lemma mem_lattice_iff_idem_smul (T : Set (FinPlace E)) :
@@ -105,8 +111,23 @@ lemma mem_lattice_iff_idem_smul (T : Set (FinPlace E)) :
 end Space
 
 namespace Grading
-
 variable {Y : Grading V N X s}
+
+variable (Y) in
+/-- For `x` satisfying `Y.HasLatticeBounds q.val k x` with `q` invertible, intersecting
+the preimage of `(Y.latticeMinus x).map U.mkQ` under `U.mkQ` with `Y.stringProj.range`
+recovers `Y.latticeMinus x` by the modular law. -/
+private lemma latticeMinus_recover_of_hasLatticeBounds
+    (q : (𝔸f E)ˣ) (k : ℕ)
+    (U : Submodule (Ô E) (ι → 𝔸f E))
+    (h_inter : U ⊓ (Y.stringProj.range.restrictScalars (Ô E)) ≤
+      star q.val ^ k • Y.latticeMinus 1)
+    {x : Gf E ι} (hx : Y.HasLatticeBounds q.val k x) :
+    ((Y.latticeMinus x).map U.mkQ).comap U.mkQ ⊓
+      (Y.stringProj.range.restrictScalars (Ô E)) = Y.latticeMinus x := by
+  have h_le : Y.latticeMinus x ≤ Y.stringProj.range.restrictScalars (Ô E) := inf_le_right
+  rw [Submodule.comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U h_le,
+    sup_eq_left.2 (h_inter.trans hx.lower)]
 
 variable (Y) in
 /-- For an invertible finite adele `q`, the points `x` of the finite adelic unitary group with the
@@ -127,12 +148,9 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
     rintro _ ⟨⟨u, hu, rfl⟩, z, hz : Y.stringProj z = star q.val ^ k • u⟩
     exact Submodule.smul_mem_pointwise_smul u _ _ (mem_latticeMinus.2 ⟨hu,
       (q.isUnit.star.pow k).smul_left_cancel.1 <| by rw [← map_smul, ← hz, stringProj_stringProj]⟩)
-  -- By the modular law `(Λ'⁻ + U) ∩ X^⊥ = Λ'⁻ + (U ∩ X^⊥) = Λ'⁻`.
   have h_recover {x : Gf E ι} (hx : Y.HasLatticeBounds q.val k x) :
-      ((Y.latticeMinus x).map U.mkQ).comap U.mkQ ⊓ P = Y.latticeMinus x := by
-    have h_le : Y.latticeMinus x ≤ P := inf_le_right
-    rw [Submodule.comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U h_le,
-      sup_eq_left.2 (h_inter.trans hx.lower)]
+      ((Y.latticeMinus x).map U.mkQ).comap U.mkQ ⊓ P = Y.latticeMinus x :=
+    Y.latticeMinus_recover_of_hasLatticeBounds q k U h_inter hx
   refine Set.Finite.of_injOn (f := fun L : Submodule (Ô E) (ι → 𝔸f E) ↦ U.mkQ '' L) ?_ ?_
     h_finite.finite_subsets
   · rintro _ ⟨x, hx : Y.HasLatticeBounds q.val k x, rfl⟩
@@ -157,30 +175,23 @@ lemma HasLatticeBounds.latticeMinus_componentOn {V : Space E ι ε} {Y : Grading
     Y.latticeMinus (Gf.componentOn ι Q x) = Y.latticeMinus x := by
   -- Split `y ∈ X^⊥` into its parts at `T = Q ∪ Q̄` and off `T`. Off `T` both `q` and its conjugate
   -- have valuation `1`, so the bounds say that `Λ'⁻` and `Λ⁻` agree there.
-  suffices h_iff : ∀ y : ι → 𝔸f E, Y.stringProj y = y →
-      (y ∈ V.lattice (Gf.componentOn ι Q x) ↔ y ∈ V.lattice x) by
-    ext y
-    rw [mem_latticeMinus, mem_latticeMinus]
-    exact and_congr_left (h_iff y)
-  intro y hy
-  let T : Set (FinPlace E) := Q.conjClosure
+  ext y
+  rw [mem_latticeMinus, mem_latticeMinus]
+  refine and_congr_left fun hy ↦ ?_
+  let T := Q.conjClosure
   have h_on : idem T • y ∈ V.lattice (Gf.componentOn ι Q x) ↔ idem T • y ∈ V.lattice x :=
     V.idem_smul_mem_lattice_congr fun w hw ↦ by rw [Gf.atPlace_componentOn, ite_eq_left hw]
   have h_off : idem Tᶜ • y ∈ V.lattice (Gf.componentOn ι Q x) ↔ idem Tᶜ • y ∈ V.lattice 1 :=
-    V.idem_smul_mem_lattice_congr fun w hw ↦ by rw [Gf.atPlace_componentOn, ite_eq_right hw,
-      map_one]
+    V.idem_smul_mem_lattice_congr fun w hw ↦ by
+      rw [Gf.atPlace_componentOn, ite_eq_right hw, map_one]
   have h_incl {c : 𝔸f E} {g g' : Gf E ι} (hc : ∀ w ∈ Tᶜ, v (c w) = 1)
       (h_le : c • Y.latticeMinus g ≤ Y.latticeMinus g') (hg : idem Tᶜ • y ∈ V.lattice g) :
-      idem Tᶜ • y ∈ V.lattice g' := by
-    have h_smul : c • idem Tᶜ • y ∈ Y.latticeMinus g' :=
+      idem Tᶜ • y ∈ V.lattice g' :=
+    (V.smul_idem_smul_mem_lattice hc).1 <| latticeMinus_le_lattice <|
       smul_le_iff_forall.1 h_le _ (mem_latticeMinus.2 ⟨hg, by rw [map_smul, hy]⟩)
-    exact (V.smul_idem_smul_mem_lattice hc).1 (latticeMinus_le_lattice h_smul)
-  have hq_pow : ∀ w ∈ Tᶜ, v ((q ^ k) w) = 1 := by
-    simp +contextual [T, finAdele_pow_apply, hq]
-  have hq_star_pow : ∀ w ∈ Tᶜ, v ((star q ^ k) w) = 1 := by
-    simp +contextual [T, finAdele_pow_apply, hq]
   have h_agree : idem Tᶜ • y ∈ V.lattice 1 ↔ idem Tᶜ • y ∈ V.lattice x :=
-    ⟨h_incl hq_star_pow h_bounds.lower, h_incl hq_pow h_bounds.upper⟩
+    ⟨h_incl (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.lower,
+      h_incl (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.upper⟩
   rw [V.mem_lattice_iff_idem_smul T, V.mem_lattice_iff_idem_smul (x := x) T, h_on, h_off, h_agree]
 
 variable (Y) in

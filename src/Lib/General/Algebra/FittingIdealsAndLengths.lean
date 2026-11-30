@@ -1,3 +1,21 @@
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Module
+public import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RingTheory.Length
+public import Aesop.BuiltinRules
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TotallySplit
+public import Lib.Speed
 import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
@@ -34,6 +52,8 @@ generators: base change (Stacks Project, Tag 07ZA), the product rule for an exac
 bound by a length.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-!
@@ -57,6 +77,16 @@ variable {O O' Γ n A : Type*} [CommRing O] [CommRing O'] [Fintype n] [Decidable
 
 /-- O is a discrete valuation ring (in particular a domain). -/
 class DVR (O : Type*) [CommRing O] extends IsDomain O, IsDiscreteValuationRing O
+
+/-- In a discrete valuation ring, a nonzero `a` divides the `v(a)`-th power of every nonunit.
+Each factor contributes at least one to the valuation. -/
+lemma dvd_pow_addVal_of_not_isUnit [IsDomain O] [IsDiscreteValuationRing O] {a b : O}
+    (ha : a ≠ 0) (hb : ¬ IsUnit b) : a ∣ b ^ (addVal O a).toNat := by
+  have h_b : (1 : ℕ∞) ≤ addVal O b :=
+    Order.one_le_iff_ne_zero.mpr (mt addVal_eq_zero_iff.mp hb)
+  rw [← addVal_le_iff_dvd, addVal_pow]
+  simpa [nsmul_eq_mul, ENat.natCast_toNat (mt addVal_eq_top_iff.mp ha)] using
+    nsmul_le_nsmul_right h_b (addVal O a).toNat
 
 /-- The quotient ring O/aO. -/
 abbrev QuotSpan (a : O) : Type _ := O ⧸ Ideal.span {a}
@@ -94,13 +124,16 @@ def relationsOn : Set (Γ →₀ Matrix n n O) := {f : Γ →₀ Matrix n n O | 
 /-- The length of S/(S ∩ T) as an A-module, for submodules S, T of M. -/
 def relLength : ℕ∞ := length A (S ⧸ T.submoduleOf S)
 
+/-- The length of `S` modulo `ker f` is the length of its image `S.map f`. -/
 lemma relLength_ker : relLength S f.ker = length A (S.map f) := by
   rw [← f.range_domRestrict S]
   exact (f.domRestrict S).quotKerEquivRange.length_eq
 
+/-- The relative length of a submodule quotient equals the length of its quotient image. -/
 lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) := by
   simp [← relLength_ker]
 
+/-- The length of `S` modulo `T'.comap f` equals the length of `S.map f` modulo `T'`. -/
 lemma relLength_comap : relLength S (Submodule.comap f T') = relLength (S.map f) T' := by
   rw [← T'.ker_mkQ, ← f.ker_comp, relLength_ker, map_comp, relLength_ker]
 
@@ -119,12 +152,27 @@ lemma relLength_iInf_le (T : m → Submodule A M) :
 
 /-- The length of `S` is the sum of its length modulo `T` and the length of `S ⊓ T`. -/
 lemma relLength_add_length_inf : relLength S T + length A ↥(S ⊓ T) = length A S := by
-  -- Additivity of length in `0 → S ⊓ T → S → S ⧸ T → 0`.
-  have h_exact : Function.Exact (inclusion (inf_le_left : S ⊓ T ≤ S)) (T.submoduleOf S).mkQ := by
-    rw [exact_iff, ker_mkQ, range_inclusion]
-    simp [submoduleOf]
-  rw [length_eq_add_of_exact _ _ (inclusion_injective _) (mkQ_surjective _) h_exact, add_comm,
-    relLength]
+  rw [relLength, ← (T.submoduleOfEquivInf S).length_eq, add_comm]
+  exact (length_eq_add_of_exact (T.submoduleOf S).subtype (T.submoduleOf S).mkQ
+    (Submodule.subtype_injective _) (mkQ_surjective _) (LinearMap.exact_subtype_mkQ _)).symm
+
+/-- If `L` has length at most `m` modulo `L'` and `L'` has length at most `n` modulo `L''`, then
+`L` has length at most `m + n` modulo `L''`. -/
+lemma Lift.relLength_trans {L L' L'' : Submodule A M} {m n : ℕ}
+    (h_left : relLength L L' ≤ m) (h_right : relLength L' L'' ≤ n) :
+    relLength L L'' ≤ ↑(m + n) := by
+  calc relLength L L'' ≤ relLength L' L'' + relLength L L' := by
+        rw [relLength_eq_length_map_mkQ L L'', relLength_eq_length_map_mkQ L' L'']
+        exact TauCeti.length_map_mkQ_le_add_length_quotient L L' L''
+    _ ≤ ↑(m + n) := by simpa [Nat.cast_add, add_comm] using add_le_add h_right h_left
+
+/-- The length of `S` is the sum of the lengths of its image under `f` and the kernel of `f` on
+`S`. -/
+lemma length_map_add_length_inf_ker :
+    length A (S.map f) + length A ↥(S ⊓ f.ker) = length A S := by
+  rw [← relLength_ker S f, relLength_add_length_inf]
+
+/-- The relative length of the bottom submodule `⊥` equals the absolute module length. -/
 @[simp]
 lemma relLength_bot : relLength S ⊥ = length A S := by rw [← ker_id, relLength_ker, S.map_id]
 
@@ -136,6 +184,11 @@ lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 
 lemma Selmer.nsmul_quot_eq_zero {ℓ M : ℕ} (h_dvd : a ∣ (ℓ : O) ^ M) :
     ∀ x : QuotSpan a, ℓ ^ M • x = 0 :=
   mod_cast smul_quot_eq_zero_of_dvd h_dvd
+
+/-- A natural-number power annihilating the quotient also annihilates every vector in it. -/
+lemma Selmer.nsmul_pi_quot_eq_zero {ℓ M : ℕ} {ι : Type*} (h_dvd : a ∣ (ℓ : O) ^ M)
+    (x : ι → QuotSpan a) : ℓ ^ M • x = 0 :=
+  funext fun i ↦ nsmul_quot_eq_zero h_dvd (x i)
 
 lemma relEval_apply (f : Γ →₀ Matrix n n O) (c : Γ → n → B) :
     relEval B f c = f.sum fun (γ : Γ) (x : Matrix n n O) ↦ x • c γ :=
@@ -149,6 +202,12 @@ lemma comp_mem_obeying_iff :
     (fun (g : Γ) (i : n) ↦ φ (c g i)) ∈ obeying R B' ↔
       ∀ f ∈ R, ∀ i : n, φ (relEval B f c i) = 0 := by
   simp [obeying, linearCombination, sum, funext_iff]
+
+/-- Injective coefficient maps preserve and reflect the linear relations satisfied by a function. -/
+lemma comp_mem_obeying_iff_of_injective (hφ : Function.Injective φ) :
+    (fun (g : Γ) (i : n) ↦ φ (c g i)) ∈ obeying R B' ↔ c ∈ obeying R B := by
+  simp only [comp_mem_obeying_iff, mem_obeying (c := c), map_eq_zero_iff φ hφ, funext_iff,
+    Pi.zero_apply]
 
 /-- The reduction modulo `a` of a function `z ∈ Z` is killed by all linear relations of `Z`. -/
 lemma mkQ_mem_obeying_relationsOn (z : Γ → n → O) (hz : z ∈ Z) :
@@ -178,7 +237,7 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
     relLength S T ≤ relLength S' T' := by
   -- `S ⧸ f⁻¹ T'` surjects onto `S ⧸ T` and injects into `S' ⧸ T'`.
   let K : Submodule A S := (T'.submoduleOf S').comap (f.restrict h_maps)
-  have hK : K ≤ T.submoduleOf S := fun x ↦ h_back x x.2
+  have hK : K ≤ T.submoduleOf S := fun x ↦ h_back x x.property
   calc relLength S T ≤ length A (S ⧸ K) := length_le_of_surjective _ (factor_surjective hK)
     _ ≤ relLength S' T' :=
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
@@ -187,6 +246,12 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
 lemma relLength_mono {S' T' : Submodule A M} (hS : S ≤ S') (hT : T' ≤ T) :
     relLength S T ≤ relLength S' T' :=
   relLength_le_of_mapsTo .id (fun _ hx ↦ hS hx) fun _ _ hx ↦ hT hx
+
+/-- To compare lengths modulo two submodules, it suffices to compare their intersections
+with the source. -/
+lemma relLength_anti_right_of_inf_le {U : Submodule A M} (h : S ⊓ U ≤ T) :
+    relLength S T ≤ relLength S U :=
+  relLength_le_of_mapsTo LinearMap.id (fun _ hx ↦ hx) fun _ hx hu ↦ h ⟨hx, hu⟩
 
 @[simp]
 lemma relLength_eq_zero : relLength S T = 0 ↔ S ≤ T := by simp [relLength, length_quotient]
@@ -255,25 +320,25 @@ lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
   -- is cyclic, so a quotient of `O ⧸ a i`.
   obtain ⟨Q, -, P, -, a, rfl⟩ := isValuationPair_top.smith_normal_form M
   have h_cyclic : ∀ i : n, ∃ g : QuotSpan p, torsionBy O (QuotSpan p) (a i) = O ∙ g := fun i ↦
-    (IsPrincipal.of_comap _ (span {p}).mkQ_surjective _).1
+    (IsPrincipal.of_comap _ (span {p}).mkQ_surjective _).principal
   choose g hg using h_cyclic
   let ψ : (∀ i : n, QuotSpan (a i)) →ₗ[O] n → QuotSpan p :=
     P⁻¹ • piMap fun i ↦ liftQSpanSingleton _ (toSpanSingleton O _ (g i))
       (show g i ∈ torsionBy O (QuotSpan p) (a i) by simp [hg i])
-  have h_ker : ker ((Q.1 * diagonal a * P.1) • 1 : End O (n → QuotSpan p)) ≤ .map ψ ⊤ :=
+  have h_ker : ker ((Q.val * diagonal a * P.val) • 1 : End O (n → QuotSpan p)) ≤ .map ψ ⊤ :=
     fun w hw ↦ by
       -- Cancelling `Q` shows that `a i` kills the coordinate `i` of `P • w`.
-      have h_coord : ∀ i : n, ∃ t : O, t • g i = (P.1 • w) i := by
+      have h_coord : ∀ i : n, ∃ t : O, t • g i = (P.val • w) i := by
         simpa [mul_smul, funext_iff, diagonal, ← mem_torsionBy_iff, Submodule.mem_span_singleton,
           hg] using hw
       choose t ht using h_coord
       exact ⟨fun i ↦ mkQ _ (t i), mem_top, ((smul_eq_iff_eq_inv_smul P).1 (funext ht).symm).symm⟩
-  calc length O (ker ((Q.1 * diagonal a * P.1) • 1 : End O (n → QuotSpan p)))
+  calc length O (ker ((Q.val * diagonal a * P.val) • 1 : End O (n → QuotSpan p)))
     _ ≤ length O (⊤ : Submodule O (∀ i : n, QuotSpan (a i))) := length_le_of_le_map _ ⊤ h_ker
     _ = addVal O (∏ i : n, a i) := by simp [addVal_prod]
     -- `det M = det Q * (∏ i, a i) * det P`, so its valuation is no smaller than that of the
     -- product.
-    _ ≤ addVal O (Q.1 * diagonal a * P.1).det := by simp [le_add_right]
+    _ ≤ addVal O (Q.val * diagonal a * P.val).det := by simp [le_add_right]
 
 /-- Let `O` be a discrete valuation ring, `B ≅ O/p` a cyclic `O`-module and `Z` an `O`-module of
 functions from `Γ` to `B`. If `n i • z (q i) = 0` for all `z ∈ Z`, and only `0` vanishes at all
@@ -313,7 +378,7 @@ lemma exists_matrix_addVal_det_le_length (L : Submodule O (n → O)) (ha : a ≠
   -- some `N`. Take the matrix `Mᵀ`, and for `S` the image of `Nᵀ` on `n → O ⧸ a`.
   let g : (n → O) →ₗ[O] L := (lsmul O _ a).codRestrict L h_smul
   have hg : Function.Injective g := (lsmul_injective ha).codRestrict h_smul
-  have b : (n → O) ≃ₗ[O] L :=
+  let b : (n → O) ≃ₗ[O] L :=
     ofFinrankEq _ _ (L.finrank_le.antisymm' (g.finrank_le_finrank_of_injective hg))
   obtain ⟨M, N, rfl, hNM⟩ : ∃ M N : Matrix n n O, L = M.toLin'.range ∧ N * M = a • 1 := by
     refine ⟨(L.subtype ∘ₗ b).toMatrix', (b.symm ∘ₗ g).toMatrix', by simp [LinearMap.range_comp],
@@ -375,19 +440,6 @@ variable {p : ℕ}
   {V : Type*} [Fact p.Prime] [AddCommGroup V] [Module ℤ_[p] V]
   {L L' L'' : Submodule ℤ_[p] V} {m n : ℕ}
 
-/-- If `L` has length at most `m` modulo `L'` and `L'` has length at most `n` modulo `L''`, then
-`L` has length at most `m + n` modulo `L''`. -/
-lemma relLength_trans (h_left : relLength L L' ≤ m) (h_right : relLength L' L'' ≤ n) :
-    relLength L L'' ≤ ↑(m + n) :=
-  -- Work modulo `L''` and filter the image of `L` by the image of `L'`.
-  let π : V →ₗ[ℤ_[p]] V ⧸ L'' := L''.mkQ
-  calc relLength L L'' = relLength (L.map π) (L'.map π) + length ℤ_[p] ↥(L.map π ⊓ L'.map π) := by
-        rw [relLength_eq_length_map_mkQ, relLength_add_length_inf]
-    _ ≤ relLength L ((L'.map π).comap π) + relLength L' L'' := by
-        grw [length_mono inf_le_right, relLength_comap, relLength_eq_length_map_mkQ L']
-    _ ≤ relLength L L' + relLength L' L'' := by grw [relLength_mono le_rfl (le_comap_map π L')]
-    _ ≤ ↑(m + n) := by grw [h_left, h_right, Nat.cast_add]
-
 /-- Let `T` be a submodule with `p T ≤ L'`. If any `m + 1` elements `x j` of `T` have a combination
 `∑ a j • x j` in `L'` with some coefficient `a j = 1`, then `T / (T ⊓ L')` has length at
 most `m`. -/
@@ -400,7 +452,7 @@ lemma relLength_le_of_prime_smul_mem {T : Submodule ℤ_[p] V}
   -- `m + 1` classes in it are linearly dependent.
   let P : Ideal ℤ_[p] := Ideal.span {(p : ℤ_[p])}
   have h_torsion : IsTorsionBy ℤ_[p] (T ⧸ L'.submoduleOf T) p :=
-    (isTorsionBy_quotient_iff _ _).2 fun x ↦ h_kill x x.2
+    (isTorsionBy_quotient_iff _ _).2 fun x ↦ h_kill x x.property
   let : Module (ℤ_[p] ⧸ P) (T ⧸ L'.submoduleOf T) := h_torsion.module
   have : P.IsMaximal := PadicInt.prime_p.isMaximal_span_singleton
   let := Ideal.Quotient.field P
@@ -445,7 +497,7 @@ lemma relLength_le_of_relations (t : ℕ) (h_kill : ∀ x ∈ L, p ^ t • x ∈
         simpa [Finset.smul_sum, ← mul_smul, mul_comm] using h_sum
     have h_bottom : relLength T L' ≤ m :=
       relLength_le_of_prime_smul_mem (fun x hx ↦ ((h_mem x).1 hx).2) fun x ↦
-        h_rel (fun i ↦ x i) fun i ↦ (h_mem _).1 (x i).2
+        h_rel (fun i ↦ x i) fun i ↦ (h_mem _).1 (x i).property
     simpa [add_one_mul] using relLength_trans h_top h_bottom
 
 end New.Lift
@@ -453,6 +505,43 @@ end New.Lift
 end RelativeLength
 
 namespace New.Selmer
+
+/-! ## Ribet cocycles satisfying matrix relations -/
+
+section RibetCocycles
+
+open Matrix LinearMap Module Submodule Finsupp Ideal
+
+open scoped Pointwise
+
+variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq σ] [Fintype d]
+  [DecidableEq d] (u : X → G →* Matrix σ σ O) (ρ : G →* Matrix d d O)
+
+/-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear
+relations among the families `(u x g - 1)_x`: for finitely supported `θ : G → O`, if
+`∑ θ g • (u x g - 1) = 0` for all `x`, then `∑ θ g • c g = 0`. -/
+def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) :=
+  let relations := LinearMap.ker (linearCombination O (fun (g : G) (x : X) ↦ u x g - 1))
+  let Z := obeying (cocycleRelations ρ) B ⊓
+    ⨅ θ ∈ relations, LinearMap.ker ((bilinearCombination O O).flip θ)
+  -- Keep membership definitionally equal to the cocycle and relation conditions.
+  Z.copy {c | c ∈ obeying (cocycleRelations ρ) B ∧
+    ∀ θ ∈ relations, linearCombination O c θ = 0} (by ext c; simp [Z, LinearMap.mem_ker])
+
+/-- The cocycles `c : G → (O / a) ^ d` for `ρ` that obey the linear relations among the families
+`(u x g - 1)_x`: the case `B = O / a` of `ribetCocyclesIn`. -/
+abbrev ribetCocycles (a : O) : Submodule O (G → d → QuotSpan a) :=
+  ribetCocyclesIn u ρ (QuotSpan a)
+
+variable {u ρ} in
+lemma mem_ribetCocycles {a : O} {c : G → d → QuotSpan a} :
+    c ∈ ribetCocycles u ρ a ↔
+      (∀ g h : G, c (g * h) = c g + ρ g • c h) ∧
+      ∀ θ : G →₀ O,
+        linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0 :=
+  and_congr_left' mem_obeying_cocycleRelations
+
+end RibetCocycles
 
 /-!
 ## The Fitting ideal of a quotient under added relations
@@ -514,27 +603,13 @@ lemma mul_det_mem_fittingIdeal {r : R} {v : ι → R} (h_smul : r • v ∈ N) {
 This is a case of the inclusion `Fitt(M') * Fitt(M'') ≤ Fitt(M)` for an exact sequence
 `M' → M → M'' → 0`: here `M' = R / (r)` maps to `M = R^ι / N` by `1 ↦ v`. -/
 lemma fittingIdeal.mul_mem_of_smul_mem {r : R} {v : ι → R} (h_smul : r • v ∈ N) :
-    ∀ d ∈ fittingIdeal (N ⊔ R ∙ v), r * d ∈ fittingIdeal N := by
-  -- Each row of `B` is a combination of `v` and of elements of `N`. Expand `det B` in the rows.
-  refine (span_le (p := comap (.mulLeft R r) (fittingIdeal N))).2
-    (Set.forall_mem_image.2 fun B hB ↦ ?_)
-  change r * det B ∈ fittingIdeal N
-  have h_comb (i : ι) :
-      ∃ c : (ι → R) →₀ R, ↑c.support ⊆ (N : Set (ι → R)) ∪ {v} ∧ ∑ w ∈ c.support, c w • w = B i :=
-    mem_span_set.1 (by simpa only [← N.sup_span] using hB i)
-  choose c hc h_row using h_comb
-  have h_expand :
-      det B = ∑ s ∈ Fintype.piFinset fun i ↦ (c i).support, (∏ i, c i (s i)) * det (of s) := by
-    -- The determinant is multilinear in the rows.
-    change detRowAlternating.toMultilinearMap B = _
-    rw [← funext h_row, MultilinearMap.map_sum_finset]
-    exact Finset.sum_congr rfl fun s _ ↦ det_mul_column (fun i ↦ c i (s i)) s
-  rw [h_expand, Finset.mul_sum]
-  -- In each term, every row of `s` lies in `N` or equals `v`.
-  refine sum_mem fun s hs ↦ ?_
-  rw [mul_left_comm]
-  exact Ideal.mul_mem_left _ _
-    (mul_det_mem_fittingIdeal h_smul fun i ↦ hc i (Fintype.mem_piFinset.1 hs i))
+    ∀ d ∈ fittingIdeal (N ⊔ R ∙ v), r * d ∈ fittingIdeal N :=
+  (span_le (p := comap (.mulLeft R r) (fittingIdeal N))).2 <|
+    Set.forall_mem_image.2 fun B hB ↦
+      TauCeti.det_mem_of_mem_span (I := comap (.mulLeft R r) (fittingIdeal N))
+        (s := (N : Set (ι → R)) ∪ {v}) LinearMap.proj
+        (fun i ↦ by simpa only [← N.sup_span] using hB i)
+        fun _ hs ↦ mul_det_mem_fittingIdeal h_smul hs
 
 /-- Let `I` be a finite ordered set of indices. Suppose that for each `j ∈ I`, every submodule
 `K ≥ N` that contains the `v i` with `i ∈ I`, `i < j` also contains `r j • v j`. Then there is
@@ -614,11 +689,12 @@ variable {Φ N p}
 
 /-- Duality. Let `p ≠ 0` with `Φ (p • O^n) ⊆ N`. If every `O`-linear map `Ψ : O^n → O / p` (with
 values written in `Unit → O / p`) vanishing on `Φ⁻¹ N` vanishes at `v`, then `Φ v ∈ N`. -/
-lemma mem_of_forall_form_eq_zero [Fintype n] (hp : p ≠ 0) (hN : ∀ v : n → O, Φ (p • v) ∈ N)
+lemma mem_of_forall_form_eq_zero [Finite n] (hp : p ≠ 0) (hN : ∀ v : n → O, Φ (p • v) ∈ N)
     {v : n → O}
     (h_kill : ∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p, (∀ ⦃u : n → O⦄, Φ u ∈ N → Ψ u = 0) → Ψ v = 0) :
     Φ v ∈ N := by
   classical
+  let := Fintype.ofFinite n
   -- `Φ⁻¹ N` is the annihilator of a module `S` of vectors modulo `p`, and each `w ∈ S` gives a
   -- linear form that vanishes on `Φ⁻¹ N`.
   obtain ⟨-, S, -, (hS : ∀ u : n → O, Φ u ∈ N ↔ ∀ w ∈ S, ∑ j : n, u j • w j = 0), -⟩ :=
@@ -650,7 +726,7 @@ Assume `p ≠ 0` and `Φ (p • O^n) ⊆ N ≤ N'`. Let `V` be an `O`-module of 
 for some `a : O`, then the image of `formsMod Φ z N' p` in the quotient by `V` is strictly smaller
 than the image of `formsMod Φ z N p`. -/
 lemma map_mkQ_formsMod_lt {O R G n ι : Type} [CommRing O] [DVR O] [CommRing R] [Algebra O R]
-    {Φ : (n → O) →ₗ[O] ι → R} (z : G → n → O) {N : Submodule R (ι → R)} {p : O} [Fintype n]
+    {Φ : (n → O) →ₗ[O] ι → R} (z : G → n → O) {N : Submodule R (ι → R)} {p : O} [Finite n]
     (hp : p ≠ 0) (hN : ∀ u : n → O, Φ (p • u) ∈ N)
     {N' : Submodule R (ι → R)} (h_le : N ≤ N') {V : Submodule O (G → Unit → QuotSpan p)}
     {v : n → O} (h_kill : ∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p, Ψ ∘ z ∈ V → Ψ v = 0) {a : O}
@@ -677,7 +753,7 @@ that vanish on `Φ⁻¹ N`; (b) `K` contains `Φ v` whenever every linear `Ψ` w
 
 This is a relative, dual form of the bound of a Fitting ideal by length over a discrete valuation
 ring, for Noetherian `R`. -/
-lemma fittingIdeal.exists_addVal_le_relLength [Fintype n] (hp : p ≠ 0)
+lemma fittingIdeal.exists_addVal_le_relLength [Finite n] (hp : p ≠ 0)
     (hN : ∀ v : n → O, Φ (p • v) ∈ N) [IsNoetherianRing R] [Fintype ι] [DecidableEq ι]
     (V : Submodule O (G → Unit → QuotSpan p)) :
     ∃ (c : O) (K : Submodule R (ι → R)), N ≤ K ∧

@@ -1,5 +1,18 @@
-import Lib.ClassField.HeckeL.EulerProduct
-import Lib.ClassField.HeckeL.IdelicThetaSum
+module
+
+public import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Complex.HalfPlane
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.Topology.Algebra.Group.Units
+public import Lib.ClassField.HeckeL.EulerProduct
+public import Lib.ClassField.HeckeL.IdelicThetaSum
+import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
@@ -19,9 +32,10 @@ on `[1, ∞)`. Valuations are multiplicative: `v x ≤ 1` means integral.
   `New.IsHeckeOfType.tate_integral` adds that this volume is nonzero.
 * `New.IsHeckeOfType.exists_analyticAt_one_eulerProd`: for `ψ ≠ 1` the partial `L`-function extends
   analytically to a neighbourhood of `1`.
-* `New.IsHeckeOfType.exists_hasPrimeDensity`: for `ψ ≠ 1` the partial `L`-function is continuous on
-  `[1, ∞)`, and the values of `ψ` have mean `-m` over the primes of degree one, for some natural
-  number `m`.
+* `New.IsHeckeOfType.continuousOn_eulerProd`,
+  `New.IsHeckeOfType.exists_hasPrimeDensity_neg_natCast`: for `ψ ≠ 1` the partial `L`-function is
+  continuous on `[1, ∞)`, and the values of `ψ` have mean `-m` over the primes of degree one, for
+  some natural number `m`.
 * `New.IsHeckeOfType.eulerProd_ne_zero`: for `ψ ^ 2 ≠ 1` the partial `L`-function has no zero on
   `[1, ∞)`.
 
@@ -51,6 +65,8 @@ Theory, VI 4.8–4.9 (finite order); S. Lang, Algebraic Number Theory (non-vanis
 Theory of the Riemann zeta-function, §2.11 (the Riemann-sum continuation is Müntz's formula over ℚ).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 section HeckeContinuation
@@ -66,8 +82,7 @@ raised to the order `-log (v x)` of `x`. -/
 lemma CharUnramifiedAt.apply_locIdele_eq_zpow {w : FinPlace K} (hψ : CharUnramifiedAt ψ w)
     (x : (LocField w)ˣ) :
     ψ (locIdele w x) = ψ (locIdele w (uniformizer w)) ^ (-(v x.val).log) := by
-  have h_unit : v (x * uniformizer w ^ (v x.val).log).val = 1 := by
-    simp [-WithZero.inv_exp, WithZero.exp_neg]
+  have h_unit := v_mul_uniformizer_zpow_log_eq_one x (v_uniformizer w)
   simpa [← div_eq_one] using hψ (x * uniformizer w ^ (v x.val).log) h_unit
 
 /-- For a Haar measure `μ` and an open set `V` containing `1`, the volume of `Ô^× ∩ V` is nonzero.
@@ -142,43 +157,72 @@ private lemma mul_finIdeleAbs_rpow_locIdele_uniformizer_mul {S : Set (FinPlace K
     ring
 
 open HeightOneSpectrum FractionalIdeal in
-/-- A nonzero fractional ideal `J` of `𝓞 K` whose exponent `count K w J` is nonnegative at every
-prime `w` is an integral ideal. -/
-private lemma exists_eq_coeIdeal_of_count_nonneg {J : FractionalIdeal (nonZeroDivisors (𝓞 K)) K}
-    (hJ : J ≠ 0) (h_count : ∀ w : FinPlace K, 0 ≤ count K w J) :
-    ∃ I : Ideal (𝓞 K), J = I := by
-  -- `J` is the product of the powers `w ^ count K w J`, all with natural exponents.
-  refine ⟨∏ᶠ w : FinPlace K, w.asIdeal ^ (count K w J).toNat, ?_⟩
-  calc J = ∏ᶠ w : FinPlace K,
-          (w.asIdeal : FractionalIdeal (nonZeroDivisors (𝓞 K)) K) ^ ((count K w J).toNat : ℤ) := by
-        simp only [Int.toNat_of_nonneg (h_count _), finprod_heightOneSpectrum_factorization' K hJ]
-    _ = _ := by
-      -- `↓` turns `x ^ (n : ℤ)` into `x ^ n` before simp rewrites the cast of `toNat` as `max · 0`.
-      simp [↓zpow_natCast, ← coeIdeal_pow, ← coeIdeal_finprod]
-
-/-- Let `K` be a number field and `d` a homomorphism from the finite ideles `(𝔸f K)ˣ` to the group
-of nonzero fractional ideals of `𝓞 K`. Suppose that an idele `a` is integral at a finite place `w`
-exactly when the exponent `count K w (d a)` of the prime `w` in `d a` is nonnegative. Let `S` be a
-set of finite places and `x` an idele that is integral at each `w ∉ S` and a unit at each `w ∈ S`.
-Then the fractional ideal `d x` is an ideal of `𝓞 K`. Here `a.val w` is the component of `a` in the
-completion of `K` at `w`, and the valuation `Valued.v` is multiplicative: `≤ 1` means integral and
-`= 1` means a unit. -/
-private lemma exists_divisor_eq_coeIdeal_of_supp {K : Type*} [Field K] [NumberField K]
+/-- A finite idele is integral at every place exactly when its divisor is an integral ideal. -/
+private lemma mem_Ô_iff_exists_coeIdeal_eq_divisor
     {d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
     (hd_count : ∀ (a : (𝔸f K)ˣ) (w : FinPlace K),
-      Valued.v (a.val w) ≤ 1 ↔ 0 ≤ FractionalIdeal.count K w (d a).val)
-    {S : Set (FinPlace K)} {x : (𝔸f K)ˣ}
-    (hx_integral : ∀ w : FinPlace K, w ∉ S → Valued.v (x.val w) ≤ 1)
-    (hx_unit : ∀ w : FinPlace K, w ∈ S → Valued.v (x.val w) = 1) :
-    ∃ I : Ideal (𝓞 K), (d x).val = (I : FractionalIdeal (nonZeroDivisors (𝓞 K)) K) := by
-  -- A unit is integral, so `x` is integral at every place and all exponents of `d x` are `≥ 0`.
-  have h_integral (w : FinPlace K) : Valued.v (x.val w) ≤ 1 := by
-    by_cases hw : w ∈ S
-    · exact (hx_unit w hw).le
-    · exact hx_integral w hw
-  have h_count (w : FinPlace K) : 0 ≤ FractionalIdeal.count K w (d x).val :=
-    (hd_count x w).mp (h_integral w)
-  exact exists_eq_coeIdeal_of_count_nonneg (d x).ne_zero h_count
+      Valued.v (a.val w) ≤ 1 ↔ 0 ≤ count K w (d a).val) (x : (𝔸f K)ˣ) :
+    x.val ∈ Ô K ↔
+      ∃ I : Ideal (𝓞 K), (I : FractionalIdeal (nonZeroDivisors (𝓞 K)) K) = (d x).val := by
+  constructor
+  · intro hx
+    apply le_one_iff_exists_coeIdeal.mp
+    intro a ha
+    apply (mem_one_iff _).mpr
+    exact mem_integers_of_valuation_le_one K a fun w ↦
+      valuation_le_one_of_mem_of_count_nonneg (d x).val w ((hd_count x w).mp (mem_Ô.mp hx w)) ha
+  · rintro ⟨I, hI⟩
+    exact mem_Ô.mpr fun w ↦ (hd_count x w).mpr (by simp [← hI, count_coeIdeal_nonneg])
+
+open scoped Classical in
+open Real HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
+/-- Let `d` be the divisor map on finite ideles (with kernel `Ô^× = idelesUnitOff ∅` and sending
+the local uniformiser at each prime `w` to `w`), and let `Z` be a function on finite ideles that
+agrees with the indicator of `V` on `Ô^×` and transforms by `χ w * w.q ^ (-s)` under multiplication
+by the uniformiser at `w` on ideles of integral divisor. Then for every integral ideal `I`, the
+part of `Z` supported on ideles of divisor `I` is `χ I * I.absNorm ^ (-s)` times a left translate
+of the indicator of `Ô^× ∩ V`. -/
+private lemma exists_divisor_part_eq_mul_indicator
+    {d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
+    (hd_ker : d.ker = idelesUnitOff ∅)
+    (hd_unif : ∀ w : FinPlace K, (d (locIdele w (uniformizer w))).val = w.asIdeal)
+    {χ : Ideal (𝓞 K) →* ℂ} (hχ_zero : χ ⊥ = 0)
+    {V : Set (𝔸f K)ˣ} {Z : (𝔸f K)ˣ → ℂ} {s : ℝ}
+    (h_units : ∀ u : (𝔸f K)ˣ, u ∈ idelesUnitOff ∅ → Z u = if u ∈ V then 1 else 0)
+    (h_unif : ∀ (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)}, (d x).val = I →
+      Z (locIdele w (uniformizer w) * x) = χ w.asIdeal * w.q ^ (-s : ℂ) * Z x)
+    (I : Ideal (𝓞 K)) :
+    ∃ t : (𝔸f K)ˣ, ∀ x : (𝔸f K)ˣ,
+      (if (d x).val = I then Z x else 0) =
+        χ I * I.absNorm ^ (-s : ℂ) *
+          (((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) : Set (𝔸f K)ˣ) ∩ V).indicator 1 (t * x) := by
+  induction I using induction_on_prime with
+  | h₁ => simp [hχ_zero]
+  | h₂ u hu =>
+    -- Divisor `1` means `x` is a unit idele; there `Z` is the indicator of `V`.
+    refine ⟨1, fun x ↦ ?_⟩
+    rw [hu.eq_one]
+    have h_div_one : d x = 1 ↔ x ∈ idelesUnitOff ∅ := by rw [← MonoidHom.mem_ker, hd_ker]
+    by_cases hx : x ∈ idelesUnitOff ∅
+    · -- `↓` applies `map_one` before simp rewrites the ideal `1` as `⊤`.
+      simp [h_div_one.mpr hx, h_units x hx, hx, indicator, ↓map_one]
+    · simp [h_div_one, hx, indicator]
+  | h₃ J p hJ_ne hp ih =>
+    obtain ⟨t, ht⟩ := ih
+    obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
+    -- Write a general idele as `u * x` with `u = locIdele w (uniformizer w)`.
+    refine ⟨t / locIdele w (uniformizer w), fun y ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := mul_left_surjective (locIdele w (uniformizer w)) y
+    have h_coeff : χ (w.asIdeal * J) * ((w.asIdeal * J).absNorm : ℂ) ^ (-s : ℂ) =
+        χ w.asIdeal * (w.asIdeal.absNorm : ℂ) ^ (-s : ℂ) * (χ J * J.absNorm ^ (-s : ℂ)) := by
+      rw [map_mul, map_mul, Nat.cast_mul, natCast_mul_cpow, mul_mul_mul_comm]
+    -- With `u = locIdele w (uniformizer w)`, the divisor of `u * x` is `w` times that of `x`, and
+    -- `(t / u) * (u * x) = t * x`; so `ht` gives the part of divisor `J` on the right, and
+    -- `h_unif` compares the two sides.
+    rw [map_mul, Units.val_mul, hd_unif w, ← mul_assoc, div_mul_cancel, h_coeff, mul_assoc, ← ht]
+    by_cases hx : (d x).val = J
+    · simp [hx, h_unif w hx]
+    · simp [ne_bot, hx]
 
 namespace IsHeckeOfType
 
@@ -241,7 +285,7 @@ lemma ne_one (hψ : IsHeckeOfType ψ n) [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1 
   have h_val_neg : F y₀ = -1 := calc
     F y₀ = (y₀ w / ‖y₀ w‖ : ℂ) ^ n w := Fintype.prod_eq_single w fun u hu ↦ by simp [y₀, hu]
     -- The factor at `w` is `exp (π i / n w) ^ n w = exp (π i) = -1`.
-    _ = -1 := by simp [y₀, log, norm_exp, ← exp_int_mul, mul_div_cancel₀, hw]
+    _ = -1 := by simp [y₀, log, norm_exp, ← exp_intCast_mul, mul_div_cancel₀, hw]
   norm_num [h_val_one] at h_val_neg
 
 open HeightOneSpectrum UniqueFactorizationMonoid in
@@ -299,7 +343,7 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
   -- nonnegative, the kernel is `Ô^×`, and a uniformiser at `w` goes to the prime `w`.
   obtain ⟨d, hd_count, hd_ker, hd_unif, -⟩ := exists_idele_divisor_hom (K := K)
   have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (d x).val = I) : x.val ∈ Ô K :=
-    mem_Ô.mpr fun w ↦ (hd_count x w).mpr (by simp [hx, count_coe_nonneg])
+    (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mpr ⟨I, hx.symm⟩
   set W : Set (𝔸f K)ˣ := (idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V with hW
   have hW_vol : μ.real W ≠ 0 := measureReal_idelesUnitOff_empty_inter_ne_zero μ hV hV_one
   intro s hs
@@ -310,39 +354,14 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
       Z (locIdele w (uniformizer w) * x) = χ w.asIdeal * w.q ^ (-s : ℂ) * Z x :=
     mul_finIdeleAbs_rpow_locIdele_uniformizer_mul h_supp h_local hχ_prime s w (h_integral hx)
       (h_integral (I := w.asIdeal * I) (by simp [hd_unif w, hx]))
-  -- The part of `Z` of divisor `I`, by induction on the prime factorisation of `I`.
-  have h_part (I : Ideal (𝓞 K)) : ∃ t : (𝔸f K)ˣ, ∀ x : (𝔸f K)ˣ,
-      (if (d x).val = I then Z x else 0) = χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t * x) := by
-    induction I using induction_on_prime with
-    | h₁ => simp [hχ_zero]
-    | h₂ u hu =>
-      -- Divisor `1` means `x` is a unit idele; there `|x| = 1` and `f ψ` is the indicator of `V`.
-      refine ⟨1, fun x ↦ ?_⟩
-      rw [hu.eq_one]
-      have h_div_one : d x = 1 ↔ x ∈ idelesUnitOff ∅ := by rw [← MonoidHom.mem_ker, hd_ker]
-      have h_abs_one (hx : x ∈ idelesUnitOff ∅) : finIdeleAbs x = 1 := by
-        simp [finIdeleAbs, ideleAbs_eq_prod_of_v_eq_one, mem_idelesUnitOff.mp hx]
-      by_cases hx : x ∈ idelesUnitOff ∅
-      · -- `↓` applies `map_one` before simp rewrites the ideal `1` as `⊤`.
-        simp [Z, h_div_one.mpr hx, h_abs_one hx, h_units x hx, hW, hx, indicator, ↓map_one]
-      · simp [h_div_one, hx, hW, indicator]
-    | h₃ J p hJ_ne hp ih =>
-      obtain ⟨t, ht⟩ := ih
-      obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
-      -- Write a general idele as `u * x` with `u = locIdele w (uniformizer w)`.
-      refine ⟨t / locIdele w (uniformizer w), fun y ↦ ?_⟩
-      obtain ⟨x, rfl⟩ := mul_left_surjective (locIdele w (uniformizer w)) y
-      have h_coeff : χ (w.asIdeal * J) * ((w.asIdeal * J).absNorm : ℂ) ^ (-s : ℂ) =
-          χ w.asIdeal * (w.asIdeal.absNorm : ℂ) ^ (-s : ℂ) * (χ J * J.absNorm ^ (-s : ℂ)) := by
-        rw [map_mul, map_mul, Nat.cast_mul, natCast_mul_natCast_cpow, mul_mul_mul_comm]
-      -- With `u = locIdele w (uniformizer w)`, the divisor of `u * x` is `w` times that of `x`, and
-      -- `(t / u) * (u * x) = t * x`; so `ht` gives the part of divisor `J` on the right, and
-      -- `h_unif` compares the two sides.
-      rw [map_mul, hd_unif w, ← mul_assoc, div_mul_cancel, h_coeff, mul_assoc, ← ht]
-      by_cases hx : (d x).val = J
-      · simp [hx, h_unif w hx]
-      · simp [ne_bot, hx]
-  choose t ht using h_part
+  -- On the unit ideles `Ô^×`, `|x| = 1` and `f ψ` is the indicator of `V`.
+  have hZ_units (u : (𝔸f K)ˣ) (hu : u ∈ idelesUnitOff ∅) : Z u = if u ∈ V then 1 else 0 := by
+    have h_abs_one : finIdeleAbs u = 1 := by
+      simp [finIdeleAbs, ideleAbs_eq_prod_of_v_eq_one, mem_idelesUnitOff.mp hu]
+    simp [Z, h_abs_one, h_units u hu]
+  -- Split `Z` by divisor using prime factorisation of integral ideals.
+  choose t ht using exists_divisor_part_eq_mul_indicator hd_ker (fun w ↦ by simp [hd_unif w])
+    hχ_zero hZ_units h_unif
   -- Where `f x ≠ 0` the divisor `d x` is an integral ideal, so `Z` is the sum of its parts.
   have h_Z (x : (𝔸f K)ˣ) :
       Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) := by
@@ -350,11 +369,13 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
     by_cases hf : f x = 0
     · simp [Z, hf]
     obtain ⟨hx_integral, hx_unit⟩ := h_supp x hf
-    obtain ⟨I, hI⟩ : ∃ I : Ideal (𝓞 K), (d x).val = I :=
-      exists_divisor_eq_coeIdeal_of_supp hd_count hx_integral hx_unit
-    simp [hI, coeIdeal_inj]
+    have hx : x.val ∈ Ô K := mem_Ô.mpr fun w ↦
+      if hw : w ∈ S then (hx_unit w hw).le else hx_integral w hw
+    obtain ⟨I, hI⟩ := (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mp hx
+    simp [← hI, coeIdeal_inj]
   have h_countable : Countable (Ideal (𝓞 K)) :=
-    .of_preimage_singleton fun N ↦ (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 K) N).countable
+    .of_preimage_singleton fun N ↦
+      (Ring.HasFiniteQuotients.finite_absNorm_eq (S := 𝓞 K) N).countable
   -- Integrate term by term; the coefficients `χ I * N I ^ (-s)` sum to the Euler product.
   have h_value : ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W := by
     simp only [h_Z]
@@ -399,7 +420,8 @@ lemma exists_continuousAlgHom_mixedEmbedding_eq (w : InfinitePlace K) :
   let coord : mixedEmbedding.mixedSpace K →ₐ[ℝ] ℂ :=
     if hw : w.IsReal then ofRealAm.comp ((evalAlgHom _ _ ⟨w, hw⟩).comp (AlgHom.fst ℝ _ _))
     else (evalAlgHom _ _ ⟨w, not_isReal_iff_isComplex.mp hw⟩).comp (AlgHom.snd ℝ _ _)
-  have h_coord (x : K) : coord (mixedEmbedding K x) = w.embedding x := by aesop
+  have h_coord (x : K) : coord (mixedEmbedding K x) = w.embedding x := by
+    by_cases hw : w.IsReal <;> simp [coord, hw]
   let p : mixedEmbedding.mixedSpace K →ₐ[ℝ] ℂ :=
     .comp (if w.embedding = Φ w then AlgHom.id ℝ ℂ else conjAe) coord
   refine ⟨⟨p, p.toLinearMap.continuous_of_finiteDimensional⟩, fun x ↦ ?_⟩
@@ -524,7 +546,7 @@ lemma exists_radius_tent_integral_ne_zero {χ : (mixedEmbedding.mixedSpace K)ˣ 
           positivity [ideleModule_pos (t, 1)]
       _ = (A ρ 1 t).re := by simp [A]
   have h_pos : 0 < ∫ t, (A ρ 1 t).re ∂.haar :=
-    integral_pos_of_integrable_nonneg_nonzero (x := 1) (by fun_prop) (hA_int 1).re h_nonneg
+    integral_pos_of_integrable_nonneg_ne_zero (x := 1) (by fun_prop) (hA_int 1).re h_nonneg
       (by simpa [A, hχ_one, Prod.mk_one_one, hρ_pos.le] using hρ_pos.ne')
   exact ne_zero_of_re_pos (h_pos.trans_eq (integral_re (hA_int 1)))
 
@@ -535,11 +557,9 @@ open NumberField.mixedEmbedding (mixedSpace)
 private theorem _root_.Valuation.map_eq_one_of_one_lt_of_mul_map_sub_one_le {R Γ₀ : Type*}
     [Ring R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) {a x : R} (ha : 1 < v a)
     (h_mul : v a * v (x - 1) ≤ 1) : v x = 1 := by
-  have h_sub : v (x - 1) < v 1 := by
-    rw [map_one]
-    by_contra! h_ge
-    exact (ha.trans_le (le_mul_of_one_le_right' h_ge)).not_ge h_mul
-  rw [← sub_add_cancel x 1, v.map_add_eq_of_lt_right h_sub, map_one]
+  have h_sub : v (x - 1) < 1 := lt_of_mul_lt_mul_of_le₀
+    (h_mul.trans_lt (ha.trans_eq (mul_one _).symm)) (zero_lt_one.trans ha) le_rfl
+  exact (v.map_eq_of_sub_lt (h_sub.trans_eq v.map_one.symm)).trans v.map_one
 
 /-- Let `v` be a valuation and `a`, `x` elements with `v a ≤ 1` and `v x ≤ 1`. Then
 `v a * v (x - 1) ≤ 1`. -/
@@ -572,12 +592,11 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
     h_fin.exists_finset
   let f (x : (𝔸f K)ˣ) : ℂ := adelicTent 1 d (1, x.val)
   have h_mem (x : 𝔸f K) : d.val * (x - 1) ∈ Ô K ↔ ∀ w, v (d.val w) * v (x w - 1) ≤ 1 := by
-    simp only [mem_Ô, finAdele_mul_apply, finAdele_sub_apply, finAdele_one_apply, map_mul]
+    simp only [mem_Ô, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
+      FiniteAdeleRing.one_apply, map_mul]
   have h_supp (x : (𝔸f K)ˣ) (hx : f x ≠ 0) :
       (∀ w : FinPlace K, w ∉ T → v (x.val w) ≤ 1) ∧ ∀ w : FinPlace K, w ∈ T → v (x.val w) = 1 := by
-    have hx_mem : d.val * (x.val - 1) ∈ Ô K := by
-      by_contra hx_not
-      simp [f, hx_not] at hx
+    obtain ⟨_, hx_mem⟩ := (adelicTent_ne_zero_iff 1 d).mp (ofReal_ne_zero.mp hx)
     refine ⟨fun w _ ↦ mem_Ô.mp (h_level x hx_mem).1 w, fun w hw ↦ ?_⟩
     -- At `w ∈ T`, `1 < v (d w)` and `v (d w) * v (x w - 1) ≤ 1` give `v (x w) = 1`.
     have hd : 1 < v (d.val w) := not_le.mp ((hT w).mp hw)
@@ -646,42 +665,18 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
 open scoped Classical in
 omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
-/-- Unfolding for the tent of radius `ρ` at infinity and the level tent at the finite places. Let
-`X` be trivial on the principal ideles with `X (t, x) = X (t, 1) * ψ x`, `g` of module one, and the
-integrands at infinity and at the finite places integrable. Then `X g * X a` times the theta sum
-`∑' γ, adelicTent ρ d (γ * g * a)` times `|a| ^ s` is integrable on the idele classes, and its
-integral is the integral at infinity times the integral `I` at the finite places. -/
-private lemma integral_tsum_adelicTent_eq_integral_mul [DiscreteTopology (principalIdeles K)]
-    {X : (mixedSpace K)ˣ × (𝔸f K)ˣ →* ℂ} (hX_principal : ∀ γ : principalIdeles K, X γ = 1)
+/-- The character-weighted tent integrand factors into its infinite and finite parts. -/
+private lemma mul_adelicTent_factor {X : (mixedSpace K)ˣ × (𝔸f K)ˣ →* ℂ}
     (hX_split : ∀ (t : (mixedSpace K)ˣ) (x : (𝔸f K)ˣ), X (t, x) = X (t, 1) * ψ x)
-    {ρ s : ℝ} {d : (𝔸f K)ˣ} {I : ℂ}
-    (hA : Integrable (fun t : (mixedSpace K)ˣ ↦
-      max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)) .haar)
-    (hB : Integrable (fun x : (𝔸f K)ˣ ↦
-      (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ)) .haar)
-    (hB_eq : ∫ x : (𝔸f K)ˣ, (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ)
-      ∂.haar = I)
-    {g : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hg : ideleModule g = 1) :
-    Integrable (fun a : (mixedSpace K)ˣ × (𝔸f K)ˣ ↦ X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
-        (ideleModule a ^ s : ℝ)) ((principalIdeles K).quotMeasure (Measure.haar.prod .haar)) ∧
-      ∫ a : (mixedSpace K)ˣ × (𝔸f K)ˣ, X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
-        (ideleModule a ^ s : ℝ) ∂(principalIdeles K).quotMeasure (Measure.haar.prod .haar) =
-      (∫ t : (mixedSpace K)ˣ,
-        max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ) ∂.haar) * I := by
-  -- The integrand factors as the integrand at infinity times the integrand at the finite places.
-  have h_split (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) :
-      max (ρ - dist a.fst.val 1) 0 * X (a.fst, 1) * (ideleModule (a.fst, 1) ^ s : ℝ) *
+    {ρ s : ℝ} {d : (𝔸f K)ˣ} (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) :
+    max (ρ - dist a.fst.val 1) 0 * X (a.fst, 1) * (ideleModule (a.fst, 1) ^ s : ℝ) *
         ((adelicTent 1 d (1, a.snd.val) : ℂ) * ψ a.snd * (finIdeleAbs a.snd ^ s : ℝ)) =
       X a * adelicTent ρ d (a.map val val) * (ideleModule a ^ s : ℝ) := by
-    by_cases ha : d * (a.snd.val - 1) ∈ Ô K
-    · -- Split the module of `a` into its two factors; the sides then differ only in the order.
-      simp [ha, hX_split a.fst a.snd, ideleModule, mul_rpow, finIdeleAbs]
-      ring
-    · simp [ha]
-  rw [← hB_eq]
-  exact integral_tsum_adelicTent_eq_mul hX_principal hA hB h_split hg
+  by_cases ha : d * (a.snd.val - 1) ∈ Ô K
+  · -- Split the module of `a` into its two factors; the sides then differ only in the order.
+    simp [ha, hX_split a.fst a.snd, ideleModule, mul_rpow, finIdeleAbs]
+    ring
+  · simp [ha]
 
 /-- Finite integral of a difference, for a Mellin-type integrand. Let `N > 0` and suppose that
 `|θ₁ a - θ₂ a| ≤ C * N a ^ δ * (|φ₁ a| + |φ₂ a|)` for all `a`, and that `u * φ₁ * N ^ (σ + δ)` and
@@ -714,11 +709,8 @@ private theorem _root_.abs_sub_le_mul_rpow_of_forall_exists_abs_sub_le {G : Type
     {a b : G} (ha_pos : 0 < N a) (h_eq : N b = N a) :
     |θ a - θ b| ≤ C * N a ^ δ * (|φ a| + |φ b|) := by
   obtain ⟨i, hi⟩ := h_approx (N a) ha_pos
-  calc |θ a - θ b| ≤ |i - θ a| + |i - θ b| := by
-        rw [abs_sub_comm i (θ a)]
-        exact abs_sub_le (θ a) i (θ b)
-    _ ≤ C * N a ^ δ * |φ a| + C * N a ^ δ * |φ b| := add_le_add (hi a rfl) (hi b h_eq)
-    _ = C * N a ^ δ * (|φ a| + |φ b|) := by ring
+  exact (dist_triangle_left (θ a) (θ b) i).trans
+    ((add_le_add (hi a rfl) (hi b h_eq)).trans_eq (mul_add _ _ _).symm)
 
 open Units Real ZetaIntegral in
 /-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`). There
@@ -765,8 +757,9 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
       ∫ a, X g * X a * Θ ρ (g * a) * (ideleModule a ^ s : ℝ) ∂μ =
         (∫ t, A ρ s t ∂.haar) * (eulerProd (heckeCoeff ψ T) s * κ) := by
     obtain ⟨hB_int, hB_eq⟩ := h_tate s hs
-    exact integral_tsum_adelicTent_eq_integral_mul hX_principal hX_split ((h_tent ρ hρ).1 s)
-      hB_int hB_eq hg
+    rw [← hB_eq]
+    exact integral_tsum_adelicTent_eq_mul hX_principal ((h_tent ρ hρ).1 s) hB_int
+      (mul_adelicTent_factor hX_split) hg
   have h_one {ρ : ℝ} (hρ : ρ ≤ r) {s : ℝ} (hs : 1 < s) :
       Integrable (fun a ↦ X a * Θ ρ a * (ideleModule a ^ s : ℝ)) μ ∧
       ∫ a, X a * Θ ρ a * (ideleModule a ^ s : ℝ) ∂μ =
@@ -883,7 +876,7 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
     exact h_ne_zero hs ((h_eq hs).symm.trans hs_zero)
   obtain ⟨m, f, hf, hf_ne, hF_fac⟩ : ∃ (m : ℕ) (f : ℝ → ℂ), AnalyticAt ℝ f 1 ∧ f 1 ≠ 0 ∧
       ∀ᶠ s : ℝ in nhds 1, F s = (s - 1) ^ m • f s :=
-    hF.exists_eventuallyEq_pow_smul_nonzero_iff.mpr hF_ne
+    hF.exists_eventuallyEq_pow_smul_ne_zero_iff.mpr hF_ne
   -- The mean is `-m` once `(s - 1) ^ (-m)` times the `L`-function has a nonzero limit at `1⁺`.
   refine ⟨m, ?_, hasPrimeDensity_of_tendsto h.norm_heckeCoeff_le hf_ne ?_⟩
   · rintro rfl s hs
@@ -902,16 +895,6 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
     have hs_ne : (s : ℂ) - 1 ≠ 0 := mod_cast sub_ne_zero.mpr (Set.mem_Ioi.mp hs).ne'
     rw [← h_eq hs, h_fac]
     simp [cpow_neg, hs_ne]
-
-/-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`) and `S` a
-finite set of finite places. The partial `L`-function `eulerProd (heckeCoeff ψ S)` is continuous on
-`s ≥ 1`, and for some natural number `m` the values of `ψ` at the primes of degree one outside `S`
-have mean `-m` (`HasPrimeDensity`), with no zero of the `L`-function on `s ≥ 1` if `m = 0`. -/
-lemma exists_hasPrimeDensity (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : ψ ≠ 1) :
-    ContinuousOn (eulerProd (heckeCoeff ψ S)) (Set.Ici 1) ∧
-      ∃ m : ℕ, (m = 0 → ∀ s : ℝ, 1 ≤ s → eulerProd (heckeCoeff ψ S) s ≠ 0) ∧
-        HasPrimeDensity (heckeCoeff ψ S) (-m) :=
-  ⟨h.continuousOn_eulerProd hS hψ_ne, h.exists_hasPrimeDensity_neg_natCast hS hψ_ne⟩
 
 /-- Let `ψ` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`) with
 `ψ ^ 2 ≠ 1`, and let `S` be a finite set of finite places. The partial `L`-function
@@ -939,7 +922,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
     have h_sum_re : (∑ i : Fin 2, ![4, 1] i * a i v).re = 4 * z.re + (z.re ^ 2 - z.im ^ 2) := by
       simp [a, sq, heckeCoeff, hv, z]
     rw [h_sum_re, show (-3 : ℂ).re = -3 by norm_num]
-    nlinarith [sq_nonneg (z.re + 1)]
+    linarith [sq_nonneg (z.re + 1)]
   -- An inequality at almost all primes passes to the means.
   have h_mean_re : (-3 : ℂ).re ≤ (∑ i : Fin 2, ![4, 1] i * ![-(m₁ : ℂ), -(m₂ : ℂ)] i).re :=
     (hasPrimeDensity_const (-3)).re_le_re (.sum ![4, 1] h_dens)

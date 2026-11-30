@@ -1,4 +1,9 @@
-import New.Congruences.LocalLoss.CrystallineCocycles
+module
+
+import Mathlib.Algebra.Azumaya.Basic
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import New.Congruences.LocalLoss.CrystallineCocycles
 
 /-!
 # A bound for non-crystalline cocycles modulo `ℓ ^ m` by the Tate dual lattice
@@ -44,6 +49,8 @@ The estimate bounds the non-crystalline defect above `ℓ` of the cocycles used 
 
 See `New.Congruences.FirstOrder.RibetElement` for related work.
 -/
+
+@[expose] public section
 
 open New Matrix Period Lift Module Function Topology Submodule crysCocycles Ideal.Quotient
   NeZero LinearMap LE DistribSMul
@@ -139,7 +146,7 @@ lemma New.Selmer.relLength_le_of_comesFromClass {ℓ : ℕ} [ThePrime ℓ] {R Γ
   have cont_red {Y : GalLattice R Γ} (hY : InClass F K U Y) (q : Y →ₗ[R] L) {a : Γ → Y}
       (ha : a ∈ crysCocycles Y.ρ) : Continuous ((τ ∘ₗ q) ∘ a) :=
     continuous_comp h_emb hY.isPotentiallyCrystalline (τ ∘ₗ q).toAddMonoidHom
-      (fun y ↦ funext fun i ↦ nsmul_quot_eq_zero dvd_rfl (τ (q y) i)) ha
+      (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (τ (q y))) ha
   -- So `L / ℓ ^ m` is a discrete `Γ`-module: `g ↦ g • τ x` is a coboundary plus a constant.
   let V : DiscreteModule ℤ_[ℓ] Γ := .of (actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ) <| by
     suffices ∀ x : L, Continuous fun g : Γ ↦ σ g • τ x by
@@ -177,7 +184,7 @@ lemma New.Selmer.relLength_le_of_comesFromClass {ℓ : ℕ} [ThePrime ℓ] {R Γ
       fun s hs ↦ orthogonal s (hN s hs)
   -- A relative index is the cardinality of the quotient whose length is `relLength`.
   change relLength N A ≤ relLength (crysCocycles L.tateDual.ρ) H
-  exact length_le_of_card_dvd ℓ index_dvd
+  exact length_le_of_card_dvd index_dvd
 
 /-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
 (`OverGp Γ ℓ`), and let `R` be the integer ring of a finite extension of `ℚ_ℓ`. Let `InClass F K U`
@@ -190,7 +197,7 @@ the class. Let `w` be a cocycle of `G` for the matrix representation `ρ`, with 
 (`ribetCocycles`). Then `w ∘ η` is the image of a crystalline cocycle of a lattice `Y` of the class
 under an `R`-linear map `Y → (R / ℓ ^ m) ^ d` that is equivariant for `ρ ∘ η` (`ComesFromClass`). -/
 lemma New.Selmer.comesFromClass_of_mem_ribetCocycles {ℓ : ℕ} [ThePrime ℓ] {X n R Γ G d : Type}
-    [Fintype X] [Fintype n] [DecidableEq n] [CommRing R] [PadicIntegerRing R ℓ] [Group Γ] [Group G]
+    [Finite X] [Fintype n] [DecidableEq n] [CommRing R] [PadicIntegerRing R ℓ] [Group Γ] [Group G]
     [Fintype d] [DecidableEq d] [OverGp Γ ℓ] {η : Γ →* G} {u : X → G →* Matrix n n R}
     {ρ : G →* Matrix d d R} {F : Filter Γ} {K : Γ → Polynomial R → Prop}
     {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
@@ -242,7 +249,7 @@ whose restriction along `η` obeys (`obeying`) all linear relations that hold on
 cocycles of `L` (`relationsOn`). The length of this quotient is at most that of the crystalline
 cocycles of the Tate dual `L^∨(1)` modulo those whose cup products with the crystalline cocycles of
 all lattices of the class are coboundaries (`dualDefect`). -/
-lemma New.Selmer.relLength_ribetCocycles_le {ℓ : ℕ} [ThePrime ℓ] {X n R Γ G d : Type} [Fintype X]
+lemma New.Selmer.relLength_ribetCocycles_le {ℓ : ℕ} [ThePrime ℓ] {X n R Γ G d : Type} [Finite X]
     [Fintype n] [DecidableEq n] [CommRing R] [PadicIntegerRing R ℓ] [Group Γ] [TopologicalSpace Γ]
     [IsTopologicalGroup Γ] [Group G] [Fintype d] [DecidableEq d] [𝒥 : OverGp Γ ℓ]
     (h_emb : IsOpenEmbedding 𝒥.toGp) {η : Γ →* G} {u : X → G →* Matrix n n R}

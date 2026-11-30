@@ -1,4 +1,30 @@
-import Lib.Weil.DualPair.MixedModel
+module
+
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Weil.DualPair.MixedModel
+public import Lib.Adelic.Reduction.FiniteVolume
+public import Lib.General.Combinatorics
+public import Lib.Weil.Unramified.HeckeGL
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Unitary.WeakApproximation
+import Lib.Adelic.Witt.IwasawaDecomposition
+import Lib.Adelic.Witt.WittTheorem
+import Lib.Base
+import Lib.ClassField.Avatar.HeckeBaseChange
+import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.Weil.Construction.CanonicalTheta
+import Lib.Weil.DualPair.FiniteAction
+import Lib.Weil.MixedModel.ThetaInvariance
 import Lib.Weil.Unramified.HeckeTransfer
 
 /-!
@@ -47,6 +73,8 @@ Notions from other files:
 
 Known; see `Lib.SiegelWeil.Formula.WeilRange` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -101,24 +129,15 @@ lemma forall_colSpan_dot_eq_zero_iff {y : n → E} :
   rintro h _ ⟨a, rfl⟩
   simp [star_mulVec_dotProduct, h]
 
+omit [WeilData E] in
 /-- Let `D₁` be a splitting of `S` over `S₁`, with isotropic frame `k` and embedding `i` of `S₁`.
 Every vector orthogonal to the columns of `k` has the form `k a + i w`. -/
 lemma exists_mulVec_add_mulVec_of_orthogonal (y : n → E) (hy : D₁.kᴴ *ᵥ S.J *ᵥ y = 0) :
     ∃ (a : r → E) (w : n₁ → E), D₁.k *ᵥ a + D₁.i *ᵥ w = y := by
-  -- The frame `(l, k, i)` has an invertible Gram matrix and is square, so it spans. Write
-  -- `y = l b + k a + i w`; orthogonality to `k` gives `b = 0`.
-  let M : Matrix n ((r ⊕ r) ⊕ n₁) E := fromCols (fromCols D₁.l D₁.k) D₁.i
-  have h_gram : IsUnit (Mᴴ * S.J * M) := by simp only [M, D₁.gram_eq_hyperbolicSum, isUnit_J]
-  obtain ⟨X, hXM⟩ : HasLeftInv M := .of_isUnit_gram h_gram
-  have hMX : M * X = 1 :=
-    (mul_eq_one_comm_of_card_eq _ _ _ (by simp +arith [D₁.card_eq])).1 hXM
-  obtain ⟨b, a, w, rfl⟩ :
-      ∃ (b a : r → E) (w : n₁ → E), D₁.l *ᵥ b + D₁.k *ᵥ a + D₁.i *ᵥ w = y := by
-    have h_span : M *ᵥ X *ᵥ y = y := by rw [mulVec_mulVec, hMX, one_mulVec]
-    rw [fromCols_mulVec, fromCols_mulVec] at h_span
-    exact ⟨(X *ᵥ y) ∘ .inl ∘ .inl, (X *ᵥ y) ∘ .inl ∘ .inr, (X *ᵥ y) ∘ .inr, h_span⟩
-  have hb : b = 0 := by simpa [mulVec_add, ← Matrix.mul_assoc] using hy
-  exact ⟨a, w, by simp [hb]⟩
+  refine ⟨(D₁.lᴴ * S.J) *ᵥ y, (S₁.J⁻¹ * D₁.iᴴ * S.J) *ᵥ y, ?_⟩
+  -- The component along `l` vanishes because `y` is orthogonal to `k`.
+  simpa [add_mulVec, ← mulVec_mulVec, hy] using
+    congrArg (· *ᵥ y) D₁.sum_rat_frame_mul_coord_eq_one
 
 variable (P : CompleteSplitting S p) (L : Lagrangian S) (γ : U S.J) (x : p → ℕ)
 
@@ -160,7 +179,7 @@ lemma Lagrangian.exists_completeSplitting (L : Lagrangian S) :
     exact ⟨Module.finrank E L.val, P, Subtype.ext k_range⟩
   | succ d =>
     obtain ⟨c, hc⟩ : ∃ c, D.k * c = D.i :=
-      exists_mul_eq_of_col_mem_range fun j ↦ mem_iff.2 (congrArg (col · j) D.gram_ki)
+      exists_mul_eq_of_range_le fun j ↦ mem_iff.2 (congrArg (col · j) D.gram_ki)
     have h_zero : V.J = 0 :=
       calc V.J = D.iᴴ * S.J * (D.k * c) := by rw [hc, D.gram_ii]
         _ = 0 := by rw [← Matrix.mul_assoc, D.gram_ik, Matrix.zero_mul]
@@ -201,7 +220,7 @@ lemma zeroTerm_lagrangian_eq_theta (f : 𝒮 (S.hom T)) :
   -- The frame `P.k` lies in the span of the chosen frame `Q.k`, so is orthogonal to it.
   let Q : CompleteSplitting S (Fin P.lagrangian.numPlanes) := P.lagrangian.chosenSplitting
   have hQ : Q.lagrangian = P.lagrangian := P.lagrangian.lagrangian_chosenSplitting
-  obtain ⟨c, hc⟩ : ∃ c, Q.k * c = P.k := exists_mul_eq_of_col_mem_range fun j ↦
+  obtain ⟨c, hc⟩ : ∃ c, Q.k * c = P.k := exists_mul_eq_of_range_le fun j ↦
     (congrArg Subtype.val hQ).ge ⟨Pi.single j 1, mulVec_single_one P.k j⟩
   have h_orth : Q.kᴴ * S.J * P.k = 0 := by simp [← hc, ← Matrix.mul_assoc]
   have h_congr : (Q.homSource T).zeroTerm = (P.homSource T).zeroTerm :=
@@ -212,7 +231,8 @@ lemma zeroTerm_lagrangian_eq_theta (f : 𝒮 (S.hom T)) :
 /-- For a rational isometry `γ` of `S`, the splitting of `S` with no hyperbolic planes whose
 complement is `S` itself, mapped in by `γ`. -/
 def isometrySplitting : S.Splitting S Empty := by
-  use 0, 0, γ <;> simp [↓← mem_U, ← ext_iff]
+  use 0, 0, γ <;>
+    simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property, ← ext_iff]
 
 /-- For a rational isometry `γ` of `S`, the zero term on `Hom(S, T)` of the splitting without planes
 given by `γ` is the Weil operator of `(γ⁻¹, 1)`, where `S.ratEmbed` embeds the rational points. -/
@@ -256,6 +276,7 @@ lemma exists_isometry_orthogonal (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J *
     S.witt ⟨_, h_linv⟩ hA (h_gram.trans h_isotropic.symm)
   exact ⟨γ, by rw [← hγ, U.gram_invariant, h_orth]⟩
 
+omit [WeilData E] in
 /-- Let `D₁` split `S` over `S₁`, and let `L` be a Lagrangian of `S` that contains the columns of
 `D₁.k`. The preimage of `L` under the embedding `D₁.i` is its own orthogonal complement in `S₁`. -/
 lemma mem_comap_iff_forall_dot_eq_zero {L : Lagrangian S} (hL : colSpan D₁.k ≤ L) (y : n₁ → E) :
@@ -396,7 +417,7 @@ lemma theta_normalisedTorus_le (hm : 2 * card p < card m) :
     (hB.isClosed.preimage_of_continuous
       (f := fun h : G E t ↦ T.x.val * (h⁻¹.adeleMatrix * T.x⁻¹.val) * ξ.map toAdele)).measurableSet
   have meas : Measurable fun h : G E t ↦ ((near h).encard : ℝ≥0∞) :=
-    .comp .of_discrete (measurable_encard.comp (measurable_pi_iff.2 fun ξ ↦ (meas_mem ξ).mem))
+    .comp .of_discrete (measurable_encard.comp (Measurable.of_mem fun ξ ↦ (meas_mem ξ).mem))
   refine ⟨fun h ↦ (near h).encard * (‖θ ((stdSpace E Empty).hom T)‖ₑ * M), meas.mul_const _, ?_,
     fun h x f ↦ ?_⟩
   · -- The count has a finite integral by reduction theory; here the rank condition is used.
@@ -418,7 +439,7 @@ lemma theta_normalisedTorus_le (hm : 2 * card p < card m) :
     rw [← ofReal_norm, norm_mixedValue_normalisedTorus, ofReal_norm, h_point, mixedValue,
       ContinuousLinearMap.comp_apply, homSlice_eq_slice, AddMonoidHom.mk'_apply]
   calc _ ≤ ∑' ξ, ‖θ ((stdSpace E Empty).hom T) ((P.homSource T).slice (pt ξ) f)‖ₑ := by
-        grw [← (hasSum_mixedValue_theta_splitWeil T P h _).tsum_eq, enorm_tsum_le_tsum_enorm]
+        grw [← (hasSum_mixedValue_theta_splitWeil T P h _).tsum_eq, eNorm_tsum_le_tsum_eNorm]
         exact (tsum_congr term_eq).le
     _ ≤ ‖θ ((stdSpace E Empty).hom T)‖ₑ * ((pt ⁻¹' Ω).encard * M * ‖f‖ₑ) := by
         grw [← hM pt, ← ENNReal.tsum_mul_left, ← ContinuousLinearMap.le_opENorm]
@@ -529,17 +550,12 @@ lemma norm_zeroTerm_vacElem_pos (g : G E s) :
   simpa [h_zero, h_vac] using hc_ne
 
 /-- The idele norm is bounded on the ideles that lie in a compact set `C` of adeles. -/
-lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] [WeilData F] {C : Set (𝔸 F)}
+lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] {C : Set (𝔸 F)}
     (hC : IsCompact C) : ∃ R : ℝ, ∀ d : (𝔸 F)ˣ, d.val ∈ C → ideleAbs d ≤ R := by
-  -- The ideles in `C` of norm at least `1`, read as `1 × 1` matrices, form a compact set.
-  have h_compact : IsCompact {A : GL (Fin 1) (𝔸 F) |
-      A.val ∈ (fun d : 𝔸 F ↦ !![d]) '' C ∧ 1 ≤ ideleAbs A.det} :=
-    isCompact_setOf_le_ideleAbs_det (hC.image_of_continuous _) one_pos
-  obtain ⟨R, hR⟩ := (h_compact.image_of_continuous fun A ↦ ideleAbs A.det).bddAbove
-  refine ⟨max R 1, fun d hd ↦ (le_total (ideleAbs d) 1).elim le_max_of_le_right fun h_ge ↦ ?_⟩
-  have h_det : (GeneralLinearGroup.scalar (Fin 1) d).det = d := Units.ext (by simp)
-  rw [← h_det] at h_ge ⊢
-  exact le_max_of_le_left (hR ⟨.scalar (Fin 1) d, ⟨⟨d, hd, by simp [← ext_iff]⟩, h_ge⟩, rfl⟩)
+  have h_compact := isCompact_setOf_le_ideleAbs hC one_pos
+  obtain ⟨R, hR⟩ := (h_compact.image_of_continuous ideleAbs).bddAbove
+  refine ⟨max R 1, fun d hd ↦ (le_total (ideleAbs d) 1).elim le_max_of_le_right fun h_abs ↦ ?_⟩
+  exact le_max_of_le_left (hR (Set.mem_image_of_mem _ ⟨hd, h_abs⟩))
 
 /-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
 `k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` be a compact set in the group
@@ -729,8 +745,7 @@ lemma New.SiegelWeil.norm_transferWeight (p k : ℕ) (U : Submodule (ResField w)
   have hq_pos : 0 < √(w.q : ℝ) := zero_lt_one.trans (by simp [lt_sqrt])
   have h_ratio : (w.q : ℝ) ^ k * √w.q ^ (2 * p) / √w.q ^ (2 * p + k) = √w.q ^ k := by
     nth_rw 1 [← Real.mul_self_sqrt w.q.cast_nonneg]
-    field_simp
-    ring
+    field
   rw [transferWeight, norm_mul, h_hecke, ← h_ratio]
   simp [heckePolyCoeff, card_ResField, abs_of_pos hq_pos,
     show ‖υ.atUniformizer w‖ = 1 from Circle.norm_coe _]
@@ -839,7 +854,7 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
   have cancel : (υ.val δ : ℂ) =
       (υ.atUniformizer w ^ Fintype.card m) ^ Module.finrank (ResField w) U := by
     -- `υ` is unramified at `w`, and the determinant of `basicCosetRep U` has order `dim U`.
-    obtain ⟨⟨-, h_order⟩, -⟩ := basicCosetRep_mem_and_residueKer_eq U
+    obtain ⟨-, h_order⟩ := basicCosetRep_mem_basicDoubleCoset U
     simp [δ, κ, transferPoint, ← coe_singleton, detOn_eq_prod, det_kronecker, h_order,
       (charUnramifiedAt_upsilon _).apply_locFullIdele, atUniformizer, finPart, _root_.zpow_mul]
   have h_chi : (υ.val δ : ℂ) * starRingEnd ℂ (chiAdelic δ) = (√(ideleAbs δ))⁻¹ := by
@@ -923,7 +938,7 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
     have split : ∃ᶠ w : FinPlace E in Filter.cofinite, w.IsSplit :=
       frequently_prime_q.mono fun _ ↦ isSplit_of_q_prime
     have integral (i : m × n) :
-        ∀ᶠ w : FinPlace E in Filter.cofinite, z i w ∈ w.adicCompletionIntegers E := (z i).2
+        ∀ᶠ w : FinPlace E in Filter.cofinite, z i w ∈ w.adicCompletionIntegers E := (z i).property
     exact (split.and_eventually (Filter.eventually_all.2 fun i ↦ (integral i).and
       (star_injective.tendsto_cofinite.eventually (integral i)))).exists
   have hφ : (S.hom T).projOn {w} φ = φ := by

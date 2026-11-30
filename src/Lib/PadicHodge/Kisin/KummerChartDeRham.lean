@@ -1,3 +1,12 @@
+module
+
+import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
+import Mathlib.RingTheory.PicardGroup
+public import Lib.General.NumberTheory.CoefficientRings
+public import Lib.PadicHodge.Kisin.Bicommutant
+public import Lib.PadicHodge.Kisin.KummerChartExistence
+public import Lib.PadicHodge.TateSen
+import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!
@@ -28,13 +37,16 @@ Notions from other files:
 * `New.Lift.FrobGroup`: the group ℤ × Γ, acting on A_inf by (n, g) ↦ φ^n j(g).
 * `New.Lift.Chart.S`, `New.Lift.Chart.bicommutant`: for a chart, the Λ-subalgebra S of A_inf that is
   the image of the chart's map Λ[[X]] → A_inf, with `k.coord₀ : A_inf → S` an S-linear retraction of
-  A_inf onto S, and the subalgebra S_B of B^+, the closure of S[E/p] with p inverted.
+  A_inf onto S, and the subalgebra S_B of B^+ of the elements whose multiplication commutes with
+  every S-linear map of B^+ that keeps the image of A_max.
 * `New.Period.hodgeFil`: the step Fil^n = t^n B_dR^+ of the filtration of B_dR, for n in ℤ.
 
 ## Relation to the literature
 
 Known; see `Lib.PadicHodge.Kisin.PeriodMatrixFrame` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -53,6 +65,7 @@ def galMonoid : Submonoid (FrobGroup Γ) := MonoidHom.mrange (inr.comp k.subgrou
 /-- The element δ = zτ of A_inf, where z is the coordinate of the Kummer chart. -/
 def zTau : Ainf := tau * k.z
 
+/-- The value of the Frobenius iterate `k.frobE a` is given by `φ ^ a • k.E`. -/
 lemma val_frobE : (k.frobE a).val = φ ^ a • k.E := by
   rw [phi_pow_smul]
   exact k.coe_phi_pow a k.E
@@ -78,6 +91,7 @@ def zTauUnit : WittCFlatˣ :=
 
 variable {a : ℕ} {b : ℕ} (g : k.galMonoid)
 
+/-- The value of the Frobenius iterate `k.frobE a` is nonzero. -/
 @[simp high]
 lemma frobE_ne_zero : (k.frobE a).val ≠ 0 := fun h ↦ not_p_dvd_val_frobE a (by simp [h])
 
@@ -112,7 +126,8 @@ lemma exists_derivative_dvd_p_pow :
   set m : ℕ := padicValNat p k.e + 1
   -- divisibility in `O_C` is total, so it suffices to exclude `p ^ m ∣ θ (P'(z))`
   refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
-  apply pow_succ_padicValNat_not_dvd (p := p) (NeZero.ne k.e)
+  apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
+  rw [← Nat.padicValNat_def]
   -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
   -- `S`-linear retraction of `A_inf` onto `S`
   have h_theta_zero (r : Ainf) : thetaPhiInv 0 r = theta r := by
@@ -139,7 +154,8 @@ lemma exists_derivative_dvd_p_pow :
   have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
     have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
       simp [coeff_derivative, hR_deg, NeZero.one_le]
-    exact ⟨(rem x).val.coeff (k.e - 1), by rw [← h_top, h_eq, coeff_smul, nsmul_eq_mul]⟩
+    exact ⟨(rem x).val.coeff (k.e - 1), by
+      rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
   -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
   have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
     simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
@@ -154,8 +170,10 @@ instance : OverGp k.subgroup p where
   isOpen_range :=
     ⟨Subgroup.isOpen_of_mem_nhds _ (nhds_one_le_map_nearOne Γ (nearOne_le fun g ↦ ⟨g, rfl⟩))⟩
 
+/-- The element `(k.frobE a).val` does not divide the prime `p`. -/
 lemma not_frobE_dvd_p (a : ℕ) : ¬(k.frobE a).val ∣ p := by simp [frobE_dvd_iff, NeZero.ne]
 
+/-- For `a < b`, the element `φ^a E` divides `φ^b τ` in A_inf. -/
 lemma frobE_dvd_phi_pow_tau (h_lt : a < b) : (k.frobE a).val ∣ φ ^ b • tau := by
   -- Write `b` as `a + c + 1`: `thetaPhiInv a` sends `φ ^ (a + c + 1) τ` to `θ (φ ^ c μ) = 0`, as
   -- `φ τ = μ`.
@@ -187,10 +205,12 @@ lemma smul_phi_pow_comm {X : Type*} [MulAction (FrobGroup Γ) X] (x : X) :
 /-- The coordinate z is a Teichmüller lift, so φ^a z = z^(p^a). -/
 lemma phi_pow_smul_z : φ ^ a • k.z.val = k.z ^ p ^ a := by simp [phi_pow_smul, k.z_eq_teichmuller]
 
+/-- The element `zτ` divides `φ^a (zτ)` in A_inf. -/
 lemma zTau_dvd_phi_pow_smul (a : ℕ) : k.zTau ∣ φ ^ a • k.zTau := by
   simp [k.z_eq_teichmuller, phi_pow_smul, mul_dvd_mul, tau, sub_one_dvd_pow_sub_one, zTau,
     NeZero.ne]
 
+/-- The element `φ^a E` does not divide `zτ` in A_inf. -/
 lemma not_frobE_dvd_zTau (a : ℕ) : ¬(k.frobE a : Ainf) ∣ k.zTau := by
   -- `zTau` divides `φ ^ a • zTau`, and `φ ^ a • E` does not divide the latter.
   intro h
@@ -211,19 +231,20 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
   grw [zTau, mul_rotate, mul_assoc, k.associated_E_mul_tau_mu.dvd]
   apply k.dvd_smul_sub_of_fixesLambda _ h_const
   -- `z = [ϖ]` and `g z = [ϖ']` with `ϖ' = g ϖ`; `ϖ'` has the same untilt as `ϖ`, so `ϖ' = ϖ η`.
-  -- `erw` sees through the coercion of `z` from `S` to `A_inf`.
-  erw [← theta_smul, k.z_eq_teichmuller, smul_teichmuller] at *
-  generalize MonoidHom.inr (Multiplicative ℕ) (Gp p) (toGp (γ : Γ)) • k.varpiFlat = ϖ'
-    at h_fix ⊢
-  change theta (WittVector.teichmuller p ϖ') = theta (WittVector.teichmuller p k.varpiFlat) at h_fix
-  change WittVector.teichmuller p k.varpiFlat * mu ∣
-    WittVector.teichmuller p ϖ' - WittVector.teichmuller p k.varpiFlat
-  have h_untilt_dvd : k.varpiFlat.untilt ∣ ϖ'.untilt := by simpa using h_fix.symm.dvd
-  obtain ⟨η, hη⟩ : k.varpiFlat ∣ ϖ' := Variety.untilt_dvd_iff.mp h_untilt_dvd
+  let a : FrobGal := MonoidHom.inr (Multiplicative ℕ) (Gp p) (toGp (γ : Γ))
+  have h_z : k.z.val = WittVector.teichmuller p k.varpiFlat := k.z_eq_teichmuller
+  have h_fix' : theta (a • k.z.val) = theta k.z.val :=
+    (theta_smul (toGp (γ : Γ)) k.z.val).trans h_fix
+  change k.z.val * mu ∣ a • k.z.val - k.z.val
+  rw [h_z, smul_teichmuller] at h_fix' ⊢
+  rw [h_z] at hz
+  generalize a • k.varpiFlat = ϖ' at h_fix' ⊢
+  have h_untilt_dvd : k.varpiFlat.untilt ∣ ϖ'.untilt := by simpa using h_fix'.symm.dvd
+  obtain ⟨η, hη⟩ : k.varpiFlat ∣ ϖ' := PreTilt.untilt_dvd_untilt_iff.mp h_untilt_dvd
   -- `η` has untilt `1`, as `ϖ` and `ϖ η` have the same nonzero untilt; so `θ (φ ^ n ([η] - 1)) = 0`
   -- for all `n`, which makes `[η] - 1` a multiple of `μ` (`mu_dvd_of_theta_frobEnd`)
   have hη_one : η.untilt = 1 := by
-    have h_untilt : k.varpiFlat.untilt * η.untilt = k.varpiFlat.untilt := by simpa [hη] using h_fix
+    have h_untilt : k.varpiFlat.untilt * η.untilt = k.varpiFlat.untilt := by simpa [hη] using h_fix'
     have h_ne : k.varpiFlat.untilt ≠ 0 := by simpa using hz
     exact (mul_eq_left₀ h_ne).mp h_untilt
   have h_theta (j : ℕ) : theta (frobEnd^[j] (WittVector.teichmuller p η - 1)) = 0 := by
@@ -258,10 +279,12 @@ def KummerChart.valueField : IntermediateField (localFieldOf k.subgroup) BdR :=
 variable {a}
 
 omit [KummerChart Γ] in
+/-- The map `r ↦ φ^{-a} r` from A_inf to B_dR sends `r` to `0` if and only if `r = 0`. -/
 @[simp] lemma phiInvToBdR_eq_zero_iff : phiInvToBdR a r = 0 ↔ r = 0 := by
   simp [phiInvToBdR, inv_smul_eq_iff]
 
 omit Γ k in
+/-- The filtration step `Fil^n = t^n B_dR^+` of B_dR is stable under every element `g` of `Gp p`. -/
 lemma smul_mem_hodgeFil (g : Gp p) (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n := by
   -- `g` multiplies `tUnit ^ n` by a scalar (`smul_tUnit_zpow`)
   obtain ⟨y, rfl⟩ := mem_hodgeFil.mp hx
@@ -283,6 +306,8 @@ BdR. -/
 @[simp] lemma smul_phiInvToBdR : g • phiInvToBdR a r = phiInvToBdR a (g • r) := by
   simp [phiInvToBdR, eq_inv_smul_iff, ← smul_phi_pow_comm]
 
+/-- The filtration step `Fil^n = t^n B_dR^+` of B_dR is stable under every element of the Galois
+monoid. -/
 lemma galMonoid_smul_mem_hodgeFil (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n :=
   smul_mem_hodgeFil _ hx
 
@@ -317,9 +342,11 @@ lemma phiInvToBdR_frobE_zpow_mem_hodgeFil (a : ℕ) (m : ℤ) :
   cases m <;>
     simp [phiInvToBdR, val_frobE, tUnit, ← hw, mul_pow, field, ← IsScalarTower.algebraMap_apply]
 
+/-- The image in B_dR of `φ^{-a} s`, for `s` in `S`, lies in the field `𝒦_a`. -/
 lemma phiInvToBdR_mem_valueField (s : k.S) : phiInvToBdR a s ∈ valueField a :=
   subset_adjoin _ _ ⟨(1, s), by simp⟩
 
+/-- The image in B_dR of an element `b` of `S_B` lies in the field `𝒦_a`. -/
 lemma algebraMap_bicommutant_mem_valueField (b : k.bicommutant) :
     algebraMap k.bicommutant BdR b ∈ valueField a :=
   subset_adjoin _ _ ⟨(b, 1), by simp⟩
@@ -335,13 +362,6 @@ lemma valueField_eq_adjoin_union :
       (Set.forall_mem_range.mpr algebraMap_bicommutant_mem_valueField)
       (Set.forall_mem_range.mpr phiInvToBdR_mem_valueField))
 
-/-- The image in B_dR of an element `s` of S is the image of `s` under S_B → B_dR: both maps
-factor through B^+. -/
-private lemma algebraMap_ainf_eq_algebraMap_bicommutant (s : k.S) :
-    algebraMap Ainf BdR s =
-      algebraMap k.bicommutant BdR ⟨Chart.ainfToBPlus s, k.ainfToBPlus_mem_bicommutant s⟩ :=
-  rfl
-
 /-- The field `𝒦_0` is contained in `𝒦_a`. -/
 lemma valueField_zero_le : valueField 0 ≤ valueField a := by
   rw [valueField_eq_adjoin_union (a := 0)]
@@ -349,9 +369,8 @@ lemma valueField_zero_le : valueField 0 ≤ valueField a := by
     (Set.forall_mem_range.mpr algebraMap_bicommutant_mem_valueField)
     (Set.forall_mem_range.mpr fun s ↦ ?_))
   -- At level `0` the image of `S` lies in the image of `S_B`.
-  rw [show phiInvToBdR 0 (s : Ainf) = algebraMap Ainf BdR s by simp [phiInvToBdR],
-    algebraMap_ainf_eq_algebraMap_bicommutant]
-  exact algebraMap_bicommutant_mem_valueField _
+  rw [show phiInvToBdR 0 (s : Ainf) = algebraMap Ainf BdR s by simp [phiInvToBdR]]
+  exact algebraMap_bicommutant_mem_valueField ⟨Chart.ainfToBPlus s, k.ainfToBPlus_mem_bicommutant s⟩
 
 /-- An element of `B_dR` fixed by `Γ'` lies in `Fil⁰` and in `𝒦₀`. -/
 lemma mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed
@@ -364,6 +383,7 @@ lemma mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed
   rw [sub_eq_zero.mp ((Submodule.mem_bot BdRPlus).mp hc)]
   exact ⟨algebraMap_mem_hodgeFil_zero, (valueField 0).algebraMap_mem c⟩
 
+/-- The retraction `k.coord₀ : A_inf → S` sends `1` to `1`. -/
 @[simp]
 lemma coord₀_one : k.coord₀ 1 = 1 := k.coord₀_coe 1
 
@@ -381,23 +401,15 @@ lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {
   let A : Subalgebra (localFieldOf k.subgroup) BdR :=
     Algebra.adjoin (localFieldOf k.subgroup) (Set.range prod)
   -- Clear denominators: `𝒦_a` is the fraction field of `A`.
-  obtain ⟨d, w, hw⟩ : ∃ (d : BdR) (w : ι → A), ∀ l, d * w l = v l := by
-    obtain ⟨d, hd⟩ : ∃ d : nonZeroDivisors A, ∀ l : ι, IsLocalization.IsInteger A
-        ((d : A) • (⟨v l, hv l⟩ : IntermediateField.adjoin (localFieldOf k.subgroup)
-          (Set.range prod))) :=
-      IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A) _
-    choose w hw using hd
-    refine ⟨(((d : A) : BdR))⁻¹, w, fun l ↦ ?_⟩
-    -- `using!`: the map from `A` to its field of fractions is the inclusion, seen only by unfolding
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A)
+    fun l ↦ (⟨v l, hv l⟩ : IntermediateField.adjoin (localFieldOf k.subgroup) (Set.range prod))
+  choose w hw using hd
+  have hw (l : ι) : ((d : A) : BdR)⁻¹ * w l = v l := by
     simpa [Subtype.ext_iff, smul_def' (d : A), ← inv_mul_eq_iff_eq_mul₀] using! hw l
   -- The products form a monoid, so they span `A` over the constants.
-  have h_span (l : ι) : ∃ (q : Finset (k.bicommutant × k.S)) (c : q → localFieldOf k.subgroup),
-      ∑ i : q, c i • prod i = w l := by
-    have h_mem : (w l : BdR) ∈ span (localFieldOf k.subgroup) (prod '' Set.univ) := by
-      simpa using (adjoin_eq_span _ (Set.range prod)).le (w l).property
-    obtain ⟨q, -, c, hc⟩ := (mem_span_image_iff_exists_fun _).mp h_mem
-    exact ⟨q, c, hc⟩
-  choose q c hc using h_span
+  choose q _ c hc using fun l ↦ (mem_span_image_iff_exists_fun _).mp
+    (by simpa using (adjoin_eq_span _ (Set.range prod)).le (w l).property :
+      (w l : BdR) ∈ span (localFieldOf k.subgroup) (prod '' Set.univ))
   -- The conjugate `f' = φ^{-a} ∘ f ∘ φ^a` is again `S`-linear.
   let f' : Ainf →ₗ[k.S] Ainf :=
     { toFun x := (φ ^ a)⁻¹ • f (φ ^ a • x)
@@ -405,37 +417,23 @@ lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {
       map_smul' s x := by
         simpa [smul_def', inv_smul_eq_iff, Subtype.ext_iff] using
           f.map_smul ⟨φ ^ a • s, by simp [phi_pow_smul, ← k.coe_phi_pow]⟩ (φ ^ a • x) }
-  -- Applying the extension of `f'` to `BPlus` to the terms `b * φ^{-a} (s * r l)` multiplies
-  -- their sum, weighted by the `c`, by some `u` in `BdRPlus`. The extension is linear over
-  -- `bicommutant` and sends such a term to `b * φ^{-a} s * φ^{-a} (f (r l))`.
-  obtain ⟨u, h_mul⟩ : ∃ u : BdRPlus, ∑ l, w l * phiInvToBdR a (f (r l)) =
+  -- Applying the extension of `f'` to `BPlus` multiplies the weighted sum by some `u : BdRPlus`.
+  let term (i : Σ l, q l) : BPlus :=
+    i.2.val.1 * Chart.ainfToBPlus ((φ ^ a)⁻¹ • i.2.val.2 • r i.1)
+  obtain ⟨u, hu⟩ := k.isChartOf.dvd_extendToBPlus _
+    (fun i : Σ l, q l ↦ (c i.1 i.2).property) f' term
+  simp [term, f', k.extendToBPlus_mul, k.extendToBPlus_ainfToBPlus,
+    -not_isEmpty_of_nonempty] at hu
+  have h_mul : ∑ l, w l * phiInvToBdR a (f (r l)) =
       (∑ l, w l * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u := by
-    let term (l : ι) (bs : k.bicommutant × k.S) : BPlus :=
-      bs.fst * Chart.ainfToBPlus ((φ ^ a)⁻¹ • bs.snd • r l)
-    obtain ⟨u, hu⟩ : ∑ i : Σ l, q l, algebraMap (PadicAlgCl p) BdRPlus (c i.fst i.snd) *
-          algebraMap BPlus BdRPlus (term i.fst i.snd) ∣
-        ∑ i : Σ l, q l, algebraMap (PadicAlgCl p) BdRPlus (c i.fst i.snd) *
-          algebraMap BPlus BdRPlus (k.extendToBPlus f' (term i.fst i.snd)) :=
-      k.isChartOf.dvd_extendToBPlus _ (fun i : Σ l, q l ↦ (c i.fst i.snd).property) f'
-        fun i ↦ term i.fst i.snd
-    -- evaluate the extension of `f'` on each term; it is linear over `bicommutant`
-    simp [term, f', k.extendToBPlus_mul, k.extendToBPlus_ainfToBPlus,
-      -not_isEmpty_of_nonempty] at hu
-    refine ⟨u, ?_⟩
-    -- regroup the sum over the pairs `(l, i)`; the two sides then agree only up to the maps
-    -- `B^+ → B_dR^+ → B_dR` and `S_B → B_dR`, which `simp` does not identify without unfolding
-    with_unfolding_all
-      simpa [← hc, prod, sum_mul, sum_sigma', smul_def', mul_assoc,
-        -not_isEmpty_of_nonempty] using!
-        congr(algebraMap BdRPlus BdR $hu)
-  -- Multiply by `d`: the new sum is `u` times the old one.
-  have h_scale (z : ι → BdR) : ∑ l, z l * v l = d * ∑ l, w l * z l := by
+    simpa [← hc, prod, sum_mul, sum_sigma', smul_def', mul_assoc,
+      -not_isEmpty_of_nonempty] using! congr(algebraMap BdRPlus BdR $hu)
+  -- Multiply by `d⁻¹`: the new sum is `u` times the old one.
+  have h_scale (z : ι → BdR) : ∑ l, z l * v l = ((d : A) : BdR)⁻¹ * ∑ l, w l * z l := by
     simp only [← hw, mul_sum, mul_assoc, mul_comm (z _)]
-  have h_new : ∑ l, phiInvToBdR a (f (r l)) * v l = u • ∑ l, phiInvToBdR a (r l) * v l := by
-    rw [h_scale, h_scale, h_mul, Algebra.smul_def]
-    ring
-  rw [h_new]
-  exact smul_mem W u h_sum
+  convert smul_mem W u h_sum using 1
+  rw [h_scale, h_scale, h_mul, Algebra.smul_def]
+  ring
 
 /-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
 (0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`

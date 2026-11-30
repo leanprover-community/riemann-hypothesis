@@ -1,3 +1,8 @@
+module
+
+public import Aesop.BuiltinRules
+public import Lib.GLn.SchurModule.Basic
+import TauCeti.Order.Hom.Basic
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.LinearAlgebra.MinorProducts
 
@@ -16,8 +21,6 @@ a function on the column fillings `New.ColumnFilling`, which index the basis ten
   dual is the Weyl module.
 * `New.exists_fillingMatrix_leftInverse`: the Weyl module is a direct summand of the integral
   tensors.
-* `New.exists_fillingMatrix_mulVec_eq_iff_mem_span`: the Weyl module over `ℤ` consists of the
-  integral tensors in the span over `ℚ` of the tensors of rational matrices.
 
 Notions from other files:
 * A `Tableau` lists the entries of each column; `tableauPoly R e T` is the product, over the columns
@@ -37,6 +40,8 @@ Notions from other files:
 Known result: the Weyl module over `ℤ` as a direct summand as a ℤ-module of a tensor product of
 exterior powers. Source: Akin, Buchsbaum and Weyman, Schur functors and Schur complexes.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -59,15 +64,10 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
     (A * B).det =
       ∑ I : IncreasingMap N h, (A.submatrix id I.val).det * (B.submatrix I.val id).det := by
   -- A set `S` of `h` indices is the same as its increasing enumeration `enumSubset S`.
-  let enum (S : Set.powersetCard (Fin N) h) : IncreasingMap N h :=
-    ⟨enumSubset S, (Set.powersetCard.ofFinEmbEquiv.symm S).strictMono⟩
-  have h_bij : Function.Bijective enum :=
-    ⟨fun S S' h_eq ↦ Set.powersetCard.ofFinEmbEquiv.symm.injective
-        (DFunLike.coe_injective (congrArg Subtype.val h_eq)),
-      fun ⟨f, hf⟩ ↦ ⟨Set.powersetCard.ofFinEmbEquiv (.ofStrictMono f hf),
-        by simp [enum, enumSubset]⟩⟩
   rw [det_mul_eq_sum_minors]
-  exact Fintype.sum_bijective enum h_bij _ _ fun _ ↦ mul_comm _ _
+  exact Fintype.sum_equiv
+    (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
+    _ _ fun _ ↦ mul_comm _ _
 
 /-- For an `h` by `n τ` matrix `c`, the determinant of `c y`, where `y` consists of the first `h`
 columns of the variables at the place `τ`, is the sum over increasing row numbers `I` of the minor
@@ -85,7 +85,7 @@ lemma det_sum_smul_X (τ : Φ) {h : ℕ} (c : Matrix (Fin h) (n τ) R) :
           of fun (a : Fin (rankAt n τ)) (t : Fin h) ↦
             X (R := R) ((⟨τ, (rowEquivFin n τ).symm a⟩ : Σ τ, n τ), (t : ℕ)) := by
     ext s t : 1
-    simp only [mul_apply, map_apply, submatrix_apply, of_apply, id_eq, smul_eq_C_mul]
+    simp only [of_apply, smul_eq_C_mul]
     exact (Equiv.sum_comp (rowEquivFin n τ).symm _).symm
   rw [hproduct, det_mul_eq_sum_increasing]
   -- Both sides are products of the same minors, by the definition of the matrix of variables.
@@ -188,6 +188,7 @@ variable (R n κ) in
 abbrev fillingMatrixOver : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) R :=
   (fillingMatrix n κ).map (Int.cast : ℤ → R)
 
+omit [(τ : Φ) → DecidableEq (n τ)] in
 lemma fillingMatrixOver_int : fillingMatrixOver ℤ n κ = fillingMatrix n κ := by
   ext T i
   simp
@@ -226,14 +227,6 @@ lemma nablaCombination_transpose_mulVec (v : ColumnFilling n κ → R) :
   -- The transposed matrix sends `v` to the combination of the rows with coefficients `v`.
   simp only [mulVec_transpose, vecMul_eq_sum, map_sum, map_smul, nablaCombination_fillingMatrixOver]
 
-/-- For a family `z` of square matrices, `nablaCombination`, which takes coordinates to the
-combination of the standard basis, sends row `i` of the Schur matrix `schur κ z` to the basis
-polynomial `nablaBasis R n κ i` with `z y` substituted for the variables `y`. -/
-lemma nablaCombination_schur_row (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (i : WeylIndexFamily n κ) :
-    nablaCombination κ (schur κ z i) = rowSubst z (nablaBasis R n κ i) := by
-  -- For equal ranks no power of a determinant occurs in the expansion.
-  simp [← sum_schur_smul_nablaBasis FitsRanks.refl z i, Fintype.linearCombination_apply, detPow]
-
 /-- For a family `z` of square matrices, the embedding `fillingMatrixOver` of the Weyl module into
 tensors intertwines the Schur matrix `schur κ z`, the action of `z` on the Weyl module, with
 `minorsMatrix κ z`, the action of `z` on tensors by products of minors. -/
@@ -256,21 +249,15 @@ variable (R n κ) in
 lemma span_fillingPoly :
     Submodule.span R (Set.range fun T : ColumnFilling n κ ↦ fillingPoly R T) =
       nablaFamily R n κ := by
-  apply le_antisymm
-  · exact Submodule.span_le.2 <| Set.range_subset_iff.2 fun T ↦
-      prod_tableauPoly_mem_nabla (T := fillingRows T)
-  · rw [← range_nablaCombination, Fintype.range_linearCombination, Submodule.span_le,
-      Set.range_subset_iff]
-    intro i
-    -- Substituting the identity matrices into a basis element, a product of minors with rows in
-    -- any order, expands it in the products with increasing rows.
-    have h_expand : nablaBasis R n κ i =
-        ∑ T : ColumnFilling n κ, (∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
-          ((1 : Matrix (n τ) (n τ) R).submatrix ((i τ).val h j) (fillingRows T τ h j)).det) •
-            fillingPoly R T :=
-      (rowSubst_one _).symm.trans (rowSubst_prod_tableauPoly (fun _ ↦ 1) fun τ : Φ ↦ (i τ).val)
-    rw [h_expand]
-    exact Submodule.sum_mem _ fun T _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨T, rfl⟩)
+  refine le_antisymm (Submodule.span_le.2 <| Set.range_subset_iff.2 fun T ↦
+    prod_tableauPoly_mem_nabla (T := fillingRows T)) ?_
+  rw [← range_nablaCombination, Fintype.range_linearCombination, Submodule.span_le]
+  refine Set.range_subset_iff.2 fun i ↦ ?_
+  -- Substituting the identity matrices into a basis element, a product of minors with rows in
+  -- any order, expands it in the products with increasing rows.
+  rw [(rowSubst_one (nablaBasis R n κ i)).symm.trans <|
+    rowSubst_prod_tableauPoly (fun τ ↦ (1 : Matrix (n τ) (n τ) R)) fun τ ↦ (i τ).val]
+  exact Submodule.sum_mem _ fun T _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨T, rfl⟩)
 
 /-- The integral matrix `fillingMatrix`, which embeds the Weyl module of the diagram `κ` (with basis
 indexed by `WeylIndexFamily n κ`) into tensors (with basis indexed by column fillings), has an
@@ -290,55 +277,7 @@ lemma exists_fillingMatrix_leftInverse :
     rw [fillingMatrixOver_int, mulVec_transpose, mul_apply_eq_vecMul]
     rfl
   rw [h_row, nablaCombination_transpose_mulVec, hv]
-  simp [one_apply, Fintype.linearCombination_apply]
-
-variable (n κ) in
-/-- Over an infinite field `K`, the image of the Weyl module in tensors under `fillingMatrixOver`
-is the span of the tensors of the arrays `y` over `K`. The coordinate of the tensor of `y` at a
-column filling `T` is the value at `y` of the product of minors `fillingPoly K T`. -/
-lemma range_fillingMatrixOver_eq_span (K : Type) [Field K] [Infinite K] :
-    LinearMap.range (fillingMatrixOver K n κ).mulVecLin =
-      Submodule.span K (Set.range fun (y : (Σ τ : Φ, n τ) × ℕ → K) (T : ColumnFilling n κ) ↦
-        eval y (fillingPoly K T)) := by
-  apply le_antisymm
-  · -- A tensor `c` orthogonal to the tensors of all arrays gives the zero combination of products
-    -- of minors, so it is orthogonal to the image.
-    rintro _ ⟨ξ, rfl⟩
-    refine (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff _ _).mp fun φ hφ ↦ ?_
-    obtain ⟨c, rfl⟩ := (dotProductEquiv K (ColumnFilling n κ)).surjective φ
-    have h_poly : ∑ T : ColumnFilling n κ, c T • fillingPoly K T = 0 :=
-      MvPolynomial.funext fun y ↦ by
-        simpa [dotProduct, smul_eval] using
-          (Submodule.mem_dualAnnihilator _).mp hφ _ (Submodule.subset_span ⟨y, rfl⟩)
-    have h_ker : (fillingMatrixOver K n κ)ᵀ *ᵥ c = 0 :=
-      nablaCombination_injective (by simp [nablaCombination_transpose_mulVec, h_poly])
-    simp [dotProduct_mulVec, ← mulVec_transpose, h_ker]
-  · rw [Submodule.span_le, Set.range_subset_iff]
-    exact fun y ↦ ⟨weylEval n κ y, funext (fillingMatrixOver_mulVec_weylEval y)⟩
-
-/-- The Weyl lattice inside the tensors. An integral tensor `v` is the image of an integral vector
-of the Weyl module under the embedding `fillingMatrix` if and only if it lies in the span over `ℚ`
-of the tensors of rational arrays `y`, whose coordinates are the values at `y` of the products of
-minors `fillingPoly`. -/
-lemma exists_fillingMatrix_mulVec_eq_iff_mem_span (v : ColumnFilling n κ → ℤ) :
-    (∃ ξ : WeylIndexFamily n κ → ℤ, fillingMatrix n κ *ᵥ ξ = v) ↔
-      (fun T : ColumnFilling n κ ↦ (v T : ℚ)) ∈
-        Submodule.span ℚ (Set.range fun (y : (Σ τ : Φ, n τ) × ℕ → ℚ) (T : ColumnFilling n κ) ↦
-          eval y (fillingPoly ℚ T)) := by
-  rw [← range_fillingMatrixOver_eq_span]
-  constructor
-  · rintro ⟨ξ, rfl⟩
-    exact ⟨fun i ↦ ξ i, funext fun T ↦ by simp [mulVec, dotProduct]⟩
-  · -- A rational preimage `η` is `Q v` for an integral left inverse `Q`, hence integral.
-    rintro ⟨η, hη : fillingMatrixOver ℚ n κ *ᵥ η = _⟩
-    obtain ⟨Q, hQ⟩ := exists_fillingMatrix_leftInverse (n := n) (κ := κ)
-    have hQ_rat : Q.map (Int.cast : ℤ → ℚ) * fillingMatrixOver ℚ n κ = 1 :=
-      (Matrix.map_mul (f := Int.castRingHom ℚ)).symm.trans (by simp [hQ])
-    have h_integral : η = fun i : WeylIndexFamily n κ ↦ ((Q *ᵥ v) i : ℚ) := by
-      rw [← one_mulVec η, ← hQ_rat, ← mulVec_mulVec, hη]
-      simp [funext_iff, mulVec, dotProduct]
-    exact ⟨Q *ᵥ v, funext fun T ↦ Int.cast_injective (α := ℚ) <|
-      by simp [← congrFun hη T, h_integral, mulVec, dotProduct]⟩
+  simp [Matrix.one_apply, Fintype.linearCombination_apply]
 
 end Embedding
 

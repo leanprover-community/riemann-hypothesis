@@ -1,4 +1,13 @@
-import New.OneLift.ComparisonOperator.GluingMaps
+module
+
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Data.Rat.Cast.OfScientific
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import New.Determinant.Chain.NormOfChain
+public import New.OneLift.ComparisonOperator.GluingMaps
+import Lib.GLn.SchurModule.SchurNorm
+import Lib.General.LinearAlgebra.MatrixNormBounds
+import New.Congruences.GaloisRepresentations.SelmerHypotheses
 import New.OneLift.HeckeValues.TwistedValueHeights
 
 /-!
@@ -38,6 +47,8 @@ Related work: Böcherer–Dummigan–Schulze-Pillot, Yoshida lifts and Selmer gr
 Special L-values and Selmer groups of Siegel modular forms of genus 2, 2018; Hida, Congruences of
 cusp forms and special values of their zeta functions, 1981.
 -/
+
+@[expose] public section
 
 namespace New.Data
 
@@ -83,46 +94,35 @@ lemma norm_map_det_le_pow {K L : Type} [NormedField K] [AddCommGroup L] [Module 
     (Polynomial.isRoot_of_mem_roots hα)).exists_hasEigenvector
   exact h_eigen α z hz
 
-/-- Multiplying a form on the space `V` of a descent pair `O` by `c` multiplies its squared norm
-`normSqAt` at an automorphism `σ` of `ℂ` by `‖σ c‖ ^ 2`. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_smul {E r n : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    (c : ℂ) (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
-    (c • φ).normSqAt σ = ‖σ c‖ ^ 2 * φ.normSqAt σ := by
-  rw [normSqAt, normSqAt, mul_classSum]
-  exact congrArg _ (funext fun g ↦ weylNormSq_comp_smul (φ g) σ c)
-
 /-- The squared norm `φ.normSqAt σ` of a form (the weighted sum over classes of the squared norms
 of the values after applying `σ`) is not negative. -/
 lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg {E r n : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
     (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
     0 ≤ φ.normSqAt σ := by
   rw [normSqAt, classSum]
   exact finsum_nonneg fun _ ↦ smul_nonneg (by positivity) (weylNormSq_nonneg _)
 
-/-- Let `E` be a CM field with a CM type and Weil data, and `O` a descent pair over `E`: the datum
+/-- Let `E` be a CM field with a CM type, and `O` a descent pair over `E`: the datum
 of a lift from a hermitian space `W` with basis indexed by `r` to the standard space `V` with basis
 indexed by `n`. For `φ ≠ 0` in `O.FormV`, the algebraic forms on `V` of the weight and level of `O`,
 the squared norm `φ.normSqAt σ` is positive at every automorphism `σ` of `ℂ`. -/
 lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {E r n : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
     {φ : O.FormV} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
     0 < φ.normSqAt σ := by
-  obtain ⟨c, hc⟩ : ∃ c : StdClasses (levelOf O.placeAt
-    (descentResidueLevel O.toLevelPlaces O.incl)),
-      φ c.out ≠ 0 := by
-    by_contra! h
-    exact hφ (levelSpace_ext_doubleCosets Quot.out_eq h)
-  exact classSum_pos (c := c) (by simp)
-    (weylGramOver_posDef.re_dotProduct_pos (by simpa [funext_iff] using hc : σ ∘ φ c.out ≠ 0))
+  have h_inner : 0 < ‖σ (inner ℂ φ φ)‖ :=
+    norm_pos_iff.2 ((map_ne_zero σ).2 (inner_self_ne_zero.2 hφ))
+  -- Cauchy–Schwarz bounds this positive quantity by a product of two square roots.
+  exact Real.sqrt_pos.1
+    (pos_of_mul_pos_left (h_inner.trans_le (norm_map_inner_le φ φ σ)) (Real.sqrt_nonneg _))
 
 /-- A nonzero form `φ` in the space `O.FormV` of forms on `V` of a descent pair `O` over the CM
 field `E` can be scaled to valuation `0` at a place `ι` (an embedding `ι.ιₚ` of `ℂ` into `ℂ_[l]`):
 there is `c ≠ 0` such that `c • φ` is integral at `ι`, and `α • c • φ` is integral only if
 `‖ι.ιₚ α‖ ≤ 1`. -/
 lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type} [Field E]
-    [CMType E] [WeilData E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+    [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
     {O : DescentPair E r n} {φ : O.FormV} (hφ : φ ≠ 0) {l : ℕ} [Fact l.Prime] (ι : PadicPlace l) :
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ integralForms ι ∧
       ∀ α : ℂ, α • c • φ ∈ integralForms ι → ‖ι.ιₚ α‖ ≤ 1 := by
@@ -138,28 +138,14 @@ lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type
   have hx : 0 < ‖ι.ιₚ (φ (s x.1) x.2)‖ := lt_of_lt_of_le (by simpa using hx₁) (h_max x₁)
   have hx_ne : φ (s x.1) x.2 ≠ 0 := by simpa using hx
   have h_smul (c : ℂ) (ψ : O.FormV) (g : Gf E n) : (c • ψ) g = c • ψ g := rfl
-  refine ⟨(φ (s x.1) x.2)⁻¹, inv_ne_zero hx_ne, fun g ↦ ?_, fun α hα ↦ ?_⟩
-  · -- Write `g = γ (s q) k` with `γ` rational and `k` in the level; the gauge is that at `s q`.
-    let q : StdClasses K := DoubleCoset.mk _ _ g
-    let ψ : O.FormV := (φ (s x.1) x.2)⁻¹ • φ
-    obtain ⟨_, ⟨γ, rfl⟩, k, hk, hg⟩ :
-        ∃ γ' ∈ (stdSpace E n).Γf, ∃ k ∈ K, g = γ' * s q * k :=
-      (DoubleCoset.eq ..).1 (hs_mk q)
-    have h_char : ‖ι.ιₚ (O.levelChar ⟨k, hk⟩)‖ = 1 :=
-      (ι.ιₚ.isOfFinOrder (LevelPlaces.isOfFinOrder_level_char _)).norm_eq_one
-    have h_bound (i : WeylIndex n O.columnCount) : ‖ι.ιₚ (ψ (s q) i)‖ ≤ 1 := by
-      simpa [ψ, h_smul, ← div_eq_inv_mul] using (div_le_one hx).2 (h_max (q, i))
-    have h_value : ψ g =
-        O.levelChar ⟨k, hk⟩ • (stdSpace E n).weightRep O.columnCount O.detExp γ (ψ (s q)) := by
-      rw [hg]
-      exact levelSpace_smoothFormRep_apply ψ.2 γ (s q) ⟨k, hk⟩
-    calc weylGauge O.columnCount O.detExp g (ψ g)
-      _ = weylGauge O.columnCount O.detExp (s q) (ψ (s q)) := by
-        rw [h_value, weylGauge_smul, h_char, one_mul, hg,
-          weylGauge_mul_of_mem_integralAbove _ (stdLevel_le_localLevel (levelOf_le_stdLevel hk)),
-            weylGauge_embFin]
-      _ ≤ 1 := (weylGauge_le_one_iff _ (hs_int q)).2 h_bound
-  · simpa [h_smul, hx_ne] using (weylGauge_le_one_iff _ (hs_int x.1)).1 (hα (s x.1)) x.2
+  have h_rep (ψ : O.FormV) : ψ ∈ integralForms ι ↔
+      ∀ q i, ‖ι.ιₚ (ψ (s q) i)‖ ≤ 1 :=
+    weylGauge_le_one_iff_forall_rep LevelPlaces.isOfFinOrder_level_char hs_mk hs_int
+      ⟨ψ.val, ψ.property⟩
+  refine ⟨(φ (s x.1) x.2)⁻¹, inv_ne_zero hx_ne, (h_rep _).2 ?_, fun α hα ↦ ?_⟩
+  · intro q i
+    simpa [h_smul, ← div_eq_inv_mul] using (div_le_one hx).2 (h_max (q, i))
+  · simpa [h_smul, hx_ne] using (h_rep _).1 hα x.1 x.2
 
 section Operator
 
@@ -171,8 +157,6 @@ one. In the bound, `f = D.f` is the number of infinite places, `m = D.m` the num
 chain and `b = D.b`, with `log b = D.logB`, the weight at the infinite places in `D.bPlaces`. -/
 structure IsComparisonOperator (j : D.LiftIndex)
     (U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV) : Prop where
-  /-- The ratio of the twisted to the untwisted Hecke values of the lift is not `0`. -/
-  ratio_ne_zero (ϑ : D.Twist) : heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0
   /-- `⟨Θ_ϑ y', U_ϑ Θ_ϑ y⟩` is this ratio times `⟨y', U° y⟩`, for a positive definite operator `U°`
   on the good forms that does not depend on `ϑ`. The shape of the ratio is given by
   `exists_heckeValueProd_eq_mul_prod_ratio`. -/
@@ -210,7 +194,12 @@ lemma heckeValueProd_div_eq (j : D.LiftIndex) (ϑ : D.Twist) :
   obtain ⟨C, hC⟩ : ∃ C : ℂ, ∀ ϑ : D.Twist,
       (‖Rows.twistFactor j ϑ‖ : ℂ) ^ 2 = C / heckeValueProd j ϑ := exists_norm_twistFactor_sq_eq j
   have hC_ne : C ≠ 0 := fun h ↦ by simpa [h, twistFactor_ne_zero] using hC 1
-  rw [hC, hC, div_div_div_cancel_left' _ _ hC_ne]
+  rw [hC, hC, div_div_div_cancel_left₀ _ _ hC_ne]
+
+/-- The twisted-to-untwisted Hecke-value ratio is nonzero at every twist. -/
+lemma heckeValueProd_div_ne_zero (j : D.LiftIndex) (ϑ : D.Twist) :
+    heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := by
+  simp [heckeValueProd_div_eq, twistFactor_ne_zero]
 
 /-- The adjoint of the gluing map `glue j ϑ` takes the lift of `y` at the twist `ϑ` to
 `c′_ϑ⁻¹ Θ° y`, where `c′_ϑ = twistFactor j ϑ` and `Θ° = periodLift j`. -/
@@ -255,7 +244,7 @@ lemma isOrthogonalToFalseLifts_comparisonOp {P : Parameters} {D : Data P} {j : D
     {ϑ : D.Twist} (z : (D.goodLift ϑ j).range) :
     IsOrthogonalToFalseLifts (D.descentPair ϑ j) D.e₀ (D.goodLift ϑ j).rangeᗮ
       (comparisonOp j ϑ z) := by
-  obtain ⟨y, hy⟩ := LinearMap.mem_range.1 z.2
+  obtain ⟨y, hy⟩ := LinearMap.mem_range.1 z.property
   have h_op : comparisonOp j ϑ z = ((D.chosenGroupOrder : ℂ) * hookNumberMinus j ^ 2 *
       (Rows.twistFactor j ϑ)⁻¹) • glue j ϑ (periodLift j y) := by
     rw [← hy, comparisonOp, LinearMap.smul_apply, LinearMap.comp_apply, adjoint_glue_goodLift,
@@ -461,7 +450,7 @@ lemma card_prod_mul_card_tightFrameIndex_mul_sq_le (j : D.LiftIndex) :
       _ ≤ exp A := M_pow_denominatorExponent_sq_mul_le_exp j
   have h_root : N * D.chosenGroupOrder ≤ exp (A / 2) := by
     refine le_of_sq_le_sq ?_ (exp_pos _).le
-    rwa [← exp_nat_mul, Nat.cast_two, mul_div_cancel₀ _ two_ne_zero]
+    rwa [← exp_natCast_mul, Nat.cast_two, mul_div_cancel₀ _ two_ne_zero]
   have h_card : N ≤ exp (A / 2) := (le_mul_of_one_le_right (Nat.cast_nonneg _) h_aut).trans h_root
   have h_pow_x_le : 6 * D.x ^ 999 ≤ A / 2 := by simpa [hA] using D.le_of_hasLogBound
   calc
@@ -472,7 +461,7 @@ lemma card_prod_mul_card_tightFrameIndex_mul_sq_le (j : D.LiftIndex) :
     _ ≤ exp (A / 2) * exp A * (exp (D.x ^ 999) * exp (D.x ^ 999) ^ 2) ^ 2 := by
       grw [h_classes, h_card, card_columnFilling_colsMinus_le, hookNumberMinus_le]
     _ = exp (A / 2 + A + 6 * D.x ^ 999) := by
-      simp only [← exp_nat_mul, ← exp_add]
+      simp only [← exp_natCast_mul, ← exp_add]
       ring_nf
     _ ≤ exp (2 * A) := exp_le_exp.2 (by linarith)
 
@@ -538,7 +527,7 @@ lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twi
     _ ≤ exp (2 * A) * (exp (2 * A) * S) := by
       grw [normSqAt_glue_le, h_tupleNormSq, card_prod_mul_card_tightFrameIndex_mul_sq_le]
     _ = _ := by
-      simp only [S, ← exp_nat_mul, ← mul_assoc, ← exp_add]
+      simp only [S, ← exp_natCast_mul, ← mul_assoc, ← exp_add]
       ring_nf
 
 /-- The operators `U_ϑ = comparisonOp j ϑ = n_Aut hk² glue_ϑ glue_ϑ*` on the forms on `V_j`, one for
@@ -553,7 +542,6 @@ the primes that do not divide `ϑ.normQ`, and `U_1` multiplies norms by at most
 `exp (3 f m b log² b)`, with `f = D.f`, `m = D.m` and `b = D.b`. -/
 theorem isComparisonOperator_comparisonOp (j : D.LiftIndex) :
     IsComparisonOperator j (comparisonOp j) where
-  ratio_ne_zero ϑ := by simp [heckeValueProd_div_eq, twistFactor_ne_zero]
   exists_inner_eq := by
     -- Take `U° = n_Aut hk² |c′_1|⁻² Θ°* Θ°`; it is positive definite, as `Θ°` is injective.
     let scale : ℝ := D.chosenGroupOrder * hookNumberMinus j ^ 2 / ‖Rows.twistFactor j 1‖ ^ 2
@@ -661,18 +649,18 @@ lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
   have h_one : ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 ^ finrank ℂ (D.goodLift ϑ j).range := by
     refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
     let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
-    obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.1 ∈ integralForms ιp ∧
-        ∀ μ : ℂ, μ • c • z.1 ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
+    obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
+        ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
       DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
-    have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.1))) :
+    have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
         (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
       -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
       hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
         (hU.isOrthogonalToFalseLifts ϑ (c • z))
-    have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.1)) = α • z :=
+    have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
       hz.apply_eq_smul
-    have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.1))) :
-        (D.descentPair ϑ j).FormV) = α • c • z.1 := by
+    have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
+        (D.descentPair ϑ j).FormV) = α • c • z.val := by
       rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
       rfl
     rw [h_eigen] at h_image
@@ -697,14 +685,14 @@ lemma IsComparisonOperator.norm_map_det_liftCompression_le {j : D.LiftIndex}
     (σ : ℂ ≃+* ℂ) :
     ‖σ (liftCompression U 1).det‖ ≤
       exp (finrank ℂ (D.goodForms (D.spaceW j)) * (3 * (D.f * D.m * D.b * D.logB ^ 2))) := by
-  rw [exp_nat_mul, ← finrank_range_goodLift j 1]
+  rw [exp_natCast_mul, ← finrank_range_goodLift j 1]
   refine norm_map_det_le_pow σ.toRingHom _ fun α z hz ↦ ?_
-  have hz_pos : 0 < normSqAt z.1 σ := normSqAt_pos (Subtype.coe_ne_coe.2 hz.2) σ
+  have hz_pos : 0 < normSqAt z.val σ := normSqAt_pos (Subtype.coe_ne_coe.2 hz.2) σ
   -- `U_1 z` is orthogonal to the false lifts, so projecting it does not raise its norm at `σ`.
   have h_proj : normSqAt ((D.goodLift (1 : D.Twist) j).range.starProjection (U 1 z)) σ ≤
       normSqAt (U 1 z) σ :=
     normSqAt_starProjection_range_goodLift_le (hU.isOrthogonalToFalseLifts 1 z) σ
-  have h_eigen : (D.goodLift (1 : D.Twist) j).range.starProjection (U 1 z) = α • z.1 :=
+  have h_eigen : (D.goodLift (1 : D.Twist) j).range.starProjection (U 1 z) = α • z.val :=
     congrArg Subtype.val hz.apply_eq_smul
   rw [h_eigen, normSqAt_smul] at h_proj
   have h_sq : ‖σ α‖ ^ 2 ≤ exp (3 * (D.f * D.m * D.b * D.logB ^ 2)) ^ 2 :=
@@ -728,8 +716,8 @@ weight `κ = D.weight σ`, of `D.jetSize κ = log κ! + κ log (M / Ω)`, the si
 order `κ`, less the prime sum `D.primeSum κ σ` that measures its divisibility. -/
 lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ : D.IsRegularFamily θ)
     (j : D.LiftIndex) :
-    HeightLe (D.targetDim * (D.k * (D.logB * D.denominatorBudget - D.directionAmount)))
-      fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j := by
+    HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
+      (D.targetDim * (D.k * (D.logB * D.denominatorBudget - D.directionAmount))) := by
   -- The ratio is `det (pr U_ξ) / det (pr U_1)` times the `d`-th power of the inverse ratio of
   -- Hecke values.
   obtain ⟨β, hβ_sum, hβ_denom⟩ : ∃ β : ℕ → ℝ, D.IsDenominatorBound θ j β :=
@@ -743,7 +731,7 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
     hU.exists_normDet_sq_mul_det_eq
   set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
   let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
-  have h_ratio : ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := hU.ratio_ne_zero
+  have h_ratio := heckeValueProd_div_ne_zero j
   have hΔ_ne (ϑ : D.Twist) : Δ ϑ ≠ 0 :=
     right_ne_zero_of_mul ((h_cancel ϑ).trans_ne (mul_ne_zero hC (pow_ne_zero d (h_ratio ϑ))))
   have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * A)) := hU.norm_map_det_liftCompression_le σ
@@ -752,8 +740,8 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
     hU.norm_padic_det_liftCompression_le ((θ ι).powTwist j) ι (hθ.coprime ι)
       (hβ_denom ι).clearsProjection
   -- Take `Δ 1` as the denominator; its conjugates and the norms of `Δ ξ` at `ι` bound the height.
-  have h_height : HeightLe (d * (3 * A) + d * (D.r * D.denominatorBudget))
-      fun ι : PrimePadicIso ↦ Δ ((θ ι).powTwist j) / Δ 1 := by
+  have h_height : HeightLe (fun ι : PrimePadicIso ↦ Δ ((θ ι).powTwist j) / Δ 1)
+      (d * (3 * A) + d * (D.r * D.denominatorBudget)) := by
     refine .of_mul_le (e := fun l : ℕ ↦ d * (D.r * β l)) (hΔ_ne 1) h_arch (fun ι ↦ ?_)
       fun T hT ↦ ?_
     · simpa only [mul_div_cancel₀ _ (hΔ_ne 1)] using h_padic ι

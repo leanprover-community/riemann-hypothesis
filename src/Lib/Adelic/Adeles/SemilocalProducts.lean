@@ -1,4 +1,15 @@
-import Lib.SiegelWeil.Mass
+module
+
+import Mathlib.MeasureTheory.Integral.Layercake
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.NumberField.Countable
+public import Lib.Adelic.Adeles.LocalFactors
+public import Lib.Adelic.Adeles.StrongApproximation
+public import Lib.General.NumberTheory.EmbeddingsAndDifferent
+import Lib.Adelic.Adeles.IdeleModulus
+import Lib.Adelic.Reduction.FirstMinimumShortBases
 
 /-!
 # Products of completions at finite sets of places and approximation of adeles by elements of E
@@ -32,6 +43,8 @@ Notions from other files:
 
 Known; see `Lib.Adelic.Adeles.Basic` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -97,7 +110,7 @@ variable {E : Type} [Field E] [NumberField E] (P : Finset (FinPlace E))
 /-- The ring homomorphism sending a finite adele to its components at the places of the finite
 set `P`. -/
 @[simps!]
-noncomputable def evalPlaces : 𝔸f E →+* LocProd P := RingHom.pi fun w ↦ evalAt w.1
+noncomputable def evalPlaces : 𝔸f E →+* LocProd P := RingHom.pi fun w ↦ evalAt w.val
 
 open scoped Classical in
 /-- Extension by zero: the additive and multiplicative map from the product of the completions
@@ -117,10 +130,12 @@ noncomputable def adeleOfLocal : LocProd P →ₙ+* 𝔸f E where
     by_cases h : w ∈ P <;> simp [h]
 
 open scoped Classical in
+/-- Component evaluation of the adele embedding `adeleOfLocal P y` at a finite place `w`. -/
 lemma adeleOfLocal_apply (y : LocProd P) (w : FinPlace E) :
     adeleOfLocal P y w = if h : w ∈ P then y ⟨w, h⟩ else 0 :=
   rfl
 
+/-- The semilocal adele inclusion map `adeleOfLocal P` is continuous. -/
 @[fun_prop]
 lemma continuous_adeleOfLocal : Continuous (adeleOfLocal P) := by
   classical
@@ -131,10 +146,12 @@ lemma continuous_adeleOfLocal : Continuous (adeleOfLocal P) := by
   exact (continuous_inclusion (R := LocField) (by simp)).comp
     (continuous_rng_of_principal.2 h_components)
 
+/-- Evaluation across the chosen finite places `evalPlaces P` is continuous. -/
 @[fun_prop]
 lemma continuous_evalPlaces : Continuous (evalPlaces P) :=
   continuous_pi fun w ↦ continuous_evalAt w.val
 
+/-- Projecting `adeleOfLocal P x` to the places in `P` recovers `x`. -/
 @[simp]
 lemma evalPlaces_adeleOfLocal (x : LocProd P) : evalPlaces P (adeleOfLocal P x) = x :=
   funext fun w ↦ dite_eq_left w.prop
@@ -180,13 +197,12 @@ lemma mem_integralOff {x : 𝔸f E} :
     x ∈ integralOff S ↔ ∀ w : FinPlace E, w ∉ S → v (x w) ≤ 1 := by
   simp [integralOff, IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
 
+/-- The subgroup `integralOff S` of finite adeles integral outside `S` is open. -/
 lemma isOpen_integralOff : IsOpen (integralOff S : Set (𝔸f E)) :=
   AddSubgroup.isOpen_mono (H₁ := (Ô E).toAddSubgroup) (H₂ := (integralOff S).toAddSubgroup)
     (fun _ hx ↦ (mem_integralOff S).2 fun w _ ↦ mem_Ô.1 hx w) isOpen_Ô
 
-lemma evalAt_adeleOfLocal_of_notMem {w : FinPlace E} (hw : w ∉ S) (x : LocProd S) :
-    evalAt w (adeleOfLocal S x) = 0 := dite_eq_right hw
-
+/-- Extending `x : LocProd S` by zero lies in `integralOff S`. -/
 @[simp]
 lemma adeleOfLocal_mem_integralOff (x : LocProd S) : adeleOfLocal S x ∈ integralOff S :=
   (mem_integralOff S).2 fun w hw ↦ by simp [adeleOfLocal_apply, hw]
@@ -357,21 +373,15 @@ lemma sqrt_genIndex_le_prod_norm [IsTotallyComplex E] [PlaceEmbedding E] {y : E}
   let f (w : FinPlace E) : ℝ := ‖algebraMap E (𝔸f E) y w‖
   have hf_fin : HasFiniteMulSupport f :=
     (hasFiniteMulSupport hy_ne).preimage (f := equivHeightOneSpectrum.symm) (by simp)
-  have h_index : genIndex (ratToPlaces S y) = (∏ w ∈ S, f w)⁻¹ :=
-    (genIndex_eq_inv_prod_norm S _).trans (congrArg (·⁻¹) (S.prod_coe_sort f))
-  have h_inv_le : |(Algebra.norm ℚ y : ℝ)|⁻¹ ≤ ∏ w ∈ S, f w :=
-    calc |(Algebra.norm ℚ y : ℝ)|⁻¹
-      _ = ∏ᶠ w : FinitePlace E, w y := mod_cast (prod_eq_inv_abs_norm hy_ne).symm
-      _ = ∏ w ∈ S ∪ hf_fin.toFinset, f w :=
-        (finprod_comp_equiv equivHeightOneSpectrum.symm).symm.trans
-          (finprod_eq_prod_of_mulSupport_toFinset_subset f hf_fin subset_union_right)
-      _ ≤ ∏ w ∈ S, f w := prod_le_prod_of_subset_of_le_one₀ subset_union_left
-        (fun w _ ↦ norm_nonneg _) fun w _ hw ↦ by simpa [f] using (mem_integralOff S).1 hy_int w hw
-  rw [Real.sqrt_le_left (by positivity)]
-  calc genIndex (ratToPlaces S y)
-    _ = (∏ w ∈ S, f w)⁻¹ := h_index
-    _ ≤ |(Algebra.norm ℚ y : ℝ)| := inv_le_of_inv_le₀ (by simp [hy_ne]) h_inv_le
-    _ = (∏ v : InfinitePlace E, ‖Φ v y‖) ^ 2 := by rw [abs_norm_eq_prod_norm_sq, prod_pow]
+  have h_eq : |(Algebra.norm ℚ y : ℝ)|⁻¹ = ∏ w ∈ S ∪ hf_fin.toFinset, f w :=
+    (by exact_mod_cast (prod_eq_inv_abs_norm hy_ne).symm : _ = ∏ᶠ w : FinitePlace E, w y).trans <|
+      (finprod_comp_equiv equivHeightOneSpectrum.symm).symm.trans
+        (finprod_eq_prod_of_mulSupport_toFinset_subset f hf_fin subset_union_right)
+  rw [Real.sqrt_le_left (by positivity), genIndex_eq_inv_prod_norm, ← prod_pow,
+    ← abs_norm_eq_prod_norm_sq]
+  refine inv_le_of_inv_le₀ (by simp [hy_ne]) (h_eq.trans_le <| (prod_le_prod_of_subset_of_le_one₀
+    subset_union_left (fun _ _ ↦ norm_nonneg _) fun w _ hw ↦ by
+      simpa [f] using (mem_integralOff S).1 hy_int w hw).trans_eq (S.prod_coe_sort f).symm)
 
 /-! ### The involution -/
 
@@ -379,6 +389,7 @@ lemma sqrt_genIndex_le_prod_norm [IsTotallyComplex E] [PlaceEmbedding E] {y : E}
 abbrev _root_.Finset.StarStable [IsCMField E] : Prop := Fact (∀ w ∈ S, star w ∈ S)
 
 variable {S} in
+/-- If `S` is stable under conjugation and `w ∈ S`, then `star w ∈ S`. -/
 lemma star_mem_of_starStable [IsCMField E] [hS : S.StarStable] {w : FinPlace E} (hw : w ∈ S) :
     star w ∈ S :=
   hS.out w hw
@@ -395,6 +406,7 @@ instance : StarRing (LocProd S) :=
       obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
       simp [funext_iff, ← finAdele_star_apply]
 
+/-- Complex conjugation commutes with `evalPlaces S` on finite adeles. -/
 @[simp]
 lemma star_evalPlaces (x : 𝔸f E) : star (evalPlaces S x) = evalPlaces S (star x) := rfl
 

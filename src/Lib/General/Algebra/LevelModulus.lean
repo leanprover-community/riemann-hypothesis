@@ -1,7 +1,11 @@
-import Lib.Adelic.AutomorphicForms.PAdicGauge
-import Lib.General.LinearAlgebra.BlockEmbeddings
-import Lib.Weil.DualPair.KernelDecay
-import Lib.Weil.DualPair.KernelLaws
+module
+
+import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.LinearAlgebra.PiTensorProduct.Finite
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
+public import Lib.General.LinearAlgebra.BlockEmbeddings
+public import Lib.Weil.DualPair.KernelDecay
+public import Lib.Weil.DualPair.KernelLaws
 
 /-!
 # Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
@@ -10,7 +14,8 @@ This file treats the modulus `M ^ c Q`, where `M` and `Q` are the products of tw
 (the chosen places and the twist places) and `c` is a natural number. For a principal modulus
 `(star g)` and a vector `x` with `g x` integral, it writes the translate of the vacuum by `x` as a
 combination of the data `New.modDatum` of indicator functions of classes. Finally it proves a lemma
-of algebra: if ∏ (T - a i) = 0 with all a i ≠ 0 and ∏ (S T^k - α i a i^k) = 0 for every k > 0, then
+of algebra over a commutative ring: if ∏ (T - a i) = 0 with all a i invertible and
+∏ (S T^k - α i a i^k) = 0 for every k > 0, then
 ∏ (S - α i) = 0.
 
 ## Main definitions and results
@@ -27,7 +32,8 @@ of algebra: if ∏ (T - a i) = 0 with all a i ≠ 0 and ∏ (S T^k - α i a i^k)
   translate of the vacuum by `x` is a combination of the data `New.modDatum` of the indicator
   functions of classes modulo `𝔪`, with values of `New.stdLattice.selfDualAddChar` as coefficients.
 * `New.GaloisRep.eval₂_prod_eq_zero_of_mul_pow`: the lemma of algebra just stated, for S and T in a
-  ring that commute with the image of a ring homomorphism from a field K.
+  ring that commute with the image of a ring homomorphism from a commutative ring K, with each a i
+  invertible.
 
 Notions from other files:
 * `New.Modulus.liftFn`: A function Ψ of vectors mod 𝔪, read on finite adelic vectors: Ψ of the
@@ -37,6 +43,8 @@ Notions from other files:
 
 Known; see `Lib.Weil.MixedModel.ZeroTerm` for sources.
 -/
+
+@[expose] public section
 
 namespace New
 
@@ -66,16 +74,16 @@ variable [IsCMField E] (S : LevelPlaces E)
 `New.LevelPlaces.chosenPlace` and `New.LevelPlaces.twistPlace` of S. -/
 noncomputable def LevelPlaces.levelModulus (c : ℕ) (b := true) : Modulus E where
   ideal :=
-    (∏ i : S.ChosenIndex, (S.chosenPlace i).1) ^ c *
-      if b then ∏ i : S.TwistIndex, (S.twistPlace i).1 else 1
+    (∏ i : S.ChosenIndex, (S.chosenPlace i).asIdeal) ^ c *
+      if b then ∏ i : S.TwistIndex, (S.twistPlace i).asIdeal else 1
   ne_bot := by simp [← absNorm_eq_zero_iff, prod_eq_zero_iff, ite_eq_iff]
   not_le_star := by
     -- A place that divides the modulus is a chosen place or a twist place, and none of these is
     -- conjugate to itself or to another.
     obtain ⟨-, h_conj⟩ := S.apart
     have h_place : ∀ w : FinPlace E,
-        (∏ i : S.ChosenIndex, (S.chosenPlace i).1) ^ c *
-          (if b then ∏ i : S.TwistIndex, (S.twistPlace i).1 else 1) ≤ w.asIdeal →
+        (∏ i : S.ChosenIndex, (S.chosenPlace i).asIdeal) ^ c *
+          (if b then ∏ i : S.TwistIndex, (S.twistPlace i).asIdeal else 1) ≤ w.asIdeal →
           ∃ i : S.ChosenIndex ⊕ S.TwistIndex, (S.chosenPlace ⊕ᵥ S.twistPlace) i = w := fun w hw ↦ by
       rw [Sum.exists]
       exact (w.isPrime.mul_le.1 hw).imp (fun h ↦ prod_places_le_iff.1 (w.isPrime.le_of_pow_le h))
@@ -120,6 +128,17 @@ lemma Modulus.mem_places_of_ideal_eq_prod {𝔪 : Modulus E}
     (h𝔪 : 𝔪.ideal = ∏ i : ι, (u i).asIdeal) (i : ι) : u i ∈ 𝔪.places :=
   h𝔪.trans_le (prod_places_le_iff.2 ⟨i, rfl⟩)
 
+/-- Residues at the distinct prime factors determine a class modulo their product. -/
+lemma Modulus.eq_iff_modulusResidue_eq {𝔪 : Modulus E} (hu : u.Injective)
+    (h𝔪 : 𝔪.ideal = ∏ i : ι, (u i).asIdeal) {x y : 𝔪.ResidueRing} :
+    x = y ↔ ∀ i, modulusResidue 𝔪 (mem_places_of_ideal_eq_prod h𝔪 i) x =
+      modulusResidue 𝔪 (mem_places_of_ideal_eq_prod h𝔪 i) y := by
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective y
+  change _ ↔ ∀ i, algebraMap (𝓞 E) (ResField (u i)) c = algebraMap (𝓞 E) (ResField (u i)) d
+  simp_rw [Ideal.Quotient.eq, h𝔪, mem_prod_finPlace_iff hu,
+    ← algebraMap_ResField_eq_zero, map_sub, sub_eq_zero]
+
 /-- The injectivity in the Chinese remainder theorem: if the ideal of 𝔪 is the product of the
 distinct primes u i, two matrices over O_E/𝔪 are equal if and only if their reductions at every
 u i are equal. -/
@@ -129,17 +148,8 @@ lemma Modulus.matrix_eq_iff_map_modulusResidue_eq {𝔪 : Modulus E} (hu : u.Inj
       ∀ i : ι,
         x.map (modulusResidue 𝔪 (mem_places_of_ideal_eq_prod h𝔪 i)) =
           y.map (modulusResidue 𝔪 (mem_places_of_ideal_eq_prod h𝔪 i)) := by
-  -- Reduce to one pair of entries, with representatives `c`, `d` in the ring of integers.
   simp only [← ext_iff, Matrix.map_apply, forall_comm (α := ι)]
-  refine forall₂_congr fun i j ↦ ?_
-  obtain ⟨⟨c, hc⟩, ⟨d, hd⟩⟩ :=
-    And.intro (Ideal.Quotient.mk_surjective (x i j)) (Ideal.Quotient.mk_surjective (y i j))
-  have h_red (k : ι) (hk : u k ∈ 𝔪.places) (e : 𝓞 E) :
-      modulusResidue 𝔪 hk (Ideal.Quotient.mk 𝔪.ideal e) = algebraMap (𝓞 E) (ResField (u k)) e :=
-    rfl
-  -- `c - d` lies in the product of the distinct primes `u k` iff it lies in each of them.
-  simp_rw [← hc, ← hd, h_red, Ideal.Quotient.eq, h𝔪, mem_prod_finPlace_iff hu,
-    ← algebraMap_ResField_eq_zero, map_sub, sub_eq_zero]
+  exact forall₂_congr fun _ _ ↦ eq_iff_modulusResidue_eq hu h𝔪
 
 end LevelModulus
 
@@ -268,7 +278,7 @@ lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ide
   have h_ker_mul (q : n' × n) (a : Ô E) (ha : 𝔪.reduction a = 0) : ↑a * star (x q) ∈ Ô E := by
     obtain ⟨c, rfl⟩ : ∃ c : Ô E, c * algebraMap (𝓞 E) (Ô E) (star g) = a := by
       simpa [𝔪.reduction_eq_zero_iff, h_ideal, map_span, mem_span_singleton'] using ha
-    simpa [mul_assoc] using mul_mem c.2 (star_mem_Ô (hx q))
+    simpa [mul_assoc] using mul_mem c.property (star_mem_Ô (hx q))
   let y : n' × n → 𝔸f E := star (idem 𝔪.places) • x - x
   have hy : y ∈ stdLattice E (n' × n) := fun q ↦ by
     have h_red : 𝔪.reduction (⟨idem 𝔪.places, idem_mem_Ô _⟩ - 1) = 0 := by
@@ -317,28 +327,44 @@ section PositiveDegreeDescent
 
 open Polynomial Finset Ideal Quotient PiTensorProduct
 
-/-- Let `S`, `T` lie in a `K`-algebra `Z` and let `α i`, `a i` be scalars with `a i ≠ 0`. If
-`∏ (T - a i) = 0`, and `∏ (S T ^ k - α i * a i ^ k) = 0` for all `k > 0`, then `∏ (S - α i) = 0`. -/
-lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [Field K] [Ring Z]
+/-- A unit in a finite commutative algebra satisfies a polynomial relation with constant
+coefficient `1`: reverse a monic relation for its inverse. -/
+lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] (y : B) (hy : IsUnit y) :
+    ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 := by
+  obtain ⟨u, rfl⟩ := hy
+  obtain ⟨p, hp, hzero⟩ := Algebra.IsIntegral.isIntegral (R := K) (↑u⁻¹ : B)
+  refine ⟨p.reverse, by simpa using hp.leadingCoeff, ?_⟩
+  let : Invertible (↑u⁻¹ : B) := u⁻¹.invertible
+  simpa only [invOf_units, Units.val_inv_eq_inv_val, inv_inv, aeval_def] using
+    (Polynomial.eval₂_reverse_eq_zero_iff (algebraMap K B) (↑u⁻¹ : B) p).2 hzero
+
+/-- Let `K` be a commutative ring, let `S`, `T` lie in a `K`-algebra `Z`, and let `α i`, `a i`
+be scalars with each `a i` invertible. If `∏ (T - a i) = 0`, and
+`∏ (S T ^ k - α i * a i ^ k) = 0` for all `k > 0`, then `∏ (S - α i) = 0`. -/
+lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommRing K] [Ring Z]
     [Algebra K Z] {α a : Fin n → K} (S T : Z) (hT : aeval T (∏ i : Fin n, (X - C (a i))) = 0)
-    (ha : ∀ i : Fin n, a i ≠ 0)
+    (ha : ∀ i : Fin n, IsUnit (a i))
     (hST : ∀ k > (0 : ℕ), aeval (S * T ^ k) (∏ i : Fin n, (X - C (α i * a i ^ k))) = 0) :
     aeval S (∏ i : Fin n, (X - C (α i))) = 0 := by
   -- Work in the `n`-th tensor power of `R = K[X] / (q)`, one factor for each index `i`.
   set q : K[X] := ∏ i, (X - C (a i))
   let R : Type _ := K[X] ⧸ span {q}
   have : Module.Finite K R := (monic_prod_X_sub_C a univ).finite_quotient
-  -- The class `ξ` of `X` is a unit of `R`, as it divides `q - q(0)` and `q(0) ≠ 0`.
+  -- The class `ξ` of `X` is a unit of `R`, as it divides `q - q(0)` and `q(0)` is a unit.
   let ξ : R := Ideal.Quotient.mk (span {q}) X
   have hX : IsUnit ξ := by
     refine isUnit_of_dvd_unit (map_dvd _ q.X_dvd_sub_C) ?_
-    have hq0 : q.coeff 0 ≠ 0 := by simp [q, ha, prod_eq_zero_iff, coeff_zero_prod]
-    simpa using (hq0.isUnit.map C).map (Ideal.Quotient.mk (span {q}))
-  -- So `y = X ⊗ ⋯ ⊗ X` is a unit of a finite algebra: `p(y) = 0` for some `p` with `p(0) ≠ 0`.
+    have hq0 : IsUnit (q.coeff 0) := by
+      simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
+    have hq : Ideal.Quotient.mk (span {q}) q = 0 := Ideal.Quotient.mk_singleton_self q
+    rw [map_sub, hq, zero_sub]
+    exact ((hq0.map C).map (Ideal.Quotient.mk (span {q}))).neg
+  -- So `y = X ⊗ ⋯ ⊗ X` is a unit of a finite algebra: `p(y) = 0` for some `p` with `p(0) = 1`.
   let y : PiTensorProduct K fun _ : Fin n ↦ R := tprodMonoidHom K (Pi.constRingHom (Fin n) R ξ)
   have hy : IsUnit y := (hX.map (Pi.constRingHom (Fin n) R)).map (tprodMonoidHom K)
-  obtain ⟨p, hp0, hp⟩ : ∃ p : K[X], p.coeff 0 ≠ 0 ∧ aeval y p = 0 :=
-    (IsAlgebraic.of_finite K y).exists_nonzero_coeff_and_aeval_eq_zero hy.mem_nonZeroDivisors
+  obtain ⟨p, hp0, hp⟩ : ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 :=
+    New.exists_annihilating_polynomial_of_isUnit y hy
   -- `ev i` sends `X` to `(T, a i)`; it is well defined on `R` as `q(T) = 0` and `q(a i) = 0`.
   have h_vanish (i : Fin n) (r : K[X]) (hr : r ∈ span {q}) : aeval (T, a i) r = 0 :=
     aeval_eq_zero_of_dvd_aeval_eq_zero (mem_span_singleton.1 hr) <| by
@@ -365,13 +391,14 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [Field
     _ = 0 := by simp [hp]
   simpa [hp0] using h_smul
 
-/-- Let `g : K →+* A` be a ring map from a field `K`, let `S`, `T` in `A` commute with the image of
-`g`, and let `α i`, `a i` in `K` with `a i ≠ 0`. If `∏ (T - g (a i)) = 0`, and
-`∏ (S T ^ k - g (α i * a i ^ k)) = 0` for all `k > 0`, then `∏ (S - g (α i)) = 0`. -/
-lemma New.GaloisRep.eval₂_prod_eq_zero_of_mul_pow {K A : Type*} {n : ℕ} [Field K] [Ring A]
+/-- Let `g : K →+* A` be a ring map from a commutative ring `K`, let `S`, `T` in `A` commute
+with the image of `g`, and let `α i`, `a i` in `K` with each `a i` invertible. If
+`∏ (T - g (a i)) = 0`, and `∏ (S T ^ k - g (α i * a i ^ k)) = 0` for all `k > 0`, then
+`∏ (S - g (α i)) = 0`. -/
+lemma New.GaloisRep.eval₂_prod_eq_zero_of_mul_pow {K A : Type*} {n : ℕ} [CommRing K] [Ring A]
     {g : K →+* A} {α a : Fin n → K} {S T : A} (hS_comm : ∀ c : K, Commute (g c) S)
     (hT_comm : ∀ c : K, Commute (g c) T) (hT : (∏ i : Fin n, (X - C (a i))).eval₂ g T = 0)
-    (ha : ∀ i : Fin n, a i ≠ 0)
+    (ha : ∀ i : Fin n, IsUnit (a i))
     (hST : ∀ k > (0 : ℕ), (∏ i : Fin n, (X - C (α i * a i ^ k))).eval₂ g (S * T ^ k) = 0) :
     (∏ i : Fin n, (X - C (α i))).eval₂ g S = 0 := by
   -- The centralizer `Z` of the image of `g` contains `S` and `T`. It is a `K`-algebra, in which
@@ -382,7 +409,7 @@ lemma New.GaloisRep.eval₂_prod_eq_zero_of_mul_pow {K A : Type*} {n : ℕ} [Fie
   have h_mem (x : K) : g x ∈ Z := by
     simp +contextual [Z, Subring.mem_centralizer_iff, ← map_mul, mul_comm]
   let : Algebra K Z := (g.codRestrict Z h_mem).toAlgebra' fun c x ↦
-    Subtype.ext (Subring.mem_centralizer_iff.1 x.2 (g c) (Set.mem_range_self c))
+    Subtype.ext (Subring.mem_centralizer_iff.1 x.property (g c) (Set.mem_range_self c))
   have h_eval (P : K[X]) (x : Z) : eval₂ g x P = 0 ↔ aeval x P = 0 := by
     have h_coe : (aeval x P : A) = eval₂ g x P := hom_eval₂ P _ Z.subtype x
     rw [← h_coe, ZeroMemClass.coe_eq_zero]

@@ -1,3 +1,10 @@
+module
+
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.SimpleRing.Principal
+public import Lib.Speed
 import Lib.Adelic.Hecke.Basic
 
 /-!
@@ -18,9 +25,9 @@ to finite sums. A normalisation of volumes by Gaussian integrals is defined. It 
   subgroup `L` integrates to `ν (L ∩ M)` times a finite sum over `M ⧸ (L ∩ M)`.
 * `New.HasGaussianIntegral`: the Gaussian normalisation of a volume.
 * `New.HasGaussianIntegral.pi`: the normalisation on a finite power.
-* `New.lintegral_inv_add_rpow`: the integral of `(c + q x) ^ (-s)`, computed through the Gamma
-  function.
 -/
+
+@[expose] public section
 
 /-! ## Uniqueness of Haar measure -/
 
@@ -76,7 +83,7 @@ lemma setIntegral_char (hM : IsOpen (M : Set V)) {χ : V → ℂ}
     (h_add : ∀ x y : V, χ (x + y) = χ x * χ y) :
     ∫ x : V in M, χ x ∂ν = if ∀ x ∈ M, χ x = 1 then (ν.real M : ℂ) else 0 := by
   split_ifs with h_triv
-  · simp [setIntegral_congr_fun hM.measurableSet h_triv]
+  · simp [setIntegral_congr_fun hM.measurableSet h_triv, Set.univ_inter]
   · -- Translating by `m ∈ M` multiplies the integral by `χ m` and leaves it unchanged,
     -- and some `χ m` is not `1`.
     obtain ⟨m, hm, hm_ne⟩ : ∃ m ∈ M, χ m ≠ 1 := by simpa using h_triv
@@ -94,7 +101,7 @@ lemma setIntegral_eq_finsum [IsFiniteMeasureOnCompacts ν] [CompleteSpace X] [T2
     ∫ x : V in M, F x ∂ν = ν.real (L ∩ M) • ∑ᶠ q : M ⧸ L.addSubgroupOf M, F q.out := by
   classical
   -- `M` is compact and `L` is open, so there are finitely many cosets.
-  have : Fintype (M ⧸ L.addSubgroupOf M) := fintypeOfIndexNeZero (hM.relIndex_ne_zero_add hL)
+  let : Fintype (M ⧸ L.addSubgroupOf M) := fintypeOfIndexNeZero (hM.relIndex_ne_zero_add hL)
   -- On `M`, `F` is the sum over the cosets `q` of the constant `F q.out` on `q.out + L`.
   let G (q : M ⧸ L.addSubgroupOf M) (x : V) : X := indicator L (fun _ ↦ F q.out) (-q.out + x)
   have h_sum : EqOn F (fun x : V ↦ ∑ q : M ⧸ L.addSubgroupOf M, G q x) M := by
@@ -130,23 +137,6 @@ namespace New
 
 open MeasureTheory Real GaussianFourier Finset Fintype
 
-/-- If `f` is nonnegative almost everywhere and its Bochner integral is `v ≠ 0`, then its lower
-Lebesgue integral is `v`. No integrability is assumed: it follows from `v ≠ 0`. -/
-lemma lintegral_ofReal_eq_of_integral_eq {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    {f : β → ℝ} {v : ℝ} (hv : ∫ x : β, f x ∂ν = v) (hv_ne : v ≠ 0) (hf : 0 ≤ᵐ[ν] f) :
-    ∫⁻ x : β, ENNReal.ofReal (f x) ∂ν = ENNReal.ofReal v := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (hv.trans_ne hv_ne)) hf, hv]
-
-/-- The Gamma integral as a lower integral: for positive `b`, `r` and `K`, the integral of
-`K t ^ (b - 1) exp (-r t)` over `t > 0` is `K r ^ (-b) Γ(b)`. -/
-lemma lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r K : ℝ} (hb : 0 < b) (hr : 0 < r)
-    (hK : 0 < K) :
-    ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) =
-      ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b)) := by
-  refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
-  rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
-
 variable {V : Type} {W : Type} [MeasureSpace V] [MeasureSpace W]
   {q : V → ℝ} {q' : W → ℝ} {a b : ℝ} {ι : Type} [Fintype ι]
   [SigmaFinite (volume : Measure V)] [SFinite (volume : Measure W)]
@@ -156,41 +146,6 @@ every `t > 0`, the integral of `exp (-t * q x)` over `V` equals `(π / t) ^ a`. 
 class HasGaussianIntegral (a : outParam ℝ) (q : outParam (V → ℝ)) : Prop where
   /-- For `t > 0`, the integral of `exp (-t * q x)` over `V` is `(π / t) ^ a`. -/
   integral_exp_eq {t : ℝ} : 0 < t → ∫ x : V, exp (-t * q x) = (π / t) ^ a
-
-/-- Let the volume on `V` be σ-finite with `∫ exp (-t q) = (π / t) ^ a` for all `t > 0`, and let
-`q ≥ 0` be measurable. For `c > 0`, `s > 0` and `a < s`, the lower integral of `(c + q) ^ (-s)` is
-`π ^ a c ^ (a - s) Γ(s - a) / Γ(s)`. -/
-lemma lintegral_inv_add_rpow [h : HasGaussianIntegral a q] {s c : ℝ} (hc : 0 < c) (ha : a < s)
-    (hq_nonneg : ∀ x : V, 0 ≤ q x) (hs : 0 < s) (hq : Measurable q := by fun_prop) :
-    ∫⁻ x : V, ENNReal.ofReal ((c + q x)⁻¹ ^ s) =
-      ENNReal.ofReal (π ^ a / Gamma s * ((1 / c) ^ (s - a) * Gamma (s - a))) := by
-  -- Write `(c + q x)⁻¹ ^ s` as the Gamma integral `Γ(s)⁻¹ ∫ t ^ (s - 1) exp (-(c + q x) t) dt`,
-  -- swap the integrals, integrate in `x` by `HasGaussianIntegral.integral_exp_eq`, and read the
-  -- result as a Gamma integral.
-  let F (x : V) (t : ℝ) : ℝ := (Gamma s)⁻¹ * (t ^ (s - 1) * rexp (-((c + q x) * t)))
-  have h_point (x : V) :
-      ENNReal.ofReal ((c + q x)⁻¹ ^ s) = ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (F x t) := by
-    have h_pos : 0 < c + q x := add_pos_of_pos_of_nonneg hc (hq_nonneg x)
-    have h_cancel : (c + q x)⁻¹ ^ s = (Gamma s)⁻¹ * ((1 / (c + q x)) ^ s * Gamma s) := by
-      field_simp
-    rw [h_cancel, lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi hs h_pos (by positivity)]
-  have h_slice (t : ℝ) (ht : 0 < t) : ∫⁻ x : V, ENNReal.ofReal (F x t) =
-      ENNReal.ofReal (π ^ a / Gamma s * (t ^ (s - a - 1) * rexp (-(c * t)))) := by
-    refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
-      (.of_forall fun x ↦ show 0 ≤ F x t by positivity)
-    have h_split (x : V) :
-        F x t = (Gamma s)⁻¹ * t ^ (s - 1) * rexp (-(c * t)) * rexp (-t * q x) := by
-      simp only [F, mul_assoc, ← exp_add]
-      ring_nf
-    calc ∫ x : V, F x t
-      _ = (Gamma s)⁻¹ * t ^ (s - 1) * rexp (-(c * t)) * (π / t) ^ a := by
-        simp only [h_split, integral_const_mul, h.integral_exp_eq ht]
-      _ = π ^ a / Gamma s * (t ^ (s - a - 1) * rexp (-(c * t))) := by
-        rw [div_rpow pi_pos.le ht.le, sub_right_comm, rpow_sub ht (s - 1) a]
-        ring
-  rw [lintegral_congr h_point, lintegral_lintegral_swap (by fun_prop),
-    setLIntegral_congr_fun measurableSet_Ioi h_slice,
-    lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 ha) hc (by positivity)]
 
 /-- The Gaussian integral on `ℝ`: the integral of `exp (-t x²)` is `(π / t) ^ (1 / 2)`. -/
 instance : HasGaussianIntegral (1 / 2) fun x : ℝ ↦ x ^ 2 where

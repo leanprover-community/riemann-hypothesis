@@ -1,4 +1,17 @@
-import Lib.DiscreteSeries.FlenstedJensen.Defs
+module
+
+import TauCeti.Analysis.ExteriorPower.Plucker
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.Analysis.Matrix.OstrowskiTaussky
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Order.Hom.PowersetCard
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular
+public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
@@ -24,6 +37,8 @@ m_w and the closure properties of the invertible triangular matrices `New.IsBore
 * `New.det_fromCols_eq_sum_minors`, `New.sum_norm_det_fromCols_sq_le`: the Laplace expansion along
   a block of columns and a bound for its complementary minors.
 -/
+
+@[expose] public section
 
 /-!
 ## The products m_w of principal minors and invertible triangular matrices
@@ -120,7 +135,7 @@ lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors 
 @[simp]
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
     weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
-  simp [Ioc_self, weightMinors_eq_det_zpow_mul_prod hx c c]
+  simp [weightMinors_eq_det_zpow_mul_prod hx c c]
 
 /-- For invertible x, an integer c ≥ 0 and a set p of indices with w_j ≤ w_i for i in p, j not
 in p: adding c to the entries of w on p multiplies m_w(x) = `weightMinors w x` (the product over
@@ -183,7 +198,7 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
       Int.card_Ioc_of_le _ _ (h_bound i).1, add_sub_cancel]
   have h_minor (t : ℤ) : principalMinor (diagonal d * x) (t ≤ w ·) =
       (∏ i, ite (t ≤ w i) (d i) 1) * principalMinor x (t ≤ w ·) := by
-    rw [principalMinor_mul (by grind [diagonal_apply])]
+    rw [principalMinor_mul (by grind [Matrix.diagonal_apply])]
     simp [principalMinor_eq_det, ← diagonal_one, apply_ite]
   have h_det : (diagonal d * x).det ≠ 0 := by simp [prod_eq_zero_iff, hd, hx]
   simp_rw [weightMinors_eq_det_zpow_mul_prod h_det _ _ h_bound, det_mul, det_diagonal, h_minor,
@@ -200,14 +215,6 @@ theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
 
 /-! ### Invertible triangular matrices -/
 
-/-- A matrix that is block triangular for an injective `o` (so with blocks of size one) has as
-determinant the product of its diagonal entries. -/
-theorem DiscreteSeries.det_eq_prod_diag_of_blockTriangular (ho : o.Injective)
-    (h_tri : b.BlockTriangular o) : b.det = ∏ i : n, b i i := by
-  -- order the indices by the injective `o`; then block triangular means upper triangular
-  let _ : LinearOrder n := LinearOrder.lift' o ho
-  exact det_of_isUpperTriangular h_tri
-
 theorem IsBorelMatrix.mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
     IsBorelMatrix o (b * b') := ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
 
@@ -217,7 +224,7 @@ theorem IsBorelMatrix.inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := b
 
 theorem IsBorelMatrix.diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b i i ≠ 0 :=
-  prod_ne_zero_iff.1 ((det_eq_prod_diag_of_blockTriangular ho hb.1).symm.trans_ne hb.2) i
+  prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i
     (mem_univ i)
 
 /-- For injective `o`, diagonal entries of matrices with `New.IsBorelMatrix o` multiply. -/
@@ -229,7 +236,7 @@ theorem IsBorelMatrix.inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b)
     b⁻¹ i i = (b i i)⁻¹ := by
   -- Compare diagonal entries in `b⁻¹ * b = 1`.
   refine eq_inv_of_mul_eq_one_left ?_
-  rw [← mul_apply_diag ho hb.inv hb, nonsing_inv_mul _ hb.2.isUnit, one_apply_eq]
+  rw [← mul_apply_diag ho hb.inv hb, nonsing_inv_mul _ hb.2.isUnit, Matrix.one_apply_eq]
 
 end New
 
@@ -253,7 +260,7 @@ theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
   have hΘ_add : Θ + Θᴴ = z + z := by
     ext (i | i) (j | j) <;> simp [Θ, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
   have h_bound : ‖(z + z).det‖ ≤ 2 ^ Fintype.card (m ⊕ n) * ‖Θ.det‖ :=
-    ostrowski_taussky (hz.add hz) (by simp [hΘ_add, PosSemidef.zero])
+    (hz.add hz).norm_det_le_two_pow_mul (by simp [hΘ_add, PosSemidef.zero])
   simpa [← two_smul ℂ z, Θ] using h_bound
 
 /-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
@@ -277,19 +284,16 @@ product of the |z_ii|.
 A weaker form of Hadamard's inequality as in Horn and Johnson, omitting the equality case. -/
 lemma New.hadamard_det_inequality {k : ℕ} {z : Matrix (Fin k) (Fin k) ℂ} (hz : z.PosSemidef) :
     ‖z.det‖ ≤ ∏ i : Fin k, ‖z i i‖ := by
-  induction k with
-  | zero => simp [prod_univ_zero]
-  | succ k ih =>
-    -- split off the last row and column by Fischer's inequality
-    let z' : Matrix (Fin k ⊕ Fin 1) (Fin k ⊕ Fin 1) ℂ := z.submatrix finSumFinEquiv finSumFinEquiv
-    have h_last : z'.toBlocks₂₂.det = z (last k) (last k) := det_unique _
-    calc ‖z.det‖ = ‖z'.det‖ := by rw [det_submatrix_equiv_self]
-      _ ≤ ‖z'.toBlocks₁₁.det‖ * ‖z'.toBlocks₂₂.det‖ := fischer_det_inequality (hz.submatrix _)
-      _ ≤ (∏ i : Fin k, ‖z i.castSucc i.castSucc‖) * ‖z (last k) (last k)‖ := by
-        rw [h_last]
-        gcongr
-        exact ih (hz.submatrix castSucc)
-      _ = ∏ i : Fin (k + 1), ‖z i i‖ := (prod_univ_castSucc fun i ↦ ‖z i i‖).symm
+  obtain ⟨A, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.1 hz
+  let v (i : Fin k) : EuclideanSpace ℂ (Fin k) := WithLp.toLp 2 (Aᵀ i)
+  have h_gram : gram ℂ v = Aᴴ * A := by
+    have h_coords :
+        (Matrix.of fun i j : Fin k ↦ (EuclideanSpace.basisFun (Fin k) ℂ).repr (v j) i) = A := by
+      ext i j
+      simp [v]
+    simpa only [h_coords] using gram_eq_conjTranspose_mul (EuclideanSpace.basisFun (Fin k) ℂ) v
+  rw [← h_gram, ← Complex.re_eq_norm.mpr (posSemidef_gram ℂ v).det_nonneg]
+  simpa [gram_apply, inner_self_eq_norm_sq_to_K] using re_det_gram_le_prod_norm_sq (𝕜 := ℂ) v
 
 end FischerInequality
 
@@ -319,21 +323,15 @@ lemma alternatingMap_eq_sum_minors [Fintype I] [LinearOrder I]
     (f : (I → R) [⋀^Fin k]→ₗ[R] R) (X : Matrix I (Fin k) R) :
     f (fun a : Fin k ↦ X.col a) = ∑ S : Set.powersetCard I k,
       (X.submatrix (enumSubset S) id).det * f fun a : Fin k ↦ Pi.single (enumSubset S a) 1 := by
-  -- Apply the linear map `φ` induced by `f` to the exterior product `v` of the columns, expanded
-  -- in the standard basis of the exterior power.
-  let φ : ⋀[R]^k (I → R) →ₗ[R] R := exteriorPower.alternatingMapLinearEquiv f
-  let v : ⋀[R]^k (I → R) := exteriorPower.ιMulti R k fun a ↦ X.col a
-  let B : Module.Basis (Set.powersetCard I k) R (⋀[R]^k (I → R)) :=
-    (Pi.basisFun R I).exteriorPower k
-  have h_coord (S : Set.powersetCard I k) : B.repr v S = (X.submatrix (enumSubset S) id).det := by
-    rw [exteriorPower.basis_repr_apply, exteriorPower.ιMultiDual_apply_ιMulti,
-      ← det_transpose (X.submatrix _ _)]
-    simp [submatrix, transpose]
-  have h_value (S : Set.powersetCard I k) : φ (B S) = f fun a ↦ Pi.single (enumSubset S a) 1 := by
-    simp [φ, B, exteriorPower.ιMulti_family, Function.comp_def]
-  calc f (fun a ↦ X.col a) = φ v := (exteriorPower.alternatingMapLinearEquiv_apply_ιMulti f _).symm
-    _ = φ (∑ S, B.repr v S • B S) := by rw [B.sum_repr]
-    _ = _ := by simp [h_coord, h_value]
+  -- Write `f` as a linear map on the exterior power and expand the exterior product of the columns
+  -- in its standard basis `B`.
+  let B := (Pi.basisFun R I).exteriorPower k
+  rw [← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti f,
+    ← B.sum_repr (exteriorPower.ιMulti R k _), map_sum]
+  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  rw [map_smul, smul_eq_mul, exteriorPower.basis_repr_apply,
+    exteriorPower.ιMultiDual_apply_ιMulti, ← det_transpose (X.submatrix _ _)]
+  simp [B, submatrix, transpose, exteriorPower.ιMulti_family, Function.comp_def]
 
 /-- The Cauchy–Binet formula: the determinant of `A * X`, with `k` rows in `A` and `k` columns in
 `X`, is the sum over the `k`-sets `S` of inner indices (listed in increasing order by
@@ -341,14 +339,12 @@ lemma alternatingMap_eq_sum_minors [Fintype I] [LinearOrder I]
 theorem det_mul_eq_sum_minors [Fintype I] [LinearOrder I] (A : Matrix (Fin k) I R)
     (X : Matrix I (Fin k) R) :
     (A * X).det = ∑ S : Set.powersetCard I k,
-      (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det := by
-  let f : (I → R) [⋀^Fin k]→ₗ[R] R := detRowAlternating.compLinearMap A.mulVecLin
-  have h_det : (A * X).det = f fun a ↦ X.col a := (det_transpose (A * X)).symm
-  have h_minor (S : Set.powersetCard I k) :
-      f (fun a ↦ Pi.single (enumSubset S a) 1) = (A.submatrix id (enumSubset S)).det := by
-    rw [← det_transpose]
-    exact congrArg det (by ext; simp)
-  simp_rw [h_det, alternatingMap_eq_sum_minors, h_minor]
+      (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det :=
+  (TauCeti.det_mul_transpose_eq_sum_plucker_mul A Xᵀ).trans <|
+    sum_congr rfl fun S _ ↦ by
+      rw [mul_comm, ← det_transpose (X.submatrix _ _)]
+      exact congrArg₂ (· * ·) (TauCeti.plucker_apply (Xᵀ : Fin k → I → R) S)
+        (TauCeti.plucker_apply (A : Fin k → I → R) S)
 
 /-- The determinant of the matrix with columns `(Y Z)`, made square by `e`, is an alternating form
 in the `k` columns of `Y`. -/
@@ -359,7 +355,7 @@ lemma exists_alternatingMap_det_fromCols [Fintype L] [DecidableEq L] (e : L ≃ 
   -- The determinant `g` is an alternating form in columns indexed by `Fin k ⊕ c`. Curry it along
   -- this sum and evaluate the arguments indexed by `c` at the columns of `Z`.
   let g : (L → R) [⋀^Fin k ⊕ c]→ₗ[R] R := detRowAlternating.domDomCongr e
-  let atZ : MultilinearMap R (fun _ : c ↦ L → R) R →ₗ[R] R :=
+  let atZ : MultilinearMap (RingHom.id R) (fun _ : c ↦ L → R) R →ₗ[R] R :=
     { toFun φ := φ fun b ↦ Z.col b
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
@@ -412,9 +408,10 @@ lemma norm_det_fromCols_one_submatrix [Fintype L] [DecidableEq L] [Fintype c] [D
     ext x y
     obtain ⟨x, rfl⟩ := ε.surjective x
     have h_eq (a : Fin k) : Sum.elim ι t x = ι a ↔ x = .inl a := h_bij.1.eq_iff (b := .inl a)
-    simp only [submatrix_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply]
+    simp only [Matrix.submatrix_apply, Equiv.trans_apply, Equiv.symm_apply_apply,
+      Equiv.apply_symm_apply]
     -- compare the four blocks: `x` is a row in `ι` or in `t`, and `y` a column of `1` or of `Z`
-    cases x <;> cases h : e y <;> simp_all [ε, one_apply]
+    cases x <;> cases h : e y <;> simp_all [ε, Matrix.one_apply]
   rw [h_block, det_permute, det_submatrix_equiv_self, det_fromBlocks_zero₂₁]
   simp [abs_unit_intCast]
 
@@ -455,16 +452,13 @@ theorem sum_norm_det_fromCols_sq_le [Fintype L] [DecidableEq L] [Fintype c] [Fin
     _ ≤ ∑ U, ‖(Z'.submatrix (enumSubset U) id).det‖ ^ 2 := by
       rw [← sum_image (f := fun U ↦ ‖(Z'.submatrix (enumSubset U) id).det‖ ^ 2) T_inj.injOn]
       exact sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
-    -- Cauchy–Binet
-    _ = ‖(Z'ᴴ * Z').det‖ := by
-      simp [det_mul_eq_sum_minors, ← conjTranspose_submatrix, Complex.mul_conj',
-        ← Complex.ofReal_pow, ← Complex.ofReal_sum, abs_sum_of_nonneg]
-    -- Hadamard's inequality
-    _ ≤ ∏ b, ‖(Z'ᴴ * Z') b b‖ := hadamard_det_inequality (posSemidef_conjTranspose_mul_self Z')
-    _ = ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := by
-      refine (Fintype.prod_equiv ε _ _ fun b ↦ ?_).symm
-      simp [Z', mul_apply, Complex.conj_mul', ← Complex.ofReal_pow, ← Complex.ofReal_sum,
-        abs_of_nonneg (sum_nonneg fun x _ ↦ sq_nonneg ‖Z x b‖)]
+    -- Cauchy–Binet and Hadamard's inequality
+    _ ≤ ∏ b, ∑ x : L, ‖Z' x b‖ ^ 2 := by
+      have h (U : Set.powersetCard L (Fintype.card c)) :
+          (Z'.submatrix (enumSubset U) id).det = TauCeti.plucker Z'ᵀ U :=
+        (det_transpose _).symm.trans (TauCeti.plucker_apply (Z'ᵀ : Fin _ → L → ℂ) U).symm
+      simpa only [h, transpose_apply] using TauCeti.sum_norm_plucker_sq_le Z'ᵀ
+    _ = ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := Equiv.prod_comp ε.symm fun b ↦ ∑ x : L, ‖Z x b‖ ^ 2
 
 end New
 

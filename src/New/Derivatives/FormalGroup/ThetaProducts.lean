@@ -1,7 +1,12 @@
-import New.Derivatives.Divisibility.NormalForm
+module
+
+import Mathlib.Algebra.Order.Star.Real
+import TauCeti.RingTheory.PowerSeries.Rescale
+public import New.Derivatives.Divisibility.NormalForm
+public import New.Derivatives.FormalGroup.Resolution
+public import New.Derivatives.Vacuum.TightFrames
+public import Lib.CM.FormalGroup.PrimeNotation
 import New.Derivatives.FormalGroup.Exponent
-import New.Derivatives.FormalGroup.Resolution
-import New.Derivatives.Vacuum.TightFrames
 
 /-!
 # The normal form of theta products at non-split primes
@@ -37,6 +42,8 @@ Notions from other files:
   of `τ`, and `F(ϖ z) = W exp (c_ϖ ∑ λ_{e j} Γ_e ^ p ^ j)` with `W` integral.
 -/
 
+@[expose] public section
+
 /-! ## Substitution of a linear form -/
 
 section LinearForm
@@ -59,11 +66,11 @@ open MvPolynomial
       (∏ x : X, c x ^ D x) • MvPolynomial.X () ^ D.degree := by
     simp only [linSubst, aeval_monomial]
     simp [prod_fintype, smul_pow, prod_smul, prod_pow_eq_pow_sum, degree_eq_sum]
-  have h_chain : jet ℂ_[p] (monomial D 1) (g.subst (linearSeries c)) =
-      jet ℂ_[p] (linSubst (fun _ : Unit ↦ c) (monomial D 1)) g :=
+  have h_chain : jetPairing (monomial D 1) (g.subst (linearSeries c)) =
+      jetPairing (linSubst (fun _ : Unit ↦ c) (monomial D 1)) g :=
     jet_subst_linearSeries (fun _ : Unit ↦ c) (monomial D 1) g
-  rw [h_monomial, X_pow_eq_monomial, map_smul, LinearMap.smul_apply, jet_monomial,
-    jet_monomial] at h_chain
+  rw [h_monomial, X_pow_eq_monomial, map_smul, LinearMap.smul_apply, jetPairing_monomial,
+    jetPairing_monomial] at h_chain
   rw [eq_div_iff (Finset.prod_ne_zero_iff.2 fun x _ ↦ mod_cast factorial_ne_zero (D x)), mul_comm]
   simpa [prod_fintype, PowerSeries.coeff] using h_chain
 
@@ -71,8 +78,7 @@ open MvPolynomial
 @[simp] lemma rescale_subst_linearSeries {a : ℂ_[p]} (c : X → ℂ_[p]) (g : PowerSeries ℂ_[p]) :
     rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = (g.rescale a).subst (linearSeries c) := by
   ext D
-  simp [coeff_subst_linearSeries, prod_pow_eq_pow_sum, degree_eq_sum, field,
-    -subst_rescale_eq_subst_smul]
+  simp [coeff_subst_linearSeries, prod_pow_eq_pow_sum, degree_eq_sum, field]
 
 end New
 
@@ -95,7 +101,7 @@ namespace New
 exactly when its norm is at most that of `π_p`. -/
 lemma piPrimeInt_dvd_iff {d p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p]
     {x : valRingCp p} : piPrimeInt d ∣ x ↔ ‖(x : ℂ_[p])‖ ≤ ‖ιₚ (piPrime d p)‖ :=
-  dvd_iff_norm_le
+  valRingCp.dvd_iff_norm_le
 
 namespace Parameters
 
@@ -138,7 +144,6 @@ the group `Gal(E/K) = (ℤ/q₁)ˣ` of places. Then `τ(α) ^ p ^ e ≡ conj (τ
 lemma norm_pow_sub_conj_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
     (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) (α : 𝓞 (P.E s)) :
     ‖ιₚ (Φ τ α) ^ p ^ e - ιₚ (conj (Φ (P.partner s p e τ) α))‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
-  classical
   -- Both sides are ring maps to `𝒪 / π_p`. By `forall_map_galOfPlaceInt_eq_pow_iff` it suffices
   -- that they agree at the root of unity, which holds by the choice of the partner, and at `√-d`.
   let toValRing : 𝓞 (P.E s) →+* valRingCp p :=
@@ -184,7 +189,9 @@ lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [
     ‖ιₚ (conj (Φ τ y)) ^ p ^ e - ιₚ (Φ (P.partner s p e τ) y)‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Write `y = α / N` with `N` prime to `p`, use the congruence for `conj α`, and cancel the unit
   -- `N ^ p ^ e ≡ N`.
-  obtain ⟨N, α, hN, hα⟩ : ∃ (N : ℕ) (α : 𝓞 (P.E s)), p.Coprime N ∧ N * y = α := hy.exists_mul_eq
+  obtain ⟨N, hN, h_integral⟩ := isIntegralAbove_iff_exists_coprime_denominator.mp hy
+  let α : 𝓞 (P.E s) := ⟨(N : P.E s) * y, h_integral⟩
+  have hα : N * y = (α : P.E s) := rfl
   let a : valRingCp p := ⟨ιₚ (conj (Φ τ y)), hy.norm_conj_le_one _⟩
   let b : valRingCp p := ⟨ιₚ (Φ (P.partner s p e τ) y), hy.norm_le_one (ιₚ.comp _)⟩
   have h_int : piPrimeInt P.d ∣ (N * a) ^ p ^ e - N * b := by
@@ -306,7 +313,6 @@ lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fi
     {L : J → MvPowerSeries (Φ × n) (valRingCp p)} (hL : ∀ i : J, constantCoeff (L i) = 0)
     {m : J → ℕ} (hΓ : ∀ e ∈ S, C π ∣ ∑ i : J, m i * (L i ^ p ^ e * L i) - coupling partner e) :
     C π ∣ ∑ i : J, m i • Ξ.subst (L i) - couplingSum S partner l := by
-  classical
   have h_subst (i : J) : PowerSeries.HasSubst (L i) := .of_constantCoeff_zero (hL i)
   set T : PowerSeries (valRingCp p) :=
     ∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2

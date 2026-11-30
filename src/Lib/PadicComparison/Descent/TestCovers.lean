@@ -1,6 +1,18 @@
-import Lib.Cohomology.Etale.FilteredLimits
-import Lib.General.Algebra.CohomologyBaseChange
-import Lib.General.Geometry.EtaleCharts
+module
+
+import Mathlib.Algebra.Regular.Pi
+import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import Mathlib.CategoryTheory.ExtremalEpi
+import Mathlib.Data.List.Intervals
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
+public import Lib.Cohomology.Etale.FilteredLimits
+public import Lib.General.Algebra.CohomologyBaseChange
+public import Lib.General.Geometry.EtaleCharts
+import Lib.Cohomology.Etale.DenseSubfunctors
 
 /-!
 # p-adic tests: tilts, Fontaine's map, covers by tests and flat base change
@@ -52,6 +64,8 @@ spaces, Publ. Math. IHES 116 (2012), Theorem 5.2.
 See also `Lib.PadicComparison.Descent.AlmostDescent` and `Lib.Cohomology.Etale.FilteredLimits`.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.Variety
@@ -73,10 +87,14 @@ variable {p : ℕ} [ThePrime p] (c : PadicTest)
 /-- For ring maps y_i from an O_C-algebra B to a non-empty family of cells W_i, this is the p-adic
 test ∏ W_i with structure map O_C → B → ∏ W_i, together with the point (y_i) : B → ∏ W_i. -/
 def cellPoint (B : CommAlg OC) {I : Type} [n : Nonempty I] {W : I → Type} [∀ i, CommRing (W i)]
-    [∀ i, IsCell p (W i)] (y : ∀ i : I, B.1 →+* W i) :
+    [∀ i, IsCell p (W i)] (y : ∀ i : I, B.carrier →+* W i) :
     Sigma (PadicTest.algFunctor ⋙ reprBy B) where
   fst := { Index := I, Cell := W, structureMap := (RingHom.pi y).comp (algebraMap OC B) }
   snd := ⟨ofHom { toRingHom := RingHom.pi y, commutes' := fun _ ↦ rfl }⟩
+
+/-- The untilt of `pFlat`, the zeroth Witt coefficient of `ξ`, divides `p` in `O_C`. -/
+lemma pFlat_untilt_dvd_p : pFlat.untilt ∣ (p : OC) :=
+  (TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
 
 namespace PadicTest
 
@@ -97,22 +115,20 @@ of the tilts W_i^♭ induced by the projections. -/
 def tiltPiEquiv :
     Perfection (((i : c.Index) → c.Cell i) ⧸ span {(p : (i : c.Index) → c.Cell i)}) p ≃+*
       ((a : c.Index) → Perfection (c.Cell a ⧸ span {(p : c.Cell a)}) p) :=
-  RingEquiv.ofBijective (RingHom.pi fun i ↦ tiltMap (p := p) (Pi.evalRingHom c.Cell i)) <|
-    -- The tilt of a complete ring is the set of its sequences of compatible `p`-th roots
-    -- (`quotientMulEquiv`), and such a sequence in a product is a family of such sequences.
-    ((quotientMulEquiv ..).bijective_comp _).1 <|
-      let split : Perfection (∀ i : c.Index, c.Cell i) p ≃ ∀ i : c.Index, Perfection (c.Cell i) p :=
-        ((Equiv.piComm fun _ ↦ c.Cell).subtypeEquiv
-            (by simp [funext_iff, forall_comm (α := ℕ)])).trans Equiv.subtypePiEquivPi
-      (split.trans (Equiv.piCongrRight fun _ ↦ (quotientMulEquiv ..).1)).bijective
+  RingEquiv.ofBijective (RingHom.pi fun i ↦ PreTilt.map p (Pi.evalRingHom c.Cell i)) <| by
+    -- the projections form Tau Ceti's isomorphism `PreTilt.piEquiv`
+    have h_eq : ⇑(PreTilt.piEquiv (A := c.Cell) p) =
+        RingHom.pi fun i ↦ PreTilt.map p (Pi.evalRingHom c.Cell i) :=
+      funext fun x ↦ funext fun i ↦ PreTilt.piEquiv_apply x i
+    exact h_eq ▸ (PreTilt.piEquiv p).bijective
 
 /-- Divisibility in the tilt of a test can be checked after untilting. -/
 lemma dvd_of_untilt_dvd {x y : c.TiltRing} (h : x.untilt ∣ y.untilt) : x ∣ y := by
-  -- Divisibility is tested in each cell, where it is `untilt_dvd_iff`.
-  refine (map_dvd_iff c.tiltPiEquiv).mp (pi_dvd_iff.mpr fun i ↦ untilt_dvd_iff.mp ?_)
+  -- Divisibility is tested in each cell, where it is `PreTilt.untilt_dvd_untilt_iff`.
+  refine (map_dvd_iff c.tiltPiEquiv).mp (pi_dvd_iff.mpr fun i ↦ PreTilt.untilt_dvd_untilt_iff.mp ?_)
   -- The `i`-th component of the tilt of `z` untilts to the `i`-th component of `z.untilt`.
   have h_comp (z : c.TiltRing) : PreTilt.untilt (c.tiltPiEquiv z i) = z.untilt i :=
-    untilt_tiltMap (Pi.evalRingHom c.Cell i) z
+    PreTilt.untilt_natural (Pi.evalRingHom c.Cell i) z
   simpa [h_comp] using pi_dvd_iff.mp h i
 
 /-- The tilt of a p-adic test c is a perfect O^♭-algebra without `pFlat`-torsion, in the sense of
@@ -123,14 +139,15 @@ lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
   change IsPerfectTorsionFree (.of _ c.TiltRing)
   refine ⟨inferInstance, .of_right_eq_zero_of_smul fun y hy ↦ ?_⟩
   obtain ⟨e, he⟩ : ∃ e : OC, (p : OC) = e * xi.constantCoeff.untilt :=
-    exists_eq_mul_left_of_dvd untilt_constantCoeff_xi_dvd_p
+    exists_eq_mul_left_of_dvd pFlat_untilt_dvd_p
   have h_mul (z : c.TiltRing) :
       (p : c.ProdRing) * z.untilt = c.structureMap e * PreTilt.untilt (pFlat • z) := by
-    rw [← map_natCast c.structureMap, he, map_mul, ← untilt_tiltMap, mul_assoc, ← map_mul]
+    rw [← map_natCast c.structureMap, he, map_mul, ← PreTilt.untilt_natural, mul_assoc, ← map_mul]
     rfl
   have h_untilt : (0 : c.TiltRing).untilt = y.untilt := c.isLeftRegular_p (by simp [h_mul, hy])
   exact zero_dvd_iff.mp (c.dvd_of_untilt_dvd h_untilt.dvd)
 
+open TauCeti.Perfectoid.IsIntegralPerfectoid in
 /-- Let S be the ring of a p-adic test, that is, the product of its family of valuation rings, with
 its ring map from O_C. Then the kernel of Fontaine's map θ: W(S^♭) → S is the principal ideal
 generated by the image of ξ = ∑_{0 ≤ i < p} [ε^{1/p}]^i ∈ A_inf = W(O^♭) under the map
@@ -138,25 +155,22 @@ W(O^♭) → W(S^♭) induced by the algebra map O^♭ → S^♭, where O^♭ is
 @[simp]
 lemma ker_theta :
     ker (fontaineTheta c.ProdRing p) = span {xi.map (algebraMap OFlat (PreTilt c.ProdRing p))} := by
-  -- `θ` kills `ξ`: it commutes with `tiltMap`, and `θ ξ = 0` over `O_C`.
+  -- `θ` kills `ξ`: it commutes with `PreTilt.map`, and `θ ξ = 0` over `O_C`.
   have hξ : xi.map (algebraMap OFlat c.TiltRing) ∈ ker (fontaineTheta c.ProdRing p) :=
-    mem_ker.mpr ((fontaineTheta_map_tiltMap c.structureMap xi).trans (by rw [theta_xi, map_zero]))
-  -- A `p`-saturated ideal of Witt vectors is generated by any of its elements whose zeroth
-  -- coordinate divides the zeroth coordinates of all its elements
-  -- (`Witt.dvd_of_mem_of_constantCoeff_dvd`).
-  refine le_antisymm
-    (fun w hw ↦ mem_span_singleton.mpr (Witt.dvd_of_mem_of_constantCoeff_dvd hξ ?_ ?_ w hw))
-    ((span_singleton_le_iff_mem _).mpr hξ)
+    mem_ker.mpr ((WittVector.theta_natural c.structureMap xi).trans (by rw [theta_xi, map_zero]))
+  -- In a `p`-saturated ideal of Witt vectors, test divisibility on zeroth coordinates.
+  refine WittVector.eq_span_singleton_of_coeff_zero_dvd _ hξ ?_ ?_
   · -- the kernel is `p`-saturated, since `p` is regular in `c.ProdRing`
     simp [c.isLeftRegular_p.mul_left_eq_zero_iff]
   · -- divisibility of zeroth coordinates is read off after untilting: `ξ₀♯ ∣ p ∣ a₀♯`
     refine fun a ha ↦ c.dvd_of_untilt_dvd ?_
     calc
-      _ = c.structureMap xi.constantCoeff.untilt := untilt_tiltMap ..
-      _ ∣ c.structureMap p := map_dvd _ untilt_constantCoeff_xi_dvd_p
+      _ = c.structureMap xi.constantCoeff.untilt := PreTilt.untilt_natural ..
+      _ ∣ c.structureMap p :=
+        map_dvd _ pFlat_untilt_dvd_p
       _ ∣ a.constantCoeff.untilt := by
         -- modulo `p`, `a₀♯` is `θ a = 0`
-        simp [← Quotient.eq_zero_iff_dvd, ← mk_fontaineTheta, mem_ker.mp ha]
+        simpa [mem_ker.mp ha] using WittVector.natCast_dvd_fontaineTheta_sub_untilt a
 
 /-- For an idempotent e ≠ 1 in the ring of a p-adic test c, there is a map of tests f: c → d
 that is universal among maps killing e and is the quotient by the ideal (e). -/
@@ -188,8 +202,8 @@ def thetaIso : tilt ⋙ wittFunctor ⋙ algBaseChange OC ≅ algFunctor :=
       { app c :=
           ofHom
             { toRingHom := fontaineTheta c.ProdRing p,
-              commutes' := fontaineTheta_map_tiltMap c.structureMap }
-        naturality _ _ f := ext_apply (fontaineTheta_map_tiltMap f.toRingHom) })
+              commutes' := WittVector.theta_natural c.structureMap }
+        naturality _ _ f := ext_apply (WittVector.theta_natural f.toRingHom) })
     fun c ↦ by
       constructor
       · -- As `theta` is onto, every element is some `1 ⊗ x`. If `θ x = 0` then `x = ξ • y`
@@ -199,10 +213,10 @@ def thetaIso : tilt ⋙ wittFunctor ⋙ algBaseChange OC ≅ algFunctor :=
         intro x hx
         obtain ⟨y, rfl⟩ : xi.map (algebraMap OFlat (PreTilt c.ProdRing p)) ∣ x :=
           mem_span_singleton.mp (c.ker_theta.le ((one_smul OC _).symm.trans hx))
-        -- `erw`: the base change of the Witt functor of the tilt is `OC ⊗ W(c.TiltRing)` only after
+        -- The base change of the Witt functor of the tilt is `OC ⊗ W(c.TiltRing)` only after
         -- unfolding.
-        erw [map_smul _ xi, ← algebraMap_smul OC, theta_xi, zero_smul]
-        rfl
+        exact ((TensorProduct.mk Ainf OC _ 1).map_smul xi y).trans
+          ((algebraMap_smul OC xi _).symm.trans ((congrArg (· • _) theta_xi).trans (zero_smul ..)))
       · -- θ is onto, as the ring is absolutely integrally closed and p-complete
         intro z
         obtain ⟨x, hx⟩ :=
@@ -240,7 +254,7 @@ lemma theta_comp_bijective {R : Type*} {c : PadicTest} [CommRing R] [CharP R p] 
     intro f g h_eq
     refine hom_ext p fun x ↦ ?_
     -- `θ [y]` reduces modulo `p` to the zeroth coordinate of `y`
-    show PreTilt.coeff 0 (f x) = PreTilt.coeff 0 (g x)
+    change PreTilt.coeff 0 (f x) = PreTilt.coeff 0 (g x)
     simpa using
       congrArg (algebraMap c.ProdRing (ModP c.ProdRing p))
         (RingHom.congr_fun h_eq (teichmuller p x))
@@ -249,8 +263,8 @@ lemma theta_comp_bijective {R : Type*} {c : PadicTest} [CommRing R] [CharP R p] 
     let g₀ : R →+* ModP c.ProdRing p := constantCoeff.liftOfRightInverse (teichmuller p) .refl
       ⟨.comp (algebraMap _ _) g, by simp [cast_eq_zero, ker_constantCoeff]⟩
     -- It is enough to compare values at Teichmüller lifts
-    -- (`wittVector_ringHom_ext_of_teichmuller`).
-    refine ⟨Perfection.lift p R _ g₀, wittVector_ringHom_ext_of_teichmuller fun x ↦ ?_⟩
+    -- (`WittVector.ringHom_ext_teichmuller`).
+    refine ⟨Perfection.lift p R _ g₀, WittVector.ringHom_ext_teichmuller fun x ↦ ?_⟩
     rw [RingHom.comp_apply]
     -- `Perfection.lift` lands in `Perfection (ModP _) p`, which is `PreTilt` only after unfolding,
     -- so `map_teichmuller` is applied through `congrArg`.
@@ -274,9 +288,8 @@ noncomputable def homTiltIso {b : CommAlg OFlat} [PerfectRing b p] :
     fun c ↦ by
       -- By the adjunction `algBaseChangeAdj` a map from `OC ⊗ W(b)` is an algebra map
       -- `g : W(b) → c.ProdRing`; in these terms the transformation sends `f` to `θ ∘ W(f)`.
-      -- `erw`: the points of the base change match the adjunction's hom-set only after unfolding.
-      erw [← (Equiv.ulift.trans (algBaseChangeAdj.homEquiv ..)).comp_bijective,
-        bijective_iff_existsUnique]
+      refine ((Equiv.ulift.trans (algBaseChangeAdj.homEquiv ..)).comp_bijective _).mp ?_
+      refine (bijective_iff_existsUnique _).mpr ?_
       rintro ⟨g : WittVector p b →+* c.ProdRing, hg⟩
       -- `b` is not zero, as `W(b)` maps to the nonzero `c.ProdRing`, so it has characteristic `p`.
       have h_nontrivial : Nontrivial b :=
@@ -284,9 +297,9 @@ noncomputable def homTiltIso {b : CommAlg OFlat} [PerfectRing b p] :
       have h_charP : CharP b p := of_ringHom_of_ne_zero (algebraMap OFlat b) p out
       obtain ⟨f, rfl, h_unique⟩ := theta_comp_bijective.existsUnique g
       -- `f` is a map of algebras, since that may be tested after applying `θ ∘ W(–)`.
-      have h_alg : f.comp (algebraMap OFlat b) = tiltMap c.structureMap :=
+      have h_alg : f.comp (algebraMap OFlat b) = PreTilt.map p c.structureMap :=
         theta_comp_bijective.injective
-          (RingHom.ext fun x ↦ (hg x).trans (fontaineTheta_map_tiltMap c.structureMap x).symm)
+          (RingHom.ext fun x ↦ (hg x).trans (WittVector.theta_natural c.structureMap x).symm)
       refine ⟨⟨ofHom ⟨f, (f.comp _).congr_fun h_alg⟩⟩, ?_, fun ⟨f'⟩ hf' ↦ ?_⟩
       · exact ext_apply fun _ ↦ c.thetaIso_hom_one_tmul _
       · -- `f'` and `f` have the same image under `θ ∘ W(–)`, read off from `hf'` at `1 ⊗ x`.
@@ -431,26 +444,28 @@ lemma isCell_of_isSolutionClosed {W V : Type} [CommRing W] [CommRing V] {g : W �
     (hg : Envelope.IsSolutionClosed g) [hV : IsCell p V] :
     IsCell p W := by
   -- `g` is injective and reflects divisibility, so most properties are read off in `V`. The `↓`
-  -- lets `smodEq_span_pow_iff_dvd` rewrite before `simp` unfolds the `SMOD` relation.
+  -- lets `TauCeti.sModEq_span_singleton_pow_iff` rewrite before `simp` unfolds the `SMOD` relation.
   have hW_domain : IsDomain W := hg.1.isDomain
   have hW_val : ValuationRing W := iff_dvd_total.mpr ⟨by simp [← hg.map_dvd_iff, dvd_total]⟩
   refine
-    { haus' := by simp_all [← hg.1.eq_iff, ← hg.map_dvd_iff, hV.haus, ↓ smodEq_span_pow_iff_dvd]
+    { haus' := by
+        simp_all [← hg.1.eq_iff, ← hg.map_dvd_iff, hV.haus, ↓ TauCeti.sModEq_span_singleton_pow_iff]
       prec' f hf := ?_
       toIsAbsIntegrallyClosed := (hg.isTest isTest_of_preValuationRing).toIsAbsIntegrallyClosed
       p_ne_zero := by simp [← hg.1.eq_iff, hV.p_ne_zero] }
   -- `g ∘ f` is again Cauchy in `V`, as `g` reflects divisibility.
   have h_cauchy {m n : ℕ} (h_le : m ≤ n) :
       g (f m) ≡ g (f n) [SMOD (span {(p : V)} ^ m • ⊤ : Submodule V V)] := by
-    simp_all [← hg.map_dvd_iff, ↓ smodEq_span_pow_iff_dvd]
+    simp_all [← hg.map_dvd_iff, ↓ TauCeti.sModEq_span_singleton_pow_iff]
   -- the limit is a solution of equation `1`, `∀ n, a 0 ^ n ∣ a (n + 1) - x`, with coefficients
   -- `a = p, f 0, f 1, …`
   let a : ℕ → W := fun n ↦ n.casesOn (p : W) f
   have h_lim : ∃ x : V, IsSolution (g ∘ a) x 1 := by
-    simpa [a, IsSolution, ↓ smodEq_span_pow_iff_dvd] using hV.prec' (g ∘ f) h_cauchy
+    simpa [a, IsSolution, ↓ TauCeti.sModEq_span_singleton_pow_iff] using hV.prec' (g ∘ f) h_cauchy
   -- the solution `x` in `W` is the limit: `p ^ n ∣ f n - x` for every `n`, read back along `g`
   obtain ⟨x, hx⟩ := hg.2 1 a h_lim
-  exact ⟨x, by simpa [a, IsSolution, ← hg.map_dvd_iff, ↓ smodEq_span_pow_iff_dvd] using hx⟩
+  exact ⟨x, by
+    simpa [a, IsSolution, ← hg.map_dvd_iff, ↓ TauCeti.sModEq_span_singleton_pow_iff] using hx⟩
 
 variable [ThePrime p]
 

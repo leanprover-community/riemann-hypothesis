@@ -1,3 +1,12 @@
+module
+
+import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Lib.General.NumberTheory.CoefficientRings
+public import Lib.PadicHodge.Kisin.Bicommutant
 import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!
@@ -8,7 +17,6 @@ The radius lemma for a chart (`New.Lift.Chart`): a subring S of A_inf, the image
 an associate of ξ. Further A = `New.Period.Amax`, B⁺ = A[1/p] = `New.Period.BPlus`, φ is the
 Frobenius, and t is a Galois element with `c.FixesThetaZ t`.
 
-* `New.Lift.Chart.exists_E_pow_mul_eq_tau_pow_mul_iff`: A_inf[1/τ] ∩ S_B[1/E] = S.
 * `New.Lift.Chart.tau_mul_z_dvd_smul_sub`: τz divides ty − y in B⁺ for every y in S_B.
 * `New.Lift.Chart.radius_lemma`: if tz = [ε]z, Z has entries in S_B with Z'·Z = E^h and tZ = Z·G for
   some G over A_inf, and 3e ≤ p^l, then φ^l(Z) = φ^l(E)^b·C·V with C constant and V invertible over
@@ -19,8 +27,7 @@ Notions from other files:
   and ξ of A_inf, with ξτ = μ; `New.Period.theta` is Fontaine's map θ : A_inf → O_C.
 * `New.Lift.Chart.ainfToBPlus`: the structure ring homomorphism from A_inf to B⁺.
 * `New.Lift.Chart.bicommutant`: the S-subalgebra S_B of the y in B⁺ whose multiplication commutes
-  with every S-linear endomorphism of B⁺ that preserves the image of A. It contains p⁻¹ and is the
-  p-adic closure of S[E/p] with p inverted (`New.Lift.Chart.adjoinEDivPClosure_eq_bicommutant`).
+  with every S-linear endomorphism of B⁺ that preserves the image of A. It contains p⁻¹.
 * `New.Lift.Chart.FixesThetaZ`: `c.FixesThetaZ t` says that t fixes the constants Λ and θ(z).
 
 ## Relation to the literature
@@ -36,6 +43,8 @@ P. Scholze, Prismatic F-crystals and crystalline Galois representations (2023), 
 See also `Lib.PadicHodge.Kisin.PeriodMatrixFrame`.
 -/
 
+@[expose] public section
+
 namespace New.Lift.Chart
 
 open Period BPlus Matrix Algebra PowerSeries WittVector Ideal Function NeZero RingHom Finset Nat
@@ -46,14 +55,6 @@ variable {p : ℕ} [ThePrime p] {c : Chart} {d : Type} [Fintype d] [DecidableEq 
 associates). -/
 private lemma exists_E_dvd_xi_sub_p_mul : ∃ b : Ainf, c.E.val ∣ xi - p * b :=
   ⟨0, by simp [associated_E_xi, Associated.dvd]⟩
-
-/-- The identity `n - v_p(n!) + 2 = (n + 1 - v_p((n + 1)!)) + v_p(n + 1) + 1` of `p`-adic
-valuations, from `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)` and `v_p((n + 1)!) ≤ n + 1`. -/
-private lemma sub_padicValNat_factorial_add_two_eq (n : ℕ) :
-    n - padicValNat p n ! + 2 = n + 1 - padicValNat p (n + 1)! + padicValNat p (n + 1) + 1 := by
-  grind [padicValNat_factorial_le, factorial, padicValNat.mul]
-
-private lemma coe_z_eq_seriesMap_X : (c.z : Ainf) = c.seriesMap X := rfl
 
 /-- If `tau` divides `E ^ h * a` in `BPlus`, for `a` in `Ainf`, then `tau` divides `a` in
 `Ainf`. -/
@@ -99,38 +100,6 @@ lemma tau_pow_dvd_of_dvd_E_pow_mul {m h : ℕ} {a : Ainf}
   rw [← mul_one (tau ^ m), ← pow_zero (c.z : Ainf)] at h_dvd ⊢
   exact tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul h_dvd
 
-/-- Let `c` be a chart with ring S = `c.S` (the image of Λ⟦X⟧ in A_inf), E = `c.E` and
-S_B = `c.bicommutant` (the p-adic closure of S[E/p] in `BPlus`, with p inverted). If E^h·a lies in
-S_B, for a in `Ainf`, then a lies in S. -/
-lemma mem_S_of_E_pow_mul_mem_bicommutant {h : ℕ} {a : Ainf}
-    (h_mem : ainfToBPlus (c.E ^ h * a) ∈ c.bicommutant) : a ∈ c.S := by
-  -- Cancel `E ^ h` in `S_B`; the projection onto `S_B` then fixes `a` and sends it into `S`.
-  have hE_ne : ainfToBPlus c.E ^ h ≠ 0 := by simp [c.E_ne_zero']
-  have ha_mem : ainfToBPlus a ∈ c.bicommutant :=
-    c.mem_bicommutant_of_mul (pow_mem (ainfToBPlus_mem_bicommutant c.E) h) hE_ne
-      (by simpa using h_mem)
-  have h_coord : ainfToBPlus (c.adicBasis.coord c.oneIndex a) = ainfToBPlus a :=
-    (c.extendToBPlus_ainfToBPlus _ a).symm.trans (c.extendedCoord_oneIndex_eq_self ha_mem)
-  rw [← FaithfulSMul.algebraMap_injective Ainf BPlus h_coord]
-  exact (c.adicBasis.coord c.oneIndex a).property
-
-/-- The equality A_inf[1/τ] ∩ S_B[1/E] = S, with denominators cleared. Let `c` be a chart with ring
-S = `c.S` (the image of Λ⟦X⟧ in A_inf), E = `c.E` and S_B = `c.bicommutant` (the p-adic closure of
-S[E/p] in `BPlus`, with p inverted), and let τ = [ε^{1/p}] − 1. For a in `Ainf`, the fraction a/τ^m
-equals y/E^h for some h and some y in S_B if and only if a = τ^m·s for some s in S. -/
-theorem exists_E_pow_mul_eq_tau_pow_mul_iff {m : ℕ} {a : Ainf} :
-    (∃ h : ℕ, ∃ y ∈ c.bicommutant, ainfToBPlus (c.E ^ h * a) = ainfToBPlus (tau ^ m) * y) ↔
-      ∃ s : c.S, a = tau ^ m * s := by
-  refine ⟨fun ⟨h, y, hy_mem, h_eq⟩ ↦ ?_, fun ⟨s, hs⟩ ↦
-    ⟨0, ainfToBPlus s, ainfToBPlus_mem_bicommutant s, by simp [hs]⟩⟩
-  -- The fraction `a / tau ^ m` is an element `b` of `Ainf`, and `E ^ h * b = y` lies in `S_B`.
-  obtain ⟨b, rfl⟩ : tau ^ m ∣ a := tau_pow_dvd_of_dvd_E_pow_mul ⟨y, h_eq⟩
-  have h_quotient : ainfToBPlus (c.E ^ h * b) = y := by
-    rw [mul_left_comm, map_mul] at h_eq
-    exact mul_left_cancel₀ (by simp) h_eq
-  have hb_mem : b ∈ c.S := mem_S_of_E_pow_mul_mem_bicommutant (h := h) (by rwa [h_quotient])
-  exact ⟨⟨b, hb_mem⟩, rfl⟩
-
 /-- `φ ^ l` on `BPlus` restricts on `S` to the Frobenius `c.φ ^ l` of the chart. -/
 lemma frobEnd_pow_ainfToBPlus (l : ℕ) (s : c.S) :
     (frobEnd ^ l) (ainfToBPlus s.val) = ainfToBPlus ((c.φ ^ l) s).val := by
@@ -144,6 +113,33 @@ lemma frobEnd_pow_ainfToBPlus_z (l : ℕ) :
 
 /-! ### The action of t and the radius lemma -/
 
+/-- Let t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`), and let y lie in S_B = `c.bicommutant`. If
+t•y − y = z·b in `BPlus`, then τ = [ε^{1/p}] − 1 divides b. This is tested by `θ ∘ φ ^ (i + 1)`,
+which kills t•y − y but not z. -/
+private lemma tau_dvd_of_smul_sub_eq_z_mul (ht_fixes : c.FixesThetaZ t) {y : BPlus}
+    (hy : y ∈ c.bicommutant) {b : BPlus} (hb : t • y - y = ainfToBPlus c.z * b) :
+    ainfToBPlus tau ∣ b := by
+  refine dvd_of_thetaBPlus_frobEnd_eq_zero b tau_dvd_of_theta_frobEnd fun i ↦ ?_
+  -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
+  -- `θ S`.
+  have h_theta_eq_zero : thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
+    -- Stated with `algebraMap`, the form that `hs` uses.
+    obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
+      exists_p_pow_mul_eq_amax
+    obtain ⟨s, v, -, hs⟩ :=
+      c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
+    have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
+      Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
+    rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
+    -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
+    simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
+      ← Commute.iterate_right (smul_frobEnd t) _ _] using
+        congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
+  -- The factor `θ (φ ^ (i + 1) z)` is a power of `θ z ≠ 0`.
+  have h_untilt : PreTilt.untilt c.varpiFlat ≠ 0 := by
+    simpa [z_eq_teichmuller] using c.theta_z_ne_zero
+  simpa [hb, z_eq_teichmuller, h_untilt] using h_theta_eq_zero
+
 /-- Let `c` be a chart with z = `c.z` and S_B = `c.bicommutant`, let τ = [ε^{1/p}] − 1, and let
 t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`). Then τ·z divides t•y − y in `BPlus` for every y in
 S_B. -/
@@ -151,27 +147,7 @@ lemma tau_mul_z_dvd_smul_sub (ht_fixes : c.FixesThetaZ t) {y : BPlus} (hy : y �
     ainfToBPlus (tau * c.z) ∣ t • y - y := by
   -- Write `t • y - y = z * b`; it remains to see `tau ∣ b`, which is tested by `θ ∘ φ ^ (i + 1)`.
   obtain ⟨b, hb⟩ : ainfToBPlus c.z ∣ t • y - y := c.z_dvd_sub ht_fixes.left hy
-  have tau_dvd_b : ainfToBPlus tau ∣ b := by
-    refine dvd_of_thetaBPlus_frobEnd_eq_zero b tau_dvd_of_theta_frobEnd fun i ↦ ?_
-    -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
-    -- `θ S`.
-    have h_theta_eq_zero : thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
-      -- Stated with `algebraMap`, the form that `hs` uses.
-      obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
-        exists_p_pow_mul_eq_amax
-      obtain ⟨s, v, -, hs⟩ :=
-        c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
-      have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
-        Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
-      rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
-      -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
-      simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
-        ← Commute.iterate_right (smul_frobEnd t) _ _] using
-          congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
-    -- The factor `θ (φ ^ (i + 1) z)` is a power of `θ z ≠ 0`.
-    have h_untilt : PreTilt.untilt c.varpiFlat ≠ 0 := by
-      simpa [z_eq_teichmuller] using c.theta_z_ne_zero
-    simpa [hb, z_eq_teichmuller, h_untilt] using h_theta_eq_zero
+  have tau_dvd_b : ainfToBPlus tau ∣ b := tau_dvd_of_smul_sub_eq_z_mul ht_fixes hy hb
   grw [hb, map_mul, mul_comm, tau_dvd_b]
 
 /-- `p` divides `xi`, hence `E` and `z ^ e`, in `Amax`; so `p ^ n` divides `z ^ N` there for
@@ -181,7 +157,7 @@ lemma exists_z_pow_eq {n N : ℕ} (h_le : c.e * n ≤ N) :
   -- `xi = p * Amax.xiDivP` in `Amax`, and `xi` divides the image of `z ^ e * (unit) + p`.
   have h_p_dvd_xi : (p : Amax) ∣ algebraMap Ainf Amax xi := ⟨Amax.xiDivP, p_mul_X.symm⟩
   have p_dvd : (p : Amax) ∣ algebraMap Ainf Amax c.z ^ c.e := by
-    simpa [(c.unitSeries.isUnit.map _).map, ← coe_z_eq_seriesMap_X] using
+    simpa [(c.unitSeries.isUnit.map _).map, z] using
       h_p_dvd_xi.trans (map_dvd (algebraMap Ainf Amax) c.associated_xi.dvd')
   obtain ⟨y, hy⟩ : (p : Amax) ^ n ∣ algebraMap Ainf Amax c.z ^ N := by grw [p_dvd, ← pow_mul, h_le]
   exact ⟨y, by simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap Amax BPlus) hy⟩
@@ -263,7 +239,7 @@ lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →�
       M *ᵥ y ∈ L := by
     have h_cols : Set.range M.col ⊆ (L : Set (d → c.S)) := by
       refine Set.range_subset_iff.mpr fun k ↦ hL ⟨col (r : Matrix d d ℕ) k, fun i ↦ ?_⟩
-      simpa [f, g, mul_apply, mulVec, dotProduct, Matrix.natCast_apply, apply_ite,
+      simpa [f, g, Matrix.mul_apply, mulVec, dotProduct, Matrix.natCast_apply, apply_ite,
         C_eq_algebraMap, Subalgebra.algebraMap_def] using congrFun₂ h_scalar i k
     exact (range_mulVecLin M).trans_le (L.span_le.mpr h_cols) ⟨y, rfl⟩
   -- `M` and `M'` approximate `p ^ (2 * δ) • V⁻¹` and `p ^ (2 * δ) • V`, so `V * M ≡ p ^ (2 * δ)`
@@ -317,8 +293,8 @@ lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul (ht_fixes : c.FixesThetaZ t)
   have h_expand : ainfToBPlus (α * (∑ l : d, A l * G l j - t • A j)) =
       ainfToBPlus (tau * c.z ^ (n + 1)) * (p ^ (v + 1) * W j - ainfToBPlus c.z * W'') := by
     linear_combination (norm :=
-      (simp [W'', ← smul_algebraMap_eq_algebraMap_smul t (A _), smul_sub, hA, ht_z, mu, mul_sub,
-         mul_assoc, mul_apply, ← mul_sum, sub_mul, Matrix.one_apply, sub_eq_zero]
+      (simp [W'', ← smul_algebraMap_eq_algebraMap_smul t (A _), smul_sub, hA, ht_z, mu_eq, mul_sub,
+         mul_assoc, Matrix.mul_apply, ← mul_sum, sub_mul, Matrix.one_apply, sub_eq_zero]
        ring) )
       -ainfToBPlus c.z ^ (n + 1) *
           (ainfToBPlus α * hD + W j * h_lte) -
@@ -354,7 +330,7 @@ lemma exists_ev_eq_frobEnd_pow (ht_fixes : c.FixesThetaZ t)
   -- Successive approximation in powers of `ev X`, for which `BPlus` is separated as `z ∣ ev X`.
   have h_hausdorff : IsHausdorff (span {ev X}) BPlus := by
     refine ⟨fun x hx ↦ c.eq_zero_of_z_pow_dvd fun n ↦ ?_⟩
-    grw [hz, smodEq_span_pow_iff_dvd.mp (hx n), sub_zero]
+    grw [hz, (TauCeti.sModEq_span_singleton_pow_iff ..).mp (hx n), sub_zero]
   -- The family: `p ^ (n - v_p n! + 2) * φ ^ l (W' j)` for the rows `W'` over `S_B` such that
   -- `q • Y i - z ^ (n + 1) * W'` is a row over `Ainf`; row `i` of `W` is one, with `n = 0`.
   let Row : Type :=
@@ -366,7 +342,7 @@ lemma exists_ev_eq_frobEnd_pow (ht_fixes : c.FixesThetaZ t)
     p ^ (x.val.fst - padicValNat p x.val.fst ! + 2) * (frobEnd ^ l) (x.val.snd j)
   have h_start :
       ∀ k : d, ainfToBPlus (row 1 i k) = 1 • Y i k - ainfToBPlus c.z ^ (0 + 1) * W i k := by
-    simp [hYW, one_apply, apply_ite, -algebraMap_smul]
+    simp [hYW, Matrix.one_apply, apply_ite, -algebraMap_smul]
   have h_ev_smul :
       ∀ F : c.S⟦X⟧, ev.toAddMonoidHom ((X : c.S⟦X⟧) • F) = ev X • ev.toAddMonoidHom F := by
     simp
@@ -379,7 +355,14 @@ lemma exists_ev_eq_frobEnd_pow (ht_fixes : c.FixesThetaZ t)
   set v : ℕ := padicValNat p (n + 1)
   let a : ℕ := n + 1 - padicValNat p (n + 1)!
   -- The exponents match because `v_p (n + 1)! = v + v_p n! ≤ n + 1`.
-  have h_exp : n - padicValNat p n ! + 2 = a + v + 1 := sub_padicValNat_factorial_add_two_eq n
+  have h_exp : n - padicValNat p n ! + 2 = a + v + 1 := by
+    dsimp only [a, v]
+    simp only [Nat.padicValNat_def]
+    have h1 : multiplicity p (n + 1)! = multiplicity p (n + 1) + multiplicity p n ! := by
+      rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
+    have h2 : multiplicity p (n + 1)! ≤ n + 1 := multiplicity_factorial_le (p := p) (n + 1)
+    have h3 : multiplicity p n ! ≤ n := multiplicity_factorial_le (p := p) n
+    omega
   refine ⟨C (p ^ a * (c.φ ^ l) (s j)), ⟨(n + 1, W'), hW', p ^ (v + 1) * q,
     p ^ (v + 1) • A + fun j ↦ c.z.val ^ (n + 1) * s j, fun j ↦ ?_⟩, ?_⟩
   · -- The new row is `p ^ (v + 1) • A + z ^ (n + 1) * s`, and `p ^ (v + 1) * W_row - s = z * W'`.
@@ -431,8 +414,8 @@ private lemma exists_mul_eq_one_add_z_smul {Z Z' : Matrix d d BPlus} {h : ℕ}
   let B : Matrix d d BPlus := of fun i j ↦ u ^ m i j * ainfToBPlus (algebraMap _ _ (w i j))
   let W : Matrix d d BPlus := (u ^ h * ainfToBPlus q) • 1 - (of fun i j ↦ u ^ m i j * y i j) * Z
   have hW_mem (i j : d) : W i j ∈ c.bicommutant := by
-    simp (maxDischargeDepth := 5) [W, mul_apply, sub_mem, _root_.sum_mem, mul_mem, hu, hy, hZ,
-      Matrix.one_apply, ite_mem, pow_mem]
+    simp (maxDischargeDepth := 5) [W, Matrix.mul_apply, sub_mem, _root_.sum_mem, mul_mem, hu, hy,
+      hZ, Matrix.one_apply, ite_mem, pow_mem]
   refine ⟨B, W, fun g hg i j ↦ ?_, hW_mem, ?_⟩
   · simp [B, hg, hu_fix]
   · -- Project `Z' Z = E ^ h` to `S_B`, multiply by `u ^ h`, and insert `hq` and `h_dec`.
@@ -444,7 +427,7 @@ private lemma exists_mul_eq_one_add_z_smul {Z Z' : Matrix d d BPlus} {h : ℕ}
             ainfToBPlus (c.z * q : c.S) * row 1 i j) :=
       by rw [hZ', hq]
     linear_combination (norm :=
-      (simp [B, W, mul_apply, ← sub_eq_of_eq_add (h_dec _ _), mul_sub, mul_add, ← mul_assoc,
+      (simp [B, W, Matrix.mul_apply, ← sub_eq_of_eq_add (h_dec _ _), mul_sub, mul_add, ← mul_assoc,
          ← mul_pow, hup, mul_sum, hu, hZ, mul_comm (Z' _ _), smul_def (A := BPlus),
          mul_right_comm _ (Z _ _), pow_mem, extendToBPlus_mul, sub_mul, Matrix.one_apply,
        Subalgebra.algebraMap_def, ite_mem, extendedCoord_oneIndex_eq_self, sub_eq_zero]
@@ -495,7 +478,7 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
   have hBZ : t • (B * Z) = B * Z * G.map ainfToBPlus := by
     rw [Matrix.mul_assoc, ← hG]
     ext i j
-    simp [mul_apply, smul_sum, smul_mul', hB_fix t ht_fixes.left]
+    simp [Matrix.mul_apply, smul_sum, smul_mul', hB_fix t ht_fixes.left]
   -- `E ^ h (G - 1) = Z' (t Z - Z)` is divisible by `tau * z`, hence so is `G - 1`.
   have hG_one (i j : d) : tau * c.z ∣ (G - 1) i j := by
     have h_dvd : ainfToBPlus (tau * c.z) ∣ (Z' * (t • Z - Z)) i j :=
@@ -517,7 +500,8 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
       -RingHom.coe_pow]
   -- Apply `φ ^ l` to `E = p + z * r`.
   have h_pa : ainfToBPlus (c.frobE l) = p * ev ε := by
-    simp [frobE, hε, hX, eq_add_of_sub_eq' hr, ← frobEnd_pow_ainfToBPlus, C_eq_algebraMap,
+    rw [frobE, eq_add_of_sub_eq' hr, RingHom.map_add, RingHom.map_mul, map_natCast (c.φ ^ l)]
+    simp [hε, hX, ← frobEnd_pow_ainfToBPlus, C_eq_algebraMap,
       Subalgebra.algebraMap_def, mul_add, pow_two, mul_assoc, mul_left_comm, -RingHom.coe_pow]
   have h_unit : IsUnit (B.map (frobEnd ^ l) * Z.map (frobEnd ^ l)) := by
     rw [hBZ_frob]

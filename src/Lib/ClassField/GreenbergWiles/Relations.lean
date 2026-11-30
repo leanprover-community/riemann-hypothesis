@@ -1,5 +1,11 @@
+module
+
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.Topology.Sheaves.Presheaf
+public import Lib.ClassField.GreenbergWiles.SelmerLevels
 import Lib.ClassField.GreenbergWiles.CocycleCounts
 import Lib.ClassField.GreenbergWiles.SelmerRelations
+import Lib.ClassField.Places.TameInertia
 
 /-!
 # Relations at split primes
@@ -35,6 +41,8 @@ Part of a known result: Greenberg–Wiles formula, as a lower bound for the dual
 `Lib.ClassField.GreenbergWiles.CocycleCounts`. Source: Darmon, Diamond, Taylor, Fermat's Last
 Theorem, Theorem 2.19; the case that is used is proved here.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -172,10 +180,6 @@ def relations (T : Finset (FinPlace K)) : Submodule R (Gal(Ω/K) → CharacterMo
       sum_eq_zero := fun p hp hT z hz ↦ by
         simpa using hy.sum_eq_zero p hp hT (r • z) (Submodule.smul_mem _ r hz) }
 
-/-- Membership in `relations T` is the predicate `IsRelation T`. -/
-@[simp] lemma mem_relations {T : Finset (FinPlace K)} {y : Gal(Ω/K) → CharacterModule M} :
-    y ∈ D.relations T ↔ D.IsRelation T y := Iff.rfl
-
 /-- There are finitely many relations off `T`, by the finiteness of cocycles with bounded
 ramification for the group `U`. -/
 instance finite_relations [Finite M] (T : Finset (FinPlace K)) : Finite (D.relations T) := by
@@ -194,18 +198,20 @@ instance finite_relations [Finite M] (T : Finset (FinPlace K)) : Finite (D.relat
     (f := fun (y : Gal(Ω/K) → CharacterModule M) (u : D.subgroup.toSubgroup) ↦ y u)
     (fun y hy ↦ ?_) (fun y hy y' hy' h ↦ funext fun g ↦ ?_)
     (finite_cocycles_unramified_outside V h_above)
-  · exact ⟨⟨hy.isLocallyConstant.continuous.comp continuous_subtype_val,
-      fun a b ↦ hy.map_mul a a.2 b b.2⟩,
+  · exact ⟨⟨hy.isLocallyConstant.continuous.comp continuous_subtypeVal,
+      fun a b ↦ hy.map_mul a a.property b b.property⟩,
       fun w hw A hA τ hτ ↦ hy.unramified τ ⟨w.below K, hw, A, hA.isPlaceOver_below, hτ⟩⟩
   · by_cases hg : g ∈ D.subgroup
     · exact congrFun h ⟨g, hg⟩
     · rw [hy.eq_zero_of_notMem g hg, hy'.eq_zero_of_notMem g hg]
 
+/-- The cocycles submodule `D.cocycles` is monotone with respect to the set of places `P`. -/
 lemma cocycles_mono : Monotone D.cocycles := fun _ _ hP _ ⟨⟨hz_cocycle, hz_unram⟩, hz_local⟩ ↦
   ⟨⟨hz_cocycle, fun τ ⟨v, hv, hτ⟩ ↦
     hz_unram τ ⟨v, fun h ↦ hv (Set.union_subset_union_right _ hP h), hτ⟩⟩, hz_local⟩
 
 include D in
+/-- Multiplying by the integer value of `1 : ZMod m` acts as identity on an `m`-torsion module. -/
 lemma val_one_nsmul (a : M) : (1 : ZMod m).val • a = a := by
   let : Module (ZMod m) M := AddCommGroup.zmodModule D.nsmul_eq_zero
   simp [← Nat.cast_smul_eq_nsmul (ZMod m)]
@@ -245,7 +251,7 @@ lemma exists_cocycle_three_values (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asId
   let : Module (ZMod m) M := AddCommGroup.zmodModule D.nsmul_eq_zero
   obtain ⟨⟨P₀, z⟩, hP, z_val⟩ := selmerZ1.exists_three_values s hγ D.apply_eq_of_mem
     D.notMem_of_isComplexConj hφ a
-  refine ⟨z, selmerZ1.trivialised_mem_selmer D.unramified D.isPlaceOver D.allowed D.coboundary_le
+  refine ⟨z, selmerZ1.trivialized_mem_selmer D.unramified D.isPlaceOver D.allowed D.coboundary_le
     D.ρ_eq_one_of_isComplexConj s hS hP, fun n ↦ ?_⟩
   simpa [← Nat.cast_smul_eq_nsmul (ZMod m)] using z_val n
 
@@ -270,12 +276,9 @@ lemma form_eq_add (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
   -- Substitute the values of `z` into `∑ n, ν n (z (γ n)) = 0`.
   simpa [z_val, apply_ite (ν _), sub_eq_iff_eq_add'] using hν z hz
 
-/-- Let the primes of `S` divide `q`, let elements in one coset of `O` act alike on the `m`-th roots
-of the `q`-units fixed by `U`, let the split primes `s` be indexed by the cosets of `O`, let the
-Frobenius element at the coset of `g ∈ U` lie in that coset, and let `ν` kill the values at the tame
-generators `γ i` of the cocycles in `Z(range s.v)`. Then the coefficient of `ν` at the trivial coset
-is zero. -/
-lemma form_one_eq_zero (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
+-- The next identities share the hypotheses on split primes indexed by cosets, their tame
+-- generators, and the linear relation among cocycle values at those generators.
+variable (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
     {O : OpenNormalSubgroup Gal(Ω/K)} [Fintype (Gal(Ω/K) ⧸ O.toSubgroup)]
     (hO : ∀ g h : Gal(Ω/K), (g : Gal(Ω/K) ⧸ O.toSubgroup) = h →
       ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q D.subgroup → unitsRep h y = unitsRep g y)
@@ -286,6 +289,15 @@ lemma form_one_eq_zero (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
     {ν : Gal(Ω/K) ⧸ O.toSubgroup → CharacterModule M}
     (hν : ∀ z ∈ D.cocycles (range s.v),
       ∑ i : Gal(Ω/K) ⧸ (O.toOpenSubgroup : Subgroup Gal(Ω/K)), ν i (z (γ i)) = 0)
+
+include hS hO φ_coset hγ hν
+
+/-- Let the primes of `S` divide `q`, let elements in one coset of `O` act alike on the `m`-th roots
+of the `q`-units fixed by `U`, let the split primes `s` be indexed by the cosets of `O`, let the
+Frobenius element at the coset of `g ∈ U` lie in that coset, and let `ν` kill the values at the tame
+generators `γ i` of the cocycles in `Z(range s.v)`. Then the coefficient of `ν` at the trivial coset
+is zero. -/
+lemma form_one_eq_zero
     (a : M) : ν 1 a = 0 := by
   have h_coset : (s.φ 1 : Gal(Ω/K) ⧸ O.toSubgroup) = ↑(s.φ 1 * (1 * s.φ 1 * 1⁻¹)) := by
     simpa using φ_coset 1
@@ -298,17 +310,7 @@ of the `q`-units fixed by `U`, let the split primes `s` be indexed by the cosets
 `s.φ g ∈ g O` for `g ∈ U`, and let `ν` kill the values at the tame generators `γ i` of the cocycles
 in `Z(range s.v)`. Then the coefficient of `ν` at the coset of an element `τ` of the inertia group
 at a place `A` above a prime `v` that does not divide `q` is zero. -/
-lemma form_eq_zero_of_mem_inertiaGroup (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
-    {O : OpenNormalSubgroup Gal(Ω/K)} [Fintype (Gal(Ω/K) ⧸ O.toSubgroup)]
-    (hO : ∀ g h : Gal(Ω/K), (g : Gal(Ω/K) ⧸ O.toSubgroup) = h →
-      ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q D.subgroup → unitsRep h y = unitsRep g y)
-    {I : Set Gal(Ω/K)} {s : SplitPlaces m q I D.subgroup (Gal(Ω/K) ⧸ O.toSubgroup)}
-    (φ_coset : ∀ g ∈ D.subgroup, (s.φ g : Gal(Ω/K) ⧸ O.toSubgroup) = g)
-    {γ : Gal(Ω/K) ⧸ O.toSubgroup → Gal(Ω/K)}
-    (hγ : ∀ i : Gal(Ω/K) ⧸ O.toSubgroup, IsTameGeneratorFor (K := K) m (s.valuationSubring i) (γ i))
-    {ν : Gal(Ω/K) ⧸ O.toSubgroup → CharacterModule M}
-    (hν : ∀ z ∈ D.cocycles (range s.v),
-      ∑ i : Gal(Ω/K) ⧸ (O.toOpenSubgroup : Subgroup Gal(Ω/K)), ν i (z (γ i)) = 0)
+lemma form_eq_zero_of_mem_inertiaGroup
     {v : FinPlace K} (hv : ↑q ∉ v.asIdeal) {A : ClosurePlace} (hA : IsPlaceOver A v)
     {τ : Gal(Ω/K)} (hτ : τ ∈ inertiaGroup Gal(Ω/K) A) (a : M) : ν τ a = 0 := by
   -- `τ` lies in `U` and fixes the `m`-th roots of the `q`-units, as `s.φ 1` does.
@@ -339,17 +341,7 @@ the values at the tame generators `γ i` of the cocycles in `Z(range s.v)`. Then
 of distinct split primes, prime to `q` and different from those of `s`, and any cocycle `x` in `Z`
 of the primes of `p`, we have `∑ j, ν (p j).frob (x (p j).tameGenerator) = 0` (`ν` taken at the
 coset of `(p j).frob` modulo `O`). -/
-lemma form_sum_eq_zero (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
-    {O : OpenNormalSubgroup Gal(Ω/K)} [Fintype (Gal(Ω/K) ⧸ O.toSubgroup)]
-    (hO : ∀ g h : Gal(Ω/K), (g : Gal(Ω/K) ⧸ O.toSubgroup) = h →
-      ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q D.subgroup → unitsRep h y = unitsRep g y)
-    {I : Set Gal(Ω/K)} {s : SplitPlaces m q I D.subgroup (Gal(Ω/K) ⧸ O.toSubgroup)}
-    (φ_coset : ∀ g ∈ D.subgroup, (s.φ g : Gal(Ω/K) ⧸ O.toSubgroup) = g)
-    {γ : Gal(Ω/K) ⧸ O.toSubgroup → Gal(Ω/K)}
-    (hγ : ∀ i : Gal(Ω/K) ⧸ O.toSubgroup, IsTameGeneratorFor (K := K) m (s.valuationSubring i) (γ i))
-    {ν : Gal(Ω/K) ⧸ O.toSubgroup → CharacterModule M}
-    (hν : ∀ z ∈ D.cocycles (range s.v),
-      ∑ i : Gal(Ω/K) ⧸ (O.toOpenSubgroup : Subgroup Gal(Ω/K)), ν i (z (γ i)) = 0)
+lemma form_sum_eq_zero
     {J : Type} [Fintype J] (p : J → SplitPrime m D.subgroup)
     (p_inj : Injective fun j : J ↦ (p j).prime) (p_notMem : ∀ j : J, ↑q ∉ (p j).prime.asIdeal)
     (p_ne : ∀ (i : Gal(Ω/K) ⧸ O.toSubgroup) (j : J), s.v i ≠ (p j).prime) {x : Gal(Ω/K) → M}
@@ -368,7 +360,7 @@ lemma form_sum_eq_zero (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
       isPlaceOver := Sum.forall.2 ⟨s.isPlaceOver, fun j ↦ (p j).isPlaceOver⟩
       φ := Sum.elim s.φ fun j ↦ (p j).frob
       isFrob := Sum.forall.2 ⟨s.isFrob, fun j ↦ ⟨(p j).isFrob, (p j).frob_mem⟩⟩
-      mem_inertia_iff _ := Iff.rfl }
+      mem_inertia_iff _ := Iff.of_eq Set.mem_ofPred_eq }
   have hγ' : ∀ n : (Gal(Ω/K) ⧸ O.toSubgroup) ⊕ J,
       IsTameGeneratorFor (K := K) m (s'.valuationSubring n)
         (Sum.elim γ (fun j ↦ (p j).tameGenerator) n) :=
@@ -415,17 +407,7 @@ off `S` and the `s.v i`. Then `g ↦ ν (g O)` on `U`, zero off `U`, is a relati
 containing the primes dividing `q` and those of `s`: a continuous equivariant map to `Hom(M, ℚ/ℤ)`,
 unramified off `T`, whose Frobenius values give linear relations among cocycle values at tame
 generators. -/
-lemma isRelation_ite_form (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
-    {O : OpenNormalSubgroup Gal(Ω/K)} [Fintype (Gal(Ω/K) ⧸ O.toSubgroup)]
-    (hO : ∀ g h : Gal(Ω/K), (g : Gal(Ω/K) ⧸ O.toSubgroup) = h →
-      ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q D.subgroup → unitsRep h y = unitsRep g y)
-    {I : Set Gal(Ω/K)} {s : SplitPlaces m q I D.subgroup (Gal(Ω/K) ⧸ O.toSubgroup)}
-    (φ_coset : ∀ g ∈ D.subgroup, (s.φ g : Gal(Ω/K) ⧸ O.toSubgroup) = g)
-    {γ : Gal(Ω/K) ⧸ O.toSubgroup → Gal(Ω/K)}
-    (hγ : ∀ i : Gal(Ω/K) ⧸ O.toSubgroup, IsTameGeneratorFor (K := K) m (s.valuationSubring i) (γ i))
-    {ν : Gal(Ω/K) ⧸ O.toSubgroup → CharacterModule M}
-    (hν : ∀ z ∈ D.cocycles (range s.v),
-      ∑ i : Gal(Ω/K) ⧸ (O.toOpenSubgroup : Subgroup Gal(Ω/K)), ν i (z (γ i)) = 0)
+lemma isRelation_ite_form
     [DecidablePred (· ∈ D.subgroup)] {T : Finset (FinPlace K)}
     (hqT : ∀ v : FinPlace K, ↑q ∈ v.asIdeal → v ∈ T)
     (hsT : ∀ i : Gal(Ω/K) ⧸ O.toSubgroup, s.v i ∈ T) :
@@ -471,17 +453,7 @@ of the `q`-units fixed by `U`, let the split primes `s` be indexed by the cosets
 `s.φ g ∈ g O` for `g ∈ U`, and let `ν` kill the values at the tame generators `γ i` of the cocycles
 in `Z(range s.v)`. Then the coefficient of `ν` at the coset of the Frobenius element `s.φ i` is the
 coefficient at `i`. -/
-lemma form_frobenius_eq (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
-    {O : OpenNormalSubgroup Gal(Ω/K)} [Fintype (Gal(Ω/K) ⧸ O.toSubgroup)]
-    (hO : ∀ g h : Gal(Ω/K), (g : Gal(Ω/K) ⧸ O.toSubgroup) = h →
-      ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q D.subgroup → unitsRep h y = unitsRep g y)
-    {I : Set Gal(Ω/K)} {s : SplitPlaces m q I D.subgroup (Gal(Ω/K) ⧸ O.toSubgroup)}
-    (φ_coset : ∀ g ∈ D.subgroup, (s.φ g : Gal(Ω/K) ⧸ O.toSubgroup) = g)
-    {γ : Gal(Ω/K) ⧸ O.toSubgroup → Gal(Ω/K)}
-    (hγ : ∀ i : Gal(Ω/K) ⧸ O.toSubgroup, IsTameGeneratorFor (K := K) m (s.valuationSubring i) (γ i))
-    {ν : Gal(Ω/K) ⧸ O.toSubgroup → CharacterModule M}
-    (hν : ∀ z ∈ D.cocycles (range s.v),
-      ∑ i : Gal(Ω/K) ⧸ (O.toOpenSubgroup : Subgroup Gal(Ω/K)), ν i (z (γ i)) = 0)
+lemma form_frobenius_eq
     (i : Gal(Ω/K) ⧸ O.toSubgroup) : ν (s.φ i) = ν i := by
   -- Compare the coefficients at `i`, at the coset of `s.φ i` and at `1`.
   have φ_one : s.φ 1 ∈ O.toSubgroup := by simpa using φ_coset 1
@@ -606,7 +578,7 @@ theorem exists_card_cocycles_le {ℓ r : ℕ} [Fact ℓ.Prime] [IsTotallyComplex
       fun z hz i ↦ D.apply_eq_zero_of_notMem hS s (hγ i) hz (Set.notMem_empty _)
   -- Every form is the restriction of a relation to the Frobenius elements.
   have h_le : Nat.card F ≤ Nat.card (D.relations T) := by
-    choose y hy y_val using fun ν : F ↦ h_forms ν.1 ν.2
+    choose y hy y_val using fun ν : F ↦ h_forms ν.val ν.property
     refine Nat.card_le_card_of_injective (fun ν : F ↦ ⟨y ν, hy ν⟩) fun ν ν' h ↦
       Subtype.ext (funext fun i ↦ ?_)
     rw [← y_val ν i, ← y_val ν' i, Subtype.mk.inj h]

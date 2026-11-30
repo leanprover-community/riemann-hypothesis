@@ -1,5 +1,13 @@
+module
+
+import TauCeti.Analysis.Matrix.L2OpNorm
+public import Mathlib.Analysis.RCLike.Sqrt
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Calculus.FDeriv.Star
+import Mathlib.Analysis.Complex.SqrtDeriv
+public import New.Spanning.Bessel.Basic
+import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
-import New.Spanning.Bessel.Basic
 
 /-!
 # The Gram section γ_Z of the frame Gram matrix map on the unitary group G₁
@@ -34,6 +42,8 @@ Notions from other files:
   basis vectors `(e₁, …, e_ϱ, z)` and `(e*₁, …, e*_ϱ, x_{k₀})`.
 * `New.Shape.FrameMatrix`: the complex `(ϱ+1) × (ϱ+1)` matrices; `New.Shape.top` is the last index.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -188,7 +198,8 @@ lemma differentiableAt_sectionMatrix_uncurry {Z W : 𝔰.FrameMatrix} (hZ : Z �
   have h_diag := differentiable_diagLast_apply (𝔰 := 𝔰)
   refine differentiableAt_pi.2 fun i ↦ differentiableAt_pi.2 fun j ↦ ?_
   simp only [uncurry_def, sectionMatrix, sectionFrame, sectionCoeff, invCorner,
-    nonsing_inv_eq_ringInverse, mul_apply, Matrix.add_apply, Matrix.sub_apply] at h_slit hs_ne ⊢
+    nonsing_inv_eq_ringInverse] at h_slit hs_ne ⊢
+  dsimp only [Matrix.mul_apply, Matrix.add_apply, Matrix.sub_apply]
   fun_prop (disch := assumption)
 
 /-- The matrix `sectionMatrix Y Yᴴ` of the section γ_Y (`gramSection`) is a real differentiable
@@ -242,7 +253,7 @@ lemma norm_inv_sqrt_one_sub_invCorner_mul_le {Z W : 𝔰.FrameMatrix} (hZ : Z �
     ‖(1 - invCorner Z * invCorner W).sqrt⁻¹‖ ≤ 2 * (√(oneSubNormSqInvCorner Z))⁻¹ := by
   have h_lower : oneSubNormSqInvCorner Z / 2 ^ 2 ≤ ‖1 - invCorner Z * invCorner W‖ := by
     grw [← norm_sub_norm_le, norm_mul, (mem_openCell.1 hW).2, norm_one, oneSubNormSqInvCorner]
-    nlinarith [(mem_openCell.1 hZ).2]
+    nlinarith only [(mem_openCell.1 hZ).2]
   have hν_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ
   grw [norm_inv, norm_complex_sqrt_eq_sqrt_norm, ← h_lower]
   simp [div_eq_mul_inv]
@@ -289,6 +300,23 @@ lemma IsBoundedInCell.norm_sectionMatrix_le_pow {Z : 𝔰.FrameMatrix} {P : ℝ}
     (conjTranspose_mem_openCell_iff.2 hZ.mem_openCell) ?_
   simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hZ.norm_inv_le
 
+/-- Let P ≥ 8 and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
+(`IsBoundedInCell`). Then at every pair (x, w) within r of (Z, Zᴴ) the matrix `sectionMatrix x w`
+is holomorphic in (x, w) and has norm at most P¹². -/
+private lemma differentiableAt_and_norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ}
+    (hP : 8 ≤ P) (hball : ∀ y ∈ ball Z r, IsBoundedInCell y P) :
+    ∀ p ∈ ball (Z, Zᴴ) r,
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 := by
+  rintro ⟨x, w⟩ hp
+  obtain ⟨hx, hw⟩ : x ∈ ball Z r ∧ wᴴ ∈ ball Z r := by
+    -- Taking adjoints preserves the distance from `w` to `Zᴴ`.
+    simpa [dist_eq_norm, ← l2_opNorm_conjTranspose (w - Zᴴ)] using hp
+  have hw_mem : w ∈ 𝔰.openCell := conjTranspose_mem_openCell_iff.1 (hball wᴴ hw).mem_openCell
+  have hw_inv : ‖w⁻¹‖ ≤ P := by
+    simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using (hball wᴴ hw).norm_inv_le
+  exact ⟨differentiableAt_sectionMatrix_uncurry (hball x hx).mem_openCell hw_mem,
+    norm_sectionMatrix_le_pow hP (hball x hx) hw_mem hw_inv⟩
+
 /-- Let r > 0 and P ≥ 8, and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
 (`IsBoundedInCell`). Then the real derivative at Z of the matrix `sectionMatrix Y Yᴴ` of γ_Y has
 norm at most 2P¹²/r. -/
@@ -298,20 +326,12 @@ lemma norm_fderiv_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < 
   -- With an independent variable `w` for `xᴴ` the matrix is holomorphic in `(x, w)` and bounded by
   -- `P ^ 12` on the ball about `(Z, Zᴴ)`; the Schwarz lemma then bounds the derivative.
   have h_pair : ∀ p ∈ ball (Z, Zᴴ) r,
-      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 := by
-    rintro ⟨x, w⟩ hp
-    obtain ⟨hx, hw⟩ : x ∈ ball Z r ∧ wᴴ ∈ ball Z r := by
-      -- Taking adjoints preserves the distance from `w` to `Zᴴ`.
-      simpa [dist_eq_norm, ← l2_opNorm_conjTranspose (w - Zᴴ)] using hp
-    have hw_mem : w ∈ 𝔰.openCell := conjTranspose_mem_openCell_iff.1 (hball wᴴ hw).mem_openCell
-    have hw_inv : ‖w⁻¹‖ ≤ P := by
-      simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using (hball wᴴ hw).norm_inv_le
-    exact ⟨differentiableAt_sectionMatrix_uncurry (hball x hx).mem_openCell hw_mem,
-      norm_sectionMatrix_le_pow hP (hball x hx) hw_mem hw_inv⟩
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 :=
+    differentiableAt_and_norm_sectionMatrix_le hP hball
   choose h_hol h_bound using h_pair
   refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
   filter_upwards [ball_mem_nhds Z hr] with y hy
-  show ‖sectionMatrix y yᴴ - sectionMatrix Z Zᴴ‖ ≤ 2 * P ^ 12 / r * ‖y - Z‖
+  change ‖sectionMatrix y yᴴ - sectionMatrix Z Zᴴ‖ ≤ 2 * P ^ 12 / r * ‖y - Z‖
   have hy_pair : (y, yᴴ) ∈ ball (Z, Zᴴ) r := by
     simpa [← conjTranspose_sub, dist_eq_norm, l2_opNorm_conjTranspose] using hy
   simpa [← conjTranspose_sub, l2_opNorm_conjTranspose] using norm_sub_le_of_holomorphic_bdd
@@ -351,9 +371,9 @@ lemma IsBoundedInCell.isUnit_det_and_norm_inv_le {Z : 𝔰.FrameMatrix} {T : ℝ
       simp [Matrix.mul_add, mul_nonsing_inv_cancel_left _ _ hZ_unit], det_mul]
     exact hZ_unit.mul ((isUnit_iff_isUnit_det _).1 (Units.oneSub _ h_lt).isUnit)
   have h_diff : ‖Y⁻¹ - Z⁻¹‖ ≤ ‖Y⁻¹‖ * (T * (T ^ 6)⁻¹) := by
-    have h_eq : Y⁻¹ - Z⁻¹ = Y⁻¹ * -((Y - Z) * Z⁻¹) := by
-      simp [sub_mul, mul_sub, mul_nonsing_inv _ hZ_unit, nonsing_inv_mul_cancel_left _ _ hY_unit]
-    grw [h_eq, norm_mul_le, norm_neg, norm_mul_le, hY, hZ.norm_inv_le, mul_comm T]
+    rw [Matrix.inv_sub_inv (iff_of_true ((isUnit_iff_isUnit_det _).2 hY_unit)
+      ((isUnit_iff_isUnit_det _).2 hZ_unit)), mul_assoc]
+    grw [norm_mul_le, norm_mul_le, norm_sub_rev Z Y, hY, hZ.norm_inv_le, mul_comm T]
   have hY_inv : ‖Y⁻¹‖ ≤ 2 * T := by
     grw [h_small] at h_diff
     linarith [norm_le_insert' Y⁻¹ Z⁻¹, hZ.norm_inv_le]
@@ -378,7 +398,7 @@ lemma IsBoundedInCell.mul_oneSubNormSqInvCorner_le {Z : 𝔰.FrameMatrix} {T : �
   obtain ⟨-, -, h_diff⟩ := hZ.isUnit_det_and_norm_inv_le hT hY
   have h_corner : ‖invCorner Y‖ ≤ ‖invCorner Z‖ + 2 * T⁻¹ ^ 4 := by
     grw [norm_le_insert' (invCorner Y) (invCorner Z), ← h_diff]
-    exact add_le_add_right (norm_apply_le_l2_opNorm (A := Y⁻¹ - Z⁻¹) 𝔰.top 𝔰.top) _
+    exact add_le_add_right (norm_apply_le_l2_opNorm (Y⁻¹ - Z⁻¹) 𝔰.top 𝔰.top) _
   have h_sq : ‖invCorner Y‖ ^ 2 ≤ ‖invCorner Z‖ ^ 2 + 8 * T⁻¹ ^ 4 := by
     have h_pow_le : T⁻¹ ^ 4 ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (by linarith))
     grw [h_corner]
@@ -427,7 +447,7 @@ lemma IsBoundedInCell.gramDiscReal_div_two_le {Z : 𝔰.FrameMatrix} {T : ℝ} {
     norm_num
   have h_pow : (x + 1) ^ 𝔰.n ≤ 9 / 8 :=
     calc (x + 1) ^ 𝔰.n ≤ Real.exp x ^ 𝔰.n := by grw [Real.add_one_le_exp x]
-      _ ≤ Real.exp (1 / 9) := by grw [← Real.exp_nat_mul, h_small]
+      _ ≤ Real.exp (1 / 9) := by grw [← Real.exp_natCast_mul, h_small]
       _ ≤ 1 / (1 - 1 / 9) := Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
       _ = 9 / 8 := by norm_num
   have h_det : ‖Z.det‖ ≤ 9 / 8 * ‖Y.det‖ := by
@@ -442,7 +462,7 @@ lemma IsBoundedInCell.gramDiscReal_div_two_le {Z : 𝔰.FrameMatrix} {T : ℝ} {
   calc gramDiscReal Z / 2 ≤ (9 / 8 * ‖Y.det‖) ^ 2 * oneSubNormSqInvCorner Z / 2 := by
         grw [gramDiscReal_eq_norm_det_sq_mul (RealPlace.mem_openCell.1 hZ.mem_openCell).1, h_det]
     _ ≤ ‖Y.det‖ ^ 2 * (7 / 8 * oneSubNormSqInvCorner Z) := by
-        nlinarith [mul_nonneg (sq_nonneg ‖Y.det‖) hνZ_pos.le]
+        linarith [mul_nonneg (sq_nonneg ‖Y.det‖) hνZ_pos.le]
     _ ≤ gramDiscReal Y := by grw [hν_ratio, gramDiscReal_eq_norm_det_sq_mul hY_unit.ne_zero]
 
 end Perturbation
@@ -479,20 +499,11 @@ theorem sectionMatrix_mul_frameCols {Z : 𝔰.FrameMatrix} :
     ← ext_iff, Matrix.one_apply, Matrix.mul_apply, sum_univ_castSucc, diagonal_apply, Fin.ne_of_gt,
     forall_fin_succ']
 
-/-- For index maps `u`, `v`, multiplying `M` by the matrices of basis vectors `(inclMatrix ℂ u)ᴴ`
-on the left and `inclMatrix ℂ v` on the right selects the rows `u` and the columns `v` of `M`. -/
-lemma conjTranspose_inclMatrix_mul_mul_inclMatrix {l m n : Type*} [Fintype n] [DecidableEq n]
-    (M : Matrix n n ℂ) (u : l → n) (v : m → n) :
-    (inclMatrix ℂ u)ᴴ * M * inclMatrix ℂ v = M.submatrix u v := by
-  ext i j
-  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-
 /-- The Gram matrix of the frame `F = (e₁, …, e_ϱ, z)` for the form `𝔰.J₁` is
 `diagLast 0 - 1 = diag(0, …, 0, -1)`. -/
 lemma frameCols_gram_frameCols : 𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols = diagLast 0 - 1 := by
-  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
-  simp [splitGram, middleGram, diagLast, ← ext_iff, Matrix.one_apply, diagonal_apply,
-    forall_fin_succ', Fin.ne_of_gt]
+  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix, middleGram_submatrix_besselFrame]
+  simp [diagLast, ← ext_iff, Matrix.one_apply, diagonal_apply, forall_fin_succ', Fin.ne_of_gt]
 
 /-- The products for the form `𝔰.J₁` of the columns of `𝔰.frameCols` = (e₁, …, e_ϱ, z) with those of
 `𝔰.dualFrameCols` = (e*₁, …, e*_ϱ, x_{k₀}) form the matrix `diagLast 0 = diag(1, …, 1, 0)`, that is,
@@ -614,14 +625,6 @@ lemma gramSection_eventuallyEq {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell)
         sectionMatrix Y Yᴴ :=
   .mono (isOpen_openCell.mem_nhds hZ) fun _ ↦ coe_gramSection
 
-/-- For `γ ∈ G₁`, the matrix `Z(γ) = realFrameGram γ` equals `Fᴴ J₁ γ F`, with `F = 𝔰.frameCols` the
-frame (e₁, …, e_ϱ, z) and `J₁ = 𝔰.J₁`. -/
-lemma realFrameGram_eq_conjTranspose_mul (γ : 𝔰.G₁) :
-    realFrameGram γ = 𝔰.frameColsᴴ * 𝔰.J₁ *
-      (((γ : GL 𝔰.BesselIndex ℂ) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) * 𝔰.frameCols) := by
-  rw [← Matrix.mul_assoc, Matrix.mul_assoc 𝔰.frameColsᴴ,
-    conjTranspose_inclMatrix_mul_mul_inclMatrix, realFrameGram, frameGram]
-
 /-- On Ω the map `Z ↦ γ_Z` is a section of `γ ↦ Z(γ) = Fᴴ J₁ γ F` (`realFrameGram`, with `F` the
 frame): `Z(γ_Z) = Z`. -/
 theorem realFrameGram_gramSection {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell) :
@@ -634,20 +637,11 @@ off-diagonal blocks `Z(γ) = realFrameGram γ` and `Z(γ)ᴴ`. -/
 lemma conjTranspose_framePair_mul_mul (γ : 𝔰.G₁) :
     (framePair γ)ᴴ * 𝔰.J₁ * framePair γ =
       fromBlocks (diagLast 0 - 1) (realFrameGram γ) (realFrameGram γ)ᴴ (diagLast 0 - 1) := by
-  let g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := ↑(γ : GL 𝔰.BesselIndex ℂ)
-  have h_pair : framePair γ = fromCols 𝔰.frameCols (g * 𝔰.frameCols) := by
-    rw [mul_inclMatrix]
-    rfl
-  have h_upper : 𝔰.frameColsᴴ * 𝔰.J₁ * (g * 𝔰.frameCols) = realFrameGram γ :=
-    (realFrameGram_eq_conjTranspose_mul γ).symm
-  have h_lower : (g * 𝔰.frameCols)ᴴ * 𝔰.J₁ * 𝔰.frameCols = (realFrameGram γ)ᴴ := by
-    simp [← h_upper, show 𝔰.J₁ᴴ = 𝔰.J₁ from isHermitian, Matrix.mul_assoc]
-  -- The Gram matrix of `γ F` is that of `F` because `γ` is an isometry.
-  have h_last : (g * 𝔰.frameCols)ᴴ * 𝔰.J₁ * (g * 𝔰.frameCols) = diagLast 0 - 1 :=
-    calc _ = 𝔰.frameColsᴴ * (gᴴ * 𝔰.J₁ * g) * 𝔰.frameCols := by simp [Matrix.mul_assoc]
-      _ = diagLast 0 - 1 := by rw [γ.property, frameCols_gram_frameCols]
-  rw [h_pair, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
-    fromRows_mul_fromCols, frameCols_gram_frameCols, h_upper, h_lower, h_last]
+  have h_diag : (single 𝔰.top 𝔰.top (-1) : 𝔰.FrameMatrix) = diagLast 0 - 1 := by
+    ext i j
+    cases i using lastCases <;> cases j using lastCases <;>
+      simp [diagLast, Matrix.one_apply, diagonal_apply, (castSucc_ne_last _).symm]
+  simpa only [h_diag] using gram_framePair (1 : ℂ) (star_one ℂ) γ
 
 /-- Let `γ ∈ G₁` have frame Gram matrix `Z(γ) = Fᴴ J₁ γ F` (`realFrameGram`) equal to `Z ∈ Ω`. Then
 `γ = u k γ_Z (u' l)⁻¹`, where `γ_Z = gramSection Z`, `u = unipotentOf q` and `u' = unipotentOf r`.

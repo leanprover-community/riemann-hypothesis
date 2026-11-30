@@ -1,5 +1,10 @@
-import New.Derivatives.Vacuum.IntegralVacuum
-import New.Reduction.Zeros.PrimeError
+module
+
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Algebra.Order.Star.Real
+public import New.Derivatives.Vacuum.IntegralVacuum
+public import New.Reduction.Zeros.PrimeError
+public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Admissible data
@@ -22,8 +27,8 @@ Letters used in comments, and the names in the code:
 
 * `New.Data`: the data; `New.Parameters.IsSparse` is the condition on the `b`-places. The scales and
   ranks are asked to lie in ranges only. The data with the exact values are
-  `New.Parameters.IsAdmissibleData`; they are admissible for large `x`
-  (`New.eventually_exists_data_of_isAdmissibleData`). Sizes are compared in the files `Magnitudes`
+  `New.Parameters.IsAdmissibleData`; at a large scale they give data
+  (`New.Parameters.IsAdmissibleData.exists_hasFields`). Sizes are compared in the files `Magnitudes`
   and `Sizes` of this folder.
 * `New.Parameters.logLevelMin_mem_Icc`: the lower end `N₋` of the range for the level has logarithm
   between `m log b` and `24 m log b`.
@@ -37,6 +42,8 @@ Notions from other files:
   infinite places, which form a group isomorphic to `(ℤ/q₁)ˣ`.
 * `P.q₂ s`: the number `(q₀ d) ^ (s + 6)`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -67,6 +74,10 @@ places `τ` of `E = P.E s`, `rd_E` is the root discriminant of `E`, and `logB = 
 def New.Parameters.logLevelMin (P : Parameters) (s m : ℕ) (κ : P.Φ s → ℕ) (M : ℕ) (logB : ℝ) : ℝ :=
   m * ((∑ τ : P.Φ s, log (κ τ)) / Core.numInfPlaces (P.E s)) +
     (m - 1) * log (M * rootDiscr (P.E s) / (2 * Real.pi)) - 15 / 2 * logB
+
+/-- The weight of an infinite place is `b` on `T` and `x * b / x₁` off `T`. -/
+def New.Parameters.placeWeight (P : Parameters) {s : ℕ} (T : Finset (P.Φ s)) (x x₁ b : ℕ)
+    (τ : P.Φ s) : ℕ := if τ ∈ T then b else x * b / x₁
 
 /-- The data for the parameters `P`: scales `x`, `x₁`, `b`, the number `m` of lifts, the rank `r`,
 the exponent `s` of the field `E = P.E s`, a sparse set of `b`-places with the weights that it
@@ -132,10 +143,6 @@ structure New.Data (P : Parameters) where
   towerDeg_le_card_bPlaces_mul : towerDeg towerExp ≤ bPlaces.card * logB
   /-- The `b`-places are sparse for the primes up to `k t`, where `k = r + 1 - m` and `t = 5 r`. -/
   sparse : P.IsSparse towerExp ((r + 1 - m) * (5 * r)) bPlaces
-  /-- The weight `κ(τ)` of a place. -/
-  weight : P.Φ towerExp → ℕ
-  /-- The weight is `b = a / x` at the `b`-places and `a / x₁` elsewhere, where `a = x b`. -/
-  weight_eq (τ : P.Φ towerExp) : weight τ = if τ ∈ bPlaces then natB else natX * natB / natX₁
   /-- The two primes `p₀`, `p₁` of the principal level. -/
   levelPrime : Fin 2 → ℕ
   /-- `p₀` and `p₁` are prime. -/
@@ -157,8 +164,10 @@ structure New.Data (P : Parameters) where
   /-- `N ≡ 1` modulo `q₂²`. -/
   N_modEq_one_q₂_sq : N ≡ 1 [MOD P.q₂ towerExp ^ 2]
   /-- `log N₋ ≤ log N ≤ log N₋ + √(log b)`, with `N₋` as in `New.Parameters.logLevelMin`. -/
-  log_N_mem : log N ∈ Icc (P.logLevelMin towerExp m weight (levelPrime 0 * levelPrime 1) logB)
-    (P.logLevelMin towerExp m weight (levelPrime 0 * levelPrime 1) logB + √logB)
+  log_N_mem :
+    let κ := P.placeWeight bPlaces natX natX₁ natB
+    log N ∈ Icc (P.logLevelMin towerExp m κ (levelPrime 0 * levelPrime 1) logB)
+      (P.logLevelMin towerExp m κ (levelPrime 0 * levelPrime 1) logB + √logB)
   /-- An integer `π_N` of `E` whose product with its complex conjugate is `N`. -/
   piN : 𝓞 (P.E towerExp)
   /-- `π_N` times its conjugate is `N`. -/
@@ -167,6 +176,15 @@ structure New.Data (P : Parameters) where
 namespace New.Data
 
 variable {P : Parameters} (D : Data P)
+
+/-- The weight `κ(τ)` determined by the scales and the set of `b`-places. -/
+def weight (self : Data P) : P.Φ self.towerExp → ℕ :=
+  P.placeWeight self.bPlaces self.natX self.natX₁ self.natB
+
+/-- The weight is `b = a / x` at the `b`-places and `a / x₁` elsewhere, where `a = x b`. -/
+lemma weight_eq (self : Data P) (τ : P.Φ self.towerExp) :
+    self.weight τ = if τ ∈ self.bPlaces then self.natB
+      else self.natX * self.natB / self.natX₁ := rfl
 
 /-- The length `x` of the prime sum, as a real number. -/
 abbrev x : ℝ := exp D.logX
@@ -273,12 +291,6 @@ namespace New
 
 open Real Module
 
-/-- The root discriminant of a number field is at least `1`. -/
-lemma one_le_rootDiscr (K : Type*) [Field K] [NumberField K] : 1 ≤ rootDiscr K := by
-  have h_one : (1 : ℝ) ≤ |(discr K : ℝ)| := mod_cast Int.one_le_abs (discr_ne_zero K)
-  rw [rootDiscr_def, Int.cast_abs]
-  exact one_le_rpow h_one (by positivity)
-
 /-- If a positive integer `c` lies in the different of the number field `K`, then the root
 discriminant of `K` lies between `1` and `c`. -/
 lemma rootDiscr_mem_Icc {K : Type*} [Field K] [NumberField K] {c : ℕ} (hc : c ≠ 0)
@@ -300,13 +312,12 @@ their logarithms lies in `[0, L]`. -/
 lemma sum_log_div_card_mem_Icc {ι : Type*} [Fintype ι] [Nonempty ι] {κ : ι → ℝ} {L : ℝ}
     (hκ : ∀ i : ι, κ i ∈ Icc 1 (exp L)) :
     (∑ i : ι, log (κ i)) / Fintype.card ι ∈ Icc 0 L := by
-  have h_card : (0 : ℝ) < Fintype.card ι := mod_cast Fintype.card_pos
   have h_log (i : ι) : log (κ i) ∈ Icc 0 L := by
     obtain ⟨h_lower, h_upper⟩ := hκ i
     exact ⟨log_nonneg h_lower, (log_le_iff_le_exp (by positivity)).2 h_upper⟩
-  refine ⟨div_nonneg (Finset.sum_nonneg fun i _ ↦ (h_log i).1) h_card.le, ?_⟩
-  rw [div_le_iff₀' h_card, ← nsmul_eq_mul]
-  exact Finset.sum_le_card_nsmul Finset.univ _ L fun i _ ↦ (h_log i).2
+  rw [← Fintype.expect_eq_sum_div_card]
+  exact ⟨Finset.expect_nonneg fun i _ ↦ (h_log i).1,
+    Finset.expect_le Finset.univ_nonempty fun i _ ↦ (h_log i).2⟩
 
 /-- If `b = exp L` with `L ≥ 7`, `M` lies in `[b ^ 20, b ^ 22]` and `R` lies in `[1, b]`, then
 `M R / 2π` lies in `[b ^ 19, b ^ 23]`; the bounds are stated for the logarithm. -/
@@ -320,13 +331,13 @@ lemma log_mul_div_two_pi_mem_Icc {M R L : ℝ} (hL : 7 ≤ L) (hM : M ∈ Icc (e
   · rw [le_log_iff_exp_le (by positivity), le_div_iff₀ (by positivity)]
     calc exp (19 * L) * (2 * π) ≤ exp (19 * L) * exp L := by gcongr
       _ = exp L ^ 20 * 1 := by
-        rw [← exp_add, ← exp_nat_mul]
+        rw [← exp_add, ← exp_natCast_mul]
         ring_nf
       _ ≤ M * R := by gcongr
   · rw [log_le_iff_le_exp (by positivity)]
     calc M * R / (2 * π) ≤ M * R := div_le_self (by positivity) (by linarith [two_le_pi])
       _ ≤ exp L ^ 22 * exp L := by gcongr
-      _ = exp (23 * L) := mod_cast (exp_nat_mul L 23).symm
+      _ = exp (23 * L) := mod_cast (exp_natCast_mul 23 L).symm
 
 /-- The bounds `m log b ≤ log N₋ ≤ 24 m log b` for `log N₋ = P.logLevelMin s m κ M L`, the logarithm
 of `N₋ = κ̄ ^ m (M rd_E / 2π) ^ (m - 1) b ^ (-15 / 2)`, where `b = exp L`. The parameters `P`

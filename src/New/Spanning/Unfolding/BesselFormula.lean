@@ -1,5 +1,10 @@
-import Lib.Weil.Periods.Equivariant
-import New.Spanning.Unfolding.PoincareSeries
+module
+
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+public import Lib.Weil.Periods.Equivariant
+public import New.Spanning.Unfolding.PoincareSeries
+import Lib.Weil.CompactLift.ThetaKernelDefs
 
 /-!
 # The Bessel function as an integral over `R(F_∞)`
@@ -38,6 +43,8 @@ Notions from other files:
 Related work on Bessel periods and on second moments is listed in `New.Spanning.Unfolding.Moments`.
 -/
 
+@[expose] public section
+
 open MeasureTheory Measure Matrix ComplexConjugate NumberField
 
 noncomputable section
@@ -64,8 +71,8 @@ the one written with the unit matrix, by the identity on matrices. -/
 def unitSignEquiv (n : Type) [Fintype n] [DecidableEq n] :
     USign (1 : n → ℤˣ) ≃ₜ* U (1 : Matrix n n ℂ) where
   __ := MulEquiv.subgroupCongr (congrArg U signMatrix_one)
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 /-- The isomorphism `unitSignEquiv` does not change the matrix. -/
 lemma coe_unitSignEquiv {n : Type} [Fintype n] [DecidableEq n] (u : USign (1 : n → ℤˣ)) :
@@ -132,11 +139,11 @@ lemma mem_unipotent_of_snd_eq_one (h : S.Fits V l kw Y η) {g : New.G E ε} (h_f
       simpa only [S.adelicToInf_apply] using mem_besselU.1 (h_inf v) a b hab
     rcases eq_or_ne a b with rfl | h_ne
     · simpa using h_entry
-    · simpa [one_apply, h_ne] using h_entry
+    · simpa [Matrix.one_apply, h_ne] using h_entry
   · -- The entries at the finite places.
     have h_matrix : ((h.adelicEquiv g).val a b).2 = V.ratCoordMatrixFin g.2 a b :=
       (congrFun₂ (V.ratCoordMatrixFin_snd g) a b).symm
-    simp [h_matrix, h_fin, Space.ratCoordMatrixFin, one_apply, apply_ite]
+    simp [h_matrix, h_fin, Space.ratCoordMatrixFin, Matrix.one_apply, apply_ite]
 
 /-- Let `s` be a real point of the group of `V`, and `a` an adelic point of the unitary group `H` of
 the definite form on `𝔰.κ`, embedded by `Y.inclX`. The component in `G₁` at `v` of the adelic point
@@ -156,10 +163,10 @@ def besselRealToPi (h : S.Fits V l kw Y η) :
     Y.besselReal →* InfinitePlace E → 𝔰.besselGraph :=
   .mk' (fun s v ↦ ⟨(h.realCoords s v, unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.1, 1), s.2⟩).1 v)), by
       rw [Shape.mem_besselGraph_iff_mul_inv_mem, ← h.adelicToInf_mul_inv_inclX]
-      exact h.adelicToInf_mem_besselU (Y.mul_inv_inclX_leviPart_mem ⟨(s.1, 1), s.2⟩) v⟩)
+      exact h.adelicToInf_mem_besselU (Y.mul_inv_inclX_leviPart_mem ⟨(s.val, 1), s.property⟩) v⟩)
     fun s t ↦ by
-      have h_levi : Y.leviPart ⟨((s * t).1, 1), (s * t).2⟩ =
-          Y.leviPart ⟨(s.1, 1), s.2⟩ * Y.leviPart ⟨(t.1, 1), t.2⟩ := by
+      have h_levi : Y.leviPart ⟨((s * t).val, 1), (s * t).property⟩ =
+          Y.leviPart ⟨(s.val, 1), s.property⟩ * Y.leviPart ⟨(t.val, 1), t.property⟩ := by
         rw [← map_mul]
         exact congrArg _ (Subtype.ext (by simp))
       ext v : 3
@@ -179,11 +186,9 @@ lemma besselRealToPi_apply_snd (h : S.Fits V l kw Y η) (s : Y.besselReal) (v : 
 /-- The map `besselRealToPi` is continuous, as both components at each place are. -/
 lemma continuous_besselRealToPi (h : S.Fits V l kw Y η) : Continuous h.besselRealToPi := by
   have h_coords : Continuous h.realCoords := h.isEmbedding_realCoords.continuous
-  have h_levi : Continuous fun s : Y.besselReal ↦ Y.leviPart ⟨(s.1, 1), s.2⟩ :=
-    Y.continuous_leviPart.comp (by fun_prop)
   refine continuous_pi fun v ↦ continuous_induced_rng.2 ?_
   change Continuous fun s : Y.besselReal ↦
-    (h.realCoords s v, unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.1, 1), s.2⟩).1 v))
+    (h.realCoords s v, unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.val, 1), s.property⟩).1 v))
   fun_prop
 
 /-- Suppose the hermitian space `V` with grading `Y` fits the filling data `S`. Then
@@ -203,7 +208,7 @@ lemma besselRealToPi_surjective (h : S.Fits V l kw Y η) :
   have h_unip : (s, 1) * (Y.inclX (a, 1))⁻¹ ∈ Y.unipotent := by
     refine h.mem_unipotent_of_snd_eq_one (by simp [ha_fin]) fun v ↦ ?_
     rw [h.adelicToInf_mul_inv_inclX, hs, ContinuousMulEquiv.apply_symm_apply]
-    exact Shape.mem_besselGraph_iff_mul_inv_mem.1 (q v).2
+    exact Shape.mem_besselGraph_iff_mul_inv_mem.1 (q v).property
   have h_mem : (s, 1) ∈ Y.besselGroup := by
     simpa using mul_mem (Y.unipotent_le_besselGroup h_unip) (Y.inclX_mem_besselGroup (a, 1))
   have h_levi : Y.leviPart ⟨(s, 1), h_mem⟩ = (a, 1) := by
@@ -240,7 +245,6 @@ lemma exists_integral_pi_eq (h : S.Fits V l kw Y η) :
   let μ : Measure (InfinitePlace E → 𝔰.besselGraph) := Measure.pi fun _ ↦ 𝔰.besselGraphMeasure
   let ν : Measure (InfinitePlace E → 𝔰.besselGraph) := haar.map h.besselRealEquiv
   have : MeasurableMul 𝔰.besselGraph := ContinuousMul.measurableMul
-  have : μ.IsHaarMeasure := Measure.pi.isHaarMeasure _
   have : ν.IsHaarMeasure := h.besselRealEquiv.isHaarMeasure_map haar
   refine ⟨haarScalarFactor μ ν, fun F ↦ ?_⟩
   have h_map : ∫ q, F q ∂ν = ∫ s : Y.besselReal, F (h.besselRealToPi s) ∂haar :=
@@ -278,7 +282,7 @@ lemma besselChar_inl_inv (h : S.Fits V l kw Y η) (s : GInf E ε) :
   have h_wave (v : InfinitePlace E) : wave (-simpleRootSum (h.realCoords s v)) =
       Complex.exp (2 * Real.pi * Complex.I * (2 * (z.1 v).re : ℝ)) := by
     rw [wave, hz_inf, Complex.sub_conj]
-    exact congrArg Complex.exp (by simp [Complex.ext_iff, mul_assoc, mul_left_comm])
+    exact congrArg Complex.exp (by simp [Complex.ext_iff, mul_assoc])
   calc (h.besselChar (s, 1))⁻¹ = (stdAddChar E z : ℂ)⁻¹ := rfl
     _ = Complex.exp (∑ v, 2 * Real.pi * Complex.I * (2 * (z.1 v).re : ℝ)) := by
         simp [stdAddChar, hz_fin, ← Complex.exp_neg, Finset.mul_sum, mul_assoc, mul_comm Complex.I]
@@ -381,17 +385,8 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
               t (conjWeylRep kw 0 (Y.leviPart ⟨(s.val, 1), s.property⟩).fst ζ)) ∂haar := by
   -- Take the point with components `x v` and pair with the tensor product of the vectors `u v`;
   -- the constants `a v`, the formal degrees and the ratio `c` of the Haar measures go into `t`.
-  have h_avg (v : InfinitePlace E) :
-      ∃ (a : ℝ) (x : 𝔰.G₁) (u : EuclideanSpace ℂ (S.besselSystem v).Index), ∀ y : 𝔰.G₁,
-        Integrable (besselIntegrand (l v) (S.besselSystem v).rep x u y) 𝔰.besselGraphMeasure ∧
-          (S.besselSystem v).besselFn .full y =
-            a • besselAverage (l v) (S.besselSystem v).rep x u y :=
-    (h.isDiscreteSeriesBessel v).exists_eq_besselAverage
-  choose a x u h_int h_eq using h_avg
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ F : (InfinitePlace E → 𝔰.besselGraph) → ℂ,
-      ∫ q, F q ∂(Measure.pi fun _ : InfinitePlace E ↦ 𝔰.besselGraphMeasure) =
-        c * ∫ s : Y.besselReal, F (h.besselRealToPi s) ∂haar :=
-    h.exists_integral_pi_eq
+  choose a x u h_int h_eq using fun v ↦ (h.isDiscreteSeriesBessel v).exists_eq_besselAverage
+  obtain ⟨c, hc⟩ := h.exists_integral_pi_eq
   obtain ⟨g, rfl⟩ : ∃ g : GInf E ε, h.realHomeomorph g = x := h.realHomeomorph.surjective x
   let w : S.BesselCoord → ℂ := fun i ↦ ∏ v, u v (i v)
   let C : ℂ := (∏ v, (a v : ℂ)) * c / ∏ v, ((l v).formalDegree : ℂ)
@@ -400,12 +395,6 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
   refine ⟨g, t, fun y ζ ↦ ?_⟩
   let f (v : InfinitePlace E) : 𝔰.besselGraph → EuclideanSpace ℂ (S.besselSystem v).Index :=
     besselIntegrand (l v) (S.besselSystem v).rep (h.realHomeomorph g v) (u v) (h.realHomeomorph y v)
-  have h_prod (s : Y.besselReal) :
-      (fun i : S.BesselCoord ↦ ∏ v, f v (h.besselRealToPi s v) (i v)) =
-        (∏ v, (l v).dsCoeffInFrame ((h.realHomeomorph g v)⁻¹ * h.realHomeomorph (s * y) v)) •
-          (h.besselChar (s.1, 1))⁻¹ • (kroneckerPi fun v ↦ ((S.besselSystem v).rep
-            (unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.1, 1), s.2⟩).1 v))⁻¹).1) *ᵥ w :=
-    h.prod_besselIntegrand g y u s
   have h_besselFn : S.besselFn .full (h.realHomeomorph y) = (∏ v, (a v : ℂ)) •
       fun i ↦ ∏ v, (∫ s, f v s ∂𝔰.besselGraphMeasure) (i v) := by
     simp [funext_iff, Filling.besselFn, f, h_eq, besselAverage, Finset.prod_mul_distrib]
@@ -415,11 +404,11 @@ theorem exists_besselFn_eq_integral (h : S.Fits V l kw Y η) :
         rw [h_besselFn, dotProduct_smul, dotProduct_prod_integral _ fun v ↦ h_int v _, hc,
           smul_eq_mul, mul_assoc]
     _ = _ := by
-        -- Compare the integrands at `s` by the factorization `h_prod`.
+        -- Factor the local integrands at `s` and pair the resulting tensor with the Weyl vector.
         rw [← integral_const_mul]
         refine integral_congr_ae (.of_forall fun s ↦ ?_)
-        simp only [h_prod, mul_assoc g⁻¹, h.conj_typeKernel, ht, C, weylBesselEquiv_conjWeylRep,
-          dotProduct_smul, dotProduct_mulVec, smul_eq_mul]
+        simp only [f, h.prod_besselIntegrand g y u s, mul_assoc g⁻¹, h.conj_typeKernel, ht, C, w,
+          weylBesselEquiv_conjWeylRep, dotProduct_smul, dotProduct_mulVec, smul_eq_mul]
         field_simp [h.prod_formalDegree_ne_zero]
 
 end Filling.Fits

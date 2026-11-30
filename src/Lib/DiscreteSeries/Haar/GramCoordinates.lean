@@ -1,3 +1,16 @@
+module
+
+public import TauCeti.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Analysis.Calculus.FDeriv.Star
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TotallySplit
+import TauCeti.Topology.Instances.Matrix
+public import Lib.General.LinearAlgebra.HermitianMatrices
 import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -22,6 +35,8 @@ Notions from other files:
 * `New.skewCoords`: the real-linear left inverse of `New.skewOfReal`, inverse to it on
   skew-hermitian matrices.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -69,12 +84,13 @@ theorem measurePreserving_fromRows {l m k : Type} [Fintype l] [Fintype m] [Finty
 theorem mul_joinCols {l : Type} [Fintype ι] (e : n₁ ⊕ n₂ ≃ n) (A : Matrix l ι ℂ)
     (x : Matrix ι n₁ ℂ) (y : Matrix ι n₂ ℂ) :
     A * joinCols e (x, y) = joinCols e (A * x, A * y) := by
-  simp [← ext_iff, e.surjective.forall, joinCols, mul_apply]
+  simp [← ext_iff, e.surjective.forall, joinCols, Matrix.mul_apply]
 
 /-- A vector as a matrix with one column. -/
 def toCol (κ R : Type) [TopologicalSpace R] : (κ → R) ≃ₜ Matrix κ Unit R :=
   .piCongrRight fun _ ↦ (Homeomorph.funUnique Unit R).symm
 
+/-- Pointwise evaluation of the one-column matrix associated to a vector. -/
 @[simp]
 theorem toCol_apply {κ R : Type} [TopologicalSpace R] (v : κ → R) (i : κ) (u : Unit) :
     toCol κ R v i u = v i := rfl
@@ -88,9 +104,11 @@ theorem measurePreserving_toCol (κ R : Type) [Fintype κ] [TopologicalSpace R] 
 def toCorner (κ : Type) : ((κ → ℂ) × ℝ) ≃ₜ Matrix κ Unit ℂ × Matrix Unit Unit ℝ :=
   (toCol κ ℂ).prodCongr ((Homeomorph.funUnique Unit ℝ).symm.trans (toCol Unit ℝ))
 
+/-- Evaluation of `toCorner` on a vector and real scalar pair. -/
 theorem toCorner_apply {κ : Type} (v : κ → ℂ) (r : ℝ) :
     toCorner κ (v, r) = (toCol κ ℂ v, toCol Unit ℝ fun _ : Unit ↦ r) := rfl
 
+/-- The homeomorphism `toCorner` preserves volume. -/
 theorem measurePreserving_toCorner [Fintype n] : MeasurePreserving (toCorner n) :=
   (measurePreserving_toCol n ℂ).prod
     ((measurePreserving_toCol Unit ℝ).comp (volume_preserving_funUnique Unit ℝ).symm)
@@ -99,10 +117,12 @@ theorem measurePreserving_toCorner [Fintype n] : MeasurePreserving (toCorner n) 
 def joinCol (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) : Matrix ι n ℂ :=
   joinCols e (p.1, toCol ι ℂ p.2)
 
+/-- The entry of `joinCol e p` in a column `e (.inl a)` is the entry of `p.1` in column `a`. -/
 @[simp]
 theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) (a : n₁) :
     joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol, joinCols]
 
+/-- The entry of `joinCol e p` in the column `e (.inr ())` is the entry of `p.2`. -/
 @[simp]
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
     joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
@@ -116,18 +136,12 @@ theorem measurePreserving_joinCol [Fintype ι] [Fintype n] [Fintype n₁] (e : n
     MeasurePreserving (joinCol (ι := ι) e) :=
   (measurePreserving_joinCols e).comp ((MeasurePreserving.id _).prod (measurePreserving_toCol ι ℂ))
 
-theorem mul_toCol {l : Type} [Fintype ι] (A : Matrix l ι ℂ) (v : ι → ℂ) :
-    A * toCol ι ℂ v = toCol l ℂ (A *ᵥ v) := rfl
-
 /-- Left multiplication by a matrix acts separately on the given columns and on the adjoined
 one. -/
 theorem mul_joinCol {l : Type} [Fintype ι] (e : n₁ ⊕ Unit ≃ n) (A : Matrix l ι ℂ)
     (Y : Matrix ι n₁ ℂ) (v : ι → ℂ) : A * joinCol e (Y, v) = joinCol e (A * Y, A *ᵥ v) := by
-  simp only [joinCol, mul_joinCols, mul_toCol]
-
-/-- The inverse of `toCorner` reads off the column and the single entry of the corner. -/
-theorem toCorner_symm_apply {κ : Type} (B : Matrix κ Unit ℂ) (D : Matrix Unit Unit ℝ) :
-    (toCorner κ).symm (B, D) = (fun a : κ ↦ B a (), D () ()) := rfl
+  rw [joinCol, mul_joinCols]
+  rfl
 
 /-- On the matrices without columns, which form a single point, the volume is the unit mass. -/
 theorem volume_eq_dirac_of_isEmpty [Fintype ι] [Fintype n] {R : Type} [MeasureSpace R]
@@ -152,6 +166,7 @@ variable [Fintype ι] [DecidableEq n]
 
 /-! ### Measurability and linear changes of variables -/
 
+omit [DecidableEq n] in
 /-- The product of two measurable families of complex matrices is measurable. -/
 @[fun_prop]
 theorem _root_.Measurable.matrix_mul [Fintype n] {X : Type} [MeasurableSpace X] [Fintype n₁]
@@ -162,11 +177,6 @@ theorem _root_.Measurable.matrix_mul [Fintype n] {X : Type} [MeasurableSpace X] 
 @[fun_prop]
 theorem measurable_matrix_det [Fintype n] : Measurable fun Z : Matrix n n ℂ ↦ Z.det :=
   continuous_id.matrix_det.measurable
-
-@[fun_prop]
-theorem measurable_matrix_inv [Fintype n] : Measurable fun Z : Matrix n n ℂ ↦ Z⁻¹ := by
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv']
-  fun_prop
 
 /-- Substitution by an invertible real linear map `T` in an integral against an additive Haar
 measure: the Jacobian is `|det T|`. -/
@@ -206,10 +216,12 @@ def hermOfReal (t : Matrix n n ℝ) : Matrix n n ℂ := -I • skewOfReal t
 def gramCoords (J : Matrix ι ι ℂ) (Y : Matrix ι n ℂ) : Matrix n n ℝ :=
   skewCoords (I • (Yᴴ * J * Y))
 
+/-- The matrix `hermOfReal t` is hermitian: it equals its conjugate transpose. -/
 @[simp]
 theorem conjTranspose_hermOfReal (t : Matrix n n ℝ) : (hermOfReal t)ᴴ = hermOfReal t := by
   simp [hermOfReal, conjTranspose_smul]
 
+/-- The real coordinates `skewCoords` of `I • hermOfReal t` are `t`. -/
 @[simp]
 theorem skewCoords_I_smul_hermOfReal (t : Matrix n n ℝ) : skewCoords (I • hermOfReal t) = t := by
   simp [hermOfReal, smul_smul]
@@ -293,9 +305,12 @@ def skewAddHerm : (Matrix n n ℝ × Matrix n n ℝ) ≃ₗ[ℝ] Matrix n n ℂ 
       smul_smul (-I), neg_mul, I_mul_I, neg_neg, one_smul]
     module
 
+/-- Evaluation of `skewAddHerm` on a pair `(t, s)`: `skewOfReal s + 2⁻¹ • hermOfReal t`. -/
 theorem skewAddHerm_apply (t s : Matrix n n ℝ) :
     skewAddHerm (t, s) = skewOfReal s + (2⁻¹ : ℂ) • hermOfReal t := rfl
 
+/-- Evaluation of the inverse of `skewAddHerm` on `Z`: the pair
+`(skewCoords (I • (Z + Zᴴ)), skewCoords (2⁻¹ • (Z - Zᴴ)))`. -/
 theorem skewAddHerm_symm_apply (Z : Matrix n n ℂ) :
     skewAddHerm.symm Z = (skewCoords (I • (Z + Zᴴ)), skewCoords ((2⁻¹ : ℂ) • (Z - Zᴴ))) := rfl
 
@@ -439,7 +454,7 @@ theorem exists_measurePreserving_hermCorner [Fintype n] [Fintype n₁] [Decidabl
   obtain ⟨φ, φ_vol, φ_apply⟩ := exists_measurePreserving_hermBlocks e
   refine ⟨φ.trans ((Homeomorph.refl _).prodCongr (toCorner n₁).symm), ((MeasurePreserving.id _).prod
     (measurePreserving_toCorner.symm (toCorner n₁).toMeasurableEquiv)).comp φ_vol, fun t ↦ ?_⟩
-  simp [φ_apply, toCorner_symm_apply]
+  simp [φ_apply]; rfl
 
 end New
 

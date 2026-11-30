@@ -1,4 +1,8 @@
-import New.Determinant.AuxiliaryForms.PathData
+module
+
+public import New.Determinant.AuxiliaryForms.PathData
+public import Lib.SiegelWeil.RallisInner.Doubling
+import Lib.SiegelWeil.RallisInner.SharpData
 import New.Determinant.Exchange.RemovingPlanes
 
 /-!
@@ -38,6 +42,8 @@ Notions from other files:
 
 See `New.Determinant.Chain.ChainNorms` for related work.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -99,6 +105,13 @@ lemma Exchange.modTransposedLift_eq_sum (α : ∀ (M : Type) [Fintype M], AutCha
       ∑ x : Matrix N' N 𝔪.ResidueRing, Ψ x • modTransposedLift S T α Φ (Pi.single x 1) e' e y := by
   rw [modTransposedLift, modDatum_eq_sum]
   simp
+
+/-- When `conj (K a) = c * K' a`, conjugating the integral of `K * f` gives `c` times
+the integral of `K'` against the conjugate of `f`. -/
+lemma Exchange.conj_integral_mul {α : Type*} [MeasurableSpace α] {c : ℂ} {K K' : α → ℂ}
+    (hK : ∀ a, conj (K a) = c * K' a) (μ : Measure α) (f : α → ℂ) :
+    conj (∫ a, K a * f a ∂μ) = c * ∫ a, K' a * conj (f a) ∂μ := by
+  simp [← integral_conj, hK, mul_assoc, integral_const_mul]
 
 /-- The theta lift of a function `y`, with finite datum `Ψ` modulo `𝔪` and polynomial `Φ` at
 infinity, is the integral of `y` against the theta kernel `modKernel`. -/
@@ -192,9 +205,8 @@ theorem Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransposedLift
     have h_kernel : (modLift S T (a j) Φ Ψ (typeKernel l s) (k' false) y).val g =
         ∫ g' : G E s, modKernel S T (a j N) (a j N') 𝔪 Ψ Φ g' g * y.val g' ∂S.quotMeasure :=
       congrFun ((h_edge.isArrow_lift S T Ψ j).coe_formLift y) g
-    rw [h_kernel]
-    simp [L, b, Ψ₀, y', lift_modDatum_apply, integral_neg_quotMeasure, formNegEquiv_apply_neg,
-      ← integral_conj, h_neg, mul_assoc, integral_const_mul]
+    rw [h_kernel, conj_integral_mul (fun g' ↦ h_neg (a j N) (a j N') 𝔪 Ψ Φ g' g)]
+    simp [L, b, Ψ₀, y', lift_modDatum_apply, integral_neg_quotMeasure, formNegEquiv_apply_neg]
   have h_trade : T.petersson x.val (star L) =
       κ * ⟪modTransposedLift S.neg T b Φ' Ψ₀ (k' false) (typeKernel l (-s)) x, y'⟫ :=
     hκ j S.neg T 𝔪 Ψ₀ y' x
@@ -226,6 +238,19 @@ abbrev TriangleForm : Type :=
 abbrev triangleRep : Representation ℂ (Gf D.E (D.GridIndex z 0 n)) (D.TriangleForm z i n) :=
   formRep (D.gridSpace i z 0 n) (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
 
+/-- Finite data for an edge from a node in column `n` to a node in column `n'`. -/
+abbrev EdgeDatum (n' : ℕ) : Type :=
+  Matrix (D.GridIndex z 0 n') (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing → ℂ
+
+/-- The theta lift from the node `(i, n)` to the node `(i, n + 1)` with an arbitrary finite datum
+`Ψ`; `triangleLift` is the case of the point datum `pointDatum`. -/
+abbrev triangleDatumLift (Ψ : D.EdgeDatum z ϑ n (n + 1)) :
+    D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
+  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (gridChar ϑ (!z) (n + i))
+    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) Ψ
+    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
+    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
+
 /-- The theta lift from the forms at position `(i, n)` of the triangle to those at `(i, n + 1)`,
 for the twist `ϑ`. It adds the block `n + i + 1`. Its character `gridChar ϑ (!z) (n + i)` is the
 character `liftChar` of index `n + i + 1`, twisted by `ϑ ^ (n + i + 1)` if `z` is false, times a
@@ -233,11 +258,7 @@ power of `upsilonU1`. Its polynomial at infinity `gridHarmonic` is the joint har
 weights of this character and the parameters of the two nodes, not negated (flag `false`). Its
 finite datum is the point datum `New.Exchange.pointDatum` modulo `New.Data.triangleModulus`. -/
 def triangleLift : D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
-  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (D.gridChar ϑ (!z) (n + i))
-    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1))
-    (pointDatum (triangleModulus z ϑ).ResidueRing)
-    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
-    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
+  D.triangleDatumLift z ϑ i n (pointDatum (triangleModulus z ϑ).ResidueRing)
 
 /-- For each `i`, the linear isometric isomorphism from forms at `(0, 0)` to forms at `(i, 0)`,
 composed of `i` passages `New.formNegEquiv` to the opposite hermitian space. -/
@@ -438,29 +459,17 @@ lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift {P : Parameters} (D :
       simp [h_fixed, mul_comm _ (conj c), ← mul_assoc, conj_mul', hc]
     _ = ⟪v, π u x⟫ := (hv _).symm
 
-/-- For `i < D.m`, the first lift of row `i` is injective on `New.Data.triangleBase`. -/
-lemma eq_zero_of_triangleFirstLift_eq_zero {P : Parameters} (D : Data P) (z : Bool)
-    (ϑ : D.MFoldTwist) (i : ℕ) (hi : i < D.m) (y : D.triangleBase z)
-    (hy : D.triangleFirstLift z ϑ i y = 0) : y = 0 := by
-  -- The point datum `pointDatum` is sharp for a level that fixes the copy of `y`.
-  obtain ⟨C, -, h_rallis⟩ :=
-    rallis_inner_product_cosetTerm (S := D.gridSpace i z 0 0) (T := D.gridSpace i z 0 (0 + 1))
-      (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by omega)
-        (.inr rfl)).isEdge_jointHarmonic
-      (D.two_mul_card_gridIndex_zero_lt z)
-  have h_copy : D.triangleNegEquiv z i y = 0 :=
-    (h_rallis _ _ (D.isSharp_pointDatum z ϑ i) _ (D.hasLevel_triangleNegEquiv z ϑ i y)).1 hy
-  simpa using h_copy
-
 /-- The inner product formula for `a = triangleFirstLift z ϑ i`, which copies a form from the corner
 `(0, 0)` of the triangle `z` to `(i, 0)` and lifts it to `(i, 1)`. Here `i < D.m`, the number of
-lifts of the data `D`. There is a constant `C` such that for every twist `ϑ`, every form `y` at the
-corner fixed by the base level (`triangleBase`) and every form `x` at the corner, the series of the
-terms `C * triangleRallisTerm` converges to `triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is
-the order of the general linear group of the corner modulo `𝔪 = triangleModulus z ϑ`. -/
+lifts of the data `D`. There is a constant `C` such that for every twist `ϑ` and every form `y` at
+the corner fixed by the base level (`triangleBase`), the lift vanishes only if `y = 0`. For each
+form `x` at the corner, the series of the terms `C * triangleRallisTerm` converges to
+`triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is the order of the general linear group of
+the corner modulo `𝔪 = triangleModulus z ϑ`. -/
 lemma exists_hasSum_triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (i : ℕ)
     (hi : i < D.m) :
-    ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z) (x : D.TriangleForm z 0 0),
+    ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z),
+      (D.triangleFirstLift z ϑ i y = 0 → y = 0) ∧ ∀ x : D.TriangleForm z 0 0,
       HasSum (fun γ : D.TriangleCoset z ϑ ↦ C * D.triangleRallisTerm z ϑ i x y γ)
         (triangleGLCard z ϑ 0 * ⟪D.triangleFirstLift z ϑ i x, D.triangleFirstLift z ϑ i y⟫) := by
   -- Apply Rallis' inner product formula to the first edge of row `i` with the point datum
@@ -470,19 +479,26 @@ lemma exists_hasSum_triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) 
       (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by omega)
         (.inr rfl)).isEdge_jointHarmonic
       (D.two_mul_card_gridIndex_zero_lt z)
-  refine ⟨C, fun ϑ y x ↦ ?_⟩
-  let term (γ : D.TriangleCoset z ϑ) : ℂ :=
-    cosetTerm (card (D.GridIndex z 0 (0 + 1))) (D.gridChar ϑ (!z) (0 + i) (D.GridIndex z 0 (0 + 1)))
-      (triangleModulus z ϑ).places.conjClosureᶜ (D.triangleNegEquiv z i x)
-        (D.triangleNegEquiv z i y) γ
-  have h_sum : HasSum
-      (fun γ : D.TriangleCoset z ϑ ↦ C * (1 / card (D.GridIndex z 0 (0 + 1) × D.GridIndex z 0 0 →
-        (triangleModulus z ϑ).ResidueRing) / triangleGLCard z ϑ 0) * term γ)
-      ⟪D.triangleFirstLift z ϑ i x, D.triangleFirstLift z ϑ i y⟫ :=
-    (h_rallis _ _ (D.isSharp_pointDatum z ϑ i) _ (D.hasLevel_triangleNegEquiv z ϑ i y)).2 _
-  -- multiply by `triangleGLCard z ϑ 0`, which cancels against the mass of the datum
-  refine (h_sum.mul_left (triangleGLCard z ϑ 0 : ℂ)).congr_fun fun γ ↦ ?_
-  simp [term, cosetTerm, ← triangleNegEquiv_triangleRep, field, -Bool.cond_eq_ite]
+  refine ⟨C, fun ϑ y ↦ ?_⟩
+  obtain ⟨h_inj, h_series⟩ :=
+    h_rallis (D.gridChar ϑ (!z) (0 + i) (D.GridIndex z 0 0)) _ (D.isSharp_pointDatum z ϑ i) _
+      (D.hasLevel_triangleNegEquiv z ϑ i y)
+  refine ⟨fun hy ↦ ?_, fun x ↦ ?_⟩
+  · have h_copy : D.triangleNegEquiv z i y = 0 := h_inj hy
+    simpa using h_copy
+  · let term (γ : D.TriangleCoset z ϑ) : ℂ :=
+      cosetTerm (card (D.GridIndex z 0 (0 + 1)))
+        (D.gridChar ϑ (!z) (0 + i) (D.GridIndex z 0 (0 + 1)))
+        (triangleModulus z ϑ).places.conjClosureᶜ (D.triangleNegEquiv z i x)
+          (D.triangleNegEquiv z i y) γ
+    have h_sum : HasSum
+        (fun γ : D.TriangleCoset z ϑ ↦ C * (1 / card (D.GridIndex z 0 (0 + 1) × D.GridIndex z 0 0 →
+          (triangleModulus z ϑ).ResidueRing) / triangleGLCard z ϑ 0) * term γ)
+        ⟪D.triangleFirstLift z ϑ i x, D.triangleFirstLift z ϑ i y⟫ :=
+      h_series _
+    -- multiply by `triangleGLCard z ϑ 0`, which cancels against the mass of the datum
+    refine (h_sum.mul_left (triangleGLCard z ϑ 0 : ℂ)).congr_fun fun γ ↦ ?_
+    simp [term, cosetTerm, ← triangleNegEquiv_triangleRep, field, -Bool.cond_eq_ite]
 
 /-- Injectivity and inner product formula for `a = triangleFirstLift z ϑ i`, which copies a form
 from the corner `(0, 0)` of the triangle `z` to `(i, 0)` and lifts it to `(i, 1)`. Here `i < D.m`,
@@ -504,16 +520,12 @@ theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z :
       ∀ x : D.TriangleForm z 0 0,
         HasSum (fun γ : D.TriangleCoset z ϑ ↦ C * D.triangleRallisTerm z ϑ i x y γ)
           (triangleGLCard z ϑ 0 * ⟪D.triangleFirstLift z ϑ i x, D.triangleFirstLift z ϑ i y⟫) := by
-  obtain ⟨C, h_sum⟩ := D.exists_hasSum_triangleRallisTerm z i hi
-  refine ⟨C, fun ϑ y ↦ ⟨fun v hv ↦ ⟨?_, fun hv_zero ↦ ?_⟩, h_sum ϑ y⟩⟩
+  obtain ⟨C, h_rallis⟩ := D.exists_hasSum_triangleRallisTerm z i hi
+  refine ⟨C, fun ϑ y ↦ ⟨fun v hv ↦ ⟨?_, fun hv_zero ↦ ?_⟩, (h_rallis ϑ y).2⟩⟩
   · exact D.mem_triangleBase_of_inner_eq_inner_triangleFirstLift z ϑ i hi y hv
   · -- if `v = 0` then the lift of `y` has norm zero
-    apply D.eq_zero_of_triangleFirstLift_eq_zero z ϑ i hi y
+    apply (h_rallis ϑ y).1
     rw [← inner_self_eq_zero (𝕜 := ℂ), ← hv, hv_zero, inner_zero_left]
-
--- The index type of the node `(i, n + 1)` unfolds to a sum type, and `kernelPair l s false` to
--- `typeKernel l s`; rewriting below has to see through both.
-attribute [local implicit_reducible] Data.GridIndex BlockIndex kernelPair
 
 omit [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N'] [DecidableEq N'] in
 /-- Every polynomial `P` is the signed transpose `flipPoly s t` of the polynomial obtained from some
@@ -531,7 +543,7 @@ lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
     have h_var : flipPoly s t (.map conj (flipPoly t s (.map conj (.X v)))) = .X v := by
       -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
       simp [flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul, ← Units.val_mul,
-        mul_comm (t _)]
+        mul_comm (t _), MvPolynomial.aeval_X]
     simp only [map_mul, hp, h_var]
 
 /-! ### Left and reversed pairs, descents and ascents -/
@@ -552,10 +564,6 @@ abbrev leftPairChar (M : Type) [Fintype M] : AutChar D.E :=
 /-- Polynomial data at infinity for an edge from a node in column `n` to a node in column `n'`. -/
 abbrev EdgePoly (n' : ℕ) : Type :=
   MvPolynomial (NumberField.InfinitePlace D.E × D.GridIndex z 0 n' × D.GridIndex z 0 n) ℂ
-
-/-- Finite data for an edge from a node in column `n` to a node in column `n'`. -/
-abbrev EdgeDatum (n' : ℕ) : Type :=
-  Matrix (D.GridIndex z 0 n') (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing → ℂ
 
 /-- The polynomial `Φ` makes an edge (`IsEdgeFamily`) along the left pair, from the node
 `(i + 1, n)` to the node `(i, n + 1)`, with the characters `leftPairChar` of row `i`. -/
@@ -585,15 +593,6 @@ abbrev triangleReversedLift (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatum z ϑ
   modTransposedLift (D.gridSpace i z 0 (n + 1)) (D.gridSpace (i + 1) z 0 n) (D.leftPairChar z ϑ i) Φ
     Ψ
     (typeKernel (D.gridParam z (i + 1) 0 n) (D.gridSigns z (i + 1) 0 n))
-    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
-
-/-- The theta lift from the node `(i, n)` to the node `(i, n + 1)` with an arbitrary finite datum
-`Ψ`; `triangleLift` is the case of the point datum `pointDatum`. -/
-abbrev triangleDatumLift (Ψ : D.EdgeDatum z ϑ n (n + 1)) :
-    D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
-  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (gridChar ϑ (!z) (n + i))
-    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) Ψ
-    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
     (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
 
 lemma triangleLift_eq_triangleDatumLift :
@@ -640,14 +639,14 @@ lemma exists_isLeftPair (h_lt : i + n < D.m) :
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
     (fun _ ↦ inferInstance) ?_⟩
   rw [zero_add]
-  exact (D.paramsCorrespond_leftPair z h_lt).1
+  exact D.paramsCorrespond_neg_gridParam_insert_first h_lt
 
 lemma exists_isReversedPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z (n + 1) n, D.IsReversedPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
     (fun _ ↦ inferInstance) ?_⟩
   rw [zero_add]
-  exact (D.paramsCorrespond_leftPair z h_lt).2
+  exact (D.paramsCorrespond_neg_gridParam_insert_first h_lt).symm
 
 end Data
 

@@ -1,16 +1,19 @@
-import Lib.PadicHodge.Kisin.Charts
+module
+
+import Mathlib.Algebra.Module.Torsion.PrimaryComponent
+import Mathlib.RingTheory.PiTensorProduct
+public import Lib.PadicHodge.Kisin.Charts
 
 /-!
 # The ring S_B of a chart and extension of S-linear maps of A_inf to B^+
 
 This file works in B^+ = `BPlus` = A_max[1/p], where A_max = `Amax` has image `amaxImage` in B^+.
 It defines the ring S_B of a chart, the elements of B^+ whose multiplication commutes with all
-`S`-linear maps of B^+ that keep `amaxImage`. It shows that S_B is the closure of `S[E/p]` with `p`
-inverted, and that every `S`-linear map of A_inf extends to an S_B-linear map of B^+ that keeps
-`amaxImage`. Most identities for the extensions are checked on A_inf by a density principle: an
-additive map of B^+ that keeps `amaxImage` and kills A_inf is zero
-(`New.Lift.Chart.eq_zero_of_map_ainfToBPlus_eq_zero`). The file ends with results on divisibility
-by `z` in B^+.
+`S`-linear maps of B^+ that keep `amaxImage`. It shows that every `S`-linear map of A_inf extends
+to an S_B-linear map of B^+ that keeps `amaxImage`. Most identities for the extensions are checked
+on A_inf by a density principle: an additive map of B^+ that keeps `amaxImage` and kills A_inf is
+zero (`New.Lift.Chart.eq_zero_of_map_ainfToBPlus_eq_zero`). The file ends with results on
+divisibility by `z` in B^+.
 
 ## Main definitions and results
 
@@ -31,6 +34,8 @@ Notions from other files:
 
 Known; see `Lib.PadicHodge.Kisin.PeriodMatrixFrame` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -84,8 +89,7 @@ lemma theta_z_ne_zero : theta c.z ≠ 0 :=
   ne_zero_of_dvd_ne_zero (out : (p : OC) ≠ 0) c.theta_z_dvd_p
 
 /-- The ring S_B of the chart: the elements of `BPlus` whose multiplication commutes with every
-`c.S`-linear map of `BPlus` that keeps `amaxImage`, the image of A_max. By
-`adjoinEDivPClosure_eq_bicommutant` this is the closure of `S[E/p]` in `BPlus` with `p` inverted. -/
+`c.S`-linear map of `BPlus` that keeps `amaxImage`, the image of A_max. -/
 def bicommutant : Subalgebra c.S BPlus :=
   Subalgebra.comap (lmul c.S BPlus)
     (Subalgebra.centralizer c.S {G : Module.End c.S BPlus | ∀ y ∈ amaxImage, G y ∈ amaxImage})
@@ -101,6 +105,75 @@ lemma mem_bicommutant_iff {y : BPlus} :
 lemma ainfToBPlus_mem_bicommutant {c : Chart} (s : c.S) : ainfToBPlus s ∈ c.bicommutant :=
   c.bicommutant.algebraMap_mem' s
 
+/-- A `c.S`-linear endomorphism `f` of `Ainf` preserves divisibility by `p ^ n` in `Amax`, since
+it preserves the ideal `(p, E) ^ n = (p, ξ) ^ n`. -/
+private lemma p_pow_dvd_map_of_dvd (f : Ainf →ₗ[c.S] Ainf) {n : ℕ} {a : Ainf}
+    (ha : (p : Amax) ^ n ∣ algebraMap Ainf Amax a) :
+    (p : Amax) ^ n ∣ algebraMap Ainf Amax (f a) := by
+  have h_mem_pow : a ∈ span {↑p, xi} ^ n → f a ∈ span {↑p, xi} ^ n := by
+    simpa [span_singleton_eq_span_singleton.mpr c.associated_E_xi, span_insert, Ideal.map_pow,
+      Ideal.map_sup, map_span] using (span {↑p, c.E} ^ n).smul_top_le_comap_smul_top f (x := a)
+  exact p_pow_dvd_of_mem_pow (h_mem_pow (mem_span_pow_of_p_pow_dvd ha))
+
+/-- Every `y ∈ Amax` is congruent modulo `p` to some `x ∈ Amax` for which `(x, z)` lies in the
+`p`-saturation of the graph of `f` (meaning `p ^ d * (x, z) = (a, f a)` for some `d` and
+`a ∈ Ainf`). -/
+private lemma exists_graph_approx_mod_p (f : Ainf →ₗ[c.S] Ainf) (y : Amax) :
+    ∃ x : Amax, (∃ (z : Amax) (d : ℕ) (a : Ainf), algebraMap Ainf Amax a = p ^ d * x ∧
+      algebraMap Ainf Amax (f a) = p ^ d * z) ∧ (p : Amax) ∣ x - y := by
+  obtain ⟨d, a, w, hw⟩ : ∃ (d : ℕ) (a : Ainf) (w : Amax),
+      algebraMap Ainf Amax a = p ^ d * (y - p ^ 1 * w) :=
+    y.exists_algebraMap_eq_p_pow_mul_sub 1
+  obtain ⟨z, hz⟩ : (p : Amax) ^ d ∣ algebraMap Ainf Amax (f a) :=
+    c.p_pow_dvd_map_of_dvd f ⟨y - p ^ 1 * w, hw⟩
+  exact ⟨y - p ^ 1 * w, ⟨z, d, a, hw, hz⟩, ⟨-w, by ring⟩⟩
+
+/-- `p`-adic continuity on the `p`-saturation of the graph of `f`: if
+`p ^ d * (x, z) = (a, f a)` and `p ^ n ∣ x`, then `p ^ n ∣ z`. -/
+private lemma p_pow_dvd_of_graph_p_pow_dvd (f : Ainf →ₗ[c.S] Ainf) {n d : ℕ} {x z : Amax}
+    {a : Ainf} (hx : algebraMap Ainf Amax a = p ^ d * x)
+    (hz : algebraMap Ainf Amax (f a) = p ^ d * z) (h_dvd_x : (p : Amax) ^ n ∣ x) :
+    (p : Amax) ^ n ∣ z := by
+  have h_dvd_a : (p : Amax) ^ (d + n) ∣ algebraMap Ainf Amax a := by
+    rw [hx, pow_add]
+    exact mul_dvd_mul_left _ h_dvd_x
+  have h_dvd_fa : (p : Amax) ^ d * p ^ n ∣ p ^ d * z := by
+    rw [← pow_add, ← hz]
+    exact c.p_pow_dvd_map_of_dvd f h_dvd_a
+  exact (mul_dvd_mul_iff_left (pow_ne_zero d (NeZero.ne (p : Amax)))).mp h_dvd_fa
+
+/-- Every `c.S`-linear endomorphism `f` of `Ainf` extends to a `c.S`-linear endomorphism `G₀` of
+`Amax` agreeing with `f` on `Ainf`, constructed by `p`-adic continuity on the `p`-saturation of
+the graph of `f`. -/
+private lemma exists_extendToAmax (f : Ainf →ₗ[c.S] Ainf) :
+    ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ a : Ainf,
+      G₀ (algebraMap Ainf Amax a) = algebraMap Ainf Amax (f a) := by
+  let i : Ainf →ₗ[c.S] Amax := (toAlgHom c.S Ainf Amax).toLinearMap
+  -- Form the `p`-saturation of the graph of `f`; by `exists_adic_extension` the second projection
+  -- factors through the first, using density modulo `p` and `p`-adic continuity.
+  let saturation : Submodule c.S (Amax × Amax) :=
+    (primaryComponent _ (span {↑p})).comap (i.prod (i ∘ₗ f)).range.mkQ
+  have h_mem (x z : Amax) : (x, z) ∈ saturation ↔ ∃ (d : ℕ) (a : Ainf),
+      algebraMap Ainf Amax a = p ^ d * x ∧ algebraMap Ainf Amax (f a) = p ^ d * z := by
+    simp [saturation, i, primaryComponent_mem, ← Submodule.Quotient.mk_smul,
+      smul_def (A := Amax), span_singleton_pow]
+  have h_smul_top (n : ℕ) (y : Amax) :
+      y ∈ (span {(p : c.S)} ^ n • ⊤ : Submodule c.S Amax) ↔ (p : Amax) ^ n ∣ y := by
+    simp [span_singleton_pow, map_span, mem_span_singleton]
+  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ q : saturation, G₀ q.val.1 = q.val.2 := by
+    refine exists_adic_extension (span {↑p}) (LinearMap.fst c.S Amax Amax ∘ₗ saturation.subtype)
+      (LinearMap.snd c.S Amax Amax ∘ₗ saturation.subtype) ?_ fun n q hq ↦ ?_
+    · rintro ⟨y⟩
+      obtain ⟨x, ⟨z, d, a, ha, hz⟩, hxy⟩ := c.exists_graph_approx_mod_p f y
+      refine ⟨⟨(x, z), (h_mem x z).mpr ⟨d, a, ha, hz⟩⟩, (Submodule.Quotient.eq _).mpr ?_⟩
+      simpa using (h_smul_top 1 (x - y)).mpr (by simpa using hxy)
+    · obtain ⟨d, a, ha, hz⟩ := (h_mem q.val.1 q.val.2).mp q.prop
+      have h_dvd_x : (p : Amax) ^ n ∣ q.val.1 :=
+        (pow_dvd_pow _ (Nat.le_add_right n n)).trans ((h_smul_top (n + n) _).mp hq)
+      exact (h_smul_top n _).mpr (c.p_pow_dvd_of_graph_p_pow_dvd f ha hz h_dvd_x)
+  exact ⟨G₀, fun a ↦ hG₀ ⟨(algebraMap Ainf Amax a, algebraMap Ainf Amax (f a)),
+    (h_mem _ _).mpr ⟨0, a, by simp, by simp⟩⟩⟩
+
 /-- Every `c.S`-linear map `f` from A_inf to itself extends along `ainfToBPlus` to a `c.S`-linear
 map from B^+ to itself that keeps `amaxImage`, the image of A_max in B^+. Here `c.S` is the subring
 of A_inf that is the image of the chart's map Λ⟦X⟧ → A_inf, and `BPlus` is B^+ = A_max[1/p], with
@@ -108,70 +181,13 @@ A_max the period ring `Amax`. -/
 lemma exists_extendToBPlus (f : Ainf →ₗ[c.S] Ainf) :
     ∃ G : BPlus →ₗ[c.S] BPlus,
       (∀ a : Ainf, G (ainfToBPlus a) = ainfToBPlus (f a)) ∧ ∀ y ∈ amaxImage, G y ∈ amaxImage := by
-  -- Extend `f` first to the `x` in `Amax` with `p ^ d * x` in `Ainf`, then to `Amax` by
-  -- `p`-adic continuity, then to `BPlus` by inverting `p`.
-  let i : Ainf →ₗ[c.S] Amax := (toAlgHom c.S Ainf Amax).toLinearMap
-  -- `f` keeps `(p, E) ^ n = (p, ξ) ^ n`, hence divisibility by `p ^ n` in `Amax`.
-  have h_dvd_f_of_dvd {n : ℕ} {a : Ainf} (ha : (p : Amax) ^ n ∣ algebraMap Ainf Amax a) :
-      (p : Amax) ^ n ∣ algebraMap Ainf Amax (f a) := by
-    have h_mem_pow : a ∈ span {↑p, xi} ^ n → f a ∈ span {↑p, xi} ^ n := by
-      simpa [span_singleton_eq_span_singleton.mpr c.associated_E_xi, span_insert, Ideal.map_pow,
-        Ideal.map_sup, map_span] using (span {↑p, c.E} ^ n).smul_top_le_comap_smul_top f (x := a)
-    exact p_pow_dvd_of_mem_pow (h_mem_pow (mem_span_pow_of_p_pow_dvd ha))
-  -- The pairs `(x, z)` with `p ^ d * (x, z) = (a, f a)`: the `x` fill `Amax` modulo `p`, and
-  -- `x ↦ z` is `p`-adically continuous.
-  have h_dense (y : Amax) : ∃ x : Amax,
-      (∃ (z : Amax) (d : ℕ) (a : Ainf), algebraMap Ainf Amax a = p ^ d * x ∧
-        algebraMap Ainf Amax (f a) = p ^ d * z) ∧ (p : Amax) ∣ x - y := by
-    obtain ⟨d, a, w, hw⟩ : ∃ (d : ℕ) (a : Ainf) (w : Amax),
-        algebraMap Ainf Amax a = p ^ d * (y - p ^ 1 * w) :=
-      y.exists_algebraMap_eq_p_pow_mul_sub 1
-    obtain ⟨z, hz⟩ : (p : Amax) ^ d ∣ algebraMap Ainf Amax (f a) :=
-      h_dvd_f_of_dvd ⟨y - p ^ 1 * w, hw⟩
-    exact ⟨y - p ^ 1 * w, ⟨z, d, a, hw, hz⟩, ⟨-w, by ring⟩⟩
-  have h_cont (n : ℕ) (x z : Amax) (d : ℕ) (a : Ainf) (hx : algebraMap Ainf Amax a = p ^ d * x)
-      (hz : algebraMap Ainf Amax (f a) = p ^ d * z) :
-      (p : Amax) ^ (n + n) ∣ x → (p : Amax) ^ n ∣ z := by
-    -- Already `p ^ n ∣ x` is enough: then `p ^ (d + n)` divides `a`, hence also `f a = p ^ d * z`,
-    -- so `p ^ n` divides `z`.
-    intro h_dvd_x
-    have h_dvd_a : (p : Amax) ^ (d + n) ∣ algebraMap Ainf Amax a := by
-      rw [hx, pow_add]
-      exact mul_dvd_mul_left _ ((pow_dvd_pow _ (Nat.le_add_right n n)).trans h_dvd_x)
-    have h_dvd_fa : (p : Amax) ^ d * p ^ n ∣ p ^ d * z := by
-      rw [← pow_add, ← hz]
-      exact h_dvd_f_of_dvd h_dvd_a
-    exact (mul_dvd_mul_iff_left (pow_ne_zero d (NeZero.ne (p : Amax)))).mp h_dvd_fa
-  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ (x z : Amax) (d : ℕ) (a : Ainf),
-      algebraMap Ainf Amax a = p ^ d * x → algebraMap Ainf Amax (f a) = p ^ d * z → G₀ x = z := by
-    -- These pairs form the `p`-saturation of the graph of `f`. By `exists_adic_extension` the
-    -- second projection factors through the first, by `h_dense` and `h_cont`.
-    let saturation : Submodule c.S (Amax × Amax) :=
-      (primaryComponent _ (span {↑p})).comap (i.prod (i ∘ₗ f)).range.mkQ
-    have h_mem (x z : Amax) : (x, z) ∈ saturation ↔ ∃ (d : ℕ) (a : Ainf),
-        algebraMap Ainf Amax a = p ^ d * x ∧ algebraMap Ainf Amax (f a) = p ^ d * z := by
-      simp [saturation, i, primaryComponent_mem, ← Submodule.Quotient.mk_smul,
-        smul_def (A := Amax), span_singleton_pow]
-    have h_smul_top (n : ℕ) (y : Amax) :
-        y ∈ (span {(p : c.S)} ^ n • ⊤ : Submodule c.S Amax) ↔ (p : Amax) ^ n ∣ y := by
-      simp [span_singleton_pow, map_span, mem_span_singleton]
-    obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ q : saturation, G₀ q.val.1 = q.val.2 := by
-      refine exists_adic_extension (span {↑p}) (LinearMap.fst c.S Amax Amax ∘ₗ saturation.subtype)
-        (LinearMap.snd c.S Amax Amax ∘ₗ saturation.subtype) ?_ fun n q hq ↦ ?_
-      · rintro ⟨y⟩
-        obtain ⟨x, ⟨z, d, a, ha, hz⟩, hxy⟩ := h_dense y
-        refine ⟨⟨(x, z), (h_mem x z).mpr ⟨d, a, ha, hz⟩⟩, (Submodule.Quotient.eq _).mpr ?_⟩
-        simpa using (h_smul_top 1 (x - y)).mpr (by simpa using hxy)
-      · obtain ⟨d, a, ha, hz⟩ := (h_mem q.val.1 q.val.2).mp q.prop
-        exact (h_smul_top n _).mpr (h_cont n _ _ d a ha hz ((h_smul_top (n + n) _).mp hq))
-    exact ⟨G₀, fun x z d a ha hz ↦ hG₀ ⟨(x, z), (h_mem x z).mpr ⟨d, a, ha, hz⟩⟩⟩
+  -- Extend `f` to `G₀ : Amax →ₗ[c.S] Amax` by `p`-adic continuity, then invert `p` to `BPlus`.
+  obtain ⟨G₀, hG₀_ainf⟩ := c.exists_extendToAmax f
   let j : Amax →ₗ[c.S] BPlus := (toAlgHom c.S Amax BPlus).toLinearMap
   have h_away : IsLocalization.Away (algebraMap c.S Amax p) BPlus := by
     simpa using (inferInstance : IsLocalization.Away (p : Amax) BPlus)
   -- `hG x`: the extension sends `j x` to `j (G₀ x)`.
   have hG := IsLocalizedModule.map_apply (.powers ↑p) j j G₀
-  have hG₀_ainf (a : Ainf) : G₀ (algebraMap Ainf Amax a) = algebraMap Ainf Amax (f a) :=
-    hG₀ _ _ 0 a (by simp) (by simp)
   refine ⟨IsLocalizedModule.map (.powers ↑p) j j G₀, fun a ↦ ?_, ?_⟩
   · -- On `Ainf` the extension is `G₀`, which is `f` there.
     exact (hG _).trans (congrArg j (hG₀_ainf a))
@@ -233,28 +249,20 @@ A_inf, then `m • c.extendToBPlus f y` lies in S_B = `c.bicommutant` for every 
 lemma smul_extendToBPlus_mem_bicommutant {m : FrobGal} {y : BPlus} {f : Ainf →ₗ[c.S] Ainf}
     (hf : ∀ a : Ainf, m • f a ∈ c.S) :
     m • c.extendToBPlus f y ∈ c.bicommutant := by
-  -- To show: multiplication by `t = m • c.extendToBPlus f y` commutes with every `c.S`-linear `G`
-  -- keeping `amaxImage`.
-  rw [mem_bicommutant_iff]
-  intro G hG x
-  -- On `w` in `amaxImage`: by density in `y`, since for `y` in `Ainf` the scalar lies in `c.S`.
-  have h_on_amaxImage (w : BPlus) (hw : w ∈ amaxImage) :
-      G (m • c.extendToBPlus f y * w) - m • c.extendToBPlus f y * G w = 0 := by
-    let H : BPlus →+ BPlus :=
-      (G * .mulRight c.S w - .mulRight c.S (G w)).toAddMonoidHom.comp (m • c.extendToBPlus f)
-    have hH_amax : ∀ y ∈ amaxImage, H y ∈ amaxImage := by
-      aesop (add simp [extendToBPlus_mem_amaxImage, smul_mem_amaxImage])
-    have hH_ainf (a : Ainf) : H (ainfToBPlus a) = 0 := by
-      simpa [H, extendToBPlus_ainfToBPlus, sub_eq_zero, smul_def] using
-        G.map_smul (⟨m • f a, hf a⟩ : c.S) w
-    exact eq_zero_of_map_ainfToBPlus_eq_zero H hH_amax hH_ainf
-  -- Every `x` has a multiple `p ^ n * x` in `amaxImage`; cancel `p ^ n`.
-  obtain ⟨n, b, hb⟩ : ∃ (n : ℕ) (b : Amax), (p : BPlus) ^ n * x = algebraMap Amax BPlus b :=
-    x.exists_p_pow_mul_eq_amax
-  have h_pow : G (m • c.extendToBPlus f y * (p ^ n * x)) -
-      m • c.extendToBPlus f y * G (p ^ n * x) = 0 :=
-    h_on_amaxImage (p ^ n * x) ⟨b, hb.symm⟩
-  rw [sub_eq_zero, mul_left_comm, map_p_pow_mul, map_p_pow_mul, mul_left_comm] at h_pow
+  -- Show multiplication by `m • c.extendToBPlus f y` commutes with `G` on `p ^ n * x ∈ amaxImage`,
+  -- then cancel `p ^ n`.
+  refine c.mem_bicommutant_iff.2 fun G hG x => ?_
+  obtain ⟨n, b, hb⟩ := x.exists_p_pow_mul_eq_amax
+  let w : BPlus := (p : BPlus) ^ n * x
+  have hw : w ∈ amaxImage := ⟨b, hb.symm⟩
+  let H : BPlus →+ BPlus :=
+    (G * .mulRight c.S w - .mulRight c.S (G w)).toAddMonoidHom.comp (m • c.extendToBPlus f)
+  have h_pow : G (m • c.extendToBPlus f y * w) = m • c.extendToBPlus f y * G w :=
+    sub_eq_zero.1 <| eq_zero_of_map_ainfToBPlus_eq_zero H
+      (by aesop (add simp [extendToBPlus_mem_amaxImage, smul_mem_amaxImage])) fun a => by
+        simpa [H, extendToBPlus_ainfToBPlus, sub_eq_zero, smul_def] using
+          G.map_smul (⟨m • f a, hf a⟩ : c.S) w
+  simp only [w, mul_left_comm _ ((p : BPlus) ^ n), map_p_pow_mul] at h_pow
   exact mul_left_cancel₀ (pow_ne_zero n isUnit_p.ne_zero) h_pow
 
 /-- For each index `i`, take the coordinate `c.adicBasis.coord i : A_inf → c.S` of the chosen
@@ -279,12 +287,15 @@ lemma mem_bicommutant_of_mul {u v : BPlus} (hv : v ∈ c.bicommutant) (hv_ne : v
   apply mul_left_cancel₀ hv_ne
   rw [← h_v, ← mul_assoc, h_vu, mul_assoc]
 
+/-- A unit of `BPlus` in the bicommutant has its inverse there as well. -/
+private lemma exists_bicommutant_mul_eq_one {v : BPlus} (hv : v ∈ c.bicommutant)
+    (h_unit : IsUnit v) : ∃ u ∈ c.bicommutant, u * v = 1 :=
+  ⟨↑h_unit.unit⁻¹, c.mem_bicommutant_of_mul hv h_unit.ne_zero
+    (h_unit.mul_val_inv.symm ▸ one_mem _), h_unit.val_inv_mul⟩
+
 /-- The inverse of `p` in B^+ lies in S_B = `c.bicommutant`. -/
-lemma exists_bicommutant_mul_p_eq_one : ∃ u ∈ c.bicommutant, u * p = 1 := by
-  -- `p` and the product `p * p⁻¹ = 1` lie in `c.bicommutant`.
-  refine ⟨↑isUnit_p.unit⁻¹, c.mem_bicommutant_of_mul (natCast_mem c.bicommutant p)
-    isUnit_p.ne_zero ?_, isUnit_p.val_inv_mul⟩
-  simp [one_mem]
+lemma exists_bicommutant_mul_p_eq_one : ∃ u ∈ c.bicommutant, u * p = 1 :=
+  c.exists_bicommutant_mul_eq_one (natCast_mem c.bicommutant p) isUnit_p
 
 /-! ### Coordinates, Frobenius and decompositions on S_B -/
 
@@ -304,105 +315,6 @@ lemma extendedCoord_oneIndex_eq_self {y : BPlus} (hy : y ∈ c.bicommutant) :
         simpa using c.extendToBPlus_mul (Algebra.linearMap c.S Ainf ∘ₗ
           c.adicBasis.coord c.oneIndex) hy 1
     _ = y := by rw [h_ext_one, mul_one]
-
-/-- The subring `S[E/p]` of `BPlus`: the `c.S`-algebra generated by `E / p`. It lies in
-S_B = `c.bicommutant` (`adjoinEDivP_le_bicommutant`). -/
-def adjoinEDivP : Subalgebra c.S BPlus :=
-  Algebra.adjoin c.S {x : BPlus | (p : BPlus) * x = ainfToBPlus c.E}
-
-theorem adjoinEDivP_le_bicommutant : c.adjoinEDivP ≤ c.bicommutant := by
-  refine Algebra.adjoin_le fun x (hx : (p : BPlus) * x = ainfToBPlus c.E) ↦ ?_
-  refine c.mem_bicommutant_of_mul (natCast_mem c.bicommutant p) BPlus.isUnit_p.ne_zero ?_
-  rw [hx]
-  exact ainfToBPlus_mem_bicommutant c.E
-
-/-- The closure of `S[E/p]` in `BPlus` for the topology whose neighbourhoods of `0` are the
-`p ^ n * amaxImage`, with `p` inverted: `y` lies in it when, for some `m` and every `n`,
-`p ^ m * y` is an element of `S[E/p]` plus `p ^ n` times an element of `amaxImage`. It equals
-S_B = `c.bicommutant` (`adjoinEDivPClosure_eq_bicommutant`). -/
-def adjoinEDivPClosure : Set BPlus :=
-  {y : BPlus | ∃ m : ℕ, ∀ n : ℕ, ∃ s ∈ c.adjoinEDivP, ∃ w ∈ amaxImage,
-    (p : BPlus) ^ m * y = s + (p : BPlus) ^ n * w}
-
-/-- For a chart `c` with ring `c.S` and element `E` (ξ times a unit in A_inf),
-`c.extendedCoord c.oneIndex : B^+ → B^+` is the extension to B^+ of the coordinate of A_inf over
-`c.S` that is the identity on `c.S`. It sends the image in B^+ of any polynomial over `Ainf`
-evaluated at `Amax.xiDivP = ξ / p` into `S[E/p]` (`c.adjoinEDivP`), the subring of B^+ generated
-over `c.S` by `E / p`. -/
-theorem extendedCoord_oneIndex_aeval_mem_adjoinEDivP (P : Polynomial Ainf) :
-    c.extendedCoord c.oneIndex (algebraMap Amax BPlus (Polynomial.aeval Amax.xiDivP P)) ∈
-      c.adjoinEDivP := by
-  -- As `E * u = ξ` for a unit `u`, the element `Amax.xiDivP` is `x * u` with `x = E / p` in
-  -- `S[E/p]`; so a monomial `a * Amax.xiDivP ^ n` is `x ^ n` times an element of `Ainf`, and the
-  -- coordinate is `S[E/p]`-linear.
-  obtain ⟨u, hu⟩ : ∃ u : Ainfˣ, c.E.val * u = xi := c.associated_E_xi
-  have h_E : (c.E : Ainf) = xi * ↑u⁻¹ := by simp [← hu]
-  have h_pX : (p : BPlus) * algebraMap Amax BPlus Amax.xiDivP = ainfToBPlus xi := by
-    rw [← map_natCast (algebraMap Amax BPlus) p, ← map_mul, Period.p_mul_X]
-    exact (IsScalarTower.algebraMap_apply Ainf Amax BPlus xi).symm
-  obtain ⟨x, hx_mem, hX⟩ : ∃ x ∈ c.adjoinEDivP,
-      algebraMap Amax BPlus Amax.xiDivP = x * ainfToBPlus ↑u := by
-    refine ⟨algebraMap Amax BPlus Amax.xiDivP * ainfToBPlus ↑u⁻¹, Algebra.subset_adjoin ?_, ?_⟩
-    · show (p : BPlus) * (algebraMap Amax BPlus Amax.xiDivP * ainfToBPlus ↑u⁻¹) = ainfToBPlus c.E
-      rw [← mul_assoc, h_pX, ← map_mul, ← h_E]
-    · simp [mul_assoc, ← map_mul]
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ => simpa using add_mem hP hQ
-  | monomial n a =>
-    have h_monomial : algebraMap Amax BPlus (Polynomial.aeval Amax.xiDivP (Polynomial.monomial n a))
-      =
-        x ^ n * ainfToBPlus (↑u ^ n * a) := by
-      rw [Polynomial.aeval_monomial, map_mul (algebraMap Amax BPlus), map_pow, hX,
-        ← IsScalarTower.algebraMap_apply Ainf Amax BPlus a, map_mul ainfToBPlus, map_pow]
-      ring
-    have hx_pow : x ^ n ∈ c.bicommutant := pow_mem (c.adjoinEDivP_le_bicommutant hx_mem) n
-    rw [h_monomial, c.extendToBPlus_mul _ hx_pow, c.extendToBPlus_ainfToBPlus, LinearMap.comp_apply]
-    -- The value of the coordinate lies in `S`.
-    generalize c.adicBasis.coord c.oneIndex (↑u ^ n * a) = s
-    exact mul_mem (pow_mem hx_mem n) (c.adjoinEDivP.algebraMap_mem s)
-
-/-- The closure of `S[E/p]` in `BPlus` = A_max[1/p], for the topology with neighbourhoods of `0` the
-`p ^ n * amaxImage`, with `p` inverted, equals `bicommutant`. Here `c.S` is the image in A_inf of
-the chart's map Λ⟦X⟧ → A_inf, E ∈ S is the image of X^e A + p (e = `c.e`, A = `c.unitSeries`), and
-`bicommutant` is the set of elements of `BPlus` whose multiplication commutes with every
-`c.S`-linear self-map of `BPlus` that keeps `amaxImage`, the image of A_max. -/
-theorem adjoinEDivPClosure_eq_bicommutant : c.adjoinEDivPClosure = c.bicommutant := by
-  -- The coordinate of `1` fixes `S[E/p]` and `bicommutant` and keeps `amaxImage`. One way, it
-  -- moves `p ^ m * y` by elements of `p ^ n * amaxImage` for every `n`, so not at all; the
-  -- other way, it sends polynomial approximations in `Amax` into `S[E/p]`.
-  have hp_pow (m : ℕ) : (p : BPlus) ^ m ∈ c.bicommutant := pow_mem (natCast_mem c.bicommutant p) m
-  ext y
-  simp only [adjoinEDivPClosure, Set.mem_ofPred_eq, SetLike.mem_coe]
-  constructor
-  · rintro ⟨m, h_approx⟩
-    have h_zero : c.extendedCoord c.oneIndex (p ^ m * y) - p ^ m * y = 0 := by
-      refine eq_zero_of_p_pow_amaxImage fun n ↦ ?_
-      obtain ⟨s, hs, w, hw, h_eq⟩ := h_approx n
-      refine ⟨c.extendedCoord c.oneIndex w - w,
-        sub_mem (c.extendToBPlus_mem_amaxImage _ w hw) hw, ?_⟩
-      rw [h_eq, map_add, c.extendedCoord_oneIndex_eq_self (c.adjoinEDivP_le_bicommutant hs),
-        c.extendToBPlus_mul _ (hp_pow n)]
-      ring
-    refine c.mem_bicommutant_of_mul (hp_pow m) (BPlus.isUnit_p.pow m).ne_zero ?_
-    rw [← sub_eq_zero.mp h_zero]
-    exact c.extendedCoord_mem_bicommutant c.oneIndex (p ^ m * y)
-  · intro hy
-    obtain ⟨m, b, hb⟩ : ∃ (m : ℕ) (b : Amax), (p : BPlus) ^ m * y = algebraMap Amax BPlus b :=
-      y.exists_p_pow_mul_eq_amax
-    refine ⟨m, fun n ↦ ?_⟩
-    obtain ⟨P, w, hw⟩ : ∃ P : Polynomial Ainf,
-      (p : Amax) ^ n ∣ b - Polynomial.aeval Amax.xiDivP P :=
-      b.exists_p_pow_dvd_sub_aeval n
-    have h_split : (p : BPlus) ^ m * y =
-        algebraMap Amax BPlus (Polynomial.aeval Amax.xiDivP P) + p ^ n * algebraMap Amax BPlus
-          w := by
-      rw [hb, eq_add_of_sub_eq' hw, map_add, map_mul, map_pow, map_natCast]
-    refine ⟨c.extendedCoord c.oneIndex (algebraMap Amax BPlus (Polynomial.aeval Amax.xiDivP P)),
-      c.extendedCoord_oneIndex_aeval_mem_adjoinEDivP P,
-      c.extendedCoord c.oneIndex (algebraMap Amax BPlus w),
-      c.extendToBPlus_mem_amaxImage _ (algebraMap Amax BPlus w) ⟨w, rfl⟩, ?_⟩
-    rw [← c.extendedCoord_oneIndex_eq_self (mul_mem (hp_pow m) hy), h_split, map_add,
-      c.extendToBPlus_mul _ (hp_pow n)]
 
 /-- For `y` in B^+ and `m : ℕ`, for all large enough finite sets `F` of indices,
 `y - ∑ i ∈ F, b i • c.extendedCoord i y` is `p ^ m` times an element of `amaxImage`, the image of
@@ -458,12 +370,9 @@ lemma exists_bicommutant_mul_phi_E_eq_one : ∃ u ∈ c.bicommutant, u * ainfToB
     associated_p_frobEnd_xi.trans ((c.associated_E_xi.map frobEnd).map (algebraMap Ainf Amax)).symm
   have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) := by
     -- `ainfToBPlus` is the composite of the maps `Ainf → Amax → BPlus`.
-    show IsUnit (algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd c.E.val)))
+    change IsUnit (algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd c.E.val)))
     exact (h_assoc.map (algebraMap Amax BPlus)).isUnit (by rw [map_natCast]; exact isUnit_p)
-  -- The inverse lies in `c.bicommutant`, as `φ E` and the product `1` do.
-  refine ⟨↑h_unit.unit⁻¹, c.mem_bicommutant_of_mul (ainfToBPlus_mem_bicommutant (c.φ c.E))
-    h_unit.ne_zero ?_, h_unit.val_inv_mul⟩
-  simp [one_mem]
+  exact c.exists_bicommutant_mul_eq_one (ainfToBPlus_mem_bicommutant (c.φ c.E)) h_unit
 
 /-- Let `ν` in `c.S` have `ξ ∈ (p, ν)` in A_inf, and let `b` be in A_max. For every `M`, the
 extended coordinate at `c.oneIndex` (the one that is the identity on `c.S`) satisfies
@@ -494,28 +403,19 @@ lemma exists_pow_mul_extendedCoord_eq_add (ν : c.S) (hν : ∃ b : Ainf, ν.val
 lemma eventually_exists_pow_mul_eq_add_z_mul {y : BPlus} (hy : y ∈ c.bicommutant) :
     ∀ᶠ m : ℕ in Filter.atTop, ∃ w : WittFq c.f, ∃ x ∈ c.bicommutant,
       p ^ m * y = ainfToBPlus (algebraMap (WittFq c.f) Ainf w) + ainfToBPlus c.z * x := by
-  -- Let `p ^ k * y = b` lie in `Amax` and `m = k + 1 + n`. Apply
-  -- `exists_pow_mul_extendedCoord_eq_add` to `p ^ n * b`, which `extendedCoord oneIndex` fixes, and
-  -- split the constant off `s`.
-  obtain ⟨k, b, hb⟩ : ∃ (k : ℕ) (b : Amax), (p : BPlus) ^ k * y = algebraMap Amax BPlus b :=
-    y.exists_p_pow_mul_eq_amax
+  -- Write `p ^ k * y = b ∈ Amax`, apply `exists_pow_mul_extendedCoord_eq_add` to `p ^ n * b`,
+  -- and split the constant off `s`.
+  obtain ⟨k, b, (hb : (p : BPlus) ^ k * y = algebraMap Amax BPlus b)⟩ := y.exists_p_pow_mul_eq_amax
   filter_upwards [Ioi_mem_atTop k] with m hm
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, k + 1 + n = m := Nat.le.dest hm
-  obtain ⟨s, x, hx, h_dec⟩ : ∃ s : c.S, ∃ x ∈ c.bicommutant,
-      p ^ 1 * c.extendedCoord c.oneIndex (algebraMap Amax BPlus (p ^ n * b)) =
-        ainfToBPlus s + ainfToBPlus c.z ^ 1 * x :=
+  obtain ⟨n, rfl⟩ := Nat.le.dest hm
+  obtain ⟨s, x, hx, h_dec⟩ :=
     c.exists_pow_mul_extendedCoord_eq_add c.z c.exists_z_dvd_xi_sub_p_mul (p ^ n * b) 1
-  obtain ⟨w, r, hr⟩ : ∃ (w : WittFq c.f) (r : c.S), s = algebraMap (WittFq c.f) c.S w + c.z * r :=
-    c.exists_eq_const_add_z_mul s
+  obtain ⟨w, r, hr⟩ := c.exists_eq_const_add_z_mul s
   refine ⟨w, ainfToBPlus r + x, add_mem (ainfToBPlus_mem_bicommutant r) hx, ?_⟩
-  -- The coordinate fixes `p ^ n * b = p ^ (n + k) * y`, as `y` lies in S_B.
-  have h_fix : c.extendedCoord c.oneIndex (algebraMap Amax BPlus (p ^ n * b)) =
-      p ^ n * (p ^ k * y) := by
-    rw [map_mul, map_pow, map_natCast, ← hb, map_p_pow_mul, map_p_pow_mul,
-      c.extendedCoord_oneIndex_eq_self hy]
-  calc (p : BPlus) ^ (k + 1 + n) * y = p ^ 1 * (p ^ n * (p ^ k * y)) := by ring
-    _ = ainfToBPlus s + ainfToBPlus c.z ^ 1 * x := by rw [← h_fix, h_dec]
-    _ = _ := by simp [hr, mul_add, add_assoc]
+  rw [map_mul, map_pow, map_natCast, ← hb, map_p_pow_mul, map_p_pow_mul,
+    c.extendedCoord_oneIndex_eq_self hy] at h_dec
+  have h_pow : (p : BPlus) ^ (k + 1 + n) * y = p ^ 1 * (p ^ n * (p ^ k * y)) := by ring
+  simpa [hr, mul_add, add_assoc] using h_pow.trans h_dec
 
 /-! ### Divisibility by z -/
 
@@ -529,9 +429,9 @@ lemma z_dvd_sub {y : BPlus} {g : Gp p} (hg : FixesLambda c.f g) (hy : y ∈ c.bi
       (p : BPlus) ^ k * y = ainfToBPlus (algebraMap (WittFq c.f) Ainf w) + ainfToBPlus c.z * x :=
     (c.eventually_exists_pow_mul_eq_add_z_mul hy).exists
   obtain ⟨u, hu⟩ : c.z.val ∣ g • c.z.val := by
-    -- `erw`: `g` acts on `Ainf` as its image in `FrobGal`, the action of `smul_teichmuller`.
-    erw [z_eq_teichmuller, smul_teichmuller]
-    simp [map_dvd, untilt_dvd_iff.mp, valRingCp.dvd_iff_norm_le, untilt_frobGal_smul]
+    change c.z.val ∣ ((1, g) : FrobGal) • c.z.val
+    rw [z_eq_teichmuller, smul_teichmuller]
+    simp [map_dvd, PreTilt.untilt_dvd_untilt_iff.mp, valRingCp.dvd_iff_norm_le, untilt_frobGal_smul]
   have h_dvd : ainfToBPlus c.z ∣ g • ((p : BPlus) ^ k * y) - (p : BPlus) ^ k * y := by
     rw [hk]
     simp [hg, hu, mul_assoc, ← mul_sub, -isUnit_map_iff]

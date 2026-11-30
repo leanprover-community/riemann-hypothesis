@@ -1,5 +1,20 @@
+module
+
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.RingTheory.MvPolynomial.PoincareLemma
+public import Lib.Weil.Fock.PolynomialVectors
+public import Lib.DiscreteSeries.Theta.FockDualPair
+public import Lib.Weil.DualPair.Kronecker
+import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
-import Lib.Weil.Fock.PolynomialVectors
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.Analysis.HolomorphicIntegrals
+import Lib.General.LinearAlgebra.MatricesNearIdentity
+import Lib.General.Measure.HaarModulus
 
 /-!
 # Harmonic matrix coefficients of the Weil representation and oscillator pairs on matrices
@@ -49,6 +64,8 @@ of U(p,q) and its connection with the generalized unit disk, Pacific J. Math. 12
 Prop. 2.2; G. B. Folland, Harmonic Analysis in Phase Space (1989), ch. 1, 4; H. Reiter, Metaplectic
 Groups and Segal Algebras, LNM 1382 (1989).
 -/
+
+@[expose] public section
 
 /-!
 ## Matrix coefficients between harmonic polynomial vectors
@@ -116,9 +133,6 @@ them if it contains 1 and contains X_j P whenever P ∈ S and ∂_i P = 0 for al
 lemma harmonic_induction {r : Rel ι ι} (S : Submodule ℂ (MvPolynomial ι ℂ)) (h_one : 1 ∈ S)
     (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
     (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) : P ∈ S := by
-  have h_comm (j : ι) (m : ℕ) (R : MvPolynomial ι ℂ) :
-      pderiv j (homogeneousComponent (m + 1) R) = homogeneousComponent m (pderiv j R) := by
-    simp [MvPolynomial.ext_iff, coeff_pderiv, coeff_homogeneousComponent]
   -- It suffices to treat the homogeneous components, by induction on the degree. Euler's identity
   -- writes the component of degree `n + 1` through those of degree `n` of the derivatives.
   have h_comp (n : ℕ) : homogeneousComponent n P ∈ S := by
@@ -127,13 +141,13 @@ lemma harmonic_induction {r : Rel ι ι} (S : Submodule ℂ (MvPolynomial ι ℂ
     | succ n ih =>
       have h_euler : ((n + 1 : ℕ) : ℂ) • homogeneousComponent (n + 1) P =
           ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
-        simp [← h_comm, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
+        simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
           ← Nat.cast_smul_eq_nsmul ℂ]
       rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) ℂ), h_euler]
       have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
         rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
       refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
-      cases n <;> simp [h_comm, hP i j hij]
+      cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
   rw [← P.sum_homogeneousComponent]
   exact sum_mem fun n _ ↦ h_comp n
 
@@ -157,23 +171,17 @@ lemma fockMatrixCoeff_pderiv (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι 
     by_cases h_label : d k = d i
     · simp [hQ k h_label hk]
     · simp [hd k i h_label]
-  have h_raise : fockMatrixCoeff u Q (raiseOp ε i P) =
-      ∑ k : ι, (u : Matrix ι ι ℂ) k i * ε k * fockMatrixCoeff u (lowerOp ε k Q) P :=
-    fockMatrixCoeff_raiseOp u P Q i
-  have h_lower : ε i * fockMatrixCoeff u Q (lowerOp ε i P) =
-      ∑ k : ι, star ((u : Matrix ι ι ℂ) k i) * fockMatrixCoeff u (raiseOp ε k Q) P :=
-    fockMatrixCoeff_lowerOp u P Q i
   obtain hi | hi := units_eq_one_or (ε i)
   · have h_left : fockMatrixCoeff u Q (pderiv i P) = ε i * fockMatrixCoeff u Q (lowerOp ε i P) := by
       simp [lowerOp, hi]
-    rw [h_left, h_lower]
+    rw [h_left, fockMatrixCoeff_lowerOp]
     refine sum_congr rfl fun k _ ↦ ?_
     obtain hk | hk := units_eq_one_or (ε k)
     · simp [complexLinearPart_apply, raiseOp, hi, hk]
     · simpa [complexLinearPart_apply, raiseOp, hi, hk] using h_other k
   · have h_left : fockMatrixCoeff u Q (pderiv i P) = -fockMatrixCoeff u Q (raiseOp ε i P) := by
       simp [raiseOp, hi]
-    rw [h_left, h_raise, ← sum_neg_distrib]
+    rw [h_left, fockMatrixCoeff_raiseOp, ← sum_neg_distrib]
     refine sum_congr rfl fun k _ ↦ ?_
     obtain hk | hk := units_eq_one_or (ε k)
     · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
@@ -224,15 +232,14 @@ lemma fockMatrixCoeff_one_left (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix �
     fockMatrixCoeff u 1 P =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ *
         fockInner (polyVector ε 1) (polyVector ε P) := by
-  -- Induction on `P` in the subspace of polynomials for which the identity holds.
+  -- Induct on the polynomials where the vacuum functional after `u` agrees
+  -- with its scalar multiple.
   set c : ℂ := (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹
-  let S : Submodule ℂ (MvPolynomial ι ℂ) :=
-    { carrier := {P | fockMatrixCoeff u 1 P = c * fockInner (polyVector ε 1) (polyVector ε P)}
-      add_mem' := by simp +contextual [mul_add, add_mul]
-      zero_mem' := by simp
-      smul_mem' := by simp +contextual [mul_left_comm, mul_assoc] }
+  let L := (fockInner (polyVector ε 1)).toLinearMap
+  let S := ((L.comp (realWeil u).toLinearMap).eqLocus (c • L)).comap (polyVector ε)
   -- For `P = 1` this is the overlap of the vacuum with its image.
-  have h_one : 1 ∈ S := by simp [S, c, realVac, realWeil_vacVector_apply_zero]
+  have h_one : 1 ∈ S := by
+    simp [S, L, LinearMap.mem_eqLocus, c, realVac, realWeil_vacVector_apply_zero]
   refine harmonic_induction (r := fun i j ↦ d i = d j ∧ ε i ≠ ε j) S h_one (fun j R _ hR ↦ ?_) P
     fun i j ⟨h_label, h_sign⟩ ↦ hP i j h_label h_sign
   -- Both sides vanish on `X j * R`. On the left move `u` across as `u⁻¹`, which is block diagonal
@@ -413,7 +420,8 @@ lemma isDerivedAction_detTwist {ρ : GlModule R (MvPolynomial C ℂ)}
   -- The matrix of `f (expU (t • Y))` is `c • F (exp (t • c • Y))`, and `c * c = 1`.
   have h_f : HasDerivAt (fun t : ℝ ↦ (f (expU (t • Y)) : Matrix C C ℂ)) (F Y) 0 := by
     have h_curve : HasDerivAt (fun t : ℝ ↦ c • F (NormedSpace.exp (t • c • Y.val))) (F Y) 0 := by
-      refine ((hasDerivAt_exp_smul_const (c • Y.val) 0).map_clm (.mk (c • F))).congr_deriv ?_
+      refine ((hasDerivAt_exp_smul_const (c • Y.val) 0).map_clm
+        (.mk (c • F) (c • F).continuous_of_finiteDimensional)).congr_deriv ?_
       simp [smul_smul]
     simpa [h_exp, smul_comm c] using h_curve
   have h_weil : HasDerivAt (fun t : ℝ ↦ realWeil (f (expU (t • Y))) (polyVector ε' P))
@@ -527,26 +535,22 @@ action of these data, and ⟨v_P, π(z) v_P⟩ > 0 for positive definite z and n
 lemma oscillatorRep_detTwist_inr (γ γ' : ℤ) :
     OscillatorRep (FockDualPair.std ε ε' γ γ')
       (detTwist ((pairHom ε ε').comp (MonoidHom.inr (USign ε') (USign ε))) γ) := by
-  refine ⟨isUnitaryRep_detTwist fun {z} ↦ norm_pairHom_le ε ε' 1 z, ?_,
-    fun P z hP_ne hP hz_pos ↦ ?_⟩
+  refine ⟨isUnitaryRep_detTwist (fun {z} ↦ norm_pairHom_le ε ε' 1 z) (by
+    simp only [continuous_U_iff_matrix, MonoidHom.comp_apply, MonoidHom.inr_apply, coe_pairHom]
+    fun_prop [kroneckerMap]), ?_, ?_⟩
   · -- `Y` acts by `Y ⊗ 1`; compare the two actions on the matrix units.
     refine isDerivedAction_detTwist (kroneckerBilinear.flip 1) 1
-      (ext_linearMap ℂ fun a b ↦ LinearMap.ext_ring ?_) fun Y ↦ ?_
-    · suffices h_unit : (FockDualPair.std ε ε' γ γ').oscRows.E a b =
-          weilDeriv (pairSign 1 ε ε') (single a b 1 ⊗ₖ 1) +
-            (γ : ℂ) • (single a b (1 : ℂ)).trace • 1 by
-        simpa [GlModule.E, kroneckerBilinear] using h_unit
-      rw [weilDeriv_single_kronecker_one]
-      refine LinearMap.ext fun Q ↦ ?_
-      obtain rfl | h_ne := eq_or_ne a b <;>
-        simp [oscRows, oscRowsUnit, GlModule.E, smul_eq_C_mul, *]
-    · simp [coe_pairHom, kroneckerBilinear]
+      (ext_linearMap ℂ fun a b ↦ LinearMap.ext_ring <| LinearMap.ext fun Q ↦ ?_)
+      (fun Y ↦ by simp [coe_pairHom, kroneckerBilinear])
+    obtain rfl | h_ne := eq_or_ne a b <;>
+      simp [kroneckerBilinear, weilDeriv_single_kronecker_one,
+        oscRows, oscRowsUnit, smul_eq_C_mul, *]
   · -- `z ⊗ 1` is positive definite and keeps the columns.
-    refine fockInner_detTwist_pos Prod.snd hP_ne hz_pos ?_ (fun i j hij ↦ ?_) ?_
-    · simpa [coe_pairHom] using hz_pos.kronecker (PosDef.one (n := C))
-    · simp [coe_pairHom, one_apply_ne hij]
-    · rintro ⟨a, c⟩ ⟨b, -⟩ rfl h_sign
-      exact hP a b c (by simpa [pairSign] using h_sign)
+    refine fun P z hP_ne hP hz_pos ↦ fockInner_detTwist_pos Prod.snd hP_ne hz_pos
+      (by simpa [coe_pairHom] using hz_pos.kronecker (PosDef.one (n := C)))
+      (fun i j hij ↦ by simp [coe_pairHom, one_apply_ne hij]) ?_
+    rintro ⟨a, c⟩ ⟨b, -⟩ rfl h_sign
+    exact hP a b c (by simpa [pairSign] using h_sign)
 
 /-- For finite R, C with signs ε, ε′, let U(ε′) act on R × C matrices by x ↦ xg⁻¹ (`pairHom ε ε'` at
 (g, 1)). On the Fock space with sign ε_r ε′_c at the entry (r, c), the representation
@@ -557,7 +561,10 @@ definite z and nonzero P satisfying `IsTermwiseHarmonic` for the exchanged data.
 lemma oscillatorRep_detTwist_inl (γ γ' : ℤ) :
     OscillatorRep (FockDualPair.std ε ε' γ γ').swap
       (detTwist ((pairHom ε ε').comp (MonoidHom.inl (USign ε') (USign ε))) γ') := by
-  refine ⟨isUnitaryRep_detTwist fun {z} ↦ (norm_pairHom_le ε ε' z 1).trans_eq (mul_comm _ _), ?_,
+  refine ⟨isUnitaryRep_detTwist (fun {z} ↦ (norm_pairHom_le ε ε' z 1).trans_eq (mul_comm _ _)) (by
+    rw [continuous_U_iff_matrix]; simp only [MonoidHom.comp_apply, MonoidHom.inl_apply, coe_pairHom,
+      ← Matrix.coe_units_inv]
+    fun_prop [kroneckerMap, Units.continuous_coe_inv]), ?_,
     fun P z hP_ne hP hz_pos ↦ ?_⟩
   · -- `Y` acts by `-(1 ⊗ Yᵀ)`; compare the two actions on the matrix units.
     refine isDerivedAction_detTwist

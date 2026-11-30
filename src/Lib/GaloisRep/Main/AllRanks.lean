@@ -1,5 +1,26 @@
+module
+
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
+public import Lib.ClassField.Avatar.HeckeBaseChange
+public import Lib.GaloisRep.Main.AttachedRepresentations
+public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
+import Lib.Adelic.AutomorphicForms.HeckeEigenforms
 import Lib.ClassField.Avatar.LocalGlobalCompatibility
+import Lib.GaloisRep.Main.OddRank
+import Lib.GaloisRep.Main.QuadraticStep
 import Lib.GaloisRep.Main.ThetaLift
+import Lib.General.LinearAlgebra.Eigenvalues
+import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.PadicComparison.Descent.TestCategory
+import Lib.PadicHodge.Limit.TraceLimit
 
 /-!
 # Isotypic spaces of eigenforms and attached Galois representations in every positive rank
@@ -79,6 +100,8 @@ Known; see `Lib.GaloisRep.Main.OddRank`, `Lib.ClassField.Global.CMSplittingChara
 `Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms` for sources.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-!
@@ -96,13 +119,6 @@ section SphericalAllRanks
 
 open New NumberField Matrix Polynomial Filter Fintype Finset AlgHeckeChar AutChar Metric
   Units
-open scoped Classical
-
-/-- The character of the finite ideles of an algebraic Hecke character `ω = (θ, n)`: its first
-component `θ`. -/
-abbrev New.AlgHeckeChar.heckeChar {E : Type} [Field E] [NumberField E] (ω : AlgHeckeChar E) :
-    (𝔸f E)ˣ →* ℂˣ :=
-  ω.val.1
 
 /-- Let `E` be a CM field with Weil data, including a splitting character `υ`, and let `e` assign an
 integer to each infinite place. Then there are two characters `μ 0`, `μ 1` of `U(1)(𝔸)` (norm-one
@@ -119,8 +135,8 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
       (∀ {i : Fin 2} (v : InfinitePlace E), c i v ≤ e v) ∧
       -- (b)
       ∀ {w : FinPlace E} {k j j' : ℤ}, w.IsSplit →
-        heckeCoeff ((h 0).toAlgebraic k j).heckeChar ∅ w ≠
-          heckeCoeff ((h 1).toAlgebraic k j').heckeChar ∅ w := by
+        heckeCoeff ((h 0).toAlgebraic k j).character ∅ w ≠
+          heckeCoeff ((h 1).toAlgebraic k j').character ∅ w := by
   -- The weights are multiples of the number of roots of unity, so that the characters exist; they
   -- differ by this number at one infinite place.
   let c (i : Fin 2) (v : InfinitePlace E) : ℤ :=
@@ -133,7 +149,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
   choose μ hμ using h_exists
   refine ⟨μ, c, hμ, fun {i} v ↦ ?_, fun {w k j j'} hw h_val ↦ ?_⟩
   · simp only [c]
-    nlinarith [(-e v).self_le_toNat, torsionOrder_pos E]
+    nlinarith only [(-e v).self_le_toNat, torsionOrder_pos E]
   -- Comparing arguments in `h_val`, the quotient `μ 0 / μ 1` is trivial at `u = ϖ / star ϖ`.
   let u : unitary (𝔸 E) := divStar (locFullIdele w (uniformizer w))
   -- The value of the base change of `μ i` at `ϖ` is the value of `μ i` at `u`.
@@ -142,7 +158,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     rfl
   have h_val_u : ((μ 0).val u : ℂ) = (μ 1).val u := by
     simpa [h_base, heckeCoeff, HasWeight.toAlgebraic, HeckeChar.finPart, abs_of_nonneg,
-      Real.sqrt_eq_zero', Circle.norm_coe, zpow_ne_zero] using
+      Real.sqrt_eq_zero', Circle.norm_coe, zpow_ne_zero, (zero_lt_one.trans w.one_lt_q).ne'] using
       congrArg (fun a : ℂ ↦ a / ‖a‖) h_val
   have h_triv : (μ 0 * (μ 1)⁻¹).val u = 1 := mul_inv_eq_one.mpr (Circle.ext h_val_u)
   -- There are `n > 0` and `γ` with `u ^ n * γ` a unit at all finite places; the `n`-th power of the
@@ -162,15 +178,16 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
   simpa [u, coe_divStar, locFullIdele, hw, ← map_inv, hγ_val, hn_pos.ne'] using h_unit w
 
 /-- Let `r` be continuous with non-degenerate trace form, and let its trace be that of `ρ` minus the
-traces of the one-dimensional representations `χ l`. Let `ρ` and every `χ l` be continuous and
+traces of the representations `χ l`. Let `ρ` and every `χ l` be continuous and
 unramified or crystalline at `A`, with jumps `J + ∑ l, j l` for `ρ` and `j l` for `χ l`. Then `r` is
 unramified or crystalline at `A` and has the jumps `J`. Moreover, every polynomial `P` that kills
 `s` at `A` for `ρ` and for every `χ l` kills it for `r` (`PolyKillsAt`: `P(r s) = 0` if ℓ is a unit
 at `A`, and otherwise `P` kills the Weil pairs of `s` along each local datum at `A`). -/
 lemma New.GaloisRep.isGoodAt_hasJumpsAt_of_trace_eq_sub {ℓ : ℕ} {E n m T : Type} [ThePrime ℓ]
-    [PadicIso ℓ]
-    [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    [Fintype T] {r : GalRep ℓ E n} {ρ : GalRep ℓ E m} {χ : T → GalRep ℓ E (Fin 1)}
+    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] [Fintype T] {nχ : T → Type}
+    [∀ l, Fintype (nχ l)] [∀ l, DecidableEq (nχ l)]
+    {r : GalRep ℓ E n} {ρ : GalRep ℓ E m} {χ : (l : T) → GalRep ℓ E (nχ l)}
     {A : ClosurePlace} {J : (E →+* ℂ) → Multiset ℤ} {j : T → (E →+* ℂ) → Multiset ℤ}
     (hr : Continuous r) (hr_nondeg : IsTraceNondeg r)
     (htr : ∀ g : Gal(Ω/E), (r g).val.trace = (ρ g).val.trace - ∑ l : T, (χ l g).val.trace)
@@ -180,9 +197,9 @@ lemma New.GaloisRep.isGoodAt_hasJumpsAt_of_trace_eq_sub {ℓ : ℕ} {E n m T : T
     IsGoodAt r A ∧ HasJumpsAt r A J ∧
     ∀ (s : Gal(Ω/E)) (P : (PadicAlgCl ℓ)[X]), PolyKillsAt ρ A s P →
       (∀ l : T, PolyKillsAt (χ l) A s P) → PolyKillsAt r A s P := by
-  -- `r` is the trace limit (`IsTraceLimit`) of the constant family `σ` of `ρ` and the `χ l`, with
-  -- coefficients `a` equal to `1` and `-1`. The index type is `Option T`, with `none` for `ρ`; the
-  -- filter `pure ()` makes the limits equalities.
+  -- Regard the trace subtraction as a finite linear combination in `IsTraceLimit`.
+  -- The coefficients are `1` for `ρ` and `-1` for the `χ l`. The filter `pure ()`
+  -- makes convergence an equality; the limit representation is already given, not constructed.
   let a : Option T → PadicAlgCl ℓ := Option.elim' 1 (-1)
   let σ : Option T → Period.PadicRep Gal(Ω/E) ℓ := Option.elim' ⟨ρ⟩ fun l ↦ ⟨χ l⟩
   have hσ_jumps : ∀ i : Option T, HasJumpsAt (σ i).rep A (Option.elim' (J + ∑ l : T, j l) j i) :=
@@ -217,7 +234,8 @@ lemma New.GaloisRep.PolyKillsAt.of_mul_of_isCoprime {ℓ : ℕ} {E n : Type} [Th
     (hb : PolyKillsAt r A s (P * b)) (hab : IsCoprime a b) :
     PolyKillsAt r A s P := by
   obtain ⟨u, v, huv⟩ := hab
-  -- A sum of two killing polynomials kills, and so does a multiple of one.
+  -- Bézout cancels the auxiliary factors inside the ideal of annihilating polynomials.
+  -- This argument does not require any of the polynomials to be characteristic.
   have hP_eq : P = P * a * u + P * b * v := by linear_combination -P * huv
   rw [hP_eq]
   exact (ha.of_dvd (dvd_mul_right _ u)).add (hb.of_dvd (dvd_mul_right _ v))
@@ -242,12 +260,7 @@ lemma New.GaloisRep.Attached.tendsto_trace_sub {ℓ : ℕ} {E n m T : Type} [The
       (mostFrobeniiAt E g) (nhds ((ρ g).val.trace - ∑ l : T, (ψ l g).val)) := by
   -- `tr ρ g` is minus the coefficient of degree `card m - 1` of `det (X - ρ g)`, the limit of that
   -- coefficient of `P w * ∏ l, (X - c l w)`; this coefficient is additive for monic products.
-  rw [trace_eq_neg_charpoly_coeff]
   let R (w : FinPlace E) : ℂ[X] := ∏ l : T, (X - C (c l w))
-  have h_charpoly : Tendsto
-      (fun y : FrobeniusDatum E ↦ ιℓ ((P y.place * R y.place).coeff (card m - 1)))
-      (mostFrobeniiAt E g) (nhds ((ρ g).val.charpoly.coeff (card m - 1))) :=
-    hρ.tendsto_charpoly_coeff g (card m - 1)
   have h_chars : Tendsto (fun y : FrobeniusDatum E ↦ ∑ l : T, (ψ l y.frob).val)
       (mostFrobeniiAt E g) (nhds (∑ l : T, (ψ l g).val)) :=
     tendsto_mostFrobeniiAt fun g : Gal(Ω/E) ↦ ∑ l : T, (ψ l g).val
@@ -262,7 +275,7 @@ lemma New.GaloisRep.Attached.tendsto_trace_sub {ℓ : ℕ} {E n m T : Type} [The
     simpa [R, hy_val, ↓prod_X_sub_C_nextCoeff, nextCoeff, hy_monic.monic.natDegree_mul,
       hy_monic.natDegree_eq, hcard, monic_prod_X_sub_C, sub_eq_iff_eq_add'] using
       congrArg (fun z : ℂ ↦ -ιℓ z) h_next
-  exact (h_charpoly.neg.sub h_chars).congr' (mem_inf_of_left h_coeff)
+  exact ((hρ.tendsto_trace g).sub h_chars).congr' (mem_inf_of_left h_coeff)
 
 /-- Let `ρ` be attached to `P * R`, where at most Frobenii `ιℓ (R w)` is `∏ l, (X - ψ l s)`, with
 `s` the Frobenius element and `ψ l` continuous characters. A representation `r` with
@@ -301,7 +314,7 @@ continuous character `ψ i l` at the Frobenius element (`hψ_val`), and that no 
 `ψ 1 l'`. Then some representation of rank `card n` is attached to `P`, and every representation
 `r` attached to `P` has trace `tr ρ i - ∑ l, ψ i l` for both `i`. -/
 lemma New.GaloisRep.Attached.exists_attached_of_mul_prod {ℓ : ℕ} {E n m T : Type} [ThePrime ℓ]
-    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
+    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
     [Nonempty n] [Fintype m] [DecidableEq m] [Nonempty m] [Fintype T] {P : FinPlace E → ℂ[X]}
     {c : Fin 2 → T → FinPlace E → ℂ} {ρ : Fin 2 → GalRep ℓ E m}
     {ψ : Fin 2 → T → Gal(Ω/E) →* (PadicAlgCl ℓ)ˣ}
@@ -329,14 +342,13 @@ lemma New.GaloisRep.Attached.exists_attached_of_mul_prod {ℓ : ℕ} {E n m T : 
   · filter_upwards [hψ_val] with y hy_val
     simp [hy_val, Polynomial.map_prod]
   · -- The trace of `r` is the same limit.
-    rw [trace_eq_neg_charpoly_coeff]
-    exact tendsto_nhds_unique (hr.tendsto_charpoly_coeff g (Fintype.card n - 1)).neg (htrace g i)
+    exact tendsto_nhds_unique (hr.tendsto_trace g) (htrace g i)
 
 /-- Let `σ` be attached to `Q` and let `ν` be a continuous character. Suppose that at most Frobenii
 `ν` takes the value `ιℓ (z w)`, `Q w` is monic of degree `card m`, and `Q w` with its roots
 multiplied by `z w` is `P w`. Then the twist of `σ` by `ν` is attached to `P`. -/
 lemma New.GaloisRep.Attached.twistByChar_of_scaleRoots_eq {ℓ : ℕ} {E m : Type} [ThePrime ℓ]
-    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [IsCMField E] [Fintype m] [DecidableEq m]
+    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m]
     {P Q : FinPlace E → ℂ[X]} {z : FinPlace E → ℂ} {σ : GalRep ℓ E m}
     {ν : Gal(Ω/E) →* (PadicAlgCl ℓ)ˣ} (hσ : Attached Q σ) (hν : Continuous ν)
     (hev : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E, (ν y.frob).val = ιℓ (z y.place) ∧
@@ -349,7 +361,8 @@ lemma New.GaloisRep.Attached.twistByChar_of_scaleRoots_eq {ℓ : ℕ} {E m : Typ
   filter_upwards [hσ.eventually_norm_coeff_le hη, hev] with y hy ⟨hν_val, hQ_monic, hQ_scale⟩
   -- Twisting scales the roots by the value of `ν`, of norm one, so each coefficient of the
   -- difference keeps its norm.
-  have hν_norm : ‖(ν y.frob).val‖ = 1 := norm_eq_one_of_continuous hν y.frob
+  have hν_norm : ‖(ν y.frob).val‖ = 1 :=
+    ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace ⟨ν, hν⟩ y.frob
   have hy_frob (i : ℕ) : ‖(σ y.frob).val.charpoly.coeff i - ιℓ ((Q y.place).coeff i)‖ ≤ η := by
     simpa [coeff_sub, coeff_map] using hy y.frob rfl i
   simpa [← hQ_scale, Units.smul_def, charpoly_smul_coeff, hQ_monic.natDegree_eq, ← hν_val,
@@ -506,7 +519,7 @@ lemma New.GaloisRep.sphericalCompat_std {ℓ : ℕ} {E n : Type} [ThePrime ℓ] 
     (GeneralLinearGroup.scalar (Fin 1)).comp (ψ i l)
   have hχ_cont (i : Fin 2) (l : Fin t) : Continuous (χ i l) := by
     refine .of_coeHom_comp (.matrix_diagonal ?_)
-    simp
+    simp only [Pi.constRingHom_eq_algebraMap]
     fun_prop
   choose hρ_good hρ_jumps hρ_kill using fun i : Fin 2 ↦ hρ_loc i hfK A hA
   -- The trace of `r` is `tr ρ i - ∑ l, ψ i l`, so the local clauses pass from `ρ i` to `r`.
@@ -542,7 +555,6 @@ of the finite adelic group on it by right translation, and `New.heckeSplit` the 
 namespace New.Patching
 
 open NumberField Filter Submodule Set Gf GaloisRep Algebra Fintype
-open scoped Classical
 
 section
 

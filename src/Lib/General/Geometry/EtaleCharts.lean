@@ -1,3 +1,13 @@
+module
+
+public import Mathlib.RingTheory.RingHom.Etale
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import Mathlib.RingTheory.TotallySplit
+public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
 /-!
@@ -43,6 +53,8 @@ Notions from other files:
 
 Known; see `Lib.Cohomology.Etale.FilteredLimits` and `Lib.PadicComparison.ToricTower` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -101,7 +113,10 @@ abbrev structureMap : of k k ⟶ A := ofHom (Algebra.ofId k A)
 field K. -/
 def fieldLocus : Subfunctor X where
   obj _ := {x | ∀ (K : CommAlg k) φ, IsField K.carrier → P K (X.map φ x)}
-  map := by grind [=_ X.map_comp_apply]
+  map := by
+    intro A B f x hx K φ hK
+    rw [← X.map_comp_apply]
+    exact hx K (f ≫ φ) hK
 
 /-- A point `x` of `X(K)` comes from `s` if it is the image of some `k`-point `z` in `s` under the
 structure map `k → K`. -/
@@ -159,7 +174,7 @@ structure EtaleChart where
   /-- The `d` coordinates on the chart. -/
   coordinate : Fin d → coordRing
   /-- The coordinates make `R` étale over the polynomial ring in `d` variables. -/
-  etale : (MvPolynomial.aeval (R := k) coordinate).1.Etale
+  etale : (MvPolynomial.aeval (R := k) coordinate).toRingHom.Etale
   /-- The map `Spec R → X` is injective on `A`-points, for every `A`. -/
   injective (A : CommAlg k) : Function.Injective (X.map (X := coordRing) (Y := A) · point)
   /-- The image of `Spec R → X` is an open subfunctor. -/
@@ -202,16 +217,21 @@ lemma projSpace.span_eq_top_of_isUnit {v : Fin d → A} (i : Fin d) (hi : IsUnit
 
 /-! ### Properties of open subfunctors and of points -/
 
+/-- The image of an ideal in a field generates the unit ideal exactly when the map does not kill
+the entire ideal. -/
+lemma map_eq_top_iff_not_le_ker_of_isField {K : CommAlg k} (φ : A ⟶ K) (hK : IsField K) :
+    I.map φ.hom = ⊤ ↔ ¬ I ≤ ker φ.hom := by
+  let : Field K := hK.toField
+  rw [← isAtom_top.ne_bot_iff_eq le_top, Ne, I.map_eq_bot_iff_le_ker]
+
 /-- The image of the ideal `I` of `A` under `φ : A ⟶ B` generates the unit ideal of `B` exactly when
 no map from `B` to a field kills it. -/
 lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     I.map φ.hom = ⊤ ↔ ∀ (K : CommAlg k) (ψ : B ⟶ K), IsField K → ¬I ≤ ker (φ ≫ ψ).hom := by
   constructor
-  · intro h_top K ψ hK h_le
-    have : Nontrivial K := hK.nontrivial
-    have h_bot : (I.map φ.hom).map ψ.hom = ⊥ := by
-      simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using h_le
-    simp [h_top, Ideal.map_top] at h_bot
+  · intro h_top K ψ hK
+    exact (map_eq_top_iff_not_le_ker_of_isField I (φ ≫ ψ) hK).1
+      (by simp [← map_mapₐ, h_top, Ideal.map_top])
   · -- A proper ideal lies in a maximal ideal `m`, and dies in the residue field.
     intro h_fields
     by_contra h_ne
@@ -219,19 +239,23 @@ lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     refine h_fields (CommAlgCat.of k (B ⧸ m)) (ofHom (mkₐ k m)) (Quotient.field m).toIsField ?_
     simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using! map_mk_eq_bot_of_le h_le
 
+/-- An ideal is the unit ideal exactly when no map to a field kills it. -/
+lemma eq_top_iff_forall_isField :
+    I = ⊤ ↔ ∀ (K : CommAlg k) (ψ : A ⟶ K), IsField K → ¬I ≤ ker ψ.hom := by
+  simpa using map_eq_top_iff_forall_isField I (𝟙 A)
+
 /-- If `V` is open, a point lies in `V` as soon as all its values in fields do. Here
 `fieldLocus V` is the subfunctor of points whose values in fields lie in `V`. -/
-lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) : fieldLocus V ≤ V := by
+lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
+    fieldLocus (fun K x ↦ x ∈ V K) ≤ V := by
   intro A x hx
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       X.map φ x ∈ V B ↔ I.map φ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in every field over `A`, so it is the unit ideal.
-  have h_top : I.map (𝟙 A : A ⟶ A).hom = ⊤ := by
-    refine (map_eq_top_iff_forall_isField I _).2 fun K ψ hK h_le ↦ ?_
-    have : Nontrivial K := hK.nontrivial
-    have h_bot : I.map ψ.hom = ⊥ := by simpa [← map_eq_bot_iff_le_ker] using h_le
-    simpa [h_bot] using (hI K ψ).1 (hx K ψ hK)
-  simpa using (hI A (𝟙 A)).2 h_top
+  have h_top : I = ⊤ :=
+    (eq_top_iff_forall_isField I).2 fun K ψ hK ↦ by
+      simpa using (map_eq_top_iff_not_le_ker_of_isField I ψ hK).1 ((hI K ψ).1 (hx K ψ hK))
+  simpa [h_top] using hI A (𝟙 A)
 
 /-- If the image of `x ∈ X(A)` under a map `φ` to a field `B` lies in the open subfunctor `V` of
 `X`, there is an `f ∈ A`, non-zero in `B`, such that `x` maps into `V` wherever `f` becomes a
@@ -243,8 +267,7 @@ lemma IsOpenSubfunctor.exists_basicOpen (φ : A ⟶ B) (hV : IsOpenSubfunctor V)
       X.map ψ x ∈ V B' ↔ I.map ψ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in the field `B`, so some `f ∈ I` does not vanish there.
   have h_top : I.map φ.hom = ⊤ := (hI B φ).1 hx
-  have h_not_le : ¬I ≤ ker φ.hom := by
-    simpa using (map_eq_top_iff_forall_isField I φ).1 h_top B (𝟙 B) hB
+  have h_not_le : ¬I ≤ ker φ.hom := (map_eq_top_iff_not_le_ker_of_isField I φ hB).1 h_top
   obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ I, φ f ≠ 0 := IsConcreteLE.not_le_iff_exists.1 h_not_le
   -- Where `f` is a unit, so is the ideal generated by the image of `I`.
   refine ⟨f, hf_ne, fun B' ψ hψ ↦ (hI B' ψ).2 ?_⟩
@@ -431,7 +454,7 @@ lemma EtaleChart.point_mem_locus : a.point ∈ a.locus a.coordRing :=
 /-- A subfunctor `V` of the image `a.locus` of a chart `a` that is open in `a.locus` is cut out by
 its values in fields: a point whose values in fields lie in `V` lies in `V`. -/
 lemma EtaleChart.fieldLocus_eq_of_le_locus {V : Subfunctor X} (h_le : V ≤ a.locus)
-    (hV : IsOpenSubfunctor (V.preimage a.locus.ι)) : fieldLocus V = V := by
+    (hV : IsOpenSubfunctor (V.preimage a.locus.ι)) : fieldLocus (fun K x ↦ x ∈ V K) = V := by
   refine le_antisymm (fun A x hx ↦ ?_) fun A x hx K φ _ ↦ V.map φ hx
   have hx_chart : x ∈ a.locus A :=
     a.isOpenSubfunctor.fieldLocus_le A fun K ψ hK ↦ h_le _ (hx K ψ hK)
@@ -477,6 +500,17 @@ lemma EtaleChart.isOpenSubfunctor_of_le_locus {V : Subfunctor X} (h_le : V ≤ a
 
 /-! ### The lifting criterion for étale coordinates -/
 
+/-- A map out of a formally étale algebra lifts uniquely along a surjective algebra map with
+nilpotent kernel. -/
+lemma existsUnique_algHom_lift {S T B C : Type*} [CommRing S] [CommRing T] [CommRing B] [CommRing C]
+    [Algebra S T] [Algebra S B] [Algebra S C] [FormallyEtale S T]
+    (f : T →ₐ[S] C) (g : B →ₐ[S] C) (hg : Function.Surjective g)
+    (hker : IsNilpotent (RingHom.ker (g : B →+* C))) :
+    ∃! f' : T →ₐ[S] B, g.comp f' = f := by
+  have h_lift := FormallySmooth.comp_liftOfSurjective f g hg hker
+  exact ⟨_, h_lift, fun f' hf' ↦ FormallyUnramified.lift_unique' g hker _ _
+    (hf'.trans h_lift.symm)⟩
+
 /-- The ring homomorphism k[X_i] → R sending X_i to x_i. -/
 abbrev polyEval : MvPolynomial (Fin d) k →+* R := (aeval (R := k) x).toRingHom
 
@@ -517,16 +551,13 @@ lemma existsUnique_lift_of_etale_polyEval (h_et : (polyEval x).Etale) {π : B �
   algebraize [polyEval x, polyEval b, polyEval (ζ ∘ x)]
   let ζ' : R →ₐ[MvPolynomial (Fin d) k] A := ⟨ζ.hom, map_aeval_of_forall_eq ζ fun i ↦ rfl⟩
   let π' : B →ₐ[MvPolynomial (Fin d) k] A := ⟨π.hom, map_aeval_of_forall_eq π hb⟩
-  -- The lift `s` exists by formal smoothness.
-  have h_smooth : FormallySmooth (MvPolynomial (Fin d) k) R := h_et.instSmooth.formallySmooth
-  let s := FormallySmooth.liftOfSurjective ζ' π' h_surj ⟨2, h_sq⟩
-  have hs (r : R) : π (s r) = ζ r :=
-    FormallySmooth.liftOfSurjective_apply ζ' π' h_surj ⟨2, h_sq⟩ r
-  refine ⟨ofHom (s.restrictScalars k), ⟨hom_ext (ext hs), fun i ↦ ?_⟩, fun t ⟨ht, htb⟩ ↦ ?_⟩
+  have : FormallyEtale (MvPolynomial (Fin d) k) R := h_et.formallyEtale
+  obtain ⟨s, hs, h_unique⟩ := existsUnique_algHom_lift ζ' π' h_surj ⟨2, h_sq⟩
+  refine ⟨ofHom (s.restrictScalars k), ⟨hom_ext (ext fun r ↦ AlgHom.congr_fun hs r), fun i ↦ ?_⟩,
+    fun t ⟨ht, htb⟩ ↦ ?_⟩
   · simpa [RingHom.algebraMap_toAlgebra] using! s.commutes (X i)
-  · -- It is unique because `R` is formally unramified.
-    let t' : R →ₐ[MvPolynomial (Fin d) k] B := ⟨t.hom, map_aeval_of_forall_eq t htb⟩
-    have h_eq : t' = s := h_et.formallyUnramified.ext' π.hom.toRingHom ⟨2, h_sq⟩ t' s (by aesop)
+  · let t' : R →ₐ[MvPolynomial (Fin d) k] B := ⟨t.hom, map_aeval_of_forall_eq t htb⟩
+    have h_eq : t' = s := h_unique t' (AlgHom.ext fun r ↦ ConcreteCategory.congr_hom ht r)
     exact hom_ext (ext fun r ↦ DFunLike.congr_fun h_eq r)
 
 /-- Let x₁, …, x_d be elements of a k-algebra R of finite type, k Noetherian. If each ζ: R → A lifts
@@ -753,8 +784,7 @@ lemma EtaleChart.mem_locus_prod_iff (a : EtaleChart d X) (b : EtaleChart n Y) {x
   have h_locus : (a.prod b).locus = a.locus.preimage (SemiCartesianMonoidalCategory.fst X Y) ⊓
       b.locus.preimage (SemiCartesianMonoidalCategory.snd X Y) :=
     range_pointMap_prod a b
-  rw [h_locus]
-  exact Iff.rfl
+  exact h_locus.symm ▸ Iff.rfl
 
 /-- If `X` has an atlas of dimension d, charts of dimension d cover the field-valued points of
 `X`. -/

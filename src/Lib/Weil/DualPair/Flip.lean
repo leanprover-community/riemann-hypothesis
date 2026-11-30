@@ -1,4 +1,12 @@
+module
+
+public import Lib.General.Analysis.FiniteFourier
+public import Lib.Weil.DualPair.FiniteAction
+import Lib.Adelic.Unitary.WeakApproximation
+import Lib.Cohomology.Etale.Basic
+import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.KernelLaws
+import Lib.Weil.DualPair.WeilAction
 
 /-!
 # Flipping a dual pair by adjoints: Weil actions and theta kernels modulo ideals
@@ -48,6 +56,8 @@ Notions from other files:
 Known; see `Lib.Weil.DualPair.ThetaLiftConvergence` for sources.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New
@@ -87,7 +97,7 @@ def flipCoords : CoordChange E (.id ℂ) (homSigns t s) (homSigns s t') where
   finEquiv := starCoordEquiv (.prodComm ..) fun _ ↦ c.map (Ô E).subtype
   apply_adelicSum := by
     -- In the finite part the factors `star α` and `star α⁻¹` cancel.
-    simp [adelicSum, val_scaleIdele_fst, val_scaleIdele_snd, ← mul_assoc, mul_comm,
+    simp [adelicSum, val_scaleIdele_fst, val_scaleIdele_snd, ← mul_assoc,
       starCoordEquiv, val_flipIdele, _root_.funext_iff, Prod.ext_iff]
     grind [star_mul', star_one, α.mul_inv]
   beta_realEquiv := by
@@ -101,14 +111,14 @@ def flipCoords : CoordChange E (.id ℂ) (homSigns t s) (homSigns s t') where
       starCoordEquiv, sum_prod_type]
   selfDualAddChar_finEquiv := by
     -- The sign from `star c * c = -1` is made up for by `selfDualAddChar_star`.
-    simp_all [dotProduct, Finset.sum_comm (γ := a), mul_right_comm _ _ (star c.1.1), ← mul_assoc,
-      mul_comm, ← selfDualAddChar_star, star_half, starCoordEquiv, sum_prod_type]
+    simp_all [dotProduct, Finset.sum_comm (γ := a), mul_right_comm _ _ (star c.val.val),
+      ← mul_assoc, mul_comm, ← selfDualAddChar_star, star_half, starCoordEquiv, sum_prod_type]
   dot_finEquiv := by
-    simp_all [dotProduct, Finset.sum_comm (γ := a), mul_right_comm _ _ (star c.1.1), ← mul_assoc,
-      mul_comm, starCoordEquiv, sum_prod_type]
+    simp_all [dotProduct, Finset.sum_comm (γ := a), mul_right_comm _ _ (star c.val.val),
+      ← mul_assoc, mul_comm, starCoordEquiv, sum_prod_type]
   finEquiv_mem x := by
     -- Both the unit `c` and conjugation preserve `Ô E`.
-    erw [Submodule.smul_mem_iff' _ c]
+    refine (Submodule.smul_mem_iff' _ c).trans ?_
     simp [intVectors, stdLattice]
     grind [star_star, star_mem_Ô]
 
@@ -120,9 +130,28 @@ diag(t) at the infinite places and the identity at the finite places. It then sc
 reads the result back as a vector on pairs. -/
 lemma flipCoords_apply (hc : star (c : 𝔸f E) * c = -1) (ht : t' = -t) (x : a × n → 𝔸 E) :
     (flipCoords (s := s) hc ht).φ x =
-      matrixToVec ((flipIdele c 1).1 • (stdForm E s * (vecToMatrix x)ᴴ * stdForm E t)) := by
+      matrixToVec ((flipIdele c 1).val • (stdForm E s * (vecToMatrix x)ᴴ * stdForm E t)) := by
   simp [flipCoords, stdForm, matrixToVec, vecToMatrix, field, starCoordEquiv, pairSign,
     val_flipIdele, _root_.funext_iff, Prod.ext_iff]
+
+/-- Let `g` be in `G E t` and `h` in `G E s`. Then `onHom (h, neg g)` is the reindexed transpose of
+`neg (onHom (g, h))⁻¹`, so they have the same `weilMultiplier`: its finite factor and the principal
+minors of its real factors do not see transposition or reindexing. -/
+private lemma weilMultiplier_onHom_swap_neg (g : G E t) (h : G E s) :
+    weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) := by
+  let swap : Matrix (n × a) (n × a) (𝔸f E) →+* Matrix (a × n) (a × n) (𝔸f E) :=
+    (reindexRingEquiv (𝔸f E) (Equiv.prodComm n a)).toRingHom
+  have h_fin_eq : (((onHom (h, neg g)).2 : GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E)) =
+      ((Units.map swap.toMonoidHom ((neg (onHom (g, h))⁻¹).2 : GL (n × a) (𝔸f E)) :
+        GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E))ᵀ := ext fun _ _ ↦ mul_comm ..
+  have h_le : (Ô E).matrix ≤ (Ô E).matrix.comap swap := by tauto
+  rw [weilMultiplier, finMultiplier, IsSaturating.glMultiplier_transpose
+    ((saturatingElem _).property.map_of_le_comap swap h_le) h_fin_eq]
+  congrm (∏ w, starRingEnd ℂ ?_) * chiFin $(Units.ext (det_reindex_self ..))
+  rw [← principalMinor_submatrix (.prodComm ..), ← principalMinor_transpose]
+  congr!
+  · exact ext fun _ _ ↦ mul_comm ..
+  · simp [mul_comm, pairSign]
 
 /-- Let V, W be spaces of ranks |a| and |n|, let V' have the signs opposite to those of V, and let c
 be a unit of Ô with c̄c = −1. Transport by `New.flipCoords` is the change of coordinates x ↦ (1,
@@ -150,20 +179,8 @@ lemma flipCoords_map_omega (hc : star (c : 𝔸f E) * c = -1) (V : Space E a t) 
   -- `onHom (h, neg g)` is the reindexed transpose of `neg (onHom (g, h))⁻¹`, so they have the same
   -- `weilMultiplier`: its finite factor and the principal minors of its real factors do not see
   -- transposition or reindexing.
-  have Δ_transpose : weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) := by
-    let swap : Matrix (n × a) (n × a) (𝔸f E) →+* Matrix (a × n) (a × n) (𝔸f E) :=
-      (reindexRingEquiv (𝔸f E) (Equiv.prodComm n a)).toRingHom
-    have h_fin_eq : (((onHom (h, neg g)).2 : GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E)) =
-        ((Units.map swap.toMonoidHom ((neg (onHom (g, h))⁻¹).2 : GL (n × a) (𝔸f E)) :
-          GL (a × n) (𝔸f E)) : Matrix (a × n) (a × n) (𝔸f E))ᵀ := ext fun _ _ ↦ mul_comm ..
-    have h_le : (Ô E).matrix ≤ (Ô E).matrix.comap swap := by tauto
-    rw [weilMultiplier, finMultiplier, IsSaturating.glMultiplier_transpose
-      ((saturatingElem _).property.map_of_le_comap swap h_le) h_fin_eq]
-    congrm (∏ w, starRingEnd ℂ ?_) * chiFin $(Units.ext (det_reindex_self ..))
-    rw [← principalMinor_submatrix (.prodComm ..), ← principalMinor_transpose]
-    congr!
-    · exact ext fun _ _ ↦ mul_comm ..
-    · simp [mul_comm, pairSign]
+  have Δ_transpose : weilMultiplier (onHom (h, neg g)) = weilMultiplier (neg (onHom (g, h))⁻¹) :=
+    weilMultiplier_onHom_swap_neg g h
   -- So `conj_weilMultiplier_of_eq_neg` at `(onHom (g, h))⁻¹` is the required ratio, as inversion
   -- conjugates `weilMultiplier`.
   simpa [Δ_transpose, det_onHom, weilMultiplier_inv]
@@ -238,11 +255,13 @@ lemma flipCoords_map_schrodingerOp {A : Set (FinPlace E)} (hA : A.IsConjDisjoint
   have h_apply (y : a × n → 𝔸f E) :
       (flipCoords (s := s) hc ht).finEquiv y = matrixToVec ((c : 𝔸f E) • (vecToMatrix y)ᴴ) := rfl
   have hA_star : (star ⁻¹' A).IsConjDisjoint := by
+    open scoped Pointwise in
     simpa [Set.IsConjDisjoint, Set.preimage_preimage] using Disjoint.symm hA
   -- The finite part carries the part at the conjugate of a set of places to the part at that set.
   have h_idem (B : Set (FinPlace E)) (y : a × n → 𝔸f E) :
       (flipCoords (s := s) hc ht).finEquiv (idem (star ⁻¹' B) • y) =
         idem B • (flipCoords (s := s) hc ht).finEquiv y := by
+    open scoped Pointwise in
     simp [h_apply, matrixToVec, vecToMatrix, _root_.funext_iff, mul_left_comm, star_idem]
   have h_conjClosure : (star ⁻¹' A).conjClosure = star ⁻¹' A.conjClosure := by
     simp [Set.conjClosure]
@@ -289,7 +308,7 @@ lemma exists_pairTheta_flip (l : G E t')
 transposition with signs. -/
 def flipPoly (t : a → ℤˣ) (s : n → ℤˣ) :
     MvPolynomial (InfinitePlace E × n × a) ℂ →ₐ[ℂ] MvPolynomial (InfinitePlace E × a × n) ℂ :=
-  bind₁ fun p : InfinitePlace E × n × a ↦ (homSigns (-t) s p.2 : ℂ) • X (R := ℂ) (p.1, p.2.swap)
+  aeval fun p : InfinitePlace E × n × a ↦ (homSigns (-t) s p.2 : ℂ) • X (R := ℂ) (p.1, p.2.swap)
 
 /-- The archimedean part `New.CoordChange.realMap` of `New.flipCoords` sends the Fock vector of a
 polynomial `P` to the Fock vector of `New.flipPoly t' s P`. -/
@@ -306,7 +325,9 @@ lemma realMap_flipCoords_polyVector (hc : star (c : 𝔸f E) * c = -1) (ht : t' 
           holomorphicCoord (realSigns E (homSigns s t')) x (i.1, i.2.swap)) := by
     aesop (add simp [holomorphicCoord_eq, flipCoords, mul_comm, starCoordEquiv, pairSign,
       units_ne_iff_eq_neg])
-  simp [realMap, ← aeval_eq_eval, aeval_bind₁, ↓vac_realEquiv, flipPoly, h_coord, pairSign]
+  simp only [realMap, Heisenberg.IsVacuum.transport_apply, polyVector_apply, ← aeval_eq_eval,
+    flipPoly, comp_aeval_apply]
+  simp [↓vac_realEquiv, h_coord, pairSign]
 
 end Flip
 
@@ -425,7 +446,10 @@ private lemma Modulus.exists_pairWeil_vacTranslate (V : Space E m (-t)) (a b : A
   simp [u, boxIndicator, mem_integralBox, mem_Ô, vecToMatrix, scalarFin, idem_apply, coe_divStar,
     matrixToVec]
   congr! 6
-  grind [generator_spec]
+  split_ifs with hw
+  · rw [𝔪.generator_apply_of_notMem (𝔪.not_le_star _ hw), map_one]
+    ring
+  · rfl
 
 /-- Let c be a unit of Ô such that −c satisfies c̄c = −1 (the form in which the flip takes it), V a
 space of rank m with signs −t, and v an integral n × m matrix. The flip φ = `New.flipCoords` for
@@ -449,11 +473,12 @@ private lemma Modulus.flipCoords_map_vacTranslate {c : (Ô E)ˣ}
       (flipCoords (s := s) hc_neg (neg_neg t).symm).finEquiv
         (star (idem 𝔪.places • (↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ y)) := by
     simp [y, flipCoords, starCoordEquiv, funext_iff, matrixToVec]
-    grind
+    intro i j
+    linear_combination (-(idem 𝔪.places * ((↑𝔪.generator⁻¹ : 𝔸f E) * (v i j : 𝔸f E)))) * hc
   rw [vacTranslate, h_vec, ← apply_finVec, map_rho, map_vacElem, ← projOn_vacElem (S := 𝔪.places),
     ← 𝔪.schrodingerOp_char_eq_translate_projOn, projOn_vacElem]
   congr with x
-  simp [y, vecToMatrix, trace, mul_apply, dotProduct, sum_prod_type, mul_left_comm (x _),
+  simp [y, vecToMatrix, trace, Matrix.mul_apply, dotProduct, sum_prod_type, mul_left_comm (x _),
     ← Finset.mul_sum, matrixToVec]
 
 /-- Flip of a pair. Let c be a unit of Ô with c̄c = −1, T a space of rank m, V a space with the
@@ -488,7 +513,8 @@ lemma Modulus.exists_modKernel_flip (c : (Ô E)ˣ) (hc : star (c : 𝔸f E) * c 
   have h_point : (T.x : Matrix m m (𝔸 E)) * l.adeleMatrix = star (flipIdele (-c) 1 : 𝔸 E) •
     V.x := by
     simp [l, ← hV, val_flipIdele, smul_smul, Prod.star_def, adeleMatrix_scalarFin, coe_divStar]
-    grind
+    congr 2
+    linear_combination (star ((α : (𝔸f E)ˣ) : 𝔸f E) * ↑(α : (𝔸f E)ˣ)⁻¹) * hc
   have hc_neg : star ((-c : (Ô E)ˣ) : 𝔸f E) * ((-c : (Ô E)ˣ) : 𝔸f E) = -1 := by simpa using hc
   -- `exists_pairTheta_flip`: a number `z` of modulus one relates the theta function of `(V, S)` at
   -- `(g, h)` to that of `(S, T)` at `(h, l g)`, for the datum moved by `flipCoords`.
@@ -504,23 +530,35 @@ lemma Modulus.exists_modKernel_flip (c : (Ô E)ˣ) (hc : star (c : 𝔸f E) * c 
     obtain ⟨v, rfl⟩ := 𝔪.reduction_surjective.comp_left.comp_left v
     have h_mat : (g * (1, 𝔪.flipScalar m)).adeleMatrix = l.adeleMatrix *
       (G.neg g * (1, u)).adeleMatrix := by
-      -- `-map_mul` keeps the image of a product whole, in the form that `grind` matches.
+      -- `-map_mul` keeps the image of a product whole, in the form that `ring` closes.
       simp [l, u, flipScalar, -map_mul, smul_smul, adeleMatrix_scalarFin, coe_divStar]
-      grind
+      congr 2
+      ring
     -- Move `(1, u)` from the datum into the group argument (`hC`, `pairTheta_mul`), then flip.
     calc
       _ = z * pairTheta V S a b
             (integrated _ (Fock.polyVector _ P) (𝔪.vacTranslate (V.hom S) (matrixToVec v)))
             (G.neg g * (1, u), h) := by
-        -- `erw`, `rfl`: `modKernel` and `modDatum` unfold, and `pairTheta` is linear in the datum,
-        -- only up to definitional unfolding.
-        erw [modKernel, modDatum, Pi.single_comp_equiv (.curry ..), mul_assoc, ← smul_eq_mul C,
-          ← map_smul, ← map_smul, ← map_smul, ← hC, ← pairWeil_integrated_fin, ← pairTheta,
-          ← pairTheta_mul, Prod.mk_mul_mk, mul_one h]
-        rfl
+        -- Identify the matrix indicator in vector coordinates before applying linearity.
+        let v₀ : Matrix n m 𝔪.ResidueRing := Matrix.of fun i j ↦ 𝔪.reduction (v i j)
+        have h_indicator : Pi.single v₀ (1 : ℂ) ∘ vecToMatrix =
+            Pi.single (𝔪.reduction ∘ matrixToVec v) 1 :=
+          Pi.single_comp_equiv (.curry ..) v₀ 1
+        let theta (f : (n × m → 𝔪.ResidueRing) → ℂ) :=
+          pairTheta V S a b
+            (integrated _ (Fock.polyVector _ P)
+              ((V.hom S).schrodingerOp 𝔪.places (𝔪.liftFn f) (V.hom S).vacElem))
+            (G.neg g, h)
+        change z * C * theta (Pi.single v₀ 1 ∘ vecToMatrix) = _
+        rw [h_indicator]
+        dsimp only [theta]
+        rw [mul_assoc, ← smul_eq_mul C]
+        nth_rw 1 [pairTheta]
+        rw [← map_smul, ← map_smul, ← map_smul, ← hC, ← pairWeil_integrated_fin, ← pairTheta,
+          ← pairTheta_mul, Prod.mk_mul_mk, show h * (1, 1) = h from mul_one h]
       _ = _ := by
-        -- `erw`, `rfl`: the flipped datum matches `pairTheta` and `modKernel` only after unfolding.
-        erw [← h_flip _ _ _ _ _ h_mat, map_integrated, realMap_flipCoords_polyVector,
+        refine (h_flip a _ (G.neg g * (1, u)) h (g * (1, 𝔪.flipScalar m)) h_mat).symm.trans ?_
+        rw [map_integrated, realMap_flipCoords_polyVector,
           𝔪.flipCoords_map_vacTranslate S T hc_neg V v]
         rfl
   -- Expand `D` in indicators of classes; both kernels are linear in their datum.
@@ -561,7 +599,8 @@ lemma Exchange.exists_conj_modKernel_eq_swap (a b : AutChar E) :
       (fun v ↦ conj (D (𝔪.normNegOne⁻¹ • v))) = matrixFourier 𝔪.primAddChar fun v ↦ conj (D v) := by
     ext ρ
     apply sum_equiv (MulAction.toPerm 𝔪.normNegOne⁻¹)
-    simp [-map_neg]
+    simp only [Units.coe_star, AddChar.mulShift_apply, MulAction.toPerm_apply, Matrix.mul_smul,
+      trace_smul, mul_eq_mul_left_iff, map_eq_zero]
     -- Termwise the characters agree: `𝔪.normNegOne⁻¹` is the class of `-star normNegOne`.
     exact fun v ↦ Or.inl rfl
   rw [h_neg a b 𝔪, h_flip, h_ft, mul_assoc]

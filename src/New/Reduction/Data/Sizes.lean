@@ -1,3 +1,8 @@
+module
+
+import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
+public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 
 /-!
@@ -33,6 +38,8 @@ Notions from other files:
 * `P.bigOmega s`: the real number `Ω = exp (γ - Re L'/L(1, χ_K)) · 2π / rd_E`.
 -/
 
+@[expose] public section
+
 namespace New.Data
 
 open Real Set Parameters
@@ -40,40 +47,6 @@ open Real Set Parameters
 variable {P : Parameters} (D : Data P)
 
 /-! ### Scales and the exponent of the tower -/
-
-/-- The scales `x = exp logX` (the length of the prime sum) and `x₁ = exp logX₁` of admissible data
-satisfy `x ^ 10⁶ ≤ x₁`. -/
-lemma x_pow_le_x₁ : D.x ^ 1000000 ≤ D.x₁ := by
-  rw [← exp_nat_mul, exp_le_exp]
-  push_cast
-  linarith [D.logX_le_logX₁]
-
-/-- The scales `x₁ = exp logX₁` and `b = exp logB` of admissible data satisfy `x₁ ^ 10⁶ ≤ b`. -/
-lemma x₁_pow_le_b : D.x₁ ^ 1000000 ≤ D.b := by
-  rw [← exp_nat_mul, exp_le_exp]
-  push_cast
-  linarith [D.logX₁_le_logB]
-
-/-- The scales `x₁` and `b` of admissible data satisfy `(log x₁) ^ 6 ≤ log b`. -/
-lemma logX₁_pow_le_logB : D.logX₁ ^ 6 ≤ D.logB := by
-  rw [← log_le_log_iff (HasLogBound.pos D) (HasLogBound.pos D), log_pow]
-  exact_mod_cast D.log_logX₁_le_log_logB
-
-/-- The scales `x` and `b` of admissible data satisfy `(log b) ^ 100 ≤ x`. -/
-lemma logB_pow_le_x : D.logB ^ 100 ≤ D.x := by
-  rw [← log_le_iff_le_exp (HasLogBound.pos D), log_pow]
-  exact_mod_cast D.mul_log_logB_le_logX
-
-/-- The number `m` of admissible data has the size of `√x`, for the scale `x = exp logX`:
-`x ≤ m² ≤ 4 x`. -/
-lemma m_sq_mem_Icc : (D.m : ℝ) ^ 2 ∈ Icc D.x (4 * D.x) := by
-  have h_sq : exp (D.logX / 2) ^ 2 = D.x := by rw [sq, ← exp_add, add_halves, x]
-  obtain ⟨h_lower, h_upper⟩ : exp (D.logX / 2) ≤ D.m ∧ D.m ≤ 2 * exp (D.logX / 2) := D.m_mem
-  constructor
-  · calc D.x = exp (D.logX / 2) ^ 2 := h_sq.symm
-      _ ≤ (D.m : ℝ) ^ 2 := by gcongr
-  · calc (D.m : ℝ) ^ 2 ≤ (2 * exp (D.logX / 2)) ^ 2 := by gcongr
-      _ = 4 * D.x := by linear_combination 4 * h_sq
 
 /-- The exponent `s = D.towerExp` of the tower of admissible data `D`, for which `2 ^ s = m ^ 22`
 with `m = D.m ≥ 2`, is not zero. -/
@@ -87,7 +60,7 @@ power of `3` above `27 s` and `s` is the exponent of the tower. -/
 lemma x₁_pow_le_sqrt_b : D.x₁ ^ (3 * l₀ D.towerExp ^ 2) ≤ √D.b := by
   have hl₀_le : (l₀ D.towerExp : ℝ) ≤ 81 * D.towerExp := mod_cast l₀_le_mul D.towerExp_ne_zero
   have h_logX₁_pos : 0 < D.logX₁ := HasLogBound.pos D
-  rw [x₁, b, ← exp_nat_mul, ← exp_half, exp_le_exp]
+  rw [x₁, b, ← exp_natCast_mul, ← exp_half, exp_le_exp]
   push_cast
   -- By sizes: `s ≤ 32 log x`, `log x ≤ log x₁`, `(log x₁) ^ 6 ≤ log b`, and `log x₁` is large.
   calc 3 * (l₀ D.towerExp : ℝ) ^ 2 * D.logX₁ ≤ 3 * (81 * D.towerExp) ^ 2 * D.logX₁ := by gcongr
@@ -97,11 +70,6 @@ lemma x₁_pow_le_sqrt_b : D.x₁ ^ (3 * l₀ D.towerExp ^ 2) ≤ √D.b := by
 
 The numbers `m`, `k` are even and `r`, `t` are odd by the imported lemmas `m_even`, `k_even`,
 `r_odd`, `t_odd`; hence every `n_j = k + j (t + 1)` is even (`New.Data.n_even`). -/
-
-/-- The numbers `r ≥ x⁵` and `m ≤ 2 √x` of admissible data satisfy `r ≤ 2 k` for
-`k = r + 1 - m`. -/
-lemma r_le_two_mul_k : D.r ≤ 2 * D.k := by
-  linarith [D.r_add_one, D.hundred_mul_m_le_k]
 
 /-- The rank `m = D.m` and the exponent `s = D.towerExp` of the field `E = P.E s` of the data `D`
 satisfy `m ^ 22 = 2 ^ s`. -/
@@ -136,10 +104,6 @@ lemma f_even : Even D.f := by
   rw [f, P.numInfPlaces_E, towerDeg]
   simp [Nat.even_pow, D.towerExp_ne_zero]
 
-/-- The order `q₁` of the root of unity that generates `E` over `K` is at most `x¹²`, where `x` is
-the scale `D.x` of the data. -/
-lemma q₁_le : (D.q₁ : ℝ) ≤ D.x ^ 12 := D.le_of_hasLogBound
-
 /-- The modulus `q₂ s = (q₀ d) ^ (s + 6)` is at most `x ^ (33 q₀ d)`. Here `q₀`, a multiple of
 `18480`, and the prime `d` with `K = ℚ(√-d)` are the fixed parameters, `s` is the exponent of the
 tower and `x = exp logX` is the length of the prime sum. -/
@@ -147,52 +111,34 @@ lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
   have h_exponent : (D.towerExp + 6 : ℝ) ≤ 33 * D.logX := by
     linarith [D.towerExp_le, D.constantBound_le, D.mul_log_logB_le_logX,
       (le_constantBound (P := P)).1]
-  calc (P.q₂ D.towerExp : ℝ) = ((P.q₀ * P.d : ℕ) : ℝ) ^ (D.towerExp + 6) := by rw [q₂, Nat.cast_pow]
-    _ ≤ exp (P.q₀ * P.d : ℕ) ^ (D.towerExp + 6) := by
-      gcongr
-      linarith [add_one_le_exp ((P.q₀ * P.d : ℕ) : ℝ)]
-    _ = exp ((D.towerExp + 6) * (P.q₀ * P.d : ℕ)) := by
-      rw [← exp_nat_mul, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ exp (33 * D.logX * (P.q₀ * P.d : ℕ)) := by gcongr
-    _ = D.x ^ (33 * (P.q₀ * P.d)) := by simp [← exp_nat_mul, mul_right_comm]
+  refine pow_le_of_le_log (exp_pos D.logX) ?_
+  calc log (P.q₂ D.towerExp : ℝ) = (D.towerExp + 6 : ℝ) * log (P.q₀ * P.d) := by
+        simp [q₂, log_pow]
+    _ ≤ (D.towerExp + 6 : ℝ) * (P.q₀ * P.d) :=
+      mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
+    _ ≤ 33 * D.logX * (P.q₀ * P.d) :=
+      mul_le_mul_of_nonneg_right h_exponent (by positivity)
+    _ = ((33 * (P.q₀ * P.d) : ℕ) : ℝ) * log D.x := by
+      rw [log_exp]
+      push_cast
+      ring
 
 /-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
 where `x = exp logX` is the length of the prime sum. -/
 lemma log_classNumber_le : log (NumberField.classNumber D.E) ≤ D.x ^ 30 := by
-  -- `h_E ≤ (2 ^ n |d_E|) ^ (n + 1)` with degree `n = 2 f` and `|d_E| = rd_E ^ (2 f)`.
-  have h_discr : ((NumberField.discr D.E).natAbs : ℝ) = (D.rootDisc ^ D.f) ^ 2 := by
-    rw [Nat.cast_natAbs, Int.cast_abs, abs_discr_eq_rootDiscr_pow]
-  have h_bound : (NumberField.classNumber D.E : ℝ) ≤
-      (2 ^ (2 * D.f) * (D.rootDisc ^ D.f) ^ 2) ^ (2 * D.f + 1) := by
-    rw [f, ← finrank_eq_two_mul_card_infinitePlace, ← h_discr]
-    exact_mod_cast classNumber_le D.E
+  -- Tau Ceti bounds `h_E` by `|d_E| · 4^[E : ℚ]`, with `[E : ℚ] = 2 f`.
+  have h_classNumber := NumberField.classNumber_le_bound D.E
+  rw [abs_discr_eq_rootDiscr_pow, finrank_eq_two_mul_card_infinitePlace] at h_classNumber
   -- The last step compares sizes: `f ≤ x¹²` and `log rd_E ≤ 12 log x`.
-  calc _ ≤ log ((2 ^ (2 * D.f) * (D.rootDisc ^ D.f) ^ 2) ^ (2 * D.f + 1)) :=
-        log_le_log (mod_cast NumberField.classNumber_pos D.E) h_bound
-    _ ≤ D.x ^ 30 := D.le_of_hasLogBound
+  calc _ ≤ log ((D.rootDisc ^ D.f) ^ 2 * 4 ^ (2 * D.f)) :=
+        log_le_log (mod_cast NumberField.classNumber_pos D.E) h_classNumber
+    _ ≤ D.x ^ 30 := D.le_of_hasLogBound (by scale_grind D)
 
 /-! ### Weights
 
 The bounds `a / x₁ ≤ κ ≤ b` and `κ + x⁴² ≤ 2 b` for the weight `κ = D.weight σ` are the imported
 lemmas `weight_mem_Icc`, `weight_le_b` and `weight_add_x_pow_le_two_mul_b`; those for the sequence
 `D.shiftedWeight` are `shiftedWeight_mem_Icc` and `log_shiftedWeight_le`. -/
-
-/-- With the scales `x = exp logX`, `x₁ = exp logX₁` and `b = exp logB` of admissible data and the
-product `a = x b`, the quotient `a / x₁` satisfies `x ^ 999 ≤ a / x₁ ≤ b / x ^ 999`. -/
-lemma a_div_x₁_mem_Icc : (D.a : ℝ) / D.x₁ ∈ Icc (D.x ^ 999) (D.b / D.x ^ 999) := by
-  have h_logX_pos : 0 < D.logX := by
-    linarith [D.constantBound_le, D.mul_log_logB_le_logX, (le_constantBound (P := P)).1]
-  have h_quotient : (D.a : ℝ) / D.x₁ = exp (D.logX + D.logB - D.logX₁) := by
-    rw [exp_sub, exp_add, a, Nat.cast_mul, D.exp_logX, D.exp_logB]
-  -- The logarithms of the three terms are linear in `log x`, `log x₁` and `log b`.
-  rw [h_quotient]
-  constructor
-  · calc D.x ^ 999 = exp (999 * D.logX) := by simp [← exp_nat_mul]
-      _ ≤ exp (D.logX + D.logB - D.logX₁) :=
-        exp_le_exp.2 (by linarith [D.logX_le_logX₁, D.logX₁_le_logB])
-  · calc exp (D.logX + D.logB - D.logX₁)
-        ≤ exp (D.logB - 999 * D.logX) := exp_le_exp.2 (by linarith [D.logX_le_logX₁])
-      _ = D.b / D.x ^ 999 := by simp [exp_sub, ← exp_nat_mul]
 
 /-! ### Primes, levels and the number `Ω`
 
@@ -226,14 +172,12 @@ lemma log_M_div_bigOmega_mem_Icc :
   · simpa using log_le_log (by positivity) h_lower
   · simpa using log_le_log (HasLogBound.pos D) h_upper
 
-/-- For admissible data `D`, `|log (M rd_E / 2π)| ≤ 23 log b`. Here `b = exp D.logB` is the largest
-scale, `M = p₀ p₁` is the product of the two distinct primes `pᵢ = D.levelPrime i`, which lie in
-`[b¹⁰, b¹¹]`, and `rd_E = D.rootDisc` is the root discriminant of the CM field `E` of the data. -/
-lemma abs_log_M_mul_rootDisc_le : |log (D.M * D.rootDisc / (2 * π))| ≤ 23 * D.logB := by
-  -- By sizes: `b²⁰ ≤ M ≤ b²²` and `x¹⁰ ≤ rd_E ≤ x¹²`.
-  have h_lower : 1 ≤ D.M * D.rootDisc / (2 * π) := D.le_of_hasLogBound
-  have h_upper : D.M * D.rootDisc / (2 * π) ≤ D.b ^ 23 := D.le_of_hasLogBound
-  rw [abs_of_nonneg (log_nonneg h_lower)]
-  simpa using log_le_log (one_pos.trans_le h_lower) h_upper
+/-- For admissible data `D`, `log (M rd_E / 2π)` lies between `19 log b` and `23 log b`.
+Here `M = D.M` is the product of the two principal-level primes, `rd_E = D.rootDisc` is the root
+discriminant, and `log b = D.logB`. -/
+lemma log_M_mul_rootDisc_mem_Icc :
+    log (D.M * D.rootDisc / (2 * π)) ∈ Icc (19 * D.logB) (23 * D.logB) :=
+  log_mul_div_two_pi_mem_Icc D.le_of_hasLogBound D.M_mem_Icc
+    ⟨one_le_rootDiscr D.E, D.le_of_hasLogBound⟩
 
 end New.Data

@@ -1,4 +1,11 @@
-import Lib.General.LinearAlgebra.MatrixPolynomials
+module
+
+import Mathlib.Algebra.Divisibility.Prod
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.PiTensorProduct
+public import Lib.GaloisRep.BaseChange.Defs
+import Lib.Adelic.Adeles.AdditiveCharacter
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -33,6 +40,8 @@ J.-P. Serre, Corps locaux, 1962, Ch. X §1 Prop. 3 and Ch. V §2; S. Chase, D. H
 Galois theory and Galois cohomology of commutative rings, Mem. AMS 52, 1965; for the norm on O[γ],
 P. Scholze, The Langlands-Kottwitz approach for some simple Shimura varieties, 2013, Lemma 2.2.
 -/
+
+@[expose] public section
 
 section TameDescent
 
@@ -165,28 +174,23 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     simp [dvd_def, Subtype.ext_iff, eq_comm]
   simpa only [key] using existsUnique_eq'
 
+/-- An additive map preserves eventual congruence to a fixed value modulo a natural number. -/
+private lemma eventually_natCast_dvd_map_sub {α : Type*} {l : Filter α} (f : R →+ B)
+    {u : α → R} {x : R} {M : ℕ} (h : ∀ᶠ i in l, (M : R) ∣ u i - x) :
+    ∀ᶠ i in l, (M : B) ∣ f (u i) - f x := by
+  filter_upwards [h] with i ⟨c, hc⟩
+  exact ⟨f c, by simpa [← nsmul_eq_mul] using congrArg f hc⟩
+
 /-- If `R` is profinite (`New.IsProfiniteRing`) and `B` is an additive retract of `R`, through
 additive maps `i : B → R` and `r : R → B` with `r (i x) = x`, then `B` is profinite. -/
 lemma IsProfiniteRing.of_retract (hR : IsProfiniteRing R) (i : B →+ R) (r : R →+ B)
     (hri : ∀ x : B, r (i x) = x) : IsProfiniteRing B := by
-  -- The limit of `x` in `B` is `r` of the limit of `i ∘ x` in `R`. Both maps are additive, so they
-  -- preserve divisibility by a natural number.
   intro x
   obtain ⟨L, hL, h_unique⟩ := hR (i ∘ x)
-  -- `r` carries `M ∣ i (x N) - L` to `M ∣ x N - r L`
-  have h_dvd_r (M N : ℕ) (h_dvd : (M : R) ∣ i (x N) - L) : (M : B) ∣ x N - r L := by
-    obtain ⟨c, hc⟩ := h_dvd
-    refine ⟨r c, ?_⟩
-    simpa [hri, ← nsmul_eq_mul] using congrArg r hc
-  -- `i` carries `M ∣ x N - y` to `M ∣ i (x N) - i y`
-  have h_dvd_i (M N : ℕ) (y : B) (h_dvd : (M : B) ∣ x N - y) : (M : R) ∣ i (x N) - i y := by
-    obtain ⟨c, hc⟩ := h_dvd
-    refine ⟨i c, ?_⟩
-    simpa [← nsmul_eq_mul] using congrArg i hc
-  refine ⟨r L, fun M hM ↦ (hL M hM).mono fun N ↦ h_dvd_r M N, fun y hy ↦ ?_⟩
-  -- a limit `y` of `x` gives the limit `i y` of `i ∘ x`
-  have hiy : i y = L := h_unique (i y) fun M hM ↦ (hy M hM).mono fun N ↦ h_dvd_i M N y
-  rw [← hiy, hri y]
+  refine ⟨r L, fun M hM ↦ ?_, fun y hy ↦ ?_⟩
+  · simpa only [Function.comp_apply, hri] using eventually_natCast_dvd_map_sub r (hL M hM)
+  · have hiy : i y = L := h_unique (i y) fun M hM ↦ eventually_natCast_dvd_map_sub i (hy M hM)
+    rw [← hiy, hri]
 
 omit [DecidableEq n] in
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an
@@ -228,7 +232,7 @@ lemma IsProfiniteRing.eqLocus (hR : IsProfiniteRing R) (h_tame : IsTameAtLevel �
       Subtype.ext (by simp [mul_add, sum_add_distrib])
   refine hR.of_retract (σ.eqLocus 1).subtype.toAddMonoidHom retract fun x ↦ Subtype.ext ?_
   -- for a fixed `x` the sum is the trace of `e` times `x`
-  show ∑ i ∈ range p, σ^[i] (e * x) = x
+  change ∑ i ∈ range p, σ^[i] (e * x) = x
   have hx_iter (i : ℕ) : σ^[i] (x : R) = x := iterate_fixed x.prop i
   simp only [iterate_map_mul, hx_iter, ← sum_mul, h_trace, one_mul]
 
@@ -254,9 +258,6 @@ lemma span_natCast_le_comap (σ : R →+* R) (N : ℕ) : span {(N : R)} ≤ (spa
 /-- The ring endomorphism of `R ⧸ (N)` induced by `σ`, for a natural number `N`. -/
 def quotientNatMap (σ : R →+* R) (N : ℕ) : R ⧸ span {(N : R)} →+* R ⧸ span {(N : R)} :=
   quotientMap (span {(N : R)}) σ (span_natCast_le_comap σ N)
-
-private lemma quotientNatMap_mk (σ : R →+* R) (N : ℕ) (x : R) :
-    quotientNatMap σ N (mk (span {(N : R)}) x) = mk (span {(N : R)}) (σ x) := rfl
 
 /-- Let `R` be profinite (`New.IsProfiniteRing`) and `σ` a ring endomorphism of `R`. Some
 `R`-algebra map `Λ` from the families of residues modulo `N !` to `R` carries the maps
@@ -316,7 +317,7 @@ lemma isTameAtLevel_quotientNatMap (h_tame : IsTameAtLevel σ p m) (N : ℕ) :
     IsTameAtLevel (quotientNatMap σ N) p (mk (span {(N : R)}) m) := by
   have hq : Semiconj (mk (span {(N : R)})) σ (quotientNatMap σ N) := fun _ ↦ rfl
   have h_per (y : R) : IsPeriodicPt σ p y := by
-    show σ^[p] y = y
+    change σ^[p] y = y
     simp [← RingHom.coe_pow, h_tame.pow_eq_one]
   have hq_pow : quotientNatMap σ N ^ p = 1 :=
     ringHom_ext (RingHom.ext fun y ↦ (h_per y).map hq)
@@ -575,7 +576,7 @@ lemma IsTameAtLevel.hilbert90_gl (h_tame : IsTameAtLevel σ p m)
   let π (N : ℕ) : R →+* R ⧸ span {(N ! : R)} := mk (span {(N ! : R)})
   have hY_map (N : ℕ) : (GeneralLinearGroup.map (π N) c).val = 1 + π N m • Y.map (π N) := by
     ext
-    simp_all [one_apply]
+    simp_all [Matrix.one_apply]
   -- reduction modulo `N !` turns `σ` into `q N !`, so it keeps the twisted norm `1`
   have h_comm (N : ℕ) (δ : GL n R) : GeneralLinearGroup.map (π N) (GeneralLinearGroup.map σ δ) =
       GeneralLinearGroup.map (q N !) (GeneralLinearGroup.map (π N) δ) :=
@@ -648,7 +649,7 @@ lemma IsTameAtLevel.exists_norm_of_finite (h_tame : IsTameAtLevel σ p m) [Finit
       Set.MapsTo (Units.map ((σ ^ i : R →+* R) : R →* R)) (H : Set Rˣ) (H : Set Rˣ) := by
     intro y hy
     have h_dvd : (σ ^ i) m ∣ (σ ^ i) ((y : R) - 1) := map_dvd (σ ^ i) hy
-    show m ∣ ((Units.map ↑(σ ^ i) y : Rˣ) : R) - 1
+    change m ∣ ((Units.map ↑(σ ^ i) y : Rˣ) : R) - 1
     simpa [iterate_fixed h_tame.apply_eq_self] using h_dvd
   let s (i : ℕ) : H →* H := (Units.map ↑(σ ^ i)).restrict (h_stable i)
   let norm : H →* H := (range p).prod s
@@ -703,7 +704,9 @@ lemma IsTameAtLevel.exists_prod_range_pow_apply_eq (h_tame : IsTameAtLevel σ p 
       ∀ N : ℕ, Finite (R ⧸ span {(N ! : R)}) ∧ IsTameAtLevel (q N !) p m :=
     h_tame.exists_algHom_semiconj_quotientNatMap hR
   choose h_finite h_tame_quotient using h_quotient
-  have hx_fixed (N : ℕ) : q N ! (mk _ x) = mk _ x := by rw [quotientNatMap_mk, hσx]
+  have hx_fixed (N : ℕ) : q N ! (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ x := by
+    change Ideal.Quotient.mk _ (σ x) = Ideal.Quotient.mk _ x
+    rw [hσx]
   choose z hz hz_inv hz_norm using fun N ↦
     (h_tame_quotient N).exists_norm_of_finite (hx.map _) (hx_fixed N) (map_dvd _ hx_one)
   -- `Λ` keeps congruences modulo `m`

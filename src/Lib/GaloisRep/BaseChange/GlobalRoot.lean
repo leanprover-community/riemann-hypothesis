@@ -1,6 +1,19 @@
+module
+
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Global.ExistenceTheorem
-import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
+import Lib.ClassField.Global.NormTheorems
+import Lib.GaloisRep.Hilbert90.TameActions
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
+import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.General.NumberTheory.CMFields
 
 /-!
@@ -38,6 +51,8 @@ Notions from other files:
 
 Known; see `Lib.GaloisRep.BaseChange.PrimeDegreeTransfer` for sources.
 -/
+
+@[expose] public section
 
 /-!
 ## The Hasse principle for ideles in one CM field
@@ -113,17 +128,6 @@ lemma New.exists_principalIdele_div_mul_adeleMap_eq {E L : Type} [Field E] [Numb
   rw [← finAdeleIncl_adeleNorm_fixedField_zpowers, ← Units.coe_map, map_div, ← hk,
     map_adeleNorm_principalIdele, div_self', Units.val_one, map_one]
 
-/-- Let `L` be a CM field and `g` an automorphism of `L` over the CM field `E`. Then the fixed field
-of `g` is a CM field: it is stable under conjugation, which commutes with `g`. -/
-lemma New.isCMField_fixedField_zpowers {E L : Type} [Field E] [NumberField E] [IsCMField E]
-    [Field L] [NumberField L] [IsCMField L] [Algebra E L] (g : Gal(L/E)) :
-    IsCMField (fixedField (zpowers g)) := by
-  refine isCMField_of_forall_exists_conj E fun y : fixedField (zpowers g) ↦
-    ⟨⟨star y.val, fun a ↦ ?_⟩, fun φ ↦ ?_⟩
-  · -- `star y` is fixed by `g`, as `y` is and conjugation commutes with `g`
-    exact (map_star_CM a.val.toRingHom y).trans (congrArg star (y.property a))
-  · simp [← lift_algebraMap_apply L φ]
-
 /-- Hasse principle in one CM field. Let `E'/E` be a step with character `μ` (`IsStep`): `E`
 contains a primitive 5040th root of unity, `E'` is a CM field Galois over `E` of prime degree, and
 `μ` is a finite idele character of `E` with open kernel, trivial on `Eˣ`. Let `L = E'[x]` be a CM
@@ -153,7 +157,7 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
   have : IsGalois K L := of_fixed_field L (zpowers g)
   have h_cyc : IsCyclic Gal(L/K) :=
     (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
-  have : IsCMField K := isCMField_fixedField_zpowers g
+  have : IsCMField K := isCMField_intermediateField K
   have h_norm : finAdeleIncl K L (adeleNorm K L u) =
       ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u :=
     finAdeleIncl_adeleNorm_fixedField_zpowers g u
@@ -183,8 +187,17 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
       MonoidHom.ext adeleNorm_adeleNorm
     -- the norm of `u` to `E` is that of `w * star w` times principal ideles, which `μ` kills
     have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
-      simpa [← h_tower, hμ.apply_principal, map_adeleNorm_principalIdele,
-        units_map_adeleNorm_star, eq_inv_mul_of_mul_eq hw] using hu
+      have h_eq : u.map (adeleNorm K L) =
+          (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
+        eq_inv_mul_of_mul_eq hw
+      have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
+        change μ (u.map (adeleNorm E L)) = 1 at hu
+        rwa [← h_tower, Units.map_comp] at hu
+      rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
+        map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
+        hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
+        units_map_adeleNorm_star] at h_u
+      exact h_u
     obtain ⟨b, v, hbv⟩ := (hμ.apply_norm_eq_one_iff _).mp h_ww
     exact ⟨b, v, isTotallyPositive_of_isTotallyComplex _, hbv⟩
   -- the Artin symbol `f` of `w` fixes `E'` and `x`, hence all of `L = E'[x]`
@@ -206,20 +219,26 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
       χ_ker.le hf_ker ⟨algebraMap E' Ω t, Set.mem_range_self t⟩
     let f' : L →ₐ[E'] Ω := ⟨f.toRingHom.comp (algebraMap L Ω), hf_E'⟩
     have hf_L (t : L) : f (algebraMap L Ω t) = algebraMap L Ω t :=
-      AlgHom.adjoin_le_equalizer f' (algHom E' L Ω) (forall_eq.mpr (f.commutes x)) (hL.ge trivial)
+      AlgHom.adjoin_le_equalizer f' (algHom E' L Ω) (Set.eqOn_singleton.mpr (f.commutes x))
+        (hL.ge trivial)
     rw [← hf]
     exact ψ_ker.ge fun ⟨_, t, rfl⟩ ↦ hf_L t
   -- so `w = b * N s` with `b` in `Kˣ` and `s` an idele of `L`, and `N (s * star s / u)` is in `Kˣ`
   obtain ⟨b, s, -, rfl⟩ := (abelianLift_artinMap_eq_one_iff ψ w).mp h_art
   obtain ⟨k, hk⟩ : ∃ k : Kˣ, principalIdele k = (s * star s / u).map (adeleNorm K L) := by
     refine ⟨y / (a * b * star b), ?_⟩
-    -- after substituting `hw`, the two sides in `𝔸f K` differ by the order of the factors
-    have h_vals : algebraMap K (𝔸f K) a * (algebraMap K (𝔸f K) b * adeleNorm K L s *
-        (algebraMap K (𝔸f K) (star (b : K)) * star (adeleNorm K L s))) =
-        adeleNorm K L s * star (adeleNorm K L s) *
-          (algebraMap K (𝔸f K) a * algebraMap K (𝔸f K) b * algebraMap K (𝔸f K) (star (b : K))) := by
-      ring
-    simpa [div_eq_div_iff_mul_eq_mul, hw, Units.ext_iff] using h_vals
+    rw [map_div, map_mul, map_mul, map_div, map_mul, units_map_adeleNorm_star,
+      div_eq_div_iff_mul_eq_mul, hw, star_mul]
+    have h_sb : star (principalIdele b) = principalIdele (star b) :=
+      Units.ext (star_algebraMap_finAdele (b : K))
+    rw [h_sb]
+    set S := (Units.map (adeleNorm K L)) s
+    rw [mul_comm (star S) (principalIdele (star b)),
+      ← mul_assoc (principalIdele b * S), mul_assoc (principalIdele b) S,
+      mul_comm S (principalIdele (star b)), ← mul_assoc (principalIdele b),
+      mul_assoc (principalIdele b * principalIdele (star b)),
+      ← mul_assoc (principalIdele a), ← mul_assoc (principalIdele a),
+      mul_comm (principalIdele a * principalIdele b * principalIdele (star b))]
   obtain ⟨z, c, hc, h_cob⟩ : ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
       ↑(principalIdele z / (s * star s / u)) * adeleMap (g : L →+* L) c = c :=
     exists_principalIdele_div_mul_adeleMap_eq (isTotallyPositive_of_isTotallyComplex _) hk
@@ -276,7 +295,7 @@ lemma U.isRootQuotient_map {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f
       (map f hf (one_map_ringHom f) a : U (1 : Matrix n n S)) := by
   have h_map : (a.val.val * (aeval γ.val.val z)ᴴ).map f = (aeval γ.val.val z).map f :=
     congrArg (fun M : Matrix n n R ↦ M.map f) h_root
-  show (a.val.val).map f * (aeval ((γ.val.val).map f) (z.map f))ᴴ =
+  change (a.val.val).map f * (aeval ((γ.val.val).map f) (z.map f))ᴴ =
     aeval ((γ.val.val).map f) (z.map f)
   simpa [conjTranspose_map _ hf, map_aeval_matrix] using h_map
 
@@ -284,7 +303,7 @@ lemma U.isRootQuotient_map {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f
 (`New.IsRootQuotient`), namely `z(γ) * (z(γ)ᴴ)⁻¹`. -/
 lemma U.existsUnique_isRootQuotient (h_unit : IsUnit (aeval γ.val.val z)) :
     ∃! a : U 1, IsRootQuotient γ z a.val.val := by
-  have h_invertible : Invertible (aeval γ.val.val z) := h_unit.invertible
+  let h_invertible : Invertible (aeval γ.val.val z) := h_unit.invertible
   -- The root is `z(γ) / z(γ)ᴴ`, which is unitary as `z(γ)` commutes with its adjoint.
   have h_unitary :
       (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ)ᴴ * 1 *
@@ -301,7 +320,9 @@ lemma IsRootQuotient.mul (hx : IsRootQuotient γ z x) (hy : IsRootQuotient γ w 
   have h_comm :
       (aeval γ.val.val z)ᴴ * aeval γ.val.val w = aeval γ.val.val w * (aeval γ.val.val z)ᴴ :=
     (commute_conjTranspose_aeval γ.val.val).eq
-  grind [conjTranspose_mul]
+  change x * y * (aeval γ.val.val (z * w))ᴴ = aeval γ.val.val (z * w)
+  rw [map_mul, conjTranspose_mul, mul_assoc, ← mul_assoc y, hy, ← mul_assoc, mul_assoc x,
+    ← h_comm, ← mul_assoc, hx]
 
 /-! ### Matching pairs and norms -/
 
@@ -336,18 +357,26 @@ lemma IsMatchingPair.mul {A : Type*} {j : A → U (1 : Matrix n n R)}
   · -- `(1 - u) (1 - v) = 1 - (u + v)`.
     have h_off_mul : (1 - u) • z * (1 - v) • w = (1 - u) • (1 : R[X]) * (1 - v) • (1 : R[X]) := by
       rw [hz_off, hw_off]
-    grind [smul_mul_smul]
+    have h1uv : (1 - u) * (1 - v) = 1 - (u + v) := by
+      rw [sub_mul, one_mul, mul_sub, mul_one, huv, sub_zero, sub_sub, add_comm v u]
+    rw [smul_mul_smul, smul_mul_smul, mul_one, h1uv] at h_off_mul
+    exact h_off_mul
   · -- The determinant of `(z * w)(γ)` is a product of two elements of `D`.
-    grind [mul_mem, det_mul]
+    intro m A hA
+    obtain ⟨a, ha, ha_eq⟩ := (hz_root γ hγ).1 m A hA
+    obtain ⟨b, hb, hb_eq⟩ := (hw_root γ hγ).1 m A hA
+    exact ⟨a * b, D.mul_mem ha hb, by
+      rw [map_mul, ha_eq, hb_eq, map_mul, det_mul]⟩
   · -- `(1 + u (γ - 1)) (1 + v (γ - 1)) = 1 + (u + v) (γ - 1)`.
     obtain ⟨-, hz_norm⟩ := hz_root γ hγ
     obtain ⟨-, hw_norm⟩ := hw_root γ hγ
     have h_norm_mul : twistedNorm (Polynomial.map σ) p (z * w) =
         twistedNorm (Polynomial.map σ) p z * twistedNorm (Polynomial.map σ) p w := by
-      simp [twistedNorm_map_eq_prod, Finset.prod_mul_distrib]
+      simp only [twistedNorm_map_eq_prod, Polynomial.map_mul, Finset.prod_mul_distrib]
     have h_factor : (1 + u • (γ.val.val - 1)) * (1 + v • (γ.val.val - 1)) =
         1 + (u + v) • (γ.val.val - 1) := by
-      simp [add_mul, mul_add, smul_smul, huv, mul_comm v u, add_smul, add_assoc]
+      rw [add_mul, mul_add, mul_add, one_mul, mul_one, one_mul, smul_mul_smul, huv, zero_smul,
+        add_zero, add_smul, add_assoc, add_comm (v • _)]
     rw [h_norm_mul, ← h_factor]
     exact hz_norm.mul hw_norm
   · -- A quotient `r` for `(u + v) z w` is one for `u z` and one for `v w`.
@@ -356,20 +385,40 @@ lemma IsMatchingPair.mul {A : Type*} {j : A → U (1 : Matrix n n R)}
     have hz_off_v : v • ((1 - u) • z) * w = v • ((1 - u) • (1 : R[X])) * w := by
       rw [hz_off]
     have huzw : u • (z * w) = u • z := by
-      simpa [smul_smul, mul_sub, huv] using hw_off_u
+      rw [smul_smul, smul_smul, mul_sub, mul_one, huv, sub_zero, mul_smul_comm, mul_smul_comm,
+        mul_one] at hw_off_u
+      exact hw_off_u
     have hvzw : v • (z * w) = v • w := by
-      simpa [smul_smul, mul_sub, mul_comm v u, huv] using hz_off_v
+      rw [smul_smul, smul_smul, mul_sub, mul_one, mul_comm v u, huv, sub_zero, smul_mul_assoc,
+        smul_mul_assoc, one_mul] at hz_off_v
+      exact hz_off_v
     -- multiply the relation for `(u + v) • (z * w)` by `e = u`, and by `e = v`
     have hr_part {e : R} {f₀ : R[X]} (he : e * (u + v) = e) (he_star : star e = e)
         (h_part : e • (z * w) = e • f₀) : IsRootQuotient γ (e • f₀) r.val := by
       rw [← h_part]
-      simpa [smul_smul, he, he_star, hu_star, hv_star, IsRootQuotient] using
-        congrArg (fun M : Matrix n n R ↦ e • M) hr
+      have h_e := congrArg (fun M : Matrix n n R ↦ e • M) hr
+      change r.val * (aeval γ.val.val (e • (z * w)))ᴴ = aeval γ.val.val (e • (z * w))
+      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
+        conjTranspose_smul, he_star]
+      have h_lhs : e • (r.val * (aeval γ.val.val ((u + v) • (z * w)))ᴴ) =
+          r.val * (e • (aeval γ.val.val (z * w))ᴴ) := by
+        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+          one_mul, conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
+          mul_smul_comm]
+      have h_rhs : e • aeval γ.val.val ((u + v) • (z * w)) = e • aeval γ.val.val (z * w) := by
+        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+          one_mul, smul_smul, he]
+      rw [h_lhs, h_rhs] at h_e
+      exact h_e
     have hu_sum : u * (u + v) = u := by rw [mul_add, hu_idem, huv, add_zero]
     have hv_sum : v * (u + v) = v := by rw [mul_add, mul_comm v u, huv, hv_idem, zero_add]
     have hr_u : IsRootQuotient γ (u • z) r.val := hr_part hu_sum hu_star huzw
     have hr_v : IsRootQuotient γ (v • w) r.val := hr_part hv_sum hv_star hvzw
-    simp +contextual [hz_match γ r hγ hr_u, hw_match γ r hγ hr_v]
+    refine ⟨fun g hg hnorm ↦ ?_, fun δ hδ hne ↦ ?_⟩
+    · simp only [Pi.mul_apply, (hz_match γ r hγ hr_u).1 g hg hnorm,
+        (hw_match γ r hγ hr_v).1 g hg hnorm]
+    · exact ⟨(hz_match γ r hγ hr_u).2 δ hδ (left_ne_zero_of_mul hne),
+        (hw_match γ r hγ hr_v).2 δ hδ (right_ne_zero_of_mul hne)⟩
 
 /-- Let `z(γ)` be invertible, and let `a * z(γ)ᴴ = z(γ)`. Let `γ * N(γ)ᴴ = N(γ)` for
 `N = twistedNorm (.map σ) p z = z * σ(z) * ⋯ * σ^(p-1)(z)` (likewise `twistedNorm (mapEnd hσ) p
@@ -405,8 +454,26 @@ lemma IsRootQuotient.twistedNorm_eq_mul
       rw [h_succ]
       have h_semiconj : SemiconjBy c.val.val (γ.val.val.map σ) γ.val.val :=
         congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) h_conj.symm
-      simpa [h_isUnit, aeval_semiconj h_semiconj, twistedNorm_succ', mul_assoc,
-        map_aeval_matrix] using And.intro h_unit h_root
+      refine ⟨?_, ?_⟩
+      · rw [map_mul]
+        have h_unit' : IsUnit (aeval γ.val.val ((twistedNorm (.map σ) q z).map σ)) := by
+          have h_conj_eq : aeval γ.val.val ((twistedNorm (.map σ) q z).map σ) =
+              c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z)) *
+                c.val⁻¹.val := by
+            rw [RingHom.mapMatrix_apply, map_aeval_matrix, aeval_semiconj h_semiconj,
+              mul_assoc, Units.mul_inv, mul_one]
+          rw [h_conj_eq]
+          exact h_unit.mul c.val⁻¹.isUnit
+        exact h_unit'.mul h_isUnit
+      · have h_grp :
+            (c * mapEnd hσ (twistedNorm (mapEnd hσ) q c * (twistedNorm (mapEnd hσ) q (a⁻¹ * c))⁻¹) *
+              c⁻¹) * a =
+            twistedNorm (mapEnd hσ) (q + 1) c * (twistedNorm (mapEnd hσ) (q + 1) (a⁻¹ * c))⁻¹ := by
+          rw [twistedNorm_succ', twistedNorm_succ', map_mul, map_inv, _root_.mul_inv_rev,
+            _root_.mul_inv_rev, inv_inv]
+          group
+        rw [← h_grp]
+        exact h_root
   obtain ⟨h_unit_p, h_root_p⟩ := h_quotient_root p
   exact eq_mul_of_mul_inv_eq ((existsUnique_isRootQuotient h_unit_p).unique h_root_p h_norm)
 
@@ -437,7 +504,8 @@ lemma New.U.conjTranspose_aeval {R n : Type} [CommRing R] [StarRing R] [Fintype 
     (hv : aeval (γ : Matrix n n R) v * (γ : Matrix n n R) = 1) (f : R[X]) :
     (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R) ((f.map conj).comp v) := by
   have h_inv : (γ : Matrix n n R)ᴴ = aeval (γ : Matrix n n R) v := by
-    simpa using left_inv_eq_left_inv γ.property hv
+    simpa [star_eq_conjTranspose] using left_inv_eq_left_inv
+        (mem_unitaryGroupOf_iff.1 γ.property) hv
   calc (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R)ᴴ (f.map conj) :=
         star_aeval (R := R) (γ : Matrix n n R) f
     _ = aeval (γ : Matrix n n R) ((f.map conj).comp v) := by rw [h_inv, aeval_comp]
@@ -607,11 +675,9 @@ lemma New.isUnit_and_isRootQuotient_of_isSelfAdjoint {R n ι : Type} [CommRing R
     (h_adj : ∀ i : ι, IsSelfAdjoint (star (θ i c) * θ i x)) :
     IsUnit (aeval (γ : Matrix n n R) x) ∧
       ∀ a : Matrix n n R, IsRootQuotient γ x a → IsRootQuotient γ c a := by
-  have h_inv_glued : aeval (γ : Matrix n n R) (x * x') = aeval (γ : Matrix n n R) (1 : R[X]) := by
-    refine h_glue fun i ↦ ?_
-    rw [map_mul, h_inv, map_one]
   have h_inv_γ : aeval (γ : Matrix n n R) x * aeval (γ : Matrix n n R) x' = 1 := by
-    rwa [map_mul, map_one] at h_inv_glued
+    simpa only [map_mul, map_one] using
+      (h_glue (f := x * x') (f' := 1) fun i ↦ by rw [map_mul, h_inv, map_one])
   refine ⟨.of_mul_eq_one _ h_inv_γ, fun a ha ↦ ?_⟩
   have β_eq : aeval (γ : Matrix n n R) (β c) = aeval (γ : Matrix n n R) (β x * (c * x')) := by
     refine h_glue fun i ↦ ?_
@@ -624,8 +690,7 @@ lemma New.isUnit_and_isRootQuotient_of_isSelfAdjoint {R n ι : Type} [CommRing R
       rw [hβ_adjoint, hβ_adjoint, β_eq, map_mul, mul_assoc]
     _ = aeval (γ : Matrix n n R) (c * (x * x')) := by rw [ha, ← map_mul, mul_left_comm]
     _ = aeval (γ : Matrix n n R) c := by
-      refine h_glue fun i ↦ ?_
-      rw [map_mul, map_mul, h_inv, mul_one]
+      rw [map_mul, map_mul, h_inv_γ, mul_one]
 
 /-- The complex roots of a factor `q` of the characteristic polynomial `P` of a unitary matrix over
 a CM field have absolute value `1`. -/
@@ -652,6 +717,11 @@ lemma New.smul_mem_primeFactors_of_smul_eq {E E' : Type} [Field E] [Field E'] [A
   · simpa [smul_eq_map] using h_monic
   · exact (_root_.map_dvd (toMulEquiv _ σ) h_dvd).trans hP_fix.dvd
 
+/-- A Bézout identity for `P` and `X` gives an inverse of `X` in every image killing `P`. -/
+private lemma New.map_mul_X_of_bezout {R A : Type*} [CommRing R] [Ring A] (φ : R[X] →+* A)
+    {P v v' : R[X]} (hv : v' * P + v * X = 1) (hP : φ P = 0) : φ v * φ X = 1 := by
+  simpa only [map_add, map_mul, hP, mul_zero, zero_add, map_one] using congrArg φ hv
+
 /-- Let `z` be a norm root for `P` over `R` with `u = 1` (`New.IsNormRoot`), let `γ` be a unitary
 matrix with characteristic polynomial `P`, and let `v' * P + v * X = 1`. Then `P` divides a power
 of `X * N̄(v) - N`, where `N` is the twisted norm of `z` under `σ` and `N̄` has conjugated
@@ -663,16 +733,10 @@ lemma New.IsNormRoot.dvd_pow_of_charpoly_eq {R n : Type} [CommRing R] [StarRing 
     {v v' : R[X]} (hv : v' * P + v * X = 1) :
     P ∣ (X * ((twistedNorm (.map σ) p z).map conj).comp v - twistedNorm (.map σ) p z) ^
       Fintype.card n := by
-  obtain ⟨-, hz_roots⟩ := hz
-  obtain ⟨-, h_quot⟩ := hz_roots γ hγ
-  have cayley : aeval (γ : Matrix n n R) P = 0 := by rw [← hγ, aeval_self_charpoly]
-  have v_inv : aeval (γ : Matrix n n R) v * (γ : Matrix n n R) = 1 := by
-    have h_bezout : aeval (γ : Matrix n n R) (v' * P + v * X) = 1 := by rw [hv, map_one]
-    simpa [cayley] using h_bezout
-  have h_quot_γ : IsRootQuotient γ (twistedNorm (.map σ) p z) (γ : Matrix n n R) := by
-    simpa using h_quot
-  rw [← hγ]
-  exact IsRootQuotient.charpoly_dvd_pow v_inv h_quot_γ
+  subst P
+  obtain ⟨-, h_quot⟩ := hz.2 γ rfl
+  refine IsRootQuotient.charpoly_dvd_pow ?_ (by simpa using h_quot)
+  simpa using map_mul_X_of_bezout (aeval (γ : Matrix n n R)).toRingHom hv (aeval_self_charpoly _)
 
 /-- Let `A` be a finite free algebra over `R` and `D` a subgroup of `Rˣ`. If `det z(M)` lies in `D`
 for every square matrix `M` over `R` with `P(M) = 0`, then the norm of `z(a)` from `A` to `R` lies
@@ -691,15 +755,6 @@ theorem exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem {R A : Type*} [Comm
   rw [Algebra.norm_eq_matrix_det b, ← aeval_algHom_apply]
   exact hd_det
 
-/-- The `i`-th power of `Polynomial.mapRingHom f` maps the coefficients by `f ^ i`. -/
-theorem Polynomial.mapRingHom_pow_apply {R : Type*} [Semiring R] (f : R →+* R) (i : ℕ)
-    (p : R[X]) : (mapRingHom f ^ i) p = p.map (f ^ i) := by
-  induction i with
-  | zero => simp [RingHom.one_def]
-  | succ i ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, ih, coe_mapRingHom, Polynomial.map_map,
-      pow_succ', RingHom.mul_def]
-
 /-- The finite idele of `y` in `Lˣ` is the image of `y` in the finite adeles. -/
 private lemma New.coe_principalIdele {L : Type*} [Field L] [NumberField L] (y : Lˣ) :
     ((principalIdele y : (𝔸f L)ˣ) : 𝔸f L) = algebraMap L (𝔸f L) y :=
@@ -717,8 +772,7 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
     {σ : Gal(E'/E)} (hp : p.Prime) (hσ_pow : σ ^ p = 1) (hσ : σ ≠ 1) {q v : E'[X]}
     [Fact (Irreducible q)] [IsCMField (AdjoinRoot q)]
     {θ : (𝔸f E')[X] →ₐ[𝔸f E'] 𝔸f (AdjoinRoot q)} (hθ : θ = aeval (root q : 𝔸f (AdjoinRoot q)))
-    (hθ_surj : Surjective θ)
-    (hθ_dvd : ∀ f : (𝔸f E')[X], q.map (algebraMap E' (𝔸f E')) ∣ f → θ f = 0)
+    (hpres : IsFinAdelePresentation q θ)
     (hθ_star : ∀ f : (𝔸f E')[X],
       θ ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ f))
     {z : (𝔸f E')[X]} (hz_unit : IsUnit (θ z))
@@ -743,7 +797,7 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
     X * ((T^[p] 1).map conj).comp (v.map (algebraMap E' (𝔸f E'))) - T^[p] 1 with hD
   have h_pow : θ D ^ m = 0 := by
     rw [← map_pow, hD, norm_eq]
-    exact hθ_dvd _ h_dvd
+    exact (hpres.eq_zero_iff _).2 h_dvd
   have h_zero : θ D = 0 := IsNilpotent.eq_zero ⟨m, h_pow⟩
   have h_norm : root q * star (θ (T^[p] 1)) = θ (T^[p] 1) := by
     rwa [hD, map_sub, map_mul, θ_X, hθ_star, sub_eq_zero] at h_zero
@@ -777,7 +831,7 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
       exact h_norm.symm
     obtain ⟨y, c, hc, h_adj⟩ :=
       hμ.exists_isSelfAdjoint_of_mem_kerCompNorm g_root adjoinRoot_eq_top _ z_mem h_prod
-    obtain ⟨c, rfl⟩ := hθ_surj c
+    obtain ⟨c, rfl⟩ := hpres.surjective c
     refine ⟨y, c, hc, ?_⟩
     have h_eq : (principalIdele y).val * θ (T^[1] c) =
         (principalIdele y * hz_unit.unit).val * adeleMap g (θ c) := by
@@ -798,7 +852,7 @@ some unit `y` and `c` with `θ q c` a unit make `star (θ q c) * (y * θ q (T^[p
 self-adjoint, then some `y q`, `c₀ q` make `y q * θ q (T c)` a unit and `star (θ q c)` times it
 self-adjoint at all `q`, for every `c` with `θ q c = θ q (c₀ q)` for all `q`. -/
 private lemma New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod {E E' : Type}
-    [Field E] [Field E'] [NumberField E'] [IsCMField E'] [Algebra E E'] {P : E'[X]}
+    [Field E] [Field E'] [NumberField E'] [Algebra E E'] {P : E'[X]}
     [∀ q : primeFactors P, Fact (Irreducible q.val)]
     [∀ q : primeFactors P, IsCMField (AdjoinRoot q.val)]
     (θ : ∀ q : primeFactors P, (𝔸f E')[X] →ₐ[𝔸f E'] 𝔸f (AdjoinRoot q.val))
@@ -842,11 +896,7 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
     [∀ q : primeFactors P, IsCMField (AdjoinRoot q.val)]
     (θ : ∀ q : primeFactors P, (𝔸f E')[X] →ₐ[𝔸f E'] 𝔸f (AdjoinRoot q.val))
     (hθ : ∀ q : primeFactors P, θ q = aeval (root q.val : 𝔸f (AdjoinRoot q.val)))
-    (hθ_surj : ∀ q : primeFactors P, Surjective (θ q))
-    (hθ_ker : ∀ (q : primeFactors P) (f : (𝔸f E')[X]),
-      θ q f = 0 ↔ q.val.map (algebraMap E' (𝔸f E')) ∣ f)
-    (hθ_rat : ∀ (q : primeFactors P) (f : E'[X]),
-      θ q (f.map (algebraMap E' (𝔸f E'))) = AdjoinRoot.mk q.val f)
+    (hpres : ∀ q : primeFactors P, IsFinAdelePresentation q.val (θ q))
     (hθ_star : ∀ (q : primeFactors P) (f : (𝔸f E')[X]),
       θ q ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ q f))
     {σ : Gal(E'/E)} (τ : primeFactors P ≃ primeFactors P)
@@ -865,26 +915,24 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
   obtain ⟨y, c₀, h_local⟩ :=
     exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod θ hθ τ hτ hz_unit hT h_hasse
   -- choose `c` and `w` by the Chinese remainder theorem, and an inverse `x'` of `x` modulo each `q`
-  obtain ⟨c, hc⟩ : ∃ c : (𝔸f E')[X], ∀ q : primeFactors P,
-      q.val.map (algebraMap E' (𝔸f E')) ∣ c - c₀ q :=
-    exists_forall_map_dvd_sub (algebraMap E' (𝔸f E')) P c₀
-  obtain ⟨w, hw⟩ : ∃ w : E'[X], ∀ q : primeFactors P,
-      q.val.map (RingHom.id E') ∣ w - (y q).val.out :=
-    exists_forall_map_dvd_sub (RingHom.id E') P fun q ↦ (y q).val.out
+  have congr_iff (q : primeFactors P) (a b : (𝔸f E')[X]) :
+      θ q a = θ q b ↔ q.val.map (algebraMap E' (𝔸f E')) ∣ a - b := by
+    rw [← (hpres q).eq_zero_iff, map_sub, sub_eq_zero]
+  have lift (a : ∀ q : primeFactors P, 𝔸f (AdjoinRoot q.val)) :
+      ∃ c : (𝔸f E')[X], ∀ q, θ q c = a q := by
+    choose b hb using fun q ↦ (hpres q).surjective (a q)
+    obtain ⟨c, hc⟩ := exists_forall_map_dvd_sub (algebraMap E' (𝔸f E')) P b
+    exact ⟨c, fun q ↦ ((congr_iff q _ _).2 (hc q)).trans (hb q)⟩
+  obtain ⟨c, hc_eq⟩ := lift fun q ↦ θ q (c₀ q)
+  obtain ⟨w, hw⟩ := exists_forall_map_dvd_sub (RingHom.id E') P fun q ↦ (y q).val.out
   refine ⟨w, c, fun γ hγ ↦ ?_⟩
   set x : (𝔸f E')[X] := w.map (algebraMap E' (𝔸f E')) * T c with hx
-  obtain ⟨x', hx'⟩ : ∃ x' : (𝔸f E')[X], ∀ q : primeFactors P,
-      q.val.map (algebraMap E' (𝔸f E')) ∣ x' - surjInv (hθ_surj q) (θ q x)⁻¹ʳ :=
-    exists_forall_map_dvd_sub (algebraMap E' (𝔸f E')) P fun q ↦ surjInv (hθ_surj q) (θ q x)⁻¹ʳ
-  -- read the congruences modulo `q` as equalities in `AdjoinRoot q.val` and its adeles
-  have hc_eq (q : primeFactors P) : θ q c = θ q (c₀ q) := by
-    simpa only [← hθ_ker, map_sub, sub_eq_zero] using hc q
+  obtain ⟨x', hx'_eq⟩ := lift fun q ↦ (θ q x)⁻¹ʳ
   have hw_eq (q : primeFactors P) : AdjoinRoot.mk q.val w = (y q).val := by
     have h_mk : AdjoinRoot.mk q.val w = AdjoinRoot.mk q.val (y q).val.out := by
       simpa only [Polynomial.map_id, ← mk_eq_mk] using hw q
     exact h_mk.trans (Quot.out_eq _)
-  have hx'_eq (q : primeFactors P) : θ q x' = (θ q x)⁻¹ʳ := by
-    simpa only [← hθ_ker, map_sub, sub_eq_zero, surjInv_eq] using hx' q
+  have hθ_rat (q : primeFactors P) := (hpres q).apply_map
   have local_prop (q : primeFactors P) :
       IsUnit (θ q x) ∧ IsSelfAdjoint (star (θ q c) * θ q x) := by
     have θ_x : θ q x = (principalIdele (y q)).val * θ q (T c) := by
@@ -894,17 +942,15 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
   choose x_unit x_adj using local_prop
   -- an identity under all `θ q` holds modulo the radical of `P`, hence at `γ`
   have glue {f f' : (𝔸f E')[X]} (h_eq : ∀ q : primeFactors P, θ q f = θ q f') :
-      aeval γ.val.val f = aeval γ.val.val f' := by
-    refine aeval_eq_of_forall_map_dvd_sub _ hγ fun q hq ↦ (hθ_ker ⟨q, hq⟩ _).mp ?_
-    rw [map_sub, h_eq, sub_self]
+      aeval γ.val.val f = aeval γ.val.val f' :=
+    aeval_eq_of_forall_map_dvd_sub _ hγ fun q hq ↦ (congr_iff ⟨q, hq⟩ _ _).mp (h_eq _)
   -- `P` is a multiple of its radical, so `γ` is a root of `P`
   have hγP : aeval γ.val.val (P.map (algebraMap E' (𝔸f E'))) = 0 :=
     aeval_eq_zero_of_dvd_aeval_eq_zero (Polynomial.map_dvd _ (radical_dvd_self (a := P))) hγ
   -- `v` inverts `X` modulo `P`, so `f ↦ f̄(v)` represents the adjoint at `γ`
   have v_inv : aeval γ.val.val (v.map (algebraMap E' (𝔸f E'))) * γ.val.val = 1 := by
-    have h_bezout : aeval γ.val.val ((v' * P + v * X).map (algebraMap E' (𝔸f E'))) = 1 := by
-      rw [hv, Polynomial.map_one, map_one]
-    simpa [hγP] using h_bezout
+    simpa using map_mul_X_of_bezout
+      ((aeval γ.val.val).toRingHom.comp (mapRingHom (algebraMap E' (𝔸f E')))) hv hγP
   have h_inv (q : primeFactors P) : θ q x * θ q x' = 1 := by
     rw [hx'_eq, mul_inverse_cancel _ (x_unit q)]
   exact isUnit_and_isRootQuotient_of_isSelfAdjoint θ glue (U.conjTranspose_aeval v_inv) hθ_star
@@ -975,17 +1021,11 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
       IsFinAdelePresentation q.val (θ q) :=
     adjoinRoot_cm_presentation (monic q) (unit_root q)
   choose isCM root_star θ_presents using h_presentation
-  have surj (q : primeFactors P) : Surjective (θ q) := (θ_presents q).surjective
-  have ker (q : primeFactors P) (f : (𝔸f E')[X]) : θ q f = 0 ↔ q.val.map k ∣ f :=
-    (θ_presents q).eq_zero_iff f
-  have θ_rat (q : primeFactors P) (f : E'[X]) : θ q (f.map k) = mk q.val f :=
-    (θ_presents q).apply_map f
   have θ_comp_v_eq_star (q : primeFactors P) (f : (𝔸f E')[X]) :
       θ q ((f.map conj).comp (v.map k)) = star (θ q f) := by
-    have h_bezout : mk q.val (v' * P + v * X) = 1 := by rw [hv, map_one]
-    have h_inv : mk q.val v * root q.val = 1 := by
-      simpa [mk_eq_zero.mpr (dvd_P q)] using h_bezout
-    have h_star : root q.val * star (root q.val) = 1 := by simpa using root_star q
+    have h_inv := map_mul_X_of_bezout (mk q.val) hv (mk_eq_zero.mpr (dvd_P q))
+    have h_star : root q.val * star (root q.val) = 1 := by
+      simpa only [Rat.cast_one] using root_star q
     exact (θ_presents q).apply_map_conj_comp (left_inv_eq_right_inv h_inv h_star) f
   -- `θ q z` is an idele of `L q` whose norm to the ideles of `E'` lies in `kerCompNorm E' μ`
   have z_norm (q : primeFactors P) :
@@ -993,7 +1033,7 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
     obtain ⟨-, hz_roots⟩ := hz
     obtain ⟨h_det, -⟩ := hz_roots γ₀ hγ₀
     exact exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem h_det
-      ((ker q _).mpr (map_dvd k (dvd_P q)))
+      (((θ_presents q).eq_zero_iff _).mpr (map_dvd k (dvd_P q)))
   have z_unit (q : primeFactors P) : IsUnit (θ q z) := by
     obtain ⟨d, -, hd_norm⟩ := z_norm q
     exact lmul_isUnit_iff.mp ((LinearMap.isUnit_iff_isUnit_det _).mpr ⟨d, hd_norm⟩)
@@ -1005,11 +1045,11 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
       obtain h_fix | h_move := eq_or_ne (τ q) q
       · exact .inl ⟨congrArg Subtype.val h_fix, minimalPeriod_eq_one_iff_isFixedPt.mpr h_fix⟩
       · exact .inr (minimalPeriod_eq_prime τ_pow h_move)
-    exact IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow hp hσ_pow hσ rfl (surj q)
-      (fun f hf ↦ (ker q f).mpr hf) (θ_comp_v_eq_star q) (z_unit q) (z_norm q) rfl
+    exact IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow hp hσ_pow hσ rfl (θ_presents q)
+      (θ_comp_v_eq_star q) (z_unit q) (z_norm q) rfl
       ((map_dvd k (dvd_P q)).trans norm_dvd) h_period
   -- transport along the orbits of `τ`, and glue by the Chinese remainder theorem
-  exact exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint (n := n) hv θ (fun _ ↦ rfl) surj
-    ker θ_rat θ_comp_v_eq_star τ (fun _ ↦ rfl) z_unit T rfl hasse
+  exact exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint (n := n) hv θ (fun _ ↦ rfl)
+    θ_presents θ_comp_v_eq_star τ (fun _ ↦ rfl) z_unit T rfl hasse
 
 end GlobalRoot

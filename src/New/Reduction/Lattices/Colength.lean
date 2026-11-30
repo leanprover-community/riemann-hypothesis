@@ -1,4 +1,10 @@
-import Lib.General.Algebra.FittingIdealsAndLengths
+module
+
+public import Aesop.BuiltinRules
+import Mathlib.LinearAlgebra.Matrix.Module
+import TauCeti.RingTheory.Valuation.FinsetDvd
+public import Lib.Speed
+import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
 # Colength of modules, and endomorphisms surjective up to a bounded colength
@@ -15,9 +21,9 @@ images, preimages, sums of submodules and products of endomorphisms.
   modulo `p ^ n` up to a colength dividing `p ^ l` with `l ≤ c`; the bounds `c` add under products.
 * `New.ColengthDvd.of_det_dvd`: over a valuation domain the image of a square matrix `A` has
   colength dividing every multiple of `det A`, by the Smith normal form.
-* `New.ColengthDvd.relLength_le`, `New.IsOntoUpToColength.exists_relLength_le`: over a discrete
-  valuation ring `New.ColengthDvd` bounds a length.
 -/
+
+@[expose] public section
 
 namespace New
 
@@ -39,6 +45,11 @@ def ColengthDvd : Prop :=
 lemma ColengthDvd.of_le (hMN : M ≤ N) : ColengthDvd M N z := fun _ _ hΦ ↦
   ⟨1, by simp, fun i ↦ by simpa [Matrix.one_apply] using hMN (hΦ i)⟩
 
+/-- Enlarging the target submodule preserves a colength divisibility bound. -/
+lemma ColengthDvd.mono_right (hMN : ColengthDvd M N z) (hNP : N ≤ P) :
+    ColengthDvd M P z := fun n Φ hΦ ↦
+  (hMN n Φ hΦ).imp fun _ ⟨hm_det, hm_mem⟩ ↦ ⟨hm_det, fun i ↦ hNP (hm_mem i)⟩
+
 lemma ColengthDvd.of_dvd (hMN : ColengthDvd M N z) (hz : z ∣ z') : ColengthDvd M N z' :=
   fun n Φ hΦ ↦ (hMN n Φ hΦ).imp fun _ ⟨h_det, h_mem⟩ ↦ ⟨h_det.trans hz, h_mem⟩
 
@@ -51,11 +62,12 @@ lemma ColengthDvd.trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
   intro n Φ hΦ
   -- combine `Φ` by `m` into `N`, then combine the results by `m'` into `P`
   obtain ⟨m, hm_det, hm_mem⟩ := hMN n Φ hΦ
-  obtain ⟨m', hm'_det, hm'_mem⟩ := hNP n (fun i : Fin n ↦ ∑ k, m i k • Φ k) hm_mem
-  have h_assoc (i : Fin n) : ∑ k, (m' * m) i k • Φ k = ∑ j, m' i j • ∑ k, m j k • Φ k := by
-    simpa [mul_apply, Finset.sum_smul, Finset.smul_sum, mul_smul] using Finset.sum_comm
-  refine ⟨m' * m, ?_, fun i ↦ by simpa only [h_assoc] using hm'_mem i⟩
-  simpa [mul_comm z] using mul_dvd_mul hm'_det hm_det
+  obtain ⟨m', hm'_det, hm'_mem⟩ := hNP n (m • Φ) hm_mem
+  refine ⟨m' * m, ?_, ?_⟩
+  · simpa [mul_comm z] using mul_dvd_mul hm'_det hm_det
+  · change ∀ i, ((m' * m) • Φ) i ∈ P
+    rw [mul_smul]
+    exact hm'_mem
 
 /-- Colength bounds pull back along a linear map `f : U → V`. Let every finite family in `M` be
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
@@ -124,11 +136,10 @@ lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L
 
 /-! ### The image of a square matrix over a valuation domain -/
 
-/-- Let `O` be a valuation domain, `M` a submodule of `V`, `f` a linear form on `V` and `a : O`. The
-vectors of `M` on which `f` is divisible by `a` have colength dividing `a` in `M`, in the sense of
-`ColengthDvd`: every finite family in `M` is carried into them by a square matrix whose determinant
-divides `a`. -/
-lemma colengthDvd_inf_comap_span [IsDomain O] [ValuationRing O] (M : Submodule O V) (f : V →ₗ[O] O)
+/-- Suppose divisibility in the commutative ring `O` is total. The vectors of a submodule `M` on
+which a linear form `f` takes values divisible by `a` have colength dividing `a` in `M`: every
+finite family in `M` is carried into them by a square matrix whose determinant divides `a`. -/
+lemma colengthDvd_inf_comap_span [PreValuationRing O] (M : Submodule O V) (f : V →ₗ[O] O)
     (a : O) : ColengthDvd M (M ⊓ Submodule.comap f (Ideal.span {a})) a := by
   intro n Φ hΦ
   obtain rfl | hn := n.eq_zero_or_pos
@@ -136,9 +147,8 @@ lemma colengthDvd_inf_comap_span [IsDomain O] [ValuationRing O] (M : Submodule O
   -- Take a member `Φ p` whose value divides the others, subtract multiples of it to clear them,
   -- and multiply it by `a`.
   classical
-  obtain ⟨p, -, hp⟩ := exists_max_image univ (fun k ↦ Ideal.span {f (Φ k)}) ⟨⟨0, hn⟩, mem_univ _⟩
-  replace hp (k : Fin n) : f (Φ p) ∣ f (Φ k) :=
-    Ideal.span_singleton_le_span_singleton.1 (hp k (mem_univ k))
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  obtain ⟨p, hp⟩ := TauCeti.PreValuationRing.exists_forall_dvd (fun k ↦ f (Φ k))
   choose c hc using hp
   let m : Matrix (Fin n) (Fin n) O := updateCol 1 p fun i ↦ if i = p then a else -c i
   have h_det : m.det = a := by simp [m, ← cramer_apply, cramer_one]
@@ -146,10 +156,22 @@ lemma colengthDvd_inf_comap_span [IsDomain O] [ValuationRing O] (M : Submodule O
     obtain rfl | hip := eq_or_ne i p
     · rw [Fintype.sum_eq_single i] <;> simp +contextual [m, eq_comm]
     · rw [Fintype.sum_eq_add i p hip] <;>
-        simp +contextual [m, hip, Ne.symm hip, sub_eq_add_neg, eq_comm]
+        simp +contextual [m, Ne.symm hip, sub_eq_add_neg, eq_comm]
   refine ⟨m, h_det.dvd, fun i ↦ ⟨sum_smul_mem M _ fun k _ ↦ hΦ k, ?_⟩⟩
   rw [h_comb]
   split_ifs <;> simp [Ideal.mem_span_singleton, hc i, mul_comm]
+
+/-- The simultaneous divisibility conditions `d j ∣ f j x` on finitely many linear forms
+have colength dividing the product of the moduli. -/
+lemma colengthDvd_iInf_comap_span [IsDomain O] [ValuationRing O] (f : ι → V →ₗ[O] O) (d : ι → O)
+    (s : Finset ι) : ColengthDvd ⊤ (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j}))
+      (∏ j ∈ s, d j) := by
+  classical
+  induction s using Finset.induction with
+  | empty => exact .of_le (by simp)
+  | insert j s hj ih =>
+    simpa only [Finset.iInf_insert, inf_comm, prod_insert hj, mul_comm] using
+      ih.trans (colengthDvd_inf_comap_span _ (f j) (d j))
 
 /-- Let `O` be a valuation domain and `A` a square matrix over `O` indexed by `ι` whose determinant
 divides `z`. If the submodule `L` of `ι → O` contains the image of `A`, then `L` has colength
@@ -166,12 +188,8 @@ lemma ColengthDvd.of_det_dvd [IsDomain O] [ValuationRing O] [Fintype ι] [Decida
   let f (j : ι) : (ι → O) →ₗ[O] O := .proj j ∘ₗ g⁻¹.val.mulVecLin
   let S (s : Finset ι) : Submodule O (ι → O) := ⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j})
   -- Each further coordinate costs `d j`.
-  have h_chain (s : Finset ι) : ColengthDvd ⊤ (S s) (∏ j ∈ s, d j) := by
-    induction s using Finset.induction with
-    | empty => exact .of_le (by simp [S])
-    | insert j s hj ih =>
-      simpa only [S, Finset.iInf_insert, inf_comm, prod_insert hj, mul_comm] using
-        ih.trans (colengthDvd_inf_comap_span _ (f j) (d j))
+  have h_chain (s : Finset ι) : ColengthDvd ⊤ (S s) (∏ j ∈ s, d j) :=
+    colengthDvd_iInf_comap_span f d s
   -- The last module lies in the image of `A`.
   have h_image : S univ ≤ LinearMap.range (g.val * diagonal d * g'.val).mulVecLin := by
     intro x hx
@@ -179,9 +197,9 @@ lemma ColengthDvd.of_det_dvd [IsDomain O] [ValuationRing O] [Fintype ι] [Decida
     choose w hw using fun j ↦ Ideal.mem_span_singleton.1 (hx j)
     have h_diag : diagonal d *ᵥ w = g⁻¹.val *ᵥ x :=
       funext fun j ↦ by simpa [f, mulVec_diagonal] using (hw j).symm
-    exact ⟨g'⁻¹.val *ᵥ w, by simp [mul_assoc, h_diag]⟩
+    exact ⟨g'⁻¹.val *ᵥ w, by simp [h_diag]⟩
   have h_prod : ∏ j, d j ∣ z := .trans (by simp) h_dvd
-  simpa using ((h_chain univ).of_dvd h_prod).trans (of_le (z := 1) (h_image.trans h_le))
+  exact ((h_chain univ).of_dvd h_prod).mono_right (h_image.trans h_le)
 
 /-- Over a valuation domain `O`, the submodule `a • O ^ ι` of `O ^ ι` has colength dividing
 `a ^ #ι` in the sense of `ColengthDvd`: every finite family in `O ^ ι` is carried into `a • O ^ ι`
@@ -208,57 +226,5 @@ lemma colengthDvd_sup_span [IsDomain O] [ValuationRing O] (N : Submodule O V) (s
   grw [map_pointwise_smul, le_top (a := Submodule.map comb ⊤), ← le_sup_right]
 
 /-! ### Comparison with lengths -/
-
-/-- Over a discrete valuation ring `O`, `ColengthDvd` bounds a length. Let `M`, `N` be submodules of
-`V` with `M` finitely generated; `N` need not lie in `M`. If every finite family in `M` is carried
-into `N` by a square matrix whose determinant divides `z`, then `relLength M N`, the length of
-`M / (M ∩ N)`, is at most the length of `O / z`. -/
-lemma ColengthDvd.relLength_le [IsDomain O] [IsDiscreteValuationRing O]
-    (hMN : ColengthDvd M N z) (hM : M.FG) :
-    relLength M N ≤ length O (O ⧸ Ideal.span {z}) := by
-  -- For generators `Φ` of `M` the hypothesis gives a matrix `m` with `det m ∣ z` and `m Φ` in `N`.
-  -- Write `m = Q * diagonal a * P` in Smith normal form. The vectors `Ψ = P Φ` still generate `M`
-  -- and `a j • Ψ j ∈ N`, so the quotient is an image of the product of the `O / a j`.
-  -- `DVR O` bundles the two instances above; it is assumed by the imported lemmas on lengths.
-  have : DVR O := {}
-  obtain ⟨n, Φ, rfl⟩ := fg_iff_exists_fin_generating_family.1 hM
-  obtain ⟨m, hm_det, hm_mem⟩ := hMN n Φ fun i ↦ subset_span ⟨i, rfl⟩
-  obtain ⟨Q, -, P, -, a, rfl⟩ := isValuationPair_top.smith_normal_form m
-  let Ψ : Fin n → V := P.val • Φ
-  have h_comb : diagonal a • Ψ = Q⁻¹.val • (Q.val * diagonal a * P.val) • Φ := by
-    simp only [Ψ, smul_smul, mul_assoc, Units.inv_mul_cancel_left]
-  have h_kill (j : Fin n) : a j • N.mkQ (Ψ j) = 0 := by
-    rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero,
-      show a j • Ψ j = (diagonal a • Ψ) j by simp [diagonal], h_comb]
-    exact N.sum_mem fun i _ ↦ N.smul_mem (Q⁻¹.val j i) (hm_mem i)
-  let π : (∀ j : Fin n, O ⧸ Ideal.span {a j}) →ₗ[O] V ⧸ N :=
-    ∑ j, liftQSpanSingleton (a j) (.toSpanSingleton O _ (N.mkQ (Ψ j))) (h_kill j) ∘ₗ .proj j
-  have h_onto : (span O (Set.range Φ)).map N.mkQ ≤ .map π ⊤ := by
-    rw [map_le_iff_le_comap, span_le]
-    rintro _ ⟨i, rfl⟩
-    refine ⟨fun j ↦ Submodule.Quotient.mk (P⁻¹.val i j), mem_top, ?_⟩
-    have h_back : P⁻¹.val • Ψ = Φ := by simp [Ψ, smul_smul]
-    -- The classes stay `Submodule.Quotient.mk`, the form on which `π` evaluates.
-    simp [π, ← h_back, -Ideal.Quotient.mk_eq_mk]
-  have h_dvd : ∏ j, a j ∣ z := .trans (by simp) hm_det
-  calc relLength (span O (Set.range Φ)) N
-    _ ≤ length O (⊤ : Submodule O (∀ j : Fin n, O ⧸ Ideal.span {a j})) :=
-      (relLength_eq_length_map_mkQ _ _).trans_le (length_le_of_le_map π ⊤ h_onto)
-    _ = IsDiscreteValuationRing.addVal O (∏ j, a j) := by simp [addVal_prod]
-    _ ≤ IsDiscreteValuationRing.addVal O z := IsDiscreteValuationRing.addVal_le_iff_dvd.2 h_dvd
-    _ = length O (O ⧸ Ideal.span {z}) := length_quot_span_eq_addVal.symm
-
-/-- Let `M` be a finitely generated submodule of `V` over a discrete valuation ring `O`, and let
-`IsOntoUpToColength p M n y c` hold: the endomorphism `y` keeps `M` and, for some natural number
-`l ≤ c`, every finite family in `M` is carried into `y (M) + p ^ n • M` by a square matrix whose
-determinant divides `p ^ l`. Then, for some natural number `l ≤ c`, the length
-`relLength M (y (M) + p ^ n • M)` of `M / (y (M) + p ^ n • M)` is at most `l` times the length of
-`O / p`. -/
-lemma IsOntoUpToColength.exists_relLength_le [IsDomain O] [IsDiscreteValuationRing O] {p : O}
-    {n : ℕ} {y : End O V} {c : ℝ} (h_onto : IsOntoUpToColength p M n y c) (hM : M.FG) :
-    ∃ l : ℕ, l ≤ c ∧ relLength M (M.map y ⊔ p ^ n • M) ≤ l * length O (O ⧸ Ideal.span {p}) := by
-  have : DVR O := {}
-  obtain ⟨-, l, hl, h_colength⟩ := h_onto
-  exact ⟨l, hl, (h_colength.relLength_le hM).trans_eq (by simp [length_quot_span_eq_addVal])⟩
 
 end New

@@ -1,4 +1,8 @@
-import New.OneLift.ComparisonOperator.ExchangeData
+module
+
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+public import New.OneLift.ComparisonOperator.ExchangeData
+import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
 # Products of determinants and first-column coordinates under substitution
@@ -23,6 +27,8 @@ Notions from other files:
 * `New.nablaBasis`, `New.schur`: products of minors indexed by families of standard fillings
   (`New.WeylIndexFamily`), and the matrix of a substitution of rows in these polynomials.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -105,10 +111,11 @@ lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ →
       rw [stackedDet, AlgHom.map_det]
       congr 1
       ext (i | i) j : 2
-      · simp [A, mul_apply, one_apply, ← e.sum_comp]
-      · simp [A, mul_apply, mul_sum, mul_add, mul_assoc, mul_comm, ← e.sum_comp, ← C_mul']
+      · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
+      · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
+          ← C_mul']
     simp only [h_left, det_mul, ← RingHom.map_det]
-    simp [stackedDet, A, ← C_mul', mul_comm, mul_left_comm, mul_assoc]
+    simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
   simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
 
 /-- The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
@@ -149,18 +156,18 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
   have h_split : (inFirstCols (p := p)).comp (twoSidedSubst c fun τ ↦ fromBlocks 1 0 0 (g τ)) =
       ((rowSubst fun τ ↦ ((c τ).map C)ᵀ).restrictScalars ℂ).comp
         ((mapAlgHom (twoSidedSubst c g)).comp inFirstCols) :=
-    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', one_apply]
+    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', Matrix.one_apply]
   let v : WeylIndexFamily (fun _ : Φ ↦ N) κ → MatrixPoly ((_ : Φ) × N) R := nablaBasis R _ κ
   -- `φ` passes through the pairing with a basis vector, since it fixes that vector.
   have h_pass (l' : WeylIndexFamily (fun _ : Φ ↦ N) κ) (G : MatrixPoly ((_ : Φ) × N) R) :
       twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
     simpa [φ, v] using map_fockPairing φ G (v l')
   have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
-    simp [R, v, ← sum_schur_smul_nablaBasis, detPow, schur_map]
+    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
   have h_adjoint : fockPairing R (inFirstCols (s • F)) (v l) =
       ∑ l', schur κ c l l' • fockPairing R (map φ (inFirstCols F')) (v l') := by
     rw [← h_subst, ← inFirstCols.comp_apply, h_split]
-    simp [φ, R, fockPairing_rowSubst, h_schur, C_mul']
+    simp [φ, fockPairing_rowSubst, h_schur, C_mul']
   have h_smul : s • firstColsCoord κ F l = firstColsCoord κ (s • F) l := by
     simp [firstColsCoord, smul_comm s]
   rw [h_smul, firstColsCoord, h_adjoint]

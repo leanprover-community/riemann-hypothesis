@@ -1,5 +1,9 @@
-import Lib.General.Algebra.BlockFittingBound
-import New.Congruences.LocalLoss.Basic
+module
+
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
+public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
+public import Lib.General.Algebra.BlockFittingBound
 
 /-!
 # Modules of functions, Fitting ideals and trace ideals for Ribet's method
@@ -29,6 +33,8 @@ Notions from other files:
 * `New.Selmer.ribetCocyclesIn u ρ B`: the cocycles `G → B^d` for `ρ` that obey the linear relations
   among the families `(u x g - 1)_x`.
 -/
+
+@[expose] public section
 
 namespace New.Selmer
 
@@ -302,16 +308,13 @@ def IsCommonRibetElement [Fintype J] {I : Type*} (β : I → Y → L) {𝓧 : Se
   (∀ (i : I) (x : 𝓧), β i x = 0) ∧
   ∃ f : S,
     -- (a) `f` multiplies every `β i` into `𝒥`
-    (∀ i : I, f.1 * (fun x : Y ↦ MvPolynomial.C (β i x)) ∈ 𝒥) ∧
+    (∀ i : I, f.val * (fun x : Y ↦ MvPolynomial.C (β i x)) ∈ 𝒥) ∧
     -- (b) on `𝓧`, `f` has no term below `∏ X j`
-    (∀ x : 𝓧, ∀ d < ∑ j : J, Finsupp.single j 1, (f.1 x).coeff d = 0) ∧
+    (∀ x : 𝓧, ∀ d < ∑ j : J, Finsupp.single j 1, (f.val x).coeff d = 0) ∧
     -- (c) the coefficient of `∏ X j` at `π`
-    (f.1 π).coeff (∑ j : J, Finsupp.single j 1) = c
+    (f.val π).coeff (∑ j : J, Finsupp.single j 1) = c
 
 end Definitions
-
--- The coefficientwise map makes `MvPolynomial J L` an algebra over `MvPolynomial J O`.
-attribute [local instance] algebraMvPolynomial
 
 section SmallLemmas
 
@@ -381,69 +384,11 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
   -- On `χ e` the matrix is block triangular, with `1` and `μ e • B e` on the diagonal.
   have h_blocks : M.map (χ e) = fromBlocks 1 ((M.map (χ e)).toBlocks₁₂) 0 (μ e • B e) := by
     ext (i | l) (j | j)
-    · simp [h_first, one_apply, eq_comm (a := i)]
+    · simp [h_first, Matrix.one_apply, eq_comm (a := i)]
     · rfl
     · simp [h_last, hw_zero]
     · simp [h_last, hw_eq]
   rw [h_blocks, det_fromBlocks_zero₂₁, det_one, one_mul, det_smul]
-
-/-- Let `R` be a `Λ`-algebra with characters `χ e : R →ₐ[Λ] Λ`, of kernels `𝔨 e`, let `π e` have
-`χ e (π e) = μ e` and `χ e' (π e) = 0` for `e' ≠ e`, and let `y` span a left `R`-module `C`. If the
-`y (inr i)` generate `C` modulo `𝔨 e • C` for every `e`, and each row of `B e` is a relation among
-them modulo `𝔨 e • C`, then there is a square matrix `M` over `R`, whose rows are relations among
-the `y k`, such that `det (χ e M) = μ e ^ #ι det (B e)` for all `e`. -/
-lemma exists_relations_det_eq_pow_mul_det {Λ R C E ι₀ ι : Type} [CommRing Λ] [Ring R]
-    [Algebra Λ R] [AddCommGroup C] [Module R C] [Fintype E] [DecidableEq E] [Fintype ι₀]
-    [DecidableEq ι₀] [Fintype ι] [DecidableEq ι] (χ : E → R →ₐ[Λ] Λ) {π : E → R} {μ : E → Λ}
-    (hπ : ∀ e e' : E, χ e' (π e) = if e' = e then μ e else 0) {y : ι₀ ⊕ ι → C}
-    (hy : Submodule.span R (Set.range y) = ⊤)
-    (h_gen : ∀ e : E, Submodule.span R (Set.range (y ∘ Sum.inr)) ⊔ RingHom.ker (χ e) • ⊤ = ⊤)
-    (B : E → Matrix ι ι Λ)
-    (hB : ∀ (e : E) (l : ι), ∑ i : ι, algebraMap Λ R (B e l i) • y (.inr i) ∈
-      RingHom.ker (χ e) • (⊤ : Submodule R C)) :
-    ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R,
-      (∀ l : ι₀ ⊕ ι, ∑ k : ι₀ ⊕ ι, M l k • y k = 0) ∧
-      ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det := by
-  -- The relations are the kernel of `f ↦ ∑ f k • y k`; an element of `𝔨 e • C` is such a sum
-  -- with all coefficients in `𝔨 e`, as `y` spans `C`.
-  let N : Submodule R (ι₀ ⊕ ι → R) := LinearMap.ker (Fintype.linearCombination R y)
-  have mem_N (w : ι₀ ⊕ ι → R) : w ∈ N ↔ ∑ k, w k • y k = 0 := by
-    simp [N, Fintype.linearCombination_apply]
-  have h_ker (e : E) {m : C} (hm : m ∈ RingHom.ker (χ e) • (⊤ : Submodule R C)) :
-      ∃ κ : ι₀ ⊕ ι → R, (∀ k, χ e (κ k) = 0) ∧ ∑ k, κ k • y k = m := by
-    rw [← hy] at hm
-    refine Submodule.smul_induction_on (p := fun m ↦ ∃ κ : ι₀ ⊕ ι → R,
-      (∀ k, χ e (κ k) = 0) ∧ ∑ k, κ k • y k = m) hm (fun a ha c hc ↦ ?_) fun m₁ m₂ h₁ h₂ ↦ ?_
-    · obtain ⟨f, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 hc
-      refine ⟨fun k ↦ a * f k, fun k ↦ ?_, by simp [Finset.smul_sum, mul_smul]⟩
-      rw [map_mul, RingHom.mem_ker.1 ha, zero_mul]
-    · obtain ⟨κ₁, hκ₁, rfl⟩ := h₁
-      obtain ⟨κ₂, hκ₂, rfl⟩ := h₂
-      exact ⟨κ₁ + κ₂, fun k ↦ by simp [hκ₁, hκ₂], by simp [add_smul, Finset.sum_add_distrib]⟩
-  suffices h_rows : ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R, (∀ l, M l ∈ N) ∧
-      ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det by
-    simpa only [mem_N] using h_rows
-  refine exists_rows_det_eq_pow_mul_det χ hπ N (fun e i ↦ ?_) B fun e l ↦ ?_
-  · -- `y (inl i)` is a combination of the `y (inr i')` plus an element of `𝔨 e • C`.
-    have h_top : y (.inl i) ∈ Submodule.span R (Set.range (y ∘ Sum.inr)) ⊔
-        RingHom.ker (χ e) • (⊤ : Submodule R C) := by
-      rw [h_gen e]
-      exact Submodule.mem_top
-    obtain ⟨a, ha, m, hm, h_sum⟩ := Submodule.mem_sup.1 h_top
-    obtain ⟨f, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 ha
-    obtain ⟨κ, hκ, rfl⟩ := h_ker e hm
-    refine ⟨Pi.single (.inl i) 1 - Sum.elim (fun _ ↦ 0) f - κ, (mem_N _).2 ?_, fun j ↦ ?_⟩
-    · simp only [Pi.sub_apply, sub_smul, Finset.sum_sub_distrib, Fintype.sum_sum_type,
-        Sum.elim_inl, Sum.elim_inr, zero_smul, Finset.sum_const_zero, zero_add,
-        Function.comp_apply] at h_sum ⊢
-      simp [Pi.single_apply, ← h_sum]
-    · simp [hκ, Pi.single_apply, eq_comm]
-  · obtain ⟨κ, hκ, h_sum⟩ := h_ker e (hB e l)
-    refine ⟨Sum.elim (fun _ ↦ 0) (fun i ↦ algebraMap Λ R (B e l i)) - κ, (mem_N _).2 ?_, fun j ↦ ?_,
-      fun i ↦ ?_⟩
-    · simp [sub_smul, Finset.sum_sub_distrib, Fintype.sum_sum_type, h_sum]
-    · simp [hκ]
-    · simp [hκ]
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
@@ -502,7 +447,7 @@ lemma exists_sum_mul_det_of_mem_fittingIdeal_map {R ι M : Type} [CommRing R] [F
 /-- The ideal spanned by the monomials that do not divide `∏ X j`. -/
 noncomputable abbrev nonDivisorIdeal (O J : Type) [CommRing O] [Fintype J] :
     Ideal (MvPolynomial J O) :=
-  restrictSupportIdeal O (Set.Iic (∑ j : J, Finsupp.single j 1))ᶜ (isLowerSet_Iic _).compl
+  restrictSupportIdeal O (Set.Iic (∑ j : J, Finsupp.single j 1))ᶜ (IsLowerSet.Iic _).compl
 
 /-- A polynomial lies in `nonDivisorIdeal O J` if and only if none of its monomials divides
 `∏ X j`. -/
@@ -559,8 +504,33 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J 
   have h_main : F * ∏ e : Fin t, (d e + ζ e) =
       (F * ∏ e : Fin t, Γ e) * monomial (∑ j : J, Finsupp.single j 1) 1 := by
     simp [hdζ, sum_fiberwise, MvPolynomial.X, ← mul_assoc, ← monomial_sum_one, prod_mul_distrib]
-  rw [h_prod, mul_sub, MvPolynomial.coeff_sub, h_zero, sub_zero, h_main, coeff_mul_monomial']
+  rw [h_prod, mul_sub, AddMonoidAlgebra.coeff_sub_apply, h_zero, sub_zero, h_main,
+    coeff_mul_monomial']
   simp +contextual [hi.ge_iff_eq', ← constantCoeff_eq]
+
+/-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`
+the augmentation, and let every `g`, under every `χ x`, be some `m` in the left ideal spanned by the
+`y i` plus `1`. Then under every `χ x` an element `l` is some `l'` in that left ideal plus the
+scalar `η₀ l`. -/
+private lemma exists_mem_span_apply_eq_add_algebraMap {Λ ι : Type} [CommRing Λ]
+    {χ : Y → Λ[G] →ₐ[Λ] Matrix σ σ Λ} {η₀ : Λ[G] →ₐ[Λ] Λ} (hη₀ : ∀ g : G, η₀ (.single g 1) = 1)
+    {y : ι → Λ[G]}
+    (hy : ∀ g : G, ∃ m ∈ span Λ[G] (Set.range y), ∀ x : Y, χ x (.single g 1) = χ x m + 1)
+    (l : Λ[G]) : ∃ l' ∈ span Λ[G] (Set.range y),
+      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) := by
+  induction l using MonoidAlgebra.induction_on with
+  | of g => simpa [hη₀] using hy g
+  | add l₁ l₂ ih₁ ih₂ =>
+    obtain ⟨l₁', hl₁', hl₁'_eq⟩ := ih₁
+    obtain ⟨l₂', hl₂', hl₂'_eq⟩ := ih₂
+    refine ⟨l₁' + l₂', add_mem hl₁' hl₂', fun x ↦ ?_⟩
+    simp only [map_add, hl₁'_eq, hl₂'_eq]
+    abel
+  | smul c l ih =>
+    obtain ⟨l', hl', hl'_eq⟩ := ih
+    refine ⟨c • l', smul_of_tower_mem _ c hl', fun x ↦ ?_⟩
+    simp only [hl'_eq, map_mul, Algebra.smul_def, mul_add, AlgHom.commutes,
+      Algebra.algebraMap_self_apply]
 
 /-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`
 the augmentation, and let every `g - 1` be, up to elements that every `χ x` kills, in the left ideal
@@ -583,20 +553,8 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
       ∃ m' ∈ span Λ[G] (Set.range y), b + m * ρ₀ = b' + m' * ρ₀ := by
   -- Under every `χ x`, an element `l` is some `l'` in the span plus the scalar `η₀ l`.
   have h_aug (l : Λ[G]) : ∃ l' ∈ span Λ[G] (Set.range y),
-      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) := by
-    induction l using MonoidAlgebra.induction_on with
-    | of g => simpa [hη₀] using hy g
-    | add l₁ l₂ ih₁ ih₂ =>
-      obtain ⟨l₁', hl₁', hl₁'_eq⟩ := ih₁
-      obtain ⟨l₂', hl₂', hl₂'_eq⟩ := ih₂
-      refine ⟨l₁' + l₂', add_mem hl₁' hl₂', fun x ↦ ?_⟩
-      simp only [map_add, hl₁'_eq, hl₂'_eq]
-      abel
-    | smul c l ih =>
-      obtain ⟨l', hl', hl'_eq⟩ := ih
-      refine ⟨c • l', smul_of_tower_mem _ c hl', fun x ↦ ?_⟩
-      simp only [hl'_eq, map_mul, Algebra.smul_def, mul_add, AlgHom.commutes,
-        Algebra.algebraMap_self_apply]
+      ∀ x : Y, χ x l = χ x l' + algebraMap Λ (Matrix σ σ Λ) (η₀ l) :=
+    exists_mem_span_apply_eq_add_algebraMap hη₀ hy l
   -- As `η₀ m = 0`, the difference `(m - m') ρ₀` is killed by every `χ x`.
   obtain ⟨m', hm', hm'_eq⟩ : ∃ m' ∈ span Λ[G] (Set.range y), ∀ x : Y, χ x m = χ x m' := by
     simpa [hm] using h_aug m
@@ -672,7 +630,7 @@ vectors over `O` to rows, and let `N` hold the images under `Φ` of the cocycle 
 `formsMod Φ z N p`, that is, `c = Ψ ∘ z` for a linear form `Ψ` modulo `p` that vanishes on `Φ⁻¹ N`,
 is a cocycle for `ξ` that obeys the linear relations and vanishes at the `δ w`; and if `c γ = 0`,
 then every `ξ g - 1` kills `c a`. -/
-lemma isCharacterCocycle_of_mem_formsMod [DVR O] {n ι R : Type} [CommRing R] [Algebra O R]
+lemma isCharacterCocycle_of_mem_formsMod {n ι R : Type} [CommRing R] [Algebra O R]
     (Φ : (n → O) →ₗ[O] ι → R) (z : G → n → O) (N : Submodule R (ι → R)) {p : O} (ξ : G →* O)
     (δ : W → G) (a γ : G) (c₁ : O) (h_cocycle : ∀ g h : G, Φ (z (g * h) - z g - ξ g • z h) ∈ N)
     (h_δ : ∀ w : W, Φ (z (δ w)) ∈ N)
@@ -754,7 +712,7 @@ lemma exists_row_apply_eq_zero {Λ A W S₀ S : Type} [CommRing Λ] [Ring A] [Al
   refine ⟨w - ∑ i : S₀, w (inr (inl i)) • ν i,
     sub_mem hw (sum_mem fun i _ ↦ N.smul_mem _ (hν i)), fun i ↦ ?_, funext fun j ↦ ?_⟩
   · simp [hν_eq]
-  · simp [vecMul_eq_sum, one_apply, sub_eq_neg_add]
+  · simp [vecMul_eq_sum, Matrix.one_apply, sub_eq_neg_add]
 
 end SmallLemmas
 

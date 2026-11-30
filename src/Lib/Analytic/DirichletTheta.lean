@@ -1,4 +1,18 @@
-import Lib.Analytic.PolyaVinogradov
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.HalfPlane
+import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import Mathlib.NumberTheory.LSeries.Nonvanishing
+import Mathlib.NumberTheory.MulChar.Lemmas
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.Topology.Separation.CompletelyRegular
+public import Lib.Speed
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -17,6 +31,8 @@ character. Sources: Davenport, Multiplicative Number Theory; Montgomery–Vaugha
 Number Theory I, ch. 10. Form here: the transformation is proved in absolute value only, so no root
 number appears.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -39,9 +55,11 @@ def gaussianMellin (j : Fin 2) : ℂ → ℂ := mellin (gaussianMonomial j ·)
 
 variable {j : Fin 2} {c : ℕ → ℂ} {q : ℕ} {t : ℝ} {s : ℂ} [NeZero q] {χ : DirichletCharacter ℂ q}
 
+/-- The Gaussian theta function `gaussianTheta j c` is measurable. -/
 lemma measurable_gaussianTheta : Measurable (gaussianTheta j c) := by
   fun_prop [gaussianTheta, gaussianMonomial]
 
+/-- The theta series `thetaSeries j c` is measurable. -/
 lemma measurable_thetaSeries : Measurable (thetaSeries j c) :=
   (measurable_ofReal.comp continuous_sqrt.measurable).mul measurable_gaussianTheta
 
@@ -77,14 +95,9 @@ lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
   have h_integrand (z : ℂ) (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) (t : ℝ) (ht : 0 < t) :
       ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
         ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
-    have h_pow : t ^ (z.re - 1) ≤ t ^ ((2⁻¹ : ℝ) - 1) + t ^ ((2 : ℝ) - 1) := by
-      obtain h | h := le_total t 1
-      · exact le_add_of_le_of_nonneg
-          (rpow_le_rpow_of_exponent_ge ht h (by linarith [hz.1])) (by positivity)
-      · exact le_add_of_nonneg_of_le (by positivity)
-          (rpow_le_rpow_of_exponent_le h (by linarith [hz.2]))
-    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using
-      mul_le_mul_of_nonneg_right h_pow (norm_nonneg (f t))
+    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
+      (norm_nonneg (f t))
   exact ⟨fun z hz ↦
       (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt,
     _, fun z hz ↦ norm_integral_le_of_norm_le (h_half.norm.add h_two.norm)
@@ -97,7 +110,7 @@ lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3
       _ ≤ rexp t := add_one_le_exp t
   -- As `π > 3`, this follows from `3 t² - 3 t + 1 = 3 (t - 1/2)² + 1/4 ≥ 0`.
   have h_exp : t + -π * t ^ 2 ≤ 1 + (-t + -t) := by
-    nlinarith [pi_gt_three, sq_nonneg (t - 2⁻¹), sq_nonneg t]
+    nlinarith only [pi_gt_three, sq_nonneg (t - 2⁻¹), sq_nonneg t]
   calc ‖gaussianMonomial j t‖ = t ^ j.val * rexp (-π * t ^ 2) := by
         simp [gaussianMonomial, abs_of_nonneg ht]
     _ ≤ rexp t * rexp (-π * t ^ 2) := by gcongr
@@ -114,22 +127,20 @@ lemma summable_and_norm_gaussianTheta_le (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (ht
   -- `∑ 3 r ^ n`, `r = e^(-2t)`.
   let r : ℝ := rexp (-t) ^ 2
   have hr : |r| < 1 := by simpa [r] using ht
-  have h_geom : HasSum (fun n : ℕ+ ↦ 3 * r ^ (n : ℕ)) (3 * (1 - r)⁻¹ - 3) :=
+  have h_geom : HasSum (fun n : ℕ+ ↦ 3 * r ^ (n : ℕ)) (3 * r / (1 - r)) :=
     (hasSum_pnat_iff_hasSum_succ (f := fun n : ℕ ↦ 3 * r ^ n)).2 <| by
-      simpa using (hasSum_nat_add_iff' 1).2 ((hasSum_geometric_of_abs_lt_one hr).mul_left 3)
+      simpa only [pow_succ', mul_assoc, div_eq_mul_inv] using
+        (hasSum_geometric_of_abs_lt_one hr).mul_left (3 * r)
   have h_term (n : ℕ+) : ‖c n * gaussianMonomial j (n * t)‖ ≤ 3 * r ^ (n : ℕ) := by
     grw [norm_mul, hc, norm_real, norm_gaussianMonomial_le (by positivity)]
-    simp [r, ← Real.exp_nat_mul, field]
+    simp [r, ← Real.exp_natCast_mul, field]
   -- As `t + 1 ≤ e^t`, we have `(t + e^(-t)) e^(-t) ≤ 1`.
   have h_mul_exp_le : t * rexp (-t) ≤ 1 - r := by
     nlinarith [add_one_le_exp t, exp_pos (-t), exp_le_one_iff.2 (neg_nonpos.2 ht.le),
       show rexp t * rexp (-t) = 1 by simp [← Real.exp_add]]
-  have h_sum : 3 * (1 - r)⁻¹ - 3 ≤ 3 * rexp (-t) / t := by
-    have h_one_sub : 0 < 1 - r := (mul_pos ht (exp_pos _)).trans_le h_mul_exp_le
-    calc 3 * (1 - r)⁻¹ - 3 = 3 * r / (1 - r) := by field
-      _ ≤ 3 * r / (t * rexp (-t)) := by gcongr
-      _ = 3 * rexp (-t) / t := by simp [r, field]
-  exact ⟨h_geom.summable.of_norm_bounded h_term, (tsum_of_norm_bounded h_geom h_term).trans h_sum⟩
+  refine ⟨h_geom.summable.of_norm_bounded h_term, (tsum_of_norm_bounded h_geom h_term).trans ?_⟩
+  calc 3 * r / (1 - r) ≤ 3 * r / (t * rexp (-t)) := by gcongr
+    _ = 3 * rexp (-t) / t := by simp [r, field]
 
 /-- The absolute value of `θ(u) = u ^ (1/2) ∑_{n ≥ 1} c(n) w(n u)` is `u ^ (1/2)` times that of
 the sum. -/
@@ -184,13 +195,15 @@ lemma mellin_pow_mul_comp_sq (F : ℝ → ℂ) (k : ℕ) (s : ℂ) :
 /-- For `re s > 0` the Mellin transform `Γ_j` of `w(z) = z ^ j e^(-π z²)` is
 `Γ_j(s) = π ^ (-(s + j) / 2) Γ((s + j) / 2) / 2`. -/
 lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.val) / 2 := by
-  -- `w(t) = t ^ j F(t²)` with `F(u) = e^(-π u)`, a series of Gaussians with a single term.
-  let F (u : ℝ) : ℂ := rexp (-π * u)
-  have h_re : 0 < (s + j.val).re := by simpa using hs.trans_le (by simp)
-  have h_single : HasSum (fun _ : Unit ↦ Gammaℝ (s + j.val)) (mellin F ((s + j.val) / 2)) := by
-    simpa using hasSum_mellin_pi_mul_sq (a := 1) (r := 1) (F := F) h_re (by simp [F]) .of_finite
-  rw [(hasSum_unique _).unique h_single, ← mellin_pow_mul_comp_sq]
-  simp [gaussianMellin, gaussianMonomial, F]
+  have h_re : 0 < ((s + j.val) / 2).re := by
+    simp only [div_ofNat_re, add_re, natCast_re]
+    positivity
+  simp only [gaussianMellin, gaussianMonomial, ofReal_mul, ofReal_pow]
+  rw [mellin_pow_mul_comp_sq (fun u : ℝ ↦ (rexp (-π * u) : ℂ)), Gammaℝ_def, neg_div]
+  congr 1
+  simpa only [mellin, smul_eq_mul, ofReal_exp, ofReal_mul, ofReal_neg, neg_mul, one_div, cpow_neg,
+    inv_cpow _ _ (arg_ofReal_of_nonneg pi_pos.le ▸ pi_pos.ne)] using
+      integral_cpow_mul_exp_neg_mul_Ioi h_re pi_pos
 
 /-- Integration term by term: if `|c(n)| ≤ 1` and `re s > 1`, the Mellin transform of
 `∑_{n ≥ 1} c(n) w(n u)` at `s` is `Γ_j(s) L(s, c)`, where `Γ_j` is the Mellin transform of the
@@ -236,18 +249,6 @@ lemma mellin_thetaSeries (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
 lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : ‖c n * μ n‖ ≤ 1 := by
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
-
-/-- Riemann's formula for `1 / L`: if `re s > 1`, then the theta series `θ` with coefficients
-`χ(n) μ(n)` satisfies `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) / L(s, χ)`, where `Γ_j` is the
-Mellin transform of the weight `w(z) = z ^ j e^(-π z²)`. -/
-lemma mellin_thetaSeries_moebius (χ : DirichletCharacter ℂ q) (hs : 1 < s.re) :
-    mellin (thetaSeries j fun n : ℕ ↦ χ n * μ n) (s - 2⁻¹) =
-      gaussianMellin j s / χ.LFunction s := by
-  have h_inv : χ.LFunction s * LSeries (fun n : ℕ ↦ χ n * μ n) s = 1 := by
-    rw [χ.LFunction_eq_LSeries hs]
-    exact DirichletCharacter.LSeries.mul_mu_eq_one χ hs
-  rw [mellin_thetaSeries (norm_mul_moebius_le_one fun n ↦ χ.norm_le_one n) hs,
-    eq_inv_of_mul_eq_one_right h_inv, div_eq_mul_inv]
 
 omit [NeZero q] in
 /-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
@@ -342,7 +343,8 @@ lemma hasSum_invDFT_mul_gaussianMonomial (Φ : ZMod q → ℂ) {S : ZMod q → �
       (I ^ j.val * t * ∑ a : ZMod q, Φ a * S a) := by
   have h_char (a : ZMod q) (n : ℤ) :
       stdAddChar (a * (n : ZMod q)) = cexp (2 * π * I * (a.val / q : ℝ) * n) := by
-    rw [← zsmul_eq_mul', AddChar.map_zsmul_eq_zpow, stdAddChar_apply, toCircle_apply, ← exp_int_mul]
+    rw [← zsmul_eq_mul', AddChar.map_zsmul_eq_zpow, stdAddChar_apply, toCircle_apply,
+      ← Complex.exp_intCast_mul]
     push_cast
     ring_nf
   have h_value : (∑ a : ZMod q, Φ a * (I ^ j.val * (q * t : ℝ) * S a)) / q =
@@ -409,7 +411,7 @@ theorem norm_thetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ 
     have h_theta : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u =
         (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
       simp [gaussianTheta, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
-    simp [h_theta, norm_gaussSum_of_isPrimitive hχ, field]
+    simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
   rw [norm_thetaSeries, norm_thetaSeries, ← h_dual,
     ← gaussianTheta_poisson_summation hχ_ne hχ_parity ht, sqrt_inv, sqrt_mul hq.le]
   simp [field, sq_sqrt ht.le]
@@ -453,11 +455,9 @@ lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1)
       (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) measurable_gaussianTheta).1
   have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
     gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_near_two : f =ᶠ[nhds 2] g := .mono ((isOpen_re_gt 1).mem_nhds (by simp)) fun z hz ↦ by
+  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
     simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact (hf.analyticOnNhd (isOpen_re_gt 0)).eqOn_of_preconnected_of_eventuallyEq
-    (hg.analyticOnNhd (isOpen_re_gt 0)) (convex_halfSpace_re_gt 0).isPreconnected
-    (by simp) h_near_two hs
+  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
 
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence
@@ -477,13 +477,8 @@ theorem hasMellin_thetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (
 `(r, ∞)`. -/
 lemma image_inv_const_mul_Ioo {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (h_fix : (b * r)⁻¹ = r) :
     (fun u : ℝ ↦ (b * u)⁻¹) '' Ioo 0 r = Ioi r := by
-  ext v
-  refine ⟨?_, fun (hv : r < v) ↦ ?_⟩
-  · rintro ⟨u, ⟨hu, hur⟩, rfl⟩
-    exact h_fix.ge.trans_lt (inv_strictAnti₀ (by positivity) (by gcongr))
-  have hv_pos : 0 < v := hr.trans hv
-  exact ⟨(b * v)⁻¹, ⟨by positivity, (inv_strictAnti₀ (by positivity) (by gcongr)).trans_eq h_fix⟩,
-    by field⟩
+  rw [← image_image Inv.inv (b * ·), image_mul_left_Ioo hb, mul_zero, image_inv_eq_inv,
+    inv_Ioo_0_left (mul_pos hb hr), h_fix]
 
 /-- The fold: for primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j`,
 `∫_0^∞ |θ_χ(u)| du / u = 2 ∫_{q ^ (-1/2)}^∞ |θ_χ(u)| du / u`, where

@@ -1,6 +1,14 @@
-import Lib.Adelic.AutomorphicForms.PAdicGauge
+module
+
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
+public import New.Determinant.Exchange.MatchingPartners
+public import Lib.ClassField.HeckeCharacter.TameModulus
+public import Lib.Weil.DualPair.WeilAction
+import Lib.Adelic.AutomorphicForms.RealConvolution
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Lib.GLn.SchurModule.SchurNorm
 import Lib.General.LinearAlgebra.BlockEmbeddings
-import New.Determinant.Exchange.MatchingPartners
+import Lib.Weil.DualPair.ThetaLiftConvergence
 
 /-!
 # One exchange, and class sums at the level of a row stabilizer
@@ -54,6 +62,8 @@ See `New.OneLift.ComparisonOperator.FirstFactors`, `New.OneLift.ComparisonOperat
 and `New.Determinant.Exchange.ExplicitMatching` for related work.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-!
@@ -81,7 +91,7 @@ of 1, and (b) w · φ(A) = w. Condition (a) says that A fixes the projection
 fixes w under right multiplication, hence the passage through the opposite group. -/
 def rowStabilizer (φ : R →+* S) (w : Matrix c N S) (e : r ↪ N) : Subgroup (GL N R) :=
   -- the set is the intersection of two stabilizers, for left and for right multiplication
-  Subgroup.copy (s := {A : GL N R | FixesColsOff e A.1 ∧ w * A.1.map φ = w})
+  Subgroup.copy (s := {A : GL N R | FixesColsOff e A.val ∧ w * A.val.map φ = w})
     (stabilizer (GL N R) (1 - inclMatrix R e * (inclMatrix R e)ᵀ) ⊓
       ((stabilizer (Matrix N N S)ᵐᵒᵖˣ w.row).comap Units.opEquiv.symm.toMonoidHom).unop.comap
         (GeneralLinearGroup.map φ))
@@ -95,6 +105,30 @@ def columnDatum (χ : MulChar R ℂ) (φ : R →+* S) (w : Matrix c N S) (e : r 
   if w * map σ φ = w * inclMatrix S e then χ (submatrix σ e id).det else 0
 
 open scoped Classical in
+/-- If the columns of `z` outside the image of `e` are those of the identity, the datum on the
+selected columns is `χ z.det` when `w * z.map φ = w`, and zero otherwise. -/
+lemma columnDatum_submatrix_of_fixesColsOff (χ : MulChar R ℂ) (φ : R →+* S)
+    (w : Matrix c N S) {e : r ↪ N} {z : Matrix N N R} (hz : FixesColsOff e z) :
+    columnDatum χ φ w e (z.submatrix id e) = if w * z.map φ = w then χ z.det else 0 := by
+  obtain ⟨u, rfl⟩ : ∃ u : Matrix N r R, z = 1 + u * (inclMatrix R e)ᵀ :=
+    ⟨(z - 1) * inclMatrix R e, by
+      linear_combination (norm := noncomm_ring [Matrix.mul_assoc]) hz⟩
+  -- For `z = 1 + u * (inclMatrix R e)ᵀ`: the columns `e` and their minor on the rows `e`.
+  have h_cols : (1 + u * (inclMatrix R e)ᵀ).submatrix id e = inclMatrix R e + u := by
+    simp [← mul_inclMatrix, Matrix.add_mul, Matrix.mul_assoc, inclMatrix_transpose_mul_self]
+  have h_det : ((inclMatrix R e + u).submatrix e id).det = (1 + u * (inclMatrix R e)ᵀ).det := by
+    rw [← inclMatrix_transpose_mul, Matrix.mul_add, inclMatrix_transpose_mul_self,
+      det_one_add_mul_comm]
+  -- Both conditions on `w` say `w * u.map φ = 0`, as `(inclMatrix S e)ᵀ` cancels on the right.
+  have h_w_cols : w * (inclMatrix R e + u).map φ = w * inclMatrix S e ↔ w * u.map φ = 0 := by
+    simp [Matrix.map_add, map_inclMatrix, Matrix.mul_add]
+  have h_w_all : w * (1 + u * (inclMatrix R e)ᵀ).map φ = w ↔ w * u.map φ = 0 := by
+    simp [Matrix.map_add, map_inclMatrix, Matrix.mul_add, transpose_map, ← w.mul_assoc,
+      (mul_left_injective_of_inv _ _ (inclMatrix_transpose_mul_self e)).eq_iff'
+        (Matrix.zero_mul _)]
+  simp only [columnDatum, h_cols, h_det, h_w_cols, h_w_all]
+
+open scoped Classical in
 /-- Let H = `rowStabilizer φ w e` be the group of the invertible A that have the columns of 1 off
 the image of e and satisfy w · φ(A) = w, let F be left invariant under H, and let z be an N × N
 matrix. Then `columnDatum` of the columns e of z, times F(y) if z has the columns of 1 off e and 0
@@ -105,38 +139,18 @@ lemma columnDatum_mul_ite_eq_ite_mem_rowStabilizer (χ : MulChar R ℂ) (φ : R 
     (z : Matrix N N R) :
     columnDatum χ φ w e (z.submatrix id e) * (if FixesColsOff e z then F y else 0) =
       if ∃ Z ∈ rowStabilizer φ w e, Z.val = z then χ z.det * F (z⁻¹ * y) else 0 := by
-  -- On a matrix with the columns of `1` off `e`, the datum `columnDatum` can be read on the whole
-  -- matrix.
-  have h_datum (hz : FixesColsOff e z) :
-      columnDatum χ φ w e (z.submatrix id e) = if w * z.map φ = w then χ z.det else 0 := by
-    obtain ⟨u, rfl⟩ : ∃ u : Matrix N r R, z = 1 + u * (inclMatrix R e)ᵀ :=
-      ⟨(z - 1) * inclMatrix R e, by
-        linear_combination (norm := noncomm_ring [Matrix.mul_assoc]) hz⟩
-    -- For `z = 1 + u * (inclMatrix R e)ᵀ`: the columns `e` and their minor on the rows `e`.
-    have h_cols : (1 + u * (inclMatrix R e)ᵀ).submatrix id e = inclMatrix R e + u := by
-      simp [← mul_inclMatrix, Matrix.add_mul, Matrix.mul_assoc, inclMatrix_transpose_mul_self]
-    have h_det : ((inclMatrix R e + u).submatrix e id).det = (1 + u * (inclMatrix R e)ᵀ).det := by
-      rw [← inclMatrix_transpose_mul, Matrix.mul_add, inclMatrix_transpose_mul_self,
-        det_one_add_mul_comm]
-    -- Both conditions on `w` say `w * u.map φ = 0`, as `(inclMatrix S e)ᵀ` cancels on the right.
-    have h_w_cols : w * (inclMatrix R e + u).map φ = w * inclMatrix S e ↔ w * u.map φ = 0 := by
-      simp [Matrix.map_add, map_inclMatrix, Matrix.mul_add]
-    have h_w_all : w * (1 + u * (inclMatrix R e)ᵀ).map φ = w ↔ w * u.map φ = 0 := by
-      simp [Matrix.map_add, map_inclMatrix, Matrix.mul_add, transpose_map, ← w.mul_assoc,
-        (mul_left_injective_of_inv _ _ (inclMatrix_transpose_mul_self e)).eq_iff'
-          (Matrix.zero_mul _)]
-    simp only [columnDatum, h_cols, h_det, h_w_cols, h_w_all]
   have h_mem (Z : GL N R) :
-      Z ∈ rowStabilizer φ w e ↔ FixesColsOff e Z.1 ∧ w * Z.1.map φ = w := .rfl
+      Z ∈ rowStabilizer φ w e ↔ FixesColsOff e Z.val ∧ w * Z.val.map φ = w := .rfl
   split_ifs with h_fixes hz hz
   · obtain ⟨Z, hZ, rfl⟩ := hz
     have hF_inv : F (Z.val⁻¹ * y) = F y := by simpa [coe_units_inv] using hF Z⁻¹ (inv_mem hZ) y
-    rw [h_datum h_fixes, ite_eq_left ((h_mem Z).1 hZ).right, hF_inv]
+    rw [columnDatum_submatrix_of_fixesColsOff χ φ w h_fixes,
+      ite_eq_left ((h_mem Z).1 hZ).right, hF_inv]
   · -- If `z` satisfies both conditions without being in the group, it is not invertible.
     have h_det (h_rows : w * z.map φ = w) : χ z.det = 0 := χ.map_nonunit fun h_unit ↦ by
       obtain ⟨Z, rfl⟩ := (isUnit_iff_isUnit_det z).2 h_unit
       exact hz ⟨Z, (h_mem Z).2 ⟨h_fixes, h_rows⟩, rfl⟩
-    simp +contextual [h_datum h_fixes, h_det]
+    simp +contextual [columnDatum_submatrix_of_fixesColsOff χ φ w h_fixes, h_det]
   · obtain ⟨Z, hZ, rfl⟩ := hz
     exact absurd ((h_mem Z).1 hZ).left h_fixes
   · exact mul_zero _
@@ -179,7 +193,7 @@ lemma isRapid_modKernel {s : n → ℤˣ} {t : b → ℤˣ} {𝔪 : Modulus E} (
 /-- A matrix `y` with rows indexed by `m ⊕ k` whose top block `y.toRows₁` (the rows in `m`) has unit
 determinant has a left inverse (`HasLeftInv`), namely `(y.toRows₁⁻¹ 0)`. -/
 lemma hasLeftInv_of_isUnit_det_toRows₁ {R m k : Type} [CommRing R] [Fintype m] [DecidableEq m]
-    [Fintype k] [DecidableEq k] {y : Matrix (m ⊕ k) m R} (hy : IsUnit y.toRows₁.det) :
+    [Fintype k] {y : Matrix (m ⊕ k) m R} (hy : IsUnit y.toRows₁.det) :
     HasLeftInv y := by
   refine ⟨fromCols y.toRows₁⁻¹ 0, ?_⟩
   rw [← y.fromRows_toRows, fromCols_mul_fromRows]
@@ -191,7 +205,7 @@ invertible matrices. Then the functions `Φ x = χ (det x'') Ψ' (x''⁻¹ x')` 
 `Ψ y = χ (det y') Ψ' (y'')` of `y = (y'; y'')` are matched for `χ⁻¹` (`AreMatched`). -/
 lemma areMatched_det_mul {𝔪 : Modulus E} (χ : MulChar 𝔪.ResidueRing ℂ)
     {Ψ' : Matrix n b 𝔪.ResidueRing → ℂ}
-    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.1) = Ψ' y) :
+    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.val) = Ψ' y) :
     AreMatched ⊤ (.refl (b ⊕ n)) χ⁻¹
       (fun x : Matrix n (b ⊕ n) 𝔪.ResidueRing ↦ χ x.toCols₂.det * Ψ' (x.toCols₂⁻¹ * x.toCols₁))
       (fun y : Matrix (b ⊕ n) b 𝔪.ResidueRing ↦ χ y.toRows₁.det * Ψ' y.toRows₂) := by
@@ -223,7 +237,7 @@ kernel of `(V', W')` at `g` is integrable, and its integral is `c` times the cla
 lemma integrable_and_mul_stdClassSum_eq_integral_mul {s : n → ℤˣ} {t : b → ℤˣ} {𝔪 : Modulus E}
     (V' : Space E b t) (W' : Space E n s) {a β β' : AutChar E}
     (h𝔪 : Nonempty 𝔪.places) (χ : MulChar 𝔪.ResidueRing ℂ) {Ψ' : Matrix n b 𝔪.ResidueRing → ℂ}
-    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.1) = Ψ' y)
+    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.val) = Ψ' y)
     {P : MvPolynomial (InfinitePlace E × n × b) ℂ} {h' : Gf E b} {g : G E s}
     {K : (Matrix n (b ⊕ n) 𝔪.ResidueRing → ℂ) → Gf E n → ℂ} {c : ℂ}
     (h_exchange : ∀ (Φ : Matrix n (b ⊕ n) 𝔪.ResidueRing → ℂ)
@@ -271,7 +285,7 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {s : n → ℤˣ} {t : b → ℤ
     {c₀ : ℂ} (hF : ∀ x : G E t, c₀ * stdClassSum (stdLevel E b) (fun h' : Gf E b ↦ coef h' *
       modKernelStdSpace V' a β 𝔪 (fun y : Matrix b b 𝔪.ResidueRing ↦ χ y.det) 1 x h') = F x)
     {Ψ' : Matrix n b 𝔪.ResidueRing → ℂ}
-    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.1) = Ψ' y)
+    (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.val) = Ψ' y)
     {P : MvPolynomial (InfinitePlace E × n × b) ℂ} {g : G E s}
     {K : (Matrix n (b ⊕ n) 𝔪.ResidueRing → ℂ) → Gf E b → Gf E n → ℂ} {c : ℂ}
     (h_exchange : ∀ (Φ : Matrix n (b ⊕ n) 𝔪.ResidueRing → ℂ)
@@ -293,8 +307,7 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {s : n → ℤˣ} {t : b → ℤ
       h_exchange Φ Ψ hΦΨ h'
   have h_mul (x : G E t) : F x * modKernel V' W' a β' 𝔪 Ψ' P x g =
       c₀ * stdClassSum (stdLevel E b) fun h' ↦ coef h' * θ h' x := by
-    -- `finsum_eq_sum_of_fintype` must act first, before the summand is rewritten.
-    simp [← hF, θ, classSum, ↓finsum_eq_sum_of_fintype, sum_mul, mul_assoc]
+    simp [← hF, θ, mul_assoc]
   -- The class sum is finite, so it commutes with the integral.
   have h_comm : ∫ x, stdClassSum (stdLevel E b) (fun h' ↦ coef h' * θ h' x) ∂V'.quotMeasure =
       stdClassSum (stdLevel E b) fun h' ↦ coef h' * ∫ x, θ h' x ∂V'.quotMeasure := by
@@ -320,7 +333,7 @@ lemma integral_mul_modKernel_sum_translates {s : n → ℤˣ} {t : b → ℤˣ} 
     (h_le : 𝔪'.ideal ≤ 𝔪.ideal) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
     (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (g : G E s) :
     ∫ x : G E t, F x * modKernel V' W' a β' 𝔪' (fun y : Matrix n b 𝔪'.ResidueRing ↦
-        ∑ γ : GL b 𝔪.ResidueRing, ψ (y.map (factor h_le) * γ.1)) P x g ∂V'.quotMeasure =
+        ∑ γ : GL b 𝔪.ResidueRing, ψ (y.map (factor h_le) * γ.val)) P x g ∂V'.quotMeasure =
       Fintype.card (GL b 𝔪.ResidueRing) *
         ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure := by
   obtain ⟨hF_aut, hF_rapid⟩ := hF
@@ -333,19 +346,19 @@ lemma integral_mul_modKernel_sum_translates {s : n → ℤˣ} {t : b → ℤˣ} 
       hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
   -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
   have I_translate (γ : GL b 𝔪.ResidueRing) :
-      I (fun y ↦ ψ (y * γ.1)) = fun x ↦ I ψ (x * (1, (liftMod γ).1)) := by
-    have h_char : (β'.val (detFin t (liftMod γ).1) : ℂ) = 1 := by
+      I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
+    have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
       rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
       exact finprod_eq_one_of_forall_eq_one fun w ↦
         MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
     ext x
-    simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).2]
+    simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
   have h_same (γ : GL b 𝔪.ResidueRing) :
-      ∫ x, I (fun y ↦ ψ (y * γ.1)) x ∂V'.quotMeasure = ∫ x, I ψ x ∂V'.quotMeasure ∧
-      Integrable (I fun y ↦ ψ (y * γ.1)) V'.quotMeasure := by
+      ∫ x, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure = ∫ x, I ψ x ∂V'.quotMeasure ∧
+      Integrable (I fun y ↦ ψ (y * γ.val)) V'.quotMeasure := by
     simpa [I_translate, I_rapid.integrable I_cont] using
-      V'.integral_comp_mul_right (1, (liftMod γ).1) I_rat I_cont
-  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing, I (fun y ↦ ψ (y * γ.1)) x ∂V'.quotMeasure := by
+      V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
+  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure := by
         simp [I, ← modKernel_factor h_le, ← Finset.sum_fn, ← modKernelBilin_apply, mul_sum]
     _ = _ := by simp [integral_finsetSum, h_same, I]
 
@@ -359,7 +372,7 @@ that level is the class sum of `f` at full level. -/
 lemma stdClassSum_tower {𝔪 : Modulus E} (H : Subgroup (GL b 𝔪.ResidueRing)) {f f₀ : Gf E b → ℂ}
     (right_inv : stdLevel E b ≤ rightStabilizer f) (left_inv₀ : (stdSpace E b).Γf.FixesLeft f₀)
     (right_inv₀ : 𝔪.levelOfSubgroup H ≤ rightStabilizer f₀)
-    (sum_eq : ∀ h : Gf E b, f h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, f₀ (h * (liftMod q.out).1)) :
+    (sum_eq : ∀ h : Gf E b, f h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, f₀ (h * (liftMod q.out).val)) :
     stdClassSum (𝔪.levelOfSubgroup H) f₀ = stdClassSum (stdLevel E b) f := by
   refine .symm ?_
   calc _ = classIntegral (stdSpace E b).Γf (stdLevel E b) f :=
@@ -379,8 +392,6 @@ abbrev signedRowSubst (s : n → ℤˣ) (c d : InfinitePlace E → Matrix b b �
   MvPolynomial.aeval fun ((τ, k, j) : InfinitePlace E × b × n) ↦
     ∑ i : b, (if s j = 1 then c τ i k else d τ k i) • MvPolynomial.X (τ, i, j)
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 omit [WeilData E] in
 /-- Let `δ` be a rational point of the unitary group of the standard definite space `E^b`, paired
 with a space of signs `s`. Let `polyVector` of a polynomial `P` be its Fock vector
@@ -412,7 +423,8 @@ lemma realPairWeil_ratEmbed_inv_polyVector {s : n → ℤˣ} (γ : InfinitePlace
     -- on all rows is `det δ⁻¹`.
     simp [negCount, ← RingHom.map_det, -RingHom.mapMatrix_apply, principalMinor_of_forall,
       DiscreteSeries.principalMinor_of_forall_not]
-  · simp [Matrix.one_apply, eq_comm (a := (1 : ℤˣ))]
+  · simp [Matrix.one_apply, eq_comm (a := (1 : ℤˣ)), signedRowSubst, ite_smul,
+      Finset.sum_ite_irrel]
 
 /-- Let `W` be a hermitian space with signs `s`, definite or not. The kernel of `(W, E^b)` is that
 of a function `Ψ` on matrices modulo the ideal `𝔪` and a polynomial `P`; the automorphic characters
@@ -473,18 +485,108 @@ lemma fixesLeft_modKernelStdSpace {s : n → ℤˣ} {𝔪 : Modulus E} {α β : 
     (stdSpace E b).Γf.FixesLeft (modKernelStdSpace W α β 𝔪 Ψ P g) := by
   rintro _ ⟨δ, rfl⟩ h
   obtain ⟨-, ψ, h_weight, -⟩ := hα
-  -- Moving `h` by `δ` replaces `P` by `c • Q`, and `c • Q = P` by `hP` at the real part of `δ⁻¹`.
-  let c : ℂ := ∏ τ : InfinitePlace E, Φ τ (δ : Matrix b b E).det ^ ((negCount s : ℤ) - γ τ)
-  let Q : MvPolynomial (InfinitePlace E × b × n) ℂ :=
-    signedRowSubst s (fun τ : InfinitePlace E ↦ (↑δ⁻¹ : Matrix b b E).map (Φ τ))
-      (fun τ : InfinitePlace E ↦ (δ : Matrix b b E).map (Φ τ)) P
-  have h_fixed : c • Q = P := polyVector_injective (ε := realSigns E (homSigns s 1)) <| by
-    rw [map_smul, ← realPairWeil_ratEmbed_inv_polyVector, hP]
-  calc modKernelStdSpace W α β 𝔪 Ψ P g (stdEmbFin δ * h)
-      = c * modKernelStdSpace W α β 𝔪 Ψ Q g h :=
-        modKernelStdSpace_stdEmbFin_mul h_weight W Ψ P δ g h
-    _ = modKernelStdSpace W α β 𝔪 Ψ (c • Q) g h := by simp [← modKernelBilin_apply]
-    _ = modKernelStdSpace W α β 𝔪 Ψ P g h := by rw [h_fixed]
+  -- The real part of δ⁻¹ fixes the Fock vector, hence also its defining polynomial.
+  have h_fixed := hP ((stdSpace E b).ratEmbed δ⁻¹).1
+  rw [realPairWeil_ratEmbed_inv_polyVector, ← map_smul] at h_fixed
+  rw [modKernelStdSpace_stdEmbFin_mul h_weight]
+  simpa only [map_smul, smul_eq_mul, modKernelBilin_apply] using
+    congrArg (modKernelBilin W (stdSpace E b) α β 𝔪 g (1, h) Ψ) (polyVector_injective h_fixed)
+
+section
+
+variable {R S r a c : Type} [CommRing R] [CommRing S] [Fintype r] [DecidableEq r]
+
+/-- The twisted left translate `x ↦ χ (det A) * Ψ (A⁻¹ * x)` of a function `Ψ` on `b × a` matrices
+over `R` by an invertible matrix `A` in `GL_b(R)`. -/
+private def twistedTranslate (χ : MulChar R ℂ) (A : GL b R) (Ψ : Matrix b a R → ℂ) :
+    Matrix b a R → ℂ :=
+  χ A.val.det • fun x ↦ Ψ (A⁻¹.val * x)
+
+/-- The matrix datum `x ↦ χ (det x″) * F (x″⁻¹ * x′)` for a block matrix `x = (x′ | x″)` with
+`x′ : Matrix b a R` and `x″ : Matrix b b R`. -/
+private def fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+  χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
+
+/-- The restricted matrix datum for a block matrix `x = (x′ | x″)`: with `σ` the columns `e` of
+`x″`, its value is `columnDatum χ φ w e σ * F x′` if `x″` has the columns of `1` outside the image
+of `e`, and `0` otherwise. -/
+private def rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) (φ : R →+* S) (w : Matrix c b S)
+    (e : r ↪ b) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+  columnDatum χ φ w e (x.toCols₂.submatrix id e) *
+    if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
+
+/-- The full datum `fullDatum χ F` is invariant under `twistedTranslate χ A` for every `A` in
+`GL_b(R)`. -/
+private lemma twistedTranslate_fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (A : GL b R) :
+    twistedTranslate χ A (fullDatum χ F) = fullDatum χ F := by
+  -- The twist cancels the factor `χ (det A)⁻¹` that the translation adds to `χ (det x″)`.
+  ext x
+  rw [← x.fromCols_toCols]
+  generalize x.toCols₂ = y
+  rcases em (IsUnit y) with ⟨Y, rfl⟩ | hy
+  · simp [twistedTranslate, fullDatum, ← mul_assoc (χ _), ← map_mul, ← det_mul,
+      Matrix.mul_inv_rev, Matrix.mul_assoc]
+  · simp [twistedTranslate, fullDatum, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
+
+open scoped Classical in
+/-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
+`rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
+of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
+private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) {φ : R →+* S}
+    {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
+    (A : GL b R) (x : Matrix b (a ⊕ b) R) :
+    twistedTranslate χ A (rowStabilizerDatum χ φ w e F) x =
+      if ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ then
+        fullDatum χ F x
+      else 0 := by
+  have Φ₀_eq (z : Matrix b (a ⊕ b) R) :
+      rowStabilizerDatum χ φ w e F z =
+        if ∃ Z ∈ rowStabilizer φ w e, Z.val = z.toCols₂ then fullDatum χ F z else 0 := by
+    simp only [rowStabilizerDatum, fullDatum]
+    convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF z.toCols₁ z.toCols₂
+  have shift : (∃ Z ∈ rowStabilizer φ w e, Z.val = A⁻¹.val * x.toCols₂) ↔
+      ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ :=
+    (Equiv.mulLeft A).exists_congr fun Z ↦ by simp [← Units.eq_inv_mul_iff_mul_eq]
+  rw [← twistedTranslate_fullDatum χ F A, ← x.fromCols_toCols]
+  simp only [twistedTranslate, Pi.smul_apply, Φ₀_eq, smul_ite, smul_zero, mul_fromCols,
+    toCols₂_fromCols, shift]
+
+/-- If `F` is left invariant under `rowStabilizer φ w e`, then `rowStabilizerDatum χ φ w e F` is
+invariant under `twistedTranslate χ A` for every `A` in `rowStabilizer φ w e`. -/
+private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R] (χ : MulChar R ℂ)
+    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
+    {A : GL b R} (hA : A ∈ rowStabilizer φ w e) :
+    twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
+  classical
+  ext x
+  have h1 := twistedTranslate_rowStabilizerDatum χ hF 1 x
+  simp [twistedTranslate, Matrix.one_mul] at h1
+  rw [twistedTranslate_rowStabilizerDatum χ hF A x, h1]
+  simp [(rowStabilizer φ w e).mul_mem_cancel_left (inv_mem hA)]
+
+/-- If `H = rowStabilizer φ w e` has finite index in `GL_b(R)` and `F` is left invariant under
+`H`, then `fullDatum χ F` equals the sum of
+`twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F)` over all cosets `q` in
+`GL_b(R) ⧸ H`. -/
+private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R] (χ : MulChar R ℂ)
+    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} [Fintype (GL b R ⧸ rowStabilizer φ w e)]
+    {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y) :
+    fullDatum χ F =
+      ∑ q : GL b R ⧸ rowStabilizer φ w e,
+        twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F) := by
+  -- An invertible `x″` lies in exactly one coset; at any other `x″`, all terms vanish.
+  classical
+  ext x
+  rcases em (IsUnit x.toCols₂) with ⟨y, hy⟩ | hx
+  · simp [twistedTranslate_rowStabilizerDatum χ hF, ← hy, -coe_units_inv, Units.val_inj,
+      ← QuotientGroup.eq]
+  · simp [twistedTranslate_rowStabilizerDatum χ hF, fullDatum,
+      χ.map_nonunit ((isUnit_iff_isUnit_det _).not.1 hx)]
+
+end
 
 /-- Let the automorphic character `α` be tame for the ideal `𝔪` (`IsTameFor`): `𝔪 ≠ (1)`, `α` has
 exponents `γ` at the infinite places, and its residue characters are nontrivial exactly at the
@@ -517,48 +619,22 @@ lemma stdClassSum_rowStabilizer_eq {𝔪 : Modulus E} {r c S : Type} [Fintype r]
   -- translates of `Φ₀` by coset representatives of `H` add up to `Φ`, and their kernels are
   -- right translates of the kernel of `Φ₀`.
   let H : Subgroup (GL b 𝔪.ResidueRing) := rowStabilizer φ w e
-  let Φ (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) : ℂ := χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
-  let Φ₀ (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) : ℂ :=
-    columnDatum χ φ w e (x.toCols₂.submatrix id e) *
-    if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
+  let Φ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := fullDatum χ F
+  let Φ₀ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := rowStabilizerDatum χ φ w e F
   let θ (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) : Gf E b → ℂ := modKernelStdSpace W α β 𝔪 Ψ P g
-  let tr (A : GL b 𝔪.ResidueRing) (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) :
-      Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := χ A.1.det • fun x ↦ Ψ (A⁻¹.1 * x)
   -- Right translation of the kernel by `k` is the twisted translation of the datum.
   have θ_tr (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) (k : stdLevel E b) (h : Gf E b) :
-      θ Ψ (h * k.1) = θ (tr (𝔪.reductionGL k) Ψ) h := by
-    simp only [θ, tr, ↓modKernel_mul_stdLevel_right, hα.apply_det]
-  -- The twist cancels the factor χ(det A)⁻¹ that the translation adds to χ(det x″).
-  have tr_Φ (A : GL b 𝔪.ResidueRing) : tr A Φ = Φ := by
-    ext x
-    rw [← x.fromCols_toCols]
-    generalize x.toCols₂ = y
-    rcases em (IsUnit y) with ⟨Y, rfl⟩ | hy
-    · simp [tr, Φ, ← mul_assoc (χ _), ← map_mul, ← det_mul, Matrix.mul_inv_rev, Matrix.mul_assoc]
-    · simp [tr, Φ, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
-  have Φ₀_eq (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) :
-      Φ₀ x = if ∃ Z ∈ H, Z.1 = x.toCols₂ then Φ x else 0 := by
-    convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF x.toCols₁ x.toCols₂
-  have tr_Φ₀ (A : GL b 𝔪.ResidueRing) (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) :
-      tr A Φ₀ x = if ∃ Z : GL b 𝔪.ResidueRing, A⁻¹ * Z ∈ H ∧ Z.1 = x.toCols₂ then Φ x else 0 := by
-    have shift : (∃ Z ∈ H, Z.1 = A⁻¹.1 * x.toCols₂) ↔ ∃ Z, A⁻¹ * Z ∈ H ∧ Z.1 = x.toCols₂ :=
-      (Equiv.mulLeft A).exists_congr fun Z ↦ by simp [← Units.eq_inv_mul_iff_mul_eq]
-    rw [← tr_Φ A, ← x.fromCols_toCols]
-    simp only [tr, Pi.smul_apply, Φ₀_eq, smul_ite, smul_zero, mul_fromCols, toCols₂_fromCols, shift]
-  -- An invertible x″ lies in exactly one coset; at any other x″ all terms vanish.
-  have Φ_eq : Φ = ∑ q : GL b 𝔪.ResidueRing ⧸ H, tr q.out Φ₀ := funext fun x ↦ by
-    rcases em (IsUnit x.toCols₂) with ⟨y, hy⟩ | hx
-    · simp [tr_Φ₀, ← hy, -coe_units_inv, Units.val_inj, ← QuotientGroup.eq]
-    · simp [tr_Φ₀, Φ, χ.map_nonunit ((isUnit_iff_isUnit_det _).not.1 hx)]
+      θ Ψ (h * k.val) = θ (twistedTranslate χ (𝔪.reductionGL k) Ψ) h := by
+    simp only [θ, twistedTranslate, ↓modKernel_mul_stdLevel_right, hα.apply_det]
   have right_inv : stdLevel E b ≤ rightStabilizer (θ Φ) :=
-    fun k hk h ↦ by simpa [tr_Φ] using θ_tr Φ ⟨k, hk⟩ h
+    fun k hk h ↦ by simpa [Φ, twistedTranslate_fullDatum] using θ_tr Φ ⟨k, hk⟩ h
   have right_inv₀ : 𝔪.levelOfSubgroup H ≤ rightStabilizer (θ Φ₀) := by
-    rintro _ ⟨k, hk, rfl : k.1 = _⟩ h
-    rw [θ_tr]
-    congr with x
-    simp only [tr_Φ₀, Φ₀_eq, H.mul_mem_cancel_left (inv_mem hk)]
-  have θ_sum (h : Gf E b) : θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
-    simp [θ_tr, Φ_eq, θ, ← modKernelBilin_apply]
+    rintro _ ⟨k, hk, rfl : k.val = _⟩ h
+    simpa [Φ₀, twistedTranslate_rowStabilizerDatum_of_mem χ hF hk] using θ_tr Φ₀ k h
+  have θ_sum (h : Gf E b) :
+      θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
+    simpa [θ_tr, Φ, Φ₀, θ, ← modKernelBilin_apply] using
+      congrArg (θ · h) (fullDatum_eq_sum_twistedTranslate χ hF)
   exact stdClassSum_tower H right_inv (fixesLeft_modKernelStdSpace hα hP Φ₀) right_inv₀ θ_sum
 
 end New.Rows

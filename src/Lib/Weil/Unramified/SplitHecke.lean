@@ -1,3 +1,14 @@
+module
+
+public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Aesop.BuiltinRules
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.PolynomialFamily
+public import Lib.Adelic.Hecke.ClassSums
+public import Lib.Adelic.Unitary.Defs
+import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.Weil.Unramified.HeckeGL
 
@@ -12,6 +23,8 @@ at `w` and `w̄`.
 
 ## Main definitions and results
 
+* `New.exists_inf_trivialOn_le`: an open subgroup contains the integral points trivial at some
+  finite set `S`, which avoids each `w, w̄` for which the subgroup contains `maxCompactAt n w`.
 * `New.heckeSplit`: the operator `T_{w,j}` of the double coset `New.basicDoubleCoset` of
   `diag (ϖ 1_j, 1)`.
 * `New.heckeSplit_star`: on vectors spherical at `w`, `T_{w̄,j}` is the action at `w` of the inverse
@@ -46,6 +59,8 @@ Notions from other files:
 Known; see `Lib.General.LinearAlgebra.IntegralLattices` for sources.
 -/
 
+@[expose] public section
+
 namespace New
 
 section SplitHecke
@@ -59,6 +74,15 @@ variable {n A W W' E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField
 variable (n w) in
 /-- The subgroup of K₀ of elements whose components away from w and w̄ are 1. -/
 noncomputable abbrev maxCompactAt : Subgroup (Gf E n) := stdLevel E n ⊓ supportedOn n {w}
+
+/-- At a split place the standard compact subgroup supported there is the image of
+`GL_n(O_w)`. -/
+lemma map_localIntGL_ofSplitPlace (hw : w.IsSplit) :
+    (localIntGL n w).map (ofSplitPlace hw) = maxCompactAt n w := by
+  have h_comap : (stdLevel E n).comap (ofSplitPlace hw) = localIntGL n w := by
+    ext x
+    exact ofSplitPlace_mem_stdLevel hw x
+  rw [← h_comap, Subgroup.map_comap_eq, range_ofSplitPlace, inf_comm]
 
 /-- The Hecke operator `T_{w,j}` at a split place `w`: the operator of the double coset of
 `diag (ϖ 1_j, 1)` in `GL_n(E_w)`, acting through the embedding `ofSplitPlace hw` of `GL_n(E_w)` in
@@ -100,7 +124,7 @@ lemma levelSpace_le_sphericalAt {S : Finset (FinPlace E)} (hw : w ∉ S) (hw' : 
 /-- At a split place, spherical means fixed by `GL_n(O_w)` acting through `New.ofSplitPlace`. -/
 lemma mem_sphericalAt_iff (hw : w.IsSplit) :
     v ∈ sphericalAt π w ↔ v ∈ levelSpace (π.comp (ofSplitPlace hw)) (localIntGL n w) := by
-  simp [inf_comm (stdLevel E n), ← range_ofSplitPlace hw]
+  simp [sphericalAt, ← map_localIntGL_ofSplitPlace hw, Subgroup.mem_map]
 
 /-- A semilinear map `L` that intertwines, on `v`, the actions of the elements supported at
 `w, w̄` intertwines the Hecke operators `T_{w,j}` on `v`. -/
@@ -117,9 +141,9 @@ lemma heckeSplit_comm_of_trivialOn (hw : w.IsSplit) (j : ℕ) {g : Gf E n}
   -- An element trivial at `w, w̄` commutes with every element supported there.
   refine map_heckeSplit hw j (π g) fun k hk ↦ ?_
   have h_comm : Commute k g := commute_supportedOn_trivialOn hk hg
-  calc π g (π k v) = π (g * k) v := by rw [map_mul, Module.End.mul_apply]
+  calc π g (π k v) = π (g * k) v := by rw [map_mul, mul_apply_eq_comp]
     _ = π (k * g) v := by rw [h_comm.eq]
-    _ = π k (π g v) := by rw [map_mul, Module.End.mul_apply]
+    _ = π k (π g v) := by rw [map_mul, mul_apply_eq_comp]
 
 /-! ### The operators on spherical vectors -/
 
@@ -133,9 +157,7 @@ lemma heckeSplit_star (hw : w.IsSplit) (j : ℕ) (hv : v ∈ sphericalAt π w) :
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
   let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
     (atPlace w).comp (ofSplitPlace (n := n) hw.star)
-  have h_right_inv : ∀ (g : GL n (LocField w)) (k : localIntGL n w),
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k)⁻¹ =
-        (basicDoubleCoset n w j).indicator 1 g⁻¹ := by simp
+  have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
   have h_finite : HasFiniteCosets (localIntGL n (star w))
     ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
   -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
@@ -196,7 +218,7 @@ lemma heckeSplit_comm_of_atPlace_mem (hw : w.IsSplit) (j : ℕ) (hv : v ∈ sphe
   have h_fix_T : π k (heckeSplit π hw j v) = heckeSplit π hw j v := by
     simpa using mem_levelSpace.mp h_T_sph ⟨g.atPlace w, hg⟩
   have h_g (x : W) : π g x = π (g / k) (π k x) := by
-    rw [← Module.End.mul_apply (π (g / k)) (π k), ← map_mul, div_mul_cancel]
+    rw [← mul_apply_eq_comp (π (g / k)) (π k), ← map_mul, div_mul_cancel]
   calc heckeSplit π hw j (π g v) = heckeSplit π hw j (π (g / k) v) := by rw [h_g, h_fix]
     _ = π (g / k) (heckeSplit π hw j v) := (heckeSplit_comm_of_trivialOn hw j h_off).symm
     _ = π g (heckeSplit π hw j v) := by rw [h_g, h_fix_T]
@@ -268,7 +290,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
   · -- different pairs of places: elements supported at `u, ū` are trivial at `w`, so commute with
     -- `T_{w,i}` (`heckeSplit_comm_of_trivialOn`)
     refine map_heckeSplit hu j (heckeSplit π hw i) fun g hg ↦ ?_
-    have h_triv : g ∈ trivialOn n {w} := by simp_all [trivialOn, supportedOn]
+    have h_triv : g ∈ trivialOn n {w} := by simp_all [trivialOn]
     exact (heckeSplit_comm_of_trivialOn hw i h_triv).symm
 
 /-! ### Joint eigenvectors in a unitary representation -/
@@ -357,6 +379,62 @@ lemma IsUnitary.le_span_hecke_eigenvectors [Module ℂ W] {π : Representation �
 
 end SplitHecke
 
+section OpenSubgroups
+
+open Gf
+
+variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+
+/-- For an open subgroup `H` of the finite adelic unitary group there is a finite set `S` of
+places such that (a) neither `w` nor its conjugate is in `S` when `H` contains `maxCompactAt n w`,
+the integral points supported at `w, w̄`, and (b) `H` contains all integral points (`stdLevel E n`)
+that are trivial at `S`. -/
+lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
+    ∃ S : Finset (FinPlace E), (∀ w : FinPlace E, maxCompactAt n w ≤ H → w ∉ S ∧ star w ∉ S) ∧
+      stdLevel E n ⊓ trivialOn n S ≤ H := by
+  classical
+  -- The compact set `stdLevel \ H` is covered by the open sets `{g | g.atPlace w ≠ 1}`; a finite
+  -- subcover is a finite `S` with `stdLevel ⊓ trivialOn S ≤ H`. Take a minimal such `S`.
+  have hex : ∃ S : Finset (FinPlace E), stdLevel E n ⊓ trivialOn n S ≤ H := by
+    have h_cover : (stdLevel E n : Set (Gf E n)) \ H ⊆ ⋃ w : FinPlace E, {g | g.atPlace w ≠ 1} := by
+      intro g hg
+      have hg_ne : g ≠ 1 := (H.one_mem.ne_of_notMem hg.right).symm
+      simpa using mt Gf.ext hg_ne
+    obtain ⟨S, hS⟩ := (isCompact_stdLevel.diff hH).elim_finite_subcover _
+      (fun w ↦ isOpen_ne_fun (continuous_atPlace w) continuous_const) h_cover
+    refine ⟨S, fun g ⟨hg, hoff⟩ ↦ by_contra fun hgH ↦ ?_⟩
+    simpa +contextual [mem_trivialOn.1 hoff] using hS ⟨hg, hgH⟩
+  obtain ⟨S, hS, hmin⟩ := exists_minimal_of_wellFoundedLT _ hex
+  refine ⟨S, fun w hw ↦ ?_, hS⟩
+  -- If `maxCompactAt n w ≤ H`, the places `w, w̄` can be dropped from `S`: write `g = a * b` with
+  -- `a` supported at `w, w̄` and `b` trivial there; `a ∈ maxCompactAt n w`, and `b` is trivial on
+  -- all of `S`.
+  have hdrop : stdLevel E n ⊓ trivialOn n (S \ {w, star w} : Finset _) ≤ H := by
+    rintro g ⟨hg, hoff⟩
+    obtain ⟨a, ha, b, hb, rfl, hab⟩ := exists_supportedOn_mul_trivialOn {w} g
+    obtain ⟨ha_int, hb_int⟩ : a ∈ stdLevel E n ∧ b ∈ stdLevel E n := hab hg
+    refine mul_mem (hw ⟨ha_int, ha⟩) (hS ⟨hb_int, mem_trivialOn.2 fun u hu ↦ ?_⟩)
+    have hoff_u : u ∈ (↑(S \ {w, star w}) : Set (FinPlace E)) → (a * b).atPlace u = 1 :=
+      mem_trivialOn.1 hoff u
+    grind [mem_trivialOn, mem_supportedOn, atPlace_star_eq_one_iff, star_star]
+  have hsub : S ⊆ S \ {w, star w} := hmin hdrop Finset.sdiff_subset
+  grind
+
+/-- An open subgroup `K` of the finite adelic group contains `maxCompactAt n v`, the integral
+elements supported at `v` and its conjugate, for almost all places `v`. -/
+lemma eventually_maxCompactAt_le {K : Subgroup (Gf E n)} (hK : K.IsOpen) :
+    ∀ᶠ v : FinPlace E in Filter.cofinite, maxCompactAt n v ≤ K := by
+  obtain ⟨S, -, hS⟩ := exists_inf_trivialOn_le hK
+  filter_upwards [S.finite_toSet.conjClosure.eventually_cofinite_notMem] with v hv
+  -- Elements supported at `v` and its conjugate are trivial at every place of `S`.
+  have h_trivial : supportedOn n {v} ≤ trivialOn n (S : Set (FinPlace E)) := by
+    rw [← supportedOn_compl]
+    exact supportedOn_mono (Set.singleton_subset_iff.2 hv)
+  exact le_trans (inf_le_inf_left (stdLevel E n) h_trivial) hS
+
+end OpenSubgroups
+
+
 /-! ## The Hecke polynomial at a split place -/
 
 section HeckePolynomial
@@ -406,21 +484,13 @@ with eigenvalue the polynomial made from the `t i`. -/
 theorem hasHeckePolynomial_of_heckeSplit (hy : y ∈ sphericalAt π w) {t : ℕ → ℂ}
     (h : ∀ i : ℕ, heckeSplit π hw i y = t i • y) :
     HasHeckePolynomial π hw (heckePolyEval n w t) y := by
-  show y ∈ sphericalAt π w ∧ ∀ T : ℂ, heckePolyOp π hw T y = heckePolyEval n w t T • y
+  change y ∈ sphericalAt π w ∧ ∀ T : ℂ, heckePolyOp π hw T y = heckePolyEval n w t T • y
   refine ⟨hy, fun T ↦ ?_⟩
   -- termwise, `T_i` acts on `y` by `t i`
   calc heckePolyOp π hw T y
       = ∑ i ∈ range (Fintype.card n + 1), ((-T) ^ i * w.q ^ i.choose 2) • heckeSplit π hw i y := by
         simp [heckePolyOp, heckePolyEval]
     _ = heckePolyEval n w t T • y := by simp [heckePolyEval, h, sum_smul, mul_smul]
-
-/-- A scalar multiple of a spherical eigenvector of the Hecke polynomial is one with the same
-eigenvalue `p`. -/
-theorem HasHeckePolynomial.smul {a : ℂ} (h : HasHeckePolynomial π hw p y) :
-    HasHeckePolynomial π hw p (a • y) := by
-  obtain ⟨hy, h_eigen⟩ := h
-  refine ⟨Submodule.smul_mem _ a hy, fun T ↦ ?_⟩
-  rw [map_smul, h_eigen T, smul_comm]
 
 /-- A `σ`-semilinear map that is equivariant on `y` for the elements supported above `w` and
 `star w` carries the Hecke polynomial at `T` to the Hecke polynomial at `σ T`. -/
@@ -455,7 +525,7 @@ lemma sum_coeff_invOfUnit_smul_eq {R V : Type*} [CommRing R] [Algebra R ℂ] [Ad
     simpa [Polynomial.eval_finsetSum, mul_comm] using congrArg f (h_rel U)
   -- Multiply by the inverse of `Q` as a power series and read the coefficient of `X ^ r`.
   have h_inv : map (algebraMap R ℂ) (invOfUnit Q 1) * map (algebraMap R ℂ) (Q : R⟦X⟧) = 1 := by
-    rw [← map_mul, invOfUnit_mul (Q : R⟦X⟧) 1 (by simpa using hQ), map_one]
+    rw [← map_mul, invOfUnit_mul (Q : R⟦X⟧) 1 (hQ), map_one]
   -- The coefficient of `X ^ r` in `Q⁻¹ * X ^ i`, summed against `f (b i)`, is `f (a r)`.
   have h_eq : ∑ i ∈ t,
       algebraMap R ℂ (PowerSeries.coeff r (invOfUnit Q 1 * PowerSeries.X ^ i)) * f (b i) =
@@ -484,13 +554,8 @@ theorem heckeSplit_mem_of_heckePolyOp (N : Submodule ℂ (Module.End ℂ W))
       have h_zero : N.mkQ (heckePolyOp π hw (-U)) = 0 :=
         (Submodule.Quotient.mk_eq_zero N).mpr (hN_mem (-U))
       simpa [a, hw, mul_smul, heckePolyOp, heckePolyEval] using h_zero
-    have h_a_zero : a i = 0 := by
-      -- test with a linear form `f`: the polynomial `∑ f (a j) X ^ j` vanishes everywhere
-      refine (Module.forall_dual_apply_eq_zero_iff ℂ (a i)).mp fun f ↦ ?_
-      have h_poly : (∑ j ∈ range (Fintype.card n + 1), f (a j) • .X ^ j : ℂ[X]) = 0 :=
-        Polynomial.funext fun U ↦ by
-          simpa [Polynomial.eval_finsetSum, mul_comm] using congrArg f (h_eval U)
-      simpa [Polynomial.coeff_X_pow, hi] using congrArg (Polynomial.coeff · i) h_poly
+    have h_a_zero : a i = 0 :=
+      TauCeti.eq_zero_of_forall_sum_range_pow_smul_eq_zero h_eval (Finset.mem_range.mp hi)
     -- the factor, a power of `q`, is nonzero
     have h_mkQ : N.mkQ (heckeSplit π hw i) = 0 :=
       (smul_eq_zero.mp h_a_zero).resolve_left (by simp [w.q_bounds])
@@ -511,15 +576,7 @@ theorem exists_heckeSplit_eq_smul (p : ℂ → ℂ) :
       zero_mem' := ⟨0, by simp⟩
       add_mem' := fun ⟨c, hc⟩ ⟨d, hd⟩ ↦ ⟨c + d, by simp +contextual [hc, hd, add_smul]⟩
       smul_mem' := fun a _ ⟨c, hc⟩ ↦ ⟨a * c, by simp +contextual [hc, mul_smul]⟩ }
-  -- it contains the Hecke polynomial at every point, hence each Hecke operator
-  have h_poly_mem (T : ℂ) : heckePolyOp π hw T ∈ N := by
-    refine ⟨p T, fun y hy ↦ ?_⟩
-    obtain ⟨-, h_eigen⟩ : y ∈ sphericalAt π w ∧ ∀ T : ℂ, heckePolyOp π hw T y = p T • y := hy
-    exact h_eigen T
-  have h_mem (i : ℕ) : ∃ c : ℂ, ∀ y : W, HasHeckePolynomial π hw p y → heckeSplit π hw i y = c •
-    y :=
-    heckeSplit_mem_of_heckePolyOp N h_poly_mem i
-  choose t ht using h_mem
+  choose t ht using heckeSplit_mem_of_heckePolyOp N fun T ↦ ⟨p T, fun _ hy ↦ hy.2 T⟩
   exact ⟨t, fun y hy i ↦ ht i y hy⟩
 
 end SphericalHecke

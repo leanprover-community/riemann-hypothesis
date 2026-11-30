@@ -1,6 +1,14 @@
-import Lib.DiscreteSeries.Bessel.FrameFibre
+module
+
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import Lib.DiscreteSeries.Bessel.FrameFibre
+public import New.Spanning.Bessel.GramSection
+import Lib.Adelic.Adeles.AdditiveCharacter
+import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
-import New.Spanning.Bessel.GramSection
+import Lib.DiscreteSeries.Haar.TotalMass
 
 /-!
 # The mean value inequality over the Gram matrix of two frames
@@ -12,7 +20,7 @@ the matrix `Z` of the products of `e` with `γ e`, over the open set `Ω = New.S
 invertible `Z` whose inverse has last diagonal entry of absolute value less than `1`.
 
 On the frames `y = γ e` the fibre measure of the Gram map is compared with Haar measure in
-`New.LeGramFibre.mconv_fixerHaar_le`. This file bounds the same fibre measure from below, by `dZ`
+`New.LeGramFiber.mconv_fixerHaar_le`. This file bounds the same fibre measure from below, by `dZ`
 times a measure on the frames whose products with `e` form the matrix `Z`. Such a frame is `y' Z`
 with `y'` dual to `e`. The first `ϱ` vectors of `y'` are moved by `𝖴⁰`, and the part of the last one
 in `X₀ = ℂ ^ κ` runs over a sphere.
@@ -48,6 +56,8 @@ Part of the bound on the open cell for the Bessel integrals at a real place; see
 analytische Theorie der quadratischen Formen, Ann. of Math. 36 (1935).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.RealPlace
@@ -66,7 +76,7 @@ theorem lintegral_fixerHaar {φ : 𝔰.G₁ → ℝ≥0∞} (hφ : Measurable φ
     ∫⁻ s : 𝔰.G₁, φ s ∂fixerHaar 𝔰 =
       ∫⁻ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ∫⁻ u : besselU0, φ (u.val * embedH h) ∂𝔰.besselHaar₀ := by
   rw [fixerHaar, Floors.lintegral_mconv_symm hφ, lintegral_map (by fun_prop) (by fun_prop)]
-  exact lintegral_congr fun h ↦ lintegral_map (by fun_prop) measurable_subtype_coe
+  exact lintegral_congr fun h ↦ lintegral_map (by fun_prop) measurable_subtypeVal
 
 /-- The integral for `fixerHaar 𝔰`, the measure on the fixer of the frame, in coordinates: the
 iterated integral of the value at `unipotentOf q * embedH h`, for Lebesgue measure in the parameter
@@ -90,7 +100,7 @@ theorem lintegral_fixerHaar_eq_inv {φ : 𝔰.G₁ → ℝ≥0∞} (hφ : Measur
     mem_besselS_of_mem_besselFixer (mem_besselFixer_of_mem_besselH (toBesselH_mem h⁻¹))
   rw [← ((measurePreserving_conj_bessel mem_besselU0_iff_apply besselS_le_normalizer_besselU0
     h_mem).comp (measurePreserving_inv 𝔰.besselHaar₀)).lintegral_comp (by fun_prop)]
-  simp [mul_assoc]
+  simp
 
 /-! ### Tuples dual to the frame -/
 
@@ -111,7 +121,7 @@ def splitLast (j : ℕ) : Fin j ⊕ Unit ≃ Fin (j + 1) :=
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, agrees with `p.1` in each column before the last. -/
 @[simp]
-theorem joinCol_castSucc {l : Type} [Fintype l] [DecidableEq l] {j : ℕ}
+theorem joinCol_castSucc {l : Type} {j : ℕ}
     (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) (b : Fin j) :
     joinCol (splitLast j) p i b.castSucc = p.1 i b := by
   simpa [splitLast] using joinCol_inl (splitLast j) p i b
@@ -119,7 +129,7 @@ theorem joinCol_castSucc {l : Type} [Fintype l] [DecidableEq l] {j : ℕ}
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, has the last column `p.2`. -/
 @[simp]
-theorem joinCol_last {l : Type} [Fintype l] [DecidableEq l] {j : ℕ}
+theorem joinCol_last {l : Type} {j : ℕ}
     (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) : joinCol (splitLast j) p i (last j) = p.2 i := by
   simpa [splitLast] using joinCol_inr (splitLast j) p i
 
@@ -135,6 +145,7 @@ def dualFrameOfGram (T : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex (Fin (𝔰.
       -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (fun a : Fin 𝔰.ϱ ↦ T a.castSucc 𝔰.top) +
         𝔰.definiteCols *ᵥ √(1 + (T 𝔰.top 𝔰.top).re) • Pi.single 𝔰.k₀ 1)
 
+/-- The dual frame assignment map constructed from the Gram matrix is continuous. -/
 @[fun_prop]
 theorem continuous_dualFrameOfGram : Continuous (dualFrameOfGram (𝔰 := 𝔰)) := by
   unfold dualFrameOfGram
@@ -146,14 +157,14 @@ the first `ϱ` columns. -/
 theorem dualFrameOfGram_apply_inl (T : 𝔰.FrameMatrix) (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
     dualFrameOfGram T (.inl a) b = (if b = 𝔰.top then 1 else 2⁻¹) * T a.castSucc b := by
   induction b using lastCases <;>
-    simp [dualFrameOfGram, inclMatrix, Matrix.mul_apply, mulVec, dotProduct, one_apply]
+    simp [dualFrameOfGram, inclMatrix, Matrix.mul_apply, mulVec, dotProduct, Matrix.one_apply]
 
 /-- The coefficient of `e*_a`, the basis vector with the index `eStar a`, in column `b` of
 `dualFrameOfGram T` is `1` if `b = a` and `0` otherwise. -/
 theorem dualFrameOfGram_apply_eStar (T : 𝔰.FrameMatrix) (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
     dualFrameOfGram T (eStar a) b = if b = a.castSucc then 1 else 0 := by
   induction b using lastCases <;> simp [dualFrameOfGram, inclMatrix, Matrix.mul_apply, mulVec,
-    dotProduct, one_apply, (castSucc_lt_last a).ne, eq_comm]
+    dotProduct, Matrix.one_apply, (castSucc_lt_last a).ne, eq_comm]
 
 /-- The coefficient of `z` in `dualFrameOfGram T` is `-1` in the last column and `0` in the
 others. -/
@@ -168,30 +179,23 @@ theorem dualFrameOfGram_apply_indexX₀ (T : 𝔰.FrameMatrix) (b : Fin (𝔰.ϱ
     dualFrameOfGram T (𝔰.indexX₀ i) b =
       if b = 𝔰.top ∧ i = 𝔰.k₀ then (√(1 + (T 𝔰.top 𝔰.top).re) : ℂ) else 0 := by
   induction b using lastCases <;> simp [dualFrameOfGram, inclMatrix, Matrix.mul_apply, mulVec,
-    dotProduct, one_apply, Pi.single_apply]
+    dotProduct, Matrix.one_apply, Pi.single_apply]
 
 /-- Let `T` be a hermitian `(ϱ + 1)×(ϱ + 1)` matrix (`𝔰.FrameMatrix`) with `1 + Re T_{top,top} ≥ 0`.
 Then the tuple `dualFrameOfGram T` has the Gram matrix `T` for `𝔰.J₁`. -/
 theorem gram_dualFrameOfGram {T : 𝔰.FrameMatrix} (hT : Tᴴ = T)
     (h_top : 0 ≤ 1 + (T 𝔰.top 𝔰.top).re) : (dualFrameOfGram T)ᴴ * 𝔰.J₁ * dualFrameOfGram T = T := by
-  set y : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ := dualFrameOfGram T
-  have h_form (a b : Fin (𝔰.ϱ + 1)) : (yᴴ * 𝔰.J₁ * y) a b =
-      ∑ c : Fin 𝔰.ϱ, (star (y (eStar c) a) * y (.inl c) b + star (y (.inl c) a) * y (eStar c) b) +
-        ∑ i : 𝔰.κ, star (y (𝔰.indexX₀ i) a) * y (𝔰.indexX₀ i) b - star (y 𝔰.z a) * y 𝔰.z b := by
-    -- The form pairs each `e_c` with `e*_c`, is the identity on `X₀`, and is `-1` at `z`.
-    simp [Matrix.mul_apply, splitGram, middleGram, one_apply, Finset.sum_add_distrib]
-    ring
   have h_conj (a b : Fin (𝔰.ϱ + 1)) : starRingEnd ℂ (T a b) = T b a := congrFun₂ hT b a
-  have h_real : ((T 𝔰.top 𝔰.top).re : ℂ) = T 𝔰.top 𝔰.top := conj_eq_iff_re.1 (h_conj _ _)
   ext a b
-  simp only [h_form, y, dualFrameOfGram_apply_inl, dualFrameOfGram_apply_eStar,
-    dualFrameOfGram_apply_z, dualFrameOfGram_apply_indexX₀]
-  -- The block is `T / 2 + T / 2`, and the corner is `(1 + T_{last,last}) - 1`.
+  simp [Matrix.mul_apply, splitGram, middleGram, Matrix.one_apply, dualFrameOfGram_apply_inl,
+    dualFrameOfGram_apply_eStar, dualFrameOfGram_apply_z, dualFrameOfGram_apply_indexX₀]
+  -- Split into the `(last, last)` corner, cross terms, and the `castSucc` block.
   induction a using lastCases <;> induction b using lastCases
-  · simp [← Complex.ofReal_mul, h_top, h_real, (castSucc_lt_last _).ne']
+  · simp [← Complex.ofReal_mul, h_top, conj_eq_iff_re.1 (h_conj _ _), (castSucc_lt_last _).ne']
   · simp [h_conj, (castSucc_lt_last _).ne']
   · simp [(castSucc_lt_last _).ne']
-  · simp [h_conj, Finset.sum_add_distrib, ← two_mul]
+  · simp [h_conj, map_ofNat]
+    ring
 
 /-- The mass `π ^ k r ^ (k - 1) / (k - 1)!` of the sphere `⟨x, x⟩ = r` in `ℂ ^ k` for the fibre
 measure `dx / d⟨x, x⟩` if `r > 0`, and `0` if `r ≤ 0`. The mass is written as half of
@@ -204,10 +208,12 @@ def sphereMass (k : ℕ) (r : ℝ) : ℝ≥0∞ :=
 theorem sphereMass_of_pos {k : ℕ} {r : ℝ} (hr : 0 < r) :
     sphereMass k r = ENNReal.ofReal (sphereDensity k r / 2) := Set.indicator_of_mem hr _
 
+/-- The sphere mass function `sphereMass k` is measurable on the real line. -/
 @[fun_prop]
 theorem measurable_sphereMass (k : ℕ) : Measurable (sphereMass k) :=
   Measurable.indicator (by fun_prop) measurableSet_Ioi
 
+/-- The sphere mass function `sphereMass k` is continuous at every positive radius `r`. -/
 theorem continuousAt_sphereMass {k : ℕ} {r : ℝ} (hr : 0 < r) : ContinuousAt (sphereMass k) r := by
   have h_cont : Continuous fun x : ℝ ↦ ENNReal.ofReal (sphereDensity k x / 2) :=
     continuous_ofReal.comp (by fun_prop)
@@ -234,7 +240,7 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
         -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ h.val.val *ᵥ x) +
           𝔰.definiteCols *ᵥ h.val.val *ᵥ x := by
     simp [funext_iff, val_unipotentOf_coe, val_toBesselH_apply_coe, mulVec, dotProduct,
-      inclMatrix, Matrix.mul_apply, one_apply, Pi.single_apply]
+      inclMatrix, Matrix.mul_apply, Matrix.one_apply, Pi.single_apply]
   let translated (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) : ℝ≥0∞ :=
     K (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ x) + 𝔰.definiteCols *ᵥ x)
   calc
@@ -287,7 +293,7 @@ theorem lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram
       𝔰.J₁ * 𝔰.frameCols + 𝔰.freeCols * joinCol (splitLast 𝔰.ϱ) (p, v) = joinCol (splitLast 𝔰.ϱ)
         (𝔰.dualCols + 𝔰.freeCols * p, -Pi.single 𝔰.z 1 + 𝔰.freeCols *ᵥ v) := by
     simp [← ext_iff, forall_fin_succ', mul_joinCol, splitGram, middleGram, inclMatrix,
-      Matrix.mul_apply, one_apply, Pi.single_apply]
+      Matrix.mul_apply, Matrix.one_apply, Pi.single_apply]
   -- With the first `ϱ` vectors fixed, integrate over the last one; `h` fixes the first ones.
   have h_last_vector (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) (q : 𝔰.UnipotentParams) :
       lastIntegral ((unipotentOf q).val.val * firstCols t) =
@@ -376,7 +382,7 @@ the last row `ζ` of `Z⁻¹`. -/
 theorem inv_frameGram_inv_apply (Z : 𝔰.FrameMatrix) (a b : Fin (𝔰.ϱ + 1)) :
     (Z⁻¹ᴴ * (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols) * Z⁻¹) a b =
       -(starRingEnd ℂ (Z⁻¹ 𝔰.top a) * Z⁻¹ 𝔰.top b) := by
-  simp [Matrix.mul_apply, splitGram, middleGram, inclMatrix, one_apply, sum_univ_castSucc]
+  simp [Matrix.mul_apply, splitGram, middleGram, inclMatrix, Matrix.one_apply, sum_univ_castSucc]
 
 /-- For the congruence `T` by `Z⁻¹` of the Gram matrix of the frame, `1 + T_{last,last}` is
 `oneSubNormSqInvCorner Z = 1 - |ξ|²`, with `ξ` the last diagonal entry of `Z⁻¹`. -/
@@ -396,12 +402,12 @@ theorem sectionCoeff_conjTranspose_castSucc_apply (Z : 𝔰.FrameMatrix) (a : Fi
   -- The last factor of `sectionCoeff` doubles the last column of the product of the others.
   have h_prod : (diagLast (𝔰 := 𝔰) 0 * Zᴴ⁻¹ * (1 - diagLast (𝔰 := 𝔰) 2⁻¹) * Z⁻¹) a.castSucc b =
       2⁻¹ * (starRingEnd ℂ (Z⁻¹ 𝔰.top a.castSucc) * Z⁻¹ 𝔰.top b) := by
-    simp [diagLast, Matrix.mul_apply, sum_univ_castSucc, one_apply, diagonal_apply,
+    simp [diagLast, Matrix.mul_apply, sum_univ_castSucc, Matrix.one_apply, diagonal_apply,
       (castSucc_lt_last _).ne', ← conjTranspose_nonsing_inv, mul_comm, mul_left_comm,
       show (1 - 2⁻¹ : ℂ) = 2⁻¹ by norm_num]
   have h_two : diagLast (𝔰 := 𝔰) 2 = diagonal (snoc 1 2) := rfl
   rw [sectionCoeff, h_two, Matrix.sub_apply, mul_diagonal, h_prod]
-  induction b using lastCases <;> simp [diagLast, one_apply, diagonal_apply,
+  induction b using lastCases <;> simp [diagLast, Matrix.one_apply, diagonal_apply,
     mul_right_comm _ _ (2 : ℂ)]
 
 /-- The last row of `sectionCoeff Z Zᴴ` is `(0, …, 0, -1)`. For `Z` in the open cell, the columns of
@@ -423,26 +429,17 @@ theorem dualFrameOfGram_mul_eq_gramSection_mul {Z : 𝔰.FrameMatrix} (hZ : Z �
   -- Compare the coefficients of the vectors e_a, x_i, z and e*_a in the two tuples.
   rw [coe_gramSection hZ, sectionMatrix_mul_frameCols, sectionFrame,
     sqrt_eq_sqrt_oneSubNormSqInvCorner hZ]
-  suffices h_dual : dualFrameOfGram (Z⁻¹ᴴ * (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols) * Z⁻¹) =
-      𝔰.frameCols * sectionCoeff Z Zᴴ +
-        𝔰.dualFrameCols * diagLast (𝔰 := 𝔰) (√(oneSubNormSqInvCorner Z) : ℂ) by rw [h_dual]
-  ext (a | (i | i) | a) b
-  -- the coefficient of `e_a`
-  · rw [dualFrameOfGram_apply_inl, inv_frameGram_inv_apply,
+  congr 1
+  ext (a | (i | _) | a) b
+  all_goals
+    try rw [dualFrameOfGram_apply_inl, inv_frameGram_inv_apply,
       ← sectionCoeff_conjTranspose_castSucc_apply]
-    simp [Matrix.mul_apply, inclMatrix, one_apply, sum_univ_castSucc]
-  -- the coefficient of `x_i`, in either case for the last column and for the others
-  · rw [dualFrameOfGram_apply_indexX₀, one_add_inv_frameGram_inv_top]
+    try rw [dualFrameOfGram_apply_indexX₀, one_add_inv_frameGram_inv_top]
+    try rw [dualFrameOfGram_apply_z, ← sectionCoeff_conjTranspose_top_apply Z]
+    try rw [dualFrameOfGram_apply_eStar]
     induction b using lastCases <;>
-      simp [Matrix.mul_apply, inclMatrix, one_apply, sum_univ_castSucc, diagLast, diagonal_apply]
-  -- the coefficient of `z`
-  · rw [dualFrameOfGram_apply_z, ← sectionCoeff_conjTranspose_top_apply Z]
-    simp [Matrix.mul_apply, inclMatrix, one_apply, sum_univ_castSucc]
-  -- the coefficient of `e*_a`
-  · rw [dualFrameOfGram_apply_eStar]
-    induction b using lastCases <;>
-      simp [Matrix.mul_apply, inclMatrix, one_apply, sum_univ_castSucc, diagLast, diagonal_apply,
-        eq_comm, (castSucc_lt_last _).ne]
+      simp [Matrix.mul_apply, inclMatrix, Matrix.one_apply, sum_univ_castSucc, diagLast,
+        diagonal_apply, eq_comm, (castSucc_lt_last _).ne]
 
 /-- The measure on `G₁` that is the law of `s γ_Z`, for `Z` in the open cell and `s` in the fixer
 `R°` of the frame, under `dZ ds` with the density `2 ^ (-ϱ) π ^ k 𝗀(Z) ^ (k - 1) / (k - 1)!`. Here
@@ -515,11 +512,11 @@ matrix of the hermitian form that defines `G₁`. The measure `gramSectionMeasur
 `ϱ`. The image `l` of this measure under `g ↦ g e` is at most the fibre measure `dY / dT` of the
 Gram map `Y ↦ T = Yᴴ J₁ Y` over the Gram matrix `T₀` of `e`. Here `dY` is Lebesgue measure on the
 matrices `Y` of the size of `e`, and `dT` is Lebesgue measure in the real coordinates of `T`
-(`hermOfReal`). By the definition of `LeGramFibre` this means: if `K ≥ 0` is lower semicontinuous
+(`hermOfReal`). By the definition of `LeGramFiber` this means: if `K ≥ 0` is lower semicontinuous
 and `∫_{T(Y) ∈ S} K dY ≤ C vol(S)` for all open `S` inside some neighbourhood of `T₀`, then
 `∫ K dl ≤ C`. -/
 theorem leGramFibre_gramSectionMeasure :
-    LeGramFibre 𝔰.J₁ 𝔰.frameCols (gramSectionMeasure 𝔰) := by
+    LeGramFiber 𝔰.J₁ 𝔰.frameCols (gramSectionMeasure 𝔰) := by
   -- The tuples with `Z` in the open cell have the coordinates `tuple t (Z, s)`, with the density
   -- `density t (Z, s)` for `dt` and `μ = dZ ds`. At the coordinates `t₀` of the Gram matrix of `e`
   -- the point is `s γ_Z e` and the sphere has the squared radius `oneSubNormSqInvCorner Z`.
@@ -574,7 +571,7 @@ theorem leGramFibre_gramSectionMeasure :
     rw [gramSectionMeasure, Measure.map_map (by fun_prop) (by fun_prop),
       ← withDensity_congr_ae h_density]
     exact Measure.map_congr (withDensity_absolutelyContinuous μ (density t₀) h_point)
-  rw [LeGramFibre, h_law]
+  rw [LeGramFiber, h_law]
   exact .of_coordinates (ψ := tuple) (w := density) (by fun_prop) (by fun_prop) (by fun_prop)
     Filter.univ_mem (fun t _ ↦ h_fibre t) h_cont h_le
 

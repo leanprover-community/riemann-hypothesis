@@ -1,4 +1,21 @@
+module
+
+public import Mathlib.Algebra.QuadraticAlgebra.Basic
+import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
+import Mathlib.Analysis.Complex.HalfPlane
+import Mathlib.RingTheory.PicardGroup
+public import Lib.Adelic.Unitary.ComponentsAndBlockSums
+public import Lib.ClassField.Places.Ideles
+public import Lib.GaloisRep.BaseChange.Defs
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.GramMatrix
+import Lib.Adelic.Witt.WittTheorem
+import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.CMSplittingCharacters
+import Lib.ClassField.Global.NormTheorems
+import Lib.GaloisRep.Hilbert90.TameActions
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
+import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # Sums of two squares, Landherr's theorem and the Hasse principle for unitary cocycles
@@ -45,6 +62,8 @@ Landherr, Äquivalenz Hermitescher Formen über einem beliebigen algebraischen Z
 Sem. Hamburg 11 (1936) 245-248; M. Kneser, Lectures on Galois cohomology of classical groups, TIFR
 47 (1969), §5.5.
 -/
+
+@[expose] public section
 
 /-!
 ## A totally positive number as a sum of two squares
@@ -197,6 +216,29 @@ open NumberField Matrix Cohomology Complex Set Function
 -- `s` gives the signs of a space at the infinite places.
 variable {E : Type} {n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- Let `E` be a CM field and `x` a finite adele of `E`. Then there are finite adeles `a` and
+`b = 1 + x a` of the same norm: `ā a = b̄ b`. -/
+private lemma exists_finAdele_norm_eq_norm_one_add_mul (x : 𝔸f E) :
+    ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b := by
+  -- Patch `x (1 - x)` and `1 + x` along an idempotent `e` to an adele `d` dividing both.
+  obtain ⟨e, d, p, q, he, hd, hp, hq⟩ : ∃ e d p q : 𝔸f E, e * e = e ∧
+      d = x * (1 - x) - e * (x * (1 - x) - (1 + x)) ∧ x * (1 - x) = d * p ∧ 1 + x = d * q := by
+    obtain ⟨e, he, ⟨p, -, hp⟩, -, q, -, hq⟩ := by
+      simpa [-IsIdempotentElem.mul_one_sub_self] using isValuationPair_Ô (x * (1 - x)) (1 + x)
+    exact ⟨e, _, p, q, he, rfl, hp, hq⟩
+  -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
+  obtain ⟨t, ht⟩ : ∃ t : 𝔸f E, t * 2 = 1 :=
+    mod_cast (isUnit_natCast_finAdele (E := E) two_ne_zero).exists_left_inv
+  set z : 𝔸f E := t * ((2 - x) * q - p)
+  have hz : z * d = 1 := by linear_combination ht - t * (2 - x) * hq + t * hp
+  refine ⟨z * (x * (1 - e) - star e), z * (x * (1 - star e) + e), ?_, ?_⟩
+  · -- The second bracket minus `x` times the first is `d`.
+    linear_combination (-1 : 𝔸f E) * hz + z * hd
+  · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
+    have he_star : star e * star e = star e := by rw [← star_mul, he]
+    simp only [star_mul', star_sub, star_add, star_one, star_star]
+    linear_combination star z * z * (x + star x) * (he_star + he)
+
 /-- Let `E` be a CM field and `σ` an adele of `E`, written as a `1 × 1` matrix. Then there are
 adeles `a` and `b = 1 + σ a` of the same norm: `ā a = b̄ b`. -/
 lemma Core.exists_norm_eq_norm_one_add_mul (σ : Matrix Unit Unit (𝔸 E)) :
@@ -206,31 +248,14 @@ lemma Core.exists_norm_eq_norm_one_add_mul (σ : Matrix Unit Unit (𝔸 E)) :
     by_cases hx : x = 1
     · exact ⟨-2⁻¹, 2⁻¹, by norm_num [hx], by simp⟩
     · exact ⟨(1 - x)⁻¹, (1 - x)⁻¹, by field [sub_ne_zero.2 (Ne.symm hx)], rfl⟩
-  have h_fin (x : 𝔸f E) : ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b := by
-    -- Patch `x (1 - x)` and `1 + x` along an idempotent `e` to an adele `d` dividing both.
-    obtain ⟨e, d, p, q, he, hd, hp, hq⟩ : ∃ e d p q : 𝔸f E, e * e = e ∧
-        d = x * (1 - x) - e * (x * (1 - x) - (1 + x)) ∧ x * (1 - x) = d * p ∧ 1 + x = d * q := by
-      obtain ⟨e, he, ⟨p, -, hp⟩, -, q, -, hq⟩ := by
-        simpa [-IsIdempotentElem.mul_one_sub_self] using isValuationPair_Ô (x * (1 - x)) (1 + x)
-      exact ⟨e, _, p, q, he, rfl, hp, hq⟩
-    -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
-    obtain ⟨t, ht⟩ : ∃ t : 𝔸f E, t * 2 = 1 :=
-      mod_cast (isUnit_natCast_finAdele (E := E) two_ne_zero).exists_left_inv
-    set z : 𝔸f E := t * ((2 - x) * q - p)
-    have hz : z * d = 1 := by linear_combination ht - t * (2 - x) * hq + t * hp
-    refine ⟨z * (x * (1 - e) - star e), z * (x * (1 - star e) + e), ?_, ?_⟩
-    · -- The second bracket minus `x` times the first is `d`.
-      linear_combination (-1 : 𝔸f E) * hz + z * hd
-    · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
-      have he_star : star e * star e = star e := by rw [← star_mul, he]
-      simp only [star_mul', star_sub, star_add, star_one, star_star]
-      linear_combination star z * z * (x + star x) * (he_star + he)
+  have h_fin (x : 𝔸f E) : ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b :=
+    exists_finAdele_norm_eq_norm_one_add_mul x
   choose a b hab using h_inf
   obtain ⟨a', b', h_shear, h_norm⟩ := h_fin (σ () ()).2
   refine ⟨of fun _ _ ↦ (fun w ↦ a ((σ () ()).1 w), a'),
     of fun _ _ ↦ (fun w ↦ b ((σ () ()).1 w), b'), ?_, ?_⟩
-  · simp [← ext_iff, mul_apply, Prod.ext_iff, hab, h_shear, funext_iff]
-  · simpa [← ext_iff, mul_apply, Prod.ext_iff, h_norm, funext_iff] using fun w ↦ (hab _).2
+  · simp [← ext_iff, Matrix.mul_apply, Prod.ext_iff, hab, h_shear, funext_iff]
+  · simpa [← ext_iff, Matrix.mul_apply, Prod.ext_iff, h_norm, funext_iff] using fun w ↦ (hab _).2
 
 /-- Let `K` be a matrix over `E` that represents `1` over the adeles, into which `toAdele` embeds
 `E`, and let `S` be finite. Then the value of `K` at some rational vector has positive real part
@@ -260,7 +285,7 @@ lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 
       h_mem.1 w (mem_univ w)
   · -- It is `0` at `w` and at its conjugate as well.
     have hw_conj : star w ∈ S.conjClosure := by simpa [conjClosure, or_comm] using hw
-    simpa [U, hw, hw_conj, idem_apply, -compl_union, -mem_union, ← Matrix.map_mul,
+    simpa [U, hw, hw_conj, idem_apply, -compl_sup, -mem_union, ← Matrix.map_mul,
       Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using mem_iInter₂.1 h_mem.2 w hw
 
 /-- Hasse principle for representing `1`: let `E` satisfy `New.HasPrimitiveRoot5040` and let `K` be
@@ -271,7 +296,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
     (hz : zᴴ * K.map toAdele * z = 1) : ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
   let N (u : Matrix n Unit E) : maximalRealSubfield E :=
     ⟨(uᴴ * (K * u)) () (), mem_maximalRealSubfield_iff_star_eq.2
-      (star_dotProduct_mulVec_comm hK _ _)⟩
+      (IsHermitian.star_dotProduct_mulVec_comm hK _ _)⟩
   -- First `u` with `N u` positive at infinity, then `v` with `N v` a unit at the finitely many
   -- places where `N u` is not, and at their conjugates.
   obtain ⟨u, hu_pos, -⟩ := exists_form_pos_and_unit z hz finite_empty
@@ -312,7 +337,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
   have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
   have hI_star : star (i : E) = -i := by simpa using congrArg (algebraMap (𝓞 E) E) hi_star
   have h_real (x : maximalRealSubfield E) : star (x : E) = x :=
-    mem_maximalRealSubfield_iff_star_eq.1 x.2
+    mem_maximalRealSubfield_iff_star_eq.1 x.property
   have h_re_coe : (p * p + q * q + (N v * N u - B ^ 2) * (r * r + s * s) : E) = N u :=
     congrArg Subtype.val h_re
   have h_im_coe : (p * r + q * s : E) = 0 := congrArg Subtype.val h_im
@@ -328,7 +353,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
     field_simp
     linear_combination h_re_coe + hα + (N v * N u - B ^ 2 : E) * hβ
       + (star α * β - star β * β * B) * hB + (form v u - B) * h_cross
-  exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, one_apply_eq] using h_norm⟩
+  exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, Matrix.one_apply_eq] using h_norm⟩
 
 /-- If `uᴴ u = 1`, and `u` and `uᴴ` are eigenvectors of `D` with eigenvalue `c`, then shearing by
 `1 + u ρ` adds `c (u ρ + (u ρ)ᴴ + ρᴴ ρ)` to `D`. -/
@@ -465,7 +490,7 @@ lemma Space.exists_x_eq_and_ratEmbed_conj_eq (V W : Space E n s) :
   obtain ⟨a, ha⟩ := V.landherr W
   -- `a * W.x` is a second frame of `V.J`, so `V.x⁻¹ * a * W.x` preserves the standard form.
   have h_unitary : V.x⁻¹ * (a.map toAdele * W.x) ∈ U (stdForm E s) :=
-    gram_mul_of_gram_eq (gram_inv_of_gram_eq V.gram_point)
+    mem_unitaryGroupOf_iff.2 <| gram_mul_of_gram_eq (gram_inv_of_gram_eq V.gram_point)
       (gram_mul_of_gram_eq (by simp [← ha, Matrix.mul_assoc]) W.gram_point)
   refine ⟨a, G.toUnitary.symm ⟨_, h_unitary⟩, ha, by simp [mul_assoc], fun γ ↦ ?_⟩
   simp [ratEmbed, toRatCoords, U.map, MulEquiv.symm_apply_eq, mul_assoc, Subtype.ext_iff]
@@ -545,22 +570,22 @@ lemma U.hasse_principle_coboundary [IsCMField E']
   -- that is everywhere locally isometric to the standard form, hence globally (Landherr):
   -- `lᴴ J l = 1`. Then `g l` is unitary and still splits `s`.
   let a : E' →+* 𝔸f E' := algebraMap E' (𝔸f E')
-  have h_norm : twistedNorm (GeneralLinearGroup.map (σ : E' →+* E')) (orderOf σ) s.1 = 1 := by
+  have h_norm : twistedNorm (GeneralLinearGroup.map (σ : E' →+* E')) (orderOf σ) s.val = 1 := by
     rw [orderOf_eq_prime (p := finrank E E') (by simp [← card_aut_eq_finrank]) hσ,
       ← map_one (U (1 : Matrix n n E')).subtype, ← hs_norm]
     exact (map_twistedNorm (U (1 : Matrix n n E')).subtype (fun _ ↦ rfl) _ s).symm
   -- Hilbert 90 at level `1`, where the congruence condition always holds
-  obtain ⟨g, -, hg : s.1.1 * g.1.map (σ : E' →+* E') = g.1, -⟩ :=
-    (isTameAtLevel_gal σ).hilbert90_gl (Y := s.1.1 - 1) (.inl inferInstance) s.1
+  obtain ⟨g, -, hg : s.val.val * g.val.map (σ : E' →+* E') = g.val, -⟩ :=
+    (isTameAtLevel_gal σ).hilbert90_gl (Y := s.val.val - 1) (.inl inferInstance) s.val
       (by simp) h_norm
   -- `u⁻¹ g` is fixed by `σ`, since `s` is split by both `u` and `g`; so it comes from `E`.
   have hs_mat : s.1.1.map a = (u * (galoisGf σ u)⁻¹).1.1 := congrArg (fun x : Gf E' n ↦ x.1.1) hs
-  have h_fixed_adelic : (u.1⁻¹ * g.map a).map (adeleMap σ) = u.1⁻¹ * g.map a := by
-    have hg_adelic : (u⁻¹).1.1 * (s.1.1 * g.1.map (σ : E' →+* E')).map a =
-        (u⁻¹).1.1 * g.1.map a := by rw [hg]
+  have h_fixed_adelic : (u.val⁻¹ * g.map a).map (adeleMap σ) = u.val⁻¹ * g.map a := by
+    have hg_adelic : (u⁻¹).val.val * (s.val.val * g.val.map (σ : E' →+* E')).map a =
+        (u⁻¹).val.val * g.val.map a := by rw [hg]
     -- `using!` identifies the inverse in `Gf E' n` with that in `GL n (𝔸f E')`.
     exact Units.ext <| by simpa [a, hs_mat, comp_def, mul_assoc] using! hg_adelic
-  obtain ⟨y, hy⟩ : ∃ y : GL n (𝔸f E), y.map (adeleMap (algebraMap E E')) = u.1⁻¹ * g.map a :=
+  obtain ⟨y, hy⟩ : ∃ y : GL n (𝔸f E), y.map (adeleMap (algebraMap E E')) = u.val⁻¹ * g.map a :=
     exists_gl_map_eq_of_fixed (adeleMap_injective _) (mem_range_finAdeleIncl_of_adeleMap_eq hσ)
       h_fixed_adelic
   -- `gᴴ g` is fixed by `σ`, since `s` is unitary; so it comes from `E` too.
@@ -571,24 +596,25 @@ lemma U.hasse_principle_coboundary [IsCMField E']
   obtain ⟨J, hJ⟩ : ∃ J : GL n E, J.map (algebraMap E E') = star g * 1 * g :=
     exists_gl_map_eq_of_fixed (RingHom.injective _) (mem_range_algebraMap_of_fixed_of_prime hσ)
       h_fixed_form
-  have hJ_mat : g.1ᴴ * 1 * g.1 = J.1.map (algebraMap E E') := congrArg Units.val hJ.symm
+  have hJ_mat : g.valᴴ * 1 * g.val = J.val.map (algebraMap E E') := congrArg Units.val hJ.symm
   -- Local isometries: `g` at the infinite places, `y` at the finite places.
   have h_infinite (w : InfinitePlace E) :
-      (g.map (lift E' (Φ w))).1ᴴ * signMatrix (1 : n → ℤˣ) * (g.map (lift E' (Φ w))).1 =
-        J.1.map (Φ w) := by
-    simpa [← ext_iff, mul_apply] using congrArg (Matrix.map · (lift E' (Φ w))) hJ_mat
-  have h_adelic : (g.map a).1ᴴ * 1 * (g.map a).1 = J.1.map (a ∘ algebraMap E E') := by
-    simpa [← ext_iff, mul_apply, a] using congrArg (Matrix.map · a) hJ_mat
-  have h_finite : y.1ᴴ * 1 * y.1 = J.1.map (algebraMap E (𝔸f E)) := by
+      (g.map (lift E' (Φ w))).valᴴ * signMatrix (1 : n → ℤˣ) * (g.map (lift E' (Φ w))).val =
+        J.val.map (Φ w) := by
+    simpa [← ext_iff, Matrix.mul_apply] using congrArg (Matrix.map · (lift E' (Φ w))) hJ_mat
+  have h_adelic : (g.map a).valᴴ * 1 * (g.map a).val = J.val.map (a ∘ algebraMap E E') := by
+    simpa [← ext_iff, Matrix.mul_apply, a] using congrArg (Matrix.map · a) hJ_mat
+  have h_finite : y.valᴴ * 1 * y.val = J.val.map (algebraMap E (𝔸f E)) := by
     apply map_injective (adeleMap_injective (algebraMap E E'))
     -- `y` becomes `u⁻¹ g` over `E'`, and `u⁻¹` is unitary.
     simpa [← hy, comp_def, ↓map_conjTranspose_mul_mul, adeleMap_star] using!
-      gram_mul_of_gram_eq u⁻¹.2 h_adelic
+      gram_mul_of_gram_eq (mem_unitaryGroupOf_iff.1 u⁻¹.property) h_adelic
   -- Landherr's theorem compares the space of `J` with the standard space `stdSpace E n`.
   let V : Space E n 1 := ⟨J, _, gram_mkAdelicGL (fun w ↦ gram_inv_of_gram_eq (h_infinite w))
     (gram_inv_of_gram_eq h_finite)⟩
-  obtain ⟨l, hl : l.1ᴴ * J.1 * l.1 = (stdSpace E n).J⟩ := V.landherr (stdSpace E n)
-  refine ⟨⟨g * l.map (algebraMap E E'), gram_mul_of_gram_eq hJ_mat ?_⟩, eq_inv_mul_of_mul_eq ?_⟩
+  obtain ⟨l, hl : l.valᴴ * J.val * l.val = (stdSpace E n).J⟩ := V.landherr (stdSpace E n)
+  refine ⟨⟨g * l.map (algebraMap E E'), mem_unitaryGroupOf_iff.2 (gram_mul_of_gram_eq hJ_mat ?_)⟩,
+     eq_inv_mul_of_mul_eq ?_⟩
   · simp [← map_conjTranspose_mul_mul, map_star_CM, hl, stdSpace]
   · -- `σ` fixes `l`, so `s σ(g l) = s σ(g) l = g l`.
     ext

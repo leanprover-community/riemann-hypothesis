@@ -1,6 +1,17 @@
+module
+
+public import Mathlib.Algebra.Group.Ideal
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
+import Mathlib.Algebra.Order.Group.Ideal
+import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import Mathlib.Data.Finsupp.PWO
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.TotallySplit
+public import Lib.General.Geometry.GeometricPoints
 import Lib.General.Algebra.MultivariatePolynomials
-import Lib.General.Geometry.GeometricPoints
 import Lib.General.LinearAlgebra.MatrixPolynomials
+public import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Flat families of ideals cut out by points and the flat closure of theta points
@@ -43,6 +54,8 @@ Notions from other files:
 
 Known; see `Lib.Shimura.ThetaModuli.UniversalFamily` for sources.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -142,10 +155,6 @@ structure IsCutOut (r i : ℕ) (σ : ℕ → ℕ) (c : J) (p : ι → J → k) (
 lemma restrictSupport_le_homogeneousSubmodule {M : Set (J →₀ ℕ)} :
     restrictSupport A (degree ⁻¹' {d} \ M) ≤ homogeneousSubmodule J A d :=
   (restrictSupport_mono A sdiff_le).trans (homogeneousSubmodule_eq_finsupp_supported J A d).ge
-
-variable [Finite J] in
-/-- In finitely many variables the forms of degree `d` form a finite `A`-module. -/
-instance : Module.Finite A (homogeneousSubmodule J A d) := of_fg (homogeneousSubmodule_fg J A d)
 
 /-! ### Flatness -/
 
@@ -575,12 +584,15 @@ section Charts
 variable {J : Type} {X : Scheme} {R : CommRingCat} {L : LineBundle X J} {s : X ⟶ Spec R}
   {u : ∀ c : J, MvPolynomial J R →+* Γ(X, L.opens c)}
 
+private abbrev chartPresentationCover (hu : ∀ c : J, IsChartPresentation L s c (u c)) :
+    X.OpenCover :=
+  (AffineOpenCover.ofIsOpenCover _ (cover L) fun c ↦ (hu c).isAffineOpen).openCover
+
 /-- `X` is flat over `Spec R` if the ring of each chart is a flat `R`-module. -/
 lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
     (h_flat : ∀ c : J, Module.Flat R (MvPolynomial J R ⧸ ker (u c))) : Flat s := by
-  let charts : X.OpenCover :=
-    (AffineOpenCover.ofIsOpenCover _ (cover L) fun c ↦ (hu c).isAffineOpen).openCover
-  refine HasRingHomProperty.instIsZariskiLocalAtSource.of_openCover charts fun c ↦ ?_
+  refine HasRingHomProperty.instIsZariskiLocalAtSource.of_openCover
+    (chartPresentationCover hu) fun c ↦ ?_
   -- (`RespectsIso` takes the property with its implicit arguments, hence `@`)
   obtain ⟨h_comp_equiv, -⟩ : RingHom.RespectsIso @RingHom.Flat := respectsIso
   have h_alg : ((u c).comp C).Flat := h_comp_equiv _
@@ -591,8 +603,7 @@ lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u 
 /-- `X` is reduced if the ideal of each chart is radical. -/
 lemma isReduced_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
     (h_rad : ∀ c : J, (ker (u c)).IsRadical) : IsReduced X := by
-  let charts : X.OpenCover :=
-    (AffineOpenCover.ofIsOpenCover _ (cover L) fun c ↦ (hu c).isAffineOpen).openCover
+  let charts := chartPresentationCover hu
   have h_chart (c : charts.I₀) : IsReduced (charts.X c) :=
     (affine_isReduced_iff _).mpr
       ((ker_isRadical_iff_reduced_of_surjective (hu c).surjective).mp (h_rad c))
@@ -613,7 +624,7 @@ lemma isDenseFamily_of_isChartPresentation {J W : Type} {X : Scheme} {L : LineBu
     IsDenseFamily x := by
   -- Otherwise a basic open set of some `u c f` contains a point `y` and misses all the `x v`.
   -- Then `f` vanishes at the `θ v`, so `u c f = 0` and the basic open set is empty.
-  show ∀ y : X, y ∈ closure (Set.range fun v : W ↦ x v (IsLocalRing.closedPoint ℂ))
+  change ∀ y : X, y ∈ closure (Set.range fun v : W ↦ x v (IsLocalRing.closedPoint ℂ))
   intro y
   by_contra hy
   obtain ⟨c, hc⟩ := TopologicalSpace.IsOpenCover.exists_mem (cover L) y
@@ -668,6 +679,33 @@ lemma IsChartPresentation.ker_le_ker_iff {J B : Type} [CommRing B] {A S : Scheme
       simpa [y', hy_coord, ← hom_eval₂, lift_snd, lift_fst] using hu.ofSection_eq h_in f
     simp [mem_ker, ← h_value, mem_ker.1 hf]
 
+/-- Let `A` be reduced, `z : A ⟶ S`, and let `u` present the chart `c` of the pullback of the line
+bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the complex points `x` be
+dense in `A`, with finitely many images in `S`. Then a polynomial `f` over the local ring lies in
+the kernel of `u` exactly when `u f` vanishes at every lift of a point `x w` to the base change
+that lies in the chart. -/
+lemma IsChartPresentation.mem_ker_iff_forall_lift {J V : Type} {A S : Scheme} [IsReduced A]
+    {N : LineBundle A J} {z : A ⟶ S} {p : S} {c : J}
+    {u : MvPolynomial J (S.presheaf.stalk p) →+*
+      Γ(pullback z (S.fromSpecStalk p), (N.pull (fst z (S.fromSpecStalk p))).opens c)}
+    (hu : IsChartPresentation (N.pull (fst z (S.fromSpecStalk p))) (snd z (S.fromSpecStalk p)) c u)
+    {x : V → (Spec (CommRingCat.of ℂ) ⟶ A)} (h_dense : IsDenseFamily x)
+    (h_finite : (Set.range (x · ≫ z)).Finite) (f : MvPolynomial J (S.presheaf.stalk p)) :
+    f ∈ ker u ↔ ∀ (w : V) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
+      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
+      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
+        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
+  constructor
+  · intro hf w ψ hψ _
+    simp [mem_ker.1 hf]
+  · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
+    intro h_pts
+    have h_at_fromSpec :
+        ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
+      (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
+        (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
+    rwa [ofSection_map_fromSpec] at h_at_fromSpec
+
 /-- Let `A` and `S` be reduced schemes with `z : A ⟶ S`, and let `u` present the chart `c` of the
 pullback of the line bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the
 complex points `x (a, v)` be dense in `A`, lie over the complex points `ξ a` of `S` (finitely many
@@ -676,7 +714,7 @@ lies in the kernel of `u` exactly when, for every `a` and every `ψ : stalk → 
 factors, the image of `f` under `ψ` vanishes at every point `θ a v / (θ a v) c` with
 `(θ a v) c ≠ 0`. -/
 lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : Scheme} [IsReduced A]
-    [IsReduced S] {N : LineBundle A J} {z : A ⟶ S} {p : S} {c : J}
+    {N : LineBundle A J} {z : A ⟶ S} {p : S} {c : J}
     {u : MvPolynomial J (S.presheaf.stalk p) →+*
       Γ(pullback z (S.fromSpecStalk p), (N.pull (fst z (S.fromSpecStalk p))).opens c)}
     (hu : IsChartPresentation (N.pull (fst z (S.fromSpecStalk p))) (snd z (S.fromSpecStalk p)) c u)
@@ -692,21 +730,6 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
           ⨅ v ∈ {v ∈ Set.range (θ a) | v c ≠ 0}, ker (MvPolynomial.eval (v · / v c)) := by
   have h_finite : (Set.range (x · ≫ z)).Finite :=
     (Set.finite_range ξ).subset (Set.range_subset_iff.2 fun w ↦ ⟨w.1, (h_over w).symm⟩)
-  -- The lifts of the `x w` to the base change separate functions.
-  have h_vanish : f ∈ ker u ↔ ∀ (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
-      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
-      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
-        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
-    constructor
-    · intro hf w ψ hψ _
-      simp [mem_ker.1 hf]
-    · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
-      intro h_pts
-      have h_at_fromSpec :
-          ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
-        (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
-          (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
-      rwa [ofSection_map_fromSpec] at h_at_fromSpec
   -- At a lift of `x w` in the chart, the value of `u f` is `eval (θ · / θ c)` of the image of `f`.
   have h_value (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
       (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z)
@@ -721,7 +744,8 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
       LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) ↔
         θ w.1 w.2 c ≠ 0 := by
     simp [(h_coords w c).1]
-  rw [h_vanish]
+  -- The lifts of the `x w` to the base change separate functions.
+  rw [hu.mem_ker_iff_forall_lift h_dense h_finite]
   simp only [Submodule.mem_iInf, Set.mem_ofPred_eq, and_imp, Set.forall_mem_range, mem_ker]
   constructor
   · intro h_pts a ψ hψ v hv
@@ -746,11 +770,9 @@ lemma flat_stalkMap_of_flat_snd {A S : Scheme} {z : A ⟶ S} {p : S}
   -- `a` comes from a point `y` of the base change, and `fst z s` is bijective on stalks.
   obtain ⟨y, rfl⟩ : a ∈ Set.range (fst z s) :=
     (Pullback.range_fst z s).ge (range_fromSpecStalk.ge ha)
-  have h_bij : Function.Bijective ((fst z s).stalkMap y) :=
-    ⟨stalkMap_injective_of_flat _ y, Hom.stalkMap_surjective _ y⟩
   have h_stalk : ((fst z s ≫ z).stalkMap y).hom.Flat := stalkMap _ y
   rw [Hom.stalkMap_comp] at h_stalk
-  exact (comp_iff_of_bijective_left h_bij).1 h_stalk
+  exact (comp_iff_of_bijective_left (stalkMap_bijective_of_flat (fst z s) y)).1 h_stalk
 
 /-- Complex points `ξ w` of `S` and nonzero vectors `θ w` give points of `ℙ^J × S`. Their reduced
 closure `A` is projective over `S`, with dense points `x w` over `ξ w` with coordinates `θ w`. -/

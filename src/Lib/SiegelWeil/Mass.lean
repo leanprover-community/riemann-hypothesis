@@ -1,6 +1,14 @@
+module
+
+import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import Lib.Weil.Construction.FiniteMultiplier
+public import Lib.Adelic.Adeles.LocalFactors
+public import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.CongruenceLevels
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.HeckeL.EulerProduct
-import Lib.Weil.Construction.FiniteMultiplier
 
 /-!
 # Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
@@ -19,7 +27,6 @@ of a ring.
   `E` contains a primitive root of unity of order `5040`, so it is unramified over its maximal real
   subfield at all finite places). Then the class sum in rank `j + 1` of the number of lattice
   vectors of norm `1` is the mass in rank `j`.
-* `New.idealZeta`: the sum ζ_R(s) of [R : I]^(−s) over the ideals I of finite index of a ring R.
 * `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
   point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
@@ -28,6 +35,7 @@ of a ring.
 
 Notions from other files:
 * `New.stdSpace`: the definite space `I_n`, the sum of `n` norms with its standard lattice.
+* `New.idealZeta`: the sum ζ_R(s) of [R : I]^(−s) over the ideals I of finite index of a ring R.
 
 ## Relation to the literature
 
@@ -39,6 +47,8 @@ Part of a known result, Siegel's formula for representing a number by a hermitia
 bounds on the local densities: the Gauss sums are bounded at all finite places at once, by sorting
 the characters by their conductor ideal. See `Lib.SiegelWeil.OneVector.SiegelClassSum`.
 -/
+
+@[expose] public section
 
 /-!
 ## Positivity of masses and class sums of norm one vectors
@@ -62,10 +72,8 @@ lemma mem_stdRatPoints_iff {g : Gf E κ} :
   refine ⟨?_, fun h_entries ↦ ?_⟩
   · rintro ⟨γ, rfl⟩ i j
     simp [stdSpace_embFin]
-  · -- The matrix `M` of rational preimages of the entries is unitary, as its image `g` is.
-    choose M hM using h_entries
-    obtain ⟨γ, -, hγ⟩ := mem_range_map (J := 1) (g := g) (by simp)
-      (algebraMap E (𝔸f E)).injective isUnit_one (by simp) (M := .of M) (ext hM)
+  · obtain ⟨γ, hγ⟩ := exists_map_eq_of_entries (by simp) (algebraMap E (𝔸f E)).injective
+      isUnit_one (by simp) g h_entries
     exact ⟨γ, (Subtype.ext (stdSpace_embFin γ)).trans hγ⟩
 
 variable (E κ)
@@ -92,7 +100,7 @@ lemma classSum_stdRatPoints_eq_mass :
   have h_count : (1 : Gf E κ → ℝ) = fun g : Gf E κ ↦
       ((MulAction.orbit (stdRatPoints : Subgroup (Gf E κ)) () ∩
         g • MulAction.orbit (stdLevel E κ) ()).ncard : ℝ) := by
-    simp [funext_iff, MulAction.orbit, Set.range_const]
+    simp [funext_iff, MulAction.orbit, Set.range_const, Set.inter_self, Set.ncard_singleton]
   rw [mass, h_count]
   exact classSum_card_orbit _ _ () ι.toMonoidHom ι.injective h_stab h_rat h_int
 
@@ -111,16 +119,14 @@ def normOneLatticeVectors (g : Gf E κ) : Set (κ → E) :=
 private lemma replicateCol_gram_eq_one {R : Type*} [CommRing R] [StarRing R] {x : κ → R}
     (hx : star x ⬝ᵥ x = 1) :
     (replicateCol Unit x)ᴴ * (1 : Matrix κ κ R) * replicateCol Unit x = 1 := by
-  simpa [← ext_iff, mul_apply, dotProduct] using hx
+  rw [gram_replicateCol, one_mulVec, hx, map_one]
 
 /-- Witt's theorem for vectors: the unitary group over `E` moves any vector of norm `1` to any
 other. -/
 private lemma exists_mulVec_eq_of_star_dotProduct_eq_one {x y : κ → E} (hx : star x ⬝ᵥ x = 1)
     (hy : star y ⬝ᵥ y = 1) : ∃ γ : U (1 : Matrix κ κ E), γ.val.val *ᵥ x = y := by
-  obtain ⟨γ, hγ⟩ := witt exists_isUnit_sub_star (by simp) isUnit_one
-    ⟨_, replicateCol_gram_eq_one hx⟩ ⟨_, replicateCol_gram_eq_one hy⟩
-    ((replicateCol_gram_eq_one hx).trans (replicateCol_gram_eq_one hy).symm)
-  exact ⟨γ, congrFun (congrArg transpose hγ) ()⟩
+  exact witt_vec exists_isUnit_sub_star (by simp) isUnit_one
+    (fun h ↦ by simp [h] at hx) (fun h ↦ by simp [h] at hy) (by simp [hx, hy])
 
 /-- Witt's theorem for integral vectors, with `E` stably unramified: the stabiliser `stdLevel E κ`
 of the standard lattice moves any integral vector of norm `1` to any other. -/
@@ -226,11 +232,6 @@ open MeasureTheory Measure ENNReal Fintype AddSubgroup Set NumberField AddChar C
 
 variable {A n : Type} [CommRing A] {R : Subring A} {μ e : ℕ} {E : Type _} [Field E] [NumberField E]
 
-/-- The ideal zeta sum ∑ [R : I]^(−s) over the ideals I of finite index in R, for a natural
-number s, with values in [0, ∞]. -/
-noncomputable def idealZeta (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
-  ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
-
 /-- A number whose positive power is at most `1 + 2⁻¹ ^ e` is at most `2`. -/
 lemma le_two_of_pow_le_ofReal {x : ℝ≥0∞}
     (h_pow : x ^ (μ + 1) ≤ ENNReal.ofReal (1 + 2⁻¹ ^ e)) : x ≤ 2 := by
@@ -257,10 +258,10 @@ lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [Meas
       ∫⁻ x : α in T I, f x ∂ρ ≤ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ * V := by
     have sup_bound : ∫⁻ x : α in T I, f x ∂ρ ≤ (⨆ x ∈ T I, f x) * ρ (S I) := by
       grw [setLIntegral_mono measurable_const fun _ ↦ le_biSup f, setLIntegral_const,
-        measure_mono fun _ hx ↦ hx.1]
+        measure_mono fun x (hx : x ∈ T I) ↦ hx.1]
     grw [sup_bound]
     simp_rw [ENNReal.iSup_mul, iSup_le_iff, ← ENNReal.inv_pow]
-    exact fun x hx ↦ (ENNReal.mul_le_iff_le_inv (by simp [I.2]) (by simp)).1 hx.2
+    exact fun x hx ↦ (ENNReal.mul_le_iff_le_inv (by simp [I.property]) (by simp)).1 hx.2
   refine (lintegral_mono_set' cover).trans ((lintegral_iUnion_le T f).trans ?_)
   grw [piece, ENNReal.tsum_mul_right, idealZeta]
 
@@ -285,7 +286,7 @@ it contains the preimage of `Ô` under multiplication by `b`. -/
 lemma isOpen_characterKernel (b : 𝔸f E) : IsOpen (characterKernel b : Set (𝔸f E)) :=
   (characterKernel b).isOpen_of_mem_nhds (g := 0) <| Filter.mem_of_superset
     ((isOpen_Ô.preimage (continuous_const_mul b)).mem_nhds (by simp))
-    fun _ hr v ↦ ψf_eq_one_of_mem (mul_mem hr v.2)
+    fun _ hr v ↦ ψf_eq_one_of_mem (mul_mem hr v.property)
 
 /-- The largest ideal of `Ô` on which the character `v ↦ ψ_f(b v)` is trivial. -/
 noncomputable def conductorIdeal {E : Type*} [Field E] [NumberField E] (b : 𝔸f E) :
@@ -309,12 +310,12 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
           (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ ^ 2 ≤
       (volÔ E ^ card n) ^ 2 := by
   classical
-  let K : AddSubgroup (𝔸f E) := characterKernel b.1
-  have K_open : IsOpen (K : Set (𝔸f E)) := isOpen_characterKernel b.1
+  let K : AddSubgroup (𝔸f E) := characterKernel b.val
+  have K_open : IsOpen (K : Set (𝔸f E)) := isOpen_characterKernel b.val
   -- Weyl differencing: the squared modulus of `∫ F` is the integral of the autocorrelation `corr`.
   let L : Set (n → 𝔸f E) := ↑(stdLattice E n)
-  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.1 * (star w ⬝ᵥ w - Γ)))
-  have F_cont : Continuous F := continuous_ψf.subtype_val.comp (by fun_prop)
+  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
+  have F_cont : Continuous F := continuous_ψf.subtypeVal.comp (by fun_prop)
   let corr (d : n → 𝔸f E) : ℂ := ∫ w in L, starRingEnd ℂ (F w) * F (w + d)
   -- Translating `w` by `star v` in the entry `i` multiplies `corr d` by `ψf E (b * d i * v)`
   -- and keeps `L`; so `corr d = 0` unless all `d i` are in `K`.
@@ -333,7 +334,7 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
       ring_nf
     simp only [corr, ← integral_const_mul, integrand_eq]
     exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
-      (smul_mem_stdLattice (star_mem_Ô v.2) (single_mem_intVectors i))
+      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
   have sq_eq : starRingEnd ℂ (∫ w in L, F w) * ∫ w in L, F w = ∫ d in L, corr d := by
     -- Fubini, and translation by `w ∈ L` in the inner integral
     rw [← integral_conj, ← integral_mul_const, ← integral_integral_swap]
@@ -341,19 +342,19 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
         rw [integral_const_mul, setIntegral_add_left_eq_self_of_mem F hw]
     · rw [prod_restrict]
       exact (isCompact_stdLattice.prod isCompact_stdLattice).integrableOn _
-  have vol_K : (conductorIdeal b.1).cardQuot * volume (K ∩ Ô E : Set (𝔸f E)) = volÔ E :=
+  have vol_K : (conductorIdeal b.val).cardQuot * volume (K ∩ Ô E : Set (𝔸f E)) = volÔ E :=
     (relIndex_add_measure_inf (K := (Ô E).toAddSubgroup) isCompact_Ô K_open _).trans volume_Ô
   -- As `‖F‖ = 1` and `corr` vanishes off `K ^ n`, the square is at most a product of volumes.
   have h_sq : ‖∫ w in L, F w‖ₑ ^ 2 ≤ (volume (K ∩ Ô E : Set (𝔸f E)) * volÔ E) ^ card n := calc
       _ = ‖∫ d in Kn, corr d ∂volume.restrict L‖ₑ := by
-        rw [setIntegral_eq_integral_of_forall_compl_eq_zero corr_eq_zero, ← sq_eq, enorm_mul,
-          RCLike.enorm_conj, sq]
+        rw [setIntegral_eq_integral_of_forall_compl_eq_zero corr_eq_zero, ← sq_eq, eNorm_mul,
+          RCLike.eNorm_conj, sq]
       _ ≤ ∫⁻ d in Kn, (∫⁻ w in L, ‖starRingEnd ℂ (F w) * F (w + d)‖ₑ) ∂volume.restrict L :=
-        (enorm_integral_le_lintegral_enorm _).trans
-          (lintegral_mono fun _ ↦ enorm_integral_le_lintegral_enorm _)
+        (eNorm_integral_le_lintegral_eNorm _).trans
+          (lintegral_mono fun _ ↦ eNorm_integral_le_lintegral_eNorm _)
       _ = volume (Kn ∩ L) * volume L := by
         simp [Kn, F, ← ofReal_norm, Circle.norm_coe, MeasurableSet.univ_pi, K_open.measurableSet,
-          mul_comm]
+          mul_comm, Set.univ_inter]
       _ = _ := by simp [Kn, L, coe_stdLattice, ← pi_inter_distrib, volume_pi_pi, mul_pow]
   grw [h_sq, ← mul_pow, ← mul_assoc, vol_K, ← sq, pow_right_comm]
 
@@ -371,26 +372,25 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
       idealZeta (Ô E) μ * volÔ E ^ card n := by
   -- Sort the `b` by their conductor ideal `I`. The `b` with a given `I` of index `y` lie in at most
   -- `y` cosets of `selfAdjointCodifferent E 1`, one for each character of `Ô ⧸ I`.
-  let ξ (a : selfAdjoint (𝔸f E)) (v : Ô E) : ℂ := ψf E (a.1 * v)
+  let ξ (a : selfAdjoint (𝔸f E)) (v : Ô E) : ℂ := ψf E (a.val * v)
   -- `S I` has, for each character `χ` of `Ô ⧸ I`, a coset that holds all `b` with `ξ b = χ`.
   let S (I : Ideal (Ô E)) : Set (selfAdjoint (𝔸f E)) := ⋃ χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ,
     (fun b ↦ -Function.invFun ξ (fun v ↦ χ v) + b) ⁻¹' selfAdjointCodifferent E 1
   refine (setLIntegral_univ _).ge.trans (lintegral_le_idealZeta_mul hμ S (.of_forall fun b _ ↦ ?_))
-  let I : Ideal (Ô E) := conductorIdeal b.1
-  have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.1
-  have : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne
+  let I : Ideal (Ô E) := conductorIdeal b.val
+  have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.val
+  let : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne
   have mem_S : b ∈ S I := by
     -- `ξ b` is trivial on `I`, so it descends to a character of `Ô ⧸ I`
     let ξb : Ô E →+ Additive ℂ := (coeHom.compAddChar (ψf E)).toAddMonoidHom.comp
-      ((AddMonoidHom.mulLeft b.1).comp (Ô E).subtype.toAddMonoidHom)
+      ((AddMonoidHom.mulLeft b.val).comp (Ô E).subtype.toAddMonoidHom)
     have h_trivial (r : Ô E) (hr : r ∈ I.toAddSubgroup) : ξb r = 0 := by
-      simp [ξb, show ψf E (b.1 * r) = 1 by simpa using hr 1]
-
+      simp [ξb, show ψf E (b.val * r) = 1 by simpa using hr 1]
     let χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ :=
       toAddMonoidHomEquiv.symm (QuotientAddGroup.lift I.toAddSubgroup ξb h_trivial)
     -- The chosen representative `a` of that character differs from `b` by the codifferent.
     let a : selfAdjoint (𝔸f E) := Function.invFun ξ (ξ b)
-    have h_eq (x : Ô E) : ψf E (a.1 * x) = ψf E (b.1 * x) :=
+    have h_eq (x : Ô E) : ψf E (a.val * x) = ψf E (b.val * x) :=
       Circle.ext (congrFun (Function.invFun_eq ⟨b, rfl⟩ : ξ a = ξ b) x)
     have h_codiff : -a + b ∈ selfAdjointCodifferent E 1 := fun x hx ↦ by
       simp [add_mul, map_add_eq_mul, map_neg_eq_inv, h_eq ⟨x, hx⟩]
@@ -402,7 +402,7 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
   -- As `2 * (μ + 1) ≤ card n`, the Gauss sum saves `[Ô : I] ^ (μ + 1)`; one factor `[Ô : I]` pays
   -- for the cosets.
   set gauss : ℝ≥0∞ := ‖∫ w in (stdLattice E n : Set (n → 𝔸f E)),
-    (ψf E ((2⁻¹ : E) * (b.1 * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ
+    (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ
   have gauss_le : I.cardQuot ^ (μ + 1) * gauss ≤ volÔ E ^ card n := by
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← pow_mul']
     calc
@@ -435,12 +435,15 @@ lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finran
       (ofReal_re (term J)).symm.trans (by simp [term, cpow_neg])
   let contract (I : {I : Ideal (Ô E) // I.cardQuot ≠ 0}) : Ideal (𝓞 E) := I.val.under (𝓞 E)
   have inj : contract.Injective :=
-    (LeftInvOn.injOn fun I hI ↦ map_under_Ô (by simpa) (index_mem I)).injective
+    (LeftInvOn.injOn (show LeftInvOn (fun J : Ideal (𝓞 E) ↦ J.map (algebraMap (𝓞 E) (Ô E)))
+      (fun I : Ideal (Ô E) ↦ I.under (𝓞 E)) {I | I.cardQuot ≠ 0} from
+      fun I hI ↦ map_under_Ô (by simpa) (index_mem I))).injective
   have same_index (I) : absNorm (contract I) = I.val.cardQuot :=
-    card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (index_mem I))
+    (Ideal.absNorm_eq_natCard _).trans
+      (card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (index_mem I)))
   have zeta_le_euler : idealZeta (Ô E) σ ≤ ENNReal.ofReal P.re := calc
       _ = ∑' I, ENNReal.ofReal (term (contract I)) := tsum_congr fun I ↦ by
-        simp [term, same_index, ofReal_inv_of_pos, I.2.pos, ENNReal.inv_pow]
+        simp [term, same_index, ofReal_inv_of_pos, I.property.pos, ENNReal.inv_pow]
       _ ≤ ∑' J, ENNReal.ofReal (term J) :=
         tsum_comp_le_tsum_of_injective inj fun J ↦ ENNReal.ofReal (term J)
       _ = _ := by rw [← ofReal_tsum_of_nonneg (by simp [term]) euler.summable, euler.tsum_eq]
@@ -457,7 +460,7 @@ lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finran
   calc
     idealZeta (Ô E) σ ^ n ≤ ENNReal.ofReal ‖P‖ ^ n := by grw [zeta_le_euler, re_le_norm]
     _ ≤ ENNReal.ofReal (Real.exp (n * (2 * Module.finrank ℚ E * 2 ^ (2 - σ : ℝ)))) := by
-      grw [le_exp_log ‖P‖, log_le, ← ENNReal.ofReal_pow (by positivity), ← Real.exp_nat_mul]
+      grw [le_exp_log ‖P‖, log_le, ← ENNReal.ofReal_pow (by positivity), ← Real.exp_natCast_mul]
     _ ≤ ENNReal.ofReal (1 + 2⁻¹ ^ u) := by grw [exponent_le, Real.exp_log (by positivity)]
 
 end New

@@ -1,5 +1,11 @@
+module
+
+import Mathlib.Algebra.CharP.Pi
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Topology.Algebra.Group.Units
+public import Lib.Weil.Periods.Grading
+public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
-import Lib.Weil.Periods.Grading
 
 /-!
 # The character `ψ_U` and the function `𝒲_φ`
@@ -32,6 +38,8 @@ Notions from other files:
 
 Known; see `Lib.Weil.Periods.Unfolding` for sources.
 -/
+
+@[expose] public section
 
 open MeasureTheory Matrix
 noncomputable section
@@ -86,12 +94,9 @@ lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X �
 omit [Fintype X] in
 /-- If `u` lies in `U`, so does its finite part `(1, u_fin)`. -/
 lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) ∈ Y.unipotent := by
-  refine Y.mem_unipotent.mpr fun i j hij ↦ ?_
-  have h_entry : V.ratCoordMatrix u i j = (1 : Matrix ι ι (𝔸 E)) i j :=
-    sub_eq_zero.mp (Y.mem_unipotent.mp hu i j hij)
-  rw [Matrix.sub_apply, sub_eq_zero, V.ratCoordMatrix_inr, V.ratCoordMatrixFin_snd, map_apply,
-    h_entry]
-  by_cases h_eq : i = j <;> simp [h_eq, one_apply]
+  apply Y.mem_unipotent_one_snd_iff.2
+  simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
+    (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
 
 /-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
 inclusion of `a`. -/
@@ -101,7 +106,7 @@ lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.i
     V.ratCoordMatrixFin_snd, ratCoordMatrix_inclX]
   -- Compare the entries block by block along `Y.indexEquiv`.
   obtain ⟨x | k, rfl⟩ := Y.indexEquiv.surjective i <;>
-    obtain ⟨y | l, rfl⟩ := Y.indexEquiv.surjective j <;> simp [one_apply, apply_ite]
+    obtain ⟨y | l, rfl⟩ := Y.indexEquiv.surjective j <;> simp [Matrix.one_apply, apply_ite]
 
 /-- The factor in `H` of a real point of `R` (a point with finite part `1`) is a real point. -/
 lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
@@ -120,50 +125,6 @@ lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
   exact congrArg Prod.snd ((Y.leviPart_inclX _).symm.trans h_one)
 
 /-! ### The character `ψ_U` -/
-
-/-- The part of degree `d` of a matrix on the basis of `V`: it keeps the entries `(b, a)` with
-`gradeOf b = gradeOf a + d` and replaces the others by `0`. -/
-def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
-  toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
-  map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by
-    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
-
-omit [Fintype X] in
-lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
-    Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
-
-omit [Fintype X] in
-/-- A matrix that raises grades by at least `d'` has no part of degree `d < d'`. -/
-lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
-    (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
-
-omit [Fintype X] in
-lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
-
-omit [Fintype X] in
-/-- On `U^{≥2}` the part of degree `2` of the matrix in rational coordinates is additive:
-`(u u')₂ = u₂ + u'₂`, because `(u - 1) (u' - 1)` raises grades by at least `4`. -/
-lemma degreePart_two_ratCoordMatrix_mul {u u' : G E ε}
-    (hu : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u - 1))
-    (hu' : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u' - 1)) :
-    Y.degreePart 2 (V.ratCoordMatrix (u * u')) =
-      Y.degreePart 2 (V.ratCoordMatrix u) + Y.degreePart 2 (V.ratCoordMatrix u') := by
-  have h_high : HasDegreeGe Y.gradeOf Y.gradeOf 4
-      ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
-  have h_expand : V.ratCoordMatrix (u * u') =
-      (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
-        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by
-    rw [map_mul]
-    noncomm_ring
-  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by norm_num),
-    Y.degreePart_one two_ne_zero, zero_add, sub_zero]
 
 omit [Fintype X] in
 /-- The shift `𝔢` lowers grades by `2`: its entry `(a, b)` vanishes unless
@@ -187,7 +148,7 @@ vector to a multiple of the next one, so that it lowers grades by `2`. Then for 
 entries `(b, a)` with `gradeOf b = gradeOf a + 2`. -/
 lemma trace_shift_mul (A : Matrix ι ι (𝔸 E)) :
     (Y.shift * A).trace = (Y.shift * Y.degreePart 2 A).trace := by
-  simp only [trace, diag_apply, mul_apply]
+  simp only [trace, diag_apply]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   by_cases hab : Y.gradeOf b = Y.gradeOf a + 2 <;>
     simp [degreePart_apply, hab, Y.shift_apply_eq_zero]
@@ -224,7 +185,7 @@ omit [Fintype X] in
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
   have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
-  exact continuous_subtype_val.comp (continuous_stdAddChar.comp (by fun_prop))
+  exact continuous_subtypeVal.comp (continuous_stdAddChar.comp (by fun_prop))
 
 omit [Fintype X] in
 /-- For a grading `Y` presenting `V` as `X ⊕ J_s`, and Weil data on `E`, consider
@@ -238,7 +199,7 @@ lemma unipotentChar_mul {u u' : G E ε}
     Y.unipotentChar (u * u') = Y.unipotentChar u * Y.unipotentChar u' := by
   have h_trace : (Y.shift * V.ratCoordMatrix (u * u')).trace =
       (Y.shift * V.ratCoordMatrix u).trace + (Y.shift * V.ratCoordMatrix u').trace := by
-    rw [trace_shift_mul, Y.degreePart_two_ratCoordMatrix_mul hu hu', mul_add, trace_add,
+    rw [trace_shift_mul, Y.degreePart_ratCoordMatrix_mul (by decide) hu hu', mul_add, trace_add,
       ← trace_shift_mul,
       ← trace_shift_mul]
   rw [unipotentChar, h_trace, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, unipotentChar,
@@ -306,33 +267,10 @@ lemma sourceFn_mul {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤ
       Y.unipotentChar u * algFormCoeff 1 t φ a := by
   rw [sourceFn, Y.leviPart_mul_inclX hu a, mul_inv_cancel_right]
 
-/-- This is the case `t = gramForm v` of `New.Grading.sourceFn_mul`, where `v` stands for the
-complex conjugate of `v_*` and `gramForm` is the Gram pairing `(ξ, η) ↦ ξ* G η`. Let `u` lie in the
-unipotent subgroup `Y.unipotent`, and let `a` lie in the adelic unitary group of the standard
-definite space on `X`, embedded by `inclX`. Then the source function of the algebraic form `φ`
-satisfies `Y.sourceFn (gramForm v) φ (u a) = ψ_U (u) · gramForm (conjWeylRep κ e a.1 v) (φ.1 a.2)`,
-where `a.1` is the infinite (real) part of `a` and `a.2` is its finite part. -/
-lemma sourceFn_gramForm_mul_inclX (v : WeylIndex X κ → ℂ) {u : G E ε} (hu : u ∈ Y.unipotent)
-    (a : G E (1 : X → ℤˣ)) :
-    Y.sourceFn (gramForm v) φ ⟨u * Y.inclX a,
-        mul_mem (Y.unipotent_le_besselGroup hu) (Y.inclX_mem_besselGroup a)⟩ =
-      Y.unipotentChar u * gramForm (conjWeylRep κ e a.1 v) (φ.1 a.2) := by
-  have h_invariant : gramForm (conjWeylRep κ e a.1 v) (φ.1 a.2) =
-      gramForm v (conjWeylRep κ e a.1⁻¹ (φ.1 a.2)) := by
-    -- `conjWeylRep κ e a.1` preserves the Gram product and undoes `conjWeylRep κ e a.1⁻¹`.
-    rw [← gramForm_conjWeylRep (e := e) a.1 v, Representation.self_inv_apply]
-  rw [Y.sourceFn_mul (gramForm v) φ hu, algFormCoeff_apply, h_invariant]
-
 /-- On `H`, the function `𝒲_φ` is the coefficient function `algFormCoeff 1 t φ` of `φ`. -/
 lemma sourceFn_inclX (a : G E (1 : X → ℤˣ)) :
     Y.sourceFn t φ ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = algFormCoeff 1 t φ a := by
   rw [sourceFn, leviPart_inclX, mul_inv_cancel, Y.unipotentChar_of_mem_Gamma (one_mem _), one_mul]
-
-omit [WeilData E] in
-/-- The algebraic form `algFormRep κ e a φ` is the right translate `g ↦ φ (g a)`. -/
-private lemma algFormRep_apply (a g : Gf E X) (φ : AlgForm (E := E) X κ e) :
-    (algFormRep κ e a φ : Gf E X → WeylIndex X κ → ℂ) g =
-      (φ : Gf E X → WeylIndex X κ → ℂ) (g * a) := rfl
 
 /-- Right translation of `𝒲_φ` by a finite point of `H` is right translation of `φ`. -/
 lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
@@ -340,7 +278,8 @@ lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
       Y.sourceFn t (algFormRep κ e a φ) r := by
   rw [sourceFn, sourceFn, map_mul, leviPart_inclX, map_mul, Subgroup.coe_mul, _root_.mul_inv_rev,
     mul_assoc, mul_inv_cancel_left, algFormCoeff_apply, algFormCoeff_apply, Prod.fst_mul, mul_one,
-    Prod.snd_mul, algFormRep_apply]
+    Prod.snd_mul]
+  rfl
 
 lemma sourceFn_add (ψ : AlgForm (E := E) X κ e) (r : Y.besselGroup) :
     Y.sourceFn t (φ + ψ) r = Y.sourceFn t φ r + Y.sourceFn t ψ r := by

@@ -1,3 +1,10 @@
+module
+
+import Mathlib.NumberTheory.MulChar.Lemmas
+public import Lib.Adelic.Unitary.ComponentsAndBlockSums
+public import Lib.LocalGL.Green.TauFunctions
+public import Lib.LocalGL.Iwahori.ParahoricStructure
+import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.LocalGL.Iwahori.QuadraticRelation
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
 
@@ -42,6 +49,8 @@ Notions from other files:
 
 Known; see `Lib.LocalGL.Iwahori.SphericalExponents` for sources.
 -/
+
+@[expose] public section
 
 /-!
 ## Sorting exponents, and sorted exponents from a parahoric type
@@ -107,7 +116,7 @@ lemma transvectionGL_apply_diagGL_compactMean [CompactSpace 𝒪[F]]
     ext
     simp [transvection, Matrix.one_apply]
     grind [ne_zero]
-  rw [← Module.End.mul_apply, ← map_mul ρ.ρ, h_comm]
+  rw [← mul_apply_eq_comp, ← map_mul ρ.ρ, h_comm]
   simp [hc]
 
 /-- After the exchange of two neighbours `i`, `j`, an exponent still satisfies its defining
@@ -137,15 +146,6 @@ private lemma stepTorus_mem_dominantTorus (hϖ : v ϖ.val = exp (-1)) (j : Fin N
   simp +decide [dominantTorus, stepTorus, apply_ite, ite_apply, hϖ, Monotone]
   omega
 
-omit [Valued F ℤᵐ⁰] in
-/-- For `i < j`, exchanging the entries `i` and `j` of `stepTorus ϖ j` moves one factor `ϖ`
-from the index `i` to the index `j`. -/
-private lemma stepTorus_comp_swap {i j : Fin N} (hij : i < j) :
-    stepTorus ϖ j ∘ Equiv.swap i j = stepTorus ϖ j * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
-  ext
-  simp [stepTorus, mulSingle_apply]
-  grind
-
 /-- Let `ϖ` be a uniformiser, `j = i + 1`, and `t` dominant with `v (t i) < v (t j)`. Then
 `t / stepTorus ϖ j` is still dominant. -/
 private lemma div_stepTorus_mem_dominantTorus (hϖ : v ϖ.val = exp (-1)) {i j : Fin N}
@@ -153,10 +153,12 @@ private lemma div_stepTorus_mem_dominantTorus (hϖ : v ϖ.val = exp (-1)) {i j :
     t / stepTorus ϖ j ∈ dominantTorus := by
   -- In terms of the integers `log (v (t a))`: adding `1` to the entries before `j` keeps them
   -- monotone.
+  have ht' : ∀ ⦃a b : Fin N⦄, a ≤ b → (v (t a).val).log ≤ (v (t b).val).log := by
+    simpa [dominantTorus, ← log_le_log, Monotone] using ht
   simp [dominantTorus, stepTorus, ← log_le_log, ← log_lt_log, apply_ite, hϖ, Monotone]
-    at ht h_lt hcov ⊢
-  have h_from_j (b : Fin N) (hb : j ≤ b) : (v (t j).val).log ≤ (v (t b).val).log := ht hb
-  have h_to_i (a : Fin N) (ha : a ≤ i) : (v (t a).val).log ≤ (v (t i).val).log := ht ha
+    at h_lt hcov ⊢
+  have h_from_j (b : Fin N) (hb : j ≤ b) : (v (t j).val).log ≤ (v (t b).val).log := ht' hb
+  have h_to_i (a : Fin N) (ha : a ≤ i) : (v (t a).val).log ≤ (v (t i).val).log := ht' ha
   grind
 
 variable [CompactSpace 𝒪[F]]
@@ -176,6 +178,20 @@ private lemma IsExponent.apply_permGL_swap_compactMean_of_forall_transvectionGL
   have h_fix : ρ ((k * transvectionGL hcov.ne c.val)⁻¹ * k) z = z := by
     simp [hz _ c.prop, Representation.inv_apply_eq_iff]
   exact ⟨_, hc, h_fix⟩
+
+/-- Let `ϖ` be a uniformiser, `j = i + 1` and `w = stepTorus ϖ j`. The transvections `1 + c E_ji`
+with `c` integral fix `U_w z`, the mean of `z` over `New.proIwahori` followed by `ρ (diagGL w)`. -/
+private lemma transvectionGL_apply_diagGL_stepTorus_compactMean (hϖ : v ϖ.val = exp (-1))
+    {i j : Fin N} (hcov : i ⋖ j) (z : ρ) {c : F} (hc : v c ≤ 1) :
+    ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
+      ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
+  -- the rescaled entry is `ϖ c`, of valuation less than `1`
+  have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
+    have h_lt : exp (-1 : ℤ) * v c < 1 :=
+      (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
+    simpa [stepTorus, hcov.lt, hϖ] using h_lt
+  exact transvectionGL_apply_diagGL_compactMean
+    (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
 
 /-- The quadratic relation at the vector `U_w z`, for `w = stepTorus ϖ j` and `j = i + 1`. Here
 `U_w` is the mean over `New.proIwahori` followed by `ρ (diagGL w)`, and `q` is the order of the
@@ -203,14 +219,8 @@ private lemma IsExponent.quadratic_relation_stepTorus {ξ : (Fin N → Fˣ) →*
   -- The transvections `1 + c E_ji` with `c` integral fix `U_w z`.
   have h_fix (c : F) (hc : v c ≤ 1) :
       ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
-        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
-    -- the rescaled entry is `ϖ c`, of valuation less than `1`
-    have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
-      have h_lt : exp (-1 : ℤ) * v c < 1 :=
-        (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
-      simpa [stepTorus, hij, hϖ] using h_lt
-    exact transvectionGL_apply_diagGL_compactMean
-      (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
+        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) :=
+    transvectionGL_apply_diagGL_stepTorus_compactMean hϖ hcov z hc
   exact quadratic_relation hcov κ hl.apply_proIwahori h_fix fun u hu ↦
     hκ u hu (v_mulSingle_neg_inv_mul_mulSingle_eq_one hu)
 
@@ -232,7 +242,7 @@ private lemma IsExponent.swap_compactMean_apply_diagGL_of_apply_eq_zero
   let U (t : Fin N → Fˣ) : Module.End ℂ ρ := ρ (diagGL t) * compactMean ρ.ρ proIwahori
   let w : Fin N → Fˣ := stepTorus ϖ j
   have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
-  show l_mean (U t z) = torusChar (θ ∘ Equiv.swap i j) t * l_mean z
+  change l_mean (U t z) = torusChar (θ ∘ Equiv.swap i j) t * l_mean z
   induction h_gap : (v (t j / t i).val).log.toNat generalizing t z with
   | zero =>
     -- Order `0`: `t i` and `t j` have the same valuation, so the transvections at `(i, j)` fix
@@ -267,7 +277,7 @@ private lemma IsExponent.swap_compactMean_apply_diagGL_of_apply_eq_zero
         mul_comm, normAbsChar] using h_quad
     -- `U_t` is `U_{t / w}` after `U_w`
     calc l_mean (U t z) = l_mean (U (t / w) (U w z)) := by
-          simp only [l_mean, U, LinearMap.comp_apply, Module.End.mul_apply, div_mul_cancel,
+          simp only [l_mean, U, LinearMap.comp_apply, mul_apply_eq_comp, div_mul_cancel,
             compactMean_diagGL_compactMean_diagGL htw hw (compactMean_mem_levelSpace z)]
       _ = torusChar (θ ∘ Equiv.swap i j) (t / w) * l_mean (U w z) := ih htw hl_Uw h_gap'
       _ = torusChar (θ ∘ Equiv.swap i j) t * l_mean z := by simp [h_eig_w, field]
@@ -315,6 +325,24 @@ private lemma IsExponent.apply_permGL_swap_compactMean_ne_zero {ξ : (Fin N → 
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
+omit [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
+/-- Let `x` be fixed by `New.proIwahori`, let `i ≠ j`, and suppose that swapping the values `σ i`
+and `σ j` acts on `x` by a scalar. Then `ρ (permGL (σ * swap i j)⁻¹) x` is fixed by every
+transvection `ρ (transvectionGL h c)` at a pair `(a, b)` which is ordered by `σ` or by
+`σ * swap i j`. -/
+private lemma transvectionGL_apply_permGL_swap_inv_eq {a b : Fin N} (h : a ≠ b)
+    (hx : x ∈ levelSpace ρ.ρ proIwahori) {σ : Perm (Fin N)} {i j : Fin N} {c : ℂ}
+    (hc : ρ (permGL (Equiv.swap (σ i) (σ j))) x = c • x)
+    (hσ : σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b) (d : F) (hd : v d ≤ 1) :
+    ρ (transvectionGL h d) (ρ (permGL (σ * Equiv.swap i j)⁻¹) x) =
+      ρ (permGL (σ * Equiv.swap i j)⁻¹) x := by
+  -- `swap (σ i) (σ j) = σ * swap i j * σ⁻¹`, so `ρ (permGL (σ * swap i j)⁻¹) x` is a scalar
+  -- multiple of `ρ (permGL σ⁻¹) x`, which is fixed by `hx`
+  obtain h₁ | h₂ := hσ
+  · -- (`map_inv` is kept out so that `ρ (permGL σ⁻¹)` stays in the form of the lemma)
+    simp [mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx h₁, hc, hd]
+  · exact transvectionGL_apply_permGL_inv hx h₂ d hd
+
 /-- Sorting an exponent. Let `ϖ` be a uniformiser, let `x` be fixed by `New.proIwahori` (`hx`), let
 the integral torus act on `x` by `τ` (`hτ`), and let every permutation matrix whose permutation
 preserves `τ` on units act on `x` by a scalar (`hP`). Let `l` be an exponent for `torusChar θ` with
@@ -358,7 +386,10 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- the dominant element whose order drops by one from `i` to `j` and nowhere else
   let w : Fin N → Fˣ := stepTorus ϖ j
   have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
-  have w_swap : w ∘ swap i j = w * mulSingle j ϖ * mulSingle i ϖ⁻¹ := stepTorus_comp_swap hij
+  have w_swap : w ∘ swap i j = w * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
+    ext
+    simp [w, stepTorus, mulSingle_apply]
+    grind
   -- The mean drops out on vectors fixed by the transvections at `(i, j)`.
   have S_eq {z : ρ} (hz : ∀ a : F, v a ≤ 1 → ρ (transvectionGL hne a) z = z) : S z = s z :=
     hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov hz
@@ -394,11 +425,8 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
     simp [h_eq] at hf
   -- Hence `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
   have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
-      ρ (transvectionGL h d) y = y := by
-    obtain hab | hab := hab
-    · -- (`map_inv` is kept out so that `ρ (permGL σ⁻¹)` stays in the form of the lemma)
-      simp [y, π, mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx hab, hc, hd]
-    · exact transvectionGL_apply_permGL_inv hx hab d hd
+      ρ (transvectionGL h d) y = y :=
+    transvectionGL_apply_permGL_swap_inv_eq (h := h) hx hc hab d hd
   -- By `swap_mul_transvectionGL`, `l (ρ d (U w y)) = ξ w * s y` for the torus elements `d` of the
   -- quadratic relation.
   have hκ : ∀ u : Fˣ, v u.val = 1 → letI d := mulSingle i (-u⁻¹) * mulSingle j u
@@ -465,6 +493,10 @@ private lemma exists_mul_powers_eq_of_strictMono {s : Fin N → Fˣ}
   obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus hs t).exists
   exact ⟨(⟨s ^ k * t, hk⟩, ⟨⟨s, hs.monotone⟩ ^ k, k, rfl⟩), mul_comm t (s ^ k)⟩
 
+/-- The dominant-torus Hecke operators commute. -/
+private lemma iwahoriHeckeHom_commute (s t : dominantTorus) :
+    Commute (iwahoriHeckeHom ρ s) (iwahoriHeckeHom ρ t) := (Commute.all s t).map _
+
 /-- An eigenvector gives an exponent. Let `ρ` be a smooth representation of `GL_N(F)` with a
 positive definite invariant form `B` (`hB`), and suppose the I₁-invariants (`New.proIwahori`) in the
 span of the translates of `x` are finite-dimensional. If this span contains a non-zero I₁-fixed `y`
@@ -481,7 +513,7 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
   -- Evaluation at `y` is a nonzero `ξ`-eigenfunctional on `S`, so `S` contains a `ξ`-eigenform
   -- (`exists_eigenvector_of_functional`).
   obtain ⟨hy₀, hy_fix, hy_eig⟩ := h_eig
-  have hB_pos : ∀ z : ρ, z ≠ 0 → 0 < B z z := hB.1
+  have hB_pos : ∀ z : ρ, z ≠ 0 → 0 < B z z := hB.pos
   let W : Submodule ℂ ρ := levelSpace ρ.ρ proIwahori
   let S : Submodule ℂ (Dual ℂ W) := ((cyclicSpan ρ.ρ x).submoduleOf W).map (B.domRestrict₁₂ W W)
   have h_stable (t : dominantTorus) : ∀ φ ∈ S, (iwahoriHeckeHom ρ t).dualMap φ ∈ S := by
@@ -496,15 +528,13 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
       ev ((iwahoriHeckeHom ρ t).dualMap φ) = ξ t * ev φ := by
     have h_U : iwahoriHeckeHom ρ t ⟨y, hy_fix⟩ = (ξ t : ℂ) • ⟨y, hy_fix⟩ :=
       Subtype.ext (hy_eig _ t.prop)
-    show φ (iwahoriHeckeHom ρ t ⟨y, hy_fix⟩) = ξ t * φ ⟨y, hy_fix⟩
+    change φ (iwahoriHeckeHom ρ t ⟨y, hy_fix⟩) = ξ t * φ ⟨y, hy_fix⟩
     rw [h_U, map_smul, _root_.smul_eq_mul]
   -- the operators `iwahoriHeckeHom ρ t` commute, and so do their duals
-  have h_comm (s t : dominantTorus) (φ : Dual ℂ W) (_ : φ ∈ S) :
+  have h_comm (s t : dominantTorus) (φ) (_ : φ ∈ S) :
       (iwahoriHeckeHom ρ s).dualMap ((iwahoriHeckeHom ρ t).dualMap φ) =
-        (iwahoriHeckeHom ρ t).dualMap ((iwahoriHeckeHom ρ s).dualMap φ) := by
-    ext z
-    simp only [LinearMap.dualMap_apply]
-    simp only [← End.mul_apply, ← map_mul, mul_comm]
+        (iwahoriHeckeHom ρ t).dualMap ((iwahoriHeckeHom ρ s).dualMap φ) :=
+    congr($(iwahoriHeckeHom_commute t s |>.eq).dualMap φ)
   obtain ⟨_, ⟨w, hw, rfl⟩, hw₀, hw_eig⟩ :=
     exists_eigenvector_of_functional _ h_stable h_comm ev ev_ne ev_eig
   have hw_ne : (w : ρ) ≠ 0 := fun h ↦ by simp_all
@@ -549,14 +579,12 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
     (iwahoriHeckeHom ρ ⟨mulSingle i ε, h_dom i ε h⟩).eigenspace (τ (mulSingle i ε))
   have hxE : ⟨x, hx⟩ ∈ E := by
     aesop (add simp [iwahoriHeckeHom, apply_ite]) (add simp [mulSingle_apply, diagGL_mem_intGL])
-  have stable_E (t : dominantTorus) (y : levelSpace ρ.ρ proIwahori) (hy : y ∈ E) :
-      iwahoriHeckeHom ρ t y ∈ E := by
-    simp only [E, Submodule.mem_iInf, End.mem_eigenspace_iff] at hy ⊢
-    intro i ε hε
-    rw [← End.mul_apply, ← map_mul, mul_comm, map_mul, End.mul_apply, hy i ε hε, map_smul]
+  have stable_E (t : dominantTorus) {y} (hy : y ∈ E) : iwahoriHeckeHom ρ t y ∈ E := by
+    simp only [E, Submodule.mem_iInf] at hy ⊢
+    exact fun i ε h ↦ End.mapsTo_genEigenspace_of_comm (iwahoriHeckeHom_commute _ t) _ 1 (hy i ε h)
   have hx_mem : (⟨x, hx⟩ : levelSpace ρ.ρ proIwahori) ∈ C ⊓ E := ⟨self_mem_cyclicSpan, hxE⟩
   obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) (iwahoriHeckeHom ρ)
-    (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨stable t hy_C, stable_E t y hy_E⟩)
+    (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨stable t hy_C, stable_E t hy_E⟩)
     fun h ↦ hx_ne (congrArg Subtype.val (h hx_mem))
   -- the torus is the localisation of `dominantTorus` away from `s`, and `χ s ≠ 0`, so `χ` extends
   -- to it
@@ -570,8 +598,8 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
     rw [apply_symm_apply]
     exact (AwayMap.lift_eq _ loc hχs t).symm
   have hθτ (i : Fin N) (ε : Fˣ) (hε : v ε.val = 1) : θ i ε = τ (mulSingle i ε) := by
-    simp +contextual [E, smul_left_inj, hy_eigen, hθ, y_ne, normAbsChar] at hyE
-    exact hyE i ε hε
+    revert i ε
+    simpa +contextual [E, smul_left_inj, hy_eigen, hθ, y_ne, normAbsChar] using hyE
   have y_eig : IsIwahoriEigen ρ (torusChar θ) (y : ρ) := by
     refine ⟨by simpa using y_ne, y.prop, fun t ht ↦ ?_⟩
     rw [← hθ ⟨t, ht⟩]
@@ -612,10 +640,9 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   have l'_eig (t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) :
       l' (iwahoriHeckeHom ρ t z) = torusChar (θ ∘ σ) t * l' z := by
     simpa [l', iwahoriHeckeHom, exp_l.apply_compactMean] using exp_l t.prop z
-  have h_comm (s t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) (_ : z ∈ C) :
-      iwahoriHeckeHom ρ s (iwahoriHeckeHom ρ t z) =
-        iwahoriHeckeHom ρ t (iwahoriHeckeHom ρ s z) := by
-    simp only [← End.mul_apply, ← map_mul, mul_comm]
+  have h_comm (s t : dominantTorus) (z) (_ : z ∈ C) :
+      iwahoriHeckeHom ρ s (iwahoriHeckeHom ρ t z) = iwahoriHeckeHom ρ t (iwahoriHeckeHom ρ s z) :=
+    congr($(iwahoriHeckeHom_commute s t |>.eq) z)
   obtain ⟨y', hy', y'_ne, hy'_eigen⟩ :=
     exists_eigenvector_of_functional (iwahoriHeckeHom ρ) stable h_comm l' l'_ne l'_eig
   exact ⟨θ, ⟨_, hl, hwx⟩, hθτ, σ, anti, y', hy', by simpa, y'.prop,
@@ -658,7 +685,7 @@ lemma New.exists_monovary_card_fiber {n : Type*} {N r : ℕ} [Fintype n] (e : n 
     (monotone_id.monovary (Tuple.monotone_sort (Sigma.fst ∘ u))).comp_right e
   refine ⟨Sigma.fst ∘ u ∘ τ ∘ e, h_mono, funext fun a ↦ ?_⟩
   -- The fibre over `a` corresponds to the summand `Fin (m a)`.
-  have h_fiber : {i // (Sigma.fst ∘ u ∘ τ ∘ e) i = a} ≃ Fin (m a) :=
+  let h_fiber : {i // (Sigma.fst ∘ u ∘ τ ∘ e) i = a} ≃ Fin (m a) :=
     (Equiv.subtypeEquivOfSubtype (e.trans (τ.trans u))).trans (.sigmaSubtype a)
   simpa using card_congr h_fiber
 
@@ -722,7 +749,7 @@ private lemma New.exists_reindexGL_apply_eq_smul_of_finsum_ne_zero {F : Type*} [
 less than `1` whenever `c (e⁻¹ j) < c (e⁻¹ i)`. Then `g`, read as a matrix indexed by `n` and
 reduced modulo the maximal ideal, is block upper triangular for `c`. -/
 private lemma New.blockTriangular_intGL_map_reindexGL_symm_of_valuation_lt_one {F : Type*}
-    [Field F] [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] {N : ℕ} {n : Type*} [Fintype n] [DecidableEq n]
+    [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {n : Type*} [Fintype n] [DecidableEq n]
     (e : n ≃ Fin N) {k : ℕ} (c : n → Fin k) (g : GL (Fin N) F) (hg : g ∈ intGL (Fin N) 𝒪[F])
     (h_low : ∀ i j : Fin N, c (e.symm j) < c (e.symm i) → v (g i j) < 1) :
     BlockTriangular (intGL.map (residue 𝒪[F])
@@ -737,7 +764,7 @@ lies in `parabolic b` act on `y` by the product of the `χ a` of the determinant
 blocks. Then each integral `g` whose reduction is upper triangular for the order `e` acts on `y` by
 the product of the `χ (b i)` of the diagonal entries of its reduction. -/
 private lemma New.reindexGL_apply_eq_prod_smul_of_blockTriangular {F : Type*} [Field F]
-    [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
+    [Valued F ℤᵐ⁰] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
     {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ Fin N) {r : ℕ}
     {χ : Fin r → MulChar (IsLocalRing.ResidueField 𝒪[F]) ℂ} {b : n → Fin r} (hb : Monovary e b)
     (h_block : ∀ (g : intGL n 𝒪[F]) (hg : intGL.map (residue 𝒪[F]) g ∈ parabolic b),
@@ -764,7 +791,7 @@ private lemma New.reindexGL_apply_eq_prod_smul_of_blockTriangular {F : Type*} [F
 product of the `f i` of the residues of its diagonal entries, where `R : F → 𝓀[F]` extends the
 residue map. Then `y` is fixed by `New.proIwahori`. -/
 private lemma New.mem_levelSpace_proIwahori_of_forall_apply_eq_prod_smul {F : Type*} [Field F]
-    [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
+    [Valued F ℤᵐ⁰] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
     {R : F → 𝓀[F]} (hR : ∀ a : 𝒪[F], R a = residue 𝒪[F] a)
     (f : Fin N → MulChar (IsLocalRing.ResidueField 𝒪[F]) ℂ)
     (h_upper : ∀ g : GL (Fin N) F, g ∈ intGL (Fin N) 𝒪[F] → (∀ i j : Fin N, j < i → v (g i j) < 1) →
@@ -786,7 +813,7 @@ integral `g : intGL n 𝒪[F]` whose reduction lies in `parabolic b` act on `y` 
 ring that is upper triangular modulo the maximal ideal acts on `y` by the product of the
 `χ (b (e⁻¹ i))` of the residues `R (g i i)` of its diagonal entries. -/
 private lemma New.apply_eq_prod_smul_of_valuation_lt_one {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
+    {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {y : ρ}
     {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ Fin N) {r : ℕ}
     {χ : Fin r → MulChar (IsLocalRing.ResidueField 𝒪[F]) ℂ} {b : n → Fin r} (hb : Monovary e b)
     {R : F → 𝓀[F]} (hR : ∀ a : 𝒪[F], R a = residue 𝒪[F] a)
@@ -799,9 +826,7 @@ private lemma New.apply_eq_prod_smul_of_valuation_lt_one {F : Type*} [Field F] [
   -- Read as a matrix indexed by `n`, `g` is upper triangular modulo the maximal ideal for the order
   -- `e`.
   have h_low_e : ∀ i j : Fin N, e (e.symm j) < e (e.symm i) → v (g i j) < 1 := by simpa using h_low
-  have h_act : ρ (reindexGL e ((reindexGL e).symm g)) y =
-      (∏ i : n, χ (b i) (intGL.map (residue 𝒪[F])
-        (⟨(reindexGL e).symm g, reindexGL_symm_mem_intGL e hg⟩ : intGL n 𝒪[F]) i i)) • y :=
+  have h_act :=
     reindexGL_apply_eq_prod_smul_of_blockTriangular e hb h_block _
       (blockTriangular_intGL_map_reindexGL_symm_of_valuation_lt_one e e g hg h_low_e)
   rw [(reindexGL e).apply_symm_apply] at h_act
@@ -811,7 +836,7 @@ private lemma New.apply_eq_prod_smul_of_valuation_lt_one {F : Type*} [Field F] [
 /-- If `χ` is injective and the characters `χ a` and `χ a'` of the residue field agree at the
 residue of every unit of the valuation ring, then `a = a'`. -/
 private lemma New.eq_of_forall_mulChar_residue_eq {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {r : ℕ} {χ : Fin r → MulChar (IsLocalRing.ResidueField 𝒪[F]) ℂ}
+    {r : ℕ} {χ : Fin r → MulChar (IsLocalRing.ResidueField 𝒪[F]) ℂ}
     (hχ : Injective χ) {a a' : Fin r}
     (h_eq : ∀ u : 𝒪[F]ˣ, χ a (residue 𝒪[F] u) = χ a' (residue 𝒪[F] u)) : a = a' := by
   refine hχ (ext fun w ↦ ?_)

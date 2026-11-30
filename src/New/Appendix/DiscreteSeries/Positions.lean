@@ -1,5 +1,14 @@
-import Lib.Adelic.Witt.WittTheorem
-import New.Appendix.DiscreteSeries.SteepParameters
+module
+
+import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Tactic.Linter.Style
+import Mathlib.Topology.Sheaves.Presheaf
+public import New.Appendix.DiscreteSeries.SteepParameters
+public import Lib.General.LinearAlgebra.IntegralLattices
 
 /-!
 # Positions of a smaller unitary group, and the two traces
@@ -18,6 +27,8 @@ Notions from other files:
 * `l.phase k (Y, Y')` is `tr μ Y - tr μ' Y'` for the weights `μ`, `μ'` of the lowest `K`-types of
   `l` and `k`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -106,11 +117,14 @@ lemma trace_formAdjoint (Y : Matrix n n ℂ) : (formAdjoint ε ε Y).trace = con
   rw [formAdjoint, trace_mul_cycle, signMatrix_mul_self, Matrix.one_mul, trace_conjTranspose,
     starRingEnd_apply]
 
+/-- An integer diagonal matrix `intDiagonal w` is fixed by
+`formAdjoint ε ε`. -/
 lemma formAdjoint_intDiagonal (w : n → ℤ) : formAdjoint ε ε (intDiagonal w) = intDiagonal w := by
   have h_comm : signMatrix ε * (intDiagonal w)ᴴ = intDiagonal w * signMatrix ε := by
     simp [signMatrix, diagonal_conjTranspose, mul_comm]
   rw [formAdjoint, h_comm, Matrix.mul_assoc, signMatrix_mul_self, Matrix.mul_one]
 
+/-- Applying `formAdjoint ε ε` to the identity matrix gives `1`. -/
 lemma formAdjoint_one : formAdjoint ε ε (1 : Matrix n n ℂ) = 1 := by
   rw [formAdjoint, conjTranspose_one, Matrix.mul_one, signMatrix_mul_self]
 
@@ -137,24 +151,30 @@ lemma formAdjoint_inclMatrix [Fintype X] [DecidableEq X] {τ : X → n} (hτ : �
     formAdjoint ε 1 (inclMatrix ℂ τ) = (inclMatrix ℂ τ)ᴴ := by
   ext x i
   rcases eq_or_ne i (τ x) with rfl | hi
-  · simp [formAdjoint, signMatrix, inclMatrix, one_apply, hτ]
-  · simp [formAdjoint, signMatrix, inclMatrix, one_apply, hi, hi.symm]
+  · simp [formAdjoint, signMatrix, inclMatrix, Matrix.one_apply, hτ]
+  · simp [formAdjoint, signMatrix, inclMatrix, hi, hi.symm]
 
 end Adjoint
 
 namespace IsPosition
 
+/-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
 lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
   simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hP.isometry
 
+/-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
 lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
   simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
+/-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
+`vᴴ * signMatrix ε * i₀ = 0`. -/
 lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 := by
   simpa [IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc] using
     congrArg conjTranspose hP.orthogonal
 
+/-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
+for the form `ε`. -/
 lemma initCols_orthogonal (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
 
@@ -176,8 +196,7 @@ forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all
 vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
 lemma exists_mul_eq_zero_and_mul_eq_one (hP : IsPosition ε η d v i₀) :
     ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
-  obtain ⟨T, hT⟩ : HasLeftInv v := .of_ker_le_bot
-    (LinearMap.ker_eq_bot.2 (mulVec_injective_iff.2 hP.independent) : v.mulVecLin.ker = ⊥).le
+  obtain ⟨T, hT⟩ := vecMul_surjective_iff_exists_left_inverse.mp hP.independent.vecMul_surjective
   -- Project away from the image of `i₀` first.
   refine ⟨T * (1 - i₀ * formAdjoint ε η i₀), ?_, ?_⟩
   · simp [Matrix.mul_assoc, Matrix.sub_mul, hP.formAdjoint_mul_self]
@@ -191,7 +210,7 @@ lemma exists_mul_eq_zero_and_mul_initCols_eq_one (hP : IsPosition ε η d v i₀
     ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 := by
   obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
   refine ⟨Z.submatrix Fin.castSucc id, congrArg (·.submatrix Fin.castSucc id) hZ_zero, ?_⟩
-  show (Z * v).submatrix Fin.castSucc Fin.castSucc = 1
+  change (Z * v).submatrix Fin.castSucc Fin.castSucc = 1
   rw [hZ_one, submatrix_one _ (Fin.castSucc_injective d)]
 
 /-- The columns of `i₀` and the vectors `v₁, …, v_{j₀}` of a position are independent. -/
@@ -210,36 +229,26 @@ lemma exists_eq_of_orthogonal (hP : IsPosition ε η d v i₀) {p : Type} {M : M
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
   -- The span of the columns lies in the kernel of the pairing with `A`, and the dimensions agree.
-  obtain ⟨W, hW⟩ : ∃ W : Matrix (m ⊕ Fin (d + 1)) n ℂ, W * fromCols i₀ v = 1 := hP.hasLeftInv
-  obtain ⟨Z, -, hZ⟩ : ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 :=
-    hP.exists_mul_eq_zero_and_mul_initCols_eq_one
-  set combination : (m ⊕ Fin (d + 1) → ℂ) →ₗ[ℂ] n → ℂ := (fromCols i₀ v).mulVecLin
-  set pairing : (n → ℂ) →ₗ[ℂ] Fin d → ℂ := ((initCols v)ᴴ * signMatrix ε).mulVecLin
-  have h_inj : Function.Injective combination :=
-    Function.LeftInverse.injective (g := W.mulVec) fun x ↦ by
-      rw [mulVecLin_apply, mulVec_mulVec, hW, one_mulVec]
-  have h_right : (initCols v)ᴴ * signMatrix ε * (signMatrix ε * Zᴴ) = 1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (signMatrix ε), signMatrix_mul_self, Matrix.one_mul,
-      ← conjTranspose_mul, hZ, conjTranspose_one]
+  obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
+  set combination := (fromCols i₀ v).mulVecLin
+  set pairing := ((initCols v)ᴴ * signMatrix ε).mulVecLin
+  have h_inj : Function.Injective combination := hP.hasLeftInv.injective_mulVec
   have h_surj : Function.Surjective pairing :=
     Function.RightInverse.surjective (g := (signMatrix ε * Zᴴ).mulVec) fun x ↦ by
-      rw [mulVecLin_apply, mulVec_mulVec, h_right, one_mulVec]
+      rw [mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc, ← Matrix.mul_assoc (signMatrix ε),
+        signMatrix_mul_self, Matrix.one_mul, ← conjTranspose_mul, hZ, conjTranspose_one,
+        one_mulVec]
   have h_eq : LinearMap.range combination = LinearMap.ker pairing := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_fromCols, hP.initCols_orthogonal,
         hP.initCols_isotropic, fromCols_zero, mulVecLin_zero]
-    · have h_combination_rank :
-          Module.finrank ℂ (LinearMap.range combination) = Fintype.card m + (d + 1) := by
-        simp [LinearMap.finrank_range_of_inj h_inj]
-      have h_pairing_rank : Module.finrank ℂ (LinearMap.range pairing) = d := by
-        rw [LinearMap.range_eq_top.2 h_surj, finrank_top, Module.finrank_fin_fun]
-      have h_rank : d + Module.finrank ℂ (LinearMap.ker pairing) = Fintype.card m + 2 * d + 1 := by
-        simpa [h_pairing_rank, hP.card_eq] using pairing.finrank_range_add_finrank_ker
+    · have h_rk := pairing.finrank_range_add_finrank_ker
+      rw [LinearMap.range_eq_top.2 h_surj, finrank_top, Module.finrank_fin_fun] at h_rk
+      simp [LinearMap.finrank_range_of_inj h_inj, hP.card_eq] at h_rk ⊢
       omega
-  have h_col (j : p) : ∃ x : m ⊕ Fin (d + 1) → ℂ, combination x = Mᵀ j := by
+  choose T hT using fun j : p ↦ show ∃ x, combination x = Mᵀ j by
     rw [← LinearMap.mem_range, h_eq, LinearMap.mem_ker]
     exact funext fun a ↦ congrFun₂ hM a j
-  choose T hT using h_col
   exact ⟨(of T)ᵀ, Matrix.ext fun i j ↦ (congrFun (hT j) i).symm⟩
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
@@ -273,7 +282,7 @@ lemma trace_mul_eq_of_mul_initCols_eq_zero (hP : IsPosition ε η d v i₀) {M Y
         rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
     _ = (toRows₁ T * i₀ * Y').trace := by
         rw [h_blocks]
-        simp [trace, Fintype.sum_sum_type, mul_apply]
+        simp [trace, Fintype.sum_sum_type, Matrix.mul_apply]
     _ = (formAdjoint ε η i₀ * (fromCols i₀ v * T) * i₀ * Y').trace := by rw [hT_top]
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
@@ -464,20 +473,6 @@ lemma IsStationary.phase_eq (hP : IsStationary l k e e' d v i₀) {Y : Matrix n 
       hN hN'
   rw [HCParam.phase, h_split, hP.adjoint_weight_mul_eq, hσ, hσ']
   ring
-
-/-- **Two traces.** Let `μ`, `μ'` be the weights of the lowest `K`-types of the parameters `l` of
-`U(ε)` and `k` of `U(η)`, as diagonal matrices. Let `(v, i₀)` be a stationary position
-(`IsStationary`): the columns `v₁, …, v_{j₀}` of `v`, where `j₀ = d + 1`, and an isometry `i₀`
-into their orthogonal complement, with `μ v_j = v_{j + 1}` for `j < j₀` and `i₀† μ i₀ = μ'`. Let
-`Y` and its adjoint `Y†` lower the flag of the `v_j` (`LowersFlag`), with sums `σ` and `σ'` of the
-coefficients next to the diagonal, and let `Y` induce `Y'` on the image of `i₀` modulo the span of
-`v₁, …, v_{j₀ - 1}` (`InducesOn`). Then `Y` and `Y'` have the same trace, and the phase
-`tr μ Y - tr μ' Y'` is `σ + conj σ'`. -/
-theorem IsStationary.trace_eq_and_phase_eq (hP : IsStationary l k e e' d v i₀) {Y : Matrix n n ℂ}
-    {Y' : Matrix m m ℂ} {σ σ' : ℂ} (hY : LowersFlag d v Y σ) (hY' : InducesOn d v i₀ Y Y')
-    (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') :
-    Y.trace = Y'.trace ∧ l.phase k (Y, Y') = σ + conj σ' :=
-  ⟨hP.trace_eq hY hY' hYadj, hP.phase_eq hY hY' hYadj⟩
 
 end New.DiscreteSeries
 

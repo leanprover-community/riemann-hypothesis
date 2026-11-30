@@ -1,4 +1,7 @@
-import New.Congruences.Lifting.SidePoints
+module
+
+public import New.Congruences.Lifting.SidePoints
+import Lib.PadicHodge.Kisin.FrameTheorem
 
 /-!
 # The long gap lemma for a side of a Kummer chart, by expansion in powers of E
@@ -46,6 +49,8 @@ Notions from other files:
 
 See `New.Congruences.Lifting.CutExponentBounds` for related work.
 -/
+
+@[expose] public section
 
 namespace New.Lift.KummerChart
 
@@ -171,7 +176,7 @@ lemma JumpLattice.mem_withOrders_of_expansion_mem (hl : 0 < l) {ξ : ℕ → L.A
       simpa only [zpow_neg_one, inv_smul_smul] using
         frobEUnit_zpow_smul_mem_withOrders_shiftedStdOrders (-1) h_exp
     have h_index : ∀ u : ℤ, (if o u ≤ (N + 1 : ℕ) then 0 else A : ℤ) ≤
-        (if o u + -1 ≤ N then 0 else A : ℤ) := by grind
+        (if o u + -1 ≤ N then 0 else A : ℤ) := by aesop
     exact mem_withOrders_shiftedStdOrders_of_le (ih (fun n ↦ hξ (n + 1)) (by grind) hy'_exp) h_index
 
 /-- The forms of `L` are the `A_inf`-linear maps `μ : W(C^♭) ⊗ L → B_dR` that are equivariant on
@@ -210,17 +215,14 @@ lemma exists_expansion_pow_E (hk : k.IsUnramified) (s : k.S) :
     ∃ w : ℕ → WittFq k.f, ∀ N : ℕ, ∃ t : k.S,
       s = ∑ n ∈ range N, k.E ^ n * (w n : k.S) + k.E ^ N * t := by
   -- As `e = 1`, division by `E` leaves a remainder in `W(𝔽_{p^f})`; divide repeatedly.
-  obtain ⟨-, he, -⟩ := hk
-  have h_rem (r : k.S) : ∃ (w : WittFq k.f) (t : k.S), r - w = k.E * t := by
-    obtain ⟨w, hw⟩ := k.exists_dvd_sub_sum_z_pow 0 (N := 1) (by simp [he]) r
-    exact ⟨w 0, by simpa [Algebra.smul_def, Chart.frobE, dvd_def] using hw⟩
-  choose w t h_div using h_rem
+  choose w t h_div using exists_sub_smul_one_eq_E_mul hk
   -- The remainders of the iterated quotients `t^[n] s` are the digits.
   refine ⟨fun n : ℕ ↦ w (t^[n] s), fun N ↦ ⟨t^[N] s, ?_⟩⟩
   induction N with
   | zero => simp
   | succ N ih =>
     rw [sum_range_succ, Function.iterate_succ_apply']
+    simp only [Algebra.smul_def, mul_one] at h_div
     linear_combination ih + k.E ^ N * h_div (t^[N] s)
 
 /-- Expansion in powers of `E` with nearly invariant coefficients, on an unramified chart (`e = 1`).
@@ -239,7 +241,7 @@ lemma JumpLattice.exists_taylor_expansion_of_mem_stdOrdersPart (hl : 0 < l)
         p ^ (4 * δ) • x = ∑ n ∈ range N, k.E ^ n • ξ n + k.E ^ N • y := by
   -- The frame theorem writes `p ^ (4 * δ) • x` as `∑ a, r a • b a` with `r a` in `S` and `b a`
   -- constants modulo `E ^ A`. Expand each `r a` in powers of `E` and collect the terms.
-  obtain ⟨h_points, h_letter⟩ := mem_stdOrdersPart_iff.1 hx
+  obtain ⟨h_points, h_letter⟩ := mem_valueFieldPoints_and_letterPart_of_mem_stdOrdersPart hx
   have ⟨_, (he : k.e = 1), _⟩ := hk
   let almostFixed : Set L.Ambient :=
     {y ∈ L.valueFieldPoints (L.frobKisinAinf l) |
@@ -254,7 +256,7 @@ lemma JumpLattice.exists_taylor_expansion_of_mem_stdOrdersPart (hl : 0 < l)
     obtain ⟨hv_points, hv_forms⟩ := (v a).property
     exact letterProj_mem_constantsModE hl i hv_points hv_forms
   have h_comb : p ^ (4 * δ) • x = ∑ a : Fin m, r a • b a := by
-    simpa [b, mem_letterPart_iff_letterProj.1 h_letter] using congrArg (L.letterProj i) h_sum.symm
+    simpa [mem_letterPart_iff_letterProj.1 h_letter] using congrArg (L.letterProj i) h_sum.symm
   have h_expand : ∀ a : Fin m, ∃ w : ℕ → WittFq k.f, ∀ N : ℕ, ∃ t : k.S,
       r a = ∑ n ∈ range N, k.E ^ n * (w n : k.S) + k.E ^ N * t :=
     fun a ↦ exists_expansion_pow_E hk (r a)

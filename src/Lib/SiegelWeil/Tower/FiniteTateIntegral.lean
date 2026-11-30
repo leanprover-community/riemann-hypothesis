@@ -1,6 +1,15 @@
-import Lib.ClassField.Avatar.HeckeBaseChange
+module
+
+import Mathlib.Dynamics.Ergodic.Action.Regular
+import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+import Mathlib.Order.Interval.Finset.Box
+import TauCeti.Topology.Algebra.Group.Units
+public import Lib.ClassField.Avatar.HeckeBaseChange
+public import Lib.SiegelWeil.Tower.RealConeIntegral
+public import Lib.SiegelWeil.Tower.PrincipalIdeles
 import Lib.ClassField.HeckeCharacter.TameModulus
-import Lib.SiegelWeil.Tower.RealConeIntegral
+import Lib.ClassField.HeckeL.ContinuationAtOne
+import Lib.Weil.DualPair.ThetaIntegrals
 
 /-!
 # Products of `L`-values and Tate's integral at the finite places
@@ -33,6 +42,8 @@ Notions from other files:
 Known; see `Lib.SiegelWeil.Tower.LargeSideConstantTerm` for sources.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.Exchange
@@ -63,6 +74,7 @@ its analytic continuation. -/
 def lSharp (z : ℝ) : ℝ := ‖𝔠.character.L 𝔠.ramifiedPlaces z‖ * ∏ w : 𝔠.ramifiedPlaces,
   (w.val.q : ℝ) ^ (z - 1 / 2)
 
+/-- The weight of a split tame character `SplitTameChar E` is strictly nonzero. -/
 theorem SplitTameChar.weight_ne_zero (𝔠 : SplitTameChar E μ) : μ ≠ 0 := fun h ↦
   (𝔠.weight_pos (Classical.arbitrary _)).ne' (congrFun h _)
 
@@ -71,6 +83,7 @@ of the character is not zero. -/
 theorem SplitTameChar.L_ne_zero {z : ℝ} (hz : 1 ≤ z) : 𝔠.character.L 𝔠.ramifiedPlaces z ≠ 0 :=
   𝔠.hasWeight.L_ne_zero 𝔠.ramifiedPlaces.finite_toSet 𝔠.weight_ne_zero hz
 
+/-- Positivity of the L-factor `lSharp 𝔠 z` at real arguments `1 ≤ z`. -/
 theorem lSharp_pos {z : ℝ} (hz : 1 ≤ z) : 0 < lSharp 𝔠 z :=
   mul_pos (norm_pos_iff.2 (𝔠.L_ne_zero hz))
     (Finset.prod_pos fun w _ ↦ rpow_pos_of_pos (by simp [FinPlace.q_bounds]) _)
@@ -89,18 +102,22 @@ theorem lValueProd_succ (z : ℕ) :
     h_power, h_norm, Finset.prod_Icc_succ_top (by simp), Nat.cast_succ]
   ring
 
+/-- For the character and ramified places of `𝔠`, the product `L_*(e)` of `L`-values is positive. -/
 theorem lValueProd_pos (e : ℕ) : 0 < lValueProd 𝔠.ramifiedPlaces 𝔠.character e := by
   induction e with
   | zero => simp [lValueProd]
   | succ e ih => simp [lValueProd_succ, ih, pow_pos (lSharp_pos 𝔠 (z := e + 1) (by simp))]
 
+/-- The integer-evaluated product `lValueProdInt` is strictly positive for `e : ℤ`. -/
 theorem lValueProdInt_pos (e : ℤ) : 0 < lValueProdInt 𝔠 e :=
   div_pos (lValueProd_pos 𝔠 _) (lValueProd_pos 𝔠 _)
 
+/-- On a natural number `z`, `lValueProdInt 𝔠` is the product `L_*(z)` of `L`-values. -/
 theorem lValueProdInt_natCast (z : ℕ) : lValueProdInt 𝔠 z = lValueProd 𝔠.ramifiedPlaces 𝔠.character
   z := by
   simp [lValueProdInt, lValueProd]
 
+/-- At `-z` for a natural number `z`, `lValueProdInt 𝔠` is the inverse of the product `L_*(z)`. -/
 theorem lValueProdInt_neg_natCast (z : ℕ) :
     lValueProdInt 𝔠 (-z) = (lValueProd 𝔠.ramifiedPlaces 𝔠.character z)⁻¹ := by
   simp [lValueProdInt, lValueProd]
@@ -136,6 +153,7 @@ def lineFinFactor (p : LocProd 𝔠.ramifiedPlaces) (a : 𝔸f E) : ℂ :=
       (evalPlaces 𝔠.ramifiedPlaces (star a) * p)
   else 0
 
+/-- The finite factor `lineFinFactor 𝔠 p` vanishes at the finite adele `0`. -/
 lemma lineFinFactor_zero (p : LocProd 𝔠.ramifiedPlaces) : lineFinFactor 𝔠 p 0 = 0 := by
   simp [lineFinFactor, invOnUnits, IsIntegralUnit]
 
@@ -154,7 +172,7 @@ lemma exists_lineFinFactor_uniformizer_eq : ∃ c : (𝔸f E)ˣ,
   -- Off `S̄` the components of `c` are `1`, so `c` does not change the integrality condition.
   have h_int : idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ * (a * c) ∈ Ô E ↔
       idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ * a ∈ Ô E := by
-    simp +contextual [idem_mul_mem_Ô, finAdele_mul_apply, hc_one]
+    simp +contextual [idem_mul_mem_Ô, hc_one]
   simp only [lineFinFactor, h_int, map_mul, star_mul', hc_eval, hc_star, mul_one]
 
 /-- On the support of the finite factor an adele is integral off `S ∪ S̄` and a unit at `S ∪ S̄`,
@@ -167,7 +185,7 @@ lemma valuation_of_lineFinFactor_ne_zero {a : 𝔸f E} (ha : lineFinFactor 𝔠 
     a ∈ Ô E ∧
       IsIntegralUnit (evalPlaces 𝔠.ramifiedPlaces a) ∧ IsIntegralUnit
         (evalPlaces 𝔠.ramifiedPlaces (star a)) := by
-    simp only [lineFinFactor, invOnUnits, mul_one] at ha
+    simp only [lineFinFactor, invOnUnits] at ha
     grind
   rw [isIntegralUnit_iff_v_eq_one] at h_unit h_unit_star
   refine ⟨idem_mul_mem_Ô.1 h_int, fun w hw ↦ hw.elim (fun hw ↦ h_unit ⟨w, hw⟩) fun hw ↦ ?_⟩
@@ -203,6 +221,8 @@ of `𝔠.character` times the `x`-th power of the module. -/
 def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
   lineFinFactor 𝔠 1 a * 𝔠.character.baseChange.finPart a * (finIdeleAbs a ^ x : ℝ)
 
+/-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
+whose components at all places are units. -/
 lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
     0 < ρ.real (idelesUnitOff (K := E) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
@@ -229,8 +249,8 @@ lemma integral_finTateIntegrand (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] {x
 nonzero weight is not trivial. -/
 lemma continuousOn_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Ici 1) := by
   have h_hecke : IsHeckeOfType 𝔠.character.baseChange.finPart (2 • μ) := 𝔠.hasWeight.isHeckeOfType
-  exact (h_hecke.exists_hasPrimeDensity (by simp [Finite.star])
-    (h_hecke.ne_one (smul_ne_zero two_ne_zero 𝔠.weight_ne_zero))).1
+  exact h_hecke.continuousOn_eulerProd (by simp [Finite.star])
+    (h_hecke.ne_one (smul_ne_zero two_ne_zero 𝔠.weight_ne_zero))
 
 /-! ### Unfolding over the idele classes -/
 
@@ -254,6 +274,7 @@ lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     exact congrArg ν.val h_div
   · rw [poissonVariable_true]
 
+/-- The module of the Poisson variable `ā⁻¹` of `a` is the inverse of the module of `a`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :
     ideleAbs (poissonVariable E false a) = (ideleAbs a)⁻¹ := by
   rw [poissonVariable_false, map_inv, ideleAbs_star]
@@ -263,25 +284,50 @@ variable (E) in
 def ideleParts : (𝔸 E)ˣ ≃ₜ* (InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ :=
   { MulEquiv.prodUnits, Homeomorph.prodUnits with }
 
+/-- An idele is the product of its archimedean part, included by `realIdele`, and its finite
+part, included by `finIdeleIncl`. -/
 lemma realIdele_mul_finIdeleIncl_ideleParts (a : (𝔸 E)ˣ) :
     realIdele (ideleParts E a).1 * finIdeleIncl (ideleParts E a).2 = a :=
   Units.ext (Prod.fst_mul_snd _)
 
+/-- An involutive continuous multiplicative automorphism preserves regular Haar measure:
+its positive scaling factor has square one. -/
+lemma _root_.New.measurePreserving_of_involutive_mulEquiv {G : Type*} [Group G]
+    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] (μ : Measure G) [IsHaarMeasure μ] [Regular μ]
+    (e : G ≃ₜ* G) (he : Function.Involutive e) : MeasurePreserving e μ μ := by
+  have h_square : e.trans e = .refl G := ContinuousMulEquiv.ext he
+  have h_factor : mulEquivHaarChar e ^ 2 = 1 := by
+    rw [pow_two, ← mulEquivHaarChar_trans, h_square, mulEquivHaarChar_refl]
+  have h_one : mulEquivHaarChar e = 1 :=
+    (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
+      h_factor
+  exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map μ e⟩
+
 variable (E) in
-/-- Haar measure on the ideles, read in the variable `a` or `ā⁻¹` of either side of Poisson's
-formula and split by `ideleParts` into the archimedean and the finite part, is the product of the
-Haar measure `haar` on the archimedean ideles and a Haar measure `ρ` on the finite ideles. -/
-lemma exists_haar_ideleParts (β : Bool) : ∃ ρ : Measure (𝔸f E)ˣ, IsHaarMeasure ρ ∧
-    MeasurePreserving ((poissonVariable E β).trans (ideleParts E)) haar (haar.prod ρ) := by
-  -- The image of Haar measure is a positive multiple of the product of two Haar measures.
-  let e : (𝔸 E)ˣ ≃ₜ* (InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ := (poissonVariable E β).trans (ideleParts E)
+/-- The Poisson change of variable preserves Haar measure because it is an involution. -/
+lemma measurePreserving_poissonVariable (β : Bool) :
+    MeasurePreserving (poissonVariable E β) haar haar := by
+  refine New.measurePreserving_of_involutive_mulEquiv haar (poissonVariable E β) ?_
+  intro a
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ← star_inv]
+
+variable (E) in
+/-- In either Poisson variable, splitting the ideles carries Haar measure to the product of
+archimedean Haar measure and the same Haar measure on the finite ideles. -/
+lemma exists_haar_ideleParts : ∃ ρ : Measure (𝔸f E)ˣ, IsHaarMeasure ρ ∧
+    ∀ β : Bool,
+      MeasurePreserving ((poissonVariable E β).trans (ideleParts E)) haar (haar.prod ρ) := by
   let m : Measure ((InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ) := haar.prod haar
   have : IsHaarMeasure m := prod.instIsHaarMeasure haar haar
-  let c : NNReal := haarScalarFactor (haar.map e) m
-  have h_map : haar.map e = haar.prod (c • haar) :=
-    (isMulLeftInvariant_eq_smul (haar.map e) m).trans (prod_smul_right c).symm
-  exact ⟨c • haar, .nnreal_smul haar (haarScalarFactor_pos_of_isHaarMeasure (haar.map e) m).ne',
-    by fun_prop, h_map⟩
+  let c : NNReal := haarScalarFactor (haar.map (ideleParts E)) m
+  have h_map : haar.map (ideleParts E) = haar.prod (c • haar) :=
+    (isMulLeftInvariant_eq_smul (haar.map (ideleParts E)) m).trans (prod_smul_right c).symm
+  have h_parts : MeasurePreserving (ideleParts E) haar (haar.prod (c • haar)) :=
+    ⟨by fun_prop, h_map⟩
+  exact ⟨c • haar, .nnreal_smul haar
+    (haarScalarFactor_pos_of_isHaarMeasure (haar.map (ideleParts E)) m).ne',
+    fun β ↦ h_parts.comp (measurePreserving_poissonVariable E β)⟩
 
 /-- The principal idele of a unit of `E`. -/
 abbrev principalAdeleUnit (ξ : Eˣ) : (𝔸 E)ˣ := ξ.map (toAdele (E := E)).toMonoidHom

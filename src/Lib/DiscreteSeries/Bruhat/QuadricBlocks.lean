@@ -1,6 +1,11 @@
-import Mathlib.Probability.Kernel.Composition.MeasureCompProd
-import Lib.DiscreteSeries.Bruhat.FloorGroups
-import Lib.General.Measure.QuadricDisintegration
+module
+
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+import Mathlib.Probability.Kernel.Deterministic
+import TauCeti.Probability.Kernel.Randomization
+public import Lib.General.Measure.QuadricDisintegration
+public import Lib.DiscreteSeries.Bruhat.FloorGroups -- shake: keep (`open FloorGroups`)
+import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
 # Solving the equation of a quadric in a block of coordinates
@@ -35,6 +40,8 @@ Notions from other files:
 Elementary: Tonelli's theorem and the invariance of Haar measure.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace New.Floors
@@ -67,10 +74,8 @@ lemma exists_equiv_comp_inr_eq {α κ : Type} [Finite κ] {j : α → κ} (hj : 
 lemma exists_kernel_eq_map {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     [MeasurableSpace Z] (ζ : Measure Z) [SFinite ζ] {K : X × Z → Y} (hK : Measurable K) :
     ∃ l : Kernel X Y, IsSFiniteKernel l ∧ ∀ x : X, l x = ζ.map fun z : Z ↦ K (x, z) := by
-  refine ⟨(Kernel.id ×ₖ Kernel.const X ζ).map K, inferInstance, fun x ↦ ?_⟩
-  rw [Kernel.map_apply _ hK, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply, dirac_prod,
-    Measure.map_map hK measurable_prodMk_left]
-  rfl
+  exact ⟨(Kernel.id ×ₖ Kernel.const X ζ).map K, inferInstance,
+    Kernel.map_id_prod_const_apply ζ K hK⟩
 
 /-- Joining two vectors along a bijection of indices preserves the volume. -/
 lemma measurePreserving_sumElim_comp_symm {η : Type} [Fintype η] (e : η ⊕ B ≃ κ) :
@@ -182,8 +187,8 @@ lemma submatrix_eq_fromBlocks_one_of_orthonormal [DecidableEq B] [DecidableEq κ
 /-- Let T be block diagonal along e, with blocks T₂ and 1. In the flat chart of the quadric of index
 β of a hyperbolic plane plus T, the part z in the second block is free, and the rest is the flat
 chart of the quadric of index β − (index of h(z, z)) of the plane plus T₂. -/
-lemma flatChart_sumElim_comp_symm [DecidableEq B] [DecidableEq κ] {κ₂ : Type} [Fintype κ₂]
-    [DecidableEq κ₂] {T : Matrix κ κ A} {T₂ : Matrix κ₂ κ₂ A} {e : κ₂ ⊕ B ≃ κ}
+lemma flatChart_sumElim_comp_symm [DecidableEq B] {κ₂ : Type} [Fintype κ₂]
+    {T : Matrix κ κ A} {T₂ : Matrix κ₂ κ₂ A} {e : κ₂ ⊕ B ≃ κ}
     (h_split : T.submatrix e e = fromBlocks T₂ 0 0 1) (β : skewAdjoint A) (t : A) (w : κ₂ → A)
     (z : B → A) (a : skewAdjoint A) :
     flatChart T β ((t, (w ⊕ᵥ z) ∘ e.symm), a) =

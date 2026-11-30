@@ -1,8 +1,14 @@
+module
+
+import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.NumberField.Countable
+public import Lib.Shimura.ThetaModuli.FamilyFromPoints
+public import Lib.Shimura.IntegralModel.UniversalFamily
+import Lib.General.Geometry.SerreTheorem
 import Lib.General.Geometry.SmoothnessCriterion
 import Lib.Shimura.Deformation.TangentBound
 import Lib.Shimura.GoodReduction.MultiplicativeNorm
 import Lib.Shimura.IntegralModel.BallImmersion
-import Lib.Shimura.ThetaModuli.FamilyFromPoints
 
 /-!
 # Existence of the universal theta family over a smooth projective base
@@ -44,6 +50,8 @@ locus cut out by quartic relations; the family on it comes from
 varieties II, Invent. Math. 3 (1967) 75-135; theta groups in part I, Invent. Math. 1 (1966) 287-354.
 -/
 
+@[expose] public section
+
 open CategoryTheory AlgebraicGeometry Limits NumberField IsLocalRing RingHom New ThetaObject Obj
   LineBundle ThetaTori Over ProjSpace FaithfulSMul Ideal IsPrime PeriodMap And
 
@@ -68,7 +76,7 @@ lemma isUnit_star_sub_and_card_of_isGoodOver {E : Type} [Field E] [CMBase E] {D 
   -- As `#T ∉ w`, the factor `β̄ - β` is in `m`; adding `β - b` puts `β̄ - b` in `w`, against
   -- coprimality.
   have h_diff : algebraMap (𝓞 E) R (star D.β - D.β) ∈ m :=
-    (hm.isPrime.mem_or_mem h_mem).resolve_right (by simpa using hT)
+    (hm.isPrime.mem_or_mem h_mem).resolve_right (hT)
   have h_conj : star D.β - b ∈ m.comap (algebraMap (𝓞 E) R) := by
     simpa using add_mem h_diff hβ
   exact notMem_of_isCoprime_of_mem h_coprime hβ h_conj
@@ -369,10 +377,10 @@ lemma holomorphicAt_complexPoint {F : AnalyticFamily D} ⦃b : BallBase D.Index�
     ∏ ω : D.levelTorsion, (u b' • FamilyParameter.levelCoords (F, b') ω) (k ω)
   have h_analytic (k : D.levelTorsion → D.dualTorsion) : AnalyticAt ℂ (fun b' ↦ coords b' k) b :=
     Finset.analyticAt_fun_prod _ fun ω _ ↦
-      (hu ..).comp₂ analyticAt_id (F.analyticAt _ hb (toRealVectors (ratLift F.frame ω.1)))
+      (hu ..).comp₂ analyticAt_id (F.analyticAt _ hb (toRealVectors (ratLift F.frame ω.val)))
   refine .of_isHomogeneousCoords C.isProjEmbedding_pi_coordBundle h_analytic
     (hu_ne.mono fun b' h_unit ↦ ?_) fun _ ↦ Over.w _
-  exact .pi (w := (·)) fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
+  exact .pi fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
 
 /-- Let `m a` be a model of the fibre of `X` at the parameter `a` on the theta torus at `a`, whose
 theta functions `(m a).θ` are those of the torus (`hθ`). Then for a point `b` of the domain of an
@@ -450,12 +458,12 @@ lemma exists_finite_isDenseFamily (hR_good : IsGoodOver D R) :
     D.level_ne_zero
   choose b hb h_generic using fun i : ι ↦ exists_generic_member C.scheme.hom (f i).domain.isOpen
     (f i).isConnected C.holomorphicAt_complexPoint
-  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩, fun p ↦ ?_⟩
-  refine C.isSeparatingFamily.right.induction_on p isClosed_closure fun x ↦ ?_
+  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩,
+    C.isSeparatingFamily.right.of_specializes fun x ↦ ?_⟩
   obtain ⟨i, a, ha, z, h_iso⟩ := h_rep (x.fst.ballPoint 0 (x.snd, 0))
   have h_pt : C.point x = C.point (f i, a.1) :=
     C.point_eq_of_isLevelIso M hR_good (z := z) ⟨h_iso.mem_level, h_iso.reflection_eq, nofun⟩
-  simpa [h_pt] using closure_mono (by simp) (h_generic i _ ha.1).mem_closure
+  exact ⟨i, h_pt.symm ▸ h_generic i _ ha.1⟩
 
 /-- Let `X` have the theta tori as fibres and `a` be a generic parameter. Let `α` be an arc whose
 generic point is the complex point at `a` and whose closed point lies over a prime good for `D`.
@@ -506,29 +514,23 @@ theorem nonempty_universalFamily {M : Submonoid (𝓞 E)} [IsLocalization M R]
   -- The base is the closure `C` of the theta coordinates of the level points at all parameters.
   -- Finitely many generic points are dense in it, so it carries a family `X`. It is smooth near
   -- each of the arcs `α z`, and these neighbourhoods cover it.
-  have h_finite : Finite D.levelTorsion := finite_torsionBy ⟨_, by simp [D.level_ne_zero]⟩
-  have h_fintype := Fintype.ofFinite D.levelTorsion
-  have h_dedekind : IsDedekindDomain R := IsLocalization.isDedekindDomain (𝓞 E) hM_le R
+  have : Finite D.levelTorsion := finite_torsionBy ⟨_, by simp [D.level_ne_zero]⟩
+  let := Fintype.ofFinite D.levelTorsion
+  have := IsLocalization.isDedekindDomain (𝓞 E) hM_le R
   obtain ⟨C⟩ : Nonempty (ThetaClosure (D := D) R id) := inferInstance
   obtain ⟨ι, hι, a, h_generic, h_dense⟩ := C.exists_finite_isDenseFamily M hR_good
   obtain ⟨X, hX⟩ := C.exists_hasThetaFibres M hR_good h_dense
   choose i v α hα h_spec h_good using C.exists_arc_isGoodAt hR_good h_dense
-  choose U hU hU_smooth using fun z : C.scheme.left ↦
+  choose U hU hU_smooth using fun z ↦
     C.exists_smooth_near_arc hX (h_generic (i z)) (hα z) (h_good z)
-  have h_cover : ⨆ z, U z = ⊤ :=
-    top_unique fun z _ ↦ le_iSup U z ((h_spec z).mem_open (U z).isOpen (hU z ⟨⟩))
-  have h_smooth : SmoothOfRelativeDimension (Fintype.card D.Index - 1) C.scheme.hom :=
-    HasRingHomProperty.instIsZariskiLocalAtSource.of_iSup_eq_top U h_cover hU_smooth
   choose m hθ using hX
-  exact ⟨{ isDedekindDomain := h_dedekind
-           base := C.scheme
-           family := X
-           hasProjEmbedding := C.hasProjEmbedding
-           smooth := h_smooth
-           obj := C.point
-           model := m
-           holomorphic := C.holomorphicAt_uniformisation m hθ
-           dense := C.isSeparatingFamily.right }⟩
+  exact ⟨{
+    isDedekindDomain := inferInstance, base := C.scheme, family := X
+    hasProjEmbedding := C.hasProjEmbedding, obj := C.point, model := m
+    holomorphic := C.holomorphicAt_uniformisation m hθ, dense := C.isSeparatingFamily.right
+    smooth := HasRingHomProperty.instIsZariskiLocalAtSource.of_iSup_eq_top U
+      (top_unique fun z _ ↦ le_iSup U z ((h_spec z).mem_open (U z).isOpen (hU z ⟨⟩)))
+      hU_smooth }⟩
 
 end New.Variety.ThetaNull
 

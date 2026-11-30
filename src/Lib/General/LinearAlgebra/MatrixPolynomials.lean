@@ -1,7 +1,20 @@
-import Lib.GaloisRep.BaseChange.Defs
+module
+
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.RingTheory.MvPolynomial.Basic
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
+import TauCeti.LinearAlgebra.Matrix.Polynomial
+import Lib.General.Groups.CongruenceSubgroups
 
 /-!
-# Minors, polynomials of matrices and twisted norms
+# Minors and polynomials of matrices
 
 This file contains general lemmas on matrices over commutative rings, and three definitions used
 elsewhere: a minor of a matrix of variables, a non-degeneracy condition on a trace form and a
@@ -22,10 +35,9 @@ freeness condition on a family of integers.
   coprime to the characteristic polynomial of `Y`.
 * `New.exists_gl_map_eq_of_fixed`: an invertible matrix fixed by `σ` lifts along any injective
   ring map whose image contains the fixed points of `σ`.
-
-Notions from other files:
-* `New.twistedNorm τ p δ`: the product `δ · τ(δ) ⋯ τ^(p-1)(δ)` in a monoid `M`, for `τ : M → M`.
 -/
+
+@[expose] public section
 
 /-! ## A nonvanishing minor of the matrix of variables -/
 
@@ -96,7 +108,7 @@ lemma New.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X �
 end TraceFormDefs
 
 /-!
-## Polynomials evaluated at matrices, fixed matrices and twisted norms
+## Polynomials evaluated at matrices and fixed matrices
 
 `New.star_aeval`, `New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible
 with star, with ring maps and with intertwining matrices.
@@ -122,33 +134,13 @@ lemma star_aeval {A : Type*} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [S
 /-- Applying the ring map `ψ` to the entries of `z(Y)` gives the value at the matrix `Y.map ψ` of
 the polynomial `z.map ψ`. -/
 lemma map_aeval_matrix (ψ : R →+* S) (Y : Matrix n n R) (z : R[X]) :
-    (aeval Y z).map ψ = aeval (Y.map ψ) (z.map ψ) := by
-  induction z using recOnHorner with
-  | M0 => simp
-  | MC p a _ _ ih => simp [algebraMap_eq_diagonal, Matrix.map_add, ih]
-  | MX p _ ih => simp [ih]
-
-/-- The twisted norm `z · σ(z) ⋯ σ^(p-1)(z)` of a polynomial `z`, with `σ` acting on coefficients,
-is the product of the polynomials `z.map (σ ^ i)` for `i < p`. -/
-lemma twistedNorm_map_eq_prod {σ : R →+* R} (p : ℕ) (z : R[X]) :
-    twistedNorm (Polynomial.map σ) p z = ∏ i ∈ range p, z.map (σ ^ i) := by
-  induction p generalizing z with
-  | zero => simp [twistedNorm]
-  | succ p ih =>
-    have h_succ (i : ℕ) : z.map (σ ^ (i + 1)) = (z.map σ).map (σ ^ i) := by
-      rw [pow_succ, RingHom.mul_def, Polynomial.map_map]
-    calc twistedNorm (Polynomial.map σ) (p + 1) z
-        = z * twistedNorm (Polynomial.map σ) p (z.map σ) := by simp [twistedNorm]
-      _ = ∏ i ∈ range (p + 1), z.map (σ ^ i) := by
-        simp [ih, h_succ, prod_range_succ', RingHom.one_def, mul_comm]
+    (aeval Y z).map ψ = aeval (Y.map ψ) (z.map ψ) :=
+  (aeval_map Y ψ z).symm
 
 /-- If `c` intertwines the square matrices `x` and `y`, then it intertwines `q(x)` and `q(y)`. -/
 lemma aeval_semiconj [DecidableEq m] {y : Matrix m m R} (h_semiconj : c * x = y * c) (q : R[X]) :
-    c * aeval x q = aeval y q * c := by
-  induction q using recOnHorner with
-  | M0 => simp
-  | MC p a _ _ ih => simp [algebraMap_eq_smul_one, Matrix.mul_add, Matrix.add_mul, ih]
-  | MX p _ ih => simp [← Matrix.mul_assoc c, ih, Matrix.mul_assoc, h_semiconj]
+    c * aeval x q = aeval y q * c :=
+  (aeval_mul_eq_mul_aeval h_semiconj.symm q).symm
 
 /-- For a normal matrix `x`, the conjugate transpose of `w(x)` commutes with `z(x)`. -/
 lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal x] {w z : R[X]} :
@@ -158,6 +150,12 @@ lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal 
   have h_conj : Commute (aeval x w)ᴴ x := h_star.symm.star_left
   exact aeval_semiconj h_conj.eq z
 
+/-- Polynomials congruent modulo the characteristic polynomial of `Y` agree at `Y`. -/
+lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
+    aeval Y p = aeval Y q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
+
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
 lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
@@ -166,7 +164,7 @@ lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).c
   have h_poly : (C X - X : R[X][X]) ∣ C q - q.map C := by
     simpa [eval_map] using ((q.map C).map C).sub_dvd_eval_sub (C X) X
   have h_mat : charmatrix Y ∣ scalar n q - (aeval Y q).map C := by
-    simpa [charmatrix, map_aeval_matrix, algebraMap_eq_diagonal, Pi.algebraMap_def] using
+    simpa [charmatrix, algebraMap_eq_diagonal, Pi.algebraMap_def] using
       aeval_dvd (Y.map C) h_poly
   have h_det : det (scalar n q - (aeval Y q).map C) = (aeval Y q).charpoly.comp q := by
     rw [← eval_charpoly, charpoly_map, eval_map, Polynomial.comp]
@@ -175,21 +173,10 @@ lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).c
 /-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
 characteristic polynomial of `Y`. -/
 lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z := by
-  refine ⟨fun h_unit ↦ ?_, fun ⟨a, b, hab⟩ ↦ .of_mul_eq_one_right (aeval Y b) ?_⟩
-  · -- `charpoly Y` divides `q ∘ z` for `q = charpoly (z(Y))`, and `q ∘ z` is congruent modulo `z`
-    -- to the unit `q(0) = ± det z(Y)`.
-    set q : R[X] := (aeval Y z).charpoly
-    have h_coeff : IsUnit (q.coeff 0) := by
-      rw [isUnit_iff_isUnit_det, det_eq_sign_charpoly_coeff] at h_unit
-      exact isUnit_of_mul_isUnit_right h_unit
-    have h_comp : q.comp z = C (q.coeff 0) + z * q.divX.comp z := by
-      conv_lhs => rw [← q.divX_mul_X_add]
-      simp [add_comm, mul_comm]
-    refine .of_isCoprime_of_dvd_left ?_ (charpoly_dvd_charpoly_aeval_comp z)
-    rw [h_comp, IsCoprime.add_mul_left_left_iff]
-    exact isCoprime_one_left.of_isCoprime_of_dvd_left (h_coeff.map C).dvd
-  · -- Evaluate the Bézout relation at `Y` and use the Cayley-Hamilton theorem.
-    simpa [aeval_self_charpoly] using congrArg (aeval Y) hab
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact iff_of_true (isUnit_of_subsingleton _) ⟨0, 0, Subsingleton.elim _ _⟩
+  · rw [isUnit_iff_isUnit_det, det_aeval_eq_resultant Y z le_rfl,
+      ← charpoly_natDegree_eq_dim Y, isUnit_resultant_iff_isCoprime Y.charpoly_monic]
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves
@@ -201,25 +188,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  obtain ⟨N, hN⟩ := h_lift hg
-  obtain ⟨M, hM⟩ := h_lift (u := g⁻¹) (by rw [map_inv, hg])
-  have h_inv : N * M = 1 := map_injective hψ_inj (by simp [hN, hM])
-  exact ⟨.mkOfMulEqOne N M h_inv, Units.ext hN⟩
-
-/-- Let `δ = diagGL d` be the invertible diagonal matrix with unit entries `d i`. Its twisted norm
-`δ · σ(δ) ⋯ σ^(p-1)(δ)`, with `σ` acting on entries, is diagonal with entries
-`∏ l ∈ range p, (σ ^ l) (d i)`. -/
-@[simp]
-lemma twistedNorm_diagGL {σ : R →+* R} (d : n → Rˣ) (p : ℕ) :
-    ((twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) : GL n R) : Matrix n n R) =
-      diagonal fun i : n ↦ ∏ l ∈ range p, (σ ^ l) (d i : R) := by
-  induction p with
-  | zero => simp [twistedNorm]
-  | succ p ih =>
-    have h_prod (a : R) : ∏ l ∈ range (p + 1), (σ ^ l) a = a * σ (∏ l ∈ range p, (σ ^ l) a) := by
-      simp [prod_range_succ', Function.iterate_succ_apply', mul_comm]
-    rw [twistedNorm_succ', Units.val_mul, GeneralLinearGroup.val_map_apply, ih, coe_diagGL,
-      diagonal_map (map_zero σ), diagonal_mul_diagonal]
-    simp only [h_prod]
+  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  · exact h_lift hg
+  · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 
 end New

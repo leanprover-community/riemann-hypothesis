@@ -1,4 +1,15 @@
-import Lib.General.LinearAlgebra.IntegralLattices
+module
+
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Topology.Instances.Matrix
+public import Lib.General.LinearAlgebra.IntegralLattices
 
 /-!
 # Pushforward of Haar measures, the modulus of GL_n and the generalised index
@@ -33,6 +44,8 @@ Notions from other files:
   `New.IsValuationPair`, with further properties that are not used here.
 -/
 
+@[expose] public section
+
 /-!
 ## Units along non-unital ring maps and invertible matrices from spanning sets
 
@@ -63,7 +76,8 @@ lemma New.exists_GL_col_mem_of_span {K n : Type*} [Field K] [Fintype n] [Decidab
   let b : Basis n K (n → K) :=
     (ofSpan h_span).reindex (indexEquiv (ofSpan h_span) (Pi.basisFun K n))
   have h_unit : IsUnit (Matrix.of b)ᵀ := linearIndependent_col_iff_isUnit.1 b.linearIndependent
-  exact ⟨h_unit.unit, fun i ↦ ofSpan_subset h_span (by simp [b])⟩
+  exact ⟨h_unit.unit, fun i ↦ ofSpan_subset h_span
+    (by simp [b, Function.swap_def])⟩
 
 end NonUnitalUnits
 
@@ -154,7 +168,6 @@ lemma measure_smul_map_restrict_eq_smul_inv (μ : Measure Z) [SFinite μ] [μ.Is
 `G`, `π : Z →* G` measurable, `O` a measurable set with `New.HasStableLifts π O`, and `K`
 measurable in `G`. Then `μ (π ⁻¹' K ∩ O)` times `η.inv`, the image of `η` under inversion, is left
 invariant. -/
-@[to_additive isAddLeftInvariant_measure_smul_neg]
 lemma isMulLeftInvariant_measure_smul_inv (μ : Measure Z) [SFinite μ] [μ.IsMulLeftInvariant]
     [μ.IsMulRightInvariant] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant] {π : Z →* G}
     (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O) (h_lift : HasStableLifts π O)
@@ -163,21 +176,6 @@ lemma isMulLeftInvariant_measure_smul_inv (μ : Measure Z) [SFinite μ] [μ.IsMu
   rw [← measure_smul_map_restrict_eq_smul_inv μ η hπ hO h_lift hK]
   have := isMulLeftInvariant_map_restrict μ hπ hO h_lift
   infer_instance
-
-/-- Let `μ` be an s-finite bi-invariant measure on `Z`, `η` an s-finite left invariant measure on
-`G`, `π : Z →* G` measurable, `K` measurable in `G`, and `O` a measurable set such that every
-element of `G` has a preimage under `π` whose translations preserve `O` (`New.HasStableLifts`).
-Then `η K` times the pushforward of `μ.restrict O` equals `μ (π ⁻¹' K ∩ O)` times `η.inv`, the
-image of `η` under inversion, and this measure is left invariant. -/
-@[to_additive]
-lemma map_restrict_haar_eq (μ : Measure Z) [SFinite μ] [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant] {π : Z →* G}
-    (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O) (h_lift : HasStableLifts π O)
-    {K : Set G} (hK : MeasurableSet K) :
-    η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv ∧
-      (μ (π ⁻¹' K ∩ O) • η.inv).IsMulLeftInvariant :=
-  ⟨measure_smul_map_restrict_eq_smul_inv μ η hπ hO h_lift hK,
-    isMulLeftInvariant_measure_smul_inv μ η hπ hO h_lift hK⟩
 
 end Invariant
 
@@ -230,33 +228,18 @@ lemma map_addHaar_eq_smul_of_semiconj (μ : Measure B) [μ.IsAddHaarMeasure] {ν
     _ = c • (μ.map e).map e.symm := by simp (disch := fun_prop) only [h_map, Measure.map_smul]
     _ = c • μ := by simp (disch := fun_prop) [Measure.map_map, comp_def]
 
-/-- The action of `a : G` pushes a Haar measure `ν` on `A` forward to `ν` divided by
-`distribHaarChar A a`, the factor by which `a` scales Haar measure. -/
-lemma map_const_smul_eq_inv_distribHaarChar_smul {ν : Measure A} [ν.IsAddHaarMeasure] (a : G) :
-    ν.map (fun x : A ↦ a • x) = (distribHaarChar A a)⁻¹ • ν := by
-  ext S hS
-  rw [map_apply (measurable_const_smul a) hS, preimage_smul, ← distribHaarChar_mul]
-  simp
-
-/-- `map_const_smul_eq_inv_distribHaarChar_smul` with the scalar written as `ENNReal.ofReal` of a
-real number: `a : G` pushes a Haar measure `ν` on `A` forward to `ν` divided by
-`distribHaarChar A a`, the factor by which `a` scales Haar measure. -/
+/-- `MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul` with the scalar written as
+`ENNReal.ofReal` of a real number: `a : G` pushes a Haar measure `ν` on `A` forward to `ν`
+divided by `distribHaarChar A a`, the factor by which `a` scales Haar measure. -/
 lemma map_smul_eq_inv_distribHaarChar_smul {ν : Measure A} [ν.IsAddHaarMeasure] (a : G) :
     ν.map (fun x : A ↦ a • x) = ENNReal.ofReal (distribHaarChar A a : ℝ)⁻¹ • ν := by
-  rw [map_const_smul_eq_inv_distribHaarChar_smul, ← NNReal.coe_inv, ofReal_coe_nnreal,
-    ENNReal.smul_def]
+  rw [MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul, ← NNReal.coe_inv,
+    ofReal_coe_nnreal, ENNReal.smul_def]
 
 end ScalingFactor
 
 variable {n R : Type _} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R]
   [IsTopologicalRing R] [LocallyCompactSpace R]
-
-/-- The action of invertible matrices on vectors is jointly continuous. -/
-instance : ContinuousSMul (GL n R) (n → R) where
-  continuous_smul := by
-    -- unfold the action to multiplication of a matrix by a vector
-    unfold_projs
-    fun_prop
 
 /-- Each invertible matrix acts continuously on vectors. -/
 instance : ContinuousConstSMul (GL n R) (n → R) := inferInstance
@@ -323,15 +306,14 @@ lemma genIndex_det_eq_one (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact
 lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
     (hO_compact : IsCompact (O : Set R)) {k : GL n R} (hk : k ∈ intGL n O) :
     distribHaarChar (n → R) k = 1 := by
-  -- `k` preserves the compact open subgroup `L` of vectors with entries in `O`, so both indices
-  -- in `inv_distribHaarChar_eq_relIndex_div` are `1`.
-  let L : AddSubgroup (n → R) := (intVectors O n).toAddSubgroup
-  have h_stab : k⁻¹ • L = L :=
-    AddSubgroup.ext fun v ↦ mem_inv_pointwise_smul_iff.trans (mulVec_mem_intVectors_iff hk)
-  have h_div : (distribHaarChar (n → R) k⁻¹ : ℝ)⁻¹ = (k⁻¹ • L).relIndex L / L.relIndex (k⁻¹ • L) :=
-    inv_distribHaarChar_eq_relIndex_div L (isOpen_intVectors hO_open)
-      (isCompact_pi_infinite fun _ ↦ hO_compact) k⁻¹
-  simpa [h_stab] using h_div
+  borelize R
+  -- `k` preserves the compact open lattice, so its finite positive Haar measure forces scale one.
+  refine distribHaarChar_eq_of_measure_smul_eq_mul
+    ((isOpen_intVectors hO_open).measure_ne_zero addHaar ⟨0, zero_mem (intVectors O n)⟩)
+    (isCompact_pi_infinite fun _ ↦ hO_compact).measure_ne_top ?_
+  have h_stab : k • (intVectors O n : Set (n → R)) = intVectors O n :=
+    Set.ext fun _ ↦ mem_smul_set_iff_inv_smul_mem.trans (mulVec_mem_intVectors_iff (inv_mem hk))
+  simp [h_stab]
 
 /-- The diagonal matrix `diagGL d` with unit entries `d i` scales Haar measure on `n → R` by the
 product of the factors by which the `d i` scale Haar measure on `R`. -/
@@ -342,7 +324,7 @@ lemma distribHaarChar_diagGL (d : n → Rˣ) :
   -- A diagonal matrix maps the box `B = C ^ n` to the product of the `d i • C`.
   let B : Set (n → R) := univ.pi fun _ : n ↦ (C : Set R)
   have h_box : diagGL d • B = univ.pi fun i : n ↦ d i • (C : Set R) :=
-    (image_congr' fun x ↦ funext (Matrix.mulVec_diagonal _ x)).trans (piMap_image_univ_pi _ _)
+    (image_congr' rfl fun x ↦ funext (Matrix.mulVec_diagonal _ x)).trans (piMap_image_univ_pi _ _)
   -- Compare measures, for the product of the Haar measures that give `C` measure `1`.
   let μ : Measure (n → R) := Measure.pi fun _ : n ↦ addHaarMeasure C
   have h_left : μ (diagGL d • B) = distribHaarChar (n → R) (diagGL d) := by
@@ -432,23 +414,16 @@ the generalised index `genIndex a` (the inverse of the factor by which `a` scale
 lemma genIndex_star [hR : IsAdelic R] (a : A) : genIndex (star a) = genIndex a := by
   obtain h_nonunit | ⟨a, rfl⟩ := em' (IsUnit a)
   · simp [genIndex.map_nonunit, h_nonunit]
-  obtain ⟨h_open, h_compact⟩ := hR.isOpen_isCompact
-  let L : AddSubgroup A := R.toAddSubgroup
-  -- conjugation maps `star b • R` to `b • R`, and in particular fixes `R`
+  let L := R.toAddSubgroup
   let σ : RingAut A := starRingAut
-  have h_map (b : Aˣ) : σ • star b • L = b • L := by
-    ext x
-    suffices (∃ r ∈ R, b * star r = x) ↔ ∃ r ∈ R, b * r = x by
-      simpa [L, σ, mem_smul_pointwise_iff_exists, Units.smul_def]
-    exact ⟨fun ⟨r, hr, h_eq⟩ ↦ ⟨star r, hR.star_mem hr, h_eq⟩,
-      fun ⟨r, hr, h_eq⟩ ↦ ⟨star r, hR.star_mem hr, by rwa [star_star]⟩⟩
-  have h_fix : σ • L = L := by simpa using h_map 1
-  -- on units `genIndex` is a quotient of two indices, which conjugation preserves
-  have h_num : (star a • L).relIndex L = (a • L).relIndex L := by
-    rw [← relIndex_pointwise_smul σ, h_map, h_fix]
-  have h_den : L.relIndex (star a • L) = L.relIndex (a • L) := by
-    rw [← relIndex_pointwise_smul σ, h_map, h_fix]
-  simp only [← coe_star, genIndex_eq_relIndex_div L h_open h_compact, h_num, h_den]
+  -- `σ` maps `star b • R` to `b • R` (and fixes `R`), preserving relative indices
+  have h_map (b : Aˣ) : σ • star b • L = b • L := AddSubgroup.ext fun x ↦ by
+    simpa [L, σ, mem_smul_pointwise_iff_exists, Units.smul_def] using
+      ⟨fun ⟨r, hr, h⟩ ↦ ⟨star r, hR.star_mem hr, h⟩,
+        fun ⟨r, hr, h⟩ ↦ ⟨star r, hR.star_mem hr, by rwa [star_star]⟩⟩
+  simp only [← coe_star, genIndex_eq_relIndex_div L hR.isOpen_isCompact.1 hR.isOpen_isCompact.2]
+  rw [← relIndex_pointwise_smul σ (star a • L), ← relIndex_pointwise_smul σ L, h_map,
+    show σ • L = L by simpa using h_map 1]
 
 /-! ### Indices of lattices -/
 

@@ -1,5 +1,20 @@
-import Lib.Adelic.AutomorphicForms.Basic
+module
+
+public import Mathlib.Topology.ContinuousMap.CompactlySupported
+import Mathlib.Dynamics.Ergodic.Action.Regular
+import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+import Mathlib.MeasureTheory.Integral.CompactlySupported
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.AutomorphicForms.Basic
+public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
+import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.QuotientMeasure.IwasawaUnfolding
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Rigidity.KernelFixes
 
 /-!
@@ -30,6 +45,8 @@ term, is a form.
   `e`; `New.Space.exists_form_eq_tsum` is the case of a sum over `V.Γ` of translates of one
   function. `New.levelSpace (V.formRep e) K` is the space of forms of type `e` fixed by the open
   subgroup `K` of the finite points.
+* `New.Space.exists_kernel_form_of_bump` constructs the level kernel from a compactly supported
+  bump that reproduces the real kernel. `New.Space.exists_kernel_form` gives the cusp-kernel case.
 
 Notions from other files:
 * `New.Space.IsAutomorphic`: continuous, left invariant under the rational points `V.Γ`, and right
@@ -49,6 +66,8 @@ projected to forms, from the theory of cusp forms. For sources see
 `Lib.Adelic.AutomorphicForms.Cuspidality`.
 -/
 
+@[expose] public section
+
 /-! ## Convolution over the real points; cusp kernels -/
 
 section RealConvolution
@@ -66,8 +85,10 @@ noncomputable def bumpProduct (α : NumberField.InfinitePlace E → DiscreteSeri
     C_c(GInf E s, ℂ) where
   toFun x := ∏ w : NumberField.InfinitePlace E, (α w).val.val (x w)⁻¹
   continuous_toFun := by fun_prop
-  hasCompactSupport' := HasCompactSupport.intro (isCompact_univ_pi fun w ↦ (α w).2.inv) (by
-    grind [prod_eq_zero_iff, image_eq_zero_of_notMem_tsupport, Set.mem_inv])
+  hasCompactSupport' := HasCompactSupport.intro (isCompact_univ_pi fun w ↦ (α w).property.inv)
+    (fun x hx ↦ by
+    obtain ⟨w, hw⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
+    exact prod_eq_zero (mem_univ w) (image_eq_zero_of_notMem_tsupport hw))
 
 /-- For `n` nonempty and `g` in G_∞, the product over the infinite places of the operator norms
 ‖g_w‖ is at least 1 and at least each of its factors. -/
@@ -129,8 +150,6 @@ theorem isIdempotentKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlac
       convolution_eq := by simp [typeKernel, mul_assoc, ← prod_mul_distrib, ← prod_div_distrib,
         ← integral_fintype_prod_volume_eq_prod, ← (h_loc _).convolution_eq] }
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- Let E be a CM field, n nonempty and s a family of signs. Suppose every l_w = 2λ_w is a
 Harish-Chandra parameter whose entries λ_i, λ_j of different signs s are at least 500|n|³ + B apart.
 Then `New.typeKernel` l s, the product over the infinite places of the discrete series kernels
@@ -147,7 +166,8 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
       ‖typeKernel l s x‖ * (∏ w, ‖(x w).val.val‖) ^ (B + 1) := by
     have h_loc : Integrable fun x : GInf E s ↦
         ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
-      .fintype_prod fun w ↦ (h w).integrable_dsKernel_mul_norm_pow (B + 1) le_rfl
+      -- `(… :)`: matching `∏ i, ?f i (x i)` against the statement would unfold the product
+      (Integrable.fintype_prod fun w ↦ (h w).integrable_dsKernel_mul_norm_pow (B + 1) le_rfl :)
     simpa [h_prod, prod_mul_distrib, prod_pow] using h_loc.norm
   have h_bump (w : NumberField.InfinitePlace E) : ∃ α : DiscreteSeries.Bumps s,
       ∀ g : USign s, ∫ x : USign s, α.val.val x⁻¹ * e w (x⁻¹ * g) = e w g :=
@@ -175,6 +195,7 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   rw [h_prod, norm_prod, ← prod_pow, ← prod_mul_distrib]
   exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun w _ ↦ h_place w (g w)
 
+/-- Evaluates `V.formRep α k y` at `g` as `y (g * (1, k))` by definition. -/
 @[simp]
 theorem Space.formRep_apply (k : Gf E n) (y : V.Form α) (g : G E s) :
     V.formRep α k y g = y (g * (1, k)) :=
@@ -199,10 +220,10 @@ lemma hasLevel_realConv (K : OpenSubgroup (Gf E n)) (h_level : HasLevel F K) :
 
 /-- The oscillation of an average is bounded by that of the kernel in L¹. Let α be integrable on
 G_∞, F bounded and measurable on G, u a real point, real points sitting in G as x ↦ (x, 1), and
-R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If C ≥ 0 and |F(gx)| ≤ C for all real x with
+R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for all real x with
 α(u⁻¹x) ≠ α(x), then |R(α)F(gu) − R(α)F(g)| ≤ ‖α(u⁻¹ ·) − α‖₁ C. -/
 lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α) (g : G E s)
-    (u : GInf E s) {C : ℝ} (_hC_nonneg : 0 ≤ C)
+    (u : GInf E s) {C : ℝ}
     (hC : ∀ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
     ‖realConv α F (g * (u, 1)) - realConv α F g‖ ≤
       (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * C := by
@@ -236,7 +257,7 @@ lemma tendsto_integral_norm_translate_sub (hα : Integrable α) :
   let T (u : GInf E s) : Lp ℂ 1 (volume : Measure (GInf E s)) := DomMulAct.mk u⁻¹ • hα.toL1
   have h_cont : Continuous T :=
     -- `continuous_smul` for the action on L¹, whose instance is not found by unification here
-    Lp.instContinuousSMulDomMulAct.1.comp
+    Lp.instContinuousSMulDomMulAct.continuous_smul.comp
       (f := fun u : GInf E s ↦ (DomMulAct.mk u⁻¹, hα.toL1)) (by fun_prop)
   have h_norm (u : GInf E s) : ‖T u - T 1‖ = ∫ x : GInf E s, ‖α (u⁻¹ * x) - α (1⁻¹ * x)‖ :=
     L1.norm_of_fun_eq_integral_norm ((hα.comp_mul_left u⁻¹).sub (hα.comp_mul_left 1⁻¹))
@@ -263,7 +284,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
       = ‖realConv α F (g * (u, 1)) - realConv α F g‖ := by
         rw [h_split, hasLevel_realConv K h_level a ha]
     _ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * ‖C‖ :=
-        norm_realConv_mul_sub_le hF hα g u (norm_nonneg C) fun x hx ↦
+        norm_realConv_mul_sub_le hF hα g u fun x hx ↦
           (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 
@@ -289,11 +310,9 @@ theorem realConv_realConv (hF : IsBoundedMeasurable F) (hα : Integrable α) {p 
   ext ⟨g, k⟩
   -- Fubini's theorem and a left translation of the inner variable by `x * a`.
   have h_meas : Measurable fun x : GInf E s ↦ ((g * x, k) : G E s) := by fun_prop
-  have h_conv : ∫ x, α x * ∫ y, p y * F (g * (x * a * y), k) =
-      ∫ y, (∫ x, α x * p ((x * a)⁻¹ * y)) * F (g * y, k) :=
-    integral_smul_integral_eq_integral_conv_smul (fun x : GInf E s ↦ x * a) hα hp
+  have h_conv := integral_smul_integral_eq_integral_conv_smul (fun x : GInf E s ↦ x * a) hα hp
       (hF.comp h_meas) (by fun_prop)
-  simpa [realConv, mul_assoc, Prod.mul_def] using h_conv
+  simpa [realConv, mul_assoc, Prod.mul_def, smul_eq_mul] using h_conv
 
 /-- For a cusp kernel e (an integrable idempotent kernel on G_∞ with decay, `IsCuspKernel`) there is
 a continuous compactly supported α on G_∞ with α ∗ e = e, and so R(α)R(e)F = R(e)F for every bounded
@@ -417,6 +436,8 @@ lemma integral_comp_mul_right (x : G E s) (h_rat : V.Γ.FixesLeft F)
     identDistrib_orbitMeasure_mul_right x fun γ ↦ h_rat γ γ.property
   exact ⟨h.integral_eq, h.integrable_iff⟩
 
+/-- Identifies the inner product `⟪y, y'⟫_ℂ` on `V.Form e` with the Petersson
+pairing `V.petersson y y'`. -/
 theorem inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y' := rfl
 
 /-- For automorphic functions `F`, `F'` and the Petersson product, right translation by `x⁻¹` is
@@ -439,6 +460,8 @@ theorem inner_formRep (k : Gf E n) (y y' : V.Form e) :
   simpa [-Prod.inv_mk] using
     y.prop.petersson_comp_mul_right (y'.prop.comp_mul_right k).toIsAutomorphic (1, k)
 
+/-- Conjugating the Petersson pairing `V.petersson F F'` swaps its arguments
+`F` and `F'`. -/
 @[simp]
 theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
   simp [petersson, mul_comm, ← integral_conj]
@@ -571,7 +594,7 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
       (y.val : G E s → ℂ) = fun g : G E s ↦ ∑' i : ι, realConv e (W i) g := by
   -- The series is the convolution with `e` of the bounded sum of the `W i`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
-    simpa using toReal_mono hM (enorm_tsum_le_tsum_enorm.trans (h_le g))
+    simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
   -- Convolve term by term: the kernel is integrable and the sum of the norms is at most `M`.
   have h_termwise (g : G E s) :
       ∑' i : ι, realConv e (W i) g = realConv e (fun x : G E s ↦ ∑' i : ι, W i x) g := by
@@ -580,7 +603,7 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
     refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
     calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
         ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
-          simp only [enorm_mul, ENNReal.tsum_mul_left]
+          simp only [eNorm_mul, ENNReal.tsum_mul_left]
           grw [h_le]
       _ < ⊤ := by
           rw [lintegral_mul_const' _ _ hM]
@@ -606,3 +629,109 @@ theorem New.Space.exists_form_eq_tsum (he : IsIdempotentKernel e) (K : OpenSubgr
   exact exists_form_eq_tsum_of_fixesLeft he K hW_meas h_invariant h_level hM h_le
 
 end Poincare
+
+/-! ## The kernel of a level is a form -/
+
+open MeasureTheory Set ENNReal Fintype
+open scoped Pointwise
+
+namespace New.Space
+
+/-- Let `S` be a compact subset of `G E s` and let `f` be bounded by `M`. Then there is a finite set
+`I` of elements of `V.Γ` such that for every `g`, the sum over `γ ∈ V.Γ` of `‖S.indicator f (γ g)‖ₑ`
+is at most `∑ _ ∈ I, M`. -/
+private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {S : Set (G E s)} (hS : IsCompact S)
+    {f : G E s → ℂ} {M : ℝ≥0∞} (hf : ∀ u : G E s, ‖f u‖ₑ ≤ M) :
+    ∃ I : Finset V.Γ, ∀ g : G E s,
+      ∑' γ : V.Γ, ‖S.indicator f (γ.val * g)‖ₑ ≤ ∑ _ ∈ I, M := by
+  classical
+  -- Fix one rational translate meeting `S`. Every other such translate differs from it by an
+  -- element carrying `S` into contact with itself, and there are finitely many of these.
+  set I : Finset V.Γ :=
+    (ProperSMul.isCompact_setOfPred_inter_nonempty (G := V.Γ) hS hS).finite_of_discrete.toFinset
+  refine ⟨I, fun g ↦ ?_⟩
+  by_cases h : ∃ γ : V.Γ, γ.val * g ∈ S
+  · obtain ⟨γ₀, h₀⟩ := h
+    rw [← (Equiv.mulRight γ₀).tsum_eq]
+    have hmem (δ : V.Γ) (hδ : (δ * γ₀).val * g ∈ S) : δ ∈ I := by
+      change δ ∈ Set.Finite.toFinset _
+      simp only [Set.Finite.mem_toFinset]
+      refine ⟨_, ⟨γ₀.val * g, h₀, rfl⟩, ?_⟩
+      simpa [Subgroup.smul_def, mul_assoc] using hδ
+    rw [tsum_eq_sum (s := I) fun δ hδ ↦ by
+      change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
+      rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
+      exact eNorm_zero]
+    apply Finset.sum_le_sum
+    intro δ _
+    by_cases hu : (δ * γ₀).val * g ∈ S
+    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
+      rw [Set.indicator_of_mem hu]
+      exact hf _
+    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
+      rw [Set.indicator_of_notMem hu]
+      simp
+  · push Not at h
+    simp [Set.indicator_of_notMem, h]
+
+/-- Projecting a compactly supported bump that reproduces `e` gives the level kernel as a form.
+This construction uses properness of the rational action to bound the number of nonzero terms. -/
+theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} (he : IsIdempotentKernel e)
+    (h_bump : ∃ α : CompactlySupportedContinuousMap (GInf E s) ℂ,
+      ∀ y : GInf E s, ∫ t : GInf E s, α t * e (t⁻¹ * y) = e y)
+    (x : G E s) (K : Subgroup (Gf E n)) [hK : IsLevel K] :
+    ∃ k : levelSpace (V.formRep e) K, ∀ g : G E s, starRingEnd ℂ (k.val g) =
+      ∑' γ : V.Γ, e (x * γ * g).1 * Set.indicator K 1 (x * γ * g).2 := by
+  classical
+  obtain ⟨α, hα⟩ := h_bump
+  let S : Set (G E s) := (fun u ↦ x * u) ⁻¹' (tsupport α ×ˢ (K : Set (Gf E n)))
+  have hS : IsCompact S := (Homeomorph.mulLeft x).isClosedEmbedding.isCompact_preimage
+    (α.hasCompactSupport.prod hK.isCompact)
+  let c : G E s → ℂ := S.indicator fun u ↦ starRingEnd ℂ (α (x.1 * u.1))
+  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) *
+      Set.indicator K 1 (x.2 * u.2) := by
+    by_cases h : x.1 * u.1 ∈ tsupport α
+    · simp [c, S, Set.indicator, h, Prod.mul_def]
+    · simp [c, S, Set.indicator, h, image_eq_zero_of_notMem_tsupport h, Prod.mul_def]
+  have hmeas : Measurable c := Measurable.indicator (by fun_prop) hS.measurableSet
+  have hlevel : HasLevel c K := fun k hk g ↦ by
+    simp [hc, Set.indicator, ← mul_assoc, K.mul_mem_cancel_right hk]
+  -- The translates of `c` are bounded by a finite sum (`exists_finset_tsum_enorm_indicator_le`).
+  let M : ℝ≥0∞ := ‖α.toBoundedContinuousFunction‖₊
+  obtain ⟨I, hbound⟩ := exists_finset_tsum_enorm_indicator_le V hS (M := M)
+    (f := fun u ↦ starRingEnd ℂ (α (x.1 * u.1))) fun u ↦ by
+      simpa [M] using α.toBoundedContinuousFunction.nnNorm_coe_le_nnNorm (x.1 * u.1)
+  obtain ⟨k, hk⟩ := exists_form_eq_tsum (V := V) he ⟨K, hK.isOpen⟩
+    (c := c) (W := fun (γ : V.Γ) g ↦ c (γ.val * g)) (fun γ ↦ hmeas.comp (measurable_const_mul _))
+    hlevel (fun _ ↦ rfl) (M := ∑ _ ∈ I, M) (ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.coe_ne_top)
+    hbound
+  refine ⟨k, fun g ↦ ?_⟩
+  rw [congrFun hk g, Complex.conj_tsum]
+  apply tsum_congr
+  intro γ
+  -- After integrating over the real group, the bump reproduces the kernel term by term.
+  let y := x * γ * g
+  have hconv : starRingEnd ℂ (∫ z : GInf E s, e z * starRingEnd ℂ (α (y.1 * z))) = e y.1 := by
+    rw [← integral_conj, ← hα y.1,
+      ← integral_mul_left_eq_self (fun t ↦ α t * e (t⁻¹ * y.1)) y.1]
+    simp [mul_comm, he.apply_inv]
+  by_cases hy : y.2 ∈ K
+  · simp [y, mul_assoc] at hy
+    simpa [realConv, hc, y, Set.indicator, mul_assoc, hy] using hconv
+  · simp [realConv, hc, Set.indicator, mul_assoc, y] at hy ⊢
+    simp [hy]
+
+end New.Space
+
+/-- Let `e` be a cusp kernel on the real group of a space `V` and `K` a level, that is, an open
+subgroup of the standard compact subgroup of `G_f`. For fixed `x` there is a form of type `e` (a
+bounded automorphic function fixed by `e`) of level `K` whose conjugate is the kernel
+`g ↦ ∑_γ (e ⊗ 1_K)(x γ g)`, the sum over the rational points. -/
+theorem New.Space.exists_kernel_form {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    [Nonempty n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
+    (he : IsCuspKernel B e) (x : G E s) (K : Subgroup (Gf E n)) [hK : IsLevel K] :
+    ∃ k : levelSpace (V.formRep e) K, ∀ g : G E s, starRingEnd ℂ (k.val g) =
+      ∑' γ : V.Γ, e (x * γ * g).1 * Set.indicator K 1 (x * γ * g).2 :=
+  V.exists_kernel_form_of_bump he.toIsIdempotentKernel he.exists_bump x K

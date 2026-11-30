@@ -1,4 +1,25 @@
-import Lib.Base
+module
+
+import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
+
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.Algebra.Star.Subsemiring
+public import Mathlib.NumberTheory.NumberField.CMField
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
+import TauCeti.Topology.Algebra.Module.ModuleTopology
+public import Lib.Speed
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 /-!
 # Finite adeles of number fields: topology, idempotents, functoriality and base change
@@ -37,6 +58,8 @@ Source: J. W. S. Cassels, Global Fields, in Cassels-Fröhlich, Algebraic Number 
 §§14-16; A. Weil, Basic Number Theory, ch. IV.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 /-!
@@ -71,6 +94,17 @@ class PlaceEmbedding where
 export PlaceEmbedding (Φ mk_Φ)
 
 attribute [simp] mk_Φ
+
+/-- The chosen complex embedding at an infinite place gives its absolute value. -/
+lemma PlaceEmbedding.norm_apply {E : Type*} [Field E] [PlaceEmbedding E]
+    (w : InfinitePlace E) (x : E) : ‖Φ w x‖ = w x := by
+  rw [← InfinitePlace.apply, mk_Φ]
+
+/-- The absolute value of a complex embedding agrees with that of the chosen embedding
+at its infinite place. -/
+lemma PlaceEmbedding.norm_mk_eq {E : Type*} [Field E] [PlaceEmbedding E]
+    (φ : E →+* ℂ) (x : E) : ‖Φ (InfinitePlace.mk φ) x‖ = ‖φ x‖ :=
+  norm_apply _ _
 
 instance (priority := low) : PlaceEmbedding E where
   Φ := InfinitePlace.embedding
@@ -119,9 +153,6 @@ abbrev LocInt : ValuationSubring (adicCompletion E w) := w.adicCompletionInteger
 
 instance : CommSemiring (LocInt w) := CommRing.toCommSemiring
 
--- The local ring structure, for the semiring structure that comes from the commutative ring one.
-instance : @IsLocalRing (LocInt w) CommRing.toCommSemiring.toSemiring := inferInstance
-
 /-- The residue field of the completion E_w of E at the finite place w. -/
 @[instance_reducible]
 def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
@@ -132,10 +163,13 @@ abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
 @[simp] lemma FinPlace.one_lt_q : 1 < w.q := one_lt_absNorm w
 
+/-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q
 
+/-- For any finite place `w`, `w.q` is at least 1. -/
 lemma FinPlace.one_le_q : 1 ≤ w.q := w.one_lt_q.le
 
+/-- For any finite place `w`, the cardinality `w.q` of the residue field is strictly positive. -/
 lemma FinPlace.q_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
 
 lemma FinPlace.q_ne_zero : w.q ≠ 0 := w.q_pos.ne'
@@ -159,7 +193,6 @@ def evalAt : 𝔸f E →+* LocField w := evalRingHom (fun v ↦ LocField v) w
 
 @[simp] lemma evalAt_apply (x : 𝔸f E) : evalAt w x = x w := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 /-- The map sending a in E_w to the finite adele with component a at w and 0 elsewhere, a ring
 homomorphism that does not preserve 1. -/
 def singleAdele : LocField w →ₙ+* 𝔸f E where
@@ -170,30 +203,49 @@ def singleAdele : LocField w →ₙ+* 𝔸f E where
 
 @[simp] lemma singleAdele_same (x : LocField w) : singleAdele w x w = x := dite_eq_left rfl
 
+/-- Evaluating a single-place finite adele at a distinct place gives zero. -/
 @[simp]
 lemma singleAdele_of_ne {v w : FinPlace E} (hv : v ≠ w) (x : LocField w) : singleAdele w x v = 0 :=
   dite_eq_right hv
 
 variable (E) in
-/-- The subring Ô of finite adeles of E that are integral at every finite place. -/
-def Ô : Subring (𝔸f E) := ⨅ w : FinPlace E, (LocInt w).toSubring.comap (evalAt w)
+/-- The subring Ô of finite adeles of E that are integral at every finite place: Tau Ceti's
+integral adeles `FiniteAdeleRing.integralAdeles`, as a subring. -/
+def Ô : Subring (𝔸f E) := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring
 
 /-- A finite adele x is integral if and only if each of its components has valuation at most 1. -/
-lemma mem_Ô {x : 𝔸f E} : x ∈ Ô E ↔ ∀ w : HeightOneSpectrum (𝓞 E), v (x w) ≤ 1 := Subring.mem_iInf
+lemma mem_Ô {x : 𝔸f E} : x ∈ Ô E ↔ ∀ w : HeightOneSpectrum (𝓞 E), v (x w) ≤ 1 :=
+  FiniteAdeleRing.mem_integralAdeles.trans (forall_congr' fun _ ↦ mem_adicCompletionIntegers ..)
+
+/-- A finite adele multiplied by an adele supported at `w` is integral exactly when its
+component at `w` is integral. -/
+lemma mul_singleAdele_mem_Ô (z : 𝔸f E) (x : LocField w) :
+    z * singleAdele w x ∈ Ô E ↔ v (x * z w) ≤ 1 := by
+  rw [mem_Ô, ← and_forall_ne w]
+  -- `map_mul` would split `v (x * z w)`, so it is left out.
+  simp +contextual [mul_comm x, -map_mul]
 
 /-- Reduction modulo w: the ring homomorphism from the integral finite adeles to the residue
 field at w. -/
 def reduceAt : Ô E →+* ResField w :=
   (residue (LocInt w)).comp
-    (((evalAt w).domRestrict (Ô E)).codRestrict (LocInt w) fun x ↦ mem_Ô.1 x.2 w)
+    (((evalAt w).domRestrict (Ô E)).codRestrict (LocInt w) fun x ↦ mem_Ô.1 x.property w)
 
 instance : MeasurableSpace (LocField w) := borel _
 
 instance : BorelSpace (LocField w) := ⟨rfl⟩
 
-instance : MeasurableSpace (𝔸f E) := borel _
+-- The finite adeles `𝔸f E` carry Tau Ceti's Borel σ-algebra, local compactness and Polish
+-- structure (`FiniteAdeleRing.instMeasurableSpace`, `instBorelSpace`, `instLocallyCompactSpace`,
+-- `instPolishSpace`); the last two use the instance `finite_quotient_asIdeal`.
 
-instance : BorelSpace (𝔸f E) := ⟨rfl⟩
+/-- Tau Ceti's Polish structure, as a shortcut: found through `instPolishSpace` inside products
+such as `(n → InfinitePlace E → ℂ) × (n → 𝔸f E)`, the instance term exceeds
+`synthInstance.maxSize`. -/
+instance : PolishSpace (𝔸f E) := inferInstance
+
+/-- Tau Ceti's second countability, as a shortcut, for the same reason. -/
+instance : SecondCountableTopology (𝔸f E) := inferInstance
 
 /-- The structure of ring with involution on a commutative ring R given by a ring endomorphism
 whose square is the identity. -/
@@ -215,16 +267,19 @@ lemma v_algebraMap_eq_valuation {w : FinPlace K} (x : K) :
     v (algebraMap K (LocField w) x) = w.valuation K x :=
   valued_coe ..
 
+/-- An element of the completion lies in `LocInt w` if and only if its valuation is at most `1`. -/
 lemma mem_LocInt {w : FinPlace K} {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
 
 /-- On the ring of integers of K, the valuation of the completion at w is the w-adic valuation. -/
 lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x := by
   simp [valuation_of_algebraMap]
 
+/-- If an integer `x` of `K` does not lie in `w.asIdeal`, its completion valuation at `w` is `1`. -/
 lemma v_algebraMap_eq_one {w : FinPlace K} {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
     v (algebraMap K (LocField w) x) = 1 :=
   (v_algebraMap_eq_intValuation x).trans (intValuation_eq_one_iff.2 hx)
 
+/-- The valuation on the completion `LocField w` is continuous. -/
 @[local fun_prop] lemma continuous_v {w : FinPlace K} : Continuous (v : LocField w → ℤᵐ⁰) :=
   continuous_valuation_of_surjective (w.valuedAdicCompletion_surjective K)
 
@@ -260,7 +315,7 @@ variable {u : FinPlace K} {w : FinPlace L}
 `f : K → L` to a homomorphism of the completions at u and at w. -/
 def locMap (h : w.comap f = u) : adicCompletion K u →+* adicCompletion L w :=
   let := f.toAlgebra
-  have : w.1.LiesOver u.1 := .mk (congrArg HeightOneSpectrum.asIdeal h).symm
+  have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal h).symm
   -- `f` is uniformly continuous for the valuations at `u` and `w`, so it extends to the completions
   (equiv L w).symm.toRingHom.comp
     ((mapRingHom _ (uniformContinuous_algebraMap_liesOver K L u w).continuous).comp
@@ -297,8 +352,8 @@ lemma exists_v_locMap_eq_pow {u : FinPlace K} {w : FinPlace L} (hw : w.comap f =
   -- suffices to treat elements of `K`, which is dense in its completion.
   refine ⟨w.asIdeal.ramificationIdx (𝓞 K), (w.asIdeal.ramificationIdx_pos (𝓞 K)).ne',
     (denseRange_algebraMap K u).eq fun x : K ↦ ?_⟩
-  rw [locMap_algebraMap, v_algebraMap_eq_valuation, v_algebraMap_eq_valuation]
-  exact (valuation_liesOver L u w x).symm
+  simpa only [locMap_algebraMap, v_algebraMap_eq_valuation] using!
+    (valuation_liesOver L u w x).symm
 
 /-- The map of completions induced by a field homomorphism preserves and reflects integrality. -/
 @[simp] lemma v_locMap_le_one_iff {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u)
@@ -535,40 +590,18 @@ lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrdere
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
 
-/-- Every element `x` of `LocInt w`, the ring of integers of the completion of `E` at `w`, is
-approximated by algebraic integers `a` of `E` to any order: `a - x` has valuation `v` less than
-`exp n`, the image of the integer `n` in the value group. -/
-lemma exists_int_approx (x : LocInt w) (n : ℤ) :
-    ∃ a : 𝓞 E, v (algebraMap E (adicCompletion E w) a - x.val) < exp n := by
-  -- First approximate `x` by some `y ∈ E` that is integral at `w` (density of `E` in its
-  -- completion), then approximate `y` at `w` by a global integer.
-  have h_open : IsOpen {z : LocField w | v (z - x) < exp n ∧ z ∈ LocInt w} :=
-    ((isOpen_v_lt w (exp n)).preimage (continuous_sub_right _)).inter (isOpen_integer _)
-  obtain ⟨y, hy, hy_int⟩ : ∃ y : E, v (algebraMap E (LocField w) y - x) < exp n ∧
-      algebraMap E (LocField w) y ∈ LocInt w :=
-    (w.denseRange_algebraMap E).exists_mem_open h_open ⟨x, by simp, x.property⟩
-  obtain ⟨a, ha⟩ : ∃ a : 𝓞 E, w.valuation E (a - y) < exp n :=
-    w.exists_valuation_sub_lt_of_integer (by rwa [← v_algebraMap_eq_valuation]) (expEquiv n)
-  rw [← v_algebraMap_eq_valuation] at ha
-  -- The ultrametric inequality for `(a - y) + (y - x)`.
-  exact ⟨a, by simpa using v.map_add_lt ha hy⟩
-
 /-- Every element of the residue field at w is the residue of an algebraic integer of E. -/
-lemma algebraMap_ResField_surjective : Function.Surjective (algebraMap (𝓞 E) (ResField w)) := by
-  -- A local integer is congruent to a global one modulo the maximal ideal.
-  rintro ⟨x⟩
-  exact (exists_int_approx w x 0).imp fun a ha ↦ residue_eq_iff_valuation_sub_lt_one.2 ha
+lemma algebraMap_ResField_surjective : Function.Surjective (algebraMap (𝓞 E) (ResField w)) :=
+  residue_algebraMap_adicCompletionIntegers_surjective (K := E) w
 
 /-- The residue field at w has `w.q` elements, the absolute norm of w. -/
 lemma card_ResField : Nat.card (ResField w) = w.q := by
-  have h_ker : w.asIdeal = RingHom.ker (algebraMap (𝓞 E) (ResField w)) := Ideal.ext (by simp)
-  rw [FinPlace.q, h_ker]
-  exact (card_congr
-    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).toEquiv).symm
+  rw [FinPlace.q, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).toEquiv).symm
 
 /-- The residue field at a finite place is finite. -/
 instance instFiniteResField : Finite (ResField w) :=
-  finite_of_card_ne_zero (by simp [card_ResField])
+  finite_of_card_ne_zero (by simp [card_ResField, w.ne_bot])
 
 instance : ProperSpace (LocField w) :=
   properSpace_iff_completeSpace_and_isDiscreteValuationRing_integer_and_finite_residueField.mpr
@@ -585,31 +618,12 @@ instance : CharZero (LocField w) := algebraRat.charZero _
 
 deriving instance PolishSpace for LocField
 
-instance (priority := low) : Countable E := (integralBasis E).repr.injective.countable
-
-instance : Countable (FinPlace E) :=
-  -- there are finitely many ideals of each norm
-  .of_preimage_singleton fun n ↦
-    (Ideal.finite_setOfPred_absNorm_eq n).countable.preimage asIdeal_injective
-
 /-! ### The topology of the finite adeles -/
 
-instance : Fact (∀ w : FinPlace E, IsOpen (LocInt w).carrier) :=
-  ⟨fun w ↦ isOpen_integer (LocField w)⟩
+lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
+  FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
 
-deriving instance T0Space, LocallyCompactSpace for 𝔸f E
-
-lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) := by
-  -- `Ô E` is the image of the compact product of the local rings of integers.
-  have h_range : SetLike.coe (Ô E) = range (structureMap LocField (fun w ↦ LocInt w) .cofinite) :=
-    (ext fun _ ↦ mem_Ô).trans (range_structureMap ..).symm
-  rw [h_range]
-  exact isCompact_range (X := ∀ w : FinPlace E, LocInt w) isEmbedding_structureMap.continuous
-
-lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := by
-  have h_set : ↑(Ô E) = {x : 𝔸f E | ∀ w : FinPlace E, x w ∈ LocInt w} := ext fun _ ↦ mem_Ô
-  rw [h_set]
-  exact isOpen_forall_mem out
+lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E
 
 @[fun_prop]
 lemma continuous_evalAt : Continuous (evalAt w) := continuous_eval w
@@ -652,9 +666,9 @@ lemma exists_natCast_smul_mem_of_isCompact {M : Type*} [AddCommMonoid M] [Module
   -- `N • 1` come close to `0` for arbitrarily large `N`.
   have : CompactSpace (Ô E) := isCompact_iff_compactSpace.1 isCompact_Ô
   have h_cont : Continuous fun p : Ô E × M ↦ (p.1 : 𝔸f E) • p.2 := by fun_prop
-  have h_small : ∀ᶠ a : Ô E in nhds 0, ∀ x ∈ K, a.1 • x ∈ U :=
+  have h_small : ∀ᶠ a : Ô E in nhds 0, ∀ x ∈ K, a.val • x ∈ U :=
     hK.eventually_forall_of_forall_eventually fun x _ ↦ h_cont.tendsto' (0, x) 0 (by simp) hU
-  have h_freq : ∃ᶠ N : ℕ in .atTop, ∀ x ∈ K, (N • (1 : Ô E)).1 • x ∈ U :=
+  have h_freq : ∃ᶠ N : ℕ in .atTop, ∀ x ∈ K, (N • (1 : Ô E)).val • x ∈ U :=
     (mapClusterPt_zero_atTop_nsmul _).frequently h_small
   obtain ⟨N, hN, hN_mem⟩ := h_freq.forall_exists_of_atTop 1
   exact ⟨N, one_le_iff_ne_zero.1 hN, fun x hx ↦ by simpa using hN_mem x hx⟩
@@ -688,14 +702,11 @@ lemma exists_mem_nhds_isIntegral_sub_div {E : Type*} [Field E] [NumberField E] (
     mem_nhds_zero_finAdele_iff.mpr ⟨c, hc, fun z hz ↦ ⟨z, hz, rfl⟩⟩
   have hU : U ∈ nhds y₀ := (continuous_sub_right y₀).tendsto' y₀ 0 (sub_self y₀) h_zero
   refine ⟨U, hU, fun x x' ⟨z, hz, hx⟩ ⟨z', hz', hx'⟩ ↦ algebraMap_mem_Ô.mp ?_⟩
-  have h_diff : algebraMap E (𝔸f E) (x - x') = c * (z - z') := by simp [mul_sub, ← hx, ← hx']
   have h_mul : (c : 𝔸f E) * algebraMap E (𝔸f E) ((x - x') / c) = c * (z - z') := by
-    rw [← h_diff, ← map_natCast (algebraMap E (𝔸f E)), ← map_mul, mul_div_cancel₀ _ (mod_cast hc)]
+    rw [← map_natCast (algebraMap E (𝔸f E)), ← map_mul, mul_div_cancel₀ _ (mod_cast hc)]
+    simp [mul_sub, ← hx, ← hx']
   rw [(isUnit_natCast_finAdele hc).mul_left_cancel h_mul]
   exact sub_mem hz hz'
-
-@[simp]
-lemma finAdele_mul_apply (x y : 𝔸f E) (w : HeightOneSpectrum (𝓞 E)) : (x * y) w = x w * y w := rfl
 
 /-- A finite adele x equals c y for some y in `Ô E`, that is, integral at every finite place, if and
 only if v (x w) ≤ v (c w) at every finite place w. -/
@@ -712,88 +723,39 @@ lemma exists_eq_mul_iff_v_le {x c : 𝔸f E} :
     mem_Ô.2 fun w ↦ (a w).property, ext _ _ fun w ↦ ?_⟩
   exact ((mul_comm _ _).trans (ha w)).symm
 
-instance : Algebra (𝓞 E) (Ô E) := ((algebraMap ..).codRestrict _ coe_mem_Ô).toAlgebra
+/-- The algebra structure of the subalgebra `FiniteAdeleRing.integralAdeles`. -/
+instance : Algebra (𝓞 E) (Ô E) :=
+  inferInstanceAs (Algebra (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E))
 
 @[simp]
 lemma coe_algebraMap_Ô (x : 𝓞 E) : (algebraMap (𝓞 E) (Ô E) x).val = ↑x := rfl
 
 /-! ### Density of `𝓞 E` and `E`, and complex conjugation -/
 
-/-- Chinese remainder theorem at the finite places. Let `m` be a finitely supported family of
-natural numbers and `c` a family of algebraic integers, both indexed by the finite places of `E`.
-Then some algebraic integer `b` is congruent to `c w` modulo `w ^ m w` at every place `w`. -/
-lemma exists_forall_sub_mem_asIdeal_pow {m : FinPlace E → ℕ} (hm : m.HasFiniteSupport)
-    (c : FinPlace E → 𝓞 E) : ∃ b : 𝓞 E, ∀ w : FinPlace E, b - c w ∈ w.asIdeal ^ m w := by
-  obtain ⟨b, hb⟩ := exists_forall_sub_mem_ideal (s := hm.toFinset) asIdeal m
-    (fun w _ ↦ w.prime) (fun _ _ _ _ h_ne ↦ asIdeal_injective.ne h_ne) fun w ↦ c w
-  exact ⟨b, fun w ↦ if hw : m w = 0 then by simp [hw] else hb w (hm.mem_toFinset.2 hw)⟩
+/-- The algebraic integers of `E` are dense in `Ô E`, the ring of finite adeles that are integral at
+every finite place. -/
+lemma denseRange_algebraMap_Ô : DenseRange (algebraMap (𝓞 E) (Ô E)) :=
+  FiniteAdeleRing.denseRange_algebraMap_integralAdeles (𝓞 E) E
 
 /-- For a nonzero algebraic integer a, every integral finite adele x (an element of the ring `Ô E`
 of finite adeles integral at every finite place) is congruent modulo a to an algebraic integer b. -/
 lemma exists_dvd_algebraMap_sub {a : 𝓞 E} (ha : a ≠ 0) (x : Ô E) :
     ∃ b : 𝓞 E, algebraMap (𝓞 E) (Ô E) a ∣ algebraMap (𝓞 E) (Ô E) b - x := by
-  -- Approximate `x` at each place to the order of `a` there, and glue by Chinese remainders.
-  let m (w : FinPlace E) : ℕ := multiplicity w.asIdeal (Ideal.span {a})
-  have h_approx : ∀ w : FinPlace E,
-      ∃ c : 𝓞 E, v (algebraMap E (LocField w) c - x.val w) < exp (-m w : ℤ) :=
-    fun w ↦ exists_int_approx w ⟨x.val w, mem_Ô.1 x.property w⟩ (-m w)
-  choose c hc using h_approx
-  have hm : m.HasFiniteSupport := (Ideal.finite_factors (I := .span {a}) (by simpa)).subset
-    fun w hw ↦ dvd_of_multiplicity_pos (Nat.pos_of_ne_zero hw)
-  obtain ⟨b, hb⟩ := exists_forall_sub_mem_asIdeal_pow hm c
-  have h_le (w : FinPlace E) : v (algebraMap E (LocField w) b - x.val w) ≤ exp (-m w : ℤ) := by
-    have h_glue : v (algebraMap E (LocField w) ↑(b - c w)) ≤ exp (-m w : ℤ) := by
-      simpa only [v_algebraMap_eq_intValuation, intValuation_le_pow_iff_mem] using hb w
-    simpa using v.map_add_le h_glue (hc w).le -- the ultrametric inequality
-  -- Divisibility in `Ô E` is tested place by place, and `v a = exp (-m w)`.
-  have h_v (w : FinPlace E) : v (algebraMap E (LocField w) a) = exp (-m w : ℤ) := by
-    rw [v_algebraMap_eq_intValuation, intValuation_eq_exp_neg_multiplicity w ha]
-  obtain ⟨y, hy, hy_eq⟩ : ∃ y ∈ Ô E, (b : 𝔸f E) - x.val = (a : 𝔸f E) * y :=
-    exists_eq_mul_iff_v_le.2 fun w ↦ (h_le w).trans_eq (h_v w).symm
-  exact ⟨b, ⟨y, hy⟩, Subtype.ext hy_eq⟩
-
-/-- The algebraic integers of `E` are dense in `Ô E`, the ring of finite adeles that are integral at
-every finite place. -/
-lemma denseRange_algebraMap_Ô : DenseRange (algebraMap (𝓞 E) (Ô E)) := by
-  intro x
-  -- Take the closure in the finite adeles, where a neighbourhood `U` of `0` contains some
-  -- `N * Ô E`; and `x` is congruent to an algebraic integer `b` modulo `N`.
-  refine closure_subtype.2 (mem_closure_iff_nhds_zero.2 fun U hU ↦ ?_)
-  obtain ⟨N, hN, h_sub⟩ := mem_nhds_zero_finAdele_iff.1 hU
-  obtain ⟨b, y, hy⟩ : ∃ (b : 𝓞 E) (y : Ô E),
-      algebraMap (𝓞 E) (Ô E) b - x = algebraMap (𝓞 E) (Ô E) N * y :=
-    exists_dvd_algebraMap_sub (cast_ne_zero.2 hN) x
-  have h_mem : (algebraMap (𝓞 E) (Ô E) b - x).val ∈ U := by simpa [hy] using h_sub y y.property
-  exact ⟨algebraMap (𝓞 E) (Ô E) b, mem_image_of_mem _ (mem_range_self b), h_mem⟩
+  -- Apply density modulo the completed principal ideal, then reverse the difference.
+  obtain ⟨b, hb⟩ := FiniteAdeleRing.exists_sub_mem_completedIdeal (K := E)
+    (N := Ideal.span {a}) (by simpa only [ne_eq, Ideal.span_singleton_eq_bot] using ha) x
+  rw [FiniteAdeleRing.completedIdeal_def, Ideal.map_span, Set.image_singleton,
+    Ideal.mem_span_singleton] at hb
+  refine ⟨b, ?_⟩
+  rwa [← neg_sub x, dvd_neg]
 
 /-- The number field `E` is dense in its ring `𝔸f E` of finite adeles (strong approximation). -/
-lemma denseRange_algebraMap_finAdele : DenseRange ((↑) : E → 𝔸f E) := by
-  -- The closure `C` of `E` is an `E`-subspace containing `Ô E`, and `N * x ∈ Ô E` for some `N ≠ 0`.
-  intro x
-  let C : Submodule E (𝔸f E) := (Algebra.linearMap E (𝔸f E)).range.topologicalClosure
-  change x ∈ C
-  have h_int : (Ô E : Set (𝔸f E)) ⊆ C := by
-    refine (Subtype.dense_iff.1 denseRange_algebraMap_Ô).trans (closure_mono ?_)
-    rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
-    exact ⟨b, rfl⟩
-  obtain ⟨N, hN, hx⟩ := exists_forall_mul_mem_Ô fun _ : Unit ↦ x
-  exact (C.smul_mem_iff (cast_ne_zero.2 hN : (N : E) ≠ 0)).1
-    (by simpa [cast_smul_eq_nsmul] using h_int (hx ()))
+lemma denseRange_algebraMap_finAdele : DenseRange ((↑) : E → 𝔸f E) :=
+  FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
 
 /-- Every finite adele is the sum of an element of `E` and an integral finite adele. -/
 lemma exists_sub_mem_Ô (x : 𝔸f E) : ∃ a : E, x - a ∈ Ô E :=
   denseRange_algebraMap_finAdele.exists_mem_open (isOpen_Ô.preimage (by fun_prop)) ⟨x, by simp⟩
-
-attribute [local instance] rightUniformSpace isUniformAddGroup_of_addCommGroup
-  completeSpace_of_weaklyLocallyCompactSpace in
-instance : PolishSpace (𝔸f E) := by
-  -- The countable field `E` is dense, and the neighbourhoods of `0` come from the countable product
-  -- of the local rings of integers; a locally compact group is complete.
-  have : TopologicalSpace.SeparableSpace (𝔸f E) := denseRange_algebraMap_finAdele.separableSpace'
-  have : (nhds (0 : 𝔸f E)).IsCountablyGenerated :=
-    (nhds_zero_eq_map_structureMap _ out).substr (Filter.map.isCountablyGenerated ..)
-  have := IsUniformAddGroup.uniformity_countably_generated (α := 𝔸f E)
-  constructor
 
 variable [IsCMField E]
 
@@ -843,28 +805,19 @@ namespace New
 
 variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E)) (x y : 𝔸f E) (w : FinPlace E)
 
-/-! ### Components of finite adeles -/
+/-! ### Components of finite adeles
 
-@[simp]
-lemma finAdele_add_apply : (x + y) w = x w + y w := rfl
-
-@[simp]
-lemma finAdele_sub_apply : (x - y) w = x w - y w := rfl
+Tau Ceti's `FiniteAdeleRing.zero_apply`, `one_apply`, `add_apply`, `sub_apply` and `mul_apply`
+cover the other ring operations. -/
 
 @[simp]
 lemma finAdele_neg_apply : (-x) w = -x w := rfl
-
-@[simp]
-lemma finAdele_one_apply : (1 : 𝔸f E) w = 1 := rfl
 
 @[simp]
 lemma finAdele_pow_apply (k : ℕ) : (x ^ k) w = x w ^ k := rfl
 
 @[simp]
 lemma finAdele_natCast_apply (k : ℕ) : (k : 𝔸f E) w = k := rfl
-
-@[simp]
-lemma finAdele_zero_apply : (0 : 𝔸f E) w = 0 := rfl
 
 /-- The component of the inverse of a finite idele is the inverse of its component, which is
 nonzero. -/
@@ -889,7 +842,7 @@ lemma idem_apply : idem S w = if w ∈ S then 1 else 0 := rfl
 
 /-- The adele `idem S`, with components 1 and 0, is integral at every finite place. -/
 @[simp]
-lemma idem_mem_Ô : idem S ∈ Ô E := by aesop_cat
+lemma idem_mem_Ô : idem S ∈ Ô E := mem_Ô.2 fun w ↦ by by_cases hw : w ∈ S <;> simp [hw]
 
 open scoped Classical in
 /-- The integral adele `idem S`, with component 1 on the set of places `S` and 0 elsewhere, is sent
@@ -936,8 +889,11 @@ lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1 := by
 has valuation less than 1. -/
 @[simp]
 lemma reduceAt_eq_zero {x : Ô E} : reduceAt w x = 0 ↔ v (x.val w) < 1 := by
-  have h_residue : reduceAt w x = 0 ↔ v (x.val w - 0) < 1 := residue_eq_iff_valuation_sub_lt_one
-  rwa [sub_zero] at h_residue
+  -- Unfolding `reduceAt` first lets `residue_eq_iff_valuation_sub_lt_one` match directly.
+  have h_residue : reduceAt w x = reduceAt w 0 ↔ v (x.val w - (0 : Ô E).val w) < 1 := by
+    rw [reduceAt, RingHom.comp_apply, RingHom.comp_apply]
+    exact residue_eq_iff_valuation_sub_lt_one
+  simpa using h_residue
 
 /-- An element `x` of `Ô E`, the ring of finite adeles integral at every finite place, is a unit of
 `Ô E` if and only if its component has valuation 1 at every finite place. -/
@@ -964,9 +920,11 @@ lemma v_star_apply : v (star x w) = v (x (star w)) := by simp
 
 /-- Conjugate places have residue fields of the same order. -/
 @[simp]
-lemma q_star : (star w).q = w.q :=
+lemma q_star : (star w).q = w.q := by
   -- conjugation of `𝓞 E` induces a bijection of the quotients by the two prime ideals
-  Nat.card_eq_of_bijective _ ⟨quotientMap_injective, quotientMap_surjective starRingAut.surjective⟩
+  rw [FinPlace.q, FinPlace.q, Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
+  exact Nat.card_eq_of_bijective _
+    ⟨quotientMap_injective, quotientMap_surjective starRingAut.surjective⟩
 
 /-- Complex conjugation carries the idempotent of a set of places to that of its conjugate. -/
 lemma star_idem (S : Set (FinPlace E)) : star (idem S : 𝔸f E) = idem (star ⁻¹' S) := by aesop
@@ -1020,6 +978,17 @@ lemma adeleMap_adeleMap [NumberField L] :
 @[simp]
 lemma adeleMap_id : ∀ x : 𝔸f K, adeleMap (RingHom.id K) x = x :=
   denseRange_algebraMap_finAdele.eq fun x : K ↦ by simp
+
+/-- The maps on finite adeles induced by a field isomorphism and its inverse cancel. -/
+lemma adeleMap_ringEquiv_symm_apply_apply [NumberField L] (e : K ≃+* L) (x : 𝔸f K) :
+    adeleMap e.symm.toRingHom (adeleMap e.toRingHom x) = x := by
+  rw [adeleMap_adeleMap, e.symm_toRingHom_comp_toRingHom, adeleMap_id]
+
+/-- The Galois action on finite adeles by ring endomorphisms. -/
+noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (𝔸f L →+* 𝔸f L) where
+  toFun σ := adeleMap (σ : L →+* L)
+  map_one' := RingHom.ext (adeleMap_id (K := L))
+  map_mul' σ τ := RingHom.ext fun x ↦ (adeleMap_adeleMap (σ : L →+* L) (τ : L →+* L) x).symm
 
 omit [NumberField K] in
 /-- For an embedding `f: K →+* L`, every finite place of `K` has a place of `L` above it. -/
@@ -1084,7 +1053,8 @@ Base change of finite adeles along an extension `L / K` of number fields.
 
 section AdeleBaseChange
 
-open Algebra Module Basis IsTopologicalAddGroup IsRightUniformAddGroup
+open Algebra Module Basis IsDedekindDomain NumberField
+open scoped TensorProduct
 
 namespace New
 
@@ -1106,9 +1076,6 @@ instance (priority := low) adeleAlgebra : Algebra (𝔸f K) (𝔸f L) := (finAde
 @[local simp]
 lemma algebraMap_eq_finAdeleIncl : algebraMap (𝔸f K) (𝔸f L) = finAdeleIncl K L := rfl
 
-attribute [local instance] rightUniformSpace isUniformAddGroup_of_addCommGroup
-  completeSpace_of_weaklyLocallyCompactSpace
-
 /-- For a finite basis b of L over K, the linear map sending a family (a_i) of finite adeles of
 K to the finite adele ∑ a_i b_i of L. -/
 abbrev adeleCombination : (ι → 𝔸f K) →ₗ[𝔸f K] 𝔸f L :=
@@ -1121,63 +1088,31 @@ lemma adeleCombination_repr (x : L) :
   conv_rhs => rw [← b.sum_repr x]
   simp [smul_def, Fintype.linearCombination]
 
-lemma continuous_adeleCombination : Continuous (adeleCombination b) := by
-  change Continuous fun a : ι → 𝔸f K ↦ ∑ i : ι, finAdeleIncl K L (a i) * (b i : 𝔸f L)
-  exact continuous_finsetSum _ fun i _ ↦
-    ((continuous_adeleMap _).comp (continuous_apply i)).mul_const _
-
-/-- Let `b` be a basis of `L / K` with dual basis `b.traceDual` for the trace form, and let `U` be a
-closed set of finite adeles of `K` that contains `N * Ô K`, with `N ≠ 0` (`Ô K` is the ring of
-integral finite adeles). If `(∑ a j • b j) * (b.traceDual i / N)` is integral, then `a i ∈ U`. -/
-lemma apply_mem_of_adeleCombination_mul_traceDual_mem_Ô [DecidableEq ι] {U : Set (𝔸f K)}
-    (hU : IsClosed U) {N : ℕ} (hN : N ≠ 0) (h_sub : ∀ x ∈ Ô K, (N : 𝔸f K) * x ∈ U)
-    (i : ι) (a : ι → 𝔸f K)
-    (ha_int : adeleCombination b a * algebraMap L (𝔸f L) (b.traceDual i / N) ∈ Ô L) : a i ∈ U := by
-  let d : L := b.traceDual i / N
-  have h_closed : IsClosed {a : ι → 𝔸f K | adeleCombination b a * d ∈ Ô L → a i ∈ U} :=
-    isClosed_imp (isOpen_Ô.preimage ((continuous_adeleCombination b).mul_const _))
-      (hU.preimage (continuous_apply i))
-  -- By density it suffices to look at the coordinates of an element `x` of `L`.
-  refine isClosed_property (DenseRange.piMap fun _ : ι ↦ denseRange_algebraMap_finAdele) h_closed
-    (fun c hc ↦ ?_) a ha_int
-  obtain ⟨x, rfl⟩ := b.equivFun.surjective c
-  have h_int : IsIntegral ℤ (x * d) := by
-    simpa [adeleCombination_repr, ← map_mul, algebraMap_mem_Ô] using hc
-  -- The `i`-th coordinate of `x` is the trace of `x * b.traceDual i`.
-  have h_trace : b.repr x i = N * trace K L (x * d) := by
-    rw [← nsmul_eq_mul, ← map_nsmul]
-    simp [d, ← mul_div_assoc, ← traceForm_apply, ← Basis.traceDual_repr_apply, hN]
-  simpa [h_trace] using h_sub _ (algebraMap_mem_Ô.2 (isIntegral_trace h_int))
-
-/-- For a finite basis `b` of `L / K`, the topology on families of finite adeles of `K` is induced
-from the finite adeles of `L` by the map `adeleCombination b`, `(a i) ↦ ∑ a i • b i`. -/
-lemma isInducing_adeleCombination : Topology.IsInducing (adeleCombination b) := by
-  classical
-  -- The map is continuous, so it suffices that each coordinate is small where the sum is small.
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2
-    (le_antisymm ((continuous_adeleCombination b).tendsto' 0 0 (map_zero _)).le_comap ?_)
-  rw [nhds_pi, Filter.le_pi]
-  intro i
-  refine (closed_nhds_basis (0 : 𝔸f K)).tendsto_right_iff.2 fun U ⟨hU, hU_closed⟩ ↦ ?_
-  obtain ⟨N, hN, h_sub⟩ := mem_nhds_zero_finAdele_iff.1 hU
-  have h_nhds : {z : 𝔸f L | z * algebraMap L (𝔸f L) (b.traceDual i / N) ∈ Ô L} ∈ nhds 0 :=
-    (isOpen_Ô.preimage (continuous_mul_const _)).mem_nhds (by simp)
-  -- Where the sum lies in this neighbourhood of `0`, the `i`-th coordinate lies in `U`.
-  filter_upwards [Filter.preimage_mem_comap h_nhds] with a ha
-  exact apply_mem_of_adeleCombination_mul_traceDual_mem_Ô b hU_closed hN h_sub i a ha
-
 /-- For a finite basis `b` of `L` over `K`, the map `adeleCombination b`, `(a i) ↦ ∑ a i • b i`,
 from families of finite adeles of `K` to the finite adeles of `L` is a homeomorphism.
 
 Known result: base change for the finite adeles of a number field. -/
 lemma isHomeomorph_adeleCombination : IsHomeomorph (adeleCombination b) := by
-  have h_ind : Topology.IsInducing (adeleCombination b) := isInducing_adeleCombination b
-  -- The range is complete, hence closed, and it contains the dense image of `L`.
-  have h_closed : IsClosed (Set.range (adeleCombination b)) :=
-    (AddMonoidHom.isUniformInducing_of_isInducing h_ind).isComplete_range.isClosed
-  have h_surj : Function.Surjective (adeleCombination b) :=
-    isClosed_property denseRange_algebraMap_finAdele h_closed fun x ↦ ⟨_, adeleCombination_repr b x⟩
-  exact isHomeomorph_iff_isEmbedding_surjective.2 ⟨h_ind.isEmbedding, h_surj⟩
+  -- Transport `𝔸f K ⊗[K] L ≃ₜ 𝔸f L` (`finiteAdeleBaseChangeEquiv`) to coordinates in `b`.
+  have h_incl : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L
+      (continuous_adeleMap _) (adeleMap_algebraMap _)
+  have h_lhs (a : ι → 𝔸f K) :
+      adeleCombination b a = ∑ i, finiteAdeleExtension (𝓞 K) K (𝓞 L) L (a i) * b i := by
+    simp [Fintype.linearCombination_apply, smul_def, h_incl]
+  let _ : TopologicalSpace (𝔸f K ⊗[K] L) := moduleTopology (𝔸f K) (𝔸f K ⊗[K] L)
+  have : IsModuleTopology (𝔸f K) (𝔸f K ⊗[K] L) := ⟨rfl⟩
+  let _ : Algebra (𝔸f K) (𝔸f L) := finiteAdeleExtensionAlgebra (𝓞 K) K (𝓞 L) L
+  let e₁ : (ι → 𝔸f K) ≃ₜ (𝔸f K ⊗[K] L) :=
+    (TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange (𝔸f K))).symm
+  let e₂ : (𝔸f K ⊗[K] L) ≃ₜ 𝔸f L :=
+    (TauCeti.GlobalNumberFields.finiteAdeleBaseChangeEquiv K L).toHomeomorph
+  have h_eq : (adeleCombination b : (ι → 𝔸f K) → 𝔸f L) = e₁.trans e₂ := by
+    ext1 a
+    simp [h_lhs, e₁, show ⇑e₂ = ⇑(TauCeti.GlobalNumberFields.finiteAdeleBaseChangeEquiv K L) from
+      rfl, equivFun_symm_apply, map_sum, smul_def]
+  rw [h_eq]
+  exact (e₁.trans e₂).isHomeomorph
 
 /-- A finite basis of L over K, viewed as a basis of the finite adeles of L over the finite
 adeles of K. -/
@@ -1185,6 +1120,7 @@ def adeleBasis : Basis ι (𝔸f K) (𝔸f L) :=
   ofEquivFun
     (LinearEquiv.ofBijective (adeleCombination b) (isHomeomorph_adeleCombination b).bijective).symm
 
+open NumberField IsDedekindDomain TauCeti.GlobalNumberFields in
 /-- For `L / K` Galois, a finite adele of `L` comes from one of `K` if and only if it is fixed by
 the action of the Galois group on finite adeles. -/
 lemma mem_range_finAdeleIncl_iff [IsGalois K L] {y : 𝔸f L} :
@@ -1192,21 +1128,23 @@ lemma mem_range_finAdeleIncl_iff [IsGalois K L] {y : 𝔸f L} :
   have h_fix (σ : Gal(L/K)) : (σ : L →+* L).comp (algebraMap K L) = algebraMap K L :=
     RingHom.ext σ.commutes
   refine ⟨fun ⟨x, hx⟩ σ ↦ by rw [← hx, adeleMap_adeleMap, h_fix], fun hy ↦ ?_⟩
-  -- Take `c` of trace one and write `y * c = ∑ a i • e i` in a basis `e`, with adelic `a i`.
-  -- Summing over the Galois group gives `y = y * trace c = ∑ trace (e i) • a i`.
-  obtain ⟨c, hc⟩ := trace_surjective K L 1
-  let e : Basis (Fin (finrank K L)) K L := finBasis K L
-  obtain ⟨a, ha⟩ := (isHomeomorph_adeleCombination e).surjective (y * c)
-  refine ⟨∑ i, trace K L (e i) • a i, ?_⟩
-  calc finAdeleIncl K L (∑ i, trace K L (e i) • a i)
-    _ = ∑ i, finAdeleIncl K L (a i) * ∑ σ : Gal(L/K), (σ (e i) : 𝔸f L) := by
-      simp [← map_sum (algebraMap L (𝔸f L)), ← trace_eq_sum_automorphisms, smul_def, mul_comm]
-    _ = ∑ σ : Gal(L/K), adeleMap (σ : L →+* L) (adeleCombination e a) := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      simp [Fintype.linearCombination, smul_def, h_fix]
-    _ = ∑ σ : Gal(L/K), y * σ c := by simp [ha, hy]
-    _ = y := by simp [← map_sum _, ← Finset.mul_sum, ← trace_eq_sum_automorphisms, hc]
+  -- On the dense image of L the two finite-adele actions agree, so (0, y) is fixed.
+  let a : NumberField.AdeleRing (𝓞 L) L := (0, y)
+  have h_fixed (σ : Gal(L/K)) : adeleGaloisAction K L σ a = a := by
+    apply Prod.ext
+    · simp [a, adeleGaloisAction_fst]
+    · rw [adeleGaloisAction_snd, finiteAdeleGaloisAction_apply]
+      exact (denseRange_algebraMap_finAdele.eq
+        (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
+        (continuous_finiteAdeleEquiv L L σ.toRingEquiv) (continuous_adeleMap _) y).trans (hy σ)
+  -- Descend the full adele and take the finite component of its preimage.
+  obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := a)).2 h_fixed
+  refine ⟨b.2, ?_⟩
+  -- Both continuous extensions agree on the dense image of K.
+  have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
+  rw [h_extension, ← adeleExtension_snd]
+  exact congrArg Prod.snd hb
 
 end New
 

@@ -1,5 +1,14 @@
+module
+
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Topology.UniformSpace.Uniformizable
+public import Lib.General.NumberTheory.LatticeCovolumes
+public import New.Spanning.RemainingTerms.SiegelLemma
+public import New.Spanning.Unfolding.BesselLevelStructure
+import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import New.Spanning.Unfolding.Packing
+import New.Spanning.Unfolding.ReducedPoints
 
 /-!
 # The Bessel kernel and the integral of a class cutoff over the real unipotent group
@@ -36,6 +45,8 @@ Notions from other files:
 * `New.Filling.unipotentCovolume`: an explicit positive number built from M, N, |κ|, ϱ, the
   discriminant of E and the scales of the frame at the infinite places.
 -/
+
+@[expose] public section
 
 /-!
 ## Continuity of the Bessel kernel and the bound of an amplitude
@@ -74,17 +85,17 @@ lemma enorm_besselKernel (y : InfinitePlace E → 𝔰.G₁) :
         ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (((S.ratToInf γ)⁻¹ * y) v)‖ₑ := by
   -- Square both sides: the sum over pairs of tuples of indices of the squared coordinates factors
   -- as a product over the places, for each of the two tensor factors.
-  simp only [enorm]
+  simp only [eNorm_eq_nnNorm]
   norm_cast
   rw [← sq_eq_sq₀ zero_le zero_le]
-  simp [EuclideanSpace.nnnorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
+  simp [EuclideanSpace.nnNorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
     prod_sum, sum_mul_sum]
 
 /-- The norm of the amplitude `∫ β_c(y) β_c'(γ⁻¹ y) W(y) ⊗ W(γ⁻¹ y)^* dy` is at most the integral of
 the norm of its integrand. -/
 lemma enorm_amplitude_le (c c' : S.Classes) :
     ‖S.amplitude side c c' γ‖ₑ ≤ S.amplitudeMajorant side c c' γ := by
-  grw [amplitude, MeasureTheory.enorm_integral_le_lintegral_enorm, enorm_toReal_smul_le,
+  grw [amplitude, MeasureTheory.eNorm_integral_le_lintegral_eNorm, enorm_toReal_smul_le,
     amplitudeMajorant]
 
 end New.Filling
@@ -113,8 +124,6 @@ namespace New.Filling
 
 open NumberField MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function Fintype
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum Finset.prod in
 /-- Additivity of an entry in the row of e_a, for x and u in the Bessel unipotent group of G₁. Let
 the column j be e*_a or free for the row (`IsFreeEntry`: e_b or e*_b with b > a, or a column of the
 middle block). If the free entries of u vanish in the rows e_b with b > a and in the row e_b with
@@ -139,13 +148,13 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   have h_row (k l : 𝔰.BesselIndex) (hk : ∀ b, k = inl b → a < b ∨ j = eStar b)
       (hl : ∀ d, l ≠ eStar d) : U' k l = if k = l then 1 else 0 := by
     have h_low (hkl : BesselIndex.level l ≤ BesselIndex.level k) :
-        U' k l = if k = l then 1 else 0 := mem_besselU.1 u.2 k l hkl
+        U' k l = if k = l then 1 else 0 := mem_besselU.1 u.property k l hkl
     rcases k with b | i | b <;> rcases l with b' | i' | b' <;>
       simp only [BesselIndex.level, elim_inl, elim_inr] at h_low <;>
       grind [IsFreeEntry]
   refine sum_eq_zero fun k _ ↦ mul_eq_zero.2 ?_
   by_cases hk : BesselIndex.level k ≤ BesselIndex.level (inl a : 𝔰.BesselIndex)
-  · exact .inl (sub_eq_zero.2 (mem_besselU.1 x.2 _ k hk))
+  · exact .inl (sub_eq_zero.2 (mem_besselU.1 x.property _ k hk))
   -- Here k has higher level than e_a, and we show that U'(k, j) is the entry of 1.
   refine .inr (sub_eq_zero.2 ?_)
   have hk_row (b : Fin 𝔰.ϱ) (hb : k = inl b) : a < b ∨ j = eStar b :=
@@ -156,8 +165,8 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   -- In the column e*_c use U' · (J U'ᴴ J) = 1.
   let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := (𝔰.middleGram (1 : ℂ)).splitGram
   have h_inv : U' * (J * U'ᴴ * J) = 1 := by
-    rw [← U.coe_inv IsHermitianInvolution.mul_self u.1]
-    exact u.1.1.mul_inv
+    rw [← U.coe_inv IsHermitianInvolution.mul_self u.val]
+    exact u.val.val.mul_inv
   have h_unitary : ∑ d, U' k (inl d) * starRingEnd ℂ (U' (inl c) (eStar d)) + U' k (eStar c) =
       if k = eStar c then 1 else 0 := by
     simpa [Matrix.one_apply, J, Shape.Form.splitGram, h_row (inl c), Matrix.mul_apply] using
@@ -179,7 +188,7 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
 `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is `N ^ (-f)`.
 Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number of infinite places of `E`. -/
 lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
-    {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) [S.IsAdmissible] :
+    {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) :
     ∃ M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex (𝔸f E),
       (classBasis c).val = fromBlocks 1 0 0 (fromBlocks M 0 0 1) ∧
       genIndex M.det = 1 / S.N ^ numInfPlaces E := by
@@ -192,7 +201,9 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimit
   -- roots.
   have h_unitary : genIndex c.out.val.val.det = 1 := by
     have h_sq : genIndex c.out.val.val.det ^ 2 = 1 := by
-      simpa [← sq] using congrArg (fun A ↦ genIndex (det A)) c.out.2
+      simpa [← sq] using congrArg (fun A ↦ genIndex (det A))
+          (show c.out.val.valᴴ * 1 * c.out.val.val = 1 from
+        mem_unitaryGroupOf_iff.1 c.out.property)
     exact (pow_eq_one_iff_of_nonneg (genIndex_pos c.out.val.det).le two_ne_zero).1 h_sq
   have h_norm : genIndex (S.piN : 𝔸f E) = S.N ^ numInfPlaces E := by
     have h_sq : genIndex (S.piN * star S.piN.val : 𝔸f E) = genIndex (S.N : 𝔸f E) :=
@@ -205,7 +216,7 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimit
 conjugates into the principal congruence subgroup of level `S.M`. Then the row of γ − 1 at e_a,
 divided by `S.M`, has integral coordinates in the basis `classBasis c` of the lattice of `c`. -/
 lemma classUnipotent_sub_one_div_M_row_integral {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰} {c : S.Classes} [S.IsAdmissible]
+    [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰} {c : S.Classes}
     (γ : S.classUnipotent c) (a : Fin 𝔰.ϱ) (j : 𝔰.BesselIndex) :
     (finAdeleMatrix ((S.M : E)⁻¹ • ((γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) - 1)) (inl a) ᵥ*
       (classBasis c).val) j ∈ Ô E := by
@@ -216,7 +227,7 @@ lemma classUnipotent_sub_one_div_M_row_integral {E : Type} [Field E] [CMType E]
       (classBasis c).val = (classBasis c).val * S.ideleM⁻¹ • (k - 1) := by
     simp [k, coe_translateByClassReps, Matrix.map_sub, -Nat.cast_mul, sub_mul, mul_assoc, mul_sub]
     rfl
-  have h_level : S.translateByClassReps c c γ ∈ S.principalLevel := γ.2.2
+  have h_level : S.translateByClassReps c c γ ∈ S.principalLevel := γ.property.2
   have h_int : (S.ideleM⁻¹ • (k - 1)) (inl a) j ∈ Ô E :=
     (S.principalLevel_eq_unitaryLevel.le h_level).2 _ j
   obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
@@ -233,6 +244,13 @@ variable {R : Type*} [CommRing R] {𝔰 : Shape} {b : Matrix 𝔰.BesselIndex �
   {M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex R}
 
 open scoped Classical in
+private lemma freeEntry_cross_eq_zero
+    (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1)) (a : Fin 𝔰.ϱ) :
+    ∀ i, ¬IsFreeEntry (a, i) → ∀ j, IsFreeEntry (a, j) → b i j = 0 := by
+  simp [Matrix.one_apply, hb]
+  omega
+
+open scoped Classical in
 /-- If `b` differs from the identity only in its middle block, then its square block on the free
 columns (`IsFreeEntry`) of the row e_a has the determinant of `b`. -/
 lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
@@ -240,10 +258,8 @@ lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M
     (b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)).det = b.det := by
   have h_rest : (b.toSquareBlockProp fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
     simp [Matrix.one_apply, toSquareBlockProp, ← ext_iff, hb]
-  have h_triangular : ∀ i, ¬IsFreeEntry (a, i) → ∀ j, IsFreeEntry (a, j) → b i j = 0 := by
-    simp [Matrix.one_apply, hb]
-    omega
-  simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) h_triangular, h_rest]
+  simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) (freeEntry_cross_eq_zero hb a),
+    h_rest]
 
 open scoped Classical in
 /-- If `b` differs from the identity only in its middle block, then the entries of `l ᵥ* b` in the
@@ -252,10 +268,9 @@ lemma transpose_toSquareBlockProp_mulVec (hb : b = fromBlocks 1 0 0 (fromBlocks 
     (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → R) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     ((b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j))ᵀ *ᵥ l ∘ Subtype.val) j =
       (l ᵥ* b) j := by
-  refine sum_of_injective _ Subtype.val_injective _ _ ?_ fun k ↦ mul_comm _ (l k)
-  revert j
-  simp [Matrix.one_apply, hb]
-  lia
+  refine sum_of_injective _ Subtype.val_injective _ _ (fun k hk ↦ ?_) fun k ↦ mul_comm _ (l k)
+  have hk_free : ¬IsFreeEntry (a, k) := fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
+  exact mul_eq_zero_of_right _ (freeEntry_cross_eq_zero hb a k hk_free j j.property)
 
 end FreeBlock
 
@@ -267,11 +282,14 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 infinite places of the Bessel unipotent group of G₁. -/
 noncomputable def classUnipotentToInf (c : S.Classes) :
     S.classUnipotent c →* InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU :=
-  .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.2.1.ratToInf_mem_agreeWithOneOn v⟩) (by aesop)
+  .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.property.1.ratToInf_mem_agreeWithOneOn v⟩) (by aesop)
 
+/-- The component at `v` of `classUnipotentToInf c γ`, seen in `G₁`, is
+`S.ratToInf γ v`. -/
 lemma coe_classUnipotentToInf_apply {c : S.Classes} (γ : S.classUnipotent c) (v : InfinitePlace E) :
     (classUnipotentToInf c γ v : 𝔰.G₁) = S.ratToInf γ v := rfl
 
+/-- The map `classUnipotentToInf c` is injective. -/
 lemma classUnipotentToInf_injective (c : S.Classes) : Injective (classUnipotentToInf c) := by
   intro _
   simp [funext_iff, coe_classUnipotentToInf_apply, ← SetLike.coe_eq_coe, GeneralLinearGroup.ext_iff,
@@ -313,6 +331,7 @@ lemma measurePreserving_rowCoords :
         (measurePreserving_arrowProdEquivProdArrow ..)).comp
     (measurePreserving_pi _ _ fun _ : InfinitePlace E ↦ measurePreserving_freeEntries_besselHaar)
 
+open scoped Pointwise in
 /-- Unfolding. Let `E` contain a primitive 5040th root of unity and let `S` be admissible. The
 cutoff `S.classCutoff c` is a measurable function G_∞ → [0, ∞], on tuples `y` of points of `G₁` at
 the infinite places, whose left translates under the congruence group `S.classUnipotent c` of
@@ -348,7 +367,7 @@ lemma lintegral_classCutoff_eq_measure [HasPrimitiveRoot5040 E] [S.IsAdmissible]
     ⟨fun γ s _ ↦ measure_preimage_mul _ γ.val s⟩
   -- The translates of the cutoff add up to 1, and the measure is inversion invariant.
   rw [h_fund.lintegral_eq_tsum'', ← lintegral_tsum (by fun_prop), lintegral_congr h_sum]
-  simp
+  simp [Set.univ_inter]
 
 /-- Let `γ ∈ S.classUnipotent c`. If, at an infinite place `v`, right multiplication by `γ` adds the
 (e_a, e*_a) entry of `γ` to that of every unipotent `x`, then the (e_a, e*_a) entry of `γ` divided
@@ -374,7 +393,7 @@ lemma star_inv_mul_apply_eStar_eq_neg {c : S.Classes} (γ : S.classUnipotent c) 
 
 /-- For admissible `S` and `γ ∈ S.classUnipotent c`, the (e_a, e*_a) entry of `γ` is the level
 `S.M` times an algebraic integer. -/
-lemma isIntegral_inv_mul_apply_eStar [HasPrimitiveRoot5040 E] [S.IsAdmissible] {c : S.Classes}
+lemma isIntegral_inv_mul_apply_eStar [HasPrimitiveRoot5040 E] {c : S.Classes}
     (γ : S.classUnipotent c) (a : Fin 𝔰.ϱ) :
     IsIntegral ℤ
       ((S.M : E)⁻¹ * (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (inl a) (eStar a)) := by
@@ -421,17 +440,21 @@ lemma unipotentCovolume_eq_prod (S : Filling E 𝔰) :
     pow_succ _ (_ + _), prod_pow_eq_pow_sum, h_exponent]
   field [prod_eq_zero_iff, Nat.Prime.ne_zero]
 
+/-- The index `inl a` is distinct from `j.val` for any free entry `j`. -/
 lemma inl_ne_coe_isFreeEntry (a : Fin 𝔰.ϱ) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     inl a ≠ j.val := by grind
 
+/-- For any free entry `j`, `j.val` is distinct from `eStar a`. -/
 lemma coe_isFreeEntry_ne_eStar (a : Fin 𝔰.ϱ) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     j.val ≠ eStar a := by grind
 
 omit [CMType E] in
+/-- Evaluating `rowCoords` at the identity element gives `0`. -/
 lemma rowCoords_one : rowCoords (1 : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU) = 0 := by
   simp [rowCoords, freeRowCoords, imRowCoords, Prod.ext_iff, funext_iff, inl_ne_coe_isFreeEntry]
 
 omit [CMType E] in
+/-- The coordinate map `rowCoords` is injective. -/
 lemma rowCoords_injective : Injective (rowCoords (E := E) (𝔰 := 𝔰)) := by
   intro u u' h_eq
   obtain ⟨h_free, h_im⟩ := Prod.ext_iff.1 h_eq
@@ -449,10 +472,10 @@ lemma rowCoords_mul_fst (x : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).bes
     (h_im : ∀ d : Fin 𝔰.ϱ, a < d → imRowCoords u d = 0) :
     freeRowCoords (x * u) a = freeRowCoords u a + freeRowCoords x a := by
   funext j v
-  refine besselU_mul_apply_eq_add (x v) (u v) (.inr j.2) (fun d hd ↦ congrFun (h_im d hd) v)
+  refine besselU_mul_apply_eq_add (x v) (u v) (.inr j.property) (fun d hd ↦ congrFun (h_im d hd) v)
     fun d k hd hk ↦ congrFun₂ (h_free d ?_) ⟨k, hk⟩ v
   -- If the free column `j` is e*_d, then d > a.
-  grind
+  aesop
 
 omit [CMType E] in
 /-- If the free entries of `u` vanish in the rows e_d with d ≥ a and the imaginary parts at
@@ -475,7 +498,7 @@ section Lattices
 
 open scoped Classical
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasPrimitiveRoot5040 E]
 
 /-- The transpose of the square block of the lattice basis `classBasis c` on the free columns
 (`IsFreeEntry`) of the row e_a, as an invertible matrix. -/
@@ -485,6 +508,8 @@ noncomputable def freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
     simp [det_toSquareBlockProp_isFreeEntry h_basis]
 
+/-- Multiplying `(freeBlock c a).val` with `l ∘ Subtype.val` at a free
+entry agrees with `l ᵥ* (classBasis c).val`. -/
 lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → 𝔸f E)
     (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
     ((freeBlock c a).val *ᵥ l ∘ Subtype.val) j = (l ᵥ* (classBasis c).val) j := by
@@ -498,7 +523,7 @@ lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     det_toSquareBlockProp_isFreeEntry h_basis, h_basis]
   simp
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasPrimitiveRoot5040 E] in
 variable (S) in
 /-- For each `a`, the scales `S.M / S.basisScale v (inl a) * S.basisScale v j` are nonzero for all
 infinite places `v` and all `j` with `IsFreeEntry (a, j)`. Here `inl a` indexes the basis vector
@@ -587,8 +612,8 @@ lemma exists_rowCoords_fst_eq (c : S.Classes) (a : Fin 𝔰.ϱ)
       h_col, hd.ne']
   · simp [funext_iff, imRowCoords, coe_classUnipotentToInf_apply, hγ, hd.ne']
 
-/-- Let `E` contain a primitive 5040th root of unity and let `S` be admissible. Suppose that at the
-place `v`, right multiplication by the image `classUnipotentToInf c γ v` of `γ ∈ S.classUnipotent c`
+/-- Let `E` contain a primitive 5040th root of unity. Suppose that at the place `v`, right
+multiplication by the image `classUnipotentToInf c γ v` of `γ ∈ S.classUnipotent c`
 adds its (e_a, e*_a) entry to that of every `x` in `besselU`. Then the imaginary parts of this entry
 of `classUnipotentToInf c γ` at all places form a vector `(S.M / S.frameScaleSq w a * Im Φ_w(s))_w`
 for an integer `s` of `E` with `star s = -s` (`imSkewLattice`). -/
@@ -608,7 +633,6 @@ lemma rowCoords_snd_mem_imSkewLattice (c : S.Classes) (a : Fin 𝔰.ϱ) (γ : S.
     simp [pow_mul', funext_iff, imRowCoords, coe_classUnipotentToInf_apply, basisScale, field,
       -Nat.cast_mul, -ofReal_div]
 
-omit [S.IsAdmissible] in
 /-- Let `E` contain a primitive 5040th root of unity. Fix a class `c` and a row e_a. Let `l` be a
 vector `(S.M / S.frameScaleSq v a * Im Φ_v(s))_v` for an integer `s` of `E` with `star s = -s`
 (`imSkewLattice`). Then `l` is the vector of imaginary parts at (e_a, e*_a) of the real image of
@@ -643,7 +667,7 @@ entries of each row e_a and the imaginary parts of the entries at (e_a, e*_a), a
 places. There are measurable sets `F a` and `F' a` such that each coset `u Γ` has exactly one point
 with coordinates in the box over them. The product of the volumes of all `F a` and `F' a` is the
 explicit number `S.unipotentCovolume`, which does not depend on `c`. -/
-lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
     (c : S.Classes) :
     ∃ (F : ∀ a : Fin 𝔰.ϱ, Set ({j : 𝔰.BesselIndex // IsFreeEntry (a, j)} → InfinitePlace E → ℂ))
       (F' : Fin 𝔰.ϱ → Set (InfinitePlace E → ℝ)),
