@@ -786,8 +786,10 @@ lemma Period.IsPotentiallyCrystalline.card_pairingAnnihilator_mul_card_dvd
   calc Nat.card (pairingAnnihilator V.evalCup Y) * Nat.card Y
       ∣ Nat.card (hσ.reducedCocycle hj hqσ hq_ker).range *
           Nat.card (hσ'.reducedCocycle (V := V.cartierDual) hj hrσ hr_ker).range :=
+        -- `by exact` delays `h_max` until all arguments of the lemma are known; compared with the
+        -- lemma's hypothesis before that, it is slower.
         V.local_duality_card_dvd (hσ'.holdsCorestrictions hj hrσ hr_ker hr_surj hU)
-          (hσ.holdsCorestrictions hj hqσ hq_ker hq_surj hU) h_coprime h_orth h_max Y
+          (hσ.holdsCorestrictions hj hqσ hq_ker hq_surj hU) h_coprime h_orth (by exact h_max) Y
     _ = ((ℓ ^ m) ^ finrank ℤ_[ℓ] L) ^ (2 + 𝒥.toGp.range.index) :=
         card_range_reducedCocycle_mul (L := ⟨L, σ⟩) (L' := ⟨L', σ'⟩) hj hσ hσ' b hbσ ..
 
