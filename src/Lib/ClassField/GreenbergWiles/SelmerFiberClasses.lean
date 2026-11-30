@@ -1,6 +1,6 @@
 module
 
-public import Lib.ClassField.GaloisCohomology.SimpleMappingCocone
+public import Lib.ClassField.GaloisCohomology.SelmerComplex
 public import Lib.ClassField.GreenbergWiles.SelmerClasses
 
 /-!
@@ -17,7 +17,7 @@ noncomputable section
 
 namespace New.selmerH1
 
-open NumberField DiscreteModule Selmer.SimpleFiber
+open NumberField DiscreteModule
 
 variable {K R : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
 
@@ -47,13 +47,15 @@ def LocalIndex.condition : (i : LocalIndex S P) → Submodule R ((M.restrictTo (
 
 variable (S) (P)
 
+local notation3 "D" => LocalIndex.group (S := S) (P := P) A
+local notation3 "U" => LocalIndex.condition (S := S) (P := P) M A L
+
 /-- The kernel of singular localization for these local conditions is the submodule of
 Greenberg–Wiles Selmer classes in global H¹. -/
 theorem ker_localization_eq :
-    LinearMap.ker (localization M (LocalIndex.group (S := S) (P := P) A)
-      (LocalIndex.condition M A L)) = selmerH1 M S A L P := by
+    LinearMap.ker (M.subgroupSelmerData D U).singularLocalization = selmerH1 M S A L P := by
   ext x
-  rw [mem_ker_localization]
+  rw [TauCeti.SelmerData.ker_singularLocalization, TauCeti.SelmerData.mem_selmerModule_iff]
   simp only [selmerH1, Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker,
     Submodule.mem_comap]
   constructor
@@ -66,11 +68,21 @@ theorem ker_localization_eq :
     | decomp v hv => exact hloc v hv
     | conjugation c hc => exact hconj c hc
 
-/-- Degree-one homology of the mapping cocone of restriction minus local inclusion is the
-Greenberg–Wiles Selmer group. The comparison sends a fibre cycle to its global class. -/
+/-- The first cohomology of the full homogeneous Selmer complex is the Greenberg–Wiles
+Selmer group. -/
 def homologyEquivSelmerH1 :
-    (CochainComplex.mappingCocone (cochainDifference M (LocalIndex.group (S := S) (P := P) A)
-      (LocalIndex.condition M A L))).homology 1 ≃ₗ[R] selmerH1 M S A L P :=
-  (mappingCoconeH1EquivKernel M _ _).trans (LinearEquiv.ofEq _ _ (ker_localization_eq M S A L P))
+    (M.arithmeticSelmerComplex D U).homology 1 ≃ₗ[R] selmerH1 M S A L P :=
+  (M.arithmeticSelmerComplexH1Equiv D U).trans
+    (LinearEquiv.ofEq _ _ (ker_localization_eq M S A L P))
+
+attribute [local instance] DiscreteModule.fibreCoeffTopology
+
+/-- The underlying global H¹ class is induced by projection to the global cochains. -/
+@[simp]
+theorem homologyEquivSelmerH1_apply_val (x : (M.arithmeticSelmerComplex D U).homology 1) :
+    (homologyEquivSelmerH1 M S A L P x).val =
+      M.arithmeticH1Equiv (CochainComplex.TopCochainFibre.homologyEquiv M.arithmeticCochains 1
+        (HomologicalComplex.homologyMap (M.arithmeticSelmerProjection D U) 1 x)) :=
+  M.arithmeticSelmerComplexH1Equiv_apply_val D U x
 
 end New.selmerH1
