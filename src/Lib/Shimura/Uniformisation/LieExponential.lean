@@ -520,9 +520,9 @@ private lemma surjective_fderiv_relations {V : (Spec (CommRingCat.of ℂ)).Opens
   ext
   simp [h_eval, ← ofSection_eq hx, vecMul_eq_sum, Pi.single_apply, pderiv_map]
 
-/-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)`, the algebra map being `A.hom.appLE V U e`, for
-affine opens `U` and `V`. Every zero `p` of the relations of `P`, read as polynomial functions on
-`ℂ^ι`, is the vector of coordinates of a complex point of `U`. -/
+/-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)` via the algebra map induced by `A.hom`
+for affine opens `U` and `V`. Every zero `p` of the relations of `P`, read as polynomial functions
+on `ℂ^ι`, is the vector of coordinates of a complex point of `U`. -/
 private lemma exists_point_of_relations_eq_zero {V : (Spec (CommRingCat.of ℂ)).Opens}
     {U : A.left.Opens} (hV : IsAffineOpen V) (hU : IsAffineOpen U)
     {ι σ : Type} [Finite σ] [Algebra Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U)]
