@@ -241,27 +241,6 @@ private lemma map_pointTwist_eq_scalar {σ O' : Type} [Fintype σ] [CommRing O']
   rw [pointTwist, Matrix.map_smul' f _ _ f.map_mul, map_reduceModPow, hg]
   simp
 
-omit [NumberField.IsCMField E] in
-/-- Let `h` be a finite family of characters `h_j` to `ℤ / q`, let `e : O →+* O'` be a change of
-coefficients, and let `ψ_x(g) = ∏ (1 + x_j) ^ (h_j g)` be the value of `universalChar h g` at a
-point `x` with coordinates in `O'`. If the `1 + x_j` are `q`-th roots of unity modulo `ℓ ^ M`, then
-the twisted matrices `pointTwist h x e ρ g = ψ_x(g) e(ρ(g))` act on `(O' / ℓ ^ M) ^ n` through a
-representation `R` over `O' / ℓ ^ M`, and `R(g)` is the scalar `ψ_x(g)` wherever `ρ(g) ≡ 1` modulo
-`ℓ ^ M`. -/
-lemma exists_monoidHom_smul_eq_pointTwist_smul {σ O' : Type} [Fintype σ] [CommRing O'] {q : ℕ}
-    [NeZero q] (h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)) (e : O →+* O') {x : σ → O'}
-    (hx_pow : ∀ j : σ, algebraMap O' (QuotSpan (ℓ ^ M : O')) (1 + x j) ^ q = 1) :
-    ∃ R : Gal(Ω/E) →* Matrix n n (QuotSpan (ℓ ^ M : O')),
-      (∀ (g : Gal(Ω/E)) (u : n → QuotSpan (ℓ ^ M : O')), R g • u = pointTwist h x e ρ g • u) ∧
-      ∀ g : Gal(Ω/E), reduceModPow ℓ M ρ g = 1 →
-        R g = algebraMap O' (QuotSpan (ℓ ^ M : O')) (MvPolynomial.eval x (universalChar h g)) •
-          1 := by
-  let f := algebraMap O' (QuotSpan (ℓ ^ M : O'))
-  let ev := twistSpecialization (f.comp e) _ hx_pow
-  refine ⟨ev.mapMatrix.toMonoidHom.comp (groupRingTwist h ρ), fun g u ↦ ?_, fun g hg ↦ ?_⟩
-  · exact (congrArg (· • u) (map_groupRingTwist h ρ e f x hx_pow g)).trans (map_mk_smul _ _)
-  · exact (map_groupRingTwist h ρ e f x hx_pow g).trans (map_pointTwist_eq_scalar h e x hg)
-
 /-- Let `v ∤ ℓ` be a prime of the CM field `E` of norm `≡ 1` modulo `ℓ ^ N`, and let `a` consist of
 a place over `v`, a Frobenius element `φ`, the tame generator `γ` and a character
 (`IsAuxPrimeDataAt`). Let `S` contain `v` and its complex conjugate `star v`, let `ρ` be trivial
