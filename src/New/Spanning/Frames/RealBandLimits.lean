@@ -599,14 +599,20 @@ lemma one_add_inv_pow_twelve_sq_add_le (hb : 2 ≤ b) :
     _ ≤ 1 + (3 + 1) * 2⁻¹ ^ 2 * b⁻¹ ^ 10 := by gcongr
     _ = 1 + b⁻¹ ^ 10 := by ring
 
-/-- The normalising constant `formConst` = vol U(k) / vol U(r) / (λ · card I)², times
+omit [Nonempty I] in
+/-- For nonempty `I`, the normalising constant `formConst` = vol U(k) / vol U(r) / (λ · card I)², times
 (λ · card I)², is vol U(k) / vol U(r). Its product with the ratio λ = `haarRatio` of the Haar
-measures is at most `1`. -/
+measures is at most `1`. For empty `I` the product is zero. -/
 lemma IsCutBessel.enorm_formConst_mul_le_one (hF : IsCutBessel F rep ρ s b W f) :
     ‖(hF.formConst : ℂ)‖ₑ * hF.haarRatio * (hF.haarRatio * card I) ^ 2 ≤ 1 := by
+  rcases isEmpty_or_nonempty I with h_empty | h_nonempty
+  · have : IsEmpty I := h_empty
+    simp
+  have : Nonempty I := h_nonempty
   obtain ⟨-, -, -, ratio_le⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   simpa only [mul_right_comm _ hF.haarRatio _, hF.enorm_formConst_mul_sq] using ratio_le
 
+omit [Nonempty I] in
 /-- Suppose the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`, and that, for `T ≥ 1`, `deg` times the volume of the ball `‖g‖ ≤ T` in `G₁`
 is at most `T ^ (9 r²) b ^ (99 r²)`. Then `‖formConst‖ₑ` times the integral of
