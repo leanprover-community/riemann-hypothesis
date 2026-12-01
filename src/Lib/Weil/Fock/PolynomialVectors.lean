@@ -275,64 +275,25 @@ private lemma valueAt_zero_polyVector_glOp_one [DecidableEq ι] (a b : ι) :
     valueAt 0 (polyVector ε (glOp ε a b 1)) = -(1 - posProj ε) b a := by
   aesop (add simp [glOp, raiseOp, lowerOp, realVac, posProj, Matrix.one_apply, diagonal])
 
-/-- The relation `New.Fock.fockMatrixCoeff_raiseOp`, differentiated along a
-curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0. Here `hD` says that ⟨v_Q, D P⟩
-is the derivative at 0 of the matrix coefficient ⟨v_Q, ω₀(γ(t))v_P⟩ for all polynomials Q, P. Then
-⟨v_Q, D(A_j P)⟩ = Σ_i Y_ij ε_i ⟨v_{B_i Q}, v_P⟩ + ε_j ⟨v_{B_j Q}, D P⟩, with
-A_a = `New.Fock.raiseOp` ε a and B_a = `New.Fock.lowerOp` ε a. -/
-private lemma fockInner_raiseOp_eq_of_hasDerivAt [DecidableEq ι] {γ : ℝ → USign ε}
-    {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
-    (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0)
+/-- Differentiates a linear relation
+`a * ⟨v_Q, ω₀(γ t) v_{P'}⟩ = ∑ i, f i t * ⟨v_{R i}, ω₀(γ t) v_P⟩` along `γ` with `γ 0 = 1`
+and `f i 0 = if i = j then b else 0`, unifying the `raiseOp` and `lowerOp` cases. -/
+private lemma fockInner_eq_sum_of_hasDerivAt [DecidableEq ι] {γ : ℝ → USign ε} (hγ_zero : γ 0 = 1)
     {D : MvPolynomial ι ℂ → fockSpace ε}
     (hD : ∀ Q P : MvPolynomial ι ℂ,
       HasDerivAt (fun t : ℝ ↦ fockMatrixCoeff (γ t) Q P) (fockInner Q (D P)) 0)
-    (j : ι) (P Q : MvPolynomial ι ℂ) :
-    fockInner Q (D (raiseOp ε j P)) =
-      ∑ i : ι, Y i j * ε i * fockInner (lowerOp ε i Q) (polyVector ε P) +
-        ε j * fockInner (lowerOp ε j Q) (D P) := by
-  have entry (a b : ι) : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ) a b) (Y a b) 0 :=
-    hasDerivAt_pi.mp (hasDerivAt_pi.mp hγ a) b
+    {f : ι → ℝ → ℂ} {f' : ι → ℂ} {P' P Q : MvPolynomial ι ℂ} {R : ι → MvPolynomial ι ℂ} {j : ι}
+    (a b : ℂ) (hf : ∀ i : ι, HasDerivAt (f i) (f' i) 0)
+    (h0 : ∀ i : ι, f i 0 = if i = j then b else 0)
+    (heq : ∀ t : ℝ, a * fockMatrixCoeff (γ t) Q P' = ∑ i, f i t * fockMatrixCoeff (γ t) (R i) P) :
+    a * fockInner Q (D P') =
+      ∑ i, f' i * fockInner (R i) (polyVector ε P) + b * fockInner (R j) (D P) := by
   -- The right side of the relation at `γ t`, differentiated by the product rule.
-  have sum_deriv : HasDerivAt
-      (fun t : ℝ ↦ ∑ i : ι,
-        ((γ t : GL ι ℂ) : Matrix ι ι ℂ) i j * ε i * fockMatrixCoeff (γ t) (lowerOp ε i Q) P)
-      (∑ i : ι, (Y i j * ε i * fockMatrixCoeff (γ 0) (lowerOp ε i Q) P +
-        ((γ 0 : GL ι ℂ) : Matrix ι ι ℂ) i j * ε i * fockInner (lowerOp ε i Q) (D P))) 0 :=
-    .fun_sum fun i _ ↦ ((entry i j).mul_const _).fun_mul (hD _ P)
-  -- `fockMatrixCoeff_raiseOp` at each `γ t` says that the two curves agree, so their derivatives
-  -- do; at `γ 0 = 1` only the term `i = j` of the second sum remains.
-  simpa [Matrix.one_apply, hγ_zero, sum_add_distrib] using (hD Q (raiseOp ε j P)).unique
-    (sum_deriv.congr_of_eventuallyEq
-      (.of_forall fun t : ℝ ↦ fockMatrixCoeff_raiseOp (γ t) P Q j))
-
-/-- The relation `New.Fock.fockMatrixCoeff_lowerOp`, differentiated along a
-curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, with `hD` as in
-`fockInner_raiseOp_eq_of_hasDerivAt`: ε_j ⟨v_Q, D(B_j P)⟩ = Σ_i conj(Y_ij) ⟨v_{A_i Q}, v_P⟩ +
-⟨v_{A_j Q}, D P⟩. -/
-private lemma fockInner_lowerOp_eq_of_hasDerivAt [DecidableEq ι] {γ : ℝ → USign ε}
-    {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
-    (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0)
-    {D : MvPolynomial ι ℂ → fockSpace ε}
-    (hD : ∀ Q P : MvPolynomial ι ℂ,
-      HasDerivAt (fun t : ℝ ↦ fockMatrixCoeff (γ t) Q P) (fockInner Q (D P)) 0)
-    (j : ι) (P Q : MvPolynomial ι ℂ) :
-    ε j * fockInner Q (D (lowerOp ε j P)) =
-      ∑ i : ι, starRingEnd ℂ (Y i j) * fockInner (raiseOp ε i Q) (polyVector ε P) +
-        fockInner (raiseOp ε j Q) (D P) := by
-  have entry (a b : ι) : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ) a b) (Y a b) 0 :=
-    hasDerivAt_pi.mp (hasDerivAt_pi.mp hγ a) b
-  -- The right side of the relation at `γ t`, differentiated by the product rule.
-  have sum_deriv : HasDerivAt
-      (fun t : ℝ ↦ ∑ i : ι,
-        star (((γ t : GL ι ℂ) : Matrix ι ι ℂ) i j) * fockMatrixCoeff (γ t) (raiseOp ε i Q) P)
-      (∑ i : ι, (star (Y i j) * fockMatrixCoeff (γ 0) (raiseOp ε i Q) P +
-        star (((γ 0 : GL ι ℂ) : Matrix ι ι ℂ) i j) * fockInner (raiseOp ε i Q) (D P))) 0 :=
-    .fun_sum fun i _ ↦ (entry i j).star.fun_mul (hD _ P)
-  -- `fockMatrixCoeff_lowerOp` at each `γ t` says that the two curves agree, so their derivatives
-  -- do; at `γ 0 = 1` only the term `i = j` of the second sum remains.
-  simpa [Matrix.one_apply, hγ_zero, sum_add_distrib] using
-    ((hD Q (lowerOp ε j P)).const_mul (ε j : ℂ)).unique (sum_deriv.congr_of_eventuallyEq
-      (.of_forall fun t : ℝ ↦ fockMatrixCoeff_lowerOp (γ t) P Q j))
+  have h_sum := HasDerivAt.fun_sum (u := univ) fun i _ ↦ (hf i).fun_mul (hD (R i) P)
+  -- `heq` at each `γ t` says that the two curves agree, so their derivatives do; at `γ 0 = 1`
+  -- only the term `i = j` of the sum remains.
+  simpa [hγ_zero, h0, sum_add_distrib] using
+    ((hD Q P').const_mul a).unique (h_sum.congr_of_eventuallyEq (.of_forall heq))
 
 /-- If γ is a curve in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, then
 t ↦ `New.Fock.realWeil`(γ(t)) v_P has derivative v_Q at 0 in the Fock space `New.Fock.fockSpace` ε.
@@ -395,19 +356,33 @@ theorem hasDerivAt_realWeil [DecidableEq ι] {γ : ℝ → USign ε} {Y : Matrix
   have comm_lower (j : ι) (P : MvPolynomial ι ℂ) : weilDeriv ε Y (lowerOp ε j P) =
       lowerOp ε j (weilDeriv ε Y P) - ∑ b : ι, Y j b • lowerOp ε b P := by
     simp [weilDeriv, glOp, canonical_commutation, sum_add_distrib]
-  -- Differentiating the relations (`fockInner_raiseOp_eq_of_hasDerivAt` and
-  -- `fockInner_lowerOp_eq_of_hasDerivAt`) gives terms with `Y` that match these commutators, so
-  -- `B` moves `raiseOp` and `lowerOp` from one side to the other.
+  -- Differentiating the relations (`fockInner_eq_sum_of_hasDerivAt`) gives terms with `Y` that
+  -- match these commutators, so `B` moves `raiseOp` and `lowerOp` from one side to the other.
+  have entry (a b : ι) : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ) a b) (Y a b) 0 :=
+    hasDerivAt_pi.mp (hasDerivAt_pi.mp hγ a) b
   have move_raise (j : ι) (P Q : MvPolynomial ι ℂ) :
       B Q (raiseOp ε j P) = ε j * B (lowerOp ε j Q) P := by
-    simp only [B_apply, fockInner_raiseOp_eq_of_hasDerivAt hγ_zero hγ pair_deriv, comm_raise,
-      map_add, map_sum, map_smul, smul_eq_mul, raise_adjoint, ← mul_assoc]
+    have hD : fockInner Q (D (raiseOp ε j P)) =
+        ∑ i, Y i j * ε i * fockInner (lowerOp ε i Q) (polyVector ε P) +
+          ε j * fockInner (lowerOp ε j Q) (D P) :=
+      (one_mul _).symm.trans <| fockInner_eq_sum_of_hasDerivAt hγ_zero pair_deriv (j := j)
+        1 (ε j) (fun i ↦ (entry i j).mul_const (ε i : ℂ))
+        (fun i ↦ by simp +contextual [hγ_zero, Matrix.one_apply])
+        (fun t ↦ (one_mul _).trans (fockMatrixCoeff_raiseOp (γ t) P Q j))
+    simp only [B_apply, hD, comm_raise, map_add, map_sum, map_smul, smul_eq_mul, raise_adjoint,
+      ← mul_assoc]
     ring
   have move_lower (j : ι) (P Q : MvPolynomial ι ℂ) :
       ε j * B Q (lowerOp ε j P) = B (raiseOp ε j Q) P := by
-    simp only [B_apply, mul_sub, fockInner_lowerOp_eq_of_hasDerivAt hγ_zero hγ pair_deriv,
-      comm_lower, map_sub, map_sum, map_smul, smul_eq_mul, mul_sum, ← lower_adjoint, ← mul_assoc,
-      skew, neg_mul, sum_neg_distrib]
+    have hD : ε j * fockInner Q (D (lowerOp ε j P)) =
+        ∑ i, starRingEnd ℂ (Y i j) * fockInner (raiseOp ε i Q) (polyVector ε P) +
+          fockInner (raiseOp ε j Q) (D P) := by
+      simpa only [one_mul, Complex.star_def] using
+        fockInner_eq_sum_of_hasDerivAt hγ_zero pair_deriv (j := j) (ε j) 1
+          (fun i ↦ (entry i j).star) (fun i ↦ by simp [hγ_zero, Matrix.one_apply, apply_ite])
+          (fun t ↦ fockMatrixCoeff_lowerOp (γ t) P Q j)
+    simp only [B_apply, mul_sub, hD, comm_lower, map_sub, map_sum, map_smul, smul_eq_mul,
+      mul_sum, ← lower_adjoint, ← mul_assoc, skew, neg_mul, sum_neg_distrib]
     ring
   -- One of `raiseOp ε j`, `lowerOp ε j` is multiplication by `X j`, the other a derivative up to
   -- sign. So for either sign the moves read as follows; they reduce `P`, and then `Q`, to
