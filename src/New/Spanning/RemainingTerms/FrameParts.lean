@@ -486,6 +486,7 @@ noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classe
     (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `Λ` be the lattice of the class `c`. A rational vector of `Λ ∩ X₀` that is orthogonal to the
 columns of `y` lies in the lattice `P = complementLattice c y`. -/
 lemma coe_mem_complementLattice {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {v : 𝔰.κ → E}
