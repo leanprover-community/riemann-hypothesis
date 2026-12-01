@@ -54,13 +54,15 @@ lemma tsum_le_tsum_mul_of_encard_le {I Y : Type} {v : I → ℝ≥0∞} {w : Y �
       grw [h_subset, h_fibre]
     _ = (∑' y, w y) * x := ENNReal.tsum_mul_right
 
-/-- For positive `n` and `l ≤ n ^ 3`, twice the exponent `2000 n ^ 6 (l + 1) f` in the
+/-- For `l ≤ n ^ 3`, twice the exponent `2000 n ^ 6 (l + 1) f` in the
 count of the terms over a lattice is at most `10 ^ 5 n ^ 9 f`. -/
-lemma two_mul_count_exponent_le {n f l : ℕ} (hn : 0 < n) (hl : l ≤ n ^ 3) :
+lemma two_mul_count_exponent_le {n f l : ℕ} (hl : l ≤ n ^ 3) :
     2 * (2000 * n ^ 6 * (l + 1) * f) ≤ 10 ^ 5 * n ^ 9 * f := by
-  have h_cube : 1 ≤ n ^ 3 := Nat.pow_pos hn
-  have h_corank : n ^ 6 * (l + 1) * f ≤ n ^ 6 * (n ^ 3 + n ^ 3) * f := by gcongr
-  linarith [Nat.zero_le (n ^ 9 * f)]
+  have h_cube : n ^ 6 * f ≤ n ^ 9 * f := by
+    convert Nat.mul_le_mul_right f (Nat.mul_le_mul_left (n ^ 3) (Nat.le_mul_self (n ^ 3)))
+      using 1 <;> ring
+  have h_corank : n ^ 6 * (l + 1) * f ≤ n ^ 6 * (n ^ 3 + 1) * f := by gcongr
+  nlinarith [Nat.zero_le (n ^ 9 * f)]
 
 variable (S) in
 /-- The terms `γ` and `γ'` from the class `c'` to the class `c` both have the label `t`
@@ -134,7 +136,7 @@ private lemma encard_prod_nearTerms_le [S.IsAdmissible] {c : S.Classes} {r l : �
     {p | S.IsNearTermAt c t p ∧ L ≤ S.termLattice c p.1 p.2}
   let exponent : ℕ := 2000 * 𝔰.n ^ 6 * (l + 1) * numInfPlaces E
   have h_exponent : 2 * exponent ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E :=
-    two_mul_count_exponent_le 𝔰.ϱ.succ_pos hl_le
+    two_mul_count_exponent_le hl_le
   have h_terms : termsOverL.encard ≤ ENNReal.ofReal (S.b ^ exponent) :=
     encard_setOf_isNearTermAt_and_le_termLattice_le t h_rank hL h_le h_disc
   calc ((termsOverL ×ˢ termsOverL).encard : ℝ≥0∞)
