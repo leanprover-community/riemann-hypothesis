@@ -48,7 +48,8 @@ noncomputable def homologyEquiv (K : CochainComplex (TopModuleCat.{v} R) ℕ) (n
   have he := CategoryTheory.congr_fun (extendHomologyIso_hom_naturality
     ((forgetComplex R).map f) e hn) x
   have hf := CategoryTheory.congr_fun (ShortComplex.mapHomologyIso_hom_naturality
-    ((shortComplexFunctor _ _ n).map f) F) ((((forgetComplex R).obj K).extendHomologyIso e hn).hom x)
+    ((shortComplexFunctor _ _ n).map f) F)
+    ((((forgetComplex R).obj K).extendHomologyIso e hn).hom x)
   exact (congrArg ((Y.sc n).mapHomologyIso F).hom he).trans hf
 
 theorem translated_surjective (f : K ⟶ Y) (n : ℕ)
@@ -102,7 +103,8 @@ noncomputable abbrev extendedLocalization := localizationMod (fun i => translate
   (fun i => (homologyMap (translatedMap (j i)) 1).hom.range)
 
 theorem ker_extendedLocalization :
-    (extendedLocalization f j).ker = (localization f j).ker.comap (homologyEquiv K 1).toLinearMap := by
+    (extendedLocalization f j).ker =
+      (localization f j).ker.comap (homologyEquiv K 1).toLinearMap := by
   ext x
   change extendedLocalization f j x = 0 ↔ localization f j (homologyEquiv K 1 x) = 0
   rw [funext_iff, funext_iff]
@@ -114,7 +116,8 @@ theorem ker_extendedLocalization :
       (homologyMap (f i) 1 (homologyEquiv K 1 x)) = 0
   rw [Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_eq_zero]
   exact (mem_translated_range_iff (j i) 1 _).trans
-    (iff_of_eq (congrArg (· ∈ (homologyMap (j i) 1).hom.toLinearMap.range) (homologyEquiv_map (f i) 1 x)))
+    (iff_of_eq (congrArg (· ∈ (homologyMap (j i) 1).hom.toLinearMap.range)
+      (homologyEquiv_map (f i) 1 x)))
 
 variable (h0 : ∀ i, Function.Surjective (homologyMap (j i) 0))
   (h1 : ∀ i, Function.Injective (homologyMap (j i) 1))
@@ -130,7 +133,8 @@ noncomputable def h1EquivKernel :
 /-- The comparison sends a fibre class to its global cohomology class. -/
 @[simp] theorem h1EquivKernel_apply_val (x : (mappingCocone (difference f j)).homology 1) :
     (h1EquivKernel f j h0 h1 x).val =
-      homologyEquiv K 1 (homologyMap (mappingCocone.fst (difference f j) ≫ Limits.biprod.fst) 1 x) := by
+      homologyEquiv K 1
+        (homologyMap (mappingCocone.fst (difference f j) ≫ Limits.biprod.fst) 1 x) := by
   exact congrArg (homologyEquiv K 1) (fibreH1Equiv_apply_val _ _ _
     (fun i => translated_injective _ 1 (h1 i)) (fun _ => rfl)
     (fun i => translated_surjective _ 0 (h0 i)) x)

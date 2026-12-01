@@ -47,13 +47,12 @@ def LocalIndex.condition : (i : LocalIndex S P) → Submodule R ((M.restrictTo (
 
 variable (S) (P)
 
-local notation3 "D" => LocalIndex.group (S := S) (P := P) A
-local notation3 "U" => LocalIndex.condition (S := S) (P := P) M A L
-
 /-- The kernel of singular localization for these local conditions is the submodule of
 Greenberg–Wiles Selmer classes in global H¹. -/
 theorem ker_localization_eq :
-    LinearMap.ker (M.subgroupSelmerData D U).singularLocalization = selmerH1 M S A L P := by
+    LinearMap.ker (M.subgroupSelmerData (LocalIndex.group (S := S) (P := P) A)
+      (LocalIndex.condition (S := S) (P := P) M A L)).singularLocalization =
+      selmerH1 M S A L P := by
   ext x
   rw [TauCeti.SelmerData.ker_singularLocalization, TauCeti.SelmerData.mem_selmerModule_iff]
   simp only [selmerH1, Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker,
@@ -71,18 +70,25 @@ theorem ker_localization_eq :
 /-- The first cohomology of the full homogeneous Selmer complex is the Greenberg–Wiles
 Selmer group. -/
 def homologyEquivSelmerH1 :
-    (M.arithmeticSelmerComplex D U).homology 1 ≃ₗ[R] selmerH1 M S A L P :=
-  (M.arithmeticSelmerComplexH1Equiv D U).trans
+    (M.arithmeticSelmerComplex (LocalIndex.group (S := S) (P := P) A)
+      (LocalIndex.condition (S := S) (P := P) M A L)).homology 1 ≃ₗ[R] selmerH1 M S A L P :=
+  (M.arithmeticSelmerComplexH1Equiv (LocalIndex.group (S := S) (P := P) A)
+    (LocalIndex.condition (S := S) (P := P) M A L)).trans
     (LinearEquiv.ofEq _ _ (ker_localization_eq M S A L P))
 
 attribute [local instance] DiscreteModule.fibreCoeffTopology
 
 /-- The underlying global H¹ class is induced by projection to the global cochains. -/
 @[simp]
-theorem homologyEquivSelmerH1_apply_val (x : (M.arithmeticSelmerComplex D U).homology 1) :
+theorem homologyEquivSelmerH1_apply_val
+    (x : (M.arithmeticSelmerComplex (LocalIndex.group (S := S) (P := P) A)
+      (LocalIndex.condition (S := S) (P := P) M A L)).homology 1) :
     (homologyEquivSelmerH1 M S A L P x).val =
       M.arithmeticH1Equiv (CochainComplex.TopCochainFibre.homologyEquiv M.arithmeticCochains 1
-        (HomologicalComplex.homologyMap (M.arithmeticSelmerProjection D U) 1 x)) :=
-  M.arithmeticSelmerComplexH1Equiv_apply_val D U x
+        (HomologicalComplex.homologyMap (M.arithmeticSelmerProjection
+          (LocalIndex.group (S := S) (P := P) A)
+          (LocalIndex.condition (S := S) (P := P) M A L)) 1 x)) :=
+  M.arithmeticSelmerComplexH1Equiv_apply_val (LocalIndex.group (S := S) (P := P) A)
+    (LocalIndex.condition (S := S) (P := P) M A L) x
 
 end New.selmerH1

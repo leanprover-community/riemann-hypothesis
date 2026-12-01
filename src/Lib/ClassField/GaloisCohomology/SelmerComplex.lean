@@ -52,23 +52,24 @@ variable {R G ι : Type} [CommRing R] [Group G] [TopologicalSpace G] [IsTopologi
 
 local instance (priority := low) fibreCoeffTopology : TopologicalSpace R := ⊥
 
-local notation3 "resₐ" => (fun i ↦ A.arithmeticCochainRes (D i))
-local notation3 "incₐ" => (fun i ↦ (A.restrictTo (D i)).simpleLocalInclusion (L i))
-
 /-- The mapping cocone of global restriction minus local inclusion, on full homogeneous
 cochains viewed as module complexes and extended by zero to negative degrees. -/
-abbrev arithmeticSelmerComplex := mappingCocone (difference (resₐ) (incₐ))
+abbrev arithmeticSelmerComplex :=
+  mappingCocone (difference (fun i ↦ A.arithmeticCochainRes (D i))
+    (fun i ↦ (A.restrictTo (D i)).simpleLocalInclusion (L i)))
 
 /-- Projection from the full Selmer fibre to the translated global cochains. -/
 abbrev arithmeticSelmerProjection :
     A.arithmeticSelmerComplex D L ⟶ translated A.arithmeticCochains :=
-  mappingCocone.fst (difference (resₐ) (incₐ)) ≫ biprod.fst
+  mappingCocone.fst (difference (fun i ↦ A.arithmeticCochainRes (D i))
+    (fun i ↦ (A.restrictTo (D i)).simpleLocalInclusion (L i))) ≫ biprod.fst
 
 /-- H¹ of the full homogeneous Selmer fibre identifies with the classical localization kernel. -/
 def arithmeticSelmerComplexH1Equiv :
     (A.arithmeticSelmerComplex D L).homology 1 ≃ₗ[R]
       LinearMap.ker (A.subgroupSelmerData D L).singularLocalization :=
-  (h1EquivKernel (resₐ) (incₐ)
+  (h1EquivKernel (fun i ↦ A.arithmeticCochainRes (D i))
+    (fun i ↦ (A.restrictTo (D i)).simpleLocalInclusion (L i))
     (fun _ ↦ Selmer.SimpleLocalCondition.homologyMap_inclusion_zero_surjective _ _)
     (fun _ ↦ Selmer.SimpleLocalCondition.homologyMap_inclusion_injective _ _)).trans
     (A.arithmeticLocalizationKernelEquiv D L)
@@ -81,7 +82,8 @@ theorem arithmeticSelmerComplexH1Equiv_apply_val
     (A.arithmeticSelmerComplexH1Equiv D L x).val =
       A.arithmeticH1Equiv (homologyEquiv A.arithmeticCochains 1
         (homologyMap (A.arithmeticSelmerProjection D L) 1 x)) :=
-  congrArg A.arithmeticH1Equiv (h1EquivKernel_apply_val (resₐ) (incₐ)
+  congrArg A.arithmeticH1Equiv (h1EquivKernel_apply_val (fun i ↦ A.arithmeticCochainRes (D i))
+    (fun i ↦ (A.restrictTo (D i)).simpleLocalInclusion (L i))
     (fun _ ↦ Selmer.SimpleLocalCondition.homologyMap_inclusion_zero_surjective _ _)
     (fun _ ↦ Selmer.SimpleLocalCondition.homologyMap_inclusion_injective _ _) x)
 
