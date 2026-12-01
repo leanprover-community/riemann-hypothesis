@@ -1024,9 +1024,11 @@ lemma GraphClosure.exists_level_point_eq (C : U.GraphClosure γ ν) :
         realVecAction_mem_frameLattice (A := 1) (by simpa using h_int) (h_iso.sub_mem_lattice i)
   simpa only [C.point_comp_proj] using! datumPoint_eq_iff.mpr ⟨z, h_iso_γ⟩
 
+omit [Finite κ] in
 /-- For κ with m elements, the κ-fold fibre power of the abelian scheme 𝒜 over the base S is smooth
 over S of relative dimension m times the dimension of 𝒜 (`New.Variety.abelianDim`). -/
 lemma smooth_fibrePower {m : ℕ} (e : κ ≃ Fin m) :
+    let : Finite κ := Finite.of_equiv (Fin m) e.symm
     SmoothOfRelativeDimension (m * abelianDim E D.Index) (U.family.fibrePower κ).hom := by
   -- Build one `m`-fold product by induction, one binary product at a time.
   obtain ⟨F, hF⟩ : ∃ F : LimitCone (Discrete.functor fun _ : Fin m ↦ U.family.total),
@@ -1043,7 +1045,8 @@ lemma smooth_fibrePower {m : ℕ} (e : κ ≃ Fin m) :
       simpa [extendFan, add_mul, pullback.condition, add_comm] using (inferInstance :
         SmoothOfRelativeDimension (abelianDim E D.Index + m * abelianDim E D.Index)
           (pullback.snd U.family.total.hom F.cone.pt.hom ≫ F.cone.pt.hom))
-  -- The chosen product is isomorphic to it over the base.
+  -- The equivalence both supplies finiteness of `κ` and reindexes the product.
+  let : Finite κ := Finite.of_equiv (Fin m) e.symm
   let i : U.family.fibrePower κ ≅ F.cone.pt :=
     Pi.reindex e (fun _ ↦ U.family.total) ≪≫ limit.isoLimitCone F
   simpa using smoothOfRelativeDimension_comp 0 (f := i.hom.left) (hg := hF)
