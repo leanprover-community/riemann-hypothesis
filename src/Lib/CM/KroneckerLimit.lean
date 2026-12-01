@@ -62,8 +62,10 @@ private lemma New.logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : Up
 `‖e p‖ ^ 2` and the area: `‖e p‖ ^ 2 / k / A = (k Im τ / |p₁ τ + p₂|²)⁻¹`. -/
 private lemma New.norm_sq_div_area_eq_inv {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane}
     {e : ℤ × ℤ ≃ L.lattice} (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
-    (h_area : L.area = ‖a‖ ^ 2 * τ.im) {k : ℝ} (hk : k ≠ 0) (p : ℤ × ℤ) :
+    (h_area : L.area = ‖a‖ ^ 2 * τ.im) {k : ℝ} (p : ℤ × ℤ) :
     ‖(e p : ℂ)‖ ^ 2 / k / L.area = (k * (τ.im / ‖(p.1 : ℂ) * τ + p.2‖ ^ 2))⁻¹ := by
+  by_cases hk : k = 0
+  · simp [hk]
   rw [hL, norm_mul, mul_pow, h_area]
   by_cases hw : ‖(p.1 : ℂ) * τ + p.2‖ = 0
   · simp [hw]
@@ -131,6 +133,6 @@ lemma New.kronecker_limit (L : PeriodPair) (k : ℝ) (hk : 0 < k) :
     refine ((UpperHalfPlane.hasSum_epsteinZeta τ hs.1).mul_left ((s - 1) * k ^ s)).congr_fun
       fun p ↦ ?_
     change (s - 1) * (‖(e p : ℂ)‖ ^ 2 / k / L.area) ^ (-s) = _
-    rw [norm_sq_div_area_eq_inv hL ha h_area hk.ne', rpow_neg (by positivity),
+    rw [norm_sq_div_area_eq_inv hL ha h_area, rpow_neg (by positivity),
       Real.inv_rpow (by positivity), inv_inv, Real.mul_rpow hk.le (by positivity)]
     ring
