@@ -259,6 +259,7 @@ lemma zeroTerm_add_two_mul_gaussianTheta (t : ℝ) {Φ : ZMod q → ℂ} {S : �
     (h_parity : ∀ x : ZMod q, Φ (-x) = (-1) ^ j.val * Φ x)
     (h_sum : HasSum (fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t)) S) :
     Φ 0 * gaussianMonomial j 0 + 2 * gaussianTheta j (fun n : ℕ ↦ Φ n) t = S := by
+  -- The terms are even in `n`.
   have h_even : Function.Even fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t) := by
     fin_cases j <;> simp [Function.Even, gaussianMonomial, h_parity]
   rw [← h_sum.tsum_eq, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even h_sum.summable]
@@ -357,25 +358,42 @@ lemma hasSum_invDFT_mul_gaussianMonomial (Φ : ZMod q → ℂ) {S : ZMod q → �
   simp only [invDFT_apply, h_char, smul_eq_mul, Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ ↦ by ring
 
-/-- Poisson summation for the positive-index Gaussian theta sums of periodic coefficients `Φ` of
-parity `j`. Passing to the inverse discrete Fourier transform and scale `1 / (q t)` contributes
-the phase `i ^ j`. The correction records the two omitted terms at index zero. -/
+/-- Let `q` be a positive integer and `Φ : ZMod q → ℂ` have parity `j ∈ {0, 1}`,
+so `Φ(-a) = (-1) ^ j Φ(a)`. For real `t > 0`, put `w(z) = z ^ j e^(-π z²)` and write
+`𝓕⁻ Φ(n) = q⁻¹ ∑_{a ∈ ZMod q} Φ(a) e^(2πi a n / q)` for the inverse discrete Fourier transform.
+Evaluate integer arguments of `Φ` and `𝓕⁻ Φ` modulo `q`. Then Poisson summation gives
+`∑_{n ≥ 1} 𝓕⁻ Φ(n) w(n / (q t)) =
+  i ^ j t ∑_{n ≥ 1} Φ(n) w(n t) + (i ^ j t Φ(0) - 𝓕⁻ Φ(0)) w(0) / 2`. -/
 lemma gaussianTheta_invDFT {Φ : ZMod q → ℂ}
     (h_parity : ∀ x : ZMod q, Φ (-x) = (-1) ^ j.val * Φ x) (ht : 0 < t) :
     gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ Φ n) (q * t)⁻¹ =
       I ^ j.val * t * gaussianTheta j (fun n : ℕ ↦ Φ n) t +
         (I ^ j.val * t * Φ 0 - 𝓕⁻ Φ 0) * gaussianMonomial j 0 / 2 := by
-  -- Apply Poisson summation in each class with shift `a / q` and scale `q t`.
-  choose S h_class h_dual using fun a : ZMod q ↦
-    poisson_summation_gaussianMonomial (j := j) (a.val / q)
-      (mul_pos (Nat.cast_pos.2 (NeZero.pos q)) ht)
+  -- Apply `poisson_summation_gaussianMonomial` to each class `a` mod `q`, with shift `a / q` and
+  -- scale `q t`, multiply by `Φ(a)` and add up over `a`. The first sums give
+  -- `∑_{n ∈ ℤ} Φ(n) w(n t)`, the second `q ∑_{n ∈ ℤ} 𝓕⁻ Φ(n) w(n / (q t))`.
+  -- Dividing by `q` on the dual side leaves the factor `i ^ j t` from `i ^ j q t`.
+  have h_poisson (a : ZMod q) : ∃ S : ℝ,
+      HasSum (fun n : ℤ ↦ gaussianMonomial j ((n + a.val / q) * (q * t))) S ∧
+      HasSum (fun n : ℤ ↦
+          cexp (2 * π * I * (a.val / q : ℝ) * n) * gaussianMonomial j (n * (q * t)⁻¹))
+        (I ^ j.val * (q * t : ℝ) * S) :=
+    poisson_summation_gaussianMonomial (a.val / q) (mul_pos (Nat.cast_pos.2 (NeZero.pos q)) ht)
+  choose S h_class h_dual using h_poisson
+  -- The inverse transform also has parity `j`.
   have h_parity_dual (n : ZMod q) : 𝓕⁻ Φ (-n) = (-1) ^ j.val * 𝓕⁻ Φ n := by
     simp_rw [invDFT_apply', ← congrFun (dft_comp_neg Φ) (-n), h_parity, dft_const_mul]
     ring
-  have h_sum := zeroTerm_add_two_mul_gaussianTheta t h_parity
-    (hasSum_mul_gaussianMonomial_of_classes Φ h_class)
-  have h_sum_dual := zeroTerm_add_two_mul_gaussianTheta _ h_parity_dual
-    (hasSum_invDFT_mul_gaussianMonomial Φ h_dual)
+  have h_sum : Φ 0 * gaussianMonomial j 0 + 2 * gaussianTheta j (fun n : ℕ ↦ Φ n) t =
+      ∑ a : ZMod q, Φ a * S a :=
+    zeroTerm_add_two_mul_gaussianTheta t h_parity
+      (hasSum_mul_gaussianMonomial_of_classes Φ h_class)
+  have h_sum_dual : 𝓕⁻ Φ 0 * gaussianMonomial j 0 +
+      2 * gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ Φ n) (q * t)⁻¹ =
+      I ^ j.val * t * ∑ a : ZMod q, Φ a * S a :=
+    zeroTerm_add_two_mul_gaussianTheta (q * t)⁻¹ h_parity_dual
+      (hasSum_invDFT_mul_gaussianMonomial Φ h_dual)
+  -- Isolate the positive-index sums, keeping the difference of the zero terms.
   linear_combination h_sum_dual / 2 - I ^ j.val * t / 2 * h_sum
 
 /-- For a Dirichlet character `χ ≠ 1` modulo `q` of parity `j ∈ {0, 1}`, primitive or not, Poisson
