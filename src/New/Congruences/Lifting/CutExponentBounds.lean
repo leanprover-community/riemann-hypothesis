@@ -929,9 +929,9 @@ lemma _root_.New.Lift.KummerChart.Letter.cut_stepBack_one_or_two {cut T : k.Lett
 /-- On an unramified chart with `p ≥ 7`, let the far windows start at `b` at the b-letters (those
 with `T`) and at `G` at the others, the thin ones. Let the shifts be at most `⌊b / p⌋ - 7 K`, and
 `0` at the letters with a thin successor, where `0 < G`, `b < K p ^ 2` and `V + 4 η ≤ W ≤ K`. The
-cuts are the letters whose shift is less than the start of their far window; let the b-letters and
-the letters with a thin successor be cuts. If `i.stepBack l` is the nearest cut before `i`, then
-each of the `l` letters after it has the sign of `i` or a far window that ends at or below `η`
+cuts are the letters whose shift is less than the start of their far window. Assume the b-letters
+are cuts. If `i.stepBack l` is the nearest cut before `i`, then each of the `l` letters after it has
+the sign of `i` or a far window that ends at or below `η`
 (`HasSignBefore`), or there is a long gap with pivot `i` (pivot index `0`): its window starts beyond
 `s₀ + ω (1 + p)`, for `s₀ = ⌊b / p⌋ + 12 K` and `ω = G + W`, and the letter before has the opposite
 sign. -/
@@ -942,10 +942,14 @@ lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap
     (hβ_thin : ∀ i : k.Letter, ¬T i → β i = G) (hs_le : ∀ i : k.Letter, s i ≤ b / p - 7 * K)
     (hs_thin_succ : ∀ i : k.Letter, ¬T (k.letterFrob i) → s i = 0)
     (h_cut_thick : ∀ i : k.Letter, T i → s i < β i)
-    (h_cut_thin_succ : ∀ i : k.Letter, ¬T (k.letterFrob i) → s i < β i)
     (hG_pos : 0 < G) (hbK : b < K * p ^ 2) (hW : V + 4 * η ≤ W) (hWK : W ≤ K) :
     i.HasSignBefore ε β η V l (ε (i.stepBack 0)) ∨
       i.IsLongGap ε s β η V 1 (b / p + 12 * K) (G + W) l 0 := by
+  have h_cut_thin_succ (i : k.Letter) (hthin : ¬T (k.letterFrob i)) : s i < β i := by
+    by_cases hi : T i
+    · exact h_cut_thick i hi
+    · rw [hs_thin_succ i hthin, hβ_thin i hi]
+      exact hG_pos
   have hl_le : l ≤ 2 := by
     by_contra hl_gt
     obtain h_cut | h_cut := i.cut_stepBack_one_or_two h_cut_thick h_cut_thin_succ <;>
@@ -1028,7 +1032,7 @@ lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [Dec
       ∃ t : ℕ, i.HasSignBefore ε β η V l (ε (i.stepBack t)) ∨
         i.IsLongGap ε s β η V 1 s₀ (G + W) l t :=
     ⟨0, h_nearest.hasSignBefore_or_isLongGap_of_two_sizes hk hp hβ_thick hβ_thin hs_le hs_thin_succ
-      h_cut_thick h_cut_thin_succ hG_pos hbK hW hWK⟩
+      h_cut_thick hG_pos hbK hW hWK⟩
   -- Substituting X into 13κ gives the stated bound on H.
   have h_exponent : 13 * κ ≤ H := by dsimp only [κ, X]; omega
   exact h.isScaledCupCoboundary_of_cut_windows hη hW hU hU' h_sizes h_shift h_killing h_cut_before
