@@ -85,6 +85,21 @@ namespace New
 
 open Real Finset Data Module Submodule
 
+/-- If the short forms span the source, their images under the chosen normalized Poincaré maps
+contain an independent family of size the dimension of the sum of the maps' ranges. -/
+private lemma exists_linearIndependent_short_images {P : Parameters} (D : Data P)
+    (t : Finset D.chosenGL) (short : Set D.ramifiedSourceForms)
+    (h_short_span : span ℂ short = ⊤) :
+    ∃ y : Fin (finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)) → D.targetForms,
+      LinearIndependent ℂ y ∧ ∀ i, ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' short := by
+  let images : Set D.targetForms := ⋃ g ∈ t, D.normalizedPoincare g '' short
+  have span_eq : span ℂ images = ⨆ g ∈ t, (D.normalizedPoincare g).range := by
+    simp only [images, span_iUnion₂, span_image, h_short_span, Submodule.map_top]
+  rw [← span_eq]
+  obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
+  refine ⟨y, h_indep, fun i ↦ ?_⟩
+  simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
+
 /-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
 
 The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
@@ -107,15 +122,9 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormBound}
   have h_short_span : span ℂ short = ⊤ := D.span_short_integralRamified_eq_top
   -- A + B: take a basis from the images of short source forms under the chosen translates.
-  obtain ⟨n, y, h_indep, h_near_full_rank, h_image_short⟩ : ∃ (n : ℕ) (y : Fin n → D.targetForms),
-      LinearIndependent ℂ y ∧ (1 - 4 / D.b ^ 2) * D.targetDim ≤ n ∧
-      ∀ i : Fin n, ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' short := by
-    let images : Set D.targetForms := ⋃ g ∈ t, D.normalizedPoincare g '' short
-    have span_eq : span ℂ images = ⨆ g ∈ t, (D.normalizedPoincare g).range := by
-      simp only [images, span_iUnion₂, span_image, h_short_span, Submodule.map_top]
-    obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
-    refine ⟨finrank ℂ (span ℂ images), y, h_indep, by rwa [span_eq], fun i ↦ ?_⟩
-    simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
+  let n := finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)
+  obtain ⟨y, h_indep, h_image_short⟩ := exists_linearIndependent_short_images D t short h_short_span
+  have h_near_full_rank : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n := h_span_dimension
   have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- Covolume: each form has squared length at most `exp logNormBound`.
   have h_covolume_upper : D.targetLattice.CovolumeLe y (n * logNormBound) := by
