@@ -365,7 +365,7 @@ lemma isShort_deltaForm {K : Subgroup (Gf E n)} [IsLevel K]
   have h_order (k : K) : IsOfFinOrder ((1 : K →* ℂ) k) := by simp
   refine ⟨fun p _ _ g ↦ ?_, fun σ g ↦ ?_⟩
   · calc weylGauge κ e (g * 1) (φ.val g) = weylGauge κ e g (φ.val g) := by rw [mul_one]
-      _ ≤ weylGauge κ e x v := weylGauge_deltaForm_le h_order
+      _ ≤ weylGauge κ e x v := weylGauge_deltaForm_le
       _ ≤ 1 := h_int p
   · -- At a free level the stabiliser of the coset `x K` is trivial.
     have h_card : Nat.card (classAut stdEmbFin.range K x) = 1 := Subgroup.card_eq_one.2 (free x)

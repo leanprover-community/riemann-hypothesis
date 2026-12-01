@@ -198,7 +198,7 @@ theorem pointForm_mem_integralForms {l : ℕ} [Fact l.Prime] {E r n : Type} [Fie
   let k : stdLevel E n := pointLift hY e
   change deltaForm stdEmbFin _ O.levelChar (h * k) v ∈ _
   intro g
-  refine (weylGauge_deltaForm_le LevelPlaces.isOfFinOrder_level_char).trans ?_
+  refine weylGauge_deltaForm_le.trans ?_
   rwa [weylGauge_mul_of_mem_integralAbove h (stdLevel_le_localLevel k.property)]
 
 section ClassSum

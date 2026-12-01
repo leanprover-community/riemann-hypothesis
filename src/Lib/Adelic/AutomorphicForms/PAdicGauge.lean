@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Matrix.Order
+import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
 public import Lib.Adelic.Adeles.StrongApproximation
@@ -267,17 +268,29 @@ lemma weylGauge_le_one_iff_forall_rep [IsLevel K] {p : ℕ} [Fact p.Prime] [Padi
     weylGauge_embFin, weylGauge_le_one_iff _ (hr_int c)]
   exact h c
 
-/-- For a level K (an open subgroup of the stabiliser of the standard lattice) and χ with values of
-finite order, the delta form attached to χ, x, v (the form supported on the double coset of x that
+/-- A character of a level subgroup that is trivial near the identity has values of finite order. -/
+private lemma isOfFinOrder_levelCharacter [IsLevel K] [Fact (χ =ᶠ[nhds 1] 1)]
+    (k : K) : IsOfFinOrder (χ k) := by
+  have h_trivial : χ =ᶠ[nhds 1] 1 := Fact.out
+  have h_open : χ.ker.IsOpen :=
+    Subgroup.isOpen_of_mem_nhds _ (g := 1) (by
+      filter_upwards [h_trivial] with x hx
+      exact MonoidHom.mem_ker.mpr hx)
+  let : Finite (K ⧸ χ.ker) := χ.ker.quotient_finite_of_isOpen h_open
+  exact (QuotientGroup.lift χ.ker χ le_rfl).isOfFinOrder
+    (isOfFinOrder_of_finite (QuotientGroup.mk k))
+
+/-- For a level K (an open subgroup of the stabiliser of the standard lattice) and χ trivial near
+the identity, the delta form attached to χ, x, v (the form supported on the double coset of x that
 is made from the vector v) has, at every point g, gauge at ι at most the gauge of v at x. -/
-lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K]
-    (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
+lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K] {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {x : Gf E n} {v : WeylIndex n κ → ℂ} {g : Gf E n} :
     weylGauge κ e g ((deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) χ x v).val.val g) ≤
       weylGauge κ e x v := by
   -- The value at `g` is a finite sum; by the ultrametric bound `weylGauge_sum_le` it is enough to
   -- bound each term `χ k • γ⁻¹ v`, where `k = x⁻¹ γ g` lies in `K` (the other terms vanish).
-  have h_norm (k : K) : ‖ιₚ (χ k)‖ = 1 := (ιₚ.isOfFinOrder (hχ k)).norm_eq_one
+  have h_norm (k : K) : ‖ιₚ (χ k)‖ = 1 :=
+    (ιₚ.isOfFinOrder (isOfFinOrder_levelCharacter k)).norm_eq_one
   rw [deltaForm_apply]
   refine weylGauge_sum_le _ (norm_nonneg _) fun γ _ ↦ ?_
   split_ifs with hk

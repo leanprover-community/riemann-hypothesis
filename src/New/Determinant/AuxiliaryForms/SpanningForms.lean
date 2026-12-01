@@ -749,7 +749,7 @@ lemma weylGauge_lastPathConjDelta_le_one {p : ℕ} [Fact p.Prime] [PadicPlace p]
     weylGauge (D.lastPathColumns false) (D.lastPathDetExp false 0) g
       ((D.lastPathToAlgForm false (lastPathConjDelta ϑ x fun i ↦ w i)).val g) ≤ 1 := by
   rw [lastPathToAlgForm_lastPathConjDelta]
-  refine (weylGauge_deltaForm_le (n := D.Y D.m) (by simp)).trans ?_
+  refine (weylGauge_deltaForm_le (n := D.Y D.m)).trans ?_
   simp [IsUltrametricDist.norm_intCast_le_one, weylGauge_le_one_iff, hx]
 
 /-- The conjugates of the values of the delta form `δ_x(v)` are no longer than those of `v`, because

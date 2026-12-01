@@ -584,7 +584,7 @@ lemma glue_mem_integralForms {l : ℕ} [Fact l.Prime] (φ : PadicPlace l)
   -- The gauge of such a form is at most that of its vector `φ″ (h) · ζ (h°)`, and this is at most
   -- `‖M‖⁻¹ ^ l₁` times the gauges of the two integral factors. Default transparency is needed to
   -- recognise that product vector inside the form.
-  grw (transparency := default) [weylGauge_smul, weylGauge_deltaForm_le isOfFinOrder_level_char,
+  grw (transparency := default) [weylGauge_smul, weylGauge_deltaForm_le,
     (splittingV j ϑ).weylGauge_cartanProduct_le h_M_mem (isGlued_glueLattice j ϑ b.1),
     weylGauge_firstFactor_le_one j ϑ _ _ l hl, hζ b]
   · simp [mul_inv_le_one]
