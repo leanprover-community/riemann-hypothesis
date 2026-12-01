@@ -431,7 +431,11 @@ lemma cut_exponent_le {n r k f : ℕ} (hk : 12 * n ^ 3 + 500 ≤ k) (hr : k + 1 
     12 * n ^ 3 * r * f + 1 + 400 * r ^ 2 * f + 2 * k * f + k ^ 3 * f ≤ 2 * (r ^ 3 * f) := by
   have h_count : 12 * n ^ 3 * r ≤ r ^ 2 := by grw [sq, show 12 * n ^ 3 ≤ r by lia]
   -- Compare with (k + 1) ^ 2, which is at most r ^ 2 by the rank bound.
-  have h_dim : 2 * k + 1 ≤ r ^ 2 := by nlinarith
+  -- The square is k ^ 2 + 2 k + 1, so it is at least 2 k + 1.
+  have h_dim : 2 * k + 1 ≤ r ^ 2 := by
+    refine (Nat.pow_le_pow_left hr 2).trans' ?_
+    rw [show (k + 1) ^ 2 = k ^ 2 + (2 * k + 1) by ring]
+    exact Nat.le_add_left _ _
   have h_small : 402 * r ^ 2 ≤ r ^ 3 := by grw [pow_succ' r 2, show 402 ≤ r by lia]
   have h_cube : k ^ 3 ≤ r ^ 3 := Nat.pow_le_pow_left (by lia) 3
   calc
