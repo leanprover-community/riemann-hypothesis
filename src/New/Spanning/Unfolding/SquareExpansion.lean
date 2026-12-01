@@ -622,20 +622,20 @@ lemma avoidsScalarCosets_setOf_exists_apply_eq
 
 /-- Each level prime `levelPrime i` is at most `b` times the other, so `M / b ≤ p_i ^ 2`, with
 `p_i = levelPrime i`, for the level `M = p₀ p₁`. -/
-lemma M_div_b_le_levelPrime_sq (i : Fin 2) : S.M / S.b ≤ (S.levelPrime i : ℝ) ^ 2 := by
+lemma level_div_b_le_levelPrime_sq (i : Fin 2) : S.level / S.b ≤ (S.levelPrime i : ℝ) ^ 2 := by
   have hb : 0 < S.b := one_pos.trans_le S.one_le_b
   have h_le (j : Fin 2) : (S.levelPrime j : ℝ) ≤ S.levelPrime i * S.b := by
     grw [S.levelPrime_le j, ← S.le_levelPrime i, ← pow_succ]
-  rw [div_le_iff₀ hb, M, Nat.cast_mul, sq, mul_assoc]
+  rw [div_le_iff₀ hb, level, Nat.cast_mul, sq, mul_assoc]
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   · grw [h_le 1]
   · grw [mul_comm, h_le 0]
 
 /-- For admissible filling data `S` of shape `𝔰` over a CM field `E` with `f` infinite places,
-parameter `b = S.b`, level `M = S.M`, and index `i : Fin 2`, let `meetBound` be the product of the
-level prime `p_i = S.levelPrime i` over the chosen places above `p_i` and their conjugates. Then
-`(b ^ (2 f) / meetBound) ^ k * 𝒟_main ≤ b⁻³⁰ 𝒟_id`, where `k = 𝔰.k`, `𝒟_main = S.mainSecondMoment`,
-and `𝒟_id = S.identitySecondMoment`. -/
+parameter `b = S.b`, level `M = S.level`, and index `i : Fin 2`, let `meetBound` be the product
+of the level prime `p_i = S.levelPrime i` over the chosen places above `p_i` and their
+conjugates. Then `(b ^ (2 f) / meetBound) ^ k * 𝒟_main ≤ b⁻³⁰ 𝒟_id`, where `k = 𝔰.k`,
+`𝒟_main = S.mainSecondMoment`, and `𝒟_id = S.identitySecondMoment`. -/
 private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissible] (i : Fin 2) :
     (S.b ^ (2 * Core.numInfPlaces E) /
         (∏ _ : S.chosenPlaces i × Bool, S.levelPrime i : ℕ)) ^ 𝔰.k * S.mainSecondMoment ≤
@@ -645,15 +645,15 @@ private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissib
   have hb : 1000 ≤ S.b := S.thousand_le_b
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
-  have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
-  have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
+  have hM : (0 : ℝ) < S.level := Nat.cast_pos.2 (two_pos.trans_le two_le_level)
+  have h_meetBound_ge : (S.level / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
     grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
         Fintype.card_bool,
-      Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
+      Nat.cast_pow, pow_mul', level_div_b_le_levelPrime_sq]
   have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
     linarith [S.forty_le_k_mul_numInfPlaces]
-  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
-        ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
+  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.level / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
+        ((S.level / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
         grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
     _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
       simp only [div_pow]
