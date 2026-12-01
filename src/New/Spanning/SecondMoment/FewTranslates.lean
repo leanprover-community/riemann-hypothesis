@@ -89,12 +89,14 @@ lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type} [Fintype ι] (b : OrthonormalBasi
 
 open TauCeti.UnitarilyInvariantSeminorm
 
+omit [FiniteDimensional ℂ T] in
 /-- `hilbertSchmidtNorm` has the same square as Tau Ceti's Frobenius seminorm. -/
 private lemma hilbertSchmidtNorm_sq_eq_sq_frobenius (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A ^ 2 =
-      TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S T A ^ 2 :=
-  (hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S) A).trans
-    (sq_frobenius_apply (stdOrthonormalBasis ℂ S) A).symm
+      TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S T A ^ 2 := by
+  rw [hilbertSchmidtNorm, PiLp.norm_sq_eq_of_L2,
+    sq_frobenius_apply (stdOrthonormalBasis ℂ S)]
+  rfl
 
 /-- The squared Hilbert–Schmidt norm is the sum of the squared moduli of the matrix entries. -/
 lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype κ]
@@ -127,6 +129,7 @@ its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim 
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
+omit [FiniteDimensional ℂ T] in
 /-- The near-isometry bound expressed with Tau Ceti's Frobenius seminorm. -/
 private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
     IsNearIsometry A ε ↔ A.IsNearIsometry ε := by
@@ -159,6 +162,7 @@ lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} 
   obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
   exact h_ne (by simp)
 
+omit [FiniteDimensional ℂ T] in
 /-- For an orthogonal projection `p` and any `q`: in squared Hilbert–Schmidt norm, the part
 `(1 - p q) A` that `p q` misses is at most the sum of the parts that `p` and `q` miss. -/
 lemma hilbertSchmidtNorm_one_sub_mul_comp_sq_le {p : T →ₗ[ℂ] T} (hp : p.IsSymmetricProjection)
