@@ -467,19 +467,27 @@ lemma exists_zero_set_chart {ι σ : Type} [Finite ι] [Finite σ] {d : ℕ} {F 
     filter_upwards [hΦ.eventually_left_inverse] with p hp hFp
     simpa [g, hF0, hFp] using hp
 
-/-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)`, the algebra map being `A.hom.appLE V U e`. At
-a complex point `y` of `U`, a polynomial `q` in the generators takes the value of the polynomial
+/-- If the identity lands in `V`, every open of `A` lies in the preimage of `V`. -/
+private lemma le_preimage_of_landsIn_id {V : (Spec (CommRingCat.of ℂ)).Opens} {U : A.left.Opens}
+    (hV1 : LandsIn (𝟙 (Spec (CommRingCat.of ℂ))) V) : U ≤ A.hom ⁻¹ᵁ V :=
+  le_top.trans (by simpa [LandsIn] using hV1.comp A.hom)
+
+/-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)` via the map induced by `A.hom`. At a
+complex point `y` of `U`, a polynomial `q` in the generators takes the value of the polynomial
 function of `q` (constants evaluated at the base point) at the coordinates of `y`. -/
 private lemma ofSection_aeval_eq_eval {V : (Spec (CommRingCat.of ℂ)).Opens} {U : A.left.Opens}
-    (e : U ≤ A.hom ⁻¹ᵁ V) {ι σ : Type} [Finite σ]
+    {ι σ : Type} [Finite σ]
     [Algebra Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U)]
-    (h_alg : algebraMap Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) = (A.hom.appLE V U e).hom)
     (P : Algebra.SubmersivePresentation Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) ι σ)
-    (hV1 : LandsIn (𝟙 (Spec (CommRingCat.of ℂ))) V) (y : ComplexPoint A) (hy : LandsIn y.left U)
+    (hV1 : LandsIn (𝟙 (Spec (CommRingCat.of ℂ))) V)
+    (h_alg : algebraMap Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) =
+      (A.hom.appLE V U (le_preimage_of_landsIn_id hV1)).hom)
+    (y : ComplexPoint A) (hy : LandsIn y.left U)
     (q : P.Ring) :
     PointFn.ofSection (aeval P.val q) (CommRingCat.of ℂ) y.left =
       MvPolynomial.eval (fun i : ι ↦ PointFn.ofSection (P.val i) (CommRingCat.of ℂ) y.left)
         (MvPolynomial.map (evalSection (𝟙 (Spec (CommRingCat.of ℂ))) hV1).hom q) := by
+  have e : U ≤ A.hom ⁻¹ᵁ V := le_preimage_of_landsIn_id hV1
   simp only [ofSection_eq hy, map_aeval, coe_eval₂Hom, MvPolynomial.eval_map]
   congr 1 with r
   -- The constants are evaluated along `A.hom`, which sends `y` to the base point.
@@ -516,15 +524,18 @@ private lemma surjective_fderiv_relations {V : (Spec (CommRingCat.of ℂ)).Opens
 affine opens `U` and `V`. Every zero `p` of the relations of `P`, read as polynomial functions on
 `ℂ^ι`, is the vector of coordinates of a complex point of `U`. -/
 private lemma exists_point_of_relations_eq_zero {V : (Spec (CommRingCat.of ℂ)).Opens}
-    {U : A.left.Opens} (hV : IsAffineOpen V) (hU : IsAffineOpen U) (e : U ≤ A.hom ⁻¹ᵁ V)
+    {U : A.left.Opens} (hV : IsAffineOpen V) (hU : IsAffineOpen U)
     {ι σ : Type} [Finite σ] [Algebra Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U)]
-    (h_alg : algebraMap Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) = (A.hom.appLE V U e).hom)
     (P : Algebra.SubmersivePresentation Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) ι σ)
-    (hV1 : LandsIn (𝟙 (Spec (CommRingCat.of ℂ))) V) (p : ι → ℂ)
+    (hV1 : LandsIn (𝟙 (Spec (CommRingCat.of ℂ))) V)
+    (h_alg : algebraMap Γ(Spec (CommRingCat.of ℂ), V) Γ(A.left, U) =
+      (A.hom.appLE V U (le_preimage_of_landsIn_id hV1)).hom)
+    (p : ι → ℂ)
     (hp : ∀ j : σ, MvPolynomial.eval p
       (MvPolynomial.map (evalSection (𝟙 (Spec (CommRingCat.of ℂ))) hV1).hom (P.relation j)) = 0) :
     ∃ y : ComplexPoint A, LandsIn y.left U ∧
       (fun i : ι ↦ PointFn.ofSection (P.val i) (CommRingCat.of ℂ) y.left) = p := by
+  have e : U ≤ A.hom ⁻¹ᵁ V := le_preimage_of_landsIn_id hV1
   -- Evaluation at `p` kills the relations, so it factors through `Γ(A, U)` as `lift`.
   let ev : P.Ring →+* ℂ := (MvPolynomial.eval p).comp
     (MvPolynomial.map (evalSection (𝟙 (Spec (CommRingCat.of ℂ))) hV1).hom)
@@ -586,7 +597,7 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
   let a (y : ComplexPoint A) (i : ι) : ℂ := PointFn.ofSection (P.val i) _ y.left
   have ev_aeval (y : ComplexPoint A) (hy : LandsIn y.left U) (q : P.Ring) :
       PointFn.ofSection (aeval P.val q) _ y.left = E q (a y) :=
-    ofSection_aeval_eq_eval e (RingHom.algebraMap_toAlgebra _) P hV1 y hy q
+    ofSection_aeval_eq_eval P hV1 (RingHom.algebraMap_toAlgebra _) y hy q
   let F (p : ι → ℂ) (j : σ) : ℂ := E (P.relation j) p
   have hF {y : ComplexPoint A} (hy : LandsIn y.left U) : F (a y) = 0 := by
     simp [F, ← ev_aeval, hy, funext_iff]
@@ -598,7 +609,7 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
   -- Every zero p of F is the vector of coordinates of a point of U: evaluation at p kills the
   -- relations, so it factors through Γ(A, U).
   have h_pt (p : ι → ℂ) (hp : F p = 0) : ∃ y : ComplexPoint A, LandsIn y.left U ∧ a y = p :=
-    exists_point_of_relations_eq_zero hV hU e (RingHom.algebraMap_toAlgebra _) P hV1 p
+    exists_point_of_relations_eq_zero hV hU P hV1 (RingHom.algebraMap_toAlgebra _) p
       (fun j ↦ congrFun hp j)
   choose! ψ hψ using h_pt
   -- `U` is a neighbourhood of its points, and sections over `U` (so the coordinates) are
