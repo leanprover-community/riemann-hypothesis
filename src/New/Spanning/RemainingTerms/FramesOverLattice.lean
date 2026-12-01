@@ -253,7 +253,7 @@ private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.C
     have h_row : finAdeleMatrix ξ i ∈ d • intVectors (Ô E) (Fin 𝔰.n) := by
       rw [← h_diff]
       exact h_congr i
-    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd h_row) a
+    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd h_row) a
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ (smul_inv_smul₀ hd_ne ξ).symm
 

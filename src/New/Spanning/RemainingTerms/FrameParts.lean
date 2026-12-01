@@ -109,8 +109,9 @@ lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix 
 /-- If the finite adelic image of a rational vector lies in `d • L`, dividing the vector by
 the nonzero rational number represented by `d` puts its image in `L`. -/
 lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
-    {L : Submodule (Ô E) (ι → 𝔸f E)} {δ : E} (hδ : δ ≠ 0) {d : (𝔸f E)ˣ} (hd : d.val = δ)
+    {L : Submodule (Ô E) (ι → 𝔸f E)} {δ : E} {d : (𝔸f E)ˣ} (hd : d.val = δ)
     (hv : ((↑) : E → 𝔸f E) ∘ v ∈ d • L) : ((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v) ∈ L := by
+  have hδ : δ ≠ 0 := fun h_zero ↦ d.ne_zero (by simp [hd, h_zero])
   obtain ⟨x, hx, h⟩ := hv
   suffices ((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v) = x by rwa [this]
   funext i
@@ -121,10 +122,10 @@ lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
 /-- Let the idele `d` be the nonzero number `δ`. If the columns of the rational matrix `v` lie in
 `d` times the lattice of the vectors that `H` makes integral, then `H` makes `δ⁻¹ v` integral. -/
 lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H : Matrix σ κ (𝔸f E)}
-    {v : Matrix κ n E} {δ : E} (hδ : δ ≠ 0) {d : (𝔸f E)ˣ} (hd : d.val = δ)
+    {v : Matrix κ n E} {δ : E} {d : (𝔸f E)ˣ} (hd : d.val = δ)
     (h_mem : ∀ i : n, ((↑) : E → 𝔸f E) ∘ v.col i ∈ d • preimageLattice (Ô E) H) :
     IsIntMatrix (Ô E) (H * finAdeleMatrix (δ⁻¹ • v)) := by
-  exact fun r i ↦ (inv_smul_mem_of_finAdele_mem_smul hδ hd (h_mem i)) r
+  exact fun r i ↦ (inv_smul_mem_of_finAdele_mem_smul hd (h_mem i)) r
 
 variable [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
 
@@ -572,7 +573,7 @@ lemma HasCellRank.exists_framePartX₀_sub_eq {d : (𝔸f E)ˣ} (hγ : S.HasCell
   let η' : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (S.M * Y.det)⁻¹ • v * Y.adjugate
   have hη' : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η') := by
     rw [finAdeleMatrix_mul, ← Matrix.mul_assoc]
-    exact (isIntMatrix_mul_finAdeleMatrix_inv_smul (mul_ne_zero hM_ne h_det) hd h_congr).mul
+    exact (isIntMatrix_mul_finAdeleMatrix_inv_smul hd h_congr).mul
       (isIntMatrix_paddedLeading hZ_int).adjugate
   have h_inv : v * Y⁻¹ = (S.M : E) • η' := by
     simp only [η', Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, Matrix.smul_mul,
