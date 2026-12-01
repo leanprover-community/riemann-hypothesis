@@ -359,11 +359,13 @@ lemma isLinear_and_pairing_eq_of_reduction :
       simpa [(ThetaObject.hasClassLaws _).1.pairing_nsmul_left, nsmul_comp, comp_nsmul] using h_mul
     simp [Pic.pairing, smul_sub, h_frob, ← add_comp, ← assoc, (h_red _).right, comp_add]
 
+omit [IsAdditive f] in
 /-- Let `f` reduce to multiplication by `a` (`hf`) and be an isogeny. Then `a ^ 2` kills the kernel
 of `f`: if `y ≫ f = 0` for a point `y`, then `a • a • y = 0`. -/
 private lemma smul_smul_eq_zero_of_comp_eq_zero (h_isog : IsIsogeny f)
     {T : Over (Spec (CommRingCat.of (TrivSqZeroExt k k)))} (y : T ⟶ x.groupScheme)
     (hy : y ≫ f = 0) : a • a • y = 0 := by
+  let : IsAdditive f := h_isog.toIsAddMonHom
   obtain ⟨h_lin, h_ker_agree, -⟩ := isLinear_and_pairing_eq_of_reduction f hf
   -- The kernel of `f` is `Spec S`. On it, multiplication by `a` is a ring map `γ`, the zero
   -- section is `o`, and `γ ≡ o` modulo `ε` by `h_ker_agree`.
