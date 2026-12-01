@@ -83,14 +83,12 @@ def G.blockEmb {E : Type*} [Field E] [NumberField E] [IsCMField E] (hs : s ∘ e
     G E s₁ × G E s₂ →* G E s :=
   (reindex e (by simp [← hs, comp_assoc])).toMonoidHom.comp sum
 
-/-- For the definite spaces `stdSpace` (all signs `1`; `hs` records that `e` keeps these signs), the
-block diagonal element `blockEmb hs g` of a pair `g` lies in the rational points `Γ` of
-`stdSpace E n` exactly when `g.fst` and `g.snd` lie in those of `stdSpace E n₁` and
-`stdSpace E n₂`. -/
+/-- For the definite spaces `stdSpace` (all signs `1`), the block diagonal element of a pair
+`g` lies in the rational points `Γ` of `stdSpace E n` exactly when `g.fst` and `g.snd` lie in
+those of `stdSpace E n₁` and `stdSpace E n₂`. -/
 @[simp]
-lemma SiegelWeil.blockEmb_mem_Gamma_iff (hs : (1 : n → ℤˣ) ∘ e = (1 : n₁ → ℤˣ) ⊕ᵥ (1 : n₂ → ℤˣ))
-    {g : G E 1 × G E 1} :
-    blockEmb (e := e) hs g ∈ (stdSpace E n).Γ ↔
+lemma SiegelWeil.blockEmb_mem_Gamma_iff {g : G E 1 × G E 1} :
+    blockEmb (e := e) (by funext i; cases i <;> rfl) g ∈ (stdSpace E n).Γ ↔
       g.fst ∈ (stdSpace E n₁).Γ ∧ g.snd ∈ (stdSpace E n₂).Γ := by
   simp [Space.mem_Gamma_iff_range, blockEmb, reindex_equiv e]
 
