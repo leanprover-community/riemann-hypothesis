@@ -264,8 +264,8 @@ lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
   have h_degree : 0 ≤ ((labelChar T c).evalGL (n := n) 1).re := (labelChar_degree_bounds K hc).1
   -- With the function itself as test function: norm `1`, a value at `1` with nonnegative real part
   -- and integer inner products with all characters make it irreducible.
-  exact isClassFunction_evalGL.isIrreducibleChar_of_classInner_eq_intCast
-    isClassFunction_evalGL (h_norm.trans_ne one_ne_zero) h_norm h_degree
+  exact isIrreducibleChar_of_classInner_eq_intCast evalGL_mem_classFunction
+    evalGL_mem_classFunction (h_norm.trans_ne one_ne_zero) h_norm h_degree
     fun χ hχ _ _ ↦ hχ.exists_classInner_eq h_virtual
 
 /-- Green's function with label `c` is a character of `GL n k` for every `n`. -/
@@ -374,9 +374,11 @@ lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
 
 /-- The coefficients of `e_c = New.labelIdem n c` form a class function on `GL_n(k)`: they are
 constant on conjugacy classes. -/
-lemma isClassFunction_labelIdem_coeff (c : Polynomial k) :
-    IsClassFunction (labelIdem n c).coeff := by
-  aesop (add simp [labelIdem, isClassFunction_evalGL])
+lemma labelIdem_coeff_mem_classFunction (c : Polynomial k) :
+    ⇑(labelIdem n c).coeff ∈ TauCeti.ClassFunction ℂ (GL n k) := by
+  have h_class := TauCeti.ClassFunction.mem_iff.1
+    (evalGL_mem_classFunction (F := labelChar (faithfulChar k) c) (n := n))
+  aesop (add simp labelIdem)
 
 /-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
 an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
@@ -458,7 +460,7 @@ lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
     hyperplaneSum χ l * labelIdem n c = 0 := by
   -- Let `N` be the group of invertible `1 + u lᵀ`. The character of `c` restricted to `N` is
   -- orthogonal to `χ ∘ det` by `finMean_labelChar_mul_inv_det_hyperplaneGroup`.
-  rw [IsClassFunction.commute (isClassFunction_labelIdem_coeff c)]
+  rw [commute_of_coeff_mem_classFunction (labelIdem_coeff_mem_classFunction c)]
   obtain hc | hc := em' (IsLabel (Fintype.card n) c)
   · -- If `c` is not a label of degree `|n|`, then `e_c = 0`.
     simp [hc, labelIdem]
@@ -498,7 +500,7 @@ be the tensor product of the label idempotents `e_{c_w}`, an element of the comp
 `∏_w GL_n(k w)`. This element is a central idempotent (`New.IsCentralProj`): it is idempotent and
 its coefficients form a class function on `∏_w GL_n(k w)`. -/
 lemma isCentralProj_tupleIdem : IsCentralProj (tupleIdem n c) :=
-  .piTensorElem fun w ↦ ⟨labelIdem_orthogonal.idem (c w), isClassFunction_labelIdem_coeff (c w)⟩
+  .piTensorElem fun w ↦ ⟨labelIdem_orthogonal.idem (c w), labelIdem_coeff_mem_classFunction (c w)⟩
 
 /-- For each tuple (c_w) of polynomials over the finite fields k_w, `tupleIdem` is the tensor
 product ⊗_w e_{c_w} of the label idempotents of the group algebras of GL_n(k_w). It lies in the
@@ -518,7 +520,9 @@ a class function. -/
 lemma isCentralProj_sum_tupleIdem {s : Finset ((w : ι) → Polynomial (k w))} :
     IsCentralProj (∑ c ∈ s, tupleIdem (k := k) n c) :=
   -- A sum of class functions is a class function.
-  ⟨tupleIdem_orthogonal.isIdempotentElem_sum, by simp [(isCentralProj_tupleIdem _).right]⟩
+  ⟨tupleIdem_orthogonal.isIdempotentElem_sum, by
+    simpa only [MonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum] using
+      sum_mem fun c _ ↦ (isCentralProj_tupleIdem c).coeff_mem_classFunction⟩
 
 end LabelIdempotents
 
