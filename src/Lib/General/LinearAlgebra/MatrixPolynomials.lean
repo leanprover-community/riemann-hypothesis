@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Polynomial
+import Lib.General.Groups.CongruenceSubgroups
 
 /-!
 # Minors and polynomials of matrices
@@ -73,7 +74,7 @@ section TraceFormDefs
 
 open Matrix
 
-variable {k G n : Type} [Field k] [Group G] [Fintype n] [DecidableEq n]
+variable {k G n : Type} [Field k] [Monoid G] [Fintype n] [DecidableEq n]
 
 /-- The trace form is non-degenerate on the span of the matrices `r g`: any `x` in that span with
 `tr (x * r g) = 0` for all `g` is zero. -/
@@ -187,9 +188,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  obtain ⟨N, hN⟩ := h_lift hg
-  obtain ⟨M, hM⟩ := h_lift (u := g⁻¹) (by rw [map_inv, hg])
-  have h_inv : N * M = 1 := map_injective hψ_inj (by simp [hN, hM])
-  exact ⟨.mkOfMulEqOne N M h_inv, Units.ext hN⟩
+  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  · exact h_lift hg
+  · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 
 end New

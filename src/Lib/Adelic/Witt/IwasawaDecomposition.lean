@@ -92,6 +92,10 @@ lemma New.isCompact_maxCompact : IsCompact (maxCompact E s : Set (G E s)) := by
     isCompact_iff_compactSpace.2 (inferInstanceAs (CompactSpace (maxCompactU s)))
   exact (isCompact_univ_pi fun _ ↦ h_inf).prod isCompact_stdLevel
 
+/-- The maximal compact subgroup is closed, so `locallyCompactSpace_of_isClosed` applies. -/
+instance New.isClosed_maxCompact : IsClosed (maxCompact E s : Set (G E s)) :=
+  isCompact_maxCompact.isClosed
+
 /-- An element of the adelic unitary group lies in the maximal compact subgroup exactly when its
 matrix has orthonormal columns at every infinite place and integral finite entries
 (`New.Exchange.IsOrthoIntegral`). -/
@@ -113,7 +117,7 @@ section SplittingExists
 open Matrix ComplexOrder New Exchange Fintype
 
 /-- Each sign contributes half of the ordinary Gram matrix of an isotropic frame. -/
-private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n]
     {s : n → ℤˣ} {X : Matrix n p ℂ} (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ) :
     let Y := X.submatrix (fun i : {i // s i = ε} ↦ i.val) id
     (2 : ℂ) • Yᴴ * Y = Xᴴ * X := by

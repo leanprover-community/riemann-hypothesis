@@ -10,6 +10,7 @@ public import New.Spanning.Unfolding.Climbing
 public import New.Spanning.Frames.BesselVector
 import Lib.General.LinearAlgebra.BlockEmbeddings
 import Lib.General.LinearAlgebra.TensorChains
+import Lib.General.Measure.Group
 import New.Spanning.Frames.FiniteDepth
 import New.Spanning.Frames.FiniteShells
 
@@ -332,6 +333,34 @@ variable {S : Filling E 𝔰}
   {T T₀ : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
   {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
 
+/-- Let `F` be a filling datum at `T`, `K = unitaryLevel P.integers 1 _` the integral unitary group
+over the completions at `T` and `K(g) = F.congruenceSubgroup`. Let `Z` with `K(g) ≤ Z ≤ K` have
+index `p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices,
+and let `t + 1 < r`. Then `B ^ (t + 1) vol(Z) ≤ vol(K)` for `B = b ^ 9` and the Haar measure
+`vol = F.groupMeasure`: the large index makes the volume of `Z` small. -/
+private lemma IsFillingData.pow_mul_groupMeasure_le_of_relIndex_eq (h : S.IsFillingData T F)
+    (Z : F.IntermediateGroup)
+    (h_index : Z.val.relIndex (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
+      S.levelPrime 0 ^ 𝔰.r - 1) {t : ℕ} (ht_lt : t + 1 < 𝔰.r) :
+    ENNReal.ofReal (S.b ^ 9) ^ (t + 1) * F.groupMeasure Z ≤
+      F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) := by
+  set μ : Measure (U (S.latticeMiddle (LocProd T)).splitGram) := F.groupMeasure
+  set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram with hK
+  set B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ 9) with hB
+  have hB_le : B ≤ S.levelPrime 0 := by
+    grw [hB, pow_le_pow_right₀ S.one_le_b (Nat.le_succ 9), S.le_levelPrime 0, ofReal_natCast]
+  have h_prime : (S.levelPrime 0).Prime := (S.levelPrime_prime_and_ne 0).left
+  have h_pow_le : S.levelPrime 0 ^ (t + 1) ≤ Z.val.relIndex K := by
+    rw [h_index]
+    exact Nat.le_sub_one_of_lt (pow_lt_pow_right₀ h_prime.one_lt ht_lt)
+  calc B ^ (t + 1) * μ Z
+    _ ≤ (S.levelPrime 0 ^ (t + 1) : ℕ) * μ Z := by grw [hB_le, Nat.cast_pow]
+    _ ≤ Z.val.relIndex K * μ Z := by gcongr
+    _ = μ K := by
+      rw [hK, ← relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
+        inf_of_le_left Z.prop.right]
+
 /-- Let `S` be an admissible filling with base `b = S.b`, and `F` a filling datum at `T`, where
 every place of `T` is a chosen place or the conjugate of one. Let `K = unitaryLevel P.integers 1 _`
 be the integral unitary group over the completions at `T` and `K(g) = F.congruenceSubgroup` its
@@ -364,19 +393,8 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
   obtain ⟨t, ht_le, ht_gain, ht_lt⟩ :
       ∃ t : ℕ, t + 1 + 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k ∧ 6 * 𝔰.k ≤ 9 * t ∧ t + 1 < 𝔰.r :=
     S.exists_exponent_le_k
-  have h_rare : B ^ (t + 1) * μ Z ≤ μ K := by
-    have hB_le : B ≤ S.levelPrime 0 := by
-      grw [hB, pow_le_pow_right₀ hb (Nat.le_succ 9), S.le_levelPrime 0, ofReal_natCast]
-    have h_prime : (S.levelPrime 0).Prime := (S.levelPrime_prime_and_ne 0).left
-    have h_pow_le : S.levelPrime 0 ^ (t + 1) ≤ Z.val.relIndex K := by
-      rw [h_index]
-      exact Nat.le_sub_one_of_lt (pow_lt_pow_right₀ h_prime.one_lt ht_lt)
-    calc B ^ (t + 1) * μ Z
-      _ ≤ (S.levelPrime 0 ^ (t + 1) : ℕ) * μ Z := by grw [hB_le, Nat.cast_pow]
-      _ ≤ Z.val.relIndex K * μ Z := by gcongr
-      _ = μ K := by
-        rw [hK, ← relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
-          inf_of_le_left Z.prop.right]
+  have h_rare : B ^ (t + 1) * μ Z ≤ μ K :=
+    h.pow_mul_groupMeasure_le_of_relIndex_eq Z h_index ht_lt
   have h_K : 2⁻¹ ^ 𝔰.n ≤ μ K := by
     rw [hK]
     exact h.inv_two_pow_le_groupMeasure ⟨hB_two, h_vol⟩
@@ -716,6 +734,37 @@ lemma IsFillingData.levelUnit_eq_map_evalFiber (h : S.IsFillingData T F)
   rw [h.levelUnit_eq, (h' i).levelUnit_eq]
   rfl
 
+/-- Let `blk` map the finite places to a finite type `ι`, let `F` be a filling datum at `T` and
+`F' i` one at each fibre `placeFiber T blk i`, and let the image of `F.groupMeasure` under
+`S.toFibers T blk` be `t` times the product of the measures `(F' i).groupMeasure`. For subgroups
+`Y i` over the fibres and `x` in the unitary group over `T`, the integral of
+`extendedBesselChar F.levelUnit (y * x * y⁻¹)` over `y` in the preimage of their product under
+`S.toFibers T blk` is `t.toReal` times the product of the same integrals over the `Y i`, taken at
+the components of `x`. -/
+private lemma IsFillingData.setIntegral_comap_toFibers (h : S.IsFillingData T F)
+    (h' : ∀ i : ι, S.IsFillingData (placeFiber T blk i) (F' i)) {t : ℝ≥0∞}
+    (ht : F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure)
+    (Y : ∀ i : ι, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G)
+    (x : (S.latticeMiddle (LocProd T)).G) :
+    ∫ y in (Subgroup.pi .univ Y).comap (S.toFibers T blk),
+        extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure =
+      t.toReal • ∏ i : ι, ∫ y in Y i,
+        extendedBesselChar (F' i).levelUnit (y * S.toFibers T blk x i * y⁻¹)
+          ∂(F' i).groupMeasure := by
+  have h_emb : MeasurableEmbedding (S.toFibers T blk) := measurableEmbedding_toFibers blk
+  have _ (i : ι) : SigmaFinite (F' i).groupMeasure :=
+    (h' i).isHaarMeasure_groupMeasure.sigmaFinite
+  -- The character over `T` is the product of the characters over the fibres.
+  have h_phase (y : (S.latticeMiddle (LocProd T)).G) :
+      extendedBesselChar F.levelUnit y = ∏ i : ι,
+        extendedBesselChar (F' i).levelUnit (S.toFibers T blk y i) := by
+    rw [extendedBesselChar_eq_prod_toFibers blk h.psi_eq fun i ↦ (h' i).psi_eq]
+    simp only [h.levelUnit_eq_map_evalFiber blk h']
+  -- Transport along `S.toFibers T blk`, then Fubini.
+  rw [← integral_fintype_prod_eq_prod, ← integral_smul_measure, ← Measure.restrict_pi_pi,
+    ← Measure.restrict_smul, ← ht, h_emb.setIntegral_map]
+  simp [coe_pi, h_phase]
+
 /-- Let `F` be a filling datum at `T` and `F' i` a filling datum at each fibre `placeFiber T blk i`
 of a map `blk` from the places to a finite type `ι`. Then there is a constant `t` with the following
 property. For all subgroups `Y i` of the unitary groups over the fibres, let `Z` be their product,
@@ -738,39 +787,23 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
     (h' i).isHaarMeasure_groupMeasure.sigmaFinite
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
-  have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant := by
-    refine ⟨(toFibers_surjective blk).forall.2 fun x ↦ ?_⟩
-    have h_right : MeasurePreserving (· * x) F.groupMeasure F.groupMeasure :=
-      measurePreserving_mul_right _ x
-    exact ((h_emb.measurable.measurePreserving _).of_semiconj h_right
-      (fun y ↦ (S.toFibers T blk).map_mul y x) (by fun_prop)).map_eq
+  have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
+    New.isMulRightInvariant_map (S.toFibers T blk).toMulHom h_emb.measurable
+      (toFibers_surjective blk)
   obtain ⟨t, ht⟩ : ∃ t : ℝ≥0∞,
       F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure :=
     exists_eq_smul_haar _ h_inv
   refine ⟨t, fun Y ↦ ⟨?_, ?_⟩⟩
   · -- The inner integral gives the factor `t`: transport along `S.toFibers T blk`, then Fubini.
-    have h_phase (y : (S.latticeMiddle (LocProd T)).G) :
-        extendedBesselChar F.levelUnit y = ∏ i : ι,
-          extendedBesselChar (F' i).levelUnit (S.toFibers T blk y i) := by
-      rw [extendedBesselChar_eq_prod_toFibers blk h.psi_eq fun i ↦ (h' i).psi_eq]
-      simp only [h.levelUnit_eq_map_evalFiber blk h']
-    have h_inner (x : (S.latticeMiddle (LocProd T)).G) :
-        ∫ y in (Subgroup.pi .univ Y).comap (S.toFibers T blk),
-            extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure =
-          t.toReal • ∏ i : ι, ∫ y in Y i,
-            extendedBesselChar (F' i).levelUnit (y * S.toFibers T blk x i * y⁻¹)
-              ∂(F' i).groupMeasure := by
-      rw [← integral_fintype_prod_eq_prod, ← integral_smul_measure, ← Measure.restrict_pi_pi,
-        ← Measure.restrict_smul, ← ht, h_emb.setIntegral_map]
-      simp [coe_pi, h_phase]
     let f (i : ι) (z : (S.latticeMiddle (LocProd (placeFiber T blk i))).G) : ℝ≥0∞ :=
       ‖∫ y in Y i, extendedBesselChar (F' i).levelUnit (y * z * y⁻¹) ∂(F' i).groupMeasure‖ₑ ^ 2
     -- The outer integral gives one more factor `t`: transport, then Tonelli.
     calc F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk))
       _ = ∫⁻ x : (S.latticeMiddle (LocProd T)).G,
           ‖t.toReal‖ₑ ^ 2 * ∏ i : ι, f i (S.toFibers T blk x i) ∂F.groupMeasure := by
-        simp only [PlaceData.massIntegral, h_inner, f, mul_pow, prod_pow, eNorm_eq_nnNorm,
-          nnNorm_smul, nnNorm_prod, ENNReal.coe_mul, ofNNReal_finsetProd]
+        simp only [PlaceData.massIntegral, h.setIntegral_comap_toFibers blk h' ht Y, f, mul_pow,
+          prod_pow, eNorm_eq_nnNorm, nnNorm_smul, nnNorm_prod, ENNReal.coe_mul,
+          ofNNReal_finsetProd]
       _ = ‖t.toReal‖ₑ ^ 2 * ∫⁻ z, ∏ i : ι, f i (z i) ∂F.groupMeasure.map (S.toFibers T blk) := by
         rw [lintegral_const_mul' _ _ (by simp), h_emb.lintegral_map]
       _ = ‖t.toReal‖ₑ ^ 2 * t * ∏ i : ι, (F' i).massIntegral (Y i) := by

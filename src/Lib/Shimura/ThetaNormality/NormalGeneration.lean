@@ -9,6 +9,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.Shimura.GoodReduction.TorsionSizes
 import Lib.Shimura.ComplexTheta.DimensionFormula
 
@@ -83,6 +84,43 @@ variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
   {χ : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B]
 
+omit [IsFullRankLattice L] hp in
+include hB in
+/-- For Appell–Humbert data `(B, χ)`, `B.thetaShift (-s) (B.thetaShift s x) = x` for every `s : V`
+and `x : V → ℂ`. -/
+private lemma IsAppellHumbert.thetaShift_neg_thetaShift (s : V) (x : V → ℂ) :
+    B.thetaShift (-s) (B.thetaShift s x) = x := by
+  simpa using hB.thetaShift_thetaShift (-s) s (f := x)
+
+omit [IsFullRankLattice L] hp in
+/-- If `t`, `u`, and `v` in `B.dualLattice` satisfy `(t + u - v).val ∈ L`, then for theta
+functions `f` and `x` in `B.thetaSpace χ` and any `z : V`,
+`B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
+B.thetaShift (-v) (B.thetaShift t x) z • B.thetaShift v f`. -/
+private lemma IsAppellHumbert.thetaShift_smul_thetaShift_of_sub_mem
+    {t u v : B.dualLattice} (h_mem : (t + u - v).val ∈ L)
+    (f x : B.thetaSpace χ) (z : V) :
+    B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
+      B.thetaShift (-v) (B.thetaShift t x) z • B.thetaShift v f := by
+  -- As `t + u ≡ v` modulo `L`, on theta functions
+  -- `thetaShift t ∘ thetaShift u = κ • thetaShift v`: translation by a further
+  -- point of `L` only rescales them (`thetaShift_add_eq_smul_of_mem`).
+  set l : V := (t + u - v).val
+  have sum_eq : (t : V) + u = v + l := by simp [l]
+  -- `κ` collects the factors of `thetaShift_thetaShift` and `thetaShift_add_eq_smul_of_mem`.
+  let κ : ℂ := Complex.exp (Real.pi * Complex.I * B.riemannForm t u) *
+    (Complex.exp (-(Real.pi * Complex.I * B.riemannForm v l)) * χ l)
+  have hκ (y : V → ℂ) (hy : y ∈ B.thetaSpace χ) :
+      B.thetaShift t (B.thetaShift u y) = κ • B.thetaShift v y := by
+    rw [hB.thetaShift_thetaShift, sum_eq, hB.thetaShift_add_eq_smul_of_mem hy _ h_mem,
+      smul_smul]
+  -- Apply this to `f` and to `y = thetaShift (-u) x`, for which `thetaShift u y = x`.
+  have hx : B.thetaShift t x = κ • B.thetaShift v (B.thetaShift (-u) x) := by
+    rw [← hκ _ (hB.thetaShift_mem_of_mem_dualLattice (neg_mem u.property) x.property)]
+    simpa using congrArg (B.thetaShift t) (hB.thetaShift_neg_thetaShift (-u) x).symm
+  rw [hκ f f.property, hx, map_smul, hB.thetaShift_neg_thetaShift, Pi.smul_apply, smul_eq_mul,
+    smul_smul, mul_comm]
+
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
 `U a = thetaShift B a`, theta functions satisfy `d * ∑ s, U (-a s) g z * U (a s) f w = |T| f z g w`,
@@ -98,39 +136,16 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- The operator `Q : x ↦ ∑ s, thetaShiftEnd (-a s) x z • thetaShiftEnd (a s) f` commutes with the
   -- translations by the dual lattice, so it is a scalar `c` (Schur). Evaluating `Q g` at `w` gives
   -- the sum; the trace of `Q` gives `c`; the square root of the index is the dimension.
-  have shift_cancel (s : V) (x : V → ℂ) : B.thetaShift (-s) (B.thetaShift s x) = x := by
-    simpa using hB.thetaShift_thetaShift (-s) s (f := x)
   let Q : End ℂ (B.thetaSpace χ) :=
     ∑ s, ((proj z ∘ₗ B.thetaShift (-a s)).domRestrict _).smulRight (hB.thetaShiftEnd (a s) f)
   obtain ⟨c, hQ⟩ : ∃ c : ℂ, Q = c • 1 := by
     refine schur_lemma fun t ↦ ext fun x ↦ ?_
     obtain ⟨e, he_mem⟩ := ha t
-    -- the term `s` of `thetaShift t (Q x)` is the term `e s` of `Q (thetaShift t x)`
-    have term_eq (s : T) : B.thetaShift (-a s) x z • B.thetaShift t (B.thetaShift (a s) f) =
-        B.thetaShift (-a (e s)) (B.thetaShift t x) z • B.thetaShift (a (e s)) f := by
-      -- as `t + a s ≡ a (e s)` modulo `L`, on theta functions
-      -- `thetaShift t ∘ thetaShift (a s) = κ • thetaShift (a (e s))`: translation by a further
-      -- point of `L` only rescales them (`thetaShift_add_eq_smul_of_mem`)
-      set l : V := (t + a s - a (e s)).val
-      have sum_eq : t + a s = a (e s) + l := by simp [l]
-      -- `κ` collects the factors of `thetaShift_thetaShift` and `thetaShift_add_eq_smul_of_mem`
-      let κ : ℂ := Complex.exp (Real.pi * Complex.I * B.riemannForm t (a s)) *
-        (Complex.exp (-(Real.pi * Complex.I * B.riemannForm (a (e s)) l)) * χ l)
-      have hκ (y : V → ℂ) (hy : y ∈ B.thetaSpace χ) :
-          B.thetaShift t (B.thetaShift (a s) y) = κ • B.thetaShift (a (e s)) y := by
-        rw [hB.thetaShift_thetaShift, sum_eq, hB.thetaShift_add_eq_smul_of_mem hy _ (he_mem s),
-          smul_smul]
-      -- apply this to `f` and to `y = thetaShiftEnd (-a s) x`, for which
-      -- `thetaShiftEnd (a s) y = x`
-      have hx : B.thetaShift t x = κ • B.thetaShift (a (e s)) (B.thetaShift (-a s) x) := by
-        rw [← hκ _ (hB.thetaShift_mem_of_mem_dualLattice (neg_mem (a s).property) x.property)]
-        simpa using congrArg (B.thetaShift t) (shift_cancel (-a s) x).symm
-      rw [hκ f f.property, hx, map_smul, shift_cancel, Pi.smul_apply, smul_eq_mul, smul_smul,
-        mul_comm]
-    -- reindex the sum by `e`
+    -- The term `s` of `thetaShift t (Q x)` is the term `e s` of `Q (thetaShift t x)` (via
+    -- `thetaShift_smul_thetaShift_of_sub_mem` with `u = a s` and `v = a (e s)`); reindex by `e`.
     have h_sum : ∑ s, B.thetaShift (-a s) x z • B.thetaShift t (B.thetaShift (a s) f) =
         ∑ s, B.thetaShift (-a s) (B.thetaShift t x) z • B.thetaShift (a s) f :=
-      sum_equiv e _ _ term_eq
+      sum_equiv e _ _ fun s ↦ hB.thetaShift_smul_thetaShift_of_sub_mem (he_mem s) f x z
     apply Subtype.ext
     change B.thetaShift t (Q x).val = (Q (hB.thetaShiftEnd t x)).val
     simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, map_sum,
@@ -148,7 +163,7 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- each summand of `Q` has rank at most one, and its trace is
   -- `thetaShiftEnd (-a s) (thetaShiftEnd (a s) f) z = f z`
   have trace_eq : card T * f.val z = c * finrank ℂ (B.thetaSpace χ) := by
-    simpa [Q, shift_cancel] using congrArg (trace ℂ (B.thetaSpace χ)) hQ
+    simpa [Q, hB.thetaShift_neg_thetaShift] using congrArg (trace ℂ (B.thetaSpace χ)) hQ
   rw [← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', sum_eq, trace_eq, mul_left_comm, mul_assoc]
 
 omit hB in
@@ -185,14 +200,11 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
     [ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] {ι : Type*} [Finite ι]
     {v : ι → K} (hv : ∃ j, v j ≠ 0) :
     ∃ j, v j ≠ 0 ∧ ∀ j', ∃ b : O, algebraMap O K b = v j' / v j := by
+  have : Fintype ι := ofFinite ι
   obtain ⟨j₀, hj₀⟩ := hv
-  have h_nonempty : Nonempty ι := ⟨j₀⟩
-  obtain ⟨j, h_max⟩ := Finite.exists_max fun j ↦ valuation O K (v j)
-  refine ⟨j, fun h_zero ↦ hj₀ ?_, fun j' ↦ ?_⟩
-  · simpa [h_zero] using h_max j₀
-  · refine (mem_integer_iff O K _).mp ?_
-    rw [Valuation.mem_integer_iff, map_div₀]
-    exact div_le_one_of_le₀ (h_max j') zero_le
+  obtain ⟨j, -, h_ne, h_div⟩ := (valuation O K).valuationSubring.exists_ne_zero_and_div_mem
+    (s := Finset.univ) (g := v) ⟨j₀, Finset.mem_univ j₀, hj₀⟩
+  exact ⟨j, h_ne, fun j' ↦ (mem_integer_iff O K _).mp (h_div j' (Finset.mem_univ j'))⟩
 
 /-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
 `G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
@@ -373,20 +385,20 @@ lemma thetaNorm_pow : (a • B).thetaNorm v (f ^ a) = B.thetaNorm v f ^ a := by
   have h_size : (a • B).sizeAt v (f ^ a) = fun x ↦ B.sizeAt v f x ^ a := sizeAt_pow
   simp only [LatticeForm.thetaNorm, h_size, NNReal.iSup_pow]
 
+private lemma riemannForm_nsmul_right (Q : RealComplexForm V) (u l : V) :
+    (r • Q).riemannForm u l = Q.riemannForm u (r • l) := by
+  rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, map_nsmul]
+
 /-- Let `r ≠ 0`, and let `L₀` contain every `u` with `r • u ∈ L`. Then the dual lattice of `L₀`
 for the form `r • B` lies in the dual lattice of `L` for `B`. -/
 lemma dualLattice_nsmul_le {L₀ : Submodule ℤ V} (hr : r ≠ 0) (h : ∀ u : V, r • u ∈ L → u ∈ L₀) :
     (r • B).dualLattice (L := L₀) ≤ B.dualLattice := by
   -- For l in L the vector l / r lies in L₀, and pairing it for r • B is pairing l for B.
   intro u hu l hl
-  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by
+  have h_cancel : r • ((r⁻¹ : ℝ) • l) = l := by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_smul]
-    exact hl)
-  have h_eq : (r • B).riemannForm u ((r⁻¹ : ℝ) • l) = B.riemannForm u l := by
-    rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-      LinearMap.map_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_mul]
-  simpa only [h_eq] using hu ((r⁻¹ : ℝ) • l) h_mem
+  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by rwa [h_cancel])
+  simpa only [riemannForm_nsmul_right, h_cancel] using hu ((r⁻¹ : ℝ) • l) h_mem
 
 variable [IsFullRankLattice L]
 
@@ -563,6 +575,83 @@ lemma mem_of_mem_normBall (h_le : L ≤ L₀) [IsFullRankLattice L₀]
   have hc : v c ≤ 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using hg_le
   exact M.smul_mem ⟨c, hc⟩ hx
 
+omit [IsFullRankLattice L] G hf in
+/-- If `f` is a theta function for an Appell–Humbert datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`), then
+for any `n : ℕ` and `b : V`, the product `f ^ n * B.thetaShift ((n + 1) • b) f` belongs to
+`((n + 1) • B).thetaSpace (L := L₀)` with multiplier
+`fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b`. -/
+private lemma pow_mul_thetaShift_mem_thetaSpace_shifted
+    (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ) (n : ℕ) (b : V) :
+    f ^ n * B.thetaShift ((n + 1) • b) f ∈ ((n + 1) • B).thetaSpace (L := L₀)
+      fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b := by
+  have h_mult : (fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b) =
+      ζ ^ n * fun l ↦ ζ l * B.riemannPhase l ((n + 1) • b) := by
+    ext l
+    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase,
+      riemannForm_nsmul_right, mul_assoc]
+  rw [h_mult, succ_nsmul B n]
+  exact thetaSpace.mul (thetaSpace.pow hf_L₀ n) (hAH.thetaShift_mem hf_L₀ ((n + 1) • b))
+
+/-- Under good reduction `G` for `(B, χ)` at `v`, if `f` is a theta function for `(L, B, χ)`
+(`hf`), `n ≠ 0`, and `w` belongs to `B.dualLattice`, then the theta norm
+`((n + 1) • B).thetaNorm v (f ^ n * B.thetaShift w f)` equals `B.thetaNorm v f ^ (n + 1)`. -/
+private lemma thetaNorm_pow_mul_thetaShift {n : ℕ} (hn : n ≠ 0) {w : V} (hw : w ∈ B.dualLattice) :
+    ((n + 1) • B).thetaNorm v (f ^ n * B.thetaShift w f) = B.thetaNorm v f ^ (n + 1) := by
+  rw [succ_nsmul, LatticeForm.thetaNorm, sizeAt_mul,
+    G.hasMultiplicativeNorm ⟨G.nsmul hn, thetaSpace.pow hf n⟩
+      ⟨G.toIsAmpleType, G.thetaShift_mem_of_mem_dualLattice hw hf⟩,
+    ← LatticeForm.thetaNorm, ← LatticeForm.thetaNorm, G.thetaNorm_thetaShift hw, thetaNorm_pow,
+    pow_succ]
+
+/-- Under good reduction `G` for `(B, χ)` at `v` with level `r` and `G_nsmul` for
+`(r • B, χ ^ r)`, if `f` is a theta function for `(L, B, χ)` (`hf`) and for an Appell–Humbert
+datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) such that `r • u ∈ L` implies `u ∈ L₀` (`h_div`), then for
+every `b` in `(r • B).dualLattice`, the translate `(r • B).thetaShift b (f ^ r)` belongs to
+`normBall B χ v f ^ r`. -/
+private lemma thetaShift_pow_mem_pow_normBall [IsFullRankLattice L₀]
+    (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
+    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r)
+    {b : V} (hb : b ∈ (r • B).dualLattice) :
+    (r • B).thetaShift b (f ^ r) ∈ normBall B χ v f ^ r := by
+  -- Write `r = n + 1` and apply `mem_of_mem_normBall` over `L₀` to
+  -- `t = f ^ n * B.thetaShift ((n + 1) • b) f`.
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, r = n + 1 := le_iff_exists_add'.mp G.one_lt.le
+  have hAH_pow : IsAppellHumbert (L := L₀) ((n + 1) • B) (ζ ^ (n + 1)) := hAH.nsmul (n + 1)
+  have hf_mem : f ∈ normBall B χ v f := G.mem_normBall.mpr ⟨hf, le_rfl⟩
+  have hb' : (n + 1) • b ∈ B.dualLattice := mem_dualLattice_nsmul.mp hb
+  have h_shift_mem : B.thetaShift ((n + 1) • b) f ∈ normBall B χ v f :=
+    G.thetaShift_mem_normBall hb' hf_mem
+  set t : V → ℂ := f ^ n * B.thetaShift ((n + 1) • b) f with ht
+  have ht_L : t ∈ ((n + 1) • B).thetaSpace (χ ^ (n + 1)) := by
+    rw [succ_nsmul, pow_succ]
+    exact thetaSpace.mul (thetaSpace.pow hf n) (G.mem_normBall.mp h_shift_mem).left
+  -- For `L₀`, the product `t` has the multiplier of the shift of `f ^ (n + 1)` by `b`.
+  have ht_L₀ := pow_mul_thetaShift_mem_thetaSpace_shifted hAH hf_L₀ n b
+  have h_le : L ≤ L₀ := fun l hl ↦ h_div l (nsmul_mem hl (n + 1))
+  -- The dual of `L₀` for `(n + 1) • B` lies in the dual of `L` for `B` (`dualLattice_nsmul_le`),
+  -- and a shift of `t` is a product of `n + 1` shifts of elements of the ball.
+  have h_shift_t : ∀ u ∈ ((n + 1) • B).dualLattice (L := L₀),
+      ((n + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (n + 1) := by
+    intro u hu
+    have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le n.succ_ne_zero h_div hu
+    rw [show ((n + 1) • B).thetaShift u t =
+        B.thetaShift u f ^ n * B.thetaShift u (B.thetaShift ((n + 1) • b) f) by
+      simp [ht, add_smul]]
+    exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) n)
+      (G.thetaShift_mem_normBall hu' h_shift_mem)
+  -- Good reduction: the norm is multiplicative, so both sides equal `B.thetaNorm v f ^ (n + 1)`.
+  have h_norm_le :
+      ((n + 1) • B).thetaNorm v (((n + 1) • B).thetaShift b (f ^ (n + 1))) ≤
+        ((n + 1) • B).thetaNorm v t := by
+    rw [G_nsmul.thetaNorm_thetaShift hb, thetaNorm_pow, ht,
+      G.thetaNorm_pow_mul_thetaShift hf (by simpa using G.one_lt.ne') hb']
+  -- `t` is a theta function for both lattices and the shift of `f ^ (n + 1)` by `b` lies in its
+  -- ball, so `mem_of_mem_normBall` for `L₀` puts that shift into the power of the ball of `f`.
+  exact G_nsmul.mem_of_mem_normBall ht_L h_le (hAH_pow.mul_riemannPhase b) ht_L₀
+    (hAH_pow.thetaShift_mem (thetaSpace.pow hf_L₀ _) b) h_shift_t
+    (G_nsmul.mem_normBall.mpr
+      ⟨G_nsmul.thetaShift_mem_of_mem_dualLattice hb (thetaSpace.pow hf _), h_norm_le⟩)
+
 include G in
 /-- Assume good reduction `G` for `(B, χ)` at `v` with level `r`: the ample-type conditions,
 `v(N) = 1` for some `N` mapping the dual lattice of `L` into `L`, `r > 1` with `v(r) = 1`, and a
@@ -576,67 +665,13 @@ lemma normBall_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
     (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r) :
     normBall B χ v f ^ r = normBall (r • B) (χ ^ r) v (f ^ r) := by
-  refine le_antisymm (pow_normBall_le r) ?_
-  -- For the reverse inclusion, `mem_of_mem_normBall` reduces the claim to shifts of f ^ r by
-  -- vectors b in the dual lattice for r • B. Applying it again over L₀ reduces to the shifts of
-  -- t = f ^ (r - 1) * (shift of f by r • b).
-  obtain ⟨a, rfl⟩ : ∃ a : ℕ, r = a + 1 := le_iff_exists_add'.mp G.one_lt.le
-  intro x hx
-  have hAH_pow : IsAppellHumbert (L := L₀) ((a + 1) • B) (ζ ^ (a + 1)) := hAH.nsmul (a + 1)
-  have hf_mem : f ∈ normBall B χ v f := G.mem_normBall.mpr ⟨hf, le_rfl⟩
-  have hf_pow : f ^ (a + 1) ∈ ((a + 1) • B).thetaSpace (χ ^ (a + 1)) := thetaSpace.pow hf _
-  -- By `mem_of_mem_normBall` for L₀ = L it suffices to treat each shift of f ^ r.
-  refine G_nsmul.mem_of_mem_normBall hf_pow le_rfl G_nsmul.isAppellHumbert hf_pow
-    (G_nsmul.mem_normBall.mp hx).left (fun b hb ↦ ?_) hx
-  have hb' : (a + 1) • b ∈ B.dualLattice := mem_dualLattice_nsmul.mp hb
-  have h_shift_mem : B.thetaShift ((a + 1) • b) f ∈ normBall B χ v f :=
-    G.thetaShift_mem_normBall hb' hf_mem
-  set t : V → ℂ := f ^ a * B.thetaShift ((a + 1) • b) f with ht
-  have ht_L : t ∈ ((a + 1) • B).thetaSpace (χ ^ (a + 1)) := by
-    rw [succ_nsmul, pow_succ]
-    exact thetaSpace.mul (thetaSpace.pow hf a) (G.mem_normBall.mp h_shift_mem).left
-  -- For L₀ the product t has the multiplier of the shift of f ^ r by b.
-  have ht_L₀ : t ∈ ((a + 1) • B).thetaSpace (L := L₀) fun l ↦
-      (ζ ^ (a + 1)) l * ((a + 1) • B).riemannPhase l b := by
-    have h_mult : (fun l ↦ (ζ ^ (a + 1)) l * ((a + 1) • B).riemannPhase l b) =
-        ζ ^ a * fun l ↦ ζ l * B.riemannPhase l ((a + 1) • b) := by
-      ext l
-      have h_rf : ((a + 1) • B).riemannForm l b = B.riemannForm l ((a + 1) • b) := by
-        rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-          map_nsmul]
-      simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase, h_rf,
-        mul_assoc]
-    rw [h_mult, succ_nsmul B a]
-    exact thetaSpace.mul (thetaSpace.pow hf_L₀ a) (hAH.thetaShift_mem hf_L₀ ((a + 1) • b))
-  have h_le : L ≤ L₀ := fun l hl ↦ h_div l (nsmul_mem hl (a + 1))
-  -- The dual of L₀ for r • B lies in the dual of L for B (`dualLattice_nsmul_le`), and a shift of
-  -- t is a product of r shifts of elements of the ball.
-  have h_shift_t : ∀ u ∈ ((a + 1) • B).dualLattice (L := L₀),
-      ((a + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (a + 1) := by
-    intro u hu
-    have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le a.succ_ne_zero h_div hu
-    rw [show ((a + 1) • B).thetaShift u t =
-        B.thetaShift u f ^ a * B.thetaShift u (B.thetaShift ((a + 1) • b) f) by simp [ht, add_smul]]
-    exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) a)
-      (G.thetaShift_mem_normBall hu' h_shift_mem)
-  -- Good reduction: the norm is multiplicative, so both sides are ‖f‖ ^ r.
-  have ha0 : a ≠ 0 := by simpa using G.one_lt.ne'
-  have h_norm_t :
-      ((a + 1) • B).thetaNorm v t =
-        (a • B).thetaNorm v (f ^ a) * B.thetaNorm v (B.thetaShift ((a + 1) • b) f) := by
-    rw [succ_nsmul, ht, LatticeForm.thetaNorm, sizeAt_mul]
-    exact G.hasMultiplicativeNorm ⟨G.nsmul ha0, thetaSpace.pow hf a⟩
-      ⟨G.toIsAmpleType, (G.mem_normBall.mp h_shift_mem).left⟩
-  have h_norm_le :
-      ((a + 1) • B).thetaNorm v (((a + 1) • B).thetaShift b (f ^ (a + 1))) ≤
-        ((a + 1) • B).thetaNorm v t := by
-    rw [G_nsmul.thetaNorm_thetaShift hb, h_norm_t, G.thetaNorm_thetaShift hb', thetaNorm_pow,
-      thetaNorm_pow, pow_succ]
-  -- t is a theta function for both lattices and the shift of f ^ r by b lies in its ball, so
-  -- `mem_of_mem_normBall` for L₀ puts that shift into the power of the ball of f.
-  exact G_nsmul.mem_of_mem_normBall ht_L h_le (hAH_pow.mul_riemannPhase b) ht_L₀
-    (hAH_pow.thetaShift_mem (thetaSpace.pow hf_L₀ _) b) h_shift_t
-    (G_nsmul.mem_normBall.mpr ⟨G_nsmul.thetaShift_mem_of_mem_dualLattice hb hf_pow, h_norm_le⟩)
+  refine le_antisymm (pow_normBall_le r) fun x hx ↦ ?_
+  -- For the reverse inclusion, `mem_of_mem_normBall` for `L₀ = L` reduces the claim to shifts of
+  -- `f ^ r` by vectors in the dual lattice for `r • B` (`thetaShift_pow_mem_pow_normBall`).
+  have hf_pow : f ^ r ∈ (r • B).thetaSpace (χ ^ r) := thetaSpace.pow hf r
+  exact G_nsmul.mem_of_mem_normBall hf_pow le_rfl G_nsmul.isAppellHumbert hf_pow
+    (G_nsmul.mem_normBall.mp hx).left
+    (fun _ hb ↦ G.thetaShift_pow_mem_pow_normBall hf hAH hf_L₀ h_div G_nsmul hb) hx
 
 include G in
 /-- Integral normal generation: assume good reduction (`G`), and let f be a theta function for (L,
@@ -716,6 +751,43 @@ private lemma finrank_range_eq_spanFinrank {R k M Q : Type*} [CommRing R] [IsLoc
         (⊤ : Submodule (R ⧸ maximalIdeal R) (P ⧸ I)))
     _ = P.spanFinrank := (spanFinrank_eq_finrank_quotient P hP).symm
 
+/-- Under good reduction (`G`) for the valuation `v` on `ℂ` and the full lattice `L` with form `B`
+and multiplier `χ`, let `f ≠ 0` be a theta function for `(L, B, χ)` (`hf`, `hf_ne`), `ballMap` a
+linear map from a finite `v.valuationSubring`-module `W` onto `normBall B χ v f` (`h_range`),
+`φ : v.valuationSubring →+* k` a surjective ring map onto a field `k`, and
+`reduction : W →ₛₗ[φ] Q` a `φ`-semilinear map into a `k`-vector space `Q` vanishing at `w`
+exactly when `B.thetaNorm v (ballMap w) < B.thetaNorm v f` (`h_zero`). Then
+`finrank k reduction.range` equals `ballMap.range.spanFinrank`. -/
+private lemma finrank_range_reduction_eq_spanFinrank (h_range : ballMap.range = normBall B χ v f)
+    {k Q : Type*} [Field k] [AddCommGroup Q] [Module k Q] [Module.Finite v.valuationSubring W]
+    {φ : v.valuationSubring →+* k} [RingHomSurjective φ] {reduction : W →ₛₗ[φ] Q}
+    (h_zero : ∀ w : W, reduction w = 0 ↔ B.thetaNorm v (ballMap w) < B.thetaNorm v f) :
+    finrank k reduction.range = ballMap.range.spanFinrank := by
+  -- Descend the reduction map to the ball.
+  have h_ker : ballMap.ker ≤ reduction.ker := fun w hw ↦ by
+    simp [h_zero, LinearMap.mem_ker.mp hw, G.thetaNorm_pos hf hf_ne]
+  let e := ballMap.quotKerEquivRange.symm
+  let redBall := (ballMap.ker.liftQ reduction h_ker).comp e.toLinearMap
+  have h_image : redBall.range = reduction.range := by
+    rw [LinearMap.range_comp_of_range_eq_top _ e.range, ballMap.ker.range_liftQ]
+  -- A function with zero reduction is a small scalar times a function in the ball.
+  have h_small : redBall.ker ≤ maximalIdeal v.valuationSubring •
+      (⊤ : Submodule v.valuationSubring ballMap.range) := by
+    rintro ⟨_, w, rfl⟩ ht
+    change ballMap.ker.liftQ reduction h_ker (e ⟨ballMap w, w, rfl⟩) = 0 at ht
+    rw [show e ⟨ballMap w, w, rfl⟩ = ballMap.ker.mkQ w from
+      ballMap.quotKerEquivRange_symm_apply_image w ⟨w, rfl⟩] at ht
+    have h_lt := (h_zero w).mp ht
+    obtain ⟨a, z, hz, hw, h_norm⟩ :=
+      G.exists_eq_smul_normBall hf hf_ne (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).left
+    have ha : v a < 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using h_lt
+    have h_factor : (⟨ballMap w, w, rfl⟩ : ballMap.range) =
+        (⟨a, ha.le⟩ : v.valuationSubring) • ⟨z, h_range.ge hz⟩ := Subtype.ext hw
+    rw [h_factor]
+    exact Submodule.smul_mem_smul (v.mem_maximalIdeal_iff.mpr ha) trivial
+  rw [← h_image]
+  exact finrank_range_eq_spanFinrank (Module.Finite.iff_fg.mp inferInstance) redBall h_small
+
 omit G hf hf_ne in
 /-- The reduction of a ball has the dimension of the space of theta functions.
 
@@ -753,33 +825,11 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
     -- Every theta function is a multiple of an element of the ball.
     obtain ⟨c, z, hz, rfl, -⟩ := G.exists_eq_smul_normBall hf hf_ne hg
     exact smul_mem _ c (subset_span (h_range.ge hz))
-  -- Descend the reduction map to the ball.
-  have h_ker : ballMap.ker ≤ reduction.ker := fun w hw ↦ by
-    simp [h_zero, LinearMap.mem_ker.mp hw, G.thetaNorm_pos hf hf_ne]
-  let e := ballMap.quotKerEquivRange.symm
-  let redBall := (ballMap.ker.liftQ reduction h_ker).comp e.toLinearMap
-  have h_image : redBall.range = reduction.range := by
-    rw [LinearMap.range_comp_of_range_eq_top _ e.range, ballMap.ker.range_liftQ]
-  -- A function with zero reduction is a small scalar times a function in the ball.
-  have h_small : redBall.ker ≤ maximalIdeal v.valuationSubring •
-      (⊤ : Submodule v.valuationSubring ballMap.range) := by
-    rintro ⟨_, w, rfl⟩ ht
-    change ballMap.ker.liftQ reduction h_ker (e ⟨ballMap w, w, rfl⟩) = 0 at ht
-    rw [show e ⟨ballMap w, w, rfl⟩ = ballMap.ker.mkQ w from
-      ballMap.quotKerEquivRange_symm_apply_image w ⟨w, rfl⟩] at ht
-    have h_lt := (h_zero w).mp ht
-    obtain ⟨a, z, hz, hw, h_norm⟩ :=
-      G.exists_eq_smul_normBall hf hf_ne (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).left
-    have ha : v a < 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using h_lt
-    have h_factor : (⟨ballMap w, w, rfl⟩ : ballMap.range) =
-        (⟨a, ha.le⟩ : v.valuationSubring) • ⟨z, h_range.ge hz⟩ := Subtype.ext hw
-    rw [h_factor]
-    exact Submodule.smul_mem_smul (v.mem_maximalIdeal_iff.mpr ha) trivial
   -- Both sides are the rank of the ball; on the right, `ℂ` is flat over the valuation ring.
   calc
     finrank k (span k (range reduction)) = finrank v.valuationSubring ballMap.range := by
-      rw [← reduction.coe_range, span_eq, ← h_image,
-        finrank_range_eq_spanFinrank (Module.Finite.iff_fg.mp inferInstance) redBall h_small,
+      rw [← reduction.coe_range, span_eq,
+        G.finrank_range_reduction_eq_spanFinrank hf hf_ne h_range h_zero,
         Module.finrank_eq_spanFinrank_of_free, Submodule.spanFinrank_top]
     _ = finrank ℂ (span ℂ (ballMap.range : Set (V → ℂ))) := by simp
     _ = finrank ℂ (B.thetaSpace χ) := by rw [h_span]

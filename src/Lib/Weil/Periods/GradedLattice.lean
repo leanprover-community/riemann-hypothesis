@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Weil.Periods.PointLattice
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Unitary.GramMatrix
@@ -85,6 +86,24 @@ lemma degreeZeroPart_mul [Fintype ι'] {A : Matrix ι'' ι' R} {B : Matrix ι' �
     grind [HasDegreeGe, degreeZeroPart_apply]
   simp [degreeZeroPart_apply (A * B), Matrix.mul_apply, ← h_term]
 
+/-- For weights `w` on a finite index type `ι` and matrices `b`, `n`, `d'` over a commutative ring
+`R`, suppose `b` and `d'` have degree at least `0` (their `(i, k)` entries vanish whenever
+`w i < w k`), `n - 1` has degree at least `1` (its `(i, k)` entries vanish whenever `w i ≤ w k`),
+and the degree-`0` part of `b` times `d'` equals `1`. Then `b * n * d' - 1` has degree at least
+`1`. -/
+private lemma hasDegreeGe_mul_mul_sub_one [Fintype ι] [DecidableEq ι] {b n d' : Matrix ι ι R}
+    (hb : HasDegreeGe w w 0 b) (hn : HasDegreeGe w w 1 (n - 1)) (hd' : HasDegreeGe w w 0 d')
+    (hd_inv : degreeZeroPart w w b * d' = 1) :
+    HasDegreeGe w w 1 (b * n * d' - 1) := by
+  have h_eq : b * n * d' - 1 = (b - degreeZeroPart w w b) * d' + b * (n - 1) * d' := by
+    simp [sub_mul, mul_sub, hd_inv]
+  have h_left : HasDegreeGe w w 1 ((b - degreeZeroPart w w b) * d') :=
+    hb.sub_degreeZeroPart.mul hd' (add_zero 1).ge
+  have h_right : HasDegreeGe w w 1 (b * (n - 1) * d') :=
+    (hb.mul hn (zero_add 1).ge).mul hd' (add_zero 1).ge
+  intro i k h_lt
+  rw [h_eq, Matrix.add_apply, h_left i k h_lt, h_right i k h_lt, add_zero]
+
 /-- If all entries of `A` lie in the subring `O`, then so do those of its part of degree `0`. -/
 lemma IsIntMatrix.degreeZeroPart {O : Subring R} {A : Matrix ι' ι R} (hA : IsIntMatrix O A) :
     IsIntMatrix O (degreeZeroPart w' w A) :=
@@ -115,14 +134,9 @@ variable {E X ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
 matrix `g * gᴴ` is the image in the finite adeles of the inverse of the Gram matrix `V.J` of `V`. -/
 lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
     (V.xFin * x.val).val * (V.xFin * x.val).valᴴ = V.J⁻¹.map (algebraMap E (𝔸f E)) := by
-  set g : GL ι (𝔸f E) := V.xFin * x.val
-  set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
-  have hJ'_J : V.J⁻¹.map (algebraMap E (𝔸f E)) * J = 1 := by
-    simp [J, ← Matrix.map_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_J)]
-  have h_left : g.val * g.valᴴ * J = 1 := by
-    simp [show J = g⁻¹.valᴴ * g⁻¹.val from (Space.gram_frame_inv x).symm, mul_assoc,
-      ← mul_assoc g.valᴴ, ← conjTranspose_mul]
-  exact left_inv_eq_left_inv h_left hJ'_J
+  -- Invert the Gram identity for the inverse frame.
+  rw [Matrix.map_nonsing_inv (algebraMap E (𝔸f E)), ← Space.gram_frame_inv x,
+    Matrix.mul_inv_rev, ← Matrix.conjTranspose_nonsing_inv, ← GeneralLinearGroup.coe_inv, inv_inv]
 
 /-- Let `w : ι → ℤ` be weights, and let `G` and `G'` be matrices over `𝔸f E` with entries in `Ô E`
 such that `Gᴴ = G` and `G' * G = 1`. If `G i j = 0` when `w i + w j > 0` and `G' i j = 0` when
@@ -257,9 +271,8 @@ with grade `-d`; this is stated for its image in the finite adeles. -/
 lemma map_gradedGram_apply_eq_zero [Fintype X]
     (M : E) {i k : ι} (h_ne : -Y.gradeOf i ≠ Y.gradeOf k) :
     (gradedGram Y.indexEquiv M).map (algebraMap E (𝔸f E)) i k = 0 := by
-  -- Row `i` of a graded Gram matrix vanishes outside column `Y.stringReversal i`.
-  simpa [show Y.stringReversal i ≠ k by grind [Y.gradeOf_stringReversal i]] using
-    Y.map_gradedGram_mul_apply (M := M) (algebraMap E (𝔸f E)) 1 i k
+  have hik : Y.stringReversal i ≠ k := by grind [Y.gradeOf_stringReversal i]
+  rw [Matrix.map_apply, Y.gradedGram_apply_eq_zero M hik, map_zero]
 
 /-- The part of degree `0` of a matrix `A`, for the grades of `Y`, commutes with the projection to
 each grade. -/
@@ -339,24 +352,14 @@ lemma exists_isGraded [Fintype X] [HasPrimitiveRoot5040 E] (x : Gf E ι) :
   let v : Matrix ι ι (𝔸f E) := b.val * n.val * d'
   have hv_gram : vᴴ * J * v = J := by
     rw [gram_mul, hn, ← gram_mul, hd_inv, conjTranspose_one, one_mul, mul_one]
-  have hv_deg : HasDegreeGe w w 1 (v - 1) := by
-    have h_eq : v - 1 = (b.val - d) * d' + b.val * (n.val - 1) * d' := by
-      simp [v, sub_mul, mul_sub, hd_inv]
-    have hd'_deg : HasDegreeGe w w 0 d' := hasDegreeGe_degreeZeroPart _
-    have h_left : HasDegreeGe w w 1 ((b.val - d) * d') :=
-      hb_deg.sub_degreeZeroPart.mul hd'_deg (add_zero 1).ge
-    have h_right : HasDegreeGe w w 1 (b.val * (n.val - 1) * d') :=
-      (hb_deg.mul hn_deg (zero_add 1).ge).mul hd'_deg (add_zero 1).ge
-    intro i k h_lt
-    rw [h_eq, Matrix.add_apply, h_left i k h_lt, h_right i k h_lt, add_zero]
+  have hv_deg : HasDegreeGe w w 1 (v - 1) :=
+    hasDegreeGe_mul_mul_sub_one hb_deg hn_deg (hasDegreeGe_degreeZeroPart _) hd_inv
   obtain ⟨g, hg⟩ : ∃ g : Gf E ι, V.ratCoordMatrixFin g = v := by
     refine ⟨U.of isUnit_one (V.xFin⁻¹.val * v * V.xFin.val) ?_, ?_⟩
     · rw [gram_mul, gram_mul, gram_inv_of_gram_eq V.gram_xFin, hv_gram, V.gram_xFin]
     · simp [Space.ratCoordMatrixFin, mul_assoc]
-  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent := Y.mem_unipotent.2 fun i k h_lt ↦ by
-    -- The matrix of `(1, g)` is `1` at the infinite places and `v` at the finite places.
-    simpa [V.ratCoordMatrix_inr, hg, Prod.ext_iff, Matrix.one_apply, apply_ite Prod.fst,
-      apply_ite Prod.snd] using (hv_deg i k h_lt : (v - 1) i k = 0)
+  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent :=
+    Y.mem_unipotent_one_snd_iff.2 (hg ▸ hv_deg)
   have h_lattice (y : ι → 𝔸f E) : y ∈ V.lattice (g⁻¹ * x) ↔ d' *ᵥ y ∈ intVectors (Ô E) ι := by
     rw [← Space.mulVec_mem_lattice_mul (g := g), mul_inv_cancel_left, hg,
       ← mulVec_mem_intVectors_iff (mul_mem hb_int hn_int)]

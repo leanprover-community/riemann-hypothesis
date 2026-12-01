@@ -76,16 +76,16 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
     volume (Set.pi ⊤ fun _ : {p : Fin j × Fin j // p.1 < p.2} ↦ Metric.closedBall (0 : ℂ) R) ≤
       ENNReal.ofReal ((2 * R) ^ (2 * j ^ 2)) := by
   -- The box is a product of at most `j ^ 2` discs of area `π R ^ 2 ≤ (2 * R) ^ 2`.
-  have h_disc : R ^ 2 * Real.pi ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
+  have hR_nonneg : 0 ≤ R := zero_le_one.trans hR
+  have h_disc : Real.pi * R ^ 2 ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
   have h_card : Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤ j ^ 2 :=
     (Fintype.card_subtype_le _).trans (by simp [sq])
-  suffices h_pow : (R ^ 2 * Real.pi) ^ Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤
-      ((2 * R) ^ 2) ^ j ^ 2 by
-    rw [volume_pi, Set.top_eq_univ, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
-      Complex.volume_closedBall, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-      ← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_mul (sq_nonneg R),
-      ← ENNReal.ofReal_pow (by positivity), pow_mul]
-    exact ENNReal.ofReal_le_ofReal h_pow
+  have h_volume := New.volume_closedBall_pi_complex
+    (ι := {p : Fin j × Fin j // p.1 < p.2}) hR_nonneg
+  simp only [closedBall_pi _ hR_nonneg, Pi.zero_apply] at h_volume
+  rw [Set.top_eq_univ, h_volume]
+  apply ENNReal.ofReal_le_ofReal
+  rw [pow_mul]
   grw [h_disc, pow_le_pow_right₀ (by nlinarith) h_card]
 
 /-- For `1 ≤ R` and a measurable `φ` of integral at most `K` on each orbit of `𝖴⁰`, the integral of
@@ -118,26 +118,23 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
     simpa [h_frame, unitriangularMatrix, hab] using h_entry
   calc
     _ = ∫⁻ x, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ := by
-      have h_map : Continuous fun p : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-          (⟨p.2.val * liftUnitriangular p.1,
-            mul_mem (mem_besselU0_iff.1 p.2.prop).1 (liftUnitriangular_mem_besselU p.1)⟩ :
-            (𝔰.middleGram (1 : ℂ)).besselU) :=
+      -- Translate by u₀, then integrate in the coordinates defining the Haar measure.
+      let coords (p : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0) :
+          (𝔰.middleGram (1 : ℂ)).besselU :=
+        ⟨p.2.val * liftUnitriangular p.1,
+          mul_mem p.2.property.1 (liftUnitriangular_mem_besselU p.1)⟩
+      have h_map : Continuous coords :=
         ((continuous_subtypeVal.comp continuous_snd).mul
           (continuous_liftUnitriangular.comp continuous_fst)).subtype_mk _
       have h_fn : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU ↦
           φ ((u * u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y) :=
         hφ.comp ((continuous_subtypeVal.mul continuous_const).mul continuous_const).measurable
-      have h_comp : AEMeasurable
-          (fun a : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-            φ ((⟨a.2.val * liftUnitriangular a.1,
-              mul_mem (mem_besselU0_iff.1 a.2.prop).1 (liftUnitriangular_mem_besselU a.1)⟩ *
-              u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y))
+      have h_comp : AEMeasurable (fun p ↦ φ ((coords p * u₀).val * y))
           (volume.prod 𝔰.besselHaar₀) :=
         (h_fn.comp h_map.measurable).aemeasurable
       rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar,
         lintegral_map h_fn h_map.measurable, lintegral_prod _ h_comp]
-      refine lintegral_congr fun x ↦ lintegral_congr fun u ↦ congrArg φ ?_
-      simp only [Subgroup.coe_mul, mul_assoc]
+      simp only [coords, Subgroup.coe_mul, mul_assoc]
     _ = ∫⁻ x in box, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ :=
       (setLIntegral_eq_of_support_subset <|
         Function.support_subset_iff'.2 fun x hx ↦
@@ -294,6 +291,39 @@ lemma New.RealPlace.norm_frameMatrix_le_of_isBoundedInCell {𝔰 : Shape} {P : �
     _ ≤ P * P := norm_mul_le_of_le hy.norm_le hsy.norm_inv_le
     _ = P ^ 2 := (sq P).symm
 
+/-- Let `χ ≥ 0` be measurable with integral `1` over every `𝖴⁰`-orbit, let `w` be measurable and
+left invariant under `besselS`, and let `Z ∈ Q` lie in the open cell. Then for `r` in the fixer,
+the integral over the fixer of `χ · w` restricted to `realFrameGram ⁻¹' Q`, along `s ↦ s γ_Z r`,
+is `w (γ_Z r)`. -/
+private lemma New.RealPlace.lintegral_fixerHaar_indicator_mul {𝔰 : Shape}
+    {Q : Set 𝔰.FrameMatrix} {χ : 𝔰.G₁ → ENNReal} (χ_meas : Measurable χ)
+    (hχQ : Measurable ((realFrameGram ⁻¹' Q).indicator χ))
+    (χ_orbit : ∀ γ, ∫⁻ u, χ (u.val * γ) ∂𝔰.besselHaar₀ = 1) {w : 𝔰.G₁ → ENNReal}
+    (hw : Measurable w) (hw_inv : besselS.FixesLeft w) {Z : 𝔰.FrameMatrix} (hZ : Z ∈ Q)
+    (hZ_cell : Z ∈ 𝔰.openCell) {r : 𝔰.G₁} (hr : r ∈ besselFixer) :
+    ∫⁻ s, (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) *
+        w (s * gramSection Z * r) ∂fixerHaar 𝔰 = w (gramSection Z * r) := by
+  classical
+  have h_fiber {s : 𝔰.G₁} (hs : s ∈ besselFixer) :
+      (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) * w (s * gramSection Z * r) =
+        χ (s * gramSection Z * r) * w (gramSection Z * r) := by
+    have h_gram : realFrameGram (s * gramSection Z * r) = Z := by
+      simp [(realFrameGram_mul_of_mem_besselFixer _ hr).2,
+        (realFrameGram_mul_of_mem_besselFixer _ hs).1, realFrameGram_gramSection hZ_cell]
+    simp only [indicator, mem_preimage, h_gram, ite_eq_left hZ]
+    rw [mul_assoc s, hw_inv _ (mem_besselS_of_mem_besselFixer hs)]
+  have h_f : Measurable fun s : 𝔰.G₁ ↦
+      (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) * w (s * gramSection Z * r) :=
+    (hχQ.mul hw).comp ((measurable_id.mul_const _).mul_const _)
+  rw [lintegral_fixerHaar h_f]
+  simp_rw [h_fiber (mul_embedH_mem_besselFixer (Subtype.prop _) _)]
+  refine (lintegral_congr fun h ↦ ?_).trans (by rw [lintegral_const, measure_univ, mul_one])
+  have h_χ : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU0 ↦
+      χ (u.val * (embedH h * (gramSection Z * r))) :=
+    χ_meas.comp (continuous_subtypeVal.mul continuous_const).measurable
+  simp_rw [mul_assoc]
+  rw [lintegral_mul_const _ h_χ, χ_orbit, one_mul]
+
 /-- Let `1 ≤ P` and let `Q` be a measurable set of invertible complex matrices `Z` of size
 `n = ϱ + 1` with |ξ| < 1 and with ‖Z‖, ‖Z⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`, ξ the last diagonal
 entry of `Z⁻¹` (`IsBoundedInCell`), and with `0 < c ≤ gramDiscReal Z` = |det Z|² − |det Z₀|², Z₀ the
@@ -337,26 +367,8 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {𝔰 : Shape} {P c : ℝ
     -- Along an orbit of the fixer only `χ` changes, and its integral over `𝖴⁰` is `1`.
     have h_orbit {r : 𝔰.G₁} (hr : r ∈ besselFixer) :
         ∫⁻ s, χQ (s * gramSection Z * r) * w (s * gramSection Z * r) ∂fixerHaar 𝔰 =
-          w (gramSection Z * r) := by
-      have h_fiber {s : 𝔰.G₁} (hs : s ∈ besselFixer) :
-          χQ (s * gramSection Z * r) * w (s * gramSection Z * r) =
-            χ (s * gramSection Z * r) * w (gramSection Z * r) := by
-        have h_gram : realFrameGram (s * gramSection Z * r) = Z := by
-          simp [(realFrameGram_mul_of_mem_besselFixer _ hr).2,
-            (realFrameGram_mul_of_mem_besselFixer _ hs).1,
-            realFrameGram_gramSection (Q_subset hZ)]
-        simp only [χQ, indicator, mem_preimage, h_gram, ite_eq_left hZ]
-        rw [mul_assoc s, hw_inv _ (mem_besselS_of_mem_besselFixer hs)]
-      have h_f : Measurable fun s : 𝔰.G₁ ↦ χQ (s * gramSection Z * r) * w (s * gramSection Z * r) :=
-        h_xw.comp ((measurable_id.mul_const _).mul_const _)
-      rw [lintegral_fixerHaar h_f]
-      simp_rw [h_fiber (mul_embedH_mem_besselFixer (Subtype.prop _) _)]
-      refine (lintegral_congr fun h ↦ ?_).trans (by rw [lintegral_const, measure_univ, mul_one])
-      have h_χ : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-          χ (u.val * (embedH h * (gramSection Z * r))) :=
-        χ_meas.comp (continuous_subtypeVal.mul continuous_const).measurable
-      simp_rw [mul_assoc]
-      rw [lintegral_mul_const _ h_χ, χ_orbit, one_mul]
+          w (gramSection Z * r) :=
+      lintegral_fixerHaar_indicator_mul χ_meas χQ_meas χ_orbit hw hw_inv hZ (Q_subset hZ) hr
     unfold J
     have h_prod_meas : Measurable fun p : 𝔰.G₁ × 𝔰.G₁ ↦
         χQ (p.1 * gramSection Z * p.2) * w (p.1 * gramSection Z * p.2) :=
@@ -659,6 +671,56 @@ lemma New.RealPlace.norm_convolutionWeight_le {𝔰 : Shape} {R : ℝ} (hR : 0 <
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
     simp [abs_of_pos hR, hR.ne', ← sq]
 
+/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
+`V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
+`ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ`, `i : List 𝔰.ConvolutionDerivIndex`,
+`γ : ℝ → 𝔰.G₁`, `X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ`, `t : ℝ`, and `y : 𝔰.G₁`. Suppose that
+for every curve `γ' : ℝ → 𝔰.G₁` and matrix `Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ` such that
+`s ↦ (γ' s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)` (for `s : ℝ`) has derivative `γ' t * Y` at `t`,
+the composite `V (i.map Prod.fst) ∘ γ'` has derivative
+`∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex, Y a b • V ((a, b) :: i.map Prod.fst) (γ' t)` at `t`.
+Suppose further that for all `a`, `b`, `c`, `d : 𝔰.BesselIndex`,
+`ψ (((a, b), c, d) :: i) y = ψ i y * (y⁻¹.val a d * y.val c b / R ^ 2)`, and that
+`s ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)` (for `s : ℝ`) has derivative `γ t * X` at `t`.
+Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has derivative
+`∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
+V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
+private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {𝔰 : Shape} {I : Type} [Fintype I]
+    {R : ℝ} (hR : 0 < R)
+    {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
+    {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
+    {i : List 𝔰.ConvolutionDerivIndex} {γ : ℝ → 𝔰.G₁}
+    {X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ} {y : 𝔰.G₁}
+    (V_deriv : ∀ (γ' : ℝ → 𝔰.G₁) (Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ),
+      HasDerivAt (fun s : ℝ ↦ (γ' s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ' t * Y) t →
+      HasDerivAt (V (i.map Prod.fst) ∘ γ')
+        (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
+          Y a b • V ((a, b) :: i.map Prod.fst) (γ' t)) t)
+    (ψ_cons : ∀ (a b c d : 𝔰.BesselIndex),
+      ψ (((a, b), c, d) :: i) y = ψ i y * (y⁻¹.val a d * y.val c b / R ^ 2))
+    (hγ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * X) t) :
+    HasDerivAt (fun s : ℝ ↦ ψ i y • V (i.map Prod.fst) (γ s * y))
+      (∑ l : 𝔰.ConvolutionDerivIndex,
+        (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y • V ((l :: i).map Prod.fst) (γ t * y)) t := by
+  let Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹ * X * y
+  have log_deriv : HasDerivAt (fun s ↦ ((γ s * y : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ))
+      ((γ t * y : 𝔰.G₁) * Y) t := by simpa [Y, mul_assoc] using hγ.mul_const _
+  -- The entries of `Y = y⁻¹ * X * y` bring the new factors of the weights.
+  have Y_apply (a b : 𝔰.BesselIndex) :
+      ψ i y * Y a b = ∑ c, ∑ d, (R ^ 2 • X) d c * ψ (((a, b), c, d) :: i) y := by
+    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
+    simp only [Y, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
+      Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
+    refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
+    rw [mul_div_assoc', mul_div_assoc', mul_assoc ((R : ℂ) ^ 2), mul_div_cancel_left₀ _ hR']
+    ring
+  have F'_eq : ψ i y • ∑ a, ∑ b, Y a b • V ((a, b) :: i.map Prod.fst) (γ t * y) =
+      ∑ l : 𝔰.ConvolutionDerivIndex,
+        (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y • V ((l :: i).map Prod.fst) (γ t * y) := by
+    simp only [sum_prod_type, List.map_cons, Finset.smul_sum, smul_smul, Y_apply,
+      Finset.sum_smul]
+  exact ((V_deriv (fun s ↦ γ s * y) Y log_deriv).fun_const_smul (ψ i y)).congr_deriv F'_eq
+
 /-- Let `V w` be bounded continuous functions on `G₁` such that along a curve `γ` in `G₁` with
 `γ' = γ X` the derivative of `V w ∘ γ` is `∑ X a b • V ((a, b) :: w) ∘ γ`. Since
 `g e^X y = g y e^(y⁻¹ X y)`, a derivative of `g ↦ ∫ ψ i y • V w (g y)` is a sum of such integrals in
@@ -696,23 +758,9 @@ lemma New.RealPlace.hasDerivWords_integral {𝔰 : Shape} {I : Type} [Fintype I]
   have t₀_mem : t₀ ∈ N := h_curve.self_of_nhds
   have coeff_le (t : ℝ) (ht : t ∈ N) (l : 𝔰.ConvolutionDerivIndex) : ‖coeff t l‖ ≤ R ^ 2 * C := by
     grw [norm_apply_le_l2_opNorm, norm_smul, ht.2, Real.norm_of_nonneg (by positivity)]
-  have T_deriv (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) : HasDerivAt (fun t ↦ T i (γ t) y) (F' t y) t := by
-    let Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹ * X t * y
-    have log_deriv : HasDerivAt (fun s ↦ ((γ s * y : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ))
-        ((γ t * y : 𝔰.G₁) * Y) t := by simpa [Y, mul_assoc] using ht.1.mul_const _
-    -- The entries of `Y = y⁻¹ * X t * y` bring the new factors of the weights.
-    have Y_apply (a b : 𝔰.BesselIndex) :
-        ψ i y * Y a b = ∑ c, ∑ d, coeff t ((a, b), c, d) * ψ (((a, b), c, d) :: i) y := by
-      have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
-      simp only [Y, coeff, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
-        Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
-      refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
-      rw [mul_div_assoc', mul_div_assoc', mul_assoc ((R : ℂ) ^ 2), mul_div_cancel_left₀ _ hR']
-      ring
-    have F'_eq : ψ i y • ∑ a, ∑ b, Y a b • V ((a, b) :: i.map Prod.fst) (γ t * y) = F' t y := by
-      simp only [F', T, sum_prod_type, List.map_cons, Finset.smul_sum, smul_smul, Y_apply,
-        Finset.sum_smul]
-    exact ((V_deriv _ (fun s ↦ γ s * y) Y t log_deriv).fun_const_smul (ψ i y)).congr_deriv F'_eq
+  have T_deriv (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) : HasDerivAt (fun t ↦ T i (γ t) y) (F' t y) t :=
+    hasDerivAt_smul_comp_mul_right hR (fun γ' Y h ↦ V_deriv _ γ' Y t h)
+      (fun a b c d ↦ ψ_cons a b c d i y) ht.1
   choose M hM using fun w ↦ (V_bounded w).bounded
   have hC : 0 ≤ C := (norm_nonneg _).trans t₀_mem.2
   have F'_le (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) :

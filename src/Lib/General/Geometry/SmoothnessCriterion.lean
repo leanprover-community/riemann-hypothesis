@@ -73,9 +73,10 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   change IsUnit (algHom A S V (π (q.aeval P.x)))
   simpa [y, Polynomial.aeval_algHom_apply] using q_unit
 
-/-- The differentials of elements of `B` span the relative cotangent space at a `k`-point. -/
+/-- The differentials of elements of `B` span the relative cotangent space over a `B`-algebra
+`k`. -/
 lemma New.Variety.span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
-    [Field k] [Algebra R B] [Algebra B k] :
+    [CommRing k] [Algebra R B] [Algebra B k] :
     Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
   simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
 
@@ -121,7 +122,7 @@ lemma New.Variety.isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : S
 /-- An algebra that is standard smooth of relative dimension `0` over the polynomial ring in `d`
 variables over `R` is standard smooth of relative dimension `d` over `R`. -/
 lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Type*} {d : ℕ}
-    [CommRing R] [Nontrivial R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
+    [CommRing R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
     [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra.IsStandardSmoothOfRelativeDimension 0 (MvPolynomial (Fin d) R) S] :
     Algebra.IsStandardSmoothOfRelativeDimension d R S := by

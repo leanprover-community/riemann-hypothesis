@@ -78,21 +78,21 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E]
 
 instance : CompactSpace (maxCompact E t) := isCompact_iff_compactSpace.1 isCompact_maxCompact
 
-/-- Let `μ` be a Haar measure on the hermitian `1 × 1` matrices over the adeles, and let `a` be
-invertible. The push-forward of `μ` under `x ↦ a x a*` is `μ` scaled by the inverse of the idelic
-absolute value of `det a`. -/
-lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
-    (μ : Measure (selfAdjoint (Matrix Unit Unit (𝔸 E)))) [IsAddHaarMeasure μ] :
-    μ.map (β := selfAdjoint (Matrix Unit Unit (𝔸 E)))
-        (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
-          ⟨a.val * b.val * star a.val, IsSelfAdjoint.conjugate b.property a.val⟩) =
-      ENNReal.ofReal (ideleAbs a.det)⁻¹ • μ := by
-  -- A 1×1 matrix `z` is a pair of hermitian ones, `z + z*` and `j z + (j z)*`, and `z ↦ a z a*`
-  -- acts on both by the given map. It scales the measure on matrices by `|a a*|⁻¹ = |a|⁻²`, so
-  -- `μ × μ` is scaled by `|a|⁻²`; on squares `s ×ˢ s` take the square root.
-  have : IsAddHaarMeasure (μ.prod μ) := prod.instIsAddHaarMeasure μ μ
-  let conj (b : selfAdjoint (Matrix Unit Unit (𝔸 E))) : selfAdjoint (Matrix Unit Unit (𝔸 E)) :=
-    ⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩
+/-- For invertible `a`, there is an additive homeomorphism `e` from pairs of hermitian `1 × 1`
+adelic matrices onto all `1 × 1` adelic matrices such that `e` carries `x ↦ a x a*` on both
+factors to `z ↦ a z a*`. -/
+private lemma exists_continuousAddEquiv_selfAdjoint_prod (a : GL Unit (𝔸 E)) :
+    ∃ e : selfAdjoint (Matrix Unit Unit (𝔸 E)) × selfAdjoint (Matrix Unit Unit (𝔸 E)) ≃ₜ+
+        Matrix Unit Unit (𝔸 E),
+      ∀ x, e (Prod.map
+          (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+            (⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩ :
+              selfAdjoint (Matrix Unit Unit (𝔸 E))))
+          (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+            (⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩ :
+              selfAdjoint (Matrix Unit Unit (𝔸 E)))) x) =
+        a.val * e x * (star a).val := by
+  -- the explicit map is `(p, q) ↦ 2⁻¹ (j⁻¹ q + p)`
   let e : selfAdjoint (Matrix Unit Unit (𝔸 E)) × selfAdjoint (Matrix Unit Unit (𝔸 E)) ≃ₜ+
       Matrix Unit Unit (𝔸 E) :=
     { toFun := fun (p, q) ↦ toAdele (2⁻¹ : E) • (toAdele (j⁻¹ : E) • q + p)
@@ -123,10 +123,25 @@ lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
         obtain ⟨⟨p₂, hp₂⟩, ⟨q₂, hq₂⟩⟩ := x₂
         simp only [AddSubgroup.coe_add, smul_add]
         abel }
-  have h_semiconj (x : selfAdjoint (Matrix Unit Unit (𝔸 E)) ×
-      selfAdjoint (Matrix Unit Unit (𝔸 E))) :
-      e (Prod.map conj conj x) = a.val * e x * (star a).val := by
-    simp [e, conj, Matrix.mul_add, Matrix.add_mul]
+  refine ⟨e, fun x ↦ ?_⟩
+  simp [e, Matrix.mul_add, Matrix.add_mul]
+
+/-- Let `μ` be a Haar measure on the hermitian `1 × 1` matrices over the adeles, and let `a` be
+invertible. The push-forward of `μ` under `x ↦ a x a*` is `μ` scaled by the inverse of the idelic
+absolute value of `det a`. -/
+lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
+    (μ : Measure (selfAdjoint (Matrix Unit Unit (𝔸 E)))) [IsAddHaarMeasure μ] :
+    μ.map (β := selfAdjoint (Matrix Unit Unit (𝔸 E)))
+        (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+          ⟨a.val * b.val * star a.val, IsSelfAdjoint.conjugate b.property a.val⟩) =
+      ENNReal.ofReal (ideleAbs a.det)⁻¹ • μ := by
+  -- A 1×1 matrix `z` is a pair of hermitian ones, `z + z*` and `j z + (j z)*`, and `z ↦ a z a*`
+  -- acts on both by the given map. It scales the measure on matrices by `|a a*|⁻¹ = |a|⁻²`, so
+  -- `μ × μ` is scaled by `|a|⁻²`; on squares `s ×ˢ s` take the square root.
+  have : IsAddHaarMeasure (μ.prod μ) := prod.instIsAddHaarMeasure μ μ
+  let conj (b : selfAdjoint (Matrix Unit Unit (𝔸 E))) : selfAdjoint (Matrix Unit Unit (𝔸 E)) :=
+    ⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩
+  obtain ⟨e, h_semiconj⟩ := exists_continuousAddEquiv_selfAdjoint_prod a
   have h_prod : (μ.prod μ).map (Prod.map conj conj) =
       ENNReal.ofReal (ideleAbs ((star a).det ^ Fintype.card Unit * a.det))⁻¹ • μ.prod μ :=
     map_addHaar_eq_smul_of_semiconj _ e h_semiconj (by fun_prop)
@@ -308,14 +323,11 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
     rw [hX, ← map_mul, D.mul_radicalCenter hg M, map_mul]
   -- Off `S ∪ S̄` both sides below are `X`; on `S ∪ S̄` they are the two sides of `h_part`.
   have h_comm : X * closurePart S (D.radicalCenter M) =
-      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := ext_adeleMatrix <| by
-    have h_mat := congrArg adeleMatrix h_part
-    simp only [adeleMatrix_mul, closurePart_radicalCentre, adeleMatrix_closurePart,
-      adeleMatrix_radicalCenter, conjTranspose_smul, star_idemAdele_conjClosure, Matrix.mul_sub,
-      Matrix.sub_mul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, smul_add, smul_sub,
-      sub_smul, smul_smul, Matrix.mul_smul, smul_mul, Matrix.mul_one, Matrix.one_mul, one_smul,
-      idemAdele_conjClosure_mul_self, sub_self, add_zero] at h_mat ⊢
-    exact sub_eq_zero.1 ((by abel : _ = _).trans (sub_eq_zero.2 h_mat))
+      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := by
+    refine Prod.ext (by simp [closurePart, Prod.map]) (Gf.ext fun w ↦ ?_)
+    by_cases hw : w ∈ S.conjClosure
+    · simpa [closurePart, Prod.map, hw] using congrArg (fun a : G E s ↦ Gf.atPlace w a.2) h_part
+    · simp [closurePart, Prod.map, hw]
   have h_char : selfDualAddChar E (idemAdele S.conjClosure * (M * siegelBracket T c).trace).2 =
       stdAddChar E (T.map toAdele * idemAdele S.conjClosure • (c * M * cᴴ)).trace := by
     rw [← stdAddChar_idemAdele_mul S.conjClosure]

@@ -33,9 +33,9 @@ measure.
 * `New.IsDualFamily.eq_zero_of_quotMean_mul_eq_zero`: a periodic function vanishes if its Fourier
   coefficients vanish at the characters that respect its quasi-periods (`New.RespectsQuasiPeriods`).
 * `New.exists_pow_mul_norm_fourier_le`: for smooth `c` and `q`, with `c` supported in a compact set
-  `K`, for `0 < ‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
-  `b` is at most a constant times the supremum over `K` of `‖exp (q / a)‖` divided by
-  `(‖a‖ * (1 + ‖b‖)) ^ M`.
+  `K`, for `‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
+  `b`, multiplied by `(‖a‖ * (1 + ‖b‖)) ^ M`, is bounded by a constant times any bound for
+  `‖exp (q / a)‖` on `K`.
 
 ## Relation to the literature
 
@@ -290,8 +290,10 @@ lemma New.one_add_norm_le_norm_I_add_inner {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] (b : V) :
     1 + ‖b‖ ≤ ‖(Complex.I + 2 * π * Complex.I * inner ℝ b (‖b‖⁻¹ • b) : ℂ)‖ := by
   have h_inner : inner ℝ b (‖b‖⁻¹ • b) = ‖b‖ := by simp [inner_smul_right, field]
+  have hπ : 1 ≤ 2 * π := by linarith only [two_le_pi]
   calc 1 + ‖b‖
-    _ ≤ 1 + 2 * π * ‖b‖ := by nlinarith [norm_nonneg b, two_le_pi]
+    _ ≤ 1 + 2 * π * ‖b‖ :=
+      add_le_add_right (le_mul_of_one_le_left (norm_nonneg b) hπ) 1
     _ = (Complex.I + 2 * π * Complex.I * inner ℝ b (‖b‖⁻¹ • b) : ℂ).im := by simp [h_inner]
     _ ≤ _ := im_le_norm _
 
@@ -321,18 +323,58 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
-/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a
-finite-dimensional real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact
-set `K`. For each `M` there is a `C` such that, for
-`‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
+/-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
+vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
+transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
+`(a * (I * c + ∂_v c) + c * ∂_v q) * exp (q / a)` at `b`. -/
+private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K) {c q : V → ℂ}
+    (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
+    (b : V) {a : ℂ} :
+    ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
+      ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
+        c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  let v : V := ‖b‖⁻¹ • b
+  let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
+    (f := fun x ↦ c x * (q x / a).exp)
+    (.intro hK fun x hx ↦ by simp [h_zero x hx]) (by fun_prop)
+  -- With `F = c · exp (q / a)` one has
+  -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
+  have h_parts (x : V) :
+      (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+        (a • (I • F + ∂_{v} F)) x := by
+    have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
+    have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
+    have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
+        c x * ((q x / a).exp * (fderiv ℝ q x v / a)) :=
+      fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
+    change _ = a * (I * (c x * (q x / a).exp) + ∂_{v} F x)
+    simp only [h_leibniz]
+    field
+  -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
+  have h_fourier :
+      𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
+    simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
+  have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
+    one_add_norm_le_norm_I_add_inner b
+  rw [show (fun x : V ↦ c x * (q x / a).exp) = F from rfl, funext h_parts,
+    ← fourier_coe, ← fourier_coe]
+  grw [h_fourier, norm_mul, norm_mul, ← h_factor]
+
+/-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
+Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
+For each `M` there is a `C` such that, for
+`‖s‖ ≤ 1`, `‖a‖ ≤ 1` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
-most `C * D`. Proof: induction on `M`, for all parameter spaces `T`. One integration by parts in the
-direction `v` of `b` gives a function of the same kind, with `v` and `a` as further parameters. -/
+most `C * D`. Proof: induction on `M`, for all such parameter spaces `T`. One integration by
+parts in the direction `v` of `b` gives a function of the same kind, with `v` and `a` as further
+parameters. -/
 lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     [NormedSpace ℝ T] [ProperSpace T] {K : Set V} (hK : IsCompact K) (M : ℕ)
     {c q : T × V → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
     (h_zero : ∀ (s : T) (x : V), x ∉ K → c (s, x) = 0) :
-    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 →
+    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 →
       (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
       (‖a‖ * (1 + ‖b‖)) ^ M *
         ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
@@ -341,13 +383,13 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     -- Bound the integral by the supremum of the integrand times the volume of `K`.
     obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ p ∈ Metric.closedBall (0 : T) 1 ×ˢ K, ‖c p‖ ≤ B :=
       ((isCompact_closedBall 0 1).prod hK).exists_bound_of_continuousOn hc.continuous.continuousOn
-    refine ⟨B * volume.real K, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨B * volume.real K, fun b s a D hs ha_le hD ↦ ?_⟩
     simpa [mul_right_comm] using norm_fourier_le_of_forall_notMem_eq_zero hK
       (fun x hx ↦ by simp [h_zero s x hx])
       (fun x hx ↦ norm_mul_le_of_le (hB (s, x) ⟨mem_closedBall_zero_iff.2 hs, hx⟩) (hD x hx)) b
   | succ M ih =>
-    -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`; the new
-    -- amplitude `c'` is smooth in `x` and in the parameters `(s, v, a)`, and vanishes off `K`.
+    -- The new amplitude `c'` after one integration by parts is smooth in `x` and in the parameters
+    -- `(s, v, a)`, and vanishes off `K`.
     let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
       a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
         c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
@@ -358,35 +400,20 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       simp [c', h_near.fderiv_eq, h_zero s x hx]
     obtain ⟨C, hC⟩ :=
       ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
-    refine ⟨C, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨C, fun b s a D hs ha_le hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
-    let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
-      (f := fun x ↦ c (s, x) * (q (s, x) / a).exp)
-      (.intro hK fun x hx ↦ by simp [h_zero s x hx]) (by fun_prop)
-    have h_parts (x : V) :
-        c' ((s, v, a), x) * (q (s, x) / a).exp = (a • (I • F + ∂_{v} F)) x := by
-      have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
-      have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
-      have h_leibniz : ∂_{v} F x = fderiv ℝ (fun y ↦ c (s, y)) x v * (q (s, x) / a).exp +
-          c (s, x) * ((q (s, x) / a).exp * (fderiv ℝ (fun y ↦ q (s, y)) x v / a)) :=
-        fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
-      change _ = a * (I * (c (s, x) * (q (s, x) / a).exp) + ∂_{v} F x)
-      simp only [h_leibniz, c']
-      field
-    -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
-    have h_fourier :
-        𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
-      simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
-    have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
-      one_add_norm_le_norm_I_add_inner b
-    -- So one factor `‖a‖ * (1 + ‖b‖)` is absorbed, and the induction hypothesis applies to `c'`.
-    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) * ‖𝓕 F b‖
-      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (a • (I • F + ∂_{v} F)) b‖ := by
-        grw [h_fourier, norm_mul, norm_mul, ← h_factor, pow_succ, mul_assoc]
-      _ ≤ C * D := by
-        have h_param : ‖(s, v, a)‖ ≤ 1 := by
-          simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
-        rw [fourier_coe, ← funext h_parts]
-        exact hC b (s, v, a) a D h_param ha_le ha_ne hD
+    -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.
+    have h_param : ‖(s, v, a)‖ ≤ 1 := by
+      simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
+    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) *
+          ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖
+      _ = (‖a‖ * (1 + ‖b‖)) ^ M *
+          (‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖) := by
+        rw [pow_succ, mul_assoc]
+      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M *
+          ‖𝓕 (fun x : V ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
+        gcongr
+        exact mul_norm_fourier_le_of_contDiff hK (by fun_prop) (by fun_prop) (h_zero s) b
+      _ ≤ C * D := hC b (s, v, a) a D h_param ha_le hD
 
 end NonstationaryPhase

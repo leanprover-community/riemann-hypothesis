@@ -7,8 +7,10 @@ import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 import Std.Tactic.BVDecide.Normalize.Bool
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
+import TauCeti.MeasureTheory.Constructions.Pi
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -95,16 +97,12 @@ instance [Finite (IsLocalRing.ResidueField W)] (τ : Fin k → ℕ) :
     (parahoric (k := k) W τ).FiniteIndex :=
   finiteIndex_of_le (ker_le_comap (GeneralLinearGroup.map (IsLocalRing.residue W)) _)
 
-/-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
-counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
-lemma index_borel_eq [Finite K] :
-    ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
-      ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
+/-- Over a finite field `K`, the lower triangular subgroup of `GL_k(K)`, written as the block
+triangular group of `OrderDual.toDual`, has `∏ i, (|K| - 1) * |K| ^ i` elements. -/
+private lemma natCard_blockTriangularGroup_toDual [Finite K] :
+    (Nat.card (TauCeti.blockTriangularGroup K (OrderDual.toDual : Fin k → (Fin k)ᵒᵈ)) : ℝ) =
+      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
   let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
-  let B := TauCeti.blockTriangularGroup K b
-  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
-    ext g
-    simp [B, b, parabolic, BlockTriangular]
   -- The diagonal blocks are singletons. Below the diagonal, row `i` has `i` free entries.
   have h_diag (i : (Fin k)ᵒᵈ) :
       (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
@@ -120,11 +118,23 @@ lemma index_borel_eq [Finite K] :
       Nat.card_sigma]
     change (∑ i : Fin k, (Set.Iio i).ncard) = _
     simp [← Finset.coe_Iio]
-  have h_card : (Nat.card B : ℝ) =
-      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
-    rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
-      Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
-    simp [h_diag]
+  change (Nat.card (TauCeti.blockTriangularGroup K b) : ℝ) = _
+  rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
+    Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
+  simp [h_diag]
+
+/-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
+counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
+lemma index_borel_eq [Finite K] :
+    ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
+      ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  let B := TauCeti.blockTriangularGroup K b
+  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
+    ext g
+    simp [B, b, parabolic, BlockTriangular]
+  have h_card : (Nat.card B : ℝ) = ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val :=
+    natCard_blockTriangularGroup_toDual
   have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.2 Finite.one_lt_card
   have h_index : (B.index : ℝ) * Nat.card B = Nat.card (GL (Fin k) K) := by
     exact_mod_cast B.index_mul_card
@@ -501,10 +511,9 @@ lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos (T : Froben
         (h_least x x.val.property)] at hα
     exact right_ne_zero_of_mul hα
   refine ⟨x, α, h_occurs, fun i b b' hb h_block ↦ ?_⟩
-  have h_ne : b ≠ b' := fun h_eq ↦ by simp [h_eq] at hb
   have h_step (s : ZMod N) : height (T.rootVar b b' s) - height (T.rootVar b' b s) = 1 := by
     cases h_even : T.isEven s <;> simp [height, rootVar, h_even, ← hb]
-  refine T.weight_defectWeight_nonpos_of_least i h_ne h_step (fun g' hg' ↦ ?_) h_occurs
+  refine T.weight_defectWeight_nonpos_of_least i h_step (fun g' hg' ↦ ?_) h_occurs
   rw [← AlgHom.mul_apply, ← map_mul]
   exact h_least _ (mul_mem (rootSL_le_levi h_block hg') x.val.property)
 
@@ -830,38 +839,28 @@ volume at most `|Dⁿ / n!|`. -/
 lemma volume_sum_mem_Icc_le {n : ℕ} {d D : ℝ} (hd : d ≤ D) :
     volume {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Set.Icc (d - 1) d} ≤
       ‖D ^ n / n !‖ₑ := by
-  -- Slice along the first coordinate `x`. A nonempty slice has `0 ≤ x ≤ D` and lies in the slab
-  -- for `d - x ≤ D - x`; integrating `(D - x) ^ n / n !` gives `D ^ (n + 1) / (n + 1)!`.
-  induction n generalizing d D with
-  | zero =>
-    refine (measure_mono (t := Set.univ.pi fun _ : Fin 1 ↦ Set.Icc (d - 1) d) fun y hy ↦ by
-      simpa [Set.pi] using hy.right).trans ?_
-    simp [volume_pi_pi, -Set.pi_univ_Icc]
-  | succ n ih =>
-    set S : Set (Fin (n + 1).succ → ℝ) :=
-      {y | (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - 1) d}
-    let slice (x : ℝ) : Set (Fin n.succ → ℝ) := {y : Fin n.succ → ℝ | Fin.cons x y ∈ S}
-    have mem_slice (x : ℝ) (y : Fin n.succ → ℝ) :
-        y ∈ slice x ↔ 0 ≤ x ∧ (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - x - 1) (d - x) := by
-      simp [slice, S, Fin.sum_cons, Fin.forall_fin_succ (n := n.succ)]
-      grind
-    have h_support : (fun x ↦ volume (slice x)).support ⊆ .uIcc D 0 := fun x hx ↦ by
-      obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero hx
-      obtain ⟨hx_nonneg, hy_nonneg, -, h_sum_le⟩ := (mem_slice x y).1 hy
-      exact Set.mem_uIcc.2 (.inr ⟨hx_nonneg, by linarith [univ.sum_nonneg fun b _ ↦ hy_nonneg b]⟩)
-    calc
-      volume S = ∫⁻ x, volume (slice x) := by
-        rw [← (volume_preserving_piFinSuccAbove _ 0).symm.measure_preimage_equiv, volume_eq_prod,
-          volume.prod_apply (by measurability)]
-        simp [slice, Set.preimage, Fin.consEquiv]
-      _ = ∫⁻ x in .uIoc D 0, volume (slice x) := by
-        rw [setLIntegral_congr uIoc_ae_eq_interval, setLIntegral_eq_of_support_subset h_support]
-      _ ≤ ∫⁻ x in .uIoc D 0, ‖(D - x) ^ n / n !‖ₑ := lintegral_mono fun x ↦
-        (measure_mono fun y hy ↦ ((mem_slice x y).1 hy).right).trans (ih (sub_le_sub_right hd x))
-      _ = ‖D ^ (n + 1) / (n + 1)!‖ₑ := by
-        rw [← ofReal_integral_norm_eq_lintegral_eNorm (Continuous.integrableOn_uIoc (by fun_prop))]
-        simp [← ofReal_norm, integral_div, abs_sub_comm D, integral_pow_abs_sub_uIoc, factorial,
-          abs_of_nonneg (show (0 : ℝ) ≤ n + 1 by positivity), div_div]
+  -- Push forward the positive orthant by `∑ b, y b`, then bound the density by `|D ^ n / n !|`.
+  have hmeas : Measurable fun y : Fin n.succ → ℝ ↦ ∑ b, y b := by fun_prop
+  have h_eq : {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - 1) d} =
+      (fun y : Fin n.succ → ℝ ↦ ∑ b, y b) ⁻¹' Icc (d - 1) d ∩ Set.univ.pi fun _ ↦ Ici 0 :=
+    Set.ext fun _ ↦
+      ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, fun b _ ↦ h1 b⟩, fun ⟨h2, h1⟩ ↦ ⟨fun b ↦ h1 b (Set.mem_univ b), h2⟩⟩
+  rw [h_eq, ← Measure.restrict_apply (measurableSet_Icc.preimage hmeas),
+    ← Measure.map_apply hmeas measurableSet_Icc, TauCeti.map_volume_restrict_pi_Ici_sum,
+    withDensity_apply _ measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc]
+  simp_rw [show Fintype.card (Fin n.succ) - 1 = n by rw [Fintype.card_fin]; rfl]
+  calc ∫⁻ s in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal (s ^ n / n !)
+      ≤ ∫⁻ _ in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal |D ^ n / n !| := by
+        refine setLIntegral_mono' (measurableSet_Icc.inter measurableSet_Ici)
+          fun s ⟨hs, hs0⟩ ↦ ENNReal.ofReal_le_ofReal ?_
+        exact (div_le_div_of_nonneg_right
+          (pow_le_pow_left₀ hs0 (hs.2.trans hd) n) (Nat.cast_nonneg _)).trans (le_abs_self _)
+    _ = ‖D ^ n / n !‖ₑ * volume (Icc (d - 1) d ∩ Ici 0) := by
+        rw [setLIntegral_const, Real.eNorm_eq_ofReal_abs]
+    _ ≤ ‖D ^ n / n !‖ₑ * 1 := by
+        grw [measure_mono inter_subset_left]
+        rw [Real.volume_Icc, sub_sub_cancel, ENNReal.ofReal_one]
+    _ = ‖D ^ n / n !‖ₑ := mul_one _
 
 /-- If `D s ≤ B` for all `N` letters `s`, then the slab of nonnegative vectors with `k + 1` entries
 in each letter and degree in `[D s - 1, D s]` has volume at most `|B ^ k / k !| ^ N`. -/
@@ -873,8 +872,10 @@ lemma volume_degreeSlab_le {k : ℕ} {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀
     volume (degreeSlab (k + 1) D) ≤ volume (Set.univ.pi block) := by
       have h_subset : degreeSlab (k + 1) D ⊆ (fun β s b ↦ β (b, s)) ⁻¹' Set.univ.pi block :=
         fun β hβ s _ ↦ ⟨fun b ↦ (mem_degreeSlab.1 hβ).1 (b, s), (mem_degreeSlab.1 hβ).2 s⟩
+      have h_curry :=
+        TauCeti.measurePreserving_curry (fun (_ : Fin k.succ) (_ : ZMod N) ↦ (volume : Measure ℝ))
       exact (measure_mono h_subset).trans
-        ((measurePreserving_flip.comp measurePreserving_curry).measure_preimage_le _)
+        ((measurePreserving_flip.comp h_curry).measure_preimage_le _)
     _ = ∏ s : ZMod N, volume (block s) := volume_pi_pi block
     _ ≤ ∏ _s : ZMod N, ‖B ^ k / k !‖ₑ :=
         prod_le_prod fun s _ ↦ volume_sum_mem_Icc_le (h_deg s)

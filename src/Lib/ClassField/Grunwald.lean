@@ -20,6 +20,7 @@ import Lib.ClassField.Global.NormTheorems
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.Different.Tower
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Grunwald's theorem in prime degree and CM steps with prescribed local behaviour
@@ -151,7 +152,7 @@ private lemma exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIde
   -- `θ` is continuous: its kernel contains the open subgroup `ker ψ ⊓ U`.
   have h_le_ker : ψ.ker ⊓ U ≤ θ.ker := fun a ⟨ha_ker, ha_U⟩ ↦ (hθ ⟨a, ha_U⟩).trans ha_ker
   have hθ_cont : Continuous θ :=
-    .of_isOpen_ker _ ((ψ.ker ⊓ U).isOpen_mono h_le_ker (hψ_open.inter hU_open))
+    θ.continuous_of_isOpen_ker ((ψ.ker ⊓ U).isOpen_mono h_le_ker (hψ_open.inter hU_open))
   obtain ⟨μ, hμ_cont : Continuous μ,
     hμ : ∀ (a : (𝔸f E)ˣ) (g : Gal(Ω/E)), artinMap Gal(Ω/E) a = g → μ g = θ a⟩ :=
     exists_comp_artinMap Gal(Ω/E) θ hθ_cont fun x ↦ hθ_rat ⟨x, rfl⟩
@@ -185,6 +186,7 @@ private lemma locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one {T : Set (FinPlace E
     rw [locIdele_apply_of_ne (ne_of_mem_of_not_mem hu_T hw).symm x, map_one]
   · exact locIdele_mem_idelesUnitOff hx_unit
 
+omit [Algebra E Ω] in
 /-- Let `S ⊆ T`, let each `w q` be a place outside `T` of prime norm, and let `u` be a place of `S`,
 or a place of non-prime norm at which `x` is a local unit. Then the idele `New.locIdele u x`, whose
 only component different from `1` is `x` at `u`, is a unit outside `T` and a `p`-th power at every
@@ -594,28 +596,30 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
       ext <;> simp [Nm, adeleNorm_star]
     exact (congrArg υ.val h_star).trans (υ_star _)
 
+open IsCMField in
 /-- The different of a CM field `L` is invariant under complex conjugation: a finite place `u`
 and its conjugate `star u` have the same multiplicity in it. -/
 lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : FinPlace L) :
     multiplicity (star u).asIdeal (differentIdeal ℤ (𝓞 L)) =
       multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-  -- Take an idele `g` with the order of the different at every place; `g y` is integral exactly
-  -- when the different times `y` is, that is (`forall_ψf_mul_eq_one_iff`), when `ψf` is trivial on
-  -- `Ô L * y`. As `ψf` is invariant under conjugation, `g * star g⁻¹` is integral, which bounds
-  -- the multiplicity at `star u` by the one at `u`; the other bound is this one at `star u`.
-  obtain ⟨g, hg_val, hg_dual⟩ := exists_idele_generator_traceDual L
-  have hg_star : g.val * star g⁻¹.val ∈ Ô L := by
-    -- `ψf (a * g⁻¹) = 1` for integral `a`, as `g * g⁻¹ = 1` is integral
-    have h_inv_dual : ∀ a ∈ Ô L, ψf L (a * g⁻¹.val) = 1 :=
-      (hg_dual g⁻¹.val).mpr (by simp)
-    refine (hg_dual _).mp fun a ha ↦ ?_
-    -- conjugation: `ψf (a * star g⁻¹) = ψf (g⁻¹ * star a)`, and `star a` is integral
-    rw [← ψf_star, star_mul', star_star]
-    exact h_inv_dual (star a) (star_mem_Ô ha)
-  have h_star_le (u' : FinPlace L) : multiplicity (star u').asIdeal (differentIdeal ℤ (𝓞 L)) ≤
-      multiplicity u'.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-    simpa [hg_val, ← evalAt_apply _ g⁻¹.val, ← log_le_log] using mem_Ô.mp hg_star u'
-  exact (h_star_le u).antisymm (by simpa only [star_star] using h_star_le (star u))
+  -- Conjugation preserves the different, and transporting ideals preserves multiplicities.
+  let e := (ringOfIntegersComplexConj L).toRingEquiv
+  let σ := (complexConj L).toRingEquiv
+  let eI : Ideal (𝓞 L) ≃* Ideal (𝓞 L) :=
+    { e.idealComapOrderIso.symm.toEquiv with
+      map_mul' := Ideal.map_mul (e : 𝓞 L →+* 𝓞 L) }
+  have hD : eI (differentIdeal ℤ (𝓞 L)) = differentIdeal ℤ (𝓞 L) :=
+    (RingEquiv.refl ℤ).map_differentIdeal_of_equiv
+      (RingEquiv.refl ℚ) e σ (fun _ ↦ rfl) (fun x ↦ (coe_ringOfIntegersComplexConj L x).symm)
+      (Subsingleton.elim _ _)
+  have hu : eI u.asIdeal = (star u).asIdeal := by
+    change Ideal.map (e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
+    rw [Ideal.map_comap_of_equiv]
+    ext x
+    have hx : e.symm x = star x := e.symm_apply_eq.mpr (by change x = star (star x); simp)
+    change e.symm x ∈ u.asIdeal ↔ star x ∈ u.asIdeal
+    rw [hx]
+  simpa [hu, hD] using (multiplicity_map_eq eI (a := u.asIdeal) (b := differentIdeal ℤ (𝓞 L)))
 
 /-- Let `E` carry Weil data and let the finite place `w` be fixed by complex conjugation. Then the
 log of the valuation of `j` at `w` is the multiplicity of `w` in the different of `E` minus twice
@@ -875,6 +879,31 @@ private lemma New.GaloisRep.IsGrunwaldChar.inertiaGroup_le_ker_symmetrize {E : T
     hν.abelianLift_artinMap_locIdele u x hu hx,
     hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
 
+/-- Let `ν` be a character of `Gal(Ω/E)`, let the place `A` of `Ω` lie above the finite place `w`
+of `E`, and let `stepField ν` have prime degree `p` over `E`. If some `g₀` in the decomposition
+group of `A` has `symmetrize ν g₀ ≠ 1`, then exactly one place of `stepField ν` lies above `w`. -/
+private lemma New.GaloisRep.exists_forall_below_eq_iff {E : Type} [Field E]
+    [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {A : ClosurePlace} {p : ℕ}
+    {ν : QZChar Gal(Ω/E)} (hA : IsPlaceOver A w) (hp : p.Prime)
+    (h_deg : Module.finrank E (stepField ν) = p) {g₀ : Gal(Ω/E)}
+    (hg₀ : g₀ ∈ decompGroup Gal(Ω/E) A) (hg₀_ne : toHom (symmetrize ν) g₀ ≠ 1) :
+    ∃ u₁ : FinPlace (stepField ν), ∀ u' : FinPlace (stepField ν), u'.below E = w ↔ u' = u₁ := by
+  -- (number of places above `w`) * (index of the kernel in the decomposition group) = `p`, and
+  -- `g₀` shows that the index is not `1`
+  have h_index : (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A) ≠ 1 := fun h_one ↦
+    hg₀_ne (Subgroup.relIndex_eq_one.mp h_one hg₀)
+  have h_count : {u' : FinPlace (stepField ν) | u'.below E = w}.ncard = 1 := by
+    have h_prime_mul : ({u' : FinPlace (stepField ν) | u'.below E = w}.ncard *
+        (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A)).Prime := by
+      rwa [hA.ncard_above_mul_relIndex_eq_finrank (ker (symmetrize ν)), h_deg]
+    rcases Nat.prime_mul_iff.mp h_prime_mul with ⟨-, h_index_eq_one⟩ | ⟨-, h_ncard_eq_one⟩
+    · exact absurd h_index_eq_one h_index
+    · exact h_ncard_eq_one
+  obtain ⟨u₁, h_set_eq⟩ : ∃ u₁ : FinPlace (stepField ν),
+      {u' : FinPlace (stepField ν) | u'.below E = w} = {u₁} :=
+    Set.ncard_eq_one.mp h_count
+  exact ⟨u₁, fun u' ↦ by simpa using Set.ext_iff.mp h_set_eq u'⟩
+
 /-- Grunwald's theorem for CM extensions of prime degree. Let `E` be a CM field with Weil data. Let
 `w` be a split finite place of `E` (one that differs from its conjugate) lying below the place `A`
 of `Ω`. Let `χ ≠ 1` be a character of `E_wˣ` that is killed by the prime `p` and kills the
@@ -911,22 +940,9 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   obtain ⟨h_step, h_deg⟩ :
       IsStep (stepField ν) (ideleChar ν) ∧ Module.finrank E (stepField ν) = p :=
     isStep_stepField ν hp hν.nsmul_eq_zero h_sym_ne fun hB hu ↦ h_unram hB (.inr hu)
-  -- (number of places above `w`) * (index of the kernel in the decomposition group) = `p`, and
-  -- `g₀` shows that the index is not `1`: so `u` is the only place above `w`
-  have h_index : (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A) ≠ 1 := fun h_one ↦
-    hx₀ (hg₀_eq.symm.trans (Subgroup.relIndex_eq_one.mp h_one hg₀))
-  have h_count : {u' : FinPlace (stepField ν) | u'.below E = w}.ncard = 1 := by
-    have h_prime_mul : ({u' : FinPlace (stepField ν) | u'.below E = w}.ncard *
-        (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A)).Prime := by
-      rwa [hA.ncard_above_mul_relIndex_eq_finrank (ker (symmetrize ν)), h_deg]
-    rcases Nat.prime_mul_iff.mp h_prime_mul with ⟨-, h_index_eq_one⟩ | ⟨-, h_ncard_eq_one⟩
-    · exact absurd h_index_eq_one h_index
-    · exact h_ncard_eq_one
-  obtain ⟨u₁, h_set_eq⟩ : ∃ u₁ : FinPlace (stepField ν),
-      {u' : FinPlace (stepField ν) | u'.below E = w} = {u₁} :=
-    Set.ncard_eq_one.mp h_count
-  have h_unique (u' : FinPlace (stepField ν)) : u'.below E = w ↔ u' = u₁ := by
-    simpa using Set.ext_iff.mp h_set_eq u'
+  -- `g₀` shows that the kernel does not contain the decomposition group; as the degree is prime,
+  -- `u` is the only place above `w`
+  obtain ⟨u₁, h_unique⟩ := exists_forall_below_eq_iff hA hp h_deg hg₀ h_sym_g₀_ne
   obtain rfl : u = u₁ := (h_unique u).mp hu_below
   have hu_split : u.IsSplit := fun hu_fix ↦ hw (by rw [← hu_below, ← below_star, hu_fix])
   -- the relative different is prime to the places fixed by conjugation, where `symmetrize ν` is

@@ -357,6 +357,27 @@ lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
       isSectionLift_pullSections (f := 𝟙 A.left) (RingHom.id R) (by simp) (.refl L)
   | succ k ih => simpa [succ_nsmul, pow_succ] using ih.mul hΦ
 
+/-- Let global functions on `A` be constant on the fibres over `R` (`HasConstFunctions A.hom`). If
+`Φ` and `Ψ` are endomorphisms of `L.H0 R` lifting the translations by sections `z` and `w` of `A`
+on the line bundle `L`, and `k • w = 0` for a natural number `k`, then `Φ ^ k` commutes with `Ψ`. -/
+private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
+    {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A} {Ψ : Module.End R ↥(L.H0 R)} {k : ℕ}
+    (hΦ : IsTranslationLift L z Φ) (h_const : HasConstFunctions A.hom)
+    (hΨ : IsTranslationLift L w Ψ) (hw : k • w = 0) :
+    Commute (Φ ^ k) Ψ := by
+  -- `Φ ^ k` and `(Φ * Ψ) ^ k` lift the same translation, because `k • w = 0`; two lifts of one map
+  -- are proportional (`IsSectionLift.exists_eq_smul`).
+  have h_lift : IsTranslationLift L (k • z) ((Φ * Ψ) ^ k) := by
+    simpa [nsmul_add, hw] using (hΦ.mul hΨ).pow k
+  obtain ⟨a, ha⟩ := (hΦ.pow k).exists_eq_smul h_const h_lift
+  -- So `Φ ^ k` commutes with `Φ * Ψ`; cancel `Φ` on the left using `hΦ.injective`.
+  have h_commute : Commute (Φ ^ k) (Φ * Ψ) := by
+    rw [show Φ ^ k = a • (Φ * Ψ) ^ k from LinearMap.ext ha]
+    exact (Commute.pow_self (Φ * Ψ) k).smul_left a
+  refine LinearMap.ext fun v ↦ ?_
+  apply hΦ.injective
+  simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
+
 /-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
 with its pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
@@ -417,6 +438,30 @@ private lemma IsThetaStructure.coordSection_add_of_mem
     rw [h.coordSection_eq_of_mem l hl]
   simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
 
+/-- Let the coordinates `X t = coordSection hN t` of the theta structure `h` span `H⁰(N)`, and let
+`U s` send `X t` to `c s t • X (s + t)`. Then the sum of the `U (-l)`, `l ∈ Lg`, maps every section
+into the line through `X 0`. -/
+private lemma IsThetaStructure.sum_apply_mem_span_singleton (h : IsThetaStructure Lg η hN c)
+    [Finite H] (h_span : span R (range (coordSection hN)) = ⊤) {U : H → Module.End R (N.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
+    (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
+  -- First apply `U t` to `X l = X 0`.
+  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
+      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
+    h.coordSection_add_of_mem hU hl t
+  let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
+  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
+  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
+  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
+    by_cases ht : t ∈ Lg
+    · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
+    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
+        smul_smul]
+  -- the coordinates span, so the image of `P` lies in the line through `X 0`
+  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
+    span_le.mpr (forall_mem_range.mpr hP_coord)
+  exact h_le (h_span.ge mem_top)
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -434,22 +479,10 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     N'.pull f = N := by
   -- It is enough that `T (X' 0)` is a multiple `a • X 0`: by `h_intertwine` and `hU`, `T` then
   -- sends `X' s` to `a • X s`. To find `a`, apply the sum `P` of the `U (-l)`, `l ∈ Lg`, to
-  -- `T (X' 0)`. First apply `U t` to `X l = X 0`.
-  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
-    h.coordSection_add_of_mem hU hl t
+  -- `T (X' 0)`; `P` maps every section into the line through `X 0`.
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
-  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
-  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
-    by_cases ht : t ∈ Lg
-    · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
-        smul_smul]
-  -- the coordinates span, so the image of `P` lies in the line through `X 0`
-  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
-    span_le.mpr (forall_mem_range.mpr hP_coord)
-  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 := h_le (h_span.ge mem_top)
+  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 :=
+    h.sum_apply_mem_span_singleton h_span hU _
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
   -- `Lg`, a unit of `R`
   have h_unit : IsUnit (card Lg : R) :=
@@ -561,18 +594,10 @@ lemma IsThetaStructure.card_nsmul_eq_zero_of_isTranslationLift (h : IsThetaStruc
   choose U hU U_coord using h_law
   have h_comm (s : H) :
       (Ψ ^ card H) (coordSection hN s) = U s ((Ψ ^ card H) (coordSection hN 0)) := by
-    -- `Ψ ^ n` and `(Ψ * U s) ^ n` lift the same translation, because `n • η s = 0`; two lifts of
-    -- one map are proportional (`IsSectionLift.exists_eq_smul`).
-    have h_lift : IsTranslationLift N (card H • y) ((Ψ * U s) ^ card H) := by
-      simpa [← map_nsmul, IsTranslationLift] using (hΨ.mul (hU s)).pow (card H)
-    obtain ⟨a, ha⟩ := (hΨ.pow (card H)).exists_eq_smul h_const h_lift
-    -- So `Ψ ^ n` commutes with `Ψ * U s`; evaluate at `coordSection hN 0` and cancel `Ψ`.
-    have h_commute : Commute (Ψ ^ card H) (Ψ * U s) := by
-      rw [show Ψ ^ card H = a • (Ψ * U s) ^ card H from LinearMap.ext ha]
-      exact (Commute.pow_self (Ψ * U s) (card H)).smul_left a
-    apply hΨ.injective
-    simpa [U_coord, pow_mul_comm', ← mul_assoc] using
-      LinearMap.congr_fun h_commute.eq (coordSection hN 0)
+    -- Evaluate the commutation at `coordSection hN 0`.
+    simpa [U_coord] using LinearMap.congr_fun
+      (hΨ.commute_pow_of_nsmul_eq_zero h_const (hU s) (by simp [← map_nsmul])).eq
+      (coordSection hN 0)
   have h_pull : N.pull (translation (card H • y)).left = N :=
     h.pull_eq_of_intertwines h_span h U_coord (hΨ.pow (card H)) h_comm
   -- maps into `A` over `R` that pull `N` back to the same linear system are equal (`hE.ext`)

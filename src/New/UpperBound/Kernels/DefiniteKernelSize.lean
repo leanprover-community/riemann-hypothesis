@@ -142,8 +142,8 @@ lemma modKernelScale_ne_zero {P : Parameters} (D : Data P) (d : ℕ) :
 /-- Let `Q` be homogeneous of degree `d`. Take `s` times the datum (`vacuumDatum`) that is `Ψ` at
 the places dividing `𝔪` and elsewhere the vacuum, and translate it (`pairWeil`) by the adelic points
 `(1, g)`, `(1, h)` with trivial real parts and finite parts `g`, `h`. The pairing `Q(∂) F (0)`
-(`jet`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d` times
-the theta kernel `modKernelStdSpace`. -/
+(`jetPairing`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d`
+times the theta kernel `modKernelStdSpace`. -/
 lemma jet_jetSeries_pairWeil_vacuumDatum {P : Parameters} {D : Data P} {d : ℕ} {a b : AutChar D.E}
     {𝔪 : Modulus D.E} {Ψ : Matrix N L 𝔪.ResidueRing → ℂ}
     {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ} (hQ : Q.IsHomogeneous d) (g : Gf D.E L)
@@ -280,14 +280,7 @@ lemma M_pow_mul_card_mul_exp_le {P : Parameters} {D : Data P} {d : ℕ} {𝔪 : 
     norm_cast
     grw [le_abs_self P.constantBound, hd, hL, hN]
     refine D.le_of_hasLogBound (h_exp := ?_)
-    -- `scale_arith D` splits the `max`es into too many cases; distribute them instead
-    obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
-    simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat, ← max_add_add_right,
-      ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
-    constructorm* _ ∧ _
-    all_goals try simp only [max_def]
-    all_goals try split_ifs
-    all_goals linarith
+    scale_grind D
   grw [h_card, h_pow, ← exp_add, ← exp_add, h_log]
 
 /-- Let `L`, `N` have at most `D.gap = 2 * D.r ^ 8` elements and let `d ≤ D.M`. Let the automorphic

@@ -633,21 +633,28 @@ lemma valueAt_comp_wittMap {μ : L'.Ambient →ₗ[Ainf] BdR} :
 
 /-! ### The letters decompose the module -/
 
+/-- For a Kummer chart `k` and every nonzero natural number `r < Fintype.card k.Letter`, the sum
+over all letters `j` of the `r`-th powers of the inverse Teichmüller lifts `k.letterTeich j⁻¹`
+vanishes in `k.S`. -/
+private lemma sum_letterTeich_inv_pow {r : ℕ} (hr₀ : r ≠ 0) (hr : r < Fintype.card k.Letter) :
+    ∑ j : k.Letter, k.letterTeich j⁻¹ ^ r = 0 := by
+  -- Orthogonality of characters of the cyclic group `k.Letter`, of order `q` say: for `0 < r < q`
+  -- the character `j ↦ letterTeich j⁻¹ ^ r` is not trivial, so its values sum to zero.
+  refine sum_hom_units_eq_zero (k.letterTeich.comp invMonoidHom ^ r) fun h_triv ↦ ?_
+  have hr_lt : r < Nat.card k.Letter := by simpa using hr
+  obtain ⟨j, hj⟩ : ∃ j : k.Letter, j ^ r ≠ 1 := exists_pow_ne_one_of_isCyclic hr₀ hr_lt
+  -- The zeroth Witt component of `letterTeich j ^ r = 1` gives `j ^ r = 1`.
+  have h_coeff : Units.val (j ^ r : (flatFq k.f)ˣ) = ((1 : (flatFq k.f)ˣ) : flatFq k.f) := by
+    -- Elaborator: `using!`; the Teichmüller coefficient is matched only after unfolding.
+    simpa [letterTeich, algebraMap_toAlgebra, ← map_pow] using!
+      congrArg (fun s : k.S ↦ s.val.coeff 0) (DFunLike.congr_fun h_triv j⁻¹)
+  exact hj (Units.ext h_coeff)
+
 /-- The projectors to the letters sum to the identity of W(C^♭) ⊗ L. -/
 lemma sum_letterProj (x : L.Ambient) : ∑ i : Letter, L.letterProj i x = x := by
-  -- Orthogonality of characters of the cyclic group `k.Letter`, of order `q` say: for `0 < n < q`
-  -- the character `i ↦ letterTeich i⁻¹ ^ n` is not trivial, so its values sum to zero.
   have h_orth (n : ℕ) (hn : n ∈ Finset.range (Fintype.card k.Letter)) (hn₀ : n ≠ 0) :
-      ∑ i, k.letterTeich i⁻¹ ^ n = 0 := by
-    refine sum_hom_units_eq_zero (k.letterTeich.comp invMonoidHom ^ n) fun h_triv ↦ ?_
-    have hn_lt : n < Nat.card k.Letter := by simpa using hn
-    obtain ⟨i, hi⟩ : ∃ i : k.Letter, i ^ n ≠ 1 := exists_pow_ne_one_of_isCyclic hn₀ hn_lt
-    -- The zeroth Witt component of `letterTeich i ^ n = 1` gives `i ^ n = 1`.
-    have h_coeff : Units.val (i ^ n : (flatFq k.f)ˣ) = ((1 : (flatFq k.f)ˣ) : flatFq k.f) := by
-      -- Elaborator: `using!`; the Teichmüller coefficient is matched only after unfolding.
-      simpa [letterTeich, algebraMap_toAlgebra, ← map_pow] using!
-        congrArg (fun s : k.S ↦ s.val.coeff 0) (DFunLike.congr_fun h_triv i⁻¹)
-    exact hi (Units.ext h_coeff)
+      ∑ i, k.letterTeich i⁻¹ ^ n = 0 :=
+    sum_letterTeich_inv_pow hn₀ (Finset.mem_range.1 hn)
   suffices ∑ i : k.Letter, ∑ n ∈ Finset.range (Fintype.card k.Letter),
       k.letterTeich i⁻¹ ^ n • (L.mulZeta.wittMap ^ n) x =
     Fintype.card k.Letter • x by
@@ -737,7 +744,7 @@ private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (i : Letter) (u : ℤ)
   · -- The leading coefficient of the difference vanishes, so its pole has order at most `u - 1`.
     have lead :
         thetaBdR (L.formsOfTypeCoeff i u μ t - ∑ m, c' m • L.formsOfTypeCoeff i u (ν m) t) = 0 := by
-      simpa [leadingSymbol, smul_def', sub_eq_zero, -toRingHom_ofId] using!
+      simpa [leadingSymbol, smul_def' (R := PadicAlgCl p), sub_eq_zero, -toRingHom_ofId] using!
         LinearMap.congr_fun h_sym.symm t
     simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def', sub_smul, sum_smul] using!
       mul_mem_hodgeFil (n := -u) (algebraMap_mem_hodgeFil_one_iff.2 lead) (subset_span rfl)
