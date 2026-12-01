@@ -61,11 +61,18 @@ section Fibres
 variable {W Z : Type*} [MeasurableSpace W] [MeasurableSpace Z] {ν : Measure W} {ζ : Kernel W Z}
   [SFinite ν] [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞}
 
+omit [SFinite ν] [IsSFiniteKernel ζ] in
 /-- Let each measure ζ(w) give mass at most M to V. The integral over B × V of a function of the
 first variable is at most M times its integral over B. -/
 lemma setLIntegral_comp_fst_le {B : Set W} {F : W → ℝ≥0∞} (hB : MeasurableSet B)
     (hV : MeasurableSet V) (h_fibre : ∀ w : W, ζ w V ≤ M) (hF : Measurable F) :
     ∫⁻ p : W × Z in B ×ˢ V, F p.1 ∂ν ⊗ₘ ζ ≤ M * ∫⁻ w : W in B, F w ∂ν := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.compProd_of_not_sfinite _ _ hν]
+  by_cases hζ : IsSFiniteKernel ζ
+  swap
+  · simp [Measure.compProd_of_not_isSFiniteKernel _ _ hζ]
   rw [Measure.setLIntegral_compProd (by fun_prop) hB hV, ← lintegral_const_mul M hF]
   refine lintegral_mono fun w ↦ ?_
   grw [← h_fibre w, mul_comm]
@@ -232,7 +239,7 @@ omit [CommRing A] [StarRing A] [TopologicalSpace A] P [Fintype κ] in
 ζ(y, w) gives mass at most M to V, then the integral of T over (S × U) × V is at most K M D μ(S). -/
 lemma setLIntegral_le_of_le_comp_fst {Y Z : Type} [MeasurableSpace Y] [MeasurableSpace Z]
     [SFinite (volume : Measure (ι → A))] {μ : Measure Y} [SFinite μ]
-    {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {S : Set Y} {U : Set (ι → A)} {V : Set Z}
+    {ζ : Kernel (Y × (ι → A)) Z} {S : Set Y} {U : Set (ι → A)} {V : Set Z}
     {M K D : ℝ≥0∞} {T : (Y × (ι → A)) × Z → ℝ≥0∞} {H : Y × (ι → A) → ℝ≥0∞}
     (hS : MeasurableSet S) (hU : MeasurableSet U) (hV : MeasurableSet V)
     (h_fibre : ∀ q : Y × (ι → A), ζ q V ≤ M) (hH : Measurable H)
