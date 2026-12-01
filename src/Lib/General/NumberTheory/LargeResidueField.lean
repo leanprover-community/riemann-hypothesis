@@ -14,7 +14,7 @@ import Lib.PadicComparison.Descent.TestCategory
 # Coefficient rings with a large residue field
 
 Adjoining the roots of unity of order `ℓ ^ k - 1` to a finite extension of `ℚ_ℓ` multiplies the
-degree by at most `k` and gives a residue field with at least `ℓ ^ k - 1` elements. The extension is
+degree by at most `k` and gives a residue field with at least `ℓ ^ k` elements. The extension is
 unramified, but this is not needed: the ramification index is at most the degree, which grows
 linearly in `k`, while `ℓ ^ k` grows faster.
 
@@ -82,14 +82,28 @@ lemma natDegree_minpoly_le_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl �
   have : FiniteDimensional ℚ_[ℓ] U := .of_finrank_pos (h_degree.symm ▸ NeZero.pos k)
   simpa only [U.minpoly_eq, h_degree] using minpoly.natDegree_le (A := ℚ_[ℓ]) (⟨ζ, h_mem⟩ : U)
 
-/-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, holds a
-primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, then the residue field of
-`O` has at least `m` elements. -/
-lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
-    (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) := by
+/-- If a coefficient ring `O` holds a primitive `m`-th root of unity and `m` is prime to `ℓ`,
+then `m` divides the order of the multiplicative group of its residue field. -/
+lemma dvd_card_sub_one_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ}
+    (hm : ¬ℓ ∣ m) {ζ : ↑O} (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) :
+    m ∣ Nat.card (ResidueField O) - 1 := by
+  have hm_ne : m ≠ 0 := by
+    rintro rfl
+    exact hm (dvd_zero ℓ)
   have hm_unit : IsUnit (m : ↑O) := isUnit_natCast_of_not_dvd hm
   have hζO : IsPrimitiveRoot ζ m := .coe_submonoidClass_iff.1 hζ
-  exact (hζO.map_residue hm_unit).eq_orderOf.le.trans orderOf_le_card
+  have h_res := hζO.map_residue hm_unit
+  have h_unit := h_res.isUnit_unit hm_ne
+  rw [h_unit.eq_orderOf, ← Nat.card_units]
+  exact orderOf_dvd_natCard _
+
+/-- If a coefficient ring `O` holds a primitive `m`-th root of unity and `m` is prime to `ℓ`,
+then its residue field has strictly more than `m` elements. -/
+lemma lt_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
+    (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m < Nat.card (ResidueField O) := by
+  have h_le := Nat.le_of_dvd (Nat.sub_pos_of_lt (Finite.one_lt_card (α := ResidueField O)))
+    (dvd_card_sub_one_residueField_of_isPrimitiveRoot hm hζ)
+  exact h_le.trans_lt (Nat.sub_lt Nat.card_pos Nat.zero_lt_one)
 
 variable (ℓ) in
 /-- For every natural number `a` there is a positive `k` with `a k + 1 < ℓ ^ k - 1`. -/
@@ -104,13 +118,13 @@ lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k
 /-- Let `K₀` be a finite Galois extension of `ℚ_ℓ` and `k ≠ 0`. Adjoining to `K₀` a primitive root
 of unity of order `ℓ ^ k - 1` gives a coefficient ring containing the elements of `K₀` of norm at
 most `1`, with ramification index at most `k` times the degree of `K₀` and with at least
-`ℓ ^ k - 1` elements in its residue field. -/
-private lemma exists_coeffRing_pow_sub_one_le_card_residueField
+`ℓ ^ k` elements in its residue field. -/
+private lemma exists_coeffRing_pow_le_card_residueField
     (K₀ : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ)) (k : ℕ) [NeZero k] :
     ∃ O : CoeffRing ℓ,
       (∀ x : PadicAlgCl ℓ, ‖x‖ ≤ 1 → x ∈ K₀.toIntermediateField →
         x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))) ∧
-      addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k - 1 ≤ Nat.card (ResidueField O) := by
+      addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k ≤ Nat.card (ResidueField O) := by
   obtain ⟨ζ, hζ, h_norm⟩ :=
     exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
   have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
@@ -131,7 +145,10 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
   refine ⟨O, fun x hx_norm hx_mem ↦ (hO x).2
     ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
   · exact (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
-  · exact le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+  · have h_card := lt_card_residueField_of_isPrimitiveRoot
+      not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+    have h_pow_pos : 0 < ℓ ^ k := pow_pos (Fact.out : ℓ.Prime).pos k
+    omega
 
 variable (ℓ) in
 /-- For every natural number `c` and every coefficient ring, that is, the ring of integers of a
@@ -149,12 +166,12 @@ lemma frequently_lt_card_residueField (c : ℕ) :
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + 1 < ℓ ^ k - 1 := by
     simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
   have : NeZero k := ⟨hk_pos.ne'⟩
-  obtain ⟨O, hO, h_addVal, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
+  obtain ⟨O, hO, h_addVal, h_card⟩ := exists_coeffRing_pow_le_card_residueField K₀ k
   refine ⟨O, ?_, ?_⟩
   · rintro x ⟨hx_norm, hx_mem⟩
     exact hO x hx_norm hx_mem
   calc c * addVal O (ℓ : ↑O) + 1 ≤ c * (d * k : ℕ) + 1 := by gcongr
-    _ < (ℓ ^ k - 1 : ℕ) := by exact_mod_cast hk
+    _ < (ℓ ^ k : ℕ) := by exact_mod_cast hk.trans_le (Nat.sub_le _ _)
     _ ≤ Nat.card (ResidueField O) := Nat.cast_le.2 h_card
 
 end New.Selmer
