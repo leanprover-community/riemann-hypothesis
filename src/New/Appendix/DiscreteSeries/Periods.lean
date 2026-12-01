@@ -149,11 +149,14 @@ lemma le_pow_mul_of_le {β : ℝ} {N : ℕ} {V W I : ℝ} (hβ : 16 ≤ β) (hN 
       _ ≤ 8 * β ^ (16 * N) * I + 1 / 2 * V := by gcongr
   linarith [mul_le_mul_of_nonneg_right h_main hI]
 
-/-- If `N ≥ 1`, `t ≥ 1` and `h ≥ 10³⁰ (N t)³`, then `h ≥ 18 N`. -/
-lemma eighteen_mul_le_of_mul_pow_three_le {N h : ℕ} {t : ℝ} (hN : 1 ≤ N) (ht : 1 ≤ t)
+/-- If `t ≥ 1` and `h ≥ 10³⁰ (N t)³`, then `h ≥ 18 N`. -/
+lemma eighteen_mul_le_of_mul_pow_three_le {N h : ℕ} {t : ℝ} (ht : 1 ≤ t)
     (hh : 10 ^ 30 * (N * t) ^ 3 ≤ h) : 18 * N ≤ h := by
-  have h_cube : N * t ≤ (N * t) ^ 3 :=
-    le_self_pow₀ (one_le_mul_of_one_le_of_one_le (mod_cast hN) ht) three_ne_zero
+  have h_cube : (N : ℝ) ≤ (N * t) ^ 3 := calc
+    (N : ℝ) ≤ (N : ℝ) ^ 3 := by exact_mod_cast Nat.le_self_pow three_ne_zero N
+    _ ≤ (N * t) ^ 3 := by
+      gcongr
+      exact le_mul_of_one_le_right (Nat.cast_nonneg N) ht
   exact_mod_cast (by nlinarith : (18 * N : ℝ) ≤ h)
 
 section Modulus
@@ -431,7 +434,7 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
   have hN_cast : (N : ℝ) = (card n + card m) ^ 2 := by simp [hN]
   have hβ_pos : 0 < β := lt_of_lt_of_le (by positivity) hβ_le
   have h_gap : 18 * N ≤ h := eighteen_mul_le_of_mul_pow_three_le
-    (Nat.one_le_pow _ _ (Nat.add_pos_left card_pos _)) hβ (by rwa [hN_cast])
+    hβ (by rwa [hN_cast])
   have h_err : rexp (-100 * ((card n + card m : ℝ) ^ 2 * β.log)) = (β⁻¹ ^ (50 * N)) ^ 2 := by
     rw [← hN_cast, ← pow_mul, ← exp_log (inv_pos.2 hβ_pos), ← Real.exp_natCast_mul, Real.log_inv]
     push_cast
