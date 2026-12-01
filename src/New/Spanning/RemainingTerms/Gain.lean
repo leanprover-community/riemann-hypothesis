@@ -587,6 +587,7 @@ private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselInd
 
 variable [HasPrimitiveRoot5040 E]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
 lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an adelic vector `v` of the
 lattice of `commonLink γ γ'`. If `y` is orthogonal to the frame of `γ`, then `(γ' γ⁻¹ - 1) y` lies
@@ -715,6 +716,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   rw [hw_products, h_value]
   abel
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_eq_commonPart_inf :
     S.pairLattice c c' γ γ' = S.commonPart c c' γ γ' ⊓ S.termLattice c c' γ' := by
   rw [pairLattice, commonPart, inf_assoc]
@@ -820,6 +822,7 @@ lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOv
   exact one_le_mul_of_one_le_of_one_le (one_le_latticeDisc V)
     (one_le_genIndex hT_int.det_mem T.det.isUnit)
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by
   rw [pairLattice, pairLattice, commonLink_comm, inf_comm (S.termLattice c c' γ)]
 

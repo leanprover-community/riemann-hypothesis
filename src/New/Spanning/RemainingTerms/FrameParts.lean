@@ -168,6 +168,7 @@ section Saturated
 variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
   {H : Matrix P κ (𝔸f E)}
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
