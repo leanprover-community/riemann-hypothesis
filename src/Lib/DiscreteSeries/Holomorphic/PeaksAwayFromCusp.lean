@@ -787,5 +787,8 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
       (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
-  nlinarith [hg.half_lt,
-    exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]
+  have h_exp : exp (2 + -(2 * π)) < 1 / 2 :=
+    (Real.exp_le_exp.mpr (by linarith [two_le_pi])).trans_lt exp_neg_one_lt_half
+  have h_small : C * exp (2 + -(2 * π)) < C / 2 := by
+    simpa [div_eq_mul_inv] using mul_lt_mul_of_pos_left h_exp C_pos
+  exact (hg.half_lt.trans_le schwarz).asymm h_small
