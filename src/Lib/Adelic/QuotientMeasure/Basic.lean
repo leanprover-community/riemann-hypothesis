@@ -281,11 +281,16 @@ lemma measurePreserving_orbitMeasure [IsInvInvariant ν] [c : HasCutoff ν X] :
 /-- Unfold the orbit measure in the second factor of a product, keeping the first variable fixed. -/
 @[to_additive measurePreserving_prod_addOrbitMeasure]
 lemma measurePreserving_prod_orbitMeasure [IsInvInvariant ν] [HasCutoff ν X]
-    {Z : Type*} [MeasurableSpace Z] (m : Measure Z) [SFinite m] :
+    {Z : Type*} [MeasurableSpace Z] (m : Measure Z) :
     MeasurePreserving (fun p : (Z × X) × H ↦ (p.1.1, p.2 • p.1.2))
-      ((m.prod (orbitMeasure ν μ)).prod ν) (m.prod μ) :=
-  ((MeasurePreserving.id m).prod measurePreserving_orbitMeasure).comp
-    (measurePreserving_prodAssoc m (orbitMeasure ν μ) ν)
+      ((m.prod (orbitMeasure ν μ)).prod ν) (m.prod μ) := by
+  have h_orbit := measurePreserving_orbitMeasure (ν := ν) (μ := μ)
+  have h_prod : MeasurePreserving
+      (Prod.map (id : Z → Z) (fun p : X × H ↦ p.2 • p.1))
+      (m.prod ((orbitMeasure ν μ).prod ν)) (m.prod μ) :=
+    ⟨measurable_id.prodMap h_orbit.measurable, by
+      rw [← map_prod_map m _ measurable_id h_orbit.measurable, map_id, h_orbit.map_eq]⟩
+  exact h_prod.comp (measurePreserving_prodAssoc m (orbitMeasure ν μ) ν)
 
 /-- Let the action of H on X have a cutoff for the inversion invariant measure ν and let the
 invariant measure μ be positive on nonempty open sets. An H-stable property that holds almost
