@@ -253,6 +253,35 @@ private lemma charpoly_sum_kronecker_eq_of_perm {ι κ L : Type} [Fintype ι] [D
   have : Module.Finite ℝ (L →ₗ[ℤ] ℝ) := Module.Finite.of_basis γ
   rw [h_mat_b, h_mat_γ, Φ.charpoly_toMatrix, Φ.charpoly_toMatrix]
 
+omit [Fintype Δ] [Fact l.Prime] [NeZero l] in
+/-- Let `Δ` act on the finitely generated abelian group `A` by `ρ`, and let the real linear forms
+`Λ z` on `A` be linearly independent over `ℝ` and permuted by `Δ` as `Z` is. If the rank of `A`
+is at most `#Z`, then `Hom(A / torsion, ℝ)` has a real basis indexed by `Z` that `Δ` permutes as
+it permutes `Z`. -/
+private lemma exists_basis_lcomp_quotient_torsion {ρ : Representation ℤ Δ A}
+    {Λ : Z → A →ₗ[ℤ] ℝ}
+    (hΛ : ∀ (g : Δ) (z : Z) (y : A), Λ z (ρ g⁻¹ y) = Λ (g • z) y)
+    (h_indep : LinearIndependent ℝ Λ) (h_rank : finrank ℤ A ≤ Nat.card Z) :
+    ∃ γ : Basis Z ℝ (A ⧸ torsion ℤ A →ₗ[ℤ] ℝ), ∀ (g : Δ) (z : Z),
+      ((ρ.quotient (torsion ℤ A) fun g ↦ (ρ g).le_comap_torsion) g⁻¹).lcomp ℝ ℝ (γ z) =
+        γ (g • z) := by
+  classical
+  -- The forms `Λ z` kill torsion, as `ℝ` has no torsion, so they descend to independent forms.
+  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := (Λ z).torsion_le_ker
+  let Λ' (z : Z) : A ⧸ torsion ℤ A →ₗ[ℤ] ℝ := liftQ _ (Λ z) (h_torsion_ker z)
+  have indep : LinearIndependent ℝ Λ' := h_indep.of_comp (lcomp ℝ ℝ (mkQ _))
+  have h_finite_Z : Finite Z := indep.finite
+  -- By `h_rank` they are a basis `γ` of `Hom(A / torsion, ℝ)`.
+  let γ : Basis Z ℝ (A ⧸ torsion ℤ A →ₗ[ℤ] ℝ) :=
+    basisOfLinearIndependentOfCardEqFinrank' Λ' indep (indep.fintype_card_le_finrank.antisymm
+      (by simp_all [finrank_linearMap, finrank_quotient_eq_of_le_torsion]))
+  refine ⟨γ, fun g z ↦ ?_⟩
+  -- On the class of `y : A` both sides are `Λ z (ρ g⁻¹ y) = Λ (g • z) y`.
+  ext y
+  have h_mk : (ρ.quotient (torsion ℤ A) fun g ↦ (ρ g).le_comap_torsion) g⁻¹
+      (Submodule.Quotient.mk y) = Submodule.Quotient.mk (ρ g⁻¹ y) := rfl
+  simpa [γ, Λ', h_mk] using hΛ g z y
+
 /-- Let the finite `𝔽_l[Δ]`-module `V` be projective in Higman's sense: some additive `τ` has
 `∑ g, g τ g⁻¹ = 1`. Let `A` be a finitely generated `ℤ[Δ]`-module of rank at most `#Z` with real
 linear forms `Λ z` that are linearly independent over `ℝ` and permuted by `Δ` as `Z` is. Then there
@@ -272,24 +301,12 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
     of fun i j ↦ (c.repr (σ g (τ (c j))) i).val
   have hT (g : Δ) (i j : Fin (finrank (ZMod l) V)) : T g i j = c.repr (σ g (τ (c j))) i := by
     simp [T]
-  -- `ρ` keeps torsion, and the forms `Λ z` kill it, as `ℝ` has no torsion.
-  have h_torsion_stable (g : Δ) : torsion ℤ A ≤ (torsion ℤ A).comap (ρ g) :=
-    (ρ g).le_comap_torsion
-  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := (Λ z).torsion_le_ker
-  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) := ρ.quotient (torsion ℤ A) h_torsion_stable
-  -- So the forms `Λ z` descend to independent forms on `A / torsion`.
-  let Λ' (z : Z) : A ⧸ torsion ℤ A →ₗ[ℤ] ℝ := liftQ _ (Λ z) (h_torsion_ker z)
-  have indep : LinearIndependent ℝ Λ' := h_indep.of_comp (lcomp ℝ ℝ (mkQ _))
-  have h_finite_Z : Finite Z := indep.finite
-  -- By `h_rank` they are a basis `γ` of `Hom(A / torsion, ℝ)`, and `Δ` permutes it as it does `Z`.
-  let γ : Basis Z ℝ (A ⧸ torsion ℤ A →ₗ[ℤ] ℝ) :=
-    basisOfLinearIndependentOfCardEqFinrank' Λ' indep (indep.fintype_card_le_finrank.antisymm
-      (by simp_all [finrank_linearMap, finrank_quotient_eq_of_le_torsion]))
-  have γ_perm (g : Δ) (z : Z) : (ρ' g⁻¹).lcomp ℝ ℝ (γ z) = γ (g • z) := by
-    -- On the class of `y : A` both sides are `Λ z (ρ g⁻¹ y) = Λ (g • z) y`.
-    ext y
-    have h_ρ'_mk : ρ' g⁻¹ (Submodule.Quotient.mk y) = Submodule.Quotient.mk (ρ g⁻¹ y) := rfl
-    simpa [γ, Λ', h_ρ'_mk] using hΛ g z y
+  -- `ρ` keeps torsion, so it acts on `A / torsion`. By `h_rank` the forms `Λ z` give a basis `γ`
+  -- of `Hom(A / torsion, ℝ)`, and `Δ` permutes it as it does `Z`.
+  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) :=
+    ρ.quotient (torsion ℤ A) fun g ↦ (ρ g).le_comap_torsion
+  obtain ⟨γ, γ_perm⟩ := exists_basis_lcomp_quotient_torsion hΛ h_indep h_rank
+  have h_finite_Z : Finite Z := γ.linearIndependent.finite
   let b := finBasis ℤ (A ⧸ torsion ℤ A)
   let b₀ := MonoidAlgebra.basis Z ℤ
   let ρ₀ : Representation ℤ Δ (MonoidAlgebra ℤ Z) := ofMulAction ℤ Δ Z
