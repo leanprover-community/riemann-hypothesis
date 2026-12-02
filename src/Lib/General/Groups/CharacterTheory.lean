@@ -115,7 +115,7 @@ variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {
 omit [Finite α] in
 /-- The finite average `finMean f` equals the sum over `α` divided by `Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
-  rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
+  simp only [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
 /-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
 @[simp]
