@@ -201,11 +201,11 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
   exact mul_inv_cancel₀ hA_ne
 
-/-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
+/-- Let `p` be a polynomial over an ultrametric normed field, and let `y^j − 1` have norm
 one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
 `y^i μ` is not congruent to one modulo the maximal ideal. -/
 lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
-    {p : K[X]} (hp : p ≠ 0) {y : K}
+    {p : K[X]} {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
   -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
@@ -226,8 +226,15 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsU
       ring
     exact (valuation.map_sub_lt (h_lt i) (h_lt j)).ne
       (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
-  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
-    (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
+  classical
+  have h_card : p.natDegree + 1 ≤ p.roots.toFinset.card := by
+    simpa using Finset.card_le_card_of_injOn (s := Finset.univ) (t := p.roots.toFinset)
+      (fun i : Fin (p.natDegree + 1) ↦ μ i) (fun i _ ↦ by simpa using h_root i)
+      (Function.Injective.of_lt_imp_ne h_ne).injOn
+  exact Nat.not_succ_le_self _ (calc
+    p.natDegree + 1 ≤ p.roots.toFinset.card := h_card
+    _ ≤ p.roots.card := Multiset.toFinset_card_le _
+    _ ≤ p.natDegree := card_roots' p)
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
@@ -240,7 +247,7 @@ lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSp
     ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
   obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
-    exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
+    exists_one_le_nnnorm_one_sub_pow_mul_root fun j hj ↦
       hy j ⟨hj.1, hj.2.trans (by rw [charpoly_natDegree_eq_dim]; omega)⟩
   have h_one_le : 1 ≤ ‖(1 - T (δ i)).det‖₊ := by
     rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
