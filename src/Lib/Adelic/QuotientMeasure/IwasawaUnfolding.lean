@@ -536,7 +536,8 @@ lemma New.ofReal_mul_lintegral_quotMeasure_tsum
       simp [lintegral_count, Subgroup.smul_def, mul_assoc]
     _ = ∫⁻ n : N, f (i (δ d) * (i m * n * (i m)⁻¹) * i m * k) ∂lam :=
       (h_conj m (fun y ↦ f (i (δ d) * y * i m * k)) (by fun_prop)).symm
-    _ = ∫⁻ n : N, f (i (δ d * m) * n * k) ∂lam := by simp [mul_assoc]
+    _ = ∫⁻ n : N, f (i (δ d * m) * n * k) ∂lam := by
+      simp only [mul_assoc, map_mul, inv_mul_cancel_left]
 
 /-- Unfolding in Iwasawa coordinates. Let `μ`, `ν`, `κ`, `lam` be Haar measures on the unimodular
 group `G`, the unimodular group `M`, the compact subgroup `K` and the closed subgroup `N`, and let
