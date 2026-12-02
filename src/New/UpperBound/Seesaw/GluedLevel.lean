@@ -128,8 +128,8 @@ lemma mem_levelOf_bot [NumberField E] [NumberField.IsCMField E] {I : Type} {w : 
     g ∈ levelOf w ⊥ ↔ g ∈ stdLevel E ι ∧
       ∀ (i : I) (b c : ι), Valued.v (evalAt (w i) ((g.val.val - 1) b c)) < 1 := by
   simp only [mem_levelOf, ← exists_prop, Subgroup.mem_bot, funext_iff]
-  exact exists_congr fun hg ↦ forall_congr' fun i ↦
-    (stdLevel.map_eq_one ι).trans (forall₂_congr fun b c ↦ reduceAt_eq_zero)
+  refine exists_congr fun hg ↦ forall_congr' fun i ↦ ?_
+  exact (stdLevel.map_eq_one ι).trans (forall₂_congr fun b c ↦ reduceAt_eq_zero)
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit
 basis `gradedLatticeBasis Y.indexEquiv a π u` (`SpansLattice`), that `N = π π̄` with `π` a
