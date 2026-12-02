@@ -13,8 +13,6 @@ import TauCeti.NumberTheory.Padics.Factorial
   homogeneous integral polynomial.
 * `New.minorProd`, `New.predictedDivisibility`: products of minors, and the divisibility predicted
   by their shape.
-* `New.Parameters.norm_jet_minorProd_le_of_hasNormalForm`: the count. The jet of a series with the
-  normal form along a product of minors has the predicted divisibility, up to an error term.
 * `New.Parameters.norm_jet_minorProd_le_of_charges`: the count with charges. The columns of height
   one at a set of marked places are removed from the prediction, and powers `p ^ w` of `p` on the
   rows, the charges, pay for them. The exponents `w` satisfy the condition of `New.IsChargeExponent`
@@ -27,7 +25,7 @@ so that the series becomes integral in that degree. Legendre's bound applies, an
 gives the factor whose valuation is deducted. Each box gains about `γ_p`, and the deduction is
 `v(π_p)` times a sum of numbers `New.deductionTerm`. The argument is carried out once, with charges
 (`New.Parameters.norm_jet_minorProd_le_of_isChargeExponent`); the count itself is the case without
-marked places and with all charges equal to one.
+marked places and with all charge exponents zero.
 
 Notions from other files:
 * `valRingCp p`: the valuation ring of `ℂ_[p]`; its elements are called integral, and a lower bound
@@ -686,35 +684,6 @@ theorem norm_jet_minorProd_le_of_charges [DecidableEq n'] (hp : chiK P.d p ≠ 1
     (Real.rpow_le_rpow_of_exponent_le (mod_cast Nat.Prime.one_le Fact.out) ?_)
   rw [fillingCharge_congr (w := w') (fun τ h b h_occurs ↦ ite_eq_right h_occurs) i']
   linarith [h_error, mul_sum_deductionTerm_le P.d p (P.partner s p) κ N marked (p.log B)]
-
-/-- **The count.** Here `P` fixes the prime `d` of `K = ℚ(√-d)`, `P.Φ s` is the set of infinite
-places of the field of level `s`, and the instance `PadicPlace p` is an embedding of `ℂ` into
-`ℂ_[p]`. Let `p` be non-split (`chiK P.d p ≠ 1`), and let `v(ϖ) = ρ_p`, where
-`ρ_p = varpiValuation P.d p = v(π_p) / (q_p - 1)` for the norm `q_p` of a prime above `p`. Let `F`
-have the normal form (`HasNormalForm`) for the exponents `e ∈ I_p°` (odd; all `e` if `p = d`):
-`F(ϖ z)` is an integral series times the exponential of `ϖ ^ (p + 1) / p` times a combination of
-powers `Γ_e ^ p ^ j` of couplings, with integral coefficients `l`. The filling `i'` puts a row into
-each box of `κ` and, with the integral matrices `y_τ`, defines `P_y = minorProd i' y`, the product
-over the columns of the minor of `z_τ y_τ` on the rows of the column and the first `h` columns, `h`
-being its height. Then the valuation of the jet `P_y(∂)F(0)` of `F` along `P_y` is at least the
-predicted divisibility of `κ`, less `f N ^ 3 (1 + log_p max (B, 1))`. Here `f` is the number of
-infinite places, `N` the number of rows and `B` the number of boxes of `κ` in columns of height
-below `N`. The predicted divisibility is
-`v(π_p) ∑_e ∑_τ ((a_τ / p ^ e - a_τ' - a'_τ')₊ + (l_τ / p ^ e - l_τ')₊ - a'_τ / p ^ e)` over
-positive `e ∈ I_p°`, where `τ' = P.partner s p e τ = -p ^ e τ` is the partner
-of `τ` and `a`, `a'`, `l` count the columns of height one, the other columns and the boxes in these;
-for `p = d` half a term for `e = 0` is subtracted (`predictedDivisibility`). -/
-theorem norm_jet_minorProd_le_of_hasNormalForm [DecidableEq n'] (hp : chiK P.d p ≠ 1)
-    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
-    (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
-    (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
-    let N : ℕ := card n'
-    ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
-      p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
-  -- With no marked places and all charges equal to one, no column is removed.
-  simpa [eraseHeightOne_empty, fillingCharge_zero] using
-    P.norm_jet_minorProd_le_of_charges s hp hϖ hF ∅ 0 (by simp) i' y
 
 end Parameters
 
