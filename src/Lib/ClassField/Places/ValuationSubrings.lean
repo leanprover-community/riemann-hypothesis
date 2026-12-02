@@ -128,7 +128,7 @@ end Cohomology
 
 instance : (centerPrime K A).IsPrime := .comap _
 
-variable {v v' : FinPlace K} (h : IsPlaceOver A v)
+variable {v v' : FinPlace K} {h : IsPlaceOver A v}
   {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L Ω]
 
 namespace IsPlaceOver
@@ -146,12 +146,14 @@ theorem of_le_centerPrime [NumberField K]
 lemma isPlaceOver_below {u : FinPlace L} (hu : IsPlaceOver A u) : IsPlaceOver A (u.below K) :=
   fun x ↦ by simpa [algebraMap_apply K L Ω] using hu (mapRingHom (algebraMap K L) x)
 
+include h in
 /-- If `A` lies over `v`, then its centre in `𝓞 Ω` lies over the prime `v` of `𝓞 K`. -/
-lemma centerPrime_liesOver (h : IsPlaceOver A v) : (centerPrime Ω A).LiesOver v.asIdeal :=
+lemma centerPrime_liesOver : (centerPrime Ω A).LiesOver v.asIdeal :=
   ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
 
+include h in
 /-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
-lemma algebraMap_mem_of_isLocalization (h : IsPlaceOver A v) {R : Subalgebra (𝓞 K) K}
+lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
     {M : Submonoid (𝓞 K)} [IsLocalization M R] (hM : M ≤ v.asIdeal.primeCompl) (x : R) :
     algebraMap R Ω x ∈ A := by
   -- `x * m = c` with `c` in `𝓞 K` and a denominator `m ∈ M`, which is a unit at `A`.
@@ -164,8 +166,9 @@ lemma algebraMap_mem_of_isLocalization (h : IsPlaceOver A v) {R : Subalgebra (�
   refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
   rwa [← map_mul, ← map_mul]
 
+include h in
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
-lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
+lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   -- The pullback of `A` to `K` is proper and contains the local ring of `v`, which is a maximal
   -- proper valuation subring of `K`; so the two are equal.
@@ -187,14 +190,16 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   simp [isEquiv_iff_valuationSubring, ← v.valuationSubringAtPrime_eq_valuationSubring,
     SetLike.ext_iff, h_eq]
 
+include h in
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
-lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
+lemma valuationVia_eq_one_iff [NumberField K] {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
 
+include h h' in
 /-- A valuation subring lies over at most one prime of `K`. -/
-lemma unique (h : IsPlaceOver A v) (h' : IsPlaceOver A v') : v = v' :=
+lemma unique : v = v' :=
   -- Both primes are the centre of `A` in `𝓞 Ω`, pulled back to `𝓞 K`.
   v.ext (h.centerPrime_liesOver.over.trans h'.centerPrime_liesOver.over.symm)
 
@@ -212,30 +217,35 @@ lemma exists_above :
     (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
   exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
 
+include h in
 /-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
-lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
+lemma valuation_natCast_lt_one_iff {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
+include h in
 /-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
-lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
+lemma valuation_natCast_eq_one_iff {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
+include h in
 /-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
 than `1`. -/
-lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
+lemma valuation_q_lt_one [NumberField K] : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
+include h in
 /-- If `A` lies over `v`, its uniformisers in `K` are the elements of `v`-adic valuation
 `exp (-1)`. -/
-lemma isUniformizer_iff [NumberField K] (h : IsPlaceOver A v) {π : K} :
+lemma isUniformizer_iff [NumberField K] {π : K} :
     IsUniformizer A π ↔ v.valuation K π = exp (-1) :=
   isUniformizer_iff_of_isEquiv h.isEquiv (v.valuation_exists_uniformizer K)
 
+include h in
 /-- An element `g` of `Γ` whose action commutes with `K` carries a place over `v` to a place over
 `v`. -/
-lemma smul (h : IsPlaceOver A v) [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
+lemma smul [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
   fun x ↦ by simpa using (smul_apply_smul_lt_one_iff g).trans (h x)
 
 end IsPlaceOver
