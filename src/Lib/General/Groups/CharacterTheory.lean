@@ -218,15 +218,22 @@ lemma isChar_of_mem_virtualChars (hf : f ∈ virtualChars ℕ G) : IsChar f := b
 
 /-! ### Properties of a character -/
 
-lemma IsChar.comp (hχ : IsChar χ) {H : Type*} [Group H] (p : H →* G) : IsChar (χ ∘ p) := by
+namespace IsChar
+
+variable (hχ : IsChar χ)
+include hχ
+
+lemma comp {H : Type*} [Group H] (p : H →* G) : IsChar (χ ∘ p) := by
   obtain ⟨V, rfl⟩ := hχ
   exact ⟨.of (V.ρ.comp p), rfl⟩
 
-lemma IsChar.mem_virtualChars (hχ : IsChar χ) : χ ∈ virtualChars S G := subset_span hχ
+lemma mem_virtualChars : χ ∈ virtualChars S G := subset_span hχ
 
-lemma IsChar.isClassFunction (hχ : IsChar χ) : IsClassFunction χ := by
+lemma isClassFunction : IsClassFunction χ := by
   obtain ⟨V, rfl⟩ := hχ
   exact V.char_conj
+
+end IsChar
 
 lemma IsIrreducibleChar.isChar (hχ : IsIrreducibleChar χ) : IsChar χ :=
   hχ.imp fun _ h ↦ h.2
@@ -285,12 +292,12 @@ characters is an `S`-linear combination of characters. -/
 lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
     (p : H →* G) : f ∘ p ∈ virtualChars S H :=
   -- precomposition with `p` is linear and maps characters to characters
-  mapsTo_span (f := funLeft S ℂ p) (s := {χ | IsChar χ}) (fun _ hχ ↦ IsChar.comp hχ p) hf
+  mapsTo_span (f := funLeft S ℂ p) (s := {χ | IsChar χ}) (fun _ hχ ↦ hχ.comp p) hf
 
 omit [Finite G] in
 lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f := by
   induction hf using span_induction with
-  | mem χ hχ => exact IsChar.isClassFunction hχ
+  | mem χ hχ => exact hχ.isClassFunction
   | zero => simp
   | add χ ψ _ _ hχ hψ => exact fun g x ↦ by simp [hχ g x, hψ g x]
   | smul a χ _ hχ => exact fun g x ↦ by simp [hχ g x]
