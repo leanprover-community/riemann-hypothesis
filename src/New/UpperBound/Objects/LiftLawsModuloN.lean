@@ -48,8 +48,7 @@ open Matrix Finset Function MulAction GeneralLinearGroup Exchange SemilocalField
 section
 
 variable {E n n' n'' : Type} [Field E] [CMType E]
-  {P S : Finset (FinPlace E)} {N : ℕ} [Fact N.Prime] [Fintype n] [DecidableEq n] [Fintype n']
-  [DecidableEq n'] [Fintype n'']
+  {P S : Finset (FinPlace E)} {N : ℕ}
 
 /-- `P` consists of one place of each pair `w, w̄` above `N`; these places are unramified of degree
 one. -/
@@ -69,7 +68,6 @@ def residueOverN {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)}
     (y : P → ZMod N) : 𝔸f E := adeleOfLocal P fun w : P ↦ (y w).val / N
 
 open scoped Classical in
-omit [Fact N.Prime] in
 @[simp] lemma residueOverN_apply (y : P → ZMod N) (w : FinPlace E) :
     residueOverN y w = if h : w ∈ P then ((y ⟨w, h⟩).val / N : LocField w) else 0 := rfl
 
@@ -79,7 +77,8 @@ lemma idem_mul_residueOverN (y : P → ZMod N) : idem P * residueOverN y = resid
   refine DFunLike.ext _ _ fun w ↦ ?_
   by_cases hw : w ∈ P <;> simp [hw]
 
-variable [WeilData E]
+variable [Fact N.Prime] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype n'']
+  [WeilData E]
 
 namespace IsSplitLevel
 

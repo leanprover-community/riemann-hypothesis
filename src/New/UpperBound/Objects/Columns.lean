@@ -194,6 +194,12 @@ include h in
 /-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
 lemma isConjDisjoint : Set.IsConjDisjoint (E := E) P := by grind [star_notMem]
 
+/-- The finite adele `residueOverN y`, which is `y w / N` at each `w ∈ P` and `0` elsewhere,
+multiplied on the left by its conjugate `star (residueOverN y)`, is zero. -/
+lemma star_residueOverN_mul_self (y : P → ZMod N) : star (residueOverN y) * residueOverN y = 0 := by
+  rw [← idem_mul_residueOverN y, star_mul', mul_mul_mul_comm, mul_comm (star (idem _)),
+    idem_mul_star h.isConjDisjoint, zero_mul]
+
 /-- For every place `w ∈ P`, the integer `↑N` lies in `w.asIdeal`. -/
 lemma natCast_level_mem : ∀ w ∈ P, ↑N ∈ w.asIdeal := fun w hw ↦ (h.natCast_mem_iff w).2 (.inl hw)
 
@@ -408,12 +414,6 @@ lemma exists_sub_residueOverN_mem_iff (z : 𝔸f E) :
   have hx : x.val = evalPlaces P (N * z) :=
     Function.invFun_eq (by simpa [mem_O_locProd, idem_mul_mem_Ô] using hz)
   exact (reduction_eq_iff_idem_mul_mem hx).symm
-
-/-- The finite adele `residueOverN y`, which is `y w / N` at each `w ∈ P` and `0` elsewhere,
-multiplied on the left by its conjugate `star (residueOverN y)`, is zero. -/
-lemma star_residueOverN_mul_self (y : P → ZMod N) : star (residueOverN y) * residueOverN y = 0 := by
-  rw [← idem_mul_residueOverN y, star_mul', mul_mul_mul_comm, mul_comm (star (idem _)),
-    idem_mul_star h.isConjDisjoint, zero_mul]
 
 end
 
