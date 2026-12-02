@@ -415,7 +415,7 @@ attribute [local instance low] Fintype.ofFinite
 variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Finite F]
   [Algebra k F]
   (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
-  [Module.Finite k V] [Module.Finite F V]
+  [Module.Finite k V]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
 over 0 ≤ i < n, as an identity in any commutative ring. -/
@@ -464,6 +464,7 @@ lemma moebius_and_greenCuspidal_lsmul (η : K → ℂ) :
   -- With `m = finrank F V`, `Q = |F|`: the polynomial `M = ∑_W μ(V/W) X ^ dim W` is monic of degree
   -- `m` and vanishes at `Q ^ j`, `j < m`, so `M = N`; both values are read off from `M`.
   intro N g
+  have : Module.Finite F V := Module.Finite.of_restrictScalars_finite k F V
   have h_finite_V : Finite V := finite_of_finite k
   -- As `z.gen` generates `F`, a `g`-stable `k`-subspace is an `F`-subspace.
   let S (W : StableSubspace g) : Submodule F V :=
@@ -547,7 +548,7 @@ parabolic-induction product ∗, and C_η = `greenCuspidal k η` = (β_η·μ) �
 is the eigenvalue sum of η. Let F = k[z] and V a non-zero finite-dimensional F-space. Then the value
 of the pointwise product C_η·μ at multiplication by z on V, times #V - 1, is the sum of η over the
 roots in K of the minimal polynomial of z, times the order of the centraliser of z in GL_k(V). -/
-lemma mulMoebius_greenCuspidal_lsmul (η : K → ℂ) [Nontrivial V] :
+lemma mulMoebius_greenCuspidal_lsmul [Module.Finite F V] (η : K → ℂ) [Nontrivial V] :
     (greenCuspidal k η).mulMoebius (simClassOf (lsmul k k V z.gen)) * (Nat.card V - 1 : ℕ) =
       (((minpoly k z.gen).aroots K).map η).sum *
         Nat.card {e : V ≃ₗ[k] V // ∀ x : V, e (z.gen • x) = z.gen • e x} := by
