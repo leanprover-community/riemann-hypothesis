@@ -279,6 +279,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
       V.ratCoordMatrix u = eichlerMap J x y (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) :=
     V.toRatCoords.surjective.exists.mp (New.exists_unitary_eq_eichlerMap herm h_iso h_orth half)
   refine ⟨u, ?_, hu⟩
+  -- Unfold unipotent membership and discharge the degree bound via `hu`.
   rw [Y.mem_unipotent, hu]
   exact Y.hasDegreeGe_eichlerMap_sub_one x y k hx hy _
 
