@@ -106,9 +106,9 @@ lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynom
   -- With `q = |k|`, the product is `ξ ^ e` for a root `ξ` of order `q ^ r - 1` and the
   -- geometric sum `e`, and `e * (q - 1) = q ^ r - 1`.
   obtain ⟨-, -, ξ, hξ, h_prim⟩ := id hc
-  rw [← hc.pow_geom_sum_eq_prod_aroots hξ]
-  exact h_prim.pow (Nat.sub_pos_of_lt hc.two_le_card_pow)
-    (geom_sum_mul_of_one_le Nat.card_pos r).symm
+  exact (hc.pow_geom_sum_eq_prod_aroots hξ).symm ▸
+    h_prim.pow (Nat.sub_pos_of_lt hc.two_le_card_pow)
+      (geom_sum_mul_of_one_le Nat.card_pos r).symm
 
 /-- The product of the roots of a primitive polynomial has order `|k| - 1`, and it is one and the
 same power of every root. This power is the norm from the field with `|k| ^ r` elements to `k`; see
