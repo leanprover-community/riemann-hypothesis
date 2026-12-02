@@ -328,9 +328,8 @@ lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny
     exact max_le_max (h₁ z) (h₂ z)
   -- Doubling raises both heights to the fourth power.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z) := by
-    simp only [r]
-    rw [div_pow, ← C'.naiveHeight_two_mul, ← pow_mul, mul_comm N 4, pow_mul,
-      ← C.naiveHeight_two_mul, mul_left_comm]
+    simp only [r, div_pow, ← C'.naiveHeight_two_mul]
+    rw [← pow_mul, mul_comm N 4, pow_mul, ← C.naiveHeight_two_mul, mul_left_comm]
   refine (div_le_one (h_pos z)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ⟨2 * z, ?_⟩) z)
   rw [← h_four]
   exact pow_le_pow_right₀ hz.le (by norm_num)
