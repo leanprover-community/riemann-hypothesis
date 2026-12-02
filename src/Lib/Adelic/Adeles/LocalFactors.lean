@@ -523,8 +523,9 @@ noncomputable instance : SemilocalField (LocProd P) where
       exact ⟨e, e.prop, y, y.prop, z, z.prop, he_idem, hy, hz⟩
     choose e he_mem y hy_mem z hz_mem he_idem hy hz using h_local
     refine ⟨⟨e, fun i _ ↦ he_mem i⟩, funext he_idem, ?_⟩
-    simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-    exact ⟨⟨⟨y, fun i _ ↦ hy_mem i⟩, funext hy⟩, ⟨z, fun i _ ↦ hz_mem i⟩, funext hz⟩
+    simpa only [sup_le_iff, Submodule.span_singleton_le_iff_mem,
+      Submodule.mem_span_singleton] using
+      ⟨⟨⟨y, fun i _ ↦ hy_mem i⟩, funext hy⟩, ⟨z, fun i _ ↦ hz_mem i⟩, funext hz⟩
 
 /-- An element of the product of the completions at `P` lies in the ring of integers `O` exactly
 when each of its components has valuation at most `1`. -/
