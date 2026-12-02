@@ -218,15 +218,22 @@ lemma isChar_of_mem_virtualChars (hf : f ∈ virtualChars ℕ G) : IsChar f := b
 
 /-! ### Properties of a character -/
 
-lemma IsChar.comp (hχ : IsChar χ) {H : Type*} [Group H] (p : H →* G) : IsChar (χ ∘ p) := by
+namespace IsChar
+
+variable (hχ : IsChar χ)
+include hχ
+
+lemma comp {H : Type*} [Group H] (p : H →* G) : IsChar (χ ∘ p) := by
   obtain ⟨V, rfl⟩ := hχ
   exact ⟨.of (V.ρ.comp p), rfl⟩
 
-lemma IsChar.mem_virtualChars (hχ : IsChar χ) : χ ∈ virtualChars S G := subset_span hχ
+lemma mem_virtualChars : χ ∈ virtualChars S G := subset_span hχ
 
-lemma IsChar.isClassFunction (hχ : IsChar χ) : IsClassFunction χ := by
+lemma isClassFunction : IsClassFunction χ := by
   obtain ⟨V, rfl⟩ := hχ
   exact V.char_conj
+
+end IsChar
 
 lemma IsIrreducibleChar.isChar (hχ : IsIrreducibleChar χ) : IsChar χ :=
   hχ.imp fun _ h ↦ h.2
