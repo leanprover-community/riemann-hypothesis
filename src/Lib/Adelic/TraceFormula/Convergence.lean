@@ -283,8 +283,8 @@ def partialKernelLinear {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < 
     (Z : Set (U V.J)) (g x : G E s) : TestFunction (Gf E n) →ₗ[ℂ] ℂ where
   toFun φ := V.partialKernel k φ Z g x
   map_add' φ ψ := by
-    simp only [partialKernel]
-    rw [← (V.summable_kernelTerm hB φ hk Z g x).tsum_add (V.summable_kernelTerm hB ψ hk Z g x)]
+    simp only [partialKernel, ← (V.summable_kernelTerm hB φ hk Z g x).tsum_add
+      (V.summable_kernelTerm hB ψ hk Z g x)]
     exact tsum_congr fun γ ↦ by simp [kernelTerm, mul_add]
   map_smul' c φ := by
     simp [partialKernel, kernelTerm, ← tsum_mul_left, mul_left_comm _ c]
