@@ -270,6 +270,46 @@ lemma omega_mem_raises_of_schurJet_le
       rw [← weylGauge_embFin (g := g * 1) (γ := γ), ← weylGauge_mul_of_mem_integralAbove (hk := hγ),
         one_mul, mul_one]
 
+/-- Take the theta kernel (`New.thetaKernel`) of scale `c`, at any level `K`, of the standard
+definite spaces of ranks `n`, `n'` over the CM field `E = P.E s`, with characters `a`, `b` of
+exponents `ea`, `eb`, and weight `(κ, e)` lifting from rank `n` to rank `n'` (`IsLiftWeight`). Let
+`Ψ` be a standard datum for `δ`, and let `x`, `y` be finite points integral above `p`. Suppose that,
+for each infinite place `τ`, the embedding `z ↦ ιₚ (Φ_τ (conj z))` of `E` (`weightEmbedding`) sends
+`d` to the diagonal matrix `u τ`, and that for every standard `f`, every filling `i'` and all
+`p`-integral `w τ col l`, the jet of the Taylor series `jetSeries c f` along the polynomial
+`minorProd i' w` has norm at most `B` after multiplication by `diagonalWeight ea u i'`. This
+polynomial is the product, over the places and the columns of height `h < card n'` of `κ`, of the
+minors of the matrices `Z τ * w τ` on the rows listed in that column of `i'` and the columns
+`l < h`. The weight is the product over `τ` of `‖det (u τ)‖ ^ ea τ` and of the `‖u τ b‖` over the
+entries `b` of the filling.
+
+Then the translate of `Ψ` by `(1, x * d * y)` multiplies the `p`-adic gauge `New.weylGauge` by at
+most `max B 0`. -/
+lemma omega_mem_raises_of_jet_minorProd_le
+    {Ψ : ↥((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finitePart}
+    {δ : NumberField.RingOfIntegers P.K}
+    (hΨ : Ψ.val ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ)
+    {x d y : Gf (P.E s) n'} (hx : x ∈ integralAbove n' p) (hy : y ∈ integralAbove n' p)
+    {u : NumberField.InfinitePlace (E P s) → n' → ℂ_[p]}
+    (hu : ∀ τ : NumberField.InfinitePlace (P.E s),
+      (d : GL n' (𝔸f (P.E s))).val.map (adeleExtension (weightEmbedding ιₚ τ)) = diagonal (u τ))
+    {B : ℝ}
+    (h_bound : ∀ f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ,
+      ∀ (i' : WeylIndex n' κ) (w : P.Φ s → n → ℕ → valRingCp p),
+      diagonalWeight ea u i' *
+        ‖jetPairing (minorProd i' fun (τ : P.Φ s) (col : n) (l : ℕ) ↦ (w τ col l : ℂ_[p]))
+          ((((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries c f).map ιₚ)‖ ≤ B) :
+    (thetaKernel hκ c ha hb K).ω (1, x * d * y) Ψ ∈ (thetaKernel hκ c ha hb K).raises 1 1 B := by
+  -- An entry of the jet matrix is bounded by the jet along a product of minors with the same rows.
+  refine omega_mem_raises_of_schurJet_le hΨ hx hy hu fun f hf i' i ↦ ?_
+  set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
+    ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries c f
+  obtain ⟨w, hw⟩ : ∃ w : P.Φ s → n → ℕ → valRingCp p, ‖schurJet κ (F.map ιₚ) i' i‖ ≤
+      ‖jetPairing (minorProd i' fun τ col l ↦ (w τ col l : ℂ_[p])) (F.map ιₚ)‖ :=
+    exists_norm_schurJet_le_norm_jet_minorProd hκ.1 (F.map ιₚ) i' i
+  rw [map_schurJet hκ]
+  exact (mul_le_mul_of_nonneg_left hw (diagonalWeight_nonneg ea u i')).trans (h_bound f hf i' w)
+
 /-- Take the theta kernel (`New.thetaKernel`) of scale `c * P.jetScale s`, at any level `K`, of the
 standard definite spaces of ranks `n`, `n'` over the CM field `P.E s`, with characters `a`, `b` of
 exponents `ea`, `eb` and weight `(κ, e)` (`IsLiftWeight`). Here `P.jetScale s` is the scale at
@@ -322,15 +362,15 @@ lemma mem_raises_predictedDivisibility
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
       (p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
         card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ)) := by
-  -- Use the charged Schur-entry bound with no marked places and zero charge exponents.
+  -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
+  -- minors have the predicted divisibility.
   intro N
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
     simp [Prod.mk_one_one]
   rw [← h_one]
-  refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
-    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
-  simpa [diagonalWeight_one, eraseHeightOne_empty, fillingCharge_zero] using
-    norm_schurJet_jetSeries_le_of_charges hp hκ.1 hf hc ∅ 0 (by simp [IsChargeExponent]) i' i
+  refine omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' w ↦ ?_
+  simpa [diagonalWeight_one] using norm_jet_minorProd_jetSeries_le hp hf hc i' w
 
 /-- Take the theta kernel (`New.thetaKernel`) of weight `(κ, e)`, with `κ` giving the column numbers
 of the diagrams, and of scale `c * P.jetScale s`, where `P.jetScale s` is the scale of Taylor series

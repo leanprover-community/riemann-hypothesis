@@ -29,9 +29,11 @@ homogeneous integral polynomials.
   the Taylor series of standard data along homogeneous integral polynomials.
 * `New.Parameters.exists_hasNormalForm_jetSeries`: at a non-split prime the Taylor series of
   standard data of level one has the normal form.
-* `New.Parameters.norm_schurJet_jetSeries_le_of_charges`: bounds derivatives along Schur matrix
-  entries with removed columns and charges. Empty marked places and zero charge exponents give
-  the usual predicted divisibility bound.
+* `New.Parameters.norm_jet_minorProd_jetSeries_le`: so its derivatives along products of minors have
+  the predicted divisibility up to a loss of `card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ
+  N) 1))`, where `N = card n'`.
+* `New.Parameters.norm_schurJet_jetSeries_le_of_charges`: the bound with removed columns and charges
+  for the derivatives along the entries of the Schur matrices.
 -/
 
 @[expose] public section
@@ -52,6 +54,9 @@ open NumberField ComplexConjugate
 
 namespace New.Parameters
 
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+  {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p] {δ : 𝓞 P.K}
+
 /-- **Integrality of the derivatives.** Let `E = P.E s` be the cyclotomic extension at level `s` of
 `K = P.K = ℚ(√-d)`, and `V` a hermitian space over `E` with all signs `+1` and the identity matrix
 as adelic point (`IsStd`). Standard data of level `δ ≠ 0` at `p` (`standardData`) are the
@@ -61,9 +66,7 @@ combinations, with coefficients in the ring `embValRing` of complex numbers that
 theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
 `embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
 at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
-lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
+lemma norm_jet_jetSeries_le_one (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
     (Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing) :
     ‖ιₚ (jetPairing (Q.map embValRing.subtype)
       (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f))‖ ≤ 1 := by
@@ -97,8 +100,7 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
 
 /-- Factor a scale `c * P.jetScale s` for `δ ≠ 0` as
 `(c / (star (δ : ℂ) * P.d)) * (star (δ : ℂ) * P.d * P.jetScale s)`. -/
-private lemma mul_jetScale_eq_div_mul {P : Parameters} {s : ℕ} {δ : 𝓞 P.K}
-    (hδ : δ ≠ 0) (c : ℂ) :
+private lemma mul_jetScale_eq_div_mul (hδ : δ ≠ 0) (c : ℂ) :
     c * P.jetScale s =
       c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
   have h_ne : star (δ : ℂ) * P.d ≠ 0 :=
@@ -113,9 +115,7 @@ curve and `periodFactor` is a normalising constant attached to `E`. Let `Q` be a
 polynomial of degree `l` with `p`-integral coefficients (in `embValRing`). Then the derivative
 `Q(∂)` at `0` (`jetPairing`) of the Taylor series (`jetSeries`) of the theta function of `f` at
 `c * jetScale * z` has valuation in `ℂ_[p]` at least `l` times that of `c / (conj δ * d)`. -/
-theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ) (c : ℂ)
+theorem norm_jet_jetSeries_le_pow (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ) (c : ℂ)
     {Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing} {l : ℕ} (hQ : Q.IsHomogeneous l) :
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
@@ -207,6 +207,36 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
 
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
   {κ : P.Φ s → ℕ → ℕ}
+
+/-- **Divisibility at non-split primes.** Let `f` be standard data of level one on the space of
+`n' × n` matrices (`hom` of the spaces `stdSpace`, whose forms are sums of norms of coordinates).
+Let `c` be `p`-integral and `F` the Taylor series in `ℂ_[p]` of the theta function of `f` at
+`c * jetScale * z`, where `jetScale = periodFactor * √(2π / √d) / Ω₀` (`Ω₀` the CM period,
+`periodFactor` a normalising constant); its variable `(τ, b, a)` is the entry `(b, a)` of the matrix
+`z_τ`. Let `κ τ h` be the number of columns of height `h` of a diagram at the place `τ`, let `i'` be
+standard fillings of these diagrams by elements of `n'` (`WeylIndex`) and `y τ` integral matrices
+with rows indexed by `n`. For a column of height `h < N = card n'`, take the minor of `z_τ y_τ` on
+the rows that `i'` puts into the column and on the first `h` columns of `y_τ`; `minorProd i' y` is
+the product of these minors. The derivative of `F` along it has valuation at least `D` less
+`f₀ * N ^ 3 * (1 + log_p max (B, 1))`, where `f₀` is the number of infinite places and
+`B = boxes κ N` the number of boxes in columns of height below `N`. Here `D = predictedDivisibility`
+is `v ∑_e ∑_τ ((a_τ / p ^ e - a_τ' - a'_τ')⁺ + (l_τ / p ^ e - l_τ')⁺ - a'_τ / p ^ e)`: among the
+heights below `N`, `a_τ` counts the columns of height one at `τ`, `a'_τ` the others and `l_τ` their
+boxes; `τ'` is the place `-p ^ e τ`, `v = piPrimeValuation P.d p`, and `e` runs over the odd numbers
+(all `e ≥ 1` if `p = d`). If `p = d`, half of `∑_τ (min (a_τ, a_τ' + a'_τ') + a'_τ + min (l_τ,
+l_τ'))`, with `e = 0`, is subtracted from it. -/
+theorem norm_jet_minorProd_jetSeries_le
+    {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ} (hp_nonsplit : chiK P.d p ≠ 1)
+    (hf : f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1) (hc : ‖ιₚ c‖ ≤ 1)
+    (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
+    let N : ℕ := card n'
+    ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p]))
+        ((((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries
+          (c * P.jetScale s) f).map ιₚ)‖ ≤
+      p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
+        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
+  obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
+  exact P.norm_jet_minorProd_le_of_hasNormalForm s hp_nonsplit hϖ h_form i' y
 
 /-- **Divisibility of Schur entries at a non-split prime `p`.** Let `f` be standard data of level
 one on the space `Hom(stdSpace n, stdSpace n')` of `n' × n` matrices, and `c` a `p`-integral number.
