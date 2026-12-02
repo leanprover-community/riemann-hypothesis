@@ -174,7 +174,7 @@ lemma pow_dvd_of_map {ϖ : S} {T : R → S} (hT : ∀ a : R, T (π * a) = ϖ * T
     -- `x = π * b`, and `ϖ` cancels in `ϖ ^ (n + 1) ∣ T x = ϖ * T b`
     obtain ⟨b, rfl⟩ : π ∣ x := h_one x ((dvd_pow_self ϖ n.succ_ne_zero).trans h_pow)
     rw [hT, pow_succ', dvd_cancel_left_mem_nonZeroDivisors hϖ] at h_pow
-    simpa [pow_succ'] using mul_dvd_mul_left π (ih h_pow)
+    simpa only [pow_succ'] using mul_dvd_mul_left π (ih h_pow)
 
 /-- In a ring that is separated for `(π)`, two elements congruent modulo every power of `π` are
 equal. -/
