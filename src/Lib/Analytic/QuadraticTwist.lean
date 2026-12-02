@@ -244,7 +244,6 @@ theorem norm_mollified_error_le_three_lines :
   have hχ_le (n : ℕ) : ‖χ n‖ ≤ 1 := χ.norm_le_one n
   let B := max 1 (thetaTailIntegral j (χ ·) T)
   have hB : 1 ≤ B := le_max_left _ _
-  have hB_pos : 0 < B := zero_lt_one.trans_le hB
   have hJ : thetaTailIntegral j (χ ·) T ≤ B := le_max_right _ _
   let Ψ (z : ℂ) : ℂ :=
     gaussianMellin j z * χ.LFunction z * mollifier j (χ ·) T z - gaussianMellin j z ^ 2
