@@ -153,8 +153,8 @@ characteristic polynomial in `F`, is the sum of the parts given by the elements 
 lemma geometricSide_coe_finset (F : Finset E[X]) (φ : TestFunction (Gf E n)) :
     V.geometricSide hB he F φ = ∑ R ∈ F, V.geometricSide hB he {R} φ := by
   classical
-  simp only [geometricSide_apply]
-  rw [← integral_finsetSum F fun R _ ↦ V.integrable_tsum_polyTerm hB he φ {R}]
+  simp only [geometricSide_apply, ← integral_finsetSum F
+    fun R _ ↦ V.integrable_tsum_polyTerm hB he φ {R}]
   congr with x
   change ∑' γ : U V.J, V.polyTerm k φ F γ x = ∑ R ∈ F, ∑' γ : U V.J, V.polyTerm k φ {R} γ x
   have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB
