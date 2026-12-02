@@ -82,8 +82,7 @@ lemma modKernelStdSpace_embFin_mul {a b : AutChar E} {e e' : InfinitePlace E →
   have hy : T.ratEmbed γ'⁻¹ * (1, T.embFin γ' * h) = (y, h) := by ext1 <;> simp [y, embFin]
   have h_inv (f : 𝒮 (S.hom T)) : pairTheta S T a b f ((x, g), y, h) =
       pairTheta S T a b f ((1, S.embFin γ * g), 1, T.embFin γ' * h) := by
-    rw [← hx, ← hy]
-    exact (pairThetaKer S T a b).rat_mul ⟨γ⁻¹, rfl⟩ ⟨γ'⁻¹, rfl⟩ ..
+    exact hx ▸ hy ▸ (pairThetaKer S T a b).rat_mul ⟨γ⁻¹, rfl⟩ ⟨γ'⁻¹, rfl⟩ ..
   -- All signs are `1`: every matrix is block diagonal, and the principal minors are `det` or `1`.
   -- At the place `τ` the points `x`, `y` and `x⁻¹` are the images of `γ⁻¹`, `γ'⁻¹` and `γ`.
   have hx_inv (τ : InfinitePlace E) : (↑(x τ)⁻¹ : GL L ℂ) = (Φ τ).mapMatrix (γ : Matrix L L E) := by
