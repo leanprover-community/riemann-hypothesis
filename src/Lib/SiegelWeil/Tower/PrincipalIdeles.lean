@@ -69,7 +69,7 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
     (by simp [Pi.isUnit_iff] : IsUnit fun x : ι ↦ exp (p.1 x : ℝ) * (p.2 x : Circle)).unit
   have h_polar : Continuous polar := by
     rw [Units.isOpenEmbedding_val.isInducing.continuous_iff]
-    simp only [polar, Function.comp_def, IsUnit.unit_spec]
+    dsimp only [polar, Function.comp_def, IsUnit.unit_spec]
     fun_prop
   have hL : Continuous L := continuous_pi fun x ↦
     (continuous_apply x |>.comp Units.continuous_val).norm.log fun a ↦ by simp
