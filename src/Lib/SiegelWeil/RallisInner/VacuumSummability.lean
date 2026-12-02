@@ -145,8 +145,7 @@ theorem summable_norm_vacuumCoeff (h_rank : 2 * card n < card m) (b : AutChar E)
   have hι : Function.Injective ι := cosetRep_injective_of_subset (Set.subset_univ A)
   refine ((summable_norm_vacuumCoeff_univ (E := E) h_rank).comp_injective hι).congr fun q ↦ ?_
   have h_supp : (cosetRep q).val ∈ Gf.supportedOn n Set.univ := by simp
-  simp only [Function.comp_apply, ι, norm_vacuumCoeff]
-  rw [finMultiplier_cosetRep_mk h_supp]
+  simp only [Function.comp_apply, ι, norm_vacuumCoeff, finMultiplier_cosetRep_mk h_supp]
 
 end SiegelWeil
 
