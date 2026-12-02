@@ -98,9 +98,8 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
       degree_pow_le := ?_
       le_degree := ?_ }
   · -- `q = p ^ (frobExp * N) ≥ 3 ^ m ≥ exp m ≥ exp (logB * 5)`
-    have h_three : 3 ^ D.m ≤ T.q := by
-      rw [hq]
-      exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans (Nat.pow_le_pow_left (by lia) _)
+    have h_three : 3 ^ D.m ≤ T.q :=
+      hq ▸ (Nat.pow_le_pow_right (by norm_num) hm_le).trans (Nat.pow_le_pow_left (by lia) _)
     rw [← Nat.cast_le (α := ℝ), Nat.cast_pow]
     calc (D.a : ℝ) ^ 4 ≤ exp (D.logB * 5) := D.le_of_hasLogBound
       _ ≤ exp 1 ^ D.m := (exp_le_exp.2 D.le_of_hasLogBound).trans_eq (exp_one_pow _).symm
