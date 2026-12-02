@@ -590,7 +590,7 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [Numbe
   simp only [ψ, quotMean, mk_add, out_eq'] at h_shift ⊢
   simp only [← integral_const_mul, ← mul_assoc]
   rw [integral_integral_swap h_int]
-  simp only [integral_mul_const, h_shift]
+  simpa only [integral_mul_const] using h_shift
 
 /-- Upper bound for `∫ η F` by Fourier inversion on `𝔸 E ⧸ E`. Let `F` be integrable on the adeles
 and `η` continuous and nonnegative on `𝔸 E ⧸ E`. If `S` bounds the finite sums over `ξ : E` of the
