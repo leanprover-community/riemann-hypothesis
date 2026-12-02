@@ -127,8 +127,8 @@ theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
       ψ.val - algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) (D.scalingGenerator w))
         ψ.val :=
     D.exists_eq_sub_scalingGenerator w hφ
-  rw [hψ]
-  exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hj t (D.isScalingAt_scalingGenerator w) h_fix ψ
+  exact hψ ▸ D.tensorChainLift_sub_scaling_eq_zero ϑ w hj t
+    (D.isScalingAt_scalingGenerator w) h_fix ψ
 
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the
