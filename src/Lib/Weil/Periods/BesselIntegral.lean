@@ -484,8 +484,7 @@ lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
     fun γ hγ r ↦ congrArg₂ HSub.hSub (φ_inv γ hγ r) (M_comp_pr_inv γ hγ r)
   have translate_one (r : Y.besselGroup) (b : q × X → 𝔸 E) :
       (haar : Measure S).map (· * j r b) = (1 : NNReal) • haar := by
-    rw [one_smul]
-    exact unimodular.map_mul_right_eq_self (j r b)
+    simpa only [one_smul] using unimodular.map_mul_right_eq_self (j r b)
   have j_meas (r : Y.besselGroup) : Measurable (j r) := by fun_prop
   refine integral_quotMeasure_eq_zero_of_mean _ diff_inv (by fun_prop)
     (fun γ hγ ↦ mem_comap.mpr (pr_rat γ hγ)) (ratVectors E (q × X)).quotMeasure j j_meas 1
