@@ -358,15 +358,17 @@ lemma etale_of_simply_transitive {A : Type*} {B : Type} {G : Type*} [CommRing A]
   have : Module.FinitePresentation A B := finitePresentation_of_projective A B
   exact .of_formallyUnramified_of_flat
 
+variable {R : CommRingCat} {W Z : Over (Spec R)} {c : W ⟶ Z} {Δ : FiniteGrp}
+  {s : Δ →* CategoryTheory.End W}
+
 /-- Let `R` be a countable domain, with a given map to `ℂ`, all of whose ring maps to fields of
 characteristic 0 are injective. Let `W` be proper over `R`, `Z` separated, and `c : W ⟶ Z`
 surjective and invariant under an action `s` of a finite group `Δ` on `W` that is simply transitive
 on the fibres of `c` on complex points (`specOver R ℂ` is `Spec ℂ` over `Spec R`). Then `c` is a
 Galois covering with group `Δ` in the sense of `New.Variety.IsGaloisCovering`: simple transitivity
 holds for points with values in any field of characteristic 0. -/
-lemma isGaloisCovering_of_complex_points {R : CommRingCat} {W Z : Over (Spec R)}
-    [IsProper W.hom] [IsSeparated Z.hom] {c : W ⟶ Z} {Δ : FiniteGrp}
-    {s : Δ →* CategoryTheory.End W} [Countable R] [Algebra R ℂ]
+lemma isGaloisCovering_of_complex_points [IsProper W.hom] [IsSeparated Z.hom] [Countable R]
+    [Algebra R ℂ]
     (hR : ∀ (k : Type) [Field k] [CharZero k] (f : R →+* k), Function.Injective f)
     (h_inv : ∀ g : Δ.toGrp, (s g).asHom ≫ c = c) (hc : AlgebraicGeometry.Surjective c.left)
     (h_orbit : ∀ y z : specOver R ℂ ⟶ W, y ≫ c = z ≫ c → ∃! g : Δ.toGrp, y ≫ (s g).asHom = z) :
@@ -453,8 +455,7 @@ Then `Δ` acts on the `A`-algebra `B` from the right, compatibly with `s` and si
 on the field-valued points of `B` over `A`.
 (Galois covering: `c` is surjective and `Δ` is simply transitive on its fibres of points in fields
 of characteristic zero; `specMap φ` is the morphism of spectra induced by `φ`.) -/
-lemma IsGaloisCovering.exists_simply_transitive_action {R : CommRingCat} {W Z : Over (Spec R)}
-    {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
+lemma IsGaloisCovering.exists_simply_transitive_action (hG : IsGaloisCovering c s)
     {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
     (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
     {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left}
@@ -542,8 +543,7 @@ lemma exists_algebraMap_eq_of_isIntegral_of_smooth {P A : Type} [CommRing P]
 Let `σ` be the action of `Δ` on `B` compatible with the action `s` on `W` (`specMap f` is the
 morphism of spectra induced by `f`). If an ideal `I` of `B` contains the image of no nonzero element
 of `A` and contains all the conjugates `σ g b`, then `b` is nilpotent. -/
-lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (Spec R)}
-    {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
+lemma IsGaloisCovering.isNilpotent_of_forall_mem (hG : IsGaloisCovering c s)
     {A B : Type} [CommRing A] [CommRing B] [Algebra A B] [Algebra.IsIntegral A B]
     (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
     {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
@@ -582,8 +582,7 @@ monomorphism, then `B` is étale over `A`.
 (Galois covering: `c` is surjective and `Δ`, acting through `s`, is simply transitive on its fibres
 of points in fields of characteristic zero; `specMap f` is the morphism of spectra induced by the
 ring map `f`.) -/
-lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R)} [IsProper W.hom]
-    [IsSeparated Z.hom] {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W}
+lemma IsGaloisCovering.etale_of_isPullback [IsProper W.hom] [IsSeparated Z.hom]
     (hG : IsGaloisCovering c s) (P : Type) [CommRing P] [IsDomain P] [IsIntegrallyClosed P]
     {A B : Type} [CommRing A] [Algebra P A] [Algebra.Etale P A]
     [CommRing B] [IsReduced B] [Algebra A B] [Module.Finite A B]
@@ -661,9 +660,8 @@ with values in fields of characteristic 0. Suppose `W` is proper and reduced and
 and smooth of relative dimension `d`. Then for any field `k` of characteristic 0 into which `R`
 injects, the base change of `W` to `k` is smooth of relative dimension `d` over `Spec k`
 (`specMap f` is the morphism of spectra induced by the ring map `f`). -/
-lemma IsGaloisCovering.smoothOfRelativeDimension_baseChange {R : CommRingCat} [IsDomain R]
-    {W Z : Over (Spec R)} [IsProper W.hom] [IsSeparated Z.hom] {c : W ⟶ Z} {Δ : FiniteGrp}
-    {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s) (d : ℕ)
+lemma IsGaloisCovering.smoothOfRelativeDimension_baseChange [IsDomain R] [IsProper W.hom]
+    [IsSeparated Z.hom] (hG : IsGaloisCovering c s) (d : ℕ)
     [IsReduced W.left] [SmoothOfRelativeDimension d Z.hom] (k : Type) [Field k] [CharZero k]
     [Algebra R k] [FaithfulSMul R k] :
     SmoothOfRelativeDimension d (pullback.snd W.hom (specMap (algebraMap R k))) := by
