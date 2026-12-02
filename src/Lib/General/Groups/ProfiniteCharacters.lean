@@ -318,7 +318,7 @@ lemma abelianization_ext {g g' : TopologicalAbelianization G}
   -- The abelianisation is the quotient by a closed subgroup, so its trivial subgroup is closed.
   refine eq_of_div_eq_one (mem_bot.1
     (mem_of_forall_abelianLift isClosed_singleton (g / g') fun χ _ ↦ ?_))
-  rw [map_div, h_lift χ, div_self']
+  simpa only [map_div, h_lift χ, div_self']
 
 /-- The existence part of Pontryagin duality for a profinite group `G`: if `s` maps a group `X`
 homomorphically to the additive maps from the characters of `G` to `ℚ/ℤ`, then some homomorphism
