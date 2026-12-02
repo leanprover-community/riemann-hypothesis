@@ -261,6 +261,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
   -- orthogonal to `x`. This applies to `x` itself, of positive grades, and to `y`, of grade `-k`.
   have orth_x (z : ι → 𝔸 E) (hz : ∀ a : ι, ¬Y.gradeOf a ≤ 0 ⊔ k → z (Y.stringReversal a) = 0) :
       star z ⬝ᵥ J *ᵥ x = 0 := by
+    -- Unfold `dotProduct` over `ι` and show each summand vanishes.
     rw [dotProduct_mulVec, dotProduct]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
     by_cases ha : Y.gradeOf a ≤ 0 ⊔ k
