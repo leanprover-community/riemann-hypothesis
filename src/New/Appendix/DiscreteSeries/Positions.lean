@@ -449,7 +449,7 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
     (congrFun₂ (Matrix.mul_assoc vᴴ (signMatrix ε) v) a' b').symm
   rw [h_gram_eq_pow_add, h_split, ← h_gram_eq_pow_add, hP.pow_mulVec_col_zero,
     hP.pow_mulVec_col_zero, h_gram]
-  split_ifs with h_eq
+  split_ifs
   · rw [Fin.eq_last_of_not_lt (i := a') (by omega), Fin.eq_last_of_not_lt (i := b') (by omega)]
   · exact hP.gram_eq_zero a' b' (by grind)
 
