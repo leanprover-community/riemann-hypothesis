@@ -294,8 +294,8 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
   | add a a' ha ha' =>
     simp only [map_add, LinearMap.add_apply, h_add, add_mul, sum_add_distrib, mul_add, ha, ha']
   | smul c a ha =>
-    simp only [map_smul, LinearMap.smul_apply, h_smul, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
-    rw [ha, mul_left_comm]
+    simp only [map_smul, LinearMap.smul_apply, h_smul, smul_eq_mul,
+      mul_assoc, ← Finset.mul_sum, ha, mul_left_comm]
 
 /-- Let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`, `K` a level, and `T` an operator that acts as
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
