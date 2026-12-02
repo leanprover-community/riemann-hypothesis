@@ -820,8 +820,8 @@ lemma Comparison.pull_push (β : c.functor ⋙ G ⟶ G') (γ : F ⟶ G) (γ' : F
     (α : N' ⟶ { functor := c.functor, coeffHom := β : Comparison G G' }.functor ⋙ N) (x : H N F n) :
     pull ⟨c.functor, β⟩ α n (push N γ n x) = push N' γ' n (c.pull α n x) := by
   -- after unfolding, both sides push along `whiskerLeft c.functor γ ≫ β = c.coeffHom ≫ γ'`
-  simp only [Comparison.pull_apply]
-  rw [H.restrict_push c.functor, ← H.push_comp, h, H.push_comp, H.map_push]
+  simp only [Comparison.pull_apply, H.restrict_push c.functor, ← H.push_comp, h,
+    H.push_comp, H.map_push]
 
 @[simp]
 lemma Comparison.id_pull : (id F).pull α = H.map F α := by
