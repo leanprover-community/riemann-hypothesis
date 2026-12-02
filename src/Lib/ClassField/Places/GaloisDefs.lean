@@ -151,13 +151,16 @@ lemma conj_mem_decompGroup_smul (hσ : σ ∈ decompGroup Γ A) :
     g * σ * g⁻¹ ∈ decompGroup Γ (g • A) := by
   simp [mem_stabilizer_iff, mul_smul, mem_stabilizer_iff.mp hσ]
 
+/-- The valuation of `comap A' j` is equivalent to `A'.valuation.comap j`. -/
 lemma isEquiv_comap : (comap A' j).valuation.IsEquiv (A'.valuation.comap j) :=
   Valuation.isEquiv_of_val_le_one fun {x} ↦ by
     rw [valuation_le_one_iff, mem_comap, Valuation.comap_apply, valuation_le_one_iff]
 
+/-- `(comap A' j) x < 1` holds if and only if `A' (j x) < 1`. -/
 lemma comap_apply_lt_one_iff {x : Ω} : (comap A' j) x < 1 ↔ A' (j x) < 1 :=
   isEquiv_comap.lt_one_iff_lt_one
 
+/-- `(g • A) (g • x) < 1` holds if and only if `A x < 1`. -/
 lemma smul_apply_smul_lt_one_iff (g : Γ) {x : Ω} : (g • A) (g • x) < 1 ↔ A x < 1 := by
   rw [pointwise_smul_eq_comap, comap_apply_lt_one_iff]
   simp
