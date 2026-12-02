@@ -112,8 +112,8 @@ lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQu
     (1 : Submodule O (FractionRing O)) (x i)
   obtain ⟨a, ha⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O) f
   refine ⟨a, nonZeroDivisors.coe_ne_zero a, fun i ↦ ?_⟩
-  rw [← hf i, ← Submodule.Quotient.mk_smul]
-  exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
+  simpa only [← hf i, ← Submodule.Quotient.mk_smul] using
+    (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
 
 end
 
