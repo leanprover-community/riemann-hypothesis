@@ -269,6 +269,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
   have h_iso : star x ⬝ᵥ J *ᵥ x = 0 :=
     orth_x x fun a ha ↦ hx _ (by rw [gradeOf_stringReversal]; omega)
   have h_orth : star y ⬝ᵥ J *ᵥ x = 0 :=
+    orth_x y fun a ha ↦ hy _ (by simpa [gradeOf_stringReversal] using ha)
     orth_x y fun a ha ↦ hy _ (by rw [gradeOf_stringReversal]; omega)
   -- The form is hermitian, so `h(y, y)` is fixed by `star` and is the trace of its half.
   have half : toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y + star (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) =
