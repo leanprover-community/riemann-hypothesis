@@ -95,8 +95,23 @@ jobs:
           flag CI "$ci"
           flag documentation "$docs"
 
+          # Right after a push, GitHub sometimes answers the first read with an empty body, which
+          # gh reports as "unexpected end of JSON input". Each read is tried three times.
+          read_api() {
+            local out try
+            for try in 1 2 3; do
+              if out=$(gh api "$@"); then
+                printf '%s\n' "$out"
+                return
+              fi
+              echo "A GitHub API read failed (try $try of 3)." >&2
+              sleep $(( try * 5 ))
+            done
+            return 1
+          }
+
           api="repos/$GITHUB_REPOSITORY/issues/$PR"
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.head.sha) \(.additions) \(.deletions)"')
+          pr=$(read_api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.head.sha) \(.additions) \(.deletions)"')
           read -r current additions deletions <<< "$pr"
           if [[ "$current" != "$HEAD" ]]; then
             echo "The PR head has moved to $current; the run for that head applies its labels."
@@ -125,7 +140,7 @@ jobs:
             if [[ "$label" == "$size_label" ]]; then add+=("$label"); else wrong_size+=("$label"); fi
           done
 
-          present=$(gh api --paginate "$api/labels" --jq '.[].name')
+          present=$(read_api --paginate "$api/labels" --jq '.[].name')
           # When the size label changes, the other size labels are removed whoever added them.
           # While it stays the same, a size label someone adds alongside it is left alone.
           if grep -qxF -- "$size_label" <<< "$present"; then wrong_size=(); fi
@@ -133,7 +148,7 @@ jobs:
           if (( ${#add[@]} > 0 )); then
             # Adding a label that does not exist creates it, so a label renamed on GitHub would
             # come back under its old name. Stop instead.
-            known=$(gh api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name')
+            known=$(read_api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name')
             for label in "${add[@]}"; do
               if ! grep -qxF -- "$label" <<< "$known"; then
                 echo "::error::There is no '$label' label in $GITHUB_REPOSITORY. Was it renamed?"
@@ -148,7 +163,7 @@ jobs:
           for label in "${stale[@]}"; do
             grep -qxF -- "$label" <<< "$present" || continue
             # Events are oldest first, so the last line is whoever added the label most recently.
-            adder=$(gh api --paginate "$api/events" \
+            adder=$(read_api --paginate "$api/events" \
               --jq ".[] | select(.event == \"labeled\" and .label.name == \"$label\") | .actor.login" | tail -n 1)
             if [[ "$adder" == "github-actions[bot]" ]]; then
               echo "Removing $label: its paths are no longer changed."
