@@ -189,7 +189,7 @@ theorem unitaryLevel_open_compact {J : Matrix ι ι A} :
       (unitaryLevel integers 1 J : Set (U J)) := by
   -- Both conditions, `k ∈ GL(integers)` and `g⁻¹ • (k - 1)` integral, are open because `integers`
   -- is.
-  refine ⟨(isOpen_intGL isOpen_O).preimage_val.and isOpen_O.matrix.preimage_of_continuous, ?_⟩
+  refine ⟨(isOpen_intGL isOpen_O).preimage_val.and (isOpen_O.matrix.preimage (by fun_prop)), ?_⟩
   -- At level 1 the group is the trace of the compact `GL(O)` on the closed subgroup `U J`.
   rw [unitaryLevel_one]
   exact (isCompact_intGL isCompact_O).preimage_val (isClosed_unitaryGroupOf J)
@@ -443,7 +443,7 @@ lemma measurableSet_exists_mul_mem_level {g : Aˣ} {c : T.G} {S : Subgroup T.G} 
   -- It is a union of translates of the open set `K`.
   rw [ofPred_exists]
   exact (isOpen_iUnion fun _ ↦
-    .and (by simp) unitaryLevel_open_compact.1.preimage_of_continuous).measurableSet
+    .and (by simp) (unitaryLevel_open_compact.1.preimage (by fun_prop))).measurableSet
 
 /-- Unfolding at a finite place: let η be the ascending convolution `ascConv heisenbergMeasure j` of
 the measures on the first `j` Heisenberg groups, K the congruence subgroup of level `g`, θ an

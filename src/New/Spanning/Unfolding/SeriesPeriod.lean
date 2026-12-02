@@ -495,7 +495,7 @@ measurable function. -/
 @[fun_prop]
 lemma measurable_classWeight [S.IsAdmissible] (c : S.Classes) :
     Measurable (h.classWeight c) :=
-  .indicator (by fun_prop) S.stdPrincipalLevel.isOpen'.preimage_of_continuous.measurableSet
+  .indicator (by fun_prop) (S.stdPrincipalLevel.isOpen'.preimage (by fun_prop)).measurableSet
 
 /-- In the finite coset of class `d`, only `d` contributes to the sum of class weights over
 rational translates. The sum of its cutoff over the class unipotent group is one. -/

@@ -353,7 +353,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   rw [← hK] at h_coh h_pair
   refine ⟨φ, σ, hσ_ne, Gf.atPlace _, Gf.atPlace u,
     ⟨fun _ ↦ ?_, h_retr, h_retr', Set.finite_singleton _, ?_⟩, ?_,
-    isOpen_localCongruence.preimage_of_continuous, K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
+    isOpen_localCongruence.preimage (by fun_prop), K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
     fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hφ_ne hS
       h_lf h_pair⟩
   · -- Inflated functions are bi-invariant under the principal level, with compact support:

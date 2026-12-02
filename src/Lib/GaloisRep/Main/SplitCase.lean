@@ -296,7 +296,7 @@ lemma New.GaloisRep.exists_isLevel_of_localCongruence_hom {E : Type} {a : ℕ} [
   let χ : K.toSubgroup →* ℂ :=
     ϑ.comp (.mk' (fun k ↦ ⟨atPlace v k, ((mem_K k).1 k.property).left⟩) (by simp))
   have χ_near : χ =ᶠ[nhds 1] 1 :=
-    .mono (((isOpen_localCongruence (m := 1)).preimage_of_continuous
+    .mono (((isOpen_localCongruence (m := 1)).preimage
       ((continuous_atPlace v).comp continuous_subtypeVal)).mem_nhds (by simp)) fun k hk ↦
       show χ k = 1 from ϑ_one ⟨_, ((mem_K k).1 k.property).left⟩ hk
   have K_off (k : Gf E (Fin a)) (k_int : k ∈ stdLevel E (Fin a)) (k_v : atPlace v k = 1) :

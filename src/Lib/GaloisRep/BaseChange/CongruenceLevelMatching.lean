@@ -758,7 +758,7 @@ lemma isMatchingLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 
   have h_open : L.IsOpen := by
     change IsOpen {g : Gf E' n | g ∈ L}
     simp only [mem_L_iff_entries]
-    exact isOpen_Ô.matrix.preimage_of_continuous
+    exact isOpen_Ô.matrix.preimage (by fun_prop)
   have mem_L_iff_lift (g : Gf E' n) : g ∈ L ↔ ∃ Y : Matrix n n (Ô E'),
       Y.map (Ô E').subtype = (idem (placesAbove E' S) * k) • (g.val.val - 1) := by
     rw [mem_L_iff_entries g]

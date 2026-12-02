@@ -96,7 +96,8 @@ locally constant. -/
 lemma isLocallyConstant_invOnUnits : IsLocallyConstant (invOnUnits χ) := by
   -- The function is unchanged by adding an element of `ϖ * O`, a neighbourhood of zero.
   have h_nhds : {y : F | ((ϖ⁻¹ : Fˣ) : F) * y ∈ O} ∈ nhds 0 :=
-    (isOpen_O.preimage_of_continuous (f := fun y ↦ ((ϖ⁻¹ : Fˣ) : F) * y)).mem_nhds (by simp)
+    (isOpen_O.preimage (f := fun y ↦ ((ϖ⁻¹ : Fˣ) : F) * y) (by fun_prop)).mem_nhds
+      (by simp)
   refine isLocallyConstant_of_eventually_add (.mono h_nhds fun y hy x ↦ ?_)
   simpa [add_comm] using h.invOnUnits_uniformizer_mul_add hy x
 

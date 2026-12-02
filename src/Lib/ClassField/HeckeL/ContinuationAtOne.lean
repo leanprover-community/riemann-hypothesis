@@ -601,7 +601,7 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
     simp [f, h_cond]
   -- `κ` is the volume of the unit ideles in `1 + d⁻¹ Ô`.
   obtain ⟨h_vol, h_tate⟩ := h.tate_integral T f {y | d * (y.val - 1) ∈ Ô K} .haar
-    isOpen_Ô.preimage_of_continuous (by simp) h_supp h_units h_local
+    (isOpen_Ô.preimage (by fun_prop)) (by simp) h_supp h_units h_local
   exact ⟨d, T, _, ofReal_ne_zero.mpr h_vol, h_tate⟩
 
 omit [PlaceEmbedding K] in

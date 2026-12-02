@@ -79,11 +79,6 @@ lemma IsCompact.image_of_continuous (hs : IsCompact s) (f : X → Y)
     (hf : Continuous f := by fun_prop) :
     IsCompact (f '' s : Set Y) := hs.image hf
 
-/-- The preimage of an open set under a continuous map is open; continuity is found by
-automation unless supplied. -/
-lemma IsOpen.preimage_of_continuous (hs : IsOpen s) (hf : Continuous f := by fun_prop) :
-    IsOpen (f ⁻¹' s) := hs.preimage hf
-
 /-- The preimage of a closed set under a continuous map is closed; continuity is found by
 automation unless supplied. -/
 lemma IsClosed.preimage_of_continuous (hs : IsClosed s) (hf : Continuous f := by fun_prop) :

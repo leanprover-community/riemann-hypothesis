@@ -106,7 +106,7 @@ lemma exists_mul_mem_integralAbove (V : Space E n 1 := stdSpace E n) :
   -- The `x` with `x g` and `d x g d⁻¹` integral at all places form a nonempty open set. By weak
   -- approximation it contains some `γ h` with `γ` rational and `h` trivial above `p`.
   have h_open : IsOpen {x : Gf E n | x ∈ stdLevel E n ∧ d * x * d⁻¹ ∈ stdLevel E n} :=
-    isOpen_stdLevel.inter (isOpen_stdLevel.preimage_of_continuous (f := (d * · * d⁻¹)))
+    isOpen_stdLevel.inter (isOpen_stdLevel.preimage (f := (d * · * d⁻¹)) (by fun_prop))
   obtain ⟨⟨⟨_, γ, rfl⟩, h, hh⟩, h_int, h_conj⟩ :=
     (V.weak_approximation (finite_natCast_mem p)).exists_mem_open
       (h_open.preimage (continuous_snd.mul_const g)) ⟨(1, g⁻¹), by simp⟩
