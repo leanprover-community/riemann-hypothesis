@@ -68,9 +68,8 @@ lemma v_alpha_mul_star_eq_ideleA_norm_mul_M (w : FinPlace D.E) :
       v ((D.ideleA.val * star D.ideleA.val) w) * w.valuation D.E (D.M : D.E) := by
   have h_α : D.ideleA.val * (star D.chosenIdele).val = (WeilData.α (E := D.E)).val := by
     rw [← Units.val_mul, ideleA, div_mul_cancel]
-  have h_piM_mul_star : ((D.piM * star D.piM : 𝓞 D.E) : D.E) = D.M := by
-    rw [D.piM_mul_star]
-    rfl
+  have h_piM_mul_star : ((D.piM * star D.piM : 𝓞 D.E) : D.E) = D.M :=
+    D.piM_mul_star ▸ rfl
   -- `D.chosenIdele` has the valuations of `D.piM`, whose norm is `M`.
   have h_norm : v ((D.chosenIdele * star D.chosenIdele.val) w) =
       w.valuation D.E (D.M : D.E) := by
