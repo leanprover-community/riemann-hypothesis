@@ -116,7 +116,7 @@ value on `ℚ`. Then `σ` is a Frobenius element for `q` at `A` exactly when it 
 theorem isFrob_iff_of_forall_mem_iff (hA : ∀ x, x ∈ A ↔ w x ≤ 1)
     (hw : Rat.AbsoluteValue.IsStandard (w.under ℚ)) {q : ℕ} {σ : Γ} :
     IsFrob A q σ ↔ (∀ x, w (σ • x) = w x) ∧ ∀ x, w x ≤ 1 → w (σ • x - x ^ q) < 1 := by
-  rw [IsFrob, mem_decompGroup_iff_of_forall_mem_iff hA hw]
-  simp only [valuation_le_one_iff_of_forall_mem_iff hA, valuation_lt_one_iff_of_forall_mem_iff hA]
+  simp only [IsFrob, mem_decompGroup_iff_of_forall_mem_iff hA hw,
+    valuation_le_one_iff_of_forall_mem_iff hA, valuation_lt_one_iff_of_forall_mem_iff hA]
 
 end New
