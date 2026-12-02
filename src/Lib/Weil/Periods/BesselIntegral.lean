@@ -266,6 +266,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
     by_cases ha : Y.gradeOf a ≤ 0 ⊔ k
     · rw [hx a ha, mul_zero]
     · rw [h_vecMul, Pi.star_apply, hz a ha, star_zero, zero_mul, zero_mul]
+  -- Reversing grades maps `Y.gradeOf a > max 0 k` away from `max 0 k`, so `hx` applies.
   have h_iso : star x ⬝ᵥ J *ᵥ x = 0 :=
     orth_x x fun a ha ↦ hx _ (by rw [gradeOf_stringReversal]; omega)
   have h_orth : star y ⬝ᵥ J *ᵥ x = 0 :=
