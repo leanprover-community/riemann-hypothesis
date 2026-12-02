@@ -69,25 +69,29 @@ section Space
 variable {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- The value of a test function at a point, as a linear form. -/
-def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
+namespace TestFunction
+
+def eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
   (LinearMap.proj x).comp (TestFunction Y).subtype
 
 /-- `TestFunction.eval x f` is the value `f.val x`. -/
-lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
+lemma eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
 /-- A test function is locally constant. -/
-lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
+lemma isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
   f.property.1
 
 /-- A test function has compact support. -/
-lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
+lemma hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
   f.property.2.1
 
 /-- A test function is integrable for every measure that is finite on compact sets. -/
-lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : TestFunction Y)
+lemma integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : TestFunction Y)
     (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
   (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
 
 /-- The product `(y, z) ↦ a y * b z` of two test functions. -/
+end TestFunction
+
 def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction (Y × Z) :=
   ⟨fun p : Y × Z ↦ a.val p.1 * b.val p.2,
     ((isLocallyConstant a).comp_continuous continuous_fst).mul
