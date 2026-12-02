@@ -42,14 +42,11 @@ noncomputable section
 lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ : ℝ → Matrix n n ℂ}
     {Y : Matrix n n ℂ} {s : ℝ} (hγ_one : γ s = 1) (hγ_deriv : HasDerivAt γ Y s) :
     HasDerivAt (fun t : ℝ ↦ (γ t).det) Y.trace s := by
-  -- The determinant is a continuous multilinear function `D` of the rows.
-  let D : ContinuousMultilinearMap ℝ (fun _ : n ↦ n → ℂ) ℂ :=
-    ⟨(Matrix.detRowAlternating (n := n) (R := ℂ)).toMultilinearMap.restrictScalars ℝ,
-      continuous_id.matrix_det⟩
-  refine ((D.hasFDerivAt _).comp_hasDerivAt s hγ_deriv).congr_deriv ?_
-  -- Its derivative at `1` replaces one row of `1` at a time by that row of `Y`; this gives `Y i i`.
-  calc D.linearDeriv (γ s) Y = ∑ i, ((γ s).updateRow i (Y i)).det := sum_apply ..
-    _ = Y.trace := by simp [hγ_one, ← Matrix.cramer_transpose_apply, Matrix.trace]
+  open scoped Matrix.Norms.Operator in
+  -- `using!`: the operator-norm and entrywise topologies on matrices agree only up to defeq.
+  have hdet := (Matrix.hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ
+  simpa using! (hdet.comp_hasDerivAt_of_eq s (by simpa using! hγ_deriv)
+    hγ_one.symm)
 
 /-!
 ## Matrices near the identity in the Hilbert–Schmidt norm
