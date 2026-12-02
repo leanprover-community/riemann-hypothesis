@@ -145,8 +145,7 @@ lemma New.Variety.exists_generic_chart {k : Type} [Field k] [CharZero k] {R : Co
   let w : ι → Localization.Away β := u⁻¹ • toAway β ∘ w₀
   have hw : IsCoordsWithUnit L (a.away β).point w := hw₀.map_unit_smul (toAway β) u⁻¹
   have hw₁ : evalForms Λ w 0 = 1 := by
-    simp only [w, Units.smul_def]
-    rw [evalForms_smul, evalForms_map]
+    simp only [w, Units.smul_def, evalForms_smul, evalForms_map]
     exact u.inv_mul
   -- In the residue field the old and the new coordinates differ by a unit `t`.
   obtain ⟨t, ht⟩ : ∃ t : (of k q.ResidueField)ˣ, t • κ ∘ w = κ ∘ toAway β ∘ w₀ :=
