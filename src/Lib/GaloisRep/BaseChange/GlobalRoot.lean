@@ -4,6 +4,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Star.RootQuotient
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -283,6 +284,16 @@ variable {R : Type*} {S : Type*}
 instance : IsStarNormal γ.val.val where
   star_comm_self := by simp [commute_iff_eq, star, ← inv_val_eq_conjTranspose]
 
+private def U.toUnitary : U (1 : Matrix n n R) →* unitary (Matrix n n R) where
+  toFun g := ⟨g.val.val, by simp [Unitary.mem_iff, star, ← inv_val_eq_conjTranspose]⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+private lemma algebraMap_comp_eq_mapMatrix {R S n : Type*} [CommRing R] [CommRing S]
+    [Fintype n] [DecidableEq n] (f : R →+* S) :
+    (algebraMap S (Matrix n n S)).comp f = f.mapMatrix.comp (algebraMap R (Matrix n n R)) :=
+  RingHom.ext fun r ↦ by ext i j; by_cases h : i = j <;> simp [algebraMap_matrix_apply, h]
+
 /-! ### Roots -/
 
 /-- Suppose `γ * c = c * γ'` in the unitary group and `a` satisfies `a * z(γ')ᴴ = z(γ')`
@@ -290,53 +301,36 @@ instance : IsStarNormal γ.val.val where
 and `z`. -/
 lemma U.isRootQuotient_conj (hc : γ * c = c * γ') (ha : IsRootQuotient γ' z a) :
     IsRootQuotient γ z ↑(c * a * c⁻¹) := by
-  have h_semiconj : SemiconjBy c.val.val γ'.val.val γ.val.val :=
-    congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) hc.symm
-  have h_conj : c.val.val * aeval γ'.val.val z * c.val⁻¹.val = aeval γ.val.val z :=
-    c.val.mul_inv_eq_iff_eq_mul.mpr (aeval_semiconj h_semiconj z)
-  have ha_conj : c.val.val * (a.val.val * (aeval γ'.val.val z)ᴴ) * c.val⁻¹.val =
-      c.val.val * aeval γ'.val.val z * c.val⁻¹.val :=
-    congrArg (fun M : Matrix n n R ↦ c.val.val * M * c.val⁻¹.val) ha
-  -- As `c` is unitary, `cᴴ = c⁻¹` and the inner factors `c⁻¹ * c` cancel.
-  simpa [← h_conj, ← inv_val_eq_conjTranspose, IsRootQuotient, mul_assoc,
-    conjTranspose_nonsing_inv] using ha_conj
+  simpa [U.toUnitary, star, ← inv_val_eq_conjTranspose, Polynomial.isRootQuotient_iff] using
+    (Polynomial.isRootQuotient_iff.mpr ha).conj (c := U.toUnitary c)
+      (congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) hc)
 
 /-- Let `f` be a ring homomorphism commuting with the involutions. If `a * z(γ)ᴴ = z(γ)`, then
 applying `f` to `γ`, to `a` and to the coefficients of `z` preserves this relation. -/
 lemma U.isRootQuotient_map {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
     (h_root : IsRootQuotient γ z a) :
     IsRootQuotient (map f hf (one_map_ringHom f) γ) (z.map f)
-      (map f hf (one_map_ringHom f) a : U (1 : Matrix n n S)) := by
-  have h_map : (a.val.val * (aeval γ.val.val z)ᴴ).map f = (aeval γ.val.val z).map f :=
-    congrArg (fun M : Matrix n n R ↦ M.map f) h_root
-  change (a.val.val).map f * (aeval ((γ.val.val).map f) (z.map f))ᴴ =
-    aeval ((γ.val.val).map f) (z.map f)
-  simpa [conjTranspose_map _ hf, map_aeval_matrix] using h_map
+      (map f hf (one_map_ringHom f) a : U (1 : Matrix n n S)) :=
+  Polynomial.isRootQuotient_iff.mp <|
+    (Polynomial.isRootQuotient_iff.mpr h_root).map (algebraMap_comp_eq_mapMatrix f)
+      (fun M ↦ conjTranspose_map f hf (A := M))
 
 /-- If `z(γ)` is invertible, exactly one unitary `a` satisfies `a * z(γ)ᴴ = z(γ)`
 (`New.IsRootQuotient`), namely `z(γ) * (z(γ)ᴴ)⁻¹`. -/
 lemma U.existsUnique_isRootQuotient (h_unit : IsUnit (aeval γ.val.val z)) :
     ∃! a : U 1, IsRootQuotient γ z a.val.val := by
-  let h_invertible : Invertible (aeval γ.val.val z) := h_unit.invertible
-  -- The root is `z(γ) / z(γ)ᴴ`, which is unitary as `z(γ)` commutes with its adjoint.
-  have h_unitary :
-      (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ)ᴴ * 1 *
-        (aeval γ.val.val z * ⅟(aeval γ.val.val z)ᴴ) = 1 := by
-    simp [commute_conjTranspose_aeval, Commute.left_comm, conjTranspose_nonsing_inv, mul_assoc]
-  refine ⟨of isUnit_one _ h_unitary,
-    invOf_mul_cancel_right (aeval γ.val.val z) (aeval γ.val.val z)ᴴ, fun b hb ↦ ?_⟩
-  exact Subtype.ext (Units.ext (mul_right_eq_iff_eq_mul_invOf.mp hb))
+  obtain ⟨u, hu, huniq⟩ := Polynomial.existsUnique_isRootQuotient h_unit
+  refine ⟨of isUnit_one u.val (by simpa [star_eq_conjTranspose] using u.property.1),
+    Polynomial.isRootQuotient_iff.mp hu,
+    fun b hb ↦ Subtype.ext (Units.ext (congrArg Subtype.val
+      (huniq (U.toUnitary b) (Polynomial.isRootQuotient_iff.mpr hb))))⟩
 
 /-- If `x * z(γ)ᴴ = z(γ)` and `y * w(γ)ᴴ = w(γ)`, then `(x * y) * (z * w)(γ)ᴴ = (z * w)(γ)`: the
 values of polynomials at `γ` commute with their adjoints. -/
 lemma IsRootQuotient.mul (hx : IsRootQuotient γ z x) (hy : IsRootQuotient γ w y) :
-    IsRootQuotient γ (z * w) (x * y) := by
-  have h_comm :
-      (aeval γ.val.val z)ᴴ * aeval γ.val.val w = aeval γ.val.val w * (aeval γ.val.val z)ᴴ :=
-    (commute_conjTranspose_aeval γ.val.val).eq
-  change x * y * (aeval γ.val.val (z * w))ᴴ = aeval γ.val.val (z * w)
-  rw [map_mul, conjTranspose_mul, mul_assoc, ← mul_assoc y, hy, ← mul_assoc, mul_assoc x,
-    ← h_comm, ← mul_assoc, hx]
+    IsRootQuotient γ (z * w) (x * y) :=
+  Polynomial.isRootQuotient_iff.mp <|
+    (Polynomial.isRootQuotient_iff.mpr hx).mul (Polynomial.isRootQuotient_iff.mpr hy)
 
 /-! ### Matching pairs and norms -/
 
@@ -443,53 +437,27 @@ lemma IsRootQuotient.twistedNorm_eq_mul
     (h_conj : γ * c = c * mapEnd hσ γ) (h_root_a : IsRootQuotient γ z a)
     (h_isUnit : IsUnit (aeval γ.val.val z)) :
     twistedNorm (mapEnd hσ) p c = γ * twistedNorm (mapEnd hσ) p (a⁻¹ * c) := by
-  -- By induction on `q`, the quotient of the two norms of length `q` is the root for the norm
-  -- of `z` of length `q`, whose value at `γ` is a unit. For `q = p` roots are unique.
-  have h_quotient_root (q : ℕ) :
-      IsUnit (aeval γ.val.val (twistedNorm (.map σ) q z)) ∧
-      IsRootQuotient γ (twistedNorm (.map σ) q z)
-        ↑(twistedNorm (mapEnd hσ) q c * (twistedNorm (mapEnd hσ) q (a⁻¹ * c))⁻¹) := by
-    induction q with
-    | zero => simp [twistedNorm, IsRootQuotient]
-    | succ q ih =>
-      obtain ⟨ih_unit, ih_root⟩ := ih
-      -- Apply `σ`, conjugate by `c` back to `γ`, and multiply by the root `a` of `z`.
-      have h_unit : IsUnit (c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z))) :=
-        c.val.isUnit.mul (ih_unit.map σ.mapMatrix)
-      have h_root :
-          IsRootQuotient γ ((twistedNorm (.map σ) q z).map σ * z)
-            ((c *
-              mapEnd hσ (twistedNorm (mapEnd hσ) q c * (twistedNorm (mapEnd hσ) q (a⁻¹ * c))⁻¹) *
-              c⁻¹).val.val * a.val.val) :=
-        (isRootQuotient_conj h_conj (isRootQuotient_map hσ ih_root)).mul h_root_a
-      have h_succ : twistedNorm (Polynomial.map σ) (q + 1) z =
-          (twistedNorm (Polynomial.map σ) q z).map σ * z :=
-        (twistedNorm_succ' (mapRingHom σ).toMonoidHom q z).trans (mul_comm _ _)
-      rw [h_succ]
-      have h_semiconj : SemiconjBy c.val.val (γ.val.val.map σ) γ.val.val :=
-        congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) h_conj.symm
-      refine ⟨?_, ?_⟩
-      · rw [map_mul]
-        have h_unit' : IsUnit (aeval γ.val.val ((twistedNorm (.map σ) q z).map σ)) := by
-          have h_conj_eq : aeval γ.val.val ((twistedNorm (.map σ) q z).map σ) =
-              c.val.val * σ.mapMatrix (aeval γ.val.val (twistedNorm (.map σ) q z)) *
-                c.val⁻¹.val := by
-            rw [RingHom.mapMatrix_apply, map_aeval_matrix, aeval_semiconj h_semiconj,
-              mul_assoc, Units.mul_inv, mul_one]
-          rw [h_conj_eq]
-          exact h_unit.mul c.val⁻¹.isUnit
-        exact h_unit'.mul h_isUnit
-      · have h_grp :
-            (c * mapEnd hσ (twistedNorm (mapEnd hσ) q c * (twistedNorm (mapEnd hσ) q (a⁻¹ * c))⁻¹) *
-              c⁻¹) * a =
-            twistedNorm (mapEnd hσ) (q + 1) c * (twistedNorm (mapEnd hσ) (q + 1) (a⁻¹ * c))⁻¹ := by
-          rw [twistedNorm_succ', twistedNorm_succ', map_mul, map_inv, _root_.mul_inv_rev,
-            _root_.mul_inv_rev, inv_inv]
-          group
-        rw [← h_grp]
-        exact h_root
-  obtain ⟨h_unit_p, h_root_p⟩ := h_quotient_root p
-  exact eq_mul_of_mul_inv_eq ((existsUnique_isRootQuotient h_unit_p).unique h_root_p h_norm)
+  have h_star : ∀ M : Matrix n n R, σ.mapMatrix (star M) = star (σ.mapMatrix M) :=
+    fun M ↦ conjTranspose_map σ hσ (A := M)
+  have h_res := Polynomial.IsRootQuotient.twistedNorm_eq_mul
+    (algebraMap_comp_eq_mapMatrix σ) h_star
+    (p := p) (γ := U.toUnitary γ) (a := U.toUnitary a) (c := U.toUnitary c)
+    (Polynomial.isRootQuotient_iff.mpr (by
+      rw [MonoidHom.twistedNorm_eq_list_prod_iterate]; exact h_norm))
+    (congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) h_conj)
+    (Polynomial.isRootQuotient_iff.mpr h_root_a) h_isUnit
+  have h_map (x : U (1 : Matrix n n R)) :
+      U.toUnitary (twistedNorm (mapEnd hσ) p x) =
+        MonoidHom.twistedNorm (Unitary.map ⟨σ.mapMatrix.toMonoidHom, h_star⟩).toMonoidHom p
+          (U.toUnitary x) := by
+    rw [twistedNorm, ← MonoidHom.twistedNorm_eq_list_prod_iterate (mapEnd hσ)]
+    exact MonoidHom.map_twistedNorm U.toUnitary (fun _ ↦ rfl) p x
+  rw [← map_inv U.toUnitary, ← map_mul U.toUnitary] at h_res
+  have h_eq : U.toUnitary (twistedNorm (mapEnd hσ) p c) =
+      U.toUnitary (γ * twistedNorm (mapEnd hσ) p (a⁻¹ * c)) := by
+    rw [map_mul]
+    exact (h_map c).trans (h_res.trans (congrArg (U.toUnitary γ * ·) (h_map (a⁻¹ * c)).symm))
+  exact Subtype.ext (Units.ext (congrArg Subtype.val h_eq))
 
 end New
 
