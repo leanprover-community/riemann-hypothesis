@@ -8,6 +8,7 @@ import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 import Lib.ClassField.Places.TameInertia
 import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Kisin.KummerChartExistence
+import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 
 /-!
 # Regularity of B_max, closure of admissibility, and crystalline descent from inertia
@@ -215,6 +216,12 @@ lemma le_of_fixed_mem_of_saturated {W W' : Submodule Bmax (ι →₀ Bmax)}
     (mul_eq_zero_iff_left hk).mp ((hv_coord i).symm.trans hi)
   exact ⟨u, ⟨u_mem, h_fixed u u_mem h_fix⟩, ⟨k, hu_k⟩, hu_supp⟩
 
+private noncomputable def tensorActionSemilinear (ρ : Representation R Γ T) (g : Γ) :
+    Bmax ⊗[ℤ_[p]] T →ₛₗ[MulSemiringAction.toRingHom (Gp p) Bmax (toGp g)] Bmax ⊗[ℤ_[p]] T where
+  toFun := tensorAction Bmax (toGp g) (ρ g)
+  map_add' := map_add _
+  map_smul' := tensorAction_smul (toGp g) (ρ g)
+
 /-- Let `nearOne Γ ≤ F` (`nearOne Γ`: the filter of `g` with `toGp g` near `1`). If `ρ` is
 admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost all `g` span it over
 `Bmax`, then `Bmax ⊗ T` has a `Bmax`-basis of such fixed elements.
@@ -225,33 +232,15 @@ elements. -/
 lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
-  -- Take a maximal linearly independent family `s` of fixed elements. A fixed `y` outside `s` has
-  -- `b • y = ∑ w i • i` with `b ≠ 0`; applying `g` shows that `w / b` is fixed, and regularity
-  -- gives `w = b • a`, so `y = ∑ a i • i`.
-  obtain ⟨s, hs, h_max⟩ :=
-    exists_maximal_linearIndepOn Bmax fun y : fixedPeriods ρ Bmax F ↦ (y : Bmax ⊗[ℤ_[p]] T)
-  let x : s → Bmax ⊗[ℤ_[p]] T := fun i ↦ (i : fixedPeriods ρ Bmax F)
-  have hx (i : s) : x i ∈ fixedPeriods ρ Bmax F := (i : fixedPeriods ρ Bmax F).prop
-  have hx_indep : LinearIndependent Bmax x := hs
-  have h_span : ⊤ ≤ span Bmax (Set.range x) := by
-    rw [← h, span_le]
-    intro y hy
-    by_cases y_mem : ⟨y, hy⟩ ∈ s
-    · exact subset_span ⟨⟨⟨y, hy⟩, y_mem⟩, rfl⟩
-    obtain ⟨b, hb, hby_mem⟩ := h_max ⟨y, hy⟩ y_mem
-    obtain ⟨w, hw⟩ : ∃ w : s →₀ Bmax, linearCombination Bmax x w = b • y := by
-      rwa [Set.image_eq_range, ← range_linearCombination] at hby_mem
-    -- Apply `g` to `b • y = ∑ w i • i` and compare coefficients.
-    have h_coef : ∀ᶠ g : Γ in F, b • toGp g • w = (toGp g • b) • w := by
-      filter_upwards [hy, eventually_tensorAction_eq hx w] with g y_fix hg
-      -- Both sides have the same image under the injective map `linearCombination Bmax x`.
-      apply hx_indep
-      simp [hw, y_fix, smul_comm b, ← hg, tensorAction_smul]
-    obtain ⟨a, rfl, -⟩ := fontaine_regularity hF w hb h_coef
-    have h_comb : linearCombination Bmax x a = y := by simpa [hb] using hw
-    rw [SetLike.mem_coe, ← range_linearCombination]
-    exact ⟨a, h_comb⟩
-  exact ⟨s, Basis.mk hx_indep h_span, by simpa using hx⟩
+  obtain ⟨s, v, hv⟩ := TauCeti.exists_basis_forall_eventually_apply_eq
+    (F := F) (σ := tensorActionSemilinear ρ) (fun b c hc hbc ↦ by
+      obtain ⟨a, ha, -⟩ := fontaine_regularity hF (Finsupp.single () b) hc <|
+        hbc.mono fun g hg ↦ by ext; simpa [mul_comm] using hg
+      exact ⟨a (), by simpa using DFunLike.congr_fun ha ()⟩) h
+  let f : s → fixedPeriods ρ Bmax F := fun i ↦ ⟨v i, hv i⟩
+  have hf : Injective f := fun _ _ h ↦ v.injective (congrArg Subtype.val h)
+  exact ⟨Set.range f, v.reindex (Equiv.ofInjective f hf),
+    fun i ↦ by rw [Basis.reindex_apply]; exact hv _⟩
 
 /-- Let `F` be a filter on `Γ` with `nearOne Γ ≤ F`, where `nearOne Γ` is the pull-back along `toGp`
 of the neighbourhoods of `1` in Gal(Q̄_p/Q_p). Let finitely many representations `τ i` on `S i` be
@@ -361,14 +350,9 @@ include h hs in
   -- Coordinates of a fixed period in the fixed basis are themselves fixed near `1`.
   -- The Weil-pair condition makes the combined Frobenius and Galois action fix these
   -- scalars, which is why the otherwise semilinear action agrees with the linear extension.
-  have h_coef (i : I) : (ofAdd m, toGp s) • v.repr y i = v.repr y i := by
-    refine hs.smul_eq_of_fixed_nearOne ?_
-    filter_upwards [hy, eventually_tensorAction_eq hv (v.repr y)] with g y_fix hg
-    have h_repr :
-        v.repr (tensorAction Bmax (toGp g) (ρ g) (linearCombination Bmax v (v.repr y))) i =
-          v.repr (linearCombination Bmax v (toGp g • v.repr y)) i :=
-      DFunLike.congr_fun (congrArg v.repr hg) i
-    simpa [y_fix] using h_repr.symm
+  have h_coef (i : I) : (ofAdd m, toGp s) • v.repr y i = v.repr y i :=
+    hs.smul_eq_of_fixed_nearOne <| (v.eventually_forall_apply_repr_eq (F := nearOne Γ)
+      (σ := tensorActionSemilinear ρ) hv hy).mono fun _ hg ↦ hg i
   calc β y = tensorAction Bmax (ofAdd m, toGp s) (ρ s) (linearCombination Bmax v (v.repr y)) := by
         simp [β, linearCombination, Finsupp.sum, h_coef, v.constr_apply, tensorAction_smul]
     _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by rw [v.linearCombination_repr]
