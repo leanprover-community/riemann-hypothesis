@@ -8,6 +8,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.DoubleCoset.Mass
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import Lib.Adelic.Hecke.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
 
@@ -203,7 +204,7 @@ lemma HasFiniteType.of_le [H : HasFiniteType Γ K] [IsTopologicalGroup G] (h_le 
   · -- The open subgroup `K'` has finite index in the compact group `K`, and every class for `K'`
     -- comes from a class for `K` and a coset of `K'` in `K`.
     have h_index : Finite (K ⧸ K'.subgroupOf K) :=
-      Nat.finite_of_card_ne_zero (H.isCompact.relIndex_ne_zero h_open)
+      Nat.finite_of_card_ne_zero (relIndex_ne_zero_of_isOpen_of_isCompact h_open H.isCompact)
     exact .of_surjective _ (surjective_doubleCoset_mk_mul Γ K K')
   · have h_aut : classAut Γ K' g ≤ classAut Γ K g := inf_le_inf_left Γ (comap_mono h_le)
     exact .of_injective _ (Subgroup.inclusion_injective h_aut)
@@ -279,7 +280,8 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
     (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹
   have : L₀.IsFiniteRelIndex K := by
     rw [← hL]
-    exact ⟨H.isCompact.relIndex_ne_zero (J.isOpen.preimage (continuous_conj a))⟩
+    exact ⟨relIndex_ne_zero_of_isOpen_of_isCompact (J.isOpen.preimage (continuous_conj a))
+      H.isCompact⟩
   have : Finite (MulAction.orbitRel.Quotient L₀ (G ⧸ Γ)) := Finite.of_equiv _ fineEquiv
   have weight_mk (U : Subgroup G) (g : G) :
       weight (orbitEquiv U (mk Γ U g)) = (Nat.card (classAut Γ U g) : ℚ)⁻¹ := by
@@ -338,7 +340,8 @@ lemma classIntegral_eq_classSum_mul [H : HasFiniteType Γ K] [J : HasFiniteType 
   rw [classSum_one_of_le hK', Rat.smul_def, Rat.cast_natCast] at h_mass
   have h_index : K'.relIndex K = L.relIndex K := by
     exact_mod_cast mul_right_cancel₀ (classSum_one_pos (Γ := Γ) (K := K)).ne' h_mass
-  have h_ne : (L.relIndex S : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (HS.isCompact.relIndex_ne_zero hL_open)
+  have h_ne : (L.relIndex S : ℚ) ≠ 0 := Nat.cast_ne_zero.2
+    (relIndex_ne_zero_of_isOpen_of_isCompact hL_open HS.isCompact)
   calc classIntegral Γ K f = (S.relIndex K : ℚ)⁻¹ • classSum Γ S f := by
         rw [classIntegral, hS, inf_relIndex_right]
     _ = (K'.relIndex K : ℚ)⁻¹ • classSum Γ K' fun g : G ↦ f (g * a) := by

@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import Lib.Weil.DualPair.TwoEdges
 public import Lib.Weil.MixedModel.AdaptedSplitting
 public import New.UpperBound.Objects.Rows
@@ -531,7 +532,8 @@ omit [WeilData E] in
 lemma relIndex_map_stdLattice_ne_zero (g : Gf E n) :
     (stdLattice E n).relIndex
       ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 :=
-  (isCompact_stdLattice.image (continuous_const_smul g)).relIndex_ne_zero_add isOpen_stdLattice
+  AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact isOpen_stdLattice
+    (isCompact_stdLattice.image (continuous_const_smul g))
 
 /-- Let `D` be a splitting of `V` over `V₀`, with embedding `i = D.iFin` and isotropic frame
 `k = D.isotropicBasisFin`. Let `L' = zeroTermLattice D` be the lattice of the `w` with

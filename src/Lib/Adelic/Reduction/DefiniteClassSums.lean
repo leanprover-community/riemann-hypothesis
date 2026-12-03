@@ -3,6 +3,7 @@ module
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperConstSMul
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -406,7 +407,8 @@ theorem classIntegral_eq_integral {V : Space E n 1} {y : Gf E n → W}
     forall_mem_range.2 fun γ g ↦ hy_left _ ⟨γ, rfl⟩ g.2
   rw [integral_quotMeasure_eq_classIntegral h_left (f := y) (fun g ↦ by simp) K hy_open
     (isLocallyConstant_of_eventually_mul <| hy_open.mem_nhds (one_mem _)).continuous.snd',
-    mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 (isCompact_stdLevel.relIndex_ne_zero hK.isOpen))]
+    mul_inv_cancel_left₀ (Nat.cast_ne_zero.2
+      (relIndex_ne_zero_of_isOpen_of_isCompact hK.isOpen isCompact_stdLevel))]
 
 end Space
 

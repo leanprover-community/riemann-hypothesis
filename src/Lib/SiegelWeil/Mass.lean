@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.Adelic.Adeles.StrongApproximation
@@ -297,7 +298,7 @@ noncomputable def conductorIdeal {E : Type*} [Field E] [NumberField E] (b : 𝔸
 /-- The conductor ideal of a finite adele `b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is
 trivial, has finite index. -/
 lemma cardQuot_conductorIdeal_ne_zero (b : 𝔸f E) : (conductorIdeal b).cardQuot ≠ 0 :=
-  isCompact_Ô.relIndex_ne_zero_add (isOpen_characterKernel b)
+  relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_characterKernel b) isCompact_Ô
 
 /-- Let `b` be a self-adjoint finite adele, `Γ` a finite adele and
 `F w = ψ_f(b (w* w - Γ) / 2)`. Unless every entry of `d` lies in `characterKernel b`, the
