@@ -16,7 +16,6 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Divisibility.Prod
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
@@ -27,6 +26,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -708,22 +708,7 @@ lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n 
     (h₀ : ∀ (F : AbFunctor C) (f : N ⟶ F), P (F := F) (n := 0) (mk₀ f))
     (h : ∀ (S : ShortComplex (AbFunctor C)) (hS : ShortExact S) (n : ℕ) (y : H N S.X₃ n),
       P y → P (y.comp hS.extClass rfl)) :
-    P x := by
-  -- Dimension shifting: induction on the degree `n`, for all coefficients `F` at once.
-  induction n generalizing F with
-  | zero =>
-    obtain ⟨f, rfl⟩ := (mk₀_bijective N F).surjective x
-    exact h₀ F f
-  | succ n ih =>
-    -- Embed `F` in an injective object `I`; `x` dies in `Ext^{n+1}(N,I)`, so it is the image of a
-    -- class on the cokernel `I/F` under the connecting map.
-    let S : ShortComplex (AbFunctor C) :=
-      ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
-    have hS : ShortExact S := ⟨exact_cokernel (Injective.ι F)⟩
-    obtain ⟨y, rfl⟩ : ∃ y : H N S.X₃ n, y.comp hS.extClass rfl = x :=
-      x.covariant_sequence_exact₁ N hS (eq_zero_of_injective _) rfl
-    exact h S hS n y (ih y)
-
+    P x := induction_of_enoughInjectives h₀ h x
 
 lemma mapExactFunctor_mapExactFunctor :
     (x.mapExactFunctor Φ).mapExactFunctor Θ = x.mapExactFunctor (Φ ⋙ Θ) :=
