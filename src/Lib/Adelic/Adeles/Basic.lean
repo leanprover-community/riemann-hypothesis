@@ -849,6 +849,9 @@ lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) :=
 
 lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
+/-- The integral adele `idem S` is an idempotent of the finite adeles. -/
+lemma isIdempotentElem_idem : IsIdempotentElem (idem S) := idem_mul_self S
+
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
 
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite

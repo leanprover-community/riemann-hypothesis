@@ -49,11 +49,12 @@ section
 open Matrix
 
 private lemma map_evalAt_cutGL_val {E' n : Type _} [Field E'] [CMType E'] [Fintype n]
-    [DecidableEq n] (S : Set (FinPlace E')) (M : GL n (𝔸f E')) (u : FinPlace E')
+    [DecidableEq n] (S : Set (FinPlace E')) (X : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (u ∈ S)] :
-    (cutGL (idem_mul_self S) M).val.map (evalAt u) =
-      if u ∈ S then M.val.map (evalAt u) else 1 := by
-  simpa [apply_ite] using congrArg Units.val (map_evalAt_cutGL u S M)
+    (idem S • X + (1 - idem S) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
+      if u ∈ S then X.map (evalAt u) else 1 := by
+  ext i j
+  by_cases hu : u ∈ S <;> by_cases hij : i = j <;> simp [Matrix.one_apply, hu, hij]
 
 private lemma map_evalAt_idem_smul {E' n : Type _} [Field E'] [CMType E']
     (S : Set (FinPlace E')) (M : Matrix n n (𝔸f E')) (u : FinPlace E')
@@ -70,13 +71,13 @@ private lemma map_evalAt_one_add_idem_sub {E' n : Type _} [Field E'] [CMType E']
   by_cases hu : u ∈ S <;> by_cases hij : i = j <;> simp [Matrix.one_apply, hu, hij]
 
 private lemma map_evalAt_cutGL_conjTranspose {E' n : Type _} [Field E'] [CMType E'] [Fintype n]
-    [DecidableEq n] (S : Set (FinPlace E')) (M : GL n (𝔸f E')) (u : FinPlace E')
+    [DecidableEq n] (S : Set (FinPlace E')) (X : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (star u ∈ S)] :
-    (cutGL (idem_mul_self S) M).valᴴ.map (evalAt u) =
-      if star u ∈ S then M.valᴴ.map (evalAt u) else 1 := by
+    (star (idem S) • X + (1 - star (idem S)) • (1 : Matrix n n (𝔸f E'))).map (evalAt u) =
+      if star u ∈ S then X.map (evalAt u) else 1 := by
   ext i j
   by_cases hu : star u ∈ S <;> by_cases hij : i = j <;>
-    simp [cutGL, Matrix.one_apply, star_idem, hu, hij]
+    simp [Matrix.one_apply, star_idem, hu, hij]
 
 end
 
@@ -126,7 +127,7 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
       simp [huB, h_coeff]
   · rintro g rfl
     have h_norm : (twistedNorm (Polynomial.map (adeleMap σ)) p z).aeval g.val.val =
-        cutGL (idem_mul_self (FinPlace.below E ⁻¹' T)) g.val := by
+        (isIdempotentElem_idem (FinPlace.below E ⁻¹' T)).cutGL g.val := by
       refine matrix_ext_evalAt fun u ↦ ?_
       by_cases hu : u.below E ∈ T
       · -- the norm is `X` modulo the characteristic polynomial; use Cayley–Hamilton

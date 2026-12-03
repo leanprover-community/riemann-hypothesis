@@ -7,6 +7,7 @@ import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
 public import TauCeti.RingTheory.Valuation.Pair
@@ -124,7 +125,8 @@ end GeneralizedInverse
 /-!
 ## Valuation pairs and cutting along idempotents
 
-Cutting along an idempotent `e` of `A` replaces a matrix `g` by `e g + (1 - e)`.
+Cutting along an idempotent `e` of `A` replaces a matrix `g` by `e g + (1 - e)`; on `GL n A` this
+is Tau Ceti's `IsIdempotentElem.cutGL`.
 -/
 
 namespace New
@@ -152,20 +154,18 @@ lemma isValuationPair_valuationSubring {F : Type*} [Field F] (O : ValuationSubri
 lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) :=
   fun hR ↦ isValuationPair_iff.mpr (isValuationPair_iff.mp hR).top_subring
 
-/-- For an idempotent e of the commutative ring A, the endomorphism g ↦ e·g + (1−e)·1 of GL_n(A). -/
-def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
-  Units.map
-    { toFun g := e • g + (1 - e) • 1
-      map_one' := by simp
-      map_mul' := by simp [he.eq, mul_add, add_mul, smul_smul, mul_sub, sub_mul] }
-
 /-- For a self-adjoint idempotent e of A, the endomorphism g ↦ e·g + (1−e)·1 of the unitary group of
 the identity form, the g in GL_n(A) with gᴴg = 1. -/
 def U.cutAt (he : IsIdempotentElem e) [StarRing A] (hs : star e = e) :
     U (1 : Matrix n n A) →* U (1 : Matrix n n A) :=
-  ((cutGL he).comp (U 1).subtype).codRestrict (U 1) <| by
+  (he.cutGL.comp (U 1).subtype).codRestrict (U 1) <| by
     simp_all [Matrix.mem_unitaryGroupOf_iff, Matrix.star_eq_conjTranspose,
-      cutGL, he.eq, mul_add, add_mul, smul_smul, mul_sub]
+      he.eq, mul_add, add_mul, smul_smul, mul_sub]
+
+/-- The matrix of `U.cutAt he hs g` is `e • g + (1 - e) • 1`. -/
+lemma U.cutAt_val (he : IsIdempotentElem e) [StarRing A] (hs : star e = e)
+    (g : U (1 : Matrix n n A)) : (U.cutAt he hs g).val.val = e • g.val.val + (1 - e) • 1 :=
+  he.val_cutGL g.val
 
 end New
 
