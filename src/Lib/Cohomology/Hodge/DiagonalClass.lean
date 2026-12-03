@@ -55,11 +55,11 @@ variable {k : Type} [Field k] {X : CommAlg k ⥤ Type 1} {d : ℕ}
 subfunctor of `X`. Pull-back along the point of `c`, seen as a point of `W`, is a bijection on Hodge
 cohomology relative to `U`: classes on `W` relative to `U` are determined by, and may be prescribed
 through, their pull-back to `c.point`. `pointMap` sends `χ : c.coordRing ⟶ B` to the image of
-`c.point`; `IsCohomEquiv hodgeCoeff` (on functors whiskered by `HodgeTest.sqZeroExt`) means
+`c.point`; `IsExtEquivFor hodgeCoeff` (on functors whiskered by `HodgeTest.sqZeroExt`) means
 bijective in every degree. -/
 lemma EtaleChart.isCohomEquiv_relFreeAb_map_pointMap (c : EtaleChart d X) (U : Subfunctor X)
     {W : Subfunctor X} (hc : c.locus = W) :
-    IsCohomEquiv hodgeCoeff (HodgeTest.sqZeroExt.whiskerLeft (relFreeAb.map (U := U.preimage W.ι)
+    IsExtEquivFor hodgeCoeff (HodgeTest.sqZeroExt.whiskerLeft (relFreeAb.map (U := U.preimage W.ι)
       (pointMap (A := c.coordRing) ⟨c.point, hc.le c.coordRing c.point_mem_locus⟩) le_rfl)) := by
   refine hodge_excision (c.comap W.ι ⟨c.point, hc.le c.coordRing c.point_mem_locus⟩
     rfl).isOpenSubfunctor ?_
@@ -86,8 +86,8 @@ lemma EtaleChart.subsingleton_hodgeH_offDiagonal (c : EtaleChart (d + d) (X ⊗ 
       (c.coordinate ∘ Fin.castAdd d - c.coordinate ∘ Fin.natAdd d))) hodgeCoeff m) :=
     hodge_vanishing_along_diagonal c.etale hm
   -- `h_vanish` enters as the instance that makes the target of this injection subsingleton
-  exact (h_univ.comp_iff.mpr (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) rfl)
-    m).injective.subsingleton
+  exact (isExtEquivFor_iff.1 ((h_univ.comp_iff_right _).mpr
+    (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) rfl)) m).injective.subsingleton
 
 /-- On the subfunctor `O` of `X × X`, the class `δ` is the symbol of the differences of the
 coordinates of the chart `a`: every point of `O` is a pair of points `φ`, `ψ` of the chart, the
@@ -237,10 +237,11 @@ private lemma exists_glued_hodgeH_of_isLocalSymbol [IsSeparatedFunctor X] {r : �
     obtain ⟨h_cut_i, _, h_eq_i⟩ := (h_local hχ).restrict (P := diag) inf_le_left hc_mem
     obtain ⟨h_cut_j, _, h_eq_j⟩ := (h_local hχ').restrict (P := diag) inf_le_right hc_mem
     -- a class on the overlap is determined by its value at `c.point`
-    exact (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) hc d).injective <|
-      h_eq_i.trans <|
-        (congrArg ((1 : k) • ·) (c.symbolClass_eq_of_cutsOutLocus h_cut_i h_cut_j)).trans
-          h_eq_j.symm
+    exact (isExtEquivFor_iff.1
+      (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) hc) d).injective <|
+        h_eq_i.trans <|
+          (congrArg ((1 : k) • ·) (c.symbolClass_eq_of_cutsOutLocus h_cut_i h_cut_j)).trans
+            h_eq_j.symm
 
 /-- Let `X` be separated (`IsSeparatedFunctor`; here it makes `offDiagonal X` open), and let `V i`
 be finitely many étale charts of `X ⊗ X` with `d + d` coordinates, such that every diagonal point
@@ -267,8 +268,9 @@ lemma exists_isLocalSymbol_of_charts_near_diagonal [IsSeparatedFunctor X] {r : �
         (fun C (p : (V i).locus.toFunctor.obj C) ↦ p.val.fst = p.val.snd)
         ((V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d) 1 := by
     -- by excision, a class on `V i` may be prescribed through its pull-back to the point
-    obtain ⟨ξ, hξ⟩ := ((V i).isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) rfl d).surjective
-      ((1 : k) • symbolClass.map (relFreeAb.map _ (h_cut i).preimage_fieldLocus_not.le))
+    obtain ⟨ξ, hξ⟩ := (isExtEquivFor_iff.1
+      ((V i).isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) rfl) d).surjective
+        ((1 : k) • symbolClass.map (relFreeAb.map _ (h_cut i).preimage_fieldLocus_not.le))
     exact ⟨ξ, h_cut i, le_rfl, hξ⟩
   choose ξ hξ using h_class
   obtain ⟨δ, hδ⟩ := exists_glued_hodgeH_of_isLocalSymbol V h_near ξ hξ
