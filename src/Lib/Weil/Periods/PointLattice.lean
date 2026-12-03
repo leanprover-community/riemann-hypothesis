@@ -389,7 +389,7 @@ lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
     have h := (isUnit_submatrix_equiv e e).2 (V.isUnit_J.map (algebraMap E (𝔸f E)).mapMatrix)
     exact (isUnit_fromBlocks_zero₂₁.1 (hJ.symm ▸ (show IsUnit J from h))).2
   let u : U J := U.reindex e.symm rfl (U.conj V.xFin V.gram_xFin g)
-  have hu : u.val.val = (V.ratCoordMatrixFin g).submatrix e e := rfl
+  have hu : u.val.val = (V.ratCoordMatrixFin g).submatrix e e := U.reindex_val _ _ _
   -- The fixed string vectors are exactly the second block of columns of the identity.
   have h_cols : u.val.val.toCols₂ = fromRows 0 1 := by
     rw [hu]
