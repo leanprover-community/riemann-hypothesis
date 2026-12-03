@@ -144,7 +144,7 @@ private lemma isCohomDense_relationLocus {g : Γ}
     ∀ (h_σ_alg : ∀ i : I,
         ofHom (algebraMap R A) ≫ ofHom (frobInvPow hg (e i)) = ofHom (algebraMap R A))
       (h_char : ∀ (B : CommRingCat), (specialFibre (A := A) W).toFunctor.obj B → (p : B) = 0),
-    IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
+    Subfunctor.IsDenseFor (locConstCoeff ⟨ZMod ℓ⟩)
       (relationLocus m fun i ↦ mapOnTests
         (frobEnd h_char (e i * f) ≫ (specialFibre (A := A) W).ι ≫
           (geomPoints R A).map (u i) ≫
@@ -284,7 +284,7 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
     rw [hF, ← comp, ← comp, ellAdicPull_frobEnd, one_apply_eq_self]
   · -- the sum vanishes on the locus where the points `F i x` cancel; it is enough that this locus
     -- is dense
-    have h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
+    have h_dense : Subfunctor.IsDenseFor (locConstCoeff ⟨ZMod ℓ⟩)
         (relationLocus m fun i ↦ mapOnTests (F i)) :=
       isCohomDense_relationLocus hR hg u e m h_cong h_σ_alg h_char
     refine h_dense.isCohomEquiv.bijective_ellAdicPull.injective ((comp ..).trans ?_)
