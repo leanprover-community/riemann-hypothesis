@@ -585,8 +585,8 @@ namespace New.OscillatorPair
 variable {R C I : Type} [Fintype R] [DecidableEq R] [Fintype C] [DecidableEq C] [Fintype I]
   [DecidableEq I] {η : I → ℤˣ} {ε : R → ℤˣ} {ε' : C → ℤˣ} {l : HCParam ε} {l' : HCParam ε'}
   {Φ : MvPolynomial I ℂ} {T : FockDualPair (R := R) (C := C) ε ε' I}
-  {π : USign ε →* Fock.fockSpace η →L[ℂ] Fock.fockSpace η}
-  {π' : USign ε' →* Fock.fockSpace η →L[ℂ] Fock.fockSpace η}
+  {π : USign ε →* Fock.FockSpace η →L[ℂ] Fock.FockSpace η}
+  {π' : USign ε' →* Fock.FockSpace η →L[ℂ] Fock.FockSpace η}
 
 open DiscreteSeries Fock Finset MeasureTheory Fintype GlModule Matrix.Norms.L2Operator
 
@@ -606,10 +606,10 @@ theorem swap (hp : OscillatorPair T π π') :
 
 /-- The operator `π(e_λ)` commutes with the action of the second group. -/
 theorem map_integratedRep_dsKernel (hp : OscillatorPair T π π') [Nonempty R]
-    (hΦ : IsJointHarmonic T l l' Φ) (g' : USign ε') (x : fockSpace η) :
+    (hΦ : IsJointHarmonic T l l' Φ) (g' : USign ε') (x : FockSpace η) :
     π' g' (integratedRep π l.dsKernel x) = integratedRep π l.dsKernel (π' g' x) := by
   -- `π(e_λ)` is an integral over the first group, and `π' g'` commutes with each `π g`.
-  have h_int (L : fockSpace η →L[ℂ] fockSpace η) (y : fockSpace η) :
+  have h_int (L : FockSpace η →L[ℂ] FockSpace η) (y : FockSpace η) :
       L (integratedRep π l.dsKernel y) = ∫ g : USign ε, l.dsKernel g • L (π g y) :=
     map_integratedRep hp.unitary_rep
       ((hΦ.hasLargeGap le_rfl).integrable_dsKernel_mul_norm_pow _ (Nat.le_succ _)) L y
@@ -653,7 +653,7 @@ theorem integratedRep_integratedRep_eq_self (hp : OscillatorPair T π π') [None
   -- by rigidity it suffices that `proj Φ` has the Casimir value `l'.casimirValue`. Compare the
   -- centred Casimir elements of the two groups.
   obtain ⟨-, highest', -, ⟨h_weight, -⟩, -⟩ := hΦ.isJointHighest
-  let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
+  let proj : MvPolynomial I ℂ →ₗ[ℂ] FockSpace η :=
     (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
   have h_casimir : proj (T.oscRows.casimirK 1 Φ) = (l.casimirValue : ℂ) • proj Φ :=
     integratedRep_dsKernel_casimir (hΦ.hasLargeGap le_rfl) hp.unitary_rep hp.derives
@@ -694,16 +694,16 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
 
 /-- Let `π`, `π'` be an oscillator pair for dual-pair data `T` on nonempty finite index sets `R`
 and `C` with variables `I` and signs `η : I → ℤˣ`, `ε : R → ℤˣ`, `ε' : C → ℤˣ`: commuting
-representations of `U(ε)` and `U(ε')` on `fockSpace η`, acting on the rows and columns. Let
+representations of `U(ε)` and `U(ε')` on `FockSpace η`, acting on the rows and columns. Let
 `Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`, and let
-`v : fockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
+`v : FockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
 of `v` by `α : Bumps ε'` evaluated at `1`, and `proj y` for
 `integratedRep π l.dsKernel (polyVector η y)`. If a polynomial `y : MvPolynomial I ℂ` and a bump
 function `β : Bumps ε'` satisfy `smear_v β = proj y` and
 `integratedRep π' (fun g ↦ β.val.val g⁻¹) v = smear_v β`, then for every `Y : Matrix C C ℂ`,
 `smear_v (bumpDeriv Y β) = proj (T.swap.oscRows Y y)`. -/
 private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair T π π')
-    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : fockSpace η)
+    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : FockSpace η)
     (Y : Matrix C C ℂ) (y : MvPolynomial I ℂ) (β : Bumps ε')
     (hβ : smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1 =
       integratedRep π l.dsKernel (polyVector η y))
@@ -751,12 +751,12 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
   -- The polynomials that `proj` sends into the range of `smearΦ` satisfy the conditions of Howe's
   -- argument `IsJointHarmonic.howe_argument`, so every polynomial is among them.
   have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
-  let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
+  let proj : MvPolynomial I ℂ →ₗ[ℂ] FockSpace η :=
     (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
   -- Integration by parts: `π(e_λ) = A ψ` for the generator `ψ = (-l).dsGenerator`, and
   -- `A f (Y v) = -A (Y f) v`. The generator is highest of weight `(-l).lowestKType` for `-l`.
   obtain ⟨A, hA, hA_parts⟩ :
-      ∃ A : (-l).DsModule →ₗ[ℂ] fockSpace η →L[ℂ] fockSpace η,
+      ∃ A : (-l).DsModule →ₗ[ℂ] FockSpace η →L[ℂ] FockSpace η,
         integratedRep π l.dsKernel = A (-l).dsGenerator ∧
         ∀ (Y : Matrix R R ℂ) (f : (-l).DsModule) (v : MvPolynomial I ℂ),
           A f (polyVector η (T.oscRows Y v)) = -A ((-l).dsAction Y f) (polyVector η v) :=
@@ -764,7 +764,7 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
   obtain ⟨hweight, hkill⟩ :
       (-l).IsKHighest (-l).dsAction (-l).lowestKType (-l).dsGenerator :=
     isKHighest_dsGenerator hΦ.hasGap_row.neg
-  let smearΦ : Bumps ε' →ₗ[ℂ] fockSpace η :=
+  let smearΦ : Bumps ε' →ₗ[ℂ] FockSpace η :=
     .proj 1 ∘ₗ smear (fun g : USign ε' ↦ π' g (proj Φ)) (hrep.continuous (proj Φ))
   have h_smear (α : Bumps ε') :
       integratedRep π' (fun g ↦ α.val.val g⁻¹) (proj Φ) = smearΦ α := by

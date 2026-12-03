@@ -91,7 +91,7 @@ variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decid
 `D.symm` is the splitting with the two isotropic frames exchanged. -/
 private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
     {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
-    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    {v : FockSpace (realSigns E (homSigns s t'))} {Λ : FockSpace (realSigns E (homSigns r t'))}
     (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
         ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
     (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
@@ -173,9 +173,9 @@ whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice a
 splitting with the two isotropic frames exchanged, is `v`. -/
 lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
     (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
-    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
+    {v : FockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
     (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
-    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
+    ∃ (κ : ℂ) (Λ : FockSpace (realSigns E (homSigns r t'))),
       IsSchwartzVector Λ ∧
       realSlice D.symm V' 0 Λ = v ∧
       ∀ x : InfinitePlace E × a × b → ℂ,
@@ -289,7 +289,7 @@ a splitting `e` of the coordinates compatible with the signs, is a Schwartz vect
 lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι₁]
     [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] {ε : ι → ℤˣ} {ε₁ : ι₁ → ℤˣ} {ε₂ : ι₂ → ℤˣ}
     {e : ι₁ ⊕ ι₂ ≃ ι}
-    (he : ε ∘ e = ε₁ ⊕ᵥ ε₂) {v : fockSpace ε₁} {w : fockSpace ε₂} (hv : IsSchwartzVector v)
+    (he : ε ∘ e = ε₁ ⊕ᵥ ε₂) {v : FockSpace ε₁} {w : FockSpace ε₂} (hv : IsSchwartzVector v)
     (hw : IsSchwartzVector w) : IsSchwartzVector (realBoxProd he v w) := by
   -- In product coordinates the tensor is the product of the two functions, and its moment
   -- weight is at most the product of their weights.
@@ -548,7 +548,7 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
     {z : Matrix (b ⊕ n) b ℂ → Matrix (b ⊕ n) b ℂ} (hz : ContDiff ℝ ∞ z)
     (j : ℕ) (M : InfinitePlace E → ℕ) (κ : ℂ) {v : PairFock E s t'} {v₁ : PairFock E s s}
     (hv : IsSchwartzVector v) (hv₁ : IsSchwartzVector v₁) :
-    ∃ Φ : fockSpace (realSigns E (homSigns r (t' ⊕ᵥ s))),
+    ∃ Φ : FockSpace (realSigns E (homSigns r (t' ⊕ᵥ s))),
       IsSchwartzVector Φ ∧
       ∀ x : Matrix (b ⊕ n) b (𝔸 E), realSlice D (V'.sum W₁) x Φ =
         exchangeSection σ k j M κ v v₁ (z ∘ atRealPlace x) (atRealPlace x) := by
@@ -980,7 +980,7 @@ theorem exists_rowColExchangeIdentity_sum (D : X.Splitting W₁ b) [IsBaseAdapte
     (V' : Space E b t') (e : b ⊕ b ⊕ n ≃ m) (hn : 2 ∣ Fintype.card n) (μ : InfinitePlace E → ℤ)
     {v : PairFock E s t'} {v₁ : PairFock E s s} (hv : IsSchwartzVector v)
     (hv₁ : IsSchwartzVector v₁) :
-    ∃ (Φ : fockSpace (realSigns E (homSigns r (t' ⊕ᵥ s)))) (Λ : PairFock E r t'),
+    ∃ (Φ : FockSpace (realSigns E (homSigns r (t' ⊕ᵥ s)))) (Λ : PairFock E r t'),
       realSlice D.symm V' 0 Λ = v ∧
       RowColExchangeIdentity X (V'.sum W₁) V' μ e Φ Λ fun 𝔠 : SplitTameChar E μ ↦
         equalRankThetaRatio W₁ 𝔠 v₁ := by
