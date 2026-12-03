@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import New.Congruences.LocalLoss.CrystallineCocycles
 import Lib.PadicHodge.Crystalline.HodgeTateForms
@@ -60,15 +61,11 @@ private lemma minpoly_monic_and_natDegree_le_of_pow_eq_one {r : ℕ} {y : PadicA
     (h_root : ∃ a ∈ Set.Icc 1 r, y ^ (ℓ ^ a - 1) = 1) :
     (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r := by
   obtain ⟨a, ⟨ha_pos, ha_le⟩, hya⟩ := h_root
-  obtain ⟨x, rfl⟩ : ∃ x : flatFq (a.toPNat ha_pos),
-      wittToQpBar (WittVector.teichmuller ℓ x) = y :=
-    exists_flatFq_teichmuller_eq (f := a.toPNat ha_pos) wittToQpBar.toRingHom y fun _ ↦ hya
-  rw [minpoly.algHom_eq _ wittToQpBar_injective]
-  refine ⟨minpoly.monic (.of_finite ℤ_[ℓ] _), ?_⟩
-  calc
-    _ ≤ Module.finrank ℤ_[ℓ] (WittFq (a.toPNat ha_pos)) := minpoly.natDegree_le _
-    _ ≤ a := KummerChart.JumpLattice.finrank_wittFq.le
-    _ ≤ r := ha_le
+  have h_integral :=
+    TauCeti.PadicAlgCl.isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one (by omega) hya
+  have h_degree :=
+    TauCeti.PadicAlgCl.natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one hya
+  exact ⟨minpoly.monic h_integral, (Nat.le_of_dvd ha_pos h_degree).trans ha_le⟩
 
 /-- Let M be a multiset of at most N elements of ℚ̄_ℓ, each a root of X^(ℓ^a − 1) − 1 for some
 1 ≤ a ≤ r, and K a property of polynomials over O that holds for all those vanishing on M. Then
