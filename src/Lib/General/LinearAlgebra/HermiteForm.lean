@@ -132,15 +132,15 @@ private lemma exists_reduced_hermite (hR : IsValuationPair R) (ι : k ↪ n)
   classical
   induction s using Finset.induction_on_max_value wt with
   | empty => exact ⟨1, one_mem _, by simp⟩
-  | insert a s ha hmax ih =>
+  | insert a s _ _ ih =>
     obtain ⟨U, hU, hs⟩ := ih
     -- in the new column `a`, clear the rows outside `ι (insert a s)`
-    obtain ⟨W, hW, hcol, hkeep⟩ := hR.exists_clear_col (U.val * y) a (i₀ := ι a)
+    obtain ⟨W, hW, hcol, _⟩ := hR.exists_clear_col (U.val * y) a (i₀ := ι a)
       (t := ((insert a s).map ι)ᶜ) (by simp)
     -- these rows and `ι a` vanish in the columns of `s`, so these columns do not change
     have s_cols : ∀ j ∈ s, ∀ r : n, (W.1 * (U.1 * y)) r j = (U.1 * y) r j := by
       grind [mem_compl]
-    refine ⟨W * U, mul_mem hW hU, fun j hj r hr ↦ ?_⟩
+    refine ⟨W * U, mul_mem hW hU, fun j hj r _ ↦ ?_⟩
     rw [Units.val_mul, Matrix.mul_assoc]
     obtain rfl | hjs := mem_insert.1 hj
     · -- as `wt j` is maximal, `r` is not in `ι (insert j s)`
@@ -168,7 +168,7 @@ lemma hermite (ι : k ↪ n) (y : Matrix n k A)
       U⁻¹.val.submatrix ι id * y = D := by
   obtain ⟨U, hU, hzero⟩ := exists_reduced_hermite hR ι y wt univ
   refine ⟨U⁻¹, inv_mem hU, (U.val * y).submatrix ι id,
-    fun i j hij ↦ hzero j (mem_univ j) (ι i) (by simpa), ?_, rfl⟩
+    fun i j _ ↦ hzero j (mem_univ j) (ι i) (by simpa), ?_, rfl⟩
   -- only the rows at `ι` of `U * y` contribute to the product `y = U⁻¹ * (U * y)`
   have hrows (i : n) (hi : i ∉ Set.range ι) (j : k) : (U.val * y) i j = 0 :=
     hzero j (mem_univ j) i (by tauto)

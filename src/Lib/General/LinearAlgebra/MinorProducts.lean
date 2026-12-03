@@ -151,9 +151,9 @@ theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
   -- are those of `w` at level `t - c` above.
   by_cases! hp : ∀ i, ¬p i
   · simp [hp, principalMinor_of_forall_not]
-  obtain ⟨m, hm, h_min⟩ : ∃ m ∈ ({i | p i} : Finset n), ∀ i ∈ ({i | p i} : Finset n), w m ≤ w i :=
+  obtain ⟨m, _, _⟩ : ∃ m ∈ ({i | p i} : Finset n), ∀ i ∈ ({i | p i} : Finset n), w m ≤ w i :=
     exists_min_image {i | p i} w (hp.imp (by simp))
-  obtain ⟨B, hB⟩ : ∃ B : ℤ, ∀ i, |w i| ≤ B := Finite.exists_le (|w ·|)
+  obtain ⟨B, _⟩ : ∃ B : ℤ, ∀ i, |w i| ≤ B := Finite.exists_le (|w ·|)
   set w' : n → ℤ := fun i ↦ w i + if p i then c else 0
   have h_middle :
       ∏ t ∈ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) = principalMinor x p ^ c := by
