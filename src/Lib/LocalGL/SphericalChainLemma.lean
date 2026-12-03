@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 public import Lib.GaloisRep.Main.Defs
 public import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
@@ -209,26 +210,9 @@ lemma New.Patching.aeval_cofactor_eq_zero {U : End ℂ ρ} {y : ρ} {P : ℂ[X]}
       ∀ {c : ℂ} (F : ℂ[X]), (X - C c) * F = P → P.IsRoot (q * c) → c ≠ 0 → aeval U F y = 0)
     (hd : d ≠ 0) (k : ℕ) (R : ℂ[X]) (hroot : P.IsRoot (q ^ k / d))
     (hP : P = (∏ i ∈ range k, (C d * X - C (q ^ i))) * R) :
-    aeval U R y = 0 := by
-  induction k generalizing R with
-  | zero => simpa [hP] using aeval_P
-  | succ k ih =>
-    simp only [prod_range_succ, mul_assoc, pow_succ', mul_div_assoc] at hP hroot
-    -- `U` scales `R (U) y` by `q ^ k / d`, and the shorter product `Q` at `U` kills it.
-    have h_root_k : P.IsRoot (q ^ k / d) := by simp [hP, field]
-    have eigen_R : U (aeval U R y) = (d⁻¹ * q ^ k) • aeval U R y := by
-      -- `-map_pow` is needed: without it the normal forms of `ih` and of the goal differ.
-      simpa [sub_eq_zero, ← eq_inv_smul_iff₀ hd, smul_smul, -map_pow] using ih _ h_root_k hP
-    set Q : ℂ[X] := ∏ i ∈ range k, (C d * X - C (q ^ i))
-    have cancel : (X - C (q ^ k / d)) * (d • Q * R) = P :=
-      Polynomial.funext fun a ↦ by simp [hP, field]
-    have killed : aeval U Q (aeval U R y) = 0 := by
-      simpa [hd] using two_roots _ cancel hroot (by simp [(one_pos.trans hq).ne', hd])
-    -- `Q` does not vanish at that scalar, as `1 < q`.
-    have eval_ne : Q.eval (d⁻¹ * q ^ k) ≠ 0 := by
-      simp +contextual [Q, eval_prod, prod_eq_zero_iff, hd, sub_eq_zero,
-        (pow_lt_pow_right₀ hq _).ne']
-    rwa [End.aeval_apply_of_mem_apply_eq_smul eigen_R, smul_eq_zero_iff_right eval_ne] at killed
+    aeval U R y = 0 :=
+  End.aeval_apply_eq_zero_of_eq_prod_mul (pow_right_strictMono₀ hq).injective aeval_P two_roots hd k
+    R hroot hP
 
 omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- If `R (U)` kills every `T j` and the adjoint `U'` of `U` keeps the span of `T 0, …, T n`, then
