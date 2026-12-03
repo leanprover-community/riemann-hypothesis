@@ -4,6 +4,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Star.RootQuotient
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -290,16 +291,15 @@ instance : IsStarNormal γ.val.val where
 and `z`. -/
 lemma U.isRootQuotient_conj (hc : γ * c = c * γ') (ha : IsRootQuotient γ' z a) :
     IsRootQuotient γ z ↑(c * a * c⁻¹) := by
-  have h_semiconj : SemiconjBy c.val.val γ'.val.val γ.val.val :=
-    congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) hc.symm
-  have h_conj : c.val.val * aeval γ'.val.val z * c.val⁻¹.val = aeval γ.val.val z :=
-    c.val.mul_inv_eq_iff_eq_mul.mpr (aeval_semiconj h_semiconj z)
-  have ha_conj : c.val.val * (a.val.val * (aeval γ'.val.val z)ᴴ) * c.val⁻¹.val =
-      c.val.val * aeval γ'.val.val z * c.val⁻¹.val :=
-    congrArg (fun M : Matrix n n R ↦ c.val.val * M * c.val⁻¹.val) ha
-  -- As `c` is unitary, `cᴴ = c⁻¹` and the inner factors `c⁻¹ * c` cancel.
-  simpa [← h_conj, ← inv_val_eq_conjTranspose, IsRootQuotient, mul_assoc,
-    conjTranspose_nonsing_inv] using ha_conj
+  let c' : unitary (Matrix n n R) :=
+    ⟨c.val.val, mem_unitaryGroup_iff'.2 (by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 c.prop)⟩
+  have h_conj : γ.val.val * c' = c' * γ'.val.val :=
+    congrArg (fun g : U (1 : Matrix n n R) ↦ g.val.val) hc
+  have h_root : Polynomial.IsRootQuotient z γ'.val.val a.val.val :=
+    Polynomial.isRootQuotient_iff.mpr ha
+  simpa [c', IsRootQuotient, star_eq_conjTranspose, ← inv_val_eq_conjTranspose] using
+    Polynomial.isRootQuotient_iff.mp (h_root.conj h_conj)
 
 /-- Let `f` be a ring homomorphism commuting with the involutions. If `a * z(γ)ᴴ = z(γ)`, then
 applying `f` to `γ`, to `a` and to the coefficients of `z` preserves this relation. -/
@@ -331,12 +331,8 @@ lemma U.existsUnique_isRootQuotient (h_unit : IsUnit (aeval γ.val.val z)) :
 values of polynomials at `γ` commute with their adjoints. -/
 lemma IsRootQuotient.mul (hx : IsRootQuotient γ z x) (hy : IsRootQuotient γ w y) :
     IsRootQuotient γ (z * w) (x * y) := by
-  have h_comm :
-      (aeval γ.val.val z)ᴴ * aeval γ.val.val w = aeval γ.val.val w * (aeval γ.val.val z)ᴴ :=
-    (commute_conjTranspose_aeval γ.val.val).eq
-  change x * y * (aeval γ.val.val (z * w))ᴴ = aeval γ.val.val (z * w)
-  rw [map_mul, conjTranspose_mul, mul_assoc, ← mul_assoc y, hy, ← mul_assoc, mul_assoc x,
-    ← h_comm, ← mul_assoc, hx]
+  exact Polynomial.isRootQuotient_iff.mp (Polynomial.IsRootQuotient.mul (x := γ.val.val)
+    (Polynomial.isRootQuotient_iff.mpr hx) (Polynomial.isRootQuotient_iff.mpr hy))
 
 /-! ### Matching pairs and norms -/
 
@@ -489,7 +485,7 @@ lemma IsRootQuotient.twistedNorm_eq_mul
         rw [← h_grp]
         exact h_root
   obtain ⟨h_unit_p, h_root_p⟩ := h_quotient_root p
-  exact eq_mul_of_mul_inv_eq ((existsUnique_isRootQuotient h_unit_p).unique h_root_p h_norm)
+  exact eq_mul_of_mul_inv_eq ((U.existsUnique_isRootQuotient h_unit_p).unique h_root_p h_norm)
 
 end New
 
