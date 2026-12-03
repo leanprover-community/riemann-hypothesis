@@ -322,7 +322,7 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     contrapose! ha
     exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
       (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
-  obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
+  obtain ⟨x, _⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
   obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
       modulusResidue (D.twistModulus ϑ 1) hw (Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b) =
         (x - 1) / modulusResidue (D.twistModulus ϑ 1) hw a :=

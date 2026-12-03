@@ -155,7 +155,7 @@ them, then `p` is ramified: its tame part is nontrivial exactly at the chosen pl
 lemma IsMainPair.isRamified {p : D.CriticalPair} {j : ℕ}
     (hp : p.IsMainPair j) :
     p.IsRamified := by
-  obtain ⟨hj_pos, hj_le⟩ : 1 ≤ j ∧ j ≤ D.m := hp.j_mem
+  obtain ⟨_, _⟩ : 1 ≤ j ∧ j ≤ D.m := hp.j_mem
   rw [IsRamified, hp.tamePart_eq]
   exact D.chiMLocal_zpow_ne_one_iff_isChosen j (by omega) (by omega)
 

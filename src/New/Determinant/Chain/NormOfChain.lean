@@ -369,7 +369,7 @@ lemma exists_chainDeterminant_eq_pow_mul_prod_liftDeterminant :
           ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j := by
   -- Compare the determinant of the chain Gram operator with those of the single lifts.
   -- Both contain the same Rallis determinants and modulus factor c_Q.
-  obtain ⟨C, e, c, hC, hc, h_chain_gram⟩ := D.exists_adjoint_chain_comp_eq_smul_rallisProduct
+  obtain ⟨C, e, c, _, hc, h_chain_gram⟩ := D.exists_adjoint_chain_comp_eq_smul_rallisProduct
   choose A hA h_single_gram using fun i : Fin D.m ↦ D.exists_normDet_goodLift_sq_eq ⟨i + 1, by simp⟩
   have h_normalizers_ne : ∏ i, A i ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ hA i
   refine ⟨C * ‖∏ i, A i‖⁻¹, e, by positivity, fun ϑ ↦ ?_⟩
