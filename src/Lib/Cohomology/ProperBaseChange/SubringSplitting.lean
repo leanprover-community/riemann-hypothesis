@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Subring.Basic
+import TauCeti.Topology.LocallyConstant.Fiber
 public import Lib.Cohomology.ProperBaseChange.LineCharts
 
 /-!
@@ -242,27 +243,6 @@ lemma mem_range_algebraMap_prod_of_inf_eq {S S₁ S₂ T : Subring K} [Fact (S �
   have hx : (x : K) ∈ S := h_inf.le ⟨x.prop, by simp [h_val]⟩
   exact ⟨⟨x, hx⟩, Prod.ext rfl (Subtype.ext h_val)⟩
 
-/-- Let the images of `f₁ : X₁ → X` and `f₂ : X₂ → X` cover `X`. Locally constant functions `x` on
-`X₁` and `y` on `X₂` are pull-backs of one locally constant function on `X` if, for each value
-`c`, their fibres over `c` are the preimages of one open subset of `X`. -/
-lemma exists_locallyConstant_of_fibers {X X₁ X₂ Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace X₁] [TopologicalSpace X₂] {f₁ : X₁ → X} {f₂ : X₂ → X}
-    (h_cover : ∀ p : X, p ∈ Set.range f₁ ∨ p ∈ Set.range f₂)
-    (x : LocallyConstant X₁ Z) (y : LocallyConstant X₂ Z)
-    (h_fiber : ∀ c : Z, ∃ W : Set X, IsOpen W ∧ x ⁻¹' {c} = f₁ ⁻¹' W ∧ y ⁻¹' {c} = f₂ ⁻¹' W) :
-    ∃ f : LocallyConstant X Z, (∀ p : X₁, f (f₁ p) = x p) ∧ ∀ p : X₂, f (f₂ p) = y p := by
-  choose W hW_open hWx hWy using h_fiber
-  -- Each point of `X` lies in exactly one of the sets `W c`.
-  have exists_value (p : X) : ∃ c : Z, ∀ k : Z, c = k ↔ p ∈ W k := by
-    obtain ⟨p₁, rfl⟩ | ⟨p₂, rfl⟩ := h_cover p
-    exacts [⟨x p₁, fun k ↦ Set.ext_iff.mp (hWx k) p₁⟩, ⟨y p₂, fun k ↦ Set.ext_iff.mp (hWy k) p₂⟩]
-  choose f hf using exists_value
-  have h_fiber_eq (c : Z) : f ⁻¹' {c} = W c := Set.ext fun p ↦ hf p c
-  have h_lc : IsLocallyConstant f :=
-    IsLocallyConstant.iff_isOpen_fiber.mpr fun c ↦ by simpa only [h_fiber_eq] using hW_open c
-  exact ⟨⟨f, h_lc⟩, fun p ↦ (hf (f₁ p) (x p)).mpr ((hWx (x p)).subset rfl),
-    fun p ↦ (hf (f₂ p) (y p)).mpr ((hWy (y p)).subset rfl)⟩
-
 /-- Let `F` be a functor from a preorder to abelian groups, and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. The
 property that the sequence `0 → F a → F b₁ × F b₂ → F c → 0` is exact, where the first map is the
 pair of the maps induced by `F` and the second is their difference. -/
@@ -403,10 +383,11 @@ lemma absIntegrallyClosedSubrings.IsSplitting.exists_map_eq_and_map_eq
       (quotientFunctor J γ ⋙ locConstSpec ⟨ZMod ℓ⟩).map h_split.lt_left.le.hom f = x ∧
       (quotientFunctor J γ ⋙ locConstSpec ⟨ZMod ℓ⟩).map h_split.lt_right.le.hom f = y := by
   -- The fibres of `x` and `y` over `c` are clopens with the same preimage in `Spec (B₃ / J B₃)`.
-  obtain ⟨f, hf₁, hf₂⟩ := exists_locallyConstant_of_fibers (h_split.mem_range_comap_or J) x y
-    fun c ↦ h_clopen _ _ (x.isLocallyConstant.isClopen_fiber c)
-      (y.isLocallyConstant.isClopen_fiber c)
-      (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
+  obtain ⟨f, hf₁, hf₂⟩ :=
+    LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers (h_split.mem_range_comap_or J) x y
+      fun c ↦ h_clopen _ _ (x.isLocallyConstant.isClopen_fiber c)
+        (y.isLocallyConstant.isClopen_fiber c)
+        (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
   exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
 
 /-- For a splitting `B` into `B₁` and `B₂` generating `B₃` (`IsSplitting`) in
