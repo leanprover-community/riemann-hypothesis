@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -521,43 +522,20 @@ of the residue field. -/
 lemma card_echelonRows_mem_residueKer (hg : g ∈ partialCosets r (j + 1)) :
     #{u ∈ echelonRows r | u ∈ residueKer (transposeGL g).val} =
       if g ∈ partialCosets (r + 1) (j + 1) then 0 else w.q ^ j := by
-  have hg_basic : g ∈ basicDoubleCoset (Fin N) w (j + 1) := hg.left
-  have h_low : ∀ u ∈ residueKer (transposeGL g).val, ∀ i : Fin N, i.val < r → u i = 0 :=
-    (mem_partialCosets_iff_residueKer hg_basic).mp hg
-  rw [mem_partialCosets_iff_residueKer hg_basic]
-  set L : Submodule (ResField w) (Fin N → ResField w) := residueKer (transposeGL g).val
-  split_ifs with hL
-  · rw [Finset.card_eq_zero, filter_eq_empty_iff]
-    intro u hu huL
-    simpa [hL u huL r (Nat.lt_succ_self r)] using ((mem_echelonRows r).mp hu).left
-  -- The coordinate `r` is a nonzero linear form on `L`, which has dimension `j + 1`.
-  let p : Dual (ResField w) L := L.dualRestrict (.proj r)
-  have hp_ne : p ≠ 0 := by
-    refine fun hp ↦ hL fun u hu i hi ↦ ?_
-    obtain hi | hi := Nat.lt_succ_iff_lt_or_eq.mp hi
-    · exact h_low u hu i hi
-    · rw [Fin.ext hi]
-      exact LinearMap.congr_fun hp ⟨u, hu⟩
-  have h_dim_L : finrank (ResField w) L = j + 1 :=
-    finrank_residueKer (transposeGL_mem_basicDoubleCoset.mpr hg_basic)
-  have h_dim : finrank (ResField w) p.ker = j :=
-    Nat.succ_injective ((p.finrank_ker_add_one_of_ne_zero hp_ne).trans h_dim_L)
-  -- The vectors counted form the fibre of `p` over `1`, a translate of the kernel.
-  have h_mem (u : L) : u.val ∈ echelonRows r ↔ u.val r = 1 :=
-    (mem_echelonRows r).trans (and_iff_left (h_low u u.prop))
-  have h_fibre : Nat.card (p.toAddMonoidHom ⁻¹' {1}) = w.q ^ j := by
-    rw [Nat.card_congr (p.toAddMonoidHom.fiberEquivKerOfSurjective (p.surjective hp_ne) 1)]
-    exact (natCard_eq_pow_finrank (K := ResField w) (V := p.ker)).trans
-      (by rw [card_ResField, h_dim])
-  let h_equiv :
-      {u : Fin N → ResField w // u ∈ {u ∈ echelonRows (w := w) r | u ∈ L}} ≃
-        (p.toAddMonoidHom ⁻¹' {1}) :=
-    { toFun u := ⟨⟨u.val, (mem_filter.mp u.prop).2⟩,
-        ((mem_echelonRows r).mp (mem_filter.mp u.prop).1).1⟩
-      invFun u := ⟨u.val.val, mem_filter.mpr ⟨(h_mem u.val).mpr u.prop, u.val.prop⟩⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, Nat.card_congr h_equiv, h_fibre]
+  let : Fintype (ResField w) := .ofFinite (ResField w)
+  have h_eq : echelonRows (w := w) r = TauCeti.echelonRows (ResField w) r :=
+    Finset.ext fun _ ↦ (mem_echelonRows r).trans (TauCeti.mem_echelonRows (ResField w) r).symm
+  have h_low : ∀ u ∈ residueKer (transposeGL g).val, ∀ i < r, u i = 0 :=
+    (mem_partialCosets_iff_residueKer hg.left).mp hg
+  have h_dim : finrank (ResField w) (residueKer (transposeGL g).val) = j + 1 :=
+    finrank_residueKer (transposeGL_mem_basicDoubleCoset.mpr hg.left)
+  have h_iff : g ∈ partialCosets (r + 1) (j + 1) ↔
+      ∀ u ∈ residueKer (transposeGL g).val, u r = 0 := by
+    rw [mem_partialCosets_iff_residueKer hg.left]
+    exact ⟨fun h u hu ↦ h u hu r (Nat.lt_succ_self r), fun h u hu i hi ↦
+      (Nat.lt_succ_iff_lt_or_eq.mp hi).elim (h_low u hu i) (fun heq ↦ Fin.ext heq ▸ h u hu)⟩
+  simpa [h_eq, h_iff, h_dim, ← Nat.card_eq_fintype_card, card_ResField] using
+    Fin.card_echelonRows_mem_submodule r (residueKer (transposeGL g).val) h_low
 
 /-- If `x` is fixed by `GL_N(𝒪)` (`hx`), then `partialHecke ρ m j x` is fixed by the parahoric
 subgroup whose blocks are given by the level function `i ↦ i + 1 - m` (truncated subtraction). -/
