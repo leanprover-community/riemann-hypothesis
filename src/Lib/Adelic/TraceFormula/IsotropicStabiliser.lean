@@ -228,7 +228,7 @@ lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.d
   -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
   -- polynomial of `γ`, hence equals it, and then `γ` is singular.
   have h_kills : aeval γ r.charpoly * X = 0 := by
-    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
+    rw [Matrix.aeval_mul_eq_mul_aeval h_keeps, aeval_self_charpoly, mul_zero]
   have h_dvd : γ.charpoly ∣ r.charpoly := by
     by_contra h_not_dvd
     have h_unit : IsUnit (aeval γ r.charpoly) :=
