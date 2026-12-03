@@ -8,7 +8,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.PadicHodge.Crystalline.Basic
 import Lib.General.NumberTheory.CoefficientRings
-import Lib.PadicHodge.TateSen
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
 
 /-!
 # Semilinear forms of given weight: independence, finiteness, and jumps read off a basis
@@ -79,6 +79,18 @@ lemma exists_algHom_lift [Algebra.IsAlgebraic ℤ_[p] R] :
   exact ⟨e.symm.toAlgHom.comp (γ.codRestrict _ h_range),
     fun r ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨γ r, h_range r⟩)).symm⟩
 
+private lemma range_toGp_mem_nhds (Γ : Type*) [Group Γ] [OverGp Γ p] :
+    Set.range (toGp (Γ := Γ)) ∈ nhds 1 :=
+  (OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds ⟨1, map_one _⟩
+
+private lemma hodgeTateMaps_eq (u : ℤ) :
+    hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps toGp ρ (toRingHom γ) u := by
+  ext f
+  simp only [hodgeTateMaps, PadicComplex.mem_hodgeTateMaps, Submodule.mem_mk,
+    AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_ofPred_eq, PadicComplex.twist_def,
+    nearOne, ← Algebra.smul_def]
+  rfl
+
 /-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
 γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
 lies in `New.Period.hodgeTateMaps` for u. -/
@@ -87,84 +99,40 @@ lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s 
     (h_gen : ∀ i : ι,
       ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
     f ∈ hodgeTateMaps ρ γ u := by
-  change ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x
-  intro x
   obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
-  induction eq_top_iff'.mp hs x using span_induction with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    exact h_gen i
-  | zero => simp
-  | add y z _ _ hy hz => filter_upwards [hy, hz] with g hgy hgz using by simp [hgy, hgz]
-  | smul r y _ hy =>
-    -- the scalar `γ r = δ r` is algebraic, so it is fixed by `toGp g` for `g` near 1
-    filter_upwards [hy, eventually_nearOne_apply_eq Γ (δ r)] with g hgy h_fix
-    simp [hgy, hδ, h_fix]
-
-variable [F : Module.Finite R T]
+  rw [hodgeTateMaps_eq]
+  refine PadicComplex.mem_hodgeTateMaps_of_span hs (fun r ↦ ?_) ?_
+  · filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
+    simpa [hδ, ← PadicComplex.coe_eq] using congrArg ((↑) : PadicAlgCl p → ℂ_[p]) hg
+  · rintro _ ⟨i, rfl⟩
+    exact (h_gen i).mono fun g hg ↦ by
+      rw [PadicComplex.twist_def, ← Algebra.smul_def]
+      exact hg
 
 /-- If `T` is finite over `R`, the `γ`-semilinear maps `T → ℂ_[p]` form a finite-dimensional
 `ℂ_[p]`-space. -/
-instance : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) := by
+instance [F : Module.Finite R T] : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) := by
   -- a semilinear map is determined by its values on finitely many generators of `T`
   obtain ⟨n, x, hx⟩ := F.exists_fin
   exact .of_injective (pi fun i ↦ id.flip (x i)) fun f g hfg ↦ ext_on_range hx (congrFun hfg)
-
-/-- For a prime `p`, let `T` be a finite `R`-module with a representation `ρ` of `Γ`, let
-`toGp : Γ → Gp p` have open image (`OverGp Γ p`), and let `γ : R → ℂ_[p]` be a `ℤ_[p]`-algebra
-map. Let `f` be a finite `ℂ_[p]`-linearly independent family of `γ`-semilinear maps `T → ℂ_[p]`
-indexed by `κ`, with each `f i` of weight `k i` (`hodgeTateMaps ρ γ (k i)`). If a linear
-combination `∑ i, c i • f i` has weight `u`, then for every `i`,
-`χ(g) ^ (k i - u) • g • c i = c i` for `g` near `1` in `Gp p`, where `χ` is the cyclotomic
-character. -/
-private lemma eventually_cyclotomicGp_zpow_smul_eq_of_sum_mem_hodgeTateMaps {κ : Type*} [Fintype κ]
-    {k : κ → ℤ} {f : κ → T →ₛₗ[toRingHom γ] ℂ_[p]} (h_indep : LinearIndependent ℂ_[p] f)
-    (hf : ∀ i : κ, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ} {c : κ → ℂ_[p]}
-    (h_sum : ∑ i : κ, c i • f i ∈ hodgeTateMaps ρ γ u) :
-    ∀ i : κ, ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ (-u + k i)).val • g • c i = c i := by
-  obtain ⟨n, x, hx⟩ := F.exists_fin
-  -- It suffices to prove this at `toGp g` for `g` near 1 in `Γ`.
-  suffices h_near : ∀ᶠ g : Γ in nearOne Γ,
-      ∀ i : κ, (χ g ^ (-u + k i)).val • toGp g • c i = c i from
-    eventually_all.mp (nhds_one_le_map_nearOne Γ (mem_map.mpr h_near))
-  filter_upwards [eventually_all.mpr fun l ↦ h_sum (x l),
-    eventually_all.mpr fun l ↦ eventually_all.mpr fun i ↦ hf i (x l)] with g hgφ hgf
-  refine Fintype.linearIndependent_iffₛ.mp h_indep _ c
-    ((cancel_right (ρ.apply_bijective g).surjective).mp (ext_on_range hx fun l ↦ ?_))
-  simpa [hgf, smul_sum, smul_smul, zpow_add] using (hgφ l).symm
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives) and T be finite over R. Here
 `hodgeTateMaps ρ γ k` is the Q̄_p-space of γ-semilinear maps f : T → ℂ_p with f(ρ g x) = χ(g)^(−k) •
 toGp(g) • f(x) for g near 1, where χ is the cyclotomic character. If f_i lies in
 `New.Period.hodgeTateMaps` for k_i, and φ in `New.Period.hodgeTateMaps` for u lies in the ℂ_p-span
 of the f_i, then φ lies in the ℚ̄_p-span of the f_i with k_i = u. -/
-lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
+lemma hodgeTateMaps.mem_span_same_weight [Module.Finite R T]
+    {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hf : ∀ i : ι, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ} {φ : T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hφ : φ ∈ hodgeTateMaps ρ γ u) (hφ_span : φ ∈ span ℂ_[p] (Set.range f)) :
     φ ∈ span (PadicAlgCl p) (f '' {i : ι | k i = u}) := by
-  -- Write `φ = ∑ c i • f (a i)` with the `f (a i)` linearly independent. Comparing the actions on
-  -- both sides gives `χ(g) ^ (k (a i) - u) • g • c i = c i` near `1`; so `c i` is algebraic if
-  -- `k (a i) = u` (Ax–Sen–Tate), and zero otherwise (Tate's vanishing theorem).
-  obtain ⟨κ, a, -, h_span, h_indep⟩ := exists_linearIndependent' ℂ_[p] f
-  have := h_indep.finite
-  let := Fintype.ofFinite κ
-  obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun ℂ_[p]).mp (h_span.ge hφ_span)
-  have h_coeff : ∀ i : κ,
-      ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ (-u + k (a i))).val • g • c i = c i :=
-    eventually_cyclotomicGp_zpow_smul_eq_of_sum_mem_hodgeTateMaps h_indep (fun i ↦ hf (a i)) hφ
-  refine sum_mem fun i _ ↦ ?_
-  by_cases hu : u = k (a i)
-  · -- weight `u`: `c i` is fixed near `1`, hence algebraic (Ax–Sen–Tate)
-    obtain ⟨y, hy⟩ := exists_algebraic_of_fixed_near_one (by simpa [hu] using h_coeff i)
-    rw [hy, PadicComplex.coe_eq, _root_.algebraMap_smul]
-    exact smul_mem _ _ (subset_span ⟨a i, hu.symm, rfl⟩)
-  · -- another weight: `c i` is fixed after a nonzero twist, hence zero (Tate)
-    simp [tate_eq_zero_of_cyclotomicGp_twist (neg_add_eq_zero.not.mpr hu)
-      (by simpa using h_coeff i)]
+  simp_rw [hodgeTateMaps_eq] at hf hφ
+  exact PadicComplex.mem_span_image_of_mem_hodgeTateMaps (range_toGp_mem_nhds Γ) hf hφ hφ_span
 
 /-- If a family of Hodge–Tate forms spans every form of weight `u` over `ℂ_[p]`, then its
 members of weight `u` span the weight space over `PadicAlgCl p`. -/
-lemma hodgeTateMaps.eq_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
+lemma hodgeTateMaps.eq_span_same_weight [Module.Finite R T]
+    {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hf : ∀ i, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ}
     (hs : ∀ φ ∈ hodgeTateMaps ρ γ u, φ ∈ span ℂ_[p] (Set.range f)) :
     hodgeTateMaps ρ γ u = span (PadicAlgCl p) (f '' {i | k i = u}) := by
@@ -174,29 +142,22 @@ lemma hodgeTateMaps.eq_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ
 
 /-- If `toGp` has open image (as the instance `OverGp Γ p` gives) and T is finite over R, the
 ℚ̄_p-space `New.Period.hodgeTateMaps` for γ and u is finite-dimensional, for every integer u. -/
-instance finite_hodgeTateMaps (u : ℤ) : Module.Finite (PadicAlgCl p) (hodgeTateMaps ρ γ u) := by
-  -- Finitely many `f i` in the space have the same span over `ℂ_[p]` as the space itself; by
-  -- the same-weight span formula they span it over `PadicAlgCl p`.
-  obtain ⟨f, hf, h_span, -⟩ := exists_fun_fin_finrank_span_eq ℂ_[p]
-    (hodgeTateMaps ρ γ u : Set (T →ₛₗ[toRingHom γ] ℂ_[p]))
-  rw [hodgeTateMaps.eq_span_same_weight (k := fun _ ↦ u) hf
-    (fun φ hφ ↦ h_span.ge (subset_span hφ))]
-  exact .of_fg (fg_span (toFinite _))
+instance finite_hodgeTateMaps [Module.Finite R T] (u : ℤ) :
+    Module.Finite (PadicAlgCl p) (hodgeTateMaps ρ γ u) := by
+  rw [hodgeTateMaps_eq]
+  exact PadicComplex.finite_hodgeTateMaps (range_toGp_mem_nhds Γ) u
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives) and T be finite over R. If
 a ℂ_p-basis b of the γ-semilinear maps has each `b i` in `New.Period.hodgeTateMaps` for `u i`, then
 the `u i` are the jumps (`New.Period.HasJumps`). -/
-lemma hasJumps_of_basis [Fintype ι] {u : ι → ℤ} {b : Basis ι ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p])}
+lemma hasJumps_of_basis [F : Module.Finite R T] [Fintype ι] {u : ι → ℤ}
+    {b : Basis ι ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p])}
     (hb_mem : ∀ i : ι, b i ∈ hodgeTateMaps ρ γ (u i)) :
-    HasJumps ρ γ (univ.val.map u) := by
-  intro v
-  -- The space of weight `v` is spanned over `PadicAlgCl p` by the basis vectors with `u i = v`.
-  have h_span : hodgeTateMaps ρ γ v = span (PadicAlgCl p) (b '' {i : ι | u i = v}) :=
-    hodgeTateMaps.eq_span_same_weight hb_mem fun φ _ ↦ b.mem_span φ
-  -- These vectors are independent, so the dimension is their number.
-  have h_indep : LinearIndependent (PadicAlgCl p) fun i : {i : ι | u i = v} ↦ b i :=
-    (b.linearIndependent.restrict_scalars' _).comp _ Subtype.val_injective
-  rw [jump, h_span, image_eq_range, finrank_span_eq_card h_indep, Multiset.count_map]
-  simp [eq_comm, Fintype.card_subtype, card_def]
+    HasJumps ρ γ (univ.val.map u) := fun v ↦ by
+  have _ := F
+  simp_rw [hodgeTateMaps_eq] at hb_mem
+  rw [jump, hodgeTateMaps_eq, ← PadicComplex.hodgeTateJump_def]
+  exact (PadicComplex.hasHodgeTateJumps_iff ..).mp
+    (PadicComplex.hasHodgeTateJumps_of_basis (range_toGp_mem_nhds Γ) b hb_mem) v
 
 end New.Period
