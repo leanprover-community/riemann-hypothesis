@@ -469,12 +469,12 @@ lemma realMultiplier_mul_integral_eq_one {ε : ι → ℤˣ} (g h : USign ε) :
     ofReal 2⁻¹ • (Jᴴ * J + fromBlocks 1 (1 + signMatrix ε) (1 - signMatrix ε) 1)
   -- `A + Aᴴ = Jᴴ J + (1 1; 1 1)` is positive definite: `Jᴴ J` is positive definite as `J` is
   -- invertible, and `(1 1; 1 1)` is positive semidefinite.
-  have hA_pos : A.IsAccretive := by
+  have hA_pos : A.IsStrictlyAccretive := by
     have hA_add : A + Aᴴ = Jᴴ * J + (1 : Matrix ι ι ℂ).submatrix (id ⊕ᵥ id) (id ⊕ᵥ id) := by
       simp [A, J, ← ext_iff, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_smul,
         Matrix.one_apply]
       grind
-    rw [IsAccretive, hA_add]
+    rw [isStrictlyAccretive_iff_posDef, hA_add]
     exact (PosDef.conjTranspose_mul_self J
       (by simp [J, mulVec_injective_iff_isUnit])).add_posSemidef (PosSemidef.one.submatrix _)
   -- A factorisation of `A` into three block matrices, from the unitarity of `h` and `k`.

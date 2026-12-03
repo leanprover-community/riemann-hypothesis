@@ -1,13 +1,12 @@
 module
 
-import TauCeti.Analysis.Matrix.Accretive
+public import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Algebra.Field
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.PiTensorProduct
@@ -21,8 +20,9 @@ import Lib.Base
 # Matrix norm estimates and the complex Gaussian integral
 
 This file proves estimates for real or complex matrices and computes the complex Gaussian integral
-on `ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
-`exp (-x* A (x - a))` against normalised Lebesgue measure is `(det A)⁻¹`.
+on `ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For strictly accretive `A` (`A + Aᴴ` positive
+definite), the integral of `exp (-x* A (x - a))` against normalised Lebesgue measure is
+`(det A)⁻¹`.
 The accretive matrix results and change of variables follow from Tau Ceti. Its Gaussian
 integral against Lebesgue measure gives the normalised formula by rescaling.
 
@@ -30,13 +30,10 @@ integral against Lebesgue measure gives the normalised formula by rescaling.
 
 * `New.l2_opNorm_le_of_apply`: for an `m × n` matrix the operator norm is at most `|m| |n|` times
   a bound for the entries.
-* `Matrix.IsAccretive`: the matrices `A` with `A + Aᴴ` positive definite. Positive definite matrices
-  are accretive (`Matrix.PosDef.isAccretive`), and accretive matrices have nonzero determinant
-  (`Matrix.IsAccretive.det_ne_zero`).
 * `New.Fock.normalizedVolume`: Lebesgue measure divided by `π ^ card ι`, so that `exp (-|x|²)` has
   integral `1`.
-* `New.Fock.integral_gauss`: if `A` is accretive, the integral of `exp (-x* A (x - a))` is
-  `(det A)⁻¹`.
+* `New.Fock.integral_gauss`: if `A` is strictly accretive (`Matrix.IsStrictlyAccretive`), the
+  integral of `exp (-x* A (x - a))` is `(det A)⁻¹`.
 
 ## Relation to the literature
 
@@ -67,23 +64,13 @@ lemma l2_opNorm_le_of_apply {M : ℝ} (h_apply : ∀ (i : m) (j : n), ‖A i j�
 
 end New
 
-/-! ## Accretive matrices, normalised measure on `ι → ℂ` and the complex Gaussian integral -/
+/-! ## Normalised measure on `ι → ℂ` and the complex Gaussian integral -/
 
 section GaussianIntegral
 
-open MeasureTheory Matrix Complex Finset ComplexOrder MatrixOrder PiLp CStarAlgebra NNReal WithLp
+open MeasureTheory Matrix Complex Finset PiLp NNReal WithLp
 
 variable {ι : Type _} [Fintype ι] (x : ι → ℂ) {A : Matrix ι ι ℂ}
-
-/-- A complex square matrix `A` is (strictly) accretive if `A + Aᴴ` is positive definite. -/
-def Matrix.IsAccretive (A : Matrix ι ι ℂ) : Prop := (A + Aᴴ).PosDef
-
-omit [Fintype ι] in
-lemma Matrix.PosDef.isAccretive (hA : A.PosDef) : A.IsAccretive := hA.add hA.conjTranspose
-
-lemma Matrix.IsAccretive.det_ne_zero [DecidableEq ι]
-    (hA : A.IsAccretive) : A.det ≠ 0 :=
-  Matrix.IsStrictlyAccretive.det_ne_zero (Matrix.isStrictlyAccretive_iff_posDef.mpr hA)
 
 namespace New.Fock
 
@@ -105,14 +92,13 @@ lemma norm_sq_le_re_star_dotProduct_self : ‖x‖ ^ 2 ≤ (star x ⬝ᵥ x).re 
   gcongr
   exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 (PiLp.norm_apply_le (toLp 2 x))
 
-/-- The complex Gaussian integral: if `A` is accretive (that is, `A + Aᴴ` is positive definite),
-then `exp (-x* A (x - a))` has integral `(det A)⁻¹` for `normalizedVolume ι`, Lebesgue measure on
-`ι → ℂ` divided by `π ^ card ι`. -/
-lemma integral_gauss [DecidableEq ι] (hA : A.IsAccretive) (a : ι → ℂ) :
+/-- The complex Gaussian integral: if `A` is strictly accretive (that is, `A + Aᴴ` is positive
+definite), then `exp (-x* A (x - a))` has integral `(det A)⁻¹` for `normalizedVolume ι`, Lebesgue
+measure on `ι → ℂ` divided by `π ^ card ι`. -/
+lemma integral_gauss [DecidableEq ι] (hA : A.IsStrictlyAccretive) (a : ι → ℂ) :
     ∫ x : ι → ℂ, exp (-(star x ⬝ᵥ A *ᵥ (x - a))) ∂normalizedVolume ι = A.det⁻¹ := by
-  have hA' := Matrix.isStrictlyAccretive_iff_posDef.mpr hA
   simp [normalizedVolume, NNReal.smul_def,
-    TauCeti.integral_cexp_neg_star_dotProduct_mulVec hA' a, field]
+    TauCeti.integral_cexp_neg_star_dotProduct_mulVec hA a, field]
 
 end New.Fock
 

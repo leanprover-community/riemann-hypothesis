@@ -238,8 +238,8 @@ lemma conj_flenstedJensen_one (z : Matrix n n ℂ) :
 `ε i = ε j`. If `X` and `(1 - u) * X` are accretive, then `l.flenstedJensen 1` at
 `((1 - u) * X)ᴴ` is the conjugate of its value at `X`. -/
 lemma flenstedJensen_shift_eq_conj (hl : l.HasGap h) {u : Matrix n n ℂ}
-    (hu : ∀ i j, ¬(l i < l j ∧ ε i = ε j) → u i j = 0) (hX : X.IsAccretive)
-    (huX : ((1 - u) * X).IsAccretive) :
+    (hu : ∀ i j, ¬(l i < l j ∧ ε i = ε j) → u i j = 0) (hX : X.IsStrictlyAccretive)
+    (huX : ((1 - u) * X).IsStrictlyAccretive) :
     l.flenstedJensen 1 ((1 - u) * X)ᴴ = conj (l.flenstedJensen 1 X) := by
   have h_det : (1 - u).det ≠ 0 ∧ X.det ≠ 0 := by simpa [det_mul] using huX.det_ne_zero
   have hu_mem : 1 - u ∈ blockDiagAlg ε := mem_blockDiagAlg.2 fun i j hij ↦ by
@@ -320,21 +320,21 @@ private lemma dsCoeff_eq_flenstedJensen_shift (hl : l.HasGap h) (g : USign ε)
   set X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
   let u : Matrix n n ℂ := lowerMask ε (-l) X
   let v : Matrix n n ℂ := lowerMask ε l X
-  have hg_acc : (g : Matrix n n ℂ).IsAccretive :=
-    isAccretive_of_norm_sub_one_lt (hg.trans (by norm_num))
-  have hug_acc : ((1 - u) * (g : Matrix n n ℂ)).IsAccretive := by
+  have hg_acc : (g : Matrix n n ℂ).IsStrictlyAccretive :=
+    isStrictlyAccretive_of_norm_sub_one_lt (hg.trans (by norm_num))
+  have hug_acc : ((1 - u) * (g : Matrix n n ℂ)).IsStrictlyAccretive := by
     have h_near : ‖(1 - u) * (g : Matrix n n ℂ) * (1 - 0) - 1‖ ≤ 4 * ‖X‖ :=
       norm_one_sub_mul_mul_one_sub_sub_one_le hg.le norm_entryMask_le (by simp)
-    exact isAccretive_of_norm_sub_one_lt (by simpa using h_near.trans_lt (by linarith))
-  have hy_acc : ((1 - u) * (g : Matrix n n ℂ) * (1 - v)).IsAccretive :=
-    isAccretive_of_norm_sub_one_lt
+    exact isStrictlyAccretive_of_norm_sub_one_lt (by simpa using h_near.trans_lt (by linarith))
+  have hy_acc : ((1 - u) * (g : Matrix n n ℂ) * (1 - v)).IsStrictlyAccretive :=
+    isStrictlyAccretive_of_norm_sub_one_lt
       ((norm_one_sub_mul_mul_one_sub_sub_one_le hg.le norm_entryMask_le
         norm_entryMask_le).trans_lt (by linarith))
   have h_left := flenstedJensen_shift_eq_conj hl (u := u) (by simp [u]; grind) hg_acc hug_acc
   have h_right := flenstedJensen_shift_eq_conj hl (u := vᴴ)
     (X := ((1 - u) * (g : Matrix n n ℂ))ᴴ) (by simp [v]; grind)
-    (by simpa [IsAccretive, add_comm] using hug_acc)
-    (by simpa [IsAccretive, add_comm] using hy_acc)
+    (by simpa [isStrictlyAccretive_iff_posDef, add_comm] using hug_acc)
+    (by simpa [isStrictlyAccretive_iff_posDef, add_comm] using hy_acc)
   rw [dsCoeff_eq_flenstedJensen hl (one_mem _) (by simpa using hg_acc)]
   simpa [u, v] using (h_right.trans (congrArg _ h_left)).symm
 
