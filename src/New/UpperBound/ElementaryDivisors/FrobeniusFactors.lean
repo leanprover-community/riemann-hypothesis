@@ -51,8 +51,8 @@ Notions from other files:
   of a monomial at the letter `i` is the sum of these weights over its variables.
 * `New.exponentOf`: a family `β` of exponent vectors, one for each letter, as one exponent vector on
   the variables `(b, s)`.
-* `New.levi W (New.twoBlock k r)`: the block diagonal matrices in `GL_k(W)` with blocks of sizes `r`
-  and `k - r`.
+* `New.levi W (TauCeti.GeneralLinear.twoBlockLabel r)`: the block diagonal matrices in `GL_k(W)`
+  with blocks of sizes `r` and `k - r`.
 
 ## Notation
 
@@ -66,6 +66,7 @@ noncomputable section
 namespace New.FrobeniusCycle
 
 open MvPolynomial Matrix Finsupp SetLike IsRealFiltration Ideal.Quotient Fintype Function List Nat
+open TauCeti.GeneralLinear (twoBlockLabel twoBlockLabel_eq_iff twoBlockLabel_lt_iff)
 
 variable {N k : ℕ} {W O R : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
   [CommRing R] (T : FrobeniusCycle N W O)
@@ -182,10 +183,11 @@ lemma parityCofactor_map (χ : R →+* O) (M : Matrix (Fin k) (Fin k) R) :
 
 /-- If `h` is block diagonal with blocks cut at `r`, then `T.letterMatrix s h⁻¹` mixes row `b` only
 with the rows `x` for which `(x, s)` has the same depth `T.deepIndicator r` as `(b, s)`. -/
-lemma letterMatrix_inv_apply_eq_zero (h_levi : h ∈ levi W (twoBlock k r)) {b x : Fin k}
+lemma letterMatrix_inv_apply_eq_zero (h_levi : h ∈ levi W (twoBlockLabel r)) {b x : Fin k}
     (h_depth : T.deepIndicator r (b, s) ≠ T.deepIndicator r (x, s)) :
     T.letterMatrix s h⁻¹ b x = 0 := by
-  have h_ne : twoBlock k r b ≠ twoBlock k r x := by grind [deepIndicator, twoBlock]
+  have h_ne : twoBlockLabel r b ≠ twoBlockLabel r x := by
+    grind [deepIndicator, twoBlockLabel_lt_iff, twoBlockLabel_eq_iff]
   rw [letterMatrix_apply]
   split_ifs
   · rw [map_apply, show h⁻¹.val b x = 0 from inv_mem h_levi b x h_ne, map_zero]
@@ -205,7 +207,8 @@ its transposed adjugate for odd `s`, where `m = ℓ + T.deepIndicator r (b, s)` 
 and `ℓ + 1` on the other. Apply a ring map `χ` to all entries. If `S` is this matrix and `S'` the
 one formed from the factors `ι(h) (ψ s d) ι(h)⁻¹` (`T.letterConj`), then `S = H⁻¹ S' H`, where
 `H = T.letterMatrix s h` is `ι(h)` for even `s` and its inverse transpose for odd `s`. -/
-lemma substitutionLetterMatrix_map (χ : R →+* O) (h_levi : h ∈ levi W (twoBlock k r)) (s : ZMod N) :
+lemma substitutionLetterMatrix_map (χ : R →+* O) (h_levi : h ∈ levi W (twoBlockLabel r))
+    (s : ZMod N) :
     (T.substitutionLetterMatrix r ℓ ψ s).map χ =
       T.letterMatrix s h⁻¹ *
         T.substitutionLetterMatrix r ℓ
@@ -237,7 +240,7 @@ lemma substitutionLetterMatrix_map (χ : R →+* O) (h_levi : h ∈ levi W (twoB
 /-- Apply a ring map `χ` to all entries, and let `h` be block diagonal with blocks cut at `r`.
 Conjugating each factor `ψ s d` by `h` through `T.embedding s` conjugates `T.substitutionOperator`
 by `T.letterRep n h`, the matrix of `h` on forms of degree `n` in each letter. -/
-lemma substitutionOperator_map_eq_conj (χ : R →+* O) (h_levi : h ∈ levi W (twoBlock k r)) :
+lemma substitutionOperator_map_eq_conj (χ : R →+* O) (h_levi : h ∈ levi W (twoBlockLabel r)) :
     (T.substitutionOperator r ℓ n ψ).map χ =
       T.letterRep n h⁻¹ *
         T.substitutionOperator r ℓ n (fun (s : ZMod N) (d : ℕ) ↦ T.letterConj h s ((ψ s d).map χ)) *

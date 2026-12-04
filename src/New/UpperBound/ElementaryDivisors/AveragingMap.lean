@@ -75,6 +75,7 @@ noncomputable section
 namespace New
 
 open MvPolynomial Matrix IsLocalRing Function Module PiTensorProduct Finset Fintype Ideal Average
+open TauCeti.GeneralLinear (twoBlockLabel)
 
 /-! ### Tensor products of linear forms on polynomials -/
 
@@ -287,7 +288,7 @@ block diagonal with blocks of sizes `r` and `k - r`, and let `m j` be `l j` comp
 `ψ₁ = T.frobGenericMatrix` consists of the entrywise powers `P ^ d` of the `X_j`, so that
 `m(S(ψ₁)) = T.frobContraction n r ℓ m`, and `ψ_g = T.conjFrobGenericMatrix g` is the same family
 with the powers taken in the basis given by `g`. -/
-lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
+lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlockLabel r))
     {l m : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
     (hm : ∀ (j : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       m j ψ = l j (conjSubst (T.embedding j) g ψ)) :
@@ -360,7 +361,7 @@ variable {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then a form `m` applied to the entries of
 `T.contractOtherCopies r ℓ l j g h` gives the translate by `g` of `T.frobContraction n r ℓ l' *ᵥ h`,
 where `l'` is `l` with `l j` replaced by `m` composed with the conjugation. -/
-lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
+lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlockLabel r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
     (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O) (β : Exponents N k n) :
@@ -396,7 +397,7 @@ Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l 
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then `F_1(g⁻¹ X g)`, with the conjugation
 through `T.embedding j`, is the translate of `F_g(X)` by `g⁻¹`. -/
 lemma conjSubst_contractOtherCopies_one {g : GL (Fin k) W}
-    (hg : g ∈ levi W (twoBlock k r))
+    (hg : g ∈ levi W (twoBlockLabel r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
     (h : Exponents N k n → O) (γ : Exponents N k n) :
@@ -447,7 +448,7 @@ one exponent vector. -/
 lemma abs_weight_div_sub_defect_le [IsDomain O] [CharZero O] {a r : Fin k} {ℓ c : ℕ}
     (hp : ¬IsUnit (T.p : O)) (ha : a + 1 = r.val) (h_size : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ)
     (hℓ : ℓ ≤ N) {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    (hl : ∀ i : ZMod N, ∀ u ∈ levi W (twoBlock k r), ∀ ψ : MvPolynomial (Fin k × Fin k) O,
+    (hl : ∀ i : ZMod N, ∀ u ∈ levi W (twoBlockLabel r), ∀ ψ : MvPolynomial (Fin k × Fin k) O,
       l i (conjSubst (T.embedding i) u ψ) = l i ψ)
     {j : ZMod N} {g : GL (Fin k) W} {h : Exponents N k n → O} {β : Exponents N k n}
     {α : Fin k × Fin k →₀ ℕ}
@@ -472,7 +473,7 @@ lemma abs_weight_div_sub_defect_le [IsDomain O] [CharZero O] {a r : Fin k} {ℓ 
       (ν.curry i).weight (fun v : Fin k × Fin k ↦ rootVector a r v.1) =
         (ν.curry i).weight (fun v : Fin k × Fin k ↦ rootVector a r v.2) := by
     by_contra h_ne
-    exact h_ne_zero i (ne_of_mem_erase hi) (apply_monomial_eq_zero_of_weight_ne (twoBlock k r)
+    exact h_ne_zero i (ne_of_mem_erase hi) (apply_monomial_eq_zero_of_weight_ne (twoBlockLabel r)
       (T.embedding i) T.prime.pos hp (rootVector a r) (hl i) h_ne)
   have h_weight : T.copyWeight ℓ a r j ν =
       ((ν.curry j).weight (fun v : Fin k × Fin k ↦ rootVector a r v.1) : ℤ) / T.P ^ ℓ := by
@@ -496,7 +497,7 @@ lemma lt_weight_and_lt_defect_of_not_dvd_coeff_contractOtherCopies [IsDomain O] 
     {a r : Fin k} {ℓ c : ℕ} (hp : ¬IsUnit (T.p : O))
     (ha : a + 1 = r.val) (h_size : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ) (hℓ : ℓ ≤ N)
     {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    (hl : ∀ i : ZMod N, ∀ u ∈ levi W (twoBlock k r), ∀ ψ : MvPolynomial (Fin k × Fin k) O,
+    (hl : ∀ i : ZMod N, ∀ u ∈ levi W (twoBlockLabel r), ∀ ψ : MvPolynomial (Fin k × Fin k) O,
       l i (conjSubst (T.embedding i) u ψ) = l i ψ)
     {j : ZMod N} {g : GL (Fin k) W} {h : Exponents N k n → O} {β : Exponents N k n}
     {α : Fin k × Fin k →₀ ℕ}
@@ -555,7 +556,7 @@ lemma partialAverage_univ_mulVec_mem_defectConditions [IsDomain O] [CharZero O] 
     {ℓ c : ℕ} (hp : ¬IsUnit (T.p : O)) (ha : a + 1 = r.val)
     (h_size : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ) (hℓ : ℓ ≤ N) {D : ℕ}
     {I : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    (hI : ∀ j : ZMod N, IsAverage (twoBlock k r) (T.embedding j) (rootVector a r)
+    (hI : ∀ j : ZMod N, IsAverage (twoBlockLabel r) (T.embedding j) (rootVector a r)
       (2 * defectThreshold k c * T.P ^ ℓ) ((T.p : O) ^ T.multinomialExponent k) D (I j))
     (h : Exponents N k n → O) :
     T.partialAverage n r ℓ I univ *ᵥ h ∈
@@ -576,8 +577,8 @@ lemma partialAverage_univ_mulVec_mem_defectConditions [IsDomain O] [CharZero O] 
     (fun i ↦ (hI i).map_conjSubst) h_coeff).1 h_defect
 
 /-- Let `T` be a Frobenius cycle with `N ≠ 0` letters from a local ring `W` to a commutative ring
-`O`, and let `k`, `n`, `r`, `ℓ : ℕ`. Let `g ∈ levi W (twoBlock k r)` be block diagonal with blocks
-of sizes `r` and `k - r`, and let `l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)` be a
+`O`, and let `k`, `n`, `r`, `ℓ : ℕ`. Let `g ∈ levi W (twoBlockLabel r)` be block diagonal with
+blocks of sizes `r` and `k - r`, and let `l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)` be a
 family of linear forms such that `l i` is invariant under conjugation by `g` through
 `T.embedding i` (`conjSubst`) for every `i : ZMod N`. For a letter `j : ZMod N`, vectors
 `b`, `h`, `h' : Exponents N k n → O`, and an exponent `α : Fin k × Fin k →₀ ℕ`, the coefficient of
@@ -587,7 +588,7 @@ family of linear forms such that `l i` is invariant under conjugation by `g` thr
 `h' ⬝ᵥ (b * T.letterRep n g⁻¹ *ᵥ Pi.single β 1)`. -/
 private lemma coeff_conjSubst_sum_smul_contractOtherCopies {r ℓ : ℕ}
     {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N} {g : GL (Fin k) W}
-    (hg : g ∈ levi W (twoBlock k r))
+    (hg : g ∈ levi W (twoBlockLabel r))
     (hl : ∀ (i : ZMod N) (φ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g φ) = l i φ)
     (b h h' : Exponents N k n → O) (α : Fin k × Fin k →₀ ℕ) :
@@ -631,7 +632,7 @@ lemma pow_dvd_pairing_partialAverage_insert_sub [IsDomain O] [CharZero O] {a r :
     (hp : ¬IsUnit (T.p : O))
     (ha : a + 1 = r.val) (h_size : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ) (hℓ : ℓ ≤ N)
     {I : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    (hI : ∀ j : ZMod N, IsAverage (twoBlock k r) (T.embedding j) (rootVector a r)
+    (hI : ∀ j : ZMod N, IsAverage (twoBlockLabel r) (T.embedding j) (rootVector a r)
       (2 * defectThreshold k c * T.P ^ ℓ) ((T.p : O) ^ T.multinomialExponent k)
       (N * n * k * (ℓ + 2) * T.P ^ ℓ) (I j))
     {b b' : Exponents N k n → O} (hb : T.IsEdgePairing b b') {J : Finset (ZMod N)} {j : ZMod N}
@@ -645,7 +646,7 @@ lemma pow_dvd_pairing_partialAverage_insert_sub [IsDomain O] [CharZero O] {a r :
   let ev : Dual O (MvPolynomial (Fin k × Fin k) O) :=
     evalAtOne ((T.p : O) ^ T.multinomialExponent k)
   let l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O) := J.piecewise I fun _ ↦ ev
-  have hl (i : ZMod N) (u : GL (Fin k) W) (hu : u ∈ levi W (twoBlock k r))
+  have hl (i : ZMod N) (u : GL (Fin k) W) (hu : u ∈ levi W (twoBlockLabel r))
       (φ : MvPolynomial (Fin k × Fin k) O) : l i (conjSubst (T.embedding i) u φ) = l i φ := by
     dsimp only [l]
     by_cases hi : i ∈ J
@@ -724,9 +725,9 @@ theorem exists_average_mem_defectConditions_and_dvd_sub [IsDomain O] [CharZero O
     rw [pow_mul]
     exact (Nat.le_add_right D k).trans_lt hD
   have h_exists (j : ZMod N) : ∃ I : Dual O (MvPolynomial (Fin k × Fin k) O),
-      IsAverage (twoBlock k r) (T.embedding j) (rootVector a r) (2 * defectThreshold k c * T.P ^ ℓ)
-        ((T.p : O) ^ T.multinomialExponent k) D I :=
-    exists_isAverage (twoBlock k r) (T.embedding j) T.prime hp (T.frobExp * N) hD_pow
+      IsAverage (twoBlockLabel r) (T.embedding j) (rootVector a r)
+        (2 * defectThreshold k c * T.P ^ ℓ) ((T.p : O) ^ T.multinomialExponent k) D I :=
+    exists_isAverage (twoBlockLabel r) (T.embedding j) T.prime hp (T.frobExp * N) hD_pow
       (hD.le.trans_eq T.card_residueField.symm) _ _
   choose I hI using h_exists
   refine ⟨T.partialAverage n r ℓ I univ,

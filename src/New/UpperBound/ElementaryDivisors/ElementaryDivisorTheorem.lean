@@ -71,6 +71,7 @@ noncomputable section
 namespace New
 
 open Matrix IsLocalRing Function Module Finset Kronecker Pointwise Submodule
+open TauCeti.GeneralLinear (twoBlockLabel)
 
 /-! ### Linear algebra of a near inverse -/
 
@@ -375,7 +376,7 @@ structure EdgeCoordinates (W O : Type) [CommRing W] [IsLocalRing W] [CommRing O]
   this is where the action of `Γ` has to be free. -/
   eq_of_origin_eq : ∀ e e' : X × ParahoricCosets W k r, origin e = origin e' →
     transposeGL (originBasisChange e) * (transposeGL (originBasisChange e'))⁻¹ ∈ parahoric W
-      (twoBlock k r) →
+      (twoBlockLabel r) →
       e = e'
 
 namespace FrobeniusCycle
@@ -644,8 +645,9 @@ structure IsEdgeCondition {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [Is
     T.sqrtPrime ^ (c - 1) • h ∈ C → (fun β : Exponents N k n ↦ residue O (h β)) ∈ S
   /-- The number of edges into a lattice times `dim S` is at most `1 + θ` times the number of
   monomials. -/
-  index_mul_finrank_le : ((parahoric W (twoBlock k r)).index * finrank (ResidueField O) S : ℝ) ≤
-    (1 + θ) * Fintype.card (Exponents N k n)
+  index_mul_finrank_le :
+    ((parahoric W (twoBlockLabel (k := k) r)).index * finrank (ResidueField O) S : ℝ) ≤
+      (1 + θ) * Fintype.card (Exponents N k n)
 
 omit [ValuationRing O] in
 /-- The module `T.translatesIn n τ J B` consists of the vectors whose translates by the Levi
@@ -717,7 +719,7 @@ theorem exists_isEdgeCondition (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
   obtain ⟨Av, h_mem : ∀ h : Exponents N k n → O, Av *ᵥ h ∈ C, h_pairing⟩ :=
     T.exists_average_mem_defectConditions_and_dvd_sub hp ha T.card_isEven_add_self
       (h_large.mul_degree_add_lt_P_pow T.card_isEven_add_self) hb c
-  have h_index : ((parahoric W (twoBlock k r)).index * finrank (ResidueField O) S : ℝ) ≤
+  have h_index : ((parahoric W (twoBlockLabel (k := k) r)).index * finrank (ResidueField O) S : ℝ) ≤
       (1 + θ) * Fintype.card (Exponents N k n) := by
     have h_rank : 2 * (k + 1) ≤ defectThreshold k c :=
       (by lia : 2 * (k + 1) ≤ 3 * k).trans (Nat.le_mul_of_pos_right _ hc)
@@ -1033,7 +1035,8 @@ lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {T : FrobeniusCyc
     (hR : R * Q = 1) (hR' : R' * Q' = 1)
     (hQ : Q.mulVecLin.range ≤ valuedIn (H × Ed) (T.allEdgesForms k n r))
     (hQ' : Q'.mulVecLin.range ≤ valuedIn (H × Ed) (T.allEdgesForms k n r))
-    (h_card : Fintype.card (H × Ed) = Fintype.card V * (parahoric W (twoBlock k r)).index) :
+    (h_card :
+      Fintype.card (H × Ed) = Fintype.card V * (parahoric W (twoBlockLabel (k := k) r)).index) :
     ∃ s : Finset (V × Exponents N k n → O),
       (#s : ℝ) ≤ θ * (Fintype.card V * Fintype.card (Exponents N k n)) ∧
       (T.p : O) ^ (2 * (N * T.multinomialExponent k)) •
@@ -1067,7 +1070,8 @@ lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {T : FrobeniusCyc
       h_near hQ_cond hInv_cond hC.residue_mem
   refine ⟨s, ?_, hs_span⟩
   have h_count : (Fintype.card V * Fintype.card (Exponents N k n) + #s : ℝ) ≤
-      Fintype.card V * ((parahoric W (twoBlock k r)).index * finrank (ResidueField O) S) := by
+      Fintype.card V *
+        ((parahoric W (twoBlockLabel (k := k) r)).index * finrank (ResidueField O) S) := by
     rw [h_card, Fintype.card_prod, mul_assoc] at hs_card
     exact_mod_cast hs_card
   -- `dim S` times the index is at most `1 + θ` times the number of monomials.
@@ -1094,7 +1098,9 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     [DecidableEq Ed] {src src' : H × Ed → V} {g g' : H × Ed → GL (Fin k) W} (u : Ed → GL H O)
     (h_origin : Surjective fun e : H × Ed ↦ ((src e, ↑(g e)⁻¹) : V × ParahoricCosets W k r))
     (h_dual : Surjective fun e : H × Ed ↦ ((src' e, ↑(g' e)⁻¹) : V × ParahoricCosets W k r))
-    (h_card : Fintype.card (H × Ed) = Fintype.card V * (parahoric W (twoBlock k r)).index) (m : ℕ) :
+    (h_card :
+      Fintype.card (H × Ed) = Fintype.card V * (parahoric W (twoBlockLabel (k := k) r)).index)
+    (m : ℕ) :
     ∃ l : ℕ,
       l ≤ (3 * T.divisorConstant k n r + θ * m) *
         (Fintype.card V * Fintype.card (Exponents N k n)) ∧

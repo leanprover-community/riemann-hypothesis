@@ -43,8 +43,8 @@ Notions from other files:
 * `New.FrobeniusCycle.letterRep`: the matrix `ρ(g)` of `g ∈ GL_k(W)` on coefficient vectors. It
   substitutes the image of `g` in even letters and of its inverse transpose in odd letters;
   `ρ(g) h` is the translate of `h` by `g`.
-* `New.twoBlock`: the blocks of sizes `r` and `k - r`; `New.parahoric`, `New.levi`: the stabilizer
-  of the edge and the block diagonal subgroup.
+* `TauCeti.GeneralLinear.twoBlockLabel`: the blocks of sizes `r` and `k - r`; `New.parahoric`,
+  `New.levi`: the stabilizer of the edge and the block diagonal subgroup.
 * `New.FrobeniusCycle.translatesIn`: vectors whose translates by a Levi subgroup have coefficients
   in an ideal at a set of monomials. Two cases are `New.FrobeniusCycle.deepForms` (no translate has
   a monomial of depth below a bound) and `New.FrobeniusCycle.defectConditions`.
@@ -64,6 +64,7 @@ noncomputable section
 namespace New
 
 open MvPolynomial Matrix IsLocalRing Function Module Finset Fintype Ideal
+open TauCeti.GeneralLinear (twoBlockLabel twoBlockLabel_eq_iff twoBlockLabel_lt_iff)
 
 /-- The left cosets of the parahoric subgroup with blocks of sizes `r` and `k - r`. For `r ≤ k` they
 index the edges into the lattice `W ^ k`, that is, the sublattices that contain `𝔪 W ^ k`, for the
@@ -71,7 +72,7 @@ maximal ideal `𝔪` of `W`, and have a quotient of dimension `r` over the resid
 parahoric subgroup is the stabilizer of one of them. As matrices act transposed, the same cosets
 index the edges from a lattice, which is how they are used here. -/
 abbrev ParahoricCosets (W : Type) [CommRing W] [IsLocalRing W] (k r : ℕ) : Type :=
-  GL (Fin k) W ⧸ parahoric W (twoBlock k r)
+  GL (Fin k) W ⧸ parahoric W (twoBlockLabel r)
 
 /-! ### Linear algebra and divisibility -/
 
@@ -199,16 +200,18 @@ lemma depthScaling_eq_kroneckerPi (r : ℕ) :
 `e_b = T.deepIndicator r (b, s)` is `1` at the deep variables and `0` at the others: the entries in
 a shallow row and a deep column are divisible by `p = w ^ 2`. -/
 private lemma sqrtPrime_pow_dvd_mul_letterMatrix {r : ℕ} {u : GL (Fin k) W}
-    (hu : u ∈ parahoric W (twoBlock k r)) (s : ZMod N) (i j : Fin k) :
+    (hu : u ∈ parahoric W (twoBlockLabel r)) (s : ZMod N) (i j : Fin k) :
     T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
       T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
   obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
   · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
   · -- The deep block is the second one for `s` even and the first one for `s` odd.
-    have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
-      grind [deepIndicator, twoBlock]
-    have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
-      grind [deepIndicator, twoBlock]
+    have h_even (hs : T.isEven s = true) : twoBlockLabel r i < twoBlockLabel r j := by
+      rw [twoBlockLabel_lt_iff]
+      grind [deepIndicator]
+    have h_odd (hs : T.isEven s = false) : twoBlockLabel r j < twoBlockLabel r i := by
+      rw [twoBlockLabel_lt_iff]
+      grind [deepIndicator]
     have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
       rw [T.sqrtPrime_sq]
       exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
@@ -219,7 +222,7 @@ private lemma sqrtPrime_pow_dvd_mul_letterMatrix {r : ℕ} {u : GL (Fin k) W}
 `u` lies in the parahoric subgroup for the blocks of sizes `r` and `k - r`, which stabilizes the
 edge, then `Δ ρ(u) = A Δ` for a matrix `A` over `O`. -/
 lemma exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
-    (hu : u ∈ parahoric W (twoBlock k r)) :
+    (hu : u ∈ parahoric W (twoBlockLabel r)) :
     ∃ A : Matrix (Exponents N k n) (Exponents N k n) O,
       T.depthScaling k n r * T.letterRep n u = A * T.depthScaling k n r := by
   -- The entries in a shallow row and a deep column are divisible by `p = w ^ 2`.
@@ -248,18 +251,19 @@ lemma letterMatrix_eq_zero_of_mem_levi {τ : Fin k → ℕ} {g : GL (Fin k) W} (
 `s ∈ ℤ/N`, alternately even and odd, and `w = T.sqrtPrime` a square root of its prime. The matrix
 `T.letterRep n g` acts on the coefficient vectors of forms of degree `n` in each letter, in `k`
 variables, by the image of `g` in even letters and of its inverse transpose in odd letters. Let
-`g ∈ GL_k(W)` be block diagonal with blocks of sizes `r` and `k - r` (`levi W (twoBlock k r)`).
+`g ∈ GL_k(W)` be block diagonal with blocks of sizes `r` and `k - r` (`levi W (twoBlockLabel r)`).
 Then this matrix commutes with the diagonal matrix `T.depthScaling k n r`, whose entry at the
 exponent `β` is `w ^ depth β`, where `depth β` is the degree in the variables of index `b ≥ r` in
 even letters and `b < r` in odd letters. -/
-lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) :
+lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W}
+    (hg : g ∈ levi W (twoBlockLabel r)) :
     Commute (T.depthScaling k n r) (T.letterRep n g) := by
   simp only [commute_iff_eq, depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul,
     ← map_mul]
   refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <| Matrix.ext fun i j ↦ ?_
   rw [diagonal_mul, mul_diagonal, mul_comm]
-  by_cases hij : twoBlock k r i = twoBlock k r j
-  · grind [deepIndicator, twoBlock]
+  by_cases hij : twoBlockLabel r i = twoBlockLabel r j
+  · grind [deepIndicator, twoBlockLabel_lt_iff, twoBlockLabel_eq_iff]
   · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
 
 /-- The forms that lie in the halfway lattices of all edges from the origin, in the normalized
@@ -430,9 +434,9 @@ lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {z : O} {φ : X × Exponent
     (γ : GL (Fin k) W) (β : Exponents N k n) :
     z ∣ (T.depthScaling k n r *ᵥ T.letterRep n γ *ᵥ fun α : Exponents N k n ↦ φ (y, α)) β := by
   -- Write `γ = u * g e` with `u` parahoric and `src e = y`.
-  obtain ⟨e, rfl, he⟩ : ∃ e : E, src e = y ∧ g e * γ⁻¹ ∈ parahoric W (twoBlock k r) := by
+  obtain ⟨e, rfl, he⟩ : ∃ e : E, src e = y ∧ g e * γ⁻¹ ∈ parahoric W (twoBlockLabel r) := by
     simpa [QuotientGroup.eq] using h_surj (y, ↑γ⁻¹)
-  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := inv_mem he
+  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlockLabel r) := inv_mem he
   obtain ⟨A, hA : T.depthScaling k n r * T.letterRep n (γ * (g e)⁻¹) = A * T.depthScaling k n r⟩ :=
     T.exists_depthScaling_mul_letterRep_eq hu
   have h_translate : T.depthScaling k n r * T.letterRep n γ =
@@ -642,7 +646,7 @@ the power `w ^ m` divides all coefficients of `Δ ρ(γ) h` for every `γ ∈ GL
 `(u_s, ū_s)` equal to `(r, a)` for even and `(a, r)` for odd `s` (`T.defectWeight i a r`;
 `P = p ^ T.frobExp`, `q = P ^ N`), then `w ^ j` divides the coefficient at `β` of `ρ(g) v`. -/
 lemma pow_dvd_letterRep_mulVec_of_mem_allEdgesForms (ha : a < r) {v : Exponents N k n → O}
-    (hv : v ∈ T.allEdgesForms k n r) {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) {j : ℕ}
+    (hv : v ∈ T.allEdgesForms k n r) {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlockLabel r)) {j : ℕ}
     {i : ZMod N} {β : Exponents N k n}
     (hβ : 3 * j ≤ (exponentOf β).weight (T.defectWeight i a r)) :
     T.sqrtPrime ^ j ∣ (T.letterRep n g *ᵥ v) β := by
@@ -693,11 +697,11 @@ weight for `T.defectWeight i a r`, is `β_i(u_i) + ∑_s P ^ ((s - i) mod N) (β
 the image under `ρ(g)` of the unit vector at `β`. -/
 lemma IsEdgePairing.pow_dvd_pairing_letterRep {b b' : Exponents N k n → O}
     (hb : T.IsEdgePairing b b') (ha : a < r) {v : Exponents N k n → O}
-    (hv : v ∈ T.allEdgesForms k n r) {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) {c : ℕ}
+    (hv : v ∈ T.allEdgesForms k n r) {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlockLabel r)) {c : ℕ}
     {i : ZMod N} {β : Exponents N k n}
     (hβ : defectThreshold k c < (exponentOf β).weight (T.defectWeight i a r)) :
     T.sqrtPrime ^ c ∣ v ⬝ᵥ (b * T.letterRep n g *ᵥ Pi.single β 1) := by
-  have hg' : transposeGL g ∈ levi W (twoBlock k r) := fun i j hij ↦ hg j i hij.symm
+  have hg' : transposeGL g ∈ levi W (twoBlockLabel r) := fun i j hij ↦ hg j i hij.symm
   -- The pairing is `b β` times the coefficient at `β` of the translate of `v` by the transpose.
   have h_pairing : v ⬝ᵥ (b * T.letterRep n g *ᵥ Pi.single β 1) =
       (T.letterRep n (transposeGL g) *ᵥ v) β * b β := by

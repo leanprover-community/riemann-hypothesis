@@ -53,7 +53,7 @@ Notions from other files:
 * `New.FrobeniusCycle.defectConditions`: The forms F such that, for every g block diagonal with
   blocks of sizes a', k − a' and every β of defect above h along (a, a') at some letter, the
   coefficient of g·F at β lies in a given ideal I. In this file I = ⊥.
-* `levi W (twoBlock k r)`: The block diagonal matrices with blocks r and k − r.
+* `levi W (twoBlockLabel r)`: The block diagonal matrices with blocks r and k − r.
 * `TauCeti.degreeSlab k D`: The real vectors β ≥ 0 whose degree ∑_b β(b,s) in each letter s lies
   in [D s − 1, D s].
 
@@ -87,6 +87,7 @@ namespace New
 
 open TauCeti (pieriStepMap pieriStepMap_apply pieriCone mem_pieriCone degreeSlab mem_degreeSlab
   isBounded_degreeSlab isClosed_degreeSlab prod_mul_volume_real_inter_degreeSlab)
+open TauCeti.GeneralLinear (twoBlockLabel twoBlockLabel_eq_iff twoBlockLabel_lt_iff)
 
 variable {N k : ℕ}
   {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
@@ -373,7 +374,7 @@ lemma FrobeniusCycle.sum_mem_Icc_of_coeff_polyAction_powerPacking
   rw [h_sum, Set.mem_Icc]
   constructor <;> linarith
 
-/-- Let `m` be a power of `q`, let `L = levi W (twoBlock k a')` be the group of block diagonal
+/-- Let `m` be a power of `q`, let `L = levi W (twoBlockLabel a')` be the group of block diagonal
 matrices with blocks `a'` and `k - a'`, and let `g ∈ L`. Let the `F u` lie in
 `T.defectConditions n a a' ⊥ h`, the space of forms of degree `n` in each letter whose translates by
 `L` have coefficient in the ideal `⊥`, that is `0`, at every exponent of defect above `h` along
@@ -384,7 +385,7 @@ lemma FrobeniusCycle.weight_defectWeight_le_of_coeff_polyAction_powerPacking
     {n m j : ℕ} {a a' : Fin k} {h : ℝ} {g : GL (Fin k) W}
     {α : Fin k × ZMod N →₀ ℕ} {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} [CharP K T.p]
     (hm : m = T.q ^ j) (hF : ∀ u : Fin k × ZMod N → Fin m, F u ∈ T.defectConditions n a a' ⊥ h)
-    (hg : g ∈ levi W (twoBlock k a')) (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0)
+    (hg : g ∈ levi W (twoBlockLabel a')) (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0)
     (i : ZMod N) :
     weight (T.defectWeight i a a') α ≤ m * (h + 2 * (k + 1)) := by
   obtain ⟨u, δ, ε, rfl, hδ, hε⟩ := T.exists_eq_add_of_coeff_polyAction_powerPacking hm hα
@@ -636,7 +637,7 @@ The defect of a vector `β` indexed by `(b, s) ∈ Fin k × ZMod N`, at the lett
 `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, namely
 `β v + ∑ s, ± P ^ ((s - i) mod N) * (β (b', s) - β (b, s)) / (q - 1)`, with the sign `+` at even
 `s`, and `v = (b', i)` for even `i`, `v = (b, i)` for odd `i`. Let `m` be a power of `q`, let
-`a' = a + 1` and `2 (k + 1) ≤ t`, let `L = levi W (twoBlock k a')` be the group of block diagonal
+`a' = a + 1` and `2 (k + 1) ≤ t`, let `L = levi W (twoBlockLabel a')` be the group of block diagonal
 matrices with blocks `a'` and `k - a'`, and let `g ∈ L`. Let the `F u` lie in the space of forms of
 degree `n` in each letter whose translates by `L` have coefficient in the ideal `⊥`, that is `0`, at
 every exponent of defect above `3 t` along `(a, a')` at some letter. Pack them into
@@ -650,10 +651,10 @@ lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a') {n m j : ℕ} (hm : m = T.q ^ j)
     {t : ℝ} (ht : 2 * (k + 1) ≤ t) {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K}
     (hF : ∀ u : Fin k × ZMod N → Fin m, F u ∈ T.defectConditions n a a' ⊥ (3 * t))
-    {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k a')) {α : Fin k × ZMod N →₀ ℕ}
+    {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlockLabel a')) {α : Fin k × ZMod N →₀ ℕ}
     (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0)
-    (h_nonpos : ∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' → twoBlock k a' b = twoBlock k a' b' →
-      weight (T.defectWeight i b b') α ≤ 0) :
+    (h_nonpos : ∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' →
+      twoBlockLabel a' b = twoBlockLabel a' b' → weight (T.defectWeight i b b') α ≤ 0) :
     (fun y : Fin k × ZMod N ↦ (α y : ℝ) / m) ∈
       T.defectCone a (4 * t) ∩ degreeSlab k fun _ : ZMod N ↦ n + k + 1 := by
   have hm_pos : (0 : ℝ) < m := by simpa [hm] using pow_pos (one_pos.trans T.one_lt_q) j
@@ -669,7 +670,8 @@ lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab [CharP K T.p]
       calc weight (T.defectWeight i a b') α ≤ m * (3 * t + 2 * (k + 1)) :=
             T.weight_defectWeight_le_of_coeff_polyAction_powerPacking hm hF hg hα i
         _ ≤ m * (4 * t) := mul_le_mul_of_nonneg_left (by linarith) hm_pos.le
-    · have h_block : twoBlock k a' b = twoBlock k a' b' := by grind [twoBlock, Fin.val_inj]
+    · have h_block : twoBlockLabel a' b = twoBlockLabel a' b' := by
+        grind [twoBlockLabel_lt_iff, twoBlockLabel_eq_iff, Fin.val_inj]
       simpa using h_nonpos i b b' hb h_block
   · obtain ⟨h_low, h_up⟩ := T.sum_mem_Icc_of_coeff_polyAction_powerPacking hm hα s
     rw [← sum_div, ← cast_sum, Set.mem_Icc, le_div_iff₀' hm_pos, div_le_iff₀' hm_pos,
@@ -687,7 +689,7 @@ the inverse transpose of `g` for odd `s`. Let `β` be a vector indexed by `(b, s
 Its defect at the letter `i` along the root `(b, b')` is the linear form with coefficients
 `T.defectWeight i b b'`, namely `β v + ∑ s, ± P ^ ((s - i) mod N) * (β (b', s) - β (b, s)) / (q -
 1)`. The sign is `+` at even `s`, and `v = (b', i)` for even `i`, `v = (b, i)` for odd `i`. Let `m`
-be a power of `q`, let `a' = a + 1` and `t ≥ 2 (k + 1)`. Let `L = levi W (twoBlock k a')` be the
+be a power of `q`, let `a' = a + 1` and `t ≥ 2 (k + 1)`. Let `L = levi W (twoBlockLabel a')` be the
 group of block diagonal matrices with blocks `a'` and `k - a'`. Let
 `S = T.defectConditions n a a' ⊥ (3 t)` be the space of forms of degree `n` in each letter whose
 translates by `L` have coefficient in the ideal `⊥`, that is `0`, at every exponent whose defect
@@ -707,7 +709,7 @@ lemma FrobeniusCycle.finrank_defectConditions_mul_pow_le [CharP K T.p]
     (hσ_int : ∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z) {D : ZMod N → ℝ}
     (hD : D = fun s : ZMod N ↦ (n + k + 1 : ℝ) + ∑ b : Fin k, ((4 * t : ℝ) • σ) (b, s)) :
     finrank K (T.defectConditions n a a' ⊥ (3 * t)) * m ^ card (Fin k × ZMod N) ≤
-      (parahoric W Fin.val).relIndex (levi W (twoBlock k a')) *
+      (parahoric W Fin.val).relIndex (levi W (twoBlockLabel (k := k) a')) *
         Nat.card ↥((T.defectCone a 0 ∩ degreeSlab k D) ∩ (m : ℝ)⁻¹ •
           (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin k × ZMod N))) :
             Set (Fin k × ZMod N → ℝ))) := by
@@ -722,7 +724,8 @@ lemma FrobeniusCycle.finrank_defectConditions_mul_pow_le [CharP K T.p]
   have hm_pos : 0 < m := by simpa [hm] using pow_pos (pos_of_gt (mod_cast T.one_lt_q : 1 < T.q)) j
   have : NeZero m := ⟨hm_pos.ne'⟩
   obtain ⟨R, hR, -⟩ :=
-    ((parahoric W Fin.val).subgroupOf (levi W (twoBlock k a'))).exists_isComplement_right 1
+    ((parahoric W Fin.val).subgroupOf
+      (levi W (twoBlockLabel (k := k) a'))).exists_isComplement_right 1
   let : Fintype R := hR.finite_right.fintype
   let : Fintype Λ := ((ZSpan.setFinite_inter _
       ((isBounded_degreeSlab ..).subset inter_subset_right)).subset
@@ -770,7 +773,7 @@ The defect of a vector `β` indexed by `(b, s) ∈ Fin k × ZMod N`, at the lett
 `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, namely
 `β v + ∑ s, ± P ^ ((s - i) mod N) * (β (b', s) - β (b, s)) / (q - 1)`, with the sign `+` at even
 `s`, and `v = (b', i)` for even `i`, `v = (b, i)` for odd `i`. Let `a' = a + 1` and `t ≥ 2 (k + 1)`,
-and let `L = levi W (twoBlock k a')` be the group of block diagonal matrices with blocks `a'` and
+and let `L = levi W (twoBlockLabel a')` be the group of block diagonal matrices with blocks `a'` and
 `k - a'`. Let `S = T.defectConditions n a a' ⊥ (3 t)` be the space of forms of degree `n` in each
 letter whose translates by `L` have coefficient in the ideal `⊥`, that is `0`, at every exponent of
 defect above `3 t` along `(a, a')` at some letter. There are degrees `D s` in
@@ -784,7 +787,7 @@ lemma FrobeniusCycle.exists_finrank_defectConditions_le_volume
     ∃ D : ZMod N → ℝ,
       (∀ s : ZMod N, D s ∈ Set.Icc 1 (n + 4 * t * T.P ^ (2 * a'.val) : ℝ)) ∧
       finrank K (T.defectConditions n a a' ⊥ (3 * t)) ≤
-        (parahoric W Fin.val).relIndex (levi W (twoBlock k a')) *
+        (parahoric W Fin.val).relIndex (levi W (twoBlockLabel (k := k) a')) *
           volume.real (T.defectCone a 0 ∩ degreeSlab k D) := by
   obtain ⟨σ, hσ_cone, hσ_nonneg, hσ_int, hσ_le⟩ := T.exists_mem_defectCone_sum_le a
   let D (s : ZMod N) : ℝ := n + k + 1 + ∑ b : Fin k, ((4 * t : ℝ) • σ) (b, s)
@@ -806,7 +809,7 @@ lemma FrobeniusCycle.exists_finrank_defectConditions_le_volume
   have h_frontier : volume (frontier Y) = 0 :=
     (T.convex_defectCone_inter_degreeSlab a 0 D).addHaar_frontier _
   have h_limit := Filter.Tendsto.const_mul
-    ((parahoric W Fin.val).relIndex (levi W (twoBlock k a')) : ℝ)
+    ((parahoric W Fin.val).relIndex (levi W (twoBlockLabel (k := k) a')) : ℝ)
     (tendsto_card_div_pow_atTop_volume Y ((isBounded_degreeSlab ..).subset inter_subset_right)
       h_meas h_frontier)
   refine ge_of_tendsto_of_frequently h_limit
@@ -829,6 +832,7 @@ namespace New
 
 open TauCeti (pieriStepMap pieriStepMap_apply pieriCone mem_pieriCone degreeSlab mem_degreeSlab
   isBounded_degreeSlab isClosed_degreeSlab prod_mul_volume_real_inter_degreeSlab)
+open TauCeti.GeneralLinear (twoBlockLabel twoBlockLabel_eq_iff twoBlockLabel_lt_iff)
 
 variable {N k : ℕ}
   {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
@@ -894,22 +898,25 @@ Frobenius cycle `T` enters only through this number. The index in `GL_k(W)` of t
 subgroup with blocks `r` and `k - r`, times the number of flags of its Levi subgroup `L`, is at most
 `∏ (q ^ (l + 1) - 1) / (q - 1)` over `l < k`. -/
 lemma FrobeniusCycle.index_mul_relIndex_le (r : ℕ) :
-    ((parahoric W (twoBlock k r)).index *
-        (parahoric W Fin.val).relIndex (levi W (twoBlock k r)) : ℝ) ≤
+    ((parahoric W (twoBlockLabel (k := k) r)).index *
+        (parahoric W Fin.val).relIndex (levi W (twoBlockLabel (k := k) r)) : ℝ) ≤
       ∏ l : Fin k, (((T.P : ℝ) ^ N) ^ (l.val + 1) - 1) / (T.P ^ N - 1) := by
   have : Finite (IsLocalRing.ResidueField W) := T.finite_residueField
   -- The entries of the Levi subgroup between the blocks vanish, and
-  -- `twoBlock k r i < twoBlock k r j` implies `i < j`.
-  have h_levi : levi W (twoBlock k r) ≤ parahoric W (twoBlock k r) := fun g hg ↦ by
-    suffices ∀ ⦃i j⦄, twoBlock k r i < twoBlock k r j → g.val i j ∈ IsLocalRing.maximalIdeal W by
+  -- `twoBlockLabel r i < twoBlockLabel r j` implies `i < j`.
+  have h_levi :
+      levi W (twoBlockLabel (k := k) r) ≤ parahoric W (twoBlockLabel (k := k) r) := fun g hg ↦ by
+    suffices ∀ ⦃i j⦄, twoBlockLabel r i < twoBlockLabel r j →
+        g.val i j ∈ IsLocalRing.maximalIdeal W by
       simpa [parahoric, parabolic, BlockTriangular]
     exact fun i j h ↦ by simp [hg i j h.ne]
-  have h_iwahori_le : parahoric W Fin.val ≤ parahoric W (twoBlock k r) := fun g hg ↦ by
+  have h_iwahori_le : parahoric W Fin.val ≤ parahoric W (twoBlockLabel r) := fun g hg ↦ by
     replace hg : ∀ ⦃i j : Fin k⦄, i < j → g.val i j ∈ IsLocalRing.maximalIdeal W := by
       simpa [parahoric, parabolic, BlockTriangular] using hg
-    suffices ∀ ⦃i j⦄, twoBlock k r i < twoBlock k r j → g.val i j ∈ IsLocalRing.maximalIdeal W by
+    suffices ∀ ⦃i j⦄, twoBlockLabel r i < twoBlockLabel r j →
+        g.val i j ∈ IsLocalRing.maximalIdeal W by
       simpa [parahoric, parabolic, BlockTriangular]
-    exact fun i j h ↦ hg (by grind [twoBlock])
+    exact fun i j h ↦ hg (by grind [twoBlockLabel_lt_iff, twoBlockLabel_eq_iff])
   grw [relIndex_le_of_le_right h_levi index_ne_zero_of_finite, mul_comm, ← cast_mul,
     relIndex_mul_index h_iwahori_le, parahoric, index_comap,
     relIndex_le_of_le_right le_top index_ne_zero_of_finite, relIndex_top_right,
@@ -950,7 +957,7 @@ inverse transpose of `g` for odd `s`. The defect of a vector `β` indexed by
 coefficients `T.defectWeight i b b'`, namely
 `β v + ∑ s, ± P ^ ((s - i) mod N) * (β (b', s) - β (b, s)) / (q - 1)`, with the sign `+` at even
 `s`, and `v = (b', i)` for even `i`, `v = (b, i)` for odd `i`. Let `a' = a + 1` and `t ≥ 2 (k + 1)`,
-and let `L = levi W (twoBlock k a')` be the group of block diagonal matrices with blocks `a'` and
+and let `L = levi W (twoBlockLabel a')` be the group of block diagonal matrices with blocks `a'` and
 `k - a'`. Let `S = T.defectConditions n a a' ⊥ (3 t)` be the space of forms of degree `n` in each
 letter whose translates by `L` have coefficient in the ideal `⊥`, that is `0`, at every exponent of
 defect above `3 t` along `(a, a')` at some letter. Let `θ ≤ 1`, and let `n > 0` satisfy
@@ -960,7 +967,8 @@ defect above `3 t` along `(a, a')` at some letter. Let `θ ≤ 1`, and let `n > 
 lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
     [CharP K T.p] (ha : a.val + 1 = a') {n t : ℕ} {θ : ℝ} (hn : 0 < n) (ht : 2 * (k + 1) ≤ t)
     (hθ : θ ≤ 1) (h_large : 8 * N * k * t * T.P ^ (2 * a'.val) ≤ θ * n) :
-    (parahoric W (twoBlock k a')).index * finrank K (T.defectConditions n a a' ⊥ (3 * t)) ≤
+    (parahoric W (twoBlockLabel (k := k) a')).index *
+        finrank K (T.defectConditions n a a' ⊥ (3 * t)) ≤
       (1 + θ) * Fintype.card (Monomials (Fin k) n) ^ N := by
   -- The index times the number of flags of the Levi subgroup is at most the number of all flags,
   -- which cancels the share of the cone in the slab. The degrees of the slab are at most `n + E`.
@@ -985,10 +993,10 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
       simpa [one_add_one_eq_two] using
         exp_bound' (show 0 ≤ x by positivity) (show x ≤ 1 by linarith) one_pos
     linarith
-  calc ((parahoric W (twoBlock (k' + 1) a')).index *
+  calc ((parahoric W (twoBlockLabel a')).index *
           finrank K (T.defectConditions n a a' ⊥ (3 * t)) : ℝ)
-      ≤ (parahoric W (twoBlock (k' + 1) a')).index *
-          (parahoric W Fin.val).relIndex (levi W (twoBlock (k' + 1) a')) *
+      ≤ (parahoric W (twoBlockLabel a')).index *
+          (parahoric W Fin.val).relIndex (levi W (twoBlockLabel a')) *
           volume.real (T.defectCone a 0 ∩ degreeSlab (k' + 1) D) := by grw [h_flags, mul_assoc]
     _ ≤ volume.real (degreeSlab (k' + 1) D) := by
         grw [T.index_mul_relIndex_le, T.prod_mul_volume_defectCone_inter_degreeSlab]

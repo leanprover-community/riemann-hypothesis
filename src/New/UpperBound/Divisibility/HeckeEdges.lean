@@ -57,6 +57,7 @@ noncomputable section TwistedHeckeType
 namespace New.Columns
 
 open Matrix Finset FrobeniusCycle Gf Data ComplexConjugate WithZero NumberField
+open TauCeti.GeneralLinear (twoBlockLabel twoBlockLabel_eq_iff twoBlockLabel_lt_iff)
 
 /-! ### Lattices at a finite place -/
 
@@ -145,11 +146,12 @@ lemma blockScaling_mem_basicDoubleCoset (q : n ≃ Fin k) (hp : l.valuation E p 
 /-- Over a local ring `W`, a matrix is parahoric for the blocks of sizes `r` and `k - r` exactly if
 its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal. -/
 lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : GL (Fin k) W} :
-    β ∈ parahoric W (twoBlock k r) ↔
+    β ∈ parahoric W (twoBlockLabel r) ↔
       ∀ i j : Fin k, i < r → r ≤ j → β i j ∈ IsLocalRing.maximalIdeal W := by
   refine forall₂_congr fun i j ↦ ?_
-  have h_blocks : twoBlock k r i < twoBlock k r j ↔ i < r ∧ r ≤ j := by grind [twoBlock]
-  change (twoBlock k r i < twoBlock k r j → IsLocalRing.residue W (β i j) = 0) ↔ _
+  have h_blocks : twoBlockLabel r i < twoBlockLabel r j ↔ i < r ∧ r ≤ j := by
+    grind [twoBlockLabel_lt_iff, twoBlockLabel_eq_iff]
+  change (twoBlockLabel r i < twoBlockLabel r j → IsLocalRing.residue W (β i j) = 0) ↔ _
   rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
@@ -159,11 +161,11 @@ its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal of `W`. -/
 lemma conj_blockScaling_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
     {β : GL (Fin k) (valuationRingAt l)} :
     localGL l ((blockScaling E q p r)⁻¹ * latticeGL q l β * blockScaling E q p r) ∈ localIntGL n l ↔
-      β ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+      β ∈ parahoric (valuationRingAt l) (twoBlockLabel r) := by
   set d : GL n E := blockScaling E q p r
   have h_entries (x : GL (Fin k) (valuationRingAt l)) :
       (∀ i j : n, (d⁻¹ * latticeGL q l x * d) i j ∈ (valuationRingAt l).toSubring) ↔
-        x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+        x ∈ parahoric (valuationRingAt l) (twoBlockLabel r) := by
     -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
     -- the diagonal blocks.
     rw [mem_parahoric_twoBlock_iff]
@@ -193,7 +195,7 @@ at `l`: the inverse transpose keeps integrality and exchanges `d` with `d⁻¹`.
 lemma conj_mem_localIntGL_of_transposeGL_mem_parahoric (q : n ≃ Fin k)
     (hp : l.valuation E p = exp (-1)) {g g' : GL (Fin k) (valuationRingAt l)}
     (h_parahoric :
-      transposeGL g * (transposeGL g')⁻¹ ∈ parahoric (valuationRingAt l) (twoBlock k r)) :
+      transposeGL g * (transposeGL g')⁻¹ ∈ parahoric (valuationRingAt l) (twoBlockLabel r)) :
     localGL l (blockScaling E q p r * latticeGL q l (g⁻¹ * g') * (blockScaling E q p r)⁻¹) ∈
       localIntGL n l := by
   set d : GL n E := blockScaling E q p r
@@ -248,7 +250,7 @@ elements for `β` and `β'` lie in the same coset of the maximal compact subgrou
 lemma edgeStep_inv_mul_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
     (g : Gf E n) (β β' : GL (Fin k) (valuationRingAt l)) :
     (edgeStep q p r g β)⁻¹ * edgeStep q p r g β' ∈ localIntGL n l ↔
-      β⁻¹ * β' ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+      β⁻¹ * β' ∈ parahoric (valuationRingAt l) (twoBlockLabel r) := by
   rw [← conj_blockScaling_mem_localIntGL_iff q hp]
   simp [edgeStep, mul_assoc]
 
@@ -413,7 +415,7 @@ lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : m
     (h_origin : C.origin e = C.origin e')
     (h_basisChange :
       transposeGL (C.originBasisChange e) * (transposeGL (C.originBasisChange e'))⁻¹ ∈
-        parahoric (valuationRingAt l) (twoBlock k r)) : e = e' := by
+        parahoric (valuationRingAt l) (twoBlockLabel r)) : e = e' := by
   -- The quotient `η` of the two rational parts takes the representative of one terminus to that of
   -- the other modulo `K`. So the termini agree and `η = 1` by freeness; then the cosets agree.
   obtain ⟨⟨x, b⟩, ⟨x', b'⟩⟩ := e, e'
@@ -448,7 +450,7 @@ lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : m
     (map_eq_one_iff _ Fact.out).1 ((h_free (C.rep x')).le ⟨⟨γ, rfl⟩, hγ⟩)
   obtain ⟨rfl, hη_one⟩ : x = x' ∧ η = 1 :=
     eq_and_eq_one_of_doubleCoset_rep C.mk_rep h_stabilizer η h_level
-  have h_coset : b.out⁻¹ * b'.out ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+  have h_coset : b.out⁻¹ * b'.out ∈ parahoric (valuationRingAt l) (twoBlockLabel r) := by
     have h_one : latticeGL q l b.out * (d * g * d⁻¹) = latticeGL q l b'.out := by
       rw [← mul_inv_eq_one, ← map_inv, ← hη, hη_one, OneMemClass.coe_one]
     have h_conj : d⁻¹ * latticeGL q l (b.out⁻¹ * b'.out) * d = g := by simp [← h_one, mul_assoc]

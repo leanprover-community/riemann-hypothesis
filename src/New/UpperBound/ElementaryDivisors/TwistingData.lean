@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -58,14 +59,11 @@ noncomputable section
 namespace New
 
 open Fintype Finset MvPolynomial Matrix IsLocalRing Ideal
+open TauCeti.GeneralLinear (twoBlockLabel)
 
 /-- The exponents of the monomials that are homogeneous of degree `n` in each of the `N` letters,
 with `k` variables in each letter. -/
 abbrev Exponents (N k n : ℕ) : Type := ZMod N → Monomials (Fin k) n
-
-/-- For natural `r`, the labelling of the indices `b : Fin k` that is `0` if `b < r` and `1`
-otherwise. -/
-def twoBlock (k r : ℕ) (b : Fin k) : ℕ := if (b : ℕ) < r then 0 else 1
 
 /-- The number `c* = 3 k c`, for the rank `k` and a precision `c` of congruences modulo powers of
 the square root of `p`. It is the unit in which later files state their thresholds for defects. -/
@@ -193,7 +191,7 @@ def translatesIn (τ : Fin k → ℕ) (I : Ideal R) (B : Set (Exponents N k n)) 
 n. This must hold whenever g is block diagonal with blocks of sizes a' and k − a' and β has defect
 along the root (a, a') (`New.FrobeniusCycle.defectWeight`) above h at some letter. -/
 abbrev defectConditions (I : Ideal R) (h : ℝ) : Submodule R (Exponents N k n → R) :=
-  T.translatesIn n (twoBlock k a') I
+  T.translatesIn n (twoBlockLabel a') I
     {β : Exponents N k n | ∃ i : ZMod N, h < (exponentOf β).weight (T.defectWeight i a a')}
 
 /-- The coefficient vectors F of forms of degree n in each letter such that, for every g in GL_k(W),
