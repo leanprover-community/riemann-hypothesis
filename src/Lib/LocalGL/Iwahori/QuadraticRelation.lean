@@ -283,8 +283,7 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
       Function.Injective (iwahoriHeckeHom ρ ⟨t, h.monotone⟩) := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
     (Matrix.GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
-    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
   obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
