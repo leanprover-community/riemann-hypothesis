@@ -336,10 +336,15 @@ theorem Space.petersson_realConv_right (hF : IsBoundedMeasurable F) (hα : Integ
   have hF'_int : Integrable (star F') V.quotMeasure := hF'.memLp_top.star.integrable le_top
   simpa [petersson] using integral_mul_realConv hF hα hF'_int id measurable_id
 
+section LevelRealConv
+
+variable (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
+include hF
+
 /-- If F on G is measurable, bounded and right invariant under an open subgroup of G_f, and α is
 integrable on G_∞, then R(α)F is continuous. -/
-theorem continuous_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (h_level : HasLevel F K) (hα : Integrable α) : Continuous (realConv α F) := by
+theorem continuous_realConv (h_level : HasLevel F K) (hα : Integrable α) :
+    Continuous (realConv α F) := by
   obtain ⟨C, hC⟩ := hF.bounded
   -- At `g`, the difference `R(α)F(gz) - R(α)F(g)` is `o(C)` as `z → 1`.
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
@@ -354,8 +359,8 @@ theorem continuous_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurabl
 /-- If F on G is measurable, bounded, left Γ-invariant and right invariant under an open
 subgroup of G_f, and α is integrable on G_∞, then R(α)F is automorphic (continuous,
 Γ-invariant, with a level) and bounded. -/
-theorem Space.isAutomorphic_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K) (hα : Integrable α) :
+theorem Space.isAutomorphic_realConv (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K)
+    (hα : Integrable α) :
     V.IsAutomorphic (realConv α F) ∧ IsBoundedMeasurable (realConv α F) := by
   obtain ⟨C, hC⟩ := hF.bounded
   -- The bound is `C` times the L¹ norm of `α`; the invariances pass under the integral.
@@ -372,8 +377,8 @@ subgroup of G_f, and F on G bounded, measurable, left invariant under the subgro
 invariant under K. Then R(α)F(g) = ∫_{G_∞} α(x) F(gx) dx is a form of type α (automorphic, bounded
 and fixed by R(α)) fixed by right translation by K, that is an element of
 `New.levelSpace (V.formRep α) K`. -/
-theorem Space.exists_form_eq_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K) (hα : IsIdempotentKernel α) :
+theorem Space.exists_form_eq_realConv (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K)
+    (hα : IsIdempotentKernel α) :
     ∃ y : levelSpace (V.formRep α) K.toSubgroup, (y.val : G E s → ℂ) = realConv α F := by
   obtain ⟨h_aut, h_bdd⟩ := isAutomorphic_realConv K hF hF_rat hF_level hα.integrable
   -- R(α) fixes R(α)F because α * α = α.
@@ -382,6 +387,8 @@ theorem Space.exists_form_eq_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBounde
       realConv_realConv hF hα.integrable hα.integrable 1
   exact ⟨⟨⟨realConv α F, h_aut, h_bdd.bounded, fun _ ↦ h_fix⟩,
     mem_levelSpace_formRep_iff.2 (hasLevel_realConv K hF_level)⟩, rfl⟩
+
+end LevelRealConv
 
 end New
 
@@ -564,6 +571,22 @@ open MeasureTheory ENNReal New
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ}
 
+/-- For integrable measurable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
+right convolution by `e` commutes at every `g` with their countable sum. -/
+lemma New.tsum_realConv_eq (he : Integrable e) (he_meas : Measurable e) {ι : Type*} [Countable ι]
+    {W : ι → G E s → ℂ} (hW_meas : ∀ i, Measurable (W i)) {M : ℝ≥0∞} (hM : M ≠ ⊤)
+    (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) (g : G E s) :
+    ∑' i : ι, realConv e (W i) g = realConv e (fun x ↦ ∑' i : ι, W i x) g := by
+  simp only [realConv, ← tsum_mul_left]
+  refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
+  calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
+      ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
+        simp only [eNorm_mul, ENNReal.tsum_mul_left]
+        grw [h_le]
+    _ < ⊤ := by
+        rw [lintegral_mul_const' _ _ hM]
+        exact mul_lt_top he.hasFiniteIntegral hM.lt_top
+
 /-- Let `W i` be countably many measurable functions on `G` with `∑ i, ‖W i‖` bounded, whose sum is
 left invariant under the rational points `V.Γ` and right invariant under the open subgroup `K` of
 the finite points. Then the sum of the right convolutions of the `W i` with the idempotent kernel
@@ -579,19 +602,9 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   -- The series is the convolution with `e` of the bounded sum of the `W i`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
-  -- Convolve term by term: the kernel is integrable and the sum of the norms is at most `M`.
-  have h_termwise (g : G E s) :
-      ∑' i : ι, realConv e (W i) g = realConv e (fun x : G E s ↦ ∑' i : ι, W i x) g := by
-    have := he.continuous.measurable
-    simp only [realConv, ← tsum_mul_left]
-    refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
-    calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
-        ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
-          simp only [eNorm_mul, ENNReal.tsum_mul_left]
-          grw [h_le]
-      _ < ⊤ := by
-          rw [lintegral_mul_const' _ _ hM]
-          exact mul_lt_top he.integrable.hasFiniteIntegral hM.lt_top
+  -- Convolve term by term.
+  have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
+    tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
   simp only [h_termwise]
   exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
 

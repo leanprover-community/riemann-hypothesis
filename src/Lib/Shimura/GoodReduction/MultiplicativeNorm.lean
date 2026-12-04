@@ -10,6 +10,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -78,9 +79,9 @@ namespace New.ThetaTori.IsHermitianAction
 
 open MeasureTheory Complex NNReal Function Finset LinearMap Ideal Filter FiniteDimensional
 
-variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R] [IsDomain R]
+variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
   {L : Submodule ℤ V} {B : LatticeForm L} {F : R →+* V →L[ℂ] V} {f : V → ℂ}
-  {β c d : R} [IsFullRankLattice L]
+  {β c d : R}
   (h : IsHermitianAction L B F β) {v : Valuation ℂ ℝ≥0} [NeZero c] [NeZero d] {A : LatticeForm L}
 
 /-- The action of `a` on the points of `V` of finite order modulo `L`: `x ↦ F a x`, again of finite
@@ -91,10 +92,6 @@ abbrev torsionAction (a : R) (x : torsionPoints L) : torsionPoints L :=
 include h
 
 /-! ### Normalised translations, sizes and torsion points -/
-
-section
-
-omit [IsDomain R] [IsFullRankLattice L]
 
 /-- The commutator of the normalised translations by `x` and `y` is `exp (2 π i E(x, y))`, where
 `E` is the Riemann form of `B`. -/
@@ -125,9 +122,7 @@ lemma sizeAt_add (x w : torsionPoints L) :
 lemma sizeAt_eq_normShift (x : torsionPoints L) : B.sizeAt v f x = v (h.normShift x f 0) := by
   simpa [normalizedShift, canonicalMultiplier] using h.sizeAt_add x 0
 
-end
-
-variable [Module.Finite ℤ R]
+variable [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R]
 
 /-- A point `a` of `c⁻¹ L` (the vectors that `F c` maps into `L`) has finite order modulo `L`. -/
 lemma mem_torsionPoints (a : divLattice L F c) : (a : V) ∈ torsionPoints L := by
@@ -138,11 +133,11 @@ lemma mem_torsionPoints (a : divLattice L F c) : (a : V) ∈ torsionPoints L := 
 /-- For `c ≠ 0`, multiplication by `c` maps the points of finite order modulo `L` onto
 themselves. -/
 lemma torsionAction_surjective (c : R) [NeZero c] : Surjective (h.torsionAction c) := by
-  rintro ⟨y, n, hn, hy⟩
+  rintro ⟨y, n, hn, _⟩
   -- The preimage is `x = (F c).inverse y`. Since `F c (n • x) = n • y ∈ L`, the point `n • x` is
   -- torsion by `mem_torsionPoints`, and hence so is `x`.
   have hnx : n • (F c).inverse y ∈ divLattice L F c := by simp_all [divLattice]
-  obtain ⟨m, hm, hmx⟩ : ∃ m ≠ (0 : ℕ), m • n • (F c).inverse y ∈ L :=
+  obtain ⟨m, hm, _⟩ : ∃ m ≠ (0 : ℕ), m • n • (F c).inverse y ∈ L :=
     h.mem_torsionPoints ⟨n • (F c).inverse y, hnx⟩
   have hmnx : (m * n) • (F c).inverse y ∈ L := by rwa [mul_smul]
   exact ⟨⟨(F c).inverse y, m * n, mul_ne_zero hm hn, hmnx⟩, Subtype.ext (by simp)⟩
@@ -323,6 +318,48 @@ lemma exists_sum_normShift_eq_smul (hd : star c = d)
     _ = μ := by simp [sum_G, diag_pullback, diag_mean]
 
 /-- Let `h` be a hermitian action of `R` on `V/L` (`B` positive definite hermitian with Riemann form
+E integral on `L`, `F` preserving `L` with `star` giving adjoints, `star β = 1 - β`), and let
+`c ≠ 0`. Let `t` be a theta function of type (`B`, χ), where χ = `h.multiplier` is the canonical
+multiplier x ↦ exp(πi E(βx, x)), and let `z` lie in the kernel `h.MulKernel (star c)` of `star c`
+on `V/L`, with `F (star c) (F c z.out) ∈ L`. Write `h.normShift y` for the twisted translation by
+`y` divided by exp(πi E(βy, y)). If at a point `x` the sum of
+`h.normShift (F c k.out) (h.normShift (F c z.out) t)` over `k` in the kernel `h.MulKernel c` of `c`
+on `V/L` is non-zero, then `F c z.out` lies in the dual lattice `B.dualLattice` of `B`. -/
+private lemma mem_dualLattice_of_sum_normShift_ne_zero {t : V → ℂ}
+    (ht : t ∈ B.thetaSpace h.multiplier) {z : h.MulKernel (star c)}
+    (killed : F (star c) (F c z.out) ∈ L)
+    {x : V} (hne : ∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t) x ≠ 0) :
+    F c z.out ∈ B.dualLattice := by
+  have t_periodic : ∀ l ∈ L, h.normShift l t = t := (mem_thetaSpace_iff_normalizedShift.mp ht).2
+  have fixed (l : V) (hl : l ∈ L) :
+      h.normShift (F c l) (h.normShift (F c z.out) t) = h.normShift (F c z.out) t := by
+    rw [h.normShift_comm, h.riemannPhase_eq_one (h.riemannForm_integral l hl) killed, one_smul,
+      t_periodic _ (h.map_mem _ _ hl)]
+  -- Translation by `l ∈ L` fixes the sum (`normShift_sum_eq_char_smul`) and multiplies it by the
+  -- commutator of `l` and `c z`. As the sum is not zero, the commutator is `1`: `c z` lies in the
+  -- dual lattice.
+  intro l hl
+  have sum_fixed : h.normShift l (∑ k : h.MulKernel c,
+      h.normShift (F c k.out) (h.normShift (F c z.out) t)) =
+        ∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t) := by
+    simpa using h.normShift_sum_eq_char_smul c fixed 1
+      ⟨(F c).inverse l, by simpa [divLattice]⟩ rfl
+  -- Factor the sum as a scalar multiple of the translated theta function.
+  let C := ∑ k : h.MulKernel c, B.riemannPhase (F c k.out) (F c z.out)
+  have factor : (∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t)) =
+      C • h.normShift (F c z.out) t := by
+    simp [C, h.normShift_comm _ (F c z.out), mem_thetaSpace_iff_normalizedShift.mp ht,
+      Finset.sum_smul]
+  -- Translation by `l` scales the translated theta function by its commutator phase
+  -- `B.riemannPhase l (F c z.out)` and fixes the sum.
+  have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := by
+    rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
+    apply (mul_eq_right₀ hne).mp
+    simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply] using congrFun sum_fixed x
+  simpa [riemannForm_swap l, exp_neg, ← Real.fourierChar_eq_one_iff, Circle.ext_iff] using
+    phase_eq_one
+
+/-- Let `h` be a hermitian action of `R` on `V/L` (`B` positive definite hermitian with Riemann form
 E integral on `L`, `F` preserving `L` with `star` giving adjoints, `star β = 1 - β`). Let `c` and
 `d = star c` be coprime and non-zero, with `F d a - a ∈ L` for every `a` in the dual lattice of `B`.
 Let `t` be a theta function of type (`B`, χ), where χ is the canonical multiplier x ↦ exp(πi E(βx,
@@ -339,38 +376,8 @@ lemma sum_normShift_eq_zero (hd : star c = d) (hd_dual : ∀ a ∈ B.dualLattice
   subst hd
   by_contra hne
   have killed : F (star c) (F c z.out) ∈ L := by simp [action_comm _ c, h.map_mem]
-  have t_periodic : ∀ l ∈ L, h.normShift l t = t := (mem_thetaSpace_iff_normalizedShift.mp ht).2
-  have fixed (l : V) (hl : l ∈ L) :
-      h.normShift (F c l) (h.normShift (F c z.out) t) = h.normShift (F c z.out) t := by
-    rw [h.normShift_comm, h.riemannPhase_eq_one (h.riemannForm_integral l hl) killed, one_smul,
-      t_periodic _ (h.map_mem _ _ hl)]
-  -- Translation by `l ∈ L` fixes the sum (`normShift_sum_eq_char_smul`) and multiplies it by the
-  -- commutator of `l` and `c z`. As the sum is not zero, the commutator is `1`: `c z` lies in the
-  -- dual lattice.
-  have dual_mem : F c z.out ∈ B.dualLattice := by
-    intro l hl
-    have sum_fixed : h.normShift l (∑ k : h.MulKernel c,
-        h.normShift (F c k.out) (h.normShift (F c z.out) t)) =
-          ∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t) := by
-      simpa using h.normShift_sum_eq_char_smul c fixed 1
-        ⟨(F c).inverse l, by simpa [divLattice]⟩ rfl
-    -- every term of the sum is the phase `B.riemannPhase (c k) (c z)` times
-    -- `u = normShift (c z) t`, so the sum is a multiple of `u`, and translation by `l` multiplies
-    -- `u` by `B.riemannPhase l (c z)`
-    have sum_fixed' : ∀ y : V,
-        B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t y = h.normShift (F c z.out) t y ∨
-          ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) = 0 := by
-      simpa [← sum_mul, funext_iff, h.normShift_comm _ (F c z.out),
-        mem_thetaSpace_iff_normalizedShift.mp ht, hl] using sum_fixed
-    obtain ⟨h_sum_ne, h_val_ne⟩ :
-        ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) ≠ 0 ∧
-          h.normShift (F c z.out) t x ≠ 0 := by
-      simpa [← sum_mul, mem_thetaSpace_iff_normalizedShift.mp ht, h.normShift_comm _ (F c z.out)]
-        using hne
-    have phase_mul : B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t x =
-        h.normShift (F c z.out) t x := (sum_fixed' x).resolve_right h_sum_ne
-    have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := (mul_eq_right₀ h_val_ne).mp phase_mul
-    simpa [riemannForm_swap l, exp_neg, ← fourierChar_eq_one_iff, Circle.ext_iff] using phase_eq_one
+  have dual_mem : F c z.out ∈ B.dualLattice :=
+    h.mem_dualLattice_of_sum_normShift_ne_zero ht killed hne
   have h_dual_star : F (star c) (F c z.out) - F c z.out ∈ L := hd_dual _ dual_mem
   have cz_mem : F c z.out ∈ L := (L.sub_mem_iff_right killed).mp h_dual_star
   -- `z = a (c z) + b (star c z)` lies in `L`

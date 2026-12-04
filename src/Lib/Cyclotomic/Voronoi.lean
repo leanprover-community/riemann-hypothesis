@@ -8,6 +8,8 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.NumberTheory.DirichletCharacter.BernoulliBounds
 public import TauCeti.NumberTheory.DirichletCharacter.GroupDeterminant
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.DirichletCharacter.Voronoi.Progression
 import TauCeti.NumberTheory.MulChar.Basic
 public import Lib.Speed
 
@@ -41,7 +43,12 @@ sum, where w does not depend on m. This holds for every character ψ with ψ(-1)
 values in a domain of characteristic 0. In addition, for every prime l, some c ≡ 1 mod N prime to l
 has (c ^ e - 1) (c ^ (e + 1) - 1) ∣ X. Source: K. Ireland, M. Rosen, A Classical Introduction to
 Modern Number Theory, 2nd ed. 1990; for the untwisted statement also M. Eberl, Kummer's congruence,
-Archive of Formal Proofs 2024.
+Archive of Formal Proofs 2024, theory `Voronoi_Congruence`, theorem `voronoi_congruence` (after
+H. Cohen, Number Theory II, Prop. 9.5.20). There, for even k ≥ 2, n > 0, a prime to n, and the
+Bernoulli number B_k written in lowest terms as N_k / D_k, (a^k − 1) N_k ≡ k a^(k−1) D_k ·
+∑_{m=1}^{n−1} m^(k−1) ⌊m a / n⌋ mod n, whereas `New.OddPart.voronoi_congruence_bernoulli` is twisted
+by a character χ mod N, takes c ≡ 1 mod N and uses the primorial-scaled values
+`TauCeti.primorialBernoulli`.
 -/
 
 @[expose] public section
@@ -154,24 +161,10 @@ lemma voronoi_congruence {O : Type*} [CommRing O] (χ : DirichletCharacter O N) 
     (f : O) ^ 2 ∣
       (c ^ (e + 1) - 1) * ∑ t : ZMod f, χ t.val * t.val ^ (e + 1) -
         (e + 1) * c ^ e * f * ∑ t : ZMod f, ↑(c * t.val / f) * (χ t.val * t.val ^ e) := by
-  -- Substitute `t ↦ c t` in the copy of the sum `∑ χ(t) t^(e+1)` without the factor `c^(e+1)`,
-  -- and compare term by term.
   have h_c_coprime : c.Coprime f := by simpa [hf] using hcN.coprime_of_modEq_one.mul_right hcm.symm
   have h_c_eq_one : (c : ZMod N) = 1 := mod_cast (natCast_eq_natCast_iff c 1 N).mpr hcN
-  rw [sub_one_mul, mul_sum, sub_sub, dvd_sub_comm,
-    ← Equiv.sum_comp (unitOfCoprime c h_c_coprime).mulLeft, mul_sum, ← sum_add_distrib,
-    ← sum_sub_distrib]
-  refine dvd_sum fun t _ ↦ ?_
-  -- The representative of `c t` is `c t - f k`, with `k = ⌊c t / f⌋`. Expand its power to first
-  -- order in `f k`.
-  set k : ℕ := c * t.val / f with hk
-  have h_binomial : ((f : O) * -k) ^ 2 ∣ (c * t.val + f * -k) ^ (e + 1) -
-      (c * t.val) ^ e * (f * -k) * (e + 1) - (c * t.val) ^ (e + 1) := by
-    simpa using sq_dvd_add_pow_sub_sub ((f : O) * -k) (c * t.val) (e + 1)
-  refine .trans ⟨(k : O) ^ 2, by ring⟩ (h_binomial.trans ⟨χ t.val, ?_⟩)
-  -- `χ` has the same value at `c t - f k` and at `t`, as `N ∣ f` and `c ≡ 1`; the rest is `ring`.
-  simp [val_mul, (c * _).mod_def, mul_div_le, k, hf, h_c_eq_one, natCast_self]
-  ring
+  simpa only [← sum_val_eq_sum_range, h_c_eq_one, map_one, one_mul, mul_one, mul_comm] using
+    χ.sq_dvd_mul_sum_pow_sub_floor_sum (hf ▸ dvd_mul_right N m) h_c_coprime e
 
 omit [NeZero N] in
 /-- A sum over `0 ≤ t < N K` equals the double sum over `t = a + i N` with `0 ≤ a < N` and
@@ -195,8 +188,6 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
           ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
   -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
   -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
-  have h_range : ∀ (f : ℕ) [NeZero f] (F : ℕ → O), (range f).sum F = ∑ a : ZMod f, F a.val
-    | _ + 1, _ => sum_range
   have h_class (a : ZMod N) : (m : O) ^ 2 ∣
       χ a * (primorial (e + 2) * (e + 2) * ∑ i ∈ range m, ((a.val : O) + i * N) ^ (e + 1) -
         (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * m) := by
@@ -208,7 +199,8 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
       ∑ a : ZMod N, χ a *
         (primorial (e + 2) * (e + 2) * ∑ i ∈ range m, ((a.val : O) + i * N) ^ (e + 1) -
           (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * m) := by
-    rw [sum_range_mul_eq_sum_sum, h_range N, mul_sum, mul_sum, mul_sum, ← sum_sub_distrib]
+    rw [sum_range_mul_eq_sum_sum, ← sum_val_eq_sum_range (n := N), mul_sum, mul_sum, mul_sum,
+      ← sum_sub_distrib]
     refine sum_congr rfl fun a _ ↦ ?_
     simp only [Nat.cast_add, Nat.cast_mul, natCast_self, mul_zero, add_zero, natCast_zmod_val,
       ← mul_sum]
@@ -224,7 +216,7 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
     voronoi_congruence N e χ (f := N * m) rfl hcm hcN
   refine ⟨(c ^ (e + 1) - 1) * w - primorial (e + 2) * (e + 2) * N ^ 2 * v,
     nsmul_right_injective (ne m) ?_⟩
-  simp only [h_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
+  simp only [← sum_val_eq_sum_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
   linear_combination (c ^ (e + 1) - 1) * hw - (primorial (e + 2) * (e + 2)) * hv
 
 omit [NeZero N] in
@@ -264,9 +256,14 @@ private def stickelbergerWitness (Y : ℕ) : ℕ :=
   ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
     (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
+section PosExp
+
+variable (he : e ≠ 0)
+include he
+
 /-- For `N, e ≥ 1`, the Stickelberger witness `stickelbergerWitness N e (stickelbergerCore N e)`
 is at most `2 ^ (N + e + 3) ^ 6`. -/
-private lemma stickelbergerWitness_le (he : e ≠ 0) :
+private lemma stickelbergerWitness_le :
     stickelbergerWitness N e (stickelbergerCore N e) ≤ 2 ^ (N + e + 3) ^ 6 := by
   -- Bound `e + 2 ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
   have h_le : e + 2 ≤ (e + 2)! := Nat.self_le_factorial (e + 2)
@@ -288,7 +285,7 @@ private lemma stickelbergerWitness_le (he : e ≠ 0) :
 integral domain `O` of characteristic `0`, the twisted primorial Bernoulli sum
 `∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a` divides
 `TauCeti.bernoulliGroupDet N (e + 1)` in `O`. -/
-private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet (he : e ≠ 0) {O : Type*}
+private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet {O : Type*}
     [CommRing O] [IsDomain O] [CharZero O] (χ : DirichletCharacter O N)
     (hχ : χ (-1) = -(-1) ^ e) :
     ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
@@ -318,6 +315,8 @@ private lemma sum_mul_primorialBernoulli_dvd_bernoulliGroupDet (he : e ≠ 0) {O
   simp only [χ_K, map_mul, map_sum, map_intCast, MulChar.ringHomComp_apply] at hsum ⊢
   rw [hsum, hx_eq, ← hu₀]
 
+end PosExp
+
 /-- In any commutative ring `O`, `2 * ((e + 2) * TauCeti.bernoulliGroupDet N (e + 1))` divides
 `stickelbergerWitness N e (stickelbergerCore N e)`. -/
 private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [CommRing O] :
@@ -335,6 +334,41 @@ private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [Co
     exact mul_dvd_mul_left 2 (mul_dvd_mul_left _ h_abs)
   -- The core is the last factor of the witness.
   simpa only [stickelbergerWitness, Nat.cast_mul] using (h_Y.mul_left _).mul_left _
+
+/-- For `N, e ≥ 1`, `c ≡ 1 [MOD N]`, and a Dirichlet character `χ` mod `N` with
+`χ (-1) = -(-1) ^ e` valued in an integral domain `O` of characteristic `0`, there is `w` in `O`
+such that `(c ^ (e + 1) - 1) * X ≡ 2 * w * ∑ a ∈ range (N * m), ⌊c * a / (N * m)⌋ * (a ^ e * χ a)`
+modulo `m` for every `m ≥ 1` coprime to `c`, where
+`X = stickelbergerWitness N e (stickelbergerCore N e)`. -/
+private lemma exists_natCast_dvd_stickelbergerWitness_sub_mul_sum (he : e ≠ 0) {c : ℕ}
+    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [IsDomain O] [CharZero O]
+    (χ : DirichletCharacter O N) (hχ : χ (-1) = -(-1) ^ e) :
+    ∃ w : O, ∀ (m : ℕ) [NeZero m], m.Coprime c →
+      (m : O) ∣
+        (c ^ (e + 1) - 1) * (stickelbergerWitness N e (stickelbergerCore N e) : O) -
+          2 * w * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) := by
+  have h_sum_dvd :
+      ((e + 2 : ℕ) : O) * ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
+        (((e + 2 : ℕ) : O) * TauCeti.bernoulliGroupDet N (e + 1)) :=
+    mul_dvd_mul_left _ (sum_mul_primorialBernoulli_dvd_bernoulliGroupDet N e he χ hχ)
+  have h_dvd_X :
+      2 * (((e + 2 : ℕ) : O) *
+          ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O)) ∣
+        (stickelbergerWitness N e (stickelbergerCore N e) : O) :=
+    (mul_dvd_mul_left 2 h_sum_dvd).trans
+      (two_mul_bernoulliGroupDet_dvd_stickelbergerWitness N e)
+  obtain ⟨u, hu⟩ := h_dvd_X
+  refine ⟨u * (primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e), fun m _ hm ↦ ?_⟩
+  obtain ⟨v, hv⟩ : (m : O) ∣
+      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
+          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
+        (c ^ (e + 1) - 1) *
+          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) :=
+    voronoi_congruence_bernoulli N e χ hm hc_mod
+  refine ⟨-2 * u * v, ?_⟩
+  rw [hu]
+  push_cast at hv ⊢
+  linear_combination -2 * u * hv
 
 /-- For `N, e ≥ 1` there is an integer `1 ≤ X ≤ 2^{(N+e+3)^6}` with the Stickelberger property
 `New.OddPart.IsStickelbergerBound N e X`, namely a divisibility condition for each prime together
@@ -354,29 +388,9 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
   let X : ℕ := stickelbergerWitness N e Y
   refine ⟨X, ?_, stickelbergerWitness_le N e he,
     fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
-    fun {c} hc_mod O _ _ _ χ hχ ↦ ?_⟩
-  · simpa [X, Y, stickelbergerWitness, stickelbergerCore, tsub_eq_zero_iff_le, add_assoc, hN,
-      he] using hdet_ne
-  · have h_sum_dvd :
-        ((e + 2 : ℕ) : O) * ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
-          (((e + 2 : ℕ) : O) * TauCeti.bernoulliGroupDet N (e + 1)) :=
-      mul_dvd_mul_left _ (sum_mul_primorialBernoulli_dvd_bernoulliGroupDet N e he χ hχ)
-    have h_dvd_X :
-        2 * (((e + 2 : ℕ) : O) *
-            ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O)) ∣ (X : O) :=
-      (mul_dvd_mul_left 2 h_sum_dvd).trans
-        (two_mul_bernoulliGroupDet_dvd_stickelbergerWitness N e)
-    obtain ⟨u, hu⟩ := h_dvd_X
-    refine ⟨u * (primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e), fun m _ hm ↦ ?_⟩
-    obtain ⟨v, hv⟩ : (m : O) ∣
-        primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
-            ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
-          (c ^ (e + 1) - 1) *
-            ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) :=
-      voronoi_congruence_bernoulli N e χ hm hc_mod
-    refine ⟨-2 * u * v, ?_⟩
-    rw [hu]
-    push_cast at hv ⊢
-    linear_combination -2 * u * hv
+    fun hc_mod _ _ _ _ χ hχ ↦
+      exists_natCast_dvd_stickelbergerWitness_sub_mul_sum N e he hc_mod χ hχ⟩
+  simpa [X, Y, stickelbergerWitness, stickelbergerCore, tsub_eq_zero_iff_le, add_assoc, hN,
+    he] using hdet_ne
 
 end New.OddPart

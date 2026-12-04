@@ -76,11 +76,13 @@ lemma one_le_b (X : BesselSystem 𝔰 b f) : 1 ≤ b := by
   have h_rank : (𝔰.r : ℝ) = 𝔰.ϱ + (card 𝔰.κ + 1 + 𝔰.ϱ) := by simp
   linarith [X.eight_mul_rank_le]
 
+variable (X : ι → BesselSystem 𝔰 b f)
+
 /-- Where `piKernel X .cut γ z`, the matrix of the cut kernel `W♭ (γ z) ⊗ W♭ (z)^*`, is not zero,
 every component of `γ z` satisfies `InCut`: its `besselLength` is at most `b ^ (6 n + 2)`, where
 `n = 𝔰.n` is the number of vectors in the frame. -/
-lemma inCut_of_piKernel_ne_zero (X : ι → BesselSystem 𝔰 b f) {γ z : ι → 𝔰.G₁}
-    (h_ne : piKernel X .cut γ z ≠ 0) (v : ι) : InCut (γ v * z v) b := by
+lemma inCut_of_piKernel_ne_zero {γ z : ι → 𝔰.G₁} (h_ne : piKernel X .cut γ z ≠ 0) (v : ι) :
+    InCut (γ v * z v) b := by
   have h_W : (X v).besselFn .cut (γ v * z v) ≠ 0 := fun h_zero ↦
     h_ne (PiLp.ext fun i ↦ prod_eq_zero (mem_univ v) (by simp [h_zero]))
   exact (X v).isCutPair.inCut_of_ne_zero _ h_W
@@ -89,7 +91,7 @@ variable [DecidableEq ι]
 
 /-- For either side `σ` (uncut or cut), the product of `piKernel X σ γ` and a measurable function of
 modulus at most `1`, both translated by `t`, is integrable on every compact set. -/
-lemma integrableOn_smul_piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (γ t : ι → 𝔰.G₁)
+lemma integrableOn_smul_piKernel (σ : FullOrCut) (γ t : ι → 𝔰.G₁)
     {φ : (ι → 𝔰.G₁) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
     {A : Set (ι → 𝔰.G₁)} (hA : IsCompact A) :
     IntegrableOn (fun z : ι → 𝔰.G₁ ↦ φ (t * z) • piKernel X σ γ (t * z)) A := by
@@ -104,7 +106,7 @@ with `ν v` finite, and let `φ` be a measurable complex-valued function on `ι 
 that: (a) for every `v` and every `z ∈ frameBox (ρ v)`, `besselLength (γ v * s v * z) ≤ ρ v` implies
 `z ∈ A v`; and (b) the squared Hilbert–Schmidt norm of the coordinatewise integrals against
 `Measure.pi (fun v ↦ volume.restrict (A v))` is at most `∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν`. -/
-private lemma exists_fixer_shift_sum_enorm_sq_le (X : ι → BesselSystem 𝔰 b f)
+private lemma exists_fixer_shift_sum_enorm_sq_le
     {γ : ι → 𝔰.G₁} {ρ : ι → ℝ} {A : ι → Set 𝔰.G₁} {ν : ι → Measure 𝔰.G₁}
     {m : ι → Measure 𝔰.FixerFactors} {t : ι → 𝔰.FixerFactors → 𝔰.G₁}
     [∀ v : ι, IsFiniteMeasure (ν v)]
@@ -139,6 +141,13 @@ private lemma exists_fixer_shift_sum_enorm_sq_le (X : ι → BesselSystem 𝔰 b
   exact ⟨fun v ↦ t v (x v), fun v ↦ (h_cell v).mem_besselFixer (x v), not_not.1 hx_mem,
     hx_le.trans h_mean⟩
 
+section OpenCellBound
+
+variable {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ}
+  (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
+  (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+include h_disc hy_box hγy_box
+
 /-- Let `X v` be Bessel systems with size parameter `b`, one for each place `v`, and `W` the tensor
 product of their Bessel functions. Let the frame Gram matrix of each `γ v` have `0 < gramDiscReal`,
 and let some `y` have both `y v` and `(γ v)⁻¹ * y v` in `frameBox (ρ v)`, where `b ≤ ρ v`. Let `φ`
@@ -148,9 +157,7 @@ at each place. There are a compact set `A` and a point `t` of the fixer such tha
 by `t`, has Hilbert–Schmidt norm at most the root of the product of the local bounds
 `pairingBoundSq` at the places; and `A` contains every `z` in the boxes for which the components `x`
 of `γ t z` have `besselLength` at most the corresponding `ρ v`. -/
-lemma exists_isCompact_enorm_integral_piKernel_le (X : ι → BesselSystem 𝔰 b f)
-    {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ} (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
-    (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+lemma exists_isCompact_enorm_integral_piKernel_le
     (h_radius : ∀ v : ι, b ≤ ρ v) {φ : (ι → 𝔰.G₁) → ℂ} (hφ_meas : Measurable φ)
     (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → 𝔰.G₁, (∀ v : ι, s v ∈ besselFixer) → φ (s * z) = φ z) :
@@ -202,9 +209,7 @@ each place, and such that `φ` times the cut kernel `piKernel X .cut γ`, the ma
 and the Hilbert–Schmidt norm of its integral is at most the root of the product of the local bounds
 `pairingBoundSq` at the places, plus the integral of `‖φ‖` times the norm of the difference of the
 uncut kernel `W (γ z) ⊗ W (z)^*` and the cut kernel. -/
-lemma hasCompactSupport_and_enorm_integral_piKernel_le (X : ι → BesselSystem 𝔰 b f)
-    {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ} (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
-    (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+lemma hasCompactSupport_and_enorm_integral_piKernel_le
     (h_radius : ∀ v : ι, b ^ (6 * 𝔰.n + 2) ≤ ρ v) {φ : (ι → 𝔰.G₁) → ℂ}
     (hφ_meas : Measurable φ) (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → 𝔰.G₁, (∀ v : ι, s v ∈ besselFixer) → φ (s * z) = φ z)
@@ -245,11 +250,13 @@ lemma hasCompactSupport_and_enorm_integral_piKernel_le (X : ι → BesselSystem 
         rw [h_translate, integral_sub (h_int .full) (h_int .cut), _root_.sub_sub_cancel]
       _ ≤ _ := eNorm_sub_le.trans (add_le_add h_full h_diff)
 
+end OpenCellBound
+
 /-- The pairing kernel evaluates `piKernel` at `γ⁻¹ * y`, giving the matrix of
 `W (y) ⊗ W (γ⁻¹ y)^*` with its Hilbert–Schmidt norm. Here `W` is the tensor product of the Bessel
 functions of the systems `X` for `σ = .full`, or of their cuts for `σ = .cut`. Equivalently,
 this matrix is the adjoint of `piKernel X σ γ⁻¹ y`. -/
-noncomputable def pairKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
+noncomputable def pairKernel (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
     EuclideanSpace ℂ (((v : ι) → (X v).Index) × ((v : ι) → (X v).Index)) :=
   piKernel X σ γ (γ⁻¹ * y)
 
@@ -270,8 +277,8 @@ vectors in the frame. Let `φ` be measurable, of modulus at most `1`, left invar
 Then this product has compact support, and the Hilbert–Schmidt norm of its integral is at most the
 root of the product of the local bounds `pairingBoundSq`, plus the integral of `‖φ‖` times the norm
 of the difference of the uncut kernel `W (y) ⊗ W (γ⁻¹ y)^*` and the cut kernel. -/
-theorem enorm_integral_pairKernel_cut_le (X : ι → BesselSystem 𝔰 b f)
-    {γ y' : ι → 𝔰.G₁} {ρ : ι → ℝ} (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
+theorem enorm_integral_pairKernel_cut_le {γ y' : ι → 𝔰.G₁} {ρ : ι → ℝ}
+    (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
     (hy_box : ∀ v : ι, y' v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y' v ∈ frameBox (ρ v))
     (h_radius : ∀ v : ι, b ^ (6 * 𝔰.n + 2) ≤ ρ v) {φ : (ι → 𝔰.G₁) → ℂ}
     (hφ_meas : Measurable φ) (hφ_le : ∀ y : ι → 𝔰.G₁, ‖φ y‖ ≤ 1)
@@ -299,7 +306,7 @@ theorem enorm_integral_pairKernel_cut_le (X : ι → BesselSystem 𝔰 b f)
     (φ := fun y ↦ conj (φ y)) (fun v ↦ by simpa only [h_disc_inv] using h_disc v) hγy_box
     (fun v ↦ by simpa using hy_box v) h_radius (Complex.continuous_conj.measurable.comp hφ_meas)
     (by simpa using hφ_le) (fun s y hs ↦ by rw [hφ_inv s y hs])
-    fun y hy ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
+    fun y _ ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
   simp only [h_adjoint]
   refine ⟨h_support.comp_left (map_zero T), ?_⟩
   rw [T.integral_comp_comm, T.eNorm_map]

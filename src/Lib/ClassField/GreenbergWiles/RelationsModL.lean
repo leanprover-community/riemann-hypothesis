@@ -231,7 +231,11 @@ namespace RelationSetting
 
 variable {K R : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
   {M : DiscreteModule R Gal(Ω/K)} {m : ℕ} [NeZero m] (D : RelationSetting M m)
-  {ℓ : ℕ} [Fact ℓ.Prime]
+  {ℓ : ℕ}
+
+section TorsionAction
+
+variable [NeZero ℓ]
 
 variable (M ℓ) in
 /-- The action of the Galois group on `M[ℓ]` and on the `ℓ`-th roots of unity. -/
@@ -245,19 +249,23 @@ lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction {g : Gal(Ω/K)}
   congrArg Prod.snd (MonoidHom.mem_ker.1 hg)
 
 /-- The kernel of the action on `M[ℓ]` and `μ_ℓ` acts trivially on `M[ℓ]`. -/
-lemma trivialOn_ker_torsionAction : (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
+lemma trivialOn_ker_torsionAction :
+    (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
   DFunLike.congr_fun (congrArg (fun p ↦ Multiplicative.toAdd p.1) (MonoidHom.mem_ker.1 hg)) a
 
 /-- If `ℓ ∣ m`, the subgroup `U` of the setting acts trivially on `M[ℓ]` and on the `ℓ`-th roots of
 unity. -/
-lemma le_ker_torsionAction (hm : ℓ ∣ m) : D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker :=
-  fun g hg ↦
+lemma le_ker_torsionAction (hm : ℓ ∣ m) :
+    D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker := fun g hg ↦
   MonoidHom.mem_ker.2 <| Prod.ext (AddEquiv.ext fun a ↦ Subtype.ext (D.apply_eq_of_mem g hg a.val))
     (cyclotomicCharMod_eq_one_of_dvd hm (D.cyclotomicCharMod_eq_one g hg))
 
+end TorsionAction
+
 /-- If `M[ℓ]` has order `ℓ`, the kernel of the action on `M[ℓ]` and `μ_ℓ` has index prime to `ℓ`:
 the index divides `(ℓ - 1) ^ 2`. -/
-lemma coprime_index_ker_torsionAction [Finite M] (h_card : Nat.card (M.torsion ℓ) = ℓ) :
+lemma coprime_index_ker_torsionAction [Fact ℓ.Prime] [Finite M]
+    (h_card : Nat.card (M.torsion ℓ) = ℓ) :
     ℓ.Coprime (torsionAction M ℓ).ker.index := by
   have hℓ : ℓ.Prime := Fact.out
   have h_mul : Nat.card (Multiplicative (M.torsion ℓ)) = ℓ := h_card
@@ -276,7 +284,6 @@ def allowedTorsion (v : FinPlace K) :
     Submodule R (decompGroup Gal(Ω/K) (D.place v) → M.torsion ℓ) :=
   (D.allowed v).comap ((Submodule.subtype _).compLeft _)
 
-omit [Fact ℓ.Prime] in
 /-- Let `P ⊆ P'` with `P'` finite. A cocycle in `D.cocycles P` killed by `ℓ` takes its values in
 `M[ℓ]`, so there are at most as many of them as Selmer cocycles (`selmerZ1`) of `M[ℓ]` for `P'`:
 cocycles in the local conditions at `S`, zero at complex conjugations and unramified outside
@@ -298,14 +305,18 @@ lemma card_torsionBy_cocycles_le [Finite M] {P P' : Set (FinPlace K)} (hP : P �
   exact Nat.card_le_card_of_injective (fun z ↦ ⟨lift z, lift_mem z⟩) fun z w h ↦ by
     simpa only [lift, Subtype.ext_iff, funext_iff] using h
 
+variable [Fact ℓ.Prime]
+
 section Procyclic
 
-variable {κ : Gal(Ω/K) →* ℤ_[ℓ]ˣ}
+variable {κ : Gal(Ω/K) →* ℤ_[ℓ]ˣ} (hκ : Continuous κ)
+  (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M]
+include hκ hκ_four
 
 /-- Let `κ` be continuous with values in `1 + 4 ℤ_ℓ`, so that the image of a closed subgroup `H` is
 procyclic. Some `γ ∈ H` and `H ⊓ ker κ` generate `H` topologically: every open subgroup of `H` that
 contains both is all of `H`. -/
-lemma exists_generator_mod_ker (hκ : Continuous κ) (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
+lemma exists_generator_mod_ker
     (H : Subgroup Gal(Ω/K)) (hH : IsClosed (H : Set Gal(Ω/K))) :
     ∃ γ : H, ∀ F ≥ (κ.domRestrict H).ker, F.IsOpen → γ ∈ F → ∀ g : H, g ∈ F :=
   Selmer.exists_procyclic_generator (κ.domRestrict H) hκ.continuousOn.domRestrict
@@ -317,8 +328,7 @@ consists of the functions that vanish on the whole decomposition group if `v` is
 on its intersection with `ker κ` if `v` is above `ℓ`. Then there is at most one allowed local
 cocycle with values in `M[ℓ]` if `v` is not above `ℓ`, and at most `#M[ℓ]` if it is, as a cocycle
 that vanishes on the kernel of `κ` is determined by one value. -/
-lemma card_allowedTorsion_le (hκ : Continuous κ) (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
-    [Finite M] (h_allowed : ∀ v : FinPlace K,
+lemma card_allowedTorsion_le (h_allowed : ∀ v : FinPlace K,
       D.allowed v = .pi {g : decompGroup Gal(Ω/K) (D.place v) | ↑ℓ ∈ v.asIdeal → κ g = 1} ⊥)
     (v : FinPlace K) :
     Nat.card ↥(D.allowedTorsion ℓ v ⊓
@@ -346,8 +356,7 @@ detect roots gives a family `s'` of split primes for some open normal subgroup `
 cocycles trivialised above the level and infinity and on the inertia groups of the other primes.
 That the Frobenius elements detect roots means that `U` fixes every `m`-th root of a `q`-unit of
 its field that they all fix. -/
-lemma exists_hasFewCocycles_torsion (hκ : Continuous κ)
-    (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M] (hm : ℓ ∣ m) {c : Gal(Ω/K)}
+lemma exists_hasFewCocycles_torsion (hm : ℓ ∣ m) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)
     {q : ℕ} [NeZero q] {ι : Type} [Fintype ι] {I : Set Gal(Ω/K)}
@@ -402,8 +411,7 @@ the Frobenius elements of the split primes detect the roots of `q`-units: the nu
 points times `ℓ ^ (k + 1)` is at most `ℓ ^ #ι`, where `k` counts the primes of `S` that are not
 above `ℓ`. Indeed the bound `ℓ ^ (#ι + 3)` of `exists_hasFewCocycles_torsion` loses one factor `ℓ`
 for each of four infinite places and for each of these `k` primes. -/
-lemma card_torsionBy_cocycles_mul_pow_le (hκ : Continuous κ)
-    (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M] (hm : ℓ ∣ m)
+lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
     (h_places : 4 ≤ card (InfinitePlace K)) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)

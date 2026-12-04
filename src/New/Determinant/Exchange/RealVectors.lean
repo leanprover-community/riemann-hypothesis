@@ -77,9 +77,13 @@ private lemma pi_mul_inv_apply {ι G : Type*} [Group G] (a b : ι → G) (w : ι
     (a * b)⁻¹ w = b⁻¹ w * a⁻¹ w := by
   rw [_root_.mul_inv_rev, Pi.mul_apply]
 
-variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
+variable {E n a b m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
+
+section
+
+variable [WeilData E]
 
 /-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
 `X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
@@ -320,30 +324,31 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is
 smooth on all matrices. -/
-lemma exists_contDiff_eventuallyEq_inv {A₀ : Matrix b b ℂ} (hdet : A₀.det ≠ 0) :
-    ∃ γ : Matrix b b ℂ → Matrix b b ℂ,
-      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b ℂ ↦ A⁻¹ := by
+lemma exists_contDiff_eventuallyEq_inv {𝕜 : Type*} [RCLike 𝕜] {A₀ : Matrix b b 𝕜}
+    (hdet : A₀.det ≠ 0) :
+    ∃ γ : Matrix b b 𝕜 → Matrix b b 𝕜,
+      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b 𝕜 ↦ A⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det A₀).2 hdet.isUnit
   apply exists_contDiff_eventuallyEq
   simp only [nonsing_inv_eq_ringInverse]
   -- Transport smoothness of ring inversion from the operator norm to the entrywise norm.
   open Norms.Operator in
   exact
-    let e : (b → b → ℂ) ≃L[ℝ] Matrix b b ℂ := .refl ..
-    let x : b → b → ℂ := (u : Matrix b b ℂ)
+    let e : (b → b → 𝕜) ≃L[ℝ] Matrix b b 𝕜 := .refl ..
+    let x : b → b → 𝕜 := (u : Matrix b b 𝕜)
     show ContDiffAt ℝ ω (e.symm ∘ Ring.inverse ∘ e) x from
       e.symm.contDiff.comp_contDiffAt x ((contDiffAt_ringInverse ℝ u).comp x e.contDiff.contDiffAt)
 
 /-- If `x * A` has an invertible Gram matrix for `J` and equals `g * x₀ * c` with `g` in the unitary
 group `U J`, then `x` has the same form `g * x₀ * c'`, and `c'` carries the Gram matrix of `x₀` to
 that of `x`. -/
-lemma exists_mul_mul_eq_and_gram_eq {J : Matrix m m ℂ} (g : U J) {x₀ x : Matrix m b ℂ}
-    {A c : Matrix b b ℂ}
-    (hc : (g : Matrix m m ℂ) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
-    ∃ c' : Matrix b b ℂ,
-      (g : Matrix m m ℂ) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
+lemma exists_mul_mul_eq_and_gram_eq {K : Type*} [Field K] [StarRing K] {J : Matrix m m K}
+    (g : U J) {x₀ x : Matrix m b K} {A c : Matrix b b K}
+    (hc : (g : Matrix m m K) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
+    ∃ c' : Matrix b b K,
+      (g : Matrix m m K) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
   rw [gram_mul, det_mul] at hdet
-  have hx : (g : Matrix m m ℂ) * x₀ * (c * A⁻¹) = x := by
+  have hx : (g : Matrix m m K) * x₀ * (c * A⁻¹) = x := by
     rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hdet)), Matrix.mul_one]
   exact ⟨c * A⁻¹, hx, by conv_rhs => rw [← hx, gram_mul, U.gram_invariant]⟩
@@ -631,7 +636,8 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
   rw [realSlice_eq_slice_placeMatrices_symm, hΦ_slice, section_eq, Function.comp_apply,
     C.apply_symm_apply]
 
-omit [WeilData E] in
+end
+
 /-- For families `y`, `x` of frames, one for each infinite place `w`, and vectors `v₀`, `v₁` in the
 Fock spaces `PairFock` of the signs `(s, t')` and `(s, s)`, the value `exchangeSection σ k j M κ v₀
 v₁ y x` is `(σ y * σ x' * κ * ∏ w, conj (det (x' w)₁) ^ (2 * M w)) • ω (1, k ∘ y) (v₀ ⊠ v₁)`, where
@@ -666,7 +672,7 @@ lemma exchangeSection_frameProjection_mul {t' : b → ℤˣ}
   simp only [Function.comp_apply, frameProjection, hγA, hγx, A]
   exact mul_gram_inv_mul_of_isUnit_det _ (x w) _ (isUnits_det_units _)
 
-omit [CMType E] [WeilData E] in
+omit [CMType E] in
 /-- If each frame `(h v)⁻¹ * fromRows 1 0` is `k v * fromRows 1 0 * c` with `c` carrying the form
 with signs `t'` to its Gram matrix, then `c` is a unitary `u v`, and for some unitary `q v` one has
 `diag(u v, (q v)⁻¹) * h v * k v = 1`. -/
@@ -695,7 +701,6 @@ lemma exists_unitary_pair_of_frame {t' : b → ℤˣ}
   simp only [Prod.inv_mk, Prod.mk_mul_mk, one_mul, inv_one, mul_one, mul_inv_cancel,
     inv_mul_cancel, Prod.mk_one_one, φ.map_one]
 
-omit [WeilData E] in
 /-- Let `𝔠` be a tame character (`SplitTameChar`) of weight `μ ≥ 0` with automorphic character
 `ν = 𝔠.character` of the norm-one ideles, so that `ν` has weight `μ w` at each infinite place `w`,
 and let `z` be the idele with infinite part `ζ` and finite part 1. Then the product of the
@@ -733,7 +738,6 @@ lemma prod_conj_pow_eq_norm_div {μ : InfinitePlace E → ℕ}
   push_cast [h_lhs, h_char, h_abs, h_num, h_conj, norm_mul, norm_pow]
   field
 
-omit [WeilData E] in
 /-- For families `y`, `x` of frames, one for each infinite place `w`, and vectors `v`, `v₁` in the
 Fock spaces `PairFock` of the signs `(s, t')` and `(s, s)`, the value `exchangeSection σ k j M κ v
 v₁ y x` is `(σ y * σ x' * κ * ∏ w, conj (det (x' w)₁) ^ (2 * M w)) • ω (1, k ∘ y) (v ⊠ v₁)`, where
@@ -761,7 +765,6 @@ lemma realPairWeil_exchangeSection {t' : b → ℤˣ} {σ : (InfinitePlace E →
     one_mul, hg hσ, Prod.mk_one_one, ρ.map_one, one_apply_eq_self]
   simp only [toRows₁_fromRows, det_conjTranspose]
 
-omit [WeilData E] in
 /-- Let `h` be a point of `GInf E (t' ⊕ᵥ s)`, the unitary group for the signs `t' ⊕ᵥ s` at the
 infinite places. Let `u`, `q` be points of `GInf E t'` and `GInf E s`. All three are completed by
 `1` at the finite places to adelic points, and `G.sum` is the block sum of `u` and `q`. At each
@@ -808,19 +811,21 @@ lemma gram_signMatrix_fromRows_one_zero (t' : b → ℤˣ) (s : n → ℤˣ) :
   simp [← signMatrix_sum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
 
-omit [WeilData E] in
+namespace IsWittBump
+
+variable {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
+  {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
+  {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
+  (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
+include hW
+
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`): for each member `z` of a family of frames where the bump function `σ` is nonzero,
 `γ` inverts the Gram matrix of `z` and `z` lies in the span of `k z * x₀`, with `k z` unitary. Let
 `y w = frameProjection γ (x w)` be the projection of `x₀` to the span of the frame `x w`, with `γ`
 in the place of the inverse Gram matrix. If `σ y ≠ 0`, then `x w = k (y w) * x₀ * c` for a matrix
 `c` that carries the form with signs `t'` to the Gram matrix of `x w`. -/
-lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
+lemma exists_mul_fromRows_mul_eq_of_ne_zero {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
     (hx : σ (frameProjection (t' := t') (s := s) γ ∘ x) ≠ 0) (w : InfinitePlace E) :
     ∃ c : Matrix b b ℂ,
       (k (frameProjection (t' := t') (s := s) γ (x w)) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
@@ -830,18 +835,13 @@ lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
   rw [← gram_signMatrix_fromRows_one_zero t' s]
   exact exists_mul_mul_eq_and_gram_eq _ hc (hW.det_gram_ne_zero _ hx w)
 
-omit [WeilData E] in
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`); in particular `γ` inverts the Gram matrix of `x₀` and the bump function `σ` is `1`
 at the constant family `x₀`. For `h` near `1` in `GInf`, the product of the unitary groups of the
 form over the infinite places, `σ` does not vanish at the family of projections `frameProjection γ`
 of `x₀` to the spans of the frames `(h w)⁻¹ * x₀`, formed with `γ` in the place of the inverse Gram
 matrix. -/
-lemma IsWittBump.eventually_bump_frameProjection_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ) :
+lemma eventually_bump_frameProjection_ne_zero :
     ∀ᶠ h : GInf E (t' ⊕ᵥ s) in nhds 1,
       σ (frameProjection (t' := t') (s := s) γ ∘ fun w : InfinitePlace E ↦
         (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * (fromRows 1 0 : Matrix (b ⊕ n) b ℂ)) ≠ 0 := by
@@ -871,6 +871,8 @@ lemma IsWittBump.eventually_bump_frameProjection_ne_zero
   rw [h_at_one, hW.bump_base]
   exact one_ne_zero
 
+variable [WeilData E]
+
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` (`IsWittBump`): for frames `y`
 where the bump function `σ` is nonzero, `y` lies in the span of `k y * x₀` with `k y` unitary, and
 `γ` inverts the Gram matrix of `y`; `frameProjection γ x` is the projection of `x₀` to the span of
@@ -891,11 +893,7 @@ Here `z` is the idele with infinite part `det B` and finite part 1, `ρ h` is `�
 of `x₀` to the spans of `(h w)⁻¹ * x₀`, and the period `I₀` is the value at `1` of the theta
 integral `thetaLarge` over `U W₁` with real part `v₁` and, at the ramified places of `𝔠`, the
 function `stdColDatum`. -/
-lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
+lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
     (D₁ : W₁.Splitting W Unit) [IsBaseAdapted D₁] (V' : Space E b t') {j : ℕ}
     (hj : Fintype.card n = 2 * j) {μ : InfinitePlace E → ℕ}
     (𝔠 : SplitTameChar E fun w : InfinitePlace E ↦ (μ w : ℤ)) {κ : ℂ} {v : PairFock E s t'}
@@ -964,6 +962,10 @@ lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Ma
     real_smul, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
   push_cast
   ring
+
+end IsWittBump
+
+variable [WeilData E]
 
 /-- Let `D` be an adapted Witt decomposition of the Hermitian space `X` (signs `r`) as `W₁` (signs
 `s`) plus `card b` hyperbolic planes, where `W₁` has even rank and an adapted splitting `D₁` along

@@ -5,6 +5,7 @@ public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
 import TauCeti.NumberTheory.Padics.Factorial
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
 /-!
 # Divisibility of the jets of a series with the normal form along products of minors
@@ -122,19 +123,35 @@ noncomputable def minorProd (i' : WeylIndex n' κ) (y : Φ → n → ℕ → R) 
 end Minors
 
 section Directions
-variable {Φ n n' R : Type} [Fintype Φ] [Fintype n] [Fintype n'] [DecidableEq n']
-  [CommRing R] {κ : Φ → ℕ → ℕ}
+variable {Φ n n' R : Type} [CommRing R] {κ : Φ → ℕ → ℕ}
 
 /-- The index type of the new variables `s_(τ h k b)`: an index `(⟨h, k⟩, τ, b)` consists of a
 height `h < N`, a direction `k < h` of that height, a place `τ` and a row `b`. -/
 abbrev DirectionVar (Φ n' : Type) (N : ℕ) : Type := (Σ h : Fin N, Fin h) × Φ × n'
 
-omit [DecidableEq n'] in
+/-- The determinant of the `h × h` matrix of the variables `s_(τ h k b) = X (⟨h, k⟩, τ, I b)` of
+`MvPolynomial (DirectionVar Φ n' N) R`, with rows `I b` and directions `k < h`, is homogeneous of
+degree `h`. -/
+lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h → n') :
+    IsHomogeneous (of fun b k : Fin h ↦
+      (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)).det h := by
+  have h_term (σ : Equiv.Perm (Fin h)) : IsHomogeneous
+      (∏ k : Fin h, (X (⟨h, k⟩, τ, I (σ k)) : MvPolynomial (DirectionVar Φ n' N) R)) h := by
+    simpa using IsHomogeneous.prod univ _ (fun _ ↦ 1) fun k _ ↦
+      isHomogeneous_X R ((⟨h, k⟩, τ, I (σ k)) : DirectionVar Φ n' N)
+  rw [det_apply']
+  refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
+  simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
+
+variable [Fintype Φ] [Fintype n']
+
 lemma card_directionVar_le : card (DirectionVar Φ n' (card n')) ≤ card Φ * card n' ^ 3 := by
   have h_pairs : card (Σ h : Fin (card n'), Fin h) ≤ card n' * card n' := by
     simpa using sum_le_card_nsmul univ (fun h : Fin (card n') ↦ (h : ℕ)) _ fun h _ ↦ h.isLt.le
   rw [card_prod, card_prod]
   exact (Nat.mul_le_mul_right _ h_pairs).trans_eq (by ring)
+
+variable [Fintype n] [DecidableEq n']
 
 /-- The matrix of the linear substitution `z(s)` with row factors `c` and directions `β`: row `b`
 of `z_τ(s)` is `∑_(h, k) c_(τ h b) s_(τ h k b) β_(τ h k)`. So the entry at `x = (τ, b, a)` and
@@ -170,21 +187,6 @@ omit [DecidableEq n'] in
 lemma map_columnDetProd {R' : Type} [CommRing R'] (φ : R →+* R') (i' : WeylIndex n' κ) :
     (columnDetProd R i').map φ = columnDetProd R' i' := by
   simp [columnDetProd, RingHom.map_det, Matrix.map]
-
-omit [Fintype Φ] [Fintype n'] [DecidableEq n'] in
-/-- The determinant of the `h × h` matrix of the variables `s_(τ h k b) = X (⟨h, k⟩, τ, I b)` of
-`MvPolynomial (DirectionVar Φ n' N) R`, with rows `I b` and directions `k < h`, is homogeneous of
-degree `h`. -/
-lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h → n') :
-    IsHomogeneous (of fun b k : Fin h ↦
-      (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)).det h := by
-  have h_term (σ : Equiv.Perm (Fin h)) : IsHomogeneous
-      (∏ k : Fin h, (X (⟨h, k⟩, τ, I (σ k)) : MvPolynomial (DirectionVar Φ n' N) R)) h := by
-    simpa using IsHomogeneous.prod univ _ (fun _ ↦ 1) fun k _ ↦
-      isHomogeneous_X R ((⟨h, k⟩, τ, I (σ k)) : DirectionVar Φ n' N)
-  rw [det_apply']
-  refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
-  simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
 
 omit [DecidableEq n'] in
 /-- The product `columnDetProd R i'` of the determinants of the columns of `κ` is homogeneous. Its
@@ -561,8 +563,11 @@ end Predicted
 
 namespace Parameters
 variable (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p] {n n' : Type} [Fintype n]
-  [Fintype n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
-  {F : MvPowerSeries (P.Φ s × n' × n) ℂ_[p]}
+  [Fintype n'] [DecidableEq n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
+  {F : MvPowerSeries (P.Φ s × n' × n) ℂ_[p]} (hp : chiK P.d p ≠ 1)
+  (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
+  (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
+include hp hϖ hF
 
 /-- The count with charges, with the deduction cut at `⌊log_p B⌋`. Here `P` fixes the prime `d` of
 `K = ℚ(√-d)`, `P.Φ s` is the set of infinite places of the field of level `s`, the instance
@@ -582,10 +587,8 @@ boxes. Then the valuation of the jet (`jetPairing`) of `F` along `P_y`, plus the
 `v(π_p) = piPrimeValuation P.d p` times the sum of `deductionTerm` over all places and the exponents
 `e ∈ I_p°` with `e ≤ ⌊log_p B⌋`, and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of
 infinite places, `N` the number of rows, and only columns of height below `N` are counted. -/
-theorem norm_jet_minorProd_le_of_isChargeExponent [DecidableEq n'] (hp : chiK P.d p ≠ 1)
-    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
-    (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
-    (marked : Finset (P.Φ s)) (w : P.Φ s → ℕ → n' → ℕ)
+theorem norm_jet_minorProd_le_of_isChargeExponent (marked : Finset (P.Φ s))
+    (w : P.Φ s → ℕ → n' → ℕ)
     (hw : ∀ e ∈ partnerExponents P.d p, IsChargeExponent (P.partner s p e) marked w)
     (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
@@ -659,10 +662,7 @@ jet of `F` along `P_y`, plus the sum `fillingCharge w i'` of the exponents over 
 least the predicted divisibility of `κ°`, plus `γ_p = gammaPrime P.d p` for each removed box, less
 `f N ^ 3 (1 + log_p max (B, 1))`. Here `f` is the number of infinite places, `N` the number of rows
 and `B` the number of boxes of `κ` in columns of height below `N`. -/
-theorem norm_jet_minorProd_le_of_charges [DecidableEq n'] (hp : chiK P.d p ≠ 1)
-    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
-    (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
-    (marked : Finset (P.Φ s)) (w : P.Φ s → ℕ → n' → ℕ)
+theorem norm_jet_minorProd_le_of_charges (marked : Finset (P.Φ s)) (w : P.Φ s → ℕ → n' → ℕ)
     (hw : ∀ e ∈ partnerExponents P.d p, ∀ (τ : P.Φ s) (h : ℕ) (b : n'),
       κ τ 1 ≠ 0 → κ (P.partner s p e τ) h ≠ 0 → τ ∈ marked ∨ h = 1 ∧ P.partner s p e τ ∈ marked →
         w τ 1 b ≠ 0 ∨ w (P.partner s p e τ) h b ≠ 0)
@@ -704,10 +704,8 @@ below `N`. The predicted divisibility is
 positive `e ∈ I_p°`, where `τ' = P.partner s p e τ = -p ^ e τ` is the partner
 of `τ` and `a`, `a'`, `l` count the columns of height one, the other columns and the boxes in these;
 for `p = d` half a term for `e = 0` is subtracted (`predictedDivisibility`). -/
-theorem norm_jet_minorProd_le_of_hasNormalForm [DecidableEq n'] (hp : chiK P.d p ≠ 1)
-    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
-    (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
-    (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
+theorem norm_jet_minorProd_le_of_hasNormalForm (i' : WeylIndex n' κ)
+    (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
@@ -733,34 +731,13 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
       fun t : ι ↦ (b t).map (IsLocalRing.residue (valRingCp p)))
     (α : ι → ℂ_[p]) (t₁ : ι) :
     ∃ y : σ → valRingCp p, ‖α t₁‖ ≤ ‖∑ t : ι, α t * (eval y (b t) : valRingCp p)‖ := by
-  have : Nonempty ι := ⟨t₁⟩
-  obtain ⟨t₀, h_max⟩ := Finite.exists_max fun t ↦ ‖α t‖
-  by_cases h_zero : α t₀ = 0
-  · exact ⟨0, (h_max t₁).trans (by simp [h_zero])⟩
-  -- Divide by `α t₀` and reduce: the polynomial is not zero, so it has a non-zero value over the
-  -- residue field, which is algebraically closed and hence infinite.
-  let β (t : ι) : valRingCp p :=
-    ⟨α t / α t₀, (norm_div _ _).trans_le (div_le_one_of_le₀ (h_max t) (norm_nonneg _))⟩
-  have hβ : β t₀ = 1 := Subtype.ext (div_self h_zero)
-  have h_ne : (∑ t, β t • b t).map (IsLocalRing.residue (valRingCp p)) ≠ 0 := fun h_map ↦ by
-    simpa [hβ] using Fintype.linearIndependent_iff.1 hb
-      (fun t ↦ IsLocalRing.residue (valRingCp p) (β t))
-      (by simpa only [map_sum, smul_eq_C_mul, map_mul, map_C] using h_map) t₀
   have : IsAlgClosed (IsLocalRing.ResidueField (valRingCp p)) :=
     ((Variety.IsAbsIntegrallyClosed.of_isIntegrallyClosedIn ℂ_[p]).of_surjective
       IsLocalRing.residue_surjective).isAlgClosed
-  obtain ⟨x, hx⟩ : ∃ x : σ → IsLocalRing.ResidueField (valRingCp p),
-      eval x ((∑ t, β t • b t).map (IsLocalRing.residue (valRingCp p))) ≠ 0 := by
-    contrapose! h_ne
-    exact MvPolynomial.funext fun x ↦ by rw [h_ne x, map_zero]
-  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective.comp_left x
-  have h_unit : IsUnit (eval y (∑ t, β t • b t)) := by
-    rwa [← IsLocalRing.residue_ne_zero_iff_isUnit, map_eval]
-  have h_eq : ∑ t, α t * (eval y (b t) : valRingCp p) =
-      α t₀ * (eval y (∑ t, β t • b t) : valRingCp p) := by
-    simp [β, mul_sum, smul_eval, ← mul_assoc, mul_div_cancel₀ _ h_zero]
-  refine ⟨y, (h_max t₁).trans_eq ?_⟩
-  rw [h_eq, norm_mul, isUnit_integer_iff_norm_eq_one.1 h_unit, mul_one]
+  -- Taking the auxiliary polynomial to be one leaves only the coefficient bound.
+  let v := NormedField.valuation (K := ℂ_[p])
+  obtain ⟨y, _, hy⟩ := v.exists_isUnit_eval_and_map_sum_mul_eval_eq_sup b hb 1 (by simp) α
+  exact ⟨y, (Finset.le_sup (f := fun t ↦ v (α t)) (mem_univ t₁)).trans_eq hy.symm⟩
 
 omit [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the

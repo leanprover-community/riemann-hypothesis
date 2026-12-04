@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -40,28 +41,9 @@ namespace New.Selmer
 
 open Submodule Finset IsDiscreteValuationRing fittingIdeal MvPolynomial
 
-variable {O G J n : Type} [CommRing O] [DVR O] [LinearOrder J] [Fintype n]
+variable {O G J n : Type} [CommRing O] [DVR O] [Fintype n]
   {s : Finset G} {Φ : (n → O) →ₗ[O] s → MvPolynomial J O}
 
-/-- There is a set `L ⊆ G` with two properties, where `Z₀` denotes the functions of `Z` that vanish
-on `L`. (a) Let `j ∈ I` and `c ∈ Z₀`. If `c (τ i) = c (τ' i)` for all `i < j`, and
-`c (φ i) = c (φ' i)` for those `i < j` in `I`, then `C • c (τ j) = C • c (τ' j)`. (b) Let `S ≤ Z₀`
-be a submodule whose members vanish at all `τ j` and `τ' j` and have `c (φ j) = c (φ' j)` for
-`j ∈ I`. Then the length of `Z / Z₀` plus the length of `S` modulo its `C`-torsion is at most
-`b`. Here `relLength S T` is the length of `S / (S ⊓ T)`. -/
-def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (G → B))
-    (τ τ' φ φ' : J → G) (I : Finset J) (C : O) (b : ℕ∞) : Prop :=
-  ∃ L : Set G,
-    -- (a) the triangle along `I`
-    (∀ j ∈ I, ∀ c ∈ Z ⊓ Submodule.pi L ⊥,
-      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
-      C • c (τ j) = C • c (τ' j)) ∧
-    -- (b) the cost
-    ∀ S ≤ Z ⊓ Submodule.pi L ⊥,
-      (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
-      relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
-
-omit [LinearOrder J] in
 /-- Let `R` be the polynomial ring over `O` in the variables `X j` and `Φ : O^n → R^s`. Suppose
 `p ≠ 0`, `Φ (p • O^n) ⊆ T`, and that modulo `T` the basis vector of `R^s` at each `g ∈ s` is
 `Φ (z g)`. Let `T₀` be `T` plus all vectors of polynomials without constant term. Then the Fitting
@@ -105,6 +87,26 @@ lemma exists_mem_fittingIdeal_addVal_constantCoeff_le [DecidableEq G] [Finite J]
   refine ⟨d, hd, ?_⟩
   grw [hd_coeff, addVal_mul, addVal_pow, hf, nsmul_eq_mul]
 
+variable [LinearOrder J]
+
+/-- There is a set `L ⊆ G` with two properties, where `Z₀` denotes the functions of `Z` that vanish
+on `L`. (a) Let `j ∈ I` and `c ∈ Z₀`. If `c (τ i) = c (τ' i)` for all `i < j`, and
+`c (φ i) = c (φ' i)` for those `i < j` in `I`, then `C • c (τ j) = C • c (τ' j)`. (b) Let `S ≤ Z₀`
+be a submodule whose members vanish at all `τ j` and `τ' j` and have `c (φ j) = c (φ' j)` for
+`j ∈ I`. Then the length of `Z / Z₀` plus the length of `S` modulo its `C`-torsion is at most
+`b`. Here `relLength S T` is the length of `S / (S ⊓ T)`. -/
+def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (G → B))
+    (τ τ' φ φ' : J → G) (I : Finset J) (C : O) (b : ℕ∞) : Prop :=
+  ∃ L : Set G,
+    -- (a) the triangle along `I`
+    (∀ j ∈ I, ∀ c ∈ Z ⊓ Submodule.pi L ⊥,
+      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
+      C • c (τ j) = C • c (τ' j)) ∧
+    -- (b) the cost
+    ∀ S ≤ Z ⊓ Submodule.pi L ⊥,
+      (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
+      relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
+
 /-- Let `Φ : O^n → R^s` with `R = O[X j]`, `p ≠ 0`, `Φ (p • O^n) ⊆ T`, and put `y g = Φ (z g)`.
 Suppose that `y (τ i) - y (τ' i) = X i • (y (φ i) - y (φ' i))` modulo `T` for all `i`, and that
 `X i • (y (φ i) - y (φ' i))` lies in `T` for `i < j`. Suppose that every linear `Ψ : O^n → O / p`
@@ -138,7 +140,7 @@ in `Z₀`, and `Z₀` satisfies the triangle condition for `I` with `C : O`: for
 if `c (τ i) = c (τ' i)` for all `i < j` and `c (φ i) = c (φ' i)` for those `i < j` in `I`, then
 `C • c (τ j) = C • c (τ' j)`. Then adding the vectors `v j`, `j ∈ I`, to `K` gives a submodule
 `T ≥ K` whose Fitting ideal times `∏ j ∈ I, C • X j` lies in that of `K`. -/
-private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n → O}
+private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
     {N K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
     {C : O} {I : Finset J} {A : Set G} (hp : p ≠ 0) (hNK : N ≤ K)
     (h_tri : ∀ j ∈ I, ∀ c ∈ formsMod Φ z N p ⊓ .pi A ⊥,
@@ -390,7 +392,6 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
     ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R,
       (∀ k : ι₀ ⊕ ι, M k ∈ N) ∧
       ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det := by
-  classical
   -- The rows of `ι₀`: one relation that is the unit vector on every character at once
   -- (`exists_common_unit_row`). The rows of `ι`: `∑ e π e w e l` with `w e l` from `hB`, which is
   -- `μ e` times row `l` of `B e` on `χ e`, and zero on `ι₀`.
@@ -420,19 +421,17 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
-lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type} [CommRing Λ] [Ring A] [Ring B]
-    [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
+lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type*} [CommSemiring Λ] [Semiring A]
+    [Semiring B] [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
     (h_each : ∀ x : I, ∃ k : A, (∀ e : E, η e k = 1) ∧ ψ x k = 0) :
     ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x : I, ψ x k = 0 := by
   classical
-  suffices ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x ∈ univ, ψ x k = 0 by simpa
-  -- Multiply the given elements.
-  induction (univ : Finset I) using Finset.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | insert x s _ ih =>
-    obtain ⟨k, hkη, hkψ⟩ : ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x' ∈ s, ψ x' k = 0 := ih
-    obtain ⟨k', hk'η, hk'ψ⟩ : ∃ k' : A, (∀ e : E, η e k' = 1) ∧ ψ x k' = 0 := h_each x
-    exact ⟨k * k', by simp [hkη, hk'η], by simp +contextual [hkψ, hk'ψ]⟩
+  choose k hη hψ using h_each
+  -- Multiply the witnesses in any order. For each map, its own factor vanishes.
+  refine ⟨((univ : Finset I).toList.map k).prod, fun e ↦ ?_, fun x ↦ ?_⟩
+  · simp [map_list_prod, List.map_map, Function.comp_def, hη]
+  · rw [map_list_prod, List.map_map]
+    exact List.prod_eq_zero (List.mem_map.mpr ⟨x, by simp, hψ x⟩)
 
 /-- Let `η k` be finitely many characters of `A` and `a : A`. If `c` is a multiple of the product of
 the differences `η e a - η k a` over `k ≠ e`, then some element of `A` is `c` on the character `η e`
@@ -442,15 +441,13 @@ lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Al
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
     ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
   obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let P : Λ[X] := ∏ k ∈ {e}ᶜ, (X - Polynomial.C (η k a))
-  refine ⟨w • aeval a P, fun e' ↦ ?_⟩
-  have h_value : η e' (w • aeval a P) = w * ∏ k ∈ {e}ᶜ, (η e' a - η k a) := by
-    rw [map_smul, ← aeval_algHom_apply]
-    simp [P]
-  rw [h_value]
-  split_ifs with he
-  · rw [he, mul_comm]
-  · rw [prod_eq_zero (i := e') (by simpa using he) (sub_self _), mul_zero]
+  let v (k : E) := η k a
+  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun e' ↦ ?_⟩
+  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
+  split_ifs with h
+  · rw [h, Lagrange.eval_nodal, mul_comm]
+  · have he' : e' ∈ ({e}ᶜ : Finset E) := by simpa using h
+    rw [Lagrange.eval_nodal_at_node (v := v) he', mul_zero]
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/
@@ -483,6 +480,31 @@ lemma mem_nonDivisorIdeal [Fintype J] {f : MvPolynomial J O} :
     f ∈ nonDivisorIdeal O J ↔ ∀ d ∈ f.support, ¬d ≤ ∑ j : J, Finsupp.single j 1 :=
   Iff.rfl
 
+/-- A polynomial lies in `nonDivisorIdeal O J` if and only if its coefficients at squarefree
+monomials all vanish. -/
+lemma mem_nonDivisorIdeal_iff_coeff_eq_zero [Fintype J] {f : MvPolynomial J O} :
+    f ∈ nonDivisorIdeal O J ↔ ∀ d ≤ ∑ j : J, Finsupp.single j 1, f.coeff d = 0 := by
+  simp only [mem_nonDivisorIdeal, MvPolynomial.mem_support_iff, ne_eq, not_imp_not]
+
+/-- Multiplication by `∏ j ∈ s, X j` sends `f` into `nonDivisorIdeal O J` if and only if the
+coefficients of `f` at the divisors of `∏ j ∈ sᶜ, X j` all vanish. -/
+lemma mem_colon_nonDivisorIdeal [Fintype J] [DecidableEq J] (s : Finset J) {f : MvPolynomial J O} :
+    f ∈ (nonDivisorIdeal O J).colon {∏ j ∈ s, MvPolynomial.X j} ↔
+      ∀ d ≤ ∑ j ∈ sᶜ, Finsupp.single j 1, f.coeff d = 0 := by
+  let a := ∑ j ∈ s, Finsupp.single j 1
+  have h_prod : ∏ j ∈ s, (MvPolynomial.X j : MvPolynomial J O) = monomial a 1 := by
+    simp [a, MvPolynomial.X, ← monomial_sum_one]
+  rw [mem_colon_singleton, smul_eq_mul, h_prod, mem_nonDivisorIdeal_iff_coeff_eq_zero,
+    ← sum_compl_add_sum s (fun j ↦ Finsupp.single j 1)]
+  constructor
+  · intro h d hd
+    simpa [MvPolynomial.coeff_mul_monomial] using h (d + a) (add_le_add_left hd a)
+  · intro h d hd
+    rw [coeff_mul_monomial']
+    split_ifs
+    · simpa using h (d - a) (tsub_le_iff_right.2 hd)
+    · rfl
+
 /-- Let `X j` (`j : J`) be finitely many variables over the commutative ring `O`, each with a type
 `ty j`. If `ty i < e`, the product of `X i` with `∏ j with ty j < e, X j` is divisible by `X i ^ 2`,
 so it lies in `nonDivisorIdeal O J`, the ideal spanned by the monomials that do not divide
@@ -491,23 +513,18 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
     (h_lt : ty i < e) :
     MvPolynomial.X i ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j} := by
   classical
-  let d : J →₀ ℕ := Finsupp.single i 1 + ∑ j : J with ty j < e, Finsupp.single j 1
-  have h_monomial : MvPolynomial.X i * ∏ j : J with ty j < e, MvPolynomial.X j =
-      monomial d (1 : O) := by
-    simp [d, MvPolynomial.X, ← monomial_sum_one]
-  have h_not_le : ¬d ≤ ∑ j : J, Finsupp.single j 1 := fun h_le ↦ by
-    simpa [d, h_lt, Finsupp.single_apply] using h_le i
-  rw [mem_colon_singleton, smul_eq_mul, h_monomial, mem_nonDivisorIdeal]
-  intro d' hd'
-  rwa [mem_singleton.1 (support_monomial_subset hd')]
+  rw [mem_colon_nonDivisorIdeal]
+  intro d hd
+  have hi : d i = 0 := by simpa [Finsupp.single_apply, not_le_of_gt h_lt] using hd i
+  have hne : Finsupp.single i 1 ≠ d := fun h ↦ by simp [← h] at hi
+  simp [MvPolynomial.coeff_X, hne]
 
-/-- Let the variables `X j` of polynomials over the commutative ring `O` be indexed by a finite
-linear order `J`, and let `ty : J →o Fin t` be a monotone map that gives each variable a type.
-Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
+/-- Let each of finitely many variables `X j` over a commutative ring `O` have a type
+`ty j : Fin t`. Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
 `∏ j with ty j < e, X j` multiplies into `nonDivisorIdeal O J`, the ideal spanned by the monomials
 that do not divide `∏ X j`. Then `F * ∏ d e` has no monomial properly dividing `∏ X j`, and the
 coefficient of `∏ X j` is the constant term of `F * ∏ Γ e`. -/
-lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J →o Fin t)
+lemma coeff_mul_prod_of_mem_colon [Fintype J] [DecidableEq J] {t : ℕ} (ty : J → Fin t)
     {d ζ Γ : Fin t → MvPolynomial J O}
     (hζ : ∀ e : Fin t, ζ e ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j})
     (hdζ : ∀ e : Fin t, d e + ζ e = Γ e * ∏ j : J with ty j = e, MvPolynomial.X j)
@@ -528,7 +545,7 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J 
   have h_prod : ∏ e : Fin t, d e = ∏ e : Fin t, (d e + ζ e) - error :=
     eq_sub_of_add_eq (prod_add_ordered univ d ζ).symm
   have h_zero : (F * error).coeff i = 0 :=
-    notMem_support_iff.1 fun h ↦ mem_nonDivisorIdeal.1 (𝔫.mul_mem_left F h_error) i h hi
+    mem_nonDivisorIdeal_iff_coeff_eq_zero.1 (𝔫.mul_mem_left F h_error) i hi
   have h_main : F * ∏ e : Fin t, (d e + ζ e) =
       (F * ∏ e : Fin t, Γ e) * monomial (∑ j : J, Finsupp.single j 1) 1 := by
     simp [hdζ, sum_fiberwise, MvPolynomial.X, ← mul_assoc, ← monomial_sum_one, prod_mul_distrib]
@@ -592,6 +609,45 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
   refine ⟨b + (m - m') * ρ₀, add_mem hb h_kill, m', hm', ?_⟩
   rw [sub_mul, add_assoc, sub_add_cancel]
 
+/-- Given a tuple `w : ι → r → M` annihilated by `ψ₀ N`, where `N` contains the cocycle relations,
+generator relations, linear relations among `(u x g - 1)_x`, and (through `ψ₀`) the vanishing of
+`z` at `τ k` and `γ`, the map `Fintype.linearCombination O w ∘ z` lies in
+`ribetCocyclesVanishingOn u ρ M (Set.range τ) γ` and evaluates to `w i` at `gen i`. -/
+private lemma linearCombination_comp_mem_ribetCocyclesVanishingOn (u : Y → G →* Matrix σ σ O)
+    {r ι A K M : Type} [Fintype r] [DecidableEq r] [Fintype ι] [DecidableEq ι] [Ring A]
+    [Algebra O A] [AddCommGroup M] [Module O M] (ρ : G →* Matrix r r O)
+    (ψ₀ : A →ₐ[O] Matrix r r O) (ofGroup : G →* A) (hψ₀ : ∀ g : G, ψ₀ (ofGroup g) = ρ g)
+    (v : (ι → O) →ₗ[O] ι → A) (hψ₀v : ∀ (m : ι → O) (j : ι), ψ₀ (v m j) = m j • 1)
+    (gen : ι → G) (z : G → ι → O) (N : Submodule A (ι → A)) (τ : K → G) (γ : G)
+    (h_cocycle : ∀ g h : G, v (z (g * h) - z g) - ofGroup g • v (z h) ∈ N)
+    (h_gen : ∀ i : ι, v (z (gen i)) - Pi.single i 1 ∈ N)
+    (h_rel : ∀ θ : G →₀ O, linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0 →
+      v (linearCombination O z θ) ∈ N)
+    (h_τ : ∀ k : K, ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v (z (τ k)) j))
+    (h_γ : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v (z γ) j))
+    {w : ι → r → M} (hw : ∀ t ∈ N, ∑ j : ι, ψ₀ (t j) • w j = 0) :
+    Fintype.linearCombination O w ∘ z ∈ ribetCocyclesVanishingOn u ρ M (Set.range τ) γ ∧
+      ∀ i : ι, Fintype.linearCombination O w (z (gen i)) = w i := by
+  let Ψ : (ι → O) →ₗ[O] r → M := Fintype.linearCombination O w
+  have hΨ (m : ι → O) : ∑ j : ι, ψ₀ (v m j) • w j = Ψ m := by
+    simp [Ψ, hψ₀v, Fintype.linearCombination]
+  -- A row in `N` with the image of `v m` under `ψ₀` gives `Ψ m = 0`.
+  have h_zero (m : ι → O) (h_row : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v m j)) : Ψ m = 0 := by
+    obtain ⟨t, ht, ht_eq⟩ := h_row
+    simpa [ht_eq, hΨ] using hw t ht
+  have h_coc (g h : G) : Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h) := by
+    simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
+  have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
+    simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
+  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
+      linearCombination O (Ψ ∘ z) θ = 0 := by
+    rw [← Finsupp.apply_linearCombination, ← hΨ]
+    exact hw _ (h_rel θ hθ)
+  have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ M :=
+    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
+  exact ⟨(mem_ribetCocyclesVanishingOn u).2
+    ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩, h_gen_eq⟩
+
 /-- Rows with a determinant of bounded valuation under a representation `ρ` whose matrices span. Let
 `O` be a discrete valuation ring and `u x` (`x : Y`) matrix representations of `G` over `O`. Let
 `ψ₀` be a representation of `A` by matrices over `O` that is `ρ` on the group elements `ofGroup g`,
@@ -629,27 +685,9 @@ lemma exists_block_rows (u : Y → G →* Matrix σ σ O) [DVR O] {r ι A K : Ty
   have h_length : length O (V.map (LinearMap.funLeft O (r → DivisibleQuot O) gen)) ≤ b₀ :=
     (length_le_of_le_map _ V le_rfl).trans hb₀
   refine exists_rows_addVal_det_le_of_divisible ψ₀ h_surj N h_length fun w hw ↦ ?_
-  let Ψ : (ι → O) →ₗ[O] r → DivisibleQuot O := Fintype.linearCombination O w
-  have hΨ (m : ι → O) : ∑ j : ι, ψ₀ (v m j) • w j = Ψ m := by
-    simp [Ψ, hψ₀v, Fintype.linearCombination]
-  -- A row in `N` with the image of `v m` under `ψ₀` gives `Ψ m = 0`.
-  have h_zero (m : ι → O) (h_row : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v m j)) : Ψ m = 0 := by
-    obtain ⟨t, ht, ht_eq⟩ := h_row
-    simpa [ht_eq, hΨ] using hw t ht
-  have h_coc (g h : G) : Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h) := by
-    simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
-  have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
-    simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination, ← hΨ]
-    exact hw _ (h_rel θ hθ)
-  have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ (DivisibleQuot O) :=
-    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
-  have h_mem : Ψ ∘ z ∈ V :=
-    (mem_ribetCocyclesVanishingOn u).2
-      ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩
-  exact mem_map.2 ⟨Ψ ∘ z, h_mem, funext h_gen_eq⟩
+  obtain ⟨h_mem, h_gen_eq⟩ := linearCombination_comp_mem_ribetCocyclesVanishingOn u ρ ψ₀ ofGroup hψ₀
+    v hψ₀v gen z N τ γ h_cocycle h_gen h_rel h_τ h_γ hw
+  exact mem_map.2 ⟨Fintype.linearCombination O w ∘ z, h_mem, funext h_gen_eq⟩
 
 /-- The character step. Let `u x` (`x : Y`) be matrix representations of `G` over `O`. Let `Φ` send
 vectors over `O` to rows, and let `N` hold the images under `Φ` of the cocycle rule of the vectors

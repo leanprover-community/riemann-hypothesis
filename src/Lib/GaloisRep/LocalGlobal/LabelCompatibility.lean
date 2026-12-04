@@ -77,8 +77,8 @@ open NumberField Polynomial Cohomology Ideal Quotient IsAlgClosed IsLocalRing Ri
 variable {E : Type} [Field E] [EmbeddedNumberField E] (w : FinPlace E) (A : ClosurePlace)
   {K : Type} [Field K] [Algebra (ResField w) K] (T : MulChar K ℂ) (f : ℕ) (s : Gal(Ω/E)) (a : ℕ)
 
-/-- A ring homomorphism `g : 𝓞 E →+* R` to a field killing `w` factors through `ResField w`. -/
-lemma exists_resField_hom {R : Type*} [Field R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
+/-- A ring map `g : 𝓞 E →+* R` to a commutative ring killing `w` factors through `ResField w`. -/
+lemma exists_resField_hom {R : Type*} [CommRing R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
     ∃ j : ResField w →+* R, ∀ x : 𝓞 E, j (algebraMap (𝓞 E) (ResField w) x) = g x :=
   ⟨liftOfSurjective _ (algebraMap_ResField_surjective w)
     ⟨g, fun _ hx ↦ h_le_ker (algebraMap_ResField_eq_zero.1 hx)⟩, liftOfSurjective_comp_apply _ _ _⟩
@@ -133,7 +133,7 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
     have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
   rw [← thetaChar_charName T χ, ← h_res]
-  exact (thetaChar_apply_pow T Finite.one_lt_card (algebraMap_pow_card_pred_eq_one _)
+  exact (thetaChar_apply_pow T (algebraMap_pow_card_pred_eq_one _)
     (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow h_exp.level_ne_zero w.one_lt_q))
     (by rwa [card_ResField]) hw.map_eq).symm
 

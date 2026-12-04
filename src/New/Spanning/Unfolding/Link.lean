@@ -75,15 +75,16 @@ open Matrix Fin Fintype New.Floors FloorGroups Sum Function
 
 namespace New
 
-variable {F : Type*} [CommRing F] [StarRing F] {𝔰 : Shape} {T : Shape.Form 𝔰 F}
+variable {F : Type*} [CommRing F] {𝔰 : Shape} {T : Shape.Form 𝔰 F}
 
-omit [StarRing F] in
 /-- The form `T.splitGram` exchanges the first and last blocks of coordinates of `v` and applies `T`
 to the middle block. -/
 lemma splitGram_mulVec (v : 𝔰.BesselIndex → F) :
     T.splitGram *ᵥ v = (fun a : Fin 𝔰.ϱ ↦ v (eStar a)) ⊕ᵥ
       (T *ᵥ (fun b : 𝔰.MiddleIndex ↦ v (inr (inl b))) ⊕ᵥ fun a : Fin 𝔰.ϱ ↦ v (inl a)) := by
   simp [funext_iff, splitGram, fromBlocks_mulVec, comp_def]
+
+variable [StarRing F]
 
 /-- The matrix `linkMatrix γ` sends `t` to the pair of the middle blocks of `t` and of `γ⁻¹ t`. -/
 @[simp↓]
@@ -588,7 +589,7 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
 
 /-- The column rank of a matrix and the dimension of its orthogonal complement for
 the nonsingular form `S.ratGram` add up to the ambient dimension. -/
-lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Fintype ι]
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Finite ι]
     (M : Matrix 𝔰.BesselIndex ι E) :
     M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
   have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
@@ -632,7 +633,7 @@ injective on the link of `γ` is a bijection from the link onto the middle coord
 lemma bijective_domRestrict_link {γ : S.G E}
     {f : (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E) →ₗ[E] (𝔰.MiddleIndex → E)}
     (h_inj : ∀ p ∈ link γ, f p = 0 → p = 0) : Bijective (f.domRestrict (link γ)) := by
-  have h_injective : Injective (f.domRestrict (link γ)) :=
+  have h_injective : Function.Injective (f.domRestrict (link γ)) :=
     (injective_iff_map_eq_zero _).2 fun ⟨p, hp⟩ h ↦ Subtype.ext (h_inj p hp h)
   exact ⟨h_injective, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by simp [finrank_link])).1 h_injective⟩
@@ -847,7 +848,7 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
   · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
     obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
     obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
-    exact iff_of_true ((termDisc_pos_or_eq_zero γ).resolve_left fun h ↦ h.2 h_det) ⟨x, y, hy, hxy⟩
+    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
   -- The last column `c` of the adjugate has the products `(0, …, 0, δ)` and the last entry `δ'`,
   -- so `termDisc γ` is `N ⟨y₀, y₀⟩` for the `X₀`-part `y₀` of `γ f · c`.
   obtain ⟨c, h_products, hc_top⟩ := exists_mulVec_eq_single_det (S.frameProducts γ)

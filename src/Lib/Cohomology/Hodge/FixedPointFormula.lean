@@ -210,17 +210,20 @@ abbrev jetTangent {T : FGModuleCat k} (v : W.obj (CommAlgCat.of k (TrivSqZeroExt
     (φ : T) : W.obj (CommAlgCat.of k k[ε]) :=
   W.map (ofHom (TrivSqZeroExt.map (Dual.eval k T φ))) v
 
+section
+variable {X : CommAlg E ⥤ Type 1} (A : EtaleChart d X) {T : FGModuleCat k} (hT : finrank k T = d)
+  (v : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
+  (hv : (restrictAlg E k ⋙ X).map SqZeroExt.fst v ∈
+    A.locus.obj ((restrictAlg E k).obj (CommAlgCat.of k k)))
+  (h_inj : Function.Injective (jetTangent v))
+include hT hv h_inj
+
 /-- Let `v` be a jet of `X` with values in `k ⊕ T*`, where `T` has dimension `d`, whose base point
 lies in a chart `A` with `d` coordinates, and whose tangent vectors in distinct directions are
 distinct. Then every tangent vector at the base point is one of these, and the coordinates of the
 tangent vector in the direction `φ` are `D φ` for a linear isomorphism `D : T ≃ kᵈ`. Here `X` is
 a functor on `E`-algebras, read on `k`-algebras through `restrictAlg E k`. -/
-lemma EtaleChart.tangent_mem_range_of_jet {X : CommAlg E ⥤ Type 1} (A : EtaleChart d X)
-    {T : FGModuleCat k} (hT : finrank k T = d)
-    (v : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
-    (hv : (restrictAlg E k ⋙ X).map SqZeroExt.fst v ∈
-      A.locus.obj ((restrictAlg E k).obj (CommAlgCat.of k k)))
-    (h_inj : Function.Injective (jetTangent v)) :
+lemma EtaleChart.tangent_mem_range_of_jet :
     (∀ w : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k k[ε]),
       (restrictAlg E k ⋙ X).map SqZeroExt.fst w = (restrictAlg E k ⋙ X).map SqZeroExt.fst v →
         w ∈ range (jetTangent v)) ∧
@@ -253,9 +256,8 @@ lemma EtaleChart.tangent_mem_range_of_jet {X : CommAlg E ⥤ Type 1} (A : EtaleC
       jetTangent (W := restrictAlg E k ⋙ X) (X.map γ A.point) φ = X.map (g φ) A.point :=
     (X.map_comp_apply γ _ _).symm
   have hg_base (φ : T) : g φ ≫ (restrictAlg E k).map fst = γ ≫ (restrictAlg E k).map fst := by
-    have h_fst_map : ofHom (map (Dual.eval k T φ)) ≫ SqZeroExt.fst = SqZeroExt.fst := by
-      ext r
-      simp [SqZeroExt.fst]
+    have h_fst_map : ofHom (map (Dual.eval k T φ)) ≫ SqZeroExt.fst = SqZeroExt.fst :=
+      congrArg CommAlgCat.ofHom (TrivSqZeroExt.fstHom_comp_map (Dual.eval k T φ))
     simp only [g, Category.assoc, ← Functor.map_comp, h_fst_map]
   -- The coordinates of the tangent vector in the direction `φ` are linear in `φ` and
   -- injective, hence bijective by dimension.
@@ -293,12 +295,7 @@ lemma EtaleChart.tangent_mem_range_of_jet {X : CommAlg E ⥤ Type 1} (A : EtaleC
 /-- Let `v` be a jet of `X` with values in `k ⊕ T*`, where `T` has dimension `d`, whose base point
 lies in a chart `A` and whose tangent vectors in distinct directions are distinct. Then every
 `k[ε]`-point `w` of `X` with the base point of `v` is a tangent vector `jetTangent v φ` of `v`. -/
-lemma EtaleChart.mem_range_jetTangent_of_injective {X : CommAlg E ⥤ Type 1} (A : EtaleChart d X)
-    {T : FGModuleCat k} (hT : finrank k T = d)
-    (v : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
-    (hv : (restrictAlg E k ⋙ X).map SqZeroExt.fst v ∈
-      A.locus.obj ((restrictAlg E k).obj (CommAlgCat.of k k)))
-    (h_inj : Function.Injective (jetTangent v))
+lemma EtaleChart.mem_range_jetTangent_of_injective
     (w : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k k[ε]))
     (hw : (restrictAlg E k ⋙ X).map SqZeroExt.fst w = (restrictAlg E k ⋙ X).map SqZeroExt.fst v) :
     w ∈ range (jetTangent v) := by
@@ -308,16 +305,45 @@ lemma EtaleChart.mem_range_jetTangent_of_injective {X : CommAlg E ⥤ Type 1} (A
 lies in a chart `A` and whose tangent vectors in distinct directions are distinct. Then there is a
 linear isomorphism `D : T ≃ kᵈ` such that every `α` representing `jetTangent v φ` in the chart has
 `ε`-parts of its coordinates equal to `D φ`. -/
-lemma EtaleChart.exists_linearEquiv_coordinate_jetTangent {X : CommAlg E ⥤ Type 1}
-    (A : EtaleChart d X) {T : FGModuleCat k} (hT : finrank k T = d)
-    (v : (restrictAlg E k ⋙ X).obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
-    (hv : (restrictAlg E k ⋙ X).map SqZeroExt.fst v ∈
-      A.locus.obj ((restrictAlg E k).obj (CommAlgCat.of k k)))
-    (h_inj : Function.Injective (jetTangent v)) :
+lemma EtaleChart.exists_linearEquiv_coordinate_jetTangent :
     ∃ D : T ≃ₗ[k] (Fin d → k), ∀ (φ : T) (α :
       A.coordRing ⟶ (restrictAlg E k).obj (CommAlgCat.of k k[ε])),
       X.map α A.point = jetTangent v φ → (fun i : Fin d ↦ (α (A.coordinate i)).snd) = D φ := by
   exact (A.tangent_mem_range_of_jet hT v hv h_inj).right
+
+end
+
+/-- Given a coordinate identification `D : T ≃ₗ[k] (Fin d → k)`, an invertible endomorphism `S` of
+`T`, and a polynomial `P` with `P r = P 0 * det (1 - r (1 - S))` and `P 1 ≠ 0`, there is a `d × d`
+matrix `M` with `det M = P t / P 1` and `t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ)` for
+every `φ : T`. -/
+private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module k T]
+    (D : T ≃ₗ[k] (Fin d → k)) (S : T ≃ₗ[k] T) {P : Polynomial k} (hP_one : P.eval 1 ≠ 0)
+    (hP_eval : ∀ r : k, P.eval r = P.eval 0 * (1 - r • (1 - S.toLinearMap)).det) (t : k) :
+    ∃ M : Matrix (Fin d) (Fin d) k, M.det = P.eval t / P.eval 1 ∧
+      ∀ φ : T, t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ) := by
+  let N : Module.End k T := (1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap
+  refine ⟨(D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix', ?_, fun φ ↦ ?_⟩
+  · -- The determinant is `det (1 - t (1 - S)) / det S = P t / P 1`.
+    have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
+      rw [hP_eval 1, one_smul, sub_sub_cancel]
+    have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
+    have hN_det : N.det = (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
+      rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
+    rw [LinearMap.det_toMatrix', LinearMap.det_conj, hN_det, hP_eval t, hP_one_eq,
+      mul_div_mul_left _ _ hP_zero]
+  · have h_N : N (-S φ) = t • (φ - S φ) - φ := by
+      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
+        LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+        one_apply_eq_self]
+      exact neg_sub φ (t • (φ - S φ))
+    calc
+      t • D (φ - S φ) - D φ = D (t • (φ - S φ) - φ) := by
+        rw [map_sub D (t • (φ - S φ)) φ, map_smul]
+      _ = D (N (-S φ)) := by rw [h_N]
+      _ = (D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix' *ᵥ (D (φ - S φ) - D φ) := by
+        rw [LinearMap.toMatrix'_mulVec, ← map_sub, sub_sub_cancel_left]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
 
 /-- Let every field-valued point of `W` lie in a chart with `d` coordinates. Let `P` be a tangent
 polynomial of `c`, `u` at `w`, that is `P t = P 0 * det (1 - t (dc)⁻¹ du)`, with `P 1 ≠ 0`. Then for
@@ -353,32 +379,14 @@ lemma IsTangentPoly.hasJacobianRatio_eval_div {X : CommAlg E ⥤ Type 1}
       (α : A.coordRing ⟶ (restrictAlg E k).obj (CommAlgCat.of k k[ε])),
       X.map α A.point = jetTangent (c.app _ v) φ → ξ α = D φ :=
     A.exists_linearEquiv_coordinate_jetTangent hT (c.app _ v) hv_chart hcv_inj
-  let N : Module.End k T := (1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap
-  refine ⟨(D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix', ?_, fun x α γ hx hα hγ ↦ ?_⟩
-  · -- The determinant is `det (1 - t B) / det S = P t / P 1`.
-    have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
-      rw [hP_eval 1, one_smul, sub_sub_cancel]
-    have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
-    have hN_det : N.det = (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
-      rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
-    rw [LinearMap.det_toMatrix', LinearMap.det_conj, hN_det, hP_eval t, hP_one_eq,
-      mul_div_mul_left _ _ hP_zero]
-  · -- For `x = jetTangent v φ` the coordinates of `u x` and `c x` are `D (φ - S φ)` and `D φ`.
-    obtain ⟨φ, rfl⟩ := h_tangent x hx
-    have hγ_coord : ξ γ = D φ := hD φ γ (hγ.trans (hc_nat φ).symm)
-    have hα_coord : ξ α = D (φ - S φ) := hD _ α (hα.trans ((hu_sub φ).trans (hc_nat _).symm))
-    have h_N : N (-S φ) = t • (φ - S φ) - φ := by
-      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
-        LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-        one_apply_eq_self]
-      exact neg_sub φ (t • (φ - S φ))
-    calc
-      t • ξ α - ξ γ = D (t • (φ - S φ) - φ) := by
-        rw [hα_coord, hγ_coord, map_sub D (t • (φ - S φ)) φ, map_smul]
-      _ = D (N (-S φ)) := by rw [h_N]
-      _ = (D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix' *ᵥ (ξ α - ξ γ) := by
-        rw [LinearMap.toMatrix'_mulVec, hα_coord, hγ_coord, ← map_sub, sub_sub_cancel_left]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  obtain ⟨M, hM_det, hM_mul⟩ := exists_matrix_det_eq_eval_div D S hP_one hP_eval t
+  refine ⟨M, hM_det, fun x α γ hx hα hγ ↦ ?_⟩
+  -- For `x = jetTangent v φ` the coordinates of `u x` and `c x` are `D (φ - S φ)` and `D φ`.
+  obtain ⟨φ, rfl⟩ := h_tangent x hx
+  have hγ_coord : ξ γ = D φ := hD φ γ (hγ.trans (hc_nat φ).symm)
+  have hα_coord : ξ α = D (φ - S φ) := hD _ α (hα.trans ((hu_sub φ).trans (hc_nat _).symm))
+  rw [hα_coord, hγ_coord]
+  exact hM_mul φ
 
 /-- Let every field-valued point of `W` lie in a chart with `d` étale coordinates. Let `P` be a
 tangent polynomial of `c`, `u` at the `k`-point `w`, that is, the algebraic form of
@@ -405,16 +413,14 @@ lemma IsTangentPoly.constIfCoincident {c u : W ⟶ X} {w : W.obj (CommAlgCat.of 
   obtain rfl : φ = 0 := hB_inj h_ker
   -- `jetTangent v 0` is constant: both sides are images of `v` under the same map
   -- `k ⊕ T* → k → k[ε]`.
-  have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) =
-      ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) ≫ SqZeroExt.fst ≫ structureMap := by
+  have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) = SqZeroExt.fst ≫ structureMap := by
     ext r
-    · rfl
-    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).snd =
-        (algebraMap k k[ε] (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).fst).snd
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).fst = (algebraMap k k[ε] 0).fst
+      rw [fst_map, fst_inr, algebraMap_eq_inl', fst_inl, map_zero]
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).snd = (algebraMap k k[ε] 0).snd
       rw [snd_map, snd_inr, map_zero, LinearMap.zero_apply, algebraMap_eq_inl', snd_inl]
-  change W.map (ofHom (TrivSqZeroExt.map (Dual.eval k T 0))) v =
-    W.map (SqZeroExt.fst ≫ structureMap) (W.map (ofHom (TrivSqZeroExt.map (Dual.eval k T 0))) v)
-  rw [← W.map_comp_apply, ← h_map]
+  change jetTangent v 0 = W.map (SqZeroExt.fst ≫ structureMap) (jetTangent v 0)
+  simp only [jetTangent, h_map, W.map_comp_apply, map_map_structureMap]
 
 end IsolatedCoincidences
 
@@ -431,7 +437,7 @@ section FixedPointFormula
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory RingHom Ideal TrivSqZeroExt
   CommAlgCat Abelian.Ext H HodgeTest Field
 
-variable {k : Type} [Field k] [CharZero k] {d : ℕ} {W X : CommAlg k ⥤ Type 1}
+variable {k : Type} [Field k] {d : ℕ} {W X : CommAlg k ⥤ Type 1}
 
 /-- The graph of the pair `(u, c)` twisted by `t` in the first factor. For a scalar `t` of `k`
 and maps `u c : W ⟶ X`, it is the natural map `W(A ⊕ M) → X(A ⊕ M) × X(A ⊕ M)` on square-zero
@@ -445,7 +451,6 @@ the image of `z` in `X(A)`. -/
 def constMap (z : X (of k k)) : W ⟶ X where
   app A := ↾fun _ ↦ X.map structureMap z
 
-omit [CharZero k] in
 /-- The universal symbol `symbolClass` in degree `d` is compatible with a change of the base
 field: for a field `E` of characteristic `0` over `k`, the base change to `E` of the symbol over
 `k` is the symbol over `E`. -/
@@ -462,7 +467,6 @@ lemma symbolClass_baseChange {E : Type} [Field E] [Algebra k E] :
   · -- the map of relative chains is the identity
     tauto
 
-omit [CharZero k] in
 /-- Let `U` be an open subfunctor of `X × X` and `x` a point of `W` with values in a square-zero
 extension `A ⊕ M`. If `(u x, c x)` lies in `U`, then so does `scaledGraph t u c x`: the two pairs
 agree modulo `M`, and membership in an open subfunctor is decided modulo a square-zero ideal. -/
@@ -481,7 +485,6 @@ lemma preimage_lift_le_preimage_scaledGraph (t : k) (u c : W ⟶ X) {U : Subfunc
   refine hU.mem_of_isSquareZero C.baseProj fst_surjective_and_kerIdeal_sq_eq_bot _ ?_
   exact (congrArg (fun p ↦ p ∈ U.obj C.baseAlg) base_eq).mpr (U.map C.baseProj hx)
 
-omit [CharZero k] in
 /-- Let `s` be the set of coincidences of `u` and `c` (`IsCoincidenceSet`), `a` a chart of `W`
 with ring `a.coordRing`, and `ζ : a.coordRing ⟶ k` a `k`-point of `a` that lies in `s` and is the
 only point of `s` in `a`. Let `I` be an ideal of `a.coordRing` that cuts out the coincidences in
@@ -510,7 +513,6 @@ lemma ker_le_of_cuts_out_coincidences {u c : W ⟶ X} {s : Finset (W.obj (of k k
     simpa [hκ, hK.nontrivial] using h_le hb_colon
   exact Submodule.colon_eq_top_iff_subset.mp colon_top
 
-omit [CharZero k] in
 /-- Carrying a chart expression along a map of algebras. Let `A` be a chart of `X` and `v` a map
 from `W` to `X`. If `χ` expresses the point `v y` in the coordinates of `A`, then `χ` followed by
 `α : B ⟶ C` expresses the point `v (α y)`. -/
@@ -522,7 +524,6 @@ private lemma map_comp_map_point_eq_app_map_of_map_point_eq {E : Type} [Field E]
   rw [v.naturality_apply, ← h_map]
   exact X.map_comp_apply ..
 
-omit [CharZero k] in
 /-- Off the coincidences, the twisted graph avoids the diagonal. Let every field-valued coincidence
 of `u` and `c` come from a point of the finite set `s`. Then `scaledGraph t u c` maps the
 square-zero points of the complement `offPoints s` of `s` into the complement `offDiagonal X` of
@@ -544,7 +545,6 @@ private lemma offPoints_whisker_le_preimage_scaledGraph [IsSeparatedFunctor X] {
   refine (off_open.preimage _).fieldLocus_le _ fun K α hK ↦ ?_
   exact mem_offDiagonal_of_ne (X := X) hK fun h_eq ↦ hx K α hK (h_field K hK _ h_eq.symm)
 
-omit [CharZero k] in
 /-- The tangent step of the transformation law. `φ`, `ψ` write `u`, `c` on the chart `a` in the
 coordinates `xᵢ` of `A`, `f` is their difference, `ν` a section of
 `a.coordRing ⊕ a.coordRing ^ d → a.coordRing`, and `t du - dc = Q (du - dc)` at
@@ -587,6 +587,8 @@ private lemma apply_tangent_sub_sum_eq_zero {E : Type} [Field E] [Algebra k E]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_mul, Matrix.map_apply, AlgHom.commutes, ← μ_snd, hf, Pi.sub_apply, map_sub, map_sub]
   exact congrArg (Q i l * ·) (snd_sub _ _).symm
+
+variable [CharZero k]
 
 /-- The multiplicity at one coincidence. On `O`, the class `δ` (relative to the complement of the
 diagonal) is the symbol of the coordinate differences of the chart `A`; `lift u c` maps the chart
@@ -795,7 +797,7 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
   -- `isPointSum_map_scaledGraph`.
   obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
   refine ⟨.map (relFreeAb.π _) δ, ?_⟩
-  intro E hE_field hE_char hE_alg W hW_sep hW_cov u c s t n hs hJ
+  intro E _ _ _ W _ _ u c s t n hs hJ
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
   -- diagonal.
@@ -873,7 +875,7 @@ lemma exists_diagonal_pointClass [hX : HasAtlas d X] :
   rw [Finset.sum_singleton] at h_cl
   rw [Finset.coe_singleton] at h_pts
   refine ⟨h_pts, h_cl, ?_⟩
-  intro W hW_sep hW_cov u s hs
+  intro W _ _ u s hs
   -- Pull the formula for `𝟙 X` back along `u`.
   have pr_comp : sqZeroExt.whiskerLeft (freeAb.map u) ≫
       freeAb.map (scaledGraph 1 (constMap z) (𝟙 X)) = freeAb.map (scaledGraph 1 (constMap z) u) :=

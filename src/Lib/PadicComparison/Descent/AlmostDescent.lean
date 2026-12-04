@@ -195,7 +195,7 @@ instance MaxIdealTensor.isTorsionFree_of_isReduced [IsReduced S] :
   have h_ker :
       LinearMap.lTensor MaxIdealFlat (LinearMap.ker (LinearMap.lsmul OFlat S t)).subtype = 0 := by
     refine ext' fun m ⟨x, (htx : t • x = 0)⟩ ↦ ?_
-    obtain ⟨s, k, rfl, n, d, hd : s ^ n = t * d⟩ := m.exists_smul_eq ht.ne_zero
+    obtain ⟨s, k, rfl, n, d, _ : s ^ n = t * d⟩ := m.exists_smul_eq ht.ne_zero
     have h_nilpotent : (s • x) ^ (n + 1) = 0 := by grind [smul_pow, Algebra.smul_def]
     have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, h_nilpotent⟩
     rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, smul_tmul, hsx, tmul_zero,
@@ -575,6 +575,27 @@ private lemma perfectRing_saturation_range {S₀ R A : Type} [CommRing S₀] [Co
     rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul out, mul_pow]
   exact ⟨⟨y, v, ⟨hv_range, hv_nzd⟩, x, hA.bijective_frobenius.injective h_pow⟩, rfl⟩
 
+/-- Let `f : R →ₐ[S₀] A` map into an integral domain `A`, and let `y`, `z` lie in the saturation of
+`f.range` by its nonzerodivisors in `A`. If `y` divides `z` in `A`, then `y` divides `z` in the
+saturation. -/
+private lemma dvd_of_coe_dvd_saturation_range {S₀ R A : Type*} [CommRing S₀] [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra S₀ R] [Algebra S₀ A] (f : R →ₐ[S₀] A)
+    {y z : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
+    (h_yz : (y : A) ∣ z) : y ∣ z := by
+  let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
+  obtain ⟨w, hw⟩ := h_yz
+  obtain rfl | hy := eq_or_ne y 0
+  · refine ⟨0, Subtype.ext ?_⟩
+    simp only [ZeroMemClass.coe_zero, zero_mul] at hw ⊢
+    exact hw
+  obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := y.property
+  have h_mem : v * y * w ∈ V := by
+    rw [mul_assoc, ← hw]
+    exact mul_mem (f.range.le_saturation hv_range) z.property
+  have hw_mem : w ∈ V := f.range.mem_saturation_of_mul_mem_left h_mem
+    ⟨hvy, mul_mem hv_nzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
+  exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
+
 /-- Let `f : R →ₐ[S₀] A` map into an integral domain `A` so that for any two elements of `R` one of
 their images under `f` divides the other. Then the saturation of `f.range` by its nonzerodivisors
 in `A` is a valuation ring. -/
@@ -584,19 +605,7 @@ private lemma valuationRing_saturation_range {S₀ R A : Type*} [CommRing S₀] 
     ValuationRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) := by
   let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
   -- Divisibility in the domain passes to `V`: a quotient of two elements of `V` lies in `V`.
-  have h_dvd {y z : V} (h_yz : (y : A) ∣ z) : y ∣ z := by
-    obtain ⟨w, hw⟩ := h_yz
-    obtain rfl | hy := eq_or_ne y 0
-    · refine ⟨0, Subtype.ext ?_⟩
-      simp only [ZeroMemClass.coe_zero, zero_mul] at hw ⊢
-      exact hw
-    obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := y.property
-    have h_mem : v * y * w ∈ V := by
-      rw [mul_assoc, ← hw]
-      exact mul_mem (f.range.le_saturation hv_range) z.property
-    have hw_mem : w ∈ V := f.range.mem_saturation_of_mul_mem_left h_mem
-      ⟨hvy, mul_mem hv_nzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
-    exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
+  have h_dvd {y z : V} (h_yz : (y : A) ∣ z) : y ∣ z := dvd_of_coe_dvd_saturation_range f h_yz
   -- Cancelling a common nonzerodivisor `v' * v` reduces divisibility in `V` to `f u ∣ f u'`.
   have h_dvd_of_image {y z v v' : A} {u u' : R} (h_nzd : v' * v ∈ nonZeroDivisors A)
       (hu : f u = v' * (v * y)) (hu' : f u' = v * (v' * z)) (huu' : f u ∣ f u') : y ∣ z := by
@@ -734,7 +743,7 @@ lemma faithfullyFlat_descent [hS : PerfectRing S p] [Algebra S V] (ρ : V →ₐ
 
 /-- For a map φ: b → d of perfect S-algebras, the ring d regarded as a perfect b-algebra through
 φ. -/
-def perfectAlgAlong {b d : PerfectAlg p S} (φ : b ⟶ d) : PerfectAlg p b.obj :=
+def perfectAlgAlong (φ : b ⟶ d) : PerfectAlg p b.obj :=
   letI : Algebra b.obj d.obj := φ.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of b.obj d.obj, d.property⟩
 

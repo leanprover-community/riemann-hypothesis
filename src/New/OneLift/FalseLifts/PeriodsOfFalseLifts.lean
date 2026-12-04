@@ -11,6 +11,7 @@ import Lib.ClassField.Avatar.HeckeBaseChange
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.GLn.SchurModule.SchurNorm
+import Lib.General.Measure.IntegralOperators
 import Lib.PadicComparison.Descent.TestCategory
 import New.OneLift.FalseLifts.HyperbolicPlaneStep
 
@@ -40,8 +41,8 @@ periods assume `2 r + 2 N + 3 < n`.
   `W ⊕ ℍ^N` vanish, for data that are the vacuum off the places of the level.
 * From descents to periods, for `I_n = I_N ⊕ I_l`:
   `New.Rows.integral_conj_pairTheta_mul_algFormCoeff_eq_zero` absorbs the kernel of `W` and applies
-  `New.SiegelWeil.integral_blockEmb_eq_zero_of_descentsVanish`, which takes a Fourier coefficient
-  and varies the datum.
+  `New.SiegelWeil.integral_definiteBlockEmb_eq_zero_of_descentsVanish`, which takes a Fourier
+  coefficient and varies the datum.
 * The theorem `New.Rows.stdClassSum_gramForm_eq_zero` writes the periods over the block `I_l` as
   class sums `New.stdClassSum`.
 * Two uses: `New.Rows.stdClassSum_period_eq_zero` for point forms, and
@@ -82,6 +83,7 @@ namespace New.Rows
 
 open Matrix MeasureTheory ComplexConjugate Sum Fintype SiegelWeil Exchange Space DescentPair
   WeilData Fock Gf G ThetaKernel AutChar Prod
+open scoped Classical
 
 variable {E r n N ι l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype l] [DecidableEq l] [WeilData E]
@@ -151,7 +153,6 @@ lemma heckePolyOp_star_algFormCoeff_eq_zero {Ξ : O.FormV} {w : FinPlace E} {hw 
     _ = L 0 := congrArg L (congrArg Subtype.val h_hecke)
     _ = 0 := map_zero L
 
-open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
 compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
 `χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
@@ -240,7 +241,55 @@ lemma exists_projOn_eq_pairTheta_ne_zero {s : r → ℤˣ} {t : n → ℤˣ} (W 
   · rwa [pairTheta, ← rho_pairWeil, theta_rho]
 
 omit [Nonempty r] in
-open scoped Classical in
+/-- If `Φ` is fixed by `projOn` at `T`, `a` is trivial on determinants from
+`stdLevel E n ⊓ supportedOn n T`, and `y` has level `stdLevel E n ⊓ supportedOn n T`, then the
+product `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` keeps that level. -/
+private lemma hasLevel_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E))
+    (ha : ∀ k ∈ stdLevel E n ⊓ supportedOn n T, a.val (G.det (s := (1 : n → ℤˣ)) (1, k)) = 1)
+    {y : G E (1 : n → ℤˣ) → ℂ} (hy_level : HasLevel y (stdLevel E n ⊓ supportedOn n T))
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    HasLevel (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h)
+      (stdLevel E n ⊓ supportedOn n T) := by
+  -- The level at `T` fixes `Φ`, as `a` is trivial on its determinants, and it fixes `y`.
+  intro k hk h
+  have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
+    rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
+    simp [ha k hk]
+  have h_kernel : pairTheta W (stdSpace E n) a 1 Φ (g, h * (1, k)) =
+      pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
+    exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
+  simp only [h_kernel, hy_level k hk h]
+
+omit [Nonempty r] in
+/-- Kernels multiply in the sum `W ⊕ ℍ^N`, so if the descents of `y` to `W ⊕ ℍ^N` vanish for all
+data fixed by `projOn` at `T`, then the descents of `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` to
+`ℍ^N` vanish for all such data. -/
+private lemma descentsVanish_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E)) {y : G E (1 : n → ℤˣ) → ℂ}
+    (hy_desc : DescentsVanish (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) T y)
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T
+      (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) := by
+  refine fun φ' hφ' ↦ funext fun g' ↦ ?_
+  let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
+  have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
+  have h_kernel (h : G E 1) :
+      pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
+        (.sum (g', g), h) =
+        pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) *
+          pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [mul_comm a, one_mul]
+    exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
+  refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
+    (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
+  change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) *
+      (pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) =
+    pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
+  rw [h_kernel, mul_assoc]
+
+omit [Nonempty r] in
 /-- Let `W` be a Hermitian space over the CM field `E` of signature `s` on `r`, let
 `ε : N ⊕ l ≃ n` split `I_n = I_N ⊕ I_l`, let `a` and `b` be characters of `U(1)`, and let `T` be a
 set of finite places of `E` such that `a` is trivial on `G.det (1, k)` for every
@@ -261,7 +310,7 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
     ∫ h₂ : G E (1 : l → ℤˣ), pairTheta W (stdSpace E l) a b φ (g, h₂) *
       y (blockEmb (e := ε) elim_one_one.symm (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 := by
   -- Absorb the theta kernel of `W` into `y` and apply
-  -- `integral_blockEmb_eq_zero_of_descentsVanish`.
+  -- `integral_definiteBlockEmb_eq_zero_of_descentsVanish`.
   let diag : G E 1 × G E 1 →* G E 1 := blockEmb (e := ε) elim_one_one.symm
   -- Complete `φ` by a datum `φ''` on the first block whose kernel is not zero at `(g, h₁)`.
   obtain ⟨φ'', hφ'', hc''⟩ :=
@@ -273,39 +322,14 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   have hy₂_rat : (stdSpace E n).Γ.FixesLeft y₂ := fun δ hδ h ↦
     congrArg₂ (· * ·) ((pairThetaKer W (stdSpace E n) a 1).swap.theta_rat_mul δ hδ h)
       (hy.rat_mul δ hδ h)
-  -- The level at `T` fixes `y₂`: it fixes `Φ`, as `a` is trivial on its determinants, and it fixes
-  -- `y`.
-  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) := by
-    intro k hk h
-    have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
-      rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
-      simp [ha k hk]
-    have h_kernel : ϑ (h * (1, k)) = ϑ h := by
-      simp only [ϑ]
-      rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
-      exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
-    simp only [y₂, h_kernel, hy_level k hk h]
-  -- Kernels multiply in the sum `W ⊕ ℍ^N`, so a descent of `y₂` to `ℍ^N` is a descent of `y`.
+  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) :=
+    hasLevel_pairTheta_mul W a T ha hy_level g hΦ
   have hy₂_desc :
-      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ := by
-    refine fun φ' hφ' ↦ funext fun g' ↦ ?_
-    let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
-    have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
-    have h_kernel (h : G E 1) :
-        pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
-          (.sum (g', g), h) =
-          pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) * ϑ
-            h := by
-      rw [mul_comm a, one_mul]
-      exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
-    refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
-      (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
-    change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) * y₂ h =
-      pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
-    rw [h_kernel, mul_assoc]
+      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ :=
+    descentsVanish_pairTheta_mul W a T hy_desc g hΦ
   have h_period : ∫ h₂, y₂ (diag (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 :=
-    integral_blockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
-      hy₂_level ε _ hy₂_desc h₁
+    integral_definiteBlockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
+      hy₂_level ε hy₂_desc h₁
   -- Kernels multiply in the sum `I_n = I_N ⊕ I_l` too.
   have h_factor (h₂ : G E 1) : ϑ (diag (h₁, h₂)) =
       pairTheta W (stdSpace E N) a b⁻¹ φ'' (g, h₁) *
@@ -318,7 +342,6 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   simpa only [y₂, h_factor, mul_assoc, integral_const_mul, mul_eq_zero, hc'', false_or] using
     h_period
 
-open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. A
 false lift is here an algebraic form `Ξ` on the definite group `U(I_n)` with three properties. It is
@@ -369,7 +392,6 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
   rw [← star_eq_zero, ← starRingEnd_apply, ← integral_conj, ← h_zero]
   simp [y₁, y]
 
-open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
 the algebraic form `Ξ` on `U(I_n)` be killed by the hyperplane sums at the chosen places. Let `Ξ`
@@ -422,8 +444,7 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
       ((pairThetaKer O.W (stdSpace E l) O.charW (b j)).swap.theta_rat_mul δ hδ h₂) ?_
     rw [h_diag, mul_assoc, (hy j).rat_mul (diag (1, δ)) (by simpa [diag])]
   have hF_int (j : WeylIndex l κ) : Integrable (F j) (stdSpace E l).quotMeasure :=
-    (isRapid_of_isCocompact (hF_cont j) (hF_rat j)
-      ((stdSpace E l).isCocompact_of_definite (by simp))).integrable (hF_cont j)
+    integrable_of_isCocompact (stdSpace E l).isCocompact_Gamma (hF_cont j) (hF_rat j)
   -- The sum of the `c j * F j` is `f` at the finite part, since `C` is equivariant.
   have h_sum (u : GInf E (1 : l → ℤˣ)) (h : Gf E l) : ∑ j, c j * F j (u, h) = f h := by
     let k : GInf E (1 : n → ℤˣ) := (diag ((1, h₁), u, h)).1⁻¹
@@ -449,7 +470,6 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
   simpa [integral_finsetSum _ fun j _ ↦ (hF_int j).const_mul _, integral_const_mul, h_period]
     using h_class
 
-open scoped Classical in
 /-- The case of `stdClassSum_gramForm_eq_zero` in which `ϑ h` is `kernelVector O b 𝔪 Ψ κ g h`, the
 vector of the values at `(g, h)` of the conjugate theta kernels of the pair `O.W, I_l`, one for each
 basis polynomial of weight `κ`, with the finite datum `Ψ` modulo the ideal `𝔪`, whose places lie in
@@ -510,7 +530,6 @@ lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
       congrArg (fun φ : AlgForm n O.columnCount O.detExp ↦ φ.val (U.block ε (h₁, h) * x)) (hΞ k hk)
   simp only [h_kernel, h_form]
 
-open scoped Classical in
 omit [WeilData E] in
 /-- Let `O` be a descent pair `(W, I_n)` with `W` a line (index type `Unit`), and let the residue
 characters `χ_w = O.tamePart w` be nontrivial at the chosen places `w`. The product of the groups
@@ -596,7 +615,6 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
   change _ = _ • Ξ.val at h_act
   simpa [c] using h_act
 
-open scoped Classical in
 /-- Periods against point forms vanish. Let `O` be a descent pair `(W, I_n)`; its level `O.places`
 consists of the chosen places and the twist places. Let the archimedean parameter `l₀` on `W`
 correspond to that on `I_n` (`O.FitsParams`), and let the residue characters `O.tamePart` be
@@ -662,6 +680,10 @@ lemma stdClassSum_period_eq_zero (hO_fits : O.FitsParams l₀)
   exact stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank
     ε C hC b h𝔪 g h₁ h_supp hΨ hΞ
 
+namespace DividedSplitting
+
+variable {z : r ↪ l} (V : DividedSplitting N l ι O z)
+
 omit [WeilData E] [Nonempty r] in
 /-- Forms are fixed by the second block near the point of a divided lattice. A `DividedSplitting`
 `V` is a splitting `V.ε` of `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index
@@ -671,8 +693,7 @@ is a lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen places of
 fixed by right translation (`algFormRep`) by `γ⁻¹ (1, k) γ`, with `(1, k) = U.block V.ε (1, k)`, if
 the integral point `k` of the second block `I_l` is `1` modulo the square of the product of the
 chosen places (`O.chosenModulusSq`). -/
-lemma DividedSplitting.algFormRep_conj_block_eq_self {z : r ↪ l} (V : DividedSplitting N l ι O z)
-    {Ξ : O.FormV} (L : DividedLattice O) (k : stdLevel E l)
+lemma algFormRep_conj_block_eq_self {Ξ : O.FormV} (L : DividedLattice O) (k : stdLevel E l)
     (hk : O.chosenModulusSq.reductionGL k = 1) :
     algFormRep O.columnCount O.detExp (L.point⁻¹ * U.block V.ε (1, k) * L.point) Ξ.val = Ξ.val := by
   -- The block `(1, k)` is integral, and it is `1` modulo the square of the chosen places.
@@ -700,7 +721,6 @@ lemma DividedSplitting.algFormRep_conj_block_eq_self {z : r ↪ l} (V : DividedS
     h_mem'
     h_fixY
 
-open scoped Classical in
 /-- Slices of false lifts are orthogonal to theta kernels. Let `O` be a descent pair `(W, I_n)`, and
 let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index type `ι`
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
@@ -714,8 +734,7 @@ product of `y`, of weight `O.colsPlus`, and `η`, of weight `O.colsMinus`. Take 
 of `kernelVector … g h`, the vector of the conjugate theta kernels at `(g, h)` of the pair `W, I_l`
 with any datum `Ψ` modulo `ϖ`. Then the class sum over `h`, at the principal level `ϖ` of `U(I_l)`,
 of the inner product of this form with `Ξ` is zero. -/
-lemma DividedSplitting.stdClassSum_inner_productForm_eq_zero {z : r ↪ l}
-    (V : DividedSplitting N l ι O z) (hO_fits : O.FitsParams l₀)
+lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
     (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
     (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
     {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
@@ -753,7 +772,7 @@ lemma DividedSplitting.stdClassSum_inner_productForm_eq_zero {z : r ↪ l}
         HasColumnsBelow] using! h_factors
     simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
       conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
-      h_second]
+      h_second, -transpose_map_starRingEnd]
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
   refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε
@@ -761,6 +780,8 @@ lemma DividedSplitting.stdClassSum_inner_productForm_eq_zero {z : r ↪ l}
     (fun k hk ↦ by simp [(Modulus.mem_principalLevel_iff hϖ k).1 hk]) fun k hk ↦ ?_
   lift k to stdLevel E l using principalLevel_le_stdLevel hk
   exact V.algFormRep_conj_block_eq_self L k ((Modulus.mem_principalLevel_iff hϖ k).1 hk)
+
+end DividedSplitting
 
 end New.Rows
 

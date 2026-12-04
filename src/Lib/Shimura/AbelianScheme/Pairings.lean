@@ -55,6 +55,37 @@ open CategoryTheory Over AlgebraicGeometry MonoidalCategory CartesianMonoidalCat
 
 variable {S : Scheme} {A B T : Over S}
 
+/-- If `L : LineBundle X κ` is a projective embedding, with charts indexed by `κ`, of `X` over `Y`
+along `s : X ⟶ Y`, and its transition functions `L.transition i j` equal
+`PointFn.ofSection (a j) * u i` on the chart `L.opens i` for global functions
+`a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then
+`homOfVector s a : X ⟶ 𝔸(κ; Y)` is a monomorphism. -/
+private lemma LineBundle.IsProjEmbedding.mono_homOfVector {X Y : Scheme} {κ : Type}
+    {L : LineBundle X κ} {s : X ⟶ Y} {u : κ → PointFn X} {a : κ → Γ(X, ⊤)}
+    (hL : L.IsProjEmbedding s)
+    (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
+      L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
+    Mono (homOfVector s a) := by
+  -- Two points with the same image pull back the same system, and `L` separates points.
+  have h_lin : L.IsLinearSystem := hL.isLinearSystem
+  refine ⟨fun {Z} x y hxy ↦ ?_⟩
+  have h_val (l : κ) (R : CommRingCat) (t : Spec R ⟶ Z) :
+      PointFn.ofSection (a l) R (t ≫ x) = PointFn.ofSection (a l) R (t ≫ y) := by
+    rw [← homOfVector_appTop_coord s a l, PointFn.ofSection_appTop, PointFn.ofSection_appTop,
+      Category.assoc, Category.assoc, hxy]
+  have h_base : x ≫ s = y ≫ s := by
+    rw [← homOfVector_over s a, reassoc_of% hxy]
+  suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
+  refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
+  simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
+    at ha hi hj ⊢
+  have h_one : PointFn.ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
+    rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
+  change L.transition j k R (t ≫ x) =
+    L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
+  rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
+  linear_combination -(PointFn.ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
+
 /-- If `L` is a projective embedding of `X` over `Y` along `s : X ⟶ Y` whose transition functions
 `L.transition i j` equal `PointFn.ofSection (a j) * u i` on `L.opens i` for global functions
 `a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then `homOfVector s a : X ⟶ 𝔸(κ; Y)`
@@ -65,26 +96,7 @@ private lemma LineBundle.IsProjEmbedding.isClosedImmersion_homOfVector {X Y : Sc
     (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
       L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
     IsClosedImmersion (homOfVector s a) := by
-  have h_lin : L.IsLinearSystem := hL.isLinearSystem
-  -- Two points with the same image pull back the same system, and `L` separates points.
-  have h_mono : Mono (homOfVector s a) := by
-    refine ⟨fun {Z} x y hxy ↦ ?_⟩
-    have h_val (l : κ) (R : CommRingCat) (t : Spec R ⟶ Z) :
-        PointFn.ofSection (a l) R (t ≫ x) = PointFn.ofSection (a l) R (t ≫ y) := by
-      rw [← homOfVector_appTop_coord s a l, PointFn.ofSection_appTop, PointFn.ofSection_appTop,
-        Category.assoc, Category.assoc, hxy]
-    have h_base : x ≫ s = y ≫ s := by
-      rw [← homOfVector_over s a, reassoc_of% hxy]
-    suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
-    refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
-    simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
-      at ha hi hj ⊢
-    have h_one : PointFn.ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
-      rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
-    change L.transition j k R (t ≫ x) =
-      L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
-    rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
-    linear_combination -(PointFn.ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
+  have h_mono : Mono (homOfVector s a) := hL.mono_homOfVector ha
   have hs_proper : IsProper (homOfVector s a ≫ (𝔸(κ; Y) ↘ Y)) := by
     rw [homOfVector_over]
     exact hL.isProper
@@ -124,9 +136,7 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
   -- global functions. They embed `X` as a closed subscheme of affine space, so `X` is affine.
   have hN_pow : (N.pow m).IsProjEmbedding A.hom := hN.pow hm
   have hA_proper : IsProper A.hom := hN.isProper
-  have hf_proper : IsProper f.left := by
-    have h_comp : IsProper (f.left ≫ B.hom) := by rwa [f.w]
-    exact IsProper.of_comp f.left B.hom
+  have hf_proper : IsProper f.left := inferInstance
   -- Since `B` is separated over `S`, `N.pow m` is also a projective embedding over `B`.
   have hN_pow_f : (N.pow m).IsProjEmbedding f.left :=
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
@@ -207,10 +217,6 @@ lemma pairing_comm : c.pairing x y = c.pairing y x := by grind [pairing]
 lemma pairing_comp [AddObj B] (f : B ⟶ A) [IsAdditive f] (x y : T ⟶ B) :
     (c.pull f.left).pairing x y = c.pairing (x ≫ f) (y ≫ f) := by
   simp [pairing, Pic.atPoint, ← c.pull_comp, ← comp_left, add_comp]
-
-/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
-instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
-  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
 
 /-- The base change of an abelian scheme along `b : S' → S` is an abelian scheme over `S'`. -/
 noncomputable instance [i : IsAbelianScheme B] : IsAbelianScheme (pullback b B) :=
@@ -295,13 +301,18 @@ variable {k : Type} [Field k]
   {A A₁ A' B B' : Over S} [AddObj A'] [AddObj B] [AddObj B']
   {p : A'.left ⟶ A₀.left} {q : S ⟶ Spec (CommRingCat.of k)}
 
+section PullbackFrame
+
+variable (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type}
+  {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
+  (hu : (L.pull (f ▷ A').left).IsFrame u)
+include hp hu
+
 /-- Let A' be the base change of an integral abelian variety over a field (`hp`), and let `u` be a
 frame of the pull-back of `L` along `f × 1`. For points `x`, `y` of `A` with `f x = f y`, the
 values of `u` at `(x, a)` and `(y, a)` differ by a factor that does not depend on `a`. -/
-lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame (hp : IsPullback p A'.hom A₀.hom q)
-    {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
-    (hu : (L.pull (f ▷ A').left).IsFrame u) {R : CommRingCat} {s : Spec R ⟶ S} {x y : Over.mk s ⟶ A}
-    (hxy : x ≫ f = y ≫ f) :
+lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spec R ⟶ S}
+    {x y : Over.mk s ⟶ A} (hxy : x ≫ f = y ≫ f) :
     ∃ r : R, ∀ (j : ι) (a : Over.mk s ⟶ A'), LandsIn (lift (y ≫ f) a).left (L.opens j) →
       u j R (lift x a).left = r * u j R (lift y a).left := by
   -- The frames pulled back along `x × 1` and `y × 1` differ by a global function `r` on the base
@@ -336,9 +347,7 @@ For two `Spec R`-points `t` and `t'` of `A ⊗ A'` with the same image under `f 
 image lands in `L.opens i` and its image under `A₁ ◁ 0` lands in `L.opens j`, then
 `u i R t * Ring.inverse (u j R (t ≫ (A ◁ 0).left))` equals
 `u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ 0).left))`. -/
-private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
-    (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι}
-    {u : ι → PointFn (A ⊗ A').left} (hu : (L.pull (f ▷ A').left).IsFrame u) {i j : ι}
+private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame {i j : ι}
     {R : CommRingCat} {t t' : Spec R ⟶ (A ⊗ A').left}
     (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left)
     (h₁ : LandsIn (t ≫ (f ▷ A').left) (L.opens i))
@@ -364,6 +373,8 @@ private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
   rw [h_zero, h_zero, ratio i z h₁, ratio j 0 h₂, Ring.mul_inverse_rev]
   linear_combination (u i R (lift y z).left * Ring.inverse (u j R (lift y 0).left)) *
     Ring.mul_inverse_cancel r hr_unit
+
+end PullbackFrame
 
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')

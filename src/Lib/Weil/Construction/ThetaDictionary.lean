@@ -276,8 +276,8 @@ which `Ô` is self-dual. For a rational vector `γ` in `Eⁿ` put
 If `γ` and `γ'` lie in the lattice `𝔞₀ⁿ = idealLattice E n`, that is, their finite images are
 integral, then `χ (γ + γ') = χ γ * χ γ' * exp (π i {γ, γ'})`. Here `{γ, γ'} = Im (u* u') / π` is
 the Riemann form `ratRiemannForm γ γ'`, with `u`, `u'` the real images of `γ`, `γ'`. -/
-lemma semichar_finiteImage_add {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
-    [DecidableEq n] {γ γ' : n → E} (hγ : γ ∈ idealLattice E n) (hγ' : γ' ∈ idealLattice E n) :
+lemma semichar_finiteImage_add {γ γ' : n → E}
+    (hγ : γ ∈ idealLattice E n) (hγ' : γ' ∈ idealLattice E n) :
     semichar (finiteImage (γ + γ')) =
       semichar (finiteImage γ) * semichar (finiteImage γ') *
         exp (Real.pi * I * ratRiemannForm γ γ') := by
@@ -316,13 +316,18 @@ omit [DecidableEq n] in
 lemma semichar_neg (x : n → 𝔸f E) : semichar (-x) = semichar x := by
   simp [semichar]
 
+section CanonicalMultiplier
+
+variable {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
+  (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
+    b u x = conj (Φ x.1 (traceOne : E)) * u x) (γ : n → E)
+
+include hb
+
 /-- If `b` multiplies the coordinates at the place `w` by `conj (Φ w traceOne)`, the canonical
 multiplier `exp (π i R (b u, u))`, with `R` the Riemann form, at the real image `u` of `γ` is the
 inverse of the semicharacter at the finite image; `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. -/
-lemma canonicalMultiplier_realImage
-    {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
-    (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
-      b u x = conj (Φ x.1 (traceOne : E)) * u x) (γ : n → E) :
+lemma canonicalMultiplier_realImage :
     canonicalMultiplier (fockForm (InfinitePlace E × n)) b (realImage γ) =
       (semichar (finiteImage γ))⁻¹ := by
   rw [← neg_neg γ, map_neg, semichar_neg, realImage_neg,
@@ -331,12 +336,11 @@ lemma canonicalMultiplier_realImage
 /-- If `b` multiplies the coordinates at the place `w` by `conj (Φ w traceOne)`, the normalized
 translation (the inverse of the canonical multiplier of `fockForm` times `thetaShift`) by the real
 image of `γ` is the signed translation. -/
-lemma normalizedShift_realImage
-    {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
-    (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
-      b u x = conj (Φ x.1 (traceOne : E)) * u x) (γ : n → E) :
+lemma normalizedShift_realImage :
     normalizedShift (fockForm (InfinitePlace E × n)) b (realImage γ) = signedShift γ := by
   rw [normalizedShift, canonicalMultiplier_realImage hb, inv_inv, signedShift, ratShift]
+
+end CanonicalMultiplier
 
 variable (E n) in
 /-- The image of `𝔞₀ⁿ` in `ℂ^(Φ × n)`. -/

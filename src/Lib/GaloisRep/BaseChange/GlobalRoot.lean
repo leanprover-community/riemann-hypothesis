@@ -569,7 +569,7 @@ lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [
 
 /-- Each orbit of a permutation `τ` of a finite type has a representative `r a`, and the position
 `j a` of `a` on its orbit, counted from `r a`, grows by one modulo the period under `τ`. -/
-lemma New.exists_orbit_representatives {α : Type} [Finite α] (τ : α ≃ α) :
+lemma New.exists_orbit_representatives {α : Type*} [Finite α] (τ : α ≃ α) :
     ∃ (r : α → α) (j : α → ℕ),
       (∀ a : α, r (τ a) = r a) ∧
       (∀ a : α, j a < minimalPeriod τ (r a)) ∧
@@ -590,13 +590,13 @@ lemma New.exists_orbit_representatives {α : Type} [Finite α] (τ : α ≃ α) 
     rw [← hr (τ a), iterate_mod_minimalPeriod_eq, r_τ, iterate_succ_apply', ← hr a]
   exact iterate_injOn_Iio_minimalPeriod (j_lt (τ a)) (Nat.mod_lt _ (j_lt (τ a)).pos) h_iter
 
-/-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star ring `A a`, with
+/-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star semiring `A a`, with
 `θ (τ a) (T b) = u (τ a) * g a (θ a b)` for units `u`. If at each `a` some `b` with `θ a b` a unit
 and `y` in `Y a` make `star (θ a b) * (ι a y * θ a (T^[period of a] b))` self-adjoint, then some
 `y a`, `c a` make `ι a (y a) * θ a (T b)` a unit and `star (θ a b)` times it self-adjoint, at every
 `a`, whenever `θ a b = θ a (c a)` for all `a`. -/
-lemma New.exists_isSelfAdjoint_along_orbits {α B : Type} [Finite α] {A Y : α → Type}
-    [∀ a : α, CommRing (A a)] [∀ a : α, StarRing (A a)] [∀ a : α, Monoid (Y a)] (τ : α ≃ α)
+lemma New.exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α → Type*}
+    [∀ a : α, Semiring (A a)] [∀ a : α, StarRing (A a)] [∀ a : α, Monoid (Y a)] (τ : α ≃ α)
     (θ : ∀ a : α, B → A a) (ι : ∀ a : α, Y a →* (A a)ˣ) (g : ∀ a : α, A a →+* A (τ a))
     {u : ∀ a : α, A a} (hu : ∀ a : α, IsUnit (u a)) {T : B → B}
     (hT : ∀ (a : α) (b : B), θ (τ a) (T b) = u (τ a) * g a (θ a b))
@@ -719,11 +719,14 @@ lemma New.U.mul_star_eq_one_of_mem_roots_of_dvd {K n : Type} [Field K] [NumberFi
   exact U.mul_star_eq_one_of_isRoot_charpoly γ φ h_root
 
 open scoped Classical in
-/-- An automorphism `σ` of `E'` over `E` that fixes the nonzero polynomial `P` maps each prime
+/-- An automorphism `σ` of `E'` over `E` that fixes the polynomial `P` maps each prime
 factor of `P` to a prime factor of `P`. -/
 lemma New.smul_mem_primeFactors_of_smul_eq {E E' : Type} [Field E] [Field E'] [Algebra E E']
-    {σ : Gal(E'/E)} {P q : E'[X]} (hP_ne : P ≠ 0) (hP_fix : σ • P = P) (hq : q ∈ primeFactors P) :
+    {σ : Gal(E'/E)} {P q : E'[X]} (hP_fix : σ • P = P) (hq : q ∈ primeFactors P) :
     σ • q ∈ primeFactors P := by
+  have hP_ne : P ≠ 0 := by
+    rintro rfl
+    simp at hq
   have mem_fac {f : E'[X]} : f ∈ primeFactors P ↔ Irreducible f ∧ f.Monic ∧ f ∣ P :=
     mem_primeFactors.trans (Polynomial.mem_normalizedFactors_iff hP_ne)
   obtain ⟨h_irred, h_monic, h_dvd⟩ := mem_fac.mp hq
@@ -732,7 +735,7 @@ lemma New.smul_mem_primeFactors_of_smul_eq {E E' : Type} [Field E] [Field E'] [A
   · exact (_root_.map_dvd (toMulEquiv _ σ) h_dvd).trans hP_fix.dvd
 
 /-- A Bézout identity for `P` and `X` gives an inverse of `X` in every image killing `P`. -/
-private lemma New.map_mul_X_of_bezout {R A : Type*} [CommRing R] [Ring A] (φ : R[X] →+* A)
+private lemma New.map_mul_X_of_bezout {R A : Type*} [Semiring R] [Ring A] (φ : R[X] →+* A)
     {P v v' : R[X]} (hv : v' * P + v * X = 1) (hP : φ P = 0) : φ v * φ X = 1 := by
   simpa only [map_add, map_mul, hP, mul_zero, zero_add, map_one] using congrArg φ hv
 
@@ -1015,7 +1018,7 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
   choose irred monic dvd_P using fac
   -- `σ` permutes the prime factors of `P`
   let τ : primeFactors P ≃ primeFactors P :=
-    (toPerm σ).subtypePermOfFintype fun q hq ↦ smul_mem_primeFactors_of_smul_eq P_ne hP_fix hq
+    (toPerm σ).subtypePermOfFintype fun q hq ↦ smul_mem_primeFactors_of_smul_eq hP_fix hq
   -- the twisted norm `N` of `z` has `N = X * N̄(v)` at `γ₀`; `P` divides a power of the difference
   have hv_map : v'.map k * P.map k + v.map k * X = 1 := by
     simpa using congrArg (Polynomial.map k) hv

@@ -175,8 +175,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   -- The kernel grows at most like `(height g₁ * height g₂) ^ B`, which the rapid decay of `φ₁` and
   -- `φ₂` absorbs; the character has modulus one. A bounded continuous function is integrable.
   obtain ⟨B, N, C, hK_le⟩ := hK_le
-  obtain ⟨⟨hφ₁_cont, -⟩, hφ₁_decay⟩ := hφ₁
-  obtain ⟨⟨hφ₂_cont, -⟩, hφ₂_decay⟩ := hφ₂
+  obtain ⟨⟨_, -⟩, hφ₁_decay⟩ := hφ₁
+  obtain ⟨⟨_, -⟩, hφ₂_decay⟩ := hφ₂
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g : G E s₁, ‖φ₁ g‖ * U₁.height g ^ B ≤ D := hφ₁_decay B
   obtain ⟨D', hD'⟩ : ∃ D' : ℝ, ∀ g : G E s₂, ‖φ₂ g‖ * U₂.height g ^ B ≤ D' := hφ₂_decay B
   use N, |C| * |D| * D'
@@ -314,6 +314,12 @@ lemma upIntegrand_sub (f₁ : G E s₁ → ℂ) (f₂ : G E s₂ → ℂ) (x : M
       upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x v - upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w := by
   rw [eq_sub_iff_add_eq, ← upIntegrand_add, sub_add_cancel]
 
+section UpIntegrandBounds
+
+variable (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions) (hf₂ : f₂ ∈ U₂.rapidFunctions)
+  {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ)
+include h𝔪 hf₁ hf₂ hx
+
 /-- Let `x` be onto modulo an ideal `𝔪` with at least one prime divisor (`𝔪 ≠ 1`), let `f₁`, `f₂`
 be automorphic functions of rapid decay for the hermitian spaces `U₁`, `U₂`, and let `ν₀`, `γ`, `b`
 be any characters of `[U(1)]`. At `((g₁, g₂), h)`, `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`
@@ -323,8 +329,7 @@ of `x` and whose part at infinity is `w`, a vector of the Fock space of the pair
 There are `N` and `D` such that, whenever `fockMoment N w = ∫ (1 + ‖z‖) ^ N * |w z| dz` is finite,
 this function is integrable for the product of the quotient measures of `U₁`, `U₂`, `A` and
 bounded by `D * fockMoment N w`. -/
-lemma exists_upIntegrand_bound (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions)
-    (hf₂ : f₂ ∈ U₂.rapidFunctions) {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ) :
+lemma exists_upIntegrand_bound :
     ∃ (N : ℕ) (D : ℝ), ∀ w : PairFock E (s₁ ⊕ᵥ s₂) s', fockMoment N w ≠ ⊤ →
       Integrable (upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w)
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) ∧
@@ -343,9 +348,7 @@ lemma exists_upIntegrand_bound (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ 
 for `U₁`, `U₂`. Let all moments `fockMoment N w` of the Fock vector `w` be finite. Then
 `upIntegrand` at `x` and `w`, for any characters `ν₀`, `γ`, `b` of `[U(1)]`, is integrable for the
 product of the quotient measures of `U₁`, `U₂`, `A`. -/
-lemma integrable_upIntegrand (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions)
-    (hf₂ : f₂ ∈ U₂.rapidFunctions) {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ)
-    {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w) :
+lemma integrable_upIntegrand {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w) :
     Integrable (upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w)
       ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) := by
   obtain ⟨N, D, h_bound⟩ := exists_upIntegrand_bound A U₁ U₂ ν₀ γ b h𝔪 hf₁ hf₂ hx
@@ -358,9 +361,7 @@ indicator of `x` modulo `𝔪` and a vector `v` of the Fock space, the real part
 `J v` be its integral for `μA`, the product of the quotient measures of `U₁`, `U₂`, `A`. There are
 `N` and `D` with `‖J v - J v'‖ ≤ D * fockMoment N (v' - v)` whenever `v`, `v'` and `v' - v` have a
 finite moment of order `N`. -/
-lemma exists_norm_integral_upIntegrand_sub_le (h𝔪 : Nonempty 𝔪.places)
-    (hf₁ : f₁ ∈ U₁.rapidFunctions) (hf₂ : f₂ ∈ U₂.rapidFunctions)
-    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ) :
+lemma exists_norm_integral_upIntegrand_sub_le :
     let μA : Measure ((G E s₁ × G E s₂) × G E s') :=
       (U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure
     ∃ (N : ℕ) (D : ℝ), ∀ v v' : PairFock E (s₁ ⊕ᵥ s₂) s',
@@ -374,6 +375,8 @@ lemma exists_norm_integral_upIntegrand_sub_le (h𝔪 : Nonempty 𝔪.places)
   rw [norm_sub_rev, ← integral_sub (h_bound v' hv').left (h_bound v hv).left, mul_right_comm]
   refine norm_integral_le_of_norm_le_const (.of_forall fun q ↦ ?_)
   simpa only [upIntegrand_sub, Pi.sub_apply] using (h_bound (v' - v) hvv').right q
+
+end UpIntegrandBounds
 
 /-- Let `y` be left invertible modulo `𝔪 ≠ 1`, let `f₁`, `f₂` be automorphic functions of rapid
 decay for `U₁`, `U₂`, and let `ν₀`, `γ`, `b` be any characters of `[U(1)]`. At `((g₁, g₂), h)`,
@@ -395,6 +398,22 @@ lemma integrable_downIntegrand (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ 
   obtain ⟨N, D, h_bound⟩ :=
     exists_integrable_kernel_bound (A := A') hf₁ hf₂ ν₀ (K := K) h_le fun v ↦ by fun_prop
   exact (h_bound w (hw N)).left
+
+/-- Let `μ` and `ν` be s-finite measures on `X` and `Y`, with functions `F₁ : X → ℂ` and
+`F₂ : Y → ℂ`. Suppose a kernel `K : X → Y → ℂ` factors as `K x y = K₁ x * K₂ y`, where
+`K₁ : X → ℂ` and `K₂ : Y → ℂ`. The integral of `F₁ x * F₂ y * K x y` against `μ.prod ν` is
+`(∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν)`. -/
+private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
+    (F₁ : X → ℂ) (F₂ : Y → ℂ)
+    {K : X → Y → ℂ} {K₁ : X → ℂ} {K₂ : Y → ℂ} (hK : ∀ x y, K x y = K₁ x * K₂ y) :
+    ∫ g : X × Y, F₁ g.1 * F₂ g.2 * K g.1 g.2 ∂μ.prod ν =
+      (∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν) := by
+  rw [← integral_prod_mul]
+  refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
+  dsimp only
+  rw [hK]
+  ac_rfl
 
 /-- Let `b₂ * ν₀ = b₁`, let `x` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the
 pairs `(U₁, A)`, `(U₂, A)`. `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)` times the theta kernel of
@@ -418,14 +437,10 @@ lemma integral_upIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₂ * ν₀ 
         lift (pairThetaKer U₂ A a₂ b₂)
           (modDatum U₂ A 𝔪 (Pi.single x.toCols₂ 1) (polyVector (realSigns E (homSigns s₂ s')) P₂))
           f₂ h ∂A.quotMeasure := by
-  simp_rw [integral_prod_symm _ h_int, lift, ← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun h ↦ integral_congr_ae (.of_forall fun g ↦ ?_))
+  rw [integral_prod_symm _ h_int]
   -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
-  change f₁ g.1 * f₂ g.2 * (ν₀.val g.2.det * modKernel (U₁.sum U₂) A (a₁ * a₂) b₁ 𝔪 (Pi.single x 1)
-      (renameRowsCols id Sum.inl P₁ * renameRowsCols id Sum.inr P₂) (G.sum g) h) =
-    (modKernel U₁ A a₁ b₁ 𝔪 (Pi.single x.toCols₁ 1) P₁ g.1 h * f₁ g.1) *
-      (modKernel U₂ A a₂ b₂ 𝔪 (Pi.single x.toCols₂ 1) P₂ g.2 h * f₂ g.2)
-  linear_combination (f₁ g.1 * f₂ g.2) * modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g.1 g.2 h
+  exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
+    (fun g₁ g₂ ↦ modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g₁ g₂ h))
 
 /-- Let `b₂ = b₁ ν₀`, let `y` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the pairs
 `(A', U₁)`, `(A', U₂)` of spaces. Suppose `downIntegrand` is integrable for `y` and the Fock vector
@@ -449,14 +464,10 @@ lemma integral_downIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₁ * ν�
         lift (pairThetaKer A' U₂ b₂ a₂).swap
           (modDatum A' U₂ 𝔪 (Pi.single y.toRows₂ 1) (polyVector (realSigns E (homSigns s s₂)) P₂))
           f₂ h ∂A'.quotMeasure := by
-  simp_rw [integral_prod_symm _ h_int, lift, ← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun h ↦ integral_congr_ae (.of_forall fun g ↦ ?_))
+  rw [integral_prod_symm _ h_int]
   -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
-  change f₁ g.1 * f₂ g.2 * (ν₀.val g.2.det * modKernel A' (U₁.sum U₂) b₁ (a₁ * a₂) 𝔪 (Pi.single y 1)
-      (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂) h (G.sum g)) =
-    (modKernel A' U₁ b₁ a₁ 𝔪 (Pi.single y.toRows₁ 1) P₁ h g.1 * f₁ g.1) *
-      (modKernel A' U₂ b₂ a₂ 𝔪 (Pi.single y.toRows₂ 1) P₂ h g.2 * f₂ g.2)
-  linear_combination (f₁ g.1 * f₂ g.2) * modKernel_single_sum_right A' U₁ U₂ ν₀ hb y P₁ P₂ h g.1 g.2
+  exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
+    (fun g₁ g₂ ↦ modKernel_single_sum_right A' U₁ U₂ ν₀ hb y P₁ P₂ h g₁ g₂))
 
 /-- Suppose that at `g = (g₁, g₂)` the theta integral `thetaIntegral` of `(U₁ ⊕ U₂, A)` with the
 datum `modDatum` of `Ψ` and `w` is `c` times the integral over `A'` of the theta kernel `pairTheta`
@@ -525,7 +536,7 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
   have h_int : ∀ (j : Case) (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ),
       Integrable (F j (polyVector _ P)) μA := fun ⟨i, x, f₁, f₂⟩ P ↦
     integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (hf₁ f₁) (hf₂ f₂) x.prop
-      fun N ↦ fockMoment_polyVector_ne_top N P
+      (isSchwartzVector_polyVector P)
   -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
   have h_poly (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
       ∃ r : ℂ, ∀ j : Case, ∫ q, F j (polyVector _ Q) q ∂μA = r * path j := by
@@ -561,8 +572,7 @@ and `K₂ : M → T` by `c₁` and `c₂`, then the composition of their theta l
 lemma formLift_comp_eq_smul {X₁ X₂ : Type*} [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
     [CompleteSpace X₁] [NormedAddCommGroup X₂] [NormedSpace ℂ X₂] [CompleteSpace X₂]
     {S : Space E n₁ s₁} {M : Space E n s} {T : Space E n₂ s₂}
-    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T}
-    {e₁ : GInf E s₁ → ℂ} {e : GInf E s → ℂ} {e₂ : GInf E s₂ → ℂ}
+    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T} {e : GInf E s → ℂ}
     {φ₁ φ₁' : X₁} {φ₂ φ₂' : X₂} (h₁ : IsArrow K₁ e₁ e φ₁) (h₂ : IsArrow K₂ e e₂ φ₂)
     {u : Gf E n} {c c₁ c₂ : ℂ} (hω₁ : K₁.ω ((1, 1), 1, u) φ₁ = c₁ • φ₁')
     (hω₂ : K₂.ω ((1, u), 1, 1) φ₂ = c₂ • φ₂') (hc : c₂ * c₁ = c) :
@@ -670,7 +680,7 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
         ∂U₂.quotMeasure := by
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   have h_int (y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing) (hy : Ψ' y ≠ 0) :
       Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v)
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure) :=
@@ -903,7 +913,7 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
   -- Apply the exchange identity to the Fock vector `v` of the product of `P₁'` and `P₂'`.
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   obtain ⟨C, hC, w, hw, h_exch⟩ :=
     exchange_identity (U₁.sum U₂) A A' σ h_signs h_rank h_few_neg hμ hv
   obtain ⟨κ, hκ⟩ := exists_integral_upIntegrand_eq_mul_integral_lift A U₁ U₂ h₁ h₂ hν₀ h𝔪 hw
@@ -956,11 +966,8 @@ number `c` with `‖c‖ ^ 2 = C * lValueProd S (ν i) t ≠ 0`, such that
 dividing `𝔪 i`, and `lValueProd S ν t = ∏_{w ∈ S} q_w ^ (t ^ 2) ∏_{1 ≤ z ≤ t} |L^S(z, ν)| ^ 2`, with
 `q_w` the residue cardinality and `L^S(z, ν)` the Euler product of the base change of `ν` outside
 `S ∪ S̄`. -/
-theorem equivariant_and_exists_sum_eq_of_areMatched {E n n' n₁ n₂ : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
-    {s : n → ℤˣ} {s' : n' → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ}
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
+theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Space E n' s')
+    (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
     {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
     {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
     {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}

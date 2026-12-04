@@ -165,6 +165,82 @@ lemma natDegree_dvd_iff_of_common_root (hP : Irreducible P) {S : k'[X]} (hS : Ir
   rw [← root_pow_card_pow_eq_self_iff hS hzS, ← root_pow_card_pow_eq_self_iff hP hzP, Nat.pow_mul,
     ← natCard_eq_pow_finrank (K := k) (V := k')]
 
+/-- Let `z` and `u j` (`j < b`) be units of a finite-dimensional extension `E` of `F`. The
+direct sum of the chosen representatives of the classes of multiplication by `z` on `E` and by
+`u` on `E ^ b` has the class of multiplication by `Fin.cons z u` on `E ^ (b + 1)`. -/
+private lemma simClassOf_prodMap_mulLeft {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [FiniteDimensional F E] {b : ℕ} (z : Eˣ) (u : Fin b → Eˣ) :
+    simClassOf ((simClassOf (LinearMap.mulLeft F z.val)).out.2.prodMap
+        (simClassOf (LinearMap.mulLeft F fun j : Fin b ↦ (u j).val)).out.2) =
+      simClassOf (LinearMap.mulLeft F fun j : Fin (b + 1) ↦
+        ((Fin.cons z u : Fin (b + 1) → Eˣ) j).val) := by
+  obtain ⟨f, hf⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F z.val)
+  obtain ⟨g, hg⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F fun j ↦ (u j).val)
+  refine simClassOf_eq_of_equiv (f.prodCongr g ≪≫ₗ consLinearEquiv F fun _ ↦ E) fun v ↦ ?_
+  simp [hf, hg, funext_iff, forall_fin_succ]
+
+/-- For finite types `α` and `β`, the mean over `α` of the means over `β` of `F` equals the mean
+over `β` of the means over `α`. -/
+private lemma finMean_finMean_comm {α β : Type*} [Finite α] [Finite β] (F : α → β → ℂ) :
+    (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
+  rw [← finMean_prod (fun p : α × β ↦ F p.1 p.2), ← finMean_prod (fun p : β × α ↦ F p.2 p.1)]
+  exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
+
+omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Weighted mean over `Fin b → k'⟮x⟯ˣ` of `B` at multiplication by `u` against `∏ j, conj` of
+`thetaChar T |k'(x)| (x ^ |k| ^ a j)` at `u j`. -/
+private noncomputable abbrev labelCharFinMean (x : K) [Finite k'⟮x⟯] {b : ℕ} (a : Fin b → ℕ)
+    (B : Hall k') : ℂ :=
+  finMean fun u : Fin b → k'⟮x⟯ˣ ↦
+    (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
+      B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
+
+omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Inductive step of `exists_rankInner_labelChar_eq_finMean`: peeling off a monic irreducible
+factor `S` of degree `[k'(x) : k']` with nonzero constant term and root `x ^ |k| ^ e` from
+`labelChar T (S * c)` extends the mean over `Fin b → k'⟮x⟯ˣ` to `Fin (b + 1) → k'⟮x⟯ˣ`. -/
+private lemma rankInner_labelChar_mul_eq_finMean [Finite k'⟮x⟯] [IsFaithfulMulChar K T]
+    {S c : k'[X]} {m b e : ℕ} {a : Fin b → ℕ} (hS_monic : S.Monic) (hS : Irreducible S)
+    (hS_zero : S.coeff 0 ≠ 0) (hzS : Polynomial.aeval (x ^ Nat.card k ^ e) S = 0)
+    (degree_eq : S.natDegree = finrank k' k'⟮x⟯)
+    (h_avg : ∀ B : Hall k',
+      (-1) ^ m * rankInner m (labelChar T c) (mulMoebius B) = labelCharFinMean (k := k) k' T x a B)
+    (B : Hall k') :
+    (-1) ^ (S.natDegree + m) * rankInner (S.natDegree + m) (labelChar T (S * c)) (mulMoebius B) =
+      labelCharFinMean (k := k) k' T x (cons e a) B := by
+  -- Removing the factor `greenTau T S` replaces `B` by `B'`: up to sign, `B' o` is the mean over
+  -- `z` in `k'(x)ˣ` of `conj (θ z)` times `B` at the direct sum of `o` and multiplication by `z`.
+  -- (`Nat.card` in the exponent and `LinearMap.mulLeft` are written in full here and below: `.card`
+  -- there and the overloaded `mulLeft` (also `Units.mulLeft`) are slow to elaborate.)
+  let θ : MulChar K ℂ := thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ e)
+  let B' : Hall k' := fun o ↦ (-1) ^ finrank k' k'⟮x⟯ * finMean fun z : k'⟮x⟯ˣ ↦
+    conj (θ (k'⟮x⟯.val z.val)) *
+      B (simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap o.out.2))
+  have h_skew : skew (finrank k' k'⟮x⟯) (greenTau T S) (mulMoebius B) = mulMoebius B' := by
+    -- `greenTau T S` is Green's function of `θ` up to sign, and
+    -- `rankInner_greenCuspidal_mulMoebius` computes its pairing.
+    funext o
+    simp only [mulMoebius, B']
+    rw [← rankInner_greenCuspidal_mulMoebius θ k'⟮x⟯.val fun o' ↦
+      B (simClassOf (o'.out.2.prodMap o.out.2))]
+    simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
+      ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
+    ac_rfl
+  -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
+  trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * labelCharFinMean (k := k) k' T x a B'
+  · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
+      rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
+      h_avg]
+  -- Compare the two double means over `z` and `u` term by term.
+  rw [labelCharFinMean, labelCharFinMean, finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
+  simp only [B', ← finMean_const_mul]
+  refine (finMean_finMean_comm _).trans ?_
+  congr! 4 with z u
+  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
+  rw [simClassOf_prodMap_mulLeft z u]
+  -- The sign in `B'` cancels the one split off by `pow_add`.
+  simp [θ, field, ← pow_mul]
+
 /-- Let `P` be irreducible over `k` with root `x`, and let the label `c` (monic, squarefree, nonzero
 constant term) of degree `n` over `k'` divide `P`. For some `a j` (`j < b`): (a) each root of `c` is
 `k'`-conjugate to some `x ^ |k| ^ a j` with `a j < deg P`; (b) `b * [k'(x) : k'] = n`; (c) for each
@@ -174,7 +250,7 @@ multiplication by `u` times `∏ j, conj` of the `thetaChar` of `x ^ |k| ^ a j` 
 `labelChar` is the product of Green's `τ_Q` over the factors `Q` of `c`, and
 `mulMoebius B = B · μ`. -/
 lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomial.aeval x P = 0)
-    (hx_int : IsIntegral k' x) [FiniteDimensional k' k'⟮x⟯] [Finite k'⟮x⟯] {n : ℕ} {c : k'[X]}
+    (hx_int : IsIntegral k' x) [Finite k'⟮x⟯] {n : ℕ} {c : k'[X]}
     [IsFaithfulMulChar K T] (hc : IsLabel n c) (h_dvd : c ∣ P.map (algebraMap k k')) :
     ∃ b : ℕ, ∃ a : Fin b → ℕ,
       -- (a) the roots
@@ -206,66 +282,18 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
     exists_pow_card_pow_eq_of_root hP hx hzP
   -- the statement for `c`, by induction
   obtain ⟨b, a, roots, rfl, h_avg⟩ := ih (dvd_of_mul_left_dvd h_dvd)
-  refine ⟨b + 1, cons e a, ?_, by rw [degree_eq, Nat.add_one_mul, add_comm], fun B ↦ ?_⟩
-  · -- A root of `S * c` is a root of `S`, and then conjugate to `x ^ |k| ^ e`, or a root of `c`.
-    suffices h_roots : ∀ z : K, Polynomial.aeval z S = 0 ∨ Polynomial.aeval z c = 0 →
-        (∃ v < finrank k' k'⟮x⟯, e < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ e) ∨
-          ∃ i : Fin b, ∃ v < finrank k' k'⟮x⟯,
-            a i < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a i by
-      simpa [exists_fin_succ] using h_roots
-    rintro z (hz | hz)
-    · obtain ⟨v, hv, h_conj⟩ := exists_pow_card_pow_eq_of_root hS hz hzS
-      exact .inl ⟨v, degree_eq ▸ hv, he, h_conj⟩
-    · exact .inr (roots z hz)
-  -- Removing the factor `greenTau T S` replaces `B` by `B'`: up to sign, `B' o` is the mean over
-  -- `z` in `k'(x)ˣ` of `conj (θ z)` times `B` at the direct sum of `o` and multiplication by `z`.
-  -- (`Nat.card` in the exponent and `LinearMap.mulLeft` are written in full here and below: `.card`
-  -- there and the overloaded `mulLeft` (also `Units.mulLeft`) are slow to elaborate.)
-  let θ : MulChar K ℂ := thetaChar T (.card k'⟮x⟯) (x ^ Nat.card k ^ e)
-  let B' : Hall k' := fun o ↦ (-1) ^ finrank k' k'⟮x⟯ * finMean fun z : k'⟮x⟯ˣ ↦
-    conj (θ (k'⟮x⟯.val z.val)) *
-      B (simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap o.out.2))
-  have h_skew : skew (finrank k' k'⟮x⟯) (greenTau T S) (mulMoebius B) = mulMoebius B' := by
-    -- `greenTau T S` is Green's function of `θ` up to sign, and
-    -- `rankInner_greenCuspidal_mulMoebius` computes its pairing.
-    funext o
-    simp only [mulMoebius, B']
-    rw [← rankInner_greenCuspidal_mulMoebius θ k'⟮x⟯.val fun o' ↦
-      B (simClassOf (o'.out.2.prodMap o.out.2))]
-    simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
-      ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
-    ac_rfl
-  -- Multiplication by `cons z u` is the direct sum of the multiplications by `z` and by `u`.
-  have block (z : k'⟮x⟯ˣ) (u : Fin b → k'⟮x⟯ˣ) :
-      simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap
-          (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val)).out.2) =
-        simClassOf (LinearMap.mulLeft k' fun j : Fin (b + 1) ↦
-          ((Fin.cons z u : Fin (b + 1) → k'⟮x⟯ˣ) j).val) := by
-    obtain ⟨f, hf⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft k' z.val)
-    obtain ⟨g, hg⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft k' fun j ↦ (u j).val)
-    refine simClassOf_eq_of_equiv (f.prodCongr g ≪≫ₗ consLinearEquiv k' fun _ ↦ k'⟮x⟯) fun v ↦ ?_
-    simp [hf, hg, funext_iff, forall_fin_succ]
-  -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
-  trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * finMean fun u : Fin b → k'⟮x⟯ˣ ↦
-      (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
-        B' (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
-  · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
-      rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
-      h_avg]
-  -- Compare the two double means over `z` and `u` term by term.
-  have mean_comm (F : (Fin b → k'⟮x⟯ˣ) → k'⟮x⟯ˣ → ℂ) :
-      (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
-    rw [← finMean_prod (fun p : (Fin b → k'⟮x⟯ˣ) × k'⟮x⟯ˣ ↦ F p.1 p.2),
-      ← finMean_prod (fun p : k'⟮x⟯ˣ × (Fin b → k'⟮x⟯ˣ) ↦ F p.2 p.1)]
-    exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
-  rw [finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
-  simp only [B', ← finMean_const_mul]
-  refine (mean_comm _).trans ?_
-  congr! 4 with z u
-  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
-  rw [block z u]
-  -- The sign in `B'` cancels the one split off by `pow_add`.
-  simp [θ, field, ← pow_mul]
+  refine ⟨b + 1, cons e a, ?_, by rw [degree_eq, Nat.add_one_mul, add_comm],
+    rankInner_labelChar_mul_eq_finMean k' T hS_monic hS hS_zero hzS degree_eq h_avg⟩
+  -- A root of `S * c` is a root of `S`, and then conjugate to `x ^ |k| ^ e`, or a root of `c`.
+  suffices h_roots : ∀ z : K, Polynomial.aeval z S = 0 ∨ Polynomial.aeval z c = 0 →
+      (∃ v < finrank k' k'⟮x⟯, e < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ e) ∨
+        ∃ i : Fin b, ∃ v < finrank k' k'⟮x⟯,
+          a i < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a i by
+    simpa [exists_fin_succ] using h_roots
+  rintro z (hz | hz)
+  · obtain ⟨v, hv, h_conj⟩ := exists_pow_card_pow_eq_of_root hS hz hzS
+    exact .inl ⟨v, degree_eq ▸ hv, he, h_conj⟩
+  · exact .inr (roots z hz)
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let `a j < deg P` (`j < g`) be exponents
 such that every root of `P` over `k'` is conjugate over `k'` to some `x ^ |k| ^ a j`. If
@@ -550,27 +578,6 @@ lemma lift_detChar [IsScalarTower k k' K] {χ : MulChar k ℂ} {χ' : MulChar k'
       (thetaChar_eq_apply_norm_pow T one_lt_card (algebraMap_pow_card_pred_eq_one (charName T χ))
         one_lt_card natCard_eq_pow_finrank (pow_one _) (algebraMap_pow_card_pred_eq_one g.det)).symm
 
-/-- Let `P` be a label of degree `m` over `k` with `P(1) ≠ 0`, and suppose that `Ξ_P` is `(-1) ^ m`
-times the rank-`m` part of `greenCuspidal k θ`. Then the inner product in rank `m` of
-`greenCuspidal k θ` times `μ` with the Brauer lift of `θ` is `1`. -/
-private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ} (hL : IsLabel m P)
-    (h_not_root_one : ¬P.IsRoot 1) {θ : K → ℂ}
-    (h_labelChar_eq : labelChar T P = (-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) :
-    rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ) = 1 := by
-  -- Move `μ` and the sign across, pass from the Brauer lift times `μ` to `greenCuspidal` by
-  -- multiplying with `constOne`, and use that `Ξ_P` has norm `1`.
-  calc rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ)
-    _ = (-1) ^ m * rankInner m (labelChar T P) (brauerLift k θ).mulMoebius := by
-      rw [rankInner_mulMoebius_left]
-      simp [h_labelChar_eq, rankInner, rankPart, ← finMean_const_mul, ← mul_assoc, ← mul_pow]
-    _ = (-1) ^ m * rankInner m (labelChar T P) (greenCuspidal k θ) := by
-      rw [greenCuspidal, rankInner_labelChar_mul_constOne T hL h_not_root_one]
-    _ = rankInner m (labelChar T P) ((-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) := by
-      simp [rankInner, rankPart, ← finMean_const_mul, mul_left_comm]
-    _ = 1 := by
-      rw [← h_labelChar_eq]
-      simpa using rankInner_labelChar T hL _ hL
-
 /-- Let `c` be a label of degree `m` over `k'` with `c(1) ≠ 0`, and `B` a class function. The inner
 product in rank `m` of `(-1) ^ m` times `Ξ_c μ` with `B` is the inner product of `Ξ_c` with
 `(-1) ^ m` times the rank-`m` part of `B μ` times the constant function `1`. -/
@@ -586,6 +593,24 @@ private lemma rankInner_neg_one_pow_smul_mulMoebius_labelChar {c : k'[X]} {m : �
       rw [rankInner_labelChar_mul_constOne T hc hc_one]
     _ = rankInner m (labelChar T c) ((-1 : ℂ) ^ m • rankPart m (B.mulMoebius * constOne)) := by
       simp [rankInner, rankPart, ← finMean_const_mul, mul_left_comm]
+
+/-- Let `P` be a label of degree `m` over `k` with `P(1) ≠ 0`, and suppose that `Ξ_P` is `(-1) ^ m`
+times the rank-`m` part of `greenCuspidal k θ`. Then the inner product in rank `m` of
+`greenCuspidal k θ` times `μ` with the Brauer lift of `θ` is `1`. -/
+private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ} (hL : IsLabel m P)
+    (h_not_root_one : ¬P.IsRoot 1) {θ : K → ℂ}
+    (h_labelChar_eq : labelChar T P = (-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) :
+    rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ) = 1 := by
+  -- Transfer the sign and the Möbius factor to the Brauer lift. What remains is the
+  -- inner product of the label character with itself.
+  have h_transfer : rankInner m ((-1 : ℂ) ^ m • (labelChar T P).mulMoebius) (brauerLift k θ) =
+      rankInner m (labelChar T P) (labelChar T P) := by
+    rw [rankInner_neg_one_pow_smul_mulMoebius_labelChar T hL h_not_root_one,
+      ← greenCuspidal, ← h_labelChar_eq]
+  have h_norm : rankInner m (labelChar T P) (labelChar T P) = 1 := by
+    simpa using rankInner_labelChar T hL _ hL
+  simpa [h_labelChar_eq, rankInner, rankPart, mulMoebius, ← mul_assoc, ← mul_pow] using
+    h_transfer.trans h_norm
 
 /-- For a label `P` over `k`, the function `Ξ` of `P` formed over `k'` is Galois stable: its value
 at `σ(g)` is its value at `g`, as `σ` fixes the coefficients of `P`. -/
@@ -719,7 +744,6 @@ injective (`IsFaithfulMulChar`) and `c` a label over `k` (`IsLabel`: monic, squa
 `k'`. -/
 lemma shintani_lift_labelChar (hc : IsLabel r c) :
     Lift ℕ (labelChar T c) (labelChar T (c.map (algebraMap k k'))) := by
-  classical
   -- Lifts multiply, so it is enough to treat an irreducible label `P`, with a root `x`.
   refine hc.induction_irreducible_mul (p := fun _ c ↦
       Lift ℕ (labelChar T c) (labelChar T (c.map (algebraMap k k')))) K (by simp)

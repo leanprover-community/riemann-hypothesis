@@ -51,9 +51,43 @@ open Matrix WithZero Valued Equiv Finset IsLocalRing Function Units
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {F W : Type*} [Field F] [Valued F ℤᵐ⁰] [AddCommGroup W] [Module ℂ W]
+variable {F W : Type*} [Field F] [AddCommGroup W] [Module ℂ W]
   {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)}
   {x : ρ} {c : ℕ → ℕ} {d : ℕ → ℕ} {g : GL (Fin N) F} {a b : Fin N} {φ : ρ →ₗ[ℂ] W}
+
+section ConjMonomial
+
+variable (t : Fin N → Fˣ) (σ : Perm (Fin N))
+
+private lemma conj_monomial_apply (a b : Fin N) :
+    ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) a b =
+      (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
+  simp [← map_inv, Matrix.mul_apply, symm_apply_eq, diagonal, mul_assoc]
+
+/-- The diagonal entries of `m⁻¹ g m`, for `m = σ diag(t)`, are those of `g`, permuted by `σ`; so
+they lie in every set `S` that holds the diagonal entries of `g`. -/
+lemma conj_monomial_apply_self_mem {S : Set F}
+    (hgS : ∀ i : Fin N, g i i ∈ S) (i : Fin N) :
+    ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S := by
+  rw [conj_monomial_apply, mul_right_comm, inv_mul_cancel₀ (t i).ne_zero, one_mul]
+  exact hgS (σ i)
+
+end ConjMonomial
+
+/-- The factorisation `s (1 + u E_ab) = (1 + u⁻¹ E_ab) d (1 + u⁻¹ E_ba)`, for `s` the transposition
+of `a` and `b` and `d` diagonal with `-u⁻¹` at `a`, `u` at `b` and `1` elsewhere. -/
+@[local simp]
+lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
+    permGL (Equiv.swap a b) * transvectionGL h u.val =
+      transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
+        transvectionGL h.symm u.val⁻¹ := by
+  -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
+  ext i j
+  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
+    diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
+  grind
+
+variable [Valued F ℤᵐ⁰]
 
 /-- An element `g` lies in `New.blockParahoric c` iff it lies in `GL_N` of the valuation ring and
 its entry `g i j` has valuation less than 1 whenever `c j < c i`. -/
@@ -68,19 +102,16 @@ lemma mem_proIwahori_iff_blockParahoric :
     g ∈ proIwahori ↔ g ∈ blockParahoric id ∧ ∀ i : Fin N, g i i ∈ {x : F | v (x - 1) < 1} :=
   and_assoc.symm
 
-omit [Valued F ℤᵐ⁰] in
-private lemma conj_monomial_apply (t : Fin N → Fˣ) (σ : Perm (Fin N)) (a b : Fin N) :
-    ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) a b =
-      (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
-  simp [← map_inv, Matrix.mul_apply, symm_apply_eq, diagonal, mul_assoc]
+section ConjMonomial
+
+variable (t : Fin N → Fˣ) (σ : Perm (Fin N))
 
 /-- Let `c` and `d` be level functions `ℕ → ℕ` (see `New.blockParahoric`), and let `g` lie in the
 parahoric of level function `d`. Let `m = σ diag(t)`, with `σ` a permutation matrix. Suppose that
 for all `a`, `b` either `g_{σa,σb} = 0` or
 `log v(t_b) + [c(b) < c(a)] ≤ log v(t_a) + [d(σb) < d(σa)]`, where `log` gives the integer exponent
 of a valuation. Then `m⁻¹ g m` lies in the parahoric of level function `c`. -/
-lemma conj_monomial_mem_blockParahoric_of_mem (t : Fin N → Fˣ) (σ : Perm (Fin N))
-    (hg : g ∈ blockParahoric d)
+lemma conj_monomial_mem_blockParahoric_of_mem (hg : g ∈ blockParahoric d)
     (ht : ∀ a b : Fin N,
       g (σ a) (σ b) = 0 ∨
       log (v (t b).val) + (if c b < c a then 1 else 0) ≤
@@ -98,19 +129,10 @@ lemma conj_monomial_mem_blockParahoric_of_mem (t : Fin N → Fˣ) (σ : Perm (Fi
     grind [Units.ne_zero, =_ log_le_log, =_ log_lt_log, map_eq_zero, log_mul, log_inv, mul_eq_zero,
       one_pos]
 
-omit [Valued F ℤᵐ⁰] in
-/-- The diagonal entries of `m⁻¹ g m`, for `m = σ diag(t)`, are those of `g`, permuted by `σ`; so
-they lie in every set `S` that holds the diagonal entries of `g`. -/
-lemma conj_monomial_apply_self_mem (t : Fin N → Fˣ) (σ : Perm (Fin N)) {S : Set F}
-    (hgS : ∀ i : Fin N, g i i ∈ S) (i : Fin N) :
-    ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S := by
-  rw [conj_monomial_apply, mul_right_comm, inv_mul_cancel₀ (t i).ne_zero, one_mul]
-  exact hgS (σ i)
-
 /-- Let `g` lie in the parahoric of level function `d`, with diagonal entries in `S`, and let
 `m = σ diag(t)` satisfy the condition of `New.conj_monomial_mem_blockParahoric_of_mem`. Then
 `m⁻¹ g m` lies in the parahoric of level function `c`, with diagonal entries in `S`. -/
-lemma conj_monomial_mem_blockParahoric (t : Fin N → Fˣ) (σ : Perm (Fin N)) (S : Set F)
+lemma conj_monomial_mem_blockParahoric (S : Set F)
     (hg : g ∈ blockParahoric d ∧ ∀ i : Fin N, g i i ∈ S)
     (ht : ∀ a b : Fin N,
       g (σ a) (σ b) = 0 ∨
@@ -120,6 +142,8 @@ lemma conj_monomial_mem_blockParahoric (t : Fin N → Fˣ) (σ : Perm (Fin N)) (
       ∀ i : Fin N, ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S :=
   ⟨conj_monomial_mem_blockParahoric_of_mem t σ hg.left ht,
     conj_monomial_apply_self_mem t σ hg.right⟩
+
+end ConjMonomial
 
 /-- If `x` is fixed by `New.proIwahori` and `σ a < σ b`, then `ρ(σ⁻¹) x` is fixed by `1 + c E_ab`
 for integral `c`. -/
@@ -146,20 +170,6 @@ lemma proIwahori_le_blockParahoric {c : ℕ → ℕ} (hc : ∀ i j : ℕ, c j < 
 
 /-! ### The quadratic relation -/
 
-omit [Valued F ℤᵐ⁰] in
-/-- The factorisation `s (1 + u E_ab) = (1 + u⁻¹ E_ab) d (1 + u⁻¹ E_ba)`, for `s` the transposition
-of `a` and `b` and `d` diagonal with `-u⁻¹` at `a`, `u` at `b` and `1` elsewhere. -/
-@[local simp]
-lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
-    permGL (Equiv.swap a b) * transvectionGL h u.val =
-      transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
-        transvectionGL h.symm u.val⁻¹ := by
-  -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
-  ext i j
-  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
-    diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
-  grind
-
 /-- For adjacent indices (`h : a ⋖ b`, that is `b = a + 1`) and `g` in `New.proIwahori` there is an
 integral `c` such that the transposition of `a` and `b` conjugates `g (1 + c E_ab)` into
 `New.proIwahori`. -/
@@ -177,7 +187,7 @@ lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
         mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
     have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
     have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
-    obtain ⟨h_lt, h_adj⟩ := h
+    obtain ⟨_, _⟩ := h
     simp
     grind [one_pos]
   exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
@@ -396,20 +406,22 @@ variable {ρ} {y z : ρ} {ξ : (Fin N → Fˣ) →* ℂˣ} {l : ρ →ₗ[ℂ] �
 
 /-! ### Exponents -/
 
+namespace IsExponent
+
 /-- An exponent `l` (with character `ξ`) does not change under the mean over `New.proIwahori`:
 this is its defining identity at `t = 1`. -/
-lemma IsExponent.apply_compactMean (hl : IsExponent ρ ξ l) :
+lemma apply_compactMean (hl : IsExponent ρ ξ l) :
     l (compactMean ρ.ρ proIwahori z) = l z := by simpa using hl (one_mem _) z
 
 /-- An exponent `l` (with character `ξ`) is invariant under `New.proIwahori`:
 `l (ρ k z) = l z` for `k` in `New.proIwahori`. -/
-lemma IsExponent.apply_proIwahori (hl : IsExponent ρ ξ l) (k : GL (Fin N) F) (hk : k ∈ proIwahori)
+lemma apply_proIwahori (hl : IsExponent ρ ξ l) (k : GL (Fin N) F) (hk : k ∈ proIwahori)
     (z : ρ) : l (ρ k z) = l z := by simp [← hl.apply_compactMean, hk]
 
 /-- Let `l` be an exponent with character `ξ`, and let `t` be a diagonal element all of whose
 entries are units of the ring of integers. Then `l (ρ(diag t) z) = ξ(t) · l z` for every vector `z`,
 so the mean over `New.proIwahori` can be dropped. -/
-lemma IsExponent.apply_diagGL_unit (hl : IsExponent ρ ξ l) (ht : ∀ a : Fin N, v (t a).val = 1)
+lemma apply_diagGL_unit (hl : IsExponent ρ ξ l) (ht : ∀ a : Fin N, v (t a).val = 1)
     (z : ρ) : l (ρ (diagGL t) z) = ξ t * l z := by
   -- `t` is dominant and normalises `proIwahori`, so the mean in the eigen-equation `hl` can be
   -- dropped.
@@ -424,7 +436,7 @@ entries are `≡ 1` mod the maximal ideal; let `σ` be a permutation, `s` a diag
 and `d` dominant, and suppose that for `σ b < σ a` either `v s_{σ b} ≤ v s_{σ a}`, or `c a ≤ c b`
 and `v s_{σ b} ≤ v s_{σ a} · exp 1`. Then at `x = ρ(diagGL s · permGL σ) y` the mean over
 `New.proIwahori` can be dropped: `l (ρ(diagGL d) x) = ξ(d) l x`. -/
-lemma IsExponent.apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
+lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
     (hy : y ∈ levelSpace ρ.ρ K)
     (hK : ∀ {g : GL (Fin N) F}, g ∈ blockParahoric c ∧ (∀ i : Fin N, v (g i i - 1) < 1) → g ∈ K)
     (σ : Perm (Fin N)) {d s : Fin N → Fˣ} (hd : d ∈ dominantTorus)
@@ -449,7 +461,7 @@ lemma IsExponent.apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
       simp [σ.injective h_eq]
     · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
       right
-      rcases hs i j h_gt with h_le | ⟨h_c, h_le⟩
+      rcases hs i j h_gt with h_le | ⟨_, h_le⟩
       · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
           (log_le_log (by simp) (by simp)).mpr h_le
         grind [id_eq]
@@ -465,9 +477,8 @@ subgroup `K` that contains the elements of the parahoric of level function `c` (
 `v (g i j) < 1` whenever `c j < c i`) with diagonal entries `≡ 1`. Suppose that for `σ b < σ a`
 either `v t_{σ b} ≤ v t_{σ a}`, or `c a ≤ c b` and `v t_{σ b} ≤ v t_{σ a} · exp 1`. Then
 `l (ρ(t) ρ(σ) y) = ξ(t) l (ρ(σ) y)`. Here `ϖ` is a uniformiser (`hϖ`). -/
-lemma IsExponent.apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) {y : ρ}
-    {ξ : (Fin N → Fˣ) →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {t : Fin N → Fˣ} {K : Subgroup (GL (Fin N) F)}
-    {c : ℕ → ℕ} (hl : IsExponent ρ ξ l) (hy : y ∈ levelSpace ρ.ρ K)
+lemma apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) (hl : IsExponent ρ ξ l)
+    (hy : y ∈ levelSpace ρ.ρ K)
     (hK : ∀ {g : GL (Fin N) F}, g ∈ blockParahoric c ∧ (∀ i : Fin N, v (g i i - 1) < 1) → g ∈ K)
     (σ : Perm (Fin N))
     (ht : ∀ a b : Fin N, σ b < σ a → v (t (σ b)).val ≤ v (t (σ a)).val ∨
@@ -486,6 +497,8 @@ lemma IsExponent.apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) {y : ρ}
     _ = ξ (t₀ ^ k * t) * l (ρ (diagGL 1 * permGL σ) y) :=
         hl.apply_diagGL_apply_diagGL_mul_permGL hy hK σ hk fun a b _ ↦ .inl le_rfl
     _ = ξ (t₀ ^ k) * (ξ t * l (ρ (permGL σ) y)) := by simp [mul_assoc]
+
+end IsExponent
 
 end New
 

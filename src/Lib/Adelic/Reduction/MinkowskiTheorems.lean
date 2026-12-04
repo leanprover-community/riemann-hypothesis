@@ -251,26 +251,28 @@ lemma dyadicDiag_inv_mulVec_apply (x : n → ℤ) (v : n → 𝔸 E) (i : n) :
 lemma ideleAbs_det_map_toAdele (Y : GL n E) : ideleAbs (Y.map toAdele).det = 1 := by
   rw [Y.map_det toAdele, ideleAbs_toAdele]
 
+variable (z : GL n (𝔸 E))
+
 /-- The lattice `E ^ n ∩ z_f Ô ^ n` of an adelic frame `z`: the rational vectors `ξ` such that
 `z⁻¹ ξ` is integral at the finite places. -/
-def frameLattice (z : GL n (𝔸 E)) : Set (n → E) :=
+def frameLattice : Set (n → E) :=
   {ξ : n → E | ∀ i : n, ((z⁻¹.val *ᵥ toAdele ∘ ξ) i).2 ∈ Ô E}
 
 /-- The length of a rational vector `ξ` at an adelic frame `z`: the Euclidean norm of the
 coordinates of `z⁻¹ ξ` at all infinite places together. -/
-def frameLength (z : GL n (𝔸 E)) (ξ : n → E) : ℝ :=
+def frameLength (ξ : n → E) : ℝ :=
   ‖WithLp.toLp 2 fun p : InfinitePlace E × n ↦ ((z⁻¹.val *ᵥ toAdele ∘ ξ) p.2).1 p.1‖
 
 /-- Each coordinate of `z⁻¹ ξ` at an infinite place `w` has absolute value at most the length
 `frameLength z ξ`, the Euclidean norm of all these coordinates together. -/
-lemma norm_apply_le_frameLength (z : GL n (𝔸 E)) (ξ : n → E) (w : InfinitePlace E) (i : n) :
+lemma norm_apply_le_frameLength (ξ : n → E) (w : InfinitePlace E) (i : n) :
     ‖((z⁻¹.val *ᵥ toAdele ∘ ξ) i).1 w‖ ≤ frameLength z ξ :=
   PiLp.norm_apply_le
     (WithLp.toLp 2 fun p : InfinitePlace E × n ↦ ((z⁻¹.val *ᵥ toAdele ∘ ξ) p.2).1 p.1) (w, i)
 
 /-- A nonzero rational vector `ξ` has positive length `frameLength z ξ`, the Euclidean norm of
 `z⁻¹ ξ` at all infinite places together. -/
-lemma frameLength_pos (z : GL n (𝔸 E)) {ξ : n → E} (hξ : ξ ≠ 0) : 0 < frameLength z ξ := by
+lemma frameLength_pos {ξ : n → E} (hξ : ξ ≠ 0) : 0 < frameLength z ξ := by
   -- If the length vanishes, so does `ξ = z (z⁻¹ ξ)` at the infinite places.
   refine lt_of_not_ge fun h_le ↦ hξ (funext fun i ↦ ?_)
   obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
@@ -284,37 +286,37 @@ lemma frameLength_pos (z : GL n (𝔸 E)) {ξ : n → E} (hξ : ξ ≠ 0) : 0 < 
 private abbrev ArchSpace (E n : Type*) [Field E] := n → InfinitePlace E → ℂ
 
 /-- Action of the infinite component of `z⁻¹` on `ArchSpace E n`. -/
-private def archEquiv (z : GL n (𝔸 E)) : ArchSpace E n ≃ₗ[InfinitePlace E → ℂ] ArchSpace E n :=
+private def archEquiv : ArchSpace E n ≃ₗ[InfinitePlace E → ℂ] ArchSpace E n :=
   (GeneralLinearGroup.toLin (z.map (RingHom.fst _ (𝔸f E)))⁻¹).toLinearEquiv
 
 /-- Archimedean coordinates `ξ ↦ (z⁻¹ ξ)_∞`, viewed as a `ℚ`-linear map into `ℂ ^ (f × n)`. -/
-private def archMap (z : GL n (𝔸 E)) : (n → E) →ₗ[ℚ] ArchSpace E n :=
+private def archMap : (n → E) →ₗ[ℚ] ArchSpace E n :=
   (archEquiv z).toLinearMap.restrictScalars ℚ ∘ₗ
     (RingHom.pi Φ).toAddMonoidHom.toRatLinearMap.compLeft n
 
-private lemma archMap_apply (z : GL n (𝔸 E)) (ξ : n → E) (i : n) :
+private lemma archMap_apply (ξ : n → E) (i : n) :
     archMap z ξ i = ((z⁻¹.val *ᵥ toAdele ∘ ξ) i).1 :=
   funext fun w ↦ by
     simp [archMap, archEquiv, GeneralLinearGroup.toLin, mulVec, dotProduct, fst_sum, ← map_inv,
       -Units.val_inv_eq_inv_val]
 
-private lemma archMap_injective (z : GL n (𝔸 E)) : Injective (archMap z) :=
+private lemma archMap_injective : Injective (archMap z) :=
   (archEquiv z).injective.comp fun _ _ h ↦ funext fun i ↦ (RingHom.pi Φ).injective (congrFun h i)
 
 /-- The additive map `ξ ↦ z⁻¹ ξ` from `n → E` to `n → 𝔸 E`. -/
-private def frameMap (z : GL n (𝔸 E)) : (n → E) →+ (n → 𝔸 E) :=
+private def frameMap : (n → E) →+ (n → 𝔸 E) :=
   z⁻¹.val.mulVecLin.toAddMonoidHom.comp (toAdele.toAddMonoidHom.compLeft n)
 
 /-- The lattice `frameLattice z` viewed as a `ℤ`-submodule of `n → E`. -/
-private def frameLatticeSubmodule (z : GL n (𝔸 E)) : Submodule ℤ (n → E) :=
+private def frameLatticeSubmodule : Submodule ℤ (n → E) :=
   ((AddSubgroup.pi Set.univ fun _ : n ↦
     (Ô E).toAddSubgroup.comap (AddMonoidHom.snd _ _)).comap (frameMap z)).toIntSubmodule
 
 /-- The archimedean image of `frameLattice z` as a `ℤ`-submodule of `ArchSpace E n`. -/
-private abbrev archLattice (z : GL n (𝔸 E)) : Submodule ℤ (ArchSpace E n) :=
+private abbrev archLattice : Submodule ℤ (ArchSpace E n) :=
   (frameLatticeSubmodule z).map ((archMap z).restrictScalars ℤ)
 
-private instance (z : GL n (𝔸 E)) : DiscreteTopology (archLattice z) := by
+private instance : DiscreteTopology (archLattice z) := by
   refine continuous_subtypeVal.discrete_of_tendsto_cofinite_cocompact
     (tendsto_cofinite_cocompact_iff.mpr fun C hC ↦ ?_)
   let K : Set (n → 𝔸 E) :=
@@ -330,7 +332,7 @@ private instance (z : GL n (𝔸 E)) : DiscreteTopology (archLattice z) := by
   exact ⟨ξ, ⟨(archMap z ξ, fun i ↦ (frameMap z ξ i).2), ⟨hCξ, fun i _ ↦ hξ i trivial⟩,
     by simp [frameMap, AddMonoidHom.compLeft, archMap_apply]⟩, rfl⟩
 
-private instance (z : GL n (𝔸 E)) : IsZLattice ℝ (archLattice z) := by
+private instance : IsZLattice ℝ (archLattice z) := by
   have h_dense : DenseRange (archMap z) :=
     (archEquiv z).surjective.denseRange.comp (.piMap fun _ ↦ denseRange_Φ)
       ((archEquiv z).toLinearMap.restrictScalars ℝ).continuous_of_finiteDimensional
@@ -346,10 +348,49 @@ private instance (z : GL n (𝔸 E)) : IsZLattice ℝ (archLattice z) := by
   exact (Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN)).1 (Submodule.subset_span h_mem)
 
 open MeasureTheory MeasurableEquiv in
+/-- Let `z ∈ GL n (𝔸 E)` and let `F` be the fundamental domain of `archLattice z` for a `ℤ`-basis
+of it. For every adelic vector `x`, at most one rational vector `ξ` has `z⁻¹ (ξ + x)` in
+`F × Ô ^ n`. -/
+private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
+    {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ (arrowProdEquivProdArrow _ _ n ⁻¹'
+      (ZSpan.fundamentalDomain ((Module.finBasis ℤ (archLattice z)).ofZLatticeBasis ℝ
+        (archLattice z)) ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E))) :
+      Set (n → 𝔸 E))}.Subsingleton := by
+  let b := Module.finBasis ℤ (archLattice z)
+  let β := b.ofZLatticeBasis ℝ (archLattice z)
+  let F : Set (ArchSpace E n) := ZSpan.fundamentalDomain β
+  intro ξ₁ h₁ ξ₂ h₂
+  let y (ξ : n → E) : n → 𝔸 E := z⁻¹.val *ᵥ (toAdele ∘ ξ + x)
+  have h_diff : y ξ₁ - y ξ₂ = frameMap z (ξ₁ - ξ₂) := by
+    simp [y, frameMap, map_sub, AddMonoidHom.compLeft, mulVec_add]
+  have h_fin : ξ₁ - ξ₂ ∈ frameLatticeSubmodule z := fun i _ ↦ by
+    change (frameMap z (ξ₁ - ξ₂) i).2 ∈ Ô E
+    rw [← h_diff]
+    exact (Ô E).sub_mem (h₁.2 i trivial) (h₂.2 i trivial)
+  have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range β) := by
+    rw [b.ofZLatticeBasis_span ℝ]
+    exact ⟨ξ₁ - ξ₂, h_fin, rfl⟩
+  have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ F := by
+    rw [sub_zero]
+    exact h₁.1
+  have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈ F := by
+    have h_eq : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) = fun i ↦ (y ξ₂ i).1 := by
+      funext i
+      rw [Pi.sub_apply, archMap_apply]
+      change (y ξ₁ i).1 - (frameMap z (ξ₁ - ξ₂) i).1 = (y ξ₂ i).1
+      rw [← h_diff]
+      simp
+    rw [h_eq]
+    exact h₂.1
+  have h_zero : 0 = archMap z (ξ₁ - ξ₂) :=
+    ZSpan.eq_of_sub_mem_fundamentalDomain β (zero_mem _) h_lat h_mem₁ h_mem₂
+  exact sub_eq_zero.1 ((map_eq_zero_iff (archMap z) (archMap_injective z)).1 h_zero.symm)
+
+open MeasureTheory MeasurableEquiv in
 /-- The covolume of `archLattice z` satisfies `|det z| * covolume (archLattice z) ≤
 (rd / 2) ^ (f n)`, obtained by unfolding `F × Ô ^ n` over `𝔸 ^ n / E ^ n` for a fundamental domain
 `F` of `archLattice z`. -/
-private lemma ideleAbs_det_mul_covolume_le (z : GL n (𝔸 E)) :
+private lemma ideleAbs_det_mul_covolume_le :
     ideleAbs z.det * ZLattice.covolume (archLattice z) ≤
       ((rootDiscr E / 2) ^ numInfPlaces E) ^ card n := by
   -- A fundamental domain `F` of `archLattice z` times `Ô ^ n` contains `z⁻¹ (ξ + x)` for at most
@@ -361,37 +402,11 @@ private lemma ideleAbs_det_mul_covolume_le (z : GL n (𝔸 E)) :
     arrowProdEquivProdArrow _ _ n ⁻¹' (F ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)))
   have hS : MeasurableSet S := (arrowProdEquivProdArrow ..).measurable
     ((ZSpan.fundamentalDomain_measurableSet _).prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
-  have h_sub (x : n → 𝔸 E) : {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ S}.Subsingleton := by
-    intro ξ₁ h₁ ξ₂ h₂
-    let y (ξ : n → E) : n → 𝔸 E := z⁻¹.val *ᵥ (toAdele ∘ ξ + x)
-    have h_diff : y ξ₁ - y ξ₂ = frameMap z (ξ₁ - ξ₂) := by
-      simp [y, frameMap, map_sub, AddMonoidHom.compLeft, mulVec_add]
-    have h_fin : ξ₁ - ξ₂ ∈ frameLatticeSubmodule z := fun i _ ↦ by
-      change (frameMap z (ξ₁ - ξ₂) i).2 ∈ Ô E
-      rw [← h_diff]
-      exact (Ô E).sub_mem (h₁.2 i trivial) (h₂.2 i trivial)
-    have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range β) := by
-      rw [b.ofZLatticeBasis_span ℝ]
-      exact ⟨ξ₁ - ξ₂, h_fin, rfl⟩
-    have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ F := by
-      rw [sub_zero]
-      exact h₁.1
-    have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈ F := by
-      have h_eq : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) = fun i ↦ (y ξ₂ i).1 := by
-        funext i
-        rw [Pi.sub_apply, archMap_apply]
-        change (y ξ₁ i).1 - (frameMap z (ξ₁ - ξ₂) i).1 = (y ξ₂ i).1
-        rw [← h_diff]
-        simp
-      rw [h_eq]
-      exact h₂.1
-    have h_zero : 0 = archMap z (ξ₁ - ξ₂) :=
-      ZSpan.eq_of_sub_mem_fundamentalDomain β (zero_mem _) h_lat h_mem₁ h_mem₂
-    exact sub_eq_zero.1 ((map_eq_zero_iff (archMap z) (archMap_injective z)).1 h_zero.symm)
   have h_vol : (ENNReal.ofReal (ideleAbs z.det) * volume S).toReal ≤ 1 :=
     ENNReal.toReal_mono ENNReal.one_ne_top <|
       (lintegral_encard_rat_points z hS).trans_le <| lintegral_le_const <|
-        .of_forall fun x ↦ mod_cast Set.encard_le_one_iff_subsingleton.2 (h_sub x)
+        .of_forall fun x ↦ mod_cast Set.encard_le_one_iff_subsingleton.2
+          (subsingleton_setOf_inv_mulVec_add_mem z x)
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal ideleAbs_pos.le,
     (volume_measurePreserving_arrowProdEquivProdArrow ..).measure_preimage_equiv,
     Measure.volume_eq_prod, Measure.prod_prod, volume_pi_pi, Finset.prod_const, Finset.card_univ,
@@ -407,7 +422,7 @@ of `E ^ n`, ordered by length, with `|det z| * ∏ j, ‖y j‖ ^ (2 f) ≤ (2 f
 `‖ξ‖ = frameLength z ξ` is the Euclidean norm of `z⁻¹ ξ` at all infinite places together, `f` is
 the number of infinite places, `n` stands for `card n`, `rd` is the root discriminant and
 `|det z|` the adelic absolute value. Only the upper bound of the theorem is proved. -/
-theorem minkowski_second_theorem (z : GL n (𝔸 E)) :
+theorem minkowski_second_theorem :
     ∃ y : Fin (Fintype.card n) → n → E,
       LinearIndependent E y ∧
       (∀ j : Fin (Fintype.card n), y j ∈ frameLattice z) ∧
@@ -507,7 +522,7 @@ theorem _root_.New.exists_basis_frameLength_le_two_zpow (y : GL n (𝔸 E)) :
           (numInfPlaces E * Fintype.card n) := by
   -- Round the lengths of the basis of `minkowski_second_theorem` up to powers of `2`; this
   -- at most doubles each of them.
-  obtain ⟨v, h_indep, h_mem, -, h_prod⟩ := minkowski_second_theorem y
+  obtain ⟨v, h_indep, h_mem, -, _⟩ := minkowski_second_theorem y
   let e : n ≃ Fin (card n) := equivFin n
   let len (j : n) : ℝ := frameLength y (v (e j))
   have len_pos (j : n) : 0 < len j := frameLength_pos y (h_indep.ne_zero (e j))
@@ -628,7 +643,7 @@ lemma New.Core.exists_eq_zero_of_zpow_mul_mem {E : Type*} [Field E] [CMType E] {
     finite_setOf_toAdele_mem (isCompact_closedBall_prod_integral.mul hB)
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (N : E) ∉ F / F :=
     ((F_finite.div F_finite).preimage_embedding Nat.castEmbedding).exists_notMem
-  refine ⟨-N, fun e he a ha ↦ by_contra fun ha_ne ↦ ?_⟩
+  refine ⟨-N, fun e _ a ha ↦ by_contra fun ha_ne ↦ ?_⟩
   have h_multiple (k : ℕ) (hk : k * (2 : ℝ) ^ e ≤ 1) : k * a ∈ F := by
     have h_box : k * (twoAtInfinity E ^ e).val ∈ box := by
       simpa [box, twoAtInfinity, ← map_zpow, Pi.mul_def] using hk

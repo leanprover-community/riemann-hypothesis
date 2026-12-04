@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -70,13 +71,9 @@ open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quot
 
 variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ f : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B] (hf : f ∈ B.thetaSpace χ)
+  {χ f : V → ℂ} [hB : IsAppellHumbert B χ]
 
-include hB hf
-
-omit hp
-
-omit hf
+include hB
 
 /-! ### Convergence of theta series -/
 
@@ -226,37 +223,33 @@ lemma IsAppellHumbert.linearPart_symm (u v : V) :
     B (I • u) v + I * B u v = B (I • v) u + I * B v u := by
   simpa [Complex.ext_iff, hB.re_symm, add_comm] using hB.re_symm (I • u) (I • v)
 
+variable [hp : IsPosRiemann B]
 include hp
 
 /-- For Appell–Humbert data (B, χ) (instance `hB`) whose Riemann form is positive (instance `hp`)
 there is a nonzero theta function of type (B, χ). -/
 lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := by
-  -- `T` is minus the part of `B` that is complex-linear in the first variable, so that `B + T` is
-  -- hermitian, with the same Riemann form. Its Poincaré series is not zero at some point `(w, w)`.
-  let T : RealComplexForm V := (I / 2) • (B ∘L .lsmul ℝ ℂ I + I • B)
-  have T_symm {u v : V} : T u v = T v u :=
-    congrArg (fun w : ℂ ↦ I / 2 * w) (hB.linearPart_symm u v)
-  -- As `T` is symmetric, its Riemann form vanishes, and `(B + T, χ)` are Appell–Humbert data.
-  have h_riem : (B + T).riemannForm = B.riemannForm := by
-    ext u v
-    simp [riemannForm_def, T_symm]
-  have hB' : IsAppellHumbert (B + T) χ :=
-    { re_symm := fun u v ↦ by simp [hB.re_symm u v, T_symm]
-      norm_eq_one := hB.norm_eq_one
-      semicharacter := by simpa [h_riem] using hB.semicharacter }
-  -- The real part of `(B + T) x x` is `π E(x, i x)`, positive for `x ≠ 0`.
-  have h_re (x : V) : ((B + T) x x).re = Real.pi * B.riemannForm x (I • x) := by
-    simp [T, riemannForm_def, field]
-    ring
-  have pos : ∀ x ≠ 0, 0 < ((B + T) x x).re := fun x hx ↦ by
-    rw [h_re x]
-    exact mul_pos Real.pi_pos (hp.riemannForm_pos x hx)
-  obtain ⟨-, -, series_mem, -, w, hw⟩ := hB'.poincareSeries_mem_thetaSpace_and_quotMean pos
-  -- A factor without zeros carries theta functions for `B + T` to theta functions for `B`.
-  have mem : (fun z ↦ ((B z z - (B + T) z z) / 2).exp * (B + T).poincareSeries χ w z) ∈
-      B.thetaSpace χ :=
-    hB'.exp_mul_mem_thetaSpace hB h_riem (fun _ _ ↦ rfl) (series_mem w)
-  exact ⟨_, mem, fun h_zero ↦ mul_ne_zero (exp_ne_zero _) hw (congrFun h_zero w)⟩
+  -- The positive Appell–Humbert datum gives a nonzero theta function by the Poincaré series.
+  let D : TauCeti.AppellHumbertData L :=
+    { form := B
+      re_form_comm := hB.re_symm
+      semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (hB.norm_eq_one l l.property)⟩
+      semichar_add_eq_circleExp_mul_mul l m := by
+        ext
+        simp only [Submodule.coe_add, hB.semicharacter l l.property m m.property, riemannForm_def]
+        rw [mul_comm (χ l * χ m), ← mul_assoc]
+        congr 2
+        push_cast
+        field_simp [Real.pi_ne_zero] }
+  have hD : D.IsPositive :=
+    TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
+      (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+        simpa [D, ContinuousLinearMap.riemannForm_apply, riemannForm_def] using
+          hp.riemannForm_pos u hu)
+  obtain ⟨g, hg, hg_ne⟩ := hD.exists_mem_thetaSpace_ne_zero
+  obtain ⟨h_an, h_trans⟩ := (D.mem_thetaSpace_iff).mp hg
+  refine ⟨g, ⟨h_an, fun l hl z ↦ ?_⟩, hg_ne⟩
+  simpa [D, TauCeti.AppellHumbertData.factor_def] using h_trans ⟨l, hl⟩ z
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
@@ -763,11 +756,15 @@ lemma ThetaTori.mem_thetaSpace_iff_normalizedShift :
     fieldEq]
   exact forall₂_congr fun l _ ↦ forall_congr' fun z ↦ by rw [mul_right_comm (cexp _) (cexp (B l z))]
 
+section CanonicalMultiplier
+
+variable (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
+include adj
+
 /-- Let E be the Riemann form of `B`. If b + b* = 1 for E, that is E(bu, w) + E(u, bw) = E(u, w)
 (hypothesis `adj`), the real part of `B` is symmetric and E(b L, L) is integral, then `B` and the
 canonical multiplier are Appell–Humbert data for L. -/
 lemma ThetaTori.isAppellHumbert_canonicalMultiplier
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
     (re_symm : ∀ u w : V, (B u w).re = (B w u).re)
     (h_int : ∀ l ∈ L, ∀ m ∈ L, ∃ n : ℤ, B.riemannForm (b l) m = n) :
     IsAppellHumbert B (canonicalMultiplier B b) := by
@@ -787,9 +784,7 @@ lemma ThetaTori.isAppellHumbert_canonicalMultiplier
 
 /-- Heisenberg law: if (L, B, χ) are Appell–Humbert data and E(bu, w) + E(u, bw) = E(u, w), the
 normalised translation by y followed by that by x is exp(2πi E(bx, y)) times that by x + y. -/
-lemma IsAppellHumbert.normalizedShift_normalizedShift
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
-    {χ : V → ℂ} (h : IsAppellHumbert B χ) :
+lemma IsAppellHumbert.normalizedShift_normalizedShift {χ : V → ℂ} (h : IsAppellHumbert B χ) :
     normalizedShift B b x (normalizedShift B b y f) =
       B.riemannPhase (b x) y • normalizedShift B b (x + y) f := by
   -- The translations compose with the factor `exp (π i E(x, y))` (`thetaShift_thetaShift`); the
@@ -810,6 +805,8 @@ lemma IsAppellHumbert.normalizedShift_normalizedShift
     ring
   simp only [normalizedShift, LinearMap.smul_apply, map_smul, h.thetaShift_thetaShift x y,
     smul_smul, h_mult]
+
+end CanonicalMultiplier
 
 end New
 

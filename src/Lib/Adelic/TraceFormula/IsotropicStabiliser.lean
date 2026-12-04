@@ -5,7 +5,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
-import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 
 /-!
 # The stabiliser of an isotropic subspace
@@ -28,7 +28,11 @@ open Matrix Polynomial
 
 namespace New
 
-variable {E n : Type} [Field E] [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+section
+
+variable {E : Type*} [CommRing E]
 
 /-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
 `γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
@@ -44,25 +48,7 @@ lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * 
   have h_eq : r.charpoly * (γ + A * s).charpoly = r.charpoly * γ.charpoly := by
     rw [← charpoly_fromBlocks_zero₂₁ r s, ← charpoly_fromBlocks_zero₂₁ r s, ← h_left, ← h_right,
       charpoly_mul_comm]
-  exact mul_left_cancel₀ r.charpoly_monic.ne_zero h_eq
-
-/-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
-reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
-    (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
-  intro h_irred
-  -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
-  -- polynomial of `γ`, hence equals it, and then `γ` is singular.
-  have h_kills : aeval γ r.charpoly * X = 0 := by
-    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
-  have h_dvd : γ.charpoly ∣ r.charpoly := by
-    by_contra h_not_dvd
-    have h_unit : IsUnit (aeval γ r.charpoly) :=
-      isUnit_aeval_iff_isCoprime.2 (h_irred.coprime_iff_not_dvd.2 h_not_dvd)
-    exact hX (h_unit.mul_right_eq_zero.1 h_kills)
-  have h_eq : r.charpoly = γ.charpoly :=
-    eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
-  exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
+  exact r.charpoly_monic.isRegular.left h_eq
 
 variable [StarRing E]
 
@@ -130,10 +116,14 @@ structure IsIsotropicFrame (J X Y : Matrix n n E) : Prop where
 
 namespace IsIsotropicFrame
 
+variable (h : IsIsotropicFrame J X Y)
+
+include h
+
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `X` is a
 combination of those of `Y`, with coefficients given by one matrix `e`: `Xᴴ J v = 0` implies
 `Y * (e * v) = v`. -/
-lemma exists_mul_mul_eq_of_orthogonal_left (h : IsIsotropicFrame J X Y) :
+lemma exists_mul_mul_eq_of_orthogonal_left :
     ∃ e : Matrix n n E, ∀ v : Matrix n n E, Xᴴ * (J * v) = 0 → Y * (e * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   refine ⟨e, fun v hv ↦ ?_⟩
@@ -143,7 +133,7 @@ lemma exists_mul_mul_eq_of_orthogonal_left (h : IsIsotropicFrame J X Y) :
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `Y` is a
 combination of those of `X`, with coefficients given by one matrix `c`: `Yᴴ J v = 0` implies
 `X * (c * v) = v`. -/
-lemma exists_mul_mul_eq_of_orthogonal_right (h : IsIsotropicFrame J X Y) :
+lemma exists_mul_mul_eq_of_orthogonal_right :
     ∃ c : Matrix n n E, ∀ v : Matrix n n E, Yᴴ * (J * v) = 0 → X * (c * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   have h_adjoint : eᴴ * Yᴴ + J * X * bᴴ = 1 := by
@@ -155,7 +145,7 @@ lemma exists_mul_mul_eq_of_orthogonal_right (h : IsIsotropicFrame J X Y) :
 
 /-- In an isotropic frame `(J, X, Y)`, where `X` spans `A` and `Y` spans `A^⊥`, an isometry `γ`
 keeps `A` exactly if it maps `A` into the orthogonal of `A^⊥`, because `A = (A^⊥)^⊥`. -/
-lemma mem_spanStabilizer_iff (h : IsIsotropicFrame J X Y) {γ : U J} :
+lemma mem_spanStabilizer_iff {γ : U J} :
     γ ∈ spanStabilizer J X ↔ Yᴴ * (J * (γ * X)) = 0 := by
   refine mem_spanStabilizer.trans ⟨?_, ?_⟩
   · rintro ⟨r, hr⟩
@@ -165,7 +155,7 @@ lemma mem_spanStabilizer_iff (h : IsIsotropicFrame J X Y) {γ : U J} :
 
 /-- In an isotropic frame `(J, X, Y)`, where `X` spans `A` and `Y` spans `A^⊥`, an isometry `γ`
 that keeps `A` also keeps `A^⊥`: it maps the columns of `Y` into the orthogonal of `A`. -/
-lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
+lemma orthogonal_mul {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     Xᴴ * (J * (γ * Y)) = 0 := by
   -- Apply the isometry `γ⁻¹`, which keeps the span, to both arguments of the form.
   let β : U J := γ⁻¹
@@ -175,30 +165,12 @@ lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanS
     _ = rᴴ * (Xᴴ * (J * Y)) := by rw [hr]; simp [β, mul_assoc]
     _ = 0 := by rw [h.orthogonal, mul_zero]
 
-/-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
-isotropic subspace for the nondegenerate form `J`. -/
-lemma det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) : X.det = 0 := by
-  by_contra h_ne
-  have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
-  have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
-  exact hX (h.isUnit.mul_right_eq_zero.1 h_zero)
-
-/-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
-spanned by the columns of `X` has a reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) {γ : U J}
-    (hγ : γ ∈ spanStabilizer J X) : ¬Irreducible (γ : Matrix n n E).charpoly := by
-  obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
-  have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
-  have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
-  exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
-    hX h_keeps h_singular
-
 /-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
 an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
 and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
 is in the dilation group of `X`: `ν` fixes `A` and is the identity on `A^⊥` modulo `A`. Then
 `ν * γ` has the characteristic polynomial of `γ`. -/
-lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
+lemma charpoly_radical_mul {ν γ : U J}
     (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
     ((ν * γ : U J) : Matrix n n E).charpoly = (γ : Matrix n n E).charpoly := by
   -- The matrix `N = ν - 1` maps the space into `A^⊥`, `A^⊥` into `A` and `A` to `0`. With the
@@ -241,5 +213,35 @@ lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
   rw [← h_first, ← h_second, h_sum, Subgroup.coe_mul, Units.val_mul]
 
 end IsIsotropicFrame
+
+end
+
+section
+
+variable {E : Type*} [Field E] [StarRing E] {J X Y : Matrix n n E}
+
+namespace IsIsotropicFrame
+
+variable (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
+
+include h hX
+
+/-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
+spanned by the columns of `X` has a reducible characteristic polynomial. -/
+lemma not_irreducible_charpoly {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
+    ¬Irreducible (γ : Matrix n n E).charpoly := by
+  have : Nontrivial (Matrix n n E) := ⟨X, 0, hX⟩
+  obtain ⟨r, hr⟩ := hγ
+  refine Matrix.not_irreducible_charpoly_of_isotropic h.isUnit.ne_zero
+    (W := LinearMap.range X.mulVecLin)
+    (fun h0 ↦ hX (Matrix.toLin'.injective ((LinearMap.range_eq_bot.mp h0).trans (map_zero _).symm)))
+    (by
+      rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+      simp [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h.isotropic])
+    (by rintro _ ⟨x, rfl⟩; exact ⟨r *ᵥ x, by simp [mulVec_mulVec, hr]⟩)
+
+end IsIsotropicFrame
+
+end
 
 end New

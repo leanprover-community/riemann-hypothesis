@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import New.UpperBound.Divisibility.MarkedPrimes
+public import New.UpperBound.Size.ShortColumns
 
 /-!
 # The places `Σ_N` above N and the set-up at p = N
@@ -29,19 +30,19 @@ noncomputable section
 section PlacesAtLevel
 
 open Matrix Finset Valued WithZero New IsSplitLevel Gf
+open scoped Classical
 
 namespace New.Data
 
 variable {P : Parameters} (D : Data P) [PadicPlace D.N]
 
-open scoped Classical in
 /-- The set `Σ_N` of the conjugates of the places above `N` that `ιₚ` induces. -/
 def nonInducedPlaces : Finset (FinPlace D.E) :=
   univ.image fun τ : D.Φ ↦ star (D.inducedPlace τ)
 
 lemma star_inducedPlace_mem_nonInducedPlaces (τ : D.Φ) :
-    star (D.inducedPlace τ) ∈ D.nonInducedPlaces := by
-  classical exact mem_image_of_mem _ (mem_univ τ)
+    star (D.inducedPlace τ) ∈ D.nonInducedPlaces :=
+  mem_image_of_mem _ (mem_univ τ)
 
 /-- The places of `Σ_N = D.nonInducedPlaces` lie above `N`. -/
 lemma natCast_mem_of_mem_nonInducedPlaces {w : FinPlace D.E} (hw : w ∈ D.nonInducedPlaces) :
@@ -91,7 +92,6 @@ def conjEmbedGL (j : ℕ) : GL (D.X j) (LocProd D.nonInducedPlaces) →* Gf D.E 
 abbrev formRepAtN (j : ℕ) : Rep ℂ (GL (D.X j) (LocProd D.nonInducedPlaces)) :=
   Rep.of (X := D.FormX j) ((smoothFormRep (stdSpace D.E (D.X j)).embFin _).comp (D.conjEmbedGL j))
 
-open scoped Classical in
 /-- The point `D.diagPoint j S` is supported above `N`, and is `diag (1, …, 1, N)` at the places of
 `Σ_N` in `S` and `1` at the other places of `Σ_N`. For an infinite place `τ`, the map
 `adeleExtension (weightEmbedding ιₚ τ)` reads an adele in `ℂ_[N]` through its component at the
@@ -272,10 +272,10 @@ lemma mem_ramified_of_mem_ramifiedSourceForms {φ : D.SourceForm} (hφ : φ ∈ 
     φ.val ∈ ramified (D.formRepAtN 0) := by
   intro w
   -- One of `w`, `w̄` is a place `u ∣ π`, and the scaling at `u` is an integral unit scalar at `w`.
-  obtain ⟨u, hu⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
+  obtain ⟨u, _⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
     simpa [and_or_left, exists_or] using
       (D.isSplitLevel_piNPlaces.natCast_mem_iff _).1 (natCast_level_mem _ w.prop)
-  obtain ⟨h_int, h_supp⟩ := D.isScalingAt_scalingGenerator u
+  obtain ⟨h_int, _⟩ := D.isScalingAt_scalingGenerator u
   have h_supp_w : ∀ u' ≠ w.val, star u' ≠ w → (D.scalingGenerator u).val u' = 1 := by aesop
   obtain ⟨x, hx_one, hx⟩ := exists_embedGL_scalar_eq_scalarFin (n := D.X 0) w h_int h_supp_w
   -- A scalar is not changed by the passage to a basis of `L_0`.

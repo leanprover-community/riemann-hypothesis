@@ -115,7 +115,7 @@ theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
 theorem New.exists_eq_expU_mul_expU (g : USign ε) :
     ∃ X Y : unitaryLie (signMatrix ε), g = expU X * expU Y := by
   -- in the polar decomposition `g = k * expU Y` the factor `k` is an exponential too
-  obtain ⟨k, z, -, g_eq, Y, exp_Y⟩ := exists_polar g
+  obtain ⟨k, _, -, g_eq, Y, exp_Y⟩ := exists_polar g
   obtain ⟨X, exp_X, -⟩ := exists_expU_eq_maxCompactU k
   exact ⟨X, Y, by rw [exp_X, exp_Y, g_eq]⟩
 
@@ -494,14 +494,21 @@ private lemma exists_expU_eq_of_eq_diagonal_exp {t : USign ε} {θ : n → ℝ}
     change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
     rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]
 
+namespace HCParam.IsKHighest
+
+section CoeffMap
+
+variable (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X}
+  (hx : (toHCParam ε' (-o)).IsKHighest ρ u x) (hc : ρ.IsCoeffMap c)
+
+include ho hx hc
+
 /-- Let `x` be a highest vector of weight `u` for the order `-o` and the blocks of `ε'` (see
 `New.HCParam.IsKHighest.apply_triangular`), with `o` injective, and let `c` be a coefficient map for
 `ρ` (`s ↦ c (h * expU (s • Y)) v` has derivative `c (h * expU (s • Y)) (ρ Y v)` for `Y` in the Lie
 algebra). Right multiplication by an element `t` of `U(diag ε)` that is triangular for `o`
 multiplies `c h x` by `diagChar u t = ∏ i, t i i ^ u i`. -/
-theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ}
-    {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) (h t : USign ε) (ht : IsBorelMatrix o t) :
+theorem coef_mul_triangular (h t : USign ε) (ht : IsBorelMatrix o t) :
     c (h * t) x = diagChar u t • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
@@ -538,9 +545,7 @@ theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule
 /-- Under the hypotheses of `New.HCParam.IsKHighest.coef_mul_triangular` (`x` highest of weight
 `u`, `c` a coefficient map), the vector `diagChar u b • c h x` depends only on the product `h * b`
 of `h` in `U(diag ε)` and an invertible triangular matrix `b`. -/
-theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : GlModule n M}
-    {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
+theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
     (hb' : IsBorelMatrix o b') (h_eq : (h' : Matrix n n ℂ) * b' = h * b) :
     diagChar u b' • c h' x = diagChar u b • c h x := by
   -- write `h' = h * t`; then `t = b * b'⁻¹` is triangular
@@ -556,6 +561,10 @@ theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : Gl
     exact (Finset.prod_congr rfl fun i _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
       prod_mul_distrib
   rw [hx.coef_mul_triangular ho hc h t ht, smul_smul, char_mul]
+
+end CoeffMap
+
+end HCParam.IsKHighest
 
 variable [CompleteSpace X]
 
@@ -962,6 +971,8 @@ private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : 
           h_circ.continuousAt)
   exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
 
+namespace IsHolOfWeight
+
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be
 holomorphic of weight `u` for `o` and `ε'` (`IsHolOfWeight`), with each `u τ` `K`-dominant:
@@ -970,7 +981,7 @@ let `q` be analytic on a neighbourhood of the closed unit disc. Then the mean ov
 `F (diag (s ^ o) * g) * ((∏ τ, ∏ i, (s ^ o i) ^ u τ i)⁻¹ * q s)` is
 `q 0 * (∏ τ, weightMinors (u τ) (g τ)) * F 1`, where `weightMinors l g` is the product over all
 integers `t` of the principal minor of `g` on `{i | t ≤ l i}`, divided by `det g` when `t ≤ 0`. -/
-theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
+theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
     {F : (Φ → USign ε) → ℂ} {g : Φ → USign ε} (hF : IsHolOfWeight ε o u F ε')
     (hε : ε' = 1 ∨ ε' = ε) (hu : ∀ τ : Φ, IsKDominant ε' o (u τ))
     (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
@@ -1048,7 +1059,7 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
 `w`, with `w` dominant within the blocks of `ε`. For `k` in `K = U(diag ε) ∩ U(n)`, the mean over
 the circle `θ ↦ diag (θ ^ o)` of the left translates of `F k * conj (weightMinors w k)` is
 `conj (weightMinors w k) * weightMinors w k * F 1`. -/
-private theorem IsHolOfWeight.integral_circle_mul_conj_weightMinors
+private theorem integral_circle_mul_conj_weightMinors
     {F : (Unit → USign ε) → ℂ} (ho : o.Injective) {w : HCParam ε} (hw : IsKDominant ε o w)
     (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) (k : maxCompactU ε) :
     ∫ θ : UnitAddCircle,
@@ -1089,7 +1100,7 @@ probability measure `haarK ε` of `K = U(diag ε) ∩ U(n)` is `w.kTypeNormSq * 
 `w.kTypeNormSq = ∫ ‖weightMinors w k‖ ^ 2`. A case of Schur's orthogonality relations for `K`:
 integration against `conj (weightMinors w) / w.kTypeNormSq` fixes the highest vectors of weight
 `w`. -/
-theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
+theorem integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
     {w : HCParam ε} (hw : IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε)
     (F_cont : Continuous F) :
     ∫ k : maxCompactU ε, F (fun _ : Unit ↦ k) * conj (weightMinors w k) ∂haarK ε =
@@ -1117,5 +1128,7 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   rw [← integral_complex_ofReal]
   congr 1; ext k
   rw [Complex.conj_mul', Complex.ofReal_pow]
+
+end IsHolOfWeight
 
 end New

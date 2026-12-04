@@ -1,10 +1,12 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Weil.DualPair.Defs
+public import New.Derivatives.Field.ChosenPlaces
 public import New.Derivatives.Sharpness.Cases
 import Lib.General.Algebra.LevelModulus
 import Lib.Weil.Construction.FourierInversion
 import New.Derivatives.Vacuum.ShortVectors
+import New.Reduction.Data.LevelAndTwists
 
 /-!
 # Sharpness of the valuation bound
@@ -77,7 +79,7 @@ lemma copyExponent_apply {X : Type} {k : ℕ} (α : Fin k → X × Unit →₀ �
 
 /-- The coefficient at `copyExponent α` of a product of series, each in the variables of its own
 copy, is the product of the coefficients at the exponents `α b` of the copies. -/
-lemma coeff_prod_rename_copyEmbedding {X R : Type} [CommRing R] {k : ℕ}
+lemma coeff_prod_rename_copyEmbedding {X R : Type} [CommSemiring R] {k : ℕ}
     (α : Fin k → X × Unit →₀ ℕ) (Ψ : Fin k → MvPowerSeries (X × Unit) R) :
     coeff (copyExponent α) (∏ b : Fin k, rename (copyEmbedding b) (Ψ b)) =
       ∏ b : Fin k, coeff (α b) (Ψ b) := by
@@ -373,7 +375,7 @@ lemma exists_le_norm_coeff_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Pri
           ℂ_[p])‖ := by
   -- Take twelve series `∏ y(μ_i z) ^ e b i * Θ` with `|e b| ≤ |l|` whose coefficients at exponents
   -- `α b` of sum `l` have a product of valuation at most `r`. Lift them to a vector and expand it.
-  obtain ⟨α, e, rfl, he_deg, h_prod⟩ := h_val.exists_monomial
+  obtain ⟨α, e, rfl, he_deg, _⟩ := h_val.exists_monomial
   have he (b : Fin 12) (i : J) : e b i * 3 ≤ c i :=
     (Nat.mul_le_mul_right 3 ((le_degree _ _).trans (he_deg b))).trans (hc i)
   obtain ⟨F, h_series, hF_int, h_periods⟩ :=

@@ -132,7 +132,8 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
   simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
 
 /-- A submodule that contains the monomials occurring in `p` contains `p`. -/
-lemma New.mem_of_forall_monomial_mem {K ι : Type} [Field K] {N : Submodule K (MvPolynomial ι K)}
+lemma New.mem_of_forall_monomial_mem {K ι : Type} [CommSemiring K]
+    {N : Submodule K (MvPolynomial ι K)}
     {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
   rw [p.as_sum]
   exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
@@ -196,7 +197,6 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
     (hg_eval : ∀ (u : ι) (t : S), eval (z t) (g u) = z t u ^ κ u)
     (d : ℕ) (f : MvPolynomial ι K) (hf_ne : f ≠ 0) (hf : ∀ t : S, f ∈ vanishingIdeal K {z t} ^ d) :
     ∃ α ∈ f.support, (d : ℝ) ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α := by
-  classical
   -- Put `ψ u = X u ^ κ u - g u`, which vanishes at the points. The products `X ^ α * ψ ^ γ` with
   -- `α < κ`, `|γ| < d` span modulo the kernel of the jet map `J` and are at most as many as the
   -- jets, so they are independent modulo that kernel. A polynomial of cost below `d` lies in their
