@@ -865,7 +865,7 @@ private lemma isFiniteLerayHirsch_of_zero_params (β : ι → TotalH (relFreeAb 
   -- No parameter: `isFiniteLerayHirsch_of_retract` applies once the `T i` followed by composition
   -- with the `β i` sum to pull-back along the projection to the cokernel of `ℓ`.
   let ρ (i : ι) : NaturalOp 0 N (relFreeAb I.topPoints) :=
-    ⟨fun t ↦ comp (map (restrictAlong t.toTestOver) (β i)), fun t φ _Θ _l _b _x ↦
+    ⟨fun t ↦ comp (map (restrictAlong t.toTestOver) (β i)), fun t φ _ _ _ _ ↦
       mapThenComp_comp (map_restrictAlong_restrictAlong t.toTestOver φ (β i))⟩
   refine D.isFiniteLerayHirsch_of_retract T ρ (fun t x ↦ ?_) hN
   -- The identity may be checked after restriction `r` to the points of `X` and evaluation at

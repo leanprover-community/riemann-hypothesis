@@ -534,7 +534,7 @@ private lemma isZariskiLocallyTop_range_rootPairsToProdLine_sup :
       (asAlgHom w.val (root _) + z * (unimodularRow q).1)
   have hψ_X : ψ X = asAlgHom w.val (root P.f) + z * (unimodularRow q).1 := by simp [ψ]
   refine exists_notMem_of_rootPairs _ ψ (.inl w.property) hε (m'.mul_mem_left z h_fst)
-    (fun _d f _hw _hψ h_unit h_mem ↦ ?_) hψ_X (by simp [ψ])
+    (fun _ f _ _ h_unit h_mem ↦ ?_) hψ_X (by simp [ψ])
   -- Where `ε` is a unit, `f q₁ = f q₂ * (x - y)`, so `(x - y : 1)` is the image of `q`.
   have h_one : f.hom.hom ε = 1 := h_unit.mul_eq_left.mp (h_idem.map _)
   have h_row : f.hom.hom (unimodularRow q).1 = f.hom.hom (unimodularRow q).2 *
@@ -852,7 +852,7 @@ lemma isFiniteLerayHirsch_standard_etale
     let w := liftAlgHom P.f ((asAlgHom ψ.val).comp CAlgHom) y ((eval₂_eq_eval_map _).trans hy)
     exact exists_notMem_of_rootPairs w (asAlgHom ψ.val) (.inr ψ.property) m'.one_notMem
       ((Ideal.Quotient.eq (I := m')).mp h_lift.symm)
-      (fun _d _f _hw _hψ _h_unit h_mem ↦ .inl ⟨⟨_, h_mem⟩, rfl⟩) (by simp [w]) (by simp [w])
+      (fun _ _ _ _ _ h_mem ↦ .inl ⟨⟨_, h_mem⟩, rfl⟩) (by simp [w]) (by simp [w])
   -- On `rootPairs P`, `f x` is a unit exactly when `x - y` is.
   have h_preimage : V.preimage v = U.preimage u := by
     ext c ψ
@@ -874,7 +874,7 @@ lemma isFiniteLerayHirsch_standard_etale
       simpa using m'.mem_of_dvd (hχ.dvd.sub hw.dvd) hf
     refine exists_notMem_of_rootPairs (asAlgHom χ.val)
       ((asAlgHom w.val).comp ((mkₐ P.f).restrictScalars A)) (.inl χ.property) m'.one_notMem h_diff
-      (fun _d f _hw _hψ _h_unit ⟨h_assoc, h_const⟩ ↦ ?_)
+      (fun _ f _ _ _ ⟨h_assoc, h_const⟩ ↦ ?_)
       (by simp) (fun r ↦ by simpa using (hχ_C r).trans (hw_C r).symm)
     -- `(y', y)` is locally in `rootPairs P`, so `f y = 0` divides `y - y'`: after `f` the roots
     -- `y`, `y'` agree, hence so do the two pairs and their classes.
