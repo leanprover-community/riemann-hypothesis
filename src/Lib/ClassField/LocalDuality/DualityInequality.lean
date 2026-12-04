@@ -44,6 +44,8 @@ Known; see `Lib.ClassField.LocalDuality.CrystallineDuality` for sources.
 
 @[expose] public section
 
+open TauCeti.ContinuousMonoidHom (subgroupSubtype)
+
 namespace New
 
 open DiscreteUnits Cohomology DFunLike DiscreteModule QZChar NeZero QZ Ideal AddSubgroup
@@ -77,7 +79,7 @@ extension `Ω` with valuation subring `A` (`IsLocalGalois Γ k A`), let `U` be a
 containing the coboundaries and corestrictions of a subgroup `Y'` of `Z1 (N.restrictTo U).ρ`
 (`N.HoldsCorestrictions U Y' Y`). If a 1-cocycle `z : Z1 M.ρ` annihilates `Y` under the cup
 product `cupProduct (unitsModule Γ) M N b`, then its restriction
-`pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id _ z` to `U` annihilates `Y'` under the cup product
+`pairMapZ1 (subgroupSubtype (U : Subgroup Γ)) .id _ z` to `U` annihilates `Y'` under the cup product
 over `U`. -/
 private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSubgroup Γ}
     {Y : AddSubgroup ↥(Z1 N.ρ)} {Y' : AddSubgroup ↥(Z1 (N.restrictTo U).ρ)}
@@ -88,12 +90,12 @@ private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSu
       (b ((M.ρ g) x)) ((N.ρ g) y) = ((unitsModule Γ).ρ g) ((b x) y))
     {z : Z1 M.ρ}
     (hz : z ∈ pairingAnnihilator (cupProduct (unitsModule Γ) M N b h_equivariant).flip Y) :
-    pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z ∈
+    pairMapZ1 (subgroupSubtype (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z ∈
       pairingAnnihilator
         (cupProduct (unitsModule U.toSubgroup) (M.restrictTo U.toSubgroup)
           (N.restrictTo U.toSubgroup) b fun g : (U : Subgroup Γ) ↦ h_equivariant g).flip Y' := by
   let z' : Z1 (M.restrictTo (U : Subgroup Γ)).ρ :=
-    pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
+    pairMapZ1 (subgroupSubtype (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
   intro y hy
   -- `y` is the Shapiro image of a cocycle `F` in functions on `Γ ⧸ U` with sum in `Y`.
   obtain ⟨F, rfl, hF : (N.sum U).mapZ1 F ∈ Y⟩ := hY.exists_corestriction y hy
@@ -150,7 +152,7 @@ lemma DiscreteModule.HoldsCorestrictions.pairingAnnihilator_le {U : OpenSubgroup
   -- The restriction of `z` to `U` is orthogonal to `Y'`
   -- (`restrict_mem_pairingAnnihilator_of_holdsCorestrictions`), hence lies in `X'`.
   let z' : Z1 (M.restrictTo (U : Subgroup Γ)).ρ :=
-    pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
+    pairMapZ1 (subgroupSubtype (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
   have h_res_mem : z' ∈ X' :=
     h_ann (restrict_mem_pairingAnnihilator_of_holdsCorestrictions hY h_equivariant hz)
   -- A corestriction of it lies in `X`, and differs from `U.index • z` by a coboundary.

@@ -38,6 +38,8 @@ Known; see `Lib.ClassField.Global.AlbertBrauerHasseNoether` for sources.
 
 @[expose] public section
 
+open TauCeti.ContinuousMonoidHom (subgroupSubtype)
+
 namespace New
 
 open Module QZChar Set FinPlace IsGalois
@@ -177,9 +179,9 @@ lemma abelianLift_artinAt_of_inertiaGroup_le_ker (h_unr : inertiaGroup Γ A ≤ 
     (hφ : IsFrob A v.q φ) (x : Kˣ) :
     abelianLift χ (New.artinAt Γ v (ideleAt v (principalIdele x))) =
       Multiplicative.ofAdd ((v.valuation K x).log • χ.val φ) := by
-  let ψ := comap (subgroupIncl (decompGroup Γ A)) χ
+  let ψ := comap (subgroupSubtype (decompGroup Γ A)) χ
   rw [h.abelianLift_artinAt]
-  simpa [ideleAt, ψ, QZChar.comap, subgroupIncl] using
+  simpa [ideleAt, ψ, QZChar.comap] using
     h.abelianLift_localArtin_of_unramified ψ (fun g hg ↦ h_unr hg)
       (φ := ⟨φ, hφ.left⟩) hφ (ideleAt v (principalIdele x))
 
