@@ -406,6 +406,17 @@ lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
 
+/-- If the coordinate rows are a left inverse of the three frame columns, the sum of the
+three frame-coordinate products is the identity. -/
+private lemma sum_frame_mul_coord_eq_one_of_leftInverse {R : Type*} [CommRing R]
+    {K L : Matrix n p R} {I : Matrix n n₀ R}
+    {k l : Matrix p n R} {i : Matrix n₀ n R}
+    (h_card : card ((p ⊕ n₀) ⊕ p) = card n)
+    (h_coord_frame : (k.fromRows i).fromRows l * (K.fromCols I).fromCols L = 1) :
+    K * k + I * i + L * l = 1 := by
+  have h_frame_coord := (mul_eq_one_comm_of_card_eq _ _ _ h_card).mp h_coord_frame
+  simpa only [fromCols_mul_fromRows] using h_frame_coord
+
 /-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
 The coordinates on the middle space use the inverse of its Gram matrix. -/
 lemma sum_rat_frame_mul_coord_eq_one :
@@ -418,8 +429,7 @@ lemma sum_rat_frame_mul_coord_eq_one :
     rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
     simp [middle, Matrix.mul_assoc V₀.J⁻¹,
       nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V₀.isUnit_J)]
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
-    fromCols_mul_fromRows] at h_coord_frame
+  exact sum_frame_mul_coord_eq_one_of_leftInverse h_card h_coord_frame
 
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
@@ -604,15 +614,13 @@ is the sum of its components along `kAdelic`, `iAdelic` and `lAdelic`. -/
 lemma sum_frame_mul_coord_eq_one :
     D.kAdelic * D.kCoord + D.iAdelic * D.iCoord + D.lAdelic * D.lCoord = 1 := by
   -- The block matrices `(kAdelic iAdelic lAdelic)` and `(kCoord; iCoord; lCoord)` have product `1`
-  -- in the order coordinates times frames, by `coord_mul_frame`. They are square by `D.card_eq`,
-  -- so their product in the other order is `1` too, and that product is the sum in the claim.
+  -- in the order coordinates times frames, by `coord_mul_frame`.
   have h_card : card ((p ⊕ n₀) ⊕ p) = card n := by simp +arith [D.card_eq]
   have h_coord_frame : (D.kCoord.fromRows D.iCoord).fromRows D.lCoord *
       (D.kAdelic.fromCols D.iAdelic).fromCols D.lAdelic = 1 := by
     rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
     simp [coord_mul_frame]
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
-    fromCols_mul_fromRows] at h_coord_frame
+  exact sum_frame_mul_coord_eq_one_of_leftInverse h_card h_coord_frame
 
 /-- `g` acts on the isotropic frame `k` of the splitting by the matrix `c`: `g k = k c` in adelic
 coordinates. -/
