@@ -778,7 +778,7 @@ private lemma exists_le_rankInner_labelChar_mul_eq (hc : IsLabel r c) :
     ∃ B ≤ Nat.card k ^ r,
       rankInner r (labelChar T c) (identityIndicator k).mulMoebius * B = (-1) ^ r := by
   -- Induction over the irreducible factors, each contributing `q ^ deg P - 1` to `B`.
-  refine hc.induction_irreducible_mul K ⟨1, ?_⟩ fun P m c' _ξ hm hP _hP_coeff _hξ ih ↦ ?_
+  refine hc.induction_irreducible_mul K ⟨1, ?_⟩ fun P m c' _ hm hP _ _ ih ↦ ?_
   · simp [identityIndicator, mulMoebius, moebius_eq_one_of_dim_eq_zero, rankInner, finMean,
       finsum_eq_sum_of_fintype, simClassOf_out_eq_one_iff, eq_iff_true_of_subsingleton]
   obtain ⟨B, hB, h_pair⟩ := ih

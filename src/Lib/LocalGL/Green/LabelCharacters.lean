@@ -124,7 +124,7 @@ lemma IsLabel.exists_eq_prod_charName_of_splits (h_splits : c.Splits) :
   -- Induct on the irreducible factors. Each factor `P` splits, so it is `X - a` with `a ≠ 0`,
   -- and every unit `a` is the name of a character.
   refine hc.induction_irreducible_mul K (fun _ ↦ ⟨1, by simp⟩)
-    (fun P r' c _ hP_monic hP_irred hP_coeff _ ih h_mul_splits ↦ ?_) h_splits
+    (fun P _ c _ hP_monic hP_irred hP_coeff _ ih h_mul_splits ↦ ?_) h_splits
   obtain ⟨hP_splits, hc_splits⟩ : (P.Splits ∨ c = 0) ∧ (c.Splits ∨ P = 0) :=
     splits_mul'.mp h_mul_splits
   obtain ⟨χ, rfl⟩ := ih (hc_splits.resolve_right hP_irred.ne_zero)
@@ -148,7 +148,7 @@ lemma IsLabel.exists_eq_prod_charName_of_root_pow_card_eq
 part of rank `r` is the whole of it. -/
 lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c := by
   refine hc.induction_irreducible_mul K (Hall.ext (by simp))
-    fun P r c _ξ hP_monic hP_irred _hP_coeff _hP_root ih ↦ Hall.ext fun m g ↦ ?_
+    fun P r c _ hP_monic hP_irred _ _ ih ↦ Hall.ext fun m g ↦ ?_
   rw [map_mul, labelChar_eq_greenTau T hP_irred hP_monic, rankPart, ite_eq_left_iff,
     mul_simClassOf]
   intro h_dim_ne
@@ -261,7 +261,7 @@ lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
   -- from it.
   obtain ⟨F, hF⟩ : ∃ F : Hall k, Lift ℤ (labelChar T c) F := by
     refine hc.induction_irreducible_mul K ⟨1, by simp⟩
-      fun P _r c _ξ hP_monic hP_irred _hP_coeff _hP_root ⟨F, hF⟩ ↦ ?_
+      fun P _ c _ hP_monic hP_irred _ _ ⟨F, hF⟩ ↦ ?_
     obtain ⟨G, hG⟩ : ∃ G : Hall k, Lift ℤ (greenTau T P) G :=
       ⟨_, (exists_lift_brauerLift ..).choose_spec.rankPart_mulMoebius_mul_constOne⟩
     rw [map_mul, labelChar_eq_greenTau T hP_irred hP_monic]
