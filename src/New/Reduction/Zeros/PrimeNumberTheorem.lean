@@ -171,7 +171,7 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
           ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ 2 * l ^ 25 :=
     eventually_all.2 fun ψ ↦ eventually_norm_logDeriv_entireL_le (ψ.legendreTwist d)
   filter_upwards [h_char, h_twist, eventually_ge_atTop (10 : ℝ)]
-    with l hl_char hl_twist hl s h_re h_norm
+    with l hl_char hl_twist hl s _ h_norm
   have hl_two : 2 ≤ l := by linarith
   have hl_one : 1 ≤ l := one_le_two.trans hl_two
   have h_re' : 1 - 1 / l ^ 25 ≤ s.re := by

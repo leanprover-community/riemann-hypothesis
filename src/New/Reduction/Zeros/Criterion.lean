@@ -71,7 +71,7 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
     · obtain ⟨hu, ht⟩ := vanish x hx'
       simp [hu, ht]
   have exp_bound : ∀ᶠ v : ℝ in atTop, primeRemainder d q v.exp ≤ A * Real.exp ((β - 1) * v) := by
-    filter_upwards [tendsto_exp_atTop.eventually hbound] with v hv
+    filter_upwards [tendsto_exp_atTop.eventually hbound] with v _
     rwa [mul_comm (β - 1) v, Real.exp_mul]
   have hzero : r ρ = 0 := polar.landau hβ nonneg exp_bound hρ
   have h₀ : ρ ≠ 0 := ne_zero_of_re_pos (hβ.trans hρ)
