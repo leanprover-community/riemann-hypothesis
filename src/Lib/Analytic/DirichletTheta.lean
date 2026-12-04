@@ -187,45 +187,7 @@ lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : �
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
 
-/-- For `Φ` of parity `j`, the sum of `Φ(n) w(n t)` over `ℤ` is its term at zero plus
-twice the sum over positive indices, where `w(z) = z ^ j e^(-π z²)`. -/
-lemma zeroTerm_add_two_mul_gaussianTheta (t : ℝ) {Φ : ZMod q → ℂ} {S : ℂ}
-    (h_parity : ∀ x : ZMod q, Φ (-x) = (-1) ^ j.val * Φ x)
-    (h_sum : HasSum (fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t)) S) :
-    Φ 0 * gaussianMonomial j 0 + 2 * gaussianTheta j (fun n : ℕ ↦ Φ n) t = S := by
-  -- The terms are even in `n`.
-  have h_even : Function.Even fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t) := by
-    fin_cases j <;> simp [Function.Even, TauCeti.gaussianMonomial_def, h_parity]
-  rw [← h_sum.tsum_eq, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even h_sum.summable]
-  simp [TauCeti.gaussianTheta_def]
-
 variable [NeZero q]
-
-/-- Poisson summation for `w(z) = z ^ j e^(-π z²)`: for `t > 0` and real `a`,
-`∑_{n ∈ ℤ} e^(2πi a n) w(n / t) = i ^ j t ∑_{n ∈ ℤ} w((n + a) t)`, both series being convergent. -/
-lemma poisson_summation_gaussianMonomial (a : ℝ) (ht : 0 < t) : ∃ S : ℝ,
-    HasSum (fun n : ℤ ↦ gaussianMonomial j ((n + a) * t)) S ∧
-    HasSum (fun n : ℤ ↦ cexp (2 * π * I * a * n) * gaussianMonomial j (n * t⁻¹))
-      (I ^ j.val * t * S) := by
-  -- Up to a factor when `j = 1`, the two sums are the theta kernels of Mathlib at `t²` and
-  -- `1 / t²`, and the functional equations of these kernels compare them.
-  have h_sq : 0 < t ^ 2 := by positivity
-  fin_cases j
-  · have h_fe : (cosKernel a (t ^ 2)⁻¹ : ℂ) = t * evenKernel a (t ^ 2) := by
-      simp [evenKernel_functional_equation, ← rpow_natCast_mul ht.le, ht.ne']
-    refine ⟨evenKernel a (t ^ 2), (hasSum_int_evenKernel a h_sq).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc]
-    · simpa [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, h_fe] using
-        hasSum_int_cosKernel a (inv_pos.2 h_sq)
-  · have h_fe : I / t * sinKernel a (t ^ 2)⁻¹ = I * t * (t * oddKernel a (t ^ 2)) := by
-      simp [oddKernel_functional_equation, ← rpow_natCast_mul ht.le, field, mul_div_cancel₀]
-    refine ⟨t * oddKernel a (t ^ 2),
-      ((hasSum_int_oddKernel a h_sq).mul_left t).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [TauCeti.gaussianMonomial_def, mul_pow, field]
-    · -- Termwise `(I / t) (-I n) = n / t`, the factor in front of the Gaussian in `w(n / t)`.
-      have h_dual := (hasSum_int_sinKernel a (inv_pos.2 h_sq)).mul_left (I / t)
-      rw [h_fe] at h_dual
-      simpa using h_dual.congr_fun fun n ↦ by simp [mul_pow, mul_assoc, field]
 
 /-- The Mellin transform `Γ_j` of the weight `w(z) = z ^ j e^(-π z²)` is holomorphic in
 `re s > 0` and bounded on `1/2 ≤ re s ≤ 2`. -/
@@ -248,53 +210,6 @@ lemma exists_pos_le_norm_gaussianMellin {K : Set ℂ} (hK : IsCompact K)
     (gaussianMellin_differentiableOn_and_bdd.1.continuousOn.mono h_re).norm fun s hs ↦ ?_
   have h_re_add : 0 < (s + j.val).re := by simpa using (h_re s hs).trans_le (by simp)
   simp [gaussianMellin_eq (h_re s hs), Gammaℝ_ne_zero_of_re_pos h_re_add]
-
-/-- A sum over `ℤ` may be taken class by class modulo `q`: if `∑_m w((m + a / q) q t) = S a` for
-every class `a`, where `w` is `gaussianMonomial j`, then `∑_n Φ(n) w(n t) = ∑_a Φ(a) S a`. -/
-lemma hasSum_mul_gaussianMonomial_of_classes (Φ : ZMod q → ℂ) {S : ZMod q → ℝ}
-    (h_class : ∀ a : ZMod q,
-      HasSum (fun m : ℤ ↦ gaussianMonomial j ((m + a.val / q) * (q * t))) (S a)) :
-    HasSum (fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t)) (∑ a : ZMod q, Φ a * S a) := by
-  have h_range (a : ZMod q) : HasSum
-      (fun n : ℤ ↦ if n = a then Φ n * gaussianMonomial j (n * t) else 0) (Φ a * S a) := by
-    -- The class of `a` is the range of `m ↦ a + q m`.
-    have h_inj : (fun m : ℤ ↦ ZMod.cast a + q * m).Injective := fun _ _ ↦ by simp [NeZero.ne q]
-    have h_outside (n : ℤ) (hn : n ∉ range fun m : ℤ ↦ ZMod.cast a + q * m) :
-        (if n = a then Φ n * gaussianMonomial j (n * t) else 0 : ℂ) = 0 := by
-      simp_all [intCast_eq_iff, ne_comm]
-    refine (h_inj.hasSum_iff h_outside).1
-      (((hasSum_ofReal.2 (h_class a)).mul_left (Φ a)).congr_fun fun m ↦ ?_)
-    have h_mod : ((ZMod.cast a + q * m : ℤ) : ZMod q) = a := by simp [natCast_self]
-    have h_arg : ((ZMod.cast a + q * m : ℤ) : ℝ) * t = (m + a.val / q) * (q * t) := by
-      have hq : (q : ℝ) ≠ 0 := NeZero.ne _
-      simp [field]; ring
-    rw [Function.comp_apply, ite_eq_left h_mod, h_mod, h_arg]
-  simpa using hasSum_sum fun (a : ZMod q) (_ : a ∈ Finset.univ) ↦ h_range a
-
-/-- If `∑_n e^(2πi a n / q) w(n / (q t)) = i ^ j q t S a` for every class `a` modulo `q`, where `w`
-is `gaussianMonomial j`, then `∑_n 𝓕⁻ Φ(n) w(n / (q t)) = i ^ j t ∑_a Φ(a) S a`, as
-`𝓕⁻ Φ(n) = q⁻¹ ∑_a Φ(a) e^(2πi a n / q)`. Here `n` runs over `ℤ` and `a` over `ZMod q`. -/
-lemma hasSum_invDFT_mul_gaussianMonomial (Φ : ZMod q → ℂ) {S : ZMod q → ℝ}
-    (h_dual : ∀ a : ZMod q,
-      HasSum (fun n : ℤ ↦
-          cexp (2 * π * I * (a.val / q : ℝ) * n) * gaussianMonomial j (n * (q * t)⁻¹))
-        (I ^ j.val * (q * t : ℝ) * S a)) :
-    HasSum (fun n : ℤ ↦ 𝓕⁻ Φ n * gaussianMonomial j (n * (q * t)⁻¹))
-      (I ^ j.val * t * ∑ a : ZMod q, Φ a * S a) := by
-  have h_char (a : ZMod q) (n : ℤ) :
-      stdAddChar (a * (n : ZMod q)) = cexp (2 * π * I * (a.val / q : ℝ) * n) := by
-    rw [← zsmul_eq_mul', AddChar.map_zsmul_eq_zpow, stdAddChar_apply, toCircle_apply,
-      ← Complex.exp_intCast_mul]
-    push_cast
-    ring_nf
-  have h_value : (∑ a : ZMod q, Φ a * (I ^ j.val * (q * t : ℝ) * S a)) / q =
-      I ^ j.val * t * ∑ a : ZMod q, Φ a * S a := by
-    have hq : (q : ℂ) ≠ 0 := NeZero.ne _
-    simp [mul_left_comm (Φ _), ← Finset.mul_sum, field]
-  rw [← h_value]
-  refine ((hasSum_sum fun a _ ↦ (h_dual a).mul_left (Φ a)).div_const q).congr_fun fun n ↦ ?_
-  simp only [invDFT_apply, h_char, smul_eq_mul, Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
-  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 /-- Let `q` be a positive integer and `Φ : ZMod q → ℂ` have parity `j ∈ {0, 1}`,
 so `Φ(-a) = (-1) ^ j Φ(a)`. For real `t > 0`, put `w(z) = z ^ j e^(-π z²)` and write
