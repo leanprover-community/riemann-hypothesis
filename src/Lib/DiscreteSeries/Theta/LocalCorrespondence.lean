@@ -489,7 +489,7 @@ theorem New.Fischer.fockLaplacian_eq_zero_of_pderiv_eq_zero {Q : MvPolynomial ι
   have ha : T.varSign (a, c) = -1 := (Finset.mem_filter.1 hc).2
   rcases h_pure with h_row_b | h_row_a
   · have hb : T.varSign (b, c) = 1 := by
-      simpa [pairSign, units_ne_iff_eq_neg.1 hab] using ha
+      simp [T.varSign_eq_neg_of_ne hab c, ha]
     rw [h_row_b c hb, map_zero]
   · rw [pderiv_comm, h_row_a c ha, map_zero]
 

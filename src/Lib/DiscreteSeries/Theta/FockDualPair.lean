@@ -152,6 +152,11 @@ theorem swap_swap : T.swap.swap = T := by
 /-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`. -/
 abbrev varSign : R × C → ℤˣ := pairSign T.globalSign ε ε'
 
+/-- At each column, variables in rows of opposite signs have opposite signs. -/
+theorem varSign_eq_neg_of_ne {a b : R} (hab : ε a ≠ ε b) (c : C) :
+    T.varSign (b, c) = -T.varSign (a, c) := by
+  simp [pairSign, Int.units_ne_iff_eq_neg.1 hab.symm]
+
 /-- The signs of the variables as a function on `ι`: the variable `T.varEquiv (r, c)` has the sign
 `σ * ε r * ε' c`. -/
 @[simp]
@@ -320,7 +325,7 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
   refine sum_congr rfl fun c hc ↦ ?_
   have ha : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
   have hb : T.varSign (b, c) = 1 := by
-    simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
+    simp [T.varSign_eq_neg_of_ne hab c, ha]
   simp [glOp, raiseOp, lowerOp, ha, hb]
 
 omit [Fintype R] in
@@ -638,8 +643,8 @@ theorem fockLaplacian_eq_zero {a : R} {G : Submodule ℂ (MvPolynomial ι ℂ)} 
       Q = ∑ c with T.varSign (a, c) = -1,
         glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P :=
     hQ.trans (LinearMap.sum_apply ..)
-  have h_sign (c : C) : T.varSign (b, c) = -T.varSign (a, c) := by
-    simp [pairSign, (units_ne_iff_eq_neg.1 hab.symm)]
+  have h_sign (c : C) : T.varSign (b, c) = -T.varSign (a, c) :=
+    T.varSign_eq_neg_of_ne hab c
   have hQ_deg : Q ∈ polyDegreeLE (j - 2) := by
     rw [hQ_sum]
     exact sum_mem fun c hc ↦ glOp_mem_polyDegreeLE hP_deg (by grind [Units.val_neg, Units.val_one])
