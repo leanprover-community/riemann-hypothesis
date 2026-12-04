@@ -372,7 +372,6 @@ lemma gaussianTheta_invDFT {Φ : ZMod q → ℂ}
   -- Apply `poisson_summation_gaussianMonomial` to each class `a` mod `q`, with shift `a / q` and
   -- scale `q t`, multiply by `Φ(a)` and add up over `a`. The first sums give
   -- `∑_{n ∈ ℤ} Φ(n) w(n t)`, the second `q ∑_{n ∈ ℤ} 𝓕⁻ Φ(n) w(n / (q t))`.
-  -- Dividing by `q` on the dual side leaves the factor `i ^ j t` from `i ^ j q t`.
   have h_poisson (a : ZMod q) : ∃ S : ℝ,
       HasSum (fun n : ℤ ↦ gaussianMonomial j ((n + a.val / q) * (q * t))) S ∧
       HasSum (fun n : ℤ ↦
@@ -393,7 +392,6 @@ lemma gaussianTheta_invDFT {Φ : ZMod q → ℂ}
       I ^ j.val * t * ∑ a : ZMod q, Φ a * S a :=
     zeroTerm_add_two_mul_gaussianTheta (q * t)⁻¹ h_parity_dual
       (hasSum_invDFT_mul_gaussianMonomial Φ h_dual)
-  -- Isolate the positive-index sums, keeping the difference of the zero terms.
   linear_combination h_sum_dual / 2 - I ^ j.val * t / 2 * h_sum
 
 /-- For a Dirichlet character `χ ≠ 1` modulo `q` of parity `j ∈ {0, 1}`, primitive or not, Poisson
