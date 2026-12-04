@@ -123,13 +123,13 @@ lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 0` if and only if `v a.val < 1`. -/
 @[simp high]
 lemma residue_eq_zero_iff_valuation_lt_one {a : 𝒪[F]} : residue 𝒪[F] a = 0 ↔ v a.val < 1 :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp)
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 1` if and only if `v (a.val - 1) < 1`. -/
 @[local simp]
 lemma residue_eq_one_iff_valuation_sub_one_lt_one {a : 𝒪[F]} :
     residue 𝒪[F] a = 1 ↔ v (a.val - 1) < 1 :=
-  residue_eq_iff_valuation_sub_lt_one
+  Valuation.residue_eq_residue_iff_sub_lt_one _
 
 variable {g : GL n F} [CompactSpace 𝒪[F]] (P : GL n F → Prop) [LinearOrder n]
 
