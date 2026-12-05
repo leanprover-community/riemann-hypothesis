@@ -141,6 +141,7 @@ end SumsOfSquares
 section Casimir
 
 variable {R C ι : Type} [Fintype C] {ε : R → ℤˣ} {ε' : C → ℤˣ}
+variable {l' : HCParam ε'}
 
 /-- The centred parameters `l r - 2γ + card C` of a vector `l` with distinct entries are
 distinct. -/
@@ -152,7 +153,7 @@ theorem FockDualPair.centeredParam_injective (T : FockDualPair ε ε' ι) {l : H
 injectively to a row `m c` with opposite centred parameter
 `T.centeredParam l (m c) = -T.swap.centeredParam l' c`. -/
 private lemma IsMatch.exists_injective_opposite [Fintype R] {T : FockDualPair ε ε' ι}
-    {l : HCParam ε} {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
+    {l : HCParam ε} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
     ∃ m : C → R, Function.Injective m ∧
       ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c := by
   have h_matched (c : C) : ∃ r : R, T.centeredParam l r = -T.swap.centeredParam l' c := by
@@ -171,7 +172,7 @@ centred parameters, the `card R - card C` unmatched rows in `(univ.image m)ᶜ` 
 `(card R - card C) * ((card R - card C)² - 1)` to three times the sum of squared centred
 parameters. -/
 private lemma IsMatch.three_mul_sum_sq_compl_image {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') {m : C → R} (hm_inj : Function.Injective m)
+    (hm : IsMatch T l l') {m : C → R} (hm_inj : Function.Injective m)
     (h_opposite : ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c) :
     3 * ∑ r ∈ (univ.image m)ᶜ, T.centeredParam l r ^ 2 =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
@@ -203,7 +204,7 @@ column is matched, with opposite centred parameters, or has a small one. Let `n'
 the rows and `l' c - 2 T.columnShift + n` of the columns (the rows of `T.swap`) differ in sum by
 `d₀ (d₀² - 1) / 3` with `d₀ = n - n'`, the share of the unmatched rows. -/
 theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
+    (hm : IsMatch T l l') (h_le : card C ≤ card R) :
     3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
   -- Every index of the smaller group is matched, with one row `m c`.
@@ -219,7 +220,7 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
 `l r - 2γ + n'` of the rows and `l' c - 2γ' + n` of the columns differ in sum by `d₀ (d₀² - 1) / 3`,
 where `n = card R`, `n' = card C`, and `d₀ = n - n'` may have either sign. -/
 theorem IsMatch.three_mul_sum_sq_sub [DecidableEq C] {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') :
+    (hm : IsMatch T l l') :
     3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
   obtain h_le | h_le := le_total (card C) (card R)
@@ -383,7 +384,7 @@ parameters that are opposite or small), `|u|² - |ρ|² + n n' d₀ / 4 = |u'|²
 `T.columnShift - n/2` of the row and column actions; `|u|²` is the sum of squares, `n = card R`,
 `n' = card C`, `d₀ = n - n'`, and `n (n² - 1) / 12`, `n' (n'² - 1) / 12` are `|ρ|²`, `|ρ'|²`. -/
 theorem IsMatch.centered_casimirValue_eq {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') :
+    (hm : IsMatch T l l') :
     (∑ r : R, (l r / 2 - T.center) ^ 2 - card R * (card R ^ 2 - 1) / 12 +
         card R * card C * (card R - card C) / 4 : ℂ) =
       (∑ c : C, (l' c / 2 - T.swap.center) ^ 2 - card C * (card C ^ 2 - 1) / 12 : ℂ) := by
