@@ -532,10 +532,12 @@ lemma natCast_mul_levelPrime_dvd_iff (r : Ô D.E) :
   exact forall_congr' fun i ↦ (D.natCast_levelPrime_dvd_iff i r).trans
     (forall_congr' fun w ↦ by simp)
 
-/-- The filling data `New.Filling` attached to the admissible data D. They record the prime N, the
+/--
+The filling data `New.Filling` attached to the admissible data D. They record the prime N, the
 idele of π (in the field `piN`), the primes p₀, p₁ with chosen places, `deltaE`, and Bessel systems
 chosen from `New.Data.exists_besselSystem`. The type of the chosen systems is stated in
-`New.Data.isDiscreteSeriesBessel_filling_besselSystem`. -/
+`New.Data.isDiscreteSeriesBessel_filling_besselSystem`.
+-/
 noncomputable def filling : Filling D.E D.shape where
   N := D.N
   levelPrime := D.levelPrime
@@ -569,16 +571,16 @@ noncomputable def filling : Filling D.E D.shape where
   -- Each size inequality is compared on the logarithmic scale; `D.card_X₀` identifies the rank.
   ten_pow_five_le_varrho := D.nat_le_of_hasLogBound
   half_pow_le_inv_pow_six := by
-                 rify [inv_pow]
-                 exact D.le_of_hasLogBound
+    rify [inv_pow]
+    exact D.le_of_hasLogBound
   mul_finrank_le_pow := by
-             rify [finrank_eq_two_mul_card_infinitePlace, pow_mul']
-             exact D.le_of_hasLogBound
+    rify [finrank_eq_two_mul_card_infinitePlace, pow_mul']
+    exact D.le_of_hasLogBound
   pow_le_k := D.nat_le_of_hasLogBound.trans D.card_X₀.ge
   k_le_f := D.card_X₀.trans_le D.nat_le_of_hasLogBound
   mul_rootDiscr_pow_le := by
-                 rify [Shape.k, card_X₀]
-                 exact D.le_of_hasLogBound
+    rify [Shape.k, card_X₀]
+    exact D.le_of_hasLogBound
   numInfPlaces_le_div := D.le_of_hasLogBound
   k_le_b := (Nat.cast_le.2 D.card_X₀.le).trans D.le_of_hasLogBound
   rootDiscr_le_b := D.le_of_hasLogBound

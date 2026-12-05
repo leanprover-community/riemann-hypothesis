@@ -79,26 +79,33 @@ lemma New.dotProduct_sum_mul {O n : Type*} [NonUnitalCommSemiring O] [Fintype n]
   simp only [dotProduct, mul_sum, mul_left_comm]
   exact sum_comm
 
-/-- The term of the deduction, in units of `v(π)`, for a place `σ`, a partner `σ'` and an exponent
+/--
+The term of the deduction, in units of `v(π)`, for a place `σ`, a partner `σ'` and an exponent
 `e`, when `κ σ h` is the number of columns of height `h` at `σ`, counted only for `h < n'`, and
 `ev` is the set of marked places. Let `t σ` be the number of columns of height one (`0` if `σ` is
 marked), `r σ` the number of columns of height other than one, and `B σ` the sum of their heights,
 that is, their number of boxes. The term is the real number
-`min (t σ / p ^ e) (r σ' + t σ') + r σ / p ^ e + min (B σ / p ^ e) (B σ')`. -/
-noncomputable def New.deductionTerm {Φ : Type*} [DecidableEq Φ] (p : ℕ) (κ : Φ → ℕ → ℕ) (n' : ℕ)
-    (ev : Finset Φ) (σ σ' : Φ) (e : ℕ) : ℝ :=
+`min (t σ / p ^ e) (r σ' + t σ') + r σ / p ^ e + min (B σ / p ^ e) (B σ')`.
+-/
+noncomputable def New.deductionTerm
+    {Φ : Type*} [DecidableEq Φ] (p : ℕ) (κ : Φ → ℕ → ℕ) (n' : ℕ) (ev : Finset Φ) (σ σ' : Φ) (e : ℕ)
+    : ℝ :=
   let t (σ : Φ) : ℕ := ∑ h ∈ range n', if h = 1 ∧ σ ∉ ev then κ σ h else 0
   let r (σ : Φ) : ℕ := ∑ h ∈ range n', if h = 1 then 0 else κ σ h
   let B (σ : Φ) : ℕ := ∑ h ∈ range n', h * if h = 1 then 0 else κ σ h
   min (t σ / p ^ e : ℝ) (r σ' + t σ') + r σ / p ^ e + min (B σ / p ^ e : ℝ) (B σ')
 
-/-- The pair of heights `h` at the place `σ` and `h'` at the place `σ'` is exempt for the set `ev`
-of marked places: `h = 1`, and either `σ` is marked or `h' = 1` and `σ'` is marked. -/
+/--
+The pair of heights `h` at the place `σ` and `h'` at the place `σ'` is exempt for the set `ev`
+of marked places: `h = 1`, and either `σ` is marked or `h' = 1` and `σ'` is marked.
+-/
 def New.IsExemptPair {Φ : Type*} (ev : Finset Φ) (σ σ' : Φ) (h h' : ℕ) : Prop :=
   h = 1 ∧ (σ ∈ ev ∨ h' = 1 ∧ σ' ∈ ev)
 
-/-- A choice of congruences for a place (the source) and its partner: for each height `h`, which
-of four kinds of congruence are imposed on the rows of height `h`. -/
+/--
+A choice of congruences for a place (the source) and its partner: for each height `h`, which
+of four kinds of congruence are imposed on the rows of height `h`.
+-/
 structure New.CongruenceChoice where
   /-- Congruences on all `h` entries of each row at the source. -/
   sourceEntries : ℕ → Bool
@@ -115,7 +122,7 @@ inductive New.PairingSide
   | source
   /-- The side of the partner. -/
   | partner
-  deriving DecidableEq
+deriving DecidableEq
 
 namespace New.PairingSide
 
@@ -129,8 +136,10 @@ def place {Φ : Type*} (side : PairingSide) (σ σ' : Φ) : Φ :=
   | source => σ
   | partner => σ'
 
-/-- For a pairing at the exponent `e`, congruences on a side are taken modulo a `p ^ r`-th root of
-`π`, where `r` is this number: `e` at the source and `0` at the partner. -/
+/--
+For a pairing at the exponent `e`, congruences on a side are taken modulo a `p ^ r`-th root of
+`π`, where `r` is this number: `e` at the source and `0` at the partner.
+-/
 def rootExponent (side : PairingSide) (e : ℕ) : ℕ :=
   match side with
   | source => e
@@ -154,20 +163,25 @@ def sourceCount (h : ℕ) : ℕ :=
 def partnerCount (h : ℕ) : ℕ :=
   (if c.partnerPairing h then 1 else 0) + h * if c.partnerEntries h then 1 else 0
 
-/-- The number of congruences on the heights `h < N`, counted once for each of the `κ h` columns
-at the source, with weight `1 / p ^ e`, and once for each of the `κ' h` columns at the partner. -/
+/--
+The number of congruences on the heights `h < N`, counted once for each of the `κ h` columns
+at the source, with weight `1 / p ^ e`, and once for each of the `κ' h` columns at the partner.
+-/
 noncomputable def cost (p e N : ℕ) (κ κ' : ℕ → ℕ) : ℝ :=
   ∑ h ∈ range N, (c.sourceCount h * κ h / p ^ e + c.partnerCount h * κ' h : ℝ)
 
-/-- The pair of heights `h` at the source and `h'` at the partner is covered by one of the four
+/--
+The pair of heights `h` at the source and `h'` at the partner is covered by one of the four
 kinds of congruence. A congruence on a pairing counts only if the height on the other side is
-one. -/
+one.
+-/
 def Covers (h h' : ℕ) : Prop :=
-  c.partnerPairing h' ∧ h = 1 ∨ c.partnerEntries h' ∨
-    c.sourcePairing h ∧ h' = 1 ∨ c.sourceEntries h
+  c.partnerPairing h' ∧ h = 1 ∨ c.partnerEntries h' ∨ c.sourcePairing h ∧ h' = 1 ∨ c.sourceEntries h
 
-/-- Whether a congruence is imposed on the rows of height `h` on the given side, on the pairing
-(`none`) or on the entry `k` (`some k`). -/
+/--
+Whether a congruence is imposed on the rows of height `h` on the given side, on the pairing
+(`none`) or on the entry `k` (`some k`).
+-/
 def imposes (h : ℕ) : PairingSide → Option (Fin h) → Bool
   | .source, none => c.sourcePairing h
   | .source, some _ => c.sourceEntries h
@@ -191,22 +205,21 @@ private def oneCols (N : ℕ) (isMarked : Bool) (κ : ℕ → ℕ) : ℕ :=
   ∑ h ∈ range N, if h = 1 ∧ !isMarked then κ h else 0
 
 /-- Columns of height other than `1` below `N`. -/
-private def neOneCols (N : ℕ) (κ : ℕ → ℕ) : ℕ :=
-  ∑ h ∈ range N, if h = 1 then 0 else κ h
+private def neOneCols (N : ℕ) (κ : ℕ → ℕ) : ℕ := ∑ h ∈ range N, if h = 1 then 0 else κ h
 
 /-- Boxes in columns of height other than `1` below `N`. -/
-private def neOneBoxes (N : ℕ) (κ : ℕ → ℕ) : ℕ :=
-  ∑ h ∈ range N, h * if h = 1 then 0 else κ h
+private def neOneBoxes (N : ℕ) (κ : ℕ → ℕ) : ℕ := ∑ h ∈ range N, h * if h = 1 then 0 else κ h
 
-/-- The congruence choice for a pair of places determined by whether the source and partner are
+/--
+The congruence choice for a pair of places determined by whether the source and partner are
 marked (`σMarked`, `σ'Marked`) and whether the two cost comparisons favour the source
-(`oneAtSource`, `neOneAtSource`). -/
-private def ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool) :
-    CongruenceChoice where
+(`oneAtSource`, `neOneAtSource`).
+-/
+private def ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool) : CongruenceChoice where
   sourceEntries h := if h = 1 then !σMarked && oneAtSource else neOneAtSource
   sourcePairing h := decide (h ≠ 1)
   partnerEntries h := decide (h ≠ 1) && !neOneAtSource
-  partnerPairing h := !oneAtSource && (!decide (h = 1) || !σ'Marked)
+  partnerPairing h := !oneAtSource && (! decide (h = 1) || !σ'Marked)
 
 /-- The weighted congruence count of `ofSides σMarked σ'Marked oneAtSource neOneAtSource` over
 heights `h < N`, in terms of `oneCols`, `neOneCols`, and `neOneBoxes`. -/
@@ -285,17 +298,21 @@ lemma New.exists_congruenceChoice_cost_eq_and_covers {Φ : Type*} [DecidableEq �
       Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
     grind [IsExemptPair]
 
-/-- The moduli of the congruences on the rows of height `h` at the place `τ`, when `c e σ` is the
+/--
+The moduli of the congruences on the rows of height `h` at the place `τ`, when `c e σ` is the
 choice of congruences for the place `σ` and its partner `pr e σ` at the exponent `e ∈ S`. They are
 indexed by `e`, `σ`, the side of the pairing from `σ` to `pr e σ` and the form (`none` for the
 pairing, `some k` for an entry). If `τ` is the place of that side and `c e σ` imposes the
-congruence, the modulus is `root e` at `σ` and `root 0` at `pr e σ`; otherwise it is `1`. -/
-def New.congruenceModulus {O Φ : Type*} [One O] [DecidableEq Φ] (pr : ℕ → Φ → Φ) (S : Finset ℕ)
-    (root : ℕ → O) (c : ℕ → Φ → CongruenceChoice) (τ : Φ) (h : ℕ) :
-    S × Φ × PairingSide × Option (Fin h) → O :=
-  fun (e, σ, side, form) ↦
-    if side.place σ (pr e σ) = τ ∧ (c e σ).imposes h side form then root (side.rootExponent e)
-    else 1
+congruence, the modulus is `root e` at `σ` and `root 0` at `pr e σ`; otherwise it is `1`.
+-/
+def New.congruenceModulus
+    {O Φ : Type*} [One O] [DecidableEq Φ]
+    (pr : ℕ → Φ → Φ) (S : Finset ℕ) (root : ℕ → O) (c : ℕ → Φ → CongruenceChoice) (τ : Φ) (h : ℕ)
+    : S × Φ × PairingSide × Option (Fin h) → O := fun (e, σ, side, form) ↦
+  if side.place σ (pr e σ) = τ ∧ (c e σ).imposes h side form then
+    root (side.rootExponent e)
+  else
+    1
 
 /-- For a fixed exponent `e ∈ S`, place `σ`, pairing side `side`, and height `h`, the product over
 all places `τ` and forms of `‖congruenceModulus pr S root c τ h (e, σ, side, form)‖ ^ κ τ h`
@@ -360,19 +377,28 @@ lemma New.norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] 
     ← CongruenceChoice.sum_imposes_source, ← CongruenceChoice.sum_imposes_partner,
     sum_range, sum_add_distrib]
 
-/-- Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
-`∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`. -/
-def New.newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
-    (y : Φ → n → ℕ → R) (τ : Φ) (h : ℕ) (k : Fin h) (a : n) : R :=
+/--
+Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
+`∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`.
+-/
+def New.newDirection
+    {Φ n R : Type} [Semiring R]
+    (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R) (y : Φ → n → ℕ → R) (τ : Φ)
+    (h : ℕ) (k : Fin h)
+    (a : n)
+    : R :=
   g τ h k ⬝ᵥ fun k' : Fin h ↦ y τ a k'
 
-/-- The linear forms on the rows of height `h` at the place `τ`, paired with `congruenceModulus`.
+/--
+The linear forms on the rows of height `h` at the place `τ`, paired with `congruenceModulus`.
 They are indexed by `e ∈ S`, `σ`, the side of the pairing from `σ` to `pr e σ`, and the form
 (`none` for the pairing with direction `0` at the other place, taking `p ^ e`-th roots at the source
-and `p ^ e`-th powers at the partner; `some l` for the `l`-th entry of the row). -/
-def New.congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr : ℕ → Φ → Φ)
-    (S : Finset ℕ) (root : ℕ → O → O) (y : Φ → n → ℕ → O) (τ : Φ) (h : ℕ) :
-    S × Φ × PairingSide × Option (Fin h) → Fin h → O
+and `p ^ e`-th powers at the partner; `some l` for the `l`-th entry of the row).
+-/
+def New.congruenceForm
+    {O Φ n : Type*} [Semiring O] [Fintype n]
+    (p : ℕ) (pr : ℕ → Φ → Φ) (S : Finset ℕ) (root : ℕ → O → O) (y : Φ → n → ℕ → O) (τ : Φ) (h : ℕ)
+    : S × Φ × PairingSide × Option (Fin h) → Fin h → O
   | (e, σ, .source, none) => fun k ↦ ∑ a : n, root e (y (pr e σ) a 0) * y τ a k
   | (e, σ, .partner, none) => fun k ↦ ∑ a : n, y σ a 0 ^ p ^ (e : ℕ) * y τ a k
   | (_, _, _, some l) => Pi.single l 1

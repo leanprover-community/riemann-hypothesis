@@ -44,7 +44,8 @@ namespace New.SiegelWeil
 
 open Matrix MeasureTheory Fintype Space Gf G WeilData NumberField Rows
 
-variable {E n m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype m]
+variable
+  {E n m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype m]
   {s : n → ℤˣ} {b : AutChar E} {A : Set (FinPlace E)} {y : G E s → ℂ}
 
 section
@@ -68,17 +69,21 @@ lemma finMultiplier_mul_of_forall_atPlace_eq_one_or {g g' : Gf E n}
     finMultiplier (g * g') = finMultiplier g * finMultiplier g' :=
   glMultiplier_mul_of_map_evalAt_eq_one h_atPlace
 
-/-- The number `(b(det g) * finMultiplier g ^ M)⁻¹` for a finite point `g`. For `M` the rank of
+/--
+The number `(b(det g) * finMultiplier g ^ M)⁻¹` for a finite point `g`. For `M` the rank of
 the second hermitian space of a pair it is the factor by which `g` changes the matrix coefficient
-of a vacuum (`New.SiegelWeil.weilMatrixCoeff_mul`). -/
+of a vacuum (`New.SiegelWeil.weilMatrixCoeff_mul`).
+-/
 def vacuumCoeff (M : ℕ) (b : AutChar E) (g : Gf E n) : ℂ :=
   (b.val (detFin 1 g) * finMultiplier g ^ M)⁻¹
 
 end
 
-/-- For a coset `γ` of `localLevel n A`, the finite points integral at `A`, the component above
+/--
+For a coset `γ` of `localLevel n A`, the finite points integral at `A`, the component above
 `A` and its conjugate of a chosen element of `γ`. It represents `γ` (`mk_cosetRep`) and is
-supported on `A` and its conjugate. -/
+supported on `A` and its conjugate.
+-/
 def cosetRep (γ : Gf E n ⧸ localLevel n A) : supportedOn n A :=
   ⟨componentOn n A γ.out, componentOn_mem_supportedOn⟩
 
@@ -108,10 +113,12 @@ lemma cosetRep_injective_of_subset {B : Set (FinPlace E)} (hAB : A ⊆ B) :
   refine Function.LeftInverse.injective (g := Subgroup.quotientMapOfLE h_level) fun q ↦ ?_
   rw [Subgroup.quotientMapOfLE_apply_mk, mk_cosetRep]
 
-/-- The character `b ∘ det` is trivial on `stdLevel E n ⊓ supportedOn n A`, the integral finite
-points whose component is `1` at every place outside `A` and its conjugate. -/
-def IsUnramifiedOn (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n]
-    (A : Set (FinPlace E)) : Prop :=
+/--
+The character `b ∘ det` is trivial on `stdLevel E n ⊓ supportedOn n A`, the integral finite
+points whose component is `1` at every place outside `A` and its conjugate.
+-/
+def IsUnramifiedOn (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n] (A : Set (FinPlace E))
+    : Prop :=
   ∀ k ∈ stdLevel E n ⊓ supportedOn n A, b.val (detFin 1 k) = 1
 
 /-- If `b` has weight `γ` at the infinite places and a tame part `ψ` (the characters of the residue
@@ -161,13 +168,15 @@ lemma vacuumCoeff_mul_of_atPlace (M : ℕ) (b : AutChar E) {g g' : Gf E n}
     map_mul, Circle.coe_mul]
   ring
 
-/-- The series `∑ mc(q) R(q) y` of right translates of a function `y` on the adelic points. The sum
+/--
+The series `∑ mc(q) R(q) y` of right translates of a function `y` on the adelic points. The sum
 is over the cosets `q`, in the finite points, of the subgroup of the points integral at `A`. The
 coefficient of the vacuum `mc = vacuumCoeff M b` and the right translation `R` are taken at the
 representative `cosetRep q`, which is supported on `A` and its conjugate; see
 `mk_eq_mk_iff_of_supportedOn` for the cosets among such points and
 `vacuumCoeff_mul_apply_cosetRep` for conditions under which the choice does not matter. The value
-is `0` where the terms are not summable. -/
+is `0` where the terms are not summable.
+-/
 def rallisSeries (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ) (g : G E s) : ℂ :=
   ∑' q : Gf E n ⧸ localLevel n A, vacuumCoeff M b (cosetRep q).val * y (g * (1, (cosetRep q).val))
 
@@ -269,21 +278,24 @@ lemma mk_mul_eq_mk_iff {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁
   simp +contextual only [QuotientGroup.eq, mem_localLevel, Set.mem_union, or_imp, forall_and,
     h_at₁, h_at₂]
 
-/-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
-coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
+/--
+Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
+coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps.
+-/
 @[simps]
-def localLevelUnionEquiv :
-    (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
-      Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
+def localLevelUnionEquiv
+    : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂)
+      ≃ Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
   toFun p := ↑((cosetRep p.1).val * (cosetRep p.2).val)
-  invFun q :=
-    (Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inl hw)) q,
-      Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inr hw)) q)
+  invFun q := (
+    Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inl hw)) q,
+    Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inr hw)) q
+  )
   left_inv p := by
-    have h_pair := (mk_mul_eq_mk_iff h_disj (cosetRep p.1).property (cosetRep p.2).property
-      ((cosetRep p.1).val * (cosetRep p.2).val)).1 rfl
-    exact Prod.ext (h_pair.1.symm.trans (mk_cosetRep p.1))
-      (h_pair.2.symm.trans (mk_cosetRep p.2))
+    have h_pair :=
+      (mk_mul_eq_mk_iff h_disj (cosetRep p.1).property (cosetRep p.2).property
+        ((cosetRep p.1).val * (cosetRep p.2).val)).1 rfl
+    exact Prod.ext (h_pair.1.symm.trans (mk_cosetRep p.1)) (h_pair.2.symm.trans (mk_cosetRep p.2))
   right_inv q := by
     induction q using QuotientGroup.induction_on with
     | H g =>

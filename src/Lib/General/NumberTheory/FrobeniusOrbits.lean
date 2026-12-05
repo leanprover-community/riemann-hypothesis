@@ -149,8 +149,8 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
   have h_star_mem : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
   simpa using w.asIdeal.sub_mem h_mem h_star_mem
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
-  {w : FinPlace E}
+variable
+  {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] {w : FinPlace E}
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place above
 `2` is split, that is, moved by complex conjugation. -/

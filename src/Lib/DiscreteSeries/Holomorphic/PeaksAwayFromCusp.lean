@@ -92,31 +92,41 @@ lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
     mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
   module
 
-/-- The real column scaling factor
+/--
+The real column scaling factor
 `exp (-((p (o k + 1)).log - (p (o k)).log) / 2) / p (o k)` built from the log-ratio of consecutive
-leading minors `p (o k + 1)` and `p (o k)` for `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelScale {n : Type} (o : n → ℤ) (p : ℤ → ℝ)
-    (k : n) : ℝ :=
+leading minors `p (o k + 1)` and `p (o k)` for `New.Rows.transvectionBorelInv`.
+-/
+private noncomputable def transvectionBorelScale {n : Type} (o : n → ℤ) (p : ℤ → ℝ) (k : n) : ℝ :=
   -- `L` is the logarithm of the ratio of consecutive minors.
   let L : ℝ := (p (o k + 1)).log - (p (o k)).log
   (-L / 2).exp / p (o k)
 
-/-- The entry `s l * conj (v l) * transvectionBorelScale o p l` at index `l` of the vector
-appearing in the strictly upper-triangular entries of `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelVec {n : Type} (s : n → ℤˣ) (o : n → ℤ)
-    (v : n → ℂ) (p : ℤ → ℝ) (l : n) : ℂ :=
+/--
+The entry `s l * conj (v l) * transvectionBorelScale o p l` at index `l` of the vector
+appearing in the strictly upper-triangular entries of `New.Rows.transvectionBorelInv`.
+-/
+private noncomputable def transvectionBorelVec
+    {n : Type} (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (p : ℤ → ℝ) (l : n)
+    : ℂ :=
   s l * conj (v l) * transvectionBorelScale o p l
 
-/-- The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
+/--
+The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
 leading-minor sequence `p`, whose inverse gives the Borel factor in
-`New.Rows.exists_unitary_mul_triangular_of_pos`. -/
-private noncomputable def transvectionBorelInv {n : Type} [DecidableEq n]
-    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) : Matrix n n ℂ :=
+`New.Rows.exists_unitary_mul_triangular_of_pos`.
+-/
+private noncomputable def transvectionBorelInv
+    {n : Type} [DecidableEq n] (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ)
+    : Matrix n n ℂ :=
   -- When `p (o l) ≠ 0`, the diagonal entry is `exp (-((p (o l + 1)).log - (p (o l)).log) / 2)`.
   of fun k l ↦
-    if o k < o l then v k * τ * transvectionBorelVec s o v p l
-    else if k = l then transvectionBorelScale o p l * p (o l)
-    else 0
+    if o k < o l then
+      v k * τ * transvectionBorelVec s o v p l
+    else if k = l then
+      transvectionBorelScale o p l * p (o l)
+    else
+      0
 
 /-- The matrix `New.Rows.transvectionBorelInv` is block-triangular for `o`. -/
 private lemma blockTriangular_transvectionBorelInv {n : Type} [DecidableEq n]
@@ -591,7 +601,8 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
 
 end New.Rows
 
-/-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
+/--
+Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
 `F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
 space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
 (`u w i + 1 ≤ u w j` when `s i = 1`, `s j = -1`) and entries in `[-A, A]`, `A ≥ 2`. Let it be right
@@ -599,32 +610,37 @@ invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (
 embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
 exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
-theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
-    {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
-    {p : 𝓞 E} (ho : IsPosFirstOrder s o)
-    (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
+nonzero vector of `baseLattice`, cut off at `1`.
+-/
+theorem New.Rows.IsPeak.le_firstMinimum
+    {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ} {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ}
+    {g : G E s} (hg : IsPeak F g)
+    (A A' : ℝ)
+    {p : 𝓞 E}
+    (ho : IsPosFirstOrder s o) (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
     (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A) (hA' : 1 ≤ A')
     (hp : star p = -p) (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
     (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
     (h_level : ∀ k ∈ principalLevel n p, ∀ x : G E s, F (x * (1, k)) = F x)
-    (h_hol : IsAdelicHol o u F) : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
+    (h_hol : IsAdelicHol o u F)
+    : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
   -- If the first minimum at `g` is small, `exists_transvection_of_short_baseLattice` gives a
   -- transvection fixing `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
   let C : ℝ := ⨆ x, ‖F x‖
   have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
   have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
-  have le_one : (√(A * A'))⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
+  have le_one : (√(A * A'))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
   refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
   by_contra! short
   obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
     exists_transvection_of_short_baseLattice (by linarith) (by linarith) le_one hp hp_im h_rat
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
-    simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+    simpa [Prod.mk_one_one] using
+      norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
+        (fun _ ↦ le_sup _)
+        C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]
