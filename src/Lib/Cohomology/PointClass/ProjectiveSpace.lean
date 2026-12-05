@@ -257,21 +257,19 @@ def lineProductMap [CharZero k] : projSpace k d ⊗ projSpace k 1 ⟶ projSpace 
     -- Scaling `w`, or `v`, by a unit scales every coordinate by that unit.
     (by
       rintro ⟨⟨v⟩, hv⟩ ⟨⟨w⟩, hw⟩ ⟨⟨w'⟩, hw'⟩ ⟨c, rfl⟩
-      refine (mk_eq_mk_iff_exists_unit.mpr ⟨c, funext fun j ↦ ?_⟩).symm
-      cases j using Fin.cases <;>
-        simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, cons_zero, cons_succ] <;> ring)
+      refine (mk_eq_mk_iff_exists_unit.mpr ⟨c, ?_⟩).symm
+      simp only [Pi.smul_apply, mul_smul_comm, ← smul_sub, smul_mul_assoc]
+      exact Matrix.smul_cons c _ _)
     (by
       rintro ⟨⟨v⟩, hv⟩ ⟨⟨v'⟩, hv'⟩ ⟨⟨w⟩, hw⟩ ⟨c, rfl⟩
-      refine (mk_eq_mk_iff_exists_unit.mpr ⟨c, funext fun j ↦ ?_⟩).symm
-      cases j using Fin.cases <;>
-        simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, cons_zero, cons_succ,
-          ← Finset.mul_sum] <;> ring)
+      refine (mk_eq_mk_iff_exists_unit.mpr ⟨c, ?_⟩).symm
+      simp only [Pi.smul_apply, ← Finset.smul_sum, mul_smul_comm]
+      exact Matrix.smul_cons c _ _)
   naturality A B f := by
     ext ⟨⟨v⟩, ⟨w⟩⟩
-    refine mk_eq_mk_iff_exists_unit.mpr ⟨1, funext fun j ↦ ?_⟩
-    cases j using Fin.cases <;>
-      simp only [one_smul, Function.comp_apply, cons_zero, cons_succ, map_mul, map_sum, map_sub,
-        map_natCast]
+    refine mk_eq_mk_iff_exists_unit.mpr ⟨1, ?_⟩
+    rw [one_smul, Fin.comp_cons]
+    simp only [map_mul, map_sum, map_sub, map_natCast, Function.comp_def]
 
 end New.Variety.projSpace
 
