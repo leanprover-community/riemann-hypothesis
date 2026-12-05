@@ -304,14 +304,10 @@ lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
       (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
     h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
       (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
-  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
-    apply hom_ext
-    · simp only [leftUnitor_inv_fst, lift_fst]
-    · simp only [leftUnitor_inv_snd, lift_snd]
-  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
-    apply hom_ext
-    · simp only [rightUnitor_inv_fst, lift_fst]
-    · simp only [rightUnitor_inv_snd, lift_snd]
+  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) :=
+    ((λ_ A).comp_hom_eq_id.mp (lift_leftUnitor_hom _ _)).symm
+  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) :=
+    ((ρ_ A).comp_hom_eq_id.mp (lift_rightUnitor_hom _ _)).symm
   let _ : AddGrpObj A :=
     { zero := o
       add := m
