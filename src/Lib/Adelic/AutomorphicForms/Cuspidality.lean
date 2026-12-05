@@ -290,6 +290,27 @@ lemma Space.one_le_norm_mul_of_span_eq_top (W : Space E n s) {ξ : n → E} (hξ
   obtain ⟨u, rfl⟩ : ∃ u : n → E, W.J *ᵥ u = v := mulVec_surjective_iff_isUnit.2 W.isUnit_J v
   exact LinearMap.congr_fun h_orth u
 
+/-- Let `α 0, …, α k` be nonnegative with product at most `κ ^ (k + 1)`, where `0 < κ`, and let
+`0 ≤ t < θ ^ (k + 1)` with `1 ≤ t * α k` and `0 ≤ θ * κ ≤ 1`. Then for some `i < k` the lengths
+`α i ≤ α (k - 1 - i)` have product below `θ * κ`. -/
+private lemma exists_le_rev_and_mul_rev_lt_of_le_mul_last {k : ℕ} {α : Fin (k + 1) → ℝ}
+    {t θ κ : ℝ} (hα : ∀ j, 0 ≤ α j) (ht : 0 ≤ t) (hκ : 0 < κ) (hθκ_nonneg : 0 ≤ θ * κ)
+    (hθκ_le : θ * κ ≤ 1) (h_last : 1 ≤ t * α (Fin.last k)) (α_prod : ∏ j, α j ≤ κ ^ (k + 1))
+    (ht_lt : t < θ ^ (k + 1)) :
+    ∃ i : Fin k, α i.castSucc ≤ α i.rev.castSucc ∧ α i.castSucc * α i.rev.castSucc < θ * κ := by
+  have h_prod : ∏ j : Fin k, α j.castSucc < (θ * κ) ^ (k + 1) :=
+    calc _ ≤ (∏ j : Fin k, α j.castSucc) * (t * α (Fin.last k)) :=
+          le_mul_of_one_le_right (prod_nonneg fun _ _ ↦ hα _) h_last
+      _ = t * ∏ j : Fin (k + 1), α j := by rw [Fin.prod_univ_castSucc, mul_left_comm]
+      _ ≤ t * κ ^ (k + 1) := mul_le_mul_of_nonneg_left α_prod ht
+      _ < θ ^ (k + 1) * κ ^ (k + 1) := mul_lt_mul_of_pos_right ht_lt (pow_pos hκ _)
+      _ = (θ * κ) ^ (k + 1) := (mul_pow ..).symm
+  exact exists_le_rev_and_mul_rev_lt (m := fun j ↦ α j.castSucc) hθκ_nonneg <|
+    calc (∏ j : Fin k, α j.castSucc) ^ 2 < ((θ * κ) ^ (k + 1)) ^ 2 :=
+          pow_lt_pow_left₀ h_prod (prod_nonneg fun _ _ ↦ hα _) two_ne_zero
+      _ = (θ * κ) ^ ((k + 1) * 2) := (pow_mul ..).symm
+      _ ≤ (θ * κ) ^ k := pow_le_pow_of_le_one hθκ_nonneg hθκ_le (by omega)
+
 /-- A short lattice vector gives a cusp. Let `W` be a space over the CM field `E` in dimension `n`.
 Let `1 ≤ κ`, `0 ≤ θ * κ ≤ 1` and `8 f n · rd ≤ κ`, where `f` is the number of infinite places and
 `rd` is the root discriminant of `E`. If the first minimum of `W` (cut off at `1`) is below `θ ^ n`,
@@ -317,19 +338,9 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
   have h_last : 1 ≤ ‖W.archCoords ξ‖ * α (Fin.last k) :=
     W.one_le_norm_mul_of_span_eq_top hξ hξ_ne
       (hy_indep.span_eq_top_of_card_eq_finrank' (by simp [hk])) hy_mem fun j ↦ α_mono j.le_last
-  have h_prod : ∏ j : Fin k, α j.castSucc < (θ * κ) ^ (k + 1) :=
-    calc _ ≤ (∏ j : Fin k, α j.castSucc) * (‖W.archCoords ξ‖ * α (Fin.last k)) :=
-          le_mul_of_one_le_right (by positivity) h_last
-      _ = ‖W.archCoords ξ‖ * ∏ j : Fin (k + 1), α j := by rw [Fin.prod_univ_castSucc, mul_left_comm]
-      _ ≤ ‖W.archCoords ξ‖ * κ ^ (k + 1) := by gcongr
-      _ < θ ^ card n * κ ^ (k + 1) := by gcongr
-      _ = (θ * κ) ^ (k + 1) := by rw [hk, mul_pow]
-  obtain ⟨i, hi_le, hi_lt⟩ :
-      ∃ i : Fin k, α i.castSucc ≤ α i.rev.castSucc ∧ α i.castSucc * α i.rev.castSucc < θ * κ :=
-    exists_le_rev_and_mul_rev_lt (m := fun j ↦ α j.castSucc) hθκ_nonneg <|
-      calc (∏ j : Fin k, α j.castSucc) ^ 2 < ((θ * κ) ^ (k + 1)) ^ 2 := by gcongr
-        _ = (θ * κ) ^ ((k + 1) * 2) := (pow_mul ..).symm
-        _ ≤ (θ * κ) ^ k := pow_le_pow_of_le_one hθκ_nonneg hθκ_le (by omega)
+  obtain ⟨i, hi_le, hi_lt⟩ := exists_le_rev_and_mul_rev_lt_of_le_mul_last (α := α)
+    (fun _ ↦ norm_nonneg _) (norm_nonneg _) (zero_lt_one.trans_le hκ) hθκ_nonneg hθκ_le h_last
+    α_prod (hk ▸ hξ_short)
   -- The columns of `X j` are `y 0, …, y j`, the last one repeated.
   let e : n ≃ Fin (k + 1) := equivFinOfCardEq hk
   let X (j : Fin k) : Matrix n n E := (of fun a : n ↦ y (min (e a) j.castSucc))ᵀ
