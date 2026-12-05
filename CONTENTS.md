@@ -644,6 +644,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Places**: Places, Galois groups, decomposition groups and ideles
 
 - `Lib/ClassField/Places/GaloisDefs` (126): Vocabulary of Galois theory: places, decomposition, Frobenius elements and inertia
+- `Lib/ClassField/Places/AbsoluteValuesOverPrime` (31): Restriction of normalised finite places and the primes below their unit balls
 - `Lib/ClassField/Places/ProfiniteGalois` (135): Profinite Galois groups: continuity, restriction maps and the Galois correspondence
 - `Lib/ClassField/Places/DecompositionCyclotomic` (199): Decomposition and inertia groups, and cyclotomic characters at Frobenii and inertia
 - `Lib/ClassField/Places/ValuationSubrings` (341): Valuation subrings over primes, primes from p-adic embeddings, and the efg formula
