@@ -266,7 +266,7 @@ lemma IsFillingData.exists_scaledSiegelConst_eq_and_massRatio_le
       Z.massRatio ≤ F.measureH F.congruenceSubgroup *
         (F.groupMeasure F.congruenceSubgroup ^ 2 * Fintype.card Z.Cosets) * ENNReal.ofReal D := by
   -- In `Z.massRatio = F.groupMeasure Z * F.groupMeasure F.congruenceSubgroup / F.unipotentMass ^ 2`
-  -- cover `Z` by the cosets of `F.congruenceSubgroup` and use
+  -- compute the volume of `Z` by the subgroup index and use
   -- `S.unipotentOrder * F.unipotentMass = 1`. Here `D = card (reducedImage besselS) *
   -- S.unipotentOrder = card (reducedImage besselH) * S.unipotentOrder ^ 2`.
   refine ⟨Nat.card (S.reducedImage besselS) * S.unipotentOrder, ?_, rfl, div_le_of_le_mul ?_⟩
@@ -288,28 +288,25 @@ lemma IsFillingData.exists_scaledSiegelConst_eq_and_massRatio_le
     rw [← h_box_mass, h_box]
     exact hF.card_reducedImage_mul_measure_congruenceSubgroup_eq h_lift fun x hx ↦
       h_invariant _ (hx.map_mem_agreeWithOneOn _)
-  have cover : (Z.val : Set (U (S.latticeMiddle (LocProd T)).splitGram)) ⊆
-      ⋃ d : Z.Cosets, (· * d.out.val⁻¹) ⁻¹' F.congruenceSubgroup :=
-    fun y hy ↦ Set.mem_iUnion.2 ((Z.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq hy).imp
-      fun d hd ↦ (hd d).2 rfl)
-  have h_Z : F.groupMeasure Z ≤ Fintype.card Z.Cosets * F.groupMeasure F.congruenceSubgroup := by
-    grw [cover, measure_iUnion_fintype_le]
-    simp
-  calc F.groupMeasure Z * F.groupMeasure F.congruenceSubgroup
-    _ ≤ Fintype.card Z.Cosets * F.groupMeasure F.congruenceSubgroup * F.groupMeasure
-      F.congruenceSubgroup := by
-      gcongr
-    _ = Nat.card (S.reducedImage besselH) * F.measureH F.congruenceSubgroup *
-        (F.groupMeasure F.congruenceSubgroup ^ 2 * Fintype.card Z.Cosets) *
-        (S.unipotentOrder * F.unipotentMass) ^ 2 := by
+  -- The volume of the open subgroup Z is the index of K(g) in Z times the volume of K(g).
+  have hZ : IsCompact (Z.val : Set (U (S.latticeMiddle (LocProd T)).splitGram)) := by
+    apply (unitaryLevel_open_compact (J := (S.latticeMiddle (LocProd T)).splitGram)).2.of_isClosed_subset
+    · exact Z.val.isClosed_of_isOpen Z.isOpen
+    · exact Z.le_unitaryLevel_one
+  have h_card : Fintype.card Z.Cosets = F.congruenceSubgroup.relIndex Z.val := by
+    rw [← Nat.card_eq_fintype_card]
+    exact Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _)
+  rw [← relIndex_mul_measure_inf (H := F.congruenceSubgroup) hZ unitaryLevel_open_compact.1
+    F.groupMeasure, inf_of_le_left Z.prop.1, ← h_card]
+  rw [← Nat.cast_mul, ENNReal.ofReal_natCast, card_reducedImage_besselS]
+  simp only [Nat.cast_mul]
+  refine le_of_eq (Eq.symm ?_)
+  calc
+    _ = (Nat.card (S.reducedImage besselH) * F.measureH F.congruenceSubgroup) *
+        (S.unipotentOrder * F.unipotentMass) ^ 2 *
+        (Fintype.card Z.Cosets * F.groupMeasure F.congruenceSubgroup ^ 2) := by ring
+    _ = _ := by
       rw [index, hF.unipotentOrder_mul_unipotentMass_eq_one]
-      ring
-    _ = F.measureH F.congruenceSubgroup *
-      (F.groupMeasure F.congruenceSubgroup ^ 2 * Fintype.card Z.Cosets) *
-        ENNReal.ofReal (Nat.card (S.reducedImage besselS) * S.unipotentOrder) *
-        F.unipotentMass ^ 2 := by
-      rw [← Nat.cast_mul, ENNReal.ofReal_natCast, card_reducedImage_besselS]
-      push_cast
       ring
 
 /-- Let `N⁻¹` be integral off `T`, for the prime `N = S.N`. Let `β = (t t̄ - N²) / N` be positive
