@@ -313,7 +313,8 @@ lemma GaugeLe.restrictToY_of_diag {d : Gf D.E (D.X D.m)}
   -- in `restrictToY`; and it has integer entries, so it does not increase norms.
   have h_integral (ξ : WeylIndex (D.X D.m) D.columnCount → ℂ_[p]) :
     ‖D.branching.map (↑) *ᵥ ξ‖ ≤ ‖ξ‖ := by
-    simpa using norm_mulVec_le (c := 1) (by simp [IsUltrametricDist.norm_intCast_le_one]) ξ
+    simpa using Matrix.norm_mulVec_le_of_norm_le zero_le_one
+      (by simp [IsUltrametricDist.norm_intCast_le_one]) ξ
   intro g
   suffices h_eq : weylGauge D.columnsY (D.lastEntry D.m) (g * 1) ((D.restrictToY φ).val g) =
       ‖D.branching.map (↑) *ᵥ weylRep D.columnCount (D.lastEntry D.m) (fun τ ↦

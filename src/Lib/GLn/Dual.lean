@@ -728,7 +728,7 @@ lemma norm_schur_mulVec_le
   have h_entry (i : WeylIndex n kp) (j : WeylIndex N kp) : ‖schur kp A i j‖ ≤ 1 := by
     rw [show schur kp A = (schur kp A₀).map 𝒪.subtype from schur_map hF A₀ 𝒪.subtype]
     exact (schur kp A₀ i j).prop
-  exact (norm_mulVec_le h_entry v).trans_eq (one_mul ‖v‖)
+  exact (Matrix.norm_mulVec_le_of_norm_le zero_le_one h_entry v).trans_eq (one_mul ‖v‖)
 
 variable [DecidableEq n] [DecidableEq N] [DecidableEq m] (ε : N ⊕ m ≃ n)
 
