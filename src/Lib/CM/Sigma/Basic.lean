@@ -3,7 +3,9 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -17,16 +19,13 @@ import Lib.Shimura.ComplexTheta.DimensionFormula
 # Sigma and Weierstrass functions, lattice invariants and lattices with complex multiplication
 
 Let `L` be a period pair with lattice Λ, Weierstrass function ℘ and invariants g₂, g₃. The sigma
-function `PeriodPair.σ` is built as an odd theta function for the form H(l, z) = (π/A)·l̄·z, where A
-is the area of Λ; it differs from the classical sigma function by a factor exp(cz²). Its addition
-formula and the description of the theta functions for twice the form give the duplication formula
-of σ and the classical facts on ℘.
+function `PeriodPair.σ` is obtained from the Weierstrass sigma function
+`PeriodPair.weierstrassSigma` by a quadratic exponential factor `exp(c z² / 2)` so that it is an
+odd theta function for the form H(l, z) = (π/A)·l̄·z, where A is the area of Λ. Its addition
+formula gives the duplication formula of σ and the classical facts on ℘.
 
 ## Main definitions and results
 
-* `New.IsAppellHumbert.theta_eq_zero_iff_mem_lattice`, `New.IsAppellHumbert.deriv_theta_ne_zero`,
-  `New.IsAppellHumbert.thetaSpace_two_eq_span_pair`: a theta function f ≠ 0 for (H, χ) with
-  f(0) = 0 has simple zeros exactly on Λ, and ℘f² and f² span the theta functions for (2H, χ²).
 * `PeriodPair.σ`, `New.sigma_add_mul_sigma_sub`: for u and v outside Λ,
   σ(u + v)σ(u − v) = (℘(v) − ℘(u))σ(u)²σ(v)².
 * `PeriodPair.exists_weierstrassP_eq_of_cubic`: every point of `y² = 4x³ - g₂x - g₃` is
@@ -48,8 +47,8 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: Sigma and theta functions of a lattice, their addition and doubling formulas, and
-uniformisation. Here sigma is the odd section of a canonical factor of automorphy rather than a
-product, and the origin is moved to a point of order two. Uniformisation comes from the vanishing of
+uniformisation. Here sigma is the Weierstrass sigma product adjusted by a quadratic exponential,
+and the origin is moved to a point of order two. Uniformisation comes from the vanishing of
 modular forms of negative weight. Source: J. Silverman, The Arithmetic of Elliptic Curves, VI, and
 Advanced Topics (1994), I.5; A. Weil, Elliptic Functions according to Eisenstein and Kronecker
 (1976); for uniformisation, A. Sutherland, 18.783 Lecture 15 (2023), Cor. 15.12.
@@ -61,8 +60,6 @@ noncomputable section
 
 /-!
 ## The sigma function of a lattice and its addition formula
-
-The sigma function is not defined by the Weierstrass product.
 -/
 
 section SigmaFunction
@@ -277,219 +274,89 @@ lemma IsAppellHumbert.finrank_thetaSpace_nsmul [h : IsAppellHumbert L.hermitianF
       _ = m ^ finrank ℤ Λ' := index_range_nsmul Λ' m
   simpa [Λ', ZLattice.rank ℝ] using sq_eq
 
-open scoped Classical in
-/-- The function `℘ f²` for the lattice of `L`, given the value `f′²` at the lattice points,
-where `℘` has its poles. -/
-def _root_.PeriodPair.weierstrassPMulSq (L : PeriodPair) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
-  if z ∈ L.lattice then deriv f z ^ 2 else ℘[L] z * f z ^ 2
+/-- The quadratic coefficient `c` relating `L.σ z = exp (c z² / 2) * L.weierstrassSigma z` to the
+Weierstrass sigma function so that its quasi-periods match `L.hermitianForm`. -/
+def _root_.PeriodPair.sigmaQuadCoeff (L : PeriodPair) : ℂ :=
+  (Real.pi / L.area * conj L.ω₁ - L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩) / L.ω₁
 
-lemma _root_.PeriodPair.weierstrassPMulSq_of_mem {z : ℂ} (hz : z ∈ L.lattice) :
-    L.weierstrassPMulSq f z = deriv f z ^ 2 :=
-  ite_eq_left hz
-
-/-- Off the lattice the value of `℘ f²` is the product of `℘` and `f²`. -/
-lemma _root_.PeriodPair.weierstrassPMulSq_of_notMem {z : ℂ} (hz : z ∉ L.lattice) :
-    L.weierstrassPMulSq f z = ℘[L] z * f z ^ 2 :=
-  ite_eq_right hz
-
-/-- For an entire function `f` vanishing at every point of the period lattice of `L`, the function
-`L.weierstrassPMulSq f` is entire. This function equals `℘ f²` off the lattice and takes the value
-`f′(l)²` at each lattice point `l`, where `℘` has its poles. -/
-lemma differentiable_weierstrassPMulSq (f_diff : Differentiable ℂ f)
-    (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
-    Differentiable ℂ (L.weierstrassPMulSq f) := by
-  intro z
-  by_cases hz : z ∈ L.lattice
-  · -- Near a lattice point `z` the pole of `℘` is separated:
-    -- `℘ w = 1 / (w - z) ^ 2 - 1 / z ^ 2 + ℘[L - z] w`, and `f w / (w - z)` is `dslope f z w`
-    -- as `f z = 0`.
-    have slope_analytic : AnalyticAt ℂ (dslope f z) z :=
-      let ⟨_, hp⟩ := f_diff.analyticAt z
-      hp.dslope_fslope.analyticAt
-    have near : L.weierstrassPMulSq f =ᶠ[nhds z]
-        dslope f z ^ 2 - (z⁻¹ • f) ^ 2 + ℘[L - z] * f ^ 2 := by
-      filter_upwards [L.compl_lattice_sdiff_singleton_mem_nhds z] with w hw
-      obtain rfl | hwz := eq_or_ne w z
-      · simp [weierstrassPMulSq_of_mem hz, f_lattice w hz]
-      · have hw_notMem : w ∉ L.lattice := fun hw_mem ↦ hw ⟨hw_mem, hwz⟩
-        have slope_eq : dslope f z w = f w / (w - z) := by
-          simp [dslope_of_ne f hwz, slope_def_field, f_lattice z hz]
-        simp [weierstrassPMulSq_of_notMem hw_notMem, slope_eq, div_pow,
-          ← L.weierstrassPExcept_add ⟨z, hz⟩ w]
-        ring
-    exact .congr_of_eventuallyEq (by fun_prop) near
-  · -- Off the lattice `℘` is analytic.
-    have weierstrassP_analytic : AnalyticAt ℂ ℘[L] z := L.analyticOnNhd_weierstrassP z hz
-    exact .congr_of_eventuallyEq (f := ℘[L] * f ^ 2) (by fun_prop) <| by
-      filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw
-      exact weierstrassPMulSq_of_notMem hw
-
-/-- A theta function that vanishes at `0` vanishes on the lattice. -/
-lemma theta_eq_zero_of_mem_lattice (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_zero : f 0 = 0)
-    {l : ℂ} (hl : l ∈ L.lattice) : f l = 0 := by
-  simpa [hf_zero] using hf.2 l hl 0
-
-/-- If `f` is a theta function for `(H, χ)` with `f 0 = 0`, then `℘ f²` is a theta function for
-`(2 H, χ²)`. Here `H` is `L.hermitianForm`. -/
-lemma weierstrassPMulSq_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_zero : f 0 = 0) :
-    L.weierstrassPMulSq f ∈ (2 • L.hermitianForm).thetaSpace (χ ^ 2) := by
-  have entire : Differentiable ℂ (L.weierstrassPMulSq f) :=
-    differentiable_weierstrassPMulSq hf.1 fun _ hl ↦ theta_eq_zero_of_mem_lattice hf hf_zero hl
-  -- Both sides of the functional equation are entire, so it suffices to prove it off the lattice.
-  -- There it is the square of the equation of `f`, times the periodic function `℘`.
-  refine ⟨entire, fun l hl ↦ L.eq_of_eq_off_lattice 0 (by fun_prop) (by fun_prop) fun z hz ↦ ?_⟩
-  rw [add_zero] at hz
-  have periodic : ℘[L] (z + l) = ℘[L] z := L.weierstrassP_add_coe z ⟨l, hl⟩
-  have factor_sq : exp (L.hermitianForm l z + L.hermitianForm l l / 2) ^ 2 =
-      exp ((2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2) := by
-    simp only [two_nsmul_hermitianForm_apply, ← exp_natCast_mul]
-    ring_nf
-  rw [weierstrassPMulSq_of_notMem (by rwa [add_mem_cancel_right hl]), periodic, hf.2 l hl z,
-    weierstrassPMulSq_of_notMem hz, Pi.pow_apply, ← factor_sq]
-  ring
-
-/-- If an entire function `f ≠ 0` vanishes on the lattice, then `f²` and `℘ f²` are linearly
-independent. -/
-lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0)
-    (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
-    LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] := by
-  -- If `℘ f² = c f²`, then `f` vanishes wherever `℘ ≠ c`, so near the pole `0`; hence `f = 0`.
-  rw [LinearIndependent.pair_iff' (pow_ne_zero 2 hf_ne)]
-  intro c hc
-  have vanishes (z : ℂ) (hz_ne : ℘[L] z ≠ c) : f z = 0 := by
-    by_cases hz : z ∈ L.lattice
-    · exact f_lattice z hz
-    · simpa [weierstrassPMulSq_of_notMem hz, hz_ne.symm] using congrFun hc z
-  have pole : Filter.Tendsto ℘[L] (nhdsWithin 0 {0}ᶜ) (Bornology.cobounded ℂ) :=
-    tendsto_cobounded_of_meromorphicOrderAt_neg (by simp +decide [order_weierstrassP])
-  have frequently_zero : ∃ᶠ z : ℂ in nhdsWithin 0 {0}ᶜ, f z = 0 :=
-    (pole.eventually_ne_cobounded c).frequently.mono vanishes
-  exact hf_ne
-    (f_diff.contDiff.analyticOnNhd.eq_of_frequently_eq analyticOnNhd_const frequently_zero)
-
-/-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
-`f 0 = 0`, the functions `℘ f²` (`L.weierstrassPMulSq f`) and `f²` span the theta functions for
-`(2 H, χ²)`. -/
-lemma IsAppellHumbert.thetaSpace_two_eq_span_pair [IsAppellHumbert L.hermitianForm χ]
-    (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_ne : f ≠ 0) (hf_zero : f 0 = 0) :
-    (2 • L.hermitianForm).thetaSpace (χ ^ 2) = span ℂ {L.weierstrassPMulSq f, f ^ 2} := by
-  -- `f²` and `℘ f²` are independent elements of a space `V` of dimension two.
-  let V : Submodule ℂ (ℂ → ℂ) := (2 • L.hermitianForm).thetaSpace (χ ^ 2)
-  have dimension : finrank ℂ V = 2 := finrank_thetaSpace_nsmul
-  have : FiniteDimensional ℂ V := FiniteDimensional.of_finrank_pos (by omega)
-  have h_span : span ℂ {L.weierstrassPMulSq f, f ^ 2} ≤ V := span_le.2 <| pair_subset
-    (weierstrassPMulSq_mem_thetaSpace hf hf_zero) (thetaSpace.pow hf 2)
-  have independent : LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] :=
-    linearIndependent_sq_weierstrassPMulSq hf.1 hf_ne fun l hl ↦
-      theta_eq_zero_of_mem_lattice hf hf_zero hl
-  have span_finrank : finrank ℂ (span ℂ {L.weierstrassPMulSq f, f ^ 2}) = 2 := by
-    rw [pair_comm, ← Matrix.range_cons_cons_empty (f ^ 2) (L.weierstrassPMulSq f) ![],
-      finrank_span_eq_card independent, Fintype.card_fin]
-  exact (eq_of_le_of_finrank_le h_span (by omega)).symm
-
-/-- For Appell–Humbert data `(L.hermitianForm, χ)` and a theta function `f ≠ 0` with `f 0 = 0`,
-the functions `℘ f²` and `f` have no common zero. -/
-lemma IsAppellHumbert.weierstrassPMulSq_ne_zero [h : IsAppellHumbert L.hermitianForm χ]
-    (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_ne : f ≠ 0) (hf_zero : f 0 = 0) {z : ℂ}
-    (hz : f z = 0) : L.weierstrassPMulSq f z ≠ 0 := by
-  -- The space of degree two has no base point: some `a ℘ f² + b f²` does not vanish at `z`.
-  obtain ⟨g, hg, hg_ne⟩ : ∃ g ∈ (2 • L.hermitianForm).thetaSpace (χ ^ 2), g z ≠ 0 :=
-    h.exists_mem_thetaSpace_nsmul_apply_ne_zero z 2 (by lia)
-  obtain ⟨a, b, rfl⟩ := mem_span_pair.1 ((thetaSpace_two_eq_span_pair hf hf_ne hf_zero).le hg)
-  exact fun h_zero ↦ hg_ne (by simp [h_zero, hz])
-
-/-- For Appell–Humbert data `(L.hermitianForm, χ)`, the zeros of a theta function `f ≠ 0` with
-`f 0 = 0` are the lattice points. -/
-lemma IsAppellHumbert.theta_eq_zero_iff_mem_lattice [IsAppellHumbert L.hermitianForm χ]
-    (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_ne : f ≠ 0) (hf_zero : f 0 = 0) {z : ℂ} :
-    f z = 0 ↔ z ∈ L.lattice := by
-  refine ⟨fun hz ↦ by_contra fun hz_notMem ↦ ?_, theta_eq_zero_of_mem_lattice hf hf_zero⟩
-  -- Off the lattice `℘ f²` vanishes with `f`.
-  exact weierstrassPMulSq_ne_zero hf hf_ne hf_zero hz
-    (by simp [weierstrassPMulSq_of_notMem hz_notMem, hz])
-
-/-- For Appell–Humbert data `(L.hermitianForm, χ)`, a theta function `f ≠ 0` with `f 0 = 0` has
-simple zeros at the lattice points. -/
-lemma IsAppellHumbert.deriv_theta_ne_zero [IsAppellHumbert L.hermitianForm χ]
-    (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_ne : f ≠ 0) (hf_zero : f 0 = 0) {z : ℂ}
-    (hz : z ∈ L.lattice) : deriv f z ≠ 0 := by
-  simpa [weierstrassPMulSq_of_mem hz] using
-    weierstrassPMulSq_ne_zero hf hf_ne hf_zero (theta_eq_zero_of_mem_lattice hf hf_zero hz)
-
-/-- If `f` is a theta function for `L.hermitianForm` and `sigmaSign L`, then so is `z ↦ f (-z)`. -/
-lemma comp_neg_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign L)) :
-    (fun z : ℂ ↦ f (-z)) ∈ L.hermitianForm.thetaSpace (sigmaSign L) := by
-  refine ⟨hf.1.comp differentiable_neg, fun l hl z ↦ ?_⟩
-  simpa [add_comm, sigmaSign_neg] using hf.2 (-l) (neg_mem hl) (-z)
-
-/-- For `l = m ω₁ + ω₂`, a theta function `f` for `L.hermitianForm` and `sigmaSign L` satisfies
-`f (l / 2) = -f (-l / 2)`. -/
-lemma theta_half_period_eq_neg (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign L)) (m : ℤ) :
-    f ((m * L.ω₁ + L.ω₂) / 2) = -f (-((m * L.ω₁ + L.ω₂) / 2)) := by
-  -- At `z = -l / 2` the functional equation has exponent `0`, and `sigmaSign L l = -1`.
-  set l : ℂ := m * L.ω₁ + L.ω₂
-  have l_mem : l ∈ L.lattice := mem_lattice.2 ⟨m, 1, by simp [l]⟩
-  have half_notMem : l / 2 ∉ L.lattice := by
-    simpa [l] using (half_mem_lattice_iff_even L m 1).not
-  have exponent_eq : L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2 = 0 := by simp; ring
-  have functional_eq : f (l / 2) = sigmaSign L l *
-      exp (L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2) * f (-(l / 2)) := by
-    simpa [neg_add_eq_sub, sub_half, -hermitianForm_apply] using hf.2 l l_mem (-(l / 2))
-  rw [exponent_eq, exp_zero, sigmaSign, ite_eq_right half_notMem] at functional_eq
-  simpa using functional_eq
-
-/-- A theta function `f ≠ 0` for `L.hermitianForm` and the multiplier `sigmaSign L` is not even. -/
-lemma not_even_of_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign L))
-    (hf_ne : f ≠ 0) : ¬ Function.Even f := by
-  -- If `f` were even, it would vanish at `ω₂ / 2` and `(ω₁ + ω₂) / 2`; its translate by `ω₂ / 2`
-  -- (a theta function for a shifted multiplier) would vanish at `0` and at `ω₁ / 2`, but by
-  -- `theta_eq_zero_iff_mem_lattice` its zeros are the lattice points.
-  intro h_even
-  have half_zero (m : ℤ) : f ((m * L.ω₁ + L.ω₂) / 2) = 0 := by
-    simpa [h_even _, self_eq_neg] using theta_half_period_eq_neg hf m
-  let s : ℂ → ℂ := L.hermitianForm.thetaShift (L.ω₂ / 2) f
-  have shift_ne : s ≠ 0 := fun s_eq ↦ hf_ne <| funext fun z ↦ by
-    simpa [s, thetaShift_apply] using congrFun s_eq (z - L.ω₂ / 2)
-  have shift_zero : s 0 = 0 := by simpa [s, thetaShift_apply] using half_zero 0
-  have shift_half : s (L.ω₁ / 2) = 0 := by simpa [s, add_div, thetaShift_apply] using half_zero 1
-  exact L.ω₁_div_two_notMem_lattice <| (theta_eq_zero_iff_mem_lattice
-    (thetaShift_mem hf (L.ω₂ / 2)) shift_ne shift_zero).1 shift_half
-
-/-- For a theta function `f ≠ 0` for `L.hermitianForm` and the multiplier `sigmaSign L`, the
-function `z ↦ f z - f (-z)` is not zero. -/
-lemma sub_comp_neg_ne_zero_of_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign L))
-    (hf_ne : f ≠ 0) :
-    (f - fun z : ℂ ↦ f (-z)) ≠ 0 :=
-  fun h_zero ↦ not_even_of_mem_thetaSpace hf hf_ne fun z ↦
-    (sub_eq_zero.1 (congrFun h_zero z)).symm
-
-/-- There is an odd theta function with derivative `1` at `0` for `L.hermitianForm` and the
-multiplier `sigmaSign L` (`1` on twice the lattice, `-1` elsewhere): an entire `f` with `f
-(z + l) = sigmaSign L l * exp (H l z + H l l / 2) * f z` for lattice points `l`. Here `H` is
-`L.hermitianForm`, the form `H l z = (π / A) * conj l * z` with `A` the area of the lattice.
-
-Classically this follows from the quasi-periodicity of the Weierstrass sigma function and Legendre's
-relation: every lattice has an odd entire function with derivative 1 at 0 satisfying the normalised
-transformation law. -/
-lemma exists_odd_mem_thetaSpace_deriv_eq_one :
-    ∃ f ∈ L.hermitianForm.thetaSpace (sigmaSign L), Function.Odd f ∧ deriv f 0 = 1 := by
-  -- Take `g z = f z - f (-z)` for a non-zero theta function `f` and normalise its derivative at 0.
-  obtain ⟨f, hf, hf_ne⟩ := (isAppellHumbert_hermitianForm (L := L)).exists_mem_thetaSpace_ne_zero
-  let g : ℂ → ℂ := f - fun z ↦ f (-z)
-  have hg : g ∈ L.hermitianForm.thetaSpace (sigmaSign L) := sub_mem hf (comp_neg_mem_thetaSpace hf)
-  have deriv_ne : deriv g 0 ≠ 0 :=
-    deriv_theta_ne_zero hg (sub_comp_neg_ne_zero_of_mem_thetaSpace hf hf_ne) (by simp [g])
-      (zero_mem _)
-  refine ⟨(deriv g 0)⁻¹ • g, smul_mem _ _ hg, fun z ↦ by simp [g, mul_sub], ?_⟩
-  exact (deriv_const_mul_field _).trans (inv_mul_cancel₀ deriv_ne)
+/-- Adjusting the quasi-periods of the Weierstrass zeta function by `L.sigmaQuadCoeff` yields the
+antilinear coefficient `(π / A) l̄` of `L.hermitianForm`. -/
+private lemma quasiPeriod_add_sigmaQuadCoeff_mul (l : L.lattice) :
+    L.quasiPeriod l + L.sigmaQuadCoeff * l = Real.pi / L.area * conj (l : ℂ) := by
+  have hω₁ : L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ + L.sigmaQuadCoeff * L.ω₁ =
+      Real.pi / L.area * conj L.ω₁ := by
+    rw [sigmaQuadCoeff, div_mul_cancel₀ _ L.ω₁_ne_zero]
+    ring
+  -- Combine Legendre's relation with `conj ω₁ * ω₂ - ω₁ * conj ω₂ = 2 i Im(conj ω₁ * ω₂)`.
+  have h_leg : L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ * L.ω₂ -
+      L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ * L.ω₁ =
+      Real.pi / L.area * (conj L.ω₁ * L.ω₂ - L.ω₁ * conj L.ω₂) := by
+    have h_div_im : (L.ω₂ / L.ω₁).im = (conj L.ω₁ * L.ω₂).im / normSq L.ω₁ := by
+      simp [div_im, mul_im]
+      ring
+    have h_sub_conj : conj L.ω₁ * L.ω₂ - L.ω₁ * conj L.ω₂ =
+        2 * (conj L.ω₁ * L.ω₂).im * I := by
+      simpa using Complex.sub_conj (conj L.ω₁ * L.ω₂)
+    have h_im_ne : (conj L.ω₁ * L.ω₂).im ≠ 0 := by
+      intro h0
+      have := area_pos L
+      simp [area, h0] at this
+    have h_im_ne' : ((conj L.ω₁ * L.ω₂).im : ℂ) ≠ 0 := ofReal_ne_zero.mpr h_im_ne
+    rcases lt_or_gt_of_ne h_im_ne with h_neg | h_pos
+    · have h_area : L.area = -(conj L.ω₁ * L.ω₂).im := abs_of_neg h_neg
+      have h_div_neg : (L.ω₂ / L.ω₁).im < 0 :=
+        h_div_im ▸ div_neg_of_neg_of_pos h_neg (normSq_pos.mpr L.ω₁_ne_zero)
+      rw [L.quasiPeriod_legendre_of_im_neg h_div_neg, h_sub_conj, h_area]
+      push_cast
+      field_simp [h_im_ne']
+    · have h_area : L.area = (conj L.ω₁ * L.ω₂).im := abs_of_pos h_pos
+      have h_div_pos : 0 < (L.ω₂ / L.ω₁).im :=
+        h_div_im ▸ div_pos h_pos (normSq_pos.mpr L.ω₁_ne_zero)
+      rw [L.quasiPeriod_legendre h_div_pos, h_sub_conj, h_area]
+      field_simp [h_im_ne']
+  have hω₂ : L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ + L.sigmaQuadCoeff * L.ω₂ =
+      Real.pi / L.area * conj L.ω₂ := by
+    apply mul_right_cancel₀ L.ω₁_ne_zero
+    linear_combination -h_leg + L.ω₂ * hω₁
+  obtain ⟨m, n, hl⟩ := mem_lattice.1 l.property
+  rw [L.quasiPeriod_eq_intCast_mul_add l hl, ← hl]
+  simp only [map_add, map_mul, map_intCast]
+  linear_combination (m : ℂ) * hω₁ + (n : ℂ) * hω₂
 
 /-- The sigma function of `L`: an odd theta function for `L.hermitianForm` and the multiplier
-`sigmaSign L`, with derivative `1` at `0`. -/
-def _root_.PeriodPair.σ (L : PeriodPair) : ℂ → ℂ :=
-  (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose
+`sigmaSign L`, with derivative `1` at `0`, obtained from the Weierstrass sigma function by a
+quadratic exponential factor. -/
+def _root_.PeriodPair.σ (L : PeriodPair) (z : ℂ) : ℂ :=
+  exp (L.sigmaQuadCoeff * z ^ 2 / 2) * L.weierstrassSigma z
 
-lemma sigma_mem_thetaSpace : L.σ ∈ L.hermitianForm.thetaSpace (sigmaSign L) :=
-  exists_odd_mem_thetaSpace_deriv_eq_one.choose_spec.1
+@[fun_prop]
+lemma differentiable_sigma : Differentiable ℂ L.σ := by
+  unfold PeriodPair.σ
+  fun_prop
+
+lemma sigma_mem_thetaSpace : L.σ ∈ L.hermitianForm.thetaSpace (sigmaSign L) := by
+  classical
+  refine ⟨differentiable_sigma, fun l hl z ↦ ?_⟩
+  set l' : L.lattice := ⟨l, hl⟩
+  have h_exp : exp (L.sigmaQuadCoeff * (z + l) ^ 2 / 2) *
+      exp (L.quasiPeriod l' * (z + l / 2)) =
+      exp (L.hermitianForm l z + L.hermitianForm l l / 2) *
+      exp (L.sigmaQuadCoeff * z ^ 2 / 2) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    simp only [hermitianForm_apply]
+    linear_combination (z + l / 2) * quasiPeriod_add_sigmaQuadCoeff_mul l'
+  by_cases h2 : l / 2 ∈ L.lattice
+  · have hW : L.weierstrassSigma (z + l) =
+        exp (L.quasiPeriod l' * (z + l / 2)) * L.weierstrassSigma z :=
+      L.weierstrassSigma_add_coe_of_div_two_mem z (l := l') h2
+    simp only [PeriodPair.σ, sigmaSign, h2, ↓reduceIte, hW]
+    linear_combination L.weierstrassSigma z * h_exp
+  · have hW : L.weierstrassSigma (z + l) =
+        -exp (L.quasiPeriod l' * (z + l / 2)) * L.weierstrassSigma z :=
+      L.weierstrassSigma_add_coe_of_div_two_notMem z (l := l') h2
+    simp only [PeriodPair.σ, sigmaSign, h2, ↓reduceIte, hW]
+    linear_combination -L.weierstrassSigma z * h_exp
 
 /-- The functional equation of the sigma function: for a lattice point `l` and
 `H = L.hermitianForm`, `σ (z + l) = sigmaSign L l * exp (H l z + H l l / 2) * σ z`. -/
@@ -497,79 +364,157 @@ lemma sigma_add_of_mem_lattice {l : ℂ} (hl : l ∈ L.lattice) (z : ℂ) :
     L.σ (z + l) = sigmaSign L l * exp (L.hermitianForm l z + L.hermitianForm l l / 2) * L.σ z :=
   sigma_mem_thetaSpace.2 l hl z
 
-@[fun_prop]
-lemma differentiable_sigma : Differentiable ℂ L.σ := sigma_mem_thetaSpace.1
-
 @[simp]
 lemma sigma_neg (z : ℂ) : L.σ (-z) = -L.σ z := by
-  obtain ⟨-, h_odd, -⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
-  exact h_odd z
+  simp [PeriodPair.σ]
 
-@[simp] lemma sigma_apply_zero : L.σ 0 = 0 :=
-  Function.Odd.map_zero sigma_neg
+@[simp] lemma sigma_apply_zero : L.σ 0 = 0 := by
+  simp [PeriodPair.σ]
 
 @[simp] lemma deriv_sigma_zero : deriv L.σ 0 = 1 := by
-  obtain ⟨-, -, h_deriv⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
-  exact h_deriv
+  have h_exp : HasDerivAt (fun z : ℂ ↦ exp (L.sigmaQuadCoeff * z ^ 2 / 2)) 0 0 := by
+    simpa using ((((hasDerivAt_id (0 : ℂ)).pow 2).const_mul L.sigmaQuadCoeff).div_const 2).cexp
+  simpa [PeriodPair.σ.eq_unfold] using (h_exp.fun_mul L.hasDerivAt_weierstrassSigma_zero).deriv
 
 lemma _root_.PeriodPair.sigma_ne_zero : L.σ ≠ 0 :=
   fun h_zero ↦ by simpa [h_zero] using deriv_sigma_zero (L := L)
 
 /-- The sigma function `L.σ` of `L` vanishes at `z` if and only if `z` lies in the period lattice of
 `L`. -/
-@[simp] lemma sigma_eq_zero_iff {z : ℂ} : L.σ z = 0 ↔ z ∈ L.lattice :=
-  theta_eq_zero_iff_mem_lattice sigma_mem_thetaSpace sigma_ne_zero sigma_apply_zero
+@[simp] lemma sigma_eq_zero_iff {z : ℂ} : L.σ z = 0 ↔ z ∈ L.lattice := by
+  simp [PeriodPair.σ, exp_ne_zero, L.weierstrassSigma_eq_zero_iff]
 
 /-- At every point `z` of the period lattice of `L`, the derivative of the sigma function `L.σ` is
 non-zero, so the zeros of `L.σ` are simple. -/
-lemma deriv_sigma_ne_zero {z : ℂ} (hz : z ∈ L.lattice) : deriv L.σ z ≠ 0 :=
-  deriv_theta_ne_zero sigma_mem_thetaSpace sigma_ne_zero sigma_apply_zero hz
-
-/-- Let H be the hermitian form (π/A)·l̄·z of the lattice of L, of area A, and χ the multiplier of σ
-(1 on twice the lattice, −1 elsewhere). The entire function `℘ σ²` (`weierstrassPMulSq`) and σ²
-span the theta functions for (2H, χ²). -/
-lemma thetaSpace_two_eq_span_sigma :
-    (2 • L.hermitianForm).thetaSpace (sigmaSign L ^ 2) =
-      span ℂ {L.weierstrassPMulSq L.σ, L.σ ^ 2} :=
-  thetaSpace_two_eq_span_pair sigma_mem_thetaSpace sigma_ne_zero sigma_apply_zero
-
-/-- For every v the function z ↦ σ(z + v)σ(z − v) is a theta function for twice the hermitian form
-of the lattice and the square of the multiplier of σ. -/
-lemma sigma_add_mul_sigma_sub_mem_thetaSpace (v : ℂ) :
-    (fun z : ℂ ↦ L.σ (z + v) * L.σ (z - v)) ∈
-      (2 • L.hermitianForm).thetaSpace (sigmaSign L ^ 2) := by
-  refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
-  -- The factors of automorphy at `z + v` and `z - v` multiply to the square of the one at `z`.
-  have exponent : L.hermitianForm l (z + v) + L.hermitianForm l l / 2 +
-      (L.hermitianForm l (z - v) + L.hermitianForm l l / 2) =
-      (2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2 := by
-    simp only [map_add, map_sub, two_nsmul_hermitianForm_apply]
-    ring
-  change L.σ (z + l + v) * L.σ (z + l - v) = (sigmaSign L ^ 2) l *
-    exp ((2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2) * (L.σ (z + v) * L.σ (z - v))
-  simp only [Pi.pow_apply, add_right_comm z l v, add_sub_right_comm z l v,
-    sigma_add_of_mem_lattice hl, ← exponent, exp_add]
-  ring
+lemma deriv_sigma_ne_zero {z : ℂ} (hz : z ∈ L.lattice) : deriv L.σ z ≠ 0 := by
+  have h_lhs : HasDerivAt (fun w : ℂ ↦ L.σ (w + z)) (deriv L.σ z) 0 := by
+    simpa [zero_add] using (differentiable_sigma (L := L) (0 + z)).hasDerivAt.comp_add_const 0 z
+  have h_exp : DifferentiableAt ℂ
+      (fun w : ℂ ↦ sigmaSign L z * exp (L.hermitianForm z w + L.hermitianForm z z / 2)) 0 := by
+    fun_prop
+  have h_rhs : HasDerivAt
+      (fun w : ℂ ↦ sigmaSign L z * exp (L.hermitianForm z w + L.hermitianForm z z / 2) * L.σ w)
+      (sigmaSign L z * exp (L.hermitianForm z z / 2)) 0 := by
+    simpa [deriv_sigma_zero] using
+      h_exp.hasDerivAt.fun_mul (differentiable_sigma (L := L) 0).hasDerivAt
+  have h_eq : deriv L.σ z = sigmaSign L z * exp (L.hermitianForm z z / 2) :=
+    h_lhs.unique (h_rhs.congr_of_eventuallyEq (.of_forall (sigma_add_of_mem_lattice hz)))
+  rw [h_eq]
+  classical
+  refine mul_ne_zero ?_ (exp_ne_zero _)
+  rw [sigmaSign]
+  split_ifs <;> norm_num
 
 /-- The addition formula of the sigma function: for `u` and `v` off the lattice,
 `σ (u + v) σ (u - v) = (℘ v - ℘ u) σ(u)² σ(v)²`. -/
 lemma sigma_add_mul_sigma_sub {u v : ℂ} (hu : u ∉ L.lattice) (hv : v ∉ L.lattice) :
     L.σ (u + v) * L.σ (u - v) = (℘[L] v - ℘[L] u) * (L.σ u ^ 2 * L.σ v ^ 2) := by
-  -- As a function of `z`, the product `σ (z + v) σ (z - v)` has degree `2`, so it is a combination
-  -- `(a ℘ + b) σ²`; the values at `0` and `v` give `a` and `b`.
-  obtain ⟨a, b, hab⟩ :
-      ∃ a b : ℂ, a • L.weierstrassPMulSq L.σ + b • L.σ ^ 2 =
-        fun z : ℂ ↦ L.σ (z + v) * L.σ (z - v) :=
-    mem_span_pair.1 (thetaSpace_two_eq_span_sigma.le (sigma_add_mul_sigma_sub_mem_thetaSpace v))
-  have at_zero : a = -(L.σ v * L.σ v) := by
-    simpa [weierstrassPMulSq_of_mem (zero_mem L.lattice)] using congrFun hab 0
-  have at_v : a * (℘[L] v * L.σ v ^ 2) + b * L.σ v ^ 2 = 0 := by
-    simpa [weierstrassPMulSq_of_notMem hv] using congrFun hab v
-  have at_u : a * (℘[L] u * L.σ u ^ 2) + b * L.σ u ^ 2 = L.σ (u + v) * L.σ (u - v) := by
-    simpa [weierstrassPMulSq_of_notMem hu] using congrFun hab u
-  have b_eq : b = -a * ℘[L] v :=
-    mul_right_cancel₀ (pow_ne_zero 2 (mt sigma_eq_zero_iff.1 hv)) (by linear_combination at_v)
-  linear_combination -at_u + L.σ u ^ 2 * b_eq + L.σ u ^ 2 * (℘[L] u - ℘[L] v) * at_zero
+  classical
+  have hσv : L.σ v ≠ 0 := mt sigma_eq_zero_iff.1 hv
+  have hσu : L.σ u ≠ 0 := mt sigma_eq_zero_iff.1 hu
+  -- The even analytic function `g z = σ(z + v) σ(z - v) / ((σ z / z)² σ(v)²) + 1` vanishes to
+  -- order at least two at `0`, so `g z / z²` extends analytically across `0`.
+  let q : ℂ → ℂ := dslope L.σ 0
+  have hq_an : AnalyticAt ℂ q 0 :=
+    let ⟨_, hp⟩ := (differentiable_sigma (L := L)).analyticAt 0
+    hp.dslope_fslope.analyticAt
+  have hq0 : q 0 = 1 := by simp [q]
+  have hq_even (z : ℂ) : q (-z) = q z := by
+    by_cases hz : z = 0
+    · simp [hz]
+    · simp [q, dslope_of_ne _ hz, dslope_of_ne _ (neg_ne_zero.mpr hz), slope_def_field]
+  let g : ℂ → ℂ := fun z ↦ L.σ (z + v) * L.σ (z - v) / (q z ^ 2 * L.σ v ^ 2) + 1
+  have hg_an : AnalyticAt ℂ g 0 := by
+    have hnum : AnalyticAt ℂ (fun z ↦ L.σ (z + v) * L.σ (z - v)) 0 :=
+      (by fun_prop : Differentiable ℂ fun z ↦ L.σ (z + v) * L.σ (z - v)).analyticAt 0
+    have hden : AnalyticAt ℂ (fun z ↦ q z ^ 2 * L.σ v ^ 2) 0 :=
+      (hq_an.pow 2).fun_mul analyticAt_const
+    exact (hnum.fun_div hden (by simp [hq0, hσv])).fun_add analyticAt_const
+  have hg0 : g 0 = 0 := by
+    simp [g, hq0, sq, neg_div, div_self (mul_ne_zero hσv hσv)]
+  have hg_even (z : ℂ) : g (-z) = g z := by
+    have h1 : -z + v = -(z - v) := by ring
+    have h2 : -z - v = -(z + v) := by ring
+    simp only [g, h1, h2, sigma_neg, hq_even]
+    ring
+  have hdg0 : deriv g 0 = 0 := by
+    have h1 : deriv (fun z ↦ g (-z)) 0 = -deriv g 0 := by
+      simpa using deriv_comp_neg g (0 : ℂ)
+    rw [show (fun z ↦ g (-z)) = g from funext hg_even] at h1
+    linear_combination h1 / 2
+  have hddg_an : AnalyticAt ℂ (dslope (dslope g 0) 0) 0 := by
+    obtain ⟨_, hp⟩ := hg_an
+    obtain ⟨_, hp'⟩ := hp.dslope_fslope.analyticAt
+    exact hp'.dslope_fslope.analyticAt
+  -- Define the lattice-periodic entire function `F z = σ(z + v) σ(z - v) / (σ(z)² σ(v)²) + ℘ z`.
+  let c₀ : ℂ := dslope (dslope g 0) 0 0 + L.weierstrassPExcept 0 0
+  let F : ℂ → ℂ := fun z ↦
+    if z ∈ L.lattice then c₀ else L.σ (z + v) * L.σ (z - v) / (L.σ z ^ 2 * L.σ v ^ 2) + ℘[L] z
+  have hper : ∀ w ∈ L.lattice, Function.Periodic F w := by
+    intro w hw z
+    by_cases hz : z ∈ L.lattice
+    · simp [F, hz, add_mem hz hw]
+    · have hzw : z + w ∉ L.lattice := by rwa [add_mem_cancel_right hw]
+      have hσz : L.σ z ≠ 0 := mt sigma_eq_zero_iff.1 hz
+      have h_exp : exp (L.hermitianForm w (z + v) + L.hermitianForm w w / 2) *
+          exp (L.hermitianForm w (z - v) + L.hermitianForm w w / 2) =
+          exp (L.hermitianForm w z + L.hermitianForm w w / 2) ^ 2 := by
+        rw [← exp_add, ← exp_natCast_mul]
+        congr 1
+        simp only [map_add, map_sub]
+        ring
+      have h_sign : sigmaSign L w ≠ 0 := by
+        rw [sigmaSign]
+        split_ifs <;> norm_num
+      simp only [F, hz, hzw, ↓reduceIte, L.weierstrassP_add_coe z ⟨w, hw⟩,
+        add_right_comm z w v, add_sub_right_comm z w v, sigma_add_of_mem_lattice hw]
+      congr 1
+      rw [div_eq_div_iff
+        (mul_ne_zero (pow_ne_zero 2 (mul_ne_zero (mul_ne_zero h_sign (exp_ne_zero _)) hσz))
+          (pow_ne_zero 2 hσv))
+        (mul_ne_zero (pow_ne_zero 2 hσz) (pow_ne_zero 2 hσv))]
+      linear_combination
+        L.σ (z + v) * L.σ (z - v) * L.σ z ^ 2 * L.σ v ^ 2 * sigmaSign L w ^ 2 * h_exp
+  have hF0 : DifferentiableAt ℂ F 0 := by
+    have h_loc : AnalyticAt ℂ (fun z ↦ dslope (dslope g 0) 0 z + L.weierstrassPExcept 0 z) 0 :=
+      hddg_an.add (L.analyticAt_weierstrassPExcept 0)
+    refine h_loc.differentiableAt.congr_of_eventuallyEq ?_
+    filter_upwards [L.compl_lattice_sdiff_singleton_mem_nhds 0] with z hz
+    obtain rfl | hz0 := eq_or_ne z 0
+    · simp [F, c₀]
+    · have hzl : z ∉ L.lattice := fun h ↦ hz ⟨h, hz0⟩
+      have hqz : q z = L.σ z / z := by simp [q, dslope_of_ne _ hz0, slope_def_field]
+      have hddgz : dslope (dslope g 0) 0 z =
+          L.σ (z + v) * L.σ (z - v) / (L.σ z ^ 2 * L.σ v ^ 2) + 1 / z ^ 2 := by
+        simp only [dslope_of_ne _ hz0, slope_def_field, sub_zero, dslope_same, hdg0, hg0]
+        simp only [g, hqz]
+        field_simp [hz0, hσv, mt sigma_eq_zero_iff.1 hzl]
+      have hP : ℘[L] z = L.weierstrassPExcept 0 z + 1 / z ^ 2 := by
+        simpa using (L.weierstrassPExcept_add ⟨0, zero_mem _⟩ z).symm
+      simp only [F, hzl, ↓reduceIte, hddgz, hP]
+      ring
+  have hF_off : ∀ z ∉ L.lattice, DifferentiableAt ℂ F z := fun z hz ↦ by
+    have h_an : DifferentiableAt ℂ
+        (fun w ↦ L.σ (w + v) * L.σ (w - v) / (L.σ w ^ 2 * L.σ v ^ 2) + ℘[L] w) z := by
+      have h1 : DifferentiableAt ℂ ℘[L] z := (L.analyticOnNhd_weierstrassP z hz).differentiableAt
+      have hden : L.σ z ^ 2 * L.σ v ^ 2 ≠ 0 :=
+        mul_ne_zero (pow_ne_zero 2 (mt sigma_eq_zero_iff.1 hz)) (pow_ne_zero 2 hσv)
+      fun_prop (disch := assumption)
+    refine h_an.congr_of_eventuallyEq ?_
+    filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw
+    simp [F, show w ∉ L.lattice from hw]
+  have hF_diff : Differentiable ℂ F := L.differentiable_of_periodic hper hF0 hF_off
+  -- By Liouville's theorem `F` is constant, so `F u = F v = ℘ v`.
+  have h_const : F u = F v := hF_diff.apply_eq_apply_of_bounded
+    (IsZLattice.isCompact_range_of_periodic L.lattice F hF_diff.continuous
+      fun z w hw ↦ hper w hw z).isBounded u v
+  simp only [F, hu, hv, ↓reduceIte, sub_self, sigma_apply_zero, mul_zero, zero_div,
+    zero_add] at h_const
+  have h_den : L.σ u ^ 2 * L.σ v ^ 2 ≠ 0 :=
+    mul_ne_zero (pow_ne_zero 2 hσu) (pow_ne_zero 2 hσv)
+  have h_div : L.σ (u + v) * L.σ (u - v) / (L.σ u ^ 2 * L.σ v ^ 2) = ℘[L] v - ℘[L] u :=
+    eq_sub_of_add_eq h_const
+  exact (div_eq_iff h_den).1 h_div
 
 end New
 
