@@ -15,6 +15,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
+import TauCeti.NumberTheory.LSeries.GaussianTheta.Poisson
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -24,8 +25,10 @@ studies the theta series `θ(u) = u ^ (1/2) ∑_{n ≥ 1} c(n) w(n u)`. The weig
 `∑_{n ≥ 1} c(n) w(n u)`, the series `θ` and the Mellin transform `Γ_j` of `w` are Tau Ceti's
 `gaussianMonomial`, `gaussianTheta`, `gaussianThetaSeries` and `gaussianMellin`, which also supply
 the trivial bounds on the sum and on `θ`. This file expresses the Mellin transform of `θ` through
-the Dirichlet series of `c`. For a Dirichlet character `χ ≠ 1` of parity `j`, Poisson summation
-bounds the series near `0` and so gives the formula for `L(s, χ)` in `re s > 0`
+the Dirichlet series of `c`. For periodic coefficients of parity `j`, `gaussianTheta_invDFT`
+gives the complex Poisson summation formula, including the zero terms. For a Dirichlet character
+`χ ≠ 1` of parity `j`, Poisson summation bounds the series near `0` and so gives the formula for
+`L(s, χ)` in `re s > 0`
 (`hasMellin_gaussianThetaSeries_char`); if `χ` is also primitive, it gives the transformation
 formula of `|θ|` (`norm_gaussianThetaSeries_inv`).
 
@@ -33,8 +36,8 @@ formula of `|θ|` (`norm_gaussianThetaSeries_inv`).
 
 Known result: the transformation formula and the Mellin transform of the theta series of a Dirichlet
 character. Sources: Davenport, Multiplicative Number Theory; Montgomery–Vaughan, Multiplicative
-Number Theory I, ch. 10. Form here: the transformation is proved in absolute value only, so no root
-number appears.
+Number Theory I, ch. 10. The transformation for periodic coefficients uses the inverse discrete
+Fourier transform. The symmetry statement for primitive characters takes absolute values.
 -/
 
 @[expose] public section
@@ -135,45 +138,7 @@ lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : �
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
 
-/-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
-where `w(z) = z ^ j e^(-π z²)`, is twice the sum over `n ≥ 1` that defines `gaussianTheta`. -/
-lemma two_mul_gaussianTheta (t : ℝ) {Φ : ZMod q → ℂ} {S : ℂ}
-    (h_parity : ∀ x : ZMod q, Φ (-x) = (-1) ^ j.val * Φ x) (h_zero : Φ 0 = 0)
-    (h_sum : HasSum (fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t)) S) :
-    2 * gaussianTheta j (fun n : ℕ ↦ Φ n) t = S := by
-  -- The terms are even in `n` and the one at `n = 0` vanishes.
-  have h_even : Function.Even fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t) := by
-    fin_cases j <;> simp [Function.Even, TauCeti.gaussianMonomial_def, h_parity]
-  rw [← h_sum.tsum_eq, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even h_sum.summable]
-  simp [TauCeti.gaussianTheta_def, h_zero]
-
 variable [NeZero q]
-
-/-- Poisson summation for `w(z) = z ^ j e^(-π z²)`: for `t > 0` and real `a`,
-`∑_{n ∈ ℤ} e^(2πi a n) w(n / t) = i ^ j t ∑_{n ∈ ℤ} w((n + a) t)`, both series being convergent. -/
-lemma poisson_summation_gaussianMonomial (a : ℝ) (ht : 0 < t) : ∃ S : ℝ,
-    HasSum (fun n : ℤ ↦ gaussianMonomial j ((n + a) * t)) S ∧
-    HasSum (fun n : ℤ ↦ cexp (2 * π * I * a * n) * gaussianMonomial j (n * t⁻¹))
-      (I ^ j.val * t * S) := by
-  -- Up to a factor when `j = 1`, the two sums are the theta kernels of Mathlib at `t²` and
-  -- `1 / t²`, and the functional equations of these kernels compare them.
-  have h_sq : 0 < t ^ 2 := by positivity
-  fin_cases j
-  · have h_fe : (cosKernel a (t ^ 2)⁻¹ : ℂ) = t * evenKernel a (t ^ 2) := by
-      simp [evenKernel_functional_equation, ← rpow_natCast_mul ht.le, ht.ne']
-    refine ⟨evenKernel a (t ^ 2), (hasSum_int_evenKernel a h_sq).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc]
-    · simpa [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, h_fe] using
-        hasSum_int_cosKernel a (inv_pos.2 h_sq)
-  · have h_fe : I / t * sinKernel a (t ^ 2)⁻¹ = I * t * (t * oddKernel a (t ^ 2)) := by
-      simp [oddKernel_functional_equation, ← rpow_natCast_mul ht.le, field, mul_div_cancel₀]
-    refine ⟨t * oddKernel a (t ^ 2),
-      ((hasSum_int_oddKernel a h_sq).mul_left t).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [TauCeti.gaussianMonomial_def, mul_pow, field]
-    · -- Termwise `(I / t) (-I n) = n / t`, the factor in front of the Gaussian in `w(n / t)`.
-      have h_dual := (hasSum_int_sinKernel a (inv_pos.2 h_sq)).mul_left (I / t)
-      rw [h_fe] at h_dual
-      simpa using h_dual.congr_fun fun n ↦ by simp [mul_pow, mul_assoc, field]
 
 /-- The Mellin transform `Γ_j` of the weight `w(z) = z ^ j e^(-π z²)` is holomorphic in
 `re s > 0` and bounded on `1/2 ≤ re s ≤ 2`. -/
@@ -197,52 +162,29 @@ lemma exists_pos_le_norm_gaussianMellin {K : Set ℂ} (hK : IsCompact K)
   have h_re_add : 0 < (s + j.val).re := by simpa using (h_re s hs).trans_le (by simp)
   simp [gaussianMellin_eq (h_re s hs), Gammaℝ_ne_zero_of_re_pos h_re_add]
 
-/-- A sum over `ℤ` may be taken class by class modulo `q`: if `∑_m w((m + a / q) q t) = S a` for
-every class `a`, where `w` is `gaussianMonomial j`, then `∑_n Φ(n) w(n t) = ∑_a Φ(a) S a`. -/
-lemma hasSum_mul_gaussianMonomial_of_classes (Φ : ZMod q → ℂ) {S : ZMod q → ℝ}
-    (h_class : ∀ a : ZMod q,
-      HasSum (fun m : ℤ ↦ gaussianMonomial j ((m + a.val / q) * (q * t))) (S a)) :
-    HasSum (fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t)) (∑ a : ZMod q, Φ a * S a) := by
-  have h_range (a : ZMod q) : HasSum
-      (fun n : ℤ ↦ if n = a then Φ n * gaussianMonomial j (n * t) else 0) (Φ a * S a) := by
-    -- The class of `a` is the range of `m ↦ a + q m`.
-    have h_inj : (fun m : ℤ ↦ ZMod.cast a + q * m).Injective := fun _ _ ↦ by simp [NeZero.ne q]
-    have h_outside (n : ℤ) (hn : n ∉ range fun m : ℤ ↦ ZMod.cast a + q * m) :
-        (if n = a then Φ n * gaussianMonomial j (n * t) else 0 : ℂ) = 0 := by
-      simp_all [intCast_eq_iff, ne_comm]
-    refine (h_inj.hasSum_iff h_outside).1
-      (((hasSum_ofReal.2 (h_class a)).mul_left (Φ a)).congr_fun fun m ↦ ?_)
-    have h_mod : ((ZMod.cast a + q * m : ℤ) : ZMod q) = a := by simp [natCast_self]
-    have h_arg : ((ZMod.cast a + q * m : ℤ) : ℝ) * t = (m + a.val / q) * (q * t) := by
-      have hq : (q : ℝ) ≠ 0 := NeZero.ne _
-      simp [field]; ring
-    rw [Function.comp_apply, ite_eq_left h_mod, h_mod, h_arg]
-  simpa using hasSum_sum fun (a : ZMod q) (_ : a ∈ Finset.univ) ↦ h_range a
-
-/-- If `∑_n e^(2πi a n / q) w(n / (q t)) = i ^ j q t S a` for every class `a` modulo `q`, where `w`
-is `gaussianMonomial j`, then `∑_n 𝓕⁻ Φ(n) w(n / (q t)) = i ^ j t ∑_a Φ(a) S a`, as
-`𝓕⁻ Φ(n) = q⁻¹ ∑_a Φ(a) e^(2πi a n / q)`. Here `n` runs over `ℤ` and `a` over `ZMod q`. -/
-lemma hasSum_invDFT_mul_gaussianMonomial (Φ : ZMod q → ℂ) {S : ZMod q → ℝ}
-    (h_dual : ∀ a : ZMod q,
-      HasSum (fun n : ℤ ↦
-          cexp (2 * π * I * (a.val / q : ℝ) * n) * gaussianMonomial j (n * (q * t)⁻¹))
-        (I ^ j.val * (q * t : ℝ) * S a)) :
-    HasSum (fun n : ℤ ↦ 𝓕⁻ Φ n * gaussianMonomial j (n * (q * t)⁻¹))
-      (I ^ j.val * t * ∑ a : ZMod q, Φ a * S a) := by
-  have h_char (a : ZMod q) (n : ℤ) :
-      stdAddChar (a * (n : ZMod q)) = cexp (2 * π * I * (a.val / q : ℝ) * n) := by
-    rw [← zsmul_eq_mul', AddChar.map_zsmul_eq_zpow, stdAddChar_apply, toCircle_apply,
-      ← Complex.exp_intCast_mul]
-    push_cast
-    ring_nf
-  have h_value : (∑ a : ZMod q, Φ a * (I ^ j.val * (q * t : ℝ) * S a)) / q =
-      I ^ j.val * t * ∑ a : ZMod q, Φ a * S a := by
-    have hq : (q : ℂ) ≠ 0 := NeZero.ne _
-    simp [mul_left_comm (Φ _), ← Finset.mul_sum, field]
-  rw [← h_value]
-  refine ((hasSum_sum fun a _ ↦ (h_dual a).mul_left (Φ a)).div_const q).congr_fun fun n ↦ ?_
-  simp only [invDFT_apply, h_char, smul_eq_mul, Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
-  exact Finset.sum_congr rfl fun a _ ↦ by ring
+/-- Let `q` be a positive integer and `Φ : ZMod q → ℂ` have parity `j ∈ {0, 1}`,
+so `Φ(-a) = (-1) ^ j Φ(a)`. For real `t > 0`, put `w(z) = z ^ j e^(-π z²)` and write
+`𝓕⁻ Φ(n) = q⁻¹ ∑_{a ∈ ZMod q} Φ(a) e^(2πi a n / q)` for the inverse discrete Fourier transform.
+Evaluate integer arguments of `Φ` and `𝓕⁻ Φ` modulo `q`. Then Poisson summation gives
+`∑_{n ≥ 1} 𝓕⁻ Φ(n) w(n / (q t)) =
+  i ^ j t ∑_{n ≥ 1} Φ(n) w(n t) + (i ^ j t Φ(0) - 𝓕⁻ Φ(0)) w(0) / 2`. -/
+lemma gaussianTheta_invDFT {Φ : ZMod q → ℂ}
+    (h_parity : ∀ x : ZMod q, Φ (-x) = (-1) ^ j.val * Φ x) (ht : 0 < t) :
+    gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ Φ n) (q * t)⁻¹ =
+      I ^ j.val * t * gaussianTheta j (fun n : ℕ ↦ Φ n) t +
+        (I ^ j.val * t * Φ 0 - 𝓕⁻ Φ 0) * gaussianMonomial j 0 / 2 := by
+  have htC : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+  have h_phase : I ^ j.val * (-I) ^ j.val = 1 := by
+    rw [← mul_pow, mul_neg, Complex.I_mul_I, neg_neg, one_pow]
+  have h_factor : I ^ j.val * (t : ℂ) * ((-I) ^ j.val / (t : ℂ)) = 1 := by
+    calc
+      _ = (I ^ j.val * (-I) ^ j.val) * ((t : ℂ) / (t : ℂ)) := by ring
+      _ = 1 := by rw [h_phase, div_self htC, one_mul]
+  -- The library formula has the original sum on the left. Multiply by its inverse phase and scale.
+  have h_scaled := congrArg (fun z : ℂ ↦ I ^ j.val * (t : ℂ) * z)
+    (ZMod.gaussianTheta_eq_invDFT Φ j h_parity ht)
+  simp only [← mul_assoc, h_factor, one_mul, one_div] at h_scaled
+  linear_combination -h_scaled
 
 /-- For a Dirichlet character `χ ≠ 1` modulo `q` of parity `j ∈ {0, 1}`, primitive or not, Poisson
 summation in the classes modulo `q` gives `t |∑ χ(n) w(n t)| = |∑ 𝓕⁻ χ(n) w(n / (q t))|` for
@@ -252,35 +194,11 @@ lemma gaussianTheta_poisson_summation (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) 
     (ht : 0 < t) :
     t * ‖gaussianTheta j (fun n : ℕ ↦ χ n) t‖ =
       ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹‖ := by
-  -- Apply `poisson_summation_gaussianMonomial` to each class `a` mod `q`, with shift `a / q` and
-  -- scale `q t`, multiply by `χ(a)` and add up over `a`. The first sums give
-  -- `∑_{n ∈ ℤ} χ(n) w(n t)`, the second `q ∑_{n ∈ ℤ} 𝓕⁻ χ(n) w(n / (q t))`.
   have h_parity (x : ZMod q) : χ (-x) = (-1) ^ j.val * χ x := by
     rw [← hχ_parity, ← map_mul, neg_one_mul]
-  have h_poisson (a : ZMod q) : ∃ S : ℝ,
-      HasSum (fun n : ℤ ↦ gaussianMonomial j ((n + a.val / q) * (q * t))) S ∧
-      HasSum (fun n : ℤ ↦
-          cexp (2 * π * I * (a.val / q : ℝ) * n) * gaussianMonomial j (n * (q * t)⁻¹))
-        (I ^ j.val * (q * t : ℝ) * S) :=
-    poisson_summation_gaussianMonomial (a.val / q) (mul_pos (Nat.cast_pos.2 (NeZero.pos q)) ht)
-  choose S h_class h_dual using h_poisson
-  -- Both `χ` and `𝓕⁻ χ` have parity `j` and vanish at `0`.
-  have h_parity_dual (n : ZMod q) : 𝓕⁻ χ (-n) = (-1) ^ j.val * 𝓕⁻ χ n := by
-    simp_rw [invDFT_apply', ← congrFun (dft_comp_neg χ) (-n), h_parity, dft_const_mul]
-    ring
   have h_zero_dual : 𝓕⁻ χ 0 = 0 := by simp [invDFT_apply, χ.sum_eq_zero_of_ne_one hχ_ne]
-  have h_sum : 2 * gaussianTheta j (fun n : ℕ ↦ χ n) t = ∑ a : ZMod q, χ a * S a :=
-    two_mul_gaussianTheta t h_parity (χ.map_zero' (hχ_ne ∘ χ.level_one'))
-      (hasSum_mul_gaussianMonomial_of_classes χ h_class)
-  have h_sum_dual : 2 * gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹ =
-      I ^ j.val * t * ∑ a : ZMod q, χ a * S a :=
-    two_mul_gaussianTheta _ h_parity_dual h_zero_dual
-      (hasSum_invDFT_mul_gaussianMonomial χ h_dual)
-  have h_eq : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹ =
-      I ^ j.val * t * gaussianTheta j (fun n : ℕ ↦ χ n) t := by
-    linear_combination h_sum_dual / 2 - I ^ j.val * t / 2 * h_sum
-  rw [h_eq]
-  simp [abs_of_pos ht]
+  rw [gaussianTheta_invDFT h_parity ht]
+  simp [χ.map_zero' (hχ_ne ∘ χ.level_one'), h_zero_dual, abs_of_pos ht]
 
 /-- **Symmetry.** For primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j` and `t > 0` we have
 `|θ_χ(t)| = |θ_χ(1 / (q t))|`, where `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is
