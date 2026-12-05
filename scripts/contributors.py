@@ -16,6 +16,7 @@ from collections import Counter
 import json
 import subprocess
 import sys
+import time
 
 REPO = "leanprover-community/riemann-hypothesis"
 # Accounts that act for a person ("Bot of @x" on their profile): their pull requests are credited
@@ -25,7 +26,7 @@ OWNER, NAME = REPO.split("/")
 QUERY = """
 query($owner: String!, $name: String!, $base: String!, $after: String) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: MERGED, baseRefName: $base, first: 100, after: $after) {
+    pullRequests(states: MERGED, baseRefName: $base, first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
       nodes { number title author { __typename login } }
     }
@@ -39,7 +40,15 @@ def gh_graphql(variables):
     for key, value in variables.items():
         if value is not None:
             args += ["-f", f"{key}={value}"]
-    return json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)
+    # Deep pages of a long list sometimes fail with HTTP 504 (gateway timeout); retry them.
+    for attempt in range(1, 6):
+        out = subprocess.run(args, capture_output=True, text=True)
+        if out.returncode == 0:
+            return json.loads(out.stdout)
+        if attempt < 5:
+            print(f"gh api graphql failed (try {attempt}), retrying", file=sys.stderr)
+            time.sleep(5 * attempt)
+    sys.exit(f"gh api graphql failed after {attempt} tries: {out.stderr.strip()}")
 
 
 def merged(base):
