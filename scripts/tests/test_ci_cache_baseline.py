@@ -176,6 +176,10 @@ class Restoration(unittest.TestCase):
         self.directory.cleanup()
 
     def restore(self, names):
+        prefix = self.root / "standalone toolchain"
+        leantar = prefix / "bin" / ("leantar.exe" if cache.os.name == "nt" else "leantar")
+        leantar.parent.mkdir(parents=True)
+        leantar.touch()
         modules = [(name, f"{index:016x}", f"{index:016x}.ltar")
                    for index, name in enumerate(names)]
         for _, _, artifact in modules:
@@ -185,11 +189,13 @@ class Restoration(unittest.TestCase):
         with patch.object(cache, "validated_blobs", return_value=(contents, {}, modules)), \
                 patch.object(cache, "current_identity", return_value=self.identity), \
                 patch.object(cache.subprocess, "Popen") as downloader, \
-                patch.object(cache.subprocess, "check_output", return_value=str(self.root / "lean")), \
-                patch.object(cache.subprocess, "run"):
+                patch.object(cache.subprocess, "check_output", return_value=str(prefix) + "\n") as query, \
+                patch.object(cache.subprocess, "run") as run:
             downloader.return_value.wait.return_value = 0
             cache.consume(self.root, self.artifacts.parent, {"candidate_head": "0" * 40},
                           self.identity, baseline=self.identity)
+            self.assertEqual(query.call_args.args[0], ["lake", "env", "lean", "--print-prefix"])
+            self.assertEqual(run.call_args.args[0][0], str(leantar))
 
     def output_hash(self, name):
         path = self.root / ".lake/build/lib/lean" / name

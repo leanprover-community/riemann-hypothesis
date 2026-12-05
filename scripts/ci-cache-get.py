@@ -456,6 +456,11 @@ def consume(root, cache, record, identity, workers=24, fetcher=fetch, baseline=N
     env.update(LAKE_CONFIG=str(root / "lakefile.toml"), LAKE_CACHE_DIR=str(cache),
                LAKE_RESTORE_ARTIFACTS="true", ELAN_TOOLCHAIN=identity["toolchain"])
     env["RUST_MIN_STACK"] = str(max(int(env.get("RUST_MIN_STACK", "0")), 8388608))
+    prefix = Path(subprocess.check_output(["lake", "env", "lean", "--print-prefix"],
+                                          cwd=root, env=env, text=True).strip())
+    leantar = prefix / "bin" / ("leantar.exe" if os.name == "nt" else "leantar")
+    if not leantar.is_file():
+        raise ValueError(f"missing leantar in the selected Lean toolchain: {leantar}")
     service = tomllib.loads((root / "lakefile.toml").read_text()).get("cache", {}).get("defaultService")
     print(f"Fetching {PROJECT} build cache {record['candidate_head']} for "
           f"{'baseline' if baseline else 'current'} build inputs: {len(modules)} modules...", flush=True)
@@ -497,9 +502,8 @@ def consume(root, cache, record, identity, workers=24, fetcher=fetch, baseline=N
         Path(directory).mkdir(parents=True, exist_ok=True)
     restored_inputs = {job["hash"] for job in jobs}
     clear_output_hashes(root, [module for module in modules if module[1] in restored_inputs])
-    lean = Path(subprocess.check_output(["elan", "which", "lean"], cwd=root, env=env, text=True).strip())
     print(f"Unpacking {len(jobs)} modules with stock leantar ({workers} workers)...", flush=True)
-    subprocess.run([str(lean.with_name("leantar" + lean.suffix)), "--jobs", str(workers), "-f", "-x", "-j", "-"],
+    subprocess.run([str(leantar), "--jobs", str(workers), "-f", "-x", "-j", "-"],
                    input=json.dumps(jobs), text=True, cwd=root, env=env, check=True)
     if baseline:
         print(f"Restored {len(jobs)} of {len(modules)} baseline modules; lake build compiles those whose"
