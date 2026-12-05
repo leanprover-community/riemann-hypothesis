@@ -451,6 +451,22 @@ lemma tsum_indicator_smul_eq_tsum_stabilizer {H X : Type*} [Group H] [MulAction 
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
+/-- The Bessel kernel is invariant under the mapped stabilizer described by `hΓ`. -/
+private lemma besselKernel_smul_of_eq_map_stabilizer {γ : S.G E} (side : FullOrCut)
+    {c c' : S.Classes} {Γ : Subgroup (InfinitePlace E → 𝔰.G₁)}
+    (hΓ : Γ = (stabilizer (S.classUnipotent c) (γ : S.G E ⧸ S.classUnipotent c')).map
+      (S.ratToInf.domRestrict (S.classUnipotent c)))
+    (g : Γ) (y : InfinitePlace E → 𝔰.G₁) :
+    S.besselKernel side γ (g • y) = S.besselKernel side γ y := by
+  subst hΓ
+  obtain ⟨_, k, hk, rfl⟩ := g
+  have h_conj : γ⁻¹ * (k * γ) ∈ S.classUnipotent c' := QuotientGroup.eq.1 hk.symm
+  have h_shift : S.besselFn side ((S.ratToInf γ)⁻¹ * (S.ratToInf k * y)) =
+      S.besselFn side ((S.ratToInf γ)⁻¹ * y) := by
+    simpa only [S.ratToInf.map_inv, S.ratToInf.map_mul, mul_assoc, mul_inv_cancel_left] using
+      besselFn_mul_of_mem_classUnipotent ⟨_, h_conj⟩ ((S.ratToInf γ)⁻¹ * y)
+  simp [besselKernel, besselFn_mul_of_mem_classUnipotent k, h_shift]
+
 /-- Let the characters of the rational element `γ` not agree (`¬S.CharsAgree γ`): the character
 `S.unipotentChar` takes different values on some rational `u`, `u'` in the Bessel unipotent group
 `besselU` with `u γ = γ u'`. For `c` in `S.Classes`, the double cosets
@@ -473,16 +489,7 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
     simp only [CharsAgree] at hγ
     push Not at hγ
     exact hγ
-  have h_inv (g : Γ) (y : InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel side γ (g • y) = S.besselKernel side γ y := by
-    subst hΓ
-    obtain ⟨_, k, hk, rfl⟩ := g
-    have h_conj : γ⁻¹ * (k * γ) ∈ S.classUnipotent c' := QuotientGroup.eq.1 hk.symm
-    have h_shift : S.besselFn side ((S.ratToInf γ)⁻¹ * (S.ratToInf k * y)) =
-        S.besselFn side ((S.ratToInf γ)⁻¹ * y) := by
-      simpa only [S.ratToInf.map_inv, S.ratToInf.map_mul, mul_assoc, mul_inv_cancel_left] using
-        besselFn_mul_of_mem_classUnipotent ⟨_, h_conj⟩ ((S.ratToInf γ)⁻¹ * y)
-    simp [besselKernel, besselFn_mul_of_mem_classUnipotent k, h_shift]
+  have h_inv := besselKernel_smul_of_eq_map_stabilizer side hΓ
   have h_twist (y : InfinitePlace E → 𝔰.G₁) : S.besselKernel side γ (S.ratToInf u * y) =
       ((S.unipotentChar (S.ratToFin u))⁻¹ * S.unipotentChar (S.ratToFin u')) •
         S.besselKernel side γ y := by
