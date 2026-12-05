@@ -221,7 +221,6 @@ lemma HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm S pr ϖ l F) {π
 
 variable [DecidableEq Φ] [DecidableEq c]
 
-
 /-- If `y` is the partner of `x` for `e`, then `z_x ^ p ^ e` has coefficient `1` in
 `partnerPowerSum (valRingCp p) p pr e y`. -/
 lemma coeff_partnerPowerSum_self (e : ℕ) (x : Φ × c) :
