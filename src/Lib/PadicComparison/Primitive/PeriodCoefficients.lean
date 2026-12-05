@@ -250,22 +250,19 @@ private lemma exists_isReductionMod_moduleCompletion {p : ℕ} [ThePrime p] {S :
   have h_fg : (Ideal.span {(p : S)}).FG := fg_span_singleton _
   have h_compl_mod (b : CommAlg OFlat) [PerfectRing b p] :
       IsReductionMod p fun y : (P ⋙ Q).obj b ↦ redCompl.app b y := by
-    refine ⟨.of_comp (g := of _ _) (h_red_mod b).left,
+    have h_ker : (Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b))).toAddSubgroup =
+        (red b).ker := by
+      ext x
+      change x ∈ Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b)) ↔ red b x = 0
+      rw [(h_red_mod b).exact x, nsmulRange.mem_span_pow_smul_top_iff, pow_one]
+      rfl
+    let E := QuotientAddGroup.liftEquiv _ (h_red_mod b).surjective h_ker
+    refine ⟨E.surjective.comp (AdicCompletion.eval_surjective _ _ _),
       fun y : AdicCompletion (Ideal.span {(p : S)}) (P.obj b) ↦ ?_⟩
-    obtain ⟨x, hx⟩ : ∃ x : P.obj b,
-        (Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b))).mkQ x = y.val 1 :=
-      mkQ_surjective _ (y.val 1)
-    -- `redCompl y = red x`, and `x ∈ p P b` if and only if `y` vanishes modulo `p`.
-    have hxy : redCompl.app b y = red b x := congrArg (Quot.lift _ _) hx.symm
-    have h_ker : y ∈ (AdicCompletion.eval (Ideal.span {(p : S)}) (P.obj b) 1).ker ↔
-        y ∈ nsmulRange p _ := by
-      rw [← pow_smul_top_eq_ker_eval h_fg, nsmulRange.mem_span_pow_smul_top_iff, pow_one]
-    have h_rep_zero : y.val 1 = 0 ↔ x ∈ nsmulRange p _ := by
-      rw [← hx, mkQ_apply, Submodule.Quotient.mk_eq_zero, nsmulRange.mem_span_pow_smul_top_iff,
-        pow_one]
-    change redCompl.app b y = 0 ↔ ∃ z, p • z = y
-    rw [hxy, (h_red_mod b).right x]
-    exact h_rep_zero.symm.trans h_ker
+    change E (AdicCompletion.eval _ _ 1 y) = 0 ↔ _
+    refine E.map_eq_zero_iff.trans ?_
+    change y ∈ (AdicCompletion.eval (Ideal.span {(p : S)}) (P.obj b) 1).ker ↔ y ∈ nsmulRange p _
+    rw [← pow_smul_top_eq_ker_eval h_fg, nsmulRange.mem_span_pow_smul_top_iff, pow_one]
   exact ⟨redCompl, h_compl_mod⟩
 
 /-- The adic step: let `F` have a map `r` to the almost coefficients `b ↦ b ⊗ (O♭ ⊗ S) ⊗ 𝔪` that,
