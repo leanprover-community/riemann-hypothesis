@@ -451,11 +451,11 @@ def sync(gh, number=None, log=None):
         # Only adding needs the label to exist: GitHub would make a new one. Removing never does.
         if name in checked:
             return
-        checked.add(name)
         if not gh.label_exists(name):
             if not gh.dry_run:
                 raise Refused(f"There is no `{name}` label in {gh.repo}. Was it renamed?")
             log.append(f"there is no `{name}` label yet, so a real run would stop here")
+        checked.add(name)
 
     def change(pr, action, name):
         nonlocal budget
