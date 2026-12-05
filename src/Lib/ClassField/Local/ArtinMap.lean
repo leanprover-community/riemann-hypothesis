@@ -1159,7 +1159,7 @@ lemma exists_isTameUnit : ∃ u : (LocField w)ˣ, h.IsTameUnit u := by
   let r : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨u, hu_mem⟩
   let d : ℕ := orderOf r
   have u_cong : v ((u ^ d).val - algebraMap K (LocField w) 1) < 1 :=
-    residue_eq_iff_valuation_sub_lt_one.mp (val_inj.mpr (pow_orderOf_eq_one r))
+    (Valuation.residue_eq_residue_iff_sub_lt_one _).mp (val_inj.mpr (pow_orderOf_eq_one r))
   have root_cong : A.valuation ((γ • y / y) ^ d - 1) < 1 := by
     rw [← inertia_pow_smul_div (s := γ) h.tameGenerator.property hq hy d,
       ← map_one (algebraMap K Ω)]

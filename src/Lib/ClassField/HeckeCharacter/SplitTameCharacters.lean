@@ -373,7 +373,7 @@ lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i
 below `1`. -/
 @[local simp]
 lemma residueAt_eq_zero {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp)
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- An element of ∏_{w∈P} E_w is an integral unit exactly when each component has valuation 1. -/
 lemma isIntegralUnit_iff_v_eq_one {t : LocProd P} :
