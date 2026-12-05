@@ -497,8 +497,8 @@ lemma sub (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
   ⟨by simpa only [map_sub] using sub_mem ha.1 hb.1,
     fun w ↦ by simpa only [map_sub] using norm_sub_le_of_le (ha.2 w) (hb.2 w)⟩
 
-
 end IsIntBounded
+
 end New.Reduction
 
 end UnipotentReduction
