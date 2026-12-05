@@ -315,7 +315,7 @@ variable {X} [HasPrimitiveRoot5040 E] [S.IsAdmissible]
 group. -/
 @[fun_prop]
 theorem measurable_cutBessel : Measurable (X.cutBessel a) :=
-  .indicator (by fun_prop) S.stdPrincipalLevel.isOpen'.preimage_of_continuous.measurableSet
+  .indicator (by fun_prop) (S.stdPrincipalLevel.isOpen'.preimage (by fun_prop)).measurableSet
 
 open scoped Classical in
 /-- Assume `S.IsAdmissible`. For a = (c, i) and adelic g, sum `X.cutBessel a` at u·g over u in the

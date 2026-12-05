@@ -741,7 +741,7 @@ lemma exists_besselU_approx {x : S.GFin} (hx : x ∈ besselU) (y : S.GFin) :
     · simp only [Subgroup.coe_mul, InvMemClass.coe_inv, toLatticeBasis, U.conj_symm_apply_coe]
       fun_prop
     · rw [S.principalLevel_eq_unitaryLevel]
-      exact (isOpen_intGL isOpen_Ô).preimage_val.and isOpen_Ô.matrix.preimage_of_continuous
+      exact (isOpen_intGL isOpen_Ô).preimage_val.and (isOpen_Ô.matrix.preimage (by fun_prop))
   have hxV : S.toLatticeBasis.symm x ∈ V := by simp [V, f, one_mem]
   have hx_bes : S.toLatticeBasis.symm x ∈ besselU :=
     toLatticeBasis_mem_besselU.1 (by simpa using hx)
