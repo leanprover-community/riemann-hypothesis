@@ -121,7 +121,8 @@ lemma floorMassLe_one (b : Fin 𝔰.n) :
       (Γ.loss ^ (99 * 𝔰.n * (7 + 6)) * volume (Γ.ofSize 11) ^ Fintype.card F.FreeIndex) 1 := by
   refine Γ.floorMassLe_of_chart (by simp) fun _ _ ↦ ⟨1, ?_, measurable_one, by simp⟩
   refine setLIntegral_orthonormalPart_le (φ := 1) (.inr rfl) ?_ measurable_one
-  exact (setLIntegral_one _).le.trans (volume_coordinateBox F.FreeIndex (Γ.ofSize 11)).le
+  refine (setLIntegral_one _).le.trans ?_
+  rw [vecsOfSize_eq_univ_pi, volume_pi_pi_const]
 
 /-- Let ρ be the volume `floorVolume b` of Y^(b) or the measure of the quadric of floor b. The
 kernel ψ(ξ ⟨v, y⟩), from the vectors y of size j on the quadric to the vectors v of size i with the
@@ -146,6 +147,7 @@ lemma fourierSqNormLe_floorQuadricMeasure (ξ : Aˣ) {ρ : Measure (𝔰.BesselI
   rw [h_eq]
   refine FourierSqNormLe.map ?_ (by fun_prop) (by fun_prop) h_phase measurableSet_vecsOfSize
     (fun _ ↦ mem_vecsOfSize_of_floorBasis_mulVec) fun _ ↦ mem_vecsOfSize_of_floorBasis_mulVec
+  simp only [vecsOfSize_eq_univ_pi]
   refine (IsSolvedIn.fourierSqNormLe (inner := .inr ∘ .inr ∘ .inl ∘ F.freeIndex)
     (h_solved' blk' h_inj' (i + 4)) (h_solved blk h_inj₀ (j + 4))
     (Γ.isCompact_ofSize (i + 4)).measurableSet ?_ ?_ ξ).mono ?_
