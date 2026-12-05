@@ -173,7 +173,7 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
       ring
     have h_sum : (a * L.ω₁ + b * L.ω₂ + (c * L.ω₁ + d * L.ω₂)) / 2 ∈ L.lattice ↔
         Even (a + c) ∧ Even (b + d) := by
-      rw [← half_mem_lattice_iff_even]
+      rw [← half_mem_lattice_iff_even L]
       push_cast
       ring_nf
     have h_parity : ((if Even (a + c) ∧ Even (b + d) then 1 else -1) : ℂ) =
