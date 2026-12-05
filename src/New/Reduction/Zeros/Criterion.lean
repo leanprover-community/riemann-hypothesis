@@ -7,9 +7,10 @@ import Lib.Analytic.QuadraticTwist
 /-!
 # The one-sided criterion for a zero-free half-plane
 
-`New.LFunction_ne_zero_of_primeRemainder_le`: an eventual upper bound `R_q(x) ≤ A * x ^ (β - 1)` for
-the remainder of a sum over prime powers `≡ 1` mod `q` with weights depending on a prime `d`, for
-all `d` of a suitable class, excludes zeros `s ≠ 1` of the `L(s, ψ)`, `ψ` mod `q`, in `re s > β`.
+`New.LFunction_ne_zero_of_primeRemainder_le`: suppose the remainder of the weighted sum over prime
+powers `≡ 1` mod `q` satisfies `R_q(x) ≤ A_ε * x ^ (β - 1 + ε)` for all large `x`, for every prime
+`d` of a suitable class and every `ε > 0`. Then the `L(s, ψ)`, `ψ` mod `q`, have no zeros `s ≠ 1` in
+`re s > β` for `β ≥ 1/2`.
 
 For a single fixed prime, `New.sum_entireL_orders_eq_twisted_of_primeRemainder_le` first
 compares the twisted and untwisted zero multiplicities in the half-plane.
@@ -80,17 +81,19 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   exact_mod_cast eq
 
 /-- **One-sided criterion.** Let `q₀` be a positive multiple of `8`, let `d₀ ≡ 7` mod `8` be prime
-to `q₀`, and let `β > 1/2`. Suppose that for each prime `d ≡ d₀` mod `q₀` the remainder
-`primeRemainder d q₀ x = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q₀) - c` is at most
-`A * x ^ (β - 1)` for some `A` and all large `x`. Here `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod
-`q₀` and `0` otherwise, and `c` is the constant for which the remainder tends to `0`. Then
+to `q₀`, and let `β ≥ 1/2`. Suppose that for each prime `d ≡ d₀` mod `q₀` and each `ε > 0`, the
+remainder `primeRemainder d q₀ x = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q₀) - c` is at most
+`A * x ^ (β - 1 + ε)` for some `A` and all large `x`. Here `λ(n) = Λ(n) (1 - (n/d))` for
+`n ≡ 1` mod `q₀` and `0` otherwise, and `c` is the constant for which the remainder tends to `0`. Then
 `L(ρ, ψ) ≠ 0` for every character `ψ` modulo `q₀` and every `ρ ≠ 1` with `re ρ > β`. -/
 theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (hq₀ : 8 ∣ q₀) {d₀ : ℕ}
-    (hd₀_mod : d₀ % 8 = 7) (hd₀_cop : d₀.Coprime q₀) {β : ℝ} (hβ : 1 / 2 < β)
+    (hd₀_mod : d₀ % 8 = 7) (hd₀_cop : d₀.Coprime q₀) {β : ℝ} (hβ : 1 / 2 ≤ β)
     (h_bound : ∀ d : Primes, (d : ℕ) ≡ d₀ [MOD q₀] →
-      ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d q₀ x ≤ A * x ^ (β - 1))
+      ∀ ε > (0 : ℝ), ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d q₀ x ≤ A * x ^ (β - 1 + ε))
     (ψ : DirichletCharacter ℂ q₀) {ρ : ℂ} (hρ_ne : ρ ≠ 1) (hρ_re : β < ρ.re) :
     ψ.LFunction ρ ≠ 0 := by
+  -- Work at an intermediate exponent to absorb the ε loss in the remainder bound.
+  obtain ⟨σ, hβσ, hσρ⟩ := exists_between hρ_re
   -- Choose a prime whose quadratic twists have no zero in the box containing ρ.
   have h_mod (d : Primes) (hd : ((d : ℕ) : ZMod q₀) = d₀) : (d : ℕ) ≡ d₀ [MOD q₀] :=
     (ZMod.natCast_eq_natCast_iff d d₀ q₀).1 hd
@@ -99,22 +102,23 @@ theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (h
     exact ⟨h_mod_eight.trans hd₀_mod, Coprime.symm ((h_mod d hd).gcd_eq.trans hd₀_cop)⟩
   obtain ⟨d, hd, h_twist⟩ : ∃ d : Primes, ((d : ℕ) : ZMod q₀) = d₀ ∧
       ∀ (χ : DirichletCharacter ℂ q₀) (s : ℂ),
-        β ≤ re s → |im s| ≤ |ρ.im| → entireL (χ.legendreTwist d) s ≠ 0 :=
-    exists_entireL_legendreTwist_ne_zero |ρ.im| hβ ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop)
-      h_class
+        σ ≤ re s → |im s| ≤ |ρ.im| → entireL (χ.legendreTwist d) s ≠ 0 :=
+    exists_entireL_legendreTwist_ne_zero |ρ.im| (hβ.trans_lt hβσ)
+      ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop) h_class
   obtain ⟨hd_mod, hd_cop⟩ := h_class d hd
   -- The upper bound compares the total zero orders at this fixed prime. The chosen twists
   -- contribute zero throughout the box, including its real points and the target ρ.
-  have twisted_order (s : ℂ) (hs : β ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
+  have twisted_order (s : ℂ) (hs : σ ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
       (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (entireL (χ.legendreTwist d)) s) = 0 :=
     Finset.sum_eq_zero fun χ _ ↦
       (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (h_twist χ s hs him)
-  obtain ⟨A, hA⟩ := h_bound d (h_mod d hd)
+  obtain ⟨A, hA⟩ := h_bound d (h_mod d hd) (σ - β) (sub_pos.2 hβσ)
+  rw [show β - 1 + (σ - β) = σ - 1 by ring] at hA
   have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_mod hd_cop
-    (by linarith : 0 < β) hA (fun x hx _ ↦ by
+    (by linarith : 0 < σ) hA (fun x hx _ ↦ by
       rw [twisted_order x hx.le (by simp)]
-      exact Nat.zero_le _) hρ_re
-  rw [twisted_order ρ hρ_re.le le_rfl] at counts
+      exact Nat.zero_le _) hσρ
+  rw [twisted_order ρ hσρ.le le_rfl] at counts
   have h_entire : entireL ψ ρ ≠ 0 := (analyticOrderNatAt_entireL_eq_zero_iff ψ ρ).1
     (Finset.sum_eq_zero_iff.1 counts ψ (Finset.mem_univ ψ))
   exact (entireL_ne_zero_iff ψ hρ_ne).1 h_entire
