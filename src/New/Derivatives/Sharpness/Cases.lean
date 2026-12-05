@@ -321,19 +321,7 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
     simpa [w, partner] using hl.weight_le (P.partner D.towerExp p 1 τ)
   have h_legendre : legendreSym P.d p = -1 := by
     rwa [← chiK_eq_legendreSym]
-  have h_unramified : p ≠ P.d := ne_of_chiK_ne_zero (by simp [h_inert])
-  -- At an inert prime both local sums run over the odd exponents.
-  have h_localSum :
-      TauCeti.OneSidedBound.localPrimeSum P.d p (fun a ↦ ((D.weight τ : ℝ) / a - w a)⁺) =
-        D.localPrimeSum p (D.weight τ) τ := by
-    rw [TauCeti.OneSidedBound.localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one h_legendre,
-      localPrimeSum, piPrimeValuation_of_ne h_unramified, one_mul]
-    exact tsum_congr fun e ↦ by
-      have h_odd : e ∈ positivePartnerExponents P.d p ↔ Odd e := by
-        simp [mem_positivePartnerExponents, mem_partnerExponents, h_unramified, h_inert,
-          and_iff_right_of_imp Odd.pos]
-      simp [w, h_odd]
-  simpa [lossProduct, Nat.padicValNat_def, ← posPart_def, h_localSum] using
+  simpa [lossProduct, Nat.padicValNat_def, ← posPart_def, w, D.localPrimeSum_eq_legendreSum] using
     TauCeti.OneSidedBound.multiplicity_factorial_sub_min_le h_legendre
       (D.div_le_lossFactorCount hl hk (τ, ())) h_degree (w := w) (fun _ ↦ Nat.cast_nonneg _)
       h_partner
