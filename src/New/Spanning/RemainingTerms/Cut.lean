@@ -251,26 +251,22 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
       simp [field, prod_pow, pow_mul, prod_mul_distrib, prod_div_distrib]
     grw [h_det, h_norm, termDiscNorm, ← le_max_left]
 
-/-- **The part seen by the `z`-forms.** Let `γ` have cell rank `j` and be a term over the classes
-`c`, `c'` with reduction `s`, where `s` is compatible with the unipotent character (`S.Agrees s`).
-Let the `r` columns of `y` lie in the link, where `r ≤ 2`, and `r ≤ 1` unless `j = ϱ + 1`. Let the
-two `z`-forms `zRowBlockDiagonal` be injective on their span, and let them take the same values on
-the basis `y v` as on a matrix `w` that has integral lifts. Then the squared discriminant of the
-lattice with basis `y v` is at least `(x * μ / G) ^ 2`. Here `μ = S.minorNorm j γ` is the normalised
-norm of the leading minor of order `j` of the products of the frames, and `G` is the maximum of
-`S.termDiscNorm γ` and `N ^ f * μ`, where the prime `N = S.N` of the filling is the norm of `z⁺` and
-`f` is the number of infinite places. The number `x` is at most the norm `S.meetNorm s` of the
-product of the places with `S.MeetsAt s`, and `x = 1` unless `r = 2`. -/
-lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsOver c s c')
-    (h_cell : S.HasCellRank j γ) (hx : x ≤ S.meetNorm s) {r : ℕ} (hr_le : r ≤ 1 + (j - 𝔰.ϱ))
-    (hr_eq : x ≠ 1 → r = 2) {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) E}
-    (hy_le : colSpan y ≤ link γ) (hy_inv : HasLeftInv (zRowBlockDiagonal (S.ratMiddle E) * y))
-    (v : GL (Fin r) (𝔸f E)) {w : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) (𝔸f E)}
-    (h_lift : HasIntegralLifts c γ w)
+/-- Let `γ` be a term over `(c, s, c')` with `S.Agrees s` and `x ≤ S.meetNorm s` (with `r = 2` if
+`x ≠ 1`). Let the `r` columns of `y` lie in `link γ`, with `zRowBlockDiagonal` injective on their
+span and matching a matrix `w` with integral lifts on `y v`. Then some injective
+`ρ : Fin r → Unit ⊕ Unit` selects `r` columns of `linkVectorPairs γ` whose Gram determinant gives
+`x ^ 2 ≤ S.linkDiscSq y v * |Algebra.norm ℚ det|`. -/
+private lemma exists_injective_sq_le_linkDiscSq_mul_abs_norm_det (hs : S.Agrees s)
+    (h_term : γ ∈ S.termsOver c s c') (hx : x ≤ S.meetNorm s) {r : ℕ} (hr_eq : x ≠ 1 → r = 2)
+    {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) E} (hy_le : colSpan y ≤ link γ)
+    (hy_inv : HasLeftInv (zRowBlockDiagonal (S.ratMiddle E) * y)) (v : GL (Fin r) (𝔸f E))
+    {w : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) (𝔸f E)} (h_lift : HasIntegralLifts c γ w)
     (h_forms : finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) * w =
       finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E) * y) * v.val) :
-    x ^ 2 * S.minorNorm j γ ^ 2 ≤
-      S.linkDiscSq y v * (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
+    ∃ ρ : Fin r → Unit ⊕ Unit, ρ.Injective ∧
+      x ^ 2 ≤ S.linkDiscSq y v *
+        |(Algebra.norm ℚ (((linkVectorPairs γ).submatrix id ρ)ᴴ * S.linkMetric *
+          (linkVectorPairs γ).submatrix id ρ).det : ℝ)| := by
   -- The `z`-forms are the products with the pairs `ε` over `-z⁺` and `-Υ_γ⁻¹ z⁺`. Choose `r` of
   -- them, by `ρ`, that pair nondegenerately with `y`. The determinant of the pairing has index at
   -- least `x`, so the squared discriminant of the lattice is at least `x ^ 2 / D`, where `D` is
@@ -293,22 +289,49 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
       (finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) * w).submatrix ρ id := by
     rw [h_forms, he_repr, Units.val_one, conjTranspose_one, Matrix.one_mul]
     rfl
-  have h_gram : eᴴ * S.linkMetric * e =
-      ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).submatrix
-        (zFormIndex ∘ ρ) (zFormIndex ∘ ρ) :=
-    congrArg (fun A ↦ A.submatrix ρ ρ) (gram_linkVectorPairs γ)
   have h_index :
       IsUnit ((finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) * w).submatrix ρ id).det →
       x ≤ genIndex ((finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) * w).submatrix ρ id).det :=
     h_lift.le_genIndex_det_zRowBlockDiagonal hs h_term hx
       fun h_ne ↦ hρ_inj.bijective_of_nat_card_le (by simp [hr_eq h_ne])
   rw [← h_pairing] at h_index
+  refine ⟨ρ, hρ_inj, ?_⟩
+  have h_det : (eᴴ * S.linkMetric * y).det ≠ 0 := by rwa [he_repr]
+  refine (liouville_gram linkMetric_posDef e y 1 v h_det x.cast_nonneg h_index).trans_eq ?_
+  rw [Units.val_one, det_one, map_one, linkDiscSq]
+  ring
+
+/-- **The part seen by the `z`-forms.** Let `γ` have cell rank `j` and be a term over the classes
+`c`, `c'` with reduction `s`, where `s` is compatible with the unipotent character (`S.Agrees s`).
+Let the `r` columns of `y` lie in the link, where `r ≤ 2`, and `r ≤ 1` unless `j = ϱ + 1`. Let the
+two `z`-forms `zRowBlockDiagonal` be injective on their span, and let them take the same values on
+the basis `y v` as on a matrix `w` that has integral lifts. Then the squared discriminant of the
+lattice with basis `y v` is at least `(x * μ / G) ^ 2`. Here `μ = S.minorNorm j γ` is the normalised
+norm of the leading minor of order `j` of the products of the frames, and `G` is the maximum of
+`S.termDiscNorm γ` and `N ^ f * μ`, where the prime `N = S.N` of the filling is the norm of `z⁺` and
+`f` is the number of infinite places. The number `x` is at most the norm `S.meetNorm s` of the
+product of the places with `S.MeetsAt s`, and `x = 1` unless `r = 2`. -/
+lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsOver c s c')
+    (h_cell : S.HasCellRank j γ) (hx : x ≤ S.meetNorm s) {r : ℕ} (hr_le : r ≤ 1 + (j - 𝔰.ϱ))
+    (hr_eq : x ≠ 1 → r = 2) {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) E}
+    (hy_le : colSpan y ≤ link γ) (hy_inv : HasLeftInv (zRowBlockDiagonal (S.ratMiddle E) * y))
+    (v : GL (Fin r) (𝔸f E)) {w : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) (𝔸f E)}
+    (h_lift : HasIntegralLifts c γ w)
+    (h_forms : finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) * w =
+      finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E) * y) * v.val) :
+    x ^ 2 * S.minorNorm j γ ^ 2 ≤
+      S.linkDiscSq y v * (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
+  -- Choose `r` of the `z`-form pairs so that `x ^ 2 ≤ S.linkDiscSq y v * D`, then bound
+  -- `D * S.minorNorm j γ ^ 2` by `abs_norm_minor_gram_linkVectors_mul_le`.
+  obtain ⟨ρ, hρ_inj, h_liouville⟩ :=
+    exists_injective_sq_le_linkDiscSq_mul_abs_norm_det hs h_term hx hr_eq hy_le hy_inv v h_lift
+      h_forms
+  let e : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) E := (linkVectorPairs γ).submatrix id ρ
+  have h_gram : eᴴ * S.linkMetric * e =
+      ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).submatrix
+        (zFormIndex ∘ ρ) (zFormIndex ∘ ρ) :=
+    congrArg (fun A ↦ A.submatrix ρ ρ) (gram_linkVectorPairs γ)
   set D : ℝ := |(Algebra.norm ℚ (eᴴ * S.linkMetric * e).det : ℝ)| with hD
-  have h_liouville : x ^ 2 ≤ S.linkDiscSq y v * D := by
-    have h_det : (eᴴ * S.linkMetric * y).det ≠ 0 := by rwa [he_repr]
-    refine (liouville_gram linkMetric_posDef e y 1 v h_det x.cast_nonneg h_index).trans_eq ?_
-    rw [Units.val_one, det_one, map_one, linkDiscSq]
-    ring
   have h_minor : D * S.minorNorm j γ ^ 2 ≤
       (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
     rw [hD, h_gram]
