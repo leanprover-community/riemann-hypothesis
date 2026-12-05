@@ -3,6 +3,7 @@ module
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.Weil.DualPair.Defs
 public import Lib.Weil.Fock.WeightedNorms
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Cohomology.Etale.Basic
@@ -139,9 +140,10 @@ private lemma exists_selfDualAddChar_mul_ne_one {E : Type*} [Field E] [CMType E]
     {x : 𝔸f E} (hx : x ≠ 0) :
     ∃ c : 𝔸f E, stdLattice.selfDualAddChar E (c * x) ≠ 1 := by
   by_contra! h_one
-  refine hx <| eq_zero_of_forall_mul_integral fun a ↦
+  refine hx <| IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
+    fun a ↦
     (stdLattice.forall_selfDualAddChar_mul_eq_one_iff _).1 fun b _ ↦ ?_
-  convert h_one (a * b) using 2
+  convert h_one (algebraMap E (𝔸f E) a * b) using 2
   ring
 
 /-- If `A` is invariant under the Heisenberg operator `V.ϱ` of the part of `v` above the conjugate

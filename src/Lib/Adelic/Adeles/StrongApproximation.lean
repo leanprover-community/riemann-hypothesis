@@ -16,6 +16,7 @@ public import Lib.Adelic.Unitary.Defs
 public import Lib.General.Analysis.FourierTransforms
 public import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Measure.IdempotentKernel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
@@ -234,30 +235,23 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
       simp [h_int, mem_inv_iff, differentIdeal_ne_bot, mul_comm a,
         IsIntegralClosure.isIntegral_iff (A := 𝓞 E)]
 
-/-- A finite adele all of whose multiples are integral is zero. -/
-lemma eq_zero_of_forall_mul_integral {a : 𝔸f E} (h_int : ∀ x : 𝔸f E, x * a ∈ Ô E) : a = 0 := by
-  -- `a` lies in every neighbourhood `U` of zero: `U` contains some `N * Ô E`, and `N⁻¹ * a ∈ Ô E`
-  suffices h_nhds : ∀ U ∈ nhds (0 : 𝔸f E), a ∈ U from pure_le_nhds_iff.1 h_nhds
-  intro U hU
-  obtain ⟨N, hN, h_sub⟩ : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ Ô E, (N : 𝔸f E) * x ∈ U :=
-    mem_nhds_zero_finAdele_iff.1 hU
-  obtain ⟨u, hu⟩ : ∃ u : (𝔸f E)ˣ, u = (N : 𝔸f E) := isUnit_natCast_finAdele hN
-  have h_mem : (N : 𝔸f E) * (↑u⁻¹ * a) ∈ U := h_sub _ (h_int _)
-  rwa [← hu, u.mul_inv_cancel_left] at h_mem
-
 /-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
 finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/
 lemma eq_of_forall_ψf_mul_eq {a b : 𝔸f E} (hab : ∀ t : 𝔸f E, ψf E (t * a) = ψf E (t * b)) :
     a = b := by
-  -- Show that every multiple of `a - b` is integral; write the multiplier as `discr E • c`.
-  refine eq_of_sub_eq_zero (eq_zero_of_forall_mul_integral fun x ↦ ?_)
-  obtain ⟨c, rfl⟩ : ∃ c : 𝔸f E, (NumberField.discr E : E) • c = x :=
-    MulAction.surjective₀ (cast_ne_zero.2 (discr_ne_zero E)) x
+  -- Test against a diagonal multiple of `a - b` and write the multiplier as `discr E • c`.
+  refine eq_of_sub_eq_zero ?_
+  refine IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
+    fun x ↦ ?_
+  change algebraMap E (𝔸f E) x * (a - b) ∈ Ô E
+  obtain ⟨c, hc⟩ : ∃ c : 𝔸f E, (NumberField.discr E : E) • c = algebraMap E (𝔸f E) x :=
+    MulAction.surjective₀ (cast_ne_zero.2 (discr_ne_zero E)) _
   have h_triv : ∀ u ∈ Ô E, ψf E (u * (c * (a - b))) = 1 := fun u _ ↦ by
     rw [← mul_assoc, mul_sub, map_sub_eq_div, hab (u * c), div_self']
   -- so `c * (a - b)` times the discriminant, an element of the different, is integral
   have h_mem : algebraMap E (𝔸f E) (NumberField.discr E : 𝓞 E) * (c * (a - b)) ∈ Ô E :=
     forall_ψf_mul_eq_one_iff.1 h_triv _ (discr_mem_differentIdeal E _)
+  rw [← hc]
   simpa [Algebra.smul_def, mul_assoc] using h_mem
 
 /-- For a CM field `E`, the character `ψf E` is invariant under complex conjugation `star` of finite
