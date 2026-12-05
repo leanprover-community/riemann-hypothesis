@@ -107,8 +107,10 @@ lemma expSubst_rescale_sub_mem_of_pow_eq_one :
 
 end RootOfUnity
 
-/-- The formal parameter `T`: the part in degrees `≡ 1` mod `q - 1` of `y`, the `p`-adic Taylor
-series of `C.translatedY`, where `q = primeNorm d p`. -/
+/--
+The formal parameter `T`: the part in degrees `≡ 1` mod `q - 1` of `y`, the `p`-adic Taylor
+series of `C.translatedY`, where `q = primeNorm d p`.
+-/
 noncomputable def formalParam : ℂ_[p]⟦X⟧ :=
   congruencePart (primeNorm d p - 1) 1 (taylorVia ιₚ C.translatedY)
 

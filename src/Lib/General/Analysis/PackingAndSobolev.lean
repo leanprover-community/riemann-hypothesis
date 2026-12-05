@@ -44,7 +44,8 @@ section Packing
 
 open Module MeasureTheory Measure Metric
 
-variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable
+  {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {f : I → V} {m R A c : ℝ} (hm : 0 < m)
 include hm
 

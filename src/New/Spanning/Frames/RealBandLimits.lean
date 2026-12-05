@@ -73,14 +73,17 @@ open Matrix MeasureTheory Measure Fintype RealPlace Real ENNReal InnerProductSpa
   FloorGroups IsCutBessel Function Norms.L2Operator PlaceData Gauge
 open Units (unitOrOne unitOrOne_val)
 
-variable {𝔰 : Shape} {s : ℕ} {I : Type} [Fintype I] [DecidableEq I]
-  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
-  {ρ b : ℝ} {f : ℕ} {F W : C(𝔰.G₁, EuclideanSpace ℂ I)}
+variable
+  {𝔰 : Shape} {s : ℕ} {I : Type} [Fintype I] [DecidableEq I]
+  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {ρ b : ℝ} {f : ℕ}
+  {F W : C(𝔰.G₁, EuclideanSpace ℂ I)}
 
 variable (F) in
-/-- The vector Ξ(p): the tensor J(w_p σ_p) times the real normalising factor of
+/--
+The vector Ξ(p): the tensor J(w_p σ_p) times the real normalising factor of
 `New.normalizedOrbitalIntegral`. Here J(γ) = ∫ F(y) ⊗ F(γ⁻¹y)^* dy, w_p is the Weyl element
-`weylElem ϱ p`, and σ_p is the chart `New.Floors.cellChart` of floor ϱ at the last entry `p ϱ`. -/
+`weylElem ϱ p`, and σ_p is the chart `New.Floors.cellChart` of floor ϱ at the last entry `p ϱ`.
+-/
 noncomputable def normalizedCellIntegral (p : ℕ → ℂˣ) : EuclideanSpace ℂ (I × I) :=
   normalizedOrbitalIntegral (cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ)) F p
 
@@ -186,10 +189,11 @@ lemma partialCorrelationProduct_top_eq (p q : ℕ → ℂˣ)
   simp [mul_assoc, hF.inner_embedH_mul, embedH_mem_floorGroup, weylElem_mul_left_comm, hσ]
 
 /-- The real normalising factor of `normalizedCellIntegral` at `update r 𝔰.ϱ z`. -/
-private noncomputable def normalizedCellFactor (𝔰 : Shape) (I : Type) [Fintype I]
-    (r : ℕ → ℂˣ) (z : ℂˣ) : ℝ :=
-  √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I *
-    ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
+private noncomputable def normalizedCellFactor
+    (𝔰 : Shape) (I : Type) [Fintype I] (r : ℕ → ℂˣ) (z : ℂˣ)
+    : ℝ :=
+  √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I
+    * ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
 
 /-- When `1 < ‖z‖`, the product of the real normalising factors `normalizedCellFactor 𝔰 I q z` and
 `normalizedCellFactor 𝔰 I p z` equals `hF.formConst` times `headDensity`, `cellDensity`, and
@@ -323,8 +327,10 @@ lemma integrable_and_integral_wave_mul_inner_normalizedCellIntegral [Nonempty I]
 
 end IsCutBessel
 
-/-- The matrix coefficient `⟪A, R(x) B⟫` in `L²(𝖴∖G₁)`, where `R(x)` is right translation, 𝖴 is the
-unipotent group `besselU` and `besselQuotMeasure` computes integrals over `𝖴∖G₁`. -/
+/--
+The matrix coefficient `⟪A, R(x) B⟫` in `L²(𝖴∖G₁)`, where `R(x)` is right translation, 𝖴 is the
+unipotent group `besselU` and `besselQuotMeasure` computes integrals over `𝖴∖G₁`.
+-/
 noncomputable def quotientPairing (A B : 𝔰.G₁ → EuclideanSpace ℂ I) (x : 𝔰.G₁) : ℂ :=
   ∫ y, ⟪A y, B (y * x)⟫_ℂ ∂besselQuotMeasure
 
@@ -526,12 +532,14 @@ lemma sq_error_mul_ballBound_le {n r : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) (hr : 
     _ ≤ b ^ E / b ^ (E + 24) := by gcongr
     _ = (b⁻¹ ^ 12) ^ 2 := by field
 
-variable {deg : ℝ} (deg_pos : 0 < deg)
+variable
+  {deg : ℝ} (deg_pos : 0 < deg)
   (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
   (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
-  (h_ball : ∀ T : ℝ, T ≥ 1 →
-    .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-      ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
+  (h_ball : ∀ T : ℝ,
+    T ≥ 1
+      → .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T}
+        ≤ ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
   (h_degree : 4000 * 𝔰.n ≤ f)
 
 namespace IsCutBessel
@@ -722,30 +730,37 @@ lemma norm_floorForm_zero_le (p q : ℕ → ℂˣ) :
       grw [← ofReal_add (by positivity) (by positivity), ← add_div,
         one_add_inv_pow_twelve_sq_add_le hb]
 
-/-- For a cut Bessel function `F`, lists `p`, `q`, a floor `i ≤ ϱ` and a frequency `ν ≠ 0`, take the
+/--
+For a cut Bessel function `F`, lists `p`, `q`, a floor `i ≤ ϱ` and a frequency `ν ≠ 0`, take the
 form of floor `i`, normalised by `formConst`, whose weight is the character `wave` of `ν` times the
 diagonal frame entry number `i`. Its modulus times the dimension `card I` is at most
 `scaledVolumeRatio * b ^ (2000 n ^ 9)` times the decay `dampedPower (k - n ^ 7) ‖ν‖⁻¹` times the
-weights `headWeight` of `p` and `q`. -/
-theorem norm_floorForm_wave_le {i : ℕ} (hi : i ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ) :
-    card I * ‖hF.formConst * hF.complexData.floorForm i p q F
-        fun x : 𝔰.G₁ ↦ wave (ν * (realFrameGram x).diag ⟨i, Nat.lt_succ_of_le hi⟩)‖ ≤
-      𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹ *
-        (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) i p *
-          headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) i q) :=
-  hF.norm_floorForm_le hi ν (fun _ ↦ (norm_wave _).le) fun Γ hp ↦
-    Γ.formIntegrandL1Norm_sq_le_of_char hF.isCut_complexData hi hp trivial fun _ _ ↦ rfl
+weights `headWeight` of `p` and `q`.
+-/
+theorem norm_floorForm_wave_le {i : ℕ} (hi : i ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ)
+    : card I
+        * ‖hF.formConst * hF.complexData.floorForm i p q F
+          fun x : 𝔰.G₁ ↦ wave (ν * (realFrameGram x).diag ⟨i, Nat.lt_succ_of_le hi⟩)‖
+      ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹
+        * (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) i p
+          * headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) i q) :=
+  hF.norm_floorForm_le hi ν
+    (fun _ ↦ (norm_wave _).le)
+    fun Γ hp ↦ Γ.formIntegrandL1Norm_sq_le_of_char hF.isCut_complexData hi hp trivial fun _ _ ↦ rfl
 
-/-- Decay for unequal last entries at a real place. If `i + 1 ≤ ϱ` and `ν = (p i)⁻¹ - (q i)⁻¹` is
+/--
+Decay for unequal last entries at a real place. If `i + 1 ≤ ϱ` and `ν = (p i)⁻¹ - (q i)⁻¹` is
 not zero, the modulus of the form of floor `i + 1` with weight `1`, normalised by `formConst`, times
 the dimension `card I` is at most `scaledVolumeRatio * b ^ (2000 n ^ 9)` times the decay
-`dampedPower (k - n ^ 7) ‖ν‖⁻¹` times the weights `headWeight` of `p` and `q`. -/
-theorem norm_floorForm_heads_le {i : ℕ} (hi : i + 1 ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ)
-    (hν : (ν : ℂ) = ((p i)⁻¹ : ℂˣ) - ((q i)⁻¹ : ℂˣ)) :
-    card I * ‖hF.formConst * hF.complexData.floorForm (i + 1) p q F 1‖ ≤
-      𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹ *
-        (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) (i + 1) p *
-          headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) (i + 1) q) :=
+`dampedPower (k - n ^ 7) ‖ν‖⁻¹` times the weights `headWeight` of `p` and `q`.
+-/
+theorem norm_floorForm_heads_le
+    {i : ℕ} (hi : i + 1 ≤ 𝔰.ϱ)
+    (p q : ℕ → ℂˣ) (ν : ℂˣ) (hν : (ν : ℂ) = ((p i)⁻¹ : ℂˣ) - ((q i)⁻¹ : ℂˣ))
+    : card I * ‖hF.formConst * hF.complexData.floorForm (i + 1) p q F 1‖
+      ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹
+        * (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) (i + 1) p
+          * headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) (i + 1) q) :=
   hF.norm_floorForm_le hi ν (by simp) fun Γ hp ↦
     Γ.formIntegrandL1Norm_sq_le_of_heads hF.isCut_complexData hi hp trivial rfl (by simp [hν])
 

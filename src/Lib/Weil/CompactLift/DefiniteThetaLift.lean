@@ -57,7 +57,8 @@ section DefiniteLift
 
 open NumberField Matrix Finset MvPolynomial Fintype New.Space
 
-variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+variable
+  {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
   {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
   {ea eb ec : InfinitePlace E → ℤ}
 
@@ -329,7 +330,8 @@ namespace New
 
 open MeasureTheory Space ThetaKernel FiniteDimensional
 
-variable {E n n' : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Fintype n']
+variable
+  {E n n' : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Fintype n']
   {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e ea eb : NumberField.InfinitePlace E → ℤ}
 /-- The theta integral over `[U(n)]` (for `quotMeasure`) against the coefficient of an algebraic
 form `φ` at a linear form is additive in the linear form. Here `θ` is the theta functional,

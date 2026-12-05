@@ -37,7 +37,8 @@ namespace New
 
 open Matrix Algebra Submodule Polynomial MonoidAlgebra Finset
 
-variable {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G] [CommRing L]
+variable
+  {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G] [CommRing L]
   [Algebra O L] [CommRing R] [Algebra R L]
   {S : Subalgebra R (Y → L)} [Fintype N] [DecidableEq N] [Ring Λ] [Algebra R Λ]
 
@@ -99,13 +100,13 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
       (ρ (.single g 1)).charpoly.coeff k x
     rw [h_eval, charpoly_map, Polynomial.coeff_map, Pi.evalRingHom_apply]
 
-
 namespace Selmer
 
 section TraceMul
 
-variable {A : Type*} [CommSemiring A] [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O)
-  (κ : O →+* A) (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+variable
+  {A : Type*} [CommSemiring A] [Algebra A (Y → L)]
+  (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A) (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
   (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
   (𝒥 : Submodule A (Y → L))
 include hρ

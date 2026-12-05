@@ -69,11 +69,12 @@ lemma exists_lift_of_dense_preimage {X Y Z : Scheme} [IsReduced X] (i : Y ⟶ Z)
 variable {Z : Type} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X))
 
 /-- The images of the complex points `ξ z : Spec ℂ ⟶ X` form a dense subset of `X`. -/
-abbrev IsDenseFamily : Prop :=
-  DenseRange fun z : Z ↦ ξ z (closedPoint ℂ)
+abbrev IsDenseFamily : Prop := DenseRange fun z : Z ↦ ξ z (closedPoint ℂ)
 
-/-- `X` is reduced and the complex points `ξ z` are dense in it, so that regular functions are
-determined by their values at these points. -/
+/--
+`X` is reduced and the complex points `ξ z` are dense in it, so that regular functions are
+determined by their values at these points.
+-/
 def IsSeparatingFamily : Prop := AlgebraicGeometry.IsReduced X ∧ IsDenseFamily ξ
 
 /-- Reduced closure: complex points `ξ z : Spec ℂ ⟶ X` factor as `ξ z = i ∘ e z` through a closed

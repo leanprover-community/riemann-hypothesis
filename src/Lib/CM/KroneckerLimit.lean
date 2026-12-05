@@ -40,7 +40,8 @@ namespace New
 
 section LatticeScaling
 
-variable {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane} {e : ℤ × ℤ ≃ L.lattice}
+variable
+  {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane} {e : ℤ × ℤ ≃ L.lattice}
   (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
   (h_area : L.area = ‖a‖ ^ 2 * τ.im)
 

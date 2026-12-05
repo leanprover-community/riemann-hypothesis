@@ -176,8 +176,10 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
   exact ((Group.isUnit s).map (tateTwist ℓ E O e)).smul_eq_zero.mp <|
     (cocycle_conj_eq_smul h_coc (γ := s) (g := g) (by rw [h_one, one_smul])).symm.trans h_conj
 
-variable [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ}
-  {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
+variable
+  [Fintype J] [LinearOrder J]
+  {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ}
+  {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
 
 section EvenPartBound
 

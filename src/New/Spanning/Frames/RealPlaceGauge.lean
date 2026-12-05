@@ -93,8 +93,10 @@ open Matrix MeasureTheory Measure RealPlace Fintype Real FloorGroups Finset
 
 variable {𝔰 : Shape}
 
-/-- The Gaussian exp(−π Σ_{b<l}(Σ_i |g_{i,e*_b}|² + (Im g_{e_b,e*_b})²)) on G₁, the inner sum over
-the indices i of floor greater than b. -/
+/--
+The Gaussian exp(−π Σ_{b<l}(Σ_i |g_{i,e*_b}|² + (Im g_{e_b,e*_b})²)) on G₁, the inner sum over
+the indices i of floor greater than b.
+-/
 noncomputable abbrev dualColumnGaussian (l : ℕ) (g : 𝔰.G₁) : ENNReal :=
   ‖rexp (-π * ∑ b : Fin 𝔰.ϱ with b.val < l,
         let w : 𝔰.BesselIndex → ℂ := g.val.val *ᵥ Pi.single (eStar b) 1
@@ -288,10 +290,12 @@ open MeasureTheory Measure Matrix Real Metric Fintype ENNReal RealPlace Sum Norm
 
 variable (𝔰 : Shape) (ρ : ℝ)
 
-/-- The numerical hypotheses at a real place on the shape `𝔰`, a box radius `ρ`, an exponent `s` and
+/--
+The numerical hypotheses at a real place on the shape `𝔰`, a box radius `ρ`, an exponent `s` and
 a base `b`. Here ϱ is the number of hyperbolic planes, n = ϱ + 1, k = |κ| is the rank of the
 positive summand X₀ and r the rank of the whole space: ρ = b^(6n+2) ≥ 8r with b ≥ 2,
-k = s + 3n + 6 ≥ n⁷, s > 10⁹n³ and ϱ ≥ 10⁸. -/
+k = s + 3n + 6 ≥ n⁷, s > 10⁹n³ and ϱ ≥ 10⁸.
+-/
 structure RealPlaceSizes (s : ℕ) (b : ℝ) where
   /-- The box radius is ρ = b^(6n+2). -/
   rho_eq : ρ = b ^ (6 * 𝔰.n + 2)
@@ -327,42 +331,53 @@ lemma map_embedH_mconv_dirac (u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
   rw [← map_dirac, ← map_mconv_monoidHom (toBesselH 𝔰 1) (by fun_prop), mconv_dirac,
     map_mul_right_eq_self]
 
-/-- The place datum at `ℂ`: the unit `levelUnit = 1`, the close pairs `(ω₁, ω₂)` with
+/--
+The place datum at `ℂ`: the unit `levelUnit = 1`, the close pairs `(ω₁, ω₂)` with
 `|ω₁|² + |ω₂|² < 1` for the Euclidean length, the box `‖x‖ ≤ ρ` in operator norm, all positions
 allowed, `measureH` the Haar measure of the compact group `U(κ)` carried into `𝔰.G₁`, and
-`topFloorMeasure` the law `cellLaw ϱ` of floor `ϱ` convolved with `measureH`. -/
+`topFloorMeasure` the law `cellLaw ϱ` of floor `ϱ` convolved with `measureH`.
+-/
 @[simps toHyperbolicBasis topFloorMeasure measureH levelUnit closePairs boxSet positions]
 def RealPlaceSizes.complexData : PlaceData {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : ℂ)) 0 where
   toHyperbolicBasis := complexBasis 𝔰
   topFloorMeasure := cellLaw 𝔰.ϱ ∗ₘ volume.map embedH
   measureH := volume.map embedH
   levelUnit := 1
-  closePairs := {u : (𝔰.BesselIndex → ℂ) × (𝔰.BesselIndex → ℂ) |
-    ‖toLp 2 u.1‖ ^ 2 + ‖toLp 2 u.2‖ ^ 2 < 1}
+  closePairs :=
+    {u : (𝔰.BesselIndex → ℂ) × (𝔰.BesselIndex → ℂ) |
+      ‖toLp 2 u.1‖ ^ 2 + ‖toLp 2 u.2‖ ^ 2 < 1}
   boxSet := {x : (𝔰.middleGram (1 : ℂ)).G | ‖x.val.val‖ ≤ ρ}
   positions := Set.univ
   topFloorMeasure_mem_and_map_eq := by
-    refine ⟨ae_mem_mconv ?_ ?_ measurableSet_floorGroup,
-      map_orbitPoint_cellLaw_top (by simp [hF.k_eq])⟩
+    refine
+      ⟨ae_mem_mconv ?_ ?_ measurableSet_floorGroup, map_orbitPoint_cellLaw_top (by simp [hF.k_eq])⟩
     · exact (ae_map_iff (by fun_prop) measurableSet_floorGroup).2
         (.of_forall fun _ ↦ inv_mem cellChart_mem_floorGroup)
     · exact (ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall embedH_mem_floorGroup)
   measureH_mem_and_invariant_and_le_one := by
-    refine ⟨(ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall toBesselH_mem),
-      fun s hs ↦ ?_, fun _ ↦ prob_le_one⟩
+    refine ⟨
+      (ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall toBesselH_mem),
+      fun s hs ↦ ?_,
+      fun _ ↦ prob_le_one
+    ⟩
     obtain ⟨u, rfl⟩ : ∃ u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), s = toBesselH 𝔰 1 u :=
       exists_eq_toBesselH hs isUnit_one
     exact map_embedH_mconv_dirac u
   star_levelUnit := by simp
   isOpen_closePairs_and_zero_mem_and_isCompact_closure := by
-    refine ⟨isOpen_lt (by fun_prop) continuous_const, by simp,
-      ((isBounded_closedBall (x := 0) (r := 1)).subset fun u hu ↦ ?_).isCompact_closure⟩
+    refine ⟨
+      isOpen_lt (by fun_prop) continuous_const,
+      by simp,
+      ((isBounded_closedBall (x := 0) (r := 1)).subset fun u hu ↦ ?_).isCompact_closure
+    ⟩
     simpa [Prod.norm_def, pi_norm_le_iff_of_nonneg, forall_and] using
       norm_apply_le_one_of_sq_add_sq_lt_one hu
   isCompact_boxSet_and_measurableSet_positions := ⟨isCompact_U_norm_le ρ, MeasurableSet.univ⟩
 
-/-- A chosen constant c in [0, ∞] with 𝖬 = c · dy, where 𝖬 is the product `groupMeasure` of the
-measures of all floors of the place datum at ℂ and dy is the Haar measure `volume` on G₁. -/
+/--
+A chosen constant c in [0, ∞] with 𝖬 = c · dy, where 𝖬 is the product `groupMeasure` of the
+measures of all floors of the place datum at ℂ and dy is the Haar measure `volume` on G₁.
+-/
 def RealPlaceSizes.haarRatio : ℝ≥0∞ :=
   (exists_eq_smul_haar volume hF.complexData.isMulRightInvariant_groupMeasure).choose
 
@@ -580,8 +595,8 @@ instance : hF.complexData.groupMeasure.IsHaarMeasure := by
   simp [hF.haarRatio_ne_zero_and_groupMeasure_eq_smul, IsHaarMeasure.smul]
 
 attribute [local simp ←] ofReal_pow ofReal_mul ofReal_coe_nnreal dotProduct_mulVec
-attribute [local simp] inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volume_pi_closedBall
-  pi_norm_le_iff_of_nonneg
+attribute [local simp]
+  inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volume_pi_closedBall pi_norm_le_iff_of_nonneg
 
 open Fock Set ComplexOrder ProbabilityTheory Complex EuclideanSpace Size
 
@@ -695,14 +710,18 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
-/-- For a unitary matrix `Q` on `ι` and `D : Finset ι`, map `u : ι → ℂ` to
+/--
+For a unitary matrix `Q` on `ι` and `D : Finset ι`, map `u : ι → ℂ` to
 `(‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖, (Q.valᴴ *ᵥ u)|_{∉ D})`, where `O = Q.val.submatrix id (↑)` is the
-matrix of the `D`-columns of `Q`. -/
-private noncomputable def unitaryCoordMap {ι : Type} [Fintype ι] [DecidableEq ι]
-    (Q : unitaryGroup ι ℂ) (D : Finset ι) (u : ι → ℂ) : ℝ × ({i : ι // i ∉ D} → ℂ) :=
-  (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
-      (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖,
-    fun i ↦ (Q.valᴴ *ᵥ u) i)
+matrix of the `D`-columns of `Q`.
+-/
+private noncomputable def unitaryCoordMap
+    {ι : Type} [Fintype ι] [DecidableEq ι] (Q : unitaryGroup ι ℂ) (D : Finset ι) (u : ι → ℂ)
+    : ℝ × ({i : ι // i ∉ D} → ℂ) := (
+  ‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+     (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖,
+  fun i ↦ (Q.valᴴ *ᵥ u) i
+)
 
 /-- If `Q` is a unitary matrix on `ι` with `card ι ≤ L`, `D : Finset ι`, `0 ≤ M`, and `u : ι → ℂ`
 has entries of modulus at most `M`, then `unitaryCoordMap Q D u` lies in
@@ -1078,87 +1097,98 @@ lemma RealPlaceSizes.smul_mem_closePairs (hρ : ρ ≤ L) {i : ℕ}
         rw [div_lt_one (by positivity)]
         linarith [le_self_pow₀ (a := L) (by linarith) four_ne_zero]
 
-/-- The gauge of scale `L ≥ ρ` for the place datum at `ℂ`: a number has size `j` if its modulus is
+/--
+The gauge of scale `L ≥ ρ` for the place datum at `ℂ`: a number has size `j` if its modulus is
 at most `L ^ j`, and the constant whose powers bound moduli and volumes is the field `loss`, equal
-to `L²`. -/
+to `L²`.
+-/
 def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
   obtain ⟨hk, hr, h4⟩ := hF.k_eq, hF.eight_mul_r_le_rho, hF.four_le.trans hρ
   have hscale : (𝔰.r : ℝ) + 1 ≤ L := by linarith
   have hgram (a b : 𝔰.BesselIndex) : ‖(𝔰.middleGram (1 : ℂ)).splitGram a b‖ ≤ L :=
     (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary a b).trans (by linarith)
-  exact
-    { toSize := Size.ofGramSize (TauCeti.GramSize.ofNorm L hscale hgram
-        (by simpa only [inv_eq_left_inv IsHermitianInvolution.mul_self] using hgram))
+  exact {
+    toSize :=
+      Size.ofGramSize
+        (TauCeti.GramSize.ofNorm L hscale hgram
+          (by simpa only [inv_eq_left_inv IsHermitianInvolution.mul_self] using hgram))
         (fun j ↦ {x : ℂ | ‖x‖ ≤ L ^ j})
         (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofNorm_ofSize)
-      loss := .ofReal L ^ 2
-      isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
-      two_le_loss := by
-        simp (disch := positivity)
-        bound [sq_nonneg (L - 1)]
-      loss_ne_top := by simp
-      pairs_le := by simp
-      one_le_kernelBound := by simpa [abs_of_pos pi_pos] using by linarith [two_le_pi]
-      levelUnit_mem_ofSize := by simpa using by linarith
-      hasMatrixSize_basisMatrix := by
-        simp [HasMatrixSize, apply_ite, complexBasis, Pi.single_apply, Matrix.one_apply]
-        grind [norm_add_le, norm_one, norm_I]
-      traceOne_div_mem_ofSize := by
-        simp
-        linarith
-      hasMatrixSize_boxSet := by
-        simp +contextual [HasMatrixSize, (norm_apply_le_l2_opNorm ..).trans, hρ.trans']
-      mem_vecsOfSize_of_mem_closePairs ω₁ ω₂ h_close := by
-        have h_entry (k : 𝔰.BesselIndex) : ‖ω₁ k‖ ≤ 1 ∧ ‖ω₂ k‖ ≤ 1 :=
-          norm_apply_le_one_of_sq_add_sq_lt_one h_close k
-        refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩
-        · simpa using (h_entry k).1.trans (by linarith)
-        · simpa using (norm_sub_le_of_le (h_entry k).1 (h_entry k).2).trans (by linarith)
-      exists_unit_smul_mem_closePairs i _ :=
-        ⟨(Units.mk0 ((L : ℂ) ^ (i + 2)) (by simpa using by linarith))⁻¹,
-          by simp [abs_of_nonneg, h4.trans'],
-          fun _ h₁ _ h₂ ↦ hF.smul_mem_closePairs hρ h₁ h₂⟩
-      modulus_le := by
-        simp (disch := positivity) [← ofReal_norm, pow_right_comm]
-        bound
-      volume_ofSize_le := by
-        simp (disch := positivity) [← mem_closedBall_zero_iff, -mem_closedBall]
-        grw [pi_le_four, h4]
-        ring_nf
-        bound
-      two_mul_blockRank_le := by simp [hk, PlaceData.blockRank]
-      exists_blockKernel := by
-        -- the spheres of ℂ² have mass at most `4 π² L ^ (2 j)` in size `j`
-        obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
-          exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
-        refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
-        have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
-        have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
-          calc sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
-                simp only [sphereDensity]
-                norm_num
-                ring
-            _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
-                gcongr
-                exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
-            _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
-        rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
-        exact ENNReal.ofReal_le_ofReal h_sphere
-      exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y }
+    loss := .ofReal L ^ 2
+    isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
+    two_le_loss := by
+      simp (disch := positivity)
+      bound [sq_nonneg (L - 1)]
+    loss_ne_top := by simp
+    pairs_le := by simp
+    one_le_kernelBound := by simpa [abs_of_pos pi_pos] using by linarith [two_le_pi]
+    levelUnit_mem_ofSize := by simpa using by linarith
+    hasMatrixSize_basisMatrix := by
+      simp [HasMatrixSize, apply_ite, complexBasis, Pi.single_apply, Matrix.one_apply]
+      grind [norm_add_le, norm_one, norm_I]
+    traceOne_div_mem_ofSize := by
+      simp
+      linarith
+    hasMatrixSize_boxSet := by
+      simp +contextual [HasMatrixSize, (norm_apply_le_l2_opNorm ..).trans, hρ.trans']
+    mem_vecsOfSize_of_mem_closePairs ω₁ ω₂ h_close := by
+      have h_entry (k : 𝔰.BesselIndex) : ‖ω₁ k‖ ≤ 1 ∧ ‖ω₂ k‖ ≤ 1 :=
+        norm_apply_le_one_of_sq_add_sq_lt_one h_close k
+      refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩
+      · simpa using (h_entry k).1.trans (by linarith)
+      · simpa using (norm_sub_le_of_le (h_entry k).1 (h_entry k).2).trans (by linarith)
+    exists_unit_smul_mem_closePairs i _ := ⟨
+      (Units.mk0 ((L : ℂ) ^ (i + 2)) (by simpa using by linarith))⁻¹,
+      by simp [abs_of_nonneg, h4.trans'],
+      fun _ h₁ _ h₂ ↦ hF.smul_mem_closePairs hρ h₁ h₂
+    ⟩
+    modulus_le := by
+      simp (disch := positivity) [← ofReal_norm, pow_right_comm]
+      bound
+    volume_ofSize_le := by
+      simp (disch := positivity) [← mem_closedBall_zero_iff, -mem_closedBall]
+      grw [pi_le_four, h4]
+      ring_nf
+      bound
+    two_mul_blockRank_le := by simp [hk, PlaceData.blockRank]
+    exists_blockKernel := by
+      -- the spheres of ℂ² have mass at most `4 π² L ^ (2 j)` in size `j`
+      obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
+        exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
+      refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
+      have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
+      have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
+        calc
+          sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
+            simp only [sphereDensity]
+            norm_num
+            ring
+          _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
+            gcongr
+            exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
+          _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
+      rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
+      exact ENNReal.ofReal_le_ofReal h_sphere
+    exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y
+  }
 
 /-! ### Lengths and the depth at the complex place -/
 
 /-- The length of the vector y at the point g: the Euclidean length of g⁻¹ y. -/
 def lengthAt (g : 𝔰.G₁) (y : 𝔰.BesselIndex → ℂ) : ℝ := ‖toLp 2 (g⁻¹.val.val *ᵥ y)‖
 
-/-- The length at the point g of the class of y modulo the e_b, b < l: the infimum of the lengths
-at g of its lifts. -/
+/--
+The length at the point g of the class of y modulo the e_b, b < l: the infimum of the lengths
+at g of its lifts.
+-/
 def inducedLength (g : 𝔰.G₁) (l : ℕ) (y : 𝔰.BesselIndex → ℂ) : ℝ :=
   ⨅ y' : {y' : 𝔰.BesselIndex → ℂ // CongrBelow l y y'}, lengthAt g y'
 
-/-- The depth of e_a at the points g and g': the infimum of |ζ|_g² + |ζ|_g'², for the lengths
+/--
+The depth of e_a at the points g and g': the infimum of |ζ|_g² + |ζ|_g'², for the lengths
 `inducedLength` modulo the e_b, b < a, over the ζ orthogonal to these e_b with ⟨e_a, ζ⟩ = 1. The
-product ⟨e_a, ζ⟩ is the coordinate of ζ at e*_a. -/
+product ⟨e_a, ζ⟩ is the coordinate of ζ at e*_a.
+-/
 def realDepth (a : Fin 𝔰.ϱ) (g g' : 𝔰.G₁) : ℝ :=
   ⨅ ζ : {ζ : 𝔰.BesselIndex → ℂ // IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1},
     inducedLength g a ζ ^ 2 + inducedLength g' a ζ ^ 2

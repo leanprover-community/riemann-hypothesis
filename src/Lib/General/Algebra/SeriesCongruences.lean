@@ -53,10 +53,11 @@ variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 variable (R p I) in
 open Classical in
-/-- The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
-elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`. -/
-noncomputable def primePowerSeries : R⟦X⟧ :=
-  mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
+/--
+The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
+elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`.
+-/
+noncomputable def primePowerSeries : R⟦X⟧ := mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
 lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
     (primePowerSeries R p I).map f = primePowerSeries S p I := by

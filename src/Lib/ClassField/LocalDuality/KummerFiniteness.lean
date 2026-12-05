@@ -103,8 +103,10 @@ lemma New.exists_local_root_near_one (Γ : Type*) {L Ω : Type} [Group Γ] [Topo
   obtain ⟨x, rfl⟩ : ∃ a : L, algebraMap L Ω a = z := hLocal.isInvariant.isInvariant z h_fixed
   exact ⟨x, (algebraMap L Ω).injective (by simp [hz_pow]), hz⟩
 
-variable {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+variable
+  {Γ L Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω}
 
 /-- In a local field `L` with absolute Galois group `Γ` (`New.IsLocalGalois Γ L A`), the quotient of
 the integers `O = New.valRingBelow L A` by a nonzero principal ideal is finite. -/
@@ -158,13 +160,17 @@ private lemma New.div_mul_mem_valRingBelow_iff [CharZero Ω] (l : ℕ) [NeZero l
         (A.valuation.comap (algebraMap L Ω)) (l * π) := by
   simp [div_le_one₀, pos_iff, NeZero.ne]
 
-/-- The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
-is the valuation order map on `Y ≃+ Additive Lˣ`). -/
-private noncomputable def New.localUnitSubgroup (hLocal : IsLocalGalois Γ L A) (π : Lˣ) (l : ℕ)
-    [NeZero l]
-    {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
-    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
-    Submodule ℤ f.ker := by
+/--
+The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
+is the valuation order map on `Y ≃+ Additive Lˣ`).
+-/
+private noncomputable def New.localUnitSubgroup
+    (hLocal : IsLocalGalois Γ L A) (π : Lˣ)
+    (l : ℕ) [NeZero l]
+    {Y : Type} [AddCommGroup Y]
+    (y : Y ≃+ Additive Lˣ)
+    {f : Y →ₗ[ℤ] ℤ} (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1)
+    : Submodule ℤ f.ker := by
   have h_fields := hLocal
   obtain ⟨⟩ := h_fields
   have : CharZero L := (algebraMap L Ω).charZero
@@ -172,7 +178,8 @@ private noncomputable def New.localUnitSubgroup (hLocal : IsLocalGalois Γ L A) 
   have div_mem {x : L} : x / (l * π) ∈ valRingBelow L A ↔ w x ≤ w (l * π) :=
     div_mul_mem_valRingBelow_iff (A := A) l π
   exact (AddSubgroup.ofSub {a : f.ker | ((y a).toMul.val - 1) / (l * π) ∈ valRingBelow L A}
-    ⟨0, by simp⟩ fun a ha b hb ↦ by
+    ⟨0, by simp⟩
+    fun a ha b hb ↦ by
       -- As `|b| = 1`, `a / b - 1` has the absolute value of `(a - 1) - (b - 1)`.
       have hb1 : w (y b).toMul = 1 := h_val b
       simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
@@ -180,8 +187,13 @@ private noncomputable def New.localUnitSubgroup (hLocal : IsLocalGalois Γ L A) 
 
 section LocalUnitSubgroup
 
-variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
-  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+variable
+  (hLocal : New.IsLocalGalois Γ L A)
+  {π : Lˣ} (hπ : New.IsUniformizer A (π : L))
+  (l : ℕ) [NeZero l]
+  {Y : Type} [AddCommGroup Y]
+  (y : Y ≃+ Additive Lˣ)
+  {f : Y →ₗ[ℤ] ℤ}
 
 include hπ
 
@@ -335,8 +347,10 @@ open Nat Function HasEnoughRootsOfUnity NeZero LinearMap CommGroup Ideal
 
 namespace New.IsLocalGalois
 
-variable {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+variable
+  {Γ k Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω}
 
 /-- Kummer theory. Assume `New.IsLocalGalois Γ k A`: `Ω` is algebraically closed of characteristic
 0, `Γ` is the Galois group of `Ω` over `k` and stabilises the valuation subring `A`, and

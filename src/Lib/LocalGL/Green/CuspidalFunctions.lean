@@ -73,8 +73,12 @@ namespace New.Hall
 
 open Module Finset StableSubspace Submodule LinearMap ComplexConjugate End Polynomial
 
-variable {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
-  {g : End k V} {o : SimClass k} (B : Hall k) [Field K] [Algebra k K] (η : K → ℂ)
+variable
+  {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
+  {g : End k V} {o : SimClass k}
+  (B : Hall k)
+  [Field K] [Algebra k K]
+  (η : K → ℂ)
 
 /-! ### The inverse of the constant function -/
 
@@ -219,8 +223,11 @@ section CuspidalSupport
 
 open Polynomial Hall LinearMap Module Multiset Submodule StableSubspace
 
-variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
-  (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
+variable
+  {k K V : Type*} [Field k] [Field K] [Algebra k K]
+  (η η' : K → ℂ)
+  [AddCommGroup V] [Module k V] [Module.Finite k V]
+  {g : End k V}
 
 /-- If `P(g)` is nilpotent, with `P` monic irreducible, the characteristic polynomial of `g` is a
 power of `P`. -/
@@ -279,10 +286,10 @@ open Module Matrix Finset Hall Polynomial Fintype Algebra minpoly Lagrange Submo
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F]
-  [Algebra k F]
-  (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
-  [Module.Finite k V]
+variable
+  {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Algebra k F]
+  (z : PowerBasis k F)
+  [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V] [Module.Finite k V]
 
 section
 variable [Finite F]
@@ -353,8 +360,8 @@ Let η be a function K → ℂ.
 
 section CuspidalInnerProduct
 
-open Polynomial Finset Hall Module LinearMap minpoly IntermediateField
-  GeneralLinearGroup IsGalois LinearEquiv FiniteField ComplexConjugate Fintype IsTorsionBySet
+open Polynomial Finset Hall Module LinearMap minpoly IntermediateField GeneralLinearGroup IsGalois
+  LinearEquiv FiniteField ComplexConjugate Fintype IsTorsionBySet
 
 attribute [local instance low] Fintype.ofFinite
 

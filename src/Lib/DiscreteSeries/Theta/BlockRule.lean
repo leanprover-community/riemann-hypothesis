@@ -41,34 +41,52 @@ noncomputable section
 namespace New
 
 open Fintype Finset
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock
-  centeredBlock_def shiftedEntry shiftedEntry_def)
+open TauCeti.DiscreteSeries
+  (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock centeredBlock_def shiftedEntry
+    shiftedEntry_def)
 
-/-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
+/--
+The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
-by −wt χ_T with those of λ' shifted by −wt χ_S. -/
-structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-    (γ γ' : ℤ) (l : HCParam s) (l' : HCParam t) : Prop where
-  /-- λ has distinct entries in (n−1)/2 + ℤ, and those of opposite signs differ by at least
-  500(n+n')³. -/
+by −wt χ_T with those of λ' shifted by −wt χ_S.
+-/
+structure IsBlockRule
+    {n n' : Type} [Fintype n] [Fintype n']
+    {s : n → ℤˣ} {t : n' → ℤˣ}
+    (γ γ' : ℤ) (l : HCParam s) (l' : HCParam t)
+    : Prop where
+  /--
+  λ has distinct entries in (n−1)/2 + ℤ, and those of opposite signs differ by at least
+  500(n+n')³.
+  -/
   hasGap_left : l.HasGap (500 * (card n + card n') ^ 3)
-  /-- λ' has distinct entries in (n'−1)/2 + ℤ, and those of opposite signs differ by at least
-  500(n+n')³. -/
+  /--
+  λ' has distinct entries in (n'−1)/2 + ℤ, and those of opposite signs differ by at least
+  500(n+n')³.
+  -/
   hasGap_right : l'.HasGap (500 * (card n + card n') ^ 3)
   /-- If n ≤ n', the shifted entries for T are those for S together with the block [n'−n]. -/
-  entries_of_le : card n ≤ card n' →
-    univ.image (shiftedEntry γ (card n) l') =
-      univ.image (shiftedEntry γ' (card n') l) ∪ doubledBlock (card n' - card n)
+  entries_of_le
+    : card n ≤ card n'
+      → univ.image (shiftedEntry γ (card n) l')
+        = univ.image (shiftedEntry γ' (card n') l) ∪ doubledBlock (card n' - card n)
   /-- If n' ≤ n, the shifted entries for S are those for T together with the block [n−n']. -/
-  entries_of_ge : card n' ≤ card n →
-    univ.image (shiftedEntry γ' (card n') l) =
-      univ.image (shiftedEntry γ (card n) l') ∪ doubledBlock (card n - card n')
+  entries_of_ge
+    : card n' ≤ card n
+      → univ.image (shiftedEntry γ' (card n') l)
+        = univ.image (shiftedEntry γ (card n) l') ∪ doubledBlock (card n - card n')
   /-- A positive shifted entry that occurs on both spaces has the same sign on S and T. -/
-  sign_of_pos : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
-    0 < shiftedEntry γ' (card n') l c → s c = t r
+  sign_of_pos
+    : ∀ (c : n) (r : n'),
+      shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r
+        → 0 < shiftedEntry γ' (card n') l c
+        → s c = t r
   /-- A negative shifted entry that occurs on both spaces has opposite signs on S and T. -/
-  sign_of_neg : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
-    shiftedEntry γ' (card n') l c < 0 → s c = -t r
+  sign_of_neg
+    : ∀ (c : n) (r : n'),
+      shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r
+        → shiftedEntry γ' (card n') l c < 0
+        → s c = - t r
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
@@ -89,8 +107,8 @@ lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
 section BlockRule
-variable {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-  {γ γ' : ℤ} {l : HCParam s} {l' : HCParam t}
+variable
+  {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ} {γ γ' : ℤ} {l : HCParam s} {l' : HCParam t}
 
 /-- The centred column parameter of −λ for the oscillator pair is minus the shifted entry. -/
 lemma centeredParam_swap_std (c : n) :
@@ -150,9 +168,11 @@ private lemma isBlockRule_iff_tauCeti :
     fun h ↦ ⟨hasGap_iff_tauCeti.2 h.left, hasGap_iff_tauCeti.2 h.right, h.entries_of_le,
       h.entries_of_ge, h.sign_of_pos, h.sign_of_neg⟩⟩
 
-/-- The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
+/--
+The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
 l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2, if `IsBlockRule γ γ' l l'` holds then so does
-`IsBlockRule γ' γ l' l`, with the roles of the two spaces exchanged. -/
+`IsBlockRule γ' γ l' l`, with the roles of the two spaces exchanged.
+-/
 theorem IsBlockRule.symm (h : IsBlockRule γ γ' l l') : IsBlockRule γ' γ l' l where
   hasGap_left := by simpa [add_comm] using h.hasGap_right
   hasGap_right := by simpa [add_comm] using h.hasGap_left
@@ -171,90 +191,105 @@ lemma IsMatch.exists_row_of_le (h : IsMatch (.std t s γ (-γ')) l' (-l)) (hle :
   have hdiff : (card n : ℤ) - card n' ≤ 0 := by omega
   exact (hcols c).resolve_right (hdiff.trans (abs_nonneg _)).not_gt
 
-/-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
-oscillator pair with rows for T and columns for S. -/
-theorem isBlockRule_iff_isMatch :
-    IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
+/--
+Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
+oscillator pair with rows for T and columns for S.
+-/
+theorem isBlockRule_iff_isMatch : IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
-  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
-    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
+  exact ⟨
+    fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
+    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩
+  ⟩
 
 namespace IsBlockRule
 
 variable (h : IsBlockRule γ γ' l l')
 include h
 
-/-- The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
+/--
+The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
 doubled parameters l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the
 entries of λ shifted by −wt χ_T with those of λ' shifted by −wt χ_S. If it holds, then −λ, −λ'
 satisfy it on (S⁻, T) for n − γ, n' − γ', that is, for the inverse characters: shifted entries and
 the signs of S are negated. Here S⁻ is S with all signs negated, and `toHCParam s l` is l read as a
-parameter for the signs s. -/
-theorem neg :
-    IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) :=
+parameter for the signs s.
+-/
+theorem neg : IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) :=
   isBlockRule_iff_tauCeti.2 (isBlockRule_iff_tauCeti.1 h).neg
 
-/-- If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
-rule: the shifted entries do not change. -/
-theorem shift (u u' : ℤ) :
-    IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
+/--
+If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
+rule: the shifted entries do not change.
+-/
+theorem shift (u u' : ℤ)
+    : IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
       (toHCParam t fun r : n' ↦ l' r + 2 * u) :=
   isBlockRule_iff_tauCeti.2 ((isBlockRule_iff_tauCeti.1 h).shift u u')
 
 end IsBlockRule
 
-/-- The block rule for n ≤ n', recentred at an integer e, with offsets p = n − 2γ + 2e and
+/--
+The block rule for n ≤ n', recentred at an integer e, with offsets p = n − 2γ + 2e and
 p' = n' − 2γ' + 2e: both parameters have gap 500(n+n')³, the entries l' + p are the l + p'
 together with the doubled entries of the block e + [n'−n], and where an l c + p' equals an
-l' r + p, the signs of c and r differ exactly if this number is below 2e. -/
-theorem isBlockRule_iff_of_offsets {e p p' : ℤ} (hle : card n ≤ card n')
-    (hp : (card n : ℤ) - 2 * γ = p - 2 * e) (hp' : (card n' : ℤ) - 2 * γ' = p' - 2 * e) :
-    IsBlockRule γ γ' l l' ↔
-      l.HasGap (500 * (card n + card n') ^ 3) ∧
-      l'.HasGap (500 * (card n + card n') ^ 3) ∧
-      univ.image (fun r : n' ↦ l' r + p) =
-        univ.image (fun c : n ↦ l c + p') ∪
-          centeredBlock e (card n' - card n) ∧
-      ∀ (c : n) (r : n'), l c + p' = l' r + p → (s c ≠ t r ↔ l c + p' < 2 * e) := by
+l' r + p, the signs of c and r differ exactly if this number is below 2e.
+-/
+theorem isBlockRule_iff_of_offsets
+    {e p p' : ℤ}
+    (hle : card n ≤ card n') (hp : (card n : ℤ) - 2 * γ = p - 2 * e)
+    (hp' : (card n' : ℤ) - 2 * γ' = p' - 2 * e)
+    : IsBlockRule γ γ' l l'
+      ↔ l.HasGap (500 * (card n + card n') ^ 3) ∧ l'.HasGap (500 * (card n + card n') ^ 3)
+        ∧ univ.image (fun r : n' ↦ l' r + p)
+          = univ.image (fun c : n ↦ l c + p') ∪ centeredBlock e (card n' - card n)
+        ∧ ∀ (c : n) (r : n'), l c + p' = l' r + p → (s c ≠ t r ↔ l c + p' < 2 * e) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets hle hp hp']
-  exact ⟨fun ⟨⟨hg, hg'⟩, he, hs⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', he, hs⟩,
-    fun ⟨hg, hg', he, hs⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, he, hs⟩⟩
+  exact ⟨
+    fun ⟨⟨hg, hg'⟩, he, hs⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', he, hs⟩,
+    fun ⟨hg, hg', he, hs⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, he, hs⟩
+  ⟩
 
-/-- The block rule (`IsBlockRule`) for n ≤ n' when γ = e + ⌊n/2⌋ and γ' = e + ⌊n'/2⌋, as for
+/--
+The block rule (`IsBlockRule`) for n ≤ n' when γ = e + ⌊n/2⌋ and γ' = e + ⌊n'/2⌋, as for
 characters whose weights for spaces of ranks n, n' are e less the fractional parts of n/2, n'/2. It
 holds iff four conditions hold. The doubled parameters l = 2λ, l' = 2λ' have gap 500(n+n')³
 (distinct entries ≡ card − 1 mod 2, |λ i − λ j| ≥ gap when signs differ). The entries l' + (n mod 2)
 are the l + (n' mod 2) together with `centeredBlock e (n'−n)`, the doubled entries of the block of
 length n'−n centred at e. A column c and a row r with a common entry have s c ≠ t r exactly if it is
-below 2e. -/
-theorem isBlockRule_iff_of_character {e : ℤ} (hle : card n ≤ card n')
-    (hγ : γ = e + (card n : ℤ) / 2) (hγ' : γ' = e + (card n' : ℤ) / 2) :
-    IsBlockRule γ γ' l l' ↔
-      l.HasGap (500 * (card n + card n') ^ 3) ∧
-      l'.HasGap (500 * (card n + card n') ^ 3) ∧
-      univ.image (fun r : n' ↦ l' r + (card n : ℤ) % 2) =
-        univ.image (fun c : n ↦ l c + (card n' : ℤ) % 2) ∪
-          centeredBlock e (card n' - card n) ∧
-      ∀ (c : n) (r : n'), l c + (card n' : ℤ) % 2 = l' r + (card n : ℤ) % 2 →
-        (s c ≠ t r ↔ l c + (card n' : ℤ) % 2 < 2 * e) :=
+below 2e.
+-/
+theorem isBlockRule_iff_of_character
+    {e : ℤ}
+    (hle : card n ≤ card n') (hγ : γ = e + (card n : ℤ) / 2) (hγ' : γ' = e + (card n' : ℤ) / 2)
+    : IsBlockRule γ γ' l l'
+      ↔ l.HasGap (500 * (card n + card n') ^ 3) ∧ l'.HasGap (500 * (card n + card n') ^ 3)
+        ∧ univ.image (fun r : n' ↦ l' r + (card n : ℤ) % 2)
+          = univ.image (fun c : n ↦ l c + (card n' : ℤ) % 2) ∪ centeredBlock e (card n' - card n)
+        ∧ ∀ (c : n) (r : n'),
+          l c + (card n' : ℤ) % 2 = l' r + (card n : ℤ) % 2
+            → (s c ≠ t r ↔ l c + (card n' : ℤ) % 2 < 2 * e) :=
   isBlockRule_iff_of_offsets hle (by omega) (by omega)
 
-/-- The block rule for n ≤ n' when γ = e + ⌈n/2⌉ and γ' = e + ⌈n'/2⌉, as for characters whose
+/--
+The block rule for n ≤ n' when γ = e + ⌈n/2⌉ and γ' = e + ⌈n'/2⌉, as for characters whose
 weights for spaces of ranks n, n' are e plus the fractional parts of n/2, n'/2. It holds iff three
 conditions hold. First, both parameters have gap 500(n+n')³. Second, the entries of l' − (n mod 2)
 are those of l − (n' mod 2) together with those of `centeredBlock e (n'−n)` = {2e + d−1, 2e + d−3,
 …, 2e + 1−d} for d = n'−n (the block e + [d], doubled). Third, whenever l_c − (n' mod 2) = l'_r − (n
-mod 2), s_c ≠ t_r exactly if this common entry is below 2e. -/
-theorem isBlockRule_iff_of_character_conj {e : ℤ} (hle : card n ≤ card n')
-    (hγ : γ = e + ((card n : ℤ) + 1) / 2) (hγ' : γ' = e + ((card n' : ℤ) + 1) / 2) :
-    IsBlockRule γ γ' l l' ↔
-      l.HasGap (500 * (card n + card n') ^ 3) ∧
-      l'.HasGap (500 * (card n + card n') ^ 3) ∧
-      univ.image (fun r : n' ↦ l' r - (card n : ℤ) % 2) =
-        univ.image (fun c : n ↦ l c - (card n' : ℤ) % 2) ∪
-          centeredBlock e (card n' - card n) ∧
-      ∀ (c : n) (r : n'), l c - (card n' : ℤ) % 2 = l' r - (card n : ℤ) % 2 →
-        (s c ≠ t r ↔ l c - (card n' : ℤ) % 2 < 2 * e) := by
+mod 2), s_c ≠ t_r exactly if this common entry is below 2e.
+-/
+theorem isBlockRule_iff_of_character_conj
+    {e : ℤ}
+    (hle : card n ≤ card n') (hγ : γ = e + ((card n : ℤ) + 1) / 2)
+    (hγ' : γ' = e + ((card n' : ℤ) + 1) / 2)
+    : IsBlockRule γ γ' l l'
+      ↔ l.HasGap (500 * (card n + card n') ^ 3) ∧ l'.HasGap (500 * (card n + card n') ^ 3)
+        ∧ univ.image (fun r : n' ↦ l' r - (card n : ℤ) % 2)
+          = univ.image (fun c : n ↦ l c - (card n' : ℤ) % 2) ∪ centeredBlock e (card n' - card n)
+        ∧ ∀ (c : n) (r : n'),
+          l c - (card n' : ℤ) % 2 = l' r - (card n : ℤ) % 2
+            → (s c ≠ t r ↔ l c - (card n' : ℤ) % 2 < 2 * e) := by
   have hp : (card n : ℤ) - 2 * γ = -((card n : ℤ) % 2) - 2 * e := by omega
   have hp' : (card n' : ℤ) - 2 * γ' = -((card n' : ℤ) % 2) - 2 * e := by omega
   simpa only [sub_eq_add_neg] using isBlockRule_iff_of_offsets (l := l) (l' := l') hle hp hp'
