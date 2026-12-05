@@ -190,8 +190,8 @@ lemma exists_detecting_points_cocycles :
   -- `G_K` is the kernel of `cyclotomicCharMod` on `G_E`, so a section of it gives coset
   -- representatives
   let f : Gal(Ω/E) →* (ZMod M)ˣ := cyclotomicCharMod Ω M
-  refine ⟨.image (Sum.elim (invFun f) (r ∘ b)) .univ,
-    fun y hNy hly ↦ Finset.card_image_le.trans ?_, ?_⟩
+  let s := Finset.image (Sum.elim (invFun f) (r ∘ b)) .univ
+  refine ⟨s, fun y hNy hly ↦ Finset.card_image_le.trans ?_, ?_⟩
   · -- There are at most `φ(M)` cosets, and few points of `exists_detecting_points_hom`.
     have h_card : Fintype.card ι ≤ M ^ 3 + 5 * M ^ 2 + M := by
       apply (Nat.pow_le_pow_iff_right one_lt_two).mp
@@ -204,50 +204,48 @@ lemma exists_detecting_points_cocycles :
     calc (Finset.univ : Finset ((ZMod M)ˣ ⊕ ι)).card = φ M + Fintype.card ι := by simp
       _ ≤ y ^ 20 := totient_add_le_pow_twenty hNy hly hM_gt h_card
   intro O _ _ n e z hz h_zero
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, l ^ k • z = 0 :=
-    ⟨n, funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)⟩
-  induction k generalizing z with
-  | zero => simpa using hk
-  | succ k ih =>
-    -- `M • z` is killed by `l ^ k` and vanishes at the points, so it is `0`
-    have h_eq : l ^ k * M = N * l * l ^ (k + 1) := by ring
-    have h_kill : l ^ k • M • z = 0 := by rw [smul_smul, h_eq, mul_smul, hk, smul_zero]
-    have hMz : M • z = 0 := ih _ (nsmul_mem hz M) (fun g hg ↦ by simp [h_zero g hg]) h_kill
-    obtain ⟨h_coc, h_unr, -, h_lc⟩ := mem_selmerModule_iff.mp hz
-    -- on `G_K` the twist acts trivially on elements killed by `M`
-    have h_add (x : cycloGalGroup M) (g : Gal(Ω/E)) : z (r x * g) = z (r x) + z g := by
-      rw [h_coc]
-      have h_fix := (OddPart.cyclotomicPowDirichlet_smul_eq_self (O := O) (e := e) (ψ := 1)
-        (cyclotomicCharMod_eq_one_of_dvd (one_mul M).dvd x⁻¹.prop) (congrFun hMz g)).left
-      have h_char : cyclotomicChar Ω l (r x) = cyclotomicChar Ω l (x : Gal(Ω/ℚ)) := rfl
-      rw [show tateTwist l E O e (r x) • z g = z g by
-        simpa [cyclotomicPowDirichlet, tateTwist, cyclotomicInv, h_char,
-          map_inv (cyclotomicChar Ω l), -map_inv] using h_fix]
-    -- an inertia group of `K` away from `l` lies in an inertia group of `E` away from `l`
-    have h_unr' (v : FinPlace K) (hv : v ∉ placesDividing K l) (g : cycloGalGroup M)
-        (hg : g ∈ inertiaGroup (cycloGalGroup M) (placeOver v)) : z (r g) = 0 := by
-      have hv_over := v.isPlaceOver_placeOver
-      obtain ⟨w, hw, -⟩ := (hv_over.isPlaceOver_below (K := ℚ)).exists_above (L := E)
-      have hw_notMem : w ∉ placesDividing E l := fun h_mem ↦
-        hv (hv_over.valuation_natCast_lt_one_iff.mp (hw.valuation_natCast_lt_one_iff.mpr h_mem))
-      exact h_unr _ ⟨w, hw_notMem, _, hw, hg⟩
-    -- so `z` vanishes on `G_K`, by `exists_detecting_points_hom`
-    have h_hom : IsUnramifiedTorsionHom (placesDividing K l) M (z ∘ r) :=
-      { isLocallyConstant := h_lc.comp_continuous (continuous_of_equivariant_emb 1 fun _ _ ↦ rfl)
-        map_mul := fun x g ↦ h_add x (r g)
-        nsmul_eq_zero := fun g ↦ congrFun hMz (r g)
-        unramified := h_unr' }
-    have h_res : z ∘ r = 0 := (h_detect h_hom).right fun i ↦ h_zero _ (by simp)
-    -- write `g = x * c` with `c` the representative of its coset and `x ∈ G_K`
-    ext1 g
-    let c : Gal(Ω/E) := invFun f (f g)
-    have h_fc : f g = f c := by simp [c, invFun_eq]
-    let x : cycloGalGroup M := ⟨(g / c).restrictScalars ℚ, f.div_mem_ker_iff.mpr h_fc⟩
-    have hz_x : z (r x) = 0 := congrFun h_res x
-    have hz_c : z c = 0 := h_zero c (by simp [c])
-    calc z g = z (r x * c) := congrArg z (div_mul_cancel g c).symm
-      _ = z (r x) + z c := h_add x c
-      _ = 0 := by rw [hz_x, hz_c, add_zero]
+  -- It is enough to detect a cocycle killed by l: take the last nonzero multiple of z.
+  by_contra hne
+  obtain ⟨k, hk, hk_succ⟩ :=
+    exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • z = 0) (by simpa using hne)
+      ⟨n, funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)⟩
+  apply hk
+  have hz' := nsmul_mem hz (l ^ k)
+  have h_zero' (g) (hg : g ∈ s) : (l ^ k • z) g = 0 := by simp [h_zero g hg]
+  have h_tors : l • l ^ k • z = 0 := by rwa [← mul_nsmul]
+  generalize l ^ k • z = w at hz' h_zero' h_tors ⊢
+  have hMz : M • w = 0 := by rw [hM, pow_two, ← mul_assoc, mul_smul, h_tors, smul_zero]
+  obtain ⟨h_coc, h_unr, -, h_lc⟩ := mem_selmerModule_iff.mp hz'
+  -- on `G_K` the twist acts trivially on elements killed by `M`
+  have h_add (x : cycloGalGroup M) (g : Gal(Ω/E)) : w (r x * g) = w (r x) + w g := by
+    rw [h_coc]
+    have h_fix := (OddPart.cyclotomicPowDirichlet_smul_eq_self (O := O) (e := e) (ψ := 1)
+      (cyclotomicCharMod_eq_one_of_dvd (one_mul M).dvd x.prop) (congrFun hMz g)).right
+    have h_char : cyclotomicChar Ω l (r x) = cyclotomicChar Ω l (x : Gal(Ω/ℚ)) := rfl
+    simpa [cyclotomicPowDirichlet, tateTwist, cyclotomicInv, h_char] using congrArg (w (r x) + ·) h_fix
+  -- an inertia group of `K` away from `l` lies in an inertia group of `E` away from `l`
+  have h_unr' (v : FinPlace K) (hv : v ∉ placesDividing K l) (g : cycloGalGroup M)
+      (hg : g ∈ inertiaGroup (cycloGalGroup M) (placeOver v)) : w (r g) = 0 := by
+    have hv_over := v.isPlaceOver_placeOver
+    obtain ⟨w, hw, -⟩ := (hv_over.isPlaceOver_below (K := ℚ)).exists_above (L := E)
+    have hw_notMem : w ∉ placesDividing E l := fun h_mem ↦
+      hv (hv_over.valuation_natCast_lt_one_iff.mp (hw.valuation_natCast_lt_one_iff.mpr h_mem))
+    exact h_unr _ ⟨w, hw_notMem, _, hw, hg⟩
+  -- so `w` vanishes on `G_K`, by `exists_detecting_points_hom`
+  have h_hom : IsUnramifiedTorsionHom (placesDividing K l) M (w ∘ r) :=
+    { isLocallyConstant := h_lc.comp_continuous (continuous_of_equivariant_emb 1 fun _ _ ↦ rfl)
+      map_mul := fun x g ↦ h_add x (r g)
+      nsmul_eq_zero := fun g ↦ congrFun hMz (r g)
+      unramified := h_unr' }
+  have h_res : w ∘ r = 0 := (h_detect h_hom).right fun i ↦ h_zero' _ (by simp [s])
+  -- write `g = x * c` with `c` the representative of its coset and `x ∈ G_K`
+  ext1 g
+  let c : Gal(Ω/E) := invFun f (f g)
+  let x : cycloGalGroup M :=
+    ⟨(g / c).restrictScalars ℚ, f.div_mem_ker_iff.mpr (by simp [c, invFun_eq])⟩
+  rw [← div_mul_cancel g c]
+  exact (cocycleKer (tateTwist l E O e) h_coc).mul_mem
+    (congrFun h_res x) (h_zero' c (by simp [s, c]))
 
 open Matrix.Module in
 /-- Few points in the kernel of the cyclotomic character detect. Let `E ⊆ ℚ(μ_N)` be a number
