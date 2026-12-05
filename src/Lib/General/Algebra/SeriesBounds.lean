@@ -6,6 +6,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 import Mathlib.NumberTheory.Padics.MahlerBasis
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 public import Lib.CM.FormalGroup.IntegralParameter
 import TauCeti.RingTheory.MvPolynomial.Evaluation.SimultaneousMaximum
@@ -171,15 +172,14 @@ private lemma coeff_two_mul_aeval {A : Type*} [CommRing A] {x : A⟦X⟧} (h_dvd
     (h_two : coeff 2 x = 1) (R : Polynomial A) (i : ℕ) :
     coeff (2 * i) (R.aeval x) =
       ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j) + R.coeff i := by
-  obtain ⟨u, rfl⟩ := h_dvd
-  have hu : constantCoeff u = 1 := by simpa [coeff_X_pow_mul'] using h_two
-  have hs : HasSubst (X ^ 2 * u) := .of_constantCoeff_zero' (by simp)
-  have h_pow (j n : ℕ) :
-      coeff n ((X ^ 2 * u) ^ j) = if 2 * j ≤ n then coeff (n - 2 * j) (u ^ j) else 0 := by
-    rw [mul_pow, ← pow_mul, coeff_X_pow_mul']
-  have h_lead : coeff (2 * i) ((X ^ 2 * u) ^ i) = 1 := by simp [h_pow i, hu]
-  have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) ((X ^ 2 * u) ^ j) = 0 := by
-    rw [h_pow, ite_eq_right (by omega)]
+  have hs : HasSubst x := .of_constantCoeff_zero' (by
+    simpa [coeff_zero_eq_constantCoeff] using X_pow_dvd_iff.1 h_dvd 0 (by decide))
+  have h_lead : coeff (2 * i) (x ^ i) = 1 := by
+    rw [coeff_pow_mul_of_le_order (n := 2) (nat_le_order_iff.2 (X_pow_dvd_iff.1 h_dvd)),
+      h_two, one_pow]
+  have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) (x ^ j) = 0 :=
+    X_pow_dvd_iff.1 (by simpa only [pow_mul] using pow_dvd_pow_of_dvd h_dvd j)
+      (2 * i) (by omega : 2 * i < 2 * j)
   rw [← subst_coe hs, coeff_subst' hs,
     finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
     Finset.sum_range_succ, h_lead]

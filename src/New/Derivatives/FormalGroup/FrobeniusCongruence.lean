@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 public import Lib.CM.FormalGroup.PrimeNotation
 public import Lib.CM.Integrality.LogTheta
 import Lib.CM.FormalGroup.FormalParameter
@@ -377,10 +378,9 @@ omit [PrimeSevenModEight d] in
 order two, with `℘''(t) = 2`. -/
 lemma coeff_two_mul_taylorVia_translatedX_pow (m : ℕ) :
     coeff (2 * m) (taylorVia ιₚ C.translatedX ^ m) = (1 : ℂ_[p]) := by
-  obtain ⟨u, hu⟩ : X ^ 2 ∣ taylorVia ιₚ C.translatedX := C.X_sq_dvd_taylorVia_translatedX
-  have hu_one : constantCoeff u = 1 := by
-    simpa [hu, coeff_X_pow_mul'] using C.coeff_two_taylorVia_translatedX (p := p)
-  simp [hu, mul_pow, ← pow_mul, coeff_X_pow_mul', hu_one]
+  rw [coeff_pow_mul_of_le_order (n := 2)
+    (nat_le_order_iff.2 (X_pow_dvd_iff.1 C.X_sq_dvd_taylorVia_translatedX)),
+    C.coeff_two_taylorVia_translatedX, one_pow]
 
 /-- The induction step of `norm_coeff_pow_taylorVia_translatedX_lt_one`: for an inert prime
 `p = 2 m + 1` and `n + 2 ≤ m`, if the `[z ^ (p - 1)]` coefficients of `x ^ n` and `x ^ (n + 1)`
