@@ -234,18 +234,9 @@ lemma exists_gauss_sum_finProjAction (g s : Gf E ι) :
     -- The double integral is the integral of `selfDualAddChar E ∘ F` over `M`, so a volume times a
     -- sum.
     simp_rw [finProjAction, ← h_integrand]
-    have h_double :
-        ∫ x : ι → 𝔸f E, ∫ y : ι → 𝔸f E, (SetLike.coe M.toAddSubgroup).indicator
-          (selfDualAddChar E ∘ F) (x, y)
-            ∂latticeMeasure E ι ∂latticeMeasure E ι =
-          ν.real ((L.prod L).toAddSubgroup ∩ M.toAddSubgroup) •
-            ∑ q : M.toAddSubgroup ⧸ (L.prod L).toAddSubgroup.addSubgroupOf M.toAddSubgroup,
-              selfDualAddChar E (F q.out.val) := by
-      rw [← integral_prod _ (h_int.integrable_indicator hM.measurableSet),
-        integral_indicator hM.measurableSet, setIntegral_eq_finsum hM hL h_inv,
-        finsum_eq_sum_of_fintype]
-      rfl
-    rw [h_double, measureReal_prod_inter_cocycleSubmodule g s]
+    rw [← integral_prod _ (h_int.integrable_indicator hM.measurableSet),
+      integral_indicator hM.measurableSet, setIntegral_eq_finsum hM hL h_inv,
+      finsum_eq_sum_of_fintype, measureReal_prod_inter_cocycleSubmodule g s]
     -- The sum over `Q` is by definition the sum over the quotient of additive groups.
     exact finMultiplier_mul_smul_mul_eq g s _
   · -- `t • q.out` represents `t • q`, and `F` is sesquilinear.
