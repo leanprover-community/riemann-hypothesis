@@ -217,25 +217,17 @@ private lemma truncatedRows_eq_mul_one_add_row {A : Type} [CommRing A] {r : ℕ}
   ext i c
   grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
 
-/-- Let `A` be a commutative ring with involution and a chosen `τ` with `τ + τ̄ = 1`. Assume the
-form `(𝔰.middleGram N).splitGram` is hermitian and invertible. It consists of ϱ hyperbolic planes,
-the identity form on X₀ = A^κ and a line of norm −N. Then every upper unitriangular matrix `M` of
-size ϱ + 1 equals `frameMatrix u` for some `u`
-in `besselU`. Here `besselU` is the group of isometries of this form that are block upper
-unitriangular for the levels `New.BesselIndex.level`, so their middle diagonal block is the
-identity. `frameMatrix u` is the square submatrix of `u` on the rows and columns of the frame
-(e_0, …, e_{ϱ-1}, z). -/
-lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [TraceOne A]
-    {N : A} [IsHermitianUnit (𝔰.middleGram N).splitGram]
+/-- Going from `k + 1` down to `k` multiplies `truncatedRows M (k + 1)` on the right by a matrix
+that differs from `1` in row `k` only. -/
+private lemma exists_mem_besselU_frameMatrix_eq_truncatedRows
+    {A : Type} [CommRing A] [StarRing A] [TraceOne A] {N : A}
+    [IsHermitianUnit (𝔰.middleGram N).splitGram]
     {M : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A}
     (hM_unitri : ∀ a b : Fin (𝔰.ϱ + 1), b ≤ a →
-      M a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A) a b) :
-    ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = M := by
-  -- Going from `k + 1` down to `k` multiplies `truncatedRows M (k + 1)` on the right by a matrix
-  -- that differs from `1` in row `k` only.
-  have h_all (k : ℕ) (hk : k ≤ 𝔰.ϱ) :
-      ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncatedRows M k := by
-    induction hk using Nat.decreasingInduction with
+      M a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A) a b)
+    (k : ℕ) (hk : k ≤ 𝔰.ϱ) :
+    ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncatedRows M k := by
+  induction hk using Nat.decreasingInduction with
     | self =>
       -- The last row of `M` is that of `1`, so `truncatedRows M ϱ = 1`.
       have h_top : truncatedRows M 𝔰.ϱ = 1 := by
@@ -251,6 +243,22 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
           simp [hM_unitri _ c hc, Matrix.one_apply, Pi.single_apply, eq_comm]
       exact ⟨u * x, mul_mem hu hx, by
         rw [frameMatrix_mul hx, hu_frame, hx_frame, ← truncatedRows_eq_mul_one_add_row hM_unitri a]⟩
+
+/-- Let `A` be a commutative ring with involution and a chosen `τ` with `τ + τ̄ = 1`. Assume the
+form `(𝔰.middleGram N).splitGram` is hermitian and invertible. It consists of ϱ hyperbolic planes,
+the identity form on X₀ = A^κ and a line of norm −N. Then every upper unitriangular matrix `M` of
+size ϱ + 1 equals `frameMatrix u` for some `u`
+in `besselU`. Here `besselU` is the group of isometries of this form that are block upper
+unitriangular for the levels `New.BesselIndex.level`, so their middle diagonal block is the
+identity. `frameMatrix u` is the square submatrix of `u` on the rows and columns of the frame
+(e_0, …, e_{ϱ-1}, z). -/
+lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [TraceOne A]
+    {N : A} [IsHermitianUnit (𝔰.middleGram N).splitGram]
+    {M : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A}
+    (hM_unitri : ∀ a b : Fin (𝔰.ϱ + 1), b ≤ a →
+      M a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A) a b) :
+    ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = M := by
+  have h_all := exists_mem_besselU_frameMatrix_eq_truncatedRows (N := N) hM_unitri
   simpa [truncatedRows, ← Matrix.ext_iff] using h_all 0 (Nat.zero_le _)
 
 end New
