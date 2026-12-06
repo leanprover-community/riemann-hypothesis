@@ -183,6 +183,35 @@ lemma ratToInf_weylElem_mul {σ : S.G E} {p : ℕ → Eˣ} (v : InfinitePlace E)
       weylElem 𝔰.ϱ (fun i : ℕ ↦ unitOrOne (S.frameScaleSq v i * Φ v (p i))) * S.ratToInf σ v := by
   rw [map_mul, Pi.mul_apply, ratToInf_weylElem]
 
+/-- Let `g : B →ₙ+* A` satisfy `g (e b * a) = b * g a` and commute with `star`, and let `φ` apply
+`g` to the entries of a matrix. If `(1 + z)ᴴ (J.map e) (1 + z) = J.map e`, then
+`(1 + φ z)ᴴ J (1 + φ z) = J`. -/
+private lemma conjTranspose_one_add_mul_mul_eq_of_map {ι A B : Type} [Fintype ι]
+    [DecidableEq ι] [CommRing A] [StarRing A] [CommRing B] [StarRing B] (e : A →+* B)
+    (g : B →ₙ+* A) (h_mul : ∀ (a : B) (b : A), g (e b * a) = b * g a)
+    (h_star : ∀ x : B, g (star x) = star (g x)) (φ : Matrix ι ι B →ₙ+* Matrix ι ι A)
+    (hφ : ∀ (M : Matrix ι ι B) (i j : ι), φ M i j = g (M i j)) {J : Matrix ι ι A}
+    {z : Matrix ι ι B} (hz : (1 + z)ᴴ * J.map e * (1 + z) = J.map e) :
+    (1 + φ z)ᴴ * J * (1 + φ z) = J := by
+  have h_left (M : Matrix ι ι B) : φ (J.map e * M) = J * φ M := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, h_mul]
+  have h_right (M : Matrix ι ι B) : φ (M * J.map e) = φ M * J := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
+      mul_comm (g _), h_mul]
+  have h_conj (M : Matrix ι ι B) : φ Mᴴ = (φ M)ᴴ := by
+    ext i j : 1
+    simp only [hφ, conjTranspose_apply, h_star]
+  -- For `y = 1 + z` the condition reads `zᴴ J' z + zᴴ J' + J' z = 0`; apply `φ` to it.
+  have h_zero : zᴴ * (J.map e * z) + zᴴ * J.map e + J.map e * z = 0 := by
+    rw [conjTranspose_add, conjTranspose_one] at hz
+    linear_combination (norm := noncomm_ring) hz
+  have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
+    rw [← h_conj, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
+  rw [conjTranspose_add, conjTranspose_one]
+  linear_combination (norm := noncomm_ring) h_map
+
 /-- Every element `y` of the unitary group over the completions at `T` is the projection of a finite
 adelic element `x` that is integral off `T`. Moreover, `x` lies in the unipotent group
 `New.Shape.Form.besselU` if `y` does. It lies in `New.Shape.Form.besselH` if `y` does. -/
@@ -206,36 +235,18 @@ theorem exists_isIntegralOff_toPlaces_eq (y : U (S.latticeMiddle (LocProd T)).sp
         adeleOfLocal T (g.val i j - (1 : Matrix _ _ (LocProd T)) i j) := rfl
   have h_unitary : f y ∈ S.GFin := by
     let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
-    have h_left (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (J.map (evalPlaces T) * M) = J * φ M := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply,
-        adeleOfLocal_evalPlaces_mul]
-    have h_right (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (M * J.map (evalPlaces T)) = φ M * J := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
-        mul_comm (adeleOfLocal T _), adeleOfLocal_evalPlaces_mul]
-    have h_star (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) : φ Mᴴ = (φ M)ᴴ := by
-      ext i j : 1
-      simp only [hφ, conjTranspose_apply, adeleOfLocal_star]
-    -- For `y = 1 + z` the condition on `y` reads `zᴴ J z + zᴴ J + J z = 0`; apply `φ` to it.
+    -- For `y = 1 + z`, `φ` carries the condition on `y` over to `f y = 1 + φ z`.
     obtain ⟨z, hz⟩ : ∃ z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T), 1 + z = y.val.val :=
       add_left_surjective 1 y.val.val
     have hy : (1 + z)ᴴ * J.map (evalPlaces T) * (1 + z) = J.map (evalPlaces T) := by
       rw [hz, S.map_splitGram_latticeMiddle (evalPlaces T)]
       exact mem_unitaryGroupOf_iff.1 y.prop
-    have h_zero : zᴴ * (J.map (evalPlaces T) * z) + zᴴ * J.map (evalPlaces T) +
-        J.map (evalPlaces T) * z = 0 := by
-      rw [conjTranspose_add, conjTranspose_one] at hy
-      linear_combination (norm := noncomm_ring) hy
-    have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
-      rw [← h_star, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
     have hfy : (f y).val = 1 + φ z := by simp [f, ← hz]
     rw [mem_unitaryGroupOf_iff]
     change (f y).valᴴ * J * (f y).val = J
-    rw [hfy, conjTranspose_add, conjTranspose_one]
-    linear_combination (norm := noncomm_ring) h_map
+    rw [hfy]
+    exact conjTranspose_one_add_mul_mul_eq_of_map (evalPlaces T) (adeleOfLocal T)
+      (adeleOfLocal_evalPlaces_mul T) (adeleOfLocal_star T) φ hφ hy
   have h_int (g : GL 𝔰.BesselIndex (LocProd T)) : IsIntMatrix (integralOff T) (f g).val :=
     IsIntMatrix.one.add fun _ _ ↦ adeleOfLocal_mem_integralOff T _
   refine ⟨⟨f y, h_unitary⟩, ?_, mem_intGL.2 ⟨h_int y, h_int y⁻¹⟩, ?_⟩
