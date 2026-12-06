@@ -909,7 +909,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/LinearAlgebra/MatrixPolynomials` (123): Minors, polynomials of matrices and twisted norms
 - `Lib/General/LinearAlgebra/IdempotentRadical` (123): The unipotent radical attached to an idempotent matrix
 - `Lib/General/LinearAlgebra/HermiteForm` (139): Hermite forms over valuation pairs and integral matrices over valued fields
-- `Lib/General/LinearAlgebra/MatrixNormBounds` (80): Auerbach's lemma, ultrametric matrix bounds and Gram norms
+- `Lib/General/LinearAlgebra/MatrixNormBounds` (80): Auerbach's lemma and Gram norms
 - `Lib/General/LinearAlgebra/PartnerAlgebra` (207): Rows and columns of integral matrices, primitive matrices and the law of partners
 - `Lib/General/LinearAlgebra/PolarDecomposition` (122): Gram–Schmidt, tight frames, polar decomposition in U(p,q), forms representing one
 - `Lib/General/LinearAlgebra/BlockEmbeddings` (241): Extending columns, block matrices and block embeddings

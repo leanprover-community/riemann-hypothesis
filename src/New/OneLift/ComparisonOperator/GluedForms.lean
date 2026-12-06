@@ -743,7 +743,8 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
       simp only [w, mulVec_mulVec, ← Matrix.mul_assoc, hκ_cols.schur_mul_schur, ← h_factor, φ]
     _ ≤ ‖schur κ (fun _ ↦ Δ) *ᵥ w‖ :=
       norm_schur_mulVec_le hκ_cols.1 (fun τ i j ↦ norm_adeleExtension_le_one _ (hA i j)) _
-    _ ≤ _ * ‖w‖ := norm_mulVec_le (norm_schur_diagonal_piecewise_inv_le (M := M) S κ) w
+    _ ≤ _ * ‖w‖ := Matrix.norm_mulVec_le_of_norm_le (by positivity)
+      (norm_schur_diagonal_piecewise_inv_le (M := M) S κ) w
     _ = _ := by simp [weylGauge, weylRep, w, φ, -map_inv]
 
 /-- The inverse of a block diagonal point acts on the included columns of each summand
@@ -815,7 +816,7 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
   rw [weylGauge, map_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2 (f := ιₚ), hη,
     weylRep_mulVec_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2]
   rw [denominatorExponent, sum_add_distrib, pow_add, mul_mul_mul_comm, cartanProduct_apply]
-  refine (norm_mulVec_le (c := 1) (by simp [norm_intCast_le_one]) _).trans
+  refine (Matrix.norm_mulVec_le_of_norm_le zero_le_one (by simp [norm_intCast_le_one]) _).trans
     ((one_mul _).trans_le ?_)
   -- `g` is unitary, so the transpose of `g` is the conjugate of `g⁻¹`, and conjugation on `E`
   -- turns the conjugate embedding back into the given one.
