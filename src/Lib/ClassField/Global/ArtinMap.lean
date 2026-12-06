@@ -4,6 +4,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.ClassField.Local.ArtinMap
+import Lib.Cite
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
@@ -153,6 +154,7 @@ lemma artinAt_trivial_iff_decompGroup_le :
 
 This is one side of the mutual annihilation of unramified classes (Milne, Arithmetic Duality
 Theorems, I.2.6), for global characters. -/
+@[cite "milne2006" "Chapter I, Theorem 2.6"]
 lemma artinAt_units_trivial_iff_inertiaGroup_le :
     (∀ x : (LocField v)ˣ, Valued.v x.val = 1 → abelianLift χ (New.artinAt Γ v x) = 1) ↔
       inertiaGroup Γ A ≤ ker χ := by

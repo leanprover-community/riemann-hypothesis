@@ -23,6 +23,7 @@ public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Topology
 import Lib.Adelic.Unitary.Defs
+import Lib.Cite
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -616,6 +617,7 @@ lemma eventually_pow_mul_mem_dominantTorus (ht : StrictMono fun i : Fin N ↦ v 
 entrywise action on `GL_n(F)` is surjective, and let `t` be diagonal with `v (t i)` strictly
 increasing in `i`. Let `K = proIwahori` be the pro-`p` Iwahori subgroup. Every `g` in `K t K`
 satisfies `k⁻¹ g σ(k) = t d` for some `k ∈ K` and some `d` diagonal in `K`. -/
+@[cite "goertz-haines-kottwitz-reuman2010" "Theorem 1.1.5"]
 lemma exists_inv_mul_mul_map_eq_diagGL_mul [CompactSpace 𝒪[F]]
     (ht : StrictMono fun i : Fin N ↦ v (t i : F)) (σ : F →+* F)
     (hσ : ∀ x : F, v (σ x) = v x)

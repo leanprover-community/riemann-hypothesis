@@ -3,6 +3,7 @@ module
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
+import Lib.Cite
 import Lib.ClassField.GreenbergWiles.CocycleCounts
 import Lib.ClassField.GreenbergWiles.SelmerRelations
 import Lib.ClassField.Places.TameInertia
@@ -578,6 +579,7 @@ a lower bound. Let `K` be totally complex, `M` finite and killed by `ℓ ^ r` wi
 (#S + r₂) ≤ #(relations off T) · #M · ∏_{v ∈ S} #A_v`, where `A_v` (`localCocycles v`) is the group
 of allowed local cocycles at `v` and `r₂` is the number of infinite places. The factor `#M` comes
 from the `#M` coboundaries, which are the dual cocycles vanishing on `U`. -/
+@[cite "darmon-diamond-taylor1995" "Theorem 2.19"]
 theorem exists_card_cocycles_le {ℓ r : ℕ} [Fact ℓ.Prime] [IsTotallyComplex K] [Finite M]
     (D : RelationSetting M (ℓ ^ r)) (hr : r ≠ 0) {σ : Gal(Ω/K)} (hσ_cyc : cyclotomicChar Ω ℓ σ = 1)
     (hσ_comm : ∀ g : Gal(Ω/K), ⁅σ, g⁆ ∈ D.subgroup) (hσ_fix : ∀ a : M, M.ρ σ a = a → a = 0)

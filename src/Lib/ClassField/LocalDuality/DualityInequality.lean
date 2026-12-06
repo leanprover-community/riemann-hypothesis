@@ -6,6 +6,7 @@ import TauCeti.Algebra.Exact.Hom
 public import Lib.General.Algebra.CartanMap
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.ProfiniteGalois
+import Lib.Cite
 import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.KummerFiniteness
 import Lib.ClassField.Places.LocalFields
@@ -394,6 +395,7 @@ under the cup product, with `#X' · #W'` largest among such pairs, and let `X`, 
 coboundaries and corestrictions of `X'`, `W'` (`New.DiscreteModule.HoldsCorestrictions`). Then
 `#L^⊥ · #L` divides `#W · #X` for every group `L` of cocycles of `Γ` in `Hom(M, Ωˣ)`, where `L^⊥`
 is the annihilator of `L` among the cocycles in `M`. -/
+@[cite "milne2006" "Chapter I, Corollary 2.3"]
 lemma DiscreteModule.local_duality_card_dvd [Finite M] {U : OpenSubgroup Γ}
     {X : AddSubgroup ↥(Z1 M.cartierDual.ρ)} {W : AddSubgroup ↥(Z1 M.ρ)}
     {X' : AddSubgroup ↥(Z1 (M.cartierDual.restrictTo U).ρ)}

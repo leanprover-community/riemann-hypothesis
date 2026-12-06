@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.Kisin.Bicommutant
+import Lib.Cite
 import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!
@@ -506,6 +507,7 @@ Z′Z = E^h and tZ = ZG for some G over A_inf, and let 3e ≤ p^l and b ∈ ℕ.
 over `New.Period.Amax` and C over B⁺ with `IsRadiusFactorization`: C is fixed by every g that fixes
 Λ, φ^l(Z) = φ^l(E)^b·C·V, and, whenever e·A ≤ p^l·δ, the y with Vy natural modulo E^A span at least
 p^{4δ}S^d. -/
+@[cite "kisin2006" "Lemma (1.2.6)", cite "kisin2008" "Lemma (2.2)"]
 lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
     (ht_z : t • c.z.val = teichmuller p epsTilt * c.z.val) {Z Z' : Matrix d d BPlus}
     {h : ℕ} (hZ : ∀ i j : d, Z i j ∈ c.bicommutant) (hZ' : Z' * Z = c.E ^ h • 1)

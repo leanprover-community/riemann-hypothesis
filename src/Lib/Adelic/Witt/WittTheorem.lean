@@ -11,6 +11,7 @@ public import Lib.Adelic.Unitary.Defs
 public import Lib.General.LinearAlgebra.IntegralLattices
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Base
+import Lib.Cite
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
@@ -195,6 +196,7 @@ be an invertible hermitian matrix. Left invertible `X`, `Y` with `Xᴴ * J * X =
 `g * X = Y` for some `g` in the unitary group `U J` of the `g` with `gᴴ * J * g = J`.
 
 Known result: Witt's extension theorem for hermitian forms. -/
+@[cite "first2015" "Corollary 4.9"]
 lemma witt (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J)
     (hX : HasLeftInv X) (hY : HasLeftInv Y) (h_gram : Xᴴ * J * X = Yᴴ * J * Y) :
     ∃ g : U J, (g : Matrix n n R) * X = Y :=
@@ -365,6 +367,7 @@ inverses over `Ô E` and `Xᴴ X = Yᴴ Y` satisfy `g X = Y` for some `g` in `st
 
 An integral variant of Witt's extension theorem for hermitian forms. It treats only the standard
 form, not a general invertible hermitian matrix. -/
+@[cite "first2015" "Corollary 4.9"]
 lemma witt_Ô [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E)}
     (hX : IsPrimitiveMatrix (Ô E) X) (hY : IsPrimitiveMatrix (Ô E) Y) (h_gram : Xᴴ * X = Yᴴ * Y) :
     ∃ g ∈ stdLevel E n, (g : Matrix n n (𝔸f E)) * X = Y := by
