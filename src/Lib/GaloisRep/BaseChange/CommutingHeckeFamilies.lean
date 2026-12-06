@@ -240,7 +240,7 @@ include hμ
 /-- For a step `hμ : IsStep E' μ`, the underlying carrier of
 `kerCompNorm E' μ` is clopen. -/
 lemma isClopen_kerCompNorm : IsClopen (kerCompNorm E' μ).carrier :=
-  OpenSubgroup.isClopen ⟨kerCompNorm E' μ, hμ.isOpen_ker.preimage_of_continuous⟩
+  OpenSubgroup.isClopen ⟨kerCompNorm E' μ, hμ.isOpen_ker.preimage (by fun_prop)⟩
 
 /-- For a step `hμ : IsStep E' μ`, there exists a nontrivial element
 `σ : Gal(E'/E)`. -/
