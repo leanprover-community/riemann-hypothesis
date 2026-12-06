@@ -10,14 +10,9 @@ public import Mathlib.Init
 
 `#citations d` lists the citations of `d` and of every declaration that `d` depends on through
 types, values and proofs: those that `@[cite]` records, and Mathlib's cross-references
-`@[stacks]`, `@[kerodon]`, `@[wikidata]` and the others. It groups them by work, gives the
-declarations that cite each part, and says who checked each `@[cite]` citation. It ends with the
-number of citations that nobody has checked. Mathlib's cross-references have no such field.
-
-Then it lists the declarations among them whose citation states a form other than `same`: those
-that are not the cited definition or statement, with what differs and the theorem that compares
-the two, if the citation names one. It warns when that name is not a declaration, or is one
-whose statement does not mention the citing declaration.
+`@[stacks]`, `@[kerodon]`, `@[wikidata]` and the others. It groups them by work and gives the
+declarations that cite each place. It reads the environment only: what
+`docs/literature-links/citations.jsonl` says about a citation is not shown.
 
 `#uncited d in Lib New` lists, by module, the declarations in the modules `Lib.*` and `New.*`
 that `d` depends on and that have neither a citation nor a cross-reference: what is left to cite,
@@ -104,16 +99,14 @@ def elabCitations : CommandElab
     let cites := (citations env).filter (deps.contains ·.declName)
     let tags := (crossRefs env).filter (deps.contains ·.declName)
     let mut lines := #[s!"Citations that `{root}` depends on, among {deps.size} declarations:"]
-    -- `@[cite]` citations, by work, then by locator and declaration
+    -- `@[cite]` citations, by work, then by place and declaration
     let works := (cites.map (workTitle env ·.source)).toList.eraseDups.toArray.qsort (· < ·)
     for w in works do
       lines := lines.push s!"\n{w}"
       let here := (cites.filter (workTitle env ·.source == w)).qsort fun a b =>
         a.id < b.id || (a.id == b.id && a.declName.toString < b.declName.toString)
       for c in here do
-        let check := if c.checkedBy.isEmpty then "not checked" else s!"checked by {c.checkedBy}"
-        let form := if c.form == .unstated then "" else s!", {c.form.word}"
-        lines := lines.push s!"  {c.id}{showComment c.comment}: {c.declName}, {check}{form}"
+        lines := lines.push s!"  {c.id}: {c.declName}"
     -- Mathlib's cross-references, by database, then by tag and declaration
     let dbs := (tags.map (·.database.label)).toList.eraseDups.toArray.qsort (· < ·)
     for db in dbs do
@@ -122,33 +115,9 @@ def elabCitations : CommandElab
         a.tag < b.tag || (a.tag == b.tag && a.declName.toString < b.declName.toString)
       for t in here do
         lines := lines.push s!"  {t.tag}{showComment t.comment}: {t.declName}"
-    let unchecked := (cites.filter (·.checkedBy.isEmpty)).size
-    lines := lines.push s!"\n{count cites.size "citation"} of {count works.size "work"}, \
-      {unchecked} of them not checked against the work; \
+    lines := lines.push s!"\n{count cites.size "citation"} of {count works.size "work"}; \
       {count tags.size "cross-reference"} to {count dbs.size "database"}."
-    -- the citations whose declaration is not the cited definition or statement, by form
-    let departures := cites.filter (·.form.departs)
-    unless departures.isEmpty do
-      lines := lines.push s!"\nNot in the cited form ({departures.size}):"
-      for (word, form) in Form.words do
-        let here := (departures.filter (·.form == form)).qsort
-          (·.declName.toString < ·.declName.toString)
-        for c in here do
-          let proved := if c.comparison.isAnonymous then "no comparison proved here"
-            else s!"compared by {c.comparison}"
-          lines := lines.push s!"  {word}: {c.declName}, {workTitle env c.source}, \
-            {c.id}{showComment c.comment}, {proved}"
     logInfo (String.intercalate "\n" lines.toList)
-    -- the theorems named as comparisons must exist and be about the citing declaration
-    for c in cites do
-      unless c.comparison.isAnonymous do
-        match env.find? c.comparison with
-        | none => logWarning m!"The citation of `{c.declName}` names `{c.comparison}` as its \
-            comparison, which is not a declaration."
-        | some info =>
-          unless info.type.getUsedConstantsAsSet.contains c.declName do
-            logWarning m!"The citation of `{c.declName}` names `{c.comparison}` as its comparison, \
-              whose statement does not mention `{c.declName}`."
   | _ => throwUnsupportedSyntax
 
 /-- `#uncited d in Lib New` lists the declarations in the modules `Lib.*` and `New.*` that `d`

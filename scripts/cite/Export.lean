@@ -10,7 +10,9 @@ with `Main` and `Lib.Cite.Export` built:
 
 `CITATIONS_COMMIT`, the commit that the Lean ends point to, is required. The folder is
 `CITATIONS_OUT`, by default `citations`, and the repository `CITATIONS_REPO`, by default
-`https://github.com/leanprover-community/riemann-hypothesis`.
+`https://github.com/leanprover-community/riemann-hypothesis`. The export joins the citations with
+`docs/literature-links/citations.jsonl`, and fails on a line of that file that belongs to no
+citation.
 -/
 
 run_cmd do

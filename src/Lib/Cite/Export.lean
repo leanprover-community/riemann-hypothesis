@@ -15,45 +15,58 @@ public import Mathlib.Init
 complete, so the folder has no `_defaults.json`. `scripts/cite/Export.lean` runs it with `Main`
 imported.
 
-An annotation says that a declaration formalizes a place of a work.
+`@[cite]` records a declaration, a work and a place in it. What else there is to say about a
+citation is a line of `docs/literature-links/citations.jsonl`, itself a Literature Links
+annotation, such as (on one line)
 
-* `subject` is the work at the cited place. For a BibTeX entry it has the entry as a CSL-JSON
-  `citation`, with its DOI as `DOI`, and its arXiv identifier, zbMATH number and MathSciNet number
-  in `identifiers`, under `arxiv`, `zbl` and `mr`. Its `uri` is the entry's `url`, else the
-  address of its DOI, arXiv identifier, zbMATH number or MathSciNet number; an arXiv identifier
-  with a version, such as `2101.00001v2`, then gives the end's `version`, here `v2`. The CSL-JSON
-  fields are the BibTeX ones without their braces: LaTeX in them, such as the accent in
-  `P\'eriodes`, is kept as it is written. The entry's `edition`, `address` and `note` are the
-  item's `edition`, `publisher-place` and `note`, so a note that says which copy of the work
-  was read is exported with it.
-* The place is the locator. It is the subject's `title`, and its `location` under the profile
-  `numberedItem`, whose `label` is the place as the work prints it, such as `Theorem 14`, and
-  whose `part` narrows it: a locator that ends with a part, as `Theorem 14 (a)` does, gives both.
-* The subject of a citation of a declared source is the entry's address. Its `type` is the
-  source's field `type`, which must be one of `endTypes`, and otherwise `html` when the entries
-  have addresses of their own and `generic` when they share the source's; in that case the entry
-  is a place in the source and gets the `location` above. A source's field `registry` goes in
-  `identifiers`.
-* `object` is the declaration: its name and module, at the exported commit, `version`, of the
-  repository `uri`.
-* `relation`, read "the cited place *relation* the declaration", is there only when the citation
-  states a form that one of Literature Links' relations says: `exactMatch` for `same`,
-  `narrowMatch` for `special case`, `broadMatch` for `generalisation` and `relatedMatch` for
-  `substitute`. The forms `equivalent` and `weaker` have none: two equivalent statements need not
-  state nearly the same thing, as `closeMatch` would say, and a weaker statement is narrower than
-  the cited one where a weaker definition is broader. A citation without a form says that the
-  declaration formalizes the place, not how the two stand, so it has no relation.
-* `note` is the comment.
-* `extensions`, under `citeExtension`, holds what the citation records and Literature Links has
-  no field for, under the names of the attribute's fields: `form`, the word; `checked`, who
-  compared the declaration with the work at that place; `quote`, the words of the work there, as
-  the citation gives them, which need not be the text of the document at `uri` that a Literature
-  Links quote selects; and `comparison`, the theorem that compares the declaration with the cited
-  form. A citation with none of them has no `extensions`.
+    {"subject":[{"type":"pdf","uri":"https://www.jmilne.org/math/Books/ADTnot.pdf",
+        "sha256":"2c61…fb31","citation":{"id":"milne2006","type":"book"},
+        "title":"Chapter I, Corollary 2.3",
+        "location":{"page":36,"quote":{"exact":"group has order prime to char"}}}],
+      "object":[{"type":"lean","uri":"../..",
+        "location":{"declaration":"New.DiscreteModule.local_duality_card_dvd"}}],
+      "note":"only a divisibility, by descent from an open subgroup of index prime to `#M`",
+      "extensions":{"org.leanprover-community.riemann-hypothesis.cite":{"form":"weaker",
+        "transcription":"Let M be a finitely generated G-module whose torsion subgroup has order
+          prime to char(K). Then cup-product defines isomorphisms …"}}}
 
-The export reads the BibTeX file again and checks every cited entry as `@[cite]` does, writing
-nothing if one fails. This catches a change to the file after which Lake did not rebuild a citing
-module.
+The subject is the copy of the work that was read: its `type`, `uri`, `version` and `sha256`, the
+passage as its `location`, the place as its `title`, and a `citation` with only the BibTeX key as
+`id` and the `type`. The object is the declaration in the checkout that holds the file. `relation`
+is read "the cited passage *relation* the declaration", and `note` is a comment. The extension
+`citeExtension` holds what Literature Links has no field for: `form`, a word for how the
+declaration stands to the passage when no relation says it; `transcription`, the sentence of the
+passage as its reader typed it, where the `location` has only a few words of the page or a box;
+and `checked`, who compared the two and when.
+
+The export joins the file with the citations and copies; it does not interpret.
+
+* A line belongs to the citation whose declaration its object names, in `location.declaration` as
+  Lean prints it and, if the line gives one, `location.module`, and whose key and place are its
+  subject's `citation.id` and `title`, as exact strings. A line with several Lean ends needs a
+  citation on each, and is exported once.
+* The line is exported completed: `citation` is the BibTeX entry as a CSL-JSON item, with its DOI
+  as `DOI`; `identifiers` gets the entry's arXiv identifier, zbMATH number and MathSciNet number,
+  under `arxiv`, `zbl` and `mr`; each Lean end gets its `module`, the repository as `uri` and the
+  exported commit as `version`; and `id` is `key:place`, unless the line has one. Everything else
+  is as in the file.
+* A line that belongs to no citation, or two lines for one citation, stop the export, with a
+  message that names the line and the places at which that declaration cites that work.
+* A citation without a line is exported bare. Its subject is the entry's `url`, else the address
+  of its DOI, arXiv identifier, zbMATH number or MathSciNet number, with the `citation` and
+  `identifiers` above; the place is its `title` and its `location` under the profile
+  `numberedItem`, whose `label` is the place and whose `part` narrows it, as in `Theorem 14 (a)`.
+  It has no `relation`: it says that the declaration formalizes the place, not how the two stand.
+* A citation of a declared source takes no line, and is exported bare. Its subject is the entry's
+  address; its `type` is the source's field `type`, which must be one of `endTypes`, and otherwise
+  `html` when the entries have addresses of their own and `generic` when they share the source's;
+  in that case the entry is a place in the source and gets the `location` above. A source's field
+  `registry` goes in `identifiers`.
+
+The CSL-JSON fields are the BibTeX ones without their braces: LaTeX in them, such as the accent
+in `P\'eriodes`, is kept as it is written. The export reads the BibTeX file again and checks every
+cited entry as `@[cite]` does, writing nothing if one fails. This catches a change to the file
+after which Lake did not rebuild a citing module.
 -/
 
 public meta section
@@ -77,21 +90,12 @@ def isIdentifiersKey (key : String) : Bool :=
 /-- `s`, unless it is empty. -/
 def nonempty? (s : String) : Option String := if s.isEmpty then none else some s
 
-/-- The key, in an annotation's `extensions`, of what the citation records and Literature Links
-has no field for. -/
+/-- The key, in an annotation's `extensions`, of what is said about a citation and Literature
+Links has no field for. -/
 def citeExtension : String := "org.leanprover-community.riemann-hypothesis.cite"
 
 /-- The location profile of a numbered place of a work, such as `Theorem 14`. -/
 def numberedItem : String := "https://leanmachinelearning.org/LMLExplore/literature/#numbered-item"
-
-/-- The Literature Links relation, read "the cited place *relation* the declaration", that says
-what the form `f` says, when there is one. -/
-def Form.relation? : Form → Option String
-  | .same => some "exactMatch"
-  | .specialCase => some "narrowMatch"
-  | .generalisation => some "broadMatch"
-  | .substitute => some "relatedMatch"
-  | .unstated | .equivalent | .weaker => none
 
 /-! ### Places -/
 
@@ -227,20 +231,12 @@ def endType (s : Source) : String :=
   (s.field? "type").getD <| if s.uri.contains "{id}" then "html" else "generic"
 
 /-- The Lean end of an annotation: the declaration `decl` of `module`, at `commit` of `repo`. -/
-def leanEnd (decl : String) (module : Name) (repo commit : String) : Json :=
+def leanEnd (decl module repo commit : String) : Json :=
   json% { type : "lean", uri : $(repo), version : $(commit),
-    location : { declaration : $(decl), module : $(module.toString) } }
+    location : { declaration : $(decl), module : $(module) } }
 
-/-- What the citation `c` records and Literature Links has no field for, under the names of the
-attribute's fields, if anything. -/
-def Citation.extension? (c : Citation) : Option Json :=
-  let fields := opt "form" (nonempty? c.form.word) ++ opt "checked" (nonempty? c.checkedBy) ++
-    opt "quote" (nonempty? c.quote) ++
-    opt "comparison" (if c.comparison.isAnonymous then none
-      else some (c.comparison.toString (escape := false)))
-  if fields.isEmpty then none else some (Json.mkObj fields)
-
-/-- The `id` and subject end of the citation `c`, given the BibTeX entries `bib`. -/
+/-- The `id` and subject end of the bare annotation of the citation `c`, given the BibTeX entries
+`bib`. -/
 def subject (bib : Array BibEntry) (c : Citation) : CoreM (String × Json) := do
   match c.source with
   | .source name =>
@@ -267,9 +263,102 @@ def subject (bib : Array BibEntry) (c : Citation) : CoreM (String × Json) := do
     return (s!"{key}:{c.id}", subjectEnd.mergeObj <| Json.mkObj <|
       opt "version" version ++ opt "identifiers" e.otherIdentifiers)
 
+/-! ### The Literature Links file -/
+
+/-- A citation as a line of the Literature Links file names it. -/
+structure Tag where
+  /-- The citation. -/
+  cite : Citation
+  /-- The citing declaration, as Lean prints it. -/
+  decl : String
+  /-- The module of the citing declaration. -/
+  module : String
+  deriving Inhabited, BEq
+
+/-- The string at the path `path` of `j`, when there is one. -/
+def str? (j : Json) (path : List String) : Option String :=
+  (path.foldlM (fun (j : Json) key => (j.getObjVal? key).toOption) j).bind (·.getStr?.toOption)
+
+/-- The ends of the side `side` of the annotation `a`: its `subject` or its `object`. -/
+def ends (a : Json) (side : String) : Array Json :=
+  ((a.getObjVal? side).bind (·.getArr?)).toOption.getD #[]
+
+/-- Whether the Lean end `o` names the declaration of `t`, in its module if `o` gives one. -/
+def Tag.isAt (t : Tag) (o : Json) : Bool :=
+  str? o ["location", "declaration"] == some t.decl &&
+    (str? o ["location", "module"]).all (· == t.module)
+
+/-- The key of the BibTeX entry or the name of the source that `t` cites. -/
+def Tag.work (t : Tag) : String :=
+  match t.cite.source with
+  | .bib key => key
+  | .source name => name.toString (escape := false)
+
+/-- The annotations of the Literature Links file `links`, one per line; none without the file. -/
+def readLinks (links : System.FilePath) : CoreM (Array Json) := do
+  unless ← links.pathExists do return #[]
+  (← IO.FS.lines links).filter (!·.all Char.isWhitespace) |>.mapM fun line =>
+    match Json.parse line with
+    | .ok a => pure a
+    | .error msg => throwError "cannot export the citations: a line of `{links}` is not JSON \
+        ({msg}): {line}"
+
+/-- The citations among `tags` that the line `a` of the Literature Links file belongs to: one for
+each of its Lean ends and each of its cited places. It is an error if there is none, or if one of
+them is not a citation. -/
+def tagsOf (bib : Array BibEntry) (tags : Array Tag) (a : Json) : Except String (Array Tag) := do
+  let places := (ends a "subject").filterMap fun s =>
+    (str? s ["citation", "id"]).bind fun key => (str? s ["title"]).map fun place => (key, place, s)
+  let lean := (ends a "object").filter (str? · ["location", "declaration"] |>.isSome)
+  if places.isEmpty || lean.isEmpty then
+    throw s!"the line {a.compress} needs a subject with `citation.id` and `title`, and an object \
+      with `location.declaration`"
+  let mut found := #[]
+  for o in lean do
+    for (key, place, s) in places do
+      let decl := (str? o ["location", "declaration"]).getD ""
+      let cited := tags.filter fun t => t.decl == decl && t.cite.source == .bib key
+      let some t := cited.find? (·.cite.id == place)
+        | throw s!"the line for `{decl}`, `{key}`, `{place}` belongs to no citation: `{decl}` \
+            cites `{key}` at {if cited.isEmpty then "no place" else
+              ", ".intercalate (cited.map (s!"`{·.cite.id}`")).toList}"
+      unless t.isAt o do
+        throw s!"the line for `{decl}`, `{key}`, `{place}` gives the module \
+          `{(str? o ["location", "module"]).getD ""}`, and `{decl}` is in `{t.module}`"
+      let type := (bib.find? (·.key == key)).map (cslType ·.type)
+      unless str? s ["citation", "type"] == type do
+        throw s!"the line for `{decl}`, `{key}`, `{place}` gives the `citation.type` \
+          `{(str? s ["citation", "type"]).getD ""}`, and the BibTeX entry is `{type.getD ""}`"
+      found := found.push t
+  return found
+
+/-- The line `a` of the Literature Links file as it is exported, for the citations `tags` that it
+belongs to: `citation` and `identifiers` from the BibTeX entries `bib`, the Lean ends with their
+module at `commit` of `repo`, and the `id`. -/
+def complete (bib : Array BibEntry) (tags : Array Tag) (repo commit : String) (a : Json) : Json :=
+  let subject := (ends a "subject").map fun s =>
+    match (str? s ["citation", "id"]).bind fun key => bib.find? (·.key == key) with
+    | none => s
+    | some e =>
+      let ids := ((s.getObjVal? "identifiers").toOption.getD (Json.mkObj [])).mergeObj
+        (e.otherIdentifiers.getD (Json.mkObj []))
+      (s.setObjVal! "citation" e.csl).mergeObj <| Json.mkObj <|
+        if ids == Json.mkObj [] then [] else [("identifiers", ids)]
+  let object := (ends a "object").map fun o =>
+    match tags.find? (·.isAt o) with
+    | none => o
+    | some t => o.mergeObj <| json% { uri : $(repo), version : $(commit),
+        location : $(((o.getObjVal? "location").toOption.getD (Json.mkObj [])).setObjVal! "module"
+          t.module) }
+  let id := tags[0]?.map fun t => s!"{t.work}:{t.cite.id}"
+  (Json.mkObj (opt "id" id)).mergeObj <| a.mergeObj <|
+    json% { subject : $(subject), object : $(object) }
+
 /-- The annotations of every citation in the environment, one JSON line each, sorted by `id`, then
-by declaration. Every cited BibTeX entry is checked again, as `@[cite]` checks it. -/
-def annotations (repo commit : String) : CoreM (Array String) := do
+by declaration: the lines of the Literature Links file `links`, completed, and a bare annotation
+for each citation without a line. Every cited BibTeX entry is checked again, as `@[cite]` checks
+it. -/
+def annotations (repo commit : String) (links : System.FilePath) : CoreM (Array String) := do
   let env ← getEnv
   let cites := citations env
   let keys := (cites.filterMap fun c => match c.source with
@@ -281,19 +370,32 @@ def annotations (repo commit : String) : CoreM (Array String) := do
   unless errors.isEmpty do
     throwError "cannot export the citations: {" ".intercalate errors.toList}"
   let bib ← if keys.isEmpty then pure #[] else readBib
+  let tags : Array Tag := cites.map fun c =>
+    { cite := c, decl := (privateToUserName c.declName).toString,
+      module := match env.getModuleIdxFor? c.declName with
+        | some idx => env.allImportedModuleNames[idx.toNat]!.toString
+        | none => env.mainModule.toString }
   let mut lines := #[]
-  for c in cites do
+  let mut joined := #[]
+  for a in ← readLinks links do
+    match tagsOf bib tags a with
+    | .error msg => errors := errors.push msg
+    | .ok found =>
+      if let some t := found.find? joined.contains then
+        errors := errors.push s!"two lines for `{t.decl}`, `{t.work}`, `{t.cite.id}`"
+      joined := joined ++ found
+      let annotation := complete bib found repo commit a
+      lines := lines.push ((str? annotation ["id"]).getD "", found[0]!.decl, annotation.compress)
+  unless errors.isEmpty do
+    throwError "cannot export the citations: `{links}` does not agree with the `@[cite]` \
+      attributes.{String.join (errors.toList.eraseDups.map ("\n  " ++ ·))}"
+  for t in tags do
+    if joined.contains t then continue
     try
-      let (id, subjectEnd) ← subject bib c
-      let decl := (privateToUserName c.declName).toString
-      let module := match env.getModuleIdxFor? c.declName with
-        | some idx => env.allImportedModuleNames[idx.toNat]!
-        | none => env.mainModule
-      let annotation := (json% { id : $(id), subject : [$(subjectEnd)],
-        object : [$(leanEnd decl module repo commit)] }).mergeObj <| Json.mkObj <|
-        opt "relation" c.form.relation? ++ opt "note" (nonempty? c.comment) ++
-        opt "extensions" (c.extension?.map fun fields => Json.mkObj [(citeExtension, fields)])
-      lines := lines.push (id, decl, annotation.compress)
+      let (id, subjectEnd) ← subject bib t.cite
+      let annotation := json% { id : $(id), subject : [$(subjectEnd)],
+        object : [$(leanEnd t.decl t.module repo commit)] }
+      lines := lines.push (id, t.decl, annotation.compress)
     catch e => errors := errors.push (← e.toMessageData.toString)
   unless errors.isEmpty do
     throwError "cannot export the citations: {"; ".intercalate errors.toList.eraseDups}"
@@ -306,9 +408,11 @@ def annotations (repo commit : String) : CoreM (Array String) := do
 def citationsFile : String := "citations.jsonl"
 
 /-- Write the annotations of every citation in the environment to the file `citationsFile` of
-the folder `out`, one per line, with the Lean ends at `commit` of `repo`. -/
-def exportCitations (out : System.FilePath) (repo commit : String) : CoreM Unit := do
-  let lines ← annotations repo commit
+the folder `out`, one per line, with the Lean ends at `commit` of `repo`, joined with the
+Literature Links file `links`. -/
+def exportCitations (out : System.FilePath) (repo commit : String)
+    (links : System.FilePath := "docs/literature-links/citations.jsonl") : CoreM Unit := do
+  let lines ← annotations repo commit links
   IO.FS.createDirAll out
   IO.FS.writeFile (out / citationsFile) (String.join (lines.toList.map (· ++ "\n")))
   logInfo m!"Wrote {lines.size} Literature Links annotations to {out / citationsFile}"

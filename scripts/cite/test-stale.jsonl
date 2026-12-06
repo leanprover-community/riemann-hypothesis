@@ -1,0 +1,6 @@
+{"subject":[{"type":"pdf","uri":"https://example.com/test-entry.pdf","citation":{"id":"testDoi","type":"document"},"title":"Theorem 2.4"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"a"}}]}
+{"subject":[{"type":"pdf","uri":"https://example.com/test-entry.pdf","citation":{"id":"testDoi","type":"document"},"title":"Theorem 2.3"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"a","module":"scripts.cite.Other"}}]}
+{"subject":[{"type":"pdf","uri":"https://example.com/test-entry.pdf","citation":{"id":"testDoi","type":"book"},"title":"Theorem 2.3"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"a"}}]}
+{"subject":[{"type":"html","uri":"https://example.com/entry/A%201/2","title":"A 1/2"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"e"}}]}
+{"subject":[{"type":"pdf","uri":"https://example.com/scan.pdf","citation":{"id":"testZbl","type":"document"},"title":"§1, p. 2"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"b"}}]}
+{"subject":[{"type":"pdf","uri":"https://example.com/scan.pdf","citation":{"id":"testZbl","type":"document"},"title":"§1, p. 2"}],"object":[{"type":"lean","uri":"../..","location":{"declaration":"b"}}]}

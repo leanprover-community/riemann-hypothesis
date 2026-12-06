@@ -11,30 +11,25 @@ A *citation* records that a declaration formalizes a part of a work. The work is
 of the BibTeX file `docs/references.bib`, named by its key, or an entry of a source declared in
 Lean with `cite_source`, such as a web database whose entries have addresses of their own.
 
-* `@[cite "key" "locator"]` cites the part `locator` of the BibTeX entry `key`, such as
-  `"§3.1, Definition 3.1, p. 244"`. The locator is required: a citation must say where in the work
-  the result is. The entry must exist and have an identifier under which a catalogue lists the
-  work (see `Lib.Cite.Bib`), and otherwise the attribute is an error.
+* `@[cite "milne2006" "Chapter I, Corollary 2.3"]` cites a place of the BibTeX entry `milne2006`,
+  as the work prints it. The place is required: a citation must say where in the work the result
+  is. The entry must exist and have an identifier under which a catalogue lists the work (see
+  `Lib.Cite.Bib`), and otherwise the attribute is an error.
 * `@[cite src "id"]` cites the entry `id` of the source `src`.
-* Either form takes a comment after the locator or the id, such as
-  `@[cite "key" "§1.3.3, p. 66" "with `K = ℚ_[p]`"]`, and two optional fields:
-  - `(quote := "…")`, the words of the work at that place, as they are printed there;
-  - `(checked := "name")`, the person who compared the citation with the work. A citation without
-    this field has not been checked by anyone.
-* A citation can also state its *form*, that is, how the declaration stands to the cited place:
-  `(form := "same")` when it is the cited definition or statement up to notation, and otherwise
-  `"equivalent"`, `"special case"`, `"generalisation"`, `"weaker"` or `"substitute"`, the last
-  for a different object used where the literature uses the cited one. Every form but `same`
-  needs the comment, which says what differs, and can name the theorem that compares the
-  declaration with the cited form, `(comparison := "Full.name")`. That theorem usually comes
-  after the declaration, so `#citations` checks the name, not the attribute.
+
+The attribute takes nothing else. Which copy of the work was read, the page and the passage on it,
+how the declaration stands to the passage, a comment and who compared the two are one
+[Literature Links](https://github.com/mathlib-initiative/literature-links) annotation for each
+citation, a line of `docs/literature-links/citations.jsonl`, whose object names the declaration
+and whose subject has the key as `citation.id` and the place as `title`. The build does not read
+that file: `scripts/cite/Export.lean` joins it with the citations (see `Lib.Cite.Export`).
 
 The attribute appends a line to the declaration's docstring, such as
-`[key], §3.1, Definition 3.1, p. 244. Checked against the work by …`, where doc-gen4 links
-`[key]` to the bibliography, and records the citation, which `citations` reads back. It runs after
-compilation, when the declaration's own docstring has been written, so the line is appended to it.
-A theorem's docstring is written on its own elaboration branch: in the theorem's file the line is
-missing, and files that import it see it.
+`[milne2006], Chapter I, Corollary 2.3.`, where doc-gen4 links `[milne2006]` to the bibliography,
+and records the citation, which `citations` reads back. It runs after compilation, when the
+declaration's own docstring has been written, so the line is appended to it. A theorem's
+docstring is written on its own elaboration branch: in the theorem's file the line is missing,
+and files that import it see it.
 
 * `cite_source name "title" (uri := "…{id}…") (key := "value")*` declares a source, optionally
   with a docstring. In the address `uri`, `{id}` stands for the entry's percent-encoded
@@ -128,55 +123,14 @@ inductive CitedSource where
   | bib (key : String)
   deriving Inhabited, Repr, BEq
 
-/-- How a declaration stands to the place that it cites. -/
-inductive Form where
-  /-- The citation does not say. -/
-  | unstated
-  /-- The cited definition or statement, up to notation. -/
-  | same
-  /-- A different definition or statement, equivalent to the cited one. -/
-  | equivalent
-  /-- The cited statement in less generality. -/
-  | specialCase
-  /-- The cited statement in more generality. -/
-  | generalisation
-  /-- A part or a consequence of the cited statement. -/
-  | weaker
-  /-- A different object, used where the literature uses the cited one. -/
-  | substitute
-  deriving Inhabited, Repr, BEq
-
-/-- The forms that `(form := "…")` can state, each with its word. -/
-def Form.words : List (String × Form) :=
-  [("same", .same), ("equivalent", .equivalent), ("special case", .specialCase),
-    ("generalisation", .generalisation), ("weaker", .weaker), ("substitute", .substitute)]
-
-/-- The word for the form `f` in `(form := "…")`, empty for a form that is not stated. -/
-def Form.word (f : Form) : String := ((Form.words.find? (·.2 == f)).map (·.1)).getD ""
-
-/-- Whether the form says that the declaration is not the cited definition or statement. -/
-def Form.departs : Form → Bool
-  | .unstated | .same => false
-  | _ => true
-
 /-- A citation: the declaration `declName` formalizes a part of a work. -/
 structure Citation where
   /-- The declaration that cites the work. -/
   declName : Name
   /-- The cited work. -/
   source : CitedSource
-  /-- The locator in a BibTeX entry, such as `Theorem 2.3`, or the entry of a declared source. -/
+  /-- The place in a BibTeX entry, such as `Theorem 2.3`, or the entry of a declared source. -/
   id : String
-  /-- A comment on the citation, or empty. -/
-  comment : String := ""
-  /-- The words of the work at that place, or empty. -/
-  quote : String := ""
-  /-- The person who compared the citation with the work, or empty if nobody has. -/
-  checkedBy : String := ""
-  /-- How the declaration stands to the cited place. -/
-  form : Form := .unstated
-  /-- The theorem that compares the declaration with the cited form, or anonymous. -/
-  comparison : Name := .anonymous
   deriving Inhabited, Repr, BEq
 
 /-- The environment extension storing all citations. -/
@@ -194,11 +148,11 @@ def citations (env : Environment) : Array Citation :=
 
 /-! ### The BibTeX file -/
 
-/-- The BibTeX file whose keys `@[cite "key" "locator"]` cites, relative to the working
+/-- The BibTeX file whose keys `@[cite "key" "place"]` cites, relative to the working
 directory. -/
 register_option cite.bibFile : String := {
   defValue := "docs/references.bib"
-  descr := "the BibTeX file whose keys `@[cite \"key\" \"locator\"]` cites"
+  descr := "the BibTeX file whose keys `@[cite \"key\" \"place\"]` cites"
 }
 
 /-- The entries of the BibTeX file `cite.bibFile`, or an error if it cannot be read or parsed. -/
@@ -225,27 +179,15 @@ def citedEntry (key : String) : CoreM BibEntry := do
 
 /-! ### The `cite_source` command and the `@[cite]` attribute -/
 
-/-- A named field of a source or a citation: `(uri := "https://oeis.org/{id}")`. -/
+/-- A named field of a source: `(uri := "https://oeis.org/{id}")`. -/
 syntax citeField := "(" ident " := " str ")"
 
-/-- The words `ws` as they are listed in a sentence: `a, b and c`. -/
-def enumerate : List String → String
-  | [] => ""
-  | [w] => w
-  | ws => ", ".intercalate ws.dropLast ++ " and " ++ ws.getLast!
-
-/-- The fields `fields`, as names and values, or an error on one given twice or not in
-`allowed` (when it is given). -/
-def readFields (fields : Array (TSyntax ``citeField)) (allowed : Option (List String) := none) :
-    CoreM (Array (String × String)) := do
+/-- The fields `fields`, as names and values, or an error on one given twice or empty. -/
+def readFields (fields : Array (TSyntax ``citeField)) : CoreM (Array (String × String)) := do
   let mut values := #[]
   for field in fields do
     let `(citeField| ($key:ident := $value:str)) := field | throwUnsupportedSyntax
     let name := key.getId.eraseMacroScopes.toString
-    if let some names := allowed then
-      unless names.contains name do
-        throwErrorAt key "Unknown field `{name}`; a citation takes \
-          {enumerate (names.map (s!"`{·}`"))}."
     if values.any (·.1 == name) then throwErrorAt key "The field `{name}` is given twice."
     if value.getString.all Char.isWhitespace then
       throwErrorAt value "The field `{name}` cannot be empty."
@@ -285,69 +227,21 @@ def appendDocString (decl : Name) (text : String) : CoreM Unit := do
   let oldDoc := ((← findDocString? (← getEnv) decl).getD "").trimAscii.toString
   addDocStringCore decl ("\n\n".intercalate ([oldDoc, text].filter (· != "")))
 
-/-- The sentence of the docstring line that gives the form of the citation `c`, after a space, or
-nothing when the form is not stated. -/
-def formSentence (c : Citation) : String :=
-  let proved (otherwise : String) :=
-    if c.comparison.isAnonymous then otherwise else s!"; the comparison is `{c.comparison}`."
-  match c.form with
-  | .unstated => ""
-  | .same => " In the cited form."
-  | .equivalent => " Equivalent to the cited form" ++ proved "; the equivalence is not proved here."
-  | .specialCase => " A special case of the cited form" ++ proved "."
-  | .generalisation => " A generalisation of the cited form" ++ proved "."
-  | .weaker => " Weaker than the cited form" ++ proved "."
-  | .substitute => " Used in place of the cited object" ++ proved "; no comparison is proved here."
-
-/-- The line that `@[cite]` appends to the docstring for the citation `c`, whose work is linked
-by `link`. -/
-def docLine (c : Citation) (link : String) : String :=
-  let comment := if c.comment.isEmpty then "" else s!" ({c.comment})"
-  let check := if c.checkedBy.isEmpty then "Not yet checked against the work."
-    else s!"Checked against the work by {c.checkedBy}."
-  s!"{link}{comment}.{formSentence c} {check}"
-
-/-- `@[cite "key" "locator" "comment"? (field := "…")*]` cites a part of an entry of the BibTeX
-file, and `@[cite src "id" "comment"? (field := "…")*]` an entry of a declared source. The fields
-are `quote`, `checked`, `form` and `comparison`. -/
-syntax (name := citeAttr) &"cite" ppSpace (Lean.Parser.rawIdent <|> str)
-  (ppSpace str (ppSpace str)?)? (ppSpace citeField)* : attr
+/-- `@[cite "key" "place"]` cites a place of an entry of the BibTeX file, and `@[cite src "id"]`
+an entry of a declared source. -/
+syntax (name := citeAttr) &"cite" ppSpace (Lean.Parser.rawIdent <|> str) (ppSpace str)? : attr
 
 initialize Lean.registerBuiltinAttribute {
   name := `citeAttr
   descr := "Cite a part of an entry of the BibTeX file, or an entry of a declared source."
   add decl stx attrKind := do
     unless attrKind == .global do throwAttrMustBeGlobal `cite attrKind
-    let str (s? : Option (TSyntax `str)) := (s?.map (·.getString)).getD ""
-    let (source, srcRef, id?, comment?, fields) ← match stx with
-      | `(attr| cite $src:ident $[$id $[$comment]?]? $fields*) =>
-        pure (CitedSource.source src.getId.eraseMacroScopes, src.raw, id, comment.join, fields)
-      | `(attr| cite $key:str $[$locator $[$comment]?]? $fields*) =>
-        pure (CitedSource.bib key.getString, key.raw, locator, comment.join, fields)
+    let (source, srcRef, id?) ← match stx with
+      | `(attr| cite $src:ident $[$id]?) =>
+        pure (CitedSource.source src.getId.eraseMacroScopes, src.raw, id)
+      | `(attr| cite $key:str $[$place]?) => pure (CitedSource.bib key.getString, key.raw, place)
       | _ => throwUnsupportedSyntax
-    let fields ← readFields fields (allowed := ["quote", "checked", "form", "comparison"])
-    let field (name : String) := ((fields.find? (·.1 == name)).map (·.2)).getD ""
-    let form ← match fields.find? (·.1 == "form") with
-      | none => pure Form.unstated
-      | some (_, word) => do
-        let some (_, form) := Form.words.find? (·.1 == word)
-          | throwError "Unknown form `{word}`; the forms are \
-              {enumerate (Form.words.map (s!"`{·.1}`"))}."
-        pure form
-    if form.departs && (str comment?).all Char.isWhitespace then
-      throwError "A citation of the form `{form.word}` must say what differs, in a comment \
-        after the locator."
-    let comparison := field "comparison"
-    unless comparison.isEmpty do
-      unless form.departs do
-        throwError "The field `comparison` names the theorem that compares the declaration \
-          with the cited form, so it needs a `form` other than `same`."
-      if comparison.any Char.isWhitespace then
-        throwError "`{comparison}` is not the name of a declaration."
-    let c : Citation := {
-      declName := decl, source, id := str id?, comment := str comment?
-      quote := field "quote", checkedBy := field "checked"
-      form, comparison := if comparison.isEmpty then .anonymous else comparison.toName }
+    let c : Citation := { declName := decl, source, id := (id?.map (·.getString)).getD "" }
     let link ← withRef srcRef do
       match source with
       | .bib key =>
@@ -361,7 +255,7 @@ initialize Lean.registerBuiltinAttribute {
         let s ← findSource name
         if c.id.all Char.isWhitespace then throwError "The cited entry cannot be empty."
         pure s!"[{escapeFormatting s.title} {escapeFormatting c.id}]({s.entryUri c.id})"
-    appendDocString decl (docLine c link)
+    appendDocString decl (link ++ ".")
     modifyEnv (citeExt.addEntry · c)
   applicationTime := .afterCompilation
 }
