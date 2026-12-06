@@ -25,8 +25,8 @@ import New.UpperBound.ElementaryDivisors.DefectCount
 
 The main result `New.FrobeniusCycle.elementary_divisors` bounds the mean exponent of the elementary
 divisors of an edge Hecke operator `A`, outside a small proportion of them, under the size
-conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `New.ColengthDvd` take
-the place of lengths, because the ring of coefficients need not be discrete.
+conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `Submodule.ColengthDvd`
+take the place of lengths, because the ring of coefficients need not be discrete.
 
 Let `w ^ 2 = p`, let `N` be the number of letters of the Frobenius cycle `T` and
 `c₀ = T.multinomialExponent k`. Write `M` for the integral functions on lattices, `M_all` for the
@@ -276,9 +276,9 @@ finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E
 `det d' * a ^ #E * det d * z ^ #s`. -/
 lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Finset (E → O)}
     (h_le : a • (⊤ : Submodule O (E → O)) ≤ A.mulVecLin.range ⊔ span O (s : Set (E → O))) (z : O) :
-    ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
+    Submodule.ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
       (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) :=
-  Submodule.colengthDvd_iff.1 (A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z)
+  A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z
 
 end LinearAlgebra
 
@@ -1102,7 +1102,7 @@ subgroup of `GL_k(W)` with blocks `r` and `k - r` occurs, and there are no more 
 weights `b` pair forms, with `b * b' = p ^ (N c₀)` for `c₀ = T.multinomialExponent k` (`hb`), and
 `u` assigns to each edge an invertible matrix on `O ^ H`. Let `A` be the restriction to edges,
 followed by the pairing with the functions restricted to the dual edges. Then the image of `A` plus
-`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`New.ColengthDvd`) with `l` at most
+`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`Submodule.ColengthDvd`) with `l` at most
 `3 c_div + θ m` times `|V × exponents|`, where `c_div = T.divisorConstant k n r`. -/
 lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (T : FrobeniusCycle N W O) (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
@@ -1115,7 +1115,7 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     ∃ l : ℕ,
       l ≤ (3 * T.divisorConstant k n r + θ * m) *
         (Fintype.card V * Fintype.card (Exponents N k n)) ∧
-      ColengthDvd ⊤
+      Submodule.ColengthDvd ⊤
         ((pairingMap u b (T.edgeRestriction n r src' g') *
           T.edgeRestriction n r src g).mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l) := by
   let c₂ : ℕ := 2 * (N * T.multinomialExponent k)
@@ -1159,7 +1159,8 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
           d'ᵀ * (pairingMap u b Q' * Q) * d := by
       simp only [pairingMap, ← hQd, ← hQd', transpose_mul, Matrix.mul_assoc]
     rw [h_edge_factorization]
-    refine (colengthDvd_mul_mul_of_smul_top_le d'ᵀ _ d h_extra_generators_span (T.p ^ m)).of_dvd ?_
+    refine (colengthDvd_mul_mul_of_smul_top_le d'ᵀ _ d
+      h_extra_generators_span (T.p ^ m)).trans_dvd ?_
     -- The two end determinants, the middle scalar and the exceptional generators contribute
     -- respectively the three terms in the exponent bound.
     rw [pow_add _ (Fintype.card V * D)]
@@ -1224,7 +1225,8 @@ theorem elementary_divisors {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [
       T.edgeRestriction n r (Prod.map id 𝓔.origin)
         fun e : H × X × ParahoricCosets W k r ↦ transposeGL (𝓔.originBasisChange e.2)
   obtain ⟨l, hl,
-      h_colength : ColengthDvd ⊤ (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
+      h_colength : Submodule.ColengthDvd ⊤
+        (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
     T.exists_colengthDvd_range_pairingMap_mul_edgeRestriction hp h_large hb 𝓔.transition h_origin
       h_dual
       (by simp only [Fintype.card_prod, Subgroup.index, Nat.card_eq_fintype_card, mul_assoc]) m
