@@ -226,6 +226,7 @@ lemma IsCouplingFamily.isLowestTerm_pderiv_couplingSum {pr : ℕ → Φ → Φ} 
       (.single (τ, ()) (p ^ e τ)) (residue (valRingCp p) (l (e τ) 0)) := by
   have hp : 1 < p := Fact.out (p := p.Prime).one_lt
   have h_zero : 0 ∉ {a : ℕ | Odd a} := by simp
+  rw [isLowestTerm_iff]
   intro d hd
   rw [coeff_rescale, coeff_map]
   by_cases hd_eq : d = .single (τ, ()) (p ^ e τ)
