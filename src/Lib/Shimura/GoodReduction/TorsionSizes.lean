@@ -8,6 +8,7 @@ public import TauCeti.Algebra.Module.Torsion.Int
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
 import Lib.Shimura.ComplexTheta.DimensionFormula
+import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -413,16 +414,9 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
     (hg : g ∈ (B + -B').thetaSpace (χ * ζ⁻¹)) (t : torsionPoints L) :
     ∃ u : torsionPoints L,
       B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ B.thetaSpace χ := by
-  -- With `E`, `E'` the Riemann forms of `B`, `B'`, solve `E(u, ·) = E'(t, ·)`. If `r • t ∈ L`,
-  -- then `r • u` lies in the dual lattice of `B`, so `u` is torsion.
-  obtain ⟨N, hN, hNL⟩ := hB.exists_nsmul_mem_of_mem_dualLattice (hp := h_pos)
-  let u₀ : V := (B.riemannForm.toDual h_pos.nondegenerate).symm (B'.riemannForm t)
-  have hu₀ (y : V) : B.riemannForm u₀ y = B'.riemannForm t y := by simp [u₀]
-  obtain ⟨r, hr, hrt⟩ := mem_torsionPoints_iff.mp t.property
-  have h_dual : r • u₀ ∈ B.dualLattice := fun l hl ↦ by
-    simpa [hu₀] using hζ.le_dualLattice hrt l hl
-  let u : torsionPoints L := ⟨u₀, mem_torsionPoints_iff.mpr
-    ⟨N * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩
+  -- Solve for the torsion point using the Riemann forms in TauCeti.
+  obtain ⟨u, hu⟩ := hB.toAppellHumbertData.exists_torsionPoint_riemannForm_eq
+    (hB.isPositive_toAppellHumbertData h_pos).nondegenerate hζ.toAppellHumbertData t
   refine ⟨u, ?_⟩
   -- The exponents `E'(l, u - t)` and `E(l, u) - E'(l, u)` that twist the multipliers cancel.
   suffices B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ (B' + (B + -B')).thetaSpace χ by
@@ -433,7 +427,7 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
   refine congrArg (· * _) (congrArg (· * _) ?_)
   have h_eq : B'.riemannForm l (↑u - ↑t) + (B + -B').riemannForm l ↑u = 0 := by
     simp only [map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, map_sub]
-    rw [riemannForm_swap (B := B) (↑u) l, hu₀ l, ← riemannForm_swap (B := B') (↑t) l]
+    rw [← hB.toAppellHumbertData_riemannForm, hu l, hζ.toAppellHumbertData_riemannForm]
     ring
   -- The opposite arguments give inverse phases, and the two factors of ζ cancel.
   simp only [Pi.mul_apply, Pi.inv_apply, RealComplexForm.riemannPhase,
