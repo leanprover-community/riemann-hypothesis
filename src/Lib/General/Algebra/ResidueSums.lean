@@ -44,13 +44,14 @@ variable [Field K] {x : ι → K} {F : K[X]} (hx : Function.Injective x)
 include hx
 
 omit [DecidableEq ι] in
-/-- Let `p = nodal univ x` be the monic polynomial with the distinct roots `x i` and let `F` be
+/--
+Let `p = nodal univ x` be the monic polynomial with the distinct roots `x i` and let `F` be
 monic of smaller degree. The residues `F (x i) / p' (x i)` of `F / p` add up to `1` if
-`deg F + 1 = deg p` and to `0` otherwise. -/
-theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
-    (h_degree : F.natDegree < Fintype.card ι) :
-    ∑ i : ι, F.eval (x i) / (derivative (nodal univ x)).eval (x i) =
-      if F.natDegree + 1 = Fintype.card ι then 1 else 0 := by
+`deg F + 1 = deg p` and to `0` otherwise.
+-/
+theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic) (h_degree : F.natDegree < Fintype.card ι)
+    : ∑ i : ι, F.eval (x i) / (derivative (nodal univ x)).eval (x i)
+      = if F.natDegree + 1 = Fintype.card ι then 1 else 0 := by
   classical
   -- By Lagrange's formula the sum is the coefficient of `F` in degree `deg p - 1`.
   simp_rw [eval_derivative_nodal]
@@ -60,15 +61,18 @@ theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
   · exact coeff_eq_zero_of_natDegree_lt (by lia)
 
 omit [DecidableEq ι] in
-/-- Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
+/--
+Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
 root. The residues of `F / ((t - c) p)` at the roots of `p` add up to `-F (c) / p (c)`.
-If `F (c) = 0`, the factor `t - c` cancels and the residue at `c` is zero. -/
-theorem sum_eval_div_sub_mul_eval_derivative_nodal {c : K}
-    (hc : ∀ i : ι, c ≠ x i) (h_degree : F.natDegree < Fintype.card ι) :
-    ∑ i : ι, F.eval (x i) / ((x i - c) * (derivative (nodal univ x)).eval (x i)) =
-      -(F.eval c / (nodal univ x).eval c) := by
+If `F (c) = 0`, the factor `t - c` cancels and the residue at `c` is zero.
+-/
+theorem sum_eval_div_sub_mul_eval_derivative_nodal
+    {c : K} (hc : ∀ i : ι, c ≠ x i) (h_degree : F.natDegree < Fintype.card ι)
+    : ∑ i : ι, F.eval (x i) / ((x i - c) * (derivative (nodal univ x)).eval (x i))
+      = -(F.eval c / (nodal univ x).eval c) := by
   -- This is the barycentric form of Lagrange's formula for `F (c)`.
-  exact Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) hx.injOn (fun i _ ↦ hc i)
+  exact Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) hx.injOn
+    (fun i _ ↦ hc i)
     (degree_le_natDegree.trans_lt (Nat.cast_lt.2 h_degree))
 
 end New.DiscreteSeries

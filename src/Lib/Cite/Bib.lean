@@ -40,7 +40,7 @@ structure BibEntry where
   key : String
   /-- The fields, with their values as written but for the outer braces or quotes. -/
   fields : Array (String × String)
-  deriving Inhabited, Repr
+deriving Inhabited, Repr
 
 /-- The value of the field `name` of the entry, when it has one. -/
 def BibEntry.field? (e : BibEntry) (name : String) : Option String :=
@@ -58,11 +58,18 @@ def expect (c : Char) : Parser Unit := do
 /-- The text up to `close`, outside braces, which closes a `{` or a `"` already read. -/
 partial def delimited (close : Char) (depth : Nat := 0) (acc : String := "") : Parser String := do
   let opener := if close == '}' then '{' else close
-  let some c ← peek? | fail s!"a '{opener}' is never closed"
+  let some c ← peek?
+    | fail s!"a '{opener}' is never closed"
   if close == '"' && c == '}' && depth == 0 then fail "a '}' inside quotes closes nothing"
   skip
   if c == close && depth == 0 then return acc
-  delimited close (if c == '{' then depth + 1 else if c == '}' then depth - 1 else depth)
+  delimited close
+    (if c == '{' then
+       depth + 1
+     else if c == '}' then
+       depth - 1
+     else
+       depth)
     (acc.push c)
 
 /-- The month abbreviations that BibTeX defines: the only bare words a value may be. -/
@@ -75,12 +82,16 @@ def piece : Parser String := do
   | some '{' => skip; delimited '}'
   | some '"' => skip; delimited '"'
   | some c =>
-    if c.isDigit then takeWhile Char.isDigit
+    if c.isDigit then
+      takeWhile Char.isDigit
     else if c.isAlpha then
       let word ← takeWhile Char.isAlphanum
-      if months.contains word.toLower then pure word.toLower
-      else fail s!"the macro `{word}` is not supported"
-    else fail s!"expected a value, but found '{c}'"
+      if months.contains word.toLower then
+        pure word.toLower
+      else
+        fail s!"the macro `{word}` is not supported"
+    else
+      fail s!"expected a value, but found '{c}'"
   | none => fail "expected a value, but the file ends"
 
 /-- A field's value: pieces joined by `#`. -/
@@ -88,7 +99,8 @@ def value : Parser String := do
   let mut v ← piece
   ws
   while (← peek?) == some '#' do
-    skip; ws
+    skip
+    ws
     v := v ++ (← piece)
     ws
   return v
@@ -96,21 +108,27 @@ def value : Parser String := do
 /-- Whether `c` can be part of an entry type or a field name. -/
 def isNameChar (c : Char) : Bool := c.isAlphanum || "-_.:+".contains c
 
-/-- One `@type{key, field = value, …}`; `none` for a `@comment`, or for an `@` that no entry type
-follows, which is text between entries. -/
+/--
+One `@type{key, field = value, …}`; `none` for a `@comment`, or for an `@` that no entry type
+follows, which is text between entries.
+-/
 def entry : Parser (Option BibEntry) := do
-  expect '@'; ws
+  expect '@'
+  ws
   let type := (← takeWhile Char.isAlpha).toLower
   if type.isEmpty then return none
   ws
   if type == "comment" then
-    expect '{'; discard <| delimited '}'
+    expect '{'
+    discard <| delimited '}'
     return none
   if type == "string" || type == "preamble" then fail s!"`@{type}` is not supported"
-  expect '{'; ws
-  let key ← takeWhile fun c => !c.isWhitespace && !",{}()\"#%'=".contains c
+  expect '{'
+  ws
+  let key ← takeWhile fun c => !c.isWhitespace && ! ",{}()\"#%'=".contains c
   if key.isEmpty then fail "expected the key of an entry"
-  ws; expect ','
+  ws
+  expect ','
   let mut fields := #[]
   repeat
     ws
@@ -118,7 +136,9 @@ def entry : Parser (Option BibEntry) := do
     let name := (← takeWhile isNameChar).toLower
     if name.isEmpty then fail s!"expected a field of the entry `{key}`"
     if fields.any (·.1 == name) then fail s!"the field `{name}` of `{key}` is given twice"
-    ws; expect '='; ws
+    ws
+    expect '='
+    ws
     fields := fields.push (name, ← value)
     ws
     match ← peek? with
@@ -156,15 +176,17 @@ def squash (s : String) : String :=
 /-- Whether `l` is nonempty and made of ASCII digits. -/
 def allDigits (l : List Char) : Bool := !l.isEmpty && l.all Char.isDigit
 
-/-- Whether `s` is a DOI: `10.`, a registrant code of at least four digits and dots, `/`, and a
-suffix without whitespace. -/
+/--
+Whether `s` is a DOI: `10.`, a registrant code of at least four digits and dots, `/`, and a
+suffix without whitespace.
+-/
 def isDoi (s : String) : Bool :=
   match s.toList with
   | '1' :: '0' :: '.' :: rest =>
     let registrant := rest.takeWhile (· != '/')
     let suffix := (rest.dropWhile (· != '/')).drop 1
-    registrant.length ≥ 4 && registrant.all (fun c => c.isDigit || c == '.') &&
-      !suffix.isEmpty && suffix.all (!·.isWhitespace)
+    registrant.length ≥ 4 && registrant.all (fun c => c.isDigit || c == '.') && !suffix.isEmpty
+      && suffix.all (!·.isWhitespace)
   | _ => false
 
 /-- Whether `s` is a zbMATH number, four digits, a dot and five digits, such as `0940.14012`. -/
@@ -185,50 +207,67 @@ def dropVersion (l : List Char) : List Char :=
   | 'v' :: rest => if digits.isEmpty then l else rest.reverse
   | _ => l
 
-/-- Whether `s` is an arXiv identifier, with or without a version: `YYMM.NNNN` or `YYMM.NNNNN`
-since 2007, `archive/YYMMNNN` or `archive.XX/YYMMNNN` before. -/
+/--
+Whether `s` is an arXiv identifier, with or without a version: `YYMM.NNNN` or `YYMM.NNNNN`
+since 2007, `archive/YYMMNNN` or `archive.XX/YYMMNNN` before.
+-/
 def isArxivId (s : String) : Bool :=
   let l := dropVersion s.toList
-  let isNew := match l.drop 4 with
+  let isNew :=
+    match l.drop 4 with
     | '.' :: num => allDigits (l.take 4) && (num.length == 4 || num.length == 5) && allDigits num
     | _ => false
   let archive := l.takeWhile (· != '/')
-  let isOld := match l.drop archive.length with
+  let isOld :=
+    match l.drop archive.length with
     | '/' :: num =>
-      !archive.isEmpty && archive.all (fun c => c.isAlpha || c == '-' || c == '.') &&
-        num.length == 7 && allDigits num
+      !archive.isEmpty && archive.all (fun c => c.isAlpha || c == '-' || c == '.')
+        && num.length == 7 && allDigits num
     | _ => false
   isNew || isOld
 
 /-- The DOI `d` without the resolver address that some entries write before it. -/
 def bareDoi (d : String) : String :=
-  let resolvers := ["https://doi.org/", "http://doi.org/", "https://dx.doi.org/",
-    "http://dx.doi.org/"]
+  let resolvers := [
+    "https://doi.org/", "http://doi.org/", "https://dx.doi.org/",
+    "http://dx.doi.org/"
+  ]
   match resolvers.find? fun (r : String) => d.startsWith r with
   | some r => (d.drop r.length).toString
   | none => d
 
-/-- The fields that can identify an entry, with a test of the value and what the value should
-be. -/
+/--
+The fields that can identify an entry, with a test of the value and what the value should
+be.
+-/
 def identifierFields : List (String × (String → Bool) × String) := [
   ("doi", isDoi, "a DOI such as `10.1007/s10240-019-00102-z`"),
   ("zbl", isZbl, "a zbMATH number such as `0940.14012`"),
   ("mrnumber", isMrNumber, "a MathSciNet number: digits, after an optional `MR`"),
-  ("eprint", isArxivId, "an arXiv identifier: `YYMM.NNNNN` or `archive/YYMMNNN`")]
+  ("eprint", isArxivId, "an arXiv identifier: `YYMM.NNNNN` or `archive/YYMMNNN`")
+]
 
-/-- The identifiers of the entry: `(field, value)` for each of `doi`, `zbl`, `mrnumber` and an
+/--
+The identifiers of the entry: `(field, value)` for each of `doi`, `zbl`, `mrnumber` and an
 arXiv `eprint` that it has, in this order, or an error naming the first that is malformed. An
 `eprint` counts when the entry has no `archiveprefix`, or `arXiv`. A DOI is given without a
-resolver address, and a MathSciNet number without `MR`. -/
+resolver address, and a MathSciNet number without `MR`.
+-/
 def BibEntry.identifiers (e : BibEntry) : Except String (Array (String × String)) := do
   let arxiv := ((e.field? "archiveprefix").map (squash · |>.toLower)).all (· == "arxiv")
   let mut ids := #[]
   for (name, isValid, expected) in identifierFields do
     if name == "eprint" && !arxiv then continue
-    let some v := e.field? name | continue
+    let some v := e.field? name
+      | continue
     let v := squash v
-    let v := if name == "doi" then bareDoi v
-      else if name == "mrnumber" && v.startsWith "MR" then (v.drop 2).toString else v
+    let v :=
+      if name == "doi" then
+        bareDoi v
+      else if name == "mrnumber" && v.startsWith "MR" then
+        (v.drop 2).toString
+      else
+        v
     unless isValid v do
       throw s!"the field `{name}` of `{e.key}` is `{v}`, which is not {expected}"
     ids := ids.push (name, v)

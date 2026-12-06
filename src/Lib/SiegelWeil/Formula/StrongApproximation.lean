@@ -61,9 +61,10 @@ namespace New.Exchange
 
 open Matrix WeilData Space Splitting G Gf MulAction Set
 
-variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
-  [DecidableEq m] {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀}
-  (H : W.Splitting W₀ Unit)
+variable
+  {E n m : Type}
+  [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+  {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀} (H : W.Splitting W₀ Unit)
 
 /-- For a quasi-reflection `ρ` of `W₀` given by a vector `v` and a unit `σ` with
 `σ + σ̄ = ⟨v, v⟩`, there is a product `u` of three radical elements (two in the opposite radical
@@ -119,9 +120,11 @@ private lemma exists_radical_prod_actsOnFrame_quasiReflection (v : m → E) (σ 
 
 section RadicalInvariant
 
-variable {D : G E s → ℂ}
+variable
+  {D : G E s → ℂ}
   (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-    (g : G E s), D (H'.radicalElement c z * g) = D g)
+      (g : G E s),
+    D (H'.radicalElement c z * g) = D g)
   (R : Set (FinPlace E))
 
 include h_rad

@@ -59,7 +59,8 @@ end Basis
 
 section Gram
 
-variable {W H S : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [Module.Finite ℂ W]
+variable
+  {W H S : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [Module.Finite ℂ W]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Fintype S] [DecidableEq S]
 
 /-- Let `φ` be a family of vectors, `u'` and `u` square matrices, and `ι` a ring homomorphism from

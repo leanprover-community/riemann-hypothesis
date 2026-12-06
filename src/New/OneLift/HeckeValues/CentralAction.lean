@@ -44,13 +44,17 @@ namespace LValueData
 
 variable (z : Gf D.E Unit)
 
-/-- The finite points of `U(1)` act on the forms on `U(n)` for the lift data `Y` through translation
-by scalar matrices. -/
+/--
+The finite points of `U(1)` act on the forms on `U(n)` for the lift data `Y` through translation
+by scalar matrices.
+-/
 def centralRep : Representation ℂ (Gf D.E Unit) Y.descentPair.FormV :=
   algFormCentralRep.comp (U.det (by simp))
 
-/-- Translation by the scalar `z`, multiplied by the value at `det z` of `Y.descentPair.charV`, the
-character by which the kernel of the lift twists the action of `U(1)`. -/
+/--
+Translation by the scalar `z`, multiplied by the value at `det z` of `Y.descentPair.charV`, the
+character by which the kernel of the lift twists the action of `U(1)`.
+-/
 def normalizedCentralOp : Module.End ℂ Y.descentPair.FormV :=
   (Y.descentPair.charV.val (detFin 1 z) : ℂ) • Y.centralRep z
 
@@ -309,12 +313,14 @@ private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact �
   grw [← hμ] at h_one
   rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one] at h_one
 
-variable {ℓ : ℕ} [Fact ℓ.Prime] {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
+variable
+  {ℓ : ℕ} [Fact ℓ.Prime]
+  {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
   (h_denom : DenominatorLe ι Y.descentPair
     (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
   (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-  {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
-  (hΞ' : Y.descentPair.IsTestForm ℓ Ξ')
+  {Ξ Ξ' : Y.descentPair.FormV}
+  (hΞ : Y.descentPair.IsTestForm ℓ Ξ) (hΞ' : Y.descentPair.IsTestForm ℓ Ξ')
 include h_denom h_aut hΞ hΞ'
 
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,

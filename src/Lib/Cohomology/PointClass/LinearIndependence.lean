@@ -61,22 +61,29 @@ abstract algebraic varieties, Invent. Math. 123 (1996), §§4–6.
 
 namespace New.Variety
 
-open CategoryTheory Function CommAlgCat CutsOutLocus IsCoordsWithUnit projSpace
-  MvPolynomial Finset RingHom Fin CommAlg IsLocalization Away Field Submodule Algebra Ideal
-  EtaleChart CartesianMonoidalCategory MonoidalCategory
+open CategoryTheory Function CommAlgCat CutsOutLocus IsCoordsWithUnit projSpace MvPolynomial Finset
+  RingHom Fin CommAlg IsLocalization Away Field Submodule Algebra Ideal EtaleChart
+  CartesianMonoidalCategory MonoidalCategory
 
 attribute [local instance] FractionRing.liftAlgebra FormallyEtale.of_isSeparable
 
-variable {k : Type} {R : CommRingCat} {Y : Over (AlgebraicGeometry.Spec R)} {d n : ℕ} {ι F : Type}
-  {L : LineBundle Y.left ι}
+variable
+  {k : Type} {R : CommRingCat}
+  {Y : Over (AlgebraicGeometry.Spec R)} {d n : ℕ} {ι F : Type} {L : LineBundle Y.left ι}
 
 variable (L) in
-/-- The chart `c` with coordinates `w`, embedded in a field by `κ`, is a generic point of the
-component of the `k`-point `z` (coordinates `v`), with a Noether normalisation `Λ` of `κ ∘ w`. -/
-structure IsGenericChart [Field k] [Algebra R k] [Finite ι]
-    (z : PointsIn Y (of k k)) (c : EtaleChart d (algPointsOf k R Y)) [Field F]
-    [Algebra k F] (κ : c.coordRing ⟶ of k F) (w : ι → c.coordRing)
-    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (v : ι → k) : Prop where
+/--
+The chart `c` with coordinates `w`, embedded in a field by `κ`, is a generic point of the
+component of the `k`-point `z` (coordinates `v`), with a Noether normalisation `Λ` of `κ ∘ w`.
+-/
+structure IsGenericChart
+    [Field k] [Algebra R k] [Finite ι]
+    (z : PointsIn Y (of k k))
+    (c : EtaleChart d (algPointsOf k R Y))
+    [Field F] [Algebra k F]
+    (κ : c.coordRing ⟶ of k F) (w : ι → c.coordRing) (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
+    (v : ι → k)
+    : Prop where
   /-- `κ` is injective. -/
   injective : Function.Injective κ
   /-- `w` are homogeneous coordinates of the point of the chart, with a unit entry. -/
@@ -257,11 +264,16 @@ lemma EtaleChart.apply_mem_of_coords_mem [Field k] [Algebra R.carrier k] [Finite
   exact (φ.hom' r).prop
 
 variable (L) in
-/-- `U` is an étale projection chart for `Λ` on the cone of `g`: its étale coordinates are the
-values of `Λ 1`, …, `Λ n`, and it contains the field points of the cone over `[1 : q]`. -/
-structure IsEtaleProjection [Field k] [Algebra R k] [Finite ι] [Field F] [Algebra k F]
+/--
+`U` is an étale projection chart for `Λ` on the cone of `g`: its étale coordinates are the
+values of `Λ 1`, …, `Λ n`, and it contains the field points of the cone over `[1 : q]`.
+-/
+structure IsEtaleProjection
+    [Field k] [Algebra R k] [Finite ι] [Field F] [Algebra k F]
     (g : ι → F) (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
-    (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing) (q : Fin n → k) : Prop where
+    (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing)
+    (q : Fin n → k)
+    : Prop where
   /-- `w'` are homogeneous coordinates of the point of `U`, with a unit entry. -/
   isCoordsWithUnit : IsCoordsWithUnit L U.point w'
   /-- `w'` lies on the cone cut out by the homogeneous equations of `g`. -/
@@ -271,9 +283,13 @@ structure IsEtaleProjection [Field k] [Algebra R k] [Finite ι] [Field F] [Algeb
   /-- The étale coordinates of `U` are the values of `Λ 1`, …, `Λ n` at `w'`. -/
   coordinate_eq : U.coordinate = evalForms Λ w' ∘ succ
   /-- `U` contains the field points on the cone of `g` that `Λ` sends to `[1 : q]`. -/
-  mem_locus : ∀ K : CommAlg k, IsField K → ∀ (x : PointsIn Y K) (v : ι → K),
-    IsHomogeneousSolution k g v → evalForms Λ v = structureMap ∘ Fin.cons 1 q →
-    IsCoordsWithUnit L x v → x ∈ U.locus.obj K
+  mem_locus
+    : ∀ K : CommAlg k,
+      IsField K
+        → ∀ (x : PointsIn Y K) (v : ι → K),
+          IsHomogeneousSolution k g v → evalForms Λ v = structureMap ∘ Fin.cons 1 q
+            → IsCoordsWithUnit L x v
+            → x ∈ U.locus.obj K
 
 /-- In characteristic zero, a finite-presentation integral domain `A` over `k` that is algebraic
 and faithful over a finite-type integral `k`-algebra `S` becomes étale over `S` after inverting
@@ -294,11 +310,15 @@ private lemma exists_etale_away_of_isAlgebraic [Field k]
     exact .comp S (FractionRing S) (FractionRing A)
   simpa only [Ideal.mem_bot] using exists_etale_of_isEtaleAt (R := S) (A := A) ⊥
 
-/-- The `k`-algebra map `MvPolynomial (Fin n) k →ₐ[k] A` sending the variables to
-`evalForms Λ w 1, …, evalForms Λ w n`. -/
-private noncomputable abbrev evalTailHom [CommRing k] {A : Type} [CommRing A] [Algebra k A]
-    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (w : ι → A) :
-    MvPolynomial (Fin n) k →ₐ[k] A :=
+/--
+The `k`-algebra map `MvPolynomial (Fin n) k →ₐ[k] A` sending the variables to
+`evalForms Λ w 1, …, evalForms Λ w n`.
+-/
+private noncomputable abbrev evalTailHom
+    [CommRing k]
+    {A : Type} [CommRing A] [Algebra k A]
+    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (w : ι → A)
+    : MvPolynomial (Fin n) k →ₐ[k] A :=
   aeval (evalForms Λ w ∘ succ)
 
 /-- Under the `MvPolynomial (Fin n) k`-algebra structure on `c.coordRing` given by `evalTailHom`, if
@@ -475,8 +495,9 @@ lemma mem_offPoints_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed
 
 section InjectivePullback
 
-variable [Field k] [CharZero k] {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W]
-  [IsChartCovered d W] [HasAtlas d X]
+variable
+  [Field k] [CharZero k]
+  {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
 
 /-- Pull-back along a map `u` injective on points sends the class of `x` to the sum of the classes
 of the points of `s`, if `u` sends the points of `s` to `x` and every field point over `x` comes
