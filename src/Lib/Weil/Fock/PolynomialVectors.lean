@@ -100,8 +100,8 @@ private lemma fockMatrixCoeff_raise_lower (u : USign ε) (P Q : MvPolynomial ι 
       ∑ i : ι, conj (u.val i j) * fockMatrixCoeff u (raiseOp ε i Q) P := by
   -- Evaluating the derivative at 1 and I separates the raising and lowering coefficients.
   have h_deriv := fockMatrixCoeff_heisenbergDeriv_single u P Q j
-  simp_all [heisenbergDeriv, conj_modelInner, apply_ite, mul_assoc, ← mul_sum, Pi.single_apply,
-    sum_add_distrib]
+  simp_all [heisenbergDeriv, conj_modelInner, apply_ite, mul_assoc, Pi.single_apply]
+  simp only [sum_add_distrib, sum_neg_distrib, ← mul_sum] at h_deriv
   have separate {a b x y : ℂ} (h : ∀ c : ℂ, c * a - conj c * b = -(conj c * y) + c * x) :
       a = x ∧ b = y := by grind [I_sq, h 1, conj_I]
   exact separate h_deriv
