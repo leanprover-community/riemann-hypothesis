@@ -397,6 +397,77 @@ lemma exists_pow_mul_mem_amaxImage :
     simpa [map_p_pow_mul] using c.extendToBPlus_mem_amaxImage f _ (hn hWU hUy_int j)
   simpa [pow_add, mul_assoc] using hk h_eq h_hat_int i
 
+/-- For a prime `p` (`ThePrime p`), a chart `c` (`Chart`), a finite index type `d`, a period
+matrix `U : Matrix d d BPlus` of height `h` with Frobenius factor `v : Ainfˣ` (`hU`), and
+matrices `F, F' : Matrix d d BPlus` with `F' * F = 1` and `U.map frobEnd = v • (U * F)`, if
+`x, x' : d → Ainf` and `y : d → BPlus` satisfy `U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x` and
+`∀ i : d, frobEnd (x' i) = (v • c.E.val ^ h • x) i`, then there exists `y' : d → BPlus` such
+that `U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x'` and
+`F *ᵥ frobEnd ∘ y' = frobEnd (ainfToBPlus (c.E.val ^ h)) • y`. -/
+private lemma exists_mulVec_eq_smul_and_frobEnd {F F' : Matrix d d BPlus} {x : d → Ainf}
+    {y : d → BPlus} (x' : d → Ainf) (hF' : F' * F = 1) (hUF : U.map frobEnd = v • (U * F))
+    (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
+    (hx' : ∀ i : d, frobEnd (x' i) = (v • c.E.val ^ h • x) i) :
+    ∃ y' : d → BPlus, U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x' ∧
+      F *ᵥ frobEnd ∘ y' = frobEnd (ainfToBPlus (c.E.val ^ h)) • y := by
+  -- Solve `U y' = E ^ h x'` by `y' = τ ^ (-h) W x'`, which lies over `B⁺` because `φ (W x')` is
+  -- divisible by `φ(τ) ^ h`.
+  obtain ⟨W, hW⟩ := hU.exists_mulVec_mulVec_eq_smul
+  -- apply `φ` to `U a = r x'` and use `φ U = v U F`
+  have h_frob {r : Ainf} {a : d → BPlus} (ha : U *ᵥ a = r • ainfToBPlus ∘ x') :
+      F *ᵥ frobEnd ∘ a = frobEnd (ainfToBPlus r) • y := by
+    have h_map : U.map frobEnd *ᵥ frobEnd ∘ a =
+        frobEnd (ainfToBPlus r) • frobEnd ∘ ainfToBPlus ∘ x' := by
+      simpa [map_mulVec, funext_iff, smul_def (A := BPlus)] using congrArg (frobEnd ∘ ·) ha
+    have h_x' : frobEnd ∘ ainfToBPlus ∘ x' = ((v : Ainf) * c.E.val ^ h) • ainfToBPlus ∘ x :=
+      funext fun i ↦ by simp [hx', smul_def (A := BPlus), Units.smul_def, mul_assoc]
+    -- cancel `v` in `v U F φ(a) = φ(r) v E ^ h x = φ(r) v U y`
+    apply hU.mulVec_injective
+    simpa [hUF, h_x', hy, smul_mulVec, ← mulVec_mulVec, mulVec_smul, Units.smul_def,
+      smul_def (A := BPlus), mul_assoc, mul_left_comm, funext_iff] using h_map
+  obtain ⟨y', hUy'⟩ : ∃ y' : d → BPlus, U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x' :=
+    exists_mulVec_eq_smul_of_frobEnd hW hF' h_frob
+  exact ⟨y', hUy', h_frob hUy'⟩
+
+omit [DecidableEq d] hU in
+/-- For a prime `p` (`ThePrime p`), a chart `c` (`Chart`), a finite index type `d`, matrices
+`U, F : Matrix d d BPlus`, a natural number `h`, a unit `v : Ainfˣ`, and `c.S`-linear maps
+`f, f' : Ainf →ₗ[c.S] Ainf`, if `F` has entries in `c.bicommutant` with
+`U.map frobEnd = v • (U * F)`, vectors `y, y', w, w' : d → BPlus` satisfy
+`F *ᵥ frobEnd ∘ y' = frobEnd (ainfToBPlus (c.E.val ^ h)) • y`,
+`U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w`, and
+`U *ᵥ c.extendToBPlus f' ∘ y' = c.E.val ^ h • w'`, and
+`∀ a : Ainf, frobEnd (f' a) = f (frobEnd a)`, then `frobEnd (w' i) = (v * c.E.val ^ h) • w i`
+for every `i : d`. -/
+private lemma frobEnd_eq_smul_of_extendToBPlus_eq {F : Matrix d d BPlus}
+    {y y' w w' : d → BPlus} {f f' : Ainf →ₗ[c.S] Ainf}
+    (hF : ∀ i j : d, F i j ∈ c.bicommutant) (hUF : U.map frobEnd = v • (U * F))
+    (hFy' : F *ᵥ frobEnd ∘ y' = frobEnd (ainfToBPlus (c.E.val ^ h)) • y)
+    (hw : U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w)
+    (hw' : U *ᵥ c.extendToBPlus f' ∘ y' = c.E.val ^ h • w')
+    (h_comm_f : ∀ a : Ainf, frobEnd (f' a) = f (frobEnd a)) (i : d) :
+    frobEnd (w' i) = (v * c.E.val ^ h) • w i := by
+  -- `φ f' = f φ` on `A_inf`, hence on `B⁺` for the extensions
+  have h_comm : frobEnd ∘ c.extendToBPlus f' ∘ y' = c.extendToBPlus f ∘ frobEnd ∘ y' :=
+    funext fun j ↦ c.frobEnd_extendToBPlus_eq_extendToBPlus_frobEnd_of_comm h_comm_f (y' j)
+  -- `c.extendToBPlus f` is linear over `c.bicommutant`, which contains the entries of `F` and `φ E`
+  have h_hat : F *ᵥ c.extendToBPlus f ∘ frobEnd ∘ y' =
+      frobEnd (ainfToBPlus (c.E.val ^ h)) • c.extendToBPlus f ∘ y := by
+    have h_φE_mem : ainfToBPlus (frobEnd c.E.val) ^ h ∈ c.bicommutant := by
+      simpa using pow_mem (c.frobEnd_mem_bicommutant (c.ainfToBPlus_mem_bicommutant c.E)) h
+    simpa [mulVec, dotProduct, hF, h_φE_mem, funext_iff, extendToBPlus_mul] using
+      congrArg (c.extendToBPlus f ∘ ·) hFy'
+  -- apply `φ` to the equation of `w'` and cancel `φ(E) ^ h`, which is nonzero
+  have h_φE_ne : frobEnd (ainfToBPlus c.E.val) ^ h ≠ 0 := by
+    simp [map_eq_zero_iff _ frobEnd_bijective.injective, c.E_ne_zero']
+  refine mul_left_cancel₀ h_φE_ne ?_
+  calc frobEnd (ainfToBPlus c.E.val) ^ h * frobEnd (w' i)
+      = frobEnd ((c.E.val ^ h • w') i) := by simp [smul_def (A := BPlus)]
+    _ = (v • U *ᵥ frobEnd (ainfToBPlus (c.E.val ^ h)) • c.extendToBPlus f ∘ y) i := by
+      rw [← hw', map_mulVec, h_comm, hUF, smul_mulVec, ← mulVec_mulVec, h_hat]
+    _ = frobEnd (ainfToBPlus c.E.val) ^ h * (v * c.E.val ^ h) • w i := by
+      simp [hw, mulVec_smul, Units.smul_def, smul_def (A := BPlus), mul_left_comm, mul_assoc]
+
 /-- Descent along Frobenius. Let `U` be a period matrix of height `h` with Frobenius factor `v` for
 the chart `c` (`IsPeriodMatrix`), and let `f` be a `c.S`-linear map of `A_inf`. Suppose
 `U y = E ^ h x` with `x` over `A_inf`, and `U (c.extendToBPlus f ∘ y) = E ^ h w`. Then there are
@@ -409,51 +480,19 @@ lemma exists_frobenius_preimage {x : d → Ainf} {y w : d → BPlus}
       U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x' ∧
       U *ᵥ c.extendToBPlus f' ∘ y' = c.E.val ^ h • w' ∧
       ∀ i : d, frobEnd (w' i) = (v * c.E.val ^ h) • w i := by
-  -- Solve `U y' = E ^ h x'` by `y' = τ ^ (-h) W x'`, which lies over `B⁺` because `φ (W x')` is
-  -- divisible by `φ(τ) ^ h`; then apply `φ` to the equation of `w'` and cancel `φ(E) ^ h`.
-  obtain ⟨W, hW⟩ := hU.exists_mulVec_mulVec_eq_smul
+  -- Lift `y` to `y'` over `x' = φ⁻¹ (v E ^ h x)` (`exists_mulVec_eq_smul_and_frobEnd`), obtain
+  -- `w'` from stability under `f' = φ⁻¹ f φ`, and deduce `φ w' = v E ^ h w`
+  -- (`frobEnd_eq_smul_of_extendToBPlus_eq`).
   obtain ⟨F, F', hF, hF', hUF⟩ := hU.exists_frob
   have φ_inj : Injective (frobEnd : Ainf → Ainf) := frobEnd_bijective.injective
   obtain ⟨ψ, hψ⟩ : ∃ ψ : Ainf → Ainf, ∀ a : Ainf, frobEnd (ψ a) = a :=
     frobEnd_bijective.surjective.hasRightInverse
   let x' : d → Ainf := ψ ∘ (v • c.E.val ^ h • x)
-  -- apply `φ` to `U a = r x'` and use `φ U = v U F`
-  have h_frob {r : Ainf} {a : d → BPlus} (ha : U *ᵥ a = r • ainfToBPlus ∘ x') :
-      F *ᵥ frobEnd ∘ a = frobEnd (ainfToBPlus r) • y := by
-    have h_map : U.map frobEnd *ᵥ frobEnd ∘ a =
-        frobEnd (ainfToBPlus r) • frobEnd ∘ ainfToBPlus ∘ x' := by
-      simpa [map_mulVec, funext_iff, smul_def (A := BPlus)] using congrArg (frobEnd ∘ ·) ha
-    have h_x' : frobEnd ∘ ainfToBPlus ∘ x' = ((v : Ainf) * c.E.val ^ h) • ainfToBPlus ∘ x :=
-      funext fun i ↦ by simp [x', hψ, smul_def (A := BPlus), Units.smul_def, mul_assoc]
-    -- cancel `v` in `v U F φ(a) = φ(r) v E ^ h x = φ(r) v U y`
-    apply hU.mulVec_injective
-    simpa [hUF, h_x', hy, smul_mulVec, ← mulVec_mulVec, mulVec_smul, Units.smul_def,
-      smul_def (A := BPlus), mul_assoc, mul_left_comm, funext_iff] using h_map
-  obtain ⟨y', hUy'⟩ : ∃ y' : d → BPlus, U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x' :=
-    exists_mulVec_eq_smul_of_frobEnd hW hF' h_frob
+  obtain ⟨y', hUy', hFy'⟩ := hU.exists_mulVec_eq_smul_and_frobEnd x' hF' hUF hy fun _ ↦ hψ _
   let f' : Ainf →ₗ[c.S] Ainf := frobeniusConj c f φ_inj hψ
   obtain ⟨w', hw'⟩ := hU.extendToBPlus_stable f' y' ⟨_, hUy'⟩
-  refine ⟨x', y', w', f', hUy', hw', fun i ↦ ?_⟩
-  -- `φ f' = f φ` on `A_inf`, hence on `B⁺` for the extensions
-  have h_comm : frobEnd ∘ c.extendToBPlus f' ∘ y' = c.extendToBPlus f ∘ frobEnd ∘ y' :=
-    funext fun j ↦ c.frobEnd_extendToBPlus_eq_extendToBPlus_frobEnd_of_comm (fun _ ↦ hψ _) (y' j)
-  -- `c.extendToBPlus f` is linear over `c.bicommutant`, which contains the entries of `F` and `φ E`
-  have h_hat : F *ᵥ c.extendToBPlus f ∘ frobEnd ∘ y' =
-      frobEnd (ainfToBPlus (c.E.val ^ h)) • c.extendToBPlus f ∘ y := by
-    have h_φE_mem : ainfToBPlus (frobEnd c.E.val) ^ h ∈ c.bicommutant := by
-      simpa using pow_mem (c.frobEnd_mem_bicommutant (c.ainfToBPlus_mem_bicommutant c.E)) h
-    simpa [mulVec, dotProduct, hF, h_φE_mem, funext_iff, extendToBPlus_mul] using
-      congrArg (c.extendToBPlus f ∘ ·) (h_frob hUy')
-  -- apply `φ` to the equation of `w'` and cancel `φ(E) ^ h`, which is nonzero
-  have h_φE_ne : frobEnd (ainfToBPlus c.E.val) ^ h ≠ 0 := by
-    simp [map_eq_zero_iff _ φ_inj, c.E_ne_zero']
-  refine mul_left_cancel₀ h_φE_ne ?_
-  calc frobEnd (ainfToBPlus c.E.val) ^ h * frobEnd (w' i)
-      = frobEnd ((c.E.val ^ h • w') i) := by simp [smul_def (A := BPlus)]
-    _ = (v • U *ᵥ frobEnd (ainfToBPlus (c.E.val ^ h)) • c.extendToBPlus f ∘ y) i := by
-      rw [← hw', map_mulVec, h_comm, hUF, smul_mulVec, ← mulVec_mulVec, h_hat]
-    _ = frobEnd (ainfToBPlus c.E.val) ^ h * (v * c.E.val ^ h) • w i := by
-      simp [hw, mulVec_smul, Units.smul_def, smul_def (A := BPlus), mul_left_comm, mul_assoc]
+  exact ⟨x', y', w', f', hUy', hw',
+    frobEnd_eq_smul_of_extendToBPlus_eq hF hUF hFy' hw hw' fun _ ↦ hψ _⟩
 
 /-- Let `U` be a period matrix of height `h` with Frobenius factor `v` for the chart `c`
 (`IsPeriodMatrix`). A single power `p ^ N` puts into the image of `A_inf` every vector `w` with
