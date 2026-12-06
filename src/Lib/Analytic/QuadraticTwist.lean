@@ -291,8 +291,9 @@ theorem norm_mollified_error_le_three_lines :
     refine ⟨G₁ * G₂ + G ^ 2, forall_mem_image.2 fun z hz ↦ ?_⟩
     change ‖Ψ z‖ ≤ G₁ * G₂ + G ^ 2
     have hG₁_nonneg : 0 ≤ G₁ := (norm_nonneg _).trans (hG₁ z hz)
-    grw [norm_sub_le, norm_mul, norm_pow, ← mellin_gaussianTheta_char hχ_ne h_parity (h_pos hz),
-      hG z hz, hG₁ z hz, hG₂ z hz]
+    have h_mellin := (hasMellin_gaussianThetaSeries_char hχ_ne h_parity (h_pos hz)).2
+    rw [mellin_gaussianThetaSeries_sub_half] at h_mellin
+    grw [norm_sub_le, norm_mul, norm_pow, ← h_mellin, hG z hz, hG₁ z hz, hG₂ z hz]
   let w : ℝ := (s.re - 2⁻¹) / (2 - 2⁻¹)
   calc ‖Ψ s‖ ≤ (C * B ^ 2) ^ (1 - w) * (C * T ^ (-1 : ℝ)) ^ w :=
         norm_le_interp_of_mem_verticalClosedStrip' (by norm_num) hs

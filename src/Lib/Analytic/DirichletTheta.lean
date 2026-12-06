@@ -7,7 +7,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.GaussianTheta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
@@ -325,24 +325,6 @@ lemma norm_gaussianTheta_char_le (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1
         exact (neg_nonpos.mpr (by positivity)).trans (sub_nonneg.mpr h)
       _ = 3 * q * rexp 1 * rexp (-t) := by simp only [sub_eq_add_neg, Real.exp_add, mul_assoc]
 
-/-- For `χ ≠ 1` of parity `j` and `re s > 0`, the Mellin transform of `∑_{n ≥ 1} χ(n) w(n u)` at `s`
-is `Γ_j(s) L(s, χ)`, where `Γ_j` is the Mellin transform of `w(z) = z ^ j e^(-π z²)`. This extends
-`mellin_gaussianTheta` by analytic continuation. -/
-lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
-    (hs : 0 < s.re) :
-    mellin (gaussianTheta j fun n : ℕ ↦ χ n) s = gaussianMellin j s * χ.LFunction s := by
-  -- Both sides are holomorphic for `re s > 0` and agree for `re s > 1` by `mellin_gaussianTheta`.
-  let f : ℂ → ℂ := mellin (gaussianTheta j fun n : ℕ ↦ χ n)
-  let g (z : ℂ) : ℂ := gaussianMellin j z * χ.LFunction z
-  have hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.re} :=
-    (mellin_differentiableOn_and_bounded
-      (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) TauCeti.measurable_gaussianTheta).1
-  have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
-    gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
-    simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
-
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence
 (`HasMellin`), where `θ_χ` is `gaussianThetaSeries` and `Γ_j` the Mellin transform of
@@ -351,12 +333,22 @@ theorem hasMellin_gaussianThetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ 
     (hs : 0 < s.re) :
     HasMellin (gaussianThetaSeries j fun n : ℕ ↦ χ n) (s - 2⁻¹)
       (gaussianMellin j s * χ.LFunction s) := by
-  have h_conv : MellinConvergent (gaussianTheta j fun n : ℕ ↦ χ n) s :=
-    (mellinConvergent_and_differentiableAt (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity)
-      TauCeti.measurable_gaussianTheta hs).1
-  refine ⟨h_conv.congr_fun (fun _ ht ↦ (cpow_smul_gaussianThetaSeries s ht).symm)
-    measurableSet_Ioi, ?_⟩
-  rw [mellin_gaussianThetaSeries_sub_half, mellin_gaussianTheta_char hχ_ne hχ_parity hs]
+  have h_gamma : χ.gammaFactor s = Gammaℝ (s + j.val) := by
+    fin_cases j
+    · have h_even : χ.Even := by simpa [DirichletCharacter.Even] using hχ_parity
+      simpa using h_even.gammaFactor_def s
+    · have h_odd : χ.Odd := by simpa [DirichletCharacter.Odd] using hχ_parity
+      simpa using h_odd.gammaFactor_def s
+  have h_nonzero : χ.gammaFactor s ≠ 0 := by
+    rw [h_gamma]
+    apply Gammaℝ_ne_zero_of_re_pos
+    simpa using hs.trans_le (le_add_of_nonneg_right (Nat.cast_nonneg _ : 0 ≤ (j.val : ℝ)))
+  have h_value : χ.completedLFunction s / 2 = gaussianMellin j s * χ.LFunction s := by
+    rw [gaussianMellin_eq hs, ← h_gamma,
+      χ.LFunction_eq_completed_div_gammaFactor s (.inl (by rintro rfl; simp at hs))]
+    field_simp
+  simpa only [one_div, h_value] using
+    χ.hasMellin_gaussianThetaSeries_completedLFunction hχ_ne hχ_parity s
 
 /-- On an upper ray in the positive half-line, integrating against `dt / t` amounts to
 dividing the integrand by `t`. -/
