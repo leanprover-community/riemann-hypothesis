@@ -501,6 +501,8 @@ structure Avoids (p : ℕ) : Prop where
   inertiaGroup_le (v : FinPlace K) (hv : ↑p ∈ v.asIdeal) (B : ClosurePlace)
     (hB : IsPlaceOver B v) : inertiaGroup Gal(Ω/K) B ≤ D.subgroup
 
+/-- `1` is unconditionally avoided by `D` because `(1 : 𝓞 K)` lies in no prime ideal
+`v.asIdeal`. -/
 lemma avoids_one : D.Avoids 1 :=
   have h_one (v : FinPlace K) : ((1 : ℕ) : 𝓞 K) ∉ v.asIdeal := by
     simpa using (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top
