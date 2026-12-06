@@ -107,6 +107,8 @@ theorem aeval_chosenRoot {P : k[X]} {x : K} (hx : P.aeval x = 0) :
   Classical.epsilon_spec (p := fun x : K ↦ P.aeval x = 0) ⟨x, hx⟩
 
 omit [Finite k] in
+/-- Evaluates `chosenRoot K` on a linear factor `X - C a` via `aeval_chosenRoot` from
+`Classical.epsilon_spec`. -/
 theorem chosenRoot_X_sub_C (a : k) : chosenRoot K (X - C a) = algebraMap k K a := by
   have h_root : (X - C a).aeval (chosenRoot K (X - C a)) = 0 :=
     aeval_chosenRoot (x := algebraMap k K a) (by simp)
