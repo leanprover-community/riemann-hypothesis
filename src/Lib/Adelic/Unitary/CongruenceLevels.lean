@@ -348,6 +348,8 @@ def levelOf.reduction (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (R
   ((reduceFamily w).comp (inclusion levelOf_le_stdLevel)).codRestrict H fun g ↦
     (mem_levelOf.1 g.property).2
 
+/-- Elements of `stdLevel E n` that are `1` at every place `w i` reduce to `1 ∈ H`
+at each `w i`, hence lie in `levelOf w H`. -/
 lemma inf_trivialOn_le_levelOf : stdLevel E n ⊓ trivialOn n (Set.range w) ≤ levelOf w H :=
   -- An element of the left side has component `1` at each `w i`, so it reduces to `1 ∈ H`.
   fun _ ⟨hg, _⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
