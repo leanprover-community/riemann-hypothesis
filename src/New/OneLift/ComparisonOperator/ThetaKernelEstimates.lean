@@ -7,6 +7,8 @@ import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.RingTheory.Etale.Weakly
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Holomorphic.PeaksAwayFromCusp
@@ -212,21 +214,21 @@ variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n
 
 /-- For a space `V` let `λ(V) = V.firstMinimum` be the minimum of `1` and the length of a shortest
 nonzero vector of the lattice of `V`. If the natural number `N ≠ 0` lies in the different of `E`,
-then `λ(S) λ(T) / (C |n'| |n|) ≤ λ(Hom (S, T))`, where `C = shortBasisConst E n N = 6 N (f |n|)²`
+then `λ(S) λ(T) / C ≤ λ(Hom (S, T))`, where `C = shortBasisConst E n N = 6 N (f |n|)²`
 and `f` is the number of infinite places of `E`. -/
-theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
+theorem firstMinimum_mul_le_hom [Nonempty n]
     {S : Space E n s} (T : Space E n' s') {N : ℕ} [NeZero N]
     (hN_mem : ↑N ∈ differentIdeal ℤ (𝓞 E)) :
-    S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n) ≤
+    S.firstMinimum * T.firstMinimum / shortBasisConst E n N ≤
       (S.hom T).firstMinimum := by
   -- Read a nonzero lattice vector `z` of `Hom (S, T)` as a matrix and apply it to a short basis `Y`
   -- of the lattice of `S`. Some image is a nonzero lattice vector of `T`, so it has length at least
-  -- `T.firstMinimum`; and its length is at most `card n' * card n * ‖z‖` times that of the basis
-  -- vector.
+  -- `T.firstMinimum`. Its length is at most `‖z‖` times the length of the basis vector.
   refine le_firstMinimum_iff.2 ⟨?_, fun z hz z_ne ↦ ?_⟩
   · -- both minima are at most `1` and the denominator is a natural number
     grw [firstMinimum_le_one, firstMinimum_le_one]
-    · simp [Nat.cast_inv_le_one, ← Nat.cast_mul]
+    · rw [one_mul, one_div]
+      exact Nat.cast_inv_le_one _
     simp [firstMinimum_pos, le_of_lt]
   choose Y Y_mem Y_short using S.exists_short_basis hN_mem
   -- `k`, the matrix of `z` in adelic coordinates, takes the coordinates of `y` to those of `z y`
@@ -235,9 +237,17 @@ theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
     -- `z` is `matrixToVec (vecToMatrix z)` by definition.
     simp [k, show (S.hom T).vecAtPoint z = matrixToVec (T.ratMap S (vecToMatrix z)) from
       vecAtPoint_hom _ _ (vecToMatrix z), ratMap_mulVec_vecAtPoint]
-  have norm_k (w : InfinitePlace E) :
-      ‖k.map (·.1 w)‖ ≤ card n' * card n * ‖(S.hom T).archCoords z‖ :=
-    l2_opNorm_le_of_apply fun i j ↦ ((S.hom T).archCoords z).norm_apply_le (w, i, j)
+  -- The operator norm at one place is at most its Frobenius norm, whose square contributes
+  -- one summand to the squared length across all infinite places.
+  have norm_k (w : InfinitePlace E) : ‖k.map (·.1 w)‖ ≤ ‖(S.hom T).archCoords z‖ := by
+    let A := k.map (·.1 w)
+    refine A.toEuclideanLin.norm_toContinuousLinearMap_le_frobenius.trans ?_
+    rw [A.frobenius_toEuclideanLin]
+    apply le_of_sq_le_sq _ (norm_nonneg _)
+    rw [frobenius_norm_sq_eq_sum_norm_sq, EuclideanSpace.norm_sq_eq, sum_prod_type]
+    simp_rw [sum_prod_type]
+    exact single_le_sum (f := fun v ↦ ∑ i, ∑ j, ‖(k i j).1 v‖ ^ 2)
+      (fun _ _ ↦ by positivity) (mem_univ w)
   have k_int (i : n') (j : n) : (k i j).2 ∈ Ô E := hz (i, j)
   -- As `Y` is invertible and `z ≠ 0`, some basis vector has a nonzero image.
   obtain ⟨j, hj⟩ : ∃ j : n, vecToMatrix z *ᵥ Y.val.col j ≠ 0 := by
