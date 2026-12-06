@@ -252,6 +252,89 @@ def HasProductLabel (f : Gf E n → M → ℂ) (hw : star w ≠ w) (T : MulChar 
   -- (d) `f` has the class function induced from `labelChar T c` and the `χ l ∘ det` in size `t l`
   HasLabel f hw (labelChar T c * ∏ l : Fin s, (detChar (χ l)).rankPart (t l)).evalGL
 
+/-- Frobenius reciprocity step for `HasParahoricType.hasProductLabel`: given `f` whose parabolic
+action factors through a surjection `π : parabolic b →* GL ρ (ResField w)` (induced by `ε`) via
+`ψ ∘ det`, `χ l ∘ det`, and `L (σ _ y)`, if the class function induced from
+`labelChar T (c.scaleRoots (charName T ψ))` and `χ l ∘ det` annihilates `f`, then
+`L (σ.asAlgebraHom (labelIdem ρ c) y) = 0`. -/
+private lemma apply_labelIdem_eq_zero_of_parabolic_action {f : Gf E n → M → ℂ} {hw : w.IsSplit}
+    {y : V} {b : n → Fin (s + 1)} {c : (ResField w)[X]} {ψ : MulChar (ResField w) ℂ}
+    {χ : Fin s → MulChar (ResField w) ℂ} (L : V →ₗ[ℂ] Gf E n → M → ℂ) (hc : IsLabel (card ρ) c)
+    (ε : {i // b i = 0} ≃ ρ) (π : parabolic b →* GL ρ (ResField w))
+    (h_π : ∀ p : parabolic b,
+      (π p : Matrix ρ ρ (ResField w)) = (blockHom b 0 p).val.submatrix ε.symm ε.symm)
+    (h_surj : Surjective π)
+    (h_par : ∀ (k : intGL n Valued.v.integer) (hk : reduceGL k ∈ parabolic b),
+      rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw k.val) f =
+        (∏ l, χ l (blockHom b l.succ ⟨reduceGL k, hk⟩).det.val) •
+          ψ (π ⟨reduceGL k, hk⟩).det.val • L (σ (π ⟨reduceGL k, hk⟩) y))
+    (h_ker : ∀ k : intGL n Valued.v.integer, reduceGL k = 1 →
+      rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw k.val) f = f)
+    (h_zero :
+      let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
+      let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
+      ∑ᶠ g : GL n (ResField w),
+        star ((labelChar T a *
+          ∏ l : Fin s, (detChar (χ l)).rankPart (card {i // b i = l.succ})).evalGL g) •
+        rightRegular ℂ (Gf E n) (M → ℂ)
+          (ofSplitPlace hw (surjInv reduceGL_surjective g).val) f = 0) :
+    L (σ.asAlgebraHom (labelIdem ρ c) y) = 0 := by
+  let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
+  let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
+  have ha : IsLabel (card ρ) a := hc.scaleRoots _
+  -- On `f` the action of integral matrices factors through `GL n (ResField w)`.
+  let τ : GL n (ResField w) → intGL n Valued.v.integer := surjInv reduceGL_surjective
+  let A (g : GL n (ResField w)) : (Gf E n → M → ℂ) →ₗ[ℂ] Gf E n → M → ℂ :=
+    rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw (τ g).val)
+  have h_mul (g x : GL n (ResField w)) : A g (A x f) = A (g * x) f := by
+    simpa [A, Representation.inv_apply_eq_iff] using
+      h_ker ((τ (g * x))⁻¹ * τ g * τ x) (by simp [τ, surjInv_eq])
+  -- `Ξ i` is the class function on block `i`.
+  let Ξ : Fin (s + 1) → Hall (ResField w) := cons (labelChar T a) fun l ↦ detChar (χ l)
+  -- The hypothesis `h_zero`, with the class function written block by block: block `0`, of size
+  -- `card ρ`, carries `labelChar T a`, and block `l + 1` carries `detChar (χ l)`.
+  have h_blocks : ∑ᶠ g : GL n (ResField w),
+      star ((∏ i : Fin (s + 1), (Ξ i).rankPart (card {j // b j = i})).evalGL g) • A g f = 0 := by
+    simpa [Ξ, prod_univ_succ, card_congr ε, rankPart_labelChar T ha] using h_zero
+  -- Frobenius reciprocity, at the translate by `1`.
+  have h_sum : ∑ᶠ p : parabolic b, star (∏ i, (Ξ i).evalGL (blockHom b i p)) • A (p * 1) f = 0 :=
+    (sum_evalGL_prod_eq_zero_iff b (F := Ξ)
+        (cases (lift_labelChar_self T ha) fun _ ↦ lift_detChar T rfl) A h_mul).mp h_blocks 1
+  have h_A (p : parabolic b) : A p f =
+      (∏ l, χ l (blockHom b l.succ p).det.val) • ψ (π p).det.val • L (σ (π p) y) := by
+    simpa [τ, surjInv_eq] using h_par (τ p) (by simp [τ, surjInv_eq])
+  -- Evaluate at a point `(g, m)`.
+  ext g m
+  let Φ (x : GL ρ (ResField w)) : ℂ := star ((labelChar T c).evalGL x) * L (σ x y) g m
+  have h_ev (p : parabolic b) :
+      (labelChar T c).evalGL (blockHom b 0 p) = (labelChar T c).evalGL (π p) := by
+    rw [Hall.evalGL, Hall.evalGL, h_π p]
+    exact congrArg (labelChar T c) (simClassOf_submatrix ε.symm (blockHom b 0 p).val).symm
+  have h_det (p : parabolic b) : (π p).det.val = (blockHom b 0 p).det.val := by
+    simp [Matrix.GeneralLinearGroup.det, h_π p]
+  have h_det_ne {ι : Type} [Fintype ι] [DecidableEq ι] (φ : MulChar (ResField w) ℂ)
+      (u : GL ι (ResField w)) : φ u.val.det ≠ 0 := ((isUnits_det_units u).map φ).ne_zero
+  -- Term by term: by `h_A` the factors `star (χ l _) * χ l _` are `1`, and `labelChar T a` is
+  -- `labelChar T c` times `ψ ∘ det` (`evalGL_labelChar_mul_det`), so `star (ψ _) * ψ _` is `1` as
+  -- well.
+  have h_term (p : parabolic b) :
+      (star (∏ i, (Ξ i).evalGL (blockHom b i p)) • A (p * 1) f) g m = Φ (π p) := by
+    simp [Φ, Ξ, a, h_A, h_ev, h_det, prod_univ_succ, mul_assoc, star_apply', h_det_ne,
+      inv_apply_eq_inv', prod_ne_zero_iff, ← evalGL_labelChar_mul_det hc]
+  have h_par_sum : ∑ᶠ p, Φ (π p) = 0 := by
+    simpa [finsum_eq_sum_of_fintype, ← h_term, Finset.sum_apply] using congrFun₂ h_sum g m
+  have h_mean : finMean Φ = finMean fun p : parabolic b ↦ Φ (π p) :=
+    (finMean_comp_surjective_mul π h_surj Φ).symm
+  have h_sum_Φ : ∑ x : GL ρ (ResField w), Φ x = 0 := by
+    rw [finMean, finMean, h_par_sum] at h_mean
+    simpa [finsum_eq_sum_of_fintype] using h_mean
+  -- `L` of the idempotent applied to `y` is, at `(g, m)`, a multiple of the sum of `Φ`, which
+  -- vanishes.
+  suffices h_or : (labelChar T c).evalGL 1 = 0 ∨
+      ∑ x : GL ρ (ResField w), starRingEnd ℂ ((labelChar T c).evalGL x) * L (σ x y) g m = 0 by
+    simpa [T, labelIdem, hc, Representation.asAlgebraHom_eq_sum, mul_assoc, ← mul_sum] using h_or
+  exact .inr h_sum_Φ
+
 /-- A parahoric type gives a label. Let `σ` be a representation of `GL ρ (k_w)` on `V`, `L` an
 injective linear map from `V` to functions on the finite adelic group, and `y` a vector not killed
 by the idempotent `labelIdem ρ c` (a multiple of `∑ x, star ((labelChar T c).evalGL x) • x`, with
@@ -308,60 +391,14 @@ lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSpli
       (separable_prod_X_sub_C_iff.mpr h_inj) (.prod_right fun l _ ↦ ?_)
     exact ((prime_X_sub_C _).coprime_iff_not_dvd.mpr (mt dvd_iff_isRoot.mp (h_root l))).symm
   · simp [← card_congr (.sigmaFiberEquiv b), sum_univ_succ, card_congr ε]
-  -- On `f` the action of integral matrices factors through `GL n (ResField w)`.
-  let τ : GL n (ResField w) → intGL n Valued.v.integer := surjInv reduceGL_surjective
-  let A (g : GL n (ResField w)) : (Gf E n → M → ℂ) →ₗ[ℂ] Gf E n → M → ℂ :=
-    rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw (τ g).val)
-  have h_mul (g x : GL n (ResField w)) : A g (A x f) = A (g * x) f := by
-    simpa [A, Representation.inv_apply_eq_iff] using
-      h_ker ((τ (g * x))⁻¹ * τ g * τ x) (by simp [τ, surjInv_eq])
-  -- `Ξ i` is the class function on block `i`.
-  let Ξ : Fin (s + 1) → Hall (ResField w) := cons (labelChar T a) fun l ↦ detChar (χ l)
-  -- The hypothesis `h_zero`, with the class function written block by block: block `0`, of size
-  -- `card ρ`, carries `labelChar T a`, and block `l + 1` carries `detChar (χ l)`.
-  have h_blocks : ∑ᶠ g : GL n (ResField w),
-      star ((∏ i : Fin (s + 1), (Ξ i).rankPart (card {j // b j = i})).evalGL g) • A g f = 0 := by
-    simpa [Ξ, prod_univ_succ, card_congr ε, rankPart_labelChar T ha] using h_zero
-  -- Frobenius reciprocity, at the translate by `1`.
-  have h_sum : ∑ᶠ p : parabolic b, star (∏ i, (Ξ i).evalGL (blockHom b i p)) • A (p * 1) f = 0 :=
-    (sum_evalGL_prod_eq_zero_iff b (F := Ξ)
-        (cases (lift_labelChar_self T ha) fun _ ↦ lift_detChar T rfl) A h_mul).mp h_blocks 1
-  have h_A (p : parabolic b) : A p f =
-      (∏ l, χ l (blockHom b l.succ p).det.val) • ψ (π p).det.val • L (σ (π p) y) := by
-    simpa [τ, surjInv_eq] using h_par (τ p) (by simp [τ, surjInv_eq])
-  -- Evaluate at a point `(g, m)`.
-  ext g m
-  let Φ (x : GL ρ (ResField w)) : ℂ := star ((labelChar T c).evalGL x) * L (σ x y) g m
-  have h_ev (p : parabolic b) :
-      (labelChar T c).evalGL (blockHom b 0 p) = (labelChar T c).evalGL (π p) :=
-    congrArg (labelChar T c) (simClassOf_submatrix ε.symm (blockHom b 0 p).val).symm
-  have h_det_ne {ι : Type} [Fintype ι] [DecidableEq ι] (φ : MulChar (ResField w) ℂ)
-      (u : GL ι (ResField w)) : φ u.val.det ≠ 0 := ((isUnits_det_units u).map φ).ne_zero
-  -- Term by term: by `h_A` the factors `star (χ l _) * χ l _` are `1`, and `labelChar T a` is
-  -- `labelChar T c` times `ψ ∘ det` (`evalGL_labelChar_mul_det`), so `star (ψ _) * ψ _` is `1` as
-  -- well.
-  have h_term (p : parabolic b) :
-      (star (∏ i, (Ξ i).evalGL (blockHom b i p)) • A (p * 1) f) g m = Φ (π p) := by
-    simp [Φ, π, Ξ, a, h_A, h_ev, prod_univ_succ, mul_assoc, star_apply', h_det_ne,
-      inv_apply_eq_inv', prod_ne_zero_iff, ← evalGL_labelChar_mul_det hc]
-  have h_par_sum : ∑ᶠ p, Φ (π p) = 0 := by
-    simpa [finsum_eq_sum_of_fintype, ← h_term, Finset.sum_apply] using congrFun₂ h_sum g m
   -- Extend by the identity outside block `0` to see that the projection `π` is onto.
   have h_surj : Surjective π := by
     intro x
     refine ⟨⟨e.extendGL _ x, fun _ ↦ ?_⟩, Units.ext (submatrix_extendGL e x)⟩
     grind [one_apply_ne, Function.Embedding.coe_extendGL_apply_of_notMem_left]
-  have h_mean : finMean Φ = finMean fun p : parabolic b ↦ Φ (π p) :=
-    (finMean_comp_surjective_mul π h_surj Φ).symm
-  have h_sum_Φ : ∑ x : GL ρ (ResField w), Φ x = 0 := by
-    rw [finMean, finMean, h_par_sum] at h_mean
-    simpa [finsum_eq_sum_of_fintype] using h_mean
-  -- `L` of the idempotent applied to `y` is, at `(g, m)`, a multiple of the sum of `Φ`, which
-  -- vanishes.
-  suffices h_or : (labelChar T c).evalGL 1 = 0 ∨
-      ∑ x : GL ρ (ResField w), starRingEnd ℂ ((labelChar T c).evalGL x) * L (σ x y) g m = 0 by
-    simpa [T, labelIdem, hc, Representation.asAlgebraHom_eq_sum, mul_assoc, ← mul_sum] using h_or
-  exact .inr h_sum_Φ
+  rw [L.map_zero]
+  exact apply_labelIdem_eq_zero_of_parabolic_action L hc ε π (fun _ ↦ rfl) h_surj h_par h_ker
+    h_zero
 
 end ParahoricTypeLabel
 
