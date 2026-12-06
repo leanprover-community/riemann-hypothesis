@@ -115,6 +115,8 @@ lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
 
 variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
+/-- Commutation relation between a permutation matrix `permGL σ` and an elementary
+transvection, deduced from conjugation by `permutationGL σ`. -/
 lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
     permGL σ * transvectionGL hij a = transvectionGL (σ.injective.ne hij) a * permGL σ := by
   have h_conj := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
