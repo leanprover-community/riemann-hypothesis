@@ -92,13 +92,13 @@ structure FiniteKilledFixedInj (n : ℕ) (Q : Subgroup G) (z : G) (m : ℕ) (A :
   /-- The endomorphism `ρ z - m` is injective. -/
   injective : Injective ⇑(A.ρ z - m)
 
-section FiniteKilledFixedInj
+namespace FiniteKilledFixedInj
 variable {n : ℕ} {Q : Subgroup G} {z : G} {m : ℕ}
 
 /-- Being finite, killed by `n`, fixed by `Q` and with `ρ z - m` injective passes from the middle
 term `B` of a short exact sequence `0 → A → B → M → 0` to `A`. -/
-lemma FiniteKilledFixedInj.left_of_isShortExact {A B M : DiscreteModule R G} {ι : A.Hom B}
-    {π : B.Hom M} (h_exact : IsShortExact ι π) (hB : B.FiniteKilledFixedInj n Q z m) :
+lemma left_of_isShortExact {A B M : DiscreteModule R G} {ι : A.Hom B} {π : B.Hom M}
+    (h_exact : IsShortExact ι π) (hB : B.FiniteKilledFixedInj n Q z m) :
     A.FiniteKilledFixedInj n Q z m := by
   -- test the properties of `A` after the injective `ι`
   obtain ⟨h_fin, h_killed, h_triv, h_inj⟩ := hB
@@ -111,8 +111,8 @@ lemma FiniteKilledFixedInj.left_of_isShortExact {A B M : DiscreteModule R G} {ι
 
 /-- Being finite, killed by `n`, fixed by `Q` and with `ρ z - m` injective passes from the middle
 term `B` of a short exact sequence `0 → A → B → M → 0` to `M`. -/
-lemma FiniteKilledFixedInj.right_of_isShortExact {A B M : DiscreteModule R G} {ι : A.Hom B}
-    {π : B.Hom M} (h_exact : IsShortExact ι π) (hB : B.FiniteKilledFixedInj n Q z m) :
+lemma right_of_isShortExact {A B M : DiscreteModule R G} {ι : A.Hom B} {π : B.Hom M}
+    (h_exact : IsShortExact ι π) (hB : B.FiniteKilledFixedInj n Q z m) :
     M.FiniteKilledFixedInj n Q z m := by
   -- test the properties of `M` on the image of the surjective `π`
   obtain ⟨h_fin, h_killed, h_triv, h_inj⟩ := hB
