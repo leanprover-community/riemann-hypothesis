@@ -1,6 +1,9 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.NumberTheory.NumberField.Cyclotomic.SubfieldSplitting
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.SplitsCompletely.InfinitePlace
 public import New.Derivatives.Field.PrimeDecomposition
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
@@ -60,6 +63,7 @@ Such a prime `p` has trivial Frobenius element.
 
 section SplitPrimes
 
+open scoped Pointwise
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal
 
 variable {P : Parameters} {s p : ℕ} [hp : Fact p.Prime]
@@ -69,13 +73,6 @@ section SplitPlace
 variable {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
   (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 include hp_mod hp_mem
-
-/-- Let `p ≡ 1` modulo `q₁ d` be prime and `w` a place of `E` above `p`. An infinite place `v`, read
-as an element of `Gal(E/K)`, fixes `w` if and only if it is the identity. -/
-lemma smul_eq_self_iff_eq_one {v : P.Φ s} : v • w = w ↔ v = 1 := by
-  rw [smul_eq_self_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
-    frobElem_eq_one hp_mod]
-  simp
 
 /-- If `p ≡ 1` modulo `q₁ d` is prime, every finite place `w` of `E` above `p` has absolute norm
 `w.q = p`. -/
@@ -116,20 +113,6 @@ lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
     _ = WithZero.exp (-1) := intValuation_natCast_eq_exp_neg_one hp_mem
       (not_dvd_q₁_mul_d_of_modEq_one hp_mod)
 
-/-- Let `E = P.E s`, the field generated over `K` by a primitive `P.q₁ s`-th root of unity. Let `w`
-be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `u` and `v` be infinite
-places in `P.Φ s`, read as elements of `Gal(E/K)`. If `v • w` is `u • w` or its conjugate
-`star (u • w)`, then `u = v`. -/
-lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s}
-    (huv : v • w = u • w ∨ v • w = star (u • w)) : u = v := by
-  -- `u⁻¹ * v` sends `u • w` to `v • w`; it cannot conjugate `u • w`, and fixes it only if trivial
-  have hp_mem_smul : (p : 𝓞 (P.E s)) ∈ (u • w).asIdeal :=
-    mem_asIdeal_smul_iff.2 (by simpa using hp_mem)
-  have inv_mul_smul_smul : (u⁻¹ * v) • u • w = v • w := by
-    simp [HeightOneSpectrum.ext_iff, Ideal.ext_iff, galOfPlaceInt, smul_smul]
-  rw [← inv_mul_smul_smul, smul_eq_self_iff_eq_one hp_mod hp_mem_smul, inv_mul_eq_one] at huv
-  exact huv.resolve_right (smul_ne_star hp_mod hp_mem_smul)
-
 end SplitPlace
 
 /-- Let `E = P.E s`, and let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy
@@ -141,34 +124,37 @@ lemma nonempty_infinitePlace_equiv_finPlace (hp_mod : p ≡ 1 [MOD P.q₁ s * P.
     Nonempty
       (P.Φ s ≃ {w : FinPlace (P.E s) // a ∈ w.asIdeal ∧ (p : 𝓞 (P.E s)) ∈ w.asIdeal}) := by
   classical
-  -- Fix `w` above `p` and send `v` to the one of `v • w`, `star (v • w)` that contains `a`.
-  obtain ⟨w, hw⟩ := FinPlace.exists_natCast_mem (P.E s) p
-  have p_mem (v : P.Φ s) : (p : 𝓞 (P.E s)) ∈ (v • w).asIdeal :=
-    mem_asIdeal_smul_iff.2 (by simpa using hw)
-  have star_iff (v : P.Φ s) : a ∈ (star (v • w)).asIdeal ↔ a ∉ (v • w).asIdeal := by
-    rw [mem_star_place, star_mem_iff_notMem hp_mod (p_mem v) h_norm h_coprime]
-  let place (v : P.Φ s) : FinPlace (P.E s) := if a ∈ (v • w).asIdeal then v • w else star (v • w)
-  have place_cases (v : P.Φ s) : place v = v • w ∨ place v = star (v • w) := ite_eq_or_eq _ _ _
-  have place_mem (v : P.Φ s) : a ∈ (place v).asIdeal ∧ (p : 𝓞 (P.E s)) ∈ (place v).asIdeal := by
-    by_cases ha_mem : a ∈ (v • w).asIdeal
-    · simpa only [place, ite_eq_left ha_mem] using ⟨ha_mem, p_mem v⟩
-    · simpa only [place, ite_eq_right ha_mem, star_iff, mem_star_place, star_natCast] using
-        ⟨ha_mem, p_mem v⟩
-  refine ⟨.ofBijective (fun v ↦ ⟨place v, place_mem v⟩) ⟨fun u v huv ↦ ?_, fun w' ↦ ?_⟩⟩
-  · -- `place u = place v` makes `v • w` equal to `u • w` or to its conjugate
-    have place_eq : place u = place v := congrArg Subtype.val huv
-    have h_or : v • w = u • w ∨ v • w = star (u • w) := by
-      rcases place_cases u with hu | hu <;> rcases place_cases v with hv | hv
-      · exact .inl (by rw [← hu, place_eq, hv])
-      · exact .inr (by rw [← hu, place_eq, hv, star_star])
-      · exact .inr (by rw [← hu, place_eq, hv])
-      · exact .inl (star_injective (by rw [← hu, place_eq, hv]))
-    exact eq_of_smul_eq_or_smul_eq_star hp_mod hw h_or
-  · -- `w'` is `v • w` or its conjugate for some `v`, and `a` lies in just one of the two
-    obtain ⟨w', ha_mem, hp_mem⟩ := w'
-    obtain ⟨v, rfl | rfl⟩ := exists_smul_eq_or_star hw hp_mem
-    · exact ⟨v, Subtype.ext (ite_eq_left ha_mem)⟩
-    · exact ⟨v, Subtype.ext (ite_eq_right ((star_iff v).1 ha_mem))⟩
+  let I : Ideal ℤ := span {(p : ℤ)}
+  let F := P.E s
+  have hI : I ≠ ⊥ := by simp [I, hp.out.ne_zero]
+  -- Identify ideals above the rational prime with the corresponding finite places.
+  let e : I.primesOver (𝓞 F) ≃ {w : FinPlace F // (p : 𝓞 F) ∈ w.asIdeal} :=
+    (equivPrimesOver _ hI).symm.trans <| Equiv.subtypeEquivRight fun w ↦
+      (liesOver_iff_dvd_map w.isPrime.ne_top).symm.trans
+        (TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top)
+  have h_e (Q : I.primesOver (𝓞 F)) : (e Q).val.asIdeal = Q.val := by
+    simpa only [e, Equiv.trans_apply, Equiv.subtypeEquivRight_apply, equivPrimesOver_apply] using
+      congrArg Subtype.val ((equivPrimesOver (𝓞 F) hI).apply_symm_apply Q)
+  -- The primes containing a select exactly one prime from each conjugate pair.
+  let S : Set (I.primesOver (𝓞 F)) := {Q | a ∈ Q.val}
+  have hS (Q : I.primesOver (𝓞 F)) :
+      (NumberField.IsCMField.complexConj F).restrictScalars ℚ • Q ∈ S ↔ Q ∉ S := by
+    change a ∈ ((NumberField.IsCMField.complexConj F).restrictScalars ℚ • Q).val ↔ a ∉ Q.val
+    rw [TauCeti.coe_smul_primesOver_ringOfIntegers]
+    have h_star : (NumberField.IsCMField.complexConj F).restrictScalars ℚ • star a = a := by
+      change star (star a) = a
+      exact star_star a
+    conv_lhs => rw [← h_star, Ideal.smul_mem_pointwise_smul_iff]
+    simpa only [h_e Q] using star_mem_iff_notMem hp_mod (e Q).property h_norm h_coprime
+  let Q : I.primesOver (𝓞 F) := Classical.choice inferInstance
+  have h_split : (I.primesOver (𝓞 F)).ncard = Module.finrank ℚ F :=
+    AlgHom.ncard_primesOver_eq_finrank_of_modEq_one_cyclotomic P.toCycloField hp_mod
+  let h := NumberField.InfinitePlace.equivPrimesOverTransversal (1 : P.Φ s) Q h_split hS
+  let e_factor : S ≃ {w : {w : FinPlace F // (p : 𝓞 F) ∈ w.asIdeal} // a ∈ w.val.asIdeal} :=
+    e.subtypeEquiv fun Q ↦ by simp only [h_e Q]; rfl
+  let e_pair := Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun w : FinPlace F ↦ (p : 𝓞 F) ∈ w.asIdeal) (fun w ↦ a ∈ w.asIdeal)
+  exact ⟨h.trans (e_factor.trans (e_pair.trans (Equiv.subtypeEquivRight fun _ ↦ and_comm)))⟩
 
 end SplitPrimes
 
