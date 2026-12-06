@@ -168,14 +168,6 @@ lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
   simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
 
-/-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
-`F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
-the copies of each variable. -/
-lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
-    (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
-    ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
-
 end copySubst
 
 namespace CMLattice
@@ -249,21 +241,25 @@ lemma leastValLE_of_copySubst {r : ℝ} {K : Type} [Fintype K] {A : Fin n → K 
     C.LeastValLE μ m n (γ.mapDomain Prod.fst) r := by
   classical
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  let term (β : Fin n → X × K →₀ ℕ) : ℂ_[p] :=
-    ∏ c, coeff (β c) (copySubst (A c) (H c * C.thetaProd μ m))
-  -- one term of the sum that gives the coefficient of the product is as large as the sum
-  obtain ⟨β, hβ, h_term⟩ : ∃ β ∈ finsuppAntidiag univ γ, (p : ℝ) ^ (-r) ≤ ‖term β‖ := by
-    rw [coeff_prod] at hγ
-    obtain h_empty | h_nonempty := (finsuppAntidiag (univ : Finset (Fin n)) γ).eq_empty_or_nonempty
-    · simp [h_empty, (Real.rpow_pos_of_pos hp _).not_ge] at hγ
-    obtain ⟨β, hβ, h_max⟩ :=
-      IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty h_nonempty fun b ↦ term b
-    exact ⟨β, hβ, hγ.trans h_max⟩
-  refine ⟨H, hH, fun c ↦ (β c).mapDomain Prod.fst, ?_, h_term.trans ?_⟩
-  · obtain ⟨rfl, -⟩ := mem_finsuppAntidiag.1 hβ
-    exact (Finsupp.mapDomain_finsetSum ..).symm
-  · simp only [term, norm_prod]
-    exact prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun c _ ↦ norm_coeff_copySubst_le (hA c) _ _
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [Fin.prod_univ_zero] at hγ
+    have h_zero : γ = 0 := by
+      by_contra hγ_zero
+      simp [coeff_one, hγ_zero, (Real.rpow_pos_of_pos hp _).not_ge] at hγ
+    subst γ
+    exact ⟨H, hH, fun c ↦ c.elim0, by simp,
+      by simpa only [Fin.prod_univ_zero, coeff_one, ite_true, norm_one] using hγ⟩
+  let : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  let bound := ((p : ℝ) ^ (-r)).toNNReal
+  have h_bound_coe : (bound : ℝ) = (p : ℝ) ^ (-r) :=
+    Real.coe_toNNReal _ (Real.rpow_pos_of_pos hp _).le
+  obtain ⟨α, h_sum, h_bound⟩ :=
+    TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst
+      (fun c ↦ H c * C.thetaProd μ m) Finset.univ_nonempty A
+      (fun c _ k ↦ NNReal.coe_le_coe.mp (hA c k))
+      (γ := γ) (r := bound)
+      (NNReal.coe_le_coe.mp (by simpa [h_bound_coe, copySubst_eq_tauCeti] using hγ))
+  exact ⟨H, hH, α, h_sum, by simpa [h_bound_coe] using NNReal.coe_le_coe.mpr h_bound⟩
 
 /-- Let `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRing μ` for `c < n`. If,
 for integers `δ_c` of `ℂ_p`, the coefficient of `z ^ ν` in `∏ (H_c Θ)(δ_c z)` has `p`-adic valuation
