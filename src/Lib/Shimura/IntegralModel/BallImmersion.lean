@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Shimura.IntegralModel.UniversalFamily
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.SerreTheorem
@@ -124,9 +125,13 @@ variable {E : Type} [Field E] [CMBase E] {D : PEL E}
 lemma eq_of_forall_torsionClass_mulVec_eq {A B : GL D.Index (𝔸f E)}
     (h_tors : ∀ w : D.Index → 𝔸f E, torsionClass (A.val.mulVec w) = torsionClass (B.val.mulVec w)) :
     A = B := by
-  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp (eq_zero_of_forall_mul_integral fun a ↦ ?_))
+  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp ?_)
+  refine IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
+    fun a ↦ ?_
+  change algebraMap E (𝔸f E) a * (A.val k l - B.val k l) ∈ Ô E
   -- Compare the classes of the torsion points of `a` times the `l`-th basis vector.
-  simpa [mul_comm, mul_sub] using torsionClass_eq_iff.mp (h_tors (Pi.single l a)) k
+  simpa [mul_comm, mul_sub, sub_mul] using
+    torsionClass_eq_iff.mp (h_tors (Pi.single l (algebraMap E (𝔸f E) a))) k
 
 omit [NeZero ν] in
 /-- Let `a`, `a'` be points and `g` an element of `GUPlus E D.Index`. Suppose `z` carries the
