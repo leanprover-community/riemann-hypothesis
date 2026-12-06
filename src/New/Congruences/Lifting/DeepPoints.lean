@@ -203,6 +203,15 @@ lemma pointsOver_nonempty_of_near_steps {κ : ℕ} {i : k.Letter} {c : S.paramLa
   obtain ⟨y, hy⟩ := pointsOver_nonempty_of_steps_level_zero h_point h_steps h_cost
   exact ⟨y, mem_pointsOver_of_exponent_le hy h_exponent⟩
 
+/-- If `s ≤ t`, the orders allowing a pole of order `t` are bounded by the improved orders
+from a point allowing a pole of order `s` at the plain cut at level `1` with no extra depth there. -/
+private lemma raisedOrdersAtZero_le_improvedOrders_plainDepth {s t : ℕ} (h : s ≤ t)
+    (a η l : ℕ) (u : ℤ) :
+    raisedOrdersAtZero (-t) l u ≤
+      improvedOrders (raisedOrdersAtZero (-s)) (plainDepth a η 1 0) l u := by
+  dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
+  split_ifs <;> omega
+
 /-- Let the chart be unramified (`E = z + p`), let `p ^ κ * E ^ a` kill the cokernel of the side
 `S` at the letter `i` (it lifts each constant at `i` to the extension with standard orders), and let
 the jumps, the elements of `S.jumpSet i`, lie in `[-η, η]` or in `σ • [β, β + W]`. Let `a ≤ t`, and
@@ -216,14 +225,12 @@ lemma pointsOver_nonempty_of_fitsWindows {a κ η W t n β : ℕ} {σ : ℤˣ} {
     (c : S.paramLattice.Carrier) : (S.pointsOver c i κ (raisedOrdersAtZero (-t))
       (plainDepth a t 1 0)).Nonempty := by
   refine pointsOver_nonempty_of_near_steps hk hβ_gap (pointsOver_nonempty_of_killsCokernel h_kill c)
-    (steps_at_level_zero ?_) ?_
-  · intro u hu y hy
-    rw [mem_Ico] at hy
-    have hu_window := low_or_far_of_fitsWindows h_window hu
-    exact mem_twoWindows_union_iff.2 (by omega)
-  · intro l u _
-    dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
-    split_ifs <;> omega
+    (steps_at_level_zero ?_)
+    (fun l u _ ↦ raisedOrdersAtZero_le_improvedOrders_plainDepth hat a t l u)
+  intro u hu y hy
+  rw [mem_Ico] at hy
+  have hu_window := low_or_far_of_fitsWindows h_window hu
+  exact mem_twoWindows_union_iff.2 (by omega)
 
 /-- Let the chart be unramified, let all jumps of the side `S` lie in `[-η, 0]`, and let `p` divide
 no nonzero integer within `n ≥ a + t + η` of `0` or `± β`. Then at every letter `i` the side `S` has
@@ -241,12 +248,11 @@ lemma pointsOver_nonempty_of_jumps_nonpos {a η t n : ℕ} {β : ℤ} (hk : k.Is
     (fun j u hu ↦ (mem_Icc.1 (h_nonpos j hu)).2) (Nat.zero_le _) i
   -- Deepen the resulting point without pole by free steps at the level `0`.
   refine pointsOver_nonempty_of_near_steps hk hβ_gap (pointsOver_nonempty_of_killsCokernel h_kill c)
-    (steps_at_level_zero fun u hu y hy ↦ ?_) fun l u _ ↦ ?_
-  · have := mem_Icc.1 (h_nonpos i hu)
-    have := mem_Ico.1 hy
-    exact mem_twoWindows_union_iff.2 (.inl (by omega))
-  · dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
-    split_ifs <;> omega
+    (steps_at_level_zero fun u hu y hy ↦ ?_)
+    (fun l u _ ↦ raisedOrdersAtZero_le_improvedOrders_plainDepth (Nat.le_refl 0) a t l u)
+  have := mem_Icc.1 (h_nonpos i hu)
+  have := mem_Ico.1 hy
+  exact mem_twoWindows_union_iff.2 (.inl (by omega))
 
 /-- On an unramified chart let the jumps `u` of the side `S'` lie in `[-η, 0]`, and let `x₀'` be a
 point over `c'` at the letter `i.stepBack 1` before `i`, without pole and of depth `a + t - u` at
