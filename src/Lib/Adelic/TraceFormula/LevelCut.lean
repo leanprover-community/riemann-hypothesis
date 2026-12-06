@@ -40,8 +40,6 @@ namespace New
 
 open NumberField Module LinearMap MonoidAlgebra InnerProductSpace
 
-open Variety (spanOn)
-
 variable {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
   {w : FinPlace E}
 
@@ -105,14 +103,15 @@ variable {R M : Type} [CommRing R] [AddCommGroup M] [Module R M] (ρ : Represent
 `GL_n(𝒪_w)`. On vectors that are spherical at `w` (fixed by the maximal compact subgroup there),
 `a` acts through its part off `w`. -/
 lemma asAlgebraHom_offRep_apply {a : R[Gf E n]}
-    (ha : a ∈ spanOn R {g : Gf E n | g.atPlace w ∈ localIntGL n w}) {y : M}
+    (ha : a ∈ supported R R {g : Gf E n | g.atPlace w ∈ localIntGL n w}) {y : M}
       (hy : y ∈ sphericalAt ρ w) :
     (offRep hw ρ).asAlgebraHom a y = ρ.asAlgebraHom a y := by
+  rw [supported_eq_span_single] at ha
   refine eqOn_span (f := (applyₗ y).comp (offRep hw ρ).asAlgebraHom.toLinearMap)
     (g := (applyₗ y).comp ρ.asAlgebraHom.toLinearMap) ?_ ha
   rintro _ ⟨g, hg, rfl⟩
   simp only [comp_apply, applyₗ_apply_apply, AlgHom.toLinearMap_apply,
-    Representation.asAlgebraHom_of, apply_eq_offRep_localRep hw ρ g,
+    Representation.asAlgebraHom_single_one, apply_eq_offRep_localRep hw ρ g,
     apply_of_mem_levelSpace ((mem_sphericalAt_iff hw).1 hy) hg]
 
 /-- The inclusion of the vectors of level `K` in those of the level that is cut down to the
@@ -367,7 +366,7 @@ theorem trace_eq_of_trace_cutLevel_eq (hw : w.IsSplit) (hK : maxCompactAt n w �
     [Module.Finite ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i)))]
     [Module.Finite ℂ (levelSpace ρ' (cutLevel K w (lineStabilizer w i)))]
     {a : ℂ[Gf E n]} (ha : a ∈ universalLevelAlgebra ℂ K)
-    (h_int : a ∈ spanOn ℂ {g : Gf E n | g.atPlace w ∈ localIntGL n w})
+    (h_int : a ∈ supported ℂ ℂ {g : Gf E n | g.atPlace w ∈ localIntGL n w})
     (h_trace : ∀ (l m : ℕ) (S : End ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i))))
       (S' : End ℂ (levelSpace ρ' (cutLevel K w (lineStabilizer w i)))),
       let K' : Subgroup (Gf E n) := cutLevel K w (lineStabilizer w i)
