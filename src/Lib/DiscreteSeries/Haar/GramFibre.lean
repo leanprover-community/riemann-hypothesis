@@ -176,6 +176,8 @@ theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n�
   · simp [sum_norm_sq_eq_re_trace, h_gram]
 
 omit [Fintype n] in
+/-- Inverse relation between `gramCoords` and `hermOfReal`, proved via
+`hermOfReal_gramCoords` and `skewCoords_I_smul_hermOfReal`. -/
 theorem gramCoords_eq_iff {Y : Matrix ι n ℂ} {t : Matrix n n ℝ} :
     gramCoords J Y = t ↔ Yᴴ * J * Y = hermOfReal t := by
   refine ⟨fun h ↦ by rw [← h, hermOfReal_gramCoords IsHermitianInvolution.isHermitian], fun h ↦ ?_⟩
