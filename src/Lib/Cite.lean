@@ -256,21 +256,6 @@ def readFields (fields : Array (TSyntax ``citeField)) (allowed : Option (List St
 syntax (name := citeSource) (docComment)? "cite_source " Lean.Parser.rawIdent ppSpace str
   (ppSpace citeField)* : command
 
-/-- Elaborate `cite_source`: read the fields and declare the source. -/
-@[command_elab citeSource]
-def elabCiteSource : CommandElab
-  | `(command| $[$doc]? cite_source $name:ident $title:str $fields*) => do
-    let fields ← liftCoreM <| readFields fields
-    let some uri := (fields.find? (·.1 == "uri")).map (·.2)
-      | throwError "A source needs an address: `(uri := \"https://…\")`."
-    withRef name <| addSource {
-      name := name.getId.eraseMacroScopes
-      title := title.getString
-      uri
-      fields := fields.filter (·.1 != "uri")
-      doc := (← doc.mapM getDocStringText).getD "" |>.trimAscii.toString }
-  | _ => throwUnsupportedSyntax
-
 /-- Escape the ASCII punctuation in `s`, so that Markdown shows it as written. -/
 def escapeFormatting (s : String) : String :=
   s.foldl (init := "") fun acc c =>
