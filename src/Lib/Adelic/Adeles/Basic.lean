@@ -19,6 +19,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -578,19 +579,12 @@ open NumberField IsDedekindDomain HeightOneSpectrum WithZero WithZeroTopology Is
 
 variable {E : Type*} [Field E] [NumberField E] (w : FinPlace E)
 
-/-- Two elements of the valuation ring of v have the same residue exactly when the valuation of
-their difference is less than 1. -/
-lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
-    {v : Valuation F Γ} {a b : v.valuationSubring} :
-    residue v.valuationSubring a = residue v.valuationSubring b ↔ v (a - b) < 1 :=
-  Ideal.Quotient.eq.trans v.mem_maximalIdeal_iff
-
 /-! ### The completions at finite places -/
 
 /-- An algebraic integer x maps to 0 in the residue field at w exactly when x lies in w. -/
 @[simp] lemma algebraMap_ResField_eq_zero {w : FinPlace E} {x : 𝓞 E} :
     algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.asIdeal :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp [valuation_lt_one_iff_mem])
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp [valuation_lt_one_iff_mem])
 
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
@@ -941,10 +935,10 @@ lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1 := by
 has valuation less than 1. -/
 @[simp]
 lemma reduceAt_eq_zero {x : Ô E} : reduceAt w x = 0 ↔ v (x.val w) < 1 := by
-  -- Unfolding `reduceAt` first lets `residue_eq_iff_valuation_sub_lt_one` match directly.
+  -- Unfolding `reduceAt` identifies the reduction with the residue map.
   have h_residue : reduceAt w x = reduceAt w 0 ↔ v (x.val w - (0 : Ô E).val w) < 1 := by
     rw [reduceAt, RingHom.comp_apply, RingHom.comp_apply]
-    exact residue_eq_iff_valuation_sub_lt_one
+    exact Valuation.residue_eq_residue_iff_sub_lt_one _
   simpa using h_residue
 
 /-- An element `x` of `Ô E`, the ring of finite adeles integral at every finite place, is a unit of

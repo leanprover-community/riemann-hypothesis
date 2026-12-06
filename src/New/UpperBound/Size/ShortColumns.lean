@@ -506,8 +506,8 @@ lemma exists_isScalingAt_valuation_pow_iff {P : Parameters} (D : Data P) (w : D.
       D.N - 1 ∣ i := by
     rw [← D.isSplitLevel_piNPlaces.q_eq w w.property, ← card_ResField, ← Nat.card_units, ← hx,
       orderOf_dvd_iff_pow_eq_one]
-    exact ⟨fun h ↦ Units.ext (residue_eq_iff_valuation_sub_lt_one.2 h),
-      fun h ↦ residue_eq_iff_valuation_sub_lt_one.1 (Units.ext_iff.1 h)⟩
+    exact ⟨fun h ↦ Units.ext ((Valuation.residue_eq_residue_iff_sub_lt_one _).2 h),
+      fun h ↦ (Valuation.residue_eq_residue_iff_sub_lt_one _).1 (Units.ext_iff.1 h)⟩
   refine ⟨divStar (locIdele w x), ⟨?_, fun u hu hu_star ↦ ?_⟩, fun i ↦ ?_⟩
   · rw [divStar_locIdele_mem_Ô_iff]
     exact fun _ ↦ (v.mem_unitGroup_iff _ _).1 x.property
