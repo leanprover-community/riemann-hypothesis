@@ -77,9 +77,10 @@ Ser. 12 (2007) 7-39, sections 7.6-7.9 and 8.3-8.4; I. Satake, Caractérisation d
 Spitzenformen, Sém. H. Cartan 10 (1957/58), exp. 9 bis; R. Godement, Série de Poincaré et
 Spitzenformen, ibid., exp. 10; R. Godement, The spectral
 decomposition of cusp forms, Proc. Sympos. Pure Math. 9 (1966) 225-234; S. Miller and W. Schmid, On
-the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012), arXiv 1106.2149; G. Muić,
-Smooth cuspidal automorphic forms and integrable discrete series, arXiv 1610.05483 (cuspidality
-through N. Wallach, On the constant term of a square integrable automorphic form, 1984).
+the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012), arXiv 1106.2149, Theorem A
+(§1, p. 3); G. Muić, Smooth cuspidal automorphic forms and integrable discrete series, arXiv
+1610.05483 (cuspidality through N. Wallach, On the constant term of a square integrable automorphic
+form, 1984).
 -/
 
 @[expose] public section
