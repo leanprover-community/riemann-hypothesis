@@ -106,6 +106,29 @@ def run_lake(args, env):
     return subprocess.run(["lake", *args], cwd=ROOT, env=env).returncode
 
 
+# Windows refuses a command line longer than 32,767 characters (WinError 206), and each
+# `lake build` costs a few seconds even when every module is already present, so the modules
+# are split by command-line length rather than by count, with some room to spare.
+COMMAND_LINE_LIMIT = 30_000
+
+
+def batches(modules, limit=COMMAND_LINE_LIMIT):
+    """Split `modules` into consecutive groups whose `lake -q build ...` command line, names
+    joined by spaces, stays within `limit` characters. A single name longer than that still gets
+    its own group."""
+    base = len("lake -q build")
+    groups, group, length = [], [], base
+    for module in modules:
+        if group and length + 1 + len(module) > limit:
+            groups.append(group)
+            group, length = [], base
+        group.append(module)
+        length += 1 + len(module)
+    if group:
+        groups.append(group)
+    return groups
+
+
 def main():
     check_trusted_files()
     check_mathlib_pin()
@@ -128,10 +151,17 @@ def main():
         say("no Tau Ceti module is imported under src; nothing more to fetch")
         return 0
     say(f"fetching oleans for those {len(modules)} Tau Ceti module(s)")
-    code = run_lake(["-q", "build", *modules], env)
-    if code:
-        say("fetching Tau Ceti oleans failed")
-    return code
+    groups = batches(modules)
+    for number, group in enumerate(groups, 1):
+        say(f"  batch {number}/{len(groups)} ({len(group)} modules)")
+        code = run_lake(["-q", "build", *group], env)
+        if code and os.name == "nt":
+            say("  retrying batch once after transient Windows file lock...")
+            code = run_lake(["-q", "build", *group], env)
+        if code:
+            say("fetching Tau Ceti oleans failed")
+            return code
+    return 0
 
 
 if __name__ == "__main__":
