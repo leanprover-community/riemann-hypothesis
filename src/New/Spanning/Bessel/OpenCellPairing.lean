@@ -277,7 +277,7 @@ linear isometry for the Hilbert–Schmidt norm. -/
 noncomputable def adjointIsometry (I : Type) [Fintype I] :
     EuclideanSpace ℂ (I × I) →ₗᵢ[ℝ] EuclideanSpace ℂ (I × I) :=
   ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ (Equiv.prodComm I I)).trans
-    (LinearIsometryEquiv.piLpCongrRight 2 fun _ => Complex.conjLIE)).toLinearIsometry
+    (LinearIsometryEquiv.piLpCongrRight 2 fun _ ↦ Complex.conjLIE)).toLinearIsometry
 
 /-- **One pairing.** Let `X v` be Bessel systems with size parameter `b`, one for each place `v`,
 and `W`, `W♭` the tensor products of their Bessel functions and of their cuts. Let the frame Gram
