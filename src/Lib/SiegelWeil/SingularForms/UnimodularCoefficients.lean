@@ -363,20 +363,17 @@ lemma dualIndex_lt_dualIndex_mul_of_det_inv_notMem {T : Matrix p p E} {γ r : Ma
   rw [hC_mul] at hunit
   rw [dualIndex, dualIndex, hC_mul]
   generalize siegelBracket T γ = C at hγ hunit ⊢
-  obtain ⟨⟨hrH_unit, hC_unit⟩, hr_unit⟩ : (IsUnit rᴴ.det ∧ IsUnit C.det) ∧ IsUnit r.det := by
+  obtain ⟨⟨-, hC_unit⟩, hr_unit⟩ : (IsUnit rᴴ.det ∧ IsUnit C.det) ∧ IsUnit r.det := by
     simpa only [det_mul, IsUnit.mul_iff] using hunit
-  have h_inv : (rᴴ * C * r)⁻¹.det = Ring.inverse r.det * (C⁻¹.det * Ring.inverse rᴴ.det) := by
-    simp [det_nonsing_inv, Ring.mul_inverse_rev]
-  have h_det : C⁻¹.det = (rᴴ * r).det * (rᴴ * C * r)⁻¹.det := by
-    rw [det_mul, h_inv, mul_assoc rᴴ.det, mul_comm C⁻¹.det, ← mul_assoc r.det,
-      Ring.mul_inverse_cancel _ hr_unit, one_mul, mul_comm rᴴ.det, mul_right_comm _ C⁻¹.det,
-      Ring.inverse_mul_cancel _ hrH_unit, one_mul]
   have h_clear : C⁻¹.det * (rᴴ * C).det = rᴴ.det := by
     rw [det_mul, mul_left_comm, det_nonsing_inv_mul_det _ hC_unit, mul_one]
+  have h_det : C⁻¹.det = (rᴴ * r).det * (rᴴ * C * r)⁻¹.det := by
+    apply hunit.mul_right_cancel
+    rw [mul_assoc (rᴴ * r).det, det_nonsing_inv_mul_det _ hunit, mul_one, det_mul (rᴴ * C),
+      ← mul_assoc, h_clear, det_mul]
   have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det := by
-    rw [h_inv, det_mul, mul_assoc (Ring.inverse r.det), mul_assoc C⁻¹.det,
-      ← mul_assoc (Ring.inverse rᴴ.det), Ring.inverse_mul_cancel _ hrH_unit, one_mul,
-      det_nonsing_inv_mul_det _ hC_unit, mul_one]
+    apply hr_unit.mul_right_cancel
+    rw [mul_assoc, ← det_mul, det_nonsing_inv_mul_det _ hunit, Ring.inverse_mul_cancel _ hr_unit]
   refine denomIndex_lt_of_mul_mem_of_mul_notMem
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hr).det_mem) ?_
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hγ).det_mem) ?_ ?_ <;>
