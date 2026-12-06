@@ -81,12 +81,15 @@ lemma norm_gram_apply_le_cube {N : ℕ}
 
 end GramBounds
 
-/-- The genus of the standard Hermitian space has the same double cosets in both descriptions:
-the identification preserves its rational points and its integral level. -/
-private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
-    StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
-      ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints :
-        Set (TauCeti.finiteAdelicUnitaryGroup E n)) (TauCeti.integralAdelicUnitaryGroup E n) := by
+/--
+The genus of the standard Hermitian space has the same double cosets in both descriptions:
+the identification preserves its rational points and its integral level.
+-/
+private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    : StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
+      ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints
+        : Set (TauCeti.finiteAdelicUnitaryGroup E n))
+      (TauCeti.integralAdelicUnitaryGroup E n) := by
   let e : Gf E n ≃* TauCeti.finiteAdelicUnitaryGroup E n :=
     MulEquiv.subgroupCongr (stdFiniteGroup_eq E n)
   apply DoubleCoset.quotientCongr _ _ e
@@ -95,8 +98,7 @@ private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [
     rw [TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff]
     simp only [TauCeti.FramedHermitianSpace.frame_standard, Prod.snd_one, inv_one, one_mul, mul_one,
       Space.Γf, MonoidHom.mem_range]
-    let r : U (stdSpace E n).J ≃*
-        unitaryGroupOf (TauCeti.FramedHermitianSpace.standard E n).gram :=
+    let r : U (stdSpace E n).J ≃* unitaryGroupOf (TauCeti.FramedHermitianSpace.standard E n).gram :=
       MulEquiv.subgroupCongr (by rw [TauCeti.FramedHermitianSpace.gram_standard]; rfl)
     apply r.toEquiv.exists_congr
     intro x

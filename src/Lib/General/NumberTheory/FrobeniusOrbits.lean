@@ -142,8 +142,8 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
     simp [← dvd_span_singleton, finite_factors, hy]
   exact h_divisors.subset fun w ⟨hq, hw⟩ ↦ w.sub_star_mem_of_prime_norm hq hw y
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
-  {w : FinPlace E}
+variable
+  {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] {w : FinPlace E}
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place above
 `2` is split, that is, moved by complex conjugation. -/

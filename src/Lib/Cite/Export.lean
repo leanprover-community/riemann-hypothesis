@@ -65,27 +65,33 @@ namespace Lib.Cite
 /-- The Literature Links types of an end: the kind of document that holds it. -/
 def endTypes : List String := ["pdf", "latex", "html", "lean", "generic"]
 
-/-- Whether `key` is a valid `identifiers` key: nonempty, and without the whitespace, controls,
-bidirectional and zero-width marks excluded by *References* in the Literature Links spec. -/
+/--
+Whether `key` is a valid `identifiers` key: nonempty, and without the whitespace, controls,
+bidirectional and zero-width marks excluded by *References* in the Literature Links spec.
+-/
 def isIdentifiersKey (key : String) : Bool :=
   !key.isEmpty && key.all fun c =>
     let n := c.toNat
-    !(n ≤ 0x20 || (0x7f ≤ n && n ≤ 0xa0) || n == 0x61c || n == 0x1680 ||
-      (0x2000 ≤ n && n ≤ 0x200f) || (0x2028 ≤ n && n ≤ 0x202f) ||
-      (0x205f ≤ n && n ≤ 0x206f) || n == 0x3000 || n == 0xfeff || n == 0xfffe || n == 0xffff)
+    !(n ≤ 0x20 || (0x7f ≤ n && n ≤ 0xa0) || n == 0x61c || n == 0x1680 || (0x2000 ≤ n && n ≤ 0x200f)
+      || (0x2028 ≤ n && n ≤ 0x202f) || (0x205f ≤ n && n ≤ 0x206f) || n == 0x3000 || n == 0xfeff
+      || n == 0xfffe || n == 0xffff)
 
 /-- `s`, unless it is empty. -/
 def nonempty? (s : String) : Option String := if s.isEmpty then none else some s
 
-/-- The key, in an annotation's `extensions`, of what the citation records and Literature Links
-has no field for. -/
+/--
+The key, in an annotation's `extensions`, of what the citation records and Literature Links
+has no field for.
+-/
 def citeExtension : String := "org.leanprover-community.riemann-hypothesis.cite"
 
 /-- The location profile of a numbered place of a work, such as `Theorem 14`. -/
 def numberedItem : String := "https://leanmachinelearning.org/LMLExplore/literature/#numbered-item"
 
-/-- The Literature Links relation, read "the cited place *relation* the declaration", that says
-what the form `f` says, when there is one. -/
+/--
+The Literature Links relation, read "the cited place *relation* the declaration", that says
+what the form `f` says, when there is one.
+-/
 def Form.relation? : Form → Option String
   | .same => some "exactMatch"
   | .specialCase => some "narrowMatch"
@@ -95,26 +101,34 @@ def Form.relation? : Form → Option String
 
 /-! ### Places -/
 
-/-- Whether `s` is the part of a numbered place, as `(a)` or `(i), (ii)`: short pieces in
-parentheses, separated by commas. -/
+/--
+Whether `s` is the part of a numbered place, as `(a)` or `(i), (ii)`: short pieces in
+parentheses, separated by commas.
+-/
 def isPart (s : String) : Bool :=
   (s.splitOn ", ").all fun piece =>
     match piece.toList with
-    | '(' :: rest => rest.getLast? == some ')' && 2 ≤ rest.length && rest.length ≤ 5 &&
-      rest.dropLast.all fun c => c.isAlphanum || c == '.' || c == '\''
+    | '(' :: rest =>
+      rest.getLast? == some ')' && 2 ≤ rest.length && rest.length ≤ 5
+        && rest.dropLast.all fun c => c.isAlphanum || c == '.' || c == '\''
     | _ => false
 
-/-- The label and the part of a locator: `Theorem 14` and `(a)` for `Theorem 14 (a)`. A locator
+/--
+The label and the part of a locator: `Theorem 14` and `(a)` for `Theorem 14 (a)`. A locator
 has a part when it ends with one after a number, as here, or after a capital, as in
-`Theorem A (ii)`; otherwise the whole of it is the label, as for `Equation (8.2)`. -/
+`Theorem A (ii)`; otherwise the whole of it is the label, as for `Equation (8.2)`.
+-/
 def splitPart (locator : String) : String × Option String :=
   match locator.splitOn " (" with
   | label :: rest@(_ :: _) =>
     let part := "(" ++ " (".intercalate rest
     let number := ((label.splitOn " ").getLast?.getD "").toList
-    if isPart part && (number.any Char.isDigit ||
-        (!number.isEmpty && number.all fun c => c.isUpper || c == '.')) then (label, some part)
-    else (locator, none)
+    if isPart part
+        && (number.any Char.isDigit
+          || (!number.isEmpty && number.all fun c => c.isUpper || c == '.')) then
+      (label, some part)
+    else
+      (locator, none)
   | _ => (locator, none)
 
 /-- The location of the place `locator` of a work, under the profile `numberedItem`. -/
@@ -129,20 +143,33 @@ def unbrace (s : String) : String := (s.replace "{" "").replace "}" ""
 
 /-- The pieces of `s` between the characters satisfying `sep` outside braces. -/
 def splitTop (s : String) (sep : Char → Bool) : List String :=
-  let (parts, cur, _) := s.foldl (init := (#[], "", 0)) fun (parts, cur, depth) c =>
-    if depth == 0 && sep c then (parts.push cur, "", depth)
-    else (parts, cur.push c, if c == '{' then depth + 1 else if c == '}' then depth - 1 else depth)
+  let (parts, cur, _) :=
+    s.foldl (init := (#[], "", 0)) fun (parts, cur, depth) c =>
+      if depth == 0 && sep c then
+        (parts.push cur, "", depth)
+      else (
+        parts,
+        cur.push c,
+        if c == '{' then
+          depth + 1
+        else if c == '}' then
+          depth - 1
+        else
+          depth
+      )
   (parts.push cur).toList
 
 /-- A CSL-JSON name: `family` and `given` from `Last, First` or `First Last`, else `literal`. -/
 def cslName (words : List String) : Json :=
   let name := " ".intercalate words
-  let literal := json% { literal : $(unbrace name) }
+  let literal := json% { literal: $(unbrace name) }
   let person (family given : String) :=
     let family := squash (unbrace family)
     let given := squash (unbrace given)
-    if family.isEmpty || given.isEmpty then literal
-    else json% { family : $(family), given : $(given) }
+    if family.isEmpty || given.isEmpty then
+      literal
+    else
+      json% { family: $(family), given: $(given) }
   match splitTop name (· == ','), words.dropLast, words.getLast? with
   | [family, given], _, _ => person family given
   | [_], given@(_ :: _), some family => person family (" ".intercalate given)
@@ -163,9 +190,11 @@ def cslType : String → String
   | "techreport" => "report"
   | _ => "document"
 
-/-- The CSL-JSON variable for the BibTeX field `number` of an entry of type `type`: the issue of
+/--
+The CSL-JSON variable for the BibTeX field `number` of an entry of type `type`: the issue of
 a journal, the number of a book in its series, and otherwise the number of the work itself, such
-as that of a report. -/
+as that of a report.
+-/
 def cslNumber : String → String
   | "article" => "issue"
   | "book" | "incollection" | "inbook" | "inproceedings" | "proceedings" => "collection-number"
@@ -180,44 +209,49 @@ def BibEntry.identifier? (e : BibEntry) (name : String) : Option String :=
 /-- The CSL-JSON item of a BibTeX entry. -/
 def BibEntry.csl (e : BibEntry) : Json :=
   let year := (e.field? "year").map squash |>.filter fun y => !y.isEmpty && y.all Char.isDigit
-  (json% { id : $(e.key), type : $(cslType e.type) }).mergeObj <| Json.mkObj <|
-    opt "title" ((e.field? "title").map fun t => squash (unbrace t)) ++
-    opt "author" ((e.field? "author").map cslNames) ++
-    opt "editor" ((e.field? "editor").map cslNames) ++
-    opt "container-title" (((e.field? "journal").orElse fun _ => e.field? "booktitle").map
-      fun t => squash (unbrace t)) ++
-    opt "collection-title" ((e.field? "series").map fun t => squash (unbrace t)) ++
-    opt "volume" ((e.field? "volume").map squash) ++
-    opt (cslNumber e.type) ((e.field? "number").map squash) ++
-    opt "page" ((e.field? "pages").map fun p => (squash p).replace "--" "–") ++
-    opt "edition" ((e.field? "edition").map fun t => squash (unbrace t)) ++
-    opt "publisher" ((e.field? "publisher").map fun t => squash (unbrace t)) ++
-    opt "publisher-place" ((e.field? "address").map fun t => squash (unbrace t)) ++
-    opt "note" ((e.field? "note").map fun t => squash (unbrace t)) ++
-    opt "issued" (year.map fun y => json% { "date-parts" : [[$(y.toNat!)]] }) ++
-    opt "DOI" (e.identifier? "doi") ++
-    opt "URL" ((e.field? "url").map squash)
+  (json% { id: $(e.key), type: $(cslType e.type) }).mergeObj <| Json.mkObj <|
+    opt "title" ((e.field? "title").map fun t => squash (unbrace t))
+      ++ opt "author" ((e.field? "author").map cslNames)
+      ++ opt "editor" ((e.field? "editor").map cslNames)
+      ++ opt "container-title"
+        (((e.field? "journal").orElse fun _ => e.field? "booktitle").map fun t =>
+          squash (unbrace t))
+      ++ opt "collection-title" ((e.field? "series").map fun t => squash (unbrace t))
+      ++ opt "volume" ((e.field? "volume").map squash)
+      ++ opt (cslNumber e.type) ((e.field? "number").map squash)
+      ++ opt "page" ((e.field? "pages").map fun p => (squash p).replace "--" "–")
+      ++ opt "edition" ((e.field? "edition").map fun t => squash (unbrace t))
+      ++ opt "publisher" ((e.field? "publisher").map fun t => squash (unbrace t))
+      ++ opt "publisher-place" ((e.field? "address").map fun t => squash (unbrace t))
+      ++ opt "note" ((e.field? "note").map fun t => squash (unbrace t))
+      ++ opt "issued" (year.map fun y => json% { "date-parts": [[$(y.toNat!)]] })
+      ++ opt "DOI" (e.identifier? "doi") ++ opt "URL" ((e.field? "url").map squash)
 
-/-- The address of a BibTeX entry, its `url` or else the address of one of its identifiers, and
-the version of the work there, when the address is arXiv's and the identifier names one. -/
+/--
+The address of a BibTeX entry, its `url` or else the address of one of its identifiers, and
+the version of the work there, when the address is arXiv's and the identifier names one.
+-/
 def BibEntry.address (e : BibEntry) : Option (String × Option String) :=
   let arxiv (id : String) : String × Option String :=
     let bare := String.ofList (dropVersion id.toList)
     (s!"https://arxiv.org/abs/{bare}", nonempty? (id.drop bare.length).toString)
   let plain (uri : String) : String × Option String := (uri, none)
   ((e.field? "url").map (plain <| squash ·)).orElse fun _ =>
-  ((e.identifier? "doi").map (plain s!"https://doi.org/{·}")).orElse fun _ =>
-  ((e.identifier? "eprint").map arxiv).orElse fun _ =>
-  ((e.identifier? "zbl").map (plain s!"https://zbmath.org/?q=an:{·}")).orElse fun _ =>
-  (e.identifier? "mrnumber").map (plain s!"https://mathscinet.ams.org/mathscinet-getitem?mr={·}")
+    ((e.identifier? "doi").map (plain s!"https://doi.org/{·}")).orElse fun _ =>
+      ((e.identifier? "eprint").map arxiv).orElse fun _ =>
+        ((e.identifier? "zbl").map (plain s!"https://zbmath.org/?q=an:{·}")).orElse fun _ =>
+          (e.identifier? "mrnumber").map
+            (plain s!"https://mathscinet.ams.org/mathscinet-getitem?mr={·}")
 
-/-- The identifiers of a BibTeX entry other than its DOI, which its CSL-JSON item has, under
+/--
+The identifiers of a BibTeX entry other than its DOI, which its CSL-JSON item has, under
 their Literature Links keys: the arXiv identifier without its version, the zbMATH number and the
-MathSciNet number. -/
+MathSciNet number.
+-/
 def BibEntry.otherIdentifiers (e : BibEntry) : Option Json :=
-  let ids := opt "arxiv" ((e.identifier? "eprint").map fun id =>
-      String.ofList (dropVersion id.toList)) ++
-    opt "zbl" (e.identifier? "zbl") ++ opt "mr" (e.identifier? "mrnumber")
+  let ids :=
+    opt "arxiv" ((e.identifier? "eprint").map fun id => String.ofList (dropVersion id.toList))
+      ++ opt "zbl" (e.identifier? "zbl") ++ opt "mr" (e.identifier? "mrnumber")
   if ids.isEmpty then none else some (Json.mkObj ids)
 
 /-! ### Annotations -/
@@ -228,16 +262,26 @@ def endType (s : Source) : String :=
 
 /-- The Lean end of an annotation: the declaration `decl` of `module`, at `commit` of `repo`. -/
 def leanEnd (decl : String) (module : Name) (repo commit : String) : Json :=
-  json% { type : "lean", uri : $(repo), version : $(commit),
-    location : { declaration : $(decl), module : $(module.toString) } }
+  json% {
+    type: "lean",
+    uri: $(repo),
+    version: $(commit),
+    location: { declaration: $(decl), module: $(module.toString) }
+  }
 
-/-- What the citation `c` records and Literature Links has no field for, under the names of the
-attribute's fields, if anything. -/
+/--
+What the citation `c` records and Literature Links has no field for, under the names of the
+attribute's fields, if anything.
+-/
 def Citation.extension? (c : Citation) : Option Json :=
-  let fields := opt "form" (nonempty? c.form.word) ++ opt "checked" (nonempty? c.checkedBy) ++
-    opt "quote" (nonempty? c.quote) ++
-    opt "comparison" (if c.comparison.isAnonymous then none
-      else some (c.comparison.toString (escape := false)))
+  let fields :=
+    opt "form" (nonempty? c.form.word) ++ opt "checked" (nonempty? c.checkedBy)
+      ++ opt "quote" (nonempty? c.quote)
+      ++ opt "comparison"
+        (if c.comparison.isAnonymous then
+           none
+         else
+           some (c.comparison.toString (escape := false)))
   if fields.isEmpty then none else some (Json.mkObj fields)
 
 /-- The `id` and subject end of the citation `c`, given the BibTeX entries `bib`. -/
@@ -252,29 +296,45 @@ def subject (bib : Array BibEntry) (c : Citation) : CoreM (String × Json) := do
     if let some key := s.field? "registry" then
       unless isIdentifiersKey key do
         throwError "the registry `{key}` of the source `{name}` is not a valid identifiers key"
-    let subjectEnd := json% { type : $(type), uri : $(s.entryUri c.id),
-      title : $(s!"{s.title} {c.id}") }
-    return (s!"{name.toString (escape := false)}:{c.id}", subjectEnd.mergeObj <| Json.mkObj <|
-      opt "location" (if s.uri.contains "{id}" then none else some (placeLocation c.id)) ++
-      opt "identifiers" ((s.field? "registry").map fun key => Json.mkObj [(key, toJson c.id)]))
+    let subjectEnd :=
+      json% { type: $(type), uri: $(s.entryUri c.id), title: $(s!"{s.title} {c.id}") }
+    return (
+      s!"{name.toString (escape := false)}:{c.id}",
+      subjectEnd.mergeObj <| Json.mkObj <|
+        opt "location" (if s.uri.contains "{id}" then none else some (placeLocation c.id)) ++ opt
+          "identifiers" ((s.field? "registry").map fun key => Json.mkObj [(key, toJson c.id)])
+    )
   | .bib key =>
     let some e := bib.find? (·.key == key)
       | throwError "the BibTeX file has no entry `{key}`"
     let some (uri, version) := e.address
       | throwError "the entry `{key}` has no `url` and no identifier with an address"
-    let subjectEnd := json% { type : $(if uri.toLower.endsWith ".pdf" then "pdf" else "html"),
-      uri : $(uri), title : $(c.id), location : $(placeLocation c.id), citation : $(e.csl) }
-    return (s!"{key}:{c.id}", subjectEnd.mergeObj <| Json.mkObj <|
-      opt "version" version ++ opt "identifiers" e.otherIdentifiers)
+    let subjectEnd :=
+      json% {
+        type: $(if uri.toLower.endsWith ".pdf" then "pdf" else "html"),
+        uri: $(uri),
+        title: $(c.id),
+        location: $(placeLocation c.id),
+        citation: $(e.csl)
+      }
+    return (
+      s!"{key}:{c.id}",
+      subjectEnd.mergeObj <| Json.mkObj <|
+        opt "version" version ++ opt "identifiers" e.otherIdentifiers
+    )
 
-/-- The annotations of every citation in the environment, one JSON line each, sorted by `id`, then
-by declaration. Every cited BibTeX entry is checked again, as `@[cite]` checks it. -/
+/--
+The annotations of every citation in the environment, one JSON line each, sorted by `id`, then
+by declaration. Every cited BibTeX entry is checked again, as `@[cite]` checks it.
+-/
 def annotations (repo commit : String) : CoreM (Array String) := do
   let env ← getEnv
   let cites := citations env
-  let keys := (cites.filterMap fun c => match c.source with
-    | .bib key => some key
-    | .source _ => none).toList.eraseDups
+  let keys :=
+    (cites.filterMap fun c =>
+      match c.source with
+      | .bib key => some key
+      | .source _ => none).toList.eraseDups
   let mut errors := #[]
   for key in keys do
     try discard <| citedEntry key catch e => errors := errors.push (← e.toMessageData.toString)
@@ -286,27 +346,38 @@ def annotations (repo commit : String) : CoreM (Array String) := do
     try
       let (id, subjectEnd) ← subject bib c
       let decl := (privateToUserName c.declName).toString
-      let module := match env.getModuleIdxFor? c.declName with
+      let module :=
+        match env.getModuleIdxFor? c.declName with
         | some idx => env.allImportedModuleNames[idx.toNat]!
         | none => env.mainModule
-      let annotation := (json% { id : $(id), subject : [$(subjectEnd)],
-        object : [$(leanEnd decl module repo commit)] }).mergeObj <| Json.mkObj <|
-        opt "relation" c.form.relation? ++ opt "note" (nonempty? c.comment) ++
-        opt "extensions" (c.extension?.map fun fields => Json.mkObj [(citeExtension, fields)])
+      let annotation :=
+        (json% {
+            id: $(id),
+            subject: [$(subjectEnd)],
+            object: [$(leanEnd decl module repo commit)]
+          }).mergeObj <|
+          Json.mkObj <|
+            opt "relation" c.form.relation? ++ opt "note" (nonempty? c.comment)
+              ++ opt "extensions"
+                (c.extension?.map fun fields => Json.mkObj [(citeExtension, fields)])
       lines := lines.push (id, decl, annotation.compress)
-    catch e => errors := errors.push (← e.toMessageData.toString)
+    catch e =>
+      errors := errors.push (← e.toMessageData.toString)
   unless errors.isEmpty do
     throwError "cannot export the citations: {"; ".intercalate errors.toList.eraseDups}"
   -- a canonical order, by `id`, then declaration, keeps the published file stable
-  let sorted := lines.qsort fun a b =>
-    (compare a.1 b.1 |>.then (compare a.2.1 b.2.1) |>.then (compare a.2.2 b.2.2)).isLT
+  let sorted :=
+    lines.qsort fun a b =>
+      (compare a.1 b.1 |>.then (compare a.2.1 b.2.1) |>.then (compare a.2.2 b.2.2)).isLT
   return sorted.map (·.2.2)
 
 /-- The file of the annotations in the folder that `exportCitations` writes. -/
 def citationsFile : String := "citations.jsonl"
 
-/-- Write the annotations of every citation in the environment to the file `citationsFile` of
-the folder `out`, one per line, with the Lean ends at `commit` of `repo`. -/
+/--
+Write the annotations of every citation in the environment to the file `citationsFile` of
+the folder `out`, one per line, with the Lean ends at `commit` of `repo`.
+-/
 def exportCitations (out : System.FilePath) (repo commit : String) : CoreM Unit := do
   let lines ← annotations repo commit
   IO.FS.createDirAll out

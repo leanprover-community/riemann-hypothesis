@@ -86,15 +86,18 @@ variable {E κ : Type} [Field E] [CMType E] [Fintype κ]
 
 /-! ### The Siegel–Weil formula for the hyperbolic plane -/
 
-/-- The splitting of the hyperbolic plane with basis `l`, `k` in which the first frame is
+/--
+The splitting of the hyperbolic plane with basis `l`, `k` in which the first frame is
 `l + j⁻¹ a k`, which spans an isotropic line for `a` in `E⁺`, and the second is `k`. The complement
 of the two frames is `stdSpace E Empty`, of rank 0, so its embedding `i` is `0`. Here `j` is the
-purely imaginary element of the Weil data. -/
-noncomputable def New.SiegelWeil.shearSplitting [WeilData E] (a : maximalRealSubfield E) :
-    (hyperbolicSpace E Unit).Splitting (stdSpace E Empty) Unit :=
+purely imaginary element of the Weil data.
+-/
+noncomputable def New.SiegelWeil.shearSplitting [WeilData E] (a : maximalRealSubfield E)
+    : (hyperbolicSpace E Unit).Splitting (stdSpace E Empty) Unit :=
   Space.Splitting.ofDualFrames
     ((hyperbolicSplitting E Unit).l + (j⁻¹ * a : E) • (hyperbolicSplitting E Unit).k)
-    (hyperbolicSplitting E Unit).k (by
+    (hyperbolicSplitting E Unit).k
+    (by
       refine ⟨?_, (hyperbolicSplitting E Unit).gram_kk, ?_⟩
       · simp [-hyperbolicSpace_J, mem_maximalRealSubfield_iff_star_eq.1, Matrix.add_mul,
           Matrix.smul_mul, Matrix.mul_add, Matrix.mul_smul]
@@ -272,8 +275,10 @@ lemma New.exists_fundamentalDomain_real [WeilData E]
     sqrt_sq_eq_abs,
     coeIdeal_absNorm, absNorm_differentIdeal R, measureReal_def, discr_ne_zero]
 
-/-- An adele of the real subfield `E⁺`, given by its real components and its finite part, as a
-self-adjoint adele of `E`. -/
+/--
+An adele of the real subfield `E⁺`, given by its real components and its finite part, as a
+self-adjoint adele of `E`.
+-/
 noncomputable def New.realAdele (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) : 𝔸 E :=
   (fun v ↦ z.1 v, z.2)
 
@@ -493,10 +498,12 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff [WeilData E] [DecidableEq κ] (h_c
 
 /-! ### The factors at the infinite places and the class sum -/
 
-/-- The density of `Φ₀` at `α`: the condition `x* x = α` is detected by the phase
+/--
+The density of `Φ₀` at `α`: the condition `x* x = α` is detected by the phase
 `ψ_f(z (x* x - α) / 2)`, integrated over the self-adjoint finite adeles `z`. The measure of `z`
 gives the codifferent the volume `1`, and that of each coordinate of `x` gives `Ô` the volume
-`volÔ E`. -/
+`volÔ E`.
+-/
 noncomputable def New.normDensity (Φ₀ : (κ → 𝔸f E) → NNReal) (α : 𝔸f E) : ℂ :=
   ∫ z : selfAdjoint (𝔸f E), ∫ x : κ → 𝔸f E,
     (ψf E ((2⁻¹ : E) * (z.val * (star x ⬝ᵥ x - α))) : ℂ) ∂volume.withDensity fun x ↦ Φ₀ x
@@ -643,15 +650,17 @@ lemma New.classSum_eq_mul_integral [DecidableEq κ] (K : Subgroup (Gf E κ)) [hK
   exact Space.classIntegral_eq_integral ⟨h_left, Subgroup.isOpen_mono h_level hK.isOpen⟩ K
 
 /-- The Gaussian weight `exp (-∑ v, Re (x* x)_v) * Φ₀(x_f)` on adelic vectors `x : κ → 𝔸 E`. -/
-private noncomputable abbrev gaussianWeight (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
-    (x : κ → 𝔸 E) : ℂ :=
-  cexp (-∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) * Φ₀ fun i : κ ↦ (x i).2
+private noncomputable abbrev gaussianWeight (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal) (x : κ → 𝔸 E)
+    : ℂ :=
+  cexp (- ∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) * Φ₀ fun i : κ ↦ (x i).2
 
 omit [Fintype κ] in
-/-- The constant `exp (-∑ v, Re (Φ v α))` taken by the archimedean Gaussian on vectors of norm
-`α`. -/
+/--
+The constant `exp (-∑ v, Re (Φ v α))` taken by the archimedean Gaussian on vectors of norm
+`α`.
+-/
 private noncomputable abbrev gaussianNormFactor (α : E) : ℂ :=
-  cexp (-∑ v : InfinitePlace E, (Φ v α).re)
+  cexp (- ∑ v : InfinitePlace E, (Φ v α).re)
 
 /-- Integrating the Gaussian-weighted Fourier coefficient at `α` over
 `(InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)` yields `gaussianNormFactor α` times the product

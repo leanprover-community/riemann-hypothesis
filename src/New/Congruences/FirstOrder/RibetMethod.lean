@@ -35,7 +35,8 @@ namespace New
 
 open Matrix Algebra Submodule Polynomial MonoidAlgebra Finset
 
-variable {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G] [CommRing L]
+variable
+  {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G] [CommRing L]
   [Algebra O L] [CommRing R] [Algebra R L]
   {S : Subalgebra R (Y → L)} [Fintype N] [DecidableEq N] [Ring Λ] [Algebra R Λ]
 
@@ -96,7 +97,6 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
     change ((u x (.single g 1)).map (algebraMap O L)).charpoly.coeff k =
       (ρ (.single g 1)).charpoly.coeff k x
     rw [h_eval, charpoly_map, Polynomial.coeff_map, Pi.evalRingHom_apply]
-
 
 /-- Cayley–Hamilton for a family. Let `ρ` be a representation of `Λ` over `Y → L` whose
 characteristic polynomials have their coefficients in the image of `A`, and let `w' : Λ` act

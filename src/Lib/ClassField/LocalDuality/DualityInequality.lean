@@ -49,9 +49,12 @@ namespace New
 open DiscreteUnits Cohomology DFunLike DiscreteModule QZChar NeZero QZ Ideal AddSubgroup
   IsLocalGalois Nat Function
 
-variable {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} [J : IsLocalGalois Γ k A]
-  {l r : ℕ} [Fact l.Prime] {R S : Type} [CommRing R] [CommRing S]
+variable
+  {Γ k Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω} [J : IsLocalGalois Γ k A]
+  {l r : ℕ} [Fact l.Prime]
+  {R S : Type} [CommRing R] [CommRing S]
   {M : DiscreteModule R Γ} {N : DiscreteModule S Γ}
 
 /-- Over a local field `k`, a continuous character `χ : Γ → ℚ/ℤ` whose cyclic class `δχ ∪ w` in
@@ -247,10 +250,13 @@ lemma eq_zero_of_evalCup_eq_zero_of_trivialOn [Finite M] (h_kill : ∀ m : M, l 
   exact neg_eq_zero.mp
     ((mk_eq_neg_cyclicClass_ofZModCocycle ha ξ _ (by simp [z, ξ, h_triv])).symm.trans (hy z))
 
-/-- Precomposition with an equivariant homomorphism `f : M₁ → M₂` of finite discrete `Γ`-modules
-induces the dual equivariant homomorphism `M₂* → M₁*` on Cartier duals. -/
-private def DiscreteModule.Hom.cartierDual {M₁ M₂ : DiscreteModule R Γ} [Finite M₁] [Finite M₂]
-    (f : M₁.Hom M₂) : (M₂.cartierDual (Ω := Ω)).Hom (M₁.cartierDual (Ω := Ω)) :=
+/--
+Precomposition with an equivariant homomorphism `f : M₁ → M₂` of finite discrete `Γ`-modules
+induces the dual equivariant homomorphism `M₂* → M₁*` on Cartier duals.
+-/
+private def DiscreteModule.Hom.cartierDual
+    {M₁ M₂ : DiscreteModule R Γ} [Finite M₁] [Finite M₂] (f : M₁.Hom M₂)
+    : (M₂.cartierDual (Ω := Ω)).Hom (M₁.cartierDual (Ω := Ω)) :=
   ⟨(AddMonoidHom.compHom' ↑f).toIntLinearMap, by simp [f.isIntertwining, ext_iff]⟩
 
 /-- An equivariant homomorphism `f : M₁ → M₂` and its Cartier dual `f.cartierDual : M₂* → M₁*` are

@@ -156,8 +156,10 @@ private lemma totient_add_le_pow_twenty {N l y c : ℕ} (hNy : N ≤ y) (hly : l
 
 namespace New.OddPart
 
-variable {N : ℕ} {E : Type} [NeZero N] [Field E] [EmbeddedNumberField E]
-  (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ) [ThePrime l]
+variable
+  {N : ℕ} {E : Type} [NeZero N] [Field E] [EmbeddedNumberField E]
+  (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N)
+  (l : ℕ) [ThePrime l]
 include h_sub
 
 open scoped Matrix.Module in
