@@ -312,6 +312,30 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
         rw [tie, map_sub, mul_sub, kill, zero_sub]
     _ = 0 := by rw [map_neg, add_neg_cancel]
 
+/-- Algebraic cancellation step for `exists_map_pow_mul_family_eq_mul_norm`: if `N_S = N' * der`,
+`N_prev = N' * Nm_j`, `δ'` commutes with `δ`, `N_prev`, and `Nm`,
+`σ (n • (der * d)) = σ (Nm_j * Z)`, `δ' * Nm * Z = 0`, and `σ (δ ^ e * N_prev) = σ (Y * Nm)`,
+then `σ (n • (δ' * δ ^ e * N_S) * d) = 0`. -/
+private lemma map_nsmul_mul_eq_zero_of_der_factor
+    {δ' δ N_S N_prev N' der d Nm_j Nm Z Y : R} {n e : ℕ}
+    (hδ'δ : Commute δ' δ) (hδ'_N : Commute δ' N_prev) (hδ'_norm : Commute δ' Nm)
+    (h_erase : N_prev = N' * Nm_j) (h_S : N_S = N' * der)
+    (hZ : σ (n • (der * d)) = σ (Nm_j * Z)) (hZ_zero : δ' * Nm * Z = 0)
+    (hY : σ (δ ^ e * N_prev) = σ (Y * Nm)) :
+    σ (n • (δ' * δ ^ e * N_S) * d) = 0 := by
+  -- `δ'` moves to the right of `N_prev` first: `Y` need not commute with it.
+  have h_move : δ' * δ ^ e * N_prev = δ ^ e * N_prev * δ' := by
+    rw [mul_assoc, ((hδ'δ.pow_right e).mul_right hδ'_N).eq]
+  calc σ (n • (δ' * δ ^ e * N_S) * d)
+      = σ (δ' * δ ^ e * N') * σ (n • (der * d)) := by
+        simp only [h_S, ← map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
+    _ = σ (δ' * δ ^ e * N_prev) * σ Z := by
+        simp only [hZ, h_erase, map_mul, mul_assoc]
+    _ = σ (Y * (δ' * Nm * Z)) := by
+        rw [h_move, map_mul, hY, ← map_mul, ← map_mul, mul_assoc Y, ← hδ'_norm.eq]
+        simp only [mul_assoc]
+    _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
+
 /-- Let `ρ` map the product of the finite groups `Γ j` to the ring `R`, and let `σ : R → R'` be a
 ring map. Write `g` for `ρ g`, `Nm = ∑ g` for the norm, `Nm j` for the sum over `Γ j`,
 `∂ j = der j`, and `a ≡ b` for `σ a = σ b`. Let `N S ∈ R` be indexed by the subsets `S` of `J`, with
@@ -352,18 +376,7 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
       obtain ⟨Z, hZ, hZ_zero⟩ := h_der j g
       obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
         (by grind [card_erase_of_mem])
-      -- `δ'` moves to the right of `N (S.erase j)` first: `Y` need not commute with it.
-      have h_move : δ' * δ ^ e * N (S.erase j) = δ ^ e * N (S.erase j) * δ' := by
-        rw [mul_assoc, ((hδ'δ.pow_right e).mul_right (hδ'N _)).eq]
-      calc σ (A * (ρ (Pi.mulSingle j g) - 1))
-          = σ (δ' * δ ^ e * N') * σ (n • (der j * (ρ (Pi.mulSingle j g) - 1))) := by
-            simp only [hA, h_S, ← map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
-        _ = σ (δ' * δ ^ e * N (S.erase j)) * σ Z := by
-            simp only [hZ, h_erase, map_mul, mul_assoc]
-        _ = σ (Y * (δ' * (∑ g, ρ g) * Z)) := by
-            rw [h_move, map_mul, hY, ← map_mul, ← map_mul, mul_assoc Y, ← hδ'_norm.eq]
-            simp only [mul_assoc]
-        _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
+      exact map_nsmul_mul_eq_zero_of_der_factor hδ'δ (hδ'N _) hδ'_norm h_erase h_S hZ hZ_zero hY
     · -- The norm at `j` is a factor of `N S`.
       obtain ⟨N', h_S, -⟩ := h_factor j S hj
       have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
