@@ -276,6 +276,56 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
 
 variable [Fintype ι]
 
+/-- The diagonal string block of `New.gradedLatticeBasis`: `u` on an odd string, and `u a⁻¹` on
+the first half, `u ā` on the second half of an even string. -/
+private abbrev gradedStringDiag [StarRing R] (s : ℕ) (a : Rˣ) (u : unitary R) :
+    Matrix (Fin s) (Fin s) R :=
+  diagonal fun b : Fin s ↦
+    (u : R) * if Odd s then 1 else if 2 * (b : ℕ) < s then (a⁻¹ : Rˣ).val else star (a : R)
+
+/-- The string block of `New.gradedGram` with parameter `N : S`, mapped into `R` by `f`. -/
+private abbrev mappedStringGram {S : Type*} [CommRing S] (s N : ℕ) (f : S →+* R) :
+    Matrix (Fin s) (Fin s) R :=
+  of fun b c ↦ f (if b = c.rev then (if b = c then -(N : S) else 1) else 0)
+
+/-- Conjugating `mappedStringGram s N f` by `gradedStringDiag s a u` leaves the string form
+unchanged in `R`: the unitary factor `u` cancels via `ū u = 1`, and for even `s` the factors
+`a⁻¹` and `ā` on reversed pairs `b`, `b.rev` cancel. -/
+private lemma conjTranspose_gradedStringDiag_mul_mappedStringGram_mul
+    {S : Type*} [CommRing S] [StarRing R] (f : S →+* R) (a : Rˣ) (u : unitary R) :
+    (gradedStringDiag s a u)ᴴ * mappedStringGram s N f * gradedStringDiag s a u =
+      of fun b c ↦ if b = c.rev then (if b = c then -(N : R) else 1) else 0 := by
+  have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
+  simp only [diagonal, mul_ite, mul_one, ← ext_iff, Matrix.mul_apply, conjTranspose_apply,
+    of_apply, apply_ite star, star_mul', star_star, star_zero, ite_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_zero, gradedStringDiag,
+    mappedStringGram]
+  intro b c
+  by_cases hrev : b = c.rev
+  · simp only [hrev, ↓reduceIte]
+    by_cases hs : Odd s
+    · simp only [hs, ↓reduceIte, apply_ite f, map_neg, map_natCast, map_one]
+      calc star (u : R) * (if c.rev = c then -(N : R) else 1) * (u : R)
+          = (star (u : R) * (u : R)) * (if c.rev = c then -(N : R) else 1) := by ring
+        _ = if c.rev = c then -(N : R) else 1 := by rw [hu, one_mul]
+    · have hne : c.rev ≠ c := (ne_rev_of_not_odd hs c).symm
+      have hlt : 2 * (c.rev : ℕ) < s ↔ ¬ 2 * (c : ℕ) < s := by
+        obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hs
+        have hc := c.isLt
+        rw [Fin.val_rev]; omega
+      simp only [hs, ↓reduceIte, hne, map_one, hlt]
+      by_cases hc : 2 * (c : ℕ) < s
+      · simp only [hc, ↓reduceIte, not_true_eq_false]
+        calc star (u : R) * (a : R) * 1 * ((u : R) * (a⁻¹ : Rˣ).val)
+            = (star (u : R) * (u : R)) * ((a : R) * (a⁻¹ : Rˣ).val) := by ring
+          _ = 1 := by rw [hu, a.mul_inv, one_mul]
+      · simp only [hc, ↓reduceIte, not_false_eq_true]
+        calc star (u : R) * star (a⁻¹ : Rˣ).val * 1 * ((u : R) * star (a : R))
+            = (star (u : R) * (u : R)) * star ((a : R) * (a⁻¹ : Rˣ).val) := by
+              rw [star_mul]; ring
+          _ = 1 := by rw [hu, a.mul_inv, star_one, mul_one]
+  · simp only [hrev, ↓reduceIte, map_zero, mul_zero, zero_mul, ite_self]
+
 /-- Let `e` index `X ⊕ Unit` and a string of `s` vectors by `ι`. Let `J = New.gradedGram e N` be the
 form that is the identity on `X ⊕ Unit` and pairs string vectors `b` and `s - 1 - b` to `1`, or to
 `-N` if they are equal, carried from `S` to the star ring `R` by `f`; write `π̄ = star π` and
@@ -298,10 +348,8 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
     if Odd s then diagonal (1 ⊕ᵥ fun _ : Unit ↦ ((star π)⁻¹ : Rˣ).val) else 1
   let Z : Matrix (Fin s) (X ⊕ Unit) R := of fun b : Fin s ↦
     0 ⊕ᵥ fun _ : Unit ↦ if b = b.rev then (u : R) * ((star π * π)⁻¹ : Rˣ).val else 0
-  let D : Matrix (Fin s) (Fin s) R := diagonal fun b : Fin s ↦
-    (u : R) * if Odd s then 1 else if 2 * (b : ℕ) < s then (a⁻¹ : Rˣ).val else star (a : R)
-  let G : Matrix (Fin s) (Fin s) R :=
-    of fun b c ↦ f (if b = c.rev then (if b = c then -(N : S) else 1) else 0)
+  let D : Matrix (Fin s) (Fin s) R := gradedStringDiag s a u
+  let G : Matrix (Fin s) (Fin s) R := mappedStringGram s N f
   let C : Matrix (X ⊕ Unit) (Fin s) R := of (0 ⊕ᵥ fun _ b ↦ if b = b.rev then -1 else 0)
   -- The unit `u` drops out as `ū u = 1`. For even `s` the factors `a⁻¹` and `ā` on partners in
   -- the string cancel; for odd `s` the last vector of `X ⊕ Unit` is glued, by `π π̄ = N`.
@@ -330,7 +378,7 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
         mul_zero, Finset.sum_ite_eq', Finset.mem_univ, Sum.forall, Sum.elim_inl, Pi.one_apply,
         star_one, mul_one, Pi.zero_apply, Finset.sum_const_zero, add_zero, Sum.elim_inr,
         star_star, Sum.inl.injEq, reduceCtorEq, implies_true, star_mul', forall_const,
-        true_and, T, Z, G]
+        true_and, T, Z, G, mappedStringGram]
       refine ⟨fun a ↦ ⟨fun a1 ↦ by simp only [eq_comm], ?_⟩, ?_⟩
       · trivial
       · have hm : (⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ : Fin s).rev =
@@ -354,7 +402,7 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
         of_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, Sum.forall,
         Sum.elim_inl, Pi.zero_apply, star_zero, zero_mul, Finset.sum_const_zero, implies_true,
         Sum.elim_inr, apply_ite star, star_mul', star_star, ite_mul, forall_const, true_and,
-        transpose_of, Function.swap, Z, G, D, C]
+        transpose_of, Function.swap, Z, G, D, C, mappedStringGram]
       let m : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
       have hm : m.rev = m := ((eq_rev_iff_of_odd hs m).2 rfl).symm
       dsimp only [m] at hm
@@ -384,42 +432,15 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
         zero_mul, Finset.sum_const_zero, implies_true, Sum.elim_inr, and_self, transpose_of,
         Function.swap, mul_zero, Z, C]
   have h_string : Dᴴ * G * D =
-      of fun b c ↦ if b = c.rev then (if b = c then -(N : R) else 1) else 0 := by
-    simp only [diagonal, mul_ite, mul_one, ← ext_iff, Matrix.mul_apply, conjTranspose_apply,
-      of_apply, apply_ite star, star_mul', star_star, star_zero, ite_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_zero, D, G]
-    intro b c
-    by_cases hrev : b = c.rev
-    · simp only [hrev, ↓reduceIte]
-      by_cases hs : Odd s
-      · simp only [hs, ↓reduceIte, apply_ite f, map_neg, map_natCast, map_one]
-        calc star (u : R) * (if c.rev = c then -(N : R) else 1) * (u : R)
-            = (star (u : R) * (u : R)) * (if c.rev = c then -(N : R) else 1) := by ring
-          _ = if c.rev = c then -(N : R) else 1 := by rw [hu, one_mul]
-      · have hne : c.rev ≠ c := (ne_rev_of_not_odd hs c).symm
-        have hlt : 2 * (c.rev : ℕ) < s ↔ ¬ 2 * (c : ℕ) < s := by
-          obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hs
-          have hc := c.isLt
-          rw [Fin.val_rev]; omega
-        simp only [hs, ↓reduceIte, hne, map_one, hlt]
-        by_cases hc : 2 * (c : ℕ) < s
-        · simp only [hc, ↓reduceIte, not_true_eq_false]
-          calc star (u : R) * (a : R) * 1 * ((u : R) * (a⁻¹ : Rˣ).val)
-              = (star (u : R) * (u : R)) * ((a : R) * (a⁻¹ : Rˣ).val) := by ring
-            _ = 1 := by rw [hu, a.mul_inv, one_mul]
-        · simp only [hc, ↓reduceIte, not_false_eq_true]
-          calc star (u : R) * star (a⁻¹ : Rˣ).val * 1 * ((u : R) * star (a : R))
-              = (star (u : R) * (u : R)) * star ((a : R) * (a⁻¹ : Rˣ).val) := by
-                rw [star_mul]; ring
-            _ = 1 := by rw [hu, a.mul_inv, star_one, mul_one]
-    · simp only [hrev, ↓reduceIte, map_zero, mul_zero, zero_mul, ite_self]
+      of fun b c ↦ if b = c.rev then (if b = c then -(N : R) else 1) else 0 :=
+    conjTranspose_gradedStringDiag_mul_mappedStringGram_mul f a u
   have h_basis : gradedLatticeBasis e a π u = reindex e e (fromBlocks T 0 Z D) := rfl
   have h_form : (gradedGram e (N : S)).map f = reindex e e (fromBlocks 1 0 0 G) := by
     simp only [gradedGram, apply_ite f, map_neg, map_natCast, map_one, map_zero,
       reindex_apply, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
       Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply,
       implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, of_apply, G]
+      fromBlocks_apply₂₂, of_apply, G, mappedStringGram]
   have h_blocks : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
       fromBlocks (Tᴴ * T + Zᴴ * G * Z) (Zᴴ * G * D) (Dᴴ * G * Z) (Dᴴ * G * D) := by
     simp only [fromBlocks_conjTranspose, conjTranspose_zero, fromBlocks_multiply, mul_one,
