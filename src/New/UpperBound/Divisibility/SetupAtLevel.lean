@@ -276,11 +276,17 @@ lemma mem_ramified_of_mem_ramifiedSourceForms {φ : D.SourceForm} (hφ : φ ∈ 
     φ.val ∈ ramified (D.formRepAtN 0) := by
   intro w
   -- One of `w`, `w̄` is a place `u ∣ π`, and the scaling at `u` is an integral unit scalar at `w`.
-  obtain ⟨u, _⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
+  obtain ⟨u, hu⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
     simpa [and_or_left, exists_or] using
       (D.isSplitLevel_piNPlaces.natCast_mem_iff _).1 (natCast_level_mem _ w.prop)
-  obtain ⟨h_int, _⟩ := D.isScalingAt_scalingGenerator u
-  have h_supp_w : ∀ u' ≠ w.val, star u' ≠ w → (D.scalingGenerator u).val u' = 1 := by aesop
+  obtain ⟨h_int, h_off⟩ := D.isScalingAt_scalingGenerator u
+  have h_supp_w : ∀ u' ≠ w.val, star u' ≠ w → (D.scalingGenerator u).val u' = 1 := by
+    intro u' h₁ h₂
+    rcases hu with hu | hu
+    · exact h_off u' (hu ▸ h₁) (hu ▸ h₂)
+    · -- here `u` is `w̄`
+      refine h_off u' (fun h ↦ h₂ ?_) fun h ↦ h₁ (star_injective (h.trans hu.symm))
+      rw [h, ← hu, star_star]
   obtain ⟨x, hx_one, hx⟩ := exists_embedGL_scalar_eq_scalarFin (n := D.X 0) w h_int h_supp_w
   -- A scalar is not changed by the passage to a basis of `L_0`.
   have h_conj : D.conjEmbedGL 0 (inclGL (GeneralLinearGroup.scalar (D.X 0) x)) =
