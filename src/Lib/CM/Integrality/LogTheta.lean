@@ -83,7 +83,7 @@ lemma continuous_expSubst_smul {p : ℕ} [Fact p.Prime] {g : ℂ_[p]⟦X⟧}
 under coefficientwise limits. -/
 lemma IsSeriesGenerator.isClosed {p : ℕ} [Fact p.Prime] {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧}
     (hB : IsSeriesGenerator B T) : IsClosed (B : Set ℂ_[p]⟦X⟧) := by
-  obtain ⟨Z, hZ0, -, -, h_mem⟩ := hB.exists_subst_inverse
+  obtain ⟨Z, hZ0, h_mem⟩ := hB.exists_subst_inverse
   have h_eq : (B : Set ℂ_[p]⟦X⟧) = ⋂ n : ℕ, {f : ℂ_[p]⟦X⟧ | ‖coeff n (subst Z f)‖ ≤ 1} :=
     Set.ext fun f ↦ by simp only [SetLike.mem_coe, h_mem, mem_range_seriesToCp, Set.mem_iInter,
       Set.mem_ofPred_eq]

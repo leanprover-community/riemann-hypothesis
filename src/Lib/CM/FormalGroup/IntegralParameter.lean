@@ -128,20 +128,16 @@ private noncomputable def coordinate (hB : IsSeriesGenerator B T) :
     TauCeti.FormalCoordinate ℂ_[p] :=
   ⟨T, hB.constantCoeff_eq_zero, by simp [hB.coeff_one]⟩
 
-/-- Let `B = 𝔬[[T]]`, with `𝔬` the valuation ring of `ℂ_[p]`. The generator `T` has a
-compositional inverse `Z`, and `f ∈ B` exactly when `f(Z)` has integral coefficients. -/
+/-- Let `B = 𝔬[[T]]`, with `𝔬` the valuation ring of `ℂ_[p]`. For the compositional inverse `Z`
+of the generator `T`, `f ∈ B` exactly when `f(Z)` has integral coefficients. -/
 lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
     ∃ Z : ℂ_[p]⟦X⟧,
       constantCoeff Z = 0 ∧
-      subst Z T = X ∧
-      subst T Z = X ∧
       ∀ {f : ℂ_[p]⟦X⟧}, f ∈ B ↔ subst Z f ∈ seriesToCp.range := by
   -- `Z` is the compositional inverse of `T`, so `f = g(T)` if and only if `f(Z) = g`.
   let φ := hB.coordinate
   let Z : ℂ_[p]⟦X⟧ := φ⁻¹.toPowerSeries
-  have hZT : subst Z T = X := φ.toPowerSeries_mul_inv
-  have hTZ : subst T Z = X := φ.toPowerSeries_inv_mul
-  refine ⟨Z, φ⁻¹.constantCoeff_toPowerSeries, hZT, hTZ, fun {f} ↦ ?_⟩
+  refine ⟨Z, φ⁻¹.constantCoeff_toPowerSeries, fun {f} ↦ ?_⟩
   refine (hB.mem_iff f).trans (exists_congr fun g ↦ ?_)
   simpa [Z, φ, coordinate] using
     eq_comm.trans (φ.substAlgEquiv.eq_symm_apply (x := f) (y := seriesToCp g)).symm
@@ -156,7 +152,7 @@ lemma generator_mem (hB : IsSeriesGenerator B T) : T ∈ B := by
 lemma smul_mem (hB : IsSeriesGenerator B T) {c : ℂ_[p]} {f : ℂ_[p]⟦X⟧} (hc : ‖c‖ ≤ 1)
     (hf : f ∈ B) : c • f ∈ B := by
   -- After substituting the inverse `Z` of `T`, membership is a norm bound on each coefficient.
-  obtain ⟨Z, hZ₀, -, -, h_mem⟩ := hB.exists_subst_inverse
+  obtain ⟨Z, hZ₀, h_mem⟩ := hB.exists_subst_inverse
   rw [h_mem, mem_range_seriesToCp] at hf ⊢
   intro n
   rw [subst_smul (.of_constantCoeff_zero' hZ₀), coeff_smul, norm_smul]
