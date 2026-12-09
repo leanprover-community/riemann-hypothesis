@@ -16,6 +16,7 @@ import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.NumberTheory.NumberField.CMField.Extension
 import Lib.General.NumberTheory.CMFields
 
 /-!
