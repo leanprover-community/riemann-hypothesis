@@ -2,13 +2,13 @@ module
 
 public import New.Spanning.Unfolding.Terms
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.Adelic.QuotientMeasure.UnfoldingInStages
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Base
 import New.Spanning.RemainingTerms.BorderedDeterminant
 import New.Spanning.Unfolding.AmplitudeSums
 import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 
 /-!
 # Residue lifts, lattice charts and common flag vectors: which filling terms contribute

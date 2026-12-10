@@ -1,12 +1,10 @@
 module
 
-import Mathlib.RingTheory.PicardGroup
-import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Link
-import Lib.Cohomology.Etale.Basic
 import New.Spanning.RemainingTerms.BorderedDeterminant
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import New.Spanning.Unfolding.Climbing
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The structure of a term

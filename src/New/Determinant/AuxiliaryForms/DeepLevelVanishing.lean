@@ -2,7 +2,6 @@ module
 
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.Integral.Pi
 public import New.Determinant.AuxiliaryForms.DeepLevelPoincarePeriod
 public import New.Determinant.AuxiliaryForms.PathData

@@ -11,6 +11,7 @@ public import Lib.Adelic.Hecke.ClassSums
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Weil.Unramified.HeckeGL
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # Hecke operators and Hecke polynomials at split places; spherical eigenvectors

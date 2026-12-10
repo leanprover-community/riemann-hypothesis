@@ -10,7 +10,6 @@ public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Shimura.Uniformisation.BallModel
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Geometry.SerreTheorem
-import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.ArcExtension
 
 /-!

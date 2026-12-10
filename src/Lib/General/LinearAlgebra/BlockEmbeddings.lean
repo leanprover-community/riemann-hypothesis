@@ -5,7 +5,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
 public import Lib.Weil.DualPair.Defs
 public import Lib.Weil.Unramified.HeckeGL
-import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
 # Extending columns, block matrices and block embeddings
