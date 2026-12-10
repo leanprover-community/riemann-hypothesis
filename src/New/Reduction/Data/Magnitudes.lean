@@ -196,6 +196,17 @@ macro_rules
       try split_ifs
       all_goals linarith))
 
+/-- `scale_arith_only D` is `scale_arith D` after clearing every hypothesis but `D`, which keeps
+`linarith` fast when the context holds many unrelated facts. -/
+syntax "scale_arith_only " ident : tactic
+
+macro_rules
+  | `(tactic| scale_arith_only $D) => `(tactic| (
+      clear_aux_decl
+      clear * - $D
+      repeat clear ‹_›
+      scale_arith $D))
+
 /-- `scale_split D` proves the comparison of exponents in `New.Data.le_of_hasLogBound` and its
 variants, like their default argument `scale_arith D`, for exponents with many nested `max` and
 `min`. `scale_arith` splits each of them into two cases, so the number of cases grows exponentially.
