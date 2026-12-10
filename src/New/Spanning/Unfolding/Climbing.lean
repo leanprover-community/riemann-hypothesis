@@ -434,7 +434,7 @@ lemma tsum_indicator_smul_eq_tsum_stabilizer {H X : Type*} [Group H] [MulAction 
       ∑' u : stabilizer H (a x • x), f (a x • x) (u * a x) := by
   classical
   have h_mem (u : H) : u • a x • x = a (u • a x • x) • u • a x • x ↔ u • a x • x = a x • x := by
-    rw [ha (u • a x • x), ← mul_smul, Quotient.sound (s := orbitRel H X) (mem_orbit x _), ← ha]
+    simp_all
   calc _ = ∑' u : H, {z : X | z = a z • z}.indicator 1 ((u * a x) • x) *
         f ((u * a x) • x) (u * a x) := ((Equiv.mulRight (a x)).tsum_eq _).symm
     _ = ∑' u : H, (stabilizer H (a x • x) : Set H).indicator
@@ -722,7 +722,7 @@ lemma CharsAgree.mul_star_ne_zero_of_isTopIndex (h_agree : S.CharsAgree γ) {x y
     {j : Fin (𝔰.ϱ + 1)} (hxy : frameImage 1 *ᵥ x = frameImage γ *ᵥ y) (hx : x ≠ 0)
     (h_top : IsTopIndex x y j) : x j * star (x j) ≠ 0 := by
   obtain hxj | hyj : x j ≠ 0 ∨ y j ≠ 0 := h_top.ne_zero_or_ne_zero hx
-  · exact mul_ne_zero hxj (star_ne_zero.2 hxj)
+  · simp_all
   · simp [h_agree.mul_star_eq_of_isTopIndex hxy h_top, hyj]
 
 end New.Filling
@@ -794,7 +794,7 @@ lemma CharsAgree.leadingMinor_ne_zero (h_agree : S.CharsAgree γ) {j : Fin (𝔰
     rintro rfl
     exact hy_ne (frameImage_mulVec_eq_zero_iff.1 (by simpa using hxy.symm))
   obtain ⟨l, hl, -, hyl⟩ := h_agree.exists_coords_ne_zero_of_common_vector h_least hxy hx
-  exact hyl (h_above l hl)
+  simp_all
 
 /-- Let the characters of `γ` agree, and let `S.termDisc γ = 0`, which says that the spans of the
 frame `f` and of `γ f` share a nonzero vector. Then `γ` has a cell rank `j`. That is, for one `ζ`

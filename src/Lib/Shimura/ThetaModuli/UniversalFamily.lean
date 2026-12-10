@@ -457,7 +457,7 @@ lemma holomorphicAt_uniformisation {X : ThetaFamily D C.scheme.left C.toIntegers
     (X.embeds.mul C.isProjEmbedding_pi_coordBundle)
     (fun _ ↦ (hu ..).mul ((hq _).comp analyticAt_fst))
     (((hq_lifts.and hu_ne).prod_inl_nhds _).mono fun w ⟨h_base, h_unit⟩ ↦ .mul ?_ ?_)
-    fun _ ↦ by simp [complexPoint]
+    fun _ ↦ by simp
   · -- the bundle of a fibre is `X.lineBundle` pulled back along the map of the fibre to the total
     -- space
     simpa [hθ, lineBundle, IsHomogeneousCoords.pull_iff] using

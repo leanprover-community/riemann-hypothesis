@@ -327,7 +327,7 @@ lemma neighbourMatrix_apply_of_notMem [DecidableEq X] [DecidableEq X'']
     {w : FinPlace E} (hw : w ∉ P) (hw_star : star w ∉ P) (i m : PairIndex X X'') :
     evalAt w (neighbourMatrix X X'' P π i m) = if i = m then 1 else 0 := by
   rw [neighbourMatrix_apply, map_add, map_mul, neighbourScale_apply_of_notMem hw hw_star]
-  split_ifs <;> simp
+  simp
 
 /-- The coefficient `neighbourCoeff X X'' P π m` attached to each column `m` of `neighbourMatrix`
 has component `0` at every place `w` outside `P` and its conjugate. -/
@@ -524,7 +524,7 @@ lemma commute_neighbourMatrix_diagonal (hP : IsSplitLevel P N)
   ext i m : 1
   rw [mul_diagonal, diagonal_mul]
   simp only [neighbourMatrix, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
-  grind [h_scale i, h_scale m]
+  grind
 
 /-- The diagonal matrix of the factors `κ`, each of which has norm one, as a finite point of the
 unitary group. -/
@@ -799,7 +799,7 @@ lemma latticeUnitary_smul_of_mem_vanishingAbove (hπ : IsSplitSquarefree P (N : 
       star_idem_mul_self (P : Set (FinPlace E)), idem_mul_star hπ.isConjDisjoint]
   ext1 i
   simp only [latticeUnitary_smul, kroneckerOne_smul, coe_neighbourUnitary, neighbourMatrix_mulVec]
-  grind [h_scale (lastSource, i.2), h_scale (lastTarget, i.2)]
+  grind
 
 /-- Let `π` be split squarefree for `N` at `P`. Let `κ` be row factors that are `1` or a fixed adele
 `δ` of norm one, with denominators bounded by `β` and `β̄` (`IsScalingAtM`). Off `P` and its
@@ -957,7 +957,7 @@ lemma existsUnique_add_neighbourTranslation_mem [Fact N.Prime] (hP : IsSplitLeve
     simp only [← h_conj, latticeUnitary_smul, ← hz, mem_integralBox, add_mul, ← star_idem,
       idem_conjClosure_eq_add_star hπ.isConjDisjoint,
       add_mem_cancel_left (idem_mul_neighbour_add_translation_mem hπ hz_idem y _)]
-  exact ⟨y₀, (h_iff y₀).2 rfl, fun y hy ↦ ((h_iff y).1 hy).symm⟩
+  simp_all
 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- Under `hπ`, the translations `n y = neighbourTranslation X X'' y` are supported above `N`:
@@ -1050,8 +1050,7 @@ lemma existsUnique_sub_neighbourCosetRep_mem [Fact N.Prime] (hP : IsSplitLevel P
     rw [h_class]
     exact sub_neighbourCosetRep_mem_stdLattice_iff hπ z y q
   refine ⟨(y₀, z'), (h_iff _ _).2 ⟨hy₀, rfl⟩, fun ⟨y, q⟩ h ↦ ?_⟩
-  obtain ⟨hy, hq⟩ := (h_iff y q).1 h
-  exact Prod.ext (hy₀_unique y hy) hq
+  simp_all
 
 end
 

@@ -412,9 +412,9 @@ private lemma exists_haar_integral_exp_form_eq [MeasurableSpace V] [BorelSpace V
     simpa [M_mul, and_comm] using IsAccretive.det_ne_zero h_pos
   -- `M κ` is skew-hermitian, as `κ̄ = -κ`.
   have h_real : conj (M κ).det ^ 4 = (M κ).det ^ 4 := by
-    have h_star : star κ = -κ := by rw [hκ, star_sub, star_star, neg_sub]
+    have h_star : star κ = -κ := by simp_all
     have h_skew : (M κ)ᴴ = -M κ := by rw [M_adj, h_star]; ext; simp [M]
-    have h_four : (M κ)ᴴ ^ 4 = M κ ^ 4 := by rw [h_skew, Even.neg_pow (by decide)]
+    have h_four : (M κ)ᴴ ^ 4 = M κ ^ 4 := by rw [h_skew, Even.neg_pow (by grind)]
     simpa [det_pow] using congrArg det h_four
   refine ⟨μ, inferInstance, (M κ).det, h_det_M, h_det_c, h_real, ?_⟩
   -- This is `integral_gauss` for `(M (κ * star c))ᴴ = -M (κ * c)`.

@@ -161,7 +161,7 @@ theorem exists_datum_norm_modKernel_sub_polyMatrixCoeff_le {n n' : Type} [Fintyp
         ((V.move g).hom (V'.move g')).firstMinimum := by
       grw [← firstMinimum_mul_le_hom _ P.conductor_mem_differentIdeal, Space.shortBasisConst,
         ← h_min, h_rank, h_rank', h_rank]
-      simp [Data.f]
+      simp
     grw [← h_hom, h_norm, P.phi_weilData_j]
     simpa using D.le_of_hasLogBound
   have h_dim : card (D.Φ × n' × n) < 2 * nStar D := by
@@ -404,7 +404,7 @@ lemma firstMinimum_paddedSpace (g : New.G D.E (D.signsW j)) :
   rw [Space.firstMinimum_move_eq_one (V := (stdSpace D.E (Fin j)).neg) (fun _ _ ↦ rfl),
     Space.firstMinimum_move_eq_one (V := stdSpace D.E (Fin (2 * D.m + (D.m - j))))
       (fun _ _ ↦ rfl), inf_idem]
-  exact inf_eq_left.2 Space.firstMinimum_le_one
+  simp
 
 /-- The finite datum on `W♭` supported on the inclusion matrix `inclMatrix _ e` modulo `ϖ²`. -/
 private noncomputable abbrev flatDatum (e : D.CarrierIndex ↪ D.FlatIndex) :
@@ -473,7 +473,7 @@ lemma exists_sum_choiceFn_eq_integral {o : D.CarrierIndex → ℤ} (ho : IsPosFi
   let 𝔪 : Modulus D.E := D.untwistedModulus 2
   have h_card : 2 * card D.CarrierIndex < card D.FlatIndex := by
     simp only [card_sum, Fintype.card_fin]
-    omega
+    lia
   obtain ⟨e⟩ : Nonempty (D.CarrierIndex ↪ D.FlatIndex) :=
     Function.Embedding.nonempty_of_card_le (by omega)
   let δ : Matrix D.FlatIndex D.CarrierIndex 𝔪.ResidueRing → ℂ := flatDatum e
@@ -1023,7 +1023,7 @@ theorem eq_zero_of_integral_choiceFn_thetaKernelPairing (F : D.goodForms (D.spac
   have gap_one (τ : D.Φ) : HasHolGap (D.signsW j) (conjHolomorphicWeight j τ) 1 := fun a b ha hb ↦
     by
     have h_one : 1 ≤ 300 * nStar D := by linarith [D.nStar_pos]
-    exact le_trans (by gcongr) (hasHolGap_conjHolomorphicWeight j τ a b ha hb)
+    exact le_trans (by grind) (hasHolGap_conjHolomorphicWeight j τ a b ha hb)
   have peak_min {g : New.G D.E (D.signsW j)} (hg : IsPeak (fun g ↦ star (F.val.val g)) g) :
       (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum :=
     hg.le_firstMinimum _ _ isPosFirstOrder_orderW gap_one (abs_conjHolomorphicWeight_le j)

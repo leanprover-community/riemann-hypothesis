@@ -124,7 +124,7 @@ lemma isMatch_std_iff :
       fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg]
           using h.right c⟩
   · intro ⟨hgap, hgap', hrows, hcols⟩
-    exact ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap.neg,
+    exact ⟨by grind, by simpa [add_comm] using hgap.neg,
       fun r ↦ by simpa only [isMatchedPair_std_iff, hrow] using hrows r,
       fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg] using hcols c⟩
 
@@ -156,7 +156,7 @@ lemma IsMatch.exists_row_of_le (h : IsMatch (.std t s γ (-γ')) l' (-l)) (hle :
     ∃ r : n', shiftedEntry γ (card n) l' r = shiftedEntry γ' (card n') l c ∧
       |(card n' : ℤ) - card n| < (t r * s c : ℤˣ) * shiftedEntry γ (card n) l' r := by
   obtain ⟨-, -, -, hcols⟩ := isMatch_std_iff.1 h
-  have hdiff : (card n : ℤ) - card n' ≤ 0 := by omega
+  have hdiff : (card n : ℤ) - card n' ≤ 0 := by lia
   exact (hcols c).resolve_right (hdiff.trans (abs_nonneg _)).not_gt
 
 /-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the

@@ -92,12 +92,12 @@ def integralAway (n : ℕ) : Subring ℂ where
   mul_mem' hx hy l _ hl ι := by
     simpa only [map_mul, norm_mul] using
       (mul_le_of_le_one_left (norm_nonneg _) (hx l hl ι)).trans (hy l hl ι)
-  one_mem' := by simp only [Set.mem_ofPred_eq, map_one, norm_one, le_refl, implies_true]
+  one_mem' := by simp
   add_mem' hx hy l _ hl ι := by
     grw [map_add, IsUltrametricDist.norm_add_le_max, hx l hl ι, hy l hl ι, max_self]
   zero_mem' := by
-    simp only [Set.mem_ofPred_eq, map_zero, norm_zero, zero_le_one, implies_true]
-  neg_mem' := by simp only [Set.mem_ofPred_eq, map_neg, norm_neg, imp_self, implies_true]
+    simp
+  neg_mem' := by simp
 
 /-- The conditions on finitely supported coefficients `r`: the support lies in `A`, each `d * r x`
 is integral away from `n` (`New.Seesaw.integralAway`) and, if `p` holds, `∑ ‖σ (r x)‖ ≤ B` for
@@ -175,7 +175,7 @@ lemma eq_rev_iff_of_odd (hs : Odd s) (c : Fin s) : c = c.rev ↔ c = ⟨s / 2, b
   have hc : (c : ℕ) < 2 * k + 1 := c.isLt
   rw [Fin.ext_iff, Fin.ext_iff, Fin.val_rev]
   dsimp only
-  omega
+  lia
 
 /-- For even `s`, the reversal `c ↦ s - 1 - c` of `Fin s` has no fixed point. -/
 lemma ne_rev_of_not_odd (hs : ¬ Odd s) (c : Fin s) : c ≠ c.rev := by
@@ -200,7 +200,7 @@ private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [CommRing K] (p q :
     (gluedGram p q *ᵥ v) i = match i with
       | .inl (.inl x) => v (.inl (.inl x))
       | .inl (.inr _) => if h : Odd s then
-          q * v (.inl (.inr ())) - v (.inr ⟨s / 2, by obtain ⟨k, rfl⟩ := h; omega⟩)
+          q * v (.inl (.inr ())) - v (.inr ⟨s / 2, by grind⟩)
         else v (.inl (.inr ()))
       | .inr b => if b = b.rev then -v (.inl (.inr ())) - p * v (.inr b) else v (.inr b.rev) := by
   classical
@@ -210,7 +210,7 @@ private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [CommRing K] (p q :
   · by_cases hs : Odd s
     · simp [hs, eq_rev_iff_of_odd hs, sub_eq_add_neg]
     · simp [hs, ne_rev_of_not_odd hs]
-  · have rev (c : Fin s) : b = c.rev ↔ c = b.rev := by rw [eq_comm, Fin.rev_eq_iff]
+  · have rev (c : Fin s) : b = c.rev ↔ c = b.rev := by grind
     by_cases h : b = b.rev
     · simp [rev, ← h, sub_eq_add_neg]
     · simp [rev, h]
@@ -224,7 +224,7 @@ lemma gluedGram_mul_eq_one [Fintype X] {K : Type*} [CommRing K] (p : K) :
   rcases i with (x | ⟨⟩) | b
   · simp only [gluedGram_mulVec_apply]
   · by_cases hs : Odd s
-    · let m : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
+    · let m : Fin s := ⟨s / 2, by grind⟩
       have hm : m = m.rev := (eq_rev_iff_of_odd hs m).2 rfl
       simp only [gluedGram_mulVec_apply, dite_eq_left hs,
         show (⟨s / 2, _⟩ : Fin s) = m from rfl, hm.symm,
@@ -253,7 +253,7 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
   -- The blocks are `1`, `0`, `0` and a symmetric matrix with entries fixed by `star`.
   rw [map_gradedGram, map_natCast]
   refine (isHermitian_one.fromBlocks (by simp) (.ext fun b c ↦ ?_)).submatrix e.symm
-  have h_rev : c = b.rev ↔ b = c.rev := by rw [eq_comm, Fin.rev_eq_iff]
+  have h_rev : c = b.rev ↔ b = c.rev := by grind
   have h_eq : c = b ↔ b = c := eq_comm
   change star (if c = b.rev then (if c = b then -(N : R) else 1) else 0) =
     if b = c.rev then (if b = c then -(N : R) else 1) else 0
@@ -504,16 +504,12 @@ def stringSign (s : ℕ) (b : Fin s) : ℤˣ := if (b : ℕ) < (s + 1) / 2 then 
 private lemma stringSign_mid {s : ℕ} (a : Fin s) (ha : a = a.rev) :
     ((stringSign s a : ℤ) : ℂ) = -1 := by
   rw [Fin.ext_iff, Fin.val_rev] at ha
-  have h : (a : ℕ) < (s + 1) / 2 := by omega
+  have h : (a : ℕ) < (s + 1) / 2 := by lia
   simp [stringSign, h]
 
 /-- For `a ≠ a.rev`, `a.rev` lies in the first half of `Fin s` exactly when `a` does not. -/
 private lemma rev_lt_half_iff {s : ℕ} (a : Fin s) (ha : a ≠ a.rev) :
-    (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by
-  have h_ne : (a : ℕ) ≠ s - 1 - a := fun h ↦ ha (Fin.ext (by rw [Fin.val_rev]; omega))
-  have hlt := a.isLt
-  rw [Fin.val_rev]
-  omega
+    (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by grind
 
 /-- For `a ≠ a.rev` the signs `stringSign s a` and `stringSign s a.rev` are opposite. -/
 private lemma stringSign_mul_rev (a : Fin s) (ha : a ≠ a.rev) :
@@ -590,17 +586,9 @@ private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
   · subst b
     by_cases ha : a = a.rev
     · simp only [h_col, ← ha, σ, stringSign_mid a ha, revCoeff, ↓reduceIte, neg_one_mul]
-      linear_combination -hr
-    · simp only [h_col, revCoeff, ha, Ne.symm ha, ↓reduceIte, add_zero, zero_add, one_mul]
-      linear_combination 2 * σ a * ht
-  · by_cases har : a = b.rev
-    · subst a
-      have hb : b ≠ b.rev := Ne.symm hab
-      simp only [h_col, revCoeff, hb, hab, Fin.rev_rev, ↓reduceIte, add_zero, zero_add, one_mul]
-      linear_combination t * t * hσ_rev b hb
-    · have hrb : a.rev ≠ b := fun h ↦ har (Fin.rev_eq_iff.mp h)
-      have hrr : a.rev ≠ b.rev := fun h ↦ hab (Fin.rev_inj.mp h)
-      simp only [h_col, hab, har, hrb, hrr, ↓reduceIte, ite_self, add_zero, mul_zero]
+      grind
+    · grind
+  · grind
 
 /-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
 to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first

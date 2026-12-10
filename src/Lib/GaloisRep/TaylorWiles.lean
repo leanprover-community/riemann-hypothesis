@@ -133,13 +133,11 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
     localGroupAlgebra w ≤ endPreserving (W := V.forms κ) ellIntegralForms := by
   refine adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩ f hf g hg i
-  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
-    rintro rfl
-    exact hw hv
+  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by grind
   -- The support of `a` misses the places above `ℓ`, so it is trivial there.
   have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
     supportedOn_le_trivialOn (fun v hv ↦
-      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+      ⟨h_ne v hv, h_ne (star v) (by simp_all)⟩) ha
   exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
@@ -346,8 +344,8 @@ instance : FiniteDimensional ℂ (D.formsOfLevel L) := by
       V.formTranslation κ k f =
           V.formTranslation κ (componentOn n D.places k * componentOn n (.conjClosure D.places)ᶜ k)
             f := by
-        rw [h_split]
-      _ = χ ⟨k, hk_K⟩ • f := by rw [map_mul, mul_apply_eq_comp, h_fix, h_char]
+        simp_all
+      _ = χ ⟨k, hk_K⟩ • f := by grind
   exact .of_fg ((Finite.iff_fg.mp h_fin).of_le h_le)
 
 /-- Only finitely many systems of eigenvalues have level `L`. -/
@@ -400,8 +398,8 @@ lemma formsOfLevel_le_levelSpace :
   -- plain translation.
   refine fun f ⟨_, hf_lev⟩ ↦ mem_levelSpace.mpr fun ⟨k, hk⟩ ↦ ?_
   -- Both facts follow from `hk`.
-  have hk_off : k ∈ trivialOn n D.places := by simp_all [trivialOn]
-  have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all [trivialOn])
+  have hk_off : k ∈ trivialOn n D.places := by simp_all
+  have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all)
   have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
   -- The level acts through the trivial character: the right side is `1 • f`.
   calc
@@ -453,8 +451,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
           (heckeSplit (V.formTranslation κ) hw j) := by
         -- The component of `k` at `D.places` is trivial at `w`, as `w` and `star w` are off
         -- `D.places`.
-        have hk_triv : componentOn n D.places (k : Gf E n) ∈ trivialOn n {w} := by
-          simp_all [mem_trivialOn, atPlace_componentOn]
+        have hk_triv : componentOn n D.places (k : Gf E n) ∈ trivialOn n {w} := by simp_all
         refine LinearMap.ext fun x ↦ ?_
         rw [mul_apply_eq_comp, mul_apply_eq_comp]
         exact heckeSplit_comm_of_trivialOn hw j hk_triv
@@ -472,7 +469,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
             heckeSplit (V.formTranslation κ) hw j (D.repOff k f) :=
           (heckeSplit_comm_of_atPlace_mem hw j hf_sph h_comp_int).symm
         _ = (1 : ↥(levelOf L ⊥) →* ℂ) k • heckeSplit (V.formTranslation κ) hw j f := by
-          rw [h_fix, MonoidHom.one_apply, one_smul]
+          simp_all
   · refine span_le.mpr ?_
     rintro f ⟨hf, P, hP⟩
     obtain ⟨x, hfx, hf_ne⟩ : ∃ x : Isotypic V κ, f ∈ x.val ∧ f ≠ 0 :=
@@ -634,8 +631,7 @@ lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)
     have hk_level : (liftResidue ((reindexResidueGL Q).toMonoidHom g) : Gf E n) ∈ levelOf ![] ⊥ :=
       mem_levelOf.2 ⟨(liftResidue _).prop, Subgroup.mem_bot.2 (funext nofun)⟩
     change D.repOff (liftResidue ((reindexResidueGL Q).toMonoidHom g)) y = (y : V.forms κ)
-    simpa using
-      mem_levelSpace.1 (Submodule.mem_inf.1 hy).2 ⟨_, hk_level⟩
+    simp_all
   · -- an element `k` of `stdLevel` acts on `y` as its reduction at the auxiliary places does
     rintro ⟨_, k, _, rfl⟩
     have h_red : (D.residueRep Q ((reindexResidueGL Q).symm (reduceFamily Q.place k))).val y =
@@ -677,7 +673,19 @@ lemma residueRep_mulSingle [DecidableEq J] (hQ : ∀ j : J, D.IsOffLevel (ℓ :=
   let k' : localIntGL n (Q.place j) := ⟨(reindexGL (equivFin n)).symm k, hk'_int⟩
   let x : stdLevel E n := ⟨ofSplitPlace (Q.apart.star_ne j j) k', by simp⟩
   have x_red : reduceFamily Q.place x = reindexResidueGL Q (mulSingle j (reduceGL k)) :=
-    (reduceFamily_ofSplitPlace j k').trans (Function.update_eq_iff.2 (by aesop))
+    (reduceFamily_ofSplitPlace j k').trans (Function.update_eq_iff.2 (by
+      simp_all only [MulEquiv.piCongrRight_apply, mulSingle_eq_same, ne_eq, Pi.one_apply, not_false_eq_true,
+        mulSingle_eq_of_ne, map_one, implies_true, and_true, k']
+      obtain ⟨fst, snd⟩ := κ
+      obtain ⟨val, property⟩ := k
+      obtain ⟨val_1, property_1⟩ := y
+      obtain ⟨val_2, property_2⟩ := k'
+      obtain ⟨val_1, property_1⟩ := val_1
+      obtain ⟨val_3, property_3⟩ := x
+      simp_all only [Submodule.mem_inf, mem_levelSpace, coe_comp, compl_sup, Set.star_preimage, Function.comp_apply,
+        MonoidHom.one_apply, one_smul, Subtype.forall]
+      obtain ⟨left, right⟩ := property_1
+      rfl))
   obtain ⟨h_w_notMem, h_star_w_notMem, -, -⟩ := hQ j
   have x_off : (x : Gf E n) ∈ trivialOn n D.places :=
     supportedOn_compl.le (supportedOn_mono (by simp [h_w_notMem, h_star_w_notMem])

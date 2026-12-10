@@ -138,7 +138,7 @@ theorem exists_isLiftWeight_isHCParam :
     cases z <;> simp only [Bool.toNat_true, Bool.toNat_false] <;> omega
   refine ⟨κ, e, h_up, h_next, fun j hj ↦ ?_⟩
   induction j with
-  | zero => exact h_param
+  | zero => grind
   | succ j ih =>
     rw [← h_next j]
     exact ((ih (by lia)).paramsCorrespond_iff (h_up j)).1 (h_edge j hj)
@@ -434,7 +434,7 @@ lemma edges_last : (TwoGridPath.last D.m).edges =
 characters of the edges of the last path splits into one factor for each of these edges. -/
 lemma edgeCharProd_last (g : NodeFamily ϑ) : edgeCharProd g (TwoGridPath.last D.m).edges =
     ∏ z : Bool, ∏ j ∈ range D.m, edgeCharProd g {rowEdge z j D.m} := by
-  have h_inj (z : Bool) : Set.InjOn (fun j ↦ rowEdge z j D.m) (range D.m) := by simp [Set.InjOn]
+  have h_inj (z : Bool) : Set.InjOn (fun j ↦ rowEdge z j D.m) (range D.m) := by simp
   simp only [edgeCharProd, prod_singleton]
   rw [edges_last, prod_union (by simp [disjoint_left]), prod_image (h_inj false),
     prod_image (h_inj true), Fintype.prod_bool, mul_comm]
@@ -885,8 +885,7 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
       have hs : s ≠ 0 := by simp [s]
       have h_index (ϑ' : D.MFoldTwist) (i : ℕ) : levelIndex ϑ' z i D.m ≠ 0 :=
         Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
-      rw [h_upper]
-      field_simp [h_index]
+      grind
     calc ((GridPath.row D.m (j + 1)).formMap S z F).val
         = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := rfl
       _ = (β / stdLevelIndex (lastPathLevel ϑ z j)) •
@@ -936,8 +935,7 @@ theorem isProportional_lastPathPeriod (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ 
   -- The index of the level on `Y_m` and `triangleGLCard` differ by the constant `κ`.
   have h_index : γ / levelIndex ϑ false 0 D.m = γ * κ / triangleGLCard false ϑ D.m := by
     have h_order_ne : (triangleGLCard false ϑ D.m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 card_ne_zero
-    have hκ_ne : κ ≠ 0 := left_ne_zero_of_mul (by rwa [← hκ ϑ])
-    rw [hκ ϑ, mul_comm γ κ, mul_div_mul_left _ _ hκ_ne]
+    grind
   change gridPeriod (.last D.m) Ψ g (ϑ, y, φ) =
     γ * κ * (lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m)
   rw [mul_div_assoc', ← div_mul_eq_mul_div, ← h_index, gridPeriod, lastPathPeriod, Finset.mul_sum]

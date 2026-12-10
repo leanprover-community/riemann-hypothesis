@@ -176,7 +176,7 @@ export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift the
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
-  .mul (by fun_prop) (hf.comp (differentiable_id.add_const u))
+  .mul (by simp) (hf.comp (differentiable_id.add_const u))
 
 /-- The Riemann form of the pulled-back form `B.pullForm φ` is the pullback of `B.riemannForm`
 along `φ`. -/
@@ -204,7 +204,7 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module
   by_contra h_ne
   obtain ⟨x, hx⟩ := φ.surjective h_ne 2⁻¹
   have h : (-1 : ℂ) = 1 := by simpa [hx, mul_right_comm _ _ (2⁻¹ : ℂ)] using h_exp x
-  norm_num at h
+  grind
 
 @[simp]
 lemma thetaShift_zero : B.thetaShift 0 f = f := by
@@ -389,9 +389,7 @@ lemma exp_riemannForm_pow_eq_one {n m : ℕ} {b : V} (hna : n • a ∈ L)
     rw [← ofReal_intCast, ← hk]
     simp [mul_assoc]
   rw [← exp_natCast_mul, exp_eq_one_iff]
-  refine ⟨k, ?_⟩
-  push_cast
-  linear_combination (2 * π * I) * h_int
+  grind
 
 /-- If `(B, χ)` and `(B', χ')` are Appell–Humbert data with the same Riemann form and the same
 multiplier on `L`, then multiplication by `exp ((B' z z - B z z) / 2)` turns theta functions of the

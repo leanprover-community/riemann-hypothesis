@@ -259,7 +259,7 @@ lemma matchedPoly_constantRows (i : D.RowChoice) :
   -- What is left: the exponent of the negative minor, the positive minors of `paddedMinorProd`, and
   -- the determinants on `W♭`. The last two agree entry by entry.
   congr! 4
-  · omega
+  · lia
   · rw [← Fin.prod_const]
     congr! 3 with τ _ h _
     refine Matrix.ext fun r c ↦ ?_

@@ -313,9 +313,7 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
           (div_nonneg (mul_nonneg (pow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg _)) hk_pos.le)
     _ = T.divisorConstant k n r * total := by
         rw [divisorConstant]
-        have hk_ne : (k : ℝ) ≠ 0 := hk_pos.ne'
-        have hP_ne : (T.P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (pow_pos T.prime.pos _).ne'
-        field_simp
+        grind
 
 end DepthCount
 

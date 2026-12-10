@@ -155,7 +155,7 @@ private lemma norm_neg_mul_cpow_le_rpow_of_norm_le_one (ha : ∀ v : FinPlace K,
   grw [norm_neg, norm_mul_le, ha, one_mul, norm_cpow_le, ht]
   · -- `‖q ^ (-s)‖ = q ^ (-s)` for the positive real `q`.
     simp
-  · exact mod_cast v.one_lt_q.le
+  · simp
 
 /-- For `‖a v‖ ≤ 1` and real `s ≥ 1`, the term `-(a v * q ^ (-s))` has norm at most `1 / q`. -/
 private lemma norm_neg_mul_cpow_le_inv_of_norm_le_one (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1)
@@ -191,7 +191,7 @@ lemma norm_log_one_add_neg_mul_cpow_sub_ite_le_of_norm_le_one (ha : ∀ v : FinP
     grw [norm_log_one_add_sub_self_le (h_half.trans_lt (by norm_num)),
       ← sub_le_sub_left h_half, h_inv, hq.minFac_eq]
     ring_nf
-    linarith [sq_nonneg (v.q : ℝ)⁻¹]
+    simp
   · -- Nothing is subtracted, `‖log (1 + w)‖ ≤ 2 / q` and `minFac q ^ 2 ≤ q`.
     have h_sq : ((v.q.minFac : ℝ) ^ 2) ≤ v.q :=
       mod_cast Nat.minFac_sq_le_self (zero_lt_one.trans v.one_lt_q) hq
@@ -239,15 +239,13 @@ lemma eulerProd_eq_exp (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) (hs : 1 < s) :
 the logarithms of the Euler factors `1 - a v * q ^ (-s)`. -/
 lemma eulerProd_eq_exp_neg_tsum_log_of_norm_le_one (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) (hs : 1 < s) :
     eulerProd a s = exp (-∑' v : FinPlace K, Complex.log (1 + -(a v * v.q ^ (-s : ℂ)))) := by
-  obtain ⟨h_eq, -, -⟩ := eulerProd_eq_exp ha hs
-  exact h_eq
+  simp_all
 
 /-- For `‖a v‖ ≤ 1` and real `s > 1`, the logarithms of the Euler factors `1 - a v * q ^ (-s)` are
 summable over the primes `v`. -/
 lemma summable_log_one_add_neg_mul_cpow_of_norm_le_one (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1)
     (hs : 1 < s) : Summable fun v : FinPlace K ↦ Complex.log (1 + -(a v * v.q ^ (-s : ℂ))) := by
-  obtain ⟨-, h_sum, -⟩ := eulerProd_eq_exp ha hs
-  exact h_sum
+  simp_all
 
 /-- If `‖a v‖ ≤ 1` for all primes `v` of `K` and `s > 1` is real, the Euler product
 `∏ v, (1 - a v * q ^ (-s))⁻¹` converges unconditionally to `New.eulerProd a s`. -/

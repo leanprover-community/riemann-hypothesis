@@ -72,8 +72,7 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
 
 /-- Rewrites the weight exponent in `μ.HasWeight e ψ` along `e = e'`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
-    (he : e = e') : μ.HasWeight e' ψ := by
-  rwa [← he]
+    (he : e = e') : μ.HasWeight e' ψ := by simp_all
 
 section
 
@@ -163,7 +162,7 @@ lemma baseChange_finPart_locIdele (hw : w.IsSplit) (hψ : ψ (star w) = 1) {x : 
       IsLocalRing.residue (LocInt w) ⟨x, hx.le⟩ := by
     simp [reduceAt, locFullIdele, ← map_inv, hw.symm, RingHom.codRestrict, coe_divStar,
       star_singleAdele]
-  rw [h_eq, h_comp]
+  simp_all
 
 /-- Let μ be a continuous circle-valued character of U(1)(𝔸), the norm-one adeles of the CM field E,
 trivial on elements of E. Suppose μ has weight e and tame part ψ, i.e. μ(u) = ∏_v u_v^{e(v)} · ∏_w
@@ -226,7 +225,14 @@ equals the Hecke character υ². -/
 lemma baseChange_upsilonU1 : upsilonU1.baseChange = υ (E := E) ^ 2 := by
   -- `υ (x / x̄) = υ x ^ 2`, since `υ x̄ = (υ x)⁻¹`.
   ext x : 2
-  have h_div : Unitary.toUnits (divStar x) = x / star x := by aesop
+  have h_div : Unitary.toUnits (divStar x) = x / star x := by
+    ext : 2
+    · ext x_1 : 1
+      simp_all only [Unitary.val_toUnits_apply]
+      rfl
+    · ext v : 2
+      simp_all only [Unitary.val_toUnits_apply]
+      rfl
   change upsilonU1.val (divStar x) = υ.val x ^ 2
   rw [upsilonU1_apply, h_div, map_div, υ_star, div_inv_eq_mul, sq]
 

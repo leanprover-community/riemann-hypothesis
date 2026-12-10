@@ -110,7 +110,7 @@ lemma mem_offPoints_iff [IsSeparatedFunctor X] (hK : IsField K) :
     have hx_ne : x ≠ X.map structureMap z := fun h_eq_z ↦ hx ⟨z, hz, h_eq_z⟩
     have h_ne : X.map φ x ≠ X.map φ (X.map structureMap z) :=
       mem_offDiagonal_of_ne hK hx_ne C φ hC
-    exact h_ne (h_eq.trans (map_map_structureMap φ z).symm)
+    simp_all
 
 end OffPoints
 
@@ -597,7 +597,7 @@ lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {G : Subfunctor V}
     a ⊗ₜ[ℤ] relFreeAb.mk G x = b ⊗ₜ[ℤ] relFreeAb.mk G x := by
   by_cases hx_mem : x ∈ G.obj c
   · simp [relFreeAb.mk_eq_zero hx_mem]
-  · rw [h_eq hx_mem]
+  · simp_all
 
 namespace snocRel
 
@@ -983,8 +983,7 @@ lemma exists_isOpenSubfunctor_le_offPoints (hz : z ∈ U.obj (CommAlgCat.of k k)
   have hx_off : x ∈ offPoints {z} K := by
     apply (mem_offPoints_iff hK).2
     rintro ⟨w, hw, rfl⟩
-    obtain rfl := Set.mem_singleton_iff.mp hw
-    exact hx hz_mem
+    simp_all
   exact ⟨offPoints {z}, isOpenSubfunctor_offPoints, hx_off, le_rfl⟩
 
 /-- Let `X` be separated, `a` a chart of dimension `e` that contains `z`, and `g` functions on `a`
@@ -1093,7 +1092,7 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   -- `ξ - x` restricts to `0` on `V`, so by the long exact sequence of the triple
   -- `offPoints {z} ⊓ V ≤ V ≤ X` it comes from a class `y` relative to `V`.
   have h_diff : (ξ - x.map (map (𝟙 X) (by simp))).map (map V.ι le_rfl) = 0 :=
-    (HodgeH.map _).sub_mem_ker_iff.mpr (by simpa using! hx.symm)
+    (HodgeH.map _).sub_mem_ker_iff.mpr (by simp_all)
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff
@@ -1105,7 +1104,7 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
     exact ⟨fun hw ↦ ⟨Or.inl hw, hw ▸ hz⟩, fun ⟨h, hns⟩ ↦ h.resolve_right hns⟩)
   have hy_sum : IsPointSum s n y := h_mult.of_eq_add {z} (add_comm ..) rfl (by
     rw [Finset.coe_insert,
-      Set.insert_sdiff_self_of_notMem (by simpa only [Finset.mem_coe] using hz)])
+      Set.insert_sdiff_self_of_notMem (by grind)])
   simp [V, hz, ← ih hy_sum, ← hx_sum.map_eq_smul_pointClass, π_map]
 
 end PointClass

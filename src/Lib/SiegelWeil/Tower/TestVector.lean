@@ -162,7 +162,7 @@ lemma signMatrix_mulVec_framePoint (h : D.IsAdapted 1 b) (a : InfinitePlace E ×
   simp only [signMatrix_eq_posProj_sub, sub_mulVec, one_mulVec, posProj_mulVec_framePoint h,
     midpoint_self]
   simp only [framePoint, mulVec_sub]
-  abel
+  grind
 
 /-- The difference of two points `L a + I z + K c` (`framePoint h a z c`) is the point of the
 differences of their coordinates. -/
@@ -170,7 +170,7 @@ lemma framePoint_sub (h : D.IsAdapted 1 b) (a a' c c' : InfinitePlace E × r →
     (z z' : InfinitePlace E × n' → ℂ) :
     framePoint h a z c - framePoint h a' z' c' = framePoint h (a - a') (z - z') (c - c') := by
   simp only [framePoint, mulVec_sub]
-  abel
+  grind
 
 /-- The columns of `L`, `K` and `I` of an adapted splitting are orthonormal, so the inner product of
 the points `L a + I u + K a` and `L c + I z + K c` (both `framePoint`) is `2 ⟨a, c⟩ + ⟨u, z⟩`. -/
@@ -390,7 +390,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
         (detPolyMatrix s t F w σ).det =
         star (principalMinor (posCoordMatrix s t F u w) (t · = σ)) := by
     rw [RingHom.map_det, h_block, ← principalMinor, principalMinor_conjTranspose]
-    rfl
+    simp
   simp [detVector, detPoly, polyVector_apply, eval_rename, h_minor]
 
 omit [CMType E] [DecidableEq n] in
@@ -473,7 +473,7 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
   · intro w a b hab
     simp [hab, Matrix.one_apply]
   rw [← smul_eq_C_mul, map_smul, smul_smul]
-  have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by decide
+  have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by simp
   simp only [Pi.one_apply, OneMemClass.coe_one, Units.val_one, principalMinor_one, _root_.one_zpow,
     mul_one, Finset.prod_pair h_one, h_exp_pos, h_exp_neg, _root_.zpow_neg, zpow_natCast]
   simp only [← mul_inv, Finset.prod_inv_distrib]
@@ -596,8 +596,7 @@ lemma posCoordMatrix_liftFrame (β : Bool) (a : InfinitePlace E → ℂ)
     conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows, posCoordMatrix]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul, Matrix.mul_neg, Matrix.smul_mul,
     h₁, h₂, h₃, h₄]
-  simp
-  rfl
+  simp_all
 
 /-- The real line term `lineTermReal A X β a`, in either model `β`, sends the determinant vector of
 `liftFrame A X F` to that of `F`, times `exp (-∑ |a w|²) ∏ conj (a w) ^ (2 (k + m w))`. -/
@@ -661,7 +660,7 @@ theorem coneIntegrand_detVector (β : Bool) (z : ℝ) {k : ℕ}
         (normSq (a.val w) ^ (k + m w) : ℝ) := by
     have h_sq : (a.val w / ‖a.val w‖) ^ 2 * star (a.val w) ^ 2 = normSq (a.val w) := by
       rw [← mul_pow, div_mul_eq_mul_div, star_def, mul_conj', normSq_eq_norm_sq, ofReal_pow]
-      field_simp [piUnits_val_apply_ne_zero]
+      grind
     rw [hμ w, ofReal_pow, ← h_sq, mul_pow, ← pow_mul, ← pow_mul]
     norm_cast
   rw [coneIntegrand,

@@ -461,7 +461,7 @@ lemma ThetaTori.mem_thetaSpace_iff_normalizedShift :
   -- Both sides say `f (z + l) = exp (π i E(b l, l)) * exp (B l z + B l l / 2) * f z`.
   simp [canonicalMultiplier, exp_add, normalizedShift, funext_iff, thetaShift_apply, exp_neg,
     fieldEq]
-  exact forall₂_congr fun l _ ↦ forall_congr' fun z ↦ by rw [mul_right_comm (cexp _) (cexp (B l z))]
+  grind
 
 section CanonicalMultiplier
 

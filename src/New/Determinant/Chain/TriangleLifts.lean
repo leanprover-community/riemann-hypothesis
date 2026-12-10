@@ -413,7 +413,7 @@ lemma isSharp_pointDatum :
   let F : M → ℂ := Pi.single x₀ 1
   -- on the support of the datum, the transpose of the inclusion is a left inverse
   have h_left_inv (x : M) (hx : F x ≠ 0) : x₀ᵀ * x = 1 := by
-    obtain rfl : x = x₀ := by simpa [F, Pi.single_apply] using hx
+    obtain rfl : x = x₀ := by grind
     exact inclMatrix_transpose_mul_self .inl
   have h_norm : star F ⬝ᵥ F = 1 := by simp [F]
   rw [← h_norm]
@@ -497,7 +497,7 @@ lemma exists_hasSum_triangleRallisTerm (hi : i < D.m) :
   -- `pointDatum`, which is sharp for a level that fixes the copy of `y`.
   obtain ⟨C, -, h_rallis⟩ :=
     rallis_inner_product_cosetTerm (S := D.gridSpace i z 0 0) (T := D.gridSpace i z 0 (0 + 1))
-      (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by omega)
+      (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by lia)
         (.inr rfl)).isEdge_jointHarmonic
       (D.two_mul_card_gridIndex_zero_lt z)
   refine ⟨C, fun ϑ y ↦ ?_⟩

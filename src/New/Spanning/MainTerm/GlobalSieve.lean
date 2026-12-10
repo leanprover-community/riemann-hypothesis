@@ -261,8 +261,7 @@ lemma re_le_of_last_entries_ne [S.IsAdmissible]
         IsUnit.map, (S.frameScaleSq_pos _ i).ne', ↓map_sub, ↓map_mul, ↓map_units_inv]
       intro v
       field [Nat.Prime.ne_zero]
-    rw [hξ] at h_raw
-    exact h_raw ξ_unit
+    simp_all
   grw [re_le_norm, h_off, hβ_le]
   exact mul_nonneg (hΛ _ _) (hΛ _ _)
 
@@ -451,7 +450,7 @@ lemma headProduct_injective {A : Finset Eˣ} {i : ℕ} :
   -- `p j` is the quotient of two consecutive products.
   funext j
   have h_quot : headProduct p (j + 1) / headProduct p j =
-      headProduct q (j + 1) / headProduct q j := by rw [h_all (j + 1) j.isLt, h_all j j.isLt.le]
+      headProduct q (j + 1) / headProduct q j := by simp_all
   simpa [headProduct, prod_range_succ, padTuple, prod_eq_zero_iff, Units.val_inj] using h_quot
 
 /-- The product formula for the weights. Let `δ ≠ 0` be integral off `T`, and let `r` bound
@@ -466,7 +465,7 @@ lemma prod_max_inv_norm_mul_sqrt_genIndex_le {δ : E} (hδ₀ : δ ≠ 0) (hδT 
   have h_place (v : InfinitePlace E) : max 1 ‖c v * Φ v δ‖⁻¹ * ‖Φ v δ‖ ≤ r := by
     rw [max_mul_of_nonneg _ _ (norm_nonneg _), one_mul, norm_mul, mul_inv,
       inv_mul_cancel_right₀ (by simpa using hδ₀)]
-    exact max_le (hδ v) (hc v)
+    simp_all
   grw [sqrt_genIndex_le_prod_norm T hδ₀ hδT, ← prod_mul_distrib, h_place, prod_const, card_univ]
 
 /-- Let `S` satisfy the standing hypotheses (`IsAdmissible`), among them `1 ≤ |κ_v|` and

@@ -110,7 +110,7 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
       Pi.single (eStar a) 1
   have col_free (i : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}) : col i = v i := by
     have h_ne (j : 𝔰.BesselIndex) (hj : floorOf j = a) : i.val ≠ j :=
-      fun h ↦ by simpa [h, hj] using i.property
+      fun h ↦ by grind
     simp only [col, heisenbergElem_mulVec_single_eStar]
     simp [inclMatrix_val_mulVec, i.property, h_ne (.inl a) rfl, h_ne (eStar a) rfl]
   have col_im : (col (.inl a)).im = (β : ℂ).im := by
@@ -132,10 +132,10 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
     ← sum_subtype_eq_sum_filter, subtype_univ]
   congr 4
   · congr 1
-    · exact sum_congr rfl fun i _ ↦ by rw [col_kept i i.property.le, col_free]
+    · grind
     · rw [col_kept (.inl a) le_rfl, col_im]
   · exact sum_congr rfl fun b hb ↦ by
-      rw [heisenbergElem_mulVec_single_eStar_of_lt (by simpa using hb)]
+      rw [heisenbergElem_mulVec_single_eStar_of_lt (by grind)]
 
 /-- At the place `ℂ` the measure `heisenbergMeasure a` on the Heisenberg group of floor `a < ϱ` is
 the image of Lebesgue measure in `(v, r)` under the map to the Heisenberg element with vector `v`
@@ -383,16 +383,12 @@ lemma apply_of_mem_floorUnipotent {a : Fin 𝔰.ϱ} {g : 𝔰.G₁} (hg : g ∈ 
     g.val.val i k = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i k := by
   obtain ⟨h_floor, h_unip⟩ : g ∈ floorGroup a ∧ g ∈ unipotentBelow (a + 1) := hg
   obtain hk | rfl := hk
-  · exact mem_floorGroup.1 h_floor i k hk
+  · grind
   by_cases hi : floorOf i < a
-  · exact apply_eq_one_apply_of_mem_floorGroup h_floor i _ (.inl ⟨hi, hi.trans a.is_lt⟩)
+  · grind
   · -- `g` is unitriangular for `BesselIndex.level`, and `i` has level at least that of `e_a`.
     have h_level : BesselIndex.level (.inl a : 𝔰.BesselIndex) = a := rfl
-    have h_le : BesselIndex.level (.inl a : 𝔰.BesselIndex) ≤ BesselIndex.level i := by
-      grind [floorOf_level_cases i]
-    have h_mem : g ∈ partialUnitriangularGroup (a + 1) :=
-      unipotentBelow_le_partialUnitriangularGroup h_unip
-    exact mem_partialUnitriangularGroup.1 h_mem i _ h_le (by simp [h_level])
+    grind
 
 /-- Assume the numerical hypotheses `hF` on the ranks and the box radius, and let `l ≤ ϱ`. For the
 place datum `complexData` at `ℂ`, the measure `partialGroupMeasure 0 l` is the product
@@ -448,7 +444,7 @@ lemma RealPlaceSizes.inv_groupMeasure_le :
       i.val ≠ 𝔰.indexX₀ j := fun h ↦ by simpa [h] using i.property
   have h_bij : Function.Bijective (Sum.elim Subtype.val 𝔰.indexX₀ :
       {i : 𝔰.BesselIndex // floorOf i < 𝔰.n} ⊕ 𝔰.κ → 𝔰.BesselIndex) :=
-    ⟨Subtype.val_injective.sumElim (fun _ _ h ↦ by simpa using h) h_disjoint,
+    ⟨Subtype.val_injective.sumElim (fun _ _ h ↦ by grind) h_disjoint,
       by rintro (i | (i | i) | i) <;> simp⟩
   let e : {i : 𝔰.BesselIndex // floorOf i < 𝔰.n} ⊕ 𝔰.κ ≃ 𝔰.BesselIndex := .ofBijective _ h_bij
   have h_index (i : 𝔰.BesselIndex) :
@@ -583,7 +579,7 @@ lemma exists_unitary_mul_submatrix_eq_zero {m ι : Type} [Fintype m] [Fintype ι
   refine ⟨H.eigenvectorUnitary, D, D_card, ?_⟩
   rw [← conjTranspose_mul_self_mul_eq_zero]
   ext a i
-  have h_eig : H.eigenvalues i = 0 := by simpa using hD i.property
+  have h_eig : H.eigenvalues i = 0 := by grind
   have h_ker : (Cᴴ * C) *ᵥ ⇑(H.eigenvectorBasis i) = 0 := by
     rw [H.mulVec_eigenvectorBasis, h_eig, zero_smul]
   exact congrFun h_ker a

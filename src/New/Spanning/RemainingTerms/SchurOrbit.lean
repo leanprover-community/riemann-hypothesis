@@ -70,8 +70,7 @@ lemma HasCellRank.of_mem_doubleCoset {δ : S.G E}
   obtain ⟨u, ⟨-, hu_bessel, -⟩, x, ⟨-, hx_bessel, -⟩, rfl⟩ := mem_doubleCoset.1 hδ
   have h_stable : S.HasCellRank j (u⁻¹⁻¹ * γ * x) ↔ S.HasCellRank j γ :=
     isStable_hasCellRank j u⁻¹ (inv_mem hu_bessel) x hx_bessel γ
-  rw [inv_inv] at h_stable
-  exact h_stable.2 h_rank
+  simp_all
 
 /-- If `δ` lies in the orbit of `γ`, the double coset under the groups `classUnipotent₀` of the
 classes `c` and `c'`, then `δ` and `γ` have the same matrix of products of the frame with its
@@ -304,7 +303,7 @@ lemma frameX₀Part_eichlerShift_inv_mul {p p₀ : S.G E} (hp : S.frameProducts 
     rw [frameX₀Part_unipotentOf_inv_mul, realFrameGram_ratToInf_congr hp₀]
   rw [h_moved, h_base, hq.frameX₀Part_eq, Pi.add_apply, ← of_add_of, Matrix.mul_add,
     conjTranspose_add, Matrix.add_mul]
-  abel
+  grind
 
 /-- If `γ` has cell rank `j`, the products of `e₁, …, e_i, z` (`i = min ϱ j`) with their images
 form an invertible matrix at every infinite place. -/
@@ -509,8 +508,7 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     obtain ⟨p₁, hp₁_mem, hp₁_point⟩ := p₁
     obtain ⟨-, hp_eq⟩ := hl p hp_mem
     obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
-    have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
-      rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
+    have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by simp_all
     exact ⟨_, funext₂ fun v _ ↦ (frameVector_sub_eq_sum h_rows ..).symm⟩
   have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
       p.val ∈ S.termsOver c s c' :=
@@ -882,8 +880,7 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
       simp (disch := positivity) only [← ofReal_mul, ← hd, le_refl]
     _ = _ := by
       simp only [div_pow, inv_pow]
-      congr 1
-      field_simp
+      grind
 
 /-- **Schur's test.** Let `S` be admissible data over a CM field `E` with a primitive 5040th root of
 unity, with size parameter `b`, `M = p₀ p₁` and `k = dim X₀`. Let `γ` have cell rank `j ≥ 1` and lie
@@ -953,7 +950,7 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment [S.IsAd
   · grw [← le_self_pow₀ (by bound)
       ((min_eq_right (not_lt.1 h_top)).trans_ne (val_ne_zero_iff.2 hj))]
     rw [show S.tailScale ^ 8 / S.tailScale ^ 32 * S.identitySecondMoment =
-        S.identitySecondMoment / S.tailScale ^ 24 by field_simp]
+        S.identitySecondMoment / S.tailScale ^ 24 by grind]
     gcongr
     lia
 
@@ -964,7 +961,7 @@ lemma b_pow_div_M_sq_le : S.b ^ 13 / (S.M : ℝ) ^ 2 ≤ (S.b ^ 4 * S.M)⁻¹ :=
   have h_pow : S.b ^ 17 ≤ (S.M : ℝ) := (pow_le_pow_right₀ S.one_le_b (by norm_num)).trans S.le_M
   have hM_pos : 0 < (S.M : ℝ) := (pow_pos hb_pos 17).trans_le h_pow
   field_simp
-  exact h_pow
+  simp_all
 
 /-- Let `γ` lie over the block `(c, s, c')` and have cell rank `j ≥ 1`, and let
 `termDiscNorm γ ≤ N ^ f * minorNorm j γ`, so that `maxGauge` equals `minorGauge` at `γ`. Then the

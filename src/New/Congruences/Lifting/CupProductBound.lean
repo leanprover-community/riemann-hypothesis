@@ -332,7 +332,7 @@ lemma Pairing.phi_smul_sub_mem_smallPart {e₁ e₂ : ℕ} {c : S.paramLattice} 
         (B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x'))) := by
     rw [hy]
     simp [smul_sub, smul_smul, (commute_phi _).eq]
-    abel
+    grind
   have h_moves : φ • f (inr (g : Γ)) - f (inr (g : Γ)) =
       B (g₀ • w - w) (S'.wittFst (g₀ • (φ • x' - w'))) -
         B (φ • x - w) (S'.wittFst (g₀ • φ • x' - φ • x')) -
@@ -345,7 +345,7 @@ lemma Pairing.phi_smul_sub_mem_smallPart {e₁ e₂ : ℕ} {c : S.paramLattice} 
       wittFst_smul_of_projTrivial (inr (g : Γ) * φ) hx', wittFst_phi_smul,
       smul_smul_frobGroup_comm, (commute_phi _).eq, smul_smul, smul_sub, smul_wittPairing,
       sub_eq_zero]
-    abel
+    grind
   rw [h_moves, hB, hB, hB, hB]
   exact add_mem (sub_mem (sub_mem (h_path.isSafeMoveSnd_start g₀) (h_path.isSafeMoveFst_start g₀))
     (h_path.isSafeMoveFst_end g₀))
@@ -390,7 +390,7 @@ lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.par
       smul_smul_frobGroup_comm, apply_mul (S.cocycleMap c).property,
       apply_mul (S'.cocycleMap c').property, pow_add, mul_comm, mul_left_comm, mul_assoc,
       -nsmul_eq_mul, smul_sub, smul_smul, smul_wittPairing]
-    abel
+    grind
   let δ (g : k.subgroup) := f (inr g.val) - DiagTensor.mk 1 (κ g)
   have h_δ : inr g.val • δ h - δ (g * h) + δ g ∈ smallPart P.exponent :=
     add_mem (sub_mem (smul_mem_smallPart g.val (hκ h)) (hκ (g * h))) (hκ g)
@@ -400,7 +400,7 @@ lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.par
           (inr g.val • δ h - δ (g * h) + δ g) := by
     rw [map_sub, h_cup]
     simp [δ, smul_sub]
-    abel
+    grind
   have h_small : B (inr g.val • x - x) (S'.wittFst (inr g.val • (inr h.val • x' - x'))) ∈
       smallPart P.exponent := by
     rw [hB]

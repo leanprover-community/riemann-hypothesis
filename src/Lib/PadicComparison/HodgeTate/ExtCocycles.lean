@@ -152,18 +152,16 @@ def extension : ShortComplex (AbFunctor C) where
             G.map g (G.map f y + D.component f x) + D.component g (F.map f x)
           rw [G.map_comp, D.cocycle_comp, (G.map g).hom.map_add]
           exact (add_assoc _ _ _).symm
-        · change F.map (f ≫ g) x = F.map g (F.map f x)
-          rw [F.map_comp]
-          rfl }
+        · simp }
   X₃ := F
   f :=
     { app _ := ofHom (AddMonoidHom.inl ..)
       naturality _ _ f := by
         ext y
         · change G.map f y = G.map f y + D.component f 0
-          rw [(D.component f).hom.map_zero, add_zero]
+          simp
         · change 0 = F.map f 0
-          exact (F.map f).hom.map_zero.symm }
+          simp }
   g :=
     { app _ := ofHom (AddMonoidHom.snd ..)
       naturality _ _ _ := by
@@ -261,11 +259,9 @@ noncomputable def contraction : ExteriorAlgebra T M →ₛₗ[a] ExteriorAlgebra
     ExteriorAlgebra.map (LinearMap.snd T' T' M') ∘
       CliffordAlgebra.contractLeft (LinearMap.fst T' T' M') ∘ exteriorMap φ
   map_add' x y := by
-    dsimp only [Function.comp_apply]
-    rw [(exteriorMap φ).map_add, map_add, map_add]
+    simp
   map_smul' r x := by
-    dsimp only [Function.comp_apply]
-    rw [exteriorMap_smul, map_smul, map_smul]
+    simp
 
 /-- `contraction φ` agrees with Tau Ceti's `ExteriorAlgebra.semilinearContraction φ`. -/
 private lemma contraction_eq_semilinearContraction (x : ExteriorAlgebra T M) :

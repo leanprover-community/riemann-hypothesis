@@ -251,7 +251,7 @@ lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M
     rw [← FitsRanks.refl.sum_diagramWeight_eq_boxes, ← prod_pow_eq_pow_sum, prod_prod_type, mul_one]
     simp only [NNReal.coe_prod, NNReal.coe_pow, prod_range]
     gcongr
-    exact ρ_le _ _
+    simp_all
   rw [smul_mulVec, h_ev, Units.smul_def, weylNormSq_smul, Units.coe_prod]
   calc
     _ ≤ (R ^ 6) ^ (card n * card (InfinitePlace E)) * (R ^ 6) ^ boxes κ (card n) :=
@@ -277,7 +277,7 @@ lemma isShort_deltaForm {K : Subgroup (Gf E n)} [IsLevel K]
     (deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) (1 : K →* ℂ) x v).val
   have h_order (k : K) : IsOfFinOrder ((1 : K →* ℂ) k) := by simp
   refine ⟨fun p _ _ g ↦ ?_, fun σ g ↦ ?_⟩
-  · calc weylGauge κ e (g * 1) (φ.val g) = weylGauge κ e g (φ.val g) := by rw [mul_one]
+  · calc weylGauge κ e (g * 1) (φ.val g) = weylGauge κ e g (φ.val g) := by simp
       _ ≤ weylGauge κ e x v := weylGauge_deltaForm_le h_order
       _ ≤ 1 := h_int p
   · -- At a free level the stabiliser of the coset `x K` is trivial.
@@ -285,7 +285,7 @@ lemma isShort_deltaForm {K : Subgroup (Gf E n)} [IsLevel K]
     calc weylNormSq (σ ∘ φ.val g)
         ≤ (Nat.card (classAut stdEmbFin.range K x) : ℝ) ^ 2 * weylNormSq (σ ∘ v) :=
           weylNormSq_deltaForm_le h_order σ x v g
-      _ = weylNormSq (σ ∘ v) := by rw [h_card, Nat.cast_one, one_pow, one_mul]
+      _ = weylNormSq (σ ∘ v) := by simp_all
       _ ≤ B := h_norm σ
 
 -- Keeps definitional checks from unfolding the finite sums.
@@ -446,8 +446,8 @@ lemma not_isChosen_of_N_mem {P : Parameters} (D : Data P) {w : FinPlace D.E}
     obtain ⟨i, -, h_above⟩ := D.isChosen_iff.1 h_chosen
     have h_lt : D.levelPrime i < D.N := Nat.cast_lt.1 (D.levelPrime_mem_Ioo i).2
     have h_eq : D.levelPrime i = D.N := by rw [← D.q_eq_levelPrime h_above, hu]
-    exact h_lt.ne h_eq
-  exact ⟨h_not_chosen w h_norm, h_not_chosen (star w) (by rw [q_star, h_norm])⟩
+    simp_all
+  simp_all
 
 /-- Let `D` be admissible data, with CM field `E = D.E` and integer `π = D.piN` of `E` with `π π̄`
 prime. The chain of theta lifts passes through hermitian spaces `X_j` of rank `D.n j`, with basis
@@ -474,7 +474,7 @@ lemma mem_levelX {P : Parameters} (D : Data P) {j : ℕ} {k : Gf D.E (D.X j)} :
     rw [sub_one_mem_span_iff_atPlace h_int]
     simp +contextual only [D.mem_piNPlaces, D.intValuation_piN]
   rw [Subgroup.mem_subgroupOf, h_cong, forall_congr' h_entry]
-  tauto
+  grind
 
 /-- Let `S` be a set of places above `N`, and take the finite adelic unitary group of the space
 `X_j` of stage `j`. An integral element (`stdLevel`) with component `1` off `S` and its conjugates
@@ -543,8 +543,7 @@ lemma scalarFin_mem_maxCompactAt_of_isScalingAt {P : Parameters} (D : Data P) (w
   obtain ⟨h_int, h_supp⟩ := hz
   refine ⟨mem_stdLevel.2 fun i j ↦ ?_, Gf.mem_supportedOn.2 fun u hu hu_star ↦ Units.ext ?_⟩
   · simp [scalarFin, diagonal_apply, ite_mem, h_int]
-  · rw [scalarFin_atPlace, h_supp u hu hu_star]
-    exact diagonal_one
+  · simp_all
 
 /-- The scalar matrix of the chosen scaling `z_w = D.scalingGenerator w` lies in the maximal compact
 subgroup at `w`. -/
@@ -580,11 +579,11 @@ lemma scalarFin_scalingGenerator_pow_mem_levelX_iff {P : Parameters} (D : Data P
   simp only [h_entry, TauCeti.lt_one_iff_le_exp_neg_one]
   -- The congruence at `w` is the condition on the right; at the other `u ∣ π` the scaling is `1`.
   refine ⟨fun h_cong ↦ ?_, fun h_cong u hu b ↦ ?_⟩
-  · simpa only [diagonal_apply_eq] using h_cong w w.property (.inr ())
+  · simp_all
   obtain rfl | hne := eq_or_ne u w
   · cases b <;> simp [h_cong]
   · have h_star : star u ≠ w := fun h_eq ↦
-      D.isSplitLevel_piNPlaces.star_notMem u hu (by simpa only [h_eq] using w.property)
+      D.isSplitLevel_piNPlaces.star_notMem u hu (by simp_all)
     simp [(D.isScalingAt_scalingGenerator w).2 u hne h_star]
 
 /-! ### Ramified source forms -/

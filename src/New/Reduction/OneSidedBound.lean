@@ -109,7 +109,7 @@ lemma primeRemainder_sub_primeRemainder_floor_le {d : ℕ} [Fact d.Prime] {q : �
   calc primeRemainder d q y - primeRemainder d q ⌊y⌋₊ ≤ 13 * ((y - ⌊y⌋₊) / ⌊y⌋₊) :=
         (le_abs_self _).trans (abs_primeRemainder_sub_le (by linarith) h_le)
     _ ≤ 13 * (1 / (y / 2)) := by gcongr; linarith [Nat.self_sub_floor_lt_one y]
-    _ = 26 / y := by field
+    _ = 26 / y := by grind
 
 /-- For `y ≥ 2` and `-1 ≤ t ≤ 0` we have `⌊y⌋ ^ t ≤ 2 y ^ t`, since `y / 2 ≤ ⌊y⌋`. -/
 lemma natFloor_rpow_le_two_mul_rpow {y t : ℝ} (hy : 2 ≤ y) (ht_ge : -1 ≤ t) (ht_le : t ≤ 0) :
@@ -120,10 +120,10 @@ lemma natFloor_rpow_le_two_mul_rpow {y t : ℝ} (hy : 2 ≤ y) (ht_ge : -1 ≤ t
     _ = y ^ t / 2 ^ t := div_rpow hy_pos.le zero_le_two t
     _ ≤ y ^ t / 2 ^ (-1 : ℝ) := by
         gcongr
-        exact one_le_two
+        simp
     _ = 2 * y ^ t := by
         rw [rpow_neg_one]
-        field
+        grind
 
 /-- If `q₀ > 0` is even and `d ≡ q₀ / 2 - 1` modulo `q₀`, then `q₀` divides `2 (d + 1)` but not
 `d + 1`. This is the form of the congruence in `Parameters`. -/
@@ -164,7 +164,7 @@ theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ 
     _ ≤ C * (2 * y ^ t) + 26 * y ^ t := by
         gcongr
         exact natFloor_rpow_le_two_mul_rpow hy ht_ge ht_le
-    _ = (128 * q₀.totient + 32) * y ^ t := by dsimp [C]; ring
+    _ = (128 * q₀.totient + 32) * y ^ t := by grind
     _ ≤ (128 * q₀.totient + 32) * y ^ (-1 / 2 + ε) :=
       mul_le_mul_of_nonneg_left (rpow_le_rpow_of_exponent_le hy_one (add_le_add le_rfl hδε))
           (by positivity)
@@ -180,27 +180,27 @@ theorem grh : DirichletLNonvanishingRightOfHalf := by
   · exact χ.LFunction_ne_zero_of_one_le_re h_pole le_rfl
   obtain ⟨β, hβ, hβρ⟩ : ∃ β : ℝ, 1 / 2 < β ∧ β < ρ.re := exists_between hρ
   have hq_pos : 0 < q := NeZero.pos q
-  obtain ⟨d₀, hd₀⟩ : ∃ d₀ : ℕ, d₀ + 1 = 9240 * q := ⟨9240 * q - 1, by omega⟩
+  obtain ⟨d₀, hd₀⟩ : ∃ d₀ : ℕ, d₀ + 1 = 9240 * q := ⟨9240 * q - 1, by lia⟩
   -- `d₀` is odd and `q₀ = 2 (d₀ + 1)`.
   have hd₀_cop : d₀.Coprime (18480 * q) := by
-    have h_two : d₀.Coprime 2 := (Nat.odd_iff.2 (by omega)).coprime_two_right
-    have h_eq : 18480 * q = 2 * (d₀ + 1) := by omega
+    have h_two : d₀.Coprime 2 := (Nat.odd_iff.2 (by lia)).coprime_two_right
+    have h_eq : 18480 * q = 2 * (d₀ + 1) := by lia
     rw [h_eq]
     exact h_two.mul_right (by simp)
   -- The one-sided bound is the hypothesis of the criterion.
   have h_criterion_bound (d : Nat.Primes) (hd : (d : ℕ) ≡ d₀ [MOD 18480 * q]) :
       ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d (18480 * q) x ≤ A * x ^ (β - 1) := by
     refine ⟨128 * (18480 * q).totient + 32, ?_⟩
-    have hd₀_eq : d₀ = 18480 * q / 2 - 1 := by omega
+    have hd₀_eq : d₀ = 18480 * q / 2 - 1 := by lia
     have h_criterion_exponent : β - 1 = -1 / 2 + (β - 1 / 2) := by ring
     rw [hd₀_eq] at hd
     rw [h_criterion_exponent]
     exact eventually_primeRemainder_le_mul_rpow (dvd_mul_right 18480 q) hd (sub_pos.2 hβ)
   have h_induced_nonvanishing : (χ.changeLevel (dvd_mul_left q 18480)).LFunction ρ ≠ 0 :=
-    LFunction_ne_zero_of_primeRemainder_le (by omega) (by omega) hd₀_cop hβ
+    LFunction_ne_zero_of_primeRemainder_le (by lia) (by lia) hd₀_cop hβ
       h_criterion_bound _ hρ_ne hβρ
   -- Inducing multiplies `L(s, χ)` by finitely many factors `1 - χ(p) p ^ (-s)`.
   rw [LFunction_changeLevel _ χ h_pole] at h_induced_nonvanishing
-  exact left_ne_zero_of_mul h_induced_nonvanishing
+  simp_all
 
 end New

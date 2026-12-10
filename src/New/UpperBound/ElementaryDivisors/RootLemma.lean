@@ -69,8 +69,8 @@ power `max(⌈t⌉, 0)`. -/
 @[simp] def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
   carrier := {x : R | w ^ ⌈t⌉₊ ∣ x}
   add_mem' := Dvd.dvd.add
-  zero_mem' := by simp only [Set.mem_ofPred_eq, dvd_zero]
-  neg_mem' := by simp only [Set.mem_ofPred_eq, dvd_neg, imp_self, implies_true]
+  zero_mem' := by simp
+  neg_mem' := by simp
 
 /-- Membership in the adic filtration: `x ∈ adicFiltration w t` if and only if `w ^ ⌈t⌉₊ ∣ x`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
@@ -92,11 +92,9 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
     simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] using
       add_mem (hf α) (hg α)
   zero_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-      Pi.zero_apply, zero_mem, implies_true]
+    simp
   neg_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg,
-      Pi.neg_apply, neg_mem_iff, imp_self, implies_true]
+    simp
 
 private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :
     gaussFiltration F c = TauCeti.gaussFiltration F c :=
@@ -167,10 +165,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
 /-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
   fun _ hg i j hij ↦ (hg.1 i j <| by
-    by_cases hi : i = a ∨ i = a'
-    · refine .inr ⟨fun h ↦ hij ?_, fun h ↦ hij ?_⟩ <;>
-        rcases hi with rfl | rfl <;> subst h <;> first | rfl | exact hτ | exact hτ.symm
-    · exact .inl (not_or.1 hi)).trans (one_apply_ne (ne_of_apply_ne τ hij))
+    grind).trans (one_apply_ne (ne_of_apply_ne τ hij))
 
 end Root
 
