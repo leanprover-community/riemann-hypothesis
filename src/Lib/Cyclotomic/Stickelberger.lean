@@ -102,7 +102,7 @@ lemma isOfFinOrder_of_norm_eq_one {x : Ω} (h_mem : ∀ A : ClosurePlace, x ∈ 
   -- Every embedding of `ℚ⟮x⟯` into `ℂ` extends to `Ω`.
   have h_gen (φ : ℚ⟮x⟯ →+* ℂ) : ‖φ (AdjoinSimple.gen ℚ x)‖ = 1 := by
     rw [← lift_algebraMap_apply Ω φ]
-    simp_all
+    exact h_norm _
   obtain ⟨n, hn_pos, h_pow⟩ := pow_eq_one_of_norm_eq_one ℚ⟮x⟯ ℂ (coe_isIntegral_iff.mp h_int) h_gen
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn_pos, by simpa [Subtype.ext_iff] using h_pow⟩
 
@@ -469,6 +469,6 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
     have hcu : q • c • u = 0 := by rw [smul_comm, hu, smul_zero]
     simp [-nsmul_eq_mul, j, jacobiQuotient, G_congr w u hu, G_congr _ _ hcu]
   rw [← map_add, J_S, J_S, ← eq_iff_sub_mem, neg_add, QuotientAddGroup.mk_sub,
-    QuotientAddGroup.mk_sub, j_congr t s hs, j_congr (-t) (-s) (by simp_all)]
+    QuotientAddGroup.mk_sub, j_congr t s hs, j_congr (-t) (-s) (by rw [smul_neg, hs, neg_zero])]
 
 end New.OddPart

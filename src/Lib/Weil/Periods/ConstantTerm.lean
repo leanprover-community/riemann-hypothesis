@@ -333,10 +333,10 @@ lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : Y'.IsOddWeight d) (a b : ι' × ι
     rw [← Y'.gram_eq, ← Y.J_inv_eq_gradedGram]
     rfl
   by_cases h_target : Y'.stringReversal a.1 = b.1
-  · have h_weight : d b.1 = -d a.1 := by grind
+  · have h_weight : d b.1 = -d a.1 := by rw [← h_target, hd]
     have h_source : Y.stringReversal b.2 ≠ a.2 := fun h_dual ↦ by
       have h_grade : Y.gradeOf a.2 = -Y.gradeOf b.2 := by rw [← h_dual, gradeOf_stringReversal]
-      grind
+      exact hab (by lia)
     rw [h_entry, Y.gradedGram_apply_eq_zero N⁻¹ h_source, mul_zero]
   · rw [h_entry, Y'.gradedGram_apply_eq_zero N h_target, zero_mul]
 
@@ -455,7 +455,7 @@ lemma constTerm_congr_rat (hd : Y'.IsOddWeight d) (w w' : ratMatrices E ι' ι)
       neg_eq _ _ (by simpa [hd b, gradeOf_stringReversal] using h)
     simp +contextual [homBicharacter_eq, trace, Matrix.mul_apply, formAdjoint_apply Y Y', hu,
       vecToMatrix, rev_eq]
-  grind
+  rw [integrand, integrand, phase]
 
 /-- For weights `d` odd under the string reversal of `Y'`, the constant term at the chosen
 representative of the class of a rational map `w` is the constant term at `w`. -/
@@ -483,7 +483,7 @@ lemma constTerm_eq_homBicharacter_mul (hd : Y'.IsOddWeight d)
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   -- `w - w'` has positive degree, and translating by such a map does not change the zero term.
   have h_supp (r : ι' × ι) (hr : ¬0 < Y.mapDegree d r) : matrixToVec (w - w') r = 0 :=
-    h_deg _ _ (Int.lt_add_one_of_le (by grind))
+    h_deg _ _ (Int.lt_add_one_of_le (by simpa using hr))
   have zero_eq :
       D.zeroTerm (homHeisenbergOp w' f) = D.zeroTerm
         (homHeisenbergOp (w - w') (homHeisenbergOp w' f)) := by
@@ -705,7 +705,7 @@ lemma constTerm_mul_of_zeroTerm_eq {n₀ : Type} [Fintype n₀] [DecidableEq n�
       twistedPairWeil α (γ, δ) (homHeisenbergOp w' Ψ) := by
     rw [pairWeil_homHeisenbergOp, h_subst, hΨ, rep_apply_apply, Prod.mk_mul_mk γ g δ h]
   rw [constTerm_eq_theta_zeroTerm D hD, constTerm_eq_theta_zeroTerm D hD, h_move]
-  simp_all
+  exact h_zero (homHeisenbergOp w' Ψ)
 
 omit [WeilData E] in
 /-- For `γ ∈ Y.ratBessel` and `δ ∈ V'.ratParabolic d`, the element `G.onHom (γ⁻¹, δ⁻¹)` acts on
@@ -772,7 +772,7 @@ lemma hasDegreeGe_ratCoordMatrix_onHom_sub_one {γ : G E ε} {δ : G E ε'} (hγ
   · rw [hδ' h.le, one_apply_ne (ne_of_apply_ne d h.ne), zero_mul, zero_mul]
   · rcases lt_or_ge (Y.gradeOf l.2) (Y.gradeOf i.2) with h' | h'
     · rw [hγ' h'.le, one_apply_ne (ne_of_apply_ne Y.gradeOf h'.ne), mul_zero, mul_zero]
-    · grind
+    · rw [hδ' (by lia), hγ' (by lia)]
 
 /-- Substitution law of the constant term for unipotent points. Let the weights `d` on `V'` be odd
 under the string reversal of `Y'`, let `γ` be unipotent for the grading `Y`, and let `δ - 1` raise

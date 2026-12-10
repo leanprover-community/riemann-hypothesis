@@ -230,10 +230,10 @@ lemma New.exists_det_one_add_smul_aeval_eq_of_smul_sub_one {O R n k : Type} [Com
   obtain ⟨w', hw'⟩ := h_det z'
   -- Take determinants in `(1 + m z') (1 + m z) = 1` at `v • (B - 1)`.
   have h_prod_eval : (1 + m • aeval (v • (B - 1)) z') * (1 + m • aeval (v • (B - 1)) z) = 1 := by
-    simp_all
+    simpa only [map_mul, map_add, map_one, map_smul] using h_prod
   have h_inv : (1 + ι (M * w')) * (1 + ι (M * w)) = 1 := by
     rw [← hw, ← hw', ← Matrix.det_mul, h_prod_eval, Matrix.det_one]
-  grind
+  exact ⟨w, w', mul_eq_one_symm h_inv, hw⟩
 
 /-- Read a polynomial over `O` as a polynomial over `R` in the shifted coordinate `v • (X - 1)`. -/
 private noncomputable abbrev New.shiftedPolyMap {O R : Type} [CommRing O] [CommRing R]

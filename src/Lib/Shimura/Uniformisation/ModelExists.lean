@@ -163,7 +163,7 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
       (R.eqLocus _).isClosed_of_finiteDimensional fun y ↦ ?_)
     refine sub_eq_zero.mp (eq_zero_of_forall_fourierChar_eq_one _ (denseRange_toRealVectors.eq ?_))
     simp [h_weil, ← hβ, 𝐞.map_sub_eq_div, ← ψf_coe, xiForm, frameCoords, dotProduct, mulVec]
-  grind
+  exact ⟨β, hβ, hR⟩
 
 /-- From the Weil-pairing identity `𝐞 (B.riemannForm (Q y) (Q z)) = ψf (ξ · zᴴ (ε mᴴ m) y)` for
 a positive Riemann form `B`, obtain a rational form matrix `β` whose polarisation form is
@@ -244,7 +244,7 @@ lemma exists_torusModel_of_isPeriodMap
       simpa [mem_classLattice, ← e.injective.eq_iff, h_ev] using h_iff
     refine ⟨fun hw ↦ ?_, fun ⟨y, _, hyw⟩ ↦ by rwa [← hyw]⟩
     obtain ⟨y, rfl⟩ := h_lat w ((u.eq_zero_iff w).mpr hw)
-    grind
+    exact ⟨y, hw, rfl⟩
   · ext
     simp [ThetaObject.TorusModel.fullStructure, ← h_ev]
 
@@ -274,7 +274,7 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
       simp only [LinearMap.mem_ker, ← e.injective.eq_iff, map_nsmul, hl, h_tors, map_zero]
     -- `a - P y` lies in the lattice: both map to the same point, as `P` lifts it (`hP`)
     refine ⟨a - P (toRealVectors y), ?_, by simp [p]⟩
-    simp_all
+    exact (u.eq_zero_iff _).mpr (by rw [map_sub, hP y h_two_y, hl, sub_self])
   -- `N` is finitely generated and `½` is not integral over `ℤ`, so `N = 0`
   have hN : N = ⊥ := by
     by_contra hN
@@ -340,7 +340,7 @@ lemma exists_matrix_torsionPoint_eq_expMap {V : Type} [FinComplexSpace V]
   obtain ⟨m, hm⟩ : ∃ m : Matrix D.Index D.Index (𝔸f E), ∀ y : D.Index → E,
       torsionClass (m *ᵥ frameCoords 1 y) = f y :=
     exists_matrix_torsionClass_eq ⟨⟨f, hf_add⟩, hf_smul⟩
-  exact ⟨m, fun y ↦ by simp_all⟩
+  exact ⟨m, fun y ↦ by rw [hm, hf]⟩
 
 /-- Let `u` uniformise `x.groupScheme` by `Fin (abelianDim E D.Index) → ℂ`, let `G` lift the action
 of `𝓞 E` through `u`, and let `l j` lift the torsion point of `e` at the class of `e_j / 2`.
@@ -407,7 +407,7 @@ lemma isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq
     simp [hQ, hGY]
   have h_coord :
       Q.symm (G (cmEmbedding (star D.β)) (Q w) - x.baseHom D.β • Q w) j v =
-        Q.symm ((η ⬝ᵥ (w · v₀)) • Q Y) j v := by simp_all
+        Q.symm ((η ⬝ᵥ (w · v₀)) • Q Y) j v := by rw [h_rank w]
   by_cases hv : v = v₀
   · -- after `simp`, both sides are pairs of real linear equations in `Q⁻¹ (I • Q w) j v₀`
     simp [← hQ, h_single, hv, hρ, vecMulVec_mulVec, Complex.ext_iff,
@@ -567,6 +567,6 @@ lemma exists_torusModel
   obtain ⟨ℓ, h_per, h_refl⟩ := exists_isPeriodMap_and_isReflection hρ u d hd G hG Q hQ
   obtain ⟨g, period, model, h_model⟩ := exists_torusModel_of_isPeriodMap e hρ u Q h_per h_smul h_ev
     h_lat
-  grind
+  exact ⟨g, ℓ, abelianDim E D.Index, period, model, h_model, h_refl⟩
 
 end New.Variety

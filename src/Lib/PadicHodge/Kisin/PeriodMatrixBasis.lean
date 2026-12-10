@@ -427,7 +427,7 @@ lemma exists_ainfToBPlus_eq_pow_mul :
   have h_lift (i : d) : ∃ a : Ainf, ainfToBPlus a = p ^ (h + 1) * (p ^ m * w i) :=
     exists_Ainf_eq_of_contraction V h _ hV_int hV_desc _ ⟨x, y, w, f, i, hy, hw, rfl⟩
   choose a ha using h_lift
-  exact ⟨a, fun i ↦ by grind⟩
+  exact ⟨a, fun i ↦ by rw [ha, pow_add _ _ m, mul_assoc]⟩
 
 set_option synthInstance.maxHeartbeats 40000 in
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
@@ -791,7 +791,7 @@ lemma IsChartOf.exists_mem_bicommutant_of_fixed (hc : IsChartOf c 𝒥.toGp) {b 
   obtain ⟨u, hu, hup⟩ := c.exists_bicommutant_mul_p_eq_one
   -- the witness is `u ^ m * w`
   refine ⟨_, mul_mem (pow_mem hu m) (ainfToBPlus_mem_bicommutant w), ?_⟩
-  have h_pow : (u * p) ^ m • b = b := by simp_all
+  have h_pow : (u * p) ^ m • b = b := by rw [hup, one_pow, one_smul]
   simpa [smul_def, mul_pow, hw, ← IsScalarTower.algebraMap_apply, mul_assoc] using h_pow
 
 /-- Let `c` be a chart of `𝒥.toGp : Γ →* G_p` (`hc`), let `M` be invertible over `Bmax` with columns

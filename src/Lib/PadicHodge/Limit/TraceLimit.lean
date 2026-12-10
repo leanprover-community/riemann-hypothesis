@@ -191,7 +191,7 @@ private lemma New.Period.exists_coeffRing_norm_bound_of_overGp {p : ℕ} [ThePri
     rw [← hs]
     exact CoeffRing.exists_mem_of_mem_adjoin s
   obtain ⟨κ, hκ, h_bound⟩ := exists_norm_thetaBdR_mul_le R he_ne_zero
-  grind
+  exact ⟨R, κ, hκ, hR, fun hy ↦ h_bound hy⟩
 
 /-- An invariant period matrix `U` over `Amax` with `U * U' = e • 1` (`e ≠ 0` in `BdR`) becomes a
 Hodge frame `U * Y = hodgeMatrix W k` with `W` invertible over `BdRPlus`, `det Y = 1`, and a lift
@@ -452,8 +452,8 @@ lemma isCrystallineUpTo_tateTwistHom {d : ℕ} {σ : PadicRep Gal(Ω/E) ℓ}
   refine ⟨h_twist, fun γ k hk ↦ ?_⟩
   have h_shift : (k - d).natAbs ≤ d := h_bound γ _ <| by
     rw [← jump_twist_cyclotomicGp _ (viaGroupRing_tateTwistHom (d := d))]
-    grind
-  lia
+    simpa using hk
+  omega
 
 end Chart
 

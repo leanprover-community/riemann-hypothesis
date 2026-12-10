@@ -297,7 +297,7 @@ lemma exists_map_extClass_comp {S T : ShortComplex (AbFunctor C)} (hS : S.ShortE
   refine ⟨z₁ ≫ β, fun A s w ⟨t, ht, hw⟩ ↦ ?_, ?_⟩
   · obtain rfl : t = z₁.app A s := ConcreteCategory.injective_of_mono_of_preservesPullback _
       (ht.trans (ConcreteCategory.congr_hom (NatTrans.congr_app hz₁ A) s).symm)
-    simp_all
+    exact hw.symm
   · simp [← comp_assoc_of_third_deg_zero,
       ← hS.extClass_naturality hT ⟨z₁, γ, y, hz₁, h_comm.symm⟩, H.push]
 

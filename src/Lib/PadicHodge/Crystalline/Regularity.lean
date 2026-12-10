@@ -167,7 +167,7 @@ lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax
   have hgb : toGp g • b ≠ 0 := (smul_ne_zero_iff_ne _).mpr hb
   have hg_i : b * (toGp g • b * toGp g • a i) = b * (toGp g • b * a i) := by
     simpa [mul_left_comm b] using DFunLike.congr_fun hg i
-  simp_all
+  simpa [hb, hgb] using hg_i
 
 include hF in
 /-- Let `hF : nearOne Γ ≤ F`. Let `W` be a submodule of the free `Bmax`-module `ι →₀ Bmax` that is
@@ -306,7 +306,7 @@ include h hs in
       (σ := tensorActionSemilinear ρ) hv hy).mono fun _ h ↦ h i)
   calc β y = tensorAction Bmax (ofAdd m, toGp s) (ρ s) (linearCombination Bmax v (v.repr y)) := by
         simp [β, linearCombination, Finsupp.sum, h_coef, v.constr_apply, tensorAction_smul]
-    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by simp
+    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by rw [v.linearCombination_repr]
 
 /-- Let `ρ` be potentially crystalline and `toGp s` in inertia (`(toGp s, 0)` a Weil pair). On
 `Dpcris ρ`, the elements fixed by all `g` near `1`, the map `linearFrob ρ s 0` is the action of

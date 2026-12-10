@@ -227,7 +227,7 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
         (θ ∘ F) := by
     -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
     have h := hM.pull F (f := 𝟙 _) (e' := fun z ↦ (e z).left) (fun z ↦ by
-      simp_all)
+      rw [Category.comp_id, atGeneric_eq]; exact congrArg Over.Hom.left (hF z))
       fun l hl ↦ by rw [u.eq_zero_iff, hF, h_kill l hl]
     rwa [LineBundle.pull_id] at h
   obtain ⟨σ, hσ_val, h_sec⟩ := Y.exists_isSection_mul_inv h_sep hY h_riem (h_pull hM) hχ

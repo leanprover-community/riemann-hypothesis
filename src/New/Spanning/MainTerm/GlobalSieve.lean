@@ -39,7 +39,7 @@ Notions from other files:
   `Set.unit`, are the units of the ring of `T`-integers (`New.mem_unit_iff_ratIntegralOff`).
 * `New.genIndex a`, `New.denomIndex O a`: the generalised index `[O : a O]` and the denominator
   `[O : O ∩ a⁻¹ O]`.
-* `TauCeti.SieveSystem`: the axioms of the sieve for a family of forms `J i` on pairs of heads, at a
+* `New.SieveSystem`: the axioms of the sieve for a family of forms `J i` on pairs of heads, at a
   place or a product of places.
 
 ## Relation to the literature

@@ -515,7 +515,7 @@ lemma HasLevelLifts.discriminant_sq_le {c : S.Classes} {γ : S.G E} {r : ℕ}
     (isLatticeOfRank_saturatedLattice _ V).of_le_and_discriminant_eq_mul_index inf_le_left
       (Nat.one_le_iff_ne_zero.1 h_finite)
   rw [h_disc_eq, discriminant_saturatedLattice]
-  simp_all
+  exact ⟨h_rank, h_lattice, h_le⟩
 
 variable (S) in
 /-- A splitting of the link of `γ` along its intersection with the link of `γ'`, with a complement

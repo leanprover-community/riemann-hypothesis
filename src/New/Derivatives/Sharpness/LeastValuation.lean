@@ -193,7 +193,7 @@ lemma leastValLE_of_copySubst {r : ℝ} {K : Type} [Fintype K] {A : Fin n → K 
     · simp [h_empty, (Real.rpow_pos_of_pos hp _).not_ge] at hγ
     obtain ⟨β, hβ, h_max⟩ :=
       IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty h_nonempty fun b ↦ term b
-    grind
+    exact ⟨β, hβ, hγ.trans h_max⟩
   refine ⟨H, hH, fun c ↦ (β c).mapDomain Prod.fst, ?_, h_term.trans ?_⟩
   · obtain ⟨rfl, -⟩ := mem_finsuppAntidiag.1 hβ
     exact (Finsupp.mapDomain_finsetSum ..).symm

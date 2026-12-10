@@ -150,7 +150,7 @@ lemma nonempty_infinitePlace_equiv_finPlace (hp_mod : p ≡ 1 [MOD P.q₁ s * P.
   have place_cases (v : P.Φ s) : place v = v • w ∨ place v = star (v • w) := ite_eq_or_eq _ _ _
   have place_mem (v : P.Φ s) : a ∈ (place v).asIdeal ∧ (p : 𝓞 (P.E s)) ∈ (place v).asIdeal := by
     by_cases ha_mem : a ∈ (v • w).asIdeal
-    · grind
+    · simpa only [place, ite_eq_left ha_mem] using ⟨ha_mem, p_mem v⟩
     · simpa only [place, ite_eq_right ha_mem, star_iff, mem_star_place, star_natCast] using
         ⟨ha_mem, p_mem v⟩
   refine ⟨.ofBijective (fun v ↦ ⟨place v, place_mem v⟩) ⟨fun u v huv ↦ ?_, fun w' ↦ ?_⟩⟩

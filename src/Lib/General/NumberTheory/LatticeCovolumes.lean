@@ -184,8 +184,8 @@ lemma exists_isPrimitiveMatrix_mul_fromBlocks (m : Matrix π (σ ⊕ τ) A) (hm 
   -- The diagonal blocks of an invertible block triangular matrix are invertible.
   obtain ⟨h₁, h₂⟩ : IsUnit b.val.toBlocks₁₁ ∧ IsUnit b.val.toBlocks₂₂ := by
     rw [← isUnit_fromBlocks_zero₂₁ (B := b.val.toBlocks₁₂), h_blocks]
-    simp
-  exact ⟨h₁.unit, h₂.unit, b.val.toBlocks₁₂, by simp_all⟩
+    exact b.isUnit
+  exact ⟨h₁.unit, h₂.unit, b.val.toBlocks₁₂, by simpa [h_blocks]⟩
 
 omit [DecidableEq π] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- For an adelic pair `R ⊆ A` and a left invertible matrix `m` over `A`, there is an invertible
@@ -525,7 +525,7 @@ lemma existsUnique_mul_toRealVectors_add_mem [DecidableEq n] {t : RealVectors E 
   obtain ⟨y₀, rfl⟩ := frameTorsionClass_surjective (g := m⁻¹) w
   obtain ⟨⟨l, hl⟩, hlF, hl_eq⟩ := h_fund (t * toRealVectors y₀ + z)
   obtain ⟨y, hy, rfl⟩ := h_mem.1 hl
-  refine ⟨y + y₀, ⟨by grind, by simp [hy]⟩, ?_⟩
+  refine ⟨y + y₀, ⟨by simpa [mul_add, add_assoc] using hlF, by simp [hy]⟩, ?_⟩
   rintro y' ⟨hy'F, hy'⟩
   have hy'_shift : t * toRealVectors (y' - y₀) + (t * toRealVectors y₀ + z) ∈ F := by grind
   have h_eq : t * toRealVectors (y' - y₀) = t * toRealVectors y :=
@@ -657,10 +657,10 @@ lemma Filling.existsUnique_mul_mem_box {G ι : Type*} [Group G] [Fintype ι] {V 
     have h_shift : c (x * γ * δ) i = c δ i + c (x * γ) i := h_transl δ i h_low (x * γ)
     rw [Subgroup.coe_mul, ← mul_assoc, h_shift]
     obtain rfl | hi_s := mem_insert.1 hi
-    · simp_all
+    · rwa [hδ]
     · rw [hδ_zero i (ne_of_mem_of_not_mem hi_s ha) (h_max i hi_s), h_one, zero_add]
-      simp_all
-  refine ⟨γ, by grind, fun γ' hγ' ↦ ?_⟩
+      exact hγ i hi_s
+  refine ⟨γ, by simpa using hγ, fun γ' hγ' ↦ ?_⟩
   -- Uniqueness: if `x * γ` and `x * γ * δ` are both in the box, the coordinates of `δ` vanish, by
   -- induction on the degree.
   obtain ⟨δ, rfl⟩ := mul_left_surjective γ γ'
@@ -670,7 +670,7 @@ lemma Filling.existsUnique_mul_mem_box {G ι : Type*} [Group G] [Fintype ι] {V 
       simpa [← h_transl δ i ih (x * γ), mul_assoc] using hγ' i
     have h_zero : (⟨c δ i, h_mem δ i ih⟩ : L i) = 0 :=
       (hF i (c (x * γ) i)).unique h_box (by simpa using hγ i)
-    simp_all
+    simpa [h_one] using h_zero
   simpa using h_inj (funext h_coord)
 
 /-- The group of the vectors `(t v * Im Φ_v(s))_v`, for integers `s` of the CM field `E` with

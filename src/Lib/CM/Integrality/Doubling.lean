@@ -122,7 +122,7 @@ lemma theta_two_mul (z : ℂ) : C.θ (2 * z) = C.θ z ^ 4 - C.σ z ^ 4 := by
     C.theta_add_mul_theta_sub hz z
   have hσ : C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := C.sigma_sq_eq_translatedX_mul_theta_sq hz
   rw [sub_self, theta_zero, mul_one, ← two_mul] at h_add
-  grind
+  linear_combination h_add + C.σ z ^ 2 * hσ
 
 /-- The exponential factor `exp (H(t, z) + H(t, t) / 2)` appearing in the translation of `σ` by
 `C.t`. -/

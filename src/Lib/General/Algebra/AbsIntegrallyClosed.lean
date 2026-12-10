@@ -67,7 +67,7 @@ polynomial over `B` of positive degree has a root in `A` along `f`. -/
 lemma exists_eval₂_eq_zero [hA : IsAbsIntegrallyClosed A] (f : B →+* A) {P : B[X]} (hP : Monic P)
     (h_deg : 0 < P.natDegree) : ∃ x : A, P.eval₂ f x = 0 := by
   nontriviality A
-  simpa [eval_map] using hA.exists_root (P.map f) (hP.map f) (by simp_all)
+  simpa [eval_map] using hA.exists_root (P.map f) (hP.map f) (by rwa [hP.natDegree_map f])
 
 variable (A) in
 /-- If `A` is absolutely integrally closed and `B` is integrally closed in the `B`-algebra `A`
@@ -169,7 +169,7 @@ lemma mem_range_of_isIntegralElem [hA : IsAbsIntegrallyClosed A] {f : A →+* B}
     (hx : f.IsIntegralElem x) : x ∈ f.range := by
   obtain ⟨P, hP, hPx⟩ := hx
   obtain ⟨a, -, rfl⟩ := hA.exists_root_map_eq hP hPx
-  simp
+  exact ⟨a, rfl⟩
 
 end IsAbsIntegrallyClosed
 

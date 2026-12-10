@@ -345,7 +345,7 @@ lemma New.exp_neg_pi_div_mul_sq_le {a : ℝ} (ha : 0 < a) (t D : ℝ) :
   rw [← exp_mul, ← exp_add, exp_le_exp, ← sub_nonneg]
   have h_pi : 0 ≤ π - 1 / 4 := by linarith [two_le_pi]
   calc 0 ≤ ((π - 1 / 4) * t ^ 2 + (t / 2 - a * D) ^ 2) / a := by positivity
-    _ = a * D ^ 2 + t * -D - -(π / a * t ^ 2) := by grind
+    _ = a * D ^ 2 + t * -D - -(π / a * t ^ 2) := by field
 
 /-- If `δ ≤ 2 M`, then `√d (δ + 1)² + 3 δ ≤ 2 (2 d + 6) (M + 1)²`: the comparison of exponents in
 `New.Parameters.norm_omega_vac_le`. -/
@@ -799,7 +799,7 @@ lemma norm_jet_le_of_isVacuumCombination
         simp only [J, map_sum, map_smul, smul_eq_mul, map_mul]
         rfl
     _ ≤ ∑ x ∈ r.support, ‖σ (r x)‖ * (C * A) :=
-        norm_sum_le_of_le _ fun x _ ↦ by simp_all
+        norm_sum_le_of_le _ fun x _ ↦ by grw [norm_mul, h_term]
     _ ≤ B * (C * A) := by grw [← sum_mul, h_size σ]
     _ = P.jetSizeBound s n n' B L w * A := by rw [jetSizeBound_eq, mul_assoc B]
 

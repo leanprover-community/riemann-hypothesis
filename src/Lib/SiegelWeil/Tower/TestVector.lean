@@ -387,7 +387,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
         (detPolyMatrix s t F w σ).det =
         star (principalMinor (posCoordMatrix s t F u w) (t · = σ)) := by
     rw [RingHom.map_det, h_block, ← principalMinor, principalMinor_conjTranspose]
-    simp
+    rfl
   simp [detVector, detPoly, polyVector_apply, eval_rename, h_minor]
 
 omit [CMType E] [DecidableEq n] in
@@ -645,7 +645,7 @@ theorem coneIntegrand_detVector (β : Bool) (z : ℝ) {k : ℕ}
         (normSq (a.val w) ^ (k + m w) : ℝ) := by
     have h_sq : (a.val w / ‖a.val w‖) ^ 2 * star (a.val w) ^ 2 = normSq (a.val w) := by
       rw [← mul_pow, div_mul_eq_mul_div, star_def, mul_conj', normSq_eq_norm_sq, ofReal_pow]
-      grind
+      field_simp [piUnits_val_apply_ne_zero]
     rw [hμ w, ofReal_pow, ← h_sq, mul_pow, ← pow_mul, ← pow_mul]
     norm_cast
   rw [coneIntegrand,

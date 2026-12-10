@@ -315,7 +315,7 @@ lemma eq_one {g : AbsGal D} (hg : R g = 1) : u g = 1 := by
 lemma trace_eq (g : AbsGal D) :
     (u g).trace.val = (R g).val.trace := by
   obtain ⟨F, -, hF_u, hF_inv⟩ := h.exists_algHom
-  grind
+  rw [← hF_u, (hF_inv _).2]
 
 end IsLatticeIn
 

@@ -413,7 +413,7 @@ lemma isDerivedAction_detTwist {ρ : GlModule R (MvPolynomial C ℂ)}
     simpa [h_exp, smul_comm c] using h_curve
   have h_weil : HasDerivAt (fun t : ℝ ↦ realWeil (f (expU (t • Y))) (polyVector ε' P))
       (polyVector ε' (weilDeriv ε' (F Y) P)) 0 :=
-    hasDerivAt_realWeil (by simp) h_f P
+    hasDerivAt_realWeil (by rw [h_one, map_one]) h_f P
   exact (h_zpow.smul h_weil).congr_deriv (by simp [hρ, smul_smul])
 
 /-- Let π = `detTwist f γ` be the representation of U(ε) on the Fock space in which g acts by

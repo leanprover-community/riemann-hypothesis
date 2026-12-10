@@ -159,7 +159,7 @@ def residuePreimage (H : Subgroup (GL n (IsLocalRing.ResidueField 𝒪[F])))
     OpenSubgroup (GL n F) where
   toSubgroup :=
     ((H.comap (intGL.map (residue 𝒪[F]))).map (intGL n 𝒪[F]).subtype).copy {g ∈ intGL n 𝒪[F] | P g}
-      (by ext; simp [e, and_comm])
+      (by aesop)
   isOpen' := by
     -- It contains the open subgroup of integral matrices congruent to `1`, whose residue `1`
     -- lies in `H`.
@@ -424,7 +424,7 @@ lemma diagGL_conj_mem_proIwahori (hg : g ∈ proIwahori)
     fun i j hji ↦ (h_v_le i j).trans_lt (hg_below i j hji), fun i ↦ ?_⟩
   -- the diagonal entries are unchanged
   rw [h_entry, mul_right_comm, mul_inv_cancel₀ (t i).ne_zero, one_mul]
-  simp_all
+  exact hg_diag i
 
 /-- For a dominant diagonal `t` (`New.dominantTorus`: `v (t i)` increases with `i`) and `g : GL n F`
 in the pro-`p` Iwahori subgroup `I₁`, some upper unitriangular `u` in `I₁` has

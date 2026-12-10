@@ -100,7 +100,7 @@ lemma coeff_prod_rename_copyEmbedding {X R : Type} [CommSemiring R] {k : ℕ}
   have h_exponent : copyExponent α' = copyExponent α := by
     rw [copyExponent]
     simp only [embDomain_eq_mapDomain, hα']
-    simp_all
+    exact (mem_finsuppAntidiag.1 hβ).1
   have h_copy (b : Fin k) : α' b = α b := by
     ext ⟨x, ⟨⟩⟩
     rw [← copyExponent_apply, h_exponent, copyExponent_apply]
@@ -447,7 +447,7 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
     calc _ ≤ (D.M : ℝ) ^ (D.f * 12) * ∏ _τ : D.Φ, (lossBase ^ D.lossFactorCount) ^ 2 := by
           push_cast
           gcongr with τ _
-          simp_all
+          exact h_loss τ
       _ = exp (Real.log D.M) ^ (D.f * 12) *
             (exp (Real.log lossBase) ^ D.lossFactorCount) ^ (2 * D.f) := by
           rw [exp_log (Nat.cast_pos.2 (NeZero.pos D.M)), exp_log h_lossBase_pos, prod_const,
@@ -558,3 +558,21 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     have h_sum : (ν.degree : ℝ) ≤ D.f * (2 * D.b) := by
       simpa [degree_eq_sum, nsmul_eq_mul] using
         sum_le_card_nsmul univ (fun x ↦ (ν x : ℝ)) _ fun x _ ↦ D.le_two_mul_b h_near x
+    rify
+    linarith [hc i]
+  let valLoss : ℝ := ∑ τ : D.Φ, (padicValNat p (D.lossProduct (ν (τ, ()))) : ℝ)
+  have h_leastVal : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 ν
+      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial p ν) := by
+    simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
+      D.leastValLE_twelve h_near hw (i₀ := i₀) fun x ↦ hi₀ x.1
+  obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
+  -- `v(ν!)` as a sum over the infinite places, as `rpow_neg_le_norm_div_mul_prod` takes it.
+  have h_valFactorial : valFactorial p ν = ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ) := by
+    simp only [valFactorial, sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit]
+  rw [h_valFactorial] at h_coeff
+  exact ⟨γ, y₀, hγ, rpow_neg_le_norm_div_mul_prod p (NeZero.ne D.M) hy
+    (fun τ ↦ D.lossProduct_ne_zero _) (fun τ ↦ factorial_ne_zero _) h_coeff⟩
+
+end Data
+
+end New

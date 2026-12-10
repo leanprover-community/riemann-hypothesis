@@ -161,7 +161,7 @@ lemma KummerChart.sum_card_embeddingsAbove_le_finrank (k : KummerChart Γ) (ζ :
       (theta (k.letterTeich i) : ℂ_[p]) ≠ (theta (k.letterTeich i') : ℂ_[p]) := fun h_eq ↦ by
     have h_unit : IsUnit (theta (k.letterTeich i : Ainf) - theta (k.letterTeich i' : Ainf)) := by
       simpa using ((PairingSide.isUnit_letterTeich_sub hi).map (algebraMap _ Ainf)).map theta
-    simp_all
+    exact h_unit.ne_zero (sub_eq_zero.2 (Subtype.ext h_eq))
   -- So the sets of embeddings above different letters are disjoint.
   rw [← card_biUnion fun i _ i' _ hi ↦ Finset.disjoint_left.2 fun g hg hg' ↦
     theta_ne hi ((mem_embeddingsAbove.1 hg).symm.trans (mem_embeddingsAbove.1 hg'))]
@@ -251,7 +251,7 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
   have kills {S : k.PairingSide ⟨O, ζ⟩}
       (h_le : ∀ i, ∀ u ∈ S.jumpSet i, u ≤ ((p - 3) * a : ℕ)) (i : k.Letter) :
       S.KillsCokernel i 0 a :=
-    PairingSide.killsCokernel_of_isUnramified 0 a (by grind) hk hp
+    PairingSide.killsCokernel_of_isUnramified 0 a (by simpa using h_le) hk hp
   have tateDual_le (i : k.Letter) : ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ ((p - 3) * a : ℕ) :=
     fun u hu ↦ by
       have h_near := PairingSide.tateDualSide_jump_near P (hU i) hu
@@ -426,7 +426,7 @@ lemma KummerChart.linearFrob_comp_subtype (h_inj : Injective Γ.overGp.toGp)
     rw [Dpcris, Dpcris, ← map_nearOne k.subgroup.subtype h_inj OverGp.isOpen_range]
     rfl
   rw [linearFrob, linearFrob, Dpcris_eq]
-  simp
+  rfl
 
 /-- For a bijection `toGp : Γ → Gp p` and a potentially crystalline lattice `Y`, the operators
 `linearFrob Y.ρ · 0` on inertia assemble into a monoid homomorphism

@@ -477,7 +477,7 @@ lemma exists_tangent_log {b : ℤ} (hb : y.baseHom (D.β - b) = 0) :
         ω (a ≫ x) = χ (ω x) := by
   refine (exists_isTangentLog hb).imp fun ω h_log C C' ψ _ t x hx ↦ ?_
   obtain ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩ := h_log hx
-  grind
+  exact ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩
 
 /-- Let the object be over a local ring. Then the translation by an `m`-torsion point of a full
 structure lifts to `y.lineBundle.pow m`, the `m`-th power of the line bundle of `y`. -/

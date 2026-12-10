@@ -856,7 +856,7 @@ lemma radicalCentre_comp_fromBlocks
   rw [hD, hDl]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, conjTranspose_sub,
     conjTranspose_conjTranspose, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
-  grind
+  abel
 
 /-- Evaluation of `borderedCentreIntegrand` on a block matrix `fromBlocks z b c N` factors through
 the radical centres of `D` and `A` and the line shift by `b - cᴴ`. -/
@@ -968,7 +968,7 @@ lemma ShearInvariant.partialMean_radicalCentre_mul {f : G E s → ℂ} (hf : IsA
       (fun ⟨Y, y⟩ ↦ by
         dsimp only [Function.comp_apply]
         rw [inv_one, Units.val_one, Matrix.one_mul]
-        grind)
+        exact h_dense Y y)
       ((continuous_partialMean hD hf).comp (A.continuous_radicalCenter.mul continuous_const))
   intro Y y
   -- A rational point of the centre commutes with the shifts n₋(b) and fixes the frame of D.
@@ -988,7 +988,7 @@ lemma ShearInvariant.partialMean_radicalCentre_mul {f : G E s → ℂ} (hf : IsA
     rw [adeleMatrix_radicalCenter, conjTranspose_smul, Matrix.mul_sub, Matrix.sub_mul,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
       Matrix.mul_neg, smul_neg, smul_neg, Matrix.mul_assoc, Matrix.mul_assoc]
-    grind
+    abel
   rw [AddChar.map_add_eq_mul, mul_assoc, h_rat, h_shear _ _ (by simp [Matrix.mul_assoc]) h_mat]
 
 /-- Let the frame of D be the image of the frame of B, let f be automorphic and U a nonempty set of
@@ -1098,7 +1098,7 @@ lemma borderedCentreCoeff_radicalElement_mul {f : G E s → ℂ} (hf : IsAutFunc
     simp only [conjTranspose_zero, sub_self, lineShift_zero, one_mul, AddChar.map_zero_eq_one,
       fromBlocks_map, Matrix.map_zero _ (map_zero toAdele), fromBlocks_multiply, Matrix.zero_mul,
       Matrix.mul_zero, add_zero, trace_fromBlocks, trace_zero, Circle.coe_one] at h
-    simp_all
+    exact h
   -- The element `ν` of the radical is a shear, and it commutes with the centre.
   let ν : G E s := A.radicalElement (e • y) 0
   have h_local : A.borderedCentreCoeff B T f (ν * g) = A.borderedCentreCoeff B T f g :=

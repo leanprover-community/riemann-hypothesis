@@ -267,9 +267,9 @@ lemma lowersFlag_unique {Y : Matrix n n ℂ} {σ σ' : ℂ}
   obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
   have h_eq : N = N' :=
     calc N = Z * (initCols v * N) := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-      _ = Z * (initCols v * N') := by simp_all
+      _ = Z * (initCols v * N') := by rw [← hN, hN']
       _ = N' := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-  simp_all
+  rw [h_eq]
 
 end IsPosition
 

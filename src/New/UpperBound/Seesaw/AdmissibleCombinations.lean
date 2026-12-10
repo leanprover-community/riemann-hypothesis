@@ -92,7 +92,7 @@ def integralAway (n : ℕ) : Subring ℂ where
   mul_mem' hx hy l _ hl ι := by
     simpa only [map_mul, norm_mul] using
       (mul_le_of_le_one_left (norm_nonneg _) (hx l hl ι)).trans (hy l hl ι)
-  one_mem' := by simp
+  one_mem' := by simp only [Set.mem_ofPred_eq, map_one, norm_one, le_refl, implies_true]
   add_mem' hx hy l _ hl ι := by
     grw [map_add, IsUltrametricDist.norm_add_le_max, hx l hl ι, hy l hl ι, max_self]
   zero_mem' := by simp
@@ -198,7 +198,7 @@ private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [CommRing K] (p q :
     (gluedGram p q *ᵥ v) i = match i with
       | .inl (.inl x) => v (.inl (.inl x))
       | .inl (.inr _) => if h : Odd s then
-          q * v (.inl (.inr ())) - v (.inr ⟨s / 2, by grind⟩)
+          q * v (.inl (.inr ())) - v (.inr ⟨s / 2, by obtain ⟨k, rfl⟩ := h; omega⟩)
         else v (.inl (.inr ()))
       | .inr b => if b = b.rev then -v (.inl (.inr ())) - p * v (.inr b) else v (.inr b.rev) := by
   classical
@@ -208,7 +208,7 @@ private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [CommRing K] (p q :
   · by_cases hs : Odd s
     · simp [hs, eq_rev_iff_of_odd hs, sub_eq_add_neg]
     · simp [hs, ne_rev_of_not_odd hs]
-  · have rev (c : Fin s) : b = c.rev ↔ c = b.rev := by grind
+  · have rev (c : Fin s) : b = c.rev ↔ c = b.rev := by rw [eq_comm, Fin.rev_eq_iff]
     by_cases h : b = b.rev
     · simp [rev, ← h, sub_eq_add_neg]
     · simp [rev, h]
@@ -222,7 +222,7 @@ lemma gluedGram_mul_eq_one [Fintype X] {K : Type*} [CommRing K] (p : K) :
   rcases i with (x | ⟨⟩) | b
   · simp only [gluedGram_mulVec_apply]
   · by_cases hs : Odd s
-    · let m : Fin s := ⟨s / 2, by grind⟩
+    · let m : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
       have hm : m = m.rev := (eq_rev_iff_of_odd hs m).2 rfl
       simp only [gluedGram_mulVec_apply, dite_eq_left hs,
         show (⟨s / 2, _⟩ : Fin s) = m from rfl, hm.symm,
@@ -249,11 +249,11 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
   -- The blocks are `1`, `0`, `0` and a symmetric matrix with entries fixed by `star`.
   rw [map_gradedGram, map_natCast]
   refine (isHermitian_one.fromBlocks (by simp) (.ext fun b c ↦ ?_)).submatrix e.symm
-  have h_rev : c = b.rev ↔ b = c.rev := by grind
+  have h_rev : c = b.rev ↔ b = c.rev := by rw [eq_comm, Fin.rev_eq_iff]
   have h_eq : c = b ↔ b = c := eq_comm
   change star (if c = b.rev then (if c = b then -(N : R) else 1) else 0) =
     if b = c.rev then (if b = c then -(N : R) else 1) else 0
-  simp [h_rev, h_eq, apply_ite star]
+  simp only [h_rev, h_eq, apply_ite star, star_neg, star_natCast, star_one, star_zero]
 
 /-- The `(X ⊕ Unit) × (X ⊕ Unit)` diagonal block of `New.gradedLatticeBasis`. -/
 private abbrev gradedLatticeUnitBlock (X : Type*) [DecidableEq X] [StarRing R] (s : ℕ) (π : Rˣ) :

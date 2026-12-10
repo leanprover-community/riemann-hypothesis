@@ -156,9 +156,9 @@ def extension : ShortComplex (AbFunctor C) where
       naturality _ _ f := by
         ext y
         · change G.map f y = G.map f y + D.component f 0
-          simp
+          rw [(D.component f).hom.map_zero, add_zero]
         · change 0 = F.map f 0
-          simp }
+          exact (F.map f).hom.map_zero.symm }
   g :=
     { app _ := ofHom (AddMonoidHom.snd ..)
       naturality _ _ _ := by

@@ -165,7 +165,7 @@ lemma IsTightFrame.mul_left {E I : Type} [Field E] [CMType E] [WeilData E] [Fint
     {m : I → ℕ} {M : ℕ} (h_frame : IsTightFrame w m M) (k : ℕ) :
     IsTightFrame w (fun i : I ↦ k * m i) (k * M) := by
   refine ⟨h_frame.finiteImage_mem, fun σ τ ↦ ?_⟩
-  simp [mul_assoc, ← mul_sum, h_frame.sum_mul_conj, mul_zero]
+  simp only [Nat.cast_mul, mul_assoc, ← mul_sum, h_frame.sum_mul_conj, mul_ite, mul_zero]
 
 namespace Parameters
 
@@ -586,7 +586,7 @@ variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε :
 /-- The period `cmPeriod` lies in the lattice `cmPeriod 𝓞_K` of the curve `cmCurve`. -/
 lemma cmPeriod_mem_cmCurve_lattice : (P.cmPeriod : ℂ) ∈ P.cmCurve.Λ :=
   latticeModule_cmCurve.ge (mem_scaledIdeal.2
-    ⟨1, (FractionalIdeal.mem_one_iff _).2 ⟨1, map_one _⟩, by simp⟩)
+    ⟨1, (FractionalIdeal.mem_one_iff _).2 ⟨1, map_one _⟩, by rw [OneMemClass.coe_one, mul_one]⟩)
 
 /-- The values of the character `selfDualAddChar` of the finite adeles have finite order, so their
 images under a multiplicative map `ι` to a normed field have norm one. -/
@@ -640,7 +640,7 @@ lemma resolutionLinearForm_realImage {P : Parameters} {s : ℕ} {n I : Type} (b 
   simp only [resolutionLinearForm_apply, h_coord, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
   have h_ne : (P.areaScale : ℂ) ≠ 0 := P.areaScale.ne_zero
-  grind
+  field_simp
 
 /-- Let `x`, `y` in `P.E s` have integral finite images `α⁻¹ x`, `α⁻¹ y` (`finiteImage id`). Then
 multiplying `a ∈ C.Λ` by `x† y = ∑ τ, Φ τ y * conj (Φ τ x)` gives an element of the CM lattice

@@ -365,7 +365,7 @@ lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [CommRing k] [Monoi
     simp [f']
   rw [show (Set.range fun g : G ↦ f' (s g)) = f'.toLinearMap '' Set.range s from
     Set.range_comp f'.toLinearMap s, span_image, s_span, ← h_block]
-  simp
+  exact mem_map_of_mem mem_top
 
 namespace New.GaloisRep
 

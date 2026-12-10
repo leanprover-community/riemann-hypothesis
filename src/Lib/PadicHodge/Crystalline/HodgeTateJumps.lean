@@ -363,7 +363,7 @@ lemma top_le_span_fixed
   refine (L.map_span_le _ _).2 (fun y hy ↦ subset_span (R := BdR) ?_) h_mem
   have hy_fix : ∀ᶠ g : Γ in nearOne Γ, tensorAction Bmax (toGp g) (ρ g) y = y := hy
   filter_upwards [h_equivariant y, hy_fix] with g hg hfix
-  simp_all
+  rw [hg, hfix]
 
 /-- For `toGp` with open image and `R` algebraic over ℤ_p, the Hodge–Tate frame of a potentially
 crystalline `ρ` along `γ`: an invertible matrix `P` over `ℂ_[p]` and integers `k i` such that (a)
@@ -452,7 +452,7 @@ def hodgeTateMaps.pull [RingHomCompTriple φ (toRingHom γ) γ'] (i : T' →ₛ�
   toFun f :=
     ⟨f.val ∘ₛₗ i, fun x ↦ by
       filter_upwards [hi, f.property (i x)] with g h_equiv h_weight
-      simp_all⟩
+      simpa [h_equiv] using h_weight⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -555,7 +555,7 @@ lemma jump_twist_cyclotomicGp (c : ℤ)
   -- period.
   rw [sub_eq_add_neg]
   exact jump_twist_of_period (fun g ↦ (χ g ^ c).val • (1 : R)) one_ne_zero
-    (.of_forall fun g ↦ by simp) fun g x ↦ by simp_all
+    (.of_forall fun g ↦ by simp) fun g x ↦ by rw [smul_one_smul, h_twist g x]
 
 end
 
@@ -670,7 +670,7 @@ instance : RingHomCompTriple (algebraMap (ℤ_[p]) R) (toRingHom γ) (toRingHom 
 variable [Module.Finite ℤ_[p] R]
 
 /-- The ℤ_p-algebra maps R → ℂ_p, finitely many as R is finite over ℤ_p, form a `Fintype`. -/
-instance fintypeAlgHomPadicComplex : Fintype (R →ₐ[ℤ_[p]] ℂ_[p]) := ofFinite _
+instance : Fintype (R →ₐ[ℤ_[p]] ℂ_[p]) := ofFinite _
 
 omit [Algebra.IsAlgebraic ℤ_[p] R] in
 /-- A domain R that is finite free over ℤ_p has rank_{ℤ_p} R embeddings into ℂ_p over ℤ_p. -/

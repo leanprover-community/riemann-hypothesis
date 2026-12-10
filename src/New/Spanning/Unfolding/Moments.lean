@@ -1025,12 +1025,12 @@ theorem sum_norm_reducedCharMean_sq_le [WeilData E] [ok : S.IsAdmissible] :
   have h_sq : F.groupMeasure.real K ^ 2 * ∑ s, ‖S.reducedCharMean s‖ ^ 2 ≤
       F.groupMeasure.real K ^ 2 * 2 := by
     have h_inj : Function.Injective fun s : S.ResidueGL ↦ S.reduction (σ s) := fun s t hst ↦ by
-      simp_all
+      simpa [hσ] using hst
     simpa only [S.integral_extendedBesselChar_conj_eq hF, hσ,
       norm_smul_of_nonneg measureReal_nonneg, mul_pow,
       ← mul_sum, mul_comm (2 : ℝ)] using S.sum_sq_norm_integral_extendedBesselChar_conjugate_le
         (T := T) subset_rfl hF h_inj
-  simp_all
+  exact le_of_mul_le_mul_left h_sq (pow_pos hK_pos 2)
 
 attribute [local instance low] Fintype.ofFinite in
 /-- **The trace.** Let `S` be admissible filling data for a unitary group `G` over the CM field `E`,
@@ -1214,7 +1214,7 @@ theorem HasAmplitudeBlocks.hilbertSchmidtNorm_one_sub_piTensorElem_comp_sq_le [W
   calc hilbertSchmidtNorm ((1 - e 0 * e 1) ∘ₗ P) ^ 2
       ≤ hilbertSchmidtNorm ((1 - e 0) ∘ₗ P) ^ 2 + hilbertSchmidtNorm ((1 - e 1) ∘ₗ P) ^ 2 :=
         hilbertSchmidtNorm_one_sub_mul_comp_sq_le h_proj (e 1) P
-    _ ≤ 4 * (S.b ^ 4)⁻¹ * S.sourceDim := by grind
+    _ ≤ 4 * (S.b ^ 4)⁻¹ * S.sourceDim := by linarith [h_prime 0, h_prime 1]
 
 /-- **Good forms.** Let `S` be admissible filling data (`Filling`, `IsAdmissible`) for a unitary
 group `G` over the CM field `E`, which carries Weil data (a primitive `5040`-th root of unity and a

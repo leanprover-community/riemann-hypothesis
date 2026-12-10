@@ -295,7 +295,7 @@ def leadingExponents (o : MonomialOrder J) : AddSemigroupIdeal (J →₀ ℕ) wh
       rw [h_map, o.degree_mul hn_ne hg_ne, o.degree_monomial, ite_eq_right one_ne_zero, ← hm_lead]
     refine ⟨monomial n 1 * g, T.mul_mem_left _ hgT, h_lead, ?_, ?_⟩
     · simpa using (isHomogeneous_monomial 1 rfl).mul hg_form
-    · simp_all
+    · simpa [h_lead, h_map] using o.degree_mem_support (mul_ne_zero hn_ne hg_ne)
 
 /-- Let `φ : A →+* k` be a local homomorphism to a field, and let `I₀` be cut out in chart `c` by
 the points `φ ∘ P a` (`IsCutOut`: `X c - 1 ∈ I₀`, the forms of degree `r ^ j` have rank `σ j` modulo
@@ -371,7 +371,7 @@ private lemma flat_of_exists_restrictSupport_of_eq_zero {S : ℕ → Set (J →�
   choose s hs hsx using h_lift
   have h_sum_mem : ∑ l, b l • s l ∈ T := by
     rw [← eq_zero_iff_mem, ← mkₐ_eq_mk A]
-    simp_all
+    simpa only [map_sum, map_smul, hsx] using hx
   have h_rel : ∑ l, b l • s l = 0 := h_free _ _ (sum_smul_mem _ b fun l _ ↦ hs l) h_sum_mem
   obtain ⟨n, a, y, hy_s, hy_b⟩ := Flat.isTrivialRelation_of_sum_smul_eq_zero h_rel
   have hx_sum (l : Fin len) : x l = ∑ i, a l i • mk T (y i) := by simp [← hsx, hy_s]
@@ -807,7 +807,7 @@ lemma exists_reduced_projective_closure {J Ω : Type} [Finite J] {S : Scheme}
   obtain ⟨A, ε, x, h_closed, h_fac, h_sep⟩ := exists_reduced_closure p
   refine ⟨A, ε ≫ Limits.prod.snd, ((ProjSpace.hyperplaneBundle J).pull Limits.prod.fst).pull ε, x,
     isProjEmbedding_projSpace.comp ε, h_sep, ?_, ?_⟩
-  · grind
+  · simpa [← h_fac] using hp_over
   · simpa [← h_fac, ← IsHomogeneousCoords.pull_iff] using hp_coords
 
 /-- The main step towards `exists_isFlatClosure`. Let `S` be reduced, with finitely many dense

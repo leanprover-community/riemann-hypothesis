@@ -114,7 +114,7 @@ abbrev Variety.sqZeroReduction :
 /-- The projection R ⊕ M → R of the trivial square-zero extension is a square-zero extension. -/
 instance isSqZeroExt_fstHom : IsSqZeroExt (ofHom (fstHom R R M).toRingHom) where
   coe_surjective := fst_surjective
-  mul_eq_zero ha hb := by ext <;> simp_all
+  mul_eq_zero := by aesop
 
 variable (A) in
 /-- The functions z are coordinates at 0 over s : Spec B → S in which O acts by the matrices m:
@@ -564,7 +564,7 @@ lemma IsInfinitesimal.eq_zero_of_isUnit_and_nsmul_eq_zero_of_cast_eq_zero (hy : 
   · have h_smul_zero : (m : C) • tangentCoords z y = 0 := by simp_all
     exact h_lie.isEtaleChart.eq_zero_of_tangentCoords_eq_zero h_in hy
       (hm.smul_eq_zero.1 h_smul_zero)
-  · have h_coords_zero : tangentCoords z (m • y) = 0 := by simp_all
+  · have h_coords_zero : tangentCoords z (m • y) = 0 := by rw [h_dv, hm, zero_smul]
     exact h_lie.isEtaleChart.eq_zero_of_tangentCoords_eq_zero h_in (h_nsmul m) h_coords_zero
 
 /-- Let A → S be smooth of constant relative dimension, let t : Spec C → S factor through

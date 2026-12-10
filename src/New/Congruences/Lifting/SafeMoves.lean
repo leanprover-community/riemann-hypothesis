@@ -209,7 +209,7 @@ lemma SidePairing.isSafeMoveFst_of_orders {wOrders yDepth yOrders : ℕ → ℤ 
   intro g
   have safe : P.IsSafe κ w (k.zTauUnit • k.zTauUnit⁻¹ • (g • y - y)) :=
     (P.isSafe_of_orders hν h_anti hw (zTauUnit_inv_smul_sub_mem_kerWithOrders hy g) h_pos).right
-  simp_all
+  rwa [smul_inv_smul] at safe
 
 /-- Let `ν` be a point of the Tate dual side `Hom(Y ⊗ Y', O(1))` of the pairing `P`, over `p ^ κ` at
 the letter `l` steps before `i`, with orders `νOrders`, antitone in the jump. Let `x` be a point of

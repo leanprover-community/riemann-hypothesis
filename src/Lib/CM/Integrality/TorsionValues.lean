@@ -506,7 +506,7 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=
     mul_lt_mul'' (h_lt _) (h_lt _) (hr_nonneg _) (hr_nonneg _)
   rw [← h_four, ← pow_add] at h_mul
-  simp_all
+  exact lt_irrefl _ h_mul
 
 /-- A twisted translate by a torsion point preserves the same height bound. -/
 lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → ℂ}

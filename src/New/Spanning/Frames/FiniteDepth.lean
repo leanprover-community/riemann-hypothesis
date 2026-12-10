@@ -262,7 +262,7 @@ theorem prod_mem_of_formMajorant_ne_zero {j : ℕ} (hj : j ≤ 𝔰.ϱ) {p q : �
     simpa using head_products_mem_ofSize (h.gauge 1 (one_mem integers)
       (star_one A)).hasMatrixSize_boxSet hj hrz
       hξ l hl
-  grind
+  exact ⟨h_minor h_y h_py, h_minor h_yx h_qyx⟩
 
 /-- Let `r` be a sequence of units of `A` all of whose products `r 0 ⋯ r (l - 1)`, `l ≤ j`, are
 integral. Then some unit `β` of `A` lying in `integers` is an integral multiple of each of them and
@@ -518,7 +518,7 @@ private lemma modulus_inv_mul_pow_le_loss_pow {j : ℕ} {p q : ℕ → Aˣ} {Γ 
   let Γ' : Gauge F := h.gauge (α ^ (10 * 𝔰.n) * C) h_scale (by simp [hα_star, hC_star])
   have h_subset : Γ.ofSize (10 * 𝔰.n) ⊆ Γ'.ofSize 1 := by
     intro b hb
-    have hb_int : α.val ^ (10 * 𝔰.n) * b ∈ integers := by simp_all
+    have hb_int : α.val ^ (10 * 𝔰.n) * b ∈ integers := by simpa [hΓ] using hb
     simpa [Γ', mul_left_comm C.val, mul_assoc] using mul_mem hC hb_int
   have hd_inv (i : Fin 𝔰.ϱ) (hi : j ≤ i) : (d i)⁻¹.val ∈ Γ'.ofSize 1 := by
     simpa [Γ', mul_assoc, div_eq_mul_inv] using mul_mem (pow_mem hα_mem _) (hC_div i hi)

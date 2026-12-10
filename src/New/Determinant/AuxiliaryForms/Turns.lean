@@ -321,7 +321,7 @@ lemma columnFourier_congr {S S' : EdgeTuple ϑ} (hc : c.IsTurn ϑ w)
   funext v' y
   refine sum_congr rfl fun v _ ↦ congrArg _ (hΨ'.dependsOn fun e he ↦ ?_)
   -- The tuples of `S, y, v` and of `S', y, v` agree on every old edge.
-  obtain rfl | rfl | he : e = (c.lowExt, c.snd) ∨ e = (c.low, c.fst) ∨ e ∈ w := by grind
+  obtain rfl | rfl | he : e = (c.lowExt, c.snd) ∨ e = (c.low, c.fst) ∨ e ∈ w := by simpa using he
   · simp [oldTuple]
   · simp [hc.oldTuple_low]
   · simp [hc.oldTuple_apply_of_mem _ _ he, h_eq e he]

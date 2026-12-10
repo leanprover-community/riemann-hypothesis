@@ -229,7 +229,7 @@ theorem PlaceData.IsPairingKernel.pivotL1Norm_le_sum_deepModulus {k : T.G → T.
         have h_same : F.depth l (τ * (σ * g)) x = F.depth l (σ * g) x :=
           depth_mul_left (mem_partialUnitriangularGroup_of_mem_floorGroup hτ)
         obtain ⟨a, hla, h_depth⟩ : ∃ a : Fin 𝔰.ϱ, l.val ≤ a ∧ D ≤ F.depth a (τ * (σ * g)) x := by
-          simpa only [mul_assoc] using h_deep (τ * σ) h_mem (by grind)
+          simpa only [mul_assoc] using h_deep (τ * σ) h_mem (by simpa only [mul_assoc] using h_ne)
         refine ⟨a, Nat.lt_of_le_of_ne hla fun h_eq ↦ h_first ?_, h_depth⟩
         rwa [← Fin.ext h_eq, h_same] at h_depth
       have h_len (a : Fin 𝔰.ϱ) (ha : l.val + 1 ≤ a) : a.val - (l + 1) + 1 = a - l := by omega
@@ -341,7 +341,7 @@ theorem Gauge.pivotL1Norm_sq_le_of_deep {k : T.G → T.G → ℂ} {d g : T.G} {�
       ≤ (Γ.loss ^ 𝔰.ϱ) ^ 2 * (B ^ (2 : ℝ)⁻¹) ^ 2 := by grw [h_sum, h_count, mul_pow]
     _ = (Γ.loss ^ 𝔰.ϱ) ^ 2 * B := by
         have h_sq : (B ^ (2 : ℝ)⁻¹) ^ 2 = B := rpow_inv_natCast_pow two_ne_zero B
-        simp_all
+        rw [h_sq]
     _ = ε ^ F.volumeExponent * ((Γ.loss ^ 𝔰.ϱ) ^ 2 * (Γ.loss ^ (10 ^ 4 * 𝔰.n)) ^ 𝔰.ϱ) *
           (F.weightedSquareSum k x l g / F.depthWeight l g x) := by grind
     _ ≤ _ := by grw [h_const]
@@ -390,7 +390,7 @@ theorem Gauge.formMajorant_sq_le_of_hasDeepVector {σ : ℝ≥0∞} (hV : 1 ≤ 
   have h_deep_orbit (ρ : T.G) (hρ : ρ ∈ floorGroup j)
       (h_pair : frameCorrelation W 1 (ρ * y) (ρ * (y * x)) ≠ 0) :
       ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ σ⁻¹ ≤ F.depth a (ρ * y) x := by
-    have h_inner : ⟪W (ρ * y), W (ρ * y * x)⟫_ℂ ≠ 0 := by grind
+    have h_inner : ⟪W (ρ * y), W (ρ * y * x)⟫_ℂ ≠ 0 := by simpa [mul_assoc] using h_pair
     obtain ⟨near_p, near_q⟩ := hk.isNear_pair_of_pivot_ne_zero
       (fun τ hτ ↦ (commute_weylRatio hτ).left_comm _)
       (right_ne_zero_of_mul h_ne) hρ
@@ -981,7 +981,7 @@ lemma Gauge.lintegral_section_le (hk : F.IsCut W) {i : Fin 𝔰.ϱ} (hp : Γ.IsH
     Set.mem_of_indicator_ne_zero h_ne
   rw [Set.indicator_of_mem h_near, ← Γ.partialCorrelation_mul_eq_integral_sectionPoint hk hξ hn,
     one_mul]
-  simp_all
+  exact ⟨h_near, le_rfl⟩
 
 /-- Let `W` be a cut Bessel function, `p` a head of length j = i + 1 ≤ ϱ, `q` a second sequence of
 units, `x` a position and `F.groupMeasure` a Haar measure, and let

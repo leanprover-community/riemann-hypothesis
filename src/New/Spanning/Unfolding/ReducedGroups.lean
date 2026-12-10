@@ -84,7 +84,7 @@ lemma conjTranspose_one_add_smul_sub_one_mul_mul_eq {J u u' : Matrix n n R} {e :
         simp only [conjTranspose_add, conjTranspose_smul, conjTranspose_sub, conjTranspose_one,
           star_star, add_mul, mul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, smul_add,
           smul_sub, smul_smul, he, he', he_star, mul_comm (star e) e, one_mul, mul_one, zero_smul]
-        grind
+        abel
     _ = J := by simp [h_adj, h_adj']
 
 /-- The split form `T.splitGram` (`ϱ` hyperbolic planes and a middle space with Gram matrix `T`)
@@ -136,7 +136,7 @@ lemma exists_invAdjoint_unitriangular {A : Type} [CommRing A] [StarRing A] {𝔰
   refine ⟨1 + T'.splitGram * (u⁻¹.val - 1)ᴴ * T.splitGram, ?_, fun i j hij ↦ ?_⟩
   · calc _ = u.valᴴ * (1 + T.splitGram * T'.splitGram * (u⁻¹.val - 1)ᴴ) * T.splitGram := by grind
       _ = (u⁻¹.val * u.val)ᴴ * T.splitGram := by simp [h_inv, -Units.inv_mul, -coe_units_inv]
-      _ = T.splitGram := by simp
+      _ = T.splitGram := by rw [u.inv_mul, conjTranspose_one, one_mul]
   · rw [Matrix.add_apply, add_eq_left]
     exact splitGram_mul_conjTranspose_mul_splitGram_apply_eq_zero T' T
       (fun d c hdc ↦ sub_eq_zero.2 (inv_mem hu d c hdc)) hij

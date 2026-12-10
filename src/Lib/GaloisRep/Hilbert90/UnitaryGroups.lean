@@ -88,8 +88,8 @@ private lemma aeval_X_mul_neg_pow_eq_of_mul_one_add_smul_pow_eq {A : Type*} [Rin
   interval_cases k
   · simpa using hC.symm
   · calc (X * (-w) ^ 1).aeval B = (-1) ^ 1 * B * aeval B w := by simp
-      _ = C * ((1 + m • B) ^ 1 * aeval B w) := by grind
-      _ = C := by simp_all
+      _ = C * ((1 + m • B) ^ 1 * aeval B w) := by rw [← hC, mul_assoc]
+      _ = C := by rw [pow_one, h_inv, mul_one]
 
 omit [StarRing O] in
 /-- If `θ` acts on `O[X]/Q` by applying `τ` to the coefficients, then its `i`-th iterate applies
@@ -176,7 +176,7 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
       refine left_inv_eq_right_inv ?_ ((mul_comm _ _).trans hw)
       have h_fix : θ (1 + AdjoinRoot.of Q m * root Q) = 1 + AdjoinRoot.of Q m * root Q := by
         simp [hθ_of, hθ_root, hm]
-      grind
+      rw [← h_fix, ← map_mul, hw, map_one]
     refine (commute_iff_eq θ ρ).mpr ?_
     ext a
     · simp [hθ_of, hρ_of, hτ]

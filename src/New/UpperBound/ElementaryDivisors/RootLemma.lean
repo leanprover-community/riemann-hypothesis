@@ -69,8 +69,8 @@ power `max(⌈t⌉, 0)`. -/
 @[simp] def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
   carrier := {x : R | w ^ ⌈t⌉₊ ∣ x}
   add_mem' := Dvd.dvd.add
-  zero_mem' := by simp
-  neg_mem' := by simp
+  zero_mem' := by simp only [Set.mem_ofPred_eq, dvd_zero]
+  neg_mem' := by simp only [Set.mem_ofPred_eq, dvd_neg, imp_self, implies_true]
 
 /-- Membership in the adic filtration: `x ∈ adicFiltration w t` if and only if `w ^ ⌈t⌉₊ ∣ x`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=

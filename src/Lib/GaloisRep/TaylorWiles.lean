@@ -334,8 +334,8 @@ instance : FiniteDimensional ℂ (D.formsOfLevel L) := by
       V.formTranslation κ k f =
           V.formTranslation κ (componentOn n D.places k * componentOn n (.conjClosure D.places)ᶜ k)
             f := by
-        simp_all
-      _ = χ ⟨k, hk_K⟩ • f := by grind
+        rw [h_split]
+      _ = χ ⟨k, hk_K⟩ • f := by rw [map_mul, mul_apply_eq_comp, h_fix, h_char]
   exact .of_fg ((Finite.iff_fg.mp h_fin).of_le h_le)
 
 /-- Only finitely many systems of eigenvalues have level `L`. -/
