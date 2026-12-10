@@ -162,8 +162,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
 
 /-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
-  fun _ hg i j hij ↦ (hg.1 i j <| by
-    grind).trans (one_apply_ne (ne_of_apply_ne τ hij))
+  fun _ hg i j hij ↦ (hg.1 i j <| by grind).trans (one_apply_ne (ne_of_apply_ne τ hij))
 
 end Root
 
@@ -183,8 +182,7 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
     (i : ZMod N) (depth : Fin k × ZMod N → ℝ) (α : Fin k × ZMod N →₀ ℕ) :
     weight (fun x : Fin k × ZMod N ↦ depth x - T.defectWeight i a a' x / 3) α =
       weight depth α - weight (T.defectWeight i a a') α / 3 := by
-  simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
-    ← Finset.sum_div]
+  simp [weight_eq_sum, mul_sub, mul_div, Finset.sum_sub_distrib, ← Finset.sum_div]
 
 /-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and

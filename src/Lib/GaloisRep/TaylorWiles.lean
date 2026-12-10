@@ -133,8 +133,7 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
   have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by grind
   -- The support of `a` misses the places above `ℓ`, so it is trivial there.
   have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
-    supportedOn_le_trivialOn (fun v hv ↦
-      ⟨h_ne v hv, h_ne (star v) (by simp_all)⟩) ha
+    supportedOn_le_trivialOn (fun v hv ↦ ⟨h_ne v hv, h_ne (star v) (by simp_all)⟩) ha
   exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
@@ -144,13 +143,11 @@ abbrev repOff : Gf E n →* V.forms κ →ₗ[ℂ] V.forms κ :=
 
 /-- The forms in `D.forms` that are fixed by the components off `D.places` and its conjugates of the
 principal level subgroup of K₀ at the places L. -/
-abbrev formsOfLevel : Submodule ℂ ↥(V.forms κ) :=
-  D.forms ⊓ levelSpace D.repOff (levelOf L ⊥)
+abbrev formsOfLevel : Submodule ℂ ↥(V.forms κ) := D.forms ⊓ levelSpace D.repOff (levelOf L ⊥)
 
 /-- Systems of eigenvalues of level L: the isotypic spaces that contain a nonzero form of
 `New.Patching.BaseLevel.formsOfLevel`. -/
-def Eigensystem : Set (Isotypic V κ) :=
-  {x : Isotypic V κ | ∃ f ∈ x.val ⊓ D.formsOfLevel L, f ≠ 0}
+def Eigensystem : Set (Isotypic V κ) := {x : Isotypic V κ | ∃ f ∈ x.val ⊓ D.formsOfLevel L, f ≠ 0}
 
 /-- The places off the level `L`: (a) neither `w` nor its conjugate is in `D.places`, and `w` is not
 above `ℓ`; (b) for each system `x` of level `L`, the forms of `x` in `D.formsOfLevel L` lie in
@@ -198,8 +195,7 @@ def ofEnd (T : End ℂ (D.formsOfLevel L)) : D.FormEnd L := T
 
 /-- Two endomorphisms in `D.FormEnd L` are equal if they agree on every form. -/
 @[ext]
-lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b :=
-  DFunLike.ext a b h
+lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b := DFunLike.ext a b h
 
 /-- Evaluation of an endomorphism constructed via `ofEnd`. -/
 @[simp]

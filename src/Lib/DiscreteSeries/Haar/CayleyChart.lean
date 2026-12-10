@@ -82,8 +82,7 @@ variable [Fintype n] [IsHermitianInvolution J]
 
 /-- Let J be a hermitian involution. Every matrix x with xᴴ J x = J is the matrix of an element
 of U(J). -/
-theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x :=
-  ⟨U.of isUnit x h_form, rfl⟩
+theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x := ⟨U.of isUnit x h_form, rfl⟩
 
 /-- For a hermitian involution J, sending an element of U(J) to its matrix is a closed embedding. -/
 lemma isClosedEmbedding_U : IsClosedEmbedding fun g : U J ↦ (g : Matrix n n ℂ) :=

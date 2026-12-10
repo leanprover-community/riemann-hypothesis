@@ -225,8 +225,7 @@ theorem Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransposedLift
         rw [← inner_conj_symm, ← conj_petersson, ← map_mul]
         simp [inner_eq_petersson, petersson, h_conj, mul_assoc, integral_const_mul]
     _ = ⟪(c * conj κ) • modTransposedLift S.neg T b Φ' Ψ₀ (k' false) (typeKernel l (-s)) x,
-      y'⟫ := by
-        rw [h_trade, inner_smul_left, map_mul, conj_conj, mul_assoc]
+      y'⟫ := by rw [h_trade, inner_smul_left, map_mul, conj_conj, mul_assoc]
     _ = _ := by simp [b, y', modTransposedLift, modDatum, Pi.smul_comp, smul_smul]
 
 end

@@ -81,9 +81,7 @@ private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.Bess
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
   rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Shape.Form.splitGram, hyperbolicGram, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-    fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromRows_apply_inl, Matrix.zero_apply, zero_mul,
-    Finset.sum_const_zero, zero_add, add_zero]
+  simp [Shape.Form.splitGram, hyperbolicGram]
 
 /-- Let `σ` fix all hyperbolic pairs (`σ ∈ floorGroup ϱ`), and let `w_p` send `e_a` to `p a • e*_a`
 and `e*_a` to `(star (p a))⁻¹ • e_a`. In the blocks `(e, (middle, e*))` the matrix of `w_p σ`

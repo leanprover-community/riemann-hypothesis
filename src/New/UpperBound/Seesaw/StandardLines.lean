@@ -113,8 +113,7 @@ lemma lineIdele_divStar_pow (b : Fin s) :
 lemma eq_rev_iff {b : Fin s} : b = b.rev ↔ 2 * b.val + 1 = s := by grind
 
 /-- Show `s` is odd when some element `b : Fin s` equals `b.rev`. -/
-lemma odd_of_eq_rev {b : Fin s} (hb : b = b.rev) : Odd s :=
-  ⟨b.val, (eq_rev_iff.1 hb).symm⟩
+lemma odd_of_eq_rev {b : Fin s} (hb : b = b.rev) : Odd s := ⟨b.val, (eq_rev_iff.1 hb).symm⟩
 
 /-- Show two elements `b, b' : Fin s` equal to their own reverses are equal. -/
 lemma eq_of_eq_rev {b b' : Fin s} (hb : b = b.rev) (hb' : b' = b'.rev) : b = b' := by grind

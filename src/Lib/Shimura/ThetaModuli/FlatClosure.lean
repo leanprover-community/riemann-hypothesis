@@ -329,8 +329,7 @@ lemma IsCutOut.ncard_diff_leadingExponents_le [Finite J]
     by_contra! h_zero
     exact (hI₀.minors_eq_zero_iff hj fun b ↦ h_std_deg _ (e b).prop).mp h_zero he
   -- It suffices that every standard monomial is among the `e b`.
-  suffices h_surj : Function.Surjective e by
-    simpa using Nat.card_le_card_of_surjective e h_surj
+  suffices h_surj : Function.Surjective e by simpa using Nat.card_le_card_of_surjective e h_surj
   intro m
   by_contra! hm
   -- `g` is the cofactor form of `m` and the `e b`.

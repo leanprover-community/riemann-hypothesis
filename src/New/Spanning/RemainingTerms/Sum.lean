@@ -168,8 +168,7 @@ lemma termSize_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling
     S.termSize c c' γ ^ 2 ≤
       S.tailScale ^ 4 * D / (S.pairCountScale * S.levelGauge (S.cellRank γ) c c' γ ^ 𝔰.k) := by
   have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
-  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) :=
-    cellRankSecondMoment_nonneg _
+  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) := cellRankSecondMoment_nonneg _
   rw [termSize, orbitBound, ← levelGauge, mul_pow, Real.sq_sqrt (by positivity)]
   grw [hD]
   grind

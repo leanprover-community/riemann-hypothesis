@@ -164,8 +164,7 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   have h_prod (x : GInf E s) : typeKernel l s x = ∏ w, e w (x w) := rfl
   have h_moment : Integrable fun x : GInf E s ↦
       ‖typeKernel l s x‖ * (∏ w, ‖(x w).val.val‖) ^ (B + 1) := by
-    have h_loc : Integrable fun x : GInf E s ↦
-        ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
+    have h_loc : Integrable fun x : GInf E s ↦ ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
       -- `(… :)`: matching `∏ i, ?f i (x i)` against the statement would unfold the product
       (Integrable.fintype_prod fun w ↦ (h w).integrable_dsKernel_mul_norm_pow (B + 1) le_rfl :)
     simpa [h_prod, prod_mul_distrib, prod_pow] using h_loc.norm

@@ -73,8 +73,7 @@ def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
 
 /-- A test function is locally constant. -/
-lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
-  f.property.1
+lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val := f.property.1
 
 /-- A test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=

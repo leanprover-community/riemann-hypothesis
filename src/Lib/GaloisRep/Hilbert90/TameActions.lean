@@ -370,8 +370,7 @@ lemma IsTameAtLevel.hilbert90_gl_of_isArtinianRing (h_tame : IsTameAtLevel σ p 
     ∃ k : GL n R, ∃ W : Matrix n n R, c * k.val.map σ = k ∧ k.val = 1 + m • W := by
   let : IsArtinianRing R := hart
   rw [twistedNorm_eq_tau] at hc
-  obtain ⟨k, W, h_fix, h_level⟩ :=
-    h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one c hY hc
+  obtain ⟨k, W, h_fix, h_level⟩ := h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one c hY hc
   exact ⟨k, W, congrArg Units.val h_fix, h_level⟩
 
 private lemma IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
@@ -413,16 +412,7 @@ lemma IsTameAtLevel.hilbert90_unit (h_tame : IsTameAtLevel σ p m)
     ext i j
     simpa [c] using eq_add_of_sub_eq' hy
   have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by
-    simp_all only [RingHom.coe_pow, coe_diagGL, IsUnit.unit_spec, smul_of, c]
-    cases hR with
-    | inl h =>
-      ext i j : 2
-      simp_all only [twistedNorm_diagGL, IsUnit.unit_spec, RingHom.coe_pow, diagonal_apply_eq, Units.val_one,
-        one_apply_eq]
-    | inr h_1 =>
-      ext i j : 2
-      simp_all only [twistedNorm_diagGL, IsUnit.unit_spec, RingHom.coe_pow, diagonal_apply_eq, Units.val_one,
-        one_apply_eq]
+    rcases hR with h | h <;> ext <;> simp_all [c, twistedNorm_diagGL]
   obtain ⟨k, W, hk, hW⟩ := h_tame.hilbert90_gl hR c hc_val hc_norm
   -- `k` is a `1 × 1` matrix, so its determinant is its only entry
   refine ⟨k.det, ?_, ?_⟩

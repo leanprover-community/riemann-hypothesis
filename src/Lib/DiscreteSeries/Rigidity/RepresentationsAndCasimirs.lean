@@ -99,14 +99,8 @@ def GlModule.restrictTo (p : Submodule ℂ M) (h : ∀ X : Matrix n n ℂ, p ∈
     GlModule n p where
   ρ :=
     { toFun X := (ρ X).restrict (h X)
-      map_add' := by
-        intro x y
-        simp_all only [map_add]
-        rfl
-      map_smul' := by
-        intro m x
-        simp_all only [map_smul, RingHom.id_apply]
-        rfl }
+      map_add' _ _ := by simp only [map_add]; rfl
+      map_smul' _ _ := by simp only [map_smul, RingHom.id_apply]; rfl }
   map_bracket := by aesop (add simp map_bracket)
 
 /-- The gl_n-module ρ on M is the derivative of π along ι: d/dt π(exp tY)ιv at t = 0 equals

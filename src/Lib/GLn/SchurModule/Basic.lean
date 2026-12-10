@@ -312,8 +312,7 @@ lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g := by
     RingHom.id_apply, coeff_coe, Finset.sum_ite_eq, MvPolynomial.mem_support_iff, ↓reduceIte, ne_eq, prod_zero_index,
     mul_one, ite_not]
   split
-  next h =>
-    simp_all
+  next h => simp_all
   next h => rfl
 
 /-- For the Fock form, multiplication by `X i` is adjoint to the derivative in `X i`. -/
@@ -421,8 +420,7 @@ abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
 
 /-- Linear substitution by the identity matrix leaves a polynomial unchanged. -/
 @[simp]
-lemma linSubst_one : linSubst 1 f = f := by
-  simp [linSubst_eq_bind₁, aeval_X_left_apply]
+lemma linSubst_one : linSubst 1 f = f := by simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
 /-- Linear substitution by a product `A * B` is the composition of substitutions by `B` and `A`. -/

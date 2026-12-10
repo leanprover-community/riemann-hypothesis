@@ -833,8 +833,7 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
       ⟨1, fun _ _ h ↦ (h (mem_univ _)).elim⟩ h_cols_small
   -- Move the action of `g⁻¹` into `cartanProduct` (`weylRep_mulVec_cartanProduct`) and split the
   -- power of `M` by blocks.
-  have hη : ιₚ ∘ η = ιₚ.comp conj ∘ star η :=
-    funext fun x ↦ congrArg ιₚ (star_star (η x)).symm
+  have hη : ιₚ ∘ η = ιₚ.comp conj ∘ star η := funext fun x ↦ congrArg ιₚ (star_star (η x)).symm
   rw [weylGauge, map_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2 (f := ιₚ), hη,
     weylRep_mulVec_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2]
   rw [denominatorExponent, sum_add_distrib, pow_add, mul_mul_mul_comm, cartanProduct_apply]

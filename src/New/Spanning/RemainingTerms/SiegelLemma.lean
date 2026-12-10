@@ -77,16 +77,22 @@ abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) 
 /-- `finAdeleMatrix` commutes with conjugate transpose (`finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ`).
 -/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
-    finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
+    finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by
+  ext i j v : 3
+  simp [star_algebraMap_finAdele]
 
 /-- A complex embedding of a CM field commutes with conjugation, hence with the conjugate
 transpose of matrices. -/
-lemma map_conjTranspose (M : Matrix m n E) (φ : E →+* ℂ) : Mᴴ.map φ = (M.map φ)ᴴ := by aesop
+lemma map_conjTranspose (M : Matrix m n E) (φ : E →+* ℂ) : Mᴴ.map φ = (M.map φ)ᴴ := by
+  ext i j : 1
+  simp [map_star_complex]
 
 omit [IsCMField E] in
 @[simp]
 lemma finAdeleMatrix_smul (M : Matrix m n E) (a : E) :
-    finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by aesop
+    finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by
+  ext i j v : 3
+  simp
 
 /-- The Gram matrix of an adelic combination of rational columns. -/
 lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
@@ -737,8 +743,7 @@ lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
       grw [← ofReal_prod_of_nonneg fun i _ ↦ h_wt _, h_le]
     _ ≤ ∑' X : Fin s → L, ∏ i, ENNReal.ofReal (wt (X i)) :=
       tsum_comp_le_tsum_of_injective h_inj fun X : Fin s → L ↦ ∏ i, ENNReal.ofReal (wt (X i))
-    _ = ∏ _ : Fin s, ∑' x, ENNReal.ofReal (wt x) := by
-      rw [ENNReal.prod_tsum]
+    _ = ∏ _ : Fin s, ∑' x, ENNReal.ofReal (wt x) := by rw [ENNReal.prod_tsum]
     _ ≤ _ := by grw [h_sum, Fin.prod_const, ← ofReal_pow (by positivity), ← pow_mul]
 
 end SiegelLemma

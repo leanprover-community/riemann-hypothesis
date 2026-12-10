@@ -583,8 +583,7 @@ lemma IsPathDatum.sum_lastPathPairing_mul_level (hΨ : IsPathDatum N (TwoGridPat
         D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
           ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) := by
   -- Act by `u` and `diag(u, 1)` at the node `(m, m)` of the two grids.
-  obtain ⟨h_int, h_red⟩ :=
-    map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
+  obtain ⟨h_int, h_red⟩ := map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
   have h_level : U.block (D.gridDiagEquiv D.m) (u.val, 1) ∈ lastPathLevel ϑ true D.m := by
     refine ⟨⟨_, h_int⟩, ?_, rfl⟩
     -- By `h_red` its residue is `diag(r, 1)`, where `r` is that of `u` and lies in the level.
@@ -890,16 +889,3 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
     obtain ⟨c, hc⟩ := ih (Nat.le_of_succ_le hj)
     obtain ⟨β, hβ⟩ := D.exists_liftMove_eq_ofAlgForm_smul_lastPathKernel z hj
     refine ⟨β * c / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
-    -- Compare the constants.
-    have h_upper : levelIndex ϑ z (j + 1) D.m = D.levelIndex 1 z (j + 1) D.m := by
-      rw [levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero),
-        levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero)]
-    have h_const : β / levelIndex ϑ z j D.m * (c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) =
-        β * c / D.levelIndex 1 z (j + 1) D.m * levelIndex ϑ z (j + 1) D.m /
-          levelIndex ϑ z 0 D.m := by
-      have h_index (ϑ' : D.MFoldTwist) (i : ℕ) : levelIndex ϑ' z i D.m ≠ 0 :=
-        Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
-      grind
-    calc ((GridPath.row D.m (j + 1)).formMap S z F).val
-        = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := rfl
-      _ = (β / levelIndex ϑ z j D.m) •

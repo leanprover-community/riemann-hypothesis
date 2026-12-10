@@ -250,8 +250,7 @@ lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ
   by_cases N * card n < κ i - κ j
   · grw [card_le_univ]
     lia
-  · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by
-      grind
+  · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by grind
     refine add_lt_add_of_lt_of_le (by grind) ?_
     gcongr 3
     grind

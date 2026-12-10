@@ -166,7 +166,7 @@ lemma IsTightFrame.mul_left {E I : Type} [Field E] [CMType E] [WeilData E] [Fint
     {m : I → ℕ} {M : ℕ} (h_frame : IsTightFrame w m M) (k : ℕ) :
     IsTightFrame w (fun i : I ↦ k * m i) (k * M) := by
   refine ⟨h_frame.finiteImage_mem, fun σ τ ↦ ?_⟩
-  simp only [Nat.cast_mul, mul_assoc, ← mul_sum, h_frame.sum_mul_conj, mul_ite, mul_zero]
+  simp [mul_assoc, ← mul_sum, h_frame.sum_mul_conj, mul_zero]
 
 namespace Parameters
 
@@ -438,8 +438,7 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   -- Its derivatives at `0` are `∫ L w ^ k * g w`, and these are jets of `V.jetSeries a f`.
   ext k
   let L : (InfinitePlace E × n → ℂ) →L⋆[ℂ] ℂ := a • ∑ p, innerSLFlip ℂ (v p) ∘SL .proj p
-  have hL (w : InfinitePlace E × n → ℂ) : L w = a * ∑ p, v p * star (w p) := by
-    simp [L]
+  have hL (w : InfinitePlace E × n → ℂ) : L w = a * ∑ p, v p * star (w p) := by simp [L]
   let g (w : InfinitePlace E × n → ℂ) : ℂ := realVac w * f (realVec w)
   have h_line (t : ℂ) : entireTheta f (a • t • v) =
       ∫ w, exp (t * L w) * g w ∂normalizedVolume (InfinitePlace E × n) := by
@@ -515,16 +514,14 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
   ext α
   let deg : (σ →₀ ℕ) → Unit →₀ ℕ := Finsupp.mapDomain fun _ ↦ ()
   -- The exponents of the same total degree as `α`.
-  let A : Finset (σ →₀ ℕ) :=
-    (Filter.TendstoCofinite.finite_preimage_singleton deg (deg α)).toFinset
+  let A : Finset (σ →₀ ℕ) := (Filter.TendstoCofinite.finite_preimage_singleton deg (deg α)).toFinset
   have hα : α ∈ A := by simp [A]
   have h_eval (v : σ → ℂ) (U : MvPowerSeries σ ℂ) : (U.truncFinset ℂ A).eval v =
       (rename (fun _ : σ ↦ ()) (rescale v U)).coeff (deg α) := by
     simp only [truncFinset, LinearMap.coe_mk, AddHom.coe_mk, map_sum, coeff_rename]
     refine sum_congr rfl fun d _ ↦ ?_
     rw [MvPolynomial.eval_monomial, coeff_rescale, mul_comm]
-  have h_trunc : S.truncFinset ℂ A = T.truncFinset ℂ A :=
-    MvPolynomial.funext fun v ↦ by simp_all
+  have h_trunc : S.truncFinset ℂ A = T.truncFinset ℂ A := MvPolynomial.funext fun v ↦ by simp_all
   rw [← coeff_truncFinset_of_mem S hα, ← coeff_truncFinset_of_mem T hα, h_trunc]
 
 /-- At `z = 0`, the Gaussian exponential factor in `entireTheta` becomes `1`, so `entireTheta f 0`
@@ -992,8 +989,7 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
       rintro - ⟨γ, hγ, rfl⟩
       exact resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
-    (Φ 1).injective <| by
-      simp_all
+    (Φ 1).injective <| by simp_all
   obtain ⟨F, hF, hΘ⟩ : ∃ F ∈ V.finitePart, entireTheta F = S :=
     V.exists_entireTheta_eq_of_isThetaFunction (coe_mem_Ô (algebraMap _ _ δ)) hN_ne hN_E hS_theta
   -- Translation by the finite image of `γ` shifts the factor `i` of `entireTheta F` by

@@ -162,8 +162,7 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
     (M * (New.inclMatrix ℂ u)ᴴ) x j = ∑ k : m, if j = u k then M x k else 0 := by
   rw [Matrix.mul_apply]
   refine sum_congr rfl fun k _ ↦ ?_
-  simp only [conjTranspose_apply, New.inclMatrix, submatrix_apply, id_eq, Matrix.one_apply,
-    apply_ite star, star_one, star_zero, mul_ite, mul_one, mul_zero]
+  simp [New.inclMatrix, Matrix.one_apply, apply_ite star]
 
 section EStarCols
 
@@ -188,8 +187,7 @@ private lemma sectionCoeff_apply_castSucc
     sectionCoeff Zᴴ Z i a.castSucc =
       -(snoc (α := fun _ ↦ ℂ) 1 0 i * (2⁻¹ * Z⁻¹ i 𝔰.top * Zᴴ⁻¹ 𝔰.top a.castSucc)) := by
   induction i using Fin.lastCases with
-  | last =>
-    simpa [castSucc_ne_last] using sectionCoeff_conjTranspose_top_apply Zᴴ a.castSucc
+  | last => simpa [castSucc_ne_last] using sectionCoeff_conjTranspose_top_apply Zᴴ a.castSucc
   | cast i =>
     have h_conj : starRingEnd ℂ (Zᴴ⁻¹ 𝔰.top i.castSucc) = Z⁻¹ i.castSucc 𝔰.top := by
       rw [← conjTranspose_nonsing_inv]
@@ -857,8 +855,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [← Nat.cast_succ]
     linarith [cast_frameRank_le_rank (𝔰 := 𝔰)]
   have hM_two : 2 ≤ M := by linarith
-  have h_disc_half : 0 < gramDiscReal Z / 2 :=
-    half_pos (h_disc.trans_lt' (inv_pos.2 (by linarith)))
+  have h_disc_half : 0 < gramDiscReal Z / 2 := half_pos (h_disc.trans_lt' (inv_pos.2 (by linarith)))
   -- the scales `M ≤ M₀ ≤ M₀ ^ 5 ≤ P`
   have hM_one : 1 ≤ M := one_le_two.trans hM_two
   set M₀ : ℝ := M ^ (9 * 𝔰.n) with hM₀_def

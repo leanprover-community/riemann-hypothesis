@@ -235,8 +235,7 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
       if k = eStar c then 1 else 0 := by
     simpa [Matrix.one_apply, J, Shape.Form.splitGram, h_row (inl c), Matrix.mul_apply] using
       congrFun₂ h_inv k (eStar c)
-  have h_col (d : Fin 𝔰.ϱ) : U' k (inl d) = if k = inl d then 1 else 0 :=
-    h_row k _ hk_row (by simp)
+  have h_col (d : Fin 𝔰.ϱ) : U' k (inl d) = if k = inl d then 1 else 0 := h_row k _ hk_row (by simp)
   rcases k with d | i | d
   · -- For c ≠ d one of the two entries is free, hence zero; for c = d the entry is real.
     have h_skew : starRingEnd ℂ (U' (inl c) (eStar d)) + U' (inl d) (eStar c) = 0 := by

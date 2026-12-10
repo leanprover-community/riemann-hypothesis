@@ -103,8 +103,7 @@ lemma torusEval_eq_sum (x : n → Circle) (P : ℂ[n → ℤ]) :
   simp [torusEval, lift_apply']
 
 /-- The finite set of pairs of indices `(a, b)` with `ε a = 1` and `ε b = -1`. -/
-def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
-  univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
+def oppositePairs (ε : n → ℤˣ) : Finset (n × n) := univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
 
 omit [DecidableEq n] in
 /-- Characterization of opposite sign pairs in root systems. A pair `p = (a, b)` belongs to
@@ -446,8 +445,7 @@ lemma isKDominant_sub_lowerCount {l : HCParam ε} (hl : l.Injective) {γ : n →
   replace hji : l j < l i := by simpa using hji
   have h_maps : Set.MapsTo γ ↑(below i \ below j) ↑(Ico (γ j) (γ i)) := fun _ ↦ by grind
   have h_injOn : Set.InjOn γ ↑(below i \ below j) := fun _ ↦ by grind
-  have h_card : #(below i \ below j) ≤ #(Ico (γ j) (γ i)) :=
-    card_le_card_of_injOn γ h_maps h_injOn
+  have h_card : #(below i \ below j) ≤ #(Ico (γ j) (γ i)) := card_le_card_of_injOn γ h_maps h_injOn
   have h_sdiff : (#(below i \ below j) : ℤ) = #(below i) - #(below j) := cast_card_sdiff (by grind)
   have h_Ico : (#(Ico (γ j) (γ i)) : ℤ) = γ i - γ j :=
     card_Ico_of_le _ _ (h_strict j i hε.symm hji).le
@@ -644,8 +642,7 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
   let toParabolic : maxCompactU ε →* parabolic (R := ℂ) ε :=
     .mk' (fun k ↦ ⟨k.1.1, fun i j hij ↦ mem_blockDiagAlg.1 (mem_maxCompactU.1 k.2) i j hij.ne'⟩)
       fun _ _ ↦ rfl
-  let blocks : maxCompactU ε →* ∀ τ, GL (m τ) ℂ :=
-    .pi fun τ ↦ (blockHom ε τ).comp toParabolic
+  let blocks : maxCompactU ε →* ∀ τ, GL (m τ) ℂ := .pi fun τ ↦ (blockHom ε τ).comp toParabolic
   let R : maxCompactU ε →* Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ :=
     (weylRep κ e).comp blocks
   obtain ⟨v, w, h_coeff⟩ : ∃ v w : WeylIndexFamily m κ → ℂ,

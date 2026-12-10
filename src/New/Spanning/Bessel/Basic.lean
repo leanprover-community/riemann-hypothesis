@@ -79,8 +79,7 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
 /-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
-lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
-  Real.iInf_nonneg fun _ ↦ by positivity
+lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y := Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- For real ρ, the set of y in G₁ such that every vector y⁻¹f_a of the moved frame has Euclidean
 norm at most ρ. -/

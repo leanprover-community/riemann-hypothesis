@@ -104,7 +104,8 @@ lemma exists_isComplexConj {w : InfinitePlace K} (hw : w.IsReal) :
   -- An extension `j` of the real embedding to `Ω` and its conjugate agree on `K`, so they differ
   -- by an element `c` of `Γ`.
   let j : Ω →+* ℂ := lift Ω w.embedding
-  have h_agree : j.comp (algebraMap K Ω) = (star j).comp (algebraMap K Ω) := by simp_all only [lift_comp_algebraMap, conjugate_comp, InfinitePlace.conjugate_embedding_eq_of_isReal, j]
+  have h_agree : j.comp (algebraMap K Ω) = (star j).comp (algebraMap K Ω) := by
+    simp [j, InfinitePlace.conjugate_embedding_eq_of_isReal hw]
   obtain ⟨c, hc⟩ := exists_apply_smul_eq_of_comp_algebraMap_eq Γ (K := K) j (star j) h_agree
   exact ⟨c, j, hc⟩
 
@@ -159,8 +160,7 @@ omit [TopologicalSpace Γ] in
 private lemma IsComplexConj.smul_mul_eq_one_of_pow_eq_one (hc : IsComplexConj c)
     {N : ℕ} (hN : N ≠ 0) {ζ : Ω} (hζ : ζ ^ N = 1) : (c • ζ) * ζ = 1 := by
   obtain ⟨j, hj⟩ : ∃ j : Ω →+* ℂ, ∀ x : Ω, j (c • x) = star (j x) := hc
-  have h_norm : ‖j ζ‖ = 1 :=
-    norm_eq_one_of_pow_eq_one (by rw [← map_pow, hζ, map_one]) hN
+  have h_norm : ‖j ζ‖ = 1 := norm_eq_one_of_pow_eq_one (by rw [← map_pow, hζ, map_one]) hN
   apply j.injective
   simp [hj, conj_mul', h_norm]
 

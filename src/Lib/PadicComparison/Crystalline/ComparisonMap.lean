@@ -469,8 +469,7 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
   let wittCoeff : WittVector p OFlat →+* WittVector p b := map (algebraMap OFlat b)
   let wittTeich : Multiplicative G →* WittVector p b :=
     (teichmuller p).comp (includeLeftRingHom.toMonoidHom.comp (of OFlat G))
-  let wittMap : W →+* WittVector p b :=
-    liftNCRingHom wittCoeff wittTeich fun _ _ ↦ .all ..
+  let wittMap : W →+* WittVector p b := liftNCRingHom wittCoeff wittTeich fun _ _ ↦ .all ..
   let wittAlgebra : Algebra W (WittVector p b) := wittMap.toAlgebra
   have h_constantCoeff_comp :
       constantCoeff.comp (algebraMap W (WittVector p b)) = algebraMap W b := by
@@ -495,8 +494,7 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
       κ (algebraMap Ainf T a) = WittVector.map (algebraMap OFlat b) a := by
     rw [IsScalarTower.algebraMap_apply Ainf W T, κ.commutes]
     have h_single : algebraMap Ainf W a = single (0 : G) a := rfl
-    have h_eval : wittMap (single (0 : G) a) = wittCoeff a * wittTeich 1 :=
-      liftNCRingHom_single ..
+    have h_eval : wittMap (single (0 : G) a) = wittCoeff a * wittTeich 1 := liftNCRingHom_single ..
     exact (congrArg wittMap h_single).trans (h_eval.trans
       ((congrArg (wittCoeff a * ·) (map_one wittTeich)).trans (mul_one _)))
   let k : .of Ainf T ⟶ wittFunctor.obj b := CommAlg.homOfRingHom κ.toRingHom hκ_algebraMap

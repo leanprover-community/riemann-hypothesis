@@ -575,8 +575,7 @@ lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [Comm
       intro hϖ_zero
       suffices h_eq : θ j = θ i from hj (by grind)
       ext c
-      have h_dvd : θ i ϖ ∣ θ i (ρ * (algebraMap O S (θ j c) - c)) :=
-        map_dvd (θ i) (hρ _ (by simp))
+      have h_dvd : θ i ϖ ∣ θ i (ρ * (algebraMap O S (θ j c) - c)) := map_dvd (θ i) (hρ _ (by simp))
       simpa [hϖ_zero, hρ_ne, sub_eq_zero] using h_dvd
     have hb_zero (i : J) (hi : i ∈ s) : θ i b = 0 := by
       simpa [ha i (mem_insert_of_mem hi), hϖ_ne i hi] using congrArg (θ i) hb
