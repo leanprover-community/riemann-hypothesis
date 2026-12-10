@@ -5,6 +5,8 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.SumCoeff
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import Lib.Analytic.EntireLFunction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
 
@@ -76,13 +78,10 @@ def logDerivMean [NeZero q] (s : ℂ) : ℂ :=
 def primeRemainder [NeZero q] (x : ℝ) : ℝ :=
   lambdaKSum d q 0 x - lambdaKSum d q 1 x - x.log / φ q - re (logDerivMean d q 1)
 
-/-- For a prime `d`, the Legendre symbol `chiK d n = (n/d)` takes the values `0`, `1` and `-1`, so
-`0 ≤ 1 - (n/d) ≤ 2`. -/
-lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ) 2 := by
-  obtain h_val | h_val | h_val :
-      legendreSym d n = 0 ∨ legendreSym d n = 1 ∨ legendreSym d n = -1 :=
-    quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
-    norm_num [chiK_eq_legendreSym, h_val]
+private lemma lambdaKResidueClass_eq_primeWeight (n : ℕ) :
+    lambdaKResidueClass d q n = TauCeti.OneSidedBound.primeWeight d q n := by
+  simp [lambdaKResidueClass, residueClass, Set.indicator,
+    TauCeti.OneSidedBound.primeWeight_def, chiK_eq_legendreSym]
 
 /-- The weight `lambdaKResidueClass d q n` is nonnegative. -/
 lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=

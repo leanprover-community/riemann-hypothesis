@@ -39,7 +39,7 @@ Notions from other files:
 * `New.convolve F x`: The function `y ↦ ∫ x a⁻¹ • F (y * a)`.
 * `New.IsIdempotentKernel ψ`: `ψ` is continuous and integrable, `ψ g⁻¹ = conj (ψ g)`, `ψ 1 ≠ 0`,
   and `ψ * δ_t * ψ = (ψ t⁻¹ / ψ 1) ψ`.
-* `New.orbitMeasure ρ volume`: A measure on `G` against which a left `S`-invariant function has the
+* `ρ.cutoffMeasure volume`: A measure on `G` against which a left `S`-invariant function has the
   same integral as on `S \ G`.
 
 ## Relation to the literature
@@ -122,7 +122,7 @@ variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Me
   {F : G → E}
   [BorelSpace G] [(volume : Measure G).IsHaarMeasure] {x z ψ c : G → ℂ} [NormedAddCommGroup E]
   [InnerProductSpace ℂ E] [CompleteSpace E] {ν : Measure G} [SFinite ν] {S : Subgroup G}
-  {ρ : Measure S} [SFinite ρ] [HasCutoff ρ G] [ρ.IsInvInvariant] {d : ℝ}
+  {ρ : Measure S} [SFinite ρ] [HasOrbitCutoff ρ G] [ρ.IsInvInvariant] {d : ℝ}
 
 /-! ### General facts on integrals and the convolution -/
 
@@ -214,8 +214,8 @@ of `‖F‖` for the measure `ν` on `G` that integrates over `S \ G` (`New.orbi
 theorem IsBoundedMeasurable.identDistrib_norm_translate (g : G) :
     ProbabilityTheory.IdentDistrib (fun y : G ↦ ‖F (y * g)‖) (fun y : G ↦ ‖F y‖) ν ν := by
   rw [← hν]
-  refine identDistrib_orbitMeasure_mul_right g (fun (s : S) y ↦ ?_)
-    hF.stronglyMeasurable.norm.measurable
+  refine identDistrib_cutoffMeasure_mul_right g hF.stronglyMeasurable.norm.measurable
+    fun (s : S) y ↦ ?_
   rw [Subgroup.smul_def, smul_eq_mul, hF_left _ s.property, norm_smul, hc, one_mul]
 
 omit [CompleteSpace E] [SFinite ν] in
@@ -274,8 +274,8 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
       hF_left _ u.property, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hc]
     simp
   have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
-  simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
-    a h_inv h_meas.measurable).integral_eq
+  simpa [hν, mul_assoc] using (identDistrib_cutoffMeasure_mul_right (ν := ρ) (μ := volume)
+    a h_meas.measurable h_inv).integral_eq
 
 omit hν hc hF hF_left in
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, and let `k` be bounded and measurable with
