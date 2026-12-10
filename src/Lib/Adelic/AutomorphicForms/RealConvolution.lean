@@ -164,7 +164,8 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   have h_prod (x : GInf E s) : typeKernel l s x = ∏ w, e w (x w) := rfl
   have h_moment : Integrable fun x : GInf E s ↦
       ‖typeKernel l s x‖ * (∏ w, ‖(x w).val.val‖) ^ (B + 1) := by
-    have h_loc : Integrable fun x : GInf E s ↦ ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
+    have h_loc : Integrable fun x : GInf E s ↦
+        ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
       -- `(… :)`: matching `∏ i, ?f i (x i)` against the statement would unfold the product
       (Integrable.fintype_prod fun w ↦ (h w).integrable_dsKernel_mul_norm_pow (B + 1) le_rfl :)
     simpa [h_prod, prod_mul_distrib, prod_pow] using h_loc.norm
@@ -726,7 +727,8 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
   have hS : IsCompact S := (Homeomorph.mulLeft x).isClosedEmbedding.isCompact_preimage
     (α.hasCompactSupport.prod hK.isCompact)
   let c : G E s → ℂ := S.indicator fun u ↦ starRingEnd ℂ (α (x.1 * u.1))
-  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) * Set.indicator K 1 (x.2 * u.2) := by
+  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) *
+      Set.indicator K 1 (x.2 * u.2) := by
     by_cases h : x.1 * u.1 ∈ tsupport α
     · simp [c, S, Set.indicator, h, Prod.mul_def]
     · simp [c, S, Set.indicator, h, image_eq_zero_of_notMem_tsupport h, Prod.mul_def]

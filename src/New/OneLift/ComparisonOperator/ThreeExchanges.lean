@@ -629,7 +629,8 @@ lemma polyVector_letterPoly_mem_holomorphicData (ξ : WeylIndexFamily
       (h_fit.numbering_eq 1) _ h_fit.colsPlus_eq_zero).2
   simp only [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
   rw [realPairWeil_fockLetters]
-  simp [conjWeylRep, weylRep, star_mulVec, ← mulVec_transpose, comp_def, conjTranspose_transpose]
+  simp [conjWeylRep, weylRep, star_mulVec, ← mulVec_transpose, comp_def,
+    conjTranspose_transpose]
 
 /-- The function `𝖥_i = choiceFn j i` on `U(W_j)` is a multiple of the theta series
 `kernelClassSum` for the trivial twist, at the level cut out by the rows of `Λ = i.matrix`. -/

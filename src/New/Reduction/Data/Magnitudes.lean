@@ -92,7 +92,8 @@ lemma scale_inequalities :
     D.log_logX₁_le_log_logB⟩
 
 /-- As a real number, `D.a` is the product of the scales `D.x` and `D.b`. -/
-lemma cast_a : (D.a : ℝ) = D.x * D.b := by rw [a, cast_mul, ← D.exp_logX, ← D.exp_logB]
+lemma cast_a : (D.a : ℝ) = D.x * D.b := by
+  rw [a, cast_mul, ← D.exp_logX, ← D.exp_logB]
 
 /-- `q₁ x₁` divides `a = x b`. Here `x₁ = D.natX₁` is the second scale of the data and
 `q₁ = D.q₁` is the order of the root of unity that generates the field `E` of the data over `K`. -/
@@ -258,10 +259,12 @@ abbrev HasLogUpper : ℝ → outParam ℝ → Prop := D.HasLogBound true
 abbrev HasLogLower : ℝ → outParam ℝ → Prop := D.HasLogBound false
 
 /-- `l` is an upper exponent of `F` if and only if `|F| ≤ exp l`. -/
-lemma hasLogUpper_iff : D.HasLogUpper F l ↔ |F| ≤ exp l := ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
+lemma hasLogUpper_iff : D.HasLogUpper F l ↔ |F| ≤ exp l :=
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
 /-- `l` is a lower exponent of `F` if and only if `exp l ≤ F`. -/
-lemma hasLogLower_iff : D.HasLogLower F l ↔ exp l ≤ F := ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
+lemma hasLogLower_iff : D.HasLogLower F l ↔ exp l ≤ F :=
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
 /-- A number with a lower bound `exp l` is positive. -/
 lemma HasLogBound.pos [D.HasLogLower F l] : 0 < F :=
@@ -296,6 +299,7 @@ lemma HasLogBound.of_lower_of_upper {F l l' c : ℝ} {u : Bool}
     [D.HasLogLower F l] [D.HasLogUpper F l']
     (h_exp : if u then l' ≤ c else c ≤ l) : HasLogBound D u F c :=
   .of_mem_Icc F F ⟨le_rfl, le_rfl⟩ h_exp
+
 
 /-- A non-zero natural number `A` lies between `exp 0` and `exp A`. -/
 instance (priority := low) hasLogBound_natCast [NeZero A] :

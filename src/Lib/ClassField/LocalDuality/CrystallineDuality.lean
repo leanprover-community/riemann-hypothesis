@@ -446,11 +446,7 @@ lemma Selmer.exists_perfect_pairing :
   let D : Type := Dual ℤ_[ℓ] R
   let instModuleD : Module R D := compHom (R := Rᵈᵐᵃ) D (algebraMap R Rᵐᵒᵖ)
   have smul_apply (o : R) (y : D) (x : R) : (o • y) x = y (o * x) := rfl
-  have h_tower : IsScalarTower ℤ_[ℓ] R D := ⟨by
-    intro x y z
-    simp_all only [D]
-    ext x_1 : 2
-    simp_all only [Algebra.smul_mul_assoc, map_smul, smul_eq_mul, coe_mul, LinearMap.smul_apply]⟩
+  have h_tower : IsScalarTower ℤ_[ℓ] R D := ⟨by aesop⟩
   have h_finite : Module.Finite R D := Finite.right ℤ_[ℓ] R D
   -- a nonzero `o` divides a nonzero `k` of `ℤ_[ℓ]`, and `k` acts injectively on `D`
   have h_torsion_free : IsTorsionFree R D := ⟨fun o ho ↦ by
@@ -838,7 +834,8 @@ lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
     exists_dual_reduction b hq_surj hq_ker
   have hrL : ∀ (g : Γ) (x : L'), r (L'.ρ g x) = V.cartierDual.ρ g (r x) :=
     dual_reduction_equivariant b hb hq_equivariant hq_surj hr
-  set A : AddSubgroup (Γ → V) := (crysCocycles L.ρ).toAddSubgroup.map (q.toAddMonoidHom.compLeft Γ)
+  set A : AddSubgroup (Γ → V) :=
+    (crysCocycles L.ρ).toAddSubgroup.map (q.toAddMonoidHom.compLeft Γ)
   let H' := H.addSubgroupOf (crysCocycles L'.ρ).toAddSubgroup
   let Y : AddSubgroup (Z1 V.cartierDual.ρ) := H'.map (hL'.reducedCocycle hj hrL hr_ker)
   -- The elements of `A ⊔ S` are cocycles that annihilate `Y`.

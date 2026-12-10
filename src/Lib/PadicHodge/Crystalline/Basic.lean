@@ -288,7 +288,8 @@ noncomputable abbrev localFieldOf : IntermediateField ℚ_[p] (PadicAlgCl p) :=
   fixedFieldOf 𝒥.toGp.range
 
 /-- An element of ℚ̄_p lies in `localFieldOf Γ` if and only if every `j(g)` fixes it. -/
-lemma mem_localFieldOf {x : PadicAlgCl p} : x ∈ localFieldOf Γ ↔ ∀ g : Γ, 𝒥.toGp g x = x := by simp
+lemma mem_localFieldOf {x : PadicAlgCl p} : x ∈ localFieldOf Γ ↔ ∀ g : Γ, 𝒥.toGp g x = x := by
+  simp
 
 /-- Every `ℤ_p`-algebra map from `Q̄_p` to `ℂ_p` is an element of the Galois group `Gp p` followed
 by the inclusion. -/
@@ -658,9 +659,7 @@ each coordinate. It then multiplies by the matrix `New.Period.repMatrix ρ e g`,
 noncomputable def coordAction : Representation ℤ_[p] Γ (ι → B) where
   toFun g := ((repMatrix ρ e g).map (algebraMap ℤ_[p] B)).mulVecLin ∘ₗ
     actionRep ℤ_[p] (ι → B) toGp g
-  map_one' := by
-    ext : 3
-    simp
+  map_one' := by aesop
   -- `Gp p` fixes the entries of `repMatrix ρ e g`, which come from `ℤ_[p]`
   map_mul' := by simp [LinearMap.ext_iff, mul_smul, mulVec_eq_sum, Finset.smul_sum]
 

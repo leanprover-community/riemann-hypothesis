@@ -144,7 +144,8 @@ variable (L : LineBundle X ι) (M : LineBundle X κ) (R : Type) [CommRing R] [X.
 /-- For `p : Y ⟶ X` and a function `f` on ring-valued points of `X`, the function
 `t ↦ f (t ≫ p)` on ring-valued points of `Y`. -/
 @[simp]
-def PointFn.pull (f : PointFn X) : PointFn Y := fun (A : CommRingCat) (t : Spec A ⟶ Y) ↦ f A (t ≫ p)
+def PointFn.pull (f : PointFn X) : PointFn Y :=
+  fun (A : CommRingCat) (t : Spec A ⟶ Y) ↦ f A (t ≫ p)
 
 /-- For a scheme `X` over `R`, a point `t : Spec A ⟶ X` makes `A` an `R`-algebra, and a scalar
 `r : R` gives the function sending each such `t` to the image of `r` in `A`. -/
@@ -218,7 +219,8 @@ def H0 : Submodule R (ι → PointFn X) where
 
 variable {L R} in
 /-- A global section in `H0` has regular components satisfying the transition equations. -/
-lemma H0.isSection_val (s : L.H0 R) : L.IsSection s.val := s.property.1
+lemma H0.isSection_val (s : L.H0 R) : L.IsSection s.val :=
+  s.property.1
 
 end LineBundle
 
@@ -352,7 +354,8 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
     rw [← assoc, ← assoc, h_eval, h_eval]
     exact h_same i j _ _ (by simp only [assoc, condition])
   let 𝒰 : Y.OpenCover := Y.openCoverOfIsOpenCover V hV
-  have h_glue (i : κ) : (V i).ι ≫ 𝒰.glueMorphisms G hG = G i := 𝒰.ι_glueMorphisms G hG i
+  have h_glue (i : κ) : (V i).ι ≫ 𝒰.glueMorphisms G hG = G i :=
+    𝒰.ι_glueMorphisms G hG i
   refine ⟨𝒰.glueMorphisms G hG, fun i A t hi ↦ ?_⟩
   -- A point landing in `V i` factors through this member of the cover.
   obtain ⟨t', h_fac⟩ := hi.exists_lift
@@ -405,7 +408,8 @@ lemma ofSection_appLE {x : Spec A ⟶ Y} (p : Y ⟶ X) {W : Y.Opens} (h_le : W �
 point given by a ring map `φ : B ⟶ A`. -/
 lemma ofSection_ΓSpecIso_inv (φ : B ⟶ A) (r : B) :
     ofSection ((ΓSpecIso B).inv r) A (Spec.map φ) = φ r := by
-  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ := ΓSpecIso_naturality φ
+  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ :=
+    ΓSpecIso_naturality φ
   rw [ofSection_eq landsIn_top, h_eval, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
 /-- The function of a section `s` over `U` is regular on `U`. -/
@@ -872,7 +876,8 @@ lemma inv :
     have hj_inv : u j A t * inverse (u j A t) = 1 := mul_inverse_cancel _ (u_unit j A t hj)
     apply (u_unit i A t hi).mul_left_cancel
     rw [mul_inverse_cancel _ (u_unit i A t hi), u_eq i j A t hi hj, inv_transition]
-    linear_combination -(u j A t * inverse (u j A t)) * transition_mul_transition L hi hj - hj_inv
+    linear_combination
+      -(u j A t * inverse (u j A t)) * transition_mul_transition L hi hj - hj_inv
 
 /-- The products of the values of a frame of `L` and a frame of `M` form a frame of `L.mul M`. -/
 lemma mul {v : κ → PointFn X} (hv : M.IsFrame v) :

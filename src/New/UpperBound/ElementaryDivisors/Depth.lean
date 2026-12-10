@@ -211,7 +211,8 @@ lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod
       Fintype.card (Monomials (Fin k) n) ^ N * n := by
   have h_symm := New.sum_exponentOf_eq_sum_exponentOf (N := N) n (k := k)
   calc k * ∑ β : Exponents N k n, (exponentOf β x : ℝ)
-      = ∑ b : Fin k, ∑ β : Exponents N k n, (exponentOf β (b, x.2) : ℝ) := by simp [h_symm _ x.1]
+      = ∑ b : Fin k, ∑ β : Exponents N k n, (exponentOf β (b, x.2) : ℝ) := by
+        simp [h_symm _ x.1]
     _ = ∑ β : Exponents N k n, (n : ℝ) := by
         simp [Finset.sum_comm (γ := Fin k), exponentOf, ← cast_sum, ← degree_eq_sum,
           Monomials.degree_eq]
@@ -273,7 +274,8 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
   -- Give a deep variable `x` (`T.deepIndicator r x = 1`) the cost `1 / P ^ (2 r)` or `1 / P`. A
   -- monomial of cost `t` is counted for at most `t` depths, and the mean cost is at most
   -- `T.divisorConstant k n r`.
-  let c (x : Fin k × ZMod N) : ℝ := T.deepIndicator r x / T.P ^ (if 2 * r ≤ x.1 then 2 * r else 1)
+  let c (x : Fin k × ZMod N) : ℝ :=
+    T.deepIndicator r x / T.P ^ (if 2 * r ≤ x.1 then 2 * r else 1)
   let cost (β : Exponents N k n) : ℝ := (exponentOf β).weight c
   set total : ℝ := Fintype.card (Monomials (Fin k) n) ^ N
   have h_rank (d : ℕ) :

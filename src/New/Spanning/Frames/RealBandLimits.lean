@@ -357,7 +357,8 @@ lemma isBesselFunction_sub {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA : IsBe
     obtain ⟨a, A_le⟩ := hA.bounded
     obtain ⟨c, B_le⟩ := hB.bounded
     exact ⟨a + c, fun y ↦ norm_sub_le_of_le (A_le y) (B_le y)⟩
-  map_unipotent_mul u hu y := by rw [hA.map_unipotent_mul u hu, hB.map_unipotent_mul u hu, smul_sub]
+  map_unipotent_mul u hu y := by
+    rw [hA.map_unipotent_mul u hu, hB.map_unipotent_mul u hu, smul_sub]
   map_unitary_mul h y := by rw [hA.map_unitary_mul, hB.map_unitary_mul, map_sub]
 
 namespace IsCutBessel
@@ -399,7 +400,8 @@ lemma enorm_quotientPairing_sub_le (x : 𝔰.G₁) :
       simp_rw [inner_sub_left, inner_sub_right, sub_add_sub_cancel]
       rw [integral_sub (integrable hF_bes F_norm) (integrable hW_bes W_norm), quotientPairing,
         quotientPairing]
-    _ ≤ ∫⁻ y, ‖⟪F y - W y, F (y * x)⟫_ℂ‖ₑ + ‖⟪W y, F (y * x) - W (y * x)⟫_ℂ‖ₑ ∂besselQuotMeasure :=
+    _ ≤ ∫⁻ y, ‖⟪F y - W y, F (y * x)⟫_ℂ‖ₑ + ‖⟪W y, F (y * x) - W (y * x)⟫_ℂ‖ₑ
+        ∂besselQuotMeasure :=
       (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ eNorm_add_le _ _)
     _ ≤ 2 * (ε * card I) := by grw [lintegral_add_left (by fun_prop), first_le, second_le, two_mul]
 

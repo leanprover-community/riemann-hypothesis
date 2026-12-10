@@ -90,7 +90,8 @@ the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo
 where `d` is `Nat.sqrt` of the index of `L` in the dual lattice, the index being the square of the
 dimension of the space of theta functions. -/
 lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.dualLattice)
-    (ha : ∀ t : ↥(RealComplexForm.dualLattice B), ∃ e : T ≃ T, ∀ s : T, (t + a s - a (e s)).val ∈ L)
+    (ha : ∀ t : ↥(RealComplexForm.dualLattice B), ∃ e : T ≃ T,
+      ∀ s : T, (t + a s - a (e s)).val ∈ L)
     (f g : B.thetaSpace χ) (z w : V) :
     (L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup).sqrt *
         ∑ s : T, B.thetaShift (-a s) g z * B.thetaShift (a s) f w =
@@ -224,7 +225,8 @@ namespace HasGoodReduction
 variable (B χ v) in
 /-- The ball of radius ‖f‖: the module, over the valuation ring of v, of the theta functions g for
 (L, B, χ) with v(`New.RealComplexForm.thetaShift` B x g 0) ≤ ‖f‖ at every torsion point x. -/
-noncomputable def normBall (f : V → ℂ) : Submodule v.valuationSubring (V → ℂ) :=
+noncomputable def normBall (f : V → ℂ) :
+    Submodule v.valuationSubring (V → ℂ) :=
   (B.thetaSpace χ).restrictScalars v.valuationSubring ⊓
     ⨅ x : torsionPoints L,
       Submodule.comap ((LinearMap.proj 0 ∘ₗ B.thetaShift x).restrictScalars v.valuationSubring)
@@ -233,7 +235,8 @@ noncomputable def normBall (f : V → ℂ) : Submodule v.valuationSubring (V →
 omit [IsFullRankLattice L] in
 /-- The `n`-th power of the theta norm ball of `f` lies in the theta norm ball of `f ^ n` for
 the form `n • B`. This follows by multiplying the pointwise bounds at torsion points. -/
-lemma pow_normBall_le (n : ℕ) : normBall B χ v f ^ n ≤ normBall (n • B) (χ ^ n) v (f ^ n) := by
+lemma pow_normBall_le (n : ℕ) :
+    normBall B χ v f ^ n ≤ normBall (n • B) (χ ^ n) v (f ^ n) := by
   simp only [normBall]
   induction n with
   | zero =>
@@ -671,10 +674,12 @@ private lemma val_thetaShift_div_lt_one_of_scaled_lt_one
     v (B.thetaShift u (ballMap w₀) (pt b) / s b) < 1 := by
   -- `pt b + u` is congruent to some `pt d`, and by quasi-periodicity the values there differ by a
   -- factor common to all `ballMap i`.
-  obtain ⟨d, hd : pt d - (pt b + u) ∈ L⟩ := hpt_cover ⟨pt b + u, add_mem (G.le_dualLattice hb) hu⟩
+  obtain ⟨d, hd : pt d - (pt b + u) ∈ L⟩ :=
+    hpt_cover ⟨pt b + u, add_mem (G.le_dualLattice hb) hu⟩
   set l : V := pt d - (pt b + u) with hl
   have h_quasi (i : W) :
-      ballMap i (pt d) = χ l * Complex.exp (B l (pt b + u) + B l l / 2) * ballMap i (pt b + u) := by
+      ballMap i (pt d) =
+        χ l * Complex.exp (B l (pt b + u) + B l l / 2) * ballMap i (pt b + u) := by
     simpa only [hl, add_sub_cancel] using
       (G.mem_normBall.mp (h_range.le ⟨i, rfl⟩)).left.2 l hd (pt b + u)
   have h_shift_val (i : W) :

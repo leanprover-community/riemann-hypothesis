@@ -314,16 +314,15 @@ def tensorPush :
     AddMonoidHom.mk'
       (fun f ↦ coeffMap (Φ.whiskerLeft ((curriedTensor (ModuleCat S)).map (↟f)) :
         Φ ⋙ tensorWith S M ⟶ Φ ⋙ tensorWith S M'))
-      (fun _ _ ↦ by
-        simp only [ofHom_add, Functor.map_add]
-        rfl)
+      (by aesop)
 
 /-- The coefficient map of a composite of natural maps is the composite of the coefficient maps. -/
 private lemma coeffMap_comp {Ψ Θ : C ⥤ ModuleCat S} (β : Φ ⟶ Ψ) (β' : Ψ ⟶ Θ) :
     coeffMap (β ≫ β') = coeffMap β ≫ coeffMap β' :=
   rfl
 
-private lemma coeffMap_id : coeffMap (𝟙 Φ) = 𝟙 (moduleCoeff Φ) := rfl
+private lemma coeffMap_id : coeffMap (𝟙 Φ) = 𝟙 (moduleCoeff Φ) :=
+  rfl
 
 /-- For a functor Φ to S-modules, the natural map M ⊗ Φ → M' ⊗ Φ induced by an S-linear map
 f: M → M'. -/

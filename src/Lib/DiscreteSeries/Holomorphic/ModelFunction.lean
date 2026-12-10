@@ -261,7 +261,8 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (hF : IsHolOfWeight ε o u F
         simp only [r, h_rot, ← mul_assoc, integral_mul_const]
     _ = holMinorsPi ε u h * F 1 * conj (holMinorsPi ε u h) := by
         rw [hF.circle_mean_holMinorsPi ho hu]
-    _ = ((‖holMinorsPi ε u h‖ ^ 2 : ℝ) : ℂ) * F 1 := by rw [mul_right_comm, mul_conj', ofReal_pow]
+    _ = ((‖holMinorsPi ε u h‖ ^ 2 : ℝ) : ℂ) * F 1 := by
+        rw [mul_right_comm, mul_conj', ofReal_pow]
 
 /-- Let the order `o` be injective with signs `1` first, each `u τ` K-dominant (decreasing weakly
 within the indices of each sign), and `F` holomorphic of weight `u` on U(diag ε)^Φ (analytically
@@ -348,7 +349,8 @@ theorem IsInCornerBlock.isBorelMatrix_and_diagChar_eq_one {s : ℤˣ} {x : Matri
   have h_tri : x.BlockTriangular o := fun i j hij ↦ by
     have h_ne : i ≠ j := fun h_eq ↦ hij.ne (congrArg o h_eq.symm)
     simpa [h_ne] using hx i j fun ⟨hi, hj⟩ ↦ (h_first i j hi hj).not_gt hij
-  exact ⟨⟨h_tri, by simp [h_tri.det_eq_prod_diag ho, h_diag]⟩, fun w ↦ by simp [diagChar, h_diag]⟩
+  exact ⟨⟨h_tri, by simp [h_tri.det_eq_prod_diag ho, h_diag]⟩,
+    fun w ↦ by simp [diagChar, h_diag]⟩
 
 /-- A block diagonal matrix that is invertible and upper triangular for the order `o`
 (`New.IsBorelMatrix`) is so for every order `o'` whose strict inequalities inside the blocks hold
@@ -396,7 +398,8 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
       g = x' * a * x := by
   -- Factor `g = (1 + z) * b` for the two-level order `-ε` (for the constant signs `1` every matrix
   -- is block diagonal). Take `a` the block diagonal part of `b`, `x' = 1 + z` and `x = a⁻¹ * b`.
-  have h_part : ∀ᶠ b : Matrix n n ℂ in 𝓝 1, blockDiagPart ε b ∈ P ∧ (blockDiagPart ε b).det ≠ 0 :=
+  have h_part : ∀ᶠ b : Matrix n n ℂ in 𝓝 1,
+      blockDiagPart ε b ∈ P ∧ (blockDiagPart ε b).det ≠ 0 :=
     (blockDiagPart ε).continuous.tendsto' 1 1 (blockDiagPart_of_mem (one_mem _))
       (Eventually.and hP (ContinuousAt.eventually_ne (by fun_prop) (by simp)))
   filter_upwards [eventually_exists_eq_lower_mul_borel 1 (fun i ↦ -(ε i : ℤ)) h_part] with g hg
@@ -412,7 +415,8 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
     by_cases h_sign : ε i = ε j
     · simp [ha, blockDiagPart, h_sign]
     · -- Entries off the blocks and outside the upper right one lie in the lower left one.
-      have h_signs : ε i = -1 ∧ ε j = 1 := by grind [units_eq_one_or (ε i), units_eq_one_or (ε j)]
+      have h_signs : ε i = -1 ∧ ε j = 1 := by
+        grind [units_eq_one_or (ε i), units_eq_one_or (ε j)]
       simp [ha, blockDiagPart, h_sign, hb.1 ((h_level (ε i) (ε j)).2 h_signs)]
   have h_sub : a⁻¹ * b - 1 = a⁻¹ * (b - a) * 1 := by
     rw [mul_one, mul_sub, nonsing_inv_mul a ha_det.isUnit]

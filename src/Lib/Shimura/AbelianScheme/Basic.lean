@@ -57,7 +57,8 @@ variable {S S' : Scheme.{0}} (b : S' ⟶ S) (O : outParam Type) [CommRing O] (A 
 
 /-- A commutative group object in schemes over `S`: an additive group object whose addition is
 commutative. -/
-class abbrev AddObj := AddGrpObj A, IsCommAddMonObj A
+class abbrev AddObj :=
+  AddGrpObj A, IsCommAddMonObj A
 
 attribute [instance] Hom.addCommGroup
 
@@ -100,7 +101,8 @@ abbrev IsAdditive : Prop := IsAddMonHom f
 
 /-- An isogeny is a homomorphism f : A → B that is finite, flat and surjective as a morphism of
 schemes. -/
-class abbrev IsIsogeny := IsAddMonHom f, IsFinite f.left, Flat f.left, Surjective f.left
+class abbrev IsIsogeny :=
+  IsAddMonHom f, IsFinite f.left, Flat f.left, Surjective f.left
 
 /-- The morphism f : A → B of R-module objects is a homomorphism that commutes with R:
 multiplication by c on A followed by f equals c times f, for every c in R. -/
@@ -459,7 +461,8 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
 variable [IsSeparated B.hom]
 
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left := ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
+instance : IsClosedImmersion ζ[B].left :=
+  ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
 /-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
 `R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
@@ -484,7 +487,8 @@ lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
   refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
-    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using congrArg CommaMorphism.left hy
+    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
+      congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
 

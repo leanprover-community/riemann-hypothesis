@@ -60,7 +60,8 @@ theorem fderiv_eq_on_blockDiagAlg {Φ : Matrix n n ℂ → ℂ} {D : Matrix n n 
     D x = φ x := by
   -- Every `x` is `Y₁ + i Y₂` with `Y₁, Y₂` in the Lie algebra of `U(diag ε)`, block diagonal if
   -- `x` is; both sides are `ℂ`-linear, so it is enough to compare them on such `Y`.
-  have h_lie (Y : unitaryLie (signMatrix ε)) (hY : Y.val ∈ blockDiagAlg ε) : D Y.val = φ Y.val := by
+  have h_lie (Y : unitaryLie (signMatrix ε)) (hY : Y.val ∈ blockDiagAlg ε) :
+      D Y.val = φ Y.val := by
     have h_mem (t : ℝ) : expU (t • Y) ∈ maxCompactU ε := by
       rw [mem_maxCompactU, mem_blockDiagAlg_iff_commute]
       exact ((mem_blockDiagAlg_iff_commute.mp hY).smul_right t).exp_right
@@ -133,7 +134,8 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   obtain ⟨hF_an, hF_eq⟩ := hF' h b hb_borel hb_mem
   obtain ⟨hG_an, hG_eq⟩ := hG' h b hb_borel hb_mem
   refine ⟨hF_an.mul hG_an, ?_⟩
-  have h_char (τ : Φ) : diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) :=
+  have h_char (τ : Φ) :
+      diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) :=
     diagChar_add _ _ ((hb_borel τ).diag_ne_zero ho)
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring

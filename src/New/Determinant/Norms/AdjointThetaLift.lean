@@ -283,7 +283,8 @@ lemma DescentPair.isForm_normalizedDescent [WeilData E]
       (lift O.pairThetaKernel.swap (O.fockDatum (highestVector O.columnCount O.paramV))
         (star x.val))) :=
     hfit.isEdge.isForm_star_lift_swap O.charW O.charV O.blockDatum.property x
-  simpa [normalizedDescent_eq_smul_star_lift_swap] using h_descent.smul_add_smul O.W _ h_descent _ 0
+  simpa [normalizedDescent_eq_smul_star_lift_swap] using
+    h_descent.smul_add_smul O.W _ h_descent _ 0
 
 /-! ### The block datum and the constant in the Gram form -/
 
@@ -308,7 +309,8 @@ lemma card_isUnit_submatrix {R : Type} [CommRing R] (ι : r ↪ n) :
     _ = Nat.card {x' : Matrix r r R // IsUnit x'} * Nat.card R ^ ((card n - card r) * card r) := by
         rw [Nat.card_prod, Nat.card_fun, Nat.card_fun, card_rows, ← pow_mul, mul_comm (Nat.card r),
           Nat.card_eq_fintype_card (α := r)]
-    _ = _ := congrArg (· * _) (Nat.card_congr Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv).symm
+    _ = _ := congrArg (· * _)
+        (Nat.card_congr Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv).symm
 
 /-- The block datum as a function of `n × r` matrices `x` modulo `π_M Q = O.levelModulus 1`: with
 `x_w` the reduction of `x` at `w` (`levelResidueAt`), it is `0` unless at every chosen place `x_w`
@@ -766,7 +768,8 @@ end FixedTwist
 ramified, at a finite set of places, and let `j` lie in `D.LiftIndex`, the integers `1, …, m` for
 the number `m = D.m` of lifts of the data. Then the theta lift `D.singleLift ϑ j` by the `j`-th pair
 twisted by `ϑ` is injective. -/
-theorem singleLift_injective (ϑ : D.TameChar) {j : D.LiftIndex} : Injective (D.singleLift ϑ j) := by
+theorem singleLift_injective (ϑ : D.TameChar) {j : D.LiftIndex} :
+    Injective (D.singleLift ϑ j) := by
   -- The block datum is sharp for `J_M`, so Rallis' formula detects the kernel of the theta lift.
   let O : DescentPair D.E D.RowIndex (D.RowIndex ⊕ Fin D.t) := D.descentPair ϑ j
   obtain ⟨C, -, h_rallis⟩ := rallis_inner_product_cosetTerm (S := D.spaceW j)

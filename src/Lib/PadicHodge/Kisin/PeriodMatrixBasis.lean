@@ -286,7 +286,8 @@ include hU
 nonzero scalar. -/
 lemma mulVec_injective : Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
-  have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by simp [c.E_ne_zero, tau_ne_zero]
+  have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by
+    simp [c.E_ne_zero, tau_ne_zero]
   rw [← algebraMap_smul BPlus ((c.E.val * tau) ^ h)] at hW
   exact Matrix.mulVec_injective_of_mul_eq_smul_one (IsRegular.of_ne_zero h_scalar).left hW
 
@@ -908,7 +909,8 @@ submodule itself. -/
 lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrystalline ρ)
     (e : Basis ι ℤ_[p] T)
     (hab : ∀ k : ℤ, jump ρ (ofId ℤ_[p] ℂ_[p]) k ≠ 0 → -(a : ℤ) ≤ k ∧ k ≤ (b : ℤ)) :
-    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ), c.IsPeriodMatrixOf ρ a b e M.val U v := by
+    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ),
+      c.IsPeriodMatrixOf ρ a b e M.val U v := by
   -- Take `M` with invariant columns. Then `U = (E τ) ^ a M` and `U' = (E τ) ^ b M⁻¹` lie over
   -- `BPlus`, and it remains to check the four fields of `IsPeriodMatrix`.
   obtain ⟨v, hv⟩ : ∃ v : Ainfˣ, c.E * tau * v = mu := c.associated_E_mul_tau_mu

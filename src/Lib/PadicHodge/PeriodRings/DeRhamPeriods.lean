@@ -252,7 +252,8 @@ lemma exists_tPeriod : ∃ t : Amax,
     rw [map_mul, map_add, map_mul, map_natCast, phi_μ, ← t_eq]
     ring
   -- `p ∣ ξ ∣ μ` in `Amax`, so the last factor in `t_eq` is the unit `u` modulo `p`
-  have h_p_dvd : (p : Amax) ∣ u + μ * u ^ 2 * frobEnd c - u := by simp [μ, ← xi_mul_tau, mul_assoc]
+  have h_p_dvd : (p : Amax) ∣ u + μ * u ^ 2 * frobEnd c - u := by
+    simp [μ, ← xi_mul_tau, mul_assoc]
   have h_unit : IsUnit (u + μ * u ^ 2 * frobEnd c) := isUnit_of_dvd_sub u.isUnit h_p_dvd
   exact ⟨t, ⟨h_unit.unit, t_eq⟩, phi_t, smul_eq_cyclotomicGp_of_frobEnd_eq phi_μ phi_t⟩
 
@@ -317,7 +318,8 @@ instance : SMulDistribClass (Gp p) R BdRPlus :=
 
 /-- The de Rham period field B_dR, defined as the fraction field of the ring B_dR⁺. -/
 @[instance_reducible]
-def BdR : Type := FractionRing BdRPlus deriving Field
+def BdR : Type := FractionRing BdRPlus
+  deriving Field
 
 variable [Algebra R BdRPlus] [Algebra S BdRPlus] [IsScalarTower R S BdRPlus]
   [FaithfulSMul R BdRPlus] in
@@ -341,7 +343,8 @@ instance : IsScalarTower R Bmax BdR := of_algebraMap_eq fun _ ↦ .symm (lift_eq
 
 /-- The map from `Bmax` to `BdR` is injective. -/
 instance : FaithfulSMul Bmax BdR :=
-  .of_injective (ofId Bmax BdR) ((lift_injective_iff _).mpr (by simp [injective_BPlus_Bmax.eq_iff]))
+  .of_injective (ofId Bmax BdR)
+    ((lift_injective_iff _).mpr (by simp [injective_BPlus_Bmax.eq_iff]))
 
 attribute [local instance] FormallyEtale.of_isSeparable
 

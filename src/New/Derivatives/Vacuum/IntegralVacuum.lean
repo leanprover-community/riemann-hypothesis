@@ -174,7 +174,8 @@ lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
   rw [h_fin0, Heisenberg.Rep.rho_zero_apply] at h0
   rw [h0]
   refine Finset.prod_eq_one fun k _ ↦ Finset.prod_eq_one fun j _ ↦ ?_
-  have h_coord0 : P.zetaCoord s k 0 = 0 := by rw [zetaCoord, zero_mul, map_zero, neg_zero, zero_div]
+  have h_coord0 : P.zetaCoord s k 0 = 0 := by
+    rw [zetaCoord, zero_mul, map_zero, neg_zero, zero_div]
   rw [Pi.zero_apply, zetaCoordThetaTranslate, h_coord0, ZeroMemClass.coe_zero, zero_mul,
     CMLattice.twistedTranslate, one_smul, thetaShift_zero, C.theta_zero, one_pow]
 

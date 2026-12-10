@@ -239,7 +239,8 @@ lemma LValueData.formAction_trivialLift (s : X.descentPair.ChosenGL Unit) :
     X.descentPair.formAction s X.trivialLift = X.trivialLift := by
   -- The group fixes the constant `1` and commutes with the theta lift.
   have h_fix : X.descentPair.W.formRep (typeKernel 0 X.descentPair.signs)
-    (liftResidue s : stdLevel E Unit) X.constForm = X.constForm := rfl
+    (liftResidue s : stdLevel E Unit)
+      X.constForm = X.constForm := rfl
   rw [X.trivialLift_eq_smul_thetaLift, map_smul,
     ← X.descentPair.thetaLift_formRep X.fitsParams_descentPair _ (reduceFamily_liftResidue s),
       h_fix]

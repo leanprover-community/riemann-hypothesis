@@ -686,7 +686,8 @@ columns. -/
 structure IsStdMinorFamily {Φ J m ι : Type} [Fintype m] [Fintype J] [Fintype ι]
     {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (I : ι → ColoredTableau c τ h) : Prop where
   /-- Over every commutative ring the products of minors are linearly independent. -/
-  linearIndependent (R : Type) [CommRing R] : LinearIndependent R fun i : ι ↦ minorProduct R (I i)
+  linearIndependent (R : Type) [CommRing R] :
+    LinearIndependent R fun i : ι ↦ minorProduct R (I i)
   /-- Over every commutative ring the span of the products of minors contains the
   semi-invariants of weight `columnWeight τ h`. -/
   nabla_le_span (R : Type) [CommRing R] :
@@ -937,7 +938,8 @@ lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m →
   · exact exists_isStdMinorFamily_of_isEmpty c τ h
   -- For each `γ`, the heights `k γ` give the weight lowered by `γ` (`h_weight`), and `lift γ`
   -- borders the fillings that avoid `y` (`h_lift`, `h_monomial`), by `exists_bordering`.
-  have h_border (γ : interlacing ((columnWeight τ h).curry (c y))) := exists_bordering h γ.prop
+  have h_border (γ : interlacing ((columnWeight τ h).curry (c y))) :=
+    exists_bordering h γ.prop
   choose k h_weight lift h_lift h_monomial using h_border
   -- The induction hypothesis: standard families `I γ` for the other rows.
   have h_fewer : Nat.card {a : m // a ≠ y} < n :=

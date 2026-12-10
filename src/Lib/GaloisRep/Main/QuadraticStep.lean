@@ -151,7 +151,8 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
   obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),
       q.Prime ∧ (q : ZMod R) = (-unitOfCoprime C hC)⁻¹ :=
     forall_exists_prime_gt_and_eq_mod (-unitOfCoprime C hC)⁻¹.isUnit _
-  have hD : R ∣ C * q + 1 := (natCast_eq_zero_iff ..).mp (by simp [hq_mod, neg_add_eq_zero])
+  have hD : R ∣ C * q + 1 :=
+    (natCast_eq_zero_iff ..).mp (by simp [hq_mod, neg_add_eq_zero])
   have : Fact q.Prime := ⟨hq⟩
   have hq_mod_four : q % 4 ≠ 3 := by grind [h4.trans hD, Nat.mul_mod C q 4]
   obtain ⟨s, t, hst⟩ : ∃ s t : ℕ, s ^ 2 + t ^ 2 = q := Prime.sq_add_sq hq_mod_four

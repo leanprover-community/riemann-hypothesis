@@ -147,7 +147,8 @@ the Euclidean Gram matrix of their coordinates in `X₀`. -/
 lemma RealPlace.gram_definiteCols_mul_eq {m : Type} {Y : Matrix 𝔰.BesselIndex m ℂ}
     (hY : 𝔰.frameColsᴴ * 𝔰.J₁ * Y = 0) :
     (𝔰.definiteColsᴴ * Y)ᴴ * (𝔰.definiteColsᴴ * Y) = Yᴴ * 𝔰.J₁ * Y := by
-  obtain ⟨h_eStar, h_z⟩ : (∀ (a : Fin 𝔰.ϱ) (l : m), Y (eStar a) l = 0) ∧ ∀ l : m, Y 𝔰.z l = 0 := by
+  obtain ⟨h_eStar, h_z⟩ :
+      (∀ (a : Fin 𝔰.ϱ) (l : m), Y (eStar a) l = 0) ∧ ∀ l : m, Y 𝔰.z l = 0 := by
     simpa [← ext_iff, inclMatrix, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
       forall_fin_succ'] using hY
   simp [← Matrix.ext_iff, inclMatrix, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
@@ -382,7 +383,8 @@ theorem RealPlace.IsNegativeBasis.volumeRatio_eq (hi_le : i ≤ 𝔰.ϱ)
     refine norm_det_eq_norm_det_mul_inclMatrix h_left_inv fun b hb ↦ ?_
     obtain ⟨h_le, h_ne⟩ : i ≤ b ∧ b ≠ 𝔰.top := le_and_ne_top_of_notMem_range hi_le hb
     have h_level : j ≤ b.val := by grind
-    obtain ⟨x, x', h_shared, hx_lead, h_lead, h_above⟩ : PairOccursAt γ ζ 1 b := h_flag b h_level
+    obtain ⟨x, x', h_shared, hx_lead, h_lead, h_above⟩ : PairOccursAt γ ζ 1 b :=
+      h_flag b h_level
     have h_frames : γ.val.val *ᵥ 𝔰.frameCols *ᵥ x' = 𝔰.frameCols *ᵥ x := by
       rw [mulVec_mulVec, mul_inclMatrix]
       exact h_shared.symm

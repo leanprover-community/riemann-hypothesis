@@ -225,14 +225,7 @@ equals the Hecke character υ². -/
 lemma baseChange_upsilonU1 : upsilonU1.baseChange = υ (E := E) ^ 2 := by
   -- `υ (x / x̄) = υ x ^ 2`, since `υ x̄ = (υ x)⁻¹`.
   ext x : 2
-  have h_div : Unitary.toUnits (divStar x) = x / star x := by
-    ext : 2
-    · ext x_1 : 1
-      simp_all only [Unitary.val_toUnits_apply]
-      rfl
-    · ext v : 2
-      simp_all only [Unitary.val_toUnits_apply]
-      rfl
+  have h_div : Unitary.toUnits (divStar x) = x / star x := by aesop
   change upsilonU1.val (divStar x) = υ.val x ^ 2
   rw [upsilonU1_apply, h_div, map_div, υ_star, div_inv_eq_mul, sq]
 

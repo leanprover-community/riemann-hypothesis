@@ -307,7 +307,8 @@ theorem lintegral_shells_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGrou
     exact Set.mem_iUnion.2 ⟨Nat.clog 2 J.cardQuot, Set.mem_iUnion₂.2 ⟨J, ⟨hJ_finite, rfl⟩, hxJ⟩⟩
   -- The mass of floor `j`, bounded in the gauge of scale `1`, where the loss is `2`.
   have h_mass : F.FloorMassLe j (2 ^ (99 * (𝔰.n * 13))) 1 := by
-    simpa [SemilocalField.volume_O, mul_assoc] using h.gauge.floorMassLe_one ⟨j, by lia⟩
+    simpa [SemilocalField.volume_O, mul_assoc] using
+      h.gauge.floorMassLe_one ⟨j, by lia⟩
   have one_le_mass : (1 : ℝ≥0∞) ≤ 2 ^ (99 * (𝔰.n * 13)) := one_le_pow₀ one_le_two
   have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) : f x ^ 2 ≤
       (2 ^ (99 * (𝔰.n * 13)) * e ^ F.volumeExponent) ^ 2 *
@@ -417,7 +418,8 @@ theorem exists_unit_formIntegrandL1Norm_sq_le {F : PlaceData ι T (m + 1)} (Z : 
           ∃ c ∈ P.integers, η = ξ + c * β :=
       exists_unit_common_divisor ξ β
     have hψ (z : A) (hz : z ∈ Γ.ofSize (200 * 𝔰.n ^ 2)) : P.ψ (ξ * z) = P.ψ (η * z) := by
-      have hβz : P.ψ (c * (β * z)) = 1 := by simpa [mul_comm] using (self_dual (β * z)).2 hz c hc
+      have hβz : P.ψ (c * (β * z)) = 1 := by
+        simpa [mul_comm] using (self_dual (β * z)).2 hz c hc
       rw [hη, add_mul, P.ψ.map_add_eq_mul, mul_assoc, hβz, mul_one]
     have hwξ : ξ * (η⁻¹ * β).val ∈ integers := by simpa [mul_assoc] using mul_mem hξη hβ
     refine ⟨η, η⁻¹ * β, hηβ, hwξ, hξη,

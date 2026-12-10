@@ -79,7 +79,8 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
 /-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
-lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y := Real.iInf_nonneg fun _ ↦ by positivity
+lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
+  Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- For real ρ, the set of y in G₁ such that every vector y⁻¹f_a of the moved frame has Euclidean
 norm at most ρ. -/
@@ -764,7 +765,8 @@ lemma middleGram_submatrix_besselFrame (N : R) :
     (𝔰.middleGram N).splitGram.submatrix 𝔰.besselFrame 𝔰.besselFrame = single 𝔰.top 𝔰.top (-N) := by
   ext a b
   cases a using lastCases <;> cases b using lastCases <;>
-    simp [Shape.besselFrame, Shape.Form.splitGram, Shape.middleGram, (castSucc_ne_last _).symm]
+    simp [Shape.besselFrame, Shape.Form.splitGram, Shape.middleGram,
+      (castSucc_ne_last _).symm]
 
 /-- Let `N` be self-adjoint in the commutative star ring `R`, let h be the form of ϱ hyperbolic
 planes and the middle block diag(1, …, 1, −N), and let `γ` be an isometry of h. The Gram matrix of
@@ -999,7 +1001,8 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
   lintegral_sq_sub_le : ∫⁻ y : 𝔰.G₁, ‖W .cut y - W .full y‖ₑ ^ 2 ∂besselQuotMeasure ≤
     .ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 * card I
   /-- The cut changes W only where the length exceeds half the radius of `InCut`. -/
-  lt_besselLength_of_ne (y : 𝔰.G₁) : W .cut y ≠ W .full y → b ^ (6 * 𝔰.n + 2) / 2 < besselLength y
+  lt_besselLength_of_ne (y : 𝔰.G₁) :
+    W .cut y ≠ W .full y → b ^ (6 * 𝔰.n + 2) / 2 < besselLength y
   /-- W and W♭ decay in the length, below a common integrable majorant. -/
   exists_majorant : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a
 

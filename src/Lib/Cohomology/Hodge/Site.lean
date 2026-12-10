@@ -233,7 +233,8 @@ lemma HodgeTest.repr_withIndex_map (x :
   -- Expand `x` in the basis; the map is `f`-semilinear and fixes the basis forms
   -- (`exteriorMap_formBasis`).
   have h_form (t : Finset ι) : exteriorMap ((withIndex ι).map f).2 (formBasis t) = formBasis t := by
-    simpa using exteriorMap_formBasis ((withIndex ι).map f) (.refl _) (withIndex_map_snd_single f) t
+    simpa using
+      exteriorMap_formBasis ((withIndex ι).map f) (.refl _) (withIndex_map_snd_single f) t
   conv_lhs => rw [← formBasis.sum_repr x, _root_.map_sum]
   simp only [exteriorMap_smul, h_form]
   exact congrFun (formBasis.repr_sum_self _) s
@@ -365,9 +366,7 @@ lemma HodgeH.baseChange_map (α : N' ⟶ N) (x : HodgeH N q) :
     baseChange (k := k) (map α x) = map (whiskerLeft (restrictAlg E k) α) x.baseChange :=
   -- Both paths restrict `α` along `sqZeroExt` and the restriction of scalars; the square of
   -- whiskerings that `map_pull_eq_pull_map` needs commutes, its other sides being identities.
-  (map_pull_eq_pull_map (by
-    simp_all only [whiskerLeft_twice, whiskerRight_id']
-    rfl) q x).symm
+  (map_pull_eq_pull_map (by aesop) q x).symm
 
 variable {k : Type} [Field k] {d : ℕ} {X : CommAlg k ⥤ Type 1} (a : EtaleChart (k := k) d X)
 

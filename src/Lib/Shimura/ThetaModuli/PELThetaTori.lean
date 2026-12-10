@@ -747,7 +747,8 @@ lemma exists_generator_thetaSpace :
 
 /-- A chosen generator of the line of theta functions for the lattice over the Lagrangian
 subgroup. -/
-def lagrangianTheta : V → ℂ := x.exists_generator_thetaSpace.choose
+def lagrangianTheta : V → ℂ :=
+  x.exists_generator_thetaSpace.choose
 
 lemma lagrangianTheta_mem_thetaSpace_lagrangian :
     x.lagrangianTheta ∈ x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian)

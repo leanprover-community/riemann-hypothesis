@@ -732,7 +732,9 @@ lemma baseChangeOf.ext {A R : CommRingCat} {s : X ⟶ reprBy R} {φ : R ⟶ A} {
     {x y : baseChangeOf s φ B} (h_pt : x.val.fst = y.val.fst)
     (h_hom : ∀ a : A, x.val.snd.down.hom a = y.val.snd.down.hom a) :
     x = y := by
-  exact Subtype.ext (Prod.ext h_pt (ULift.down_injective (CommRingCat.hom_ext (RingHom.ext h_hom))))
+  exact Subtype.ext
+    (Prod.ext h_pt (ULift.down_injective (CommRingCat.hom_ext (RingHom.ext h_hom))))
+
 
 /-- For s: X → Y, the base change functor from functors over Y to functors over X, sending E → Y
 to X ×_Y E → X. -/

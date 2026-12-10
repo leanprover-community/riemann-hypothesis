@@ -443,9 +443,7 @@ def pointsToBase {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) :
   naturality := by
     -- the goal is the naturality of `Spec.preimage` under precomposition, after unfolding `h_R`
     delta reprBy reprFunctor
-    intro _ _ f
-    ext : 6
-    simp [Spec.preimage_comp, preimage_map]
+    aesop
 
 /-- For s: X → h_R and a point x ∈ X(B), the ring homomorphism R → B that is the image of x
 under s. -/
@@ -563,7 +561,8 @@ lemma IsTest.pi {ι : Type*} {R : ι → Type*} [∀ i : ι, CommRing (R i)]
       simp [P.eval₂_eq_sum_range, Polynomial.eval]
     exact ⟨x, funext fun i ↦ (h_eval i).trans (hx i)⟩
   · -- choose a comparing idempotent in every factor
-    have h_idem (i : ι) : ∃ e : R i, IsIdempotentElem e ∧ a i ∣ e * b i ∧ b i ∣ (1 - e) * a i :=
+    have h_idem (i : ι) :
+        ∃ e : R i, IsIdempotentElem e ∧ a i ∣ e * b i ∧ b i ∣ (1 - e) * a i :=
       (h_test i).isComparableRing (a i) (b i)
     choose e he_idem h_dvd_ab h_dvd_ba using h_idem
     exact ⟨e, funext he_idem, pi_dvd_iff.mpr h_dvd_ab, pi_dvd_iff.mpr h_dvd_ba⟩
@@ -669,7 +668,8 @@ variable {D : Type _}
 /-! ### Induction on classes and exact functors -/
 
 /-- The functor is exact: it is additive and preserves finite limits and finite colimits. -/
-class abbrev IsExactFunctor := Additive Ξ, PreservesFiniteLimits Ξ, PreservesFiniteColimits Ξ
+class abbrev IsExactFunctor :=
+  Additive Ξ, PreservesFiniteLimits Ξ, PreservesFiniteColimits Ξ
 
 /-- A ring `R` acting on `F` acts on `Ext^n(N,F)` by push-forward along the endomorphism of `F`
 by which `r` acts. -/
@@ -693,7 +693,8 @@ lemma mapExactFunctor_mapExactFunctor :
 /-- For a natural transformation η: Φ → Ψ of exact functors and x in Ext^n(N,F), pushing Φ(x)
 forward along η_F equals pulling Ψ(x) back along η_N, in Ext^n(ΦN,ΨF). -/
 lemma mapExactFunctor_naturality :
-    push (Φ.obj N) (η F) n (x.mapExactFunctor Φ) = H.map (Ψ.obj F) (η N) n (x.mapExactFunctor Ψ) :=
+    push (Φ.obj N) (η F) n (x.mapExactFunctor Φ) =
+      H.map (Ψ.obj F) (η N) n (x.mapExactFunctor Ψ) :=
   x.mapExactFunctor_comp_mk₀_natTransApp η
 
 namespace H

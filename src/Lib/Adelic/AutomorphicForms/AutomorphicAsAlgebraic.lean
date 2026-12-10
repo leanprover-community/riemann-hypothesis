@@ -74,9 +74,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 holds. -/
 lemma isStd_signedSpace [HasEnoughRootsOfUnity E 5040] (hs : s = 1) : (signedSpace E s).IsStd where
   signs_eq_one := hs
-  point_eq_one := by
-    subst hs
-    rfl
+  point_eq_one := by aesop
 
 /-- The matrix `conjWeylMatrix κ e x` depends continuously on the family of unitary matrices `x`. -/
 lemma continuous_conjWeylMatrix {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
@@ -253,7 +251,8 @@ lemma toAlgForm_formRep [V.IsStd] (h : IsHCParam (n := n) κ e l) (a : Gf E n)
   refine (V.toAlgForm h).eq_symm_apply.mp (Subtype.ext (funext fun g ↦ ?_))
   calc y.val (g * (1, a)) = ofAlgForm l s (V.toAlgForm h y) (g * (1, a)) :=
       (congrFun (ofAlgForm_toAlgForm h y) _).symm
-    _ = ofAlgForm l s (algFormRep κ e a (V.toAlgForm h y)) g := (algFormCoeff_algFormRep _ a g).symm
+    _ = ofAlgForm l s (algFormRep κ e a (V.toAlgForm h y)) g :=
+      (algFormCoeff_algFormRep _ a g).symm
 
 variable (V) in
 /-- For V standard and l twice the Harish-Chandra parameter of (κ, e), the isomorphism

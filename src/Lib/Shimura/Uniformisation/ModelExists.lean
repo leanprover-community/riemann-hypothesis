@@ -97,7 +97,8 @@ lemma exists_fourierChar_riemannForm_eq_ψf_xiForm {V : Type} [FinComplexSpace V
   obtain ⟨Ty, hTy⟩ := e.exists_isTranslationLift hy'
   obtain ⟨Tz, hTz⟩ := e.exists_isTranslationLift hz'
   -- the scalar by which `Ty` and `Tz` commute is the Weil pairing of the two classes
-  obtain ⟨c, rfl, h_comm⟩ := h_pair (N * N) (m *ᵥ frameCoords 1 y') (m *ᵥ frameCoords 1 z') hy' hz'
+  obtain ⟨c, rfl, h_comm⟩ :=
+    h_pair (N * N) (m *ᵥ frameCoords 1 y') (m *ᵥ frameCoords 1 z') hy' hz'
   specialize h_comm Ty Tz hTy hTz
   rw [h_ev] at hTy hTz
   -- the same scalar is the Riemann phase, by `lift_commutator_iff_weil_pairing`
@@ -334,7 +335,8 @@ lemma exists_matrix_torsionPoint_eq_expMap {V : Type} [FinComplexSpace V]
     exact x.exists_apply_eq_of_torsion e.injective _
       ⟨k, hk, by simpa [hky, -nsmul_eq_mul] using h_half (k • y)⟩
   choose f hf using h_tors_pt
-  have hf_add (y y' : D.Index → E) : f (y + y') = f y + f y' := by simp [← e.injective.eq_iff, hf]
+  have hf_add (y y' : D.Index → E) : f (y + y') = f y + f y' := by
+    simp [← e.injective.eq_iff, hf]
   have hf_smul (c : 𝓞 E) (y : D.Index → E) : f (c • y) = c • f y := by
     simp [← e.injective.eq_iff, hf, h_smul]
   obtain ⟨m, hm⟩ : ∃ m : Matrix D.Index D.Index (𝔸f E), ∀ y : D.Index → E,
@@ -354,7 +356,8 @@ lemma expMap_apply_toRealVectors_eq_torsionPoint_of_two_smul_mem_ker
     (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
       u.expMap (G (cmEmbedding c) z) = c • u.expMap z)
     (l : D.Index → Fin (abelianDim E D.Index) → ℂ)
-    (hl : ∀ j : D.Index, u.expMap (l j) = e.torsionPoint (frameTorsionClass 1 (Pi.single j 2⁻¹)))
+    (hl : ∀ j : D.Index,
+      u.expMap (l j) = e.torsionPoint (frameTorsionClass 1 (Pi.single j 2⁻¹)))
     (y : D.Index → E) (hy : 2 • y ∈ (frameTorsionClass 1).ker) :
     u.expMap ((∑ j : D.Index, (coeLM ℝ).flip (2 • l j) ∘ₗ G ∘ₗ .proj j :
         RealVectors E D.Index →ₗ[ℝ] Fin (abelianDim E D.Index) → ℂ) (toRealVectors y)) =

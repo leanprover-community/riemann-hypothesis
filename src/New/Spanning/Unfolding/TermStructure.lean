@@ -470,7 +470,8 @@ lemma frameImage_mulVec_mem_commonIsotropic {x x' : Fin (𝔰.ϱ + 1) → E}
     frameImage 1 *ᵥ x ∈ commonIsotropic γ := by
   have h_norm : star (x 𝔰.top) * x 𝔰.top = star (x' 𝔰.top) * x' 𝔰.top :=
     star_mul_last_eq_of_frameImage_eq hxx'
-  obtain ⟨hx, hx'⟩ : x 𝔰.top = 0 ∧ x' 𝔰.top = 0 := by obtain h | h := h_top <;> simp_all
+  obtain ⟨hx, hx'⟩ : x 𝔰.top = 0 ∧ x' 𝔰.top = 0 := by
+    obtain h | h := h_top <;> simp_all
   exact mem_commonIsotropic_iff.2
     ⟨mem_isotropicSpan.2 ⟨x, hx, rfl⟩, mem_isotropicSpan.2 ⟨x', hx', hxx'.symm⟩⟩
 
@@ -618,7 +619,8 @@ theorem commonIsotropic_besselU_mul :
       (commonIsotropic γ).map (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E).mulVecLin := by
   let mat (g : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := g
   ext y
-  have h_inv : mat (u * γ * u')⁻¹ *ᵥ y = mat u'⁻¹ *ᵥ mat γ⁻¹ *ᵥ mat u⁻¹ *ᵥ y := by simp [mat]
+  have h_inv : mat (u * γ * u')⁻¹ *ᵥ y = mat u'⁻¹ *ᵥ mat γ⁻¹ *ᵥ mat u⁻¹ *ᵥ y := by
+    simp [mat]
   have h_mem : y ∈ commonIsotropic (u * γ * u') ↔ mat u⁻¹ *ᵥ y ∈ commonIsotropic γ := by
     rw [mem_commonIsotropic_iff, mem_commonIsotropic_iff, mem_isotropicSpan_coe,
       mem_isotropicSpan_coe, h_inv, mulVec_mem_isotropicSpan_one_iff (inv_mem hu),
@@ -641,7 +643,8 @@ lemma unipotentChar_ratToFin_mul :
       simpleRootSum (S.ratToFin u) + simpleRootSum (S.ratToFin u') :=
     simpleRootSum_mul (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu))
       (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu'))
-  rw [map_mul, unipotentChar, h_sum, mul_add, AddChar.map_add_eq_mul, unipotentChar, unipotentChar]
+  rw [map_mul, unipotentChar, h_sum, mul_add, AddChar.map_add_eq_mul, unipotentChar,
+    unipotentChar]
 
 /-- The function `ψ_U = S.unipotentChar` is invariant under conjugation in the rational points of
 the unipotent group `U₀`. -/

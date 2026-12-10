@@ -106,7 +106,8 @@ lemma half_le_piPrimeValuation (d p : ℕ) : 1 / 2 ≤ piPrimeValuation d p := b
   grind [piPrimeValuation]
 
 /-- The Legendre symbol `chiK d d` of the prime `d` with itself is `0`. -/
-lemma chiK_self (d : ℕ) [Fact d.Prime] : chiK d d = 0 := by simpa using chiK_cases d d
+lemma chiK_self (d : ℕ) [Fact d.Prime] : chiK d d = 0 := by
+  simpa using chiK_cases d d
 
 /-- If the Legendre symbol `chiK d p` is nonzero, then `p ≠ d`. -/
 lemma ne_of_chiK_ne_zero {d p : ℕ} [Fact d.Prime] (hp : chiK d p ≠ 0) : p ≠ d :=
@@ -283,7 +284,8 @@ lemma piPrime_mem_quadInt (d : ℕ) {p : ℕ} [PrimeSevenModEight d] : piPrime d
   exacts [I_mul_sqrt_mem_quadInt d, natCast_mem _ p]
 
 /-- For a prime `p`, the number `π_p = piPrime d p` is nonzero. -/
-lemma piPrime_ne_zero (d : ℕ) {p : ℕ} [Fact p.Prime] : piPrime d p ≠ 0 := by
+lemma piPrime_ne_zero (d : ℕ) {p : ℕ} [Fact p.Prime] :
+    piPrime d p ≠ 0 := by
   have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   unfold piPrime
   split_ifs <;> simp_all

@@ -81,7 +81,8 @@ structure IsStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) (T : Finset (Gf D.E (D.
     x ∈ levelAway D.E (D.Y j) ϑ.normQ
   /-- On `T` the multiplicity divides a power of `ϑ.normQ`. -/
   multiplicity_dvd_pow : ∀ x : Gf D.E (D.Y j), ↑x ∈ T →
-    ∃ n : ℕ, coverMultiplicity (D.gradingY j hj).besselFin (stdLevel D.E (D.Y j)) T x ∣ ϑ.normQ ^ n
+    ∃ n : ℕ,
+      coverMultiplicity (D.gradingY j hj).besselFin (stdLevel D.E (D.Y j)) T x ∣ ϑ.normQ ^ n
   /-- The multiplicity is nonzero at the points whose `R_j`-orbit meets the lattice bounds. -/
   ne_zero_of_hasBoundedOrbit : ∀ x : Gf D.E (D.Y j),
     (D.gradingY j hj).HasBoundedOrbit (twistIdele ϑ).val j x →

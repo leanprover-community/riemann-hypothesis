@@ -293,7 +293,8 @@ private lemma torsionLift_permutes_mod_latticeOver
     (h_dual :
       (D.paddedNorm • x.automorphyForm).dualLattice (L := x.latticeOver D.rTorsion) =
         x.latticeOver D.dualTorsion)
-    (u : (D.paddedNorm • x.automorphyForm).dualLattice (L := x.latticeOver D.rTorsion)) :
+    (u :
+      (D.paddedNorm • x.automorphyForm).dualLattice (L := x.latticeOver D.rTorsion)) :
     ∃ e : D.dualTorsion ≃ D.dualTorsion, ∀ s : D.dualTorsion,
       ↑(u +
         (⟨x.torsionLift s, h_dual.ge (x.torsionLift_mem_latticeOver s)⟩ :
@@ -716,7 +717,8 @@ private lemma finrank_imageMod_eq_finrank_thetaSpace (c : D.dualTorsion) (j : �
     rfl
   have h_zero (f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)) :
       red f = 0 ↔ (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (aeval x.thetaCoord f.val) <
-        (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (x.thetaCoord c ^ D.paddedNorm ^ j) := by
+        (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v
+          (x.thetaCoord c ^ D.paddedNorm ^ j) := by
     rw [thetaNorm_pow]
     exact Ideal.Quotient.eq_zero_iff_mem.trans (h_ideal f)
   have h_ball : ((aeval x.thetaCoord).toLinearMap.domRestrict
@@ -830,7 +832,8 @@ lemma isCutOutAt_reduction {q : V → D.dualTorsion → v.valuationSubring}
     ⨅ pt ∈ {pt ∈ Set.range (fun z : V ↦ φ ∘ q z) | pt c ≠ 0},
       RingHom.ker (MvPolynomial.eval fun s : D.dualTorsion ↦ pt s / pt c)
   have h_ideal (j : ℕ) (f : homogeneousSubmodule D.dualTorsion v.valuationSubring
-    (D.paddedNorm ^ j)) : f.val.map φ ∈ J ↔ x.IsSmallForm c j f := by
+    (D.paddedNorm ^ j)) :
+      f.val.map φ ∈ J ↔ x.IsSmallForm c j f := by
     simp +contextual [J, x.isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero hφ h_good hq_coords,
       f.property.eval₂_const_mul, div_eq_inv_mul]
   refine ⟨by simp +contextual, fun j ↦ ?_, fun j hj ↦ ?_⟩

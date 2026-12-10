@@ -168,7 +168,8 @@ lemma termSize_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling
     S.termSize c c' γ ^ 2 ≤
       S.tailScale ^ 4 * D / (S.pairCountScale * S.levelGauge (S.cellRank γ) c c' γ ^ 𝔰.k) := by
   have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
-  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) := cellRankSecondMoment_nonneg _
+  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) :=
+    cellRankSecondMoment_nonneg _
   rw [termSize, orbitBound, ← levelGauge, mul_pow, Real.sq_sqrt (by positivity)]
   grw [hD]
   exact le_of_eq (by ring)
@@ -636,7 +637,8 @@ lemma enorm_amplitudeSum_mul_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {
       ∑' q : S.nearRepresentativesOver T c s c' × S.nearRepresentativesOver T' c s c',
         .ofReal (S.unipotentCovolume ^ 2) *
         .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2) := by
-  grw [enorm_amplitudeSum_le_tsum_termSize hT h_sub, enorm_amplitudeSum_le_tsum_termSize hT' h_sub']
+  grw [enorm_amplitudeSum_le_tsum_termSize hT h_sub,
+    enorm_amplitudeSum_le_tsum_termSize hT' h_sub']
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, ← tsum_prod]
   refine tsum_le_tsum fun ⟨p, p'⟩ ↦ le_of_eq ?_
   have h_size : 0 ≤ S.termSize c c' p := by
@@ -709,7 +711,8 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
   let apart : Set (S.G E × S.G E) :=
     {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
       ¬S.InSameLinkClass q.1 q.2}
-  have h_nearReps_subset {κ : Piece E 𝔰} : nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
+  have h_nearReps_subset {κ : Piece E 𝔰} :
+      nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
     fun q ⟨⟨⟨hγ, _⟩, h_over⟩, h_rest⟩ ↦ ⟨⟨hγ, h_over⟩, h_rest⟩
   have h_piece {κ : Piece E 𝔰} {q : S.G E} (hq : q ∈ nearRepsOfPiece κ) : S.piece q = κ :=
     (mem_of_mem_nearRepresentativesOver hq).right

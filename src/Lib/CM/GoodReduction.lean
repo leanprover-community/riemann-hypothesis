@@ -96,7 +96,8 @@ def QuadField.scaledIdeal (d : ℕ) :
         (coeSubmoduleHom (𝓞 (QuadField d))⁰ (QuadField d))).toMonoidHom
       (Units.coeHom _))
 
-variable {C : CMLattice d} {x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ}
+variable {C : CMLattice d}
+  {x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ}
 
 /-- Membership in `u 𝔞`, for `x = (u, 𝔞)`: `z = u y` for some `y` in `𝔞`. -/
 lemma QuadField.mem_scaledIdeal {z : ℂ} :
@@ -443,10 +444,12 @@ lemma scaledDisc_two_isogeny (hb : b = quadGen d ∨ b = conj (quadGen d)) {c : 
     D.scaledDisc (b * D.t) * D.scaledDisc D.t = -C.scaledDisc (b * C.t) := by
   have hb' : 1 - b = quadGen d ∨ 1 - b = conj (quadGen d) := one_sub_eq_quadGen_or_conj hb
   have h₂ : C.IsOrderTwo ((1 - b) * C.t) := C.isOrderTwo_mul_t hb'
-  have h_notMem : c * ((1 - b) * C.t) ∉ D.Λ := by simp [hD, ← add_mul, C.t_notMem, h₂.notMem]
+  have h_notMem : c * ((1 - b) * C.t) ∉ D.Λ := by
+    simp [hD, ← add_mul, C.t_notMem, h₂.notMem]
   -- The point `(1 - b) t` of `C` goes to the point `(1 - b) t` of `D`.
   have h_point : c * ((1 - b) * C.t) - (1 - b) * D.t ∈ D.Λ := by
-    have h_two : c * C.t + c * C.t ∈ D.Λ := by simpa only [← mul_add, hD] using Or.inr C.two_t_mem
+    have h_two : c * C.t + c * C.t ∈ D.Λ := by
+      simpa only [← mul_add, hD] using Or.inr C.two_t_mem
     have h_cases : (1 - b) * (c * C.t) ∈ D.Λ ∨ (1 - b) * (c * C.t - D.t) ∈ D.Λ :=
       D.mul_mem_or_mul_sub_t_mem hb' (c * C.t) h_two
     simpa only [mul_sub (1 - b), mul_left_comm (1 - b) c, h_notMem, false_or] using h_cases
@@ -483,7 +486,8 @@ lemma exists_forall_isInClass : ∃ D : ClassGroup (𝓞 (QuadField d)) → CMLa
   choose D hD using exists_isInClass (d := d)
   -- Replace the datum in the class of `C` by `C`.
   refine ⟨Function.update D (ClassGroup.mk (QuadField d) 𝔞) C, ?_, _, Function.update_self ..⟩
-  exact (Function.forall_update_iff D fun 𝒞 D' ↦ D'.IsInClass 𝒞).2 ⟨⟨c, 𝔞, rfl, hC⟩, fun 𝒞 _ ↦ hD 𝒞⟩
+  exact (Function.forall_update_iff D fun 𝒞 D' ↦ D'.IsInClass 𝒞).2
+    ⟨⟨c, 𝔞, rfl, hC⟩, fun 𝒞 _ ↦ hD 𝒞⟩
 
 variable {C} in
 /-- If the ideal class of the CM lattice `D` (in the sense of `IsInClass`) is that of `C` times the
@@ -565,7 +569,8 @@ lemma norm_scaledDisc_le_one {p : ℕ} [Fact p.Prime]
   have hω : quadGen d = quadGen d ∨ quadGen d = conj (quadGen d) := .inl rfl
   -- `s(t) = -48 - s(ω t) - s((1 - ω) t)`
   rw [eq_sub_of_add_eq' ((D 𝒞).scaledDisc_sum_prod hω).1, ← sub_sub, map_sub, map_sub]
-  exact norm_sub_le_one (norm_sub_le_one h48 (h_int _ hω)) (h_int _ (one_sub_eq_quadGen_or_conj hω))
+  exact norm_sub_le_one (norm_sub_le_one h48 (h_int _ hω))
+    (h_int _ (one_sub_eq_quadGen_or_conj hω))
 
 /-- For a family `D` of CM lattices, the lattice `D 𝒞` being a multiple of an ideal in the class `𝒞`
 (`IsInClass`), the numbers `s = scaledDisc` at their distinguished points `t` of order two

@@ -78,7 +78,8 @@ lemma posPart_div_sub_weight_eq_zero {y t : ℝ} (hy : y ≤ D.a) (ht : D.x₁ �
 
 /-- The size of the weight: `b / x₁ ≤ κ ≤ b` (upper bound for `u` true, lower for `u` false). -/
 instance {u : Bool} : D.HasLogBound u (D.weight σ) (D.logB + if u then 0 else -D.logX₁) :=
-  .of_mem_Icc (D.a / D.x₁) (D.a / D.x) (D.weight_mem_Icc σ) (by cases u <;> scale_arith D)
+  .of_mem_Icc (D.a / D.x₁) (D.a / D.x) (D.weight_mem_Icc σ)
+    (by cases u <;> scale_arith D)
 
 /-- The weight `κ = D.weight σ` of an infinite place is at most the scale `b`. -/
 lemma weight_le_b : (D.weight σ : ℝ) ≤ D.b :=
@@ -214,7 +215,8 @@ instance {u : Bool} : D.HasLogBound u (P.bigOmega D.towerExp) (if u then 0 else 
 for the level. Here `κ̄` is the geometric mean of the weights at the `f = D.f` infinite places of
 `E`, the principal level `M = D.M` is the product of the two primes `D.levelPrime 0` and
 `D.levelPrime 1`, and `rd_E = D.rootDisc` is the root discriminant of `E`. -/
-def logLevelTarget : ℝ := P.logLevelMin D.towerExp D.m D.weight D.M D.logB
+def logLevelTarget : ℝ :=
+  P.logLevelMin D.towerExp D.m D.weight D.M D.logB
 
 /-- The prime level `N` of the data is chosen with `log N₋ ≤ log N ≤ log N₋ + √(log b)`, where
 `log N₋ = D.logLevelTarget` is the logarithm of `κ̄ ^ m (M rd_E / 2π) ^ (m - 1) b ^ (-15 / 2)`. This

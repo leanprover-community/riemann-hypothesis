@@ -152,7 +152,8 @@ lemma exists_compact_gram_entry {M : Set (GL n (𝔸 E))} {K : Set (Matrix n n (
         y.valᴴ * J.map toAdele * y.val ∈ K → Y ∈ profileBases M x y → ∀ i j : n,
           (twoAtInfinity E ^ (-(x i + x j))).val * toAdele ((Y.valᴴ * J * Y.val) i j) ∈ B := by
   -- Take for `B` the set of all entries of the matrices `Aᴴ * C * A` with `A ∈ M` and `C ∈ K`.
-  let entry (i j : n) : GL n (𝔸 E) × Matrix n n (𝔸 E) → 𝔸 E := fun (A, C) ↦ (A.valᴴ * C * A.val) i j
+  let entry (i j : n) : GL n (𝔸 E) × Matrix n n (𝔸 E) → 𝔸 E :=
+    fun (A, C) ↦ (A.valᴴ * C * A.val) i j
   refine ⟨⋃ (i : n) (j : n), entry i j '' M ×ˢ K,
     isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦ (hM.prod hK).image_of_continuous _,
     fun {J y x Y} hy hY i j ↦ ?_⟩
@@ -625,7 +626,8 @@ lemma Space.encard_profileBases_mul_le_lintegral {N : Set (GL n (𝔸 E))} {x : 
     (h_basis : ∀ g : G E s, ∀ Z ∈ profileBases N x (V.move g).x,
       r (Z.valᴴ * V.J * Z.val) ∈ profileBases N x (V.move (A (Z.valᴴ * V.J * Z.val))).x)
     (h_gram_basis : ∀ g : G E s, ∀ Z ∈ profileBases N x (V.move g).x,
-      (r (Z.valᴴ * V.J * Z.val)).valᴴ * V.J * (r (Z.valᴴ * V.J * Z.val)).val = Z.valᴴ * V.J * Z.val)
+      (r (Z.valᴴ * V.J * Z.val)).valᴴ * V.J * (r (Z.valᴴ * V.J * Z.val)).val =
+        Z.valᴴ * V.J * Z.val)
     (w : ℝ≥0∞) (g : G E s) :
     (profileBases N x (V.move g).x).encard * w ≤
       ∫⁻ γ : V.Γ, ∑' T : 𝒯,
@@ -649,7 +651,8 @@ lemma Space.encard_profileBases_mul_le_lintegral {N : Set (GL n (𝔸 E))} {x : 
     _ = ∑' Z : Bases, F (T Z) (γ Z • g) := by simp [h_val, Bases]
     _ ≤ ∑' q : 𝒯 × V.Γ, F q.1 (q.2 • g) :=
       tsum_comp_le_tsum_of_injective h_inj fun q ↦ F q.1 (q.2 • g)
-    _ = ∫⁻ γ : V.Γ, ∑' T, F T (γ • g) ∂.count := by rw [lintegral_count, tsum_comm, tsum_prod']
+    _ = ∫⁻ γ : V.Γ, ∑' T, F T (γ • g) ∂.count := by
+      rw [lintegral_count, tsum_comm, tsum_prod']
 
 open Pointwise in
 /-- Unfolding over the rational points `V.Γ` of the adelic unitary group `G E s`, for a hermitian

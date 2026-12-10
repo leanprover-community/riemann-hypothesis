@@ -253,7 +253,8 @@ lemma New.Period.exists_uniform_trace_sum_eq_jump {p : ℕ} [ThePrime p] (Γ : T
   obtain ⟨e, he_unit, h_unif⟩ := Lift.uniform_period_bound Γ n
   have he_ne_zero : algebraMap Amax BdR e ≠ 0 :=
     (algebraMap_apply _ Bmax BdR e).trans_ne (he_unit.map _).ne_zero
-  obtain ⟨R, κ, hκ, hR, h_bound⟩ := New.Period.exists_coeffRing_norm_bound_of_overGp Γ he_ne_zero
+  obtain ⟨R, κ, hκ, hR, h_bound⟩ :=
+    New.Period.exists_coeffRing_norm_bound_of_overGp Γ he_ne_zero
   -- `O` is the map `Amax ⊗ R → BdRPlus`.
   set O : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus := amaxTensorMap R
   refine ⟨(thetaBdR κ)⁻¹, fun {T ι} _ _ _ ε ρ x h_crys ↦ ?_⟩

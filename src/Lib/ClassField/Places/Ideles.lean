@@ -196,10 +196,7 @@ lemma isCompact_idelesUnitOff_empty : IsCompact (idelesUnitOff (K := K) ∅ : Se
 /-- The principal idele of `x` is a unit outside `S` exactly when `x` is an `S`-unit. -/
 lemma principalIdele_mem_idelesUnitOff {x : Kˣ} :
     principalIdele x ∈ idelesUnitOff S ↔ x ∈ S.unit K := by
-  simp_all only [mem_idelesUnitOff, coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.adicCompletion.valued_ofCompletion_apply,
-    Valued.valuedCompletion_apply, WithVal.valued_toVal]
-  rfl
+  aesop
 
 /-! ### Approximating an idele by finitely many components -/
 

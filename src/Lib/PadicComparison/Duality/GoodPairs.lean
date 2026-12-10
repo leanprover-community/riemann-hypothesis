@@ -305,7 +305,8 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
     (pullbackAlong (t.toTestOver.whiskerLeft p)).comp
       -- `S` is named: the product is composed with the pull-back along `π` before it is applied,
       -- and only that pull-back determines `S`.
-      ((t.theory.mulClass (S := t.toTestOver ⋙ N) (TotalH.map (restrictAlong t.toTestOver) ξ)).comp
+      ((t.theory.mulClass (S := t.toTestOver ⋙ N)
+          (TotalH.map (restrictAlong t.toTestOver) ξ)).comp
         (pullbackAlong (t.toTestOver.whiskerLeft π)))
   naturality := by
     intro C _ t φ Θ l b x
@@ -322,7 +323,8 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
     refine (mapThenComp_pullbackAlong ..).trans ?_
     refine congrArg (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft p)) ?_
     refine (t.theory.mulClass_naturality φ Θ.toTorsionCoeff b ξt y).trans ?_
-    have hξ : (TotalH.map (restrictAlong φ)) ξt = ξφ := map_restrictAlong_restrictAlong _ _ ξ
+    have hξ : (TotalH.map (restrictAlong φ)) ξt = ξφ :=
+      map_restrictAlong_restrictAlong _ _ ξ
     rw [hξ]
     exact congrArg (Θ.mulClass ξφ) (mapThenComp_pullbackAlong ..)
 
@@ -482,7 +484,8 @@ lemma exists_notMem_of_rootPairs {P : StandardEtalePair R} {c : TestOver A} {t :
   · -- Where `a` is a unit, so are its four factors, and `(w, ψ)` lies in `rootPairs P`.
     simp only [map_mul, IsUnit.mul_iff] at ha
     obtain ⟨⟨⟨hw, hψ⟩, hε_unit⟩, hr_unit⟩ := ha
-    have h_assoc : Associated (f.hom.hom (ψ P.f)) (f.hom.hom (ψ X) - f.hom.hom (w (root P.f))) := by
+    have h_assoc :
+        Associated (f.hom.hom (ψ P.f)) (f.hom.hom (ψ X) - f.hom.hom (w (root P.f))) := by
       simp [h_f_taylor, hX, hr_unit, associated_unit_mul_left]
     exact hS d f hw hψ hε_unit ⟨h_assoc, fun r₀ ↦ congrArg f.hom.hom (hC r₀)⟩
 

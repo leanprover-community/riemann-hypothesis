@@ -137,7 +137,8 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
   exact ⟨e, he, he_symm⟩
 
 /-- Under `proGaloisEquiv`, evaluating an automorphism is the original group action. -/
-lemma proGaloisEquiv_apply (g : Γ) (x : Ω) : proGaloisEquiv (K := K) Γ g x = g • x := rfl
+lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
+    proGaloisEquiv (K := K) Γ g x = g • x := rfl
 
 -- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
 -- topological group.

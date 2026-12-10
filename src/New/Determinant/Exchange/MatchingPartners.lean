@@ -65,7 +65,8 @@ open Matrix MulChar Function
 function at `x` is `χ⁻¹(det x₂) f(x₂⁻¹ x₁)`; it is zero unless `x₂` is invertible. -/
 def New.Rows.blockRowDatum {n a b R : Type} [Fintype a] [DecidableEq a] [CommRing R]
     (e : b ⊕ a ≃ n) (χ : MulChar R ℂ) (f : Matrix a b R → ℂ) (x : Matrix a n R) : ℂ :=
-  χ⁻¹ (x.submatrix id e).toCols₂.det * f ((x.submatrix id e).toCols₂⁻¹ * (x.submatrix id e).toCols₁)
+  χ⁻¹ (x.submatrix id e).toCols₂.det *
+    f ((x.submatrix id e).toCols₂⁻¹ * (x.submatrix id e).toCols₁)
 
 /-- Cut the `n × b` matrix `y = (y₁; y₂)` by rows along `e`, with `y₁` square. The value of this
 function at `y` is `χ⁻¹(det y₁) f(-(y₂ y₁⁻¹))`; it is zero unless `y₁` is invertible. -/
@@ -333,7 +334,8 @@ lemma sameSectionPairs.translate_mem (χ : MulChar F ℂ) (e : b ⊕ a ≃ n)
     exact schwartzBruhat.comp hΨ (fun y ↦ g.val * y) (fun y ↦ by simp) fun y ⟨L, hL⟩ ↦
       ⟨L * g⁻¹.val, by simpa [Matrix.mul_assoc] using hL⟩
   · -- The matching identity at `k` is `χ (det g)` times that of `(Φ, Ψ)` at `g⁻¹ k`.
-    have h_det : χ g.val.det * χ (g⁻¹ * k).val.det = χ k.val.det := by simp [← map_mul, ← det_mul]
+    have h_det : χ g.val.det * χ (g⁻¹ * k).val.det = χ k.val.det := by
+      simp [← map_mul, ← det_mul]
     calc localSection χ (invLastRows e k)ᵀ (χ g.val.det • fun y ↦ Φ (yᵀ * g.val))
       _ = χ g.val.det * localSection χ (invLastRows e (g⁻¹ * k))ᵀ (fun y ↦ Φ yᵀ) := by
         simp [← invLastRows_mul, localSection, Pi.mul_def, Matrix.mul_assoc]

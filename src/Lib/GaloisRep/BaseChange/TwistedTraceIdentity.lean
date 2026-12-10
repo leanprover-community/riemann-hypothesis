@@ -125,7 +125,8 @@ lemma New.IsSampleTotal.mul_eq_mul_of_bijOn {P Q A B : Type*} {c d a b : ℂ} {M
     · simp [hx, not_imp_comm.mp (hF_supp x) hx]
   calc
     _ = ∑ y ∈ u.support, u y * (F' y * c) := by simp only [Finset.sum_mul, mul_assoc]
-    _ = ∑ y ∈ u.support, ∑ x ∈ w.support, w x * u y * (F' y * {g ∈ N y (m x) | x ∈ S}.ncard) := by
+    _ = ∑ y ∈ u.support, ∑ x ∈ w.support,
+          w x * u y * (F' y * {g ∈ N y (m x) | x ∈ S}.ncard) := by
       simp only [sum_from, Finset.mul_sum, mul_assoc, mul_left_comm]
     _ = ∑ x ∈ w.support, ∑ y ∈ u.support, w x * u y * (F x * (N y (m x)).ncard) := by
       simp only [term_eq]
@@ -539,7 +540,8 @@ lemma New.twistedNorm_inv_mul_mul_galoisGf {E E' n : Type*} [Field E] [CMType E]
       x⁻¹ * twistedNorm (galoisGf σ) (finrank E E') δ * x := by
   -- `galoisGf σ` applies `adeleMap σ` to the entries, so its `k`-th iterate applies
   -- `adeleMap σ ^ k`.
-  have h_iter (k : ℕ) (y : Gf E' n) : ((galoisGf σ)^[k] y).val = y.val.map (adeleMap ↑σ ^ k) := by
+  have h_iter (k : ℕ) (y : Gf E' n) :
+      ((galoisGf σ)^[k] y).val = y.val.map (adeleMap ↑σ ^ k) := by
     induction k generalizing y with
     | zero => rfl
     | succ k ih => exact ih (galoisGf σ y)
@@ -1013,7 +1015,8 @@ private lemma New.IsMatchingRoots.exists_bijOn_of_ne_zero [IsGalois E E']
   refine ⟨(y, γ), fun a ↦ (g * j a)⁻¹, fun p ↦
     ⟨fun a ⟨ha_mem, ha_conj⟩ ↦ ?_, ?_, fun a ⟨⟨ha_mem, ha_conj⟩, hp_good⟩ ↦ ?_⟩⟩
   · -- Well defined: `(g * j a)⁻¹` conjugates `ν` to `j p.2`, and `A`, `B` follow the conjugation.
-    have h_semi : SemiconjBy (g * j a)⁻¹ ν (j p.2) := by simp [SemiconjBy, ← ha_conj, hγ, mul_assoc]
+    have h_semi : SemiconjBy (g * j a)⁻¹ ν (j p.2) := by
+      simp [SemiconjBy, ← ha_conj, hγ, mul_assoc]
     obtain ⟨hp_good, hA, hB⟩ := R.good_and_conj_of_semiconjBy (g * j a)⁻¹ hν_good h_semi
     refine ⟨⟨?_, ?_⟩, hp_good⟩
     · simpa only [hm, hB, _root_.mul_inv_rev, map_mul, map_inv, H.map_apply_eq_baseChangeGf,

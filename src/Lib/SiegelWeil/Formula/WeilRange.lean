@@ -176,7 +176,8 @@ private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Fi
     exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
   -- So `R = W⁻¹ γ k` serves.
   have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
-    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
+    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
+      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
   have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
   rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
   exact ⟨_, left_inv, isotropic⟩
@@ -237,7 +238,8 @@ lemma exists_siegel_set :
   have x_le (i : p) : x i ≤ -c i := by
     refine le_neg.1 (not_lt.1 fun hi ↦ y.det_ne_zero (det_eq_zero_of_row_eq_zero i fun j ↦ ?_))
     -- It suffices that `2 ^ x i * y i j` is an entry of a product that defines `entries i`.
-    refine hc i (-x i) hi (mem_biUnion mem_F (mem_iUnion₂.2 ⟨I, j, (_, _), ⟨hκ, mem_C⟩, ?_⟩))
+    refine hc i (-x i) hi
+      (mem_biUnion mem_F (mem_iUnion₂.2 ⟨I, j, (_, _), ⟨hκ, mem_C⟩, ?_⟩))
     simp [R, move, adeleMatrix.eq_1 g, radicalElement_inv, mul_assoc, Matrix.mul_assoc, dyadicDiag,
       ↓ ← Matrix.map_mul, -coe_units_inv] at h_act ⊢
     rw [h_act]
@@ -246,7 +248,8 @@ lemma exists_siegel_set :
   -- `(dyadicDiag (-c))⁻¹`.
   choose t ht using fun i : p ↦ le.dest (x_le i)
   refine ⟨δ, t, _, ⟨(_, _), ⟨dyadicDiag_inv_mem t, hκ⟩, rfl⟩, ?_⟩
-  simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def, -coe_units_inv]
+  simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def,
+    -coe_units_inv]
 
 omit [DecidableEq p] in
 /-- Let `exps : ι → p → ℕ` give a vector of exponents for each index, let `d ≠ 0` and `C ≠ ∞`, and
@@ -272,7 +275,8 @@ lemma tsum_div_two_pow_lt_top {ι : Type*} {exps : ι → p → ℕ} {d k N : �
     _ = ∑' x : p → ℕ, ((exps ⁻¹' {x}).encard : ℝ≥0∞) * (A / ((2 ^ d) ^ ∑ i : p, x i) ^ k) := by
       rw [← tsum_fiberwise _ exps]
       exact tsum_congr fun x ↦ by rw [tsum_congr fun L ↦ by rw [L.prop], tsum_set_const]
-    _ ≤ ∑' x : p → ℕ, C * N * A * ∏ i : p, ratio ^ x i := by grw [fibre_le, tsum_congr summand_eq]
+    _ ≤ ∑' x : p → ℕ, C * N * A * ∏ i : p, ratio ^ x i := by
+      grw [fibre_le, tsum_congr summand_eq]
     _ = C * N * A * ∏ _i : p, ∑' a : ℕ, ratio ^ a := by
       rw [ENNReal.tsum_mul_left, ENNReal.prod_tsum]
     _ < ∞ := by
@@ -281,7 +285,8 @@ lemma tsum_div_two_pow_lt_top {ι : Type*} {exps : ι → p → ℕ} {d k N : �
 omit [WeilData E] in
 /-- Let `δ` be a rational point of the unitary group of `S`. No column of `δ k` vanishes, where `k`
 is the isotropic frame of the complete splitting `P`. -/
-lemma exists_mul_k_apply_ne_zero (δ : U S.J) (j : p) : ∃ i : n, (δ.val.val * P.k) i j ≠ 0 := by
+lemma exists_mul_k_apply_ne_zero (δ : U S.J) (j : p) :
+    ∃ i : n, (δ.val.val * P.k) i j ≠ 0 := by
   by_contra! h_col
   have h_pair : (δ.val.val * P.l)ᴴ * S.J * (δ.val.val * P.k) = 1 :=
     (U.gram_invariant ..).trans P.gram_lk
@@ -408,12 +413,14 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
     simp [kAdelic, ← Matrix.mul_assoc, mul_comm, ↓ ← Matrix.map_mul]
   choose t ht using fun (L : Lagrangian S) (j : p) ↦ le.dest (d_le L j)
   obtain rfl : (fun L j ↦ d j + t L j : Lagrangian S → p → ℤ) = x := funext₂ ht
-  let K : Set (G E s) := P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
+  let K : Set (G E s) :=
+    P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
   have hK : IsCompact K := (hN.image_of_continuous _).mul (hΩ.image_of_continuous _)
   -- A uniform bound on the operators attached to points of `K`.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
   -- Restate `hy` with matrices over `E`.
-  replace hy (L : Lagrangian S) : (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
+  replace hy (L : Lagrangian S) :
+      (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
     simpa [kAdelic, -map_inv, adeleMatrix_ratEmbed, coe_units_inv,
       inv_mul_eq_iff_eq_mul_of_invertible,
       (map_injective (toAdele (E := E)).injective).eq_iff, Matrix.mul_assoc,
@@ -628,7 +635,8 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   refine tendsto_zero_iff_eNorm_tendsto_zero.mpr (ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_)
   -- The scalar that is `M` at the finite places and `M / 2 ^ j` at infinity is small for a
   -- suitable integer `M` and large `j`.
-  obtain ⟨M, hM, h_small⟩ := mem_nhds_zero_finAdele_iff.mp (h_lim.eventually_le_const hε).curry_nhds
+  obtain ⟨M, hM, h_small⟩ :=
+    mem_nhds_zero_finAdele_iff.mp (h_lim.eventually_le_const hε).curry_nhds
   let z (j : ℕ) : NumberField.InfinitePlace E → ℂ := (1 / 2 : ℝ) ^ j • ↑M
   have hz : Tendsto z atTop (nhds 0) := (summable_geometric_two.smul_const _).tendsto_atTop_zero
   filter_upwards [(hz.comp tendsto_comap).eventually (h_small 1 (one_mem _))] with ⟨x, f⟩ hx
