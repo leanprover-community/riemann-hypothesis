@@ -365,8 +365,7 @@ lemma semichar_add (x y : ι → 𝔸f E) :
 lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
     (hx : x ∈ stdLattice E ι) (hy : y ∈ stdLattice E ι) :
     selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-  selfDualAddChar_eq_one_of_mem
-    (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
+  selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
 
 /-- For `y` in the lattice `New.stdLattice E ι` and any `x`,
 `finVac x * finVac y * β x y = finVac (x + y)`, where `β` is the bicharacter of
@@ -794,8 +793,7 @@ lemma glMultiplier_map_star (γ : GL ι (𝔸f E)) :
     (S' := (Ô E).matrix) (fun _ hx i j ↦ star_mem_Ô (hx i j))
   change IsSaturating (Ô E).matrix (γ.map (starRingEnd (𝔸f E)))
     (GeneralLinearGroup.map (starRingEnd (𝔸f E)) u) at h_star
-  rw [h_star.glMultiplier_eq, hu.glMultiplier_eq, ← chiFin_star]
-  rw [GeneralLinearGroup.map_det]
+  rw [h_star.glMultiplier_eq, hu.glMultiplier_eq, ← chiFin_star, GeneralLinearGroup.map_det]
   rfl
 
 /-- Let E be a CM field with Weil data and `b` an element of `GL_ι(𝔸_f)`. The multiplier `Δ_f`

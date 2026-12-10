@@ -419,8 +419,7 @@ lemma exists_isInertiaSpectrum_chosenPlace (m : Type) [Fintype m] [DecidableEq m
       · simp
       · apply IsFaithfulMulChar.injective (T := T)
         simpa only [map_pow, ← T.pow_apply' ha, map_one] using ιℓ.map_eq_one_iff.1 hx_image
-    obtain rfl : x = 1 :=
-      (pow_eq_one_iff_of_coprime (h_coprime hs_gen)).1 ⟨hxa, by simp_all⟩
+    obtain rfl : x = 1 := (pow_eq_one_iff_of_coprime (h_coprime hs_gen)).1 ⟨hxa, by simp_all⟩
     exact hc.not_isRoot_scaledTypePoly i (by
       simpa [aeval_def, _root_.map_eq_zero, ht] using h_roots 1 hx)
 
@@ -632,8 +631,7 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       h_kill _ fun η hη ↦ by simp [← map_pow, hy.pow_eq η hη]
     simpa [Algebra.smul_def, sub_eq_zero] using h_aeval
   -- `y ^ (ℓ ^ a * t)` does not have `ℓ`-power order, as `q₂` does not divide `j * ℓ ^ b * t`
-  have h_unit (a t : ℕ) (ht : t ∈ Set.Icc 1 (4 * card r + 2)) :
-      ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
+  have h_unit (a t : ℕ) (ht : t ∈ Set.Icc 1 (4 * card r + 2)) : ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
     have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grind⟩
     have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
       fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
@@ -642,8 +640,7 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
       simpa [pow_add, pow_mul, pow_right_comm, hτy] using hu
     simpa only [hτy, pow_mul, pow_zero] using h_norm
-  have h_inertia : (↑(s ^ e) : AbsGal D) ∈
-      inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
+  have h_inertia : (↑(s ^ e) : AbsGal D) ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
     ⟨w, ⟨hwM, hwℓ⟩, A, hA, (s ^ e).prop⟩
   exact
     { hR.toIsConjSelfDualOfLevel, hJ with
@@ -672,8 +669,7 @@ lemma invAvatar_eq_of_isTameExponent {w : FinPlace D.E} (hw : w ∈ ϑ.Q) (h_spl
     simp only [Pi.inv_apply, ϑ.tamePart_eq_one _ (ϑ.star_notMem w hw), inv_one]
   -- the avatar, as a one-dimensional representation, is labelled by `X - x⁻¹` at `w`
   have h_kill : aeval
-      ((GeneralLinearGroup.scalar (Fin 1)).comp
-        (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar s).val
+      ((GeneralLinearGroup.scalar (Fin 1)).comp (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar s).val
       ((((X - C (charName (faithfulChar (ResField w)) (ϑ.tamePart⁻¹ w)).val).aroots
         (AlgebraicClosure (ResField w))).map fun x ↦
           X - C (ιℓ ((faithfulChar (ResField w) ^ a) x))).prod : (PadicAlgCl ℓ)[X]) = 0 :=
@@ -742,8 +738,7 @@ private lemma hasProductLabel_of_hasTwistParahoricType [DecidableEq n] (hc : IsL
   have h_tamePart := tamePart_twistPlace_eq hc hw
   have h_idem := asAlgebraHom_labelIdem_empty_ne_zero hf i
   have h_lab := h_type.hasProductLabel 1 Function.injective_id h_idem
-    (by
-      simp [h_tamePart, hw, ϑ.tamePart_ne_one]) (by simp)
+    (by simp [h_tamePart, hw, ϑ.tamePart_ne_one]) (by simp)
   exact ⟨_, by simpa only [scaleRoots_one, map_one, Units.val_one, h_tamePart] using h_lab⟩
 
 section QuadraticOnInertia

@@ -105,8 +105,7 @@ def cmPeriod : ℂˣ :=
 variable {P} in
 /-- The lattice of the CM curve `cmCurve` is `Ω₀ 𝓞_K`, the multiple by `Ω₀` of the unit ideal of
 `K = ℚ(i√d)`. -/
-lemma latticeModule_cmCurve :
-    P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
+lemma latticeModule_cmCurve : P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
 /-- The CM curve with period lattice `cmPeriod 𝓞_K` has area `‖cmPeriod‖ ^ 2 * √d / 2`. -/

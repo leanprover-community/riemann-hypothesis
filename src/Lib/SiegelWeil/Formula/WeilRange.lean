@@ -237,8 +237,7 @@ lemma exists_siegel_set :
   have x_le (i : p) : x i ≤ -c i := by
     refine le_neg.1 (not_lt.1 fun hi ↦ y.det_ne_zero (det_eq_zero_of_row_eq_zero i fun j ↦ ?_))
     -- It suffices that `2 ^ x i * y i j` is an entry of a product that defines `entries i`.
-    refine hc i (-x i) hi
-      (mem_biUnion mem_F (mem_iUnion₂.2 ⟨I, j, (_, _), ⟨hκ, mem_C⟩, ?_⟩))
+    refine hc i (-x i) hi (mem_biUnion mem_F (mem_iUnion₂.2 ⟨I, j, (_, _), ⟨hκ, mem_C⟩, ?_⟩))
     simp [R, move, adeleMatrix.eq_1 g, radicalElement_inv, mul_assoc, Matrix.mul_assoc, dyadicDiag,
       ↓ ← Matrix.map_mul, -coe_units_inv] at h_act ⊢
     rw [h_act]
@@ -247,8 +246,7 @@ lemma exists_siegel_set :
   -- `(dyadicDiag (-c))⁻¹`.
   choose t ht using fun i : p ↦ le.dest (x_le i)
   refine ⟨δ, t, _, ⟨(_, _), ⟨dyadicDiag_inv_mem t, hκ⟩, rfl⟩, ?_⟩
-  simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def,
-    -coe_units_inv]
+  simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def, -coe_units_inv]
 
 omit [DecidableEq p] in
 /-- Let `exps : ι → p → ℕ` give a vector of exponents for each index, let `d ≠ 0` and `C ≠ ∞`, and
@@ -283,8 +281,7 @@ lemma tsum_div_two_pow_lt_top {ι : Type*} {exps : ι → p → ℕ} {d k N : �
 omit [WeilData E] in
 /-- Let `δ` be a rational point of the unitary group of `S`. No column of `δ k` vanishes, where `k`
 is the isotropic frame of the complete splitting `P`. -/
-lemma exists_mul_k_apply_ne_zero (δ : U S.J) (j : p) :
-    ∃ i : n, (δ.val.val * P.k) i j ≠ 0 := by
+lemma exists_mul_k_apply_ne_zero (δ : U S.J) (j : p) : ∃ i : n, (δ.val.val * P.k) i j ≠ 0 := by
   by_contra! h_col
   have h_pair : (δ.val.val * P.l)ᴴ * S.J * (δ.val.val * P.k) = 1 :=
     (U.gram_invariant ..).trans P.gram_lk
@@ -416,8 +413,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- A uniform bound on the operators attached to points of `K`.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
   -- Restate `hy` with matrices over `E`.
-  replace hy (L : Lagrangian S) :
-      (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
+  replace hy (L : Lagrangian S) : (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
     simpa [kAdelic, -map_inv, adeleMatrix_ratEmbed, coe_units_inv,
       inv_mul_eq_iff_eq_mul_of_invertible,
       (map_injective (toAdele (E := E)).injective).eq_iff, Matrix.mul_assoc,

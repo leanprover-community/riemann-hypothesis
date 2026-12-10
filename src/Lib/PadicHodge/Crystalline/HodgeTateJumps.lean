@@ -129,8 +129,7 @@ structure IsHodgeFrame {Γ : Type*} [Group Γ] [OverGp Γ p] (F : Filter Γ) (N 
   /-- The product `U Y` is `W · diag (t ^ k i)`. -/
   mul_map_eq : U * (Y : Matrix ι ι (PadicAlgCl p)).map (↑) = hodgeMatrix W k
   /-- The matrix `W · diag (t ^ k i)` is fixed by `M ↦ N g * g • M`, eventually along `F`. -/
-  eventually_mul_smul_eq :
-    ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k
+  eventually_mul_smul_eq : ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k
   /-- The entries of `Y` are integral. -/
   norm_le_one : ∀ i l : ι, ‖Y i l‖ ≤ 1
 

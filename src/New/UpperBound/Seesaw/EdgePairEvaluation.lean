@@ -258,13 +258,11 @@ lemma exists_sub_orthogonal_of_zeroTermFin_ne_zero (D : V.Splitting V₀ p) (M M
     have h_adjoint : star t.val * (kᴴ * (M' * Lᴴ)) = 1 := by
       simpa [Matrix.mul_assoc, star_eq_conjTranspose] using congrArg conjTranspose h_inv
     simp only [mulVec_mulVec, h_adjoint, one_mulVec]
-  refine ⟨Lᴴ *ᵥ v, hL.conjTranspose.mulVec hv_mem,
-    mulVec_injective_of_isUnit t.isUnit.star ?_⟩
+  refine ⟨Lᴴ *ᵥ v, hL.conjTranspose.mulVec hv_mem, mulVec_injective_of_isUnit t.isUnit.star ?_⟩
   simp only [mulVec_sub, ← hv, h_solve, sub_self, mulVec_zero]
 
 /-- The finite part of the embedding of `V₀` in `V`, in the coordinates of the lattices. -/
-noncomputable abbrev _root_.New.Space.Splitting.iFin (D : V.Splitting V₀ p) :
-    Matrix n n₀ (𝔸f E) :=
+noncomputable abbrev _root_.New.Space.Splitting.iFin (D : V.Splitting V₀ p) : Matrix n n₀ (𝔸f E) :=
   D.iAdelic.map snd
 
 /-- The finite part of the isotropic frame, in the coordinates of the lattice. Its columns span the
@@ -661,8 +659,7 @@ lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (
 
 /-- The splitting of `V` over its weight-zero part `V''` whose isotropic frame `k` consists of the
 basis vectors of positive weight; `inclMatrix E u` has the basis vectors `e_{u j}` as columns. -/
-def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
-    V.Splitting V'' {i : ι // 0 < w i} where
+def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) : V.Splitting V'' {i : ι // 0 < w i} where
   k := inclMatrix E (Subtype.val : {i : ι // 0 < w i} → ι)
   l := V.J⁻¹ * inclMatrix E (Subtype.val : {i // 0 < w i} → ι)
   i := Z.incl

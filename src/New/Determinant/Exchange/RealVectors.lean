@@ -393,8 +393,7 @@ structure IsWittBump {ι : Type*} [Fintype ι] (J : Matrix m m ℂ) (x₀ : Matr
   exists_mul_eq : ∀ x : ι → Matrix m b ℂ, σ x ≠ 0 → ∀ i : ι,
     ∃ c : Matrix b b ℂ, (k (x i) : Matrix m m ℂ) * x₀ * c = x i
   /-- Where `σ` does not vanish, `γ` inverts the Gram matrix of each frame. -/
-  inv_gram : ∀ x : ι → Matrix m b ℂ, σ x ≠ 0 → ∀ i : ι,
-    γ ((x i)ᴴ * J * x i) = ((x i)ᴴ * J * x i)⁻¹
+  inv_gram : ∀ x : ι → Matrix m b ℂ, σ x ≠ 0 → ∀ i : ι, γ ((x i)ᴴ * J * x i) = ((x i)ᴴ * J * x i)⁻¹
   /-- Where `σ` does not vanish, the Gram matrix of each frame is invertible. -/
   det_gram_ne_zero : ∀ x : ι → Matrix m b ℂ, σ x ≠ 0 → ∀ i : ι, ((x i)ᴴ * J * x i).det ≠ 0
 

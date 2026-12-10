@@ -109,8 +109,7 @@ lemma New.exists_principalIdele_div_mul_adeleMap_eq {E L : Type} [Field E] [Numb
     [NumberField L] [Algebra E L] {g : Gal(L/E)} {t : (𝔸f L)ˣ} {k : (fixedField (zpowers g))ˣ}
     (hk_pos : IsTotallyPositive (k : fixedField (zpowers g)))
     (hk : principalIdele k = t.map (adeleNorm (fixedField (zpowers g)) L)) :
-    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
-      ↑(principalIdele z / t) * adeleMap (g : L →+* L) c = c := by
+    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧ ↑(principalIdele z / t) * adeleMap (g : L →+* L) c = c := by
   let K : IntermediateField E L := fixedField (zpowers g)
   have : IsGalois K L := of_fixed_field L (zpowers g)
   have : IsCyclic Gal(L/K) := (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
@@ -672,8 +671,7 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
     [Fact (Irreducible q)] [IsCMField (AdjoinRoot q)]
     {θ : (𝔸f E')[X] →ₐ[𝔸f E'] 𝔸f (AdjoinRoot q)} (hθ : θ = aeval (root q : 𝔸f (AdjoinRoot q)))
     (hpres : IsFinAdelePresentation q θ)
-    (hθ_star : ∀ f : (𝔸f E')[X],
-      θ ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ f))
+    (hθ_star : ∀ f : (𝔸f E')[X], θ ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ f))
     {z : (𝔸f E')[X]} (hz_unit : IsUnit (θ z))
     (hz_norm : ∃ d ∈ kerCompNorm E' μ, d.val = Algebra.norm (𝔸f E') (θ z))
     {T : (𝔸f E')[X] → (𝔸f E')[X]}

@@ -141,15 +141,13 @@ lemma formAdjoint_val (g : USign ε) :
 
 /-- For `g` in `U(ε)` the adjoint of `g - 1` is `g⁻¹ - 1`. -/
 lemma formAdjoint_sub_one (g : USign ε) :
-    formAdjoint ε ε (((g : GL n ℂ) : Matrix n n ℂ) - 1) =
-      ((g⁻¹ : USign ε) : Matrix n n ℂ) - 1 := by
+    formAdjoint ε ε (((g : GL n ℂ) : Matrix n n ℂ) - 1) = ((g⁻¹ : USign ε) : Matrix n n ℂ) - 1 := by
   rw [formAdjoint_sub, formAdjoint_val, formAdjoint_one]
 
 /-- A map `A` with `A† A = 1` is an isometry. -/
 lemma isometry_of_formAdjoint_mul_self {A : Matrix n m ℂ} (hA : formAdjoint ε η A * A = 1) :
     Aᴴ * signMatrix ε * A = signMatrix η := by
-  simpa [formAdjoint, ← Matrix.mul_assoc, signMatrix_mul_self] using
-    congrArg (signMatrix η * ·) hA
+  simpa [formAdjoint, ← Matrix.mul_assoc, signMatrix_mul_self] using congrArg (signMatrix η * ·) hA
 
 /-- Let `Q` satisfy `Q† Q = 1` for the forms `ε` and `η`, and let `u` satisfy `u† u = 1` for `η`.
 Then `u`, extended by the identity on the orthogonal complement of the image of `Q`, is an element

@@ -236,8 +236,7 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
         if t ∈ Ioc (l i - h) (l i) then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
       ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ := by
   -- truncate `f` at its least value `f c` outside the minor; inside it `f ≤ f c - |m|`
-  obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f
-    (ht.imp (by simp))
+  obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f (ht.imp (by simp))
   have inside (k : n) : l c < l k → f k + |m| ≤ f c := hf k c
   let g : n → ℤ := f ⊓ fun _ : n ↦ f c
   -- `q` is `{j}` if `l i - h < t ≤ l i` and empty otherwise; `p` is the rest outside the minor
@@ -742,8 +741,7 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
       ho c a (by simpa only [hμ, Pi.neg_apply, neg_lt_neg_iff, hg.paramAddRho_lt_iff] using hac)
     have o_step : s * (o c + 1) ≤ s * o a := by gcongr
     have hsC : (0 : ℤ) ≤ ↑s - C := sub_nonneg.2 (Int.lt_of_toNat_lt hs).le
-    simp only [Pi.neg_apply, Pi.add_apply, Pi.smul_apply, Int.nsmul_eq_mul,
-      abs_of_nonneg hsC]
+    simp only [Pi.neg_apply, Pi.add_apply, Pi.smul_apply, Int.nsmul_eq_mul, abs_of_nonneg hsC]
     grind
   have apart : (h : ℤ) ≤ |(-μ) i - (-μ) j| := by grind [paramAddRho, hg.gap i j hij, Pi.neg_apply]
   have diag_eq : ‖weightMinors (-μ) (twoPowDiagConj 1 (-(s • o + e)))‖ =

@@ -232,8 +232,7 @@ lemma IsMainSummandLike.normLength_placeTerms_add_firstPrimeTerms_le
     (hrow : IsMainSummandLike D t J R) (hu : IsLatticeIn R u)
     {S : Finset (FinPlace D.E)} (hS : ↑S = placesAboveEllM D ℓ) {w : FinPlace D.E}
     (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
-    O.normLength (placeTerms ℓ u S +
-        firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
+    O.normLength (placeTerms ℓ u S + firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
       (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder := by
   -- At most `4 f` places of `S` are prime to `ℓ`, and the tame generator gives two more terms.
   classical

@@ -341,8 +341,7 @@ theorem enorm_integral_besselKernel_le [S.IsAdmissible] {γ : S.G E} (h_near : S
   have h_kernel (σ : FullOrCut) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
       S.besselKernel σ γ y = BesselSystem.pairKernel S.besselSystem σ (S.ratToInf γ) y := by
     ext
-    simp [besselKernel, besselFn, BesselSystem.pairKernel, BesselSystem.piKernel,
-      prod_mul_distrib]
+    simp [besselKernel, besselFn, BesselSystem.pairKernel, BesselSystem.piKernel, prod_mul_distrib]
   have h_pos (v : NumberField.InfinitePlace E) :
       0 < RealPlace.gramDiscReal (realFrameGram (S.ratToInf γ v)) := by
     simp [gramDiscReal_realFrameGram_ratToInf, prod_pos, h_disc]
@@ -484,8 +483,7 @@ lemma tsum_representative_weight_eq_one {c c' : S.Classes}
     (hT : S.IsStable T) (h_disc : ∀ γ ∈ T, S.termDisc γ ≠ 0) {γ : S.G E} (hγ : γ ∈ T)
     (y : NumberField.InfinitePlace E → 𝔰.G₁) :
     ∑' u : S.classUnipotent c × S.classUnipotent c',
-      (if ρ ⟦u.1 * γ * u.2⁻¹⟧ = u.1 * γ * u.2⁻¹ then 1 else 0) *
-        ω (S.ratToInf u.1 * y) = 1 := by
+      (if ρ ⟦u.1 * γ * u.2⁻¹⟧ = u.1 * γ * u.2⁻¹ then 1 else 0) * ω (S.ratToInf u.1 * y) = 1 := by
   let repIndicator (g : S.G E) : ℝ≥0∞ := if ρ ⟦g⟧ = g then 1 else 0
   let repCount (x : S.classUnipotent c) : ℝ≥0∞ :=
     ∑' u : S.classUnipotent c', repIndicator (x * γ * (u : S.G E)⁻¹)

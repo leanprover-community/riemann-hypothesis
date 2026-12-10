@@ -908,8 +908,7 @@ submodule itself. -/
 lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrystalline ρ)
     (e : Basis ι ℤ_[p] T)
     (hab : ∀ k : ℤ, jump ρ (ofId ℤ_[p] ℂ_[p]) k ≠ 0 → -(a : ℤ) ≤ k ∧ k ≤ (b : ℤ)) :
-    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ),
-      c.IsPeriodMatrixOf ρ a b e M.val U v := by
+    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ), c.IsPeriodMatrixOf ρ a b e M.val U v := by
   -- Take `M` with invariant columns. Then `U = (E τ) ^ a M` and `U' = (E τ) ^ b M⁻¹` lie over
   -- `BPlus`, and it remains to check the four fields of `IsPeriodMatrix`.
   obtain ⟨v, hv⟩ : ∃ v : Ainfˣ, c.E * tau * v = mu := c.associated_E_mul_tau_mu

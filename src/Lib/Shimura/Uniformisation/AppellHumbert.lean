@@ -405,8 +405,7 @@ private lemma New.Uniformisation.isPosRiemann_of_hasThetaCoords
       ((u.expMap (t • v)).w.trans (u.expMap 0).w.symm)
       (by simpa only [h_mult, atGeneric_eq] using h_theta.hasFieldCoords (t • v))
       ((h_theta.hasFieldCoords 0).smul (exp_ne_zero _).isUnit) (N.exists_landsIn _))
-  exact ContinuousLinearMap.toSpanSingleton_inj.1
-    (u.linear_ext fun t : ℂ ↦ by simp_all)
+  exact ContinuousLinearMap.toSpanSingleton_inj.1 (u.linear_ext fun t : ℂ ↦ by simp_all)
 
 /-- If `σ` has no zero, `σ * Φ z` is analytic at every `z`, `Φ z z = 1` with `Φ z` nonzero near
 `z`, and `C x y * Φ (a - b) (x - y) * Φ (a + b) (x + y) / (Φ a x * Φ b y) ^ 2` is analytic at

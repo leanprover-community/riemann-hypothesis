@@ -620,8 +620,7 @@ lemma card_columnFilling_colsMinus_le :
   have h_size : (L : ℝ) * (D.t + 1 : ℕ) ≤ D.x ^ 999 := by simpa [hL] using D.le_of_hasLogBound
   grw [h_card]
   refine le_exp_of_log_le ?_
-  grw [← h_size, Nat.cast_pow, log_pow,
-    log_le_self (Nat.cast_nonneg _)]
+  grw [← h_size, Nat.cast_pow, log_pow, log_le_self (Nat.cast_nonneg _)]
 
 variable {j} in
 /-- If the index type `n` has at most `2 * D.n D.m` elements, a level `K` that contains `J (ϖ²)`

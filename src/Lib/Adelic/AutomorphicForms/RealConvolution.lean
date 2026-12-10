@@ -726,8 +726,7 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
   have hS : IsCompact S := (Homeomorph.mulLeft x).isClosedEmbedding.isCompact_preimage
     (α.hasCompactSupport.prod hK.isCompact)
   let c : G E s → ℂ := S.indicator fun u ↦ starRingEnd ℂ (α (x.1 * u.1))
-  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) *
-      Set.indicator K 1 (x.2 * u.2) := by
+  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) * Set.indicator K 1 (x.2 * u.2) := by
     by_cases h : x.1 * u.1 ∈ tsupport α
     · simp [c, S, Set.indicator, h, Prod.mul_def]
     · simp [c, S, Set.indicator, h, image_eq_zero_of_notMem_tsupport h, Prod.mul_def]

@@ -299,8 +299,7 @@ lemma integral_indicator_univ_prod_coset {F : G E (1 : n → ℤˣ) → W} {f : 
       (stdLevelIndex K : W)⁻¹ * f u := by
   let Φ : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   -- As `f` is constant on `u K`, the integral is `vol K * f u`.
-  have h_slice (k : Gf E n) :
-      ∫ x, Φ (x, u * k) = (K : Set (Gf E n)).indicator (fun _ ↦ f u) k := by
+  have h_slice (k : Gf E n) : ∫ x, Φ (x, u * k) = (K : Set (Gf E n)).indicator (fun _ ↦ f u) k := by
     by_cases hk : k ∈ K
     · simp [Φ, hk, hF_avg, hf_stab hk u]
     · simp [Φ, hk]
@@ -367,8 +366,7 @@ lemma integral_quotMeasure_eq_classSum {V : Space E n 1} {F : G E (1 : n → ℤ
   let Φ (u : Gf E n) : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   let weight (c : DoubleCosets V.Γf K) : ℝ := (Nat.card (classAut V.Γf K c.out) : ℝ)⁻¹
   have h_int (u : Gf E n) : Integrable (Φ u) := by
-    have h_compact :
-        IsCompact (univ ×ˢ ((u * ·) '' (K : Set (Gf E n))) : Set (G E (1 : n → ℤˣ))) :=
+    have h_compact : IsCompact (univ ×ˢ ((u * ·) '' (K : Set (Gf E n))) : Set (G E (1 : n → ℤˣ))) :=
       isCompact_univ.prod (hK.isCompact.image (continuous_const_mul u))
     exact (hF_cont.continuousOn.integrableOn_compact h_compact).integrable_indicator
       h_compact.measurableSet

@@ -156,8 +156,7 @@ lemma hasDegreeGe_conj {d : ℤ} {r u : G E ε} (hr : r ∈ Y.besselGroup)
   have h_conj : V.ratCoordMatrix (r * u * r⁻¹) - 1 =
       V.ratCoordMatrix r * (V.ratCoordMatrix u - 1) * V.ratCoordMatrix r⁻¹ := by
     rw [mul_sub, sub_mul, mul_one, ← map_mul, ← map_mul, ← map_mul, mul_inv_cancel, map_one]
-  have h_left :
-      HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix r * (V.ratCoordMatrix u - 1)) :=
+  have h_left : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix r * (V.ratCoordMatrix u - 1)) :=
     (Y.hasDegreeGe_zero_of_mem_besselGroup hr).mul hu (zero_add d).ge
   rw [h_conj]
   exact h_left.mul (Y.hasDegreeGe_zero_of_mem_besselGroup (inv_mem hr)) (add_zero d).ge

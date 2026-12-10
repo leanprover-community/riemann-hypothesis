@@ -407,8 +407,7 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
       ring
 
 /-- The square of the normalising constant is positive. -/
-lemma normalizingConst_sq_pos (kPred : ℕ) :
-    0 < S.normalizingConst kPred ^ 2 := by
+lemma normalizingConst_sq_pos (kPred : ℕ) : 0 < S.normalizingConst kPred ^ 2 := by
   have h_prod : 0 < ∏ v : NumberField.InfinitePlace E,
       √𝔰.openCellConst * ∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (kPred + 2 * a.rev) :=
     prod_pos fun v _ ↦ mul_pos (Real.sqrt_pos.2 𝔰.openCellConst_pos)
@@ -719,8 +718,7 @@ theorem linkSecondMoment_isOpenElement_le :
       S.NamesLink T (c j) (s j) (c' j) (Λ j) t σ n ∧
       classSum j = ∑ p : Fin 𝔰.ϱ → S.entrySet, S.cosetAmplitude .cut (c j) (s j) (c' j)
         (Floors.FloorGroups.weylElem 𝔰.ϱ (padTuple (fun a ↦ (p a).val) t) * σ) :=
-    exists_amplitudeSum_eq_sum_cosetAmplitude hT₀ (h_ne j)
-      fun _ ↦ (hs j).right.leadingMinor_ne_zero
+    exists_amplitudeSum_eq_sum_cosetAmplitude hT₀ (h_ne j) fun _ ↦ (hs j).right.leadingMinor_ne_zero
   choose t σ n h_names h_sum using h_class
   have h_red (j : F) : S.reduction (n j) = s j := (h_names j).reduction_eq
   -- distinct blocks give distinct tuples `(c j, c' j, S.reduction (n j), σ j)`: `S.reduction (n j)`

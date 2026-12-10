@@ -565,8 +565,7 @@ weight `0`, so its image under `g`, the column `inl x`, has no component along a
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
-  rw [Y.mem_besselGroup_iff.1 hg _ _ (by simp_all) (by simp),
-    Matrix.one_apply_ne (by simp)]
+  rw [Y.mem_besselGroup_iff.1 hg _ _ (by simp_all) (by simp), Matrix.one_apply_ne (by simp)]
 
 /-- For g in `New.Grading.besselGroup`, the X-block B of its matrix in rational coordinates
 satisfies Bᴴ S B = S, where S is the standard form of the definite space on X. -/

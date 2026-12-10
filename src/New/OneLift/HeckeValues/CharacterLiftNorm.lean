@@ -511,8 +511,7 @@ end LValueData
 /-- The Euler product `eulerProd placeSign` over the finite places of `E`, with the signs
 `placeSign`, does not vanish at `k` for natural `k > 1`. If `E` is unramified over its maximal real
 subfield `F` at the finite places, this product at `k` is `ζ_F(2 k)`. -/
-lemma eulerProd_placeSign_ne_zero {k : ℕ} (hk : 1 < k) :
-    eulerProd (K := E) placeSign k ≠ 0 := by
+lemma eulerProd_placeSign_ne_zero {k : ℕ} (hk : 1 < k) : eulerProd (K := E) placeSign k ≠ 0 := by
   simp [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)]
 
 omit [DecidableEq n] in

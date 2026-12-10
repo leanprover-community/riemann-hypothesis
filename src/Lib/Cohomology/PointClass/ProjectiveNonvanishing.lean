@@ -61,7 +61,6 @@ For a `p`-adic test with ring `R`, `T = R[1/p]` is `New.Variety.genericOver`, wi
 
 section KummerSymbol
 
-
 namespace New.Variety
 
 open CategoryTheory AddCommGrpCat TotalH thickeningOver
@@ -292,7 +291,6 @@ product of classes.
 -/
 
 section LinePointClass
-
 
 namespace New.Variety
 
@@ -1175,7 +1173,6 @@ end LinePointClass
 section ProjectivePointClass
 
 open CategoryTheory Finset CartesianMonoidalCategory CommAlgCat Fin Polynomial
-
 
 /-- All `k`-points of projective space have the same class: a global function takes the same value
 at all of them. -/

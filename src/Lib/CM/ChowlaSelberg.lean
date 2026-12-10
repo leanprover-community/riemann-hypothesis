@@ -256,8 +256,7 @@ This is a special case of [Milne, *Complex Multiplication*
 (Chapter II, Theorem 9.17, p. 80)][milne2020]. -/
 lemma complex_multiplication_theta (C : CMLattice d) (σ : Gal(ℂ/QuadField d)) {Ω₀ : ℂˣ}
     (h₀ : C.latticeModule = scaledIdeal d (Ω₀, 1)) :
-    ∃ (Ω : ℂˣ) (β : 𝔸f (QuadField d)),
-      C.IsComplexMultiplicationData σ Ω₀ Ω β := by
+    ∃ (Ω : ℂˣ) (β : 𝔸f (QuadField d)), C.IsComplexMultiplicationData σ Ω₀ Ω β := by
   -- The lattice of the conjugate curve `D` is `w 𝔠²`; with `n = N(𝔠)` take `Ω = w n` and `e = n`.
   let D : CMLattice d := C.galConjugate σ
   obtain ⟨w, ⟨𝔠, h𝔠⟩, hw : D.latticeModule =

@@ -572,8 +572,7 @@ lemma New.Exchange.poincareKernel_mul_inlLine (φ : GInf E (s ⊕ᵥ (1 : Unit �
     poincareKernel φ (principalLevel (n ⊕ Unit) a) (g * inlLine E s h) =
       φ (g.1 * inl s 1 ∘ h.1) * indicator (principalLevel n a) 1 h.2 := by
   have real_eq : (g * inlLine E s h).1 = g.1 * inl s 1 ∘ h.1 := rfl
-  have mem_iff :
-      g.2 * (inlLine E s h).2 ∈ principalLevel (n ⊕ Unit) a ↔ h.2 ∈ principalLevel n a :=
+  have mem_iff : g.2 * (inlLine E s h).2 ∈ principalLevel (n ⊕ Unit) a ↔ h.2 ∈ principalLevel n a :=
     (mul_mem_cancel_left hg).trans (inlLine_snd_mem_principalLevel_iff h)
   by_cases h_mem : h.2 ∈ principalLevel n a <;> simp [poincareKernel, real_eq, h_mem, mem_iff]
 

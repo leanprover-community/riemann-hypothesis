@@ -116,8 +116,7 @@ end valFactorial
 
 namespace CMLattice
 
-variable {d : ℕ} {p : ℕ} [Fact p.Prime] [PadicPlace p]
-  {J X : Type} [Fintype J] [Fintype X]
+variable {d : ℕ} {p : ℕ} [Fact p.Prime] [PadicPlace p] {J X : Type} [Fintype J] [Fintype X]
 
 /-- The relation `val_n(ν) ≤ r`: some coefficient of degree `ν` in some product `∏ (H_c Θ)(z_c)`
 over `n` copies `z_c` of the variables has valuation at most `r`. Here `C : CMLattice d` is a
@@ -386,8 +385,7 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
       ∏ c, (H c * C.thetaProd μ m).rescale (fun _ ↦ algebraMap ℚ_[p] ℂ_[p] (δ c)) = G := by
     simp only [map_mul, prod_mul_distrib]
     rw [← scaledThetaProd, Fin.prod_univ_succ]
-    simp only [H, Fin.cons_zero, Fin.cons_succ, Pi.one_apply, map_one, prod_const_one, mul_one,
-      hδ₀]
+    simp only [H, Fin.cons_zero, Fin.cons_succ, Pi.one_apply, map_one, prod_const_one, mul_one, hδ₀]
     rw [PadicInt.coe_one, map_one, ← Pi.one_def, rescale_one, RingHom.id_apply, mul_assoc,
       mul_comm V, hV_inv, mul_one]
   refine leastValLE_of_rescale (δ := fun c ↦ algebraMap ℚ_[p] ℂ_[p] (δ c))

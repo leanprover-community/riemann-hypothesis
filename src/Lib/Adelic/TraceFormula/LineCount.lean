@@ -215,8 +215,7 @@ structure KeepsLine (i : n) (M : Matrix n n F) : Prop where
 
 /-- When `N` preserves the line of `e_i`, the `i`-th column of `M * N` is the `i`-th
 column of `M` multiplied by `N i i`. -/
-lemma KeepsLine.mul_apply_col (hN : KeepsLine i N) (j : n) :
-    (M * N) j i = M j i * N i i := by
+lemma KeepsLine.mul_apply_col (hN : KeepsLine i N) (j : n) : (M * N) j i = M j i * N i i := by
   rw [Matrix.mul_apply]
   exact Fintype.sum_eq_single i fun l hl ↦ mul_eq_zero_of_right _ (hN.col_eq_zero l hl)
 

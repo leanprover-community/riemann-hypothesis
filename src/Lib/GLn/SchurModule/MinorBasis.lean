@@ -686,8 +686,7 @@ columns. -/
 structure IsStdMinorFamily {Φ J m ι : Type} [Fintype m] [Fintype J] [Fintype ι]
     {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (I : ι → ColoredTableau c τ h) : Prop where
   /-- Over every commutative ring the products of minors are linearly independent. -/
-  linearIndependent (R : Type) [CommRing R] :
-    LinearIndependent R fun i : ι ↦ minorProduct R (I i)
+  linearIndependent (R : Type) [CommRing R] : LinearIndependent R fun i : ι ↦ minorProduct R (I i)
   /-- Over every commutative ring the span of the products of minors contains the
   semi-invariants of weight `columnWeight τ h`. -/
   nabla_le_span (R : Type) [CommRing R] :
