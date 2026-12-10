@@ -101,28 +101,8 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
       ∃ N' : R, N S = N' * Nm j ∧ N (insert j S) = N' * der j)
     {j : J} {t r : T} (h_norm : Nm j * ac t = 0) (h_tie : σ (der j * ac t) = σ (Nm j * ac r))
     (G : MvPolynomial J T) :
-    σ (∑ S : Finset J,
-      N Sᶜ * ac ((G * (.C t - .X j * .C r)).coeff (∑ i ∈ S, .single i 1))) = 0 := by
-  -- Pair each `S` without `j` with `insert j S`; the coefficients of `N` at the two complements
-  -- differ only in the factor at `j`.
-  rw [← powerset_univ, ← insert_erase (mem_univ j), sum_powerset_insert (notMem_erase j _),
-    ← sum_add_distrib, map_sum]
-  refine sum_eq_zero fun S hS ↦ ?_
-  have hj : j ∉ S := fun h ↦ notMem_erase j _ (mem_powerset.1 hS h)
-  obtain ⟨N', h_insert, h_S⟩ : ∃ N' : R, N (insert j S)ᶜ = N' * Nm j ∧ N Sᶜ = N' * der j := by
-    simpa only [insert_compl_insert hj] using h_factor j (insert j S)ᶜ (by simp)
-  have kill (b : T) : N' * Nm j * ac (t * b) = 0 := by
-    simp [mul_assoc, ← mul_assoc (Nm j), h_norm]
-  have tie (b : T) : σ (N' * der j * ac (t * b)) = σ (N' * Nm j * ac (r * b)) := by
-    simpa only [map_mul, mul_assoc] using congrArg (σ N' * · * σ (ac b)) h_tie
-  let b : T := G.coeff (∑ i ∈ S, .single i 1)
-  let b' : T := G.coeff (∑ i ∈ insert j S, .single i 1)
-  rw [map_add, coeff_mul_C_sub_X_mul_C_of_notMem G t r hj, coeff_mul_C_sub_X_mul_C_insert G t r hj,
-    h_S, h_insert]
-  calc σ (N' * der j * ac (t * b)) + σ (N' * Nm j * ac (t * b' - r * b))
-      = σ (N' * Nm j * ac (r * b)) + σ (-(N' * Nm j * ac (r * b))) := by
-        rw [tie, map_sub, mul_sub, kill, zero_sub]
-    _ = 0 := by simp
+    σ (∑ S : Finset J, N Sᶜ * ac ((G * (.C t - .X j * .C r)).coeff (∑ i ∈ S, .single i 1))) = 0 :=
+  TauCeti.map_top_coeff_mul_C_sub_X_mul_C_eq_zero ac h_factor h_norm h_tie G
 
 /-- Let `ρ` map the product of finite groups `Γ j` to `R`, `σ : R → R'` be a ring map (writing
 `a ≡ b` for `σ a = σ b`), `Nm = ∑ k, ρ k`, and `Nm j` be the sum over `Γ j`. Suppose `δ'`
