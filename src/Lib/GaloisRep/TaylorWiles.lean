@@ -133,13 +133,11 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
     localGroupAlgebra w ≤ endPreserving (W := V.forms κ) ellIntegralForms := by
   refine adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩ f hf g hg i
-  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
-    rintro rfl
-    exact hw hv
+  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by grind
   -- The support of `a` misses the places above `ℓ`, so it is trivial there.
   have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
     supportedOn_le_trivialOn (fun v hv ↦
-      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+      ⟨h_ne v hv, h_ne (star v) (by simp_all)⟩) ha
   exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
@@ -346,8 +344,8 @@ instance : FiniteDimensional ℂ (D.formsOfLevel L) := by
       V.formTranslation κ k f =
           V.formTranslation κ (componentOn n D.places k * componentOn n (.conjClosure D.places)ᶜ k)
             f := by
-        rw [h_split]
-      _ = χ ⟨k, hk_K⟩ • f := by rw [map_mul, mul_apply_eq_comp, h_fix, h_char]
+        simp_all
+      _ = χ ⟨k, hk_K⟩ • f := by grind
   exact .of_fg ((Finite.iff_fg.mp h_fin).of_le h_le)
 
 /-- Only finitely many systems of eigenvalues have level `L`. -/

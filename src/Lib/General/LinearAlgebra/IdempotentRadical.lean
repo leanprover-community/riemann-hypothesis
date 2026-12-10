@@ -32,7 +32,7 @@ noncomputable def radicalHom :
     Multiplicative (Matrix n n k) →* GL n k :=
   MonoidHom.toHomUnits
     { toFun Y := 1 + ε * Y.toAdd * (1 - ε)
-      map_one' := by rw [toAdd_one, mul_zero, zero_mul, add_zero]
+      map_one' := by simp
       map_mul' Y Z := by
         have h_zero : ε * Y.toAdd * (1 - ε) * (ε * Z.toAdd * (1 - ε)) = 0 :=
           TauCeti.mul_eq_zero_of_mem_upperBlocks

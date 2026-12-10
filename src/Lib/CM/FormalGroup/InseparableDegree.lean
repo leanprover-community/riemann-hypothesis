@@ -296,7 +296,7 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
     mem_range_seriesToCp.2 (by simpa using hR)
   have h_coeff : ((coeff i S : valRingCp p) : ℂ_[p]) = ιₚ (R.coeff i) :=
     (congrArg (coeff i) hS).trans (by simp)
-  have h_unit : IsUnit (coeff i S) := isUnit_integer_iff_norm_eq_one.2 (by rw [h_coeff, hi])
+  have h_unit : IsUnit (coeff i S) := isUnit_integer_iff_norm_eq_one.2 (by simp_all)
   have h_order : (S.map (residue (valRingCp p))).order ≤ i :=
     order_le i (h_unit.map (residue (valRingCp p))).ne_zero
   have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 :=
@@ -304,7 +304,7 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
   rw [← subst_coe (.of_constantCoeff_zero' hx₀), ← hS,
     C.reducedOrder_subst C.taylorVia_translatedX_mem_integralSeriesRing hx₀,
     C.reducedOrder_translatedX, mul_comm]
-  gcongr
+  simp_all
 
 omit [PrimeSevenModEight d] in
 /-- Cancelling `θ ^ (2 ν)` from `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` and `θ(α z) = θ ^ ν * v` gives the
@@ -351,8 +351,8 @@ lemma insepDegree_le {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν
     _ ≤ 2 * i := by
       rw [h_key]
       exact C.reducedOrder_aeval_translatedX_le hR_int hi_unit
-    _ ≤ 2 * ν := by gcongr
-  exact (ENat.mul_le_mul_left_iff two_ne_zero (ENat.ofNat_ne_top 2)).1 h_two
+    _ ≤ 2 * ν := by simp_all
+  simp_all
 
 /-- **Inseparable degree of `π_p`.** For every prime `p` the inseparable degree of `π_p` (the order
 in `y` of `y(π_p z)` modulo the maximal ideal) is at most `q_p`. Here `π_p = piPrime d p` is `√-d`

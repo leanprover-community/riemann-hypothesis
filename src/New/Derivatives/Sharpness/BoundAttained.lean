@@ -100,7 +100,7 @@ lemma coeff_prod_rename_copyEmbedding {X R : Type} [CommSemiring R] {k : ℕ}
   have h_exponent : copyExponent α' = copyExponent α := by
     rw [copyExponent]
     simp only [embDomain_eq_mapDomain, hα']
-    exact (mem_finsuppAntidiag.1 hβ).1
+    simp_all
   have h_copy (b : Fin k) : α' b = α b := by
     ext ⟨x, ⟨⟩⟩
     rw [← copyExponent_apply, h_exponent, copyExponent_apply]
@@ -196,11 +196,9 @@ private lemma twelveTaylor_eq_prod_of_isResolutionProduct {P : Parameters} (D : 
   have h_shift (x : J × Fin 12 × Unit) :
       resolutionShift (P.cmPeriod / conj ↑D.piMBar) w (0 : Fin 12 × Unit → D.E) x = 0 := by
     rw [resolutionShift, Pi.zero_apply,
-      Finset.sum_eq_zero fun τ _ ↦ by rw [map_zero, zero_mul], neg_zero, mul_zero]
+      Finset.sum_eq_zero fun τ _ ↦ by simp, neg_zero, mul_zero]
   have h := hF.jetSeries_translate 0 (conj ↑D.piMBar * P.jetScale D.towerExp)
-  rw [map_zero, finVec_zero, Space.ϱ, Heisenberg.Rep.rho_zero_apply, h_scale] at h
-  refine h.trans (prod_congr rfl fun x _ ↦ ?_)
-  rw [h_shift x, twistedTranslate, thetaShift_zero]
+  simp_all
 
 /-- Applying `ιₚ : ℂ → ℂ_[p]` to the product over `J × Fin 12 × Unit` of the Taylor series of
 `P.cmCurve.monomialSection (c i - e b i * 3, 0, e b i)` along `resolutionFormCoeff` separates it
@@ -451,23 +449,21 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
     calc _ ≤ (D.M : ℝ) ^ (D.f * 12) * ∏ _τ : D.Φ, (lossBase ^ D.lossFactorCount) ^ 2 := by
           push_cast
           gcongr with τ _
-          exact h_loss τ
+          simp_all
       _ = exp (Real.log D.M) ^ (D.f * 12) *
             (exp (Real.log lossBase) ^ D.lossFactorCount) ^ (2 * D.f) := by
           rw [exp_log (Nat.cast_pos.2 (NeZero.pos D.M)), exp_log h_lossBase_pos, prod_const,
             Finset.card_univ, ← pow_mul]
       _ = _ := by
           simp only [← exp_natCast_mul, ← exp_add]
-          congr 1
-          push_cast
-          ring
+          grind
   have h_exponent : 12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log lossBase +
       12 * (P.constantBound * D.q₁ ^ 2) ≤ D.f * D.m / D.k * D.b := by
     rw [h_lossBase, lossFactorCount]
     exact D.le_of_hasLogBound (by scale_grind D)
   rw [map_mul, norm_mul, map_natCast, Complex.norm_natCast]
   exact (mul_le_mul h_int h_vac (norm_nonneg _) (exp_nonneg _)).trans
-    (by rw [← exp_add]; exact Real.exp_le_exp.2 h_exponent)
+    (by rw [← exp_add]; simp_all)
 
 /-- For real numbers `p > 0`, `v ≠ 0`, and `S`, `a`, `b`, we have
 `p ^ (-S) = (v * (p ^ (-a)) ^ 2)⁻¹ * p ^ (-b) * (p ^ (-(S + 2 * a - b)) * v)`. -/
@@ -565,21 +561,3 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     have h_sum : (ν.degree : ℝ) ≤ D.f * (2 * D.b) := by
       simpa [degree_eq_sum, nsmul_eq_mul] using
         sum_le_card_nsmul univ (fun x ↦ (ν x : ℝ)) _ fun x _ ↦ D.le_two_mul_b h_near x
-    rify
-    linarith [hc i]
-  let valLoss : ℝ := ∑ τ : D.Φ, (padicValNat p (D.lossProduct (ν (τ, ()))) : ℝ)
-  have h_leastVal : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 ν
-      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial p ν) := by
-    simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
-      D.leastValLE_twelve h_near hw (i₀ := i₀) fun x ↦ hi₀ x.1
-  obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
-  -- `v(ν!)` as a sum over the infinite places, as `rpow_neg_le_norm_div_mul_prod` takes it.
-  have h_valFactorial : valFactorial p ν = ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ) := by
-    simp only [valFactorial, sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit]
-  rw [h_valFactorial] at h_coeff
-  exact ⟨γ, y₀, hγ, rpow_neg_le_norm_div_mul_prod p (NeZero.ne D.M) hy
-    (fun τ ↦ D.lossProduct_ne_zero _) (fun τ ↦ factorial_ne_zero _) h_coeff⟩
-
-end Data
-
-end New

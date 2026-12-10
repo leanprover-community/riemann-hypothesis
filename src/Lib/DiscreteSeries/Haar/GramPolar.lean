@@ -182,7 +182,7 @@ theorem abs_det_skewAddHerm_symm_comp (hσ : IsGramSection J V σ) {t y : Matrix
       rw [hT, conjTranspose_add, h_skew]
       simp only [W, conjTranspose_mul, conjTranspose_conjTranspose,
         IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc]
-      abel
+      grind
     rw [skewAddHerm_symm_apply, h_sum]
     exact hσ.skewCoords_fderiv_gram ht p.1
   let B : Matrix ι ι ℝ →ₗ[ℝ] Matrix ι ι ℝ := skewCoords ∘ₗ LinearMap.mulLeftRight ℝ ((σ t)ᴴ, σ t) ∘ₗ
@@ -239,7 +239,7 @@ theorem exists_hasFDerivAt_cayleyChart_mul {t y : Matrix ι ι ℝ}
   rw [abs_det_skewAddHerm_mulLeft_comp,
     show ‖P.det‖ = ‖(σ t).det‖ by simp [P, g, IsHermitianInvolution.norm_det]] at h_block
   have h_det : (σ t).det ≠ 0 := ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht)).ne_zero
-  exact mul_left_cancel₀ (pow_ne_zero _ (norm_ne_zero_iff.2 h_det)) h_block
+  simp_all
 
 /-- Let `J` be a hermitian involution, and let `σ` be a differentiable section over the open set `V`
 of the Gram map `gramCoords J` (the real coordinates of `Yᴴ J Y`), whose values `σ t` are

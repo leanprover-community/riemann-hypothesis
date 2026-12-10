@@ -478,7 +478,7 @@ lemma exists_tangent_log {b : ℤ} (hb : y.baseHom (D.β - b) = 0) :
         ω (a ≫ x) = χ (ω x) := by
   refine (exists_isTangentLog hb).imp fun ω h_log C C' ψ _ t x hx ↦ ?_
   obtain ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩ := h_log hx
-  exact ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩
+  grind
 
 /-- Let the object be over a local ring. Then the translation by an `m`-torsion point of a full
 structure lifts to `y.lineBundle.pow m`, the `m`-th power of the line bundle of `y`. -/
@@ -763,10 +763,7 @@ lemma eq_and_comp_toFamily_eq_of_hom {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
   -- A point of the base is determined by `baseHom` and the coordinates of the level points.
   have h_base : x₁ = x₂ := eq_of_pull_lineBundle_eq h_baseHom j h_pull h_levelPoints
   have h_w : (j.left ≫ x₂.toFamily.left) ≫ X.total.hom = x₁.toFamily.left ≫ X.total.hom := by
-    rw [assoc, x₂.toFamily.w]
-    dsimp only [Over.map_obj_hom]
-    rw [← assoc, j.w, ← h_base]
-    exact x₁.toFamily.w.symm
+    simp_all
   exact ⟨h_base, X.embeds.ext ((LineBundle.pull_comp _ _ _).trans h_pull) h_w⟩
 
 end SpanningCoords

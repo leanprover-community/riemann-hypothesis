@@ -56,7 +56,7 @@ with `m = D.m ≥ 2`, is not zero. -/
 lemma towerExp_ne_zero : D.towerExp ≠ 0 := by
   obtain ⟨e, -, _⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
     D.exists_m_eq_two_pow
-  omega
+  lia
 
 /-! ### Ranks and invariants of the field
 

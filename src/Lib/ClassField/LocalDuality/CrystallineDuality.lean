@@ -446,7 +446,11 @@ lemma Selmer.exists_perfect_pairing :
   let D : Type := Dual ℤ_[ℓ] R
   let instModuleD : Module R D := compHom (R := Rᵈᵐᵃ) D (algebraMap R Rᵐᵒᵖ)
   have smul_apply (o : R) (y : D) (x : R) : (o • y) x = y (o * x) := rfl
-  have h_tower : IsScalarTower ℤ_[ℓ] R D := ⟨by aesop⟩
+  have h_tower : IsScalarTower ℤ_[ℓ] R D := ⟨by
+    intro x y z
+    simp_all only [D]
+    ext x_1 : 2
+    simp_all only [Algebra.smul_mul_assoc, map_smul, smul_eq_mul, coe_mul, LinearMap.smul_apply]⟩
   have h_finite : Module.Finite R D := Finite.right ℤ_[ℓ] R D
   -- a nonzero `o` divides a nonzero `k` of `ℤ_[ℓ]`, and `k` acts injectively on `D`
   have h_torsion_free : IsTorsionFree R D := ⟨fun o ho ↦ by

@@ -80,7 +80,7 @@ lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
   by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
-  have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
+  have h_eq : g ^ 2 = u * -g + v := by grind
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
     ‖g‖ ^ 2 = ‖u * -g + v‖ := by rw [← norm_pow, h_eq]
     _ ≤ max (‖u‖ * ‖g‖) ‖v‖ := by grw [IsUltrametricDist.norm_add_le_max, norm_mul, norm_neg]
@@ -193,7 +193,7 @@ lemma le_one_of_forall_exists_sq_le {α R : Type*} [CommRing R] [LinearOrder R]
   by_contra! h_lt
   have h_iterate (k : ℕ) : ∃ z' : α, r z ^ 2 ^ k ≤ r z' := by
     induction k with
-    | zero => exact ⟨z, by simp⟩
+    | zero => grind
     | succ k ih =>
       obtain ⟨z₁, h₁⟩ := ih
       obtain ⟨z₂, h₂⟩ := h_sq z₁ ((one_lt_pow₀ h_lt (by positivity)).trans_le h₁)
@@ -203,7 +203,7 @@ lemma le_one_of_forall_exists_sq_le {α R : Type*} [CommRing R] [LinearOrder R]
   obtain ⟨n, hn⟩ : ∃ n : ℕ, K < r z ^ n := pow_unbounded_of_one_lt K h_lt
   obtain ⟨z', hz'⟩ := h_iterate n
   have h_exp : r z ^ n ≤ r z ^ 2 ^ n := pow_le_pow_right₀ h_lt.le Nat.lt_two_pow_self.le
-  exact (hn.trans_le (h_exp.trans hz')).not_ge (h_bdd z')
+  grind
 
 end New
 
@@ -344,7 +344,7 @@ lemma exists_norm_le_of_pow_mem_sections {e m : ℕ} (he : e ≠ 0) {g : ℂ →
   refine ⟨max 1 K, fun w ↦ ?_⟩
   have h_pos : 0 < C.naiveHeight w := C.naiveHeight_pos w
   have h_pow : ‖ιₚ (g w)‖ ^ e ≤ (max 1 K * C.naiveHeight w ^ m) ^ e := calc
-    ‖ιₚ (g w)‖ ^ e = ‖ιₚ ((g ^ e) w)‖ := by rw [Pi.pow_apply, map_pow, norm_pow]
+    ‖ιₚ (g w)‖ ^ e = ‖ιₚ ((g ^ e) w)‖ := by simp
     _ ≤ K * C.naiveHeight w ^ (e * m) := hK w
     _ ≤ max 1 K ^ e * C.naiveHeight w ^ (e * m) := by
       gcongr
@@ -434,7 +434,7 @@ lemma norm_twistedTranslate_le_translateHeight_pow {m : ℕ} {g : ℂ → ℂ}
     ‖ιₚ (C.twistedTranslate m y g w)‖ ≤ C.translateHeight y w ^ m := by
   rw [C.twistedTranslate_eq_exp_pow_mul, map_mul, map_pow, norm_mul, norm_pow, translateHeight,
     mul_pow]
-  exact mul_le_mul_of_nonneg_left (hg _) (by positivity)
+  simp_all
 
 /-- The height `k` of the translate by `y` satisfies `k(w) ^ 4 h(2 w + y) = k(2 w + y) k(2 w)`. -/
 lemma translateHeight_pow_four_mul (y w : ℂ) :
@@ -445,7 +445,7 @@ lemma translateHeight_pow_four_mul (y w : ℂ) :
         exp (-(C.hermitianForm y (2 * w) + C.hermitianForm y y / 2)) := by
     rw [← exp_natCast_mul, ← exp_add]
     simp only [hermitianForm_apply]
-    ring_nf
+    grind
   simp only [translateHeight]
   rw [mul_pow, ← norm_pow, ← map_pow, h_factor, map_mul, norm_mul, ← C.naiveHeight_two_mul,
     mul_add 2 w y, two_mul y, ← add_assoc]
@@ -508,7 +508,7 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=
     mul_lt_mul'' (h_lt _) (h_lt _) (hr_nonneg _) (hr_nonneg _)
   rw [← h_four, ← pow_add] at h_mul
-  exact lt_irrefl _ h_mul
+  simp_all
 
 /-- A twisted translate by a torsion point preserves the same height bound. -/
 lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → ℂ}

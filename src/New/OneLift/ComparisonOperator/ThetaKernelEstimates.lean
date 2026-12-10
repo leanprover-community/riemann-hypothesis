@@ -270,7 +270,7 @@ theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
   -- That image lies in the lattice of `T`, and its length is bounded by means of `norm_k`.
   obtain ⟨image_mem, norm_image⟩ :=
     T.mem_and_norm_le_of_vecAtPoint _ S (Y.val.col j) k 1 norm_k (by rw [one_smul, vec_eq])
-  grw [firstMinimum_le (image_mem (by simpa using k_int) (Y_mem j)) hj, norm_image, Y_short]
+  grw [firstMinimum_le (image_mem (by grind) (Y_mem j)) hj, norm_image, Y_short]
   · have h_pos : 0 < S.firstMinimum := S.firstMinimum_pos
     simp [field]
   all_goals simp [firstMinimum_pos, le_of_lt]

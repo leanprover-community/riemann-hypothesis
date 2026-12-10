@@ -291,7 +291,7 @@ theorem partialKernel_convIndicator_eq_sum {ι : Type*} [Fintype ι]
     simp only [map_add, LinearMap.add_apply, h_add, add_mul, sum_add_distrib, mul_add, ha, ha']
   | smul c a ha =>
     simp only [map_smul, LinearMap.smul_apply, h_smul, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
-    rw [ha, mul_left_comm]
+    grind
 
 /-- Let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`, `K` a level, and `T` an operator that acts as
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
@@ -404,7 +404,7 @@ lemma row_mul_eq_smul_of_commute {A t : Matrix n n ℂ} {k : (Matrix n n ℂ)ˣ}
     simp [TauCeti.single_mul_diagonal, Matrix.smul_single, smul_eq_mul]
   calc diagonal (Pi.single i 1) * k.val * t = diagonal (Pi.single i 1) * M * k.val := by
         simp only [M, mul_assoc, Units.inv_mul, mul_one]
-    _ = M i i • (diagonal (Pi.single i 1) * k.val) := by rw [h_row, smul_mul_assoc]
+    _ = M i i • (diagonal (Pi.single i 1) * k.val) := by simp_all
 
 omit [CMType E] in
 /-- For a nonzero matrix `Q` and points `a`, `b` of the real group, multiplying `a` by `b` on the

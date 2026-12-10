@@ -251,7 +251,7 @@ lemma extendGL_mul_inclMatrix :
 lemma submatrix_extendGL :
     (u.extendGL _ g).val.submatrix u u = g.val := by
   ext i j
-  exact u.coe_extendGL_apply_apply g i j
+  simp
 
 end ExtendGL
 

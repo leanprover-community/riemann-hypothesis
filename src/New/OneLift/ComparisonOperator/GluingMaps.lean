@@ -114,7 +114,7 @@ lemma nonempty_carrierIndex_embedding_firstFactorIndex :
     Nonempty (D.CarrierIndex ↪ FirstFactorIndex j) := by
   refine nonempty_of_card_le ?_
   simp only [Fintype.card_sum, Fintype.card_fin]
-  omega
+  lia
 
 /-- If `card N ≤ card n` and the diagram `κ` has no column of height at least `card N`, then
 `HasColumnsBelow n N κ` holds. -/
@@ -132,7 +132,7 @@ lemma card_padIndex_sum_flatIndex_sum_secondFactorIndex :
   have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
   have j_le : j.val ≤ D.m := j.property.2
   simp only [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
-  omega
+  lia
 
 /-- The splitting of the indices of `V_j` keeps the initial rows and numbers the rest. -/
 def splittingEquiv : (FirstFactorIndex j ⊕ D.SecondFactorIndex) ≃ (D.RowIndex ⊕ Fin D.t) :=
@@ -303,7 +303,7 @@ lemma exists_mul_firstFactorPairing_eq : ∃ (C : ℂ) (c : D.Twist → ℂ), �
   calc c ϑ * firstFactorPairing j ϑ i g = firstFactorScale j *
          (c ϑ * thirdExchangeLeftSide ϑ j i g) := by
         rw [firstFactorPairing_eq_mul_thirdExchangeLeftSide, mul_left_comm]
-    _ = firstFactorScale j * choiceFn j i g := by rw [h_eq]
+    _ = firstFactorScale j * choiceFn j i g := by simp_all
 
 /-- The number `c′_ϑ` with `c′_ϑ Ξ_{ϑ,i} = c″ 𝖥_i` for all `i`. -/
 def twistFactor : D.Twist → ℂ := (exists_mul_firstFactorPairing_eq j).choose_spec.choose
@@ -394,8 +394,7 @@ lemma inner_adjoint_glue (φ : (D.descentPair ϑ j).FormV) (ζ : FormTuples j) :
 lemma firstFactorChar_mul_upsilonU1_zpow :
     firstFactorChar ϑ j * upsilonU1 ^ (D.m / 2 - j : ℤ) = (D.descentPair ϑ j).charV := by
   -- `m` is even and `k - 1 = r - m`
-  have h_exp : (j + (5 * D.r + D.k - 1) / 2 + (D.m / 2 - j) : ℤ) = (D.r + 5 * D.r) / 2 := by
-    grind [D.m_eq_two_mul_varrho_add_two, D.r_add_one]
+  have h_exp : (j + (5 * D.r + D.k - 1) / 2 + (D.m / 2 - j) : ℤ) = (D.r + 5 * D.r) / 2 := by grind
   have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
   simp [firstFactorChar, firstFactorCharExp, rankTwist, mul_assoc, ← zpow_natCast, ← zpow_add, t_eq,
     D.card_rowIndex, h_exp]
@@ -576,7 +575,7 @@ variable (D) in
 /-- The rank of `V°` is at most `t = 5 r`. -/
 lemma card_secondFactorIndex_le : card D.SecondFactorIndex ≤ D.t := by
   rw [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
-  grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
+  grind
 
 variable (D) in
 private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m :=
@@ -617,7 +616,7 @@ lemma card_columnFilling_colsMinus_le :
   set L : ℕ := card D.Φ * (D.t * (D.t * D.gap)) with hL
   have h_card : Nat.card (ColumnFilling (fun _ ↦ D.SecondFactorIndex)
       (untwistedDescentPair j).colsMinus) ≤ (D.t + 1) ^ L :=
-    GL.card_columnFilling_le (by omega)
+    GL.card_columnFilling_le (by lia)
       (fun _ ↦ (card_secondFactorIndex_le D).trans D.t.le_succ) (sum_mul_colsMinus_le j)
   have h_size : (L : ℝ) * (D.t + 1 : ℕ) ≤ D.x ^ 999 := by simpa [hL] using D.le_of_hasLogBound
   grw [h_card]
@@ -823,7 +822,7 @@ lemma hyperplaneSum_apply_eq_zero {Ξ : (D.descentPair ϑ j).FormV}
     D.hyperplaneSum_mul_e₀ (x := t) i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
   let ρ := (D.descentPair ϑ j).formAction.asAlgebraHom
   calc ρ T (ρ e₀ x) = ρ (T * e₀) x := (LinearMap.congr_fun (map_mul ρ T e₀) x).symm
-    _ = 0 := by rw [h_kill, map_zero, LinearMap.zero_apply]
+    _ = 0 := by simp_all
 
 /-- Let `Ξ` be a form on `V_j`, for the pair `W_j, V_j` at the twist `ϑ` (`descentPair ϑ j`). If `Ξ`
 lies in the image of the idempotent `D.e₀` and is orthogonal to the theta lifts `D.goodLift ϑ j y`
@@ -839,7 +838,7 @@ lemma normalizedDescent_eq_zero_of_mem_orthogonal {Ξ : (D.descentPair ϑ j).For
   have h_lift : (D.descentPair ϑ j).groupAlgAction D.e₀ (D.singleLift ϑ j y) ∈
     (D.goodLift ϑ j).range :=
     ⟨⟨_, _, rfl⟩, singleLift_asAlgebraHom ..⟩
-  calc _ = inner ℂ (D.singleLift ϑ j y) ((D.descentPair ϑ j).groupAlgAction D.e₀ Ξ) := by rw [h_fix]
+  calc _ = inner ℂ (D.singleLift ϑ j y) ((D.descentPair ϑ j).groupAlgAction D.e₀ Ξ) := by simp_all
     _ = inner ℂ ((D.descentPair ϑ j).groupAlgAction D.e₀ (D.singleLift ϑ j y)) Ξ :=
         (innerAt_groupAlgAction _ D.isCentralProj_e₀ ..).symm
     _ = 0 := h_orth _ h_lift
@@ -974,8 +973,7 @@ lemma twistFactor_mul_inner_adjoint_glue (y : D.goodForms (D.spaceW j)) (ζ : Fo
   have h_series : twistFactor j ϑ * firstFactorPairing j ϑ i g = firstFactorScale j * choiceFn j i
     g :=
     twistFactor_mul_firstFactorPairing j ϑ i g
-  linear_combination
-    (y : G D.E (D.signsW j) → ℂ) g * thetaKernelPairing j (fun c ↦ ζ (i, c)) g * h_series
+  grind
 
 /-- The map `Θ°` from the good forms on `W_j` to tuples of forms on `V°` whose copy `i` is
 `c°_i ∫ y (g) 𝖥_i (g) θ° (g, ·) dg` (`inner_periodLift`). It is defined as `c′_1 glue_1* Θ_{j,1}`,

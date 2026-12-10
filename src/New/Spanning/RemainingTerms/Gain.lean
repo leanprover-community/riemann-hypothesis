@@ -72,7 +72,7 @@ lemma linkCorank_eq_zero_iff : S.linkCorank γ γ' = 0 ↔ link γ = link γ' :=
     Submodule.eq_of_le_of_finrank_le inf_le_left ((finrank_link γ).trans_le h_le)
   have h_right : link γ ⊓ link γ' = link γ' :=
     Submodule.eq_of_le_of_finrank_le inf_le_right ((finrank_link γ').trans_le h_le)
-  exact h_left.symm.trans h_right
+  simp_all
 
 /-- Let `γ` have cell rank `j`. The corank `S.commonCorank γ γ'`, the codimension in `X₀` of the
 space of the vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
@@ -94,9 +94,9 @@ lemma termDisc_eq_zero_iff_of_link_eq (h_cell : S.HasCellRank j γ) (h_cell' : S
   have h_rank : finrank E (linkedX₀ γ) + (j.val - 𝔰.ϱ) = 𝔰.k := h_cell.finrank_linkedX₀_add_sub
   have h_rank' : finrank E (linkedX₀ γ') + (j'.val - 𝔰.ϱ) = 𝔰.k := h_cell'.finrank_linkedX₀_add_sub
   rw [h_linked] at h_rank
-  have h_top : 𝔰.ϱ < j.val ↔ 𝔰.ϱ < j'.val := by omega
+  have h_top : 𝔰.ϱ < j.val ↔ 𝔰.ϱ < j'.val := by lia
   rw [h_cell.lt_iff_termDisc_ne_zero, h_cell'.lt_iff_termDisc_ne_zero] at h_top
-  exact not_iff_not.1 h_top
+  grind
 
 /-! ### The congruence -/
 
@@ -133,16 +133,14 @@ lemma abs_norm_det_gram_sub_le {i : ℕ} {b b' : Matrix 𝔰.MiddleIndex (Fin i)
     have h_four : (4 : E) = 2 + 2 := by norm_num
     simp only [C, h_four, add_smul, two_smul, conjTranspose_sub, conjTranspose_add,
       Matrix.sub_mul, Matrix.mul_sub, Matrix.add_mul, Matrix.mul_add, h_gram]
-    abel
+    grind
   have h_pos (w : InfinitePlace E) (a : Matrix 𝔰.MiddleIndex (Fin i) E) :
       ((aᴴ * S.positiveGram * a).map (Φ w)).PosSemidef := by
     simpa [map_conjTranspose] using
       (positiveGram_posDef w).posSemidef.conjTranspose_mul_mul_same (a.map (Φ w))
   have h_place (w : InfinitePlace E) :
       ‖Φ w ((b - b')ᴴ * S.positiveGram * (b - b')).det‖ ≤ ‖Φ w C.det‖ := by
-    have h_rest : ((C - (b - b')ᴴ * S.positiveGram * (b - b')).map (Φ w)).PosSemidef := by
-      rw [h_sum]
-      exact h_pos w (b + b')
+    have h_rest : ((C - (b - b')ᴴ * S.positiveGram * (b - b')).map (Φ w)).PosSemidef := by grind
     rw [Matrix.map_sub _ (map_sub _)] at h_rest
     simpa [RingHom.map_det] using norm_det_le_norm_det_of_posSemidef (h_pos w (b - b')) h_rest
   have h_four (w : InfinitePlace E) : ‖Φ w (4 : E)‖ = 4 := by simp [map_ofNat]
@@ -474,8 +472,8 @@ lemma mulVec_sub_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → E} {v : �
     rw [mem_isotropicSpan_one]
     rintro ((i | i) | b)
     · exact sub_eq_zero.2 (congrFun (ht'_part.trans ht_part.symm) i)
-    · exact sub_eq_zero.2 (ht'_z.trans ht_z.symm)
-    · exact sub_eq_zero.2 ((ht'_dual b).trans (ht_dual b).symm)
+    · simp_all
+    · simp_all
   have h_snd : γinv *ᵥ t - γinv' *ᵥ t' ∈ isotropicSpan 1 := by
     rw [mem_isotropicSpan_one]
     rintro ((i | i) | b)

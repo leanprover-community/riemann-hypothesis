@@ -272,9 +272,9 @@ lemma lowersFlag_unique {Y : Matrix n n ℂ} {σ σ' : ℂ}
   obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
   have h_eq : N = N' :=
     calc N = Z * (initCols v * N) := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-      _ = Z * (initCols v * N') := by rw [← hN, hN']
+      _ = Z * (initCols v * N') := by simp_all
       _ = N' := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-  rw [h_eq]
+  simp_all
 
 end IsPosition
 
@@ -296,7 +296,7 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
   have hN₁_init : Y₁ * initCols v = initCols v * N₁.submatrix id Fin.castSucc :=
     congrArg (·.submatrix id Fin.castSucc) hN₁
   refine ⟨N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂, fun a b hba ↦ ?_, ?_, ?_⟩
-  · simp [hN₁_tri a b hba, hN₂_tri a b hba, h_two_steps a b (by omega)]
+  · simp [hN₁_tri a b hba, hN₂_tri a b hba, h_two_steps a b (by lia)]
   · show (Y₁ + Y₂ + Y₁ * Y₂) * v =
       initCols v * (N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂)
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, hN₁, hN₂]

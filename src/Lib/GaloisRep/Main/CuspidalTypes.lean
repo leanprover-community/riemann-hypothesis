@@ -348,8 +348,8 @@ lemma New.exists_retract_of_trace_map_piMatrixUnit_eq_one {k N n : Type} [Field 
   obtain ⟨h_trace, h_zero_iff⟩ := trace_of_idempotent (isIdempotentElem_map_piMatrixUnit f i)
   have rank_one : (f' (piMatrixUnit i)).rank = 1 := mod_cast h_trace'.symm.trans (f'_trace i)
   have rank_ne_zero : (f (piMatrixUnit i)).rank ≠ 0 := fun h_rank ↦
-    f_ne i (by rw [h_zero_iff, h_trace, h_rank, Nat.cast_zero])
-  omega
+    f_ne i (by simp_all)
+  lia
 
 /-- If the image of `s` spans the product of matrix algebras `∏ M_{d i}(k)`, then every diagonal
 matrix lies in the span of the image of `s` under the block diagonal embedding, whose rows
@@ -367,7 +367,7 @@ lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [CommRing k] [Monoi
     simp [f']
   rw [show (Set.range fun g : G ↦ f' (s g)) = f'.toLinearMap '' Set.range s from
     Set.range_comp f'.toLinearMap s, span_image, s_span, ← h_block]
-  exact mem_map_of_mem mem_top
+  simp
 
 namespace New.GaloisRep
 

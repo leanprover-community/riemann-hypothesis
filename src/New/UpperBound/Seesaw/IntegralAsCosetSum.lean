@@ -172,8 +172,7 @@ lemma lintegral_indicator_inv_coverMultiplicity {S A J : Subgroup (Gf E ι)} [hA
     rw [hR_mass, indicator_of_mem h_ne, Pi.one_apply, ENNReal.coe_inv (Nat.cast_ne_zero.2 h_ne),
       ENNReal.coe_natCast,
       ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 h_ne) (ENNReal.natCast_ne_top _)]
-  · rw [not_not.mp h_ne, Nat.cast_zero, inv_zero, ENNReal.coe_zero, zero_mul,
-      indicator_of_notMem h_ne]
+  · simp_all
 
 /-- Let `J` be a level in the finite adelic unitary group `Gf E ι` (an open subgroup of the group
 `stdLevel E ι` of integral points, which has volume one), `T` a finite set of cosets of `J`, and

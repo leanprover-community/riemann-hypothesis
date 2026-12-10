@@ -316,7 +316,7 @@ lemma eq_one {g : AbsGal D} (hg : R g = 1) : u g = 1 := by
 lemma trace_eq (g : AbsGal D) :
     (u g).trace.val = (R g).val.trace := by
   obtain ⟨F, -, hF_u, hF_inv⟩ := h.exists_algHom
-  rw [← hF_u, (hF_inv _).2]
+  grind
 
 end IsLatticeIn
 
@@ -353,17 +353,16 @@ lemma coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : Type} [Fint
       σ (ofSplitPlace hw (.scalar n (uniformizer w))) (heckeSplit σ hw' i f) =
         heckeSplit σ hw j f :=
     heckeSplit_dual hw i j h_sph (v_uniformizer _)
-  have h_top := h_rel 0 (k + 1) (by omega)
+  have h_top := h_rel 0 (k + 1) (by lia)
   rw [heckeSplit, heckeGL_zero ((mem_sphericalAt_iff _).1 h_sph')] at h_top
   have h_one : u 1 * s (k + 1) = s k := by
-    simpa [σ, smul_left_inj, smul_smul, hf, h_top, hs, hu] using h_rel 1 k (by omega)
+    simpa [σ, smul_left_inj, smul_smul, hf, h_top, hs, hu] using h_rel 1 k (by lia)
   have h_zero : (Q w).coeff 0 = (-1) ^ (k + 1) * (w.q : ℂ) ^ (k + k.choose 2) * s (k + 1) := by
     simp [hQs, h_card, Nat.choose]
   have h_first : (Q w).coeff 1 = (-1) ^ k * (w.q : ℂ) ^ k.choose 2 * s k := by
     simp [hQs, h_card]
   have h_star : (Q (star w)).coeff k = -u 1 := by simp [hQu, h_card]
-  rw [h_zero, h_first, h_star, ← h_one]
-  ring
+  grind
 
 /-- If `r` is attached to the system `Q` of Hecke polynomials, then `r`, read in the Galois group
 through `conjGal`, is attached to the system `w ↦ Q (star w)`. -/

@@ -204,7 +204,7 @@ lemma New.Patching.compactMean_apply_inv_partialHecke_one_succ
     Units.ext (Matrix.diagonal_transpose _)
   -- `partialHecke ρ.ρ 1 i x` is fixed by `proIwahori`, so the mean leaves it unchanged
   have h_fixed : compactMean ρ.ρ proIwahori (partialHecke ρ.ρ 1 i x) = partialHecke ρ.ρ 1 i x :=
-    compactMean_eq_self _ (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by omega)
+    compactMean_eq_self _ (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by lia)
       (partialHecke_mem_levelSpace hx))
   simpa [φ, ρ', single_eq, inv_diag, h_fixed] using h_count
 
@@ -324,10 +324,10 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   let T (j : ℕ) : ρ := partialHecke ρ.ρ 1 j x
   have avg_T (j : ℕ) : compactMean ρ.ρ proIwahori (T j) = T j :=
     compactMean_eq_self _
-      (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by omega)
+      (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by lia)
         (partialHecke_mem_levelSpace hx))
   have T_zero : T 0 = x := partialHecke_zero_right hx
-  have avg_x : compactMean ρ.ρ proIwahori x = x := by simpa only [T_zero] using avg_T 0
+  have avg_x : compactMean ρ.ρ proIwahori x = x := by grind
   have adj (g : (LocField w)ˣ) (y z : ρ) : B (u g⁻¹ y) z = B y (u g z) := by
     simp [u, mulSingle_inv, hB.adjoint_eq_inv, hB.compactMean_adjoint]
   -- The count of hyperplanes (row `0`, tested by the mean) is the recursion for `U`.
@@ -385,7 +385,7 @@ lemma le_norm_sq_of_isRoot_of_not_isRoot_mul (hx_ne : x ≠ 0) (hP_eq : P = heck
     (hqc : ¬P.IsRoot (w.q * c)) :
     (w.q : ℝ) ^ N / w.q ^ 2 ≤ ‖c‖ ^ 2 := by
   obtain ⟨h_bound, -⟩ := chain_lemma hB hx hx_ne hP_eq ht (v_uniformizer w)
-  exact h_bound c hc hqc
+  simp_all
 
 omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- Let x be a spherical Hecke eigenvector, with eigenvalues t_j, in a unitary representation of

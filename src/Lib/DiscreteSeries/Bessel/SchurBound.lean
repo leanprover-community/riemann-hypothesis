@@ -292,8 +292,7 @@ private lemma IsIdempotentKernel.eq_div_mul_apply_one (hψ : IsIdempotentKernel 
       (integral_conv (fun s ↦ s⁻¹ * g) hψ.integrable hψ.integrable.comp_inv k_bdd).2
   _ = ψ g / d * ∫ t : G, ψ t⁻¹ * k t := by
     simp only [hψ.convolution_eq, hψ_one, ← integral_const_mul]
-    congr with t
-    ring
+    grind
   _ = ψ g / d * k 1 := by simp only [right 1, one_mul]
 
 /-- Let `F * ψ = F` for an idempotent kernel `ψ` with `ψ 1 = d`, where `F` is bounded, transforms

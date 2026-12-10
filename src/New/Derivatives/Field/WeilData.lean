@@ -151,7 +151,7 @@ lemma nonempty_infinitePlace_equiv_finPlace (hp_mod : p ≡ 1 [MOD P.q₁ s * P.
   have place_cases (v : P.Φ s) : place v = v • w ∨ place v = star (v • w) := ite_eq_or_eq _ _ _
   have place_mem (v : P.Φ s) : a ∈ (place v).asIdeal ∧ (p : 𝓞 (P.E s)) ∈ (place v).asIdeal := by
     by_cases ha_mem : a ∈ (v • w).asIdeal
-    · simpa only [place, ite_eq_left ha_mem] using ⟨ha_mem, p_mem v⟩
+    · grind
     · simpa only [place, ite_eq_right ha_mem, star_iff, mem_star_place, star_natCast] using
         ⟨ha_mem, p_mem v⟩
   refine ⟨.ofBijective (fun v ↦ ⟨place v, place_mem v⟩) ⟨fun u v huv ↦ ?_, fun w' ↦ ?_⟩⟩
@@ -159,16 +159,16 @@ lemma nonempty_infinitePlace_equiv_finPlace (hp_mod : p ≡ 1 [MOD P.q₁ s * P.
     have place_eq : place u = place v := congrArg Subtype.val huv
     have h_or : v • w = u • w ∨ v • w = star (u • w) := by
       rcases place_cases u with hu | hu <;> rcases place_cases v with hv | hv
-      · exact .inl (by rw [← hu, place_eq, hv])
-      · exact .inr (by rw [← hu, place_eq, hv, star_star])
-      · exact .inr (by rw [← hu, place_eq, hv])
-      · exact .inl (star_injective (by rw [← hu, place_eq, hv]))
+      · simp_all
+      · simp_all
+      · simp_all
+      · simp_all
     exact eq_of_smul_eq_or_smul_eq_star hp_mod hw h_or
   · -- `w'` is `v • w` or its conjugate for some `v`, and `a` lies in just one of the two
     obtain ⟨w', ha_mem, hp_mem⟩ := w'
     obtain ⟨v, rfl | rfl⟩ := exists_smul_eq_or_star hw hp_mem
-    · exact ⟨v, Subtype.ext (ite_eq_left ha_mem)⟩
-    · exact ⟨v, Subtype.ext (ite_eq_right ((star_iff v).1 ha_mem))⟩
+    · grind
+    · grind
 
 end SplitPrimes
 

@@ -106,7 +106,7 @@ lemma exists_isComplexConj {w : InfinitePlace K} (hw : w.IsReal) :
   -- An extension `j` of the real embedding to `Ω` and its conjugate agree on `K`, so they differ
   -- by an element `c` of `Γ`.
   let j : Ω →+* ℂ := lift Ω w.embedding
-  have h_agree : j.comp (algebraMap K Ω) = (star j).comp (algebraMap K Ω) := by aesop
+  have h_agree : j.comp (algebraMap K Ω) = (star j).comp (algebraMap K Ω) := by simp_all only [lift_comp_algebraMap, conjugate_comp, InfinitePlace.conjugate_embedding_eq_of_isReal, j]
   obtain ⟨c, hc⟩ := exists_apply_smul_eq_of_comp_algebraMap_eq Γ (K := K) j (star j) h_agree
   exact ⟨c, j, hc⟩
 
@@ -450,7 +450,19 @@ lemma exists_localNorm_of_abelianLift_artinAt {w : FinPlace L} {x : (LocField (w
   -- Inside the decomposition group, `χ` kills exactly the elements that come from `Gal(Ω/L)`.
   have h_ker (g : decompGroup Γ (placeOver w)) :
       (χ : Γ → QZ) g = 0 ↔ ∃ g' : decompGroup (ker χ) (placeOver w), (ker χ).subtype g' = g := by
-    aesop
+    simp_all
+    obtain ⟨val, property⟩ := χ
+    obtain ⟨val_1, property_1⟩ := g
+    simp_all only
+    apply Iff.intro
+    · intro a
+      apply Exists.intro
+      · exact property_1
+      · simp_all only [MulAction.mem_stabilizer_iff]
+        exact a
+    · intro a
+      obtain ⟨w_1, h⟩ := a
+      exact w_1
   exact (w.isPlaceOver_placeOver.isNormCompatible (ker χ).subtype 1 (fun _ _ ↦ rfl)
     (IsScalarTower.algebraMap_apply K L Ω)).exists_localNorm_eq
     (χ := QZChar.comap (subgroupIncl _) χ) h_ker hx

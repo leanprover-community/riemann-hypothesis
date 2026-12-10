@@ -110,8 +110,7 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
           T.toTauCeti.three_mul_divisorConstant_le D.a hm hk
     _ = 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
       rw [show (N : ℝ) = ℓ + ℓ by exact_mod_cast hℓ.symm]
-      push_cast
-      ring
+      grind
 
 /-- For an inert prime `p` and an a-place `τ`, the a-places inducing the same prime as `τ`
 or its conjugate form one orbit. Its step is the `o₀`-th power of the place named by `-p`,
@@ -143,10 +142,10 @@ theorem exists_orbit_of_mem_aPlaces {P : Parameters} {p : ℕ} (D : Data P) [Fac
     rw [h_range, inducedPlace_eq_or_star_iff h_inert]
     constructor
     · rintro ⟨k, rfl⟩
-      exact ⟨(h_aPlace_iff _).2 (dvd_mul_right o k), o * k, rfl⟩
+      simp_all
     · rintro ⟨h_mem, i, rfl⟩
       obtain ⟨k, rfl⟩ := (h_aPlace_iff i).1 h_mem
-      exact ⟨k, rfl⟩
+      simp
 
 section Ring
 

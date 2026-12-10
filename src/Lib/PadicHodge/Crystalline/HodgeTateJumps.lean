@@ -364,7 +364,7 @@ lemma top_le_span_fixed
   refine (L.map_span_le _ _).2 (fun y hy ↦ subset_span (R := BdR) ?_) h_mem
   have hy_fix : ∀ᶠ g : Γ in nearOne Γ, tensorAction Bmax (toGp g) (ρ g) y = y := hy
   filter_upwards [h_equivariant y, hy_fix] with g hg hfix
-  rw [hg, hfix]
+  simp_all
 
 /-- For `toGp` with open image and `R` algebraic over ℤ_p, the Hodge–Tate frame of a potentially
 crystalline `ρ` along `γ`: an invertible matrix `P` over `ℂ_[p]` and integers `k i` such that (a)
@@ -453,7 +453,7 @@ def hodgeTateMaps.pull [RingHomCompTriple φ (toRingHom γ) γ'] (i : T' →ₛ�
   toFun f :=
     ⟨f.val ∘ₛₗ i, fun x ↦ by
       filter_upwards [hi, f.property (i x)] with g h_equiv h_weight
-      simpa [h_equiv] using h_weight⟩
+      simp_all⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -556,7 +556,7 @@ lemma jump_twist_cyclotomicGp (c : ℤ)
   -- period.
   rw [sub_eq_add_neg]
   exact jump_twist_of_period (fun g ↦ (χ g ^ c).val • (1 : R)) one_ne_zero
-    (.of_forall fun g ↦ by simp) fun g x ↦ by rw [smul_one_smul, h_twist g x]
+    (.of_forall fun g ↦ by simp) fun g x ↦ by simp_all
 
 end
 

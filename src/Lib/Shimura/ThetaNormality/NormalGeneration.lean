@@ -392,7 +392,7 @@ lemma mem_of_mem_normBall (h_le : L ≤ L₀) [IsFullRankLattice L₀]
     obtain rfl : g = 0 := by
       by_contra g0
       simp [hf_zero, (G.thetaNorm_pos hg_theta g0).ne'] at hg_le
-    exact zero_mem M
+    simp
   -- Otherwise g = c • x with x ∈ M and v c * ‖f‖ = ‖g‖ ≤ ‖f‖, so c is integral.
   obtain ⟨c, x, hx, rfl, h_norm⟩ := G.exists_smul_thetaNorm_eq hf hf_ne h_le hAH hf_L₀ hg_L₀ h_shift
   have hc : v c ≤ 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using hg_le
@@ -689,11 +689,9 @@ private lemma val_thetaShift_div_lt_one_of_scaled_lt_one
   -- unit.
   have h_cross : scaled d (c d) * (B.thetaShift u (ballMap w₀) (pt b) / s b) =
       scaled d w₀ * (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-    simp only [hp_eq, h_quasi, h_shift_val]
-    ring
+    grind
   calc
-    _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-      rw [← map_mul, ← h_cross, map_mul, hc, one_mul]
+    _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by grind
     _ < 1 :=
       mul_lt_one_of_lt_of_le (h_small d)
         (h_int_b _ (G.thetaShift_mem_normBall hu (h_range.le ⟨c d, rfl⟩)))

@@ -337,7 +337,7 @@ lemma Size.mem_vecsOfSize_of_congrBelow_heisenbergElem {S : Size T} {u : Aˣ}
   by_cases hk : floorOf k ≤ a
   · simp [hω_low k hk, S.zero_one_mem_ofSize]
   · have h_ne : k ≠ inl a := fun h ↦ hk (by simp [h])
-    have h_level : a ≤ BesselIndex.level k := by grind [floorOf_level_cases k]
+    have h_level : a ≤ BesselIndex.level k := by grind
     have hv : v k = ω k := by simp [h_congr k h_level, h_ne]
     simpa [hv] using h_short k
 
@@ -361,7 +361,7 @@ lemma congrBelow_sub_one_mulVec {n ν : T.G} (hn : n ∈ floorGroup a) (hν : ν
       (n.val.val *ᵥ Pi.single (eStar a) (1 : A)) k := by
     rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec]
     exact h_orth.congrBelow_mulVec hν k hk
-  rw [sub_mulVec, sub_mulVec, Pi.sub_apply, Pi.sub_apply, h_fix]
+  simp_all
 
 /-- Let the Heisenberg element n = `heisenbergElem a t` have the parameters t = (ω, β) on floor a,
 with ω extended by zero, and let τ = `element`. If (ν n - 1) e*_a / u has size i for some ν in
@@ -554,7 +554,7 @@ lemma partialCorrelation_mul_left (hl : j ≤ l)
       Φ (u * σ) = Φ σ := by
       intro u hu σ
       simp only [Φ, mul_assoc]
-      exact ih (hl.trans l.le_succ) hu (by lia)
+      grind
     have h_law : IdentDistrib (fun σ ↦ Φ (σ * s)) Φ (F.floorMeasure l) (F.floorMeasure l) := by
       refine ⟨by fun_prop, by fun_prop, ext_of_lintegral _ fun φ hφ ↦ ?_⟩
       rw [lintegral_map hφ (by fun_prop), lintegral_map hφ (by fun_prop)]

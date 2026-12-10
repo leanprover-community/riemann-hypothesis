@@ -163,7 +163,7 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   -- Monic factors cancel in bounds on coefficients: `A` is integral and `A ≡ A'`, so `A(1)` has
   -- norm at least one, and `e = A / A(1)` is integral.
   have hAB_int (i : ℕ) : ‖(A * B).coeff i‖ ≤ 1 :=
-    calc ‖(A * B).coeff i‖ = ‖(A * B - C).coeff i + C.coeff i‖ := by rw [coeff_sub, sub_add_cancel]
+    calc ‖(A * B).coeff i‖ = ‖(A * B - C).coeff i + C.coeff i‖ := by simp
       _ ≤ max ‖(A * B - C).coeff i‖ ‖C.coeff i‖ := norm_add_le_max _ _
       _ ≤ 1 := max_le (hAB i).le (hC i)
   have hA_int (i : ℕ) : ‖A.coeff i‖ ≤ 1 := norm_coeff_le_of_mul_monic hB hAB_int i
@@ -178,8 +178,7 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   have hA_one : 1 ≤ ‖A.eval 1‖ := by
     -- the two norms differ, so the norm of the sum is their maximum
     have h := norm_add_eq_max_of_norm_ne_norm (h_diff_one.trans_le hA'_one).ne'
-    rw [← eval_add, add_sub_cancel] at h
-    exact h ▸ le_max_of_le_left hA'_one
+    simp_all
   have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
   obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
     (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
@@ -264,7 +263,7 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
     {w : FinPlace D.E} {A : ClosurePlace} (hA : IsPlaceOver A w) (hℓ : ↑ℓ ∉ w.asIdeal)
     {s : AbsGal D} (hs_inv : IsFrob A w.q s⁻¹) :
     (normalizingAvatar O s).val = ιℓ (O.charW.frobValue r w)⁻¹ := by
-  simpa using normalizingAvatar_eq_of_isFrob_inv (O := O) hA hℓ 1 (s := s) (by rwa [pow_one])
+  simpa using normalizingAvatar_eq_of_isFrob_inv (O := O) hA hℓ 1 (s := s) (by simp_all)
 
 variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
   [Fintype r] [DecidableEq r]
@@ -491,8 +490,7 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
   -- and stable under the Hecke operators off `S` and its conjugate, so it is spanned by eigenforms;
   -- these lie in `N`.
   let S : Finset (FinPlace D.E) := Finset.univ.image O.placeAt
-  have hS : (S : Set (FinPlace D.E)) = O.places := by
-    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]
+  have hS : (S : Set (FinPlace D.E)) = O.places := by grind
   let Z' : Submodule ℂ ((stdSpace D.E n).forms (O.columnCount, O.detExp)) := Z.map toSmoothForm
   let τ : Representation ℂ _ ((stdSpace D.E n).forms (O.columnCount, O.detExp)) :=
     (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)

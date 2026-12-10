@@ -104,7 +104,7 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
       grind
   -- `entrySign 0 0 i` depends only on the parity of `i`
   have h_sign (i i' : ℕ) : entrySign 0 0 i = entrySign 0 0 i' ↔ i % 2 = i' % 2 := by
-    have h_ne : (-1 : ℤˣ) ≠ 1 := by decide
+    have : (-1 : ℤˣ) ≠ 1 := by simp
     rw [entrySign_eq_ite, entrySign_eq_ite]
     grind
   have h_L : L = ∑ i ∈ Finset.range N, count (ν y) i := by
@@ -114,8 +114,7 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
     rw [← Fin.sum_univ_eq_sum_range, sub_sub_eq_add_sub, add_sub_add_left_eq_sub,
       ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by grind
-  rw [h_L]
-  exact h_count N (ν y)
+  simp_all
 
 /-- Let `D` be admissible data for the fixed parameters `P`. The parameter of the object `Y₀`
 (`z = false`), of rank `D.r`, and minus that of `Ỹ^0_0 = Y₀ ⊕ E ẽ` (`z = true`, one more index),
@@ -274,7 +273,7 @@ lemma New.Exchange.integrable_translatedCoeff_and_integral_norm_le {E : Type*} {
       Integrable (D w) ∧
       ∫ r : USign s, D w r ≤
         16 ^ A * volume.real {r : USign s | ‖(inl s (1 : Unit → ℤˣ) r).val.val - 1‖ ≤ 1} :=
-    DiscreteSeries.integral_decay_le volume DiscreteSeries.isProperMap_inl (by simpa) (g w)⁻¹
+    DiscreteSeries.integral_decay_le volume DiscreteSeries.isProperMap_inl (by simp_all) (g w)⁻¹
   -- the coefficient decays with exponent `2 A`: one half gives `t⁻¹ ^ A`, the other half `D`
   have pointwise (r : GInf E s) :
       ‖ψ r‖ ≤ (∏ w : NumberField.InfinitePlace E, B w * D w (r w)⁻¹) * t⁻¹ ^ A := by
@@ -444,7 +443,7 @@ lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
       -- the coordinates at the place `p.1` are stretched by `|a|`, which is at least `R`
       simpa [archCoords, -algebraMap_smul, abs_of_nonneg hR_nonneg] using
         mul_le_mul_of_nonneg_right (hR_le p.1) (norm_nonneg _)
-    _ = ‖Zx.archCoords (y - y')‖ := by rw [hw]
+    _ = ‖Zx.archCoords (y - y')‖ := by simp_all
 
 end LastColumn
 
@@ -652,10 +651,8 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
   refine ⟨summable.mul_left _, ?_⟩
   calc ∑' i : Elem {base}ᶜ, d ^ A * ‖col i‖⁻¹ ^ A
     _ ≤ (d * (5 / (d ^ 2 / 2))) ^ A := by grw [tsum_mul_left, tsum_le, mul_pow]
-    _ = (10 / d) ^ A := by
-      congr 1
-      field
-    _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by omega)
+    _ = (10 / d) ^ A := by grind
+    _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by lia)
 
 /-- Integrability and decay bound for one coset term of a Poincaré series of deep level against a
 measurable function `F` with an almost-everywhere bound. If `y` is the last column of `γ` and some
@@ -892,27 +889,3 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (Z.move (inlLine E s x)).archCoords (y γ)
   have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
     New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
-  have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
-  obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
-      ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
-    tsum_div_norm_pow_le_of_separated hd_ten_le separated norm_base_le
-      (by simpa [← mul_assoc, finrank_real_of_complex])
-  -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
-  have term_bound (γ : supp) :
-      Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
-    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable (.of_forall hS) ha hA_sq
-      h_gap hd ω α x (hy γ) (hk γ)
-  -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
-  have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
-    tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
-  -- at `base`, translate by `x`: as `F` has level `a`, the integral is `vol` times the convolution
-  have main_term : ∫ h, term base h =
-      vol • realConv (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) F x := by
-    simpa only [term, kernel, transl, base, OneMemClass.coe_one, mul_one] using
-      integral_poincareKernel_inlLine_mul_eq_smul_realConv ha hF_level (translatedCoeff l α ω) x
-  have const_nonneg : 0 ≤ sliceConst A α ω := Finset.prod_nonneg fun w _ ↦ by positivity
-  rw [← main_term]
-  exact norm_integral_tsum_sub_main_le (toGamma := fun γ : supp ↦ (γ.val.val : Z.Γ)) base
-    (by positivity) term_bound tsum_eq summable tsum_le
-
-end DeepLevelPeriod

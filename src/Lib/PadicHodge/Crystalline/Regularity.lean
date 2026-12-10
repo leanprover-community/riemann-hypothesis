@@ -167,7 +167,7 @@ lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax
   have hgb : toGp g • b ≠ 0 := (smul_ne_zero_iff_ne _).mpr hb
   have hg_i : b * (toGp g • b * toGp g • a i) = b * (toGp g • b * a i) := by
     simpa [mul_left_comm b] using DFunLike.congr_fun hg i
-  simpa [hb, hgb] using hg_i
+  simp_all
 
 include hF in
 /-- Let `hF : nearOne Γ ≤ F`. Let `W` be a submodule of the free `Bmax`-module `ι →₀ Bmax` that is
@@ -280,8 +280,7 @@ lemma IsWeilPair.smul_eq_of_fixed_nearOne (hs : IsWeilPair (toGp s) m) {b : Bmax
   have h_red : toWittResidue (algebraMap _ _ w') = toWittResidue (algebraMap _ _ w) := by
     rw [← hw', toWittResidue_smul_of_isFrob hs]
   obtain rfl : w' = w := wittFq_map_residue_injective h_red
-  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by
-    rw [hw, mul_one, smul_algebraMap_eq_algebraMap_smul, hw']
+  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by simp_all
   -- Cancel `p ^ n`, which is fixed and not zero.
   simpa [(NeZero.of_faithfulSMul ℚ_[p] Bmax p).out] using h_fix
 
@@ -307,7 +306,7 @@ include h hs in
       (σ := tensorActionSemilinear ρ) hv hy).mono fun _ h ↦ h i)
   calc β y = tensorAction Bmax (ofAdd m, toGp s) (ρ s) (linearCombination Bmax v (v.repr y)) := by
         simp [β, linearCombination, Finsupp.sum, h_coef, v.constr_apply, tensorAction_smul]
-    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by rw [v.linearCombination_repr]
+    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by simp
 
 /-- Let `ρ` be potentially crystalline and `toGp s` in inertia (`(toGp s, 0)` a Weil pair). On
 `Dpcris ρ`, the elements fixed by all `g` near `1`, the map `linearFrob ρ s 0` is the action of
@@ -486,8 +485,7 @@ lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] 
   ext x
   have h_expand : (1 : Bmax) ⊗ₜ[ℤ_[p]] x = ∑ l, coeffEnd R T (v.repr x l) (1 ⊗ₜ v l) := by
     simp [← tmul_sum, v.sum_repr]
-  change linearFrob ρ g 0 ((1 : Bmax) ⊗ₜ[ℤ_[p]] x) = (1 : Bmax) ⊗ₜ[ℤ_[p]] x
-  simp only [h_expand, map_sum, h_term]
+  simp_all
 
 include hB_equiv
 

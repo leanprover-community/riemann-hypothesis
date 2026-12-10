@@ -111,7 +111,7 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
 
 /-- The identity automorphism acts tamely at level `m` with exponent `1`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
-  ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by omega⟩
+  ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by lia⟩
 
 /-- If a ring endomorphism `σ` of a commutative ring `R` has `σ ^ 2 = 1`, some `x - σ x` is a unit,
 and `σ m = m`, then `σ` acts tamely (`New.IsTameAtLevel`) at level `m` with exponent `2`. -/
@@ -122,13 +122,13 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
   have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
   -- `σ` negates `x - σ x`, hence also its inverse `z`, so `x * z` has trace `(x - σ x) * z = 1`
   have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
-  have hσz : σ z = -z := by linear_combination (-σ z) * hz - z * h_map
+  have hσz : σ z = -z := by grind
   refine ⟨hm, ⟨x * z, ?_⟩, hσ, two_pos, ?_⟩
-  · have h_trace : x * z + σ x * σ z = 1 := by linear_combination σ x * hσz + hz
+  · have h_trace : x * z + σ x * σ z = 1 := by grind
     simp [sum_range_succ, h_trace]
   · -- `σ` is not trivial modulo any prime, since `x - σ x` is a unit
     intro i ⟨hi_pos, hi_lt⟩ P _ h_triv
-    obtain rfl : i = 1 := by omega
+    obtain rfl : i = 1 := by lia
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
@@ -158,7 +158,7 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     change _ ↔ Tendsto x (hyperfilter ℕ) (nhds L)
     rw [tendsto_subtype_rng, ← tendsto_sub_nhds_zero_iff, h_basis.tendsto_right_iff]
     simp [dvd_def, Subtype.ext_iff, eq_comm]
-  simpa only [key] using existsUnique_eq'
+  simp_all
 
 private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
     IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
@@ -225,8 +225,7 @@ lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ 
   have hw0 : w 0 ∉ P := by
     have h_eval : w 0 = ∏ i ∈ Ioo 0 p, ((σ ^ i) (u i) - u i) := by simp [w, orbit]
     rw [h_eval, hP.prod_mem_iff]
-    rintro ⟨i, hi, h_mem⟩
-    exact hu i (mem_Ioo.mp hi) h_mem
+    simp_all
   refine ⟨w 0, hw0, fun v ↦ ?_⟩
   let L : (ℕ → R) →ₗ[R] V := ∑ z ∈ range p, (LinearMap.proj z).smulRight (τ^[z] v)
   have hL_orbit (a : R) : L (orbit a) ∈ fixedPoints τ := by
@@ -264,7 +263,7 @@ lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
   -- With `d ^ (l + 1) * y = d ^ l`, every prime contains `d` or `1 - d * y`. Take for `N` the norm
   -- of `a = (1 - d) * (1 - d * y)`.
   obtain ⟨l, y, hy⟩ := hart.exists_pow_succ_smul_dvd d (1 : R)
-  have hy_mul : d ^ (l + 1) * y = d ^ l := by simpa [smul_eq_mul] using hy
+  have : d ^ (l + 1) * y = d ^ l := by simp_all
   let a : R := (1 - d) * (1 - d * y)
   have ha_dvd : a ∣ ∏ i ∈ range p, (σ ^ i) a := dvd_prod_of_mem _ (mem_range.mpr h_tame.pos)
   -- each factor `(σ ^ i) a` is `≡ 1 mod M`, because `(σ ^ i) d ∈ M`
@@ -272,9 +271,7 @@ lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
     rw [map_prod]
     exact prod_eq_one fun i _ ↦ by simp [a, -RingHom.coe_pow, eq_zero_iff_mem.mpr (hM i)]
   -- `d ^ l * a = 0`, so a prime that does not contain `d` contains `a`, hence the norm
-  have h_zero : d ^ l * a = 0 := by
-    calc d ^ l * a = (1 - d) * (d ^ l - d ^ (l + 1) * y) := by simp only [a]; ring
-      _ = 0 := by rw [hy_mul, sub_self, mul_zero]
+  have h_zero : d ^ l * a = 0 := by grind
   refine ⟨∏ i ∈ range p, (σ ^ i) a, isFixedPt_prod_range_pow_apply h_tame.pow_eq_one,
     (hd.mul_right _).trans ha_dvd, h_one, fun P hP hdP ↦ ?_⟩
   have ha_mem : a ∈ P :=
@@ -307,7 +304,7 @@ lemma IsTameAtLevel.exists_fixed_det_notMem (h_tame : IsTameAtLevel σ p m) {c :
         (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
       exact h_all _ h_fixed
   -- but the determinant of `r • 1` is a power of `r`, which lies outside `P`
-  have h_pow : r ^ Fintype.card n ∈ P := by simpa [hG] using h_det
+  have h_pow : r ^ Fintype.card n ∈ P := by simp_all
   exact P.primeCompl.pow_mem hr (Fintype.card n) h_pow
 
 /-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace
@@ -447,14 +444,22 @@ lemma IsTameAtLevel.hilbert90_unit (h_tame : IsTameAtLevel σ p m)
   have hc_val : c.val = 1 + m • of fun _ _ ↦ y := by
     ext i j
     simpa [c] using eq_add_of_sub_eq' hy
-  have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by aesop
+  have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by
+    simp_all only [RingHom.coe_pow, coe_diagGL, IsUnit.unit_spec, smul_of, c]
+    cases hR with
+    | inl h =>
+      ext i j : 2
+      simp_all only [twistedNorm_diagGL, IsUnit.unit_spec, RingHom.coe_pow, diagonal_apply_eq, Units.val_one,
+        one_apply_eq]
+    | inr h_1 =>
+      ext i j : 2
+      simp_all only [twistedNorm_diagGL, IsUnit.unit_spec, RingHom.coe_pow, diagonal_apply_eq, Units.val_one,
+        one_apply_eq]
   obtain ⟨k, W, hk, hW⟩ := h_tame.hilbert90_gl hR c hc_val hc_norm
   -- `k` is a `1 × 1` matrix, so its determinant is its only entry
   refine ⟨k.det, ?_, ?_⟩
-  · have h_det : (k.det : R) = 1 + m * W () () := by simp [hW]
-    rw [h_det, add_sub_cancel_left]
-    exact dvd_mul_right m _
-  · have h_entry : (c.val * k.val.map σ) () () = k.val () () := by rw [hk]
+  · simp_all
+  · have h_entry : (c.val * k.val.map σ) () () = k.val () () := by simp_all
     simpa [c] using h_entry
 
 /-- The case of `New.IsTameAtLevel.exists_prod_range_pow_apply_eq` where `R` is finite. Let `σ` be
@@ -497,7 +502,7 @@ lemma IsTameAtLevel.exists_norm_of_finite (h_tame : IsTameAtLevel σ p m) [Finit
     intro u hu
     have hu_norm : ∏ i ∈ range p, (σ ^ i) ((u : Rˣ) : R) = 1 := by
       rw [← h_norm_coe, MonoidHom.mem_ker.mp hu]
-      rfl
+      simp
     obtain ⟨g, hg, hgu⟩ :=
       h_tame.hilbert90_unit (.inl inferInstance) (u : Rˣ).isUnit u.prop hu_norm
     exact ⟨⟨g, hg⟩, div_eq_of_eq_mul'' (Subtype.ext (Units.ext hgu.symm))⟩
@@ -513,7 +518,7 @@ lemma IsTameAtLevel.exists_norm_of_finite (h_tame : IsTameAtLevel σ p m) [Finit
     (eq_of_le_of_card_ge h_range h_card).ge hx_fixed
   refine ⟨z, z.prop, z⁻¹.prop, ?_⟩
   rw [← h_norm_coe, hz]
-  exact hx.unit_spec
+  simp
 
 /-- Norms for a tame action at level `m`, meaning that `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e`
 has trace `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is

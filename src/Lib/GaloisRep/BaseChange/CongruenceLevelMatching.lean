@@ -204,8 +204,7 @@ lemma New.exists_twisted_root_of_smul_sub_one {O R n : Type} [CommRing O] [CommR
   obtain ⟨-, h_inv, h_norm, h_split⟩ := h_roots (B := v • (B - 1)) h_root
   refine ⟨h_inv hm_tame, fun h_rel_B ↦ ?_⟩
   -- The exponents in `exists_isTwistedRoot_of_charpoly_eq` are `0` and `1` here.
-  simpa only [h_norm hm_tame, tsub_self, pow_zero, one_mul, pow_one] using
-    h_split (by simpa only [pow_one, neg_one_mul] using h_rel_B)
+  grind
 
 /-- Determinants for one matrix in `New.exists_isNormRoot_and_mem_of_mem`, where `ι` is
 `algebraMap O R` and `m = u * M`. Let `O` be integrally closed in `R`, let `ι Y = v • (g - 1)`, let
@@ -231,10 +230,10 @@ lemma New.exists_det_one_add_smul_aeval_eq_of_smul_sub_one {O R n k : Type} [Com
   obtain ⟨w', hw'⟩ := h_det z'
   -- Take determinants in `(1 + m z') (1 + m z) = 1` at `v • (B - 1)`.
   have h_prod_eval : (1 + m • aeval (v • (B - 1)) z') * (1 + m • aeval (v • (B - 1)) z) = 1 := by
-    simpa only [map_mul, map_add, map_one, map_smul] using h_prod
+    simp_all
   have h_inv : (1 + ι (M * w')) * (1 + ι (M * w)) = 1 := by
     rw [← hw, ← hw', ← Matrix.det_mul, h_prod_eval, Matrix.det_one]
-  exact ⟨w, w', mul_eq_one_symm h_inv, hw⟩
+  grind
 
 /-- Read a polynomial over `O` as a polynomial over `R` in the shifted coordinate `v • (X - 1)`. -/
 private noncomputable abbrev New.shiftedPolyMap {O R : Type} [CommRing O] [CommRing R]

@@ -456,7 +456,7 @@ lemma exists_arc_centre_eq (C : U.GraphClosure γ ν)
   refine ⟨V, α, b, φ, ?_, h_arc⟩
   calc specMap (φ.comp (residue V)) ≫ α = specMap φ ≫ specMap (residue V) ≫ α := by
         simp [specMap]
-    _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by rw [h_centre_ρ]
+    _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by simp_all
     _ = t.left := by simpa [specMap] using hφ₀
 
 /-- Every element `g` of `GUPlus E n` is a scalar frame for some positive natural number `μ`. -/

@@ -74,7 +74,9 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 holds. -/
 lemma isStd_signedSpace [HasEnoughRootsOfUnity E 5040] (hs : s = 1) : (signedSpace E s).IsStd where
   signs_eq_one := hs
-  point_eq_one := by aesop
+  point_eq_one := by
+    subst hs
+    rfl
 
 /-- The matrix `conjWeylMatrix κ e x` depends continuously on the family of unitary matrices `x`. -/
 lemma continuous_conjWeylMatrix {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
@@ -394,7 +396,7 @@ theorem classSum_gramForm_eq_mul_petersson [hV : V.IsStd] (h : IsHCParam (n := n
   have h_index : (stdLevelIndex K : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (isCompact_stdLevel.relIndex_ne_zero IsLevel.isOpen)
   rw [h_pet, ← classIntegral_eq_classSum h_fix]
-  field_simp
+  grind
 
 end Space
 

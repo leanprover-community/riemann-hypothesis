@@ -695,11 +695,7 @@ lemma fromBlocks_scaleAt_mul_eq_one {a a' c c' : R} (ha : a * a' = 1) (hc : c * 
   rw [fromBlocks_multiply, ← fromBlocks_one]
   simp only [Matrix.mul_zero, Matrix.zero_mul, zero_add, add_zero, mul_one]
   congr 1
-  · ext i j
-    by_cases hij : i = j
-    · subst j
-      by_cases hi : i = 𝔰.k₀ <;> simp [scaleAt, hi, ha]
-    · simp [scaleAt, hij]
+  · simp_all
   · ext i j
     by_cases hj : j = 𝔰.k₀ <;> simp [scaleAt, hj, hc]
 

@@ -395,7 +395,7 @@ lemma weylGauge_modKernelBilin_stackedDetProdCoords_le_one (i : D.RowChoice)
   rw [← modKernelBilin_stackedDetProdCoords_equivariant j i Ψ Γ γ' g h c H h_rows,
     ← weylGauge_embFin,
     Representation.self_inv_apply, weylGauge_le_one_iff _ hγ']
-  exact h_int _ hΓ _ hγ' Y' hY'
+  simp_all
 
 /-- Let `ϑ` be a tame character with set of places Q, let ϖ be the product of the chosen places, and
 let `u`, `x` be matrices modulo ϖ² and ϖ²Q. The datum `addedDatum ϑ j u x` is `0` or a sum, over
@@ -688,7 +688,7 @@ lemma exists_star_leftSideSeries_eq_classSum :
         stdClassSum (stdLevel D.E (Fin D.m)) fun v : Gf D.E (Fin D.m) ↦
           k₀ v w * conj k₁ * (c₂ * (H * θ w)) := by
     simp only [leftSideSeries, carrierCoeff, classSum_mul, mul_classSum, h_first, k₀, θ]
-    ac_rfl
+    grind
   -- Class sums of vectors are computed coordinate by coordinate.
   have h_coord {n : Type} [Fintype n] [DecidableEq n]
       (F : Gf D.E n → WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus → ℂ) :

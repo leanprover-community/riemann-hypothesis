@@ -152,7 +152,7 @@ lemma mul_star_dotProduct_eq_last_frameProducts {σ : S.G E} (hσ : σ ∈ floor
     simpa [a] using frameProducts_top_apply σ 𝔰.top
   have h_norm := lastColumn_norm_of_mem_floorGroup (N := (S.N : E)) hσ
   rw [h_last, star_neg, star_mul', star_natCast]
-  linear_combination S.N * h_norm
+  grind
 
 /-- Weyl elements move to the left of the translate: `h_c⁻¹ (w_p σ) h_c' = w_p (h_c⁻¹ σ h_c')`, with
 the entries `p` read in the finite adeles on the right. -/
@@ -458,7 +458,7 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
   let θ : E := S.frameProducts σ 𝔰.top 𝔰.top
   have hθ_norm : θ * star θ - S.N ^ 2 ≠ 0 := by
     rw [termDisc, frameDisc_weylElem_mul hσ] at h_disc₀
-    exact right_ne_zero_of_mul h_disc₀
+    grind
   have hθ_gt (v : InfinitePlace E) : S.N ^ 2 < ‖Φ v θ‖ ^ 2 :=
     sq_lt_norm_sq_last_frameProducts hσ hθ_norm v
   have hθ_ne : θ ≠ 0 := fun h_zero ↦ by
@@ -826,7 +826,7 @@ lemma IsFillingData.exists_injective_mem_besselU_and_isIntegralOff [hF : S.IsFil
     obtain ⟨x, hx, hx_off, hx_unip, -⟩ := S.exists_isIntegralOff_toPlaces_eq w.out.val
     obtain ⟨u, hu, hux, -⟩ := exists_rat_approx_unipotentChar_eq c (hx_unip w.out.property)
     obtain ⟨h_off, h_level⟩ := hF.mem_principalLevel_iff.1 hux
-    exact ⟨u, hu, (mul_mem_cancel_left (inv_mem hx_off)).1 h_off, by simpa [hx] using h_level⟩
+    exact ⟨u, hu, (mul_mem_cancel_left (inv_mem hx_off)).1 h_off, by grind⟩
   choose r hr r_off r_level using h_dense
   refine ⟨r, fun w w' h ↦ PlaceData.unipotentCosets_eq_of_inv_mul_mem ?_, hr, r_off, r_level,
     fun u hu h_off ↦ ?_⟩

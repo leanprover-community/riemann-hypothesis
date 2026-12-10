@@ -392,13 +392,10 @@ lemma mul_stdColDatum_triangularForm (ε : ℂ) (β : Bool) (c : F) (p : Matrix 
       · rw [ite_eq_left ⟨hM, hc, hz⟩, ite_eq_left hz, ite_eq_left hM,
           invOnUnits_mul (mul_mem hc (hz _)) hM.det_mem, invOnUnits_mul hc (hz _)]
         ring
-      · rw [ite_eq_right fun h ↦ hz h.2.2, ite_eq_right hz]
-        simp
+      · grind
     · have h0 : invOnUnits χ c = 0 := ite_eq_right fun h ↦ hc h.1
-      rw [ite_eq_right fun h ↦ hc h.2.1]
-      split_ifs <;> simp [h0]
-  · rw [ite_eq_right fun h ↦ hM h.1, ite_eq_right hM]
-    simp
+      simp_all
+  · simp_all
 
 /-- The quotient `invOnUnits χ x / invOnUnits χ y` is `χ⁻¹(x) χ(y)` if `x` and `y` are units of
 `O`. Otherwise it is `0`, as its numerator or its denominator is `0`. The lemma states this under

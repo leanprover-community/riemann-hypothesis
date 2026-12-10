@@ -138,9 +138,7 @@ lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) 
   have h_weight (s : E) : conj (χ s) * induceClassFn π ρ h s =
       finMean (fun t : E' ↦ (h t * π.ker.index) * (conj (χ s) * conjCount π s (ρ t))) := by
     simp only [induceClassFn, h_index, classInner, comp_apply, h_conj_count, ← finMean_const_mul]
-    congr 1
-    ext t
-    ac_rfl
+    grind
   calc
     _ = finMean (fun p : E × E' ↦ (h p.2 * π.ker.index) *
         (conj (χ p.1) * conjCount π p.1 (ρ p.2))) := by
@@ -271,8 +269,7 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
         congrArg (fun x ↦ (x ^ orderOf σ).left) h_conj_root.symm
     have h_fixed : β σ u = u := by
       simpa [h_conj δ u h_j] using congrArg SemidirectProduct.left h_conj_root
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = u := (h_range u).mpr h_fixed
-    exact ⟨a, congrArg inl ha⟩
+    simp_all
   · simp [ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
 
 open scoped Classical in
@@ -449,7 +446,7 @@ lemma index_mul_finMean_eq_classInner {h g : E → ℂ} {f f' : G → ℂ}
     _ = _ := by
       rw [finMean_prod]
       change finMean (fun _ : π.ker ⧸ R.rangeInKer ↦ classInner f f') = _
-      exact finMean_const _
+      simp
 
 omit [Finite E] [Finite G] in
 /-- A choice of roots restricts to a subgroup `H` of `E` and its preimage `H₀` in `G`, if the
@@ -484,7 +481,7 @@ lemma descendsOnCoset_comp (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹)
   have h_s_eq : x * r δ * x⁻¹ = s := congrArg Subtype.val h_s
   have h_conj_pow : x * j δ * x⁻¹ = j γ := by
     calc x * j δ * x⁻¹ = (x * r δ * x⁻¹) ^ orderOf σ := by rw [conj_pow, R.pow_orderOf δ]
-      _ = j γ := by rw [h_s_eq, h_pow]
+      _ = j γ := by simp_all
   have h_comm : j γ * x = x * j γ := mem_centralizer_iff.mp hx (j γ) rfl
   have h_j_eq : j δ = j γ := mul_left_cancel <| by rwa [← h_comm, ← mul_inv_eq_iff_eq_mul]
   change g s = g (r γ)
@@ -537,19 +534,19 @@ lemma DescendsOnCoset.induce
       fun t ↦ if π.comp ρ t = σ then conj (conjCount π s (ρ t)) * h t else 0 := by
     ext t
     split_ifs with ht
-    · rfl
+    · simp
     · have h0 : conjCount π s (ρ t) = 0 := by
         refine Finset.sum_eq_zero fun x _ ↦ ite_eq_right ?_
         rintro ⟨hx, h_eq⟩
         apply ht
         have hπ := congrArg π h_eq
         simp only [map_mul, map_inv, hx, one_mul, inv_one, mul_one, hs] at hπ
-        exact hπ
-      rw [h0, map_zero, zero_mul]
+        simp_all
+      simp_all
   have h_lifts :
       DescendsOnCoset (π.comp ρ) σ j' (conjCount π s ∘ ρ) ((conjCount π s ∘ r) ∘ ρ₀) := by
     intro t δ ht hδ
-    have h_pow_eq : ρ t ^ orderOf σ = j (ρ₀ δ) := by rw [← map_pow, hδ, h_comm]
+    have h_pow_eq : ρ t ^ orderOf σ = j (ρ₀ δ) := by grind
     exact R.descendsOnCoset_comp h_conj_snd (ρ t) (ρ₀ δ) ht h_pow_eq
   have h_induce : induceClassFn π ρ h s = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := by
     change ((π.comp ρ).ker.index : ℂ) * finMean (fun t ↦ conj (conjCount π s (ρ t)) * h t) = _
@@ -580,7 +577,7 @@ lemma DescendsOnCoset.induce
   calc induceClassFn π ρ h s
       = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := h_induce
     _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := (conj_classInner _ _).symm
-    _ = conj (classInner F (conjCount π s ∘ r)) := by rw [hF _ h_count_class]
+    _ = conj (classInner F (conjCount π s ∘ r)) := by simp_all
     _ = classInner (conjCount π s ∘ r) F := conj_classInner _ _
     _ = F γ := h_mean_count
 

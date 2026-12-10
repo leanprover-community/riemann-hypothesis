@@ -86,13 +86,13 @@ lemma LowersFlag.inv {g : (Matrix n n ℂ)ˣ} {σ : ℂ}
   have hg_inv : (↑g⁻¹ : Matrix n n ℂ) * initCols v = initCols v * T⁻¹ :=
     calc _ = (↑g⁻¹ : Matrix n n ℂ) * ((g : Matrix n n ℂ) * initCols v) * T⁻¹ := by
           rw [mul_initCols_eq hN, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hT_unit]
-      _ = initCols v * T⁻¹ := by rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+      _ = initCols v * T⁻¹ := by simp
   -- The matrix of `g⁻¹ - 1 = -g⁻¹ (g - 1)` is `-(T⁻¹ N)`.
   have h_tri (a : Fin d) (b : Fin (d + 1)) (hba : b.val ≤ a.val) : (-(T⁻¹ * N)) a b = 0 := by
     rw [Matrix.neg_apply, neg_eq_zero, Matrix.mul_apply]
     refine sum_eq_zero fun t _ ↦ (lt_or_ge t a).elim (fun hta ↦ ?_) fun hat ↦ ?_
     · exact mul_eq_zero_of_left (blockTriangular_inv_of_blockTriangular hT_tri hta) _
-    · exact mul_eq_zero_of_right _ (hN_tri t b (hba.trans hat))
+    · grind
   have h_mul : ((↑g⁻¹ : Matrix n n ℂ) - 1) * v = initCols v * -(T⁻¹ * N) :=
     calc _ = -((↑g⁻¹ : Matrix n n ℂ) * (((g : Matrix n n ℂ) - 1) * v)) := by
           rw [← Matrix.mul_assoc, mul_sub, Units.inv_mul, mul_one, ← Matrix.neg_mul, neg_sub]
@@ -151,7 +151,7 @@ lemma isClosed_positionGroup :
     rintro ⟨σ, N₀, h_tri, h_mul, -⟩
     obtain rfl : N₀ = N g := by
       simp only [N, h_mul, ← Matrix.mul_assoc Z (initCols v), hZ, Matrix.one_mul]
-    exact ⟨h_tri, h_mul⟩
+    simp_all
   simp only [h_eq, Set.ofPred_forall]
   exact (isClosed_iInter fun a ↦ isClosed_iInter fun b ↦ isClosed_iInter fun _ ↦
     isClosed_eq (by fun_prop) continuous_const).inter (isClosed_eq (by fun_prop) (by fun_prop))
@@ -529,8 +529,7 @@ lemma norm_conj_inl_le (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) {g : USign
       1 + ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 := by
   set W : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ := ↑w
   set Y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ := fromBlocks ((g : Matrix n n ℂ) - 1) 0 0 0 with hY
-  have hY_le : ‖Y‖ ≤ 1 := by rwa [hY, norm_fromBlocks_zero_zero, norm_zero,
-    max_eq_left (norm_nonneg _)]
+  have : ‖Y‖ ≤ 1 := by simp_all
   calc ‖((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖
       = ‖1 + W * Y * (↑(w⁻¹) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ := by
         rw [← conj_inl_sub_one w g, add_sub_cancel]
@@ -620,7 +619,7 @@ lemma IsSteep.lowestKType_neg_mem {B : ℝ} {l : HCParam ε} {M h : ℕ} {e : X 
   · simpa [h_steep.weight_eq_zero] using hB
   · obtain ⟨h_lower, h_upper⟩ := h_steep.weight_mem a
     have h_neg : ((-l).lowestKType (e (Sum.inr a)) : ℝ) = -l.lowestKType (e (Sum.inr a)) := by simp
-    exact ⟨by linarith, by linarith⟩
+    grind
 
 /-- If the entries of `i₀` and of the only column of `v` have norm at most `R`, then the square
 matrix `(i₀, v)` of size `card n + 1` has squared operator norm at most `(card n + 1)⁴ R²`. -/

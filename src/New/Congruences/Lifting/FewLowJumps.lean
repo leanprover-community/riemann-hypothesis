@@ -143,14 +143,12 @@ lemma exists_isOperatorOfCost_zero_mem_deepElements (hk : k.IsUnramified) {N : �
     refine sum_eq_zero fun n hn ↦ ?_
     obtain ⟨v, -, hn_mem⟩ := mem_biUnion.1 hn
     exact Nat.le_zero.1 (cost_le_of_isUnramified hk fun h ↦ absurd h (h_free v n hn_mem))
-  refine ⟨A, by rwa [h_cost] at h_reach, fun w hw ↦ h_raise hw _ fun l v hv n hn_ge hn_lt ↦ ?_⟩
+  refine ⟨A, by simp_all, fun w hw ↦ h_raise hw _ fun l v hv n hn_ge hn_lt ↦ ?_⟩
   obtain ⟨rfl, hn⟩ : l = 0 ∧ n ∈ Ioo (c l v) (c l v + N) := by
     by_cases h : l = 0
     · subst h
-      simp only [raiseOrdersAt, ↓reduceIte] at hn_ge hn_lt
-      exact ⟨rfl, mem_Ioo.2 ⟨by omega, by omega⟩⟩
-    · simp only [raiseOrdersAt, Ne.symm h, ↓reduceIte] at hn_ge hn_lt
-      omega
+      grind
+    · grind
   exact mem_sigma.2 ⟨mem_singleton_self 0, mem_biUnion.2 ⟨v, hv, hn⟩⟩
 
 /-- Dividing an element `y` of `S.extensionLattice.kisinLoc` by `k.frobE 0 ^ p ^ a`, via the
@@ -267,10 +265,8 @@ lemma exists_isOperatorOfCost_mem_deepElements_raiseOrder (a : ℕ) (u : ℤ) :
   refine ⟨A, h_reach, fun x hx ↦ h_raise hx _ fun l v _ n hn_ge hn_lt ↦ ?_⟩
   obtain ⟨rfl, rfl, rfl⟩ : l = a ∧ v = u ∧ n = c l v := by
     simp only [raiseOrder] at hn_lt
-    split_ifs at hn_lt with h
-    · exact ⟨h.1, h.2, (Int.le_of_lt_add_one hn_lt).antisymm hn_ge⟩
-    · exact (not_lt_of_ge hn_ge (by simpa only [add_zero] using hn_lt)).elim
-  exact mem_singleton_self _
+    split_ifs at hn_lt with h <;> grind
+  simp
 
 /-- A primitive relation for one step. Let `S` be a side on an unramified chart `k` and `i` a
 letter. Let `c a u < c a v` for the jumps `v < u` at `i.stepBack a`, and let no multiple of `p` lie
@@ -340,7 +336,7 @@ lemma relLength_deepConstants_raiseOrder_le (hk : k.IsUnramified) {a : ℕ} {u :
   let M : Submodule ℤ_[p] S.extensionLattice.kisinLoc := locKisinPart (S.kerWithOrders i c)
   have hM_no_pole : M ≤ locKisinPart (S.extensionLattice.withOrders i (raisedOrdersAtZero 0)) :=
     fun m ⟨hm, _⟩ ↦ mem_withOrders_of_le hm fun l v hv ↦ by
-      simpa [raisedOrdersAtZero] using hc_ge l v hv
+      grind
   -- `M` lies over the constant `0`, so it is enough to compare `X c` with `X c_raised ⊔ M`.
   have h_const : relLength (S.deepConstants i 0 c) (S.deepConstants i 0 c_raised) ≤
       relLength (X c) (X c_raised ⊔ M) := by
@@ -397,10 +393,7 @@ lemma relLength_deepConstants_le_sum_cost (hk : k.IsUnramified) {a : ℕ} {c' : 
   subst h_steps
   by_cases! h_left : ∀ v ∈ S.jumpSet (i.stepBack a), c' a v ≤ c a v
   · -- No step is left: the depth `c` implies the depth `c'`.
-    have h_all_le : ∀ l : ℕ, ∀ v ∈ S.jumpSet (i.stepBack l), c' l v ≤ c l v := by
-      intro l v hv
-      obtain rfl | hl := eq_or_ne l a
-      exacts [h_left v hv, hc'_le l hl v hv]
+    have h_all_le : ∀ l : ℕ, ∀ v ∈ S.jumpSet (i.stepBack l), c' l v ≤ c l v := by grind
     have h_le : S.deepElements i c ≤ S.deepElements i c' :=
       fun x ⟨h_const, h_inv⟩ ↦ ⟨h_const, fun g ↦ mem_withOrders_of_le (h_inv g) h_all_le⟩
     exact (relLength_eq_zero.2 (map_mono (inf_le_inf_left _ h_le))).trans_le bot_le
@@ -414,12 +407,9 @@ lemma relLength_deepConstants_le_sum_cost (hk : k.IsUnramified) {a : ℕ} {c' : 
   have h_free_raised : ∀ v : ℤ, ∀ n ∈ Ioo (raiseOrder c a u 0 v)
       (raiseOrder c a u 0 v + p ^ a), ¬(p : ℤ) ∣ n := by
     obtain rfl | ha := eq_or_ne a 0
-    · simp only [mem_Ioo, pow_zero]
-      omega
-    · simpa [raiseOrder, ha.symm] using h_free
-  have h_le_raised (l : ℕ) (v : ℤ) : c l v ≤ raiseOrder c a u l v := by
-    rw [raiseOrder]
-    omega
+    · grind
+    · grind
+  have h_le_raised (l : ℕ) (v : ℤ) : c l v ≤ raiseOrder c a u l v := by grind
   have h_mem : ⟨u, c a u⟩ ∈ (S.jumpSet (i.stepBack a)).sigma fun v ↦ Ico (c a v) (c' a v) :=
     mem_sigma.2 ⟨hu, left_mem_Ico.2 hu_lt⟩
   rw [← add_sum_erase _ _ h_mem]
@@ -486,7 +476,7 @@ lemma pointsOver_raisedOrdersAtZero_nonempty {k : KummerChart Γ} {O : k.Coeffs}
     (killsCokernel_of_isUnramified κ s h_top hk hp) x) ?_ fun _ _ _ ↦ le_rfl
   rintro (_ | l) u hu y hy_ge hy_lt
   · exact ⟨rfl, h_near u hu y hy_ge hy_lt⟩
-  · exact absurd hy_lt (not_lt.2 hy_ge)
+  · grind
 
 /-- Let `S` be a side on an unramified chart `k` and `p ≥ 5`. At each letter `j` let
 `b j + W + η ≤ (p - 3) a` and let the jumps lie in `[-η, η]` or `ε j • [b j, b j + W]`.
@@ -508,8 +498,8 @@ lemma pointsOver_raisedOrdersAtZero_nonempty_of_fitsWindows {k : KummerChart Γ}
   refine pointsOver_raisedOrdersAtZero_nonempty hk hp hb_gap d i s (a - s) _ (fun j u hu ↦ ?_)
     fun u hu y hy_ge hy_lt ↦ ?_
   · grw [← le_add_tsub]
-    grind [low_or_far_of_fitsWindows (h_window j) hu]
-  · grind [low_or_far_of_fitsWindows (h_window i) hu, mem_twoWindows_union_iff]
+    grind
+  · grind
 
 /-- Let `S` be a side on an unramified chart `k` and `p ≥ 5`; at every letter `j` let
 `b j + W + η ≤ (p - 3) a` and let the jumps of `S` lie in `[-η, η]` or in `ε j • [b j, b j + W]`;
@@ -578,7 +568,7 @@ lemma relLength_deepConstants_add_one_le {k : KummerChart Γ} {O : k.Coeffs}
   have h_improved (l : ℕ) (v : ℤ) : raisedOrdersAtZero (t + 1) l v ≤
       improvedOrders (raiseOrder (raisedOrdersAtZero t) 0 t) (raisedOrdersAtZero s) l v := by
     simp only [raisedOrdersAtZero, raiseOrder, improvedOrders]
-    omega
+    lia
   have h_exp : ∑ j, β j • x j ∈ locKisinPart
     (S.extensionLattice.withOrders i (raisedOrdersAtZero (t + 1))) :=
     mem_withOrders_of_le (mem_withOrders_improvedOrders h_raised h_deep.2) fun l v _ ↦
@@ -665,17 +655,17 @@ lemma sum_cost_zero_Ico_multiple_le {k : KummerChart Γ} (hk : k.IsUnramified) (
   split_ifs with h_low
   · -- the steps lie in `[0, t]`, and `t ≤ (p - 1) (a + 1)`
     have h_split : (p - 1) * (a + 1) = (p - 3) * a + 2 * a + (p - 1) := by
-      rw [show p - 1 = p - 3 + 2 by omega]
+      rw [show p - 1 = p - 3 + 2 by lia]
       ring
-    have h_bound : t.toNat ≤ (p - 1) * (a + 1) := by omega
+    have h_bound : t.toNat ≤ (p - 1) * (a + 1) := by lia
     have h_sub : Ico (2 * a + η - u) t ⊆ Ico (0 : ℤ) (t.toNat + 1) :=
-      Ico_subset_Ico (by omega) (by omega)
+      Ico_subset_Ico (by lia) (by lia)
     exact (sum_le_sum_of_subset h_sub).trans (sum_cost_zero_le hk h_bound)
   · -- a step `y < t` divisible by `p` has `y ≤ t - p`, so it is near `β` and hence is `0`
     refine sum_nonpos fun y hy ↦ cost_le_of_isUnramified hk fun h_dvd ↦
       h_gap.eq_zero_of_dvd ?_ h_dvd
     have h_dist : (p : ℤ) ≤ t - y := le_of_dvd (sub_pos.2 (mem_Ico.1 hy).2) (ht_dvd.sub h_dvd)
-    grind [mem_twoWindows_union_iff]
+    grind
 
 /-- Let the Kummer chart `k` be unramified, so that the cost `k.cost 1 y` of the step `y` at the
 level `1` is `v_p(y) + 3`. Let `p` divide no nonzero integer within
@@ -695,10 +685,9 @@ lemma sum_cost_one_Ico_negativeWindowDepth_le {k : KummerChart Γ} (hk : k.IsUnr
   -- there are at most `W + 1 + 2 a` steps, each prime to `p` or `0`, hence of cost at most `3`
   have h_step : ∀ y ∈ Ico (-u) (negativeWindowDepth a η W β' 1 u), k.cost 1 y ≤ 3 * 1 := fun y hy ↦
     cost_le_of_isUnramified hk
-      (h_gap.eq_zero_of_dvd (by grind [low_or_far_of_fitsWindows h_window hu]))
+      (h_gap.eq_zero_of_dvd (by grind))
   grw [sum_le_card_nsmul _ _ _ h_step, h_depth, Int.card_Ico, smul_eq_mul]
-  simp only [mem_Icc]
-  split_ifs <;> omega
+  grind
 
 /-- Level-`1` step of `relLength_deepConstants_negativeWindowDepth_le`: from the depth that is a
 multiple `q * p` of `p` at level `0` (at least `B + W + a + η` and at least `-u` on `S.jumpSet i`)
@@ -857,7 +846,7 @@ lemma improvedOrders_add_negativeWindowDepth_one_pos {a η W : ℕ} {σ : ℤˣ}
     (raisedOrdersAtZero (2 * a + η)) 0 u)
     with h_moved
   simp only [improvedOrders, raisedOrdersAtZero, ite_true, min_def] at h_dual h_moved
-  have h_moved_any : -a - u ≤ movedExp := by omega
+  have h_moved_any : -a - u ≤ movedExp := by lia
   have h_depth_ge : W + 1 - v ≤ negativeWindowDepth a η W β' 1 v := by grind [negativeWindowDepth]
   obtain hv_low | ⟨hv_far, hu_low⟩ | ⟨hv_far, hu_far, h_close⟩ :
       (-η ≤ v ∧ v ≤ η) ∨ ((β ≤ v ∨ β ≤ -v) ∧ -η ≤ u ∧ u ≤ η) ∨
@@ -865,13 +854,9 @@ lemma improvedOrders_add_negativeWindowDepth_one_pos {a η W : ℕ} {σ : ℤˣ}
     grind [h_window.1 u hu, h_window.2 v hv, Units.val_neg]
   · have h_depth : negativeWindowDepth a η W β' 1 v = W + 1 - v + 2 * a := by
       simp [negativeWindowDepth, abs_le, hv_low]
-    have h_dual_ge : -a - (-u - v - 1) ≤ dualExp := by omega
-    omega
-  · have h_dual_ge : a - (-u - v - 1) ≤ dualExp := by omega
-    omega
-  · have h_dual_ge : -(W + 1) - (-u - v - 1) ≤ dualExp := by omega
-    have h_moved_far : -u ≤ movedExp := by omega
-    omega
+    grind
+  · grind
+  · grind
 
 /-- Let the chart `k` be unramified, `p ≥ 5` and `η ≥ 1`; at every letter `j` let `[b j, b j + W]`
 be a generic window (`IsGenericWindow`), and let the jumps of the paired sides `S` and `T` lie in
@@ -918,11 +903,11 @@ lemma isSafeMoveFst_of_negativeWindowDepth {k : KummerChart Γ} {O : k.Coeffs} {
     omega
   have h_anti (l : ℕ) : Antitone (z l) := fun u v h_le ↦ by
     simp only [z, improvedOrders, raisedOrdersAtZero]
-    omega
+    lia
   have h_standard (s t : ℤ) (l : ℕ) (w : ℤ) :
       improvedOrders (raisedOrdersAtZero s) (raisedOrdersAtZero t) (l + 1) w = -w := by
     simp only [improvedOrders, raisedOrdersAtZero]
-    omega
+    lia
   refine P.isSafeMoveFst_of_orders hx'' h_anti
     (sub_mem_kerWithOrders_of_pointsOver hx (phi_pow_smul_mem_pointsOver hx₀)) hx'
     fun l u hu v hv ↦ ?_
@@ -938,7 +923,7 @@ lemma isSafeMoveFst_of_negativeWindowDepth {k : KummerChart Γ} {O : k.Coeffs} {
   · -- At the higher levels the three orders are the standard ones.
     change 0 < z (m + 1) (-u - v - 1) + min (o (m + 2) u) (o (m + 1) u) + -v
     simp only [z, o, h_standard]
-    omega
+    lia
 
 /-- Let `S` be a side on an unramified chart `k` and `p ≥ 5`. At every letter `i` let
 `[b i, b i + W]` be a generic window (`IsGenericWindow`), let the jumps lie in `[-η, η]` or in
@@ -967,7 +952,7 @@ lemma relLength_iInf_comap_deepConstants_le {k : KummerChart Γ} {O : k.Coeffs}
       relLength_constantAt_deepConstants_le hk hp hb h_window hn hr i]
   norm_cast
   simp only [sum_add_distrib, ← mul_sum, ← sum_mul, h_perm]
-  exact le_of_eq (by ring)
+  grind
 
 /-- A point over `d` at letter `i` with orders `raisedOrdersAtZero 0` and depth
 `fewLowJumpsDepth a η W b ε` is a standard point for `(a, η, 1)` whenever `2 (a + η + W) < b` and
