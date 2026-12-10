@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.Taylor.RapidDecay
 import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
 public import Mathlib.Analysis.CStarAlgebra.Classes
@@ -21,7 +22,8 @@ prime powers with weights that vanish at the cutoff `x`: at `x = e ^ v` it is Li
 
 The proof reads one Taylor coefficient of the transform at a far point `1 + H` in two ways. It is a
 mean of `R` against a Gamma density that is concentrated at the given point `u`, hence close to
-`R(u)`; and it is small by Cauchy's estimate on a disc that reaches left of the line `re s = 1`.
+`R(u)`; and it is small by Cauchy's estimate on a disc that reaches left of the line `re s = 1`
+(`TauCeti.eventually_norm_normalized_iteratedDeriv_dslope_le_inv_pow`).
 
 ## Relation to the literature
 
@@ -303,31 +305,18 @@ private lemma abs_le_inv_pow_of_transform_at (hR : Measurable R)
   have hu_pos : 0 < u := one_pos.trans_le hu_one
   let k : ℕ := ⌊u ^ (2 * B + 4)⌋₊
   have hk_ge : u ^ (2 * B + 4) ≤ k + 1 := (Nat.lt_floor_add_one _).le
-  have hk_le : (k : ℝ) ≤ u ^ (2 * B + 4) := Nat.floor_le (by positivity)
   let H : ℝ := (k + 1) / u
   have hH_gt : 1 < H :=
     (one_lt_div hu_pos).2 ((lt_self_pow₀ (by linarith) (by omega)).trans_le hk_ge)
-  have hH_le : H ≤ 2 * u ^ (2 * B + 4) :=
-    (div_le_self (by positivity) hu_one).trans (by linarith [one_le_pow₀ hu_one (n := 2 * B + 4)])
-  let η : ℝ := 1 / l ^ A
-  have hη_le : η ≤ 1 := (div_le_one (by positivity)).2 (one_le_pow₀ hl_one)
   let coeff : ℂ := (-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)
-  -- As `u ≥ 8`, the factor `u` absorbs the numerical constants below.
-  have h_const_mul_le : 8 * u ^ (2 * B + 4) ≤ u * u ^ (2 * B + 4) := by nlinarith
   have h_close : ‖coeff - R u‖ ≤ L / u ^ (B + 1) := by
     refine (norm_taylorCoeff_transform_sub_le_of_lipschitz hR
       (fun x hx y hy ↦ abs_sub_le_of_unit_steps h_lip hx hy) Φ_eq hu_pos rfl hH_gt).trans ?_
     grw [← hk_ge, show 2 * B + 4 = (B + 2) * 2 by omega, pow_mul, Real.sqrt_sq (by positivity)]
     exact le_of_eq (by field)
-  have h_disc (s : ℂ) (hs : s ∈ closedBall (1 + H : ℂ) (H + η)) :
-      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A := by
-    obtain ⟨h_re, h_norm⟩ := one_sub_le_re_and_norm_le_of_mem_closedBall (by positivity) hs
-    refine hF_region s h_re (h_norm.trans ?_)
-    rw [l_def, Real.exp_natCast_mul, Real.exp_log hu_pos, pow_succ']
-    linarith
-  have h_small : ‖coeff‖ ≤ 1 / u ^ (B + 1) :=
-    norm_taylorCoeff_dslope_le_inv_pow hu_pos hl_one rfl hH_gt (by linarith) h_log_pow_le
-      h_pow_le_exp h_disc
+  have h_small : ‖coeff‖ ≤ 1 / u ^ (B + 1) := by
+    rw [one_div]
+    exact h_cauchy
   calc |R u| = ‖coeff - (coeff - R u)‖ := by simp
     _ ≤ 1 / u ^ (B + 1) + L / u ^ (B + 1) := norm_sub_le_of_le h_small h_close
     _ = (1 + L) / u / u ^ B := by field

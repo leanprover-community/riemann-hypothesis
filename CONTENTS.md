@@ -233,7 +233,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The main term**
 
-- `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: products, positivity and lower semicontinuity
+- `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: a constructor, the decay and the head weights
 - `New/Spanning/MainTerm/KloostermanSum` (148): The orbital integral at the finite places is a Kloosterman sum
 - `New/Spanning/MainTerm/OneSidedPoisson` (336): One-sided Poisson summation and sums over frequencies
 - `New/Spanning/MainTerm/GlobalSieve` (481): The sieve over all places (re-exporting `OneSidedPoisson` for Poisson summation)
@@ -308,7 +308,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Auxiliary forms**
 
-- `New/Determinant/AuxiliaryForms/GridPaths` (218): Monotone paths through two square grids, and their turns
 - `New/Determinant/AuxiliaryForms/RegularParameters` (98): Weights of regular parameters and bounds on boxes
 - `New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod` (537): Steep parameters of Y₀ and Ỹ^0_0; periods of Poincaré series of deep level
 - `New/Determinant/AuxiliaryForms/PathData` (454): Moduli, spaces, moves, path data and periods on the two grids
@@ -547,7 +546,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 ### Analytic: Analytic number theory
 
 - `Lib/Analytic/ZeroSymmetry` (16): Dirichlet characters and the primitive characters that induce them
-- `Lib/Analytic/PolyaVinogradov` (146): Gauss sums of primitive characters and the Pólya–Vinogradov bound
 - `Lib/Analytic/DirichletTheta` (373): Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
 - `Lib/Analytic/EntireLFunction` (123): Quadratic twists, polar functions and logarithmic derivatives of Dirichlet L-functions
 - `Lib/Analytic/Landau` (179): Landau's lemma
@@ -556,9 +554,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **PrimeNumberTheorem**: The prime number theorem in progressions
 
-- `Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth` (293): Growth of Dirichlet L-functions near the line `re s = 1`
 - `Lib/Analytic/PrimeNumberTheorem/Tauberian` (291): A Tauberian theorem with a power of the logarithm
-- `Lib/Analytic/PrimeNumberTheorem/ZeroFreeRegion` (150): A zero-free region for Dirichlet L-functions
 
 ### CM: Complex multiplication
 

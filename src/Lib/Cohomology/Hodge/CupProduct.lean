@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import Lib.Cohomology.Etale.BijectiveComparisons -- shake: keep (instance attribute)
 
 /-!
@@ -62,20 +63,11 @@ abbrev abTensorMap {A B A' B' : Ab} (f : A ⟶ A') (g : B ⟶ B') :
     AddCommGrpCat.of (A ⊗[ℤ] B) ⟶ AddCommGrpCat.of (A' ⊗[ℤ] B') :=
   AddCommGrpCat.ofHom (TensorProduct.map f.hom.toIntLinearMap g.hom.toIntLinearMap).toAddMonoidHom
 
-/-- The pointwise tensor product over ℤ of two functors from C to abelian groups, as a
-bifunctor. -/
-def abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C :=
-  curryObj
-    { obj p :=
-        { obj c := AddCommGrpCat.of (p.1.obj c ⊗[ℤ] p.2.obj c)
-          map f := abTensorMap (p.1.map f) (p.2.map f) }
-      map f := { app c := abTensorMap (f.1.app c) (f.2.app c) }
-      map_id _ := by
-        ext
-        rfl
-      map_comp _ _ := by
-        ext
-        rfl }
+/-- The pointwise tensor product over ℤ of two functors from C to abelian groups, as a bifunctor:
+Tau Ceti's `CategoryTheory.objectwiseTensor`. Tensoring with a functor of flat values, on either
+side, is exact. -/
+abbrev abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C :=
+  objectwiseTensor C
 
 /-- Two maps out of a pointwise tensor product `F ⊗ G` are equal if at each object `c` they agree
 on the pure tensors `a ⊗ b`. -/
