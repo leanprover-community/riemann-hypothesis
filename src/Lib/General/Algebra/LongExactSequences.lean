@@ -517,6 +517,17 @@ def piAbFunctor.lift (f : ∀ i : I, N ⟶ F i) : N ⟶ piAbFunctor F where
     ext x
     exact funext fun i ↦ (f i).naturality_apply φ x
 
+/-- The degree-0 case of `H.pi_bijective`: pushing forward along the projections `π F i` gives a
+bijection `Ext⁰(N, ∏ F_i) → ∏ Ext⁰(N, F_i)`, as `Ext⁰` is `Hom`. -/
+private lemma H.pi_bijective_zero :
+    Bijective fun (x : H N (piAbFunctor F) 0) (i : I) ↦ push N (π F i) 0 x := by
+  -- Ext⁰ is Hom, and a map to the product is a family of maps
+  have h_hom : Bijective fun (x : N ⟶ piAbFunctor F) (i : I) ↦ x ≫ π F i :=
+    (Equiv.mk (fun x (i : I) ↦ x ≫ π F i) lift (fun x ↦ rfl) fun f ↦ rfl).bijective
+  -- pushing forward a class of degree 0 is composition with the projection
+  exact (bijective_iff_of_comm_sq (fun x ↦ funext fun i ↦ mk₀_comp_mk₀ x (π F i))
+    (mk₀_bijective N (piAbFunctor F)) (.piMap fun i ↦ mk₀_bijective N (F i))).1 h_hom
+
 /-- Ext commutes with products in the coefficients: the map Ext^n(N, ∏ F_i) → ∏ Ext^n(N, F_i)
 sending a class to the family of its push-forwards (`push`) along the projections π F i of the
 objectwise product `piAbFunctor F` is bijective. -/
@@ -526,16 +537,7 @@ lemma H.pi_bijective (n : ℕ) :
   -- functor, so that `pull_hom_contravariant` makes them morphisms of long exact Ext sequences.
   simp only [← pull_id_eq_push]
   induction n generalizing N with
-  | zero =>
-    -- Ext⁰ is Hom, and a map to the product is a family of maps
-    have h_hom : Bijective fun (x : N ⟶ piAbFunctor F) (i : I) ↦ x ≫ π F i :=
-      (Equiv.mk (fun x (i : I) ↦ x ≫ π F i) lift (fun x ↦ rfl) fun f ↦ rfl).bijective
-    refine (bijective_iff_of_comm_sq (fun x ↦ funext fun i ↦ ?_)
-      (mk₀_bijective N (piAbFunctor F)) (.piMap fun i ↦ mk₀_bijective N (F i))).1 h_hom
-    -- pushing forward a class of degree 0 is composition with the projection
-    change pull (⟨𝟭 C, π F i⟩ : Comparison (piAbFunctor F) (F i)) (𝟙 N) 0 (mk₀ x) = mk₀ (x ≫ π F i)
-    rw [pull_id_eq_push]
-    exact mk₀_comp_mk₀ x (π F i)
+  | zero => simpa only [pull_id_eq_push] using H.pi_bijective_zero (N := N) (F := F)
   | succ n ih =>
     -- for 0 → K → ℤ[⊔ h_c] → N → 0 with onto connecting maps, degree n + 1 for N follows from
     -- degree n for the two other terms (`bijective_succ_family`, a five lemma for families)
