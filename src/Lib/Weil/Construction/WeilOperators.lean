@@ -126,68 +126,12 @@ lemma modelInner_vacElem : he.modelInner vacElem v = v 0 := by
   rw [vacElem_eq_vacuum]
   exact TauCeti.ReproducingModel.innerSL_vacuum v
 
-/-- The value at `0` of `(weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem` is the cocycle
-scalar `c g h`. -/
-private lemma weilOp_inv_mul_weilOp_mul_weilOp_vacElem_zero :
-    (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0 = c g h := by
-  -- Write `P k w` for the operator `∫ w y • ρ (k • y)`. By `integrated_moveBy_integrated` the three
-  -- integrals rearrange into the double integral that defines the cocycle `c g h`.
-  let P (k : G) : Model H →L[ℂ] Model H →L[ℂ] Model H := (heisenbergRep.moveBy B k).integrated
-  have hP_apply (k : G) (w v : Model H) (x : W) :
-      P k w v x = ∫ y : W, w (k⁻¹ • y) * heisenbergOp y v x ∂μ :=
-    map_integrated_moveBy B k v w (valueAt x)
-  have hP_comp (k l : G) (x v w : Model H) : P k (P l w v) x = P (k * l) w (P k v x) :=
-    integrated_moveBy_integrated B k l x v w
-  have hP_one (w v : Model H) : P 1 w v = v 0 • w := by
-    simp only [P, moveBy_one, integrated_eq_smul]
-  have h_inner (x : W) : P (g * h)⁻¹ vacElem vacElem (-x) =
-      ∫ y : W, e ((g * h) • y) * (H.β x y * e (x + y)) ∂μ := by
-    simp only [hP_apply, inv_inv, vacElem_apply, heisenbergOp_apply, beta_neg_right, ← neg_add',
-      he.apply_neg]
-  have h_value : P h⁻¹ vacElem (P (g * h)⁻¹ vacElem vacElem) 0 =
-      ∫ x : W, ∫ y : W, e (h • x) * e ((g * h) • y) * H.β x y * e (x + y) ∂μ ∂μ := by
-    rw [hP_apply]
-    simp only [inv_inv, vacElem_apply, heisenbergOp_apply, beta_zero_right, one_mul, zero_sub,
-      h_inner, mul_assoc, integral_const_mul]
-  calc (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0
-    _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
-          P (g * h)⁻¹ (P g (P h vacElem vacElem) vacElem) vacElem 0 := by
-      simp only [weilOp, P, mul_def, comp_apply, _root_.smul_apply, flip_apply,
-        map_smul, smul_apply]
-      ring
-    _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
-          P 1 vacElem (P h⁻¹ vacElem (P (g * h)⁻¹ vacElem vacElem)) 0 := by
-      rw [hP_comp g h, hP_comp, hP_comp, inv_mul_cancel, mul_inv_rev, inv_mul_cancel_right]
-    _ = c g h := by
-      rw [hP_one, smul_apply, vacElem_apply, he.apply_zero, mul_one, h_value, B.cocycle]
-
 /-- The cocycle relation: the product of the Weil operators of (gh)⁻¹, g and h, in this order, is
 the scalar c(g, h). -/
 lemma weilOp_inv_mul_weilOp_mul_weilOp : weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h = c g h •
   1 := by
-  have h_move (k : G) (y : W) :
-      weilOp B k * heisenbergOp y = heisenbergOp (k • y) * weilOp B k := by
-    ext1 v
-    simp [weilOp]
-  -- The product moves `ρ(y)` to `ρ((g * h)⁻¹ • g • h • y) = ρ(y)`, so by Schur's lemma it is a
-  -- scalar: the value at `0` of the image of the vacuum.
-  have h_commute (y : W) :
-      Commute (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) (heisenbergOp y) := by
-    rw [commute_iff_eq, mul_assoc, h_move, ← mul_assoc, mul_assoc _ (weilOp B g), h_move,
-      ← mul_assoc, h_move, ← mul_smul g h, inv_smul_smul]
-    simp only [mul_assoc]
-  have h_scalar : (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0 = c g h :=
-    weilOp_inv_mul_weilOp_mul_weilOp_vacElem_zero B g h
-  rw [eq_smul_one_of_commute _ h_commute, h_scalar]
-
-omit [μ.IsAddHaarMeasure] in
-/-- For a representation R on the model space and a vector v, the operator sending w in the model
-space to ∫ w(y) R.ρ(y) v dμ(y) has norm at most ‖v‖. -/
-lemma norm_integrated_flip_le (R : H.Rep (Model H)) : ‖R.integrated.flip v‖ ≤ ‖v‖ := by
-  -- `integrated` is built by `LinearMap.mkContinuous₂` with the bound `1`; unfold it to use that.
-  grw [le_opNorm, opNorm_flip, integrated, kernelIntegral, LinearMap.mkContinuous₂_norm_le]
-  · simp
-  · simp
+  simpa only [weilOp_eq_weilOp, B.cocycle_toMultiplier] using
+    TauCeti.ReproducingModel.weilOp_inv_mul_weilOp_mul_weilOp (e := e) B.toMultiplier g h
 
 /-- The Weil representation operator associated to the identity element is the identity. -/
 lemma weilOp_one : weilOp B 1 = 1 := by rw [weilOp_eq_weilOp, TauCeti.ReproducingModel.weilOp_one]

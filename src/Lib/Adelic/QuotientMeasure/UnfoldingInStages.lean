@@ -85,19 +85,20 @@ lemma New.dense_re_eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvari
 variable [T2Space H]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-  [BorelSpace G] [MeasurableSpace L] [κ.IsMulRightInvariant] in
+  [BorelSpace G] in
 /-- For a fixed `l : L`, right-translating the `H`-variable in `a ↦ F (i (l, a) * g)` preserves the
 integral over `Λ \ H`. -/
-private lemma New.integral_quotMeasure_translate_snd {i : L × H →* G}
-    (hi : Continuous i) {F : G → V} (hF : Continuous F)
+private lemma New.integral_quotMeasure_translate_snd {L : Type*} [Group L]
+    [TopologicalSpace L] [ν.IsMulRightInvariant] {i : L × H →* G}
+    (hi : Continuous i) {F : G → ℂ} (hF : Continuous F)
     (hF_inv : (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F) (l : L) (h : H) (g : G) :
     ∫ a : H, F (i (l, a * h) * g) ∂Λ.quotMeasure ν =
       ∫ a : H, F (i (l, a) * g) ∂Λ.quotMeasure ν := by
   have h_left (γ : Λ) (a : H) : F (i (l, γ • a) * g) = F (i (l, a) * g) := by
     simpa [Subgroup.smul_def, ← mul_assoc, ← map_mul] using
       hF_inv (i (1, γ)) ⟨γ, γ.property, rfl⟩ (i (l, a) * g)
-  exact (identDistrib_orbitMeasure_mul_right (F := fun a ↦ F (i (l, a) * g)) h h_left
-    (Continuous.measurable (by fun_prop))).integral_eq
+  exact (identDistrib_cutoffMeasure_mul_right (F := fun a ↦ F (i (l, a) * g)) h
+    (Continuous.measurable (by fun_prop)) h_left).integral_eq
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
   [BorelSpace G] in

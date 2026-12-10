@@ -330,58 +330,17 @@ absolute norm `w.q` is a prime number. -/
 lemma frequently_prime_q : ∃ᶠ w : FinPlace K in cofinite, w.q.Prime :=
   frequently_cofinite_iff_infinite.mpr TauCeti.infinite_setOf_prime_absNorm
 
-/-- Grouping the degree-one prime series of `L` over the fiber of places above a place `v` of `K`
-gives the number of places `w` above `v` with `w.q = v.q` times the term at `v`. -/
-private lemma card_degree_one_term_eq_tsum_fiber (L : Type*) [Field L] [NumberField L]
-    [Algebra K L] (c : ℂ) (s : ℝ) (v : FinPlace K) :
-    ite v.q.Prime (c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) 0 * v.q ^ (-s : ℂ) =
-      ∑' w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v},
-        ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) := by
-  set S : Set (FinPlace L) := {w : FinPlace L | w.below K = v ∧ w.q = v.q}
-  have hS : S ⊆ (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} := fun _ ⟨h_below, _⟩ ↦ h_below
-  -- A prime `w` above `v` of prime norm lies in `S`, because `w.q` is a power of `v.q`.
-  have h_prime (w : FinPlace L) (hw : w.below K = v) (hq : w.q.Prime) : w ∈ S := by
-    subst hw
-    obtain ⟨h_q_eq, -⟩ :=
-      hq.pow_eq_iff.mp ((Ideal.under (𝓞 K) w.asIdeal).absNorm_pow_inertiaDeg w.asIdeal)
-    exact ⟨rfl, h_q_eq.symm⟩
-  -- On `S` every term is the same, since `w.q = v.q` there.
-  have h_term (w : S) : ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) =
-      ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ) := by
-    obtain ⟨w, -, hw_q⟩ := w
-    rw [hw_q]
-  -- Only the `w ∈ S` contribute to the sum over the primes above `v`.
-  have h_support : Function.support (fun w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} ↦
-      ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ)) ⊆
-        Set.range (Set.inclusion hS) := fun w hw ↦
-    have hq : (w : FinPlace L).q.Prime := of_not_not fun hq ↦ by simp [hq] at hw
-    ⟨⟨w, h_prime w w.property hq⟩, rfl⟩
-  calc ite v.q.Prime (c * S.ncard) 0 * (v.q : ℂ) ^ (-s : ℂ)
-      = S.ncard • (ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ)) := by
-        by_cases hq : v.q.Prime <;> simp [hq, mul_left_comm, mul_assoc]
-    _ = ∑' w : S, ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) := by
-        rw [tsum_congr h_term, tsum_const, Nat.card_coe_set_eq]
-    _ = _ := (Set.inclusion_injective hS).tsum_eq h_support
-
 /-- Let `L/K` be an extension of number fields and `c ∈ ℂ`. Consider the family that sends `v` to
 `c` times the number of places `w` of `L` above `v` whose residue field has the same cardinality
 `q_w = q_v`, that is, those of relative residue degree one. This family has density `c` over the
 primes of degree one of `K`: the sum of its values times `q_v ^ (-s)` over the `v` of prime norm is
 `c * log (1 / (s - 1))` plus a term bounded as `s ↓ 1`. -/
 lemma hasPrimeDensity_card_degree_one (L : Type*) [Field L] [NumberField L] [Algebra K L] (c : ℂ) :
-    HasPrimeDensity (fun v : FinPlace K ↦ c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard)
-      c := by
-  -- The constant family `c` on the primes of `L` has mean `c`; group its series by the prime of
-  -- `K` below.
-  obtain ⟨x, hx, h_sum⟩ : HasPrimeDensity (fun _ : FinPlace L ↦ c) c := hasPrimeDensity_const c
-  refine ⟨x, hx, h_sum.mono fun s hs ↦ ?_⟩
-  -- It remains to compare, for each `v`, the term of `v` with the sum over the primes above `v`.
-  have h_fiber (v : FinPlace K) :
-      ite v.q.Prime (c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) 0 * v.q ^ (-s : ℂ) =
-        ∑' w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v},
-          ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) :=
-    card_degree_one_term_eq_tsum_fiber L c s v
-  exact (hs.tsum_fiberwise fun w : FinPlace L ↦ w.below K).congr_fun h_fiber
+    TauCeti.HasPrimeDensity
+      (fun v : FinPlace K ↦ c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) c := by
+  have h_below (w : FinPlace L) : w.below K = w.under (𝓞 K) := rfl
+  simpa only [h_below] using
+    TauCeti.hasPrimeDensity_mul_ncard_setOf_under_eq_and_absNorm_eq (K := K) L c
 
 end New
 

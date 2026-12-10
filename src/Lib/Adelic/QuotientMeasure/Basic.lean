@@ -77,41 +77,9 @@ abbrev Subgroup.FixesLeft {W : Sort*} (F : G → W) : Prop := ∀ γ ∈ N, ∀ 
 
 namespace New
 
-/-- The property that β: X → [0, ∞] is measurable and ∫_H β(hx) dν(h) = 1 for every x in X. -/
-@[to_additive IsAddCutoff /-- The property that β: X → [0, ∞] is measurable and
-∫_H β(h +ᵥ x) dν(h) = 1 for every x in X, for an additive action of H on X. -/]
-def IsCutoff (β : X → ENNReal) : Prop := Measurable β ∧ ∀ x : X, ∫⁻ h : H, β (h • x) ∂ν = 1
-
-/-- A chosen weight for the action of `H`, with measure `ν`, on `X`. It is a cutoff when the action
-has one (`New.isCutoff_chosenCutoff`); otherwise it is an unspecified function. -/
-@[to_additive chosenAddCutoff /-- A chosen weight for the additive action of `H`, with measure
-`ν`, on `X`. It is a cutoff when the action has one (`New.isAddCutoff_chosenAddCutoff`); otherwise
-it is an unspecified function. -/]
-noncomputable abbrev chosenCutoff : X → ENNReal := Classical.epsilon (IsCutoff ν)
-
-/-- The measure βμ on X for the weight β = `New.chosenCutoff ν`. When a cutoff exists
-(`New.HasCutoff`), ν is inversion invariant and μ is H-invariant, both s-finite, integrating an
-H-invariant function against it gives the integral over H\X, for every choice of cutoff. -/
-@[to_additive addOrbitMeasure /-- The measure βμ on X for the weight
-β = `New.chosenAddCutoff ν`, for an additive action of H on X; the additive version of
-`New.orbitMeasure`. -/]
-noncomputable abbrev orbitMeasure : Measure X := μ.withDensity (chosenCutoff ν)
-
-/-- The hypothesis that the action of H, with measure ν, on X admits a cutoff: a measurable
-weight with integral one over each orbit. -/
-@[to_additive HasAddCutoff /-- The hypothesis that the additive action of H, with measure ν, on X
-admits a cutoff: a measurable weight with integral one over each orbit. -/]
-abbrev HasCutoff (X : Type*) [MeasurableSpace X] [SMul H X] : Prop :=
-  Fact (∃ β : X → ENNReal, IsCutoff (X := X) ν β)
-
-/-- If the action of `H`, with measure `ν`, on `X` has a cutoff, the chosen weight is a cutoff. -/
-@[to_additive isAddCutoff_chosenAddCutoff]
-lemma isCutoff_chosenCutoff [h_cutoff : HasCutoff ν X] :
-    IsCutoff ν (chosenCutoff ν : X → ENNReal) :=
-  Classical.epsilon_spec h_cutoff.out
-
-private lemma IsCutoff.toTauCeti {β : X → ENNReal} (hβ : IsCutoff ν β) :
-    IsOrbitCutoff ν β := ⟨hβ.1, hβ.2⟩
+/-- Shortcut: the `MulAction` instance of a subgroup `N` on its ambient group `G`. -/
+@[to_additive]
+instance (priority := high) mulActionSubgroupSelf : MulAction N G := inferInstance
 
 /-- Shortcut: the `SMul` instance of a subgroup `N` on its ambient group `G`. -/
 @[to_additive]

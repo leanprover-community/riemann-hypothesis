@@ -292,8 +292,20 @@ v(x) = ∫ v(y) β(y,x) e(x−y) dμ(y). The norm of the model is the L¹ norm �
 lemma norm_eq_integral_norm : ‖v‖ = ∫ x : W, ‖v x‖ ∂μ :=
   TauCeti.ReproducingModel.norm_eq_integral_norm v
 
-/-- Every element of `Model H` is integrable with respect to `μ`. -/
-lemma Model.integrable : Integrable (⇑v) μ := And.left v.prop
+/-- The functions in `modelSubmodule H` are the integrable v with v(x) = ∫ v(y) β(y,x) e(x−y) dμ(y)
+for every x. -/
+lemma mem_modelSubmodule {f : W → ℂ} : f ∈ he.modelSubmodule ↔
+    Integrable f μ ∧ ∀ x : W, ∫ y : W, f y * (H.β y x * e (x - y)) ∂μ = f x := by
+  refine ⟨fun hf ↦ ⟨TauCeti.ReproducingModel.integrable (⟨f, hf⟩ : Model H),
+    TauCeti.ReproducingModel.integral_mul_kernel (⟨f, hf⟩ : Model H)⟩, fun h ↦ ?_⟩
+  -- The element `mk f` of the model has `f` as its underlying function.
+  let v : Model H := TauCeti.ReproducingModel.mk f h.1 h.2
+  have h_eq : ⇑v = f := funext fun x ↦ TauCeti.ReproducingModel.mk_apply x f h.1 h.2
+  rw [← h_eq]
+  exact v.property
+
+/-- An element of the model is an integrable function. -/
+lemma Model.integrable : Integrable (⇑v) μ := TauCeti.ReproducingModel.integrable v
 
 /-- The reproducing identity of an element v of the model: ∫ v(y) β(y, x) e(x - y) dμ(y) = v(x). -/
 lemma Model.integral_mul_beta_mul_eq : ∫ y : W, v y * (H.β y x * e (x - y)) ∂μ = v x :=
@@ -392,7 +404,8 @@ def Rep.integrated : he.Model →L[ℂ] X →L[ℂ] X := R.toRepresentation.inte
 omit [μ.IsAddHaarMeasure] [CompleteSpace X] in
 /-- The integrated action of `v : Model H` on `f : X` is the Bochner integral
 `∫ y, v y • R.ρ y f ∂μ`. -/
-lemma Rep.integrated_apply : R.integrated v f = ∫ y : W, v y • R.ρ y f ∂μ := rfl
+lemma Rep.integrated_apply : R.integrated v f = ∫ y : W, v y • R.ρ y f ∂μ :=
+  R.toRepresentation.integrated_apply v f
 
 omit [μ.IsAddHaarMeasure] in
 /-- A bounded operator T passes under the integral that defines the integrated action. -/
