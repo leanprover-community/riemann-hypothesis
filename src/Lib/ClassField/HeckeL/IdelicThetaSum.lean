@@ -58,7 +58,9 @@ lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrict
   rcases le_or_gt (r / 3) D with _ | hD_lt
   · -- Both tents vanish.
     have h_max_low : max ((r - ε * r) / 3 - D') 0 = 0 := max_eq_right (by linarith)
-    simp_all
+    have h_max_mid : max (r / 3 - D) 0 = 0 := max_eq_right (by linarith)
+    rw [h_max_low, h_max_mid, sub_zero, abs_zero]
+    positivity
   · -- The tent loses at most `2 * ε * r / 3`, while `r - D > 2 * r / 3`.
     have h_top := mul_le_mul_of_nonneg_left (le_max_left (r - D) 0) hε
     have h_εD := mul_le_mul_of_nonneg_left hD_lt.le hε

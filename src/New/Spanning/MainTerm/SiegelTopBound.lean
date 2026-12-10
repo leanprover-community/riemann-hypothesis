@@ -60,6 +60,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 namespace New.Filling
 
+
 open NumberField MeasureTheory Matrix ENNReal NNReal Fintype Filter Topology Floors FloorGroups Set
   OpenAddSubgroup Finset Complex IntegralPlace CoordChange IsLargeLatticeData ComplexOrder
 
@@ -335,6 +336,7 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
     ‖C‖ₑ * (.ofReal (1 + S.b⁻¹ ^ 6) * volÔ E ^ 𝔰.k) * P.modulus u =
       .ofReal ((1 + S.b⁻¹ ^ 6) * card S.Classes * S.siegelConst *
         (∏ v : InfinitePlace E, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)) := by
+  have hN₀ : 0 < S.N := S.N_prime.pos
   obtain ⟨d, h_rank : 1000 * (2 * 𝔰.ϱ + 2) + d = 𝔰.k⟩ := S.thousand_mul_le_k.dest
   -- The product formula for `N = u ū` gives `P.modulus u` as a power of `N⁻¹`.
   have h_formula : P.modulus (evalPlaces T ((S.N : E) : 𝔸f E)) ^ (2⁻¹ : ℝ) =
@@ -587,7 +589,8 @@ lemma IsFillingData.sum_sq_norm_sum_cosetAmplitude_le_headSumNormSq [S.IsAdmissi
     {ι J : Type} [Fintype ι] [Fintype J] {c c' : S.Classes} {γ : S.G E} (hγ : γ ∈ floorGroup 𝔰.ϱ)
     {n : ι → S.latticeStabilizer} (h_inj : (fun i : ι ↦ S.reduction (n i)).Injective)
     (hn : ∀ i : ι, S.toPlaces T (n i) ∈ Z.val) {a : J → ℕ → Eˣ} {ρ : J → ℝ} {w : ℝ}
-    (h_weight : ∀ p : J, ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal = w)
+    (h_weight : ∀ p : J,
+      ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal = w)
     (h_off : S.IsIntegralOff T (S.translateByClassReps c c' γ))
     (h_head : ∀ p : J, ∀ l < 𝔰.ϱ, a p l ∈ (T : Set (FinPlace E)).unit E) :
     let R : Matrix J J ℂ := .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
@@ -695,7 +698,8 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_fiberPairing [S.IsAdmi
   let pair (i : ι) : S.Classes × S.G E := (c' i, γ i)
   let pos (x : Set.range pair) : (S.latticeMiddle (LocProd T)).G :=
     (S.toPlaces T (S.translateByClassReps c₀ x.val.1 x.val.2))⁻¹
-  have h_point (x : Set.range pair) : pos x ∈ floorGroup 𝔰.ϱ ∧ orbitPoint 𝔰.top (pos x) = e := by
+  have h_point (x : Set.range pair) :
+      pos x ∈ floorGroup 𝔰.ϱ ∧ orbitPoint 𝔰.top (pos x) = e := by
     obtain ⟨_, i, rfl⟩ := x
     exact ⟨inv_mem (.map_mem_agreeWithOneOn _
       (translateByClassReps_mem_floorGroup (hγ i) c₀ (c' i))),

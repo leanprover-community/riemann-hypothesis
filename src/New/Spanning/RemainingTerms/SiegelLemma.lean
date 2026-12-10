@@ -11,6 +11,7 @@ public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.Adelic.Reduction.MinkowskiTheorems
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Witt.WittTheorem
 import Lib.General.Analysis.PackingAndSobolev
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.LinearAlgebra.PolarDecomposition
@@ -77,22 +78,16 @@ abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) 
 /-- `finAdeleMatrix` commutes with conjugate transpose (`finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ`).
 -/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
-    finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by
-  ext i j v : 3
-  simp [star_algebraMap_finAdele]
+    finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
 /-- A complex embedding of a CM field commutes with conjugation, hence with the conjugate
 transpose of matrices. -/
-lemma map_conjTranspose (M : Matrix m n E) (φ : E →+* ℂ) : Mᴴ.map φ = (M.map φ)ᴴ := by
-  ext i j : 1
-  simp [map_star_complex]
+lemma map_conjTranspose (M : Matrix m n E) (φ : E →+* ℂ) : Mᴴ.map φ = (M.map φ)ᴴ := by aesop
 
 omit [IsCMField E] in
 @[simp]
 lemma finAdeleMatrix_smul (M : Matrix m n E) (a : E) :
-    finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by
-  ext i j v : 3
-  simp
+    finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by aesop
 
 /-- The Gram matrix of an adelic combination of rational columns. -/
 lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
@@ -355,7 +350,8 @@ lemma sublatticeDiscriminant_mul_index_sq_le (hLH : L * H = 1) (V : Submodule E 
   let n : ℕ := submoduleIndex (colLattice (Ô E) A.val) (intVectors (Ô E) (Fin (finrank E V)))
   have hn : (n : ℝ) = genIndex A.val.det := submoduleIndex_colLattice_intVectors hA_int
   have hn_ne : n ≠ 0 := Nat.cast_ne_zero.1 (hn.trans_ne (genIndex_pos A.det).ne')
-  have h_maps : colLattice (Ô E) A.val ≤ K.comap ((Y * (H * m)).mulVecLin.restrictScalars (Ô E)) :=
+  have h_maps :
+      colLattice (Ô E) A.val ≤ K.comap ((Y * (H * m)).mulVecLin.restrictScalars (Ô E)) :=
     colLattice_le fun j ↦ show (Y * (H * m) * A.val).col j ∈ K by
       simpa only [Matrix.mul_assoc] using h_mem j
   have h_dvd : sublatticeIndex hLH V Y K ∣ n := submoduleIndex_dvd_of_le _ h_maps le_sup_left
@@ -375,7 +371,8 @@ infinite places, and `numInfPlaces E` the number of infinite places.
 
 section SiegelLemma
 
-open NumberField Matrix Module Finset Fintype ENNReal Space AddSubgroup RingHom New.Core Prod
+open NumberField Matrix Module Finset Fintype ENNReal Space AddSubgroup RingHom New.Core
+  Prod
 
 section Steps
 
@@ -447,7 +444,8 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u 
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
     -- Take the extra columns to be zero, with `c = 1`; the Gram matrix is then block diagonal.
     have h_block : (fromCols F 0)ᴴ * (1 : Matrix κ κ (𝔸f E)) * fromCols F (0 : Matrix κ κ (𝔸f E)) +
-        fromBlocks 0 0 0 ((1 : (𝔸f E)ˣ) • 1) = fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
+        fromBlocks 0 0 0 ((1 : (𝔸f E)ˣ) • 1) =
+          fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
       rw [Matrix.mul_one, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
       simp [fromBlocks_add]
     simpa [↓h_index, ↓h_block] using genIndex_det_orthogonal_mul_submoduleIndex_sq
@@ -740,7 +738,8 @@ lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
       grw [← ofReal_prod_of_nonneg fun i _ ↦ h_wt _, h_le]
     _ ≤ ∑' X : Fin s → L, ∏ i, ENNReal.ofReal (wt (X i)) :=
       tsum_comp_le_tsum_of_injective h_inj fun X : Fin s → L ↦ ∏ i, ENNReal.ofReal (wt (X i))
-    _ = ∏ _ : Fin s, ∑' x, ENNReal.ofReal (wt x) := by rw [ENNReal.prod_tsum]
+    _ = ∏ _ : Fin s, ∑' x, ENNReal.ofReal (wt x) := by
+      rw [ENNReal.prod_tsum]
     _ ≤ _ := by grw [h_sum, Fin.prod_const, ← ofReal_pow (by positivity), ← pow_mul]
 
 end SiegelLemma

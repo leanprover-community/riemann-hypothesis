@@ -3,11 +3,14 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Convolution.Pointwise
+import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bessel.Basic
 
 /-!
@@ -57,6 +60,7 @@ Let σ(u) = `New.simpleRootSum` u be the sum of the entries of u just above the 
 namespace New.Filling
 
 open Matrix Finset
+
 
 /-- The matrix C, indexed by the Bessel index set, for which tr(C u) is the sum of the entries
 u_{j,j+1} on the frame (e_0, …, e_{ϱ-1}, z) plus the entries of J u in row `besselFrame a.succ` and
@@ -146,7 +150,8 @@ theorem convolve_star (hψ : IsIdempotentKernel ψ) (hx_conv : convolve ψ x = x
 variable [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G]
 
 /-- The convolution of two integrable functions is integrable. -/
-theorem integrable_convolve (hx : Integrable x) (hz : Integrable z) : Integrable (convolve x z) :=
+theorem integrable_convolve (hx : Integrable x) (hz : Integrable z) :
+    Integrable (convolve x z) :=
   (integral_skew_product (map_mul_right_eq_self _) (hz.comp_inv.mul_prod hx)).1
 
 namespace IsBoundedMeasurable
@@ -197,7 +202,7 @@ end IsBoundedMeasurable
 
 section Translates
 
-variable (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
+variable (hν : ρ.cutoffMeasure volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
   (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
 
 include hν hc hF hF_left
@@ -205,7 +210,8 @@ include hν hc hF hF_left
 omit [CompleteSpace E] [SFinite ν] in
 /-- Let `F` be bounded and strongly measurable, with `F (s * y) = c s • F y` for `s` in the subgroup
 `S`, where `|c g| = 1` for all `g : G`. Then a right translation does not change the distribution
-of `‖F‖` for the measure `ν` on `G` that integrates over `S \ G` (`New.orbitMeasure`). -/
+of `‖F‖` for the measure `ν` on `G` that integrates over `S \ G`
+(`MeasureTheory.Measure.cutoffMeasure`). -/
 theorem IsBoundedMeasurable.identDistrib_norm_translate (g : G) :
     ProbabilityTheory.IdentDistrib (fun y : G ↦ ‖F (y * g)‖) (fun y : G ↦ ‖F y‖) ν ν := by
   rw [← hν]
@@ -287,7 +293,8 @@ private lemma IsIdempotentKernel.eq_div_mul_apply_one (hψ : IsIdempotentKernel 
       (integral_conv (fun s ↦ s⁻¹ * g) hψ.integrable hψ.integrable.comp_inv k_bdd).2
   _ = ψ g / d * ∫ t : G, ψ t⁻¹ * k t := by
     simp only [hψ.convolution_eq, hψ_one, ← integral_const_mul]
-    grind
+    congr with t
+    ring
   _ = ψ g / d * k 1 := by simp only [right 1, one_mul]
 
 /-- Let `F * ψ = F` for an idempotent kernel `ψ` with `ψ 1 = d`, where `F` is bounded, transforms
@@ -404,7 +411,8 @@ strongly measurable and bounded: it is continuous and `‖w a‖ ^ 2 = q`. -/
 theorem IsIdempotentKernel.isBoundedMeasurable_of_inner_eq (hψ : IsIdempotentKernel ψ)
     (hψ_one : ψ 1 = d) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) : IsBoundedMeasurable w := by
-  have w_cont : Continuous w := continuous_of_inner_eq ((hψ.continuous.div_const _).mul_const _) hw
+  have w_cont : Continuous w :=
+    continuous_of_inner_eq ((hψ.continuous.div_const _).mul_const _) hw
   have h_norm (a : G) : ‖w a‖ ^ 2 = q := by
     rw [← inner_self_eq_norm_sq (𝕜 := ℂ), hw]
     simp [← hψ_one, hψ.apply_one_ne_zero]
@@ -661,7 +669,7 @@ idempotent kernel with `ψ 1 = d` and `F * ψ = F`; the integrable `x` has `ψ *
 integrable function on `G`. The squared `ν`-norm of `(F * x) * (a ↦ z a⁻¹)` is then at most
 `‖x‖₂ ^ 2 ‖F‖₂ ^ 2 ‖z‖₂ ^ 2 / d ^ 2`. The bound on `ψ` follows from idempotence. -/
 theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
-    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1)
+    (hν : ρ.cutoffMeasure volume = ν) (hc : ∀ s : G, ‖c s‖ = 1)
     (hF : IsBoundedMeasurable F) (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
     (hF_int : Integrable F ν) (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
     (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F)

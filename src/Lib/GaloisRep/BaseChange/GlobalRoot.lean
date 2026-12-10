@@ -109,7 +109,8 @@ lemma New.exists_principalIdele_div_mul_adeleMap_eq {E L : Type} [Field E] [Numb
     [NumberField L] [Algebra E L] {g : Gal(L/E)} {t : (𝔸f L)ˣ} {k : (fixedField (zpowers g))ˣ}
     (hk_pos : IsTotallyPositive (k : fixedField (zpowers g)))
     (hk : principalIdele k = t.map (adeleNorm (fixedField (zpowers g)) L)) :
-    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧ ↑(principalIdele z / t) * adeleMap (g : L →+* L) c = c := by
+    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
+      ↑(principalIdele z / t) * adeleMap (g : L →+* L) c = c := by
   let K : IntermediateField E L := fixedField (zpowers g)
   have : IsGalois K L := of_fixed_field L (zpowers g)
   have : IsCyclic Gal(L/K) := (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
@@ -384,7 +385,8 @@ lemma IsMatchingPair.mul {A : Type*} {j : A → U (1 : Matrix n n R)}
     intro m A hA
     obtain ⟨a, ha, ha_eq⟩ := (hz_root γ hγ).1 m A hA
     obtain ⟨b, hb, hb_eq⟩ := (hw_root γ hγ).1 m A hA
-    exact ⟨a * b, D.mul_mem ha hb, by simp_all⟩
+    exact ⟨a * b, D.mul_mem ha hb, by
+      rw [map_mul, ha_eq, hb_eq, map_mul, det_mul]⟩
   · -- `(1 + u (γ - 1)) (1 + v (γ - 1)) = 1 + (u + v) (γ - 1)`.
     obtain ⟨-, hz_norm⟩ := hz_root γ hγ
     obtain ⟨-, hw_norm⟩ := hw_root γ hγ
@@ -623,7 +625,7 @@ lemma New.smul_mem_primeFactors_of_smul_eq {E E' : Type} [Field E] [Field E'] [A
 /-- A Bézout identity for `P` and `X` gives an inverse of `X` in every image killing `P`. -/
 private lemma New.map_mul_X_of_bezout {R A : Type*} [Semiring R] [Ring A] (φ : R[X] →+* A)
     {P v v' : R[X]} (hv : v' * P + v * X = 1) (hP : φ P = 0) : φ v * φ X = 1 := by
-  simpa [hP] using congrArg φ hv
+  simpa only [map_add, map_mul, hP, mul_zero, zero_add, map_one] using congrArg φ hv
 
 /-- Let `z` be a norm root for `P` over `R` with `u = 1` (`New.IsNormRoot`), let `γ` be a unitary
 matrix with characteristic polynomial `P`, and let `v' * P + v * X = 1`. Then `P` divides a power
@@ -658,6 +660,11 @@ theorem exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem {R A : Type*} [Comm
   rw [Algebra.norm_eq_matrix_det b, ← aeval_algHom_apply]
   exact hd_det
 
+/-- The finite idele of `y` in `Lˣ` is the image of `y` in the finite adeles. -/
+private lemma New.coe_principalIdele {L : Type*} [Field L] [NumberField L] (y : Lˣ) :
+    ((principalIdele y : (𝔸f L)ˣ) : 𝔸f L) = algebraMap L (𝔸f L) y :=
+  rfl
+
 /-- The Hasse principle at one prime factor `q`, for the step `E'/E` with character `μ` and `σ` of
 prime order `p`. Here `θ` presents the adeles of the CM field `L = E'[X] / (q)` as adelic
 polynomials modulo `q`, and `T c = z * σ c`. Here `θ (f̄(v)) = star (θ f)`, `θ z` is a unit with
@@ -671,7 +678,8 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
     [Fact (Irreducible q)] [IsCMField (AdjoinRoot q)]
     {θ : (𝔸f E')[X] →ₐ[𝔸f E'] 𝔸f (AdjoinRoot q)} (hθ : θ = aeval (root q : 𝔸f (AdjoinRoot q)))
     (hpres : IsFinAdelePresentation q θ)
-    (hθ_star : ∀ f : (𝔸f E')[X], θ ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ f))
+    (hθ_star : ∀ f : (𝔸f E')[X],
+      θ ((f.map conj).comp (v.map (algebraMap E' (𝔸f E')))) = star (θ f))
     {z : (𝔸f E')[X]} (hz_unit : IsUnit (θ z))
     (hz_norm : ∃ d ∈ kerCompNorm E' μ, d.val = Algebra.norm (𝔸f E') (θ z))
     {T : (𝔸f E')[X] → (𝔸f E')[X]}
