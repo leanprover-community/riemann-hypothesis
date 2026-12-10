@@ -637,11 +637,13 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
       simpa [pow_add, pow_mul, pow_right_comm, hτy] using hu
     simpa only [hτy, pow_mul, pow_zero] using h_norm
-  have h_inertia : (↑(s ^ e) : AbsGal D) ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
+  have h_inertia : (↑(s ^ e) : AbsGal D) ∈
+      inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
     ⟨w, ⟨hwM, hwℓ⟩, A, hA, (s ^ e).prop⟩
   exact
     { hR.toIsConjSelfDualOfLevel, hJ with
-      inertia_above_M := fun v ⟨hvM, hvℓ⟩ B ↦ hR.exists_map_pow_eq_one_and_ellVal_det_le hc hvM hvℓ
+      inertia_above_M := fun v ⟨hvM, hvℓ⟩ B ↦
+        hR.exists_map_pow_eq_one_and_ellVal_det_le hc hvM hvℓ
       span_eq_top := h_large.mono fun 𝒪 h𝒪 u hu ↦ (h𝒪 u hu).1
       exists_scalar_cyclotomicChar := h_large.mono fun 𝒪 h𝒪 u hu ↦ (h𝒪 u hu).2
       exists_scalar_inertia := ⟨↑(s ^ e), h_inertia, τ y, h_scalar, h_unit⟩ }
@@ -666,7 +668,8 @@ lemma invAvatar_eq_of_isTameExponent {w : FinPlace D.E} (hw : w ∈ ϑ.Q) (h_spl
     simp only [Pi.inv_apply, ϑ.tamePart_eq_one _ (ϑ.star_notMem w hw), inv_one]
   -- the avatar, as a one-dimensional representation, is labelled by `X - x⁻¹` at `w`
   have h_kill : aeval
-      ((GeneralLinearGroup.scalar (Fin 1)).comp (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar s).val
+      ((GeneralLinearGroup.scalar (Fin 1)).comp
+        (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar s).val
       ((((X - C (charName (faithfulChar (ResField w)) (ϑ.tamePart⁻¹ w)).val).aroots
         (AlgebraicClosure (ResField w))).map fun x ↦
           X - C (ιℓ ((faithfulChar (ResField w) ^ a) x))).prod : (PadicAlgCl ℓ)[X]) = 0 :=

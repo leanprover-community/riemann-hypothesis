@@ -312,7 +312,8 @@ lemma New.Variety.UniversalFamily.GraphClosure.exists_point_act_eq {E : Type} [F
   obtain ⟨z, hz⟩ := datumPoint_eq_iff.mp hab
   obtain ⟨𝔫, h_point_eq⟩ := C.exists_level_point_eq
   exact ⟨⟨_, hz.mem_level.1⟩, h_point_eq
-    { mem_level := by simp only [act, Subgroup.coe_inv, ← mul_assoc, mul_inv_cancel, one_mem]
+    { mem_level := by
+        simp only [act, Subgroup.coe_inv, ← mul_assoc, mul_inv_cancel, one_mem]
       reflection_eq := hz.reflection_eq
       sub_mem_lattice := fun i ↦ by
         simp only [act, Pi.one_apply, map_one, one_smul]
@@ -502,7 +503,8 @@ private lemma UniversalFamily.GraphClosure.isGaloisCovering_towerCover [NeZero �
     (C : U.GraphClosure (towerPairs D M i) ν)
     {deck : TowerQuot D M →* End C.scheme}
     (pt_deck : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
-      C.point a ≫ (deck ⟦κ⟧).asHom = C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
+      C.point a ≫ (deck ⟦κ⟧).asHom =
+        C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
     (dense : IsDenseFamily fun a : ModuliPoint E D.Index ν ↦ (U.datumPoint 1 a).left)
     {leg : C.scheme ⟶ (Over.map U.base.hom).obj
       (ThetaFamily.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin ν))}
@@ -665,6 +667,7 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
                (comp_u (pt_deck i κ) 1 (one_mem_s i)).trans (congrArg (u i) (QuotientGroup.eq.mpr
                  (by rw [mul_one, mul_one, Subgroup.coe_inv, inv_inv]; exact κ.property)))
            tangent i g α a z μ h :=
-             (C i).isTangentPoly_localTerm_of_translate pt_u_one fun a ↦ by rw [← assoc, h.2, hm]
+             (C i).isTangentPoly_localTerm_of_translate pt_u_one fun a ↦ by
+               rw [← assoc, h.2, hm]
            congruence w hw i 𝔭 h𝔭 hs l f _ hq :=
              (C i).congruenceRelation hβ pt_u_one hw (hG _ hw) h𝔭 (fun A ↦ (hs A).2) hq }⟩

@@ -61,7 +61,8 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 namespace New.Filling
 
-open NumberField Matrix Finset Fintype MeasureTheory Valued Floors ENNReal Subgroup Pi IntegralPlace
+open NumberField Matrix Finset Fintype MeasureTheory Valued Floors ENNReal Subgroup Pi
+  IntegralPlace
 
 section OnePlace
 
@@ -162,7 +163,8 @@ theorem volume_integers_diff_intUnits_le (hT : T ⊆ S.chosenPlacesAndConj) :
   -- such set of multiples has volume `1 / q ≤ b⁻¹⁰`, and `T` has at most `4 * numInfPlaces E ≤ b`
   -- places.
   classical
-  let c (w : T) : (LocProd T)ˣ := MulEquiv.piUnits.symm (mulSingle w (uniformizer (w : FinPlace E)))
+  let c (w : T) : (LocProd T)ˣ :=
+    MulEquiv.piUnits.symm (mulSingle w (uniformizer (w : FinPlace E)))
   have hb : 1000 ≤ S.b := S.thousand_le_b
   constructor
   · grw [← hb]
@@ -806,7 +808,8 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
         t * ∏ i : ι, (F' i).groupMeasure (Y i) := by
   have h_emb : MeasurableEmbedding (S.toFibers T blk) := measurableEmbedding_toFibers blk
   -- The image of `F.groupMeasure` is right invariant, so a multiple of the product Haar measure.
-  have _ (i : ι) : SigmaFinite (F' i).groupMeasure := (h' i).isHaarMeasure_groupMeasure.sigmaFinite
+  have _ (i : ι) : SigmaFinite (F' i).groupMeasure :=
+    (h' i).isHaarMeasure_groupMeasure.sigmaFinite
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
   have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
@@ -917,8 +920,10 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
   obtain ⟨blk, hblk⟩ : ∃ blk : FinPlace E → Option Sg,
       ∀ (w : FinPlace E) (s : Sg), blk w = some s ↔ w = s ∨ star w = s :=
     Classical.skolem.1 (exists_option_eq_some_iff Sg)
-  have h_star (w : FinPlace E) : blk (star w) = blk w := Option.ext fun s ↦ by simp [hblk, or_comm]
-  have _ (i : Option Sg) : (placeFiber T blk i).StarStable := ⟨by simp +contextual [fT.out, h_star]⟩
+  have h_star (w : FinPlace E) : blk (star w) = blk w :=
+    Option.ext fun s ↦ by simp [hblk, or_comm]
+  have _ (i : Option Sg) : (placeFiber T blk i).StarStable :=
+    ⟨by simp +contextual [fT.out, h_star]⟩
   have h_places (i : Option Sg) :
       ∀ w ∈ i, ∀ j : FinPlace E, j ∈ placeFiber T blk i ↔ j ∈ T ∧ (j = w ∨ star j = w) := by
     simp_all

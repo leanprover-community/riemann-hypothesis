@@ -163,7 +163,8 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   have h_prod (x : GInf E s) : typeKernel l s x = ∏ w, e w (x w) := rfl
   have h_moment : Integrable fun x : GInf E s ↦
       ‖typeKernel l s x‖ * (∏ w, ‖(x w).val.val‖) ^ (B + 1) := by
-    have h_loc : Integrable fun x : GInf E s ↦ ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
+    have h_loc : Integrable fun x : GInf E s ↦
+        ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
       -- `(… :)`: matching `∏ i, ?f i (x i)` against the statement would unfold the product
       (Integrable.fintype_prod fun w ↦ (h w).integrable_dsKernel_mul_norm_pow (B + 1) le_rfl :)
     simpa [h_prod, prod_mul_distrib, prod_pow] using h_loc.norm
@@ -223,7 +224,8 @@ R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for all rea
 lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α) (g : G E s)
     (u : GInf E s) {C : ℝ}
     (hC : ∀ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
-    ‖realConv α F (g * (u, 1)) - realConv α F g‖ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * C := by
+    ‖realConv α F (g * (u, 1)) - realConv α F g‖ ≤
+      (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * C := by
   -- The difference of the averages is ∫ (α(u⁻¹x) - α(x)) F(gx) dx.
   have h_int {β : GInf E s → ℂ} (hβ : Integrable β) :
       Integrable fun x : GInf E s ↦ β x * F (g * (x, 1)) :=
@@ -236,7 +238,8 @@ lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α
     rw [h_shift, realConv, ← integral_sub (h_int (hα.comp_mul_left u⁻¹)) (h_int hα)]
     simp only [sub_mul]
   -- Where the first factor does not vanish, the second has norm at most `C`.
-  have h_le (x : GInf E s) : ‖(α (u⁻¹ * x) - α x) * F (g * (x, 1))‖ ≤ ‖α (u⁻¹ * x) - α x‖ * C := by
+  have h_le (x : GInf E s) :
+      ‖(α (u⁻¹ * x) - α x) * F (g * (x, 1))‖ ≤ ‖α (u⁻¹ * x) - α x‖ * C := by
     by_cases hx : α (u⁻¹ * x) = α x
     · simp [hx]
     · exact norm_mul_le_of_le le_rfl (hC x hx)
@@ -265,7 +268,8 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
       = ‖realConv α F (g * (u, 1)) - realConv α F g‖ := by
         rw [h_split, hasLevel_realConv K h_level a ha]
     _ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * ‖C‖ :=
-        norm_realConv_mul_sub_le hF hα g u fun x hx ↦ (hC x hx).trans C.le_norm_self
+        norm_realConv_mul_sub_le hF hα g u fun x hx ↦
+          (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 
 /-- For a right-`K`-invariant function, integrating a real kernel times the indicator of `K`
@@ -726,7 +730,8 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
   have hS : IsCompact S := (Homeomorph.mulLeft x).isClosedEmbedding.isCompact_preimage
     (α.hasCompactSupport.prod hK.isCompact)
   let c : G E s → ℂ := S.indicator fun u ↦ starRingEnd ℂ (α (x.1 * u.1))
-  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) * Set.indicator K 1 (x.2 * u.2) := by
+  have hc (u : G E s) : c u = (starRingEnd ℂ (α (x.1 * u.1))) *
+      Set.indicator K 1 (x.2 * u.2) := by
     by_cases h : x.1 * u.1 ∈ tsupport α
     · simp [c, S, Set.indicator, h, Prod.mul_def]
     · simp [c, S, Set.indicator, h, image_eq_zero_of_notMem_tsupport h, Prod.mul_def]

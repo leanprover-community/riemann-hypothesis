@@ -93,7 +93,8 @@ lemma HasCellRank.mulVec_eStar_eq_zero_and_sum_indexX₀_le (h : S.HasCellRank j
     refine ⟨frameImage_mulVec_eStar_eq_zero hZ, fun v ↦ ?_⟩
     calc 5 * ∑ i, ‖Φ v (y (𝔰.indexX₀ i))‖ ^ 2 ≤ S.N * ∑ i, ‖Φ v (y (𝔰.indexX₀ i))‖ ^ 2 := by
           grw [S.five_le_N]
-      _ = ‖Φ v 1‖ ^ 2 - (S.N * ‖Φ v (x 𝔰.top)‖) ^ 2 := mul_sum_norm_sq_frameImage_mulVec_eq hZ v
+      _ = ‖Φ v 1‖ ^ 2 - (S.N * ‖Φ v (x 𝔰.top)‖) ^ 2 :=
+          mul_sum_norm_sq_frameImage_mulVec_eq hZ v
       _ ≤ 1 := by simp [mul_nonneg]
 
 /-- Let `l` be a matrix over `E` whose columns are vectors of `X₀` in the lattice of the class `c`
@@ -292,7 +293,8 @@ embedding `Φ v`, the entries of the adjugate of `Y` have norm at most
 `S.b ^ ((2 + 134 𝔰.n) 𝔰.ϱ)`. -/
 lemma IsNear.norm_adjugate_paddedLeading_le [S.IsAdmissible] {γ : S.G E} (h_near : S.IsNear γ)
     (j : Fin (𝔰.ϱ + 2)) (v : InfinitePlace E) (k l : Fin (𝔰.ϱ + 1)) :
-    ‖Φ v ((paddedLeading j (S.frameProducts γ)).adjugate k l)‖ ≤ S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) := by
+    ‖Φ v ((paddedLeading j (S.frameProducts γ)).adjugate k l)‖ ≤
+      S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) := by
   have h_entry (i m : Fin (𝔰.ϱ + 1)) :
       ‖(Φ v).mapMatrix (paddedLeading j (S.frameProducts γ)) i m‖ ≤ S.b ^ (134 * 𝔰.n) := by
     rw [RingHom.mapMatrix_apply, map_apply, paddedLeading, of_apply]
@@ -322,7 +324,8 @@ lemma HasCellRank.exists_frameImage_one_mulVec_eq
     {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ) {k : Fin (𝔰.ϱ + 1)}
     (hk : j.val ≤ k.val) :
     ∃ w : Fin (𝔰.ϱ + 1) → E,
-      frameImage 1 *ᵥ w = frameImage γ *ᵥ (paddedLeading j (S.frameProducts γ)).adjugate.col k := by
+      frameImage 1 *ᵥ w =
+        frameImage γ *ᵥ (paddedLeading j (S.frameProducts γ)).adjugate.col k := by
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
   obtain ⟨w, hw⟩ : ∃ w : Fin (𝔰.ϱ + 1) → E, frameImage 1 *ᵥ w = frameImage γ *ᵥ Y⁻¹.col k :=
     h.exists_shared_frame_vector hk
@@ -502,7 +505,8 @@ variable {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {Z : Matrix (Fin (𝔰.ϱ 
 
 /-- The elements of `E` that are integral at every finite place, the preimage of the ring `Ô E` of
 integral finite adeles, form a subring stable under conjugation. -/
-lemma isStarStable_comap_Ô : IsStarStable ((Ô E).comap (algebraMap E (𝔸f E))) :=
+lemma isStarStable_comap_Ô :
+    IsStarStable ((Ô E).comap (algebraMap E (𝔸f E))) :=
   ⟨fun hx ↦ by simpa using star_mem_Ô hx⟩
 
 /-- The modulus `S.frameModulus j Z`, which is `M * det (Y * Yᴴ)` with `M = S.M` and `Y` the first

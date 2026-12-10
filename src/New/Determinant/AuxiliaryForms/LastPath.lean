@@ -106,12 +106,14 @@ theorem exists_isLiftWeight_isHCParam :
   let κ₁ : ℕ → ℕ := (Set.range fun j ↦ card (ι j)).indicator fun _ ↦ D.gap - D.t - z.toNat
   obtain ⟨κ, h_param, h_above⟩ :
       ∃ κ : D.Φ → ℕ → ℕ,
-        IsHCParam κ (fun w ↦ D.gridWeight z 0 (ι 1) w + κ w (card (ι 0))) (-D.gridParam z 0 0 D.m) ∧
+        IsHCParam κ (fun w ↦ D.gridWeight z 0 (ι 1) w + κ w (card (ι 0)))
+          (-D.gridParam z 0 0 D.m) ∧
         ∀ w : D.Φ, ∀ k > card (ι 0), κ w k = κ₁ k :=
     exists_isHCParam_of_le (fun _ ↦ κ₁) (fun w ↦ (D.hasGap_gridParam w z 0 0 D.m).neg)
       (le_div_two_add_of_paramsCorrespond (h_edge 0 hm) (h_mono one_pos))
   let e (j : ℕ) (τ : D.Φ) : ℤ := D.gridWeight z j (ι (j + 1)) τ + κ τ (card (ι j))
-  have h_up (j : ℕ) : IsLiftWeight (ι j) (ι (j + 1)) κ (D.gridWeight z j (ι (j + 1))) (e j) := by
+  have h_up (j : ℕ) :
+      IsLiftWeight (ι j) (ι (j + 1)) κ (D.gridWeight z j (ι (j + 1))) (e j) := by
     refine ⟨fun τ ↦ ⟨(h_mono j.lt_add_one).le, fun k hk ↦ ?_⟩, h_mono j.lt_add_one, rfl⟩
     obtain ⟨h_lower, h_upper⟩ := Finset.mem_Ioo.1 hk
     have h_not_rank (i : ℕ) : card (ι i) ≠ k :=
@@ -267,7 +269,8 @@ lemma exists_integral_eq_lastPathPairing (g : GInf D.E (D.gridSigns true 0 D.m D
   D.isBranchingPairing_lastPathBranching.exists_integral_eq g
 
 /-- The spaces of the last path are standard positive definite spaces. -/
-instance isStd_gridSpace_last {D : Data P} {z : Bool} {i : ℕ} : (D.gridSpace 0 z i D.m).IsStd := by
+instance isStd_gridSpace_last {D : Data P} {z : Bool} {i : ℕ} :
+    (D.gridSpace 0 z i D.m).IsStd := by
   -- The space is `Y_m` at `z = false`, `i = 0`, and diagonal with all signs `1` at the other nodes.
   -- Writing `D.m` as a successor decides the case distinction in `gridSpace`.
   have hm : D.m = 2 * D.ϱ + 2 := D.m_eq_two_mul_varrho_add_two
@@ -337,7 +340,8 @@ theorem lastPathLevel_le_principalLevel (ϑ : D.MFoldTwist) (z : Bool) (j : ℕ)
   have h_factor : GeneralLinearGroup.map (reduceToTriangle ϑ true)
       ((gridModulus ϑ).reductionGL k) = (gridModulus 1).reductionGL k :=
     Units.ext Modulus.factor_reductionGL
-  exact (Modulus.mem_principalLevel_iff gridModulus_one_ideal k).2 (h_factor.symm.trans (h_le hk))
+  exact (Modulus.mem_principalLevel_iff gridModulus_one_ideal k).2
+    (h_factor.symm.trans (h_le hk))
 
 /-- The character at the lower end of the edge from `(z, j, m)` to `(z, j + 1, m)` has as its weight
 the exponent of the determinant at `(z, j + 1, m)`. Its tame part, the family of characters of the
@@ -581,7 +585,8 @@ lemma IsPathDatum.sum_lastPathPairing_mul_level (hΨ : IsPathDatum N (TwoGridPat
         D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
           ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) := by
   -- Act by `u` and `diag(u, 1)` at the node `(m, m)` of the two grids.
-  obtain ⟨h_int, h_red⟩ := map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
+  obtain ⟨h_int, h_red⟩ :=
+    map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
   have h_level : U.block (D.gridDiagEquiv D.m) (u.val, 1) ∈ lastPathLevel ϑ true D.m := by
     refine ⟨⟨_, h_int⟩, ?_, rfl⟩
     -- By `h_red` its residue is `diag(r, 1)`, where `r` is that of `u` and lies in the level.
@@ -843,7 +848,8 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
       (D.isHCParam_lastPathColumns z hj_le) (D.isHCParam_lastPathColumns z hj)
       (D.isLiftWeight_lastPathColumns z j) (c := 1 * P.jetScale D.towerExp) (by simp)
     -- `s` is the factor of the vacuum in `lastPathEdgeDatum`.
-    let s : ℂ := P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
+    let s : ℂ :=
+      P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
     refine ⟨β * c / s / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
     -- `f` is the datum of the last edge without the factor `s`, and `T` its algebraic lift.
     let f : D.LastPathFiniteDatum z j :=

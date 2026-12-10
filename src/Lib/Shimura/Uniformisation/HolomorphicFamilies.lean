@@ -372,7 +372,8 @@ lemma of_jointly_mono {W : Over (Spec R)} [h_proper : IsProper W.hom] {Z : ι �
   -- The Segre product of the embeddings of the `Z l` embeds `W`; its coordinates are products of
   -- coordinates of the points `φ w ≫ π l`.
   choose ν N ν_finite hN using fun l : ι ↦ (hasProjEmbedding_iff _).mp (h_emb l)
-  choose p hp lifts using fun l : ι ↦ (h_germ l).exists_isHomogeneousCoords (hN l).isLinearSystem
+  choose p hp lifts using fun l : ι ↦
+    (h_germ l).exists_isHomogeneousCoords (hN l).isLinearSystem
   refine of_isHomogeneousCoords (isProjEmbedding_pi π hN h_sep) (p := fun w i ↦ ∏ l, p l w (i l))
     (fun i ↦ ?_) ?_ h_over
   · -- A product is an analytic function of its factors.

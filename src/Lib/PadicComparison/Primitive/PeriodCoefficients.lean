@@ -517,7 +517,8 @@ variable {p : ℕ} [ThePrime p] (c : PadicTest) (I : Ideal c.GenericRing)
 /-- The ideal of the tilt `R♭` of `c` of the elements `y` for which some `a ∈ I` has `g♭ y = 0`
 for every map of tests `g` that makes `1 - a` a unit, `g♭` the map of tilts: the near-zero
 elements (`PadicTest.nearZeros`) for the kernels of the maps of tilts. -/
-def PadicTest.tiltNearZeros : Ideal (TiltRing c) := c.nearZeros I fun g ↦ ker (tilt.map g).hom
+def PadicTest.tiltNearZeros : Ideal (TiltRing c) :=
+  c.nearZeros I fun g ↦ ker (tilt.map g).hom
 
 /-- Naturality of the ring homomorphism reading locally constant `𝔽_p`-valued functions on
 `Spec R` as elements of `R`: if a ring map `ρ : R₁ →+* R₂` between `𝔽_p`-algebras pulls back
@@ -682,7 +683,8 @@ image zero in `(R♭ ⧸ J) ⊗ M`. Then the same holds for `x` and the maps `g�
 tilts: for some `a ∈ I`, `(g♭ ⊗ M) x = 0` for every map of tests `g` that makes `1 - a` a unit. -/
 lemma PadicTest.mem_nearZeros_of_rTensor_eq_zero (M : ModuleCat OFlat) (x : TiltRing c ⊗[OFlat] M)
     (hx : (mkₐ OFlat (c.tiltNearZeros I)).toLinearMap.rTensor M x = 0) :
-    x ∈ c.nearZeros I fun {d : PadicTest} (f : c ⟶ d) ↦ ((tilt ⋙ tensorCoeff M).map f).hom.ker := by
+    x ∈ c.nearZeros I fun {d : PadicTest} (f : c ⟶ d) ↦
+      ((tilt ⋙ tensorCoeff M).map f).hom.ker := by
   let J : Submodule OFlat (TiltRing c) := (c.tiltNearZeros I).restrictScalars OFlat
   -- By right exactness `x` is a sum of tensors `y ⊗ m` with `y` in `J`. The set is written in the
   -- form used by `range_map_eq_span_tmul`.

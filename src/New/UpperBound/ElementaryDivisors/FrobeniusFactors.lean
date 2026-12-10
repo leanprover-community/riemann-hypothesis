@@ -108,11 +108,13 @@ def letterConj (h : GL (Fin k) W) (s : ZMod N) :
 /-- The integer vector `ρ = e_{a'} - e_a`: its entry at `a'` is `1`, at `a` it is `-1`, and the
 other entries are `0` (for `a ≠ a'`). For `a' = a + 1` it is minus the simple root
 `e_a - e_{a + 1}` of `GL_k`. -/
-def _root_.New.rootVector (a a' b : Fin k) : ℤ := (if b = a' then 1 else 0) - if b = a then 1 else 0
+def _root_.New.rootVector (a a' b : Fin k) : ℤ :=
+  (if b = a' then 1 else 0) - if b = a then 1 else 0
 
 /-- The weight of the index `b`: the entry at `b` of `ρ = New.rootVector a a'`, divided by
 `P ^ ℓ`. -/
-def indexWeight (ℓ : ℕ) (a a' b : Fin k) : ℝ := rootVector a a' b / (T.P ^ ℓ : ℝ)
+def indexWeight (ℓ : ℕ) (a a' b : Fin k) : ℝ :=
+  rootVector a a' b / (T.P ^ ℓ : ℝ)
 
 /-- The weight at the copy `i` of a monomial `ν` in the entries of all the generic matrices. For a
 monomial in one matrix let `row` and `col` be the sums of the entries of
@@ -358,7 +360,8 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
       x (b, s) = (if T.isEven s then 1 else -1) * α s (ℓ + T.deepIndicator r (b, s)) b)
     (hψ : ∀ s : ZMod N, ∀ d ≤ ℓ, ∀ b c : Fin k, ψ s d b c ∈ G (α s (d + 1) b - α s d c - u))
     (hu : 0 ≤ u) :
-    T.substitutionOperator r ℓ n ψ β γ ∈ G (weight x (exponentOf β) - N * n * k * (ℓ + 2) * u) := by
+    T.substitutionOperator r ℓ n ψ β γ ∈
+      G (weight x (exponentOf β) - N * n * k * (ℓ + 2) * u) := by
   let K : ℝ := k * ((ℓ + 2) * u)
   -- The potentials telescope along the product of `m ≤ ℓ + 1` factors.
   have h_prod (s : ZMod N) (m : ℕ) (hm : m ≤ ℓ + 1) (b c : Fin k) :
@@ -439,7 +442,8 @@ lemma mul_defectWeight_eq_indexWeight_mul (ha : (a : ℕ) + 1 = (a' : ℕ)) (i :
 its coefficient at each monomial `μ` is divisible by `w ^ ⌈t - weight ω μ⌉₊`. -/
 lemma _root_.New.mem_gaussFiltration_adicFiltration_iff {σ : Type*} {w : O} {ω : σ → ℝ} {t : ℝ}
     {f : MvPolynomial σ O} :
-    f ∈ gaussFiltration (adicFiltration w) ω t ↔ ∀ μ : σ →₀ ℕ, w ^ ⌈t - weight ω μ⌉₊ ∣ f.coeff μ :=
+    f ∈ gaussFiltration (adicFiltration w) ω t ↔
+      ∀ μ : σ →₀ ℕ, w ^ ⌈t - weight ω μ⌉₊ ∣ f.coeff μ :=
   Iff.rfl
 
 /-- If `f` lies at level `t` of the Gauss filtration with variable weights `ω` over
@@ -815,9 +819,8 @@ lemma degree_le_of_coeff_substitutionOperator {β γ : Exponents N k n}
   have h_mem := T.substitutionOperator_mem (gaussFiltration (adicFiltration (0 : O)) ω)
     (α := 0) (x := 0) (u := T.P ^ ℓ) (β := β) (γ := γ) (r := r) (ℓ := ℓ) (n := n)
     (ψ := T.frobGenericMatrix) (hα_zero := by simp) (hα_sum := by simp) (hx := by simp)
-    (hu := by positivity) (hψ := fun s d hd b c ↦ by
-      refine antitone (le_trans ?_ (nsmul_le_nsmul_right (a := (-1 : ℝ)) (by
-        grind) _))
+    (hu := by positivity) (hψ := fun s d hd b c => by
+      refine antitone (le_trans ?_ (nsmul_le_nsmul_right (a := (-1 : ℝ)) (by aesop) _))
         (pow_mem_graded _ X_mem_gaussFiltration)
       simpa using pow_le_pow_right₀ T.one_lt_P.le hd)
   rify

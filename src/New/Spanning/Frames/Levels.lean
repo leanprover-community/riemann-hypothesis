@@ -214,7 +214,8 @@ def IsStable (l : ℕ) (g g' : T.G) (ω : 𝔰.BesselIndex → A) : Prop :=
 stable at x and x y. In the place data that are used it is a disc at a real place, and at the finite
 places a fractional ideal, contained in the integers if x is near at a + 1. -/
 def stableProducts (a : Fin 𝔰.ϱ) (x y : T.G) : Set A :=
-  (fun ω : 𝔰.BesselIndex → A ↦ ω (eStar a)) '' {ω : 𝔰.BesselIndex → A | F.IsStable a x (x * y) ω}
+  (fun ω : 𝔰.BesselIndex → A ↦ ω (eStar a)) ''
+    {ω : 𝔰.BesselIndex → A | F.IsStable a x (x * y) ω}
 
 /-- The depth of the vector e_a at the points x and x y: the inverse of the volume of 𝔡_a. In the
 place data that are used it is as follows. At the finite places it is the index of the ideal 𝔡_a if
@@ -463,7 +464,8 @@ lemma measurePreserving_mulVec_orbitPoint (hs : s ∈ floorGroup b) :
   have h_same : IsDisintegration ((floorVolume b).map (M *ᵥ ·)) T.splitGram
       fun β : skewAdjoint A ↦ F.floorQuadricMeasure b β :=
     F.isDisintegration_floorVolume b h_vol.map_eq
-  have h_quadric : MeasurePreserving (M *ᵥ ·) (F.floorQuadricMeasure b) (F.floorQuadricMeasure b) :=
+  have h_quadric :
+      MeasurePreserving (M *ᵥ ·) (F.floorQuadricMeasure b) (F.floorQuadricMeasure b) :=
     { measurable := h_vol.measurable, map_eq := h_image.unique h_same }
   exact h_quadric.comp (measurePreserving_orbitPoint b)
 
@@ -730,7 +732,8 @@ lemma floorMeasure_ne_zero (l : ℕ) : F.floorMeasure l ≠ 0 := by
   obtain hl | rfl | hl : l < 𝔰.n ∨ l = 𝔰.n ∨ 𝔰.n < l := lt_trichotomy l 𝔰.n
   · -- the measure maps onto a non-zero quadric measure
     have h_map := measurePreserving_orbitPoint (F := F) ⟨l, hl⟩
-    have h_quadric : F.floorQuadricMeasure ⟨l, hl⟩ ≠ 0 := by simp (disch := fun_prop) [NeZero.ne]
+    have h_quadric : F.floorQuadricMeasure ⟨l, hl⟩ ≠ 0 := by
+      simp (disch := fun_prop) [NeZero.ne]
     exact (Measure.map_ne_zero_iff h_map.aemeasurable).1 (h_map.map_eq ▸ h_quadric)
   · rw [floorMeasure_top]
     exact NeZero.ne F.measureH
@@ -758,7 +761,8 @@ lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
   | zero => simp [descConv]
   | succ i ih =>
     have h_mass : F.partialGroupMeasure l (i + 1) Set.univ = F.partialGroupMeasure (l + 1) i
-      Set.univ * (heisenbergMeasure (T := T) l Set.univ * F.floorMeasure l Set.univ) := by
+      Set.univ *
+        (heisenbergMeasure (T := T) l Set.univ * F.floorMeasure l Set.univ) := by
       rw [partialGroupMeasure, descConv, h_univ, h_univ]
     rw [h_mass]
     refine mul_ne_zero ih ?_

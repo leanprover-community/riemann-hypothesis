@@ -819,12 +819,14 @@ private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1
   have h_inv_val : v ϖ⁻¹.val = exp 1 := by simp_all
   have h_mul (a b : Fin N) :
       (c⁻¹ * invTransposeGL g).val a b = (if a.val < m then 1 else ϖ.val) * g⁻¹.val b a := by
-    rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply, invTransposeGL_apply]
+    rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply,
+      invTransposeGL_apply]
     dsimp only [transposeGL]
     rw [transpose_apply]
     split_ifs <;> simp
   have h_im (a b : Fin N) :
-      ((c⁻¹ * invTransposeGL g)⁻¹).val a b = g.val b a * (if b.val < m then 1 else ϖ⁻¹.val) := by
+      ((c⁻¹ * invTransposeGL g)⁻¹).val a b =
+        g.val b a * (if b.val < m then 1 else ϖ⁻¹.val) := by
     rw [_root_.mul_inv_rev, inv_inv, ← map_inv, Units.val_mul, hc, coe_diagGL, mul_diagonal,
       invTransposeGL_apply, inv_inv]
     dsimp only [transposeGL]

@@ -411,8 +411,7 @@ lemma IsTameAtLevel.hilbert90_unit (h_tame : IsTameAtLevel σ p m)
   have hc_val : c.val = 1 + m • of fun _ _ ↦ y := by
     ext i j
     simpa [c] using eq_add_of_sub_eq' hy
-  have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by
-    rcases hR with h | h <;> ext <;> simp_all [c, twistedNorm_diagGL]
+  have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by aesop
   obtain ⟨k, W, hk, hW⟩ := h_tame.hilbert90_gl hR c hc_val hc_norm
   -- `k` is a `1 × 1` matrix, so its determinant is its only entry
   refine ⟨k.det, ?_, ?_⟩

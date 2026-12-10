@@ -111,7 +111,8 @@ def positionGroup (ε : n → ℤˣ) (v : Matrix n (Fin (d + 1)) ℂ) : Subgroup
 /-- The sum of the coefficients of `v_j` in `g v_{j + 1}` over `j ≤ d`, where `v_j` are the columns
 of `v` and `g` lies in the group `R = positionGroup ε v`. The choice is unique if the `v_j` are
 independent, see `IsPosition.lowersFlag_unique`. -/
-def positionSum (g : positionGroup ε v) : ℂ := Exists.choose g.prop
+def positionSum (g : positionGroup ε v) : ℂ :=
+  Exists.choose g.prop
 
 /-- The matrix `g - 1` lowers the flag of the columns of `v`, with coefficient sum
 `positionSum g`. -/
@@ -480,7 +481,8 @@ theorem IsStationary.period_lower_bound_of_surjective
   have : IsFiniteMeasureOnCompacts (ν.map f) :=
     ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper
   obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB h_sign_inl
-    h_weight_inl h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
+    h_weight_inl
+    h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
   -- The image `g'` in `U(η)` and the sum `σ` are determined by `g`.
   have h_snd (s : S) : hP.inducedHom (f s) = (j s).2 := hP.inducedHom_eq (h_induces s)
   have h_sum (s : S) : positionSum (f s) = σ s :=
@@ -751,7 +753,8 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
   let w : USign (Sum.elim ε (1 : Unit → ℤˣ)) :=
     U.of IsHermitianInvolution.isUnit (fromCols i₀ (replicateCol Unit (v.col 0)))
       (hP.gram_fromCols h_norm)
-  have hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)) := rfl
+  have hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)) :=
+    rfl
   have hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β :=
     calc _ ≤ card (n ⊕ Unit) ^ 4 * ((6 * B) ^ (M + 1)) ^ 2 :=
           sq_norm_fromCols_le h_vec_le h_isometry_le
@@ -761,7 +764,8 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
   have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
     (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
   have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
-  have h_lowers (g : USign ε) : LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
+  have h_lowers (g : USign ε) :
+      LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
     lowersFlag_conj_inl_sub_one hw g
   have h_induces (g : USign ε) : InducesOn 0 v i₀
       (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) (((j g).2 : Matrix n n ℂ) - 1) :=

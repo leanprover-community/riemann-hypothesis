@@ -228,7 +228,8 @@ def TimesBNat.wangPow : freeAb.obj ((fst C ⋙ incl C ⋙ Y) ⊗ natWithShift) �
     fun _ _ f ↦ by exact shiftEnd_naturality Y f⟩
 
 /-- The two maps of the Wang sequence compose to zero, as `γ^k (γ x) = γ^(k + 1) x`. -/
-lemma TimesBNat.wangSub_comp_wangPow : wangSub Y ≫ wangPow Y = 0 := (shortExact_induced Y).fst
+lemma TimesBNat.wangSub_comp_wangPow : wangSub Y ≫ wangPow Y = 0 :=
+  (shortExact_induced Y).fst
 
 /-- The Wang sequence ℤ[Y × ℕ] → ℤ[Y × ℕ] → ℤ[Y] (`wangSub`, then `wangPow`), a short complex of
 functors from C × Bℕ to abelian groups. -/
@@ -238,7 +239,8 @@ abbrev TimesBNat.wangComplex : ShortComplex (TimesBNat C ⥤ AddCommGrpCat.{1}) 
 /-- For Y on C × Bℕ with endomorphism γ, the Wang sequence 0 → ℤ[Y × ℕ] → ℤ[Y × ℕ] → ℤ[Y] → 0 is
 short exact (`wangComplex`): the first map is `(x, k) ↦ (γ x, k) - (x, k + 1)`, the second
 `(x, k) ↦ γ^k x`. -/
-lemma TimesBNat.shortExact_wangComplex : (wangComplex Y).ShortExact := (shortExact_induced Y).snd
+lemma TimesBNat.shortExact_wangComplex : (wangComplex Y).ShortExact :=
+  (shortExact_induced Y).snd
 
 /-- The map i is injective, every fixed point of g lies in its image, and z ↦ g(z) − z is onto. -/
 abbrev KoszulExact {A : Sort*} {B : Type*} [Sub B] (i : A → B) (g : B → B) : Prop :=
@@ -638,7 +640,8 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
     { toFun y := y.val (a (N y))
       map_one' := rfl
       map_zero' := rfl
-      map_mul' y y' := eventually_const.mp ((h_lim (y * y')).trans ((h_lim y).mul (h_lim y')).symm)
+      map_mul' y y' :=
+        eventually_const.mp ((h_lim (y * y')).trans ((h_lim y).mul (h_lim y')).symm)
       map_add' y y' :=
         eventually_const.mp ((h_lim (y + y')).trans ((h_lim y).add (h_lim y')).symm) }
   refine ⟨f.comp lim, ⟨rfl, fun t ↦ ?_⟩, ?_⟩
@@ -672,7 +675,8 @@ lemma injective_of_isCell {T : Type} [CommRing T] [IsCell p T] (g : OC →+* T) 
     Function.Injective g := by
   -- a nonzero element of `OC` divides a power of `p`, which is nonzero in the cell
   refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ by_contra fun h_ne ↦ ?_
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, a ∣ p ^ n := OC.exists_dvd_pow (Fact.out : ¬IsUnit (p : OC)) h_ne
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, a ∣ p ^ n :=
+    OC.exists_dvd_pow (Fact.out : ¬IsUnit (p : OC)) h_ne
   have h_dvd : g a ∣ (p : T) ^ n := by simpa using map_dvd g hn
   rw [ha, zero_dvd_iff] at h_dvd
   exact pow_ne_zero n p_ne_zero h_dvd
@@ -850,7 +854,8 @@ private def rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ≥0 →* c
       simp [hx]
     simpa using untilt_map_eq_mul_of_forall ϕ 1 (x 1) 1 h_x_one
   map_mul' a b := by
-    have h_x_mul (k : ℕ) : ((x (a * b)).val k).untilt = 1 * ((x a * x b).val k).untilt := by
+    have h_x_mul (k : ℕ) :
+        ((x (a * b)).val k).untilt = 1 * ((x a * x b).val k).untilt := by
       rw [one_mul, Subalgebra.coe_mul, Pi.mul_apply, map_mul, hx, hx, hx, map_mul, map_mul,
         mul_pow, mul_mul_mul_comm]
     simpa using untilt_map_eq_mul_of_forall ϕ 1 (x (a * b)) (x a * x b) h_x_mul

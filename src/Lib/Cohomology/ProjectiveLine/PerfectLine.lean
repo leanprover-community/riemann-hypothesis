@@ -99,6 +99,8 @@ def pointOrTorus : ULift.{1} Bool → CommAlg OFlat
   | ⟨true⟩ => monoidAlg ℚ
   | ⟨false⟩ => CommAlgCat.of OFlat OFlat
 
+
+
 /-- For O^♭-algebras B_i indexed by Bool and an endofunctor ψ of O^♭-algebras (default the
 identity), the functor S ↦ ⊔_i Hom(ψ(B_i), S^♭) on p-adic tests. -/
 abbrev tiltPointsSum : PadicTest ⥤ Type 1 := sigma fun a ↦ tilt ⋙ reprBy (ψ (B a))
@@ -156,11 +158,7 @@ private lemma gluing_ofPoint (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTe
 /-- Evaluation at `T = 0` into `b`, followed by an `O^♭`-algebra map `g : b → b'`, is evaluation at
 `T = 0` into `b'`. -/
 @[simp]
-lemma evalZero_comp (g : b ⟶ b') : evalZero b ≫ g = evalZero b' := by
-  ext m : 2
-  ·
-    simp
-  · ext : 1
+lemma evalZero_comp (g : b ⟶ b') : evalZero b ≫ g = evalZero b' := by aesop
 
 variable {B : ULift.{1} Bool → CommAlg OFlat} (Δ : ∀ b : ULift.{1, 0} Bool, B b ⟶ B b)
   {N : ModuleCat OFlat}

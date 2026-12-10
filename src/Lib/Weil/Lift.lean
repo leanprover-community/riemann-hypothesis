@@ -832,7 +832,8 @@ def formLift : X →ₗ[ℂ] S.Form e →ₗ[ℂ] T.Form e' :=
 
 /-- The datum φ is an arrow e → e' for the theta kernel K: forms of type e on S are rapid, and their
 lifts by φ are forms of type e' on T. -/
-def IsArrow (φ : X) : Prop := ∀ y : S.Form e, y.val ∈ S.rapidFunctions ∧ T.IsForm e' (lift K φ y)
+def IsArrow (φ : X) : Prop :=
+  ∀ y : S.Form e, y.val ∈ S.rapidFunctions ∧ T.IsForm e' (lift K φ y)
 
 variable {K e e'}
 

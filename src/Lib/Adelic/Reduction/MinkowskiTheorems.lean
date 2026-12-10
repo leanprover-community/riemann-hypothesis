@@ -175,8 +175,7 @@ variable (E : Type _) [Field E] [CMType E] {n : Type _} [Fintype n] [DecidableEq
 
 /-- The idele of `E` that is `2` at all infinite places and `1` at the finite places. -/
 def twoAtInfinity (E : Type _) [Field E] [NumberField E] : (𝔸 E)ˣ :=
-  Units.map ⟨⟨fun z : ℂ ↦ (fun _ ↦ z, 1), rfl⟩, fun _ _ ↦ Prod.ext rfl (mul_one 1).symm⟩
-    (Units.mk0 2 (by simp))
+  Units.map ⟨⟨fun z : ℂ ↦ (fun _ ↦ z, 1), rfl⟩, by aesop⟩ (Units.mk0 2 (by simp))
 
 variable {E}
 
@@ -642,7 +641,8 @@ lemma encard_le_of_dyadic_box {α : Type*} {B : Set (n → 𝔸 E)} (hB : IsComp
     obtain ⟨ξ, hξ⟩ := h_move v
     refine encard_le_encard_of_injOn (f := fun a ↦ f a + ξ) (fun a ha ↦ ?_)
       ((add_left_injective ξ).comp_injOn h_inj)
-    have h_add : toAdele ∘ (f a + ξ) + v = toAdele ∘ f a + (toAdele ∘ ξ + v) := by simp [add_assoc]
+    have h_add : toAdele ∘ (f a + ξ) + v = toAdele ∘ f a + (toAdele ∘ ξ + v) := by
+      simp [add_assoc]
     rw [mem_ofPred_eq, h_add]
     exact dyadicDiag_toNat_inv_mulVec_add_mem x (h_mem a ha) hξ
   -- the mean of these counts over `v` is `|det D| * volume K`
@@ -662,12 +662,14 @@ element `a` of `E` (embedded diagonally by `toAdele`) that lies in `B` after mul
 `2 ^ (-e)` at the infinite places, that is by `twoAtInfinity E ^ (-e)`, is zero. -/
 lemma New.Core.exists_eq_zero_of_zpow_mul_mem {E : Type*} [Field E] [CMType E] {B : Set (𝔸 E)}
     (hB : IsCompact B) :
-    ∃ c : ℤ, ∀ e : ℤ, e < c → ∀ {a : E}, (twoAtInfinity E ^ (-e)).val * toAdele a ∈ B → a = 0 := by
+    ∃ c : ℤ, ∀ e : ℤ, e < c → ∀ {a : E},
+      (twoAtInfinity E ^ (-e)).val * toAdele a ∈ B → a = 0 := by
   -- The set `F` of rational points of `box * B` is finite, so some `N : ℕ` is not a quotient of two
   -- of its elements. But for `e < -N` both `N * a` and `a` lie in `F`, which forces `a = 0`.
   let box : Set (𝔸 E) := Metric.closedBall 0 1 ×ˢ Ô E
   let F : Set E := {x | toAdele x ∈ box * B}
-  have F_finite : F.Finite := finite_setOf_toAdele_mem (isCompact_closedBall_prod_integral.mul hB)
+  have F_finite : F.Finite :=
+    finite_setOf_toAdele_mem (isCompact_closedBall_prod_integral.mul hB)
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (N : E) ∉ F / F :=
     ((F_finite.div F_finite).preimage_embedding Nat.castEmbedding).exists_notMem
   refine ⟨-N, fun e _ a ha ↦ by_contra fun ha_ne ↦ ?_⟩

@@ -95,7 +95,8 @@ def unitSphereMass (l : ℕ) (v : D.Φ) : ℝ :=
 
 /-- The number `fr_v = N ^ k sph_{k+1} ⋯ sph_r` at the infinite place `v`, where `N` is the level,
 `k ≤ r` are the ranks of the data and `sph_l` is `New.Data.unitSphereMass`. -/
-def frameMass (v : D.Φ) : ℝ := D.N ^ D.k * ∏ i ∈ Ico D.k D.r, D.unitSphereMass (i + 1) v
+def frameMass (v : D.Φ) : ℝ :=
+  D.N ^ D.k * ∏ i ∈ Ico D.k D.r, D.unitSphereMass (i + 1) v
 
 /-- The sphere mass `sph_l = D.unitSphereMass l v` is positive for every `l` and infinite place
 `v`. -/
@@ -135,7 +136,8 @@ lemma prod_unitSphereMass_pos (l : ℕ) : 0 < ∏ v : D.Φ, D.unitSphereMass l v
   prod_pos fun v _ ↦ D.unitSphereMass_pos l v
 
 /-- The product of the sphere masses `sph_{k+1}, …, sph_r` over all infinite places is positive. -/
-lemma prod_prod_unitSphereMass_pos : 0 < ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v :=
+lemma prod_prod_unitSphereMass_pos :
+    0 < ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v :=
   prod_pos fun i _ ↦ D.prod_unitSphereMass_pos (i + 1)
 
 /-- The product of `fr_v = D.frameMass v = N ^ k sph_{k+1} ⋯ sph_r` over the `f = D.f` infinite

@@ -49,7 +49,8 @@ namespace New
 
 section KernelDecay
 
-open MeasureTheory Matrix Kronecker Fock WeilData Space Prod G IsDualFamily Heisenberg ENNReal
+open MeasureTheory Matrix Kronecker
+  Fock WeilData Space Prod G IsDualFamily Heisenberg ENNReal
 
 variable {E : Type} [Field E] [CMType E] {n n' p q : Type} [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} (S : Space E n s) (T : Space E n' s')
@@ -117,7 +118,8 @@ lemma Space.exists_short_isotropic (h_ht : 2 < S.height g) :
   -- A lattice vector of length less than `1` is isotropic.
   have hx_iso : star x ⬝ᵥ S.J *ᵥ x = 0 :=
     (S.move g).form_eq_zero_of_norm_mul_lt_one hx hx (by simp [← sq, hx_short.trans h_small])
-  have hx_le : ‖(S.move g).archCoords x‖ ≤ 2 / S.height g := hx_short.le.trans_eq (by simp [height])
+  have hx_le : ‖(S.move g).archCoords x‖ ≤ 2 / S.height g :=
+    hx_short.le.trans_eq (by simp [height])
   have h_gram : (replicateCol Unit x)ᴴ * S.J * replicateCol Unit x = 0 := by
     rw [gram_replicateCol, hx_iso, map_zero]
   exact ⟨replicateCol Unit x, by simpa using hx_ne, h_gram, fun _ ↦ ⟨hx, hx_le⟩⟩
@@ -464,7 +466,8 @@ lemma Space.exists_rho_eq_realHeisenbergOp {V : Space E n s} {f₀ : 𝒮 V} (hf
       have h_coord : ‖((V.move g).vecAtPoint (z i) k).1 τ‖ ≤ ‖(V.move g).archCoords (z i)‖ :=
         PiLp.norm_apply_le ((V.move g).archCoords (z i)) (τ, k)
       grw [norm_mul, norm_le_pi_norm (w i).1 τ, hw_le i, h_coord, hz_le i]
-    simpa [u, Finset.sum_apply, Prod.fst_sum] using norm_sum_le_of_le Finset.univ fun i _ ↦ h_term i
+    simpa [u, Finset.sum_apply, Prod.fst_sum] using
+      norm_sum_le_of_le Finset.univ fun i _ ↦ h_term i
   have h_size : ‖realCoord (M • u)‖ ≤ M * Fintype.card ι * R * ‖σ⁻¹‖ * δ := by
     refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun ⟨τ, k⟩ ↦ ?_
     calc ‖realCoord (M • u) (τ, k)‖

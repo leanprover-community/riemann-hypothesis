@@ -305,7 +305,8 @@ def principalRep : Representation ℂ D.chosenGL (D.principalForms V) :=
 
 /-- The good forms on V: the image of the idempotent e₀ of ℂ[𝖦] acting on forms of principal
 level at the chosen places above p₀, p₁. -/
-def goodForms : Submodule ℂ (D.principalForms V) := ((D.principalRep V).asAlgebraHom D.e₀).range
+def goodForms : Submodule ℂ (D.principalForms V) :=
+  ((D.principalRep V).asAlgebraHom D.e₀).range
 
 /-- The target forms: the good forms (`New.Data.goodForms`) on the space Y₀. -/
 abbrev targetForms : Submodule ℂ (D.principalForms (D.spaceY 0)) := D.goodForms (D.spaceY 0)
@@ -825,7 +826,8 @@ decreasing order, lowered by 2u − 1 for u = m − j + w_j − (r − 1)/2. Wit
 lemma hcParameter_descentPair_sub (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {p : ℕ}
     (hp : p < D.r + D.t) :
     hcParameter (D.descentPair ϑ j).columnCount (D.descentPair ϑ j).detExp
-      (card (D.RowIndex ⊕ Fin D.t)) τ p - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1 =
+      (card (D.RowIndex ⊕ Fin D.t)) τ p -
+        2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1 =
       if p < D.posRank j then 2 * D.targetParameter τ p
       else if p < D.posRank j + D.t then
         2 * -(D.liftWeight j τ : ℤ) + D.t - 1 - 2 * (p - D.posRank j : ℕ)

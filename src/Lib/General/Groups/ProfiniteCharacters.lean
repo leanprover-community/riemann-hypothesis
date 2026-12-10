@@ -75,7 +75,8 @@ lemma isAddTorsion : IsAddTorsion QZ :=
 
 /-- The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
 to `exp (2 π i x)`. -/
-def expUnit : Multiplicative QZ →* ℂˣ := TauCeti.expCircle.toMonoidHom.toHomUnits
+def expUnit : Multiplicative QZ →* ℂˣ :=
+  TauCeti.expCircle.toMonoidHom.toHomUnits
 
 /-- An element `a` of `Multiplicative QZ` satisfies `expUnit a = 1` if and only if `a = 1`. -/
 lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
@@ -103,13 +104,15 @@ def ofZMod (n : ℕ) : ZMod n →+ QZ := ZMod.toRatAddCircle n
 
 /-- The map `ofZMod n` sends a residue `b` to the class in `ℚ/ℤ` of `b.val / n`.
 For `n ≠ 0`, `b.val` is the representative of `b` below `n`. -/
-lemma ofZMod_apply (b : ZMod n) : ofZMod n b = mk (b.val / n) := ZMod.toRatAddCircle_apply n b
+lemma ofZMod_apply (b : ZMod n) : ofZMod n b = mk (b.val / n) :=
+  ZMod.toRatAddCircle_apply n b
 
 variable [NeZero n]
 
 /-- The canonical embedding `ofZMod n : ZMod n →+ QZ` is injective. -/
 @[simp]
-lemma ofZMod_injective : Injective (ofZMod n) := ZMod.toRatAddCircle_injective n
+lemma ofZMod_injective : Injective (ofZMod n) :=
+  ZMod.toRatAddCircle_injective n
 
 /-- An element of `ℚ/ℤ` killed by `n` is in the image of the embedding `ofZMod n` of `ℤ/n`. -/
 lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a :=
@@ -144,7 +147,8 @@ variable (A)
 /-- An abelian group `A` has `Nat.card (A →+ ℚ/ℤ) = Nat.card A` (for infinite `A`, both sides are
 `0`). -/
 @[simp]
-lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A := TauCeti.natCard_characterModule A
+lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
+  TauCeti.natCard_characterModule A
 
 /-- The `ℚ/ℤ`-character dual `A →+ QZ` of a finite abelian group `A` is finite. -/
 instance [Finite A] : Finite (A →+ QZ) :=
@@ -169,7 +173,8 @@ namespace QZChar
 /-- The additive map sending a continuous 1-cocycle of `G` with values in `ℤ/n` (trivial action)
 to the character `G → ℚ/ℤ` obtained by composing with the map `ofZMod n`, which is zero when
 `n = 0`. -/
-noncomputable abbrev ofZModCocycle (n : ℕ) : Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
+noncomputable abbrev ofZModCocycle (n : ℕ) :
+    Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
   pairMapZ1 (ContinuousMonoidHom.id G) (ofZMod n).toIntLinearMap
 
 section Character

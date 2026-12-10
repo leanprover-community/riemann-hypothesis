@@ -275,7 +275,8 @@ lemma smul_mem_ainfLattice_of_frobE_smul_mem (hx : x ∈ L.withOrders i (stdOrde
   -- which means divisibility by φ^a(E).
   have h_dvd (s : ι) : ∃ w : Ainf, coord s = (k.frobE a).val * w := by
     have h_eq : phiInvToBdR a (coord s) = phiInvToBdR a (k.frobE a * r) * valueAt a (μ s) x := by
-      simpa [valueAt, hμ, smul_smul, Finsupp.single_apply] using congrArg (valueAt a (μ s)) h_coord
+      simpa [valueAt, hμ, smul_smul, Finsupp.single_apply] using
+        congrArg (valueAt a (μ s)) h_coord
     have hE : phiInvToBdR a (k.frobE a * r) ∈ hodgeFil 1 :=
       phiInvToBdR_mem_hodgeFil_one_iff.2 ⟨r, rfl⟩
     exact phiInvToBdR_mem_hodgeFil_one_iff.1 (by simpa [h_eq] using mul_mem_hodgeFil hE (h_int s))
@@ -370,7 +371,8 @@ standard exponents `stdOrders l` at `i`. -/
 lemma letterProj_mem_stdOrdersPart (hx : x ∈ L.valueFieldPoints (L.frobKisinAinf l)) :
     L.letterProj i x ∈ L.stdOrdersPart l i := by
   obtain ⟨hx_mem, hx_value⟩ := hx
-  have h_std : L.letterProj i x ∈ L.withOrders i (stdOrders l) := letterProj_mem_withOrders hx_mem
+  have h_std : L.letterProj i x ∈ L.withOrders i (stdOrders l) :=
+    letterProj_mem_withOrders hx_mem
   exact ⟨⟨withOrders_le_kisinLocAinf h_std,
     fun μ hμ ↦ hx_value _ (comp_letterProj_mem_forms hμ)⟩, h_std⟩
 
@@ -399,7 +401,8 @@ lemma apply_smul_wittPairing_mem_hodgeFil {n : ℤ} {x : L.Ambient}
   have h_smul : wittPairing b (m • y) (m • x) = m • wittPairing b y x :=
     baseChangePairing_map _ (hb (FrobGroup.snd m)) y x (smul_mul' m)
   rw [← h_smul]
-  let β : A.Ambient →ₗ[Ainf] L.Functional := ((wittPairing b).restrictScalars₁₂ Ainf Ainf).compr₂ η
+  let β : A.Ambient →ₗ[Ainf] L.Functional :=
+    ((wittPairing b).restrictScalars₁₂ Ainf Ainf).compr₂ η
   refine apply_mem_hodgeFil_of_forall_formsOfType (i := j) (μ := β (m • y)) (smul_mem_fracSpan m hx)
     ?_
   intro κ ν hν D (h_fil : ShiftsHodgeFil D κ) (h_inv : RespectsGaloisAction D)
@@ -506,7 +509,8 @@ def raiseOrder (o : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (b : ℕ) (v : ℤ)
 
 /-- The system of exponents obtained from `o` by raising all values `o a v` at level `a` by 1. -/
 @[grind]
-def raiseOrdersAt (o : ℕ → ℤ → ℤ) (a : ℕ) (b : ℕ) (v : ℤ) : ℤ := o b v + if b = a then 1 else 0
+def raiseOrdersAt (o : ℕ → ℤ → ℤ) (a : ℕ) (b : ℕ) (v : ℤ) : ℤ :=
+  o b v + if b = a then 1 else 0
 
 /-- Let `t` be an `N × r` matrix over `B_dR⁺`. There are `d ≤ r` rows `s i` such that, modulo the
 kernel of `θ : B_dR⁺ → ℂ_p`, every row of `t` is an `A_inf`-combination of the rows `s i`. -/
@@ -544,7 +548,8 @@ lemma exists_sub_sum_smul_mem_withOrders_raiseOrder (o : ℕ → ℤ → ℤ) {u
     (h_lt_lower : ∀ v ∈ L.jumpSet (l.stepBack b), v < u → o b u < o b v) (x : Fin N → L.Ambient)
     (hx : ∀ j : Fin N, x j ∈ L.withOrders l o) :
     ∃ d ≤ L.jumpMultiplicity (l.stepBack b) u, ∃ (s : Fin d → Fin N) (A : Fin N → Fin d → Ainf),
-      ∀ j : Fin N, x j - ∑ m : Fin d, A j m • x (s m) ∈ L.withOrders l (raiseOrder o b u) := by
+      ∀ j : Fin N, x j - ∑ m : Fin d, A j m • x (s m) ∈
+        L.withOrders l (raiseOrder o b u) := by
   -- Modulo type `u - 1` the forms of type `u` are spanned by forms `ν m`. The leading terms of
   -- their values at all `x j` are integral combinations of those at a few points `x (s m)`.
   obtain ⟨r, hr, ν, h_red⟩ := exists_span_formsOfType_mod_pred (L := L) (l.stepBack b) u

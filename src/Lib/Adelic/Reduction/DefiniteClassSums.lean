@@ -162,7 +162,8 @@ as for constant `s`.
 
 A special case of the compactness theorem for anisotropic groups (Borel–Harish-Chandra,
 Mostow–Tamagawa), part of the reduction theory. -/
-lemma isCocompact_of_definite (h_definite : ∀ i j : n, s i = s j := by simp) : V.Γ.IsCocompact := by
+lemma isCocompact_of_definite (h_definite : ∀ i j : n, s i = s j := by simp) :
+    V.Γ.IsCocompact := by
   obtain ⟨C, hC, h_cover⟩ := V.mahler_criterion 1
   -- In a definite space all heights are `1`.
   exact ⟨C, hC, fun g ↦ h_cover g (V.height_eq_one_of_definite h_definite g).le⟩
@@ -293,7 +294,8 @@ lemma integral_indicator_univ_prod_coset {F : G E (1 : n → ℤˣ) → W} {f : 
       (stdLevelIndex K : W)⁻¹ * f u := by
   let Φ : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   -- As `f` is constant on `u K`, the integral is `vol K * f u`.
-  have h_slice (k : Gf E n) : ∫ x, Φ (x, u * k) = (K : Set (Gf E n)).indicator (fun _ ↦ f u) k := by
+  have h_slice (k : Gf E n) :
+      ∫ x, Φ (x, u * k) = (K : Set (Gf E n)).indicator (fun _ ↦ f u) k := by
     by_cases hk : k ∈ K
     · simp [Φ, hk, hF_avg, hf_stab hk u]
     · simp [Φ, hk]
@@ -360,7 +362,8 @@ lemma integral_quotMeasure_eq_classSum {V : Space E n 1} {F : G E (1 : n → ℤ
   let Φ (u : Gf E n) : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   let weight (c : DoubleCosets V.Γf K) : ℝ := (Nat.card (classAut V.Γf K c.out) : ℝ)⁻¹
   have h_int (u : Gf E n) : Integrable (Φ u) := by
-    have h_compact : IsCompact (univ ×ˢ ((u * ·) '' (K : Set (Gf E n))) : Set (G E (1 : n → ℤˣ))) :=
+    have h_compact :
+        IsCompact (univ ×ˢ ((u * ·) '' (K : Set (Gf E n))) : Set (G E (1 : n → ℤˣ))) :=
       isCompact_univ.prod (hK.isCompact.image (continuous_const_mul u))
     exact (hF_cont.continuousOn.integrableOn_compact h_compact).integrable_indicator
       h_compact.measurableSet
@@ -411,7 +414,8 @@ theorem classIntegral_eq_integral {V : Space E n 1} {y : Gf E n → W}
     classIntegral V.Γf K y =
       (stdLevelIndex K : W) * ∫ g : G E (1 : n → ℤˣ), y g.2 ∂V.quotMeasure := by
   obtain ⟨hy_left, hy_open⟩ := hy
-  have h_left : V.Γ.FixesLeft fun g ↦ y g.2 := forall_mem_range.2 fun γ g ↦ hy_left _ ⟨γ, rfl⟩ g.2
+  have h_left : V.Γ.FixesLeft fun g ↦ y g.2 :=
+    forall_mem_range.2 fun γ g ↦ hy_left _ ⟨γ, rfl⟩ g.2
   rw [integral_quotMeasure_eq_classIntegral h_left (f := y) (fun g ↦ by simp) K hy_open
     (isLocallyConstant_of_eventually_mul <| hy_open.mem_nhds (one_mem _)).continuous.snd',
     mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 (isCompact_stdLevel.relIndex_ne_zero hK.isOpen))]

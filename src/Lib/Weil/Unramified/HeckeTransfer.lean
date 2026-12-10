@@ -257,7 +257,8 @@ lemma pairWeil_ofSplitPlace (a b : AutChar E) (hw : w.IsSplit) (hf : (S.hom T).p
               (b.spaceChar (card m)).val (locFullIdele w g.det) *
               (√(ideleAbs (locFullIdele w g.det)) : ℂ) ^ card m /
               (√(ideleAbs (locFullIdele w h.det)) : ℂ) ^ card n) *
-            if ∀ (i : m) (j : n), v ((h⁻¹.val * (vecToMatrix x).map (evalAt w) * g.val) i j) ≤ 1
+            if ∀ (i : m) (j : n),
+              v ((h⁻¹.val * (vecToMatrix x).map (evalAt w) * g.val) i j) ≤ 1
             then 1 else 0) f := by
   classical
   have h_loc_g : (ofSplitPlace hw g).val.val.map (evalAt w) = g.val :=
@@ -310,7 +311,8 @@ lemma sum_heckePolyCoeff_smul_pairWeil
       (a.spaceChar (card n)).val (locFullIdele w (transposeGL (basicCosetRep U)).det) /
           (√(ideleAbs (locFullIdele w (transposeGL (basicCosetRep U)).det)) : ℂ) ^ card n =
         a.frobValue n w ^ Module.finrank (ResField w) U :=
-    spaceChar_div_sqrt_ideleAbs_pow ha (by simpa using (basicCosetRep_mem_basicDoubleCoset U).2.2)
+    spaceChar_div_sqrt_ideleAbs_pow ha
+      (by simpa using (basicCosetRep_mem_basicDoubleCoset U).2.2)
   have h_frob_S (U : Submodule (ResField w) (n → ResField w)) :
       (b.spaceChar (card m)).val (locFullIdele w (basicCosetRep U).det) /
           (√(ideleAbs (locFullIdele w (basicCosetRep U).det)) : ℂ) ^ card m =
@@ -672,7 +674,8 @@ lemma SiegelWeil.hasHeckePolynomial_of_apply_eq_smul_det (hw : w.IsSplit) {s : n
   -- The coset representative of `U` scales `v` by `c ^ dim U`, so the Hecke polynomial at `X` acts
   -- by the sum of its coefficients at `c * X`, which the `q`-binomial theorem evaluates.
   set c : ℂ := ρ.baseChange.atUniformizer w
-  have h_sph : v ∈ sphericalAt π w := fun k ↦ by simp [hv, hρ.det_maxCompactAt_eq_one hw k.property]
+  have h_sph : v ∈ sphericalAt π w := fun k ↦ by
+    simp [hv, hρ.det_maxCompactAt_eq_one hw k.property]
   have h_rep (U : Submodule (ResField w) (n → ResField w)) :
       (ρ.val (detFin s (ofSplitPlace hw (transposeGL (basicCosetRep U)))) : ℂ) =
         c ^ Module.finrank (ResField w) U := by

@@ -90,7 +90,8 @@ theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
   have h_normal : IsStarNormal A := isStarNormal_of_mem_unitary h_unitary
   have h_comm : Commute A (signMatrix ε) :=
     (DiscreteSeries.mem_blockDiagAlg_iff_commute.1 (mem_maxCompactU.1 k.property)).symm
-  have h_log_comm : Commute L (signMatrix ε) := h_comm.cfc (h_normal.commute_star_left h_comm) _
+  have h_log_comm : Commute L (signMatrix ε) :=
+    h_comm.cfc (h_normal.commute_star_left h_comm) _
   have h_skew : Lᴴ = -L := by
     dsimp only [L]
     rw [← star_eq_conjTranspose, ← cfc_star (R := ℂ), ← cfc_neg]
@@ -158,7 +159,8 @@ private lemma lowerMask_apply (Z : Matrix n n ℂ) (i j : n) :
     lowerMask ε o Z i j = if o j < o i ∧ ε i = ε j then Z i j else 0 := rfl
 
 private lemma signMatrix_mul_conjTranspose_mul_apply (A : Matrix n n ℂ) (i j : n) :
-    (signMatrix ε * Aᴴ * signMatrix ε) i j = ((ε i : ℤ) : ℂ) * conj (A j i) * ((ε j : ℤ) : ℂ) := by
+    (signMatrix ε * Aᴴ * signMatrix ε) i j =
+      ((ε i : ℤ) : ℂ) * conj (A j i) * ((ε j : ℤ) : ℂ) := by
   rw [signMatrix, mul_diagonal, diagonal_mul, conjTranspose_apply, star_def]
 
 private lemma lowerLiePart_zero_eq (Z : Matrix n n ℂ) :
@@ -396,7 +398,8 @@ theorem isHolOfWeight_weightMinors {u : Φ → n → ℤ} (ho : o.Injective) (a 
       diagChar (u τ) (b τ) * weightMinors (u τ) (a * h τ) := by
     rw [← mul_assoc, (hu τ).weightMinors_mul_borel ho (det_ah τ) (h_block τ).2 (b_borel τ),
       mul_comm]
-  refine ⟨Finset.analyticAt_fun_prod univ fun τ _ ↦ ?_, by simp only [minors_mul, prod_mul_distrib]⟩
+  refine ⟨Finset.analyticAt_fun_prod univ fun τ _ ↦ ?_,
+    by simp only [minors_mul, prod_mul_distrib]⟩
   exact (analyticAt_weightMinors (det_ahb τ)).comp_of_eq
     (analyticAt_const.mul ((proj (R := ℂ) (φ := fun _ : Φ ↦ Matrix n n ℂ) τ).analyticAt _)) rfl
 
@@ -568,7 +571,8 @@ lemma HCParam.IsKHighest.apply_lowerLiePart_zero (ho : o.Injective) {ρ : GlModu
   -- The signed adjoint is supported strictly above the diagonal within each sign block.
   have U_zero {i j : n} (h : ¬ (o i < o j ∧ ε' j = ε' i)) : U i j = 0 := by
     simp [U, signMatrix_mul_conjTranspose_mul_apply, h]
-  have U_block : U ∈ blockDiagAlg ε' := mem_blockDiagAlg.2 fun _ _ hij ↦ U_zero fun h ↦ hij h.2.symm
+  have U_block : U ∈ blockDiagAlg ε' :=
+    mem_blockDiagAlg.2 fun _ _ hij ↦ U_zero fun h ↦ hij h.2.symm
   have U_tri : U.BlockTriangular o := fun _ _ hij ↦ U_zero fun h ↦ hij.not_gt h.1
   have U_diag (a : n) : U a a = 0 := U_zero fun h ↦ lt_irrefl _ h.1
   have U_apply : ρ U x = 0 := by
@@ -610,7 +614,8 @@ theorem HCParam.IsKHighest.differentiableAt_coeffMap_expU (ho : o.Injective) {ρ
       LinearMap.flip_apply, ContinuousLinearMap.coe_coe, ← hx.apply_lowerLiePart_zero ho]
   have ray (Y : Matrix n n ℂ) (t : ℝ) :
       HasDerivAt (fun t : ℝ ↦ c (h * expU (v (t • Y))) x) (D (t • Y) Y) t := by
-    have v_smul (s : ℝ) : v (s • Y) = s • v Y := Subtype.ext (map_smul (lowerLiePart ε ε' o 0) s Y)
+    have v_smul (s : ℝ) : v (s • Y) = s • v Y :=
+      Subtype.ext (map_smul (lowerLiePart ε ε' o 0) s Y)
     simpa only [D_apply, v_smul] using hc h (v Y) x t
   exact (hasFDerivAt_of_rays (fun Z ↦ c (h * expU (v Z)) x) D D_cont ray).differentiableAt
 
@@ -1040,7 +1045,8 @@ theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
     simpa only [Pi.one_apply, Matrix.mul_one, h_mat, diagChar_one, prod_const_one, one_mul]
       using h_at
   let weight (s : ℂ) : ℂ := (∏ τ, ∏ i, (s ^ o i) ^ u τ i)⁻¹ * q s
-  let lhs (t : ℝ) : ℂ := ∫ θ : UnitAddCircle, F' (fun τ ↦ d θ.toCircle * c τ t) * weight θ.toCircle
+  let lhs (t : ℝ) : ℂ :=
+    ∫ θ : UnitAddCircle, F' (fun τ ↦ d θ.toCircle * c τ t) * weight θ.toCircle
   let rhs (t : ℝ) : ℂ := q 0 * (∏ τ, weightMinors (u τ) (c τ t)) * F 1
   suffices h_path : lhs = rhs by
     simpa only [lhs, rhs, weight, on_path, c_one] using congrFun h_path 1

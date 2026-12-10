@@ -337,10 +337,7 @@ end Cyclotomic
 /-- The abelian lift of the sum of two characters is the product of their abelian lifts. -/
 lemma abelianLift_add_eq_mul (χ ψ : QZChar Γ) :
     abelianLift (χ + ψ) = abelianLift χ * abelianLift ψ := by
-  obtain ⟨χ, hχ⟩ := χ
-  obtain ⟨ψ, hψ⟩ := ψ
-  ext x : 3
-  simp [abelianLift_mk]
+  aesop
 
 omit [MulSemiringAction Γ Ω] in
 /-- Evaluating a `QZChar` character at `g ^ n` equals `n` times its value at `g`. -/

@@ -62,7 +62,8 @@ lemma exists_ne_zero_of_pivotL1Norm_ne_zero (h : F.pivotL1Norm l k g y ≠ 0) :
   by_contra! h_zero
   -- Otherwise the integrand of `F.partialCorrelation (l + 1) k (σ * g) (σ * y)` vanishes almost
   -- everywhere, as `x * σ` lies in `floorGroup l`.
-  have h_integrand (x : T.G) (hx : x ∈ floorGroup (l + 1)) : k (x * (σ * g)) (x * (σ * y)) = 0 := by
+  have h_integrand (x : T.G) (hx : x ∈ floorGroup (l + 1)) :
+      k (x * (σ * g)) (x * (σ * y)) = 0 := by
     simpa only [mul_assoc] using h_zero (x * σ) (mul_mem (floorGroup_anti l.le_succ hx) hσ)
   exact eNorm_ne_zero.1 h_ne
     (integral_eq_zero_of_ae ((ae_descConv_mem ae_floorMeasure_mem).mono h_integrand))
@@ -493,7 +494,8 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
     -- frequency `F.levelUnit⁻¹`; on `floorUnipotent l` the function `Γ.cutSquare k l g (· * y)`
     -- vanishes off the set `S`.
     let a : Fin 𝔰.ϱ := ⟨l, hlϱ⟩
-    let S : Set T.G := {n ∈ floorUnipotent l | n * y ∈ Γ.closeBelow l g ∧ F.IsNear (l + 1) g}
+    let S : Set T.G :=
+      {n ∈ floorUnipotent l | n * y ∈ Γ.closeBelow l g ∧ F.IsNear (l + 1) g}
     have h_twist (s : T.G) (hs : s ∈ floorUnipotent l) :
         F.levelUnit⁻¹.val * (simpleRootSum (d * s * d⁻¹) - simpleRootSum (s ^ 0)) =
           F.levelUnit⁻¹.val * simpleRootSum s := by

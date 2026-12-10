@@ -560,7 +560,8 @@ lemma abs_conjHolomorphicWeight_le (c : D.RowIndex) :
   -- The weight exceeds a bound for the parameter by at most the rank `r`.
   have param_le (a : D.RowIndex) : |(-D.paramW τ) a| ≤ (2 * D.liftWeight (D.m + 1) τ : ℕ) := by
     grind [Pi.neg_apply, paramW, targetParameter_eq]
-  have liftWeight_le : D.liftWeight (D.m + 1) τ ≤ 2 * D.b := D.liftWeight_le_two_mul_b (by grind) τ
+  have liftWeight_le : D.liftWeight (D.m + 1) τ ≤ 2 * D.b :=
+    D.liftWeight_le_two_mul_b (by grind) τ
   grw [← cast_abs, abs_lowestKType_le (D.hasGap_paramW _ τ).neg param_le, card_rowIndex]
   push_cast
   linarith [D.two_mul_r_le_b]

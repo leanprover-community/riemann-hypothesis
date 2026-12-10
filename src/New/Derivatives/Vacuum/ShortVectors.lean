@@ -140,7 +140,8 @@ factors of `N` dividing `M` are precisely those different from `ℓ`, and there 
 lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
     {N : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ N) (ℓ : N.primeFactors) :
     ∃ r M : ℕ, M ≤ N ∧ N = ℓ.val * r ∧ (∀ p ∈ N.primeFactors, p ∣ M ↔ p ≠ ℓ.val) ∧
-      ∃ V : R, V ∣ (M : R) ∧ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M = N * V := by
+      ∃ V : R, V ∣ (M : R) ∧
+        (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M = N * V := by
   rcases ℓ with ⟨l, hl⟩
   obtain ⟨hl_prime, ⟨r, hN_eq⟩, hN_ne⟩ := Nat.mem_primeFactors.1 hl
   have hN_pos : 0 < N := Nat.pos_of_ne_zero hN_ne
@@ -160,7 +161,8 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
     grind [Nat.Prime.dvd_mul, Nat.prime_eq_prime_of_dvd_pow, Nat.prime_dvd_prime_iff_eq]
   -- Differentiate `X ^ N - 1 = (X ^ r - 1) * Φ_N(X) * q(X)` at `ζ` and multiply by `ζ`.
   have h_root : (cyclotomic N R).eval ζ = 0 := hζ.isRoot_cyclotomic hN_pos
-  have h_deriv_N : (N : R) = (ζ ^ r - 1) * (cyclotomic N R).derivative.eval ζ * (q.eval ζ * ζ) := by
+  have h_deriv_N :
+      (N : R) = (ζ ^ r - 1) * (cyclotomic N R).derivative.eval ζ * (q.eval ζ * ζ) := by
     have hz : ((X ^ r - 1) * cyclotomic N R).eval ζ = 0 := by simp [h_root]
     simpa [derivative_mul, h_root, mul_assoc] using
       natCast_eq_eval_derivative_mul hN_ne hζ.pow_eq_one hz hq
@@ -227,7 +229,8 @@ private lemma sum_inner_frame {l : ℕ} (hl : 0 < l) {α β' W : ℂ}
 /-- `periodFactor * conj (Φ τ y)` has absolute value 1 at the embedding `ιₚ : ℂ →+* ℂ_[p]` (the
 instance `PadicPlace p`) for all `τ` in the CM type. These numbers are the coefficients of the
 linear form `z ↦ periodFactor * ∑ τ, conj (Φ τ y) * Φ τ z`. -/
-def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p] (y : P.E s) : Prop :=
+def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p] (y : P.E s) :
+    Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
 private lemma shifted_beta_norm {z e : ℕ} (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :

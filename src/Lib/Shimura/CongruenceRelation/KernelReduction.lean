@@ -88,7 +88,8 @@ lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRin
   -- Over an Artinian algebra the kernel of a field point is a minimal prime.
   have : IsArtinianRing R := IsArtinianRing.of_finite K R
   have : (RingHom.ker c).IsPrime := RingHom.ker_isPrime c
-  have hm : RingHom.ker c ∈ (⊥ : Ideal R).minimalPrimes := IsArtinianRing.mem_minimalPrimes bot_le
+  have hm : RingHom.ker c ∈ (⊥ : Ideal R).minimalPrimes :=
+    IsArtinianRing.mem_minimalPrimes bot_le
   -- The derivation preserves this prime, so the derivative of f vanishes at c.
   have h := D.apply_mem_of_mem_minimalPrimes (I := ⊥) (by simp) hm
     (fun n hn ↦ by simpa [RingHom.mem_ker] using hn)
@@ -572,7 +573,8 @@ lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [Comm
       intro hϖ_zero
       suffices h_eq : θ j = θ i from hj (by rwa [hθ h_eq])
       ext c
-      have h_dvd : θ i ϖ ∣ θ i (ρ * (algebraMap O S (θ j c) - c)) := map_dvd (θ i) (hρ _ (by simp))
+      have h_dvd : θ i ϖ ∣ θ i (ρ * (algebraMap O S (θ j c) - c)) :=
+        map_dvd (θ i) (hρ _ (by simp))
       simpa [hϖ_zero, hρ_ne, sub_eq_zero] using h_dvd
     have hb_zero (i : J) (hi : i ∈ s) : θ i b = 0 := by
       simpa [ha i (mem_insert_of_mem hi), hϖ_ne i hi] using congrArg (θ i) hb
@@ -588,7 +590,8 @@ divide `g` for each `θ j` through `o`. Some `F` vanishes along all `θ j`, and 
 lemma exists_dvd_pow_card_of_sections {O S B J : Type*} [CommRing O] [CommRing S]
     [Algebra O S] [Algebra O k] [CommSemiring B] [Finite J] {o : S →ₐ[O] k} {T : S}
     (θ : J → S →ₐ[O] O) {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
-    (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) → χ (algebraMap O S (θ j T) - T) ∣ g) :
+    (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) →
+      χ (algebraMap O S (θ j T) - T) ∣ g) :
     ∃ F : S, (∀ j : J, θ j F = 0) ∧
       χ F ∣ g ^ Nat.card {j : J // ∀ a : S, algebraMap O k (θ j a) = o a} := by
   classical
@@ -655,7 +658,8 @@ private lemma exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero {S : CommAlgC
       w ≫ (d • 𝟙 y.groupScheme) = 0 → ∃ u : W ⟶ specOver V S, u ≫ ι = w)
     {s : AdelicTorsion E D.Index} (hs : d • s = 0) :
     ∃ θ : S →ₐ[V] V, Spec.map (ofHom θ) ≫ ι.left = (e.torsionPoint s).left := by
-  obtain ⟨θ, hθ⟩ : ∃ θ : S →ₐ[V] V, specOver.map θ ≫ ι = toUnit (specOver V V) ≫ e.torsionPoint s :=
+  obtain ⟨θ, hθ⟩ : ∃ θ : S →ₐ[V] V,
+      specOver.map θ ≫ ι = toUnit (specOver V V) ≫ e.torsionPoint s :=
     specOver.map_bijective.surjective.exists.mp (ι_lift _ (by simp [hs, ← map_smul]))
   exact ⟨θ, by simpa [specOver.map, OverMorphism.ext_iff] using hθ⟩
 
@@ -887,7 +891,8 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
     let T : Submodule (𝓞 E) (AdelicTorsion E D.Index) :=
       torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)
     ∃ ν : T →+ placeTorsion x k,
-      (∃ s ∈ T, s ≠ 0 ∧ toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s = 0) ∧
+      (∃ s ∈ T, s ≠ 0 ∧
+        toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s = 0) ∧
       ∀ (B : Type) [CommRing B] [IsLocalRing B] [Algebra k B] (z : placeTorsion x B)
         (π : B →ₐ[k] k), ∃ t : B,
         π t = 0 ∧

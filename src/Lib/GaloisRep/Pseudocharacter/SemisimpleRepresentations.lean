@@ -129,7 +129,8 @@ lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A
   obtain ⟨lift, h_lift⟩ : ∃ lift : R' →ₗ[k] N → k, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
     Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
   obtain ⟨L, hL⟩ : ∃ L : (N → k) →ₗ[k] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
-    (R.subtype ∘ₗ J).exists_leftInverse_of_injective (ker_eq_bot.2 (R.injective_subtype.comp J_inj))
+    (R.subtype ∘ₗ J).exists_leftInverse_of_injective
+      (ker_eq_bot.2 (R.injective_subtype.comp J_inj))
   have left_inv (y : R') : L (A *ᵥ lift y) = y := by
     rw [show A *ᵥ lift y = J y from congrArg Subtype.val (LinearMap.congr_fun h_lift y)]
     exact LinearMap.congr_fun hL y
@@ -321,7 +322,8 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
   -- If `x * r g * x = 0`, then `x * r g` has square zero, so its trace is zero.
   refine fun x hx h_zero ↦ h x hx fun g ↦ ?_
   have h_sandwich : x * (r g).val * x = 0 := h_zero g
-  have h_square_zero : (x * (r g).val) ^ 2 = 0 := by rw [sq, ← mul_assoc, h_sandwich, zero_mul]
+  have h_square_zero : (x * (r g).val) ^ 2 = 0 := by
+    rw [sq, ← mul_assoc, h_sandwich, zero_mul]
   have h_nilpotent : IsNilpotent (x * (r g).val) := ⟨2, h_square_zero⟩
   exact (Matrix.isNilpotent_trace_of_isNilpotent h_nilpotent).eq_zero
 

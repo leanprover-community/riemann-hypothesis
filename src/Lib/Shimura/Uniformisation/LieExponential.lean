@@ -230,7 +230,8 @@ private lemma eventually_norm_sub_le_of_isExpLimit (h0 : φ 0 = 0) {C : Set G}
     (tendsto_norm_zero.const_mul _).eventually_lt_const (by simpa using r_pos)
   filter_upwards [small.eventually_nhds] with v hv x ⟨b, hb, hx⟩
   have near : ∀ᶠ n : ℕ in hyperfilter ℕ, (1 + ε) * ‖(n : ℝ) • b n‖ < r := hb.eventually hv
-  have x_mem : x ∈ C := C_closed.mem_of_tendsto hx (near.mono fun n hn ↦ (multiples _ n hn).right)
+  have x_mem : x ∈ C :=
+    C_closed.mem_of_tendsto hx (near.mono fun n hn ↦ (multiples _ n hn).right)
   have hφ_lim : Tendsto (fun n : ℕ ↦ φ (n • ψ (b n))) (hyperfilter ℕ) (𝓝 (φ x)) :=
     (hC_cont x x_mem).tendsto.comp hx
   have h_est : ‖φ x - v‖ ≤ ε * ‖v‖ :=
@@ -249,7 +250,8 @@ private lemma analyticAt_chart_comp_of_hasFDerivAt (h0 : φ 0 = 0)
     AnalyticAt ℂ (φ ∘ e) 0 := by
   -- `φ ∘ e` is differentiable at every `x` near `0`, as `φ (e (x + y))` is the sum in the chart
   -- of `φ (e x)` and `φ (e y)`.
-  have φe_tendsto : Tendsto (φ ∘ e) (𝓝 0) (𝓝 0) := by simpa [h0] using e_deriv.continuousAt.tendsto
+  have φe_tendsto : Tendsto (φ ∘ e) (𝓝 0) (𝓝 0) := by
+    simpa [h0] using e_deriv.continuousAt.tendsto
   have add_analytic : ∀ᶠ p : V × V in 𝓝 (0, 0),
       AnalyticAt ℂ (fun q : V × V ↦ φ (ψ q.1 + ψ q.2)) (φ (e p.1), φ (e p.2)) :=
     (φe_tendsto.prodMap_nhds φe_tendsto).eventually h_add.eventually_analyticAt
@@ -525,7 +527,8 @@ private lemma exists_point_of_relations_eq_zero {V : (Spec (CommRingCat.of ℂ))
     landsIn_fromSpec hU _, funext fun i ↦ ?_⟩
   · -- The point lies over `Spec ℂ`, since the constants are evaluated as before.
     rw [← ofSection_appLE A.hom e r (landsIn_fromSpec hU _)]
-    simpa [landsIn_fromSpec hU, ofSection_eq hV1, h_alg, ev] using! h_lift (C r)
+    simpa [landsIn_fromSpec hU, ofSection_eq hV1, h_alg, ev] using!
+      h_lift (C r)
   · -- Its `i`-th coordinate is `p i`: the generator `X i` evaluates to `p i`.
     simpa [Algebra.Generators.algebraMap_apply, ev] using h_lift (X i)
 

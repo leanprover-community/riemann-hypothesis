@@ -370,7 +370,8 @@ lemma HasAmplitudeBlocks.rep_comp_eq_comp_besselTranslate [HasEnoughRootsOfUnity
   set d : V := ρ t (P φ) - P (S.besselTranslate t φ) with hd
   have h_orth (s : S.ResidueGL) (φ' : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
       ⟪ρ s (P φ'), d⟫_ℂ = 0 := by
-    have h_apply : P.adjoint (ρ (s⁻¹ * t) (P φ)) = P.adjoint (ρ s⁻¹ (P (S.besselTranslate t φ))) :=
+    have h_apply : P.adjoint (ρ (s⁻¹ * t) (P φ)) =
+        P.adjoint (ρ s⁻¹ (P (S.besselTranslate t φ))) :=
       LinearMap.congr_fun (hP.adjoint_comp_rep_mul_right s⁻¹ ht) φ
     have h_zero : P.adjoint (ρ s⁻¹ d) = 0 := by simp_all
     rw [← hρ s⁻¹, ρ.inv_self_apply, ← LinearMap.adjoint_inner_right, h_zero, inner_zero_right]
@@ -1083,7 +1084,8 @@ lemma re_sum_coeff_mul_trace_besselTranslate_le [WeilData E] [S.IsAdmissible] {i
         simp only [← h_mean, h_trace, mul_left_comm (x.coeff _), mul_sum]
     _ ≤ S.sourceDim * ‖∑ s, x.coeff s * S.reducedCharMean (mulSingle i s)‖ := by
         grw [re_le_norm, norm_mul, norm_natCast]
-    _ ≤ (S.b ^ 4)⁻¹ * S.sourceDim := by grw [h_bound, mul_comm]
+    _ ≤ (S.b ^ 4)⁻¹ * S.sourceDim := by
+        grw [h_bound, mul_comm]
 
 end BesselTrace
 

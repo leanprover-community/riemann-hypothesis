@@ -213,7 +213,8 @@ lemma leastValLE_six_zero_of_inert {w : J → D.E} {c : J → ℕ}
       = D.taylorScale * ιₚ (∑ i, c i *
           (New.Φ x.1 (D.resolutionVectors w i x.2) * dagger (D.resolutionVectors w i) y)) := by
         simp [a, resolutionForms_eq_smul, daggerForms, mul_sum, mul_assoc, mul_left_comm]
-    _ = if x = y then D.taylorScale else 0 := by simp [D.isResolution_resolutionVectors hw x y]
+    _ = if x = y then D.taylorScale else 0 := by
+        simp [D.isResolution_resolutionVectors hw x y]
 
 /-- Let `D` be admissible data for the parameters `P` and `p` a prime that is inert in `K = ℚ(√-d)`.
 For a tight frame `w` of length `M = D.M` with multiplicities `c`, the theta product
@@ -514,7 +515,8 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ ×
   -- The last six copies supply the remaining degree `η` at valuation at most `0`.
   have h_twelve : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (-∑ τ : D.Φ, (j τ : ℝ)) := by
-    simpa only [h_decomp, add_zero] using h_couple.add (D.leastValLE_six_zero_of_inert hw h_inert η)
+    simpa only [h_decomp, add_zero] using
+      h_couple.add (D.leastValLE_six_zero_of_inert hw h_inert η)
   refine h_twelve.mono ?_
   have h_sum : ∑ τ : D.Φ, (padicValNat p (l (τ, ()))! : ℝ) - ∑ τ : D.Φ, (j τ : ℝ) ≤
       D.localPrimeSumTotal p + 2 * ∑ τ : D.Φ, (padicValNat p (D.lossProduct (l (τ, ()))) : ℝ) := by

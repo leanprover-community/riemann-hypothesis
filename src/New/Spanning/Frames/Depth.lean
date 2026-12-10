@@ -128,7 +128,8 @@ lemma volume_stableProducts_ne_zero_ne_top :
     isOpen_setOf_mem_stableProducts.preimage (.prodMk_right (x, y))
   have h_zero : F.IsShortFrom x (x * y) 0 := by
     simpa [IsShortFrom, Prod.mk_zero_zero] using h_zero_mem
-  have h_nonempty : (F.stableProducts a x y).Nonempty := ⟨0, 0, h_zero.isStable fun _ _ ↦ rfl, rfl⟩
+  have h_nonempty : (F.stableProducts a x y).Nonempty :=
+    ⟨0, 0, h_zero.isStable fun _ _ ↦ rfl, rfl⟩
   let f : (𝔰.BesselIndex → A) × (𝔰.BesselIndex → A) → A :=
     fun w ↦ (x *ᵥ w.1 : 𝔰.BesselIndex → A) (eStar a)
   have h_compact : IsCompact (f '' closure F.closePairs) := h_compact_pairs.image (by fun_prop)
@@ -184,7 +185,8 @@ private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeInde
     rw [← form_mulVec_mulVec σ, h_frame]
     simp [-mulVec_mulVec]
   refine ⟨_, h_short.isStable h_orth, h_form.trans ?_⟩
-  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose, IsHermitianUnit.conjTranspose_eq]
+  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+    IsHermitianUnit.conjTranspose_eq]
 
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
 for g, x and v: the w in X' killed by the rows of v and short from g and g x. Let φ(u) bound the
@@ -599,7 +601,8 @@ lemma exists_lift_of_mem_closeBelow {g y n : T.G} (hg : g ∈ F.boxSet)
     ∃ v : 𝔰.BesselIndex → A, CongrBelow a ((n⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
       F.levelUnit⁻¹.val • v ∈ Γ.vecsOfSize 17 := by
   -- Up to a factor in U_(<a), `n⁻¹` is the quotient `y (ν n y)⁻¹` of two points close to `g`.
-  obtain ⟨ν, hν, h_pos⟩ : ∃ ν ∈ unipotentBelow a, g⁻¹ * (ν * (n * y)) ∈ Γ.positionsOfSize := h_close
+  obtain ⟨ν, hν, h_pos⟩ : ∃ ν ∈ unipotentBelow a, g⁻¹ * (ν * (n * y)) ∈ Γ.positionsOfSize :=
+    h_close
   obtain ⟨hn_floor, -⟩ := Subgroup.mem_inf.1 hn
   set μ : T.G := n⁻¹ * ν⁻¹ * n⁻¹⁻¹ with hμ
   have h_mem : μ ∈ unipotentBelow a := conj_mem_unipotentBelow (inv_mem hn_floor) (inv_mem hν)
@@ -652,7 +655,8 @@ lemma inv_depth_heisenbergElem_mul_le {g y : T.G} {φ : (F.FreeIndex → A) → 
   refine ⟨_, h_close, _, h_short, ?_⟩
   -- by unitarity `g` and `y` drop out, and the identity for the Heisenberg group is left
   rw [form_mulVec_mulVec, form_inv_mulVec_inv_mulVec_cancel,
-    form_sub_form_heisenbergElem_inv_mulVec a h_congr (isOrthogonalBelow_orthonormalPart_mulVec u),
+    form_sub_form_heisenbergElem_inv_mulVec a h_congr
+      (isOrthogonalBelow_orthonormalPart_mulVec u),
     star_smul_orthonormalPart_dotProduct]
 
 /-- Let g lie in the box `F.boxSet` and let g⁻¹ y lie in the position ball (`Γ.positionsOfSize`).
@@ -684,7 +688,8 @@ lemma lintegral_heisenbergMeasure_inv_depth_le {g y : T.G} (hg : g ∈ F.boxSet)
     setLIntegral_orthonormalPart_le (.inl rfl) (hφ.lintegral_le (17 + 4))
   -- The skew variable adds `17 + 2` to the exponent, and the sum is at most `4600 n` as `n ≥ 1`.
   rw [← one_mul (F.floorModulus a * _)]
-  refine lintegral_heisenbergMeasure_le (j := 17) F.levelUnit h_volume fun t h_ne ↦ ?_
+  refine lintegral_heisenbergMeasure_le (j := 17) F.levelUnit h_volume
+    fun t h_ne ↦ ?_
   have h_close : P.heisenbergElem a t * y ∈ Γ.closeBelow a g := mem_of_indicator_ne_zero h_ne
   constructor
   · exact Γ.exists_lift_of_mem_closeBelow a hg hy (heisenbergElem_mem_floorUnipotent a t) h_close
@@ -745,7 +750,8 @@ n = `𝔰.n`. -/
 private lemma lintegral_depthWeight_le_of_mem_boxSet {g : T.G} (hg : g ∈ F.boxSet) {i : ℕ}
     (hi : i ≤ 𝔰.ϱ) (y : T.G) :
     ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight i g) (g⁻¹ * (ν * y))
-      ∂ascConv heisenbergMeasure i ≤ ∏ l ∈ .range i, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
+      ∂ascConv heisenbergMeasure i ≤ ∏ l ∈ .range i,
+        F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
   induction i generalizing y with
   | zero => simp [depthWeight, ascConv, indicator_apply_le']
   | succ a ih =>

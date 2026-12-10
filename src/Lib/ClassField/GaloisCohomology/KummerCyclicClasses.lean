@@ -438,7 +438,8 @@ lemma hilbert90_unitsRep : ∃ m : DiscreteUnits Ω, ∀ g : Γ, f.val g = units
       (proGaloisEquiv_apply (Γ := Γ) (K := K) (e.symm σ) x).symm.trans
         (congrArg (fun g : Gal(Ω/K) ↦ g x) (e.apply_symm_apply σ))
     simpa [u, AlgEquiv.smul_units_def, val_unitsRep, h_action, mul_comm] using
-      congrArg (fun a : DiscreteUnits Ω ↦ (a.toMul : Ω)) (f.property.2 (e.symm σ) (e.symm τ))
+      congrArg (fun a : DiscreteUnits Ω ↦ (a.toMul : Ω))
+        (f.property.2 (e.symm σ) (e.symm τ))
   -- Continuous Hilbert 90 gives a coboundary on the automorphism group.
   obtain ⟨x, hx⟩ := TauCeti.isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant h_cocycle h_loc
   -- Pull the coboundary back to `Γ` and return to additive notation.
@@ -675,7 +676,8 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
   let D : (Γ ⧸ U.toSubgroup → M) →ₗ[ℤ] Γ ⧸ U.toSubgroup → M := funLeft ℤ M (fun q ↦ q * γ) - 1
   have sum_shift (F : Γ ⧸ U.toSubgroup → M) : ∑ q, F (q * γ) = ∑ q, F q :=
     (mulRight_bijective γ).sum_comp F
-  have carry_cocycle (p q r : Γ ⧸ U.toSubgroup) : c p (q * r) = c p q - (c q r - c (p * q) r) :=
+  have carry_cocycle (p q r : Γ ⧸ U.toSubgroup) :
+      c p (q * r) = c p q - (c q r - c (p * q) r) :=
     carry_mul_right (kerLift (toHom χ)) p q r
   obtain ⟨a, a_cont : Continuous a,
       ha : ∀ g l : Γ, c g l • w.val = M.ρ g (a l) - a (g * l) + a g⟩ :=
@@ -749,14 +751,16 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
     (unitsModule Γ).corestrictH0 U (DiscreteUnits.ofBase U.toSubgroup Ω (Additive.ofMul y)) =
       DiscreteUnits.ofBase Γ Ω (Additive.ofMul (y.map (Algebra.norm K))) := by
   let φ : L →ₐ[K] Ω := IsScalarTower.toAlgHom K L Ω
-  let : MulAction Γ (L →ₐ[K] Ω) := MulAction.compHom _ (MulSemiringAction.toAlgAut Γ K Ω)
+  let : MulAction Γ (L →ₐ[K] Ω) :=
+    MulAction.compHom _ (MulSemiringAction.toAlgAut Γ K Ω)
   have : MulAction.IsPretransitive Γ (L →ₐ[K] Ω) :=
     MulAction.isPretransitive_compHom (G := L →ₐ[K] Ω) (toAlgAut_surjective Γ)
   have h_stab : U.toSubgroup = MulAction.stabilizer Γ φ := by
     rw [(eq_fixingSubgroup_of_isProGalois (L := L) (V := U.toSubgroup)).1]
     ext g
     rw [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
-    exact ⟨fun h ↦ AlgHom.ext fun x ↦ h _ ⟨x, rfl⟩, fun h _ ⟨x, hx⟩ ↦ hx ▸ DFunLike.congr_fun h x⟩
+    exact ⟨fun h ↦ AlgHom.ext fun x ↦ h _ ⟨x, rfl⟩, fun h _ ⟨x, hx⟩ ↦
+      hx ▸ DFunLike.congr_fun h x⟩
   -- Cosets of the stabilizer of `φ` are the embeddings of `L` into `Ω`.
   let e := (Subgroup.quotientEquivOfEq h_stab).trans (TauCeti.quotientStabilizerEquiv Γ φ)
   have he (q : Γ ⧸ U.toSubgroup) : e q = q.out • φ := by

@@ -207,14 +207,16 @@ structure IsTraceIdeal (𝒥 : Submodule S (Y → MvPolynomial J L)) {A : Type*}
   charpoly_coeff_mem (g : G) (n : ℕ) :
     (fun x : Y ↦ MvPolynomial.C (algebraMap A L ((u x g).charpoly.coeff n))) ∈ S
   /-- The `S`-module `𝒥` contains `p` times the trace of `u x g`. -/
-  smul_trace_mem (g : G) : (fun x : Y ↦ MvPolynomial.C (algebraMap A L (p • (u x g).trace))) ∈ 𝒥
+  smul_trace_mem (g : G) :
+    (fun x : Y ↦ MvPolynomial.C (algebraMap A L (p • (u x g).trace))) ∈ 𝒥
   /-- The `S`-module `𝒥` contains the trace of
   `(τ i - 1 - X (k i) * (φ i - 1) * ε (k i) (φ i)) * g` under `u x`. -/
   trace_relation_mem (g : G) (i : K) :
     (fun x : Y ↦
       MvPolynomial.C (algebraMap A L ((u x (τ i) - 1) * u x g).trace) -
         MvPolynomial.X (k i) *
-          MvPolynomial.C (algebraMap A L (((X - 1) * ε (k i)).aeval (u x (φ i)) * u x g).trace)) ∈ 𝒥
+          MvPolynomial.C
+            (algebraMap A L (((X - 1) * ε (k i)).aeval (u x (φ i)) * u x g).trace)) ∈ 𝒥
 
 variable [Group G] (u : Y → G →* Matrix σ σ O) (𝒥 : Submodule S (Y → MvPolynomial J L))
 
@@ -658,7 +660,8 @@ lemma exists_unit_row {O G : Type} [CommRing O] [DVR O] {Λ A W S₀ : Type} [Co
     simpa [h_gen_s, h_unit] using hK (h_gen (inr (inr g)))
   have hK_i : E (v (z (gen (inr (inl i))))) ∈ K := by
     refine mem_of_forall_form_eq_zero (Φ := E.restrictScalars O ∘ₗ v) hp hK_p fun Ψ hΨ ↦ ?_
-    have h_zero : Ψ ∘ z = 0 := h_detect _ (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩) fun g hg ↦ hΨ (hK_s ⟨g, hg⟩)
+    have h_zero : Ψ ∘ z = 0 :=
+      h_detect _ (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩) fun g hg ↦ hΨ (hK_s ⟨g, hg⟩)
     exact congrFun h_zero (gen (inr (inl i)))
   have hK_unit : E (Pi.single (inr (inl i)) 1) ∈ K := by
     simpa using K.sub_mem hK_i (hK (h_gen (inr (inl i))))

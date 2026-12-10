@@ -285,7 +285,8 @@ def eigenReflection (ε : Prop) (y : GL n E) (i : n) : Matrix n n ℂ :=
 polynomial with value `1` at the `i`-th listed root of the characteristic polynomial of `y` and
 `-1` at the others (`markedReflection_eq_aeval`). If the roots are distinct, it is `1` on the
 `i`-th eigenline and `-1` on the other eigenlines. -/
-abbrev markedReflection (y : GL n E) (i : n) : Matrix n n ℂ := eigenReflection True y i
+abbrev markedReflection (y : GL n E) (i : n) : Matrix n n ℂ :=
+  eigenReflection True y i
 
 lemma markedReflection_eq_aeval (y : GL n E) (i : n) :
     markedReflection y i = aeval (y.val.map (Φ v₀))
@@ -392,7 +393,8 @@ variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] (n : Type) [Fint
   [DecidableEq n] [HasQuadSubfield d₀ E] (k : Type*) [CommRing k] (v : SplitFinPlace E) (𝔑 : 𝓞 E)
 
 /-- The principal level: the similitudes in `GL_n(Ô E)` that are congruent to `1` modulo `𝔑`. -/
-def levelGU : Subgroup (GL n (𝔸f E)) := GU E n ⊓ congruenceGL (Ô E ∙ algebraMap (𝓞 E) (𝔸f E) 𝔑) id
+def levelGU : Subgroup (GL n (𝔸f E)) :=
+  GU E n ⊓ congruenceGL (Ô E ∙ algebraMap (𝓞 E) (𝔸f E) 𝔑) id
 
 /-- The element τ_{v,j} of the group ring over k: the sum of the elements
 `New.Variety.invHeckeIsogeny` over all j-dimensional subspaces U of k_vⁿ. -/
@@ -418,7 +420,8 @@ end
 variable {n 𝔑}
 
 /-- The principal level consists of similitudes. -/
-lemma levelGU_le_GU {𝔑 : 𝓞 E} : levelGU n 𝔑 ≤ GU E n := inf_le_left
+lemma levelGU_le_GU {𝔑 : 𝓞 E} : levelGU n 𝔑 ≤ GU E n :=
+  inf_le_left
 
 /-- For an element f = ∑ a_g [g] of the Hecke algebra of level 𝔑, the function ∑ a_g 1_{gK} on
 cosets of the principal level subgroup K. -/
@@ -533,7 +536,8 @@ lemma exists_isScalarFrame_of_gram_eq (a : (𝔸f ℚ)ˣ)
     · exact ⟨-ν, by simp [h_gram, hs, ν, principalIdele, Matrix.map_neg, mul_smul, map_smul']⟩
 
 /-- A matrix `x` with `xᴴ x` the scalar matrix of a finite idele of `ℚ` is a similitude. -/
-lemma mem_GU_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1) : x ∈ GU E n :=
+lemma mem_GU_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1) :
+    x ∈ GU E n :=
   let ⟨c, _, h_frame⟩ := exists_isScalarFrame_of_gram_eq a h_gram
   ⟨c, h_frame⟩
 
@@ -672,7 +676,8 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
   have hs_pos : 0 < s := by
     simpa [← Complex.ofReal_ratCast, hpos.trace_pos, map_smul'] using hpos'.trace_pos
   -- The identity matrix, of level `0`, is a frame for `s • 1` with multiplier `u`.
-  have h_one_frame : IsScalarFrame (1 : GL n (𝔸f E))⁻¹ s := ⟨hs_pos, u, by simpa using h_smul 1⟩
+  have h_one_frame : IsScalarFrame (1 : GL n (𝔸f E))⁻¹ s :=
+    ⟨hs_pos, u, by simpa using h_smul 1⟩
   have hs_one : s = 1 :=
     IsScalarFrame.eq_one_of_mem_levelGU (levelGU n (0 : 𝓞 E)).one_mem h_one_frame
   rw [hs_one, Rat.cast_one, one_smul]

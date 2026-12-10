@@ -80,7 +80,8 @@ structure IsStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) (T : Finset (Gf D.E (D.
     x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}
   /-- On `T` the multiplicity divides a power of `ϑ.normQ`. -/
   multiplicity_dvd_pow : ∀ x : Gf D.E (D.Y j), ↑x ∈ T →
-    ∃ n : ℕ, coverMultiplicity (D.gradingY j hj).besselFin (stdLevel D.E (D.Y j)) T x ∣ ϑ.normQ ^ n
+    ∃ n : ℕ,
+      coverMultiplicity (D.gradingY j hj).besselFin (stdLevel D.E (D.Y j)) T x ∣ ϑ.normQ ^ n
   /-- The multiplicity is nonzero at the points whose `R_j`-orbit meets the lattice bounds. -/
   ne_zero_of_hasBoundedOrbit : ∀ x : Gf D.E (D.Y j),
     (D.gradingY j hj).HasBoundedOrbit (twistIdele ϑ).val j x →
@@ -240,7 +241,8 @@ lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
     _ ≤ Ideal.absNorm (Ideal.span {D.piM}) ^ Fintype.card (D.Y k) ^ 2 :=
       relIndex_principalLevel_le D.piM_ne_zero
     _ = D.M ^ (D.f * Fintype.card (D.Y k) ^ 2) := by rw [absNorm_piM, ← pow_mul]
-    _ ≤ D.M ^ (D.f * D.n D.m ^ 2) := Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk.le])
+    _ ≤ D.M ^ (D.f * D.n D.m ^ 2) :=
+      Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk.le])
     _ = D.residueMatrixCount := rfl
 
 /-! ### Sums over the cuts -/

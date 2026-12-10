@@ -91,7 +91,8 @@ def IsAdmissibleEval {ι ι' ι'' : Type} [Fintype ι] [DecidableEq ι] [Fintype
   ∃ C : ℂ, ∀ (n : ℕ) (p : Prop), N.Coprime n →
     ∀ y ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ d i.1,
       IsAdmissibleCombination
-        (fun t : (X' × (X ⊕ Unit) → 𝔸f E) × ((X'' ⊕ Unit) × X' → 𝔸f E) ↦ C • gluedTranslate N P t)
+        (fun t : (X' × (X ⊕ Unit) → 𝔸f E) × ((X'' ⊕ Unit) × X' → 𝔸f E) ↦
+          C • gluedTranslate N P t)
         (translations (X' × (X ⊕ Unit)) n (star (β : 𝔸f E)) ×ˢ
           translations ((X'' ⊕ Unit) × X') n (star (β : 𝔸f E))) n
         (Nat.card (PairIndex X X'' × X' → Ô E ⧸ Ideal.span {β})) p 1
@@ -125,7 +126,8 @@ conjugates. -/
 lemma star_neighbourTranslation_dotProduct_eq_zero :
     star (neighbourTranslation X X'' y) ⬝ᵥ x = 0 := by
   rw [← idem_conjClosure_smul_neighbourTranslation hπ, star_smul, star_idem_conjClosure,
-    smul_dotProduct, ← dotProduct_smul, mem_vanishingAbove.1 hx, dotProduct_zero]
+    smul_dotProduct,
+    ← dotProduct_smul, mem_vanishingAbove.1 hx, dotProduct_zero]
 
 /-- Let `N = π π̄` with `π` a uniformiser at the places of `P`, none conjugate to another, and a
 unit elsewhere (`hπ`). The matrix `neighbourTranslation X X'' y`, made from residues `y` modulo

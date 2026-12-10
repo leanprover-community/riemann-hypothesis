@@ -373,7 +373,9 @@ lemma IsEigenQuotient.isKilledBy {f : ℕ} {g : Γ} (hg : IsWeilPair (toGp g) f)
     (by simp +contextual only [tmul_add, map_add, implies_true]) ?_
   rintro c _ ⟨⟨i, x⟩, rfl⟩
   let φ : V i →ₗ[ℤ_[ℓ]] Fin N → PadicAlgCl ℓ := (c • F i).restrictScalars ℤ_[ℓ]
-  have h_tmul : a ⊗ₜ[ℤ_[ℓ]] (c • F i x) = φ.baseChange Bmax (a ⊗ₜ x) := (φ.baseChange_tmul a x).symm
+  have h_tmul : a ⊗ₜ[ℤ_[ℓ]] (c • F i x) =
+      φ.baseChange Bmax (a ⊗ₜ x) :=
+    (φ.baseChange_tmul a x).symm
   -- `linearFrob` is natural for the equivariant map `φ`, and multiplicative in `(g, f)`.
   have h_frob (n : ℕ) (z : Bmax ⊗[ℤ_[ℓ]] V i) :
       (linearFrob (matrixRep r) g f ^ n) (φ.baseChange _ z) =
@@ -546,7 +548,8 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
   have h_word (L : List (SafePlace 𝔑 × ℕ)) (hL : L ∈ c.support) :=
     hi L hL n (.mk' (fun u ↦ Θ ((u.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ] v)) (by simp))
   -- the sum is `∑_L c_L ∑_g (b L(τ))_g Θ (u_g^* v) = ∑_g b_g Θ (u_g^* c(T) v) = 0`
-  refine .trans ?_ ((sum_congr rfl fun L hL ↦ congrArg (ε.symm (c L) • ·) (h_word L hL)).trans ?_)
+  refine .trans ?_
+    ((sum_congr rfl fun L hL ↦ congrArg (ε.symm (c L) • ·) (h_word L hL)).trans ?_)
   · simp only [Quotient.out_eq, CategoryTheory.Functor.map_comp, HodgeH.map_comp,
       HodgeH.baseChange_map, cosetFn, MulMemClass.coe_mul, AddSubmonoidClass.coe_finsetSum,
       SetLike.val_smul, SubmonoidClass.coe_list_prod, List.map_map, map_mul, map_sum, map_smul,
@@ -610,7 +613,8 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
       ∀ (n : Set.Iic (X.dimension + X.dimension))
         (y : TensorProduct ℤ_[ℓ] ℂ_[ℓ] ((ellAdicCohom (.of R) Ω n).obj (.op X.base))),
         HasHodgeTateWeight (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n) h y →
-          (c.sum fun L z ↦ z • ((L.map (T n)).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]) y = 0 :=
+          (c.sum fun L z ↦ z • ((L.map (T n)).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]) y =
+            0 :=
     exists_sum_baseChange_eq_zero_of_jump_eq_zero h_cut (h_crys ·) hs (fun n s g ↦ hT_gal n s g)
       (fun n ↦ (hT n).commute) h_jump
   have hc_one' : ∑ L ∈ c.support, ε.symm (c L) * (L.map ↿θ).prod = 1 := by
@@ -650,7 +654,8 @@ lemma aeval_heckePoly_eq_zero_of_isEigenQuotient
         ∑ c ∈ Finset.univ.filter
             fun c : Submodule (ResField w.val.val) (Fin a → ResField w.val.val) ↦
               finrank (ResField w.val.val) c = j,
-          ((ellAdicCohom (.of R) Ω n).map (X.leg (l w) ⟦invHeckeIsogeny w.val c⟧).op).hom x)
+          ((ellAdicCohom (.of R) Ω n).map
+            (X.leg (l w) ⟦invHeckeIsogeny w.val c⟧).op).hom x)
     {N : ℕ} {r : Gal(Ω/E) →* GL (Fin N) (PadicAlgCl ℓ)}
     {F : ∀ n : Set.Iic (X.dimension + X.dimension),
       (ellAdicCohom (.of R) Ω n).obj (.op X.base) →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ}
@@ -734,7 +739,8 @@ lemma isKilledBy_heckePoly_of_isEigenQuotient
     rw [← map_inv]
     exact place.isFrob_iff.mpr hs
   refine h_cut.isKilledBy (w, ·) (h_crys ·) h_weil fun n y ↦ ?_
-  have h_rel := (isCrystalline_and_linearFrob_rel E hR n _ _ _ _ (h_cong hk) fun _ ↦ h_weil.pow _).2
+  have h_rel :=
+    (isCrystalline_and_linearFrob_rel E hR n _ _ _ _ (h_cong hk) fun _ ↦ h_weil.pow _).2
   apply lTensor_preserves_injective_linearMap
     (((ellAdicCohom (.of R) Ω n).map (X.leg (l w) ⟦1⟧).op).hom.restrictScalars ℤ_[ℓ])
     (h_inj n (l w))

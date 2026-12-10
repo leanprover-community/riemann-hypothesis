@@ -292,7 +292,8 @@ structure New.Variety.IsTestEigenform {E : Type} [Field E] [CMBase E] {a d₀ : 
     IsTestVector 𝔑 (rightRegular ℂ (GL (Fin a) (𝔸f E)) W) φ w₀ w₁ χ
   /-- The `j`-th Hecke operator at `w` multiplies `φ` by `θ w j`. -/
   heckeSum_apply (w : SafePlace 𝔑) (j : ℕ) :
-    (rightRegular ℂ (GL (Fin a) (𝔸f E)) W).asAlgebraHom (heckeSum (Fin a) ℂ w.val j) φ = θ w j • φ
+    (rightRegular ℂ (GL (Fin a) (𝔸f E)) W).asAlgebraHom (heckeSum (Fin a) ℂ w.val j) φ =
+      θ w j • φ
 
 /-- Let `a` be odd and `𝔑` neat. Suppose the trace of `ξ y⁻¹` at regular `y` is the product over `σ`
 of the values of `q σ` at the eigenvalues of `σ y`, where `q` is the Schur polynomial of `l` at
@@ -374,7 +375,8 @@ lemma New.Variety.rootCoeffEval_genericSchur_mul_det_zpow {a : ℕ} {r : Fin a �
   have h_exponents :
       (of fun i j : Fin a ↦ r i ^ l j) = of fun i j : Fin a ↦ r i ^ ((m : ℤ) + k j) := by
     simp_rw [← zpow_natCast, hl]
-  have h_vandermonde : vandermonde r = of fun i j : Fin a ↦ r i ^ (j : ℤ) := by simp [vandermonde]
+  have h_vandermonde : vandermonde r = of fun i j : Fin a ↦ r i ^ (j : ℤ) := by
+    simp [vandermonde]
   rw [← h_vandermonde, rootCoeffEval_genericSchur_mul_det, h_exponents, det_zpow_add h_ne,
     zpow_natCast]
 
@@ -584,7 +586,8 @@ lemma exists_twistedWeylRep_scalar {d₀ : ℕ} [Fact (d₀ % 4 = 3)]
   set μ : ℕ := m * a * Core.numInfPlaces E with hμ
   refine ⟨μ - B, fun x ↦ ?_⟩
   set z : GL (Fin a) E := GeneralLinearGroup.scalar (Fin a) (star (x.map i)) with hz
-  have h_embedding (v : InfinitePlace E) : (extendedEmbedding p z v).val = star s₀ x ^ ε v • 1 := by
+  have h_embedding (v : InfinitePlace E) :
+      (extendedEmbedding p z v).val = star s₀ x ^ ε v • 1 := by
     by_cases hv : (Φ v).comp i = s₀ <;>
       simp [extendedEmbedding, hz, ε, p, hv, apply_eq_ite_comp_eq i s₀, conjugate_eq_iff_ne,
         smul_one_eq_diagonal, ← map_inv]

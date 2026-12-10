@@ -351,7 +351,8 @@ variable (E) in
 ideles of `F`. Its values at ideles of `E` that conjugation moves are not used. At a finite place
 `w = w̄`, `η` is `-1` at some finite idele `t` fixed by conjugation that is `1` at the other finite
 places and at infinity (`exists_quadraticIdeleChar_eq_neg_one`). -/
-noncomputable def quadraticIdeleChar (x : (𝔸 E)ˣ) : ℂ := if IsRealTimesNorm E x then 1 else -1
+noncomputable def quadraticIdeleChar (x : (𝔸 E)ˣ) : ℂ :=
+  if IsRealTimesNorm E x then 1 else -1
 
 /-- If `χ` cuts out `E` over its maximal real subfield `K = maximalRealSubfield E` and the base
 change of a finite idele `t₀` of `K` (with components `1` at infinity) lies in `IsRealTimesNorm E`,
@@ -500,8 +501,10 @@ lemma isRealTimesNorm_of_finPart_eq_one [SplittingChar E] {r : (𝔸 E)ˣ} (hr :
   have hq_ne (w : InfinitePlace E) : (q w : ℂ) ≠ 0 :=
     ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (h_ratio_pos w))
   let v : 𝔸 E := (fun w ↦ (q w : ℂ), (u : 𝔸f E))
-  have hv : IsUnit v := Prod.isUnit_iff.mpr ⟨Pi.isUnit_iff.mpr fun w ↦ (hq_ne w).isUnit, u.isUnit⟩
-  have h_inf (w : InfinitePlace E) : (r : 𝔸 E).1 w = Φ w b * ((q w : ℂ) * conj (q w : ℂ)) := by
+  have hv : IsUnit v :=
+    Prod.isUnit_iff.mpr ⟨Pi.isUnit_iff.mpr fun w ↦ (hq_ne w).isUnit, u.isUnit⟩
+  have h_inf (w : InfinitePlace E) :
+      (r : 𝔸 E).1 w = Φ w b * ((q w : ℂ) * conj (q w : ℂ)) := by
     have h_ne_b : (Φ w b).re ≠ 0 := right_ne_zero_of_mul (h_b_sign w).ne'
     rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (h_ratio_pos w).le]
     nth_rw 1 [← h_real w, ← h_b_real w]
@@ -792,7 +795,8 @@ lemma IsPlaceOver.conjPlace_star (h : IsPlaceOver A v) : IsPlaceOver (conjPlace 
 
 /-- Conjugation maps a Frobenius element of exponent `q` at the place `A` to one at the conjugate
 place. -/
-lemma IsFrob.conjPlace_conjGal {q : ℕ} (hg : IsFrob A q g) : IsFrob (conjPlace A) q (conjGal g) :=
+lemma IsFrob.conjPlace_conjGal {q : ℕ} (hg : IsFrob A q g) :
+    IsFrob (conjPlace A) q (conjGal g) :=
   map cmConj_conjGal_smul hg
 
 /-- Let E be a CM field, g in Gal(Ω/E) and c the chosen complex conjugation. Then g^c = cgc lies

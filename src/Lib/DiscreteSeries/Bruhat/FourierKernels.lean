@@ -97,7 +97,8 @@ lemma integrable_integral_kernel {E : Type*} [NormedAddCommGroup E] [NormedSpace
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {f : W × Z → E}
     (hf_meas : Measurable f)
     (hf_int : Integrable f (ν ⊗ₘ ζ)) : Integrable (fun w : W ↦ ∫ z : Z, f (w, z) ∂ζ w) ν := by
-  obtain ⟨-, h_norm⟩ := (Measure.integrable_compProd_iff hf_int.aestronglyMeasurable).1 hf_int
+  obtain ⟨-, h_norm⟩ :=
+    (Measure.integrable_compProd_iff hf_int.aestronglyMeasurable).1 hf_int
   exact h_norm.mono' hf_meas.stronglyMeasurable.integral_kernel_prod_right'.aestronglyMeasurable
     (.of_forall fun _ ↦ norm_integral_le_integral_norm _)
 
@@ -161,7 +162,8 @@ lemma FourierSqNormLe.map {J₁ : Matrix n n A} {ξ₁ : A} {f' f : (κ → A) �
         ∫ y : κ → A, ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ (f y) ∂ρ := by
     rw [integral_map hf.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))]
     simp only [h_phase]
-  calc ∫⁻ v : n → A in U', ‖∫ y : n → A, ψ (ξ₁ * star v ⬝ᵥ J₁ *ᵥ y) * φ y ∂ρ.map f‖ₑ ^ 2 ∂ρ'.map f'
+  calc ∫⁻ v : n → A in U', ‖∫ y : n → A, ψ (ξ₁ * star v ⬝ᵥ J₁ *ᵥ y) * φ y ∂ρ.map f‖ₑ ^ 2
+        ∂ρ'.map f'
       ≤ ∫⁻ v : κ → A in S', ‖∫ y : κ → A, ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ (f y) ∂ρ‖ₑ ^ 2 ∂ρ' := by
         grw [restrict_map hf' hU', lintegral_map_le _ hf'.aemeasurable]
         simp only [h_transform]
@@ -222,7 +224,8 @@ block, along a bijection e of indices. -/
 def blockChart {η : Type} (e : (η ⊕ ι) ⊕ B ≃ κ) (p : ((η → A) × (ι → A)) × (B → A)) : κ → A :=
   ((p.1.1 ⊕ᵥ p.1.2) ⊕ᵥ p.2) ∘ e.symm
 
-omit [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] P [Fintype κ] [Fintype ι] in
+omit [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] P [Fintype κ] [Fintype ι]
+  in
 /-- A vector lies in the box of R exactly when its three parts do. -/
 lemma preimage_blockChart_coordinateBox {η : Type} (e : (η ⊕ ι) ⊕ B ≃ κ) (R : Set A) :
     blockChart e ⁻¹' coordinateBox κ R =
@@ -247,7 +250,8 @@ lemma setLIntegral_le_of_le_comp_fst {Y Z : Type} [MeasurableSpace Y] [Measurabl
     (h_fibre : ∀ q : Y × (ι → A), ζ q V ≤ M) (hH : Measurable H)
     (hT : ∀ p : (Y × (ι → A)) × Z, T p ≤ K * H p.1)
     (hD : ∀ y : Y, ∫⁻ w : ι → A, H (y, w) ≤ D) :
-    ∫⁻ p : (Y × (ι → A)) × Z in (S ×ˢ U) ×ˢ V, T p ∂(μ.prod volume) ⊗ₘ ζ ≤ K * (M * (D * μ S)) := by
+    ∫⁻ p : (Y × (ι → A)) × Z in (S ×ˢ U) ×ˢ V, T p ∂(μ.prod volume) ⊗ₘ ζ ≤
+      K * (M * (D * μ S)) := by
   calc _ ≤ K * (M * ∫⁻ q : Y × (ι → A) in S ×ˢ univ, H q ∂μ.prod volume) := by
         grw [lintegral_mono hT, lintegral_const_mul _ (by fun_prop),
           setLIntegral_comp_fst_le (hS.prod hU) hV h_fibre hH,
@@ -312,7 +316,8 @@ lemma enorm_integral_fourier_sq_le {Y Z : Type} [MeasurableSpace Y] [MeasurableS
     (hφ_meas : Measurable φ) (hφ_int : Integrable φ ρ) {S : Set Y}
     (h_supp : ∀ p : (Y × (ι → A)) × Z, φ (x p) ≠ 0 → p.1.1 ∈ S) (ξ : A) (v : κ → A)
     (w' : ι → A) {b : Y → A} {a : (Y × (ι → A)) × Z → A}
-    (h_phase : ∀ p : (Y × (ι → A)) × Z, star v ⬝ᵥ J *ᵥ x p = b p.1.1 + (star w' ⬝ᵥ p.1.2 + a p)) :
+    (h_phase : ∀ p : (Y × (ι → A)) × Z,
+      star v ⬝ᵥ J *ᵥ x p = b p.1.1 + (star w' ⬝ᵥ p.1.2 + a p)) :
     ‖∫ y : κ → A, P.ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2 ≤
       μ S * ∫⁻ y : Y, ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) *
         ∫ z : Z, P.ψ (ξ * a ((y, w), z)) * φ (x ((y, w), z)) ∂ζ (y, w)‖ₑ ^ 2 ∂μ := by
@@ -392,7 +397,8 @@ lemma star_blockChart_dotProduct_mulVec [DecidableEq κ] {η η' : Type} [Fintyp
     rw [h_index, h_eq]
     simp [blockChart]
   have h_block_entry (i : B') : (J *ᵥ blockChart e p) (e' (inr i)) = p.1.1 (out i) := by
-    have h_eq : (J *ᵥ blockChart e p) (e' (inr i)) = blockChart e p (e' (inr i)) := h_row (inr i) _
+    have h_eq : (J *ᵥ blockChart e p) (e' (inr i)) = blockChart e p (e' (inr i)) :=
+      h_row (inr i) _
     rw [h_eq, ← h_out]
     simp [blockChart]
   rw [dotProduct, ← e'.sum_comp]
@@ -463,7 +469,8 @@ theorem IsSolvedIn.setLIntegral_le (h : IsSolvedIn blk ρ R M) (hR : MeasurableS
       setLIntegral_comp_fst_le (F := fun q : (η → A) × (ι → A) ↦ G q.2)
         ((measurableSet_coordinateBox η hR).prod (measurableSet_coordinateBox ι hR))
         (measurableSet_coordinateBox B hR) h_mass (by fun_prop)
-    _ = volume R ^ (card κ - card ι - card B) * M * ∫⁻ w : ι → A in coordinateBox ι R, G w := by
+    _ = volume R ^ (card κ - card ι - card B) * M *
+          ∫⁻ w : ι → A in coordinateBox ι R, G w := by
       rw [← prod_restrict, lintegral_prod _ (by fun_prop)]
       simp only [lintegral_const, restrict_apply_univ, volume_coordinateBox, h_card]
       ring

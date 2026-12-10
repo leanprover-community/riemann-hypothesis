@@ -564,7 +564,8 @@ lemma _root_.Set.Nonempty.exists_retraction {α : Type*} {S : Set α} (hS : S.No
     ∃ r : α → α, (∀ b : α, r b ∈ S) ∧ ∀ b ∈ S, r b = b := by
   let : Nonempty S := hS.to_subtype
   obtain ⟨r, hr⟩ := (Subtype.val_injective (p := (· ∈ S))).hasLeftInverse
-  exact ⟨fun b ↦ (r b).val, fun b ↦ (r b).property, fun b hb ↦ congrArg Subtype.val (hr ⟨b, hb⟩)⟩
+  exact ⟨fun b ↦ (r b).val, fun b ↦ (r b).property,
+    fun b hb ↦ congrArg Subtype.val (hr ⟨b, hb⟩)⟩
 
 /-- If a form `A` has Re A(w, P w) > 0 for every w ≠ 0 and the real isomorphism `Q` agrees with
 `P`, then the form B = A ∘ Q⁻¹ on the fibre has Re B(u, u) > 0 for every u ≠ 0. -/
@@ -850,7 +851,8 @@ def AnalyticFamily.heckeTranslate (f : AnalyticFamily D) (γ : GUPlus E D.Index)
       frame := f.frame * γ
       reflection := f.reflection
       torus b :=
-        let x : ThetaTori.ThetaTorus D f.frame (f.reflection b) (BallFibre E D.Index) := f.torus b
+        let x : ThetaTori.ThetaTorus D f.frame (f.reflection b) (BallFibre E D.Index) :=
+          f.torus b
         { formMatrix := (c : E) • x.formMatrix
           realEquiv := x.realEquiv
           automorphyForm := c • x.automorphyForm

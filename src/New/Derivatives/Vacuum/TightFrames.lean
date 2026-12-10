@@ -104,7 +104,8 @@ def cmPeriod : ℂˣ :=
 variable {P} in
 /-- The lattice of the CM curve `cmCurve` is `Ω₀ 𝓞_K`, the multiple by `Ω₀` of the unit ideal of
 `K = ℚ(i√d)`. -/
-lemma latticeModule_cmCurve : P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
+lemma latticeModule_cmCurve :
+    P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
 /-- The CM curve with period lattice `cmPeriod 𝓞_K` has area `‖cmPeriod‖ ^ 2 * √d / 2`. -/
@@ -441,7 +442,8 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   -- Its derivatives at `0` are `∫ L w ^ k * g w`, and these are jets of `V.jetSeries a f`.
   ext k
   let L : (InfinitePlace E × n → ℂ) →L⋆[ℂ] ℂ := a • ∑ p, innerSLFlip ℂ (v p) ∘SL .proj p
-  have hL (w : InfinitePlace E × n → ℂ) : L w = a * ∑ p, v p * star (w p) := by simp [L]
+  have hL (w : InfinitePlace E × n → ℂ) : L w = a * ∑ p, v p * star (w p) := by
+    simp [L]
   let g (w : InfinitePlace E × n → ℂ) : ℂ := realVac w * f (realVec w)
   have h_line (t : ℂ) : entireTheta f (a • t • v) =
       ∫ w, exp (t * L w) * g w ∂normalizedVolume (InfinitePlace E × n) := by
@@ -511,7 +513,8 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
   ext α
   let deg : (σ →₀ ℕ) → Unit →₀ ℕ := Finsupp.mapDomain fun _ ↦ ()
   -- The exponents of the same total degree as `α`.
-  let A : Finset (σ →₀ ℕ) := (Filter.TendstoCofinite.finite_preimage_singleton deg (deg α)).toFinset
+  let A : Finset (σ →₀ ℕ) :=
+    (Filter.TendstoCofinite.finite_preimage_singleton deg (deg α)).toFinset
   have hα : α ∈ A := by simp [A]
   have h_eval (v : σ → ℂ) (U : MvPowerSeries σ ℂ) : (U.truncFinset ℂ A).eval v =
       (rename (fun _ : σ ↦ ()) (rescale v U)).coeff (deg α) := by
@@ -1001,7 +1004,8 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
     refine prod_congr rfl fun i _ ↦ ?_
     rw [Function.comp_apply, map_neg, resolutionLinearForm_realImage, ← mul_neg]
     rfl
-  have h_int (p : ℕ) [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) : ‖ιₚ (F (finVec y))‖ ≤ 1 :=
+  have h_int (p : ℕ) [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) :
+      ‖ιₚ (F (finVec y))‖ ≤ 1 :=
     h_prod.norm_iota_apply_le_one hN_ne hN hw.finiteImage_mem hx ha y
   grind
 

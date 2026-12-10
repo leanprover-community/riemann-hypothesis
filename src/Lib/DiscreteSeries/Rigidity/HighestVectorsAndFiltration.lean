@@ -343,7 +343,8 @@ theorem IsKInvariantForm.sum_inner_casimirK (hρ : IsUnitaryCasimirGe l ρ)
       ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d, ⟪J i (ρ.E d c u), J i (ρ.E d c v)⟫_ℂ := by
   obtain ⟨D, hD_comm, hD_form⟩ := hJ
   -- For a compact pair (c, d), `E c d` commutes with `D` and has adjoint `E d c`.
-  have h_move (c d : n) (hcd : ε c = ε d) (z : H) : ⟪u, D (ρ.E c d z)⟫_ℂ = ⟪ρ.E d c u, D z⟫_ℂ := by
+  have h_move (c d : n) (hcd : ε c = ε d) (z : H) :
+      ⟪u, D (ρ.E c d z)⟫_ℂ = ⟪ρ.E d c u, D z⟫_ℂ := by
     simp [← mul_apply_eq_comp D, ← (hD_comm c d hcd).eq, hρ.inner_E_left, hcd]
   suffices h_sum : ∑ c : n, ∑ d : n with ε c = ε d, ⟪u, D (ρ.E c d (ρ.E d c v))⟫_ℂ =
       ∑ c : n, ∑ d : n with ε c = ε d, ⟪ρ.E d c u, D (ρ.E d c v)⟫_ℂ by
@@ -710,7 +711,8 @@ theorem New.sum_norm_sq_le_sum_re_inner_lie {n : Type} [Fintype n] [DecidableEq 
   let N : ℝ := ∑ p : n, ∑ q : n, ‖P (ρ.E q p y)‖ ^ 2
   let C : ℝ := ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
     re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ
-  let R : ℝ := ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2
+  let R : ℝ := ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
+    ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2
   suffices h_NC : N ≤ C by
     simpa only [N, C, h_component, ← mul_sum, lie_def, ← map_bracket, Nat.ofNat_pos,
       mul_le_mul_iff_right₀] using h_NC
@@ -763,7 +765,8 @@ structure New.IsDetectingFamily {n : Type} [Fintype n] [DecidableEq n] {H : Type
   from below, even after the squares of the commutator terms are subtracted. -/
   casimirK_bound : ∀ a : H, (∀ m < k, a ∈ (ρ.filtration ε x m)ᗮ) →
     (l.casimirKValue l.lowestKType + 2 * k) * ∑ i : I, ‖J i a‖ ^ 2 ≤
-      ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d, (‖J i (ρ.E d c a)‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ a‖ ^ 2)
+      ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d,
+        (‖J i (ρ.E d c a)‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ a‖ ^ 2)
 
 /-- Write `c_K(Λ)` for `l.casimirKValue l.lowestKType` and `Ω_K` for `ρ.casimirK ε`. Let the
 family `J i` detect step `k` of the filtration `ρ.filtration ε x` (`hJ`), let `a` be orthogonal to

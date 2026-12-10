@@ -328,7 +328,8 @@ lemma submoduleIndex_colLattice_dvd_preimageLattice {μ : Type}
     {α β : Type} [Fintype α] [Fintype β]
     {M : Matrix μ α (𝔸f E)} {P : Matrix μ β (𝔸f E)}
     (h_span : ∀ x : β, P.col x ∈ colSpan M) :
-    submoduleIndex (colLattice (Ô E) M) (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
+    submoduleIndex (colLattice (Ô E) M)
+        (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
       submoduleIndex (intVectors (Ô E) α) (preimageLattice (Ô E) M) := by
   -- Factor `P = M * G` so that `colSpan P ≤ colSpan M`.
   obtain ⟨G, rfl⟩ := exists_mul_eq_of_range_le h_span
@@ -400,7 +401,8 @@ lemma torsionIndex_dvd_submoduleIndex
     exact sub_mem ⟨y, hy, rfl⟩ (h_correction (hk.mulVec hy))
   · rintro _ ⟨hx, y, rfl⟩
     rw [mulVecLin_apply, h_class y]
-    refine add_mem (mem_sup_right (h_correction hx)) (mem_sup_left ⟨P *ᵥ y, ⟨?_, y, rfl⟩, rfl⟩)
+    refine add_mem (mem_sup_right (h_correction hx))
+      (mem_sup_left ⟨P *ᵥ y, ⟨?_, y, rfl⟩, rfl⟩)
     rw [← mulVec_mulVec]
     exact hq.isIntMatrix_coord.mulVec hx
 
@@ -449,7 +451,8 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
   let L₂ : Submodule (Ô E) (μ → 𝔸f E) :=
     colLattice (Ô E) (P.submatrix id (.map id (Subtype.val : IndexBelow j → Fin 𝔰.ϱ)))
   let L₃ : Submodule (Ô E) (μ → 𝔸f E) := colLattice (Ô E) P
-  let L₄ : Submodule (Ô E) (μ → 𝔸f E) := intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)
+  let L₄ : Submodule (Ô E) (μ → 𝔸f E) :=
+    intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)
   have h_herm : Jᴴ = J := (S.isUnimodular_latticeMiddle.splitGram (R := Ô E)).1
   have h_pair : ιᴴ * J * isotropicFramePair k = 0 :=
     congrArg (fun M ↦ M.submatrix id (Sum.map castSucc castSucc)) h_orth

@@ -123,7 +123,8 @@ lemma exists_prod_sub_det_one_sub_eq_zero {ℓ : ℕ} [ThePrime ℓ] {Y G n : Ty
   -- One factor for each such `x`.
   let Reg : Type := {x : Y // ∃ g : G, ¬(u x g).charpoly.IsRoot 1}
   obtain ⟨elt, value, h_value, h_ne⟩ : ∃ (elt : Reg → G) (value : Reg → EllAdicIntegers),
-      (∀ x : Reg, algebraMap EllAdicIntegers (PadicAlgCl ℓ) (value x) = (1 - u x.val (elt x)).det) ∧
+      (∀ x : Reg,
+        algebraMap EllAdicIntegers (PadicAlgCl ℓ) (value x) = (1 - u x.val (elt x)).det) ∧
       ∀ x : Reg, value x ≠ 0 :=
     exists_det_one_sub_ne_zero (fun (x : Reg) (g : G) ↦ u x.val g) (fun x ↦ h_int x.val)
       fun x ↦ x.prop
@@ -192,7 +193,8 @@ lemma exists_isCommonRibetElement_ellVal_le {r n : Type} [Fintype r] [DecidableE
       IsCommonRibetElement 𝒥
         (fun (g : AbsGal D) (x : Y) ↦ (1 - (normalizedRep O (sys x).galRep g).val).det) x₀ d ∧
       ellVal (ℓ := ℓ) (D.chosenGroupOrder ^ 2 * d) ≤ liftValuationBound ℓ O ram sel := by
-  choose jumps R hR h_trace γ h_lattice h_selmer using fun x : sys ⁻¹' 𝓧 ↦ h_lift (sys x) x.prop
+  choose jumps R hR h_trace γ h_lattice h_selmer using
+    fun x : sys ⁻¹' 𝓧 ↦ h_lift (sys x) x.prop
   obtain ⟨d, hd, hd_le⟩ :=
     ribet_columns hc hϑ h_le h_tri h_isRepOfType h_quad hR h_trace h_lattice h𝒥 he
     x₀ (h_selmer x₀ rfl) h_sel_ne_top
@@ -337,7 +339,8 @@ lemma exists_heckePolyOnForms_eq_zero {r n : Type} [Fintype r] [DecidableEq r] [
       (frequently_isSplit_notMem_places O)).exists
   refine ⟨w, hw, hS, fun x v hv hv₀ h_weak ↦ ?_⟩
   have h_hecke : HasHeckePolyAt (toSmoothForm v :
-    Gf D.E n → WeylIndex n (O.columnCount, O.detExp).1 → ℂ) w hw (x.heckePolyAt w) :=
+    Gf D.E n → WeylIndex n (O.columnCount, O.detExp).1 → ℂ) w hw
+      (x.heckePolyAt w) :=
     hasHeckePolyAt_of_mem_eigenformsAt (h_eigen x ⟨v.toSmoothForm, hv, hv₀⟩ hv) hw
   -- The numbers `O.charW.frobValue r w * q ^ i`, `i < O.rankDiff`, are roots of the Hecke
   -- polynomial of `v` at `w`. The last of them is `(O.liftHeckeRoot w)⁻¹`, so the reversed
@@ -592,7 +595,8 @@ lemma typeProjection_sub_starProjection_mem_of_isOrthogonalToFalseLifts (ϑ : D.
   -- One Hecke polynomial kills the forms of base level whose systems are weak lifts.
   obtain ⟨h_aux, -⟩ := hϑ
   obtain ⟨B, h_base⟩ : ∃ B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp)
-    D.chosenGroupOrder, ∀ v ∈ (typeProjection O c).range, v.toSmoothForm ∈ B.formsOfLevel ![] := by
+    D.chosenGroupOrder,
+      ∀ v ∈ (typeProjection O c).range, v.toSmoothForm ∈ B.formsOfLevel ![] := by
     obtain ⟨_, B, h_base, -⟩ := exists_baseLevel hc h_aux
     exact ⟨B, h_base⟩
   obtain ⟨w, hw, hS, h_kill⟩ := exists_heckePolyOnForms_eq_zero B
@@ -736,7 +740,8 @@ lemma exists_linearMap_eq_smul_mem_integralForms {P : Parameters} {D : Data P} {
   let G (s' : B.Eigensystem L → PadicAlgCl ℓ) :
       O.FormV →ₗ[ℂ] (stdSpace D.E n).forms (O.columnCount, O.detExp) :=
     B.diagOp s' ∘ₗ toSmoothForm ∘ₗ typeProjection O c
-  obtain ⟨hT, hZc⟩ := span_isLiftGenerator_mem_invtSubmodule (ϑ := ϑ) (E := E) (Z := Z) (sel := ⊤) c
+  obtain ⟨hT, hZc⟩ :=
+    span_isLiftGenerator_mem_invtSubmodule (ϑ := ϑ) (E := E) (Z := Z) (sel := ⊤) c
   rw [← hA, hZ] at hT hZc
   refine ⟨(D.chosenGroupOrder : ℂ) ^ 2 • G s, fun v hv ↦ ?_, fun μ hμ ↦ ?_,
     fun y hy_int hy w hw_eq ↦ ?_⟩

@@ -182,7 +182,8 @@ come first in `V″`. The divided directions are given by an arbitrary embedding
 in `FirstFactorIndex j`. The splitting and both embeddings in `FirstFactorIndex j` do not depend on
 the twist. -/
 def splittingV : DividedSplitting (FirstFactorIndex j) D.SecondFactorIndex D.CarrierIndex
-  (D.descentPair ϑ j) Function.Embedding.inl where
+  (D.descentPair ϑ j)
+    Function.Embedding.inl where
   -- keep the indices of `W_j`, which come first in `V″`, and number the remaining ones
   ε := (Equiv.sumAssoc ..).trans <| (Equiv.sumAssoc ..).trans <|
     Equiv.sumCongr 1 (Fintype.equivFinOfCardEq
@@ -627,7 +628,8 @@ lemma card_columnFilling_colsMinus_le :
   have h_size : (L : ℝ) * (D.t + 1 : ℕ) ≤ D.x ^ 999 := by simpa [hL] using D.le_of_hasLogBound
   grw [h_card]
   refine le_exp_of_log_le ?_
-  grw [← h_size, Nat.cast_pow, log_pow, log_le_self (Nat.cast_nonneg _)]
+  grw [← h_size, Nat.cast_pow, log_pow,
+    log_le_self (Nat.cast_nonneg _)]
 
 variable {j} in
 /-- If the index type `n` has at most `2 * D.n D.m` elements, a level `K` that contains `J (ϖ²)`
@@ -806,7 +808,8 @@ lemma normSqAt_glue_le (ζ : FormTuples j) (σ : ℂ ≃+* ℂ) :
         grw [classSum_le_card_mul_sq h_value, h_classes]
     _ = c * (exp D.b * (N * (exp D.b * D.chosenGroupOrder)) ^ 2) * S := by
         simp (disch := positivity) [mul_pow, sq_sqrt, mul_assoc]
-    _ ≤ exp (D.f * D.m * D.b * D.logB ^ 2) * S := by grw [M_pow_denominatorExponent_sq_mul_le_exp j]
+    _ ≤ exp (D.f * D.m * D.b * D.logB ^ 2) * S := by
+        grw [M_pow_denominatorExponent_sq_mul_le_exp j]
 
 /-! ### Periods of false lifts -/
 

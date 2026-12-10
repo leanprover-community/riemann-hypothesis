@@ -215,7 +215,8 @@ lemma thetaSmall_mul_of_mem_stdLevel (v' : PairFock E s t')
     𝔠.readsAt.star.pairWeil_localDatum_of_mem_stdLevel hΨ.transpose_mem_schwartzBruhat hk_int
       (one_mem _)]
   simp [-coe_comp, rankTwist, character_detFin_eq_of_mem_stdLevel,
-    atPlaces_eq_one_of_mem_trivialOn, atPlaces_star, hk_int, hk_triv]
+    atPlaces_eq_one_of_mem_trivialOn,
+    atPlaces_star, hk_int, hk_triv]
 
 /-- For `v'` with all moments finite, `thetaSmall` is linear on Schwartz–Bruhat functions. -/
 lemma exists_linear_thetaSmall {v' : PairFock E s t'} (hv' : IsSchwartzVector v') :

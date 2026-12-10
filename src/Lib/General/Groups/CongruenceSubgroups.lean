@@ -146,13 +146,15 @@ def signMatrix (s : n → ℤˣ) : Matrix n n ℂ := Matrix.diagonal fun i : n �
 lemma signMatrix_one : signMatrix (n := n) 1 = 1 := by simp [signMatrix]
 
 /-- The diagonal matrix of a vector of signs ε is Hermitian. -/
-lemma conjTranspose_signMatrix {ε : n → ℤˣ} : (signMatrix ε)ᴴ = signMatrix ε := by simp [signMatrix]
+lemma conjTranspose_signMatrix {ε : n → ℤˣ} : (signMatrix ε)ᴴ = signMatrix ε := by
+  simp [signMatrix]
 
 /-- Pairing two one-column matrices under a form gives a one-by-one matrix whose entry
 is the pairing of the corresponding vectors. -/
 lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
     (J : Matrix ι ι A) (x y : ι → A) :
-    (replicateCol Unit x)ᴴ * J * replicateCol Unit y = Matrix.scalar Unit (star x ⬝ᵥ J *ᵥ y) := by
+    (replicateCol Unit x)ᴴ * J * replicateCol Unit y =
+      Matrix.scalar Unit (star x ⬝ᵥ J *ᵥ y) := by
   ext ⟨⟩ ⟨⟩
   exact (dotProduct_mulVec (star x) J y).symm
 
@@ -224,7 +226,8 @@ def intGL (n : Type*) [Fintype n] [DecidableEq n] (O : Subring R) : Subgroup (GL
   (GeneralLinearGroup.map (n := n) O.subtype).range
 
 /-- A matrix lies in GL_n(O) if and only if its entries and those of its inverse lie in O. -/
-lemma mem_intGL {g : GL n R} : g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
+lemma mem_intGL {g : GL n R} :
+    g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
   refine ⟨fun ⟨k, hk⟩ ↦ by simp [← hk, ← map_inv], fun ⟨h_val, h_inv⟩ ↦ ?_⟩
   exact exists_units_map_eq (u := g) O.subtype.mapMatrix.toMonoidHom
     (Matrix.map_injective O.subtype_injective)

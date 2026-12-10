@@ -140,7 +140,8 @@ structure IsHodgeFrame {Γ : Type*} [Group Γ] [OverGp Γ p] (F : Filter Γ) (N 
   /-- The product `U Y` is `W · diag (t ^ k i)`. -/
   mul_map_eq : U * (Y : Matrix ι ι (PadicAlgCl p)).map (↑) = hodgeMatrix W k
   /-- The matrix `W · diag (t ^ k i)` is fixed by `M ↦ N g * g • M`, eventually along `F`. -/
-  eventually_mul_smul_eq : ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k
+  eventually_mul_smul_eq :
+    ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k
   /-- The entries of `Y` are integral. -/
   norm_le_one : ∀ i l : ι, ‖Y i l‖ ≤ 1
 
@@ -283,7 +284,8 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
   have h_ne : S.Nonempty := by
     obtain ⟨W₀, k₀, hU_eq⟩ := exists_eq_hodgeMatrix U
     exact ⟨W₀, 1, k₀, by simp, by simp, by simp [hU_eq]⟩
-  obtain ⟨W, ⟨Y, k, Y_int, Y_fix, hUY⟩, h_min⟩ : ∃ W ∈ S, ∀ W' ∈ S, ¬DvdNotUnit W'.det W.det :=
+  obtain ⟨W, ⟨Y, k, Y_int, Y_fix, hUY⟩, h_min⟩ :
+      ∃ W ∈ S, ∀ W' ∈ S, ¬DvdNotUnit W'.det W.det :=
     (InvImage.wf det wellFounded_dvdNotUnit).has_min S h_ne
   have h_inv : ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k := by
     rw [← hUY]
@@ -727,12 +729,7 @@ lemma top_le_span_pullback {m : ι → Type _}
     span ℂ_[p] (Set.range fun y : Sigma m ↦ b y.fst y.snd ∘ₛₗ f y.fst)
   -- Every form on `S i` is a combination of the `b i y`, so its pull-back lies in `W`.
   have h_pull (i : ι) (F : S i →ₛₗ[toRingHom (δ i)] ℂ_[p]) : F ∘ₛₗ f i ∈ W :=
-    mapsTo_span (f := id.compl₂ (f i)) (by
-      simp_all only [Basis.coord_apply, Set.mapsTo_range_iff, Set.mem_range, Sigma.exists]
-      intro i_1
-      apply Exists.intro
-      · apply Exists.intro
-        · rfl) ((b i).mem_span F)
+    mapsTo_span (f := id.compl₂ (f i)) (by aesop) ((b i).mem_span F)
   -- Read forms on `T'` as vectors of values on `e`. By `h_indep` the pull-backs of the coordinate
   -- forms give vectors that span `κ → ℂ_[p]`.
   have h_top : ⊤ ≤ W.map (evalOnBasis e).toLinearMap := by

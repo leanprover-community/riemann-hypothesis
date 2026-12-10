@@ -172,7 +172,8 @@ lemma pow_chain (S : Filling E 𝔰) :
     10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 ∧ 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 7 ∧ 𝔰.n ^ 7 ≤ 𝔰.k := by
   have hn : 10 ^ 5 ≤ 𝔰.n := Nat.le_trans S.ten_pow_five_le_varrho (Nat.le_succ _)
   refine ⟨?_, ?_, ?_⟩
-  · calc 10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 2 * 𝔰.n ^ 4 := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hn 2)
+  · calc 10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 2 * 𝔰.n ^ 4 :=
+          Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hn 2)
         _ = 𝔰.n ^ 6 := (Nat.pow_add 𝔰.n 2 4).symm
   · have hpos : 1 ≤ 𝔰.n ^ 6 := Nat.one_le_pow _ _ 𝔰.ϱ.succ_pos
     calc 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 6 * 15 := by lia
@@ -213,7 +214,8 @@ abbrev BesselCoord : Type := ∀ v : InfinitePlace E, (S.besselSystem v).Index
 
 /-- The set of double cosets U(X₀)(E⁺) \ U(X₀)(𝔸_f) / `sourceLevel`, for the unitary group of the
 standard form on κ. -/
-def Classes : Type := DoubleCosets (stdSpace E 𝔰.κ).Γf S.sourceLevel deriving Nonempty
+def Classes : Type := DoubleCosets (stdSpace E 𝔰.κ).Γf S.sourceLevel
+  deriving Nonempty
 
 variable (side : FullOrCut)
 
@@ -273,7 +275,8 @@ def selfDualChar : AddChar (𝔸f E) ℂ := (Circle.coeHom.compAddChar (ψf E)).
 lemma deltaE_ne_zero : S.deltaE.val ≠ 0 := mod_cast ne_zero_of_differentIdeal_eq_span S.span_deltaE
 
 /-- The counts of the free entries of the unipotent rows, in reverse order, sum to `r (r + k)`. -/
-lemma sum_unipotent_row_exponents (r k : ℕ) : ∑ a ∈ range r, (a + (k + 1) + a) = r * (r + k) := by
+lemma sum_unipotent_row_exponents (r k : ℕ) :
+    ∑ a ∈ range r, (a + (k + 1) + a) = r * (r + k) := by
   induction r with
   | zero => simp
   | succ r ih => grind [sum_range_succ]

@@ -105,7 +105,8 @@ private lemma natCard_blockTriangularGroup_toDual [Finite K] :
       ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
   let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
   -- The diagonal blocks are singletons. Below the diagonal, row `i` has `i` free entries.
-  have h_diag (i : (Fin k)ᵒᵈ) : (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
+  have h_diag (i : (Fin k)ᵒᵈ) :
+      (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
     have h_size : Fintype.card {j : Fin k // b j = i} = 1 := by
       rw [← Nat.card_eq_fintype_card]
       change Nat.card {j : Fin k // j = OrderDual.ofDual i} = 1
@@ -863,7 +864,8 @@ lemma volume_degreeSlab_le {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀ s : ZMod 
       exact (measure_mono h_subset).trans
         ((measurePreserving_flip.comp h_curry).measure_preimage_le _)
     _ = ∏ s : ZMod N, volume (block s) := volume_pi_pi block
-    _ ≤ ∏ _s : ZMod N, ‖B ^ k / k !‖ₑ := prod_le_prod fun s _ ↦ volume_sum_mem_Icc_le (h_deg s)
+    _ ≤ ∏ _s : ZMod N, ‖B ^ k / k !‖ₑ :=
+        prod_le_prod fun s _ ↦ volume_sum_mem_Icc_le (h_deg s)
     _ = ‖B ^ k / k !‖ₑ ^ N := by simp
 
 /-- There are at least `n ^ k / k !` monomials of degree `n` in `k + 1` variables. -/

@@ -258,7 +258,8 @@ lemma zeroTerm_comp [WeilData E]
     (f : 𝒮 V) : (D.comp D').zeroTerm f = D'.zeroTerm (D.zeroTerm f) := by
   -- The mean over `𝔸^(p ⊕ q)` is the mean over the `q` block of the mean over the `p` block.
   ext y
-  let φ : (q → 𝔸 E) × (p → 𝔸 E) →+ (p ⊕ q → 𝔸 E) := .mk' (fun a ↦ a.2 ⊕ᵥ a.1) (by simp [funext_iff])
+  let φ : (q → 𝔸 E) × (p → 𝔸 E) →+ (p ⊕ q → 𝔸 E) :=
+    .mk' (fun a ↦ a.2 ⊕ᵥ a.1) (by simp [funext_iff])
   rw [zeroTerm_apply, ← quotMean_quotMean (New.ratVectors E q) (isContPeriodic_along_k f _)
     (New.ratVectors E p) φ (Homeomorph.sumArrowHomeomorphProdArrow.continuous_invFun.comp
       continuous_swap) (by simp_all [φ, mem_ratVectors])
@@ -296,7 +297,8 @@ lemma zeroTerm_congr [WeilData E] (D : V.Splitting V₀ p) (D' : V.Splitting V�
     D'.kAdelic_mul_kCoord_mul_kAdelic D
       ((V.gram_at_point_eq_map D'.k D.k).trans (by simp [hk_symm])) hiT.symm
   let φ : (p → 𝔸 E) →+ (q → 𝔸 E) := (D'.kCoord * D.kAdelic).toLin'
-  have h_surj : Function.Surjective φ := fun x ↦ ⟨D.kCoord *ᵥ D'.kAdelic *ᵥ x, by simp [φ, h_span]⟩
+  have h_surj : Function.Surjective φ :=
+    fun x ↦ ⟨D.kCoord *ᵥ D'.kAdelic *ᵥ x, by simp [φ, h_span]⟩
   -- The change of frame is the rational Gram matrix `D'.lᴴ * V.J * D.k`.
   have h_change : D'.kCoord * D.kAdelic = (D'.lᴴ * V.J * D.k).map toAdele :=
     V.gram_at_point_eq_map D'.l D.k
@@ -417,7 +419,8 @@ lemma IsAdapted.finFrameVector_mem_integralBox {D : V.Splitting V₀ p} {g : G E
     simpa [mem_stdLattice, integralBox, and_comm, and_left_comm] using this
   refine ⟨fun h_int ↦ ?_, fun h_int ↦ frame_int.mulVec (by simp_all [intVectors])⟩
   -- The adjoint recovers the three parts, so they are integral.
-  simpa [↓adjoint_mulVec_finFrameVector, intVectors] using frame_int.conjTranspose.mulVec h_int
+  simpa [↓adjoint_mulVec_finFrameVector, intVectors] using
+    frame_int.conjTranspose.mulVec h_int
 
 /-! ### The law at the finite places -/
 
@@ -553,7 +556,8 @@ lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw {E : Type u_1} {n : Type u_3}
   rw [h_real, h_fin, ← haz, (adelicSum E 1).vac_equiv]
   by_cases hz : z ∈ stdLattice E p
   · simp [hz, stdLattice.finVac, sq, star_dotProduct_self_eq_sum, realVac, mul_comm (exp _),
-    mul_assoc, integralBox, h_line, smul_smul, norm_exp, ← exp_add, Set.conjClosure]
+    mul_assoc,
+      integralBox, h_line, smul_smul, norm_exp, ← exp_add, Set.conjClosure]
   · simp [hz, stdLattice.finVac, integralBox, Set.conjClosure]
 
 /-- For an adapted point `g`, the partial Fourier transform `sliceDatum` of a single translate of
@@ -707,7 +711,8 @@ lemma summable_norm_slice : Summable fun ξ : p → E ↦ ‖D.slice (toAdele �
 /-- For a splitting `D` of `V` as `(l E^p ⊕ k E^p) ⊥ ι V₀` and f in 𝒮(V), the family θ_{V₀}(f[ξ]), ξ
 in E^p, is summable with sum θ_V(f). Here f[ξ] = `D.slice ξ f` in 𝒮(V₀) is the zero term along `k`
 of ϱ(lξ)f. -/
-lemma hasSum_theta_slice : HasSum (fun x : p → E ↦ V₀.θ (D.slice (toAdele ∘ x) f)) (V.θ f) := by
+lemma hasSum_theta_slice :
+    HasSum (fun x : p → E ↦ V₀.θ (D.slice (toAdele ∘ x) f)) (V.θ f) := by
   -- Fourier inversion at 0 for the periodic function b ↦ f(k b) on 𝔸^p: the numbers
   -- θ(`D.slice ξ f`) are its Fourier coefficients for the characters b ↦ β(b, ξ)².
   have h_dual : IsDualFamily (New.ratVectors E p) fun ξ b ↦

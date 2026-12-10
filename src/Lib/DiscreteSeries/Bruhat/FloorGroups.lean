@@ -620,7 +620,8 @@ the frame vector `f_b` vanishes in the rows of floor below `b` and is that of `�
 rows. -/
 lemma floorGroup_apply_besselFrame (hσ : σ ∈ floorGroup b)
     (hs : s ∈ partialUnitriangularGroup (b + 1)) (i : 𝔰.BesselIndex) :
-    σ.val i (𝔰.besselFrame b) = if floorOf i < b then 0 else (σ * s).val i (𝔰.besselFrame b) := by
+    σ.val i (𝔰.besselFrame b) =
+      if floorOf i < b then 0 else (σ * s).val i (𝔰.besselFrame b) := by
   split_ifs with hi
   · rw [apply_eq_one_apply_of_mem_floorGroup hσ i _ (.inl ⟨hi, hi.trans_le b.is_le⟩),
       one_apply_ne (by rintro rfl; rw [floorOf_besselFrame] at hi; exact hi.false)]
@@ -967,7 +968,8 @@ omit [StarRing R] in
 /-- A right factor that fixes the basis vectors outside `κ` does not change the image of the
 frame. -/
 lemma frameImage_mul_of_mem_agreeWithOneOn {g : GL 𝔰.BesselIndex R}
-    (hg : g ∈ agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ floorOf j < 𝔰.n) R fun _ _ _ hj ↦ Or.inr hj)
+    (hg : g ∈ agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ floorOf j < 𝔰.n) R
+      fun _ _ _ hj ↦ Or.inr hj)
     (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) :
     frameImage (x * g.val) = frameImage x := by
   ext i b
@@ -982,7 +984,8 @@ lemma frameMatrix_mul_besselH (s : T.G) (hh : h ∈ besselH) : frameMatrix (s * 
 
 /-- An element of `besselU0`, the elements of `besselU` that fix the frame, fixes the frame vectors
 and so lies in `besselFixer`. -/
-lemma mem_besselFixer_of_mem_besselU0 (hu : u ∈ besselU0) : u ∈ besselFixer := (mem_inf.1 hu).right
+lemma mem_besselFixer_of_mem_besselU0 (hu : u ∈ besselU0) : u ∈ besselFixer :=
+  (mem_inf.1 hu).right
 
 /-- An element of `H` fixes the frame vectors, whose floors are at most `ϱ`. -/
 lemma mem_besselFixer_of_mem_besselH (hh : h ∈ besselH) : h ∈ besselFixer := by
@@ -1085,7 +1088,8 @@ lemma inv_mul_simpleRootSum_mem (hu : u ∈ unitaryLevel Q g T.splitGram) :
     (g⁻¹ : Rˣ) * simpleRootSum u ∈ Q := by
   rw [simpleRootSum, mul_sum]
   refine sum_mem fun a _ ↦ ?_
-  have h_entry : (g⁻¹ • (u.val.val - 1)) (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) ∈ Q :=
+  have h_entry :
+      (g⁻¹ • (u.val.val - 1)) (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) ∈ Q :=
     (mem_unitaryLevel_def.1 hu).right _ _
   have h_ne : 𝔰.besselFrame a.castSucc ≠ 𝔰.besselFrame a.succ :=
     besselFrame_injective.ne castSucc_lt_succ.ne

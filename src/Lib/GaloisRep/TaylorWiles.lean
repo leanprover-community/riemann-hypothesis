@@ -143,11 +143,13 @@ abbrev repOff : Gf E n →* V.forms κ →ₗ[ℂ] V.forms κ :=
 
 /-- The forms in `D.forms` that are fixed by the components off `D.places` and its conjugates of the
 principal level subgroup of K₀ at the places L. -/
-abbrev formsOfLevel : Submodule ℂ ↥(V.forms κ) := D.forms ⊓ levelSpace D.repOff (levelOf L ⊥)
+abbrev formsOfLevel : Submodule ℂ ↥(V.forms κ) :=
+  D.forms ⊓ levelSpace D.repOff (levelOf L ⊥)
 
 /-- Systems of eigenvalues of level L: the isotypic spaces that contain a nonzero form of
 `New.Patching.BaseLevel.formsOfLevel`. -/
-def Eigensystem : Set (Isotypic V κ) := {x : Isotypic V κ | ∃ f ∈ x.val ⊓ D.formsOfLevel L, f ≠ 0}
+def Eigensystem : Set (Isotypic V κ) :=
+  {x : Isotypic V κ | ∃ f ∈ x.val ⊓ D.formsOfLevel L, f ≠ 0}
 
 /-- The places off the level `L`: (a) neither `w` nor its conjugate is in `D.places`, and `w` is not
 above `ℓ`; (b) for each system `x` of level `L`, the forms of `x` in `D.formsOfLevel L` lie in
@@ -172,15 +174,18 @@ lemma repOff_eq_of_mem_trivialOn (k : Gf E n) (hk : k ∈ trivialOn n D.places) 
 /-- The `New.Patching.EllAdicIntegers`-algebra of ℂ-linear endomorphisms of the space of forms
 `New.Patching.BaseLevel.formsOfLevel` attached to the base data D and the family of finite places
 L. -/
-def FormEnd : Type := End ℂ (D.formsOfLevel L) deriving Semiring, Ring
+def FormEnd : Type := End ℂ (D.formsOfLevel L)
+  deriving Semiring, Ring
 
 instance [ThePrime ℓ] [PadicIso ℓ] : Algebra EllAdicIntegers (D.FormEnd L) :=
   inferInstanceAs (Algebra EllAdicIntegers (End ℂ (D.formsOfLevel L)))
 
-instance : FunLike (D.FormEnd L) (D.formsOfLevel L) (D.formsOfLevel L) :=
+instance :
+    FunLike (D.FormEnd L) (D.formsOfLevel L) (D.formsOfLevel L) :=
   inferInstanceAs (FunLike (End ℂ (D.formsOfLevel L)) _ _)
 
-instance : LinearMapClass (D.FormEnd L) ℂ (D.formsOfLevel L) (D.formsOfLevel L) :=
+instance :
+    LinearMapClass (D.FormEnd L) ℂ (D.formsOfLevel L) (D.formsOfLevel L) :=
   inferInstanceAs (LinearMapClass (End ℂ (D.formsOfLevel L)) ℂ _ _)
 
 namespace FormEnd
@@ -192,7 +197,8 @@ def ofEnd (T : End ℂ (D.formsOfLevel L)) : D.FormEnd L := T
 
 /-- Two endomorphisms in `D.FormEnd L` are equal if they agree on every form. -/
 @[ext]
-lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b := DFunLike.ext a b h
+lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b :=
+  DFunLike.ext a b h
 
 /-- Evaluation of an endomorphism constructed via `ofEnd`. -/
 @[simp]
@@ -343,7 +349,8 @@ instance : Fintype (D.Eigensystem L) := by
   -- Choose a nonzero form of level `L` in each system. These forms are linearly independent in
   -- `D.formsOfLevel L`, which has finite dimension.
   refine Set.Finite.fintype ?_
-  have h_exists : ∀ x : D.Eigensystem L, ∃ f ∈ (x : Isotypic V κ).val ⊓ D.formsOfLevel L, f ≠ 0 :=
+  have h_exists : ∀ x : D.Eigensystem L,
+      ∃ f ∈ (x : Isotypic V κ).val ⊓ D.formsOfLevel L, f ≠ 0 :=
     fun x ↦ x.prop
   choose f hf hf_ne using h_exists
   have h_indep : LinearIndependent ℂ fun x : Eigensystem L ↦ (⟨f x, (hf x).2⟩ : D.formsOfLevel L) :=
@@ -666,7 +673,8 @@ lemma residueRep_mulSingle [DecidableEq J] (hQ : ∀ j : J, D.IsOffLevel (ℓ :=
   have x_off : (x : Gf E n) ∈ trivialOn n D.places :=
     supportedOn_compl.le (supportedOn_mono (by simp [h_w_notMem, h_star_w_notMem])
       (ofSplitPlace_mem_supportedOn _ _))
-  calc _ = D.repOff x y := apply_liftResidue_eq (χ := 1) ⟨_, (Submodule.mem_inf.1 y.prop).2⟩ x x_red
+  calc _ = D.repOff x y :=
+        apply_liftResidue_eq (χ := 1) ⟨_, (Submodule.mem_inf.1 y.prop).2⟩ x x_red
     _ = V.formTranslation κ x y := by rw [repOff_eq_of_mem_trivialOn _ x_off]
 
 /-- Let the places `w j` be off the base level. An element `g` of GL_N(k_{w j}), placed at the
@@ -813,7 +821,8 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
       simp only [← Subgroup.smul_def, hx]
       have hy_mem : y ∈ comap π ψ.range := ⟨d⁻¹, hy.symm⟩
       exact congrArg Quotient.out (Quotient.sound ⟨(⟨y, hy_mem⟩ : comap π ψ.range)⁻¹, rfl⟩)
-    have h_stab_mem : (↑(x (y⁻¹ • q)) * y⁻¹ / ↑(x q) : K) ∈ stabilizer K ((x q).val • q) := by
+    have h_stab_mem :
+        (↑(x (y⁻¹ • q)) * y⁻¹ / ↑(x q) : K) ∈ stabilizer K ((x q).val • q) := by
       simp [mul_smul, h_point, division_def]
     have h_mem : π (x (y⁻¹ • q) * y⁻¹ / x q) ∈ A q := mem_map_of_mem π h_stab_mem
     simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q) / ψ d) h_mem]

@@ -183,7 +183,8 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
   obtain ⟨L, hL_ne, hL_pow, hL_le⟩ := exists_root_prod_integralAlgebraicPart hq₁ hq₃
   let L_twist : ℂ := q₂.integralAlgebraicPart hq₂.2 .one
   refine ⟨t * L_twist * L, by simp [L_twist, ht_ne, hL_ne], fun σ ↦ ?_, ?_⟩
-  · calc ‖σ (t * L_twist * L)‖ = ‖σ t‖ * ‖σ L_twist‖ * ‖σ L‖ := by simp only [map_mul, norm_mul]
+  · calc ‖σ (t * L_twist * L)‖ = ‖σ t‖ * ‖σ L_twist‖ * ‖σ L‖ := by
+          simp only [map_mul, norm_mul]
       _ ≤ exp (D.f * D.m / D.k * D.b) * exp (D.x ^ 34) * exp (D.x ^ 34) ^ 2 := by
           gcongr
           exacts [ht σ, norm_map_integralAlgebraicPart_le hq₂ σ, hL_le σ]
@@ -268,7 +269,8 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
       simp only [h_term]
     -- The scalars of `c` and of `trivialLift` agree up to `T / t` and a power of `V`.
     have h_c : c = V ^ 12 / t * T * J := by
-      have h_degree : α.degree = p.rowLengthSum := by simp [α.degree_eq_sum, sum_prod_type, hα]
+      have h_degree : α.degree = p.rowLengthSum := by
+        simp [α.degree_eq_sum, sum_prod_type, hα]
       simp only [c, V, T, J, h_degree]
       ring
     have h_lift : inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) =
@@ -421,7 +423,8 @@ theorem heightLe_inv_ratio_mainPairHeightBound {θ : PrimePadicIso → D.MFoldTw
     have h_mul : ‖ι.iso (c₀ * ρ ι)‖ * ι.prime ^ (-D.localPrimeSumTotal ι.prime) *
         (‖ι.iso (star c₀ * ρ ι)‖ * ι.prime ^ (-D.localPrimeSumTotal ι.prime)) ≤
         ‖ι.iso (inner ℂ Ξ (φ ι))‖ * ‖ι.iso (inner ℂ (φ ι) Ξ')‖ := by
-      simpa [φ, ρ, star_ratio] using mul_le_mul h_le h_le' (by positivity) (norm_nonneg _)
+      simpa [φ, ρ, star_ratio] using
+        mul_le_mul h_le h_le' (by positivity) (norm_nonneg _)
     simp only [map_mul, map_pow, norm_mul, norm_pow] at h_mul ⊢
     exact le_trans (le_of_eq (by ring)) h_mul
   choose Ξ Ξ' hΞ hΞ' h_both using exists_tests

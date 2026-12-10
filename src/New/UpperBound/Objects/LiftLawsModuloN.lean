@@ -266,12 +266,14 @@ def charDatum (y : n → P → ZMod N) : Matrix (n' ⊕ Unit) n (LocProd P) → 
 
 /-- The direct datum: the indicator of the integral matrices whose last column is the last basis
 vector modulo `N`. For marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L', S ε = ε']`. -/
-abbrev directDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ := Λ.lastColDatum lastBasisVector
+abbrev directDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
+  Λ.lastColDatum lastBasisVector
 
 /-- The mirror datum: `ψ_N` of the corner entry modulo `N` on integral matrices, zero elsewhere. For
 marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L'⁺] ψ_N (u' (S ε))` in bases of `L` and
 `L'⁺ = L' + 𝒪 ε' / N`, where `u'` is the last coordinate on `L'⁺` modulo `N`. -/
-abbrev mirrorDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ := Λ.charDatum lastBasisVector
+abbrev mirrorDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
+  Λ.charDatum lastBasisVector
 
 /-- The glued datum of a double lift: on pairs of integral matrices, `ψ_N` of the corner entry of
 the product `R T`. -/
@@ -870,7 +872,8 @@ variable {E : Type} [Field E] [CMType E] {P : Finset (FinPlace E)} {N : ℕ} [Fa
 -- A chain: `L j` is a lift from `π j` to `π (j + 1)`, with factor `γ j` in its lift law.
 variable {X : ℕ → Type} [∀ j : ℕ, Fintype (X j)] [∀ j : ℕ, DecidableEq (X j)]
   (π : ∀ j : ℕ, Rep ℂ (GL (X j ⊕ Unit) (LocProd P)))
-  {L : ∀ j : ℕ, (Matrix (X (j + 1) ⊕ Unit) (X j ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π j →ₗ[ℂ] π (j + 1)}
+  {L : ∀ j : ℕ,
+    (Matrix (X (j + 1) ⊕ Unit) (X j ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π j →ₗ[ℂ] π (j + 1)}
   {γ : ℕ → ℂ}
 
 /-- If each `L j`, a lift from `π j` to `π (j + 1)` for places `P` above the split prime `N`, obeys
@@ -890,7 +893,8 @@ variable [WeilData E]
 lemma upOperator_compUpTo_direct (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1)) (L j) (γ j))
     {φ : π 0} (hφ : φ ∈ ramified (π 0)) (j : ℕ) :
     upOperator (π j) (compUpTo (fun l : ℕ ↦ L l directDatum) j φ) =
-      (∏ l ∈ range j, γ l) • compUpTo (fun l : ℕ ↦ L l directDatum) j (upOperator (π 0) φ) := by
+      (∏ l ∈ range j, γ l) •
+        compUpTo (fun l : ℕ ↦ L l directDatum) j (upOperator (π 0) φ) := by
   induction j with
   | zero => simp [compUpTo]
   | succ j ih =>
@@ -930,7 +934,8 @@ lemma compUpTo_gluedLift_eq_smul (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1))
   induction p with
   | zero => simp [compUpTo]
   | succ q ih =>
-    let directLifts (j : ℕ) : π j := compUpTo (fun l ↦ L l directDatum) j ((upOperator (π 0) ^ q) φ)
+    let directLifts (j : ℕ) : π j :=
+      compUpTo (fun l ↦ L l directDatum) j ((upOperator (π 0) ^ q) φ)
     have h_ramified (j : ℕ) : directLifts j ∈ ramified (π j) :=
       compUpTo_direct_mem_ramified π law (upOperator_pow_mem_ramified hφ q) j
     -- Move the `Up` of the last double lift through the earlier lifts to the source.

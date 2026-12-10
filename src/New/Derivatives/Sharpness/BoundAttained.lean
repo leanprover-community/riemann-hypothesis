@@ -218,7 +218,8 @@ private lemma map_prod_subst_monomialSection_eq {P : Parameters} {p : ℕ} [Fact
   have h_copy (f : ℂ → ℂ) (i : J) (b : Fin 12) :
       ((taylorAtZero f).subst (linearSeries (copyForm (i, b, ())))).map ιₚ =
         rename (copyEmbedding b)
-          ((taylorVia ιₚ f).subst (linearSeries (P.resolutionForms (p := p) D.towerExp w i))) :=
+          ((taylorVia ιₚ f).subst
+            (linearSeries (P.resolutionForms (p := p) D.towerExp w i))) :=
     map_subst_linearSeries_copy f (fun τ ↦ P.periodFactor D.towerExp * conj (New.Φ τ (w i))) b
   have h_subst (x : J × Fin 12 × Unit) : PowerSeries.HasSubst (linearSeries (copyForm x)) :=
     .of_constantCoeff_zero (constantCoeff_linearSeries _)

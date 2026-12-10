@@ -690,7 +690,8 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
   refine (h_eqv d).injective ?_
   let P : HodgeTest E := ⟨a.coordRing, Fin d⟩
   let e : relFreeAb (someUnitLocus (c := P) f) ⟶ sqZeroExt ⋙ relFreeAb V :=
-    (relFreeAb.map (𝟙 _) h_unit ≫ relFreeAb.map (U := V.whisker sqZeroExt) (pointMap ⟨ν⟩) le_rfl :)
+    (relFreeAb.map (𝟙 _) h_unit ≫
+      relFreeAb.map (U := V.whisker sqZeroExt) (pointMap ⟨ν⟩) le_rfl :)
   let ρ := relFreeAb.map (U := offPoints s) (pointMap a.point) V_le
   let τ := relFreeAb.map (U := unimodular) (pointMap (A := a.coordRing) ⟨f⟩)
     f_cut.preimage_fieldLocus_not.le
@@ -720,7 +721,8 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
   let β : relFreeAb (someUnitLocus (c := P) f) ⟶ sqZeroExt ⋙ r ⋙ relFreeAb V' :=
     (relFreeAb.map _ unit_le :)
   let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_refl
-  let γ' := relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩) F_cut.preimage_fieldLocus_not.le
+  let γ' := relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩)
+    F_cut.preimage_fieldLocus_not.le
   have h_square : (e ≫ sqZeroExt.whiskerLeft ρ) ≫ q =
       β ≫ sqZeroExt.whiskerLeft (r.whiskerLeft γ) := by
     refine relFreeAb.hom_ext fun C σ ↦ congrArg (relFreeAb.mk _) ?_
@@ -1079,6 +1081,7 @@ section PointClassProduct
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory Functor New.Variety.relFreeAb
 
+
 /-- Let `x` be a class of degree `d` on `X` relative to `U`, `y` a class of degree `1` on `Y`
 relative to `W`, and `s`, `t` points of `X` and `Y` with values in `R` that map `T` into `U` and
 `S` into `W`. The pull-back of the external product of `x` and `y` along the point `(s, t)` of
@@ -1167,7 +1170,8 @@ private lemma New.Variety.cup_rel_eq_map_of_isLocalSymbol {k : Type} [Field k] [
       ((congrArg _ (congrArg₂ (fun u v ↦ cup _ u v _)
         ((hx.map _).2.2.trans (one_smul _ _))
         ((hy.map _).2.2.trans (one_smul _ _)))).trans ?_))
-  change _ = (ξ.map (relFreeAb.map (𝟙 _) hU)).map (relFreeAb.map (pointMap (a.prod b).point) le_rfl)
+  change _ =
+    (ξ.map (relFreeAb.map (𝟙 _) hU)).map (relFreeAb.map (pointMap (a.prod b).point) le_rfl)
   -- Read `pull_cup_along_pair` backwards: this is the pull-back, along `(g ⊗ 1, 1 ⊗ g')`, of the
   -- product of the universal symbols on `𝔸^d × 𝔸^1`.
   refine (pull_cup_along_pair (U := unimodular) (W := unimodular) _ _ _ _
@@ -1177,11 +1181,13 @@ private lemma New.Variety.cup_rel_eq_map_of_isLocalSymbol {k : Type} [Field k] [
   let p := pointMap (a.prod b).point
   let Q := U.preimage p
   let Z := (offPoints {z}).preimage p
-  let restrict : relFreeAb Q ⟶ relFreeAb Z := relFreeAb.map (𝟙 (reprBy _)) fun K _ h ↦ hU K h
+  let restrict : relFreeAb Q ⟶ relFreeAb Z :=
+    relFreeAb.map (𝟙 (reprBy _)) fun K _ h ↦ hU K h
   let toPoint : relFreeAb Z ⟶ relFreeAb (offPoints {z}) := relFreeAb.map p ξ_local.2.1
   let toSymbol : relFreeAb Z ⟶ relFreeAb (unimodular (k := k) (d := d + 1)) :=
     relFreeAb.map (pointMap ⟨G⟩) ξ_local.1.preimage_fieldLocus_not.le
-  have h_local : ξ.map toPoint = symbolClass.map toSymbol := ξ_local.2.2.trans (one_smul _ _)
+  have h_local : ξ.map toPoint = symbolClass.map toSymbol :=
+    ξ_local.2.2.trans (one_smul _ _)
   have h_comp : ξ.map (restrict ≫ toPoint) = symbolClass.map (restrict ≫ toSymbol) :=
     (HodgeH.map_comp restrict toPoint ξ).trans
       ((congrArg (fun w : HodgeH (relFreeAb Z) (d + 1) ↦ w.map restrict) h_local).trans

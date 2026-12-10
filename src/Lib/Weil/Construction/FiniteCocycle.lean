@@ -60,7 +60,8 @@ open MeasureTheory Matrix NumberField Submodule Set Function
 
 universe u_1 u_2
 
-variable {E : Type u_1} {ι : Type u_2} [Field E] [CMType E] [WeilData E] [Fintype ι] [DecidableEq ι]
+variable {E : Type u_1} {ι : Type u_2} [Field E] [CMType E]
+  [WeilData E] [Fintype ι] [DecidableEq ι]
 
 /-- The matrix action of the finite unitary group on the finite Heisenberg datum (β x y = ψ₀(y*
 x / 2); vacuum `finVac` = ψ₀(c₀ x* x / 2) on Ô^ι and `0` off it; `latticeMeasure` the Haar measure
@@ -337,7 +338,8 @@ lemma finProjAction_cocycle_eq_one_of_mem ⦃s : Gf E ι⦄ (hs : s ∈ stdLevel
     finProjAction.1 g s = 1 := by
   -- As `s⁻¹` is integral, `1` kills the module `Q` of the Gauss sum: the sum is its one term `1`.
   obtain ⟨Q, _, γ, h_sum, h_smul⟩ := exists_gauss_sum_finProjAction g s
-  have h_zero (q : Q) : q = 0 := by simpa using (h_smul 1 q).2 (by simpa using! hs.isIntMatrix_inv)
+  have h_zero (q : Q) : q = 0 := by
+    simpa using (h_smul 1 q).2 (by simpa using! hs.isIntMatrix_inv)
   have h_gauss : ∑ q : Q, selfDualAddChar E (γ q) = 1 := by
     rw [Fintype.sum_eq_single 0 fun q hq ↦ absurd (h_zero q) hq]
     simpa using (h_smul 0 0).1
@@ -356,7 +358,8 @@ lemma norm_cocycle_eq_one (g s : Gf E ι) : ‖finProjAction.1 g s‖ = 1 := by
   have h_isometry (x : Gf E ι) (f : Model (finHeisenberg E ι)) :
       modelInner (weilOp A x f) (weilOp A x f) = modelInner f f :=
     modelInner_weilOp A x f f (finProjAction_cocycle_eq_one_of_mem (one_mem _) x)
-  have h_triple : weilOp A (g * s)⁻¹ (weilOp A g (weilOp A s v)) = finProjAction.1 g s • v :=
+  have h_triple :
+      weilOp A (g * s)⁻¹ (weilOp A g (weilOp A s v)) = finProjAction.1 g s • v :=
     DFunLike.congr_fun (weilOp_inv_mul_weilOp_mul_weilOp A g s) v
   have h_unit : modelInner v v = 1 := (modelInner_vacElem ..).trans isVacuum_finVac.apply_zero
   have h_inner : modelInner (finProjAction.1 g s • v) (finProjAction.1 g s • v) = 1 := by grind

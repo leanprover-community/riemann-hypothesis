@@ -170,7 +170,8 @@ lemma IsTableauBasis.of_linearIndepOn_of_mem_span_of_character {s : Finset (Tabl
     (h_span : ∀ (R : Type) [CommRing R] (T : Tableau m N k),
       tableauPoly R id T ∈ Submodule.span R (tableauPoly R id '' (s : Set (Tableau m N k))))
     (h_char : ∀ (M : ℕ) (e : Fin M ≃ m) (x : m → ℂ),
-      (∑ T ∈ s, ∏ h : Fin N, ∏ j : Fin (k h), ∏ a : Fin h, x (T h j a)) * GL.alternant (x ∘ e) 0 =
+      (∑ T ∈ s, ∏ h : Fin N, ∏ j : Fin (k h), ∏ a : Fin h, x (T h j a)) *
+          GL.alternant (x ∘ e) 0 =
         GL.alternant (x ∘ e) fun i ↦ ∑ h ∈ Ioo i N, k h) :
     IsTableauBasis s :=
   ⟨fun R _ ↦ ⟨h_indep R, h_span R⟩, h_char⟩
@@ -182,7 +183,8 @@ def BasisTableau (m : Type) (N : ℕ) (k : ℕ → ℕ) : Type :=
   {T : Tableau m N k // T ∈ (Classical.epsilon IsTableauBasis : Finset (Tableau m N k))}
 deriving Fintype
 
-instance {m : Type} [DecidableEq m] {N : ℕ} {k : ℕ → ℕ} : DecidableEq (BasisTableau m N k) := by
+instance {m : Type} [DecidableEq m] {N : ℕ} {k : ℕ → ℕ} :
+    DecidableEq (BasisTableau m N k) := by
   unfold BasisTableau
   infer_instance
 
@@ -200,7 +202,8 @@ abbrev WeylIndexFamily : Type := ∀ τ : Φ, BasisTableau (n τ) (rankAt n τ) 
 
 /-- The type of families of chosen standard fillings over the places, in the case where the row
 type is the same finite type n at every place. -/
-abbrev WeylIndex (n : Type) [Fintype n] (κ : Φ → ℕ → ℕ) : Type := WeylIndexFamily (fun _ : Φ ↦ n) κ
+abbrev WeylIndex (n : Type) [Fintype n] (κ : Φ → ℕ → ℕ) :
+    Type := WeylIndexFamily (fun _ : Φ ↦ n) κ
 
 /-- The module of Borel semi-invariant polynomials in rows (τ,a), coloured by τ, whose weight is
 the partition tuple built from κ using heights below |n_τ|. It is the span ∇ of the products of
@@ -304,13 +307,7 @@ lemma fockPairing_monomial :
 /-- The Fock pairing of a constant `a` with `g` is `a` times the constant term of `g`. -/
 lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g := by
   classical
-  simp_all only [fockPairing, LinearMap.compl₂_apply, ↓jetPairing_eq_sum, coeff_C, ite_mul, zero_mul,
-    AlgHom.toLinearMap_apply, coeToMvPowerSeries.algHom_apply, Algebra.algebraMap_self, MvPowerSeries.map_id,
-    RingHom.id_apply, coeff_coe, Finset.sum_ite_eq, MvPolynomial.mem_support_iff, ↓reduceIte, ne_eq, prod_zero_index,
-    mul_one, ite_not]
-  split
-  next h => simp_all
-  next h => rfl
+  aesop
 
 /-- For the Fock form, multiplication by `X i` is adjoint to the derivative in `X i`. -/
 lemma fockPairing_mul_X : fockPairing R (f * X i) g = fockPairing R f (pderiv i g) := by
@@ -417,7 +414,8 @@ abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
 
 /-- Linear substitution by the identity matrix leaves a polynomial unchanged. -/
 @[simp]
-lemma linSubst_one : linSubst 1 f = f := by simp [linSubst_eq_bind₁, aeval_X_left_apply]
+lemma linSubst_one : linSubst 1 f = f := by
+  simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
 /-- Linear substitution by a product `A * B` is the composition of substitutions by `B` and `A`. -/
@@ -701,7 +699,8 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
 
-private lemma map_minor {h : ℕ} (I : Fin h → m) : MvPolynomial.map φ (minor R I) = minor S I := by
+private lemma map_minor {h : ℕ} (I : Fin h → m) :
+    MvPolynomial.map φ (minor R I) = minor S I := by
   simp only [minor, RingHom.map_det]
   congr 1
   ext a b

@@ -188,7 +188,8 @@ def cutOrders (s η l : ℕ) : ℕ → ℤ → ℤ :=
 
 /-- The depth of the point at which a side rests when the walk meets a cut with a long gap: `r` at
 the level `t` of the pivot, `1` at the other levels below `l`, and `-u` beyond. -/
-def longGapDepth (l t r a : ℕ) (u : ℤ) : ℤ := if a = t then r else if a < l then 1 else -u
+def longGapDepth (l t r a : ℕ) (u : ℤ) : ℤ :=
+  if a = t then r else if a < l then 1 else -u
 
 /-- The steps that may be needed to deepen a point at `i` of a side whose far windows have the
 signs `σ`: two windows, around `0` and `∓ β`, at each of the first `2 J + 2` levels. -/
@@ -345,7 +346,8 @@ lemma pointsOver_cutOrders_nonempty {s β : k.Letter → ℕ} {η V W X δ κ H 
     (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (hH : 6 * κ ≤ H) {i : k.Letter}
     (h_shift : s i + W ≤ p * n)
     (h_cut : i.IsKillingCut s β W J G s₀ κ) {l : ℕ} (hl : l ≤ 2 * J + 1) (c : S.paramLattice) :
-    (S.pointsOver c i H (cutOrders (s i) η l) (standardDepth (s i) η (l + 1))).Nonempty := by
+    (S.pointsOver c i H (cutOrders (s i) η l)
+      (standardDepth (s i) η (l + 1))).Nonempty := by
   obtain ⟨x, hx⟩ : (S.pointsOver c i κ (raisedOrdersAtZero (-s i))
     (raisedOrdersAtZero (-s i))).Nonempty :=
     pointsOver_nonempty_of_killsCokernel
@@ -543,7 +545,8 @@ lemma SidePairing.exists_stop_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.L
     (hx₀ : x₀ ∈ S.pointsOver c (i.stepBack l) e (cutOrders 0 η l₀) d₀)
     (hx₀' : x₀' ∈ S'.pointsOver c' (i.stepBack l) e (cutOrders 0 η l₀) d₀) :
     (∃ q ∈ S.stopPoints c i H η l, h.IsSafeMoveSnd κ q (FrobGroup.φ ^ l • x₀' - x')) ∨
-      ∃ q' ∈ S'.stopPoints c' i H η l, h.IsSafeMoveFst κ (FrobGroup.φ ^ l • x₀ - x) q' := by
+      ∃ q' ∈ S'.stopPoints c' i H η l,
+        h.IsSafeMoveFst κ (FrobGroup.φ ^ l • x₀ - x) q' := by
   -- The side with the negative far window at the pivot leads; by symmetry one lemma serves both.
   obtain hε | hε := Int.units_eq_one_or (ε (i.stepBack t))
   · have h_sign : ∀ a < l, a ≠ t →
@@ -705,7 +708,8 @@ lemma _root_.New.Lift.KummerChart.Letter.hasSignBefore_or_isLongGap {T : k.Lette
   obtain ⟨t, ht_lt, ht_sign, ht_far⟩ :
       ∃ t < l, ε (i.stepBack t) ≠ ε (i.stepBack 0) ∧ η < β (i.stepBack t) + V := by
     simpa only [Letter.HasSignBefore, not_forall, not_or, not_le, exists_prop] using h_sign
-  obtain ⟨hk, hp, hb⟩ := h_unramified_or_constSign.resolve_right fun h_const ↦ ht_sign (h_const _ _)
+  obtain ⟨hk, hp, hb⟩ :=
+    h_unramified_or_constSign.resolve_right fun h_const ↦ ht_sign (h_const _ _)
   have ht_thick : T (i.stepBack t) := by grind
   have h_pivot : t + (J + 1) = l :=
     (h_thick_positions t ht_lt ht_thick).resolve_left fun ht_zero ↦ ht_sign (by rw [ht_zero])

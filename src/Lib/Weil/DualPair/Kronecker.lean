@@ -48,5 +48,4 @@ noncomputable def New.U.kroneckerHom [CommRing R] [StarRing R] {S K : Matrix n n
 lemma New.map_kronecker {a b c d R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     (f : R →+* S) (A : Matrix a b R) (B : Matrix c d R) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f := by
-  ext i j : 1
-  simp
+  aesop

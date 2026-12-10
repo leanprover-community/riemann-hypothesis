@@ -527,7 +527,8 @@ lemma projOn_val (f : 𝒮 V) (y : n → 𝔸 E) :
   -- where `projOn_finHeisenbergOp` gives the indicator at the finite coordinate `finCoord y`.
   obtain ⟨w, hw⟩ := V.exists_rho_vacElem_eq_integrated y
   rw [val_eq_dataInner_rho_vacElem, V.val_eq_dataInner_rho_vacElem f, ← dataInner_projOn, hw]
-  by_cases h_int : finCoord y ∈ integralBox n S.conjClosure <;> simp [projOn_finHeisenbergOp, h_int]
+  by_cases h_int : finCoord y ∈ integralBox n S.conjClosure <;>
+    simp [projOn_finHeisenbergOp, h_int]
 
 /-- Triviality of projection on the empty set of places. Projecting onto the empty set `∅` acts
 as the identity operator on Schwartz test vectors. -/
@@ -655,7 +656,8 @@ invertible matrix. -/
   refine sub_eq_zero.mp
     (V.map_eq_zero_of_map_integrated_eq_zero (L := V.projOn S * V.ω g - (finMultiplier g⁻¹)⁻¹ • 1)
       hf_fix fun P y hy ↦ ?_)
-  rw [_root_.sub_apply, mul_apply_eq_comp, _root_.smul_apply, one_apply_eq_self, sub_eq_zero]
+  rw [_root_.sub_apply, mul_apply_eq_comp, _root_.smul_apply,
+    one_apply_eq_self, sub_eq_zero]
   -- `g` is `1` off `S.conjClosure` and `y` is `0` above it.
   have hgy_eq : g *ᵥ y = y := by
     ext i w
@@ -687,7 +689,8 @@ places and Δ_f = `New.finMultiplier`. -/
 lemma omega_vacElem {g : Gf E n} :
     V.ω g V.vacElem = finMultiplier g • V.ω g (V.projOn univ (V.ω ↑g⁻¹ V.vacElem)) := by
   -- `projOn_omega` for g⁻¹ and the set of all places gives P ω(g⁻¹)vac = Δ_f(g)⁻¹ vac.
-  have h_proj : V.projOn univ (V.ω ↑g⁻¹ V.vacElem) = (finMultiplier g)⁻¹ • V.vacElem := by simp
+  have h_proj : V.projOn univ (V.ω ↑g⁻¹ V.vacElem) = (finMultiplier g)⁻¹ • V.vacElem := by
+    simp
   simp [h_proj, smul_smul, finMultiplier_ne_zero]
 
 /-- For `x`, `y` in the standard lattice with `g y` also in the lattice, the vector
@@ -738,7 +741,8 @@ lemma omega_vacElem_sum {g : Gf E n} :
   have h_const (x y : stdLattice E n) (hxy : -x.val + y ∈ Λ') : F y = F x := by
     simpa only [add_neg_cancel_left] using
       V.finHeisenbergOp_mulVec_add_vacElem x.property (add_mem (neg_mem x.property) y.property) hxy
-  have h_vol : (latticeMeasure E n).real (Λ' ∩ stdLattice E n) = (‖finMultiplier g‖ ^ 2)⁻¹ :=
+  have h_vol :
+      (latticeMeasure E n).real (Λ' ∩ stdLattice E n) = (‖finMultiplier g‖ ^ 2)⁻¹ :=
     latticeMeasure_inter_eq_glMultiplier (g : GL n (𝔸f E))
   rw [omega_vacElem, h_mean, setIntegral_eq_finsum isCompact_stdLattice h_open h_const, h_vol]
   simp [F, Λ', div_eq_mul_inv, ← Complex.coe_smul, smul_smul]

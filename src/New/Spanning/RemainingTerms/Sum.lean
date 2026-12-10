@@ -152,7 +152,8 @@ lemma IsNearPairOverAgreeingBlock.mem_boundedDiscNearPairs {E : Type} [Field E] 
     {𝔰 : Shape} {S : Filling E 𝔰} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {c c' : S.Classes}
     {γ γ' : S.G E} (hq : S.IsNearPairOverAgreeingBlock c c' (γ, γ')) :
     (γ, γ') ∈ S.boundedDiscNearPairs (𝔰.k - finrank E (commonLink γ γ')) c c' :=
-  have h_rank : finrank E (commonLink γ γ') ≤ 𝔰.k := (Submodule.finrank_le _).trans (by simp)
+  have h_rank : finrank E (commonLink γ γ') ≤ 𝔰.k :=
+    (Submodule.finrank_le _).trans (by simp)
   ⟨hq, Nat.add_sub_cancel' h_rank, hq.corank_le_and_pairDiscriminant_le.right⟩
 
 /-- Let `S` be data of the filling theorem and let `c`, `c'` be classes and `γ` a rational point of
@@ -166,7 +167,8 @@ lemma termSize_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling
     S.termSize c c' γ ^ 2 ≤
       S.tailScale ^ 4 * D / (S.pairCountScale * S.levelGauge (S.cellRank γ) c c' γ ^ 𝔰.k) := by
   have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
-  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) := cellRankSecondMoment_nonneg _
+  have h_moment_nonneg : 0 ≤ S.cellRankSecondMoment (S.cellRank γ) :=
+    cellRankSecondMoment_nonneg _
   rw [termSize, orbitBound, ← levelGauge, mul_pow, Real.sq_sqrt (by positivity)]
   grw [hD]
   exact le_of_eq (by ring)
@@ -539,7 +541,8 @@ theorem sum_termSize_mul_inSameLinkClass_le {E : Type} [Field E] [CMType E]
   have h_top : 𝔰.ϱ < S.cellRank γ := h_cell.lt_iff_termDisc_ne_zero.2 h_disc
   have h_gain : (S.pairDiscriminant c c' γ γ' * z) ^ 2 ≤
       S.levelGauge (S.cellRank γ) c c' γ * S.levelGauge (S.cellRank γ') c c' γ' := by
-    simpa [h_zero, h_top] using pairDiscriminant_sq_le h_agrees h_meet h_over h_over' h_cell h_cell'
+    simpa [h_zero, h_top] using
+      pairDiscriminant_sq_le h_agrees h_meet h_over h_over' h_cell h_cell'
   have h_corank : 𝔰.k - finrank E (commonLink γ γ') ≤ 1 := by
     have h_rank : 𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' +
         (S.cellRank γ - 𝔰.ϱ) := le_finrank_commonLink_add h_cell γ'
@@ -634,7 +637,8 @@ lemma enorm_amplitudeSum_mul_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {
       ∑' q : S.nearRepresentativesOver T c s c' × S.nearRepresentativesOver T' c s c',
         .ofReal (S.unipotentCovolume ^ 2) *
         .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2) := by
-  grw [enorm_amplitudeSum_le_tsum_termSize hT h_sub, enorm_amplitudeSum_le_tsum_termSize hT' h_sub']
+  grw [enorm_amplitudeSum_le_tsum_termSize hT h_sub,
+    enorm_amplitudeSum_le_tsum_termSize hT' h_sub']
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, ← tsum_prod]
   refine tsum_le_tsum fun ⟨p, p'⟩ ↦ le_of_eq ?_
   have h_size : 0 ≤ S.termSize c c' p := by
@@ -707,7 +711,8 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
   let apart : Set (S.G E × S.G E) :=
     {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
       ¬S.InSameLinkClass q.1 q.2}
-  have h_nearReps_subset {κ : Piece E 𝔰} : nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
+  have h_nearReps_subset {κ : Piece E 𝔰} :
+      nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
     fun q ⟨⟨⟨hγ, _⟩, h_over⟩, h_rest⟩ ↦ ⟨⟨hγ, h_over⟩, h_rest⟩
   have h_piece {κ : Piece E 𝔰} {q : S.G E} (hq : q ∈ nearRepsOfPiece κ) : S.piece q = κ :=
     (mem_of_mem_nearRepresentativesOver hq).right

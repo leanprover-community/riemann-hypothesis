@@ -147,14 +147,16 @@ lemma New.integral_tsum_orbit_eq_integral_stabilizer (hi : Function.Injective i)
     ∑' z : orbit Λ y, ∫ x : G, k z x ∂i.range.quotMeasure μ =
       ∫ x : G, k y x ∂((stabilizer Λ y).map i).quotMeasure μ := by
   -- The case `C = {y}` of `integral_tsum_block`: the orbit is the union of the translates of `{y}`.
-  have hC : ∀ γ : Λ, ∀ z ∈ ({y} : Set Y), γ • z ∈ ({y} : Set Y) ↔ i γ ∈ (stabilizer Λ y).map i := by
+  have hC : ∀ γ : Λ, ∀ z ∈ ({y} : Set Y),
+      γ • z ∈ ({y} : Set Y) ↔ i γ ∈ (stabilizer Λ y).map i := by
     simp [Subgroup.mem_map_iff_mem hi]
   have hD (z : Y) : z ∈ orbit Λ y ↔ ∃ γ : Λ, γ • z ∈ ({y} : Set Y) := by
     simp [mem_orbit_symm (a₁ := z), mem_orbit_iff]
   have h_block : ∫⁻ x, ∑' z : orbit Λ y, ‖k z x‖ₑ ∂i.range.quotMeasure μ < ∞ ∨
       ∫⁻ x, ∑' z : ({y} : Set Y), ‖k z x‖ₑ ∂((stabilizer Λ y).map i).quotMeasure μ < ∞ :=
     h_fin.imp_right fun h_int ↦ by simpa [HasFiniteIntegral] using h_int.hasFiniteIntegral
-  simpa using integral_tsum_block hi rfl ((stabilizer Λ y).map_le_range i) hC hD hk_meas hk h_block
+  simpa using
+    integral_tsum_block hi rfl ((stabilizer Λ y).map_le_range i) hC hD hk_meas hk h_block
 
 /-- Unfolding of a sum over an orbit, with the subgroups and the orbit given by equations: `Γ` is
 the discrete range of the injective map `i`, `S` the image of the stabiliser of `y`, and `D` the

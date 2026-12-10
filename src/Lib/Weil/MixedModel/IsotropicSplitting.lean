@@ -464,13 +464,16 @@ lemma kCoord_mul_iAdelic : D.kCoord * D.iAdelic = 0 := by
   simp
 
 /-- The coordinate matrix `lCoord` times the adelic frame `kAdelic` is zero. -/
-lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 := D.symm.kCoord_mul_lAdelic
+lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 :=
+  D.symm.kCoord_mul_lAdelic
 
 /-- The coordinate matrix `lCoord` times the adelic frame `lAdelic` is the identity. -/
-lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 := D.symm.kCoord_mul_kAdelic
+lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
+  D.symm.kCoord_mul_kAdelic
 
 /-- The coordinate matrix `lCoord` times the adelic embedding `iAdelic` is zero. -/
-lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 := D.symm.kCoord_mul_iAdelic
+lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
+  D.symm.kCoord_mul_iAdelic
 
 /-- The coordinate matrix `iCoord` times the adelic embedding `kAdelic` is zero. -/
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
@@ -646,7 +649,8 @@ lemma ActsOnFrame.inv {a : GL p (𝔸 E)} (hk : D.ActsOnFrame g a.val) :
 coordinate. -/
 lemma lCoord_mul_inv_adeleMatrix (hk : D.ActsOnFrame g a) :
     D.lCoord * g⁻¹.adeleMatrix = aᴴ * D.lCoord := by
-  simpa [lCoord, adeleMatrix_inv, Matrix.mul_assoc] using congrArg (fun M ↦ Mᴴ * stdForm E s) hk
+  simpa [lCoord, adeleMatrix_inv, Matrix.mul_assoc] using
+    congrArg (fun M ↦ Mᴴ * stdForm E s) hk
 
 /-- If an element `g` of `G E s` acts on the adelic frame `kAdelic` by an invertible `a`
 (`g k = k a`), then `g` multiplies the `l`-coordinate by `a⁻ᴴ`: `lCoord g = a⁻ᴴ lCoord`. -/
@@ -881,7 +885,8 @@ lemma exists_eq_radicalElement_mul_levi (hk : D.ActsOnFrame g a) :
         Yᴴ * (stdForm E s₀ * (Y * D.lAdelic))) := by
     simpa [hg, ← eq_sub_iff_add_eq', Matrix.mul_assoc, Matrix.add_mul, Matrix.mul_add,
       conjTranspose_nonsing_inv] using congrArg (· * D.lAdelic) h_pres
-  let g₀ : G E s₀ := ofMatrix (Y * D.iAdelic) (by simp [h_form_i, Matrix.mul_assoc, Matrix.mul_sub])
+  let g₀ : G E s₀ :=
+    ofMatrix (Y * D.iAdelic) (by simp [h_form_i, Matrix.mul_assoc, Matrix.mul_sub])
   refine ⟨-Y * D.lAdelic * a.valᴴ, -toAdele (j : E) • X * D.lAdelic * a.valᴴ, a, g₀,
     ext_adeleMatrix ?_, rfl, ?_⟩
   · -- Compare both sides on the frames `k`, `i` and `l`. On each frame the Levi factor acts
@@ -915,7 +920,8 @@ lemma exists_eq_radicalElement_iff :
       D.ActsOnFrame g 1 ∧ D.iCoord * (g.adeleMatrix * D.iAdelic) = 1 := by
   constructor
   · rintro ⟨c, b, rfl⟩
-    exact ⟨D.actsOnFrame_radicalElement c b, by simp [↓radicalElement_mul_iAdelic, Matrix.mul_add]⟩
+    exact ⟨D.actsOnFrame_radicalElement c b, by
+      simp [↓radicalElement_mul_iAdelic, Matrix.mul_add]⟩
   · -- In the Levi decomposition of `g` both components of the Levi factor are `1`.
     rintro ⟨hk, hi⟩
     obtain ⟨c, b, t, g₀, hg, ht, hg₀⟩ := D.exists_eq_radicalElement_mul_levi hk
@@ -1079,7 +1085,8 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _
   refine ⟨y, z, D.radicalElement_mem_Gamma y₀ hz, (_, _), ⟨h_memC, h_memB⟩, ?_⟩
   -- The parameters of the product are those that were moved into `C` and `B`.
-  have h_first : V₀.x⁻¹.val * (y₀.map toAdele + V₀.x.val * c) = y + c := by simp [y, Matrix.mul_add]
+  have h_first : V₀.x⁻¹.val * (y₀.map toAdele + V₀.x.val * c) = y + c := by
+    simp [y, Matrix.mul_add]
   simp only [φ, h_first, radicalElement_mul, add_assoc]
 
 omit [WeilData E] in

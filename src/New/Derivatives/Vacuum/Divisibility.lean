@@ -217,7 +217,8 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
   have h_factor : c * P.jetScale s = c * P.periodFactor s * (P.areaScale / P.cmPeriod) := by
     rw [jetScale, mul_assoc, mul_div_assoc]
   rw [h_factor, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
-  exact ⟨ϖ, _, hϖ, (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
+  exact ⟨ϖ, _, hϖ,
+    (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
 
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
   {κ : P.Φ s → ℕ → ℕ} {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
@@ -287,7 +288,8 @@ theorem norm_schurJet_jetSeries_le_of_charges
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
     ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries (c * P.jetScale s) f
-  obtain ⟨y, h_le_minorProd⟩ := exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
+  obtain ⟨y, h_le_minorProd⟩ :=
+    exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
   rw [show ιₚ (schurJet κ F i' i) = schurJet κ (F.map ιₚ) i' i by
     simp [schurJet, map_jetPairing, map_schur hκ]]
   exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form

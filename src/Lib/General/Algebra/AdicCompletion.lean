@@ -346,9 +346,7 @@ abbrev locAction (x : R) [Algebra R B] [Away x B]
 element acts by mapping Witt vector coordinates through its ring endomorphism of `R`. -/
 instance (priority := 50) wittAction (p : ℕ) [Fact p.Prime] :
     MulSemiringAction M (WittVector p R) :=
-  actionOfHoms M (WittVector.map <| toRingHom M R ·) (by
-    ext x n : 2
-    simp) (by aesop (add simp mul_smul))
+  actionOfHoms M (WittVector.map <| toRingHom M R ·) (by aesop) (by aesop (add simp mul_smul))
 
 variable {M} [SMul M A]
 
@@ -367,7 +365,8 @@ lemma smulDistribClass_of_tower [Algebra A B] [Algebra B R] [IsScalarTower A B R
     [MulSemiringAction M B] [SMulDistribClass M A B]
     (h_equiv : ∀ {m : M} (b : B), m • (b : R) = ↑(m • b)) :
     SMulDistribClass M A R where
-  smul_distrib_smul m a r := by simp [smul_def, IsScalarTower.algebraMap_apply A B R, h_equiv]
+  smul_distrib_smul m a r := by
+    simp [smul_def, IsScalarTower.algebraMap_apply A B R, h_equiv]
 
 /-- The `π`-adic completion of a ring `R`: its completion at the principal ideal `(π)`. -/
 abbrev PrincipalCompletion.{u} (R : Type u) [CommRing R] (π : R) : Type u :=
@@ -715,7 +714,8 @@ lemma mem_of_coord {P : Submodule S A} {n : ℕ} {y : A} (hP : I ^ n • ⊤ ≤
 
 /-- If `A` is `I`-adically separated, an element whose coordinates in a topological basis `c` are
 all zero is zero. -/
-lemma eq_zero_of_coord [H : IsHausdorff I A] {y : A} (h : ∀ i : c.Index, c.coord i y = 0) : y = 0 :=
+lemma eq_zero_of_coord [H : IsHausdorff I A] {y : A} (h : ∀ i : c.Index, c.coord i y = 0) :
+    y = 0 :=
   H.haus y fun n ↦ SModEq.zero.2 (c.mem_of_coord le_rfl fun i ↦ by simp [h])
 
 end New.Lift.AdicBasis

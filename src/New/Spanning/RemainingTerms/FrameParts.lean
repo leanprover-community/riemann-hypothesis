@@ -265,7 +265,8 @@ lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S
   let x : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) E := inclMatrix E Sum.inl
   have hv_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix v) := by
     simpa [v, classCoord_eq_fromBlocks, IsIntMatrix, Matrix.mul_apply] using hη
-  have hv_frame (b : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) : (vᴴ * S.ratGram) b (𝔰.besselFrame a) = 0 := by
+  have hv_frame (b : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
+      (vᴴ * S.ratGram) b (𝔰.besselFrame a) = 0 := by
     cases a using Fin.lastCases <;> simp [v, Shape.Form.splitGram, Shape.middleGram,
       Matrix.mul_apply]
   obtain ⟨u, -, hu, τ, hu_eq⟩ : ∃ u ∈ S.classUnipotent c,
@@ -284,7 +285,8 @@ lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S
     rw [← Matrix.mul_assoc, inclMatrix_conjTranspose_mul_frameImage]
   have hx (Y : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E) : (x * Y) (𝔰.indexX₀ i) b = 0 := by
     simp [x, inclMatrix, Matrix.mul_apply]
-  have hv (Y : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E) : (v * Y) (𝔰.indexX₀ i) b = (η * Y) i b := rfl
+  have hv (Y : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E) : (v * Y) (𝔰.indexX₀ i) b = (η * Y) i b :=
+    rfl
   simp only [hu_eq, Matrix.add_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc,
     Matrix.one_mul, h_products]
   rw [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, hx, Matrix.add_apply, hx, hv,
@@ -372,7 +374,8 @@ lemma exists_isLift {c c' : S.Classes} {γ : S.G E} {r : ℕ} {y : Matrix 𝔰.�
   -- By the definition of `L_γ`, each vector of the basis `y a` has a lift over the finite adeles.
   let lift : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := (S.M : E) • (isotropicRows (S.frameProducts γ))ᴴ
   obtain ⟨W, hW_int, hW⟩ : ∃ W : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E), IsIntMatrix (Ô E) W ∧
-      finAdeleMatrix lift * W = (finAdeleMatrix (framePartX₀ γ))ᴴ * (finAdeleMatrix y * a.val) := by
+      finAdeleMatrix lift * W =
+        (finAdeleMatrix (framePartX₀ γ))ᴴ * (finAdeleMatrix y * a.val) := by
     refine exists_isIntMatrix_mul_eq (colLattice_le fun k ↦ ?_)
     have h_lift : finAdeleMatrix lift =
         S.ideleM • (isotropicRows (finAdeleMatrix (S.frameProducts γ)))ᴴ := by
@@ -544,7 +547,8 @@ lemma HasCellRank.sum_norm_sq_sub_mul_inv_lt_one (hγ : S.HasCellRank j γ)
   calc ∑ i : 𝔰.κ, ‖Φ w (((framePartX₀ γ' - framePartX₀ γ) *
           (paddedLeading j (S.frameProducts γ))⁻¹) i k)‖ ^ 2
       = ∑ i : 𝔰.κ, ‖Φ w (y γ' i) - Φ w (y γ i)‖ ^ 2 := by simp only [h_col, map_sub]
-    _ ≤ ∑ i : 𝔰.κ, 2 * (‖Φ w (y γ' i)‖ ^ 2 + ‖Φ w (y γ i)‖ ^ 2) := by grw [norm_sub_le, add_sq_le]
+    _ ≤ ∑ i : 𝔰.κ, 2 * (‖Φ w (y γ' i)‖ ^ 2 + ‖Φ w (y γ i)‖ ^ 2) := by
+      grw [norm_sub_le, add_sq_le]
     _ < 1 := by
       rw [← Finset.mul_sum, Finset.sum_add_distrib]
       linarith

@@ -316,7 +316,8 @@ variable {Φ : Type} {R : Type} [CommRing R] [Fintype Φ] [DecidableEq Φ]
 
 /-- For a complex coordinate vector ξ, the real part of ξ* G ξ, where G is the integer Gram
 matrix. It is the squared norm of ξ for the Hermitian form of G, which is positive definite. -/
-noncomputable def weylNormSq : ℝ := re (star ξ ⬝ᵥ (weylGram n κ).map (Int.cast : ℤ → ℂ) *ᵥ ξ)
+noncomputable def weylNormSq : ℝ :=
+  re (star ξ ⬝ᵥ (weylGram n κ).map (Int.cast : ℤ → ℂ) *ᵥ ξ)
 
 @[simp]
 lemma weylNormSq_nonneg : 0 ≤ weylNormSq ξ := weylGramOver_posDef.posSemidef.re_dotProduct_nonneg ξ
@@ -416,7 +417,8 @@ lemma exists_tightFrame : ∃ η : ColumnFilling n κ → WeylIndexFamily n κ �
     (∀ ξ : WeylIndexFamily n κ → ℂ,
       ∑ T : ColumnFilling n κ, (star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ) • (Int.cast ∘ η T) =
         (hookNumber κ (rankAt n) : ℂ) ^ 2 • ξ) ∧
-    ∀ T : ColumnFilling n κ, weylNormSq (Int.cast ∘ η T) ≤ (hookNumber κ (rankAt n) : ℝ) ^ 2 := by
+    ∀ T : ColumnFilling n κ,
+      weylNormSq (Int.cast ∘ η T) ≤ (hookNumber κ (rankAt n) : ℝ) ^ 2 := by
   -- Take for `η T` the hook number times the orthogonal projection of `T` to the Weyl module.
   -- With `F` the embedding into tensors and `G = Fᵀ F`, this means `G (η T) = hk Fᵀ T`, so
   -- `⟨η T, ξ⟩` is `hk` times the coordinate `T` of the tensor `F ξ`.
@@ -559,7 +561,8 @@ lemma comulMatrix_isometry :
 /-- Over an infinite domain, the multiplication matrix `C` is equivariant: for the Schur matrices
 `S` of a family `g` of square matrices, `(S κ g ⊗ S κ' g) C = C * S (κ + κ') g`. -/
 lemma comulMatrix_equivariant (g : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
-    schur κ g ⊗ₖ schur κ' g * comulMatrix R n κ κ' = comulMatrix R n κ κ' * schur (κ + κ') g := by
+    schur κ g ⊗ₖ schur κ' g * comulMatrix R n κ κ' =
+      comulMatrix R n κ κ' * schur (κ + κ') g := by
   -- Test on the evaluation vectors, which `C` sends to tensor products
   -- (`comulMatrix_mulVec_weylEval`).
   refine toLin'.injective (ext_weylEval 0 (fun y _ _ ↦ ?_) Set.infinite_univ)

@@ -416,7 +416,8 @@ lemma dotProduct_positiveGram_mulVec_eq_sum_add (a b : 𝔰.MiddleIndex → E) :
 lemma dotProduct_ratMiddle_mulVec_eq_sum_sub (a b : 𝔰.MiddleIndex → E) :
     star a ⬝ᵥ S.ratMiddle E *ᵥ b =
       ∑ j : 𝔰.κ, star (a (inl j)) * b (inl j) - S.N * (star (a (inr ())) * b (inr ())) := by
-  simp [Shape.middleGram, dotProduct, mulVec, mul_left_comm, sub_eq_add_neg, Matrix.one_apply]
+  simp [Shape.middleGram, dotProduct, mulVec, mul_left_comm, sub_eq_add_neg,
+    Matrix.one_apply]
 
 /-- The form of the space `X₀ ⊥ E z⁺` is anisotropic: only the zero vector has norm `0`. -/
 lemma eq_zero_of_positiveGram_form_eq_zero {a : 𝔰.MiddleIndex → E}

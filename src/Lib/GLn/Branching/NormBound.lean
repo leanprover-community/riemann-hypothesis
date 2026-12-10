@@ -467,7 +467,8 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
     exists_hookNumber_smul_eq_of_comulMatrix_mulVec_eq e hF hK_ne hζ ha
   refine ⟨hookNumber α (rankAt n), hookNumber_pos, fun L hL ↦ ?_, η, ?_⟩
   · -- A column of `α` of positive height below `q` does not occur.
-    exact hookNumber_le ((sum_le_sum fun τ _ ↦ sum_range_mul_le_sum_Ico_mul_add hα τ).trans hL)
+    exact hookNumber_le
+      ((sum_le_sum fun τ _ ↦ sum_range_mul_le_sum_Ico_mul_add hα τ).trans hL)
   · refine smul_right_injective _ (hookNumber_pos (κ := β + α) (N := rankAt n)).ne' ?_
     change hookNumber (β + α) (rankAt n) • hookNumber α (rankAt n) • (K_γ * K_κ') =
       hookNumber (β + α) (rankAt n) • toPoly n (β + α) η
@@ -628,7 +629,8 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
   have h_coe₀ (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G₀ *ᵥ x := by
     rw [hG₀, coe_weylNormSq]
   -- The pairing of `ξ` and `C (T ξ)` is `‖T ξ‖²`.
-  have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
+  have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
+    rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
   have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
     rw [h_coe₀, star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
@@ -654,7 +656,8 @@ row vector `v ᵥ* B` has the polynomial `c • branchVector ℂ ι γ κ'` unde
 lemma weylNormSq_mulVec_le_of_equivariant {c : ℤ}
     {B : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℤ}
     (B_top : nablaCombination (γ + κ') ((weylGramOver *ᵥ weylEval n κ₀
-        (permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ))) ᵥ* B.map (Int.cast : ℤ → ℂ)) =
+        (permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ))) ᵥ*
+          B.map (Int.cast : ℤ → ℂ)) =
       (c : ℂ) • branchVector ℂ ι γ κ')
     (B_block : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
       B.map (Int.cast : ℤ → ℂ) * schur (γ + κ') (blockScalar ι g 1) =
@@ -665,7 +668,8 @@ lemma weylNormSq_mulVec_le_of_equivariant {c : ℤ}
   -- `T * C = m • 1`. Second, `h_m_le` bounds `weylNormSq (C *ᵥ v) ≤ c ^ 2` via `B_top` and
   -- `weylNormSq_le_mul_of_toPoly_eq`. Third, `weylNormSq_mulVec_le_of_adjoint_mul_eq_smul`
   -- deduces `weylNormSq (T *ᵥ ξ) ≤ c ^ 2 * weylNormSq ξ`.
-  set T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ := B.map (Int.cast : ℤ → ℂ)
+  set T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ :=
+    B.map (Int.cast : ℤ → ℂ)
   have hT_real : Tᴴ = Tᵀ := by
     ext i j
     simp [T]

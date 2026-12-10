@@ -182,12 +182,14 @@ lemma p_mul_theta_mul_theta_z_dvd_pow {r : Ainf} (hr : k.zTau ∣ r) :
         rw [zTau, map_mul, map_mul]
         ring
     _ ∣ theta tau ^ p * theta k.z ^ p * theta d ^ p :=
-        mul_dvd_mul (mul_dvd_mul h_tau (pow_dvd_pow _ P.out.two_le)) (dvd_pow_self _ P.out.ne_zero)
+        mul_dvd_mul (mul_dvd_mul h_tau (pow_dvd_pow _ P.out.two_le))
+          (dvd_pow_self _ P.out.ne_zero)
     _ = theta (k.zTau * d) ^ p := by rw [zTau, map_mul, map_mul, mul_pow, mul_pow]
 
 /-- For the product `k.zTau` of the coordinate `z` of the chart with `τ = [ε^{1/p}] - 1` in `A_inf`,
 the image under `θ` divides `p ^ (2 a)` times the image under `thetaPhiInv a = θ ∘ φ^{-a}`. -/
-lemma theta_zTau_dvd_pow_mul_thetaPhiInv : theta k.zTau ∣ p ^ (2 * a) * thetaPhiInv a k.zTau := by
+lemma theta_zTau_dvd_pow_mul_thetaPhiInv :
+    theta k.zTau ∣ p ^ (2 * a) * thetaPhiInv a k.zTau := by
   cases a with
   | zero => simp [thetaPhiInv]
   | succ a =>
@@ -399,7 +401,8 @@ lemma mem_kisinLocAinf_of_smul_of_dvd_frobE {r : Ainf} (hr : r ∣ (k.frobE a).v
 
 /-- `(k.frobE a).val • x` lies in `L.kisinLocAinf` if and only if `x` does. So the element
 `k.frobE a` = φ^a E can be cancelled in `L.kisinLocAinf`, where it is inverted. -/
-lemma frobE_smul_mem_kisinLocAinf_iff : (k.frobE a).val • x ∈ L.kisinLocAinf ↔ x ∈ L.kisinLocAinf :=
+lemma frobE_smul_mem_kisinLocAinf_iff :
+    (k.frobE a).val • x ∈ L.kisinLocAinf ↔ x ∈ L.kisinLocAinf :=
   ⟨mem_kisinLocAinf_of_smul_of_dvd_frobE dvd_rfl, smul_mem _ _⟩
 
 /-- An element of `L.kisinLoc` lies in `L.kisinLocAinf`. -/
@@ -489,7 +492,8 @@ lemma withOrders_le_kisinLocAinf : L.withOrders i c ≤ L.kisinLocAinf :=
   inf_le_left.trans inf_le_left
 
 /-- The elements with orders `c` at the letter `i` lie in the part `L.letterPart i` at `i`. -/
-lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i := inf_le_left.trans inf_le_right
+lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i :=
+  inf_le_left.trans inf_le_right
 
 section WithOrders
 
@@ -629,6 +633,7 @@ lemma smul_sub_mem_withOrders (hx : x ∈ L.withOrders i c) (g : k.galMonoid) :
       h_mem
 
 /-! ### Divisibility of `g x - x` by `zTau` -/
+
 
 /-- An element `g` of `k.galMonoid` (the image of `Γ'` under `inr`) that comes from
 `γ` in `Γ'` acts on `B_dR` through the image of `γ` in `G_p`. -/
@@ -901,7 +906,8 @@ the chart. If gx − x has orders c at the letter i (`L.withOrders i c`), then s
 lemma zTauUnit_inv_smul_sub_mem_withOrders (hx : x ∈ L.kisinLoc)
     (h_orders : g • x - x ∈ L.withOrders i c) :
     k.zTauUnit⁻¹ • (g • x - x) ∈ L.withOrders i c := by
-  refine mem_withOrders_of_smul not_frobE_dvd_zTau (zTauUnit_inv_smul_sub_mem_kisinLocAinf g hx) ?_
+  refine mem_withOrders_of_smul not_frobE_dvd_zTau (zTauUnit_inv_smul_sub_mem_kisinLocAinf g hx)
+    ?_
   rwa [← zTauUnit_smul, smul_inv_smul]
 
 end JumpLattice
@@ -934,10 +940,7 @@ intersection of the preimages of Q under the maps g − 1; `copy` only makes mem
 displayed condition.) -/
 def invariantsMod : Submodule ℤ_[p] L.Ambient :=
   (⨅ g : k.galMonoid, (Q.restrictScalars ℤ_[p]).comap (toLinearMap ℤ_[p] L.Ambient g - 1)).copy
-    {x : L.Ambient | ∀ g : k.galMonoid, g • x - x ∈ Q} (by
-      simp_all only [Subtype.forall, Submonoid.mk_smul, coe_iInf, comap_coe, coe_restrictScalars]
-      ext x_1 : 1
-      simp)
+    {x : L.Ambient | ∀ g : k.galMonoid, g • x - x ∈ Q} (by aesop)
 
 /-- Let the Kummer chart be unramified: `E = z + p` and the ramification index is `1`, so that the
 number `d = k.differentBound` is `0`. Then the cost `k.cost a n = v_p(n) + d + 3a` is at most `3a`

@@ -121,7 +121,8 @@ end CFlatDeriving
 
 /-- The ring W(C^♭) of p-typical Witt vectors over the fraction field C^♭ of O^♭. -/
 @[instance_reducible]
-def WittCFlat : Type := WittVector p CFlat deriving CommRing, IsDomain
+def WittCFlat : Type := WittVector p CFlat
+  deriving CommRing, IsDomain
 
 /-- Fontaine's ring homomorphism θ from A_inf to the ring of integers of C_p, sending the
 Teichmüller lift [x] to x^♯. -/
@@ -726,7 +727,8 @@ lemma mu_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0)
 
 /-- If a in A_inf satisfies θ(φ^j a) = 0 for all j ≥ 1, then τ = [ε^{1/p}] − 1 divides a in
 A_inf. -/
-lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a) = 0) : tau ∣ a := by
+lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a) = 0) :
+    tau ∣ a := by
   -- `φ a` is killed by every `θ ∘ φ ^ j`, so `φ τ = μ` divides `φ a`; then apply the bijection `φ`.
   have h_phi : frobEnd tau ∣ frobEnd a := by simpa using mu_dvd_of_theta_frobEnd h_theta
   exact (map_dvd_iff (MulEquiv.ofBijective (frobEnd : Ainf →+* Ainf) frobEnd_bijective)).mp h_phi
@@ -770,8 +772,7 @@ lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) 
     (h_approx : ∀ m : ℕ, ∃ x : Ainf, y - δ * x ∈ span {a, c} ^ m) :
     δ ∣ y := by
   -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `I = ⋂ m, (p ^ m, δ)`, which contains `δ`.
-  refine dvd_of_mem_of_constantCoeff_dvd (I := ⨅ m : ℕ, span {↑(p ^ m), δ})
-    (mem_iInf.mpr fun _ ↦ subset_span (by simp)) ?_ ?_ y
+  refine dvd_of_mem_of_constantCoeff_dvd (I := ⨅ m : ℕ, span {↑(p ^ m), δ}) (by aesop) ?_ ?_ y
     (mem_iInf.mpr fun m ↦ ?_)
   · -- The intersection `I` is `p`-saturated by cancelling `p` against each higher power.
     simp only [mem_iInf, Nat.cast_pow]

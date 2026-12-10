@@ -60,7 +60,8 @@ lemma exists_GL_mul_inclMatrix {k : Type*} [Field k] {b : Matrix n r k}
   let e : (r → k) ≃ₗ[k] LinearMap.range (inclMatrix k ι).mulVecLin :=
     ofInjective _ (inclMatrix_mulVecLin_injective ι k)
   obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (e.symm ≪≫ₗ ofInjective b.mulVecLin h)
-  have h_apply (v : r → k) : g (inclMatrix k ι *ᵥ v) = b *ᵥ v := by simpa [e] using (hg (e v)).symm
+  have h_apply (v : r → k) : g (inclMatrix k ι *ᵥ v) = b *ᵥ v := by
+    simpa [e] using (hg (e v)).symm
   refine ⟨.mk'' g.toMatrix' (by simp [← coe_det]), ?_⟩
   simp [ext_iff_mulVec, ← mulVec_mulVec, h_apply]
 
@@ -86,11 +87,13 @@ lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
 
-variable {E : Type*} [Field E] [NumberField E] {T : Matrix n n' R} [Fintype n] [DecidableEq n]
+variable {E : Type*} [Field E] [NumberField E]
+  {T : Matrix n n' R} [Fintype n] [DecidableEq n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
 `inclMatrix R u` selects the rows of T indexed by u. -/
-lemma inclMatrix_transpose_mul (u : r ↪ n) : (inclMatrix R u)ᵀ * T = T.submatrix u id := by
+lemma inclMatrix_transpose_mul (u : r ↪ n) :
+    (inclMatrix R u)ᵀ * T = T.submatrix u id := by
   ext i j
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 

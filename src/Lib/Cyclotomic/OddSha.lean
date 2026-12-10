@@ -203,7 +203,8 @@ lemma exists_detecting_points_cocycles :
   · -- There are at most `φ(M)` cosets, and few points of `exists_detecting_points_hom`.
     have h_card : Fintype.card ι ≤ M ^ 3 + 5 * M ^ 2 + M := by
       apply (Nat.pow_le_pow_iff_right one_lt_two).mp
-      calc 2 ^ Fintype.card ι ≤ ∏ i, m i := Finset.pow_card_le_prod Finset.univ m 2 fun i _ ↦ hm i
+      calc 2 ^ Fintype.card ι ≤ ∏ i, m i :=
+            Finset.pow_card_le_prod Finset.univ m 2 fun i _ ↦ hm i
         _ ≤ classNumber K * (idelesPowAt (placesDividing K l) M).index :=
           Nat.le_of_dvd (Nat.mul_pos (classNumber_pos _)
             (index_idelesPowAt_ne_zero_and_le M (placesDividing K l)).left.bot_lt) h_dvd
@@ -502,7 +503,8 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   let z (ψ : DirichletCharacter O N) : Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
     charComponent l e σ b x ψ
   have hz (ψ : DirichletCharacter O N) : z ψ ∈ component l e ψ n := by
-    refine ⟨sum_mem fun _ _ ↦ .comp (h_loc.comp_continuous ?_) fun y ↦ _ • y (), fun g k ↦ ?_, ?_⟩
+    refine ⟨sum_mem fun _ _ ↦ .comp (h_loc.comp_continuous ?_) fun y ↦ _ • y (),
+      fun g k ↦ ?_, ?_⟩
     · simp only [hι.continuous_iff, comp_def, hb, conj_apply, mul_assoc]
       fun_prop
     -- The cocycle rule: `T ψ u k` depends only on the coset of `u` modulo `cycloGalGroup N`, and

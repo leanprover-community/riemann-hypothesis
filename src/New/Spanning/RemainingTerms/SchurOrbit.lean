@@ -171,7 +171,8 @@ lemma HasCellRank.norm_det_subframeBlock (h_rank : S.HasCellRank j γ) (v : Infi
         ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ := by
   have h_pair : NormOnePairOccursFrom j (S.ratToInf γ v) := h_rank.normOnePairOccursFrom.ratToInf v
   rw [← norm_det_submatrix_realFrameGram]
-  exact RealPlace.norm_det_subframeBlock (min_le_left 𝔰.ϱ j) (hZ := rfl) h_pair j.is_le (hij := rfl)
+  exact RealPlace.norm_det_subframeBlock (min_le_left 𝔰.ϱ j) (hZ := rfl) h_pair j.is_le
+    (hij := rfl)
 
 /-- A matrix product `P * M` with `P` integral has the conjugates of its rows in every `Ô`-module
 that contains the conjugates of the rows of `M`. -/
@@ -858,7 +859,8 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
       F (S.ratToInf u * y) = F y := tsum_schurWeight_ratToInf_mul hu y
   have h_pos : volume D ≠ 0 := (zero_lt_one.trans_le hD_vol).ne'
   calc
-    _ = ∫⁻ y : NumberField.InfinitePlace E → 𝔰.G₁, S.boxCutoff c y * S.besselCutNormSq y * F y := by
+    _ = ∫⁻ y : NumberField.InfinitePlace E → 𝔰.G₁,
+        S.boxCutoff c y * S.besselCutNormSq y * F y := by
       simp (disch := fun_prop) only [schurIntegral, ← lintegral_tsum, ENNReal.tsum_mul_left, F]
     _ ≤ C * (.ofReal S.unipotentCovolume * card S.BesselCoord) :=
       lintegral_boxCutoff_le_of_average c volume measurable_eichlerShift eichlerShift_mem

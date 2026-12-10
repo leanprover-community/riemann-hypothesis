@@ -778,8 +778,10 @@ lemma range_sourceFormOfValues
       ∀ g : Gf D.E (D.X 0), weylGauge D.columnCount (D.lastEntry 0) g (φ.val.val g) ≤ 1 := by
     change φ.val ∈ D.SourceForm ∧ GaugeLe 1 1 φ.val ↔ _
     simp [GaugeLe]
-  have h_rep (φ : D.SourceForm) : φ ∈ D.integralSourceForms ↔ ∀ x i, ‖ιₚ (φ.val.val (ρ x) i)‖ ≤ 1 :=
-    (h_mem φ).trans (weylGauge_le_one_iff_forall_rep (fun k ↦ by simp) hρ hρ_int φ)
+  have h_rep (φ : D.SourceForm) : φ ∈ D.integralSourceForms ↔
+      ∀ x i, ‖ιₚ (φ.val.val (ρ x) i)‖ ≤ 1 :=
+    (h_mem φ).trans
+      (weylGauge_le_one_iff_forall_rep (fun k ↦ by simp) hρ hρ_int φ)
   refine le_antisymm ?_ fun φ hφ ↦ ?_
   · rintro _ ⟨F, rfl⟩
     exact (h_rep _).2 fun x i ↦ by
@@ -868,7 +870,8 @@ private lemma scaledHeckeOperator_comp_sourceFormOfValues {P : Parameters} {p : 
         (b : ParahoricCosets (valuationRingAt l) D.k (D.ceilLogLifts p))
         (i j : WeylIndex (D.X 0) D.columnCount),
       (p : ℂ) ^ heckeScalingExponent l *
-          schur D.columnCount (fun τ ↦ (C.rationalPart (x, b)).val.val.map ((Φ τ).comp conj)) i j =
+          schur D.columnCount (fun τ ↦ (C.rationalPart (x, b)).val.val.map ((Φ τ).comp conj))
+            i j =
         𝓔.transition (x, b) (J i).2 (J j).2 *
           (T.letterRep D.a (𝓔.originBasisChange (x, b)) *
             T.depthPower D.k D.a (D.ceilLogLifts p) *
@@ -932,7 +935,8 @@ lemma isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle {P : Parameters} 
     nonempty_heckeEdges r (D.levelX 0) hl q (hΛ.natCast_mem_asIdeal hlΛ)
   obtain ⟨J, 𝓔, h_origin, h_edge⟩ := exists_edgeCoordinates T hTp t hQ hι h_exponent C
     (hΛ.valuation_natCast_eq_exp_neg_one hlΛ) (hΛ.maxCompactAt_le_levelX hlΛ)
-  have h_lift := scaledHeckeOperator_comp_sourceFormOfValues hΛ hlΛ T hr C J 𝓔 h_origin h_edge
+  have h_lift :=
+    scaledHeckeOperator_comp_sourceFormOfValues hΛ hlΛ T hr C J 𝓔 h_origin h_edge
   have h_dim : (Module.finrank ℂ D.SourceForm : ℝ) =
       Nat.card (StdClasses (D.levelX 0)) * Nat.card (WeylIndex (D.X 0) D.columnCount) := by
     simp [finrank_levelSpace_smoothFormRep D.classAut_levelX_zero_eq_bot]

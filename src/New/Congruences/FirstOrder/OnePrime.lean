@@ -61,7 +61,8 @@ variable {R S : Type*} [Ring R] [Ring S] {σ : R →+* S} {m k : ℕ}
 /-- A ring map `σ` is a reduction modulo `m / k` if it kills every `x` with `k x ∈ m R`. Then a
 congruence `a ≡ b` modulo `m / k` implies `σ a = σ b`; `exists_isReductionMod` gives a `σ` for which
 the converse holds. -/
-def IsReductionMod (σ : R →+* S) (m k : ℕ) : Prop := ∀ x y : R, k • x = m • y → σ x = 0
+def IsReductionMod (σ : R →+* S) (m k : ℕ) : Prop :=
+  ∀ x y : R, k • x = m • y → σ x = 0
 
 /-- If `σ` is a reduction modulo `m / k` (`IsReductionMod σ m k`), then `σ` kills `m`:
 `(m : S) = 0`. -/
@@ -233,7 +234,8 @@ lemma firstEntry_reduceGL {N : ℕ} [NeZero N] {g : localIntGL (Fin N) w}
 /-- The determinant of the reduction of `g ∈ GL_N(O_w)` is the reduction `residueUnit` of the
 determinant of `g`, a unit of `O_w`. -/
 lemma det_reduceGL {N : ℕ} (g : localIntGL (Fin N) w) :
-    GeneralLinearGroup.det (reduceGL g) = residueUnit (g : GL (Fin N) (LocField w)).val.det :=
+    GeneralLinearGroup.det (reduceGL g) =
+      residueUnit (g : GL (Fin N) (LocField w)).val.det :=
   eq_residueUnit (RingHom.map_det ..).symm (𝒪[LocField w].subtype.map_det _)
 
 /-- If `g ∈ GL_N(O_w)` lies in the pro-`p` Iwahori subgroup (its reduction is upper triangular with

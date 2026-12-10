@@ -154,7 +154,8 @@ lemma gluedDoubleLiftDatum_translateDatum {t : D.Translations}
 
 /-- The index set of the gluing: for each of the `ϱ + 1 = m / 2` double lifts, a vector on the
 middle space `X_{2 i + 1}` modulo `N` at each place `w ∣ π`. -/
-abbrev GluingClasses : Type := ∀ i : Fin (D.ϱ + 1), D.X (2 * (i : ℕ) + 1) → D.piNPlaces → ZMod D.N
+abbrev GluingClasses : Type :=
+  ∀ i : Fin (D.ϱ + 1), D.X (2 * (i : ℕ) + 1) → D.piNPlaces → ZMod D.N
 
 variable {D} in
 /-- The tuple of translations `z` attached to the classes `y`: in the `i`-th double lift, `z (2 i)`

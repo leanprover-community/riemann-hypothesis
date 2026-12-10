@@ -424,7 +424,8 @@ lemma diagonalPeriodForm_tupleAction {D : Data P} {ϑ : D.MFoldTwist} {g : NodeF
   let u : stdLevel D.E (D.GridIndex false 0 0) := Rows.liftMod (g (false, 0, 0))
   have hu : (gridModulus ϑ).reductionGL u = g (false, 0, 0) := reductionGL_liftMod _
   obtain ⟨h_block, h_red⟩ := map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv 0) u 1
-  let u' : stdLevel D.E (D.GridIndex true 0 0) := ⟨U.block (D.gridDiagEquiv 0) (u.val, 1), h_block⟩
+  let u' : stdLevel D.E (D.GridIndex true 0 0) :=
+    ⟨U.block (D.gridDiagEquiv 0) (u.val, 1), h_block⟩
   have hu' : g (true, 0, 0) = (gridModulus ϑ).reductionGL u' := by
     refine hg_diag.trans (.trans ?_ h_red.symm)
     simp [← hu, Modulus.reductionGL]
@@ -910,7 +911,8 @@ times the period at `g` of the images of `y'` and `φ` under the matrices of `S`
 lemma exists_diagonalPeriodForm_transposedChain_eq :
     ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (g : GInf D.E (D.gridSigns true 0 0 0))
       (y' : D.GridForm false 0 D.m) (φ : D.GridForm true 0 D.m),
-      diagonalPeriodForm ϑ zero_le g (transposedChain ϑ false 0 y') (D.transposedChain 1 true 0 φ) =
+      diagonalPeriodForm ϑ zero_le g (transposedChain ϑ false 0 y')
+          (D.transposedChain 1 true 0 φ) =
         C * gridPeriod (.first D.m) firstPathDatum g (ϑ, y', φ) := by
   choose κ hκ using (D.exists_triangleGLCard_eq_mul_levelIndex :
     ∀ j : ℕ, ∃ C : ℂ, ∀ ϑ : D.MFoldTwist, D.triangleGLCard false ϑ j = C * levelIndex ϑ false 0 j)

@@ -193,12 +193,14 @@ lemma JumpLattice.letterProj_mem_constantsModE (hl : 0 < l) (i : k.Letter)
     (hx_points : x ∈ L.valueFieldPoints (frobKisinAinf l))
     (hx_forms : ∀ μ ∈ L.forms, ∀ g : k.subgroup, toGp g • μ x - μ x ∈ hodgeFil A) :
     L.letterProj i x ∈ L.constantsModE l A i := by
-  have h_part : L.letterProj i x ∈ stdOrdersPart l i := letterProj_mem_stdOrdersPart hx_points
+  have h_part : L.letterProj i x ∈ stdOrdersPart l i :=
+    letterProj_mem_stdOrdersPart hx_points
   -- `g • y - y` keeps the standard exponents, so only the exponent `A` at `E` (`a = 0`) is new.
   refine ⟨h_part, fun g ↦ ?_⟩
   obtain ⟨⟨h_value, -⟩, h_std⟩ := h_part
   obtain ⟨_, γ, rfl⟩ := g
-  refine mem_withOrders_of_mem_hodgeFil (smul_sub_mem_withOrders h_std _) fun a u _ h_lt μ hμ ↦ ?_
+  refine mem_withOrders_of_mem_hodgeFil (smul_sub_mem_withOrders h_std _)
+    fun a u _ h_lt μ hμ ↦ ?_
   obtain rfl : 0 = a := by_contra fun h_ne ↦ by simp [shiftedStdOrders, h_ne] at h_lt
   obtain ⟨hμ_form, -⟩ := hμ
   -- The hypothesis on `x` applies to the form `μ ∘ letterProj i`.

@@ -398,7 +398,8 @@ lemma isMixedLaw_comp_rho
     rw [D.beta_eq_coords]
     simp [D.coord_mul_frame, beta_zero_left, b]
   have h_beta_k (u : p → 𝔸 E) (v : n → 𝔸 E) :
-      (adelicHeisenberg E s).β (D.kAdelic *ᵥ u) v = (adelicHeisenberg E 1).β u (D.lCoord *ᵥ v) := by
+      (adelicHeisenberg E s).β (D.kAdelic *ᵥ u) v =
+        (adelicHeisenberg E 1).β u (D.lCoord *ᵥ v) := by
     rw [D.beta_eq_coords]
     simp
   have h_beta_i (u : n₀ → 𝔸 E) (v : p → 𝔸 E) :

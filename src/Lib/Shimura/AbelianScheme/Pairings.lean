@@ -200,7 +200,8 @@ namespace Variety
 The pull-back of `A` along `b : S' → S`, with the counit as projection, is a base change in the
 sense of `New.IsGroupBaseChange`: the square is a pullback, and composing with the counit is
 `O`-linear on points. -/
-lemma isGroupBaseChange_counit : IsGroupBaseChange b (A := A) ((mapPullbackAdj b).counit A) where
+lemma isGroupBaseChange_counit :
+    IsGroupBaseChange b (A := A) ((mapPullbackAdj b).counit A) where
   isPullback := IsPullback.of_hasPullback A.hom b
   linear {U} := by
     -- The module structure on the `U`-points of the pullback is transported along the adjunction
@@ -287,7 +288,8 @@ lemma New.Variety.exists_eq_lift_of_comp_whiskerRight_eq {S : Scheme.{0}} {A A�
     ∃ (s : Y ⟶ S) (x y : Over.mk s ⟶ A) (z : Over.mk s ⟶ A'),
       x ≫ f = y ≫ f ∧ (lift x z).left = t ∧ (lift y z).left = t' := by
   let s : Y ⟶ S := t ≫ (A ⊗ A').hom
-  have ht' : t' ≫ (A ⊗ A').hom = s := by rw [← Over.w (f ▷ A'), ← reassoc_of% same_image, Over.w]
+  have ht' : t' ≫ (A ⊗ A').hom = s := by
+    rw [← Over.w (f ▷ A'), ← reassoc_of% same_image, Over.w]
   -- `t` and `t'` underlie points `u` and `u'` over `s`; take their components
   obtain ⟨u, hu⟩ : ∃ u : Over.mk s ⟶ A ⊗ A', u.left = t := ⟨homMk t, rfl⟩
   obtain ⟨u', hu'⟩ : ∃ u' : Over.mk s ⟶ A ⊗ A', u'.left = t' := ⟨homMk t' ht', rfl⟩

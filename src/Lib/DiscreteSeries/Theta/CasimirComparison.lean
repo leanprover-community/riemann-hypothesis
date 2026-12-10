@@ -78,7 +78,8 @@ theorem three_mul_sum_twoRho_sq {l : n → ℤ} (hl : l.Injective) :
   classical
   have h_count (i : n) : (#{j | l j < l i} + #{j | l i < l j} + 1 : ℤ) = card n :=
     mod_cast card_lt_add_card_gt_add_one hl i
-  have h_value (i : n) : twoRho l ⊤ i = #{j | l j < l i} - #{j | l i < l j} := by simp [twoRho]
+  have h_value (i : n) : twoRho l ⊤ i = #{j | l j < l i} - #{j | l i < l j} := by
+    simp [twoRho]
   have h_inj : Function.Injective (twoRho l ⊤) := by
     intro a b hab
     obtain h | h | h := lt_trichotomy (l a) (l b)
@@ -121,7 +122,8 @@ theorem casimirValue_sub_center (w : ℂ) :
     mod_cast three_mul_sum_twoRho_sq hg.injective
   have h_sum : 2 * ∑ a, (l.lowestKType a : ℂ) = ∑ a, (l a : ℂ) :=
     mod_cast hg.two_mul_sum_lowestKType
-  have h_value : (l.casimirValue : ℂ) = (∑ a, (l a : ℂ) ^ 2 - ∑ a, (twoRho l ⊤ a : ℂ) ^ 2) / 4 := by
+  have h_value : (l.casimirValue : ℂ) =
+      (∑ a, (l a : ℂ) ^ 2 - ∑ a, (twoRho l ⊤ a : ℂ) ^ 2) / 4 := by
     simp [casimirValue, ← sum_div, sum_sub_distrib]
   have h_term (a : n) : (l a / 2 - w : ℂ) ^ 2 = (l a : ℂ) ^ 2 / 4 - w * l a + w ^ 2 := by ring
   have h_square : ∑ a, (l a / 2 - w : ℂ) ^ 2 =
@@ -244,7 +246,8 @@ theorem GlModule.centeredCasimir_apply {M : Type*} [AddCommGroup M] [Module ℂ 
       ρ.casimirK 1 v - (2 * w * ∑ a : R, ν a) • v + (card R * w ^ 2) • v := by
   have h_expand : ρ.centeredCasimir w =
       ρ.casimirK 1 + (2 * -w) • ∑ a, ρ.E a a + (card R * (-w) ^ 2) • 1 := by
-    have h_casimir : ρ.casimirK 1 = ∑ a, ∑ b, ρ.E a b * ρ.E b a := by simp [GlModule.casimir]
+    have h_casimir : ρ.casimirK 1 = ∑ a, ∑ b, ρ.E a b * ρ.E b a := by
+      simp [GlModule.casimir]
     rw [h_casimir, ← TauCeti.sum_add_scalar_mul_add_scalar]
     simp only [centeredCasimir, sub_eq_add_neg, neg_ite, neg_zero, neg_smul]
   simp [h_expand, hv, ← sum_smul]

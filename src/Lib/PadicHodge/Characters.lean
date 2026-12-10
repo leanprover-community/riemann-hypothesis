@@ -167,7 +167,8 @@ type `n`. Its `p`-adic avatar `avatar θ` is the Galois character `μ` with
 `μ(Art x) = ι(θ(x)) ∏_σ (ισ)(x)^{n_σ}`, where `ι` is the chosen isomorphism `ℂ ≅ ℚ̄_p`. This lemma
 states that `avatar θ` is continuous. -/
 @[fun_prop]
-lemma continuous_avatar : Continuous (avatar θ) := (exists_avatar.choose_spec θ).1
+lemma continuous_avatar : Continuous (avatar θ) :=
+  (exists_avatar.choose_spec θ).1
 
 /-- The defining formula of the avatar of `(θ, n)`. If the class of `g` is the Artin symbol of the
 finite idele `x`, then `avatar θ g = ι (θ x) * ∏ σ, (ι σ x) ^ n σ`. Here `ι` is `ιℓ : ℂ ≃ ℚ̄_p`,
@@ -692,7 +693,8 @@ lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖
   have h_roots (w : PadicAlgCl p) (hw : w ∈ (X ^ f - C b).roots) :
       1 ≤ ‖1 - algebraMap (PadicAlgCl p) (PadicAlgCl p) w‖ :=
     h_far w (by simpa [sub_eq_zero] using (mem_roots'.1 hw).2)
-  exact hb.not_ge (by simpa [monic_X_pow_sub_C, hf] using pow_le_norm_aeval _ 1 zero_le_one h_roots)
+  exact hb.not_ge (by
+    simpa [monic_X_pow_sub_C, hf] using pow_le_norm_aeval _ 1 zero_le_one h_roots)
 
 /-- If `toGp` is an open embedding, a continuous character `ν` that is trivial on inertia near `1`
 is, on the preimage of some open subgroup of `G_p`, trivial on inertia (the `g` for which
@@ -755,7 +757,8 @@ lemma exists_period_of_character [TopologicalSpace Γ]
   obtain ⟨f, φ, hf, hφU, hφ_frob, h_dense⟩ := exists_isFrob_and_dense h_emb U
   obtain ⟨a, ha, ha_near⟩ : ∃ a : PadicAlgCl p, a ^ f = ν φ ∧ ‖1 - a‖ < 1 :=
     exists_root_near_one hf (hU φ hφU).2
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing p, 1 - a ∈ O.val := (CoeffRing.eventually_mem ha_near.le).exists
+  obtain ⟨O, hO⟩ : ∃ O : CoeffRing p, 1 - a ∈ O.val :=
+    (CoeffRing.eventually_mem ha_near.le).exists
   -- `a₀` is `a` as an element of `O`
   let a₀ : O.val := 1 - ⟨1 - a, hO⟩
   -- The valuation of p in O bounds the nilpotence exponent of 1 - a₀ modulo p.
@@ -813,7 +816,8 @@ trivial representation on `T`. -/
 private lemma jump_eq_jump_one_of_period {ρ : Γ →* End (PadicAlgCl p) T}
     (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) {O : CoeffRing p}
     {y : Ainf ⊗[ℤ_[p]] O.val} (hy : IsUnit y)
-    (h_near : ∀ᶠ g : Γ in nearOne Γ, ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y ∧ o.val = (ν g⁻¹).val) :
+    (h_near : ∀ᶠ g : Γ in nearOne Γ,
+      ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y ∧ o.val = (ν g⁻¹).val) :
     jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
   -- The image of `y` under `θ ⊗ γ` is a period of weight `0` for `ν⁻¹`, and a twist by a
   -- character with such a period keeps the jumps (`jump_twist_of_period`).

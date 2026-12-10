@@ -102,16 +102,13 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] (σ : Perm n) {O
 to e_{σ(i)}. -/
 abbrev permGL : Perm n →* GL n R := permMatrixHom.toHomUnits
 
-lemma permGL_mem_intGL : permGL σ ∈ intGL n O := ⟨permGL σ, by
-  ext i j : 2
-  simp⟩
+lemma permGL_mem_intGL : permGL σ ∈ intGL n O := ⟨permGL σ, by aesop⟩
 
 /-- Moving `diagGL t` past `permGL σ` permutes the diagonal entries to `t ∘ σ`, used in
 `QuadraticRelation.lean` (`conj_monomial_mem_blockParahoric_of_lower`). -/
 lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
     diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
-  ext i j : 2
-  by_cases h : i = σ j <;> simp [Equiv.symm_apply_eq, h]
+  aesop
 
 /-- The diagonal matrices in the RH and Tau Ceti conventions agree. -/
 lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=

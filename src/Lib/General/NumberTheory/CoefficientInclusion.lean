@@ -37,7 +37,8 @@ variable {ℓ : ℕ} [ThePrime ℓ]
 /-- The inclusion of a coefficient ring `O` (the ring of integers of a finite Galois extension of
 `ℚ_ℓ` inside `ℚ̄_ℓ`) into the ring `ℤ̄_ℓ` of all integral elements. -/
 def CoeffRing.toIntQpBar (O : CoeffRing ℓ) : O.val →+* intQpBar ℓ :=
-  (Subalgebra.val O.val).toRingHom.codRestrict (intQpBar ℓ) fun x : O.val ↦ CoeffRing.norm_le_one x
+  (Subalgebra.val O.val).toRingHom.codRestrict (intQpBar ℓ)
+    fun x : O.val ↦ CoeffRing.norm_le_one x
 
 /-- The inclusion `O.toIntQpBar` of a coefficient ring into `intQpBar ℓ` preserves the underlying
 element of `ℚ̄_ℓ`. -/
@@ -75,8 +76,10 @@ lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O')
 integers of finite Galois extensions of `ℚ_ℓ` in `ℚ̄_ℓ`, ordered by inclusion), that is, they are
 in the image of the inclusion `O.toIntQpBar`. -/
 lemma CoeffRing.eventually_exists_toIntQpBar_eq {σ : Type} [Finite σ] (x : σ → intQpBar ℓ) :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ x' : σ → O.val, ∀ j : σ, O.toIntQpBar (x' j) = x j := by
-  have h_norm (j : σ) : ‖(x j).val‖ ≤ 1 := (Valuation.mem_valuationSubring_iff _ _).1 (x j).property
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
+      ∃ x' : σ → O.val, ∀ j : σ, O.toIntQpBar (x' j) = x j := by
+  have h_norm (j : σ) : ‖(x j).val‖ ≤ 1 :=
+    (Valuation.mem_valuationSubring_iff _ _).1 (x j).property
   have h_mem : ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∀ j : σ, (x j).val ∈ O.val :=
     Filter.eventually_all.2 fun j : σ ↦ eventually_mem (h_norm j)
   filter_upwards [h_mem] with O hO

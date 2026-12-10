@@ -512,7 +512,8 @@ lemma innerAt_heckePolyOnForms_eq_zero {w : FinPlace E} (hw : star w ≠ w)
     (hz : O.heckePolyOnForms hw hw_off X z = 0) (v : O.FormV) :
     innerAt σ (O.heckePolyOnForms hw hw_off X v) z = 0 := by
   obtain ⟨A', h_adj, h_comm⟩ := O.exists_adjoint_heckePolyOnForms_comm hw hw_off X σ
-  have h_self : innerAt σ (A' z) (A' z) = 0 := by simp [← h_adj, h_comm, hz]
+  have h_self : innerAt σ (A' z) (A' z) = 0 := by
+    simp [← h_adj, h_comm, hz]
   rw [h_adj, eq_zero_of_innerAt_self σ (A' z) h_self, map_zero]
 
 /-- A form orthogonal to the image of the Hecke polynomial operator H_w(X) lies in its kernel. -/
@@ -600,7 +601,8 @@ squared norm `normSqAt` at most that of y, at every σ. -/
 lemma normSqAt_starProjection_le {w : FinPlace E} (hw : star w ≠ w)
     (hw_off : w ∉ O.places.conjClosure) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
     {Z : Submodule ℂ O.FormV} (he : IsCentralProj e₀)
-    (hZ : Z ≤ (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)).ker)
+    (hZ : Z ≤ (O.groupAlgAction e₀).range ⊓
+      (O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)).ker)
     {y : O.FormV} (hy : O.IsOrthogonalToFalseLifts e₀ Zᗮ y) (σ : ℂ ≃+* ℂ) :
     normSqAt (Z.starProjection y) σ ≤ normSqAt y σ := by
   -- Write y = z + x with z in Z and x in ker e₀ + range A, where A = H_w(X_*). This space is

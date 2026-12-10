@@ -479,7 +479,8 @@ lemma IsGaloisCovering.exists_simply_transitive_action {R : CommRingCat} {W Z : 
       map_mul' g h := congrArg MulOpposite.op (h_mul g h) }
   refine ⟨σ, h_act, fun K _ _ x y ↦ ?_⟩
   have : CharZero K := h_char K (specMap (algebraMap A K))
-  have h_fibre : (specMap (x : B →+* K) ≫ p) ≫ c.left = (specMap (y : B →+* K) ≫ p) ≫ c.left := by
+  have h_fibre :
+      (specMap (x : B →+* K) ≫ p) ≫ c.left = (specMap (y : B →+* K) ≫ p) ≫ c.left := by
     simp [hp.w, ← Spec.map_comp_assoc, ← ofHom_comp]
   simpa [σ, ← h_comp, h_cancel, AlgHom.ext_iff] using hG.torsor K _ _ h_fibre
 
@@ -526,7 +527,8 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
     IsNilpotent b := by
   -- Every prime of `B` is conjugate to one containing `I`.
   refine nilpotent_iff_mem_prime.mpr fun 𝔮 h𝔮 ↦ ?_
-  obtain ⟨Q, hQ, hQ_prime, h_under⟩ : ∃ Q ≥ I, Q.IsPrime ∧ Q.comap (algebraMap A B) = 𝔮.under A :=
+  obtain ⟨Q, hQ, hQ_prime, h_under⟩ :
+      ∃ Q ≥ I, Q.IsPrime ∧ Q.comap (algebraMap A B) = 𝔮.under A :=
     exists_ideal_over_prime_of_isIntegral (𝔮.under A) I (hI.trans_le bot_le)
   let Q' : Spec (of B) := ⟨Q, hQ_prime⟩
   let 𝔮' : Spec (of B) := ⟨𝔮, h𝔮⟩

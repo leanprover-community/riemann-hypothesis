@@ -110,7 +110,8 @@ variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {f : ℕ+}
 
 /-- The group ℤ × Γ (ℤ written multiplicatively); on rings with bijective Frobenius φ, such as
 A_inf, the pair (n, g) acts as φ^n j(g). -/
-def FrobGroup (Γ : GroupOverGp p) : Type := Multiplicative ℤ × Γ deriving Group
+def FrobGroup (Γ : GroupOverGp p) : Type := Multiplicative ℤ × Γ
+  deriving Group
 
 /-- The projection ℤ × Γ → Γ. -/
 def FrobGroup.snd : FrobGroup Γ →* Γ := MonoidHom.snd (Multiplicative ℤ) Γ
@@ -277,7 +278,8 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
   refine ⟨g, hg_C, (map_teichmuller ..).trans (congrArg _ (Perfection.ext fun n ↦ ?_))⟩
   -- the `n`-th coefficient is the class of the `n`-th component modulo `p`
   have hg_n : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := (hg n).right
-  have h_root_eq : g • untiltRoot n u = untiltRoot n v := Subtype.ext (by simpa [← hb] using hg_n)
+  have h_root_eq : g • untiltRoot n u = untiltRoot n v :=
+    Subtype.ext (by simpa [← hb] using hg_n)
   refine (OFlat.coeff_smul_eq n g u).trans ?_
   exact (congrArg (Ideal.Quotient.mk (span {(p : OC)})) h_root_eq).trans (v.mk_untiltRoot n)
 

@@ -207,7 +207,8 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module
   norm_num at h
 
 @[simp]
-lemma thetaShift_zero : B.thetaShift 0 f = f := by simp [funext_iff, thetaShift_apply]
+lemma thetaShift_zero : B.thetaShift 0 f = f := by
+  simp [funext_iff, thetaShift_apply]
 
 @[simp]
 lemma thetaShift_mul : (B + B').thetaShift u (f * g) = B.thetaShift u f * B'.thetaShift u g := by
@@ -551,7 +552,8 @@ lemma IsPosRiemann.isDualFamily :
   add_right a x y := by simp [exp_add, mul_add]
   norm_eq_one a x := by simp [norm_exp]
   mem_of_forall_eq_one x hx := by
-    have h_double_dual : B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L := by
+    have h_double_dual :
+        B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L := by
       have h_basis := dualSubmodule_flip_dualSubmodule_of_basis (R := ℤ) B.riemannForm
         hp.nondegenerate ((finBasis ℤ L).ofZLatticeBasis ℝ L)
       rwa [(finBasis ℤ L).ofZLatticeBasis_span ℝ] at h_basis

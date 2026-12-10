@@ -196,7 +196,8 @@ lemma ComparedTheory.mem_of_isClosedClass_of_isCharting [PreValuationRing A]
       (h_mem : P (freeAb U.toFunctor)) : P (freeAb Y) := by
     -- A point of `U` lies in the range of `U.ι`.
     have h_cover : IsZariskiLocallyTop (ringOf (𝟭 _)) (.range U.ι ⊔ offClosedFiber Y) :=
-      fun t y m hm ↦ (hU t y m hm).imp fun _ ↦ .imp_right fun h B f hf ↦ Or.inl ⟨⟨_, h B f hf⟩, rfl⟩
+      fun t y m hm ↦ (hU t y m hm).imp fun _ ↦ .imp_right fun h B f hf ↦
+        Or.inl ⟨⟨_, h B f hf⟩, rfl⟩
     have h_inj : IsZariskiLocallyTop (ringOf (𝟭 _)) (sameClassLocus U.ι (offClosedFiber Y)) :=
       isZariskiLocallyTop_sameClassLocus_of_injective _ _ fun _ ↦ Subtype.val_injective
     exact h_iff.2 ((D.isFiniteLerayHirsch_iff_of_locally_bijective U.ι h_cover h_inj).1
@@ -236,7 +237,8 @@ from tests over `A` to tests over `Ω` (`New.Variety.TestOver.restrictScalars`) 
 private lemma isBijective_restrict_restrictScalars_iff {A : ClosurePlace} {p : ℕ} [Fact p.Prime]
     (hp : A.valuation p < 1) [InvertsPrime A ℓ] {X : TestOver A ⥤ Type 1} :
     (Comparison.restrict (TestOver.restrictScalars A Ω)
-      (locConstAlong (𝟭 (TestOver A)))).IsBijective (𝟙 (TestOver.restrictScalars A Ω ⋙ freeAb X)) ↔
+      (locConstAlong (𝟭 (TestOver A)))).IsBijective
+        (𝟙 (TestOver.restrictScalars A Ω ⋙ freeAb X)) ↔
       ∀ n : ℕ,
         Subsingleton (H (relFreeAb (offClosedFiber X)) (locConstAlong (𝟭 (TestOver A))) n) := by
   let κ := Comparison.restrict (TestOver.restrictScalars A Ω) (locConstAlong (𝟭 (TestOver A)))

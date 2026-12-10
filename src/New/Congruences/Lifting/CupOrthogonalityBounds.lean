@@ -513,7 +513,8 @@ lemma exists_tameChart_e_eq_lcm (h_surj : Surjective Γ.overGp.toGp) (hr : r < p
 /-- The number `differentBound` of a tame chart is at most `1`, since `p` does not divide the
 ramification index. -/
 lemma TameChart.differentBound_le_one (d : TameChart Γ) : d.differentBound ≤ 1 := by
-  grind [KummerChart.differentBound, Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd d.tame]
+  grind [KummerChart.differentBound, Nat.padicValNat_def,
+    multiplicity_eq_zero_of_not_dvd d.tame]
 
 /-- If `b + n < q`, then `q` divides no nonzero integer within distance `n` of `0`, `b` or `-b`. -/
 lemma noMultipleNear_of_add_lt {q n b : ℕ} (h_lt : b + n < q) : NoMultipleNear q n b :=
@@ -560,7 +561,8 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
       ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
         (hV.le_add (W := W + η) le_rfl hu).trans (by lia)
   -- The jumps of the Tate dual side are `0` and the `-(v + v') - 1`.
-  have tateDual_le (i : d.Letter) : ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
+  have tateDual_le (i : d.Letter) :
+      ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
     intro u hu
     have h_near := PairingSide.tateDualSide_jump_near P (h_window i) (h_window' i) hu
     grind

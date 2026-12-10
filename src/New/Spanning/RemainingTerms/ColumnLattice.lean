@@ -91,7 +91,8 @@ def integralColumns (S : Filling E 𝔰) (c : S.Classes) : AddSubgroup (Matrix �
 
 variable (ι) in
 /-- The image of the tuples of vectors of `Λ ∩ X₀` in the product of the complex places. -/
-def columnLattice (S : Filling E 𝔰) (c : S.Classes) : AddSubgroup (InfinitePlace E → ι → 𝔰.κ → ℂ) :=
+def columnLattice (S : Filling E 𝔰) (c : S.Classes) :
+    AddSubgroup (InfinitePlace E → ι → 𝔰.κ → ℂ) :=
   (S.integralColumns ι c).map (conjColumnsAtInfinity E 𝔰 ι)
 
 /-- A point is in the lattice of columns if and only if it is the image under
@@ -121,7 +122,8 @@ lemma isIntegral_conjTranspose_mul {S : Filling E 𝔰} {c : S.Classes}
 
 /-- A nonzero vector of `Λ ∩ X₀`, for the lattice `Λ` of the class `c`, has length at least `1` at
 some place, so the lattice of columns is discrete. -/
-instance {S : Filling E 𝔰} {c : S.Classes} : DiscreteTopology (S.columnLattice ι c) := by
+instance {S : Filling E 𝔰} {c : S.Classes} :
+    DiscreteTopology (S.columnLattice ι c) := by
   refine discreteTopology_of_isOpen_singleton_zero ?_
   -- The tuples all of whose vectors are short at every place form a neighbourhood of zero.
   let U : Set (InfinitePlace E → ι → 𝔰.κ → ℂ) :=
@@ -208,7 +210,8 @@ private lemma isIntegral_sub_mul_I_div_two_of_sum_re {x : E} (hx : IsIntegral �
   -- The sum of the `t v` is an algebraic integer equal to `(p - q I) / 2`.
   let t (v : InfinitePlace E) : ℂ := if Φ v i = Complex.I then Φ v x else star (Φ v x)
   have h_term (v : InfinitePlace E) : t v = (Φ v x).re - (Φ v (i * x)).re * Complex.I := by
-    have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by simpa [sq] using congrArg (fun y : 𝓞 E ↦ Φ v y) hi
+    have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by
+      simpa [sq] using congrArg (fun y : 𝓞 E ↦ Φ v y) hi
     obtain h_eq_I | h_eq_neg_I : Φ v i = Complex.I ∨ Φ v i = -Complex.I :=
       sq_eq_sq_iff_eq_or_eq_neg.1 h_sq
     · simp [t, h_eq_I, Complex.ext_iff]

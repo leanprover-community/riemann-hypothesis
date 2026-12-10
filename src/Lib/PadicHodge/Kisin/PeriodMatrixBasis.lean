@@ -314,7 +314,8 @@ lemma rank_le_card_of_sum_smul_eq_zero_iff {P : Submodule c.S (d → Ainf)}
     refine linearIndependent_iff.mpr fun a ha j ↦ c.adicBasis.eq_zero_of_coord fun i ↦ ?_
     refine linearIndependent_iff.mp hb (fun j ↦ c.adicBasis.coord i (a j)) ?_ j
     ext1
-    have h_rel_coord : ∑ j : b, (c.adicBasis.coord i (a j) : Ainf) • Subtype.val ∘ y j = 0 := by
+    have h_rel_coord :
+        ∑ j : b, (c.adicBasis.coord i (a j) : Ainf) • Subtype.val ∘ y j = 0 := by
       simpa [smul_def, mul_comm, funext_iff, extendToBPlus_mul, extendToBPlus_ainfToBPlus] using
         congrArg (c.extendedCoord i ∘ ·) (h_rel.mpr ha)
     simpa [Subalgebra.smul_def] using h_rel.mp h_rel_coord
@@ -349,7 +350,8 @@ include hU
 nonzero scalar. -/
 lemma mulVec_injective : Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
-  have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by simp [c.E_ne_zero, tau_ne_zero]
+  have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by
+    simp [c.E_ne_zero, tau_ne_zero]
   rw [← algebraMap_smul BPlus ((c.E.val * tau) ^ h)] at hW
   exact Matrix.mulVec_injective_of_mul_eq_smul_one (IsRegular.of_ne_zero h_scalar).left hW
 
@@ -981,7 +983,8 @@ private lemma mulVec_extendToBPlus_eq_of_hodge_frame {M : GL ι Bmax}
     rw [mulVec_diagonal]
     simpa [mulVec, dotProduct, mul_comm, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap BdRPlus BdR) (hs l)
-  simp [RingHom.map_mulVec, ← coe_inj _ BdR, mul_assoc, comp_def, ← IsScalarTower.algebraMap_apply]
+  simp [RingHom.map_mulVec, ← coe_inj _ BdR, mul_assoc, comp_def,
+    ← IsScalarTower.algebraMap_apply]
   simp [hU_dR, hM_dR, ← mul_assoc, hodgeMatrix, smul_mulVec]
   -- Both sides have the outer factor (E τ)^a W. Commute the diagonal factors on the left,
   -- then use h_rows to identify the two vectors.
@@ -1122,7 +1125,8 @@ submodule itself. -/
 lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrystalline ρ)
     (e : Basis ι ℤ_[p] T)
     (hab : ∀ k : ℤ, jump ρ (ofId ℤ_[p] ℂ_[p]) k ≠ 0 → -(a : ℤ) ≤ k ∧ k ≤ (b : ℤ)) :
-    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ), c.IsPeriodMatrixOf ρ a b e M.val U v := by
+    ∃ (M : GL ι Bmax) (U : Matrix ι ι BPlus) (v : Ainfˣ),
+      c.IsPeriodMatrixOf ρ a b e M.val U v := by
   -- Take `M` with invariant columns. Then `U = (E τ) ^ a M` and `U' = (E τ) ^ b M⁻¹` lie over
   -- `BPlus`, and it remains to check the four fields of `IsPeriodMatrix`.
   obtain ⟨v, hv⟩ : ∃ v : Ainfˣ, c.E * tau * v = mu := c.associated_E_mul_tau_mu

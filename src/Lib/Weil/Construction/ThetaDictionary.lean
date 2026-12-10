@@ -158,7 +158,8 @@ the exponential factor of the standard Hermitian form) obey the law of compositi
 `T_γ T_γ' F = exp (π i {γ, γ'}) T_(γ + γ') F`. Here `{γ, γ'} = ratRiemannForm γ γ' = Im (u* u') / π`
 is the Riemann form of the real images `u`, `u'`. -/
 lemma ratShift_ratShift (γ γ' : n → E) :
-    ratShift γ (ratShift γ' F) = exp (Real.pi * I * ratRiemannForm γ γ') • ratShift (γ + γ') F := by
+    ratShift γ (ratShift γ' F) =
+      exp (Real.pi * I * ratRiemannForm γ γ') • ratShift (γ + γ') F := by
   rw [ratShift, ratShift, ratShift, realImage_add]
   exact isAppellHumbert_fockForm.thetaShift_thetaShift _ _
 
@@ -202,15 +203,18 @@ lemma ratPhase_eq (γ γ' : n → E) :
     ← AddChar.map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half, one_mul]
 
 /-- `ratPhase γ` is multiplicative in its second argument across addition of rational vectors. -/
-lemma ratPhase_add_right (γ y y' : n → E) : ratPhase γ (y + y') = ratPhase γ y * ratPhase γ y' := by
+lemma ratPhase_add_right (γ y y' : n → E) :
+    ratPhase γ (y + y') = ratPhase γ y * ratPhase γ y' := by
   simp only [ratPhase_eq, map_add, star_add, add_dotProduct, AddChar.map_add_eq_mul]
 
 /-- `ratPhase` is multiplicative in its first argument across addition of rational vectors. -/
-lemma ratPhase_add_left (γ γ' y : n → E) : ratPhase (γ + γ') y = ratPhase γ y * ratPhase γ' y := by
+lemma ratPhase_add_left (γ γ' y : n → E) :
+    ratPhase (γ + γ') y = ratPhase γ y * ratPhase γ' y := by
   simp only [ratPhase_eq, map_add, dotProduct_add, AddChar.map_add_eq_mul]
 
 /-- For the commutator of translations, multiplication by `star δ` is adjoint to that by `δ`. -/
-lemma ratPhase_smul_left (δ : E) (γ y : n → E) : ratPhase (star δ • γ) y = ratPhase γ (δ • y) := by
+lemma ratPhase_smul_left (δ : E) (γ y : n → E) :
+    ratPhase (star δ • γ) y = ratPhase γ (δ • y) := by
   rw [ratPhase_eq, ratPhase_eq, map_smul, map_smul, ← algebraMap_smul (𝔸f E) δ,
     ← algebraMap_smul (𝔸f E) (star δ), star_smul, smul_dotProduct, dotProduct_smul]
   simp
@@ -285,7 +289,8 @@ lemma signedShift_add {γ γ' : n → E} (hγ : γ ∈ idealLattice E n) (hγ' :
 
 /-- A theta function for a subgroup `Y` of `Eⁿ` is an entire function on `ℂ^(Φ × n)` that the
 signed translations `signedShift γ`, `γ ∈ Y`, fix. -/
-structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n → ℂ) → ℂ) : Prop where
+structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n → ℂ) → ℂ) :
+    Prop where
   /-- The function is entire. -/
   differentiable : Differentiable ℂ F
   /-- The signed translations along `Y` fix the function. -/
@@ -293,7 +298,8 @@ structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n
 
 omit [DecidableEq n] in
 /-- The semicharacter is invariant under negating its finite adelic argument. -/
-lemma semichar_neg (x : n → 𝔸f E) : semichar (-x) = semichar x := by simp [semichar]
+lemma semichar_neg (x : n → 𝔸f E) : semichar (-x) = semichar x := by
+  simp [semichar]
 
 section CanonicalMultiplier
 
@@ -336,7 +342,8 @@ lemma mem_realLattice {x : InfinitePlace E × n → ℂ} :
 
 /-- The image of `𝔞₀ⁿ` is a lattice of full rank in `ℂ^(Φ × n)`. -/
 instance : IsFullRankLattice (realLattice E n) := by
-  have h_unit : IsUnit (realImage fun _ : n ↦ (1 : E)) := by simp [Pi.isUnit_iff, realImage_apply]
+  have h_unit : IsUnit (realImage fun _ : n ↦ (1 : E)) := by
+    simp [Pi.isUnit_iff, realImage_apply]
   -- The image is the lattice `Variety.classLattice` of the trivial torsion class `⊥` for the scalar
   -- matrix `α`, in the real coordinates scaled by the image of `1`.
   let Q : Variety.RealVectors E n ≃L[ℝ] (InfinitePlace E × n → ℂ) :=
@@ -428,7 +435,8 @@ lemma Space.entireTheta_finHeisenbergOp (γ : n → E) (φ : 𝒮 V) :
     entireTheta (V.finHeisenbergOp (finiteImage γ) φ) = signedShift (-γ) (entireTheta φ) := by
   have h_smul : entireTheta (V.finHeisenbergOp (finiteImage γ) φ) =
       semichar (finiteImage γ) • entireTheta (V.ϱ (finVec (finiteImage γ)) φ) := by
-    simp only [Space.finHeisenbergOp, ← entireThetaHom_apply, _root_.smul_apply, map_smul]
+    simp only [Space.finHeisenbergOp, ← entireThetaHom_apply, _root_.smul_apply,
+      map_smul]
   rw [h_smul, V.entireTheta_rho, signedShift_apply, map_neg, semichar_neg]
 
 /-- For a standard space `V`, the theta function of the vacuum is a theta function for `𝔞₀ⁿ`. -/
@@ -496,7 +504,8 @@ lemma dualLattice_fockForm_le_realLattice {χ : (InfinitePlace E × n → ℂ) �
   -- The instance needed to find the multiple.
   have h_pos : IsPosRiemann (fockForm (InfinitePlace E × n)) := isPosRiemann_fockForm
   obtain ⟨M, hM, hM_mem⟩ := h_AH.exists_nsmul_mem_of_mem_dualLattice
-  obtain ⟨γ, -, hγ⟩ : ∃ γ ∈ idealLattice E n, realImage γ = M • a := mem_realLattice.1 (hM_mem a ha)
+  obtain ⟨γ, -, hγ⟩ : ∃ γ ∈ idealLattice E n, realImage γ = M • a :=
+    mem_realLattice.1 (hM_mem a ha)
   have h_rat : realImage ((M : E)⁻¹ • γ) = a := by
     funext x
     simpa [realImage_apply, mul_div_assoc, hM, inv_mul_eq_iff_eq_mul₀] using congrFun hγ x

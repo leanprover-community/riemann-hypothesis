@@ -256,7 +256,8 @@ lemma exists_mul_thetaSmall_adjointDatum_eq_mul_integral (U : Space E b u) (σ :
   obtain ⟨k, hk⟩ := h_even
   -- `G.neg` carries the integral over `[U(U⁻)]` to the one over `[U(U)]`; compare the characters.
   have h_neg (F : G E (-u) → ℂ) :
-      ∫ h : G E (-u), F h ∂(flipSpace U).quotMeasure = ∫ h : G E u, F (G.neg h) ∂U.quotMeasure :=
+      ∫ h : G E (-u), F h ∂(flipSpace U).quotMeasure =
+        ∫ h : G E u, F (G.neg h) ∂U.quotMeasure :=
     (isForm_neg_iff_and_integral_neg U (flipSpace U) (neg_mem_flipSpace_Gamma_iff U)).2 F
   rw [thetaSmall, thetaIntegral, h_datum Φ Ψ hΨ hΦΨ, h_neg, ← integral_const_mul,
     ← integral_const_mul]
@@ -298,7 +299,8 @@ lemma thetaLarge_eq_smul_of_areMatched (V : Space E r t) (U : Space E b u)
   obtain ⟨h_primitive, z, hz, h_inv⟩ :=
     isPrimitiveMatrix_firstCols σ (one_mem _ : (1 : GL n (LocProd 𝔠.ramifiedPlaces)) ∈ _)
   have h_std_sb := stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar hz
-  obtain ⟨h_mem, h_value⟩ := h_diff h_std_sb.1 (areMatched_stdRowDatum_stdColDatum σ hz)
+  obtain ⟨h_mem, h_value⟩ :=
+    h_diff h_std_sb.1 (areMatched_stdRowDatum_stdColDatum σ hz)
   have h_std_ker : stdColDatum 𝔠.semilocalChar z ∈ M ⊓ 𝒟.ker :=
     ⟨h_mem, by simp [h_value, h_std z hz]⟩
   -- The standard datum is taken with multiplicity `1`.
@@ -820,7 +822,8 @@ lemma exists_equalRankThetaRatio_const_ne_zero (μ : InfinitePlace E → ℤ) {k
   obtain ⟨v, hv, h_ne⟩ := exists_equalRankThetaRatio_ne_zero μ hm hμ X h_rank 𝔠₀
   -- The ratio of `v` is nonnegative and has constant square, so it is a nonzero constant.
   obtain ⟨D, h_sq⟩ := exists_equalRankThetaRatio_sq_eq μ hm _ X A h_planes hv
-  have h_nonneg (𝔠 : SplitTameChar E μ) : 0 ≤ equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v :=
+  have h_nonneg (𝔠 : SplitTameChar E μ) :
+      0 ≤ equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v :=
     div_nonneg (sq_nonneg _) (lValueProdInt_pos 𝔠 _).le
   refine ⟨v, hv, _, h_ne, fun 𝔠 ↦ (sq_eq_sq₀ (h_nonneg 𝔠) (h_nonneg 𝔠₀)).1 ?_⟩
   rw [h_sq, h_sq]
@@ -951,7 +954,8 @@ private lemma exists_semilocalModReduction {E : Type} [Field E] [CMType E]
   -- Reduction modulo `𝔪` only sees these components, so it factors as `π ∘ ev`.
   have h_ker : ker ev ≤ ker 𝔪.reduction := fun y hy ↦ by
     rw [mem_ker, ← map_zero 𝔪.reduction]
-    exact 𝔪.reduction_congr fun w hw ↦ congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
+    exact 𝔪.reduction_congr fun w hw ↦
+      congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
   let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
   -- `π` is compatible with the residue maps, so it is local and intertwines the tame characters;
   -- it is onto since `𝔪.reduction` is onto.

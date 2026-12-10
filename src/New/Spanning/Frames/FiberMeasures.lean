@@ -209,7 +209,8 @@ lemma vectorOfLastEntry_eq_mulVec (x : 𝔰.κ → A) :
   · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
     Matrix.one_apply]
   · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
-    Matrix.one_apply, mul_assoc, mul_left_comm]
+    Matrix.one_apply,
+      mul_assoc, mul_left_comm]
   · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
 variable (π) in
@@ -356,7 +357,8 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
   let ι₀ : Matrix 𝔰.BesselIndex 𝔰.MiddleIndex A := inclMatrix A (inr ∘ inl)
   have h_form : ι₀ᴴ * T.splitGram * ι₀ = T :=
     conjTranspose_inclMatrix_mul_mul_inclMatrix T.splitGram (inr ∘ inl) (inr ∘ inl)
-  have h_left : ι₀ᴴ * ι₀ = 1 := inclMatrix_gram_eq_one (Sum.inr_injective.comp Sum.inl_injective)
+  have h_left : ι₀ᴴ * ι₀ = 1 :=
+    inclMatrix_gram_eq_one (Sum.inr_injective.comp Sum.inl_injective)
   have h_chart : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ ((P.quadricMeasure S b').map (E *ᵥ ·)).map (ι₀ *ᵥ ·) :=
     (isDisintegration_map_quadricMeasure hE h_card F.modulus_det hS hS_sq).map h_form h_left
@@ -399,7 +401,8 @@ lemma flatChart_comp_sumAssoc (hN : π * star (π : A) = N) {b : skewAdjoint A}
 
 variable (π) in
 /-- The modulus of `-(star π)⁻¹` equals `(P.modulus π)⁻¹`. -/
-private lemma modulus_neg_star_inv : P.modulus (-(star π)⁻¹ : Aˣ) = (P.modulus π)⁻¹ :=
+private lemma modulus_neg_star_inv :
+    P.modulus (-(star π)⁻¹ : Aˣ) = (P.modulus π)⁻¹ :=
   calc
     P.modulus (-(star π)⁻¹ : Aˣ) = P.modulus ((star π)⁻¹ : Aˣ) := by simp
     _ = (P.modulus (star (π : A)))⁻¹ := by simp
@@ -411,10 +414,12 @@ private lemma middleChartBasis_mulVec_flatChart (hN : π * star (π : A) = N) {b
     (hb : (b : A) = P.skewUnit * -N) (B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A) (t s : A)
     (w : Fin (card 𝔰.κ - 2) → A) (a : skewAdjoint A) :
     inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ
-        flatChart (fromBlocks 1 0 0 (-1)) b ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
+        flatChart (fromBlocks 1 0 0 (-1)) b
+          ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
       vectorOfLastEntry π t (B *ᵥ flatChart 1 (lastEntrySphereIndex π t) ((s, w), a)) := by
   have h_coord : middleChartBasis π B *ᵥ
-      flatChart (fromBlocks 1 0 0 (-1)) b ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
+      flatChart (fromBlocks 1 0 0 (-1)) b
+        ((s, w ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t), a) =
       (middleBasisMatrix 𝔰 π * B.fromBlocks 0 0 1) *ᵥ
         (flatChart 1 (lastEntrySphereIndex π t) ((s, w), a) ⊕ᵥ fun _ : Unit ↦
           (-(star π)⁻¹ : Aˣ) * t) := by

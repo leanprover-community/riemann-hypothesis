@@ -135,7 +135,8 @@ lemma index_pow_local_le (v : FinPlace K) :
     · exact_mod_cast h_card
     · simp [v.ne_bot]
   -- Bound `#μ_n(K_v) ≤ n` by `card_rootsOfUnity`, and use that `(K_v^×)ⁿ` has finite index.
-  have h_roots_le : Nat.card (rootsOfUnity n (LocField v)) ≤ n := card_rootsOfUnity (LocField v) n
+  have h_roots_le : Nat.card (rootsOfUnity n (LocField v)) ≤ n :=
+    card_rootsOfUnity (LocField v) n
   refine ⟨FiniteIndex.index_ne_zero, ?_⟩
   rw [h_index_eq, sq]
   gcongr
@@ -146,7 +147,8 @@ intersection is the product of the local power indices. -/
 lemma index_idelesPowAt_eq_prod [Fintype S] :
     (idelesPowAt S n).index = ∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index := by
   classical
-  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ := MonoidHom.pi fun v ↦ ideleAt v.val
+  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ :=
+    MonoidHom.pi fun v ↦ ideleAt v.val
   have h_surj : Function.Surjective eval := by
     intro x
     -- Extend the prescribed components by one outside `S` and take their finite product.
@@ -164,7 +166,8 @@ lemma index_idelesPowAt_eq_prod [Fintype S] :
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
 lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
-    (idelesPowAt S n).index ≠ 0 ∧ (idelesPowAt S n).index ≤ n ^ (2 * S.ncard + finrank ℚ K) := by
+    (idelesPowAt S n).index ≠ 0 ∧
+      (idelesPowAt S n).index ≤ n ^ (2 * S.ncard + finrank ℚ K) := by
   rw [index_idelesPowAt_eq_prod]
   refine ⟨Finset.prod_ne_zero_iff.mpr fun v _ ↦ (index_pow_local_le n v.val).left, ?_⟩
   -- Multiply the bounds `n ^ 2 * N(v-part of (n))` of `index_pow_local_le`. The `v`-parts of
@@ -265,16 +268,19 @@ private lemma abelianLift_artinAt_principalIdele_eq_one {n : ℕ} {χ : QZChar �
     simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
   -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
   have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k := hP.exists_ordRat_eq_intCast hr_fixed
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
+    hP.exists_ordRat_eq_intCast hr_fixed
   obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
   have h_ord : -(v.valuation K x).log = n * k := by
-    have h_ord_zero : ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
+    have h_ord_zero :
+        ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
       hP.ordRat_eq_zero_iff.2 h_unit
     rw [map_sub, map_nsmul, hP.ordRat_ofBase, hk, sub_eq_zero, nsmul_eq_mul] at h_ord_zero
     exact_mod_cast h_ord_zero
   calc abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))
       = Multiplicative.ofAdd (-((n * k : ℤ) • χ.val F)) := by
-        rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul, neg_neg]
+        rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul,
+          neg_neg]
     _ = 1 := by simp [mul_zsmul', h_nχ F]
 
 /-- Artin's law for the symbol `(χ, x)`, read on valuations. Let `χ` be killed by `n` and kill the
@@ -332,7 +338,8 @@ lemma IsPlaceOver.smul_root_eq_of_local_pow {A : ClosurePlace} {v : FinPlace K}
     h_over.exists_isCompletionEmb Γ
   have h_cyc : cyclotomicCharMod (PadicAlgCl p) n (⟨g, hg⟩ : decompGroup Γ A) = 1 :=
     (cyclotomicCharMod_eq_of_equivariant (hj.equivariant ⟨g, hg⟩)).symm.trans h_fix
-  have h_fix_roots : ∀ ζ : PadicAlgCl p, ζ ^ n = 1 → (⟨g, hg⟩ : decompGroup Γ A) • ζ = ζ ^ 1 := by
+  have h_fix_roots :
+      ∀ ζ : PadicAlgCl p, ζ ^ n = 1 → (⟨g, hg⟩ : decompGroup Γ A) • ζ = ζ ^ 1 := by
     rwa [← Units.val_eq_one, ← cast_one, cyclotomicCharMod_eq_iff] at h_cyc
   have hz_val : (z : LocField v) ^ n = algebraMap K (LocField v) x := by
     simp [← val_ideleAt_principalIdele, ← hzx]

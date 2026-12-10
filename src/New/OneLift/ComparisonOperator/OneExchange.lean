@@ -641,7 +641,8 @@ lemma stdClassSum_rowStabilizer_eq {r c S : Type} [Fintype r] [DecidableEq r]
   have right_inv₀ : 𝔪.levelOfSubgroup H ≤ rightStabilizer (θ Φ₀) := by
     rintro _ ⟨k, hk, rfl : k.val = _⟩ h
     simpa [Φ₀, twistedTranslate_rowStabilizerDatum_of_mem χ hF hk] using θ_tr Φ₀ k h
-  have θ_sum (h : Gf E b) : θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
+  have θ_sum (h : Gf E b) :
+      θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
     simpa [θ_tr, Φ, Φ₀, θ, ← modKernelBilin_apply] using
       congrArg (θ · h) (fullDatum_eq_sum_twistedTranslate χ hF)
   exact stdClassSum_tower H right_inv (fixesLeft_modKernelStdSpace hα hP Φ₀) right_inv₀ θ_sum

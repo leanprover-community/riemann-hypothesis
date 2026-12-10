@@ -174,7 +174,8 @@ lemma taylorVia_theta_eq_expSubst : taylorVia ιₚ C.θ = expSubst (-C.negLogTh
 `taylorVia ιₚ C.θ` via `-log θ`. -/
 lemma derivative_taylorVia_theta :
     d⁄dX (taylorVia ιₚ C.θ) = -(taylorVia ιₚ C.θ * d⁄dX C.negLogTheta) := by
-  rw [negLogTheta, map_neg, mul_neg, neg_neg, mul_derivative_logOf C.constantCoeff_taylorVia_theta]
+  rw [negLogTheta, map_neg, mul_neg, neg_neg,
+    mul_derivative_logOf C.constantCoeff_taylorVia_theta]
 
 /-- The linear coefficient of `g = -log θ` vanishes, since `θ'(0) = 0`. -/
 lemma coeff_one_negLogTheta : coeff 1 C.negLogTheta = 0 := by
@@ -206,7 +207,8 @@ lemma derivative_derivative_negLogTheta : d⁄dX (d⁄dX C.negLogTheta) =
     .C (2 * coeff 2 C.negLogTheta) + taylorVia ιₚ C.translatedX := by
   set θ : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.θ
   set c : ℂ_[p] := ιₚ (-deriv (deriv C.θ) 0)
-  have h_ser : d⁄dX θ ^ 2 = θ * d⁄dX (d⁄dX θ) + (.C c + taylorVia ιₚ C.translatedX) * θ ^ 2 :=
+  have h_ser : d⁄dX θ ^ 2 =
+      θ * d⁄dX (d⁄dX θ) + (.C c + taylorVia ιₚ C.translatedX) * θ ^ 2 :=
     C.derivative_taylorVia_theta_sq
   have h_first : d⁄dX θ = -(θ * d⁄dX C.negLogTheta) := C.derivative_taylorVia_theta
   have h_second : d⁄dX (d⁄dX θ) = -(θ * d⁄dX (d⁄dX C.negLogTheta) +
@@ -365,7 +367,8 @@ lemma sqrt_mul_coeff_two_negLogTheta_mem_valRingCp :
   -- The difference of the numbers `a (ā - a) g''(0) / 2` at `a = β̄` and `a = β`, with `β` the
   -- generator of the integers of `K`, is `√-d g''(0) / 2`.
   set β : ℂ := quadGen d with hβ
-  have h_diff : ιₚ (.I * √d) = ιₚ (conj β * (conj (conj β) - conj β)) - ιₚ (β * (conj β - β)) := by
+  have h_diff : ιₚ (.I * √d) =
+      ιₚ (conj β * (conj (conj β) - conj β)) - ιₚ (β * (conj β - β)) := by
     rw [← map_sub, Complex.conj_conj, hβ, conj_quadGen, quadGen]
     congr 1
     ring
@@ -474,7 +477,8 @@ by `I`; here `y` is the Taylor series of `translatedY` at the origin, read in `�
 `ιₚ`, and `linearSeries (μ i)` is the linear form `μ_i z`. -/
 lemma hasSubst_translatedY_subst (μ : I → X → ℂ_[p]) :
     HasSubst fun i : I ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i)) :=
-  hasSubst_of_constantCoeff_zero fun i : I ↦ C.constantCoeff_translatedY_subst_linearSeries (μ i)
+  hasSubst_of_constantCoeff_zero fun i : I ↦
+    C.constantCoeff_translatedY_subst_linearSeries (μ i)
 
 /-- The ring `𝒪[[y(μ_i z)]]` of integral power series in the series `y(μ_i z)`, for a family of
 linear forms `μ_i` and `y = translatedY`: the image of the series over `valRingCp p`, mapped into

@@ -122,7 +122,8 @@ local datum at `A`). `New.mostFrobenii` is the filter of most Frobenii of degree
 
 section SphericalAllRanks
 
-open New NumberField Matrix Polynomial Filter Fintype Finset AlgHeckeChar AutChar Metric Units
+open New NumberField Matrix Polynomial Filter Fintype Finset AlgHeckeChar AutChar Metric
+  Units
 
 /-- Let `E` be a CM field with Weil data, including a splitting character `υ`, and let `e` assign an
 integer to each infinite place. Then there are two characters `μ 0`, `μ 1` of `U(1)(𝔸)` (norm-one
@@ -176,7 +177,8 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     rw [h_triv] at h_pow
     exact (Φ Classical.ofNonempty).injective (by simpa [c, mul_add] using h_pow.symm)
   -- So `γ` is a unit at `w`, whereas `u` has the valuation of a uniformiser there, `w` being split.
-  have hγ_val : w.valuation E (γ : E) = 1 := by simpa [NeZero.ne] using congrArg (w.valuation E) hγ
+  have hγ_val : w.valuation E (γ : E) = 1 := by
+    simpa [NeZero.ne] using congrArg (w.valuation E) hγ
   simpa [u, coe_divStar, locFullIdele, hw, ← map_inv, hγ_val, hn_pos.ne'] using h_unit w
 
 /-- Let `r` be continuous with non-degenerate trace form, and let its trace be that of `ρ` minus the
@@ -600,7 +602,8 @@ section
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
 
 /-- The valuation ring of `ℚ̄_ℓ`, as a new type. -/
-def EllAdicIntegers : Type := intQpBar ℓ deriving CommRing, Algebra _ (PadicAlgCl ℓ)
+def EllAdicIntegers : Type := intQpBar ℓ
+  deriving CommRing, Algebra _ (PadicAlgCl ℓ)
 
 /-- `EllAdicIntegers` maps to `ℂ` by the inverse of the fixed isomorphism `ιℓ : ℂ ≃ ℚ̄_ℓ`. -/
 instance : Algebra EllAdicIntegers ℂ := (ιℓ.symm.toRingHom.domRestrict _).toAlgebra

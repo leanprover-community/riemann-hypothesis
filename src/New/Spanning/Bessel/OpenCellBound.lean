@@ -189,7 +189,8 @@ private lemma sectionCoeff_apply_castSucc
     sectionCoeff Zᴴ Z i a.castSucc =
       -(snoc (α := fun _ ↦ ℂ) 1 0 i * (2⁻¹ * Z⁻¹ i 𝔰.top * Zᴴ⁻¹ 𝔰.top a.castSucc)) := by
   induction i using Fin.lastCases with
-  | last => simpa [castSucc_ne_last] using sectionCoeff_conjTranspose_top_apply Zᴴ a.castSucc
+  | last =>
+    simpa [castSucc_ne_last] using sectionCoeff_conjTranspose_top_apply Zᴴ a.castSucc
   | cast i =>
     have h_conj : starRingEnd ℂ (Zᴴ⁻¹ 𝔰.top i.castSucc) = Z⁻¹ i.castSucc 𝔰.top := by
       rw [← conjTranspose_nonsing_inv]
@@ -562,7 +563,8 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|
-        W.continuous.measurable.comp ((hg.comp measurable_fst).mul measurable_snd)).pow_const 2
+        W.continuous.measurable.comp
+          ((hg.comp measurable_fst).mul measurable_snd)).pow_const 2
   calc ∫⁻ x, ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * star (W (t x * y) i.2))‖ₑ ^ 2
         ∂μ[|S]
       = (μ S)⁻¹ * ∑ j : I, ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ := by
@@ -743,7 +745,8 @@ structure New.BesselSystem.IsKernelBound
   measureReal_univ_le : ν.real .univ ≤ C
   /-- For almost every `x`, `A` contains every `z` in `frameBox M` such that `g x * z` has
   `besselLength` at most `M`. -/
-  ae_mem_of_besselLength_le : ∀ᵐ x : T ∂m, ∀ z ∈ frameBox M, besselLength (g x * z) ≤ M → z ∈ A
+  ae_mem_of_besselLength_le :
+    ∀ᵐ x : T ∂m, ∀ z ∈ frameBox M, besselLength (g x * z) ≤ M → z ∈ A
 
 /-- The conclusion of the open cell bound at `γ` in `G₁` and scale `ρ`, for the uncut function
 `W = X.besselFn .full` of a Bessel system `X`. The shifts `t x`, with `x` drawn from `m`, fix the
@@ -852,7 +855,8 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [← Nat.cast_succ]
     linarith [cast_frameRank_le_rank (𝔰 := 𝔰)]
   have hM_two : 2 ≤ M := by linarith
-  have h_disc_half : 0 < gramDiscReal Z / 2 := half_pos (h_disc.trans_lt' (inv_pos.2 (by linarith)))
+  have h_disc_half : 0 < gramDiscReal Z / 2 :=
+    half_pos (h_disc.trans_lt' (inv_pos.2 (by linarith)))
   -- the scales `M ≤ M₀ ≤ M₀ ^ 5 ≤ P`
   have hM_one : 1 ≤ M := one_le_two.trans hM_two
   set M₀ : ℝ := M ^ (9 * 𝔰.n) with hM₀_def
@@ -864,7 +868,8 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
   obtain ⟨A, Ω, h_tube⟩ := exists_tube (𝔰 := 𝔰) (T := M₀ ^ 5) (by linarith)
   have hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20 := fun y hy ↦
     (h_tube.norm_le y hy).trans
-      ((pow_le_pow_left₀ (by linarith) h_pow_le 10).trans (pow_le_pow_right₀ hP_one (by norm_num)))
+      ((pow_le_pow_left₀ (by linarith) h_pow_le 10).trans
+        (pow_le_pow_right₀ hP_one (by norm_num)))
   have h_mass : ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2 ≤
       .ofReal (M₀ ^ 5) * 𝔰.besselHaar₀ Ω * .ofReal ((M * (P ^ 20 * P ^ 20)) ^ (2 * 𝔰.n ^ 2)) *
         card X.Index :=

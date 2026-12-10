@@ -222,7 +222,8 @@ private lemma IsExponent.quadratic_relation_stepTorus {ξ : (Fin N → Fˣ) →*
   have hij : i < j := hcov.lt
   -- The order of `w i / w j` is `1`, so `IsExponent.apply_permGL_swap_diagGL_compactMean` turns the
   -- first term on the right into `l (s (U_w z))`.
-  have h_order : log (v (stepTorus ϖ j j / stepTorus ϖ j i).val) ≤ 1 := by simp [stepTorus, hij, hϖ]
+  have h_order : log (v (stepTorus ϖ j j / stepTorus ϖ j i).val) ≤ 1 := by
+    simp [stepTorus, hij, hϖ]
   rw [← hl.apply_permGL_swap_diagGL_compactMean hϖ hcov (stepTorus_mem_dominantTorus hϖ j) h_order
     z]
   -- The transvections `1 + c E_ji` with `c` integral fix `U_w z`.
@@ -834,7 +835,8 @@ private lemma New.exists_reindexGL_apply_eq_smul_of_finsum_ne_zero {F : Type*} [
   have h_act (g z : intGL n 𝒪[F]) (w : GL n (IsLocalRing.ResidueField 𝒪[F]))
       (hw : w = intGL.map (residue 𝒪[F]) g * intGL.map (residue 𝒪[F]) z) :
       ρ (reindexGL e g.val) (ρ (reindexGL e z.val) x) = ρ (reindexGL e (s w).val) x := by
-    simpa [inv_mul_eq_one, h_lift, hw, Representation.inv_apply_eq_iff] using hx ((s w)⁻¹ * (g * z))
+    simpa [inv_mul_eq_one, h_lift, hw, Representation.inv_apply_eq_iff] using
+      hx ((s w)⁻¹ * (g * z))
   obtain ⟨g₀, hy_ne⟩ :
       ∃ g₀ : GL n (IsLocalRing.ResidueField 𝒪[F]),
         ∑ p : parabolic b, (∏ a : Fin r, star ((detChar (χ a)).evalGL (blockHom b a p))) •

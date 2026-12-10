@@ -266,7 +266,8 @@ end New
 
 namespace New
 
-open NumberField Matrix WeilData Filter Finset Heisenberg Fock IsVacuum Space Equiv Circle Complex
+open NumberField Matrix WeilData Filter Finset Heisenberg Fock IsVacuum Space Equiv Circle
+  Complex
 
 variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type _} [Fintype n] [DecidableEq n]
@@ -441,7 +442,8 @@ lemma dataInner_vacElem_omega_vacElem :
   exact h_eval.trans (eq_inv_of_mul_eq_one_right (conj_delta_mul_weilRep_vacElem adelicAction g))
 
 /-- The operator norm of `ω g` is at most the norm of the vacuum times `|Δ g|`. -/
-lemma norm_omega_le : ‖V.ω g‖ ≤ ‖V.vacElem‖ * ‖weilMultiplier g‖ := norm_weilRep_le adelicAction g
+lemma norm_omega_le : ‖V.ω g‖ ≤ ‖V.vacElem‖ * ‖weilMultiplier g‖ :=
+  norm_weilRep_le adelicAction g
 
 /-- For `g` in the adelic unitary group, the inner product `dataInner` of ω(g) vac with its
 translate ϱ(y) ω(g) vac is `vacuumFn` evaluated at the adelic vector g⁻¹y. `vacuumFn` is the adelic
@@ -472,7 +474,8 @@ lemma ext_of_vacElem {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [Com
   -- After composing with ω(g), equality on the vacuum translates determines the two maps.
   have h_comp : T ∘L V.ω g = T' ∘L V.ω g := hom_ext h_eq
   ext f
-  have h_inverse : V.ω g (V.ω g⁻¹ f) = f := by simp [← mul_apply_eq_comp, ← map_mul]
+  have h_inverse : V.ω g (V.ω g⁻¹ f) = f := by
+    simp [← mul_apply_eq_comp, ← map_mul]
   have h_apply : T (V.ω g (V.ω g⁻¹ f)) = T' (V.ω g (V.ω g⁻¹ f)) :=
     DFunLike.congr_fun h_comp (V.ω g⁻¹ f)
   rwa [h_inverse] at h_apply
@@ -828,7 +831,8 @@ end New.Space
 
 namespace New
 
-open NumberField Matrix WeilData Filter Finset Heisenberg Fock IsVacuum Space Equiv Circle Complex
+open NumberField Matrix WeilData Filter Finset Heisenberg Fock IsVacuum Space Equiv Circle
+  Complex
 
 variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type _} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s)
@@ -867,7 +871,8 @@ private lemma prod_lineTheta_mul_star_eq {θ : Model (adelicHeisenberg E s) →L
       HasSum (t i x y) (lineTheta (s i) x * star (lineTheta (s i) y)) := by
     obtain ⟨h_inv₁, h_mean₁⟩ :=
       (signedSpace E fun _ : Unit ↦ s i).exists_isThetaFunctional.choose_spec
-    exact (piUnique _).symm.hasSum_iff.mpr (h_inv₁.hasSum_modelInner h_inv₁ h_mean₁ (v i y) (v i x))
+    exact (piUnique _).symm.hasSum_iff.mpr
+      (h_inv₁.hasSum_modelInner h_inv₁ h_mean₁ (v i y) (v i x))
   -- The term of the series of θ at `γ : n → E` is the product of the terms at the `γ i`.
   have h_term (x y : n → 𝔸 E) (γ : n → E) :
       ∏ i, t i (x i) (y i) (γ i) =

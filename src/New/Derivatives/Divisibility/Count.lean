@@ -166,7 +166,8 @@ lemma linSubst_directionSubst_X [DecidableEq Φ]
     (h : Fin N) (k : Fin h) (τ : Φ) (b : n') :
     linSubst (directionSubst c β) (X (⟨h, k⟩, τ, b)) =
       C (c τ h b) * ∑ a : n, C (β τ h k a) * X (τ, b, a) := by
-  simp [directionSubst, linSubst, sum_prod_type, smul_eq_C_mul, mul_sum, ite_and, mul_assoc]
+  simp [directionSubst, linSubst, sum_prod_type, smul_eq_C_mul, mul_sum, ite_and,
+    mul_assoc]
 
 variable (R) in
 /-- The polynomial `P_*` in the new variables: the product, over the places `τ` and the columns `j`
@@ -314,7 +315,8 @@ places and the map `partner` on places. A pair consists of the height one at `τ
 each row `b`, one of the two exponents is not zero, so that `p` divides the product of the
 charges. -/
 def IsChargeExponent (partner : Φ → Φ) (ev : Finset Φ) (w : Φ → ℕ → n' → ℕ) : Prop :=
-  ∀ (τ : Φ) (h : ℕ) (b : n'), τ ∈ ev ∨ h = 1 ∧ partner τ ∈ ev → w τ 1 b ≠ 0 ∨ w (partner τ) h b ≠ 0
+  ∀ (τ : Φ) (h : ℕ) (b : n'),
+    τ ∈ ev ∨ h = 1 ∧ partner τ ∈ ev → w τ 1 b ≠ 0 ∨ w (partner τ) h b ≠ 0
 
 /-- The sum of the exponents `w τ h r` over the boxes in the columns of height `h < card n'` of the
 diagrams `κ τ`, where `r` is the row that the filling `i'` puts into the box. -/
@@ -344,7 +346,8 @@ lemma dvd_subst_coupling_directionSubst_of_charges (hπ : π ∣ p) {N : ℕ} {m
     {w : Φ → ℕ → n' → ℕ} {β : Φ → ∀ h : ℕ, Fin h → n → valRingCp p}
     (hw : IsChargeExponent (pr e) marked w)
     (h_pair : ∀ (τ : Φ) (h : ℕ) (k : Fin h) (h' : ℕ) (k' : Fin h'),
-      ¬IsExemptPair marked τ (pr e τ) h h' → π ∣ ∑ a : n, β τ h k a ^ p ^ e * β (pr e τ) h' k' a) :
+      ¬IsExemptPair marked τ (pr e τ) h h' →
+        π ∣ ∑ a : n, β τ h k a ^ p ^ e * β (pr e τ) h' k' a) :
     MvPowerSeries.C π ∣ (coupling pr e : MvPowerSeries (Φ × n' × n) (valRingCp p)).subst
       fun x : Φ × n' × n ↦ linearSeries (directionSubst (N := N)
         (fun (τ : Φ) (h : ℕ) (b : n') ↦ (p : valRingCp p) ^ w τ h b) β x) := by
@@ -411,7 +414,8 @@ def lowBoxCount (τ : Φ) : ℕ := ∑ h ∈ range N, h * if h = 1 then 0 else �
 
 /-- The diagrams `κ` without their columns of height one at the places of the set `ev`, the marked
 places. -/
-def eraseHeightOne (ev : Finset Φ) (τ : Φ) (h : ℕ) : ℕ := if h = 1 ∧ τ ∈ ev then 0 else κ τ h
+def eraseHeightOne (ev : Finset Φ) (τ : Φ) (h : ℕ) : ℕ :=
+  if h = 1 ∧ τ ∈ ev then 0 else κ τ h
 
 /-- The predicted divisibility at a prime `p`. Let `a_τ` be the number of columns of
 height one, `a'_τ` the number of the other columns and `l_τ` the number of boxes in these, all
@@ -483,7 +487,8 @@ lemma deductionAt_nonneg [Fact d.Prime] (e : ℕ) : 0 ≤ deductionAt d p pr κ 
 The term `deductionAt d p pr κ N e` is the sum over `τ` of `deductionTerm p κ N ∅ τ (pr e τ) e` if
 `e ∈ partnerExponents d p` (odd if `p` is inert in `ℚ(√-d)`, arbitrary if `p = d`, none if `p`
 splits), and zero otherwise. -/
-lemma summable_deductionAt [Fact p.Prime] [Fact d.Prime] : Summable (deductionAt d p pr κ N) := by
+lemma summable_deductionAt [Fact p.Prime] [Fact d.Prime] :
+    Summable (deductionAt d p pr κ N) := by
   have hp : (1 : ℝ) < p := mod_cast Nat.Prime.one_lt Fact.out
   let c : ℝ := ∑ τ : Φ, (heightOneColumns κ N τ + lowColumnCount κ N τ + lowBoxCount κ N τ : ℝ)
   -- Term by term the count at `e` is at most `c / p ^ e`, a geometric series.

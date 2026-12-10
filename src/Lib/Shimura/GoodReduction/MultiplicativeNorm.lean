@@ -195,7 +195,8 @@ one by `a` whenever `a` lies in the dual lattice and `y - a ∈ L`. -/
 private lemma normShift_eq_of_sub_mem {a y : V} (ha : a ∈ B.dualLattice) (hy : y - a ∈ L)
     {s : V → ℂ} (hs : s ∈ B.thetaSpace h.multiplier) :
     h.normShift y s = h.normShift a s := by
-  have s_fixed : h.normShift (y - a) s = s := (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
+  have s_fixed : h.normShift (y - a) s = s :=
+    (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
   have phase : B.riemannPhase (F β a) (y - a) = 1 :=
     h.riemannPhase_eq_one ha (h.map_mem (star β) _ hy)
   calc h.normShift y s = h.normShift (a + (y - a)) s := by rw [add_sub_cancel]
@@ -600,7 +601,8 @@ lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : s
     refine ciSup_le ((h.torsionAction_surjective d).forall.mpr fun q ↦ ?_)
     rcases le_max_iff.mp (step q) with hle | hle
     · grw [← le_max_left, le_sqrt_iff_sq_le,
-      ← le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hφ w) (T q), ← hle, sq]
+      ← le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hφ w) (T q),
+        ← hle, sq]
     · exact le_max_of_le_right hle
   calc φ y ^ 2
     _ ≤ iSup φ ^ 2 := by grw [le_iSup_of_mem_sizes hφ y]
@@ -646,7 +648,8 @@ lemma hasShiftBound_of_torsionAction
   refine .of_isPosRiemann_sub h_pull.isAmpleType h_pos fun t ht x ↦ ?_
   have t_diff : Differentiable ℂ t := (mem_thetaSpace_iff_normalizedShift.mp ht).left
   set φ : torsionPoints L → ℝ≥0 := LatticeForm.sizeAt v (B.pullForm (F c)) t with φ_def
-  have hφ : φ ∈ LatticeForm.sizes v (B.pullForm (F c)) := .of_mem_thetaSpace h_pull.isAmpleType ht
+  have hφ : φ ∈ LatticeForm.sizes v (B.pullForm (F c)) :=
+    .of_mem_thetaSpace h_pull.isAmpleType ht
   have h_transl (a : V) (t : V → ℂ) :
       h.normShift (F c a) (t ∘ (F c).inverse) = h_pull.normShift a t ∘ (F c).inverse := by
     ext
@@ -777,7 +780,8 @@ lemma eventually_hasShiftBound
   -- size at `y` is `φ (x - y) φ (x + y)`, where `φ` is the size of `f`.
   have hP_mem : (fun y : V ↦ (-B x x).exp * f (x - y) * f (x + y)) ∈ Θ := by
     refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
-    have hf_back : f (x - z) = χ l * Complex.exp (B l (x - z - l) + B l l / 2) * f (x - z - l) := by
+    have hf_back :
+        f (x - z) = χ l * Complex.exp (B l (x - z - l) + B l l / 2) * f (x - z - l) := by
       rw [← hf_per l hl (x - z - l), sub_add_cancel]
     simp [← add_assoc, ← sub_sub, hf_back, hf_per, hl, exp_add, exp_sub, two_mul, field,
       h.multiplier_sq l hl]

@@ -165,7 +165,8 @@ lemma exists_algHom_comp_eq_of_integral [IsAlgClosed L] (hφ_int : φ.IsIntegral
   -- domain `A ⧸ ker ψ`, whose embedding in `L` extends.
   algebraize [φ.toRingHom, (kerLiftAlg ψ).toRingHom]
   have h_prime : (ker ψ).IsPrime := ker_isPrime ψ
-  obtain ⟨q, -, hq_prime, hq⟩ : ∃ q ≥ (⊥ : Ideal C), q.IsPrime ∧ q.comap (algebraMap A C) = ker ψ :=
+  obtain ⟨q, -, hq_prime, hq⟩ :
+      ∃ q ≥ (⊥ : Ideal C), q.IsPrime ∧ q.comap (algebraMap A C) = ker ψ :=
     exists_ideal_over_prime_of_isIntegral (ker ψ) (⊥ : Ideal C) h_ker
   have : q.LiesOver (ker ψ) := ⟨hq.symm⟩
   have : Module.IsTorsionFree (A ⧸ ker ψ) L :=
@@ -385,7 +386,8 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
   -- The values of `Λ` at `t • g` are `t` times those at `g`, which satisfy no nonzero homogeneous
   -- relation. (`using!`: the algebra instance comes from `algebraize`.)
   have h_faithful : FaithfulSMul A Ω := by
-    refine (faithfulSMul_iff_algebraMap_injective A Ω).mpr (algebraicIndependent_iff.mpr fun F ↦ ?_)
+    refine (faithfulSMul_iff_algebraMap_injective A Ω).mpr
+      (algebraicIndependent_iff.mpr fun F ↦ ?_)
     simpa [aeval_X_left_apply] using! h_no_rel.aeval_eq_zero_of_transcendental ht
   have h_forms_X : evalForms Λ (t • inc ∘ g) = aeval (R := k) (evalForms Λ (t • inc ∘ g)) ∘ X :=
     funext fun l ↦ (aeval_X _ l).symm
@@ -437,7 +439,8 @@ lemma IsNoetherNormalization.exists_galois_closure (hΛ : IsNoetherNormalization
       -- (c)
       ∀ {K : Type} [Field K] [IsAlgClosed K] [Algebra k K] (φ ψ : B →ₐ[k] K) (u : K),
         u • φ ∘ f ∘ X = ψ ∘ f ∘ X → ∃ τ : G, ∀ σ : G, ψ ∘ b σ = u • φ ∘ b (τ * σ) := by
-  obtain ⟨⟨G, B, fintypeG, f, b, hb_hom, hb_lv, h_fin, h_inj, h_conj⟩⟩ := hΛ.nonempty_galoisClosure
+  obtain ⟨⟨G, B, fintypeG, f, b, hb_hom, hb_lv, h_fin, h_inj, h_conj⟩⟩ :=
+    hΛ.nonempty_galoisClosure
   exact ⟨G, B, fintypeG, f, b, fun σ ↦ ⟨hb_hom σ, hb_lv σ⟩, h_fin, h_inj, h_conj⟩
 
 end New.Variety.CutsOutLocus
@@ -527,7 +530,8 @@ lemma IsCoordsWithUnit.comp (h : IsCoordsWithUnit L x v) (φ : A ⟶ B) :
   simpa using h.map_unit_smul φ 1
 
 /-- Two `A`-points of `Y` with the same vector `v` of coordinates with a unit entry are equal. -/
-lemma IsCoordsWithUnit.ext (h : IsCoordsWithUnit L x v) (H : IsCoordsWithUnit L x' v) : x = x' := by
+lemma IsCoordsWithUnit.ext (h : IsCoordsWithUnit L x v) (H : IsCoordsWithUnit L x' v) :
+    x = x' := by
   -- `L` is an embedding: two points over the base with the same coordinates agree.
   obtain ⟨hx_coords, i, hvi⟩ := h
   obtain ⟨hx'_coords, -⟩ := H

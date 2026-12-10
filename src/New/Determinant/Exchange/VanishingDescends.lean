@@ -262,7 +262,8 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_planes {k : ℕ} {W' : Space E n' 
   | succ j _ ih =>
     -- Descend to `(H ⊕ W, H ⊕ V)`, then remove the last plane.
     have h_card_σ : card (b ⊕ r) = card n := card_congr σ
-    let τ : b ⊕ (Unit ⊕ Unit) ⊕ r ≃ (Unit ⊕ Unit) ⊕ n := equivOfCardEq (by simp +arith [← h_card_σ])
+    let τ : b ⊕ (Unit ⊕ Unit) ⊕ r ≃ (Unit ⊕ Unit) ⊕ n :=
+      equivOfCardEq (by simp +arith [← h_card_σ])
     -- One plane raises each rank by two and each number of negative signs by one.
     have h_card_above : card ((Unit ⊕ Unit) ⊕ n) =
         2 * (k + negCount (Sum.elim (hyperbolicSigns Unit) s)) := by simp +arith [h_card, two_mul]

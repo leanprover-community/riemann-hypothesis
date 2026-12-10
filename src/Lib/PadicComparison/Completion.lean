@@ -94,7 +94,8 @@ lemma IsDerivedComplete.exists_apply_eq_of_approx (hX : IsDerivedComplete π X)
     h_approx x
 
 /-- Products of derived complete modules over an index type are derived complete. -/
-lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) : IsDerivedComplete π (ι → X) :=
+lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) :
+    IsDerivedComplete π (ι → X) :=
   -- `shiftDiff` acts on sequences in `ι → X` coordinate by coordinate
   (swap_bijective.comp h.comp_left).comp swap_bijective
 
@@ -213,7 +214,8 @@ lemma modShortExact_of_isSMulRegular_of_isReductionMod {F : C ⥤ Ab}
 
 /-- `modShortExact_of_isSMulRegular_of_isReductionMod` with both conditions in one hypothesis. -/
 lemma modShortExact_of_isReductionMod {F : C ⥤ Ab} {q : Φ ⋙ forget₂ (ModuleCat S) Ab ⟶ F} {m : ℕ}
-    (h : ∀ A : C, IsSMulRegular (Φ.obj A) m ∧ IsReductionMod m (q.app A : Φ.obj A → F.obj A)) :
+    (h : ∀ A : C,
+      IsSMulRegular (Φ.obj A) m ∧ IsReductionMod m (q.app A : Φ.obj A → F.obj A)) :
     ModShortExact (m : S) (whiskerRight q AddCommGrpCat.uliftFunctor) :=
   modShortExact_of_isSMulRegular_of_isReductionMod (fun A ↦ (h A).left) fun A ↦ (h A).right
 
@@ -225,7 +227,8 @@ lemma ModShortExact.exists_smul_eq_of_push_eq_zero (h_exact : ModShortExact a q)
   exact x.covariant_sequence_exact₂ N h_short hx
 
 /-- `M` is `c`-divisible: multiplication by `c` on `M` is surjective. -/
-def IsSMulDivisible {R : Type*} (M : Type*) [SMul R M] (c : R) : Prop := Surjective (c • · : M → M)
+def IsSMulDivisible {R : Type*} (M : Type*) [SMul R M] (c : R) : Prop :=
+  Surjective (c • · : M → M)
 
 /-- A submodule `K` of a derived π-complete module on which multiplication by `π` is onto is
 zero. -/
@@ -457,10 +460,7 @@ def algCompletion.of : 𝟭 (CommAlg S) ⟶ algCompletion S p where
   app B := CommAlgCat.ofHom (toAlgHom S B (PrincipalCompletion B p))
   naturality := by
     delta algCompletion
-    intro X_1 Y_1 f
-    simp_all only [id_obj, AlgHom.toRingHom_eq_coe, Functor.id_map]
-    ext x n : 3
-    simp_all
+    aesop
 
 /-- The functor sending an S-module to its p-adic completion. -/
 def moduleCompletion : ModuleCat S ⥤ ModuleCat S :=
@@ -509,8 +509,7 @@ lemma New.Variety.Comparison.coeffCompBijective_id_iff_restrict {C C' : Type 1} 
     whiskerRight θ.hom (moduleCoeff (𝟭 _))
   apply isBijective_iff_of_coeff_iso γ (φ.whiskerLeft γ)
   -- what is left is the compatibility of the two identity comparison maps with `γ`, componentwise
-  simp_all only [whiskerRight_id', γ]
-  rfl
+  aesop
 
 end CoefficientComparison
 

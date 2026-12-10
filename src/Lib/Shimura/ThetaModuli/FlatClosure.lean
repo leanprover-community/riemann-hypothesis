@@ -329,7 +329,8 @@ lemma IsCutOut.ncard_diff_leadingExponents_le [Finite J]
     by_contra! h_zero
     exact (hI₀.minors_eq_zero_iff hj fun b ↦ h_std_deg _ (e b).prop).mp h_zero he
   -- It suffices that every standard monomial is among the `e b`.
-  suffices h_surj : Function.Surjective e by simpa using Nat.card_le_card_of_surjective e h_surj
+  suffices h_surj : Function.Surjective e by
+    simpa using Nat.card_le_card_of_surjective e h_surj
   intro m
   by_contra! hm
   -- `g` is the cofactor form of `m` and the `e b`.
@@ -460,7 +461,8 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
     (hI₀ : IsCutOut r i σ c (fun a : ι ↦ φ ∘ P a) I₀)
     (hI : ∀ n : κ, IsCutOut r i σ c (fun a : ι ↦ ψ n ∘ P a) (I n))
     (hT : ∀ f : MvPolynomial J A, f ∈ T ↔ ∀ n : κ, MvPolynomial.map (ψ n) f ∈ I n) :
-    I₀ = T.map (MvPolynomial.map φ) ∧ Flat A (MvPolynomial J A ⧸ T) := by
+    I₀ = T.map (MvPolynomial.map φ) ∧
+      Flat A (MvPolynomial J A ⧸ T) := by
   -- Fix a monomial order. Call an exponent leading if it leads the nonzero reduction of a form in
   -- `T₀ = T ⊓ φ⁻¹ I₀`, else standard. In degrees `r ^ j` the standard monomials span modulo `T₀`
   -- (division) and number at most `σ j` (determinants), so are independent modulo `I₀` and `T`;
@@ -938,7 +940,8 @@ lemma exists_isFlatClosure {J W ι I κ : Type} {S : Scheme} {r i : ℕ} {σ : �
     obtain ⟨-, h_ker⟩ := h_fibre hZ
     refine isReduced_of_isChartPresentation (hu t) fun c ↦ ?_
     rw [← h_ker c]
-    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦ (ker_isPrime _).isRadical
+    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦
+      (ker_isPrime _).isRadical
   -- Every `θ n v` is a point of `A` over `η n`, as evaluation at it kills the ideal of the fibre.
   have h_point (n : κ) (v : W) : ∃ x : mk (η n) ⟶ mk z, N.IsHomogeneousCoords x.left (θ n v) := by
     obtain ⟨c, hc⟩ : ∃ c : J, θ n v c ≠ 0 := Function.ne_iff.1 (hθ n v)

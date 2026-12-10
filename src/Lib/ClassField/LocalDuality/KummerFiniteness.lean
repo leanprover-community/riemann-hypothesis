@@ -155,7 +155,8 @@ Then `x / (l * π) ∈ valRingBelow L A` iff `w x ≤ w (l * π)`. -/
 private lemma New.div_mul_mem_valRingBelow_iff [CharZero Ω] (l : ℕ) [NeZero l] (π : Lˣ)
     {x : L} :
     x / (l * π) ∈ valRingBelow L A ↔
-      (A.valuation.comap (algebraMap L Ω)) x ≤ (A.valuation.comap (algebraMap L Ω)) (l * π) := by
+      (A.valuation.comap (algebraMap L Ω)) x ≤
+        (A.valuation.comap (algebraMap L Ω)) (l * π) := by
   simp [div_le_one₀, pos_iff, NeZero.ne]
 
 /-- The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
@@ -380,9 +381,7 @@ lemma card_kummer_cocycles [hLocal : IsLocalGalois Γ k A] (n : ℕ) [NeZero n] 
   -- multiplication by `n` is multiplicative in it. On `kˣ`, the group `K` of invariants of `Ωˣ`,
   -- it is `n · #(O / n)`.
   have h_surj : Surjective (unitsModule Γ).coboundary :=
-    fun f ↦ (hilbert90_unitsRep f).imp fun a h ↦ by
-      ext x : 3
-      simp_all [codRestrict_apply, toMul_sub, Units.val_div_eq_div_val, DiscreteUnits.val_unitsRep]
+    fun f ↦ (hilbert90_unitsRep f).imp (by aesop)
   let K : Submodule ℤ (DiscreteUnits Ω) := (unitsRep (Γ := Γ) (Ω := Ω)).invariants
   obtain ⟨h_ne, h_units⟩ : cokerKerIndex (n : Module.End ℤ K) ≠ 0 ∧
       cokerKerIndex (n : Module.End ℤ K) =

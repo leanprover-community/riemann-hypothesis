@@ -345,7 +345,8 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
     simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h_q]
   -- `y i` is integral over `k[X]`, so `φ (y i)` is integral over the image of `φ ∘ f = κ ∘ aeval w`
   have h_int (i : Fin N) : κ.toRingHom.IsIntegralElem (φ (y i)) := by
-    have h_comp : (φ.comp f).toRingHom.IsIntegralElem (φ (y i)) := (h_fin.to_isIntegral (y i)).map _
+    have h_comp : (φ.comp f).toRingHom.IsIntegralElem (φ (y i)) :=
+      (h_fin.to_isIntegral (y i)).map _
     rw [hφ] at h_comp
     exact .of_comp h_comp
   -- `A` is absolutely integrally closed, so elements integral over `κ` lie in its range

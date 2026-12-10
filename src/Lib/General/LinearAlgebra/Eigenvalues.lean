@@ -195,7 +195,8 @@ lemma New.exists_eigenvector_of_functional (hS : ∀ m : ι, ∀ x ∈ S, φ m x
   -- The functional intertwines the restriction with the scalar operator of eigenvalue `η m`.
   let L := l.comp S.subtype
   let T : End k k := η m • 1
-  have hL : T.comp L = L.comp ((φ m).restrict (hS m)) := LinearMap.ext fun x ↦ (hl m x).symm
+  have hL : T.comp L = L.comp ((φ m).restrict (hS m)) :=
+    LinearMap.ext fun x ↦ (hl m x).symm
   refine not_le (iInf_le_of_le m fun x hx ↦ ?_)
   exact Submodule.disjoint_def.mp (T.disjoint_genEigenspace h_ne 1 ⊤) (L x)
     (End.mem_eigenspace_iff.mpr rfl) (End.mapsTo_genEigenspace_of_comp L hL _ ⊤ hx)
@@ -435,7 +436,8 @@ lemma zero_sub_mul_mem_traceIdentityMultipliers (hA' : ∀ a b : J', Commute (A'
     (hz : z ∈ traceIdentityMultipliers A A' s c Q) :
     ((0 : End K W), A' a - A' a') * z ∈ traceIdentityMultipliers A A' s c Q := by
   obtain ⟨-, hy, -⟩ := hz
-  refine ⟨by simp, fun b ↦ ((hA' a b).sub_left (hA' a' b)).mul_left (hy b), fun t _ ht_comm ↦ ?_⟩
+  refine ⟨by simp, fun b ↦ ((hA' a b).sub_left (hA' a' b)).mul_left (hy b),
+    fun t _ ht_comm ↦ ?_⟩
   have h_cycle : trace K W' (A' a * (z.2 * t.2 * s)) = trace K W' (A' a' * (z.2 * t.2 * s)) :=
     trace_mul_mul_eq_of_mul_eq_mul h_twist ((hy a').mul_left (ht_comm a'))
   change trace K W' ((A' a - A' a') * z.2 * t.2 * s) = c * trace K W (0 * z.1 * t.1)
@@ -809,7 +811,8 @@ lemma amitsur_charpoly_mem_of_span
 characteristic polynomial by `a ^ (card n - k)`. -/
 lemma charpoly_smul_coeff (a : A) (M : Matrix n n A) (k : ℕ) :
     (a • M).charpoly.coeff k = a ^ (Fintype.card n - k) * M.charpoly.coeff k := by
-  simpa using (TauCeti.Determinant.algHomDet (AlgHom.id A (Matrix n n A))).coeff_charpoly_smul a M k
+  simpa using
+    (TauCeti.Determinant.algHomDet (AlgHom.id A (Matrix n n A))).coeff_charpoly_smul a M k
 
 end New
 

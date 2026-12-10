@@ -372,7 +372,8 @@ lemma sqrt_weylNormSq_lastPathKernel_le (σ : ℂ ≃+* ℂ) (S : EdgeTuple (1 :
         (q.1, q.2.val) ≤
         D.natB * D.r ^ 4 :=
     (single_le_sum (by simp) (mem_univ q)).trans
-      (h_liftWeight.1.sum_diagramWeight_eq_boxes.trans_le (boxes_lastPathColumns_le_natB_mul z hj))
+      (h_liftWeight.1.sum_diagramWeight_eq_boxes.trans_le
+        (boxes_lastPathColumns_le_natB_mul z hj))
   grw [le_abs_self (log (‖σ 1‖ ^ 2 / P.bigOmega D.towerExp)), one_mul, h_row]
   gcongr
   -- 'le_of_hasLogBound' uses these two bounds for the ranks as local instances.
@@ -429,7 +430,8 @@ private lemma lastPathPeriod_const_le :
   let G : ℝ := exp (D.x ^ 99 * D.b ^ 2)
   let C : ℕ := ((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3
   have h_prod (z : Bool) (k : ℕ) (hk : k ≤ D.m + 1) :
-      ∏ j ∈ range k, (Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℝ) ≤ G ^ k :=
+      ∏ j ∈ range k, (Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℝ) ≤
+        G ^ k :=
     calc _ ≤ ∏ _j ∈ range k, G := by
           gcongr with j hj
           exact D.card_stdClasses_lastPathLevel_le z
@@ -612,7 +614,8 @@ for each `v : D.DualVector`, the `σ`-conjugate of the pairing `v ⬝ᵥ dualPai
 value at most `K * √(weylNormSq (σ ∘ v))`. Then `weylNormSq (σ ∘ ζ) ≤ K ^ 2`. -/
 lemma weylNormSq_le_of_dualPairing (σ : ℂ ≃+* ℂ) {ζ : WeylIndex (D.Y D.m) D.columnsY → ℂ} {K : ℝ}
     (hK : 0 ≤ K)
-    (hζ : ∀ v : D.DualVector, ‖σ (v ⬝ᵥ D.dualPairing.map (↑) *ᵥ ζ)‖ ≤ K * √(weylNormSq (σ ∘ v))) :
+    (hζ : ∀ v : D.DualVector,
+      ‖σ (v ⬝ᵥ D.dualPairing.map (↑) *ᵥ ζ)‖ ≤ K * √(weylNormSq (σ ∘ v))) :
     weylNormSq (σ ∘ ζ) ≤ K ^ 2 := by
   -- The squared norm of `σ ∘ ζ` is its pairing with a vector `w` of the same norm.
   obtain ⟨w, hw_norm, hw_pair⟩ : ∃ w : D.DualVector, weylNormSq w = weylNormSq (σ ∘ ζ) ∧
@@ -627,7 +630,8 @@ lemma weylNormSq_le_of_dualPairing (σ : ℂ ≃+* ℂ) {ζ : WeylIndex (D.Y D.m
       _ ≤ K * √(weylNormSq w) := by
         rw [h_eq]
         simpa [Function.comp_def] using hζ (σ.symm ∘ w)
-  have h_root : √(weylNormSq w) ≤ K := div_sqrt.ge.trans (div_le_of_le_mul₀ (sqrt_nonneg _) hK h_le)
+  have h_root : √(weylNormSq w) ≤ K :=
+    div_sqrt.ge.trans (div_le_of_le_mul₀ (sqrt_nonneg _) hK h_le)
   rw [← hw_norm]
   exact (sqrt_le_iff.1 h_root).2
 
@@ -901,7 +905,8 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
         ∀ g : Gf D.E (D.Y D.m),
           weylNormSq (σ ∘ (D.lowerChain .one (s • r φ)).val g) ≤
             exp (2 * D.x ^ 201 * D.b ^ 2) * B := by
-  obtain ⟨c, hc, Ψ, hΨ, β, r, hr_onto, h_period⟩ := D.exists_dualPairing_eq_mul_lastPathPeriod
+  obtain ⟨c, hc, Ψ, hΨ, β, r, hr_onto, h_period⟩ :=
+    D.exists_dualPairing_eq_mul_lastPathPeriod
   obtain ⟨N, hN_ne, hN_le, h_integral⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
   -- If `β = 0` all pairings vanish and `s = 1`, `ε = 0` will do; otherwise `s` turns `β` into the
   -- hook number times `N`.
@@ -988,7 +993,8 @@ lemma exists_span_short_lifts_eq_top : ∃ c : D.MFoldTwist → ℂˣ,
   intro φ hφ
   refine (smul_mem_iff _ hs_ne).1 (subset_span
     ⟨fun ϑ p _ place hp ↦ h_integral ϑ p place φ hp (hφ.1 p), fun σ g ↦ ?_⟩)
-  calc _ ≤ exp (2 * D.x ^ 201 * D.b ^ 2) * exp (D.x ^ 99 * D.b ^ 2) := h_norm σ φ _ (hφ.2 σ) g
+  calc _ ≤ exp (2 * D.x ^ 201 * D.b ^ 2) * exp (D.x ^ 99 * D.b ^ 2) :=
+        h_norm σ φ _ (hφ.2 σ) g
     _ = exp (2 * D.x ^ 201 * D.b ^ 2 + D.x ^ 99 * D.b ^ 2) := by rw [exp_add]
     _ ≤ _ := exp_le_exp.2 D.le_of_hasLogBound
 

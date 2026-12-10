@@ -508,7 +508,8 @@ lemma isAdmissibleCombination_vacuumDatum_of_sum_le {B : ℝ}
   -- is coprime to `0`, so integrality asks for nothing.
   let V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
   have h_int (x : n' × n → 𝔪.ResidueRing) : Ψ (vecToMatrix x) ∈ integralAway 0 :=
-    fun l ⟨hl_prime⟩ hl_coprime ↦ absurd (l.coprime_zero_right.1 hl_coprime) hl_prime.ne_one
+    fun l ⟨hl_prime⟩ hl_coprime ↦
+      absurd (l.coprime_zero_right.1 hl_coprime) hl_prime.ne_one
   -- The integral vacuum is the vacuum at the places of `𝔪`.
   have h_proj : V.projOn 𝔪.places (intVacuum V) = intVacuum V := by simp [intVacuum]
   rw [vacuumScale_pow_smul_vacuumDatum]

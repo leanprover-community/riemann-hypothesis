@@ -63,7 +63,8 @@ structure IsProperOver (s : Z ⟶ reprBy D) where
   that maps `D` into a valuation ring `O` of `K` is the image of `a` under some `T → O ⊆ K`. -/
   valuative_cover : ∃ (T : CommRingCat) (a : Z.obj T),
     ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (z : Z.obj (of K)),
-    (∀ d : D, baseRingMap (B := of K) s z d ∈ O) → ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
+    (∀ d : D, baseRingMap (B := of K) s z d ∈ O) →
+      ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
 
 namespace IsProperOver
 
@@ -79,7 +80,8 @@ lemma ext_of_jointly_injective {J : Sort*} {K : J → CommRingCat}
   -- The ideal where `x = y` dies under every `π j`, so it is zero; now use the identity map.
   obtain ⟨I, hI⟩ : ∃ I : Ideal C, ∀ (C' : CommRingCat) (f : C ⟶ C'),
       Z.map f x = Z.map f y ↔ I ≤ ker f.hom := hs.diagonal_closed C x y
-  have h_le : I ≤ ker (𝟙 C : C ⟶ C).hom := fun c hc ↦ hπ c fun j ↦ (hI (K j) (π j)).mp (h_eq j) hc
+  have h_le : I ≤ ker (𝟙 C : C ⟶ C).hom := fun c hc ↦
+    hπ c fun j ↦ (hI (K j) (π j)).mp (h_eq j) hc
   simpa using (hI C (𝟙 C)).mpr h_le
 
 /-- For `Z` proper over `D` and a valuation subring `U` of a field `F`, the map `Z(U) → Z(F)` is
@@ -207,7 +209,8 @@ lemma mem_fractionGraph {c : C} :
   · -- `f (denominator t)` divides `f (numerator t)` and is coprime to it, so it is a unit: the
     -- witness is `denominator t`, `numerator t`
     intro h
-    have h_unit : IsUnit (f (denominator t)) := (isUnit_denominator_iff_dvd_numerator f t).2 ⟨c, h⟩
+    have h_unit : IsUnit (f (denominator t)) :=
+      (isUnit_denominator_iff_dvd_numerator f t).2 ⟨c, h⟩
     refine ⟨_, ⟨⟨denominator t, rfl⟩, h_unit⟩, numerator t, Prod.ext ?_ h⟩
     -- at each place `numerator t = t * denominator t`
     ext j

@@ -530,7 +530,8 @@ lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
     change (conjWeylMatrix κ 0 u⁻¹ *ᵥ kernelVector O b 𝔪 Ψ κ g h) j = _
     simp only [pairTheta, datum, modDatum, (by simp : (g, u, h) = (g, 1, h) * (1, u, 1)),
       ← rep_apply_apply, pairWeil_integrated_right, realPairWeil_fockLetters]
-    simp [h_def, pairTheta, datum, modDatum, weylRep, schur_map, -map_inv, mulVec, dotProduct]
+    simp [h_def, pairTheta, datum, modDatum, weylRep, schur_map, -map_inv, mulVec,
+      dotProduct]
   -- It remains to show that `K` fixes the pairing: it fixes the kernel and the value of `Ξ`.
   refine (stdClassSum_gramForm_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank ε C hC _
     (fun j ↦ ⟨1, g, b, datum j, h_vacuum j, by simp [h_coord]⟩) h₁ hx).2 K fun k hk h ↦ ?_
@@ -688,7 +689,8 @@ lemma stdClassSum_period_eq_zero (hO_fits : O.FitsParams l₀)
   have h_value (h : Gf E l) : f h =
       gramForm (C (kernelVector O b 𝔪 Ψ κ g h)) (Ξ (U.block ε (h₁, h) * (x * A.val))) := by
     rw [hf, inner_pointForm, mul_assoc]
-  have h_supp : x * A.val ∈ supportedOn n O.places := mul_mem (supportedOn_mono (by simp) hx) hA_on
+  have h_supp : x * A.val ∈ supportedOn n O.places :=
+    mul_mem (supportedOn_mono (by simp) hx) hA_on
   have hΨ (k : stdLevel E l) (hk : (k : Gf E l) ∈ K) (T : Matrix l r 𝔪.ResidueRing) :
       Ψ ((𝔪.reductionGL k⁻¹).val * T) = Ψ T :=
     (hK_fix k hk).1 T
@@ -741,7 +743,8 @@ lemma algFormRep_conj_block_eq_self {Ξ : O.FormV} (L : DividedLattice O) (k : s
       inclMatrix (ResField (O.placeAt (inr i))) O.incl = inclMatrix _ O.incl := by
     rw [map_one, Units.val_one, transpose_one, Matrix.one_mul]
   simpa using algFormRep_conj_block_apply_eq_self Ξ V.ε L.mem_supportedOn h_incl h_col h_row k
-    h_mem' h_fixY
+    h_mem'
+    h_fixY
 
 omit [WeilData E] [Nonempty r] in
 /-- Equivariance of the conjugate Cartan product `ζ ↦ cartanProduct V.ε 1 y (star ζ)` for the real

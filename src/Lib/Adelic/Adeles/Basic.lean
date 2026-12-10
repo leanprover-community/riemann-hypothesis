@@ -161,7 +161,8 @@ instance : CommSemiring (LocInt w) := CommRing.toCommSemiring
 
 /-- The residue field of the completion E_w of E at the finite place w. -/
 @[instance_reducible]
-def ResField : Type _ := IsLocalRing.ResidueField (LocInt w) deriving Field, Algebra (𝓞 E)
+def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
+  deriving Field, Algebra (𝓞 E)
 
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
@@ -445,9 +446,7 @@ lemma map_star_CM [IsCMField K] [IsCMField L] (x : K) : f (star x) = star (f x) 
 
 instance : InvolutiveStar (FinPlace E) where
   star := comap (starRingEnd (𝓞 E)) star_involutive.surjective
-  star_involutive w := by
-    ext : 2
-    simp
+  star_involutive w := by aesop
 
 /-- The finite place w of the CM field E is split over the maximal real subfield: it differs
 from its complex conjugate. -/
@@ -832,11 +831,7 @@ lemma star_algebraMap_finAdele (x : E) : star (x : 𝔸f E) = ↑(star x) :=
 /-- Complex conjugation of adeles, given by that of `ℂ` at the infinite places and by `star` on the
 finite adeles, extends that of the CM field `E` along the diagonal embedding `toAdele`. -/
 @[simp]
-lemma star_toAdele [PlaceEmbedding E] (x : E) : star (toAdele (x : E)) = ↑(star x) := by
-  ext : 1
-  · ext : 1
-    simp [map_star_complex]
-  · simp
+lemma star_toAdele [PlaceEmbedding E] (x : E) : star (toAdele (x : E)) = ↑(star x) := by aesop
 
 /-- The integral finite adeles are stable under complex conjugation. -/
 lemma star_mem_Ô {x : 𝔸f E} (h_mem : x ∈ Ô E) : star x ∈ Ô E :=
@@ -922,9 +917,7 @@ lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) :=
 
 lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
-lemma idem_compl : idem Sᶜ = 1 - idem S := by
-  ext v : 2
-  by_cases hv : v ∈ S <;> simp [idem_apply, hv]
+lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
 
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite
 idele (a unit of the finite adeles `𝔸f E`) whose component at each place `w` is the chosen
@@ -990,9 +983,7 @@ lemma q_star : (star w).q = w.q :=
   Ideal.absNorm_comap_of_ringEquiv starRingAut w.asIdeal
 
 /-- Complex conjugation carries the idempotent of a set of places to that of its conjugate. -/
-lemma star_idem (S : Set (FinPlace E)) : star (idem S : 𝔸f E) = idem (star ⁻¹' S) := by
-  ext v : 2
-  simp [idem_apply, apply_ite, Set.preimage]
+lemma star_idem (S : Set (FinPlace E)) : star (idem S : 𝔸f E) = idem (star ⁻¹' S) := by aesop
 
 /-- If `w` is the conjugate of the place `u`, complex conjugation carries the adele supported at
 `u` with component `x` to the adele supported at `w` with component the conjugate of `x`. -/

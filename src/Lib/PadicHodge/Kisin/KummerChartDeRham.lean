@@ -74,7 +74,8 @@ lemma val_frobE : (k.frobE a).val = φ ^ a • k.E := by
 lemma not_p_dvd_val_frobE : ¬↑p ∣ (k.frobE a).val := by
   -- Undoing `φ ^ a` would give `p ∣ E`, and `E` divides `ξ`.
   rintro ⟨y, hy⟩
-  have h_E : k.E.val = ↑p * ((φ ^ a)⁻¹ • y) := by simpa [val_frobE, ← eq_inv_smul_iff] using hy
+  have h_E : k.E.val = ↑p * ((φ ^ a)⁻¹ • y) := by
+    simpa [val_frobE, ← eq_inv_smul_iff] using hy
   exact not_p_dvd_xi ((Dvd.intro _ h_E.symm).trans k.associated_E_xi.dvd)
 
 /-- The image in W(C^♭) of p_a = φ^a(E), as a unit; it is invertible because p does not divide
@@ -198,7 +199,8 @@ lemma not_frobE_dvd_frobE_of_ne (h_ne : a ≠ b) : ¬(k.frobE a).val ∣ k.frobE
   -- Both elements are prime, so each would divide the other. The one of smaller index divides
   -- `φ ^ n τ`, with `n` the larger index; the one of index `n` does not.
   intro h_dvd
-  have prime (n : ℕ) : Prime (k.frobE n).val := by simp [Prime, isUnit_iff_dvd_one, frobE_dvd_iff]
+  have prime (n : ℕ) : Prime (k.frobE n).val := by
+    simp [Prime, isUnit_iff_dvd_one, frobE_dvd_iff]
   have not_dvd (n : ℕ) : ¬(k.frobE n).val ∣ φ ^ n • tau := by simp [frobE_dvd_iff]
   obtain hab | hba := h_ne.lt_or_gt
   · exact not_dvd b (((prime a).associated_of_dvd (prime b) h_dvd).dvd'.trans
@@ -293,7 +295,8 @@ def phiInvToBdR : Ainf →+* BdR :=
 and of `φ^{-a} S`, see `KummerChart.valueField_eq_adjoin_union`. -/
 def KummerChart.valueField [k : KummerChart Γ] : IntermediateField (localFieldOf k.subgroup) BdR :=
   IntermediateField.adjoin (localFieldOf k.subgroup)
-    (Set.range fun q : k.bicommutant × k.S ↦ algebraMap k.bicommutant BdR q.1 * phiInvToBdR a q.2)
+    (Set.range fun q : k.bicommutant × k.S ↦
+      algebraMap k.bicommutant BdR q.1 * phiInvToBdR a q.2)
 
 variable {a}
 
@@ -331,7 +334,8 @@ lemma galMonoid_smul_mem_hodgeFil (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil
 
 /-- For r in A_inf, the image of φ^{−a}(r) in B_dR lies in tB_dR^+ if and only if φ^a(E) divides
 r in A_inf. -/
-lemma phiInvToBdR_mem_hodgeFil_one_iff : phiInvToBdR a r ∈ hodgeFil 1 ↔ (k.frobE a : Ainf) ∣ r :=
+lemma phiInvToBdR_mem_hodgeFil_one_iff :
+    phiInvToBdR a r ∈ hodgeFil 1 ↔ (k.frobE a : Ainf) ∣ r :=
   algebraMap_mem_hodgeFil_one_iff.trans (by simp [frobE_dvd_iff, ← thetaPhiInv_phi_pow a])
 
 /-- Let `r` in A_inf be prime to `φ^a E`. Then for every integer `m` and every `y` in B_dR, the
@@ -429,7 +433,8 @@ private lemma exists_sum_mul_phiInvToBdR_map_eq_mul (f : Ainf →ₗ[k.S] k.S) {
         simpa [smul_def', inv_smul_eq_iff, Subtype.ext_iff] using
           f.map_smul ⟨φ ^ a • s, by simp [phi_pow_smul, ← k.coe_phi_pow]⟩ (φ ^ a • x) }
   -- Applying the extension of `f'` to `BPlus` multiplies the weighted sum by some `u : BdRPlus`.
-  let term (i : Σ l, q l) : BPlus := i.2.val.1 * Chart.ainfToBPlus ((φ ^ a)⁻¹ • i.2.val.2 • r i.1)
+  let term (i : Σ l, q l) : BPlus :=
+    i.2.val.1 * Chart.ainfToBPlus ((φ ^ a)⁻¹ • i.2.val.2 • r i.1)
   obtain ⟨u, hu⟩ := k.isChartOf.dvd_extendToBPlus _
     (fun i : Σ l, q l ↦ (c i.1 i.2).property) f' term
   simp [term, f', k.extendToBPlus_mul, k.extendToBPlus_ainfToBPlus,
@@ -517,7 +522,8 @@ lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
   obtain ⟨e, s, approx⟩ := exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil hx hx_int
   -- By `hg` the claim holds for `φ^{-a} s`, hence for `p ^ e • x`; `p` is prime to `k.frobE a`.
   refine (mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_p a) e).mp ?_
-  have h_fix_s : phiInvToBdR a (g • ∑ l, t l • (s : Ainf) - ∑ l, t l • (s : Ainf)) ∈ hodgeFil 1 :=
+  have h_fix_s :
+      phiInvToBdR a (g • ∑ l, t l • (s : Ainf) - ∑ l, t l • (s : Ainf)) ∈ hodgeFil 1 :=
     phiInvToBdR_mem_hodgeFil_one_iff.mpr (hg s)
   have approx_sum : ∑ l, t l • (p ^ e • x - phiInvToBdR a s) ∈ hodgeFil 1 :=
     sum_mem fun l _ ↦ galMonoid_smul_mem_hodgeFil (t l) approx

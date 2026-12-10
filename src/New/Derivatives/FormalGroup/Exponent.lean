@@ -227,10 +227,12 @@ lemma expSubst_negLogThetaPart_sub_mem :
   -- Its `(q_p - 1)`-th power is the product of the `exp (ζ ^ (-p - 1) g(ζ z) - g(z))` over the
   -- `(q_p - 1)`-th roots of unity `ζ`, and `q_p - 1` is prime to `p`.
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (primeNorm d p - 1)
-  let term (i : ℕ) : ℂ_[p]⟦X⟧ := (ζ ^ i)⁻¹ ^ (p + 1) • rescale (ζ ^ i) C.negLogTheta - C.negLogTheta
+  let term (i : ℕ) : ℂ_[p]⟦X⟧ :=
+    (ζ ^ i)⁻¹ ^ (p + 1) • rescale (ζ ^ i) C.negLogTheta - C.negLogTheta
   have h_zero : constantCoeff (C.negLogThetaPart - C.negLogTheta : ℂ_[p]⟦X⟧) = 0 := by
     simp [constantCoeff_negLogThetaPart, constantCoeff_negLogTheta]
-  have h_term_zero (i : ℕ) : constantCoeff (term i) = 0 := by simp [term, constantCoeff_negLogTheta]
+  have h_term_zero (i : ℕ) : constantCoeff (term i) = 0 := by
+    simp [term, constantCoeff_negLogTheta]
   have h_sum : ∑ _i ∈ range (primeNorm d p - 1), (C.negLogThetaPart - C.negLogTheta) =
       ∑ i ∈ range (primeNorm d p - 1), term i := by
     rw [sum_sub_distrib, sum_sub_distrib, negLogThetaPart, congruencePart_eq_sum hζ, sum_const,
@@ -535,7 +537,8 @@ lemma C_dvd_pow_sub_primePowerSeries_odd_mul_even
     (hq : primeNorm d p = p ^ 2) :
     C (piPrimeInt d) ∣ Y ^ (p + 1) - primePowerSeries (valRingCp p) p {i : ℕ | Odd i} *
       primePowerSeries (valRingCp p) p {i : ℕ | Even i} := by
-  have h_powers (n : ℕ) : (∃ j : ℕ, n = primeNorm d p ^ j) ↔ ∃ i ∈ {i : ℕ | Even i}, n = p ^ i := by
+  have h_powers (n : ℕ) :
+      (∃ j : ℕ, n = primeNorm d p ^ j) ↔ ∃ i ∈ {i : ℕ | Even i}, n = p ^ i := by
     simp [hq, ← pow_mul, even_iff_exists_two_mul]
   rw [← map_reducePiPrime_eq_iff, map_pow, map_reducePiPrime_eq_primePowerSeries hY h_powers,
     pow_succ, primePowerSeries_even_pow, map_mul, map_primePowerSeries, map_primePowerSeries]
@@ -598,7 +601,8 @@ variable {p : ℕ} [Fact p.Prime]
 family `λ_{e j} (X ^ p ^ e X) ^ p ^ j` over `e ∈ S` and `j ∈ ℕ` is summable in the topology of
 coefficientwise convergence. -/
 lemma summable_smul_X_pow_mul_X_pow (S : Set ℕ) (l : ℕ → ℕ → valRingCp p) :
-    Summable fun x : S × ℕ ↦ l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : (valRingCp p)⟦X⟧) ^ p ^ x.2 := by
+    Summable fun x : S × ℕ ↦
+      l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : (valRingCp p)⟦X⟧) ^ p ^ x.2 := by
   have h_order (e : ℕ) :
       ((p ^ e + 1 : ℕ) : ℕ∞) ≤ MvPowerSeries.order (X ^ p ^ e * X : (valRingCp p)⟦X⟧) := by
     rw [← pow_succ]

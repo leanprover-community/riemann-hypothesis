@@ -57,12 +57,14 @@ lemma Place.isDisintegration_map_quadricMeasure {T : Matrix ι ι A}
     {S : Matrix κ κ A} {B : Matrix ι (Fin 2 ⊕ κ) A} (h_gram : Bᴴ * T * B = planeSumGram S)
     (h_card : card ι = card (Fin 2 ⊕ κ)) (hT : P.modulus T.det = 1) (hS : Sᴴ = S)
     (hS_sq : S * S = 1) :
-    P.IsDisintegration volume T fun b : skewAdjoint A ↦ (P.quadricMeasure S b).map (B *ᵥ ·) := by
+    P.IsDisintegration volume T
+      fun b : skewAdjoint A ↦ (P.quadricMeasure S b).map (B *ᵥ ·) := by
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
   have h_vol : MeasurePreserving (B *ᵥ ·) :=
     P.measurePreserving_mulVec_of_gram_sq h_card hT (by rw [h_gram, sq, h_plane])
-  have h_left : planeSumGram S * (Bᴴ * T) * B = 1 := by rw [Matrix.mul_assoc, h_gram, h_plane]
+  have h_left : planeSumGram S * (Bᴴ * T) * B = 1 := by
+    rw [Matrix.mul_assoc, h_gram, h_plane]
   rw [← h_vol.map_eq]
   exact (isDisintegration_quadricMeasure hS).map h_gram h_left
 
@@ -146,7 +148,8 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     quadricShift_hermitian_pair c v r hrv x
   have h_value : P.skewUnit⁻¹.val * (b + x : skewAdjoint A).val -
         star ((w₁ + e) ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ ((w₁ + e) ⊕ᵥ w') =
-      P.skewUnit⁻¹.val * b.val - star (w₁ ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ (w₁ ⊕ᵥ w') := by
+      P.skewUnit⁻¹.val * b.val -
+        star (w₁ ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ (w₁ ⊕ᵥ w') := by
     rw [star_dotProduct_hyperbolicGram_mulVec, star_dotProduct_hyperbolicGram_mulVec,
       star_add, add_dotProduct, dotProduct_add, AddSubgroup.coe_add]
     linear_combination -h_e
@@ -314,7 +317,8 @@ theorem quadricMeasure_coordinateBox_le {μ : ℕ} (hμ : idealZeta P.integers �
   have hS : MeasurableSet S := measurableSet_coordinateBox _ u
   let ind : (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) → ℝ≥0∞ := S.indicator 1
   have h_ind : Measurable ind := measurable_one.indicator hS
-  let F (p : A × (σ ⊕ ν ⊕ σ → A)) : ℝ≥0∞ := ∫⁻ a, ind (flatChart H b (p, a)) ∂P.skewMeasure
+  let F (p : A × (σ ⊕ ν ⊕ σ → A)) : ℝ≥0∞ :=
+    ∫⁻ a, ind (flatChart H b (p, a)) ∂P.skewMeasure
   let W (w' : ν ⊕ σ → A) : ℝ≥0∞ := contentIndex i₀ fun j : σ ↦ w' (inr j)
   have hW : Measurable W := by fun_prop
   let Φ (x : Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) : ℝ≥0∞ := ind x * W fun k ↦ x (inr (inr k))
@@ -395,7 +399,8 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
     all_goals obtain rfl | _ := eq_or_ne j i <;> simp_all <;> grind
   refine ⟨C', hC', ?_⟩
   rintro (i | i | i) (j | j | j) <;>
-    simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem, IsStarStable.star_mem]
+    simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem,
+      IsStarStable.star_mem]
 
 /-- At a finite place, the standard hermitian form has an integral basis that consists of one
 hyperbolic pair, the hyperbolic pairs indexed by `σ`, and orthonormal vectors indexed by `ν`: its
@@ -461,7 +466,8 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
       ∀ (β : skewAdjoint A) (u : Aˣ), l β (coordinateBox κ {x : A | u.val * x ∈ P.integers}) ≤
         idealZeta P.integers μ * (P.modulus u)⁻¹ ^ r := by
   -- A basis of `μ + 2` hyperbolic pairs followed by `r - (2 μ + 3)` orthonormal vectors.
-  have h_index : card κ = card (Fin 2 ⊕ Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) := by
+  have h_index : card κ =
+      card (Fin 2 ⊕ Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) := by
     simp only [card_sum, card_fin]
     lia
   obtain ⟨B, hB, hB_int⟩ := P.exists_split_basis (σ := Fin (μ + 1))

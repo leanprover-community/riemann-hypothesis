@@ -53,7 +53,8 @@ lemma TestFunction.conjugate_apply (j : Γ →ₜ* G) (g : Γ) (f : TestFunction
 
 /-- The action of `Γ` on the test functions on `G` by conjugation through `j` is smooth: every test
 function is fixed by the elements of a neighbourhood of `1`. -/
-instance TestFunction.isSmoothRep_conjugate (j : Γ →ₜ* G) : IsSmoothRep (conjugate j) where
+instance TestFunction.isSmoothRep_conjugate (j : Γ →ₜ* G) :
+    IsSmoothRep (conjugate j) where
   eventually_fixed f :=
     ((j.continuous.prodMk j.continuous).tendsto' 1 1 (Prod.ext (map_one j) (map_one j))).eventually
       (IsSmoothRep.eventually_fixed (ρ := TestFunction.translate) f)
@@ -72,7 +73,8 @@ def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
 
 /-- A test function is locally constant. -/
-lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val := f.property.1
+lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
+  f.property.1
 
 /-- A test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=

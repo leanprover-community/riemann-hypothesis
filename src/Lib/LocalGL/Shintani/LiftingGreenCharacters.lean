@@ -99,9 +99,7 @@ lemma sum_evalGL_prod_eq_zero_iff [Finite k]
   let L : MonoidAlgebra ℂ (GL n k) →ₗ[ℂ] V :=
     Finsupp.linearCombination ℂ (fun g ↦ A g v) ∘ₗ (coeffLinearEquiv ℂ).toLinearMap
   have h_ker (g : GL n k) : L.ker ≤ L.ker.comap (leftRegular ℂ (GL n k) g) := by
-    have h_comm : A g ∘ₗ L = L ∘ₗ leftRegular ℂ (GL n k) g := by
-      ext
-      simp [L, hA_mul]
+    have h_comm : A g ∘ₗ L = L ∘ₗ leftRegular ℂ (GL n k) g := by aesop
     grw [← LinearMap.ker_comp, ← h_comm, ← L.ker_le_ker_comp (A g)]
   let ρ : Representation ℂ (GL n k) (MonoidAlgebra ℂ (GL n k) ⧸ L.ker) :=
     (leftRegular ℂ (GL n k)).quotient L.ker h_ker
@@ -559,7 +557,8 @@ private lemma evalGL_map_eq_of_lift [Algebra k' k'] {F F' : Hall k'} (h_lift : L
     (h_surj : Function.Surjective (algebraMap k' k')) (g : GL n k') :
     F'.evalGL (g.map (algebraMap k' k')) = F.evalGL g := by
   obtain ⟨Φ, -, hΦ_twist, hΦ⟩ := h_lift.hasCommonLift n
-  have h_fixed : HasFixedField k' (1 : Gal(k'/k')) := Set.ext fun y ↦ iff_of_true (h_surj y) rfl
+  have h_fixed : HasFixedField k' (1 : Gal(k'/k')) :=
+    Set.ext fun y ↦ iff_of_true (h_surj y) rfl
   calc F'.evalGL (g.map (algebraMap k' k'))
     _ = Φ (inl (g.map (algebraMap k' k'))) := by rw [← DescendsTo.iff_comp_inl_eq_evalGL.mp hΦ]
     _ = F.evalGL g := hΦ_twist 1 h_fixed (inl (g.map (algebraMap k' k'))) g rfl (by simp)
@@ -692,7 +691,8 @@ lemma DescendsTo.card_mul_classInner {F G : Hall k} {Φ Ψ : GalSemidirect k k' 
   set coset : Gal(k'/k) → ℂ := fun σ ↦
     π.ker.index * finMean fun s ↦ if π s = σ then starRingEnd ℂ (Φ s) * Ψ s else 0 with h_coset
   have h_one : coset 1 = New.classInner (Φ ∘ inl) (Ψ ∘ inl) := by
-    simp [h_coset, hπ, New.classInner, index_ker, ↓rightHom_surjective, rightHom_eq_right, field]
+    simp [h_coset, hπ, New.classInner, index_ker, ↓rightHom_surjective,
+      rightHom_eq_right, field]
   have h_other (σ : Gal(k'/k)) (hσ : σ ∈ univ.erase 1) :
       coset σ = rankInner (Fintype.card n) F G := by
     have h_fixed : HasFixedField k σ := (hasFixedField_iff_ne_one hp).2 (ne_of_mem_erase hσ)

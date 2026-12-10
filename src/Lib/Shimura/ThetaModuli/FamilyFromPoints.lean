@@ -98,7 +98,8 @@ private lemma New.Variety.ThetaNull.exists_sections_of_isLocalCombination
   have σ_reg (j : J) (k : J × (J → Z)) : (σ j k).IsRegularOn (L.opens k) := by
     intro A B φ t ht
     obtain ⟨ht_M, ht_U⟩ := (L_opens k).mp ht
-    have h_trans (l : J) : M.transition k.fst l B (Spec.map φ ≫ t) = φ (M.transition k.fst l A t) :=
+    have h_trans (l : J) :
+        M.transition k.fst l B (Spec.map φ ≫ t) = φ (M.transition k.fst l A t) :=
       hM.isRegularOn_transition k.fst l φ t ht_M
     simp [σ, h_trans, hc j (k.snd j) φ t (ht_U j)]
   -- In the chart `k` the coordinate `m a k.fst` is nonzero and the transitions are ratios.
@@ -115,7 +116,8 @@ private lemma New.Variety.ThetaNull.exists_sections_of_isLocalCombination
   have σ_section (j : J) : L.IsSection (σ j) := by
     refine ⟨σ_reg j, fun i k A t hi hk ↦ ?_⟩
     have h_agree (a : X) (ha : LandsIn (ξ a) (L.opens i ⊓ L.opens k)) :
-        σ j i (CommRingCat.of ℂ) (ξ a) = (L.transition i k * σ j k) (CommRingCat.of ℂ) (ξ a) := by
+        σ j i (CommRingCat.of ℂ) (ξ a) =
+          (L.transition i k * σ j k) (CommRingCat.of ℂ) (ξ a) := by
       obtain ⟨ha_i, ha_k⟩ := landsIn_inf.mp ha
       simp [L_transition, M_transition, σ_val, m_ne, ha_i, ha_k, field]
     exact hξ.pointFn_ext ((σ_reg j i).mono inf_le_left)
@@ -523,7 +525,8 @@ lemma PEL.hasClassLaws_of_riemann_relation {S : Scheme} {A : Over S} [AddObj A]
       star d * d + 3 + ∑ l : Fin (D.paddedNorm - 3),
         star (a l) * a l = D.paddedNorm → ∀ (T : Over S) (y z : T ⟶ A),
         c.atPoint (d • y + z) + c.atPoint (y - star d • z) +
-          ∑ l : Fin (D.paddedNorm - 3), c.atPoint (a l • y) + c.atPoint (0 : T ⟶ A) =
+          ∑ l : Fin (D.paddedNorm - 3), c.atPoint (a l • y) +
+            c.atPoint (0 : T ⟶ A) =
           c.atPoint z + c.atPoint (-(star d • z)) + c.atPoint y + (D.paddedNorm - 3) • c.atPoint
             y) :
     D.HasClassLaws c := by
@@ -551,7 +554,8 @@ lemma PEL.hasClassLaws_of_riemann_relation {S : Scheme} {A : Over S} [AddObj A]
     linear_combination (norm := abel) h_par
   · -- Take `d = β` at `(y, z)` and `d = 1` at `(y, z - β • z)`. As `star β = 1 - β`, both
     -- relations contain the point `y - (z - β • z)`.
-    have h_β : c.atPoint (D.β • y + z) + c.atPoint (y - (z - D.β • z)) + 2 • c.atPoint (0 : T ⟶ A) =
+    have h_β : c.atPoint (D.β • y + z) + c.atPoint (y - (z - D.β • z)) +
+          2 • c.atPoint (0 : T ⟶ A) =
         c.atPoint (D.β • y) + c.atPoint y + c.atPoint z + c.atPoint (-(z - D.β • z)) := by
       simpa [D.star_beta, sub_smul] using h_diff hb D.β rfl y z
     have h_one : c.atPoint (y + (z - D.β • z)) + c.atPoint (y - (z - D.β • z)) +
@@ -563,7 +567,8 @@ lemma PEL.hasClassLaws_of_riemann_relation {S : Scheme} {A : Over S} [AddObj A]
   · -- Take `d = -star β` at `(z, z)`: as `star β = 1 - β`, `-star β • z + z = β • z`.
     have h_ev : c.atPoint (D.β • z) + c.atPoint (z + D.β • z) + 2 • c.atPoint (0 : T ⟶ A) =
         c.atPoint (D.β • z) + c.atPoint z + c.atPoint z + c.atPoint (D.β • z) := by
-      simpa [D.star_beta, sub_smul, add_comm z] using h_diff hb (-star D.β) (by simp [mul_comm]) z z
+      simpa [D.star_beta, sub_smul, add_comm z] using
+        h_diff hb (-star D.β) (by simp [mul_comm]) z z
     rw [Pic.pairing, add_comm (D.β • z) z]
     linear_combination (norm := abel) -h_ev
 
@@ -770,7 +775,8 @@ lemma Variety.exists_maps_of_riemann_relation
     {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
+      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     (ψ : (Bool ⊕ K) ⊕ Bool ⊕ K → (A ⊗ A ⟶ A))
     (hψ : ∀ (l : (Bool ⊕ K) ⊕ Bool ⊕ K) (i : κ) (y z : V), lift (e i z) (e i y) ≫ ψ l =
       e i ((x i).intAction (doubledCoeffs q p l).1 z + (x i).intAction (doubledCoeffs q p l).2 y)) :
@@ -820,7 +826,8 @@ lemma Variety.exists_add_and_intAction
     (hN : N.IsProjEmbedding A.hom) {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
+      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     {o : 𝟙_ (Over S) ⟶ A} (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0) :
     (∃ add : A ⊗ A ⟶ A, ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ add) ∧
       ∀ d : 𝓞 E, ∃ f : A ⟶ A, ∀ (i : κ) (z : V), e i z ≫ f = e i ((x i).intAction d z) := by
@@ -872,7 +879,8 @@ lemma Variety.hasClassLaws_picClass
     {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
+      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     (he_smul : ∀ (d : 𝓞 E) (i : κ) (z : V), d • e i z = e i ((x i).intAction d z)) :
     D.HasClassLaws N.picClass := by
   have h_proper : IsProper A.hom := hN.isProper
@@ -891,7 +899,8 @@ lemma Variety.hasClassLaws_picClass
     he_pairs.hom_ext (by simp [hG, hψ])
   -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`, keeping the relation
   -- in terms of `(q.1 • y + q.2 • z)` so cancellation runs over an abstract additive group.
-  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by simp [ψ, comp_add]
+  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by
+    simp [ψ, comp_add]
   have h_pi {ι : Type} [Fintype ι] (g : ι → (A ⊗ A ⟶ A)) :
       Pic.pull (lift y z).left (pi fun l : ι ↦ N.pull (g l).left).picClass =
         ∑ l : ι, N.picClass.atPoint (lift y z ≫ g l) := by

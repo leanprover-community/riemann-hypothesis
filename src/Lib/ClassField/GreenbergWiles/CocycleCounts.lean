@@ -109,7 +109,8 @@ lemma New.IsLargeLevel.exists_act_torsion_eq_nsmul {G : Type} [Group G] [Topolog
   ext
   · -- The unit is a root of unity of order dividing `l * k`.
     refine smul_eq_pow_cyclotomicCharMod z ?_
-    simpa [pow_mul'] using congr_arg (fun p : fixedSUnits N U × ℤ ↦ (p.1.val.toMul.val : Ω) ^ l) hky
+    simpa [pow_mul'] using
+      congr_arg (fun p : fixedSUnits N U × ℤ ↦ (p.1.val.toMul.val : Ω) ^ l) hky
   · simp [hy₂]
 
 /-- Averaging with a Higman trace. Let `W` represent the finite group `Δ` on `V`, and let the
@@ -627,7 +628,8 @@ lemma New.IsLargeLevel.SplitPlaces.fixes_sub_of_frobeniiDetectRoots {K ι : Type
     unitsRep g (unitsRep z x - 1 • x) = unitsRep z x - 1 • x := by
   -- `U` fixes `x`, so `g` and `z` commute on `x`, and `z` fixes the `l`-torsion element `g x - x`.
   obtain ⟨q, rfl⟩ := hlm
-  have hU : ∀ k ∈ U, unitsRep k x = x := hdetect x (by simpa [mul_nsmul] using nsmul_mem hx q) hφ
+  have hU : ∀ k ∈ U, unitsRep k x = x :=
+    hdetect x (by simpa [mul_nsmul] using nsmul_mem hx q) hφ
   have hswap : unitsRep g (unitsRep z x) = unitsRep z (unitsRep g x) := by
     -- Apply `z * g` to the fact that the commutator `⁅z, (g * z)⁻¹⁆ ∈ U` fixes `x`.
     have hcomm : unitsRep ⁅z, (g * z)⁻¹⁆ x = x := hU _ (hcentral (g * z)⁻¹)
@@ -695,9 +697,11 @@ private lemma New.IsLargeLevel.SplitPlaces.card_trivialized_eq_of_map_range_eq_t
     Nat.card (X.trivializedCocycles (PlaceAboveLevel N) I) / (Nat.card X ^ (Fintype.card ι + 1) : ℕ)
   have hone : ratio W hW = 1 := by
     refine IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective R l U ratio hcentral
-      (fun hses hX ↦ ?_) hW fun hX hhig ↦ ?_
+      (fun hses hX ↦ ?_)
+      hW fun hX hhig ↦ ?_
     · simp [ratio, mul_pow, hses.card_eq_card_mul_card, mul_div_mul_comm,
-        card_eq_of_isShortExact _ I hses, hlift hses hX]
+      card_eq_of_isShortExact _ I hses,
+        hlift hses hX]
     · -- The count for a projective module is exact.
       have hX_finite : Finite _ := hX.finite
       simp [ratio, S.card_trivializedCocycles_eq_of_isHigmanProjective hX hhig
@@ -714,7 +718,8 @@ private lemma New.DiscreteModule.trivializedCocycles.map_range_eq_top_of_hasFewC
     {R G X : Type} [CommRing R] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [CompactSpace G] [MulAction G X] {I : Set G} {l k : ℕ} [Fact l.Prime]
     {U : OpenNormalSubgroup G} {z : G} (hcentral : ∀ g : G, ⁅z, g⁆ ∈ U)
-    (h_upper : ∀ F : DiscreteModule R G, F.FiniteKilledFixedInj l U z 1 → F.HasFewCocycles X I k)
+    (h_upper : ∀ F : DiscreteModule R G,
+      F.FiniteKilledFixedInj l U z 1 → F.HasFewCocycles X I k)
     (h_proj : ∀ F : DiscreteModule R G, F.FiniteKilledFixedInj l U z 1 → F.IsHigmanProjective U →
       Nat.card F ^ k ≤ Nat.card (F.trivializedCocycles X I))
     {W₁ W W₂ : DiscreteModule R G} {j : W₁.Hom W} {π : W.Hom W₂} (hses : IsShortExact j π)

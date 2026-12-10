@@ -187,7 +187,8 @@ lemma mul_padicValNat_add_le_add_denominatorError {t' h k nTest nDetect : ℕ} (
   -- the multiples of `sep`, counted in `ℕ`
   have h_sep : t' * (2 * nDetect * (D.halfGap * h)) + (k + 1) * (D.halfGap * h) ≤
       ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v := calc
-    _ ≤ D.t * (2 * (2 * (k + nTest)) * (D.halfGap * h)) + (k + nTest + 1) * (D.halfGap * h) := by
+    _ ≤ D.t * (2 * (2 * (k + nTest)) * (D.halfGap * h)) +
+        (k + nTest + 1) * (D.halfGap * h) := by
       gcongr
       exact k.le_add_right nTest
     _ = (4 * D.t + 1) * ((k + nTest) * (D.halfGap * h)) + D.halfGap * h := by ring
@@ -711,7 +712,8 @@ lemma isTameType_of_mem_placesAboveM {V : DescentPair D.E r n}
         ∀ R : GalRep ℓ D.E n,
           IsRepOfType V t J (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S R →
           IsKilledBy (decompRep R (placeOver v.val)) s 0 (Q.map O.val.val) := by
-  let ⟨k, hk⟩ : ∃ k : Fin 2, (D.levelPrime k : NumberField.RingOfIntegers D.E) ∈ v.val.asIdeal := hv
+  let ⟨k, hk⟩ :
+      ∃ k : Fin 2, (D.levelPrime k : NumberField.RingOfIntegers D.E) ∈ v.val.asIdeal := hv
   have hℓ : D.levelPrime k = ℓ := (v.val.natCast_prime_mem_iff_eq hk).mp v.property
   refine ⟨k, hℓ.symm, fun s hs ↦ ?_⟩
   obtain ⟨γ, -, hγ⟩ := exists_inertiaGroup_isInertiaSpectrum n hc hk v.val.isPlaceOver_placeOver t

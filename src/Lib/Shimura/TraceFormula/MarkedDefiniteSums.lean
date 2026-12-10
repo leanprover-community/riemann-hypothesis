@@ -392,7 +392,8 @@ lemma charpoly_localAut (y : GL n E) (x : GL n (𝔸f E)) :
     (localAut w₀ y x).val.charpoly =
       y.val.charpoly.map ((evalAt w₀.val).comp (algebraMap E (𝔸f E))) := by
   have h_inv : (invAutInFrame y x)⁻¹ = x⁻¹ * toFinGL y * x := by simp [invAutInFrame, mul_assoc]
-  have h_conj : (x⁻¹ * toFinGL y * x).val.charpoly = y.val.charpoly.map (algebraMap E (𝔸f E)) := by
+  have h_conj :
+      (x⁻¹ * toFinGL y * x).val.charpoly = y.val.charpoly.map (algebraMap E (𝔸f E)) := by
     rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj', ← charpoly_map]
     rfl
   rw [localAut, coe_dualComponent, charpoly_transpose, charpoly_map, h_inv, h_conj,
@@ -456,7 +457,8 @@ lemma smul_tripleBlock (z : GL n E) (x : GL n (𝔸f E)) (y : GL n E) (μ : n) :
     mul_assoc (toFinGL z)]
 
 /-- The block of a triple `p = (q, y, μ)`, read at the chosen representative of the coset `q`. -/
-def blockOf (p : MarkedTriple K n) : Set (MarkedTriple K n) := tripleBlock K w₀ p.1.out p.2.1 p.2.2
+def blockOf (p : MarkedTriple K n) : Set (MarkedTriple K n) :=
+  tripleBlock K w₀ p.1.out p.2.1 p.2.2
 
 /-- If `K` consists of unitary similitudes, the block of `(xK, y, μ)` can be read at `x`. -/
 lemma blockOf_markedTriple (hK : K ≤ GU E n) (x : GL n (𝔸f E)) (y : GL n E) (μ : n) :
@@ -771,7 +773,8 @@ lemma finsum_markedTerm_eq_of_irreducible (hn : Odd (Fintype.card n)) (f : hecke
       ⟦markedTriple (levelGU n 𝔑) (U * x) y μ⟧ := hU_move x
   -- The move keeps the argument of `f`; it remains to match the two sign conditions.
   have h_aut : invAutInFrame y (U * x) = invAutInFrame y x := by
-    have h_comm : Commute (toFinGL y)⁻¹ U := by simpa using hU_comm y⁻¹ (Commute.refl y).inv_right
+    have h_comm : Commute (toFinGL y)⁻¹ U := by
+      simpa using hU_comm y⁻¹ (Commute.refl y).inv_right
     simp [invAutInFrame, mul_assoc, h_comm.left_comm]
   change countTerm True f u ⟦markedTriple (levelGU n 𝔑) x y μ⟧ =
     countTerm False f u (σ ⟦markedTriple (levelGU n 𝔑) x y μ⟧)

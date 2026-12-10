@@ -106,6 +106,8 @@ the places of `ϑ`, if `z` is false, and `𝔟 = ϖ ^ D.natB` if `z` is true. He
 abbrev triangleModulus (z : Bool) (ϑ : D.MFoldTwist) : Modulus D.E :=
   D.twistModulus (triangleTwist ϑ z) (D.triangleExponent z)
 
+
+
 /-- Let `ϑ` be an `m`-fold twist, `Q` the product of its places, `ϖ = D.piM` the generator of the
 product of the chosen places, and `b = D.natB ≥ 1`. The triangle modulus of grid `z`, which is
 `ϖ Q` for `z = false` (grid `Y`) and `ϖ ^ b` for `z = true` (grid `Ỹ`), divides the grid modulus
@@ -183,6 +185,7 @@ vertical edge (`c = true`) the character is `μ ϑ ^ (l + 1) υ ^ ⌊card n / 2�
 def gridChar : AutChar D.E :=
   D.liftChar (bif c then ϑ.pow (l + 1) else TameChar.one) (l + 1) *
     WeilData.upsilonU1 ^ ((card n + (!c).toNat) / 2)
+
 
 /-- The tame part of `gridChar`: that of `liftChar` with the twist `ϑ ^ (l + 1)` if `c`, and with
 the trivial twist otherwise. -/
@@ -373,7 +376,8 @@ lemma gridChar_det {n' : Type} [Fintype n'] [DecidableEq n'] (s : n' → ℤˣ) 
         ((gridModulus ϑ).reductionGL k).val.det := by
   refine (gridChar_hasWeight ϑ c l n).apply_det_eq_charOfTamePart (fun w hw ↦ ?_) _
   -- outside the modulus `w` is neither a chosen place nor in `ϑ.Q`, so the tame part is trivial
-  obtain ⟨hw_chosen, hw_twist⟩ : ¬D.IsChosen w ∧ w ∉ ϑ.Q := by simpa [places_twistModulus] using hw
+  obtain ⟨hw_chosen, hw_twist⟩ : ¬D.IsChosen w ∧ w ∉ ϑ.Q := by
+    simpa [places_twistModulus] using hw
   have h_one : TameChar.one.tamePart w = (1 : MulChar (ResField w) ℂ) := rfl
   cases c <;> simp [liftTamePart, TameChar.pow, hw_chosen, h_one, ϑ.tamePart_eq_one w hw_twist]
 
@@ -485,7 +489,8 @@ abbrev EdgeMatrix (e : GridNode × GridNode) : Type :=
 
 /-- A matrix modulo `𝔪` for each pair of nodes, where `𝔪` is `New.Data.gridModulus` of the twist
 `ϑ`. -/
-abbrev EdgeTuple : Type := ∀ e, EdgeMatrix ϑ e
+abbrev EdgeTuple : Type :=
+  ∀ e, EdgeMatrix ϑ e
 
 /-- An invertible matrix modulo `𝔪` for each node. -/
 abbrev NodeFamily : Type := ∀ p : GridNode, GL (D.NodeIndex p) (gridModulus ϑ).ResidueRing
@@ -547,7 +552,8 @@ structure IsPathDatum (N : ℕ) (w : Finset (GridNode × GridNode)) (Ψ : EdgeTu
   invariant (g : NodeFamily ϑ) (hg : IsAdmissibleFamily g) (S : EdgeTuple ϑ) :
     edgeCharProd g w * Ψ (tupleAction g S) = Ψ S
   /-- (ii) `Ψ` vanishes unless the matrices of the vertical edges are split injective. -/
-  hasLeftInv (S : EdgeTuple ϑ) (hS : Ψ S ≠ 0) : ∀ e ∈ w, IsVerticalEdge e.1 e.2 → HasLeftInv (S e)
+  hasLeftInv (S : EdgeTuple ϑ) (hS : Ψ S ≠ 0) :
+    ∀ e ∈ w, IsVerticalEdge e.1 e.2 → HasLeftInv (S e)
   /-- (iii) The values of `Ψ` are sums of at most `N` roots of unity. -/
   isSumOfRootsOfUnity (S : EdgeTuple ϑ) : IsSumOfRootsOfUnity N (Ψ S)
 

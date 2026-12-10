@@ -90,7 +90,8 @@ lemma norm_rallisSeries_le {C : ℝ} (hC : ∀ g : G E s, ‖y g‖ ≤ C) (g : 
 continuous. -/
 lemma continuous_rallisSeries (hy_cont : Continuous y) (hy_bdd : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
     Continuous (rallisSeries (card m) b A y) :=
-  (tendstoUniformly_rallisSeries h_rank b A hy_bdd).continuous (.of_forall fun _ ↦ by fun_prop)
+  (tendstoUniformly_rallisSeries h_rank b A hy_bdd).continuous
+    (.of_forall fun _ ↦ by fun_prop)
 
 end Convergence
 
@@ -378,7 +379,8 @@ disjoint from `A₁` and its conjugate, and let `b ∘ det` be unramified on `A�
 `A₁ ∪ A₂` is the product of the sums at `A₁` and at `A₂`. -/
 lemma vacuumSum_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < card m)
     (h_disj : Disjoint A₁.conjClosure A₂) (hb : IsUnramifiedOn b n (A₁ ∪ A₂)) :
-    vacuumSum n (card m) b (A₁ ∪ A₂) = vacuumSum n (card m) b A₁ * vacuumSum n (card m) b A₂ := by
+    vacuumSum n (card m) b (A₁ ∪ A₂) =
+      vacuumSum n (card m) b A₁ * vacuumSum n (card m) b A₂ := by
   let one : G E (1 : n → ℤˣ) → ℂ := fun _ ↦ 1
   have h_series : rallisSeries (card m) b (A₁ ∪ A₂) one =
       rallisSeries (card m) b A₁ (rallisSeries (card m) b A₂ one) :=
@@ -445,7 +447,8 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
 open scoped Classical in
 omit [WeilData E] in
 /-- The finite set of finite places in `R` and their complex conjugates. -/
-private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) := R.image star ∪ R
+private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
+  R.image star ∪ R
 
 open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
@@ -521,6 +524,7 @@ lemma vacuumSum_eq_of_hasProd (h_rank : 2 * card n < card m)
     Filter.frequently_atTop.2 fun R ↦
       ⟨finsetConjClosure R, Finset.subset_union_right,
         vacuumSum_inter_finsetConjClosure h_rank hA hb h_off h_pair R⟩
-  exact tendsto_nhds_unique_of_frequently_eq (tendsto_vacuumSum_inter h_rank hb) h_prod h_frequently
+  exact tendsto_nhds_unique_of_frequently_eq (tendsto_vacuumSum_inter h_rank hb) h_prod
+    h_frequently
 
 end New.SiegelWeil

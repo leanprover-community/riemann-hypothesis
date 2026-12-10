@@ -145,7 +145,8 @@ lemma match_mul_stdColDatum_translate (hΦΨ : AreMatched V.O e χ Φ Ψ) {p : M
       Matrix.sub_mul]
   have h_int : IsIntMatrix O (k' * (z - x * g.val)) :=
     k⁻¹.prop.isIntMatrix.mul (hz_int.sub (hx.mul hg.isIntMatrix))
-  have hΨy : Ψ (k' * x) = Ψ y * χ g.val.det := by rw [← h_congr, hc _ h_int, hΦΨ.right_mul _ hg]
+  have hΨy : Ψ (k' * x) = Ψ y * χ g.val.det := by
+    rw [← h_congr, hc _ h_int, hΦΨ.right_mul _ hg]
   have h_value : p z = r z * (χ g.val.det)⁻¹ := by
     rw [hp_eq, stdColDatum, ite_eq_left hz_int, ← hg_eq, invOnUnits, ite_eq_left h_unit,
       nsmul_eq_mul]
@@ -337,7 +338,8 @@ private lemma IntegralFrame.sum_resChar_smul_shear_mem (A : IntegralFrame F n m 
         φ.IsPrimitive ∧ ∀ x : V.O, φ (hχ.reduction x) = ψ (V.ϖ⁻¹.val * x) :=
     exists_primitive_residue_addChar hχ.reduction_surjective_and_eq_zero_iff hψ.right
   refine h_kill _ (sum_mem fun r _ ↦ M.smul_mem _ (h_shear_mem _)) ?_
-  intro T Λ (hΛ : ∀ z : Matrix b b F, Λ (S z) = ψ (T * z).trace • Λ (stdColDatum χ A.dualK)) h_unit
+  intro T Λ (hΛ : ∀ z : Matrix b b F, Λ (S z) = ψ (T * z).trace • Λ (stdColDatum χ A.dualK))
+    h_unit
   by_contra h_ne
   obtain ⟨h_sum, h_std⟩ :
       ∑ r, hχ.resChar r.det * ψ (↑V.ϖ⁻¹ * (T * (l r).map Subtype.val).trace) ≠ 0 ∧
@@ -528,7 +530,8 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
   let τ (T : Matrix b b E) : Matrix b b (LocProd 𝔠.ramifiedPlaces) :=
     ((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠)
   have hΛ_eq (T : Matrix b b E) (x : G E r) {f : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    (hf : f ∈ M) : Λ T x f = D.centerCoeff T (𝒟 f) x := (hΛ T x f hf).1
+    (hf : f ∈ M) :
+      Λ T x f = D.centerCoeff T (𝒟 f) x := (hΛ T x f hf).1
   have hΛ_shear (T : Matrix b b E) (x : G E r) (w : Matrix b b (LocProd 𝔠.ramifiedPlaces)) :
       let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ :=
         Ψ₀ (y + (x⁻¹.adeleMatrix * D.kAdelic).map
@@ -604,7 +607,8 @@ of `q ∈ GL_b(𝔸)` and `g ∈ U(W₁)`) for which `(T, q)` is a test pair for
 (`IsSelfDualTestPair`). -/
 def New.Space.Splitting.VanishesAtSelfDual
     (D : X.Splitting W₁ b) {t' : b → ℤˣ} (V' : Space E b t') (f : G E r → ℂ) : Prop :=
-  ∀ (T : Matrix b b E) (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (q : GL b (𝔸 E)) (g : G E s),
+  ∀ (T : Matrix b b E) (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (q : GL b (𝔸 E))
+      (g : G E s),
     IsSelfDualTestPair V' T q → D.centerCoeff (H.j • T) f (D.radicalElement c z * D.levi (q, g)) = 0
 
 /-- Let `D` be a splitting of `X` over `W₁` along `b` lines, let `j` be the fixed skew element of

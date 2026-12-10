@@ -283,7 +283,8 @@ lemma ψf_unit_mul_eq_one_iff (ν : (Ô ℚ)ˣ) {a : 𝔸f E} :
     ψf E (finAdeleIncl ℚ E ν * a) = 1 ↔ ψf E a = 1 := by
   -- The integers are dense in `Ô ℚ`, and `ψf E (n * a) = ψf E a ^ n` for an integer `n`. So the
   -- kernel of `ψf E` is stable under `Ô ℚ`; apply this to `ν` and to `ν⁻¹`.
-  have h_mul_eq_one (c : Ô ℚ) {b : 𝔸f E} (hb : ψf E b = 1) : ψf E (finAdeleIncl ℚ E c * b) = 1 := by
+  have h_mul_eq_one (c : Ô ℚ) {b : 𝔸f E} (hb : ψf E b = 1) :
+      ψf E (finAdeleIncl ℚ E c * b) = 1 := by
     refine denseRange_algebraMap_Ô.eq (f := fun x : Ô ℚ ↦ ψf E (finAdeleIncl ℚ E x * b)) (g := 1) ?_
       (x := c)
     -- On the integers: `ψf E (n • b) = ψf E b ^ n = 1`.
@@ -746,7 +747,8 @@ lemma exists_generator_thetaSpace :
 
 /-- A chosen generator of the line of theta functions for the lattice over the Lagrangian
 subgroup. -/
-def lagrangianTheta : V → ℂ := x.exists_generator_thetaSpace.choose
+def lagrangianTheta : V → ℂ :=
+  x.exists_generator_thetaSpace.choose
 
 lemma lagrangianTheta_mem_thetaSpace_lagrangian :
     x.lagrangianTheta ∈ x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian)
@@ -761,7 +763,8 @@ lemma lagrangianTheta_ne_zero : x.lagrangianTheta ≠ 0 :=
 lemma exists_smul_lagrangianTheta_eq {f : V → ℂ}
     (hf : f ∈ x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier) :
     ∃ c : ℂ, c • x.lagrangianTheta = f :=
-  (x.exists_generator_thetaSpace.choose_spec.2 ⟨f, hf⟩).imp fun _ hc ↦ congrArg Subtype.val hc
+  (x.exists_generator_thetaSpace.choose_spec.2 ⟨f, hf⟩).imp
+    fun _ hc ↦ congrArg Subtype.val hc
 
 /-- The theta coordinate at `t`: the normalised translate of `x.lagrangianTheta` by the chosen
 lift of `t`. -/
@@ -902,7 +905,8 @@ lemma exists_thetaCoord_sign_smul (m : ℤˣ) :
     refine ⟨ε, fun z t ↦ ?_⟩
     -- Compute `x.thetaCoord (-t)` with the representative `-ratLift g t` of `-t`.
     have h_coord_neg : x.thetaCoord (-t) = normalizedShift x.automorphyForm
-      (x.intAction D.rescaledBeta) (-x.torsionLift t) x.lagrangianTheta := by
+      (x.intAction D.rescaledBeta)
+        (-x.torsionLift t) x.lagrangianTheta := by
       simpa [torsionLift, periodPoint] using
         x.thetaCoord_eq_normalizedShift (t := -t) (-ratLift g t) (by simp)
     have h_reflect : x.lagrangianTheta (-z + x.torsionLift t) =

@@ -240,10 +240,7 @@ variable {E n : Type} [Field E] [NumberField E] {x y : n → 𝔸f E} {h : Matri
 
 /-- Two adelic vectors have equal torsion class iff their difference has integral components. -/
 lemma torsionClass_eq_iff : torsionClass x = torsionClass y ↔ ∀ i : n, x i - y i ∈ Ô E :=
-  eq_iff_sub_mem.trans (by
-    simp_all only [AddSubgroup.mem_mk, Submodule.mem_toAddSubmonoid, Submodule.mem_pi, Set.mem_univ, Pi.sub_apply,
-      Subalgebra.mem_toSubmodule, forall_const]
-    rfl)
+  eq_iff_sub_mem.trans (by aesop)
 
 /-- An adelic vector has vanishing torsion class iff all of its components are integral. -/
 @[simp]
@@ -328,7 +325,8 @@ abbrev cmEmbedding {E : Type} [Field E] [CMType E] : E →+* InfinitePlace E →
 
 variable {E : Type} [Field E] [CMType E] (β : Matrix n n E) in
 /-- The action of a matrix `β` over `E` on `(E ⊗ ℝ)ⁿ`: `Φ_v(β)` at the infinite place `v`. -/
-abbrev realVecAction : (n → InfinitePlace E → ℂ) →ₗ[InfinitePlace E → ℂ] n → InfinitePlace E → ℂ :=
+abbrev realVecAction :
+    (n → InfinitePlace E → ℂ) →ₗ[InfinitePlace E → ℂ] n → InfinitePlace E → ℂ :=
   (β.map cmEmbedding).mulVecLin
 
 /-- The additive map `Eⁿ → (∏_v ℂ)ⁿ` applying the CM embedding `x ↦ (Φ_v(x))_v` to each

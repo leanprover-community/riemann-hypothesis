@@ -461,7 +461,8 @@ open Matrix
 
 namespace New
 
-variable {R n k : Type*} [DecidableEq k] [CommRing R] [Fintype n] (O : Subring R) (X : Matrix n k R)
+variable {R n k : Type*} [DecidableEq k] [CommRing R] [Fintype n]
+  (O : Subring R) (X : Matrix n k R)
 
 /-- The n × k matrix X over R has a left inverse over R. -/
 abbrev HasLeftInv : Prop := ∃ L : Matrix k n R, L * X = 1
@@ -628,7 +629,8 @@ section
 omit [StarRing A]
 
 /-- The negative of a matrix with integral entries has integral entries. -/
-lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) := fun i j ↦ R.neg_mem (hM i j)
+lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
+  fun i j ↦ R.neg_mem (hM i j)
 
 /-- Adding `ϱ` hyperbolic planes respects inverses: if `T'` is a right inverse of `T`, then
 `T'.splitGram` is a right inverse of `T.splitGram`. -/
@@ -720,16 +722,7 @@ noncomputable def liftIntegralFn {B : Type*} (π : R → B) [Fintype m] :
   IsLinearMap.mk'
     (fun (f : Matrix m n B → ℂ) (S : Matrix m n A) ↦
       if h : ∀ (i : m) (j : n), S i j ∈ R then f (of fun i j ↦ π ⟨S i j, h i j⟩) else 0)
-    ⟨by
-      intro x y
-      simp_all only [Pi.add_apply]
-      ext x_1 : 1
-      simp_all only [Pi.add_apply]
-      grind, by
-        intro c x
-        simp_all only [Pi.smul_apply, smul_eq_mul]
-        ext x_1 : 1
-        simp⟩
+    ⟨by aesop, by aesop⟩
 
 /-- The lift of `f` along `π` takes the value `f (π M₀)` at a matrix `M₀` over `R`, viewed as a
 matrix over `A`. -/

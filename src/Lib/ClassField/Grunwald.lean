@@ -136,7 +136,8 @@ private lemma exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIde
     (h_sup : principalIdele.range ⊔ idelesUnitOff T = ⊤) {U : Subgroup (𝔸f E)ˣ}
     (hU_open : U.IsOpen) (h_pow_mem : ∀ b ∈ idelesUnitOff T, b ^ p ∈ U)
     (h_principal : ∀ x : Eˣ, principalIdele x ∈ U → ψ (principalIdele x) = 1) :
-    ∃ χ : ↥(QZChar Gal(Ω/E)), p • χ = 0 ∧ ∀ a ∈ U, abelianLift χ (artinMap Gal(Ω/E) a) = ψ a := by
+    ∃ χ : ↥(QZChar Gal(Ω/E)),
+      p • χ = 0 ∧ ∀ a ∈ U, abelianLift χ (artinMap Gal(Ω/E) a) = ψ a := by
   -- As `ℚ/ℤ` is divisible, `ψ` on `U` extends to a character `θ` of the finite ideles that kills
   -- the principal ideles; by the existence theorem `θ` comes from a Galois character.
   have h_kill (a : U) (ha : U.subtype a ∈ principalIdele.range) : ψ.domRestrict U a = 1 := by
@@ -157,7 +158,8 @@ private lemma exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIde
   -- `θ ^ p` kills the principal ideles and the ideles that are units outside `T` (their `p`-th
   -- powers lie in `U`), and these two subgroups generate all finite ideles.
   have hθ_pow (a : (𝔸f E)ˣ) : θ a ^ p = 1 := by
-    have h_rat : principalIdele.range ≤ (θ ^ p).ker := fun b hb ↦ by simp [mem_ker.mp (hθ_rat hb)]
+    have h_rat : principalIdele.range ≤ (θ ^ p).ker := fun b hb ↦ by
+      simp [mem_ker.mp (hθ_rat hb)]
     have h_units : idelesUnitOff T ≤ (θ ^ p).ker := fun b hb ↦ by
       have hθ_b : θ (b ^ p) = ψ (b ^ p) := hθ ⟨b ^ p, h_pow_mem b hb⟩
       simpa [hψ_pow] using hθ_b
@@ -286,7 +288,8 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
   have hU_open : U.IsOpen := by
     simpa [U, Subgroup.IsOpen] using
       (isOpen_idelesUnitOff T).inter (isOpen_iInter_of_finite hR_open)
-  have h_pow_mem (b : (𝔸f E)ˣ) (hb : b ∈ idelesUnitOff T) : b ^ p ∈ U := by simp [U, R, pow_mem hb]
+  have h_pow_mem (b : (𝔸f E)ˣ) (hb : b ∈ idelesUnitOff T) : b ^ p ∈ U := by
+    simp [U, R, pow_mem hb]
   obtain ⟨χ, hχ_pow, hχ_eq : ∀ a ∈ U, abelianLift χ (artinMap Gal(Ω/E) a) = ψ a⟩ :=
     exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIdele_eq_one ψ hψ_open hψ_pow
       h_sup hU_open h_pow_mem h_principal
@@ -356,7 +359,8 @@ instance : IsCMField (stepField χ) := by
       { c * cmConj with
         commutes' e := by
           change c (cmConj (algebraMap E Ω e)) = algebraMap E Ω e
-          rw [cmConj_algebraMap, apply_eq_complexConj_of_isCMField hc (algebraMap E Ω)]
+          rw [cmConj_algebraMap,
+            apply_eq_complexConj_of_isCMField hc (algebraMap E Ω)]
           exact congrArg (algebraMap E Ω) (star_star e) }
     have h_inv : conjGal g * g = 1 := by
       ext z
@@ -384,13 +388,7 @@ noncomputable instance [CMType E] (χ : QZChar Gal(Ω/E)) : CMTypeOver E (stepFi
       e
     else
       star e
-  mk_Φ := by
-    intro w
-    simp_all only
-    obtain ⟨val, property⟩ := χ
-    split
-    next h => simp_all only [mk_embedding]
-    simp
+  mk_Φ := by aesop
   eq_chosen_iff := by grind [embedding_mk_eq, Φ_mk_eq_or_star_eq, comap_mk, conjugate_comp,
     star_star]
 
@@ -728,7 +726,8 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
     exists_reduction_and_idele_generator (E := L) (differentIdeal_ne_bot (A := ℤ))
   obtain ⟨s, hs⟩ : IsUnit (algebraMap L (𝔸f L) (algebraMap E L j) * g.val) := by simp [j_ne_zero]
   have hs_ord (u : FinPlace L) : (v (s.val u)).log =
-      (u.valuation L (algebraMap E L j)).log - multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
+      (u.valuation L (algebraMap E L j)).log -
+        multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
     simp [hs, hg_val, j_ne_zero, sub_eq_add_neg]
   have hs_star (u : FinPlace L) : (v (s.val (star u))).log = (v (s.val u)).log := by
     have hj : (star u).valuation L (algebraMap E L j) = u.valuation L (algebraMap E L j) := by
@@ -837,7 +836,8 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
   -- the places `u = star u` (whose norm is not prime) and above `p` it kills the local units.
   have h_neZero : NeZero p := ⟨hp.ne_zero⟩
   let ψ : (𝔸f E)ˣ →* Multiplicative QZ := .mk' (fun b ↦ χ (ideleAt w (star b))) (by simp)
-  have hχ_open : χ.ker.IsOpen := isOpen_of_forall_pow_mem hp.ne_zero fun x ↦ by simpa using hχ_pow x
+  have hχ_open : χ.ker.IsOpen :=
+    isOpen_of_forall_pow_mem hp.ne_zero fun x ↦ by simpa using hχ_pow x
   let S : Set (FinPlace E) := insert (star w) (insert w {u | (p : 𝓞 E) ∈ u.asIdeal})
   have hS : S.Finite := ((finite_natCast_mem p).insert w).insert (star w)
   obtain ⟨ν, hν, h_grun⟩ :=
@@ -845,7 +845,8 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
   -- on ideles at `w` the character `ψ` is trivial, and `ψ ∘ star` is `χ` there
   have hν_w (x : (LocField w)ˣ) : abelianLift ν (artinAt Gal(Ω/E) w x) = 1 := by
     simpa [ψ, star_locIdele, hw.symm] using h_grun w x (.inl (by simp [S]))
-  have h_sym_w (x : (LocField w)ˣ) : abelianLift (symmetrize ν) (artinAt Gal(Ω/E) w x) = χ x := by
+  have h_sym_w (x : (LocField w)ˣ) :
+      abelianLift (symmetrize ν) (artinAt Gal(Ω/E) w x) = χ x := by
     have h_conj :
         abelianLift ν (artinMap Gal(Ω/E) (star (locIdele w x))) = ψ (star (locIdele w x)) := by
       rw [star_locIdele, h_grun _ _ (.inl (by simp [S]))]
@@ -957,7 +958,8 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   -- unramified
   have h_relDiff (u' : FinPlace (stepField ν)) (hu'_fix : star u' = u') :
       ¬u'.asIdeal ∣ differentIdeal (𝓞 E) (𝓞 (stepField ν)) :=
-    not_dvd_differentIdeal_stepField ν fun hB ↦ h_unram hB (.inl (by rw [← below_star, hu'_fix]))
+    not_dvd_differentIdeal_stepField ν fun hB ↦
+      h_unram hB (.inl (by rw [← below_star, hu'_fix]))
   have h_data : Nonempty (WeilData (stepField ν)) :=
     nonempty_weilData_of_not_dvd_differentIdeal h_relDiff
   exact ⟨ν, u,

@@ -212,7 +212,8 @@ private lemma hasDegreeGe_sub_one_of_gram_eq {w : ι → ℤ} {G G' G₀ n : Mat
     calc (G * n) a j = (nᴴ * (G * n)) a j := by
           simp [Matrix.mul_apply (M := nᴴ), hn_col _ ha, Matrix.one_apply, apply_ite star]
       _ = G₀ a j := by rw [← mul_assoc, hn_gram]
-  rw [show n - 1 = G' * (G * n - G) by rw [mul_sub, ← mul_assoc, h_inv, one_mul], Matrix.mul_apply]
+  rw [show n - 1 = G' * (G * n - G) by rw [mul_sub, ← mul_assoc, h_inv, one_mul],
+    Matrix.mul_apply]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
   obtain ha | ha := lt_or_ge (w i) (-w a)
   · rw [hG'_deg i a (by simpa using ha), zero_mul]

@@ -331,7 +331,8 @@ lemma isAdmissible_extensionRep {F : Filter Γ} (h : IsAdmissible ρ F) :
   -- Let `i` be the equivariant inclusion of `Bmax ⊗ T` in `Bmax ⊗ (T × C)`, and `y` a period
   -- whose coboundary is `1 ⊗ a x`. Then `1 ⊗ (l, x)` is the sum of `i (1 ⊗ l + y)`, which lies in
   -- the span of the invariants because `ρ` is admissible, and an element fixed by all of `Γ`.
-  have h_inl (g : Γ) (t : T) : inl ℤ_[p] T C (ρ g t) = extensionRep a g (inl ℤ_[p] T C t) := by simp
+  have h_inl (g : Γ) (t : T) : inl ℤ_[p] T C (ρ g t) = extensionRep a g (inl ℤ_[p] T C t) := by
+    simp
   let i : TensorProduct ℤ_[p] Bmax T →ₗ[Bmax] TensorProduct ℤ_[p] Bmax (T × C) :=
     periodTensorMap Bmax Bmax (inl ℤ_[p] T C)
   have h_image : i (1 ⊗ₜ l + y) ∈ span Bmax (fixedPeriods (extensionRep a) Bmax F) :=
@@ -359,7 +360,8 @@ lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} 
   ext y
   -- The map `res f` is `f` composed with `inl`, so `f` vanishes on `T`. The difference `g y - y`
   -- lies in `T`, so `f y = χ(g) ^ (-u) • g • f y` near `1`, and by Tate's theorem `f y = 0`.
-  have h_vanish (t : T) : f.val (inl R T C t) = 0 := LinearMap.congr_fun (congrArg Subtype.val hf) t
+  have h_vanish (t : T) : f.val (inl R T C t) = 0 :=
+    LinearMap.congr_fun (congrArg Subtype.val hf) t
   have h_fix (g : Γ) : f.val (extensionRep a g y) = f.val y := by
     have h_diff : extensionRep a g y - y = inl R T C (extensionRep a g y - y).fst := by ext <;> simp
     grind
@@ -387,7 +389,8 @@ lemma crysCocycles.eventually_eq_pow_smul [Module.Finite ℤ_[p] T] (h : IsPoten
   -- in the rows of `T` vanish at `g = 1`.
   let entry (i : Fin (finrank ℤ_[p] T)) (g : Gp p) : ℂ_[p] :=
     ∑ l, P (.inl i) l * (cyclotomicGp g ^ (-k l)).val • g • P⁻¹ l (.inr ())
-  have h_small (i : Fin (finrank ℤ_[p] T)) : ∀ᶠ g in nhds 1, ‖entry i g‖ ≤ (p : ℝ) ^ (-m : ℤ) := by
+  have h_small (i : Fin (finrank ℤ_[p] T)) :
+      ∀ᶠ g in nhds 1, ‖entry i g‖ ≤ (p : ℝ) ^ (-m : ℤ) := by
     -- At `g = 1` the entry is the entry `(inl i, inr ())` of `P * P⁻¹ = 1`.
     have h_entry_one : entry i 1 = 0 := by
       unfold entry
@@ -418,7 +421,8 @@ crystalline.
 
 section CocycleReduction
 
-open Module Nat crysCocycles PadicInt LinearMap LE DiscreteModule Function AddSubgroup Topology
+open Module Nat crysCocycles PadicInt LinearMap LE DiscreteModule Function AddSubgroup
+  Topology
 variable {p : ℕ} [ThePrime p]
   {Γ R T μ : Type} [Group Γ] [CommRing R] [Algebra ℤ_[p] R] [AddCommGroup T] [Module R T]
   [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [AddCommGroup μ] [𝒥 : OverGp Γ p]
@@ -447,7 +451,8 @@ lemma index_pPowMultiples (m : ℕ) : (pPowMultiples T m).index = (p ^ m) ^ finr
 that sends the class of a to ζ^a, where ζ is the primitive p^m-th root of unity chosen in
 `New.rootPowHom`. -/
 def zmodPowToUnits (m : ℕ) : QuotSpan (p ^ m : ℤ_[p]) →+ DiscreteUnits (PadicAlgCl p) :=
-  (rootPowHom (PadicAlgCl p) (p ^ m)).val.comp (quotientSpanPowEquivZMod (p := p) m).toAddMonoidHom
+  (rootPowHom (PadicAlgCl p) (p ^ m)).val.comp
+    (quotientSpanPowEquivZMod (p := p) m).toAddMonoidHom
 
 /-- Distinct classes modulo `p ^ m` give distinct powers of the chosen primitive root. -/
 lemma zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits (p := p) m) :=
@@ -489,7 +494,8 @@ lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : �
   filter_upwards [eventually_eq_pow_smul h hx m] with u ⟨y, hy⟩ g
   simp [apply_mul hx, hy, hq]
 
-variable (e : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x)) (k : q.ker = pPowMultiples T m)
+variable (e : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x))
+  (k : q.ker = pPowMultiples T m)
 
 omit [IsTopologicalGroup Γ] in
 include e k in

@@ -915,7 +915,8 @@ open Matrix
 def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
   toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
   map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
+  map_add' A B := Matrix.ext fun b a ↦ by
+    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
 
 omit [Fintype X] in
 /-- The `(b, a)` entry of `Y.degreePart d A` is `A b a` when `Y.gradeOf b = Y.gradeOf a + d`,

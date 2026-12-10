@@ -223,7 +223,8 @@ lemma IntegralPlace.exists_right_invariant_measure_besselH :
   let K : Subgroup (U T.splitGram) := unitaryLevel integers 1 T.splitGram
   let H : Subgroup T.G := T.besselH
   have h_closed : IsClosed (H : Set T.G) := isClosed_of_entries_eq_one mem_floorGroup
-  have h_emb : MeasurableEmbedding (Subtype.val : H → T.G) := .subtypeVal h_closed.measurableSet
+  have h_emb : MeasurableEmbedding (Subtype.val : H → T.G) :=
+    .subtypeVal h_closed.measurableSet
   have h_open : IsOpen (K : Set T.G)⁻¹ := IsOpen.inv unitaryLevel_open_compact.1
   let K₀ : TopologicalSpace.PositiveCompacts H :=
     ⟨⟨Subtype.val ⁻¹' (K : Set T.G)⁻¹, unitaryLevel_open_compact.2.inv.preimage_val h_closed⟩,
@@ -258,7 +259,8 @@ lemma IntegralPlace.exists_isIntMatrix_hyperbolicBasis {N : A} (hN : N ∈ P.int
   -- Split the distinguished plane separately from the orthonormal complement.
   let f : SplitIndex m ι ≃ {i : 𝔰.κ // 𝔰.k₀ ≠ i} := equivOfCardEq (by simp +arith [hm])
   obtain ⟨C, hC, hC_int⟩ := P.exists_integral_hyperbolicBlock (Fin m) ι
-  let coords : Fin 2 ⊕ SplitIndex m ι → 𝔰.MiddleIndex := ![inl 𝔰.k₀, inr ()] ⊕ᵥ fun i ↦ inl (f i)
+  let coords : Fin 2 ⊕ SplitIndex m ι → 𝔰.MiddleIndex :=
+    ![inl 𝔰.k₀, inr ()] ⊕ᵥ fun i ↦ inl (f i)
   let E : Matrix 𝔰.MiddleIndex (Fin 2 ⊕ SplitIndex m ι) A :=
     inclMatrix A coords * fromBlocks !![-1, -N * P.element; 0, 1] 0 0 C
   have E_int : IsIntMatrix P.integers E :=
@@ -492,6 +494,7 @@ lemma IntegralPlace.exists_measure_floorGroup_top (hT : IsUnimodular P.integers 
       ← P.topFloorEichler_mapsTo_unitaryLevel hT hu hu_dual hu_last hB hB_last]
     simp [volume_eq_prod, isOpen_isCompact_volume_intVectors, data_normalised]
 
+
 /-- At the finite place `P`, let `N` be in `P.integers` with `star N = N`, let `g` be a unit of `A`
 in `P.integers` with `star g = g`, and let the rank `𝔰.k` of X₀ be `|ι| + 2 m + 1`. Then the matrix
 `latticeMiddleGram 𝔰 N` has a place datum `F : PlaceData ι (latticeMiddleGram 𝔰 N) m` with
@@ -577,7 +580,8 @@ theorem boxSet_eq : F.boxSet = unitaryLevel integers 1 T.splitGram := by
 include h in
 /-- If `F` is a large lattice datum (`P.IsLargeLatticeData F`), the Gram matrix `T.splitGram` is
 hermitian and invertible over `integers`, that is, unimodular. -/
-theorem isUnimodular_splitGram : IsUnimodular integers T.splitGram := h.integral_data.1
+theorem isUnimodular_splitGram : IsUnimodular integers T.splitGram :=
+  h.integral_data.1
 
 /-- At a large lattice datum the basis matrix has entries in `integers`. -/
 theorem isIntMatrix_basisMatrix : IsIntMatrix integers F.basisMatrix := by
@@ -608,7 +612,8 @@ lemma exists_kernel_isDisintegration_coordinateBox_le :
       ∀ (β : skewAdjoint A) (u : Aˣ),
         q β (coordinateBox (Fin F.blockRank) {x : A | u.val * x ∈ P.integers}) ≤
           idealZeta P.integers m * (P.modulus u)⁻¹ ^ (2 * m + 3) :=
-  exists_kernel_isDisintegration_le h.idealZeta_le_two (Fintype.card_fin _) (by lia)
+  exists_kernel_isDisintegration_le h.idealZeta_le_two
+    (Fintype.card_fin _) (by lia)
 
 /-- For a large lattice datum `F`, the elements of `F.productDifferences` are integral. These are
 the numbers (h(ω₁, ω'₁) - h(ω₂, ω'₂)) / g, where g = `F.levelUnit`, h is the form `T.splitGram`, and
@@ -777,7 +782,8 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
   modulus_le j u hu := (inv_modulus_pow_le α j).trans'
          (by simpa [mul_comm] using modulus_le_one (α ^ j * u) hu)
   volume_ofSize_le j := (volume_setOf_mul_mem (α ^ j)).trans_le <| (inv_modulus_pow_le α j).trans <|
-    by bound [one_le_two.trans (two_le_two_div_modulus hα)]
+    by
+           bound [one_le_two.trans (two_le_two_div_modulus hα)]
   two_mul_blockRank_le := by
     obtain ⟨-, hm, h_rank⟩ := h.zeta_le_and_le_card
     grind

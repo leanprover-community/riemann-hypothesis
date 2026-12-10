@@ -62,7 +62,8 @@ noncomputable section
 
 namespace New
 
-variable (E : Type*) [Field E] [CMType E] (G : Type*) [Monoid G] [TopologicalSpace G]
+variable (E : Type*) [Field E] [CMType E]
+  (G : Type*) [Monoid G] [TopologicalSpace G]
 
 /-- The inverse of a continuous circle character evaluated at `x` is the inverse of its value. -/
 @[simp]
@@ -178,7 +179,8 @@ open NumberField IsCMField Subgroup QuotientGroup
 
 namespace New
 
-variable {E : Type*} [Field E] [CMType E] (S : Finset (FinPlace E)) (u : unitary (𝔸 E))
+variable {E : Type*} [Field E] [CMType E]
+  (S : Finset (FinPlace E)) (u : unitary (𝔸 E))
 
 /-- The subgroup of rational points of U(1)(𝔸): the adeles u with uū = 1 that come from E. -/
 def rationalU1 : Subgroup (unitary (𝔸 E)) where
@@ -328,7 +330,8 @@ lemma divStar_principalIdele_mem_sup (x : Eˣ) :
 /-- The class group of `U(1)` of tame level `S`: the quotient of U(1)(𝔸) by the subgroup generated
 by the rational points and the points with integral finite part that are 1 modulo every place of
 the finite set `S`. -/
-abbrev AdelicU1ClassGroup {E : Type*} [Field E] [CMType E] (S : Finset (FinPlace E)) : Type _ :=
+abbrev AdelicU1ClassGroup {E : Type*} [Field E] [CMType E] (S : Finset (FinPlace E)) :
+    Type _ :=
   unitary (𝔸 E) ⧸ rationalU1 ⊔ integralU1 S
 
 /-- Every class in the class group of `U(1)` of tame level `S`, the quotient of U(1)(𝔸) by the join
@@ -449,7 +452,8 @@ lemma finprod_tame_eq_prod_reduceU1 (hS : ∀ w : FinPlace E, w ∉ S → ψ w =
     (h : (u : 𝔸 E).snd ∈ Ô E) :
     ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩) =
       ∏ w ∈ S, ψ w (reduceU1 w ⟨u, mem_integralU1_empty_of_snd_mem_Ô h⟩) := by
-  have h_support : mulSupport (fun w : FinPlace E ↦ ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩)) ⊆ S := by
+  have h_support :
+      mulSupport (fun w : FinPlace E ↦ ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩)) ⊆ S := by
     intro w hw
     by_contra h_notMem
     simp [hS w h_notMem, MulChar.one_apply (isUnit_reduceAt_unitary u h w)] at hw
@@ -552,11 +556,13 @@ lemma exists_hasWeight (χ : unitary (𝔸 E) →* ℂ) (h_rat : rationalU1 ≤ 
           ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩)) :
     ∃ μ : AutChar E, HasWeight μ e ψ ∧ ∀ u : unitary (𝔸 E), μ.val u = χ u := by
   -- On the open subgroup `integralU1 S` the tame part is trivial and χ is the archimedean monomial.
-  have h_arch : ∀ u ∈ integralU1 S, χ u = ∏ v, (u : 𝔸 E).fst v ^ e v := eq_of_mem_integralU1 hS hχ
+  have h_arch : ∀ u ∈ integralU1 S, χ u = ∏ v, (u : 𝔸 E).fst v ^ e v :=
+    eq_of_mem_integralU1 hS hχ
   -- So |χ| = 1 on `integralU1 S` as on `rationalU1`: |χ| factors through the finite class group,
   -- and a nonnegative real of finite order is 1.
   have h_ker : rationalU1 ⊔ integralU1 S ≤ (normHom.toMonoidHom.comp χ).ker :=
-    sup_le (fun u hu ↦ by simp [MonoidHom.mem_ker.mp (h_rat hu)]) (fun u hu ↦ by simp [h_arch u hu])
+    sup_le (fun u hu ↦ by simp [MonoidHom.mem_ker.mp (h_rat hu)])
+      (fun u hu ↦ by simp [h_arch u hu])
   have h_norm (u : unitary (𝔸 E)) : ‖χ u‖ = 1 := by
     have h_order : IsOfFinOrder ‖χ u‖ :=
       (lift (rationalU1 ⊔ integralU1 S) (normHom.toMonoidHom.comp χ) h_ker).isOfFinOrder
@@ -695,7 +701,8 @@ instance finite_tameChars : Finite (tameChars S) := by
   -- is determined by its finitely many components at the places of `S`.
   choose θ hθ using fun χ : tameChars S ↦
     exists_classGroup_char_eq_of_hasWeight_zero χ.property.1 χ.property.2
-  let data (χ : tameChars S) : (AdelicU1ClassGroup S →* ℂˣ) × ∀ w : S, MulChar (ResField w.val) ℂ :=
+  let data (χ : tameChars S) :
+      (AdelicU1ClassGroup S →* ℂˣ) × ∀ w : S, MulChar (ResField w.val) ℂ :=
     (toUnits.comp (θ χ), S.restrict χ.val.2)
   refine .of_injective data fun χ χ' h ↦ ?_
   ext w
@@ -753,7 +760,8 @@ lemma HasWeight.exists_pow_eq_prod (h : μ.HasWeight e ψ) (hu : (u : 𝔸 E).fs
       eq_of_mem_integralU1 (fun w hw ↦ by simpa [T] using hw) h.apply_eq z hz
     have hμ_g : μ.val g = 1 := μ.property _ hg
     have hμ_z : (μ.val z : ℂ) = (μ.val u : ℂ) ^ H.index := by simp [hz_eq, hμ_g]
-    have hz_fst (v : InfinitePlace E) : (z : 𝔸 E).fst v = Φ v (γ : E) := by simp [hz_eq, ← hγ, hu]
+    have hz_fst (v : InfinitePlace E) : (z : 𝔸 E).fst v = Φ v (γ : E) := by
+      simp [hz_eq, ← hγ, hu]
     simp only [← hμ_z, h_arch, hz_fst]
 
 end AutChar

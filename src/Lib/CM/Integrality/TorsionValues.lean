@@ -232,7 +232,8 @@ lemma norm_theta_le_naiveHeight : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
 lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
-  · have hθ : C.θ w ≠ 0 := fun h ↦ C.t_notMem ((add_mem_cancel_left hw).1 (C.theta_eq_zero_iff.1 h))
+  · have hθ : C.θ w ≠ 0 := fun h ↦
+      C.t_notMem ((add_mem_cancel_left hw).1 (C.theta_eq_zero_iff.1 h))
     exact lt_max_of_lt_right (by simpa using hθ)
   · have hσ : C.σ w ≠ 0 := mt sigma_eq_zero_iff.1 hw
     exact lt_max_of_lt_left (by simpa using hσ)

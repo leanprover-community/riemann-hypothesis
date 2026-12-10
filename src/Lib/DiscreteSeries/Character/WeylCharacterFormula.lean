@@ -102,7 +102,8 @@ lemma torusEval_eq_sum (x : n → Circle) (P : ℂ[n → ℤ]) :
   simp [torusEval, lift_apply']
 
 /-- The finite set of pairs of indices `(a, b)` with `ε a = 1` and `ε b = -1`. -/
-def oppositePairs (ε : n → ℤˣ) : Finset (n × n) := univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
+def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
+  univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
 
 omit [DecidableEq n] in
 /-- Characterization of opposite sign pairs in root systems. A pair `p = (a, b)` belongs to
@@ -392,7 +393,8 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
     (nonempty_of_ne_empty (mt Perm.support_eq_empty_iff.1 h_ne))
   obtain ⟨j, hj⟩ := w.surjective i
   have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
-  have hwi : l (w i) < l i := (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
+  have hwi : l (w i) < l i :=
+    (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
   have hji : l j < l i := (h_max j (by grind [Perm.mem_support])).lt_of_ne (hl.ne (by grind))
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
@@ -433,7 +435,8 @@ lemma isKDominant_sub_lowerCount {l : HCParam ε} (hl : l.Injective) {γ : n →
   replace hji : l j < l i := by simpa using hji
   have h_maps : Set.MapsTo γ ↑(below i \ below j) ↑(Ico (γ j) (γ i)) := fun _ ↦ by grind
   have h_injOn : Set.InjOn γ ↑(below i \ below j) := fun _ ↦ by grind
-  have h_card : #(below i \ below j) ≤ #(Ico (γ j) (γ i)) := card_le_card_of_injOn γ h_maps h_injOn
+  have h_card : #(below i \ below j) ≤ #(Ico (γ j) (γ i)) :=
+    card_le_card_of_injOn γ h_maps h_injOn
   have h_sdiff : (#(below i \ below j) : ℤ) = #(below i) - #(below j) := cast_card_sdiff (by grind)
   have h_Ico : (#(Ico (γ j) (γ i)) : ℤ) = γ i - γ j :=
     card_Ico_of_le _ _ (h_strict j i hε.symm hji).le
@@ -484,7 +487,8 @@ noncomputable def _root_.New.HCParam.kTypeChar (ν : HCParam ε) : C(maxCompactU
     -- an integral over the compact group `maxCompactU ε` depends continuously on the parameter `g`
     rw [← (haarK ε).restrict_univ]
     exact (continuous_parametric_integral_of_continuous (by fun_prop (disch :=
-      simp [GeneralLinearGroup.det_ne_zero])) isCompact_univ).div_const _
+      simp [GeneralLinearGroup.det_ne_zero]))
+        isCompact_univ).div_const _
 
 omit [DecidableEq n] in
 /-- Let `q τ` enumerate the block `{i | ε i = τ}` by increasing `l`, and let `ν` be dominant:
@@ -493,7 +497,8 @@ omit [DecidableEq n] in
 sum of `κ τ h` for `k < h < N τ`, where `N τ = rankAt _ τ` is the size of the block. -/
 lemma exists_eq_const_add_partition (hν : IsKDominant ε (-l) ν)
     (q : ∀ τ : ℤˣ, Fin (Fintype.card {i : n // ε i = τ}) ≃ {i : n // ε i = τ})
-    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})), l (q τ a) < l (q τ b) ↔ a < b) :
+    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})),
+      l (q τ a) < l (q τ b) ↔ a < b) :
     ∃ (κ : ℤˣ → ℕ → ℕ) (e : ℤˣ → ℤ),
       ∀ (τ : ℤˣ) (k : ℕ) (hk : k < Fintype.card {i : n // ε i = τ}),
         ν (q τ (Fin.rev ⟨k, hk⟩)) =
@@ -624,7 +629,8 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
   let toParabolic : maxCompactU ε →* parabolic (R := ℂ) ε :=
     .mk' (fun k ↦ ⟨k.1.1, fun i j hij ↦ mem_blockDiagAlg.1 (mem_maxCompactU.1 k.2) i j hij.ne'⟩)
       fun _ _ ↦ rfl
-  let blocks : maxCompactU ε →* ∀ τ, GL (m τ) ℂ := .pi fun τ ↦ (blockHom ε τ).comp toParabolic
+  let blocks : maxCompactU ε →* ∀ τ, GL (m τ) ℂ :=
+    .pi fun τ ↦ (blockHom ε τ).comp toParabolic
   let R : maxCompactU ε →* Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ :=
     (weylRep κ e).comp blocks
   obtain ⟨v, w, h_coeff⟩ : ∃ v w : WeylIndexFamily m κ → ℂ,
@@ -660,7 +666,8 @@ omit [DecidableEq n] in
 which `l` is below `l (q τ j)` are the `q τ i` with `i < j`. -/
 lemma filter_lt_eq_map_Iio
     (q : ∀ τ : ℤˣ, Fin (Fintype.card {i : n // ε i = τ}) ≃ {i : n // ε i = τ})
-    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})), l (q τ a) < l (q τ b) ↔ a < b)
+    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})),
+      l (q τ a) < l (q τ b) ↔ a < b)
     (τ : ℤˣ) (j : Fin (Fintype.card {i : n // ε i = τ})) :
     ({b : n | τ = ε b ∧ l b < l (q τ j)} : Finset n) = (Iio j).map (q τ).asEmbedding := by
   ext b
@@ -675,14 +682,16 @@ lemma filter_lt_eq_map_Iio
 the compact roots is the product over the blocks of Vandermonde determinants. -/
 lemma torusEval_rootProd_eq_prod_vandermonde
     (q : ∀ τ : ℤˣ, Fin (Fintype.card {i : n // ε i = τ}) ≃ {i : n // ε i = τ})
-    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})), l (q τ a) < l (q τ b) ↔ a < b)
+    (hq : ∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})),
+      l (q τ a) < l (q τ b) ↔ a < b)
     (x : n → Circle) :
     torusEval x (l.rootProd Eq) =
       ∏ τ : ℤˣ, (vandermonde ((fun a : {i : n // ε i = τ} ↦ (x a : ℂ)) ∘ q τ)).det := by
   rw [torusEval_rootProd, ← Fintype.prod_fiberwise ε]
   congr with τ
   calc ∏ a : {i : n // ε i = τ}, ∏ b : n with ε a = ε b ∧ l b < l a, (x a - x b : ℂ)
-    _ = ∏ j : Fin (Fintype.card {i : n // ε i = τ}), ∏ i ∈ Iio j, (x (q τ j) - x (q τ i) : ℂ) := by
+    _ = ∏ j : Fin (Fintype.card {i : n // ε i = τ}), ∏ i ∈ Iio j,
+          (x (q τ j) - x (q τ i) : ℂ) := by
       rw [← (q τ).prod_comp]
       simp [(q τ _).property, filter_lt_eq_map_Iio q hq]
     _ = ∏ i : Fin (Fintype.card {i : n // ε i = τ}), ∏ j ∈ Ioi i,
@@ -838,7 +847,8 @@ lemma exists_conj_diagTorusK (k : maxCompactU ε) :
   have hy_eq : e (blockDiagonal' U) = (y : Matrix n n ℂ) := hy.symm
   have hy_star : e (blockDiagonal' fun t ↦ star (U t)) = (y : Matrix n n ℂ)⁻¹ := by
     simp [e, hy, ↓maxCompactU.coe_inv, star_eq_conjTranspose]
-  have h_conj : H = (y : Matrix n n ℂ) * diagonal (fun i ↦ (θ i : ℂ)) * (y : Matrix n n ℂ)⁻¹ := by
+  have h_conj : H =
+      (y : Matrix n n ℂ) * diagonal (fun i ↦ (θ i : ℂ)) * (y : Matrix n n ℂ)⁻¹ := by
     rw [← h_recover, h_spectral, blockDiagonal'_mul, blockDiagonal'_mul, map_mul, map_mul, hy_eq,
       h_eigenvalues, hy_star]
   have h_diag : (X : Matrix n n ℂ) =

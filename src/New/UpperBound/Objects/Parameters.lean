@@ -686,8 +686,7 @@ private lemma isParam_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data
     rw [card_gridIndex, CentreSystem.rank, card_stem_gridCentres]
     simp [gridBlocks, gridCentres, add_assoc]
   · change univ.image (fun x ↦ D.gridParam z o i j τ x +
-        (D.gridCentres τ z).lowering (gridBlocks o i j)) =
-      (D.gridCentres τ z).entries (gridBlocks o i j)
+        (D.gridCentres τ z).lowering (gridBlocks o i j)) = (D.gridCentres τ z).entries (gridBlocks o i j)
     have h_shift (p : ℕ → Prop) :
         (∃ l : ℕ, (o ≤ l ∧ l < o + j) ∧ p l) ↔ ∃ l < j, p (o + l) :=
       ⟨fun ⟨l, _, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, _, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩
@@ -780,7 +779,8 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
   · -- An up block lies above all down centres, and it occurs only for `o = 0`.
     obtain rfl : o = 0 := by lia
     have h_sign : entrySign 0 j 0 = 1 := by simp [entrySign_eq_neg_one_pow]
-    refine h_sign.symm.trans (D.entrySign_eq_mul_sign τ D.m.zero_le (fun l' hl' ↦ ?_) fun l' _ ↦ ?_)
+    refine h_sign.symm.trans
+      (D.entrySign_eq_mul_sign τ D.m.zero_le (fun l' hl' ↦ ?_) fun l' _ ↦ ?_)
     · have h_far : D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ (by lia)
       lia

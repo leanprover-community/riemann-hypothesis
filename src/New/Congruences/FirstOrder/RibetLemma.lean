@@ -524,7 +524,8 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O]
       length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) := by
   let V := ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ
   let W := ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ
-  let E : (G → r → QuotSpan a) →ₗ[O] G → r → DivisibleQuot O := ((divQuot a).compLeft r).compLeft G
+  let E : (G → r → QuotSpan a) →ₗ[O] G → r → DivisibleQuot O :=
+    ((divQuot a).compLeft r).compLeft G
   have hE : Function.Injective E := (divQuot_injective ha).comp_left.comp_left
   have h_mem (c : G → r → QuotSpan a) : E c ∈ V ↔ c ∈ W := by
     have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by

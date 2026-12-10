@@ -88,7 +88,8 @@ lemma exists_residue_torsion_emb (w : HeightOneSpectrum (𝓞 E)) :
     torsionClass ∘ₗ (singleAdele w (uniformizer w)⁻¹ • (Algebra.linearMap (𝓞 E) (𝔸f E)).compLeft n)
   have h_ker : f.ker = p.ker := ext fun c ↦ h_class_eq_zero_iff (algebraMap _ _ ∘ c)
   have hp : (⇑p).Surjective := (algebraMap_ResField_surjective w).comp_left
-  let ρ : (n → ResField w) →ₗ[𝓞 E] AdelicTorsion E n := p.liftOfSurjective hp ⟨f, h_ker.ge⟩
+  let ρ : (n → ResField w) →ₗ[𝓞 E] AdelicTorsion E n :=
+    p.liftOfSurjective hp ⟨f, h_ker.ge⟩
   have h_inj : (⇑ρ).Injective :=
     ρ.ker_eq_bot.mp (by simp [ρ, LinearMap.liftOfSurjective, LinearMap.ker_comp, ker_liftQ, h_ker])
   have hρ (c : n → 𝓞 E) : ρ (p c) = f c := by simp [ρ]
@@ -542,7 +543,8 @@ lemma eq_of_comp_eq_of_pull_picClass_eq (h_rigid : x'.HasSpanningCoords)
   have hj_pair : ∀ ⦃T : Over (Spec (CommRingCat.of k))⦄ (u v : T ⟶ x'.groupScheme),
       x'.lineBundle.picClass.pairing u v = x.lineBundle.picClass.pairing (u ≫ j) (v ≫ j) :=
     pairing_eq_of_fpqc_cover (.id_horiz _) g' (𝟙 _) (𝟙 _) j j fun T a v ↦ by
-      simpa [pairing_comm, hj] using pairing_smul_eq_of_comp_eq_smul hg' hg 1 hj_one v a
+      simpa [pairing_comm, hj] using
+        pairing_smul_eq_of_comp_eq_smul hg' hg 1 hj_one v a
   exact h_rigid.eq_and_comp_toFamily_eq_of_hom (id_comp x') h_base j hj_pair h_level
 
 end Multiplier

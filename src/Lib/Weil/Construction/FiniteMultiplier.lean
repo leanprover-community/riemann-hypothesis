@@ -365,7 +365,8 @@ lemma semichar_add (x y : ι → 𝔸f E) :
 lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
     (hx : x ∈ stdLattice E ι) (hy : y ∈ stdLattice E ι) :
     selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-  selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
+  selfDualAddChar_eq_one_of_mem
+    (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
 
 /-- For `y` in the lattice `New.stdLattice E ι` and any `x`,
 `finVac x * finVac y * β x y = finVac (x + y)`, where `β` is the bicharacter of
@@ -656,7 +657,8 @@ lemma IsSaturating.exists_isSaturating :
   · exact fun i j ↦ hL i (Sum.inl j)
   · exact fun i j ↦ hL i (Sum.inr j)
   · apply u.inv_eq_of_mul_eq_one_left
-    have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val = L.toCols₁ + L.toCols₂ * g.val := by
+    have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
+        L.toCols₁ + L.toCols₂ * g.val := by
       conv_lhs => rw [← fromCols_toCols L, fromCols_mul_fromRows]
       simp
     simpa only [← Matrix.mul_assoc, h_split] using hLu
@@ -1017,7 +1019,8 @@ lemma finMultiplier_eq_of_supportedOn {S : Set (FinPlace E)} (hS : Set.IsConjDis
       (star a⁻¹).map (evalAt w) = if star w ∈ S then g.atPlace w else 1 := by
     by_cases hw : star w ∈ S <;> simp [h_a, hw, Units.ext_iff, evalAt_star_GL (star_star _),
       g.atPlace_star (star_star w), -star_inv, -coe_units_inv]
-  have h_supp (w : FinPlace E) : (star a⁻¹).map (evalAt w) = 1 ∨ a.map (evalAt w) = 1 := by grind
+  have h_supp (w : FinPlace E) : (star a⁻¹).map (evalAt w) = 1 ∨ a.map (evalAt w) = 1 := by
+    grind
   have h_eq : g.val = star a⁻¹ * a := by
     refine GL_ext_evalAt fun w ↦ ?_
     change g.atPlace w = (star a⁻¹ * a).map (evalAt w)

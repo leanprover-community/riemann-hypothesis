@@ -428,7 +428,8 @@ lemma nonempty_infinitePlace_equiv_chosenPlace : Nonempty (D.Φ ≃ D.ChosenPlac
 /-- A chosen bijection from the infinite places of E to the chosen places above p_i. -/
 def chosenEquiv : D.Φ ≃ D.ChosenPlace i := (nonempty_infinitePlace_equiv_chosenPlace i).some
 
-lemma card_chosenPlace : Fintype.card (D.ChosenPlace i) = D.f := (card_congr (D.chosenEquiv i)).symm
+lemma card_chosenPlace : Fintype.card (D.ChosenPlace i) = D.f :=
+  (card_congr (D.chosenEquiv i)).symm
 
 /-- The level prime N is a uniformiser at each finite place w of E above it: its valuation in the
 completion at w is exp(−1). -/
@@ -451,7 +452,8 @@ lemma intValuation_piN (hπ_mem : D.piN ∈ w.asIdeal) : w.intValuation D.piN = 
 
 /-- The integer `D.piM`, whose prime divisors are the chosen places, is a uniformiser at each place
 that divides it. -/
-lemma intValuation_piM (hπ_mem : D.piM ∈ w.asIdeal) : w.intValuation D.piM = WithZero.exp (-1) := by
+lemma intValuation_piM (hπ_mem : D.piM ∈ w.asIdeal) :
+    w.intValuation D.piM = WithZero.exp (-1) := by
   -- `w` lies above one of the two primes `p = D.levelPrime k`, and `D.piM * star D.piM` is `p`
   -- times a number prime to `p`.
   obtain ⟨k, -, hp_mem⟩ := (D.isChosen_iff (w := w)).1 hπ_mem

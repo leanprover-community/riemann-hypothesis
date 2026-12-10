@@ -300,7 +300,8 @@ def height (g : G E s) : ℝ := (V.move g).firstMinimum⁻¹
 
 /-- A function `F` on the adelic unitary group has moderate growth: `|F g| ≤ C * ht(g) ^ B` for all
 `g`, for some real `C` and natural number `B`, where `ht` is the height `V.height`. -/
-def IsModerate (F : G E s → ℂ) : Prop := ∃ (C : ℝ) (B : ℕ), ∀ g : G E s, ‖F g‖ ≤ C * V.height g ^ B
+def IsModerate (F : G E s → ℂ) : Prop :=
+  ∃ (C : ℝ) (B : ℕ), ∀ g : G E s, ‖F g‖ ≤ C * V.height g ^ B
 
 /-- A function `F` on the adelic unitary group has rapid decay: `|F g| * ht(g) ^ B` is bounded for
 every natural number `B`, where `ht` is the height `V.height`. -/
@@ -412,14 +413,16 @@ lemma norm_archCoords_move_ratEmbed_mul_mulVec (γ : U V.J) (g : G E s) (y : n �
 /-- Every rational vector has a nonzero integer multiple in the lattice `V.baseLattice` of the
 vectors whose adelic coordinates are integral at the finite places. -/
 lemma exists_smul_mem_baseLattice (ξ : n → E) : ∃ N : ℕ, N ≠ 0 ∧ N • ξ ∈ V.baseLattice := by
-  simpa [← nsmul_eq_mul, baseLattice] using exists_forall_mul_mem_Ô fun i : n ↦ (V.vecAtPoint ξ i).2
+  simpa [← nsmul_eq_mul, baseLattice] using
+    exists_forall_mul_mem_Ô fun i : n ↦ (V.vecAtPoint ξ i).2
 
 /-! ### The first minimum and comparison of lengths -/
 
 /-- A number `l` is at most the first minimum of `V`, cut off at `1`, iff it is at most `1` and at
 most the length `‖V.archCoords y‖` of every nonzero vector `y` of the lattice `V.baseLattice`. -/
 lemma le_firstMinimum_iff {l : ℝ} :
-    l ≤ V.firstMinimum ↔ l ≤ 1 ∧ ∀ y : n → E, y ∈ V.baseLattice → y ≠ 0 → l ≤ ‖V.archCoords y‖ := by
+    l ≤ V.firstMinimum ↔
+      l ≤ 1 ∧ ∀ y : n → E, y ∈ V.baseLattice → y ≠ 0 → l ≤ ‖V.archCoords y‖ := by
   have h_bdd : BddBelow
       (insert 1 ((fun y : n → E ↦ ‖V.archCoords y‖) '' {y | y ∈ V.baseLattice ∧ y ≠ 0})) :=
     BddBelow.insert 1 ⟨0, Set.forall_mem_image.2 fun _ _ ↦ norm_nonneg _⟩
@@ -770,7 +773,8 @@ private lemma exists_norm_eq_archCoords_and_trace_eq_inner {d : 𝓞 E} (hd : d 
   obtain ⟨a, rfl⟩ : ∃ a : n → E, V.J *ᵥ a = c := mulVec_surjective_iff_isUnit.2 V.isUnit_J c
   -- Apply `(x_V)ᴴ` to `t = J a` at `w`: by `map_J` the sides agree up to the factor `d` and the
   -- signs `s`.
-  have h_abs (w : InfinitePlace E) (i : n) : ‖x ⟨w, i⟩‖ = ‖Φ w d.val * (V.vecAtPoint a i).1 w‖ := by
+  have h_abs (w : InfinitePlace E) (i : n) :
+      ‖x ⟨w, i⟩‖ = ‖Φ w d.val * (V.vecAtPoint a i).1 w‖ := by
     have h_left : ((V.x.valᴴ *ᵥ t) i).1 w = x ⟨w, i⟩ / star (Φ w d) := by
       simp [t, ← conjTranspose_mul]
     have h_right : ((V.x.valᴴ *ᵥ t) i).1 w = (s i : ℤ) * (V.vecAtPoint a i).1 w := by
@@ -911,7 +915,8 @@ absolute value at most `6 N (f n)²` at every complex embedding, where `f` is th
 places. -/
 lemma exists_short_basis_stdSpace (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) (g : Gf E n) :
     ∃ Y : GL n E,
-      IsIntMatrix (Ô E) ((g⁻¹.val.val : Matrix n n (𝔸f E)) * Y.val.map (algebraMap E (𝔸f E))) ∧
+      IsIntMatrix (Ô E)
+        ((g⁻¹.val.val : Matrix n n (𝔸f E)) * Y.val.map (algebraMap E (𝔸f E))) ∧
       ∀ (φ : E →+* ℂ) (i j : n), ‖φ (Y i j)‖ ≤ shortBasisConst E n N := by
   -- Take a short basis at the point `(1, g)` of the standard space, which is definite.
   let P : Space E n (fun _ : n ↦ 1) := (stdSpace E n).move (1, g)

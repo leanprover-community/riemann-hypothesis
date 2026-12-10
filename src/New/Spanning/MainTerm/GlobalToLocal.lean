@@ -451,7 +451,8 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
     exact h_sum_ne (by simp [amplitudeSum, h_zero])
   obtain ⟨u₀, hu₀, u₀', hu₀', p₀, σ, hσ, rfl⟩ := exists_big_cell_decomp (h_minors _ hγ₀)
   obtain ⟨h_disc₀, hΛ⟩ := (isStable_termsOfLink Λ u₀ hu₀ u₀' hu₀' _).mp h_terms
-  have h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ) := by rw [← hΛ, link_weylElem_mul_eq_iff hσ hσ]
+  have h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ) := by
+    rw [← hΛ, link_weylElem_mul_eq_iff hσ hσ]
   -- With θ the last diagonal entry of `S.frameProducts σ`, the number θ θ̄ - N² is a factor of
   -- the nonzero discriminant of `weylElem 𝔰.ϱ p₀ * σ`.
   let θ : E := S.frameProducts σ 𝔰.top 𝔰.top
@@ -867,7 +868,8 @@ lemma IsFillingData.extendedBesselChar_toPlaces_translateByClassReps [hF : S.IsF
   have hu' : S.translateByClassReps c c u ∈ besselU := hu.translateByClassReps_mem_besselU c
   -- The character is trivial on the integral points off `T`, and conjugation by `h_c` keeps it.
   rw [P.extendedBesselChar_eq (u := S.toPlaces T (S.translateByClassReps c c u))
-    (hu'.map_mem_agreeWithOneOn _) (by simp),
+    (hu'.map_mem_agreeWithOneOn _)
+      (by simp),
     hF.psi_simpleRootSum_eq_unipotentChar h_off,
     unipotentChar_eq_of_mem_principalLevel hu' (ratToFin_mem_besselU_iff.mpr hu) c.out
       (by simp [translateByClassReps, mul_assoc])]
@@ -881,7 +883,8 @@ of `u` at the finite places. -/
 lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G E}
     (hu : u ∈ besselU) (hu' : u' ∈ besselU) (γ : S.G E) :
     besselOrbitalIntegral volume (fun y : InfinitePlace E → 𝔰.G₁ ↦
-      WithLp.toLp 2 (S.besselFn side y)) (S.ratToInf (u⁻¹ * γ * u')) =
+      WithLp.toLp 2 (S.besselFn side y))
+        (S.ratToInf (u⁻¹ * γ * u')) =
       (S.unipotentChar (S.ratToFin u) * star (S.unipotentChar (S.ratToFin u'))) •
         besselOrbitalIntegral volume
           (fun y : InfinitePlace E → 𝔰.G₁ ↦ WithLp.toLp 2 (S.besselFn side y)) (S.ratToInf γ) := by

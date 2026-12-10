@@ -285,7 +285,8 @@ theorem IsMatch.exists_isMatchedPair_of_outer (hm : IsMatch T l l') {r r' : R} {
   obtain rfl : c₀ = c := hm.col_eq_of_isMatchedPair h_pair₀ h_pair
   -- By `h_dom` the weights of `r` and `r'` have the same sign.
   have h_same_sign : (T.relWeight l r').sign = (T.relWeight l r).sign := by grind
-  obtain ⟨c', h_pair', h_sign'⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r') (by grind)
+  obtain ⟨c', h_pair', h_sign'⟩ :=
+    hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r') (by grind)
   have h_var : T.varSign (r', c') = T.varSign (r, c₀) :=
     Units.ext (h_sign'.trans (h_same_sign.trans h_sign.symm))
   exact ⟨c', h_pair', by simpa [pairSign, h_row] using h_var, by grind⟩
@@ -301,7 +302,8 @@ variable (T) (s : Equiv.Perm (ℤˣ × ℤˣ)) (w : ι → ℕ) (t : Fin (univ.s
 /-- The layer `t` for the heights `w` of the variables. Here `t` is a level below the largest height
 together with a pair of signs. The layer consists of the variables of height above that level whose
 signs `(ε r, ε' c)`, for row `r` and column `c`, are sent to that pair by `s`. -/
-abbrev Layer : Type := {x : ι // t.1 < w x ∧ s ((T.varEquiv.symm x).map ε ε') = t.2}
+abbrev Layer : Type :=
+  {x : ι // t.1 < w x ∧ s ((T.varEquiv.symm x).map ε ε') = t.2}
 
 /-- The row of a variable of the layer `t`. -/
 def layerRow (x : T.Layer s w t) : R := (T.varEquiv.symm x).1
@@ -597,8 +599,10 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
     (hG_cols : ∀ Y : Matrix C C ℂ, G ∈ (T.swap.oscRows Y).invtSubmodule) (hΦ_mem : Φ ∈ G)
     (h_off_cone : ∀ (ν : R → ℤ) (P : MvPolynomial ι ℂ), l.IsKHighest T.oscRows ν P →
       ν - l.lowestKType ∉ l.rootCone → ∀ X : Matrix R R ℂ, T.oscRows X P ∈ G)
-    (h_lower : ∀ a b : R, ε a = ε b → l b < l a → ∀ P : MvPolynomial ι ℂ, T.oscRows.E b a P ∈ G)
-    (h_diag : ∀ (a : R) (P : MvPolynomial ι ℂ), T.oscRows.E a a P - (l.lowestKType a : ℂ) • P ∈ G) :
+    (h_lower : ∀ a b : R, ε a = ε b → l b < l a →
+      ∀ P : MvPolynomial ι ℂ, T.oscRows.E b a P ∈ G)
+    (h_diag : ∀ (a : R) (P : MvPolynomial ι ℂ),
+      T.oscRows.E a a P - (l.lowestKType a : ℂ) • P ∈ G) :
     G = ⊤ := by
   -- Induct on the degree. If `G` missed a polynomial of degree at most `j`, the orthogonal
   -- complement `perpInDegree j G` would contain a vector `Q ≠ 0` highest for the columns; it has
@@ -660,7 +664,8 @@ and `π'` of `U(ε')` form an oscillator pair for `T` (two commuting oscillator 
 one Fock space, `π` on the rows and `π'` on the columns), then `π'` and `π` form an oscillator pair
 for `T.swap`. `T.swap` exchanges rows and columns, has sign `-T.globalSign`, row shift
 `T.columnShift` and column shift `T.rowShift`. -/
-theorem swap (hp : OscillatorPair T π π') : OscillatorPair T.swap π' π where
+theorem swap (hp : OscillatorPair T π π') :
+    OscillatorPair T.swap π' π where
   toOscillatorRep := hp.column_rep
   column_rep := by
     rw [T.swap_swap]
@@ -848,7 +853,8 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
   obtain ⟨h_lower, h_diag⟩ := hp.integratedRep_oscRows_compact_eq_zero hΦ
   let smearΦ : Bumps ε' →ₗ[ℂ] fockSpace η :=
     .proj 1 ∘ₗ smear (fun g : USign ε' ↦ π' g (proj Φ)) (hrep.continuous (proj Φ))
-  have h_smear (α : Bumps ε') : integratedRep π' (fun g ↦ α.val.val g⁻¹) (proj Φ) = smearΦ α := by
+  have h_smear (α : Bumps ε') :
+      integratedRep π' (fun g ↦ α.val.val g⁻¹) (proj Φ) = smearΦ α := by
     simpa [smearΦ] using map_integratedRep hrep (integrable_bump_inv_smul _ α) (.id ℂ _) (proj Φ)
   suffices h_top : smearΦ.range.comap proj = ⊤ by
     obtain ⟨α, hα⟩ := h_top.ge (x := P) trivial

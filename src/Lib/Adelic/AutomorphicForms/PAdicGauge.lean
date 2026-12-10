@@ -258,7 +258,8 @@ lemma weylGauge_le_one_iff_forall_rep [IsLevel K] {p : ℕ} [Fact p.Prime] [Padi
     {r : StdClasses K → Gf E n} (hr : ∀ c, DoubleCoset.mk stdRatPoints K (r c) = c)
     (hr_int : ∀ c, r c ∈ integralAbove n p)
     (φ : levelSpace (smoothFormRep stdEmbFin ((stdSpace E n).weightRep κ e)) K χ) :
-    (∀ g : Gf E n, weylGauge κ e g (φ.val.val g) ≤ 1) ↔ ∀ c i, ‖ιₚ (φ.val.val (r c) i)‖ ≤ 1 := by
+    (∀ g : Gf E n, weylGauge κ e g (φ.val.val g) ≤ 1) ↔
+      ∀ c i, ‖ιₚ (φ.val.val (r c) i)‖ ≤ 1 := by
   refine ⟨fun h c ↦ (weylGauge_le_one_iff _ (hr_int c)).1 (h (r c)), fun h g ↦ ?_⟩
   -- Transport the gauge to the representative using the two level-form actions.
   obtain ⟨c, γ, k, rfl⟩ := exists_eq_map_mul_rep_mul _ K hr g
@@ -284,7 +285,8 @@ lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K]
   split_ifs with hk
   · -- `g = γ⁻¹ x k` with `k` integral above `p`.
     have hk_int : x⁻¹ * stdEmbFin γ * g ∈ integralAbove n p := stdLevel_le_localLevel (hK.le hk)
-    have h_gauge : weylGauge κ e g ((stdSpace E n).weightRep κ e γ⁻¹ v) = weylGauge κ e x v :=
+    have h_gauge :
+        weylGauge κ e g ((stdSpace E n).weightRep κ e γ⁻¹ v) = weylGauge κ e x v :=
       calc
         _ = weylGauge κ e ((stdSpace E n).embFin γ⁻¹ * x) ((stdSpace E n).weightRep κ e γ⁻¹ v) := by
           rw [← weylGauge_mul_of_mem_integralAbove ((stdSpace E n).embFin γ⁻¹ * x) hk_int]
@@ -440,7 +442,8 @@ lemma norm_map_stdClassSum_gramForm_le {κ : InfinitePlace E → ℕ → ℕ} (K
     rw [← sqrt_mul (h_nonneg N _)]
     refine le_sqrt_of_sq_le ?_
     calc ‖σ ((N : ℚ)⁻¹ • gramForm u v)‖ ^ 2
-      _ = (N : ℝ)⁻¹ ^ 2 * ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 := by simp [h_map, Rat.smul_def, mul_pow]
+      _ = (N : ℝ)⁻¹ ^ 2 * ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 := by
+        simp [h_map, Rat.smul_def, mul_pow]
       _ ≤ (N : ℝ)⁻¹ ^ 2 * (weylNormSq (σ ∘ v) * weylNormSq (σ' ∘ u)) := by gcongr
       _ = _ := by simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]; ring
   let m (c : DoubleCosets (stdSpace E n).Γf K) : ℕ := Nat.card (classAut (stdSpace E n).Γf K c.out)
@@ -668,7 +671,8 @@ lemma map_inner_self_eq {χ' : H →* ℂ} {e' : InfinitePlace E → ℤ}
   have h_star (g : Gf E n) (i : WeylIndex n κ) :
       σ (conj (φ g i)) = conj c' * conj (a' g) * conj (ψ g (f i)) := by
     simpa [f] using congrArg star (hφ_star g i)
-  have h_gram (g : Gf E n) : σ (gramForm (φ g) (φ g)) = star c' * c * gramForm (ψ g) (ψ g) := by
+  have h_gram (g : Gf E n) :
+      σ (gramForm (φ g) (φ g)) = star c' * c * gramForm (ψ g) (ψ g) := by
     simp only [gramForm_apply, dotProduct, mulVec, mul_sum, reindex_equiv f, map_sum, map_mul,
       map_intCast, Matrix.map_apply, Pi.star_apply, RCLike.star_def,
       weylGram_eq_submatrix κ p, Matrix.submatrix_apply, hφ, h_star]
@@ -757,7 +761,8 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
   let a (τ : InfinitePlace E) : GL n ℂ_[l] :=
     GeneralLinearGroup.map (adeleExtension (weightEmbedding j.ιₚ τ)) g.val
   let G : Matrix (WeylIndex n κ) (WeylIndex n κ) ℂ_[l] := weylGramOver
-  let x : WeylIndex n κ → ℂ_[l] := weylRep κ e (fun τ ↦ transposeGL (a τ)) *ᵥ j.ιₚ.comp conj ∘ u
+  let x : WeylIndex n κ → ℂ_[l] :=
+    weylRep κ e (fun τ ↦ transposeGL (a τ)) *ᵥ j.ιₚ.comp conj ∘ u
   let y : WeylIndex n κ → ℂ_[l] := weylRep κ e a⁻¹ *ᵥ j.ιₚ ∘ v
   have hx : ‖x‖ ≤ 1 := by
     change weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1 at hu
@@ -800,7 +805,8 @@ lemma norm_nsmul_inner_le_one {A : ℕ}
     ‖j.ιₚ (A • inner ℂ φ φ')‖ ≤ 1 := by
   -- Every term of the class sum is integral, and `A` clears the weights `1 / #classAut`.
   rw [inner_eq_stdClassSum]
-  exact smul_classSum_mem (embValRing (ι := j)) hA fun g ↦ gramForm_mem_embValRing j (hφ g) (hφ' g)
+  exact smul_classSum_mem (embValRing (ι := j)) hA fun g ↦
+    gramForm_mem_embValRing j (hφ g) (hφ' g)
 
 end Sizes
 

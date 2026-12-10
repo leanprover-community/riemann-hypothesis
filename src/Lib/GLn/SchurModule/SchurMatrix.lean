@@ -132,7 +132,8 @@ lemma exists_isTableauBasis :
     have h_tableau : tableauPoly R id T = minorProduct R cols_T := by
       simp [tableauPoly, minorProduct, cols_T, J, Fintype.prod_sigma]
     rw [h_tableau]
-    simpa [← Set.range_comp, h_prod] using hI.nabla_le_span R (minorProduct_mem_nabla cols_T)
+    simpa [← Set.range_comp, h_prod] using
+      hI.nabla_le_span R (minorProduct_mem_nabla cols_T)
   · simpa [J, Fintype.prod_sigma, ← diagramWeight_eq_columnWeight, diagramWeight_apply] using
       hI.character ()
 
@@ -476,7 +477,8 @@ matrix `schur κ` of the diagonal matrices diag(x_τ), times the product over τ
 determinants of x_τ ∘ e_τ, is the product over τ of the determinants of the matrices with (i, j)
 entry x_τ(e_τ(i))^{λ(τ, a_τ − 1 − j) + j}. -/
 lemma weyl_character {a : Φ → ℕ} (e : ∀ τ : Φ, Fin (a τ) ≃ n τ) (x : ∀ τ : Φ, n τ → ℂ) :
-    (schur κ fun τ : Φ ↦ Matrix.diagonal (x τ)).trace * ∏ τ : Φ, (vandermonde (x τ ∘ e τ)).det =
+    (schur κ fun τ : Φ ↦ Matrix.diagonal (x τ)).trace *
+        ∏ τ : Φ, (vandermonde (x τ ∘ e τ)).det =
       ∏ τ : Φ, det (of fun i j : Fin (a τ) ↦
         x τ (e τ i) ^ (diagramWeight (rankAt n) κ (τ, j.rev) + j)) := by
   -- At each place the character identity is part of the choice of the standard set. By
@@ -854,16 +856,9 @@ lemma nablaBasis_eq_weylEval_smul_weylKernel_of_lt (e : ∀ τ : Φ, n τ ≃ Fi
   -- is below the height by `h_lt`.
   rw [Matrix.mul_apply, sum_eq_ite ⟨_, h_lt ..⟩]
   · -- the term at that position is the variable of entry `(a, b)`
-    simp_all only [mem_univ, of_apply, ↓reduceIte, Fin.castLE_mk, Fin.eta, EmbeddingLike.apply_eq_iff_eq,
-      Finset.sum_ite_eq', ite_mul, one_mul, zero_mul]
-    split
-    next h => rfl
-    simp_all
+    aesop
   · -- the terms at the other positions are zero
-    rename_i a_1 x_1 a_2 x_2 a_3 m
-    intro b_1 a_4 a_5
-    simp_all only [mem_univ, ne_eq, of_apply, ite_mul, one_mul, zero_mul, ite_eq_right_iff]
-    grind
+    aesop
 
 omit [(τ : Φ) → DecidableEq (n τ)] in
 /-- Let e_τ enumerate the rows at each place τ, and let y be the permutation array of e

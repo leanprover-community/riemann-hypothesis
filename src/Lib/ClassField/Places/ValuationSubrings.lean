@@ -117,7 +117,8 @@ theorem isUniformizer_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K
   -- Both sides of `IsUniformizer` transfer to `w`, where `w x < 1` means `w x ≤ exp (-1)`.
   have h_lt (x : K) : A.valuation (algebraMap K Ω x) < 1 ↔ w x ≤ exp (-1) :=
     h_equiv.lt_one_iff_lt_one.trans TauCeti.lt_one_iff_le_exp_neg_one
-  have h_le (x : K) : A.valuation (algebraMap K Ω x) ≤ A.valuation (algebraMap K Ω π) ↔ w x ≤ w π :=
+  have h_le (x : K) :
+      A.valuation (algebraMap K Ω x) ≤ A.valuation (algebraMap K Ω π) ↔ w x ≤ w π :=
     h_equiv x π
   simp only [IsUniformizer, valuationVia, h_lt, h_le]
   grind
@@ -192,13 +193,15 @@ lemma unique (h' : IsPlaceOver A v') : v = v' :=
 
 /-- In a tower of fields `K ⊆ L ⊆ Ω`, if `A` lies over the finite place `v` of `K`, then
 it lies over a finite place of `L` above `v`. -/
-lemma exists_above : ∃ u : FinPlace L, IsPlaceOver A u ∧ u.below K = v := by
+lemma exists_above :
+    ∃ u : FinPlace L, IsPlaceOver A u ∧ u.below K = v := by
   have := h.centerPrime_liesOver
   -- The centre on the integers of `Ω` contracts to a nonzero prime on the integers of `L`,
   -- since its contraction to the integers of `K` is `v`.
   let u : FinPlace L := ⟨(centerPrime Ω A).under (𝓞 L), inferInstance,
     Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot _⟩
-  have hu : IsPlaceOver A u := fun x ↦ (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
+  have hu : IsPlaceOver A u := fun x ↦
+    (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
   exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
 
 /-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
@@ -340,7 +343,8 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
     .principal {g | ∃ A : ValuationSubring Ω, IsPlaceOver A v ∧ g ∈ inertiaGroup Γ A}
   suffices h_lim : l ≤ nhds 1 from
     Filter.Eventually.mono (h_lim (hU.mem_nhds U.one_mem)) fun v hv A hA σ hσ ↦ hv ⟨A, hA, hσ⟩
-  refine le_nhds_of_unique_clusterPt fun g hg ↦ (faithful (𝓞 K)).eq_of_smul_eq_smul fun x : 𝓞 Ω ↦ ?_
+  refine le_nhds_of_unique_clusterPt fun g hg ↦
+    (faithful (𝓞 K)).eq_of_smul_eq_smul fun x : 𝓞 Ω ↦ ?_
   -- If a cluster point `g` moves an integer `x`, so do all `σ` near `g`, in the same way.
   by_contra hx
   refine hg.frequently ((isLocallyConstant_smul (x : Ω)).eventually_eq g) ?_
@@ -505,7 +509,8 @@ lemma valuation_comap_placeOfEmbExtension_isEquiv :
 
 /-- The extension of `σ` to the finite adeles of `E`: take the component at the prime
 `New.placeOfEmb σ`, then apply `New.placeOfEmbExtension σ`. -/
-def adeleExtension : 𝔸f E →+* F := (placeOfEmbExtension σ).comp (evalAt (placeOfEmb σ))
+def adeleExtension : 𝔸f E →+* F :=
+  (placeOfEmbExtension σ).comp (evalAt (placeOfEmb σ))
 
 @[simp]
 lemma adeleExtension_algebraMap (x : E) : adeleExtension σ x = σ x :=
@@ -526,7 +531,8 @@ lemma norm_adeleExtension_eq_iff {x : 𝔸f E} (y : 𝔸f E) :
 /-- The extension of `σ` sends every finite adele `x` that is integral at all primes to an element
 of norm at most one. -/
 lemma norm_adeleExtension_le_one {x : 𝔸f E} (hx : x ∈ Ô E) : ‖adeleExtension σ x‖ ≤ 1 :=
-  (valuation_comap_placeOfEmbExtension_isEquiv σ).le_one_iff_le_one.mpr (mem_Ô.mp hx (placeOfEmb σ))
+  (valuation_comap_placeOfEmbExtension_isEquiv σ).le_one_iff_le_one.mpr
+    (mem_Ô.mp hx (placeOfEmb σ))
 
 variable [IsCMField E]
 
