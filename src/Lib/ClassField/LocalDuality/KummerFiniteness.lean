@@ -174,9 +174,9 @@ private noncomputable def New.localUnitSubgroup (A : ValuationSubring Ω) [CharZ
       simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
         sub_mem ha.out hb.out).toIntSubmodule
 
-section LocalUnitSubgroup
+section
 
-variable [CharZero Ω] [CharZero L]
+variable [CharZero L]
 variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
   [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
 
@@ -199,6 +199,16 @@ private lemma New.finite_quotient_localUnitSubgroup
     simpa [mk_span_eq_iff_dvd_sub, dvd_iff_valuationVia_le, h_val, w, div_sub_one,
       valuationVia] using hab
   exact out_equiv_out.mp (V.quotientRel_def.mpr (div_mem.mpr h_quot))
+
+end
+
+section LocalUnitSubgroup
+
+variable [CharZero Ω] [CharZero L]
+variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
+  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+
+include hLocal hπ
 
 omit hLocal [CharZero L] in
 /-- Because `π` is a uniformiser, `|l * π| < |l|` for `l ≠ 0`. -/
