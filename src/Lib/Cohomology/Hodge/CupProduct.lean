@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Algebra.Category.Grp.FunctorTensor
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Lib.Cohomology.Etale.BijectiveComparisons -- shake: keep (instance attribute)
 
 /-!
@@ -62,10 +62,20 @@ abbrev abTensorMap {A B A' B' : Ab} (f : A ⟶ A') (g : B ⟶ B') :
     AddCommGrpCat.of (A ⊗[ℤ] B) ⟶ AddCommGrpCat.of (A' ⊗[ℤ] B') :=
   AddCommGrpCat.ofHom (TensorProduct.map f.hom.toIntLinearMap g.hom.toIntLinearMap).toAddMonoidHom
 
-/-- The pointwise tensor product over ℤ of two functors from C to abelian groups, as a bifunctor:
-Tau Ceti's `CategoryTheory.objectwiseTensor`. Tensoring with a functor of flat values, on either
-side, is exact. -/
-abbrev abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C := objectwiseTensor C
+/-- The pointwise tensor product over ℤ of two functors from C to abelian groups, as a
+bifunctor. -/
+def abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C :=
+  curryObj
+    { obj p :=
+        { obj c := AddCommGrpCat.of (p.1.obj c ⊗[ℤ] p.2.obj c)
+          map f := abTensorMap (p.1.map f) (p.2.map f) }
+      map f := { app c := abTensorMap (f.1.app c) (f.2.app c) }
+      map_id _ := by
+        ext
+        rfl
+      map_comp _ _ := by
+        ext
+        rfl }
 
 /-- Two maps out of a pointwise tensor product `F ⊗ G` are equal if at each object `c` they agree
 on the pure tensors `a ⊗ b`. -/
@@ -165,7 +175,7 @@ lemma TotalH.comp_def :
         ((bilinearComp M N F a b (a + b) rfl).compr₂
           (DirectSum.of (H M F) (a + b))).flip).flip := by
   unfold comp
-  simp
+  exact exists_eq.choose_spec
 
 /-- On homogeneous classes `comp` is the Yoneda composition. -/
 @[local simp]
@@ -197,9 +207,10 @@ def map : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F) :=
 /-- `map Φ` is the direct sum of the maps induced by `Φ` on `Ext` in each degree. -/
 @[local simp]
 lemma map_def :
-    map Φ = (DirectSum.map (Φ.mapExtAddHom N F) : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) := by
+    map Φ =
+      (DirectSum.map (Φ.mapExtAddHom N F) : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) := by
   unfold map
-  simp
+  exact exists_eq.choose_spec
 
 lemma map_map (Θ : (C' ⥤ Ab) ⥤ AbFunctor A) [IsExactFunctor (C' := A) Θ] (x : TotalH N F) :
     map Θ (map Φ x) = map (Φ ⋙ Θ) x := by aesop (add simp mapExactFunctor_mapExactFunctor)
@@ -317,7 +328,7 @@ pulling `Ψ x` back along `η N`. -/
 lemma naturality (η : Φ ⟶ Ψ) (x : TotalH N F) :
     comp (map Φ x) (homClass (η F)) = pullbackAlong (η N) (map Ψ x) := by
   induction x using DirectSum.induction_on with
-  | zero => simp
+  | zero => simp only [_root_.map_zero, AddMonoidHom.zero_apply]
   | of n x =>
     rw [map_of, map_of]
     exact toTotalH_comp_homClass_eq (mapExactFunctor_naturality η x)
@@ -401,7 +412,7 @@ lemma exact_precomp {ξ : H M N e} {ζ : H G M b}
   refine (comp ξ.toTotalH).range.sum_mem fun n _ ↦ ?_
   rcases h_ker (y := y n) (fun m hm ↦ by simp [h_part, hy]) with h_zero | ⟨a, ha, x, hx⟩
   · simp [h_zero]
-  · exact ⟨DirectSum.of (H N F) a x, by simp_all⟩
+  · exact ⟨DirectSum.of (H N F) a x, by rw [← hx, comp_of]⟩
 
 /-- The long exact sequence of a short exact sequence `S` in the first variable, as an exact
 triangle of total groups: pull-back along `S.g`, pull-back along `S.f` and composition with the
@@ -511,7 +522,8 @@ the product of `α^* x` and `β^* y`. -/
 lemma cup_map {M' : AbFunctor C} [HasFlatValues M'] (hn : b + a = n) (α : M' ⟶ M) (β : N' ⟶ N)
     {L : AbFunctor C} {γ : L ⟶ (abTensor.obj M).obj N} {γ' : L ⟶ (abTensor.obj M').obj N'}
     (h : γ' ≫ (abTensor.map α).app N' ≫ (abTensor.obj M).map β = γ) :
-    H.map K γ n (cup μ x y hn) = H.map K γ' n (cup μ (H.map F α a x) (H.map G β b y) hn) := by
+    H.map K γ n (cup μ x y hn) =
+      H.map K γ' n (cup μ (H.map F α a x) (H.map G β b y) hn) := by
   -- On the right `α` sits between the classes of `y` and `x`; naturality moves it past the class
   -- of `y` to the space, where `γ'`, `α` and `β` compose to `γ` by `h`.
   let z : H ((abTensor.obj M).obj G) K a :=
@@ -529,7 +541,8 @@ lemma cup_map {M' : AbFunctor C} [HasFlatValues M'] (hn : b + a = n) (α : M' �
         simp [z, cup, H.push, H.map, Ext.comp_assoc, hn, h]
     _ = H.map K (γ' ≫ (abTensor.obj M').map β) n
           ((push ((abTensor.obj M').obj N) ((abTensor.map α).app G) b
-            (y.mapExactFunctor (abTensor.obj M'))).comp z hn) := by simp_all
+            (y.mapExactFunctor (abTensor.obj M'))).comp z hn) := by
+        rw [h_nat]
     _ = H.map K γ' n (cup μ (H.map F α a x) (H.map G β b y) hn) := by
         simp [z, cup, H.push, H.map, Ext.comp_assoc, hn, mapExactFunctor_comp, mapExactFunctor_mk₀]
 
@@ -549,9 +562,11 @@ lemma TotalH.pull_twist {N : C ⥤ AddCommGrpCat} {N' : AbFunctor C'} {φ : C' �
   subst h
   have key : Comparison.pull ⟨φ, 𝟙 (φ ⋙ F')⟩ α n (c.pull A n x) = push N' s n (c.pull A n x) :=
     calc Comparison.pull ⟨φ, 𝟙 (φ ⋙ F')⟩ α n (c.pull A n x)
-        = Comparison.pull ⟨φ ⋙ c.functor, φ.whiskerLeft c.coeffHom⟩ (α ≫ φ.whiskerLeft A) n x := by
+        = Comparison.pull ⟨φ ⋙ c.functor, φ.whiskerLeft c.coeffHom⟩ (α ≫ φ.whiskerLeft A) n
+            x := by
           rw [Comparison.pull_trans]
-          grind
+          exact congrArg (fun β ↦ Comparison.pull ⟨φ ⋙ c.functor, β⟩ (α ≫ φ.whiskerLeft A) n x)
+            (Category.comp_id _)
       _ = Comparison.pull ⟨c.functor, c.coeffHom ≫ s⟩ A n x := by
           rw [h_space, ← Comparison.pull_whiskerRight, h_coeff]
       _ = push N' s n (c.pull A n x) :=

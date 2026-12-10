@@ -2,13 +2,13 @@ module
 
 public import New.Spanning.Unfolding.Terms
 import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.QuotientMeasure.UnfoldingInStages
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Base
 import New.Spanning.RemainingTerms.BorderedDeterminant
 import New.Spanning.Unfolding.AmplitudeSums
 import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 
 /-!
 # Residue lifts, lattice charts and common flag vectors: which filling terms contribute
@@ -162,7 +162,8 @@ lemma mem_vectorFixer {i : Fin 2} {w : S.chosenPlaces i} {d : S.FrameVector w} {
 /-- To fix a vector modulo the chosen place `w` is to fix it by the component at `w`. -/
 lemma mem_vectorFixer_false {i : Fin 2} {w : S.chosenPlaces i}
     {v : {v : Fin (𝔰.ϱ + 1) → ResField (w : FinPlace E) // v ≠ 0}} {s : S.ResidueGL} :
-    s ∈ S.vectorFixer w (false, v) ↔ (s i w).val *ᵥ frameImage 1 *ᵥ v.val = frameImage 1 *ᵥ v.val :=
+    s ∈ S.vectorFixer w (false, v) ↔
+      (s i w).val *ᵥ frameImage 1 *ᵥ v.val = frameImage 1 *ᵥ v.val :=
   .rfl
 
 /-- To fix a vector modulo the conjugate of `w` is to fix, by the inverse transpose of the component
@@ -181,6 +182,7 @@ lemma mem_vectorFixer_true {i : Fin 2} {w : S.chosenPlaces i}
   -- The inverse adjoint is the conjugate of the inverse transpose by `J⁻¹`.
   change (J⁻¹ * invTransposeGL (s i w) * J⁻¹⁻¹) • x = x ↔ invTransposeGL (s i w) • J • x = J • x
   rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff]
+
 
 /-- The element `s` meets at the place `p` of `E` above `M`: modulo `p`, the span of the frame and
 its image under `s` share a nonzero vector. -/
@@ -432,7 +434,7 @@ lemma tsum_indicator_smul_eq_tsum_stabilizer {H X : Type*} [Group H] [MulAction 
       ∑' u : stabilizer H (a x • x), f (a x • x) (u * a x) := by
   classical
   have h_mem (u : H) : u • a x • x = a (u • a x • x) • u • a x • x ↔ u • a x • x = a x • x := by
-    simp_all
+    rw [ha (u • a x • x), ← mul_smul, Quotient.sound (s := orbitRel H X) (mem_orbit x _), ← ha]
   calc _ = ∑' u : H, {z : X | z = a z • z}.indicator 1 ((u * a x) • x) *
         f ((u * a x) • x) (u * a x) := ((Equiv.mulRight (a x)).tsum_eq _).symm
     _ = ∑' u : H, (stabilizer H (a x • x) : Set H).indicator
@@ -478,11 +480,9 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
       ((S.unipotentChar (S.ratToFin u))⁻¹ * S.unipotentChar (S.ratToFin u')) •
         S.besselKernel side γ y := by
     rw [← besselKernel_besselU_mul hu hu', mul_inv_eq_of_eq_mul h_comm]
-  let : SMulInvariantMeasure Γ (InfinitePlace E → 𝔰.G₁) volume :=
-    ⟨fun γ s _ ↦ measure_preimage_mul _ γ.val s⟩
-  rw [← hβ.integral_orbitMeasure h_inv]
-  exact integral_quotMeasure_eq_zero_of_twist volume (fun g hg ↦ h_inv ⟨g, hg⟩)
-    continuous_besselKernel (by simp [unipotentChar]) (mt eq_of_inv_mul_eq_one h_ne) h_twist
+  rw [← hβ.integral_cutoffMeasure continuous_besselKernel.measurable h_inv]
+  exact Subgroup.integral_cutoffMeasure_eq_zero_of_twist volume continuous_besselKernel
+    (fun g hg ↦ h_inv ⟨g, hg⟩) (by simp [unipotentChar]) (mt eq_of_inv_mul_eq_one h_ne) h_twist
 
 /-- Let `E` contain a primitive root of unity of order `5040`, let the filling data satisfy the
 standing hypotheses `S.IsAdmissible`, and let `T` be a set of rational elements that is stable under
@@ -720,7 +720,7 @@ lemma CharsAgree.mul_star_ne_zero_of_isTopIndex (h_agree : S.CharsAgree γ) {x y
     {j : Fin (𝔰.ϱ + 1)} (hxy : frameImage 1 *ᵥ x = frameImage γ *ᵥ y) (hx : x ≠ 0)
     (h_top : IsTopIndex x y j) : x j * star (x j) ≠ 0 := by
   obtain hxj | hyj : x j ≠ 0 ∨ y j ≠ 0 := h_top.ne_zero_or_ne_zero hx
-  · simp_all
+  · exact mul_ne_zero hxj (star_ne_zero.2 hxj)
   · simp [h_agree.mul_star_eq_of_isTopIndex hxy h_top, hyj]
 
 end New.Filling
@@ -792,7 +792,7 @@ lemma CharsAgree.leadingMinor_ne_zero (h_agree : S.CharsAgree γ) {j : Fin (𝔰
     rintro rfl
     exact hy_ne (frameImage_mulVec_eq_zero_iff.1 (by simpa using hxy.symm))
   obtain ⟨l, hl, -, hyl⟩ := h_agree.exists_coords_ne_zero_of_common_vector h_least hxy hx
-  simp_all
+  exact hyl (h_above l hl)
 
 /-- Let the characters of `γ` agree, and let `S.termDisc γ = 0`, which says that the spans of the
 frame `f` and of `γ f` share a nonzero vector. Then `γ` has a cell rank `j`. That is, for one `ζ`

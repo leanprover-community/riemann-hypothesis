@@ -3,7 +3,6 @@ module
 import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 public import New.Spanning.MainTerm.OneSidedPoisson
 import New.Spanning.RemainingTerms.Box
-import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The sieve over all places
@@ -114,7 +113,8 @@ noncomputable def scaledHead {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) (t : E
 
 /-- The constant of Poisson summation in the entry `a`: the volume of the integral finite adeles
 divided by the Jacobian of the scaling at the infinite places. -/
-noncomputable def poissonConst (a : ℕ) : ℝ := volÔ E / ∏ v : InfinitePlace E, S.frameScaleSq v a ^ 2
+noncomputable def poissonConst (a : ℕ) : ℝ :=
+  volÔ E / ∏ v : InfinitePlace E, S.frameScaleSq v a ^ 2
 
 lemma poissonConst_nonneg (a : ℕ) : 0 ≤ S.poissonConst a :=
   div_nonneg (by positivity) (by positivity)
@@ -241,7 +241,8 @@ lemma re_le_of_last_entries_ne [S.IsAdmissible]
       ε * (Λ (i + 1) (S.scaledHead T p t) * Λ (i + 1) (S.scaledHead T q s)) := by
   let y : E := (S.M : E)⁻¹ * (t.val⁻¹.val - s.val⁻¹.val)
   let ξ : (InfinitePlace E → ℂ) × LocProd T := ratPoint T (fun v ↦ S.M / S.frameScaleSq v i) y
-  have y_ne : y ≠ 0 := by simp [y, sub_eq_zero, Units.val_inj, hts, Nat.Prime.ne_zero]
+  have y_ne : y ≠ 0 := by
+    simp [y, sub_eq_zero, Units.val_inj, hts, Nat.Prime.ne_zero]
   have y_mem : y ∈ ratIntegralOff T := mul_mem hM_inv (sub_mem (hA t t.property) (hA s s.property))
   have ξ_unit : IsUnit ξ := by
     simp [ξ, y_ne, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map,
@@ -256,11 +257,13 @@ lemma re_le_of_last_entries_ne [S.IsAdmissible]
     -- The frequency `ξ'` of the sieve system at these two heads is `ξ`.
     generalize hξ'_def : (_ : (InfinitePlace E → ℂ) × LocProd T) - _ = ξ' at h_raw
     have hξ : ξ' = ξ := by
-      simp [ξ', ξ, scaledHead, scaledEntry, ratPoint, padTuple, y, field, funext_iff,
+      rw [← hξ'_def]
+      simp [ξ, scaledHead, scaledEntry, ratPoint, padTuple, y, field, funext_iff,
         IsUnit.map, (S.frameScaleSq_pos _ i).ne', ↓map_sub, ↓map_mul, ↓map_units_inv]
       intro v
       field [Nat.Prime.ne_zero]
-    simp_all
+    rw [hξ] at h_raw
+    exact h_raw ξ_unit
   grw [re_le_norm, h_off, hβ_le]
   exact mul_nonneg (hΛ _ _) (hΛ _ _)
 
@@ -286,7 +289,8 @@ lemma re_sum_sum_le_densitySum_add [S.IsAdmissible]
       ∑ p, f p = ∑ t : A, ∑ p : Fin i → A, f (Fin.snoc p t) := by
     simp [← (Fin.snocEquiv fun _ ↦ A).sum_comp, sum_prod_type, Fin.snocEquiv]
   let w (t : A) (p : Fin i → A) : ℝ := Λ (i + 1) (S.scaledHead T p t)
-  let d (t s : A) (p q : Fin i → A) : ℝ := (J (i + 1) (S.scaledHead T p t) (S.scaledHead T q s)).re
+  let d (t s : A) (p q : Fin i → A) : ℝ :=
+    (J (i + 1) (S.scaledHead T p t) (S.scaledHead T q s)).re
   calc
     _ = ∑ t, ∑ p, ∑ s, ∑ q, d t s p q := by simp only [d, re_sum, h_split, scaledHead_snoc]
     _ ≤ ∑ t, ∑ p, (∑ q, d t t p q + ∑ s ∈ univ.erase t, ∑ q, ε * (w t p * w s q)) := by
@@ -448,7 +452,7 @@ lemma headProduct_injective {A : Finset Eˣ} {i : ℕ} :
   -- `p j` is the quotient of two consecutive products.
   funext j
   have h_quot : headProduct p (j + 1) / headProduct p j =
-      headProduct q (j + 1) / headProduct q j := by simp_all
+      headProduct q (j + 1) / headProduct q j := by rw [h_all (j + 1) j.isLt, h_all j j.isLt.le]
   simpa [headProduct, prod_range_succ, padTuple, prod_eq_zero_iff, Units.val_inj] using h_quot
 
 /-- The product formula for the weights. Let `δ ≠ 0` be integral off `T`, and let `r` bound
@@ -463,7 +467,7 @@ lemma prod_max_inv_norm_mul_sqrt_genIndex_le {δ : E} (hδ₀ : δ ≠ 0) (hδT 
   have h_place (v : InfinitePlace E) : max 1 ‖c v * Φ v δ‖⁻¹ * ‖Φ v δ‖ ≤ r := by
     rw [max_mul_of_nonneg _ _ (norm_nonneg _), one_mul, norm_mul, mul_inv,
       inv_mul_cancel_right₀ (by simpa using hδ₀)]
-    simp_all
+    exact max_le (hδ v) (hc v)
   grw [sqrt_genIndex_le_prod_norm T hδ₀ hδT, ← prod_mul_distrib, h_place, prod_const, card_univ]
 
 /-- Let `S` satisfy the standing hypotheses (`IsAdmissible`), among them `1 ≤ |κ_v|` and
@@ -658,7 +662,8 @@ lemma sq_sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
     (∑ p : Fin i → A, S.globalWeight T i (S.scaledHead T p 1)) ^ 2 ≤
       S.b ^ (400 * 𝔰.n ^ 9 * numInfPlaces E) * ∏ a ∈ range i, S.poissonConst a := by
   have hb : 1 ≤ S.b := S.one_le_b
-  have h_prod : 0 ≤ ∏ a ∈ range i, S.poissonConst a := prod_nonneg fun a _ ↦ S.poissonConst_nonneg a
+  have h_prod : 0 ≤ ∏ a ∈ range i, S.poissonConst a :=
+    prod_nonneg fun a _ ↦ S.poissonConst_nonneg a
   have h_exp : 130 * 𝔰.n ^ 9 * numInfPlaces E * 2 + 100 * 𝔰.n ^ 2 * numInfPlaces E ≤
       400 * 𝔰.n ^ 9 * numInfPlaces E := by
     grw [Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 2 ≤ 9)]

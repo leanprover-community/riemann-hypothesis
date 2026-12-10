@@ -63,11 +63,8 @@ congruence `a ≡ b` modulo `m / k` implies `σ a = σ b`; `exists_isReductionMo
 the converse holds. -/
 def IsReductionMod (σ : R →+* S) (m k : ℕ) : Prop := ∀ x y : R, k • x = m • y → σ x = 0
 
-/-- If `σ` is a reduction modulo `m / k` (`IsReductionMod σ m k`), then `σ` kills `m`:
-`(m : S) = 0`. -/
-lemma IsReductionMod.natCast_eq_zero (hσ : IsReductionMod σ m k) : (m : S) = 0 := by
-  rw [← map_natCast σ]
-  exact hσ m k (by rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_comm])
+lemma IsReductionMod.natCast_eq_zero (hσ : IsReductionMod σ m k) : (m : S) = 0 :=
+  TauCeti.IsReductionMod.natCast_eq_zero (TauCeti.isReductionMod_iff.mpr hσ)
 
 /-- Let `R` be an `O`-algebra that has no `k`-torsion, and let `μ ∈ O` satisfy `k μ = m`. There is a
 ring map `σ` on `R` that is a reduction modulo `m / k` (it kills `x` if `k x ∈ m R`) and whose
@@ -80,19 +77,6 @@ lemma exists_isReductionMod {O : Type*} {R : Type u} [CommRing O] [Ring R] [Alge
   exact ⟨S, hS, σ, TauCeti.isReductionMod_iff.mp h_reduction, h_ker⟩
 
 end Congruence
-
-section Norms
-
-variable {Γ R : Type*} [Group Γ] [Fintype Γ] [Ring R] (ρ : Γ →* R) {Ψ : R} {n : ℕ}
-
-/-- The norm `∑ ρ h` is fixed by left multiplication with `ρ g`. -/
-lemma mul_sum_monoidHom (g : Γ) : ρ g * ∑ h : Γ, ρ h = ∑ h : Γ, ρ h := TauCeti.mul_sum_monoidHom ρ g
-
-/-- The norm `∑ ρ h` is fixed by right multiplication with `ρ g`. -/
-lemma sum_monoidHom_mul (g : Γ) : (∑ h : Γ, ρ h) * ρ g = ∑ h : Γ, ρ h :=
-  TauCeti.sum_monoidHom_mul ρ g
-
-end Norms
 
 section Family
 
@@ -404,7 +388,6 @@ the weight `f : ℤ/m → ℤ`. The weight `1` gives the norm; the weight `valMi
 def weightedSum (c : Γ →* Multiplicative (ZMod m)) : (ZMod m → ℤ) →+ R :=
   .mk' (fun f ↦ ∑ g : Γ, f (c g).toAdd • ρ g) (by simp [add_smul, sum_add_distrib])
 
-/-- The weighted sum operator evaluates to `∑ g : Γ, f (c g).toAdd • ρ g`. -/
 lemma weightedSum_apply (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) :
     weightedSum ρ c f = ∑ g : Γ, f (c g).toAdd • ρ g := rfl
 
@@ -414,3 +397,98 @@ private lemma weightedSum_eq_weightedNorm (c : Γ →* Multiplicative (ZMod m)) 
   rw [weightedSum_apply, TauCeti.weightedNorm_apply]
 
 /-- The weighted sum at the trivial weight `1` is the plain sum `∑ g : Γ, ρ g`. -/
+lemma weightedSum_one (c : Γ →* Multiplicative (ZMod m)) : weightedSum ρ c 1 = ∑ g : Γ, ρ g := by
+  rw [weightedSum_eq_weightedNorm, TauCeti.weightedNorm_one]
+
+/-- Left multiplication by `ρ g` shifts the weight of the weighted norm `∑ f (c h) ρ h` by
+`c g`. -/
+lemma mul_weightedSum (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) (g : Γ) :
+    ρ g * weightedSum ρ c f = weightedSum ρ c (fun x : ZMod m ↦ f (x - (c g).toAdd)) := by
+  simpa only [weightedSum_eq_weightedNorm] using TauCeti.mul_weightedNorm ρ c f g
+
+/-- Right multiplication by `ρ g` shifts the weight of the weighted norm `∑ f (c h) ρ h` by
+`c g`. -/
+lemma weightedSum_mul (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) (g : Γ) :
+    weightedSum ρ c f * ρ g = weightedSum ρ c (fun x : ZMod m ↦ f (x - (c g).toAdd)) := by
+  simpa only [weightedSum_eq_weightedNorm] using TauCeti.weightedNorm_mul ρ c f g
+
+open scoped Classical in
+/-- The sum `∑ ρ h` over the fixed representatives `h` of `Γ / H`, namely the elements `η.out` that
+`Quotient.out` chooses in the cosets `η`. -/
+noncomputable def cosetNorm (H : Subgroup Γ) : R := ∑ η : Γ ⧸ H, ρ η.out
+
+open scoped Classical in
+/-- The sum `∑ ρ h⁻¹` over the fixed representatives `h` of `Γ / H`. A sum `∑ f p ρ p` over `H`,
+times this sum, is the sum over `Γ` in which `ρ (p h⁻¹)` has the weight `f p`. -/
+noncomputable def cosetNormInv (H : Subgroup Γ) : R := ∑ η : Γ ⧸ H, ρ η.out⁻¹
+
+/-- The derivative `∂ = -(∑ ρ h) B(valMinAbs) (∑ ρ h⁻¹)` attached to an additive map `B` on weights
+`ℤ/m → ℤ`, where `h` runs over the fixed representatives of `Γ / H`. For the weighted norm `B` of a
+homomorphism `a : H → ℤ/m`, the middle factor is the logarithm of `a`. -/
+noncomputable def cosetDerivative (H : Subgroup Γ) (B : (ZMod m → ℤ) →+ R) : R :=
+  -(cosetNorm ρ H * B valMinAbs * cosetNormInv ρ H)
+
+private lemma cosetNorm_eq_tau (H : Subgroup Γ) : cosetNorm ρ H = TauCeti.cosetNorm ρ H := by
+  rw [cosetNorm, TauCeti.cosetNorm_def]
+
+private lemma cosetNormInv_eq_tau (H : Subgroup Γ) :
+    cosetNormInv ρ H = TauCeti.cosetNormInv ρ H := by
+  rw [cosetNormInv, TauCeti.cosetNormInv_def]
+
+private lemma cosetDerivative_eq_tau {H : Subgroup Γ} (B : (ZMod m → ℤ) →+ R) :
+    cosetDerivative ρ H B = TauCeti.cosetDerivative ρ H B := by
+  rw [cosetDerivative, TauCeti.cosetDerivative_def, cosetNorm_eq_tau, cosetNormInv_eq_tau]
+
+variable {H : Subgroup Γ} [Fintype H]
+
+/-- Let `ρ` map the finite group `Γ` to the ring `R`, and let `σ : R → S` be a ring map with `m = 0`
+in `S`. For a homomorphism `c` to `ℤ/m` let `L c = ∑ valMinAbs (c g) ρ g` be its logarithm, the
+`weightedSum` for the lift `valMinAbs : ℤ/m → ℤ`. For `a : H → ℤ/m` on a subgroup `H`, the elements
+`(∑ ρ h) (L a) (∑ ρ h⁻¹)` and `L a.transfer` have the same image under `σ`, where `h` runs over the
+fixed representatives of `Γ / H` and `a.transfer` is the transfer of `a` from `H` to `Γ`. -/
+lemma map_cosetNorm_mul_weightedSum_mul_cosetNormInv (hm : (m : S) = 0)
+    (a : H →* Multiplicative (ZMod m)) :
+    σ (cosetNorm ρ H * weightedSum (ρ.comp H.subtype) a valMinAbs * cosetNormInv ρ H) =
+      σ (weightedSum ρ a.transfer valMinAbs) := by
+  simpa only [cosetNorm_eq_tau, cosetNormInv_eq_tau, weightedSum_eq_weightedNorm] using
+    TauCeti.map_cosetNorm_mul_weightedNorm_mul_cosetNormInv ρ hm a
+
+/-- Let `ρ` map the finite group `Γ` to the ring `R`, and let `σ : R → S` be a ring map with `m = 0`
+in `S`. Let `L = ∑ valMinAbs (c g) ρ g` be the logarithm of a homomorphism `c : Γ → ℤ/m` that sends
+`γ` to the generator `1`. Then `(ρ γ - 1) L` and `-∑ ρ g` have the same image under `σ`. -/
+lemma map_sub_one_mul_weightedSum_valMinAbs (hm : (m : S) = 0) (c : Γ →* Multiplicative (ZMod m))
+    {γ : Γ} (hγ : c γ = .ofAdd 1) :
+    σ ((ρ γ - 1) * weightedSum ρ c valMinAbs) = -σ (∑ g : Γ, ρ g) := by
+  simpa only [weightedSum_eq_weightedNorm] using
+    TauCeti.map_sub_one_mul_weightedNorm_valMinAbs ρ hm c hγ
+
+/-- Let `σ` be a reduction modulo `m / (2 k)`, that is, let it kill every `x` with `2 k x ∈ m R`.
+If an additive map `C` on weights `ℤ/m → ℤ` kills every `f (· - k) - f`, then `σ` kills its value
+at the weight `valMinAbs`. -/
+lemma map_valMinAbs_eq_zero_of_shift {k : ℕ} (hσ : IsReductionMod σ m (2 * k))
+    (C : (ZMod m → ℤ) →+ R) (hC : ∀ f : ZMod m → ℤ, C ((fun x : ZMod m ↦ f (x - k)) - f) = 0) :
+    σ (C valMinAbs) = 0 :=
+  TauCeti.map_valMinAbs_eq_zero_of_shift (TauCeti.isReductionMod_iff.mpr hσ) C hC
+
+/-- Let `ρ` map the finite group `Γ` to the ring `R`, and let `σ : R → S` be a ring map with `m = 0`
+in `S`. Let `a : H → ℤ/m` be a homomorphism on a subgroup `H`, let `B` be an additive map on weights
+`ℤ/m → ℤ` such that right multiplication by `p ∈ H` shifts the weight by `a p`, and let
+`∂ = cosetDerivative ρ H B` be `-(∑ h) B(valMinAbs) (∑ h⁻¹)`, with `h` running over the fixed
+representatives of `Γ / H`. Let `H` fix `B 1` from the left, let `∑ p⁻¹ Ψ p = n` over `H`, and let
+`L g = L` for all `g` and `L (B 1) = 0`. If `R` has no `#H`-torsion, then `n ∂ (g - 1) ≡ Nm Z` for
+some `Z` with `L Z = 0`. -/
+lemma exists_map_nsmul_mul_sub_one_eq_sum_mul (hm : (m : S) = 0) (a : H →* Multiplicative (ZMod m))
+    (B : (ZMod m → ℤ) →+ R)
+    (hB : ∀ (f : ZMod m → ℤ) (p : H), B f * ρ p = B fun x : ZMod m ↦ f (x - (a p).toAdd))
+    (hB_fixed : ∀ p : H, ρ p * B 1 = B 1) {Ψ L : R} {n : ℕ}
+    (hΨ : ∑ p : H, ρ ↑p⁻¹ * Ψ * ρ p = n) (hL : ∀ g : Γ, L * ρ g = L) (hLB : L * B 1 = 0)
+    (h_regular : IsSMulRegular R (Fintype.card H)) (g : Γ) :
+    ∃ Z : R,
+      σ (n • (cosetDerivative ρ H B * (ρ g - 1))) = σ ((∑ k : Γ, ρ k) * Z) ∧
+      L * Z = 0 := by
+  simpa only [cosetDerivative_eq_tau] using
+    TauCeti.exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hm a B hB hB_fixed hΨ hL hLB h_regular g
+
+end New.Patching
+
+end Logarithms
