@@ -145,8 +145,7 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
       DifferentiableAt ℂ (fun q ↦ term q l) q ∧ ‖term q l‖ ≤ g l := by
     filter_upwards [bound, hT.prod_inl_nhds p] with q hq T_an l
     exact ⟨by fun_prop, hq l⟩
-  have h_analytic_integral :
-      AnalyticAt ℂ (fun q ↦ ∫ l, term q l ∂Measure.count) (b, p) :=
+  have h_analytic_integral : AnalyticAt ℂ (fun q ↦ ∫ l, term q l ∂Measure.count) (b, p) :=
     analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
 
@@ -174,8 +173,7 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     fun (ξ, u, z) (l : L) ↦ (ξ (u + l) - B l z - B l l / 2).exp / χ l
   have h_T_an : ∀ᶠ c : ℂ in nhds I, ∀ x : V,
       AnalyticAt ℂ (fun c' : ℂ ↦ (1 : ℂ → V →L[ℝ] V) c' x) c := by simp [analyticAt_const]
-  have series (p : StrongDual ℂ V × V × V) :
-      Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p :=
+  have series (p : StrongDual ℂ V × V × V) : Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p :=
     (hB.summable_and_analyticAt_tsum (b := I) (T := 1) h_T_an h_pos p).imp_right
       fun h ↦ h.comp (f := fun q ↦ (I, q)) (by fun_prop)
   have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by

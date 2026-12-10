@@ -444,7 +444,6 @@ lemma eventually_maxCompactAt_le {K : Subgroup (Gf E n)} (hK : K.IsOpen) :
 
 end OpenSubgroups
 
-
 /-! ## The Hecke polynomial at a split place -/
 
 section HeckePolynomial

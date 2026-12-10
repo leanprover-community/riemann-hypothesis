@@ -207,16 +207,14 @@ structure IsTraceIdeal (𝒥 : Submodule S (Y → MvPolynomial J L)) {A : Type*}
   charpoly_coeff_mem (g : G) (n : ℕ) :
     (fun x : Y ↦ MvPolynomial.C (algebraMap A L ((u x g).charpoly.coeff n))) ∈ S
   /-- The `S`-module `𝒥` contains `p` times the trace of `u x g`. -/
-  smul_trace_mem (g : G) :
-    (fun x : Y ↦ MvPolynomial.C (algebraMap A L (p • (u x g).trace))) ∈ 𝒥
+  smul_trace_mem (g : G) : (fun x : Y ↦ MvPolynomial.C (algebraMap A L (p • (u x g).trace))) ∈ 𝒥
   /-- The `S`-module `𝒥` contains the trace of
   `(τ i - 1 - X (k i) * (φ i - 1) * ε (k i) (φ i)) * g` under `u x`. -/
   trace_relation_mem (g : G) (i : K) :
     (fun x : Y ↦
       MvPolynomial.C (algebraMap A L ((u x (τ i) - 1) * u x g).trace) -
         MvPolynomial.X (k i) *
-          MvPolynomial.C
-            (algebraMap A L (((X - 1) * ε (k i)).aeval (u x (φ i)) * u x g).trace)) ∈ 𝒥
+          MvPolynomial.C (algebraMap A L (((X - 1) * ε (k i)).aeval (u x (φ i)) * u x g).trace)) ∈ 𝒥
 
 variable [Group G] (u : Y → G →* Matrix σ σ O) (𝒥 : Submodule S (Y → MvPolynomial J L))
 

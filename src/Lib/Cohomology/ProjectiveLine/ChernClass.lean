@@ -261,8 +261,7 @@ lemma isCohomEquiv_tensorPoint_tateGen (hS : ∀ (c : C) (x : S c), ℓ • x = 
       ((l.toAddMonoidHom.comp (tateRoot ψ)).toIntLinearMap.smulRight 1).flip
     have h_smul : l (tateRoot ψ ε) • s = 0 := by
       change pairing s ε = 0
-      simpa only [lift.tmul, map_zero] using
-        congrArg (lift pairing) (show s ⊗ₜ[ℤ] ε = 0 from hs)
+      simpa only [lift.tmul, map_zero] using congrArg (lift pairing) (show s ⊗ₜ[ℤ] ε = 0 from hs)
     obtain rfl : s = 0 := (smul_eq_zero_iff_right hl).mp h_smul
     exact ⟨1, m.one_notMem, fun b f' _ ↦ map_zero (S.map _).hom⟩
   · -- Cokernel: t (1 / ℓ) = ζ ^ i at m, so y = t' (1 / ℓ) is 1 at m for t' = t - i • ε.
@@ -282,8 +281,7 @@ lemma isCohomEquiv_tensorPoint_tateGen (hS : ∀ (c : C) (x : S c), ℓ • x = 
       congrArg (fun r : Additive (rootsOfUnity ℓ (Localization.AtPrime m)) ↦
         ((r.val : (Localization.AtPrime m)ˣ) : Localization.AtPrime m)) h_ker
     -- Hence a y = a for some a outside m, and where a is a unit, y = 1.
-    obtain ⟨a, ha⟩ :
-        ∃ a : m.primeCompl, (a : (ringOf g).obj d) * (ringOf g).map f.down y = a * 1 :=
+    obtain ⟨a, ha⟩ : ∃ a : m.primeCompl, (a : (ringOf g).obj d) * (ringOf g).map f.down y = a * 1 :=
       Localization.isLocalization.exists_of_eq (hy.trans (map_one _).symm)
     refine ⟨a, a.property, fun b f' h_unit ↦ ?_⟩
     have hy_map : (ringOf g).map (f.down ≫ f') y = 1 := by
@@ -1060,7 +1058,6 @@ def lineBasis : ∀ i : Bool, H (restrictAlong (elementsProj (projLineAlong g)) 
     (elementsProj (projLineAlong g) ⋙ M.functor) (lineDegree i)
   | true => Ext.mk₀ (𝟙 (elementsProj (projLineAlong g) ⋙ M.functor))
   | false => M.cupClass
-
 
 lemma lineBasis_false : M.lineBasis false = M.cupClass := rfl
 

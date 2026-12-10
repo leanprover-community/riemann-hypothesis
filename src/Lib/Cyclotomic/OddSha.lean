@@ -502,8 +502,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   let z (ψ : DirichletCharacter O N) : Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
     charComponent l e σ b x ψ
   have hz (ψ : DirichletCharacter O N) : z ψ ∈ component l e ψ n := by
-    refine ⟨sum_mem fun _ _ ↦ .comp (h_loc.comp_continuous ?_) fun y ↦ _ • y (),
-      fun g k ↦ ?_, ?_⟩
+    refine ⟨sum_mem fun _ _ ↦ .comp (h_loc.comp_continuous ?_) fun y ↦ _ • y (), fun g k ↦ ?_, ?_⟩
     · simp only [hι.continuous_iff, comp_def, hb, conj_apply, mul_assoc]
       fun_prop
     -- The cocycle rule: `T ψ u k` depends only on the coset of `u` modulo `cycloGalGroup N`, and

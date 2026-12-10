@@ -611,8 +611,7 @@ lemma deriv_add_of_mem_sections {n : ℕ} {F : ℂ → ℂ} (hF : F ∈ C.sectio
     (C.multiplier l * cexp (C.hermitianForm l w + C.hermitianForm l l / 2)) ^ n
   have h_law : (fun w : ℂ ↦ F (w + l)) = fun w : ℂ ↦ e w * F w := funext (F_add l hl)
   -- The product rule, in which the term with the derivative of the factor `e` vanishes with `F z`.
-  rw [← deriv_comp_add_const, h_law, deriv_fun_mul (by fun_prop) (F_diff z), hz, mul_zero,
-    zero_add]
+  rw [← deriv_comp_add_const, h_law, deriv_fun_mul (by fun_prop) (F_diff z), hz, mul_zero, zero_add]
 
 /-- The degree a + 2b + 3c of a triple of exponents (a, b, c): the degree of the monomial
 `New.CMLattice.monomialSection` of the triple as a section. -/

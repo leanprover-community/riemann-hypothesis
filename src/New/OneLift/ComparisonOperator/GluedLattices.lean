@@ -124,8 +124,7 @@ lemma atPlace_twistPlace_eq_one [DecidableEq n]
   -- Neither `S.twistPlace i` nor its conjugate is one of the places `S.chosenPlace j`.
   have h_ne (j : S.ChosenIndex) :
       S.chosenPlace j ≠ S.twistPlace i ∧ S.chosenPlace j ≠ star (S.twistPlace i) :=
-    ⟨fun h ↦ Sum.inl_ne_inr (h_inj (a₁ := inl j) (a₂ := inr i) h),
-      (h_conj (inr i) (inl j)).symm⟩
+    ⟨fun h ↦ Sum.inl_ne_inr (h_inj (a₁ := inl j) (a₂ := inr i) h), (h_conj (inr i) (inl j)).symm⟩
   simp_all
 
 /-! ### The splitting and the generator `ϖ` -/

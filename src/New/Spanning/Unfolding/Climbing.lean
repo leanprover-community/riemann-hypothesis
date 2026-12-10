@@ -162,8 +162,7 @@ lemma mem_vectorFixer {i : Fin 2} {w : S.chosenPlaces i} {d : S.FrameVector w} {
 /-- To fix a vector modulo the chosen place `w` is to fix it by the component at `w`. -/
 lemma mem_vectorFixer_false {i : Fin 2} {w : S.chosenPlaces i}
     {v : {v : Fin (𝔰.ϱ + 1) → ResField (w : FinPlace E) // v ≠ 0}} {s : S.ResidueGL} :
-    s ∈ S.vectorFixer w (false, v) ↔
-      (s i w).val *ᵥ frameImage 1 *ᵥ v.val = frameImage 1 *ᵥ v.val :=
+    s ∈ S.vectorFixer w (false, v) ↔ (s i w).val *ᵥ frameImage 1 *ᵥ v.val = frameImage 1 *ᵥ v.val :=
   .rfl
 
 /-- To fix a vector modulo the conjugate of `w` is to fix, by the inverse transpose of the component
@@ -182,7 +181,6 @@ lemma mem_vectorFixer_true {i : Fin 2} {w : S.chosenPlaces i}
   -- The inverse adjoint is the conjugate of the inverse transpose by `J⁻¹`.
   change (J⁻¹ * invTransposeGL (s i w) * J⁻¹⁻¹) • x = x ↔ invTransposeGL (s i w) • J • x = J • x
   rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff]
-
 
 /-- The element `s` meets at the place `p` of `E` above `M`: modulo `p`, the span of the frame and
 its image under `s` share a nonzero vector. -/

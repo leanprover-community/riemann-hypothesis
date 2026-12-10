@@ -104,8 +104,7 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ�
       Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) := by
     rw [← pow_add]
     exact pow_le_pow_right₀ Γ.one_le_loss (by lia)
-  calc a
-      = height⁻¹ * height * a := by rw [hS.inv_height_mul_height, one_mul]
+  calc a = height⁻¹ * height * a := by rw [hS.inv_height_mul_height, one_mul]
     _ ≤ height⁻¹ * (V * e ^ r *
           (g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) *
             Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3)) * F.shellNormalization W) := by
@@ -236,8 +235,7 @@ theorem Gauge.IsShell.setLIntegral_le_inv_height {S : Set T.G} {height : ℝ≥0
     (hS : Γ.IsShell j p q W S height) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
     (hq : Γ.IsHead j q) (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V) (he : e ≤ 1)
     (hf : ∀ x : T.G, f x ≤ F.formMajorant j p q W x)
-    (h_gain : ∀ x ∈ S,
-      f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
+    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
     (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent) :
     F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure ≤
       height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
