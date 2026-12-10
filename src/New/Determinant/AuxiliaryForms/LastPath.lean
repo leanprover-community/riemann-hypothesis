@@ -585,8 +585,7 @@ lemma IsPathDatum.sum_lastPathPairing_mul_level (hΨ : IsPathDatum N (TwoGridPat
         D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
           ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) := by
   -- Act by `u` and `diag(u, 1)` at the node `(m, m)` of the two grids.
-  obtain ⟨h_int, h_red⟩ :=
-    map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
+  obtain ⟨h_int, h_red⟩ := map_block_eq_blockGL (gridModulus ϑ).reduction (D.gridDiagEquiv D.m) u 1
   have h_level : U.block (D.gridDiagEquiv D.m) (u.val, 1) ∈ lastPathLevel ϑ true D.m := by
     refine ⟨⟨_, h_int⟩, ?_, rfl⟩
     -- By `h_red` its residue is `diag(r, 1)`, where `r` is that of `u` and lies in the level.
@@ -848,8 +847,7 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
       (D.isHCParam_lastPathColumns z hj_le) (D.isHCParam_lastPathColumns z hj)
       (D.isLiftWeight_lastPathColumns z j) (c := 1 * P.jetScale D.towerExp) (by simp)
     -- `s` is the factor of the vacuum in `lastPathEdgeDatum`.
-    let s : ℂ :=
-      P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
+    let s : ℂ := P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
     refine ⟨β * c / s / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
     -- `f` is the datum of the last edge without the factor `s`, and `T` its algebraic lift.
     let f : D.LastPathFiniteDatum z j :=

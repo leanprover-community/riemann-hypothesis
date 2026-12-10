@@ -809,8 +809,7 @@ lemma exists_basis_mulVec_mem_ideleM_smul {s : S.ResidueGL} (hγ : γ ∈ S.term
       genIndex B.val.det ≤ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) := by
   intro P
   let F : (τ → 𝔸f E) →ₗ[Ô E] Fin (𝔰.ϱ + 1) → 𝔸f E := (P * m).mulVecLin.restrictScalars (Ô E)
-  let K : Submodule (Ô E) (τ → 𝔸f E) :=
-    intVectors (Ô E) τ ⊓ (S.ideleM • colLattice (Ô E) P).comap F
+  let K : Submodule (Ô E) (τ → 𝔸f E) := intVectors (Ô E) τ ⊓ (S.ideleM • colLattice (Ô E) P).comap F
   have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P := by
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨m *ᵥ x, hm.mulVec hx, mulVec_mulVec x P m⟩

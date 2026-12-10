@@ -95,8 +95,7 @@ def integralAway (n : ℕ) : Subring ℂ where
   one_mem' := by simp
   add_mem' hx hy l _ hl ι := by
     grw [map_add, IsUltrametricDist.norm_add_le_max, hx l hl ι, hy l hl ι, max_self]
-  zero_mem' := by
-    simp
+  zero_mem' := by simp
   neg_mem' := by simp
 
 /-- The conditions on finitely supported coefficients `r`: the support lies in `A`, each `d * r x`
@@ -239,10 +238,8 @@ lemma gluedGram_mul_eq_one [Fintype X] {K : Type*} [CommRing K] (p : K) :
 /-- A ring homomorphism carries the graded Gram matrix with parameter `r` to the one with `f r`. -/
 lemma map_gradedGram (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S] (f : S →+* R) (r : S) :
     (gradedGram e r).map f = gradedGram e (f r) := by
-  simp only [gradedGram, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
-    Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply, apply_ite f,
-    map_one, map_zero, implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply,
-    fromBlocks_apply₂₁, fromBlocks_apply₂₂, of_apply, map_neg]
+  simp [gradedGram, ← ext_iff, map_apply, reindex_equiv e, Sum.forall, Matrix.one_apply,
+    apply_ite f, map_one, map_zero, Matrix.zero_apply]
 
 /-- The image of the graded Gram matrix `New.gradedGram e N`, with `N` a natural number, under a
 ring homomorphism `f` into a star ring is hermitian. -/
@@ -256,7 +253,7 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
   have h_eq : c = b ↔ b = c := eq_comm
   change star (if c = b.rev then (if c = b then -(N : R) else 1) else 0) =
     if b = c.rev then (if b = c then -(N : R) else 1) else 0
-  simp only [h_rev, h_eq, apply_ite star, star_neg, star_natCast, star_one, star_zero]
+  simp [h_rev, h_eq, apply_ite star]
 
 /-- The `(X ⊕ Unit) × (X ⊕ Unit)` diagonal block of `New.gradedLatticeBasis`. -/
 private abbrev gradedLatticeUnitBlock (X : Type*) [DecidableEq X] [StarRing R] (s : ℕ) (π : Rˣ) :
@@ -447,11 +444,8 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
     gradedLattice_stringBlock_mul f a u
   have h_basis : gradedLatticeBasis e a π u = reindex e e (fromBlocks T 0 Z D) := rfl
   have h_form : (gradedGram e (N : S)).map f = reindex e e (fromBlocks 1 0 0 G) := by
-    simp only [gradedGram, apply_ite f, map_neg, map_natCast, map_one, map_zero,
-      reindex_apply, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
-      Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply,
-      implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, of_apply, G]
+    simp [gradedGram, apply_ite f, map_one, map_zero, ← ext_iff, map_apply, reindex_equiv e,
+      Sum.forall, Matrix.one_apply, Matrix.zero_apply, G]
   have h_blocks : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
       fromBlocks (Tᴴ * T + Zᴴ * G * Z) (Zᴴ * G * D) (Dᴴ * G * Z) (Dᴴ * G * D) := by
     simp only [fromBlocks_conjTranspose, conjTranspose_zero, fromBlocks_multiply, mul_one,
@@ -459,8 +453,7 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
   have h_gram : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
       gluedGram (N : R) 0 := by
     simp only [h_blocks, h_X, h_mixed, h_string, gluedGram, C]
-  simp only [h_basis, h_form, reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv,
-    ← h_gram]
+  simp [h_basis, h_form, ← h_gram]
 
 variable [DecidableEq ι]
 
@@ -567,8 +560,7 @@ private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
   let t : ℂ := (√2⁻¹ : ℝ)
   let r : ℂ := (√N⁻¹ : ℝ)
   have ht : t * t = 2⁻¹ := by
-    simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
-      Nat.ofNat_nonneg, Real.mul_self_sqrt, Complex.ofReal_ofNat, t]
+    simp [← mul_inv, ← Complex.ofReal_mul, t]
   have hr : r * r * N = 1 := by
     simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
       Nat.cast_nonneg, Real.mul_self_sqrt, Complex.ofReal_natCast, ne_eq, Nat.cast_eq_zero,
@@ -625,8 +617,7 @@ private lemma signedReversal_mul_stringFrame_one :
       simp [stringFrame, hi, Ne.symm hi, div_eq_mul_inv, mul_comm]
     · have hr : i.rev ≠ b := fun h ↦ hj (Fin.rev_eq_iff.mp h)
       have hr' : i.rev ≠ b.rev := fun h ↦ hi (Fin.rev_inj.mp h)
-      simp only [stringFrame, of_apply, hi, hj, hr, hr', ↓reduceIte, add_zero, mul_zero,
-        ite_self, zero_mul]
+      simp [stringFrame, hi, hj, hr, hr']
 
 /-- For `N = 1` the frame `stringFrame s N` is unitary. -/
 lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFrame s 1 = 1 := by
@@ -651,9 +642,7 @@ lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) �
   let σ : (X ⊕ Unit) ⊕ Fin s → ℤˣ := 1 ⊕ᵥ stringSign s
   have h_card : negCount σ = (s + 1) / 2 := by
     rw [negCount_sumElim]
-    simp only [negCount, Pi.one_apply, units_ne_neg_self, card_eq_zero, stringSign,
-      ite_eq_left_iff, not_lt, imp_false, not_le, card_fin_lt_of_le (show (s + 1) / 2 ≤ s by lia),
-      zero_add]
+    simp [negCount, stringSign, card_fin_lt_of_le (show (s + 1) / 2 ≤ s by lia)]
   obtain ⟨f, rfl⟩ : ∃ f : ι ≃ (X ⊕ Unit) ⊕ Fin s, σ ∘ f = ε :=
     exists_equiv_comp_eq_of_negCount_eq (card_congr e.symm) (hε.trans h_card.symm)
   refine ⟨gradedBlocks e f.symm 1 (stringFrame s N), ?_, fun hN1 ↦ ?_⟩

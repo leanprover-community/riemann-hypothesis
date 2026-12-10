@@ -299,8 +299,7 @@ lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
 
 /-- The diagonal adele of `2⁻¹` added to itself equals `1`. -/
 @[simp, grind .]
-lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by
-  norm_num [← map_add]
+lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by norm_num [← map_add]
 
 /-- The diagonal adele of `x⁻¹` times that of `x` equals `1` for any nonzero `x : E`. -/
 @[grind .]

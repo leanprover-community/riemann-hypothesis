@@ -135,8 +135,7 @@ lemma index_pow_local_le (v : FinPlace K) :
     · exact_mod_cast h_card
     · simp [v.ne_bot]
   -- Bound `#μ_n(K_v) ≤ n` by `card_rootsOfUnity`, and use that `(K_v^×)ⁿ` has finite index.
-  have h_roots_le : Nat.card (rootsOfUnity n (LocField v)) ≤ n :=
-    card_rootsOfUnity (LocField v) n
+  have h_roots_le : Nat.card (rootsOfUnity n (LocField v)) ≤ n := card_rootsOfUnity (LocField v) n
   refine ⟨FiniteIndex.index_ne_zero, ?_⟩
   rw [h_index_eq, sq]
   gcongr
@@ -147,8 +146,7 @@ intersection is the product of the local power indices. -/
 lemma index_idelesPowAt_eq_prod [Fintype S] :
     (idelesPowAt S n).index = ∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index := by
   classical
-  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ :=
-    MonoidHom.pi fun v ↦ ideleAt v.val
+  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ := MonoidHom.pi fun v ↦ ideleAt v.val
   have h_surj : Function.Surjective eval := by
     intro x
     -- Extend the prescribed components by one outside `S` and take their finite product.
@@ -268,8 +266,7 @@ private lemma abelianLift_artinAt_principalIdele_eq_one {n : ℕ} {χ : QZChar �
     simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
   -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
   have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
-    hP.exists_ordRat_eq_intCast hr_fixed
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k := hP.exists_ordRat_eq_intCast hr_fixed
   obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
   have h_ord : -(v.valuation K x).log = n * k := by
     have h_ord_zero :
@@ -347,8 +344,7 @@ lemma IsPlaceOver.smul_root_eq_of_local_pow {A : ClosurePlace} {v : FinPlace K}
     rw [div_pow, ← map_pow j, hr, ← map_pow (algebraMap (LocField v) (PadicAlgCl p)), hz_val,
       ← hj.map_algebraMap]
     simp
-  have h_jr : j (g • r) = j r := by
-    simpa [smul_div₀', ← hj.equivariant] using h_fix_roots _ h_root
+  have h_jr : j (g • r) = j r := by simpa [smul_div₀', ← hj.equivariant] using h_fix_roots _ h_root
   exact j.injective h_jr
 
 omit [Algebra K Ω] in

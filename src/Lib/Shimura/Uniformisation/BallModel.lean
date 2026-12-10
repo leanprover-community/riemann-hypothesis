@@ -851,8 +851,7 @@ def AnalyticFamily.heckeTranslate (f : AnalyticFamily D) (γ : GUPlus E D.Index)
       frame := f.frame * γ
       reflection := f.reflection
       torus b :=
-        let x : ThetaTori.ThetaTorus D f.frame (f.reflection b) (BallFibre E D.Index) :=
-          f.torus b
+        let x : ThetaTori.ThetaTorus D f.frame (f.reflection b) (BallFibre E D.Index) := f.torus b
         { formMatrix := (c : E) • x.formMatrix
           realEquiv := x.realEquiv
           automorphyForm := c • x.automorphyForm

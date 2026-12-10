@@ -338,8 +338,7 @@ lemma relLength_deepConstants_raiseOrder_le (hk : k.IsUnramified) {a : ℕ} {u :
     locKisinPart (S.extensionLattice.withOrders i (raisedOrdersAtZero 0)) ⊓ S.deepElements i o
   let M : Submodule ℤ_[p] S.extensionLattice.kisinLoc := locKisinPart (S.kerWithOrders i c)
   have hM_no_pole : M ≤ locKisinPart (S.extensionLattice.withOrders i (raisedOrdersAtZero 0)) :=
-    fun m ⟨hm, _⟩ ↦ mem_withOrders_of_le hm fun l v hv ↦ by
-      grind
+    fun m ⟨hm, _⟩ ↦ mem_withOrders_of_le hm fun l v hv ↦ by grind
   -- `M` lies over the constant `0`, so it is enough to compare `X c` with `X c_raised ⊔ M`.
   have h_const : relLength (S.deepConstants i 0 c) (S.deepConstants i 0 c_raised) ≤
       relLength (X c) (X c_raised ⊔ M) := by

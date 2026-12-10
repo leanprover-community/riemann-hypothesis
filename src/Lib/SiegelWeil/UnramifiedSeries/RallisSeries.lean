@@ -447,8 +447,7 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
 open scoped Classical in
 omit [WeilData E] in
 /-- The finite set of finite places in `R` and their complex conjugates. -/
-private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
-  R.image star ∪ R
+private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) := R.image star ∪ R
 
 open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals

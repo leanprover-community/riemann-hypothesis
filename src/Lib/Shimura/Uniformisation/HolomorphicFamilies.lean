@@ -372,8 +372,7 @@ lemma of_jointly_mono {W : Over (Spec R)} [h_proper : IsProper W.hom] {Z : ι �
   -- The Segre product of the embeddings of the `Z l` embeds `W`; its coordinates are products of
   -- coordinates of the points `φ w ≫ π l`.
   choose ν N ν_finite hN using fun l : ι ↦ (hasProjEmbedding_iff _).mp (h_emb l)
-  choose p hp lifts using fun l : ι ↦
-    (h_germ l).exists_isHomogeneousCoords (hN l).isLinearSystem
+  choose p hp lifts using fun l : ι ↦ (h_germ l).exists_isHomogeneousCoords (hN l).isLinearSystem
   refine of_isHomogeneousCoords (isProjEmbedding_pi π hN h_sep) (p := fun w i ↦ ∏ l, p l w (i l))
     (fun i ↦ ?_) ?_ h_over
   · -- A product is an analytic function of its factors.
@@ -596,8 +595,7 @@ lemma HolomorphicAt.isFirstOrderConst_of_nsmul {v : P} {𝒜 : Over X} [AddObj �
     rw [smul_sub, sub_eq_zero]
     simp_all
   obtain ⟨h_inj, -⟩ := tiny.eq_zero_of_isUnit_and_nsmul_eq_zero_of_cast_eq_zero hd (𝟙 _) n
-  have h_unit : IsUnit (n : TrivSqZeroExt ℂ ℂ) :=
-    isUnit_iff_isUnit_fst.mpr (by simp_all)
+  have h_unit : IsUnit (n : TrivSqZeroExt ℂ ℂ) := isUnit_iff_isUnit_fst.mpr (by simp_all)
   have y_eq : y = y₀ := sub_eq_zero.mp (h_inj h_unit h_nsmul_sub)
   rwa [show τ = τ₀ from congrArg CommaMorphism.left y_eq] at hτ
 
@@ -841,8 +839,7 @@ lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠
   have hF (z : V) : F z = m • z := Nat.cast_smul_eq_nsmul ℂ m z
   have h_ker : u.expMap.ker = u.lattice.toAddSubgroup := (AddSubgroup.ext u.eq_zero_iff).symm
   have h_comap : (nsmulAddMonoidHom m).ker.comap u.expMap = u.lattice.toAddSubgroup.comap F :=
-    AddSubgroup.ext fun z ↦ by
-      simp_all
+    AddSubgroup.ext fun z ↦ by simp_all
   have h_card : Nat.card {y : 𝟙_ _ ⟶ A // m • y = 0} =
       relIndex u.lattice.toAddSubgroup (u.lattice.toAddSubgroup.comap F) := by
     rw [← h_comap, ← h_ker, relIndex_ker, map_comap_eq_self_of_surjective u.surjective]
@@ -1060,8 +1057,7 @@ lemma riemannForm_eq_of_isFrame (h : HasThetaCoords L e N B χ θ)
   -- `G` has no zero, so by `IsAppellHumbert.eq_exp_of_ne_zero` its Riemann form vanishes,
   -- `χ / χ' = 1` on `L`, and `G z = G 0 * exp ((B - B') z z / 2)`.
   obtain ⟨hw_section, hw_unit⟩ := hw
-  obtain ⟨G, hG, hwG⟩ :=
-    h.exists_theta_of_isSection h' hw_section he fun l hl z q ↦ by simp_all
+  obtain ⟨G, hG, hwG⟩ := h.exists_theta_of_isSection h' hw_section he fun l hl z q ↦ by simp_all
   have hG_ne (z : V) : G z ≠ 0 := by
     -- In a chart containing `e z` both coordinates are nonzero, so the unit `w` would vanish.
     intro hz

@@ -65,8 +65,7 @@ abbrev abTensorMap {A B A' B' : Ab} (f : A ⟶ A') (g : B ⟶ B') :
 /-- The pointwise tensor product over ℤ of two functors from C to abelian groups, as a bifunctor:
 Tau Ceti's `CategoryTheory.objectwiseTensor`. Tensoring with a functor of flat values, on either
 side, is exact. -/
-abbrev abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C :=
-  objectwiseTensor C
+abbrev abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C := objectwiseTensor C
 
 /-- Two maps out of a pointwise tensor product `F ⊗ G` are equal if at each object `c` they agree
 on the pure tensors `a ⊗ b`. -/

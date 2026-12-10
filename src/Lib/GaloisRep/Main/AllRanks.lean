@@ -177,8 +177,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     rw [h_triv] at h_pow
     exact (Φ Classical.ofNonempty).injective (by simpa [c, mul_add] using h_pow.symm)
   -- So `γ` is a unit at `w`, whereas `u` has the valuation of a uniformiser there, `w` being split.
-  have hγ_val : w.valuation E (γ : E) = 1 := by
-    simpa [NeZero.ne] using congrArg (w.valuation E) hγ
+  have hγ_val : w.valuation E (γ : E) = 1 := by simpa [NeZero.ne] using congrArg (w.valuation E) hγ
   simpa [u, coe_divStar, locFullIdele, hw, ← map_inv, hγ_val, hn_pos.ne'] using h_unit w
 
 /-- Let `r` be continuous with non-degenerate trace form, and let its trace be that of `ρ` minus the
@@ -620,21 +619,9 @@ def endPreserving {W : Type*} [AddCommGroup W] [Module ℂ W] [Module EllAdicInt
     [IsScalarTower EllAdicIntegers ℂ W] (M : Submodule EllAdicIntegers W) :
     Subalgebra EllAdicIntegers (Module.End ℂ W) where
   carrier := {T : Module.End ℂ W | ∀ f ∈ M, T f ∈ M}
-  mul_mem' := by
-    simp_all
-  add_mem' := by
-    intro a b a_1 a_2
-    simp_all only [mem_ofPred_eq, LinearMap.add_apply]
-    intro f a_3
-    apply AddMemClass.add_mem
-    · simp_all only
-    · simp_all only
-  algebraMap_mem' := by
-    intro r
-    simp_all only [mem_ofPred_eq, Module.algebraMap_end_apply]
-    intro f a
-    apply SMulMemClass.smul_mem
-    simp_all only
+  mul_mem' := by simp_all
+  add_mem' ha hb f hf := add_mem (ha f hf) (hb f hf)
+  algebraMap_mem' r f hf := M.smul_mem r hf
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n]
   [DecidableEq n] {V : Space E n 1} {κ : Weight E}
@@ -729,8 +716,7 @@ lemma heckeFun_mem_localGroupAlgebra {G : Type*} [Group G] (hw : w.IsSplit)
 private lemma mem_eigenformsAt_iff : f ∈ eigenformsAt V κ w t ↔ ∀ hw : w.IsSplit,
     f ∈ sphericalAt (V.formTranslation κ) w ∧
       ∀ j : ℕ, heckeSplit (V.formTranslation κ) hw j f = t j • f := by
-  simp only [eigenformsAt, Submodule.mem_iInf, Submodule.mem_inf, LinearMap.mem_eqLocus,
-    LinearMap.smul_apply, LinearMap.id_apply]
+  simp [eigenformsAt]
 
 /-- A form in `eigenformsAt V κ w t`, for a split place `w`, has the Hecke polynomial
 `heckePoly w.q (card n) t` at `w`. -/

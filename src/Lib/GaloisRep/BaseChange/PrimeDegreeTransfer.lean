@@ -416,8 +416,7 @@ lemma isWeakBaseChange_of_forall_heckeSplit_eq_smul [hμ : IsStep (E := E) E' μ
       (h_spherical w hw h_unram (mem_levelSpace_formTranslation_iff.mpr hf) u hu_below)
   · obtain ⟨hf, t, rfl, ht⟩ := (hasHeckePolyAt_iff hw_split).mp hP
     -- `u` is split because `w` is, and has the same norm as `w` because `w` is matched.
-    have hu_split : u.IsSplit :=
-      ne_of_apply_ne (FinPlace.below E) (by rwa [below_star, hu_below])
+    have hu_split : u.IsSplit := ne_of_apply_ne (FinPlace.below E) (by rwa [below_star, hu_below])
     obtain ⟨-, h_above⟩ := id h_matched
     have h_norm : u.q = w.q := (h_above u hu_below).left
     exact ⟨hu_split, (hasHeckePolyAt_iff hu_split).mpr
@@ -864,8 +863,7 @@ lemma exists_isWeakBaseChange_of_matching {μ : (𝔸f E)ˣ →* ℂˣ} [hμ : I
     g_image⟩
   · intro w hw hw_unram hf u hu_below
     have hu_above : {u} ⊆ placesAbove E' {w} := by simp [placesAbove, ← hu_below]
-    have hu_max : maxCompactAt n u ≤ 𝓛 :=
-      h_level.kf_inf_supportedOn_le w hw hw_unram hf hu_above
+    have hu_max : maxCompactAt n u ≤ 𝓛 := h_level.kf_inf_supportedOn_le w hw hw_unram hf hu_above
     exact levelSpace_anti hu_max g_fixed
   · intro w hw hw_split hw_matched hf t ht
     exact g_agree w ⟨hw, hw_split, hw_matched, hf⟩ hw_split t ht

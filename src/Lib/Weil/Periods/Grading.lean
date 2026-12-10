@@ -797,39 +797,8 @@ lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
   simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, inclXFin, ratCoordMatrix_inr,
-    Matrix.one_apply, ratCoordMatrixFin_snd]
-  apply And.intro
-  · intro a
-    apply And.intro
-    · intro a_1
-      split
-      next h_1 =>
-        subst h_1
-        ext : 1
-        · ext x : 1
-          simp_all only [G.adeleMatrix_fst, Pi.one_apply, OneMemClass.coe_one, Units.val_one, one_apply_eq]
-        · simp
-      next h_1 =>
-        ext : 1
-        · ext x : 1
-          simp_all only [G.adeleMatrix_fst, Pi.one_apply, OneMemClass.coe_one, Units.val_one, ne_eq, not_false_eq_true,
-            one_apply_ne, Pi.zero_apply]
-        · simp
-    · intro b
-      rfl
-  · intro b
-    apply And.intro
-    · intro a
-      rfl
-    · intro b_1
-      split
-      next h_1 =>
-        subst h_1
-        simp_all only [Prod.snd_one]
-        rfl
-      next h_1 =>
-        simp_all only [Prod.snd_zero]
-        rfl
+    Matrix.one_apply, ratCoordMatrixFin_snd, Prod.ext_iff, funext_iff, G.adeleMatrix_fst,
+    apply_ite, ite_apply]
 
 omit [Fintype X] in
 /-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
@@ -947,8 +916,7 @@ open Matrix
 def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
   toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
   map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by
-    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
+  map_add' A B := Matrix.ext fun b a ↦ by by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
 
 omit [Fintype X] in
 /-- The `(b, a)` entry of `Y.degreePart d A` is `A b a` when `Y.gradeOf b = Y.gradeOf a + d`,

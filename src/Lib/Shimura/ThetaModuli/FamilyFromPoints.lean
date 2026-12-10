@@ -775,8 +775,7 @@ lemma Variety.exists_maps_of_riemann_relation
     {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
-      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     (ψ : (Bool ⊕ K) ⊕ Bool ⊕ K → (A ⊗ A ⟶ A))
     (hψ : ∀ (l : (Bool ⊕ K) ⊕ Bool ⊕ K) (i : κ) (y z : V), lift (e i z) (e i y) ≫ ψ l =
       e i ((x i).intAction (doubledCoeffs q p l).1 z + (x i).intAction (doubledCoeffs q p l).2 y)) :
@@ -826,8 +825,7 @@ lemma Variety.exists_add_and_intAction
     (hN : N.IsProjEmbedding A.hom) {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
-      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     {o : 𝟙_ (Over S) ⟶ A} (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0) :
     (∃ add : A ⊗ A ⟶ A, ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ add) ∧
       ∀ d : 𝓞 E, ∃ f : A ⟶ A, ∀ (i : κ) (z : V), e i z ≫ f = e i ((x i).intAction d z) := by
@@ -879,8 +877,7 @@ lemma Variety.hasClassLaws_picClass
     {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
-    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
-      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
     (he_smul : ∀ (d : 𝓞 E) (i : κ) (z : V), d • e i z = e i ((x i).intAction d z)) :
     D.HasClassLaws N.picClass := by
   have h_proper : IsProper A.hom := hN.isProper
@@ -899,8 +896,7 @@ lemma Variety.hasClassLaws_picClass
     he_pairs.hom_ext (by simp [hG, hψ])
   -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`, keeping the relation
   -- in terms of `(q.1 • y + q.2 • z)` so cancellation runs over an abstract additive group.
-  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by
-    simp [ψ, comp_add]
+  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by simp [ψ, comp_add]
   have h_pi {ι : Type} [Fintype ι] (g : ι → (A ⊗ A ⟶ A)) :
       Pic.pull (lift y z).left (pi fun l : ι ↦ N.pull (g l).left).picClass =
         ∑ l : ι, N.picClass.atPoint (lift y z ≫ g l) := by
@@ -916,8 +912,7 @@ lemma Variety.hasClassLaws_picClass
         g (0, 1) + g (0, -star d) + g (1, 0) + (D.paddedNorm - 3) • g (1, 0) := by
     simp [doubledCoeffs, paddingTuple] at h
     grind
-  simpa only [f, one_smul, zero_smul, add_zero, zero_add, neg_smul, ← sub_eq_add_neg,
-    zero_sub] using
+  simpa [f, ← sub_eq_add_neg] using
     h_cancel f h_sum
 
 include hc hx h_index in

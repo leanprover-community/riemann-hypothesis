@@ -128,8 +128,7 @@ lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) 
     simp only [conjCount, mul_sum, mul_ite, mul_one, mul_zero]
     rw [sum_comm]
     simp [ite_and, hχ, ← sum_filter, Fintype.card_subtype]
-  have h_conj_count (s t : E) : conj (conjCount π s t) = conjCount π s t := by
-    simp [conjCount]
+  have h_conj_count (s t : E) : conj (conjCount π s t) = conjCount π s t := by simp [conjCount]
   have h_kernel (t : E) :
       (π.ker.index : ℂ) * finMean (fun s : E ↦ conj (χ s) * conjCount π s t) = conj (χ t) := by
     rw [finMean, finsum_eq_sum_of_fintype, h_count_sum, ← mul_div_assoc, ← mul_assoc,

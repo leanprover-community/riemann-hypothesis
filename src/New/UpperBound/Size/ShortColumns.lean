@@ -273,8 +273,7 @@ lemma isShort_deltaForm {K : Subgroup (Gf E n)} [IsLevel K]
     (h_int : ∀ (p : ℕ) [Fact p.Prime] [PadicPlace p], weylGauge (p := p) κ e x v ≤ 1)
     (h_norm : ∀ σ : ℂ ≃+* ℂ, weylNormSq (σ ∘ v) ≤ B) :
     IsShort B (deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) (1 : K →* ℂ) x v).val := by
-  set φ : AlgForm n κ e :=
-    (deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) (1 : K →* ℂ) x v).val
+  set φ : AlgForm n κ e := (deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) (1 : K →* ℂ) x v).val
   have h_order (k : K) : IsOfFinOrder ((1 : K →* ℂ) k) := by simp
   refine ⟨fun p _ _ g ↦ ?_, fun σ g ↦ ?_⟩
   · calc weylGauge κ e (g * 1) (φ.val g) = weylGauge κ e g (φ.val g) := by simp
@@ -354,8 +353,7 @@ lemma span_isShort_eq_top {K : Subgroup (Gf E n)} [IsLevel K] [Nonempty n]
       fun σ ↦ ev_le σ y (norm_le _)
   -- As `A` is invertible, every delta form at `c` lies in the span of the short forms.
   have h_unit : IsUnit (A (.id ℂ)) := ((Group.isUnit _).map _).smul _
-  have h_surj : Function.Surjective (A (.id ℂ)).mulVecLin :=
-    mulVec_surjective_iff_isUnit.2 h_unit
+  have h_surj : Function.Surjective (A (.id ℂ)).mulVecLin := mulVec_surjective_iff_isUnit.2 h_unit
   rw [← LinearMap.zero_comp (A (.id _)).mulVecLin, LinearMap.cancel_right h_surj] at h_zero
   exact (Quotient.mk_eq_zero _).1 (LinearMap.congr_fun h_zero _)
 
@@ -582,8 +580,7 @@ lemma scalarFin_scalingGenerator_pow_mem_levelX_iff {P : Parameters} (D : Data P
   · simp_all
   obtain rfl | hne := eq_or_ne u w
   · cases b <;> simp [h_cong]
-  · have h_star : star u ≠ w := fun h_eq ↦
-      D.isSplitLevel_piNPlaces.star_notMem u hu (by simp_all)
+  · have h_star : star u ≠ w := fun h_eq ↦ D.isSplitLevel_piNPlaces.star_notMem u hu (by simp_all)
     simp [(D.isScalingAt_scalingGenerator w).2 u hne h_star]
 
 /-! ### Ramified source forms -/
@@ -669,8 +666,7 @@ theorem sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub {P : Parameters} (D :
       ∃ ψ : levelSpace (algFormRep D.columnCount (D.lastEntry j)) (D.levelX j), φ = ψ - T ψ :=
     sum_pow_apply_eq_zero_iff_exists_eq_sub D.cast_N_sub_one_ne_zero
       (D.algFormCentralRep_scalingGenerator_pow w) φ
-  simpa only [T, Subtype.ext_iff, Submodule.coe_sum, Submodule.coe_sub, Submodule.coe_zero,
-    ← map_pow, coe_algFormCentralRep_apply] using h_iff
+  simpa [T, Subtype.ext_iff, ← map_pow, coe_algFormCentralRep_apply] using h_iff
 
 /-- For admissible data `D`, let `π = D.piN` be the integer of `E` with `π π̄ = N`, the prime `D.N`.
 The source forms `D.SourceForm` are the algebraic forms on the unitary group of `X_0`, of the weight
@@ -686,8 +682,7 @@ lemma exists_eq_sub_scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPla
   have h_sum : (∑ i ∈ range (D.N - 1), D.centralRep (D.scalingGenerator w) ^ i) φ = 0 :=
     (Submodule.mem_iInf _).1 hφ w
   refine (D.sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub w φ).1 ?_
-  simpa only [Subtype.ext_iff, LinearMap.sum_apply, Submodule.coe_sum, Submodule.coe_zero,
-    ← map_pow, coe_centralRep_apply] using h_sum
+  simpa [Subtype.ext_iff, ← map_pow, coe_centralRep_apply] using h_sum
 
 /-- At each infinite place `τ`, the sum over heights `h` below the rank of `X_0` of
 `h * D.columnCount τ h` is at most `a = D.a`. Here `D.columnCount τ h` counts the columns of height

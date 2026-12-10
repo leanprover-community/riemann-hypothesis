@@ -300,8 +300,7 @@ def height (g : G E s) : ℝ := (V.move g).firstMinimum⁻¹
 
 /-- A function `F` on the adelic unitary group has moderate growth: `|F g| ≤ C * ht(g) ^ B` for all
 `g`, for some real `C` and natural number `B`, where `ht` is the height `V.height`. -/
-def IsModerate (F : G E s → ℂ) : Prop :=
-  ∃ (C : ℝ) (B : ℕ), ∀ g : G E s, ‖F g‖ ≤ C * V.height g ^ B
+def IsModerate (F : G E s → ℂ) : Prop := ∃ (C : ℝ) (B : ℕ), ∀ g : G E s, ‖F g‖ ≤ C * V.height g ^ B
 
 /-- A function `F` on the adelic unitary group has rapid decay: `|F g| * ht(g) ^ B` is bounded for
 every natural number `B`, where `ht` is the height `V.height`. -/

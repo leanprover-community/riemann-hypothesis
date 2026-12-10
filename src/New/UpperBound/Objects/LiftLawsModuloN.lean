@@ -266,14 +266,12 @@ def charDatum (y : n → P → ZMod N) : Matrix (n' ⊕ Unit) n (LocProd P) → 
 
 /-- The direct datum: the indicator of the integral matrices whose last column is the last basis
 vector modulo `N`. For marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L', S ε = ε']`. -/
-abbrev directDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
-  Λ.lastColDatum lastBasisVector
+abbrev directDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ := Λ.lastColDatum lastBasisVector
 
 /-- The mirror datum: `ψ_N` of the corner entry modulo `N` on integral matrices, zero elsewhere. For
 marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L'⁺] ψ_N (u' (S ε))` in bases of `L` and
 `L'⁺ = L' + 𝒪 ε' / N`, where `u'` is the last coordinate on `L'⁺` modulo `N`. -/
-abbrev mirrorDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
-  Λ.charDatum lastBasisVector
+abbrev mirrorDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ := Λ.charDatum lastBasisVector
 
 /-- The glued datum of a double lift: on pairs of integral matrices, `ψ_N` of the corner entry of
 the product `R T`. -/
@@ -647,9 +645,8 @@ lemma apply_liftFn_eq_zero_of_smul_invariant (hφ : φ ∈ ramified π) (w : P)
     L (liftFn f) φ = 0 := by
   obtain ⟨x, hx_one, ψ, rfl⟩ := hφ w
   have h_fix : L (liftFn f) (π.ρ (inclGL (scalar (n ⊕ Unit) x)) ψ) = L (liftFn f) ψ := by
-    simp only [← H.integral_equivariant (scalar (n ⊕ Unit) x) 1 f ψ, map_one, Units.val_one,
-      Matrix.one_mul, val_map_apply, coe_scalar, scalar_apply, diagonal_map Λ.reduction.map_zero,
-      ← smul_eq_mul_diagonal, hf _ (Λ.reduction.isUnit_map x.isUnit) hx_one, one_apply_eq_self]
+    simp [← H.integral_equivariant (scalar (n ⊕ Unit) x) 1 f ψ, diagonal_map Λ.reduction.map_zero,
+      ← smul_eq_mul_diagonal, hf _ (Λ.reduction.isUnit_map x.isUnit) hx_one]
   simp_all
 
 /-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ`, a function on matrices at `P`, and obey
@@ -935,8 +932,7 @@ lemma compUpTo_gluedLift_eq_smul (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1))
   induction p with
   | zero => simp [compUpTo]
   | succ q ih =>
-    let directLifts (j : ℕ) : π j :=
-      compUpTo (fun l ↦ L l directDatum) j ((upOperator (π 0) ^ q) φ)
+    let directLifts (j : ℕ) : π j := compUpTo (fun l ↦ L l directDatum) j ((upOperator (π 0) ^ q) φ)
     have h_ramified (j : ℕ) : directLifts j ∈ ramified (π j) :=
       compUpTo_direct_mem_ramified π law (upOperator_pow_mem_ramified hφ q) j
     -- Move the `Up` of the last double lift through the earlier lifts to the source.

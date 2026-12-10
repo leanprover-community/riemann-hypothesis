@@ -239,8 +239,7 @@ lemma isProperMap_sum {n m S : Type*} [Fintype n] [DecidableEq n] [Fintype m] [D
       Prod.map_fst, Prod.map_snd]
     fun_prop
   -- Composing with the upper left block gives back the proper map `s ↦ g`.
-  let block (x : USign (Sum.elim ε η)) : Matrix n n ℂ :=
-    (x : Matrix (n ⊕ m) (n ⊕ m) ℂ).toBlocks₁₁
+  let block (x : USign (Sum.elim ε η)) : Matrix n n ℂ := (x : Matrix (n ⊕ m) (n ⊕ m) ℂ).toBlocks₁₁
   have h_comp : IsProperMap (block ∘ (U.sum (signMatrix_sum ε η)).comp j) := by
     change IsProperMap ((fun g : USign ε ↦ (g : Matrix n n ℂ)) ∘ fun s : S ↦ (j s).1)
     exact isClosedEmbedding_U.isProperMap.comp hj

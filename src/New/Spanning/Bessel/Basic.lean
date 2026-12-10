@@ -79,8 +79,7 @@ variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
 
 /-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
-lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
-  Real.iInf_nonneg fun _ ↦ by positivity
+lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y := Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- For real ρ, the set of y in G₁ such that every vector y⁻¹f_a of the moved frame has Euclidean
 norm at most ρ. -/
@@ -273,8 +272,7 @@ theorem norm_add_one_le_of_mem_frameBox (h_box : y ∈ frameBox M) (hM_one : 1 �
   have h_sq : ‖A‖ * ‖A‖ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := calc
     _ = ‖𝔰.J₁ + A * (1 - 𝔰.J₁) * star A‖ := by
       simp [← norm_self_mul_star, mul_sub, sub_mul, mul_assoc, h_form]
-    _ ≤ 1 + ‖A * (1 - 𝔰.J₁)‖ * ‖A‖ := by
-      grw [norm_add_le, norm_J₁, norm_mul_le, norm_star]
+    _ ≤ 1 + ‖A * (1 - 𝔰.J₁)‖ * ‖A‖ := by grw [norm_add_le, norm_J₁, norm_mul_le, norm_star]
     _ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := by nlinarith
   -- Cancel `‖A‖`; then `1 + (4 ϱ + 2) M + 1 ≤ 8 (ϱ + 1) M` as `M ≥ 1`.
   grw [← U.norm_inv, ← hA,

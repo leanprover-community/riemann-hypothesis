@@ -104,8 +104,7 @@ lemma eventually_hasPadding {E : Type} [Field E] [NumberField E] [IsCMField E] (
     sum_add_distrib, zeros, Nat.cast_add, Nat.cast_sum, Nat.cast_one]
   have hsq : (∑ i : Fin d, (((n i * n i).natAbs : ℕ) : 𝓞 E)) =
       ∑ i : Fin d, (n i : 𝓞 E) * (n i : 𝓞 E) :=
-    Finset.sum_congr rfl fun i _ ↦ by
-      simp
+    Finset.sum_congr rfl fun i _ ↦ by simp
   rw [hsq, hn, hn_star]
   ring
 
@@ -364,8 +363,7 @@ lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞
   have hs_zero : (s : 𝓞 E ⧸ P) = 0 := by
     rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
     simpa [← Int.ofNat_dvd, ← mem_span_singleton (α := ℤ), ← hP_under] using hps
-  have hκ_neg_one : Ideal.Quotient.mk P κ = -1 := by
-    simp_all
+  have hκ_neg_one : Ideal.Quotient.mk P κ = -1 := by simp_all
   have hκ_zero : Ideal.Quotient.mk P κ = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.dvd_span_singleton.mp hPκ)
   simp_all
