@@ -210,6 +210,25 @@ lemma IsConjSelfDualOfLevel.hasJumps_localLattice (h_selfDual : IsConjSelfDualOf
     (.of_forall F_equivariant)]
   exact (h_jump (g := g) (fun _ ↦ rfl) i).symm
 
+/-- At a place `w` above `ℓ`, the local lattice `localLattice u w` in a conjugate self-dual
+representation `R` of level `S` is admissible for `nearOne _ ⊔ crystallinityFilter w`: it is
+potentially
+crystalline, and crystalline if `w` does not lie above `p₀` or `p₁`. -/
+private lemma IsConjSelfDualOfLevel.isAdmissible_localLattice
+    (h_selfDual : IsConjSelfDualOfLevel D t τ S R) (hu : IsLatticeIn R u)
+    (w : placesDividing D.E ℓ) :
+    IsAdmissible (localLattice u w).ρ
+      (nearOne (decompGroup (AbsGal D) (placeOver w.val)) ⊔ crystallinityFilter w) := by
+  -- Instantiate the local conditions using `localChart`. At `w`, `R` is potentially
+  -- crystalline, and crystalline if `w` is not in `placesAboveM D`.
+  obtain ⟨⟨-, h_potCrys⟩, -, h_good⟩ :=
+    h_selfDual.local_conditions w.val (by simp) w.val.isPlaceOver_placeOver
+  refine hu.isAdmissible_localLattice le_sup_left ?_
+  by_cases hw : w.val ∈ placesAboveM D
+  · simp [crystallinityFilter, hw, h_potCrys]
+  · obtain ⟨-, h_crys⟩ := h_good hw
+    simp [crystallinityFilter, hw, h_crys]
+
 /-- Fix an isomorphism ℂ ≅ ℚ̄_ℓ (`PadicIso ℓ`), and let p₀, p₁ be the primes of the data D. Let R be
 a conjugate self-dual representation of level S with jumps τ that belongs to a class 𝓡 of
 representations, u a lattice in R over O, and w a place of E above ℓ. Then u at w satisfies the
@@ -228,15 +247,8 @@ lemma IsConjSelfDualOfLevel.inClass_localLattice {𝓡 : GalRep ℓ D.E n → Pr
     (w : placesDividing D.E ℓ) :
     InClass (crystallinityFilter w) (KillsAboveM 𝓡 w) (jumpSetAt τ w) (localLattice u w) := by
   refine ⟨?_, fun γ i _ ↦ ?_, fun s Q ⟨_, h_kills⟩ hs ↦ ?_⟩
-  · -- Instantiate the local conditions using `localChart`. At `w`, `R` is potentially
-    -- crystalline, and crystalline if `w` is not in `placesAboveM D`.
-    obtain ⟨⟨-, h_potCrys⟩, -, h_good⟩ :=
-      h_selfDual.local_conditions w.val (by simp) w.val.isPlaceOver_placeOver
-    refine hu.isAdmissible_localLattice le_sup_left ?_
-    by_cases hw : w.val ∈ placesAboveM D
-    · simp [crystallinityFilter, hw, h_potCrys]
-    · obtain ⟨-, h_crys⟩ := h_good hw
-      simp [crystallinityFilter, hw, h_crys]
+  · -- At `w`, `R` is potentially crystalline, and crystalline if `w` is not in `placesAboveM D`.
+    exact IsConjSelfDualOfLevel.isAdmissible_localLattice h_selfDual hu w
   · -- a jump of nonzero multiplicity at `γ` is a member of `τ` at any `g` that induces `γ`
     rwa [jumpSetAt, mem_toFinset, ← count_ne_zero, ← h_selfDual.hasJumps_localLattice hu w _ i,
       surjInv_eq coefficientEmbedding_surjective γ]
