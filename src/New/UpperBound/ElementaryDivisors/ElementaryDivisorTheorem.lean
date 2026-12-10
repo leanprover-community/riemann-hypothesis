@@ -665,7 +665,7 @@ theorem elementary_divisors {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [
     simp [π, LinearMap.range_comp, LinearMap.range_eq_top.2 (regroup_surjective J)]
   refine ⟨?_, l, hl.trans_eq ?_, h_colength.map π (le_sup_of_le_left h_range.ge) ?_⟩
   · rintro _ ⟨_, ⟨F, rfl⟩, rfl⟩
-    simp_all
+    exact ⟨T.edgeHeckeOperator n J 𝓔 F, (hY_apply F).symm⟩
   · simp only [Nat.card_eq_fintype_card, Fintype.card_congr J, Fintype.card_prod, Nat.cast_mul]
     ring
   · rw [Submodule.map_sup, Submodule.map_pointwise_smul, h_range]

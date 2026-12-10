@@ -135,9 +135,9 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
   have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
   -- `σ` negates `x - σ x`, hence also its inverse `z`, so `x * z` has trace `(x - σ x) * z = 1`
   have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
-  have hσz : σ z = -z := by grind
+  have hσz : σ z = -z := by linear_combination (-σ z) * hz - z * h_map
   refine ⟨hm, ⟨x * z, ?_⟩, hσ, two_pos, ?_⟩
-  · have h_trace : x * z + σ x * σ z = 1 := by grind
+  · have h_trace : x * z + σ x * σ z = 1 := by linear_combination σ x * hσz + hz
     simp [sum_range_succ, h_trace]
   · -- `σ` is not trivial modulo any prime, since `x - σ x` is a unit
     intro i ⟨hi_pos, hi_lt⟩ P _ h_triv
@@ -171,7 +171,7 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     change _ ↔ Tendsto x (hyperfilter ℕ) (nhds L)
     rw [tendsto_subtype_rng, ← tendsto_sub_nhds_zero_iff, h_basis.tendsto_right_iff]
     simp [dvd_def, Subtype.ext_iff, eq_comm]
-  simp_all
+  simpa only [key] using existsUnique_eq'
 
 private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
     IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
@@ -276,7 +276,7 @@ lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
   -- With `d ^ (l + 1) * y = d ^ l`, every prime contains `d` or `1 - d * y`. Take for `N` the norm
   -- of `a = (1 - d) * (1 - d * y)`.
   obtain ⟨l, y, hy⟩ := hart.exists_pow_succ_smul_dvd d (1 : R)
-  have : d ^ (l + 1) * y = d ^ l := by simp_all
+  have hy_mul : d ^ (l + 1) * y = d ^ l := by simpa [smul_eq_mul] using hy
   let a : R := (1 - d) * (1 - d * y)
   have ha_dvd : a ∣ ∏ i ∈ range p, (σ ^ i) a := dvd_prod_of_mem _ (mem_range.mpr h_tame.pos)
   -- each factor `(σ ^ i) a` is `≡ 1 mod M`, because `(σ ^ i) d ∈ M`
@@ -317,7 +317,7 @@ lemma IsTameAtLevel.exists_fixed_det_notMem (h_tame : IsTameAtLevel σ p m) {c :
         (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
       exact h_all _ h_fixed
   -- but the determinant of `r • 1` is a power of `r`, which lies outside `P`
-  have h_pow : r ^ Fintype.card n ∈ P := by simp_all
+  have h_pow : r ^ Fintype.card n ∈ P := by simpa [hG] using h_det
   exact P.primeCompl.pow_mem hr (Fintype.card n) h_pow
 
 /-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace

@@ -204,7 +204,7 @@ theorem principalMinor_sign_eq_det (u : Matrix ι ι ℂ) :
       simp [posProj, diagonal_apply, Matrix.one_apply, h_sign]
   rw [principalMinor_eq_det, h_neg_proj]
   congr 1
-  grind
+  noncomm_ring
 
 /-- For u in the unitary group U(ε), the complex conjugate of the determinant of the block of u on
 the indices of sign −1. -/

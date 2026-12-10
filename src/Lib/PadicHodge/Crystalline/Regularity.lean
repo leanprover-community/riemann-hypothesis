@@ -186,7 +186,7 @@ lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax
   have hgb : toGp g • b ≠ 0 := (smul_ne_zero_iff_ne _).mpr hb
   have hg_i : b * (toGp g • b * toGp g • a i) = b * (toGp g • b * a i) := by
     simpa [mul_left_comm b] using DFunLike.congr_fun hg i
-  simp_all
+  simpa [hb, hgb] using hg_i
 
 include hF in
 /-- Let `hF : nearOne Γ ≤ F`. Let `W` be a submodule of the free `Bmax`-module `ι →₀ Bmax` that is
@@ -209,7 +209,7 @@ lemma le_of_fixed_mem_of_saturated {W W' : Submodule Bmax (ι →₀ Bmax)}
     simp_all
   -- Regularity gives `v = v k • u` with `u` fixed; `u ∈ W` by saturation and `u k = 1`.
   obtain ⟨u, hv_eq, h_fix⟩ := fontaine_regularity hF v hk h_smul
-  have u_mem : u ∈ W := h_sat (v k) hk u (by grind)
+  have u_mem : u ∈ W := h_sat (v k) hk u (by rwa [← hv_eq])
   have hv_coord (i : ι) : v i = v k * u i := DFunLike.congr_fun hv_eq i
   have hu_k : u k = 1 := (left_eq_mul₀ hk).mp (hv_coord k)
   have hu_supp (i : ι) (hi : v i = 0) : u i = 0 :=
@@ -362,7 +362,7 @@ include h hs in
     simpa [y_fix] using h_repr.symm
   calc β y = tensorAction Bmax (ofAdd m, toGp s) (ρ s) (linearCombination Bmax v (v.repr y)) := by
         simp [β, linearCombination, Finsupp.sum, h_coef, v.constr_apply, tensorAction_smul]
-    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by simp
+    _ = tensorAction Bmax (ofAdd m, toGp s) (ρ s) y := by rw [v.linearCombination_repr]
 
 /-- Let `ρ` be potentially crystalline and `toGp s` in inertia (`(toGp s, 0)` a Weil pair). On
 `Dpcris ρ`, the elements fixed by all `g` near `1`, the map `linearFrob ρ s 0` is the action of

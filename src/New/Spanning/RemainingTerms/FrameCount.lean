@@ -226,7 +226,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
           (S.b ^ (7 * 𝔰.n) * ‖∑ l, x l • frameVector y l‖) := by
       gcongr with i
       · exact norm_adjugate_le_pow h_entry a i
-      · simp_all
+      · exact h_image x i
     _ ≤ S.b ^ (1 + ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ + 7 * 𝔰.n)) *
           ‖∑ l, x l • frameVector y l‖ := by
       grw [Fin.sum_const, nsmul_eq_mul, S.succ_le_b]
@@ -340,7 +340,7 @@ lemma frameProducts_mul_of_mem_besselU0 {u : S.G E} (hu : u ∈ besselU0)
   have h_gram : S.frameProducts (u⁻¹⁻¹ * γ * 1) =
       (frameMatrix u⁻¹)ᴴ * S.frameProducts γ * frameMatrix (1 : S.G E) :=
     frameGram_inv_mul_mul h_unip h_one_unip
-  simp_all
+  simpa [h_fix, h_one] using h_gram
 
 /-- Let `γ` have cell rank `j` (`S.HasCellRank j γ`) and let `u` be in `besselU0`, the unipotent
 elements that fix each vector of the frame `f`. Then `u γ` and `γ` have the same shared vectors (the
@@ -362,7 +362,7 @@ lemma HasCellRank.sharedVectors_mul_of_mem_besselU0
         frameImage γ *ᵥ Y.adjugate.col k := by
       rw [frameImage_mul, ← mulVec_mulVec, ← hw, ← frameImage_mulVec, h_fix]
     exact congrFun h_col (.inl a)
-  · simp
+  · rfl
 
 /-- Let `γ` be near, and let `frameImage 1 *ᵥ w = frameImage γ *ᵥ x`, where the entries of `x`
 have norm at most `B` under `Φ v`. Then each entry of `w` has norm at most
@@ -603,7 +603,7 @@ lemma conjTranspose_mul_isotropicRows_eq_neg {γ γ' : S.G E} {ξ : Matrix (Fin 
     simp [hD, Matrix.mul_apply, splitGram]
   rw [conjTranspose_add, Matrix.add_mul, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, h_left,
     h_right, h_isotropic, add_zero, add_assoc, add_eq_left] at h_gram
-  grind
+  exact eq_neg_of_add_eq_zero_right h_gram
 
 /-- Let `γ` and `γ'` have the same matrix of products `S.frameProducts` and the same shared vectors
 `S.sharedVectors j`. Here `Y = paddedLeading j (S.frameProducts γ)` is the first `j` rows of the
@@ -738,7 +738,7 @@ lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasEnoughRootsOfUnity E 50
   obtain ⟨r, hr_mem, hr_move⟩ : ∃ r ∈ S.classUnipotent₀ c, frameImage (r * γ).val.val =
       frameImage γ.val.val + fromRows (S.M • (skewSolution P X α Y.det * P)) 0 :=
     exists_frameImage_mul_eq_add_fromRows c γ (conjTranspose_skewSolution h_gram) hσ_int
-  grind
+  exact ⟨r, hr_mem, by rw [hr_move, hσ_solves, h_add]⟩
 
 end New.Filling
 

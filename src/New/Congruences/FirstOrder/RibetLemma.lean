@@ -346,7 +346,7 @@ lemma exists_character_projector {r : Type} [Fintype r] [DecidableEq r] {t : ℕ
     simp [w, polyAction_single, hργ, smul_one_eq_diagonal]
   refine ⟨(MvPolynomial.C c : MvPolynomial J O) • w, fun e ↦ ?_, ?_⟩
   · rw [map_smul, h_char, smul_eq_mul, ← map_mul, hc, map_one]
-  · simp_all
+  · rw [map_smul, h_block, smul_zero]
 
 /-- Finitely many generators. Let `u x` (`x : Y`) be finitely many matrix representations of `G`
 over the discrete valuation ring `O`. There are a finite `s₀ ⊆ G` and vectors `z g` over `O` with
@@ -677,8 +677,8 @@ lemma exists_isCommonRibetElement_addVal_le [DVR O] [Fintype Y] [Fintype J] [Lin
     ⟨C_det_linearCombination_mem u h𝒥.X_mem h𝒥.charpoly_coeff_mem hz, fun ω x ↦ ?_,
       f, hf_mem, fun x i hi ↦ ?_, ?_⟩, ?_⟩
   · simp only [det_linearCombination_sub_one_eq_zero u blockEquiv hξ₀ (hu_block x), map_zero]
-  · grind
-  · simp_all
+  · rw [hf_coeff x i hi.le, ite_eq_right hi.ne', map_zero]
+  · rw [hf_coeff π _ le_rfl, ite_eq_left rfl]
   · -- Add up the valuations.
     have hD_eq : constantCoeff (D π) =
         (Matrix.comp _ _ r r O (B₀.map (polyActionAtZero J (ρ π)))).det := by

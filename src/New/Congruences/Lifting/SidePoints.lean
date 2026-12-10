@@ -99,7 +99,7 @@ lemma card_filter_dvd_Icc_le (c : ℤ) (n : ℕ) {q : ℕ} (hq : 0 < q) :
   have hq_pos : (0 : ℤ) < q := natCast_pos.2 hq
   have h_card : #(Icc (0 : ℤ) (2 * n / q : ℕ)) = 2 * n / q + 1 := by
     rw [Int.card_Icc, sub_zero]
-    grind
+    norm_cast
   rw [← h_card]
   refine card_le_card_of_injOn (fun k ↦ (k - (c - n)) / q) ?_ ?_
   · intro k hk
@@ -110,7 +110,7 @@ lemma card_filter_dvd_Icc_le (c : ℤ) (n : ℕ) {q : ℕ} (hq : 0 < q) :
     obtain ⟨-, x, rfl⟩ := mem_filter.1 hk
     obtain ⟨-, y, rfl⟩ := mem_filter.1 hl
     simp only [sub_eq_neg_add _ (c - n), add_mul_ediv_left _ _ hq_pos.ne', add_right_inj] at h_eq
-    simp_all
+    rw [h_eq]
 
 /-- For a prime `p` and an integer `k` with `|k| ≤ H`, the `p`-adic valuation `v_p(k)` is at most
 the number of exponents `i < ⌊log_p H⌋` such that `p ^ (i + 1) ∣ k`. -/
@@ -156,7 +156,7 @@ lemma sum_twoWindows_le {n p d : ℕ} {c : ℤ} (hp : p.Prime) (m H : ℕ) (hn :
     (hH : |c| + n ≤ H) :
     ∑ k ∈ twoWindows n c, (padicValInt p k + d) ≤ 8 * m + 2 * p.log H + (4 * n + 2) * d := by
   have h_zero : ∑ k ∈ Icc (-n : ℤ) n, padicValInt p k ≤ 4 * m + p.log H := by
-    simpa using sum_padicValInt_Icc_le (c := 0) hp hn (by grind)
+    simpa using sum_padicValInt_Icc_le (c := 0) hp hn (by grw [← hH, abs_zero, ← abs_nonneg c])
   have h_val : ∑ k ∈ twoWindows n c, padicValInt p k ≤ 8 * m + 2 * p.log H := by
     grw [le_of_add_le_left sum_union_inter.le, h_zero, sum_padicValInt_Icc_le hp hn hH]
     lia

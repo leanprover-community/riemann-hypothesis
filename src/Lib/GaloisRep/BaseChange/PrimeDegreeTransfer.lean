@@ -281,7 +281,7 @@ lemma baseChangeGf_mem_localLevel_univ {Z : Set (FinPlace E)}
   · -- Above `Z ∪ Z̄` the image has the component of `g` at a place of `Z ∪ Z̄`, which is `1`.
     have hg_below : g.atPlace (u.below E) = 1 := by
       obtain h | h : u.below E ∈ Z ∨ star (u.below E) ∈ Z := by simpa [placesAbove] using hu
-      · simp_all
+      · exact mem_trivialOn.mp g_off _ h
       · exact atPlace_star_eq_one_iff.mp (mem_trivialOn.mp g_off _ h)
     simp [atPlace_baseChangeGf, hg_below]
   · exact mem_localLevel.mp g_level u hu
@@ -419,7 +419,7 @@ lemma isWeakBaseChange_of_forall_heckeSplit_eq_smul [hμ : IsStep (E := E) E' μ
     obtain ⟨-, h_above⟩ := id h_matched
     have h_norm : u.q = w.q := (h_above u hu_below).left
     exact ⟨hu_split, (hasHeckePolyAt_iff hu_split).mpr
-      ⟨h_spherical w hw h_matched.isStepUnramifiedAt hf u hu_below, t, by simp_all,
+      ⟨h_spherical w hw h_matched.isStepUnramifiedAt hf u hu_below, t, by rw [h_norm],
         h_eigen w hw hw_split h_matched hf t ht u hu_split hu_below⟩⟩
 
 /-- Let `m` be a base change level below the stabiliser of the form `f` (`New.IsBaseChangeLevel`).
@@ -523,7 +523,7 @@ private lemma exists_isTransferLevel [hμ : IsStep (E := E) E' μ]
       -- `K` has no `σ`-cohomology above `Z ∪ Z̄` and `N` none elsewhere.
       exists_coboundary := exists_mem_inf_galoisGf_eq_inv_mul_of_cocyclesSplit Z_σ
         (h_off.trans hL₁_le) trivialOn_le_localLevel hK_coh N_coh
-      eq_inf := by grind
+      eq_inf := by rw [← N_eq]
       supportedOn_le := ?_
       supportedOn_placesAbove_le := on_X_le
       isMatchingPair_mul := ?_
@@ -621,7 +621,7 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
         t (heckeSplit π hv' i x) = heckeSplit π (h_split u') i (t x) := by
       rw [h_comap]
       exact fun hv' ↦ map_heckeSplit_comap t_twist hv' (h_split u') i hx_spherical
-    calc t (A v' x) = t (heckeSplit π (h_split v') i x) := by grind
+    calc t (A v' x) = t (heckeSplit π (h_split v') i x) := by rw [hA]
       _ = heckeSplit π (h_split u') i (t x) := h_carry (h_split v')
       _ = A u' (t.restrict t_mem x) := (hA u' (t.restrict t_mem x)).symm
   let Agree (u' : FinPlace E') : Prop := ∀ hu' : u'.below E = w, Θ ⟨u', hu'⟩ = Θ v
@@ -716,7 +716,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   obtain ⟨D, hD⟩ := exists_isHeckeStableMatching (n := n) (S := X) hσ (fun _w hw ↦ hw.2.1)
     (fun _w hw ↦ hw.2.2.1)
   choose U hU D_stable using fun w : X ↦ hD.exists_isHeckeStableAt (E' := E') w w.property
-  have U_mem (x : X) : (U x).below E ∈ X := by simp_all
+  have U_mem (x : X) : (U x).below E ∈ X := by simpa only [hU x] using x.property
   -- The generators: the local operators of index `o i`, and those spherical operators at places
   -- of `X` of which `f` is an eigenvector. An element of `Eig` is such an operator `op y` with its
   -- eigenvalue `ev y`.

@@ -162,7 +162,7 @@ theorem isConjKernelPair_kernelPair {d : Bool} [Nonempty n]
   -- kernels are conjugate.
   have h_gap (w : InfinitePlace E) : (toHCParam s (l w)).HasLargeGap 0 := by
     cases d
-    · simp_all
+    · exact h_gap_d w
     · simpa [HCParam.HasLargeGap] using (h_gap_d w).neg
   have h_conj : typeKernel l s = star (typeKernel (-l) s) :=
     funext fun x ↦ by simp [typeKernel, ← conj_dsKernel_neg (h_gap _)]
@@ -513,24 +513,24 @@ noncomputable def Space.periodPairing {k : Bool → GInf E s → ℂ} {d : Bool}
         (integrable_moderate_mul_forms h w f' y)]
       refine integral_congr_ae (.of_forall fun z ↦ ?_)
       change w.weightFn z * (f z + f' z) * y (w.comparisonMap z * (r, 1)) = _
-      grind)
+      rw [mul_add, add_mul])
     (fun c f y ↦ by
       rw [smul_eq_mul, ← integral_const_mul]
       refine integral_congr_ae (.of_forall fun z ↦ ?_)
       change w.weightFn z * (c * f z) * y (w.comparisonMap z * (r, 1)) = _
-      grind)
+      rw [mul_left_comm (w.weightFn z) c, mul_assoc])
     (fun f y y' ↦ by
       rw [← integral_add (integrable_moderate_mul_forms h w f y)
         (integrable_moderate_mul_forms h w f y')]
       refine integral_congr_ae (.of_forall fun z ↦ ?_)
       change w.weightFn z * f z *
         (y (w.comparisonMap z * (r, 1)) + y' (w.comparisonMap z * (r, 1))) = _
-      grind)
+      exact mul_add _ _ _)
     (fun c f y ↦ by
       rw [smul_eq_mul, ← integral_const_mul]
       refine integral_congr_ae (.of_forall fun z ↦ ?_)
       change w.weightFn z * f z * (c * y (w.comparisonMap z * (r, 1))) = _
-      grind)
+      exact mul_left_comm _ c _)
 
 /-- The types `k` on the source of an edge family form a pair of conjugate cuspidal types. -/
 lemma Exchange.IsEdgeFamily.isConjKernelPair_source {I : Type*}
@@ -676,7 +676,7 @@ lemma Exchange.integral_kernel_mul_forms_eq_integral_periodPairing
   rw [← h_lift, lift, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   dsimp only [modKernel, pairTheta] at h_kernel ⊢
-  grind
+  linear_combination (y.val g * f.val x) * h_kernel g x
 
 end
 
@@ -847,7 +847,7 @@ lemma Exchange.seesaw_periods (J : Type*) {X : J → Type}
   obtain ⟨β, hβ⟩ := mem_span_singleton.1 (h_line (realPairWeil γ γ' (r, 1) (polyVector _ Φ')))
   refine ⟨β, fun o ↦ ?_⟩
   rw [← smul_eq_mul, ← Pi.smul_apply, hβ, L_apply]
-  simp_all
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [h_descent]
 
 end New
 

@@ -575,7 +575,7 @@ lemma exists_shared_frame_vector {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
   -- The padded matrix is invertible, its determinant being a nonzero leading minor.
   have hx_col : col (paddedLeading j (S.frameProducts γ))⁻¹ b = x := by
     simp [← mulVec_single_one, ← h_col, h.leadingMinor_ne_zero]
-  grind
+  exact ⟨w, by rw [hx_col, hwx]⟩
 
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), which includes that `j = ϱ + 1` exactly when
 `gr(γ) = S.termDisc γ ≠ 0`, and `S.termDisc γ = 0`, then `j ≤ ϱ`. -/

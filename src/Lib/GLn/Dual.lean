@@ -356,7 +356,7 @@ lemma GL.exists_int_duality_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n �
     obtain ⟨z, hz⟩ := exists_squarePart_eq e' fun τ : Φ ↦ (g τ)⁻¹ᵀ
     obtain ⟨y, rfl⟩ := exists_squarePart_eq e g
     rw [← hz, schur_squarePart_mulVec, schur_squarePart_mulVec]
-    grind
+    exact hP_rule R y z hg (congrFun hz)
   refine ⟨P, Q * (P * fillingMatrix n κ'), hP, map_injective (Int.cast_injective (α := ℂ)) ?_,
     fun R _ g hg ↦ ?_⟩
   · -- Compare both sides over `ℂ` on the vectors `S(g) ev_e`, which span the Weyl module.
@@ -438,7 +438,7 @@ lemma exists_isDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
   calc Jᵀ * ((fillingMatrix n κ)ᵀ * fillingMatrix n κ) * J
     _ = (fillingMatrix n κ * J)ᵀ * (fillingMatrix n κ * J) := by simp [Matrix.mul_assoc]
     _ = (fillingMatrix n κ')ᵀ * (Pᵀ * P) * fillingMatrix n κ' := by simp [hPJ, Matrix.mul_assoc]
-    _ = (fillingMatrix n κ')ᵀ * fillingMatrix n κ' := by simp_all
+    _ = (fillingMatrix n κ')ᵀ * fillingMatrix n κ' := by rw [hP, Matrix.mul_one]
 
 /-- Let `e'` be the enumeration `e` of the rows reversed, and let `κ'_τ(h) = κ_τ(|n_τ| - h)` for
 `1 ≤ h < |n_τ|`. There are integer matrices `J` and `K`, inverse to each other, such that `J` is an

@@ -158,7 +158,7 @@ lemma exists_comp_eq_tau_smul_id {p : ℕ} [ThePrime p] (S : Type*) [CommRing S]
     simp [← tmul_smul, h_comm]
   · -- `u (v 1) = u (1 ⊗ τ) = τ`.
     ext
-    simp
+    simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The functor `b ↦ (S ⊗ W(𝔪)) ⊗ W(b)` from `O♭`-algebras to `S`-modules, for an
 `A_inf`-algebra `S`. Here `𝔪` is the maximal ideal of `O♭` and `W(𝔪) = wittOfMaxIdeal`. -/

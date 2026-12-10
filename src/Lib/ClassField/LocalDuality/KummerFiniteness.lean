@@ -79,7 +79,7 @@ lemma New.exists_root_near_one {Ω : Type*} [Field Ω] [IsAlgClosed Ω] (A : Val
   have h_lt : A.valuation (l : Ω) * r < A.valuation (a - 1) := by
     simpa [P, derivative_pow, field, ha_ne, lt_div_iff₀ (pos_iff_ne_zero.mpr hr), pos_iff,
       sub_eq_zero] using small
-  grind
+  exact ha.not_gt h_lt
 
 /-- Hensel's lemma for `l`-th roots in a local field `L` with absolute Galois group `Γ`
 (`New.IsLocalGalois Γ L A`), where `|x| = A.valuation x`: if `r < |l|` and `|a - 1| ≤ |l| r`,
@@ -144,7 +144,7 @@ lemma New.IsLocalGalois.exists_surjective_ord (hLocal : IsLocalGalois Γ L A) {�
   have ord_add (a b : Y) : ord (a + b) = ord a + ord b :=
     ord_eq <| by
       rw [zpow_add₀ hπ_pos.ne', ← h_ord, ← h_ord]
-      simp
+      simp [w]
   refine ⟨AddMonoidHom.mk' ord ord_add, fun n ↦ ?_, fun a n ↦ ⟨ord_eq, ?_⟩⟩
   · -- `f` is onto: `n` is the order of `π ^ n`.
     exact ⟨y.symm (n • .ofMul π), ord_eq (by simp)⟩
@@ -469,7 +469,7 @@ lemma finite_Z1 [IsLocalGalois Γ k A] ⦃R : Type⦄ [CommRing R] (M : Discrete
     exact congrArg (fun c ↦ c.val.val u) (congrFun h_res_eq f.toAdditiveRight)
   -- On the representative `g * u` of the class of `g`, the two cocycles agree.
   have h_rep : y.val (g : Γ ⧸ U.1).out = z.val (g : Γ ⧸ U.1).out := congrFun h_out_eq g
-  simp_all
+  simpa [hz_mul y, hz_mul z, hu, h_res] using h_rep
 
 end New.IsLocalGalois
 

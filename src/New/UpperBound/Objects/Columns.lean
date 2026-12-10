@@ -377,7 +377,7 @@ lemma norm_detCharAt_diagN_anti {F : Type*} [FunLike F ℂ ℂ_[N]]
   rw [h_norm, h_norm]
   gcongr with w
   · simp
-  · simp_all
+  · exact hd_one_le w
 
 open scoped Classical in
 omit h in

@@ -110,7 +110,7 @@ lemma IsSmallTwist.mono {ε ε' : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(�
     length_le i := (hψ.length_le i).mono (by gcongr)
     ellVal_value_le k := (hψ.ellVal_value_le k).trans (by gcongr)
     sum_le_of_isTameGenerator A hA γ hγ :=
-      (hψ.sum_le_of_isTameGenerator A hA γ hγ).trans (by simp_all) }
+      (hψ.sum_le_of_isTameGenerator A hA γ hγ).trans (by gcongr) }
 
 namespace IsSmallTwist
 
@@ -229,7 +229,7 @@ lemma exists_mem_inertiaAbove_twist_eq (v : X.auxPrimes) {w : FinPlace E}
       ⟨star v.val, rfl, conjPlace A, hA.conjPlace_star, inv_mem hg.conjPlace_conjGal⟩
     have h_conj : X.twist hζ (idOrConjInv false g) = X.twist hζ g :=
       (X.isFromU1_twist hζ).apply_idOrConjInv false g
-    grind
+    exact ⟨idOrConjInv false g, h_mem, h_conj.trans h_value⟩
 
 /-- Let `X` be twist polynomials, with auxiliary primes `X.auxPrimes` and homomorphisms `λ_u` from
 `Gal(Ω/E)` to `ℤ / ℓ ^ N`, one for each prime `u` of `X.auxPrimes`. Let `ζ u` be `ℓ ^ N`-th roots of

@@ -249,7 +249,7 @@ lemma New.Variety.isProperOver_pointsToBase [IsProper s] : IsProperOver (pointsT
     obtain ⟨u, hu⟩ := ha (of O) isTest_of_preValuationRing.isComparableRing l
     exact ⟨u, congrArg ULift.up <| by
       change Spec.map (u ≫ ofHom (algebraMap O K)) ≫ a = z.down
-      simp_all⟩
+      rw [Spec.map_comp, Category.assoc, hu, hl]⟩
 
 end ProperSchemes
 
@@ -302,7 +302,7 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
   obtain ⟨I, hI⟩ := exists_ideal_preimage_eq_top_iff (t x ⁻¹ᵁ V)
   refine ⟨I, fun B φ ↦ ?_⟩
   calc PointsIn.map φ x ∈ U B
-    _ ↔ LandsIn (specMap (φ.hom : A →+* B) ≫ t x) V := by simp_all
+    _ ↔ LandsIn (specMap (φ.hom : A →+* B) ≫ t x) V := by rw [hU, ht]
     _ ↔ specMap (φ.hom : A →+* B) ⁻¹ᵁ t x ⁻¹ᵁ V = ⊤ := eq_top_iff.symm
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
     _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
@@ -370,7 +370,7 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
     hσ_smooth.toAlgebra.exists_etale_mvPolynomial
   have h_struct : hV.fromSpec ≫ f = Spec.map σ := hV.fromSpec_comp_eq_SpecMap f
   refine ⟨.of k Γ(Y, V), hV.fromSpec, inferInstance, fun i ↦ g (MvPolynomial.X i),
-    by simp_all, h_struct, ?_⟩
+    by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
 
 /-- Given a natural identification `t` of `PointsIn W A` with `A`-points of the base change `Wₖ`,
@@ -472,7 +472,7 @@ lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
   obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
     simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
-  exact ⟨T.equivFin ⟨z, hzT⟩, by grind⟩
+  exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩
 
 end SmoothAtlas
 

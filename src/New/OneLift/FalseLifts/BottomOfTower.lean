@@ -152,7 +152,7 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
     intro i _
     rw [← MulChar.mul_apply, inv_mul_cancel, MulChar.one_apply (s (.inl i)).det_ne_zero.isUnit]
   calc _ = c • π k₀ y := by rw [h_rep, smul_smul, h_cancel]
-    _ = π k₀ (π (k₀⁻¹ * k).val y) := by simp_all
+    _ = π k₀ (π (k₀⁻¹ * k).val y) := by rw [h_act, h_char, map_smul]
     _ = π k y := by simp
 
 /-- The complex conjugate of the matrix coefficient `algFormCoeff 1 u y` of a form `y` on `V`, for a
@@ -288,7 +288,7 @@ lemma descentPairing_translatedBlockFn_eq_zero (u : (WeylIndex n O.columnCount �
   have h_act : K.ω (1, (1, A)) (integrated _ v O.blockDatum.val) =
       c • integrated _ v (schrodingerOp _ O.places (O.translatedBlockFn A) (vacElem _)) := by
     change pairWeil O.W (stdSpace E n) O.charW 1 ((1, A), 1, 1) _ = _
-    simp_all
+    rw [pairWeil_integrated_fin, h_move, map_smul]
   refine (mul_eq_zero_iff_left hc).1 ?_
   calc c * descentPairing u P g (O.translatedBlockFn A) y
       = lift K (K.ω (1, (1, A)) (integrated _ v O.blockDatum.val)) Y g := by
@@ -347,7 +347,7 @@ lemma eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio
     have h_zero : O.translatedBlockFn A (leftMul E r n h.val⁻¹ x) = 0 := by
       simpa [hx] using translatedBlockFn_leftMul A h⁻¹ x
     have h_out : leftMul E r n h.val⁻¹ x - z ∉ factorialBox (n × r) O.places i := fun h_mem ↦ by
-      simp_all
+      simpa [h_zero, h_one] using h_const _ h_mem
     simp only [LinearMap.proj_apply, levelTranslate_apply, C, cosetIndicator_factorialIdele,
       ite_eq_right h_out, mul_zero]
   rw [← h_pairing, eq_smul_translatedBlockFn h_one h_idem h_inv h_supp, map_smul,

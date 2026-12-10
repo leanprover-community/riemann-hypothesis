@@ -176,7 +176,7 @@ export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift the
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
-  .mul (by simp) (hf.comp (differentiable_id.add_const u))
+  .mul (by fun_prop) (hf.comp (differentiable_id.add_const u))
 
 /-- The Riemann form of the pulled-back form `B.pullForm φ` is the pullback of `B.riemannForm`
 along `φ`. -/
@@ -204,7 +204,7 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module
   by_contra h_ne
   obtain ⟨x, hx⟩ := φ.surjective h_ne 2⁻¹
   have h : (-1 : ℂ) = 1 := by simpa [hx, mul_right_comm _ _ (2⁻¹ : ℂ)] using h_exp x
-  grind
+  norm_num at h
 
 @[simp]
 lemma thetaShift_zero : B.thetaShift 0 f = f := by simp [funext_iff, thetaShift_apply]

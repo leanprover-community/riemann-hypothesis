@@ -99,7 +99,7 @@ lemma exists_norm_sq_trivialLift_eq_mul_L :
   have h_places : (lValueData H ϑ).places = {w | D.IsChosen w} ∪ ϑ.Q := by
     simp [levelPlaces, range_chosenPlace]
   rw [← h_places, TameChar.normQ, ← ϑ.Q.prod_coe_sort]
-  simp_all
+  exact (inner_self_eq_norm_sq_to_K _).symm.trans h_inner
 
 variable (p) in
 /-- The factor `D.chosenGroupOrder * p.denomBound ^ 2` by which `integralAlgebraicPart` is a

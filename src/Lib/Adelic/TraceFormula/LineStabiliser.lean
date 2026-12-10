@@ -648,7 +648,7 @@ lemma raiseCosetRep_apply_lineLower [Fintype (ResField w)] [DecidableEq (ResFiel
     _ = ρ b.val⁻¹ (ρ (lineElement w i) (lineLower i ρ y)) := by
       rw [raiseCosetRep, ← hb, map_mul, mul_apply_eq_comp]
     _ = ρ b.val⁻¹ (ρ b.val (∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z)) := by
-      simp_all
+      rw [h_lower, h_move]
     _ = ∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z := ρ.inv_self_apply b.val _
 
 /-- For `y` fixed by `J_line`, the sum of the translates `y[z] = lineTranslate i ρ y z` over all
@@ -775,7 +775,7 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
   v_le_one a b := by
     rw [coe_lineElement, diagonal_apply]
     split_ifs
-    · simp
+    · exact v_uniformizer_lt_one.le
     all_goals simp
   keepsLine := by
     have h_zero : residueOrZero (0 : LocField w) = 0 := (residueOrZero_coe 0).trans (map_zero _)
@@ -793,7 +793,7 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
 private lemma KeepsLineMod.mul_residue_eq_zero (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
     KeepsLineMod i (g * h) ∧ residueOrZero ((g * h) i i) = 0 :=
-  ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; simp_all⟩
+  ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; exact h_zero⟩
 
 /-- An element `g` of the double coset of `diag (ϖ, 1, …, 1)` by the stabiliser of the line of
 `e_i` is integral, and modulo `w` it has the shape `(0 ∗; 0 g')` with `g'` invertible. -/
@@ -827,7 +827,7 @@ theorem lineHecke_pow_mem_spanOn {m : ℕ} (hm : 0 < m) : lineHecke w i ^ m ∈
     fun g ⟨hg, hg_zero⟩ h hh ↦ hg.mul_residue_eq_zero hh (.inl hg_zero)
   have h_pow : lineHecke w i ^ m ∈ spanOn ℂ D := by
     induction hm with
-    | refl => simp_all
+    | refl => rwa [pow_one]
     | step _ ih =>
       rw [pow_succ]
       exact spanOn.mul ih h_mem fun g hg h ⟨hh_keeps, _⟩ ↦ h_mul g hg h hh_keeps

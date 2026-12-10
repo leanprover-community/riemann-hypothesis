@@ -136,7 +136,7 @@ theorem exists_isLiftWeight_isHCParam :
     cases z <;> simp only [Bool.toNat_true, Bool.toNat_false] <;> omega
   refine ⟨κ, e, h_up, h_next, fun j hj ↦ ?_⟩
   induction j with
-  | zero => grind
+  | zero => exact h_param
   | succ j ih =>
     rw [← h_next j]
     exact ((ih (by lia)).paramsCorrespond_iff (h_up j)).1 (h_edge j hj)
@@ -430,7 +430,7 @@ lemma edges_last : (TwoGridPath.last D.m).edges =
 characters of the edges of the last path splits into one factor for each of these edges. -/
 lemma edgeCharProd_last (g : NodeFamily ϑ) : edgeCharProd g (TwoGridPath.last D.m).edges =
     ∏ z : Bool, ∏ j ∈ range D.m, edgeCharProd g {rowEdge z j D.m} := by
-  have h_inj (z : Bool) : Set.InjOn (fun j ↦ rowEdge z j D.m) (range D.m) := by simp
+  have h_inj (z : Bool) : Set.InjOn (fun j ↦ rowEdge z j D.m) (range D.m) := by simp [Set.InjOn]
   simp only [edgeCharProd, prod_singleton]
   rw [edges_last, prod_union (by simp [disjoint_left]), prod_image (h_inj false),
     prod_image (h_inj true), Fintype.prod_bool, mul_comm]

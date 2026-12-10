@@ -309,7 +309,7 @@ lemma exists_mul_firstFactorPairing_eq : ∃ (C : ℂ) (c : D.Twist → ℂ), �
   calc c ϑ * firstFactorPairing j ϑ i g = firstFactorScale j *
          (c ϑ * thirdExchangeLeftSide ϑ j i g) := by
         rw [firstFactorPairing_eq_mul_thirdExchangeLeftSide, mul_left_comm]
-    _ = firstFactorScale j * choiceFn j i g := by simp_all
+    _ = firstFactorScale j * choiceFn j i g := by rw [h_eq]
 
 /-- The number `c′_ϑ` with `c′_ϑ Ξ_{ϑ,i} = c″ 𝖥_i` for all `i`. -/
 def twistFactor : D.Twist → ℂ := (exists_mul_firstFactorPairing_eq j).choose_spec.choose
@@ -581,12 +581,12 @@ variable (D) in
 /-- The rank of `V°` is at most `t = 5 r`. -/
 lemma card_secondFactorIndex_le : card D.SecondFactorIndex ≤ D.t := by
   rw [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
-  grind
+  grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
 
 variable (D) in
 private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m := by
-  have ht : D.t ≤ 6 * D.r := by grind
-  exact (card_secondFactorIndex_le D).trans (ht.trans (D.six_mul_r_le_n.trans (by lia)))
+  have ht : D.t ≤ 6 * D.r := by rw [D.t_eq_five_mul_r]; omega
+  exact (card_secondFactorIndex_le D).trans (ht.trans (D.six_mul_r_le_n.trans (by omega)))
 
 /-- The diagram `μ⁻` has few boxes: at each place it has at most `D.gap` columns of each height, and
 the heights are below the rank of `V°`, which is at most `t`. -/
@@ -836,7 +836,7 @@ lemma hyperplaneSum_apply_eq_zero {Ξ : (D.descentPair ϑ j).FormV}
       i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
   let ρ := (D.descentPair ϑ j).formAction.asAlgebraHom
   calc ρ T (ρ e₀ x) = ρ (T * e₀) x := (LinearMap.congr_fun (map_mul ρ T e₀) x).symm
-    _ = 0 := by simp_all
+    _ = 0 := by rw [h_kill, map_zero, LinearMap.zero_apply]
 
 /-- Let `Ξ` be a form on `V_j`, for the pair `W_j, V_j` at the twist `ϑ` (`descentPair ϑ j`). If `Ξ`
 lies in the image of the idempotent `D.e₀` and is orthogonal to the theta lifts `D.goodLift ϑ j y`
@@ -852,7 +852,7 @@ lemma normalizedDescent_eq_zero_of_mem_orthogonal {Ξ : (D.descentPair ϑ j).For
   have h_lift : (D.descentPair ϑ j).groupAlgAction D.e₀ (D.singleLift ϑ j y) ∈
     (D.goodLift ϑ j).range :=
     ⟨⟨_, _, rfl⟩, singleLift_asAlgebraHom ..⟩
-  calc _ = inner ℂ (D.singleLift ϑ j y) ((D.descentPair ϑ j).groupAlgAction D.e₀ Ξ) := by simp_all
+  calc _ = inner ℂ (D.singleLift ϑ j y) ((D.descentPair ϑ j).groupAlgAction D.e₀ Ξ) := by rw [h_fix]
     _ = inner ℂ ((D.descentPair ϑ j).groupAlgAction D.e₀ (D.singleLift ϑ j y)) Ξ :=
         (innerAt_groupAlgAction _ D.isCentralProj_e₀ ..).symm
     _ = 0 := h_orth _ h_lift

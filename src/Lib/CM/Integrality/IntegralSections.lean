@@ -134,7 +134,7 @@ lemma eq_zero_of_even_of_eq_theta_pow_mul_eval {P₀ P₁ : Polynomial ℂ} (hf_
     obtain ⟨z, hz, rfl⟩ := C.exists_translatedX_eq c
     rw [Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_X, hQ, Polynomial.eval_zero,
       ← C.deriv_translatedX_sq hz, sq, mul_assoc, h_odd z hz, mul_zero]
-  simp_all
+  exact (mul_eq_zero_iff_left (mul_ne_zero Polynomial.X_ne_zero hQ_ne)).1 h_prod
 
 /-- An even section of degree `m` is `θ ^ m P(x)` off `t + Λ`, with `x = translatedX` and
 `2 i ≤ m` for every term `x ^ i` of `P`. -/
@@ -237,7 +237,7 @@ lemma norm_le_one_of_norm_le_naiveHeight_pow {F : ℂ → ℂ}
   have h_sq : ‖ιₚ (C.σ w)‖ ^ 2 ≤ ‖ιₚ (C.θ w)‖ ^ 2 := by
     rw [← norm_pow, ← map_pow, C.sigma_sq_eq_translatedX_mul_theta_sq hw, map_mul, norm_mul,
       map_pow, norm_pow]
-    simp_all
+    exact mul_le_of_le_one_left (by positivity) hx
   have h_height : C.naiveHeight w = ‖ιₚ (C.θ w)‖ :=
     max_eq_right ((pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h_sq)
   have hθ : 0 < ‖ιₚ (C.θ w)‖ ^ m :=
@@ -278,7 +278,7 @@ lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
     have h_coeff₂ : ‖ιₚ C.a₁ ^ 2‖ < 1 := by grind
     have h_disc : ιₚ C.a₁ ^ 4 - 64 = ιₚ C.a₁ ^ 2 * ιₚ C.a₁ ^ 2 + -16 * 4 := by ring
     exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
-      (by grind) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
+      (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
 
 /-- Let `C` be a CM lattice with point `t` of order two, lattice `Λ`, theta function `θ` and
 coefficient `a₁`, let `ιₚ : ℂ → ℂ_p` be a `p`-adic place, and let `f : ℂ → ℂ` and `m : ℕ` satisfy
@@ -412,7 +412,7 @@ lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
   have h_natDegree : 2 * R.natDegree ≤ m := by
     rcases eq_or_ne R 0 with rfl | hR
     · simp
-    · simp_all
+    · exact h_deg R.natDegree (Polynomial.leadingCoeff_ne_zero.2 hR)
   have h_off (z : ℂ) (hz : z + C.t ∉ C.Λ) : f z = ∑ i ∈ Finset.range (m / 2 + 1),
       R.coeff i * C.monomialSection (m - 2 * i, i, 0) z :=
     (h_eq z hz).trans (C.theta_pow_mul_eval_eq_sum_range h_natDegree hz)

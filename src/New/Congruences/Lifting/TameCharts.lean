@@ -581,7 +581,7 @@ lemma exists_chart_untilt_varpiFlat_eq {e : ℕ} (f : ℕ+) {ϖ : OC} (hϖ : ϖ 
     ∃ c : Chart, c.f = f ∧ c.e = e ∧ c.varpiFlat.untilt = ϖ := by
   obtain ⟨_, -, charts⟩ := exists_chart_of_pow_mul_eq_neg f (x := ϖ) (e := e) (-1) (by simp [hϖ])
   obtain ⟨c, hc_f, -, hc_untilt, hc_e, -⟩ := charts (-1) (by simp)
-  grind
+  exact ⟨c, hc_f, hc_e, hc_untilt⟩
 
 /-- Inertia is transitive on towers of roots of `p`: if `ϖ^♭` of a chart `c` (with coordinate
 `z = [ϖ^♭]`) and `x` both untilt to `e`-th roots of `p`, an element of inertia maps `z` to `[x]`. -/
