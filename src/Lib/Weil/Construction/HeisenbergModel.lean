@@ -180,12 +180,14 @@ lemma beta_mul_beta : H.β x y * H.β y x = 1 := H.toDatum.apply_mul_apply_swap 
 @[simp]
 lemma beta_zero_right : H.β y 0 = 1 := H.toDatum.apply_zero y
 
+/-- Negating the first argument flips the multiplier: `H.β (-x) y = H.β y x`. -/
 @[simp]
 lemma beta_neg_left : H.β (-x) y = H.β y x := H.toDatum.neg_apply x y
 
 @[simp]
 lemma beta_neg_right : H.β x (-y) = H.β y x := H.toDatum.apply_neg x y
 
+/-- Complex conjugation of `H.β x y` yields the transposed multiplier `H.β y x`. -/
 @[simp]
 lemma conj_beta : starRingEnd ℂ (H.β x y) = H.β y x := H.toDatum.conj_apply x y
 

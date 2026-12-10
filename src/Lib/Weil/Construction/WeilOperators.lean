@@ -189,6 +189,7 @@ lemma norm_integrated_flip_le (R : H.Rep (Model H)) : ‖R.integrated.flip v‖ 
   · simp
   · simp
 
+/-- The Weil representation operator associated to the identity element is the identity. -/
 lemma weilOp_one : weilOp B 1 = 1 := by rw [weilOp_eq_weilOp, TauCeti.ReproducingModel.weilOp_one]
 
 /-- Cocycle relation for the Weil operators ω = `weilOp B` of an action with cocycle c: if
@@ -670,6 +671,7 @@ noncomputable def transport (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β
     (hφ : ∀ x : W', e (φ x) = e' x) : Model H →SL[σ] Model H' :=
   TauCeti.ReproducingModel.transport μ μ' hβ hφ
 
+/-- The transport of `v` along `φ` takes the value `σ (v (φ x))` at `x`. -/
 @[simp]
 lemma transport_apply (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y)
     (hφ : ∀ x : W', e (φ x) = e' x) (v : Model H) (x : W') :
