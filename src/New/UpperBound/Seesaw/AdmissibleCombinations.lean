@@ -172,7 +172,6 @@ def gluedGram {K : Type*} [CommRing K] (p q : K) :
 /-- For odd `s`, the reversal `c ↦ s - 1 - c` of `Fin s` fixes exactly the middle index. -/
 lemma eq_rev_iff_of_odd (hs : Odd s) (c : Fin s) : c = c.rev ↔ c = ⟨s / 2, by grind⟩ := by
   rcases hs with ⟨k, rfl⟩
-  have hc : (c : ℕ) < 2 * k + 1 := c.isLt
   rw [Fin.ext_iff, Fin.ext_iff, Fin.val_rev]
   dsimp only
   lia

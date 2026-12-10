@@ -576,6 +576,12 @@ lemma PEL.hasClassLaws_of_riemann_relation {S : Scheme} {A : Over S} [AddObj A]
 variable {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)} {R : CommRingCat}
   {g : κ → GL D.Index (𝔸f E)} {ℓ : κ → Matrix D.Index D.Index ℂ}
   {x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V} {c : D.levelTorsion → LineBundle S D.dualTorsion}
+  (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
+  (hx : ∀ (i : κ) (ω : D.levelTorsion),
+    (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
+      (x i).thetaCoord k ((x i).torsionLift ω))
+  (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
+    IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
 
 section ThetaSystems
 
@@ -861,6 +867,7 @@ lemma Variety.exists_add_and_intAction
     Submodule.span_le.2 (Set.range_subset_iff.2 fun l ↦ ⟨_, h_act l⟩)
   exact ha_span.ge.trans h_le Submodule.mem_top
 
+include hc hx h_index in
 /-- Let the `c ω` be linear systems on `S` with the theta constants of `x i` at `ω` as coordinates
 of `η i` and the index condition `h_index`, and let #`D.dualTorsion` be a unit in `R`. Let `A` over
 `S` be a commutative group scheme with an action of `𝓞 E`, embedded by `N`. Let `e i` be additive
@@ -914,6 +921,7 @@ lemma Variety.hasClassLaws_picClass
     zero_sub] using
     h_cancel f h_sum
 
+include hc hx h_index in
 /-- The theta law on base changes to local rings. Assume the following: the linear systems `c ω` on
 `S` have, at the separating complex points `η i`, the theta coordinates of `x i` at lifts of `ω`;
 they satisfy `h_index`; and `#D.dualTorsion` is a unit in `R`. Also `N` embeds the `𝓞 E`-group `A`

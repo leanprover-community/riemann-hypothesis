@@ -91,10 +91,8 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
   add_mem' hf hg α := by
     simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] using
       add_mem (hf α) (hg α)
-  zero_mem' := by
-    simp
-  neg_mem' := by
-    simp
+  zero_mem' := by simp
+  neg_mem' := by simp
 
 private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :
     gaussFiltration F c = TauCeti.gaussFiltration F c :=
