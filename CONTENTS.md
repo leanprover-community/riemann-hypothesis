@@ -403,7 +403,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Congruences/Selmer/AuxiliaryPrimes` (307): Auxiliary primes, anticyclotomic characters, slopes and ties
 - `New/Congruences/Selmer/SelmerData` (421): Selmer data, tied Selmer groups and classes as functions
 - `New/Congruences/Selmer/Count` (382): The dual of a tied Selmer group and the count
-- `New/Congruences/Selmer/TiedClasses` (99): The tied Selmer group as a group of cohomology classes
 - `New/Congruences/Selmer/Mirror` (497): Reciprocity at conjugate primes
 - `New/Congruences/Selmer/OneSystem` (290): The universal twist and one system of equations for all twists
 - `New/Congruences/Selmer/Descent` (428): The descent
@@ -659,7 +658,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/ClassField/Places/ProfiniteGalois` (135): Profinite Galois groups: continuity, restriction maps and the Galois correspondence
 - `Lib/ClassField/Places/DecompositionCyclotomic` (199): Decomposition and inertia groups, and cyclotomic characters at Frobenii and inertia
 - `Lib/ClassField/Places/ValuationSubrings` (341): Valuation subrings over primes, primes from p-adic embeddings, and the efg formula
-- `Lib/ClassField/Places/AbsoluteValues` (62): Places as valuation subrings and as absolute values
 - `Lib/ClassField/Places/LocalFields` (445): Local fields: Frobenius, uniformisers, normalised valuation, extensions, unramified characters
 - `Lib/ClassField/Places/DecompositionCompletion` (497): Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
 - `Lib/ClassField/Places/Ideles` (237): Finite ideles, principal ideles and the class group; finite index of open subgroups

@@ -390,7 +390,6 @@ lemma exists_isLieLine {R : Type} [CommRing R] [IsLocalRing R] [Algebra R k]
       (eq_zero_iff_factors_zero_section.trans (.symm eq_zero_iff_factors_zero_section))
   -- `h_lin`: on tangent vectors the coordinates are additive and turn `a • ·` into `m a`
   obtain ⟨h_zero, h_lin⟩ := h_jac (φ := ofHom (algebraMap R k[ε])) rfl
-  have : IsSqZeroExt (ofHom (fstHom k k k).toRingHom) := isSqZeroExt_fstHom
   replace h_lin := h_lin (ψ := ofHom (fstHom k k k).toRingHom)
   -- `Z a` is the unique tangent vector with coordinates `a Y ε`
   have h_exu (a : k) : ∃! v, r ≫ v = 0 ∧ tangentCoords z (p v) = (Y · • inr a) := by
