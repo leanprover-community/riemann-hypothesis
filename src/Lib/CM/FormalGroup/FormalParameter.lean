@@ -301,9 +301,9 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
   obtain ⟨Y, hTY, hY₀, h_dvd⟩ := exists_integral_rescaled_of_rescale_eq C.constantCoeff_formalParam
     C.coeff_one_formalParam (one_lt_primeNorm d p) hπ₀ hπ_norm hϖ₀ hE (by rwa [hπ]) h_scaled
   refine ⟨ϖ, Y, hϖ_norm, hTY, h_dvd, ?_⟩
-  obtain ⟨e, he, hqe⟩ := exists_primeNorm_eq_pow d p
+  obtain ⟨e, -, hqe⟩ := exists_primeNorm_eq_pow d p
   rw [hqe] at h_dvd ⊢
-  exact dvd_coeff_sub_of_C_dvd_sub_pow_sub_X (piPrimeInt_dvd_natCast d) he hY₀ h_dvd
+  exact dvd_coeff_sub_of_C_dvd_sub_pow_sub_X (piPrimeInt_dvd_natCast d) hY₀ h_dvd
 
 /-- Let `d` be a prime `≡ 7 mod 8` and `p` a prime with fixed `p`-adic place `ιₚ : ℂ → ℂ_p`. Suppose
 `g` is an integral power series in `y`, the `p`-adic Taylor series of `C.translatedY` (that is,

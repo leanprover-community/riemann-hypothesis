@@ -454,12 +454,19 @@ lemma exists_seriesToCp_eq_of_rescale_eq :
 end RescaleSubPow
 
 open scoped Classical in
-/-- If `π` divides `p`, `q = p ^ e` with `e ≠ 0`, `S(0) = 0` and
-`S - S ^ q ≡ z` modulo `π`, then `S ≡ ∑ z ^ q ^ j` modulo `π`. -/
+/-- If `π` divides `p`, `q = p ^ e`, `S(0) = 0` and `S - S ^ q ≡ z` modulo `π`, then
+the coefficient of `S` in degree `n` is congruent to `1` if `n = q ^ j` for some `j`,
+and to `0` otherwise. -/
 lemma dvd_coeff_sub_of_C_dvd_sub_pow_sub_X {R : Type*} [CommRing R] {π : R}
-    (hπp : π ∣ p) {S : R⟦X⟧} {e : ℕ} (he : e ≠ 0) (hS₀ : constantCoeff S = 0)
+    (hπp : π ∣ p) {S : R⟦X⟧} {e : ℕ} (hS₀ : constantCoeff S = 0)
     (hS : C π ∣ S - S ^ p ^ e - X) (n : ℕ) :
     π ∣ coeff n S - if ∃ j : ℕ, n = (p ^ e) ^ j then 1 else 0 := by
+  by_cases he : e = 0
+  · -- At `q = 1` the hypothesis says that `C π` divides `-X`.
+    obtain ⟨Q, hQ⟩ := hS
+    have hπ_neg_one : π ∣ (-1 : R) :=
+      ⟨coeff 1 Q, by simpa [he, coeff_C_mul] using congrArg (coeff 1) hQ⟩
+    exact (dvd_neg.mp hπ_neg_one).trans (one_dvd _)
   obtain ⟨q, hq⟩ := C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp he hS₀ hS
   exact ⟨coeff n q, by simpa [coeff_sumXPowPow, eq_comm] using congrArg (coeff n) hq⟩
 
