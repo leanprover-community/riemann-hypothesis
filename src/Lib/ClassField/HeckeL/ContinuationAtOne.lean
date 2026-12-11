@@ -96,14 +96,31 @@ lemma measureReal_idelesUnitOff_empty_inter_ne_zero (μ : Measure (𝔸f K)ˣ) [
   exact ((isOpen_idelesUnitOff ∅).inter hV).measure_ne_zero μ ⟨1, one_mem _, hV_one⟩
 
 /-- Let `μ` be a left-invariant measure on a group `G`, and `W` a measurable set with
-`μ.real W ≠ 0`. If `c` has sum `a` over a countable type `ι`, then for all `t : ι → G` the function
+`μ.real W ≠ 0`. If `c` has sum `a` over `ι`, then for all `t : ι → G` the function
 `x ↦ ∑' i, c i * W.indicator 1 (t i * x)` has integral `a * μ.real W`: every translate of the
 indicator of `W` has integral `μ.real W`. -/
 theorem _root_.MeasureTheory.integral_tsum_mul_indicator_mul_left_of_hasSum {G ι : Type*}
     [Group G] [MeasurableSpace G] [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant]
-    [Countable ι] {W : Set G} (hW : MeasurableSet W) (hW_vol : μ.real W ≠ 0) {c : ι → ℂ} {a : ℂ}
+    {W : Set G} (hW : MeasurableSet W) (hW_vol : μ.real W ≠ 0) {c : ι → ℂ} {a : ℂ}
     (hc : HasSum c a) (t : ι → G) :
     ∫ x : G, ∑' i : ι, c i * W.indicator 1 (t i * x) ∂μ = a * μ.real W := by
+  wlog h_countable : Countable ι generalizing ι with h
+  · -- Only the countable support of the coefficients contributes.
+    let : Countable (Function.support c) := hc.summable.countable_support.to_subtype
+    have hc' : HasSum (c ∘ Subtype.val : Function.support c → ℂ) a :=
+      hasSum_subtype_support.2 hc
+    rw [← h hc' (t ∘ Subtype.val) inferInstance]
+    congr 1
+    funext x
+    symm
+    exact tsum_subtype_eq_of_support_subset
+      (f := fun i ↦ c i * W.indicator 1 (t i * x)) (by
+        intro i hi
+        by_contra hc_zero
+        apply hi
+        change c i * W.indicator 1 (t i * x) = 0
+        rw [Function.notMem_support.1 hc_zero, zero_mul])
+  let : Countable ι := h_countable
   have h_translate (i : ι) : ∫ x, W.indicator (1 : G → ℂ) (t i * x) ∂μ = μ.real W := by
     simp [hW, integral_mul_left_eq_self, Pi.one_def]
   have h_int (i : ι) : Integrable (fun x ↦ c i * W.indicator (1 : G → ℂ) (t i * x)) μ :=
