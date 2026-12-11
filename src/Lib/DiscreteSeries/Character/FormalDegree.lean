@@ -362,12 +362,17 @@ end HasGap
 `κ = numeratorExponent l`, and let the level of `γ` be `(-l).compactForm.lowerCount Eq ⬝ᵥ γ`. At
 exponents of level at most that of `κ + N • (-l).lowerCount Ne`, the products of `D ^ N` with the
 alternants of `κ` over all permutations and over the Weyl group of `K` have equal coefficients. -/
-lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {l : HCParam ε}
+lemma coeff_pow_mul_alternant_one_of_level_le {l : HCParam ε}
     (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ)) (γ : n → ℤ)
     (hγ : (-l).compactForm.lowerCount Eq ⬝ᵥ γ ≤ (-l).compactForm.lowerCount Eq ⬝ᵥ
       (numeratorExponent l + (4 * card n ^ 2) • (-l).lowerCount Ne)) :
     ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant 1 (numeratorExponent l)).coeff γ =
       ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε (numeratorExponent l)).coeff γ := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have h_sign : (1 : n → ℤˣ) = ε := Subsingleton.elim _ _
+    exact congrArg
+      (fun δ ↦ ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant δ (numeratorExponent l)).coeff γ)
+      h_sign
   set h : ℕ := 500 * card n ^ 3 + 10 * card n ^ 5 with hh
   set κ : n → ℤ := numeratorExponent l
   have two_κ (a : n) : l a + card n - 1 = 2 * κ a := two_mul_numeratorExponent hgap a
