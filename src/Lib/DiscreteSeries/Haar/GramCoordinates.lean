@@ -149,11 +149,14 @@ theorem mul_joinCol {l : Type} [Fintype ι] (e : n₁ ⊕ Unit ≃ n) (A : Matri
 
 /-- On the matrices without columns, which form a single point, the volume is the unit mass. -/
 theorem volume_eq_dirac_of_isEmpty [Fintype ι] [Fintype n] {R : Type} [MeasureSpace R]
-    [SigmaFinite (volume : Measure R)] [IsEmpty n] (Y : Matrix ι n R) : volume = dirac Y := by
+    [IsEmpty n] (Y : Matrix ι n R) : volume = dirac Y := by
   refine ext_iff_singleton.2 fun Z ↦ ?_
   rw [Subsingleton.eq_univ_of_nonempty (Set.singleton_nonempty Z), measure_univ (μ := dirac Y),
     volume_matrix_eq_pi]
-  exact (pi_univ _).trans (Finset.prod_eq_one fun _ _ ↦ pi_empty_univ _)
+  let : IsProbabilityMeasure (volume : Measure (n → R)) := by
+    rw [volume_pi_eq_dirac (α := fun _ : n ↦ R)]
+    infer_instance
+  exact measure_univ
 
 /-- The conjugate transpose preserves Lebesgue measure on complex matrices. -/
 theorem measurePreserving_conjTranspose [Fintype ι] [Fintype n] :
