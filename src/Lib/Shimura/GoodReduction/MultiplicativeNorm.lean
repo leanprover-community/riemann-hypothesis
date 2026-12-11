@@ -393,23 +393,6 @@ lemma sum_normShift_eq_zero (hd : star c = d) (hd_dual : ∀ a ∈ B.dualLattice
   have z_mem : (z.out : V) ∈ L := by simpa [hab] using comb
   exact hz ((h.out_mem_iff_eq_zero _ z).mp z_mem)
 
-omit [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R] in
-/-- The Poincaré kernel `K` of the canonical multiplier (`ThetaTori.LatticeForm.poincareSeries`, a
-sum of `ThetaTori.LatticeForm.poincareTerm` over the lattice) at `(c x, star c x)` is the complex
-conjugate of its value at `(star c x, c x)`. -/
-lemma poincareSeries_eq_conj_poincareSeries_star (c : R) (x : V) :
-    B.poincareSeries h.multiplier (F c x) (F (star c) x) =
-      starRingEnd ℂ (B.poincareSeries h.multiplier (F (star c) x) (F c x)) := by
-  -- Conjugate term by term and substitute `l ↦ -l` in the sum over the lattice.
-  simp only [ThetaTori.LatticeForm.poincareSeries, conj_tsum]
-  rw [← tsum_comp_neg]
-  refine tsum_congr fun l ↦ ?_
-  rw [ThetaTori.LatticeForm.poincareTerm, ThetaTori.LatticeForm.poincareTerm, h.multiplier_eq_exp,
-    h.multiplier_eq_exp]
-  simp [← exp_sub, ← exp_conj]
-  -- the exponents differ by `B x y - B y x` for lattice vectors, by adjointness and symmetry
-  grind [h.exp_eq_of_mem_lattice l.prop (h.map_mem β _ l.prop), action_comm, adjoint, conj_symm]
-
 /-- The theta identity. Let `d = star c` with `c` and `d` non-zero and `c ≠ d`, let `c` and `d` be
 coprime, and let both act as the identity on the dual lattice modulo `L`. Then there is `μ` with
 `μ ^ 8 = det (F d) ^ 8`, that is, `μ` is the determinant of `d` up to an eighth root of unity, such
@@ -417,7 +400,7 @@ that for every theta function `t` with the canonical multiplier the sum over `z 
 normalised translates of `t ∘ F c ∘ (F d)⁻¹` by `d z` is `μ • t`. -/
 lemma exists_theta_identity (hd : star c = d)
     (hc_dual : ∀ a ∈ B.dualLattice, F c a - a ∈ L) (hd_dual : ∀ a ∈ B.dualLattice, F d a - a ∈ L)
-    (hc_ne_d : c ≠ d) (hc : IsCoprime c d) :
+    (hc : IsCoprime c d) :
     ∃ μ : ℂ,
       μ ^ 8 = (F d).det ^ 8 ∧
       ∀ t ∈ B.thetaSpace h.multiplier,
@@ -425,7 +408,6 @@ lemma exists_theta_identity (hd : star c = d)
   -- The averaged pull-backs for `(c, star c)` and `(star c, c)` are the scalars `μ` and `ν`. The
   -- means give `ν = #(c⁻¹ L / L) * conj m` and `μ = δ * conj δ * m`, with `δ = det (star c)`;
   -- composing the two identities gives `conj m * μ = 1`, and `m * conj δ` has a real fourth power.
-  have h_sub_ne : NeZero (c - d) := ⟨sub_ne_zero.mpr hc_ne_d⟩
   subst hd
   obtain ⟨μ, hμ, identity⟩ := h.exists_sum_normShift_eq_smul rfl hc_dual hd_dual
   obtain ⟨ν, hν, identity_star⟩ := h.exists_sum_normShift_eq_smul (star_star c) hd_dual hc_dual
@@ -456,7 +438,7 @@ lemma exists_theta_identity (hd : star c = d)
       out_mem_iff_eq_zero] using double_sum_eq.symm
   -- `μ = δ * a` with `a = m * conj δ`; `a * conj a = 1` and `a ^ 4` is real, so `a ^ 8 = 1`
   have conj_pow_four_eq : starRingEnd ℂ m ^ 4 * δ ^ 4 = (m * starRingEnd ℂ δ) ^ 4 := by
-    simpa [IsSelfAdjoint, mul_pow] using h.isSelfAdjoint_quotMean_pow c rfl
+    simpa [IsSelfAdjoint, mul_pow] using h.isSelfAdjoint_quotMean_pow c
   have a_mul_conj : m * starRingEnd ℂ δ * starRingEnd ℂ (m * starRingEnd ℂ δ) = 1 := by
     rw [← conj_m_mul_μ, μ_eq, map_mul, Complex.conj_conj]
     ring
@@ -562,7 +544,7 @@ private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (v_μ : v
           (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
       simp [v_μ, T]
 
-/-- The constant `1` on the kernel of `c`. Let `c ≠ 0` and `d = star c` be distinct and coprime and
+/-- The constant `1` on the kernel of `c`. Let `c ≠ 0` and `d = star c` be coprime and
 act as the identity on the dual lattice of `B` modulo `L`; let `p` be a prime with `v p < 1`, let
 `det d` have valuation `1`, and let `B - A` have a positive Riemann form. Then every torsion point
 `w` with `c w ∈ L` and `p ^ n w ∈ L` has the constant `1` in degree `A`, meaning
@@ -570,7 +552,7 @@ act as the identity on the dual lattice of `B` modulo `L`; let `p` be a prime wi
 `v`, of every twisted theta function of degree `A`. -/
 lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : star c = d)
     (hc_dual : ∀ a ∈ B.dualLattice, F c a - a ∈ L) (hd_dual : ∀ a ∈ B.dualLattice, F d a - a ∈ L)
-    (hc_ne_d : c ≠ d) {p n : ℕ} (hp : p.Prime) (hv : v p < 1) (h_det : v (F d).det = 1)
+    {p n : ℕ} (hp : p.Prime) (hv : v p < 1) (h_det : v (F d).det = 1)
     (h_pos : IsPosRiemann (B + -A)) (hw : F c w ∈ L) (hc : IsCoprime c d)
     (hpw : p ^ n • (w : V) ∈ L) :
     A.HasShiftBound v w 1 := by
@@ -579,7 +561,7 @@ lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : s
   -- identity by `d g` multiplies each term by a `p ^ n`-th root of unity, so the ultrametric
   -- inequality gives `φ y ≤ max (φ (y + w)) (ρ * iSup φ)` with `ρ < 1`, and the first term decides.
   refine .of_isPosRiemann_sub h.isAmpleType h_pos fun f hf y ↦ ?_
-  obtain ⟨μ, hμ, identity⟩ := h.exists_theta_identity hd hc_dual hd_dual hc_ne_d hc
+  obtain ⟨μ, hμ, identity⟩ := h.exists_theta_identity hd hc_dual hd_dual hc
   have v_μ : v μ = 1 := by simpa [h_det] using congrArg v hμ
   have hφ : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h.isAmpleType hf
   set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f
@@ -919,7 +901,7 @@ lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p 
   -- `i ≡ n mod p` with `i • B - A` positive and apply `hasShiftBound_one_of_ker` to `i • B` and a
   -- power of `c`.
   refine h.hasMultiplicativeNorm_of_frequently_hasShiftBound
-    (h_expand.mono fun e ⟨c, k, h_inv, h_nonunit, h_cop, h_dvd, h_det⟩ ↦ ?_)
+    (h_expand.mono fun e ⟨c, k, h_inv, _, h_cop, h_dvd, h_det⟩ ↦ ?_)
   have hc_ne : c ≠ 0 := fun hc0 ↦ by simp [IsCoprime, hc0] at h_cop
   have hc_inst : NeZero c := ⟨hc_ne⟩
   refine ⟨c, hc_ne, h_inv, fun A y hy ↦ ?_⟩
@@ -940,10 +922,6 @@ lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p 
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.mpr hm_pos
   have h_dvd_pow : (n * i : R) ∣ c ^ (j + 1) - 1 := mk_span_eq_iff_dvd_sub.mp h_pow
   have h_cop_pow : IsCoprime (c ^ (j + 1)) (star (c ^ (j + 1))) := by simpa using h_cop.pow
-  -- A non-unit prime to its conjugate differs from it.
-  have h_ne_star : c ^ (j + 1) ≠ star (c ^ (j + 1)) := by
-    intro h_eq
-    exact h_nonunit (by simpa using h_cop_pow.isUnit_of_dvd h_eq.dvd)
   -- `c ^ (j + 1) - 1` and its conjugate are multiples of `n i`, which maps the dual lattice of
   -- `i • B` into `L`.
   have h_tor (a : V) (ha : a ∈ (i • B).dualLattice) : n • i • a ∈ L :=
@@ -962,7 +940,7 @@ lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p 
     simpa only [map_natCast, ContinuousLinearMap.natCast_apply] using h_mem
   have h_det_pow : v (LinearMap.det (F (star (c ^ (j + 1))) : V →ₗ[ℂ] V)) = 1 := by simp [h_det]
   exact (h.nsmul hi0).hasShiftBound_one_of_ker rfl
-    (h_dual_of_dvd h_dvd_pow) (h_dual_of_dvd h_dvd_star) h_ne_star hp hv
+    (h_dual_of_dvd h_dvd_pow) (h_dual_of_dvd h_dvd_star) hp hv
     h_det_pow h_pos (by grind [map_mem]) h_cop_pow hy_p
 
 end New.ThetaTori.IsHermitianAction

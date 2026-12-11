@@ -336,6 +336,22 @@ private lemma exp_mul_sub_eq_of_sub_mem {c κ : R} (hκ : κ = c - star c) (x : 
   simp [hκ, h.adjoint, action_comm, h.star_eq_one_sub]
   ring
 
+/-- The Poincaré kernel `K` of the canonical multiplier (`ThetaTori.LatticeForm.poincareSeries`, a
+sum of `ThetaTori.LatticeForm.poincareTerm` over the lattice) at `(c x, star c x)` is the complex
+conjugate of its value at `(star c x, c x)`. -/
+lemma poincareSeries_eq_conj_poincareSeries_star (c : R) (x : V) :
+    B.poincareSeries h.multiplier (F c x) (F (star c) x) =
+      starRingEnd ℂ (B.poincareSeries h.multiplier (F (star c) x) (F c x)) := by
+  -- Conjugate term by term and substitute `l ↦ -l` in the sum over the lattice.
+  simp only [ThetaTori.LatticeForm.poincareSeries, conj_tsum]
+  rw [← tsum_comp_neg]
+  refine tsum_congr fun l ↦ ?_
+  rw [ThetaTori.LatticeForm.poincareTerm, ThetaTori.LatticeForm.poincareTerm, h.multiplier_eq_exp,
+    h.multiplier_eq_exp]
+  simp [← exp_sub, ← exp_conj]
+  -- the exponents differ by `B x y - B y x` for lattice vectors, by adjointness and symmetry
+  grind [h.exp_eq_of_mem_lattice l.prop (h.map_mem β _ l.prop), action_comm, adjoint, conj_symm]
+
 variable [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R]
 
 /-- For hermitian data `h` and `κ = c - star c ≠ 0`, with `α = star β * κ - c`: the Poincaré
@@ -421,17 +437,76 @@ private lemma exists_haar_integral_exp_form_eq [MeasurableSpace V] [BorelSpace V
   refine .trans ?_ ((integral_gauss h_pos 0).trans (by simp [M_mul]))
   simp (disch := fun_prop) [μ, integral_map, quadExp, ← h.conj_symm, M_adj, M_form, hκ]
 
+omit [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R] in
+/-- The determinants of the actions of conjugate elements are complex conjugates. -/
+private lemma det_action_star_eq_conj (c : R) : (F (star c)).det = conj (F c).det := by
+  let b : Basis (Fin (finrank ℂ V)) ℂ V := finBasis ℂ V
+  let e : (Fin (finrank ℂ V) → ℂ) ≃L[ℂ] V := b.equivFun.symm.toContinuousLinearEquiv
+  let M (a : R) : Matrix (Fin (finrank ℂ V)) (Fin (finrank ℂ V)) ℂ :=
+    (.pi (fun i ↦ B (b i)) ∘ₗ (F a).toLinearMap ∘ₗ e.toLinearEquiv.toLinearMap).toMatrix'
+  have M_adj (a : R) : (M a)ᴴ = M (star a) := by
+    ext i j
+    simp [M, e, ← h.conj_symm, h.adjoint]
+  have M_form (a : R) (x : Fin (finrank ℂ V) → ℂ) :
+      star x ⬝ᵥ M a *ᵥ x = conj (B (F a (e x)) (e x)) := by
+    simp [M, e, dotProduct, ← h.conj_symm]
+  have M_mul (a : R) : M a = M 1 * (F a).toMatrix b b := by
+    refine .trans ?_ (LinearMap.toMatrix'_mul ..)
+    ext i j
+    simp [M, e]
+  have h_pos : ((M 1)ᴴ + (M 1)ᴴᴴ).PosDef := by
+    refine .of_dotProduct_mulVec_pos (isHermitian_add_transpose_self _) fun x hx ↦ ?_
+    have he : e x ≠ 0 := by simpa [map_eq_zero_iff, e.injective] using hx
+    have hp := h.pos _ he
+    simp only [M_adj, star_one, add_mulVec, dotProduct_add, M_form, map_one]
+    change 0 < conj (B (e x) (e x)) + conj (B (e x) (e x))
+    have hz : 0 < B (e x) (e x) := Complex.pos_iff.mpr ⟨hp, by
+      have him := congrArg Complex.im (h.conj_symm (e x) (e x))
+      simp only [Complex.conj_im] at him
+      linarith⟩
+    rw [← h.conj_symm (e x) (e x)]
+    exact add_pos hz hz
+  have h_det : (M 1).det ≠ 0 := by
+    have hd := IsAccretive.det_ne_zero h_pos
+    rw [M_adj, star_one] at hd
+    exact hd
+  have hreal : conj (M 1).det = (M 1).det := by
+    change star (M 1).det = _
+    rw [← det_conjTranspose, M_adj, star_one]
+  have hc := congrArg det (M_adj c)
+  rw [det_conjTranspose, M_mul c, M_mul (star c), det_mul, det_mul] at hc
+  change conj ((M 1).det * _) = _ at hc
+  rw [map_mul, hreal] at hc
+  simpa only [LinearMap.det_toMatrix] using (mul_left_cancel₀ h_det hc).symm
+
 /-- Let `h` say that `B` is a positive definite hermitian form whose Riemann form is integral on the
 full-rank lattice `L`, and that `F` is an action of `R` preserving `L` with `F (star a)` adjoint to
 `F a` and `star β = 1 - β`. Let `K(x, y) = ∑_{l ∈ L} exp(B(x, y - x + l) - B(l, y) - B(l,
-l)/2) / χ(l)` be the Poincaré series of the Appell–Humbert data `h.isAppellHumbert`, and let
-`κ = c - star c` be non-zero. Then the mean over `V / L` of `x ↦ K(c̄ x, c x)`, where `c̄ = star c`,
+l)/2) / χ(l)` be the Poincaré series of the Appell–Humbert data `h.isAppellHumbert`. The mean over
+`V / L` of `x ↦ K(c̄ x, c x)`, where `c̄ = star c`,
 times the complex conjugate of the determinant of `F c̄` on `V`, has a real fourth power. -/
-lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - star c) :
+lemma isSelfAdjoint_quotMean_pow (c : R) :
     IsSelfAdjoint
       ((quotMean L.toAddSubgroup
           (fun x : V ↦ B.poincareSeries h.multiplier (F (star c) x) (F c x)) *
         conj (F (star c)).det) ^ 4) := by
+  by_cases hc : star c = c
+  · have hkernel (x : V) :
+        B.poincareSeries h.multiplier (F c x) (F c x) =
+          conj (B.poincareSeries h.multiplier (F c x) (F c x)) := by
+      simpa only [hc] using h.poincareSeries_eq_conj_poincareSeries_star c x
+    have hmean : IsSelfAdjoint (quotMean L.toAddSubgroup
+        (fun x : V ↦ B.poincareSeries h.multiplier (F c x) (F c x))) := by
+      change conj _ = _
+      simp [quotMean, ← integral_conj, ← hkernel]
+    have hdet : IsSelfAdjoint (conj (F c).det) := by
+      change conj (conj (F c).det) = conj (F c).det
+      simpa only [hc, starRingEnd_self_apply] using h.det_action_star_eq_conj c
+    rw [hc]
+    rw [IsSelfAdjoint, star_pow, star_mul, hmean, hdet, mul_comm]
+  let κ := c - star c
+  have hκ : κ = c - star c := rfl
+  have : NeZero κ := ⟨sub_ne_zero.mpr (Ne.symm hc)⟩
   -- Write the terms of the series as `l = κ z`, `z ∈ κ⁻¹ L`. Unfolding turns the mean into a Gauss
   -- sum over `h.MulKernel κ` times a Gaussian integral over `V`, divided by the covolume of `L`.
   -- The integral is `1 / conj (D * det c̄)` with `D` from `exists_haar_integral_exp_form_eq`;
