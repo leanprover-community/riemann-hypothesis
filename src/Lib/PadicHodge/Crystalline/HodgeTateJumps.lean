@@ -837,15 +837,28 @@ variable [Module.Finite ℤ_[p] R]
 /-- The ℤ_p-algebra maps R → ℂ_p, finitely many as R is finite over ℤ_p, form a `Fintype`. -/
 instance : Fintype (R →ₐ[ℤ_[p]] ℂ_[p]) := ofFinite _
 
-omit [Algebra.IsAlgebraic ℤ_[p] R] in
-/-- A domain R that is finite free over ℤ_p has rank_{ℤ_p} R embeddings into ℂ_p over ℤ_p. -/
+omit [Algebra.IsAlgebraic ℤ_[p] R] [FaithfulSMul ℤ_[p] R] in
+/-- For a domain `R` finite over `ℤ_[p]`, the number of `ℤ_[p]`-algebra maps to `ℂ_[p]` equals
+the rank of `R` over `ℤ_[p]`. If the structure map has nonzero kernel, both quantities vanish. -/
 @[simp]
 lemma card_algHom_eq_finrank : Fintype.card (R →ₐ[ℤ_[p]] ℂ_[p]) = finrank ℤ_[p] R := by
-  refine le_antisymm (card_eq_nat_card.trans_le (card_algHom_le_finrank ℤ_[p] R ℂ_[p])) ?_
-  -- The values of the embeddings on a basis of `R` give `finrank ℤ_[p] R` independent vectors
-  -- with one coordinate for each embedding.
-  simpa using (linearIndependent_algHom_coord (R := R) (![.id] : Fin 1 → R →ₗ[ℤ_[p]] R)
-    (finBasis ℤ_[p] R) (by simp)).fintype_card_le_finrank
+  by_cases h : FaithfulSMul ℤ_[p] R
+  · refine le_antisymm (card_eq_nat_card.trans_le (card_algHom_le_finrank ℤ_[p] R ℂ_[p])) ?_
+    -- The values of the embeddings on a basis of `R` give independent vectors.
+    simpa using (linearIndependent_algHom_coord (R := R) (![.id] : Fin 1 → R →ₗ[ℤ_[p]] R)
+      (finBasis ℤ_[p] R) (by simp)).fintype_card_le_finrank
+  have h_not_injective : ¬ Function.Injective (algebraMap ℤ_[p] R) :=
+    fun hi ↦ h ((faithfulSMul_iff_algebraMap_injective ..).mpr hi)
+  obtain ⟨a, b, hab, hne⟩ := Function.not_injective_iff.mp h_not_injective
+  have h_zero : algebraMap ℤ_[p] R (a - b) = 0 := by rw [map_sub, hab, sub_self]
+  have h_ne : a - b ≠ 0 := sub_ne_zero.mpr hne
+  -- The kernel element annihilates `R` and rules out any map to the characteristic-zero field.
+  have h_rank : Module.rank ℤ_[p] R = 0 :=
+    rank_eq_zero_iff.mpr fun x ↦ ⟨a - b, h_ne, by rw [Algebra.smul_def, h_zero, zero_mul]⟩
+  have : IsEmpty (R →ₐ[ℤ_[p]] ℂ_[p]) := ⟨fun f ↦ h_ne <|
+    (FaithfulSMul.algebraMap_injective ℤ_[p] ℂ_[p]) (by
+      simpa only [f.commutes, map_zero] using congrArg f h_zero)⟩
+  simp [Module.finrank, h_rank]
 
 omit [Algebra.IsAlgebraic ℤ_[p] R] in
 open scoped Classical in
