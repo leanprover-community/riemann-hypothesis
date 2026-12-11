@@ -729,7 +729,7 @@ lemma mul_E_pow_mem_liftIdeal_one {S : PairingSide O} {r : ℕ} {i : Letter} {n 
 0, the ideal of multipliers that lift constants exactly.
 
 The proof uses
-[Stacks Project, Lemma 10.20.1 (Tag 00DV)](https://stacks.math.columbia.edu/tag/00DV). -/
+[Stacks Project, Lemma 10.20.1 (4) (Tag 00DV)](https://stacks.math.columbia.edu/tag/00DV). -/
 lemma liftIdeal_le_of_p_pow_mem {S : PairingSide O} {l : ℕ} {i : Letter} {c : ℕ}
     (h_mem : (p : Ainf) ^ c ∈ S.liftIdeal (p ^ (c + 1)) l i) :
     S.liftIdeal (p ^ (c + 1)) l i ≤ S.liftIdeal 0 l i := by
