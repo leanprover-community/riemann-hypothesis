@@ -195,7 +195,7 @@ private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
 
 /-- For a nonzero theta function `y` and a point `z` where some theta function `x` does not vanish,
 some weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) y` does not vanish at `z`. -/
-private lemma exists_weighted_shift_eval_ne_zero [IsDomain O] [IsFractionRing O ℂ]
+private lemma exists_weighted_shift_eval_ne_zero
     {x y : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0) (hy : y ≠ 0) :
     ∃ s : B.dualLattice ⧸ B.latticeInDual,
       ((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z ≠ 0 := by
@@ -204,15 +204,15 @@ private lemma exists_weighted_shift_eval_ne_zero [IsDomain O] [IsFractionRing O 
   have h_rhs : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) • (x.val z / 1) • y.val = 0 := by
     rw [hB.weighted_shift_expand he_mul x y z 1]
     simp only [h_none, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
-  -- Flatness of the fraction field makes the function space torsion-free over `O`.
-  have : Flat O ℂ := IsLocalization.flat ℂ (nonZeroDivisors O)
-  have h_card : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) ≠ 0 := by
-    refine ne_zero_of_map (f := algebraMap O ℂ) ?_
-    rw [map_natCast]
-    exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  rw [div_one] at h_rhs
+  -- The cardinal acts through its image in ℂ, where it is nonzero.
+  have h_card : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have h_zero : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : ℂ) • x.val z • y.val = 0 := by
+    funext w
+    have hw := congrFun h_rhs w
+    simpa [Algebra.smul_def] using hw
   exact smul_ne_zero h_card (smul_ne_zero hx (show y.val ≠ 0 from fun h ↦ hy (Subtype.ext h)))
-    h_rhs
+    h_zero
 
 /-- For a nonzero finite family `u` of theta functions and a point `z` where some theta function `x`
 does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
