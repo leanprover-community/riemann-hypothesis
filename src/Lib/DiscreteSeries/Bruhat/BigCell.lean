@@ -309,6 +309,11 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
   have h_det : M.det = x * D := det_eq_mul_submatrix_of_last_col h_entry
   exact ⟨D * d, mul_mem hD hd, by rwa [← mul_assoc, ← h_det]⟩
 
+/-- An integral unimodular Gram matrix is a Hermitian unit over the ambient ring. -/
+private lemma hermitianUnit_of_unimodular {R : Subring A} (hT : IsUnimodular R T.splitGram) :
+    IsHermitianUnit T.splitGram :=
+  ⟨hT.1, (Matrix.isUnit_iff_isUnit_det _).2 hT.isUnit_det_and_isIntMatrix_inv.1⟩
+
 section IntegralDecomp
 
 variable [IsHermitianUnit T.splitGram] [TraceOne A]
@@ -325,6 +330,7 @@ private lemma heisenbergElem_mem_besselU (j : Fin 𝔰.ϱ)
 variable {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.splitGram)
 include hT
 
+omit [IsHermitianUnit T.splitGram] in
 /-- If `T : 𝔰.Form A` is a form over a commutative ring with involution `A` satisfying
 `TraceOne A` whose Gram matrix `T.splitGram` is a Hermitian unit unimodular over a star-stable
 subring `R`, `σ ∈ T.floorGroup j` lies in `intGL 𝔰.BesselIndex R` for `j : Fin 𝔰.ϱ`, and
@@ -336,6 +342,7 @@ private lemma exists_besselU_mul_floorWeyl_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ :
     (hx_inv : (x⁻¹ : Aˣ).val ∈ R) :
     ∃ a ∈ T.besselU, a ∈ T.floorGroup j ∧ a.val ∈ intGL 𝔰.BesselIndex R ∧
       σ⁻¹ * (a * floorWeyl j x.val) ∈ T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by
+  let : IsHermitianUnit T.splitGram := hermitianUnit_of_unimodular hT
   obtain ⟨v, hv⟩ : ∃ v, (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (inl j) ↑x⁻¹ =
       (TraceOne.heisenbergElem (T := T) j v : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ
         Pi.single (eStar j) 1 :=
@@ -364,6 +371,7 @@ private lemma exists_besselU_mul_floorWeyl_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ :
     simp [BesselIndex.level]
   exact ⟨a, heisenbergElem_mem_besselU j v, (heisenbergElem_mem_floorUnipotent j v).1, a_int, h_fix⟩
 
+omit [IsHermitianUnit T.splitGram] in
 /-- One step of the normal form. Let the form be unimodular over `R`, let `σ` lie in `GL(R)` and
 fix the first `j` hyperbolic pairs, and let its pivot `x`, the entry at `(e*_j, e_j)`, be a unit
 of `R`. Then `σ = a w_j(x) σ' b⁻¹`, where `w_j(x) = floorWeyl j x` exchanges `e_j` and `e*_j` up to
@@ -377,6 +385,7 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
       a.val ∈ intGL 𝔰.BesselIndex R ∧
       b.val ∈ intGL 𝔰.BesselIndex R ∧
       σ'.val ∈ intGL 𝔰.BesselIndex R := by
+  let : IsHermitianUnit T.splitGram := hermitianUnit_of_unimodular hT
   -- Choose `a` via `exists_besselU_mul_floorWeyl_of_mem_intGL` so `g = σ⁻¹ (a w_j(x))` fixes
   -- `e_j`, then choose a Heisenberg element `b` to correct `e*_j`.
   obtain ⟨a, ha, ha_floor, a_int, h_fix⟩ :=
@@ -398,6 +407,7 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
   refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
     group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 
+omit [IsHermitianUnit T.splitGram] in
 /-- The normal form on the big cell, with integrality. Let the form be unimodular over `R`, let
 `γ` lie in `GL(R)`, and let the leading minors `δ_1, …, δ_{n-1}` of `Z(γ)`, the matrix of
 products of the frame with its image, have inverses in `R` (here `n = ϱ + 1`). Then for every
@@ -590,8 +600,7 @@ theorem big_cell_unique (hσ : σ ∈ floorGroup 𝔰.ϱ) {v w : T.besselU × T.
 e*_a ↦ e_a/p̄_a for a < ϱ, fixing the other basis vectors. If `u⁻¹ w_p σ u'` lies in `GL(R)`, where
 `u`, `u'` are in the unipotent group `𝖴` and `σ` fixes all hyperbolic pairs, and the inverses of
 `p a`, `a < ϱ`, lie in `R`, then `u`, `σ` and `u'` lie in `GL(R)`. -/
-theorem big_cell_factors_mem_intGL [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R]
+theorem big_cell_factors_mem_intGL [TraceOne A] {R : Subring A} [IsStarStable R]
     (hT : IsUnimodular R T.splitGram) {u u' : T.G} (hu : u ∈ T.besselU) (hu' : u' ∈ T.besselU)
     (hσ : σ ∈ floorGroup 𝔰.ϱ) (hp : ∀ a : Fin 𝔰.ϱ, ((p a)⁻¹ : Aˣ).val ∈ R)
     (h_int : (u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u').val ∈ intGL 𝔰.BesselIndex R) :
