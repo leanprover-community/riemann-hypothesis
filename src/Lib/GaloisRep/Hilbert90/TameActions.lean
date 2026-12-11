@@ -8,6 +8,7 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
+import TauCeti.RingTheory.Hilbert90.TameLevel
 import TauCeti.RingTheory.ProfiniteRing
 
 /-!
@@ -82,6 +83,18 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
     m ∈ P :=
   let ⟨_, _, _, _, h_inertia⟩ := h_tame; h_inertia i hi P h_triv
 
+private theorem IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
+    TauCeti.TameHilbert90.IsTameAtLevel σ p m :=
+  ⟨h.apply_eq_self, h.exists_dvd_sum_sub_one, h.pow_eq_one, h.pos, by
+    intro i hi P hP h_triv
+    exact h.mem_of_forall_sub_mem hi P h_triv⟩
+
+private theorem IsTameAtLevel.ofTauCeti (h : TauCeti.TameHilbert90.IsTameAtLevel σ p m) :
+    IsTameAtLevel σ p m :=
+  ⟨h.map_level, h.exists_dvd_sum_range_pow_sub_one, h.pow_eq_one, h.pos, by
+    intro i hi P hP h_triv
+    exact h.mem_of_forall_sub_mem hi P h_triv⟩
+
 /-! ### Norms, traces and examples of tame actions -/
 
 /-- For a ring endomorphism `σ` of `R`, an element `m` and `p : ℕ`, the `p`-th iterate of
@@ -117,26 +130,14 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
 
 /-- The identity automorphism acts tamely at level `m` with exponent `1`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
-  ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by omega⟩
+  IsTameAtLevel.ofTauCeti (TauCeti.TameHilbert90.isTameAtLevel_id m)
 
 /-- If a ring endomorphism `σ` of a commutative ring `R` has `σ ^ 2 = 1`, some `x - σ x` is a unit,
 and `σ m = m`, then `σ` acts tamely (`New.IsTameAtLevel`) at level `m` with exponent `2`. -/
 lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (x - σ x))
     (hm : σ m = m) :
-    IsTameAtLevel σ 2 m := by
-  obtain ⟨z, hz⟩ := hx.exists_right_inv
-  have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
-  -- `σ` negates `x - σ x`, hence also its inverse `z`, so `x * z` has trace `(x - σ x) * z = 1`
-  have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
-  have hσz : σ z = -z := by linear_combination (-σ z) * hz - z * h_map
-  refine ⟨hm, ⟨x * z, ?_⟩, hσ, two_pos, ?_⟩
-  · have h_trace : x * z + σ x * σ z = 1 := by linear_combination σ x * hσz + hz
-    simp [sum_range_succ, h_trace]
-  · -- `σ` is not trivial modulo any prime, since `x - σ x` is a unit
-    intro i ⟨hi_pos, hi_lt⟩ P _ h_triv
-    obtain rfl : i = 1 := by omega
-    have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
-    exact P.mem_of_dvd hx.dvd h_mem
+    IsTameAtLevel σ 2 m :=
+  IsTameAtLevel.ofTauCeti (TauCeti.TameHilbert90.IsTameAtLevel.of_sq_eq_one_of_isUnit_sub hσ hx hm)
 
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
   Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
@@ -262,49 +263,8 @@ and `P` is a prime not containing `m`, then some `r ∉ P` multiplies `V` into t
 fixed by `τ`. -/
 lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ p m)
     (τ : V →ₛₗ[σ] V) (hτ : ∀ v : V, τ^[p] v = v) (P : Ideal R) [hP : IsPrime P] (hm : m ∉ P) :
-    ∃ r ∉ P, ∀ v : V, r • v ∈ Submodule.span R (fixedPoints τ) := by
-  -- Given `v`, put `L w = ∑ z < p, w z • τ^[z] v` for a family `w` of scalars. On an orbit
-  -- `w z = (σ ^ z) a` this is `∑ τ^[z] (a • v)`, which `τ` fixes; so `L` sends the span of the
-  -- orbits into the span of the fixed vectors. Orbits are closed under products, and each `σ ^ i`
-  -- moves some `u i` modulo `P`. So the span contains a `w` with `w 0 ∉ P` and `w z = 0` for
-  -- `0 < z < p`, and for it `L w = w 0 • v`.
-  have h_move (i : ℕ) (hi : i ∈ Set.Ioo 0 p) : ∃ a : R, (σ ^ i) a - a ∉ P := by
-    by_contra! h_triv
-    exact hm (h_tame.mem_of_forall_sub_mem hi P h_triv)
-  choose! u hu using h_move
-  let orbit : R →+* ℕ → R := RingHom.pi fun i : ℕ ↦ σ ^ i
-  let w : ℕ → R := ∏ i ∈ Ioo 0 p, ((σ ^ i) (u i) • 1 - orbit (u i))
-  have hw_mem : w ∈ Submodule.span R (orbit.range : Set (ℕ → R)) := by
-    have h_adjoin : w ∈ adjoin R (orbit.range : Set (ℕ → R)) := prod_mem fun i _ ↦
-      sub_mem (Subalgebra.smul_mem _ (one_mem _) _) (subset_adjoin ⟨u i, rfl⟩)
-    simpa using (adjoin_eq_span R (orbit.range : Set (ℕ → R))).le h_adjoin
-  have hw_zero (z : ℕ) (hz : z ∈ Ioo 0 p) : w z = 0 := by simp [w, orbit, prod_eq_zero hz]
-  -- `w 0` is the product of the `(σ ^ i) (u i) - u i`, none of which lies in `P`
-  have hw0 : w 0 ∉ P := by
-    have h_eval : w 0 = ∏ i ∈ Ioo 0 p, ((σ ^ i) (u i) - u i) := by simp [w, orbit]
-    rw [h_eval, hP.prod_mem_iff]
-    rintro ⟨i, hi, h_mem⟩
-    exact hu i (mem_Ioo.mp hi) h_mem
-  refine ⟨w 0, hw0, fun v ↦ ?_⟩
-  let L : (ℕ → R) →ₗ[R] V := ∑ z ∈ range p, (LinearMap.proj z).smulRight (τ^[z] v)
-  have hL_orbit (a : R) : L (orbit a) ∈ fixedPoints τ := by
-    have h_period : (σ ^ p) a • τ^[p] v = (σ ^ 0) a • τ^[0] v := by
-      rw [h_tame.pow_eq_one, hτ, pow_zero, iterate_zero_apply]
-    have h_succ (z : ℕ) : (σ ^ (z + 1)) a • τ^[z + 1] v = τ ((σ ^ z) a • τ^[z] v) := by
-      simp only [map_smulₛₗ, RingHom.coe_pow, iterate_succ_apply']
-    simp only [L, LinearMap.sum_apply]
-    exact Finset.map_sum_range_eq_self_of_periodic (τ : V →+ V) (fun z ↦ (σ ^ z) a • τ^[z] v)
-      h_period h_succ
-  have hL_w : L w = w 0 • v := by
-    rw [LinearMap.sum_apply, sum_eq_single_of_mem 0 (mem_range.mpr h_tame.pos)]
-    · simp
-    · intro z hz hz_ne
-      simp [hw_zero z (mem_Ioo.mpr ⟨pos_of_ne_zero hz_ne, mem_range.mp hz⟩)]
-  have h_le : (Submodule.span R (orbit.range : Set (ℕ → R))).map L ≤ .span R (fixedPoints τ) :=
-    (L.map_span_le _ _).mpr <| by
-      rintro _ ⟨a, rfl⟩
-      exact Submodule.subset_span (hL_orbit a)
-  exact h_le ⟨w, hw_mem, hL_w⟩
+    ∃ r ∉ P, ∀ v : V, r • v ∈ Submodule.span R (fixedPoints τ) :=
+  h_tame.toTauCeti.exists_smul_mem_span_fixedPoints τ hτ P hm
 
 /-! ### Hilbert 90 and norms at level `m` -/
 
