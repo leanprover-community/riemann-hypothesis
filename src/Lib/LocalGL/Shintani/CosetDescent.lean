@@ -309,9 +309,14 @@ lemma Lift.evalGL_mem_virtualChars (h : Lift Z F G) : F.evalGL ∈ virtualChars 
 
 variable [Finite k]
 
+omit [Finite k'] [Finite k] in
 /-- If F lifts to F' and G lifts to G' with coefficients in a commutative ring R (`New.Lift`), then
 F - G lifts to F' - G'. -/
-lemma Lift.sub (h : Lift R F F') (h' : Lift R G G') : Lift R (F - G) (F' - G') := by
+lemma Lift.sub (h : Lift R F F') (h' : Lift R G G') :
+    let _ : Sub (Hall k) := inferInstanceAs (Sub (SimClass k → ℂ))
+    let _ : Sub (Hall k') := inferInstanceAs (Sub (SimClass k' → ℂ))
+    Lift R (F - G) (F' - G') := by
+  dsimp only
   intro m
   obtain ⟨Φ, hΦ, hΦ_F, hΦ_F'⟩ := h m
   obtain ⟨Ψ, hΨ, hΨ_G, hΨ_G'⟩ := h' m
