@@ -295,15 +295,17 @@ instance finite_levelSpace_smoothFormRep [Module.Finite ℂ W] :
   .of_injective (evalClassReps e ρ χ Quot.out) (evalClassReps_injective Quot.out_eq)
 
 /-- Let `e : Γ →* G` be injective, `K` a level of finite type for `e(Γ)` (`New.HasFiniteType`), `χ`
-a character of `K` trivial near `1` and `ρ` a finite-dimensional representation of `Γ` on `W`. If
+a character of `K` trivial near `1` and `ρ` a representation of `Γ` on `W`. If
 all stabilisers `classAut e.range K g = e(Γ) ∩ g K g⁻¹` are trivial, the space of smooth
-`φ : G → W` with `φ (e γ * g * k) = χ k • ρ γ (φ g)` has dimension the number of double cosets
-`e(Γ) \ G / K` times the dimension of `W`. -/
-lemma finrank_levelSpace_smoothFormRep [Module.Finite ℂ W]
+`φ : G → W` with `φ (e γ * g * k) = χ k • ρ γ (φ g)` has finrank the number of double cosets
+`e(Γ) \ G / K` times the finrank of `W`. -/
+lemma finrank_levelSpace_smoothFormRep
     (h_free : ∀ g : G, classAut e.range K g = ⊥) :
     finrank ℂ (levelSpace (smoothFormRep e ρ) K χ) =
       Nat.card (DoubleCosets e.range K) * finrank ℂ W := by
-  simp [(freeLevelEquiv e ρ χ h_free Quot.out_eq).finrank_eq, finrank_pi_fintype]
+  rw [(freeLevelEquiv e ρ χ h_free Quot.out_eq).finrank_eq]
+  rw [Module.finrank, rank_fun_eq_lift_mul]
+  simp [Module.finrank, Cardinal.toNat_mul, Nat.card_eq_fintype_card]
 
 end New
 
