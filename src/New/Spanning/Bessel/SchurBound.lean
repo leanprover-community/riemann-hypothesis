@@ -301,7 +301,7 @@ private lemma integral_inner_translate_eq_dsCoeffInFrame_mul
   have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
       l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
         (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
-    hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
+    hF.integral_inner_translate rfl hF.map_unipotent_mul F_int
       (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
   simpa [(formalDegree_pos h_gap).ne'] using h_inner
 
@@ -384,7 +384,7 @@ theorem hasSchurBound_of_convolve_eq
         simp only [convolve.eq_1 (convolve F (X w)), inv_inv]
       _ ≤ .ofReal ((∫ g, ‖X w g‖ ^ 2) / l.formalDegree) *
           (.ofReal l.formalDegree⁻¹ * ∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure) * ∫⁻ y, ‖φ y‖ₑ ^ 2 :=
-        hF.lintegral_sq_convolve_convolve_le rfl (by simp) hF.map_unipotent_mul F_int (X_int w)
+        hF.lintegral_sq_convolve_convolve_le rfl hF.map_unipotent_mul F_int (X_int w)
           (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv
           (isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame h_gap) idem_conv φ_int
       _ ≤ _ := by grw [norm_le]

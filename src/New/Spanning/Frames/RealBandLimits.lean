@@ -340,7 +340,7 @@ lemma sq_lintegral_enorm_inner_le {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA
   have h_translate : ∫⁻ y, ‖B (y * x)‖ₑ ^ 2 ∂besselQuotMeasure =
       ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure := by
     simpa only [Function.comp_apply, ofReal_norm] using
-      ((hB.identDistrib_norm_translate rfl (by simp) hB.map_unipotent_mul x).comp
+      ((hB.identDistrib_norm_translate rfl hB.map_unipotent_mul x).comp
         (u := fun r : ℝ ↦ ENNReal.ofReal r ^ 2) (by fun_prop)).lintegral_eq
   rw [← h_translate]
   refine sq_lintegral_le (by fun_prop) (by fun_prop) fun y ↦ ?_
