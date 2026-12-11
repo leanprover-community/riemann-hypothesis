@@ -346,11 +346,30 @@ lemma ellVal_natCast {n : ℕ} (hn : n ≠ 0) : ellVal (ℓ := ℓ) n = padicVal
 lemma ellVal_ell : ellVal (ℓ : PadicAlgCl ℓ) = 1 := by
   simp [norm_p_eq_inv, ellVal, NeZero.ne, Fact.out]
 
-/-- For each nonzero order, `ℚ̄_ℓ` has a primitive root of unity of norm `1`. -/
-lemma exists_isPrimitiveRoot_norm_eq_one (n : ℕ) [NeZero n] :
+/-- For positive `n`, there is a primitive `n`-th root of unity in `ℚ̄_ℓ` of norm one.
+For `n = 0`, there is a norm-one element of infinite multiplicative order. -/
+lemma exists_isPrimitiveRoot_norm_eq_one (n : ℕ) :
     ∃ ζ : PadicAlgCl ℓ, IsPrimitiveRoot ζ n ∧ ‖ζ‖ = 1 := by
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl ℓ) n
-  exact ⟨ζ, hζ, (hζ.isOfFinOrder (NeZero.ne n)).norm_eq_one⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- The rational integer `ℓ + 1` is an ℓ-adic unit of infinite order.
+    have hℓ : 1 < ℓ := (Fact.out : ℓ.Prime).one_lt
+    refine ⟨(ℓ : PadicAlgCl ℓ) + 1, ⟨pow_zero _, ?_⟩, ?_⟩
+    · intro m hm
+      rw [zero_dvd_iff]
+      by_contra hm_ne
+      have h_pow : 1 < (ℓ + 1) ^ m := Nat.one_lt_pow hm_ne (by omega)
+      have h_eq : (ℓ + 1) ^ m = 1 := by exact_mod_cast hm
+      exact h_pow.ne' h_eq
+    · have h_norm : ‖(ℓ : PadicAlgCl ℓ)‖ < 1 := by
+        rw [norm_p_eq_inv]
+        exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hℓ)
+      simpa [max_eq_right h_norm.le] using
+        IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
+          (show ‖(ℓ : PadicAlgCl ℓ)‖ ≠ ‖(1 : PadicAlgCl ℓ)‖ by simpa using h_norm.ne)
+  · have : NeZero n := ⟨hn.ne'⟩
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl ℓ) n
+    exact ⟨ζ, hζ, (hζ.isOfFinOrder hn.ne').norm_eq_one⟩
+
 
 namespace CoeffRing
 
@@ -408,13 +427,12 @@ lemma normLength_mono : Monotone O.normLength := fun a b hab ↦ by
   obtain ⟨c, rfl⟩ := le_iff_exists_add.1 hab
   simp
 
-/-- For `k ≠ 0`, all coefficient rings `O` (rings of integers of finite Galois extensions of ℚ_ℓ
-inside ℚ̄_ℓ) that are sufficiently large with respect to inclusion contain a primitive `k`-th root
-of unity. -/
-lemma eventually_exists_isPrimitiveRoot (k : ℕ) [NeZero k] :
+/-- For positive `k`, every sufficiently large coefficient ring contains a primitive
+`k`-th root of unity. For `k = 0`, it contains an element of infinite multiplicative order. -/
+lemma eventually_exists_isPrimitiveRoot (k : ℕ) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k := by
   obtain ⟨ζ, hζ, h_norm⟩ := exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) k
-  -- A root of unity has norm `1`, so it lies in all large enough `O`.
+  -- The chosen element has norm `1`, so it lies in all large enough `O`.
   filter_upwards [eventually_mem h_norm.le] with O hO
   exact ⟨⟨ζ, hO⟩, .coe_submonoidClass_iff.1 hζ⟩
 
