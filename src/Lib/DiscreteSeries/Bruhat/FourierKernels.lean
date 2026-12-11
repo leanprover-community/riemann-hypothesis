@@ -107,21 +107,24 @@ the square of its integral is at most μ(S) times the integral over y of the squ
 over w and z. -/
 lemma enorm_integral_prod_compProd_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    {μ : Measure Y} [SFinite μ] {η : Kernel (Y × W) Z} [IsSFiniteKernel η] {f : (Y × W) × Z → E}
+    {μ : Measure Y} [SFinite μ] {η : Kernel (Y × W) Z} {f : (Y × W) × Z → E}
     {S : Set Y}
     (hf_meas : Measurable f) (hf_int : Integrable f ((μ.prod ν) ⊗ₘ η))
     (h_supp : ∀ p : (Y × W) × Z, f p ≠ 0 → p.1.1 ∈ S) :
     ‖∫ p : (Y × W) × Z, f p ∂(μ.prod ν) ⊗ₘ η‖ₑ ^ 2 ≤
       μ S * ∫⁻ y : Y, ‖∫ w : W, ∫ z : Z, f ((y, w), z) ∂η (y, w) ∂ν‖ₑ ^ 2 ∂μ := by
-  have h_fibre : Integrable (fun q : Y × W ↦ ∫ z : Z, f (q, z) ∂η q) (μ.prod ν) :=
-    integrable_integral_kernel hf_meas hf_int
-  have h_supp' (y : Y) (hy : ∫ w : W, ∫ z : Z, f ((y, w), z) ∂η (y, w) ∂ν ≠ 0) : y ∈ S := by
-    obtain ⟨w, hw⟩ := exists_ne_zero_of_integral_ne_zero hy
-    obtain ⟨z, hz⟩ := exists_ne_zero_of_integral_ne_zero hw
-    exact h_supp ((y, w), z) hz
-  rw [Measure.integral_compProd hf_int, integral_prod _ h_fibre]
-  grw [enorm_integral_sq_le h_supp',
-    setLIntegral_le_lintegral]
+  by_cases hη : IsSFiniteKernel η
+  · let : IsSFiniteKernel η := hη
+    have h_fibre : Integrable (fun q : Y × W ↦ ∫ z : Z, f (q, z) ∂η q) (μ.prod ν) :=
+      integrable_integral_kernel hf_meas hf_int
+    have h_supp' (y : Y) (hy : ∫ w : W, ∫ z : Z, f ((y, w), z) ∂η (y, w) ∂ν ≠ 0) : y ∈ S := by
+      obtain ⟨w, hw⟩ := exists_ne_zero_of_integral_ne_zero hy
+      obtain ⟨z, hz⟩ := exists_ne_zero_of_integral_ne_zero hw
+      exact h_supp ((y, w), z) hz
+    rw [Measure.integral_compProd hf_int, integral_prod _ h_fibre]
+    grw [enorm_integral_sq_le h_supp',
+      setLIntegral_le_lintegral]
+  · simp [Measure.compProd_of_not_isSFiniteKernel _ _ hη]
 
 end Fibres
 
