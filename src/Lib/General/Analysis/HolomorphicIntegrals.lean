@@ -70,8 +70,8 @@ variable {Y X Z : Type*} [MeasurableSpace Y] [NormedAddCommGroup X] [NormedSpace
 /-- The strong integral of a family `F` of bounded operators. If some bounded operator agrees
 with the map `x ↦ ∫ y, F y x ∂μ`, this is that operator (`New.strongIntegral_apply_of_exists`;
 `invFun (⇑)` picks a preimage under the coercion from operators to functions); otherwise it is an
-unspecified operator. The first case holds when every `y ↦ F y x` is integrable and the spaces are
-complete (`ContinuousLinearMap.exists_apply_eq_integral` and `New.strongIntegral_apply`). -/
+unspecified operator. If the domain is complete and every `y ↦ F y x` is integrable,
+`New.strongIntegral_apply` gives the pointwise integral. -/
 noncomputable def New.strongIntegral : X →L[ℂ] Z := invFun (⇑) fun x ↦ ∫ y : Y, F y x ∂μ
 
 lemma New.rep_apply_apply {G : Type*} [Monoid G] (ρ : G →* X →L[ℂ] X) (g h : G) (v : X) :
@@ -92,12 +92,15 @@ lemma New.strongIntegral_apply_of_exists
   obtain ⟨A, hA⟩ := h_exists
   exact congrFun (invFun_eq ⟨A, funext hA⟩) x
 
-/-- For Banach spaces `X`, `Z` and a family `F` of bounded operators such that `y ↦ F y x` is
-integrable for every `x`, the strong integral sends `x` to `∫ y, F y x ∂μ`. -/
-lemma New.strongIntegral_apply [CompleteSpace X] [CompleteSpace Z]
+/-- If `X` is complete and `y ↦ F y x` is integrable for every `x`, the strong integral
+sends `x` to `∫ y, F y x dμ`. When `Z` is incomplete, the Bochner integral is zero. -/
+lemma New.strongIntegral_apply [CompleteSpace X]
     (h_int : ∀ x : X, Integrable (fun y : Y ↦ F y x) μ) (x : X) :
-    strongIntegral μ F x = ∫ y : Y, F y x ∂μ :=
-  strongIntegral_apply_of_exists μ F (ContinuousLinearMap.exists_apply_eq_integral h_int) x
+    strongIntegral μ F x = ∫ y : Y, F y x ∂μ := by
+  apply strongIntegral_apply_of_exists μ F
+  by_cases hZ : CompleteSpace Z
+  · exact ContinuousLinearMap.exists_apply_eq_integral h_int
+  · exact ⟨0, fun _ ↦ by simp [integral_of_not_completeSpace hZ]⟩
 
 end OperatorIntegral
 
