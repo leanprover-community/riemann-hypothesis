@@ -227,25 +227,20 @@ section
 
 variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
-of `B = x a`, with `r` independent columns of `x` over `E` and `a` invertible over `𝔸f E`. If `M` is
-an `Ô E`-submodule of `L` of finite non-zero index `submoduleIndex M L`, then its discriminant is
-that of `L` times this index. -/
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- A finite-index sublattice has discriminant equal to the discriminant of the ambient lattice
+times the index. -/
 lemma IsLatticeOfRank.discriminant_eq_mul_submoduleIndex {L M : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) (h_le : M ≤ L) (h_index : submoduleIndex M L ≠ 0) :
     discriminant r M = discriminant r L * submoduleIndex M L := by
-  -- If `x a` is a basis of `L`, then `x a A` is a basis of `M`, and the index is that of `det A`.
-  obtain ⟨x, a, hx, rfl⟩ := hL
-  obtain ⟨A, hM, h_det⟩ : ∃ A : GL (Fin r) (𝔸f E),
-      colLattice (Ô E) (finAdeleMatrix x * a.val * A.val) = M ∧
-      (submoduleIndex M (colLattice (Ô E) (finAdeleMatrix x * a.val)) : ℝ) = genIndex A.val.det :=
-    exists_colLattice_mul_eq_of_le h_le h_index
-  have h_basis : finAdeleMatrix x * (a * A).val = finAdeleMatrix x * a.val * A.val :=
-    (Matrix.mul_assoc ..).symm
-  rw [h_det, ← hM, ← h_basis, discriminant_colLattice hx, discriminant_colLattice hx, h_basis,
-    sqrt_genIndex_det_gram_mul]
+  have h_rank : NumberField.FiniteAdeleRing.IsLatticeOfRank r L := by
+    obtain ⟨x, a, hx, h_span⟩ := hL
+    rw [colLattice_eq_span] at h_span
+    exact NumberField.FiniteAdeleRing.isLatticeOfRank_iff.2
+      ⟨x, a, Matrix.mulVec_injective_iff.1 hx.injective_mulVec, h_span⟩
+  exact h_rank.latticeDiscriminant_eq_mul_relIndex h_le h_index
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An `Ô E`-submodule `M` of finite index in a lattice `L` of rank `r` is a lattice of the same
 rank, and its discriminant is the discriminant of `L` times the index `submoduleIndex M L` of `M` in
 `L`. -/
