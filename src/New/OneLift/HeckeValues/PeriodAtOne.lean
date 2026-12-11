@@ -224,7 +224,7 @@ omit h hψ in
 at `𝔪.places` (for `∏ᶠ w, ψ w ∘ det`) equals `schrodingerOp` at `𝔪'.places = insert v 𝔪.places`
 on any Schwartz–Bruhat function `f`. -/
 private lemma schrodingerOp_residueDatum_insert {v : FinPlace E} (hv : v ∉ 𝔪.places)
-    (h_places : 𝔪'.places = insert v 𝔪.places) (h_split : v.IsSplit)
+    (h_places : 𝔪'.places = insert v 𝔪.places)
     (h_conjDisjoint : (insert v 𝔪.places).IsConjDisjoint)
     (f : 𝒮 ((stdSpace E n).hom (stdSpace E n))) :
     schrodingerOp ((stdSpace E n).hom (stdSpace E n)) {v}
@@ -240,7 +240,7 @@ private lemma schrodingerOp_residueDatum_insert {v : FinPlace E} (hv : v ∉ �
   have : IsSchwartzBruhat {v} (residueDatum (fun _ : Unit ↦ v)
       fun x : Unit → Matrix n n (ResField v) ↦ ψ v (x ()).det) := by
     simpa using isSchwartzBruhat_residueDatum (w := fun _ : Unit ↦ v)
-      (fun x : Unit → Matrix n n (ResField v) ↦ ψ v (x ()).det) (by simp [h_split])
+      (fun x : Unit → Matrix n n (ResField v) ↦ ψ v (x ()).det)
   have : IsSchwartzBruhat 𝔪.places (residueDatum (Subtype.val : 𝔪.places → FinPlace E)
       fun S ↦ ∏ᶠ w : 𝔪.places, ψ w (S w : Matrix n n (ResField (w : FinPlace E))).det) :=
     by rw [← liftFn_charOfTamePart_det_eq_residueDatum (n := n) (ψ := ψ) 𝔪]; infer_instance
@@ -281,7 +281,7 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum {v : FinPlace E} (hv : v ∉ 
     liftFn_charOfTamePart_det_eq_residueDatum]
   -- The functions put in by `schrodingerOp` at `v` and at `𝔪.places` join to one function at
   -- `𝔪'.places = {v} ∪ 𝔪.places`.
-  exact schrodingerOp_residueDatum_insert (n := n) (ψ := ψ) hv h_places h_split h_conjDisjoint _
+  exact schrodingerOp_residueDatum_insert (n := n) (ψ := ψ) hv h_places h_conjDisjoint _
 
 /-- Let `α` have weight `-c` and tame part `ψ` trivial outside the primes of `𝔪`, and let the primes
 of `𝔪'` be those of `𝔪` and one new prime `v`, of norm `q`. Let `X` be the inverse of

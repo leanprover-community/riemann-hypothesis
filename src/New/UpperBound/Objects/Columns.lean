@@ -272,7 +272,7 @@ theorem isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
       (vecToMatrix T).map (evalPlaces P)) := by
   classical
   simpa [liftFn_eq_residueDatum] using
-    isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _ (by grind [star_notMem])
+    isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `f` be a function of matrices modulo `N`, and `h.liftFn f` the function of

@@ -250,15 +250,56 @@ variable {n n' E : Type} [Field E] [CMType E] {ι : Type*} [Fintype ι] {w : ι 
   [DecidableEq n'] {x : n' × n → 𝔸f E} {𝔪 : Modulus E}
 
 omit [DecidableEq n] [DecidableEq n'] in
-/-- If no `w i` is conjugate to a `w j`, then `New.residueDatum w f` (`f` of the reductions at the
-`w i` on matrices integral there, `0` elsewhere) is Schwartz–Bruhat at the places `w i`: it depends
-only on the components there and, as a function of these, is locally constant of compact support. -/
-lemma isSchwartzBruhat_residueDatum (hw : ∀ i j : ι, star (w i) ≠ w j) :
-    IsSchwartzBruhat (range w) (residueDatum w f) := by
+/-- The residue datum is Schwartz–Bruhat at the finitely many places `w i`. It depends only on
+the components at those places, is locally constant, and vanishes off the integral box. -/
+lemma isSchwartzBruhat_residueDatum : IsSchwartzBruhat (range w) (residueDatum w f) := by
   classical
-  obtain ⟨𝔪, h𝔪, -⟩ := exists_modulus_places_eq hw
-  rw [← h𝔪, ← liftFn_eq_residueDatum h𝔪 f]
-  exact isSchwartzBruhat_liftFn 𝔪 _
+  have h_integral (x : n' × n → 𝔸f E) :
+      x ∈ integralBox (n' × n) (range w) ↔
+        ∀ i p, x p (w i) ∈ LocInt (w i) := by
+    simp only [mem_integralBox, idem_mul_mem_Ô, forall_mem_range]
+    exact forall_comm
+  refine ⟨?_, ?_, ⟨stdLattice E (n' × n), isCompact_stdLattice, ?_⟩⟩
+  · intro x
+    have h_at (i : ι) (p : n' × n) : ((idem (range w) • x) p) (w i) = x p (w i) := by
+      simp [Pi.smul_apply, smul_eq_mul]
+    have hm (i : ι) :
+        (vecToMatrix (idem (range w) • x)).map (residueOrZero ∘ evalAt (w i)) =
+          (vecToMatrix x).map (residueOrZero ∘ evalAt (w i)) := by
+      ext a b
+      change residueOrZero (((idem (range w) • x) (a, b)) (w i)) =
+        residueOrZero ((x (a, b)) (w i))
+      rw [h_at]
+    simp only [residueDatum, h_at, hm]
+    split_ifs <;> rfl
+  · refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
+    -- Sufficiently small changes preserve integrality and, on integral entries, the residue.
+    have h_near (i : ι) (p : n' × n) :
+        ∀ᶠ y : n' × n → 𝔸f E in nhds x, v (y p (w i) - x p (w i)) < 1 := by
+      have h_eval : Continuous fun y : n' × n → 𝔸f E ↦ y p (w i) :=
+        (continuous_evalAt (w i)).comp (continuous_apply p)
+      have h_cont := h_eval.sub (continuous_const (y := x p (w i)))
+      exact ((isOpen_v_lt (w i) 1).preimage h_cont).mem_nhds (by simp)
+    filter_upwards [Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 (h_near i)] with y hy
+    have h_diff (i : ι) (p : n' × n) : y p (w i) - x p (w i) ∈ LocInt (w i) := (hy i p).le
+    have h_int (i : ι) (p : n' × n) : y p (w i) ∈ LocInt (w i) ↔ x p (w i) ∈ LocInt (w i) :=
+      ⟨fun hy' ↦ by simpa using sub_mem hy' (h_diff i p),
+       fun hx' ↦ by simpa using add_mem (h_diff i p) hx'⟩
+    by_cases hx : ∀ i p, x p (w i) ∈ LocInt (w i)
+    · have hy' i p := (h_int i p).2 (hx i p)
+      rw [residueDatum, residueDatum, ite_eq_left hy', ite_eq_left hx]
+      congr 1
+      funext i
+      ext a b
+      simp only [Matrix.map_apply, Function.comp_def, evalAt_apply, vecToMatrix, of_apply]
+      rw [residueOrZero_coe (⟨y (a, b) (w i), hy' i (a, b)⟩ : LocInt (w i)),
+        residueOrZero_coe (⟨x (a, b) (w i), hx i (a, b)⟩ : LocInt (w i))]
+      exact residue_eq_iff_valuation_sub_lt_one.2 (hy i (a, b))
+    · have hy' : ¬ ∀ i p, y p (w i) ∈ LocInt (w i) := fun h ↦ hx fun i p ↦ (h_int i p).1 (h i p)
+      simp only [residueDatum, ite_eq_right hx, ite_eq_right hy']
+  · intro x hx
+    apply (h_integral x).2
+    exact of_not_not fun h ↦ hx (by simp only [residueDatum, ite_eq_right h])
 
 variable [WeilData E] {s : n → ℤˣ} {s' : n' → ℤˣ} (V : Space E n s) (V' : Space E n' s')
 

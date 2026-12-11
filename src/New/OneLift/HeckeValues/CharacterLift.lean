@@ -648,7 +648,7 @@ lemma LValueData.map_blockDatum {E n : Type} [Field E] [CMType E] [WeilData E] [
     ext x
     simp [ΨX, ΨY, univ_eq_empty, residueDatum, DescentPair.residueBlockDatum, apply_ite σ]
   rw [hX_block, hY_block, ← hΨ_conj]
-  exact hL_schrodinger ΨX (isSchwartzBruhat_residueDatum _ X.apart.star_ne)
+  exact hL_schrodinger ΨX (isSchwartzBruhat_residueDatum _)
 
 /-- Let the `σ`-semilinear map `L` on the Schwartz space of `Hom(S, T)` scale finite translations,
 and let `f` be in the finite part. Then `L` moves past the Weil operator `ω` at the image under

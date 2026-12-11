@@ -173,7 +173,7 @@ adelic matrices through their reductions at the places `O.placeAt`, is Schwartzâ
 `O.places`. -/
 lemma isSchwartzBruhat_residueDatum_residueBlockDatum :
     IsSchwartzBruhat O.places (residueDatum O.placeAt O.residueBlockDatum) :=
-  isSchwartzBruhat_residueDatum O.residueBlockDatum O.apart.star_ne
+  isSchwartzBruhat_residueDatum O.residueBlockDatum
 
 instance (A : Gf E r) : IsSchwartzBruhat O.places (O.translatedBlockFn A) := by
   -- The map `x â†¦ x A` is given by an invertible matrix `T` on the entries of `x`.
