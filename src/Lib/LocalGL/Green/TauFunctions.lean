@@ -340,18 +340,29 @@ lemma greenTau_eq_zero_of_dim_ne (c : SimClass k) (hc : c.dim ≠ P.natDegree) :
     greenTau T P c = 0 := by
   simp [hc, greenTau]
 
-/-- If the endomorphism σ of L is y ↦ y^(q^i) with q = |k|, then the roots of σP in the
-algebraically closed field K are the q^i-th powers of the roots of P, with multiplicity. -/
+omit [Finite k] in
+/-- If the endomorphism σ of L is y ↦ y^(q^i) with q = Nat.card k, then the roots of σP in the
+algebraically closed field K are the q^i-th powers of the roots of P, with multiplicity.
+For infinite k the endomorphism condition forces i = 0. -/
 lemma aroots_map_frobenius_pow [IsAlgClosed K] {L : Type*} [Field L] [Algebra L K] {i : ℕ}
     (σ : L →+* L) (hσ : ∀ y : L, σ y = y ^ Nat.card k ^ i) (P : L[X]) :
     (P.map σ).aroots K = (P.aroots K).map fun z : K ↦ z ^ Nat.card k ^ i := by
-  -- Apply `Splits.roots_map` to the `i`-th power of the Frobenius map of `K`, which extends `σ`.
-  let h_fintype : Fintype k := Fintype.ofFinite k
-  have h_map : (P.map σ).map (algebraMap L K) =
-      (P.map (algebraMap L K)).map (frobeniusAlgHom k K ^ i).toRingHom := by
-    aesop (add simp coe_frobeniusAlgHom)
-  rw [aroots_def, aroots_def, h_map, (splits _).roots_map]
-  exact Multiset.map_congr rfl fun y _ ↦ by simp [coe_frobeniusAlgHom]
+  cases finite_or_infinite k
+  · -- Apply `Splits.roots_map` to the `i`-th power of the Frobenius map of `K`, which extends `σ`.
+    let h_fintype : Fintype k := Fintype.ofFinite k
+    have h_map : (P.map σ).map (algebraMap L K) =
+        (P.map (algebraMap L K)).map (frobeniusAlgHom k K ^ i).toRingHom := by
+      aesop (add simp coe_frobeniusAlgHom)
+    rw [aroots_def, aroots_def, h_map, (splits _).roots_map]
+    exact Multiset.map_congr rfl fun y _ ↦ by simp [coe_frobeniusAlgHom]
+  · -- A positive exponent of Nat.card k would make the field endomorphism send zero to one.
+    have hi : i = 0 := by
+      by_contra h_ne
+      have h_zero := hσ 0
+      simp [Nat.card_eq_zero_of_infinite, zero_pow h_ne] at h_zero
+    subst i
+    have h_id : σ = RingHom.id L := RingHom.ext fun y ↦ by simpa using hσ y
+    simp [h_id]
 
 /-- A root `x` of an irreducible `P` with `P(0) ≠ 0` is a `(Q - 1)`-th root of unity, where
 `Q = |k| ^ deg P ≥ 2`. -/
