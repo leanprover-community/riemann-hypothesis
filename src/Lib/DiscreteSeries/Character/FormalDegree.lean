@@ -4,6 +4,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.DiscreteSeries.Character.MultiplicityOrbitalIntegral
 import Lib.DiscreteSeries.Character.OpenOrbitIntegral
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.DiscreteSeries.Haar.TotalMass
 
 /-!
 # Harish-Chandra's formula for formal degrees and stable orbital integrals
@@ -523,11 +525,25 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {l : HCPara
   have hc_one : c = 1 := by simpa [P_eq, numerator_top] using P_top
   exact ⟨by rw [← hc_norm, hc_one, norm_one], by rwa [P_eq, hc_one, one_smul] at hP⟩
 
+open MeasureTheory in
 /-- **Harish-Chandra's formal degree formula**, for a parameter `l` of gap `500 n³ + 10 n⁵`: the
 formal degree of the discrete series, for the compact dual measure, is the value
 `weylDimensionPoly l` of Weyl's dimension polynomial. -/
-theorem formalDegree_eq_weylDimensionPoly [Nonempty n] {l : HCParam ε}
+theorem formalDegree_eq_weylDimensionPoly {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) : l.formalDegree = weylDimensionPoly l := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · let : Subsingleton (USign ε) :=
+      ⟨fun g h ↦ Matrix.unitaryGroupOf.ext (Subsingleton.elim _ _)⟩
+    have h_prob (J : Matrix n n ℂ) [IsHermitianInvolution J] :
+        IsProbabilityMeasure (volume : Measure (U J)) := by
+      have hJ : J = 1 := Subsingleton.elim _ _
+      subst J
+      infer_instance
+    let : IsProbabilityMeasure (volume : Measure (USign ε)) := h_prob _
+    have h_coeff (g : USign ε) : l.dsCoeff g = 1 := by
+      rw [Subsingleton.elim g 1]
+      exact New.dsCoeff_one
+    simp [HCParam.formalDegree, h_coeff, weylDimensionPoly, Finset.univ_eq_empty]
   rw [eq_inv_of_mul_eq_one_left (formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent hg).1]
   exact weyl_dimension_formula (HasGap.signs_one hg)
 
