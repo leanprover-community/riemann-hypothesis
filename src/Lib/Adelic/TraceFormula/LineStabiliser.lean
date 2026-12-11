@@ -348,6 +348,13 @@ lemma lowerCosetRep_mem_doubleCoset (hz : z i = 1) :
   exact mem_doubleCoset.2
     ⟨_, conj_lineElement_mem_lineStabilizer_iff.2 h_mem, 1, one_mem _, by simp [lowerCosetRep]⟩
 
+omit [Fintype n] [DecidableEq n] in
+/-- If two vectors with `i`-th coordinate `1` are proportional, they are equal. -/
+lemma eq_of_eq_smul_of_apply_eq_one {z z' : n → ResField w} {c : ResField w} (hz : z i = 1)
+    (hz' : z' i = 1) (h_eq : z' = c • z) : z = z' := by
+  subst h_eq
+  simp_all [show c = 1 by simpa [hz] using hz']
+
 /-- For `ξ i = 1` and `k` in `GL_n(𝒪)`, the coset `k⁻¹ diag (ϖ, 1, …, 1) J_line` is that of the
 representative `raiseCosetRep i ξ` exactly when `ξ` is a multiple of the `i`-th row of `k` modulo
 `w`. Here `J_line` is the stabiliser of the line of `e_i` modulo `w`. -/
@@ -572,12 +579,12 @@ lemma lineRaise_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
       (k := liftMatrix (updateRow 1 i η)) hξ).1 h_mem
     have h_row : (updateRow 1 i η).row i = η := updateRow_self
     rw [reduceGL_liftMatrix_updateRow hη, h_row] at hc
-    simp_all
+    exact (eq_of_eq_smul_of_apply_eq_one hη hξ hc).symm
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ ξ : n → ResField w,
       ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i :=
     exists_raiseCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun ξ hξ ↦ raiseCosetRep_mem_doubleCoset (mem_filter.1 hξ).2)
-    (by grind) (by grind)
+    (by simpa using fun ξ hξ η ↦ h_inj ξ η hξ) (by simpa using h_cover)
 
 /-- For `j` in the stabiliser `J_line` of the line of `e_i` modulo `w`, the element
 `j diag (ϖ, 1, …, 1)⁻¹` lies in the coset `lowerCosetRep i z J_line` of some vector `z` with
@@ -612,12 +619,12 @@ lemma lineLower_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
     obtain ⟨c, hc⟩ := (lowerCosetRep_inv_mul_mem_lineStabilizer_iff
       (k := liftMatrix (updateCol 1 i z')) hz).1 h_mem
     rw [col_reduceGL_liftMatrix_updateCol hz'] at hc
-    simp_all
+    exact eq_of_eq_smul_of_apply_eq_one hz hz' hc
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ z : n → ResField w,
       z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i :=
     exists_lowerCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun z hz ↦ lowerCosetRep_mem_doubleCoset (mem_filter.1 hz).2)
-    (by grind) (by grind)
+    (by simpa using fun z hz z' ↦ h_inj z z' hz) (by simpa using h_cover)
 
 /-- For `y` fixed by `J_line` and a form `ξ` with `ξ e_i = 1`, the representative
 `raiseCosetRep i ξ` of the coset of `T⁺` that corresponds to the hyperplane `ξ = 0` takes

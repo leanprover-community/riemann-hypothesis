@@ -369,11 +369,13 @@ theorem exists_unit_common_divisor (ξ β : Aˣ) :
         e ∈ P.integers ∧ ∃ y ∈ P.integers, β = (ξ - e * (ξ - β)) * y := by
     simpa using isValuationPair ξ.val β
   -- Since `e d = e β`, one has `d = ξ + (e - x e) β`, with inverse `ξ⁻¹ x`.
-  have : e * (ξ - e * (ξ - β) : A) = e * β := by grind
-  have : (ξ + (e - x * e) * β : A) = ξ - e * (ξ - β) := by grind
+  have h_ed : e * (ξ - e * (ξ - β) : A) = e * β := by
+    linear_combination (β - ξ : A) * he_idem
+  have hd_eq : (ξ + (e - x * e) * β : A) = ξ - e * (ξ - β) := by
+    linear_combination e * hξ + x * h_ed
   have hd_inv : (ξ - e * (ξ - β) : A) * (ξ⁻¹.val * x) = 1 := by
     linear_combination ξ.mul_inv - ξ⁻¹.val * hξ
-  let η : Aˣ := .mkOfMulEqOne (ξ + (e - x * e) * β) (ξ⁻¹.val * x) (by grind)
+  let η : Aˣ := .mkOfMulEqOne (ξ + (e - x * e) * β) (ξ⁻¹.val * x) (by rw [hd_eq, hd_inv])
   have hη_inv : η⁻¹.val = ξ⁻¹.val * x := rfl
   refine ⟨η, ?_, ?_, e - x * e, sub_mem he (mul_mem hx he), rfl⟩ <;> grind
 

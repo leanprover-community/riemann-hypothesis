@@ -918,7 +918,7 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
     intro h_zero
     obtain ⟨s, hs, h_eq, hs_zero⟩ :=
       ((frequently_gt_nhds (1 : ℝ)).and_eventually (hF_eq.and h_zero)).exists
-    grind
+    exact h_ne_zero hs ((h_eq hs).symm.trans hs_zero)
   obtain ⟨m, f, hf, hf_ne, hF_fac⟩ : ∃ (m : ℕ) (f : ℝ → ℂ), AnalyticAt ℝ f 1 ∧ f 1 ≠ 0 ∧
       ∀ᶠ s : ℝ in nhds 1, F s = (s - 1) ^ m • f s :=
     hF.exists_eventuallyEq_pow_smul_ne_zero_iff.mpr hF_ne
@@ -932,8 +932,8 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
           ((h.continuousOn_eulerProd hS hψ_ne 1 Set.self_mem_Ici).mono Set.Ioi_subset_Ici_self)
           (eventually_nhdsWithin_iff.mpr hF_eq)
       have hF_one : F 1 = f 1 := by simpa using hF_fac.self_of_nhds
-      simp_all
-    · simp_all
+      rwa [← h_one, hF_one]
+    · exact h_ne_zero hs
   · -- Just to the right of `1` that product is `f`.
     refine hf.continuousAt.continuousWithinAt.congr' (eventually_nhdsWithin_iff.mpr ?_)
     filter_upwards [hF_eq, hF_fac] with s h_eq h_fac hs
@@ -974,7 +974,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
       (.mono hS.compl_mem_cofinite fun v hv _ ↦ h_re_sum_ge v hv)
   have h_mean : (m₂ + 4 * m₁ : ℝ) ≤ 3 := by simpa using h_mean_re
   norm_cast at h_mean
-  grind
+  exact h_nonvanishing (by lia) s hs
 
 end IsHeckeOfType
 

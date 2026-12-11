@@ -305,7 +305,7 @@ lemma IsFillingData.exists_intermediateGroup_sieveSystem [WeilData E] [S.IsAdmis
     exact .smul (α := ℂ) (hF.posSemidef_lastEntryDensity Z a t ha) (by positivity)
   case continuous =>
     simpa [Function.uncurry_def] using (continuous_lastEntryDensity Z piNAt_mul_star).div_const _
-  case bottom => simp_all
+  case bottom => simpa only [ite_eq_left zero_le] using (h_floor_zero p q).2
   case off_diagonal =>
     -- the second case of `norm_floorForm_div_massRatio_le`
     rw [ite_eq_left (Nat.succ_le_of_lt hj)]

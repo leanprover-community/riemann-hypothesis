@@ -575,18 +575,20 @@ theorem exists_average_mem_defectConditions_and_dvd_sub [IsDomain O] [CharZero O
       ∀ (h : Exponents N k n → O), ∀ h' ∈ T.allEdgesForms k n r,
         T.sqrtPrime ^ c ∣ h' ⬝ᵥ (b * Av *ᵥ h) -
           (T.p : O) ^ (N * T.multinomialExponent k) * h' ⬝ᵥ (b * h) := by
-  have : N * n * k * (ℓ + 2) = N * k * (ℓ + 2) * n := by grind
+  have h_eq : N * n * k * (ℓ + 2) = N * k * (ℓ + 2) * n := by grind
   have h_small : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ := by grind
   have hℓ_le : ℓ ≤ N := hℓ ▸ Nat.le_add_right ℓ ℓ
   -- `D` bounds the degree in one copy; it is small against `P ^ N`, so the averages exist.
   let D : ℕ := N * n * k * (ℓ + 2) * T.P ^ ℓ
   have hD : D + k < T.P ^ N := by
-    have : D + k < (N * k * (ℓ + 2) * n + 1) * T.P ^ ℓ := by grind
+    have h1 : D + k < (N * k * (ℓ + 2) * n + 1) * T.P ^ ℓ := by
+      rw [add_mul, one_mul, ← h_eq]
+      exact Nat.add_lt_add_left ((Nat.le_add_left k _).trans_lt h_size) D
     have h2 : (N * k * (ℓ + 2) * n + 1) * T.P ^ ℓ ≤ T.P ^ N :=
       (Nat.mul_le_mul_right _ (Nat.succ_le_of_lt
         (((Nat.le_add_right _ n).trans (Nat.le_add_right _ k)).trans_lt h_size))).trans_eq
         (by rw [← pow_add, hℓ])
-    grind
+    exact h1.trans_le h2
   have hD_pow : D < T.p ^ (T.frobExp * N) := by
     rw [pow_mul]
     exact (Nat.le_add_right D k).trans_lt hD

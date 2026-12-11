@@ -512,7 +512,7 @@ lemma quotMean_quotMean (h : IsContPeriodic B₀ F) [SecondCountableTopology A] 
   -- preserves the Haar probability measures; then Fubini.
   have h_le : A₀.prod A₁ ≤ B₀.comap φ := by
     rintro ⟨a, b⟩ ⟨ha, hb⟩
-    simp_all
+    exact h₀ a ha b hb
   let ψ : (A ⧸ A₀) × (A' ⧸ A₁) →+ B ⧸ B₀ :=
     (map (A₀.prod A₁) B₀ φ h_le).comp (prodAddEquiv A₀ A₁).symm.toAddMonoidHom
   have hψ_mk (x : A × A') : (φ x : B ⧸ B₀) = ψ (x.1, x.2) := rfl
@@ -522,7 +522,7 @@ lemma quotMean_quotMean (h : IsContPeriodic B₀ F) [SecondCountableTopology A] 
       (continuous_mk.comp hφ)
   have hψ_surj : Surjective ψ := fun q ↦ by
     obtain ⟨x, hx⟩ := (mk_surjective.comp hs) q
-    grind
+    exact ⟨(x.1, x.2), (hψ_mk x).symm.trans hx⟩
   have hψ_preserving : MeasurePreserving ψ
       ((Measure.addHaarMeasure ⊤).prod (.addHaarMeasure ⊤)) (.addHaarMeasure ⊤) :=
     ψ.measurePreserving hψ_cont hψ_surj (by simp)
@@ -549,7 +549,7 @@ lemma quotMean_comp (h : IsContPeriodic B₀ F) (h₀ : ∀ a ∈ A₀, φ a ∈
     quotMean_quotMean (A := Unit) ⊤ h A₀ (φ.comp (AddMonoidHom.snd Unit A)) hφ.snd'
       (fun _ _ ↦ h₀) h_surj
   -- the mean over the trivial quotient is evaluation of the constant
-  simp_all
+  rwa [quotMean_const] at h_two
 
 end PeriodicMean
 

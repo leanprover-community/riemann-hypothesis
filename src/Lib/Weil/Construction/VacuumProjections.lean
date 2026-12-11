@@ -463,7 +463,7 @@ lemma dataInner_finHeisenbergOp_vacElem_vacElem (y : n → 𝔸f E) :
     rw [hu, V.dataInner_finHeisenbergOp_vacElem_vacElem, ite_eq_left hy]
   have h_conj : starRingEnd ℂ (V.dataInner u V.vacElem) = V.dataInner V.vacElem u :=
     conj_modelInner u V.vacElem
-  have h_right : V.dataInner V.vacElem u = 1 := by simp_all
+  have h_right : V.dataInner V.vacElem u = 1 := by rw [← h_conj, h_left, map_one]
   have h_self : V.dataInner u u = 1 := by simp [hu, dataInner_finHeisenbergOp]
   refine sub_eq_zero.mp (V.eq_zero_of_dataInner_self ?_)
   simp [h_left, h_right, h_self]
@@ -679,7 +679,7 @@ the part of y above S ∪ S̄. Then ω(g)f = f. -/
 lemma omega_eq_self_of_mem_stdLevel {g : Gf E n} {f : 𝒮 V} (hg : g ∈ supportedOn n S)
     (hf_fix : V.projOn S f = f) (hk : g ∈ stdLevel E n) : V.ω g f = f := by
   -- As `g` is integral at every place, ω(g) commutes with P^S; and Δ_f(g⁻¹) = 1.
-  calc V.ω g f = V.ω g (V.projOn S f) := by simp_all
+  calc V.ω g f = V.ω g (V.projOn S f) := by rw [hf_fix]
     _ = V.projOn S (V.ω g f) := V.omega_projOn (fun w _ ↦ mem_stdLevel_iff.mp hk w) f
     _ = f := by
       rw [V.projOn_omega hg hf_fix, finMultiplier_eq_one_of_mem (inv_mem hk), inv_one, one_smul]
@@ -877,8 +877,8 @@ lemma exists_eq_smul_omega_vacElem {g : Gf E n} (hf : f ∈ V.finitePart)
     rw [dataInner_vacElem_smul_vacElem, h_fin, h_real]
   refine ⟨V.dataInner V.vacElem f', ?_⟩
   calc f = V.ω (1, g) f' := by simp [f', rep_apply_apply, Prod.mk_one_one]
-    _ = V.ω (1, g) (V.dataInner V.vacElem f' • V.vacElem) := by simp_all
-    _ = V.dataInner V.vacElem f' • V.ω (1, g) V.vacElem := by simp
+    _ = V.ω (1, g) (V.dataInner V.vacElem f' • V.vacElem) := by rw [h_vac]
+    _ = V.dataInner V.vacElem f' • V.ω (1, g) V.vacElem := by rw [map_smul]
 
 /-- Vectors of the finite part are smooth: for f in 𝒮_f, ω(1,k)f = f for all k in a
 neighbourhood of 1 in the finite adelic unitary group. -/

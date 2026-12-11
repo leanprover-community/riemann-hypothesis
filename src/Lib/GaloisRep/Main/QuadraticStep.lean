@@ -459,8 +459,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   have hy : y ^ 2 = algebraMap E Ω (-D : 𝓞 E) := by
     simp_rw [y, mul_pow, hb, hb_conj, ← map_pow, ← _root_.map_mul]
     congr; field_simp (disch := simp [ht]); norm_cast
-    rw [sq, hi_sq, star_mul, ht_real]
-    grind
+    rw [sq, hi_sq, star_mul, ht_real]; linear_combination -(t ^ 2) * hα
   have hy_ne : y ≠ 0 := by
     simpa using hy.trans_ne (show algebraMap E Ω (-D : 𝓞 E) ≠ 0 by simp [NeZero.ne])
   have hb_ne : b ≠ 0 := right_ne_zero_of_mul (left_ne_zero_of_mul hy_ne)

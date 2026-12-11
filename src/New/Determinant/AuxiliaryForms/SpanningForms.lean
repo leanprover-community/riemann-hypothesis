@@ -916,7 +916,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
     by_cases hβ0 : β = 0
     · simp [s, hβ0]
     · simp [s, hβ0, hN_ne]
-  have : s * β = D.dualHook * (ε * N) := by grind
+  have hs : s * β = D.dualHook * (ε * N) := by grind
   let Ξ (ϑ : D.MFoldTwist) (φ : D.gridLevelForms D.m) (x : Gf D.E (D.Y D.m))
       (v : D.DualVector) : ℂ :=
     D.lastPathConjDeltaPeriod ϑ (Ψ ϑ) φ x v
@@ -927,8 +927,8 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
     calc _ = s * (v ⬝ᵥ D.dualPairing.map (↑) *ᵥ ((c ϑ / c 1 : ℂ) • D.lowerChain ϑ (r φ)).1 x) := by
           rw [map_smul, smul_comm, Submodule.coe_smul_of_tower, Pi.smul_apply, mulVec_smul,
             dotProduct_smul, smul_eq_mul]
-      _ = s * (β * Ξ ϑ φ x v) := by grind
-      _ = _ := by grind
+      _ = s * (β * Ξ ϑ φ x v) := by rw [h_period]
+      _ = _ := by rw [← mul_assoc, hs, mul_assoc, mul_assoc]
   refine ⟨c, hc, r, s, hr_onto, hs_ne, fun ϑ p _ _ φ hp hφ ↦ ?_, fun σ φ B hB x ↦ ?_⟩
   · -- (a) At integral points the delta forms of integral vectors are integral.
     have hε_int : ε ∈ embValRing := by by_cases hβ0 : β = 0 <;> simp [ε, hβ0]

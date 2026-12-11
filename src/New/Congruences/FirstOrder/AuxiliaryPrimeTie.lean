@@ -316,7 +316,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
     simp [mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, sum_add_distrib, h₁, h₂]
   | smul G₁ G₂ _ h =>
     rw [smul_eq_mul, ← mul_assoc]
-    simp_all
+    exact h _
   | mem z hz =>
     obtain ⟨g, rfl | ⟨j, rfl⟩⟩ := hz
     · -- The multiples of `ℓ ^ ν` are killed by `σ`.

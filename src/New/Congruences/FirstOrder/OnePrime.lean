@@ -137,7 +137,7 @@ lemma mem_residueLineStabilizer {g : GL (Fin N) F} :
   change (∀ i j : Fin N, min 1 j.val < min 1 i.val → g i j = 0) ↔ ∀ i ≠ 0, g i 0 = 0
   refine ⟨fun hg i hi ↦ hg i 0 (by grind), fun hg i j hij ↦ ?_⟩
   obtain ⟨rfl, hi⟩ : j = 0 ∧ i ≠ 0 := by grind
-  simp_all
+  exact hg i hi
 
 /-- If `p` stabilises the line of the first basis vector, then the first column of `h p` is the
 first column of `h` times the first entry of `p`. -/

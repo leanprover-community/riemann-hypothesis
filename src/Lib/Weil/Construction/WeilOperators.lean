@@ -163,7 +163,7 @@ def cocycleRadical (h1 : ∀ g : G, c g 1 = 1) : Subgroup G :=
       congr(modelInner (weilOp B (g * h * k) vacElem) ($(h_assoc g h k) vacElem))
   { carrier := {s : G | ∀ g : G, c g s = 1}
     one_mem' := h1
-    mul_mem' {s t} hs ht g := by grind
+    mul_mem' {s t} hs ht g := by simpa [hs g, ht _] using (h_cocycle g s t).symm
     inv_mem' {s} hs g := by simpa [hs _, h1] using h_cocycle g s⁻¹ s }
 
 /-! ### The Weil representation -/

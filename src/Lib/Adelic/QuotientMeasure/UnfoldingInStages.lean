@@ -80,7 +80,7 @@ lemma New.dense_re_eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvari
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (μ.cosetMeasure ν i))
     (h_zero : ∫ g : G, ρ g ∂μ.cosetMeasure ν i = 0) : Dense {g : G | (ρ g).re = 0} :=
   dense_eq_zero_of_integral_cosetMeasure_eq_zero μ ν hi (ρ := fun g ↦ (ρ g).re) hρ_nonneg
-    (fun a g ↦ by simp_all) hρ_int.re ((integral_re hρ_int).trans (congrArg Complex.re h_zero))
+    (fun a g ↦ by rw [hρ_inv]) hρ_int.re ((integral_re hρ_int).trans (congrArg Complex.re h_zero))
 
 variable [T2Space H]
 
@@ -191,8 +191,8 @@ lemma New.Exchange.exists_integral_stages_eq_mul {L : Type*} [Group L] [Topologi
     integral_quotMeasure_eq_integral_cosetMeasure_prod Λ μ ν κ hi hF hF_inv hF_int
   rw [h_inner_eq, integral_mul_const] at h_stages
   obtain rfl | hc := eq_or_ne c 0
-  · grind
-  suffices h_ne : ρ_integral ≠ 0 by grind
+  · simpa using h_stages
+  suffices h_ne : ρ_integral ≠ 0 by rwa [hR_eq h_ne]
   intro h_zero
   have hρ_int : Integrable ρ (μ.cosetMeasure (κ.prod ν) i) := by
     simpa [h_inner_eq, hc] using h_int.div_const c

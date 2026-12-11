@@ -803,13 +803,13 @@ lemma shiftedMean_add_of_isIntMatrix {S : Set (FinPlace E)} {W : Space E n s} {W
     funext b
     rw [one_smul, shiftedMean_symm_lineShift_mul hD hf]
     rcases eq_or_ne (A.symm.shiftedMean B D T f P.point b) 0 with hb | hb <;> simp_all
-  have : A.shiftedMean B D T f (A.lineShift B a * P.point) =
+  have h_plus : A.shiftedMean B D T f (A.lineShift B a * P.point) =
       (1 : ℂ) • A.shiftedMean B D T f P.point :=
     shiftedMean_symm_eq_smul (A := A.symm) hD hf hT h_minus
   calc A.shiftedMean B D T f P.point (y + a)
       = A.shiftedMean B D T f (A.lineShift B a * P.point) y :=
         (shiftedMean_lineShift_mul a y P.point).symm
-    _ = A.shiftedMean B D T f P.point y := by simp_all
+    _ = A.shiftedMean B D T f P.point y := by rw [h_plus, one_smul]
 
 /-- Let `f` be automorphic, let the frame of `D` be that of `B` inside the complement of the plane
 split off by `A`, and let `det T ≠ 0`. Let the function φ⁺ (`shiftedMean`) of the straight point `P`

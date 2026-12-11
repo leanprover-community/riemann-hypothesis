@@ -526,8 +526,7 @@ lemma mul_sqrt_mul_pow_le_pow {B b : ℝ} {a : ℕ} (hB : 1 ≤ B) (hb : 3 * B +
           (mul_le_mul h_sqrt h_pow (pow_nonneg (by grind) _) (zero_le_one.trans hr))
           (by linarith)
     _ = 8 * 𝔰.n * 𝔰.r * b ^ (4 * (𝔰.ϱ + 1)) := by
-        rw [← mul_assoc, ← pow_mul]
-        grind
+        rw [← mul_assoc, ← pow_mul]; congr 2; omega
     _ ≤ b * b ^ (4 * (𝔰.ϱ + 1)) :=
         mul_le_mul_of_nonneg_right hb_rank (pow_nonneg (zero_le_one.trans hb_one) _)
     _ ≤ b ^ (5 * 𝔰.n) := (pow_succ' b _).ge.trans (pow_le_pow_right₀ hb_one (by simp))

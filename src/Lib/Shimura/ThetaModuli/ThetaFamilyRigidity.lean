@@ -174,7 +174,7 @@ lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
       X.class_laws.left (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
     simp only [lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
       map_sub x.isGroupBaseChange.pointEquiv, LinearEquiv.map_zero]
-    simp_all
+    exact h
   · simpa [pairing, lineBundle, x.isGroupBaseChange.atPoint_picClass_pull] using
       X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
 
