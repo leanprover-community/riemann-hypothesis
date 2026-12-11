@@ -515,10 +515,15 @@ lemma separated_and_complete_of_free (M : Type) [AddCommGroup M] [Module Amax M]
   simpa only [isAdicComplete_iff, isHausdorff_iff, isPrecomplete_iff, SModEq.sub_mem, sub_zero,
     mem_span_pow_smul_top_iff] using IsAdicComplete.of_finite_projective (R := Amax) (.span {↑p}) M
 
-/-- In a finite free `Amax`-module, an element that lies in `p ^ k M` for every `k` is zero. -/
+/-- In a free `Amax`-module, an element that lies in `p ^ k M` for every `k` is zero. -/
 lemma eq_zero_of_forall_mem_nsmulRange {M : Type} [AddCommGroup M] [Module Amax M] [Free Amax M]
-    [Module.Finite Amax M] {x : M} (hx : ∀ k : ℕ, x ∈ nsmulRange (p ^ k) M) : x = 0 :=
-  (separated_and_complete_of_free M).left x hx
+    {x : M} (hx : ∀ k : ℕ, x ∈ nsmulRange (p ^ k) M) : x = 0 := by
+  let b := Free.chooseBasis Amax M
+  apply b.repr.injective
+  ext i
+  rw [map_zero, Finsupp.zero_apply]
+  exact (separated_and_complete_of_free Amax).left (b.coord i x)
+    (fun k ↦ nsmulRange.map_mem (b.coord i) (hx k))
 
 /-- In a finite free `Amax`-module, a sequence `s` with `s k - s m ∈ p ^ k M` for `k ≤ m` has a
 limit `x`: `s k - x ∈ p ^ k M` for every `k`. -/
@@ -552,12 +557,12 @@ lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A]
   simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
 
 /-- Given a topological basis `c` of `Amax` over `Λ`, a `p`-saturated finite free `Λ`-submodule `D`
-of a finite free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
+of a free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
 sums converge `p`-adically to `z s ∈ D`, the series `∑ s, c.b s ⊗ z s` converges in `Amax ⊗_Λ D`
 to an element `ω` whose image in `N` is `x`. -/
 private lemma exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange {Λ : Type} [CommRing Λ]
     [Algebra Λ Amax] {N : Type} [AddCommGroup N] [Module Amax N] [Module Λ N]
-    [IsScalarTower Λ Amax N] [Free Amax N] [Module.Finite Amax N] {D : Submodule Λ N} [Free Λ D]
+    [IsScalarTower Λ Amax N] [Free Amax N] {D : Submodule Λ N} [Free Λ D]
     [Module.Finite Λ D] (c : AdicBasis (Ideal.span {(p : Λ)}) Amax)
     (hsat : ∀ (k : ℕ) (v : N), p ^ k • v ∈ D → v ∈ D) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → Amax)
     {y : ∀ k : ℕ, Fin (n k) → N} {x : N} (hy : ∀ k : ℕ, ∑ i, b k i • y k i = x)
@@ -726,7 +731,7 @@ omit [TopologicalSpace G] [CompactSpace G] in
 `groupRingFixedPeriods w q`, provided the kernel of `groupRingBaseChange (π k)` maps into
 `p ^ k (Amax ⊗[ℤ_[p]] T)` under `groupRingBaseChange q`. -/
 private lemma mem_fixedPeriods_of_forall_approx {T : AlgCat.{0} ℤ_[p]} [Free ℤ_[p] T]
-    [Module.Finite ℤ_[p] T] (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
+    (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
     (π : ∀ k : ℕ, ℤ_[p][G] →ₐ[ℤ_[p]] T' k)
     (hker : ∀ {k : ℕ} {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]},
       groupRingBaseChange (π k) v = 0 →
