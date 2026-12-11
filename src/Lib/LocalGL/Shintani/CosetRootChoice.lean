@@ -110,6 +110,12 @@ lemma conjCount_conj {u y : E} (h_eq : π u = π y) (s t : E) :
       mul_left_inj, mul_right_inj]
   simp only [Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight, h_ker, h_conj]
 
+omit [Finite E'] in
+private lemma induceClassFn_eq_zero_of_infinite [Infinite E'] : induceClassFn π ρ h = 0 := by
+  ext s
+  simp [induceClassFn, classInner, finMean, Nat.card_eq_zero_of_infinite]
+
+omit [Finite E'] in
 /-- Frobenius reciprocity for `induceClassFn`: let `ρ : E' →* E` with `π ∘ ρ` onto `Γ`, `h` a
 function on `E'`, and `χ` a class function on `E`. Then the inner product of `χ` with the induction
 of `h` equals the inner product of `χ ∘ ρ` with `h`. Here `induceClassFn π ρ h` at `s` is the index
@@ -117,6 +123,9 @@ of ker(π∘ρ) times the mean over t ∈ E' of h(t)·#{x ∈ ker π : xρ(t)x�
 lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) {χ : E → ℂ}
     (hχ : IsClassFunction χ) : classInner χ (induceClassFn π ρ h) = classInner (χ ∘ ρ) h := by
   classical
+  by_cases hinf : Infinite E'
+  · simp [induceClassFn_eq_zero_of_infinite, classInner, finMean, Nat.card_eq_zero_of_infinite]
+  let : Finite E' := not_infinite_iff_finite.mp hinf
   -- The sum over `s` of `conj (χ s) * conjCount π s t` is `#π.ker * conj (χ t)`, and both `π.ker`
   -- and `(π.comp ρ).ker` have index `#Γ`, so the factors `#Γ * #π.ker = #E` cancel.
   have h_index : (π.comp ρ).ker.index = π.ker.index := by
@@ -151,11 +160,16 @@ lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) 
       simp only [classInner, finMean_prod, finMean_const_mul, mul_assoc, h_kernel, comp_apply]
       simp only [mul_comm]
 
+omit [Finite E'] in
 /-- Let `π ∘ ρ` be onto. If `h` is a `Z`-linear combination of characters of `E'`, then so is its
 induction `induceClassFn π ρ h` to `E`. -/
 lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
     (h_surj : Surjective (π.comp ρ)) (h_virtual : h ∈ virtualChars Z E') :
     induceClassFn π ρ h ∈ virtualChars Z E := by
+  by_cases hinf : Infinite E'
+  · rw [induceClassFn_eq_zero_of_infinite]
+    exact Subalgebra.zero_mem _
+  let : Finite E' := not_infinite_iff_finite.mp hinf
   -- `induceClassFn π ρ h` is a class function: conjugation by `y` is matched by conjugation by an
   -- element `u` of `E'` with the same image in `Γ`.
   have h_class (s y : E) : induceClassFn π ρ h (y * s * y⁻¹) = induceClassFn π ρ h s := by
