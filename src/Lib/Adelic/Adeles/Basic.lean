@@ -1103,6 +1103,11 @@ lemma below_star [Algebra K L] (u : FinPlace L) : (star u).below K = star (u.bel
     RingOfIntegers.ext (map_star_CM (algebraMap K L) x)
   simp [h_star]
 
+/-- A finite place above a split place of a CM subfield is split. -/
+lemma FinPlace.IsSplit.of_below [Algebra K L] {u : FinPlace L}
+    (h : (u.below K).IsSplit) : u.IsSplit :=
+  fun h_fix ↦ h (by rw [← below_star, h_fix])
+
 /-- For CM fields, the map of finite adeles induced by an embedding commutes with complex
 conjugation. -/
 lemma adeleMap_star : ∀ x : 𝔸f K, adeleMap f (star x) = star (adeleMap f x) :=

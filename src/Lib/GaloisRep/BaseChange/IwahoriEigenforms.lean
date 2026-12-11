@@ -730,10 +730,12 @@ for the dominant `t` whose valuations `v (t i)` increase strictly. -/
 lemma isLocalMatching_proIwahori
     (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
     (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1) :
+    let hu : u.IsSplit := hw.of_below
     IsLocalMatching (n := m) μ {u.below E} (embedAtSplit hw) (embedAtSplit hu) proIwahori proIwahori
       {t : dominantTorus | StrictMono fun i : Fin (Fintype.card m) ↦ v (t.val i).val}
       (fun t : dominantTorus ↦ (iwahoriDoubleCoset (localNorm E u ∘ t)).indicator 1)
       fun t : dominantTorus ↦ (iwahoriDoubleCoset t.val).indicator 1 := by
+  intro hu
   -- Everything is read at `u`, where some `τ ≠ 1` acts by an isometry of order dividing `[E' : E]`
   -- whose fixed points come from the completion at `w`. The local results
   -- `cocyclesSplit_comap_proIwahori` and `isMatchingPairAbove_proIwahori` then give the splitting
@@ -744,7 +746,7 @@ lemma isLocalMatching_proIwahori
     (reindexGL ε).toMonoidHom.comp (Gf.atPlace u)
   set r : Gf E m →* GL (Fin (Fintype.card m)) (LocField (u.below E)) :=
     (reindexGL ε).toMonoidHom.comp (Gf.atPlace (u.below E))
-  obtain ⟨_, _, h_level⟩ := isLocalRetraction_ofSplitPlace m h_unique hu hw
+  obtain ⟨_, _, h_level⟩ := isLocalRetraction_ofSplitPlace m h_unique hw
   have hρ_retr : IsLocalRetraction (embedAtSplit hu) ρ (placesAbove E' {u.below E}) := by
     simp_all [IsLocalRetraction, ρ, ε]
   have hr_retr : IsLocalRetraction (embedAtSplit hw) r {u.below E} := by
@@ -819,6 +821,7 @@ lemma exists_baseChange_isIwahoriEigen
     [HasEnoughRootsOfUnity E' 5040] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
     {θ : Fin (Fintype.card m) → (LocField (u.below E))ˣ →* ℂˣ}
     (hf : IsIwahoriEigen (localFormRep (stdSpace E m) κ hw) (torusChar θ) f) :
+    let hu : u.IsSplit := hw.of_below
     ∃ f' : (stdSpace E' m).forms κ.baseChange, ∃ P : FinPlace E' → ℂ[X],
       -- (a) `f'` is an eigenform
       IsEigenform f'.val P ∧
@@ -827,6 +830,7 @@ lemma exists_baseChange_isIwahoriEigen
       -- (c) at `u` its characters are those of `f` composed with the local norm
       IsIwahoriEigen (localFormRep (stdSpace E' m) κ.baseChange hu)
         (torusChar fun i : Fin (Fintype.card m) ↦ (θ i).comp (localNorm E u)) f' := by
+  intro hu
   -- Apply `exists_isWeakBaseChange_of_matching` to the double cosets of
   -- `isLocalMatching_proIwahori`. For dominant `t`, the operator of the double coset of `t` is
   -- `iwahoriDegree t` times the operator of `IsIwahoriEigen`
@@ -840,7 +844,7 @@ lemma exists_baseChange_isIwahoriEigen
       localNorm E u ∘ t ∈ dominantTorus ↔ t ∈ dominantTorus := by
     simp [dominantTorus, Monotone, ← toNormedField.norm_le_iff]
   refine (exists_isWeakBaseChange_of_matching f
-    (isLocalMatching_proIwahori (hw := hw) hu h_unique hμ_loc) id
+    (isLocalMatching_proIwahori (hw := hw) h_unique hμ_loc) id
     (fun a ↦ iwahoriDegree a.val * torusChar θ (localNorm E u ∘ a)) ⟨t₀, ht₀.monotone⟩ ht₀
     ?comm ?stable ?trace).imp ?eigen
   case comm =>

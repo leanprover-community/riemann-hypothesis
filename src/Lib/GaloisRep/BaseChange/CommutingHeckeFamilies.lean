@@ -611,12 +611,13 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
 
 end Family
 
-/-- Let `u` be the only place of `E'` above `w`, both split. Then (a) `GL_n(E_w)` is a retract at
+/-- Let `u` be the only place of `E'` above a split place `w`. Then (a) `GL_n(E_w)` is a retract at
 `{w}` (`New.IsLocalRetraction`), (b) `GL_n(E'_u)` is a retract at the places above `w` and its
 conjugate, and (c) an element is integral at these places iff its component at `u` is integral. -/
 lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w : FinPlace E}
-    {u : FinPlace E'} (h_unique : ∀ v : FinPlace E', v.below E = w ↔ v = u) (hu : u.IsSplit)
-    (hw : w.IsSplit) :
+    {u : FinPlace E'} (h_unique : ∀ v : FinPlace E', v.below E = w ↔ v = u) (hw : w.IsSplit) :
+    let hu : u.IsSplit := FinPlace.IsSplit.of_below (K := E)
+      (by simpa only [(h_unique u).mpr rfl] using hw)
     -- (a), (b) the component at `w`, and at `u`, is a retraction of the local embedding
     IsLocalRetraction (n := n) (ofSplitPlace hw) (atPlace w) {w} ∧
     IsLocalRetraction (n := n) (ofSplitPlace hu) (atPlace u) (placesAbove E' {w}) ∧
@@ -624,6 +625,7 @@ lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w 
     localLevel n (placesAbove E' {w}) = (intGL n Valued.v.integer).comap (atPlace u) := by
   -- As `u` is the only place above `w`, the set `placesAbove E' {w}` is `{u, star u}`, and the
   -- component of a unitary element at `star u` is determined by that at `u`.
+  intro hu
   refine ⟨?_, ?_, ?_⟩
   · -- (a) `atPlace w` is a retraction of the embedding at `w`
     simp_all [IsLocalRetraction, SetLike.ext_iff]

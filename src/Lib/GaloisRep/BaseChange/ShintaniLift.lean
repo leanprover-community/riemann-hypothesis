@@ -366,10 +366,13 @@ Here `GL n` at `w` and at `u` is embedded by `New.ofSplitPlace`, at level `≡ 1
 ideal. -/
 lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n → ℂ}
     (hS : IsClassFunction S) (h_lf : DescendsTo S Ξ) :
+    let hu : u.IsSplit := FinPlace.IsSplit.of_below (K := E)
+      (by simpa only [(h_unique u).mpr rfl] using hw)
     ∃ φ : Gal(ResField u/ResField w),
       IsLocalMatching μ {w} (ofSplitPlace hw) (ofSplitPlace hu) (localCongruence n w 0)
         (localCongruence n u 0) {()} (fun _ ↦ inflateConj Ξ.evalGL)
         fun _ ↦ inflateConj fun g : GL n (ResField u) ↦ S ⟨g, φ⟩ := by
+  intro hu
   classical
   -- Take for `φ` the Frobenius of the residue extension and for `σ` a Frobenius at `u` lifting
   -- it; `isMatchingPairAbove_inflateConj` then transfers matching from the indicator of `K` to the
@@ -381,7 +384,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   have hφ_ne : φ ≠ 1 := by simpa [← h_order] using hμ.out.ne_one
   obtain ⟨σ, hσ_ne, hσ_u, h_inertia, hσ⟩ :=
     exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq h_unique (φ := φ) rfl hφ_ne
-  obtain ⟨h_retr, h_retr', h_level⟩ := isLocalRetraction_ofSplitPlace n h_unique hu hw
+  obtain ⟨h_retr, h_retr', h_level⟩ := isLocalRetraction_ofSplitPlace n h_unique hw
   -- The place is unramified, so the level `m` of `exists_isBaseChangeLevel` is the maximal level
   -- `K` at `u`. Hence cocycles split at `K` (`h_coh`), and the indicator functions of `K` form a
   -- matching pair (`h_pair`).
@@ -425,14 +428,17 @@ lemma exists_baseChange_hasLabel [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     {f : Gf E n → WeylIndex n κ.1 → ℂ} (hf : f ∈ (stdSpace E n).forms κ)
     (hΞ : IsChar (Ξ.evalGL (n := n))) {Ξ' : Hall (ResField u)} (h_shintani : Lift ℕ Ξ Ξ')
     (h_label : HasLabel f hw Ξ.evalGL) :
+    let hu : u.IsSplit := FinPlace.IsSplit.of_below (K := E)
+      (by simpa only [(h_unique u).mpr rfl] using hw)
     ∃ f' ∈ (stdSpace E' n).forms κ.baseChange, ∃ P : FinPlace E' → Polynomial ℂ,
       IsEigenform f' P ∧ IsWeakBaseChange μ {w} f f' ∧ HasLabel f' hu Ξ'.evalGL := by
+  intro hu
   -- Transfer `f` along the matching functions of `isLocalMatching_shintani`. The label of `f` gives
   -- the non-zero trace that `exists_isWeakBaseChange_of_matching` asks for; the transfer lies in
   -- the image of the operator of `S ⟨·, φ⟩`, which gives its label.
   obtain ⟨S, hS, h_lift, h_lift'⟩ := h_shintani.hasCommonLift n
   have hS_char : IsChar S := isChar_of_mem_virtualChars hS
-  obtain ⟨φ, h_match⟩ := isLocalMatching_shintani hw hu h_unique hμ_trivial h_residue h_degree
+  obtain ⟨φ, h_match⟩ := isLocalMatching_shintani hw h_unique hμ_trivial h_residue h_degree
     hS_char.isClassFunction h_lift
   let π := ((stdSpace E n).formTranslation κ).comp (ofSplitPlace hw)
   let K := levelSpace π (localCongruence n w 0)

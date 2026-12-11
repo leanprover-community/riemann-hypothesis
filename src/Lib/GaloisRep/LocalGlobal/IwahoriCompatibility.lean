@@ -425,7 +425,7 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
   -- `A` for its representation `r'` descends to `r`.
   let N : (LocField u)ˣ →* (LocField (u.below E))ˣ := localNorm E u
   obtain ⟨f', P', he', hsame, hf'_iwahori⟩ :=
-    exists_baseChange_isIwahoriEigen hu hbelow (by simp [*]) hf_iwahori
+    exists_baseChange_isIwahoriEigen hbelow (by simp [*]) hf_iwahori
   obtain ⟨r', hr'⟩ := (sphericalCompat_std u f'.property he').1
   have h_down : DescendsAt μ r' r A := hsame.descendsAt hr' he' he hr A
   -- The Artin symbol of `x` is the class of `s`. Since `χ x = 1`, `s` lies in the kernel of

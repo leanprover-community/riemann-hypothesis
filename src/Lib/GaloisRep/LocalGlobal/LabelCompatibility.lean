@@ -376,7 +376,7 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
   let χ' (l : Fin s) : MulChar (ResField u) ℂ :=
     (charName T).symm (Units.map j.toMonoidHom (charName T (χ l)))
   have hχ' (l : Fin s) : (charName T (χ' l)).val = j (charName T (χ l)).val := by simp [χ']
-  obtain ⟨f', hf', P', he', h_bc, h_has'⟩ := exists_baseChange_hasLabel hw h_step.isSplit
+  obtain ⟨f', hf', P', he', h_bc, h_has'⟩ := exists_baseChange_hasLabel hw
     h_step.below_eq_iff (fun _ ↦ by simp [h_step.abelianLift_artinAt]) h_res
     (h_res_rank.trans h_step.finrank_eq.symm) hf
     (isChar_of_mem_virtualChars
