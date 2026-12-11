@@ -473,7 +473,7 @@ polynomial. Both are finite combinations, with the same coefficients, of the sam
 the unitary translates `frame k τ i = standardFrame e * (k τ)ᵀ` of `standardFrame e`, the `p × m`
 matrix `(1 0)`, with `k τ` in U(`m`). -/
 lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
-    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)] [Nonempty a]
+    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)]
     (ξ : (τ : InfinitePlace E) → ι τ → Matrix p m ℂ) :
     let frame (k : GInf E (1 : m → ℤˣ)) (τ : InfinitePlace E) (_ : ι τ) : Matrix p m ℂ :=
       standardFrame e * (k τ : Matrix m m ℂ)ᵀ
@@ -484,11 +484,10 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
         c.sum fun (k : GInf E (1 : m → ℤˣ)) (z : ℂ) ↦ z • matchedPoly f j (frame k) := by
   -- By irreducibility, `∏ det (ξ τ i * Y τ)` is such a combination, the same for all `Y`.
   intro frame
-  have h_card : card p < card m := by simp [← card_congr e, Fintype.card_pos]
   obtain ⟨c, hc⟩ : ∃ c : GInf E (1 : m → ℤˣ) →₀ ℂ,
       ∀ (S : Type) [CommRing S] [Algebra ℂ S] (Y : InfinitePlace E → m → p → S),
         pairedDetProd Y ξ = c.sum fun k z ↦ z • pairedDetProd Y (frame k) :=
-    exists_pairedDetProd_eq_sum_unitary h_card (e.injective.comp inl_injective) ξ
+    exists_pairedDetProd_eq_sum_unitary (e.injective.comp inl_injective) ξ
   refine ⟨c, MvPolynomial.funext fun x ↦ ?_, ?_⟩
   · -- At the point `x`, `stackedDetProd e` is a fixed multiple of the product for complex `Y τ`.
     choose Y d hY using fun τ : InfinitePlace E ↦ exists_eval_stackedDet_eq e τ x

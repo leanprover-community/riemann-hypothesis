@@ -23,8 +23,8 @@ module `New.nablaFamily` of semi-invariant polynomials.
 * `New.conjWeylRep_isIrreducible`: the determinant-twisted Weyl representation is irreducible.
 * `New.span_conjWeylRep_eq_top`, `New.mem_span_rowSubst_unitary`: irreducibility under U(n)^Φ, for
   coordinate vectors and for semi-invariant polynomials.
-* `New.exists_pairedDetProd_eq_sum_unitary`: for `card p < card n`, a product of determinants
-  `det (η τ k * Y τ)` is a combination of unitary translates of one product of powers of minors,
+* `New.exists_pairedDetProd_eq_sum_unitary`: for an injective row selection, a product
+  of determinants `det (η τ k * Y τ)` is a combination of unitary translates of one minor product,
   with coefficients independent of `Y`.
 * `New.exists_forall_eq_mul_map_det_pow`: a linear form `M` that takes the unitary translates of a
   polynomial `q` in square matrices to `t * ∏ τ, det (u τ) ^ c τ` has
@@ -245,12 +245,12 @@ private lemma pairedDetProd_X_submatrix_one_ne_zero {r : p → n} (hr : r.Inject
   rw [hφ]
   simp [pairedDetProd, h_frame]
 
-/-- Polarisation. Let `card p < card n`, and let `η₀` be the `p × n` matrix whose row `k` is the
+/-- Polarisation. Let `η₀` be the `p × n` matrix whose row `k` is the
 standard basis vector at `r k`, for an injective `r`. For all complex `p × n` matrices `η τ k`, the
 product `pairedDetProd Y η` of the `det (η τ k * Y τ)` is a finite combination of the products
 `∏ τ, det (η₀ * (u τ)ᵀ * Y τ) ^ card (ι τ)` with `u τ` unitary (`USign 1` is U(n)). The
 coefficients do not depend on the matrices `Y τ` or on the algebra `S` that holds their entries. -/
-theorem exists_pairedDetProd_eq_sum_unitary (hp : card p < card n) {r : p → n}
+theorem exists_pairedDetProd_eq_sum_unitary {r : p → n}
     (hr : r.Injective) (η : (τ : Φ) → ι τ → Matrix p n ℂ) :
     ∃ c : (Φ → USign (1 : n → ℤˣ)) →₀ ℂ,
       ∀ (S : Type) [CommRing S] [Algebra ℂ S] (Y : Φ → n → p → S),
@@ -258,6 +258,33 @@ theorem exists_pairedDetProd_eq_sum_unitary (hp : card p < card n) {r : p → n}
           c.sum fun (u : Φ → USign (1 : n → ℤˣ)) (z : ℂ) ↦ z • pairedDetProd Y
             fun (τ : Φ) (_ : ι τ) ↦ (1 : Matrix n n ℂ).submatrix r id * (u τ).val.valᵀ := by
   classical
+  have hp_le : card p ≤ card n := Fintype.card_le_of_injective r hr
+  rcases hp_le.eq_or_lt with h_card | hp
+  · -- In square rank, the selected rows are a permutation of all the rows.
+    let e : p ≃ n := Equiv.ofBijective r
+      ((Fintype.bijective_iff_injective_and_card r).mpr ⟨hr, h_card⟩)
+    let B : Matrix p n ℂ := (1 : Matrix n n ℂ).submatrix r id
+    have h_B : Bᵀ * B = 1 := by
+      ext i j
+      simp only [B, Matrix.mul_apply, Matrix.transpose_apply, Matrix.submatrix_apply,
+        id, Matrix.one_apply, mul_ite, mul_one, mul_zero]
+      change (∑ k, if e k = j then if e k = i then (1 : ℂ) else 0 else 0) = _
+      rw [e.sum_comp (fun a ↦ if a = j then if a = i then (1 : ℂ) else 0 else 0)]
+      simp [eq_comm]
+    -- Factor every left matrix through the same permutation matrix.
+    let c : ℂ := ∏ τ, ∏ k, (η τ k * Bᵀ).det
+    refine ⟨Finsupp.single 1 c, fun S _ _ Y ↦ ?_⟩
+    have h_det (τ : Φ) (k : ι τ) :
+        ((η τ k).map (algebraMap ℂ S) * of (Y τ)).det =
+          algebraMap ℂ S (η τ k * Bᵀ).det *
+            (B.map (algebraMap ℂ S) * of (Y τ)).det := by
+      have h_factor : η τ k * Bᵀ * B = η τ k := by rw [Matrix.mul_assoc, h_B, Matrix.mul_one]
+      rw [RingHom.map_det]
+      change _ = ((η τ k * Bᵀ).map (algebraMap ℂ S)).det *
+        (B.map (algebraMap ℂ S) * of (Y τ)).det
+      rw [← Matrix.det_mul, ← Matrix.mul_assoc, ← Matrix.map_mul, h_factor]
+    simp only [Finsupp.sum_single_index, zero_smul]
+    simp [pairedDetProd, h_det, Finset.prod_mul_distrib, c, B, Algebra.smul_def]
   -- Prove the identity for matrices of variables, in the irreducible module `nablaFamily`; then put
   -- `Y` in for the variables.
   let P (ξ : (τ : Φ) → ι τ → Matrix p n ℂ) : MatrixPoly (Σ _ : Φ, n) ℂ :=
