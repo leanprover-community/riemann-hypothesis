@@ -197,7 +197,7 @@ theorem unitaryLevel_open_compact {J : Matrix ι ι A} :
 
 /-- The determinant of a matrix in `GL(R)` has modulus `1`. -/
 theorem modulus_det_eq_one {V : GL ι A} (hV : V ∈ intGL ι P.integers) : modulus V.val.det = 1 := by
-  simp [modulus_eq_inv_genIndex, genIndex_det_eq_one isOpen_O, hV, isCompact_O]
+  simp [modulus_eq_inv_genIndex, genIndex_det_eq_one isCompact_O, hV]
 
 /-! ### The content of a vector -/
 

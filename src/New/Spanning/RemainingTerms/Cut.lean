@@ -148,11 +148,10 @@ lemma HasLevelLifts.exists_orthogonal_split [Fintype τ] [DecidableEq τ] {r : �
     rw [← h_blocks]
     exact h_lift.mul hV_int
   refine ⟨a, v, z, h_lift'.submatrix Sum.inl, h_lift'.submatrix Sum.inr, ?_⟩
-  obtain ⟨h_open, h_compact⟩ : IsOpen (Ô E : Set (𝔸f E)) ∧ IsCompact (Ô E : Set (𝔸f E)) :=
-    IsAdelic.isOpen_isCompact
+  have h_compact : IsCompact (Ô E : Set (𝔸f E)) := IsAdelic.isOpen_isCompact.2
   have h_index : genIndex f.val.det = genIndex a.val.det * genIndex v.val.det := by
     rw [← map_mul, ← det_fromBlocks_zero₂₁ a.val z, ← h_triangular, det_mul, map_mul,
-      genIndex_det_eq_one h_open h_compact hV, mul_one]
+      genIndex_det_eq_one h_compact hV, mul_one]
   have h_gram : ((fromCols m y)ᴴ * S.linkMetric * fromCols m y).det =
       (mᴴ * S.linkMetric * m).det * (yᴴ * S.linkMetric * y).det := by
     simp [h_orth, conjTranspose_fromCols_eq_fromRows_conjTranspose]

@@ -1,5 +1,7 @@
 module
 
+import TauCeti.GroupTheory.Index.Pi
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
@@ -169,25 +171,38 @@ variable {A B G : Type _} [Group G] [AddCommGroup A] [TopologicalSpace A] [IsTop
   [LocallyCompactSpace A] [AddGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B]
   [DistribMulAction G A] [ContinuousConstSMul G A] [PolishSpace A]
 
-/-- Let `G` act by continuous additive automorphisms on a locally compact Polish abelian group `A`,
+omit [PolishSpace A] in
+/-- Let `G` act by continuous additive automorphisms on a locally compact abelian group `A`,
 and let `L` be a compact open subgroup. Then the inverse of `distribHaarChar A g`, the factor by
 which `g` scales Haar measure, is `[L : gL ∩ L] / [gL : gL ∩ L]`. -/
 lemma inv_distribHaarChar_eq_relIndex_div (L : AddSubgroup A) (hL_open : IsOpen (L : Set A))
     (hL_compact : IsCompact (L : Set A)) (g : G) :
     (distribHaarChar A g : ℝ)⁻¹ = ((g • L).relIndex L : ℝ) / (L.relIndex (g • L) : ℝ) := by
   borelize A
-  -- The measure of `g • L ∩ L`, times its index in `L` or in `g • L`, is the measure of that
-  -- group, and `g • L` has `distribHaarChar A g` times the measure of `L`.
-  have h_index {H K : AddSubgroup A} (hK : IsCompact (K : Set A)) (hH : IsOpen (H : Set A)) :
-      H.relIndex K * (addHaar ((H : Set A) ∩ K)).toReal = (addHaar (K : Set A)).toReal := by
-    simpa using congrArg ENNReal.toReal (relIndex_add_measure_inf hK hH addHaar)
-  have h_L : (g • L).relIndex L * (addHaar (g • (L : Set A) ∩ L)).toReal =
-      (addHaar (L : Set A)).toReal := h_index hL_compact (hL_open.smul g)
-  have h_gL : L.relIndex (g • L) * (addHaar (g • (L : Set A) ∩ L)).toReal =
-      distribHaarChar A g * (addHaar (L : Set A)).toReal := by
-    simpa [← distribHaarChar_mul, inter_comm] using h_index (K := g • L) (hL_compact.smul g) hL_open
-  have h_pos : 0 < (addHaar (L : Set A)).toReal :=
-    toReal_pos (hL_open.measure_ne_zero addHaar ⟨0, L.zero_mem⟩) hL_compact.measure_ne_top
+  let μ : Measure A := addHaar
+  -- The open subgroups and their intersection are measurable without a separation assumption.
+  have h_index {H K : AddSubgroup A} (hK : IsCompact (K : Set A))
+      (hK_open : IsOpen (K : Set A)) (hH : IsOpen (H : Set A)) :
+      H.relIndex K * (μ ((H : Set A) ∩ K)).toReal = (μ (K : Set A)).toReal := by
+    have : (H ⊓ K).IsFiniteRelIndex K :=
+      ⟨(inf_relIndex_right H K).symm ▸ hK.relIndex_ne_zero_add hH⟩
+    rw [← inf_relIndex_right H K]
+    have h_mul := AddSubgroup.relIndex_mul_measure_of_le (H := H ⊓ K) (K := K) inf_le_right
+      hK_open.measurableSet (hH.measurableSet.inter hK_open.measurableSet) μ
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_natCast, AddSubgroup.coe_inf] using
+      congrArg ENNReal.toReal h_mul
+  have h_smul_open := hL_open.smul g
+  have h_L : (g • L).relIndex L * (μ ((g • L : AddSubgroup A) ∩ L)).toReal =
+      (μ (L : Set A)).toReal := h_index hL_compact hL_open h_smul_open
+  have h_scale := congrArg ENNReal.toReal (distribHaarChar_mul μ g (L : Set A))
+  rw [ENNReal.toReal_mul, ENNReal.coe_toReal] at h_scale
+  have h_gL : L.relIndex (g • L) * (μ ((g • L : AddSubgroup A) ∩ L)).toReal =
+      distribHaarChar A g * (μ (L : Set A)).toReal := by
+    rw [h_scale]
+    simpa only [inter_comm, AddSubgroup.coe_pointwise_smul] using
+      h_index (K := g • L) (hL_compact.smul g) h_smul_open hL_open
+  have h_pos : 0 < (μ (L : Set A)).toReal :=
+    toReal_pos (hL_open.measure_ne_zero μ ⟨0, L.zero_mem⟩) hL_compact.measure_ne_top
   -- Divide `h_L` by `h_gL`: the measures cancel.
   rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul (h_L.trans_ne h_pos.ne')), h_L, h_gL, mul_comm,
     div_mul_cancel_left₀ h_pos.ne']
@@ -242,7 +257,7 @@ lemma genIndex_pos (a : Rˣ) : 0 < genIndex (a : R) := by simp [genIndex, distri
 
 /-- Let `L` be a compact open additive subgroup of `R` and `u` a unit. The generalised index
 `genIndex u` is the quotient of indices `[L : uL ∩ L] / [uL : uL ∩ L]`. -/
-lemma genIndex_eq_relIndex_div [PolishSpace R] (L : AddSubgroup R) (hL_open : IsOpen (L : Set R))
+lemma genIndex_eq_relIndex_div (L : AddSubgroup R) (hL_open : IsOpen (L : Set R))
     (hL_compact : IsCompact (L : Set R)) (u : Rˣ) :
     genIndex (u : R) = ((u • L).relIndex L : ℝ) / (L.relIndex (u • L) : ℝ) := by
   exact (genIndex_eq_inv_distribHaarChar u).trans
@@ -250,7 +265,7 @@ lemma genIndex_eq_relIndex_div [PolishSpace R] (L : AddSubgroup R) (hL_open : Is
 
 /-! ### The generalised index for a compact open subring -/
 
-variable [PolishSpace R] {O : Subring R}
+variable {O : Subring R}
 
 /-- Let `O` be a compact open subring of `R`. For `a ∈ O` that is a unit of `R`, the generalised
 index `genIndex a` (the inverse of the factor by which `a` scales Haar measure on `R`) equals the
@@ -275,31 +290,74 @@ lemma genIndex_eq_card (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact (O
     div_one, relIndex, ← h_span]
   exact congrArg _ (index_eq_card _)
 
-/-- Let `O` be a compact open subring of `R`. If `V` lies in `intGL n O`, that is, `V` and its
-inverse have entries in `O`, then the generalised index `genIndex (det V)` (the inverse of the
-factor by which `det V` scales Haar measure on `R`) is `1`. -/
-lemma genIndex_det_eq_one (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact (O : Set R))
+/-- A group element preserves Haar measure when it and its inverse act through a compact submonoid.
+The submonoid orbit of a compact neighbourhood of zero is a compact invariant neighbourhood. -/
+private lemma distribHaarChar_eq_one_of_compact_submonoid
+    {G M A : Type*} [Group G] [Monoid M] [TopologicalSpace M] [AddCommGroup A] [TopologicalSpace A]
+    [IsTopologicalAddGroup A] [LocallyCompactSpace A] [MulAction M A] [ContinuousSMul M A]
+    [DistribMulAction G A] [ContinuousConstSMul G A]
+    (f : G → M) (h_action : ∀ (a : G) (x : A), a • x = f a • x)
+    (S : Submonoid M) (hS : IsCompact (S : Set M))
+    {u : G} (hu : f u ∈ S) (hu_inv : f u⁻¹ ∈ S) :
+    distribHaarChar A u = 1 := by
+  borelize A
+  obtain ⟨K, hK, hKn⟩ := exists_compact_mem_nhds (0 : A)
+  let L : Set A := (S : Set M) • K
+  have hL : IsCompact L := hS.smul_set hK
+  have hKL : K ⊆ L := fun x hx ↦ ⟨1, S.one_mem, x, hx, one_smul M x⟩
+  have h_pos := (addHaar (G := A)).measure_pos_of_mem_nhds (Filter.mem_of_superset hKn hKL)
+  have h_sub {a : G} (ha : f a ∈ S) : a • L ⊆ L := by
+    rintro _ ⟨x, ⟨m, hm, y, hy, rfl⟩, rfl⟩
+    refine ⟨f a * m, S.mul_mem ha hm, y, hy, ?_⟩
+    change (f a * m) • y = a • (m • y)
+    rw [mul_smul, h_action]
+  have h_stab : u • L = L := by
+    refine subset_antisymm (h_sub hu) fun x hx ↦ ?_
+    exact ⟨u⁻¹ • x, h_sub hu_inv ⟨x, hx, rfl⟩, smul_inv_smul u x⟩
+  refine distribHaarChar_eq_of_measure_smul_eq_mul h_pos.ne' hL.measure_ne_top ?_
+  rw [h_stab]
+  change addHaar L = 1 * addHaar L
+  rw [one_mul]
+
+/-- Let `O` be a compact subring of `R`. If `V` and its inverse have entries in `O`, then the
+generalised index `genIndex (det V)` is `1`. -/
+lemma genIndex_det_eq_one (hO_compact : IsCompact (O : Set R))
     {V : GL n R} (hV : V ∈ intGL n O) : genIndex V.val.det = 1 := by
   obtain ⟨U, rfl⟩ := hV
-  -- the determinant is the image of the unit `det U` of `O`, which generates the unit ideal
-  have h_det : (Matrix.GeneralLinearGroup.map O.subtype U).val.det = (U.val.det : O) :=
+  let u := Units.map O.subtype.toMonoidHom U.det
+  have h_det : (Matrix.GeneralLinearGroup.map O.subtype U).val.det = (u : R) :=
     (O.subtype.map_det U.val).symm
-  rw [h_det, genIndex_eq_card hO_open hO_compact U.val.det.prop (U.det.isUnit.map O.subtype)]
-  simp [Nat.card_unique]
+  have h_scale : distribHaarChar R u = 1 :=
+    distribHaarChar_eq_one_of_compact_submonoid (fun a : Rˣ ↦ a.val)
+      (fun _ _ ↦ rfl) O.toSubmonoid hO_compact (u := u)
+      U.det.val.property U.det⁻¹.val.property
+  rw [h_det, genIndex_eq_inv_distribHaarChar u, h_scale]
+  norm_num
 
-/-- Let `O` be a compact open subring of `R`. A matrix `k` that has, like its inverse, entries in
+/-- Let `O` be a compact subring of `R`. A matrix `k` that has, like its inverse, entries in
 `O` preserves Haar measure on `n → R`. -/
-lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
-    (hO_compact : IsCompact (O : Set R)) {k : GL n R} (hk : k ∈ intGL n O) :
+lemma distribHaarChar_eq_one_of_mem_intGL (hO_compact : IsCompact (O : Set R))
+    {k : GL n R} (hk : k ∈ intGL n O) :
     distribHaarChar (n → R) k = 1 := by
-  borelize R
-  -- `k` preserves the compact open lattice, so its finite positive Haar measure forces scale one.
-  refine distribHaarChar_eq_of_measure_smul_eq_mul
-    ((isOpen_intVectors hO_open).measure_ne_zero addHaar ⟨0, zero_mem (intVectors O n)⟩)
-    (isCompact_pi_infinite fun _ ↦ hO_compact).measure_ne_top ?_
-  have h_stab : k • (intVectors O n : Set (n → R)) = intVectors O n :=
-    Set.ext fun _ ↦ mem_smul_set_iff_inv_smul_mem.trans (mulVec_mem_intVectors_iff (inv_mem hk))
-  simp [h_stab]
+  let φ : Matrix n n O →* Matrix n n R := O.subtype.mapMatrix.toMonoidHom
+  let S : Submonoid (Matrix n n R) := MonoidHom.mrange φ
+  let : CompactSpace O := isCompact_iff_compactSpace.mp hO_compact
+  have hS : IsCompact (S : Set (Matrix n n R)) := isCompact_range (by
+    change Continuous fun M : Matrix n n O ↦ M.map (fun x : O ↦ (x : R))
+    fun_prop)
+  let : ContinuousSMul (Matrix n n R) (n → R) := ⟨by
+    change Continuous fun q : Matrix n n R × (n → R) ↦ q.1.mulVec q.2
+    exact continuous_pi fun i ↦ continuous_finsetSum _ fun j _ ↦ by
+      change Continuous fun q : Matrix n n R × (n → R) ↦ q.1 i j * q.2 j
+      fun_prop⟩
+  obtain ⟨U, rfl⟩ := hk
+  exact distribHaarChar_eq_one_of_compact_submonoid (fun a : GL n R ↦ a.val)
+    (fun _ _ ↦ rfl) S hS
+    ⟨U.val, rfl⟩ ⟨U⁻¹.val, rfl⟩
+
+section
+
+variable [PolishSpace R]
 
 /-- The diagonal matrix `diagGL d` with unit entries `d i` scales Haar measure on `n → R` by the
 product of the factors by which the `d i` scale Haar measure on `R`. -/
@@ -309,7 +367,61 @@ lemma distribHaarChar_diagGL (d : n → Rˣ) :
     Units.ext ((coe_diagGL d).trans (TauCeti.diagGL_coe d).symm)
   simpa only [hd] using MeasureTheory.distribHaarChar_diagGL d
 
-/-- Let `R` be a locally compact Polish commutative ring with a compact open subring `O` satisfying
+end
+
+/-- The relative index of two finite products is the product of their coordinate indices. -/
+private lemma relIndex_pi_univ {ι D : Type*} [Fintype ι] [AddGroup D]
+    (H K : ι → AddSubgroup D) :
+    (AddSubgroup.pi univ H).relIndex (AddSubgroup.pi univ K) =
+      ∏ i, (H i).relIndex (K i) := by
+  let f : (∀ i, K i) →+ (AddSubgroup.pi univ K) :=
+    { toFun := fun v ↦ ⟨fun i ↦ v i, fun i _ ↦ (v i).property⟩
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  have hf : Surjective f := fun v ↦
+    ⟨fun i ↦ ⟨v.val i, v.property i (mem_univ i)⟩, Subtype.ext rfl⟩
+  have h_comap :
+      ((AddSubgroup.pi univ H).addSubgroupOf (AddSubgroup.pi univ K)).comap f =
+        AddSubgroup.pi univ (fun i ↦ (H i).addSubgroupOf (K i)) := rfl
+  rw [AddSubgroup.relIndex, ← AddSubgroup.index_comap_of_surjective _ hf, h_comap,
+    TauCeti.addSubgroup_index_pi_univ]
+  rfl
+
+/-- On a product of compact open lattices, a diagonal matrix scales Haar measure by the product of
+the coordinate factors. The reciprocal is the product of the relative-index ratios. -/
+private lemma inv_distribHaarChar_diagGL_of_compactOpen (hO_open : IsOpen (O : Set R))
+    (hO_compact : IsCompact (O : Set R)) (d : n → Rˣ) :
+    (distribHaarChar (n → R) (diagGL d) : ℝ)⁻¹ = ∏ i, (distribHaarChar R (d i) : ℝ)⁻¹ := by
+  let L := O.toAddSubgroup
+  have h_lattice :
+      (intVectors O n).toAddSubgroup = AddSubgroup.pi univ (fun _ : n ↦ L) := by
+    ext x
+    simp [L, intVectors, AddSubgroup.mem_pi]
+  have h_diag : diagGL d • (intVectors O n).toAddSubgroup =
+      AddSubgroup.pi univ (fun i ↦ d i • L) := by
+    ext x
+    change x ∈ diagGL d • (intVectors O n : Set (n → R)) ↔ _
+    rw [Set.mem_smul_set_iff_inv_smul_mem]
+    change (∀ i, ((diagGL d)⁻¹ • x) i ∈ L) ↔ _
+    simp only [AddSubgroup.mem_pi, Set.mem_univ, true_implies]
+    refine forall_congr' fun i ↦ ?_
+    change ((diagGL d)⁻¹ • x) i ∈ (L : Set R) ↔ x i ∈ d i • (L : Set R)
+    rw [Set.mem_smul_set_iff_inv_smul_mem, ← map_inv]
+    change (Matrix.mulVec (diagGL d⁻¹).val x) i ∈ (L : Set R) ↔ _
+    rw [coe_diagGL, Matrix.mulVec_diagonal]
+    rfl
+  rw [inv_distribHaarChar_eq_relIndex_div (intVectors O n).toAddSubgroup
+    (isOpen_intVectors hO_open) (isCompact_pi_infinite fun _ ↦ hO_compact)]
+  change ((diagGL d • (intVectors O n).toAddSubgroup).relIndex
+      (intVectors O n).toAddSubgroup : ℝ) /
+    ((intVectors O n).toAddSubgroup.relIndex
+      (diagGL d • (intVectors O n).toAddSubgroup) : ℝ) = _
+  rw [h_diag, h_lattice]
+  simp_rw [inv_distribHaarChar_eq_relIndex_div L hO_open hO_compact, relIndex_pi_univ,
+    Nat.cast_prod, Finset.prod_div_distrib]
+  rfl
+
+/-- Let `R` be a locally compact commutative ring with a compact open subring `O` satisfying
 `New.IsValuationPair` (any `a b : R` are `O`-multiples of `(1 - e) a + e b` for an idempotent `e`
 of `O`). Then `g : GL n R` scales Haar measure on `n → R` by the same factor as
 `det g` scales Haar measure on `R`; the inverse of the latter factor is `genIndex (det g)`. -/
@@ -321,10 +433,12 @@ lemma inv_distribHaarChar_GL_eq_genIndex_det (hO_open : IsOpen (O : Set R))
   obtain ⟨k, hk, k', hk', d, hg⟩ := hO_val.smith_normal_form g.val
   lift d to n → Rˣ using by simpa [hg] using g.det.isUnit
   obtain rfl : g = k * diagGL d * k' := Units.ext hg
-  have h_left : distribHaarChar (n → R) (k * diagGL d * k') = ∏ i : n, distribHaarChar R (d i) := by
-    simp [distribHaarChar_eq_one_of_mem_intGL hO_open hO_compact, hk, hk', distribHaarChar_diagGL]
+  have h_left : (distribHaarChar (n → R) (k * diagGL d * k') : ℝ)⁻¹ =
+      ∏ i : n, (distribHaarChar R (d i) : ℝ)⁻¹ := by
+    simpa [distribHaarChar_eq_one_of_mem_intGL hO_compact, hk, hk'] using
+      inv_distribHaarChar_diagGL_of_compactOpen hO_open hO_compact d
   have h_right : genIndex (k * diagGL d * k').val.det = ∏ i : n, genIndex (d i : R) := by
-    simp [hg, genIndex_det_eq_one hO_open hO_compact, hk, hk']
+    simp [hg, genIndex_det_eq_one hO_compact, hk, hk']
   rw [h_left, h_right]
   simp [genIndex_eq_inv_distribHaarChar]
 
@@ -373,6 +487,7 @@ lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
 variable [StarRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
   [PolishSpace A]
 
+omit [PolishSpace A] in
 /-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open. The generalised index
 `genIndex u` (the inverse of the factor by which `u` scales Haar measure on `A`) is at least `1` if
 `u ∈ R` is a unit of `A`. -/
@@ -384,6 +499,7 @@ lemma one_le_genIndex [hR : IsAdelic R] {u : A} (hu : u ∈ R) (h_unit : IsUnit 
   rw [genIndex_eq_card h_open h_compact hu h_unit] at h_pos ⊢
   exact_mod_cast h_pos
 
+omit [PolishSpace A] in
 /-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact, open and stable under `star`. Then
 the generalised index `genIndex a` (the inverse of the factor by which `a` scales Haar measure on
 `A`, and `0` for a non-unit) is invariant under `star`. -/
@@ -411,6 +527,7 @@ under `M` of the lattice `intVectors R n` of vectors with entries in `R`. -/
 lemma toAddSubgroup_colLattice (M : GL n A) :
     (colLattice R M.val).toAddSubgroup = M • (intVectors R n).toAddSubgroup := rfl
 
+omit [PolishSpace A] in
 /-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open, and let `M` be invertible
 over `A`. Let `L = colLattice R M` be the `R`-span of the columns of `M` and `L₀ = intVectors R n`
 the lattice of vectors with entries in `R`. Then the quotient of the indices
@@ -426,6 +543,7 @@ lemma submoduleIndex_colLattice_div [hR : IsAdelic R] {M : GL n A} :
   exact (inv_distribHaarChar_eq_relIndex_div (intVectors R n).toAddSubgroup
     (isOpen_intVectors h_open) (isCompact_pi_infinite fun _ ↦ h_compact) M).symm
 
+omit [PolishSpace A] in
 /-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open. The `R`-span
 `colLattice R M` of the columns of an invertible matrix `M` with entries in `R` has index
 `genIndex (det M)` (the inverse of the factor by which `det M` scales Haar measure on `A`) in the
