@@ -736,9 +736,9 @@ lemma lintegral_decay_le_besselBallVolume (y : 𝔰.G₁) :
       .ofReal (16 ^ (9 * 𝔰.r ^ 2)) * besselBallVolume (ε := ε) x := by
   let j : 𝔰.besselGraph →* USign ε := (MonoidHom.fst _ _).comp (besselPairHom x)
   have hj_apply (s : 𝔰.besselGraph) : j s = frameEquiv (x⁻¹ * s.val.fst * x) := rfl
-  -- The general covering bound for the proper map `j`, at the point `x⁻¹ y`.
+  -- Apply the general covering bound at the point `x⁻¹ y`.
   have hr : 0 < 𝔰.r ^ 2 := pow_pos Fintype.card_pos 2
-  refine (lintegral_decay_le 𝔰.besselGraphMeasure (j := j) (isProperMap_besselPairHom_fst x)
+  refine (lintegral_decay_le 𝔰.besselGraphMeasure (j := j)
     (by dsimp only [Shape.r] at hr ⊢; omega) (frameEquiv (x⁻¹ * y))).trans_eq' ?_
   refine lintegral_congr fun s ↦ ?_
   rw [hj_apply, show frameEquiv (ε := ε) (x⁻¹ * s.val.fst * x) * frameEquiv (ε := ε) (x⁻¹ * y) =

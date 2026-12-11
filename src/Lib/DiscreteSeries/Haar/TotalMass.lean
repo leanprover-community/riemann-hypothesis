@@ -40,9 +40,11 @@ throughout.
   equal to 1.
 * `New.DiscreteSeries.measure_ball_le_covering`: for `D, R ≥ 1` the set `‖j s * y‖ ≤ R` has at most
   `(3 D R²) ^ (2 n²)` times the measure of the ball `‖j s - 1‖ ≤ 1 / D`.
-* `New.DiscreteSeries.integral_decay_le`, `New.DiscreteSeries.lintegral_decay_le`: for `n ≥ 1` and a
-  natural number `c > 8 n²` the function `(2 / ‖j s * y‖) ^ c` is integrable, with integral at most
-  `16 ^ c` times the measure of `‖j s - 1‖ ≤ 1`.
+* `New.DiscreteSeries.integral_decay_le`: for `n ≥ 1` and `c > 8 n²`, the function
+  `(2 / ‖j s * y‖) ^ c` is integrable, with integral at most `16 ^ c` times the measure of
+  the ball `‖j s - 1‖ ≤ 1`.
+* `New.DiscreteSeries.lintegral_decay_le`: the same lower integral bound for every rank and any
+  right-invariant measure.
 
 Notions from other files:
 * `New.gramCoords J Y`: the real coordinates `skewCoords (I • (Yᴴ J Y))` of the hermitian matrix
@@ -426,7 +428,9 @@ variable [MeasurableMul S] [ν.IsMulRightInvariant] {j : S →* U J} [Topologica
   [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n] (hj : IsProperMap j) {c : ℕ}
   (hc : 8 * card n ^ 2 < c) (y : U J)
 
-include hj hc
+include hc
+
+include hj in
 
 /-- Let `J` be a hermitian involution of size `n ≥ 1`, let `j : S →* U J` be proper, let `ν` be
 right invariant and finite on compact sets, and let `c > 8 n²` be a natural number. Then
@@ -466,20 +470,50 @@ theorem integral_decay_le :
         grw [integral_const_mul, h_le, mul_one, inv_one, ← mul_assoc]
     _ ≤ 16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by gcongr
 
-/-- The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
-`ν` right invariant and finite on compact sets, `n ≥ 1` and `c > 8 n²`, the integral of
-`(2 / ‖j s * y‖) ^ c` is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1`. -/
+omit [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n] in
+/-- For a right-invariant measure, the lower Lebesgue integral of `(2 / ‖j s * y‖) ^ c`
+is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1` when `c > 8 n²`. -/
 theorem lintegral_decay_le :
     ∫⁻ s : S, ENNReal.ofReal ((2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ∂ν ≤
       ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-  obtain ⟨h_int, h_le⟩ := integral_decay_le ν hj hc y
-  calc _ = ENNReal.ofReal (∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν) :=
-        (ofReal_integral_eq_lintegral_ofReal h_int (.of_forall fun s ↦ by positivity)).symm
-    _ ≤ ENNReal.ofReal (16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1}) :=
-        ENNReal.ofReal_le_ofReal h_le
-    _ = ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-        rw [ENNReal.ofReal_mul (by positivity),
-          ofReal_measureReal (measure_ball_ne_top_of_isProperMap ν hj 1)]
+  let d : ℕ := 2 * card n ^ 2
+  have h_dim : Module.finrank ℝ (Matrix n n ℂ) = d := by
+    simp [d, Module.finrank_matrix, ← sq, mul_comm 2]
+  have hc' : (8 : ℝ) * (card n : ℝ) ^ 2 < c := by exact_mod_cast hc
+  have h_exp : (2 : ℝ) * d < c := by
+    push_cast [d]
+    nlinarith
+  have h_decay := Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant
+    ν IsHermitianInvolution.mem_unitary j y (A := c) (by rwa [h_dim])
+  rw [h_dim, mul_div_assoc] at h_decay
+  have h_ratio : (c : ℝ) / (c - 2 * d) ≤ 3 := by
+    apply (div_le_iff₀ (sub_pos.mpr h_exp)).2
+    push_cast [d]
+    nlinarith
+  have h_const : (2 : ℝ) ^ c * (3 ^ d * (c / (c - 2 * d))) ≤ 16 ^ c := by
+    calc
+      _ ≤ (2 : ℝ) ^ c * 3 ^ (d + 1) := by
+        rw [pow_succ]
+        gcongr
+      _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
+        have h_power : d + 1 ≤ c := by
+          dsimp [d]
+          omega
+        grw [pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 3) h_power]
+      _ ≤ 16 ^ c := by grw [← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
+  have h_split (s : S) :
+      ((2 : ℝ) / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c =
+        2 ^ c * ‖((j s * y : U J) : Matrix n n ℂ)‖ ^ (-c : ℝ) := by
+    rw [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, div_pow, div_eq_mul_inv]
+  simp_rw [h_split, ENNReal.ofReal_mul (by positivity : 0 ≤ (2 : ℝ) ^ c)]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  calc
+    _ ≤ ENNReal.ofReal ((2 : ℝ) ^ c) *
+        (ENNReal.ofReal (3 ^ d * (c / (c - 2 * d))) *
+          ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1}) := by gcongr
+    _ ≤ _ := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      gcongr
 
 end Decay
 
