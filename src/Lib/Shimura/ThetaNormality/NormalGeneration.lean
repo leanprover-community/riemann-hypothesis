@@ -485,7 +485,7 @@ an Appell–Humbert datum (L₀, B, ζ) (`hAH`, `hf_L₀`) with L ≤ L₀ (`h_l
 for (L₀, B, ζ), and let the module M over the valuation ring of the valuation v on ℂ contain the
 translates `New.RealComplexForm.thetaShift B u f` of f by the dual lattice of L₀. Then g = c • x
 with x in M and ‖g‖ = v(c)‖f‖, where ‖·‖ is the sup norm `New.ThetaTori.LatticeForm.thetaNorm`. -/
-lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀) [IsFullRankLattice L₀]
+lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀)
     (hAH : IsAppellHumbert (L := L₀) B ζ)
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ) (hg_L₀ : g ∈ B.thetaSpace (L := L₀) ζ)
     (h_shift : ∀ u ∈ B.dualLattice (L := L₀), B.thetaShift u f ∈ M) :
@@ -496,6 +496,13 @@ lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀) [IsFullRankLattice L₀]
   -- same shift-stable lattices as f. For balls this gives ‖γ • g‖ = ‖f‖; for the functions all of
   -- whose shifts lie in M, γ • g ∈ M.
   have h_posRiemann : IsPosRiemann B := G.isPosRiemann
+  -- L₀ spans because it contains L, and it is discrete as a subgroup of the dual of L.
+  have h_L₀_dual : L₀ ≤ B.dualLattice :=
+    fun u hu l hl ↦ hAH.le_dualLattice hu l (h_le hl)
+  have h_L₀_discrete : DiscreteTopology L₀ :=
+    IsAppellHumbert.isFullRankLattice_dualLattice.toDiscreteTopology.of_subset h_L₀_dual
+  have h_L₀_spans : IsZLattice ℝ L₀ :=
+    ⟨eq_top_mono (Submodule.span_mono h_le) (IsZLattice.span_top (K := ℝ) (L := L))⟩
   by_cases g0 : g = 0
   · exact ⟨0, 0, zero_mem M, by simp [g0], by simp [g0]⟩
   have h_dual : B.dualLattice (L := L₀) ≤ B.dualLattice := fun u hu l hl ↦ hu l (h_le hl)
@@ -534,7 +541,7 @@ include G in
 Appell–Humbert datum (L₀, B, ζ) (`hAH`, `hf_L₀`) with L ≤ L₀ (`h_le`). A module M over the valuation
 ring of v that contains the translates of f by the dual lattice of L₀ contains every theta
 function g for (L₀, B, ζ) that lies in the ball of f (`New.ThetaTori.HasGoodReduction.normBall`). -/
-lemma mem_of_mem_normBall (h_le : L ≤ L₀) [IsFullRankLattice L₀]
+lemma mem_of_mem_normBall (h_le : L ≤ L₀)
     (hAH : IsAppellHumbert (L := L₀) B ζ)
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ) (hg_L₀ : g ∈ B.thetaSpace (L := L₀) ζ)
     (h_shift : ∀ u ∈ B.dualLattice (L := L₀), B.thetaShift u f ∈ M) (hg : g ∈ normBall B χ v f) :
@@ -600,7 +607,7 @@ private lemma thetaShift_pow_mul_mem_pow_normBall {n : ℕ} {g : V → ℂ}
 datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) such that `r • u ∈ L` implies `u ∈ L₀` (`h_div`), then for
 every `b` in `(r • B).dualLattice`, the translate `(r • B).thetaShift b (f ^ r)` belongs to
 `normBall B χ v f ^ r`. -/
-private lemma thetaShift_pow_mem_pow_normBall [IsFullRankLattice L₀]
+private lemma thetaShift_pow_mem_pow_normBall
     (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
     (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r)
     {b : V} (hb : b ∈ (r • B).dualLattice) :
@@ -645,7 +652,7 @@ Appell–Humbert datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) with `L₀` containing
 valuation ring of `v`, of theta functions `g` whose shifted values at every torsion point have
 valuation at most `‖f‖`. Then the `r`-th power of this module for `f` equals the corresponding
 module for `f ^ r` in degree `r • B`. -/
-lemma normBall_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B ζ)
+lemma normBall_pow (hAH : IsAppellHumbert (L := L₀) B ζ)
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
     (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r) :
     normBall B χ v f ^ r = normBall (r • B) (χ ^ r) v (f ^ r) := by
@@ -663,7 +670,7 @@ B, χ) (`hf`) and also for an Appell–Humbert datum (L₀, B, ζ) (`hAH`, `hf_L
 containing r⁻¹L (`h_div`). Then the r^j-th power of the ball of radius ‖f‖ is the ball of radius
 ‖f^(r^j)‖ in degree r^j B, for the good reduction `New.ThetaTori.HasGoodReduction.pow` of (r ^ j •
 B, χ ^ r ^ j); here r > 1, with v(r) = 1, is the level of `G`. -/
-lemma normBall_pow_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B ζ)
+lemma normBall_pow_pow (hAH : IsAppellHumbert (L := L₀) B ζ)
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ) (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (j : ℕ) :
     normBall B χ v f ^ r ^ j = normBall (r ^ j • B) (χ ^ r ^ j) v (f ^ r ^ j) := by
   induction j with
