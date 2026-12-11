@@ -289,7 +289,7 @@ lemma radicalPoint_hermitianPart (c : Matrix r Unit (𝔸 E)) (b : Matrix Unit U
 the adelic unitary group of `V'`. -/
 lemma isClosedEmbedding_radicalPoint : Topology.IsClosedEmbedding (radicalPoint X) := by
   -- Read off the coordinates from the matrix blocks via a continuous left inverse.
-  refine LeftInverse.isClosedEmbedding (f := fun g : G E t' =>
+  refine LeftInverse.isClosedEmbedding (f := fun g : G E t' ↦
       (-X.iCoord * g.adeleMatrix * X.lAdelic,
         hermitianPart (-toAdele (j : E) • X.kCoord * g.adeleMatrix * X.lAdelic)))
     ?_ (by fun_prop) (by fun_prop [radicalPoint])

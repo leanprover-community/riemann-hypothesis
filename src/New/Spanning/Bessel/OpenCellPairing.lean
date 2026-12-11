@@ -277,7 +277,7 @@ linear isometry for the Hilbert–Schmidt norm. -/
 noncomputable def adjointIsometry (I : Type) [Fintype I] :
     EuclideanSpace ℂ (I × I) →ₗᵢ[ℝ] EuclideanSpace ℂ (I × I) :=
   ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ (Equiv.prodComm I I)).trans
-    (LinearIsometryEquiv.piLpCongrRight 2 fun _ => Complex.conjLIE)).toLinearIsometry
+    (LinearIsometryEquiv.piLpCongrRight 2 fun _ ↦ Complex.conjLIE)).toLinearIsometry
 
 /-- `pairKernel X σ γ y` is the Hilbert–Schmidt adjoint (`adjointIsometry`) of
 `piKernel X σ γ⁻¹ y`. -/
