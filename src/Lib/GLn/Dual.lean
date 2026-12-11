@@ -1080,13 +1080,16 @@ structure IsDualPairing (A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ) : Pr
 sense of `New.IsHCParam`, and let `J` be a duality of frames (`New.GL.IsDualIsometry`). Then the
 pairing `v' ⬝ᵥ (G * J) *ᵥ v`, with `G = weylGram` the Gram matrix of weight `κ'`, is invariant
 under `GL n` at all places, over every field of characteristic zero. -/
-private lemma IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep [Nonempty n]
+private lemma IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep
     (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l))
     {p : InfinitePlace E → n ≃ Fin (card n)} {J : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ}
     (hJ : GL.IsDualIsometry p J) (R : Type) [Field R] [CharZero R]
     (g : InfinitePlace E → GL n R) (v' : WeylIndex n κ' → R) (v : WeylIndex n κ → R) :
     weylRep κ' e' g *ᵥ v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ weylRep κ e g *ᵥ v =
       v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ v := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg : g = 1 := Subsingleton.elim _ _
+    simp [hg]
   -- The determinant power in the duality is `e' + e`.
   let j : Matrix (WeylIndex n κ') (WeylIndex n κ) R := J.map (↑)
   have h_dual : schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j = j * weylRep κ (fun τ ↦ e' τ + e τ) g := by
@@ -1108,7 +1111,7 @@ positions `< card n`. Then some integer matrix `A` makes `v' ⬝ᵥ A *ᵥ v` a 
 weights `(κ', e')` and `(κ, e)`, normalised at the highest vector of `l` (`New.IsDualPairing`). It
 does so invariantly, computing `New.ofAlgForm` at `-l`, invertibly up to the hook number, and
 isometrically. -/
-lemma exists_isDualPairing_of_isHCParam [Nonempty n] (hl : IsHCParam κ e l)
+lemma exists_isDualPairing_of_isHCParam (hl : IsHCParam κ e l)
     (hl_neg : IsHCParam κ' e' (-l)) :
     ∃ A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ, IsDualPairing κ κ' e e' l A := by
   -- Numbering the indices by decreasing `l` numbers them backwards for `-l`, so `κ'` is dual to
