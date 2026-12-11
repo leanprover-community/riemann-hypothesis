@@ -221,6 +221,8 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
   have χ_apply (g : G) : χ.val g = u (.ofMul (π (f g))) := rfl
   exact ⟨χ, fun g hg ↦ by simp [χ_apply, mem_ker.1 hg], by rwa [χ_apply]⟩
 
+section AbelianLift
+
 variable [IsTopologicalGroup G]
 
 /-- Evaluating the abelianized lift `abelianLift χ` at the class of `g` gives `ofAdd (χ g)`. -/
@@ -233,12 +235,18 @@ theorem abelianLift_mk (χ : QZChar G) (g : G) :
 lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
   (continuous_val χ).quotient_lift _
 
+end AbelianLift
+
 variable [CompactSpace G]
 
 /-- A character `χ : G → ℚ/ℤ` of a compact group has finite order: it is killed by the index of
 its open kernel. -/
 lemma isOfFinAddOrder_of_compactSpace (χ : QZChar G) : IsOfFinAddOrder χ := by
-  have h_fin : Finite (G ⧸ ker χ) := quotient_finite_of_isOpen (ker χ) (isOpen_ker χ)
+  -- The continuous image of a compact space in the discrete group is finite.
+  have h_range : Finite (toHom χ).range :=
+    (isCompact_range (continuous_ofAdd.comp (continuous_val χ))).finite_of_discrete.to_subtype
+  have h_fin : Finite (G ⧸ ker χ) :=
+    Finite.of_equiv _ (quotientKerEquivRange (toHom χ)).symm.toEquiv
   refine isOfFinAddOrder_iff_nsmul_eq_zero.2
     ⟨(ker χ).index, Nat.pos_of_ne_zero index_ne_zero_of_finite, ?_⟩
   ext g
@@ -289,7 +297,7 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
       fun S ↦ by simpa [Set.Nonempty] using exists_eval_eq_on_finset t S
   simpa [Set.Nonempty] using h_nonempty
 
-variable [TotallyDisconnectedSpace G]
+variable [IsTopologicalGroup G] [TotallyDisconnectedSpace G]
 
 /-- Every compact totally disconnected topological group `G` is nonarchimedean (has a basis of
 open subgroups at `1`). -/
