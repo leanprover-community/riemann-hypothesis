@@ -296,7 +296,7 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
     norm_pos_iff.1 (hϖ_norm.trans_gt (Real.rpow_pos_of_pos (mod_cast NeZero.pos p) _))
   obtain ⟨E, hE, h_scaled⟩ : ∃ E : (valRingCp p)⟦X⟧, X ^ 2 ∣ E ∧ rescale ϖ (seriesToCp g) =
       (ϖ * π) • seriesToCp (X - X ^ (1 + (primeNorm d p - 1)) + .C π * E) :=
-    exists_rescale_eq_smul_X_sub_X_pow (NeZero.ne _) hπ₀ h_degree hg₁ (by rw [hq, hb₁]) hϖ
+    exists_rescale_eq_smul_X_sub_X_pow (NeZero.ne _) h_degree hg₁ (by rw [hq, hb₁]) hϖ
   rw [hq] at h_scaled
   obtain ⟨Y, hTY, hY₀, h_dvd⟩ := exists_integral_rescaled_of_rescale_eq C.constantCoeff_formalParam
     C.coeff_one_formalParam (one_lt_primeNorm d p) hπ₀ hπ_norm hϖ₀ hE (by rwa [hπ]) h_scaled

@@ -369,7 +369,7 @@ private noncomputable def rescaleRemainder (m : ℕ) (π : valRingCp p) (b₁ : 
 /-- Degree-by-degree coefficient identity matching `rescale ϖ (seriesToCp g)` with
 `(ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * rescaleRemainder m π b₁ g)`. -/
 private lemma coeff_rescale_eq_rescaleRemainder {m : ℕ} (hm : m ≠ 0) {π : valRingCp p}
-    (hπ₀ : π ≠ 0) {g : (valRingCp p)⟦X⟧}
+    {g : (valRingCp p)⟦X⟧}
     (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
     (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
     (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) (n : ℕ) :
@@ -378,9 +378,11 @@ private lemma coeff_rescale_eq_rescaleRemainder {m : ℕ} (hm : m ≠ 0) {π : v
         (π * coeff n (rescaleRemainder m π b₁ g) : valRingCp p)) := by
   rw [rescaleRemainder, coeff_mk]
   by_cases hn : coeff n g = 0
-  · have hn₁ : n ≠ 1 := fun h ↦ hπ₀ (by rw [← hg₁, ← h, hn])
-    have hn₂ : n ≠ 1 + m := fun h ↦ b₁.ne_zero (by rw [← hb₁, ← h, hn])
-    simp [hn, hn₁, hn₂]
+  · by_cases hn₁ : n = 1
+    · have hπ_zero : π = 0 := by rw [← hg₁, ← hn₁, hn]
+      simp [hn, hπ_zero]
+    · have hn₂ : n ≠ 1 + m := fun h ↦ b₁.ne_zero (by rw [← hb₁, ← h, hn])
+      simp [hn, hn₁, hn₂]
   obtain ⟨i, rfl⟩ := h_degree n hn
   rw [pow_add, pow_mul', hϖ, Nat.add_sub_cancel_left, Nat.mul_div_cancel i hm.bot_lt]
   rcases i with _ | _ | i
@@ -394,11 +396,11 @@ private lemma coeff_rescale_eq_rescaleRemainder {m : ℕ} (hm : m ≠ 0) {π : v
     simp [h_lt, hm]
     ring
 
-/-- Let `m ≠ 0` and let `π ≠ 0` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
+/-- Let `m ≠ 0` and let `π` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
 `g = π z + b₁ z ^ (1 + m) + ∑_{i ≥ 2} bᵢ z ^ (1 + i m)` have coefficients in `𝔬`, with `b₁` a unit,
 and let `ϖ ^ m = -π / b₁`. Then `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)` for an integral series `E`
 of order at least two. -/
-lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingCp p} (hπ₀ : π ≠ 0)
+lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingCp p}
     {g : (valRingCp p)⟦X⟧} (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
     (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
     (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) :
@@ -411,7 +413,7 @@ lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingC
   simp only [coeff_rescale, coeff_smul, coeff_seriesToCp, map_add, map_sub, coeff_X, coeff_X_pow,
     coeff_C_mul, smul_eq_mul]
   simpa [apply_ite (Subtype.val : valRingCp p → ℂ_[p])] using
-    coeff_rescale_eq_rescaleRemainder hm hπ₀ h_degree hg₁ hb₁ hϖ n
+    coeff_rescale_eq_rescaleRemainder hm h_degree hg₁ hb₁ hϖ n
 
 /-- Let `π ≠ 0` be an element of a domain. If `S = z + ⋯` and
 `S(π z) = π (S - S ^ q + π E(S))`, then `S - S ^ q ≡ z` modulo `π`. -/
