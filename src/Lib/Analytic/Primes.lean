@@ -195,7 +195,7 @@ private lemma New.norm_sub_mul_sum_term_le_of_inv_le_re (ha : ∀ n : ℕ, 0 ≤
 private lemma New.norm_sub_mul_sum_term_le_of_re_le_inv (ha : ∀ n : ℕ, 0 ≤ a n)
     (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
     (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hC : HasSum (fun n : ℕ ↦ ‖term b (1 + -4⁻¹) n‖) C)
-    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U) (hU_pos : 0 < U) (h_unit : U * U⁻¹ = 1)
+    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U) (hU_pos : 0 < U)
     {z : ℂ} {E t : ℝ} (hz_le : ‖z‖ ≤ X⁻¹) (hz_small : ‖z‖ ≤ 200⁻¹) (ht_nonneg : 0 ≤ t)
     (h_shift : t * U⁻¹ ≤ 1) (hE : 2 - (U + t) * z.re ≤ E) (h_left : z.re ≤ U⁻¹)
     (h_term_le_sum : ∀ {n : ℕ}, Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re) →
@@ -205,7 +205,8 @@ private lemma New.norm_sub_mul_sum_term_le_of_re_le_inv (ha : ∀ n : ℕ, 0 ≤
       rexp E * (3 * U) := by
   -- If `re z ≤ 1 / U`, then `E ≥ 0`, and we bound `F` and the finite sum `P` separately.
   set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
-  have hU_re : U * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq h_unit
+  have hU_re : U * z.re ≤ 1 :=
+    (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq (mul_inv_cancel₀ hU_pos.ne')
   have ht_re : t * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left ht_nonneg).trans h_shift
   have hE_nonneg : 0 ≤ E := by linarith
   have hP : ‖P‖ ≤ rexp E * (3 * U) := by
@@ -266,7 +267,7 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
     simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re]
     linarith only [h_move, h_unit, h_shift, hE]
   rcases le_total z.re U⁻¹ with h_left | h_right
-  · exact norm_sub_mul_sum_term_le_of_re_le_inv ha h_series hF hC hCX hX hU hU_pos h_unit hz.le
+  · exact norm_sub_mul_sum_term_le_of_re_le_inv ha h_series hF hC hCX hX hU hU_pos hz.le
       hz_small ht_nonneg h_shift hE h_left h_term_le_sum
   · exact norm_sub_mul_sum_term_le_of_inv_le_re ha h_series hF hC hCX hX hU hU_pos h_window hz_small
       ht_le hE h_right h_term_le_sum
