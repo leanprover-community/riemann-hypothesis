@@ -724,7 +724,7 @@ lemma exists_adjugate_of_charpoly_mem
 
 /-- For a nilpotent element `t` of a `B`-subalgebra `R` of a commutative `B`-algebra `C` with
 `t ^ e = 0`, an `R`-algebra homomorphism `f : M →ₐ[R] Matrix n n C`, and an `R`-spanning set `T`
-of `M` on which `det (1 - c • f s) ∈ R` for all `c : R`, adding `t ^ j • γ` (with `j ≤ e`) to
+of `M` on which `det (1 - c • f s) ∈ R` for all `c : R`, adding `t ^ j • γ` to
 `β` preserves membership of `det (1 - t • f β)` in `R`. -/
 private lemma det_one_sub_smul_add_pow_smul_mem
     {C M : Type*} [CommRing C] [Algebra B C] {R : Subalgebra B C}
@@ -732,8 +732,13 @@ private lemma det_one_sub_smul_add_pow_smul_mem
     {t : R} {e : ℕ} (ht : t ^ e = 0) {T : Set M}
     (hT_span : ∀ γ : M, γ ∈ span R T)
     (hT_det : ∀ s ∈ T, ∀ c : R, det (1 - c • f s) ∈ R)
-    {j : ℕ} (hj : j ≤ e) (γ β : M) :
+    {j : ℕ} (γ β : M) :
     det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R := by
+  -- For exponents at least `e`, the added term vanishes.
+  by_cases he : e ≤ j
+  · simp [pow_eq_zero_of_le he ht]
+  have hj : j ≤ e := (lt_of_not_ge he).le
+  clear he
   induction hj using Nat.decreasingInduction generalizing γ β with
   | self => simp [ht]
   | of_succ j _ ih =>
@@ -785,14 +790,14 @@ lemma amitsur_charpoly_mem_of_span
   -- The tensors `1 ⊗ₜ s`, `s ∈ S`, span `R ⊗ Λ` over `R`.
   have mem_span (γ : TensorProduct B R Λ) : γ ∈ span R (TensorProduct.mk B R Λ 1 '' S) := by
     simp [← baseChange_span, show span B S = ⊤ from hρ]
-  have stable (j : ℕ) (hj : j ≤ e) (γ β : TensorProduct B R Λ) :
+  have stable (j : ℕ) (γ β : TensorProduct B R Λ) :
       det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R :=
     det_one_sub_smul_add_pow_smul_mem f (t := t) (e := e)
       (Subtype.ext (by simp [t, ← mk_X, ← map_pow])) mem_span
-      (by rintro _ ⟨s, hs, rfl⟩ c; exact det_mem s hs c) hj γ β
+      (by rintro _ ⟨s, hs, rfl⟩ c; exact det_mem s hs c) γ β
   -- The case `j = 0`, `β = 0`: `det (1 - t • ρ w)` is the value at `t` of some `q : B[X]`.
   obtain ⟨q, hq⟩ : det (1 - t • f (0 + t ^ 0 • (1 : R) ⊗ₜ[B] w)) ∈ R :=
-    stable 0 e.zero_le (1 ⊗ₜ w) 0 (by simp)
+    stable 0 (1 ⊗ₜ w) 0 (by simp)
   -- `q` agrees with the reversed characteristic polynomial in all degrees below `e`.
   have h_agree : ∀ d < e,
       algebraMap B A (q.coeff d) = (ρ w).charpoly.coeff (revAt (ρ w).charpoly.natDegree d) := by
