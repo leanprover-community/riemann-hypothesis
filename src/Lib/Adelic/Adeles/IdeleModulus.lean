@@ -359,7 +359,7 @@ lemma volume_map_mulVec_adele (a : GL n (𝔸 E)) :
     { toEquiv := Equiv.arrowProdEquivProdArrow _ _ _, map_add' := fun _ _ ↦ rfl
       continuous_toFun := by dsimp [Equiv.arrowProdEquivProdArrow]; fun_prop
       continuous_invFun := by dsimp [Equiv.arrowProdEquivProdArrow]; fun_prop }
-  refine map_addHaar_eq_smul_of_semiconj _ split (fun x ↦ ?_) h_prod.measurable
+  refine map_addHaar_eq_smul_of_semiconj _ split (fun x ↦ ?_)
     (h_prod.map_eq.trans ?_)
   · -- taking components commutes with the sums that define `a *ᵥ x`
     exact Prod.ext (funext fun _ ↦ fst_sum) (funext fun _ ↦ snd_sum)
@@ -388,7 +388,7 @@ lemma volume_map_mul_mul_adele (a : GL n (𝔸 E)) (b : GL Unit (𝔸 E)) :
   have h_semiconj (x : Matrix n Unit (𝔸 E)) : vecEquiv (a.val * x * b.val) = c.val *ᵥ vecEquiv x :=
     (kronecker_mulVec_vec a.val x b.valᵀ).symm
   rw [← det_eq]
-  exact map_addHaar_eq_smul_of_semiconj _ vecEquiv h_semiconj (by fun_prop)
+  exact map_addHaar_eq_smul_of_semiconj _ vecEquiv h_semiconj
     (volume_map_mulVec_adele c)
 
 end New

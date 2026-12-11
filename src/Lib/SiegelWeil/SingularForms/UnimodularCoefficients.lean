@@ -144,7 +144,7 @@ lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
   obtain ⟨e, h_semiconj⟩ := exists_continuousAddEquiv_selfAdjoint_prod a
   have h_prod : (μ.prod μ).map (Prod.map conj conj) =
       ENNReal.ofReal (ideleAbs ((star a).det ^ Fintype.card Unit * a.det))⁻¹ • μ.prod μ :=
-    map_addHaar_eq_smul_of_semiconj _ e h_semiconj (by fun_prop)
+    map_addHaar_eq_smul_of_semiconj _ e h_semiconj
       (volume_map_mul_mul_adele a (star a))
   apply eq_smul_of_prod_self_eq_sq_smul
   rw [map_prod_map _ _ (by fun_prop) (by fun_prop), h_prod]

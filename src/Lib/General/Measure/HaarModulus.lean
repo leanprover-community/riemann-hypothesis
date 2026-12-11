@@ -195,22 +195,40 @@ lemma inv_distribHaarChar_eq_relIndex_div (L : AddSubgroup A) (hL_open : IsOpen 
 variable [MeasurableSpace B] [BorelSpace B] [MeasurableSpace A] [BorelSpace A]
 
 /-- Let `e : B → A` be an isomorphism of topological groups, with `A` Polish, locally compact and
-abelian, and let `e ∘ φ = ψ ∘ e` with `ψ` measurable. If `ψ` pushes a Haar measure `ν` on `A` to
-`c • ν`, then `φ` pushes every Haar measure `μ` on `B` to `c • μ`. -/
+abelian, and let `e ∘ φ = ψ ∘ e`. If `ψ` pushes a Haar measure `ν` on `A` to `c • ν`, then
+`φ` pushes every Haar measure `μ` on `B` to `c • μ`. -/
 lemma map_addHaar_eq_smul_of_semiconj (μ : Measure B) [μ.IsAddHaarMeasure] {ν : Measure A}
     [ν.IsAddHaarMeasure] (e : B ≃ₜ+ A) {ψ : A → A} {φ : B → B}
-    (h_semiconj : ∀ x : B, e (φ x) = ψ (e x)) (hψ : Measurable ψ) {c : ℝ≥0∞}
+    (h_semiconj : ∀ x : B, e (φ x) = ψ (e x)) {c : ℝ≥0∞}
     (hν : ν.map ψ = c • ν) : μ.map φ = c • μ := by
+  -- Without a.e. measurability the pushforward is a Dirac measure. Translation invariance would
+  -- then make the group a singleton, where every function is measurable.
+  have hψ : AEMeasurable ψ ν := by
+    by_contra h_not
+    have h_dirac := Measure.map_of_not_aemeasurable_of_ne_zero h_not (NeZero.ne ν)
+    let a : A := Classical.ofNonempty
+    have h_eq : Measure.dirac a = c • ν := h_dirac.symm.trans hν
+    have h_fixed (x : A) : x + a = a := by
+      have h_translate := (measurePreserving_add_left (c • ν) x).map_eq
+      rw [← h_eq, map_dirac' (show Measurable (fun y : A ↦ x + y) by fun_prop) a] at h_translate
+      exact injective_dirac h_translate
+    let : Subsingleton A := ⟨fun x y ↦ add_right_cancel ((h_fixed x).trans (h_fixed y).symm)⟩
+    exact h_not Subsingleton.aemeasurable
   -- By uniqueness of Haar measure `μ.map e` is a multiple of `ν`; transport along `e.symm`.
   have h_unique : μ.map e = (μ.map e).addHaarScalarFactor ν • ν := isAddLeftInvariant_eq_smul _ _
+  have hψ_map : AEMeasurable ψ (μ.map e) := by
+    rw [h_unique]
+    exact hψ.smul_measure _
   have h_map : (μ.map e).map ψ = c • μ.map e := by
-    rw [h_unique, smul_comm c, ← hν]
-    simp (disch := fun_prop) only [Measure.map_smul]
+    rw [h_unique, Measure.map_smul _ hψ, hν, smul_comm c]
+  have he : Measurable e := by fun_prop
+  have he_inv : Measurable e.symm := by fun_prop
   have hφ : φ = e.symm ∘ ψ ∘ e := funext fun x ↦ by simp [← h_semiconj]
   calc μ.map φ = ((μ.map e).map ψ).map e.symm := by
-        rw [hφ, Measure.map_map hψ (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-    _ = c • (μ.map e).map e.symm := by simp (disch := fun_prop) only [h_map, Measure.map_smul]
-    _ = c • μ := by simp (disch := fun_prop) [Measure.map_map, comp_def]
+        rw [hφ, AEMeasurable.map_map_of_aemeasurable hψ_map he.aemeasurable,
+          AEMeasurable.map_map_of_aemeasurable he_inv.aemeasurable (hψ_map.comp_measurable he)]
+    _ = c • (μ.map e).map e.symm := by simp only [h_map, Measure.map_smul _ he_inv.aemeasurable]
+    _ = c • μ := by simp [Measure.map_map he_inv he, comp_def]
 
 /-- `MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul` with the scalar written as
 `ENNReal.ofReal` of a real number: `a : G` pushes a Haar measure `ν` on `A` forward to `ν`
