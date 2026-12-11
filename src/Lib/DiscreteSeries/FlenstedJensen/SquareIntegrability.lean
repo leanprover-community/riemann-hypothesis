@@ -188,8 +188,11 @@ private lemma norm_and_inv_mem_range_eigenvalues [Nonempty n] (z : USign ε)
 
 /-- For `g` in `U(diag ε)`, the determinant of the block diagonal part of `g` has absolute value at
 least `(‖g‖ / 2)²`, where `‖g‖` is the L² operator norm. -/
-theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
+theorem sq_le_norm_det_blockDiagPart (g : USign ε) :
     (‖g.val.val‖ / 2) ^ 2 ≤ ‖(blockDiagPart ε g).det‖ := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg : g.val.val = 0 := Subsingleton.elim _ _
+    simp [hg]
   -- Write `g = k * z` with `k` in `maxCompactU ε` and `z` positive definite. The block diagonal
   -- part of `z` is `(z + z⁻¹) / 2`, so its determinant is the product of `(x + x⁻¹) / 2` over the
   -- eigenvalues `x` of `z`. Each factor is at least 1, and `‖z‖`, `‖z‖⁻¹` are eigenvalues.
