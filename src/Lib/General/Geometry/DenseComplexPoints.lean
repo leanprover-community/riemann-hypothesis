@@ -369,7 +369,7 @@ lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [
 `K` over `A`, and `q` is a prime of `U` minimal over the extension of `p.map C`, then the
 localization `U.ofPrime q` has rank at most one: every prime containing a non-zero-divisor contains
 its maximal ideal. -/
-private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsDomain A]
+private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A]
     [IsNoetherianRing A] [Field K] [Algebra A K] {x : A} {p : Ideal A}
     (hp : p ∈ (span {x} : Ideal A).minimalPrimes) {t : Set K}
     (ht : IsTranscendenceBasis A (Subtype.val : t → K))
@@ -380,6 +380,7 @@ private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsD
     (J : Ideal (U.ofPrime q)) (hJ : J.IsPrime) (c : U.ofPrime q)
     (hc : c ∈ nonZeroDivisors (U.ofPrime q)) (hcJ : c ∈ J) :
     maximalIdeal (U.ofPrime q) ≤ J := by
+  let : IsDomain A := ht.1.algebraMap_injective.isDomain (algebraMap A K)
   let V : ValuationSubring K := U.ofPrime q
   let g : MvPolynomial t A →+* V := (algebraMap U V).comp f
   let : Algebra (MvPolynomial t A) V := g.toAlgebra
@@ -408,10 +409,12 @@ private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsD
 element. Then `A` lies in the ring of a valuation `v` of `K` with values in `ℝ≥0`, in such a way
 that `p` lies in the maximal ideal. -/
 lemma exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) [CommRing A]
-    [IsDomain A] [IsNoetherianRing A] [Field K] [Algebra A K] [FaithfulSMul A K] {x : A}
+    [IsNoetherianRing A] [Field K] [Algebra A K] [FaithfulSMul A K] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     ∃ (v : Valuation K NNReal) (ψ : A →+* v.valuationSubring),
       (∀ a : A, (ψ a : K) = algebraMap A K a) ∧ p ≤ (maximalIdeal v.valuationSubring).comap ψ := by
+  let : IsDomain A :=
+    (FaithfulSMul.algebraMap_injective A K).isDomain (algebraMap A K)
   -- Adjoin a transcendence basis `t`, take a valuation ring `U` with centre the extension of `p`,
   -- and localise at a prime `q` minimal over `p`. The result `V` has rank at most one.
   have hp_prime : p.IsPrime := Ideal.IsMinimalPrime.isPrime hp
