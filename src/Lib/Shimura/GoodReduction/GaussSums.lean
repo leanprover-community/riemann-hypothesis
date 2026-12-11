@@ -313,15 +313,40 @@ lemma poincareSeries_add (l : V) (hl : l ∈ L) :
 
 /-- For hermitian data `h`, the function `x ↦ K(ā (x + w), a (x + w))` is continuous and
 `L`-periodic, where `K` is the Poincaré kernel and `ā = star a`. -/
-lemma isContPeriodic_poincareSeries [IsFullRankLattice L] (a : R) (w : V) :
+lemma isContPeriodic_poincareSeries (a : R) (w : V) :
     IsContPeriodic L.toAddSubgroup fun x : V ↦
       B.poincareSeries h.multiplier (F (star a) (x + w)) (F a (x + w)) := by
-  obtain ⟨-, _, h_theta, -⟩ := h.isAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
-    h.pos
+  by_cases h_discrete : DiscreteTopology L
+  swap
+  -- A summable kernel would give a finite neighborhood of zero in the lattice.
+  · have h_zero (x y : V) : B.poincareSeries h.multiplier x y = 0 := by
+      apply tsum_eq_zero_of_not_summable
+      intro h_sum
+      apply h_discrete
+      apply discreteTopology_of_isOpen_singleton_zero
+      let term := B.poincareTerm h.multiplier x y
+      have h_cont : Continuous term := by
+        unfold term ThetaTori.LatticeForm.poincareTerm
+        simp only [h.multiplier_eq_exp]
+        fun_prop (disch := simp [Complex.exp_ne_zero])
+      have h_ne : term 0 ≠ 0 := by
+        simp [term, ThetaTori.LatticeForm.poincareTerm, h.multiplier_eq_exp, Complex.exp_ne_zero]
+      obtain ⟨U, V, hU, hV, h0U, h0V, hUV⟩ := t2_separation h_ne
+      have h_eventually : term ⁻¹' V ∈ Filter.cofinite :=
+        h_sum.tendsto_cofinite_zero (hV.mem_nhds h0V)
+      have h_finite : (term ⁻¹' U).Finite :=
+        (Filter.mem_cofinite.1 h_eventually).subset fun z hz ↦
+          Set.disjoint_left.mp hUV hz
+      exact isOpen_singleton_of_finite_mem_nhds 0
+        ((hU.preimage h_cont).mem_nhds h0U) h_finite
+    simp only [h_zero]
+    exact ⟨continuous_const, fun _ _ _ ↦ rfl⟩
+  have h_cont := h.isAppellHumbert.continuous_poincareSeries h.pos
   refine ⟨by fun_prop, fun l hl x ↦ ?_⟩
   -- Both arguments move by lattice vectors: use `poincareSeries_add` in the first, the theta
   -- relation in the second. As `star a` is adjoint to `a`, the two factors of automorphy cancel.
-  simp only [add_rotate l, map_add _ (x + w), h.poincareSeries_add, (h_theta _).2, h.map_mem _ l hl]
+  simp only [add_rotate l, map_add _ (x + w), h.poincareSeries_add,
+    h.isAppellHumbert.poincareSeries_add_right, h.map_mem _ l hl]
   simp [canonicalMultiplier, riemannForm, action_comm, h.adjoint, exp_neg, exp_add, field]
 
 /-- For hermitian data `h` and `κ = c - star c`, let `α = star β * κ - c`. On `κ⁻¹ L` the number

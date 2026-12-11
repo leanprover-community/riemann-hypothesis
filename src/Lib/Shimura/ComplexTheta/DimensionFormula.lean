@@ -80,13 +80,15 @@ include hB
 
 /-! ### Convergence of theta series -/
 
+omit [IsFullRankLattice L] in
 /-- Normal convergence of theta series, for Appell–Humbert data (B, χ) (instance `hB`). Let `T c`,
 for `c` in a finite-dimensional complex space `P`, be real-linear maps of `V`, analytic in `c`
 near `b`, with `Re (B x (T b x)) > 0` for `x ≠ 0`. The series over `l ∈ L` with terms
 `term q l = exp (exponent q l) / χ l`, where
 `exponent q l = ξ (u + T c l) - B l z - B l (T c l) / 2` at `q = (c, ξ, u, z)`, converges at
 `c = b` for every `p = (ξ, u, z)`, and its sum is analytic in `q` at `(b, p)`. -/
-lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinComplexSpace P]
+lemma IsAppellHumbert.summable_and_analyticAt_tsum [DiscreteTopology L]
+    {P : Type*} {b : P} [FinComplexSpace P]
     {T : P → V →L[ℝ] V} (hT : ∀ᶠ c : P in nhds b, ∀ x : V, AnalyticAt ℂ (fun c' : P ↦ T c' x) c)
     (hpos : ∀ x ≠ (0 : V), 0 < (B x (T b x)).re) (p : StrongDual ℂ V × V × V) :
     let exponent : P × StrongDual ℂ V × V × V → V → ℂ :=
@@ -142,14 +144,55 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
   refine ⟨g_summable.of_norm_bounded bound.self_of_nhds, ?_⟩
   -- The sum is an integral against counting measure.
   borelize V
+  let : Countable L := countable_of_Lindelof_of_discrete
   have dominated : ∀ᶠ q in nhds (b, p), ∀ l,
       DifferentiableAt ℂ (fun q ↦ term q l) q ∧ ‖term q l‖ ≤ g l := by
     filter_upwards [bound, hT.prod_inl_nhds p] with q hq T_an l
     exact ⟨by fun_prop, hq l⟩
   have h_analytic_integral :
       AnalyticAt ℂ (fun q ↦ ∫ l, term q l ∂Measure.count) (b, p) :=
-    analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
+    analyticAt_integral (integrable_count_iff.2 g_summable.abs) (fun _ ↦ .of_discrete) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
+
+omit [IsFullRankLattice L] in
+private lemma IsAppellHumbert.poincareTerm_summable_and_analyticAt [DiscreteTopology L]
+    (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re) (p : StrongDual ℂ V × V × V) :
+    let t (q : StrongDual ℂ V × V × V) (l : L) :=
+      (q.1 (q.2.1 + l) - B l q.2.2 - B l l / 2).exp / χ l
+    Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p := by
+  -- The series is the case `T = 1` of `summable_and_analyticAt_tsum`, at the parameters
+  -- `(B x, y - x, y)`; as `T` is constant, any base point `b` serves.
+  intro t
+  have h_T_an : ∀ᶠ c : ℂ in nhds I, ∀ x : V,
+      AnalyticAt ℂ (fun c' : ℂ ↦ (1 : ℂ → V →L[ℝ] V) c' x) c := by simp [analyticAt_const]
+  exact (hB.summable_and_analyticAt_tsum (b := I) (T := 1) h_T_an h_pos p).imp_right
+    fun h ↦ h.comp (f := fun q ↦ (I, q)) (by fun_prop)
+
+omit [IsFullRankLattice L] in
+/-- The Poincaré kernel of a positive form is jointly continuous for a discrete lattice. -/
+lemma IsAppellHumbert.continuous_poincareSeries [DiscreteTopology L]
+    (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re) :
+    Continuous ↿(B.poincareSeries χ) :=
+  (AnalyticOnNhd.continuous fun p _ ↦ (hB.poincareTerm_summable_and_analyticAt h_pos p).2).comp
+    (f := fun p : V × V ↦ (B p.1, p.2 - p.1, p.2)) (by fun_prop)
+
+omit [IsFullRankLattice L] in
+/-- In the second variable, lattice translation of the Poincaré kernel multiplies by the
+factor of automorphy. -/
+lemma IsAppellHumbert.poincareSeries_add_right {m : V} (hm : m ∈ L) (x z : V) :
+    B.poincareSeries χ x (z + m) = χ m * (B m z + B m m / 2).exp * B.poincareSeries χ x z := by
+  -- Translating `z` by `m` shifts the summation index by `m`, up to the factor of automorphy:
+  -- use the cocycle rule for `χ (m + l)` and `B m l - B l m = 2 π I * B.riemannForm m l`.
+  have shift (l : L) : B.poincareTerm χ x (z + m) l =
+      χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
+    have hχ_m : χ m ≠ 0 := hB.ne_zero hm
+    have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
+    simp [ThetaTori.LatticeForm.poincareTerm, hB.semicharacter, hm, field, ← exp_add]
+    -- The exponents differ by `(B m l - B l m) / 2 + π I E(l, m)`, which is zero.
+    congr 1
+    linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
+  rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr shift, tsum_mul_left, Equiv.tsum_eq,
+    ThetaTori.LatticeForm.poincareSeries]
 
 /-- Let `L` be a full-rank lattice in a finite-dimensional complex space `V`, and let (B, χ) be
 Appell–Humbert data (instance `hB`) with `Re B(x, x) > 0` for `x ≠ 0`. The Poincaré series
@@ -169,16 +212,11 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     quotMean L.toAddSubgroup (fun x : V ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ ∧
     -- (e)
     ∃ w : V, B.poincareSeries χ w w ≠ 0 := by
-  -- The series is the case `T = 1` of `summable_and_analyticAt_tsum`, at the parameters
-  -- `(B x, y - x, y)`; as `T` is constant, any base point `b` serves.
   let t : StrongDual ℂ V × V × V → L → ℂ :=
     fun (ξ, u, z) (l : L) ↦ (ξ (u + l) - B l z - B l l / 2).exp / χ l
-  have h_T_an : ∀ᶠ c : ℂ in nhds I, ∀ x : V,
-      AnalyticAt ℂ (fun c' : ℂ ↦ (1 : ℂ → V →L[ℝ] V) c' x) c := by simp [analyticAt_const]
   have series (p : StrongDual ℂ V × V × V) :
       Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p :=
-    (hB.summable_and_analyticAt_tsum (b := I) (T := 1) h_T_an h_pos p).imp_right
-      fun h ↦ h.comp (f := fun q ↦ (I, q)) (by fun_prop)
+    hB.poincareTerm_summable_and_analyticAt h_pos p
   have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by
     -- On the diagonal the series is `∑ l, 𝐞 (B.riemannForm x l) * t 0 l`, a Fourier series on
     -- `V ⧸ L`; its mean is the coefficient at `l = 0`.
@@ -194,21 +232,9 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     simp only [h_series, ← coef]
     simp [t]
   refine ⟨fun x y ↦ (series (B x, y - x, y)).1, ?_, fun x ↦ ⟨fun y ↦ ?_, fun m hm z ↦ ?_⟩, mean, ?_⟩
-  · exact (AnalyticOnNhd.continuous fun p _ ↦ (series p).2).comp
-      (f := fun p : V × V ↦ (B p.1, p.2 - p.1, p.2)) (by fun_prop)
+  · exact hB.continuous_poincareSeries h_pos
   · exact (series _).2.differentiableAt.comp (f := fun y ↦ (B x, y - x, y)) y (by fun_prop)
-  · -- Translating `z` by `m` shifts the summation index by `m`, up to the factor of automorphy:
-    -- use the cocycle rule for `χ (m + l)` and `B m l - B l m = 2 π I * B.riemannForm m l`.
-    have shift (l : L) : B.poincareTerm χ x (z + m) l =
-        χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
-      have hχ_m : χ m ≠ 0 := hB.ne_zero hm
-      have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
-      simp [ThetaTori.LatticeForm.poincareTerm, hB.semicharacter, hm, field, ← exp_add]
-      -- The exponents differ by `(B m l - B l m) / 2 + π I E(l, m)`, which is zero.
-      congr 1
-      linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
-    rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr shift, tsum_mul_left, Equiv.tsum_eq,
-      ThetaTori.LatticeForm.poincareSeries]
+  · exact hB.poincareSeries_add_right hm x z
   · -- A function with nonzero mean is not identically zero.
     contrapose! mean
     simp [mean, hB.ne_zero, eq_comm]
