@@ -744,17 +744,45 @@ lemma IntegralPlace.enorm_localDensity_le (h : P.IsDisintegration volume J l) (h
 
 end Inversion
 
+open scoped Pointwise in
+/-- An s-finite translation-invariant measure on an abelian group is invariant under negation. -/
+private lemma isNegInvariant_of_addInvariant {Y : Type*} [AddCommGroup Y] [MeasurableSpace Y]
+    [MeasurableAdd₂ Y] [MeasurableNeg Y] (ν : Measure Y) [SFinite ν]
+    [ν.IsAddLeftInvariant] : ν.IsNegInvariant := by
+  refine ⟨?_⟩
+  by_cases h : ∃ K : Set Y, MeasurableSet K ∧ ν K ≠ 0 ∧ ν K ≠ ∞
+  · -- The integration identity for negation cancels the positive finite mass of K.
+    obtain ⟨K, hK, h0, htop⟩ := h
+    refine (ext_of_lintegral ν.neg fun g hg ↦ ?_).symm
+    apply (ENNReal.mul_right_inj h0 htop).mp
+    simpa (disch := fun_prop) [Measure.neg, lintegral_map, measure_preimage_add_right] using
+      measure_add_lintegral_eq ν ν hK g hg
+  · -- Otherwise a measurable set has mass zero or infinity, and negation preserves null sets.
+    ext A hA
+    rw [Measure.neg_apply]
+    by_cases hA0 : ν A = 0
+    · exact ((measure_neg_null ν).mpr hA0).trans hA0.symm
+    · have hneg0 : ν (-A) ≠ 0 := (measure_neg_null ν).not.mpr hA0
+      have hA_top : ν A = ∞ := by
+        by_contra ht
+        exact h ⟨A, hA, hA0, ht⟩
+      have hneg_top : ν (-A) = ∞ := by
+        by_contra ht
+        exact h ⟨-A, hA.neg, hneg0, ht⟩
+      exact hneg_top.trans hA_top.symm
+
 /-- Let `μ` on `X` and `ν` on `Y` be s-finite translation-invariant measures on additive groups,
-with `ν` also invariant under negation, and let `ι : Y → X` and `p : X → Y` be measurable maps
+and let `ι : Y → X` and `p : X → Y` be measurable maps
 with `p (ι y + x) = y + p x` for all `x : X` and `y : Y`. Then the map
 `(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. -/
 private lemma measurePreserving_section_shear {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     [MeasurableSpace X] [MeasurableSpace Y] [MeasurableAdd₂ X] [MeasurableAdd₂ Y]
     [MeasurableNeg Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
-    [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] [ν.IsNegInvariant] {ι : Y → X} {p : X → Y}
+    [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] {ι : Y → X} {p : X → Y}
     (hι : Measurable ι) (hp : Measurable p) (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) :
     MeasurePreserving (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1))
       (μ.prod ν) (μ.prod ν) := by
+  have : ν.IsNegInvariant := isNegInvariant_of_addInvariant ν
   -- The map is a composite of three shears and two swaps of the factors.
   have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, q.2 - p q.1)) (μ.prod ν) (μ.prod ν) := by
     simpa [sub_eq_add_neg] using TauCeti.measurePreserving_skew_add_right μ ν (0 : X) hp.neg
@@ -771,15 +799,15 @@ private lemma measurePreserving_section_shear {X Y : Type*} [AddCommGroup X] [Ad
   exact shear₃.comp (measurePreserving_swap.comp
     (shear₂.comp (measurePreserving_swap.comp shear₁)))
 
-/-- For s-finite, translation-invariant measures `μ` on `X` and `ν` on `Y` (additive groups, with
-`ν` also invariant under negation), let measurable maps `ι : Y → X` and `p : X → Y` satisfy
+/-- For s-finite, translation-invariant measures `μ` on `X` and `ν` on `Y` (additive groups),
+let measurable maps `ι : Y → X` and `p : X → Y` satisfy
 `p (ι y + x) = y + p x`, and let `K` be a measurable set with `ν K = 1`. If
 `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, then `∫ f ∂μ` equals the product of `∫ c ∂μ`
 over `p ⁻¹' K` and `∫ a ∂ν`. -/
 lemma integral_eq_mul_of_section {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     [MeasurableSpace X] [MeasurableSpace Y] [MeasurableAdd₂ X] [MeasurableNeg X]
     [MeasurableAdd₂ Y] [MeasurableNeg Y] {μ : Measure X} (ν : Measure Y) [SFinite μ] [SFinite ν]
-    [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] [ν.IsNegInvariant] {ι : Y → X} {p : X → Y}
+    [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] {ι : Y → X} {p : X → Y}
     (hι : Measurable ι) (hp : Measurable p) (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x)
     {K : Set Y} (hK : MeasurableSet K) (K_one : ν K = 1) {f c : X → ℂ} {a : Y → ℂ}
     (hf : ∀ (y : Y) (x : X), p x ∈ K → f (ι y + x) = c x * a (y + p x)) :
