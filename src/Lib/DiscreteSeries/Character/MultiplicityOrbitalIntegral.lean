@@ -457,12 +457,15 @@ def New.Orbital.IsConeSeriesMultiple (a : n → ℤ) (D P : ℂ[n → ℤ]) : Pr
     t a = 1 ∧
     ∀ γ : n → ℤ, t γ ≠ 0 → ∃ μ : n → ℤ, (alternant ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone
 
-/-- Let `n` be nonempty, `u` in `U(diag ε)` and `t` a point of the torus, and put `g = u⁻¹ t u`.
+/-- For `u` in `U(diag ε)` and `t` a point of the torus, put `g = u⁻¹ t u`.
 For the operator norms `(‖u‖ / 2)² |∏ (t_a - t_b)| ≤ (2 ‖g‖)^m`, the product being over the
 `m` pairs in `oppositePairs ε`, those with `ε a = 1 ≠ ε b`. -/
-lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : n → Circle) :
+lemma New.Orbital.sq_norm_mul_norm_prod_sub_le (u : USign ε) (t : n → Circle) :
     (‖u.val.val‖ / 2) ^ 2 * ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ≤
       (2 * ‖(u⁻¹ * diagTorus ε t * u).val.val‖) ^ #(oppositePairs ε) := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hu : u.val.val = 0 := Subsingleton.elim _ _
+    simp [hu]
   -- Bound both sides against the principal minor on the signs + of ∏ (g - t_i) over ε i ≠ 1.
   set g : USign ε := u⁻¹ * diagTorus ε t * u
   -- `φ v = u⁻¹ diag(v) u`, so `φ t = g`
@@ -519,7 +522,7 @@ private lemma New.Orbital.norm_prod_sub_pow_mul_norm_dsCoeff_conj_le [Nonempty n
       grw [minor, DiscreteSeries.norm_dsCoeff_le_pow hg gap]
     _ = _ := by simp [div_pow, field, mul_pow, ← pow_mul]
 
-/-- Let `n` be nonempty, let `l = 2λ` have a large gap for `A = 10 (card n)⁵`, and let
+/-- Let `l = 2λ` have a large gap for `A = 10 (card n)⁵`, and let
 `K = U(diag ε) ∩ U(n)`. Let `d` be a continuous class function on `K` whose value at `diag(x)` is
 `D(x)^N`, with `N = 4 (card n)² + 1` and `D(x) = ((-l).rootProd Ne)(x) = ∏ (x_a - x_b)` over the
 pairs with `ε a ≠ ε b` and `l a < l b` (the noncompact roots positive for `-l`). Let
@@ -527,12 +530,17 @@ pairs with `ε a ≠ ε b` and `l a < l b` (the noncompact roots positive for `-
 `U(diag ε)`, with values in the continuous functions on `K` with the supremum norm, is integrable.
 In particular the orbital integral of `l.dsCoeff` converges absolutely at each point of the torus
 with distinct entries, where `d` is not zero. -/
-lemma New.Orbital.integrable_mul_dsCoeff_conj [Nonempty n] (hg : l.HasLargeGap (10 * card n ^ 5))
+lemma New.Orbital.integrable_mul_dsCoeff_conj (hg : l.HasLargeGap (10 * card n ^ 5))
     {d : C(maxCompactU ε, ℂ)} (hd : ∀ (y : maxCompactU ε) (x : n → Circle),
       d (y * diagTorusK x * y⁻¹) = torusEval x ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1)))
     {ψ : C(USign ε, C(maxCompactU ε, ℂ))}
     (hψ : ∀ (g : USign ε) (k : maxCompactU ε), ψ g k = l.dsCoeff (g⁻¹ * k * g :)) :
     Integrable fun g : USign ε ↦ d * ψ g := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · let : Subsingleton (USign ε) :=
+      ⟨fun g h ↦ Matrix.unitaryGroupOf.ext (Subsingleton.elim _ _)⟩
+    exact (continuous_const.mul ψ.continuous).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
   -- |d(k) l.dsCoeff(x⁻¹ k x)| ≤ 4^(mN) (2 / ‖x‖)^(2N), m = `#(oppositePairs ε)`, integrable as
   -- 2N > 8 (card n)² (`integral_decay_le`). The bound combines `sq_norm_mul_norm_prod_sub_le` with
   -- the decay |l.dsCoeff g| ≤ (2 / ‖g‖)^(mN) of `norm_dsCoeff_le_pow`.
