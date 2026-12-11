@@ -275,20 +275,27 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
     exact ⟨a, congrArg inl ha⟩
   · simp [ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
 
+omit [Finite G] in
 open scoped Classical in
 /-- On a semidirect product `G ⋊ Γ`, take the function equal to `u` on `G` and to `w` off `G`. Its
 mean is the mean of `w` plus the difference of the means of `u` and `w` over `G`, divided by
 `|Γ|`. -/
 @[simp]
-lemma finMean_ite [Finite Γ] (u w : G ⋊[α] Γ → ℂ) :
+lemma finMean_ite (u w : G ⋊[α] Γ → ℂ) :
     finMean (fun x : G ⋊[α] Γ ↦ if x.right = 1 then u x else w x) =
       finMean w +
         (finMean (fun g : G ↦ u (inl g)) - finMean (fun g : G ↦ w (inl g))) / Nat.card Γ := by
-  -- The difference of the two sums is carried by the copy of G, and |G ⋊ Γ| = |G| |Γ|. The mean
-  -- over `G ⋊ Γ` is moved to `G × Γ` (`↓`) before `finMean` is unfolded.
-  simp [↓finMean_equiv equivProd.symm, finMean, ite_sub, ← sub_eq_iff_eq_add', ← sum_sub_distrib,
-    field, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
-  rfl
+  rcases finite_or_infinite Γ with hΓ | hΓ
+  · rcases finite_or_infinite G with hG | hG
+    · -- The difference of the two sums is carried by the copy of G, and |G ⋊ Γ| = |G| |Γ|. The mean
+      -- over `G ⋊ Γ` is moved to `G × Γ` (`↓`) before `finMean` is unfolded.
+      simp [↓finMean_equiv equivProd.symm, finMean, ite_sub, ← sub_eq_iff_eq_add',
+        ← sum_sub_distrib, field, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
+      rfl
+    · let : Infinite (G ⋊[α] Γ) := Infinite.of_injective _ inl_injective
+      simp [finMean, Nat.card_eq_zero_of_infinite]
+  · let : Infinite (G ⋊[α] Γ) := Infinite.of_injective _ inr_injective
+    simp [finMean, Nat.card_eq_zero_of_infinite]
 
 /-- On virtual characters over `ℂ`, `TauCeti.ClassFunction.characterPairing` equals `classInner`. -/
 private lemma characterPairing_eq_classInner {H : Type*} [Group H] [Fintype H]
