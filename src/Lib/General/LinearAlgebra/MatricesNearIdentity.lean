@@ -126,17 +126,22 @@ lemma commute_inv_one_add_smul (hY : Commute Y X) (s : ℝ) : Commute Y (1 + s �
 open MeasureTheory in
 /-- An element commuting with the values of an algebra-valued function almost everywhere on an
 interval commutes with its integral. -/
-lemma commute_intervalIntegral {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+lemma commute_intervalIntegral {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     {c : A} {G : ℝ → A} {a b : ℝ}
     (hc : ∀ᵐ s ∂volume.restrict (Set.uIoc a b), Commute c (G s)) :
     Commute c (∫ s in a..b, G s) := by
-  by_cases hG : IntervalIntegrable G volume a b
-  · calc c * ∫ s in a..b, G s = ∫ s in a..b, c * G s :=
-          ((ContinuousLinearMap.mul ℝ _ c).intervalIntegral_comp_comm hG).symm
-      _ = ∫ s in a..b, G s * c := intervalIntegral.integral_congr_ae_restrict hc
-      _ = (∫ s in a..b, G s) * c :=
-          ((ContinuousLinearMap.mul ℝ _).flip c).intervalIntegral_comp_comm hG
-  · rw [intervalIntegral.integral_undef hG]
+  by_cases h_complete : CompleteSpace A
+  · by_cases hG : IntervalIntegrable G volume a b
+    · calc c * ∫ s in a..b, G s = ∫ s in a..b, c * G s :=
+            ((ContinuousLinearMap.mul ℝ _ c).intervalIntegral_comp_comm hG).symm
+        _ = ∫ s in a..b, G s * c := intervalIntegral.integral_congr_ae_restrict hc
+        _ = (∫ s in a..b, G s) * c :=
+            ((ContinuousLinearMap.mul ℝ _).flip c).intervalIntegral_comp_comm hG
+    · rw [intervalIntegral.integral_undef hG]
+      exact Commute.zero_right c
+  · have h_zero : (∫ s in a..b, G s) = 0 := by
+      simp [intervalIntegral, integral_of_not_completeSpace h_complete]
+    rw [h_zero]
     exact Commute.zero_right c
 
 /-- If `L` has derivative `L'` at `s` and `L s` commutes with `L t` for all `t ∈ S`, then
