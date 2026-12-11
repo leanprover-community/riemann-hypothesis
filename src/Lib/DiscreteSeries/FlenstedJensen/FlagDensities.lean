@@ -162,23 +162,33 @@ lemma im_skewOfReal_diag (y : Matrix n n ℝ) (i : n) : (skewOfReal y i i).im = 
 end
 
 omit [DecidableEq n] in
-/-- Let `o` be injective and `d` a vector with nonzero entries. The product over all pairs
-`(i, j)` of the ratio of `d` at the later index to `d` at the earlier index is
-`(∏ i, d i ^ (2ρ) i) ^ 2`, where `2ρ = twoRho o ⊤`. -/
-lemma prod_prod_ite_div_eq_prod_zpow_twoRho_sq (ho : o.Injective) {d : n → ℝ}
+/-- For a vector `d` with nonzero entries, multiply `d j / d i` when `o i < o j` and
+`d i / d j` otherwise, over all ordered pairs `(i, j)`. Pairs with equal `o`-values cancel,
+and the product is `(∏ i, d i ^ (2ρ) i) ^ 2`, where `2ρ = twoRho o ⊤`. -/
+lemma prod_prod_ite_div_eq_prod_zpow_twoRho_sq {d : n → ℝ}
     (hd : ∀ i : n, d i ≠ 0) :
     (∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j) =
       (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 := by
   let r (i j : n) : ℝ := (if o j < o i then d i else 1) / if o i < o j then d i else 1
   have h_row (i : n) : d i ^ twoRho o ⊤ i = ∏ j : n, r i j := by
     simp [r, twoRho, zpow_sub₀ (hd i), prod_div_distrib, ← prod_filter]
-  have h_pair (i j : n) : (if o i < o j then d j / d i else d i / d j) = r i j * r j i := by
+  let q (i j : n) : ℝ := if o i = o j then d i else 1
+  have h_pair (i j : n) :
+      (if o i < o j then d j / d i else d i / d j) = r i j * r j i * (q i j / q j i) := by
     rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-    · simp [r, h_lt, h_lt.not_gt, div_eq_inv_mul]
-    · simp [r, hd, ho h_eq]
-    · simp [r, h_gt, h_gt.not_gt, div_eq_mul_inv]
+    · simp [r, q, h_lt, h_lt.not_gt, h_lt.ne, h_lt.ne', div_eq_inv_mul]
+    · simp [r, q, h_eq]
+    · simp [r, q, h_gt, h_gt.not_gt, h_gt.ne, h_gt.ne', div_eq_mul_inv]
+  -- Swapping the indices matches the numerators and denominators from equal values.
+  have h_ties : (∏ i : n, ∏ j : n, q i j / q j i) = 1 := by
+    simp only [prod_div_distrib]
+    rw [prod_comm (f := fun i j : n ↦ q j i)]
+    exact div_self (prod_ne_zero_iff.mpr fun i _ ↦
+      prod_ne_zero_iff.mpr fun j _ ↦ by
+        dsimp only [q]
+        split <;> simp [hd])
   calc _ = (∏ i : n, ∏ j : n, r i j) * ∏ i : n, ∏ j : n, r j i := by
-        simp only [h_pair, prod_mul_distrib]
+        simp only [h_pair, prod_mul_distrib, h_ties, mul_one]
     _ = (∏ i : n, ∏ j : n, r i j) ^ 2 := by rw [sq, prod_comm (f := fun i j : n ↦ r j i)]
     _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 := by simp only [h_row]
 
@@ -256,7 +266,7 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   calc |T.det| = ∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j := by
         simp only [det_of_isUpperTriangular h_tri, abs_prod, Fintype.prod_prod_type, h_abs]
     _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 :=
-        prod_prod_ite_div_eq_prod_zpow_twoRho_sq ho fun i ↦ (hd_pos i).ne'
+        prod_prod_ite_div_eq_prod_zpow_twoRho_sq fun i ↦ (hd_pos i).ne'
     _ = ‖diagChar (twoRho o ⊤) b‖ ^ 2 := by simp [diagChar, ← hd, abs_of_pos (hd_pos _)]
 
 /-- For injective `o`, a point of the open orbit is `g * b` with `g` in `U(diag ε)` and `b`
