@@ -357,9 +357,9 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   have h_prod : l.laplaceIntegrand k j φ s = ratio_l * ratio_k :=
     h_datum.laplaceIntegrand_eq_mul_div_cexp_of_near hk (h_fst.trans hδ_half) (h_snd.trans hδ_half)
   obtain ⟨a, ha, ha_near⟩ : ∃ a ∈ Set.Icc (0 : ℝ) 1, ‖ratio_l - a‖ ≤ a / 10 + rexp (-100 * T) :=
-    exists_norm_dsCoeff_div_cexp_sub_le hl hl_le h_fst hT_one hn_sq hn_log hδ
+    exists_norm_dsCoeff_div_cexp_sub_le hl hl_le h_fst hn_sq hn_log hδ
   obtain ⟨c, hc, hc_near⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ‖ratio_k - c‖ ≤ c / 10 + rexp (-100 * T) :=
-    exists_norm_dsCoeff_div_cexp_sub_le hk.neg (by simpa using hk_le) h_snd hT_one hm_sq hm_log hδ
+    exists_norm_dsCoeff_div_cexp_sub_le hk.neg (by simpa using hk_le) h_snd hm_sq hm_log hδ
   have h_exp : rexp (-100 * T) ∈ Set.Icc 0 1 := ⟨exp_nonneg _, exp_le_one_iff.2 (by linarith)⟩
   rw [h_prod]
   exact norm_le_two_mul_re_add (mul_nonneg ha.1 hc.1)

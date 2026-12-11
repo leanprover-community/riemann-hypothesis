@@ -420,19 +420,21 @@ private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l
         grw [exp_neg_le_kTypeNormSq hl hL hT hT_card hT_log, add_mul]
 
 /-- **Gaussian shape.** Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` and `|l i| ≤ L`, let `T`
-be at least `1`, `n ^ 2` and `n ^ 2 log (n + L + 1)`, and let `δ T ≤ 10 ^ (-12)`. For `g` in the
+be at least `n ^ 2` and `n ^ 2 log (n + L + 1)`, and let `δ T ≤ 10 ^ (-12)`. For `g` in the
 unitary group `USign ε` of the form `diag ε` with `‖g - 1‖ ≤ δ` (Frobenius norm), the discrete
 series coefficient `l.dsCoeff g`, divided by the phase `exp (tr μ log g)`, is within
 `ϱ / 10 + exp (-100 T)` of a number `ϱ ∈ [0, 1]`; the proof takes a Gaussian in `g - 1` for `ϱ`. -/
 lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
     (hL : ∀ i : n, |l i| ≤ L)
-    {g : USign ε} (hg : ‖(g : Matrix n n ℂ) - 1‖ ≤ δ) (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+    {g : USign ε} (hg : ‖(g : Matrix n n ℂ) - 1‖ ≤ δ) (hT_card : card n ^ 2 ≤ T)
     (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) (hδT : δ * T ≤ 1e-12) :
     ∃ ϱ ∈ Set.Icc (0 : ℝ) 1,
       ‖l.dsCoeff g / cexp (intDiagonal l.lowestKType * logOneAdd ((g : Matrix n n ℂ) - 1)).trace -
           ϱ‖ ≤ ϱ / 10 + Real.exp (-100 * T) := by
   -- Take `ϱ = exp (-q)` with `q = gapWeightedNormSq (-λ^ρ) (g - 1) / 4`, where
   -- `λ^ρ = paramAddRho l`.
+  have hcard : (1 : ℝ) ≤ card n := Nat.one_le_cast.2 Fintype.card_pos
+  have hT : 1 ≤ T := (one_le_pow₀ hcard).trans hT_card
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
   let Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
