@@ -525,12 +525,14 @@ variable (k k' : Type*) {K L : Type*}
   [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
   (θ : MulChar K ℂ) [Field L] [Finite L] [Algebra k L]
 
-/-- For a basis `b` of a finite `k`-algebra `A` and an element `t` of `A`, the matrix of left
+/-- For a finite basis `b` of a `k`-algebra `A` and an element `t` of `A`, the matrix of left
 multiplication by `t` in the basis `b` and left multiplication by `t` on `A` have the same
 similarity class. -/
-lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Finite A] [Fintype ι]
+lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Fintype ι]
     [DecidableEq ι] (b : Basis ι k A) (t : A) :
+    let _ : Module.Finite k A := Module.Finite.of_basis b
     simClassOf (leftMulMatrix b t).toLin' = simClassOf (mulLeft k t) := by
+  intro finiteA
   -- The coordinates in `b` turn multiplication by `t` into its matrix.
   have h_coords (x : A) :
       b.equivFun (mulLeft k t x) = Matrix.toLin' (leftMulMatrix b t) (b.equivFun x) := by
