@@ -200,11 +200,11 @@ of middle coordinates that is half the sum of the two middle forms plus `N⁻¹`
 products with `z`. -/
 lemma IsOrthogonalLift.gram_classOf_add_border (hu : IsOrthogonalLift j γ v u)
     (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
-      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
-    (hN : (S.N : E) ≠ 0) :
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q) :
     let J₀ : Matrix μ μ (𝔸f E) := Bᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B
     let p : Matrix μ (Unit ⊕ Unit) (𝔸f E) := classOf c q (lastPair γ)
-    (classOf c q u.toCols₂)ᴴ * (J₀ + (principalIdele (.mk0 (S.N : E) hN))⁻¹ •
+    (classOf c q u.toCols₂)ᴴ * (J₀ + (principalIdele
+        (.mk0 (S.N : E) (Nat.cast_ne_zero.mpr S.N_prime.ne_zero)))⁻¹ •
         (J₀ * p * pᴴ * J₀)) * classOf c q u.toCols₂ =
       finAdeleMatrix (vᴴ * S.linkMetric * v) := by
   intro J₀ p
@@ -244,11 +244,12 @@ private lemma IsOrthogonalLift.finAdeleMatrix_borderedListGram (hu : IsOrthogona
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
     {F : Matrix μ (IndexBelow j ⊕ IndexBelow j) (𝔸f E)}
     (h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0)
-    (hF : F = classOf c q (listPair j γ)) (hN : (S.N : E) ≠ 0) :
+    (hF : F = classOf c q (listPair j γ)) :
     let J₀ : Matrix μ μ (𝔸f E) := Bᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B
     finAdeleMatrix (S.borderedListGram j γ) =
       (fromCols F (classOf c q (lastPair γ)))ᴴ * J₀ * fromCols F (classOf c q (lastPair γ)) +
-        fromBlocks 0 0 0 (principalIdele (.mk0 (S.N : E) hN) • 1) := by
+        fromBlocks 0 0 0
+          (principalIdele (.mk0 (S.N : E) (Nat.cast_ne_zero.mpr S.N_prime.ne_zero)) • 1) := by
   intro J₀
   have h_both : u.toCols₁ᴴ * S.ratGram * fromCols (listPair j γ) (lastPair γ) = 0 := by
     rw [mul_fromCols, h_list, hu.toCols₁_mul_lastPair, fromCols_zero]
@@ -332,7 +333,7 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
     hj.genIndex_det_borderedListGram
   have hG_gram : finAdeleMatrix G = (fromCols F (classOf c q (lastPair γ)))ᴴ * S.quotGram B *
       fromCols F (classOf c q (lastPair γ)) + fromBlocks 0 0 0 (N • 1) :=
-    hu.finAdeleMatrix_borderedListGram hq h_list hF hN
+    hu.finAdeleMatrix_borderedListGram hq h_list hF
   have hG_ne : genIndex (finAdeleMatrix G).det ≠ 0 := by
     simp [hG, hj.minorNorm_pos.ne', Nat.Prime.ne_zero]
   have hJ₀ : IsUnimodular (Ô E) (S.quotGram B) :=
@@ -351,7 +352,7 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
   · -- The map to the complement of the two lists is an isometry for `S.linkMetric`.
     have h_det : (finAdeleMatrix (vᴴ * S.linkMetric * v)).det =
         algebraMap E (𝔸f E) (vᴴ * S.linkMetric * v).det := (RingHom.map_det _ _).symm
-    rw [hG, gram_mul, genIndex_det_conj, hu.gram_classOf_add_border hq hN, h_det,
+    rw [hG, gram_mul, genIndex_det_conj, hu.gram_classOf_add_border hq, h_det,
       genIndex_algebraMap] at h_jacobi
     have h_index : genIndex N.val = (S.N : ℝ) ^ (2 * numInfPlaces E) := by
       simp [N, genIndex_natCast, ← pow_mul, mul_comm 2]
