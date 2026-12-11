@@ -547,7 +547,9 @@ reduction of a crystalline cocycle of `U` (`New.DiscreteModule.HoldsCorestrictio
 lemma IsPotentiallyCrystalline.holdsCorestrictions
     (q_equivariant : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x))
     (q_ker : q.ker = pPowMultiples T m) [CompactSpace Γ] (q_surj : Surjective q)
-    {U : OpenSubgroup Γ} (hU : IsOpenEmbedding (toGp.comp U.subtype)) :
+    {U : OpenSubgroup Γ} :
+    let hU : IsOpenEmbedding (𝒥.toGp.comp U.subtype) :=
+      hj.comp U.isOpen.isOpenEmbedding_subtypeVal
     V.HoldsCorestrictions U
       (reducedCocycle (𝒥 := ⟨toGp.comp U.subtype, ⟨hU.isOpen_range⟩⟩) hU (h.comp U.subtype)
         (fun g : (U : Subgroup Γ) ↦ q_equivariant g) q_ker).range
