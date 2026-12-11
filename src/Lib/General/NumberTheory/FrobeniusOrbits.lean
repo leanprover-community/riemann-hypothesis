@@ -175,10 +175,14 @@ variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
 lemma pow_pred_eq_one_iff {x : K} {Q : ℕ} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔ x ≠ 0 ∧ x ^ Q = x := by
   grind [pow_sub₀, zero_pow]
 
-/-- The image in `K` of a unit of a finite field with `q` elements has `(q - 1)`-st power `1`. -/
+omit [Finite k] in
+/-- The image in `K` of a unit of `k` has `(Nat.card k - 1)`-st power one. For infinite `k`
+the exponent is zero. -/
 @[simp]
 lemma algebraMap_pow_card_pred_eq_one (a : kˣ) : algebraMap k K a ^ (Nat.card k - 1) = 1 := by
-  simp [← map_pow, pow_card_sub_one_eq_one]
+  cases finite_or_infinite k
+  · simp [← map_pow, pow_card_sub_one_eq_one]
+  · simp [Nat.card_eq_zero_of_infinite]
 
 section RootPeriod
 
