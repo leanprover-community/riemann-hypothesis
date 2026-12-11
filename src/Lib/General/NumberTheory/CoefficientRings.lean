@@ -67,9 +67,10 @@ lemma length_eq_top_of_infinite [Infinite Y] : length R Y = ⊤ := by
 
 variable [AddCommGroup X] [Module R X]
 
-/-- Let `R` be a local ring with finite residue field, and let `X` and `Y` be `R`-modules. If `X`
-is finite and `#X ≤ #Y`, then `length R X ≤ length R Y`. The inequality forces `Y` to be finite
-too, since `Nat.card X` is positive and `Nat.card` is `0` for an infinite type. -/
+omit [Finite (ResidueField R)] in
+/-- Let `X` and `Y` be modules over a local ring `R`. If `X` is finite and `#X ≤ #Y`, then
+`length R X ≤ length R Y`. The inequality forces `Y` to be finite too, since `Nat.card X` is
+positive and `Nat.card` is zero for an infinite type. -/
 lemma length_le_of_card_le [Finite X] (h_card : Nat.card X ≤ Nat.card Y) :
     length R X ≤ length R Y := by
   have : Finite Y := Nat.finite_of_card_ne_zero (Nat.card_pos.trans_le h_card).ne'
@@ -77,6 +78,16 @@ lemma length_le_of_card_le [Finite X] (h_card : Nat.card X ≤ Nat.card Y) :
   have : IsNoetherian R X := isNoetherian_of_finite R X
   have : IsArtinian R Y := isArtinian_of_finite
   have : IsNoetherian R Y := isNoetherian_of_finite R Y
+  by_cases hX : length R X = 0
+  · simp [hX]
+  -- A finite module of positive length forces the residue field to be finite.
+  have hlen := ENat.natCast_toNat (length_ne_top (R := R) (M := X))
+  have h_exp : (length R X).toNat ≠ 0 := fun h ↦ hX (by rw [← hlen, h, Nat.cast_zero])
+  have : Finite (ResidueField R) := by
+    refine Nat.finite_of_card_ne_zero fun h ↦ ?_
+    have h_cardX := TauCeti.natCard_eq_pow_length_toNat (A := R) (M := X)
+    rw [h, zero_pow h_exp] at h_cardX
+    exact Nat.card_pos.ne' h_cardX
   -- both cardinalities are powers of the size of the residue field: compare the exponents
   rw [TauCeti.natCard_eq_pow_length_toNat (A := R) (M := X),
     TauCeti.natCard_eq_pow_length_toNat (A := R) (M := Y),
