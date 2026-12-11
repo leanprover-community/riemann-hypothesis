@@ -660,15 +660,11 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
           selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ (y₁ : n → 𝔸f E)) := by
       -- Two points of one coset differ by a vector pairing integrally with `idem S • t⁻¹ • x`.
       intro y₁ y₂ h_diff
-      have h_int : star (idem S • x) ⬝ᵥ star t⁻¹.val • (-(y₁ : n → 𝔸f E) + y₂) ∈ Ô E :=
-        star_dotProduct_mem h_diff hx
-      have h_split : star (idem S • t⁻¹.val • x) ⬝ᵥ (y₂ : n → 𝔸f E) =
-          star (idem S • t⁻¹.val • x) ⬝ᵥ (y₁ : n → 𝔸f E) +
-            star (idem S • x) ⬝ᵥ star t⁻¹.val • (-(y₁ : n → 𝔸f E) + y₂) := by
-        simp only [star_smul, smul_dotProduct, dotProduct_smul, dotProduct_add, dotProduct_neg,
-          smul_eq_mul]
-        ring
-      rw [h_split, map_add_eq_mul, selfDualAddChar_eq_one_of_mem h_int, mul_one]
+      apply selfDualAddChar_congr 0 (star_dotProduct_mem
+        (z := idem S • x) (y := star t⁻¹.val • (-(y₁ : n → 𝔸f E) + (y₂ : n → 𝔸f E))) h_diff hx)
+      simp only [star_zero, add_zero, star_smul, smul_dotProduct, dotProduct_smul,
+        dotProduct_add, dotProduct_neg, smul_eq_mul]
+      ring
     have h_integral_eq_sum : ∫ y in (stdLattice E n : Set (n → 𝔸f E)),
           selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ y) ∂latticeMeasure E n =
         (latticeMeasure E n).real (B ∩ stdLattice E n) •
