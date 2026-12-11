@@ -606,7 +606,7 @@ the identity contains `m`. If the commutative ring `R` is finite or profinite, e
 `x ≡ 1 mod m` is the norm `z · σ z ⋯ σ^(p-1) z` of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 mod m`.
 
 This generalizes [Scholze, *The Langlands-Kottwitz approach for some simple Shimura varieties*
-(Lemma 2.2, p. 6)][scholze2013]. -/
+(Lemma 2.2, p. 6 (arXiv v2))][scholze2013]. -/
 lemma IsTameAtLevel.exists_prod_range_pow_apply_eq (h_tame : IsTameAtLevel σ p m)
     (hR : Finite R ∨ IsProfiniteRing R) (hx : IsUnit x) (hσx : σ x = x) (hx_one : m ∣ x - 1) :
     ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x := by

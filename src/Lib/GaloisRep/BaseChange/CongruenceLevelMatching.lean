@@ -455,7 +455,7 @@ and its pull-back along `j` form a matching pair (`New.IsMatchingPair`) for ever
 units `1 + ι (M * y)`.
 
 The proof follows [Scholze, *The Langlands-Kottwitz approach for some simple Shimura varieties*
-(Proposition 2.1, p. 5)][scholze2013]. -/
+(Proposition 2.1, p. 5 (arXiv v2))][scholze2013]. -/
 lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRing O] [CommRing R]
     [Algebra O R] [StarRing O] {τ : O →+* O} {p : ℕ} {m c : O} (u : O) (hO : IsProfiniteRing O)
     (hτ_tame : IsTameAtLevel τ p 0) (hc : τ c = c) (h_unit : IsUnit (c - star c))
