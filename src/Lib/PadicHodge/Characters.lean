@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
@@ -537,20 +538,24 @@ private lemma rTensor_frobenius_sub_id_apply (z : Ainf ⊗[ℤ_[p]] T) :
   rw [rTensor_sub, LinearMap.sub_apply, rTensor_id_apply]
   rfl
 
+/-- The Frobenius minus the identity is surjective on `A_inf`. -/
+private lemma frobenius_sub_id_surjective :
+    Surjective (DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) -
+      LinearMap.id (R := ℤ_[p]) (M := Ainf)) := by
+  intro c
+  change ∃ x : Ainf, frobEnd x - x = c
+  simpa only [pow_zero, one_mul] using c.exists_frobEnd_sub_xi_pow_mul_eq 0
+
 /-- The map `φ - 1` is onto on `A_inf ⊗ T`, with `φ` the Frobenius of `A_inf`. -/
 private lemma exists_frobenius_smul_sub_eq (v : Ainf ⊗[ℤ_[p]] T) :
     ∃ x : Ainf ⊗[ℤ_[p]] T, ((ofAdd 1, 1) : FrobGal) • x - x = v := by
-  -- On `A_inf` itself this is `exists_frobEnd_sub_xi_pow_mul_eq`; tensor with `T`.
-  let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
-  have d_surj : Surjective d := fun c : Ainf ↦ by
-    change ∃ x : Ainf, frobEnd x - x = c
-    simpa only [pow_zero, one_mul] using c.exists_frobEnd_sub_xi_pow_mul_eq 0
-  simpa only [d, rTensor_frobenius_sub_id_apply] using d.rTensor_surjective T d_surj v
+  simpa only [rTensor_frobenius_sub_id_apply] using
+    LinearMap.rTensor_surjective T frobenius_sub_id_surjective v
 
-/-- For a flat `ℤ_p`-algebra `T`, an element of `A_inf ⊗ T` fixed by the Frobenius lies in `T`. -/
-private lemma exists_one_tmul_eq_of_frobenius_smul_eq [Flat ℤ_[p] T] {z : Ainf ⊗[ℤ_[p]] T}
+/-- An element of `A_inf ⊗ T` fixed by the Frobenius lies in `T`. -/
+private lemma exists_one_tmul_eq_of_frobenius_smul_eq {z : Ainf ⊗[ℤ_[p]] T}
     (hz : ((ofAdd 1, 1) : FrobGal) • z = z) : ∃ o : T, 1 ⊗ₜ o = z := by
-  -- The kernel of `φ - 1` on `A_inf` is `ℤ_p`, and tensoring with `T` keeps exactness.
+  -- The sequence ℤ_p → A_inf → A_inf → 0 is exact, and tensoring with T is right exact.
   let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
   have hz_ker : d.rTensor T z = 0 := by rw [rTensor_frobenius_sub_id_apply, hz, sub_self]
   have h_exact : Exact (Algebra.linearMap ℤ_[p] Ainf) d := fun c : Ainf ↦ by
@@ -560,7 +565,7 @@ private lemma exists_one_tmul_eq_of_frobenius_smul_eq [Flat ℤ_[p] T] {z : Ainf
     · rintro ⟨a, rfl⟩
       exact sub_eq_zero.mpr (smul_algebraMap _ a)
   simpa [(TensorProduct.lid ℤ_[p] T).symm.surjective.exists, hz_ker] using
-    Flat.rTensor_exact T h_exact z
+    _root_.rTensor_exact T h_exact frobenius_sub_id_surjective z
 
 /-- For a Weil pair `(s, k)`, the action of `φ ^ k s` on `A_inf ⊗ T` disappears after reducing the
 Witt coordinates of `A_inf` to the residue field by `toWittResidue`. -/
