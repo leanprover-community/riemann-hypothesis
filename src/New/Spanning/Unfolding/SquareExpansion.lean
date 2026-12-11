@@ -677,15 +677,15 @@ private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissib
       field
     _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
 
-/-- If `0 ≤ b`, `0 ≤ y`, `√a ≤ √x + (b ^ k)⁻¹ * √y`, and `x ≤ (b ^ (k * 2))⁻¹ * y`, then
+/-- If `0 ≤ b`, `√a ≤ √x + (b ^ k)⁻¹ * √y`, and `x ≤ (b ^ (k * 2))⁻¹ * y`, then
 `√a ≤ 2 * (b ^ k)⁻¹ * √y`. -/
-private lemma sqrt_le_two_mul_inv_pow_mul_sqrt {a x y b : ℝ} {k : ℕ} (hb : 0 ≤ b) (hy : 0 ≤ y)
+private lemma sqrt_le_two_mul_inv_pow_mul_sqrt {a x y b : ℝ} {k : ℕ} (hb : 0 ≤ b)
     (h₁ : √a ≤ √x + (b ^ k)⁻¹ * √y) (h₂ : x ≤ (b ^ (k * 2))⁻¹ * y) :
     √a ≤ 2 * (b ^ k)⁻¹ * √y :=
   calc √a ≤ √x + (b ^ k)⁻¹ * √y := h₁
     _ ≤ √((b ^ (k * 2))⁻¹ * y) + (b ^ k)⁻¹ * √y := by grw [h₂]
     _ = 2 * (b ^ k)⁻¹ * √y := by
-      rw [Real.sqrt_mul' _ hy, Real.sqrt_inv, pow_mul b k 2, Real.sqrt_sq (by positivity)]
+      rw [Real.sqrt_mul (by positivity), Real.sqrt_inv, pow_mul b k 2, Real.sqrt_sq (by positivity)]
       ring
 
 /-- The second moment near the Bessel subgroup. Let `E` contain a primitive `5040`-th root of unity
@@ -717,7 +717,7 @@ theorem secondMoment_compl_besselS_le [HasEnoughRootsOfUnity E 5040] [hS : S.IsA
     pow_div_prod_levelPrime_mul_mainSecondMoment_le i
   have h_sqrt : √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
       2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
-    sqrt_le_two_mul_inv_pow_mul_sqrt (by positivity) h_id_nonneg
+    sqrt_le_two_mul_inv_pow_mul_sqrt (by positivity)
       (sqrt_secondMoment_compl_besselS_le (avoidsScalarCosets_setOf_exists_apply_eq i)
         (by positivity) (linkSecondMoment_le_of_le_meetNorm h_meetBound_ne h_meet))
       h_links
