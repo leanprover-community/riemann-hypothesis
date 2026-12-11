@@ -36,7 +36,7 @@ their behaviour under operations on line bundles.
   action of `O` in algebraic coordinates holds iff the space `V` of a uniformisation has a common
   eigenvector `Y ≠ 0` of the maps `F a`, with eigenvalues `ρ a`, such that `F b - ρ c` maps `V` into
   the line of `Y`.
-* `New.Uniformisation.card_torsion`: A(O) has m^(2 dim V) points killed by m ≠ 0.
+* `New.Uniformisation.card_torsion`: the m-torsion in A(O) has cardinality m^(2 dim V).
 * `New.HasThetaCoords.pull`, `New.HasThetaCoords.pow`, `New.HasThetaCoords.pull_translate`,
   `New.HasThetaCoords.mul`: pull-back, power, translation and tensor product.
 * `New.HasThetaCoords.riemannForm_eq_of_isFrame`: if `N ⊗ M⁻¹` has a frame, the Riemann forms and
@@ -772,9 +772,9 @@ lattice `lattice`, the kernel of `expMap`.
 
 * `New.Uniformisation.linear_ext`: a continuous ℂ-linear map into V is determined by its composite
   with the uniformising map.
-* `New.relIndex_comap_eq_det_mul_conj_det`: for an injective ℂ-linear F preserving a lattice L, the
+* `New.relIndex_comap_eq_det_mul_conj_det`: for a ℂ-linear F preserving a lattice L, the
   index of L in F⁻¹(L) is |det F|².
-* `New.Uniformisation.card_torsion`: A(O) has m^(2 dim V) points killed by m ≠ 0.
+* `New.Uniformisation.card_torsion`: the m-torsion in A(O) has cardinality m^(2 dim V).
 -/
 
 section TorsionOfTorus
@@ -799,12 +799,49 @@ lemma Uniformisation.linear_ext {F G : V' →L[ℂ] V} (h : ∀ z : V', u.expMap
     TotallyDisconnectedSpace.eq_of_continuous _ ((F - G).continuous.subtype_mk h_mem) z 0
   simpa [sub_eq_zero] using h_const
 
-/-- Let L be a lattice in a finite-dimensional complex space V and F an injective ℂ-linear
-endomorphism of V with F(L) ⊂ L. Then the index of L in F⁻¹(L) equals det F times its
-complex conjugate, that is |det F|². -/
+/-- Finite index in the preimage would put the whole complex kernel in the discrete lattice. -/
+private theorem relIndex_comap_eq_zero_of_not_injective {V : Type} [FinComplexSpace V]
+    {L : Submodule ℤ V} [DiscreteTopology L] (F : V →L[ℂ] V)
+    (hF : ¬ Function.Injective F) :
+    L.toAddSubgroup.relIndex (L.toAddSubgroup.comap F.toAddMonoidHom) = 0 := by
+  by_contra hn
+  let K := L.toAddSubgroup.comap F.toAddMonoidHom
+  let n := L.toAddSubgroup.relIndex K
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have incl (x : V) (hx : F x = 0) : x ∈ L := by
+    let y := (n : ℂ)⁻¹ • x
+    have hy : y ∈ K := by
+      change F ((n : ℂ)⁻¹ • x) ∈ L
+      simp [hx]
+    have hm : n • y ∈ L := by
+      let S := L.toAddSubgroup.addSubgroupOf K
+      let z : K := ⟨y, hy⟩
+      exact S.nsmul_index_mem z
+    rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul, mul_inv_cancel₀ hnC, one_smul] at hm
+    exact hm
+  apply hF
+  apply (injective_iff_map_eq_zero F.toLinearMap).mpr
+  intro x hx
+  have hm (t : ℂ) : t • x ∈ L := incl _ (by
+    change F x = 0 at hx
+    rw [map_smul, hx, smul_zero])
+  let g (t : ℂ) : L := ⟨t • x, hm t⟩
+  have he := TotallyDisconnectedSpace.eq_of_continuous g
+    ((continuous_id.smul continuous_const).subtype_mk hm) 1 0
+  have hval : (1 : ℂ) • x = (0 : ℂ) • x := congrArg Subtype.val he
+  simpa using hval
+
+/-- Let L be a lattice in a finite-dimensional complex space V and F a ℂ-linear endomorphism
+of V with F(L) ⊂ L. The index of L in F⁻¹(L) equals |det F|². If F is singular, the index
+is infinite and has value zero. -/
 lemma relIndex_comap_eq_det_mul_conj_det {L : Submodule ℤ V} [IsFullRankLattice L] {F : V →ₗ[ℂ] V}
-    (hF_mem : ∀ z ∈ L, F z ∈ L) (hF_inj : Function.Injective F) :
+    (hF_mem : ∀ z ∈ L, F z ∈ L) :
     relIndex L.toAddSubgroup (L.toAddSubgroup.comap F) = F.det * conj F.det := by
+  by_cases hF_inj : Function.Injective F
+  case neg =>
+    have h_det := det_eq_zero_iff_ker_ne_bot.mpr (mt ker_eq_bot.mp hF_inj)
+    rw [h_det, zero_mul, ← Nat.cast_zero]
+    exact congrArg Nat.cast (relIndex_comap_eq_zero_of_not_injective F.toContinuousLinearMap hF_inj)
   -- Take a `ℤ`-basis `b` of `L`. Its preimage `b'` under `F` is a basis of `F⁻¹ L`, and the matrix
   -- of `b` in `b'` is the matrix of `F` in `b`. So the index is the absolute value of the real
   -- determinant of `F`, which is `|det F|²`.
@@ -830,9 +867,9 @@ lemma relIndex_comap_eq_det_mul_conj_det {L : Submodule ℤ V} [IsFullRankLattic
   simp [← cast_abs]
 
 /-- Let O be a valuation ring with fraction field ℂ, A a commutative group scheme over O, and u a
-uniformisation, with V / u.lattice ≅ A(O) and dim V = d. For m ≠ 0, exactly m^{2d} points of A(O)
-are killed by m. -/
-lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠ 0) :
+uniformisation of complex dimension d. The m-torsion in A(O) has cardinality m^{2d}, with
+`Nat.card` equal to zero when it is infinite. -/
+lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} :
     Nat.card {y : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of O))) ⟶ A // m • y = 0} =
       m ^ (finrank ℂ V * 2) := by
   -- The `m`-torsion is the image under `u.expMap` of `F⁻¹ L`, for `F` the multiplication by `m` on
@@ -852,7 +889,6 @@ lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠
   have h_index : relIndex u.lattice.toAddSubgroup (u.lattice.toAddSubgroup.comap F) = F.det * conj
     F.det :=
     relIndex_comap_eq_det_mul_conj_det (fun z hz ↦ by simpa only [hF] using nsmul_mem hz m)
-      (lsmul_injective (Nat.cast_ne_zero.mpr hm))
   have h_det : F.det = (m : ℂ) ^ finrank ℂ V := by simp [F]
   rw [h_card, ← Nat.cast_inj (R := ℂ), h_index, h_det]
   simp [pow_mul, sq]

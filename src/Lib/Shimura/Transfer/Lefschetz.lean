@@ -149,7 +149,7 @@ lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
   · rw [det_restrictScalars, h_det, h0]
     simp
   · -- The index is `det F * conj (det F)`; the embeddings pair off as `Φ v` and its conjugate.
-    refine (relIndex_comap_eq_det_mul_conj_det h_maps (equivOfDetNeZero _ h_ne).injective).trans ?_
+    refine (relIndex_comap_eq_det_mul_conj_det h_maps).trans ?_
     simp [h_det, prod_embeddings_eq_prod_pairs, prod_mul_distrib]
 
 /-- The class under `GL n E` of the marked triple `(x · levelGU n 𝔑, t)`: the coset of `x` and the

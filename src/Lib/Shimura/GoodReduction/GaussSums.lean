@@ -212,10 +212,11 @@ include h
 
 /-! ### Finite kernels and their eigenvectors -/
 
-/-- For hermitian data `h` and a full-rank lattice `L`, the kernel `a⁻¹ L / L` of multiplication by
-`a ≠ 0` has order `det (F a) * conj (det (F a))`. -/
+omit [NeZero a] [IsDomain R] [Module.Finite ℤ R] in
+/-- For hermitian data `h` and a full-rank lattice `L`, the kernel `a⁻¹ L / L` has
+cardinality `det (F a) * conj (det (F a))`, with `Nat.card` equal to zero for an infinite kernel. -/
 lemma card_mulKernel : Nat.card (h.MulKernel a) = (F a).det * conj (F a).det :=
-  relIndex_comap_eq_det_mul_conj_det (h.map_mem a) (action_injective a)
+  relIndex_comap_eq_det_mul_conj_det (h.map_mem a)
 
 instance : Fintype (h.MulKernel a) :=
   -- The index is `|det (F a)|²`, which is not zero as `F a` is injective.
