@@ -570,10 +570,16 @@ theorem _root_.New.integrable_two_div_norm_pow {c : ℕ} (hc : 8 * Fintype.card 
     Integrable fun g : USign ε ↦ (2 / ‖(g : Matrix n n ℂ)‖) ^ c := by
   simpa using (integral_decay_le volume (j := .id (USign ε)) .monoidHom_id hc 1).1
 
+omit [Nonempty n] in
 /-- For `λ` of gap `500 n³ + A`, `f` in `U(𝔤) c_λ` and a natural number `C ≤ A + 1`, the function
 `g ↦ f g * ‖g‖ ^ C` is integrable on `U(diag ε)`, where `‖g‖` is the operator norm. -/
 theorem integrable_mul_norm_pow (f : l.DsModule) (C : ℕ) (hC : C ≤ A + 1) :
     Integrable fun g : USign ε ↦ f.val.val g * (‖(g : Matrix n n ℂ)‖ : ℂ) ^ C := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · let : Subsingleton (USign ε) :=
+      ⟨fun g h ↦ Matrix.unitaryGroupOf.ext (Subsingleton.elim _ _)⟩
+    exact (by fun_prop : Continuous _).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
   -- Decay of order `C + N` absorbs the weight `‖g‖ ^ C` and leaves order `N`, the least
   -- for which `integrable_two_div_norm_pow` gives integrability.
   let N : ℕ := 8 * Fintype.card n ^ 2 + 1
@@ -586,6 +592,7 @@ theorem integrable_mul_norm_pow (f : l.DsModule) (C : ℕ) (hC : C ≤ A + 1) :
   grw [norm_mul, hK, pow_add]
   simp [field, div_pow]
 
+omit [Nonempty n] in
 /-- For `λ` of gap `500 n³ + A`, every function in `U(𝔤) c_λ` is integrable. -/
 theorem integrable (f : l.DsModule) : Integrable f.val.val := by
   simpa using hg.integrable_mul_norm_pow f 0 (Nat.zero_le _)
@@ -607,6 +614,7 @@ lemma _root_.New.formalDegree_pos : 0 < l.formalDegree := by
   exact inv_pos.2 (integral_pos_of_integrable_nonneg_ne_zero (x := 1) (by fun_prop)
     (hg.memLp l.dsGenerator).norm.integrable_sq (fun _ ↦ sq_nonneg _) (by simp))
 
+omit [Nonempty n] in
 /-- Let `l = 2λ` be a parameter for the signs `ε` with gap `500 n³ + A` (`HasLargeGap`), and let
 `C ≤ A + 1` be a natural number. Then `g ↦ e_λ g * ‖g‖ ^ C` is integrable on the unitary group
 `U(diag ε)`. Here `e_λ = deg_λ · conj c_λ` is `New.HCParam.dsKernel` and `‖g‖` is the operator

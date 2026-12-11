@@ -308,8 +308,8 @@ theorem HCParam.IsKHighest.isKDominant_of_isUnitaryRep {ν : n → ℤ} (hv : l.
     simp_all [ρ.apply_apply_eq_swap_add_bracket, IsKHighest, sub_smul]
   simp_all [hu.pos (ι v) hv_ne]
 
-omit [CompleteSpace X] in
-/-- For `n ≥ 1`, let `l = 2λ` be a parameter for the signs `ε` with gap `500 n³ + A`, let `π` be a
+omit [CompleteSpace X] [Nonempty n] in
+/-- Let `l = 2λ` be a parameter for the signs `ε` with gap `500 n³ + A`, let `π` be a
 representation of `U(diag ε)` on `X` as in `New.IsUnitaryRep` with form `B` and derivative `ρ`
 along `ι`, and let `v` be `K`-highest of weight `ν`, where `ν` is `K`-dominant for the order `-l`
 (`ν b ≤ ν a` whenever `ε a = ε b` and `l b < l a`) and `ν - New.HCParam.lowestKType l` lies outside
