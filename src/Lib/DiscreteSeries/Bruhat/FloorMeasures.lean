@@ -737,18 +737,37 @@ instance : SFinite (ascConv σ j) := by fun_induction ascConv <;> infer_instance
 
 variable {σ}
 
+omit [SFinite μ] in
 lemma lintegral_mconv_dirac (f : T.G → ℝ≥0∞) :
     lintegral (μ ∗ₘ dirac s) f = ∫⁻ x : T.G, f (x * s) ∂μ := by
-  simpa [↓ mconv_dirac] using lintegral_map_equiv f (.mulRight s)
+  have h_prod : μ.prod (dirac s) = μ.map (fun x ↦ (x, s)) := by
+    ext A hA
+    rw [Measure.prod_apply hA, Measure.map_apply measurable_prodMk_right hA,
+      ← lintegral_indicator_one (measurable_prodMk_right hA)]
+    refine lintegral_congr fun x ↦ ?_
+    rw [dirac_apply' _ (measurable_prodMk_left hA)]
+    by_cases hx : (x, s) ∈ A <;> simp [hx]
+  rw [Measure.mconv, h_prod, Measure.map_map (by fun_prop) measurable_prodMk_right]
+  exact lintegral_map_equiv f (.mulRight s)
 
 lemma lintegral_dirac_mconv (f : T.G → ℝ≥0∞) (s : T.G) :
     lintegral (dirac s ∗ₘ μ) f = ∫⁻ x : T.G, f (s * x) ∂μ := by
   simpa [↓ dirac_mconv] using lintegral_map_equiv f (.mulLeft s)
 
+omit [SFinite μ] in
 /-- If `dirac s ∗ₘ μ = μ ∗ₘ dirac t`, then the substitution `x ↦ s⁻¹ * x * t` preserves integrals
 against `μ`. -/
 lemma lintegral_eq_of_dirac_mconv_eq {t : T.G} (h : dirac s ∗ₘ μ = μ ∗ₘ dirac t) :
     lintegral μ f = ∫⁻ x : T.G, f (s⁻¹ * x * t) ∂μ := by
+  have : SFinite μ := by
+    by_contra hμ
+    have h_left : dirac s ∗ₘ μ = 0 := by
+      rw [Measure.mconv, Measure.prod_eq_zero_of_not_sfinite hμ, Measure.map_zero]
+    have h_mass := lintegral_mconv_dirac (μ := μ) (s := t) (fun _ ↦ 1)
+    rw [← h, h_left, lintegral_zero_measure, lintegral_const, one_mul] at h_mass
+    have h_zero : μ = 0 := Measure.measure_univ_eq_zero.mp h_mass.symm
+    rw [h_zero] at hμ
+    exact hμ inferInstance
   simpa [↓lintegral_dirac_mconv, ↓lintegral_mconv_dirac, mul_assoc] using
     congrArg (lintegral · fun x : T.G ↦ f (s⁻¹ * x)) h
 
