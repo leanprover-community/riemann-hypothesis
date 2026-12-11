@@ -376,12 +376,15 @@ private lemma exists_det_eq_two_pow_measurePreserving_skewAddHerm :
 /-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
 has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
 hermitian one with coordinates `t`. -/
-theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : Measurable K) :
+theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} :
     ∫⁻ Z : Matrix n n ℂ, K Z =
       (2 ^ card n)⁻¹ * ∫⁻ p : Matrix n n ℝ × Matrix n n ℝ, K (skewAddHerm p) := by
   obtain ⟨T, h_ne, h_det, h_iso⟩ := exists_det_eq_two_pow_measurePreserving_skewAddHerm (n := n)
+  let e := ((T.equivOfDetNeZero h_ne).trans skewAddHerm).toContinuousLinearEquiv
+  have h_embedding : MeasurableEmbedding (fun p ↦ skewAddHerm (T p)) :=
+    e.toHomeomorph.toMeasurableEquiv.measurableEmbedding
   have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T p)) :=
-    (h_iso.lintegral_comp hK).symm
+    (h_iso.lintegral_comp_emb h_embedding K).symm
   simp [h_subst, lintegral_eq_abs_det_mul_comp volume h_ne fun p ↦ K (skewAddHerm p), h_det,
     ENNReal.ofReal_pow, ← mul_assoc, ENNReal.inv_mul_cancel]
 
@@ -391,7 +394,7 @@ theorem lintegral_eq_skewOfReal_add_hermOfReal {K : Matrix n n ℂ → ℝ≥0�
     ∫⁻ Z : Matrix n n ℂ, K Z =
       (2 ^ card n)⁻¹ * ∫⁻ t : Matrix n n ℝ, ∫⁻ s : Matrix n n ℝ,
         K (skewOfReal s + (2⁻¹ : ℂ) • hermOfReal t) := by
-  rw [lintegral_eq_comp_skewAddHerm hK, volume_eq_prod, lintegral_prod]
+  rw [lintegral_eq_comp_skewAddHerm (K := K), volume_eq_prod, lintegral_prod]
   · simp only [skewAddHerm_apply]
   · exact (hK.comp skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable).aemeasurable
 
@@ -402,7 +405,8 @@ theorem measurePreserving_skewAddHerm :
   have hm : Measurable (skewAddHerm (n := n)) :=
     skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable
   refine ⟨hm, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK hm, lintegral_smul_measure, smul_eq_mul, ← lintegral_eq_comp_skewAddHerm hK]
+  rw [lintegral_map hK hm, lintegral_smul_measure, smul_eq_mul,
+    ← lintegral_eq_comp_skewAddHerm]
 
 /-! ### Blocks -/
 
