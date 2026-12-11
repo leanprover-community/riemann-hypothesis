@@ -125,41 +125,66 @@ private lemma LineBundle.IsProjEmbedding.isFinite_of_picClass_eq_zero {X Y : Sch
   -- A closed immersion followed by the structure map of affine space is affine.
   infer_instance
 
-/-- If `M` embeds `A` projectively over `f : A ⟶ B` and its Picard class pulls back from `B`, then
-any base change of `f` to the spectrum of a local ring `R` is finite: on the pullback `X`, the
-pulled-back bundle is trivial and still embeds `X` projectively over `Spec R`. -/
+/-- On a base change of `f : A ⟶ B` to a local ring, a projective embedding whose bundle class
+comes from `B` makes the base-changed morphism finite. -/
 private lemma isFinite_of_isPullback_of_pull_picClass {A B X : Scheme} {R : CommRingCat}
     [IsLocalRing R] {ι : Type} {c : Pic B} {M : LineBundle A ι} {f : A ⟶ B}
-    (hM : M.IsProjEmbedding f) (hf : Pic.pull f c = M.picClass)
-    {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q) :
-    IsFinite s := by
-  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`.
-  have h_emb : (M.pull p).IsProjEmbedding s := hM.of_isPullback h_pb
+    {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q)
+    (h_emb : (M.pull p).IsProjEmbedding s) (hf : Pic.pull f c = M.picClass) : IsFinite s := by
   -- The class of `M.pull p` is pulled back from `Spec R`, whose Picard group is trivial, so it
   -- vanishes.
   have h_class : (M.pull p).picClass = 0 := by
     simpa [c.pull_comp, eq_zero_of_isLocalRing, hf] using congrArg (fun g ↦ Pic.pull g c) h_pb.w
   exact h_emb.isFinite_of_picClass_eq_zero h_class
 
-/-- Let N be a linear system separating the points of A, proper over S, and let B be separated
-over S. An S-morphism f : A → B with f^*c = m[N] for some c in Pic B and m ≠ 0 is locally
-quasi-finite. -/
-lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type} {c : Pic B.left}
+/-- Let `N` be a linear system separating the points of `A`, proper over `S`. An `S`-morphism
+`f : A ⟶ B` with `f^*c = m[N]` for some `c` in `Pic B` and `m ≠ 0` is locally quasi-finite. -/
+lemma Variety.locallyQuasiFinite_of_pull_picClass {ι : Type} {c : Pic B.left}
     {m : ℕ} {N : LineBundle A.left ι} (hN : N.IsProjEmbedding A.hom) {f : A ⟶ B} (hm : m ≠ 0)
     (hf : Pic.pull f.left c = m • N.picClass) :
     LocallyQuasiFinite f.left := by
-  -- On a fibre `X` of `f` the embedding system `N.pow m` is a trivial bundle, so its sections are
-  -- global functions. They embed `X` as a closed subscheme of affine space, so `X` is affine.
   have hN_pow : (N.pow m).IsProjEmbedding A.hom := hN.pow hm
   have hA_proper : IsProper A.hom := hN.isProper
-  have hf_proper : IsProper f.left := inferInstance
-  -- Since `B` is separated over `S`, `N.pow m` is also a projective embedding over `B`.
-  have hN_pow_f : (N.pow m).IsProjEmbedding f.left :=
-    ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
-      hN_pow.eq_of_transition_eq ha hb h_coord (by rw [← f.w, reassoc_of% h_base])⟩
-  refine locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦ ?_
-  exact isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
-    (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
+  have : LocallyOfFiniteType (f.left ≫ B.hom) := by rw [f.w]; infer_instance
+  have hft : LocallyOfFiniteType f.left := locallyOfFiniteType_of_comp f.left B.hom
+  refine LocallyQuasiFinite.of_fiberToSpecResidueField f.left fun b ↦ ?_
+  let q := B.left.fromSpecResidueField b
+  let k := B.left.residueField b
+  let r := q ≫ B.hom
+  have hA := IsPullback.of_hasPullback A.hom r
+  have hB := IsPullback.of_hasPullback B.hom r
+  have hA' : IsPullback (Limits.pullback.snd A.hom r) (Limits.pullback.fst A.hom r) r
+      (f.left ≫ B.hom) := by rw [f.w]; exact hA.flip
+  have hAB := IsPullback.of_right' hA' hB.flip
+  let qk : Spec k ⟶ Limits.pullback B.hom r := Limits.pullback.lift q (𝟙 _) (by simp [r])
+  have hqk : qk ≫ (Limits.pullback.snd B.hom r) = 𝟙 _ := by simp [qk]
+  have hq : qk ≫ (Limits.pullback.fst B.hom r) = q := by simp [qk]
+  -- Over the residue field, the point is a closed section, so its fibre is proper.
+  have hq_closed : IsClosedImmersion qk :=
+    AlgebraicGeometry.isClosedImmersion_of_comp_eq_id _ _ hqk
+  have hp := IsPullback.of_hasPullback f.left q
+  have hp' : IsPullback (Limits.pullback.fst f.left q) (Limits.pullback.snd f.left q) f.left
+      (qk ≫ Limits.pullback.fst B.hom r) := hq.symm ▸ hp
+  have hF := IsPullback.of_right' hp' hAB.flip
+  have hi_closed : IsClosedImmersion _ := of_isPullback hF.flip hq_closed
+  have hproper : IsProper (Limits.pullback.snd f.left q) := by
+    have hc := congrArg (fun u ↦ u ≫ Limits.pullback.snd B.hom r) hF.w
+    rw [Category.assoc, hB.flip.lift_fst, Category.assoc, hqk] at hc
+    have he := hc.trans (Category.comp_id _)
+    rw [← he]
+    infer_instance
+  -- The restricted projective embedding has trivial line bundle class on the fibre.
+  let p := Limits.pullback.fst f.left q
+  have h_emb : ((N.pow m).pull p).IsProjEmbedding (Limits.pullback.snd f.left q) := by
+    refine ⟨hN_pow.isLinearSystem.pull _, hproper, fun ha hb h_coord h_base ↦ ?_⟩
+    apply hp.hom_ext
+    · exact hN_pow.eq_of_transition_eq ha hb h_coord (by
+        rw [Category.assoc, Category.assoc, ← f.w, hp.w_assoc, reassoc_of% h_base])
+    · exact h_base
+  have hfinite := isFinite_of_isPullback_of_pull_picClass hp h_emb
+    (by simpa only [picClass_pow] using hf)
+  change LocallyQuasiFinite (Limits.pullback.snd f.left q)
+  infer_instance
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)
