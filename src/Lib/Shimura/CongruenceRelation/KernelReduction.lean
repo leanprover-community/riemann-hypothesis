@@ -171,10 +171,10 @@ lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K
     ((Submodule.mem_bot _).mp (Submodule.mem_colon.mp hb (includeRight s) hcs))))
 
 /-- Let `V` be a valuation ring with fraction field `ℂ` (a `ValuativeArc`) and `ψ : A ⟶ B` a finite
-flat homomorphism of commutative group schemes over `V`, with `B` separated. Let `r : A.left ⟶ Y`
+flat homomorphism of commutative group schemes over `V`. Let `r : A.left ⟶ Y`
 be a morphism of schemes and `j : Z ⟶ Y` a closed immersion. If `r` maps every torsion `ℂ`-point of
 the kernel of `ψ` into `Z`, then it maps every point `z : T ⟶ A` of the kernel into `Z`. -/
-lemma ker_factors_of_points [ValuativeArc V] [IsSeparated B.hom] (ψ : A ⟶ B) [IsAdditive ψ]
+lemma ker_factors_of_points [ValuativeArc V] (ψ : A ⟶ B) [IsAdditive ψ]
     [IsFinite ψ.left] [Flat ψ.left] {Y Z : Scheme} {j : Z ⟶ Y}
     [IsClosedImmersion (X := Z) (Y := Y) j]
     (r : A.left ⟶ Y) (hr : ∀ s : specOver V ℂ ⟶ A,
@@ -183,8 +183,8 @@ lemma ker_factors_of_points [ValuativeArc V] [IsSeparated B.hom] (ψ : A ⟶ B) 
     ∃ l : T.left ⟶ Z, l ≫ j = z.left ≫ r := by
   -- The kernel of `ψ` is `Spec S` with `S` finite flat. The ideal `I` of the locus where `r` maps
   -- into `Z` vanishes at all `ℂ`-points, so is zero by Cartier's theorem.
-  obtain ⟨S, ι, hS_finite, hS_flat, hι_closed, hι, h_ker⟩ :=
-    exists_finite_kernel_ring (f := ψ) inferInstance
+  obtain ⟨S, ι, hS_finite, hS_flat, hι_mono, -, hι, h_ker⟩ :=
+    exists_finite_kernel_ring_with_mono (f := ψ) inferInstance
   obtain ⟨z', hz'⟩ := h_ker z hz
   -- `hI`: a ring map `γ` out of `S` kills `I` iff `ι ≫ r` maps the point `Spec γ` into `Z`.
   obtain ⟨I, -, hI⟩ := exists_ideal_le_ker_iff_factors j (ι.left ≫ r)

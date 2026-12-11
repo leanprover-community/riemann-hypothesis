@@ -462,39 +462,53 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
   exists_comp_eq : ∀ ⦃T : Over (Spec (CommRingCat.of R))⦄ (y : T ⟶ A),
     y ≫ f = 0 → ∃ z : T ⟶ specOver R S, z ≫ ι = y
 
-variable [IsSeparated B.hom]
-
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left :=
+instance [IsSeparated B.hom] : IsClosedImmersion ζ[B].left :=
   ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
-/-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
-`R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
-flat over `R` if `f` is flat (`New.Variety.IsFiniteKernelRing`). -/
-lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
-    ∃ (S : CommAlgCat R) (ι : specOver R S ⟶ A), IsFiniteKernelRing f S ι := by
-  -- The kernel is the pull-back `Spec P` of the zero section along the affine morphism `f`;
-  -- finiteness, flatness and being a closed immersion are stable under base change.
+/-- The kernel of a finite morphism of commutative group schemes over `R` is affine, with
+finite coordinate ring. Its inclusion is a monomorphism, and is closed if the target is separated.
+The coordinate ring is flat if the morphism is flat. -/
+lemma exists_finite_kernel_ring_with_mono (hf : IsFinite f.left) :
+    ∃ (S : CommAlgCat R) (ι : specOver R S ⟶ A),
+      Module.Finite R S ∧ (∀ [Flat f.left], Module.Flat R S) ∧ Mono ι.left ∧
+        (IsSeparated B.hom → IsClosedImmersion ι.left) ∧ ι ≫ f = 0 ∧
+        ∀ ⦃T : Over (Spec (CommRingCat.of R))⦄ (y : T ⟶ A),
+          y ≫ f = 0 → ∃ z : T ⟶ specOver R S, z ≫ ι = y := by
+  -- Pull back the zero section along the affine morphism `f`.
   obtain ⟨P, φ, i, h_pb⟩ := exists_isPullback_SpecMap f.left ζ[B].left
   let : Algebra R P := φ.hom.toAlgebra
   -- finiteness and flatness
   have h_finite : Module.Finite R P := (IsFinite.SpecMap_iff φ).mp (of_isPullback h_pb hf)
   have h_flat : ∀ [Flat f.left], Module.Flat R P :=
     fun [Flat f.left] ↦ Flat.SpecMap_iff.mp (of_isPullback h_pb inferInstance)
-  -- the closed immersion `ι`, killed by `f`
+  -- The kernel inclusion is a pullback of the zero section, which is a split monomorphism.
   have h_over : i ≫ A.hom = Spec.map φ := by
     rw [← Over.w f, h_pb.w_assoc B.hom, Over.w ζ[B]]
     exact Category.comp_id _
   let ι : specOver R P ⟶ A := homMk i h_over
-  have h_closed : IsClosedImmersion ι.left := of_isPullback h_pb.flip inferInstance
+  have h_section : ζ[B].left ≫ B.hom = 𝟙 _ := Over.w ζ[B]
+  have : Mono ζ[B].left := mono_of_mono_fac h_section
+  have h_mono : Mono ι.left := h_pb.mono_fst_of_mono
+  have h_closed : IsSeparated B.hom → IsClosedImmersion ι.left :=
+    fun _ ↦ of_isPullback h_pb.flip inferInstance
   have h_zero : ι ≫ f = 0 := eq_zero_iff_factors_zero_section.mpr ⟨Spec.map φ, h_pb.w.symm⟩
-  refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
+  refine ⟨.of R P, ι, h_finite, h_flat, h_mono, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
     simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
       congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
+
+/-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
+`R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
+flat over `R` if `f` is flat (`New.Variety.IsFiniteKernelRing`). -/
+lemma exists_finite_kernel_ring [IsSeparated B.hom] (hf : IsFinite f.left) :
+    ∃ (S : CommAlgCat R) (ι : specOver R S ⟶ A), IsFiniteKernelRing f S ι := by
+  obtain ⟨S, ι, h_finite, h_flat, -, h_closed, h_zero, h_ker⟩ :=
+    exists_finite_kernel_ring_with_mono hf
+  exact ⟨S, ι, h_finite, h_flat, h_closed inferInstance, h_zero, h_ker⟩
 
 end New.Variety
 
