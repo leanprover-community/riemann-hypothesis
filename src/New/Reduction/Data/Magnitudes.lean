@@ -691,7 +691,8 @@ attribute [grind =] liftWeight_eq
 /-- `t = 5 r` is odd, as `r` is. -/
 lemma t_odd : Odd D.t := by grind
 
-/-- `r + 6 ≤ t`, as `t = 5 r` and `r` is a positive power of `3`. -/
+/-- The rank `t` is at least `r + 6`. Since `r` is a positive power of `3`, we have `r ≥ 3`, so
+`t = 5 * r = r + 4 * r ≥ r + 6`. -/
 lemma r_add_six_le_t : D.r + 6 ≤ D.t := by
   obtain ⟨e, hr⟩ : ∃ e : ℕ, D.r = 3 ^ (e + 1) := D.exists_r_eq_three_pow
   grind

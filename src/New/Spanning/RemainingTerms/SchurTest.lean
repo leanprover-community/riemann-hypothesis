@@ -203,8 +203,8 @@ lemma lintegral_classCutoff_mul_sq_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmiss
 of its copies at the infinite places of the CM field `E`. The integral of `f` is an iterated
 integral. The inner one runs over the orbit of `a` under `besselU0`, the unipotent elements that fix
 the frame vectors e₁, …, e_ϱ, z, with the measure `𝔰.besselHaar₀` at each place. The outer one runs
-over `a`, with `orbitMeasure 𝔰.besselHaar₀ volume` at each place: `volume` weighted by a cutoff, a
-function with integral one over each orbit. -/
+over `a`, with `𝔰.besselHaar₀.cutoffMeasure volume` at each place. This weights `volume` by a cutoff
+whose integral over each orbit is one. -/
 lemma lintegral_eq_lintegral_orbit
     {f : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (hf : Measurable f) :
     ∫⁻ y : NumberField.InfinitePlace E → 𝔰.G₁, f y =
