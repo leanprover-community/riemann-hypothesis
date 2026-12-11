@@ -330,15 +330,28 @@ variable [Fintype n]
 
 /-- For a finite index type `n` and linear maps `T₁`, `T₂` on `n × n` real matrices that scale the
 `(a, b)` entry by `2 / d` and `1 / d` respectively, with `d = 1` on the diagonal and `d = √2` off
-it, if `T₁.prodMap T₂` has nonzero determinant then composing it with `skewAddHerm` preserves
-Lebesgue measure. -/
+it, composing `T₁.prodMap T₂` with `skewAddHerm` preserves Lebesgue measure. -/
 private lemma measurePreserving_prodMap_trans_skewAddHerm
     {T₁ T₂ : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ}
     (hT₁ : ∀ (y : Matrix n n ℝ) (a b : n), T₁ y a b = 2 / (if a = b then 1 else √2) * y a b)
     (hT₂ : ∀ (y : Matrix n n ℝ) (a b : n), T₂ y a b = 1 / (if a = b then 1 else √2) * y a b)
-    (h_ne : (T₁.prodMap T₂).det ≠ 0) :
-    MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) := by
-  refine HasGaussianIntegral.measurePreserving _ fun p ↦ ?_
+    : MeasurePreserving (fun p : Matrix n n ℝ × Matrix n n ℝ ↦
+      skewAddHerm (T₁ p.1, T₂ p.2)) := by
+  have scale_injective (c : ℝ) (hc : c ≠ 0) {T : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ}
+      (hT : ∀ (y : Matrix n n ℝ) (a b : n), T y a b = c / (if a = b then 1 else √2) * y a b) :
+      Function.Injective T := by
+    intro x y heq
+    ext a b
+    have h_entry := congrFun (congrFun heq a) b
+    rw [hT, hT] at h_entry
+    exact mul_left_cancel₀ (div_ne_zero hc (by split <;> positivity)) h_entry
+  have h_inj := (scale_injective 2 two_ne_zero hT₁).prodMap
+    (scale_injective 1 one_ne_zero hT₂)
+  have h_ne : (T₁.prodMap T₂).det ≠ 0 := by
+    rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot]
+    exact h_inj
+  refine HasGaussianIntegral.measurePreserving
+    (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) fun p ↦ ?_
   let Z : Matrix n n ℂ := skewAddHerm (T₁ p.1, T₂ p.2)
   have h_sq (a b : n) : ‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2 =
       p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2) := by
@@ -371,7 +384,7 @@ private lemma exists_det_eq_two_pow_measurePreserving_skewAddHerm :
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)
-  exact ⟨T₁.prodMap T₂, h_ne, h_det, measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne⟩
+  exact ⟨T₁.prodMap T₂, h_ne, h_det, measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂⟩
 
 /-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
 has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
