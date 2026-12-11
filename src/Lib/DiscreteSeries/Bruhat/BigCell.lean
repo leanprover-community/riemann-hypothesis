@@ -214,12 +214,17 @@ lemma mem_intGL_of_isIntMatrix {R : Subring A} [IsStarStable R] (hT : IsUnimodul
 hyperbolic pairs) and a skew scalar gives the Heisenberg element `ν(v)` of floor `j`, the isometry
 with `e*_j ↦ e*_j + v₁ + (β - τ h(v₁, v₁)) e_j`. If this maps `e*_j` to a vector with entries in
 `R`, then it lies in `GL(R)`. -/
-lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.splitGram) {j : Fin 𝔰.ϱ}
-    {v : ({i : 𝔰.BesselIndex // j + 1 ≤ floorOf i} → A) × skewAdjoint A}
-    (hv : (TraceOne.heisenbergElem (T := T) j v : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ
-      Pi.single (eStar j) 1 ∈ intVectors R 𝔰.BesselIndex) :
+lemma heisenbergElem_mem_intGL [TraceOne A] {R : Subring A} [IsStarStable R]
+    (hT : IsUnimodular R T.splitGram) {j : Fin 𝔰.ϱ}
+    {v : ({i : 𝔰.BesselIndex // j + 1 ≤ floorOf i} → A) × skewAdjoint A} :
+    letI : IsHermitianUnit T.splitGram :=
+      ⟨hT.1, (Matrix.isUnit_iff_isUnit_det _).2 hT.isUnit_det_and_isIntMatrix_inv.1⟩
+    (TraceOne.heisenbergElem (T := T) j v : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ
+      Pi.single (eStar j) 1 ∈ intVectors R 𝔰.BesselIndex →
     (TraceOne.heisenbergElem (T := T) j v).val ∈ intGL 𝔰.BesselIndex R := by
+  let : IsHermitianUnit T.splitGram :=
+    ⟨hT.1, (Matrix.isUnit_iff_isUnit_det _).2 hT.isUnit_det_and_isIntMatrix_inv.1⟩
+  intro hv
   -- The image of `e*_j` is `e*_j + w + μ e_j`, so the coordinates `w` and `μ` are integral.
   let w : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ v.1
   let μ : A := v.2 - TraceOne.element * star w ⬝ᵥ T.splitGram *ᵥ w
