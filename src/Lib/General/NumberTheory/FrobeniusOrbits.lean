@@ -153,13 +153,34 @@ end InertResidue
 /-! ## The Frobenius automorphism of a finite field extension -/
 
 /-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
-extension degree divides `n`. -/
+extension degree divides `n`. For an infinite extension both conditions hold precisely at
+`n = 0`, since its `Module.finrank` is zero. -/
 lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
-    [Field L] [Finite L] [Algebra k L] (n : ℕ) :
+    [Field L] [Algebra k L] (n : ℕ) :
     Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
   let : Fintype k := Fintype.ofFinite k
-  rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
-  simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
+  by_cases hL : Finite L
+  · rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
+    simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
+  have h_degree : Module.finrank k L = 0 := by
+    by_contra h
+    have : Module.Finite k L := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
+    apply hL (Nat.finite_of_card_ne_zero _)
+    rw [Module.natCard_eq_pow_finrank (K := k)]
+    exact pow_ne_zero _ Nat.card_pos.ne'
+  by_cases hn : n = 0
+  · simp [hn]
+  -- A positive power cannot fix an infinite field, since its fixed points are roots of a
+  -- nonzero polynomial.
+  simp only [h_degree, zero_dvd_iff, hn, false_iff]
+  intro h_fixed
+  have hq : 1 < Nat.card k := by simpa [Nat.card_eq_fintype_card] using Fintype.one_lt_card (α := k)
+  have hp := Polynomial.X_pow_sub_X_ne_zero (R := L) (Nat.one_lt_pow hn hq)
+  have h_roots := Polynomial.finite_setOfPred_isRoot hp
+  exact hL (Set.finite_univ_iff.mp (h_roots.subset fun x _ ↦ by
+    change (Polynomial.X ^ Nat.card k ^ n - Polynomial.X : Polynomial L).eval x = 0
+    rw [Polynomial.eval_sub, Polynomial.eval_X_pow, Polynomial.eval_X,
+      h_fixed x, sub_self]))
 
 /-! ## Frobenius on the roots of polynomials over a finite field -/
 
