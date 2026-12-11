@@ -699,7 +699,47 @@ private theorem _root_.MeasureTheory.hasFiniteIntegral_mul_sub_mul_rpow_of_abs_s
         rw [h_norm, h_norm, Real.rpow_add (hN_pos a)]
         ring
 
-/-- Analytic continuation of a Mellin difference at `1`. Let `N : G → ℝ` be positive and measurable,
+/-- For a positive weight `N`, if the Mellin integrands with exponents `2` and `3` are
+integrable, a measurable positive weight gives the same integrands almost everywhere. -/
+private theorem _root_.exists_measurable_mellin_weight {G : Type*} [MeasurableSpace G]
+    {μ : Measure G} {N : G → ℝ} {T : G → ℂ}
+    (hN_pos : ∀ a, 0 < N a)
+    (h₂_int : Integrable (fun a ↦ T a * (N a ^ (2 : ℝ) : ℝ)) μ)
+    (h₃_int : Integrable (fun a ↦ T a * (N a ^ (3 : ℝ) : ℝ)) μ) :
+    ∃ N' : G → ℝ, Measurable N' ∧ (∀ a, 0 < N' a) ∧
+      ∀ s : ℝ, (fun a ↦ T a * (N a ^ s : ℝ)) =ᵐ[μ] fun a ↦ T a * (N' a ^ s : ℝ) := by
+  let D (s : ℝ) (a : G) : ℂ := T a * (N a ^ s : ℝ)
+  -- The ratio of the integrands at 3 and 2 recovers N wherever the coefficient is nonzero.
+  let h₂ := h₂_int.aestronglyMeasurable
+  let h₃ := h₃_int.aestronglyMeasurable
+  let R (a : G) : ℝ := (h₃.mk (D 3) a / h₂.mk (D 2) a).re
+  let N' (a : G) : ℝ := if 0 < R a then R a else 1
+  have hR : Measurable R :=
+    Complex.continuous_re.measurable.comp
+      (h₃.stronglyMeasurable_mk.measurable.div h₂.stronglyMeasurable_mk.measurable)
+  have hN' : Measurable N' :=
+    Measurable.ite (measurableSet_lt measurable_const hR) hR measurable_const
+  have hN'_pos (a : G) : 0 < N' a := by
+    by_cases ha : 0 < R a <;> simp [N', ha]
+  let D' (s : ℝ) (a : G) : ℂ := T a * (N' a ^ s : ℝ)
+  have hmodel (s : ℝ) : D s =ᵐ[μ] D' s := by
+    filter_upwards [h₂.ae_eq_mk, h₃.ae_eq_mk] with a ha₂ ha₃
+    by_cases hzero : T a = 0
+    · simp [D, D', hzero]
+    have hD₂ : D 2 a ≠ 0 :=
+      mul_ne_zero hzero (by exact_mod_cast (Real.rpow_pos_of_pos (hN_pos a) 2).ne')
+    have hratio : R a = N a := by
+      change (h₃.mk (D 3) a / h₂.mk (D 2) a).re = N a
+      rw [← ha₂, ← ha₃, div_eq_of_eq_mul hD₂ (c := (N a : ℂ))]
+      · simp
+      · dsimp [D]
+        rw [show (3 : ℝ) = 2 + 1 by norm_num, Real.rpow_add (hN_pos a), Real.rpow_one,
+          Complex.ofReal_mul]
+        ring
+    simp [D, D', N', hratio, hN_pos a]
+  exact ⟨N', hN', hN'_pos, hmodel⟩
+
+/-- Analytic continuation of a Mellin difference at `1`. Let `N : G → ℝ` be positive,
 `u : G → ℂ`, `λ : ℂ`, and let `θ₁, θ₂, φ₁, φ₂ : G → ℝ` satisfy
 `|θ₁ a - θ₂ a| ≤ C * N a ^ δ * (|φ₁ a| + |φ₂ a|)` with `δ > 0`. Suppose that for every `s > 1`,
 `u a * θ₁ a * N a ^ s` and `u a * θ₂ a * N a ^ s` are integrable with integrals `λ * I s` and
@@ -708,7 +748,7 @@ private theorem _root_.MeasureTheory.hasFiniteIntegral_mul_sub_mul_rpow_of_abs_s
 `s > 1`. -/
 private theorem _root_.analyticAt_one_integral_mul_sub_mul_rpow {G : Type*} [MeasurableSpace G]
     {μ : Measure G} {N θ₁ θ₂ φ₁ φ₂ : G → ℝ} {u : G → ℂ} {I : ℝ → ℂ} {C δ : ℝ} {c : ℂ}
-    (hN_pos : ∀ a, 0 < N a) (hN_meas : Measurable N) (hδ : 0 < δ)
+    (hN_pos : ∀ a, 0 < N a) (hδ : 0 < δ)
     (h_le : ∀ a, |θ₁ a - θ₂ a| ≤ C * N a ^ δ * (|φ₁ a| + |φ₂ a|))
     (h_θ₁ : ∀ s : ℝ, 1 < s → Integrable (fun a ↦ u a * (θ₁ a : ℂ) * (N a ^ s : ℝ)) μ ∧
       ∫ a, u a * (θ₁ a : ℂ) * (N a ^ s : ℝ) ∂μ = c * I s)
@@ -731,9 +771,16 @@ private theorem _root_.analyticAt_one_integral_mul_sub_mul_rpow {G : Type*} [Mea
   have hD_fin : HasFiniteIntegral (D σ) μ := by
     have hs : 1 < σ + δ := by linarith
     exact hasFiniteIntegral_mul_sub_mul_rpow_of_abs_sub_le hN_pos (h_φ₁ _ hs) (h_φ₂ _ hs) h_le
+  obtain ⟨N', hN', hN'_pos, hmodel⟩ :=
+    exists_measurable_mellin_weight hN_pos (hD one_lt_two).1 (hD (by norm_num : (1 : ℝ) < 3)).1
+  let D' (s : ℝ) (a : G) : ℂ := u a * ((θ₁ a : ℂ) - θ₂ a) * (N' a ^ s : ℝ)
   -- A Mellin integral that converges at two points is analytic between them.
-  obtain ⟨-, h_an⟩ :=
-    analyticOnNhd_integral_mul_rpow hN_pos hN_meas hD_fin (hD one_lt_two).1
+  obtain ⟨-, h_an⟩ := analyticOnNhd_integral_mul_rpow hN'_pos hN'
+    (hD_fin.congr (hmodel σ)) ((hD one_lt_two).1.congr (hmodel 2))
+  have h_integral : (fun s ↦ ∫ a, D s a ∂μ) = fun s ↦ ∫ a, D' s a ∂μ :=
+    funext fun s ↦ integral_congr_ae (hmodel s)
+  change AnalyticAt ℝ (fun s ↦ ∫ a, D s a ∂μ) 1 ∧ _
+  rw [h_integral]
   exact ⟨h_an 1 ⟨hσ_one, one_lt_two⟩, fun s hs ↦ (hD hs).2⟩
 
 /-- Comparison through a common approximation. Suppose that for every `l > 0` some number `i` is
@@ -814,7 +861,7 @@ private lemma exists_analyticAt_one_thetaDiff
   obtain ⟨hD_an, hD_eq⟩ := analyticAt_one_integral_mul_sub_mul_rpow (μ := μ)
     (u := fun a ↦ X c * X a)
     (I := fun s ↦ (∫ t, A (r / 3) s t ∂.haar) * (eulerProd (heckeCoeff ψ T) s * κ))
-    (c := X c) ideleModule_pos (by fun_prop) hδ h_diff
+    (c := X c) ideleModule_pos hδ h_diff
     (fun s hs ↦ by
       obtain ⟨h_int, h_val⟩ := h_one h_third hs
       refine ⟨by simpa only [mul_assoc] using h_int.const_mul (X c), ?_⟩
