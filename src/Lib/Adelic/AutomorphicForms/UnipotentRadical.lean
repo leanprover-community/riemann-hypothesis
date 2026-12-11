@@ -140,11 +140,13 @@ lemma abs_log_sub_le_of_mul_le {G : Type*} [Group G] {N C : G → ℝ}
   refine Real.abs_log_sub_log_le_log (h_pos _) (h_pos _) (by simpa [mul_comm] using h_mul a b) ?_
   simpa [h_inv, mul_comm] using h_mul (a * b) b⁻¹
 
-/-- For a matrix `A ≠ 0`, the function `x ↦ log ‖x⁻¹ A‖` on the unitary group of signature `s`
-changes by at most `‖y‖` under right translation by `y` (operator norms). -/
-theorem abs_log_norm_inv_mul_sub_le (hA : A ≠ 0) (x y : USign s) :
+/-- For a matrix `A`, the function `x ↦ log ‖x⁻¹ A‖` on the unitary group of signature `s` changes
+by at most `‖y‖` under right translation by `y` (operator norms). -/
+theorem abs_log_norm_inv_mul_sub_le (x y : USign s) :
     |log ‖(((x * y)⁻¹ : USign s) : Matrix n n ℂ) * A‖ -
       log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖| ≤ ‖(y : Matrix n n ℂ)‖ := by
+  by_cases hA : A = 0
+  · simp [hA]
   let N (z : USign s) : ℝ := ‖((z⁻¹ : USign s) : Matrix n n ℂ) * A‖
   have N_pos (z : USign s) : 0 < N z := norm_pos_iff.2 (coe_uSign_mul_ne_zero hA z⁻¹)
   refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : USign s ↦ ‖(z : Matrix n n ℂ)‖) ?_
@@ -198,7 +200,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
   have H_cont : Continuous H := .log (by fun_prop) fun x ↦
     norm_ne_zero_iff.2 (coe_uSign_mul_ne_zero (hA_ne w₀) (x w₀)⁻¹)
   have H_lip (x z : GInf E s) : |H (x * z) - H x| ≤ size z ^ (B + 1) :=
-    calc |H (x * z) - H x| ≤ ‖(z w₀ : Matrix n n ℂ)‖ := abs_log_norm_inv_mul_sub_le (hA_ne w₀) _ _
+    calc |H (x * z) - H x| ≤ ‖(z w₀ : Matrix n n ℂ)‖ := abs_log_norm_inv_mul_sub_le _ _
       _ ≤ size z := (le_prod_opNorm z).2 w₀
       _ ≤ size z ^ (B + 1) := le_self_pow₀ (le_prod_opNorm z).1 B.succ_ne_zero
   refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H (fun x ↦ size x ^ (B + 1)) P
