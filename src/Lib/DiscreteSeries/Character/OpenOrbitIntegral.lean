@@ -279,8 +279,7 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   wlog hij : l j ≤ l i generalizing l f with h_case
   · have h_neg (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
         weightMinors (-l) (twoPowDiagConj v (-f)) = weightMinors l (twoPowDiagConj v f) := by
-      rw [weightMinors_neg (posDef_twoPowDiagConj v _).det_pos.ne',
-        inv_twoPowDiagConj v _ hv, neg_neg]
+      rw [weightMinors_neg, inv_twoPowDiagConj v _ hv, neg_neg]
     rw [← h_neg u hu, ← h_neg 1 (by simp only [Units.val_one, conjTranspose_one, inv_one])]
     exact h_case (-l) (-f)
       (fun a c hac ↦ by have := hf c a (neg_lt_neg_iff.1 hac); simp only [Pi.neg_apply]; lia)

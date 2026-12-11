@@ -67,10 +67,22 @@ lemma conj_weightMinors : conj (weightMinors w x) = weightMinors w xᴴ := by
   have h_map (F : ℤ → ℂ) : conj (∏ᶠ t, F t) = ∏ᶠ t, conj (F t) := conjAe.toMulEquiv.map_finprod F
   simp [weightMinors, h_map, apply_ite conj]
 
-/-- For invertible `x`, the product of principal minors `weightMinors` for the weight `-w` at `x` is
-the one for `w` at `x⁻¹`. -/
-theorem weightMinors_neg (hx : x.det ≠ 0) (w : n → ℤ) :
+/-- At a singular matrix the minor product is `1`: all factors at nonpositive levels vanish,
+so the multiplicative support is infinite. -/
+private lemma weightMinors_eq_one_of_det_eq_zero (hx : x.det = 0) : weightMinors w x = 1 := by
+  unfold weightMinors
+  apply finprod_of_infinite_mulSupport
+  refine (Set.Iic_infinite (0 : ℤ)).mono ?_
+  intro t ht
+  simp [Function.mem_mulSupport, ite_eq_left (show t ≤ 0 from ht), hx]
+
+/-- The product of principal minors for the weight `-w` at `x` equals the product for `w`
+at `x⁻¹`. -/
+theorem weightMinors_neg (w : n → ℤ) :
     weightMinors (-w) x = weightMinors w x⁻¹ := by
+  by_cases hx : x.det = 0
+  · have h_inv : x⁻¹.det = 0 := by simp [det_nonsing_inv, hx]
+    rw [weightMinors_eq_one_of_det_eq_zero hx, weightMinors_eq_one_of_det_eq_zero h_inv]
   -- Reindex the levels of `weightMinors (-w) x` by `t ↦ 1 - t`. The set `{i | 1 - t ≤ -w i}` is
   -- the complement of `{i | t ≤ w i}`, so the factors agree level by level by Jacobi's identity:
   -- the minor of `x⁻¹` on a set is the minor of `x` on the complement, divided by `x.det`.

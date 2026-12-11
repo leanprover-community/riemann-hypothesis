@@ -245,8 +245,7 @@ theorem flenstedJensen_eq_splittingIntegral {g a : Matrix n n ℂ} (ha_acc : (a�
       ((k : Matrix n n ℂ)ᴴ * (a⁻¹ * g) * k)⁻¹ = (k : Matrix n n ℂ)ᴴ * (1 * g⁻¹ * a) * k := by
     simp [← maxCompactU.coe_inv, Matrix.mul_inv_rev, ha_det, mul_assoc]
   simp only [flenstedJensen, HCParam.splittingIntegral, HCParam.splittingIntegrand,
-    weightMinors_neg (ha_acc.conjTranspose_mul_mul (GeneralLinearGroup.det_ne_zero _)).det_ne_zero,
-    h_inv, conj_weightMinors, mul_one]
+    weightMinors_neg, h_inv, conj_weightMinors, mul_one]
 
 lemma DiscreteSeries.conjTranspose_mem_blockDiagAlg {X : Matrix n n ℂ} (hX : X ∈ blockDiagAlg ε) :
     Xᴴ ∈ blockDiagAlg ε :=
@@ -474,8 +473,7 @@ theorem flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose {h : ℕ} (hl : l
         weightMinors (paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z⁻¹ * k) := by
     have h_inv : ((k : Matrix n n ℂ)ᴴ * z * k)⁻¹ = (k : Matrix n n ℂ)ᴴ * z⁻¹ * k := by
       simp [← maxCompactU.coe_inv, Matrix.mul_inv_rev, mul_assoc]
-    rw [weightMinors_neg (hz.conjTranspose_mul_mul (GeneralLinearGroup.det_ne_zero _)).det_ne_zero,
-      h_inv]
+    rw [weightMinors_neg, h_inv]
   simp only [h_value, HCParam.splittingIntegral, HCParam.splittingIntegrand, h_middle, h_denom,
     conj_weightMinors, conjTranspose_mul]
 

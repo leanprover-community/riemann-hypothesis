@@ -86,7 +86,7 @@ theorem weightMinors_unitary_inv (g : USign ε) (w : n → ℤ) :
 /-- For g in U(diag ε) and a weight w, negating w conjugates the product of minors m_w(g). -/
 theorem weightMinors_unitary_neg (g : USign ε) (w : n → ℤ) :
     weightMinors (-w) g = conj (weightMinors w g) := by
-  rw [weightMinors_neg, weightMinors_unitary_inv]; simp [GeneralLinearGroup.det_ne_zero]
+  rw [weightMinors_neg, weightMinors_unitary_inv]
 
 /-- The group U(J) of a matrix J is σ-compact. -/
 instance {J : Matrix n n ℂ} : SigmaCompactSpace (U J) := inferInstance
