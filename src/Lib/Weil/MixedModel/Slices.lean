@@ -353,7 +353,7 @@ lemma ReadsAt.measurePreserving_comp (h : ReadsAt S π) :
         latticeMeasure E p (stdLattice E p) • (volume : Measure (p → F)).neg := by
     rw [← h_pre]
     exact measure_smul_map_restrict_eq_smul_neg (latticeMeasure E p) volume h_meas
-      isOpen_integralBox.measurableSet h_lift (.univ_pi fun _ ↦ isCompact_O.measurableSet)
+      h_lift (.univ_pi fun _ ↦ isCompact_O.measurableSet)
   simpa [volume_O, volume_pi, latticeMeasure_stdLattice] using h_proportional
 
 variable [WeilData E] [DecidableEq p]

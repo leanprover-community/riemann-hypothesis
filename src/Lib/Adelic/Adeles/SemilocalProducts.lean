@@ -285,7 +285,7 @@ lemma map_evalPlaces_restrict_volume :
         volume (Ô E : Set (𝔸f E)) • (volume : Measure (LocProd S)).neg := by
     rw [← preimage]
     exact measure_smul_map_restrict_eq_smul_neg volume volume (by measurability)
-      (isOpen_integralOff S).measurableSet lift isCompact_O.measurableSet
+      lift isCompact_O.measurableSet
   -- `O` has volume one, and Haar measure on `LocProd S` is invariant under negation.
   simpa [volume_O] using h_map
 

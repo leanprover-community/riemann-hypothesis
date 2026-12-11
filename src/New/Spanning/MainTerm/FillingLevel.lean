@@ -335,7 +335,7 @@ lemma exists_isAddHaarMeasure_skewAdjoint [WeilData E] [T.StarStable] {i τ : Lo
     exact ⟨ha, (add_mem_cancel_left (mul_mem (mul_mem hτ hi) ha)).1 hx⟩
   have h_map : (ν.prod ν).map π = volume := by
     simpa [h_pre, SemilocalField.volume_O, hν, Set.inter_univ] using
-      measure_smul_map_restrict_eq_smul_neg (ν.prod ν) volume (by measurability) .univ h_lift
+      measure_smul_map_restrict_eq_smul_neg (ν.prod ν) volume (by measurability) h_lift
         isCompact_O.measurableSet
   exact ⟨ν, inferInstance, hν, by fun_prop, h_map⟩
 
@@ -505,7 +505,6 @@ theorem isMulLeftInvariant_haar_inv [WeilData E] [P : IntegralPlace (LocProd T)]
   have h_pr : Continuous (S.toPlaces T) := U.continuous_map
   let π : Gf E 𝔰.BesselIndex →* (S.latticeMiddle (LocProd T)).G := (S.toPlaces T).comp c.toMonoidHom
   let X : Set (Gf E 𝔰.BesselIndex) := {g | S.IsIntegralOff T (c g)}
-  have hX : IsOpen X := (isOpen_intGL (isOpen_integralOff T)).preimage_val.preimage hc
   -- Each point at `T` has a lift that is integral off `T`.
   have h_lift : HasStableLifts π X := by
     intro y
@@ -525,8 +524,8 @@ theorem isMulLeftInvariant_haar_inv [WeilData E] [P : IntegralPlace (LocProd T)]
         (haar (G := (S.latticeMiddle (LocProd T)).G)).inv).IsMulLeftInvariant := by
     rw [← h_int]
     have hπ : Measurable π := (h_pr.comp hc).measurable
-    exact isMulLeftInvariant_measure_smul_inv volume haar (π := π) hπ hX.measurableSet
-      h_lift P.measurableSet_unitaryLevel
+    exact isMulLeftInvariant_measure_smul_inv volume haar (π := π) hπ h_lift
+      P.measurableSet_unitaryLevel
   simpa using h_inv
 
 /-- The image in the finite adeles `𝔸f E` of `-ϖ⁻¹`, where `ϖ = S.deltaE`, is skew: its conjugate
