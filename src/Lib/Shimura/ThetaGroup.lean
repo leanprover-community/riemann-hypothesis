@@ -500,6 +500,7 @@ private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
     span_le.mpr (forall_mem_range.mpr hP_coord)
   exact h_le (h_span.ge mem_top)
 
+omit [Finite H] in
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -513,6 +514,11 @@ lemma pull_eq_of_intertwines {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
     (hT : IsSectionLift N N' f T)
     (h_intertwine : ∀ s : H, T (coordSection hN' s) = U s (T (coordSection hN' 0))) :
     N'.pull f = N := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have : Subsingleton (N.H0 R) := Module.subsingleton R _
+    exact hT.pull_eq_of_coordSection hN' hN (a := 0) fun _ ↦ Subsingleton.elim _ _
+  have : Finite H := Nat.finite_of_card_ne_zero fun hn ↦ by
+    simpa [hn] using h.isUnit_card
   -- It is enough that `T (X' 0)` is a multiple `a • X 0`: by `h_intertwine` and `hU`, `T` then
   -- sends `X' s` to `a • X s`. To find `a`, apply the sum `P` of the `U (-l)`, `l ∈ Lg`, to
   -- `T (X' 0)`; `P` maps every section into the line through `X 0`.
