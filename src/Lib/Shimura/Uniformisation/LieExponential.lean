@@ -710,6 +710,7 @@ lemma LineBundle.IsProjEmbedding.compactSpace_complexPoint (hN : N.IsProjEmbeddi
   have hcK : c ∈ K := fun h ↦ landsIn_iff_mem.mp h ⟨_, h_base⟩
   exact ⟨⟨c, hcK⟩, OverMorphism.ext (by simpa [f, ← cancel_mono j, hs] using hc.symm)⟩
 
+omit [Finite ι] in
 /-- On the complex points of an abelian variety with a projective embedding, addition and negation
 are continuous: they are morphisms of schemes. -/
 private lemma isTopologicalAddGroup_complexPoint [IsAbelianScheme A]

@@ -415,6 +415,24 @@ lemma _root_.New.ProjSpace.hom_ext_of_coordSection_eq
   · simp
   · simpa [basicOpenIsoAway_hom, -TauCeti.MvPolynomial.isLocalizationElem_X] using h_coord j
 
+/-- The affine coordinates on a chart of projective space and the point in the base determine
+a ring-valued point of their product. -/
+private lemma eq_of_chart_coordinates {a b : Spec A ⟶ ProjSpace κ ⨯ S} {i : κ}
+    (ha : LandsIn a (((hyperplaneBundle κ).pull fst).opens i))
+    (hb : LandsIn b (((hyperplaneBundle κ).pull fst).opens i))
+    (h_coord : ∀ j, ((hyperplaneBundle κ).pull fst).transition i j A a =
+      ((hyperplaneBundle κ).pull fst).transition i j A b)
+    (h_base : a ≫ snd = b ≫ snd) : a = b := by
+  refine prod.hom_ext ?_ h_base
+  have ha' : LandsIn (a ≫ fst) ((hyperplaneBundle κ).opens i) := ha
+  have hb' : LandsIn (b ≫ fst) ((hyperplaneBundle κ).opens i) := hb
+  have h_eval : evalSection (a ≫ fst) ha' = evalSection (b ≫ fst) hb' :=
+    hom_ext_of_coordSection_eq fun j ↦
+      calc _ = (hyperplaneBundle κ).transition i j A (a ≫ fst) := (ofSection_eq ha' _).symm
+        _ = (hyperplaneBundle κ).transition i j A (b ≫ fst) := h_coord j
+        _ = evalSection (b ≫ fst) hb' (coordSection i j) := ofSection_eq hb' _
+  rw [← map_evalSection_fromSpec (isAffineOpen_chart i) ha', h_eval, map_evalSection_fromSpec]
+
 /-- Projective space with a finite index set is proper over `Spec ℤ`. -/
 lemma _root_.New.ProjSpace.isProper_specZIsTerminal_from [Finite κ] :
     IsProper (specZIsTerminal.from (ProjSpace κ)) := by
@@ -425,19 +443,10 @@ lemma _root_.New.ProjSpace.isProper_specZIsTerminal_from [Finite κ] :
 embedding over S for the second projection. -/
 lemma _root_.New.isProjEmbedding_projSpace [Finite κ] :
     IsProjEmbedding (S := S) ((hyperplaneBundle κ).pull fst) snd := by
-  -- It is the base change of projective space over `Spec ℤ`, the terminal scheme.
-  suffices h : (hyperplaneBundle κ).IsProjEmbedding (specZIsTerminal.from (ProjSpace κ)) from
-    h.of_isPullback (.of_is_product' (prodIsProd (ProjSpace κ) S) specZIsTerminal)
-  refine ⟨isLinearSystem_hyperplaneBundle, isProper_specZIsTerminal_from, ?_⟩
-  rintro i A a b ha hb h_coord -
-  -- The chart is affine, so `a` and `b` are determined by their evaluation maps on its sections,
-  -- and the values of these maps at the `X j / X i` are the affine coordinates.
-  have h_eval : evalSection a ha = evalSection b hb :=
-    hom_ext_of_coordSection_eq fun j ↦
-      calc _ = (hyperplaneBundle κ).transition i j A a := (ofSection_eq ha _).symm
-        _ = (hyperplaneBundle κ).transition i j A b := h_coord j
-        _ = evalSection b hb (coordSection i j) := ofSection_eq hb _
-  rw [← map_evalSection_fromSpec (isAffineOpen_chart i) ha, h_eval, map_evalSection_fromSpec]
+  have h_proper := ProjSpace.isProper_specZIsTerminal_from (κ := κ)
+  have h_snd : IsProper (snd : ProjSpace κ ⨯ S ⟶ S) :=
+    of_isPullback (.of_is_product' (prodIsProd (ProjSpace κ) S) specZIsTerminal) h_proper
+  exact ⟨isLinearSystem_hyperplaneBundle.pull fst, h_snd, eq_of_chart_coordinates⟩
 
 /-! ### Maps to projective space -/
 
@@ -445,7 +454,7 @@ lemma _root_.New.isProjEmbedding_projSpace [Finite κ] :
 `s j` of `L`: if `x` over `t` has coordinates `s · i₁` in chart `i₁` (with `s j₁ i₁` a unit) and
 `y` over `Spec.map φ ≫ t` has coordinates `s · i₂` in chart `i₂` (with `s j₂ i₂` a unit), then
 `y = Spec.map φ ≫ x`. -/
-private lemma eq_comp_of_isHomogeneousCoords_section [Finite κ] {s : κ → ι → PointFn X}
+private lemma eq_comp_of_isHomogeneousCoords_section {s : κ → ι → PointFn X}
     (hs : ∀ j : κ, L.IsSection (s j)) {i₁ i₂ : ι} {j₁ j₂ : κ} {A B : CommRingCat} {φ : A ⟶ B}
     {t : Spec A ⟶ X} {x : Spec A ⟶ ProjSpace κ ⨯ X} {y : Spec B ⟶ ProjSpace κ ⨯ X}
     (hx_snd : x ≫ snd = t) (hy_snd : y ≫ snd = Spec.map φ ≫ t)
@@ -456,22 +465,24 @@ private lemma eq_comp_of_isHomogeneousCoords_section [Finite κ] {s : κ → ι 
       s k i₂ B (Spec.map φ ≫ t)) :
     y = Spec.map φ ≫ x := by
   obtain ⟨h_reg, h_trans⟩ := forall_and.1 hs
-  have hH : ((hyperplaneBundle κ).pull fst).IsProjEmbedding (snd (X := ProjSpace κ) (Y := X)) :=
-    isProjEmbedding_projSpace
+  let H : LineBundle (ProjSpace κ ⨯ X) κ := (hyperplaneBundle κ).pull fst
+  have hH : H.IsLinearSystem := isLinearSystem_hyperplaneBundle.pull fst
   have haL : LandsIn (Spec.map φ ≫ t) (L.opens i₁) := hi₁.comp _
   have h_scale : (fun k ↦ s k i₂ B (Spec.map φ ≫ t)) =
       L.transition i₂ i₁ B (Spec.map φ ≫ t) • (φ ∘ fun k ↦ s k i₁ A t) :=
     funext fun k ↦ by simp [h_trans k i₂ i₁ B _ hi₂ haL, h_reg k i₁ φ t hi₁]
-  refine hH.eq_of_isHomogeneousCoords (by simp [hx_snd, hy_snd]) hy ?_
-    ⟨j₂, (hy.landsIn_iff_isUnit j₂).2 hj₂⟩
-  simpa only [h_scale] using (hx.map hH.isLinearSystem hj₁ φ).smul (L.isUnit_transition hi₂ haL)
+  have h_coords : H.IsHomogeneousCoords (Spec.map φ ≫ x) (fun k ↦ s k i₂ B (Spec.map φ ≫ t)) := by
+    simpa only [h_scale] using (hx.map hH hj₁ φ).smul (L.isUnit_transition hi₂ haL)
+  refine eq_of_chart_coordinates ((hy.landsIn_iff_isUnit j₂).2 hj₂)
+    ((h_coords.landsIn_iff_isUnit j₂).2 hj₂) (fun k ↦ ?_) (by simp [hx_snd, hy_snd])
+  rw [hy.transition_eq_mul_inverse hj₂, h_coords.transition_eq_mul_inverse hj₂]
 
-/-- Gluing of points with given coordinates. Let `s j` (`j : κ`, with `κ` finite) be sections of
+/-- Gluing of points with given coordinates. Let `s j` (`j : κ`) be sections of
 the line bundle `L`, where `s j i` is the function of `s j` on `L.opens i`. Let `C` be a line bundle
 indexed by pairs, used only for its cover, such that `C.opens (i, j)` lies in `L.opens i` and
 `s j i` is a unit on it. Then there is a map `f` from `X` to projective space such that, at each
 point `t` of `C.opens (i, j)`, the values `s k i (t)` are homogeneous coordinates of `t ≫ f`. -/
-lemma exists_hom_isHomogeneousCoords_of_cover [Finite κ] {s : κ → ι → PointFn X}
+lemma exists_hom_isHomogeneousCoords_of_cover {s : κ → ι → PointFn X}
     (hs : ∀ j : κ, L.IsSection (s j)) (C : LineBundle X (ι × κ))
     (hC_le : ∀ {a : ι × κ} {A : CommRingCat} {t : Spec A ⟶ X},
       LandsIn t (C.opens a) → LandsIn t (L.opens a.1))
@@ -569,13 +580,13 @@ private lemma isHomogeneousCoords_of_cover_isUnit {s : κ → ι → PointFn X}
     fun j k h ↦ (h_of_unit h).transition_eq_mul_inverse h k
   exact (hC.1 ((landsIn_inf.2 ⟨ht, hj⟩).mono (h_le i j))).2
 
-/-- Let `s j` (`j : κ`, with `κ` finite) be sections of the line bundle `L` on `X`, where `s j i` is
+/-- Let `s j` (`j : κ`) be sections of the line bundle `L` on `X`, where `s j i` is
 the function of `s j` on the chart `L.opens i`. Suppose that they have no common zero at the
 field-valued points that factor through a surjective `p : Y ⟶ X`. Then there is a map `f` from `X`
 to projective space such that (a) `L` has the same class in the Picard group as the pull-back of
 O(1) = `New.ProjSpace.hyperplaneBundle κ` along `f` and (b) at each point `t` of `L.opens i` the
 values `s j i (t)` are homogeneous coordinates of `t` for that pull-back. -/
-lemma exists_picClass_eq_pull_hyperplane (p : Y ⟶ X) [Finite κ] [hp : Surjective p]
+lemma exists_picClass_eq_pull_hyperplane (p : Y ⟶ X) [hp : Surjective p]
     {s : κ → ι → PointFn X} (hs : ∀ j : κ, L.IsSection (s j))
     (h_nz : ∀ (i : ι) (K : Type) [Field K] (t : Spec (of K) ⟶ Y),
       LandsIn (t ≫ p) (L.opens i) → ∃ j : κ, s j i (of K) (t ≫ p) ≠ 0) :
@@ -591,10 +602,10 @@ lemma exists_picClass_eq_pull_hyperplane (p : Y ⟶ X) [Finite κ] [hp : Surject
   have h_coords := isHomogeneousCoords_of_cover_isUnit (N := (hyperplaneBundle κ).pull f) hs C hC hf
   exact ⟨f, picClass_eq_of_isHomogeneousCoords hs h_coords, h_coords⟩
 
-/-- Let `N` be a linear system on `X` indexed by a finite set `κ`, and let `s : X ⟶ S` be any
+/-- Let `N` be a linear system on `X` indexed by `κ`, and let `s : X ⟶ S` be any
 morphism. Then `N` is the pull-back of O(1), cover and transition functions included, along some
 morphism `j` from `X` to `ProjSpace κ ⨯ S` over `S`. -/
-lemma IsLinearSystem.exists_hom_projSpace [Finite κ] (hN : N.IsLinearSystem) (s : X ⟶ S) :
+lemma IsLinearSystem.exists_hom_projSpace (hN : N.IsLinearSystem) (s : X ⟶ S) :
     ∃ j : X ⟶ ProjSpace κ ⨯ S, j ≫ snd = s ∧ ((hyperplaneBundle κ).pull fst).pull j = N := by
   -- The sections `N.transition · j` have no common zero, since `N.transition i i = 1` on the
   -- `i`-th chart; the map they define pulls `hyperplaneBundle κ` back to `N`.
@@ -679,18 +690,17 @@ lemma mul {N : LineBundle S κ} {b : S ⟶ Y} (hL : L.IsProjEmbedding s) (hN : N
     simpa [transition_self, hxN, hyN] using h_coord (j, k)
   exact hL.eq_of_transition_eq hxL hyL hL_coord (hN.eq_of_transition_eq hxN hyN hN_coord (by simpa))
 
-variable [Finite ι]
-
-/-- If `L`, with a finite set `ι` of coordinates, is a projective embedding for `s : X ⟶ S`, then
+/-- If `L` is a projective embedding for `s : X ⟶ S`, then
 `L` is the pull-back of O(1), cover and transition functions included, along a closed immersion `j`
 of `X` into `ProjSpace ι ⨯ S` over `S`. -/
 lemma exists_isClosedImmersion (h : L.IsProjEmbedding s) :
     ∃ j : X ⟶ ProjSpace ι ⨯ S,
       IsClosedImmersion j ∧ j ≫ snd = s ∧ ((hyperplaneBundle ι).pull fst).pull j = L := by
   obtain ⟨j, hj_snd, hj_pull⟩ := h.isLinearSystem.exists_hom_projSpace s
-  -- `j ≫ snd = s` is proper and `snd` is proper, so separated.
+  -- The composite is proper and projective space is separated.
   have h_comp : IsProper (j ≫ snd) := by simpa only [hj_snd] using h.isProper
-  have h_snd : IsProper (snd : ProjSpace ι ⨯ S ⟶ S) := isProjEmbedding_projSpace.isProper
+  have h_snd : IsSeparated (snd : ProjSpace ι ⨯ S ⟶ S) :=
+    of_isPullback (.of_is_product' (prodIsProd (ProjSpace ι) S) specZIsTerminal) inferInstance
   -- If `a ≫ j = b ≫ j`, then `a` and `b` pull `L` back alike and agree over `S`.
   have h_mono : Mono j := ⟨fun a b hab ↦
     h.ext (by simp only [← hj_pull, ← pull_comp _ j, hab]) (by rw [← hj_snd, reassoc_of% hab])⟩
@@ -720,7 +730,7 @@ private lemma exists_specMap_eval₂Hom_comp_eq {R A : CommRingCat} {s : X ⟶ S
       LandsIn t ((hyperplanePull ι R).opens i) ∧
       Spec.map (transitionEvalHom (s := s) (f := f) i t₀) ≫ t = t₀ ≫ f := by
   classical
-  have hN : (hyperplanePull ι R).IsProjEmbedding snd := isProjEmbedding_projSpace
+  have hN : (hyperplanePull ι R).IsLinearSystem := isLinearSystem_hyperplaneBundle.pull fst
   -- Let `t` be the point of `(hyperplanePull ι R).opens i` over `R[X]` with coordinates `X j`
   -- (and `1` at `i`).
   obtain ⟨t, ht_snd, ht⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
@@ -733,16 +743,16 @@ private lemma exists_specMap_eval₂Hom_comp_eq {R A : CommRingCat} {s : X ⟶ S
       (hyperplanePull ι R).transition i k A
           (Spec.map (transitionEvalHom (s := s) (f := f) i t₀) ≫ t) =
         ((hyperplanePull ι R).pull f).transition i k A t₀ := by
-    rw [hN.isLinearSystem.isRegularOn_transition i k _ t ht_in,
+    rw [hN.isRegularOn_transition i k _ t ht_in,
       ht.transition_eq_mul_inverse (by simp) k]
     obtain rfl | hk := eq_or_ne k i
     · rw [((hyperplanePull ι R).pull f).transition_self k A t₀ ht₀]
       simp
     · simp [transitionEvalHom, hk]
-  exact ⟨t, ht_in, hN.eq_of_transition_eq (ht_in.comp _) ht₀ h_eq
+  exact ⟨t, ht_in, eq_of_chart_coordinates (ht_in.comp _) ht₀ h_eq
     (by simp [ht_snd, hf_snd, ← map_comp, ← ofHom_comp])⟩
 
-/-- Let `R` be a ring, `X` a scheme with a morphism `s : X ⟶ Spec R`, `ι` a finite coordinate set,
+/-- Let `R` be a ring, `X` a scheme with a morphism `s : X ⟶ Spec R`, `ι` a coordinate set,
 `N` the hyperplane bundle pulled back to `ProjSpace ι ⨯ Spec R`, and `f : X ⟶ ProjSpace ι ⨯ Spec R`
 a closed immersion over `s`. For a chart index `i`, if the standard chart `N.opens i` and its
 preimage `U = (N.pull f).opens i` are affine (with tautological point landing in `U`), then the
@@ -769,7 +779,7 @@ private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec
   rw [← isRegularOn_ofSection r _ t ht_in, h_image, ← Category.id_comp hU.fromSpec, ← Spec.map_id]
   exact ofSection_map_fromSpec hU (f.app ((hyperplanePull ι R).opens i) r) (𝟙 _)
 
-/-- Let `L`, with finitely many coordinates, embed `X` projectively over `Spec R`. Then each chart
+/-- Let `L` embed `X` projectively over `Spec R`. Then each chart
 `L.opens i` is affine and there is a ring map `φ` from `R[X_j]` to the sections over it that (a)
 is surjective, (b) induces the structure map of the chart on constants (`specMap` is `Spec` of a
 ring map), and (c) sends `P` to a section whose value at each ring-valued point `t` of the chart is

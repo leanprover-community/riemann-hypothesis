@@ -333,6 +333,7 @@ lemma of_affine (hU : IsAffineOpen U) (h_near : ∀ᶠ w : T in 𝓝 w₀, Lands
     ContDiffAt.analyticAt (by fun_prop (disch := exact pow_ne_zero n H_ne))
   exact (eventually_and.mp quotient).imp_right (p_comp analytic)
 
+omit [Finite ι] in
 /-- Let `N` embed `X` in projective space over `Spec R`, and let all points `φ w` lie over one
 complex point `b` of `Spec R`. If near `w₀` the points `φ w` have homogeneous coordinates `p w`
 whose components lie in the class `Q`, then `φ` has a germ of class `Q` at `w₀`. -/
@@ -344,10 +345,10 @@ lemma of_isHomogeneousCoords {s : X ⟶ Spec R} {φ : T → (Spec (CommRingCat.o
   -- affine coordinates, and these are `p w j / p w i` at `φ w`.
   obtain ⟨i, hi⟩ : ∃ i : ι, p w₀ i ≠ 0 := h_coords.self_of_nhds.exists_ne_zero
   obtain ⟨affine, π, π_surj, -, ev_π⟩ := hN.exists_affine_chart i
-  obtain ⟨p_cont, p_comp⟩ := hQ.comp hp
-  have near : ∀ᶠ w : T in 𝓝 w₀, p w i ≠ 0 := (p_cont.apply_nhds i).eventually_ne hi
-  have coord (j : ι) : AnalyticAt ℂ (fun q : ι → ℂ ↦ q j / q i) (p w₀) :=
-    ContDiffAt.analyticAt (by fun_prop (disch := exact hi))
+  let denominator (w : T) (_ : Unit) := p w i
+  have h_denominator : ContinuousAt (p · i) w₀ :=
+    (hQ.comp (p := denominator) fun _ ↦ hp i).1.apply_nhds ()
+  have near : ∀ᶠ w : T in 𝓝 w₀, p w i ≠ 0 := h_denominator.eventually_ne hi
   have in_chart : ∀ᶠ w : T in 𝓝 w₀, LandsIn (φ w) (N.opens i) := by
     filter_upwards [near, h_coords] with w p_ne coords_w using (coords_w i).left.mpr p_ne.isUnit
   refine of_affine affine in_chart (π_surj.forall.mpr fun F ↦ ?_)
@@ -359,20 +360,35 @@ lemma of_isHomogeneousCoords {s : X ⟶ Spec R} {φ : T → (Spec (CommRingCat.o
       rw [(coords_w i).right j p_ne.isUnit, Ring.inverse_eq_inv', div_eq_mul_inv]
     rw [ev_π in_chart_w, h_over, funext affine_coords]
     simp [MvPolynomial.aeval_eq_eval, MvPolynomial.eval_map]
-  exact p_comp (.aeval_mvPolynomial coord (F.map (preimage b).hom)) ev_F
+  -- Only the variables in this polynomial and the chart denominator are needed.
+  obtain ⟨indices, P, hP⟩ := (F.map (preimage b).hom).exists_finset_rename
+  let coordinates (w : T) (j : Option indices) :=
+    match j with
+    | none => p w i
+    | some j => p w j
+  have h_coordinates (j : Option indices) : Q (coordinates · j) := by
+    cases j with
+    | none => exact hp i
+    | some j => exact hp j
+  have h_ratio (j : indices) :
+      AnalyticAt ℂ (fun q : Option indices → ℂ ↦ q (some j) / q none) (coordinates w₀) :=
+    ContDiffAt.analyticAt (by fun_prop (disch := exact hi))
+  refine (hQ.comp h_coordinates).2 (.aeval_mvPolynomial h_ratio P) ?_
+  filter_upwards [ev_F] with w hw
+  rw [← hw, hP, MvPolynomial.aeval_rename]
+  rfl
 
-/-- Let `W` be proper over `Spec R`, with finitely many maps `π l` to projectively embedded
-schemes that together separate its points. A family `φ` of points of `W` over one complex point
-`b` of `Spec R` has a germ of class `Q` at `w₀` as soon as each image `φ · ≫ π l` has one. -/
-lemma of_jointly_mono {W : Over (Spec R)} [h_proper : IsProper W.hom] {Z : ι → Over (Spec R)}
-    (π : ∀ l : ι, W ⟶ Z l) [h_emb : ∀ l : ι, HasProjEmbedding (Z l).hom]
+/-- A germ on a proper scheme can be checked in a finite family of projective embeddings of
+its separating factors. -/
+private lemma of_jointly_mono_with_embeddings {W : Over (Spec R)} [IsProper W.hom]
+    {Z : ι → Over (Spec R)}
+    (π : ∀ l : ι, W ⟶ Z l) {ν : ι → Type} {N : (l : ι) → LineBundle (Z l).left (ν l)}
+    (hN : ∀ l : ι, (N l).IsProjEmbedding (Z l).hom)
     (h_sep : ∀ {C : Over (Spec R)} {x y : C ⟶ W}, (∀ l : ι, x ≫ π l = y ≫ π l) → x = y)
     {φ : T → (Spec (CommRingCat.of ℂ) ⟶ W.left)} {b : Spec (CommRingCat.of ℂ) ⟶ Spec R}
     (h_germ : ∀ l : ι, HasGermAt Q (fun w : T ↦ φ w ≫ (π l).left) w₀)
     (h_over : ∀ w : T, φ w ≫ W.hom = b) : HasGermAt Q φ w₀ := by
-  -- The Segre product of the embeddings of the `Z l` embeds `W`; its coordinates are products of
-  -- coordinates of the points `φ w ≫ π l`.
-  choose ν N ν_finite hN using fun l : ι ↦ (hasProjEmbedding_iff _).mp (h_emb l)
+  -- The Segre product has coordinates given by products of the coordinates of the factor points.
   choose p hp lifts using fun l : ι ↦
     (h_germ l).exists_isHomogeneousCoords (hN l).isLinearSystem
   refine of_isHomogeneousCoords (isProjEmbedding_pi π hN h_sep) (p := fun w i ↦ ∏ l, p l w (i l))
@@ -394,6 +410,19 @@ lemma of_jointly_mono {W : Over (Spec R)} [h_proper : IsProper W.hom] {Z : ι �
         (lifts_w l (j l)).right (k l) (IsUnit.prod_univ_iff.mp prod_unit l)
       simp [transition_eq, Finset.prod_mul_distrib]
 
+/-- Let `W` be proper over `Spec R`, with finitely many maps `π l` to projectively embedded
+schemes that together separate its points. A family `φ` of points of `W` over one complex point
+`b` of `Spec R` has a germ of class `Q` at `w₀` as soon as each image `φ · ≫ π l` has one. -/
+lemma of_jointly_mono {W : Over (Spec R)} [h_proper : IsProper W.hom] {Z : ι → Over (Spec R)}
+    (π : ∀ l : ι, W ⟶ Z l) [h_emb : ∀ l : ι, HasProjEmbedding (Z l).hom]
+    (h_sep : ∀ {C : Over (Spec R)} {x y : C ⟶ W}, (∀ l : ι, x ≫ π l = y ≫ π l) → x = y)
+    {φ : T → (Spec (CommRingCat.of ℂ) ⟶ W.left)} {b : Spec (CommRingCat.of ℂ) ⟶ Spec R}
+    (h_germ : ∀ l : ι, HasGermAt Q (fun w : T ↦ φ w ≫ (π l).left) w₀)
+    (h_over : ∀ w : T, φ w ≫ W.hom = b) : HasGermAt Q φ w₀ := by
+  choose ν N _ν_finite hN using fun l : ι ↦ (hasProjEmbedding_iff _).mp (h_emb l)
+  exact of_jointly_mono_with_embeddings π hN h_sep h_germ h_over
+
+omit [Finite ι] in
 /-- Two families of class `Q` in a projective scheme `A` give a family of class `Q` in `A × A`. -/
 lemma lift {A : Over (Spec ⟨ℂ⟩)} {N : LineBundle A.left ι} (hN : N.IsProjEmbedding A.hom)
     {φ ψ : T → ComplexPoint A} (hφ : HasGermAt Q (fun w : T ↦ (φ w).left) w₀)
@@ -401,8 +430,8 @@ lemma lift {A : Over (Spec ⟨ℂ⟩)} {N : LineBundle A.left ι} (hN : N.IsProj
     HasGermAt Q (fun w : T ↦ (CartesianMonoidalCategory.lift (φ w) (ψ w)).left) w₀ := by
   -- The two projections separate the points of the product, which is proper as `A` is.
   have h_proper : IsProper A.hom := hN.isProper
-  refine of_jointly_mono ![CartesianMonoidalCategory.fst A A, CartesianMonoidalCategory.snd A A]
-    (h_emb := fun _ ↦ ⟨hN⟩)
+  refine of_jointly_mono_with_embeddings
+    ![CartesianMonoidalCategory.fst A A, CartesianMonoidalCategory.snd A A] (fun _ ↦ hN)
     (fun h_proj ↦ CartesianMonoidalCategory.hom_ext _ _ (h_proj 0) (h_proj 1))
     (Fin.forall_fin_two.mpr ⟨?_, ?_⟩) fun w ↦ Over.w (CartesianMonoidalCategory.lift (φ w) (ψ w))
   · simpa only [Matrix.cons_val_zero, ← comp_left, lift_fst] using hφ
