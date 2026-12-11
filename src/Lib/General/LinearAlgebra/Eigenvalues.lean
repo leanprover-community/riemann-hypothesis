@@ -599,15 +599,16 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
       (mem_maxGenEigenspace _ _ _).2 ⟨N (.inr ⟨(a, a'), h_twist⟩),
         hN_snd (.inr ⟨(a, a'), h_twist⟩) v⟩⟩
 
-/-- Let `A` and `A'` be commuting families of operators on finite-dimensional spaces `V`
-and `V'`, and let `s` be an operator on `V'`. Suppose that `A b` has non-zero trace on the joint
-generalised `θ`-eigenspace of the `A (k a)`. Let `Q` be a set of pairs of operators that contains
-`(A b, A' i)` and is stable under left multiplication by the `(A (k a), A' (j a))`. Suppose that
+/-- Let `A` and `A'` be commuting families of operators on a finite-dimensional space `V`
+and a vector space `V'`. Let `s` be an operator on `V'`. Suppose `A b` has non-zero trace on
+the joint generalised `θ`-eigenspace of the `A (k a)`. Let `Q` be a set of pairs of operators
+that contains `(A b, A' i)` and is stable under left multiplication by the `(A (k a), A' (j a))`.
+Suppose that
 `tr (t.2 * s) = c * tr t.1` for all `t` in `Q`, where `c ≠ 0`. Then `A'` has a common eigenvector in
 the image of `A' i` whose system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever
 `s * A' a = A' a' * s`. -/
 lemma exists_eigenvector_of_trace_mul_eq [IsAlgClosed K] [FiniteDimensional K V]
-    [FiniteDimensional K V'] {J : Sort*} {A : J → End K V} {A' : I' → End K V'}
+    {J : Sort*} {A : J → End K V} {A' : I' → End K V'}
     (hA : ∀ a a' : J, Commute (A a) (A a')) (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J)
     (j : I → I') (b : J) (i : I') (θ : I → K)
     (h_trace_ne : trace K ↥(⨅ a : I, maxGenEigenspace (A (k a)) (θ a))
@@ -618,6 +619,28 @@ lemma exists_eigenvector_of_trace_mul_eq [IsAlgClosed K] [FiniteDimensional K V]
     ∃ (Θ : I' → K) (v w : V'), (∀ a a' : I', s * A' a = A' a' * s → Θ a = Θ a') ∧
       Θ ∘ j = θ ∧
       v = A' i w ∧ v ≠ 0 ∧ ∀ a : I', A' a v = Θ a • v := by
+  -- If `V'` were infinite-dimensional, every trace on it would vanish. The same trace
+  -- identity would then hold for the zero family on the zero space, which cannot have a
+  -- nonzero multiplier of any operator.
+  have : FiniteDimensional K V' := by
+    by_contra h_infinite
+    have h_zero_trace (f : End K V') : trace K V' f = 0 := by
+      have h_basis : ¬∃ t : Finset V', Nonempty (Basis t K V') :=
+        fun ⟨_, ⟨basis⟩⟩ ↦ h_infinite (Module.Finite.of_basis basis)
+      rw [LinearMap.trace, dite_eq_right h_basis]
+      rfl
+    let Q₀ : Set (End K V × End K (Fin 0 → K)) :=
+      (fun t : End K V × End K V' ↦ (t.1, 0)) '' Q
+    obtain ⟨y, _, hy, _⟩ := exists_traceIdentityMultiplier_mul_ne_zero
+      (A' := fun _ : I' ↦ (0 : End K (Fin 0 → K))) hA (fun _ _ ↦ Commute.refl _) k j b i θ
+      h_trace_ne (s := 0) hc (Q := Q₀) ⟨_, hQ_mem, rfl⟩
+      (by
+        rintro _ ⟨u, hu, rfl⟩
+        simpa [h_zero_trace] using hQ_trace u hu)
+      (by
+        rintro _ ⟨u, hu, rfl⟩ a
+        exact ⟨_, hQ_stable u hu a, by simp⟩)
+    exact hy (mul_zero y)
   -- Find a multiplier `y` commuting with `A'` with `y * A' i ≠ 0` whose range lies in the
   -- generalised `θ a`-eigenspace of `A' (j a)` and the `0`-eigenspace of `A' a - A' a'`
   -- (`exists_traceIdentityMultiplier_mul_ne_zero`).
@@ -644,7 +667,7 @@ lemma exists_eigenvector_of_trace_mul_eq [IsAlgClosed K] [FiniteDimensional K V]
 
 /-- The form of `New.exists_eigenvector_of_trace_mul_eq` for operators `B a` on a vector
 space `V` that preserve a finite-dimensional subspace `p` and commute on it. Let `A'` be a commuting
-family on a finite-dimensional space `V'` and `s` an operator on `V'`. Suppose that `B b` has
+family on a vector space `V'` and `s` an operator on `V'`. Suppose that `B b` has
 non-zero trace on the part in `p` of the joint generalised `θ`-eigenspace of the `B (k a)`. Let `Q`
 be a set of pairs of operators on `p` and `V'` that contains `(B b | p, A' i)` and is stable under
 left multiplication by the `(B (k a) | p, A' (j a))`. Suppose that `tr (t.2 * s) = c * tr t.1` for
@@ -652,7 +675,7 @@ all `t` in `Q`, where `c ≠ 0`. Then `A'` has a common eigenvector in the image
 system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever
 `s * A' a = A' a' * s`. -/
 lemma exists_eigenvector_of_trace_identity [IsAlgClosed K] {p : Submodule K V}
-    [FiniteDimensional K p] [FiniteDimensional K V'] {J : Sort*} {B : J → End K V}
+    [FiniteDimensional K p] {J : Sort*} {B : J → End K V}
     {A' : I' → End K V'} (hB_maps : ∀ a : J, ∀ v ∈ p, B a v ∈ p)
     (hB_comm : ∀ a a' : J, Commute ((B a).restrict (hB_maps a)) ((B a').restrict (hB_maps a')))
     (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J) (j : I → I') (b : J) (i : I')
