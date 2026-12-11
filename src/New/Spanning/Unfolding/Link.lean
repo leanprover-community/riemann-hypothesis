@@ -593,15 +593,44 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
   rw [← finrank_range_mulVecLin, ← colSpan, colSpan_isotropicFramePair, commonIsotropic,
     Submodule.finrank_sup_add_finrank_inf_eq, h_one, finrank_isotropicSpan_coe, two_mul]
 
-/-- The column rank of a matrix and the dimension of its orthogonal complement for
-the nonsingular form `S.ratGram` add up to the ambient dimension. -/
-lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Finite ι]
+/-- Rank-nullity for the orthogonal kernel of a matrix with finitely many columns. -/
+private lemma rank_add_finrank_ker_perp_of_finite (S : Filling E 𝔰) {ι : Type} [Finite ι]
     (M : Matrix 𝔰.BesselIndex ι E) :
     M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
   have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
   simpa only [finrank_range_mulVecLin, rank_mul_eq_left_of_isUnit_det _ _ h_unit,
     rank_conjTranspose_of_field, finrank_fintype_fun_eq_card, Shape.r] using
     (Mᴴ * S.ratGram).mulVecLin.finrank_range_add_finrank_ker
+
+/-- The column rank of a matrix and the dimension of its orthogonal complement for
+the nonsingular form `S.ratGram` add up to the ambient dimension. -/
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type}
+    (M : Matrix 𝔰.BesselIndex ι E) :
+    M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
+  -- A finite family of columns spans the same subspace, even when the column index is infinite.
+  obtain ⟨f, -, hf_span, -⟩ := Submodule.exists_fun_fin_finrank_span_eq E (Set.range M.col)
+  let B : Matrix 𝔰.BesselIndex _ E := fun i j ↦ f j i
+  have hspan : Submodule.span E (Set.range B.col) = Submodule.span E (Set.range M.col) := hf_span
+  have hrank : B.rank = M.rank := by
+    rw [← Matrix.finrank_span_range_col B, ← Matrix.finrank_span_range_col M, hspan]
+  -- Testing every column is equivalent to testing its span.
+  have hker {J : Type} (A : Matrix 𝔰.BesselIndex J E) (x : 𝔰.BesselIndex → E) :
+      x ∈ (Aᴴ * S.ratGram).mulVecLin.ker ↔
+        Submodule.span E (Set.range A.col) ≤
+          (dotProductBilin E E (star (S.ratGram *ᵥ x))).ker := by
+    rw [Submodule.span_le, LinearMap.mem_ker, Matrix.mulVecLin_apply, ← mulVec_mulVec]
+    simp only [funext_iff, Pi.zero_apply, Set.range_subset_iff, SetLike.mem_coe,
+      LinearMap.mem_ker, dotProductBilin_apply_apply]
+    apply forall_congr'
+    intro j
+    change star (A.col j) ⬝ᵥ (S.ratGram *ᵥ x) = 0 ↔
+      star (S.ratGram *ᵥ x) ⬝ᵥ A.col j = 0
+    rw [star_dotProduct, star_eq_zero]
+  have hker_eq : (Bᴴ * S.ratGram).mulVecLin.ker = (Mᴴ * S.ratGram).mulVecLin.ker := by
+    ext x
+    rw [hker, hker, hspan]
+  have hnullity := congrArg (fun U : Submodule E (𝔰.BesselIndex → E) ↦ finrank E U) hker_eq
+  simpa only [hrank, hnullity] using S.rank_add_finrank_ker_perp_of_finite B
 
 /-- Let `A = ⟨e_1, …, e_ϱ⟩`. The rank of `A + γ A`, which is the column space of
 `isotropicFramePair γ`, plus the rank of its orthogonal complement `isotropicPerp γ` equals the rank
