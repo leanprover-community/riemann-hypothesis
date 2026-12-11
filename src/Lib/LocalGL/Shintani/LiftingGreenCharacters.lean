@@ -380,7 +380,7 @@ private lemma conj_thetaChar_prod_eq_prod_conj_thetaChar (hP : Irreducible P)
   -- the value `χ (a j) t`, seen in `K`, in the form of `thetaChar_eq_apply_norm_pow`
   have h_coe : ((χ (a j) (t : k' ⊗[k] L) : k'⟮x⟯) : K) =
       algebraMap k'⟮x⟯ K (t.map (χ (a j) : k' ⊗[k] L →* k'⟮x⟯)).val := rfl
-  rw [h_coe, thetaChar_eq_apply_norm_pow T two_le x_pow Finite.one_lt_card card_eq rfl
+  rw [h_coe, thetaChar_eq_apply_norm_pow T x_pow Finite.one_lt_card card_eq rfl
     (algebraMap_pow_card_pred_eq_one _)]
   simp [prod_range, prod_pow, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic,
     ← prod_pow_eq_pow_sum]
@@ -610,7 +610,7 @@ lemma lift_detChar [IsScalarTower k k' K] {χ : MulChar k ℂ} {χ' : MulChar k'
     simpa [hϑ, ν, h_det, ← map_pow, ← algebraMap_norm_eq_pow_sum,
       Algebra.norm_eq_prod_automorphisms, ← thetaChar_charName T χ', h_name,
       ← IsScalarTower.algebraMap_apply] using
-      (thetaChar_eq_apply_norm_pow T one_lt_card (algebraMap_pow_card_pred_eq_one (charName T χ))
+      (thetaChar_eq_apply_norm_pow T (algebraMap_pow_card_pred_eq_one (charName T χ))
         one_lt_card natCard_eq_pow_finrank (pow_one _) (algebraMap_pow_card_pred_eq_one g.det)).symm
 
 /-- Let `c` be a label of degree `m` over `k'` with `c(1) ≠ 0`, and `B` a class function. The inner

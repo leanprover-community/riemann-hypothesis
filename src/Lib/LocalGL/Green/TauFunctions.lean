@@ -213,14 +213,16 @@ lemma thetaChar_mul (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) (hy : y ^ (Q - 1) = 1)
 
 /-- Change of Q. Let `T` be a multiplicative character of the field `K`, and let θ_x, formed with
 Q, be the character T^j of `K` with j = `T.thetaExponent (Q - 1) x`.
-Let Q ≥ 2, Q' = Q^r ≥ 2, x^(Q−1) = 1, y = x^a and z^(Q'−1) = 1. Then θ_y(z), formed with Q', equals
+Let Q' = Q^r ≥ 2, x^(Q−1) = 1, y = x^a and z^(Q'−1) = 1. Then θ_y(z), formed with Q', equals
 θ_x(z^(1 + Q + … + Q^(r−1)))^a, formed with Q; the power of z is its norm from the field with Q'
 elements to the field with Q elements. -/
-lemma thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) {r a : ℕ} (hQ' : 2 ≤ Q')
+lemma thetaChar_eq_apply_norm_pow (hx : x ^ (Q - 1) = 1) {r a : ℕ} (hQ' : 2 ≤ Q')
     (hr : Q' = Q ^ r) (hxy : x ^ a = y) (hz : z ^ (Q' - 1) = 1) :
     thetaChar T Q' y z = thetaChar T Q x (z ^ ∑ i ∈ Finset.range r, Q ^ i) ^ a := by
   subst hr hxy
-  exact T.thetaChar_eq_apply_norm_pow hQ (by rintro rfl; lia) a hx hz
+  have hr_ne : r ≠ 0 := by rintro rfl; simp at hQ'
+  have hQ : 2 ≤ Q := (one_lt_pow_iff_of_nonneg (Nat.zero_le Q) hr_ne).mp hQ'
+  exact T.thetaChar_eq_apply_norm_pow hQ hr_ne a hx hz
 
 variable [IsFaithfulMulChar K T]
 
@@ -388,7 +390,7 @@ lemma rankPart_greenCuspidal_pow (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 
       (pow_pred_eq_one_iff hQ).mpr ⟨hz, by rwa [hc] at hz_fix⟩
     have h_theta : thetaChar T (Nat.card k ^ P.natDegree) (x ^ a) z =
         thetaChar T (Nat.card k ^ P.natDegree) x (z ^ a) := by
-      simp [thetaChar_eq_apply_norm_pow T hQ hx_pow hQ (pow_one _).symm rfl hz_pow]
+      simp [thetaChar_eq_apply_norm_pow T hx_pow hQ (pow_one _).symm rfl hz_pow]
     rw [one_mul, h_theta]
 
 variable [IsFaithfulMulChar K T]
