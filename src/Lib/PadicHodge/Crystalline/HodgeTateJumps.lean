@@ -718,12 +718,14 @@ variable {p : ℕ} [ThePrime p]
   (h_equiv : ∀ i : ι, ∀ᶠ g : Γ in nearOne Γ, ∀ x : T', f i (σ g x) = τ i g (f i x))
   (h_indep :
     LinearIndependent ℂ_[p] fun (a : κ) (l : Σ i : ι, Fin (finrank R (S i))) ↦
+      letI : Nontrivial R := (δ l.fst).toRingHom.domain_nontrivial
       δ l.fst ((finBasis R (S l.fst)).coord l.snd (f l.fst (e a))))
 
 /-! ### Modules that map to a family S_i -/
 
 include h_indep in
-omit [Algebra.IsAlgebraic ℤ_[p] R] [∀ i, Module ℤ_[p] (S i)] [∀ i, IsScalarTower ℤ_[p] R (S i)] in
+omit [Algebra.IsAlgebraic ℤ_[p] R] [IsDomain R] [∀ i, Module ℤ_[p] (S i)]
+  [∀ i, IsScalarTower ℤ_[p] R (S i)] in
 /-- Under the independence hypothesis `h_indep`, for any bases b_i of the δ_i-semilinear forms on
 S_i, the pull-backs b_{i,y} ∘ f_i span over ℂ_p all γ'-semilinear forms on T'. -/
 lemma top_le_span_pullback {m : ι → Type _}
@@ -739,12 +741,14 @@ lemma top_le_span_pullback {m : ι → Type _}
   have h_top : ⊤ ≤ W.map (evalOnBasis e).toLinearMap := by
     rw [← span_flip_eq_top_iff_linearIndependent.2 h_indep, span_le, Set.range_subset_iff]
     rintro ⟨i, l⟩
+    have : Nontrivial R := (δ i).toRingHom.domain_nontrivial
     -- The pull-back of the coordinate form `l` of `S i`, read in `ℂ_[p]` through `δ i`.
     exact ⟨_, h_pull i ((δ i).toSemilinearMap.comp ((finBasis R (S i)).coord l)), rfl⟩
   exact (map_le_map_iff_of_injective (evalOnBasis e).injective ⊤ W).1 (le_top.trans h_top)
 
 include h_indep h_potCrys h_equiv in
-/-- Let `toGp` have open image, R be a domain algebraic over Z_p, and each S_i be finite free and
+omit [IsDomain R] in
+/-- Let `toGp` have open image, R be an algebraic Z_p-algebra, and each S_i be finite free and
 potentially crystalline over R (`h_potCrys`). Let f_i: T' → S_i be φ-semilinear and equivariant
 near 1 (`h_equiv`), with δ_i∘φ = γ'. Let e be a finite basis of T'. Suppose (`h_indep`) that the
 vectors (δ_i(l(f_i e_a)))_{i,l}, indexed by a, are ℂ_p-independent, where l runs over the
@@ -752,6 +756,7 @@ coordinates of S_i. Then every jump of T' at γ' is a jump of some S_i at δ_i. 
 lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jump (τ i) (δ i) u ≠ 0 := by
   -- Bases `b i` of the `δ i`-semilinear forms on `S i`, with `b i y` of weight `k i y`.
   choose _ k _ _ b hb _ using fun i : ι ↦
+    letI : Nontrivial R := (δ i).toRingHom.domain_nontrivial
     (h_potCrys i).exists_isHodgeTateFrame (finBasis R (S i)) (δ i)
   have : Module.Finite R' T' := of_basis e
   intro h_ne
