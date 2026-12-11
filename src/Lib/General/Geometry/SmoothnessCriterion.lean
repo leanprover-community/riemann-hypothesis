@@ -270,15 +270,26 @@ lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {
   simp [specMap, Spec.map_comp]
 
 /-- Let `Q` be a polynomial over a commutative semiring `R` embedded in `ℂ` by `u`, and `Z` a map
-from a complex Banach space `E` to `σ → ℂ` that is strictly differentiable with surjective
+from a complex normed space `E` to `σ → ℂ` that is strictly differentiable with surjective
 derivative `Z'` at `b`. If `Q(Z w) = 0` for `w` near `b`, then `Q = 0`. -/
 lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R σ E : Type*} [CommSemiring R] [Fintype σ]
-    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {Z : E → σ → ℂ}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {Z : E → σ → ℂ}
     {Z' : E →L[ℂ] σ → ℂ} {b : E} {u : R →+* ℂ} (hu : Function.Injective u)
     (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤) {Q : MvPolynomial σ R}
     (hQ : ∀ᶠ w : E in nhds b, MvPolynomial.eval (Z w) (Q.map u) = 0) : Q = 0 := by
+  -- Restrict to a finite-dimensional affine slice on which the derivative is the identity.
+  obtain ⟨s, hs⟩ := Z'.toLinearMap.exists_rightInverse_of_surjective hZ'
+  let S := LinearMap.toContinuousLinearMap s
+  let slice (y : σ → ℂ) := b + S y
+  have h_slice : HasStrictFDerivAt slice S 0 := S.hasStrictFDerivAt.const_add b
+  have h_comp : HasStrictFDerivAt (Z ∘ slice) (Z'.comp S) 0 :=
+    (show HasStrictFDerivAt Z Z' (slice 0) by simpa [slice] using hZ).comp 0 h_slice
+  have h_right : Z'.comp S = ContinuousLinearMap.id ℂ (σ → ℂ) :=
+    ContinuousLinearMap.ext fun y ↦ LinearMap.congr_fun hs y
+  have h_vanish : ∀ᶠ y in nhds 0, MvPolynomial.eval (Z (slice y)) (Q.map u) = 0 :=
+    h_slice.continuousAt.eventually (by simpa only [slice, map_zero, add_zero] using hQ)
   have poly_zero : ∀ y : σ → ℂ, MvPolynomial.eval y (Q.map u) = 0 :=
-    eq_zero_of_submersion (.eval_mvPolynomial _) hZ hZ' hQ
+    eq_zero_of_submersion (.eval_mvPolynomial _) h_comp (by simp [h_right]) h_vanish
   exact MvPolynomial.map_injective _ hu (MvPolynomial.funext (by simpa using poly_zero))
 
 /-- In an affine chart `W`, let `A = R[X₁, …, X_d]` act, let `u : R → ℂ` be injective, and let
