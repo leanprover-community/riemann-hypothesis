@@ -8,6 +8,7 @@ import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
+import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.Topology.Algebra.Group.Generation.ModKer
 public import Lib.Speed
@@ -27,7 +28,7 @@ principal ideal `(a)` by divisibility of the difference by `a`.
   variables, with the continuity hypothesis discharged by `fun_prop` by default.
 * `New.Selmer.exists_procyclic_generator`: a continuous character of a compact group with values in
   1 + 4ℤ_ℓ has procyclic image.
-* `New.Selmer.exists_isGeneratorModKer`: for such a character of a profinite group, an element
+* `New.Selmer.exists_isGeneratorModKer`: for such a character of a compact group, an element
   generates the group modulo the kernel (Tau Ceti's `MonoidHom.IsGeneratorModKer`).
 -/
 
@@ -149,18 +150,26 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} [Fact ℓ.Prime] [Compac
   have h_mem : (γ k ^ n)⁻¹ * g ∈ S := ker_le (by simp [-MonoidHom.coe_comp, hn])
   simpa using S.mul_mem (S.zpow_mem hγS n) h_mem
 
-/-- A profinite group has a generator modulo the kernel of a continuous character with values in
-1 + 4ℤ_ℓ. -/
-lemma New.Selmer.exists_isGeneratorModKer {ℓ : ℕ} [Fact ℓ.Prime] [IsTopologicalGroup Γ]
-    [CompactSpace Γ] [TotallyDisconnectedSpace Γ]
+/-- A compact group has a generator modulo the kernel of a continuous character with values in
+`1 + 4ℤ_ℓ`. -/
+lemma New.Selmer.exists_isGeneratorModKer {ℓ : ℕ} [Fact ℓ.Prime] [CompactSpace Γ]
     {κ : Γ →* ℤ_[ℓ]ˣ} (hκ : Continuous κ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) :
     ∃ γ : Γ, κ.IsGeneratorModKer γ := by
   obtain ⟨γ, hγ⟩ := exists_procyclic_generator κ hκ hκ_four
   refine ⟨γ, MonoidHom.isGeneratorModKer_iff.mpr fun S S_closed S_ker hγS ↦ ?_⟩
-  -- A closed subgroup is the intersection of the open subgroups that contain it.
-  have h_inf : S = sInf {N : Subgroup Γ | IsOpen (N : Set Γ) ∧ S ≤ N} :=
-    ProfiniteGrp.closedSubgroup_eq_sInf_open ⟨S, S_closed⟩
-  rw [h_inf, sInf_eq_top]
-  exact fun N ⟨N_open, hSN⟩ ↦ (eq_top_iff' N).2 (hγ N (S_ker.trans hSN) N_open (hSN hγS))
+  -- The image of `S` is closed in the profinite target, so test membership there using
+  -- the open subgroups containing it.
+  have h_image : IsClosed (S.map κ : Set ℤ_[ℓ]ˣ) := hκ.isClosedMap S S_closed
+  have h_inf : S.map κ = sInf {N : Subgroup ℤ_[ℓ]ˣ | IsOpen (N : Set ℤ_[ℓ]ˣ) ∧ S.map κ ≤ N} :=
+    ProfiniteGrp.closedSubgroup_eq_sInf_open ⟨S.map κ, h_image⟩
+  rw [← Subgroup.comap_map_eq_self S_ker]
+  refine eq_top_iff' _ |>.2 fun g ↦ ?_
+  change κ g ∈ S.map κ
+  rw [h_inf, Subgroup.mem_sInf]
+  rintro N ⟨N_open, hSN⟩
+  exact hγ (N.comap κ) (fun u hu ↦ by
+    change κ u ∈ N
+    rw [MonoidHom.mem_ker.mp hu]
+    exact N.one_mem) (N_open.preimage hκ) (hSN ⟨γ, hγS, rfl⟩) g
 
 end ProcyclicImage
