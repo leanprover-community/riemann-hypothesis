@@ -38,7 +38,7 @@ throughout.
 * `New.isProbabilityMeasure_haarU`: for `J = 1` the measure has mass one, by comparison with the
   polar formula `New.IsGramSection.lintegral_eq`. The same holds for the sign matrix with all signs
   equal to 1.
-* `New.DiscreteSeries.measure_ball_le_covering`: for `D, R ≥ 1` the set `‖j s * y‖ ≤ R` has at most
+* `New.DiscreteSeries.measure_ball_le_covering`: for `D ≥ 1` the set `‖j s * y‖ ≤ R` has at most
   `(3 D R²) ^ (2 n²)` times the measure of the ball `‖j s - 1‖ ≤ 1 / D`.
 * `New.DiscreteSeries.integral_decay_le`, `New.DiscreteSeries.lintegral_decay_le`: for `n ≥ 1` and a
   natural number `c > 8 n²` the function `(2 / ‖j s * y‖) ^ c` is integrable, with integral at most
@@ -392,24 +392,41 @@ namespace New.DiscreteSeries
 
 variable (ν : Measure S)
 
-/-- Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
+/-- Covering bound. For `D ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
 at most `K ^ (2 n²)` times the measure of the set where `‖j s - 1‖ ≤ 1 / D`. Here `ν` is a
 right invariant measure on `S`, `j` is a homomorphism to the unitary group `U J` of a hermitian
 involution `J` of size `n`, and the norms are operator norms. -/
 theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
-    (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) :
+    (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hK : 3 * D * R ^ 2 ≤ K) :
     ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} ≤
       ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
-  have hε : 0 < D⁻¹ := by positivity
-  refine (Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν
-    IsHermitianInvolution.mem_unitary j y hε).trans ?_
-  have h_dim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
-    simp [Module.finrank_matrix, ← sq, mul_comm 2]
-  have h_base : 1 + 2 * R ^ 2 / D⁻¹ ≤ K := by
-    rw [div_inv_eq_mul]
-    nlinarith [one_le_pow₀ (n := 2) hR]
-  rw [h_dim]
-  gcongr
+  cases isEmpty_or_nonempty n with
+  | inl h_empty =>
+    have h_dist (s : S) : (j s : Matrix n n ℂ) - 1 = 0 := Subsingleton.elim _ _
+    have h_ball : {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} = Set.univ := by
+      ext s
+      simp [h_dist, inv_nonneg.mpr (zero_le_one.trans hD)]
+    simpa [Fintype.card_eq_zero, h_ball] using
+      (measure_mono (Set.subset_univ {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R})
+        (μ := ν))
+  | inr h_nonempty =>
+    by_cases hR : 1 ≤ R
+    · have hε : 0 < D⁻¹ := by positivity
+      refine (Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν
+        IsHermitianInvolution.mem_unitary j y hε).trans ?_
+      have h_dim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
+        simp [Module.finrank_matrix, ← sq, mul_comm 2]
+      have h_base : 1 + 2 * R ^ 2 / D⁻¹ ≤ K := by
+        rw [div_inv_eq_mul]
+        nlinarith [one_le_pow₀ (n := 2) hR]
+      rw [h_dim]
+      gcongr
+    · have h_ball : {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} = ∅ := by
+        ext s
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+        exact ((lt_of_not_ge hR).trans_le (one_le_norm (j s * y))).not_ge
+      rw [h_ball, measure_empty]
+      exact zero_le
 
 /-- For a proper homomorphism `j` to `U J` and a measure `ν` that is finite on compact sets, the
 ball `‖j s - 1‖ ≤ R` in the operator norm has finite measure. -/
@@ -440,10 +457,10 @@ theorem integral_decay_le :
   -- `(3 R²) ^ (2 n²)` times that of `‖j s - 1‖ ≤ 1`. As `‖j s * y‖ ≥ 1` and `c ≤ 3 (c - 4 n²)`,
   -- integration by layers gives the factor `3 ^ (2 n²) * 3`.
   let N (s : S) : ℝ := ‖((j s * y : U J) : Matrix n n ℂ)‖
-  have h_layers (R : ℝ) (hR : 1 ≤ R) : ν {s : S | N s ≤ R} ≤
+  have h_layers (R : ℝ) (_ : 1 ≤ R) : ν {s : S | N s ≤ R} ≤
       ENNReal.ofReal ((3 * 1 * R ^ 2) ^ (2 * card n ^ 2)) *
         ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
-    measure_ball_le_covering ν j y le_rfl hR le_rfl
+    measure_ball_le_covering ν j y le_rfl le_rfl
   have hc_real : 8 * (card n : ℝ) ^ 2 < c := mod_cast hc
   have h_exp : (2 : ℕ) * (2 * card n ^ 2 : ℕ) < (c : ℝ) := mod_cast by lia
   have h_factor : (c : ℝ) ≤ 3 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by grind

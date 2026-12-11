@@ -69,7 +69,7 @@ lemma one_le_pow_mul_kTypeNormSq :
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * 1 ^ 2) ^ (2 * card n ^ 2)) *
         ENNReal.ofReal (∫ k : maxCompactU ε, 4 * ‖l.dsCoeff k‖ ^ 2 ∂haarK ε) :=
     measure_ball_le_integral_dsCoeff (hg := hl) hL (haarK ε) (maxCompactU ε).subtype
-      integrable_of_compactSpace 1 le_rfl
+      integrable_of_compactSpace 1
   rw [← ENNReal.one_le_ofReal, ENNReal.ofReal_mul (by positivity)]
   simpa [h_univ, dsCoeff_of_mem_maxCompactU, integral_const_mul] using h_ball
 

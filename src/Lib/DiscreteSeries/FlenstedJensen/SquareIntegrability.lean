@@ -960,12 +960,12 @@ theorem half_le_norm_dsCoeff {β : ℝ} (hβ : card n + L + 1 ≤ β) {g : USign
 
 /-- Let `l` have gap `500 n³ + B` and all `|l a| ≤ L`. Let `j` be a homomorphism from a group `S`
 to `USign ε` and `ν` a right invariant measure on `S` for which `l.dsCoeff ∘ j` is square
-integrable. For `r ≥ 1` the set of `s` with `‖j s‖ ≤ r` has measure at most
+integrable. For any radius `r` the set of `s` with `‖j s‖ ≤ r` has measure at most
 `(2000 * ℓ ^ 6 * r ^ 2) ^ (2 * card n ^ 2)` times `∫ 4 * ‖l.dsCoeff (j s)‖ ^ 2`, where
 `ℓ = card n + L + 1`. -/
 theorem measure_ball_le_integral_dsCoeff {S : Type} [Group S] [MeasurableSpace S]
     [MeasurableMul S] (ν : Measure S) [ν.IsMulRightInvariant] (j : S →* USign ε)
-    (h_int : Integrable (fun s : S ↦ ‖l.dsCoeff (j s)‖ ^ 2) ν) (r : ℝ) (hr : r ≥ 1) :
+    (h_int : Integrable (fun s : S ↦ ‖l.dsCoeff (j s)‖ ^ 2) ν) (r : ℝ) :
     ν {s : S | ‖(j s).val.val‖ ≤ r} ≤
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * r ^ 2) ^ (2 * card n ^ 2)) *
         ENNReal.ofReal (∫ s : S, 4 * ‖l.dsCoeff (j s)‖ ^ 2 ∂ν) := by
@@ -982,21 +982,21 @@ theorem measure_ball_le_integral_dsCoeff {S : Type} [Group S] [MeasurableSpace S
     rw [← mul_assoc]
     gcongr <;> norm_num [add_nonneg, le_add_iff_nonneg_left]
   grw [← small_ball]
-  simpa [δ] using measure_ball_le_covering ν j 1 (by bound) hr const_le
+  simpa [δ] using measure_ball_le_covering ν j 1 (by bound) const_le
 
 end DsCoeffBounds
 
 /-- For a parameter of large gap with entries bounded by L, the volume of the operator-norm ball
-of radius R ≥ 1 is at most (2000 (n + L + 1)⁶ R²)^(2n²) times 4 divided by the formal degree. -/
+of radius R is at most (2000 (n + L + 1)⁶ R²)^(2n²) times 4 divided by the formal degree. -/
 theorem volume_norm_ball_le_of_formalDegree [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
-    (R : ℝ) (hR : 1 ≤ R) :
+    (R : ℝ) :
     volume {g : USign ε | ‖(g : Matrix n n ℂ)‖ ≤ R} ≤
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * R ^ 2) ^ (2 * card n ^ 2)) *
         ENNReal.ofReal (4 / l.formalDegree) := by
   have h_mass : ∫ g : USign ε, 4 * ‖l.dsCoeff g‖ ^ 2 = 4 / l.formalDegree := by
     simp [integral_const_mul, formalDegree, div_eq_mul_inv]
   simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
-    (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
+    (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R
 
 /-- For a parameter `l` and a natural number `c > 8 n²`, the function
 `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, where `deg_λ = l.formalDegree`. -/
@@ -1025,7 +1025,8 @@ theorem integral_formalDegree_mul_two_div_norm_pow_le [hg : l.HasLargeGap B]
   have h_layers : ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) ≤
       K ^ (2 * card n ^ 2) * 2 * (ENNReal.ofReal (4 / l.formalDegree)).toReal :=
     integral_rpow_neg_le_of_measure_sublevel_le (by fun_prop) (one_le_norm ·) (by positivity)
-      ENNReal.ofReal_ne_top (volume_norm_ball_le_of_formalDegree hL) (mod_cast by omega) h_factor
+      ENNReal.ofReal_ne_top (fun R _ ↦ volume_norm_ball_le_of_formalDegree hL R)
+      (mod_cast by omega) h_factor
   calc ∫ g : USign ε, l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ c
       = l.formalDegree * 2 ^ c * ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) := by
         simp [div_eq_mul_inv, mul_pow, mul_assoc, integral_const_mul]

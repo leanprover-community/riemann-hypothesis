@@ -161,7 +161,7 @@ lemma formalDegree_mul_volume_ball_le {T : ℝ} (hT : 1 ≤ T) :
       (measurePreserving_frameEquiv (p := p.toSignFrame)).measure_preimage hm.nullMeasurableSet
   rw [h_ball]
   -- Cancel the formal degree and separate the growth in the ball radius.
-  refine (mul_le_mul' le_rfl (volume_norm_ball_le_of_formalDegree hL T hT)).trans ?_
+  refine (mul_le_mul' le_rfl (volume_norm_ball_le_of_formalDegree hL T)).trans ?_
   rw [← ofReal_mul (by positivity), ← ofReal_mul h_deg.le]
   apply ofReal_le_ofReal
   calc

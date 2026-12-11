@@ -507,7 +507,7 @@ lemma measure_large_ball_le_pow_mul_small_ball {ι : Type} [Fintype ι] [Decidab
     nlinarith
   have h_one : 1 ≤ 200 * β ^ 5 := by linarith [one_le_pow₀ (n := 5) (by linarith : 1 ≤ β)]
   simpa only [mul_one, ← pow_mul, ← mul_assoc, Nat.reduceMul] using
-    measure_ball_le_covering ν J 1 h_one (by linarith) h_radii
+    measure_ball_le_covering ν J 1 h_one h_radii
 
 /-- **Integration step of Laplace's method.** For a proper homomorphism `J : S →* U(ζ)` with `ζ`
 indexed by nonempty `ι`, a right invariant measure `ν` on `S` that is finite on compact sets, and

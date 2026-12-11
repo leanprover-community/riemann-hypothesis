@@ -163,7 +163,7 @@ lemma exists_le_mul_volume_levelBox {J : Subgroup (Gf E n)} (hJ : IsOpen (J : Se
     pow_mul, ENNReal.ofReal_pow (by positivity), ← mul_assoc, ← mul_pow]
   gcongr
   simpa using DiscreteSeries.measure_ball_le_covering volume
-    (MonoidHom.id (USign s)) 1 hD one_le_two (K := 12 * D) (by linarith)
+    (MonoidHom.id (USign s)) 1 hD (K := 12 * D) (by linarith)
 
 namespace Space
 
