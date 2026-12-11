@@ -402,7 +402,7 @@ private lemma hasSchurBound_and_exists_hasLocalBounds (v : D.Φ)
     {l : HCParam (fun i : D.shape.BesselIndex ↦ D.signsY 0 i)}
     (hl : l = toHCParam _ (D.paramW v))
     (h_abs : ∀ i : D.RowIndex, |D.paramW v i| ≤ ↑(3 * D.a))
-    (h_gap : l.HasLargeGap (D.r ^ 7)) (h_deg_pos : 0 < l.formalDegree)
+    (h_gap : l.HasLargeGap (D.r ^ 7))
     (h_deg : l.formalDegree = weylDimensionPoly (D.paramW v))
     {I : Type} [Fintype I] [DecidableEq I] [Nonempty I]
     {rep : U (1 : Matrix D.shape.κ D.shape.κ ℂ) →* unitaryGroup I ℂ}
@@ -430,7 +430,8 @@ private lemma hasSchurBound_and_exists_hasLocalBounds (v : D.Φ)
       .ofReal l.formalDegree⁻¹ * card I ^ 2 := by
     rw [← hF_norm]
     exact hF.lintegral_enorm_sq_integral_inner_translate h_gap hF_int hF_fix
-  exact Floors.exists_hasLocalBounds_of_isCutBessel ⟨h_tail, D.realPlaceSizes, h_irred⟩ h_deg_pos
+  exact Floors.exists_hasLocalBounds_of_isCutBessel ⟨h_tail, D.realPlaceSizes, h_irred⟩
+    (formalDegree_pos h_gap)
     h_coeff.le h_const (fun _ ↦ formalDegree_mul_volume_ball_le h_gap h_abs'
       (D.le_of_hasLogBound (by scale_split D)) (D.le_of_hasLogBound (by scale_split D)))
     (D.nat_le_of_hasLogBound (by scale_split D))
@@ -479,7 +480,7 @@ lemma exists_besselSystem (v : D.Φ) :
       (hf := D.nat_le_of_hasLogBound)
   have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
   obtain ⟨h_schur, J, h_band⟩ :=
-    D.hasSchurBound_and_exists_hasLocalBounds v rfl h_abs h_gap h_deg_pos h_deg h_irred hF hF_fix
+    D.hasSchurBound_and_exists_hasLocalBounds v rfl h_abs h_gap h_deg h_irred hF hF_fix
       h_tail
   refine ⟨{
       Index := I, besselFn := FullOrCut.select F (besselCut D.b F),
