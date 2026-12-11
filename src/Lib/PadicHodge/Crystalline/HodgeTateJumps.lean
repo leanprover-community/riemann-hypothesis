@@ -847,14 +847,15 @@ lemma card_algHom_eq_finrank : Fintype.card (R →ₐ[ℤ_[p]] ℂ_[p]) = finran
   simpa using (linearIndependent_algHom_coord (R := R) (![.id] : Fin 1 → R →ₗ[ℤ_[p]] R)
     (finBasis ℤ_[p] R) (by simp)).fintype_card_le_finrank
 
-omit [Algebra.IsAlgebraic ℤ_[p] R] in
+omit [Algebra.IsAlgebraic ℤ_[p] R] [FaithfulSMul ℤ_[p] R] in
 open scoped Classical in
-/-- Let `toGp` have open image, R be a domain finite free over ℤ_p, and T be finite free over R and
+/-- Let `toGp` have open image, R be a domain finite over ℤ_p, and T be finite free over R and
 potentially crystalline. With γ running over the ℤ_p-algebra maps R → ℂ_p: (a) the multiplicity of
 the jump u of T as a ℤ_p-module is ∑_γ jump_γ(u); (b) for ζ ∈ R and w ∈ ℂ_p, a set F of ℤ_p-linear
 forms f of weight u with f(ζt) = w·f(t) spans over ℂ_p a space of dimension at most the sum of
 jump_γ(u) over the γ with γ(ζ) = w. Part (a) is the formula for the graded dimensions of D_dR as a
-sum over the embeddings of the coefficients. -/
+sum over the embeddings of the coefficients. If the structure map has nonzero kernel, all
+the relevant forms vanish. -/
 lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystalline ρ) :
     -- (a)
     (∀ u : ℤ, ∑ γ : R →ₐ[ℤ_[p]] ℂ_[p], jump ρ γ u = jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u) ∧
@@ -864,6 +865,36 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
         f ∈ hodgeTateMaps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ∧
         ∀ t : T, f (ζ • t) = w * f t) →
       finrank ℂ_[p] (span ℂ_[p] F) ≤ ∑ γ : R →ₐ[ℤ_[p]] ℂ_[p] with γ ζ = w, jump ρ γ u := by
+  by_cases hfaithful : FaithfulSMul ℤ_[p] R
+  swap
+  · -- A nonzero kernel element annihilates `T` and rules out any embedding of `R`.
+    have h_not_injective : ¬ Function.Injective (algebraMap ℤ_[p] R) :=
+      fun hi ↦ hfaithful ((faithfulSMul_iff_algebraMap_injective ..).mpr hi)
+    obtain ⟨a, b, hab, hne⟩ := Function.not_injective_iff.mp h_not_injective
+    have h_zero : algebraMap ℤ_[p] R (a - b) = 0 := by rw [map_sub, hab, sub_self]
+    have h_ne : a - b ≠ 0 := sub_ne_zero.mpr hne
+    have : IsEmpty (R →ₐ[ℤ_[p]] ℂ_[p]) := ⟨fun f ↦ h_ne <|
+      (FaithfulSMul.algebraMap_injective ℤ_[p] ℂ_[p]) (by
+        simpa only [f.commutes, map_zero] using congrArg f h_zero)⟩
+    have h_forms (f : T →ₛₗ[toRingHom (ofId ℤ_[p] ℂ_[p])] ℂ_[p]) : f = 0 := by
+      ext t
+      have ht : (a - b) • t = 0 := by
+        rw [← algebraMap_smul R, h_zero, zero_smul]
+      have h_mul := f.map_smulₛₗ (a - b) t
+      rw [ht, map_zero] at h_mul
+      have h_scalar_ne : algebraMap ℤ_[p] ℂ_[p] (a - b) ≠ 0 := by
+        simpa only [map_zero] using (FaithfulSMul.algebraMap_injective ℤ_[p] ℂ_[p]).ne h_ne
+      exact (smul_eq_zero.mp h_mul.symm).resolve_left h_scalar_ne
+    constructor
+    · intro u
+      have h_maps : hodgeTateMaps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u = ⊥ :=
+        eq_bot_iff.mpr fun f _ ↦ h_forms f
+      rw [jump, h_maps, finrank_bot]
+      simp
+    · intro ζ w u F _
+      have h_span : span ℂ_[p] F = ⊥ := Submodule.span_eq_bot.mpr fun f _ ↦ h_forms f
+      rw [h_span, finrank_bot]
+      exact Nat.zero_le _
   -- The Hodge–Tate bases `b γ` of the `γ`-semilinear maps, over all embeddings `γ`, together form a
   -- basis `B` of the `ℤ_[p]`-linear maps: they span by `top_le_span_pullback`, and their number is
   -- right.
