@@ -245,8 +245,9 @@ include P hq
 local Artin symbol of `q` at any place `v` of `ℚ` is killed by `ξ`, because `q` is the norm of
 `ζ - 1` from the cyclotomic field `ℚ(μ_q)`. -/
 private lemma abelianLift_artinAt_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} (hξ : ker ξ = cycloGalGroup q)
-    (v : FinPlace ℚ) (h0 : (q : ℚ) ≠ 0) :
-    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele (.mk0 q h0)))) = 1 := by
+    (v : FinPlace ℚ) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) v
+      (ideleAt v (principalIdele (.mk0 q (by exact_mod_cast P.out.ne_zero))))) = 1 := by
   obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = q := by
     rw [hξ]
     exact ⟨_,
@@ -299,7 +300,7 @@ private lemma artin_reciprocity_cyclotomic_rat :
     rw [h_two w (.mk0 _ h0) hp_unit]
     obtain rfl | hw := eq_or_ne w v
     · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
-      simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w h0
+      simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w
     · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
       have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
         simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
