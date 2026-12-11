@@ -316,7 +316,7 @@ private lemma branchKernel_blockScalar (g : ∀ τ : Φ, Matrix (n τ) (n τ) S)
 
 /-- Up to the factor `∏ τ, det (g τ) ^ κ' τ (rankAt n τ)`, the Schur matrix of `g` acts on
 `detPowToPoly n κ₀ κ' S θ` as the substitution `x ↦ gᵀ x`. -/
-private lemma detPowToPoly_smul_schur_mulVec [IsDomain S] [CharZero S]
+private lemma detPowToPoly_smul_schur_mulVec
     (g : ∀ τ : Φ, Matrix (n τ) (n τ) S) (θ : WeylIndexFamily n κ₀ → S) :
     detPowToPoly n κ₀ κ' S ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • schur κ₀ g *ᵥ θ) =
       rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (detPowToPoly n κ₀ κ' S θ) := by

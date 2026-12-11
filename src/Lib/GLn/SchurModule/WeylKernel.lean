@@ -560,15 +560,8 @@ private lemma prod_det_pow_eq_eval_smul_weylKernel_mul :
   simp [-det_mul, ← (equivFin (n τ)).symm.sum_comp, Matrix.map]
   rfl
 
-/-- Let `R` be a domain of characteristic zero, and assume `FitsRanks n n' κ`: at each place τ,
-|n_τ| ≤ |n'_τ| and `κ τ h = 0` for |n_τ| < h < |n'_τ|. For a family `z τ` of `n' τ × n τ` matrices
-and a Weyl module vector ξ, the polynomial `toPoly n' κ` of S_κ(z)ξ, where S_κ(z) = `schur κ z` is
-the Schur matrix, is x ↦ (ξ̂·D)(zᵀx). Here ξ̂ = `toPoly n κ ξ` = Σ_i (Gξ)_i b_i (G the Gram matrix,
-b_i the basis minor products), and D = ∏_τ det_τ^{d_τ}, with det_τ the determinant of the variables
-in block τ and its first |n_τ| columns. The exponent is d_τ = `schurDetExp n n' κ τ`, equal to
-`κ τ |n_τ|` if |n_τ| < |n'_τ| and 0 otherwise. -/
-@[simp]
-lemma toPoly_schur [IsDomain R] [CharZero R]
+/-- Schur substitution over a domain of characteristic zero. -/
+private lemma toPoly_schur_of_isDomain [IsDomain R] [CharZero R]
     (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (ξ : WeylIndexFamily n κ → R) :
     toPoly n' κ (schur κ z *ᵥ ξ) =
       rowSubst (fun τ : Φ ↦ (z τ)ᵀ) (toPoly n κ ξ * detPow R n (schurDetExp n n' κ)) := by
@@ -591,6 +584,42 @@ lemma toPoly_schur [IsDomain R] [CharZero R]
     toPoly_weylEval, ← h_minors, ← rowSubst_highestPoly, rowSubst_rowSubst, weylKernel]
   simp [mul_comm (z ..)]
   rfl
+
+/-- Assume `FitsRanks n n' κ`: at each place τ,
+|n_τ| ≤ |n'_τ| and `κ τ h = 0` for |n_τ| < h < |n'_τ|. For a family `z τ` of `n' τ × n τ` matrices
+and a Weyl module vector ξ, the polynomial `toPoly n' κ` of S_κ(z)ξ, where S_κ(z) = `schur κ z` is
+the Schur matrix, is x ↦ (ξ̂·D)(zᵀx). Here ξ̂ = `toPoly n κ ξ` = Σ_i (Gξ)_i b_i (G the Gram matrix,
+b_i the basis minor products), and D = ∏_τ det_τ^{d_τ}, with det_τ the determinant of the variables
+in block τ and its first |n_τ| columns. The exponent is d_τ = `schurDetExp n n' κ τ`, equal to
+`κ τ |n_τ|` if |n_τ| < |n'_τ| and 0 otherwise. -/
+@[simp]
+lemma toPoly_schur
+    (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (ξ : WeylIndexFamily n κ → R) :
+    toPoly n' κ (schur κ z *ᵥ ξ) =
+      rowSubst (fun τ : Φ ↦ (z τ)ᵀ) (toPoly n κ ξ * detPow R n (schurDetExp n n' κ)) := by
+  -- Prove the identity for indeterminate matrix and vector entries, then specialize them.
+  let ι := (Σ τ : Φ, n' τ × n τ) ⊕ WeylIndexFamily n κ
+  let z' (τ : Φ) : Matrix (n' τ) (n τ) (MvPolynomial ι ℤ) :=
+    of fun a b ↦ X (Sum.inl ⟨τ, a, b⟩)
+  let ξ' (i : WeylIndexFamily n κ) : MvPolynomial ι ℤ := X (Sum.inr i)
+  let φ : MvPolynomial ι ℤ →+* R :=
+    eval₂Hom (Int.castRingHom R) (Sum.elim (fun p ↦ z p.1 p.2.1 p.2.2) ξ)
+  have hz : (fun τ ↦ (z' τ).map φ) = z := by
+    funext τ
+    ext a b
+    simp [z', φ]
+  have hξ : φ ∘ ξ' = ξ := by
+    funext i
+    simp [ξ', φ]
+  have hz_entry (τ : Φ) (a : n' τ) (b : n τ) : φ (z' τ a b) = z τ a b :=
+    congrFun₂ (congrFun hz τ) a b
+  have h_vec : φ ∘ (schur κ z' *ᵥ ξ') = schur κ z *ᵥ ξ := by
+    funext i
+    change φ ((schur κ z' *ᵥ ξ') i) = (schur κ z *ᵥ ξ) i
+    rw [RingHom.map_mulVec, ← schur_map h_fits z' φ, hz, hξ]
+  have h := congrArg (MvPolynomial.map φ) (toPoly_schur_of_isDomain h_fits z' ξ')
+  simpa [rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul', hz_entry, hξ, h_vec]
+    using h
 
 end SchurSubstitution
 
