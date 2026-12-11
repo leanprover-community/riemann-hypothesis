@@ -505,8 +505,6 @@ private lemma New.GaloisRep.IsTypeLevel.levelSpace_le_span {E : Type} {a : ℕ} 
     rintro g hg ⟨k, k_off⟩
     obtain ⟨k_mem, χ_k⟩ := hK.exists_mem_of_trivialOn k k_off
     simpa [χ_k] using hg ⟨k, k_mem⟩
-  have : Module.Finite ℂ (levelSpace ((stdSpace E (Fin a)).formTranslation μ) K χ) :=
-    (stdSpace E (Fin a)).finite_formTranslation_levelSpace μ hK.isLevel.isOpen χ
   refine le_span_isSphericalOff _ le_sph fun y hy y_off star_off j g hg ↦ ?_
   exact heckeSplit_mem_levelSpace hy j (levelSpace_le_sphericalAt y_off star_off (le_sph hg))
     hK.isLevel.le hg

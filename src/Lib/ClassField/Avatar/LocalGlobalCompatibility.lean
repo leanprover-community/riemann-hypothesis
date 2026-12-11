@@ -102,12 +102,11 @@ lemma New.GaloisRep.exists_eigenform_rank_one {E : Type} [Field E] [CMType E]
   let M : Submodule ℂ ((stdSpace E (Fin 1)).forms κ) :=
     levelSpace ((stdSpace E (Fin 1)).formTranslation κ) (levelOf ![v] ⊥)
   -- The level is free because `v.q > 2 ^ [E : ℚ]` (`classAut_eq_bot`), so a form of this level is
-  -- an arbitrary family of values on the double cosets: `M` is finite-dimensional and nonzero.
+  -- an arbitrary family of values on the double cosets: `M` is nonzero.
   have h_free (g : Gf E (Fin 1)) : classAut (stdSpace E (Fin 1)).Γf (levelOf ![v] ⊥) g = ⊥ :=
     classAut_eq_bot (w := ![v]) (Function.injective_of_subsingleton _) (by simp [hv_norm]) le_rfl g
   let e : M ≃ₗ[ℂ] (DoubleCosets (stdSpace E (Fin 1)).embFin.range (levelOf ![v] ⊥) →
       WeylIndex (Fin 1) κ.1 → ℂ) := freeLevelEquiv _ _ _ h_free Quot.out_eq
-  have : FiniteDimensional ℂ M := e.symm.finiteDimensional
   -- `M` is stable under the Hecke operators off `v`, hence spanned by eigenforms.
   have h_sph : M ≤ levelSpace ((stdSpace E (Fin 1)).formTranslation κ)
       (stdLevel E (Fin 1) ⊓ Gf.trivialOn (Fin 1) ({v} : Finset (FinPlace E))) :=

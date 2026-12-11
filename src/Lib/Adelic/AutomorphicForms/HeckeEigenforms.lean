@@ -29,7 +29,7 @@ left by a representation of a group `Γ` embedded in it, and on the right by a c
 * `New.hasHeckePolyAt_iff`: a form has a Hecke polynomial at a split place exactly when it is
   spherical there and an eigenvector of the Hecke operators there, the polynomial being formed from
   the eigenvalues.
-* `New.le_span_isSphericalOff`: a finite-dimensional Hecke-stable space of forms fixed by the
+* `New.le_span_isSphericalOff`: a Hecke-stable space of forms fixed by the
   integral points trivial at `S` is spanned by simultaneous eigenforms.
 
 Notions from other files:
@@ -407,13 +407,8 @@ noncomputable def offPartComap (hw : star w ≠ w) (H : OpenSubgroup (Gf E n)) :
         mul_assoc]))
     (by simp; fun_prop)
 
-/-- Let `V` be a definite hermitian space, `κ` a weight, `S` a finite set of finite places and `M` a
-finite-dimensional space of forms of weight `κ` on `V`. Suppose that the integral points trivial at
-`S` (`stdLevel E n ⊓ trivialOn n S`) fix `M` pointwise, and that `M` is stable under the Hecke
-operators `T_{w,j} = heckeSplit _ hw j` at all split `w` with `w, w̄ ∉ S`. Then `M` is spanned by
-its elements f with `IsSphericalOff S f P` for some `P`: f is nonzero, fixed by
-`stdLevel E n ⊓ trivialOn n S`, and has a Hecke polynomial `P w` at each such `w`. -/
-lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
+/-- The joint eigenforms span a finite-dimensional Hecke-stable space. -/
+private lemma finite_le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
     (h_level : M ≤ levelSpace (V.formTranslation κ) (stdLevel E n ⊓ trivialOn n S) 1)
     [Module.Finite ℂ M]
     (h_hecke : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → star w ∉ S →
@@ -442,5 +437,43 @@ lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
     (hasHeckePolyAt_iff hw).2 ⟨levelSpace_le_sphericalAt hS hS_star (h_level hf), t w, rfl,
       h_eigen w ⟨hw, hS, hS_star⟩⟩
   exact subset_span ⟨hf, _, by simpa using hf_ne, h_fixed, h_poly⟩
+
+/-- Let `V` be a definite hermitian space, `κ` a weight, `S` a finite set of finite places and `M` a
+space of forms of weight `κ` on `V`. Suppose that the integral points trivial at
+`S` (`stdLevel E n ⊓ trivialOn n S`) fix `M` pointwise, and that `M` is stable under the Hecke
+operators `T_{w,j} = heckeSplit _ hw j` at all split `w` with `w, w̄ ∉ S`. Then `M` is spanned by
+its elements f with `IsSphericalOff S f P` for some `P`: f is nonzero, fixed by
+`stdLevel E n ⊓ trivialOn n S`, and has a Hecke polynomial `P w` at each such `w`. -/
+lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
+    (h_level : M ≤ levelSpace (V.formTranslation κ) (stdLevel E n ⊓ trivialOn n S) 1)
+    (h_hecke : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → star w ∉ S →
+      ∀ j : ℕ, ∀ f ∈ M, heckeSplit (V.formTranslation κ) hw j f ∈ M) :
+    M ≤ span ℂ {f ∈ M | ∃ P : FinPlace E → Polynomial ℂ, IsSphericalOff S f.val P} := by
+  intro f hf
+  -- Smoothness gives a finite-dimensional level containing f.
+  let K := rightStabilizer f.val ⊓ stdLevel E n
+  let L := levelSpace (V.formTranslation κ) K 1
+  have hf_open : (rightStabilizer f.val).IsOpen := f.property.1
+  have hK : K.IsOpen := hf_open.and isOpen_stdLevel
+  have : Module.Finite ℂ L := V.finite_formTranslation_levelSpace κ hK
+  have hfL : f ∈ L := by
+    intro k
+    apply Subtype.ext
+    funext g
+    simpa using k.property.1 g
+  have hML : M ⊓ L ≤ M := inf_le_left
+  have : Module.Finite ℂ (M ⊓ L : Submodule ℂ (V.forms κ)) :=
+    Submodule.finiteDimensional_of_le inf_le_right
+  -- The Hecke operators preserve both M and the forms of level K.
+  have h_stable (w : FinPlace E) (hw : w.IsSplit) (hwS : w ∉ S) (hstar : star w ∉ S)
+      (j : ℕ) (g : V.forms κ) (hg : g ∈ M ⊓ L) :
+      heckeSplit (V.formTranslation κ) hw j g ∈ M ⊓ L :=
+    ⟨h_hecke w hw hwS hstar j g hg.1,
+      heckeSplit_mem_levelSpace hw j (levelSpace_le_sphericalAt hwS hstar (h_level hg.1))
+        inf_le_right hg.2⟩
+  have hf_span := finite_le_span_isSphericalOff (M ⊓ L) (hML.trans h_level) h_stable ⟨hf, hfL⟩
+  refine (Submodule.span_mono ?_) hf_span
+  intro g (hg : g ∈ {g ∈ M ⊓ L | ∃ P : FinPlace E → Polynomial ℂ, IsSphericalOff S g.val P})
+  exact ⟨hML hg.1, hg.2⟩
 
 end New
