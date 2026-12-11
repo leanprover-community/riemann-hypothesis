@@ -678,9 +678,11 @@ theorem swap (hp : OscillatorPair T π π') :
   commute g h := (hp.commute h g).symm
 
 /-- The operator `π(e_λ)` commutes with the action of the second group. -/
-theorem map_integratedRep_dsKernel (hp : OscillatorPair T π π') [Nonempty R]
+theorem map_integratedRep_dsKernel (hp : OscillatorPair T π π')
     (hΦ : IsJointHarmonic T l l' Φ) (g' : USign ε') (x : fockSpace η) :
     π' g' (integratedRep π l.dsKernel x) = integratedRep π l.dsKernel (π' g' x) := by
+  rcases isEmpty_or_nonempty R with h_empty | h_nonempty
+  · simp [integratedRep_dsKernel_eq_one_of_isEmpty]
   -- `π(e_λ)` is an integral over the first group, and `π' g'` commutes with each `π g`.
   have h_int (L : fockSpace η →L[ℂ] fockSpace η) (y : fockSpace η) :
       L (integratedRep π l.dsKernel y) = ∫ g : USign ε, l.dsKernel g • L (π g y) :=
@@ -692,7 +694,7 @@ theorem map_integratedRep_dsKernel (hp : OscillatorPair T π π') [Nonempty R]
 
 /-- Along the map `P ↦ π(e_λ) P` from polynomials to Fock space, the representation `π'` of the
 second group has the column action `T.swap.oscRows` as its derived action. -/
-theorem isDerivedAction_integratedRep (hp : OscillatorPair T π π') [Nonempty R]
+theorem isDerivedAction_integratedRep (hp : OscillatorPair T π π')
     (hΦ : IsJointHarmonic T l l' Φ) :
     IsDerivedAction π' ((integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η)
       T.swap.oscRows := by
@@ -704,7 +706,7 @@ theorem isDerivedAction_integratedRep (hp : OscillatorPair T π π') [Nonempty R
 /-- For an oscillator pair π, π' on Fock space and a joint harmonic Φ of parameters `l = 2λ` and
 `l' = 2λ'`, the real part of ⟨Φ, π(e_λ)Φ⟩ is positive. Here `π(e_λ)` is the operator `∫ e_λ g • π g`
 of the discrete series kernel `e_λ` (`New.HCParam.dsKernel`). -/
-theorem re_inner_integratedRep_pos (hp : OscillatorPair T π π') [Nonempty R]
+theorem re_inner_integratedRep_pos (hp : OscillatorPair T π π')
     (hΦ : IsJointHarmonic T l l' Φ) :
     0 < (fockInner Φ (integratedRep π l.dsKernel Φ)).re := by
   -- `Φ` is highest of weight `Λ` and `⟨Φ, π z Φ⟩ > 0` for positive definite `z`
@@ -717,11 +719,15 @@ sides) of an oscillator pair `π`, `π'` (commuting oscillator representations) 
 the second group such that `g ↦ f g ‖g‖ ^ card I` is integrable and `f * e_λ' = e_λ'`, where `e_λ`
 and `e_λ'` are the discrete series kernels of the parameters `l` and `l'`. Then the operator `π'(f)`
 fixes `π(e_λ) Φ`. This applies to `f = e_λ'` and to bump functions that reproduce `e_λ'`. -/
-theorem integratedRep_integratedRep_eq_self (hp : OscillatorPair T π π') [Nonempty R] [Nonempty C]
+theorem integratedRep_integratedRep_eq_self (hp : OscillatorPair T π π')
     (hΦ : IsJointHarmonic T l l' Φ) {f : USign ε' → ℂ}
     (hf : Integrable fun g : USign ε' ↦ f g * ‖g.val.val‖ ^ Fintype.card I)
     (h_repro : ∀ g : USign ε', ∫ y : USign ε', f y * l'.dsKernel (y⁻¹ * g) = l'.dsKernel g) :
     integratedRep π' f (integratedRep π l.dsKernel Φ) = integratedRep π l.dsKernel Φ := by
+  rcases isEmpty_or_nonempty C with h_empty | h_nonempty
+  · have h_id : integratedRep π' f = 1 :=
+      integratedRep_eq_one_of_reproduces_dsKernel_of_isEmpty π' f (by simpa using h_repro 1)
+    rw [h_id, one_apply_eq_self]
   -- Put `proj P = π(e_λ) P`. The polynomial `Φ` is highest of weight `Λ'` for the second group, so
   -- by rigidity it suffices that `proj Φ` has the Casimir value `l'.casimirValue`. Compare the
   -- centred Casimir elements of the two groups.
@@ -835,7 +841,7 @@ private lemma integratedRep_oscRows_compact_eq_zero (hp : OscillatorPair T π π
     simp [hA, hA_parts, hweight]
 
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
-one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
+one Fock space, acting on the rows and columns. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
 harmonic for `T` and `T.swap`. Then for every polynomial `P` there is a smooth compactly supported
 `α` on the second group (an element of `Bumps ε'`) with `π(e_λ) P = π'(α') π(e_λ) Φ`, where
@@ -845,14 +851,52 @@ harmonic for `T` and `T.swap`. Then for every polynomial `P` there is a smooth c
 This smoothing statement is used in place of Howe's duality theorem for real unitary pairs (R. Howe,
 Transcending classical invariant theory). It is proved by Howe's argument
 (`New.IsJointHarmonic.howe_argument`) instead of through irreducibility. -/
-theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R] [Nonempty C]
+theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π')
     (hΦ : IsJointHarmonic T l l' Φ) (P : MvPolynomial I ℂ) : ∃ α : Bumps ε',
     integratedRep π l.dsKernel (polyVector η P) = integratedRep π'
       (fun g : USign ε' ↦ α.val.val g⁻¹) (integratedRep π l.dsKernel Φ) := by
+  have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
+  have empty_variables [IsEmpty I] : ∃ α : Bumps ε',
+      integratedRep π l.dsKernel (polyVector η P) = integratedRep π'
+        (fun g : USign ε' ↦ α.val.val g⁻¹) (integratedRep π l.dsKernel Φ) := by
+    -- All polynomials are constant. Scale a reproducing bump by the ratio of their constants.
+    have h_const : MvPolynomial.constantCoeff Φ ≠ 0 := by
+      intro h_zero
+      apply hΦ.isJointHighest.1
+      change Φ.coeff 0 = 0 at h_zero
+      rw [Φ.eq_C_of_isEmpty, h_zero, map_zero]
+    let c : ℂ := MvPolynomial.constantCoeff P / MvPolynomial.constantCoeff Φ
+    have h_P : P = c • Φ := by
+      rw [P.eq_C_of_isEmpty, Φ.eq_C_of_isEmpty, Algebra.smul_def]
+      change MvPolynomial.C (P.coeff 0) = MvPolynomial.C c * MvPolynomial.C (Φ.coeff 0)
+      rw [← MvPolynomial.C_mul]
+      exact congrArg MvPolynomial.C (div_mul_cancel₀ _ h_const).symm
+    obtain ⟨β, hβ⟩ := (hΦ.swap.hasLargeGap le_rfl).exists_bump_conv_dsKernel
+    let x := integratedRep π l.dsKernel Φ
+    have h_fix : integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹) x = x :=
+      hp.integratedRep_integratedRep_eq_self hΦ (integrable_bump_inv_smul _ β) hβ
+    have h_int (α : Bumps ε') :
+        integratedRep π' (fun g : USign ε' ↦ α.val.val g⁻¹) x =
+          ∫ g : USign ε', α.val.val g⁻¹ • π' g x := by
+      simpa using map_integratedRep hrep (integrable_bump_inv_smul _ α)
+        (ContinuousLinearMap.id ℂ _) x
+    refine ⟨c • β, ?_⟩
+    calc
+      integratedRep π l.dsKernel (polyVector η P) = c • x := by rw [h_P, map_smul, map_smul]
+      _ = c • integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹) x :=
+        congrArg (c • ·) h_fix.symm
+      _ = _ := by
+        rw [h_int β, h_int (c • β), ← integral_smul]
+        simp [smul_smul]
+  rcases isEmpty_or_nonempty R with h_empty | h_nonempty
+  · have : IsEmpty I := T.varEquiv.symm.isEmpty
+    exact empty_variables
+  rcases isEmpty_or_nonempty C with h_empty | h_nonempty
+  · have : IsEmpty I := T.varEquiv.symm.isEmpty
+    exact empty_variables
   -- Let `proj = π(e_λ) ∘ polyVector`, and let `smearΦ α` be `π'(g ↦ α g⁻¹)` applied to `proj Φ`.
   -- The polynomials that `proj` sends into the range of `smearΦ` satisfy the conditions of Howe's
   -- argument `IsJointHarmonic.howe_argument`, so every polynomial is among them.
-  have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
   let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
     (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
   obtain ⟨h_lower, h_diag⟩ := hp.integratedRep_oscRows_compact_eq_zero hΦ

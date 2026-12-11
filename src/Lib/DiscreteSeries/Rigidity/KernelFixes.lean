@@ -87,6 +87,55 @@ lemma conj_dsKernel_neg {h : ℕ} (hg : l.HasGap h) (x : USign ε) :
 with π(f)x = ∫ f(g)π(g)x dg, when such a bounded operator exists. -/
 noncomputable def integratedRep : X →L[ℂ] X := strongIntegral volume fun g ↦ f g • π g
 
+/-- On the zero-dimensional unitary group, integration of a scalar kernel multiplies
+its value at the identity by the mass of the group. -/
+private lemma integratedRep_eq_smul_one_of_isEmpty [IsEmpty n] [CompleteSpace X] :
+    integratedRep π f = ((volume : Measure (USign ε)).real Set.univ * f 1) • 1 := by
+  have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+  let F : X →L[ℂ] X := ((volume : Measure (USign ε)).real Set.univ * f 1) • 1
+  have h_int (x : X) : (∫ g : USign ε, f g • π g x) = F x := by
+    simp only [F, hg, map_one, one_apply_eq_self, integral_const, smul_apply]
+    rw [← Complex.coe_smul, smul_smul]
+  ext x
+  exact (strongIntegral_apply_of_exists _ _ ⟨F, fun y ↦ (h_int y).symm⟩ x).trans (h_int x)
+
+/-- The discrete series kernel has mass one in rank zero. -/
+private lemma dsKernel_mass_of_isEmpty [IsEmpty n] :
+    (volume : Measure (USign ε)).real Set.univ * l.dsKernel 1 = 1 := by
+  let c : ℝ := (volume : Measure (USign ε)).real Set.univ
+  have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+  have h_pos : 0 < (volume : Measure (USign ε)) Set.univ :=
+    isOpen_univ.measure_pos volume ⟨(1 : USign ε), Set.mem_univ _⟩
+  have h_ne_top : (volume : Measure (USign ε)) Set.univ ≠ ⊤ :=
+    (Set.toFinite _).isCompact.measure_ne_top
+  have hc : c ≠ 0 := (ENNReal.toReal_pos h_pos.ne' h_ne_top).ne'
+  have h_degree : l.formalDegree = c⁻¹ := by simp [formalDegree, c, hg]
+  have h_kernel : l.dsKernel (1 : USign ε) = (↑c⁻¹ : ℂ) := by simp [dsKernel, h_degree]
+  change (↑c : ℂ) * l.dsKernel (1 : USign ε) = 1
+  rw [h_kernel, ← ofReal_mul, mul_inv_cancel₀ hc, ofReal_one]
+
+/-- On the zero-dimensional unitary group the discrete series kernel acts as the identity. -/
+lemma integratedRep_dsKernel_eq_one_of_isEmpty [IsEmpty n] [CompleteSpace X] :
+    integratedRep π l.dsKernel = 1 := by
+  rw [integratedRep_eq_smul_one_of_isEmpty, dsKernel_mass_of_isEmpty, one_smul]
+
+/-- On the zero-dimensional unitary group a function reproducing the discrete series kernel at
+the identity acts as the identity in every representation. -/
+lemma integratedRep_eq_one_of_reproduces_dsKernel_of_isEmpty [IsEmpty n] [CompleteSpace X]
+    (h_repro : ∫ y : USign ε, f y * l.dsKernel y⁻¹ = l.dsKernel 1) :
+    integratedRep π f = 1 := by
+  let c : ℝ := (volume : Measure (USign ε)).real Set.univ
+  have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+  have h_mass : (↑c : ℂ) * l.dsKernel (1 : USign ε) = 1 := dsKernel_mass_of_isEmpty
+  have h_repro_one : (↑c : ℂ) * (f 1 * l.dsKernel 1) = l.dsKernel 1 := by
+    simpa [hg, c, ← Complex.coe_smul, smul_eq_mul] using h_repro
+  have h_f : (↑c : ℂ) * f 1 = 1 := by
+    calc
+      _ = ((↑c : ℂ) * f 1) * ((↑c : ℂ) * l.dsKernel 1) := by rw [h_mass, mul_one]
+      _ = (↑c : ℂ) * ((↑c : ℂ) * (f 1 * l.dsKernel 1)) := by ring
+      _ = 1 := by rw [h_repro_one, h_mass]
+  rw [integratedRep_eq_smul_one_of_isEmpty, h_f, one_smul]
+
 variable {π f} [Nonempty n]
   {M Y W : Type*} [AddCommGroup M] [Module ℂ M]
   {B : X →L⋆[ℂ] X →L[ℂ] ℂ} {ι : M →ₗ[ℂ] X} {v : M} {c : ℝ} {ρ : GlModule n M}
@@ -128,11 +177,17 @@ theorem HCParam.IsKHighest.integral_conj_weightMinors_mul {h : ℕ} {ν : HCPara
   simpa [mul_comm] using
     h_hol.integral_mul_conj_weightMinors h_gap.neg.1 hν ((h_cont v).comp (continuous_apply ()))
 
+omit [Nonempty n] in
 include hu hf in
 /-- If `π` is a representation as in `New.IsUnitaryRep` of growth exponent `A` and
 `g ↦ f g * ‖g‖ ^ A` is integrable on `U(diag ε)`, then so is each `g ↦ f g • π g x`. -/
 theorem integrable_smul_rep (x : X) :
     Integrable fun g : USign ε ↦ f g • π g x := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+    have h_fin : IsFiniteMeasure (volume : Measure (USign ε)) :=
+      ⟨(Set.toFinite _).isCompact.measure_lt_top⟩
+    simp [hg]
   -- the integrable function `f g * ‖g‖ ^ A` times the bounded function `‖g‖ ^ (-A) • π g x`
   obtain ⟨c, hc⟩ := hu.growth
   have bound (g : USign ε) : ‖(‖g.val.val‖ ^ A : ℂ)⁻¹ • π g x‖ ≤ c * ‖x‖ := by
@@ -142,6 +197,7 @@ theorem integrable_smul_rep (x : X) :
 
 variable [CompleteSpace X]
 
+omit [Nonempty n] in
 include hu hf in
 /-- If `g ↦ f g * ‖g‖ ^ A` is integrable and `π` is as in `New.IsUnitaryRep` with exponent `A`, then
 a continuous linear map `T` takes `π(f) x` to the integral of `g ↦ f g • T (π g x)`. -/
@@ -155,17 +211,34 @@ namespace HCParam.HasLargeGap
 
 include hg
 
-/-- For n ≥ 1 (`Nonempty n`) and a doubled parameter l = 2λ for the signs ε with gap 500n³+A
+omit [Nonempty n] in
+/-- For a doubled parameter l = 2λ for the signs ε with gap 500n³+A
 (`HasLargeGap`), the function `l.dsKernel` on U(diag ε), e_λ(g) = deg_λ·conj(c_λ(g)), is an
 idempotent kernel in the sense of `New.IsIdempotentKernel`. That is, it is continuous and
 integrable, e(g⁻¹) = conj e(g), e(1) ≠ 0, and ∫ e(z) e(x⁻¹z⁻¹y) dz = e(x⁻¹) e(y)/e(1). -/
 theorem isIdempotentKernel_dsKernel :
-    IsIdempotentKernel l.dsKernel where
-  continuous := by fun_prop
-  integrable := by simpa using hg.integrable_dsKernel_mul_norm_pow 0 (Nat.zero_le _)
-  apply_inv g := by simp [↓dsCoeff_inv, dsKernel, RingHom.map_mul]
-  apply_one_ne_zero := by simp [dsKernel, ne_of_gt]
-  convolution_eq x y := by
+    IsIdempotentKernel l.dsKernel := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+    have h_fin : IsFiniteMeasure (volume : Measure (USign ε)) :=
+      ⟨(Set.toFinite _).isCompact.measure_lt_top⟩
+    have h_mass : (volume : Measure (USign ε)).real Set.univ * l.dsKernel 1 = 1 :=
+      dsKernel_mass_of_isEmpty
+    have h_ne : l.dsKernel 1 ≠ 0 := by
+      intro h_zero
+      simp [h_zero] at h_mass
+    refine ⟨by fun_prop, by simp, ?_, h_ne, ?_⟩
+    · intro g
+      simp [hg, dsKernel]
+    · intro x y
+      simp only [hg, integral_const, ← Complex.coe_smul, smul_eq_mul, div_self h_ne, one_mul]
+      rw [← mul_assoc, h_mass, one_mul]
+  refine ⟨by fun_prop, ?_, ?_, ?_, ?_⟩
+  · simpa using hg.integrable_dsKernel_mul_norm_pow 0 (Nat.zero_le _)
+  · intro g
+    simp [↓dsCoeff_inv, dsKernel, RingHom.map_mul]
+  · simp [dsKernel, ne_of_gt]
+  · intro x y
     -- the integrand is that of Schur orthogonality for `dsCoeff`, times `l.formalDegree ^ 2`
     have h_schur : l.formalDegree * ∫ z : USign ε, l.dsCoeff ↑(y⁻¹ * z * x) * conj (l.dsCoeff z) =
         l.dsCoeff ↑y⁻¹ * l.dsCoeff x :=
@@ -179,13 +252,23 @@ theorem isIdempotentKernel_dsKernel :
       ring
     simp only [h_integrand, integral_const_mul, h_schur, h_value]
 
-/-- For `n ≥ 1` and `λ = l / 2` with gap `500 n³ + A`, let `e_λ = l.dsKernel`. Then there is a
+omit [Nonempty n] in
+/-- For `λ = l / 2` with gap `500 n³ + A`, let `e_λ = l.dsKernel`. Then there is a
 smooth compactly supported `α` on `U(diag ε)` with `∫ α(x⁻¹) e_λ(x⁻¹ g) dx = e_λ(g)` for all `g`. So
 `β * e_λ = e_λ` for the function `β(x) = α(x⁻¹)`; the inverse comes from the convention of
 `New.DiscreteSeries.smear`. -/
 theorem exists_bump_conv_dsKernel :
     ∃ α : Bumps ε, ∀ g : USign ε,
       ∫ x : USign ε, α.val.val x⁻¹ * l.dsKernel (x⁻¹ * g) = l.dsKernel g := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg (g : USign ε) : g = 1 := Subsingleton.elim _ _
+    let α : SmoothU ε ℂ := ⟨fun _ ↦ l.dsKernel 1,
+      ⟨⟨fun _ ↦ l.dsKernel 1, by
+        change ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun _ : Matrix n n ℂ ↦ l.dsKernel 1)
+        exact contDiff_const⟩, rfl⟩⟩
+    refine ⟨⟨α, (Set.toFinite _).isCompact⟩, fun g ↦ ?_⟩
+    simp only [hg, α, integral_const, ← Complex.coe_smul, smul_eq_mul,
+      ← mul_assoc, dsKernel_mass_of_isEmpty, one_mul]
   -- `smear l.dsCoeffSmooth.1 α` is `g ↦ ∫ y, α y⁻¹ • l.dsCoeff (g * y)`
   obtain ⟨α, hα⟩ : ∃ α : Bumps ε, (smear l.dsCoeffSmooth.val) α = l.dsGenerator.val :=
     exists_smear_dsCoeffSmooth_eq hg l.dsGenerator
@@ -268,6 +351,7 @@ theorem exists_integration_by_parts :
     simp [↓map_add, P, integratedRep, h_int, h_real, strongIntegral_apply]
     abel
 
+omit [Nonempty n] in
 /-- Let `l = 2λ` have gap `500 n³ + A`, let `e_λ = l.dsKernel`, and let `π` be a representation of
 `U(diag ε)` on `X` with `IsUnitaryRep A π B` (strongly continuous, `‖π g‖ ≤ C‖g‖^A`, `B` hermitian,
 positive definite and invariant) whose derivative along `ι` is the `gl n`-module `ρ`. Then
@@ -276,6 +360,8 @@ positive definite and invariant) whose derivative along `ι` is the `gl n`-modul
 theorem integratedRep_dsKernel_casimir :
     integratedRep π l.dsKernel (ι (ρ.casimirK 1 v)) =
       ofReal l.casimirValue • integratedRep π l.dsKernel (ι v) := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · simp [casimir, HCParam.casimirValue, Finset.univ_eq_empty]
   obtain ⟨P, hP_eq, hP_ibp⟩ := exists_integration_by_parts hg hu hd
   -- the lemma on the Casimir value of `c_{-λ}` takes the gap of `-l` as an instance
   have gap_neg : (-l).HasLargeGap A := hg.neg
@@ -355,6 +441,7 @@ private lemma integral_dsCoeff_mul_form_eq_zero {ν : n → ℤ} (hv : l.IsKHigh
     integral_const_mul] at h_exchange
   exact (mul_eq_zero.1 h_exchange).resolve_left (by simp [T, ne_of_gt])
 
+omit [Nonempty n] in
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π` be as in `New.IsUnitaryRep` with derivative `ρ`
 along `ι`, and let `v` be `K`-highest of weight `ν`. Suppose `ν - New.HCParam.lowestKType l` lies
 outside `New.HCParam.rootCone l`, the cone of integer vectors `β` with `o ⬝ᵥ β ≤ 0` for every
@@ -364,6 +451,9 @@ integer `o` strictly reversing the order of `l`; this cone contains all sums of 
 theorem integratedRep_eq_zero_of_notMem_rootCone {ν : n → ℤ} (hv : l.IsKHighest ρ ν v)
     (hν_cone : ν - l.lowestKType ∉ l.rootCone) (y : USign ε) :
     integratedRep π l.dsKernel (π y (ι v)) = 0 := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have h_zero : ν - l.lowestKType = 0 := Subsingleton.elim _ _
+    exact (hν_cone (by simp [h_zero, HCParam.rootCone])).elim
   -- Averaging over `K` against `conj (weightMinors ν k)` multiplies `ι v` by `kTypeNormSq ν > 0`,
   -- but kills `dsCoeff` when `ν - l.lowestKType` is outside the cone. So the integral of `dsCoeff`
   -- against any coefficient of `π y (ι v)` vanishes, and the form of
@@ -505,6 +595,7 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
   simp_rw [← h_polar, integral_integral_swap Ψ_int]
   exact re_integral_pos Ψ_int.integral_prod_right fun u ↦ (pos_iff.1 (h_inner_pos u)).1
 
+omit [Nonempty n] in
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π` be a representation of `U(diag ε)` with invariant
 positive form `B` and growth exponent `A` (`New.IsUnitaryRep`), and let `ρ` be its derivative along
 `ι`. Let `v` be `K`-highest of weight `Λ = New.HCParam.lowestKType l` and `x = ι v`. If
@@ -514,6 +605,9 @@ where `e_λ = New.HCParam.dsKernel l` is the function `g ↦ deg_λ · conj(c_λ
 theorem re_integratedRep_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
     (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) :
     0 < (B (ι v) (integratedRep π l.dsKernel (ι v))).re := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have h_one := h_pos 1 (by simpa using (PosDef.one : (1 : Matrix n n ℂ).PosDef))
+    simpa [integratedRep_dsKernel_eq_one_of_isEmpty] using (Complex.pos_iff.mp h_one).1
   -- Average the integrand over `g ↦ k₁⁻¹ g k₂`, `k₁, k₂ ∈ K`; each fiber average has positive real
   -- part by `re_biaverage_dsKernel_pos`.
   let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
@@ -711,7 +805,7 @@ section
 include hg hu hd
 
 attribute [-simp] Complex.coe_smul coe_inner Subtype.forall in
-omit [CompleteSpace X] in
+omit [CompleteSpace X] [Nonempty n] in
 /-- Rigidity. Let `λ` have gap `500 n³ + A`, let `π` be a representation of `U(diag ε)` with
 invariant positive form `B` and growth exponent `A` (`New.IsUnitaryRep`), and `ρ` its derivative
 along `ι`. Let `v` be `K`-highest of weight `New.HCParam.lowestKType l` with `ι (Ω v) = c • ι v` for
@@ -724,6 +818,9 @@ matrix coefficients. -/
 theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
     (hv_casimir : ι (ρ.casimirK 1 v) = ofReal c • ι v) (hc_ge : l.casimirValue ≤ c) (g : USign ε) :
     B (ι v) (π g (ι v)) = B (ι v) (ι v) * l.dsCoeff g := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hg_one : g = 1 := Subsingleton.elim _ _
+    simp [hg_one]
   -- Let `x` be the image of `v` in an inner product space for `B` (`inner_j`), on which `π` acts
   -- by isometries (`norm_j`). In the sum of the module generated by `x` with `l.DsModule` the
   -- vector `(x, -⟪x, x⟫ • dsGenerator)` is highest and orthogonal to `(x, dsGenerator)`, hence to
@@ -766,6 +863,7 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
   rw [coef_apply, x_norm_sq] at h_zero
   simpa [d₁, x₀, x, jι, sub_eq_zero] using h_zero
 
+omit [Nonempty n] in
 include hf in
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π`, `B` be as in `New.IsUnitaryRep` with
 exponent `A`, `ρ` the derivative of `π` along `ι`, and `‖g‖ ^ A • f g` integrable. Suppose (a)
@@ -777,6 +875,10 @@ theorem integratedRep_fix_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
     (hc_ge : l.casimirValue ≤ c)
     (h_repr : ∀ g : USign ε, ∫ y : USign ε, f y * l.dsKernel (y⁻¹ * g) = l.dsKernel g) :
     integratedRep π f (ι v) = ι v := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have h_fix := integratedRep_eq_one_of_reproduces_dsKernel_of_isEmpty
+      (l := l) π f (by simpa using h_repr 1)
+    rw [h_fix, one_apply_eq_self]
   -- The vector `d = π(f) x - x`, with `x = ι v`, is orthogonal to the orbit of `x`, by `h_repr` and
   -- `B x (π g x) = B x x * l.dsCoeff g` (`coeff_eq_dsCoeff_of_isKHighest`); so it is orthogonal to
   -- itself.

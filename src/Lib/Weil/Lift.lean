@@ -442,6 +442,7 @@ section
 
 omit [WeilData E]
 
+omit [Nonempty n] in
 /-- Let `π w` be unitary representations of growth `A` of the unitary group of signs `s : n → ℤˣ` on
 the Fock space of signs `η : ι → ℤˣ`, let `k w` be continuous functions with integrable moment of
 order `A`, and let `T` be a continuous linear map from `fockSpace (realSigns E η)` to a Banach space
@@ -509,7 +510,7 @@ theorem isCuspKernel_typeKernel_neg_of_isJointHarmonic {T : InfinitePlace E → 
     IsCuspKernel 0 (typeKernel (-l) s) :=
   isCuspKernel_typeKernel (l := -l) fun w ↦ ((hΦ w).hasLargeGap (Nat.zero_le _)).neg
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Nonempty n] in
 /-- Evaluating `typeKernel l s` at `x⁻¹` gives `typeKernel (-l) s x` when each `l w` has a large
 gap. -/
 private lemma typeKernel_inv_eq_neg
@@ -598,6 +599,7 @@ theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : 
 
 variable [Nonempty n']
 
+omit [Nonempty n'] in
 /-- Let `Ω` act on pure tensors through the oscillator pairs `π w`, `π' w` and on the theta kernel
 through its real points, let `y` be a form of type `-l`, and write `p w = π w (dsKernel (l w))`. Let
 `k w` be continuous, with integrable moment of order `card ι`, and
@@ -672,6 +674,7 @@ theorem integral_fockInner_mul_typeKernel_ne_zero :
     (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ).apply_one_ne_zero
   exact ne_zero_of_re_pos ((hp w).re_inner_integratedRep_pos (hΦ w))
 
+omit [Nonempty n'] in
 /-- For any polynomial `P` in Fock space, there is a continuous compactly supported function `α`
 on `GInf E t` such that the lift with `polyVector (realSigns E η) P` of any form `y` of type `-l`
 is the real convolution with `α` of the lift with `⊗ polyVector η (Φ w)`: local bumps carry
