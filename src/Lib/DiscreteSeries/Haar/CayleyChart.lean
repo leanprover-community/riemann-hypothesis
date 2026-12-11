@@ -104,11 +104,13 @@ theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x :=
 lemma isClosedEmbedding_U : IsClosedEmbedding fun g : U J ↦ (g : Matrix n n ℂ) :=
   Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit
 
-/-- For a hermitian involution J, a map to U(J) is continuous if and only if it is continuous as a
-map to matrices. -/
+omit [IsHermitianInvolution J] in
+open scoped Matrix.Norms.Operator in
+/-- A map to U(J) is continuous if and only if its matrix is continuous. -/
 theorem continuous_U_iff_matrix {X : Type*} [TopologicalSpace X] {f : X → U J} :
-    Continuous f ↔ Continuous fun x : X ↦ (f x : Matrix n n ℂ) :=
-  isClosedEmbedding_U.continuous_iff
+    Continuous f ↔ Continuous fun x : X ↦ (f x : Matrix n n ℂ) := by
+  have h_units := Units.isOpenEmbedding_val (R := Matrix n n ℂ)
+  exact (h_units.isEmbedding.comp IsEmbedding.subtypeVal).continuous_iff
 
 end
 
