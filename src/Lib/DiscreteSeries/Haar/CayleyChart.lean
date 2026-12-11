@@ -279,11 +279,13 @@ theorem lintegral_gaussian_eq_one : ∫⁻ x : V, ‖rexp (-π * q x)‖ₑ = 1 
     (.of_integral_ne_zero (h_one.trans_ne one_ne_zero))]
   simpa using h_one
 
+omit [FiniteDimensional ℝ W] in
 /-- Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` and `∫ exp (-t q') = (π / t) ^ b` on `W` for all
 `t > 0` (`HasGaussianIntegral`). A linear isomorphism `e` with `q' ∘ e = q` preserves the volume. -/
 theorem HasGaussianIntegral.measurePreserving (e : V ≃ₗ[ℝ] W)
     [h_gauss' : HasGaussianIntegral b q'] (he : ∀ x : V, q' (e x) = q x) :
     MeasurePreserving e := by
+  let : FiniteDimensional ℝ W := FiniteDimensional.of_surjective e.toLinearMap e.surjective
   -- The image of the volume under `e` is invariant and gives the Gaussian of `q'` the integral `1`,
   -- so it is the volume of `W` by the uniqueness of Haar measure.
   have h_emb : Topology.IsClosedEmbedding e.toLinearMap := isClosedEmbedding_of_injective e.ker
