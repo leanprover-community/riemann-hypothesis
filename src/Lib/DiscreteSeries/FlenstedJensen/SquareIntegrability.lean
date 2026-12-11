@@ -563,11 +563,22 @@ theorem exists_decay_bound (f : l.DsModule) (c : ℕ)
   gcongr
   simpa [field] using norm_mul_le (g * y).val.val y⁻¹.val.val
 
-omit hg in
-/-- For `n ≥ 1` and a natural number `c > 8 n²`, the function `g ↦ (2 / ‖g‖) ^ c` is integrable on
+omit [Nonempty n] hg in
+/-- On an empty index the matrix norm vanishes, so the positive power of `2 / ‖g‖` is zero. -/
+private lemma _root_.New.two_div_norm_pow_eq_zero_of_isEmpty [IsEmpty n] (g : USign ε)
+    {c : ℕ} (hc : 0 < c) : (2 / ‖(g : Matrix n n ℂ)‖) ^ c = 0 := by
+  have hg_zero : (g : Matrix n n ℂ) = 0 := Subsingleton.elim _ _
+  simp [hg_zero, zero_pow hc.ne']
+
+omit [Nonempty n] hg in
+/-- For a natural number `c > 8 n²`, the function `g ↦ (2 / ‖g‖) ^ c` is integrable on
 `U(diag ε)`, where `‖g‖` is the operator norm. -/
 theorem _root_.New.integrable_two_div_norm_pow {c : ℕ} (hc : 8 * Fintype.card n ^ 2 < c) :
     Integrable fun g : USign ε ↦ (2 / ‖(g : Matrix n n ℂ)‖) ^ c := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hc_pos : 0 < c := (Nat.zero_le _).trans_lt hc
+    simpa only [two_div_norm_pow_eq_zero_of_isEmpty _ hc_pos, Pi.zero_def] using
+      (integrable_zero (USign ε) ℝ volume)
   simpa using (integral_decay_le volume (j := .id (USign ε)) .monoidHom_id hc 1).1
 
 /-- For `λ` of gap `500 n³ + A`, `f` in `U(𝔤) c_λ` and a natural number `C ≤ A + 1`, the function
@@ -998,6 +1009,7 @@ theorem volume_norm_ball_le_of_formalDegree [hg : l.HasLargeGap B] (hL : ∀ a :
   simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
     (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
 
+omit [Nonempty n] in
 /-- For a parameter `l` and a natural number `c > 8 n²`, the function
 `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, where `deg_λ = l.formalDegree`. -/
 theorem integrable_formalDegree_mul_two_div_norm_pow (l : HCParam ε) {c : ℕ}
@@ -1005,7 +1017,8 @@ theorem integrable_formalDegree_mul_two_div_norm_pow (l : HCParam ε) {c : ℕ}
     Integrable fun g : USign ε ↦ l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ c :=
   (integrable_two_div_norm_pow hc).const_mul l.formalDegree
 
-/-- Let n = `card n` ≥ 1, and let `l = 2λ` be a parameter of gap `500 n³ + B`: its entries are
+omit [Nonempty n] in
+/-- Let n = `card n` and let `l = 2λ` be a parameter of gap `500 n³ + B`: its entries are
 distinct and congruent to n - 1 mod 2, and |λ i - λ j| ≥ 500 n³ + B whenever ε i ≠ ε j. Suppose all
 `|l a| ≤ L` and `c > 8 n²` is a natural number. Then the integral of `deg_λ * (2 / ‖g‖) ^ c` over
 `U(diag ε)`, for its `volume` `New.haarU`, is at most `8 (2000 (n + L + 1)⁶) ^ (2 n²) 2 ^ c`, where
@@ -1015,6 +1028,10 @@ theorem integral_formalDegree_mul_two_div_norm_pow_le [hg : l.HasLargeGap B]
     (hL : ∀ a : n, |l a| ≤ L) {c : ℕ} (hc : 8 * card n ^ 2 < c) :
     ∫ g : USign ε, l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ c ≤
       8 * (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * 2 ^ c := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have hc_pos : 0 < c := (Nat.zero_le _).trans_lt hc
+    simp_rw [two_div_norm_pow_eq_zero_of_isEmpty _ hc_pos, mul_zero, integral_zero]
+    positivity
   -- Balls have measure at most `(K * R ^ 2) ^ (2 * card n ^ 2) * (4 / l.formalDegree)`;
   -- integrating by layers costs a factor `2`, because `c ≤ 2 * (c - 4 * card n ^ 2)`.
   have h_deg_pos : 0 < l.formalDegree := formalDegree_pos hg
@@ -1033,6 +1050,7 @@ theorem integral_formalDegree_mul_two_div_norm_pow_le [hg : l.HasLargeGap B]
         grw [h_layers, ENNReal.toReal_ofReal (by positivity)]
     _ = 8 * K ^ (2 * card n ^ 2) * 2 ^ c := by field
 
+omit [Nonempty n] in
 /-- For `l = 2λ` of gap `500 n³ + B` with all `|l a| ≤ L` and a natural number `c > 8 n²`, the
 function `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, with integral at most
 `8 (2000 (n + L + 1)⁶) ^ (2 n²) 2 ^ c`, where `deg_λ = l.formalDegree`. -/
