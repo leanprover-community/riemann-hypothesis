@@ -600,7 +600,8 @@ private lemma exists_mul_frobenius_smul_sub_add_pow_mul (a : T) (k : ℕ) (v : A
 
 /-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with
 `baseScalar a * frobGen • y = y`. -/
-private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
+private lemma exists_isUnit_mul_frobenius_smul_eq_of_free [Free ℤ_[p] T] [Module.Finite ℤ_[p] T]
+    (a : T)
     (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
     ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y := by
   -- With `α = baseScalar a`, solve `α φ x - x = 1` by successive approximation and put
@@ -641,15 +642,76 @@ private lemma baseScalar_pow_mul_frobGen_pow_mul_smul {a : T} {y : Ainf ⊗[ℤ_
             mul_assoc]
       _ = m • y := by rw [y_eq, ih]
 
-/-- A case of Lang's theorem for `GL₁`. Let `T` be a finite free `ℤ_p`-algebra and `a ∈ T` with
-`1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
-`G_p`, with `φ ^ k s • y = y` and `s • y = a ^ k y` for every Weil pair `(s, k)`, that is, whenever
-`s` acts on the residue field as `x ↦ x ^ (1 / p ^ k)`.
+/-- Lift an element that is unipotent modulo `r` to an element with the same property in a
+finite free algebra. Adjoin a root of a monic polynomial for the divisibility witness, then
+a root of the monic equation that expresses divisibility by `r`. -/
+private theorem finite_free_nilpotent_lift {R : Type} [CommRing R] {T : Type*} [CommRing T]
+    [Algebra R T] [Module.Finite R T] (r : R) (a : T)
+    (h_nilp : ∃ e : ℕ, algebraMap R T r ∣ (1 - a) ^ e) :
+    ∃ (S : Type) (_ : CommRing S) (_ : Algebra R S), Module.Free R S ∧ Module.Finite R S ∧
+      ∃ (a' : S) (f : S →ₐ[R] T), f a' = a ∧
+        ∃ e : ℕ, algebraMap R S r ∣ (1 - a') ^ e := by
+  obtain ⟨e, b, hb⟩ := h_nilp
+  let c := b * (1 - a)
+  have hc : (1 - a) ^ (e + 1) = algebraMap R T r * c := by rw [pow_succ, hb, mul_assoc]
+  have hi : IsIntegral R c := Algebra.IsIntegral.isIntegral c
+  let P := minpoly R c
+  let A := AdjoinRoot P
+  let c' : A := AdjoinRoot.root P
+  let f : A →ₐ[R] T := AdjoinRoot.liftAlgHom P (Algebra.ofId R T) c (minpoly.aeval R c)
+  let Q : A[X] := X ^ (e + 1) - C (algebraMap R A r * c')
+  let B := AdjoinRoot Q
+  let x : B := AdjoinRoot.root Q
+  have hP : P.Monic := minpoly.monic hi
+  have hQ : Q.Monic := monic_X_pow_sub_C _ (Nat.succ_ne_zero _)
+  let b₀ := (AdjoinRoot.powerBasis' hP).basis
+  let b₁ := (AdjoinRoot.powerBasis' hQ).basis
+  let b' := b₀.smulTower b₁
+  have hf : f c' = c := AdjoinRoot.liftAlgHom_root _ _ _ _
+  have hx : Q.eval₂ f (1 - a) = 0 := by
+    change (X ^ (e + 1) - C (algebraMap R A r * c')).eval₂ f (1 - a) = 0
+    simp [hc, hf]
+  let g : B →ₐ[R] T := AdjoinRoot.liftAlgHom Q f (1 - a) hx
+  refine ⟨B, inferInstance, inferInstance, Module.Free.of_basis b', Module.Finite.of_basis b',
+    1 - x, g, ?_, e + 1, algebraMap A B c', ?_⟩
+  · have hg : g x = 1 - a := AdjoinRoot.liftAlgHom_root _ _ _ _
+    simp [hg]
+  · have hz := AdjoinRoot.aeval_eq (f := Q) Q
+    have hz' : aeval x Q = 0 := hz.trans AdjoinRoot.mk_self
+    rw [sub_sub_cancel]
+    simp only [Q, map_sub, map_pow, aeval_X, aeval_C, map_mul] at hz'
+    exact sub_eq_zero.mp hz'
 
-A rank-one form of the fact that unramified representations have a basis of invariants over
-`W(F̄_p)[1/p]` (see Caruso), for a value `a` unipotent modulo `p` and with the period taken in
-`A_inf ⊗ T`. -/
-lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
+/-- Changing the coefficient algebra commutes with the Frobenius and Galois actions. -/
+private lemma map_coefficient_smul {S : Type*} [CommRing S] [Algebra ℤ_[p] S]
+    (f : S →ₐ[ℤ_[p]] T) (m : FrobGal) (y : Ainf ⊗[ℤ_[p]] S) :
+    Algebra.TensorProduct.map (AlgHom.id ℤ_[p] Ainf) f (m • y) =
+      m • Algebra.TensorProduct.map (AlgHom.id ℤ_[p] Ainf) f y := by
+  let F : Ainf ⊗[ℤ_[p]] S →ₐ[ℤ_[p]] Ainf ⊗[ℤ_[p]] T :=
+    Algebra.TensorProduct.map (AlgHom.id ℤ_[p] Ainf) f
+  change F (m • y) = m • F y
+  refine TensorProduct.inductionOn (motive := fun z ↦ F (m • z) = m • F z) y ?_ ?_
+  · intro c t
+    simp [F, smul_tmul']
+  · intro y z hy hz
+    simp [smul_add, hy, hz]
+
+/-- For finite coefficients, lift the Frobenius equation to finite free coefficients and
+map its unit solution back. -/
+private lemma exists_isUnit_mul_frobenius_smul_eq [Module.Finite ℤ_[p] T] (a : T)
+    (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
+    ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y := by
+  obtain ⟨S, _, _, _, _, a', f, hf, ha'⟩ :=
+    finite_free_nilpotent_lift (p : ℤ_[p]) a (by simpa using h_nilp)
+  obtain ⟨y, hy, he⟩ := exists_isUnit_mul_frobenius_smul_eq_of_free a' (by simpa using ha')
+  let F : Ainf ⊗[ℤ_[p]] S →ₐ[ℤ_[p]] Ainf ⊗[ℤ_[p]] T :=
+    Algebra.TensorProduct.map (AlgHom.id ℤ_[p] Ainf) f
+  refine ⟨F y, hy.map F, ?_⟩
+  simpa [F, baseScalar, map_coefficient_smul, hf] using congrArg F he
+
+/-- Construct the unramified period with finite free coefficients. -/
+private lemma exists_unramified_period_of_free [Free ℤ_[p] T] [Module.Finite ℤ_[p] T]
+    (a : T)
     (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
     ∃ y : Ainf ⊗[ℤ_[p]] T,
       IsUnit y ∧
@@ -686,6 +748,40 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
   change ((1, s) : FrobGal) • y = _
   rw [← smul_y_eq k (1, s), h_mul, weil_fix]
+
+/-- A case of Lang's theorem for `GL₁`. Let `T` be a finite `ℤ_p`-algebra and `a ∈ T` with
+`1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
+`G_p`, with `φ ^ k s • y = y` and `s • y = a ^ k y` for every Weil pair `(s, k)`, that is, whenever
+`s` acts on the residue field as `x ↦ x ^ (1 / p ^ k)`.
+
+A rank-one form of the fact that unramified representations have a basis of invariants over
+`W(F̄_p)[1/p]` (see Caruso), for a value `a` unipotent modulo `p` and with the period taken in
+`A_inf ⊗ T`. -/
+lemma exists_unramified_period [Module.Finite ℤ_[p] T] (a : T)
+    (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
+    ∃ y : Ainf ⊗[ℤ_[p]] T,
+      IsUnit y ∧
+      -- (a) the line of `y` is stable
+      (∀ m : FrobGal, ∃ o : T, m • y = 1 ⊗ₜ o * y) ∧
+      -- (b) the action of a Weil element `s` of degree `k`, with and without Frobenius
+      ∀ (s : Gp p) (k : ℕ), IsWeilPair s k →
+        ((ofAdd k, s) : FrobGal) • y = y ∧ s • y = 1 ⊗ₜ a ^ k * y := by
+  obtain ⟨S, _, _, _, _, a', f, hf, ha'⟩ :=
+    finite_free_nilpotent_lift (p : ℤ_[p]) a (by simpa using h_nilp)
+  obtain ⟨y, hy, hstable, hweil⟩ := exists_unramified_period_of_free a' (by simpa using ha')
+  let F : Ainf ⊗[ℤ_[p]] S →ₐ[ℤ_[p]] Ainf ⊗[ℤ_[p]] T :=
+    Algebra.TensorProduct.map (AlgHom.id ℤ_[p] Ainf) f
+  refine ⟨F y, hy.map F, ?_, ?_⟩
+  · intro m
+    obtain ⟨o, ho⟩ := hstable m
+    exact ⟨f o, by simpa [F, map_coefficient_smul] using congrArg F ho⟩
+  · intro s k hs
+    obtain ⟨hφ, hg⟩ := hweil s k hs
+    refine ⟨?_, ?_⟩
+    · simpa [F, map_coefficient_smul] using congrArg F hφ
+    · change ((1, s) : FrobGal) • F y = _
+      change ((1, s) : FrobGal) • y = _ at hg
+      simpa [F, map_coefficient_smul, hf] using congrArg F hg
 
 /-- If `‖1 - b‖ < 1` and `f ≠ 0`, then `b ∈ ℚ̄_p` has an `f`-th root `a` with `‖1 - a‖ < 1`. -/
 lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) :
