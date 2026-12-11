@@ -294,37 +294,87 @@ lemma orbit_col_inclMatrix (k : Type*) [Field k] (u : r ↪ n) :
     obtain ⟨g, hg⟩ := exists_GL_mul_inclMatrix u (b := (of s)ᵀ) (mulVec_injective_iff.2 hs)
     exact ⟨g, congrArg col hg⟩
 
-variable {k : Type*} [Field k] [Finite k]
+variable {k : Type*} [Field k]
 
-/-- Over a finite field with `q` elements, the group of the matrices in `GL_n` that fix the `r`
-basis vectors indexed by `u` has index `∏_{i < r} (q ^ n - q ^ i)`, the number of independent
-families of `r` vectors. -/
+/-- Scaling the selected basis vectors by units gives infinitely many independent families over
+an infinite field when at least one basis vector is selected. -/
+private lemma infinite_independent_families_of_embedding (u : r ↪ n) [Nonempty r] [Infinite k] :
+    Infinite {v : r → n → k // LinearIndependent k v} := by
+  have : Infinite {a : k // a ≠ 0} := by
+    change Infinite ↑{a : k | a ≠ 0}
+    rw [Set.infinite_coe_iff]
+    have h_nezero : (Set.univ \ ({0} : Set k)) = {a : k | a ≠ 0} := by
+      ext a
+      simp
+    rw [← h_nezero]
+    exact Set.infinite_univ.sdiff (Set.finite_singleton (0 : k))
+  let : Infinite kˣ := Infinite.of_injective unitsEquivNeZero.symm unitsEquivNeZero.symm.injective
+  let s : r → n → k := (inclMatrix k u).col
+  have hs : LinearIndependent k s :=
+    mulVec_injective_iff.1 (inclMatrix_mulVecLin_injective u k)
+  let f (a : kˣ) : {v : r → n → k // LinearIndependent k v} :=
+    ⟨_, hs.units_smul (fun _ ↦ a)⟩
+  refine Infinite.of_injective f fun a b hab ↦ ?_
+  apply Units.ext
+  obtain ⟨i⟩ := ‹Nonempty r›
+  exact hs.smul_left_injective i (congrFun (congrArg Subtype.val hab) i)
+
+/-- The stabilizer of the basis vectors indexed by `u` has index
+`∏_{i < r} (q ^ n - q ^ i)`, with `q = Nat.card k`. This counts linearly independent
+families, using index zero when the orbit is infinite. -/
 lemma index_stabilizer_inclMatrix (u : r ↪ n) :
     (MulAction.stabilizer (GL n k) (inclMatrix k u).col).index =
       ∏ i ∈ Finset.range (Fintype.card r), (Nat.card k ^ Fintype.card n - Nat.card k ^ i) := by
-  cases nonempty_fintype k
-  -- The index is the number of independent families; reindex them by `Fin (card r)` to count them.
-  have h_card : Nat.card {s : r → n → k | LinearIndependent k s} =
-      Nat.card {s : Fin (Fintype.card r) → n → k // LinearIndependent k s} :=
-    Nat.card_congr (((Fintype.equivFin r).arrowCongr (.refl (n → k))).subtypeEquiv fun s ↦
-      (linearIndependent_equiv (Fintype.equivFin r).symm).symm)
-  have h_le : Fintype.card r ≤ Module.finrank k (n → k) := by
-    simpa using Fintype.card_le_of_embedding u
-  rw [MulAction.index_stabilizer, orbit_col_inclMatrix, ← Nat.card_coe_set_eq, h_card,
-    card_linearIndependent h_le, Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card,
-    Fin.prod_univ_eq_prod_range fun i ↦ Fintype.card k ^ Fintype.card n - Fintype.card k ^ i]
+  classical
+  rcases finite_or_infinite k with h_finite | h_infinite
+  · let : Finite k := h_finite
+    let : Fintype k := Fintype.ofFinite k
+    -- Count independent families by reindexing them with `Fin (card r)`.
+    have h_card : Nat.card {s : r → n → k | LinearIndependent k s} =
+        Nat.card {s : Fin (Fintype.card r) → n → k // LinearIndependent k s} :=
+      Nat.card_congr (((Fintype.equivFin r).arrowCongr (.refl (n → k))).subtypeEquiv fun s ↦
+        (linearIndependent_equiv (Fintype.equivFin r).symm).symm)
+    have h_le : Fintype.card r ≤ Module.finrank k (n → k) := by
+      simpa using Fintype.card_le_of_embedding u
+    rw [MulAction.index_stabilizer, orbit_col_inclMatrix, ← Nat.card_coe_set_eq, h_card,
+      card_linearIndependent h_le, Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card,
+      Fin.prod_univ_eq_prod_range fun i ↦ Fintype.card k ^ Fintype.card n - Fintype.card k ^ i]
 
-/-- Factoring out `q ^ N` in `ℂ`: for `0 < q` and `i ≤ N`,
+  · let : Infinite k := h_infinite
+    cases isEmpty_or_nonempty r with
+    | inl h_empty =>
+        let : IsEmpty r := h_empty
+        have h_stab : MulAction.stabilizer (GL n k) (inclMatrix k u).col = ⊤ := by
+          ext g
+          exact iff_true_intro (MulAction.mem_stabilizer_iff.2 (Subsingleton.elim _ _))
+        simp [h_stab, Fintype.card_eq_zero]
+    | inr h_nonempty =>
+        let : Nonempty r := h_nonempty
+        let : Nonempty n := h_nonempty.map u
+        let : Infinite {v : r → n → k // LinearIndependent k v} :=
+          infinite_independent_families_of_embedding u
+        rw [MulAction.index_stabilizer, orbit_col_inclMatrix, ← Nat.card_coe_set_eq,
+          Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite (α := k)]
+        symm
+        exact Finset.prod_eq_zero (Finset.mem_range.mpr Fintype.card_pos) (by
+          simp [zero_pow Fintype.card_ne_zero])
+
+/-- Factoring out `q ^ N` in `ℂ`: for `i ≤ N`,
 `((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i))`. -/
-private lemma cast_pow_sub_pow_eq {q N i : ℕ} (hq : 0 < q) (hi : i ≤ N) :
+private lemma cast_pow_sub_pow_eq {q N i : ℕ} (hi : i ≤ N) :
     ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) := by
+  obtain rfl | hq := q.eq_zero_or_pos
+  · by_cases hN : N = 0
+    · obtain rfl : i = 0 := Nat.eq_zero_of_le_zero (hN ▸ hi)
+      simp [hN]
+    · simp [zero_pow hN]
   have hq_ne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq.ne'
   rw [Nat.cast_sub (Nat.pow_le_pow_right hq hi), inv_pow, pow_sub₀ _ hq_ne hi]
   push_cast
   field_simp
 
-/-- Over a finite field with `q` elements, the index of the group of the matrices in `GL_n` that fix
-the `r` basis vectors indexed by `u` is the complex number
+/-- With `q = Nat.card k`, the index of the matrices in `GL_n` that fix the `r` basis vectors
+indexed by `u` is the complex number
 `q ^ (n r) ∏_{n - r < i ≤ n} (1 - q⁻¹ ^ i)`. -/
 lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
     ((MulAction.stabilizer (GL n k) (inclMatrix k u).col).index : ℂ) =
@@ -333,13 +383,12 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
           (1 - (Nat.card k : ℂ)⁻¹ ^ i) := by
   rw [index_stabilizer_inclMatrix]
   have h_le : Fintype.card r ≤ Fintype.card n := Fintype.card_le_of_embedding u
-  have hq_pos : 0 < Nat.card k := Nat.card_pos
   set q := Nat.card k
   set N := Fintype.card n
   set M := Fintype.card r
   have h_factor (i : ℕ) (hi : i ∈ Finset.range M) :
       ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) :=
-    cast_pow_sub_pow_eq hq_pos ((Finset.mem_range.1 hi).le.trans h_le)
+    cast_pow_sub_pow_eq ((Finset.mem_range.1 hi).le.trans h_le)
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
       ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) :=
     Finset.prod_nbij' (N - ·) (N - ·) (by grind) (by grind) (by grind) (by grind) fun _ _ ↦ rfl
