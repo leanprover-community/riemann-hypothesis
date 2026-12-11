@@ -727,14 +727,23 @@ absolute determinant of its derivative Φᴴ J dΦ (`New.logDerivU`), read in th
 every f : U(J) → [0, ∞], with N = card n, ∫_A (w p / `New.volU` N) f(e^{it} Φ p) dp ≤ ∫ f, the right
 side for `volume` = `New.haarU` J; here `New.circleScalar` t is the scalar e^{it} and `New.volU` N
 the normalising constant of the measure. -/
-theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V] [BorelSpace V]
-    [(volume (α := V)).IsAddHaarMeasure] (e : V ≃ₗ[ℝ] Matrix n n ℝ) (he : MeasurePreserving e)
+theorem Haar.lintegral_chart_rotate_le [MeasureSpace V] [BorelSpace V]
+    (e : V ≃ₗ[ℝ] Matrix n n ℝ) (he : MeasurePreserving e)
     {A : Set V} {Φ : V → U J} (hA : MeasurableSet A) (hΦ_inj : A.InjOn Φ)
     (hΦ_diff : ∀ p ∈ A, DifferentiableAtU Φ p) {w : V → ℝ}
     (hw : ∀ p ∈ A, |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| = w p) :
     ∀ᵐ t : ℝ, ∀ f : U J → ENNReal,
       ∫⁻ p : V in A, ENNReal.ofReal (w p / volU (card n)) * f (circleScalar t * Φ p) ≤
         lintegral volume f := by
+  -- The coordinates give finite dimension and carry Haar measure back to the domain.
+  let : FiniteDimensional ℝ V := FiniteDimensional.of_injective e.toLinearMap e.injective
+  have h_e_inv : Measurable e.symm := e.symm.toLinearMap.continuous_of_finiteDimensional.measurable
+  have h_volume : (volume : Measure (Matrix n n ℝ)).map e.symm = volume := by
+    rw [← he.map_eq, Measure.map_map h_e_inv he.measurable]
+    rw [show (e.symm ∘ e : V → V) = id from funext e.symm_apply_apply, Measure.map_id]
+  have : (volume (α := V)).IsAddHaarMeasure := by
+    rw [← h_volume]
+    infer_instance
   -- For almost every `t`, the points `circleScalar t * Φ p` lie in the Cayley chart for almost all
   -- `p ∈ A`. On a set `O` of such `p`, change variables by
   -- `Ψ p = cayleyChartInv (circleScalar t * Φ p)`.
