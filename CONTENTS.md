@@ -402,6 +402,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Congruences/Selmer/AuxiliaryPrimes` (307): Auxiliary primes, anticyclotomic characters, slopes and ties
 - `New/Congruences/Selmer/SelmerData` (421): Selmer data, tied Selmer groups and classes as functions
 - `New/Congruences/Selmer/Count` (382): The dual of a tied Selmer group and the count
+- `New/Congruences/Selmer/TiedClasses` (99): The tied Selmer group as a group of cohomology classes
 - `New/Congruences/Selmer/Mirror` (497): Reciprocity at conjugate primes
 - `New/Congruences/Selmer/OneSystem` (290): The universal twist and one system of equations for all twists
 - `New/Congruences/Selmer/Descent` (428): The descent
@@ -554,7 +555,9 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **PrimeNumberTheorem**: The prime number theorem in progressions
 
+- `Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth` (293): Growth of Dirichlet L-functions near the line `re s = 1`
 - `Lib/Analytic/PrimeNumberTheorem/Tauberian` (291): A Tauberian theorem with a power of the logarithm
+- `Lib/Analytic/PrimeNumberTheorem/ZeroFreeRegion` (150): A zero-free region for Dirichlet L-functions
 
 ### CM: Complex multiplication
 

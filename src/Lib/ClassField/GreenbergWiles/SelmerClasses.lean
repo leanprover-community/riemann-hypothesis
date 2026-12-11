@@ -206,7 +206,7 @@ theorem mul_pow_le_of_le {ι : Type*} (S : Finset ι) {c b h m f Y : ℕ} {l bv 
     _ = Y * h * (∏ v ∈ S, l v) * ∏ v ∈ S, bv v * hv v := by
         rw [prod_mul_distrib, prod_mul_distrib]
         ring
-    _ = Y * h * (∏ v ∈ S, l v) * m ^ #S := by simp_all
+    _ = Y * h * (∏ v ∈ S, l v) * m ^ #S := by rw [prod_congr rfl hbv, prod_const]
 
 section GreenbergWiles
 
