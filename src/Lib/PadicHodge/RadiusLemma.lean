@@ -183,13 +183,26 @@ lemma exists_p_pow_mul_ev_eq_add_z_pow_mul {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S
       (simp [pow_mul, hX, C_eq_algebraMap, Subalgebra.algebraMap_def, sub_eq_zero]
        ring) ) p ^ 2 * hs
 
+/-- The relation `z ^ N = p ^ 2 * ev X` forces `N > 0`: at exponent zero, the power series
+`1 - p ^ 2 * X` would be a unit sent to zero. -/
+private lemma pos_of_z_pow_eq_p_sq_mul_ev {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+    (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) : 0 < N := by
+  by_contra! hN
+  obtain rfl : N = 0 := Nat.eq_zero_of_le_zero hN
+  have h_unit : IsUnit (1 - C ((p : c.S) ^ 2) * X) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
+  have h_zero : ev (1 - C ((p : c.S) ^ 2) * X) = 0 := by
+    simpa [C_eq_algebraMap, sub_eq_zero] using hX
+  exact not_isUnit_zero (h_zero ▸ h_unit.map ev)
+
 /-- Values of `ev` at `X = z ^ N / p ^ 2` are fixed by the projection onto `S_B`. -/
-lemma extendedCoord_oneIndex_ev {N : ℕ} (hN : 0 < N) {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+lemma extendedCoord_oneIndex_ev {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (G : c.S⟦X⟧) :
     c.extendedCoord c.oneIndex (ev G) = ev G := by
   -- The projection fixes the truncations, so the difference is divisible by every power of `z`.
   refine sub_eq_zero.mp (c.eq_zero_of_z_pow_dvd fun n ↦ ?_)
   obtain ⟨s, G', hs⟩ := exists_p_pow_mul_ev_eq_add_z_pow_mul hX n G
+  have hN := pos_of_z_pow_eq_p_sq_mul_ev hX
   grw [Nat.le_mul_of_pos_left n hN, ← (isUnit_p.pow (2 * n)).dvd_mul_left]
   simp [mul_sub, ← map_p_pow_mul, hs, _root_.dvd_sub, extendedCoord_oneIndex_eq_self, pow_mem,
     extendToBPlus_mul]
@@ -210,7 +223,7 @@ variable [DecidableEq d]
 omit [Fintype d] [DecidableEq d] in
 /-- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element of `S` when `ev` evaluates
 at `X = z ^ N / p ^ 2` with values in `Amax` and `e * A ≤ N * δ`. -/
-private lemma exists_E_pow_dvd_sub_pow_mul_ev {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
+private lemma exists_E_pow_dvd_sub_pow_mul_ev {N : ℕ} {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
     {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (h_ev : ∀ G : c.S⟦X⟧, ev G = algebraMap Amax BPlus (ev₀ G))
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) {A δ : ℕ} (h_le : c.e * A ≤ N * δ) (G : c.S⟦X⟧) :
     ∃ s : c.S, ainfToBPlus c.E ^ A ∣ ainfToBPlus s - p ^ (2 * δ) * ev G := by
@@ -222,20 +235,20 @@ private lemma exists_E_pow_dvd_sub_pow_mul_ev {N : ℕ} (hN : 0 < N) {ev₀ : c.
   obtain ⟨a, w, -, ha⟩ :=
     c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul (y * ev₀ G') A
   have h_tail : ainfToBPlus c.z ^ (N * δ) * ev G' = ainfToBPlus a + ainfToBPlus c.E ^ A * w := by
-    rw [← extendedCoord_oneIndex_ev hN hX G', ← c.extendToBPlus_mul _ (by simp [pow_mem]), hy]
+    rw [← extendedCoord_oneIndex_ev hX G', ← c.extendToBPlus_mul _ (by simp [pow_mem]), hy]
     simpa [mul_assoc, map_p_pow_mul, h_ev] using ha
   exact ⟨s + a, by simp [hs, h_tail]⟩
 
 /-- Let `ev` evaluate at `X = z ^ N / p ^ 2` with values in `Amax`, and let `V` be a unit over
 `S⟦X⟧`. For `e * A ≤ N * δ`, the `y` with `ev V y` congruent to a vector in `ℕ ^ d` modulo `E ^ A`
 span a submodule that contains `p ^ (4 * δ) • S ^ d`. -/
-lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
+lemma pow_smul_mem_span_of_unit {N : ℕ} {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
     {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (h_ev : ∀ G : c.S⟦X⟧, ev G = algebraMap Amax BPlus (ev₀ G))
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (V : (Matrix d d c.S⟦X⟧)ˣ) {A δ : ℕ}
     (h_le : c.e * A ≤ N * δ) (x : d → c.S) :
     p ^ (4 * δ) • x ∈ Submodule.span c.S (natCongruentSet c (V.val.map ev) A) := by
   -- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element `s G` of `S`.
-  choose s hs using exists_E_pow_dvd_sub_pow_mul_ev hN h_ev hX h_le
+  choose s hs using exists_E_pow_dvd_sub_pow_mul_ev h_ev hX h_le
   refine Submodule.mem_span.mpr fun L hL ↦ ?_
   simp_rw [natCongruentSet, ← mem_span_singleton, ← Ideal.Quotient.eq] at hs hL
   -- `f` evaluates matrices modulo `E ^ A`, and `g` reduces matrices over `S`.
@@ -574,7 +587,7 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
   obtain ⟨V, rfl⟩ : ∃ V : (Matrix d d c.S⟦X⟧)ˣ, ε ^ b • V = V' := MulAction.surjective _ V'
   refine ⟨V.map ev₀.mapMatrix.toMonoidHom, ↑D⁻¹,
     ⟨fun g hg ↦ smul_inv_eq_self_of_val_eq_smul_map_frobEnd (hB_fix g hg) hD_eq, ?_,
-      fun A δ hA x ↦ pow_smul_mem_span_of_unit (NeZero.pos _) (fun _ ↦ rfl) hX V hA x⟩⟩
+      fun A δ hA x ↦ pow_smul_mem_span_of_unit (fun _ ↦ rfl) hX V hA x⟩⟩
   -- multiply by `D = p ^ b φ ^ l (B)`, use `hBZ_frob`; `h_pa` accounts for `(p * ev ε) ^ b`
   rw [← mul_smul_comm, D.eq_inv_mul_iff_mul_eq, hD_eq, smul_mul_assoc, ← RingHom.coe_pow, hBZ_frob]
   ext
