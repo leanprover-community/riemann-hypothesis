@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/0909.2999v1",
+    "sha256": "97c28b21ece4cec640a43dc8c7136ec925001d46e9555e413df1b3f9865daae7",
+    "citation": {
+      "id": "gan-gross-prasad2012",
+      "type": "article"
+    }
+  }
+}
