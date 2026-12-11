@@ -788,7 +788,8 @@ variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Module ℤ_[p] T'] [Fai
 
 /-! ### Restriction of scalars from R to ℤ_p -/
 
-/-- Let R ⊃ Z_p be an algebraic domain and each S_i finite free over R. Let the f_i: T' → S_i be
+omit [FaithfulSMul ℤ_[p] R] in
+/-- Let R be an algebraic Z_p-domain and each S_i finite free over R. Let the f_i: T' → S_i be
 Z_p-linear and jointly injective, and let (e_a) be a finite Z_p-basis of T'. Then the vectors
 v_a = (γ(l-th coordinate of f_i e_a))_{i,γ,l} are C_p-linearly independent, where γ runs over the
 Z_p-algebra maps R → C_p. -/
@@ -797,6 +798,14 @@ lemma linearIndependent_algHom_coord (h_inj : ∀ x : T', (∀ i : ι, f i x = 0
       fun (a : κ) (l : Σ i : ι × (R →ₐ[ℤ_[p]] ℂ_[p]), Fin (finrank R (S i.fst))) ↦
         l.fst.snd ((finBasis R (S l.fst.fst)).coord l.snd (f l.fst.fst (e a))) := by
   classical
+  obtain h_empty | h_nonempty := isEmpty_or_nonempty κ
+  · exact linearIndependent_empty_type
+  let k := Classical.choice h_nonempty
+  -- Joint injectivity on a nonzero basis vector detects the kernel of the scalar map.
+  have : FaithfulSMul ℤ_[p] R := (faithfulSMul_iff_algebraMap_injective ..).mpr fun a b hab ↦ by
+    have h_zero : (a - b) • e k = 0 := h_inj _ fun i ↦ by
+      rw [_root_.map_smul, ← algebraMap_smul R, map_sub, hab, sub_self, zero_smul]
+    simpa [sub_eq_zero] using congrArg (e.coord k) h_zero
   -- The claim: the space of linear relations `a : κ → ℂ_[p]` among the vectors is zero. It is
   -- stable under the Galois group, so by `le_of_hodgeTate_stable` it suffices to kill the fixed
   -- algebraic relations of norm at most one. These have coefficients in `ℤ_[p]`.
