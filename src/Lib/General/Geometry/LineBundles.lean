@@ -440,10 +440,20 @@ lemma map_evalSection_fromSpec (hU : IsAffineOpen U) (h : LandsIn t U) :
     Spec.map (evalSection t h) ≫ hU.fromSpec = t := by
   simp [evalSection, hU.SpecMap_appLE_fromSpec t (isAffineOpen_top _) h, IsAffineOpen.fromSpec_top]
 
-/-- Two `A`-valued points of an affine open `U` are equal if all sections over `U` have the same
-value at them. -/
+/-- Two `A`-valued points are equal if the first lands in the affine open `U` and every section
+over `U` has the same value at both points. -/
 lemma point_eq_of_ofSection_eq {x t : Spec A ⟶ X} (hU : IsAffineOpen U) (ht : LandsIn t U)
-    (hx : LandsIn x U) (h_val : ∀ s : Γ(X, U), ofSection s A t = ofSection s A x) : t = x := by
+    (h_val : ∀ s : Γ(X, U), ofSection s A t = ofSection s A x) : t = x := by
+  have hx : LandsIn x U := by
+    rcases subsingleton_or_nontrivial A with hA | hA
+    · let : Subsingleton A := hA
+      intro y _
+      exact isEmptyElim (show PrimeSpectrum A from y)
+    · let : Nontrivial A := hA
+      by_contra hout
+      have h_one := h_val 1
+      rw [ofSection_eq ht, ofSection_eq_zero hout, map_one] at h_one
+      exact (one_ne_zero : (1 : A) ≠ 0) h_one
   have h_eval : evalSection t ht = evalSection x hx :=
     ConcreteCategory.hom_ext _ _ fun s ↦ by rw [← ofSection_eq ht, ← ofSection_eq hx, h_val]
   rw [← map_evalSection_fromSpec hU ht, h_eval, map_evalSection_fromSpec hU hx]

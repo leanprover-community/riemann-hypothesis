@@ -444,7 +444,7 @@ lemma ofSection_eq (hτ : IsJet (M := M) φ w₀ ℓ τ) {U : X.Opens} (hU : Lan
 lemma unique (hτ : IsJet (M := M) φ w₀ ℓ τ) (hτ' : IsJet φ w₀ ℓ τ') : τ = τ' := by
   -- Both jets lie in an affine open set around `φ w₀` and give each section the same value.
   obtain ⟨U, hU, mem⟩ := exists_isAffineOpen_landsIn (φ w₀)
-  exact point_eq_of_ofSection_eq hU (hτ.landsIn mem) (hτ'.landsIn mem) fun s ↦
+  exact point_eq_of_ofSection_eq hU (hτ.landsIn mem) fun s ↦
     (hτ.ofSection_eq mem s).trans (hτ'.ofSection_eq mem s).symm
 
 /-- The composite of a jet `τ` of `φ` with a morphism `p : X ⟶ Y` is a jet of `w ↦ φ w ≫ p`. -/
@@ -465,7 +465,7 @@ lemma congr (hτ : IsJet (M := M) φ w₀ ℓ τ) (h_eq : φ =ᶠ[𝓝 w₀] ψ)
 lemma fst_comp (hτ : IsJet (M := M) φ w₀ ℓ τ) : specMap (fstHom ℂ ℂ M).toRingHom ≫ τ = φ w₀ := by
   -- Both points lie in an affine open set `U` and give each section the same value.
   obtain ⟨U, hU, mem⟩ := exists_isAffineOpen_landsIn (φ w₀)
-  refine point_eq_of_ofSection_eq hU ((hτ.landsIn mem).comp _) mem fun s ↦ ?_
+  refine point_eq_of_ofSection_eq hU ((hτ.landsIn mem).comp _) fun s ↦ ?_
   simp [isRegularOn_ofSection s _ _ (hτ.landsIn mem), hτ.ofSection_eq mem s]
 
 /-- If all points `φ w` lie over one point `b` of `S`, a jet `τ` of `φ` lies over `b`, seen as a

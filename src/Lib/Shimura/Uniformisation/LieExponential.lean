@@ -524,7 +524,7 @@ private lemma exists_point_of_relations_eq_zero {V : (Spec (CommRingCat.of ℂ))
   have h_lift (q : P.Ring) : lift (algebraMap P.Ring Γ(A.left, U) q) = ev q :=
     RingHom.liftOfSurjective_comp_apply _ P.algebraMap_surjective ⟨ev, h_ker⟩ q
   refine ⟨homMk (map (CommRingCat.ofHom lift : Γ(A.left, U) ⟶ CommRingCat.of ℂ) ≫ hU.fromSpec)
-      (point_eq_of_ofSection_eq hV (landsIn_preimage.mp ((landsIn_fromSpec hU _).mono e)) hV1
+      (point_eq_of_ofSection_eq hV (landsIn_preimage.mp ((landsIn_fromSpec hU _).mono e))
         fun r ↦ ?_),
     landsIn_fromSpec hU _, funext fun i ↦ ?_⟩
   · -- The point lies over `Spec ℂ`, since the constants are evaluated as before.
@@ -603,7 +603,7 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
     obtain ⟨h_in, h_a⟩ := hψ (a y) (hF hy)
     refine ⟨?_, (hc _).continuousAt.comp (ha y hy)⟩
     simp only [Function.comp_apply, h_inv (hF hy)]
-    refine OverMorphism.ext (point_eq_of_ofSection_eq hU h_in hy fun s ↦ ?_)
+    refine OverMorphism.ext (point_eq_of_ofSection_eq hU h_in fun s ↦ ?_)
     obtain ⟨q, rfl⟩ := P.aeval_val_surjective s
     rw [ev_aeval _ h_in, ev_aeval _ hy, h_a]
   · -- Right inverse: `ψ (g z)` has coordinates `g z`, and `c (g z) = z`.
