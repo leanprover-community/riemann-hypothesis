@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli
+public import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.NumberTheory.BernoulliPolynomials
 import Mathlib.NumberTheory.Multiplicity
@@ -226,18 +227,20 @@ private lemma sq_dvd_primorial_mul_sum_char_pow_sub {O : Type*} [CommRing O]
     mul_sum_char_pow_sub_eq_sum_zmod N χ (e + 1) m _ _ _
   simpa only [h_split] using dvd_sum fun a _ ↦ h_class a
 
-/-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
-`P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
-without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
-`P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
-modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
-theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
-    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
+/-- The Bernoulli congruence in a coefficient ring where multiplication by a positive integer
+is injective. -/
+private lemma voronoi_congruence_bernoulli_of_hasUniqueDiv {O : Type*} [CommRing O] [HasUniqueDiv O]
+    (χ : DirichletCharacter O N) {m c : ℕ} (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
     (m : O) ∣
       primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
           ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
         (c ^ (e + 1) - 1) *
           ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
+  by_cases hm : m = 0
+  · subst m
+    have hc : c = 1 := by simpa using hcm
+    simp [hc]
+  let : NeZero m := ⟨hm⟩
   -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
   -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
   obtain ⟨w, hw⟩ := sq_dvd_primorial_mul_sum_char_pow_sub N e χ m
@@ -250,6 +253,40 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
     nsmul_right_injective (ne m) ?_⟩
   simp only [← sum_val_eq_sum_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
   linear_combination (c ^ (e + 1) - 1) * hw - (primorial (e + 2) * (e + 2)) * hv
+
+/-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
+`P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
+without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
+`P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
+modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
+theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O]
+    (χ : DirichletCharacter O N) {m c : ℕ} (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
+    (m : O) ∣
+      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
+          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
+        (c ^ (e + 1) - 1) *
+          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
+  -- Prove the congruence in the integral group ring before evaluating at the character.
+  let universalUnits : (ZMod N)ˣ →* (MonoidAlgebra ℤ (ZMod N)ˣ)ˣ :=
+    (MonoidAlgebra.of ℤ (ZMod N)ˣ).toHomUnits
+  let χ₀ : DirichletCharacter (MonoidAlgebra ℤ (ZMod N)ˣ) N := MulChar.ofUnitHom universalUnits
+  let eval : MonoidAlgebra ℤ (ZMod N)ˣ →+* O :=
+    MonoidAlgebra.liftNCRingHom (Int.castRingHom O)
+      ((Units.coeHom O).comp χ.toUnitHom) (fun _ _ ↦ mul_comm _ _)
+  have hevalUnit (a : (ZMod N)ˣ) : eval (χ₀ a) = χ a := by
+    have hu : χ₀ a = (universalUnits a : MonoidAlgebra ℤ (ZMod N)ˣ) :=
+      MulChar.ofUnitHom_coe universalUnits a
+    rw [hu]
+    change eval (MonoidAlgebra.single a 1) = χ a
+    exact (MonoidAlgebra.liftNCRingHom_single (Int.castRingHom O)
+      ((Units.coeHom O).comp χ.toUnitHom) (fun _ _ ↦ mul_comm _ _) a 1).trans
+      (by simp)
+  have heval (a : ZMod N) : eval (χ₀ a) = χ a := by
+    by_cases ha : IsUnit a
+    · simpa only [ha.unit_spec] using hevalUnit ha.unit
+    · simp [MulChar.map_nonunit _ ha]
+  simpa [heval, map_ofNat] using
+    map_dvd eval (voronoi_congruence_bernoulli_of_hasUniqueDiv N e χ₀ hcm hcN)
 
 omit [NeZero N] in
 /-- For a prime `l`, one of `c = 1 + N` and `c = 1 + 2 N` is prime to `l`. This `c` is `≡ 1 mod N`,
