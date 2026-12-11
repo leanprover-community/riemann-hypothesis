@@ -73,10 +73,15 @@ lemma odd_primeNorm (hp : chiK d p ≠ 1) : Odd (primeNorm d p) := by
   rw [h_eq]
   exact ((Fact.out : p.Prime).odd_of_ne_two (ne_two_of_chiK_ne_one hp)).pow
 
-/-- If `p` is inert in `ℚ(√-d)`, then `p < q_p = primeNorm d p = p ^ 2`. -/
+omit [Fact p.Prime] in
+/-- If `chiK d p = -1`, then `p < primeNorm d p = p ^ 2`. -/
 lemma lt_primeNorm_of_chiK_eq_neg_one (hp : chiK d p = -1) : p < primeNorm d p := by
+  have hp_gt : 1 < p := by
+    by_contra! hp_le
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hp_le with rfl | rfl <;>
+      norm_num [chiK, quadraticChar_zero] at hp
   rw [primeNorm, ite_eq_left hp]
-  exact lt_self_pow₀ (Fact.out : p.Prime).one_lt one_lt_two
+  exact lt_self_pow₀ hp_gt one_lt_two
 
 variable [PadicPlace p]
 
