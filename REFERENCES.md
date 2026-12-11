@@ -158,7 +158,7 @@ The citations of 119 other files were not part of this check, nor were further c
 | M. Harris, D. Soudry, R. Taylor, l-adic representations ... I | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
 | M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975), Theorem 2, p. 193 | compared, place confirmed | `Lib/Analytic/QuadraticTwist` |
 | Mazur-Tate, no title given | work found, no place given | `New/Congruences/FirstOrder/AuxiliaryPrimeTie`, `New/Congruences/FitTwistsExist` |
-| Miller and Schmid, On the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
+| Miller and Schmid, On the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012), arXiv 1106.2149v1, Theorem A (§1) | compared, place confirmed | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Milne, Arithmetic Duality Theorems | work found, no place given | `Lib/General/Algebra/CartanMap` |
 | Milne, Class Field Theory | compared, place confirmed | `Lib/ClassField/HeckeL/ContinuationAtOne` |
 | Milne, Étale Cohomology | compared, place confirmed | `Lib/Cohomology/TorsionTheories` |
