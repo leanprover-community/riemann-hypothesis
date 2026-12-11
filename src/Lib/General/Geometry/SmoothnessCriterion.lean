@@ -62,11 +62,12 @@ private lemma New.Variety.aeval_mul_eq_zero_of_map_eq_zero {A R S V : Type*} [Co
 /-- Let `S` be a quotient of a standard étale algebra over a normal domain `A`, with a map to a
 domain `V` in which `A` embeds. Then `S` is étale over `A` after inverting some `g` whose image in
 `V` is a unit. -/
-lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [IsDomain A]
+lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A]
     [IsIntegrallyClosed A] [CommRing S] [CommRing V] [IsDomain V] [Algebra A S] [Algebra A V]
     [Algebra S V] [IsScalarTower A S V] [FaithfulSMul A V] (C : StandardEtalePair A)
     (π : C.Ring →ₐ[A] S) (hπ : Function.Surjective π) :
     ∃ g : S, IsUnit (algebraMap S V g) ∧ Algebra.Etale A (Away g) := by
+  let : IsDomain A := (FaithfulSMul.algebraMap_injective A V).isDomain (algebraMap A V)
   -- The image `y` in `V` of the generator `P.x` is a simple root of the monic `P.f`. By normality
   -- `P.f = minpoly A y * q`, and inverting `q(P.x)` kills the kernel of `π`.
   obtain ⟨⟨P⟩⟩ : IsStandardEtale A C.Ring := instIsStandardEtaleRing C
@@ -146,7 +147,7 @@ lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Typ
 `A`-algebra, with a map to a domain `V` in which `A` embeds. Then `S` is standard smooth of relative
 dimension `d` over `R` after inverting some `g` whose image in `V` is a unit. -/
 lemma New.Variety.exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*} {d : ℕ}
-    [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [CommRing S] [CommRing V] [IsDomain V]
+    [CommRing R] [IsIntegrallyClosed R] [CommRing S] [CommRing V] [IsDomain V]
     [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S] [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra (MvPolynomial (Fin d) R) V] [Algebra S V] [IsScalarTower (MvPolynomial (Fin d) R) S V]
     (h_inj : Function.Injective (algebraMap (MvPolynomial (Fin d) R) V))
@@ -154,6 +155,8 @@ lemma New.Variety.exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*
     (hπ : Function.Surjective π) :
     ∃ g : S, IsUnit (algebraMap S V g) ∧
       Algebra.IsStandardSmoothOfRelativeDimension d R (Away g) := by
+  let : IsDomain R := (h_inj.comp (MvPolynomial.C_injective (Fin d) R)).isDomain
+    ((algebraMap (MvPolynomial (Fin d) R) V).comp MvPolynomial.C)
   have : FaithfulSMul (MvPolynomial (Fin d) R) V :=
     (faithfulSMul_iff_algebraMap_injective _ V).2 h_inj
   obtain ⟨g, g_unit, g_etale⟩ := exists_etale_away_of_faithful (V := V) C π hπ
@@ -472,7 +475,7 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
     {w₀ : Fin d → ℂ}
     {emb : R ⟶ of ℂ} {k : Type} {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {V : ValuationSubring ℂ}
     {arc : Spec (of V) ⟶ X} [Field k] {ϑ : V →+* k} [IsLocalHom ϑ] (s : X ⟶ Spec R)
-    [LocallyOfFiniteType s] [IsDomain R] [IsIntegrallyClosed R]
+    [LocallyOfFiniteType s] [IsIntegrallyClosed R]
     (h_imm : IsHolomorphicImmersionAt φ w₀)
     (h_arc_extends : specMap V.subtype ≫ arc = φ w₀)
     (h_over : ∀ w : Fin d → ℂ, φ w ≫ s = Spec.map emb) (h_emb_inj : Function.Injective emb)
