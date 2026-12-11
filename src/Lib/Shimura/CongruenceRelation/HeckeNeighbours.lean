@@ -615,21 +615,56 @@ lemma IsTwistedReduction.pull_picClass_eq_nsmul (hg : IsTwistedReduction hx₀ h
     rw [hg.pointEquiv_comp]
   simpa [← pull_picClass, pull_comp, hψ, pointEquiv_apply, frobeniusTwist] using h_pull
 
-/-- If `π` and `ψ` are surjective, then so is a twisted reduction `g` of `ψ`, on underlying
-schemes. -/
+/-- The twisted reduction of a surjective map is surjective on underlying schemes. -/
 lemma IsTwistedReduction.surjective [IsAlgClosed k] (hg : IsTwistedReduction hx₀ hx ψ g)
-    (hπ : Function.Surjective π) [Surjective ψ.left] : Surjective g.left := by
-  have : IsClosedImmersion hx.schemeMap.left :=
-    IsClosedImmersion.isStableUnderBaseChange.of_isPullback hx.isGroupBaseChange.isPullback.flip
-      (.spec_of_surjective _ ((bijective_iterateFrobenius k l f).surjective.comp hπ))
-  refine ⟨fun c' ↦ ?_⟩
-  -- Lift a preimage of `c'` under `ψ` to `x₀.groupScheme`; Frobenius fixes underlying points.
-  obtain ⟨a, ha⟩ := ψ.left.surjective (hx.schemeMap.left c')
-  obtain ⟨c, hc, -⟩ := Scheme.exists_preimage_of_isPullback hx₀.isGroupBaseChange.isPullback a _
-    (by simpa [specMap, ← ψ.w, ha, -Over.w] using congrArg (fun φ ↦ φ.base c') hx.schemeMap.w)
-  refine ⟨c, hx.schemeMap.left.isClosedEmbedding.injective ?_⟩
-  simpa [ha, hc, frobeniusTwist, absFrobenius_apply, pointEquiv_apply] using
-    congrArg (fun φ ↦ φ.left c) (hg.pointEquiv_comp (𝟙 x₀.groupScheme))
+    [Surjective ψ.left] : Surjective g.left := by
+  let F := specMap (iterateFrobenius k l f)
+  let e : k ≃+* k := RingEquiv.ofBijective _ (bijective_iterateFrobenius k l f)
+  have : IsIso (CommRingCat.ofHom (iterateFrobenius k l f)) :=
+    e.toCommRingCatIso.isIso_hom
+  have : IsIso F := by
+    change IsIso (Spec.map (CommRingCat.ofHom (iterateFrobenius k l f)))
+    infer_instance
+  -- Regard the target as the base change along `π` after changing its base map by Frobenius.
+  have hx_base : IsPullback hx.schemeMap.left (x.groupScheme.hom ≫ F)
+      y'.groupScheme.hom (specMap π) :=
+    hx.isGroupBaseChange.isPullback.of_iso (Iso.refl _) (Iso.refl _) (asIso F) (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp [F, specMap])
+  let g₀ := hx_base.lift (hx₀.schemeMap.left ≫ ψ.left) x₀.groupScheme.hom
+    (by simpa only [Category.assoc, ψ.w] using hx₀.isGroupBaseChange.isPullback.w)
+  have hg₀_left : g₀ ≫ hx.schemeMap.left = hx₀.schemeMap.left ≫ ψ.left :=
+    hx_base.lift_fst _ _ _
+  have hg₀_base : g₀ ≫ (x.groupScheme.hom ≫ F) = x₀.groupScheme.hom :=
+    hx_base.lift_snd _ _ _
+  have hg₀_pb : IsPullback g₀ hx₀.schemeMap.left hx.schemeMap.left ψ.left :=
+    IsPullback.of_right
+      (by rw [hg₀_base, ψ.w]; exact hx₀.isGroupBaseChange.isPullback.flip)
+      hg₀_left hx_base.flip
+  have hg₀_surj : Function.Surjective g₀ := by
+    intro z
+    obtain ⟨u, hu⟩ := ψ.left.surjective (hx.schemeMap.left z)
+    obtain ⟨v, hv, -⟩ := Scheme.exists_preimage_of_isPullback hg₀_pb z u hu.symm
+    exact ⟨v, hv⟩
+  -- The twisted map is the base-changed map after the absolute Frobenius of the source.
+  have hg_eq : g.left = absFrobenius f x₀.groupScheme ≫ g₀ := by
+    apply hx.isGroupBaseChange.isPullback.hom_ext
+    · have h_left := congrArg Over.Hom.left (hg.pointEquiv_comp (𝟙 x₀.groupScheme))
+      simp only [frobeniusTwist, pointEquiv_apply, Over.comp_left, Over.id_left, Category.id_comp,
+        Category.assoc, Over.map_map_left, Over.homMk_left] at h_left
+      change g.left ≫ hx.schemeMap.left =
+        absFrobenius f x₀.groupScheme ≫ 𝟙 x₀.groupScheme.left ≫ hx₀.schemeMap.left ≫
+          ψ.left at h_left
+      rw [Category.id_comp] at h_left
+      simpa only [Category.assoc, hg₀_left] using h_left
+    · rw [← cancel_mono F]
+      simp only [Category.assoc, hg₀_base]
+      rw [← Category.assoc g.left x.groupScheme.hom F, g.w]
+      exact ((absFrobenius_comm f x₀.groupScheme (.mk (𝟙 _)) x₀.groupScheme.hom).trans
+        (x₀.groupScheme.hom ≫= by simpa using! comp_absFrobenius f (.mk (𝟙 _)) (𝟙 _))).symm
+  rw [hg_eq]
+  exact ⟨fun z ↦ by
+    obtain ⟨u, rfl⟩ := hg₀_surj z
+    exact ⟨u, by simp [absFrobenius_apply]⟩⟩
 
 /-- If `x₀` is rigid, `g` has multiplier `μ` and `μ` kills the kernel of `ψ`, then `μ` kills the
 points of the kernel of `g` with values in local Noetherian rings. -/
@@ -665,7 +700,7 @@ lemma IsTwistedReduction.comp_nsmul_id_eq_zero (hg : IsTwistedReduction hx₀ hx
 characteristic `l`, `ψ : y ⟶ y'` a linear isogeny with multiplier `r`, and `l ^ f * r = M` with
 `M ≠ 0`. Then the reduction `x` of `y'` along `π` followed by the Frobenius `t ↦ t ^ l ^ f` has a
 twisted reduction `g : x₀ ⟶ x` of `ψ`, and `g` is an isogeny with multiplier `M`. -/
-lemma exists_isTwistedReduction_isIsogeny [IsAlgClosed k] (hπ : Function.Surjective π)
+lemma exists_isTwistedReduction_isIsogeny [IsAlgClosed k]
     (hx₀ : x₀.IsPullbackAlong (specMap π) y) (ψ : y.groupScheme ⟶ y'.groupScheme) [IsIsogeny ψ]
     [IsLinear ψ] {r M : ℕ} [NeZero M]
     (hψ_cls : pull ψ.left y'.lineBundle.picClass = r • y.lineBundle.picClass)
@@ -685,7 +720,7 @@ lemma exists_isTwistedReduction_isIsogeny [IsAlgClosed k] (hπ : Function.Surjec
   -- `g` is quasi-finite, since its multiplier is not zero, and surjective, hence an isogeny
   have hg_isog : IsIsogeny g :=
     isIsogeny_of_locallyQuasiFinite g
-      (locallyQuasiFinite_of_pull_picClass x₀.isProjEmbedding NeZero.out hg_cls) (hg.surjective hπ)
+      (locallyQuasiFinite_of_pull_picClass x₀.isProjEmbedding NeZero.out hg_cls) hg.surjective
   exact ⟨x, hx, g, hg, hg_cls, hg_isog⟩
 
 end TwistedReduction
@@ -1005,7 +1040,7 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
     {s : Spec (CommRingCat.of V) ⟶ (U.family.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin d)).left}
     (h_point : U.family.IsPointOf 1 z s)
     -- the reduction `x₀` of the object under `s` to an algebraically closed field
-    {w : SplitFinPlace E} [Field k] [IsAlgClosed k] {π : V →+* k} (hπ : Function.Surjective π)
+    {w : SplitFinPlace E} [Field k] [IsAlgClosed k] {π : V →+* k}
     {x₀ : ThetaObject U.family (Spec (CommRingCat.of k))}
     (hx₀ : x₀.IsPullbackAlong (specMap π)
       (s ≫ (U.family.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin d)).hom))
@@ -1061,7 +1096,7 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
       l ^ m B * w.val.q ^ finrank (ResField w.val) B = l ^ m ⊥ := by
     simpa [h_exp] using pow_sub_mul_pow _ B.finrank_le
   choose x hx g hg hg_cls hg_isog using fun B ↦
-    exists_isTwistedReduction_isIsogeny hπ hx₀ (ψ B) (hψ_cls B) (h_split B)
+    exists_isTwistedReduction_isIsogeny hx₀ (ψ B) (hψ_cls B) (h_split B)
   -- The torsion sections in the kernel of `ψ C`: the `w`-part is `C`, and `l ^ m ⊥` kills them all.
   have h_ker_res (C : Submodule (ResField w.val) (D.Index → ResField w.val))
       (v : D.Index → ResField w.val) : e.fullStructure.torsionPoint (σ v) ≫ ψ C = 0 ↔ v ∈ C :=

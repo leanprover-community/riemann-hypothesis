@@ -167,7 +167,7 @@ lemma New.Variety.UniversalFamily.GraphClosure.congruenceRelation {E : Type} [Fi
       (residue V)) ≫ α ≫ (u A).left
   obtain ⟨W, hW, reduction⟩ : ∃ W ≠ ⊥, FactorsThrough twist (· ⊔ W) := by
     -- the Frobenius exponents: `l ^ ((n - r A) * f) = q ^ (n - r A)`
-    refine U.exists_ne_bot_factorsThrough_sup hβ (along (hc b)) residue_surjective rfl ?_ hD hw
+    refine U.exists_ne_bot_factorsThrough_sup hβ (along (hc b)) rfl ?_ hD hw
       (fun A ↦ by dsimp only [r]; rw [pow_mul', ← hq, Fintype.card_fin]) fun A ↦ along (hu A b)
     -- the centre of the arc lies above `w`
     refine w.val.isMaximal.eq_of_le (ker_ne_top _) fun a ha ↦ ?_
