@@ -355,7 +355,7 @@ places `τ` of `v(π_p) ∑ (κ(τ) / p ^ e - κ(-p ^ e τ))₊` over `e ∈ I_p
 `v(π_p)` is `1/2` for `p = d` and `1` otherwise. The set `I_p` consists of the odd numbers if `p`
 is inert in `ℚ(√-d)`, of all positive numbers if `p = d`, and is empty if `p` splits. Let
 `p ≤ k = D.k` be a prime and `l` a degree with `κ(τ) ≤ l_τ ≤ κ(τ) + x ^ 42`, `x = D.x`. Suppose
-every near pair `(τ, e')` has `e' = e τ` and `j τ = ⌊l_τ / p ^ e'⌋`; near means that `e' ∈ I_p`,
+every near pair `(τ, e')` has `e' = e τ` and `κ(τ) / p ^ e' ≤ j τ + 1`; near means that `e' ∈ I_p`,
 that `e' < l₀ / 2`, where `l₀` is the least power of `3` above `27 * D.towerExp`, and that `τ`
 and its partner `-p ^ e' * τ` are `b`-places, that is, lie in `D.bPlaces`, where the weight is
 `b = D.b`. Then `γ_p |l| - |j| + 3 f (log b + 2) ≤ S_p + ∑ v(B_τ)`, where
@@ -365,7 +365,8 @@ product of the `n♯ = D.lossFactorCount` integers after `(l_τ - n♯)₊`. -/
 lemma gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add [Fact p.Prime]
     {l : D.Φ × Unit →₀ ℕ} (hl : D.IsNearWeights l) (hk : p ≤ D.k) {e j : D.Φ → ℕ}
     (h_exponent : ∀ (τ : D.Φ) (e' : ℕ), D.IsNearPair p τ e' → e' = e τ)
-    (h_floor : ∀ (τ : D.Φ) (e' : ℕ), D.IsNearPair p τ e' → j τ = l (τ, ()) / p ^ e') :
+    (h_bound : ∀ (τ : D.Φ) (e' : ℕ), D.IsNearPair p τ e' →
+      (D.weight τ : ℝ) / p ^ e' ≤ j τ + 1) :
     gammaPrime P.d p * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ τ : D.Φ, (padicValNat p (D.lossProduct (l (τ, ()))) : ℝ) := by
   set γ : ℝ := gammaPrime P.d p
@@ -384,9 +385,8 @@ lemma gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add [Fact p.Prime]
       padicValNat p (D.lossProduct (l (τ, ()))) := by
     have h_min : D.partnerMinSum p τ ≤ j τ + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b /
       (D.k * p) := by
-      refine D.partnerMinSum_le (e₀ := e τ) (cast_nonneg _) fun e' he' ↦ ⟨h_exponent τ e' he', ?_⟩
-      calc (D.weight τ : ℝ) / p ^ e' ≤ l (τ, ()) / (p ^ e' : ℕ) := by grw [hl.weight_le τ, cast_pow]
-        _ ≤ j τ + 1 := by grw [h_floor τ e' he', ← floor_div_eq_div (K := ℝ), ← lt_floor_add_one]
+      exact D.partnerMinSum_le (e₀ := e τ) (cast_nonneg _) fun e' he' ↦
+        ⟨h_exponent τ e' he', h_bound τ e' he'⟩
     linarith [D.error_le_padicValNat_lossProduct hk (l (τ, ()))]
   have h_sum : ∑ τ : D.Φ, (3 * (D.logB + 2) + D.x ^ 42 + D.partnerMinSum p τ - j τ) ≤
       ∑ τ : D.Φ, (padicValNat p (D.lossProduct (l (τ, ()))) : ℝ) :=
@@ -587,8 +587,13 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
     mem_filter.2 ⟨mem_univ τ, e', h_near⟩
   have h_exponent (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : e' = e τ :=
     h_near.exponent_unique hp.out hk (he τ (h_mem h_near))
-  have h_floor (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : j τ = l (τ, ()) / p ^ e' := by
-    rw [h_exponent τ e' h_near, hj_mem τ (h_mem h_near)]
+  have h_bound (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') :
+      (D.weight τ : ℝ) / p ^ e' ≤ j τ + 1 := by
+    have h_floor : j τ = l (τ, ()) / p ^ e' := by
+      rw [h_exponent τ e' h_near, hj_mem τ (h_mem h_near)]
+    calc (D.weight τ : ℝ) / p ^ e' ≤ l (τ, ()) / (p ^ e' : ℕ) := by
+          grw [hl.weight_le τ, cast_pow]
+      _ ≤ j τ + 1 := by grw [h_floor, ← floor_div_eq_div (K := ℝ), ← lt_floor_add_one]
   set ν' : D.Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : D.Φ × Unit →₀ ℕ := partnerDegree (P.partner D.towerExp p) Φ₀ e j
   obtain ⟨η, h_decomp⟩ :=
@@ -613,7 +618,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   have h_compare : γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by
     simpa [Fintype.sum_prod_type] using
-      D.gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add hl hk h_exponent h_floor
+      D.gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add hl hk h_exponent h_bound
   exact h_twelve.mono (by linarith)
 
 /-- Let `w` be a tight frame of length `M = D.M` with multiplicities `c` such that the form of
