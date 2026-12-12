@@ -56,7 +56,8 @@ instance isSplitLevel_nonInducedPlaces : IsSplitLevel D.nonInducedPlaces D.N whe
   star_notMem := by
     -- The induced places form one orbit of `Φ`, which contains no conjugate pair as `N` splits.
     have h_ne (τ σ : D.Φ) : (σ / τ) • D.inducedPlace τ ≠ star (D.inducedPlace τ) :=
-      P.smul_ne_star D.N_modEq_one (D.p_mem_inducedPlace τ)
+      P.smul_ne_star (D.p_mem_inducedPlace τ)
+        (P.not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one) (P.chiK_eq_one_of_modEq_one D.N_modEq_one)
     simpa [nonInducedPlaces, ← inducedPlace_mul] using h_ne
   q_eq w hw := P.q_eq_of_modEq_one D.N_modEq_one (D.natCast_mem_of_mem_nonInducedPlaces hw)
   v_natCast w hw := D.v_N_eq_exp_neg_one (D.natCast_mem_of_mem_nonInducedPlaces hw)

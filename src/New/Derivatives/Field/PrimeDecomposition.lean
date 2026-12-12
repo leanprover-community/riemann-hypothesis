@@ -752,6 +752,14 @@ lemma q_eq_pow_lcm_of_inert (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (h_inert
   rw [q_eq_pow_orderOf_frobElem hp_mem (not_dvd_q₁_mul_d_of_inert h_inert), Prod.orderOf]
   simp [h_inert]
 
+/-- If `p` is prime to `q₁ d` and `chiK d p = 1`, no element of `Gal(E/K)` sends a place
+`w` above `p` to its complex conjugate. -/
+lemma smul_ne_star (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd : ¬p ∣ P.q₁ s * P.d)
+    (hp_split : chiK P.d p = 1) : v • w ≠ star w := by
+  -- The second coordinate of every Frobenius power is `1`, whereas conjugation requires `-1`.
+  rw [Ne, smul_eq_star_iff_exists_frobElem_pow hp_mem hp_not_dvd]
+  simp [hp_split]
+
 /-! ### Primes congruent to `1` modulo `q₁ d` -/
 
 variable (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d])
@@ -772,15 +780,6 @@ omit [Fact p.Prime] in
 lemma frobElem_eq_one : P.frobElem s p = 1 := by
   simp [placeOfInt, chiK_eq_one_of_modEq_one hp_modEq,
     (natCast_eq_natCast_iff p 1 (P.q₁ s)).2 hp_modEq.of_mul_right]
-
-/-- If `w` is a finite place of `E` above a prime `p ≡ 1` modulo `q₁ d`, then no infinite place `v`
-of `E`, read as an element of `Gal(E/K)`, sends `w` to its complex conjugate `star w`. -/
-lemma smul_ne_star (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) :
-    v • w ≠ star w := by
-  -- the Frobenius element is trivial, so `(v, -1)` is not a power of it
-  rw [Ne, smul_eq_star_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_modEq),
-    frobElem_eq_one hp_modEq]
-  simp
 
 end Decomposition
 

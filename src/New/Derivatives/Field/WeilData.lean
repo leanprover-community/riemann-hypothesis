@@ -128,7 +128,8 @@ lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s}
   have inv_mul_smul_smul : (u⁻¹ * v) • u • w = v • w := by
     simp [HeightOneSpectrum.ext_iff, Ideal.ext_iff, galOfPlaceInt, smul_smul]
   rw [← inv_mul_smul_smul, smul_eq_self_iff_eq_one hp_mod hp_mem_smul, inv_mul_eq_one] at huv
-  exact huv.resolve_right (smul_ne_star hp_mod hp_mem_smul)
+  exact huv.resolve_right (smul_ne_star hp_mem_smul
+    (not_dvd_q₁_mul_d_of_modEq_one hp_mod) (chiK_eq_one_of_modEq_one hp_mod))
 
 end SplitPlace
 
