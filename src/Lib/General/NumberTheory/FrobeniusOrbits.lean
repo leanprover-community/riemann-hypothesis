@@ -148,9 +148,10 @@ end InertResidue
 
 /-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
 extension degree divides `n`. -/
-lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
+lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k]
     [Field L] [Finite L] [Algebra k L] (n : ℕ) :
     Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
+  let : Finite k := Finite.of_injective _ (algebraMap k L).injective
   let : Fintype k := Fintype.ofFinite k
   rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
   simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
