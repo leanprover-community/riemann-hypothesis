@@ -460,7 +460,7 @@ lemma exists_isHodgeTateFrame
       ∃ b : Basis ι ℂ_[p] (T →ₛₗ[(γ : R →+* ℂ_[p])] ℂ_[p]),
         (∀ i : ι, b i ∈ hodgeTateMaps ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
   -- Lift `γ` to `δ` with algebraic values, and take a basis `U` of invariant vectors over `BdR`.
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ fun r ↦ (Algebra.IsAlgebraic.isAlgebraic r).algHom γ
   obtain ⟨U, hU⟩ := TauCeti.exists_gl_forall_col_mem_of_span (h.top_le_span_fixed e δ)
   -- The Hodge frame `hodgeMatrix W k` is still invariant, with `W` invertible over `BdRPlus`.
   obtain ⟨Y, W, k, h_hodge⟩ :=
@@ -554,7 +554,7 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
   have : RingHomCompTriple (algebraMap R R') (toRingHom γ') (toRingHom (γ'.comp φ)) :=
     ⟨(γ'.comp_toRingHom φ).symm⟩
   let h : T →ₗ[R] T' := ⟨f.toAddHom, f.map_smul'⟩
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ'
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ' fun r ↦ (Algebra.IsAlgebraic.isAlgebraic r).algHom γ'
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_baseChange u h (b.isBaseChange_of_map_basis b' h hb)
     (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])

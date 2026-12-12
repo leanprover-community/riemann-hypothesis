@@ -68,16 +68,15 @@ instance : Algebra.IsAlgebraic ℤ_[p] (PadicAlgCl p) :=
   IsFractionRing.comap_isAlgebraic_iff.mpr (PadicAlgCl.isAlgebraic _)
 
 variable (γ) in
-/-- If R is algebraic over Z_p, every Z_p-algebra homomorphism γ: R → C_p factors through a
-Z_p-algebra homomorphism δ: R → Q̄_p. -/
-lemma exists_algHom_lift [Algebra.IsAlgebraic ℤ_[p] R] :
+/-- A `ℤ_[p]`-algebra homomorphism `γ` with algebraic values factors through `PadicAlgCl p`. -/
+lemma exists_algHom_lift (hγ : ∀ r : R, IsAlgebraic ℤ_[p] (γ r)) :
     ∃ δ : R →ₐ[ℤ_[p]] PadicAlgCl p, ∀ r : R, γ r = δ r := by
   -- The values of `γ` are algebraic over `ℤ_[p]`, so they lie in the algebraically closed subfield
   -- `PadicAlgCl p` of `ℂ_[p]`; restrict the codomain of `γ` to it.
   let incl : PadicAlgCl p →ₐ[ℤ_[p]] ℂ_[p] := IsScalarTower.toAlgHom ℤ_[p] (PadicAlgCl p) ℂ_[p]
   have h_range (r : R) : γ r ∈ incl.range := by
-    have h_alg : IsAlgebraic (PadicAlgCl p) (γ r) := ((Algebra.IsAlgebraic.isAlgebraic r).algHom
-      γ).extendScalars (algebraMap_injective ℤ_[p] (PadicAlgCl p))
+    have h_alg : IsAlgebraic (PadicAlgCl p) (γ r) :=
+      (hγ r).extendScalars (algebraMap_injective ℤ_[p] (PadicAlgCl p))
     exact Variety.IsAbsIntegrallyClosed.mem_range_of_isIntegralElem h_alg.isIntegral
   let e : PadicAlgCl p ≃ₐ[ℤ_[p]] incl.range := AlgEquiv.ofInjectiveField incl
   exact ⟨e.symm.toAlgHom.comp (γ.codRestrict _ h_range),
@@ -102,7 +101,7 @@ lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s 
       ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
     f ∈ hodgeTateMaps ρ γ u := by
   rw [hodgeTateMaps_eq_tauceti]
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ fun r ↦ (Algebra.IsAlgebraic.isAlgebraic r).algHom γ
   refine PadicComplex.mem_hodgeTateMaps_of_span hs (fun r ↦ ?_) ?_
   · filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
     simp [hδ, hg]

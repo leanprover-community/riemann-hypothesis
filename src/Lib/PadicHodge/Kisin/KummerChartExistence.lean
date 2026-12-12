@@ -67,12 +67,13 @@ variable {p : ℕ} [ThePrime p] {𝔣 : ℕ+} {g : Gp p} {c : WittFq 𝔣}
 /-- The Z_p-algebra homomorphism from Λ = W(F_{p^f}) to Q̄_p that becomes the restriction of θ
 after the inclusion of Q̄_p in C_p. -/
 noncomputable def wittToQpBar : WittFq 𝔣 →ₐ[ℤ_[p]] PadicAlgCl p :=
-  (exists_algHom_lift (OC.toPadicIntAlgHom (theta.comp (algebraMap (WittFq 𝔣) Ainf)))).choose
+  (exists_algHom_lift (OC.toPadicIntAlgHom (theta.comp (algebraMap (WittFq 𝔣) Ainf)))
+    fun r ↦ (Algebra.IsAlgebraic.isAlgebraic r).algHom _).choose
 
 /-- For a Witt vector `c` over `𝔣`, `wittToQpBar c`, viewed in `C_p`, is `θ` of the image
 of `c` in `Ainf`. -/
 lemma coe_wittToQpBar : wittToQpBar c = (theta (algebraMap (WittFq 𝔣) Ainf c)).val :=
-  ((exists_algHom_lift _).choose_spec c).symm
+  ((exists_algHom_lift _ (fun r ↦ (Algebra.IsAlgebraic.isAlgebraic r).algHom _)).choose_spec c).symm
 
 /-- The map from Λ = W(F_{p^f}) to Q̄_p given by θ is injective. -/
 lemma wittToQpBar_injective : Function.Injective (wittToQpBar (p := p) (𝔣 := 𝔣)) :=
