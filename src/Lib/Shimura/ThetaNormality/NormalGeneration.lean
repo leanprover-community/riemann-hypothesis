@@ -117,17 +117,37 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
       TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply,
     AddSubgroup.coe_neg, neg_add_rev] using h_main
 
-omit hB in
+omit hB hp in
 /-- If a natural number `N` that is a unit of the ring `O` kills the dual lattice modulo `L`, then
 the order of the dual lattice modulo `L` is a unit of `O`. -/
 private lemma IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem
-    (hB : IsAppellHumbert B χ) {O : Type*} [CommRing O] {N : ℕ} (hN : IsUnit (N : O))
+    {O : Type*} [CommRing O] {N : ℕ} (hN : IsUnit (N : O))
     (hN_kills : ∀ a ∈ B.dualLattice, N • a ∈ L) :
     IsUnit (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) := by
-  have h_finite : Finite (B.dualLattice ⧸ B.latticeInDual) :=
-    hB.finite_dualLattice_quotient
+  by_cases hN_zero : N = 0
+  · have h_zero_unit : IsUnit (0 : O) := by simpa [hN_zero] using hN
+    have : Subsingleton O := subsingleton_of_zero_eq_one (isUnit_zero_iff.mp h_zero_unit)
+    simpa only [Subsingleton.elim (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) 1]
+      using isUnit_one
+  -- Multiplication by `N` embeds the dual lattice in the finitely generated lattice `L`.
+  let scale : B.dualLattice →ₗ[ℤ] L :=
+    ((N : ℤ) • B.dualLattice.subtype).codRestrict L fun a ↦ by
+      simpa only [LinearMap.smul_apply, Submodule.subtype_apply, Nat.cast_smul_eq_nsmul]
+        using hN_kills a a.property
+  have scale_injective : Injective scale := by
+    intro a b hab
+    apply Subtype.ext
+    apply smul_right_injective V (Nat.cast_ne_zero.mpr hN_zero : (N : ℂ) ≠ 0)
+    simp only [Nat.cast_smul_eq_nsmul]
+    simpa only [scale, LinearMap.codRestrict_apply, LinearMap.smul_apply,
+      Submodule.subtype_apply, Nat.cast_smul_eq_nsmul] using congrArg Subtype.val hab
+  have : AddGroup.FG B.dualLattice :=
+    Module.Finite.iff_addGroup_fg.mp (Module.Finite.of_injective scale scale_injective)
   have kills : ∀ s : B.dualLattice ⧸ B.latticeInDual, N • s = 0 :=
     mk_surjective.forall.mpr fun a ↦ (eq_zero_iff _).mpr (hN_kills a a.property)
+  have h_finite : Finite (B.dualLattice ⧸ B.latticeInDual) :=
+    AddCommGroup.finite_of_fg_isAddTorsion _ fun s ↦
+      isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨N, Nat.pos_of_ne_zero hN_zero, kills s⟩
   exact isUnit_of_dvd_unit (card_dvd_exponent_nsmul_rank' _ kills).natCast (mod_cast hN.pow _)
 
 /-- In an `O`-submodule `M` of `V → ℂ`, if `(Nat.card G : O) • (a / q) • y` expands as
@@ -260,7 +280,7 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
   have h_finite : Finite G := hB.finite_dualLattice_quotient
   let h_fintype : Fintype G := Fintype.ofFinite G
   have card_unit : IsUnit (Nat.card G : O) :=
-    hB.isUnit_natCard_dualLattice_quotient_of_nsmul_mem hN hN_kills
+    IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem hN hN_kills
   let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
   have inv_mem (s : G) : ∃ e : O, algebraMap O ℂ e * c s.out * c (-s.out) = 1 := by
     obtain ⟨e, he_eq⟩ := hc s.out s.out.property
