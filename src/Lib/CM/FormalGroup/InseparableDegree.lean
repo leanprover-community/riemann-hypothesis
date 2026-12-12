@@ -281,8 +281,8 @@ omit [PrimeSevenModEight d] in
 is its normalised twisted translate by `t`, and `x` is the series of `C.translatedX`. -/
 lemma taylorVia_sigma_sq :
     taylorVia ιₚ (C.σ ^ 2) = taylorVia ιₚ C.translatedX * taylorVia ιₚ C.θ ^ 2 := by
-  rw [taylorVia, C.taylorAtZero_congr (f := C.σ ^ 2) (g := fun z ↦ C.translatedX z * C.θ z ^ 2)
-      fun z hz ↦ C.sigma_sq_eq_translatedX_mul_theta_sq hz,
+  rw [taylorVia, taylorAtZero_congr (f := C.σ ^ 2) (g := fun z ↦ C.translatedX z * C.θ z ^ 2)
+      (C.eventually_add_t_notMem.mono fun _ hz ↦ C.sigma_sq_eq_translatedX_mul_theta_sq hz),
     taylorAtZero_mul (by fun_prop) (by fun_prop), taylorAtZero_pow (by fun_prop), map_mul, map_pow]
 
 /-- Let `α` in the ring of integers `quadInt d` have the norm `ν`. As Taylor series over `ℂ_[p]`,

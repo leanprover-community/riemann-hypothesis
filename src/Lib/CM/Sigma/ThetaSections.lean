@@ -65,6 +65,7 @@ for the sigma function used here and for sources.
 @[expose] public section
 
 open Complex ComplexConjugate
+open scoped Topology
 
 section CurveTheta
 
@@ -907,13 +908,15 @@ lemma derivative_taylorVia [CharZero K]
     (f : ℂ → ℂ) : d⁄dX (taylorVia ι f) = taylorVia ι (deriv f) :=
   PowerSeries.ext fun n ↦ by simp [coeff_derivative, iteratedDeriv_succ', Nat.factorial, field]
 
-/-- Functions that agree off `t + Λ` agree near `0`, so they have the same Taylor series at `0`. -/
-lemma taylorAtZero_congr {f g : ℂ → ℂ} (hfg : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = g z) :
+/-- The complement of the pole set of the translated coordinates is a neighbourhood of zero. -/
+lemma eventually_add_t_notMem : ∀ᶠ z : ℂ in 𝓝 0, z + C.t ∉ C.Λ :=
+  C.isOpen_setOf_add_t_notMem.mem_nhds (show (0 : ℂ) + C.t ∉ C.Λ by simpa using C.t_notMem)
+
+/-- Functions that agree near zero have the same Taylor series there. -/
+lemma taylorAtZero_congr {f g : ℂ → ℂ} (hfg : f =ᶠ[𝓝 0] g) :
     taylorAtZero f = taylorAtZero g := by
-  -- The complement of `t + Λ` is open and contains 0, so the derivatives at 0 agree.
   ext n
-  simp [taylorAtZero, Set.EqOn.iteratedDeriv_of_isOpen (s := {z : ℂ | z + C.t ∉ C.Λ}) hfg
-    C.isOpen_setOf_add_t_notMem n (show (0 : ℂ) + C.t ∉ C.Λ by simpa using C.t_notMem)]
+  simp [taylorAtZero, hfg.iteratedDeriv_eq n]
 
 /-- The Taylor series at `0` of the monomial of `e = (a, b, c)` is
 `θ ^ (a + 2 b + 3 c) x ^ b y ^ c`, formed with the Taylor series of `θ`, `x = C.translatedX` and
@@ -921,7 +924,8 @@ lemma taylorAtZero_congr {f g : ℂ → ℂ} (hfg : ∀ z : ℂ, z + C.t ∉ C.�
 lemma taylorAtZero_monomialSection_eq (e : ℕ × ℕ × ℕ) :
     taylorAtZero (C.monomialSection e) = taylorAtZero C.θ ^ monomialDeg e *
       (taylorAtZero C.translatedX ^ e.2.1 * taylorAtZero C.translatedY ^ e.2.2) := by
-  simp (disch := fun_prop) only [C.taylorAtZero_congr (C.monomialSection_eq e), taylorAtZero_mul,
+  simp (disch := fun_prop) only [taylorAtZero_congr (C.eventually_add_t_notMem.mono (C.monomialSection_eq e)),
+    taylorAtZero_mul,
     taylorAtZero_pow]
 
 /-- The Taylor series at `0` of `x = C.translatedX` and `y = C.translatedY`, moved to `K` along
@@ -932,7 +936,8 @@ lemma taylorVia_curve_eq :
       taylorVia ι C.translatedX ^ 3 + taylorVia ι C.translatedX := by
   -- The curve equation holds off the poles, so it holds for the Taylor series.
   simpa (disch := fun_prop) using
-    congrArg (map ι) (C.taylorAtZero_congr fun z hz ↦ C.weierstrass_equation hz)
+    congrArg (map ι)
+      (taylorAtZero_congr (C.eventually_add_t_notMem.mono fun _ hz ↦ C.weierstrass_equation hz))
 
 variable [CharZero K]
 
@@ -952,7 +957,7 @@ lemma derivative_taylorVia_translatedY :
         PowerSeries.C (ι C.a₁) * taylorVia ι C.translatedY := by
   have h_taylor : taylorAtZero (deriv C.translatedY) =
       taylorAtZero fun z : ℂ ↦ 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z :=
-    C.taylorAtZero_congr fun z hz ↦ C.deriv_translatedY_eq hz
+    taylorAtZero_congr (C.eventually_add_t_notMem.mono fun _ hz ↦ C.deriv_translatedY_eq hz)
   rw [derivative_taylorVia]
   simp (disch := fun_prop) [← neg_mul, h_taylor, taylorVia, sub_eq_add_neg, map_ofNat]
 

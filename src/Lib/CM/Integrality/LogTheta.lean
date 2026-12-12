@@ -194,7 +194,8 @@ lemma derivative_taylorVia_theta_sq : d⁄dX (taylorVia ιₚ C.θ) ^ 2 =
   have h_tay : map ιₚ (taylorAtZero fun z : ℂ ↦ deriv C.θ z ^ 2) =
       map ιₚ (taylorAtZero fun z : ℂ ↦ C.θ z * deriv (deriv C.θ) z +
         (-deriv (deriv C.θ) 0 + C.translatedX z) * C.θ z ^ 2) :=
-    congrArg (map ιₚ) (C.taylorAtZero_congr fun z hz ↦ C.deriv_theta_sq hz)
+    congrArg (map ιₚ)
+      (taylorAtZero_congr (C.eventually_add_t_notMem.mono fun _ hz ↦ C.deriv_theta_sq hz))
   simp (disch := fun_prop) only [taylorAtZero_pow, taylorAtZero_add, taylorAtZero_mul,
     taylorAtZero_const] at h_tay
   simpa only [taylorVia, derivative_taylorVia, map_add, map_mul, map_pow, map_C] using h_tay

@@ -204,7 +204,8 @@ lemma taylorVia_eq_of_eq_theta_pow_mul_eval
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =
       (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) :=
     Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun c ↦ (map_C ιₚ c).symm) P _
-  simp (disch := fun_prop) only [taylorVia, C.taylorAtZero_congr h_eq, taylorAtZero_mul,
+  simp (disch := fun_prop) only [taylorVia, taylorAtZero_congr (C.eventually_add_t_notMem.mono h_eq),
+    taylorAtZero_mul,
     taylorAtZero_pow, taylorAtZero_eval, map_mul, map_pow, h_eval]
 
 /-! ### A general integral point and the integrality principle -/

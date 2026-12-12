@@ -89,7 +89,8 @@ the cube of that of `C.θ`. -/
 private lemma taylorVia_translatedYThetaCube :
     taylorVia ιₚ C.translatedYThetaCube = taylorVia ιₚ C.translatedY * taylorVia ιₚ C.θ ^ 3 := by
   simp (disch := fun_prop) only [taylorVia, taylorAtZero_mul, taylorAtZero_pow, map_mul, map_pow,
-    C.taylorAtZero_congr fun _ hz ↦ C.translatedYThetaCube_eq_translatedY_mul_theta_cube hz]
+    taylorAtZero_congr (C.eventually_add_t_notMem.mono fun _ hz ↦
+      C.translatedYThetaCube_eq_translatedY_mul_theta_cube hz)]
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and write `y = translatedY`, that is, `y(z) = ½(℘′(z + t) − a₁ x(z))` with
