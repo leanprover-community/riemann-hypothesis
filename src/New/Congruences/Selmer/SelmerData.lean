@@ -732,10 +732,12 @@ lemma smul_apply_eq_zero_of_mem_conjDualHom {g : Gal(Ω/E)} {α α' a : O} (hα 
 /-- Let `g` act on `T = O ^ n` through `ρ` by the scalar `α`, and let `g^{-c} = (conjGal g)⁻¹` act
 by `α'`. Suppose the matrices in the range of `ρ` span all matrices. Then `congruenceTerm ℓ ρ` is at
 most `#n · addVal O (α - cyclotomicCharIn O Ω ℓ (conjGal g) * α')`. -/
-lemma congruenceTerm_le [Nonempty n] (hρ : span O (Set.range ρ) = ⊤) {g : Gal(Ω/E)} {α α' : O}
+lemma congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : Gal(Ω/E)} {α α' : O}
     (hα : ρ g = α • 1) (hα' : ρ (conjGal g)⁻¹ = α' • 1) :
     congruenceTerm ℓ ρ ≤ Fintype.card n * addVal O
       (α - cyclotomicCharIn O Ω ℓ (conjGal g) * α') := by
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · simp [congruenceTerm, Module.length_eq_zero]
   refine iSup₂_le fun a ha ↦ ?_
   have : NeZero a := ⟨ha⟩
   obtain ⟨i⟩ : Nonempty n := inferInstance
