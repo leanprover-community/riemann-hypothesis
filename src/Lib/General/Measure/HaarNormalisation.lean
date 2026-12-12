@@ -15,7 +15,7 @@ The file treats three topics of measure theory. Two additive Haar measures on a 
 second countable group agree if some real function has integral 1 for both. Integrals over compact
 or open subgroups are computed by translation invariance, orthogonality of characters and reduction
 to finite sums. A normalisation of volumes by Gaussian integrals is defined. It holds for `ℝ` and
-`ℂ` and passes to binary products and finite powers under σ-finiteness assumptions.
+`ℂ` and passes to binary products and finite powers.
 
 ## Main definitions and results
 
@@ -136,7 +136,6 @@ open MeasureTheory Real GaussianFourier Finset Fintype
 
 variable {V : Type} {W : Type} [MeasureSpace V] [MeasureSpace W]
   {q : V → ℝ} {q' : W → ℝ} {a b : ℝ} {ι : Type} [Fintype ι]
-  [SigmaFinite (volume : Measure V)] [SFinite (volume : Measure W)]
 
 /-- Gaussian normalisation of the volume on `V` for the real function `q` with exponent `a`: for
 every `t > 0`, the integral of `exp (-t * q x)` over `V` equals `(π / t) ^ a`. -/
@@ -152,12 +151,33 @@ instance : HasGaussianIntegral (1 / 2) fun x : ℝ ↦ x ^ 2 where
 instance : HasGaussianIntegral 1 fun z : ℂ ↦ ‖z‖ ^ 2 where
   integral_exp_eq ht := by simpa using integral_rexp_neg_mul_sq_norm (V := ℂ) ht
 
-/-- If the volumes on `V` (σ-finite) and `W` (s-finite) satisfy `∫ exp (-t q) = (π / t) ^ a` and
+/-- A positive integrable Gaussian gives a countable cover by sets of finite volume. -/
+lemma HasGaussianIntegral.sigmaFinite_volume (h : HasGaussianIntegral a q) :
+    SigmaFinite (volume : Measure V) := by
+  let f : V → ℝ := fun x ↦ rexp (-π * q x)
+  have h_one : ∫ x, f x = 1 := by simpa [f] using h.integral_exp_eq pi_pos
+  have hf : Integrable f := .of_integral_ne_zero (h_one.trans_ne one_ne_zero)
+  let A (k : ℕ) : Set V := {x | ((k + 1 : ℕ) : ENNReal)⁻¹ ≤ ‖f x‖ₑ}
+  refine Measure.sigmaFinite_of_countable (Set.countable_range A) ?_ ?_
+  · rintro _ ⟨k, rfl⟩
+    have hε : ((k + 1 : ℕ) : ENNReal)⁻¹ ≠ 0 := by simp
+    have hε' : ((k + 1 : ℕ) : ENNReal)⁻¹ ≠ ⊤ := by simp
+    exact (meas_ge_le_lintegral_div hf.aemeasurable.eNorm hε hε').trans_lt
+      (ENNReal.div_lt_top hf.hasFiniteIntegral.ne hε)
+  · rw [Set.sUnion_range]
+    refine Set.eq_univ_of_forall fun x ↦ ?_
+    have hx : ‖f x‖ₑ ≠ 0 := by simp [f]
+    obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hx
+    exact Set.mem_iUnion.2 ⟨k, (ENNReal.inv_le_inv.2 (by exact_mod_cast Nat.le_succ k)).trans hk.le⟩
+
+/-- If the volumes on `V` and `W` satisfy `∫ exp (-t q) = (π / t) ^ a` and
 `∫ exp (-t q') = (π / t) ^ b` for all `t > 0`, then the volume on `V × W` satisfies the same with
 exponent `a + b` for the sum of `q` and `q'`. -/
 instance [h : HasGaussianIntegral a q] [h' : HasGaussianIntegral b q'] :
     HasGaussianIntegral (a + b) fun x : V × W ↦ q x.1 + q' x.2 where
-  integral_exp_eq {t} ht :=
+  integral_exp_eq {t} ht := by
+    have := h.sigmaFinite_volume
+    have := h'.sigmaFinite_volume
     -- Fubini applies, since the Gaussian of the sum is a product.
     calc ∫ x : V × W, exp (-t * (q x.1 + q' x.2))
       _ = (∫ v : V, exp (-t * q v)) * ∫ w : W, exp (-t * q' w) := by
@@ -165,11 +185,12 @@ instance [h : HasGaussianIntegral a q] [h' : HasGaussianIntegral b q'] :
       _ = (π / t) ^ (a + b) := by
         rw [h.integral_exp_eq ht, h'.integral_exp_eq ht, rpow_add (by positivity)]
 
-/-- If the volume on `V` is σ-finite and satisfies `∫ exp (-t q) = (π / t) ^ a` for all `t > 0`,
+/-- If the volume on `V` satisfies `∫ exp (-t q) = (π / t) ^ a` for all `t > 0`,
 then the volume on `ι → V` satisfies the same with exponent `a * card ι` for `x ↦ ∑ i, q (x i)`. -/
 instance HasGaussianIntegral.pi [h : HasGaussianIntegral a q] :
     HasGaussianIntegral (a * Fintype.card ι) fun x : ι → V ↦ ∑ i : ι, q (x i) where
-  integral_exp_eq {t} ht :=
+  integral_exp_eq {t} ht := by
+    have := h.sigmaFinite_volume
     calc ∫ x : ι → V, exp (-t * ∑ i : ι, q (x i))
       _ = ∫ x : ι → V, ∏ i : ι, exp (-t * q (x i)) := by simp only [mul_sum, exp_sum]
       _ = ((π / t) ^ a) ^ Fintype.card ι := by
