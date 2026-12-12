@@ -232,13 +232,39 @@ lemma exists_openNormalSubgroup_forall_apply_eq_apply_one (G' : OpenSubgroup Gal
 subgroup `G''` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that is
 additive on `G'` and vanishes on `inertiaAbove Sᶜ` vanishes. -/
 private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ)
-    [NeZero m] (hS : S.Finite) :
+    (hS : S.Finite) :
     ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
       ∀ y : Gal(Ω/E) → ZMod m,
         IsLocallyConstant y →
         (∀ g ∈ G', ∀ g' ∈ G', y (g * g') = y g + y g') →
         (∀ g ∈ inertiaAbove Sᶜ, y g = 0) →
         ∀ g ∈ G'', y g = 0 := by
+  obtain rfl | hm := eq_or_ne m 0
+  · -- For `m = 0`, a nonzero integer value would have infinitely many multiples.
+    obtain ⟨G'', hG''⟩ :=
+      ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one G'.isOpen (one_mem G')
+    refine ⟨G'', fun y hy_const hy_add _ g hg ↦ ?_⟩
+    have hg' := hG'' hg
+    have hy_one : y 1 = 0 := by simpa using hy_add 1 (one_mem G') 1 (one_mem G')
+    have hy_pow (k : ℕ) : y (g ^ k) = k • y g := by
+      induction k with
+      | zero => simpa using hy_one
+      | succ k ih =>
+        rw [pow_succ, hy_add _ (pow_mem hg' k) _ hg', ih, succ_nsmul]
+    by_contra h_ne
+    have : Finite (Set.range y) := hy_const.range_finite
+    have hinj : Function.Injective (fun k : ℕ ↦
+        (⟨y (g ^ k), g ^ k, rfl⟩ : Set.range y)) := by
+      intro k l heq
+      have h_mul : y (g ^ k) = y (g ^ l) := congrArg Subtype.val heq
+      rw [hy_pow, hy_pow, nsmul_eq_mul, nsmul_eq_mul] at h_mul
+      let v : ℤ := y g
+      change (k : ℤ) * v = (l : ℤ) * v at h_mul
+      have hv : v ≠ 0 := h_ne
+      exact_mod_cast mul_right_cancel₀ hv h_mul
+    have : Finite ℕ := Finite.of_injective _ hinj
+    exact not_finite ℕ
+  have : NeZero m := ⟨hm⟩
   -- The continuous homomorphisms `G' → ℤ / m` that are unramified outside the primes above `S`
   -- form a finite set `Y`.
   let : TopologicalSpace (ZMod m) := ⊥
