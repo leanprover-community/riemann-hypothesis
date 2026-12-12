@@ -845,16 +845,11 @@ lemma lintegral_partialGroupMeasure_weylElem_inv_mul [F.groupMeasure.IsHaarMeasu
   obtain ⟨i, hij⟩ : ∃ i : ℕ, 𝔰.ϱ + 2 = j + i := Nat.exists_eq_add_of_le hj
   have hM : F.groupMeasure = F.partialGroupMeasure j i ∗ₘ F.partialGroupMeasure 0 j := by
     rw [groupMeasure, hij, partialGroupMeasure, descConv_add, zero_add]
-  have h_comm : F.partialGroupMeasure j i ∗ₘ dirac (weylElem j p)⁻¹ =
-      dirac (weylElem j p)⁻¹ ∗ₘ F.partialGroupMeasure j i := by
-    refine mconv_comm_of_ae (ae_partialGroupMeasure_mem.mono fun s hs ↦ ?_)
-    have h_commute : (weylElem j p : T.G)⁻¹ * s = s * (weylElem j p)⁻¹ :=
-      (commute_weylElem hs).inv_left.eq
-    rw [dirac_mconv_dirac, dirac_mconv_dirac, h_commute]
-  have h_right (t : T.G) (ht : t ∈ floorGroup j) :
-      F.partialGroupMeasure j i ∗ₘ dirac t = F.partialGroupMeasure j i :=
-    partialGroupMeasure_mconv_dirac hij.symm ht
-  exact lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem h_right h_comm.symm hΦ hΦ_inv
+  refine lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem
+    (fun _ ht ↦ partialGroupMeasure_mconv_dirac hij.symm ht) ?_ hΦ hΦ_inv
+  rw [dirac_mconv, mconv_dirac]
+  exact Measure.map_congr (ae_partialGroupMeasure_mem.mono fun s hs ↦
+    (commute_weylElem hs).inv_left.eq)
 
 end PlaceData
 
