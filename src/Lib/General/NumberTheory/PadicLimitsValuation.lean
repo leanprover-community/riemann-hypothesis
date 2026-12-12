@@ -118,13 +118,17 @@ private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p
     {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
   (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
 
-/-- In a field of characteristic `p`, let `e` satisfy `frobenius k p e = 1 - e` with
-`2 * e - 1 ≠ 0`. Then every element `z` fixed by the square of Frobenius is of the form
-`m + n * e` for integers `m, n`, with `frobenius k p z = m + n * (1 - e)`. -/
+/-- Suppose Frobenius sends `e` to `1 - e` and its square fixes `z`. If `2 * e - 1 ≠ 0`
+or Frobenius fixes `z` itself, then `z = m + n * e` for integers `m, n`, with
+`frobenius k p z = m + n * (1 - e)`. -/
 private lemma exists_intCast_add_mul_eq_of_frobenius_sq {k : Type*} [Field k] [CharP k p]
-    {e z : k} (he : frobenius k p e = 1 - e) (hδ_ne : 2 * e - 1 ≠ 0)
+    {e z : k} (he : frobenius k p e = 1 - e)
+    (hδ_or_fixed : 2 * e - 1 ≠ 0 ∨ frobenius k p z = z)
     (hz : frobenius k p (frobenius k p z) = z) :
     ∃ m n : ℤ, (m : k) + n * e = z ∧ (m : k) + n * (1 - e) = frobenius k p z := by
+  rcases hδ_or_fixed.symm with h_fixed | hδ_ne
+  · obtain ⟨m, hm⟩ := exists_intCast_eq_of_frobenius_eq h_fixed
+    exact ⟨m, 0, by simpa using hm, by simpa [h_fixed] using hm⟩
   -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
   have hδ_frob : frobenius k p (2 * e - 1) = -(2 * e - 1) := by
     rw [map_sub, map_mul, map_one, he, map_ofNat]
@@ -163,7 +167,7 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
   have hδ_ne : 2 * φ (betaK d) - 1 ≠ 0 := fun h_zero ↦ by
     simpa [h_inert, h_zero, map_ofNat, Nat.sub_ne_zero_of_lt hp.out.one_lt]
       using chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ)
-  obtain ⟨m, n, hm, h_frob_z⟩ := exists_intCast_add_mul_eq_of_frobenius_sq he hδ_ne hz
+  obtain ⟨m, n, hm, h_frob_z⟩ := exists_intCast_add_mul_eq_of_frobenius_sq he (.inl hδ_ne) hz
   exact ⟨m + n * betaK d, by simp [hm], by simp [← h_frob_z, star_add, star_mul']⟩
 
 /-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
