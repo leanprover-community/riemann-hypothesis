@@ -407,14 +407,15 @@ lemma IsDenseFamily.charZero_stalk {S : Scheme} {J : Type}
   let ev := evalSection (ξ k) (landsIn_iff_mem.mpr hk)
   exact Nat.cast_injective (R := ℂ) (by simpa using congrArg ev.hom h_nat)
 
-/-- A flat, locally finitely presented morphism from a reduced scheme to a scheme with dense
-complex points has dense smooth locus. -/
-lemma dense_smoothLocus_of_isDenseFamily {S : Scheme} {J : Type}
-    {ξ : J → (Spec (.of ℂ) ⟶ S)} (hξ : IsDenseFamily ξ) {X : Scheme}
+/-- A flat, locally finitely presented morphism from a reduced scheme has dense smooth locus if
+every stalk of the target which is a field is perfect. -/
+lemma dense_smoothLocus_of_perfect_field_stalks {X S : Scheme}
+    (h_perfect : ∀ s : S, ∀ h : IsField (S.presheaf.stalk s),
+      @PerfectField (S.presheaf.stalk s) h.toField)
     (f : X ⟶ S) [LocallyOfFinitePresentation f] [Flat f] [IsReduced X] :
     Dense (f.smoothLocus : Set X) := by
-  -- At a generic point `a` of `X` the stalks of `X` and `S` are fields. The second has
-  -- characteristic zero and is perfect, so the extension is formally smooth.
+  -- At a generic point of the source, flatness makes the target stalk a field. Its perfection
+  -- makes the extension on stalks formally smooth.
   refine (dense_iff_closure_eq.2 genericPoints.closure).mono fun a ha ↦ ?_
   have hX : IsField (X.presheaf.stalk a) :=
     isField_stalk_of_closure_mem_irreducibleComponents _ a ha
@@ -422,7 +423,7 @@ lemma dense_smoothLocus_of_isDenseFamily {S : Scheme} {J : Type}
     IsLocalHom.isField (stalkMap_injective_of_flat f a) hX
   let : Field (X.presheaf.stalk a) := hX.toField
   let : Field (S.presheaf.stalk (f a)) := hS.toField
-  have : CharZero (S.presheaf.stalk (f a)) := hξ.charZero_stalk (f a)
+  have : PerfectField (S.presheaf.stalk (f a)) := h_perfect (f a) hS
   have h_ft : (f.stalkMap a).hom.EssFiniteType := LocallyOfFiniteType.stalkMap f a
   algebraize [(f.stalkMap a).hom]
   exact Algebra.FormallySmooth.of_perfectField
@@ -449,7 +450,13 @@ lemma IsSeparatingFamily.prod {S : Scheme} {A B : Over S} {V W J : Type}
   have : IsLocallyNoetherian B.left := isLocallyNoetherian B.hom
   -- The smooth locus of `A` over `S`, with inclusion `j`, is dense.
   let j : A.hom.smoothLocus.toScheme ⟶ A.left := A.hom.smoothLocus.ι
-  have : IsDominant j := ⟨(dense_smoothLocus_of_isDenseFamily hξ A.hom).denseRange_subtypeVal⟩
+  have : IsDominant j := by
+    -- The stalks have characteristic zero by density of the complex points.
+    refine ⟨(dense_smoothLocus_of_perfect_field_stalks ?_ A.hom).denseRange_subtypeVal⟩
+    intro s hs
+    let : Field (S.presheaf.stalk s) := hs.toField
+    have : CharZero (S.presheaf.stalk s) := hξ.charZero_stalk s
+    infer_instance
   have : IsSchemeTheoreticallyDominant j := of_isDominant j
   -- Hence `A ×_S B` is reduced: the flat base change `j'` of `j` is scheme-theoretically dominant,
   -- and its source is smooth over the reduced `B`.
