@@ -342,7 +342,7 @@ be trivial at the elements with the property `V i`, and let `N ≠ 0`, `r ≤ 1`
 that the Selmer group of `T` modulo `ℓ ^ M` that is tied at the primes of `J` other than `P₀` has
 length at most `β_T`. Then there is a polynomial `P⁰ = lineBound` with `addVal O (P⁰(0)) ≤ β_T`,
 where `addVal O` counts powers of a uniformiser. Let `e : O → O'` be a ring map to a discrete
-valuation ring of characteristic zero, and let `f : O' → ℤ̄_ℓ` be a ring map that reflects
+valuation ring, and let `f : O' → ℤ̄_ℓ` be a ring map that reflects
 divisibility, where `ℤ̄_ℓ = intQpBar ℓ`. For `y ∈ O'` with `ellVal (f y) ≥ r`, put
 `x = (a_v y)_{v ∈ J}`, where `a = lineDirection P₀ J d i` has `a_{P₀} = 1` and `a_v = s_v`
 otherwise. Then some polynomial `P` bounds the length of the Selmer
@@ -356,7 +356,7 @@ lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^
     (h_tied : length O (T.tiedSelmer J (J.erase P₀) d i (ℓ ^ M)) ≤ T.β) (hr : r ≤ 1)
     (hN : M ≤ N * r) :
     ∃ lineBound : O[X], addVal O (lineBound.coeff 0) ≤ T.β ∧
-      ∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
+      ∀ (O' : Type) [CommRing O'] [DVR O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
         (y : O') (_hf_reflects : ∀ z z' : O', f z ∣ f z' → z ∣ z')
         (_hy_val : (r : ℝ≥0) ≤ ellVal (f y).val),
         ∃ P : MvPolynomial J O,
@@ -378,11 +378,12 @@ lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^
         length O (selmerAtPoint ℓ M lam T.ρ S L₀ (.id O) fun _ ↦ 0) ∧
       BoundsSelmer ℓ M lam T.ρ S L₀ G :=
     exists_sharp_polynomial h_lam (T.isLocallyConstant M) (finite_toSet _) L₀ (.id O) fun _ ↦ 0
-  refine ⟨restrictToLine a G, ?_, fun O' _ _ _ e f y hf_reflects hy_val ↦ ?_⟩
+  refine ⟨restrictToLine a G, ?_, fun O' _ _ e f y hf_reflects hy_val ↦ ?_⟩
   · have h_zero : (restrictToLine a G).coeff 0 = G.eval₂ (.id O) fun _ ↦ 0 := by
       simpa using eval₂_restrictToLine a G (.id O) 0
     rwa [h_zero, hG_sharp, selmerAtPoint_zero]
   -- A polynomial `P` for the module without ties that is sharp at the point `x` of the line.
+  have : CharZero O' := f.charZero
   let x (v : J) : O' := e (a v) * y
   let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
       Submodule O' (Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')) := selmerAtPoint ℓ M lam T.ρ S L e x
