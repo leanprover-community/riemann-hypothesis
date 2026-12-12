@@ -652,12 +652,20 @@ lemma New.scale_mul_le_pow {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrde
     _ ≤ M ^ (10 ^ 5 * n ^ 4) := pow_le_pow_right₀ hM (by omega)
 
 /-- Let `a, b, p ≥ 0` and `c, δ > 0` be real, `d` natural. If `m ≤ a ω b d` in `ℝ≥0∞` with `ω`
-finite and nonzero, then `ω` cancels: `(c ω)⁻¹ · (p d / δ) · m ≤ p a b d² / (δ c)` as reals. -/
+arbitrary, then the bound still holds: `(c ω)⁻¹ · (p d / δ) · m ≤ p a b d² / (δ c)` as reals. -/
 lemma New.toReal_inv_mul_mul_le {m ω : ℝ≥0∞} {a b c p δ : ℝ} {d : ℕ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hc : 0 < c) (hp : 0 ≤ p) (hδ : 0 < δ) (hω_zero : ω ≠ 0) (hω_top : ω ≠ ∞)
+    (hc : 0 < c) (hp : 0 ≤ p) (hδ : 0 < δ)
     (hm : m ≤ .ofReal a * ω * .ofReal b * d) :
     ((.ofReal c * ω)⁻¹ * (.ofReal p * (.ofReal δ⁻¹ * d)) * m).toReal ≤
       p * (a * b) * (d ^ 2 / (δ * c)) := by
+  by_cases hω_zero : ω = 0
+  · have hm_zero : m = 0 := by simpa [hω_zero] using hm
+    rw [hm_zero, mul_zero, ENNReal.toReal_zero]
+    positivity
+  by_cases hω_top : ω = ∞
+  · rw [hω_top, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.mpr hc)), ENNReal.inv_top,
+      zero_mul, zero_mul, ENNReal.toReal_zero]
+    positivity
   have h_ne_top : .ofReal a * ω * .ofReal b * d ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ofReal_ne_top hω_top)
       ofReal_ne_top) (natCast_ne_top d)
@@ -812,12 +820,11 @@ private lemma New.RealPlace.IsTube.mem_of_besselLength_le {M : ℝ}
   rwa [mul_inv_cancel_left] at hmem
 
 /-- The volume of `Ω` and the scales cancel in the mass of the bounding measure. Let `1 ≤ M`,
-`M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, let `c, δ > 0` and let `ω` be finite and nonzero. If
+`M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, and let `c, δ > 0`. If
 `m ≤ M₀ ^ 5 · ω · (M P²⁰ P²⁰) ^ (2 n²) · d`, then
 `(c ω)⁻¹ · (P ^ (2000 n²) · (δ⁻¹ d)) · m ≤ M ^ (10⁵ n⁴) · (d² / (δ c))` as reals. -/
 private lemma New.toReal_inv_mul_mul_le_pow {m ω : ℝ≥0∞} {M M₀ P c δ : ℝ} {n d : ℕ} (hM : 1 ≤ M)
     (hM₀ : M₀ = M ^ (9 * n)) (hP : P = (M₀ ^ 5) ^ n) (hc : 0 < c) (hδ : 0 < δ)
-    (hω_zero : ω ≠ 0) (hω_top : ω ≠ ∞)
     (hm : m ≤ .ofReal (M₀ ^ 5) * ω * .ofReal ((M * (P ^ 20 * P ^ 20)) ^ (2 * n ^ 2)) * d) :
     ((.ofReal c * ω)⁻¹ * (.ofReal (P ^ (2000 * n ^ 2)) * (.ofReal δ⁻¹ * d)) * m).toReal ≤
       M ^ (10 ^ 5 * n ^ 4) * (d ^ 2 / (δ * c)) := by
@@ -826,7 +833,7 @@ private lemma New.toReal_inv_mul_mul_le_pow {m ω : ℝ≥0∞} {M M₀ P c δ :
   refine (toReal_inv_mul_mul_le (pow_nonneg hM₀_nonneg 5)
     (pow_nonneg (mul_nonneg (zero_le_one.trans hM)
       (mul_nonneg (pow_nonneg hP_nonneg 20) (pow_nonneg hP_nonneg 20))) _)
-    hc (pow_nonneg hP_nonneg _) hδ hω_zero hω_top hm).trans ?_
+    hc (pow_nonneg hP_nonneg _) hδ hm).trans ?_
   exact mul_le_mul_of_nonneg_right (scale_mul_le_pow hM hM₀ hP)
     (div_nonneg (sq_nonneg _) (mul_pos hδ hc).le)
 
@@ -918,8 +925,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
       rw [Measure.real_def, smul_apply, smul_eq_mul,
         withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
     rw [hν, hμΩ, mul_assoc X.deg, ← hc_def]
-    exact toReal_inv_mul_mul_le_pow hM_one hM₀_def hP_def hc X.deg_pos h_tube.measure_ne_zero
-      h_tube.measure_ne_top h_mass
+    exact toReal_inv_mul_mul_le_pow hM_one hM₀_def hP_def hc X.deg_pos h_mass
   · filter_upwards [ae_cond_mem (.prod .univ h_tube.measurableSet)] with ⟨h, v⟩ ⟨_, hv⟩ z hz hgz
     rw [hg_eq] at hgz
     exact h_tube.mem_of_besselLength_le hM_eight h_disc hZ hs hv hz hgz
