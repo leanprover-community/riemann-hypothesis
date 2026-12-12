@@ -439,21 +439,20 @@ lemma blockAction_mulSingle_inr [DecidableEq O.TwistIndex] (i : O.TwistIndex)
     funext fun _ ↦ Pi.mulSingle_eq_of_ne Sum.inl_ne_inr _
   rw [blockAction_mulSingle, h_one, map_one, one_apply_eq_self]
 
-/-- Assume `χ_w ≠ 1` for `w ∈ Q`. Assume also `O.HyperplaneSumsAnnihilate y`: for rows `λ_w` at the
-chosen places, not all zero, the product of the sums `∑ χ_w(det s)⁻¹ s` kills `y`, with
-`s = 1 + v λ_w` invertible and `v` any column. Then at `w = O.placeAt j` and for a row `l ≠ 0`, the
-sum of `O.blockAction s y = χ_w(det s)⁻¹ s̄ y` over `s` in `hyperplaneGroup l` is zero. Here `s̄` is
-`s` at a chosen place and `1` at a place of `Q`. -/
+/-- At a chosen place, suppose the hyperplane sums annihilate `y`. At a twist place, suppose
+its tame character is nontrivial. Then for a nonzero row `l` at that place, the sum of
+`O.blockAction (Pi.mulSingle j s.val) y` over `s ∈ hyperplaneGroup l` is zero. -/
 lemma sum_blockAction_eq_zero {y : O.FormV} [DecidableEq O.TwistIndex]
-    (hQ : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
-    (h_sums : O.HyperplaneSumsAnnihilate y) (j : O.ChosenIndex ⊕ O.TwistIndex)
+    (j : O.ChosenIndex ⊕ O.TwistIndex)
+    (h_vanish : j.elim (fun _ ↦ O.HyperplaneSumsAnnihilate y)
+      (fun i ↦ O.tamePart (O.twistPlace i) ≠ 1))
     {l : r → ResField (O.placeAt j)} (hl : l ≠ 0) :
     ∑ s : hyperplaneGroup l, O.blockAction (Pi.mulSingle j s.val) y = 0 := by
   obtain i | i := j
   · simp_rw [blockAction_mulSingle_inl]
-    exact sum_formAction_mulSingle_eq_zero h_sums i hl
+    exact sum_formAction_mulSingle_eq_zero h_vanish i hl
   · -- At a place of `Q` a character sum remains.
-    have hχ : O.tamePart (O.placeAt (.inr i)) ≠ 1 := hQ i
+    have hχ : O.tamePart (O.placeAt (.inr i)) ≠ 1 := h_vanish
     simp_rw [blockAction_mulSingle_inr]
     rw [← sum_smul, sum_inv_det_hyperplaneGroup_eq_zero hχ hl, zero_smul]
 
@@ -561,7 +560,13 @@ lemma descentPairing_eq_zero_of_not_hasIntegralBlockRatio {y : O.FormV}
   refine (smul_eq_zero_iff_right (Fintype.card_ne_zero (α := hyperplaneGroup l₀))).1 ?_
   calc Fintype.card (hyperplaneGroup l₀) • B y
       = ∑ s : hyperplaneGroup l₀, B (O.blockAction (Pi.mulSingle j s.val) y) := by simp [h_term]
-    _ = 0 := by rw [← map_sum, sum_blockAction_eq_zero hQ h_sums j hl.residue_ne_zero, map_zero]
+    _ = 0 := by
+      have h_vanish : j.elim (fun _ ↦ O.HyperplaneSumsAnnihilate y)
+          (fun i ↦ O.tamePart (O.twistPlace i) ≠ 1) := by
+        cases j with
+        | inl i => exact h_sums
+        | inr i => exact hQ i
+      rw [← map_sum, sum_blockAction_eq_zero j h_vanish hl.residue_ne_zero, map_zero]
 
 /-- **The bottom of the tower.** Let `O` be a descent pair: spaces `W = O.W` and `V = stdSpace E n`
 of ranks `r` and `n`, two families of split places and residue characters `χ_w = O.tamePart w`. Let
