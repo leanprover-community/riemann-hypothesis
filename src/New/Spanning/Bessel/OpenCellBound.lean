@@ -672,19 +672,20 @@ lemma New.toReal_inv_mul_mul_le {m ω : ℝ≥0∞} {a b c p δ : ℝ} {d : ℕ}
 /-- Let `8 n ≤ M` and `M ^ (9 n) ≤ R`, where `n = 𝔰.n = ϱ + 1`. Let `M⁻¹ ≤ gramDiscReal Z`, the
 number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ, so that `Z` lies in the
 open cell. Let `‖Z⁻¹‖ ≤ R`, and let `γ_Z = gramSection Z`, an element of the unitary group `G₁` with
-frame Gram matrix `Z`. Let `s` lie in the Bessel subgroup `besselS`, `v` in the frame-fixing
-unipotent group `besselU0` and `h` in `U(κ)`, embedded in `G₁` by `embedH`. Suppose that the moved
+frame Gram matrix `Z`. Let `s` lie in the Bessel subgroup `besselS`, `v` in the frame stabilizer
+`besselFixer` and `h` in `U(κ)`, embedded in `G₁` by `embedH`. Suppose that the moved
 frame vectors `z⁻¹ f_a` have norm at most `M` (`frameBox`). If also
 `besselLength (s γ_Z (v h)⁻¹ z) ≤ M`, then the operator norm of `v⁻¹ z` is at most `R ^ 5`. -/
 lemma New.norm_inv_mul_le_of_besselLength_le {M R : ℝ}
     {s v z : 𝔰.G₁} {h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} (h_size_le : 8 * (𝔰.ϱ + 1) ≤ M)
     (h_pow_le : M ^ (9 * 𝔰.n) ≤ R) (h_disc : M⁻¹ ≤ gramDiscReal Z) (hZ_inv : ‖Z⁻¹‖ ≤ R)
-    (hs : s ∈ besselS) (hv : v ∈ besselU0) (hz : z ∈ frameBox M)
+    (hs : s ∈ besselS) (hv : v ∈ besselFixer) (hz : z ∈ frameBox M)
     (h_length : besselLength (s * (gramSection Z * (v * embedH h)⁻¹) * z) ≤ M) :
     ‖((v⁻¹ * z : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R ^ 5 := by
   -- `(v h)⁻¹ z` has the frame of `z`, and differs from `v⁻¹ z` by the unitary `embedH h`
+  have h_embed : embedH h ∈ besselFixer := mem_besselFixer_of_mem_besselH (toBesselH_mem h)
   have h_box : (v * embedH h)⁻¹ * z ∈ frameBox M := fun a ↦ by
-    simpa only [frameVector_mul_of_mem_besselFixer (inv_mem (mul_embedH_mem_besselFixer hv h))]
+    simpa only [frameVector_mul_of_mem_besselFixer (inv_mem (mul_mem hv h_embed))]
       using hz a
   rw [mul_assoc, besselLength_besselS_mul hs, mul_assoc] at h_length
   rw [show v⁻¹ * z = embedH h * ((v * embedH h)⁻¹ * z) by
@@ -808,7 +809,8 @@ private lemma New.RealPlace.IsTube.mem_of_besselLength_le {M : ℝ}
     ((Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)) hZ
     (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega))
   have hmem := h_tube.mul_mem v hv ((v : 𝔰.G₁)⁻¹ * z)
-    (norm_inv_mul_le_of_besselLength_le hM_eight le_rfl h_disc h_cell.norm_inv_le hs v.prop hz hgz)
+    (norm_inv_mul_le_of_besselLength_le hM_eight le_rfl h_disc h_cell.norm_inv_le hs
+      (mem_besselFixer_of_mem_besselU0 v.prop) hz hgz)
   rwa [mul_inv_cancel_left] at hmem
 
 /-- The volume of `Ω` and the scales cancel in the mass of the bounding measure. Let `1 ≤ M`,
