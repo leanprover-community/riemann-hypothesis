@@ -562,7 +562,7 @@ private lemma prod_Ioo_pow_le_two_pow_of_le_two_pow {N t y : ℕ} {X : ℕ → �
     _ = 2 ^ (4 * y ^ 27) := by ring
 
 /-- A Stickelberger bound kills `shaOdd`. Let `E ⊆ ℚ(μ_N)` be a CM field, `l` a prime, `O` with
-`PadicIntegerRing O l` having enough roots of unity for the characters mod `N`, and `e ≠ 0`. Let `X`
+`PadicIntegerRing O l` having enough roots of unity for the characters mod `N`. Let `X`
 satisfy `IsStickelbergerBound N e X`, a divisibility for each prime together with a congruence for
 the Stickelberger sums. Then `4 φ(N) · 4 X²` kills every `z ∈ shaOdd l E O e n`, that is, every
 continuous cocycle `Gal(Ω/E) → O / lⁿ(-e)` unramified outside `l`, vanishing on `shaLocalSet l E e`
@@ -572,8 +572,11 @@ lemma New.OddPart.nsmul_shaOdd_eq_zero_of_isStickelbergerBound {N : ℕ} [NeZero
     [Field E] [NumberField E] [IsCMField E] [Algebra E Ω]
     (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ) [ThePrime l] (O : Type)
     [CommRing O] [PadicIntegerRing O l] [HasEnoughRootsOfUnity O (Monoid.exponent (ZMod N)ˣ)]
-    {e : ℕ} (he : e ≠ 0) (n : ℕ) {X : ℕ} (h_stick : IsStickelbergerBound N e X) :
+    {e : ℕ} (n : ℕ) {X : ℕ} (h_stick : IsStickelbergerBound N e X) :
     ∀ z ∈ shaOdd l E O e n, (4 * φ N * (4 * X * X)) • z = 0 := by
+  rcases eq_or_ne X 0 with rfl | hX
+  · simp
+  have he := h_stick.exponent_ne_zero hX
   obtain ⟨σ, b, h_split⟩ := exists_character_components h_sub l O he n
   intro z hz
   obtain ⟨hz_comp, -⟩ := h_split z hz
@@ -581,7 +584,7 @@ lemma New.OddPart.nsmul_shaOdd_eq_zero_of_isStickelbergerBound {N : ℕ} [NeZero
   obtain ⟨-, h_kill_of_odd⟩ := h_split _ (nsmul_mem hz (4 * X * X))
   refine (mul_smul (4 * φ N) (4 * X * X) z).trans (h_kill_of_odd fun ψ hψ ↦ ?_)
   -- The component of `4 X² • z` is `4 X²` times the component of `z`, killed by Stickelberger.
-  simpa [funext_iff, smul_sum] using nsmul_component_eq_zero h_stick hψ he (hz_comp ψ)
+  simpa [funext_iff, smul_sum] using nsmul_component_eq_zero h_stick hψ (hz_comp ψ)
 
 /-- An annihilator and detecting points bound the length. Let `E` be a CM field and `l` a prime. If
 a natural number `m` kills `New.Selmer.shaOdd` with values in `O / lⁿ(-e)`, and only `0` vanishes
@@ -617,7 +620,7 @@ lemma New.OddPart.length_shaOdd_le_of_le_sq {N : ℕ} [NeZero N] {E : Type} [Fie
   obtain ⟨-, -, h_selmer⟩ := mem_shaOdd.mp hz
   exact h_detect z h_selmer fun g hg ↦ h_van ⟨g, hg⟩
 
-/-- Let `E ⊆ ℚ(μ_N)` be a CM field, `e ≠ 0`, `N + e + 3 ≤ y`, and `l` a prime with `y ^ 2 < l`; let
+/-- Let `E ⊆ ℚ(μ_N)` be a CM field, `N + e + 3 ≤ y`, and `l` a prime with `y ^ 2 < l`; let
 `O`, the integers of a finite extension of `ℚ_l`, have enough roots of unity for the characters mod
 `N`. If `0 < X ≤ 2 ^ y ^ 6` satisfies `New.OddPart.IsStickelbergerBound N e X` (a divisibility at
 each prime and a congruence for Stickelberger sums), then the length of `New.Selmer.shaOdd` (odd
@@ -629,10 +632,11 @@ comes from the points that Kolyvagin's derivative cocycles give for each odd cha
 lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Field E]
     [NumberField E] [IsCMField E] [Algebra E Ω] (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N)
     (l : ℕ) [hl_prime : ThePrime l] (O : Type) [CommRing O] [PadicIntegerRing O l]
-    [HasEnoughRootsOfUnity O (Monoid.exponent (ZMod N)ˣ)] {e : ℕ} (he : e ≠ 0) (n : ℕ) {y : ℕ}
+    [HasEnoughRootsOfUnity O (Monoid.exponent (ZMod N)ˣ)] {e : ℕ} (n : ℕ) {y : ℕ}
     (h_le_y : N + e + 3 ≤ y) (hl_gt : y ^ 2 < l) {X : ℕ} (hX_ne : X ≠ 0) (hX_le : X ≤ 2 ^ y ^ 6)
     (h_stick : IsStickelbergerBound N e X) :
     length O (shaOdd l E O e n) ≤ addVal O ((4 * φ N * (4 * X * X)) ^ y ^ 20 : ℕ) := by
+  have he := h_stick.exponent_ne_zero hX_ne
   -- For each odd `ψ`, points `γ ψ i` with `i ≤ v_l(X)` detect the cocycles in
   -- `component l e ψ n`. The values of `z` at the points `b (σ u) (γ ψ i)` then detect `z`.
   have h_tot : φ N ≤ N := N.totient_le
@@ -641,10 +645,10 @@ lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Fie
   have h_detect_pts : ∀ ψ : DirichletCharacter O N, cyclotomicPowDirichlet l e ψ cmConj = -1 →
       ∃ γ : Fin (X.factorization l + 1) → Gal(Ω/ℚ),
         ∀ x ∈ component l e ψ n, (∀ i : Fin (X.factorization l + 1), x (γ i) = 0) → x = 0 :=
-    fun ψ hψ ↦ exists_detecting_points_component h_stick hψ he hX_ne hl_big
+    fun ψ hψ ↦ exists_detecting_points_component h_stick hψ hX_ne hl_big
   choose! γ hγ using h_detect_pts
   refine length_shaOdd_le_addVal_pow
-    (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O he n h_stick)
+    (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O n h_stick)
     (fun (u, ψ, i) ↦ b (σ u) (γ ψ i)) ?_ fun z hz h_van ↦ ?_
   · -- At most `y` values of `u`, `y` characters and `y ^ 6 + 1 ≤ y ^ 18` values of `i`.
     have h_val : X.factorization l ≤ y ^ 6 :=
@@ -709,9 +713,9 @@ lemma New.exists_length_shaOdd_le (N t : ℕ) [NeZero N] (E : Type) [Field E] [N
   have h_le_y : N + e + 3 ≤ y := by lia
   obtain hl_le | hl_gt := le_or_gt l (y ^ 2)
   · exact length_shaOdd_le_of_le_sq h_sub l O e n (by lia) hl_le
-      (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O he n (h_stick e he))
+      (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O n (h_stick e he))
   · have hXe_le : X e ≤ 2 ^ y ^ 6 :=
       (hX_le e he).trans (Nat.pow_le_pow_right two_pos (Nat.pow_le_pow_left h_le_y 6))
-    exact length_shaOdd_le_of_sq_lt h_sub l O he n h_le_y hl_gt (hX_ne e he) hXe_le (h_stick e he)
+    exact length_shaOdd_le_of_sq_lt h_sub l O n h_le_y hl_gt (hX_ne e he) hXe_le (h_stick e he)
 
 end OddShaBound

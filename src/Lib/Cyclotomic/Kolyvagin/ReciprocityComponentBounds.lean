@@ -38,7 +38,7 @@ system of Gauss sums.
 * `New.OddPart.reciprocity_mod_ell`: the same law modulo `l` for a cocycle κ for cyc^(e+1) ψ; if
   `2 (a ^ e - 1) x φ ≠ 0`, then κ vanishes on the inertia group of `B`.
 * `New.OddPart.nsmul_component_eq_zero`: if `X` has the Stickelberger property
-  (`New.OddPart.IsStickelbergerBound N e X`), `cyc^e ψ` is odd and `e ≠ 0`, then `4 X²` kills
+  (`New.OddPart.IsStickelbergerBound N e X`) and `cyc^e ψ` is odd, then `4 X²` kills
   `New.OddPart.component l e ψ ν` (an analogue of Stickelberger's theorem).
 * `New.OddPart.exists_detecting_points_component`: for large `l`, a cocycle in
   `New.OddPart.component l e ψ ν` is determined by its values at `v_l(X) + 1` elements (Kolyvagin's
@@ -726,6 +726,14 @@ private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^
   nth_rw 2 [← neg_bijective.sum_comp]
   simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
 
+omit [NeZero N] in
+/-- For exponent zero the divisibility in the Stickelberger bound forces `X = 0`. -/
+lemma IsStickelbergerBound.exponent_ne_zero (h : IsStickelbergerBound N e X) (hX : X ≠ 0) :
+    e ≠ 0 := by
+  rintro rfl
+  obtain ⟨c, -, -, hdvd⟩ := h.exists_modEq_one_coprime_dvd Nat.prime_two
+  exact hX (by simpa using hdvd)
+
 variable [PadicIntegerRing O l]
 
 /-- Let `O` be a ring with `PadicIntegerRing O l` for a prime `l`, let `N ≠ 0`, let `e ≠ 0`, let
@@ -763,16 +771,20 @@ private lemma exists_euler_mul_eq_sum_units_add (h : IsStickelbergerBound N e X)
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that
 does not depend on `m`, `(a ^ (e + 1) - 1) X` is congruent modulo every `m` prime to `a` to `2 w`
 times the Stickelberger sum at level `N m`. Let `cyc ^ e ψ` be odd (`hc`: its value at the complex
-conjugation `cmConj` is `-1`), let `e ≠ 0`, and let `a ≡ 1 mod N` be prime to `l`. Then in
+conjugation `cmConj` is `-1`) and let `a ≡ 1 mod N` be prime to `l`. Then in
 `O / lⁿ O` the sum of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` divides
 `(a ^ (e + 1) - 1) X`. Here `floorDiff a t = ⌊a ⟨t⟩⌋ - ⌊a ⟨-t⟩⌋`, where `⟨t⟩ ∈ [0, 1)` represents
-`t ∈ ℚ/ℤ`. The multiples of `l` give the Euler factor `1 - l ^ e ψ(l)`, a unit modulo `lⁿ`. -/
+`t ∈ ℚ/ℤ`. For `e ≠ 0`, the multiples of `l` give the Euler
+factor `1 - l ^ e ψ(l)`, a unit modulo `lⁿ`. -/
 lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
-    (he_ne_zero : e ≠ 0) (n : ℕ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
+    (n : ℕ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
     ((∑ x : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) x) *
         ((x : ZMod (N * l ^ n)).val ^ e * ψ (x : ZMod (N * l ^ n)).val) : O) :
       QuotSpan (l ^ n : O)) ∣ ((a ^ (e + 1) - 1) * X : O) := by
+  rcases eq_or_ne X 0 with rfl | hX
+  · simp
+  have he_ne_zero := h.exponent_ne_zero hX
   -- `cmConj` inverts roots of unity, so `hc` says that `(-1) ^ e * ψ (-1) = -1`.
   have h_odd (y : ZMod N) : -((-1) ^ e * ψ y) = ψ (-y) := by
     have h_mul :
@@ -852,15 +864,15 @@ set_option doc.verso true in
 set_option doc.verso.suggestions false in
 /-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
 `IsStickelbergerBound N e X` (a divisibility for each prime and a congruence for the Stickelberger
-sums), let `cyc ^ e ψ` be odd (its value at the complex conjugation `cmConj` is `-1`), and let
-`e ≠ 0`. Then `4 X²` kills every cocycle `z` in `component l e ψ ν`, the locally constant cocycles
+sums), and let `cyc ^ e ψ` be odd (its value at the complex conjugation `cmConj` is `-1`).
+Then `4 X²` kills every cocycle `z` in `component l e ψ ν`, the locally constant cocycles
 `Gal(Ω/ℚ) → O/l^ν` for `(cyc ^ e ψ)⁻¹` that vanish at `cmConj` and at the elements of
 `Gal(Ω/ℚ(μ_N))` lying in an inertia group at a place prime to `l` or in `shaLocalSet l ℚ 1`.
 
 The proof follows {cite "coates-sinnott1974"}[Coates and Sinnott,
 _An analogue of Stickelberger's theorem for the higher K-groups_ (Theorem 2.1, p. 157)]. -/
 lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
-    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (he_ne_zero : e ≠ 0)
+    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
     (4 * X * X) • z = 0 := by
   -- At a Frobenius `σ` above `p ≡ 1 mod N l ^ ν`, Artin's law for a Jacobi sum shows that the
@@ -887,7 +899,7 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
         ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
       QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
-    simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
+    simpa [ht] using sum_floorDiff_dvd h_bound hc ν ha hla
   have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
     sum_floorDiff_mul_eq_zero hla ha hp hB hσ hz
   have hX_q : (X : QuotSpan (l ^ ν : O)) =
@@ -1259,7 +1271,7 @@ private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a 
 
 /-- The Kolyvagin–Rubin bound, from the Euler system of Gauss sums. Let `X ≠ 0` satisfy
 `IsStickelbergerBound N e X`, a divisibility for each prime plus a congruence for the Stickelberger
-sums. Let `cyc ^ e ψ` be odd (value `-1` at `cmConj`), `e ≠ 0` and `l > N + e + 3`. Then there are
+sums. Let `cyc ^ e ψ` be odd (value `-1` at `cmConj`) and `l > N + e + 3`. Then there are
 `v_l(X) + 1` elements `γ i` of the Galois group, where `v_l(X) = X.factorization l`, such that a
 cocycle in `component l e ψ ν` vanishing at all of them is zero. That space consists of cocycles
 `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹` under local conditions.
@@ -1267,7 +1279,7 @@ cocycle in `component l e ψ ν` vanishing at all of them is zero. That space co
 It is used instead of the Iwasawa main conjecture proved by Mazur and Wiles: for l > N + e + 3 it
 bounds, at finite level, the number of Galois elements needed to detect the cocycles. -/
 lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
-    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (he_ne_zero : e ≠ 0) (hX : X ≠ 0)
+    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (hX : X ≠ 0)
     (hl : N + e + 3 < l) :
     ∃ γ : Fin (X.factorization l + 1) → Gal(Ω/ℚ),
       ∀ x ∈ component l e ψ ν, (∀ i : Fin (X.factorization l + 1), x (γ i) = 0) → x = 0 := by
@@ -1282,7 +1294,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
       (not_dvd_of_pos_of_lt two_pos (by lia : 2 < l))
   have h_totient : IsUnit (φ (N * l) : O) := isUnit_totient_mul (by lia)
   obtain ⟨a, ha, hla, h_pow, h_pow_succ⟩ :=
-    exists_modEq_one_coprime_isUnit_pow_sub_one (O := O) he_ne_zero hl
+    exists_modEq_one_coprime_isUnit_pow_sub_one (O := O) (h_bound.exponent_ne_zero hX) hl
   have ha_ne_zero : NeZero a := ⟨ne_zero_of_coprime hla⟩
   -- At `γ` the dual character has the value `a ^ (e + 1)`.
   obtain ⟨P, hP⟩ := exists_place_above ⟨l, L.out⟩
@@ -1309,7 +1321,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
         QuotSpan (l ^ m : O)) = 0 :=
     hγ_unit.smul_eq_zero.1 (h_value h_inertia)
   have h_dvd_mul : (l ^ m : O) ∣ (a ^ (e + 1) - 1) * X := by
-    obtain ⟨c, h_eq⟩ := sum_floorDiff_dvd h_bound hc he_ne_zero m ha hla
+    obtain ⟨c, h_eq⟩ := sum_floorDiff_dvd h_bound hc m ha hla
     simpa only [h_sum_zero, zero_mul, eq_zero_iff_dvd] using h_eq
   have h_dvd : (l ^ m : O) ∣ X := h_pow_succ.dvd_mul_left.1 h_dvd_mul
   -- Then `l` is a unit of `O`, and a unit kills no `z ≠ 0`.
