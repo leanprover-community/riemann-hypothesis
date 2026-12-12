@@ -1039,8 +1039,7 @@ lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Inte
     -- both sides acquire the factor `(modulus u)⁻¹ ^ card ι`.
     grw [lintegral_eq_mul_lintegral_map (map_mulVec_volume _ (star u⁻¹.1 • 1) _), lintegral_map_le,
         ← hG_mass,
-        lintegral_eq_mul_lintegral_map (map_mul_volume (η * u⁻¹)) (modulus_ne_zero _)
-          (modulus_ne_top _),
+        lintegral_eq_mul_lintegral_map (map_mul_volume (η * u⁻¹)) (modulus_ne_zero _),
         lintegral_map]
     · have h_cancel (a : A) : star u.val * (star u⁻¹.val * a) = a := by simp [← mul_assoc,
       ← star_mul]

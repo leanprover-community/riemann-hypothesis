@@ -167,11 +167,21 @@ section
 
 variable {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z}
 
-/-- For a map f : Z → Z, a measure ζ on Z with ζ.map f = c⁻¹ • ζ, and c neither zero nor infinite,
+/-- For a map f : Z → Z, a measure ζ on Z with ζ.map f = c⁻¹ • ζ, and c nonzero,
 the integral of g against ζ is c times the integral of g against the image ζ.map f. -/
 lemma lintegral_eq_mul_lintegral_map {f : Z → Z}
-    {c : ℝ≥0∞} {g : Z → ℝ≥0∞} (h_map : ζ.map f = c⁻¹ • ζ) (hc_ne_zero : c ≠ 0)
-    (hc_ne_top : c ≠ ∞) : ∫⁻ x : Z, g x ∂ζ = c * ∫⁻ x : Z, g x ∂ζ.map f := by
+    {c : ℝ≥0∞} {g : Z → ℝ≥0∞} (h_map : ζ.map f = c⁻¹ • ζ) (hc_ne_zero : c ≠ 0) :
+    ∫⁻ x : Z, g x ∂ζ = c * ∫⁻ x : Z, g x ∂ζ.map f := by
+  by_cases hζ : ζ = 0
+  · simp [hζ]
+  -- A nonzero measure has a nonzero pushforward, so the inverse scale is nonzero.
+  have hc_ne_top : c ≠ ∞ := by
+    intro hc
+    have h_map_zero : ζ.map f = 0 := by simpa [hc] using h_map
+    by_cases hf : AEMeasurable f ζ
+    · exact hζ ((Measure.map_eq_zero_iff hf).mp h_map_zero)
+    · rw [Measure.map_of_not_aemeasurable_of_ne_zero hf hζ] at h_map_zero
+      exact Measure.dirac_ne_zero h_map_zero
   simp [h_map, ENNReal.mul_inv_cancel_left hc_ne_zero hc_ne_top]
 
 /-- For a measure ζ on Z and f, g : Z → [0, ∞], if p holds ζ-almost everywhere and f = g where p
@@ -354,7 +364,7 @@ lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
 /-- Change variables by scaling every coordinate by the same unit. -/
 lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
     ∫⁻ x, f x = P.modulus u ^ Fintype.card ι * ∫⁻ x, f (u.val • x) := by
-  rw [lintegral_eq_mul_lintegral_map (P.map_smul_volume_pi ι u) (by simp) (by simp)]
+  rw [lintegral_eq_mul_lintegral_map (P.map_smul_volume_pi ι u) (by simp)]
   exact congrArg _ (lintegral_map_equiv f (Homeomorph.smul u).toMeasurableEquiv)
 
 @[simp]
@@ -614,13 +624,13 @@ lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
   have h_jac : P.modulus starInv * P.modulus (t * star t).val ^ (2⁻¹ : ℝ) = 1 := by
     simp [starInv, ← sq, ← rpow_natCast_mul, ENNReal.inv_mul_cancel]
   calc ∫⁻ y, G y = P.modulus starInv * ∫⁻ y, G (starInv * (y - shift)) := by
-        rw [lintegral_eq_mul_lintegral_map (map_mul_volume starInv) (by simp) (by simp),
+        rw [lintegral_eq_mul_lintegral_map (map_mul_volume starInv) (by simp),
           lintegral_map (by fun_prop) (by fun_prop), ← lintegral_sub_right_eq_self _ shift]
     _ = P.modulus starInv * ∫⁻ a, ∫⁻ b, G (s b a) ∂skewMeasure ∂skewMeasure := by
       rw [← measurePreserving_split.lintegral_comp (by fun_prop),
         lintegral_prod_symm _ (by fun_prop)]
     _ = ∫⁻ a, ∫⁻ b, G (s b (scale a)) ∂skewMeasure ∂skewMeasure := by
-      rw [lintegral_eq_mul_lintegral_map h_scale (by simp) (by simp [mul_eq_top]), ← mul_assoc,
+      rw [lintegral_eq_mul_lintegral_map h_scale (by simp), ← mul_assoc,
         h_jac, one_mul, lintegral_map (by fun_prop) (by fun_prop)]
     _ = ∫⁻ b, ∫⁻ a, G (s b (scale a)) ∂skewMeasure ∂skewMeasure :=
       lintegral_lintegral_swap (by fun_prop)
