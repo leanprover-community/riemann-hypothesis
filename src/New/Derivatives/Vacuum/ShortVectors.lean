@@ -238,14 +238,15 @@ def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p]
     Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
-private lemma shifted_beta_norm {z e : ℕ} (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
+/-- The product of the shifted quadratic integer and its conjugate, expressed in terms of
+`n = (d + 1) / 4` and the shift `z`. -/
+private lemma shifted_beta_norm (z : ℕ) :
     let n : 𝓞 (P.E s) := ↑((P.d + 1) / 4)
-    (P.betaKInE s + n * z) * (1 - P.betaKInE s + n * z) = (P.q₁ s : 𝓞 (P.E s)) * (n * e) := by
-  set N := P.q₁ s
-  set n := (P.d + 1) / 4
-  have h : (n : 𝓞 (P.E s)) * z ^ 2 + z + 1 = (N : 𝓞 (P.E s)) * e := by exact_mod_cast he
+    (P.betaKInE s + n * z) * (1 - P.betaKInE s + n * z) =
+      n * (↑((P.d + 1) / 4 * z ^ 2 + z + 1 : ℕ) : 𝓞 (P.E s)) := by
   dsimp only
-  linear_combination P.betaKInE_mul_one_sub s + (n : 𝓞 (P.E s)) * h
+  push_cast
+  linear_combination P.betaKInE_mul_one_sub s
 
 /-- Let `n = (d + 1) / 4` and `n z² + z + 1 = q₁ e`, and let `t = 1 - β + n z`, where
 `β = betaKInE`. Then `q₁` divides `β ^ q₁ t`: indeed `(β + n z) t = n q₁ e` and `q₁ ∣ n ^ q₁`. -/
@@ -258,7 +259,10 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   set t : 𝓞 (P.E s) := 1 - P.betaKInE s + (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s))
   let a : 𝓞 (P.E s) := n * -(z : 𝓞 (P.E s))
   have h_prod : (N : 𝓞 (P.E s)) ∣ (P.betaKInE s - a) * t := by
-    exact ⟨n * e, by simpa only [a, mul_neg, sub_neg_eq_add] using shifted_beta_norm he_eq⟩
+    have h := shifted_beta_norm (P := P) (s := s) z
+    dsimp only at h
+    rw [he_eq, Nat.cast_mul, mul_left_comm (n : 𝓞 (P.E s)) (N : 𝓞 (P.E s))] at h
+    exact ⟨n * e, by simpa only [a, mul_neg, sub_neg_eq_add] using h⟩
   have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
     dsimp only [a]
     rw [mul_pow, ← Nat.cast_pow, mul_assoc]
@@ -349,8 +353,10 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
     ring
   have h_t_mul : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) *
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = (n : ℂ) * ((N : ℂ) * (e : ℂ)) := by
-    have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (shifted_beta_norm he_eq)
-    rw [mul_left_comm (n : ℂ), mul_comm _ (conj _)]
+    have h_norm := shifted_beta_norm (P := P) (s := s) z
+    rw [he_eq, Nat.cast_mul] at h_norm
+    have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) h_norm
+    rw [mul_comm _ (conj _)]
     simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, conj_quadGen,
       sub_sub_cancel] using h
   have hN_C : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
