@@ -110,7 +110,7 @@ theorem exists_isLiftWeight_isHCParam :
           (-D.gridParam z 0 0 D.m) ∧
         ∀ w : D.Φ, ∀ k > card (ι 0), κ w k = κ₁ k :=
     exists_isHCParam_of_le (fun _ ↦ κ₁) (fun w ↦ (D.hasGap_gridParam w z 0 0 D.m).neg)
-      (le_div_two_add_of_paramsCorrespond (h_edge 0 hm) (h_mono one_pos))
+      (le_div_two_add_of_paramsCorrespond (h_edge 0 hm))
   let e (j : ℕ) (τ : D.Φ) : ℤ := D.gridWeight z j (ι (j + 1)) τ + κ τ (card (ι j))
   have h_up (j : ℕ) :
       IsLiftWeight (ι j) (ι (j + 1)) κ (D.gridWeight z j (ι (j + 1))) (e j) := by
