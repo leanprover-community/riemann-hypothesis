@@ -188,7 +188,7 @@ structure IsCommonRootPower (i : O.ChosenIndex) (j e : ℕ)
 
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, so that `c i` is a type
 polynomial over the residue field, of order `q`, of the place `O.chosenPlace i` above the level, and
-let `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart`, where `D.chiMLocal` has order `N = P.q₂ D.towerExp`
+assume `O.tamePart` at `O.chosenPlace i` equals the `j`-th power of `D.chiMLocal` there, where `D.chiMLocal` has order `N = P.q₂ D.towerExp`
 at the chosen places (`P`: the parameters of the data `D`). Let `card r = D.r` and let `c i` be a
 primitive polynomial: monic irreducible of degree `card r` with a root of order `q ^ card r - 1`.
 Then the roots `ξ` of the scaled type polynomial `scaledTypePoly O c i` have a common `e`-th power
@@ -198,7 +198,7 @@ distinct. -/
 lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLiftSetting O c ϑ)
     {i : O.ChosenIndex} (h_card : card r = D.r)
     (h_primitive : IsPrimitivePolynomial (card r) (c i)) {j : ℕ}
-    (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
+    (h_tamePart : O.tamePart (O.chosenPlace i) = D.chiMLocal (O.chosenPlace i) ^ j) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
   -- A primitive polynomial stays primitive after normalisation; `y` is the product of its roots.
@@ -212,7 +212,8 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLi
     refine (pow_dvd_pow_of_dvd ?_ 2).trans h_Mω_sq
     exact dvd_pow ((Nat.dvd_trans (by norm_num) P.dvd_q₀).mul_right P.d) (by omega)
   have h_tamePart_pow : O.tamePart (O.chosenPlace i) ^ P.q₂ D.towerExp = 1 := by
-    rw [h_tamePart, D.chiMLocal_zpow_mul_pow_eq_one j (ϑ.tamePart_eq_one_of_isChosen h_chosen)]
+    rw [← D.orderOf_chiMLocal h_chosen, h_tamePart, ← pow_mul, mul_comm j, pow_mul,
+      pow_orderOf_eq_one, one_pow]
   have h_twisted : IsPrimitivePolynomial (card r) (Selmer.scaledTypePoly O c i) :=
     h_primitive.scaleRoots _ (charName_pow_eq_one (by
       simp only [inv_pow, h_tamePart_pow, inv_one])) h_Mω_sq
@@ -246,7 +247,7 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLi
 omit hp in
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, so that `c i` is a type
 polynomial over the residue field, of order `q`, of the place `O.chosenPlace i` above the level, and
-let `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart`, where `D.chiMLocal` has order
+assume `O.tamePart` at `O.chosenPlace i` equals the `j`-th power of `D.chiMLocal` there, where `D.chiMLocal` has order
 `N = P.q₂ D.towerExp` at the chosen places (`P`: the parameters of the data `D`). Let `card r = 1`
 and `c i = X - 1`, so that `scaledTypePoly O c i` has as only root `ξ` the element naming
 `O.tamePart⁻¹`. Then some power `y = ξ ^ e` has the property that, for every `x : ℕ`, `y ^ x = 1`
@@ -254,7 +255,7 @@ forces `N ∣ j * x`; moreover (`IsCommonRootPower`) `ξ ^ q = ξ`, the remainin
 empty in rank `1`. -/
 lemma IsLiftSetting.exists_isCommonRootPower_of_eq_X_sub_one (hc : IsLiftSetting O c ϑ)
     {i : O.ChosenIndex} (h_card : card r = 1) (h_eq : c i = X - 1) {j : ℕ}
-    (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
+    (h_tamePart : O.tamePart (O.chosenPlace i) = D.chiMLocal (O.chosenPlace i) ^ j) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
   -- The only root is the name `z` of `ω⁻ʲ`, where the character
@@ -281,15 +282,12 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_eq_X_sub_one (hc : IsLiftSetting
   · have hz : z ^ x = 1 := by
       simpa only [y, K, ← map_pow, ← Units.val_pow_eq_pow_val, FaithfulSMul.algebraMap_eq_one_iff,
         Units.val_eq_one] using hx
-    have hω : O.tamePart (O.chosenPlace i) = D.chiMLocal (O.chosenPlace i) ^ j := by
-      simp only [h_tamePart, zpow_natCast, Pi.mul_apply, Pi.pow_apply,
-        ϑ.toTameChar.tamePart_eq_one_of_isChosen h_chosen, mul_one]
-    rw [← D.orderOf_chiMLocal h_chosen, orderOf_dvd_iff_pow_eq_one, pow_mul, ← hω]
+    rw [← D.orderOf_chiMLocal h_chosen, orderOf_dvd_iff_pow_eq_one, pow_mul, ← h_tamePart]
     simpa only [z, map_inv, inv_pow, ← map_pow, inv_eq_one, MulEquiv.map_eq_one_iff] using hz
 
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, so that `c i` is a type
 polynomial over the residue field, of order `q`, of the place `O.chosenPlace i` above the level, and
-let `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart`, where `D.chiMLocal` has order `N = P.q₂ D.towerExp`
+assume `O.tamePart` at `O.chosenPlace i` equals the `j`-th power of `D.chiMLocal` there, where `D.chiMLocal` has order `N = P.q₂ D.towerExp`
 at the chosen places (`P`: the parameters of the data `D`). Let `c i` be primitive with
 `card r = D.r`, or `X - 1` with `card r = 1`. Then the roots `ξ` of `scaledTypePoly O c i` have a
 common `e`-th power `y` such that, for every `x : ℕ`, `y ^ x = 1` forces `N ∣ j * x`; moreover
@@ -298,7 +296,7 @@ distinct. -/
 lemma IsLiftSetting.exists_isCommonRootPower (hc : IsLiftSetting O c ϑ) {i : O.ChosenIndex}
     (h_primitive_or_one :
       (card r = D.r ∧ IsPrimitivePolynomial (card r) (c i)) ∨ (card r = 1 ∧ c i = X - 1))
-    {j : ℕ} (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
+    {j : ℕ} (h_tamePart : O.tamePart (O.chosenPlace i) = D.chiMLocal (O.chosenPlace i) ^ j) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
   obtain ⟨h_card, h_primitive⟩ | ⟨h_card, h_eq⟩ := h_primitive_or_one
@@ -619,7 +617,10 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       ∃ j ∈ Set.Icc 1 D.m, O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart :=
     hc.exists_tamePart_eq_chiMLocal_zpow_mul
   -- the roots of the scaled type polynomial have the common `e`-th power `y`, of large order
-  obtain ⟨e, y, hy⟩ := hc.exists_isCommonRootPower (ℓ := ℓ) h_primitive_or_one h_tamePart
+  have h_tame_at : O.tamePart (O.chosenPlace i) = D.chiMLocal (O.chosenPlace i) ^ j := by
+    simp only [h_tamePart, zpow_natCast, Pi.mul_apply, Pi.pow_apply,
+      ϑ.tamePart_eq_one_of_isChosen (hc.isChosen_chosenPlace i), mul_one]
+  obtain ⟨e, y, hy⟩ := hc.exists_isCommonRootPower (ℓ := ℓ) h_primitive_or_one h_tame_at
   let w : FinPlace D.E := O.chosenPlace i
   obtain ⟨A, hA⟩ : ∃ A : ClosurePlace, IsPlaceOver A w := ⟨_, w.isPlaceOver_placeOver⟩
   have hwℓ : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hli hl
