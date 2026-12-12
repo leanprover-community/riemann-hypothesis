@@ -606,12 +606,8 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
     (eventually_all.mpr fun p ↦ mem_atTop (R (m p))).exists
   exact ⟨O₀, hm.mono (interior_mono fun x hx p ↦ hO₀ p (mem_iInter.mp hx p))⟩
 
-/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
-every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
-there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
-lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    (hr : Continuous r) :
+private lemma eventually_exists_isLatticeIn_of_topologicalGroup
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
   -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
   -- entries lie in a fixed ring `O₀` on a nonempty open set; finitely many translates cover `G`.
@@ -640,6 +636,21 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
       map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
   -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
   exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
+
+/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` with compact domain `G` has a lattice over
+every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
+there is a representation `u` with entries in `O` that is a lattice in `r`
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+lemma eventually_exists_isLatticeIn [TopologicalSpace G] [CompactSpace G] (hr : Continuous r) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
+  -- Apply the lattice construction on the compact image and pull back the resulting lattice.
+  have h_image : IsCompact (r.range : Set (GL n (PadicAlgCl ℓ))) :=
+    MonoidHom.coe_range r ▸ isCompact_range hr
+  have : CompactSpace r.range := isCompact_iff_compactSpace.mp h_image
+  filter_upwards [eventually_exists_isLatticeIn_of_topologicalGroup
+    (r := r.range.subtype) continuous_subtypeVal] with O' h
+  obtain ⟨u, P, hP⟩ := h
+  exact ⟨u.comp r.rangeRestrict, P, fun g ↦ hP (r.rangeRestrict g)⟩
 
 end New
 

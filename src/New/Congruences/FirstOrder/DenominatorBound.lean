@@ -74,10 +74,10 @@ open Polynomial Fintype Module Filter Patching Isotypic Real LinearMap LevelPlac
   Submodule IsLiftSetting NeZero OddPart PadicInt Units
 
 
-/-- A continuous representation of a compact group over `ℚ̄_ℓ` keeps a lattice, so its
+/-- A continuous representation with compact domain over `ℚ̄_ℓ` preserves a lattice, so its
 characteristic polynomials have integral coefficients. -/
 lemma norm_charpoly_coeff_le_one_of_continuous {ℓ : ℕ} [ThePrime ℓ] {G n : Type} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [Fintype n] [DecidableEq n]
+    [TopologicalSpace G] [CompactSpace G] [Fintype n] [DecidableEq n]
     {ρ : G →* GL n (PadicAlgCl ℓ)} (hρ : Continuous ρ) (g : G) (i : ℕ) :
     ‖(ρ g).val.charpoly.coeff i‖ ≤ 1 := by
   obtain ⟨O, u, hu⟩ : ∃ (O : CoeffRing ℓ) (u : G →* Matrix n n O), IsLatticeIn ρ u :=
