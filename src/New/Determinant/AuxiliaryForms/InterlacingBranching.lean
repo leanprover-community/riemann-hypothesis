@@ -89,28 +89,41 @@ lemma add_diagramWeight_mem_Icc_of_interlace {n n' : Type} [Fintype n]
   lia
 
 /-- Suppose that at each place `w : Φ` the highest weight of `(κ₀, e₀)` for `GL n` interlaces that
-of `(κ, e)` for `GL n'`, where `#n' = #n + 1`. Here `boxes κ N` is the total over all places of the
+of `(κ, e)` for `GL n'`. Here `boxes κ N` is the total over all places of the
 boxes in the columns of height less than `N`: the sum of `h * κ w h` over `w : Φ` and `h < N`. Then
 `κ₀` has, in this total, at most as many boxes in columns of height below `#n` as `κ` has in columns
 of height below `#n'`. -/
-lemma boxes_le_boxes_of_interlace {n n' : Type} [Fintype n] [Fintype n'] (hn : card n' = card n + 1)
+lemma boxes_le_boxes_of_interlace {n n' : Type} [Fintype n] [Fintype n']
     (h_interlace : ∀ w : Φ, ∀ q < card n,
       (e₀ w + diagramWeight (fun _ : Φ ↦ card n) κ₀ (w, q) : ℤ) ∈
         Icc (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q + 1) : ℤ)
           (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q))) :
     boxes κ₀ (card n) ≤ boxes κ (card n') := by
-  -- No height lies strictly between `#n` and `#n + 1`.
-  have h_fits : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ := by grind
-  rw [← FitsRanks.refl.sum_diagramWeight_eq_boxes, ← h_fits.sum_diagramWeight_eq_boxes]
-  -- Each row of `κ₀` is at most the row of `κ` with the same number.
-  refine sum_le_sum fun ⟨w, q, hq⟩ _ ↦ ?_
-  have h_row : (e₀ w + diagramWeight (fun _ ↦ card n) κ₀ (w, q) : ℤ) ≤
-      e w + diagramWeight (fun _ ↦ card n') κ (w, q) := (mem_Icc.1 (h_interlace w q hq)).2
-  -- The last rows are empty, so the lower bound at the last entry compares the exponents.
-  have h_exp : e w ≤ e₀ w := by
-    simpa (disch := lia) [diagramWeight_eq_zero_of_le_succ] using
-      (mem_Icc.1 (h_interlace w (card n - 1) (by lia))).1
-  lia
+  rw [← FitsRanks.refl.sum_diagramWeight_eq_boxes, ← FitsRanks.refl.sum_diagramWeight_eq_boxes]
+  simp only [sum_prod_type]
+  refine sum_le_sum fun w _ ↦ ?_
+  rw [Fin.sum_univ_eq_sum_range (fun q ↦ diagramWeight (fun _ ↦ card n) κ₀ (w, q)),
+    Fin.sum_univ_eq_sum_range (fun q ↦ diagramWeight (fun _ ↦ card n') κ (w, q))]
+  -- Sum both diagrams over the same row range, padding with zero rows.
+  let M := max (card n) (card n')
+  have h_pad (N : ℕ) (k : Φ → ℕ → ℕ) (hN : N ≤ M) :
+      ∑ q ∈ range N, diagramWeight (fun _ ↦ N) k (w, q) =
+        ∑ q ∈ range M, diagramWeight (fun _ ↦ N) k (w, q) := by
+    refine sum_subset (range_mono hN) fun q _ hq ↦ ?_
+    exact diagramWeight_eq_zero_of_le_succ (κ := k) w (by simp at hq; omega)
+  rw [h_pad (card n) κ₀ (le_max_left _ _), h_pad (card n') κ (le_max_right _ _)]
+  refine sum_le_sum fun q _ ↦ ?_
+  by_cases hq : q < card n
+  · have h_row : (e₀ w + diagramWeight (fun _ ↦ card n) κ₀ (w, q) : ℤ) ≤
+        e w + diagramWeight (fun _ ↦ card n') κ (w, q) := (mem_Icc.1 (h_interlace w q hq)).2
+    -- At the last source row the lower interlacing bound compares the exponents.
+    have h_last := (mem_Icc.1 (h_interlace w (card n - 1) (by omega))).1
+    have h_zero := diagramWeight_eq_zero_of_le_succ (κ := κ₀) (N := card n)
+      (i := card n - 1) w (by omega)
+    rw [h_zero, Nat.cast_zero, add_zero] at h_last
+    omega
+  · rw [diagramWeight_eq_zero_of_le_succ (κ := κ₀) w (by omega)]
+    exact Nat.zero_le _
 
 /-- If the highest weight of `(κ₀, e₀)` in rank `N > 0` interlaces that of `(κ, e)` in rank `N + 1`,
 then `κ₀` arises from `κ` by removing a horizontal strip: of the `κ τ q` columns of height `q`,
@@ -242,7 +255,7 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
     exists_isHCParam_of_hasGap fun w ↦ by simpa using (hl.hasGap w 0).neg
   have h_weights (w : InfinitePlace E) (q : ℕ) (hq : q < card n) :=
     add_diagramWeight_mem_Icc_of_interlace hn hl' hl₀ h_interlace w hq
-  have h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n') := boxes_le_boxes_of_interlace hn h_weights
+  have h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n') := boxes_le_boxes_of_interlace h_weights
   obtain ⟨γ, κ₁, h_split, h_strip, h_last⟩ := exists_add_eq_of_interlace (e := e) (e₀ := e₀)
     (κ := κ) (κ₀ := κ₀) card_pos (by simpa only [hn] using h_weights)
   obtain ⟨A, hA⟩ := exists_isDualPairing_of_isHCParam hl₀ hl
