@@ -697,16 +697,23 @@ lemma mul_classSum (a : A) (f : G → A) :
     classSum Γ K f * a = classSum Γ K fun g : G ↦ f g * a := by
   simp only [classSum, finsum_eq_sum_of_fintype, sum_mul, smul_mul_assoc]
 
+omit [TopologicalSpace G] [HasFiniteType Γ K] in
 /-- Integrality of class sums: if the order of every stabiliser `Γ ∩ g K g⁻¹` divides `M` and `f`
 takes values in the additive submonoid `p`, then `M` times the class sum of `f` lies in `p`. -/
 lemma smul_classSum_mem {S : Type*} [SetLike S W] [AddSubmonoidClass S W] (p : S) {M : ℕ}
     (hM : ∀ g : G, Nat.card (classAut Γ K g) ∣ M) {f : G → W} (hf : ∀ g : G, f g ∈ p) :
     M • classSum Γ K f ∈ p := by
-  simp only [classSum, finsum_eq_sum_of_fintype, smul_sum]
-  refine sum_mem fun c _ ↦ ?_
-  -- The weight `M / #classAut` of each class is a natural number.
-  rw [← cast_smul_eq_nsmul ℚ, smul_smul, ← div_eq_mul_inv, ← cast_div_charZero (hM _)]
-  simpa only [cast_smul_eq_nsmul] using nsmul_mem (hf _) _
+  let summand (c : DoubleCosets Γ K) : W := (Nat.card (classAut Γ K c.out) : ℚ)⁻¹ • f c.out
+  change M • (∑ᶠ c, summand c) ∈ p
+  by_cases hs : (Function.support summand).Finite
+  · rw [finsum_eq_sum_of_support_subset summand (s := hs.toFinset) (by simp), smul_sum]
+    refine sum_mem fun c _ ↦ ?_
+    -- The weight `M / #classAut` of each class is a natural number.
+    dsimp only [summand]
+    rw [← cast_smul_eq_nsmul ℚ, smul_smul, ← div_eq_mul_inv, ← cast_div_charZero (hM _)]
+    simpa only [cast_smul_eq_nsmul] using nsmul_mem (hf _) _
+  · rw [finsum_of_infinite_support (Set.not_finite.mp hs), smul_zero]
+    exact zero_mem _
 
 /-- If the real function `f` is bounded above by `C ≥ 0`, its class sum is at most the number of
 double cosets `Γ \ G / K` times `C`, since every weight `1 / #(Γ ∩ g K g⁻¹)` is at most `1`. -/

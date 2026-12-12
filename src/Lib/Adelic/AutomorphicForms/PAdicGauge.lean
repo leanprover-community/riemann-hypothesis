@@ -904,6 +904,7 @@ variable {E V : Type} [Field E] [CMType E] [Fintype V] [DecidableEq V] {p : ℕ}
   {κ : InfinitePlace E → ℕ → ℕ} {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
   [HasFiniteType Γ K] {B : ℝ} {f : G → WeylIndex V κ → ℂ}
 
+omit [TopologicalSpace G] [HasFiniteType Γ K] in
 /-- If every `c • f x` has gauge at most one at `g` and `A` is divisible by the orders of all
 stabilisers `classAut Γ K x`, then `A * c` times the class sum of `f` has gauge at most one at
 `g`. -/
