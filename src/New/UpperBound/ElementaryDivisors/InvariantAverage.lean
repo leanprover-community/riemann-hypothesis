@@ -178,10 +178,8 @@ lemma evalAtOne_conjSubst {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (ι :
     evalAtOne c (conjSubst ι a ψ) = evalAtOne c ψ := by
   have hev : (aeval (vec 1)).comp (conjSubst ι a) = aeval (vec (1 : Matrix (Fin k) (Fin k) O)) := by
     ext ⟨i, j⟩
-    calc _ = ∑ s : Fin k, ι (a⁻¹.val i s) * ι (a.val s j) := by
-          simp [conjSubst, linSubst, sum_prod_type, Matrix.one_apply]
-      _ = ι ((a⁻¹ * a).val i j) := by simp only [Units.val_mul, Matrix.mul_apply, map_sum, map_mul]
-      _ = _ := by simp [Matrix.one_apply, eq_comm]
+    simpa [conjSubst, linSubst, sum_prod_type, Matrix.one_apply, Matrix.mul_apply, eq_comm] using
+      congrArg (fun M : Matrix (Fin k) (Fin k) W ↦ ι (M i j)) a.inv_val
   simpa [evalAtOne] using congrArg (c * ·) (AlgHom.congr_fun hev ψ)
 
 /-- Let `ι : W → O` be a map of commutative rings, `u` a unit of `W`, and `a` the diagonal matrix
