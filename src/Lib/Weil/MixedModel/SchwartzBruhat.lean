@@ -371,17 +371,17 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : Continuous F) :
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 
 /-- A Schwartz–Bruhat function Ψ above S (instance `hΨ`) lies in a subspace P if each y with
-Ψ(y) ≠ 0 has a neighbourhood U such that P contains every coset function `cosetIndicator S t z`,
-t an integral idele, whose coset has S-parts in U. -/
+Ψ(y) ≠ 0 has a neighbourhood U of its S-part such that P contains every coset function
+`cosetIndicator S t z`, t an integral idele, whose coset has S-parts in U. -/
 lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
-    (h_small : ∀ y : n → 𝔸f E, Ψ y ≠ 0 → ∃ U ∈ nhds y,
+    (h_small : ∀ y : n → 𝔸f E, Ψ y ≠ 0 → ∃ U ∈ nhds (idem S • y),
       ∀ (t : (𝔸f E)ˣ) (z : n → 𝔸f E), t.val ∈ Ô E →
         (∀ x : n → 𝔸f E, t⁻¹.val • (x - z) ∈ integralBox n S → idem S • x ∈ U) →
         cosetIndicator S t z ∈ P) :
     Ψ ∈ P := by
   refine mem_of_factorial_cosets_on_support P hΨ.compact_support
     (eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ)) fun x hx ↦ ?_
-  obtain ⟨U, hU, h_mem⟩ := h_small (idem S • x) (by simpa only [hΨ.idem_smul] using hx)
+  obtain ⟨U, hU, h_mem⟩ := h_small x hx
   filter_upwards [eventually_projected_factorial_coset x hU] with i hi
   exact h_mem _ x (by change (i.factorial : 𝔸f E) ∈ Ô E; simp) hi
 

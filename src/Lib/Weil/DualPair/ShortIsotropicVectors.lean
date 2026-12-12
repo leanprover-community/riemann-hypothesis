@@ -185,7 +185,9 @@ theorem Space.map_eq_zero_of_support_not_orthogonal {E n X : Type*} [Field E] [C
   -- It is enough to kill the indicators of small cosets near a point `y` of the support. Some
   -- `ϱ z`, with `z` in `I` above the conjugate of `P`, multiplies them by a constant other than
   -- `1`, while `A` is invariant under it.
-  refine hΨ.mem_of_cosets ((A ∘L .apply ℂ _ f).ker.comap (V.schrodingerOp P)) fun y hy ↦ ?_
+  refine hΨ.mem_of_cosets ((A ∘L .apply ℂ _ f).ker.comap (V.schrodingerOp P)) fun x hx ↦ ?_
+  let y := idem P • x
+  have hy : Ψ y ≠ 0 := by simpa only [y, hΨ.idem_smul] using hx
   obtain ⟨z, hz, h_ne⟩ := h_supp y hy
   -- By self-duality of `Ô E`, the character is not trivial on the multiples of `u* y`.
   obtain ⟨c, hc⟩ := exists_selfDualAddChar_mul_ne_one h_ne
