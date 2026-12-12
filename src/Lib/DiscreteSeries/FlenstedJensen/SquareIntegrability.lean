@@ -352,14 +352,25 @@ theorem memLp (f : l.DsModule) : MemLp f.val.val 2 := by
   rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
   simpa [sq] using (hg.integrable f).norm.mul_bdd (by fun_prop) (.of_forall (by simpa using hK))
 
-/-- For signs `ε` with `n` nonempty and a parameter `l = 2λ` of gap `500 n³ + A`, the formal degree
+omit [Nonempty n] in
+/-- For signs `ε` and a parameter `l = 2λ` of gap `500 n³ + A`, the formal degree
 `deg_λ` is positive; `deg_λ` is the reciprocal of the integral of `|c_λ|²` over `U(diag ε)` for the
 Haar measure `haarU`. -/
 @[simp]
 lemma _root_.New.formalDegree_pos : 0 < l.formalDegree := by
   -- the inverse is the integral of `|c_λ|²`, which is continuous, nonnegative and `1` at `1`
+  have h_integrable : Integrable fun g : USign ε ↦ ‖l.dsCoeff g‖ ^ 2 := by
+    rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+    · have : Subsingleton (USign ε) := ⟨fun g k ↦ by
+        ext i j
+        exact isEmptyElim i⟩
+      have : CompactSpace (USign ε) := ⟨Set.subsingleton_of_subsingleton.isCompact⟩
+      -- The group is trivial, so the coefficient is constant one.
+      have h_coeff (g : USign ε) : l.dsCoeff g = 1 := by rw [Subsingleton.elim g 1]; simp
+      simp only [h_coeff, norm_one, one_pow, integrable_const]
+    · exact (hg.memLp l.dsGenerator).norm.integrable_sq
   exact inv_pos.2 (integral_pos_of_integrable_nonneg_ne_zero (x := 1) (by fun_prop)
-    (hg.memLp l.dsGenerator).norm.integrable_sq (fun _ ↦ sq_nonneg _) (by simp))
+    h_integrable (fun _ ↦ sq_nonneg _) (by simp))
 
 /-- Let `l = 2λ` be a parameter for the signs `ε` with gap `500 n³ + A` (`HasLargeGap`), and let
 `C ≤ A + 1` be a natural number. Then `g ↦ e_λ g * ‖g‖ ^ C` is integrable on the unitary group
