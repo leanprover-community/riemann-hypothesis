@@ -231,15 +231,21 @@ private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
       (norm_principalMinor_twoPowDiagConj_mono u hg₂ r) (norm_nonneg _) (norm_nonneg _))
 
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
-`l j ≤ l i`, and let `t` exceed some value of `l`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}`
-is at least that of `diag(2^f)`, times `|u i j|² 2^m` if this set separates `i` from `j` with
+`l j ≤ l i`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}` is at least that of `diag(2^f)`,
+times `|u i j|² 2^m` if this set separates `i` from `j` with
 `l i - h < t ≤ l i`. -/
 lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ) (i j : n) (m : ℤ) {t : ℤ}
     (hu : uᴴ = u.val⁻¹) (hf : ∀ a c : n, l c < l a → f a + |m| ≤ f c)
-    (h_gap : h ≤ |l i - l j|) (hij : l j ≤ l i) (ht : ∃ a : n, l a < t) :
+    (h_gap : h ≤ |l i - l j|) (hij : l j ≤ l i) :
     (‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
         if t ∈ Ioc (l i - h) (l i) then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
       ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ := by
+  by_cases h_full : ∀ k : n, t ≤ l k
+  · -- The full minor is the determinant, and the gain interval excludes the full minor.
+    have h_no_gain : t ∉ Ioc (l i - h) (l i) := fun hmem ↦
+      ((le_sub_of_le_abs_sub h_gap hij).trans_lt (mem_Ioc.1 hmem).1).not_ge (h_full j)
+    simp [principalMinor_eq_det, h_full, h_no_gain, det_twoPowDiagConj u f hu]
+  have ht : ∃ k : n, l k < t := by simpa only [not_forall, not_le] using h_full
   -- truncate `f` at its least value `f c` outside the minor; inside it `f ≤ f c - |m|`
   obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f
     (ht.imp (by simp only [mem_filter, mem_univ, true_and, imp_self, implies_true]))
@@ -308,8 +314,8 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   rw [expand u hu, expand 1 (by simp only [Units.val_one, conjTranspose_one, inv_one]),
     card_eq, ← prod_const, ← prod_ite_mem, mul_assoc,
     ← prod_mul_distrib]
-  gcongr with t ht
-  exact norm_principalMinor_mul_gain_le h u l f i j m hu hf h_gap hij ⟨a, (mem_Ioc.1 ht).1⟩
+  gcongr with t
+  exact norm_principalMinor_mul_gain_le h u l f i j m hu hf h_gap hij
 
 end New
 
