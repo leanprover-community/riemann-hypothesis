@@ -668,7 +668,7 @@ lemma pairOccursAt_succ (h_agree : S.CharsAgree γ) {μ μ' : E} (j : Fin 𝔰.�
   refine (algebraMap E (𝔸f E)).injective (eq_of_forall_ψf_mul_eq
     (denseRange_algebraMap_finAdele.eq fun t ↦ ?_))
   -- `v` represents the form `m ᵥ* γ`, so `γ *ᵥ v` represents `m`.
-  obtain ⟨v, hv⟩ := exists_star_vecMul_eq S.ratGram (m ᵥ* γ)
+  obtain ⟨v, hv⟩ := exists_star_vecMul_eq S.ratGram Floors.IsHermitianUnit.isUnit (m ᵥ* γ)
   have hγv : star (γ *ᵥ v) ᵥ* S.ratGram = m ᵥ* 1 := by
     rw [star_mulVec, vecMul_vecMul, ← U.form_mul_inv_eq, ← vecMul_vecMul, hv]
     simp
