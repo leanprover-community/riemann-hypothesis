@@ -241,6 +241,8 @@ their product. -/
 instance : (volume (α := V × W)).IsAddHaarMeasure :=
   Measure.prod.instIsAddHaarMeasure (volume : Measure V) (volume : Measure W)
 
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [BorelSpace V]
+  [(volume (α := V)).IsAddHaarMeasure] in
 /-- If the volume on V is Gaussian-normalised for q with exponent a, then the volume on m × n
 matrices over V is so for the sum of q over the entries, with exponent a n m. -/
 instance {m : Type} [Fintype m] :
