@@ -155,7 +155,8 @@ lemma exists_add_eq_of_interlace {N : ℕ} (hN : 0 < N)
 
 end Interlacing
 
-variable {E n n' : Type} [Field E] [Fintype n] [Fintype n']
+variable
+  {E n n' : Type} [Field E] [Fintype n] [Fintype n']
   {κ κ' : InfinitePlace E → ℕ → ℕ} {e e' : InfinitePlace E → ℤ}
 
 section
@@ -175,7 +176,8 @@ lemma norm_dotProduct_mulVec_le_of_isDualPairing [DecidableEq n] {l : InfinitePl
   rw [hx_pairing, gramForm_apply, ← hx_norm, weylNormSq, weylNormSq]
   exact le_sqrt_of_sq_le (posDef_cauchy_schwarz weylGramOver_posDef x v')
 
-/-- The properties of a branching pairing over the CM field `E`. Here `(κ, e)` is a weight of
+/--
+The properties of a branching pairing over the CM field `E`. Here `(κ, e)` is a weight of
 `GL n'` (column multiplicities and exponents of the determinant at the infinite places of `E`) with
 doubled Harish-Chandra parameter `l'`, and `(κ', e')` is a weight of the smaller group `GL n` with
 doubled parameter `-l`. The bijection `σ` adds one index to `n`, compatibly with the signs `s`, `r`
@@ -183,42 +185,55 @@ and `t` of the Hermitian forms. The integer matrix `B` pairs coordinate vectors 
 Weyl modules (indexed by `WeylIndex`, with the action `weylRep`) to `v' ⬝ᵥ B *ᵥ v`. The properties
 are that this pairing is equivariant for block matrices, is bounded in the Gram norms, and computes
 periods: an integral over the rank-`n` adelic group of a product of two algebraic forms, read as
-functions, is a constant times an integral over finite points of the pairing of their values. -/
-structure IsBranchingPairing [DecidableEq n'] [DecidableEq n]
+functions, is a constant times an integral over finite points of the pairing of their values.
+-/
+structure IsBranchingPairing
+    [DecidableEq n'] [DecidableEq n]
     {s : n → ℤˣ} {t : n' → ℤˣ} {r : Unit → ℤˣ} {σ : n ⊕ Unit ≃ n'} (hσ : (s ⊕ᵥ r) ∘ σ.symm = t)
     (e e' : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
-    (B : Matrix (WeylIndex n κ') (WeylIndex n' κ) ℤ) : Prop where
-  /-- The pairing is invariant under a unitary matrix `g` acting on the left and `diag (g, u)` on
-  the right, up to `∏ τ, det (f τ u) ^ N τ`, where the exponents `N τ` are bounded. -/
-  exists_equivariant : ∃ N : InfinitePlace E → ℤ,
-    (∀ (S R : Type) [CommRing S] [StarRing S] [Field R] [CharZero R]
-        (f : InfinitePlace E → S →+* R) (g : U (1 : Matrix n n S)) (u : U (1 : Matrix Unit Unit S))
-        (v' : WeylIndex n κ' → R) (v : WeylIndex n' κ → R),
-      weylRep κ' e' (fun τ : InfinitePlace E ↦ g.val.map (f τ)) *ᵥ v' ⬝ᵥ
-          B.map (↑) *ᵥ
-            weylRep κ e (fun τ : InfinitePlace E ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v =
-        (∏ τ : InfinitePlace E, (u.val.map (f τ)).det ^ N τ : Rˣ) * v' ⬝ᵥ B.map (↑) *ᵥ v) ∧
-    ∀ τ : InfinitePlace E, (N τ).natAbs ≤ boxes κ (Fintype.card n') + (e τ).natAbs
-  /-- If `M` bounds the number of boxes of `κ`, the pairing is at most `(M ^ M) ^ 3` times the
-  product of the Gram norms. -/
-  norm_le : ∀ M : ℕ, boxes κ (Fintype.card n') ≤ M →
-    ∀ (v' : WeylIndex n κ' → ℂ) (v : WeylIndex n' κ → ℂ),
-      ‖v' ⬝ᵥ B.map (↑) *ᵥ v‖ ≤ ((M ^ M) ^ 3 : ℕ) * √(New.weylNormSq v') * √(New.weylNormSq v)
-  /-- The pairing gives the periods over the group of rank `n`. Read algebraic forms `η`, `φ` as
+    (B : Matrix (WeylIndex n κ') (WeylIndex n' κ) ℤ)
+    : Prop where
+  /--
+  The pairing is invariant under a unitary matrix `g` acting on the left and `diag (g, u)` on
+  the right, up to `∏ τ, det (f τ u) ^ N τ`, where the exponents `N τ` are bounded.
+  -/
+  exists_equivariant
+    : ∃ N : InfinitePlace E → ℤ,
+      (∀ (S R : Type) [CommRing S] [StarRing S] [Field R] [CharZero R]
+            (f : InfinitePlace E → S →+* R) (g : U (1 : Matrix n n S))
+            (u : U (1 : Matrix Unit Unit S)) (v' : WeylIndex n κ' → R) (v : WeylIndex n' κ → R),
+          weylRep κ' e' (fun τ : InfinitePlace E ↦ g.val.map (f τ)) *ᵥ v'
+              ⬝ᵥ B.map (↑)
+                *ᵥ weylRep κ e (fun τ : InfinitePlace E ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v
+            = (∏ τ : InfinitePlace E, (u.val.map (f τ)).det ^ N τ : Rˣ) * v' ⬝ᵥ B.map (↑) *ᵥ v)
+        ∧ ∀ τ : InfinitePlace E, (N τ).natAbs ≤ boxes κ (Fintype.card n') + (e τ).natAbs
+  /--
+  If `M` bounds the number of boxes of `κ`, the pairing is at most `(M ^ M) ^ 3` times the
+  product of the Gram norms.
+  -/
+  norm_le
+    : ∀ M : ℕ,
+      boxes κ (Fintype.card n') ≤ M
+        → ∀ (v' : WeylIndex n κ' → ℂ) (v : WeylIndex n' κ → ℂ),
+          ‖v' ⬝ᵥ B.map (↑) *ᵥ v‖ ≤ ((M ^ M) ^ 3 : ℕ) * √(New.weylNormSq v') * √(New.weylNormSq v)
+  /--
+  The pairing gives the periods over the group of rank `n`. Read algebraic forms `η`, `φ` as
   functions on the adelic groups by `ofAlgForm`. For each real point `g` there is a constant `c`
   with this property. Let `V` be standard (`IsStd`: all signs are `1` and its point is the
   identity). The integral of `η(x) φ(diag (x, u) g)` over the adelic quotient of `V` is `c` over
   the index `stdLevelIndex K = [K₀ : K ∩ K₀]` of the level `K` in the integral points `K₀`, times
   the integral (`classIntegral`) of the pairing of `η(h)` and `φ(diag (h, u))` over the finite
-  points `h` modulo the rational points. -/
-  exists_integral_eq : ∀ g : GInf E t, ∃ c : ℂ,
-    ∀ (V : Space E n s) [V.IsStd] (η : AlgForm n κ' e') (φ : AlgForm n' κ e) (u : Gf E Unit)
-      (K : Subgroup (Gf E n)) [IsLevel K],
-    ∫ x : G E s, ofAlgForm (-l) s η x *
-        ofAlgForm l' t φ (G.reindex σ hσ (G.sum (x, 1, u)) * (g, 1)) ∂V.quotMeasure =
-      c / stdLevelIndex K *
-        classIntegral stdRatPoints K fun h : Gf E n ↦
-          η.val h ⬝ᵥ B.map (↑) *ᵥ φ.val (U.block σ (h, u))
+  points `h` modulo the rational points.
+  -/
+  exists_integral_eq
+    : ∀ g : GInf E t, ∃ c : ℂ,
+      ∀ (V : Space E n s) [V.IsStd] (η : AlgForm n κ' e') (φ : AlgForm n' κ e) (u : Gf E Unit)
+          (K : Subgroup (Gf E n)) [IsLevel K],
+        ∫ x : G E s, ofAlgForm (-l) s η x *
+            ofAlgForm l' t φ (G.reindex σ hσ (G.sum (x, 1, u)) * (g, 1)) ∂V.quotMeasure
+          = c / stdLevelIndex K
+            * classIntegral stdRatPoints K fun h : Gf E n ↦
+              η.val h ⬝ᵥ B.map (↑) *ᵥ φ.val (U.block σ (h, u))
 
 /-- Let `(κ, e)` be a weight of `GL n'`, `#n' = #n + 1` by the bijection `σ`, with doubled
 Harish-Chandra parameter `l'`. Let `(κ', e')` be a weight of the smaller group `GL n` with doubled

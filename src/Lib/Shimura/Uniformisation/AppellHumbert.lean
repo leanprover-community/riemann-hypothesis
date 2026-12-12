@@ -214,8 +214,10 @@ namespace New
 
 section PeriodicDoubling
 
-variable {V : Type} [FinComplexSpace V] {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ}
-  (W_ne : ∀ u : V × V, W u ≠ 0) (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
+variable
+  {V : Type} [FinComplexSpace V]
+  {L : Submodule ℤ V} [IsFullRankLattice L]
+  {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0) (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
   (h_per : ∀ x y : V, ∀ l ∈ L,
     W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4)
 
@@ -570,8 +572,10 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
   exact ⟨σ, B, σ_ne, σ_an, σ_add, isAppellHumbert_of_double_eq σ_ne σ_double_mem σ_add hB_symm⟩
 
 /-- Change of chart from `J y` to `J x` for a line bundle `N` at a complex point `y`. -/
-private abbrev New.chartTransition {A : Over (AlgebraicGeometry.Spec (CommRingCat.of ℂ))}
-    {ι : Type} (N : LineBundle A.left ι) (J : ComplexPoint A → ι) (x y : ComplexPoint A) : ℂ :=
+private abbrev New.chartTransition
+    {A : Over (AlgebraicGeometry.Spec (CommRingCat.of ℂ))} {ι : Type}
+    (N : LineBundle A.left ι) (J : ComplexPoint A → ι) (x y : ComplexPoint A)
+    : ℂ :=
   N.transition (J y) (J x) (.of ℂ) y.1
 
 /-- Given a line bundle `N` embedding a complex group scheme `A` whose Picard class satisfies the

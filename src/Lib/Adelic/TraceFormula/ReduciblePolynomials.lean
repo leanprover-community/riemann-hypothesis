@@ -65,8 +65,10 @@ lemma exists_isCoprime_mul_of_not_irreducible {F : Type} [Field F] {R : F[X]} (h
 
 namespace Space
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-  (V : Space E n s) {B : ℕ} {k : GInf E s → ℂ}
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ} (V : Space E n s)
+  {B : ℕ} {k : GInf E s → ℂ}
 
 /-- Let `γ` be a rational point of the space `V`, embedded by `V.ratEmbed` in the adelic group, and
 `x` an adelic point. At a finite place `w`, the characteristic polynomial of the component of
@@ -122,24 +124,26 @@ lemma integrable_tsum_polyTerm (φ : TestFunction (Gf E n)) (S : Set E[X]) :
   exact .of_bound (V.measurable_tsum_polyTerm he.continuous.measurable φ S).aestronglyMeasurable D
     (.of_forall fun x ↦ hD x S)
 
-/-- The part of the geometric side given by the polynomials in `S`: the integral over `[G]` of the
+/--
+The part of the geometric side given by the polynomials in `S`: the integral over `[G]` of the
 sum of the values of `k ⊗ φ` at `x⁻¹ γ x`, over the rational points `γ` whose characteristic
 polynomial lies in `S`. Here `k` is a cusp kernel of order `B ≥ 13 * card n ^ 3`, so the sum is
 integrable. It is a linear form in the test function `φ : TestFunction (Gf E n)`, which has an
-underlying function `φ.1 : Gf E n → ℂ`. -/
+underlying function `φ.1 : Gf E n → ℂ`.
+-/
 def geometricSide (S : Set E[X]) : TestFunction (Gf E n) →ₗ[ℂ] ℂ :=
   let kernel (x : G E s) :=
     V.partialKernelLinear (eight_mul_sq_lt_of_thirteen_mul_cube_le Fintype.card_pos hB) he.decay
       {γ : U V.J | ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x
-  { toFun φ := ∫ x : G E s, kernel x φ ∂V.quotMeasure
+  {
+    toFun φ := ∫ x : G E s, kernel x φ ∂V.quotMeasure
     map_add' φ ψ := by
-      have h_int (f : TestFunction (Gf E n)) :
-          Integrable (fun x ↦ kernel x f) V.quotMeasure :=
+      have h_int (f : TestFunction (Gf E n)) : Integrable (fun x ↦ kernel x f) V.quotMeasure :=
         V.integrable_tsum_polyTerm hB he f S
       rw [← integral_add (h_int φ) (h_int ψ)]
       exact integral_congr_ae (.of_forall fun x ↦ (kernel x).map_add φ ψ)
-    map_smul' c φ := by
-      simp only [map_smul, smul_eq_mul, integral_const_mul, RingHom.id_apply] }
+    map_smul' c φ := by simp only [map_smul, smul_eq_mul, integral_const_mul, RingHom.id_apply]
+  }
 
 /-- The value of the linear form `geometricSide` at `φ`, as an integral over `[G]`. -/
 lemma geometricSide_apply (S : Set E[X]) (φ : TestFunction (Gf E n)) :
@@ -179,24 +183,27 @@ lemma tendsto_tsum_polyTerm (φ : TestFunction (Gf E n)) (x : G E s) :
     gcongr
     exact norm_indicator_le_of_subset (Set.subset_univ _) 1 _
 
-/-- Let `V` be a hermitian space with a point over the CM field `E`, and let `φ` be a test function
+/--
+Let `V` be a hermitian space with a point over the CM field `E`, and let `φ` be a test function
 on `G_f`. Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3` on `G_∞`: a minimal idempotent for
 which `‖x‖^(B+1) k(x)` is integrable, `‖x‖^B k(x)` is bounded, and `α ∗ k = k` for some continuous
 compactly supported `α`. The geometric side, which is the integral over `[G]` of the sum of the
 values of `k ⊗ φ` at `x⁻¹ γ x` over all rational points `γ`, is the convergent sum over the
-polynomials `R` of its parts given by the `γ` with characteristic polynomial `R`. -/
-theorem hasSum_geometricSide (φ : TestFunction (Gf E n)) :
-    HasSum (fun R : E[X] ↦ V.geometricSide hB he {R} φ) (V.geometricSide hB he .univ φ) := by
+polynomials `R` of its parts given by the `γ` with characteristic polynomial `R`.
+-/
+theorem hasSum_geometricSide (φ : TestFunction (Gf E n))
+    : HasSum (fun R : E[X] ↦ V.geometricSide hB he {R} φ) (V.geometricSide hB he .univ φ) := by
   -- Let `F` increase through the finite sets of polynomials. The sums over the `γ` with
   -- polynomial in `F` converge at each point and are uniformly bounded.
   have : Countable E[X] := (AddMonoidAlgebra.coeff_injective.comp Function.injective_id).countable
-  have h_pointwise (x : G E s) :
-      Tendsto (fun F : Finset E[X] ↦ ∑' γ : U V.J, V.polyTerm k φ F γ x) atTop
-        (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) :=
+  have h_pointwise (x : G E s) : Tendsto
+      (fun F : Finset E[X] ↦ ∑' γ : U V.J, V.polyTerm k φ F γ x)
+      atTop (𝓝 (∑' γ : U V.J, V.polyTerm k φ .univ γ x)) :=
     V.tendsto_tsum_polyTerm hB he φ x
   obtain ⟨D, hD⟩ := V.exists_norm_tsum_polyTerm_le hB φ he
-  have h_limit : Tendsto (fun F : Finset E[X] ↦ V.geometricSide hB he F φ) atTop
-      (𝓝 (V.geometricSide hB he .univ φ)) :=
+  have h_limit : Tendsto
+      (fun F : Finset E[X] ↦ V.geometricSide hB he F φ)
+      atTop (𝓝 (V.geometricSide hB he .univ φ)) :=
     tendsto_integral_filter_of_norm_le_const
       (.of_forall fun F ↦ (V.integrable_tsum_polyTerm hB he φ F).aestronglyMeasurable)
       ⟨D, .of_forall fun F ↦ .of_forall fun x ↦ hD x F⟩ (.of_forall h_pointwise)
@@ -252,30 +259,34 @@ lemma geometricSide_singleton_eq_zero_of_coprime_factors {w : FinPlace E} {hw : 
     (mt (isUnit_map f).1 hA) (mt (isUnit_map f).1 hC) _ (V.geometricSide_translate hB he _)
     h_fibre h_cusp
 
-/-- Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3`. Let the test function `φ` be cuspidal
+/--
+Let `k` be a cusp kernel of order `B ≥ 13 * card n ^ 3`. Let the test function `φ` be cuspidal
 at the split place `w` (the sums of its translates over the unipotent radicals of the proper
 parabolic subgroups over the residue field vanish), and let each point of the support of `φ` be
 integral at `w'` with `0` a simple root of its characteristic polynomial modulo `w'`
 (`HasSimpleZero`). If the polynomial `R` is not irreducible, then the part of the geometric side
 given by `R`, the integral of the sum over the rational points with characteristic polynomial `R`,
-is `0`. -/
-theorem geometricSide_singleton_eq_zero {w w' : FinPlace E} {hw : w.IsSplit}
-    {φ : TestFunction (Gf E n)} (h_cusp : IsCuspidalAt hw φ)
-    (h_supp : ∀ g : Gf E n, φ.val g ≠ 0 → HasSimpleZero (g.atPlace w')) {R : E[X]}
-    (hR : ¬Irreducible R) : V.geometricSide hB he {R} φ = 0 := by
+is `0`.
+-/
+theorem geometricSide_singleton_eq_zero
+    {w w' : FinPlace E} {hw : w.IsSplit} {φ : TestFunction (Gf E n)}
+    (h_cusp : IsCuspidalAt hw φ) (h_supp : ∀ g : Gf E n, φ.val g ≠ 0 → HasSimpleZero (g.atPlace w'))
+    {R : E[X]} (hR : ¬ Irreducible R)
+    : V.geometricSide hB he {R} φ = 0 := by
   by_contra h_ne
   -- Some point of the support has the image of `R` as its polynomial at `w'`.
   -- Hence `R` is not a proper power.
-  obtain ⟨y, hy_charpoly, hy_ne⟩ : ∃ y : Gf E n,
-      (y.atPlace w').val.charpoly = R.map (algebraMap E (LocField w')) ∧ φ.val y ≠ 0 := by
+  obtain ⟨y, hy_charpoly, hy_ne⟩
+      : ∃ y : Gf E n,
+        (y.atPlace w').val.charpoly = R.map (algebraMap E (LocField w')) ∧ φ.val y ≠ 0 := by
     by_contra! h_zero
     exact h_ne (V.geometricSide_singleton_eq_zero_of_forall hB he w' h_zero)
-  have h_monic : R.Monic := monic_map_iff.1 <| by
-    simpa only [hy_charpoly] using charpoly_monic (y.atPlace w' : Matrix n n (LocField w'))
+  have h_monic : R.Monic :=
+    monic_map_iff.1 <| by
+      simpa only [hy_charpoly] using charpoly_monic (y.atPlace w' : Matrix n n (LocField w'))
   have h_pow (Q : E[X]) (j : ℕ) (hj : 1 < j) : R ≠ Q ^ j := fun hQ ↦
     (h_supp y hy_ne).charpoly_ne_pow (Q.map (algebraMap E _)) hj (by simp [hy_charpoly, hQ])
-  obtain ⟨A, C, h_coprime, hA, hC, rfl⟩ :=
-    exists_isCoprime_mul_of_not_irreducible h_monic hR h_pow
+  obtain ⟨A, C, h_coprime, hA, hC, rfl⟩ := exists_isCoprime_mul_of_not_irreducible h_monic hR h_pow
   exact h_ne (V.geometricSide_singleton_eq_zero_of_coprime_factors hB he h_cusp h_coprime hA hC)
 
 end Space

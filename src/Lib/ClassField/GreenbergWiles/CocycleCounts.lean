@@ -168,43 +168,52 @@ private lemma exists_act_sub_nsmul_eq_nsmul_of_symbol_eq_zero {G K : Type} [Grou
 
 section SymbolIntertwining
 
-variable {G K R : Type} [Group G] [TopologicalSpace G]
-  [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
-  {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
-  [Module (ZMod l) V]
+variable
+  {G K R : Type} [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K]
+  [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
+  {l N : ℕ} [Fact l.Prime]
+  {V : DiscreteModule R G} {U : OpenNormalSubgroup G} [Module (ZMod l) V]
 
-/-- The product representation of `G ⧸ U` on `fixedSUnits N U × ℤ`, acting on `N`-units via
-`fixedSUnitsRep N U` and trivially on `ℤ`. -/
-private noncomputable abbrev fixedSUnitsProdRep (N : ℕ) (U : OpenNormalSubgroup G) :
-    Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
+/--
+The product representation of `G ⧸ U` on `fixedSUnits N U × ℤ`, acting on `N`-units via
+`fixedSUnitsRep N U` and trivially on `ℤ`.
+-/
+private noncomputable abbrev fixedSUnitsProdRep (N : ℕ) (U : OpenNormalSubgroup G)
+    : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
   (fixedSUnitsRep N U).prod (Representation.trivial ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) ℤ)
 
 /-- The `G ⧸ U`-shifted symbol map sending an `N`-unit `y` to `(i, δ) ↦ b (δ • y) i`. -/
-private noncomputable def shiftedSymbols {ι : Type} (b : fixedSUnits N U →+ ι → ZMod l) :
-    fixedSUnits N U →+ ι × (G ⧸ U.toOpenSubgroup.toSubgroup) → ZMod l :=
+private noncomputable def shiftedSymbols {ι : Type} (b : fixedSUnits N U →+ ι → ZMod l)
+    : fixedSUnits N U →+ ι × (G ⧸ U.toOpenSubgroup.toSubgroup) → ZMod l :=
   mk' (fun y (i, δ) ↦ b (fixedSUnitsRep N U δ y) i) (by simp [funext_iff])
 
-/-- The equivariant maps given by power residue symbols. For `a : ι → V` and `c` fixed by `G` (in
+/--
+The equivariant maps given by power residue symbols. For `a : ι → V` and `c` fixed by `G` (in
 the kernel of the coboundary map `coboundaryMap V.ρ`), the map from (`N`-units) `× ℤ` to `V` given
 by `(y, k) ↦ ∑ (i, δ), b (δ y) i • δ⁻¹ (a i) + k • c` is `G ⧸ U`-equivariant, where `W` is the
-action of `G ⧸ U` on `V`. -/
-private noncomputable def symbolIntertwiningMap {ι : Type} [Fintype ι]
+action of `G ⧸ U` on `V`.
+-/
+private noncomputable def symbolIntertwiningMap
+    {ι : Type} [Fintype ι]
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
-    (b : fixedSUnits N U →+ ι → ZMod l) :
-    (ι → V) × (coboundaryMap V.ρ).toAddMonoidHom.ker →+
-      (fixedSUnitsProdRep N U).IntertwiningMap W :=
-  mk' (fun (a, c) ↦
-      ⟨.coprod (∑ θ : ι × G ⧸ (U.toOpenSubgroup : Subgroup G),
-        .smulRight (.proj θ ∘ₗ (shiftedSymbols b).toIntLinearMap) (W θ.2⁻¹ (a θ.1)))
+    (b : fixedSUnits N U →+ ι → ZMod l)
+    : (ι → V) × (coboundaryMap V.ρ).toAddMonoidHom.ker
+      →+ (fixedSUnitsProdRep N U).IntertwiningMap W :=
+  mk'
+    (fun (a, c) ↦ ⟨
+      .coprod
+        (∑ θ : ι × G ⧸ (U.toOpenSubgroup : Subgroup G),
+          .smulRight (.proj θ ∘ₗ (shiftedSymbols b).toIntLinearMap) (W θ.2⁻¹ (a θ.1)))
         (.smulRight .id c),
-        fun δ ↦ by
-          -- equivariance: on units shift the index by `δ`; on `ℤ` use that `c` is fixed
-          have hc_fixed (g : G) : (c : V) = W g c :=
-            (eq_of_sub_eq_zero (congrFun c.prop g)).symm.trans (congrFun (hW g) c)
-          ext y
-          · simpa [shiftedSymbols, ZMod.map_smul] using
-              sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
-          · simpa using δ.ind' hc_fixed⟩)
+      fun δ ↦ by
+        -- equivariance: on units shift the index by `δ`; on `ℤ` use that `c` is fixed
+        have hc_fixed (g : G) : (c : V) = W g c :=
+          (eq_of_sub_eq_zero (congrFun c.prop g)).symm.trans (congrFun (hW g) c)
+        ext y
+        · simpa [shiftedSymbols, ZMod.map_smul] using
+            sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
+        · simpa using δ.ind' hc_fixed
+    ⟩)
     fun _ _ ↦ by apply Representation.IntertwiningMap.ext; ext <;> simp [sum_add_distrib]
 
 /-- Let `W` be the action of `G ⧸ U` on `V` (that is, `V.ρ g = W g`), let `l` kill `V`, and let
@@ -322,12 +331,14 @@ private lemma exists_mem_trivializedCocycles_of_mem_ker [Finite V] {ι : Type}
 
 end SymbolIntertwining
 
-/-- The `ℤ`-linear representation of `G ⧸ U` on a discrete `R`-module `V` over `G` induced by an
-open normal subgroup `U` acting trivially on `V` (`h_triv`). -/
-private noncomputable def liftedActionRep {G R : Type} [Group G] [TopologicalSpace G] [CommRing R]
-    {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
-    (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a) :
-    Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
+/--
+The `ℤ`-linear representation of `G ⧸ U` on a discrete `R`-module `V` over `G` induced by an
+open normal subgroup `U` acting trivially on `V` (`h_triv`).
+-/
+private noncomputable def liftedActionRep
+    {G R : Type} [Group G] [TopologicalSpace G] [CommRing R]
+    {V : DiscreteModule R G} {U : OpenNormalSubgroup G} (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a)
+    : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
   QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
 
 /-- Let `G` act on `Ω` as the Galois group of `K`, let `V` be a discrete `R`-module over `G`, let
@@ -419,33 +430,46 @@ lemma AddMonoidHom.card_pow_succ_eq_card_mul_card_range_mul_card_ker {ι A B H :
     ← AddSubgroup.card_ker_mul_card_of_surjective hj, mul_rotate]
 
 /-- The `Δ`-equivariant maps from `fixedSUnits N U × ℤ` to `W` that kill the torsion subgroup. -/
-private abbrev New.IsLargeLevel.torsionFreeIntertwiningMaps {G K : Type} [Group G]
-    [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] {V : Type} [AddCommGroup V] (N : ℕ) (U : OpenNormalSubgroup G)
-    (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) : Type :=
-  {x : (fixedSUnitsProdRep N U).IntertwiningMap W //
-    torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1}
+private abbrev New.IsLargeLevel.torsionFreeIntertwiningMaps
+    {G K : Type} [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K]
+    [MulSemiringAction G Ω] [IsProGalois G K Ω]
+    {V : Type} [AddCommGroup V]
+    (N : ℕ)
+    (U : OpenNormalSubgroup G) (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V)
+    : Type :=
+  {x : (fixedSUnitsProdRep N U).IntertwiningMap W
+    // torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1}
 
-/-- Evaluating a trivialised cocycle at the tame inertia generators `γ i` sends it into the kernel
-of `symbolIntertwiningMap W hW β₀`, by power-residue reciprocity. -/
-private noncomputable def New.IsLargeLevel.SplitPlaces.evalTameGeneratorsHom {G K R ι : Type}
-    [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G}
-    {I : Set G} {U : OpenNormalSubgroup G} (_s : SplitPlaces l N I U ι) [Fintype ι]
-    (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V)
-    (hW : ∀ g : G, ⇑(V.ρ g) = W g)
-    [Module (ZMod l) V] (γ : ι → G) (β₀ : fixedSUnits N U →+ ι → ZMod l)
+/--
+Evaluating a trivialised cocycle at the tame inertia generators `γ i` sends it into the kernel
+of `symbolIntertwiningMap W hW β₀`, by power-residue reciprocity.
+-/
+private noncomputable def New.IsLargeLevel.SplitPlaces.evalTameGeneratorsHom
+    {G K R ι : Type} [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K]
+    [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
+    {l N : ℕ} [Fact l.Prime]
+    {V : DiscreteModule R G} {I : Set G} {U : OpenNormalSubgroup G} (_s : SplitPlaces l N I U ι)
+    [Fintype ι]
+    (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
+    [Module (ZMod l) V]
+    (γ : ι → G) (β₀ : fixedSUnits N U →+ ι → ZMod l)
     (h_symbols : ∀ P ∈ V.trivializedCocycles (PlaceAboveLevel N) I, ∀ y : fixedSUnits N U,
       ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
-        β₀ (fixedSUnitsRep N U θ.2 y) θ.1 • V.ρ θ.2.out⁻¹ (P.2 (γ θ.1)) = 0) :
-    V.trivializedCocycles (PlaceAboveLevel N) I →+ (symbolIntertwiningMap W hW β₀).ker :=
+        β₀ (fixedSUnitsRep N U θ.2 y) θ.1 • V.ρ θ.2.out⁻¹ (P.2 (γ θ.1))
+        = 0)
+    : V.trivializedCocycles (PlaceAboveLevel N) I →+ (symbolIntertwiningMap W hW β₀).ker :=
   let _ := Classical.decEq (G ⧸ U.toOpenSubgroup.toSubgroup)
-  AddMonoidHom.mk' (fun P ↦ ⟨(P.val.2 ∘ γ, 0), by
-      have h_sym (y : fixedSUnits N U) :
-          ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
-            β₀ (fixedSUnitsRep N U θ.2 y) θ.1 • W θ.2⁻¹ (P.val.2 (γ θ.1)) = 0 := by
-        simpa [hW] using h_symbols _ P.property y
-      ext <;> simp [symbolIntertwiningMap, shiftedSymbols, h_sym]⟩)
+  AddMonoidHom.mk'
+    (fun P ↦ ⟨
+      (P.val.2 ∘ γ, 0),
+      by
+        have h_sym (y : fixedSUnits N U)
+            : ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
+                β₀ (fixedSUnitsRep N U θ.2 y) θ.1 • W θ.2⁻¹ (P.val.2 (γ θ.1))
+              = 0 := by
+          simpa [hW] using h_symbols _ P.property y
+        ext <;> simp [symbolIntertwiningMap, shiftedSymbols, h_sym]
+    ⟩)
     fun _ _ ↦ by ext <;> simp
 
 /-- Counting the trivialised cocycles along `r = evalTameGeneratorsHom` and the coboundary
@@ -906,7 +930,8 @@ private lemma New.IsLargeLevel.SplitPlaces.map_range_eq_top_of_central {K R ι :
   have hπB (m : W) : πB m = π m := rfl
   exact map_range_eq_top_of_restrictTo hI hcopB hsurj hI_fix hkill hπB hliftB
 
-/-- Let `K` be totally complex, and let `s` be split places for `U` indexed by the
+/--
+Let `K` be totally complex, and let `s` be split places for `U` indexed by the
 finite type `ι`, at levels `l ^ r` and `N`: distinct primes prime to `N` with Frobenii `s.φ i` in
 `U`, where `I` is the union of the inertia groups above the other primes prime to `N`. Let `V` be
 finite, killed by `l ^ r`, fixed by `U`, with `ρ(z) − 1` injective; let `z` have `l`-adic cyclotomic
@@ -917,21 +942,25 @@ on `I`.
 
 This is only an upper bound in the spirit of the Greenberg–Wiles formula: it counts trivialised
 cocycles over a totally complex field, given such an element `z`, and its statement involves no dual
-Selmer group. -/
-theorem New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central {K R ι : Type} [Field K]
-    [EmbeddedNumberField K] [CommRing R] {l r N : ℕ} [Fact l.Prime] [NeZero N] {I : Set Gal(Ω/K)}
-    {V : DiscreteModule R Gal(Ω/K)} [Fintype ι] [IsTotallyComplex K]
-    {U : OpenNormalSubgroup Gal(Ω/K)} (s : SplitPlaces (l ^ r) N I U ι) {z : Gal(Ω/K)}
-    (hV : V.FiniteKilledFixedInj (l ^ r) U z 1) (hcyc : cyclotomicChar Ω l z = 1)
-    (hcentral : ∀ g : Gal(Ω/K), ⁅z, g⁆ ∈ U) (hdetect : s.FrobeniiDetectRoots) :
-    V.HasFewCocycles (PlaceAboveLevel N) I (Fintype.card ι + 1) := by
+Selmer group.
+-/
+theorem New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central
+    {K R ι : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
+    {l r N : ℕ} [Fact l.Prime] [NeZero N]
+    {I : Set Gal(Ω/K)} {V : DiscreteModule R Gal(Ω/K)} [Fintype ι] [IsTotallyComplex K]
+    {U : OpenNormalSubgroup Gal(Ω/K)} (s : SplitPlaces (l ^ r) N I U ι)
+    {z : Gal(Ω/K)} (hV : V.FiniteKilledFixedInj (l ^ r) U z 1) (hcyc : cyclotomicChar Ω l z = 1)
+    (hcentral : ∀ g : Gal(Ω/K), ⁅z, g⁆ ∈ U)
+    (hdetect : s.FrobeniiDetectRoots)
+    : V.HasFewCocycles (PlaceAboveLevel N) I (Fintype.card ι + 1) := by
   by_cases hr : r = 0
   · -- A module killed by `l ^ 0 = 1` is trivial, as is its group of cocycles.
-    let : Subsingleton V := ⟨fun x y ↦ by
-      have h_zero (v : V) : v = 0 := by simpa [hr] using hV.nsmul_eq_zero v
-      exact (h_zero x).trans (h_zero y).symm⟩
-    change Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) ∈ Set.Ioc 0
-      (Nat.card V ^ (Fintype.card ι + 1))
+    let : Subsingleton V :=
+      ⟨fun x y ↦ by
+        have h_zero (v : V) : v = 0 := by simpa [hr] using hV.nsmul_eq_zero v
+        exact (h_zero x).trans (h_zero y).symm⟩
+    change Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I)
+      ∈ Set.Ioc 0 (Nat.card V ^ (Fintype.card ι + 1))
     have h_cocycles : Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) = 1 := Nat.card_unique
     rw [h_cocycles, Nat.card_unique]
     simp
@@ -941,21 +970,26 @@ theorem New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central {K R ι : Type} [
   have hlr : l ∣ l ^ r := dvd_pow_self l hr
   have hz : (cyclotomicCharMod Ω l z).val = (1 : ℕ) :=
     cyclotomicCharMod_eq_of_dvd hlr (by simp [cyclotomicCharMod_prime_pow_eq, hcyc])
-  have hfix (x : DiscreteUnits Ω) (hx : l • x ∈ fixedSUnits N U)
-      (hφ : ∀ i : ι, unitsRep (s.φ i) x = x) :
-      ∀ g : Gal(Ω/K), unitsRep g (l • x) = l • x →
-        unitsRep g (unitsRep z x - 1 • x) = unitsRep z x - 1 • x :=
+  have hfix
+      (x : DiscreteUnits Ω) (hx : l • x ∈ fixedSUnits N U) (hφ : ∀ i : ι, unitsRep (s.φ i) x = x)
+      : ∀ g : Gal(Ω/K),
+        unitsRep g (l • x) = l • x → unitsRep g (unitsRep z x - 1 • x) = unitsRep z x - 1 • x :=
     s.fixes_sub_of_frobeniiDetectRoots hlr hdetect hz hcentral x hx hφ
   -- The split places serve for `l` in place of `l ^ r`.
-  let S : SplitPlaces l N I U ι :=
-    { s with
-      dvd_level := hlr.trans s.dvd_level,
-      cyclotomicCharMod_eq_one g hg := cyclotomicCharMod_eq_one_of_dvd hlr
-        (s.cyclotomicCharMod_eq_one g hg) }
-  refine devissage_induction rfl U U (fun g hg ↦ ⟨0, by simpa⟩) (fun W hW hW' ↦ ?_)
-    (fun hses _ h₁ h₂ ↦ (hasFewCocycles_of_isShortExact hses h₁ h₂).1) V hV
-  have h_count : Nat.card (W.trivializedCocycles (PlaceAboveLevel N) I) =
-      Nat.card W ^ (Fintype.card ι + 1) :=
+  let S : SplitPlaces l N I U ι := {
+    s with
+    dvd_level := hlr.trans s.dvd_level
+    cyclotomicCharMod_eq_one g hg :=
+      cyclotomicCharMod_eq_one_of_dvd hlr (s.cyclotomicCharMod_eq_one g hg)
+  }
+  refine devissage_induction rfl U U
+    (fun g hg ↦ ⟨0, by simpa⟩)
+    (fun W hW hW' ↦ ?_)
+    (fun hses _ h₁ h₂ ↦ (hasFewCocycles_of_isShortExact hses h₁ h₂).1)
+    V hV
+  have h_count
+      : Nat.card (W.trivializedCocycles (PlaceAboveLevel N) I)
+        = Nat.card W ^ (Fintype.card ι + 1) :=
     S.card_trivialized_eq_of_map_range_eq_top hz hcentral hfix
       (S.map_range_eq_top_of_central hz hcentral hfix) W hW'
   exact mem_of_eq_of_mem h_count ⟨by simp [hW.finite], le_rfl⟩

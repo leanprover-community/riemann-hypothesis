@@ -157,9 +157,11 @@ lemma eighteen_mul_le_of_mul_pow_three_le {N h : ℕ} {t : ℝ} (hN : 1 ≤ N) (
 
 section Modulus
 
-variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {τ : X → m}
-  {B T ρ : ℝ} {M h : ℕ} {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × USign η} {φ : S → ℂ}
+variable
+  {n m X S : Type}
+  [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X] [DecidableEq X] [Group S]
+  {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {τ : X → m} {B T ρ : ℝ} {M h : ℕ}
+  {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × USign η} {φ : S → ℂ}
 
 namespace IsLaplaceDatum
 
@@ -249,8 +251,9 @@ lemma isProperMap_sum {n m S : Type*} [Fintype n] [DecidableEq n] [Fintype m] [D
 
 /-- The embedding `a ↦ diag(a, 1)` of unitary groups is proper. -/
 @[fun_prop]
-theorem isProperMap_inl {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    {ε : n → ℤˣ} {η : m → ℤˣ} : IsProperMap (U.inl ε η) :=
+theorem isProperMap_inl
+    {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {ε : n → ℤˣ} {η : m → ℤˣ}
+    : IsProperMap (U.inl ε η) :=
   isProperMap_sum (j := MonoidHom.inl (USign ε) (USign η)) isProperMap_id continuous_const
 
 open Norms.L2Operator in
@@ -279,10 +282,11 @@ lemma IsLaplaceDatum.one_div_four_le_norm_laplaceIntegrand {n m X S : Type} [Fin
     _ ≤ ‖l.dsCoeff (j s).1‖ * ‖k.dsCoeff (j s).2‖ := by gcongr
     _ = ‖l.laplaceIntegrand k j φ s‖ := (h_datum.norm_laplaceIntegrand s).symm
 
-variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] [Nonempty n] [Nonempty m] {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε}
-  {k : HCParam η} {τ : X → m} {B β T : ℝ} {L M h : ℕ} {e : X ⊕ Fin M ≃ n}
-  {j : S →* USign ε × USign η} {φ : S → ℂ}
+variable
+  {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
+  [DecidableEq X] [Group S] [Nonempty n] [Nonempty m]
+  {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {τ : X → m} {B β T : ℝ} {L M h : ℕ}
+  {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × USign η} {φ : S → ℂ}
 
 section Cone
 
@@ -556,7 +560,8 @@ private lemma integrable_and_measure_ball_le {ι : Type} [Fintype ι] [Decidable
   exact ⟨hf_int, (ENNReal.le_ofReal_iff_toReal_le h_large_fin (by positivity)).2 <|
     le_pow_mul_of_le hβ16 hN_pos measureReal_nonneg (norm_nonneg _) h_cover_real h_int⟩
 
-/-- **Laplace's method.** Let `j : S →* U(ε) × U(η)` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`:
+/--
+**Laplace's method.** Let `j : S →* U(ε) × U(η)` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`:
 the weight of the lowest `K`-type of `l` is `0` at the indices `e (inl x)`, `x : X`, and decreases
 in `[-3 B, -B]` elsewhere, that of `k` is nonnegative and `0` on the image of `τ`, the difference
 `φ` of the two phases is additive and imaginary, and the image of `j` contains `U(X)`, placed in the
@@ -566,40 +571,48 @@ Harish-Chandra parameters `l = 2λ`, `k` (doubled) be bounded by `L`, let `β �
 `card n + card m + L`, and let both have gap `500 · (dimension)³ + h` with
 `h ≥ 10³⁰ ((card n + card m)² log β)³`. Then the function `θ = laplaceIntegrand` is integrable, and
 the volume of the set of `s` at which both components of `j s` have operator norm at most `β + 1` is
-at most `β ^ (20 (card n + card m)²) ‖∫ θ‖`. -/
-theorem IsLaplaceDatum.laplace_method [TopologicalSpace S] [BorelSpace S]
-    [IsFiniteMeasureOnCompacts ν] (h_datum : IsLaplaceDatum l k j τ B e φ)
-    (hj : IsProperMap fun s : S ↦ (j s).1) (hj' : Continuous fun s : S ↦ (j s).2)
-    (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
-    (hk_le : ∀ a : m, |k a| ≤ L) (hβ : 10 ^ 12 ≤ β) (hβ_le : card n + card m + L ≤ β)
-    (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h) :
-    Integrable (l.laplaceIntegrand k j φ) ν ∧
-    ν {s : S | ‖((j s).1 : Matrix n n ℂ)‖ ≤ β + 1 ∧ ‖((j s).2 : Matrix m m ℂ)‖ ≤ β + 1} ≤
-      ENNReal.ofReal (β ^ (20 * (card n + card m) ^ 2) *
-        ‖∫ s : S, l.laplaceIntegrand k j φ s ∂ν‖) := by
+at most `β ^ (20 (card n + card m)²) ‖∫ θ‖`.
+-/
+theorem IsLaplaceDatum.laplace_method
+    [TopologicalSpace S] [BorelSpace S] [IsFiniteMeasureOnCompacts ν]
+    (h_datum : IsLaplaceDatum l k j τ B e φ) (hj : IsProperMap fun s : S ↦ (j s).1)
+    (hj' : Continuous fun s : S ↦ (j s).2) (hl : l.HasLargeGap h) (hk : k.HasLargeGap h)
+    (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L) (hk_le : ∀ a : m, |k a| ≤ L) (hβ : 10 ^ 12 ≤ β)
+    (hβ_le : card n + card m + L ≤ β) (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h)
+    : Integrable (l.laplaceIntegrand k j φ) ν
+      ∧ ν {s : S | ‖((j s).1 : Matrix n n ℂ)‖ ≤ β + 1 ∧ ‖((j s).2 : Matrix m m ℂ)‖ ≤ β + 1}
+        ≤ ENNReal.ofReal
+          (β ^ (20 * (card n + card m) ^ 2) * ‖∫ s : S, l.laplaceIntegrand k j φ s ∂ν‖) := by
   -- Integrate the pointwise bounds (cone and decay) via `integrable_and_measure_ball_le`, taking
   -- `f = l.laplaceIntegrand k j φ` and the proper map `J : s ↦ g ⊕ g'`, where `j s = (g, g')`.
-  have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by positivity)).2
-    (exp_one_lt_three.le.trans (by linarith))
+  have h_log : 1 ≤ β.log :=
+    (le_log_iff_exp_le (by positivity)).2 (exp_one_lt_three.le.trans (by linarith))
   let J : S →* USign (Sum.elim ε η) := (U.sum (signMatrix_sum ε η)).comp j
   have hJ : IsProperMap J := isProperMap_sum hj hj'
   have hθ_cont : Continuous (l.laplaceIntegrand k j φ) := by
     have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous
     obtain rfl : (fun s : S ↦ l.phase k (subOnePair j s)) = φ := funext h_datum.phase_eq
     fun_prop [laplaceIntegrand, phase]
-  have h_decay_cone : ∀ s : S,
-      ‖l.laplaceIntegrand k j φ s‖ ≤
-        (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2) ∧
-      ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re +
-        6 * β⁻¹ ^ (50 * card (n ⊕ m) ^ 2) *
-          (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2) := by
+  have h_decay_cone
+      : ∀ s : S,
+        ‖l.laplaceIntegrand k j φ s‖
+            ≤ (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2)
+          ∧ ‖l.laplaceIntegrand k j φ s‖
+            ≤ 2 * (l.laplaceIntegrand k j φ s).re
+              + 6 * β⁻¹ ^ (50 * card (n ⊕ m) ^ 2)
+                * (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2) := by
     rw [card_sum]
     exact h_datum.norm_laplaceIntegrand_le_two_mul_re_add hl hk hB hl_le hk_le hβ_le h_log hh
-  have h_near : ∀ s : S, ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹ →
-      1 / 4 ≤ ‖l.laplaceIntegrand k j φ s‖ :=
-    fun s hs ↦ h_datum.one_div_four_le_norm_laplaceIntegrand hl hk hl_le hk_le hβ_le hs
-  obtain ⟨hθ_int, h_vol⟩ := integrable_and_measure_ball_le ν hJ hθ_cont.aestronglyMeasurable hβ
-    (fun s ↦ (h_decay_cone s).1) (fun s ↦ (h_decay_cone s).2) h_near
+  have h_near
+      : ∀ s : S,
+        ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹
+          → 1 / 4 ≤ ‖l.laplaceIntegrand k j φ s‖ := fun s hs ↦
+    h_datum.one_div_four_le_norm_laplaceIntegrand hl hk hl_le hk_le hβ_le hs
+  obtain ⟨hθ_int, h_vol⟩ :=
+    integrable_and_measure_ball_le ν hJ hθ_cont.aestronglyMeasurable hβ
+      (fun s ↦ (h_decay_cone s).1)
+      (fun s ↦ (h_decay_cone s).2)
+      h_near
   refine ⟨hθ_int, (measure_mono fun s hs ↦ ?_).trans (by simpa only [card_sum] using h_vol)⟩
   simpa [J, norm_coe_sum_eq_max] using hs
 

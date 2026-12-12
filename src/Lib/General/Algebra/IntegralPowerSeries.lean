@@ -49,8 +49,10 @@ section PadicSeriesDefs
 
 variable {p : ℕ} [Fact p.Prime] {σ : Type}
 
-/-- The inclusion of power series over the integers `valRingCp p` into power series over `ℂ_[p]`, as
-a ring homomorphism. -/
+/--
+The inclusion of power series over the integers `valRingCp p` into power series over `ℂ_[p]`, as
+a ring homomorphism.
+-/
 noncomputable abbrev New.seriesToCp : MvPowerSeries σ (valRingCp p) →+* MvPowerSeries σ ℂ_[p] :=
   MvPowerSeries.map (σ := σ) (valRingCp p).subtype
 
@@ -74,8 +76,7 @@ section LinearSeries
 variable {ι R : Type*} [Fintype ι] [CommSemiring R]
 
 /-- The linear form ∑ c_i z_i, as a power series in the variables z_i. -/
-noncomputable def linearSeries (c : ι → R) : MvPowerSeries ι R :=
-  ∑ i : ι, c i • MvPowerSeries.X i
+noncomputable def linearSeries (c : ι → R) : MvPowerSeries ι R := ∑ i : ι, c i • MvPowerSeries.X i
 
 /-- Scaling the coefficients of a linear form scales its power series by the same scalar. -/
 lemma linearSeries_smul (a : R) (c : ι → R) :
@@ -194,10 +195,12 @@ namespace New
 
 variable {p : ℕ} [hp : Fact p.Prime] {σ : Type*}
 
-/-- The series `exp a`, obtained by substituting `a` into the exponential series over a
-`ℚ`-algebra `R`. It is meaningful when `a` has no constant term. -/
-noncomputable abbrev expSubst {R : Type*} [CommRing R] [Algebra ℚ R] (a : MvPowerSeries σ R) :
-    MvPowerSeries σ R :=
+/--
+The series `exp a`, obtained by substituting `a` into the exponential series over a
+`ℚ`-algebra `R`. It is meaningful when `a` has no constant term.
+-/
+noncomputable abbrev expSubst {R : Type*} [CommRing R] [Algebra ℚ R] (a : MvPowerSeries σ R)
+    : MvPowerSeries σ R :=
   (exp R).subst a
 
 /-- The functional equation `exp (a + b) = exp a * exp b` for series `a`, `b` without constant

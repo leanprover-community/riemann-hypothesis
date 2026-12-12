@@ -102,22 +102,30 @@ private lemma iterate_mk_eq_mk_map_pow {Q : O[X]} {θ : AdjoinRoot Q →+* Adjoi
   | succ i ih => simp [hθ, ih, Polynomial.map_map, pow_succ, RingHom.mul_def]
 
 universe w in
-/-- The polynomials `y`, `z`, `z'` over `O` solve the norm equations of
+/--
+The polynomials `y`, `z`, `z'` over `O` solve the norm equations of
 `New.exists_isTwistedRoot_of_charpoly_eq` at an element `B` of an `O`-algebra `A` with `star`. Write
-`T` for the value of `1 + m X ^ (1 - k) y` at `B`. -/
-structure IsTwistedRoot (τ : O →+* O) (p : ℕ) (m : O) (k : ℕ) {A : Type w} [Ring A] [StarRing A]
-    [Algebra O A] (B : A) (y z z' : O[X]) : Prop where
+`T` for the value of `1 + m X ^ (1 - k) y` at `B`.
+-/
+structure IsTwistedRoot
+    (τ : O →+* O) (p : ℕ) (m : O) (k : ℕ)
+    {A : Type w} [Ring A] [StarRing A] [Algebra O A]
+    (B : A) (y z z' : O[X])
+    : Prop where
   /-- `y` and `τ y` have the same value at `B`. -/
   aeval_map_eq : (y.map τ).aeval B = y.aeval B
   /-- If `τ` is tame at level `m`, then `1 + m z'` is a left inverse of `1 + m z` at `B`. -/
   aeval_mul_eq_one : IsTameAtLevel τ p m → aeval B ((1 + m • z') * (1 + m • z)) = 1
   /-- If `τ` is tame at level `m`, then `T` is the value of the twisted norm of `1 + m z`. -/
-  aeval_twistedNorm_eq : IsTameAtLevel τ p m →
-    aeval B (twistedNorm (Polynomial.map τ) p (1 + m • z)) = aeval B (1 + m • (X ^ (1 - k) * y))
+  aeval_twistedNorm_eq
+    : IsTameAtLevel τ p m
+      → aeval B (twistedNorm (Polynomial.map τ) p (1 + m • z)) = aeval B (1 + m • (X ^ (1 - k) * y))
   /-- If `B⋆ (1 + m B) ^ k = (-1) ^ k B`, then `T ^ (1 - k) (1 + m B) T⋆ = T ^ k`. -/
-  pow_mul_star_eq_pow : star B * (1 + m • B) ^ k = (-1) ^ k * B →
-    aeval B (1 + m • (X ^ (1 - k) * y)) ^ (1 - k) * (1 + m • B) *
-      star (aeval B (1 + m • (X ^ (1 - k) * y))) = aeval B (1 + m • (X ^ (1 - k) * y)) ^ k
+  pow_mul_star_eq_pow
+    : star B * (1 + m • B) ^ k = (-1) ^ k * B
+      → aeval B (1 + m • (X ^ (1 - k) * y)) ^ (1 - k) * (1 + m • B)
+          * star (aeval B (1 + m • (X ^ (1 - k) * y)))
+        = aeval B (1 + m • (X ^ (1 - k) * y)) ^ k
 
 /-- The endomorphism induced by coefficientwise conjugation and the substitution
 `X ↦ X * (-w) ^ k` conjugates the constants and sends the root to `root Q * (-mk Q w) ^ k`. -/
@@ -468,13 +476,16 @@ lemma exists_unit_star_mul_self_eq [HasEnoughRootsOfUnity E 5040] {u : 𝔸f E} 
     linear_combination u' * hc
   exact ⟨.mkOfMulEqOne (star c * u') c hc, by simpa using congrArg Subtype.val h_norm⟩
 
-/-- For a field `E` with a primitive root of unity of order 5040, a chosen element `ε` of `Ô` with
+/--
+For a field `E` with a primitive root of unity of order 5040, a chosen element `ε` of `Ô` with
 `star ε * ε = -1`, as a unit with inverse `-star ε`. It exists by
-`New.exists_unit_star_mul_self_eq`. -/
-noncomputable def Weil.normNegOne {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    [HasEnoughRootsOfUnity E 5040] : (Ô E)ˣ :=
+`New.exists_unit_star_mul_self_eq`.
+-/
+noncomputable def Weil.normNegOne
+    {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
+    : (Ô E)ˣ :=
   have h_norm := exists_unit_star_mul_self_eq (u := -1) (by simp) (by simp)
-  Units.mkOfMulEqOne h_norm.choose (-star h_norm.choose.val) (by
+  Units.mkOfMulEqOne h_norm.choose (- star h_norm.choose.val) (by
     ext1
     rw [mul_neg]
     change -(h_norm.choose.val.val * star h_norm.choose.val.val) = (1 : 𝔸f E)

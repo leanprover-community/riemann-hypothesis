@@ -77,8 +77,10 @@ open Matrix MeasureTheory Measure RealPlace Fintype Real FloorGroups Finset
 
 variable {𝔰 : Shape}
 
-/-- The Gaussian exp(−π Σ_{b<l}(Σ_i |g_{i,e*_b}|² + (Im g_{e_b,e*_b})²)) on G₁, the inner sum over
-the indices i of floor greater than b. -/
+/--
+The Gaussian exp(−π Σ_{b<l}(Σ_i |g_{i,e*_b}|² + (Im g_{e_b,e*_b})²)) on G₁, the inner sum over
+the indices i of floor greater than b.
+-/
 noncomputable abbrev dualColumnGaussian (l : ℕ) (g : 𝔰.G₁) : ENNReal :=
   ‖rexp (-π * ∑ b : Fin 𝔰.ϱ with b.val < l,
         let w : 𝔰.BesselIndex → ℂ := g.val.val *ᵥ Pi.single (eStar b) 1
@@ -272,10 +274,12 @@ open MeasureTheory Measure Matrix Real Metric Fintype ENNReal RealPlace Sum Norm
 
 variable (𝔰 : Shape) (ρ : ℝ)
 
-/-- The numerical hypotheses at a real place on the shape `𝔰`, a box radius `ρ`, an exponent `s` and
+/--
+The numerical hypotheses at a real place on the shape `𝔰`, a box radius `ρ`, an exponent `s` and
 a base `b`. Here ϱ is the number of hyperbolic planes, n = ϱ + 1, k = |κ| is the rank of the
 positive summand X₀ and r the rank of the whole space: ρ = b^(6n+2) ≥ 8r with b ≥ 2,
-k = s + 3n + 6 ≥ n⁷, s > 10⁹n³ and ϱ ≥ 10⁸. -/
+k = s + 3n + 6 ≥ n⁷, s > 10⁹n³ and ϱ ≥ 10⁸.
+-/
 structure RealPlaceSizes (s : ℕ) (b : ℝ) where
   /-- The box radius is ρ = b^(6n+2). -/
   rho_eq : ρ = b ^ (6 * 𝔰.n + 2)
@@ -311,42 +315,53 @@ lemma map_embedH_mconv_dirac (u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
   rw [← map_dirac, ← map_mconv_monoidHom (toBesselH 𝔰 1) (by fun_prop), mconv_dirac,
     map_mul_right_eq_self]
 
-/-- The place datum at `ℂ`: the unit `levelUnit = 1`, the close pairs `(ω₁, ω₂)` with
+/--
+The place datum at `ℂ`: the unit `levelUnit = 1`, the close pairs `(ω₁, ω₂)` with
 `|ω₁|² + |ω₂|² < 1` for the Euclidean length, the box `‖x‖ ≤ ρ` in operator norm, all positions
 allowed, `measureH` the Haar measure of the compact group `U(κ)` carried into `𝔰.G₁`, and
-`topFloorMeasure` the law `cellLaw ϱ` of floor `ϱ` convolved with `measureH`. -/
+`topFloorMeasure` the law `cellLaw ϱ` of floor `ϱ` convolved with `measureH`.
+-/
 @[simps toHyperbolicBasis topFloorMeasure measureH levelUnit closePairs boxSet positions]
 def RealPlaceSizes.complexData : PlaceData {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : ℂ)) 0 where
   toHyperbolicBasis := complexBasis 𝔰
   topFloorMeasure := cellLaw 𝔰.ϱ ∗ₘ volume.map embedH
   measureH := volume.map embedH
   levelUnit := 1
-  closePairs := {u : (𝔰.BesselIndex → ℂ) × (𝔰.BesselIndex → ℂ) |
-    ‖toLp 2 u.1‖ ^ 2 + ‖toLp 2 u.2‖ ^ 2 < 1}
+  closePairs :=
+    {u : (𝔰.BesselIndex → ℂ) × (𝔰.BesselIndex → ℂ) |
+      ‖toLp 2 u.1‖ ^ 2 + ‖toLp 2 u.2‖ ^ 2 < 1}
   boxSet := {x : (𝔰.middleGram (1 : ℂ)).G | ‖x.val.val‖ ≤ ρ}
   positions := Set.univ
   topFloorMeasure_mem_and_map_eq := by
-    refine ⟨ae_mem_mconv ?_ ?_ measurableSet_floorGroup,
-      map_orbitPoint_cellLaw_top (by simp [hF.k_eq])⟩
+    refine
+      ⟨ae_mem_mconv ?_ ?_ measurableSet_floorGroup, map_orbitPoint_cellLaw_top (by simp [hF.k_eq])⟩
     · exact (ae_map_iff (by fun_prop) measurableSet_floorGroup).2
         (.of_forall fun _ ↦ inv_mem cellChart_mem_floorGroup)
     · exact (ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall embedH_mem_floorGroup)
   measureH_mem_and_invariant_and_le_one := by
-    refine ⟨(ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall toBesselH_mem),
-      fun s hs ↦ ?_, fun _ ↦ prob_le_one⟩
+    refine ⟨
+      (ae_map_iff (by fun_prop) measurableSet_floorGroup).2 (.of_forall toBesselH_mem),
+      fun s hs ↦ ?_,
+      fun _ ↦ prob_le_one
+    ⟩
     obtain ⟨u, rfl⟩ : ∃ u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), s = toBesselH 𝔰 1 u :=
       exists_eq_toBesselH hs isUnit_one
     exact map_embedH_mconv_dirac u
   star_levelUnit := by simp
   isOpen_closePairs_and_zero_mem_and_isCompact_closure := by
-    refine ⟨isOpen_lt (by fun_prop) continuous_const, by simp,
-      ((isBounded_closedBall (x := 0) (r := 1)).subset fun u hu ↦ ?_).isCompact_closure⟩
+    refine ⟨
+      isOpen_lt (by fun_prop) continuous_const,
+      by simp,
+      ((isBounded_closedBall (x := 0) (r := 1)).subset fun u hu ↦ ?_).isCompact_closure
+    ⟩
     simpa [Prod.norm_def, pi_norm_le_iff_of_nonneg, forall_and] using
       norm_apply_le_one_of_sq_add_sq_lt_one hu
   isCompact_boxSet_and_measurableSet_positions := ⟨isCompact_U_norm_le ρ, MeasurableSet.univ⟩
 
-/-- A chosen constant c in [0, ∞] with 𝖬 = c · dy, where 𝖬 is the product `groupMeasure` of the
-measures of all floors of the place datum at ℂ and dy is the Haar measure `volume` on G₁. -/
+/--
+A chosen constant c in [0, ∞] with 𝖬 = c · dy, where 𝖬 is the product `groupMeasure` of the
+measures of all floors of the place datum at ℂ and dy is the Haar measure `volume` on G₁.
+-/
 def RealPlaceSizes.haarRatio : ℝ≥0∞ :=
   (exists_eq_smul_haar volume hF.complexData.isMulRightInvariant_groupMeasure).choose
 
@@ -563,8 +578,8 @@ instance : hF.complexData.groupMeasure.IsHaarMeasure := by
   simp [hF.haarRatio_ne_zero_and_groupMeasure_eq_smul, IsHaarMeasure.smul]
 
 attribute [local simp ←] ofReal_pow ofReal_mul ofReal_coe_nnreal dotProduct_mulVec
-attribute [local simp] inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volume_pi_closedBall
-  pi_norm_le_iff_of_nonneg
+attribute [local simp]
+  inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volume_pi_closedBall pi_norm_le_iff_of_nonneg
 
 open Fock Set ComplexOrder ProbabilityTheory Complex EuclideanSpace Size
 

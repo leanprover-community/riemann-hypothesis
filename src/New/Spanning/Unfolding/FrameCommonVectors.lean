@@ -84,8 +84,8 @@ lemma exists_lift_reduceAboveM_eq (w : (Σ i : Fin 2, S.chosenPlaces i) × Bool)
 
 end
 
-variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
-  {S : Filling E 𝔰}
+variable
+  {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰}
 
 /-- Let the coordinates `x` in the frame vanish from `a` on, and let the linear form `m` kill the
 frame vectors below `a`; both are integral, and so is `r`. Then some `u` in the stabilizer of the
@@ -137,10 +137,12 @@ lemma exists_eichler_mem_latticeStabilizer (a : Fin (𝔰.ϱ + 1)) (r : Ô E) (x
     map_vmv, map_vmv, h_mul, Matrix.vecMulVec_zero, sub_zero, h_frame, Matrix.smul_vecMulVec]
 
 /-- The lifted pairing `lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))` in `Ô E`. -/
-private abbrev liftedFramePairing {p : Σ i : Fin 2, S.chosenPlaces i}
+private abbrev liftedFramePairing
+    {p : Σ i : Fin 2, S.chosenPlaces i}
     (lift : ResField p.2.val → Ô E) (m : 𝔰.BesselIndex → ResField p.2.val)
     (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val))
-    (z : Fin (𝔰.ϱ + 1) → ResField p.2.val) : Ô E :=
+    (z : Fin (𝔰.ϱ + 1) → ResField p.2.val)
+    : Ô E :=
   lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))
 
 /-- Given a lift `lift : ResField p.2.val → Ô E` supported at `(p, b)` with `lift 0 = 0`, a vector
@@ -317,8 +319,10 @@ lemma meetNorm_le_genIndex_star {s : S.ResidueGL} {δ : Ô E} (h_unit : IsUnit (
       card_le_card_of_surjective _ (Ideal.Quotient.lift_surjective_of_surjective _ h_ker h_onto)
 
 variable (𝔰) in
-/-- The two indices of the pair of frames `(f | k f)` that belong to the last vector of `f` and to
-the last vector of `k f`, listed along the bijection `ρ` of `W` with a set of two elements. -/
+/--
+The two indices of the pair of frames `(f | k f)` that belong to the last vector of `f` and to
+the last vector of `k f`, listed along the bijection `ρ` of `W` with a set of two elements.
+-/
 def lastIndices (ρ : W ≃ Unit ⊕ Unit) : W → Fin (𝔰.ϱ + 1) ⊕ Fin (𝔰.ϱ + 1) :=
   Sum.map (fun _ : Unit ↦ 𝔰.top) (fun _ : Unit ↦ 𝔰.top) ∘ ρ
 

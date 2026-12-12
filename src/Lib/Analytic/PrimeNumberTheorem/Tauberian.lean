@@ -333,19 +333,24 @@ private lemma abs_le_inv_pow_of_transform_at (hR : Measurable R)
     _ = (1 + L) / u / u ^ B := by field
     _ ≤ 1 / u ^ B := by grw [(div_le_one hu_pos).2 (by linarith : 1 + L ≤ u)]
 
-/-- **Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
+/--
+**Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
 of length at most `1`), with transform `∫₀^∞ R(v) e^{(1 - s) v} dv = (F s - F 1) / (s - 1)` in
 `re s > 2`. Suppose that for all large `l` the function `F` is holomorphic and at most `l ^ A` on
-`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`. -/
-theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
-    (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
-    (h_transform : ∀ s : ℂ, 2 < s.re →
-      (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v)) {A : ℕ}
-    (hF : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
-      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) (B : ℕ) :
-    ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
-  have Φ_eq (s : ℂ) (hs : 2 < s.re) :
-      dslope F 1 s = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v) := by
+`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`.
+-/
+theorem eventually_abs_le_inv_pow_of_transform
+    (hR : Measurable R) (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
+    (h_transform
+      : ∀ s : ℂ, 2 < s.re → (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v))
+    {A : ℕ}
+    (hF
+      : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
+        DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A)
+    (B : ℕ)
+    : ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
+  have Φ_eq (s : ℂ) (hs : 2 < s.re)
+      : dslope F 1 s = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v) := by
     have hs_ne : s ≠ 1 := fun h ↦ by norm_num [h] at hs
     rw [← h_transform s hs, dslope_of_ne _ hs_ne, slope_def_field]
   have h_log : Tendsto (fun u : ℝ ↦ (2 * B + 5 : ℕ) * u.log) atTop atTop :=

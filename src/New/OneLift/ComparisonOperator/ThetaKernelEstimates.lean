@@ -74,20 +74,28 @@ lemma New.Fock.norm_sq_le_norm_sq_add_norm_mulVec_add_sq {ι : Type} [Fintype ι
     _ ≤ 2 * ((‖M‖ * ‖toLp 2 (M.mulVec x) + toLp 2 y‖) ^ 2 + (‖M‖ * ‖toLp 2 x‖) ^ 2) := add_sq_le
     _ = _ := by ring
 
-/-- The dilation factor `√(n / A + 1)` used to extract Gaussian decay from a homogeneous Fock
-vector. -/
+/--
+The dilation factor `√(n / A + 1)` used to extract Gaussian decay from a homogeneous Fock
+vector.
+-/
 private noncomputable abbrev New.Fock.dilateScale (A n : ℕ) : ℝ := √(n / A + 1)
 
-/-- The squared norm of the dilated Fock vector `(c ^ d • v) (c⁻¹ • x)` for
-`c = New.Fock.dilateScale A n`. -/
-private noncomputable abbrev New.Fock.dilateNormSq {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} (v : fockSpace ε) (d A n : ℕ) (x : ι → ℂ) : ℝ :=
+/--
+The squared norm of the dilated Fock vector `(c ^ d • v) (c⁻¹ • x)` for
+`c = New.Fock.dilateScale A n`.
+-/
+private noncomputable abbrev New.Fock.dilateNormSq
+    {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (v : fockSpace ε) (d A n : ℕ) (x : ι → ℂ)
+    : ℝ :=
   ‖((dilateScale A n : ℂ) ^ d • v) ((dilateScale A n)⁻¹ • x)‖ ^ 2
 
-/-- The constant `(4 (A + n) (‖σ‖ / |y|)² / e)^n` appearing in the pointwise Gaussian decay bound
-for Fock matrix coefficients. -/
-private noncomputable abbrev New.Fock.decayConst {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} (σ : USign (n := ι) ε) (y : ι → ℂ) (A n : ℕ) : ℝ :=
+/--
+The constant `(4 (A + n) (‖σ‖ / |y|)² / e)^n` appearing in the pointwise Gaussian decay bound
+for Fock matrix coefficients.
+-/
+private noncomputable abbrev New.Fock.decayConst
+    {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (σ : USign (n := ι) ε) (y : ι → ℂ) (A n : ℕ)
+    : ℝ :=
   (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) ^ n
 
 /-- Undoing the dilation `c = √(n / A + 1)` multiplies the `L²`-norm squared of `v` by
@@ -147,20 +155,24 @@ private lemma New.Fock.norm_mul_norm_mulVec_add_le_dilateNormSq {ι : Type} [Fin
         grw [decayConst, ← mul_pow, ← one_le_pow₀ one_le, mul_one]
     _ = _ := by field_simp
 
-/-- Let P be a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock vector
+/--
+Let P be a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock vector
 (`polyVector`), σ in U(ε), and y ≠ 0 in ℂ^ι. For natural numbers A ≥ d + |ι| and n,
 |⟨v, ϱ(y)ω(σ)v⟩| ≤ (4(A + n))^n |y|^{−2n} ‖σ‖^{|ι| + 2n} ⟨v, v⟩.
 Here ϱ = `realHeisenbergOp` is the Heisenberg action on the Fock space and ω = `realWeil` the Weil
 representation of U(ε), |y| = `‖toLp 2 y‖` is the Euclidean norm, ‖σ‖ the ℓ² operator norm of the
-matrix of σ, and ⟨v, v⟩ is real. -/
-theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε} {y : ι → ℂ} (σ : USign (n := ι) ε)
-    (hv : v = polyVector ε P) {d A n : ℕ}
+matrix of σ, and ⟨v, v⟩ is real.
+-/
+theorem New.Fock.norm_fockInner_realHeisenbergOp_le
+    {ι : Type} [Fintype ι] [DecidableEq ι]
+    {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε} {y : ι → ℂ}
+    (σ : USign (n := ι) ε) (hv : v = polyVector ε P)
+    {d A n : ℕ}
     (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (hA : d + card ι ≤ A)
-    (hy : 0 < ‖toLp 2 y‖) :
-    ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖ ≤
-      ‖(σ : Matrix ι ι ℂ)‖ ^ (card ι + 2 * n) * (fockInner v v).re * (4 * (A + n)) ^ n *
-        ‖toLp 2 y‖⁻¹ ^ (2 * n) := by
+    (hy : 0 < ‖toLp 2 y‖)
+    : ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖
+      ≤ ‖(σ : Matrix ι ι ℂ)‖ ^ (card ι + 2 * n) * (fockInner v v).re * (4 * (A + n)) ^ n
+        * ‖toLp 2 y‖⁻¹ ^ (2 * n) := by
   have hy_ne : y ≠ 0 := by
     rintro rfl
     simp at hy
@@ -181,35 +193,40 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
   have G_le : ∫ x, G x ∂normalizedVolume ι ≤ exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι :=
     integral_dilateNormSq_le v hA A_ne
   -- As `x` and `σ x + y` are not both small, the two denominators multiply to at least `K⁻¹`.
-  have pointwise (x : ι → ℂ) :
-      ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) :=
+  have pointwise (x : ι → ℂ)
+      : ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) :=
     norm_mul_norm_mulVec_add_le_dilateNormSq σ hv hP A_ne hy x
   -- By the reproducing property of the vacuum, the integrand below has the norm just bounded.
-  have integrand_le (x : ι → ℂ) :
-      ‖v x * fockInner (realHeisenbergOp (-y) v)
-        (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)‖ ≤
-        K / 2 * (G x + G (σ • x + y)) := by
+  have integrand_le (x : ι → ℂ)
+      : ‖v x * fockInner (realHeisenbergOp (-y) v)
+          (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)‖
+        ≤ K / 2 * (G x + G (σ • x + y)) := by
     rw [← conj_modelInner, modelInner_heisenbergOp_vacElem]
     simpa [norm_eq_one] using pointwise x
   -- Move `realHeisenbergOp y` to the left and write `realWeil σ v` as an integral of translated
   -- vacua.
-  have coeff_eq : ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖ = ‖realMultiplier σ‖ *
-      ‖∫ x, v x * fockInner (realHeisenbergOp (-y) v)
-        (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)
-        ∂normalizedVolume ι‖ := by
+  have coeff_eq
+      : ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖
+        = ‖realMultiplier σ‖
+          * ‖∫ x, v x * fockInner (realHeisenbergOp (-y) v)
+              (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)
+              ∂normalizedVolume ι‖ := by
     rw [← modelInner_heisenbergOp (-y), mul, neg_add_cancel, Rep.rho_zero_apply]
     simp [weilRep, map_integrated_eq_integral, realAction, self_eq_one]
   -- The multiplier has norm at most `‖σ‖^|ι|`, and both terms of the bound have integral `∫ G`,
   -- since `x ↦ σ x + y` preserves the measure.
   rw [coeff_eq]
-  calc _ ≤ ‖(σ : Matrix ι ι ℂ)‖ ^ card ι * (K / 2 *
-        (exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι + exp n * ∫ x,
-          ‖v x‖ ^ 2 ∂normalizedVolume ι)) := by
-        have G_int' : Integrable (G ∘ (σ • · + y)) _ :=
-          preserving.integrable_comp_of_integrable G_int
-        grw [norm_integral_le_of_norm_le ((G_int.add G_int').const_mul (K / 2))
-          (.of_forall integrand_le), integral_const_mul, integral_add' G_int G_int',
-          preserving.hasLaw.integral_comp G_int.aestronglyMeasurable, norm_realMultiplier_le, G_le]
+  calc
+    _ ≤ ‖(σ : Matrix ι ι ℂ)‖ ^ card ι
+        * (K / 2
+          * (exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι
+            + exp n
+              * ∫ x,
+                ‖v x‖ ^ 2 ∂normalizedVolume ι)) := by
+      have G_int' : Integrable (G ∘ (σ • · + y)) _ := preserving.integrable_comp_of_integrable G_int
+      grw [norm_integral_le_of_norm_le ((G_int.add G_int').const_mul (K / 2))
+        (.of_forall integrand_le), integral_const_mul, integral_add' G_int G_int',
+        preserving.hasLaw.integral_comp G_int.aestronglyMeasurable, norm_realMultiplier_le, G_le]
     _ = _ := by
       simp [modelInner_self, K, mul_pow, pow_mul, div_pow, pow_add, field, one_add_one_eq_two]
 
@@ -229,19 +246,25 @@ namespace New.Rows
 open NumberField Matrix ComplexConjugate Fock WeilData Norms.L2Operator Fintype Space G
   EuclideanSpace Complex BigOperators Modulus Finset Prod Set AddChar Circle
 
-variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-  [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ}
-  {S : Space E n s} (T : Space E n' s')
+variable
+  {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ} [Fintype n'] [DecidableEq n']
+  {s' : n' → ℤˣ} {S : Space E n s} (T : Space E n' s')
 
-/-- For a space `V` let `λ(V) = V.firstMinimum` be the minimum of `1` and the length of a shortest
+/--
+For a space `V` let `λ(V) = V.firstMinimum` be the minimum of `1` and the length of a shortest
 nonzero vector of the lattice of `V`. If the natural number `N ≠ 0` lies in the different of `E`,
 then `λ(S) λ(T) / (C |n'| |n|) ≤ λ(Hom (S, T))`, where `C = shortBasisConst E n N = 6 N (f |n|)²`
-and `f` is the number of infinite places of `E`. -/
-theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
-    {S : Space E n s} (T : Space E n' s') {N : ℕ} [NeZero N]
-    (hN_mem : ↑N ∈ differentIdeal ℤ (𝓞 E)) :
-    S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n) ≤
-      (S.hom T).firstMinimum := by
+and `f` is the number of infinite places of `E`.
+-/
+theorem firstMinimum_mul_le_hom
+    [Nonempty n] [Nonempty n']
+    {S : Space E n s}
+    (T : Space E n' s')
+    {N : ℕ} [NeZero N]
+    (hN_mem : ↑N ∈ differentIdeal ℤ (𝓞 E))
+    : S.firstMinimum * T.firstMinimum / (shortBasisConst E n N * Fintype.card n' * Fintype.card n)
+      ≤ (S.hom T).firstMinimum := by
   -- Read a nonzero lattice vector `z` of `Hom (S, T)` as a matrix and apply it to a short basis `Y`
   -- of the lattice of `S`. Some image is a nonzero lattice vector of `T`, so it has length at least
   -- `T.firstMinimum`; and its length is at most `card n' * card n * ‖z‖` times that of the basis
@@ -256,10 +279,12 @@ theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
   let k : Matrix n' n (𝔸 E) := vecToMatrix ((S.hom T).vecAtPoint z)
   have vec_eq (y : n → E) : T.vecAtPoint (vecToMatrix z *ᵥ y) = k *ᵥ S.vecAtPoint y := by
     -- `z` is `matrixToVec (vecToMatrix z)` by definition.
-    simp [k, show (S.hom T).vecAtPoint z = matrixToVec (T.ratMap S (vecToMatrix z)) from
-      vecAtPoint_hom _ _ (vecToMatrix z), ratMap_mulVec_vecAtPoint]
-  have norm_k (w : InfinitePlace E) :
-      ‖k.map (·.1 w)‖ ≤ card n' * card n * ‖(S.hom T).archCoords z‖ :=
+    simp [k,
+      show (S.hom T).vecAtPoint z = matrixToVec (T.ratMap S (vecToMatrix z)) from
+        vecAtPoint_hom _ _ (vecToMatrix z),
+      ratMap_mulVec_vecAtPoint]
+  have norm_k (w : InfinitePlace E)
+      : ‖k.map (·.1 w)‖ ≤ card n' * card n * ‖(S.hom T).archCoords z‖ :=
     l2_opNorm_le_of_apply fun i j ↦ ((S.hom T).archCoords z).norm_apply_le (w, i, j)
   have k_int (i : n') (j : n) : (k i j).2 ∈ Ô E := hz (i, j)
   -- As `Y` is invertible and `z ≠ 0`, some basis vector has a nonzero image.
@@ -611,7 +636,8 @@ private lemma norm_mean_theta_sub_fockInner_le {𝔪 : Modulus E}
   rw [← h_zero]
   exact h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
 
-/-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
+/--
+Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
 adelic unitary groups, and let `a`, `b` be characters of the unitary adeles of `E` with weights `γ`,
 `γ'` and tame parts `ψ`, `ψ'` (`HasWeight`). The class `WeilData E` fixes an imaginary element `j`
 of `E` and a finite idele `α` that makes `Ô E` self-dual for the pairing `ψ_f(j α ᾱ z z')`. Let
@@ -627,24 +653,27 @@ twisted by `a` and `b`. Then some `Ψ` has the property that, for all real point
 kernel at `(g u, h u')` is within `(100 (d + 2q) / m²) ^ q (‖u‖ ‖u'‖) ^ (3q) |⟨v, v⟩|` of
 `⟨v, Ω(u, u') v⟩`. Here `Ω` is the real Weil representation `realPairWeil γ γ'`, on the Fock space
 for the signs `(τ, (i, k)) ↦ s' i * s k`, and `‖u‖ = maxOpNorm u` is the largest operator norm of
-`u` at a place. -/
-theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
+`u` at a place.
+-/
+theorem exists_norm_modKernel_sub_fockInner_le
+    [Nonempty n] [Nonempty n']
     {a b : AutChar E} {γ γ' : InfinitePlace E → ℤ}
     {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} {𝔪 : Modulus E} {g : G E s}
-    (ha : a.HasWeight γ ψ) (hb : b.HasWeight γ' ψ') {c : E} (hc_ne : c ≠ 0)
-    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) (h : G E s') (m : ℝ)
-    (q : ℕ) (hm_pos : 0 < m)
-    (hm : ∀ w : InfinitePlace E, m * ‖Φ w c‖ ≤
-      √(2 * Real.pi * (Φ w j).im) * ((S.move g).hom (T.move h)).firstMinimum)
+    (ha : a.HasWeight γ ψ) (hb : b.HasWeight γ' ψ')
+    {c : E} (hc_ne : c ≠ 0) (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E)
+    (h : G E s') (m : ℝ) (q : ℕ) (hm_pos : 0 < m)
+    (hm : ∀ w : InfinitePlace E,
+      m * ‖Φ w c‖ ≤ √(2 * Real.pi * (Φ w j).im) * ((S.move g).hom (T.move h)).firstMinimum)
     (hq : Fintype.card (InfinitePlace E × n' × n) < q)
-    (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) {v : fockSpace (realSigns E (homSigns s s'))}
-    (hv : v = polyVector (realSigns E (homSigns s s')) Q) (d : ℕ)
-    (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x) :
-    ∃ Ψ : Matrix n' n 𝔪.ResidueRing → ℂ, ∀ (u : GInf E s) (u' : GInf E s'),
+    (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    {v : fockSpace (realSigns E (homSigns s s'))}
+    (hv : v = polyVector (realSigns E (homSigns s s')) Q)
+    (d : ℕ) (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x)
+    : ∃ Ψ : Matrix n' n 𝔪.ResidueRing → ℂ, ∀ (u : GInf E s) (u' : GInf E s'),
       ‖modKernel S T a b 𝔪 Ψ Q (g * (u, 1)) (h * (u', 1)) -
-          fockInner v (realPairWeil γ γ' (u, u') v)‖ ≤
-        maxOpNorm u' ^ (3 * q) * (100 * (d + 2 * q) / m ^ 2) ^ q * ‖fockInner v v‖ *
-          maxOpNorm u ^ (3 * q) := by
+          fockInner v (realPairWeil γ γ' (u, u') v)‖
+        ≤ maxOpNorm u' ^ (3 * q) * (100 * (d + 2 * q) / m ^ 2) ^ q * ‖fockInner v v‖
+          * maxOpNorm u ^ (3 * q) := by
   classical
   -- Take for `Ψ` the mean of the characters `traceChar t`, weighted by the conjugates of their
   -- kernels at `(g, h)`. Its kernel is a mean of products of thetas;
@@ -654,24 +683,25 @@ theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
   let p : G E (homSigns s s') := G.onHom (g, h)
   let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
   rw [show (S.move g).hom (T.move h) = V by
-    simp [V, p, move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]] at hm
+      simp [V, p, move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]]
+    at hm
   let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
   let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
-  obtain ⟨h_far, h_summable, h_tsum⟩ : (∀ y : L, m ≤ len y) ∧
-      Summable (fun y : L ↦ (len y)⁻¹ ^ (2 * q)) ∧
-      ∑' y : L, (len y)⁻¹ ^ (2 * q) ≤ (5 / m) ^ (2 * q) :=
+  obtain ⟨h_far, h_summable, h_tsum⟩
+      : (∀ y : L, m ≤ len y) ∧ Summable (fun y : L ↦ (len y)⁻¹ ^ (2 * q))
+        ∧ ∑' y : L, (len y)⁻¹ ^ (2 * q) ≤ (5 / m) ^ (2 * q) :=
     tsum_inv_norm_realCoord_pow_le V hc_ne hm_pos hm hq
   set dim : ℕ := card (InfinitePlace E × n' × n)
   let σ : USign (realSigns E (homSigns s s')) := pairHomInf (u, u')
   let normσ : ℝ := ‖(σ : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖
   rw [modKernel_expect_traceChar T ha hb g h Q hv u u']
   -- Sum the bounds of the terms, use `dim ≤ q`, and collect the constants: `100 = 4 * 5 ^ 2`.
-  calc _
-      ≤ normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
-          ∑' y : L, (len y)⁻¹ ^ (2 * q) :=
-        norm_mean_theta_sub_fockInner_le T p hc hm_pos h_far h_summable hv hQ u u'
-    _ ≤ (maxOpNorm u * maxOpNorm u') ^ (q + 2 * q) * ‖fockInner v v‖ * (4 * ((d + q : ℕ) + q)) ^ q *
-        (5 / m) ^ (2 * q) := by
+  calc
+    _ ≤ normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q
+        * ∑' y : L, (len y)⁻¹ ^ (2 * q) :=
+      norm_mean_theta_sub_fockInner_le T p hc hm_pos h_far h_summable hv hQ u u'
+    _ ≤ (maxOpNorm u * maxOpNorm u') ^ (q + 2 * q) * ‖fockInner v v‖ * (4 * ((d + q : ℕ) + q)) ^ q
+        * (5 / m) ^ (2 * q) := by
       have one_le : 1 ≤ normσ := U.one_le_norm σ
       have normσ_le : normσ ≤ maxOpNorm u * maxOpNorm u' := norm_pairHomInf_le_mul u u'
       grw [re_le_norm, h_tsum, hq, hq, normσ_le]

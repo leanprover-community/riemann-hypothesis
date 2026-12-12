@@ -78,8 +78,10 @@ namespace New
 
 variable {n : Type _} [Fintype n] [DecidableEq n] (u : GL n ℂ) (f : n → ℤ)
 
-/-- The matrix `u* diag(2^f) u`. For unitary `u` it is a positive definite matrix with eigenvalues
-`2 ^ (f i)`. -/
+/--
+The matrix `u* diag(2^f) u`. For unitary `u` it is a positive definite matrix with eigenvalues
+`2 ^ (f i)`.
+-/
 @[simp]
 noncomputable abbrev twoPowDiagConj : Matrix n n ℂ :=
   (u : Matrix n n ℂ)ᴴ * diagonal (fun k : n ↦ (2 : ℂ) ^ f k) * u
@@ -339,9 +341,11 @@ lemma isKDominant_neg_compactForm_lowestKType (hg : l.HasGap h) :
 
 variable [DecidableEq n]
 
-/-- For `l = 2λ` and `J = diag ε`, the integral of `m_{-(λ-ρ)}(kᴴ J k) / m_{-(λ+ρ)}(kᴴ A k)` over
+/--
+For `l = 2λ` and `J = diag ε`, the integral of `m_{-(λ-ρ)}(kᴴ J k) / m_{-(λ+ρ)}(kᴴ A k)` over
 the `k` in `U(n)` outside `New.openOrbit ε l` (the open orbit `G B`), for the Haar
-measure of mass one, where `m` is `New.weightMinors`. -/
+measure of mass one, where `m` is `New.weightMinors`.
+-/
 noncomputable def offOrbitIntegral (l : HCParam (n := n) ε) (A : Matrix n n ℂ) : ℂ :=
   ∫ k : USign (1 : n → ℤˣ) in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε l}ᶜ,
     weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
@@ -435,13 +439,16 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
     mul_one] using
     h_hol.integral_mul_conj_weightMinors hg.injective dom h_hol.continuous
 
-/-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
-lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/
-private noncomputable def flenstedJensenIntegrand (l : HCParam ε) (x : n → Circle)
-    (z : maxCompactU (1 : n → ℤˣ) × maxCompactU (1 : n → ℤˣ)) : ℂ :=
+/--
+The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
+lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral.
+-/
+private noncomputable def flenstedJensenIntegrand
+    (l : HCParam ε) (x : n → Circle) (z : maxCompactU (1 : n → ℤˣ) × maxCompactU (1 : n → ℤˣ))
+    : ℂ :=
   let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
-  weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2) /
-    weightMinors (-paramAddRho l)
+  weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2)
+    / weightMinors (- paramAddRho l)
       ((z.2 : Matrix n n ℂ)ᴴ * (z.1⁻¹ * (signMatrix ε * diagTorus ε x) * z.1) * z.2)
 
 /-- For `l` with gap `h` and `signMatrix ε * diagTorus ε x` accretive, Flensted-Jensen's integral

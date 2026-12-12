@@ -180,8 +180,9 @@ lemma submoduleIndex_colLattice_gram_transpose {κ : Type} [Fintype κ] {r : ℕ
 
 section Saturated
 
-variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
-  {H : Matrix P κ (𝔸f E)}
+variable
+  {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P]
+  {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)}
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
@@ -237,8 +238,10 @@ end
 
 variable {𝔰 : Shape} {S : Filling E 𝔰}
 
-/-- The part in `X₀` of the frame of `γ`: the coordinates at the indices `𝔰.κ` of the images of the
-frame vectors. -/
+/--
+The part in `X₀` of the frame of `γ`: the coordinates at the indices `𝔰.κ` of the images of the
+frame vectors.
+-/
 def framePartX₀ (γ : S.G E) : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle γ.val.val).toRows₁
 
 /-- Two frames with the same products and the same part in `X₀` agree outside the isotropic
@@ -353,12 +356,16 @@ lemma col_framePartX₀_sub_mem {c c' c'' : S.Classes} {s s' : S.ResidueGL} {γ 
 
 /-! ## Lifts of a lattice -/
 
-/-- Let `L` be the lattice with the basis `y a`, where `y` is rational and `a` is adelic, let
+/--
+Let `L` be the lattice with the basis `y a`, where `y` is rational and `a` is adelic, let
 `e_1, …, e_ϱ` be the basis of the isotropic space `A` and of the lattice `Λ ∩ A`, and let `M = S.M`.
 The matrix `w` gives a linear map from `L` to `M (Λ ∩ A)`, namely `y t ↦ M ∑ e_i (w t)_i`, such that
-each vector of `L` plus its image is orthogonal to the frame of `γ`. -/
-structure IsLift {r : ℕ} (γ : S.G E) (y : Matrix 𝔰.κ (Fin r) E) (a : GL (Fin r) (𝔸f E))
-    (w : Matrix (Fin 𝔰.ϱ) (Fin r) E) : Prop where
+each vector of `L` plus its image is orthogonal to the frame of `γ`.
+-/
+structure IsLift
+    {r : ℕ}
+    (γ : S.G E) (y : Matrix 𝔰.κ (Fin r) E) (a : GL (Fin r) (𝔸f E)) (w : Matrix (Fin 𝔰.ϱ) (Fin r) E)
+    : Prop where
   /-- The map takes the basis `y a` into `M (Λ ∩ A)`. -/
   isIntMatrix : IsIntMatrix (Ô E) (finAdeleMatrix w * a.val)
   /-- The lifted vectors are orthogonal to the frame of `γ`. -/
@@ -489,10 +496,13 @@ section
 
 variable [HasEnoughRootsOfUnity E 5040]
 
-/-- The lattice `P = Λ ∩ X₀ ∩ L^⊥`, where `Λ` is the lattice of the class `c` and the columns of `y`
-span the same space as `L`. -/
-noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classes)
-    (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
+/--
+The lattice `P = Λ ∩ X₀ ∩ L^⊥`, where `Λ` is the lattice of the class `c` and the columns of `y`
+span the same space as `L`.
+-/
+noncomputable def complementLattice
+    (S : Filling E 𝔰) {r : ℕ} (c : S.Classes) (y : Matrix 𝔰.κ (Fin r) E)
+    : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
 
 omit [HasEnoughRootsOfUnity E 5040] in
@@ -558,8 +568,9 @@ namespace HasCellRank
 
 section FramePartX₀
 
-variable {d : (𝔸f E)ˣ} (hγ : S.HasCellRank j γ) (hγ' : S.HasCellRank j γ')
-  (hZ : S.frameProducts γ' = S.frameProducts γ)
+variable
+  {d : (𝔸f E)ˣ}
+  (hγ : S.HasCellRank j γ) (hγ' : S.HasCellRank j γ') (hZ : S.frameProducts γ' = S.frameProducts γ)
   (hd : d.val = ((S.M * leadingMinor (S.frameProducts γ) j : E) : 𝔸f E))
   (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (S.frameProducts γ a b))
   (h_congr : ∀ i : Fin (𝔰.ϱ + 1),

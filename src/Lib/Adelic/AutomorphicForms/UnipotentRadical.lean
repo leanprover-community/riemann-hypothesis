@@ -58,67 +58,82 @@ open Subgroup MeasureTheory Matrix Real Set Norms.L2Operator Metric NumberField
 
 namespace New
 
-/-- An element `x` of the unitary group of `J` is a dilation along `A` by the factor `1` if and only
-if it fixes `A` and `wᴴ J x v = wᴴ J v` for all `v`, `w` orthogonal to `A`. -/
-theorem mk_one_mem_dilationGroup_iff {n m R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    [StarRing R] {J : Matrix n n R} {A : Matrix n m R} {x : U J} :
-    (x, 1) ∈ dilationGroup A ↔ (x : Matrix n n R) * A = A ∧
-      ∀ v w : Matrix n n R, Aᴴ * (J * v) = 0 → Aᴴ * (J * w) = 0 →
-        wᴴ * (J * (x * v)) = wᴴ * (J * v) := by
+/--
+An element `x` of the unitary group of `J` is a dilation along `A` by the factor `1` if and only
+if it fixes `A` and `wᴴ J x v = wᴴ J v` for all `v`, `w` orthogonal to `A`.
+-/
+theorem mk_one_mem_dilationGroup_iff
+    {n m R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    {J : Matrix n n R} {A : Matrix n m R} {x : U J}
+    : (x, 1) ∈ dilationGroup A
+      ↔ (x : Matrix n n R) * A = A
+        ∧ ∀ v w : Matrix n n R,
+          Aᴴ * (J * v) = 0 → Aᴴ * (J * w) = 0 → wᴴ * (J * (x * v)) = wᴴ * (J * v) := by
   change (x : Matrix n n R) * A = (1 : Rˣ) • A ∧ _ ↔ _
   exact and_congr_left' (by rw [one_smul])
 
-/-- The points `g` of the adelic unitary group that fix the span `A` of the columns of `a` pointwise
+/--
+The points `g` of the adelic unitary group that fix the span `A` of the columns of `a` pointwise
 and satisfy `uᴴ J (g v) = uᴴ J v` for all `u`, `v` in `A^⊥`, where `J = stdForm E s`. For isotropic
 `A` with `A^⊥⊥ = A` these are the points that fix `A` and `A^⊥ / A` pointwise: the unipotent radical
-of the stabiliser of `A`. -/
-noncomputable def unipotentRadical {E n : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    (s : n → ℤˣ) (a : Matrix n n (𝔸 E)) : Subgroup (G E s) :=
+of the stabiliser of `A`.
+-/
+noncomputable def unipotentRadical
+    {E n : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    (s : n → ℤˣ) (a : Matrix n n (𝔸 E))
+    : Subgroup (G E s) :=
   (dilationGroup (m := n) a).comap (G.toUnitary.toMonoidHom.prod 1)
 
 section Radical
 
-variable {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-  {a : Matrix n n (𝔸 E)}
+variable
+  {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n] {a : Matrix n n (𝔸 E)}
 
-/-- A point `g` lies in the radical of `a` if and only if it fixes `a` and `uᴴ J g v = uᴴ J v` for
-all `v`, `u` orthogonal to `a`, where `J` is the standard form. -/
-theorem mem_unipotentRadical_iff {g : G E s} :
-    g ∈ unipotentRadical s a ↔ g.adeleMatrix * a = a ∧
-      ∀ v u : Matrix n n (𝔸 E), aᴴ * (stdForm E s * v) = 0 → aᴴ * (stdForm E s * u) = 0 →
-        uᴴ * (stdForm E s * (g.adeleMatrix * v)) = uᴴ * (stdForm E s * v) :=
+/--
+A point `g` lies in the radical of `a` if and only if it fixes `a` and `uᴴ J g v = uᴴ J v` for
+all `v`, `u` orthogonal to `a`, where `J` is the standard form.
+-/
+theorem mem_unipotentRadical_iff {g : G E s}
+    : g ∈ unipotentRadical s a
+      ↔ g.adeleMatrix * a = a
+        ∧ ∀ v u : Matrix n n (𝔸 E),
+          aᴴ * (stdForm E s * v) = 0 → aᴴ * (stdForm E s * u) = 0
+            → uᴴ * (stdForm E s * (g.adeleMatrix * v)) = uᴴ * (stdForm E s * v) :=
   mk_one_mem_dilationGroup_iff (x := g.toUnitary)
 
 /-- The radical is closed in the adelic unitary group. -/
-instance isClosed_unipotentRadical (a : Matrix n n (𝔸 E)) :
-    IsClosed (unipotentRadical s a : Set (G E s)) := by
+instance isClosed_unipotentRadical (a : Matrix n n (𝔸 E))
+    : IsClosed (unipotentRadical s a : Set (G E s)) := by
   -- It is an intersection of solution sets of equations between continuous functions.
   rw [← SetLike.setOfPred_mem_eq (unipotentRadical s a)]
   simp only [mem_unipotentRadical_iff, ofPred_and, ofPred_forall]
   exact (isClosed_eq (by fun_prop) continuous_const).inter <| isClosed_iInter fun v ↦
-    isClosed_iInter fun u ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-      isClosed_eq (by fun_prop) continuous_const
+    isClosed_iInter fun u ↦
+      isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_eq (by fun_prop) continuous_const
 
-/-- If at every infinite place `w` the component `r w` of a real point `r` is a dilation by the
-factor `1` along the component of `a`, then `(r, 1)` lies in the adelic radical of `a`. -/
-theorem mk_one_mem_unipotentRadical {r : GInf E s}
-    (hr : ∀ w : InfinitePlace E, (r w, 1) ∈ dilationGroup (m := n) (a.map (evalInf w))) :
-    ((r, 1) : G E s) ∈ unipotentRadical s a := by
+/--
+If at every infinite place `w` the component `r w` of a real point `r` is a dilation by the
+factor `1` along the component of `a`, then `(r, 1)` lies in the adelic radical of `a`.
+-/
+theorem mk_one_mem_unipotentRadical
+    {r : GInf E s}
+    (hr : ∀ w : InfinitePlace E, (r w, 1) ∈ dilationGroup (m := n) (a.map (evalInf w)))
+    : ((r, 1) : G E s) ∈ unipotentRadical s a := by
   -- Both equations are trivial at the finite places and are those of `hr` at the infinite ones.
-  have h_inf (w : InfinitePlace E) (v : Matrix n n (𝔸 E)) :
-      (G.adeleMatrix ((r, 1) : G E s) * v).map (evalInf w) = (r w : Matrix n n ℂ) * v.map
-        (evalInf w) :=
+  have h_inf (w : InfinitePlace E) (v : Matrix n n (𝔸 E))
+      : (G.adeleMatrix ((r, 1) : G E s) * v).map (evalInf w)
+        = (r w : Matrix n n ℂ) * v.map (evalInf w) :=
     Matrix.map_mul
-  have h_fin (v : Matrix n n (𝔸 E)) :
-      (G.adeleMatrix ((r, 1) : G E s) * v).map (RingHom.snd _ (𝔸f E)) = v.map
-        (RingHom.snd _ (𝔸f E)) :=
+  have h_fin (v : Matrix n n (𝔸 E))
+      : (G.adeleMatrix ((r, 1) : G E s) * v).map (RingHom.snd _ (𝔸f E))
+        = v.map (RingHom.snd _ (𝔸f E)) :=
     Matrix.map_mul.trans (one_mul _)
   choose h_fixes h_trivial using fun w ↦ mk_one_mem_dilationGroup_iff.1 (hr w)
-  refine mem_unipotentRadical_iff.2 ⟨matrix_ext_𝔸 (fun w ↦ ?_) (h_fin a),
-    fun v u hv hu ↦ matrix_ext_𝔸 (fun w ↦ ?_) ?_⟩
+  refine mem_unipotentRadical_iff.2
+    ⟨matrix_ext_𝔸 (fun w ↦ ?_) (h_fin a), fun v u hv hu ↦ matrix_ext_𝔸 (fun w ↦ ?_) ?_⟩
   · rw [h_inf, h_fixes]
   · rw [← conjTranspose_map_evalInf_mul_signMatrix_mul,
-    ← conjTranspose_map_evalInf_mul_signMatrix_mul, h_inf]
+      ← conjTranspose_map_evalInf_mul_signMatrix_mul, h_inf]
     exact h_trivial w _ _ (by simp [conjTranspose_map_evalInf_mul_signMatrix_mul, hv])
       (by simp [conjTranspose_map_evalInf_mul_signMatrix_mul, hu])
   · rw [Matrix.map_mul, Matrix.map_mul, h_fin, ← Matrix.map_mul, ← Matrix.map_mul]
@@ -140,36 +155,44 @@ lemma abs_log_sub_le_of_mul_le {G : Type*} [Group G] {N C : G → ℝ}
   refine Real.abs_log_sub_log_le_log (h_pos _) (h_pos _) (by simpa [mul_comm] using h_mul a b) ?_
   simpa [h_inv, mul_comm] using h_mul (a * b) b⁻¹
 
-/-- For a matrix `A ≠ 0`, the function `x ↦ log ‖x⁻¹ A‖` on the unitary group of signature `s`
-changes by at most `‖y‖` under right translation by `y` (operator norms). -/
-theorem abs_log_norm_inv_mul_sub_le (hA : A ≠ 0) (x y : USign s) :
-    |log ‖(((x * y)⁻¹ : USign s) : Matrix n n ℂ) * A‖ -
-      log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖| ≤ ‖(y : Matrix n n ℂ)‖ := by
+/--
+For a matrix `A ≠ 0`, the function `x ↦ log ‖x⁻¹ A‖` on the unitary group of signature `s`
+changes by at most `‖y‖` under right translation by `y` (operator norms).
+-/
+theorem abs_log_norm_inv_mul_sub_le (hA : A ≠ 0) (x y : USign s)
+    : |log ‖(((x * y)⁻¹ : USign s) : Matrix n n ℂ) * A‖ -
+        log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖|
+      ≤ ‖(y : Matrix n n ℂ)‖ := by
   let N (z : USign s) : ℝ := ‖((z⁻¹ : USign s) : Matrix n n ℂ) * A‖
   have N_pos (z : USign s) : 0 < N z := norm_pos_iff.2 (coe_uSign_mul_ne_zero hA z⁻¹)
-  refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : USign s ↦ ‖(z : Matrix n n ℂ)‖) ?_
-    U.norm_inv x y).trans (log_le_self (norm_nonneg _))
+  refine (abs_log_sub_le_of_mul_le N_pos
+    (C := fun z : USign s ↦ ‖(z : Matrix n n ℂ)‖)
+    ?_ U.norm_inv x y).trans (log_le_self (norm_nonneg _))
   intro a b
   rw [mul_comm (N a), ← U.norm_inv b]
   simpa only [N, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, mul_assoc] using
     norm_mul_le (b⁻¹ : USign s).val.val ((a⁻¹ : USign s).val.val * A)
 
-/-- If `r ∈ U(diag s)` dilates the non-zero matrix `A` by the factor `c` (in particular
-`r A = c A`), left translation by `r` lowers `log ‖x⁻¹ A‖` by `log ‖c‖`. -/
-theorem log_norm_inv_mul_of_mem_dilationGroup (hA : A ≠ 0) {r : USign s} {c : ℂˣ}
-    (hr : (r, c) ∈ dilationGroup (m := n) A) (x : USign s) :
-    log ‖(((r * x)⁻¹ : USign s) : Matrix n n ℂ) * A‖ =
-      -log ‖(c : ℂ)‖ + log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖ := by
+/--
+If `r ∈ U(diag s)` dilates the non-zero matrix `A` by the factor `c` (in particular
+`r A = c A`), left translation by `r` lowers `log ‖x⁻¹ A‖` by `log ‖c‖`.
+-/
+theorem log_norm_inv_mul_of_mem_dilationGroup
+    (hA : A ≠ 0) {r : USign s} {c : ℂˣ} (hr : (r, c) ∈ dilationGroup (m := n) A) (x : USign s)
+    : log ‖(((r * x)⁻¹ : USign s) : Matrix n n ℂ) * A‖
+      = - log ‖(c : ℂ)‖ + log ‖((x⁻¹ : USign s) : Matrix n n ℂ) * A‖ := by
   have h_inv : ((r⁻¹ : USign s) : Matrix n n ℂ) * A = ((c⁻¹ : ℂˣ) : ℂ) • A := (inv_mem hr).1
-  have h_scale : (((r * x)⁻¹ : USign s) : Matrix n n ℂ) * A =
-      ((c⁻¹ : ℂˣ) : ℂ) • (((x⁻¹ : USign s) : Matrix n n ℂ) * A) := by
+  have h_scale
+      : (((r * x)⁻¹ : USign s) : Matrix n n ℂ) * A
+        = ((c⁻¹ : ℂˣ) : ℂ) • (((x⁻¹ : USign s) : Matrix n n ℂ) * A) := by
     rw [_root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, mul_assoc, h_inv, Matrix.mul_smul]
   rw [h_scale, norm_smul, Units.val_inv_eq_inv_val, norm_inv,
     log_mul (by simp) (norm_ne_zero_iff.2 (coe_uSign_mul_ne_zero hA x⁻¹)), log_inv]
 
 end Height
 
-/-- For E a CM field, let `GInf E s` be the product of the unitary groups U(diag s) over the
+/--
+For E a CM field, let `GInf E s` be the product of the unitary groups U(diag s) over the
 infinite places, and `A` a family of non-zero matrices with (A w)ᴴ diag(s) A w = 0. A cusp kernel
 `e` of order `B` is a minimal idempotent with ‖x‖^(B+1)e(x) integrable, ‖x‖^B e(x) bounded and α ∗
 e = e for some compactly supported continuous α. It annihilates every bounded continuous `Ψ` that is
@@ -177,15 +200,20 @@ left invariant under each `r` whose components `r w` fix the columns of `A w` an
 (r w) u = vᴴ diag(s) u for v, u orthogonal to them: `∫ e(x) Ψ(y x) dx = 0` for all `y`.
 
 A case of Harish-Chandra's theorem that the K-finite coefficients of a discrete series have
-vanishing constant terms. -/
-theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
+vanishing constant terms.
+-/
+theorem IsCuspKernel.integral_mul_eq_zero
+    {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
     {A : InfinitePlace E → Matrix n n ℂ}
     (hA_iso : ∀ w : InfinitePlace E, (A w)ᴴ * (signMatrix s * A w) = 0)
-    (hA_ne : ∀ w : InfinitePlace E, A w ≠ 0) (Ψ : BoundedContinuousFunction (GInf E s) ℂ)
-    (hΨ : ∀ r : GInf E s, (∀ w : InfinitePlace E, (r w, 1) ∈ dilationGroup (m := n) (A w)) →
-      ∀ x : GInf E s, Ψ (r * x) = Ψ x)
-    (y : GInf E s) : ∫ x : GInf E s, e x * Ψ (y * x) = 0 := by
+    (hA_ne : ∀ w : InfinitePlace E, A w ≠ 0)
+    (Ψ : BoundedContinuousFunction (GInf E s) ℂ)
+    (hΨ : ∀ r : GInf E s,
+      (∀ w : InfinitePlace E, (r w, 1) ∈ dilationGroup (m := n) (A w))
+        → ∀ x : GInf E s, Ψ (r * x) = Ψ x)
+    (y : GInf E s)
+    : ∫ x : GInf E s, e x * Ψ (y * x) = 0 := by
   -- `P`: the pairs (r, c) such that r dilates `A` by c at every place. Under such an r the
   -- height `H`, read at one place, drops by log ‖c‖.
   let P : Subgroup (GInf E s × ℂˣ) :=
@@ -195,32 +223,41 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
   have : Nonempty n := (Function.ne_iff.1 (hA_ne w₀)).nonempty
   let H (x : GInf E s) : ℝ := log ‖(((x w₀)⁻¹ : USign s) : Matrix n n ℂ) * A w₀‖
   let size (x : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(x w : Matrix n n ℂ)‖
-  have H_cont : Continuous H := .log (by fun_prop) fun x ↦
-    norm_ne_zero_iff.2 (coe_uSign_mul_ne_zero (hA_ne w₀) (x w₀)⁻¹)
+  have H_cont : Continuous H :=
+    .log (by fun_prop) fun x ↦ norm_ne_zero_iff.2 (coe_uSign_mul_ne_zero (hA_ne w₀) (x w₀)⁻¹)
   have H_lip (x z : GInf E s) : |H (x * z) - H x| ≤ size z ^ (B + 1) :=
-    calc |H (x * z) - H x| ≤ ‖(z w₀ : Matrix n n ℂ)‖ := abs_log_norm_inv_mul_sub_le (hA_ne w₀) _ _
+    calc
+      |H (x * z) - H x|
+        ≤ ‖(z w₀ : Matrix n n ℂ)‖ := abs_log_norm_inv_mul_sub_le (hA_ne w₀) _ _
       _ ≤ size z := (le_prod_opNorm z).2 w₀
       _ ≤ size z ^ (B + 1) := le_self_pow₀ (le_prod_opNorm z).1 B.succ_ne_zero
-  refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H (fun x ↦ size x ^ (B + 1)) P
-    he.toIsIdempotentKernel H_cont H_lip (fun ⟨r, c⟩ hr x ↦ ?_)
-    (fun W hW ↦ ?_) Ψ (fun r hr ↦ hΨ r (mem_P.1 hr)) y
+  refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H
+    (fun x ↦ size x ^ (B + 1))
+    P he.toIsIdempotentKernel H_cont H_lip
+    (fun ⟨r, c⟩ hr x ↦ ?_)
+    (fun W hW ↦ ?_)
+    Ψ
+    (fun r hr ↦ hΨ r (mem_P.1 hr))
+    y
   · exact log_norm_inv_mul_of_mem_dilationGroup (hA_ne w₀) (mem_P.1 hr w₀) (x w₀)
   · -- Dilations by 1 + δ exist in every conjugate of the ball of radius δ, place by place.
     obtain ⟨δ, hδ, hδW⟩ := nhds_basis_closedBall.mem_iff.1 hW
     have h_norm : 1 < ‖(1 + δ : ℂ)‖ := (Complex.re_le_norm _).trans_lt' (by simpa)
     let c : ℂˣ := .mk0 (1 + δ) (mod_cast by positivity)
     refine ⟨c, (log_pos h_norm).ne', fun x ↦ ?_⟩
-    have h_place (w : InfinitePlace E) : ∃ z : USign s,
-        dist (z : Matrix n n ℂ) 1 ≤ δ ∧ (x w * z * (x w)⁻¹, c) ∈ dilationGroup (A w) :=
+    have h_place (w : InfinitePlace E)
+        : ∃ z : USign s,
+          dist (z : Matrix n n ℂ) 1 ≤ δ ∧ (x w * z * (x w)⁻¹, c) ∈ dilationGroup (A w) :=
       DiscreteSeries.exists_conj_mem_dilationGroup (hA_iso w) (x w) hδ
     choose z z_near z_dil using h_place
     exact ⟨z, hδW (dist_pi_le_iff'.2 z_near), mem_P.2 z_dil⟩
 
 namespace Space
 
-variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-  (W : Space E n s) {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ} {a : Matrix n n (𝔸 E)} {g : G E s}
-  {C : ℝ}
+variable
+  {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  (W : Space E n s)
+  {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ} {a : Matrix n n (𝔸 E)} {g : G E s} {C : ℝ}
 
 omit W in
 /-- If a bounded continuous function `F` is fixed by right convolution with an integrable kernel
@@ -266,28 +303,34 @@ private lemma integral_quotMeasure_mul_left {N : Subgroup (G E s)} [IsClosed (N 
         (identDistrib_orbitMeasure_mul_right u
           (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
 
-/-- The mean along a unipotent radical vanishes. Let `N` be the radical of an isotropic adelic
+/--
+The mean along a unipotent radical vanishes. Let `N` be the radical of an isotropic adelic
 matrix `a` that vanishes at no infinite place, let `Γ` be the group of rational points of `W`, and
 let `Γ ∩ N` have finite covolume in `N`. If the bounded continuous function `F` is fixed by right
 convolution with a cusp kernel `e` and `F (g ·)` is left invariant under `Γ ∩ N`, the integral of
 `F (g v y)` over `v ∈ (Γ ∩ N) \ N` is zero for every real `y`. Integrals over the quotient are taken
-against `Subgroup.quotMeasure`, the Haar measure of `N` weighted by a cutoff for `Γ ∩ N`. -/
-theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
-    (ha_iso : aᴴ * (stdForm E s * a) = 0) (ha_ne : ∀ w : InfinitePlace E, a.map (evalInf w) ≠ 0)
+against `Subgroup.quotMeasure`, the Haar measure of `N` weighted by a cutoff for `Γ ∩ N`.
+-/
+theorem integral_unipotentRadical_eq_zero
+    (he : IsCuspKernel B e) (ha_iso : aᴴ * (stdForm E s * a) = 0)
+    (ha_ne : ∀ w : InfinitePlace E, a.map (evalInf w) ≠ 0)
     (h_fin : IsFiniteMeasure ((W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar))
     (h_cont : Continuous F) (hC : ∀ x : G E s, ‖F x‖ ≤ C) (h_fix : realConv e F = F)
-    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft fun x : G E s ↦ F (g * x)) (y : GInf E s) :
-    ∫ v : unipotentRadical s a, F (g * ((v : G E s) * (y, 1)))
-      ∂(W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar = 0 := by
+    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft fun x : G E s ↦ F (g * x)) (y : GInf E s)
+    : ∫ v : unipotentRadical s a, F (g * ((v : G E s) * (y, 1)))
+        ∂(W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar
+      = 0 := by
   -- The mean Ψ(x) of F(g v x) is fixed by convolution with e, since F is, and killed by it, being
   -- invariant under the real radical.
   set N : Subgroup (G E s) := unipotentRadical s a
   let ν : Measure N := (W.Γ.subgroupOf N).quotMeasure .haar
   have mean_cont : Continuous fun x : GInf E s ↦ ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν :=
-    continuous_of_dominated (by fun_prop) (fun _ ↦ .of_forall fun _ ↦ hC _) (integrable_const C)
-      (.of_forall (by fun_prop))
-  let Ψ : BoundedContinuousFunction (GInf E s) ℂ := .ofNormedAddCommGroup _ mean_cont
-    (C * ν.real univ) fun x ↦ norm_integral_le_of_norm_le_const (.of_forall fun _ ↦ hC _)
+    continuous_of_dominated (by fun_prop)
+      (fun _ ↦ .of_forall fun _ ↦ hC _)
+      (integrable_const C) (.of_forall (by fun_prop))
+  let Ψ : BoundedContinuousFunction (GInf E s) ℂ :=
+    .ofNormedAddCommGroup _ mean_cont (C * ν.real univ) fun x ↦
+      norm_integral_le_of_norm_le_const (.of_forall fun _ ↦ hC _)
   have hΨ (x : GInf E s) : Ψ x = ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν := rfl
   have Ψ_fix : Ψ y = ∫ x : GInf E s, e x * Ψ (y * x) :=
     integral_subgroup_eq_integral_mul he.integrable h_cont hC h_fix y
@@ -298,27 +341,35 @@ theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
 
 section CocompactRadical
 
-variable {K : Set (G E s)} (hK : IsCompact K)
+variable
+  {K : Set (G E s)} (hK : IsCompact K)
   (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K)
 include hK h_cover
 
-/-- Let `Γ` be the group of rational points of `W`. If the radical `N` of `a` lies in `(Γ ∩ N) K`
-with `K` compact, then `Γ ∩ N` has finite covolume in `N`. -/
-theorem isFiniteMeasure_quotMeasure_of_isCompact :
-    IsFiniteMeasure ((W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar) := by
+/--
+Let `Γ` be the group of rational points of `W`. If the radical `N` of `a` lies in `(Γ ∩ N) K`
+with `K` compact, then `Γ ∩ N` has finite covolume in `N`.
+-/
+theorem isFiniteMeasure_quotMeasure_of_isCompact
+    : IsFiniteMeasure ((W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar) := by
   refine isFiniteMeasure_quotMeasure_of_cocompact (G := unipotentRadical s a) .haar
     ⟨Subtype.val ⁻¹' K, hK.preimage_val, fun u ↦ ?_⟩
   obtain ⟨γ, ⟨hγΓ, hγN⟩, hγu⟩ := h_cover u u.property
   exact ⟨⟨γ, hγN⟩, hγΓ, hγu⟩
 
-/-- Let `Γ` be the group of rational points of `W`, and let the radical `N` of `a` lie in
+/--
+Let `Γ` be the group of rational points of `W`, and let the radical `N` of `a` lie in
 `(Γ ∩ N) K` with `K` compact. If a continuous function `f`, left invariant under `Γ ∩ N`, has
-integral zero over `(Γ ∩ N) \ N` and stays within `D` of a number `c` on `K`, then `‖c‖ ≤ D`. -/
-theorem norm_le_of_integral_eq_zero {f : G E s → ℂ} (h_cont : Continuous f)
-    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft f)
-    (h_zero : ∫ v : unipotentRadical s a, f v
-      ∂(W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar = 0)
-    {c : ℂ} {D : ℝ} (hD : ∀ x ∈ K, dist (f x) c ≤ D) : ‖c‖ ≤ D := by
+integral zero over `(Γ ∩ N) \ N` and stays within `D` of a number `c` on `K`, then `‖c‖ ≤ D`.
+-/
+theorem norm_le_of_integral_eq_zero
+    {f : G E s → ℂ} (h_cont : Continuous f) (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft f)
+    (h_zero
+      : ∫ v : unipotentRadical s a, f v
+          ∂(W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar
+        = 0)
+    {c : ℂ} {D : ℝ} (hD : ∀ x ∈ K, dist (f x) c ≤ D)
+    : ‖c‖ ≤ D := by
   -- All values of `f` on `N` are within `D` of `c`, and their mean is zero.
   set ν : Measure (unipotentRadical s a) :=
     (W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar
@@ -333,20 +384,28 @@ theorem norm_le_of_integral_eq_zero {f : G E s → ℂ} (h_cont : Continuous f)
 
 end CocompactRadical
 
-/-- A bound by the oscillation. Let `a` be isotropic and vanish at no infinite place, and let its
+/--
+A bound by the oscillation. Let `a` be isotropic and vanish at no infinite place, and let its
 radical `N` lie in `(Γ ∩ N) K`, with `Γ` the rational points of `W` and `K` compact. Let `F` be
 bounded, continuous and fixed by right convolution with a cusp kernel `e`, with `F (g ·)` left
 invariant under `Γ ∩ N`. If `F (g x y)` is within `D` of `F (g y)` for all `x ∈ K`, with `y` real,
-then `‖F (g y)‖ ≤ D`. -/
-theorem norm_le_of_dist_le (he : IsCuspKernel B e) (ha_iso : aᴴ * (stdForm E s * a) = 0)
-    (ha_ne : ∀ w : InfinitePlace E, a.map (evalInf w) ≠ 0) {K : Set (G E s)} (hK : IsCompact K)
+then `‖F (g y)‖ ≤ D`.
+-/
+theorem norm_le_of_dist_le
+    (he : IsCuspKernel B e) (ha_iso : aᴴ * (stdForm E s * a) = 0)
+    (ha_ne : ∀ w : InfinitePlace E, a.map (evalInf w) ≠ 0)
+    {K : Set (G E s)} (hK : IsCompact K)
     (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K)
     (h_cont : Continuous F) (hC : ∀ x : G E s, ‖F x‖ ≤ C) (h_fix : realConv e F = F)
-    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft fun x : G E s ↦ F (g * x)) (y : GInf E s)
-    {D : ℝ} (hD : ∀ x ∈ K, dist (F (g * (x * (y, 1)))) (F (g * (y, 1))) ≤ D) :
-    ‖F (g * (y, 1))‖ ≤ D := by
-  refine W.norm_le_of_integral_eq_zero hK h_cover (f := fun x ↦ F (g * (x * (y, 1))))
-    (by fun_prop) (fun γ hγ x ↦ by simpa only [mul_assoc] using h_inv γ hγ (x * (y, 1))) ?_ hD
+    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft fun x : G E s ↦ F (g * x))
+    (y : GInf E s)
+    {D : ℝ} (hD : ∀ x ∈ K, dist (F (g * (x * (y, 1)))) (F (g * (y, 1))) ≤ D)
+    : ‖F (g * (y, 1))‖ ≤ D := by
+  refine W.norm_le_of_integral_eq_zero hK h_cover
+    (f := fun x ↦ F (g * (x * (y, 1))))
+    (by fun_prop)
+    (fun γ hγ x ↦ by simpa only [mul_assoc] using h_inv γ hγ (x * (y, 1)))
+    ?_ hD
   exact W.integral_unipotentRadical_eq_zero he ha_iso ha_ne
     (W.isFiniteMeasure_quotMeasure_of_isCompact hK h_cover) h_cont hC h_fix h_inv y
 
@@ -374,12 +433,14 @@ open RightActions RingHom Matrix Norms.L2Operator Subgroup
 
 namespace New.Reduction
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
-  {J a y e : Matrix n n R}
+variable
+  {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] {J a y e : Matrix n n R}
 
-/-- The matrix `1 + 2 (T - Tᴴ - Tᴴ J T) J`. If `J` is hermitian and `T = w aᴴ` with
+/--
+The matrix `1 + 2 (T - Tᴴ - Tᴴ J T) J`. If `J` is hermitian and `T = w aᴴ` with
 `aᴴ J a = aᴴ J w = 0`, it is `exp (2 S) = 1 + 2 S + 2 S²` for `S = (T - Tᴴ) J`, which has `S³ = 0`;
-it preserves `J`, fixes `a` and acts trivially on `a^⊥ / a`. -/
+it preserves `J`, fixes `a` and acts trivially on `a^⊥ / a`.
+-/
 noncomputable def radicalElem (J T : Matrix n n R) : Matrix n n R :=
   1 + 2 * ((T - Tᴴ - Tᴴ * J * T) * J)
 
@@ -501,11 +562,13 @@ lemma exists_radicalElem_mul_eq {u : U J} (hu : (u, 1) ∈ dilationGroup a) (hJ 
 
 variable {E : Type*} [Field E] [CMType E]
 
-/-- The adelic matrix `a` is integral at all finite places and has operator norm at most `r` at
-each infinite place. -/
+/--
+The adelic matrix `a` is integral at all finite places and has operator norm at most `r` at
+each infinite place.
+-/
 def IsIntBounded (r : ℝ) (a : Matrix n n (𝔸 E)) : Prop :=
-  (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)).mapMatrix a ∈ (Ô E).matrix ∧
-    ∀ w : NumberField.InfinitePlace E, ‖(evalInf w).mapMatrix a‖ ≤ r
+  (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)).mapMatrix a ∈ (Ô E).matrix
+    ∧ ∀ w : NumberField.InfinitePlace E, ‖(evalInf w).mapMatrix a‖ ≤ r
 
 variable {r : ℝ} {a b : Matrix n n (𝔸 E)} {t : ℝ}
 

@@ -64,8 +64,9 @@ section RatModInt
 
 open Nat Function QuotientAddGroup AddCircle CharacterModule ZMod NeZero AddMonoidHom AddMonoid
 
-variable {n : ℕ} {G A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommGroup A] [AddCommGroup B] [AddCommGroup W]
+variable
+  {n : ℕ} {G A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [AddCommGroup A]
+  [AddCommGroup B] [AddCommGroup W]
 
 namespace New.QZ
 
@@ -76,10 +77,11 @@ lemma isAddTorsion : IsAddTorsion QZ :=
 /-- Every element of `ℚ/ℤ` is the class of a rational number. -/
 lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)
 
-/-- The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
-to `exp (2 π i x)`. -/
-def expUnit : Multiplicative QZ →* ℂˣ :=
-  TauCeti.expCircle.toMonoidHom.toHomUnits
+/--
+The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
+to `exp (2 π i x)`.
+-/
+def expUnit : Multiplicative QZ →* ℂˣ := TauCeti.expCircle.toMonoidHom.toHomUnits
 
 /-- An element `a` of `Multiplicative QZ` satisfies `expUnit a = 1` if and only if `a = 1`. -/
 lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
@@ -101,8 +103,10 @@ lemma eq_zero_of_forall_hom_eq_zero {a : A} (h_eval : ∀ u : A →+ QZ, u a = 0
 
 /-! ### The embedding of `ZMod n` -/
 
-/-- The additive homomorphism `ℤ/n → ℚ/ℤ` sending the class of `k` to the class
-of `k / n`. For `n = 0`, this is the zero homomorphism. -/
+/--
+The additive homomorphism `ℤ/n → ℚ/ℤ` sending the class of `k` to the class
+of `k / n`. For `n = 0`, this is the zero homomorphism.
+-/
 def ofZMod (n : ℕ) : ZMod n →+ QZ := ZMod.toRatAddCircle n
 
 /-- The map `ofZMod n` sends a residue `b` to the class in `ℚ/ℤ` of `b.val / n`.
@@ -154,8 +158,7 @@ lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
   TauCeti.natCard_characterModule A
 
 /-- The `ℚ/ℤ`-character dual `A →+ QZ` of a finite abelian group `A` is finite. -/
-instance [Finite A] : Finite (A →+ QZ) :=
-  inferInstanceAs (Finite (CharacterModule A))
+instance [Finite A] : Finite (A →+ QZ) := inferInstanceAs (Finite (CharacterModule A))
 
 end New
 
@@ -173,11 +176,12 @@ attribute [instance] isClosed_topologicalClosure
 
 namespace QZChar
 
-/-- The additive map sending a continuous 1-cocycle of `G` with values in `ℤ/n` (trivial action)
+/--
+The additive map sending a continuous 1-cocycle of `G` with values in `ℤ/n` (trivial action)
 to the character `G → ℚ/ℤ` obtained by composing with the map `ofZMod n`, which is zero when
-`n = 0`. -/
-noncomputable abbrev ofZModCocycle (n : ℕ) :
-    Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
+`n = 0`.
+-/
+noncomputable abbrev ofZModCocycle (n : ℕ) : Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
   pairMapZ1 (ContinuousMonoidHom.id G) (ofZMod n).toIntLinearMap
 
 section Character
@@ -185,8 +189,7 @@ section Character
 variable (χ : QZChar G)
 
 /-- The kernel of a continuous `ℚ/ℤ`-character `χ : QZChar G` is open. -/
-instance : Fact (toHom χ).ker.IsOpen :=
-  ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
+instance : Fact (toHom χ).ker.IsOpen := ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
 /-- The kernel of a character `χ : G → ℚ/ℤ` is open. -/
 lemma isOpen_ker : (ker χ).IsOpen := out
@@ -229,8 +232,8 @@ variable [IsTopologicalGroup G]
 
 /-- Evaluating the abelianized lift `abelianLift χ` at the class of `g` gives `ofAdd (χ g)`. -/
 @[simp]
-theorem abelianLift_mk (χ : QZChar G) (g : G) :
-    abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
+theorem abelianLift_mk (χ : QZChar G) (g : G) : abelianLift χ g = Multiplicative.ofAdd (χ.val g) :=
+  rfl
 
 /-- The lift `abelianLift χ` of a continuous character `χ` to the abelianization is continuous. -/
 @[fun_prop]
@@ -292,8 +295,10 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
 
 variable [TotallyDisconnectedSpace G]
 
-/-- Every compact totally disconnected topological group `G` is nonarchimedean (has a basis of
-open subgroups at `1`). -/
+/--
+Every compact totally disconnected topological group `G` is nonarchimedean (has a basis of
+open subgroups at `1`).
+-/
 instance : NonarchimedeanGroup G where
   is_nonarchimedean :=
     TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace.is_nonarchimedean

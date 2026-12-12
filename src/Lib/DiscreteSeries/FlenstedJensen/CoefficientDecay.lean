@@ -44,23 +44,25 @@ open Matrix Norms.L2Operator MatrixOrder CStarAlgebra Finset Real Unitary Comple
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
 
-/-- For `g` in `U(diag ε)` and either sign `σ`, the determinant of the block diagonal part of `g`
+/--
+For `g` in `U(diag ε)` and either sign `σ`, the determinant of the block diagonal part of `g`
 (its entries `g i j` with `ε i = ε j`, zero elsewhere) has absolute value the square of that of the
-principal minor of `g` on `{i | ε i = σ}` (the determinant of the submatrix on these indices). -/
-theorem norm_det_blockDiagPart (σ : ℤˣ) (g : USign ε) :
-    ‖(blockDiagPart ε g).det‖ = ‖principalMinor g (ε · = σ)‖ ^ 2 := by
+principal minor of `g` on `{i | ε i = σ}` (the determinant of the submatrix on these indices).
+-/
+theorem norm_det_blockDiagPart (σ : ℤˣ) (g : USign ε)
+    : ‖(blockDiagPart ε g).det‖ = ‖principalMinor g (ε · = σ)‖ ^ 2 := by
   -- `blockDiagPart ε g` is block diagonal with the two principal blocks of `g`, whose minors have
   -- equal norm.
-  have h_zero : ∀ i : n, ¬ε i = σ → ∀ j : n, ε j = σ → blockDiagPart ε g i j = 0 := by
+  have h_zero : ∀ i : n, ¬ ε i = σ → ∀ j : n, ε j = σ → blockDiagPart ε g i j = 0 := by
     aesop (add simp blockDiagPart)
   -- there are only two signs, so `ε` is constant on the complement of `{i | ε i = σ}` as well
-  have h_block (p : n → Prop) (hp : ∀ i j : n, p i → p j → ε i = ε j) :
-      (blockDiagPart ε g).toSquareBlockProp p = g.val.val.toSquareBlockProp p :=
+  have h_block (p : n → Prop) (hp : ∀ i j : n, p i → p j → ε i = ε j)
+      : (blockDiagPart ε g).toSquareBlockProp p = g.val.val.toSquareBlockProp p :=
     ext fun i j ↦ ite_eq_left (hp i j i.prop j.prop)
   calc
     _ = ‖principalMinor g (ε · = σ)‖ * ‖principalMinor g (¬ε · = σ)‖ := by
       simp [twoBlockTriangular_det _ _ h_zero, principalMinor, h_block (ε · = σ) (by grind),
-        h_block (¬ε · = σ) (by simp +contextual [Int.units_ne_iff_eq_neg])]
+        h_block (¬ ε · = σ) (by simp +contextual [Int.units_ne_iff_eq_neg])]
     _ = ‖principalMinor g (ε · = σ)‖ ^ 2 := by simp [principalMinor_compl, sq]
 
 @[simp]
@@ -99,10 +101,12 @@ private lemma norm_and_inv_mem_range_eigenvalues [Nonempty n] (z : USign ε)
   exact spectrum.inv₀_mem
     (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
 
-/-- For `g` in `U(diag ε)`, the determinant of the block diagonal part of `g` has absolute value at
-least `(‖g‖ / 2)²`, where `‖g‖` is the L² operator norm. -/
-theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
-    (‖g.val.val‖ / 2) ^ 2 ≤ ‖(blockDiagPart ε g).det‖ := by
+/--
+For `g` in `U(diag ε)`, the determinant of the block diagonal part of `g` has absolute value at
+least `(‖g‖ / 2)²`, where `‖g‖` is the L² operator norm.
+-/
+theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n]
+    : (‖g.val.val‖ / 2) ^ 2 ≤ ‖(blockDiagPart ε g).det‖ := by
   -- Write `g = k * z` with `k` in `maxCompactU ε` and `z` positive definite. The block diagonal
   -- part of `z` is `(z + z⁻¹) / 2`, so its determinant is the product of `(x + x⁻¹) / 2` over the
   -- eigenvalues `x` of `z`. Each factor is at least 1, and `‖z‖`, `‖z‖⁻¹` are eigenvalues.
@@ -121,13 +125,15 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
     rwa [abs_of_nonneg (by linarith), inv_mul_eq_div]
   rw [h_norm, h_det]
   calc
-    (‖z.val.val‖ / 2) ^ 2 ≤ ((‖z.val.val‖ + ‖z.val.val‖⁻¹) / 2) ^ 2 := by bound
+    (‖z.val.val‖ / 2) ^ 2
+      ≤ ((‖z.val.val‖ + ‖z.val.val‖⁻¹) / 2) ^ 2 := by bound
     _ = ∏ x ∈ {i, j}, 2⁻¹ * |ev x + (ev x)⁻¹| := by
       -- if `i = j`, then `‖z‖ = ‖z‖⁻¹` and both sides are `1`
       rcases eq_or_ne i j with rfl | _ <;> grind [Finset.prod_pair]
     _ ≤ ∏ x, 2⁻¹ * |ev x + (ev x)⁻¹| :=
       Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
-        (fun x _ ↦ zero_le_one.trans (h_factor x)) fun x _ _ ↦ h_factor x
+        (fun x _ ↦ zero_le_one.trans (h_factor x))
+        fun x _ _ ↦ h_factor x
 
 end BlockDiagonalDet
 
@@ -144,8 +150,10 @@ open Matrix MeasureTheory Finset Real ComplexOrder Norms.L2Operator PosDef U
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
 
-/-- For a positive definite matrix z and an integer vector w, the product `weightMinors w z` of
-principal minors of z (divided by powers of det z) is positive. -/
+/--
+For a positive definite matrix z and an integer vector w, the product `weightMinors w z` of
+principal minors of z (divided by powers of det z) is positive.
+-/
 theorem weightMinors_pos {z : Matrix n n ℂ} (hz : z.PosDef) (w : n → ℤ) : 0 < weightMinors w z := by
   -- Each factor is a principal minor of `z`, possibly divided by `det z`; all are positive.
   refine finprod_induction _ one_pos (fun _ _ ↦ mul_pos) fun t ↦ ?_
@@ -158,38 +166,43 @@ private lemma blockDiagPart_posDef {g : USign ε} (hg_pos : g.val.val.PosDef) :
   rw [← hg_pos.isHermitian]
   simp [blockDiagPart_eq, ← inv_coe_eq_mul_conjTranspose_mul, hg_pos, PosDef.add, PosDef.smul]
 
-/-- Let `g` in U(diag ε) be positive definite with block diagonal part `a`. Let `μ ≤ v` be integer
+/--
+Let `g` in U(diag ε) be positive definite with block diagonal part `a`. Let `μ ≤ v` be integer
 vectors such that, for an integer `t`, the indices `i` with `μ i < t ≤ v i` all have the same sign.
 Then |Δ_{t≤v}(a)| ≤ |Δ_{t≤μ}(a)| · |Δ_{t≤μ}(g)| · |Δ_{v<t}(g)|, where Δ is the principal minor on
-the indicated indices. -/
-theorem norm_principalMinor_blockDiagPart_le {μ v : n → ℤ} (h_le : ∀ i : n, μ i ≤ v i) (t : ℤ)
-    (h_sign : ∀ i j : n, μ i < t → t ≤ v i → μ j < t → t ≤ v j → ε i = ε j) {g : USign ε}
-    (hg_pos : g.val.val.PosDef) :
-    ‖principalMinor (blockDiagPart ε g) (t ≤ v ·)‖ ≤
-      ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ *
-        (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
+the indicated indices.
+-/
+theorem norm_principalMinor_blockDiagPart_le
+    {μ v : n → ℤ} (h_le : ∀ i : n, μ i ≤ v i)
+    (t : ℤ) (h_sign : ∀ i j : n, μ i < t → t ≤ v i → μ j < t → t ≤ v j → ε i = ε j)
+    {g : USign ε} (hg_pos : g.val.val.PosDef)
+    : ‖principalMinor (blockDiagPart ε g) (t ≤ v ·)‖
+      ≤ ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖
+        * (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
   -- Off `p` all signs agree, so there the block diagonal part coincides with `g`.
   let p (i : n) : Prop := t ≤ μ i ∨ v i < t
-  have h_block : principalMinor (blockDiagPart ε g) (¬p ·) = principalMinor g (¬p ·) :=
+  have h_block : principalMinor (blockDiagPart ε g) (¬ p ·) = principalMinor g (¬ p ·) :=
     congrArg Matrix.det (ext fun i j ↦ ite_eq_left (by grind))
   -- Fischer's inequality for `a`, the passage to the complement, Fischer's inequality for `g`.
   calc
-    _ ≤ ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ *
-          ‖principalMinor (blockDiagPart ε g) (¬p ·)‖ :=
+    _ ≤ ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖
+        * ‖principalMinor (blockDiagPart ε g) (¬p ·)‖ :=
       fischer_inequality (blockDiagPart_posDef hg_pos).posSemidef _ _ (by grind) (by grind)
     _ = ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ * ‖principalMinor g p‖ := by
       simp [h_block, principalMinor_compl]
     _ ≤ _ := by grw [fischer_inequality hg_pos.posSemidef _ _ (by grind) fun _ ↦ .rfl]
 
-/-- Let `l = 2λ` be a parameter of gap h (entries distinct and congruent to `card n - 1` mod 2, with
+/--
+Let `l = 2λ` be a parameter of gap h (entries distinct and congruent to `card n - 1` mod 2, with
 |λ i - λ j| ≥ h whenever ε i ≠ ε j), let c ≤ h be a natural number, and let `g` be a positive
 definite element of U(diag ε) with block diagonal part `a` (the entries (i, j) with ε i = ε j). Then
 `|det a| ^ c ≤ |m_{-λ-ρ}(g)|²`. Here λ + ρ is `paramAddRho l`, with ρ the half sum of all roots
 positive for l, and m_w = `weightMinors w` is the product over integers t of the principal minors of
-g on {i | t ≤ w_i}, each factor with t ≤ 0 divided by det g. -/
-theorem norm_det_blockDiagPart_pow_le {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h) (g : USign ε)
-    (hg_pos : g.val.val.PosDef) :
-    ‖(blockDiagPart ε g).det‖ ^ c ≤ ‖weightMinors (-paramAddRho l) g‖ ^ 2 := by
+g on {i | t ≤ w_i}, each factor with t ≤ 0 divided by det g.
+-/
+theorem norm_det_blockDiagPart_pow_le
+    {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h) (g : USign ε) (hg_pos : g.val.val.PosDef)
+    : ‖(blockDiagPart ε g).det‖ ^ c ≤ ‖weightMinors (-paramAddRho l) g‖ ^ 2 := by
   -- With `μ = λ + ρ` and `v = μ + c` one has `m_v = m_μ · det ^ c`. The claim then reads
   -- `|m_v(a)| ≤ |m_μ(a) m_μ(g) m_v(g⁻¹)|`, which is proved factor by factor.
   -- (The form `ite True c 0` is the one that `weightMinors_add_ite` rewrites.)
@@ -199,30 +212,35 @@ theorem norm_det_blockDiagPart_pow_le {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc 
   have ha_pos : (blockDiagPart ε g).PosDef := blockDiagPart_posDef hg_pos
   suffices ‖weightMinors v a‖ ≤ ‖weightMinors μ a * weightMinors μ g * weightMinors v g⁻¹‖ by
     -- cancel `|m_μ(a)|`, using `m_v = m_μ · det ^ c` and `m_μ(g⁻¹) = m_{-μ}(g) = conj m_μ(g)`
-    simpa [a, μ, v, principalMinor_of_forall, ↓weightMinors_add_ite, weightMinors_neg,
+    simpa [a, μ, v, principalMinor_of_forall, ↓ weightMinors_add_ite, weightMinors_neg,
       weightMinors_unitary_inv, ha_pos.isAccretive, field, GeneralLinearGroup.det_ne_zero]
   -- Write each `weightMinors` as a product of minors over `-B < t ≤ B`; by
   -- `jacobi_complementary_minor` and `|det g| = 1`, a minor of `g⁻¹` has the norm of the
   -- complementary minor of `g`.
   obtain ⟨B, h_bounds⟩ : ∃ B : ℤ, ∀ i : n, (-B ≤ μ i ∧ μ i ≤ B) ∧ (-B ≤ v i ∧ v i ≤ B) := by
     simpa [abs_le] using Finite.exists_le (|μ| ⊔ |v|)
-  have h_prod : (∏ t ∈ Ioc (-B) B, ‖principalMinor a (t ≤ v ·)‖) ≤
-      ∏ t ∈ Ioc (-B) B, ‖principalMinor a (t ≤ μ ·)‖ *
-        (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
-    refine prod_le_prod₀ (fun t _ ↦ norm_nonneg _) fun t _ ↦
-      norm_principalMinor_blockDiagPart_le (fun i ↦ by simp [v]) t ?_ hg_pos
+  have h_prod
+      : (∏ t ∈ Ioc (-B) B, ‖principalMinor a (t ≤ v ·)‖)
+        ≤ ∏ t ∈ Ioc (-B) B, ‖principalMinor a (t ≤ μ ·)‖ *
+            (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
+    refine prod_le_prod₀
+      (fun t _ ↦ norm_nonneg _)
+      fun t _ ↦ norm_principalMinor_blockDiagPart_le (fun i ↦ by simp [v]) t ?_ hg_pos
     -- Where `μ < t ≤ μ + c` all signs agree, by the gap.
     grind [paramAddRho, HasGap, hg.mono hc]
   -- both sides of the goal are now `(|det a| ^ B)⁻¹` times the two sides of `h_prod`
   simpa [a, h_bounds, jacobi_complementary_minor, weightMinors_eq_det_zpow_mul_prod _ (-B) B,
-    mul_assoc, ← prod_mul_distrib, GeneralLinearGroup.det_ne_zero] using
-    mul_le_mul_of_nonneg_left h_prod (show (0 : ℝ) ≤ (‖a.det‖ ^ B)⁻¹ by positivity)
+      mul_assoc, ← prod_mul_distrib, GeneralLinearGroup.det_ne_zero]
+    using mul_le_mul_of_nonneg_left h_prod (show (0 : ℝ) ≤ (‖a.det‖ ^ B)⁻¹ by positivity)
 
-/-- For a parameter l = 2λ of gap h (entries of λ with different signs are at least h apart), a
+/--
+For a parameter l = 2λ of gap h (entries of λ with different signs are at least h apart), a
 natural number c ≤ h, and g in U(diag ε): |c_λ(g)|²·|det a_g|^c ≤ 1, where c_λ = `l.dsCoeff` is the
-discrete series coefficient and a_g is the block diagonal part of g. -/
-theorem norm_dsCoeff_sq_mul_det_pow_le_one {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h)
-    (g : USign ε) : ‖l.dsCoeff g‖ ^ 2 * ‖(blockDiagPart ε g).det‖ ^ c ≤ 1 := by
+discrete series coefficient and a_g is the block diagonal part of g.
+-/
+theorem norm_dsCoeff_sq_mul_det_pow_le_one
+    {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h) (g : USign ε)
+    : ‖l.dsCoeff g‖ ^ 2 * ‖(blockDiagPart ε g).det‖ ^ c ≤ 1 := by
   -- In `dsCoeff_polar`, bound the denominator below by `norm_det_blockDiagPart_pow_le` and the
   -- numerator by `2 |a b| ≤ |a|² + |b|²`; both squares integrate to `kTypeNormSq`.
   obtain ⟨k, z, hz, h_polar, -⟩ := exists_polar g
@@ -230,19 +248,19 @@ theorem norm_dsCoeff_sq_mul_det_pow_le_one {h : ℕ} (hg : l.HasGap h) {c : ℕ}
   have hD_pos : 0 < D := by simp [hD]
   let f (u : maxCompactU ε) : ℝ := ‖weightMinors l.lowestKType u.val‖ ^ 2
   have h_int : Integrable f (haarK ε) :=
-    DiscreteSeries.integrable_of_compactSpace
-      (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+    DiscreteSeries.integrable_of_compactSpace (by
+      fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
   -- Factors from `K` on either side do not change `|det a|`, `a` the block diagonal part; so
   -- `g = k * z` and `u⁻¹ * z * u` have the same `D`.
-  have h_denom (u : maxCompactU ε) :
-      √D ≤ ‖weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u)‖ := by
+  have h_denom (u : maxCompactU ε)
+      : √D ≤ ‖weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u)‖ := by
     have h_conj_pos : (u⁻¹ * z * u : USign ε).val.val.PosDef := by
       simp [maxCompactU.coe_inv, hz.conjTranspose_mul_mul_same, mulVec_injective_of_isUnit]
     simpa [← mem_maxCompactU, sqrt_le_iff, hD, h_polar, ← maxCompactU.coe_inv] using
       norm_det_blockDiagPart_pow_le hg hc (u⁻¹ * z * u) h_conj_pos
   let F (u : maxCompactU ε) : ℂ :=
-    weightMinors l.lowestKType (k * u.val) * starRingEnd ℂ (weightMinors l.lowestKType u) /
-      weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u)
+    weightMinors l.lowestKType (k * u.val) * starRingEnd ℂ (weightMinors l.lowestKType u)
+      / weightMinors (- paramAddRho l) (u.val.val.valᴴ * z * u)
   have h_point (u : maxCompactU ε) : ‖F u‖ ≤ (f (k * u) + f u) / 2 / √D := by
     grw [norm_div, norm_mul, RCLike.norm_conj, ← h_denom u, ← two_mul_le_add_sq]
     simp [mul_assoc]
@@ -257,10 +275,13 @@ theorem norm_dsCoeff_sq_mul_det_pow_le_one {h : ℕ} (hg : l.HasGap h) {c : ℕ}
     · exact (((h_int.comp_mul_left k).add h_int).div_const 2).div_const _
   grw [h_psi, div_pow, sq_sqrt hD_pos.le, one_pow, one_div_mul_cancel hD_pos.ne']
 
-/-- For nonempty n, a parameter l = 2λ of gap h, a natural number c ≤ h and g in U(diag ε):
-|c_λ(g)| ≤ (2/‖g‖)^c, with the operator norm. -/
-theorem DiscreteSeries.norm_dsCoeff_le_pow {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h)
-    (g : USign ε) [Nonempty n] : ‖l.dsCoeff g‖ ≤ (2 / ‖g.val.val‖) ^ c := by
+/--
+For nonempty n, a parameter l = 2λ of gap h, a natural number c ≤ h and g in U(diag ε):
+|c_λ(g)| ≤ (2/‖g‖)^c, with the operator norm.
+-/
+theorem DiscreteSeries.norm_dsCoeff_le_pow
+    {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc : c ≤ h) (g : USign ε) [Nonempty n]
+    : ‖l.dsCoeff g‖ ≤ (2 / ‖g.val.val‖) ^ c := by
   -- Use `(‖g‖ / 2)² ≤ |det a|`, `a` the block diagonal part of `g`, in the previous bound.
   have h_sq : (‖l.dsCoeff g‖ * (‖g.val.val‖ / 2) ^ c) ^ 2 ≤ 1 := by
     grw [mul_pow, pow_right_comm, sq_le_norm_det_blockDiagPart,

@@ -75,7 +75,8 @@ private lemma integral_norm_inner_sq_eq_mul_norm_sq {X I : Type*} [MeasurableSpa
 
 namespace New.IsBesselFunction
 
-variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
+variable
+  {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
   {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : 𝔰.G₁ → EuclideanSpace ℂ I}
   (hW : IsBesselFunction rep W)
 include hW
@@ -180,44 +181,53 @@ lemma New.BesselSystem.orthonormal {𝔰 : Shape} {b : ℝ} {f : ℕ} (B : Besse
 
 namespace New.IsCutPair
 
-variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I] {b : ℝ} {f : ℕ}
-  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+variable
+  {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
+  {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
   {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
   (h_irred : ∀ M : Matrix I I ℂ,
-    (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
-      M ∈ Set.range (scalar I))
+    (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) → M ∈ Set.range (scalar I))
 include hW h_irred
 
-/-- Let `W` be a cut pair of type `rep` with values in `ℂ^I`: a Bessel function `W .full` and its
+/--
+Let `W` be a cut pair of type `rep` with values in `ℂ^I`: a Bessel function `W .full` and its
 cut `W♭ = W .cut`, a Bessel function that vanishes outside a region of size bounded in terms of `b`.
 Suppose that `rep` is irreducible: every matrix that commutes with all `rep h` is scalar. Then the
-operator `∫ W♭ ⊗ W♭^*` over 𝖴∖G₁ is a scalar `c` between `0` and `1`. -/
-theorem exists_integral_cut_mul_conj_eq :
-    ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
-      ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =
-        if i = j then (c : ℂ) else 0 := by
+operator `∫ W♭ ⊗ W♭^*` over 𝖴∖G₁ is a scalar `c` between `0` and `1`.
+-/
+theorem exists_integral_cut_mul_conj_eq
+    : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
+      ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure
+        = if i = j then (c : ℂ) else 0 := by
   have h_bessel : IsBesselFunction rep (W .cut) := hW.isBesselFunction .cut
   have h_mass : ∫ y, ‖W .cut y‖ ^ 2 ∂besselQuotMeasure ≤ Fintype.card I := by
     simpa [lintegral_enorm_sq (hW.integrable .cut) h_bessel.memLp_top] using hW.lintegral_sq_cut_le
-  refine ⟨(∫ y, ‖W .cut y‖ ^ 2 ∂besselQuotMeasure) / Fintype.card I, ⟨?_, ?_⟩,
-    h_bessel.integral_mul_conj_eq (hW.integrable .cut) h_irred⟩
+  refine ⟨
+    (∫ y, ‖W .cut y‖ ^ 2 ∂besselQuotMeasure) / Fintype.card I,
+    ⟨?_, ?_⟩,
+    h_bessel.integral_mul_conj_eq (hW.integrable .cut) h_irred
+  ⟩
   · positivity
   · exact div_le_one_of_le₀ h_mass (Nat.cast_nonneg _)
 
-/-- Let `W` be a cut pair of type `rep` with values in `ℂ^I`: a Bessel function `W .full` and its
+/--
+Let `W` be a cut pair of type `rep` with values in `ℂ^I`: a Bessel function `W .full` and its
 cut `W♭ = W .cut`, both transforming on the left by a character under the unipotent group 𝖴 and by
 `rep` under `U(κ)`, with squared L² norm over 𝖴∖G₁ at most `|I|`; `b` is the parameter of the length
 at which `W` is cut, `f` the rate of decay in the length. Suppose that every matrix commuting with
 all `rep h` is scalar. Then for every vector `v` the integral of `|⟪v, W♭ y⟫| ^ 2` over 𝖴∖G₁ is at
-most `‖v‖ ^ 2`. -/
-theorem lintegral_sq_inner_cut_le (v : EuclideanSpace ℂ I) :
-    ∫⁻ y : 𝔰.G₁, ‖inner ℂ v (W .cut y)‖ₑ ^ 2 ∂besselQuotMeasure ≤ ‖v‖ₑ ^ 2 := by
+most `‖v‖ ^ 2`.
+-/
+theorem lintegral_sq_inner_cut_le (v : EuclideanSpace ℂ I)
+    : ∫⁻ y : 𝔰.G₁, ‖inner ℂ v (W .cut y)‖ₑ ^ 2 ∂besselQuotMeasure ≤ ‖v‖ₑ ^ 2 := by
   -- The operator is a scalar `c ≤ 1`, so the integral is `c * ‖v‖ ^ 2`.
   have h_int : Integrable (W .cut) besselQuotMeasure := hW.integrable .cut
   have h_memLp_top : MemLp (W .cut) ⊤ besselQuotMeasure := (hW.isBesselFunction .cut).memLp_top
-  obtain ⟨c, ⟨-, hc_le⟩, h_scalar⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
-      ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =
-        if i = j then (c : ℂ) else 0 := hW.exists_integral_cut_mul_conj_eq h_irred
+  obtain ⟨c, ⟨-, hc_le⟩, h_scalar⟩
+      : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
+        ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure
+          = if i = j then (c : ℂ) else 0 :=
+    hW.exists_integral_cut_mul_conj_eq h_irred
   have h_integral : ∫ y, ‖inner ℂ v (W .cut y)‖ ^ 2 ∂besselQuotMeasure = c * ‖v‖ ^ 2 :=
     integral_norm_inner_sq_eq_mul_norm_sq ((hW.isBesselFunction .cut).integrable_mul_conj h_int)
       h_scalar v

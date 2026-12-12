@@ -57,21 +57,28 @@ section OddRank
 
 open Matrix Polynomial Filter Finset Metric Nat New.Gf
 
-/-- The finite place `x` of `E` is induced by the `ℓ`-adic embedding `θ`, lies over the same split
+/--
+The finite place `x` of `E` is induced by the `ℓ`-adic embedding `θ`, lies over the same split
 place of `QuadField D` as `z`, and is apart from `y` and `u` up to conjugation. The infinite place
 of the complex embedding `ιℓ⁻¹ ∘ θ` of `E` induces `x` or its conjugate, and induces neither `u` nor
-its conjugate (`New.InducesPlacePair`). -/
-structure New.GaloisRep.IsPlaceApart {ℓ : ℕ} {E : Type} (D : ℕ) [ThePrime ℓ] [PadicIso ℓ]
-    [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield D E]
-    (z y u x : FinPlace E) (θ : Ω →+* PadicAlgCl ℓ) : Prop where
+its conjugate (`New.InducesPlacePair`).
+-/
+structure New.GaloisRep.IsPlaceApart
+    {ℓ : ℕ} {E : Type}
+    (D : ℕ)
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield D E]
+    (z y u x : FinPlace E) (θ : Ω →+* PadicAlgCl ℓ)
+    : Prop where
   /-- The restriction of `θ` to `E` induces `x`. -/
   placeOfEmb_eq : placeOfEmb (θ.comp (algebraMap E Ω)) = x
   /-- The infinite place of `ιℓ⁻¹ ∘ θ` induces `x` or its conjugate. -/
-  inducesPlacePair : InducesPlacePair (l := ℓ) x
-    (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
+  inducesPlacePair
+    : InducesPlacePair (l := ℓ) x
+      (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
   /-- The infinite place of `ιℓ⁻¹ ∘ θ` induces neither `u` nor its conjugate. -/
-  not_inducesPlacePair : ¬InducesPlacePair (l := ℓ) u
-    (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
+  not_inducesPlacePair
+    : ¬ InducesPlacePair (l := ℓ) u
+      (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
   /-- The place of `QuadField D` below `x` is split and prime to `D`. -/
   isSplitPrimeToDisc : IsSplitPrimeToDisc (x.below (QuadField D))
   /-- The places `x` and `z` lie over the same place of `QuadField D`. -/
@@ -146,10 +153,12 @@ lemma New.HasHeckePolyAt.coeff_pred_mem {ℓ : ℕ} {E : Type} {a : ℕ} {M : Ty
   rw [coeff_heckePoly, map_mul]
   exact mul_mem (by simp [-Int.cast_mul]) (c_mem _)
 
-/-- The scaled integral Newton polynomial expressing the `(d - k)`-th coefficient of the
-characteristic polynomial of a `d × d` matrix as a polynomial in the traces of its powers. -/
-private noncomputable def charpolyCoeffNewtonPoly (K : Type*) [Field K] (k : ℕ) :
-    MvPolynomial ℕ K :=
+/--
+The scaled integral Newton polynomial expressing the `(d - k)`-th coefficient of the
+characteristic polynomial of a `d × d` matrix as a polynomial in the traces of its powers.
+-/
+private noncomputable def charpolyCoeffNewtonPoly (K : Type*) [Field K] (k : ℕ)
+    : MvPolynomial ℕ K :=
   MvPolynomial.C (((-1 : K) ^ k * (k ! : K))⁻¹) * TauCeti.integralNewtonPolynomial k 1
 
 /-- Over a field of characteristic zero, evaluating `charpolyCoeffNewtonPoly K (card n - i)` at
@@ -431,36 +440,44 @@ private lemma New.GaloisRep.exists_inf_trivialOn_le_offPartComap {E : Type} {a :
   have g_x : atPlace x g = 1 := by simp [mem_supportedOn.1 hg.2 x, x_ne, star_ne]
   simpa [g_x, offPartComap] using le_H hg
 
-/-- The level `K` with its character `χ` has the type `ϑ` at the split place `v`, lies in `H` away
-from `v` and `x`, and is spherical off the finite set `U`, which contains `v` and avoids `x`. -/
-private structure New.GaloisRep.IsTypeLevel {E : Type} {a : ℕ} [Field E] [CMType E]
-    {v : FinPlace E} (v_split : v.IsSplit) (ϑ : localCongruence (Fin a) v 0 →* ℂ) (x : FinPlace E)
-    (H : Subgroup (Gf E (Fin a))) (K : Subgroup (Gf E (Fin a))) (χ : K →* ℂ)
-    (U : Finset (FinPlace E)) : Prop where
+/--
+The level `K` with its character `χ` has the type `ϑ` at the split place `v`, lies in `H` away
+from `v` and `x`, and is spherical off the finite set `U`, which contains `v` and avoids `x`.
+-/
+private structure New.GaloisRep.IsTypeLevel
+    {E : Type} {a : ℕ} [Field E] [CMType E]
+    {v : FinPlace E} (v_split : v.IsSplit) (ϑ : localCongruence (Fin a) v 0 →* ℂ)
+    (x : FinPlace E) (H : Subgroup (Gf E (Fin a)))
+    (K : Subgroup (Gf E (Fin a))) (χ : K →* ℂ)
+    (U : Finset (FinPlace E))
+    : Prop where
   /-- The subgroup `K` is open and consists of integral points. -/
   isLevel : IsLevel K
   /-- The character `χ` is trivial near `1`. -/
   eventuallyEq_one : χ =ᶠ[nhds 1] 1
   /-- The matrices `≡ 1` modulo `v`, placed at `v`, lie in `K`, and `χ` is `ϑ` on them. -/
-  exists_eq_ofSplitPlace (j : localCongruence (Fin a) v 0) :
-    ∃ k : K, k.val = ofSplitPlace v_split j.val ∧ χ k = ϑ j
+  exists_eq_ofSplitPlace (j : localCongruence (Fin a) v 0)
+    : ∃ k : K, k.val = ofSplitPlace v_split j.val ∧ χ k = ϑ j
   /-- An element of `K` that is `1` at `v` and at `x` lies in `H` and is killed by `χ`. -/
-  mem_of_atPlace_eq_one (k : K) (k_v : atPlace v k.val = 1) (k_x : atPlace x k.val = 1) :
-    k.val ∈ H ∧ χ k = 1
+  mem_of_atPlace_eq_one (k : K) (k_v : atPlace v k.val = 1) (k_x : atPlace x k.val = 1)
+    : k.val ∈ H ∧ χ k = 1
   /-- The integral points trivial at `U` lie in `K` and are killed by `χ`. -/
-  exists_mem_of_trivialOn (k : Gf E (Fin a)) (hk : k ∈ stdLevel E (Fin a) ⊓ trivialOn (Fin a) U) :
-    ∃ k_mem : k ∈ K, χ ⟨k, k_mem⟩ = 1
+  exists_mem_of_trivialOn (k : Gf E (Fin a)) (hk : k ∈ stdLevel E (Fin a) ⊓ trivialOn (Fin a) U)
+    : ∃ k_mem : k ∈ K, χ ⟨k, k_mem⟩ = 1
   /-- The place `v` is in `U`. -/
   mem : v ∈ U
   /-- The place `x` is not in `U`. -/
   notMem : x ∉ U
   /-- The conjugate of `x` is not in `U`. -/
   star_notMem : star x ∉ U
-  /-- A place `w` apart from `v`, `x` and their conjugates, at which `H` contains the integral
-  points, is off `U` with its conjugate. -/
-  notMem_of_maxCompactAt_le (w : FinPlace E) (v_ne : v ≠ w) (star_v_ne : star v ≠ w)
-    (x_ne : x ≠ w) (star_x_ne : star x ≠ w) (le_H : maxCompactAt (Fin a) w ≤ H) :
-    w ∉ U ∧ star w ∉ U
+  /--
+  A place `w` apart from `v`, `x` and their conjugates, at which `H` contains the integral
+  points, is off `U` with its conjugate.
+  -/
+  notMem_of_maxCompactAt_le
+    (w : FinPlace E) (v_ne : v ≠ w) (star_v_ne : star v ≠ w) (x_ne : x ≠ w) (star_x_ne : star x ≠ w)
+    (le_H : maxCompactAt (Fin a) w ≤ H)
+    : w ∉ U ∧ star w ∉ U
 
 /-- Let `v` and `x` be split places with `v` apart from `x` and its conjugate, `H` an open subgroup,
 and `ϑ` a character of the matrices `≡ 1` modulo `v` that is trivial on those `≡ 1` modulo `v ^ 2`.
@@ -635,19 +652,24 @@ private lemma New.GaloisRep.exists_isPlaceApart_isPlaceApart {ℓ : ℕ} {E : Ty
   obtain ⟨x, θ, hx⟩ := exists_place_apart hz (hsp z (.inl hz)) v u
   exact ⟨z, v, x, θ', θ, huz, hv, hx⟩
 
-/-- The seeds of `New.GaloisRep.sphericalCompat_of_split`: the `ℓ`-adic functions `F` of weight `κ`
+/--
+The seeds of `New.GaloisRep.sphericalCompat_of_split`: the `ℓ`-adic functions `F` of weight `κ`
 with polynomials `Q` and a continuous representation `r` such that `F` is an eigenvector of each
 operator `T y hy j` off `U`, with eigenvalue `b y hy j * ιℓ ((Q y).coeff j)`, at the split places
 `y` prime to `ℓ` or equal to `u`; `r` has characteristic polynomials `Q` at most Frobenius elements;
 and if `u` and its conjugate are off `U`, `r` is spherical above `u` with the jumps of `κ`, and
-`Q u` has degree `a` if `u` is split. -/
-private def New.GaloisRep.seeds {ℓ : ℕ} {E : Type} {a : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Field E]
-    [CMType E] [EmbeddedNumberField E] (κ : Weight E) (u : FinPlace E) (U : Finset (FinPlace E))
+`Q u` has degree `a` if `u` is split.
+-/
+private def New.GaloisRep.seeds
+    {ℓ : ℕ} {E : Type} {a : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
+    (κ : Weight E)
+    (u : FinPlace E) (U : Finset (FinPlace E))
     (b : (y : FinPlace E) → star y ≠ y → ℕ → PadicAlgCl ℓ)
-    (T : (y : FinPlace E) → star y ≠ y → ℕ →
-      (Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) →ₗ[PadicAlgCl ℓ]
-        Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) :
-    Set (Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) :=
+    (T : (y : FinPlace E) → star y ≠ y → ℕ
+      → (Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) →ₗ[PadicAlgCl ℓ]
+          Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ)
+    : Set (Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) :=
   {F | ∃ (r : GalRep ℓ E (Fin a)) (Q : FinPlace E → ℂ[X]),
     (∀ (y : FinPlace E) (hy : star y ≠ y) (j : ℕ), y ∉ U → star y ∉ U →
       (↑ℓ ∈ y.asIdeal → y = u) → T y hy j F = (b y hy j * ιℓ ((Q y).coeff j)) • F) ∧

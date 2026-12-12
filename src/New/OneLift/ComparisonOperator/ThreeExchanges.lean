@@ -107,17 +107,19 @@ private lemma carrierChar_inv_div_twistedChiMPow_mul_upsilonU1_pow (ϑ : D.Twist
 
 variable (ϑ : D.Twist) (j : D.LiftIndex)
 
-/-- The space `W' = W_j ⊕ (E^j)⁻ ⊕ E^{3m-j} ⊕ W♭` of the third exchange, where `W♭` is the standard
+/--
+The space `W' = W_j ⊕ (E^j)⁻ ⊕ E^{3m-j} ⊕ W♭` of the third exchange, where `W♭` is the standard
 definite space on the `6m + 1` indices `D.FlatIndex`. Its basis is indexed by `FirstFactorIndex j`,
 like that of the definite space `V″`, and `padSigns j` gives the signs on the first three
-summands. -/
+summands.
+-/
 abbrev enlargedSpace : Space D.E (FirstFactorIndex j) (padSigns j ⊕ᵥ 1) :=
-  ((D.spaceW j).sum ((stdSpace D.E (Fin j)).neg.sum
-    (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))).sum (stdSpace D.E D.FlatIndex)
+  ((D.spaceW j).sum ((stdSpace D.E (Fin j)).neg.sum (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))).sum
+    (stdSpace D.E D.FlatIndex)
 
 /-- The point `(g, 1, 1, h♭)` of `U(W')`, with `h♭` the class of the index `i`. -/
-abbrev enlargedPoint (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) :
-    New.G D.E (n := FirstFactorIndex j) (padSigns j ⊕ᵥ 1) :=
+abbrev enlargedPoint (i : ChoiceIndex j) (g : New.G D.E (D.signsW j))
+    : New.G D.E (n := FirstFactorIndex j) (padSigns j ⊕ᵥ 1) :=
   .sum (.sum (g, 1), (1, i.rowChoice.classRep))
 
 /-- The map placing the positive, then negative basis vectors of `W = E^{3m} ⊕ W'` is
@@ -134,8 +136,8 @@ lemma bijective_signOrder : Bijective (regroupEquiv j ∘
     grind
 
 /-- The list of the positive, then the negative basis vectors of `W = E^{3m} ⊕ W'`. -/
-def signOrder : (Fin (D.posRank j) ⊕ AddedIndex j) ⊕ Fin D.m ≃ D.CarrierIndex ⊕ FirstFactorIndex
-  j :=
+def signOrder
+    : (Fin (D.posRank j) ⊕ AddedIndex j) ⊕ Fin D.m ≃ D.CarrierIndex ⊕ FirstFactorIndex j :=
   .ofBijective _ (bijective_signOrder j)
 
 /-- The left side lists the signs of `W = E^{3m} ⊕ W'` with `W' = W_j ⊕ (E^j)⁻ ⊕ E^{3m-j} ⊕ W♭`:
@@ -158,11 +160,14 @@ lemma signs_eq_blockSigns_signOrder :
 
 section InvariantTraceChar
 
-variable (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+variable
+  (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
   (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing)
 
-/-- The invariant trace character `ψ^inv_Λ`: the sum over `γ` in `GL_{3m}` modulo `ϖ²` of the
-additive character `traceChar Λ` at `x γ`, for `x` reduced modulo `ϖ²`. -/
+/--
+The invariant trace character `ψ^inv_Λ`: the sum over `γ` in `GL_{3m}` modulo `ϖ²` of the
+additive character `traceChar Λ` at `x γ`, for `x` reduced modulo `ϖ²`.
+-/
 def invariantTraceChar : ℂ :=
   ∑ γ : GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing,
     traceChar Λ (x.map (forgetTwist ϑ.toTameChar) * γ.val)
@@ -177,37 +182,49 @@ lemma invariantTraceChar_mul (γ : GL D.CarrierIndex (D.twistModulus ϑ 2).Resid
 
 end InvariantTraceChar
 
-/-- The character of the residue ring modulo `D.twistModulus ϑ 2 = ϖ² Q`, with `ϖ` the product of
+/--
+The character of the residue ring modulo `D.twistModulus ϑ 2 = ϖ² Q`, with `ϖ` the product of
 the chosen places and `Q` the product of the places of `ϑ`, that comes from the tame part of
-`twistedChiMPow ϑ j`, the product `χ' = χ^j ϑ` of the fixed character `D.chiM` and the twist. -/
+`twistedChiMPow ϑ j`, the product `χ' = χ^j ϑ` of the fixed character `D.chiM` and the twist.
+-/
 abbrev twistedChiMod : MulChar (D.twistModulus ϑ 2).ResidueRing ℂ :=
   (D.twistModulus ϑ 2).charOfTamePart (D.liftTamePart ϑ j)
 
-/-- The theta kernel of `(W, V″)` in the third exchange: `W = E^{3m} ⊕ W'`, and `V″` is the standard
+/--
+The theta kernel of `(W, V″)` in the third exchange: `W = E^{3m} ⊕ W'`, and `V″` is the standard
 definite space on `FirstFactorIndex j`. The characters are `twistedChiMPow ϑ j * carrierChar j` and
 `ν″ = firstFactorChar ϑ j`, the character of the `j`-th lift times a power of υ; here
 `carrierChar j` is `ν″ υ ^ m / twistedChiMPow ϑ j`, which is free of the twist. The datum is `Ψ`,
 and the polynomial is `stackedDetProd` of the constant rows `constantRows` of `i`, read through the
 bijection `posEquiv j` between its column indices and the positive part of the basis. It is taken at
-the point `(h', g, 1, 1, h♭)` of `U(W)` and the point `h` of `U(V″)`. -/
-def thirdExchangeKernel (i : ChoiceIndex j) (g : New.G D.E (D.signsW j))
+the point `(h', g, 1, 1, h♭)` of `U(W)` and the point `h` of `U(V″)`.
+-/
+def thirdExchangeKernel
+    (i : ChoiceIndex j) (g : New.G D.E (D.signsW j))
     (Ψ : Matrix (FirstFactorIndex j) (D.CarrierIndex ⊕ FirstFactorIndex j)
-      (D.twistModulus ϑ 2).ResidueRing → ℂ)
-    (h' : Gf D.E D.CarrierIndex) (h : Gf D.E (FirstFactorIndex j)) : ℂ :=
+        (D.twistModulus ϑ 2).ResidueRing
+      → ℂ)
+    (h' : Gf D.E D.CarrierIndex) (h : Gf D.E (FirstFactorIndex j))
+    : ℂ :=
   modKernelStdSpace ((stdSpace D.E D.CarrierIndex).sum (enlargedSpace j))
     (twistedChiMPow ϑ j * carrierChar j) (firstFactorChar ϑ j) (D.twistModulus ϑ 2) Ψ
     (renameRowsCols id (signOrder j ∘ inl)
       (stackedDetProd (posEquiv j) (constantRows j i.rowChoice (D.shortRows i.rowChoice))))
     (.sum ((1, h'), enlargedPoint j i g)) h
 
-/-- The left side of the third exchange: the class sum over `U(V″)` of the kernel with the datum
+/--
+The left side of the third exchange: the class sum over `U(V″)` of the kernel with the datum
 `(x' x″) ↦ χ' (det x″) ψ^inv_Λ (x″⁻¹ x')`, summed over the classes `h'` of `E^{3m}` against the
-coefficients `carrierCoeff` at `h'`. -/
+coefficients `carrierCoeff` at `h'`.
+-/
 def thirdExchangeLeftSide (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
-  stdClassSum (stdLevel D.E D.CarrierIndex) fun h' ↦ carrierCoeff D.m (twistedChiMPow ϑ j) h' *
-    stdClassSum (stdLevel D.E (FirstFactorIndex j)) (thirdExchangeKernel ϑ j i g (fun x ↦
-      twistedChiMod ϑ j x.toCols₂.det *
-        invariantTraceChar ϑ j i.matrix (x.toCols₂⁻¹ * x.toCols₁)) h')
+  stdClassSum (stdLevel D.E D.CarrierIndex) fun h' ↦
+    carrierCoeff D.m (twistedChiMPow ϑ j) h' * stdClassSum (stdLevel D.E (FirstFactorIndex j))
+      (thirdExchangeKernel ϑ j i g
+        (fun x ↦
+          twistedChiMod ϑ j x.toCols₂.det
+            * invariantTraceChar ϑ j i.matrix (x.toCols₂⁻¹ * x.toCols₁))
+        h')
 
 /-- The identity `ν″ υ ^ m = χ' (ν♭ υ ^ m)` of characters, with `ν″ = firstFactorChar ϑ j`,
 `χ' = twistedChiMPow ϑ j` and `ν♭ υ ^ m = carrierChar j`, a character that does not depend on
@@ -362,18 +379,23 @@ lemma exists_mul_thirdExchangeLeftSide_eq_choiceFn : ∃ (C : ℂ) (c : D.Twist 
     rw [← matchedPoly_constantRows, eq_div_of_mul_eq'' (firstFactorChar_mul_upsilonU1_pow ϑ j)]
     exact h_third (h_tame₃ ϑ) (constantRows j i.rowChoice (D.shortRows i.rowChoice)) hΦΨ _ _
 
-/-- The product datum `Ψ^×` at `x = (x' x″)`, with `x″` square: the datum `columnDatum` of the rows
+/--
+The product datum `Ψ^×` at `x = (x' x″)`, with `x″` square: the datum `columnDatum` of the rows
 `w` on the columns of `x″` at `W_j`, times `ψ^inv_Λ (x')` if the other columns of `x″` are those of
-`1` (`FixesColsOff`), and `0` otherwise. -/
-def productDatum {a : Type}
-    (w : Matrix a (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+`1` (`FixesColsOff`), and `0` otherwise.
+-/
+def productDatum
+    {a : Type} (w : Matrix a (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
     (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
     (x : Matrix (FirstFactorIndex j) (D.CarrierIndex ⊕ FirstFactorIndex j)
-      (D.twistModulus ϑ 2).ResidueRing) : ℂ :=
+      (D.twistModulus ϑ 2).ResidueRing)
+    : ℂ :=
   columnDatum (twistedChiMod ϑ j) (forgetTwist ϑ.toTameChar) w (.trans .inl .inl)
-      (x.toCols₂.submatrix id (inl ∘ inl)) *
-    if FixesColsOff (r := D.RowIndex) (.trans .inl .inl) x.toCols₂ then
-      invariantTraceChar ϑ j Λ x.toCols₁ else 0
+      (x.toCols₂.submatrix id (inl ∘ inl))
+    * if FixesColsOff (r := D.RowIndex) (.trans .inl .inl) x.toCols₂ then
+        invariantTraceChar ϑ j Λ x.toCols₁
+      else
+        0
 
 /-- `FixesColsOff e A` holds iff every column of `A` outside the range of `e` agrees with the
 corresponding column of the identity matrix. -/

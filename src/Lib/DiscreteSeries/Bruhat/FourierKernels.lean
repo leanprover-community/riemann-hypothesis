@@ -63,8 +63,10 @@ lemma enorm_integral_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup
 
 section Fibres
 
-variable {W Z : Type*} [MeasurableSpace W] [MeasurableSpace Z] {ν : Measure W} {ζ : Kernel W Z}
-  [SFinite ν] [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞}
+variable
+  {W Z : Type*} [MeasurableSpace W] [MeasurableSpace Z]
+  {ν : Measure W} {ζ : Kernel W Z} [SFinite ν] [IsSFiniteKernel ζ]
+  {V : Set Z} {M : ℝ≥0∞}
 
 /-- Let each measure ζ(w) give mass at most M to V. The integral over B × V of a function of the
 first variable is at most M times its integral over B. -/
@@ -127,18 +129,23 @@ end Fibres
 
 namespace Place
 
-variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
-  {κ n : Type} [Fintype κ] [Fintype n] {J : Matrix κ κ A} {ξ : A} {ρ' ρ : Measure (κ → A)}
-  {S' S : Set (κ → A)} {C : ℝ≥0∞}
+variable
+  {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
+  {κ n : Type} [Fintype κ] [Fintype n]
+  {J : Matrix κ κ A} {ξ : A} {ρ' ρ : Measure (κ → A)} {S' S : Set (κ → A)} {C : ℝ≥0∞}
 
-/-- The kernel ψ(ξ ⟨v, y⟩), with ψ the character of the place and ⟨v, y⟩ = v* J y, multiplies
+/--
+The kernel ψ(ξ ⟨v, y⟩), with ψ the character of the place and ⟨v, y⟩ = v* J y, multiplies
 square norms by at most C from the functions on (S, ρ) to the functions on (S', ρ'). It is tested on
-the measurable integrable functions φ that vanish off S. -/
-def FourierSqNormLe (J : Matrix κ κ A) (ξ : A) (ρ' ρ : Measure (κ → A)) (S' S : Set (κ → A))
-    (C : ℝ≥0∞) : Prop :=
-  ∀ φ : (κ → A) → ℂ, Measurable φ → Integrable φ ρ → (∀ y : κ → A, φ y ≠ 0 → y ∈ S) →
-    ∫⁻ v : κ → A in S', ‖∫ y : κ → A, ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2 ∂ρ' ≤
-      C * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ
+the measurable integrable functions φ that vanish off S.
+-/
+def FourierSqNormLe
+    (J : Matrix κ κ A) (ξ : A) (ρ' ρ : Measure (κ → A)) (S' S : Set (κ → A)) (C : ℝ≥0∞)
+    : Prop :=
+  ∀ φ : (κ → A) → ℂ,
+    Measurable φ → Integrable φ ρ → (∀ y : κ → A, φ y ≠ 0 → y ∈ S)
+      → ∫⁻ v : κ → A in S', ‖∫ y : κ → A, ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2 ∂ρ'
+        ≤ C * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ
 
 /-- The constant may be enlarged. -/
 lemma FourierSqNormLe.mono {C' : ℝ≥0∞} (h : FourierSqNormLe J ξ ρ' ρ S' S C) (hC : C ≤ C') :
@@ -173,8 +180,9 @@ lemma FourierSqNormLe.map {J₁ : Matrix n n A} {ξ₁ : A} {f' f : (κ → A) �
           fun y hy ↦ h_sub y (hφ_supp (f y) hy)
     _ = C * ∫⁻ y : n → A, ‖φ y‖ₑ ^ 2 ∂ρ.map f := by rw [lintegral_map (by fun_prop) hf]
 
-variable {ι B B' : Type} [Fintype ι] [Fintype B'] {blk : B → κ} {blk' : B' → κ}
-  {inner : ι → κ} {R R' : Set A} {M M' : ℝ≥0∞}
+variable
+  {ι B B' : Type} [Fintype ι] [Fintype B']
+  {blk : B → κ} {blk' : B' → κ} {inner : ι → κ} {R R' : Set A} {M M' : ℝ≥0∞}
 
 omit [Fintype κ] [Fintype n] in
 /-- Multiplication by a value of ψ preserves the absolute value. -/
@@ -219,13 +227,14 @@ lemma lintegral_lintegral_fourier_integral_kernel_le {Y Z : Type}
       (integrable_integral_kernel hf_meas hf_int),
     lintegral_enorm_integral_kernel_sq_le hf_meas h_supp h_fibre]
 
-/-- The vector with outer coordinates p.1.1, inner coordinates p.1.2 and coordinates p.2 in the
-block, along a bijection e of indices. -/
+/--
+The vector with outer coordinates p.1.1, inner coordinates p.1.2 and coordinates p.2 in the
+block, along a bijection e of indices.
+-/
 def blockChart {η : Type} (e : (η ⊕ ι) ⊕ B ≃ κ) (p : ((η → A) × (ι → A)) × (B → A)) : κ → A :=
   ((p.1.1 ⊕ᵥ p.1.2) ⊕ᵥ p.2) ∘ e.symm
 
-omit [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] P [Fintype κ] [Fintype ι]
-  in
+omit [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] P [Fintype κ] [Fintype ι] in
 /-- A vector lies in the box of R exactly when its three parts do. -/
 lemma preimage_blockChart_coordinateBox {η : Type} (e : (η ⊕ ι) ⊕ B ≃ κ) (R : Set A) :
     blockChart e ⁻¹' coordinateBox κ R =
@@ -298,11 +307,14 @@ private lemma integrable_psi_mul_comp {X : Type} [MeasurableSpace X] {ν : Measu
     (Measurable.aestronglyMeasurable (by fun_prop)) (by simp [norm_psi])
 
 omit [Fintype κ] in
-/-- The square norm in `y` of the partial Fourier transform at `w'` of the `ζ`-fibre integral
-of `f`. -/
-private noncomputable abbrev partialFourierSqNorm {Y Z : Type} [MeasurableSpace Y]
-    [MeasurableSpace Z] (μ : Measure Y) (ζ : Kernel (Y × (ι → A)) Z) (ξ : A)
-    (f : (Y × (ι → A)) × Z → ℂ) (w' : ι → A) : ℝ≥0∞ :=
+/--
+The square norm in `y` of the partial Fourier transform at `w'` of the `ζ`-fibre integral
+of `f`.
+-/
+private noncomputable abbrev partialFourierSqNorm
+    {Y Z : Type} [MeasurableSpace Y] [MeasurableSpace Z]
+    (μ : Measure Y) (ζ : Kernel (Y × (ι → A)) Z) (ξ : A) (f : (Y × (ι → A)) × Z → ℂ) (w' : ι → A)
+    : ℝ≥0∞ :=
   ∫⁻ y : Y, ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * ∫ z : Z, f ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ
 
 /-- Cauchy–Schwarz in the outer coordinates. Let a chart x(y, w, z) carry (μ × volume) ⊗ ζ to ρ, let
@@ -451,29 +463,34 @@ lemma IsSolvedIn.exists_blockChart (h : IsSolvedIn blk ρ R M)
     · simp [blockChart, e, join]
     · simp [blockChart, e, join]
 
-/-- Let ρ be solved in a block with fibres of mass at most M on the box of R, that is, let it be the
+/--
+Let ρ be solved in a block with fibres of mass at most M on the box of R, that is, let it be the
 volume in the coordinates off the block times such measures in the block. For a function G of inner
 coordinates off the block, the integral over the box of R is at most the volume of the box in the
-outer coordinates, times M, times the integral of G over the box in A^ι. -/
-theorem IsSolvedIn.setLIntegral_le (h : IsSolvedIn blk ρ R M) (hR : MeasurableSet R)
-    (h_inj : Function.Injective (inner ⊕ᵥ blk)) {G : (ι → A) → ℝ≥0∞} (hG : Measurable G) :
-    ∫⁻ x : κ → A in coordinateBox κ R, G (x ∘ inner) ∂ρ ≤
-      volume R ^ (card κ - card ι - card B) * M * ∫⁻ w : ι → A in coordinateBox ι R, G w := by
+outer coordinates, times M, times the integral of G over the box in A^ι.
+-/
+theorem IsSolvedIn.setLIntegral_le
+    (h : IsSolvedIn blk ρ R M) (hR : MeasurableSet R) (h_inj : Function.Injective (inner ⊕ᵥ blk))
+    {G : (ι → A) → ℝ≥0∞} (hG : Measurable G)
+    : ∫⁻ x : κ → A in coordinateBox κ R, G (x ∘ inner) ∂ρ
+      ≤ volume R ^ (card κ - card ι - card B) * M * ∫⁻ w : ι → A in coordinateBox ι R, G w := by
   obtain ⟨η, _, e, ζ, _, rfl, rfl, h_card, h_chart, h_mass⟩ := h.exists_blockChart h_inj
-  calc ∫⁻ x : κ → A in coordinateBox κ R, G (x ∘ e ∘ inl ∘ inr) ∂ρ
+  calc
+    ∫⁻ x : κ → A in coordinateBox κ R, G (x ∘ e ∘ inl ∘ inr) ∂ρ
     _ = ∫⁻ p : ((η → A) × (ι → A)) × (B → A) in
           (coordinateBox η R ×ˢ coordinateBox ι R) ×ˢ coordinateBox B R, G p.1.2
           ∂(volume.prod volume) ⊗ₘ ζ := by
       rw [← h_chart.setLIntegral_comp_preimage (measurableSet_coordinateBox κ hR) (by fun_prop),
         preimage_blockChart_coordinateBox]
       simp [blockChart, Function.comp_def]
-    _ ≤ M * ∫⁻ q : (η → A) × (ι → A) in coordinateBox η R ×ˢ coordinateBox ι R, G q.2
+    _ ≤ M
+        * ∫⁻ q : (η → A) × (ι → A) in coordinateBox η R ×ˢ coordinateBox ι R, G q.2
           ∂volume.prod volume :=
-      setLIntegral_comp_fst_le (F := fun q : (η → A) × (ι → A) ↦ G q.2)
+      setLIntegral_comp_fst_le
+        (F := fun q : (η → A) × (ι → A) ↦ G q.2)
         ((measurableSet_coordinateBox η hR).prod (measurableSet_coordinateBox ι hR))
         (measurableSet_coordinateBox B hR) h_mass (by fun_prop)
-    _ = volume R ^ (card κ - card ι - card B) * M *
-          ∫⁻ w : ι → A in coordinateBox ι R, G w := by
+    _ = volume R ^ (card κ - card ι - card B) * M * ∫⁻ w : ι → A in coordinateBox ι R, G w := by
       rw [← prod_restrict, lintegral_prod _ (by fun_prop)]
       simp only [lintegral_const, restrict_apply_univ, volume_coordinateBox, h_card]
       ring
@@ -560,28 +577,32 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq κ]
       rw [volume_coordinateBox, volume_coordinateBox]
       ring
 
-/-- Let ρ be solved in the block `blk`, meaning it is the volume in the other coordinates times an
+/--
+Let ρ be solved in the block `blk`, meaning it is the volume in the other coordinates times an
 s-finite kernel of block measures, each of mass at most M on the box of R (vectors with all
 coordinates in R). Let ρ' be solved likewise in `blk'` with M' and a measurable R', and let the
 inner coordinates and both blocks be pairwise disjoint. If the rows of J at the inner indices and at
 `blk'` are those of the identity, then for a unit ξ the kernel ψ(ξ v* J y), with ψ the character of
 the place, multiplies square norms from the box of R with ρ to the box of R' with ρ' by at most
 (c / |ξ|) per inner coordinate (c = `kernelBound`, |·| = `modulus`), times M, M' and the volume of R
-(resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`). -/
-theorem IsSolvedIn.fourierSqNormLe [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
-    (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
-    (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk))) {J : Matrix κ κ A}
-    (h_orth : ∀ (i : ι ⊕ B') (k : κ),
-      J ((inner ⊕ᵥ blk') i) k = (1 : Matrix κ κ A) ((inner ⊕ᵥ blk') i) k) (ξ : Aˣ) :
-    FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
-      (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
-        (P.kernelBound / P.modulus ξ) ^ card ι) := by
+(resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`).
+-/
+theorem IsSolvedIn.fourierSqNormLe
+    [DecidableEq κ]
+    (h' : IsSolvedIn blk' ρ' R' M') (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
+    (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk)))
+    {J : Matrix κ κ A}
+    (h_orth
+      : ∀ (i : ι ⊕ B') (k : κ), J ((inner ⊕ᵥ blk') i) k = (1 : Matrix κ κ A) ((inner ⊕ᵥ blk') i) k)
+    (ξ : Aˣ)
+    : FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
+      (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M)
+        * (P.kernelBound / P.modulus ξ) ^ card ι) := by
   classical
   -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
-  have h_inj_block {D : Type} (j : D → B' ⊕ B) (hj : Function.Injective j) :
-      Function.Injective (inner ⊕ᵥ ((blk' ⊕ᵥ blk) ∘ j)) := by
-    simpa [Sum.elim_comp_map] using
-      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, hj⟩)
+  have h_inj_block {D : Type} (j : D → B' ⊕ B) (hj : Function.Injective j)
+      : Function.Injective (inner ⊕ᵥ ((blk' ⊕ᵥ blk) ∘ j)) := by
+    simpa [Sum.elim_comp_map] using h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, hj⟩)
   have h_inj' : Function.Injective (inner ⊕ᵥ blk') := h_inj_block inl inl_injective
   obtain ⟨η', _, e', ζ', _, h_inner', rfl, h_card', h_chart', h_mass'⟩ :=
     h'.exists_blockChart h_inj'

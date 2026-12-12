@@ -227,11 +227,14 @@ open CategoryTheory AlgebraicGeometry Limits RingHom Over Set Scheme IsArtinianR
 
 attribute [local instance low] Fintype.ofFinite
 
-/-- Let `b` be a complex point of a scheme `S`, let `Z j` be finitely many schemes over `S`, and let
+/--
+Let `b` be a complex point of a scheme `S`, let `Z j` be finitely many schemes over `S`, and let
 `F j a` be a complex point of `Z j` over `b` for each `a : A`. A reduced closure of the tuples
 `(F j a)_j` is a reduced closed subscheme `W` (the field `scheme`) of the product of the `Z j` over
-`S`, with a dense family of complex points that lift these tuples. -/
-structure ReducedClosure {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J]
+`S`, with a dense family of complex points that lift these tuples.
+-/
+structure ReducedClosure
+    {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J]
     {Z : J → Over S} (F : (j : J) → A → (Over.mk b ⟶ Z j)) where
   /-- The closure, a scheme over `S`. -/
   scheme : Over S
@@ -252,16 +255,19 @@ namespace ReducedClosure
 
 -- `S` is the base scheme, `b` a complex point of it, and `F j a` a complex point of the factor
 -- `Z j` over `b`, for `j` in the finite set `J` and `a` in the index set `A`.
-variable {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J] {Z : J → Over S}
-  {F : (j : J) → A → (Over.mk b ⟶ Z j)} (C : ReducedClosure F)
+variable
+  {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J]
+  {Z : J → Over S} {F : (j : J) → A → (Over.mk b ⟶ Z j)} (C : ReducedClosure F)
 
 /-- A reduced closure is a reduced scheme. -/
-instance _root_.New.Variety.instIsReducedLeftSchemeScheme :
-    AlgebraicGeometry.IsReduced C.scheme.left :=
+instance _root_.New.Variety.instIsReducedLeftSchemeScheme
+    : AlgebraicGeometry.IsReduced C.scheme.left :=
   C.isSeparatingFamily.1
 
-/-- The morphism from the closure `C.scheme` to the factor `Z j`: the inclusion into the product
-followed by the `j`-th projection. -/
+/--
+The morphism from the closure `C.scheme` to the factor `Z j`: the inclusion into the product
+followed by the `j`-th projection.
+-/
 def proj (j : J) : C.scheme ⟶ Z j := C.incl ≫ Pi.π Z j
 
 @[simp]
@@ -273,10 +279,14 @@ lemma point_comp_proj (a : A) (j : J) :
 instance _root_.New.Variety.instNonemptyReducedClosure : Nonempty (ReducedClosure F) := by
   obtain ⟨Y, i, e, h_closed, he, h_sep⟩ :=
     exists_reduced_closure fun a : A ↦ (Pi.lift fun j : J ↦ F j a).left
-  exact ⟨{ scheme := .mk (i ≫ (∏ᶜ Z).hom), incl := homMk i
-           point a := homMk (e a) (by simp [reassoc_of% he])
-           point_incl a := ext (he a)
-           isClosedImmersion := h_closed, isSeparatingFamily := h_sep }⟩
+  exact ⟨{
+    scheme := .mk (i ≫ (∏ᶜ Z).hom)
+    incl := homMk i
+    point a := homMk (e a) (by simp [reassoc_of% he])
+    point_incl a := ext (he a)
+    isClosedImmersion := h_closed
+    isSeparatingFamily := h_sep
+  }⟩
 
 /-- Two morphisms over `S` to a reduced closure `C.scheme` agree as soon as their composites with
 all projections `C.proj j` to the factors agree. -/
@@ -487,9 +497,10 @@ lemma IsGaloisCovering.exists_simply_transitive_action {R : CommRingCat} {W Z : 
 section ProductOfFields
 
 -- `Ω m` is an algebra over the residue field of the reduced Artinian ring `N` at `m`.
-variable {N : Type*} [CommRing N] [IsArtinianRing N] [IsReduced N] {Ω : MaximalSpectrum N → Type*}
-  [∀ m, CommRing (Ω m)] [∀ m, Algebra N (Ω m)] [∀ m, Algebra (N ⧸ m.asIdeal) (Ω m)]
-  [∀ m, IsScalarTower N (N ⧸ m.asIdeal) (Ω m)]
+variable
+  {N : Type*} [CommRing N] [IsArtinianRing N] [IsReduced N]
+  {Ω : MaximalSpectrum N → Type*} [∀ m, CommRing (Ω m)] [∀ m, Algebra N (Ω m)]
+  [∀ m, Algebra (N ⧸ m.asIdeal) (Ω m)] [∀ m, IsScalarTower N (N ⧸ m.asIdeal) (Ω m)]
 
 /-- A reduced Artinian ring `N` embeds in any product over its maximal ideals `m` of faithful
 algebras over the residue fields `N ⧸ m`. -/

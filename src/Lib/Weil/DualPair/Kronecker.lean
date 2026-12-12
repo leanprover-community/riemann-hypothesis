@@ -30,17 +30,21 @@ attribute [local simp] Matrix.GeneralLinearGroup.kronecker
 
 /-- For SK = 1 and J = T ⊗ Kᵀ, the homomorphism (g, h) ↦ h ⊗ (g⁻¹)ᵀ from U(S) × U(T) to U(J). -/
 @[simps! apply_coe_val]
-noncomputable def New.U.kroneckerHom [CommRing R] [StarRing R] {S K : Matrix n n R}
-    {T : Matrix m m R} {J : Matrix (m × n) (m × n) R} (hS : S * K = 1) (h : J = T ⊗ₖ Kᵀ) :
-    U S × U T →* U J :=
+noncomputable def New.U.kroneckerHom
+    [CommRing R] [StarRing R]
+    {S K : Matrix n n R} {T : Matrix m m R} {J : Matrix (m × n) (m × n) R}
+    (hS : S * K = 1) (h : J = T ⊗ₖ Kᵀ)
+    : U S × U T →* U J :=
   MonoidHom.mk'
-    (fun p ↦
-      ⟨Matrix.GeneralLinearGroup.kronecker p.2 (transposeGL p.1⁻¹), by
+    (fun p ↦ ⟨
+      Matrix.GeneralLinearGroup.kronecker p.2 (transposeGL p.1⁻¹),
+      by
         subst h
         convert Matrix.kroneckerHom_mem_unitaryGroupOf p.2.2
           (Matrix.inverseTranspose_mem_unitaryGroupOf hS p.1.2)
         exact Units.ext <| by
-          simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]⟩)
+          simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+    ⟩)
     (fun _ _ ↦ Subtype.ext <| Units.ext <| by simp [← mul_kronecker_mul])
 
 /-- Applying a ring homomorphism `f` entrywise commutes with the Kronecker product:

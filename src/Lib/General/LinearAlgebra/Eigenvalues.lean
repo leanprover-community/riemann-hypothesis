@@ -142,8 +142,10 @@ lemma New.exists_antitone_of_swap {α : Type*} {N : ℕ} [LinearOrder α] (f : F
 
 open Finsupp LieModule LieSubalgebra Module Submodule LinearMap
 
-variable {k W : Type*} {ι : Sort*} [Field k] [IsAlgClosed k] [AddCommGroup W] [Module k W]
-  (φ : ι → End k W) {S : Submodule k W} [Module.Finite k S]
+variable
+  {k W : Type*} {ι : Sort*} [Field k] [IsAlgClosed k] [AddCommGroup W] [Module k W]
+  (φ : ι → End k W)
+  {S : Submodule k W} [Module.Finite k S]
 
 /-- Let the endomorphisms `φ m` preserve the finite-dimensional subspace `S` and commute on it,
 over an algebraically closed field, and let `U : Submodule k S` be proper. Then there are scalars
@@ -269,8 +271,8 @@ open Module End LinearMap Submodule
 
 namespace New
 
-variable {K V V' I I' : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup V']
-  [Module K V']
+variable
+  {K V V' I I' : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
 
 /-- If `p ≠ ⊥` is finite dimensional, stable under `b` and contained in the generalised eigenspace
 of `b` for `c ≠ 0`, then `b` has non-zero trace on `p`, in characteristic zero. -/
@@ -337,7 +339,8 @@ lemma apply_mem_iInf_maxGenEigenspace_of_commute {f : I → End K V} {g : End K 
 
 section RestrictEigenspace
 
-variable {p : Submodule K V} {f : I → End K V} {g : End K V}
+variable
+  {p : Submodule K V} {f : I → End K V} {g : End K V}
   (hf_maps : ∀ a : I, ∀ v ∈ p, f a v ∈ p) (hg_maps : ∀ v ∈ p, g v ∈ p)
 
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. If the restriction of `g` to `p`
@@ -391,27 +394,36 @@ lemma trace_restrict_iInf_maxGenEigenspace_ne_zero (θ : I → K)
 
 end RestrictEigenspace
 
-/-- For families `A` and `A'` of operators on spaces `W` and `W'`, the pairs `(x, y)` such that
+/--
+For families `A` and `A'` of operators on spaces `W` and `W'`, the pairs `(x, y)` such that
 `x` commutes with `A`, `y` with `A'`, and `tr (y * t.2 * s) = c * tr (x * t.1)` for all `t` in `Q`
-whose second component commutes with `A'`. -/
-def traceIdentityMultipliers {W W' : Type*} {J J' : Sort*} [AddCommGroup W] [Module K W]
-    [AddCommGroup W'] [Module K W'] (A : J → End K W) (A' : J' → End K W') (s : End K W') (c : K)
-    (Q : Set (End K W × End K W')) : Submodule K (End K W × End K W') where
-  carrier := {z : End K W × End K W' |
-    (∀ a : J, Commute z.1 (A a)) ∧ (∀ a : J', Commute z.2 (A' a)) ∧
-    ∀ t ∈ Q, (∀ a : J', Commute t.2 (A' a)) →
-      trace K W' (z.2 * t.2 * s) = c * trace K W (z.1 * t.1)}
+whose second component commutes with `A'`.
+-/
+def traceIdentityMultipliers
+    {W W' : Type*} {J J' : Sort*} [AddCommGroup W] [Module K W] [AddCommGroup W'] [Module K W']
+    (A : J → End K W) (A' : J' → End K W') (s : End K W') (c : K) (Q : Set (End K W × End K W'))
+    : Submodule K (End K W × End K W') where
+  carrier :=
+    {z : End K W × End K W' |
+      (∀ a : J, Commute z.1 (A a)) ∧ (∀ a : J', Commute z.2 (A' a)) ∧
+      ∀ t ∈ Q, (∀ a : J', Commute t.2 (A' a)) →
+        trace K W' (z.2 * t.2 * s) = c * trace K W (z.1 * t.1)}
   zero_mem' := by simp
-  add_mem' := fun ⟨hx, hy, htr⟩ ⟨hx', hy', htr'⟩ ↦
-    ⟨fun a ↦ (hx a).add_left (hx' a), fun a ↦ (hy a).add_left (hy' a), fun t ht ht_comm ↦ by
-      simp [add_mul, mul_add, htr t ht ht_comm, htr' t ht ht_comm]⟩
-  smul_mem' := fun r _ ⟨hx, hy, htr⟩ ↦
-    ⟨fun a ↦ (hx a).smul_left r, fun a ↦ (hy a).smul_left r, fun t ht ht_comm ↦ by
-      simp [htr t ht ht_comm, mul_left_comm]⟩
+  add_mem' := fun ⟨hx, hy, htr⟩ ⟨hx', hy', htr'⟩ ↦ ⟨
+    fun a ↦ (hx a).add_left (hx' a),
+    fun a ↦ (hy a).add_left (hy' a),
+    fun t ht ht_comm ↦ by simp [add_mul, mul_add, htr t ht ht_comm, htr' t ht ht_comm]
+  ⟩
+  smul_mem' := fun r _ ⟨hx, hy, htr⟩ ↦ ⟨
+    fun a ↦ (hx a).smul_left r,
+    fun a ↦ (hy a).smul_left r,
+    fun t ht ht_comm ↦ by simp [htr t ht ht_comm, mul_left_comm]
+  ⟩
 
 section Multipliers
 
-variable {W W' : Type*} {J J' : Sort*} [AddCommGroup W] [Module K W] [AddCommGroup W'] [Module K W']
+variable
+  {W W' : Type*} {J J' : Sort*} [AddCommGroup W] [Module K W] [AddCommGroup W'] [Module K W']
   {A : J → End K W} {A' : J' → End K W'} {s : End K W'} {c : K} {Q : Set (End K W × End K W')}
 
 /-- The multipliers of a trace identity are stable under left multiplication by a pair
@@ -700,8 +712,10 @@ range of `algebraMap B A`.
 
 namespace New
 
-variable {B A n Λ : Type*} [CommRing B] [CommRing A] [Fintype n] [DecidableEq n] [Algebra B A]
-  [Ring Λ] [Algebra B Λ] (ρ : Λ →ₐ[B] Matrix n n A)
+variable
+  {B A n Λ : Type*}
+  [CommRing B] [CommRing A] [Fintype n] [DecidableEq n] [Algebra B A] [Ring Λ] [Algebra B Λ]
+  (ρ : Λ →ₐ[B] Matrix n n A)
 
 open Polynomial Submodule AdjoinRoot Matrix Finset Fintype Algebra Function
 

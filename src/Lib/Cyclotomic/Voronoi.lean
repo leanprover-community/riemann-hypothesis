@@ -125,22 +125,24 @@ private lemma eval_add_mul_eq_add_mul_sum_pow {p : ℤ[X]}
   apply mul_left_cancel₀ (show ((e + 1).factorial : ℚ) ≠ 0 by positivity)
   linear_combination -(primorial (e + 2) : ℚ) * N * h_sum
 
-/-- Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
+/--
+Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
 `P_{e+2} = primorial (e + 2)`. For `a : ZMod N`, let
 `β = TauCeti.primorialBernoulli N (e + 1) a = P_{e+2} N ^ (e + 1) B_{e+1}(a / N)`. Then for every
-`u`, `P_{e+2} (e + 2) ∑_{i<u} (a + i N) ^ (e + 1) ≡ (e + 2) β u` modulo `u²`. -/
-theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
-    (u : ℤ) ^ 2 ∣
-      primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1) -
-        (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * u := by
+`u`, `P_{e+2} (e + 2) ∑_{i<u} (a + i N) ^ (e + 1) ≡ (e + 2) β u` modulo `u²`.
+-/
+theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ)
+    : (u : ℤ) ^ 2
+      ∣ primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1)
+        - (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * u := by
   -- Let `p = P_{e+2} N ^ (e + 2) (B_{e+2}(X / N) - B_{e+2}(0))`, which has integer coefficients.
   -- Then `p'(a) = (e + 2) β`, and `eval_add_mul_eq_add_mul_sum_pow` expresses `p(a + u N) - p(a)`
   -- as `N P_{e+2} (e + 2)` times the power sum.
   have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
   obtain ⟨p, hp_map⟩ := exists_map_eq_primorial_mul_bernoulli_sub_comp N e
   have h_sum := eval_add_mul_eq_add_mul_sum_pow N e hp_map a.val u
-  have hp_deriv : p.derivative.eval (a.val : ℤ) =
-      (e + 2) * TauCeti.primorialBernoulli N (e + 1) a := by
+  have hp_deriv
+      : p.derivative.eval (a.val : ℤ) = (e + 2) * TauCeti.primorialBernoulli N (e + 1) a := by
     apply Int.cast_injective (α := ℚ)
     rw [intCast_eval_eq_eval_map, ← derivative_map, hp_map, derivative_C_mul]
     push_cast [TauCeti.intCast_primorialBernoulli]
@@ -151,22 +153,31 @@ theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
   refine ⟨k * N, mul_left_cancel₀ (Nat.cast_ne_zero.mpr (ne N) : (N : ℤ) ≠ 0) ?_⟩
   linear_combination -h_sum - hk
 
-/-- The Stickelberger property of `X` for `N` and `e`: a divisibility for each prime, and a
-congruence for the Stickelberger sums. -/
+/--
+The Stickelberger property of `X` for `N` and `e`: a divisibility for each prime, and a
+congruence for the Stickelberger sums.
+-/
 structure IsStickelbergerBound (X : ℕ) : Prop where
-  /-- For every prime `l`, some `c ≡ 1 mod N` prime to `l` has
-  `(c ^ e - 1) (c ^ (e + 1) - 1) ∣ X`. -/
-  exists_modEq_one_coprime_dvd {l : ℕ} (hl : l.Prime) :
-    ∃ c : ℕ, c ≡ 1 [MOD N] ∧ l.Coprime c ∧ (c ^ e - 1) * (c ^ (e + 1) - 1) ∣ X
-  /-- Let `c ≡ 1 mod N`, and let `ψ` be a character mod `N` with values in a domain `O` of
+  /--
+  For every prime `l`, some `c ≡ 1 mod N` prime to `l` has
+  `(c ^ e - 1) (c ^ (e + 1) - 1) ∣ X`.
+  -/
+  exists_modEq_one_coprime_dvd {l : ℕ} (hl : l.Prime)
+    : ∃ c : ℕ, c ≡ 1 [MOD N] ∧ l.Coprime c ∧ (c ^ e - 1) * (c ^ (e + 1) - 1) ∣ X
+  /--
+  Let `c ≡ 1 mod N`, and let `ψ` be a character mod `N` with values in a domain `O` of
   characteristic `0` and `ψ(-1) = -(-1) ^ e`. Then some `w` in `O`, the same for every `m`, has
   `(c ^ (e + 1) - 1) X ≡ 2 w ∑ ⌊c a / (N m)⌋ a ^ e ψ(a)` modulo `m` for all `m ≥ 1` prime to `c`,
-  the sum over `0 ≤ a < N m`. -/
-  exists_natCast_dvd_sub_mul_sum {c : ℕ} (hc : c ≡ 1 [MOD N]) (O : Type) [CommRing O] [IsDomain O]
-    [CharZero O] (ψ : DirichletCharacter O N) (hψ : ψ (-1) = -(-1) ^ e) :
-    ∃ w : O, ∀ (m : ℕ) [NeZero m], m.Coprime c →
-      (m : O) ∣
-        (c ^ (e + 1) - 1) * X - 2 * w * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * ψ a)
+  the sum over `0 ≤ a < N m`.
+  -/
+  exists_natCast_dvd_sub_mul_sum
+    {c : ℕ} (hc : c ≡ 1 [MOD N])
+    (O : Type) [CommRing O] [IsDomain O] [CharZero O]
+    (ψ : DirichletCharacter O N) (hψ : ψ (-1) = - (-1) ^ e)
+    : ∃ w : O, ∀ (m : ℕ) [NeZero m],
+      m.Coprime c
+        → (m : O)
+          ∣ (c ^ (e + 1) - 1) * X - 2 * w * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * ψ a)
 
 omit [NeZero N] in
 /-- Voronoi's congruence, twisted by a Dirichlet character χ mod N. For f = N m and c ≡ 1 mod N
@@ -227,28 +238,36 @@ private lemma sq_dvd_primorial_mul_sum_char_pow_sub {O : Type*} [CommRing O]
     mul_sum_char_pow_sub_eq_sum_zmod N χ (e + 1) m _ _ _
   simpa only [h_split] using dvd_sum fun a _ ↦ h_class a
 
-/-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
+/--
+Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
 `P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
 without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
 `P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
-modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
-theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
-    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
-    (m : O) ∣
-      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
-          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
-        (c ^ (e + 1) - 1) *
-          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
+modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`.
+-/
+theorem voronoi_congruence_bernoulli
+    {O : Type*} [CommRing O] [HasUniqueDiv O]
+    (χ : DirichletCharacter O N)
+    {m c : ℕ} [NeZero m]
+    (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N])
+    : (m : O)
+      ∣ primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e
+          * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a)
+        - (c ^ (e + 1) - 1)
+          * ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
   -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
   -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
   obtain ⟨w, hw⟩ := sq_dvd_primorial_mul_sum_char_pow_sub N e χ m
-  obtain ⟨v, hv⟩ : ((N * m : ℕ) : O) ^ 2 ∣
-      (c ^ (e + 1) - 1) * ∑ t : ZMod (N * m), χ t.val * t.val ^ (e + 1) -
-        (e + 1) * c ^ e * (N * m : ℕ) *
-          ∑ t : ZMod (N * m), ↑(c * t.val / (N * m)) * (χ t.val * t.val ^ e) :=
+  obtain ⟨v, hv⟩
+      : ((N * m : ℕ) : O) ^ 2
+        ∣ (c ^ (e + 1) - 1) * ∑ t : ZMod (N * m), χ t.val * t.val ^ (e + 1)
+          - (e + 1) * c ^ e * (N * m : ℕ)
+            * ∑ t : ZMod (N * m), ↑(c * t.val / (N * m)) * (χ t.val * t.val ^ e) :=
     voronoi_congruence N e χ (f := N * m) rfl hcm hcN
-  refine ⟨(c ^ (e + 1) - 1) * w - primorial (e + 2) * (e + 2) * N ^ 2 * v,
-    nsmul_right_injective (ne m) ?_⟩
+  refine ⟨
+    (c ^ (e + 1) - 1) * w - primorial (e + 2) * (e + 2) * N ^ 2 * v,
+    nsmul_right_injective (ne m) ?_
+  ⟩
   simp only [← sum_val_eq_sum_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
   linear_combination (c ^ (e + 1) - 1) * hw - (primorial (e + 2) * (e + 2)) * hv
 
@@ -276,18 +295,22 @@ private lemma natAbs_bernoulliGroupDet_le (N : ℕ) [NeZero N] (e : ℕ) (he : e
   exact_mod_cast (show (TauCeti.bernoulliGroupDet N (e + 1)).natAbs =
     |TauCeti.bernoulliGroupDet N (e + 1)| from Int.natCast_natAbs _).symm ▸ h
 
-/-- The core factor `2 * (e + 2) * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs` of the
-Stickelberger witness for `N` and `e`. -/
+/--
+The core factor `2 * (e + 2) * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs` of the
+Stickelberger witness for `N` and `e`.
+-/
 private noncomputable def stickelbergerCore : ℕ :=
   2 * (e + 2) * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs
 
 omit [NeZero N] in
-/-- The Stickelberger witness
+/--
+The Stickelberger witness
 `((1 + N) ^ e - 1) ((1 + N) ^ (e + 1) - 1) ((1 + 2 N) ^ e - 1) ((1 + 2 N) ^ (e + 1) - 1) Y`
-built from a natural number `Y`. -/
+built from a natural number `Y`.
+-/
 private def stickelbergerWitness (Y : ℕ) : ℕ :=
-  ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
-    (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
+  ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1)
+    * (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
 section PosExp
 

@@ -72,9 +72,10 @@ namespace New
 open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quotient
   LinearMap.BilinForm Submodule Finset ComplexConjugate IsZLattice
 
-variable {V : Type} [FinComplexSpace V]
-  {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ f : V → ℂ} [hB : IsAppellHumbert B χ]
+variable
+  {V : Type} [FinComplexSpace V]
+  {L : Submodule ℤ V} [IsFullRankLattice L]
+  {B : ThetaTori.LatticeForm L} {χ f : V → ℂ} [hB : IsAppellHumbert B χ]
 
 include hB
 
@@ -378,7 +379,8 @@ section BasePointFree
 
 open New ThetaTori thetaSpace Complex
 
-variable {V : Type} [FinComplexSpace V]
+variable
+  {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L]
   {B : LatticeForm L} {χ : V → ℂ}
 
@@ -430,15 +432,21 @@ namespace New
 
 open Complex Finset ThetaTori
 
-variable {V V' ι : Type} [FinComplexSpace V] [FinComplexSpace V']
-  (B : RealComplexForm V) (b : V →L[ℂ] V) {L : Submodule ℤ V}
+variable
+  {V V' ι : Type} [FinComplexSpace V] [FinComplexSpace V']
+  (B : RealComplexForm V) (b : V →L[ℂ] V)
+  {L : Submodule ℤ V}
 
-/-- The canonical multiplier x ↦ exp(πi E(bx, x)) attached to a complex-linear endomorphism b of
-V, where E is the Riemann form of B. -/
+/--
+The canonical multiplier x ↦ exp(πi E(bx, x)) attached to a complex-linear endomorphism b of
+V, where E is the Riemann form of B.
+-/
 def ThetaTori.canonicalMultiplier (x : V) : ℂ := Complex.exp (Real.pi * I * B.riemannForm (b x) x)
 
-/-- Normalised translation: the twisted translation by x, divided by the canonical multiplier
-exp(πi E(bx, x)). -/
+/--
+Normalised translation: the twisted translation by x, divided by the canonical multiplier
+exp(πi E(bx, x)).
+-/
 def ThetaTori.normalizedShift (x : V) : (V → ℂ) →ₗ[ℂ] V → ℂ :=
   (canonicalMultiplier B b x)⁻¹ • B.thetaShift x
 

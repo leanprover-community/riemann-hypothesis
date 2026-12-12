@@ -68,9 +68,9 @@ open Matrix Space G Norms.L2Operator Prod
 open NumberField (InfinitePlace)
 open DiscreteSeries (exists_conj_mem_dilationGroup)
 
-variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n']
-  [DecidableEq n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-  {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+variable
+  {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {t : n' → ℤˣ} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {S : Space E n s} {V : Space E n' t} (Θ : ThetaKernel X S V)
 
 /-- The operator norms ‖ω(k)‖ of a theta kernel on a Banach space are bounded for k in a compact
@@ -80,11 +80,13 @@ lemma exists_norm_le_of_isCompact {K : Set (G E s × G E t)} (hK : IsCompact K) 
   ContRepresentation.exists_norm_le_of_isCompact (π := .ofMonoidHom Θ.ω)
     (fun _ ↦ Θ.continuous.comp₂ continuous_id continuous_const) hK
 
-/-- The matrix whose columns are the coordinates at the infinite place `w` of the lattice vectors of
-`W` of archimedean length below `1`. -/
-private abbrev shortLatticeMatrix (W : Space E n' t) (w : InfinitePlace E) :
-    Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ :=
-  fun i ξ ↦ W.archCoords ξ (w, i)
+/--
+The matrix whose columns are the coordinates at the infinite place `w` of the lattice vectors of
+`W` of archimedean length below `1`.
+-/
+private abbrev shortLatticeMatrix (W : Space E n' t) (w : InfinitePlace E)
+    : Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ := fun i ξ ↦
+  W.archCoords ξ (w, i)
 
 /-- The lattice vectors of `W` of archimedean length below `1` are mutually orthogonal for the
 hermitian form, so their coordinate matrix `shortLatticeMatrix W w` at each infinite place `w` is
@@ -153,19 +155,22 @@ private lemma mem_baseLattice_and_norm_le_of_move_arch (V : Space E n' t) (g : G
     (V.move g).mem_and_norm_le_of_vecAtPoint ξ (V.move (g * (y⁻¹, 1))) ξ
       (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
 
-/-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
+/--
+One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
 archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
 `g (y,1)⁻¹` is at most half the height of `g`, or at most `2`. Height is 1/λ, where λ is the first
-minimum, cut off at 1, of `V` moved by `g`. -/
-theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G E t) :
-    ∃ y : GInf E t, (∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2) ∧
-      V.height (g * (y, 1)⁻¹) ≤ max (V.height g / 2) 2 := by
+minimum, cut off at 1, of `V` moved by `g`.
+-/
+theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G E t)
+    : ∃ y : GInf E t,
+      (∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2)
+        ∧ V.height (g * (y, 1)⁻¹) ≤ max (V.height g / 2) 2 := by
   obtain ⟨y, y_norm, h_double⟩ := exists_short_vector_dilation V g
   let W : Space E n' t := V.move g
   -- At `g y⁻¹` the lattice is no larger, and every vector keeps at least half its length at `g`.
   let W' : Space E n' t := V.move (g * (y⁻¹, 1))
-  have h_half (ξ : n' → E) : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
-      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ :=
+  have h_half (ξ : n' → E)
+      : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧ ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ :=
     mem_baseLattice_and_norm_le_of_move_arch V g y_norm ξ
   have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
     refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
@@ -178,12 +183,14 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
     · -- A long vector keeps at least half its length.
       exact min_le_of_right_le (by linarith)
   refine ⟨y, y_norm, ?_⟩
-  calc V.height (g * (y, 1)⁻¹) = W'.firstMinimum⁻¹ := by simp [height, W']
+  calc
+    V.height (g * (y, 1)⁻¹)
+      = W'.firstMinimum⁻¹ := by simp [height, W']
     _ ≤ (min (2 * W.firstMinimum) 2⁻¹)⁻¹ :=
       inv_anti₀ (lt_min (mul_pos two_pos firstMinimum_pos) (by norm_num)) h_min
     _ ≤ max (V.height g / 2) 2 := by
-      rcases min_choice (2 * W.firstMinimum) 2⁻¹ with h_eq | h_eq <;>
-        simp [h_eq, height, W, div_eq_mul_inv]
+      rcases min_choice (2 * W.firstMinimum) 2⁻¹ with h_eq | h_eq
+        <;> simp [h_eq, height, W, div_eq_mul_inv]
 
 /-- Let `Ω` contain a rational translate `γ g` of every `g` of height at most `2`. Then every `g`
 of height at most `2 ^ (k + 1)` has a rational `γ` and a list `l` of `k` real points of norm at
@@ -211,41 +218,48 @@ private lemma exists_reduction_of_height_le_two_pow {Ω : Set (G E t)}
     · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
     · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
 
-/-- Reduction theory with a height bound: there is a compact set `Ω` such that every `g` has a
+/--
+Reduction theory with a height bound: there is a compact set `Ω` such that every `g` has a
 rational `γ` and a real point `x` with `γ g x⁻¹ ∈ Ω` and operator norm at most the height of `g`
 at every infinite place. Here `x` is the product of a list `l` of real points of norm at most `2`,
-and `2 ^ l.length` is at most the height of `g`. -/
-theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t) :
-    ∃ Ω : Set (G E t), IsCompact Ω ∧ ∀ g : G E t, ∃ γ ∈ V.Γ, ∃ l : List (GInf E t),
-      γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
-      (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ V.height g) ∧
-      2 ^ l.length ≤ V.height g ∧
-      ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
+and `2 ^ l.length` is at most the height of `g`.
+-/
+theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t)
+    : ∃ Ω : Set (G E t),
+      IsCompact Ω
+        ∧ ∀ g : G E t, ∃ γ ∈ V.Γ, ∃ l : List (GInf E t),
+          γ * g * (l.prod, 1)⁻¹ ∈ Ω
+            ∧ (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ V.height g)
+            ∧ 2 ^ l.length ≤ V.height g
+            ∧ ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
   -- Let `2 ^ k ≤ height g < 2 ^ (k + 1)`. After `k` halving steps the height is at most `2`, and
   -- Mahler's criterion applies.
   obtain ⟨Ω, hΩ, h_mahler⟩ := V.mahler_criterion 2
   -- By induction on `k`: `g` of height at most `2 ^ (k + 1)` is reduced by `k` steps.
-  have h_reduce (k : ℕ) (g : G E t) (hg : V.height g ≤ 2 ^ (k + 1)) :
-      ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
-        (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
-        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
+  have h_reduce (k : ℕ) (g : G E t) (hg : V.height g ≤ 2 ^ (k + 1))
+      : ∃ γ ∈ V.Γ, ∃ l : List (GInf E t),
+        l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω
+          ∧ (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k)
+          ∧ ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
     exists_reduction_of_height_le_two_pow h_mahler k g hg
   refine ⟨Ω, hΩ, fun g ↦ ?_⟩
   obtain ⟨k, h_le, h_lt⟩ := exists_nat_pow_near (one_le_height g) one_lt_two
   obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := h_reduce k g h_lt.le
   exact ⟨γ, hγ, l, h_mem, fun τ ↦ (hl_norm τ).trans h_le, h_le, hl_factors⟩
 
-/-- Fix `g₀` in the group of `S`. For every large exponent `a`, each `g` in the group of `V` has a
+/--
+Fix `g₀` in the group of `S`. For every large exponent `a`, each `g` in the group of `V` has a
 rational translate `γ g` such that the operator `ω (g₀, γ g)` has norm at most
-`(2 * height g) ^ a`. -/
-theorem eventually_exists_norm_omega_le_mul_height_pow (g₀ : G E s) :
-    ∀ᶠ a : ℕ in Filter.atTop, ∀ g : G E t, ∃ γ ∈ V.Γ,
-      ‖Θ.ω (g₀, γ * g)‖ ≤ 2 ^ a * V.height g ^ a := by
+`(2 * height g) ^ a`.
+-/
+theorem eventually_exists_norm_omega_le_mul_height_pow (g₀ : G E s)
+    : ∀ᶠ a : ℕ in Filter.atTop, ∀ g : G E t, ∃ γ ∈ V.Γ,
+        ‖Θ.ω (g₀, γ * g)‖ ≤ 2 ^ a * V.height g ^ a := by
   -- Write `γ g = z x` with `z` in a compact set and `x` a product of `k` real points of norm at
   -- most `2`, where `2 ^ k ≤ height g`. Each of the `k + 1` factors acts with norm at most `2 ^ a`.
   obtain ⟨Ω, hΩ, h_reduce⟩ := V.exists_reduction_norm_le_height
-  obtain ⟨C, hC⟩ := Θ.exists_norm_le_of_isCompact <|
-    ((isCompact_singleton (x := 1)).insert g₀).prod <| hΩ.union
+  obtain ⟨C, hC⟩ :=
+    Θ.exists_norm_le_of_isCompact <| ((isCompact_singleton (x := 1)).insert g₀).prod <| hΩ.union
       ((isCompact_univ_pi fun _ ↦ isCompact_U_norm_le 2).prod (isCompact_singleton (x := 1)))
   filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt one_lt_two).eventually_ge_atTop C] with a ha g
   obtain ⟨γ, hγ, l, h_mem, -, h_length, h_factors⟩ := h_reduce g
@@ -284,21 +298,26 @@ private lemma norm_pairWeil_real_le [WeilData E] (S : Space E n s) (T : Space E 
   grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
     mul_comm (Fintype.card n')]
 
-/-- Let `S` and `T` be hermitian spaces of ranks `n` and `n'`, let `a` and `b` be automorphic
+/--
+Let `S` and `T` be hermitian spaces of ranks `n` and `n'`, let `a` and `b` be automorphic
 characters, and let `pairWeil S T a b` be the resulting Weil representation of the product of the
 two adelic unitary groups. For a compact set `Ξ` of adelic points there is a constant `C`, depending
 on `S`, `T`, `a`, `b` and `Ξ`, such that for every `z` in `Ξ` and all archimedean points `y`, `y'`
 (placed in the infinite components of the two groups), the operator
 `pairWeil S T a b (z ((y, 1), (y', 1)))` has norm at most `C (‖y‖ ‖y'‖) ^ (n n')`. Here the norm of
 an archimedean point is the product of the operator norms of its components at the infinite places,
-and the exponent is the product of the cardinalities of `n` and `n'`. -/
-theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n s)
-    (T : Space E n' t) (a b : AutChar E) {Ξ : Set (G E s × G E t)} (hΞ : IsCompact Ξ) :
-    ∃ C : ℝ, ∀ z ∈ Ξ, ∀ (y : GInf E s) (y' : GInf E t),
-      ‖pairWeil S T a b (z * ((y, 1), (y', 1)))‖ ≤ C *
-        ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
-          ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
-            (Fintype.card n * Fintype.card n') := by
+and the exponent is the product of the cardinalities of `n` and `n'`.
+-/
+theorem _root_.New.exists_norm_pairWeil_mul_real_le
+    [WeilData E]
+    (S : Space E n s) (T : Space E n' t) (a b : AutChar E)
+    {Ξ : Set (G E s × G E t)} (hΞ : IsCompact Ξ)
+    : ∃ C : ℝ, ∀ z ∈ Ξ, ∀ (y : GInf E s) (y' : GInf E t),
+      ‖pairWeil S T a b (z * ((y, 1), (y', 1)))‖
+        ≤ C
+          * ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖)
+              * ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖)
+            ^ (Fintype.card n * Fintype.card n') := by
   -- The operators are bounded on `Ξ`, and `norm_pairWeil_real_le` bounds the archimedean factor.
   obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
@@ -316,21 +335,25 @@ section Lift
 
 open MeasureTheory Space
 
-variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n']
-  [DecidableEq n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-  {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+variable
+  {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {t : n' → ℤˣ} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {S : Space E n s} {T : Space E n' t} {φ : X} {y : G E s → ℂ} {y' : G E t → ℂ}
   (K : ThetaKernel X S T)
 
-/-- The theta lift from S with datum φ is the function h ↦ ∫_{Γ_S\G} θ(ω(g, h)φ) y(g) dg on the
-group of T. -/
+/--
+The theta lift from S with datum φ is the function h ↦ ∫_{Γ_S\G} θ(ω(g, h)φ) y(g) dg on the
+group of T.
+-/
 def Space.lift (φ : X) (y : G E s → ℂ) (h : G E t) : ℂ :=
   ∫ g : G E s, K.θ (K.ω (g, h) φ) * y g ∂S.quotMeasure
 
 variable (S T) in
-/-- A continuous function `weightFn` of moderate growth on the adelic unitary group of `S`, with a
+/--
+A continuous function `weightFn` of moderate growth on the adelic unitary group of `S`, with a
 continuous map `comparisonMap` to the group of `T` whose heights are bounded by a constant times the
-heights in `S`. -/
+heights in `S`.
+-/
 structure Space.ModerateWeight where
   /-- The weight function, continuous on the group of `S`. -/
   weightFn : C(G E s, ℂ)
@@ -349,9 +372,11 @@ lemma lift_mul_right (h k : G E t) : lift K φ y (h * k) = lift K (K.ω (1, k) �
 
 namespace ThetaKernel
 
-/-- The theta kernel for the pair `T`, `S`. It uses the representation `(h, g) ↦ ω (g, h)` of the
+/--
+The theta kernel for the pair `T`, `S`. It uses the representation `(h, g) ↦ ω (g, h)` of the
 pair of groups in the other order, and the same functional `K.θ`. Its lifts are the transposed
-lifts of `K`. -/
+lifts of `K`.
+-/
 @[simps]
 abbrev swap : ThetaKernel X T S where
   ω := K.ω.comp MulEquiv.prodComm.toMonoidHom
@@ -459,10 +484,13 @@ lemma integrable_theta_mul (hy : y ∈ S.rapidFunctions) (φ : X) (h : G E t) :
   obtain ⟨hy_aut, hy_rapid⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
   exact (hy_rapid.mul (K.isModerate φ h)).integrable (.mul (by fun_prop) hy_aut.continuous)
 
-/-- The theta lift (φ, y) ↦ `New.Space.lift` K φ y as a ℂ-bilinear map from X and rapidly
-decaying automorphic functions for S to functions on the group of T. -/
+/--
+The theta lift (φ, y) ↦ `New.Space.lift` K φ y as a ℂ-bilinear map from X and rapidly
+decaying automorphic functions for S to functions on the group of T.
+-/
 def liftBilin : X →ₗ[ℂ] S.rapidFunctions.toSubmodule →ₗ[ℂ] G E t → ℂ :=
-  LinearMap.mk₂ ℂ (fun φ y ↦ lift K φ y)
+  LinearMap.mk₂ ℂ
+    (fun φ y ↦ lift K φ y)
     (by simp [add_mul, funext_iff, integral_add, integrable_theta_mul, lift])
     (by simp [funext_iff, lift, ← integral_const_mul, ← mul_assoc])
     (by simp [funext_iff, mul_add, integral_add, integrable_theta_mul, lift])

@@ -72,27 +72,33 @@ namespace New.Variety
 
 open TensorProduct Function Functor AlgebraTensorModule Comparison Module
 
-variable {p : ℕ} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω]
+variable
+  {p : ℕ} [ThePrime p]
+  {R : CommRingCat} [Algebra R OC] [Algebra R Ω]
   {e : Ω →+* PadicAlgCl p} (he : ∀ r : R, e (algebraMap R Ω r) = (algebraMap R OC r : ℂ_[p]))
   {S : Type} [CommRing S] [Algebra Ainf S]
-  (K : Type) [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K]
-  [IsScalarTower ℤ_[p] ℚ_[p] K] {Ψ : PadicTest ⥤ ModuleCat K}
-  (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (n : ℕ)
+  (K : Type)
+  [CommRing K] [Algebra S K] [Algebra ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K]
+  {Ψ : PadicTest ⥤ ModuleCat K} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
+  (n : ℕ)
   {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
   {j : Γ → Gp p} (hj : ∀ (g : Γ) (x : Ω), j g (e x) = e (g • x))
 
-/-- The identity of a test is a map of `R`-algebras to its twist by `j g`. Here
+/--
+The identity of a test is a map of `R`-algebras to its twist by `j g`. Here
 `algFunctor ⋙ restrictAlg R OC` sends a test `c` to the ring `c.ProdRing`, made an `R`-algebra
-through `R → O_C`. -/
-noncomputable def toTwistAlg (g : Γ) :
-    algFunctor ⋙ restrictAlg R OC ⟶ PadicTest.twist (j g) ⋙ algFunctor ⋙ restrictAlg R OC where
+through `R → O_C`.
+-/
+noncomputable def toTwistAlg (g : Γ)
+    : algFunctor ⋙ restrictAlg R OC ⟶ PadicTest.twist (j g) ⋙ algFunctor ⋙ restrictAlg R OC where
   -- `g` fixes the image of `R` in `Ω`, so `j g` fixes its image in `OC`.
-  app c := CommAlg.homOfRingHom (RingHom.id ((algFunctor ⋙ restrictAlg R OC).obj c)) fun z ↦
-    congrArg c.structureMap (Subtype.ext (by simp [← he, hj]))
+  app c :=
+    CommAlg.homOfRingHom (RingHom.id ((algFunctor ⋙ restrictAlg R OC).obj c)) fun z ↦
+      congrArg c.structureMap (Subtype.ext (by simp [← he, hj]))
 
 /-- A point of `Y` in a test is a point of `Y` in the twist of the test by `j g`. -/
-noncomputable def toTwistPoints (g : Γ) (Y : Over (Spec R)) :
-    testPoints.obj Y ⟶ PadicTest.twist (j g) ⋙ testPoints.obj Y :=
+noncomputable def toTwistPoints (g : Γ) (Y : Over (Spec R))
+    : testPoints.obj Y ⟶ PadicTest.twist (j g) ⋙ testPoints.obj Y :=
   whiskerRight (toTwistAlg he hj g) (algPointsOf R R Y)
 
 /-- `ℚ_p` is a localization of `ℤ_p`, so the two scalar actions on `K ⊗ M` agree. -/
@@ -103,36 +109,47 @@ section
 
 variable {K n}
 
-/-- The element `θ (a ⊗ 1 ⊗ w)` of `Ψ c`, for `a` in `K` and a Witt vector `w` over the tilt of
-the test `c`. -/
+/--
+The element `θ (a ⊗ 1 ⊗ w)` of `Ψ c`, for `a` in `K` and a Witt vector `w` over the tilt of
+the test `c`.
+-/
 noncomputable abbrev periodTmul (c : PadicTest) (a : K) (w : WittVector p c.TiltRing) : Ψ.obj c :=
   θ.hom.app c (a ⊗ₜ AdicCompletion.of _ _ (1 ⊗ₜ w))
 
-/-- The map of coefficients `β`, from the twist of `Ψ` by `g` to `Ψ`, acts as `σ` on the elements
+/--
+The map of coefficients `β`, from the twist of `Ψ` by `g` to `Ψ`, acts as `σ` on the elements
 `θ (a ⊗ 1 ⊗ w)`, where `w` is a Witt vector whose coordinates are fixed by Frobenius.
-`moduleCoeff Ψ` is `Ψ` with values lifted by `ULift`, and `⟨_⟩` wraps an element of `Ψ c`. -/
-def ActsAsOnFrobeniusFixed (g : Gp p) (β : PadicTest.twist g ⋙ moduleCoeff Ψ ⟶ moduleCoeff Ψ)
-    (σ : K → K) : Prop :=
-  ∀ (c : PadicTest) (a : K) (w : WittVector p c.TiltRing), (∀ i : ℕ, w.coeff i ^ p = w.coeff i) →
-    β.app c ⟨periodTmul θ ((PadicTest.twist g).obj c) a w⟩ = ⟨periodTmul θ c (σ a) w⟩
+`moduleCoeff Ψ` is `Ψ` with values lifted by `ULift`, and `⟨_⟩` wraps an element of `Ψ c`.
+-/
+def ActsAsOnFrobeniusFixed
+    (g : Gp p) (β : PadicTest.twist g ⋙ moduleCoeff Ψ ⟶ moduleCoeff Ψ) (σ : K → K)
+    : Prop :=
+  ∀ (c : PadicTest) (a : K) (w : WittVector p c.TiltRing),
+    (∀ i : ℕ, w.coeff i ^ p = w.coeff i)
+      → β.app c ⟨periodTmul θ ((PadicTest.twist g).obj c) a w⟩ = ⟨periodTmul θ c (σ a) w⟩
 
-/-- A `p`-adic period map: `K`-linear maps `J Y` from `K ⊗ V^n(Y)` to `H^n` of the points of `Y`
+/--
+A `p`-adic period map: `K`-linear maps `J Y` from `K ⊗ V^n(Y)` to `H^n` of the points of `Y`
 in tests, with coefficients `Ψ`, that are natural, Galois equivariant and bijective on proper
-charted `Y`. Here `V^n(Y)` is the geometric `p`-adic cohomology `ellAdicCohom R Ω n` of `Y`. -/
+charted `Y`. Here `V^n(Y)` is the geometric `p`-adic cohomology `ellAdicCohom R Ω n` of `Y`.
+-/
 structure IsPadicPeriodMap
-    (J : ∀ Y : Over (Spec R), K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ →ₗ[K]
-      H (freeAb.obj (testPoints.obj Y)) (moduleCoeff Ψ) n) : Prop where
+    (J : ∀ Y : Over (Spec R),
+      K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ →ₗ[K]
+        H (freeAb.obj (testPoints.obj Y)) (moduleCoeff Ψ) n)
+    : Prop where
   /-- `J` commutes with the pull-back along `f : W ⟶ Y`. -/
-  natural (W Y : Over (Spec R)) (f : W ⟶ Y) (x : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩) :
-    J W ((((ellAdicCohom R Ω n).map f.op).hom.restrictScalars ℤ_[p]).baseChange K x) =
-      H.map (moduleCoeff Ψ) (freeAb.map (testPoints.map f)) n (J Y x)
+  natural (W Y : Over (Spec R)) (f : W ⟶ Y) (x : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩)
+    : J W ((((ellAdicCohom R Ω n).map f.op).hom.restrictScalars ℤ_[p]).baseChange K x)
+      = H.map (moduleCoeff Ψ) (freeAb.map (testPoints.map f)) n (J Y x)
   /-- `J` carries `σ ⊗ g` to the pull-back along `β` and the twist by `j g`, if `β` acts as `σ`. -/
-  equivariant (Y : Over (Spec R)) (g : Γ) (σ : K →ₗ[ℤ_[p]] K)
-    (β : PadicTest.twist (j g) ⋙ moduleCoeff Ψ ⟶ moduleCoeff Ψ)
-    (hβ : ActsAsOnFrobeniusFixed θ (j g) β σ) (x : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩) :
-    J Y (TensorProduct.map σ
-        ((ellAdicCohom.galoisAction R Ω Γ Y n g).restrictScalars ℤ_[p]) x) =
-      (Comparison.of (PadicTest.twist (j g)) β).pull (freeAbMap (toTwistPoints he hj g Y)) n
+  equivariant
+    (Y : Over (Spec R))
+    (g : Γ) (σ : K →ₗ[ℤ_[p]] K) (β : PadicTest.twist (j g) ⋙ moduleCoeff Ψ ⟶ moduleCoeff Ψ)
+    (hβ : ActsAsOnFrobeniusFixed θ (j g) β σ)
+    (x : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩)
+    : J Y (TensorProduct.map σ ((ellAdicCohom.galoisAction R Ω Γ Y n g).restrictScalars ℤ_[p]) x)
+      = (Comparison.of (PadicTest.twist (j g)) β).pull (freeAbMap (toTwistPoints he hj g Y)) n
         (J Y x)
   /-- `J Y` is bijective if `Y` is proper and charted over `Ω`. -/
   bijective (Y : Over (Spec R)) [IsCharted Y Ω] [IsProper Y.hom] : Bijective (J Y)
@@ -172,30 +189,35 @@ private lemma coeffHom_eq_coeffHom_trans_of_actsAsOnFrobeniusFixed
     congrArg (β.app c) (congrArg ULift.up (hγ (PadicTest.twist g c) a w))
   exact h_lhs.trans (h_rhs.trans h_acts).symm
 
-/-- The identification `K ⊗[ℤ_[p]] V^n(Y) ≃ₗ[K] K ⊗[ℤ_[p]] H^n(Y_Ω, ℤ_p)` used to define the
-period map. -/
-private noncomputable def periodMapEquiv (Y : Over (Spec R)) :
-    K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ ≃ₗ[K]
-      K ⊗[ℤ_[p]] H (freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y)) ellAdicCoeff n :=
+/--
+The identification `K ⊗[ℤ_[p]] V^n(Y) ≃ₗ[K] K ⊗[ℤ_[p]] H^n(Y_Ω, ℤ_p)` used to define the
+period map.
+-/
+private noncomputable def periodMapEquiv (Y : Over (Spec R))
+    : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ ≃ₗ[K]
+        K ⊗[ℤ_[p]] H (freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y)) ellAdicCoeff n :=
   equivOfCompatibleSMul ℚ_[p] ℤ_[p] K K (ellAdicCohom R Ω n ⟨Y⟩) ≪≫ₗ cancelBaseChange ..
 
 /-- The map from `ℤ[Y(B)]` to the geometric points of `Y` over `Ω` induced by `e : Ω →+* ℚ̄_p`. -/
-private noncomputable def testToGeomPoints (Y : Over (Spec R)) :
-    freeAb.obj (testPoints.obj Y) ⟶
-      genericTest ⋙ freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y) :=
+private noncomputable def testToGeomPoints (Y : Over (Spec R))
+    : freeAb.obj (testPoints.obj Y)
+      ⟶ genericTest ⋙ freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y) :=
   letI : Algebra Ω ℂ_[p] := RingHom.toAlgebra ((algebraMap _ ℂ_[p]).comp e)
   freeAbMap (toGenericPoints Ω he Y ≫ whiskerLeft _ (whiskerLeft _ (algToBaseChange Ω Y)))
 
-/-- The `p`-adic period map built from a primitive comparison `γ`: it identifies `K ⊗ V^n(Y)` with
+/--
+The `p`-adic period map built from a primitive comparison `γ`: it identifies `K ⊗ V^n(Y)` with
 `K ⊗ H^n(Y_Ω, ℤ_p)`, moves `K` into the coefficients via `baseChangeMap`, and pulls back along `γ`
-and `testToGeomPoints`. -/
+and `testToGeomPoints`.
+-/
 private noncomputable def periodMapOf
-    (γ : genericTest ⋙ asModules (wittLocConst p) ⋙ tensorWith K K ⟶ Ψ) (Y : Over (Spec R)) :
-    K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ →ₗ[K]
-      H (freeAb.obj (testPoints.obj Y)) (moduleCoeff Ψ) n :=
-  pullₗ γ (testToGeomPoints he Y) n ∘ₗ
-    baseChangeMap K K (freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y))
-      (asModules (wittLocConst p)) n ∘ₗ (periodMapEquiv K n Y).toLinearMap
+    (γ : genericTest ⋙ asModules (wittLocConst p) ⋙ tensorWith K K ⟶ Ψ) (Y : Over (Spec R))
+    : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩ →ₗ[K]
+        H (freeAb.obj (testPoints.obj Y)) (moduleCoeff Ψ) n :=
+  pullₗ γ (testToGeomPoints he Y) n
+    ∘ₗ baseChangeMap K K (freeAb.obj (testIncl ⋙ (geomPoints R Ω).obj Y))
+      (asModules (wittLocConst p)) n
+    ∘ₗ (periodMapEquiv K n Y).toLinearMap
 
 /-- On a transported pure tensor `a ⊗ x`, `periodMapOf` is the pull-back of `x` along the
 comparison `w ↦ γ (a ⊗ w)`. -/
@@ -316,19 +338,22 @@ section HodgeTateVectors
 open New IsScalarTower Variety freeAb H PairRestrictBijective
 open scoped TensorProduct
 
-/-- By the valuative criterion, passing from points over `c[1/p]` to points over `c` induces a
-`k`-linear equivalence on degree-`n` cohomology for every proper `R`-scheme `Z'`. -/
-private noncomputable def toGenericPointsEquiv {p n : ℕ} {R : CommRingCat} {E k : Type}
+/--
+By the valuative criterion, passing from points over `c[1/p]` to points over `c` induces a
+`k`-linear equivalence on degree-`n` cohomology for every proper `R`-scheme `Z'`.
+-/
+private noncomputable def toGenericPointsEquiv
+    {p n : ℕ} {R : CommRingCat} {E k : Type}
     [Field k] [Field E] [EmbeddedInQpBar p k] [Algebra R E] [Algebra E k] [Algebra R OC]
-    (h_compat : ∀ r : R,
-      algebraMap k ℂ_[p] (algebraMap E k (algebraMap R E r)) = algebraMap R OC r)
-    (Z' : Over (Spec R)) [IsProper Z'.hom] :
-    H (genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z')) genericCoeff n ≃ₗ[k]
-      H (freeAb.obj (testPoints.obj Z')) genericCoeff n :=
+    (h_compat : ∀ r : R, algebraMap k ℂ_[p] (algebraMap E k (algebraMap R E r)) = algebraMap R OC r)
+    (Z' : Over (Spec R)) [IsProper Z'.hom]
+    : H (genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z')) genericCoeff n ≃ₗ[k]
+        H (freeAb.obj (testPoints.obj Z')) genericCoeff n :=
   letI : Algebra R k := ((algebraMap E k).comp (algebraMap R E)).toAlgebra
   .ofBijective (mapₗ ..)
     (IsCohomEquiv.of_bijective (p := toGenericPoints k h_compat Z')
-      (fun c ↦ c.bijective_generic_points) n)
+      (fun c ↦ c.bijective_generic_points)
+      n)
 
 /-- The valuative equivalence `toGenericPointsEquiv` is natural with respect to morphisms
 `u : W ⟶ Y` of proper `R`-schemes. -/

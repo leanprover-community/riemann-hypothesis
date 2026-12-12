@@ -127,19 +127,23 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     exact (D.indexLe_normalizedPoincare t hy_int).mono h_translate_budget
   exact ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩
 
-/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
+/--
+**Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
 
 The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
 integers with `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and
-`log log b ≥ 100 P.constantBound`. -/
-theorem star_inequality {P : Parameters} (D : Data P) :
-    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
+`log log b ≥ 100 P.constantBound`.
+-/
+theorem star_inequality {P : Parameters} (D : Data P)
+    : D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
   -- Choose many independent images of short integral forms, bound their covolume and index from
   -- above, and compare with the lower bound `integral_forms_long`.
-  obtain ⟨h_dim_pos, t, h_translate_budget, h_span_dimension⟩ :
-      0 < D.targetDim ∧ ∃ t : Finset D.chosenGL,
-      #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) ∧
-      (1 - 4 / D.b ^ 2) * D.targetDim ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
+  obtain ⟨h_dim_pos, t, h_translate_budget, h_span_dimension⟩
+      : 0 < D.targetDim
+        ∧ ∃ t : Finset D.chosenGL,
+          #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2)
+            ∧ (1 - 4 / D.b ^ 2) * D.targetDim
+              ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
     D.enough_forms
   let sizeError : ℝ := D.f * D.a * D.logB ^ 4
   let logNormBound : ℝ := D.mainAmount - D.m * D.totalRemainder + sizeError
@@ -148,23 +152,25 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     {φ ∈ D.integralRamified | ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormBound}
   have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
-  have h_index_budget :
-      #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) ≤
-        D.targetDim * indexBudgetPerDim := by
-    calc #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
+  have h_index_budget
+      : #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
+        ≤ D.targetDim * indexBudgetPerDim := by
+    calc
+      #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
         ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
       _ = D.targetDim * indexBudgetPerDim := by ring
   obtain ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩ :=
     exists_independent_targetForms_bounds D (B := logNormBound)
-      (δ := D.targetDim * indexBudgetPerDim) (r := (1 - 4 / D.b ^ 2) * D.targetDim)
-      (S := short) (fun _ h ↦ h.1) (fun _ h ↦ h.2) D.span_short_integralRamified_eq_top
-      h_index_budget h_span_dimension
+      (δ := D.targetDim * indexBudgetPerDim) (r := (1 - 4 / D.b ^ 2) * D.targetDim) (S := short)
+      (fun _ h ↦ h.1)
+      (fun _ h ↦ h.2)
+      D.span_short_integralRamified_eq_top h_index_budget h_span_dimension
   have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- C: apply the lower bound to the same family. The index is counted twice (the two Gram
   -- variables); the nonnegative main amount cancels using `n ≤ targetDim`.
-  have h_volume_index_lower :
-      D.targetDim * (D.mainAmount - 3 * sizeError) ≤
-        n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
+  have h_volume_index_lower
+      : D.targetDim * (D.mainAmount - 3 * sizeError)
+        ≤ n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
     integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
   have h_size : 0 ≤ sizeError := (HasLogBound.pos D).le
   have h_share : (7 / 8 : ℝ) * D.targetDim ≤ n := by
@@ -173,17 +179,20 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     linarith [show 4 / D.b ^ 2 ≤ 1 / 8 from D.le_of_hasLogBound]
   have h_logs : log (1 + 2 * D.b ^ 2) ≤ (9 / 4 : ℝ) * D.logB :=
     (log_le_iff_le_exp (by positivity)).2 D.le_of_hasLogBound
-  have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError := calc
-    _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num)) h_errorUnit_nonneg
-    _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
+  have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError :=
+    calc
+      _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num))
+          h_errorUnit_nonneg
+      _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
   have hn_pos : 0 < (n : ℝ) :=
     (mul_pos (by norm_num : (0 : ℝ) < 7 / 8) (Nat.cast_pos.mpr h_dim_pos)).trans_le h_share
   -- The extra factor of log b absorbs the error per covered dimension.
-  have h_budget : 56 * sizeError ≤ D.f * D.a * D.logB ^ 5 := calc
-    _ ≤ D.logB * sizeError :=
-      mul_le_mul_of_nonneg_right (show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
-    _ = _ := by dsimp [sizeError]; ring
+  have h_budget : 56 * sizeError ≤ D.f * D.a * D.logB ^ 5 :=
+    calc
+      _ ≤ D.logB * sizeError :=
+        mul_le_mul_of_nonneg_right (show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
+      _ = _ := by dsimp [sizeError]; ring
   -- Compare the two bounds after multiplying by the number of independent forms.
   refine le_trans (le_of_mul_le_mul_left ?_ hn_pos) h_budget
   change n * (D.m * D.totalRemainder) ≤ n * (56 * sizeError)

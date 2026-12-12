@@ -39,41 +39,57 @@ namespace New.Floors
 
 open MeasureTheory ENNReal Fintype PlaceData Finset Place
 
-variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
-  {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} {T : 𝔰.Form A}
-  [IsHermitianUnit T.splitGram] {F : PlaceData ι T m} {I : Type} [Fintype I]
+variable
+  {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
+  {ι : Type} [Fintype ι] [DecidableEq ι]
+  {m : ℕ} {𝔰 : Shape} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
+  {F : PlaceData ι T m} {I : Type} [Fintype I]
 
-/-- The unit in which integrals over positions are measured: the product of the moduli
+/--
+The unit in which integrals over positions are measured: the product of the moduli
 `F.floorModulus l` of the level `F.levelUnit` on the Heisenberg groups (at finite places the volume
 of the congruence subgroup of the unipotent group), times a power of the constant `P.kernelBound` of
-Plancherel's formula, times the squared `L²` norm `F.pairingNormSq W` of the correlation of `W`. -/
+Plancherel's formula, times the squared `L²` norm `F.pairingNormSq W` of the correlation of `W`.
+-/
 def PlaceData.shellNormalization (F : PlaceData ι T m) (W : T.G → EuclideanSpace ℂ I) : ℝ≥0∞ :=
   (∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ) * F.pairingNormSq W
 
-/-- For a gauge `Γ`, heads `p`, `q` of length `j` and the function `W`, a set `S` is a shell of the
+/--
+For a gauge `Γ`, heads `p`, `q` of length `j` and the function `W`, a set `S` is a shell of the
 given finite height at least 1 if it is covered by few position balls, and if a large height forces
-a deep vector at each of its points. -/
-structure Gauge.IsShell (Γ : Gauge F) (j : ℕ) (p q : ℕ → Aˣ) (W : T.G → EuclideanSpace ℂ I)
-    (S : Set T.G) (height : ℝ≥0∞) : Prop where
+a deep vector at each of its points.
+-/
+structure Gauge.IsShell
+    (Γ : Gauge F) (j : ℕ) (p q : ℕ → Aˣ) (W : T.G → EuclideanSpace ℂ I) (S : Set T.G)
+    (height : ℝ≥0∞)
+    : Prop where
   /-- The height is at least 1. -/
   one_le_height : 1 ≤ height
   /-- The height is finite. -/
   height_ne_top : height ≠ ∞
-  /-- `S` is covered by few position balls: for `x` in `S` the matrix `(x - 1) / F.levelUnit` has
+  /--
+  `S` is covered by few position balls: for `x` in `S` the matrix `(x - 1) / F.levelUnit` has
   size 1 in the sense of one of at most `2 height ^ (9 n)` gauges `Γ'`, that is, `x` is in
-  `Γ'.positionsOfSize`, and the scales `Γ'.loss` are at most `Γ.loss height²`. -/
-  exists_cover : ∃ 𝒢 : Finset (Gauge F), (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧
-    S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧ ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2
-  /-- Far means deep: if `σ < 1` and `Γ.loss ^ (1200 n²) ≤ σ^(400 n²) height`, every active point
-  has a vector of depth at least `σ⁻²` after the head. -/
-  hasDeepVector : ∀ x ∈ S, ∀ σ : ℝ≥0∞, σ < 1 → Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ σ ^ (400 * 𝔰.n ^ 2) *
-    height →
-    F.HasDeepVector j p q W x (σ ^ 2)⁻¹
+  `Γ'.positionsOfSize`, and the scales `Γ'.loss` are at most `Γ.loss height²`.
+  -/
+  exists_cover
+    : ∃ 𝒢 : Finset (Gauge F),
+      (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧ S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize
+        ∧ ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2
+  /--
+  Far means deep: if `σ < 1` and `Γ.loss ^ (1200 n²) ≤ σ^(400 n²) height`, every active point
+  has a vector of depth at least `σ⁻²` after the head.
+  -/
+  hasDeepVector
+    : ∀ x ∈ S, ∀ σ : ℝ≥0∞,
+      σ < 1 → Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ σ ^ (400 * 𝔰.n ^ 2) * height
+        → F.HasDeepVector j p q W x (σ ^ 2)⁻¹
 
 section IsShellBasic
 
-variable {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G}
-  {height : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+variable
+  {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height : ℝ≥0∞}
+  (hS : Γ.IsShell j p q W S height)
 include hS
 
 /-- A shell lies in the set `F.positions` of positions of the level. -/
@@ -116,15 +132,20 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ�
 
 end IsShellBasic
 
-variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
-  {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
+variable
+  [F.groupMeasure.IsHaarMeasure]
+  {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞}
+  {e V : ℝ≥0∞}
 
-/-- Per-frame bound appearing in `Gauge.IsShell.setLIntegral_le` when covering a shell of height
-`height` by gauges with loss at most `Γ.loss * height ^ 2`. -/
-private noncomputable abbrev Gauge.shellPieceBound (Γ : Gauge F) (W : T.G → EuclideanSpace ℂ I)
-    (e height : ℝ≥0∞) : ℝ≥0∞ :=
-  e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss) *
-    height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
+/--
+Per-frame bound appearing in `Gauge.IsShell.setLIntegral_le` when covering a shell of height
+`height` by gauges with loss at most `Γ.loss * height ^ 2`.
+-/
+private noncomputable abbrev Gauge.shellPieceBound
+    (Γ : Gauge F) (W : T.G → EuclideanSpace ℂ I) (e height : ℝ≥0∞)
+    : ℝ≥0∞ :=
+  e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss)
+    * height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
 
 /-- On the intersection of a set `S` with the positions of a gauge `Γ'` satisfying
 `Γ'.loss ≤ Γ.loss * height ^ 2`, a function `f` with gain `e` has weighted integral at most
@@ -143,48 +164,55 @@ private lemma Gauge.headDensity_mul_setLIntegral_inter_le {S : Set T.G} {height 
   simp only [shellPieceBound, shellNormalization]
   exact le_of_eq (by ring)
 
-/-- Let `S ⊆ T.G` be a shell of height `height` for the gauge `Γ` and the sequences of units `p`,
+/--
+Let `S ⊆ T.G` be a shell of height `height` for the gauge `Γ` and the sequences of units `p`,
 `q`. Let `j ≤ 𝔰.ϱ`, and let `W` be a cut Bessel function (`F.IsCut W`). Only `q` is assumed to be a
 head of length `j` for `Γ`. Suppose `f` has the gain `e` at each `x ∈ S`, that is, `f x ^ 2 ≤ e ^
 2 * Γ.weightedSquareProduct j p q W x`. Then `F.headDensity j p q` times the integral of `f` over
 `S` is at most `e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) *
-F.shellNormalization W`. -/
-theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hq : Γ.IsHead j q)
-    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
-    F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure ≤
-      e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization
-        W := by
-  obtain ⟨𝒢, h_card, h_subset, h_lambda⟩ : ∃ 𝒢 : Finset (Gauge F),
-      (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧ S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧
-        ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2 := hS.exists_cover
+F.shellNormalization W`.
+-/
+theorem Gauge.IsShell.setLIntegral_le
+    {S : Set T.G} {height : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+    (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hq : Γ.IsHead j q)
+    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x)
+    : F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure
+      ≤ e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2)
+        * F.shellNormalization W := by
+  obtain ⟨𝒢, h_card, h_subset, h_lambda⟩
+      : ∃ 𝒢 : Finset (Gauge F),
+        (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧ S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize
+          ∧ ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2 :=
+    hS.exists_cover
   let B : ℝ≥0∞ := Γ.shellPieceBound W e height
-  have h_piece (Γ' : 𝒢) :
-      F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B :=
+  have h_piece (Γ' : 𝒢)
+      : F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B :=
     Γ.headDensity_mul_setLIntegral_inter_le Γ'.val hW hj hq (h_lambda Γ' Γ'.prop) h_gain
   have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := fun x hx ↦ by
     obtain ⟨Γ', hΓ', h_close⟩ := Set.mem_iUnion₂.1 (h_subset hx)
     exact Set.mem_iUnion.2 ⟨⟨Γ', hΓ'⟩, hx, h_close⟩
-  have h_scale : Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss * Γ.loss ≤
-      Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) := by
+  have h_scale
+      : Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss * Γ.loss
+        ≤ Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) := by
     rw [← pow_add, ← pow_succ, ← pow_succ]
     exact pow_le_pow_right₀ Γ.one_le_loss (by lia)
-  have h_height : height ^ (50000 * 𝔰.n ^ 2) * height ^ (9 * 𝔰.n) ≤
-      height ^ (10 ^ 5 * 𝔰.n ^ 2) := by
+  have h_height
+      : height ^ (50000 * 𝔰.n ^ 2) * height ^ (9 * 𝔰.n) ≤ height ^ (10 ^ 5 * 𝔰.n ^ 2) := by
     rw [← pow_add]
     exact pow_le_pow_right₀ hS.one_le_height (by lia)
-  calc F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure
-      ≤ ∑' Γ' : 𝒢, F.headDensity j p q *
-          ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure := by
-        grw [lintegral_mono_set h_cover, lintegral_iUnion_le, ENNReal.tsum_mul_left]
+  calc
+    F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure
+        ≤ ∑' Γ' : 𝒢, F.headDensity j p q *
+            ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure := by
+      grw [lintegral_mono_set h_cover, lintegral_iUnion_le, ENNReal.tsum_mul_left]
     _ ≤ #𝒢 * B := by
-        grw [tsum_le_tsum h_piece]
-        simp
-    _ ≤ e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization
-      W := by
-        grw [h_card, Γ.two_le_loss, ← h_scale, ← h_height]
-        simp only [B, Gauge.shellPieceBound]
-        exact le_of_eq (by ring)
+      grw [tsum_le_tsum h_piece]
+      simp
+    _ ≤ e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2)
+        * F.shellNormalization W := by
+      grw [h_card, Γ.two_le_loss, ← h_scale, ← h_height]
+      simp only [B, Gauge.shellPieceBound]
+      exact le_of_eq (by ring)
 
 omit [F.groupMeasure.IsHaarMeasure] in
 /-- For a remote shell (`Γ.loss ^ (2400 * 𝔰.n ^ 2) < height`) with `τ ^ (800 * 𝔰.n ^ 2) = height⁻¹`,
@@ -201,22 +229,26 @@ private lemma Gauge.IsShell.loss_pow_le_mul_height {S : Set T.G} {height τ : �
         exact h_remote.le
     _ = (τ ^ (400 * 𝔰.n ^ 2) * height) ^ 2 := by ring
 
-/-- Let `S` be a shell of height `height` for the gauge `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let
+/--
+Let `S` be a shell of height `height` for the gauge `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let
 `p`, `q` be heads of length `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and
 let `V ≥ 1` with `F.FloorMassLe j V 1`. Let `height > Γ.loss ^ (2400 * 𝔰.n ^ 2)`, and let
 `τ ^ (800 * 𝔰.n ^ 2) = height⁻¹`. Then `F.headDensity j p q` times the integral of
 `F.formMajorant j p q W` over `S` is at most `V * τ ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n
-^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization W`. -/
-theorem Gauge.IsShell.setLIntegral_formMajorant_le {S : Set T.G} {height τ : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
-    (hq : Γ.IsHead j q) (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V)
-    (h_remote : Γ.loss ^ (2400 * 𝔰.n ^ 2) < height) (hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹) :
-    F.headDensity j p q * ∫⁻ x in S, F.formMajorant j p q W x ∂F.groupMeasure ≤
-      V * τ ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) *
-        F.shellNormalization W := by
-  have τ_lt : τ < 1 := lt_of_pow_lt_pow_left' (800 * 𝔰.n ^ 2) <| by
-    rw [hτ, one_pow, ENNReal.inv_lt_one]
-    exact (one_le_pow₀ Γ.one_le_loss).trans_lt h_remote
+^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization W`.
+-/
+theorem Gauge.IsShell.setLIntegral_formMajorant_le
+    {S : Set T.G} {height τ : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+    (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (hq : Γ.IsHead j q)
+    (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V) (h_remote : Γ.loss ^ (2400 * 𝔰.n ^ 2) < height)
+    (hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹)
+    : F.headDensity j p q * ∫⁻ x in S, F.formMajorant j p q W x ∂F.groupMeasure
+      ≤ V * τ ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2)
+        * F.shellNormalization W := by
+  have τ_lt : τ < 1 :=
+    lt_of_pow_lt_pow_left' (800 * 𝔰.n ^ 2) <| by
+      rw [hτ, one_pow, ENNReal.inv_lt_one]
+      exact (one_le_pow₀ Γ.one_le_loss).trans_lt h_remote
   -- This inequality gives every active point a vector of depth at least `τ⁻²` after the head.
   have h_root : Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height :=
     hS.loss_pow_le_mul_height h_remote hτ
@@ -225,22 +257,24 @@ theorem Gauge.IsShell.setLIntegral_formMajorant_le {S : Set T.G} {height τ : �
   grw [Γ.formMajorant_sq_le_of_hasDeepVector hW hj hp (hS.subset_positions hx) h_mass hV h_deep]
   exact le_of_eq (by ring)
 
-/-- Let `S` be a shell of height `height` for `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let `p`, `q` be
+/--
+Let `S` be a shell of height `height` for `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let `p`, `q` be
 heads of length `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and let `V ≥ 1`
 with `F.FloorMassLe j V 1`. Suppose `f x ≤ F.formMajorant j p q W x` for all `x`, and `f x ^
 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x` on `S`. Suppose also `e ≤ 1`
 and `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent`. Then `F.headDensity j p q` times the integral of
 `f` over `S` is at most `height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) *
-F.shellNormalization W)`. -/
-theorem Gauge.IsShell.setLIntegral_le_inv_height {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
-    (hq : Γ.IsHead j q) (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V) (he : e ≤ 1)
+F.shellNormalization W)`.
+-/
+theorem Gauge.IsShell.setLIntegral_le_inv_height
+    {S : Set T.G} {height : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+    (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (hq : Γ.IsHead j q)
+    (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V) (he : e ≤ 1)
     (hf : ∀ x : T.G, f x ≤ F.formMajorant j p q W x)
-    (h_gain : ∀ x ∈ S,
-      f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
-    (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent) :
-    F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure ≤
-      height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
+    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
+    (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent)
+    : F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure
+      ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
   have h_cancel : height⁻¹ * height = 1 := hS.inv_height_mul_height
   -- It suffices to find `g ≤ e` such that the integral has the bound with the gain
   -- `V * g ^ F.volumeExponent` and `g ^ (9 · 10⁷ n⁴) height ^ (1 + 10⁵ n²) ≤ Γ.loss ^ (29 · 10⁷
@@ -282,47 +316,50 @@ private lemma Gauge.sq_le_weightedSquareProduct_min_one (hW : F.IsCut W) (hj : j
   · grw [min_eq_left he_ge, one_pow, mul_one, hy]
     exact Γ.formMajorant_sq_le_of_floorMassLe hW hj hp hx h_mass
 
-/-- **The sum over the shells.** Let each `S i` be a shell of height `2 ^ i` for the gauge `Γ` and
+/--
+**The sum over the shells.** Let each `S i` be a shell of height `2 ^ i` for the gauge `Γ` and
 `p`, `q`. Let the `S i` cover the support of `f`. Let `j ≤ 𝔰.ϱ`, and let `p`, `q` be heads of length
 `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and let `V ≥ 1` with
 `F.FloorMassLe j V 1`. Suppose `f x ≤ F.formMajorant j p q W x` for all `x`. Suppose also that if
 `e < 1`, then `f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x` for
 `x ∈ F.positions`. Let `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent`. Then `F.headDensity j p q`
 times the integral of `f` over `T.G` is at most `V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *
-F.shellNormalization W`. -/
-theorem Gauge.lintegral_le_of_shells {S : ℕ → Set T.G}
+F.shellNormalization W`.
+-/
+theorem Gauge.lintegral_le_of_shells
+    {S : ℕ → Set T.G}
     (hS : ∀ i : ℕ, Γ.IsShell j p q W (S i) (2 ^ i)) (h_cover : f.support ⊆ ⋃ i : ℕ, S i)
-    (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
-    (hq : Γ.IsHead j q) (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V)
-    (hf : ∀ x : T.G, f x ≤ F.formMajorant j p q W x)
-    (h_gain : e < 1 → ∀ x ∈ F.positions,
-      f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
-    (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent) :
-    F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure ≤
-      V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W := by
-  have h_sum : ∑' i : ℕ, ((2 : ℝ≥0∞) ^ i)⁻¹ ≤ 2 := by
-    simp [ENNReal.inv_pow, ENNReal.tsum_geometric]
+    (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (hq : Γ.IsHead j q)
+    (h_mass : F.FloorMassLe j V 1) (hV : 1 ≤ V) (hf : ∀ x : T.G, f x ≤ F.formMajorant j p q W x)
+    (h_gain : e < 1
+      → ∀ x ∈ F.positions,
+        f x ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x)
+    (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent)
+    : F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
+      ≤ V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W := by
+  have h_sum : ∑' i : ℕ, ((2 : ℝ≥0∞) ^ i)⁻¹ ≤ 2 := by simp [ENNReal.inv_pow, ENNReal.tsum_geometric]
   set B : ℝ≥0∞ := V * min 1 e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W with hB
-  have h_gain_min (x : T.G) (hx : x ∈ F.positions) :
-      f x ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x :=
+  have h_gain_min (x : T.G) (hx : x ∈ F.positions)
+      : f x ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x :=
     Γ.sq_le_weightedSquareProduct_min_one hW hj hp h_mass hx (hf x) (fun he ↦ h_gain he x hx)
-  have h_shell (i : ℕ) :
-      F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure ≤ (2 ^ i)⁻¹ * B :=
+  have h_shell (i : ℕ) : F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure ≤ (2 ^ i)⁻¹ * B :=
     (hS i).setLIntegral_le_inv_height hW hj hp hq h_mass hV (min_le_left 1 e) hf
-      (fun x hx ↦ h_gain_min x ((hS i).subset_positions hx)) hr
-  calc F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
-      = F.headDensity j p q * ∫⁻ x in ⋃ i, S i, f x ∂F.groupMeasure := by
-        rw [setLIntegral_eq_of_support_subset h_cover]
+      (fun x hx ↦ h_gain_min x ((hS i).subset_positions hx))
+      hr
+  calc
+    F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
+        = F.headDensity j p q * ∫⁻ x in ⋃ i, S i, f x ∂F.groupMeasure := by
+      rw [setLIntegral_eq_of_support_subset h_cover]
     _ ≤ ∑' i : ℕ, F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure := by
-        grw [lintegral_iUnion_le, ENNReal.tsum_mul_left]
+      grw [lintegral_iUnion_le, ENNReal.tsum_mul_left]
     _ ≤ ∑' i : ℕ, (2 ^ i)⁻¹ * B := tsum_le_tsum h_shell
     _ ≤ Γ.loss ^ (10 ^ 8 * 𝔰.n ^ 4) * B := by
-        have h_two : (2 : ℝ≥0∞) ≤ Γ.loss ^ (10 ^ 8 * 𝔰.n ^ 4) :=
-          Γ.two_le_loss.trans (le_self_pow₀ Γ.one_le_loss (by positivity))
-        grw [ENNReal.tsum_mul_right, h_sum, h_two]
+      have h_two : (2 : ℝ≥0∞) ≤ Γ.loss ^ (10 ^ 8 * 𝔰.n ^ 4) :=
+        Γ.two_le_loss.trans (le_self_pow₀ Γ.one_le_loss (by positivity))
+      grw [ENNReal.tsum_mul_right, h_sum, h_two]
     _ = V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W := by
-        rw [hB]
-        ring
+      rw [hB]
+      ring
 
 end New.Floors
 

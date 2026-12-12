@@ -231,11 +231,12 @@ private lemma sum_inner_frame {l : ℕ} (hl : 0 < l) {α β' W : ℂ}
   simp_rw [Finset.sum_sub_distrib, hα, hβ', sub_zero]
   ring
 
-/-- `periodFactor * conj (Φ τ y)` has absolute value 1 at the embedding `ιₚ : ℂ →+* ℂ_[p]` (the
+/--
+`periodFactor * conj (Φ τ y)` has absolute value 1 at the embedding `ιₚ : ℂ →+* ℂ_[p]` (the
 instance `PadicPlace p`) for all `τ` in the CM type. These numbers are the coefficients of the
-linear form `z ↦ periodFactor * ∑ τ, conj (Φ τ y) * Φ τ z`. -/
-def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p] (y : P.E s) :
-    Prop :=
+linear form `z ↦ periodFactor * ∑ τ, conj (Φ τ y) * Φ τ z`.
+-/
+def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p] (y : P.E s) : Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
 private lemma shifted_beta_norm {z e : ℕ} (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
@@ -266,12 +267,14 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   rw [← dvd_sub_left h_pow, ← sub_mul]
   exact h_prod.trans (mul_dvd_mul_right (sub_dvd_pow_sub_pow (P.betaKInE s) a N) t)
 
-/-- The frame vector coordinate `ζ ^ j * (0 ^ k * a ^ i + (t * M / q₁) * (a ^ i - a ^ k))` in
-`P.E s`. -/
+/--
+The frame vector coordinate `ζ ^ j * (0 ^ k * a ^ i + (t * M / q₁) * (a ^ i - a ^ k))` in
+`P.E s`.
+-/
 private noncomputable abbrev zetaMixElem (a t : 𝓞 (P.E s)) (M j k i : ℕ) : P.E s :=
-  (P.zetaInt s : P.E s) ^ j *
-    ((0 : P.E s) ^ k * (a : P.E s) ^ i +
-      ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
+  (P.zetaInt s : P.E s) ^ j
+    * ((0 : P.E s) ^ k * (a : P.E s) ^ i
+      + ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
 
 /-- At any finite place `v` of `P.E s`, if `q₁` divides `y * t * (M * (a - 1))` in `𝓞 (P.E s)`,
 then `y * zetaMixElem a t M j k i` is integral at `v`. -/
@@ -613,16 +616,16 @@ private lemma hasUnitLinearForm_mul_one_sub {p : ℕ} [Fact p.Prime] [PadicPlace
     (FinPlace.natCast_mem_iff_dvd (placeOfEmb φ) (natCast_mem_placeOfEmb φ)).1 hM_mem
   exact hp_ndvd hp_M
 
-/-- There is a tight frame `v` in `𝔞₀` with multiplicities `1` of length `h ≤ (d q₁) ^ 6` prime to
+/--
+There is a tight frame `v` in `𝔞₀` with multiplicities `1` of length `h ≤ (d q₁) ^ 6` prime to
 `q₁`, such that for every prime `p` and embedding `ιₚ : ℂ →+* ℂ_[p]`, either `1` or some member
-`v i` has `HasUnitLinearForm`. -/
-theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
-    ∃ (h : ℕ) (I : Type) (_ : Fintype I) (v : I → P.E s),
-      IsTightFrame v 1 h ∧
-      h ≤ (P.d * P.q₁ s) ^ 6 ∧
-      h.Coprime (P.q₁ s) ∧
-      ∀ (p : ℕ) [Fact p.Prime] [PadicPlace p],
-        P.HasUnitLinearForm s p 1 ∨ ∃ i : I, P.HasUnitLinearForm s p (v i) := by
+`v i` has `HasUnitLinearForm`.
+-/
+theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ)
+    : ∃ (h : ℕ) (I : Type) (_ : Fintype I) (v : I → P.E s),
+      IsTightFrame v 1 h ∧ h ≤ (P.d * P.q₁ s) ^ 6 ∧ h.Coprime (P.q₁ s)
+        ∧ ∀ (p : ℕ) [Fact p.Prime] [PadicPlace p],
+          P.HasUnitLinearForm s p 1 ∨ ∃ i : I, P.HasUnitLinearForm s p (v i) := by
   classical
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
@@ -637,10 +640,10 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
   -- The frame vectors indexed by `(ℓ, j, k, i) ∈ Σ ℓ : N.primeFactors, Fin (r ℓ) × Fin ℓ × Fin ℓ`.
   let I : Type := Σ ℓ : N.primeFactors, Fin (r ℓ) × Fin ℓ.val × Fin ℓ.val
   let u : I → P.E s := fun ⟨ℓ, j, k, i⟩ ↦
-    (P.zetaInt s : P.E s) ^ j.val *
-      ((0 : P.E s) ^ k.val * (a ℓ : P.E s) ^ i.val +
-        ((t : P.E s) * (M ℓ : P.E s) / (N : P.E s)) *
-          ((a ℓ : P.E s) ^ i.val - (a ℓ : P.E s) ^ k.val))
+    (P.zetaInt s : P.E s) ^ j.val
+      * ((0 : P.E s) ^ k.val * (a ℓ : P.E s) ^ i.val
+        + ((t : P.E s) * (M ℓ : P.E s) / (N : P.E s))
+          * ((a ℓ : P.E s) ^ i.val - (a ℓ : P.E s) ^ k.val))
   let c : ℕ := ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))))
   -- Step 1: Every `u x` lies in the lattice `𝔞₀ = E ∩ α Ô`.
   have hu_mem (x : I) : finiteImage id (u x) ∈ Ô (P.E s) := by
@@ -648,26 +651,28 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     exact finiteImage_zetaInt_pow_mul_mem (hV_eq ℓ) (q₁_dvd_betaKInE_pow_mul he_eq) j k i
   -- Step 2: Compute the frame Gram matrix `∑ x, Φ σ (u x) * conj (Φ τ (u x)) = δ(σ, τ) * c`,
   -- adding up the contributions of the prime factors `ℓ ∣ N`.
-  have h_frame_sum (σ τ : P.Φ s) :
-      ∑ x : I, Φ σ (u x) * conj (Φ τ (u x)) = if σ = τ then (c : ℂ) else 0 := by
-    have h_block (ℓ : N.primeFactors) :
-        ∑ p : Fin (r ℓ) × Fin ℓ.val × Fin ℓ.val,
-          Φ σ (u ⟨ℓ, p⟩) * conj (Φ τ (u ⟨ℓ, p⟩)) =
-            if σ = τ then ((N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) : ℕ) : ℂ) else 0 :=
-      sum_phi_mul_conj_phi_eq_ite (Nat.prime_of_mem_primeFactors ℓ.property) (hN_eq ℓ) he_eq
-        rfl rfl (fun _ _ _ ↦ rfl) σ τ
+  have h_frame_sum (σ τ : P.Φ s)
+      : ∑ x : I, Φ σ (u x) * conj (Φ τ (u x)) = if σ = τ then (c : ℂ) else 0 := by
+    have h_block (ℓ : N.primeFactors)
+        : ∑ p : Fin (r ℓ) × Fin ℓ.val × Fin ℓ.val,
+            Φ σ (u ⟨ℓ, p⟩) * conj (Φ τ (u ⟨ℓ, p⟩))
+          = if σ = τ then ((N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) : ℕ) : ℂ) else 0 :=
+      sum_phi_mul_conj_phi_eq_ite (Nat.prime_of_mem_primeFactors ℓ.property) (hN_eq ℓ) he_eq rfl rfl
+        (fun _ _ _ ↦ rfl)
+        σ τ
     rw [Fintype.sum_sigma]
     simp_rw [h_block]
     split_ifs <;> simp [c]
   -- Step 3: `c` is coprime to `N`.
   have hc_coprime : c.Coprime N :=
-    coprime_sum_add_mul hN_ne (fun _ hp hpN ↦ P.dvd_d_add_one_div_four_of_dvd_q₁ hp hpN)
+    coprime_sum_add_mul hN_ne
+      (fun _ hp hpN ↦ P.dvd_d_add_one_div_four_of_dvd_q₁ hp hpN)
       hM_primes z e
   -- Step 4: Elementary polynomial bound `c ≤ (d * N) ^ 6`.
   have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq
   -- Step 5: Unit linear form for every prime `p` and embedding `ιₚ : ℂ →+* ℂ_[p]`.
-  have h_unit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
-      P.HasUnitLinearForm s p 1 ∨ ∃ x : I, P.HasUnitLinearForm s p (u x) := by
+  have h_unit (p : ℕ) [Fact p.Prime] [PadicPlace p]
+      : P.HasUnitLinearForm s p 1 ∨ ∃ x : I, P.HasUnitLinearForm s p (u x) := by
     by_cases h1 : P.HasUnitLinearForm s p 1
     · exact .inl h1
     right
@@ -680,8 +685,10 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     have hβ_mem := betaKInE_mem_of_not_hasUnitLinearForm_one h1
     refine ⟨⟨ℓ, ⟨0, hr_pos⟩, ⟨1, hp_prime.one_lt⟩, ⟨0, hp_prime.pos⟩⟩, ?_⟩
     simpa only [u, pow_zero, pow_one, one_mul, zero_mul, zero_add] using
-      hasUnitLinearForm_mul_one_sub hβ_mem (fun τ ↦ one_sub_betaKInE_add_mul_notMem (hβ_mem τ) z)
-        (hV_eq ℓ) (hV_dvd ℓ) fun hp_M ↦ (hM_primes ℓ p ℓ.property).1 hp_M rfl
+      hasUnitLinearForm_mul_one_sub hβ_mem
+        (fun τ ↦ one_sub_betaKInE_add_mul_notMem (hβ_mem τ) z)
+        (hV_eq ℓ) (hV_dvd ℓ)
+        fun hp_M ↦ (hM_primes ℓ p ℓ.property).1 hp_M rfl
   refine ⟨c, I, inferInstance, u, ⟨hu_mem, ?_⟩, hc_le, hc_coprime, h_unit⟩
   simpa using h_frame_sum
 
@@ -715,29 +722,33 @@ open Real
 
 variable {P : Parameters} (D : Data P)
 
-/-- Let `D` be data for the parameters `P` (a `Data P`), with field `E = D.E = P.E s` for the
+/--
+Let `D` be data for the parameters `P` (a `Data P`), with field `E = D.E = P.E s` for the
 exponent `s = D.towerExp`, weight `b = D.b`, and `f = D.f` the number of infinite places of `E`. The
 principal level `M = D.M` is the product of the two distinct primes `D.levelPrime 0` and
 `D.levelPrime 1` of the data, which lie in `[b ^ 10, b ^ 11]`. There is a tight frame `v` of length
 `M` with multiplicities `c i ≥ 6 f b`. Moreover, for every prime `p` and embedding
 `ιₚ : ℂ →+* ℂ_[p]`, some `y = v i` makes `periodFactor * conj (τ(y))` a unit at `ιₚ` for all `τ` in
-the CM type. -/
-theorem exists_isTightFrame :
-    ∃ (I : Type) (_ : Fintype I) (v : I → D.E) (c : I → ℕ),
-      IsTightFrame v c D.M ∧
-      (∀ i : I, 6 * D.f * D.b ≤ c i) ∧
-      ∀ (p : ℕ) [Fact p.Prime] [PadicPlace p], ∃ i : I, P.HasUnitLinearForm D.towerExp p (v i) := by
+the CM type.
+-/
+theorem exists_isTightFrame
+    : ∃ (I : Type) (_ : Fintype I) (v : I → D.E) (c : I → ℕ),
+      IsTightFrame v c D.M ∧ (∀ i : I, 6 * D.f * D.b ≤ c i)
+        ∧ ∀ (p : ℕ) [Fact p.Prime] [PadicPlace p], ∃ i : I,
+          P.HasUnitLinearForm D.towerExp p (v i) := by
   obtain ⟨h, I, _, v, hv, h_le, h_coprime, h_unit⟩ := P.exists_isTightFrame_coprime D.towerExp
   -- Since `h ≤ (d q₁) ^ 6`, the threshold `q₁ h + ⌈6 f b⌉ (q₁ + h)` is at most `D.M`.
   have h_large : D.q₁ * h + ⌈6 * D.f * D.b⌉₊ * (D.q₁ + h) ≤ D.M := by
     have h_bound : (h : ℝ) ≤ D.b := by
-      calc (h : ℝ) ≤ ((P.d * D.q₁) ^ 6 : ℕ) := Nat.cast_le.2 h_le
+      calc
+        (h : ℝ)
+          ≤ ((P.d * D.q₁) ^ 6 : ℕ) := Nat.cast_le.2 h_le
         _ ≤ D.b := D.le_of_hasLogBound
     have h_log : D.HasLogUpper h D.logB := ⟨by rwa [ite_eq_left rfl, Nat.abs_cast]⟩
     exact D.nat_le_of_hasLogBound
   let u : Fin D.q₁ ⊕ I → D.E := Sum.elim (fun i : Fin D.q₁ ↦ P.ζ D.towerExp ^ i.val) v
-  obtain ⟨c, hu, hc⟩ : ∃ c : Fin D.q₁ ⊕ I → ℕ,
-      IsTightFrame u c D.M ∧ ∀ j : Fin D.q₁ ⊕ I, ⌈6 * D.f * D.b⌉₊ ≤ c j :=
+  obtain ⟨c, hu, hc⟩
+      : ∃ c : Fin D.q₁ ⊕ I → ℕ, IsTightFrame u c D.M ∧ ∀ j : Fin D.q₁ ⊕ I, ⌈6 * D.f * D.b⌉₊ ≤ c j :=
     Parameters.exists_isTightFrame_of_coprime hv h_coprime h_large
   refine ⟨Fin D.q₁ ⊕ I, inferInstance, u, c, hu, fun j ↦ Nat.ceil_le.1 (hc j), fun p _ _ ↦ ?_⟩
   rcases h_unit p with h1 | ⟨i, hi⟩

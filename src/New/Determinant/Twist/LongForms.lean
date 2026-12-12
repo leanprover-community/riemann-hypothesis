@@ -50,16 +50,23 @@ variable {P : Parameters} {D : Data P}
 /-! ### Auxiliary forms -/
 
 variable (D) in
-/-- A target form `y` is auxiliary for the scalars `γ ϑ`, one for each `m`-fold twist `ϑ`, if its
+/--
+A target form `y` is auxiliary for the scalars `γ ϑ`, one for each `m`-fold twist `ϑ`, if its
 lifts `γ ϑ • D.Θ ϑ y` are integral at primes not dividing `ϑ.normQ` and every conjugate of its lift
-`D.Θ 1 y` has squared norm at most `exp (2 x₁² b²)`. -/
+`D.Θ 1 y` has squared norm at most `exp (2 x₁² b²)`.
+-/
 structure IsAuxiliaryForm (γ : D.MFoldTwist → ℂ) (y : D.targetForms) : Prop where
-  /-- The form `γ ϑ • Θ_ϑ y` is integral at `ι : ℂ ≃ ℚ̄_l` whenever the norm `ϑ.normQ` of the
-  modulus of `ϑ` is prime to `l = ι.1`. -/
-  smul_lift_mem_integralForms (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
-    (hϑ : Nat.Coprime ι.prime ϑ.normQ) : γ ϑ • D.Θ ϑ y ∈ integralForms ι.place
-  /-- The conjugate of `Θ₁ y` by each automorphism `σ` of `ℂ` has squared norm at most
-  `exp (2 x₁² b²)`. -/
+  /--
+  The form `γ ϑ • Θ_ϑ y` is integral at `ι : ℂ ≃ ℚ̄_l` whenever the norm `ϑ.normQ` of the
+  modulus of `ϑ` is prime to `l = ι.1`.
+  -/
+  smul_lift_mem_integralForms
+    (ι : PrimePadicIso) (ϑ : D.MFoldTwist) (hϑ : Nat.Coprime ι.prime ϑ.normQ)
+    : γ ϑ • D.Θ ϑ y ∈ integralForms ι.place
+  /--
+  The conjugate of `Θ₁ y` by each automorphism `σ` of `ℂ` has squared norm at most
+  `exp (2 x₁² b²)`.
+  -/
   normSqAt_lift_le (σ : ℂ ≃+* ℂ) : (D.Θ 1 y).normSqAt σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2)
 
 /-- If a family of nonzero complex scalars `scalar ϑ` has modulus agreeing with the double product
@@ -88,27 +95,35 @@ private lemma exists_norm_div_eq_prod_turnRatio {scalar : D.MFoldTwist → ℂˣ
   exact ⟨e, fun ϑ ↦ (he ϑ).trans (by rw [hF])⟩
 
 variable (D) in
-/-- **Auxiliary forms.** There are an integer `e` and numbers `γ ϑ ≠ 0`, for the `m`-fold twists
+/--
+**Auxiliary forms.** There are an integer `e` and numbers `γ ϑ ≠ 0`, for the `m`-fold twists
 `ϑ`, such that `γ 1 = 1`, the absolute value of `γ ϑ` is the norm `ϑ.normQ` of the modulus of `ϑ` to
 the power `e / 2` times the numbers `D.turnRatio i j ϑ` for `0 ≤ i, j < m`, and the space
 `D.targetForms` is spanned by the forms `y` that are auxiliary for `γ`: each lift `γ ϑ • D.Θ ϑ y` is
 integral at the primes not dividing `ϑ.normQ`, and every conjugate of `D.Θ 1 y` has squared norm at
-most `exp (2 x₁² b²)`, for the scales `x₁`, `b` of `D`. -/
-theorem exists_span_isAuxiliaryForm_eq_top :
-    ∃ (e : ℤ) (γ : D.MFoldTwist → ℂ),
-      (∀ ϑ : D.MFoldTwist, γ ϑ ≠ 0) ∧
-      γ 1 = 1 ∧
-      (∀ ϑ : D.MFoldTwist, ‖γ ϑ‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-        ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ) ∧
-      span ℂ {y : D.targetForms | D.IsAuxiliaryForm γ y} = ⊤ := by
+most `exp (2 x₁² b²)`, for the scales `x₁`, `b` of `D`.
+-/
+theorem exists_span_isAuxiliaryForm_eq_top
+    : ∃ (e : ℤ) (γ : D.MFoldTwist → ℂ),
+      (∀ ϑ : D.MFoldTwist, γ ϑ ≠ 0) ∧ γ 1 = 1
+        ∧ (∀ ϑ : D.MFoldTwist,
+          ‖γ ϑ‖
+            = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ)
+              * ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ)
+        ∧ span ℂ {y : D.targetForms | D.IsAuxiliaryForm γ y} = ⊤ := by
   -- Apply `D.goodProjTranslate 1`, a multiple of the projection to the target, to the spanning
   -- forms on `Y₀` with short lifts. The lifts stay integral, and the logarithms of their squared
   -- norms are at most `x ^ 99 + x ^ 202 b²`.
   obtain ⟨scalar, h_modulus, h_span⟩ := D.exists_span_short_lifts_eq_top
   obtain ⟨e, hγ_norm⟩ := exists_norm_div_eq_prod_turnRatio h_modulus
-  refine ⟨e, fun ϑ ↦ scalar ϑ / scalar 1,
-    fun ϑ ↦ div_ne_zero (scalar ϑ).ne_zero (scalar 1).ne_zero, div_self (scalar 1).ne_zero,
-    hγ_norm, ?_⟩
+  refine ⟨
+    e,
+    fun ϑ ↦ scalar ϑ / scalar 1,
+    fun ϑ ↦ div_ne_zero (scalar ϑ).ne_zero (scalar 1).ne_zero,
+    div_self (scalar 1).ne_zero,
+    hγ_norm,
+    ?_
+  ⟩
   -- The projection is onto, so it maps a spanning set to a spanning set.
   have h_onto : Submodule.map (D.goodProjTranslate 1) ⊤ = ⊤ := by
     simp [range_smul, NeZero.ne, End.one_eq_id]
@@ -153,13 +168,18 @@ lemma mul_completion_cost_le {n : ℝ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤
 /-! ### The inverse ratio -/
 
 variable (D) in
-/-- **Single lifts at good twists.** There is a family of `m`-fold twists `ξ_ι = θ ι`, one for each
+/--
+**Single lifts at good twists.** There is a family of `m`-fold twists `ξ_ι = θ ι`, one for each
 prime `l` and `ι : ℂ ≃ ℚ̄_l`, with small ratios such that for `1 ≤ j ≤ m` the family
-`Z_j(1) / Z_j(ξ_ι ^ j)` has height at most `d (f a log⁴ b / m - k D.directionAmount)`. -/
-theorem exists_hasSmallRatios_heightLe_liftDeterminant_div :
-    ∃ θ : PrimePadicIso → D.MFoldTwist, D.HasSmallRatios θ ∧ ∀ j ∈ Icc 1 D.m,
-      HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-        (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount)) := by
+`Z_j(1) / Z_j(ξ_ι ^ j)` has height at most `d (f a log⁴ b / m - k D.directionAmount)`.
+-/
+theorem exists_hasSmallRatios_heightLe_liftDeterminant_div
+    : ∃ θ : PrimePadicIso → D.MFoldTwist,
+      D.HasSmallRatios θ
+        ∧ ∀ j ∈ Icc 1 D.m,
+          HeightLe
+            (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
+            (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount)) := by
   -- Every regular family serves.
   obtain ⟨θ, hθ⟩ := exists_isRegularFamily D
   refine ⟨θ, hθ.toHasSmallRatios, fun j hj ↦ ?_⟩
@@ -288,13 +308,15 @@ private lemma heightLe_inv_norm_sq_of_hasSmallRatios {θ : PrimePadicIso → D.M
     fun ι ↦ le_of_eq ?_
   rw [hγ_norm, Pi.pow_apply, inv_pow]
 
-/-- The covolume bound with the cost of each of the `d - n` auxiliary forms made explicit.
+/--
+The covolume bound with the cost of each of the `d - n` auxiliary forms made explicit.
 Here `d = D.targetDim`, and every independent family with index at most `δ` and covolume at most
-`c` can be completed using forms of cost at most `2 x₁² b² + b` each. -/
+`c` can be completed using forms of cost at most `2 x₁² b² + b` each.
+-/
 theorem integral_forms_long_with_completion_cost
-    (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
-    D.targetDim * (D.mainAmount - D.f * D.a * D.logB ^ 4 - D.b) ≤
-      c + 2 * δ + ((D.targetDim : ℝ) - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) := by
+    (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c)
+    : D.targetDim * (D.mainAmount - D.f * D.a * D.logB ^ 4 - D.b)
+      ≤ c + 2 * δ + ((D.targetDim : ℝ) - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) := by
   -- Choose local twists and complete `y` to a basis with auxiliary forms `z`. The number of
   -- added vectors is the codimension, which is the multiplier of the completion cost.
   obtain ⟨θ, h_small_ratios, h_single_lift_heights⟩ :=
@@ -303,29 +325,32 @@ theorem integral_forms_long_with_completion_cost
   obtain ⟨n', z, hz, h_completed_indep, h_completed_card⟩ :=
     exists_extend_basis_of_span_eq_top hy h_auxiliary_span
   -- `|γ| ^ (-2)` is a power of `Nm Q` times `2 m² t` inverse ratios of Hecke values.
-  have h_auxiliary_scalar_height :
-      HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b :=
+  have h_auxiliary_scalar_height : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b :=
     heightLe_inv_norm_sq_of_hasSmallRatios h_small_ratios hγ_norm
   have h_chain_ratio_height : HeightLe
       (fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι))
       (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount)) :=
     heightLe_chainDeterminant_one_div h_small_ratios h_single_lift_heights
-  have h_product_formula := covolume_add_index_nonneg_of_auxiliary_extension hδ hc h_small_ratios
-    hγ_ne h_auxiliary_scalar_height h_chain_ratio_height hz h_completed_indep h_completed_card
+  have h_product_formula :=
+    covolume_add_index_nonneg_of_auxiliary_extension hδ hc h_small_ratios hγ_ne
+      h_auxiliary_scalar_height h_chain_ratio_height hz h_completed_indep h_completed_card
   have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_completed_card
   have h_missing_dimension : (n' : ℝ) = D.targetDim - n := by linarith
   rw [h_missing_dimension] at h_product_formula
   linarith
 
-/-- **Theorem C: integral forms are long.** Let `y_1, …, y_n` be independent target forms with
+/--
+**Theorem C: integral forms are long.** Let `y_1, …, y_n` be independent target forms with
 `n ≥ (1 - 4 / b²) d`. Suppose that `y` has index at most `δ`: there are `δ_l ≥ 0` with
 `∑ δ_l log l ≤ δ` such that for each `ι` an `ι`-integral matrix, with determinant of valuation at
 most `δ_l`, takes `y` to forms integral at `ι`. Suppose that `y` has covolume at most `c`: the Gram
 determinant of every conjugate of the untwisted lift `D.Θ 1 y` is at most `exp c` in absolute value.
-Then `c + 2 δ ≥ d (D.mainAmount - 3 f a log⁴ b)`. -/
-theorem integral_forms_long (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
-    (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
-    D.targetDim * (D.mainAmount - 3 * (D.f * D.a * D.logB ^ 4)) ≤ c + 2 * δ := by
+Then `c + 2 δ ≥ d (D.mainAmount - 3 f a log⁴ b)`.
+-/
+theorem integral_forms_long
+    (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n) (hδ : D.targetLattice.IndexLe y δ)
+    (hc : D.targetLattice.CovolumeLe y c)
+    : D.targetDim * (D.mainAmount - 3 * (D.f * D.a * D.logB ^ 4)) ≤ c + 2 * δ := by
   have h_long := integral_forms_long_with_completion_cost hy hδ hc
   have h_completion := mul_completion_cost_le hn
   -- The two terms `d b` are absorbed in the error.

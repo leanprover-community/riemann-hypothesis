@@ -51,10 +51,12 @@ namespace New
 
 /-! ### Filtrations and Gauss weights -/
 
-/-- A decreasing multiplicative filtration of a commutative ring by additive subgroups F_t, t
-real: 1 ∈ F_0, F_s·F_t ⊆ F_{s+t}, and F_t ⊆ F_s for s ≤ t. -/
-class IsRealFiltration {R : Type} [CommRing R] (F : ℝ → AddSubgroup R) extends
-    SetLike.GradedMonoid F where
+/--
+A decreasing multiplicative filtration of a commutative ring by additive subgroups F_t, t
+real: 1 ∈ F_0, F_s·F_t ⊆ F_{s+t}, and F_t ⊆ F_s for s ≤ t.
+-/
+class IsRealFiltration {R : Type} [CommRing R] (F : ℝ → AddSubgroup R)
+    extends SetLike.GradedMonoid F where
   /-- The filtration is decreasing: `F t ≤ F s` for `s ≤ t`. -/
   antitone : Antitone F
 
@@ -64,9 +66,12 @@ section Filtration
 
 variable {σ : Type*} {R A : Type} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- For a ring element `w` and real `t`, the additive subgroup of elements divisible by `w` to the
-power `max(⌈t⌉, 0)`. -/
-@[simp] def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
+/--
+For a ring element `w` and real `t`, the additive subgroup of elements divisible by `w` to the
+power `max(⌈t⌉, 0)`.
+-/
+@[simp]
+def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
   carrier := {x : R | w ^ ⌈t⌉₊ ∣ x}
   add_mem' := Dvd.dvd.add
   zero_mem' := by simp only [Set.mem_ofPred_eq, dvd_zero]
@@ -83,20 +88,22 @@ instance (w : R) : IsRealFiltration (adicFiltration w) where
   toGradedMonoid := (adicFiltration_eq w).symm ▸ TauCeti.adicFiltration.gradedMonoid w
   antitone := (adicFiltration_eq w).symm ▸ TauCeti.antitone_adicFiltration w
 
-/-- The Gauss filtration: for subgroups `F t` of `R` and weights `c` of the variables, the additive
-group of polynomials whose coefficient at each `x ^ α` lies in `F (t - c · α)`. -/
-def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
-    AddSubgroup (MvPolynomial σ R) where
+/--
+The Gauss filtration: for subgroups `F t` of `R` and weights `c` of the variables, the additive
+group of polynomials whose coefficient at each `x ^ α` lies in `F (t - c · α)`.
+-/
+def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ)
+    : AddSubgroup (MvPolynomial σ R) where
   carrier := {f : MvPolynomial σ R | ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α)}
   add_mem' hf hg α := by
     simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] using
       add_mem (hf α) (hg α)
   zero_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-      Pi.zero_apply, zero_mem, implies_true]
+    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+      zero_mem, implies_true]
   neg_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg,
-      Pi.neg_apply, neg_mem_iff, imp_self, implies_true]
+    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+      neg_mem_iff, imp_self, implies_true]
 
 private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :
     gaussFiltration F c = TauCeti.gaussFiltration F c :=
@@ -127,11 +134,11 @@ lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
   rw [gaussFiltration_eq]
   exact TauCeti.C_mem_gaussFiltration hx
 
-instance {σ R : Type} [CommRing R] {F : ℝ → AddSubgroup R} {c : σ → ℝ} [IsRealFiltration F] :
-    IsRealFiltration (gaussFiltration F c) where
+instance {σ R : Type} [CommRing R] {F : ℝ → AddSubgroup R} {c : σ → ℝ} [IsRealFiltration F]
+    : IsRealFiltration (gaussFiltration F c) where
   toGradedMonoid := (gaussFiltration_eq F c).symm ▸ TauCeti.gaussFiltration.gradedMonoid
-  antitone := (gaussFiltration_eq F c).symm ▸
-    TauCeti.antitone_gaussFiltration IsRealFiltration.antitone
+  antitone :=
+    (gaussFiltration_eq F c).symm ▸ TauCeti.antitone_gaussFiltration IsRealFiltration.antitone
 
 /-- Substitution preserves any nonnegative gain `δ`.
 Let `G` be a filtration of the `R`-algebra `A` such that the
@@ -157,12 +164,17 @@ section Root
 
 variable {k : ℕ} {W : Type} [CommRing W] {a a' : Fin k}
 
-/-- The group `SL₂(W)` placed in the rows and columns `a`, `a'` of `GL_k(W)`: the matrices of
+/--
+The group `SL₂(W)` placed in the rows and columns `a`, `a'` of `GL_k(W)`: the matrices of
 determinant `1` that agree with the identity matrix at `(i, j)` unless both `i` and `j` are among
-`a`, `a'`. It is trivial for `a = a'`. -/
+`a`, `a'`. It is trivial for `a = a'`.
+-/
 def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
-  agreeWithOneOn (fun i j : Fin k ↦ (i ≠ a ∧ i ≠ a') ∨ (j ≠ a ∧ j ≠ a')) W
-    (fun _ _ _ hij ↦ hij.imp .inl .inr) ⊓ GeneralLinearGroup.det.ker
+  agreeWithOneOn
+      (fun i j : Fin k ↦ (i ≠ a ∧ i ≠ a') ∨ (j ≠ a ∧ j ≠ a'))
+      W
+      (fun _ _ _ hij ↦ hij.imp .inl .inr)
+    ⊓ GeneralLinearGroup.det.ker
 
 /-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
@@ -193,33 +205,40 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
   simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
     ← Finset.sum_div]
 
-/-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
+/--
+A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
 `X_s = T.rootVar a' a s` the other of the two. Let `depth` be weights of the variables that rise by
 `1` from `X_s` to `Y_s` in each letter. If in all translates of `f` by `SL₂(W)` in the rows and
 columns `a`, `a'` each term has order for `w = T.sqrtPrime` plus depth at least `v₀`, then each term
 of `f` has order plus depth at least `v₀` plus a third of its defect at the letter `i` along the
-root `(a, a')`. -/
-theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCycle N W R)
-    {a a' : Fin k} (i : ZMod N) {depth : Fin k × ZMod N → ℝ}
+root `(a, a')`.
+-/
+theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three
+    (T : FrobeniusCycle N W R)
+    {a a' : Fin k}
+    (i : ZMod N)
+    {depth : Fin k × ZMod N → ℝ}
     (h_step : ∀ s : ZMod N, depth (T.rootVar a a' s) - depth (T.rootVar a' a s) = 1)
     {v₀ : ℝ} {f : MvPolynomial (Fin k × ZMod N) R}
-    (hf : ∀ g ∈ rootSL W a a', T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) depth
-      v₀) :
-    f ∈ gaussFiltration (adicFiltration T.sqrtPrime)
-      (fun x : Fin k × ZMod N ↦ depth x - T.defectWeight i a a' x / 3) v₀ := by
+    (hf : ∀ g ∈ rootSL W a a',
+      T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) depth v₀)
+    : f ∈ gaussFiltration (adicFiltration T.sqrtPrime)
+      (fun x : Fin k × ZMod N ↦ depth x - T.defectWeight i a a' x / 3)
+      v₀ := by
   have ha : a ≠ a' := by
     rintro rfl
     have := h_step 0
     linarith
   -- Transfer the hypothesis and conclusion along `T.toTauCeti`.
-  have h_res := T.toTauCeti.mem_gaussFiltration_sub_defect_div_three i (v₀ := v₀) (f := f)
-    (fun s ↦ by rw [T.toTauCeti.posIndex_eq_ite, T.toTauCeti.negIndex_eq_ite]; exact h_step s)
-    fun g hg ↦ by
-      have hg' : g ∈ rootSL W a a' :=
-        ⟨(TauCeti.mem_rootSL_iff.mp hg).1, Units.ext (TauCeti.mem_rootSL_iff.mp hg).2⟩
-      rw [T.twistedAction_toTauCeti]
-      simpa only [gaussFiltration_eq, adicFiltration_eq, FrobeniusCycle.toTauCeti] using hf g hg'
+  have h_res :=
+    T.toTauCeti.mem_gaussFiltration_sub_defect_div_three i (v₀ := v₀) (f := f)
+      (fun s ↦ by rw [T.toTauCeti.posIndex_eq_ite, T.toTauCeti.negIndex_eq_ite]; exact h_step s)
+      fun g hg ↦ by
+        have hg' : g ∈ rootSL W a a' :=
+          ⟨(TauCeti.mem_rootSL_iff.mp hg).1, Units.ext (TauCeti.mem_rootSL_iff.mp hg).2⟩
+        rw [T.twistedAction_toTauCeti]
+        simpa only [gaussFiltration_eq, adicFiltration_eq, FrobeniusCycle.toTauCeti] using hf g hg'
   simp_rw [← T.defectWeight_eq_toTauCeti ha] at h_res
   simpa only [gaussFiltration_eq, adicFiltration_eq, FrobeniusCycle.toTauCeti] using h_res
 

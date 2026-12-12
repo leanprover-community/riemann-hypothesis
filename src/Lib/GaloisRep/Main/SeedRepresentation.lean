@@ -89,8 +89,11 @@ namespace New.GaloisRep
 
 section FrameExtension
 
-variable {E : Type} [Field E] [CMBase E] {n W : Type} [Fintype n] [DecidableEq n] [Nonempty n]
-  [AddCommGroup W] [Module ℂ W] (ξ : Representation ℂ (GL n E) W) {f : Gf E n → W} {𝔑 : 𝓞 E}
+variable
+  {E : Type} [Field E] [CMBase E]
+  {n W : Type} [Fintype n] [DecidableEq n] [Nonempty n] [AddCommGroup W] [Module ℂ W]
+  (ξ : Representation ℂ (GL n E) W)
+  {f : Gf E n → W} {𝔑 : 𝓞 E}
   (h_rat : ∀ y ∈ U (1 : Matrix n n E), ∃ c : Gf E n,
     (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
   (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f)
@@ -465,15 +468,20 @@ lemma New.GaloisRep.centralChar_mem_algHeckeChars_and_charUnramifiedAt {E : Type
       h_unit.imp adeleNorm_mem_Ô adeleNorm_mem_Ô
 
 open scoped Classical in
-/-- The place `w₁` together with the places `u` of `S` or conjugate to a place of `S` such that
+/--
+The place `w₁` together with the places `u` of `S` or conjugate to a place of `S` such that
 the conjugate of the place of `QuadField d` below `u` is neither the place below `w₀` nor the
 place below `w'`. The seed construction takes a level that lies exactly in these places and in the
-places that contain an integer `N`. -/
-private noncomputable def New.GaloisRep.levelPlaces {E : Type} [Field E] [NumberField E]
-    [IsCMField E] (d : ℕ) [HasQuadSubfield d E] (S : Finset (FinPlace E)) (w₀ w₁ w' : FinPlace E) :
-    Finset (FinPlace E) :=
-  insert w₁ {u ∈ S ∪ S.image star |
-    star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]}
+places that contain an integer `N`.
+-/
+private noncomputable def New.GaloisRep.levelPlaces
+    {E : Type} [Field E] [NumberField E] [IsCMField E]
+    (d : ℕ) [HasQuadSubfield d E]
+    (S : Finset (FinPlace E)) (w₀ w₁ w' : FinPlace E)
+    : Finset (FinPlace E) :=
+  insert w₁
+    {u ∈ S ∪ S.image star |
+      star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]}
 
 open scoped Classical in
 /-- Each place in `insert w₁ S` or its conjugate lies in `levelPlaces d S w₀ w₁ w'`, written out:

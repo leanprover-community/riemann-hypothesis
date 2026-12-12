@@ -45,8 +45,10 @@ namespace New
 
 open Matrix Fin Finset IsLocalRing
 
-/-- The shape of a hermitian space with ϱ hyperbolic planes, a summand X₀ and a vector z: the
-number ϱ, a finite index set κ for X₀, and one index k₀ in κ. -/
+/--
+The shape of a hermitian space with ϱ hyperbolic planes, a summand X₀ and a vector z: the
+number ϱ, a finite index set κ for X₀, and one index k₀ in κ.
+-/
 structure Shape where
   /-- The number ϱ of hyperbolic planes. -/
   ϱ : ℕ
@@ -92,13 +94,14 @@ instance instFintypeBlockIndex : ∀ j : ℕ, Fintype (BlockIndex S T j)
   | j + 1 => @instFintypeSum (BlockIndex S T j) T (instFintypeBlockIndex j) ‹Fintype T›
 
 /-- Equality in `BlockIndex S T j` is decidable if it is in `S` and `T`, by recursion on `j`. -/
-instance decEqBlockIndex [DecidableEq S] [DecidableEq T] :
-    ∀ j : ℕ, DecidableEq (BlockIndex S T j)
+instance decEqBlockIndex [DecidableEq S] [DecidableEq T] : ∀ j : ℕ, DecidableEq (BlockIndex S T j)
   | 0 => ‹DecidableEq S›
   | j + 1 => @instDecidableEqSum (BlockIndex S T j) T (decEqBlockIndex j) ‹DecidableEq T›
 
-/-- The number, from 0 to j, of the block containing an index: 0 on R and l on the l-th copy of
-T. -/
+/--
+The number, from 0 to j, of the block containing an index: 0 on R and l on the l-th copy of
+T.
+-/
 def blockNumber {R T : Type} : ∀ j : ℕ, BlockIndex R T j → Fin (j + 1)
   | 0 => 0
   | j + 1 => castSucc ∘ blockNumber j ⊕ᵥ fun _ ↦ last (j + 1)
@@ -115,8 +118,10 @@ namespace Shape
 /-- The index set of a basis of X₀ ⊕ ⟨z⟩: the indices κ of X₀ and one more index for z. -/
 abbrev MiddleIndex : Type := 𝔰.κ ⊕ Unit
 
-/-- The index set of the basis e₁, …, e_ϱ, x_i (i in κ), z, e*₁, …, e*_ϱ, whose middle block is κ
-plus one point. -/
+/--
+The index set of the basis e₁, …, e_ϱ, x_i (i in κ), z, e*₁, …, e*_ϱ, whose middle block is κ
+plus one point.
+-/
 abbrev BesselIndex : Type := SplitIndex 𝔰.ϱ 𝔰.MiddleIndex
 
 /-- The number n = ϱ + 1 of vectors in the frame (e_1, …, e_ϱ, z). -/
@@ -131,15 +136,19 @@ abbrev z : 𝔰.BesselIndex := Sum.inr (Sum.inl (Sum.inr ()))
 /-- The last position in the frame (e_1, …, e_ϱ, z), that of z. -/
 abbrev top : Fin (𝔰.ϱ + 1) := last 𝔰.ϱ
 
-/-- The square matrices over R indexed by `New.Shape.MiddleIndex`, used as Gram matrices on
-X₀ ⊕ ⟨z⟩. -/
+/--
+The square matrices over R indexed by `New.Shape.MiddleIndex`, used as Gram matrices on
+X₀ ⊕ ⟨z⟩.
+-/
 abbrev Form (R : Type*) : Type _ := Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex R
 
 /-- The rank k of X₀: the number of elements of κ. -/
 abbrev k : ℕ := Fintype.card 𝔰.κ
 
-/-- The rank r of the whole space: the number of elements of the basis index set
-`New.Shape.BesselIndex`. -/
+/--
+The rank r of the whole space: the number of elements of the basis index set
+`New.Shape.BesselIndex`.
+-/
 abbrev r : ℕ := Fintype.card 𝔰.BesselIndex
 
 /-- The rank r of the whole space counts the ϱ indices e_i, the k + 1 middle indices (those of X₀
@@ -148,24 +157,29 @@ lemma r_eq : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp
 
 end Shape
 
-/-- The natural-number level of a basis index: i for index i of the first block, ϱ on the middle
-block, 2ϱ−i for index i of the last block. -/
+/--
+The natural-number level of a basis index: i for index i of the first block, ϱ on the middle
+block, 2ϱ−i for index i of the last block.
+-/
 def BesselIndex.level {ϱ : ℕ} {μ : Type} : SplitIndex ϱ μ → ℕ :=
   (fun a ↦ a) ⊕ᵥ ((fun _ ↦ ϱ) ⊕ᵥ fun a ↦ 2 * ϱ - a)
 
-/-- The bijection from κ plus a string of length 2ϱ + 1 to the basis indices
+/--
+The bijection from κ plus a string of length 2ϱ + 1 to the basis indices
 `New.Shape.BesselIndex`: κ goes to the x_i, and the string index a goes to e_a if a < ϱ, to z if
-a = ϱ and to e*_{2ϱ−a} if a > ϱ (e and e* numbered from 0). -/
+a = ϱ and to e*_{2ϱ−a} if a > ϱ (e and e* numbered from 0).
+-/
 def Shape.besselIndexEquiv : 𝔰.κ ⊕ Fin (2 * 𝔰.ϱ + 1) ≃ 𝔰.BesselIndex :=
   -- The inverse sends `e_i` to `i`, keeps `κ`, sends `z` to `ϱ` and `e*_i` to `2 ϱ - i`.
   Equiv.symm <|
-    Equiv.ofBijective
-        (Sum.elim (fun i ↦ Sum.inr ⟨i, by grind⟩)
-          (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
-            Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <| by
-      -- an injection between finite sets of the same size
-      simp [↓Fintype.bijective_iff_injective_and_card, Function.Injective]
-      grind
+    Equiv.ofBijective (Sum.elim
+        (fun i ↦ Sum.inr ⟨i, by grind⟩)
+        (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
+          Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <|
+      by
+        -- an injection between finite sets of the same size
+        simp [↓ Fintype.bijective_iff_injective_and_card, Function.Injective]
+        grind
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [LinearOrder α] (lev : n → α)
 
@@ -175,10 +189,12 @@ abbrev eStar {μ : Type} {ϱ : ℕ} (a : Fin ϱ) : SplitIndex ϱ μ := Sum.inr (
 
 namespace Floors
 
-/-- The Gram matrix of hyperbolic planes indexed by σ plus the form T: identity blocks pair the
-two copies of σ, and T is the middle block. -/
-abbrev hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Matrix μ μ R) :
-    Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
+/--
+The Gram matrix of hyperbolic planes indexed by σ plus the form T: identity blocks pair the
+two copies of σ, and T is the middle block.
+-/
+abbrev hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Matrix μ μ R)
+    : Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
 /-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
@@ -211,22 +227,28 @@ It contains no dual member. -/
     eStar a ≠ 𝔰.besselFrame b := by
   induction b using Fin.lastCases <;> simp [besselFrame]
 
-/-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
-point. -/
+/--
+For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
+point.
+-/
 def middleGram (N : R) : 𝔰.Form R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)
 
 end Shape
 
 variable {𝔰} (T : 𝔰.Form R)
 
-/-- The Gram matrix of ϱ hyperbolic planes and a middle space with Gram matrix T: identity
-blocks pair the first and last ϱ indices, T is the middle block, all else is zero. -/
+/--
+The Gram matrix of ϱ hyperbolic planes and a middle space with Gram matrix T: identity
+blocks pair the first and last ϱ indices, T is the middle block, all else is zero.
+-/
 def Shape.Form.splitGram : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R := Floors.hyperbolicGram (Fin 𝔰.ϱ) T
 
 /-! ### Block triangular groups -/
 
-/-- The subgroup of GL_n(R) of matrices that are block upper triangular for the level function
-lev. -/
+/--
+The subgroup of GL_n(R) of matrices that are block upper triangular for the level function
+lev.
+-/
 def parabolic : Subgroup (GL n R) where
   carrier := {g : GL n R | g.val.BlockTriangular lev}
   mul_mem' := BlockTriangular.mul
@@ -250,37 +272,47 @@ lemma blockTriangular_notMem_iff {α β : Type*} [Zero β] (M : Matrix α α β)
     obtain ⟨hj, hi⟩ := notMem_lt_notMem_iff.1 hij
     exact h i hi j hj
 
-/-- The homomorphism sending a block upper triangular invertible matrix to its diagonal block of
-level a. -/
+/--
+The homomorphism sending a block upper triangular invertible matrix to its diagonal block of
+level a.
+-/
 def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
-  MonoidHom.toHomUnits
-    { toFun g := g.val.val.toSquareBlock lev a
-      map_one' := toBlock_one_self _
-      map_mul' g h := Matrix.BlockTriangular.toSquareBlock_mul g.property h.property a }
+  MonoidHom.toHomUnits {
+    toFun g := g.val.val.toSquareBlock lev a
+    map_one' := toBlock_one_self _
+    map_mul' g h := Matrix.BlockTriangular.toSquareBlock_mul g.property h.property a
+  }
 
-/-- If both matrices agree with the identity on the entries selected by `r`, so does
-their product with the inverse of the second matrix. -/
-theorem agreeWithOneOn_mul_inv {r : n → n → Prop}
-    (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) {x y : GL n R}
-    (hx : ∀ i j, r i j → x i j = (1 : Matrix n n R) i j)
-    (hy : ∀ i j, r i j → y i j = (1 : Matrix n n R) i j) :
-    ∀ i j, r i j → (x * y⁻¹ : GL n R) i j = (1 : Matrix n n R) i j :=
-  TauCeti.mem_agreeWithOneOn.mp <| (TauCeti.agreeWithOneOn r R h_split).mul_mem
-    (TauCeti.mem_agreeWithOneOn.mpr hx)
-    ((TauCeti.agreeWithOneOn r R h_split).inv_mem (TauCeti.mem_agreeWithOneOn.mpr hy))
+/--
+If both matrices agree with the identity on the entries selected by `r`, so does
+their product with the inverse of the second matrix.
+-/
+theorem agreeWithOneOn_mul_inv
+    {r : n → n → Prop} (h_split : ∀ i k j : n, r i j → r i k ∨ r k j)
+    {x y : GL n R} (hx : ∀ i j, r i j → x i j = (1 : Matrix n n R) i j)
+    (hy : ∀ i j, r i j → y i j = (1 : Matrix n n R) i j)
+    : ∀ i j, r i j → (x * y⁻¹ : GL n R) i j = (1 : Matrix n n R) i j :=
+  TauCeti.mem_agreeWithOneOn.mp <|
+    (TauCeti.agreeWithOneOn r R h_split).mul_mem (TauCeti.mem_agreeWithOneOn.mpr hx)
+      ((TauCeti.agreeWithOneOn r R h_split).inv_mem (TauCeti.mem_agreeWithOneOn.mpr hy))
 
-/-- Let r be a relation on the indices such that r i j implies r i k or r k j for every k. This is
+/--
+Let r be a relation on the indices such that r i j implies r i k or r k j for every k. This is
 the group of invertible matrices over R that agree with the identity matrix at every entry (i, j)
-with r i j. -/
-def agreeWithOneOn (r : n → n → Prop) (R : Type*) [CommRing R]
-    (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) : Subgroup (GL n R) :=
-  Subgroup.ofDiv {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j}
-    ⟨1, by simp⟩ fun _ hx _ hy ↦ agreeWithOneOn_mul_inv h_split hx hy
+with r i j.
+-/
+def agreeWithOneOn
+    (r : n → n → Prop) (R : Type*) [CommRing R] (h_split : ∀ i k j : n, r i j → r i k ∨ r k j)
+    : Subgroup (GL n R) :=
+  Subgroup.ofDiv {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j} ⟨1, by simp⟩
+    fun _ hx _ hy ↦ agreeWithOneOn_mul_inv h_split hx hy
 
 /-- The group of block upper triangular matrices all of whose diagonal blocks are the identity. -/
 abbrev unitriangular (R : Type*) [CommRing R] : Subgroup (GL n R) :=
-  agreeWithOneOn (fun i j : n ↦ lev i ≥ lev j) R fun i k _ hij ↦
-    (le_total (lev k) (lev i)).imp_right hij.trans
+  agreeWithOneOn
+    (fun i j : n ↦ lev i ≥ lev j)
+    R
+    fun i k _ hij ↦ (le_total (lev k) (lev i)).imp_right hij.trans
 
 /-- A matrix lies in `agreeWithOneOn r R h_split` exactly when it agrees with the identity matrix
 at every entry (a, b) with r a b. -/
@@ -327,15 +359,17 @@ lemma det_eq_one_of_unitriangular {lev : n → α} {Z : Matrix n n R}
 /-- The free entries of a block unitriangular matrix: the pairs `(i, j)` with `lev i < lev j`. -/
 abbrev FreeEntry (lev : n → α) : Type _ := {p : n × n // lev p.1 < lev p.2}
 
-/-- A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
-`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries. -/
+/--
+A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
+`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries.
+-/
 def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeEntry lev → R) where
   toFun u p := (u : GL n R) p.val.1 p.val.2
   invFun a :=
     let Z : Matrix n n R :=
       of fun i j ↦ if h : lev i < lev j then a ⟨(i, j), h⟩ else (1 : Matrix n n R) i j
-    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j :=
-      fun _ _ hij ↦ dite_eq_right hij.not_gt
+    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j := fun _ _ hij ↦
+      dite_eq_right hij.not_gt
     have h_det : IsUnit Z.det := by simp [det_eq_one_of_unitriangular hZ]
     ⟨GeneralLinearGroup.mk'' Z h_det, hZ⟩
   left_inv u := by
@@ -346,8 +380,10 @@ def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeE
 
 /-! ### Minors, diagonal scalings, frame matrices and the unitary group -/
 
-/-- The leading principal minor of order `l`: the determinant of the upper left `l × l` block of the
-`i × i` matrix `Z`, for `0 ≤ l ≤ i`. -/
+/--
+The leading principal minor of order `l`: the determinant of the upper left `l × l` block of the
+`i × i` matrix `Z`, for `0 ≤ l ≤ i`.
+-/
 def leadingMinor {i : ℕ} (Z : Matrix (Fin i) (Fin i) R) (l : Fin (i + 1)) : R :=
   (Z.submatrix (castLE l.is_le) (castLE l.is_le)).det
 
@@ -360,13 +396,17 @@ abbrev Filling.scaleAt {μ : Type*} [DecidableEq μ] (p : R) (k₀ : μ) : Matri
 /-- The columns of γ at the frame indices, that is the image γf of the frame f = (e₁,…,e_ϱ,z). -/
 abbrev frameImage : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) R := γ.submatrix id 𝔰.besselFrame
 
-/-- The (ϱ+1) × (ϱ+1) matrix of the products h(f_j, γ f_l) of the frame f with its image under γ,
-where h is the form `New.Shape.Form.splitGram T`. -/
+/--
+The (ϱ+1) × (ϱ+1) matrix of the products h(f_j, γ f_l) of the frame f with its image under γ,
+where h is the form `New.Shape.Form.splitGram T`.
+-/
 def Shape.Form.frameGram : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   (T.splitGram * γ).submatrix 𝔰.besselFrame 𝔰.besselFrame
 
-/-- The unitary group of the form `New.Shape.Form.splitGram T` on the whole space: the invertible
-matrices that preserve this Gram matrix. -/
+/--
+The unitary group of the form `New.Shape.Form.splitGram T` on the whole space: the invertible
+matrices that preserve this Gram matrix.
+-/
 abbrev Shape.Form.G : Subgroup (GL 𝔰.BesselIndex R) := U T.splitGram
 
 variable {T}
@@ -379,14 +419,18 @@ def frameMatrix (γ : T.G) : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
 
 namespace Shape.Form
 
-/-- The Bessel unipotent group 𝖴: the isometries of `New.Shape.Form.splitGram T` that are block
+/--
+The Bessel unipotent group 𝖴: the isometries of `New.Shape.Form.splitGram T` that are block
 upper unitriangular for the levels `New.BesselIndex.level`, so that their middle diagonal block
-is the identity. -/
+is the identity.
+-/
 def besselU : Subgroup T.G := (unitriangular BesselIndex.level R).subgroupOf T.G
 
 /-- The fixer of the frame in the unitary group: the elements that fix each of its vectors. -/
 def besselFixer : Subgroup T.G :=
-  (agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ j ∈ Set.range 𝔰.besselFrame) R
+  (agreeWithOneOn
+    (fun _ j : 𝔰.BesselIndex ↦ j ∈ Set.range 𝔰.besselFrame)
+    R
     fun _ _ _ hj ↦ Or.inr hj).subgroupOf T.G
 
 /-- The elements of the Bessel unipotent group 𝖴 that fix each vector of the frame. -/
@@ -400,17 +444,24 @@ export Shape.Form (splitGram frameGram besselU besselFixer besselU0)
 
 variable {k : ℕ} (W : Type) [CommRing W] [IsLocalRing W] (τ : Fin k → ℕ)
 
-/-- The Levi subgroup of a labelling τ of the indices: matrices in GL_k(W), W local, whose (i,j)
-entry vanishes whenever τ(i) ≠ τ(j). -/
+/--
+The Levi subgroup of a labelling τ of the indices: matrices in GL_k(W), W local, whose (i,j)
+entry vanishes whenever τ(i) ≠ τ(j).
+-/
 def levi : Subgroup (GL (Fin k) W) :=
-  (agreeWithOneOn (fun i j : Fin k ↦ τ i ≠ τ j) W fun _ l _ hij ↦
-      (hij.ne_or_ne (τ l)).imp_right Ne.symm).copy
-      {g : GL (Fin k) W | ∀ i j : Fin k, τ i ≠ τ j → g i j = 0} <| by
-    ext g
-    simp +contextual [ne_of_apply_ne τ]
+  (agreeWithOneOn
+        (fun i j : Fin k ↦ τ i ≠ τ j)
+        W
+        fun _ l _ hij ↦ (hij.ne_or_ne (τ l)).imp_right Ne.symm).copy
+      {g : GL (Fin k) W | ∀ i j : Fin k, τ i ≠ τ j → g i j = 0} <|
+    by
+      ext g
+      simp +contextual [ne_of_apply_ne τ]
 
-/-- The parahoric subgroup of a labelling τ: matrices in GL_k(W), W local, whose (i,j) entry
-lies in the maximal ideal whenever τ(i) < τ(j). -/
+/--
+The parahoric subgroup of a labelling τ: matrices in GL_k(W), W local, whose (i,j) entry
+lies in the maximal ideal whenever τ(i) < τ(j).
+-/
 def parahoric : Subgroup (GL (Fin k) W) :=
   (parabolic (OrderDual.toDual ∘ τ)).comap (GeneralLinearGroup.map (residue W))
 

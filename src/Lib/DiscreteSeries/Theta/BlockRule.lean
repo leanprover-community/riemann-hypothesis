@@ -41,34 +41,52 @@ noncomputable section
 namespace New
 
 open Fintype Finset
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock
-  centeredBlock_def shiftedEntry shiftedEntry_def)
+open TauCeti.DiscreteSeries
+  (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock centeredBlock_def shiftedEntry
+    shiftedEntry_def)
 
-/-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
+/--
+The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
-by −wt χ_T with those of λ' shifted by −wt χ_S. -/
-structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-    (γ γ' : ℤ) (l : HCParam s) (l' : HCParam t) : Prop where
-  /-- λ has distinct entries in (n−1)/2 + ℤ, and those of opposite signs differ by at least
-  500(n+n')³. -/
+by −wt χ_T with those of λ' shifted by −wt χ_S.
+-/
+structure IsBlockRule
+    {n n' : Type} [Fintype n] [Fintype n']
+    {s : n → ℤˣ} {t : n' → ℤˣ}
+    (γ γ' : ℤ) (l : HCParam s) (l' : HCParam t)
+    : Prop where
+  /--
+  λ has distinct entries in (n−1)/2 + ℤ, and those of opposite signs differ by at least
+  500(n+n')³.
+  -/
   hasGap_left : l.HasGap (500 * (card n + card n') ^ 3)
-  /-- λ' has distinct entries in (n'−1)/2 + ℤ, and those of opposite signs differ by at least
-  500(n+n')³. -/
+  /--
+  λ' has distinct entries in (n'−1)/2 + ℤ, and those of opposite signs differ by at least
+  500(n+n')³.
+  -/
   hasGap_right : l'.HasGap (500 * (card n + card n') ^ 3)
   /-- If n ≤ n', the shifted entries for T are those for S together with the block [n'−n]. -/
-  entries_of_le : card n ≤ card n' →
-    univ.image (shiftedEntry γ (card n) l') =
-      univ.image (shiftedEntry γ' (card n') l) ∪ doubledBlock (card n' - card n)
+  entries_of_le
+    : card n ≤ card n'
+      → univ.image (shiftedEntry γ (card n) l')
+        = univ.image (shiftedEntry γ' (card n') l) ∪ doubledBlock (card n' - card n)
   /-- If n' ≤ n, the shifted entries for S are those for T together with the block [n−n']. -/
-  entries_of_ge : card n' ≤ card n →
-    univ.image (shiftedEntry γ' (card n') l) =
-      univ.image (shiftedEntry γ (card n) l') ∪ doubledBlock (card n - card n')
+  entries_of_ge
+    : card n' ≤ card n
+      → univ.image (shiftedEntry γ' (card n') l)
+        = univ.image (shiftedEntry γ (card n) l') ∪ doubledBlock (card n - card n')
   /-- A positive shifted entry that occurs on both spaces has the same sign on S and T. -/
-  sign_of_pos : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
-    0 < shiftedEntry γ' (card n') l c → s c = t r
+  sign_of_pos
+    : ∀ (c : n) (r : n'),
+      shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r
+        → 0 < shiftedEntry γ' (card n') l c
+        → s c = t r
   /-- A negative shifted entry that occurs on both spaces has opposite signs on S and T. -/
-  sign_of_neg : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
-    shiftedEntry γ' (card n') l c < 0 → s c = -t r
+  sign_of_neg
+    : ∀ (c : n) (r : n'),
+      shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r
+        → shiftedEntry γ' (card n') l c < 0
+        → s c = - t r
 
 /-- An integer `y` belongs to `centeredBlock e d` if and only if `y = 2 * e + d - 1 - 2 * b` for
 some natural number `b < d`. -/
@@ -79,8 +97,8 @@ lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
 
 section BlockRule
-variable {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
-  {γ γ' : ℤ} {l : HCParam s} {l' : HCParam t}
+variable
+  {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ} {γ γ' : ℤ} {l : HCParam s} {l' : HCParam t}
 
 /-- The centred column parameter of −λ for the oscillator pair is minus the shifted entry. -/
 lemma centeredParam_swap_std (c : n) :
@@ -142,9 +160,11 @@ lemma isBlockRule_iff_tauCeti :
     fun h ↦ ⟨hasGap_iff_tauCeti.2 h.left, hasGap_iff_tauCeti.2 h.right, h.entries_of_le,
       h.entries_of_ge, h.sign_of_pos, h.sign_of_neg⟩⟩
 
-/-- The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
+/--
+The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
 l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2, if `IsBlockRule γ γ' l l'` holds then so does
-`IsBlockRule γ' γ l' l`, with the roles of the two spaces exchanged. -/
+`IsBlockRule γ' γ l' l`, with the roles of the two spaces exchanged.
+-/
 theorem IsBlockRule.symm (h : IsBlockRule γ γ' l l') : IsBlockRule γ' γ l' l := by
   apply isBlockRule_iff_tauCeti.2
   simpa only [Nat.add_comm (card n) (card n')] using (isBlockRule_iff_tauCeti.1 h).symm
@@ -159,33 +179,39 @@ lemma IsMatch.exists_row_of_le (h : IsMatch (.std t s γ (-γ')) l' (-l)) (hle :
   have hdiff : (card n : ℤ) - card n' ≤ 0 := by omega
   exact (hcols c).resolve_right (hdiff.trans (abs_nonneg _)).not_gt
 
-/-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
-oscillator pair with rows for T and columns for S. -/
-theorem isBlockRule_iff_isMatch :
-    IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
+/--
+Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
+oscillator pair with rows for T and columns for S.
+-/
+theorem isBlockRule_iff_isMatch : IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
-  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
-    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
+  exact ⟨
+    fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
+    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩
+  ⟩
 
 namespace IsBlockRule
 
 variable (h : IsBlockRule γ γ' l l')
 include h
 
-/-- The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
+/--
+The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
 doubled parameters l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the
 entries of λ shifted by −wt χ_T with those of λ' shifted by −wt χ_S. If it holds, then −λ, −λ'
 satisfy it on (S⁻, T) for n − γ, n' − γ', that is, for the inverse characters: shifted entries and
 the signs of S are negated. Here S⁻ is S with all signs negated, and `toHCParam s l` is l read as a
-parameter for the signs s. -/
-theorem neg :
-    IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) :=
+parameter for the signs s.
+-/
+theorem neg : IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) :=
   isBlockRule_iff_tauCeti.2 (isBlockRule_iff_tauCeti.1 h).neg
 
-/-- If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
-rule: the shifted entries do not change. -/
-theorem shift (u u' : ℤ) :
-    IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
+/--
+If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
+rule: the shifted entries do not change.
+-/
+theorem shift (u u' : ℤ)
+    : IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
       (toHCParam t fun r : n' ↦ l' r + 2 * u) :=
   isBlockRule_iff_tauCeti.2 ((isBlockRule_iff_tauCeti.1 h).shift u u')
 

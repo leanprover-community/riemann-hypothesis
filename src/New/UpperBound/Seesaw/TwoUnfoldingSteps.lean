@@ -46,11 +46,13 @@ namespace New.Seesaw
 open Matrix MeasureTheory Space Subtype Fintype Exchange Splitting Grading LinearMap MvPolynomial
   Subgroup Fock CoordChange Finset
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
-  [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
-  [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
-  [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ} {N : E}
-  {s s' s'' : ℕ} {V : Space E ι ε} {V' : Space E ι' ε'} {V'' : Space E ι'' ε''}
+variable
+  {E ι ι' ι'' X X' X'' X₀ q : Type}
+  [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι'']
+  [DecidableEq ι''] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X'']
+  [DecidableEq X''] [Fintype X₀] [DecidableEq X₀] [Fintype q] [DecidableEq q]
+  {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ} {N : E} {s s' s'' : ℕ}
+  {V : Space E ι ε} {V' : Space E ι' ε'} {V'' : Space E ι'' ε''}
   {Y : Grading V N X s} {Y' : Grading V' N X' s'} {Y'' : Grading V'' N X₀ s''}
 
 /-- For fixed characters `a` and `b`, the map `pairChar a b` on the product of the two
@@ -345,14 +347,18 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
     Matrix.fromCols_mul_fromBlocks]
   simp
 
-/-- The difference in rational coordinates between `stackedStringMap Y Y' Y'' * (n - 1)` and its
-degree-zero part along the hyperbolic planes. -/
-private noncomputable abbrev DoubleLiftData.stackedStringDiff (D : DoubleLiftData X'' q Y Y' Y'')
-    (n : G E ε') : (ι ⊕ ι'') × ι' → 𝔸 E :=
-  matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) -
-    (D.homZeroPart.splitting.i.map toAdele *
-      ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val) *ᵥ
-      ((removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')).kAdelic
+/--
+The difference in rational coordinates between `stackedStringMap Y Y' Y'' * (n - 1)` and its
+degree-zero part along the hyperbolic planes.
+-/
+private noncomputable abbrev DoubleLiftData.stackedStringDiff
+    (D : DoubleLiftData X'' q Y Y' Y'') (n : G E ε')
+    : (ι ⊕ ι'') × ι' → 𝔸 E :=
+  matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1))
+    - (D.homZeroPart.splitting.i.map toAdele
+        * ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val)
+      *ᵥ ((removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget
+        (stdSpace E X')).kAdelic
       *ᵥ fun p : q × X' ↦
         ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1) (Y'.indexEquiv (.inl p.2))
 

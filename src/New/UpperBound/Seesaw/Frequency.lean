@@ -48,7 +48,8 @@ namespace New
 
 open Seesaw Space WeilData
 
-variable {E X X' ι ι' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι']
+variable
+  {E X X' ι ι' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι']
   [DecidableEq ι'] [DecidableEq X] [DecidableEq X']
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {V' : Space E ι' ε'}
   {Y : Grading V N X s} {Y' : Grading V' N X' (s - 1)}
@@ -235,18 +236,20 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
 /-- The finite component of `(x, x')` acting on `Hom (V, V')`. -/
-private abbrev onHomFin (x : G E ε) (x' : G E ε') : Gf E (ι' × ι) :=
-  (G.onHom (x, x')).2
+private abbrev onHomFin (x : G E ε) (x' : G E ε') : Gf E (ι' × ι) := (G.onHom (x, x')).2
 
 /-- The finite coordinates of `Y.stringMap Y'` in `Hom (V, V')`. -/
-private abbrev stringMapFinCoord (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1)) :
-    ι' × ι → 𝔸f E :=
+private abbrev stringMapFinCoord (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1))
+    : ι' × ι → 𝔸f E :=
   finCoord (V.homAtPoint V' (Y.stringMap Y'))
 
-/-- The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
-a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
-private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε')
-    (l : ι' × ι → 𝔸f E) : Matrix ι' ι (𝔸f E) :=
+/--
+The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
+a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`.
+-/
+private abbrev latticeMatrix
+    (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε') (l : ι' × ι → 𝔸f E)
+    : Matrix ι' ι (𝔸f E) :=
   (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
 
 /-- Given a Witt splitting `D` of `Hom (V, V')` whose adjoint projection `J⁻¹ * D.k * D.kᴴ * J`
@@ -309,11 +312,12 @@ private lemma exists_sub_orthogonal_of_zeroTermFin_omega_ne_zero
 
 section StringMapShift
 
-variable {μ : (n : Type) → [Fintype n] → AutChar E}
+variable
+  {μ : (n : Type) → [Fintype n] → AutChar E}
   {t : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns ε ε')))}
   {f : 𝒮 (V.hom V')} {x : G E ε} {x' : G E ε'}
-  (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0) (b : (𝔸f E)ˣ)
-  (hf : ∀ y ∈ stdLattice E (ι' × ι), finHeisenbergOp (V.hom V') (b.val • y) f = f)
+  (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0)
+  (b : (𝔸f E)ˣ) (hf : ∀ y ∈ stdLattice E (ι' × ι), finHeisenbergOp (V.hom V') (b.val • y) f = f)
 include h_ne hf
 
 /-- Let `t` be a vector of the real Fock space of `Hom (V, V')`, let `f ∈ 𝒮 (V.hom V')` and

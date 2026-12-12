@@ -107,44 +107,60 @@ lemma exists_cyclotomicChar_pow_sub_one_dvd {P : Parameters} (D : Data P) (ℓ :
     exact ⟨padicValNat ℓ D.chosenGroupOrder, le_rfl, .inl hℓ, g₀, hg₀,
       fun a ha ↦ (h_gen a φ).trans (hφ a ha)⟩
 
-/-- The system `x` (an isotypic space of forms for the descent pair `O`) is a weak lift: at every
-Galois element the characteristic polynomial of its normalised representation has the root `1`. -/
-def IsWeakLift {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {r n : Type}
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] (O : DescentPair D.E r n)
-    (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)) : Prop :=
+/--
+The system `x` (an isotypic space of forms for the descent pair `O`) is a weak lift: at every
+Galois element the characteristic polynomial of its normalised representation has the root `1`.
+-/
+def IsWeakLift
+    {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+    (O : DescentPair D.E r n) (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp))
+    : Prop :=
   ∀ g : AbsGal D, (normalizedRep O x.galRep g).val.charpoly.IsRoot 1
 
 /-- The form `v` of the descent pair `O` is a nonzero form of the isotypic space `x`. -/
-structure IsNonzeroIn {P : Parameters} {D : Data P} {r n : Type} [Fintype r] [DecidableEq r]
-    [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} (v : O.FormV)
-    (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)) : Prop where
+structure IsNonzeroIn
+    {P : Parameters} {D : Data P} {r n : Type}
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+    {O : DescentPair D.E r n}
+    (v : O.FormV) (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp))
+    : Prop where
   /-- The algebraic form `v.toSmoothForm` of `v` lies in `x`. -/
   mem : v.toSmoothForm ∈ x.val
   /-- The algebraic form `v.toSmoothForm` of `v` is not zero. -/
   ne_zero : v.toSmoothForm ≠ 0
-/-- The system `x` lifts a row `R` (`IsMainSummandLike`: a representation of rank `r` with the
+/--
+The system `x` lifts a row `R` (`IsMainSummandLike`: a representation of rank `r` with the
 properties of a main summand): the trace of its normalised representation is that of `R` twisted
 by `ϑ.invAvatar` plus the powers `e < O.rankDiff` of the inverse cyclotomic character. The twist
 has a lattice on which some `γ` acts by a scalar `y` and, if `x = x₀`, its Selmer group with
-divisible coefficients has length at most `sel`. -/
-abbrev IsLiftWithTwistedLattice {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] (O : DescentPair D.E r n)
-    (ϑ : D.Twist) (sel : ENNReal)
-    (x₀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)) : Prop :=
+divisible coefficients has length at most `sel`.
+-/
+abbrev IsLiftWithTwistedLattice
+    {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+    (O : DescentPair D.E r n)
+    (ϑ : D.Twist) (sel : ENNReal) (x₀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp))
+    : Prop :=
   ∃ (wt : (D.E →+* ℂ) → Multiset ℤ) (R : GalRep ℓ D.E r),
-    IsMainSummandLike (n := r) D O.rankDiff wt R ∧
-    HasLiftTrace ϑ.invAvatar R O.rankDiff (normalizedRep O x.galRep) ∧
-    ∃ γ : Gal(Ω/D.E), HasTwistedLattice ϑ.invAvatar R γ ∧
-      (x = x₀ → HasDivisibleSelmerLengthLe ϑ.invAvatar R ϑ.Q γ sel)
+    IsMainSummandLike (n := r) D O.rankDiff wt R
+      ∧ HasLiftTrace ϑ.invAvatar R O.rankDiff (normalizedRep O x.galRep)
+      ∧ ∃ γ : Gal(Ω/D.E),
+        HasTwistedLattice ϑ.invAvatar R γ
+          ∧ (x = x₀ → HasDivisibleSelmerLengthLe ϑ.invAvatar R ϑ.Q γ sel)
 
-
-/-- The bound `sel + 2 t′ ram + r′ loc + err` for the valuations of the eigenvalues of the operator
+/--
+The bound `sel + 2 t′ ram + r′ loc + err` for the valuations of the eigenvalues of the operator
 that clears denominators. Here `r′ = card r`, `t′ = O.rankDiff`, `loc = localDefectBound D ℓ` and
 `err = denominatorError D ℓ`; `ram` bounds the ramification of the twist and `sel` the lengths of
-the Selmer groups. -/
-noncomputable def liftValuationBound {P : Parameters} {D : Data P} (ℓ : ℕ)
-    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] (O : DescentPair D.E r n)
-    (ram sel : ENNReal) : ENNReal :=
+the Selmer groups.
+-/
+noncomputable def liftValuationBound
+    {P : Parameters} {D : Data P}
+    (ℓ : ℕ)
+    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    (O : DescentPair D.E r n) (ram sel : ENNReal)
+    : ENNReal :=
   sel + 2 * O.rankDiff * ram + card r * localDefectBound D ℓ + denominatorError D ℓ
 
 /-- Let `ϑ` be an auxiliary twist of the data `D`, with ramification at most `ram` (`IsAuxTwist`):
@@ -363,6 +379,5 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
     by simp [eval_prod, he], fun j x h_congr h_weak ↦ ?_⟩
   obtain ⟨S, hS, h_dvd⟩ := h_string j ⟨x, h_congr, h_weak⟩
   exact ⟨S, hS, h_dvd.trans (Polynomial.map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ _)))⟩
-
 
 end New.Selmer

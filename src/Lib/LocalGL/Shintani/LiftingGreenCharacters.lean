@@ -146,15 +146,17 @@ section TorusLift
 
 namespace New
 
-open Polynomial Module Finset Hall ComplexConjugate LinearMap Algebra TensorProduct
-  FiniteField Function Fin IntermediateField IsGalois Units minpoly Nat
+open Polynomial Module Finset Hall ComplexConjugate LinearMap Algebra TensorProduct FiniteField
+  Function Fin IntermediateField IsGalois Units minpoly Nat
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k L K : Type*} {r : ℕ}
-  (k' : Type*) [Field k] [Field k'] [Algebra k k'] [Finite k] [Finite k'] [Field L]
-  [Algebra k L] [Field K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
-  (T : MulChar K ℂ) {P : k[X]} {x : K}
+variable
+  {k L K : Type*} {r : ℕ}
+  (k' : Type*) [Field k] [Field k'] [Algebra k k'] [Finite k] [Finite k'] [Field L] [Algebra k L]
+  [Field K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+  (T : MulChar K ℂ)
+  {P : k[X]} {x : K}
 
 omit [Finite k] [IsScalarTower k k' K] in
 /-- Let irreducible polynomials `S` over `k'` and `P` over `k` have a common root `z`. Then
@@ -188,13 +190,16 @@ private lemma finMean_finMean_comm {α β : Type*} [Finite α] [Finite β] (F : 
   exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
 
 omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
-/-- Weighted mean over `Fin b → k'⟮x⟯ˣ` of `B` at multiplication by `u` against `∏ j, conj` of
-`thetaChar T |k'(x)| (x ^ |k| ^ a j)` at `u j`. -/
-private noncomputable abbrev labelCharFinMean (x : K) [Finite k'⟮x⟯] {b : ℕ} (a : Fin b → ℕ)
-    (B : Hall k') : ℂ :=
+/--
+Weighted mean over `Fin b → k'⟮x⟯ˣ` of `B` at multiplication by `u` against `∏ j, conj` of
+`thetaChar T |k'(x)| (x ^ |k| ^ a j)` at `u j`.
+-/
+private noncomputable abbrev labelCharFinMean
+    (x : K) [Finite k'⟮x⟯] {b : ℕ} (a : Fin b → ℕ) (B : Hall k')
+    : ℂ :=
   finMean fun u : Fin b → k'⟮x⟯ˣ ↦
-    (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
-      B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
+    (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j)))
+      * B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
 
 omit [Finite k] [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
 /-- Inductive step of `exists_rankInner_labelChar_eq_finMean`: peeling off a monic irreducible
@@ -500,9 +505,12 @@ namespace New
 open Module Polynomial Finset Matrix Hall FiniteField Finite SemidirectProduct Subgroup Function
   Subalgebra IsScalarTower
 
-variable {k k' n K : Type*} {r : ℕ} [Field k] [Field k'] [Algebra k k'] [Finite k] [Finite k']
-  [Fintype n] [DecidableEq n] [Field K] [Algebra k K] [Algebra k' K] (hp : (finrank k k').Prime)
-  (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : k[X]}
+variable
+  {k k' n K : Type*} {r : ℕ} [Field k] [Field k'] [Algebra k k'] [Finite k] [Finite k'] [Fintype n]
+  [DecidableEq n] [Field K] [Algebra k K] [Algebra k' K]
+  (hp : (finrank k k').Prime)
+  (T : MulChar K ℂ) [IsFaithfulMulChar K T]
+  {c : k[X]}
 
 /-- Let `k'` be an algebra over itself (through some automorphism) whose Galois group is trivial
 (`h_gal`), and let the structure map raise the roots of every polynomial to the power `a`

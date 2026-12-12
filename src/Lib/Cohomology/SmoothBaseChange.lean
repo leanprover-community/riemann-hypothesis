@@ -57,10 +57,12 @@ section BaseChange
 
 variable {R : CommRingCat} (A : Type) [CommRing A] [Algebra R A] (Y : Over (Spec R))
 
-/-- For Y over R, the map sending a point of Y over R in an A-algebra c to the point of the base
-change Y_A given by it and the structure map A → c. -/
-noncomputable def algToBaseChange :
-    algPointsOf A R Y ⟶ forget₂ (CommAlg A) CommRingCat ⋙ geomPoints R A Y where
+/--
+For Y over R, the map sending a point of Y over R in an A-algebra c to the point of the base
+change Y_A given by it and the structure map A → c.
+-/
+noncomputable def algToBaseChange
+    : algPointsOf A R Y ⟶ forget₂ (CommAlg A) CommRingCat ⋙ geomPoints R A Y where
   -- the point `y` together with the structure map `A → c`; the two are compatible over `R`
   app c :=
     ↾fun y ↦ ⟨(⟨y.1.1⟩, ⟨ofHom (algebraMap A c)⟩), congr(⟨$(Spec.homEquiv.eq_symm_apply.1 y.1.w)⟩)⟩
@@ -100,8 +102,10 @@ lemma isBijective_algToBaseChange (F : AbFunctor TestRing) :
 
 end BaseChange
 
-variable {C : Type _} [Category C] {ℓ : ℕ} {R : CommRingCat} {A : Type} [CommRing A]
-  [Algebra R A] [InvertsPrime A ℓ] {g : C ⥤ TestOver A} (D : ComparedTheory g)
+variable
+  {C : Type _} [Category C]
+  {ℓ : ℕ} {R : CommRingCat} {A : Type} [CommRing A] [Algebra R A] [InvertsPrime A ℓ]
+  {g : C ⥤ TestOver A} (D : ComparedTheory g)
 
 /-- If `B[1/a]` is standard étale over `MvPolynomial (Fin d) A`, then for every `f : B`, the unit
 locus `testUnitLocus (a * f)` lies in `P`. -/
@@ -278,18 +282,21 @@ private lemma isBijective_restrict_restrictScalars_iff {A : ClosurePlace} {p : �
     _ ↔ ∀ n, Subsingleton (H (relFreeAb (offClosedFiber X)) (locConstAlong (𝟭 _)) n) :=
       relFreeAb.isCohomEquiv_iff_subsingleton_rel _
 
-/-- The restriction comparison from locally constant `ZMod ℓ`-cohomology on test rings over `A`
-to test rings over `Ω`. -/
+/--
+The restriction comparison from locally constant `ZMod ℓ`-cohomology on test rings over `A`
+to test rings over `Ω`.
+-/
 private noncomputable abbrev restrictScalarsComparison (A : ClosurePlace) [InvertsPrime A ℓ] :=
   Comparison.restrict (TestOver.restrictScalars A Ω) (locConstAlong (A := A) (ℓ := ℓ) (𝟭 _))
 
-/-- The compared theory on test rings over `A` with locally constant `ZMod ℓ`-coefficients and no
-comparison maps; the line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`. -/
-private noncomputable abbrev emptyComparedTheory (A : ClosurePlace) [InvertsPrime A ℓ] :
-    ComparedTheory (𝟭 (TestOver A)) :=
+/--
+The compared theory on test rings over `A` with locally constant `ZMod ℓ`-coefficients and no
+comparison maps; the line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`.
+-/
+private noncomputable abbrev emptyComparedTheory (A : ClosurePlace) [InvertsPrime A ℓ]
+    : ComparedTheory (𝟭 (TestOver A)) :=
   -- The algebra `Ω → ℂ_[ℓ]` and `FaithfulSMul A ℂ_[ℓ]` serve as instances for the line formula.
-  let _ : Algebra Ω ℂ_[ℓ] :=
-    ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
+  let _ : Algebra Ω ℂ_[ℓ] := ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
   have _ : FaithfulSMul A ℂ_[ℓ] := A.faithfulSMul
   have h_line : (Theory.locallyConstant (A := A)).HasLineFormula := hasLineFormula_locallyConstant A
   ⟨Theory.locallyConstant, Empty, nofun, h_line, h_line⟩

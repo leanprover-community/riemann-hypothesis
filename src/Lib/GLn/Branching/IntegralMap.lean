@@ -63,24 +63,31 @@ open MvPolynomial Finset Fintype Matrix ComplexOrder Norms.L2Operator RingHom
 
 namespace New.GL
 
-variable {Φ : Type} [Fintype Φ] [DecidableEq Φ]
+variable
+  {Φ : Type} [Fintype Φ] [DecidableEq Φ]
   {n N : Φ → Type} [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)]
-  [∀ τ : Φ, DecidableEq (N τ)] (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ) {κ κ₀ γ κ' : Φ → ℕ → ℕ}
+  [∀ τ : Φ, DecidableEq (N τ)]
+  (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ)
+  {κ κ₀ γ κ' : Φ → ℕ → ℕ}
 
-/-- `New.SpansBranchingMaps ι e₀ e A` says that `A` spans the complex maps that are equivariant for
+/--
+`New.SpansBranchingMaps ι e₀ e A` says that `A` spans the complex maps that are equivariant for
 the unitary points of the block group: let `T` be a complex matrix such that, for every tuple `g`
 of unitary matrices (`(g τ)ᴴ * g τ = 1`), some `x` with blocks `x τ = diag(g τ, 1)` along `ι`
 satisfies `T * ρ_{κ,e}(x) = ρ_{κ₀,e₀}(g) * T`; then `T` is a multiple of `A`. Here `ρ_{κ,e}` is
 `New.weylRep κ e`, the Schur matrix times the powers `e τ` of the determinants, and
-`New.GL.blockScalar ι g 1` is the block matrix `diag(g τ, 1)`. -/
-def _root_.New.SpansBranchingMaps (e₀ e : Φ → ℤ)
-    (A : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ) : Prop :=
+`New.GL.blockScalar ι g 1` is the block matrix `diag(g τ, 1)`.
+-/
+def _root_.New.SpansBranchingMaps
+    (e₀ e : Φ → ℤ) (A : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ)
+    : Prop :=
   ∀ T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ,
-    (∀ g : ∀ τ : Φ, GL (n τ) ℂ, (∀ τ : Φ, (g τ).valᴴ * (g τ).val = 1) →
-      ∃ x : (τ : Φ) → GL (N τ) ℂ,
-        (∀ τ : Φ, (x τ).val = blockScalar ι (fun τ : Φ ↦ (g τ).val) 1 τ) ∧
-        T * weylRep κ e x = weylRep κ₀ e₀ g * T) →
-    ∃ a : ℂ, T = a • A
+    (∀ g : ∀ τ : Φ, GL (n τ) ℂ,
+        (∀ τ : Φ, (g τ).valᴴ * (g τ).val = 1)
+          → ∃ x : (τ : Φ) → GL (N τ) ℂ,
+            (∀ τ : Φ, (x τ).val = blockScalar ι (fun τ : Φ ↦ (g τ).val) 1 τ)
+              ∧ T * weylRep κ e x = weylRep κ₀ e₀ g * T)
+      → ∃ a : ℂ, T = a • A
 
 omit [DecidableEq Φ] in
 /-- A polynomial `P` in the entries of the matrices `z τ` which vanishes on the image of
@@ -106,15 +113,18 @@ private def unitLastRow (τ : Φ) : Matrix (N τ) (N τ) ℂ :=
   of fun a c ↦ if a = ι τ (.inr ()) ∨ a = c then 1 else 0
 
 omit [DecidableEq Φ] in
-/-- The upper-triangular projection for `newRowOrder ι ⊤` that agrees with `M` above the diagonal
-and has column sums equal to the new row `ι τ (.inr ())` of `M`. -/
-private noncomputable def upperTriangularProj (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) (τ : Φ) :
-    Matrix (N τ) (N τ) ℂ :=
+/--
+The upper-triangular projection for `newRowOrder ι ⊤` that agrees with `M` above the diagonal
+and has column sums equal to the new row `ι τ (.inr ())` of `M`.
+-/
+private noncomputable def upperTriangularProj (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) (τ : Φ)
+    : Matrix (N τ) (N τ) ℂ :=
   of fun a c ↦
-    (if newRowOrder ι ⊤ τ a < newRowOrder ι ⊤ τ c then M τ a c else 0) +
-      if a = c then
-        M τ (ι τ (.inr ())) c - ∑ d with newRowOrder ι ⊤ τ d < newRowOrder ι ⊤ τ c, M τ d c
-      else 0
+    (if newRowOrder ι ⊤ τ a < newRowOrder ι ⊤ τ c then M τ a c else 0)
+      + if a = c then
+          M τ (ι τ (.inr ())) c - ∑ d with newRowOrder ι ⊤ τ d < newRowOrder ι ⊤ τ c, M τ d c
+        else
+          0
 
 omit [DecidableEq Φ] [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
 /-- `upperTriangularProj` is `ℂ`-linear in `M`. -/
@@ -239,19 +249,25 @@ lemma exists_cyclic_lower_triangular (κ : Φ → ℕ → ℕ) :
   refine (dotProductEquiv ℂ (WeylIndexFamily N κ)).injective (ext_schur_weylEval E fun g ↦ ?_)
   simpa [v] using h_zero fun τ : Φ ↦ (g τ).val
 
-/-- The kernel of the branching map: for arrays `x` (rows `n`) and `y` (rows `N`) over a commutative
+/--
+The kernel of the branching map: for arrays `x` (rows `n`) and `y` (rows `N`) over a commutative
 ring `S`, the value of `branchVector S ι γ κ'` at `diag(xᵀ, 1) y`, where `xᵀ` is the transposed
-square part of `x` in the row order `rowEquivFin`. -/
-private def branchKernel (γ κ' : Φ → ℕ → ℕ) {S : Type} [CommRing S] (x : Sigma n × ℕ → S)
-    (y : Sigma N × ℕ → S) : S :=
-  eval y (rowSubst (blockScalar ι (fun τ : Φ ↦ (squarePart (rowEquivFin n) x τ)ᵀ) 1)
-    (branchVector S ι γ κ'))
+square part of `x` in the row order `rowEquivFin`.
+-/
+private def branchKernel
+    (γ κ' : Φ → ℕ → ℕ) {S : Type} [CommRing S] (x : Sigma n × ℕ → S) (y : Sigma N × ℕ → S)
+    : S :=
+  eval y
+    (rowSubst (blockScalar ι (fun τ : Φ ↦ (squarePart (rowEquivFin n) x τ)ᵀ) 1)
+      (branchVector S ι γ κ'))
 
 variable (n) in
-/-- The linear map `θ ↦ toPoly n κ₀ θ * detPow S n d` with `d τ = κ' τ (rankAt n τ)`: the
-polynomial of the coordinate vector `θ` times the powers `d τ` of the determinants. -/
-private def detPowToPoly (κ₀ κ' : Φ → ℕ → ℕ) (S : Type) [CommRing S] :
-    (WeylIndexFamily n κ₀ → S) →ₗ[S] MatrixPoly (Sigma n) S :=
+/--
+The linear map `θ ↦ toPoly n κ₀ θ * detPow S n d` with `d τ = κ' τ (rankAt n τ)`: the
+polynomial of the coordinate vector `θ` times the powers `d τ` of the determinants.
+-/
+private def detPowToPoly (κ₀ κ' : Φ → ℕ → ℕ) (S : Type) [CommRing S]
+    : (WeylIndexFamily n κ₀ → S) →ₗ[S] MatrixPoly (Sigma n) S :=
   .mulRight S (detPow S n fun τ : Φ ↦ κ' τ (rankAt n τ)) ∘ₗ toPoly n κ₀
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (N τ)] [∀ τ : Φ, DecidableEq (n τ)] in
@@ -521,13 +537,15 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
     LinearMap.smul_apply, detPowToPoly_smul_schur_mulVec g, smul_eval, eval_rowSubst,
     mul_left_comm]
 
-/-- The equivariance defect operator for branching maps at a tuple `g` of matrices: it sends `T` to
-`T * schur (γ + κ') (diag(g, 1)) - (∏ τ, det (g τ) ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T)`. -/
-private def branchingDefect {R : Type} [CommRing R] (κ₀ γ κ' : Φ → ℕ → ℕ)
-    (g : (τ : Φ) → Matrix (n τ) (n τ) R) :
-    Module.End R (Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) R) :=
-  mulRightLinearMap _ R (schur (γ + κ') (blockScalar (R := R) ι g 1)) -
-    (∏ τ, (g τ).det ^ κ' τ (rankAt n τ)) • mulLeftLinearMap _ R (schur κ₀ g)
+/--
+The equivariance defect operator for branching maps at a tuple `g` of matrices: it sends `T` to
+`T * schur (γ + κ') (diag(g, 1)) - (∏ τ, det (g τ) ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T)`.
+-/
+private def branchingDefect
+    {R : Type} [CommRing R] (κ₀ γ κ' : Φ → ℕ → ℕ) (g : (τ : Φ) → Matrix (n τ) (n τ) R)
+    : Module.End R (Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) R) :=
+  mulRightLinearMap _ R (schur (γ + κ') (blockScalar (R := R) ι g 1))
+    - (∏ τ, (g τ).det ^ κ' τ (rankAt n τ)) • mulLeftLinearMap _ R (schur κ₀ g)
 
 /-- Evaluating the `(i, j)`-entry of `branchingDefect` at the generic matrix tuple
 `genericMatrixAt ℂ n` and `T.map C` at a complex matrix tuple `z` yields the `(i, j)`-entry of

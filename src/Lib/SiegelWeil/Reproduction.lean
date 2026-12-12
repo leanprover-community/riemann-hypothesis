@@ -343,14 +343,17 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
 /-! ### The reproducing formula -/
 
 /-- The indicator function of the inclusion matrix `inclMatrix 𝔪.ResidueRing e` modulo `𝔪`. -/
-private noncomputable abbrev inclIndicator (𝔪 : Modulus E) (e : n ↪ n') :
-    Matrix n' n 𝔪.ResidueRing → ℂ :=
+private noncomputable abbrev inclIndicator (𝔪 : Modulus E) (e : n ↪ n')
+    : Matrix n' n 𝔪.ResidueRing → ℂ :=
   Pi.single (inclMatrix 𝔪.ResidueRing e) 1
 
-/-- The theta datum for a Fock vector `v` paired with `inclIndicator 𝔪 e` on
-`Hom(S, stdSpace E n')`. -/
-private noncomputable abbrev inclModDatum [WeilData E] (S : Space E n s) (𝔪 : Modulus E)
-    (e : n ↪ n') (v : PairFock E s (1 : n' → ℤˣ)) : 𝒮 (S.hom (stdSpace E n')) :=
+/--
+The theta datum for a Fock vector `v` paired with `inclIndicator 𝔪 e` on
+`Hom(S, stdSpace E n')`.
+-/
+private noncomputable abbrev inclModDatum
+    [WeilData E] (S : Space E n s) (𝔪 : Modulus E) (e : n ↪ n') (v : PairFock E s (1 : n' → ℤˣ))
+    : 𝒮 (S.hom (stdSpace E n')) :=
   modDatum S (stdSpace E n') 𝔪 (inclIndicator 𝔪 e) v
 
 /-- Let `S` have signs `s` and let the order `O` put the sign `+1` first. Let `u` be `K`-dominant

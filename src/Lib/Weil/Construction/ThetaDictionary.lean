@@ -57,10 +57,11 @@ variable (X : Type) [Fintype X]
 
 /-- The standard Hermitian form `u* z = ∑ conj (u x) z x` on `ℂ^X`. -/
 noncomputable def fockForm : RealComplexForm (X → ℂ) :=
-  LinearMap.toContinuousLinearMap
-    { toFun u := LinearMap.toContinuousLinearMap (dotProductBilin ℂ ℂ (star u))
-      map_add' u v := ContinuousLinearMap.ext fun z ↦ by simp
-      map_smul' r u := ContinuousLinearMap.ext fun z ↦ by simp [star_trivial] }
+  LinearMap.toContinuousLinearMap {
+    toFun u := LinearMap.toContinuousLinearMap (dotProductBilin ℂ ℂ (star u))
+    map_add' u v := ContinuousLinearMap.ext fun z ↦ by simp
+    map_smul' r u := ContinuousLinearMap.ext fun z ↦ by simp [star_trivial]
+  }
 
 variable {X}
 
@@ -134,8 +135,10 @@ lemma smul_mem_idealLattice {δ : E} (hδ : ↑δ ∈ Ô E) {γ : n → E} (hγ 
 
 variable [Fintype n]
 
-/-- The translation `T_γ` of functions on `ℂ^(Φ × n)`: the translation by the real image of `γ`,
-twisted by the exponential factor of the standard Hermitian form (`thetaShift`). -/
+/--
+The translation `T_γ` of functions on `ℂ^(Φ × n)`: the translation by the real image of `γ`,
+twisted by the exponential factor of the standard Hermitian form (`thetaShift`).
+-/
 noncomputable def ratShift (γ : n → E) : Module.End ℂ ((InfinitePlace E × n → ℂ) → ℂ) :=
   (fockForm (InfinitePlace E × n)).thetaShift (realImage γ)
 
@@ -287,10 +290,11 @@ lemma signedShift_add {γ γ' : n → E} (hγ : γ ∈ idealLattice E n) (hγ' :
   simp only [signedShift_apply, map_smul, ratShift_ratShift, smul_smul,
     semichar_finiteImage_add hγ hγ', mul_comm (semichar (finiteImage γ)), mul_assoc]
 
-/-- A theta function for a subgroup `Y` of `Eⁿ` is an entire function on `ℂ^(Φ × n)` that the
-signed translations `signedShift γ`, `γ ∈ Y`, fix. -/
-structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n → ℂ) → ℂ) :
-    Prop where
+/--
+A theta function for a subgroup `Y` of `Eⁿ` is an entire function on `ℂ^(Φ × n)` that the
+signed translations `signedShift γ`, `γ ∈ Y`, fix.
+-/
+structure IsThetaFunction (Y : AddSubgroup (n → E)) (F : (InfinitePlace E × n → ℂ) → ℂ) : Prop where
   /-- The function is entire. -/
   differentiable : Differentiable ℂ F
   /-- The signed translations along `Y` fix the function. -/
@@ -303,9 +307,11 @@ lemma semichar_neg (x : n → 𝔸f E) : semichar (-x) = semichar x := by
 
 section CanonicalMultiplier
 
-variable {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
+variable
+  {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
   (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
-    b u x = conj (Φ x.1 (traceOne : E)) * u x) (γ : n → E)
+    b u x = conj (Φ x.1 (traceOne : E)) * u x)
+  (γ : n → E)
 
 include hb
 
@@ -342,14 +348,13 @@ lemma mem_realLattice {x : InfinitePlace E × n → ℂ} :
 
 /-- The image of `𝔞₀ⁿ` is a lattice of full rank in `ℂ^(Φ × n)`. -/
 instance : IsFullRankLattice (realLattice E n) := by
-  have h_unit : IsUnit (realImage fun _ : n ↦ (1 : E)) := by
-    simp [Pi.isUnit_iff, realImage_apply]
+  have h_unit : IsUnit (realImage fun _ : n ↦ (1 : E)) := by simp [Pi.isUnit_iff, realImage_apply]
   -- The image is the lattice `Variety.classLattice` of the trivial torsion class `⊥` for the scalar
   -- matrix `α`, in the real coordinates scaled by the image of `1`.
   let Q : Variety.RealVectors E n ≃L[ℝ] (InfinitePlace E × n → ℂ) :=
-    ((LinearEquiv.curry ℝ ℂ n (InfinitePlace E)).symm ≪≫ₗ
-      LinearEquiv.funCongrLeft ℝ ℂ (Equiv.prodComm (InfinitePlace E) n) ≪≫ₗ
-      h_unit.unit.mulLeftLinearEquiv ℝ _).toContinuousLinearEquiv
+    ((LinearEquiv.curry ℝ ℂ n (InfinitePlace E)).symm
+      ≪≫ₗ LinearEquiv.funCongrLeft ℝ ℂ (Equiv.prodComm (InfinitePlace E) n)
+      ≪≫ₗ h_unit.unit.mulLeftLinearEquiv ℝ _).toContinuousLinearEquiv
   have h_eq : realLattice E n = Variety.classLattice (.scalar n α) ⊥ Q := by
     ext x
     -- Both sides consist of images of the `γ` with `α⁻¹ γ` integral; compare the two images.
@@ -363,7 +368,8 @@ end Dictionary
 
 section StandardSpace
 
-variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
+variable
+  {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
   {F : (InfinitePlace E × n → ℂ) → ℂ} {ε : n → ℤˣ} (V : Space E n ε)
 
 /-- The theta function of a vector, as a linear map. -/
@@ -538,24 +544,28 @@ lemma finrank_thetaSpace_realLattice
     h_sq.trans (AddSubgroup.relIndex_eq_one.2 (dualLattice_fockForm_le_realLattice h_AH))
   exact (pow_eq_one_iff.1 h_one).resolve_right two_ne_zero
 
-/-- Let `V` be a standard space over the CM field `E` (all signs `+1`, point the identity matrix).
+/--
+Let `V` be a standard space over the CM field `E` (all signs `+1`, point the identity matrix).
 A function `F` on `ℂ^(Φ × n)` is a theta function for the lattice `𝔞₀ⁿ` of `Eⁿ`, that is, entire
 and fixed by its signed translations, exactly when it is a multiple of the theta function of the
-vacuum vector of `V`. -/
-theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
-    IsThetaFunction (idealLattice E n) F ↔ ∃ c : ℂ, c • entireTheta V.vacElem = F := by
+vacuum vector of `V`.
+-/
+theorem Space.isThetaFunction_iff_exists_smul_entireTheta
+    : IsThetaFunction (idealLattice E n) F ↔ ∃ c : ℂ, c • entireTheta V.vacElem = F := by
   -- The theta functions are those of the Hermitian form `B` on `ℂ^(Φ × n)` for the image of `𝔞₀ⁿ`.
   let b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ :=
     .pi fun x ↦ conj (Φ x.1 (traceOne : E)) • .proj x
-  have hb (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n) :
-      b u x = conj (Φ x.1 (traceOne : E)) * u x := rfl
+  have hb (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n)
+      : b u x = conj (Φ x.1 (traceOne : E)) * u x :=
+    rfl
   let B : LatticeForm (realLattice E n) := fockForm (InfinitePlace E × n)
   let W := B.thetaSpace (canonicalMultiplier B b)
   have h_vac : entireTheta V.vacElem ∈ W :=
     (mem_thetaSpace_iff_isThetaFunction hb).2 V.isThetaFunction_vacElem
   -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
-  have h_span := eq_span_singleton_of_mem_of_finrank_eq_one
-    (finrank_thetaSpace_realLattice hb) h_vac V.entireTheta_vacElem_ne_zero
+  have h_span :=
+    eq_span_singleton_of_mem_of_finrank_eq_one (finrank_thetaSpace_realLattice hb) h_vac
+      V.entireTheta_vacElem_ne_zero
   rw [← mem_thetaSpace_iff_isThetaFunction hb, h_span, Submodule.mem_span_singleton]
 
 end StandardSpace

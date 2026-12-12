@@ -96,8 +96,10 @@ section ExchangeCore
 
 open Matrix MeasureTheory NumberField Fintype Fock CoordChange Weil Seesaw
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n r b : Type} [Fintype n] [DecidableEq n]
-  [Fintype r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
+variable
+  {E : Type} [Field E] [CMType E] [WeilData E]
+  {n r b : Type} [Fintype n] [DecidableEq n] [Fintype r] [Fintype b] [DecidableEq b]
+  {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
 
 variable [DecidableEq r] in
 /-- For spaces `W` and `V`, characters `a` and `b`, a Schwartz function `f` on `W.hom V`, and
@@ -110,9 +112,11 @@ private lemma thetaIntegral_eq_inv_mul (W : Space E n s) (V : Space E r t) (a b 
   simpa using pairTheta_twist W V a 1 1 b f g h
 
 variable (E s u) in
-/-- Passing to adjoint maps: the change of coordinates that carries data for the pair `(U, W)` to
+/--
+Passing to adjoint maps: the change of coordinates that carries data for the pair `(U, W)` to
 data for `(W, U⁻)`. Here `W` has signs `s`, `U` has signs `u` and the opposite space `U⁻` has
-signs `-u`. -/
+signs `-u`.
+-/
 abbrev adjointCoords : CoordChange E (.id ℂ) (homSigns u s) (homSigns s (-u)) :=
   flipCoords (E := E) (s := s) star_normNegOne_mul_self (t := u) rfl
 
@@ -122,8 +126,10 @@ lemma adjointCoords_finEquiv_apply (x : b × n → 𝔸f E) (i : n × b) :
     (adjointCoords E s u).finEquiv x i = (normNegOne (E := E) : Ô E) * star (x i.swap) :=
   rfl
 
-/-- The real vector `y^ad` for `(W, U⁻)` that belongs to a real vector `y` for `(U, W)`: the image
-of `y` under the real part of `adjointCoords`. -/
+/--
+The real vector `y^ad` for `(W, U⁻)` that belongs to a real vector `y` for `(U, W)`: the image
+of `y` under the real part of `adjointCoords`.
+-/
 def adjointDatum (y : PairFock E u s) : PairFock E s (-u) := (adjointCoords E s u).realMap y
 
 /-- Let `U`, `W` have signs `u`, `s` and let `y` be a vector of the real Fock space of `(U, W)` all
@@ -458,20 +464,27 @@ open MeasureTheory NumberField Fintype Space Equiv Fock MixedModel Heisenberg Or
 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
-/-- The coordinate splitting identifying `InfinitePlace E × (r ⊕ n) × n → ℂ` with the product of
-its `r`- and `n`-blocks. -/
-private noncomputable abbrev splitCoordEquiv {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ} :
-    (InfinitePlace E × (r ⊕ n) × n → ℂ) ≃ₜ+
-      (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
+/--
+The coordinate splitting identifying `InfinitePlace E × (r ⊕ n) × n → ℂ` with the product of
+its `r`- and `n`-blocks.
+-/
+private noncomputable abbrev splitCoordEquiv {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    : (InfinitePlace E × (r ⊕ n) × n → ℂ)
+      ≃ₜ+ (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
   (realCoordSum (realSigns_comp_split (E := E)
     (homSigns_sum_target (s' := s) (signs_comp_refl : Sum.elim t s ∘ _ = _)))).equiv.symm
 
-/-- The coherent-state slice of `T : PairFock E s t →L[ℂ] ℂ` along the coordinate splitting
-`splitCoordEquiv`. -/
-private noncomputable abbrev coherentSlice {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ}
-    (T : PairFock E s t →L[ℂ] ℂ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : PairFock E s s :=
-  T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector) •
-    realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector
+/--
+The coherent-state slice of `T : PairFock E s t →L[ℂ] ℂ` along the coordinate splitting
+`splitCoordEquiv`.
+-/
+private noncomputable abbrev coherentSlice
+    {r : Type} [Fintype r] [DecidableEq r]
+    {t : r → ℤˣ} (T : PairFock E s t →L[ℂ] ℂ)
+    (u : InfinitePlace E × (r ⊕ n) × n → ℂ)
+    : PairFock E s s :=
+  T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector)
+    • realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector
 
 omit [WeilData E] in
 /-- For a continuous linear functional `T : PairFock E s t →L[ℂ] ℂ` and a Schwartz vector
@@ -675,9 +688,13 @@ lemma eq_mul_of_integral_pairTheta (J : Space E n 1) (γ : AutChar E) (f : 𝒮 
 
 section EqualRankExchange
 
-variable (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k) (J : Space E m 1) {p : Type}
-  [Fintype p] [DecidableEq p] (X : Space E n s) (A : (hyperbolicSum Unit X).Splitting J p)
-  [IsBaseAdapted A] (h_planes : 1 + negCount s = card p)
+variable
+  (μ : InfinitePlace E → ℤ)
+  {k : ℕ} (hm : card m = 2 * k)
+  (J : Space E m 1)
+  {p : Type} [Fintype p] [DecidableEq p]
+  (X : Space E n s) (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
+  (h_planes : 1 + negCount s = card p)
   {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
 include hm J A h_planes
 
@@ -1014,9 +1031,10 @@ private lemma liftFn_eq_and_isLocallyConstant_liftIntegralFn {E : Type} [Field E
     h_schwartz.locally_constant.comp_continuous (f := fun y ↦ ρ ∘ matrixToVec y)
       (by fun_prop [matrixToVec])
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n a b : Type} [Fintype n] [DecidableEq n]
-  [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ}
-  (W : Space E n s) (V : Space E a t) (V' : Space E b t')
+variable
+  {E : Type} [Field E] [CMType E] [WeilData E]
+  {n a b : Type} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+  {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ} (W : Space E n s) (V : Space E a t) (V' : Space E b t')
 
 /-- Let `W`, `V`, `V'` be spaces with coordinates indexed by `n`, `a`, `b`, split by
 `σ : b ⊕ a ≃ n`, and let the tame character `𝔠` be ramified exactly at the primes of the modulus
@@ -1127,7 +1145,8 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
     exists_areMatched_modDatum_eq W V V' σ 𝔪 𝔠 h_places (by rwa [hχ] at h_matched)
   simpa only [hΦ, hΨ] using h_exch Φ' Ψ' h_locally_const h_matched'
 
-/-- Let `W`, `V`, `V'` have ranks `|n| = |b| + |a|` (split by `σ`), `|a| = |b| + 2e`, `|b|`. Let `W`
+/--
+Let `W`, `V`, `V'` have ranks `|n| = |b| + |a|` (split by `σ`), `|a| = |b| + 2e`, `|b|`. Let `W`
 have as many negative signs `q` as `V` and `V'` together, with `2q + 2 ≤ |n| ≤ 2 μ + 2q`, and let
 `v` be a real Schwartz vector for `(V', W)`. There are `C > 0` and a Schwartz vector `x` for
 `(W, V)`, chosen before `𝔪` and `ν`, such that every character `ν` of `[U(1)]` of weight `μ` that is
@@ -1136,26 +1155,33 @@ For all `α`, `α'` such that the characters `α.spaceChar |a|` of `V` and `α'.
 have product inverse to the base change `x ↦ ν (x / x̄)`, and all matched functions `Φ`, `Ψ` modulo
 `𝔪`, the theta integral of `(x, Φ)` over `[U(V)]` is `c` times that of `(v, Ψ)` over `[U(V')]`, as
 functions on `U(W)`. The character of `W` is `rankTwist ν⁻¹ n = ν⁻¹ υ ^ (|n| / 2)`, and `modDatum`
-puts a function modulo `𝔪` at the primes of `𝔪` and the vacuum at the other finite places. -/
-theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t + negCount t')
-    {e : ℕ} (h_rank : card a = card b + 2 * e) (h_few_neg : 2 * negCount s + 2 ≤ card n)
+puts a function modulo `𝔪` at the primes of `𝔪` and the vacuum at the other finite places.
+-/
+theorem exchange_identity
+    (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t + negCount t')
+    {e : ℕ} (h_rank : card a = card b + 2 * e)
+    (h_few_neg : 2 * negCount s + 2 ≤ card n)
     {μ : NumberField.InfinitePlace E → ℤ}
     (hμ : ∀ τ : NumberField.InfinitePlace E, card n ≤ 2 * μ τ + 2 * negCount s)
-    {v : PairFock E t' s} (hv : IsSchwartzVector v) :
-    ∃ C : ℝ, 0 < C ∧ ∃ x : PairFock E s t, IsSchwartzVector x ∧
-      ∀ (𝔪 : Modulus E) (ν : AutChar E) (χ : MulChar 𝔪.ResidueRing ℂ), IsTameFor 𝔪 ν μ χ →
-      ∃ c : ℂ,
-        ‖c‖ ^ 2 = C * lValueProd 𝔪.places ν e ∧
-        C * lValueProd 𝔪.places ν e ≠ 0 ∧
-        ∀ α α' : AutChar E,
-          α.spaceChar (card a) * α'.spaceChar (card b) = ν.baseChange⁻¹ →
-          ∀ (Φ : Matrix a n 𝔪.ResidueRing → ℂ) (Ψ : Matrix n b 𝔪.ResidueRing → ℂ),
-            AreMatched ⊤ σ χ Φ Ψ →
-            ∀ g : G E s,
-              thetaIntegral W V (rankTwist ν⁻¹ n) α (modDatum W V 𝔪 Φ x) g =
-                c * ∫ h : G E t',
-                  pairTheta V' W α' (rankTwist ν⁻¹ n) (modDatum V' W 𝔪 Ψ v) (h, g)
-                  ∂V'.quotMeasure := by
+    {v : PairFock E t' s} (hv : IsSchwartzVector v)
+    : ∃ C : ℝ,
+      0 < C
+        ∧ ∃ x : PairFock E s t,
+          IsSchwartzVector x
+            ∧ ∀ (𝔪 : Modulus E) (ν : AutChar E) (χ : MulChar 𝔪.ResidueRing ℂ),
+              IsTameFor 𝔪 ν μ χ
+                → ∃ c : ℂ,
+                  ‖c‖ ^ 2 = C * lValueProd 𝔪.places ν e ∧ C * lValueProd 𝔪.places ν e ≠ 0
+                    ∧ ∀ α α' : AutChar E,
+                      α.spaceChar (card a) * α'.spaceChar (card b) = ν.baseChange⁻¹
+                        → ∀ (Φ : Matrix a n 𝔪.ResidueRing → ℂ) (Ψ : Matrix n b 𝔪.ResidueRing → ℂ),
+                          AreMatched ⊤ σ χ Φ Ψ
+                            → ∀ g : G E s,
+                              thetaIntegral W V (rankTwist ν⁻¹ n) α (modDatum W V 𝔪 Φ x) g
+                                = c
+                                  * ∫ h : G E t',
+                                    pairTheta V' W α' (rankTwist ν⁻¹ n) (modDatum V' W 𝔪 Ψ v) (h, g)
+                                    ∂V'.quotMeasure := by
   -- `exchange_theorem` is the case `α = 1`, `α' = rankTwist ν⁻¹ n`; other splitting characters
   -- multiply both sides by the same factor `α (det g)⁻¹`.
   obtain ⟨C, x, hx, h_exch⟩ := exchange_theorem W V V' σ h_signs h_rank h_few_neg hμ hv
@@ -1178,8 +1204,9 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
   have h_char' : γ * α⁻¹ = α' := by rw [← h_char, mul_inv_cancel_comm]
   -- The twist law on both kernels, with the factor `d = α (det g)⁻¹`.
   let d : ℂ := (α.val g.det : ℂ)⁻¹
-  have h_right (h : G E t') : pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) =
-      d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
+  have h_right (h : G E t')
+      : pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g)
+        = d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
     simpa [h_char', circleChar_inv_apply] using
       pairTheta_twist V' W γ γ α⁻¹ 1 (modDatum V' W 𝔪 Ψ v) h g
   rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g, mul_left_comm]

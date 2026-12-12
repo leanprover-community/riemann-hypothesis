@@ -78,29 +78,35 @@ open Matrix MulAction
 
 namespace New.Rows
 
-variable {R S r a c N : Type} [CommRing R] [CommRing S] [Fintype r] [DecidableEq r] [Fintype N]
-  [DecidableEq N] {K : Type*} [CommMonoidWithZero K] (χ : MulChar R K) (φ : R →+* S)
-  (w : Matrix c N S)
+variable
+  {R S r a c N : Type}
+  [CommRing R] [CommRing S] [Fintype r] [DecidableEq r] [Fintype N] [DecidableEq N]
+  {K : Type*} [CommMonoidWithZero K]
+  (χ : MulChar R K) (φ : R →+* S) (w : Matrix c N S)
 
 /-- The columns of the square matrix z outside the image of e are those of the identity matrix. -/
 abbrev FixesColsOff (e : r ↪ N) (z : Matrix N N R) : Prop :=
   z * (1 - inclMatrix R e * (inclMatrix R e)ᵀ) = 1 - inclMatrix R e * (inclMatrix R e)ᵀ
 
-/-- The subgroup of the A in GL_N(R) such that (a) the columns of A outside the image of e are those
+/--
+The subgroup of the A in GL_N(R) such that (a) the columns of A outside the image of e are those
 of 1, and (b) w · φ(A) = w. Condition (a) says that A fixes the projection
 `1 - inclMatrix R e * (inclMatrix R e)ᵀ` under left multiplication. Condition (b) says that φ(A)
-fixes w under right multiplication, hence the passage through the opposite group. -/
+fixes w under right multiplication, hence the passage through the opposite group.
+-/
 def rowStabilizer (e : r ↪ N) : Subgroup (GL N R) :=
   -- the set is the intersection of two stabilizers, for left and for right multiplication
   Subgroup.copy (s := {A : GL N R | FixesColsOff e A.val ∧ w * A.val.map φ = w})
-    (stabilizer (GL N R) (1 - inclMatrix R e * (inclMatrix R e)ᵀ) ⊓
-      ((stabilizer (Matrix N N S)ᵐᵒᵖˣ w.row).comap Units.opEquiv.symm.toMonoidHom).unop.comap
+    (stabilizer (GL N R) (1 - inclMatrix R e * (inclMatrix R e)ᵀ)
+      ⊓ ((stabilizer (Matrix N N S)ᵐᵒᵖˣ w.row).comap Units.opEquiv.symm.toMonoidHom).unop.comap
         (GeneralLinearGroup.map φ))
     rfl
 
 open scoped Classical in
-/-- The function of an N×r matrix σ equal to χ(det of the rows e of σ) if
-`w * σ.map φ = w * inclMatrix S e`, and 0 otherwise. -/
+/--
+The function of an N×r matrix σ equal to χ(det of the rows e of σ) if
+`w * σ.map φ = w * inclMatrix S e`, and 0 otherwise.
+-/
 def columnDatum (e : r ↪ N) (σ : Matrix N r R) : K :=
   if w * map σ φ = w * inclMatrix S e then χ (submatrix σ e id).det else 0
 
@@ -163,8 +169,10 @@ namespace New.Rows
 
 open NumberField Matrix Finset MeasureTheory Ideal.Quotient Exchange Subgroup IsLevel Fock Space
 
-variable {E n b : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b]
-  [DecidableEq b] {s : n → ℤˣ} {𝔪 : Modulus E}
+variable
+  {E n b : Type}
+  [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b]
+  {s : n → ℤˣ} {𝔪 : Modulus E}
 variable {t : b → ℤˣ}
 
 /-- Let `S` and `V` be hermitian spaces with signs `s` and `t` at the infinite places. If some place
@@ -397,11 +405,13 @@ lemma stdClassSum_tower (H : Subgroup (GL b 𝔪.ResidueRing)) {f f₀ : Gf E b 
         𝔪.stdLevelIndex_levelOfSubgroup, index_eq_card]
 
 variable (s) in
-/-- The substitution `x_τ ↦ c_τᵀ x_τ` in the columns `j` with `s j = 1` and `x_τ ↦ d_τ x_τ` in the
+/--
+The substitution `x_τ ↦ c_τᵀ x_τ` in the columns `j` with `s j = 1` and `x_τ ↦ d_τ x_τ` in the
 other columns, on complex polynomials in the entries of `b × n` matrices `x_τ`, one for each
-infinite place `τ`. -/
-abbrev signedRowSubst (c d : InfinitePlace E → Matrix b b ℂ) :
-    MvPolynomial (InfinitePlace E × b × n) ℂ →ₐ[ℂ] MvPolynomial (InfinitePlace E × b × n) ℂ :=
+infinite place `τ`.
+-/
+abbrev signedRowSubst (c d : InfinitePlace E → Matrix b b ℂ)
+    : MvPolynomial (InfinitePlace E × b × n) ℂ →ₐ[ℂ] MvPolynomial (InfinitePlace E × b × n) ℂ :=
   MvPolynomial.aeval fun ((τ, k, j) : InfinitePlace E × b × n) ↦
     ∑ i : b, (if s j = 1 then c τ i k else d τ k i) • MvPolynomial.X (τ, i, j)
 
@@ -506,27 +516,36 @@ lemma fixesLeft_modKernelStdSpace {α β : AutChar E}
 
 section
 
-variable {R S r a c : Type} {K : Type*} [CommRing R] [CommRing S] [CommSemiring K]
-  [Fintype r] [DecidableEq r] (χ : MulChar R K)
+variable
+  {R S r a c : Type} {K : Type*}
+  [CommRing R] [CommRing S] [CommSemiring K] [Fintype r] [DecidableEq r]
+  (χ : MulChar R K)
 
-/-- The twisted left translate `x ↦ χ (det A) * Ψ (A⁻¹ * x)` of a function `Ψ` on `b × a` matrices
-over `R` by an invertible matrix `A` in `GL_b(R)`. -/
-private def twistedTranslate (A : GL b R) (Ψ : Matrix b a R → K) :
-    Matrix b a R → K :=
+/--
+The twisted left translate `x ↦ χ (det A) * Ψ (A⁻¹ * x)` of a function `Ψ` on `b × a` matrices
+over `R` by an invertible matrix `A` in `GL_b(R)`.
+-/
+private def twistedTranslate (A : GL b R) (Ψ : Matrix b a R → K) : Matrix b a R → K :=
   χ A.val.det • fun x ↦ Ψ (A⁻¹.val * x)
 
-/-- The matrix datum `x ↦ χ (det x″) * F (x″⁻¹ * x′)` for a block matrix `x = (x′ | x″)` with
-`x′ : Matrix b a R` and `x″ : Matrix b b R`. -/
+/--
+The matrix datum `x ↦ χ (det x″) * F (x″⁻¹ * x′)` for a block matrix `x = (x′ | x″)` with
+`x′ : Matrix b a R` and `x″ : Matrix b b R`.
+-/
 private def fullDatum (F : Matrix b a R → K) (x : Matrix b (a ⊕ b) R) : K :=
   χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
 
-/-- The restricted matrix datum for a block matrix `x = (x′ | x″)`: with `σ` the columns `e` of
+/--
+The restricted matrix datum for a block matrix `x = (x′ | x″)`: with `σ` the columns `e` of
 `x″`, its value is `columnDatum χ φ w e σ * F x′` if `x″` has the columns of `1` outside the image
-of `e`, and `0` otherwise. -/
-private def rowStabilizerDatum [DecidableEq R] (φ : R →+* S) (w : Matrix c b S)
-    (e : r ↪ b) (F : Matrix b a R → K) (x : Matrix b (a ⊕ b) R) : K :=
-  columnDatum χ φ w e (x.toCols₂.submatrix id e) *
-    if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
+of `e`, and `0` otherwise.
+-/
+private def rowStabilizerDatum
+    [DecidableEq R]
+    (φ : R →+* S) (w : Matrix c b S) (e : r ↪ b) (F : Matrix b a R → K) (x : Matrix b (a ⊕ b) R)
+    : K :=
+  columnDatum χ φ w e (x.toCols₂.submatrix id e)
+    * if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
 
 /-- The full datum `fullDatum χ F` is invariant under `twistedTranslate χ A` for every `A` in
 `GL_b(R)`. -/
@@ -543,7 +562,9 @@ private lemma twistedTranslate_fullDatum (F : Matrix b a R → K) (A : GL b R) :
 
 section RowStabilizerDatum
 
-variable [DecidableEq R] {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
+variable
+  [DecidableEq R]
+  {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
   (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
 include hF
 

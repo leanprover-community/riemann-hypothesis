@@ -56,9 +56,10 @@ section RealData
 
 open Fock Heisenberg Rep
 
-variable {E n : Type*}
-  {s : n → ℤˣ} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
-  (V : Space E n s) (v w : IsVacuum.Model (realHeisenberg (realSigns E s))) (f f' : 𝒮 V)
+variable
+  {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
+  (V : Space E n s)
+  (v w : IsVacuum.Model (realHeisenberg (realSigns E s))) (f f' : 𝒮 V)
 
 /-- For v in the Fock space, f in 𝒮(V) and a bounded linear map T from 𝒮(V) to a Banach space,
 T(v ⊗ f) = ∫ v(y) T(ϱ(y) f) dy, with y over real vectors in Fock coordinates (`New.realVec`). -/
@@ -130,8 +131,10 @@ lemma continuous_realVec :
 
 variable [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} (f : 𝒮 V)
 
-/-- For f in 𝒮(V), the function Θ_f(y) = θ(ϱ(y)f)·exp(|y|²/2) of a real vector y in Fock
-coordinates, placed in the adelic vectors with finite part zero. -/
+/--
+For f in 𝒮(V), the function Θ_f(y) = θ(ϱ(y)f)·exp(|y|²/2) of a real vector y in Fock
+coordinates, placed in the adelic vectors with finite part zero.
+-/
 noncomputable def entireTheta (y : NumberField.InfinitePlace E × n → ℂ) : ℂ :=
   f (realVec y) / realVac y
 
@@ -274,15 +277,21 @@ namespace New.Space.Splitting
 open NumberField Matrix Fock Exchange Prod Complex Fintype ComplexOrder MeasureTheory Heisenberg Rep
   IsVacuum
 
-variable {E : Type _} [Field E] [CMType E] [WeilData E] {n n₀ p : Type _} [Fintype n]
-  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
-  {s₀ : n₀ → ℤˣ} {V : Space E n s} {V₀ : Space E n₀ s₀} {D : V.Splitting V₀ p}
-  (L : 𝒮 V →L[ℂ] 𝒮 V₀) (A : Matrix n p (𝔸 E)) {T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀}
+variable
+  {E : Type _} [Field E] [CMType E] [WeilData E]
+  {n n₀ p : Type _}
+  [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : Space E n s} {V₀ : Space E n₀ s₀} {D : V.Splitting V₀ p}
+  (L : 𝒮 V →L[ℂ] 𝒮 V₀)
+  (A : Matrix n p (𝔸 E))
+  {T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀}
 
-/-- The archimedean part of an adelic matrix A as one complex matrix, block diagonal over the
-infinite places, whose block at τ is the τ-component of A. -/
-noncomputable def realMatrix {E : Type _} [Field E] [NumberField E] (A : Matrix n p (𝔸 E)) :
-    Matrix (InfinitePlace E × n) (InfinitePlace E × p) ℂ :=
+/--
+The archimedean part of an adelic matrix A as one complex matrix, block diagonal over the
+infinite places, whose block at τ is the τ-component of A.
+-/
+noncomputable def realMatrix {E : Type _} [Field E] [NumberField E] (A : Matrix n p (𝔸 E))
+    : Matrix (InfinitePlace E × n) (InfinitePlace E × p) ℂ :=
   (blockDiagonal (A.map <| evalInf ·)).submatrix Prod.swap Prod.swap
 
 /-- In the coordinates of the orthogonal sum of `s` and `s₀` (`New.Fock.realCoordSum`, whose `equiv`
@@ -603,20 +612,24 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
   exact hg.map_apply_omega_projReal_eq_integral hT a 1 f
 
 /-- The real vector `t* c` attached to `y`, where `c = D.lCoord * g * realVec y`. -/
-private noncomputable def realLiftCoord (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E))
-    (y : InfinitePlace E × n → ℂ) : InfinitePlace E × p → ℂ :=
+private noncomputable def realLiftCoord
+    (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E)) (y : InfinitePlace E × n → ℂ)
+    : InfinitePlace E × p → ℂ :=
   realMatrix (t.valᴴ * D.lCoord * g.adeleMatrix) *ᵥ y
 
-/-- The Fock-space vector `K y` attached to a real vector `y`, `g : G E s`, and `t : GL p (𝔸 E)`:
+/--
+The Fock-space vector `K y` attached to a real vector `y`, `g : G E s`, and `t : GL p (𝔸 E)`:
 writing `g (realVec y)` into parts `(c, w, b)` along `(l, V₀, k)`, it is the character `χ y` times
-the Gaussian in `realLiftCoord D g t y` (`t* c`) times the translated vacuum `ϱ(w) vac`. -/
-private noncomputable def realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E))
-    (y : InfinitePlace E × n → ℂ) : fockSpace (realSigns E s₀) :=
+the Gaussian in `realLiftCoord D g t y` (`t* c`) times the translated vacuum `ϱ(w) vac`.
+-/
+private noncomputable def realLiftKernel
+    (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E)) (y : InfinitePlace E × n → ℂ)
+    : fockSpace (realSigns E s₀) :=
   let χ : ℂ :=
     (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
       ((D.kCoord * g.adeleMatrix) *ᵥ realVec y)
-  (χ * exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y))) •
-    realHeisenbergOp (realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y) Fock.vacVector
+  (χ * exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y)))
+    • realHeisenbergOp (realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y) Fock.vacVector
 
 /-- The kernel `y ↦ realLiftKernel D g t y` is continuous on `InfinitePlace E × n → ℂ`. -/
 private lemma continuous_realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E)) :

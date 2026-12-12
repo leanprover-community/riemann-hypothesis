@@ -80,12 +80,14 @@ section
 
 variable [Fintype n] [IsHermitianInvolution J]
 
-/-- For complex square matrices P of size m and Q of size n, the real-linear map X ↦ PXQ on
-complex m×n matrices has determinant |det P|^(2n)·|det Q|^(2m). -/
-theorem det_mulLeft_mulRight_real {m : Type _} [Fintype m] [DecidableEq m] (P : Matrix m m ℂ)
-    (Q : Matrix n n ℂ) :
-    (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det =
-      ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m) := by
+/--
+For complex square matrices P of size m and Q of size n, the real-linear map X ↦ PXQ on
+complex m×n matrices has determinant |det P|^(2n)·|det Q|^(2m).
+-/
+theorem det_mulLeft_mulRight_real
+    {m : Type _} [Fintype m] [DecidableEq m] (P : Matrix m m ℂ) (Q : Matrix n n ℂ)
+    : (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det
+      = ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m) := by
   -- Over `ℂ` the map has matrix `P ⊗ Qᵀ` in the standard basis; its real determinant is the
   -- norm `|·|²` of the complex one.
   set T : Matrix m n ℂ →ₗ[ℂ] Matrix m n ℂ :=
@@ -96,19 +98,22 @@ theorem det_mulLeft_mulRight_real {m : Type _} [Fintype m] [DecidableEq m] (P : 
     rw [← det_toMatrix (stdBasis ℂ m n), h_matrix, kronecker, det_kronecker, det_transpose]
   exact T.det_restrictScalars.trans (by simp [h_det, norm_complex_eq, pow_mul, Complex.sq_norm])
 
-/-- Let J be a hermitian involution. Every matrix x with xᴴ J x = J is the matrix of an element
-of U(J). -/
-theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x :=
-  ⟨U.of isUnit x h_form, rfl⟩
+/--
+Let J be a hermitian involution. Every matrix x with xᴴ J x = J is the matrix of an element
+of U(J).
+-/
+theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x := ⟨U.of isUnit x h_form, rfl⟩
 
 /-- For a hermitian involution J, sending an element of U(J) to its matrix is a closed embedding. -/
 lemma isClosedEmbedding_U : IsClosedEmbedding fun g : U J ↦ (g : Matrix n n ℂ) :=
   Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit
 
-/-- For a hermitian involution J, a map to U(J) is continuous if and only if it is continuous as a
-map to matrices. -/
-theorem continuous_U_iff_matrix {X : Type*} [TopologicalSpace X] {f : X → U J} :
-    Continuous f ↔ Continuous fun x : X ↦ (f x : Matrix n n ℂ) :=
+/--
+For a hermitian involution J, a map to U(J) is continuous if and only if it is continuous as a
+map to matrices.
+-/
+theorem continuous_U_iff_matrix {X : Type*} [TopologicalSpace X] {f : X → U J}
+    : Continuous f ↔ Continuous fun x : X ↦ (f x : Matrix n n ℂ) :=
   isClosedEmbedding_U.continuous_iff
 
 end
@@ -126,7 +131,7 @@ theorem skewCoords_skewOfReal : skewCoords (skewOfReal y) = y := by
 
 /-- The matrix `skewOfReal y` with real coordinates y is skew-hermitian. -/
 @[simp]
-theorem conjTranspose_skewOfReal : (skewOfReal y)ᴴ = -skewOfReal y := by
+theorem conjTranspose_skewOfReal : (skewOfReal y)ᴴ = - skewOfReal y := by
   ext a b
   obtain rfl | hab := eq_or_ne a b
   · simp [skewOfReal]
@@ -158,35 +163,43 @@ section LogDerivative
 open Matrix MeasureTheory Module Real Complex LinearMap Fintype Norms.L2Operator
   IsHermitianInvolution
 
-variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
-  {V W : Type _} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+variable
+  {n : Type} [Fintype n] [DecidableEq n]
+  {J : Matrix n n ℂ} {V W : Type _}
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
   (Φ : V → U J) (p : V)
 
 /-! ### The logarithmic derivative -/
 
-/-- The condition that a map Φ from a real normed space to U(J), viewed as matrix-valued, is
-real differentiable at the point p. -/
+/--
+The condition that a map Φ from a real normed space to U(J), viewed as matrix-valued, is
+real differentiable at the point p.
+-/
 abbrev DifferentiableAtU : Prop := DifferentiableAt ℝ (fun x : V ↦ (Φ x : Matrix n n ℂ)) p
 
-/-- For Φ : V → U(J), the real linear map v ↦ Φ(p)ᴴ J dΦ_p(v), that is the form Jg⁻¹dg pulled back
-by Φ at p. -/
+/--
+For Φ : V → U(J), the real linear map v ↦ Φ(p)ᴴ J dΦ_p(v), that is the form Jg⁻¹dg pulled back
+by Φ at p.
+-/
 noncomputable def logDerivU : V →ₗ[ℝ] Matrix n n ℂ :=
-  mulLeft ℝ ((Φ p : Matrix n n ℂ)ᴴ * J) ∘ₗ
-    (fderiv ℝ (fun x : V ↦ (Φ x : Matrix n n ℂ)) p).toLinearMap
+  mulLeft ℝ ((Φ p : Matrix n n ℂ)ᴴ * J)
+    ∘ₗ (fderiv ℝ (fun x : V ↦ (Φ x : Matrix n n ℂ)) p).toLinearMap
 
 variable {Φ p} [IsHermitianInvolution J] [FiniteDimensional ℝ W]
 
-/-- Let J be a hermitian involution and Φ : V → U(J) differentiable at p. Then the value
-Φ(p)ᴴ J dΦ_p(v) of `logDerivU Φ p` is skew-hermitian. -/
-theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V) :
-    (logDerivU Φ p v)ᴴ = -logDerivU Φ p v := by
+/--
+Let J be a hermitian involution and Φ : V → U(J) differentiable at p. Then the value
+Φ(p)ᴴ J dΦ_p(v) of `logDerivU Φ p` is skew-hermitian.
+-/
+theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V)
+    : (logDerivU Φ p v)ᴴ = - logDerivU Φ p v := by
   -- Differentiate the constant function `Φᴴ * J * Φ = J` by the product rule.
   let g (x : V) : Matrix n n ℂ := Φ x
   let D : Matrix n n ℂ := fderiv ℝ g p v
   have h_const : (fun x : V ↦ star (g x) * J * g x) = fun _ : V ↦ J :=
     funext fun x ↦ mem_unitaryGroupOf_iff.1 (Φ x).property
-  have h_product :
-      fderiv ℝ (fun x : V ↦ star (g x) * J * g x) p v = (g p)ᴴ * J * D + Dᴴ * J * g p := by
+  have h_product
+      : fderiv ℝ (fun x : V ↦ star (g x) * J * g x) p v = (g p)ᴴ * J * D + Dᴴ * J * g p := by
     rw [((h_diff.hasFDerivAt.star.mul_const' J).fun_mul' h_diff.hasFDerivAt).fderiv]
     simp [g, D, star]
   have h_deriv : (g p)ᴴ * J * D + Dᴴ * J * g p = 0 := by simp [← h_product, h_const]
@@ -195,56 +208,68 @@ theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V) :
 /-! ### Determinants -/
 
 /-- Real matrix coordinates on the skew-Hermitian matrices. -/
-private def skewCoordEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    skewAdjoint.submodule ℝ (Matrix ι ι ℂ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
+private def skewCoordEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    : skewAdjoint.submodule ℝ (Matrix ι ι ℂ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
   .ofLinearMap (skewCoords.domRestrict _)
     (skewOfReal.codRestrict _ fun y ↦ conjTranspose_skewOfReal y)
     (LinearMap.ext fun y ↦ skewCoords_skewOfReal y)
     (LinearMap.ext fun s ↦ Subtype.ext (skewOfReal_skewCoords s.property))
 
-/-- On skew-hermitian matrices the congruence `X ↦ Cᴴ * X * C` has real determinant
-`‖det C‖ ^ (2 * card ι)` in the coordinates of `skewOfReal`. -/
-theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matrix ι ι ℂ) :
-    (skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := ι)).det = ‖C.det‖ ^ (2 * card ι) := by
+/--
+On skew-hermitian matrices the congruence `X ↦ Cᴴ * X * C` has real determinant
+`‖det C‖ ^ (2 * card ι)` in the coordinates of `skewOfReal`.
+-/
+theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matrix ι ι ℂ)
+    : (skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := ι)).det
+      = ‖C.det‖ ^ (2 * card ι) := by
   let coords := skewCoordEquiv (ι := ι)
   -- In these coordinates the action is the congruence by `Cᴴ` on the skew-adjoint submodule.
-  have h_congr : skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal =
-      coords.toLinearMap ∘ₗ Matrix.skewAdjointConjugate ℝ Cᴴ ∘ₗ coords.symm.toLinearMap :=
+  have h_congr
+      : skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
+        = coords.toLinearMap ∘ₗ Matrix.skewAdjointConjugate ℝ Cᴴ ∘ₗ coords.symm.toLinearMap :=
     LinearMap.ext fun y ↦ by simp [coords, skewCoordEquiv, Matrix.mul_assoc, LinearMap.codRestrict]
   rw [h_congr, LinearMap.det_conj _ coords,
     Matrix.det_skewAdjointConjugate Complex.mem_range_algebraMap_of_isSelfAdjoint
       Complex.val_mk0_I_mem_skewAdjoint]
   simp [Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, pow_mul]
 
-/-- Read real `n × n` matrices as skew-hermitian ones through `New.skewOfReal` and
+/--
+Read real `n × n` matrices as skew-hermitian ones through `New.skewOfReal` and
 `New.skewCoords`. Let `e` identify them with `V`, and let `L` be a linear map from `V` to them.
-Following `L` by the congruence `S ↦ Cᴴ * S * C` multiplies `|det (e ∘ L)|` by `‖det C‖ ^ (2 n)`. -/
-theorem abs_det_skew_congruence (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n n ℂ)
-    (L : V →ₗ[ℝ] Matrix n n ℝ) :
-    |(e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := n) ∘ₗ L).det| =
-      ‖C.det‖ ^ (2 * card n) * |(e.toLinearMap ∘ₗ L).det| := by
+Following `L` by the congruence `S ↦ Cᴴ * S * C` multiplies `|det (e ∘ L)|` by `‖det C‖ ^ (2 n)`.
+-/
+theorem abs_det_skew_congruence
+    (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n n ℂ) (L : V →ₗ[ℝ] Matrix n n ℝ)
+    : |(e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := n) ∘ₗ L).det|
+      = ‖C.det‖ ^ (2 * card n) * |(e.toLinearMap ∘ₗ L).det| := by
   let T := skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  have h_factor : e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L =
-      (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
+  have h_factor
+      : e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L
+        = (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
     simp [T, DFunLike.ext_iff]
   rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, det_skew_congruence]
   simp
 
 variable [FiniteDimensional ℝ V]
 
-variable [MeasureSpace V] [BorelSpace V] [(volume (α := V)).IsAddHaarMeasure] [MeasureSpace W]
+variable
+  [MeasureSpace V] [BorelSpace V] [(volume (α := V)).IsAddHaarMeasure] [MeasureSpace W]
   [BorelSpace W] [(volume (α := W)).IsAddHaarMeasure]
   {a b : ℝ} {q : V → ℝ} {q' : W → ℝ} [h_gauss : HasGaussianIntegral (V := V) a q]
 
-/-- If the volumes of two finite-dimensional real spaces are additive Haar measures, then so is
-their product. -/
+/--
+If the volumes of two finite-dimensional real spaces are additive Haar measures, then so is
+their product.
+-/
 instance : (volume (α := V × W)).IsAddHaarMeasure :=
   Measure.prod.instIsAddHaarMeasure (volume : Measure V) (volume : Measure W)
 
-/-- If the volume on V is Gaussian-normalised for q with exponent a, then the volume on m × n
-matrices over V is so for the sum of q over the entries, with exponent a n m. -/
-instance {m : Type} [Fintype m] :
-    HasGaussianIntegral (V := Matrix m n V) (a * card n * card m) fun x : Matrix m n V ↦
+/--
+If the volume on V is Gaussian-normalised for q with exponent a, then the volume on m × n
+matrices over V is so for the sum of q over the entries, with exponent a n m.
+-/
+instance {m : Type} [Fintype m]
+    : HasGaussianIntegral (V := Matrix m n V) (a * card n * card m) fun x : Matrix m n V ↦
       ∑ i : m, ∑ j : n, q (x i j) where
   integral_exp_eq ht := by
     rw [volume_matrix_eq_pi]
@@ -260,20 +285,23 @@ include h_gauss
 
 omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [BorelSpace V]
   [(volume (α := V)).IsAddHaarMeasure] in
-/-- If the volume on V is Gaussian-normalised for q (`HasGaussianIntegral a q`), then
-exp(-π q) has lower integral 1. -/
+/--
+If the volume on V is Gaussian-normalised for q (`HasGaussianIntegral a q`), then
+exp(-π q) has lower integral 1.
+-/
 theorem lintegral_gaussian_eq_one : ∫⁻ x : V, ‖rexp (-π * q x)‖ₑ = 1 := by
   -- The Gaussian is integrable because its integral is `1 ≠ 0`, and it equals its norm.
   have h_one : ∫ x, rexp (-π * q x) = 1 := by simpa using h_gauss.integral_exp_eq pi_pos
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm
-    (.of_integral_ne_zero (h_one.trans_ne one_ne_zero))]
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (.of_integral_ne_zero (h_one.trans_ne one_ne_zero))]
   simpa using h_one
 
-/-- Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` and `∫ exp (-t q') = (π / t) ^ b` on `W` for all
-`t > 0` (`HasGaussianIntegral`). A linear isomorphism `e` with `q' ∘ e = q` preserves the volume. -/
-theorem HasGaussianIntegral.measurePreserving (e : V ≃ₗ[ℝ] W)
-    [h_gauss' : HasGaussianIntegral b q'] (he : ∀ x : V, q' (e x) = q x) :
-    MeasurePreserving e := by
+/--
+Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` and `∫ exp (-t q') = (π / t) ^ b` on `W` for all
+`t > 0` (`HasGaussianIntegral`). A linear isomorphism `e` with `q' ∘ e = q` preserves the volume.
+-/
+theorem HasGaussianIntegral.measurePreserving
+    (e : V ≃ₗ[ℝ] W) [h_gauss' : HasGaussianIntegral b q'] (he : ∀ x : V, q' (e x) = q x)
+    : MeasurePreserving e := by
   -- The image of the volume under `e` is invariant and gives the Gaussian of `q'` the integral `1`,
   -- so it is the volume of `W` by the uniqueness of Haar measure.
   have h_emb : Topology.IsClosedEmbedding e.toLinearMap := isClosedEmbedding_of_injective e.ker
@@ -282,13 +310,15 @@ theorem HasGaussianIntegral.measurePreserving (e : V ≃ₗ[ℝ] W)
   · exact (h_emb.integral_map _).trans (by simpa [he] using h_gauss.integral_exp_eq pi_pos)
 
 omit [DecidableEq n] in
-/-- Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` for all `t > 0` (`HasGaussianIntegral a q`), and
+/--
+Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` for all `t > 0` (`HasGaussianIntegral a q`), and
 `V` has the dimension of the real `n × n` matrices. A linear map `f` from these matrices to `V`
-with `q (f y) = ∑ i, ∑ j, y i j ^ 2` is invertible, and its inverse preserves the volume. -/
-theorem HasGaussianIntegral.exists_measurePreserving_equiv (f : Matrix n n ℝ →ₗ[ℝ] V)
-    (hf : ∀ y : Matrix n n ℝ, q (f y) = ∑ i : n, ∑ j : n, y i j ^ 2)
-    (h_rank : finrank ℝ (Matrix n n ℝ) = finrank ℝ V) :
-    ∃ e : V ≃ₗ[ℝ] Matrix n n ℝ, MeasurePreserving e ∧ ⇑e.symm = f := by
+with `q (f y) = ∑ i, ∑ j, y i j ^ 2` is invertible, and its inverse preserves the volume.
+-/
+theorem HasGaussianIntegral.exists_measurePreserving_equiv
+    (f : Matrix n n ℝ →ₗ[ℝ] V) (hf : ∀ y : Matrix n n ℝ, q (f y) = ∑ i : n, ∑ j : n, y i j ^ 2)
+    (h_rank : finrank ℝ (Matrix n n ℝ) = finrank ℝ V)
+    : ∃ e : V ≃ₗ[ℝ] Matrix n n ℝ, MeasurePreserving e ∧ ⇑e.symm = f := by
   classical
   -- If `f y = 0`, then `∑ y i j ^ 2 = q 0 = q (f 0) = 0`.
   have f_inj : Function.Injective f := by
@@ -296,8 +326,11 @@ theorem HasGaussianIntegral.exists_measurePreserving_equiv (f : Matrix n n ℝ �
     have h_sum : ∑ i : n, ∑ j : n, y i j ^ 2 = 0 := by simpa [← hy, hf] using hf 0
     simpa [Finset.sum_eq_zero_iff_of_nonneg, Finset.sum_nonneg, sq_nonneg] using h_sum
   let e : Matrix n n ℝ ≃ₗ[ℝ] V := f.linearEquivOfInjective f_inj h_rank
-  exact ⟨e.symm, measurePreserving _ fun x ↦ (hf (e.symm x)).symm.trans
-    (congrArg q (e.apply_symm_apply x)), rfl⟩
+  exact ⟨
+    e.symm,
+    measurePreserving _ fun x ↦ (hf (e.symm x)).symm.trans (congrArg q (e.apply_symm_apply x)),
+    rfl
+  ⟩
 
 end LogDerivative
 
@@ -317,31 +350,38 @@ open Matrix MeasureTheory Measure Set IsHermitianInvolution Norms.L2Operator Com
 
 section
 
-variable {n : Type} [Fintype n] [DecidableEq n] (J J' : Matrix n n ℂ) [IsHermitianInvolution J]
+variable
+  {n : Type} [Fintype n] [DecidableEq n]
+  (J J' : Matrix n n ℂ) [IsHermitianInvolution J]
   (y : Matrix n n ℝ)
 
-/-- The matrix 1 − ½J⁻¹Y, where Y is the skew-hermitian matrix `New.skewOfReal` y attached to the
-real matrix y; the denominator in Cayley's chart. -/
+/--
+The matrix 1 − ½J⁻¹Y, where Y is the skew-hermitian matrix `New.skewOfReal` y attached to the
+real matrix y; the denominator in Cayley's chart.
+-/
 def cayleyDenom : Matrix n n ℂ := 1 - (2⁻¹ : ℂ) • (J⁻¹ * skewOfReal y)
 
 omit [IsHermitianInvolution J] in
 /-- On the regular set, the matrix chart agrees with the formula used for the Haar measure. -/
-private theorem matrixChart_eq (h : IsUnit (cayleyDenom J y)) :
-    Matrix.unitaryGroupOf.cayleyChart J (skewCoordEquiv.symm y) =
-      (2 : ℂ) • (cayleyDenom J y)⁻¹ - 1 := by
+private theorem matrixChart_eq (h : IsUnit (cayleyDenom J y))
+    : Matrix.unitaryGroupOf.cayleyChart J (skewCoordEquiv.symm y)
+      = (2 : ℂ) • (cayleyDenom J y)⁻¹ - 1 := by
   rw [Matrix.unitaryGroupOf.cayleyChart_def]
   change TauCeti.cayleyCoord 1 (-((2 : ℂ)⁻¹ • (J⁻¹ * skewOfReal y))) = _
   have hu : IsUnit (1 + -((2 : ℂ)⁻¹ • (J⁻¹ * skewOfReal y))) := by
     simpa only [← sub_eq_add_neg, cayleyDenom] using h
   simpa only [mul_one, ← nonsing_inv_eq_ringInverse, two_smul, two_mul, ← sub_eq_add_neg,
-    cayleyDenom] using eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord hu)
+      cayleyDenom]
+    using eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord hu)
 
 omit [IsHermitianInvolution J] in
-/-- For a hermitian matrix `J`, the matrix `2 D⁻¹ - 1` with `D = cayleyDenom J y` preserves `J`,
-including where `D` is singular. -/
+/--
+For a hermitian matrix `J`, the matrix `2 D⁻¹ - 1` with `D = cayleyDenom J y` preserves `J`,
+including where `D` is singular.
+-/
 theorem gram_two_smul_inv_cayleyDenom_sub_one
-    (hJ : J.IsHermitian := by exact IsHermitianInvolution.isHermitian) :
-    ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)ᴴ * J * ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1) = J := by
+    (hJ : J.IsHermitian := by exact IsHermitianInvolution.isHermitian)
+    : ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)ᴴ * J * ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1) = J := by
   by_cases h : IsUnit (cayleyDenom J y)
   · -- The Cayley transform of a skew-adjoint operator preserves the form.
     rw [← matrixChart_eq J y h]
@@ -351,35 +391,45 @@ theorem gram_two_smul_inv_cayleyDenom_sub_one
     simp
 
 attribute [local simp] cayleyDenom in
-/-- The Cayley chart. Put X = J⁻¹ (`New.skewOfReal` y) / 2, so that `New.cayleyDenom` J y = 1 - X.
+/--
+The Cayley chart. Put X = J⁻¹ (`New.skewOfReal` y) / 2, so that `New.cayleyDenom` J y = 1 - X.
 This is the element of U(J) with matrix 2 (1 - X)⁻¹ - 1, which equals the Cayley transform
 (1 + X)(1 - X)⁻¹ when 1 - X is invertible. For a hermitian involution J this matrix always lies in
-U(J). Where 1 - X is singular, Mathlib's inverse is 0 and the value is -1. -/
+U(J). Where 1 - X is singular, Mathlib's inverse is 0 and the value is -1.
+-/
 @[simps! -isSimp coe_val]
 def cayleyChart : U J :=
   U.of IsHermitianInvolution.isUnit ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)
     (by simpa using gram_two_smul_inv_cayleyDenom_sub_one J y isHermitian)
 
-/-- The real number (|det J| · |det(1 − ½J⁻¹S)|²)^(−N), where S = `New.skewOfReal` y is the
-skew-hermitian matrix with coordinates y and N = card n. It is the Jacobian of the Cayley chart. -/
+/--
+The real number (|det J| · |det(1 − ½J⁻¹S)|²)^(−N), where S = `New.skewOfReal` y is the
+skew-hermitian matrix with coordinates y and N = card n. It is the Jacobian of the Cayley chart.
+-/
 abbrev cayleyDensity : ℝ := ((‖J.det‖ * ‖(cayleyDenom J y).det‖ ^ 2) ^ card n)⁻¹
 
-/-- The number 2π^k r^{k−1}/(k−1)!; for k ≥ 1 the sphere of radius ρ in ℂ^k has area ρ times its
-value at r = ρ². -/
+/--
+The number 2π^k r^{k−1}/(k−1)!; for k ≥ 1 the sphere of radius ρ in ℂ^k has area ρ times its
+value at r = ρ².
+-/
 @[simp]
 abbrev sphereDensity (k : ℕ) (r : ℝ) : ℝ := 2 * Real.pi ^ k / (k - 1).factorial * r ^ (k - 1)
 
-/-- The number ∏_{i<j} 2π^(i+1)/i!, a product of areas of unit spheres: the volume of the compact
-unitary group U(j) for the metric in which the chart has density `New.cayleyDensity`. -/
+/--
+The number ∏_{i<j} 2π^(i+1)/i!, a product of areas of unit spheres: the volume of the compact
+unitary group U(j) for the metric in which the chart has density `New.cayleyDensity`.
+-/
 def volU (j : ℕ) : ℝ := ∏ i ∈ Finset.range j, sphereDensity (i + 1) 1
 
-/-- The measure on U(J) obtained from Lebesgue measure on the real matrices y with
+/--
+The measure on U(J) obtained from Lebesgue measure on the real matrices y with
 det (`New.cayleyDenom` J y) ≠ 0, with density `New.cayleyDensity` J y divided by
 `New.volU` (card n), by pushing forward along `New.cayleyChart` J. The set is taken as a subtype
 because the chart is a measurable embedding there (`New.measurableEmbedding_cayleyChart`);
 `New.lintegral_eq_cayleyChart` is the formula to use. For a hermitian involution J it is a Haar
 measure. The constant `New.volU` (card n) is chosen so that the mass is 1 for J = 1
-(`New.isProbabilityMeasure_haarU`). -/
+(`New.isProbabilityMeasure_haarU`).
+-/
 def haarU : Measure (U J) :=
   Measure.map ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J))
     ((volume.withDensity fun y ↦ ENNReal.ofReal (cayleyDensity J y / volU (card n))).comap (↑))
@@ -395,8 +445,7 @@ lemma volU_pos (j : ℕ) : 0 < volU j := by
 
 section
 
-variable {J J' y} [IsHermitianInvolution J']
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {J J' y} [IsHermitianInvolution J'] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The Cayley coordinate chart `cayleyChart J` is a measurable map. -/
 @[fun_prop]
@@ -413,22 +462,26 @@ theorem continuous_cayleyDenom : Continuous (cayleyDenom J) := by fun_prop [cayl
 
 omit [IsHermitianInvolution J] in
 /-- The domain of the Cayley chart is measurable, being open. -/
-theorem measurableSet_det_cayleyDenom_ne_zero :
-    MeasurableSet {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0} :=
+theorem measurableSet_det_cayleyDenom_ne_zero
+    : MeasurableSet {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0} :=
   continuous_cayleyDenom.matrix_det.isOpen_support.measurableSet
 
-/-- Let J be a hermitian involution and S(y) = `New.skewOfReal` y the skew-hermitian matrix with
+/--
+Let J be a hermitian involution and S(y) = `New.skewOfReal` y the skew-hermitian matrix with
 coordinates y, so that `New.cayleyDenom` J y = 1−½J⁻¹S(y). Where its determinant is not 0, the
 Cayley chart g is differentiable and its form Jg⁻¹dg (`New.logDerivU`) takes the value XᴴS(v)X on a
-direction v, where X = (1−½J⁻¹S(y))⁻¹. -/
-theorem logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
-    DifferentiableAtU (cayleyChart J) y ∧
-    ∀ v : Matrix n n ℝ, logDerivU (cayleyChart J) y v =
-      (cayleyDenom J y)⁻¹ᴴ * skewOfReal v * (cayleyDenom J y)⁻¹ := by
+direction v, where X = (1−½J⁻¹S(y))⁻¹.
+-/
+theorem logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0)
+    : DifferentiableAtU (cayleyChart J) y
+      ∧ ∀ v : Matrix n n ℝ,
+        logDerivU (cayleyChart J) y v
+          = (cayleyDenom J y)⁻¹ᴴ * skewOfReal v * (cayleyDenom J y)⁻¹ := by
   let S := (skewCoordEquiv (ι := n)).symm.toContinuousLinearEquiv.toContinuousLinearMap
   have hunit : IsUnit (cayleyDenom J y) := by simpa [isUnit_iff_isUnit_det] using h_det
-  have heq : (fun z ↦ (cayleyChart J z : Matrix n n ℂ)) =ᶠ[nhds y]
-      (fun z ↦ Matrix.unitaryGroupOf.cayleyChart J (S z)) := by
+  have heq
+      : (fun z ↦ (cayleyChart J z : Matrix n n ℂ)) =ᶠ[nhds y]
+        (fun z ↦ Matrix.unitaryGroupOf.cayleyChart J (S z)) := by
     filter_upwards [(continuous_cayleyDenom (J := J)).matrix_det.continuousAt.eventually_ne h_det]
       with z hz
     exact (matrixChart_eq J z (by simpa [isUnit_iff_isUnit_det] using hz)).symm
@@ -439,89 +492,100 @@ theorem logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
     heq.self_of_nhds
   have hS (z) : (S z : Matrix n n ℂ) = skewOfReal z := rfl
   refine ⟨hd.differentiableAt, fun v ↦ ?_⟩
-  simpa [logDerivU, hy, hd.fderiv, Matrix.star_eq_conjTranspose, hS, cayleyDenom,
-    Matrix.mul_assoc] using
-    Matrix.unitaryGroupOf.star_cayleyChart_mul_mul_fderiv_cayleyChart (S := S y)
-      (A := J) IsHermitianInvolution.isHermitian IsHermitianInvolution.isUnit hunit (S v)
+  simpa [logDerivU, hy, hd.fderiv, Matrix.star_eq_conjTranspose, hS, cayleyDenom, Matrix.mul_assoc]
+    using Matrix.unitaryGroupOf.star_cayleyChart_mul_mul_fderiv_cayleyChart (S := S y) (A := J)
+      IsHermitianInvolution.isHermitian IsHermitianInvolution.isUnit hunit (S v)
 
-/-- The inverse of the Cayley chart: for g in U(J), the real n×n matrix of coordinates of the
-complex matrix 2J(1−2(g+1)⁻¹). -/
+/--
+The inverse of the Cayley chart: for g in U(J), the real n×n matrix of coordinates of the
+complex matrix 2J(1−2(g+1)⁻¹).
+-/
 def cayleyChartInv (g : U J) : Matrix n n ℝ :=
   skewCoords ((2 : ℂ) • (J * (1 - (2 : ℂ) • ((g : Matrix n n ℂ) + 1)⁻¹)))
 
 omit [IsHermitianInvolution J] in
-private theorem skewCoordEquiv_symm_mem_cayleyChartSource :
-    skewCoordEquiv.symm y ∈ unitaryGroupOf.cayleyChartSource J ↔ (cayleyDenom J y).det ≠ 0 :=
+private theorem skewCoordEquiv_symm_mem_cayleyChartSource
+    : skewCoordEquiv.symm y ∈ unitaryGroupOf.cayleyChartSource J ↔ (cayleyDenom J y).det ≠ 0 :=
   unitaryGroupOf.mem_cayleyChartSource_iff_det_ne_zero
 
 /-- In regular real coordinates the two unitary-valued charts give the same group element. -/
-private theorem cayleyChartUnitary_eq_cayleyChart (hy : (cayleyDenom J y).det ≠ 0) :
-    unitaryGroupOf.cayleyChartUnitary J (skewCoordEquiv.symm y) = cayleyChart J y := by
+private theorem cayleyChartUnitary_eq_cayleyChart (hy : (cayleyDenom J y).det ≠ 0)
+    : unitaryGroupOf.cayleyChartUnitary J (skewCoordEquiv.symm y) = cayleyChart J y := by
   apply unitaryGroupOf.ext
   rw [unitaryGroupOf.coe_cayleyChartUnitary isHermitian
     (skewCoordEquiv_symm_mem_cayleyChartSource.mpr hy)]
   exact matrixChart_eq J y (by simpa [isUnit_iff_isUnit_det] using hy)
 
 /-- For g = 2D⁻¹ − 1 in the regular chart, the identity 2(g + 1)⁻¹ = D recovers the coordinates. -/
-private theorem cayleyChartInv_cayleyChart (hy : (cayleyDenom J y).det ≠ 0) :
-    cayleyChartInv (cayleyChart J y) = y := by
+private theorem cayleyChartInv_cayleyChart (hy : (cayleyDenom J y).det ≠ 0)
+    : cayleyChartInv (cayleyChart J y) = y := by
   have h_inv : (2 : ℂ) • ((cayleyChart J y : Matrix n n ℂ) + 1)⁻¹ = cayleyDenom J y := by
     rw [val_cayleyChart_coe, ← cayleyDenom]
     simp [inv_smul, hy]
   simp [cayleyChartInv, h_inv, cayleyDenom, smul_smul, det_ne_zero]
 
-/-- The Cayley chart is injective on its domain, the real matrices y with
-det (`New.cayleyDenom` J y) ≠ 0. -/
-theorem cayleyChart_injOn :
-    {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.InjOn (cayleyChart J) :=
+/--
+The Cayley chart is injective on its domain, the real matrices y with
+det (`New.cayleyDenom` J y) ≠ 0.
+-/
+theorem cayleyChart_injOn : {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.InjOn (cayleyChart J) :=
   LeftInvOn.injOn fun _ hy ↦ cayleyChartInv_cayleyChart hy
 
-/-- If g ∈ U(J) and g + 1 is invertible, then `New.cayleyChartInv` g lies in the domain of the
-Cayley chart and the chart sends it to g. -/
-theorem cayleyChart_cayleyChartInv (g : U J) (h_unit : IsUnit ((g : Matrix n n ℂ) + 1)) :
-    (cayleyDenom J (cayleyChartInv g)).det ≠ 0 ∧ cayleyChart J (cayleyChartInv g) = g := by
+/--
+If g ∈ U(J) and g + 1 is invertible, then `New.cayleyChartInv` g lies in the domain of the
+Cayley chart and the chart sends it to g.
+-/
+theorem cayleyChart_cayleyChartInv (g : U J) (h_unit : IsUnit ((g : Matrix n n ℂ) + 1))
+    : (cayleyDenom J (cayleyChartInv g)).det ≠ 0 ∧ cayleyChart J (cayleyChartInv g) = g := by
   have hg : IsUnit (1 + (g : Matrix n n ℂ)) := by rwa [add_comm]
   -- Surjectivity gives regular coordinates for g. The left inverse then identifies them.
   let E := unitaryGroupOf.cayleyChartEquiv (A := J) isHermitian IsHermitianInvolution.isUnit
   obtain ⟨S, hEg⟩ := E.surjective ⟨g, hg⟩
   let y := skewCoordEquiv S.val
-  have hy : (cayleyDenom J y).det ≠ 0 :=
-    skewCoordEquiv_symm_mem_cayleyChartSource.mp (by simp [y])
-  have hchart : cayleyChart J y = g := calc
-    _ = unitaryGroupOf.cayleyChartUnitary J S.val := by
-      simpa only [y, LinearEquiv.symm_apply_apply] using (cayleyChartUnitary_eq_cayleyChart hy).symm
-    _ = (E S).val := unitaryGroupOf.cayleyChartUnitary_eq_cayleyChartEquiv
-      isHermitian IsHermitianInvolution.isUnit S.property
-    _ = g := congrArg Subtype.val hEg
+  have hy : (cayleyDenom J y).det ≠ 0 := skewCoordEquiv_symm_mem_cayleyChartSource.mp (by simp [y])
+  have hchart : cayleyChart J y = g :=
+    calc
+      _ = unitaryGroupOf.cayleyChartUnitary J S.val := by
+        simpa only [y, LinearEquiv.symm_apply_apply] using
+          (cayleyChartUnitary_eq_cayleyChart hy).symm
+      _ = (E S).val :=
+        unitaryGroupOf.cayleyChartUnitary_eq_cayleyChartEquiv isHermitian
+          IsHermitianInvolution.isUnit S.property
+      _ = g := congrArg Subtype.val hEg
   rw [← hchart, cayleyChartInv_cayleyChart hy]
   exact ⟨hy, rfl⟩
 
-/-- The Cayley chart, restricted to its domain det (`New.cayleyDenom` J y) ≠ 0, is a measurable
-embedding into U(J). -/
-theorem measurableEmbedding_cayleyChart :
-    MeasurableEmbedding
-      ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J)) := by
+/--
+The Cayley chart, restricted to its domain det (`New.cayleyDenom` J y) ≠ 0, is a measurable
+embedding into U(J).
+-/
+theorem measurableEmbedding_cayleyChart
+    : MeasurableEmbedding ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart
+      J)) := by
   have := (measurableSet_det_cayleyDenom_ne_zero (J := J)).standardBorel
   have : SecondCountableTopology (U J) := inferInstance
   exact (measurable_cayleyChart.comp measurable_subtypeVal).measurableEmbedding
     cayleyChart_injOn.injective
 
-/-- The integral of any f : U(J) → [0, ∞] (no measurability needed) for `volume` = `New.haarU` J,
+/--
+The integral of any f : U(J) → [0, ∞] (no measurability needed) for `volume` = `New.haarU` J,
 written in the Cayley chart: it is the integral over the domain of the chart of f at the chart times
-the density `New.cayleyDensity` J y / `New.volU` (card n). -/
-theorem lintegral_eq_cayleyChart (f : U J → ENNReal) :
-    lintegral volume f =
-      ∫⁻ y : Matrix n n ℝ in {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0},
-        ENNReal.ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y) := by
+the density `New.cayleyDensity` J y / `New.volU` (card n).
+-/
+theorem lintegral_eq_cayleyChart (f : U J → ENNReal)
+    : lintegral volume f
+      = ∫⁻ y : Matrix n n ℝ in {y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0},
+          ENNReal.ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y) := by
   set ρ : Matrix n n ℝ → ENNReal := fun y ↦ ENNReal.ofReal (cayleyDensity J y / volU (card n))
-  calc ∫⁻ g, f g
-      = ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0}, f (cayleyChart J y) ∂volume.withDensity ρ := by
-        simp [ρ, show (volume : Measure (U J)) = haarU J from rfl, haarU,
-          measurableEmbedding_cayleyChart.lintegral_map,
-          ← lintegral_subtype_comap measurableSet_det_cayleyDenom_ne_zero]
+  calc
+    ∫⁻ g, f g
+        = ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0}, f (cayleyChart J y) ∂volume.withDensity ρ := by
+      simp [ρ, show (volume : Measure (U J)) = haarU J from rfl, haarU,
+        measurableEmbedding_cayleyChart.lintegral_map,
+        ← lintegral_subtype_comap measurableSet_det_cayleyDenom_ne_zero]
     _ = _ :=
-        setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ (by measurability) _
-          measurableSet_det_cayleyDenom_ne_zero (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)
+      setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ (by measurability) _
+        measurableSet_det_cayleyDenom_ne_zero (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)
 
 omit [IsHermitianInvolution J] in
 /-- Let `J'` be a hermitian involution with `bᴴ (ε J) b = J'`. Then the matrix
@@ -587,29 +651,34 @@ private lemma logDerivU_eq_congruence_of_near_cayleyChart {a b : GL n ℂ} {ε :
     _ = Cᴴ * skewOfReal (ε • L v) * C := by simp [h_log, C, ε.smul_def, Matrix.mul_assoc]
     _ = _ := by simp [C]
 
-/-- Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
+/--
+Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
 coordinates `e : V ≃ Matrix n n ℝ`, and `y : V → Matrix n n ℝ` with derivative `L` at `p`. Write `S`
 for the skew-hermitian matrix with coordinates `y p` and `X = ½ J⁻¹ S`, and assume `det(1 − X) ≠ 0`.
 Suppose `bᴴ (ε J) b = J'` for invertible `a`, `b` and a nonzero real `ε`, and that `Φ : V → U J'`
 equals `a · (1 + X_q)(1 − X_q)⁻¹ · b` near `p` (the Cayley chart `cayleyChart J (y q)`). Then `Φ` is
 differentiable at `p`, and the absolute determinant of `Φ(p)ᴴ J' dΦ_p` (`logDerivU Φ p`), read in
 the coordinates `skewCoords` and `e`, equals `|det L|` times the Cayley density
-`(|det J| · |det(1 − X)|²)^(−card n)`. -/
-theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
-    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') (e : V ≃ₗ[ℝ] Matrix n n ℝ)
+`(|det J| · |det(1 − X)|²)^(−card n)`.
+-/
+theorem cayleyChart_jacobian
+    (a b : GL n ℂ) (ε : ℝˣ) (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J')
+    (e : V ≃ₗ[ℝ] Matrix n n ℝ)
     {y : V → Matrix n n ℝ} {p : V} {L : V →L[ℝ] Matrix n n ℝ} (hy : HasFDerivAt y L p)
-    {Φ : V → U J'} (h_det : (cayleyDenom J (y p)).det ≠ 0)
-    (h_near : ∀ᶠ q : V in nhds p, (Φ q : Matrix n n ℂ) = a * cayleyChart J (y q) * b) :
-    DifferentiableAtU Φ p ∧
-      |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| =
-        |(e.symm ∘ₗ L.toLinearMap).det| * cayleyDensity J (y p) := by
+    {Φ : V → U J'}
+    (h_det : (cayleyDenom J (y p)).det ≠ 0)
+    (h_near : ∀ᶠ q : V in nhds p, (Φ q : Matrix n n ℂ) = a * cayleyChart J (y q) * b)
+    : DifferentiableAtU Φ p
+      ∧ |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det|
+        = |(e.symm ∘ₗ L.toLinearMap).det| * cayleyDensity J (y p) := by
   -- `logDerivU Φ p v` is the congruence `S ↦ Cᴴ S C`, `C = (cayleyDenom J (y p))⁻¹ * b`, applied
   -- to `skewOfReal (ε • L v)`. By `abs_det_skew_congruence` such a congruence multiplies the
   -- absolute determinant by `|det C| ^ (2 n)`.
   obtain ⟨h_diff, h_congr⟩ := logDerivU_eq_congruence_of_near_cayleyChart hb hy h_det h_near
   -- The scalar `ε` contributes `|ε| ^ (n * n)`, since `V` has dimension `n * n`.
-  have h_smul : |(e.symm ∘ₗ (ε • L).toLinearMap).det| =
-      |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
+  have h_smul
+      : |(e.symm ∘ₗ (ε • L).toLinearMap).det|
+        = |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
     simp [LinearMap.comp_smul, e.finrank_eq, Module.finrank_matrix, ε.smul_def]
   refine ⟨h_diff, ?_⟩
   rw [h_congr, abs_det_skew_congruence, h_smul,
@@ -621,40 +690,47 @@ section CayleyChartLogDeriv
 variable (h_det : (cayleyDenom J y).det ≠ 0)
 include h_det
 
-theorem differentiableAtU_cayleyChart :
-    DifferentiableAtU (cayleyChart J) y :=
+theorem differentiableAtU_cayleyChart : DifferentiableAtU (cayleyChart J) y :=
   (logDerivU_cayleyChart h_det).1
 
-/-- Let S = `New.skewOfReal` y be the skew-hermitian matrix with coordinates y, put X = J⁻¹S/2, and
+/--
+Let S = `New.skewOfReal` y be the skew-hermitian matrix with coordinates y, put X = J⁻¹S/2, and
 assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley chart `cayleyChart J`
 (the element 2(1 − X)⁻¹ − 1 of U(J)) is differentiable at y. Moreover, the linear map
 v ↦ `skewCoords`(Φ(y)ᴴ J dΦ_y(v)), which is the form Jg⁻¹dg pulled back by Φ = `cayleyChart J` and
 written in real coordinates, has absolute determinant `cayleyDensity J y` =
-(|det J| · |det(1 − X)|²)^(−N), where N = card n. -/
-theorem abs_det_logDerivU_cayleyChart :
-    DifferentiableAtU (cayleyChart J) y ∧
-    |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
-  simpa using cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
-    (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
+(|det J| · |det(1 − X)|²)^(−N), where N = card n.
+-/
+theorem abs_det_logDerivU_cayleyChart
+    : DifferentiableAtU (cayleyChart J) y
+      ∧ |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
+  simpa using
+    cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1) (by simp)
+      (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
 
 end CayleyChartLogDeriv
 
 omit [IsHermitianInvolution J] in
-/-- If Φ from a real normed space V into U(J) is differentiable at p and c Φ(p) + 1 is invertible,
-then q ↦ `New.cayleyChartInv` (c Φ(q)), the chart coordinates of c Φ, is differentiable at p. -/
-theorem differentiableAt_cayleyChartInv_mul {Φ : V → U J} {p : V} (hΦ : DifferentiableAtU Φ p)
-    (c : U J) (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1)) :
-    DifferentiableAt ℝ (fun q : V ↦ cayleyChartInv (c * Φ q)) p := by
+/--
+If Φ from a real normed space V into U(J) is differentiable at p and c Φ(p) + 1 is invertible,
+then q ↦ `New.cayleyChartInv` (c Φ(q)), the chart coordinates of c Φ, is differentiable at p.
+-/
+theorem differentiableAt_cayleyChartInv_mul
+    {Φ : V → U J} {p : V} (hΦ : DifferentiableAtU Φ p)
+    (c : U J) (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1))
+    : DifferentiableAt ℝ (fun q : V ↦ cayleyChartInv (c * Φ q)) p := by
   refine skewCoords.toContinuousLinearMap.differentiableAt.comp p ?_
   simp only [Subgroup.coe_mul, Units.val_mul, nonsing_inv_eq_ringInverse]
   -- `Ring.inverse` is differentiable at the unit `c * Φ p + 1`
   fun_prop (disch := assumption)
 
 open scoped Pointwise in
-/-- For any complex matrix x, the matrix e^{it} x + 1 is invertible for almost every real t; here
-the scalar e^{it} is taken as the element `New.circleScalar` t of U(J). -/
-theorem ae_isUnit_circleScalar_mul_add_one (x : Matrix n n ℂ) :
-    ∀ᵐ t : ℝ, IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) := by
+/--
+For any complex matrix x, the matrix e^{it} x + 1 is invertible for almost every real t; here
+the scalar e^{it} is taken as the element `New.circleScalar` t of U(J).
+-/
+theorem ae_isUnit_circleScalar_mul_add_one (x : Matrix n n ℂ)
+    : ∀ᵐ t : ℝ, IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) := by
   -- this fails only if `exp (-t i)` lies in the finite spectrum of `-x`
   have h_count : (circleMap 0 1 ⁻¹' (spectrum ℂ (-x))⁻¹).Countable :=
     (-x).finite_spectrum.inv.countable.preimage_circleMap 0 one_ne_zero
@@ -711,22 +787,25 @@ private lemma abs_det_logDerivU_eq_mul_cayleyDensity
   exact (cayleyChart_jacobian (c : GL n ℂ)⁻¹ 1 1 (by simp) e h_diff.hasFDerivAt
     h_denom h_near).2
 
-/-- Change of variables for a parametrisation of part of U(J), J a hermitian involution. Let e be a
+/--
+Change of variables for a parametrisation of part of U(J), J a hermitian involution. Let e be a
 measure preserving linear isomorphism from V to the real n×n matrices, A ⊆ V measurable and Φ :
 V → U(J) injective on A and differentiable at each p ∈ A. Let w p be the Jacobian of Φ at p ∈ A: the
 absolute determinant of its derivative Φᴴ J dΦ (`New.logDerivU`), read in the real coordinates
 `New.skewCoords` of skew-hermitian matrices and moved to V by e⁻¹. Then for almost every real t and
 every f : U(J) → [0, ∞], with N = card n, ∫_A (w p / `New.volU` N) f(e^{it} Φ p) dp ≤ ∫ f, the right
 side for `volume` = `New.haarU` J; here `New.circleScalar` t is the scalar e^{it} and `New.volU` N
-the normalising constant of the measure. -/
-theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V] [BorelSpace V]
-    [(volume (α := V)).IsAddHaarMeasure] (e : V ≃ₗ[ℝ] Matrix n n ℝ) (he : MeasurePreserving e)
-    {A : Set V} {Φ : V → U J} (hA : MeasurableSet A) (hΦ_inj : A.InjOn Φ)
-    (hΦ_diff : ∀ p ∈ A, DifferentiableAtU Φ p) {w : V → ℝ}
-    (hw : ∀ p ∈ A, |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| = w p) :
-    ∀ᵐ t : ℝ, ∀ f : U J → ENNReal,
-      ∫⁻ p : V in A, ENNReal.ofReal (w p / volU (card n)) * f (circleScalar t * Φ p) ≤
-        lintegral volume f := by
+the normalising constant of the measure.
+-/
+theorem Haar.lintegral_chart_rotate_le
+    [FiniteDimensional ℝ V] [MeasureSpace V] [BorelSpace V] [(volume (α := V)).IsAddHaarMeasure]
+    (e : V ≃ₗ[ℝ] Matrix n n ℝ) (he : MeasurePreserving e)
+    {A : Set V} {Φ : V → U J}
+    (hA : MeasurableSet A) (hΦ_inj : A.InjOn Φ) (hΦ_diff : ∀ p ∈ A, DifferentiableAtU Φ p)
+    {w : V → ℝ} (hw : ∀ p ∈ A, |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| = w p)
+    : ∀ᵐ t : ℝ, ∀ f : U J → ENNReal,
+        ∫⁻ p : V in A, ENNReal.ofReal (w p / volU (card n)) * f (circleScalar t * Φ p) ≤
+          lintegral volume f := by
   -- For almost every `t`, the points `circleScalar t * Φ p` lie in the Cayley chart for almost all
   -- `p ∈ A`. On a set `O` of such `p`, change variables by
   -- `Ψ p = cayleyChartInv (circleScalar t * Φ p)`.
@@ -736,14 +815,14 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
   obtain ⟨O, hO_ae, hO_meas, hO⟩ := ht
   obtain ⟨hO_sub, hO_unit⟩ := forall₂_and.1 hO
   let Ψ : V → Matrix n n ℝ := rotatedCayleyInv c Φ
-  have h_chart (p : V) (hp : p ∈ O) :
-      (cayleyDenom J (Ψ p)).det ≠ 0 ∧ cayleyChart J (Ψ p) = c * Φ p :=
+  have h_chart (p : V) (hp : p ∈ O)
+      : (cayleyDenom J (Ψ p)).det ≠ 0 ∧ cayleyChart J (Ψ p) = c * Φ p :=
     cayleyChart_cayleyChartInv _ (hO_unit p hp)
   have h_diff (p : V) (hp : p ∈ O) : DifferentiableAt ℝ Ψ p :=
     differentiableAt_cayleyChartInv_mul (hΦ_diff p (hO_sub p hp)) c (hO_unit p hp)
   -- near `p ∈ O` we have `Φ = c⁻¹ * cayleyChart J ∘ Ψ`, so `cayleyChart_jacobian` computes `w p`
-  have h_jac (p : V) (hp : p ∈ O) :
-      w p = |(e.symm ∘ₗ (fderiv ℝ Ψ p).toLinearMap).det| * cayleyDensity J (Ψ p) := by
+  have h_jac (p : V) (hp : p ∈ O)
+      : w p = |(e.symm ∘ₗ (fderiv ℝ Ψ p).toLinearMap).det| * cayleyDensity J (Ψ p) := by
     rw [← hw p (hO_sub p hp)]
     exact abs_det_logDerivU_eq_mul_cayleyDensity e (hΦ_diff p (hO_sub p hp)) (hO_unit p hp)
       (h_diff p hp) (h_chart p hp).1
@@ -762,8 +841,9 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
         simp [F, e', h_jac p hp, h_chart p hp, mul_div_assoc, mul_assoc, ContinuousLinearMap.det,
           ContinuousLinearMap.toLinearMap_comp]
     _ = ∫⁻ v in (e' ∘ Ψ) '' O, F (e v) :=
-      (lintegral_image_eq_lintegral_abs_det_fderiv_mul _ hO_meas (fun p hp ↦
-        (e'.comp_hasFDerivAt_iff.2 (h_diff p hp).hasFDerivAt).hasFDerivWithinAt) h_inj (F ∘ e)).symm
+      (lintegral_image_eq_lintegral_abs_det_fderiv_mul _ hO_meas
+        (fun p hp ↦ (e'.comp_hasFDerivAt_iff.2 (h_diff p hp).hasFDerivAt).hasFDerivWithinAt)
+        h_inj (F ∘ e)).symm
     _ ≤ ∫⁻ v in e ⁻¹' {y | (cayleyDenom J y).det ≠ 0}, F (e v) :=
       lintegral_mono_set <| image_subset_iff.2 fun p hp ↦ by simpa [e'] using (h_chart p hp).1
     _ = lintegral volume f := by
@@ -772,18 +852,21 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
 
 /-! ### Invariance -/
 
-/-- The project normalizes the Cayley measure by the compact unitary volume. In real skew
+/--
+The project normalizes the Cayley measure by the compact unitary volume. In real skew
 coordinates the two densities agree because the Hermitian involution has determinant of norm one.
-Outside the regular chart Tau Ceti's density vanishes. -/
-private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInvolution J] :
-    haarU J = (ENNReal.ofReal (volU (card n)))⁻¹ •
-      unitaryGroupOf.cayleyMeasure J (volume.map (skewCoordEquiv (ι := n)).symm) := by
+Outside the regular chart Tau Ceti's density vanishes.
+-/
+private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInvolution J]
+    : haarU J
+      = (ENNReal.ofReal (volU (card n)))⁻¹
+        • unitaryGroupOf.cayleyMeasure J (volume.map (skewCoordEquiv (ι := n)).symm) := by
   set e := (skewCoordEquiv (ι := n)).symm
   have he : MeasurableEmbedding e := e.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
   have hnorm : ‖J.det‖ = 1 :=
     CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
-  have hd (y : Matrix n n ℝ) : unitaryGroupOf.cayleyDensity J (e y) =
-      ENNReal.ofReal (cayleyDensity J y) := by
+  have hd (y : Matrix n n ℝ)
+      : unitaryGroupOf.cayleyDensity J (e y) = ENNReal.ofReal (cayleyDensity J y) := by
     rw [unitaryGroupOf.cayleyDensity_def]
     change ENNReal.ofReal (Complex.normSq (cayleyDenom J y).det ^ card n)⁻¹ = _
     rw [Complex.normSq_eq_norm_sq]
@@ -804,14 +887,17 @@ private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInv
     rw [Set.indicator_of_notMem hy, unitaryGroupOf.cayleyDensity_of_notMem hS]
     simp
 
-/-- Let J, J' be hermitian involutions, a, b invertible matrices and ε a nonzero real number with
+/--
+Let J, J' be hermitian involutions, a, b invertible matrices and ε a nonzero real number with
 bᴴ (ε J) b = J'. A bijection φ : U(J) → U(J') given by g ↦ a g b carries `New.haarU` J to
 `New.haarU` J'. The cases b = 1 and a = 1 with J' = J are left and right invariance; a = b⁻¹ with
 ε = 1 is conjugation by an isometry; ε = -1 compares U(J) with U(-J). In all cases the form Jg⁻¹dg
-changes by the congruence S ↦ ε bᴴ S b, whose Jacobian is 1. -/
-theorem measurePreserving_haarU (a b : GL n ℂ) (ε : ℝˣ) (φ : U J ≃ U J')
-    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') (hφ : ∀ g : U J, (φ g : GL n ℂ) = a * g * b) :
-    MeasurePreserving φ := by
+changes by the congruence S ↦ ε bᴴ S b, whose Jacobian is 1.
+-/
+theorem measurePreserving_haarU
+    (a b : GL n ℂ) (ε : ℝˣ) (φ : U J ≃ U J')
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') (hφ : ∀ g : U J, (φ g : GL n ℂ) = a * g * b)
+    : MeasurePreserving φ := by
   have hab : a * b ∈ unitaryGroupOf J' := by simpa [hφ] using (φ 1).property
   have hb' : star (b : Matrix n n ℂ) * ((ε : ℝ) • J) * b = J' := hb
   have hmap : (φ : U J → U J') = unitaryGroupOf.transport ε.ne_zero hb' hab := by
@@ -820,8 +906,8 @@ theorem measurePreserving_haarU (a b : GL n ℂ) (ε : ℝˣ) (φ : U J ≃ U J'
     simp only [hφ, unitaryGroupOf.coe_transport_apply, Units.val_mul]
   change MeasurePreserving φ (haarU J) (haarU J')
   rw [hmap, haarU_eq_smul_cayleyMeasure, haarU_eq_smul_cayleyMeasure]
-  exact (unitaryGroupOf.measurePreserving_transport_of_mul_self_eq_one _ isHermitian
-    mul_self mul_self ε.ne_zero hb' hab).smul_measure _
+  exact (unitaryGroupOf.measurePreserving_transport_of_mul_self_eq_one _ isHermitian mul_self
+    mul_self ε.ne_zero hb' hab).smul_measure _
 
 end
 
@@ -829,8 +915,9 @@ end
 instance : (volume (α := U J)).IsHaarMeasure := by
   change (haarU J).IsHaarMeasure
   rw [haarU_eq_smul_cayleyMeasure]
-  have := unitaryGroupOf.isHaarMeasure_cayleyMeasure
-    (volume.map (skewCoordEquiv (ι := n)).symm) (A := J) isHermitian isUnit
+  have :=
+    unitaryGroupOf.isHaarMeasure_cayleyMeasure (volume.map (skewCoordEquiv (ι := n)).symm) (A := J)
+      isHermitian isUnit
   exact IsHaarMeasure.smul _ (by simp)
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (volU_pos _)).ne')
 

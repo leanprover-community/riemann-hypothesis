@@ -54,9 +54,10 @@ section Rotation
 
 open MvPolynomial hiding funext_iff
 
-variable {E : Type} [Field E] {a b n : Type} [Fintype a] [DecidableEq a]
-  [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] {s : n → ℤˣ} {t : a → ℤˣ}
-  {μ : NumberField.InfinitePlace E → ℤ}
+variable
+  {E : Type} [Field E]
+  {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ} {t : a → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ}
 
 /-- Let `s` be a vector of signs and `U (signMatrix s)` the unitary group of the diagonal Hermitian
 form with entries `s` (`u.val.val` is the matrix of `u`). If the Gram matrix of the columns of `x`
@@ -350,9 +351,10 @@ end Rotation
 
 open NumberField (InfinitePlace)
 
-variable {E : Type} [Field E] [CMType E] [H : WeilData E] {a b m n : Type} [Fintype a]
-  [DecidableEq a] [Fintype b] [Fintype m] [DecidableEq m] [Fintype n]
-  [DecidableEq n]
+variable
+  {E : Type} [Field E] [CMType E] [H : WeilData E]
+  {a b m n : Type}
+  [Fintype a] [DecidableEq a] [Fintype b] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 omit H [Fintype b] in
 /-- If `c` fixes `u * x'_τ` at the real place `τ`, then conjugating `(mulSingle τ c, 1)` by

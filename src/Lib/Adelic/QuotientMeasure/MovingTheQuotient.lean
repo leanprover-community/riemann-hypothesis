@@ -44,22 +44,27 @@ lemma IsCutoff.integrable_orbitMeasure_iff {H X E : Type*} [Group H] [Measurable
   rw [(identDistrib_orbitMeasure hβ hf h_inv).integrable_iff,
     integrable_withDensity_iff_integrable_smul' hβ_meas hβ.ae_cutoff_lt_top]
 
-/-- **Moving the quotient from one variable to the other.** Let `R` be a subgroup of `G`, with left
+/--
+**Moving the quotient from one variable to the other.** Let `R` be a subgroup of `G`, with left
 invariant measures `ν` and `μ`, and let `i` be a homomorphism from a countable group `Λ` to `R`.
 Let the translates under `Λ` of the measurable weight `β` on `G` add up to one, so that `β μ` and
 `β ν` compute integrals over `Λ \ G` and `Λ \ R`. If `F` on `R × G` is measurable, invariant under
 the diagonal action of `Λ` and integrable over `(Λ \ R) × G`, then
-`∫_{Λ \ G} ∫_R F = ∫_{Λ \ R} ∫_G F`. -/
-theorem integral_cutoff_swap {G Λ E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
-    [Group Λ] [Countable Λ] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {R : Subgroup G}
+`∫_{Λ \ G} ∫_R F = ∫_{Λ \ R} ∫_G F`.
+-/
+theorem integral_cutoff_swap
+    {G Λ E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Group Λ] [Countable Λ]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {R : Subgroup G}
     (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant]
-    (ν : Measure R) [SFinite ν] [ν.IsMulLeftInvariant] (i : Λ →* R) {β : G → ENNReal}
-    (hβ : Measurable β) (hβ_one : ∀ x : G, ∑' l : Λ, β (i l * x) = 1) {F : R × G → E}
+    (ν : Measure R) [SFinite ν] [ν.IsMulLeftInvariant]
+    (i : Λ →* R)
+    {β : G → ENNReal} (hβ : Measurable β) (hβ_one : ∀ x : G, ∑' l : Λ, β (i l * x) = 1)
+    {F : R × G → E}
     (hF : Measurable F) (hF_inv : ∀ (l : Λ) (s : R) (x : G), F (i l * s, i l * x) = F (s, x))
-    (h_int : Integrable (fun p : R × G ↦ (β p.1).toReal • F p) (ν.prod μ)) :
-    ∫ x : G, (β x).toReal • ∫ s : R, F (s, x) ∂ν ∂μ =
-      ∫ s : R, (β s).toReal • ∫ x : G, F (s, x) ∂μ ∂ν :=
+    (h_int : Integrable (fun p : R × G ↦ (β p.1).toReal • F p) (ν.prod μ))
+    : ∫ x : G, (β x).toReal • ∫ s : R, F (s, x) ∂ν ∂μ
+      = ∫ s : R, (β s).toReal • ∫ x : G, F (s, x) ∂μ ∂ν :=
   MeasureTheory.integral_cutoff_swap μ ν i hβ hβ_one hF hF_inv h_int
 
 /-- If `a` is integrable on a subgroup `R` of `G` and `e` is integrable on `G` for a left invariant

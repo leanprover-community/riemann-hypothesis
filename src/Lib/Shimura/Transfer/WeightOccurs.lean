@@ -279,22 +279,26 @@ lemma New.Variety.trace_definiteForms_rep_eq_zero_of_isNullHecke {E : Type} [Fie
   simpa [h_trace, finsum_countTerm_eq_sum _ h_fin, w, lagrange, mul_div_assoc', ← sum_div,
     h_mult] using finsum_countTerm_lagrange_mul_prod_eq_zero h_fin h_sum
 
-/-- `φ` is a definite form of level `𝔑` with coefficients in `ξ`, a test vector, and an
-eigenvector of the Hecke operators at the safe places with eigenvalues `θ`. -/
-structure New.Variety.IsTestEigenform {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] {W : Type} [AddCommGroup W] [Module ℂ W] (𝔑 : 𝓞 E)
-    (ξ : Representation ℂ (GL (Fin a) E) W) (φ : GL (Fin a) (𝔸f E) → W)
-    (θ : SafePlace 𝔑 → ℕ → ℂ) : Prop where
+/--
+`φ` is a definite form of level `𝔑` with coefficients in `ξ`, a test vector, and an
+eigenvector of the Hecke operators at the safe places with eigenvalues `θ`.
+-/
+structure New.Variety.IsTestEigenform
+    {E : Type} [Field E] [CMBase E]
+    {a d₀ : ℕ} [HasQuadSubfield d₀ E]
+    {W : Type} [AddCommGroup W] [Module ℂ W]
+    (𝔑 : 𝓞 E)
+    (ξ : Representation ℂ (GL (Fin a) E) W) (φ : GL (Fin a) (𝔸f E) → W) (θ : SafePlace 𝔑 → ℕ → ℂ)
+    : Prop where
   /-- `φ` is a form on the definite frames. -/
   mem_definiteForms : φ ∈ definiteForms 𝔑 ξ
   /-- `φ` is a test vector at some split places `w₀`, `w₁`, for some type `(J, χ)` at `w₀`. -/
-  exists_isTestVector : ∃ (w₀ w₁ : SplitFinPlace E)
-    (J : Subgroup (GL (Fin a) (LocField w₀.val))) (χ : J →* ℂ),
-    IsTestVector 𝔑 (rightRegular ℂ (GL (Fin a) (𝔸f E)) W) φ w₀ w₁ χ
+  exists_isTestVector
+    : ∃ (w₀ w₁ : SplitFinPlace E) (J : Subgroup (GL (Fin a) (LocField w₀.val))) (χ : J →* ℂ),
+      IsTestVector 𝔑 (rightRegular ℂ (GL (Fin a) (𝔸f E)) W) φ w₀ w₁ χ
   /-- The `j`-th Hecke operator at `w` multiplies `φ` by `θ w j`. -/
-  heckeSum_apply (w : SafePlace 𝔑) (j : ℕ) :
-    (rightRegular ℂ (GL (Fin a) (𝔸f E)) W).asAlgebraHom (heckeSum (Fin a) ℂ w.val j) φ =
-      θ w j • φ
+  heckeSum_apply (w : SafePlace 𝔑) (j : ℕ)
+    : (rightRegular ℂ (GL (Fin a) (𝔸f E)) W).asAlgebraHom (heckeSum (Fin a) ℂ w.val j) φ = θ w j • φ
 
 /-- Let `a` be odd and `𝔑` neat. Suppose the trace of `ξ y⁻¹` at regular `y` is the product over `σ`
 of the values of `q σ` at the eigenvalues of `σ y`, where `q` is the Schur polynomial of `l` at
@@ -530,24 +534,28 @@ namespace New.Variety
 variable {E : Type} [Field E] [CMType E] {a : ℕ}
 
 open scoped Classical in
-/-- An extension to `GL (Fin a) E` of the embedding of the unitary group at the infinite places:
-`z` goes to `Φ v z` if `p v` holds, and to the inverse transpose of its conjugate if not. -/
-noncomputable def extendedEmbedding (p : InfinitePlace E → Prop) :
-    GL (Fin a) E →* InfinitePlace E → GL (Fin a) ℂ :=
-  MonoidHom.mk' (fun z v ↦ if p v then z.map (Φ v) else transposeGL (z⁻¹.map (star (Φ v))))
-    (by simp +contextual [funext_iff, apply_ite, Units.ext_iff])
+/--
+An extension to `GL (Fin a) E` of the embedding of the unitary group at the infinite places:
+`z` goes to `Φ v z` if `p v` holds, and to the inverse transpose of its conjugate if not.
+-/
+noncomputable def extendedEmbedding (p : InfinitePlace E → Prop)
+    : GL (Fin a) E →* InfinitePlace E → GL (Fin a) ℂ :=
+  MonoidHom.mk' (fun z v ↦ if p v then z.map (Φ v) else transposeGL (z⁻¹.map (star (Φ v)))) (by
+    simp +contextual [funext_iff, apply_ite, Units.ext_iff])
 
-/-- The matrices of weight `κ` along `extendedEmbedding p`, twisted by the `-m`-th power of the
-norm of the determinant. -/
-noncomputable def twistedWeylMatrix (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
-    GL (Fin a) E →* Matrix (WeylIndex (Fin a) κ.1) (WeylIndex (Fin a) κ.1) ℂ where
+/--
+The matrices of weight `κ` along `extendedEmbedding p`, twisted by the `-m`-th power of the
+norm of the determinant.
+-/
+noncomputable def twistedWeylMatrix (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ)
+    : GL (Fin a) E →* Matrix (WeylIndex (Fin a) κ.1) (WeylIndex (Fin a) κ.1) ℂ where
   toFun z := (∏ σ : E →+* ℂ, σ z⁻¹.val.det) ^ m • weylRep κ.1 κ.2 (extendedEmbedding p z)
   map_one' := by simp
   map_mul' := by simp [prod_mul_distrib, smul_smul, mul_pow]
 
 /-- The representation given by the matrices `twistedWeylMatrix κ p m`. -/
-noncomputable def twistedWeylRep (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
-    Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ) :=
+noncomputable def twistedWeylRep (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ)
+    : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ) :=
   toLinAlgEquiv'.toMonoidHom.comp (twistedWeylMatrix κ p m)
 
 /-- For unitary `y`, `twistedWeylRep κ p m y` is the action of `ȳ` in weight `κ`. -/
@@ -613,34 +621,44 @@ lemma exists_twistedWeylRep_scalar {d₀ : ℕ} [Fact (d₀ % 4 = 3)]
     OneHom.coe_mk, p, h_weight, h_twist, smul_smul, h_exponent]
   simp
 
-/-- Let `i` embed the imaginary quadratic field `QuadField d₀` in `E`, and let `s₀` be a complex
+/--
+Let `i` embed the imaginary quadratic field `QuadField d₀` in `E`, and let `s₀` be a complex
 embedding of `QuadField d₀`. The representation `ξ` extends the weight `κ` to `GL (Fin a) E`. The
 centre acts through the exponents `A`, with `A s₀ = μ`. The eigenvalues of the test eigenforms with
 coefficients in `ξ` occur in the weights `z + μ`, for `z` a jump of `κ` at an embedding over `s₀`
-(`New.Variety.OccursInWeight` with the parameter `N + 1`). -/
-structure IsCoefficientSystem {d₀ : ℕ} [HasQuadSubfield d₀ E]
-    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E)
-    (ξ : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ)) (μ N : ℕ)
-    (A : (QuadField d₀ →+* ℂ) → ℤ) : Prop where
+(`New.Variety.OccursInWeight` with the parameter `N + 1`).
+-/
+structure IsCoefficientSystem
+    {d₀ : ℕ} [HasQuadSubfield d₀ E]
+    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ)
+    (κ : Weight E) (ξ : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ))
+    (μ N : ℕ) (A : (QuadField d₀ →+* ℂ) → ℤ)
+    : Prop where
   /-- The central exponent at `s₀` is `μ`. -/
   exponent_self : A s₀ = μ
   /-- For unitary `y`, `ξ y` is the action of `ȳ` in weight `κ`. -/
-  weightRep_entryConj (y : U (1 : Matrix (Fin a) (Fin a) E)) :
-    (stdSpace E (Fin a)).weightRep κ.1 κ.2 (entryConj y) = ξ y.val
+  weightRep_entryConj (y : U (1 : Matrix (Fin a) (Fin a) E))
+    : (stdSpace E (Fin a)).weightRep κ.1 κ.2 (entryConj y) = ξ y.val
   /-- For `x` in `(QuadField d₀)ˣ`, the scalar `x̄` acts by `∏ s, s x ^ (-A s)`. -/
-  map_scalar (x : (QuadField d₀)ˣ) :
-    ξ (GeneralLinearGroup.scalar (Fin a) (star (x.map i))) =
-      (∏ s : QuadField d₀ →+* ℂ, s x ^ (-A s)) • 1
+  map_scalar (x : (QuadField d₀)ˣ)
+    : ξ (GeneralLinearGroup.scalar (Fin a) (star (x.map i)))
+      = (∏ s : QuadField d₀ →+* ℂ, s x ^ (-A s)) • 1
   /-- The jumps of `κ` at embeddings over `s₀` are at least `-μ`. -/
   jump_add_nonneg {σ : E →+* ℂ} (hσ : σ.comp i = s₀) {z : ℤ} (hz : z ∈ jumps κ a σ) : 0 ≤ z + μ
-  /-- Let `z` be a jump of `κ` at `σ` over `s₀`, for the given CM type. Let `Ψ` be any CM type with
+  /--
+  Let `z` be a jump of `κ` at `σ` over `s₀`, for the given CM type. Let `Ψ` be any CM type with
   base place `v₀` whose only embedding over `s₀` is `σ`, at `v₀`. Then the eigenvalues of every
-  test eigenform of neat level for `Ψ` occur in weight `z + μ`. -/
-  occursInWeight {σ : E →+* ℂ} (hσ : σ.comp i = s₀) {z : ℤ} (hz : z ∈ jumps κ a σ)
-    [Ψ : CMBase E] (hv₀ : Ψ.Φ v₀ = σ) (hΨ : ∀ v : InfinitePlace E, v ≠ v₀ → (Ψ.Φ v).comp i ≠ s₀)
-    {𝔑 : 𝓞 E} (hN : IsNeat (Fin a) 𝔑) {φ : GL (Fin a) (𝔸f E) → WeylIndex (Fin a) κ.1 → ℂ}
-    {θ : SafePlace 𝔑 → ℕ → ℂ} (h_form : IsTestEigenform 𝔑 ξ φ θ) :
-    OccursInWeight a (N + 1) θ (z + μ).toNat
+  test eigenform of neat level for `Ψ` occur in weight `z + μ`.
+  -/
+  occursInWeight
+    {σ : E →+* ℂ} (hσ : σ.comp i = s₀)
+    {z : ℤ} (hz : z ∈ jumps κ a σ)
+    [Ψ : CMBase E]
+    (hv₀ : Ψ.Φ v₀ = σ) (hΨ : ∀ v : InfinitePlace E, v ≠ v₀ → (Ψ.Φ v).comp i ≠ s₀)
+    {𝔑 : 𝓞 E} (hN : IsNeat (Fin a) 𝔑)
+    {φ : GL (Fin a) (𝔸f E) → WeylIndex (Fin a) κ.1 → ℂ} {θ : SafePlace 𝔑 → ℕ → ℂ}
+    (h_form : IsTestEigenform 𝔑 ξ φ θ)
+    : OccursInWeight a (N + 1) θ (z + μ).toNat
 
 open scoped Classical in
 /-- The trace of `twistedWeylRep κ p m` at `y⁻¹` is the left side of
@@ -657,15 +675,19 @@ private lemma trace_twistedWeylRep_inv (κ : Weight E) (p : InfinitePlace E → 
     if p v then y⁻¹.map (Φ v) else transposeGL (y.map (star (Φ v))))).trace ℂ _ = _
   rw [trace_toLin'_eq, trace_smul, smul_eq_mul]
 
-/-- The exponents in Weyl's character formula for weight `κ` at infinite place `v` and index
-`j : Fin a`. -/
-private noncomputable def weylFormulaExponents (κ : Weight E) (v : InfinitePlace E) (j : Fin a) :
-    ℤ :=
+/--
+The exponents in Weyl's character formula for weight `κ` at infinite place `v` and index
+`j : Fin a`.
+-/
+private noncomputable def weylFormulaExponents (κ : Weight E) (v : InfinitePlace E) (j : Fin a)
+    : ℤ :=
   κ.2 v + ↑(diagramWeight (rankAt fun _ : InfinitePlace E ↦ Fin a) κ.1 (v, j.rev) + j)
 
 open scoped Classical in
-/-- The exponents for the eigenvalues at embedding `σ`, built from the Weyl-formula exponents
-`weylFormulaExponents κ`; adding a large `m` turns them into natural numbers. -/
+/--
+The exponents for the eigenvalues at embedding `σ`, built from the Weyl-formula exponents
+`weylFormulaExponents κ`; adding a large `m` turns them into natural numbers.
+-/
 private noncomputable def weylEigenExponents (κ : Weight E) (σ : E →+* ℂ) (j : Fin a) : ℤ :=
   if σ = Φ (.mk σ) then
     a - 1 - weylFormulaExponents κ (.mk σ) j.rev
@@ -680,15 +702,19 @@ private lemma natCast_toNat_add_weylEigenExponents {κ : Weight E} {m : ℕ} {σ
   Int.toNat_of_nonneg (by omega)
 
 open scoped Classical in
-/-- The symmetric polynomial in the eigenvalues at embedding `σ` for `exists_isCoefficientSystem`:
-the shifted Schur polynomial when `σ` extends `s₀`, and `(-X 0) ^ m` otherwise. -/
-private noncomputable def coeffSystemPoly [NeZero a] {d₀ : ℕ}
-    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) (m : ℕ)
-    (σ : E →+* ℂ) : MvPolynomial (Fin a) ℤ :=
+/--
+The symmetric polynomial in the eigenvalues at embedding `σ` for `exists_isCoefficientSystem`:
+the shifted Schur polynomial when `σ` extends `s₀`, and `(-X 0) ^ m` otherwise.
+-/
+private noncomputable def coeffSystemPoly
+    [NeZero a]
+    {d₀ : ℕ} (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ)
+    (κ : Weight E) (m : ℕ) (σ : E →+* ℂ)
+    : MvPolynomial (Fin a) ℤ :=
   if σ.comp i = s₀ then
     genericSchur fun j : Fin a ↦ (m + weylEigenExponents κ σ j).toNat
   else
-    (-.X 0) ^ m
+    (- .X 0) ^ m
 
 open scoped Classical in
 /-- For odd `a` and `m` bounding `|weylEigenExponents κ σ j|`, the trace of

@@ -143,28 +143,35 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
   -- what remains is associativity, in rings that agree only up to unfolding the twist
   exact mul_assoc _ _ _
 
-/-- The natural map from `New.Variety.genericCoeff` after the `g`-twist to
-`New.Variety.genericCoeff`. It is the identity on each `R[1/p]`. -/
-def twistGenericCoeff [ThePrime p] (g : Gp p) :
-    PadicTest.twist g ⋙ genericCoeff ⟶ genericCoeff where
+/--
+The natural map from `New.Variety.genericCoeff` after the `g`-twist to
+`New.Variety.genericCoeff`. It is the identity on each `R[1/p]`.
+-/
+def twistGenericCoeff [ThePrime p] (g : Gp p)
+    : PadicTest.twist g ⋙ genericCoeff ⟶ genericCoeff where
   app c := ofHom (AddMonoidHom.id (ULift c.GenericRing))
 
 namespace HodgeTatePair
 
 variable [EmbeddedInQpBar p k] (g : Gp p)
 
-/-- For `g` in the Galois group of `ℚ̄_p/ℚ_p`, the endofunctor of `New.Variety.HodgeTatePair`
-twisting the structure map of the underlying test by `g` and keeping all other data. -/
+/--
+For `g` in the Galois group of `ℚ̄_p/ℚ_p`, the endofunctor of `New.Variety.HodgeTatePair`
+twisting the structure map of the underlying test by `g` and keeping all other data.
+-/
 def galTwist : HodgeTatePair ⥤ HodgeTatePair where
   obj X := ⟨PadicTest.twist g X.test, X.rank⟩
   map f := ⟨(PadicTest.twist g).map f.1, f.2⟩
 
-/-- The identity of the exterior algebra of K^n, K = R[1/p], as a natural map from
+/--
+The identity of the exterior algebra of K^n, K = R[1/p], as a natural map from
 `New.Variety.HodgeTatePair.formCoeff` to `New.Variety.HodgeTatePair.formCoeff` composed with the
-g-twist. -/
+g-twist.
+-/
 def twistForms : formCoeff ⟶ galTwist g ⋙ formCoeff where
-  app X := ofHom (AddMonoidHom.id (ULift
-    (ExteriorAlgebra X.test.GenericRing ((toHodgeTest.obj X).Index → X.test.GenericRing))))
+  app X :=
+    ofHom (AddMonoidHom.id (ULift (ExteriorAlgebra X.test.GenericRing
+      ((toHodgeTest.obj X).Index → X.test.GenericRing))))
 
 /-- The class `contractionPow h` is compatible with the `g`-twist. Restrict it along the twist of
 pairs. Compose it with the identification `twistGenericCoeff g` of the coefficients. Then pull it
@@ -221,8 +228,8 @@ private lemma mapThickening_twist {c d : PadicTest (p := p)} (u : c ⟶ d) :
     (h_can u y).trans (h_can ((PadicTest.twist g).map u) y).symm
 
 /-- The pair algebra functor `pairAlg` viewed as taking values in `E`-algebras. -/
-private abbrev pairAlgE (k E : Type) [Field k] [EmbeddedInQpBar p k] [Field E] [Algebra E k] :
-    HodgeTatePair (p := p) (k := k) ⥤ CommAlg E :=
+private abbrev pairAlgE (k E : Type) [Field k] [EmbeddedInQpBar p k] [Field E] [Algebra E k]
+    : HodgeTatePair (p := p) (k := k) ⥤ CommAlg E :=
   pairAlg ⋙ restrictAlg E k
 
 /-- When `g` fixes `E` and `t : k` maps to `χ(g⁻¹)`, any natural `E`-algebra map `S` from the
@@ -299,7 +306,8 @@ private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ
   congr 3 with : 2
   exact (N.map_commSq ⟨by ext; apply hT⟩).w.symm
 
-/-- Let `g` in `Gal(ℚ̄_p/ℚ_p)` fix the subfield `E` of `k ⊆ ℚ̄_p`. Let `x` be a Hodge class of `N`
+/--
+Let `g` in `Gal(ℚ̄_p/ℚ_p)` fix the subfield `E` of `k ⊆ ℚ̄_p`. Let `x` be a Hodge class of `N`
 over `E`, meaning a degree-`q` Ext class from `(A, M) ↦ N(A ⊕ M)` to `(A, M) ↦ ⋀_A M`. Let `ξ` be a
 degree-`n` class on `p`-adic tests `S` (families of valuation rings over O_C) with coefficients
 `S[1/p]`, such that `hodgeTateMap h x.baseChange = restrictToPairs ξ`. Here `hodgeTateMap h` uses
@@ -308,23 +316,26 @@ pairs of a test and a free module. Let `t : k` map to the value of the cyclotomi
 `g⁻¹`. Let `τ` be the identity of each ring `S[1/p]`, viewed as an `E`-algebra map from the ring of
 `S` to that of its twist by `g`. Then the pull-back of `ξ` along the twist by `g`, `τ` and the
 identification `twistGenericCoeff g` of the coefficients has the same image under `restrictToPairs`
-as `t ^ h • ξ`. -/
+as `t ^ h • ξ`.
+-/
 theorem hodgeTateMap_galois_twist
-    (hg : ∀ z : E, g (algebraMap k (PadicAlgCl p) (algebraMap E k z)) =
-      algebraMap k (PadicAlgCl p) (algebraMap E k z))
+    (hg : ∀ z : E,
+      g (algebraMap k (PadicAlgCl p) (algebraMap E k z))
+        = algebraMap k (PadicAlgCl p) (algebraMap E k z))
     {N : AbFunctor (CommAlg E)} {q h n : ℕ} {x : HodgeH N q} {t : k}
     {ξ : H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n}
     (hξ : hodgeTateMap h x.baseChange = restrictToPairs ξ)
-    (ht : algebraMap k (PadicAlgCl p) t = algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val) :
-    let τ : genericOver ⋙ restrictAlg E k ⟶ PadicTest.twist g ⋙ genericOver ⋙ restrictAlg E k :=
-      .mk fun (c : PadicTest) ↦
-      CommAlg.homOfRingHom (.id c.GenericRing) fun (z : E) ↦
-        ((c.genericStructureMap_twist g _).trans (congrArg c.genericStructureMap
-          ((UniformSpace.Completion.algEquiv_smul_coe ..).trans (congrArg _ (hg z))))).symm
-    restrictToPairs
-        ((Comparison.of (PadicTest.twist g) (twistGenericCoeff g)).pull (whiskerRight τ N) n ξ :
-        H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) =
-      restrictToPairs (t ^ h • ξ) := by
+    (ht : algebraMap k (PadicAlgCl p) t = algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val)
+    : let τ : genericOver ⋙ restrictAlg E k ⟶ PadicTest.twist g ⋙ genericOver ⋙ restrictAlg E k :=
+        .mk fun (c : PadicTest) ↦
+          CommAlg.homOfRingHom (.id c.GenericRing) fun (z : E) ↦
+            ((c.genericStructureMap_twist g _).trans
+              (congrArg c.genericStructureMap
+                ((UniformSpace.Completion.algEquiv_smul_coe ..).trans (congrArg _ (hg z))))).symm
+      restrictToPairs
+          ((Comparison.of (PadicTest.twist g) (twistGenericCoeff g)).pull (whiskerRight τ N) n ξ
+            : H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n)
+        = restrictToPairs (t ^ h • ξ) := by
   -- The twist by `g`, combined with scaling the module of a pair by `t`, gives a map `T` over `E`
   -- from `pairAlg` to its twist. The claim is then a computation of Yoneda products: twisting moves
   -- past `contractionPow h` (`contractionPow_galTwist`) and turns into the scaling
@@ -333,15 +344,15 @@ theorem hodgeTateMap_galois_twist
   let φ : HodgeTest k ⥤ HodgeTest E := (HodgeTest.baseComparison (k := k) (E := E)).functor
   let σ : toHodgeTest ⋙ φ ⟶ galTwist g ⋙ toHodgeTest ⋙ φ :=
     toHodgeTest.whiskerLeft (HodgeTest.scaleModule t φ) ≫ .mk fun X ↦ ⟨τ X.test, .id⟩
-  let S : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt ⟶
-      galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
+  let S
+      : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt
+        ⟶ galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
     whiskerRight σ HodgeTest.sqZeroExt
   obtain ⟨T, hT⟩ := exists_pairAlg_galTwist_natTrans hg ht (S := S) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
   let y : H (pairAlgE k E ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
     (Comparison.restrict toHodgeTest _).pull (whiskerRight toSqZero (restrictAlg E k ⋙ N)) q
       x.baseChange
-  let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) :=
-    homClass (whiskerRight T N)
+  let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) := homClass (whiskerRight T N)
   let β : TotalH (galTwist g ⋙ scalarCoeff) scalarCoeff :=
     homClass (toTest.whiskerLeft (twistGenericCoeff g))
   let u : TotalH (galTwist g ⋙ formCoeff) scalarCoeff :=
@@ -350,8 +361,9 @@ theorem hodgeTateMap_galois_twist
   have h_tw : pullbackAlong (twistForms g) u = contractionPow h := contractionPow_galTwist g h
   -- The class `y` comes from the Hodge class `x` over `E`, so its twist along `T` is its scaling
   -- by `t`.
-  have h_pull : TotalH.comp α (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) =
-      TotalH.comp y.toTotalH (homClass (s ≫ twistForms g)) := by
+  have h_pull
+      : TotalH.comp α (TotalH.map (restrictAlong (galTwist g)) y.toTotalH)
+        = TotalH.comp y.toTotalH (homClass (s ≫ twistForms g)) := by
     refine pull_twist (Comparison.pull_trans _) σ (whiskerRight T N) (by ext; rfl) ?_
     ext : 2
     -- `using!`: the goal carries identity whiskerings `toHodgeTest.whiskerLeft (𝟙 _)` that `simp`
@@ -361,8 +373,10 @@ theorem hodgeTateMap_galois_twist
   calc
     _ = TotalH.comp α
         (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) :=
-      restrictToPairs_pull_galTwist τ T (fun X z ↦
-        show (T X z).val.snd.fst = (S X z.val.snd).fst from congrArg TrivSqZeroExt.fst (hT X z)) ξ
+      restrictToPairs_pull_galTwist τ T
+        (fun X z ↦
+          show (T X z).val.snd.fst = (S X z.val.snd).fst from congrArg TrivSqZeroExt.fst (hT X z))
+        ξ
     _ = TotalH.comp α (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) u) := by
       rw [← hξ]
       exact congrArg _ (TotalH.map_comp_assoc ..)

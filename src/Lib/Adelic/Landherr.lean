@@ -206,8 +206,9 @@ lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 
 
 omit [DecidableEq n] in
 /-- The scalar `(xᴴ * (K * y)) () ()` of a matrix `K` evaluated on column vectors `x` and `y`. -/
-private abbrev Core.hermEntry {R : Type*} [CommRing R] [StarRing R] (K : Matrix n n R)
-    (x y : Matrix n Unit R) : R :=
+private abbrev Core.hermEntry
+    {R : Type*} [CommRing R] [StarRing R] (K : Matrix n n R) (x y : Matrix n Unit R)
+    : R :=
   (xᴴ * (K * y)) () ()
 
 omit [DecidableEq n] in
@@ -468,13 +469,15 @@ are the entrywise actions of `σ` on rational and finite adelic unitary matrices
 
 section UnitaryHassePrinciple
 
-open NumberField Matrix Polynomial UniqueFactorizationMonoid ComplexOrder ComplexEmbedding
-  Module Function IsGalois
+open NumberField Matrix Polynomial UniqueFactorizationMonoid ComplexOrder ComplexEmbedding Module
+  Function IsGalois
 
 namespace New
 
-variable {E E' n : Type} [Field E] [NumberField E] [Field E'] [NumberField E']
-  [Algebra E E'] [IsGalois E E'] [Fintype n] [DecidableEq n] {σ : Gal(E'/E)}
+variable
+  {E E' n : Type} [Field E] [NumberField E] [Field E'] [NumberField E'] [Algebra E E']
+  [IsGalois E E'] [Fintype n] [DecidableEq n]
+  {σ : Gal(E'/E)}
 
 open scoped Classical in
 /-- A normal matrix over a CM field (one commuting with its conjugate transpose) is killed by

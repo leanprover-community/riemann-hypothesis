@@ -40,8 +40,10 @@ variable {P : Parameters} (D : Data P)
 /-- The point `z_±` of the pair of sign `s`: it is `m` for `s = 1` and `m / 2` for `s = -1`. -/
 def signPoint (s : ℤˣ) : ℕ := if s = 1 then D.m else D.m / 2
 
-/-- The number `z_* = 7 (m / 2) + k / 2`, the point of the pair of the third exchange. Here
-`k = r + 1 - m` is the rank of the source. -/
+/--
+The number `z_* = 7 (m / 2) + k / 2`, the point of the pair of the third exchange. Here
+`k = r + 1 - m` is the rank of the source.
+-/
 def mainPairPoint : ℕ := 7 * (D.m / 2) + D.k / 2
 
 /-- The rank `k` of the source satisfies `k + 6 ≤ t`, for `t = 5 r`. -/
@@ -86,53 +88,60 @@ lemma chiMLocal_zpow_eq_one_of_not_isChosen (n : ℤ) (w : New.FinPlace D.E) (hw
     (D.chiMLocal ^ n) w = 1 := by
   rw [Pi.pow_apply, D.chiMLocal_eq_one_of_not_isChosen hw, one_zpow]
 
-/-- The pairs of the three exchanges, indexed by `Option ℤˣ`: the sign `-1` belongs to the first,
+/--
+The pairs of the three exchanges, indexed by `Option ℤˣ`: the sign `-1` belongs to the first,
 the sign `1` to the second and `none` to the third exchange. Here `j` is a lift index
 (`1 ≤ j ≤ m`), `w j v = D.liftWeight j v` is the weight and `μ_j⁰ = D.untwistedLiftChar j` the
 untwisted part of the character of the `j`-th lift, `υ = upsilonU1`, `t = 5 r`, and `ω` is the tame
 part of `χ`. For `none`: `ν_j = μ_j⁰ υ ^ n` with `n = j + (t - 11 m - 1) / 2`, of weight
 `-(w j v - n)` at `v` and tame part `ω ^ j`, at the point `z_* = D.mainPairPoint`.
 For a sign `s = ±1`: `ν_± = υ ^ (-z_±) χ ^ (± j)`, of weight `-z_±` at every place and tame part
-`ω ^ (± j)`, at the point `z_± = D.signPoint s`. -/
+`ω ^ (± j)`, at the point `z_± = D.signPoint s`.
+-/
 noncomputable def exchangePair : Option ℤˣ → D.CriticalPair
   | none =>
     let n : ℕ := j + (D.t - 11 * D.m - 1) / 2
     have h_le (v : D.Φ) : n + D.mainPairPoint ≤ D.liftWeight j v :=
       exponent_add_mainPairPoint_le_liftWeight j v
-    { character := D.untwistedLiftChar j * upsilonU1 ^ n
+    {
+      character := D.untwistedLiftChar j * upsilonU1 ^ n
       negWeight v := D.liftWeight j v - n
       tamePart := D.chiMLocal ^ (j : ℤ)
       z := D.mainPairPoint
       -- `n ≤ w j v`, so the subtraction in `negWeight` is not truncated
-      hasWeight := ((D.untwistedLiftChar_hasWeight j).mul_upsilonU1_pow n).of_weight_eq <|
-        funext fun v ↦ by
-        have hn_le : n ≤ D.liftWeight j v := le_self_add.trans (h_le v)
-        omega
+      hasWeight :=
+        ((D.untwistedLiftChar_hasWeight j).mul_upsilonU1_pow n).of_weight_eq <| funext fun v ↦ by
+          have hn_le : n ≤ D.liftWeight j v := le_self_add.trans (h_le v)
+          omega
       tamePart_eq_one := chiMLocal_zpow_eq_one_of_not_isChosen j
       z_mem := D.mainPairPoint_mem_Icc
       le_negWeight v := Nat.le_sub_of_add_le' (h_le v)
-      negWeight_le v := (Nat.mono_cast (Nat.sub_le _ n)).trans (liftWeight_le_four_mul_b j v) }
-  | some s =>
-    { character := (upsilonU1 ^ D.signPoint s)⁻¹ * D.chiM ^ ((s : ℤ) * j)
-      negWeight _ := D.signPoint s
-      tamePart := D.chiMLocal ^ ((s : ℤ) * j)
-      z := D.signPoint s
-      hasWeight := by simpa using!
-        (hasWeight_upsilonU1_pow (D.signPoint s)).inv.mul (D.chiM_hasWeight.zpow (s * j))
-      tamePart_eq_one := chiMLocal_zpow_eq_one_of_not_isChosen ((s : ℤ) * j)
-      z_mem := D.signPoint_mem_Icc s
-      le_negWeight _ := le_rfl
-      negWeight_le v := by
-                have h_le : D.signPoint s ≤ D.liftWeight j v := by
-                  grind [D.signPoint_mem_Icc s, D.k_add_t_add_one_le_liftWeight j v]
-                exact (Nat.mono_cast h_le).trans (liftWeight_le_four_mul_b j v) }
+      negWeight_le v := (Nat.mono_cast (Nat.sub_le _ n)).trans (liftWeight_le_four_mul_b j v)
+    }
+  | some s => {
+    character := (upsilonU1 ^ D.signPoint s)⁻¹ * D.chiM ^ ((s : ℤ) * j)
+    negWeight _ := D.signPoint s
+    tamePart := D.chiMLocal ^ ((s : ℤ) * j)
+    z := D.signPoint s
+    hasWeight := by
+      simpa using! (hasWeight_upsilonU1_pow (D.signPoint s)).inv.mul (D.chiM_hasWeight.zpow (s * j))
+    tamePart_eq_one := chiMLocal_zpow_eq_one_of_not_isChosen ((s : ℤ) * j)
+    z_mem := D.signPoint_mem_Icc s
+    le_negWeight _ := le_rfl
+    negWeight_le v := by
+      have h_le : D.signPoint s ≤ D.liftWeight j v := by
+        grind [D.signPoint_mem_Icc s, D.k_add_t_add_one_le_liftWeight j v]
+      exact (Nat.mono_cast h_le).trans (liftWeight_le_four_mul_b j v)
+  }
 
-/-- The product of the Hecke values for the three pairs `(ν, z)` of `exchangePair j`,
+/--
+The product of the Hecke values for the three pairs `(ν, z)` of `exchangePair j`,
 twisted by `ϑ`. A twist consists of a character `ϑ.toAutChar` of U(1)(𝔸) with a tame part that is
 non-trivial at every place of its finite set of places `ϑ.Q`. The factor of a pair is the real
 number `Exchange.lValueProd` for the set of the chosen places and the places of `ϑ.Q`, the
 character `(ν χ')⁻¹` and the integer `z`. Here `χ'` is `ϑ.toAutChar` for the pair `none` and
-`ϑ.toAutChar ^ s` for the pair of sign `s`. -/
+`ϑ.toAutChar ^ s` for the pair of sign `s`.
+-/
 noncomputable def heckeValueProd (ϑ : D.Twist) : ℂ :=
   ∏ i : Option ℤˣ, (Exchange.lValueProd ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q)
     ((exchangePair j i).character * ϑ.toAutChar ^ ((i.getD 1 : ℤˣ) : ℤ))⁻¹ (exchangePair j i).z : ℝ)
@@ -365,14 +374,16 @@ open NumberField (InfinitePlace RingOfIntegers)
 variable {E : Type} [Field.{0} E] [CMType E] [WeilData E]
 
 /-- The hermitian space of signature `(2m, m)` carrying the carrier form `carrierForm E m`. -/
-private noncomputable abbrev carrierSpace (E : Type) [Field.{0} E] [CMType E] [WeilData E]
-    (m : ℕ) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) :=
+private noncomputable abbrev carrierSpace (E : Type) [Field.{0} E] [CMType E] [WeilData E] (m : ℕ)
+    : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) :=
   signedSpace E (1 ⊕ᵥ -1)
 
 /-- The polynomial-`1` theta kernel on `carrierSpace E m` at a finite adelic point `h`. -/
-private noncomputable abbrev carrierTheta {m : ℕ} {𝔪 : Modulus E} (c : AutChar E)
-    (χ : MulChar 𝔪.ResidueRing ℂ) (h : Gf E (Fin (2 * m) ⊕ Fin m))
-    (x : G E (1 ⊕ᵥ -1 : Fin (2 * m) ⊕ Fin m → ℤˣ)) : ℂ :=
+private noncomputable abbrev carrierTheta
+    {m : ℕ} {𝔪 : Modulus E}
+    (c : AutChar E) (χ : MulChar 𝔪.ResidueRing ℂ) (h : Gf E (Fin (2 * m) ⊕ Fin m))
+    (x : G E (1 ⊕ᵥ -1 : Fin (2 * m) ⊕ Fin m → ℤˣ))
+    : ℂ :=
   modKernelStdSpace (carrierSpace E m) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
 
 /-- Let `c` be tame for `(𝔪, χ)`, and let `V = carrierSpace E m`. For every point `g` of `Gf E`

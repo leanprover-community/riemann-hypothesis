@@ -43,27 +43,36 @@ open Function MulSemiringAction InfiniteGalois Subgroup Units IntermediateField 
 
 namespace New
 
-/-- `Ω` is an algebraic closure of every field `K` of characteristic zero of which it is an
-algebra. -/
+/--
+`Ω` is an algebraic closure of every field `K` of characteristic zero of which it is an
+algebra.
+-/
 instance {K : Type*} [Field K] [CharZero K] [Algebra K Ω] : IsAlgClosure K Ω where
   isAlgClosed := inferInstance
   isAlgebraic := .tower_top (K := ℚ) K
 
-/-- A chosen embedding of the number field K into the fixed algebraic closure `Ω` of ℚ (the constant
-of the instance above, not the section variable `Ω`). -/
+/--
+A chosen embedding of the number field K into the fixed algebraic closure `Ω` of ℚ (the constant
+of the instance above, not the section variable `Ω`).
+-/
 noncomputable def Ω.fieldEmb (K : Type*) [Field K] [NumberField K] : K →+* Ω := Classical.ofNonempty
 
 section
 
-variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+variable
+  {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   (U : Subgroup Γ) [Fact (IsOpen (X := Γ) U)]
 
-/-- The underlying subgroup `U.toSubgroup` of an open subgroup `U : OpenSubgroup Γ` is open,
-recorded as a `Fact` instance. -/
+/--
+The underlying subgroup `U.toSubgroup` of an open subgroup `U : OpenSubgroup Γ` is open,
+recorded as a `Fact` instance.
+-/
 instance (U : OpenSubgroup Γ) : Fact (IsOpen (X := Γ) U.toSubgroup) := ⟨U.isOpen⟩
 
-/-- The Galois group of a Galois extension `Ω / K`, with its Krull topology, acts on `Ω` as its
-profinite Galois group. -/
+/--
+The Galois group of a Galois extension `Ω / K`, with its Krull topology, acts on `Ω` as its
+profinite Galois group.
+-/
 instance [IsGalois K Ω] : IsProGalois Gal(Ω/K) K Ω := ⟨stabilizer_isOpen_of_isIntegral⟩
 
 /-- An open subgroup `U` of a topological group is closed. -/
@@ -71,11 +80,13 @@ instance [ContinuousMul Γ] : IsClosed (X := Γ) U := U.isClosed_of_isOpen out
 
 end
 
-variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+variable
+  {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   [MulSemiringAction Γ Ω] [G : IsProGalois Γ K Ω]
   (H U : Subgroup Γ) [h : IsClosed (X := Γ) H] [Fact (IsOpen (X := Γ) U)]
-  {Γ' L Ω' : Type*} [Group Γ'] [TopologicalSpace Γ'] [Field L] [Field Ω'] [Algebra L Ω']
-  [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
+  {Γ' L Ω' : Type*}
+  [Group Γ'] [TopologicalSpace Γ'] [Field L] [Field Ω'] [Algebra L Ω'] [MulSemiringAction Γ' Ω']
+  (j : Ω →+* Ω')
 
 /-- A closed subgroup is the Galois group over its fixed field. -/
 instance : @IsProGalois H (fixedFieldOf H) Ω _ _ _ inferInstance _ _ :=
@@ -128,12 +139,16 @@ lemma toAlgAut_surjective : Surjective (toAlgAut Γ K Ω) := by
   obtain ⟨y, rfl⟩ : ∃ y : K, algebraMap K Ω y = x := G.isInvariant.isInvariant x h_fixed
   exact σ.commutes y
 
-/-- The action of a profinite Galois group identifies it with the automorphism group
-equipped with the Krull topology. -/
+/--
+The action of a profinite Galois group identifies it with the automorphism group
+equipped with the Krull topology.
+-/
 noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
-  let e := MulEquiv.ofBijective (toAlgAut Γ K Ω)
-    ⟨fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦
-      congrArg (fun σ : Gal(Ω/K) ↦ σ x) he, toAlgAut_surjective Γ⟩
+  let e :=
+    MulEquiv.ofBijective (toAlgAut Γ K Ω) ⟨
+      fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦ congrArg (fun σ : Gal(Ω/K) ↦ σ x) he,
+      toAlgAut_surjective Γ
+    ⟩
   have he : Continuous e := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
   have he_symm : Continuous e.symm := by
     apply continuous_of_equivariant_emb (K := K) (L := K) (j := 1)
@@ -185,8 +200,10 @@ lemma exists_galois_restrict [IsProGalois Γ' L Ω']
     G.faithful.eq_of_smul_eq_smul fun x ↦ j.injective (by simp [hf, mul_smul])
   exact ⟨⟨.mk' f h_mul, continuous_of_equivariant_emb j hf⟩, hf⟩
 
-variable {Γ Γ'} [Algebra K L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [IsScalarTower K L Ω]
-  [J : IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
+variable
+  {Γ Γ'} [Algebra K L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [IsScalarTower K L Ω]
+  [J : IsProGalois Γ' L Ω]
+  (φ : Γ' →* Γ)
 
 section ActionCompatible
 

@@ -47,8 +47,10 @@ open scoped NumberField
 
 variable {P : Parameters} (D : Data P)
 
-/-- The quotient `c / c̄` of the finite idele `c = D.chosenIdele`, which generates the ideal of
-`D.piM`, by its conjugate. -/
+/--
+The quotient `c / c̄` of the finite idele `c = D.chosenIdele`, which generates the ideal of
+`D.piM`, by its conjugate.
+-/
 noncomputable def chosenRatio : 𝔸f D.E := star (↑D.chosenIdele⁻¹ : 𝔸f D.E) * D.chosenIdele
 
 /-- The adele `D.chosenRatio = c / c̄` has norm one. -/
@@ -218,8 +220,9 @@ namespace New.Seesaw
 
 open Matrix Space Weil Valued
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {q : ℕ} {g : Gf E n}
-  {d : 𝔸f E} {x : n → 𝔸f E}
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {q : ℕ} {g : Gf E n} {d : 𝔸f E} {x : n → 𝔸f E}
 
 /-- An element `g` of the finite adelic unitary group that is integral away from `q` preserves the
 group of vectors `x` with `d x` integral away from `q`. -/
@@ -550,8 +553,8 @@ lemma exists_isAdmissibleCombination_evaluatedDatum {i : ℕ} (hi : i ≤ D.ϱ) 
     fun _ ↦ by simp
 
 /-- The pair of translates at step `i` of a translation tuple `t`, glued at the level places. -/
-private noncomputable def gluedTranslateAt (i : ℕ) (t : D.Translations) :
-    (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart :=
+private noncomputable def gluedTranslateAt (i : ℕ) (t : D.Translations)
+    : (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart :=
   gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1))
 
 /-- Rescaling each factor `gluedTranslateAt` at step `i` by `C i` and taking the pure tensor over

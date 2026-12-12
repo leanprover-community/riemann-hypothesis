@@ -60,31 +60,38 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 namespace New.Filling
 
-
 open NumberField MeasureTheory Matrix ENNReal NNReal Fintype Filter Topology Floors FloorGroups Set
   OpenAddSubgroup Finset Complex IntegralPlace CoordChange IsLargeLatticeData ComplexOrder
 
 section
 
-variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰}
-  {T : Finset (FinPlace E)} [T.StarStable]
+variable
+  {E : Type} {𝔰 : Shape} [Field E] [CMType E]
+  {S : Filling E 𝔰} {T : Finset (FinPlace E)} [T.StarStable]
 
 section Factorisation
 
 variable (S T) in
-/-- A skew frequency `b` at the places of `T`, as a self-adjoint finite adele: extend by zero and
-multiply by `-ϖ⁻¹`, where `ϖ = S.deltaE` generates the different. -/
-noncomputable def adelicFrequency (b : skewAdjoint (LocProd T)) : selfAdjoint (𝔸f E) :=
-  ⟨(-S.deltaE.val⁻¹ : E) * adeleOfLocal T b.val, by
+/--
+A skew frequency `b` at the places of `T`, as a self-adjoint finite adele: extend by zero and
+multiply by `-ϖ⁻¹`, where `ϖ = S.deltaE` generates the different.
+-/
+noncomputable def adelicFrequency (b : skewAdjoint (LocProd T)) : selfAdjoint (𝔸f E) := ⟨
+  (-S.deltaE.val⁻¹ : E) * adeleOfLocal T b.val,
+  by
     simp [selfAdjoint.mem_iff, ← adeleOfLocal_star, skewAdjoint.star_val_eq,
-      ← coe_star_ringOfIntegers, S.star_deltaE]⟩
+      ← coe_star_ringOfIntegers, S.star_deltaE]
+⟩
 
 variable (S T) in
-/-- The part at the places of `T` of a self-adjoint finite adele, multiplied by `-ϖ`, where `ϖ =
-S.deltaE` generates the different. -/
-noncomputable def localFrequency (z : selfAdjoint (𝔸f E)) : skewAdjoint (LocProd T) :=
-  ⟨evalPlaces T ((-S.deltaE.val : E) * z.val), by
-    simp [skewAdjoint.mem_iff, star_evalPlaces, ← coe_star_ringOfIntegers, S.star_deltaE]⟩
+/--
+The part at the places of `T` of a self-adjoint finite adele, multiplied by `-ϖ`, where `ϖ =
+S.deltaE` generates the different.
+-/
+noncomputable def localFrequency (z : selfAdjoint (𝔸f E)) : skewAdjoint (LocProd T) := ⟨
+  evalPlaces T ((-S.deltaE.val : E) * z.val),
+  by simp [skewAdjoint.mem_iff, star_evalPlaces, ← coe_star_ringOfIntegers, S.star_deltaE]
+⟩
 
 @[fun_prop] lemma continuous_adelicFrequency : Continuous (S.adelicFrequency T) :=
   .subtype_mk (by fun_prop) _
@@ -241,8 +248,9 @@ lemma piNAt_mul_star : S.piNAt T * star (S.piNAt T).val = (S.N : LocProd T) := b
 
 end
 
-variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰}
-  {T : Finset (FinPlace E)} [T.StarStable]
+variable
+  {E : Type} {𝔰 : Shape} [Field E] [CMType E]
+  {S : Filling E 𝔰} {T : Finset (FinPlace E)} [T.StarStable]
 
 /-- Let the inverse of the level `M = S.ideleM` be integral off `T`, and let `F` be a filling datum
 at `T`: a large lattice datum of modulus `M` for the place structure `P`, whose character is that of
@@ -375,7 +383,8 @@ lemma hasCompactSupport_testFunction {Ψ : (𝔰.BesselIndex → LocProd T) → 
 
 section Level
 
-variable [P : IntegralPlace (LocProd T)]
+variable
+  [P : IntegralPlace (LocProd T)]
   {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
 
 /-- Let the inverse of the level `M = S.ideleM` be integral off `T`, and let `F` be a filling datum
@@ -735,8 +744,10 @@ lemma orbitPoint_toPlaces_translateByClassReps {c c' : S.Classes} {γ : S.G E}
   simp [orbitPoint, h_map]
 
 omit [T.StarStable] in
-/-- The finite adelic coordinates of a Siegel sum point `(c, v) : S.Classes × (𝔰.κ → E)`, obtained
-by acting on `v` by the inverse of the chosen representative of `c`. -/
+/--
+The finite adelic coordinates of a Siegel sum point `(c, v) : S.Classes × (𝔰.κ → E)`, obtained
+by acting on `v` by the inverse of the chosen representative of `c`.
+-/
 private noncomputable abbrev siegelCoord (z : S.Classes × (𝔰.κ → E)) : 𝔰.κ → 𝔸f E :=
   z.1.out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ z.2
 
@@ -762,7 +773,8 @@ private lemma sum_le_eNorm_classSum_tsum [DecidableEq E] {f : (𝔰.κ → 𝔸f
   gcongr with z hz
   exact (h_le z hz).trans (ite_eq_left (h_norm z hz)).ge
 
-/-- Siegel's formula as an upper bound. Let `S` be admissible, with the inverse of the level
+/--
+Siegel's formula as an upper bound. Let `S` be admissible, with the inverse of the level
 `M = S.ideleM` integral off `T`, let `N⁻¹` be integral off `T`, where `N = S.N`, and let `F` be a
 filling datum at `T`: a large lattice datum of modulus `M` for the place structure `P`, whose
 character is that of `S`. Let `Ψ ≥ 0` be a function of compact support on the vectors over the
@@ -777,30 +789,33 @@ N^k))^f |disc E|^(1/4) (volÔ E)^k`, `(∏ v, (|t|_v² - N²)) ^ (k - 1)`, the i
 `S.piNAt T` (a unit of norm `N`) and the integral of `Ψ ∘ vectorOfLastEntry` over the sphere
 `y* y = (t t̄ - N²) / N`, for the fiber measure `P.normFiberMeasure` with index
 `lastEntrySphereIndex`. Here `S.b` is the size parameter of `S`, `k` the rank of `X₀` and `f` the
-number of infinite places. -/
-theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
-    [Fact (↑S.ideleM⁻¹ ∈ integralOff T)] [WeilData E] (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
+number of infinite places.
+-/
+theorem IsFillingData.siegel_sum_le_lintegral_sphere
+    [S.IsAdmissible] [Fact (↑S.ideleM⁻¹ ∈ integralOff T)] [WeilData E]
+    (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
     [P : IntegralPlace (LocProd T)]
-    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
-      5)}
-    (hF : S.IsFillingData T F) {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0}
-    (Ψ_supp : HasCompactSupport Ψ)
-    (Ψ_unif : ∀ᶠ v : 𝔰.BesselIndex → LocProd T in 𝓝 0,
-      ∀ x : 𝔰.BesselIndex → LocProd T, Ψ (x + v) = Ψ x)
+    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T))
+      (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
+    (hF : S.IsFillingData T F)
+    {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0} (Ψ_supp : HasCompactSupport Ψ)
+    (Ψ_unif
+      : ∀ᶠ v : 𝔰.BesselIndex → LocProd T in 𝓝 0,
+        ∀ x : 𝔰.BesselIndex → LocProd T, Ψ (x + v) = Ψ x)
     (Ψ_inv : ∀ k ∈ besselH ⊓ F.congruenceSubgroup, ∀ x : 𝔰.BesselIndex → LocProd T,
       Ψ (k.val.val *ᵥ x) = Ψ x)
-    {s : Finset (S.Classes × (𝔰.κ → E))} {t : E}
-    (ht : ∀ v : InfinitePlace E, S.N ^ 2 < ‖Φ v t‖ ^ 2)
+    {s : Finset (S.Classes × (𝔰.κ → E))} {t : E} (ht : ∀ v : InfinitePlace E, S.N ^ 2 < ‖Φ v t‖ ^ 2)
     (h_norm : ∀ z ∈ s, S.N * star z.2 ⬝ᵥ z.2 = t * star t - S.N ^ 2)
-    (h_int : ∀ z ∈ s, ∀ i : 𝔰.κ,
-      (z.1.out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ z.2) i ∈ integralOff T) :
-    (∑ z ∈ s, Ψ (evalPlaces T ∘
-        vectorOfLastEntry S.piN t (z.1.out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ z.2)) : ℝ≥0∞) ≤
-      .ofReal ((1 + S.b⁻¹ ^ 6) * card S.Classes * S.siegelConst *
-          (∏ v : InfinitePlace E, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)) *
-        ((P.modulus (S.piNAt T))⁻¹ *
-          ∫⁻ y : 𝔰.κ → LocProd T, Ψ (vectorOfLastEntry (S.piNAt T) (ratToPlaces T t) y)
-          ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex (S.piNAt T) (ratToPlaces T t))) := by
+    (h_int : ∀ z ∈ s, ∀ i : 𝔰.κ, (z.1.out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ z.2) i ∈ integralOff T)
+    : (∑ z ∈ s, Ψ (evalPlaces T ∘
+          vectorOfLastEntry S.piN t (z.1.out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ z.2))
+        : ℝ≥0∞)
+      ≤ .ofReal
+          ((1 + S.b⁻¹ ^ 6) * card S.Classes * S.siegelConst
+            * (∏ v : InfinitePlace E, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1))
+        * ((P.modulus (S.piNAt T))⁻¹
+          * ∫⁻ y : 𝔰.κ → LocProd T, Ψ (vectorOfLastEntry (S.piNAt T) (ratToPlaces T t) y)
+            ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex (S.piNAt T) (ratToPlaces T t))) := by
   -- Apply `classSum_eq_mul_normDensity` at the norm `β = (t t̄ - N²) / N` to the test function `f`
   -- that is `Ψ` at `T` and the indicator of the integral vectors off `T`; bound the density by
   -- `enorm_normDensity_le_mul_lintegral_normFiberMeasure`.
@@ -819,15 +834,25 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
   let L : OpenAddSubgroup (𝔰.κ → 𝔸f E) :=
     ⟨(intVectors (integralOff T) 𝔰.κ).toAddSubgroup, isOpen_intVectors (isOpen_integralOff T)⟩
   let f : LocallyConstant (𝔰.κ → 𝔸f E) ℝ≥0 :=
-    .indicator ⟨fun y ↦ Ψ (vectorOfLastEntry π t' (evalPlaces T ∘ y)),
-      Ψ_lc.comp_continuous (by fun_prop)⟩
+    .indicator
+      ⟨fun y ↦ Ψ (vectorOfLastEntry π t' (evalPlaces T ∘ y)), Ψ_lc.comp_continuous (by fun_prop)⟩
       (isClopen L)
-  let C : ℂ := (classSum stdRatPoints S.sourceLevel 1 * √√|NumberField.discr E| *
-    ∏ v : InfinitePlace E, Real.pi ^ card 𝔰.κ / (card 𝔰.κ - 1).factorial *
-      (Φ v β).re ^ (card 𝔰.κ - 1) : ℝ)
-  obtain ⟨h_summable, (h_siegel : ((classSum stdRatPoints S.sourceLevel fun h : Gf E 𝔰.κ ↦
-      ((∑' v : 𝔰.κ → E, if star v ⬝ᵥ v = β then f (h⁻¹.val.val *ᵥ fun i ↦ (v i : 𝔸f E)) else 0 :
-        ℝ≥0) : ℝ) : ℝ) : ℂ) = C * normDensity f β)⟩ :=
+  let C : ℂ :=
+    (classSum stdRatPoints S.sourceLevel 1 * √ √ |NumberField.discr E|
+        * ∏ v : InfinitePlace E, Real.pi ^ card 𝔰.κ / (card 𝔰.κ - 1).factorial *
+            (Φ v β).re ^ (card 𝔰.κ - 1)
+      : ℝ)
+  obtain ⟨
+      h_summable,
+      (h_siegel
+        : ((classSum stdRatPoints S.sourceLevel fun h : Gf E 𝔰.κ ↦
+                ((∑' v : 𝔰.κ → E, if star v ⬝ᵥ v = β then f (h⁻¹.val.val *ᵥ fun i ↦ (v i : 𝔸f E)) else 0
+                    : ℝ≥0)
+                  : ℝ)
+              : ℝ)
+            : ℂ)
+          = C * normDensity f β)
+    ⟩ :=
     classSum_eq_mul_normDensity (by lia) S.sourceLevel f
       (fun k hk ↦ hF.testFunction_mulVec Ψ_inv t hk)
       (hasCompactSupport_testFunction Ψ_supp π t') hβ hβ_pos
@@ -866,14 +891,18 @@ lemma x₀Part_mem_integralOff (hT_basis : S.latticeBasis ∈ intGL 𝔰.BesselI
   exact (mulVec_mem_intVectors_iff (inv_mem hT_basis)).1 column (𝔰.indexX₀ i)
 
 omit [T.StarStable] in
-/-- The Siegel sum point `(c, x₀)` associated to a class `c` and an element `γ` of `S.G E`, where
-`x₀` is the `X₀`-part of the column `γ z`. -/
+/--
+The Siegel sum point `(c, x₀)` associated to a class `c` and an element `γ` of `S.G E`, where
+`x₀` is the `X₀`-part of the column `γ z`.
+-/
 private def siegelPoint (c : S.Classes) (γ : S.G E) : S.Classes × (𝔰.κ → E) :=
   (c, fun l ↦ γ.val.val (𝔰.indexX₀ l) 𝔰.z)
 
 omit [T.StarStable] in
-/-- The archimedean sphere factor `(∏ v, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)` for a last entry
-`t` in Siegel's formula. -/
+/--
+The archimedean sphere factor `(∏ v, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)` for a last entry
+`t` in Siegel's formula.
+-/
 private noncomputable abbrev siegelSphereFactor (S : Filling E 𝔰) (t : E) : ℝ :=
   (∏ v : InfinitePlace E, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)
 
@@ -1057,7 +1086,8 @@ private lemma IsFillingData.sum_le_lastEntryDensity_of_fiber_le [S.IsAdmissible]
   rw [h_re, h_const]
   field
 
-/-- Siegel's step, for one last entry `t`. Let `S` be admissible, with the inverse of the level
+/--
+Siegel's step, for one last entry `t`. Let `S` be admissible, with the inverse of the level
 `M = S.ideleM` integral off `T`, let `N⁻¹` and the lattice basis be integral off `T`, and let `F` be
 a filling datum at `T`. Let `Z` be a group between the congruence group `F.congruenceSubgroup` and
 the integral isometries at `T`. The heads `a p` (`p : J`) are sequences in `Eˣ`, with Weyl elements
@@ -1073,44 +1103,53 @@ every `i`, the Gram matrix of the tensors `ρ p • ∫ W(y) ⊗ W((w_p γ i)⁻
 `G = (∏ v, (‖t‖_v² - N²)) ^ (k - 1)`. Then the squared norms of the sums over `p` of
 `S.cosetAmplitude` at `w_p γ i`, times `r ^ 2`, add up to at most
 `(1 + S.b⁻⁶) * S.scaledSiegelConst` times the real part of
-`∑ p q, R p q * F.lastEntryDensity / Z.massRatio`. -/
-theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.IsAdmissible]
-    [Fact (↑S.ideleM⁻¹ ∈ integralOff T)] [WeilData E]
+`∑ p q, R p q * F.lastEntryDensity / Z.massRatio`.
+-/
+theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity
+    [S.IsAdmissible] [Fact (↑S.ideleM⁻¹ ∈ integralOff T)] [WeilData E]
     (hT_basis : S.latticeBasis ∈ intGL 𝔰.BesselIndex (integralOff T))
     (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
     [P : IntegralPlace (LocProd T)]
-    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
-      5)}
-    (hF : S.IsFillingData T F) {side : FullOrCut} {Z : F.IntermediateGroup}
-    {j J : Type} [Fintype j] [Fintype J] {c c' : j → S.Classes} {γ : j → S.G E}
-    {n : j → S.latticeStabilizer} {t : Eˣ}
+    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T))
+      (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
+    (hF : S.IsFillingData T F)
+    {side : FullOrCut} {Z : F.IntermediateGroup} {j J : Type} [Fintype j] [Fintype J]
+    {c c' : j → S.Classes} {γ : j → S.G E} {n : j → S.latticeStabilizer} {t : Eˣ}
     (h_inj : (fun i : j ↦ (c i, c' i, S.reduction (n i), γ i)).Injective)
     (hγ : ∀ i : j, γ i ∈ floorGroup 𝔰.ϱ) (h_tail : ∀ i : j, S.frameProducts (γ i) 𝔰.top 𝔰.top = t)
     (ht : ∀ v : InfinitePlace E, S.N ^ 2 < ‖Φ v (t : E)‖ ^ 2)
     (hn : ∀ i : j, S.toPlaces T (n i) ∈ Z.val)
-    (h_off : ∀ i : j, S.IsIntegralOff T (S.translateByClassReps (c i) (c' i) (γ i))) (i₀ : j)
+    (h_off : ∀ i : j, S.IsIntegralOff T (S.translateByClassReps (c i) (c' i) (γ i)))
+    (i₀ : j)
     {a : J → ℕ → Eˣ} (h_last : ∀ p : J, a p 𝔰.ϱ = t)
     (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
       (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T)
     {R : Matrix J J ℂ} {ρ : J → ℝ} {r : ℝ}
-    (hR : ∀ i : j, R = .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
-      (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
-      (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ i)))
-    (h_weight : ∀ p : J, ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal =
-      r * √((∏ v : InfinitePlace E, (‖Φ v (t : E)‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1))) :
-    ∑ i : j, r ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
-        (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2 ≤
-      (1 + S.b⁻¹ ^ 6) * S.scaledSiegelConst * (∑ p : J, ∑ q : J, R p q *
-        (F.lastEntryDensity (S.piNAt T) Z (Units.map (ratToPlaces T) ∘ a p)
-          (Units.map (ratToPlaces T) ∘ a q) / Z.massRatio.toReal)).re := by
+    (hR : ∀ i : j,
+      R = .gram ℂ fun p : J ↦
+        ρ p • besselOrbitalIntegral volume
+          (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
+          (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ i)))
+    (h_weight : ∀ p : J,
+      ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal
+        = r * √((∏ v : InfinitePlace E, (‖Φ v (t : E)‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)))
+    : ∑ i : j, r ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
+          (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
+      ≤ (1 + S.b⁻¹ ^ 6) * S.scaledSiegelConst
+        * (∑ p : J, ∑ q : J, R p q *
+            (F.lastEntryDensity (S.piNAt T) Z (Units.map (ratToPlaces T) ∘ a p)
+              (Units.map (ratToPlaces T) ∘ a q) / Z.massRatio.toReal)).re := by
   classical
   -- Group the classes by the point `g i` of Siegel's sum (the class and the `X₀`-part of `γ i z`).
   -- Over one point they are bounded by the value of a step function `Ψ`; Siegel's formula sums
   -- over the points, and the integral of `Ψ` over the sphere of `t`, divided by the modulus of
   -- `S.piNAt T`, is the real part of the sum `Q` of densities.
   let ω (p : J) : ℕ → (LocProd T)ˣ := Units.map (ratToPlaces T) ∘ a p
-  let y (i : j) : ℝ := r ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
-    (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
+  let y (i : j) : ℝ :=
+    r ^ 2
+      * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
+          (weylElem 𝔰.ϱ (a p) * γ i)‖
+        ^ 2
   let g (i : j) : S.Classes × (𝔰.κ → E) := siegelPoint (c i) (γ i)
   have R_psd : R.PosSemidef := by simpa only [hR i₀] using posSemidef_gram ℂ _
   -- The translate of a term by the class representatives moves `z` to the vector with last entry
@@ -1122,20 +1161,36 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
     x₀Part_mem_integralOff hT_basis (hγ i) (h_off i)
   -- Extend the real part of the sum of the fiber pairings against `R` to a step function `Ψ`; its
   -- value at a point bounds the classes there.
-  obtain ⟨Ψ, Ψ_supp, Ψ_unif, Ψ_inv, Ψ_eq : ∀ e ∈ lastVectorQuadric (S.latticeMiddle (LocProd T)),
-      Ψ e = ENNReal.ofReal (∑ p, ∑ q, R p q * F.fiberPairing Z (ω p) (ω q) e).re⟩ :=
+  obtain ⟨
+      Ψ,
+      Ψ_supp,
+      Ψ_unif,
+      Ψ_inv,
+      Ψ_eq
+        : ∀ e ∈ lastVectorQuadric (S.latticeMiddle (LocProd T)),
+          Ψ e = ENNReal.ofReal (∑ p, ∑ q, R p q * F.fiberPairing Z (ω p) (ω q) e).re
+    ⟩ :=
     hF.exists_step_sum_fiberPairing Z R ω
-  obtain ⟨D, hD : 0 < D, h_const : S.scaledSiegelConst = D * card S.Classes * S.siegelConst,
-      h_unit : Z.massRatio ≤ F.measureH F.congruenceSubgroup *
-        (F.groupMeasure F.congruenceSubgroup ^ 2 * card Z.Cosets) * .ofReal D⟩ :=
+  obtain ⟨
+      D,
+      hD : 0 < D,
+      h_const : S.scaledSiegelConst = D * card S.Classes * S.siegelConst,
+      h_unit
+        : Z.massRatio
+          ≤ F.measureH F.congruenceSubgroup
+            * (F.groupMeasure F.congruenceSubgroup ^ 2 * card Z.Cosets) * .ofReal D
+    ⟩ :=
     hF.exists_scaledSiegelConst_eq_and_massRatio_le Z
-  have le_Ψ (k₀ : j) :
-      .ofReal (siegelSphereFactor S t.val) * (Z.massRatio / .ofReal D) *
-          ∑ k with g k = g k₀, .ofReal (y k) ≤
-        (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val (siegelCoord (g k₀))) : ℝ≥0∞) :=
-    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd
-      hR h_weight Ψ_eq h_unit k₀
-  exact hF.sum_le_lastEntryDensity_of_fiber_le hT_N ht (fun p ↦ by simp [ω, h_last]) R_psd
-    Ψ_supp Ψ_unif Ψ_inv Ψ_eq hD h_const (fun _ ↦ by positivity) norm_eq x_int le_Ψ
+  have le_Ψ (k₀ : j)
+      : .ofReal (siegelSphereFactor S t.val) * (Z.massRatio / .ofReal D)
+          * ∑ k with g k = g k₀, .ofReal (y k)
+        ≤ (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val (siegelCoord (g k₀))) : ℝ≥0∞) :=
+    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd hR h_weight
+      Ψ_eq h_unit k₀
+  exact hF.sum_le_lastEntryDensity_of_fiber_le hT_N ht
+    (fun p ↦ by simp [ω, h_last])
+    R_psd Ψ_supp Ψ_unif Ψ_inv Ψ_eq hD h_const
+    (fun _ ↦ by positivity)
+    norm_eq x_int le_Ψ
 
 end New.Filling

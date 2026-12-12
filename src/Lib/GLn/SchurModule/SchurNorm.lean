@@ -367,7 +367,8 @@ open Matrix ComplexConjugate Units
 
 namespace New
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {T R S : Type} [CommRing R] [CommRing S] [Fintype T] [DecidableEq T]
   {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e : NumberField.InfinitePlace E → ℤ}
   (γ : U (stdSpace E n).J) (v : WeylIndex n κ → ℂ)

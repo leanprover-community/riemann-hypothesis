@@ -92,9 +92,11 @@ namespace New.GaugeLe
 
 /-! ## Gauge bounds under sums, scalars and larger exponents -/
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-  {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e : NumberField.InfinitePlace E → ℤ}
-  {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] {d : Gf E n}
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e : NumberField.InfinitePlace E → ℤ} {p : ℕ}
+  [hp : Fact p.Prime] [PadicPlace p]
+  {d : Gf E n}
 
 /-- Gauge bounds can be weakened. If the `p`-adic gauge of every value `φ g` of a form, taken at
 `g * d` for a fixed adelic point `d` (`New.GaugeLe`), is at most `p ^ r`, then it is at most
@@ -137,7 +139,8 @@ namespace New.Data
 
 section FixedPrime
 
-variable {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace p]
+variable
+  {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace p]
   {Λ : Finset (FinPlace D.E)}
 
 /-! ## The valuation of the chains of lifts of a weak chain datum -/
@@ -285,15 +288,17 @@ private lemma liftCost_le_of_isMarked {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMa
   rw [sub_div] at h_bound
   linarith only [h_bound, h_low]
 
-/-- **Valuation.** Let `Λ` be a marked set of primes above an exceptional prime `p` below `x₁`,
+/--
+**Valuation.** Let `Λ` be a marked set of primes above an exceptional prime `p` below `x₁`,
 and let `Y` be the product of the scaled Hecke operators at its members. The restricted chain on
 `(Y ^ m) v`, for an integral source form `v`, has valuation at least
 `gain p - 2 * loss p - m * C`. Each lift pays the collision sum `C` outside the places inducing
 `Λ`. A full mark covers every conjugate pair and gives `C = 0`. Equivalently, the `p`-adic
 gauge is at most `p ^ (m * C + 2 * loss p - gain p)`. Here `gain p` is the divisibility asked of
-the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1` modulo `m`. -/
-theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
-    GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
+the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1` modulo `m`.
+-/
+theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ)
+    : GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
   refine (hΨ.gaugeLe_scaledHeckeOperator_pow hQ hΛ hv).rpow_mono ?_
   exact sum_lift_cost_le fun j hj ↦ liftCost_le_of_isMarked hΛ (mem_range.1 hj)
@@ -340,36 +345,43 @@ lemma IsMarked.mul_sum_heckeScalingExponent_le_loss (hΛ : D.IsMarked Λ) :
     _ ≤ D.f * D.logB ^ 2 * D.a / p := div_le_div_of_nonneg_right h_size hp_pos.le
     _ ≤ D.loss p := (mul_div_assoc _ _ _).trans_le (D.le_loss p)
 
-/-- **Colength.** Let `Λ` be a marked set of primes above the exceptional non-split prime `p < x₁`,
+/--
+**Colength.** Let `Λ` be a marked set of primes above the exceptional non-split prime `p < x₁`,
 `Y` the product over `l ∈ Λ` of the Hecke operators at `l` scaled by `p ^ heckeScalingExponent l`,
 and `M` the module of integral source forms. Then `Y ^ m`, with `m` the number of lifts, keeps `M`,
 and the index of `Y ^ m M + p ^ j_p M` in `M` divides `p ^ c` for some natural number
-`c ≤ loss p * dim (source forms)`. -/
-theorem IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow (hΛ : D.IsMarked Λ) :
-    IsOntoUpToColength ↑p D.integralSourceForms (D.collisionExponent p)
+`c ≤ loss p * dim (source forms)`.
+-/
+theorem IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow (hΛ : D.IsMarked Λ)
+    : IsOntoUpToColength ↑p D.integralSourceForms (D.collisionExponent p)
       ((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m)
-        (D.loss p * finrank ℂ D.SourceForm) := by
+      (D.loss p * finrank ℂ D.SourceForm) := by
   -- Exponents add under products, and `Y ^ m` is the product over `m` copies of `Λ`.
   let L : List Λ := (List.replicate D.m Λ.attach.toList).flatten
   let cost (l : FinPlace D.E) : ℝ :=
     12 * D.heckeScalingExponent l / (D.m * p) + 1 / (D.m ^ 2 * D.f) * D.collisionExponent p
   have h_onto : IsOntoUpToColength ↑p D.integralSourceForms (D.collisionExponent p)
       (L.map hΛ.scaledHeckeOperator).prod (L.map fun l : Λ ↦ cost l * finrank ℂ D.SourceForm).sum :=
-    IsOntoUpToColength.prod L fun l _ ↦ hΛ.isOntoUpToColength_scaledHeckeOperator
-      (D.collisionExponent p) l.property
-  have h_prod :
-      (L.map hΛ.scaledHeckeOperator).prod = (Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^
-        D.m := by
+    IsOntoUpToColength.prod L fun l _ ↦
+      hΛ.isOntoUpToColength_scaledHeckeOperator (D.collisionExponent p) l.property
+  have h_prod
+      : (L.map hΛ.scaledHeckeOperator).prod
+        = (Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m := by
     simp [L]
-  have h_cost : (L.map fun l : Λ ↦ cost l * finrank ℂ D.SourceForm).sum =
-      (D.m * ∑ l ∈ Λ, cost l) * finrank ℂ D.SourceForm := by
+  have h_cost
+      : (L.map fun l : Λ ↦ cost l * finrank ℂ D.SourceForm).sum
+        = (D.m * ∑ l ∈ Λ, cost l) * finrank ℂ D.SourceForm := by
     rw [← Λ.sum_attach, mul_assoc, sum_mul, ← sum_map_toList]
     simp [L, List.sum_flatten]
   rw [h_prod, h_cost] at h_onto
   obtain ⟨h_stable, c, hc, h_index⟩ := h_onto
-  exact ⟨h_stable, c, hc.trans
-    (mul_le_mul_of_nonneg_right hΛ.mul_sum_heckeScalingExponent_le_loss (Nat.cast_nonneg _)),
-      h_index⟩
+  exact ⟨
+    h_stable,
+    c,
+    hc.trans (mul_le_mul_of_nonneg_right hΛ.mul_sum_heckeScalingExponent_le_loss
+      (Nat.cast_nonneg _)),
+    h_index
+  ⟩
 
 omit [PadicPlace p] in
 /-- A prime `p` lies in `D.smallNonsplitPrimes` if and only if `p < x₁` and `χ_K(p) ≠ 1`. -/
@@ -502,33 +514,40 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D 
   rw [D.gain_eq_zero (.inr D.le_of_hasLogBound), sub_zero]
   exact D.gaugeLe_compositeLift_at_N hΨ h_ram hφ
 
-/-- The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
+/--
+The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
 is the dimension of the space of source forms, and a module `S` of source forms whose integral
 members have index dividing `p ^ l` in the integral source forms (`New.ColengthDvd`), such that for
 every twist `ϑ` of level prime to `p` and every chain datum `Ψ` (`New.Data.IsChainDatum`) the
-composite lift of a ramified source form in `S` has valuation at least `gain p - allowedLoss p`. -/
-theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {p : ℕ}
-    [hp : Fact p.Prime] [PadicPlace p] :
-    ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
-      l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
-      ColengthDvd D.integralSourceForms S (p ^ l) ∧
-      ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
-        ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
-          GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
+composite lift of a ramified source form in `S` has valuation at least `gain p - allowedLoss p`.
+-/
+theorem exists_colengthDvd_gaugeLe_compositeLift
+    {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace p]
+    : ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
+      l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧ ColengthDvd D.integralSourceForms S (p ^ l)
+        ∧ ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ),
+          IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ
+            → ∀ φ ∈ S,
+              φ ∈ D.ramifiedSourceForms
+                → GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
   -- There are three cases. If `p ≠ N` is split or at least `x₁`, or if `p < x₁` is non-split and
   -- not exceptional, every integral source form works: away from `N`, a chain datum expands into
   -- a weak chain datum. The other two cases are `p < x₁` exceptional and `p = N`.
-  have h_cases : ((p ∉ D.smallNonsplitPrimes ∧ p ≠ D.N) ∨
-      (p ∈ D.smallNonsplitPrimes ∧ ¬D.IsExceptional p)) ∨
-    (p ∈ D.smallNonsplitPrimes ∧ D.IsExceptional p) ∨ (p ∉ D.smallNonsplitPrimes ∧ p = D.N) := by
+  have h_cases
+      : ((p ∉ D.smallNonsplitPrimes ∧ p ≠ D.N) ∨ (p ∈ D.smallNonsplitPrimes ∧ ¬ D.IsExceptional p))
+        ∨ (p ∈ D.smallNonsplitPrimes ∧ D.IsExceptional p)
+        ∨ (p ∉ D.smallNonsplitPrimes ∧ p = D.N) := by
     tauto
   obtain h_full | ⟨h_mem, h_exc⟩ | ⟨h_mem, hN⟩ := h_cases
   · -- For split or large primes away from `N`, and for non-exceptional small primes, every
     -- integral source form satisfies the bound after expansion into a weak chain datum.
-    exact ⟨0, D.integralSourceForms,
+    exact ⟨
+      0,
+      D.integralSourceForms,
       by simpa using mul_nonneg (D.allowedLoss_nonneg p) (Nat.cast_nonneg _),
-      .of_le le_rfl, fun _ _ hΨ hQ _ hφ _ ↦
-        hΨ.gaugeLe_compositeLift_of_not_exceptional_ne_N hQ h_full hφ⟩
+      .of_le le_rfl,
+      fun _ _ hΨ hQ _ hφ _ ↦ hΨ.gaugeLe_compositeLift_of_not_exceptional_ne_N hQ h_full hφ
+    ⟩
   · exact exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional h_mem h_exc
   · exact exists_colengthDvd_gaugeLe_compositeLift_at_N h_mem hN
 

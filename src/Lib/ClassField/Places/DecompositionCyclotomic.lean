@@ -56,9 +56,10 @@ open MulSemiringAction Set
 
 namespace New
 
-variable {Γ Ω : Type*} [Group Γ] [Field Ω] [MulSemiringAction Γ Ω]
-  {A : ValuationSubring Ω} {σ : Γ}
-  {K : Type*} [Field K] [Algebra K Ω] [TopologicalSpace Γ] [IsProGalois Γ K Ω]
+variable
+  {Γ Ω : Type*} [Group Γ] [Field Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω} {σ : Γ} {K : Type*}
+  [Field K] [Algebra K Ω] [TopologicalSpace Γ] [IsProGalois Γ K Ω]
 
 include K
 
@@ -118,8 +119,10 @@ namespace New
 
 open Function NeZero ZMod HasEnoughRootsOfUnity PadicInt Units rootsOfUnity
 
-variable {Γ Ω : Type*} [Group Γ] [Field Ω] [MulSemiringAction Γ Ω]
-  {N q : ℕ} {σ g : Γ} {A : ValuationSubring Ω} (h_frob : IsFrob A q σ) (hN : A N = 1) {ζ : Ω}
+variable
+  {Γ Ω : Type*} [Group Γ] [Field Ω] [MulSemiringAction Γ Ω]
+  {N q : ℕ} {σ g : Γ} {A : ValuationSubring Ω} (h_frob : IsFrob A q σ) (hN : A N = 1)
+  {ζ : Ω}
 
 section
 
@@ -331,8 +334,9 @@ lemma cyclotomicChar_eq_one_of_mem_inertiaGroup (hσ : σ ∈ inertiaGroup Γ A)
     cyclotomicChar Ω l σ = 1 :=
   ext (hσ.cyclotomicChar_eq l hl)
 
-variable {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] [IsAlgClosed Ω']
-  [CharZero Ω'] {j : Ω →+* Ω'} {g' : Γ'}
+variable
+  {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] [IsAlgClosed Ω'] [CharZero Ω']
+  {j : Ω →+* Ω'} {g' : Γ'}
 
 /-- Let `Γ`, `Γ'` act on algebraically closed fields `Ω`, `Ω'` of characteristic `0`, let `g ∈ Γ`,
 `g' ∈ Γ'` and let `N` be a non-zero natural number. If the ring homomorphism `j : Ω → Ω'`
@@ -371,8 +375,10 @@ lemma continuous_cyclotomicChar : Continuous (cyclotomicChar (Γ := Γ) Ω l) :=
 
 open IntermediateField Subgroup MonoidHom IsCyclotomicExtension
 
-/-- For the Galois group `Γ` of `Ω / K`, with `Ω` algebraically closed of characteristic `0` and
-`N ≠ 0` a natural number, the kernel of the character modulo `N` is open. -/
+/--
+For the Galois group `Γ` of `Ω / K`, with `Ω` algebraically closed of characteristic `0` and
+`N ≠ 0` a natural number, the kernel of the character modulo `N` is open.
+-/
 instance isOpen_ker_cyclotomicCharMod : Fact (cyclotomicCharMod (Γ := Γ) Ω N).ker.IsOpen := by
   -- the kernel contains the open stabiliser of a primitive `N`-th root of unity `ζ`
   obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N := prim
@@ -383,25 +389,31 @@ variable (Ω N)
 
 /-! ### Roots of unity and the cyclotomic field -/
 
-/-- An injective additive map from ℤ/N to Ω^× (written additively) whose image is the set of
+/--
+An injective additive map from ℤ/N to Ω^× (written additively) whose image is the set of
 elements killed by N. It sends a to ζ^a for a chosen primitive N-th root of unity ζ. Here `Ω` is
-algebraically closed of characteristic 0, and `N ≠ 0`. -/
-def rootPowHom :
-    {f : ZMod N →+ DiscreteUnits Ω //
-      Injective f ∧ ∀ y : DiscreteUnits Ω, y ∈ f.range ↔ N • y = 0} :=
+algebraically closed of characteristic 0, and `N ≠ 0`.
+-/
+def rootPowHom
+    : {f : ZMod N →+ DiscreteUnits Ω
+      // Injective f ∧ ∀ y : DiscreteUnits Ω, y ∈ f.range ↔ N • y = 0} :=
   have hζ : IsPrimitiveRoot (IsUnit.unit _) N := (prim (M := Ω)).choose_spec.isUnit_unit out
-  ⟨ZMod.lift N ⟨zmultiplesHom (DiscreteUnits Ω) (IsUnit.unit _), hζ.zpow_eq_one⟩,
+  ⟨
+    ZMod.lift N ⟨zmultiplesHom (DiscreteUnits Ω) (IsUnit.unit _), hζ.zpow_eq_one⟩,
     Subtype.val_injective.comp hζ.zmodEquivZPowers.injective,
     -- the powers of a primitive root are all the `N`-th roots of unity
-    by simpa [intCast_surjective.exists, SetLike.ext_iff] using! hζ.zpowers_eq⟩
+    by simpa [intCast_surjective.exists, SetLike.ext_iff] using! hζ.zpowers_eq
+  ⟩
 
 /-- The value of `rootPowHom Ω N` at `1` is a primitive `N`-th root of unity. -/
 lemma isPrimitiveRoot_rootPowHom_one : IsPrimitiveRoot ((rootPowHom Ω N).val 1).toMul N := by
   obtain ⟨h_inj, -⟩ := (rootPowHom Ω N).property
   exact IsPrimitiveRoot.iff_orderOf.mpr ((addOrderOf_injective _ h_inj 1).trans (by simp))
 
-/-- The subgroup of Gal(ℚ̄/ℚ) = `Gal(New.Ω/ℚ)` fixing all N-th roots of unity, for a natural number
-`N ≠ 0`: the absolute Galois group of ℚ(ζ_N). -/
+/--
+The subgroup of Gal(ℚ̄/ℚ) = `Gal(New.Ω/ℚ)` fixing all N-th roots of unity, for a natural number
+`N ≠ 0`: the absolute Galois group of ℚ(ζ_N).
+-/
 abbrev cycloGalGroup : Subgroup Gal(New.Ω/ℚ) := (cyclotomicCharMod New.Ω N).ker
 
 /-- The cyclotomic field ℚ(ζ_N) inside ℚ̄, defined as the fixed field of `New.cycloGalGroup N`. -/

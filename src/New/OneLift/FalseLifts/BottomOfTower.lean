@@ -63,14 +63,16 @@ open Matrix NumberField Finset IsLocalRing Space stdLevel Gf SiegelWeil Fock Row
 
 namespace DescentPair
 
-variable {E r n : Type} [Field E] [CMType E] [DecidableEq n] [Fintype n] [Fintype r] [DecidableEq r]
+variable
+  {E r n : Type} [Field E] [CMType E] [DecidableEq n] [Fintype n] [Fintype r] [DecidableEq r]
   {O : DescentPair E r n}
 
-/-- The residue-field family equal to `diag (s (.inl i), 1)` at each chosen place and `1` at each
-twist place. -/
-private def chosenFirstBlock
-    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) :
-    ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)) :=
+/--
+The residue-field family equal to `diag (s (.inl i), 1)` at each chosen place and `1` at each
+twist place.
+-/
+private def chosenFirstBlock (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)) :=
   firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
 
 /-- At a twist place `i`, `(O.chosenFirstBlock s)⁻¹ * τ` agrees with `τ`. -/
@@ -161,17 +163,21 @@ lemma isAutomorphic_star_algFormCoeff (u : (WeylIndex n O.columnCount → ℂ) �
     (stdSpace E n).IsAutomorphic (star (algFormCoeff 1 u y.val)) :=
   (isAutomorphic_algFormCoeff y.val).conj
 
-variable [WeilData E] (u : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ)
-  (P : MvPolynomial (InfinitePlace E × n × r) ℂ) (g : G E O.signs)
+variable
+  [WeilData E]
+  (u : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ) (P : MvPolynomial (InfinitePlace E × n × r) ℂ)
+  (g : G E O.signs)
 
-/-- The conjugate of the value at `g` of the descent of the matrix coefficient `u` of a form `y` by
+/--
+The conjugate of the value at `g` of the descent of the matrix coefficient `u` of a form `y` by
 the datum `v_P ⊗ Ψ ⊗ vac`, where `v_P` is the Fock vector of the polynomial `P`. It is linear in
-`Ψ` and conjugate linear in `y`; below it is written `B(Ψ, y)`. -/
+`Ψ` and conjugate linear in `y`; below it is written `B(Ψ, y)`.
+-/
 def descentPairing : ((n × r → 𝔸f E) → ℂ) →ₗ[ℂ] O.FormV →ₗ⋆[ℂ] ℂ :=
   let datum : ((n × r → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 (O.W.hom (stdSpace E n)) :=
-    ((O.W.hom (stdSpace E n)).integrated (polyVector (realSigns E (homSigns O.signs 1)) P) ∘L
-      .apply ℂ (𝒮 (O.W.hom (stdSpace E n))) (vacElem (O.W.hom (stdSpace E n)))).toLinearMap ∘ₗ
-      schrodingerOp (O.W.hom (stdSpace E n)) O.places
+    ((O.W.hom (stdSpace E n)).integrated (polyVector (realSigns E (homSigns O.signs 1)) P)
+        ∘L .apply ℂ (𝒮 (O.W.hom (stdSpace E n))) (vacElem (O.W.hom (stdSpace E n)))).toLinearMap
+      ∘ₗ schrodingerOp (O.W.hom (stdSpace E n)) O.places
   let coeff : O.FormV →ₗ⋆[ℂ] (stdSpace E n).rapidFunctions.toSubmodule :=
     .codRestrict (stdSpace E n).rapidFunctions.toSubmodule
       ((starLinearEquiv ℂ).toLinearMap ∘ₛₗ (algFormCoeff 1 u).domRestrict _)
@@ -187,12 +193,16 @@ lemma descentPairing_apply (Ψ : (n × r → 𝔸f E) → ℂ) (y : O.FormV) :
         (schrodingerOp (O.W.hom (stdSpace E n)) O.places Ψ (vacElem (O.W.hom (stdSpace E n)))))
       (star (algFormCoeff 1 u y.val)) g := rfl
 
-/-- The descent to `W` of the matrix coefficient `u` of the form `y` by the datum
-`v_P ⊗ Ψ_bl ⊗ vac` vanishes, where `Ψ_bl ⊗ vac` is the block datum `O.blockDatum`. -/
+/--
+The descent to `W` of the matrix coefficient `u` of the form `y` by the datum
+`v_P ⊗ Ψ_bl ⊗ vac` vanishes, where `Ψ_bl ⊗ vac` is the block datum `O.blockDatum`.
+-/
 def BlockDescentVanishes (y : O.FormV) : Prop :=
   lift (pairThetaKer O.W (stdSpace E n) O.charW 1).swap
-    (integrated (O.W.hom (stdSpace E n)) (polyVector (realSigns E (homSigns O.signs 1)) P)
-      O.blockDatum.val) (star (algFormCoeff 1 u y.val)) = 0
+      (integrated (O.W.hom (stdSpace E n)) (polyVector (realSigns E (homSigns O.signs 1)) P)
+        O.blockDatum.val)
+      (star (algFormCoeff 1 u y.val))
+    = 0
 
 /-- Let `O` be a descent pair with spaces `W` and `V`, and `O.FormV` the forms on `V` of weight
 `(O.columnCount, O.detExp)` and of the level of `O`. For a linear functional `u` on the values of
@@ -353,22 +363,29 @@ lemma eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio
   rw [← h_pairing, eq_smul_translatedBlockFn h_one h_idem h_inv h_supp, map_smul,
     LinearMap.smul_apply, descentPairing_translatedBlockFn_eq_zero u P g h_datum hA_on, smul_zero]
 
-/-- The form `χ(s)⁻¹ s̄ y` for blocks `s` at the chosen places and the places of `Q`, where
-`χ(s) = ∏ χ_w(det s_w)` over all these places and `s̄` is the part of `s` at the chosen places. -/
-def blockAction (O : DescentPair E r n)
-    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) (y : O.FormV) :
-    O.FormV :=
-  (∏ j : O.ChosenIndex ⊕ O.TwistIndex, (O.tamePart (O.placeAt j))⁻¹ (s j).val.det) •
-    O.formAction (fun i : O.ChosenIndex ↦ s (Sum.inl i)) y
+/--
+The form `χ(s)⁻¹ s̄ y` for blocks `s` at the chosen places and the places of `Q`, where
+`χ(s) = ∏ χ_w(det s_w)` over all these places and `s̄` is the part of `s` at the chosen places.
+-/
+def blockAction
+    (O : DescentPair E r n)
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) (y : O.FormV)
+    : O.FormV :=
+  (∏ j : O.ChosenIndex ⊕ O.TwistIndex, (O.tamePart (O.placeAt j))⁻¹ (s j).val.det)
+    • O.formAction (fun i : O.ChosenIndex ↦ s (Sum.inl i)) y
 
-/-- The hyperplane sums annihilate the form `y`: for rows `λ_w` at the chosen places `w`, not all
-zero, the product of the sums `∑ χ_w(det s)⁻¹ s` over the invertible `s = 1 + v λ_w` kills `y`. -/
-def HyperplaneSumsAnnihilate (O : DescentPair E r n) [DecidableEq O.ChosenIndex] (y : O.FormV) :
-    Prop :=
+/--
+The hyperplane sums annihilate the form `y`: for rows `λ_w` at the chosen places `w`, not all
+zero, the product of the sums `∑ χ_w(det s)⁻¹ s` over the invertible `s = 1 + v λ_w` kills `y`.
+-/
+def HyperplaneSumsAnnihilate (O : DescentPair E r n) [DecidableEq O.ChosenIndex] (y : O.FormV)
+    : Prop :=
   ∀ (i : O.ChosenIndex) (l : ∀ j : O.ChosenIndex, r → ResField (O.chosenPlace j)),
-    l i ≠ 0 → O.formAction.asAlgebraHom
-      (piTensorElem fun j : O.ChosenIndex ↦ hyperplaneSum (O.tamePart (O.chosenPlace j)) (l j)) y =
-        0
+    l i ≠ 0
+      → O.formAction.asAlgebraHom
+          (piTensorElem fun j : O.ChosenIndex ↦ hyperplaneSum (O.tamePart (O.chosenPlace j)) (l j))
+          y
+        = 0
 
 variable [DecidableEq O.ChosenIndex]
 section
@@ -563,7 +580,8 @@ lemma descentPairing_eq_zero_of_not_hasIntegralBlockRatio {y : O.FormV}
       = ∑ s : hyperplaneGroup l₀, B (O.blockAction (Pi.mulSingle j s.val) y) := by simp [h_term]
     _ = 0 := by rw [← map_sum, sum_blockAction_eq_zero hQ h_sums j hl.residue_ne_zero, map_zero]
 
-/-- **The bottom of the tower.** Let `O` be a descent pair: spaces `W = O.W` and `V = stdSpace E n`
+/--
+**The bottom of the tower.** Let `O` be a descent pair: spaces `W = O.W` and `V = stdSpace E n`
 of ranks `r` and `n`, two families of split places and residue characters `χ_w = O.tamePart w`. Let
 `y` be a form on `V` and `u` a linear functional on its values. Assume that `χ_w` is nontrivial for
 `w ∈ Q`, and that the hyperplane sums annihilate `y`: for rows `λ_w` at the chosen places, not all
@@ -571,18 +589,22 @@ zero, the product of the sums `∑ χ_w(det s)⁻¹ s` over the invertible `s = 
 column, kills `y`. Assume that the descents of the conjugate of the matrix coefficient
 `algFormCoeff 1 u y` by the data `v_P ⊗ Ψ_bl ⊗ vac` vanish for all polynomials `P`. Then its
 descents, for the character `O.charW` of `U(1)` attached to `W`, vanish for all data that are the
-vacuum at the finite places other than the chosen places, the places of `Q` and their conjugates. -/
-theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
+vacuum at the finite places other than the chosen places, the places of `Q` and their conjugates.
+-/
+theorem descentsVanish_of_hyperplaneSumsAnnihilate
+    {y : O.FormV}
     (hQ : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
     (h_sums : O.HyperplaneSumsAnnihilate y)
-    (h_datum : ∀ P : MvPolynomial (InfinitePlace E × n × r) ℂ, BlockDescentVanishes u P y) :
-    DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ
+    (h_datum : ∀ P : MvPolynomial (InfinitePlace E × n × r) ℂ, BlockDescentVanishes u P y)
+    : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ
       (star (algFormCoeff 1 u y.val)) := by
   -- It suffices to treat the data `v_P ⊗ Ψ ⊗ vac`, and then the small classes around each `z`.
   refine .of_schrodingerOp O.isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
     fun P Ψ hΨ ↦ funext fun g ↦ ?_
-  suffices h_small : ∀ z : n × r → 𝔸f E, ∀ᶠ i : ℕ in atTop,
-      descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by
+  suffices h_small
+      : ∀ z : n × r → 𝔸f E,
+        ∀ᶠ i : ℕ in atTop,
+          descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by
     change descentPairing u P g Ψ y = 0
     exact IsSchwartzBruhat.mem_of_eventually_coset (S := O.places) Ψ
       ((descentPairing u P g).flip y).ker h_small
@@ -590,8 +612,8 @@ theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
   by_cases! hz : ∀ j, HasIntegralBlockRatio O.incl j.isLeft (matrixAt (O.placeAt j) z)
   · exact eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio u P g (h_datum P) hz
   · obtain ⟨j, hj⟩ := hz
-    exact .of_forall fun i ↦ descentPairing_eq_zero_of_not_hasIntegralBlockRatio u P g hQ h_sums hj
-      _
+    exact .of_forall fun i ↦
+      descentPairing_eq_zero_of_not_hasIntegralBlockRatio u P g hQ h_sums hj _
 
 end DescentPair
 

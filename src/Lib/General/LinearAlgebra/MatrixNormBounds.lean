@@ -65,8 +65,9 @@ end Auerbach
 
 section UltrametricMulVec
 
-variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-  [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
+variable
+  {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K] [Fintype l] [Fintype m]
+  {M : Matrix l m K} {c : ℝ}
 
 /-- If all entries of a matrix `M` over an ultrametric non-unital seminormed ring have norm at most
 `c ≥ 0`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. When omitted, the hypothesis
@@ -89,8 +90,8 @@ basis tableaux with entries indexed by `n` and column multiplicities `κ τ`.
 
 open Matrix «GL»
 
-variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ}
-  (σ : ℂ ≃+* ℂ)
+variable
+  {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ)
 
 omit [DecidableEq n] in
 /-- Cauchy–Schwarz for the positive definite Gram matrix `weylGramOver` in divided form:

@@ -52,7 +52,8 @@ open Matrix Finset Filter Subgroup Nat Function Ideal Quotient MulEquiv Algebra
 
 namespace New
 
-variable {R n B V : Type*} [CommRing R] [CommRing B] [Fintype n]
+variable
+  {R n B V : Type*} [CommRing R] [CommRing B] [Fintype n]
   {σ : R →+* R} {p : ℕ} {m x : R} {θ : B →+* B} [AddCommGroup V] [Module R V]
 
 /-! ### The five conditions of a tame action -/
@@ -160,8 +161,8 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     simp [dvd_def, Subtype.ext_iff, eq_comm]
   simpa only [key] using existsUnique_eq'
 
-private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
-    IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
+private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S]
+    : IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
   ⟨fun h ↦ ⟨h⟩, fun h ↦ h.existsUnique_ultralim⟩
 
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an

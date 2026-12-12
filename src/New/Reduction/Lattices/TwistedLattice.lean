@@ -93,11 +93,14 @@ lemma inv_pow_le_norm_of_dvd {x : ι.valuationSubring} {j : ℕ}
   simpa [norm_p_eq_inv, ← NNReal.coe_le_coe] using
     (Valuation.valuationSubring.integers _).le_of_dvd hx
 
-/-- The square matrix `u` over `𝒪_ι` carries the family `y` into `M` with loss `a`: the combinations
-`∑ u_ik y_k` lie in `M`, and the valuation of `det u` at `ι` is at most `a`. -/
-structure Carries {S W : Type} [Fintype S] [DecidableEq S] [AddCommGroup W]
-    [Module ι.valuationSubring W] (u : Matrix S S ι.valuationSubring) (y : S → W)
-    (M : Submodule ι.valuationSubring W) (a : ℝ) : Prop where
+/--
+The square matrix `u` over `𝒪_ι` carries the family `y` into `M` with loss `a`: the combinations
+`∑ u_ik y_k` lie in `M`, and the valuation of `det u` at `ι` is at most `a`.
+-/
+structure Carries
+    {S W : Type} [Fintype S] [DecidableEq S] [AddCommGroup W] [Module ι.valuationSubring W]
+    (u : Matrix S S ι.valuationSubring) (y : S → W) (M : Submodule ι.valuationSubring W) (a : ℝ)
+    : Prop where
   /-- `‖ι (det u)‖ ≥ l ^ (-a)`: the valuation of `det u` at `ι ∣ l` is at most `a`. -/
   le_norm_det : ((ι.prime : ℕ) : ℝ) ^ (-a) ≤ ‖ι.iso (u.det : ℂ)‖
   /-- The combinations `∑ u_ik y_k` lie in `M`. -/
@@ -126,10 +129,12 @@ end TauCeti.PrimePadicIso
 
 namespace New
 
-/-- A twisted lattice on `V`, with twists `ξ : T` and trivial twist `1`: linear maps `Θ_ξ` to inner
+/--
+A twisted lattice on `V`, with twists `ξ : T` and trivial twist `1`: linear maps `Θ_ξ` to inner
 product spaces, in each of them a module of vectors integral at `ι`, such that, if `ξ` is allowed at
 the prime of `ι`, products of vectors integral at `ῑ` with vectors integral at `ι` are integral at
-`ι`, and coordinates for the trivial twist in which the inner product has a rational matrix. -/
+`ι`, and coordinates for the trivial twist in which the inner product has a rational matrix.
+-/
 structure TwistedLattice (V T : Type) [AddCommGroup V] [Module ℂ V] [One T] where
   /-- The inner product space for the twist `ξ`. -/
   Space : T → Type
@@ -143,10 +148,12 @@ structure TwistedLattice (V T : Type) [AddCommGroup V] [Module ℂ V] [One T] wh
   IsAllowed : ℕ → T → Prop
   /-- The vectors for the twist `ξ` that are integral at `ι`. -/
   lattice (ξ : T) (ι : PrimePadicIso) : Submodule ι.valuationSubring (Space ξ)
-  /-- For `ξ` allowed at the prime of `ι`, the product of a vector integral at `ῑ` and a vector
-  integral at `ι` is integral at `ι`. -/
-  norm_inner_le_one {ξ : T} (ι : PrimePadicIso) (hξ : IsAllowed ι.prime ξ) :
-    ∀ φ ∈ lattice ξ ι.bar, ∀ φ' ∈ lattice ξ ι, ‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1
+  /--
+  For `ξ` allowed at the prime of `ι`, the product of a vector integral at `ῑ` and a vector
+  integral at `ι` is integral at `ι`.
+  -/
+  norm_inner_le_one {ξ : T} (ι : PrimePadicIso) (hξ : IsAllowed ι.prime ξ)
+    : ∀ φ ∈ lattice ξ ι.bar, ∀ φ' ∈ lattice ξ ι, ‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1
   /-- The set of coordinates on the space for the trivial twist. -/
   Coord : Type
   /-- The coordinate index set is finite. -/
@@ -168,8 +175,10 @@ section Index
 
 variable {V T : Type} [AddCommGroup V] [Module ℂ V] [One T] (L : TwistedLattice V T)
 
-/-- The vectors of `V` that are integral at `ι ∣ l`: those `y` for which `Θ_ξ y` is integral at `ι`
-for every twist `ξ` allowed at `l`. -/
+/--
+The vectors of `V` that are integral at `ι ∣ l`: those `y` for which `Θ_ξ y` is integral at `ι`
+for every twist `ξ` allowed at `l`.
+-/
 def integralVectors (ι : PrimePadicIso) : Submodule ι.valuationSubring V :=
   ⨅ (ξ : T) (_ : L.IsAllowed ι.prime ξ),
     (L.lattice ξ ι).comap ((L.lift ξ).restrictScalars ι.valuationSubring)
@@ -180,15 +189,16 @@ lemma mem_integralVectors {L : TwistedLattice V T} {ι : PrimePadicIso} {y : V} 
 
 variable {S S' : Type} [Fintype S] [Fintype S'] [DecidableEq S] [DecidableEq S']
 
-/-- The family `y` has index at most `δ`: there are numbers `δ_l = e l ≥ 0` with `∑ δ_l log l ≤ δ`,
+/--
+The family `y` has index at most `δ`: there are numbers `δ_l = e l ≥ 0` with `∑ δ_l log l ≤ δ`,
 the sum taken over primes, such that for every `ι ∣ l` some matrix over `𝒪_ι` carries the family
-into the vectors integral at `ι` with loss `δ_l`. The matrix does not depend on the twist. -/
+into the vectors integral at `ι` with loss `δ_l`. The matrix does not depend on the twist.
+-/
 def IndexLe (y : S → V) (δ : ℝ) : Prop :=
   ∃ e : ℕ → ℝ,
-    (∀ l : ℕ, 0 ≤ e l) ∧
-    (∀ U : Finset ℕ, (∀ l ∈ U, l.Prime) → ∑ l ∈ U, e l * log l ≤ δ) ∧
-    ∀ ι : PrimePadicIso, ∃ u : Matrix S S ι.valuationSubring,
-      ι.Carries u y (L.integralVectors ι) (e ι.prime)
+    (∀ l : ℕ, 0 ≤ e l) ∧ (∀ U : Finset ℕ, (∀ l ∈ U, l.Prime) → ∑ l ∈ U, e l * log l ≤ δ)
+      ∧ ∀ ι : PrimePadicIso, ∃ u : Matrix S S ι.valuationSubring,
+        ι.Carries u y (L.integralVectors ι) (e ι.prime)
 
 variable {L}
 
@@ -271,26 +281,30 @@ end Index
 
 section Covolume
 
-variable {V T S : Type} [AddCommGroup V] [Module ℂ V] [One T] (L : TwistedLattice V T)
+variable
+  {V T S : Type} [AddCommGroup V] [Module ℂ V] [One T]
+  (L : TwistedLattice V T)
   [Fintype S] [DecidableEq S]
 
 /-- The coordinates of `σ Θ₁ y`: those of `Θ₁ y`, with `σ` applied to each of them. -/
 def conjCoord (σ : ℂ ≃+* ℂ) (y : V) : L.Coord → ℂ := σ ∘ L.coord (L.lift 1 y)
 
-/-- The number `‖Θ₁ y‖_σ² = ⟨σ Θ₁ y, σ Θ₁ y⟩`, with the product given by the rational matrix
-`L.gramMatrix` on coordinate vectors. -/
+/--
+The number `‖Θ₁ y‖_σ² = ⟨σ Θ₁ y, σ Θ₁ y⟩`, with the product given by the rational matrix
+`L.gramMatrix` on coordinate vectors.
+-/
 def normSqAt (y : V) (σ : ℂ ≃+* ℂ) : ℝ :=
   (star (L.conjCoord σ y) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ y).re
 
 /-- The matrix whose columns are the coordinates of the untwisted lifts of a family. -/
-def coordMatrix (y : S → V) : Matrix L.Coord S ℂ :=
-  of fun i j ↦ L.coord (L.lift 1 (y j)) i
+def coordMatrix (y : S → V) : Matrix L.Coord S ℂ := of fun i j ↦ L.coord (L.lift 1 (y j)) i
 
-/-- The family `y` has covolume at most `c`: for every automorphism `σ` of `ℂ` the determinant of
+/--
+The family `y` has covolume at most `c`: for every automorphism `σ` of `ℂ` the determinant of
 the products `⟨σ Θ₁ y_i, σ Θ₁ y_k⟩`, taken by the rational Gram matrix on the coordinate vectors
-`L.conjCoord σ (y i)`, has absolute value at most `exp c`. -/
-def CovolumeLe (y : S → V) (c : ℝ) : Prop :=
-  Matrix.CovolumeLE (L.coordMatrix y) L.gramMatrix c
+`L.conjCoord σ (y i)`, has absolute value at most `exp c`.
+-/
+def CovolumeLe (y : S → V) (c : ℝ) : Prop := Matrix.CovolumeLE (L.coordMatrix y) L.gramMatrix c
 
 variable {L}
 
@@ -348,11 +362,14 @@ end Covolume
 
 section Twist
 
-variable {V T : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V] [One T]
+variable
+  {V T : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V] [One T]
   (L : TwistedLattice V T)
 
-/-- The number `Z(ξ) = det (Θ_ξ* Θ_ξ)`, the Gram determinant of the images of an orthonormal basis
-of `V`. -/
+/--
+The number `Z(ξ) = det (Θ_ξ* Θ_ξ)`, the Gram determinant of the images of an orthonormal basis
+of `V`.
+-/
 def volume (ξ : T) : ℂ := (L.lift ξ).normDet ^ 2
 
 variable {L}
@@ -463,7 +480,8 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
       (L.lift (θ ι)).det_gram_comp_div_det_gram_comp (L.lift 1) _ (by simpa using h_card) h_indep
   simpa [field] using h_ratio.symm
 
-/-- **A twist for each prime.** Let `L` be a twisted lattice on `V` with maps `Θ_ξ = L.lift ξ`.
+/--
+**A twist for each prime.** Let `L` be a twisted lattice on `V` with maps `Θ_ξ = L.lift ξ`.
 Let `y_1, …, y_n, z_1, …, z_n'` be a basis of `V`, and let `ξ_ι = θ ι` be allowed at the prime of
 `ι`. Only the untwisted map must be injective, and only the selected volumes `Z(ξ_ι)` must be
 nonzero. Write `ῑ = ι.bar`. Suppose that
@@ -476,23 +494,25 @@ nonzero. Write `ῑ = ι.bar`. Suppose that
 Then `c + 2 δ + n' (b_short + b_denom) + b_volume ≥ 0`.
 
 The proof uses [Bombieri and Gubler, *Heights in Diophantine Geometry*
-(Proposition 1.4.4, p. 10 (normalization in 1.4.3))][bombieri-gubler2006]. -/
-theorem covolume_add_index_nonneg {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
-    (h_inj : Function.Injective (L.lift 1))
-    (h_indep : LinearIndependent ℂ (Sum.elim y z)) (h_card : finrank ℂ V = n + n')
+(Proposition 1.4.4, p. 10 (normalization in 1.4.3))][bombieri-gubler2006].
+-/
+theorem covolume_add_index_nonneg
+    {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
+    (h_inj : Function.Injective (L.lift 1)) (h_indep : LinearIndependent ℂ (Sum.elim y z))
+    (h_card : finrank ℂ V = n + n')
     {θ : PrimePadicIso → T} (hθ : ∀ ι : PrimePadicIso, L.IsAllowed ι.prime (θ ι))
     (h_volume_ne : ∀ ι : PrimePadicIso, L.volume (θ ι) ≠ 0)
     {c δ b_volume b_short b_denom : ℝ} (hc : L.CovolumeLe y c) (hδ : L.IndexLe y δ)
     {γ : PrimePadicIso → ℂ} (hγ_ne : ∀ ι, γ ι ≠ 0)
     (hz_int : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι)
-    (hz_conj : ∀ (ι : PrimePadicIso) (i : Fin n'),
-      γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar)
+    (hz_conj : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar)
     (hz_short : ∀ (i : Fin n') (σ : ℂ ≃+* ℂ), L.normSqAt (z i) σ ≤ exp b_short)
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom)
-    (hZ : HeightLe (fun ι : PrimePadicIso ↦ L.volume 1 / L.volume (θ ι)) b_volume) :
-    0 ≤ c + 2 * δ + n' * (b_short + b_denom) + b_volume := by
-  have h_forward := heightLe_volume_div h_indep h_card hθ
-    (hc.sumElim (covolumeLe_of_normSqAt_le hz_short)) hδ hγ_ne hz_int hz_conj hγ
+    (hZ : HeightLe (fun ι : PrimePadicIso ↦ L.volume 1 / L.volume (θ ι)) b_volume)
+    : 0 ≤ c + 2 * δ + n' * (b_short + b_denom) + b_volume := by
+  have h_forward :=
+    heightLe_volume_div h_indep h_card hθ (hc.sumElim (covolumeLe_of_normSqAt_le hz_short)) hδ hγ_ne
+      hz_int hz_conj hγ
   -- The forward and inverse ratios use the same twist at each place, so their product is one.
   have h_one : HeightLe 1 ((c + n' * b_short) + (2 * δ + n' * b_denom) + b_volume) := by
     convert h_forward.mul hZ using 1

@@ -96,8 +96,10 @@ lemma conjTranspose_mul_isotropicShear :
         abel
     _ = 1 := by rw [h_sq', sub_zero]
 
-/-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
-isotropic frame `x` (`xᴴ x = 0`). -/
+/--
+The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
+isotropic frame `x` (`xᴴ x = 0`).
+-/
 def isotropicShear : Gf E m :=
   U.of isUnit_one (1 + z • (x * xᴴ)) (conjTranspose_mul_isotropicShear hz hx)
 
@@ -331,7 +333,8 @@ private lemma selfDualAddChar_isotropicShear_eq_one {A : Set (FinPlace E)} {f f�
     ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))] at h_one
 
 open scoped Classical in
-/-- The dual datum. Let `2 rk S ≤ rk T`, let `A` be a finite set of places and let `f` be a vacuum
+/--
+The dual datum. Let `2 rk S ≤ rk T`, let `A` be a finite set of places and let `f` be a vacuum
 above `A` (fixed by `projOn A`). There is a datum `f'` whose matrix coefficient
 `g ↦ ⟨f', ω(g, 1) f⟩` against `f` equals that of `f` at the points `g` integral at `A` and is zero
 at the others.
@@ -340,10 +343,12 @@ The datum is `f' = ϱ(e) ω(κ) f`, up to a scalar: `κ = 1 + z x xᴴ` is a she
 integral isotropic frame `x`, with `z` large at `A` and its conjugate (`exists_skew_adele`), and
 `ϱ(e)` is the finite Heisenberg operator of the rows of `x` that form the identity. If the
 coefficient at `g` is not zero, the Heisenberg operators that fix both `ω(κ) f` and `ω(g) f` act on
-`f'` by characters that must be trivial, and this forces `g⁻¹` to be integral at `A`. -/
-theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : 𝒮 (S.hom T)}
-    {A : Set (FinPlace E)} (hf : projOn (S.hom T) A f = f) (hA : A.Finite) :
-    ∃ f' : 𝒮 (S.hom T), ∀ g : G E s,
+`f'` by characters that must be trivial, and this forces `g⁻¹` to be integral at `A`.
+-/
+theorem exists_dualDatum
+    (b : AutChar E) (h_rank : 2 * card n ≤ card m)
+    {f : 𝒮 (S.hom T)} {A : Set (FinPlace E)} (hf : projOn (S.hom T) A f = f) (hA : A.Finite)
+    : ∃ f' : 𝒮 (S.hom T), ∀ g : G E s,
       weilMatrixCoeff b f f' g = if g.2 ∈ localLevel n A then weilMatrixCoeff b f f g else 0 := by
   obtain ⟨x, hx_int, hx_iso, u, hu⟩ := exists_integral_isotropic_frame (E := E) h_rank
   obtain ⟨z, hz_star, hz_supp, hz_big⟩ := exists_skew_adele hA
@@ -352,9 +357,9 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
   let K : Gf E (m × n) := (onHom ((1 : G E s), ((1, κ) : G E t))).2
   have hK_supp : K ∈ supportedOn (m × n) A :=
     onHom_mem_supportedOn (one_mem _) (isotropicShear_mem_supportedOn hz_star hz_supp hx_iso)
-  have hK_act (X : Matrix m n (𝔸f E)) :
-      (K : Matrix (m × n) (m × n) (𝔸f E)) *ᵥ matrixToVec X =
-        matrixToVec ((κ : Matrix m m (𝔸f E)) * X) := by
+  have hK_act (X : Matrix m n (𝔸f E))
+      : (K : Matrix (m × n) (m × n) (𝔸f E)) *ᵥ matrixToVec X
+        = matrixToVec ((κ : Matrix m m (𝔸f E)) * X) := by
     simp [K, onHom_snd_mulVec_matrixToVec]
   let f₀ : 𝒮 (S.hom T) := finMultiplier K⁻¹ • (S.hom T).ω (K : G E (homSigns s t)) f
   have h_proj₀ : (S.hom T).projOn A f₀ = f := by
@@ -375,23 +380,28 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
     have h_e : (S.hom T).finHeisenbergOp e w₀ = w₀ := by
       conv_lhs => rw [← h_vac]
       rw [(S.hom T).finHeisenbergOp_projOn hF_int, h_vac]
-    calc weilMatrixCoeff b f ((S.hom T).finHeisenbergOp e f₀) g
-        = (S.hom T).dataInner ((S.hom T).finHeisenbergOp e f₀)
-            ((S.hom T).finHeisenbergOp e w₀) := by rw [h_e]
+    calc
+      weilMatrixCoeff b f ((S.hom T).finHeisenbergOp e f₀) g
+          = (S.hom T).dataInner ((S.hom T).finHeisenbergOp e f₀)
+            ((S.hom T).finHeisenbergOp e w₀) := by
+        rw [h_e]
       _ = (S.hom T).dataInner f₀ ((S.hom T).projOn A w₀) := by rw [dataInner_finHeisenbergOp, h_vac]
       _ = weilMatrixCoeff b f f g := by rw [← dataInner_projOn, h_proj₀]
   · -- Otherwise suppose the coefficient is not zero; then `g⁻¹` is integral at `A ∪ Ā`.
     by_contra h_ne
     apply hg
-    have h_ne' : (S.hom T).dataInner ((S.hom T).finHeisenbergOp e f₀)
-        ((S.hom T).ω (onHom (g, (1 : G E t))) f) ≠ 0 := by
+    have h_ne'
+        : (S.hom T).dataInner ((S.hom T).finHeisenbergOp e f₀)
+            ((S.hom T).ω (onHom (g, (1 : G E t))) f)
+          ≠ 0 := by
       intro h_zero
       apply h_ne
       change (S.hom T).dataInner _ (pairWeil S T 1 b (g, 1) f) = 0
       rw [pairWeil_apply, map_smul, h_zero, smul_zero]
-    have hf₀ (M : Matrix m n (𝔸f E)) (hM : matrixToVec M ∈ stdLattice E (m × n)) :
-        (S.hom T).finHeisenbergOp
-          (idem A.conjClosure • matrixToVec ((κ : Matrix m m (𝔸f E)) * M)) f₀ = f₀ := by
+    have hf₀ (M : Matrix m n (𝔸f E)) (hM : matrixToVec M ∈ stdLattice E (m × n))
+        : (S.hom T).finHeisenbergOp (idem A.conjClosure • matrixToVec ((κ : Matrix m m (𝔸f E)) * M))
+            f₀
+          = f₀ := by
       have := finHeisenbergOp_omega_of_projOn hf ((1, K) : G E (homSigns s t)) hM
       rw [map_smul]
       simp only [hK_act] at this
@@ -419,8 +429,8 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
     have hzσ_int : z * σ ∈ Ô E := (hσ z).2 (hμ ▸ le_max_left _ _)
     have hhσ_int (k' : n) : h i k' * σ ∈ Ô E := (hσ _).2 (hμ ▸ (hl k').trans (le_max_right _ _))
     -- For every integral `d`, the character of `ē ⬝ Y` is trivial, `Y = κ E_{u l, i}(d σ) h`.
-    have h_char (d : 𝔸f E) (hd : d ∈ Ô E) :
-        selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 :=
+    have h_char (d : 𝔸f E) (hd : d ∈ Ô E)
+        : selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 :=
       selfDualAddChar_isotropicShear_eq_one hf hz_star hx_int hx_iso hu h_ne' hf₀ hσ_int hzσ_int
         hhσ_int hd
     -- so `v (z w) * v (h i l w) ≤ v μ`, against the choice of `μ`

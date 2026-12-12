@@ -67,20 +67,25 @@ namespace New.Space
 
 open NumberField MeasureTheory stdLattice Finset Complex AddChar Matrix IsSchwartzBruhat
 
-variable {E : Type*} [Field E] [CMType E] [WeilData E]
+variable
+  {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type*} [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {S : Set (FinPlace E)} (hS : S.IsConjDisjoint) (V : Space E n s)
   {Ψ Ψ' : (n → 𝔸f E) → ℂ}
 
-/-- The linear map sending finitely supported coefficients c_y to the operator ∑ c_y ϱ(αy₊) P^S
-on 𝒮(V), y₊ the part of y above S ∪ S̄. -/
+/--
+The linear map sending finitely supported coefficients c_y to the operator ∑ c_y ϱ(αy₊) P^S
+on 𝒮(V), y₊ the part of y above S ∪ S̄.
+-/
 def heisenbergCombination (S : Set (FinPlace E)) : ((n → 𝔸f E) →₀ ℂ) →ₗ[ℂ] 𝒮 V →L[ℂ] 𝒮 V :=
   Finsupp.lift (𝒮 V →L[ℂ] 𝒮 V) ℂ (n → 𝔸f E) fun y ↦
     V.ϱ (finVec (idem S.conjClosure • y)) ∘L V.projOn S
 
-/-- The linear map Ψ ↦ Ψ⊗ from functions on finite adelic vectors to operators on 𝒮(V):
+/--
+The linear map Ψ ↦ Ψ⊗ from functions on finite adelic vectors to operators on 𝒮(V):
 `New.Space.heisenbergCombination` of chosen coefficients c, with `New.schrodingerCombination` c = Ψ
-when such exist. -/
+when such exist.
+-/
 def schrodingerOp (S : Set (FinPlace E)) : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V →L[ℂ] 𝒮 V :=
   V.heisenbergCombination S ∘ₗ (exists_generalized_inverse (schrodingerCombination S)).choose
 
@@ -336,12 +341,13 @@ namespace New
 
 open NumberField Matrix Finset Submodule Space Heisenberg
 
-variable {E : Type*} [Field E] [CMType E] [WeilData E]
-  {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-  {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+variable
+  {E : Type*} [Field E] [CMType E] [WeilData E]
+  {n : Type*} [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ} {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V : Space E n s} {V₁ : Space E n₁ s₁} {V₂ : Space E n₂ s₂}
-  {S : Set (FinPlace E)} {Ψ : (n₁ → 𝔸f E) → ℂ} {Ψ' : (n₂ → 𝔸f E) → ℂ}
-  {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
+  {S : Set (FinPlace E)} {Ψ : (n₁ → 𝔸f E) → ℂ} {Ψ' : (n₂ → 𝔸f E) → ℂ} {e : n₁ ⊕ n₂ ≃ n}
+  (hs : s ∘ e = s₁ ⊕ᵥ s₂)
 
 /-- Names are transported by a change of coordinates `D`. Let `S` and `S'` be disjoint from their
 conjugates. Let the finite part `D.finEquiv` carry parts at `S'` to parts at `S`, and parts at
@@ -438,7 +444,8 @@ namespace New.Space
 
 open Matrix Gf stdLattice Finset
 
-variable {E : Type*} [Field E] [CMType E] [WeilData E]
+variable
+  {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type*} [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {S : Set (FinPlace E)} (hS : S.IsConjDisjoint) (V : Space E n s)
   {Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat (n := n) S Ψ]
@@ -493,12 +500,14 @@ lemma schrodingerOp_union {Ψ' : (n → 𝔸f E) → ℂ} {T : Set (FinPlace E)}
   simp [sum_mul, mul_sum, Finsupp.sum.eq_1,
     V.schrodingerOp_union_schrodingerAct_boxIndicator h_half h_disj]
 
-/-- The linear map sending a function `Φ : (n → 𝔸f E) → ℂ` to
-`V.ω g (V.schrodingerOp S (fun x ↦ Φ (g.snd *ᵥ x)) f)`. -/
-private noncomputable abbrev omegaSchrodingerMap (S : Set (FinPlace E)) (g : G E s) (f : 𝒮 V) :
-    ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
-  (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S ∘ₗ
-    .funLeft ℂ ℂ ((↑g.snd : GL n (𝔸f E)) : Matrix n n (𝔸f E)).mulVec
+/--
+The linear map sending a function `Φ : (n → 𝔸f E) → ℂ` to
+`V.ω g (V.schrodingerOp S (fun x ↦ Φ (g.snd *ᵥ x)) f)`.
+-/
+private noncomputable abbrev omegaSchrodingerMap (S : Set (FinPlace E)) (g : G E s) (f : 𝒮 V)
+    : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
+  (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S
+    ∘ₗ .funLeft ℂ ℂ ((↑g.snd : GL n (𝔸f E)) : Matrix n n (𝔸f E)).mulVec
 
 include hS
 /-- The linear map `V.omegaSchrodingerMap S g f` intertwines `schrodingerAct S y` on

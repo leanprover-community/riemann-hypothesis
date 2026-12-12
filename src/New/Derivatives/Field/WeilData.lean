@@ -66,8 +66,8 @@ variable {P : Parameters} {s p : ℕ} [hp : Fact p.Prime]
 
 section SplitPlace
 
-variable {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-  (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
+variable
+  {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 include hp_mod hp_mem
 
 /-- Let `p ≡ 1` modulo `q₁ d` be prime and `w` a place of `E` above `p`. An infinite place `v`, read
@@ -188,8 +188,10 @@ namespace New
 
 variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E))
 
-/-- The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
-places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`. -/
+/--
+The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
+places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`.
+-/
 noncomputable def diagonalAtPlaces : E →* 𝔸f E :=
   (FiniteAdeleRing.mulIndicator S).comp (algebraMap E (𝔸f E)).toMonoidHom
 
@@ -250,9 +252,11 @@ lemma betaKInE_mem_or_star_mem {w : FinPlace (P.E s)} (h_mem : P.relDifferentGen
   exact w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ (mem_of_dvd _ h_dvd h_mem))
 
 variable (P s) in
-/-- The finite idele `α` of `E`: its component is the inverse of the generator `relDifferentGen` of
+/--
+The finite idele `α` of `E`: its component is the inverse of the generator `relDifferentGen` of
 the different of `E / K` at the places dividing `betaKInE = (1 + √-d) / 2`, and `1` at the other
-places. -/
+places.
+-/
 noncomputable def α : (𝔸f (P.E s))ˣ :=
   Units.map (diagonalAtPlaces {w : FinPlace (P.E s) | P.betaKInE s ∈ w.asIdeal})
     (Units.mk0 (P.relDifferentGen s).val (P.relDifferentGen_ne_zero s))⁻¹
@@ -392,18 +396,22 @@ lemma v_neg_inv_sqrtNegDInE_mul_alpha_mul_star (w : FinPlace (P.E s)) :
   rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, map_mul, map_mul, h_sqrt, mul_assoc,
     h_unit, ← mul_inv, mul_comm, h_different, WithZero.exp_neg, inv_inv]
 
-/-- `-1/√(-d)`, the idele `α` and a splitting character `υ` are Weil data for `E`. The character
-`υ` exists because every root of unity is `δ / δ̄` for a unit `δ` of norm `1` over `K`. -/
+/--
+`-1/√(-d)`, the idele `α` and a splitting character `υ` are Weil data for `E`. The character
+`υ` exists because every root of unity is `δ / δ̄` for a unit `δ` of norm `1` over `K`.
+-/
 noncomputable instance instWeilDataE : WeilData (P.E s) :=
   letI : SplittingChar (P.E s) :=
     (nonempty_splittingChar exists_unit_prod_phi_eq_one_and_mul_star_eq).some
-  { j := -(P.sqrtNegDInE s).val⁻¹
+  {
+    j := -(P.sqrtNegDInE s).val⁻¹
     star_j := by simp [-IsCMField.star_eq_complexConj, ← map_star_CM]
     im_pos := by simp [pos]
     α := P.α s
     self_dual := v_neg_inv_sqrtNegDInE_mul_alpha_mul_star
     isIntegral_traceOne := by simp [sqrtNegDInE, map_ofNat, isIntegral_coe]
-    υ_inert := Cohomology.upsilon_atUniformizer_eq_neg_one }
+    υ_inert := Cohomology.upsilon_atUniformizer_eq_neg_one
+  }
 
 /-- The purely imaginary element `ȷ` of the Weil data of `E` is `-1/√(-d)`. -/
 lemma weilData_j_eq : (WeilData.j : P.E s) = -(P.sqrtNegDInE s : P.E s)⁻¹ := rfl
@@ -442,11 +450,12 @@ open NumberField Finset Circle InfinitePlace
 
 variable (P : Parameters) (s : ℕ)
 
-/-- The principal f-th root of the complex number (chiFin α)⁻¹ = υ(α)⁻¹|α|^(1/2), where
+/--
+The principal f-th root of the complex number (chiFin α)⁻¹ = υ(α)⁻¹|α|^(1/2), where
 α = `New.Parameters.α`, υ is the splitting character of the Weil data of E, |α| is the idele norm
-and f is the number of infinite places of E. -/
-noncomputable def vacuumRoot : ℂ :=
-  (chiFin (α P s))⁻¹ ^ (Core.numInfPlaces (P.E s) : ℂ)⁻¹
+and f is the number of infinite places of E.
+-/
+noncomputable def vacuumRoot : ℂ := (chiFin (α P s))⁻¹ ^ (Core.numInfPlaces (P.E s) : ℂ)⁻¹
 
 /-- The power of `s₀ = vacuumRoot P s` by the number of infinite places of `E` is `(chiFin α)⁻¹`,
 where `chiFin α = υ(α) |α|^(-1/2)` for the idele `α` and the splitting character `υ` of `E`. -/

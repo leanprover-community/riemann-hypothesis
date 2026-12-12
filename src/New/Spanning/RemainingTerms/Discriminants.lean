@@ -91,19 +91,24 @@ end Columns
 
 variable {E κ P : Type} [Field E] [NumberField E] [Fintype κ] [Fintype P] {r : ℕ}
 
-/-- Let `𝔸f E` be the finite adeles of the number field `E` and `Ô E` the integral ones. An
+/--
+Let `𝔸f E` be the finite adeles of the number field `E` and `Ô E` the integral ones. An
 `Ô E`-submodule `L` of `(𝔸f E) ^ κ` is a lattice of rank `r` if it is spanned over `Ô E` by the
 columns of `x a`, where the `r` columns of `x` are independent vectors in `E ^ κ` and `a` is an
-invertible `r × r` matrix over `𝔸f E`. -/
+invertible `r × r` matrix over `𝔸f E`.
+-/
 def IsLatticeOfRank (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : Prop :=
   ∃ (x : Matrix κ (Fin r) E) (a : GL (Fin r) (𝔸f E)),
     HasLeftInv x ∧ colLattice (Ô E) (finAdeleMatrix x * a.val) = L
 
-/-- The discriminant of a lattice `L` of rank `r`: the square root of `genIndex (det (Bᴴ * B))` for
+/--
+The discriminant of a lattice `L` of rank `r`: the square root of `genIndex (det (Bᴴ * B))` for
 some chosen basis `B = x a`. Here `ᴴ` is the conjugate transpose and `genIndex u` is the inverse of
 the factor by which a unit `u` scales Haar measure on the finite adeles (`0` for a non-unit). The
-value is `0` if `L` is not a lattice of rank `r`. -/
-@[no_expose] def discriminant [IsCMField E] (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
+value is `0` if `L` is not a lattice of rank `r`.
+-/
+@[no_expose]
+def discriminant [IsCMField E] (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
   NumberField.IsCMField.latticeDiscriminant r L
 
 section
@@ -316,13 +321,17 @@ lemma IsLatticeOfRank.map_of_unitary [DecidableEq κ] {L : Submodule (Ô E) (κ 
 
 section Saturated
 
-variable [DecidableEq κ] {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)}
-  (h_left_inv : H' * H = 1) (V : Submodule E (κ → E))
+variable
+  [DecidableEq κ]
+  {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)} (h_left_inv : H' * H = 1)
+  (V : Submodule E (κ → E))
 
-/-- The saturated lattice of a subspace `V` of `E ^ κ` for a matrix `H` with left inverse `H'`: the
+/--
+The saturated lattice of a subspace `V` of `E ^ κ` for a matrix `H` with left inverse `H'`: the
 `Ô`-span of the chosen basis `sublatticeBasis h_left_inv V`, where `h_left_inv` is the identity
 `H' * H = 1`. Its columns are adelic points of `V`, and their image under `H` is a primitive
-integral matrix. -/
+integral matrix.
+-/
 def saturatedLattice : Submodule (Ô E) (κ → 𝔸f E) :=
   colLattice (Ô E) (sublatticeBasis h_left_inv V).val
 
@@ -414,15 +423,18 @@ lemma tsum_submoduleIndex_colLattice_inv_pow_le (B : Matrix κ (Fin r) (𝔸f E)
     (submoduleZeta_pi_le (fun _ ↦
       IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero (R := 𝓞 E) (K := E)) r μ)
 
-/-- For a lattice `L` of rank `r`, the sum of `[L : M] ^ (-(r + μ))` over the sublattices `M` of
+/--
+For a lattice `L` of rank `r`, the sum of `[L : M] ^ (-(r + μ))` over the sublattices `M` of
 finite index is at most `ζ(μ) ^ r`, where `ζ(μ) = idealZeta (Ô E) μ` is the sum of
 `[Ô : I] ^ (-μ)` over the ideals `I` of finite index in `Ô`. (Hey's formula would give the sum
 exactly, as a product of zeta values; only this bound is used, and it is proved without the
-formula.) -/
-theorem IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le {L : Submodule (Ô E) (κ → 𝔸f E)}
-    (hL : IsLatticeOfRank r L) (μ : ℕ) :
-    ∑' M : {M : Submodule (Ô E) (κ → 𝔸f E) // M ≤ L ∧ submoduleIndex M L ≠ 0},
-      (submoduleIndex M.val L : ℝ≥0∞)⁻¹ ^ (r + μ) ≤ idealZeta (Ô E) μ ^ r := by
+formula.)
+-/
+theorem IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le
+    {L : Submodule (Ô E) (κ → 𝔸f E)} (hL : IsLatticeOfRank r L) (μ : ℕ)
+    : ∑' M : {M : Submodule (Ô E) (κ → 𝔸f E) // M ≤ L ∧ submoduleIndex M L ≠ 0},
+        (submoduleIndex M.val L : ℝ≥0∞)⁻¹ ^ (r + μ)
+      ≤ idealZeta (Ô E) μ ^ r := by
   obtain ⟨x, a, -, rfl⟩ := hL
   exact tsum_submoduleIndex_colLattice_inv_pow_le _ μ
 

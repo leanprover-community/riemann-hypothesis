@@ -61,14 +61,16 @@ section TameKiller
 open KummerChart JumpLattice Period WittVector Submodule FrobGroup Module Finset Polynomial
   LinearMap PairingSide algebraMap
 
-/-- A tame Kummer chart for `Γ → G_p`. A Kummer chart gives constants `Λ = W(𝔽_{p^f})`, a
+/--
+A tame Kummer chart for `Γ → G_p`. A Kummer chart gives constants `Λ = W(𝔽_{p^f})`, a
 coordinate `z = chart.z ∈ A_inf`, an exponent `e` and a subgroup `Γ'` of `Γ` that fixes `Λ` and
 `θ(z)`. A tame chart has `Γ'` normal and `p ∤ e`, an element `ϖ ∈ ℚ̄_p` fixed by `Γ'` with
 `ϖ ^ e = p`, and an element `s ∈ Γ` with image in inertia (`IsWeilPair (toGp s) 0`) whose powers fix
 `Λ` pointwise in `A_inf` (`FixesLambda`), such that `s ^ k` multiplies `z` by `ξ ^ k`. Here `ξ ∈ Λ`
-is, modulo `p`, a primitive `e`-th root of unity. -/
-class TameChart {p : outParam ℕ} [ThePrime p] (Γ : outParam (GroupOverGp p)) extends
-    KummerChart Γ where
+is, modulo `p`, a primitive `e`-th root of unity.
+-/
+class TameChart {p : outParam ℕ} [ThePrime p] (Γ : outParam (GroupOverGp p))
+    extends KummerChart Γ where
   /-- The element ξ of Λ = W(𝔽_{p^f}) by which the tame generator multiplies z. -/
   tameMultiplier : WittFq f
   /-- The tame generator s, an element of Γ. -/
@@ -88,7 +90,7 @@ class TameChart {p : outParam ℕ} [ThePrime p] (Γ : outParam (GroupOverGp p)) 
   /-- ϖ^e = p. -/
   varpi_pow_eq : ϖ ^ e = p
   /-- p does not divide e. -/
-  tame : ¬p ∣ e
+  tame : ¬ p ∣ e
   /-- Γ' is normal in Γ. -/
   [normal : subgroup.Normal]
 
@@ -111,10 +113,13 @@ lemma conjForm_mem_crysForms {O : d.Coeffs} {L : d.JumpLattice O}
   exact ⟨conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh g) h_equiv,
     DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g, fun t ↦ by simp [hl]⟩
 
-/-- The `Bmax`-linear extension to `Bmax ⊗ L` of the `g`-conjugate `t ↦ g⁻¹ • l (g t)` of a
-`ℤ_p`-linear map `l : L → Bmax`. -/
-private noncomputable def conjBmaxForm {O : d.Coeffs} {L : d.JumpLattice O}
-    (l : L.Carrier →ₗ[ℤ_[p]] Bmax) (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
+/--
+The `Bmax`-linear extension to `Bmax ⊗ L` of the `g`-conjugate `t ↦ g⁻¹ • l (g t)` of a
+`ℤ_p`-linear map `l : L → Bmax`.
+-/
+private noncomputable def conjBmaxForm
+    {O : d.Coeffs} {L : d.JumpLattice O} (l : L.Carrier →ₗ[ℤ_[p]] Bmax) (g : Γ)
+    : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
   (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
 
 /-- If `q` kills `β = linearFrob L.ρ d.tameGen 0`, and `l : L → Bmax` represents a `Γ'`-equivariant
@@ -643,15 +648,19 @@ lemma exists_coe_eq_of_pow_eq_p {e : ℕ} {ϖ : PadicAlgCl p}
       (PadicAlgCl.norm_p_lt_one p).le
   exact ⟨⟨ϖ, by simpa using h_norm⟩, rfl, Subtype.ext (by simp [coe_eq, ← map_pow, hϖ])⟩
 
-/-- Given a chart `c` whose `ϖ^♭` untilts to an `e`-th root of `p`, and an open subgroup `U ≤ G_p`
+/--
+Given a chart `c` whose `ϖ^♭` untilts to an `e`-th root of `p`, and an open subgroup `U ≤ G_p`
 of index prime to `p` cutting out `c.FixesThetaZ`, pulling `U` back along a surjection `Γ → G_p`
-produces a `KummerChart Γ`. -/
+produces a `KummerChart Γ`.
+-/
 @[instance_reducible]
-private noncomputable def kummerChartOfFixer [Γ : GroupOverGp p]
-    (hsurj : Surjective Γ.overGp.toGp) (c : Chart)
-    (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) (U : OpenSubgroup (Gp p))
-    (hU : ∀ g : Gp p, g ∈ U ↔ c.FixesThetaZ g) (hindex : U.index.Coprime p) :
-    KummerChart Γ where
+private noncomputable def kummerChartOfFixer
+    [Γ : GroupOverGp p]
+    (hsurj : Surjective Γ.overGp.toGp)
+    (c : Chart) (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p)
+    (U : OpenSubgroup (Gp p))
+    (hU : ∀ g : Gp p, g ∈ U ↔ c.FixesThetaZ g) (hindex : U.index.Coprime p)
+    : KummerChart Γ where
   chart := c
   subgroup := .comap toGp U
   index_coprime := by rwa [U.index_comap_of_surjective hsurj]
@@ -661,12 +670,13 @@ private noncomputable def kummerChartOfFixer [Γ : GroupOverGp p]
     rw [Filter.map_top, Filter.le_principal_iff, Subgroup.coe_subtype, Subtype.range_coe]
     exact Filter.preimage_mem_comap U.mem_nhds_one
   exists_smul_z l := by
-    obtain ⟨t, ht_in, ht⟩ := hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c
-      hc_untilt_pow (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
+    obtain ⟨t, ht_in, ht⟩ :=
+      hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c hc_untilt_pow
+        (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
     have ht' : toGp t • c.z.val = teichmuller p epsTilt ^ l * c.z :=
       ht.trans (by simp [c.z_eq_teichmuller])
-    exact ⟨⟨t, (hU _).2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in,
-      by simp [← theta_smul, ht']⟩⟩, ht'⟩
+    exact
+      ⟨⟨t, (hU _).2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in, by simp [← theta_smul, ht']⟩⟩, ht'⟩
 
 /-- Let the structure map `Γ → G_p = Gal(ℚ̄_p/ℚ_p)` be surjective and `f` a positive integer prime
 to `p`. Let `e` divide `p ^ f - 1`, so that `𝔽_{p^f}` contains a primitive `e`-th root of unity.

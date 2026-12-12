@@ -146,7 +146,8 @@ lemma div_pow_le_norm_regularL
       _ = 1 / l := by field
       _ ≤ ‖regularL χ s‖ := h_near hχ s h_close.le
 
-variable (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
+variable
+  (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
   (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l)
 include h_near h_re h_norm
 
@@ -239,12 +240,14 @@ lemma norm_logDeriv_entireL_le :
 
 end ZeroFreeBounds
 
-/-- **Zero-free region** for a fixed character: for all large `l`, on `re s ≥ 1 - l⁻²⁵`,
+/--
+**Zero-free region** for a fixed character: for all large `l`, on `re s ≥ 1 - l⁻²⁵`,
 `|s| ≤ e^l` the function `entireL χ` (`L(s, χ)` with the pole removed) does not vanish and its
-logarithmic derivative is at most `2 l²⁵`. -/
-theorem eventually_norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) :
-    ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
-      entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
+logarithmic derivative is at most `2 l²⁵`.
+-/
+theorem eventually_norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N)
+    : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
+        entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
   have inv_tendsto : Tendsto (fun l : ℝ ↦ 1 / l) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
   filter_upwards [eventually_ge_atTop (10 ^ 10), eventually_ge_atTop (N : ℝ),

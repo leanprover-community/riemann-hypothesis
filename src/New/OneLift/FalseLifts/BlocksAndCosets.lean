@@ -67,8 +67,10 @@ lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
 
-/-- The matrix `h_v = (1 + v λ, v λ'; 0, 1)` of a column `v` and a row `l = (λ, λ')`, where `λ` has
-the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
+/--
+The matrix `h_v = (1 + v λ, v λ'; 0, 1)` of a column `v` and a row `l = (λ, λ')`, where `λ` has
+the entries of `l` indexed by `ι` and `λ'` has the other entries.
+-/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
 /-- When `l ᵥ* x = 0`, left-multiplying `x` by `rowShear ι v l` leaves `x`
@@ -197,28 +199,34 @@ end Hyperplane
 
 section Covered
 
-variable {E r n : Type} [Field E] [NumberField E] [Fintype r] [DecidableEq r] [Fintype n]
-  [DecidableEq n] {w : FinPlace E} {ι : r ↪ n} {chosen : Prop} {x : Matrix n r (LocField w)}
+variable
+  {E r n : Type} [Field E] [NumberField E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+  {w : FinPlace E} {ι : r ↪ n} {chosen : Prop} {x : Matrix n r (LocField w)}
 
-/-- Let `x'` be the square block of the rows `ι` of `x`, and `x''` the block of the other rows. The
+/--
+Let `x'` be the square block of the rows `ι` of `x`, and `x''` the block of the other rows. The
 matrix `x` has an integral block ratio if `x'` is invertible and `x'' x'⁻¹` is integral, and also
 `≡ 0` modulo `w` if the proposition `chosen` holds. In the applications `chosen` says that `w` is a
-chosen place. Here `v` is the valuation at `w`. -/
-structure HasIntegralBlockRatio (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocField w)) :
-  Prop where
+chosen place. Here `v` is the valuation at `w`.
+-/
+structure HasIntegralBlockRatio (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocField w))
+    : Prop where
   /-- The block `x'` is invertible. -/
   isUnit_det : IsUnit (x.submatrix ι id).det
   /-- The matrix `x'' x'⁻¹` is integral. -/
   valuation_le_one : ∀ a : n, a ∉ Set.range ι → ∀ b : r, v ((x * (x.submatrix ι id)⁻¹) a b) ≤ 1
   /-- At a chosen place `x'' x'⁻¹` is `≡ 0` modulo `w`. -/
-  valuation_lt_one : chosen → ∀ a : n, a ∉ Set.range ι → ∀ b : r,
-    v ((x * (x.submatrix ι id)⁻¹) a b) < 1
+  valuation_lt_one
+    : chosen → ∀ a : n, a ∉ Set.range ι → ∀ b : r, v ((x * (x.submatrix ι id)⁻¹) a b) < 1
 
-/-- An integral row `l = (λ, λ')` with `λ x' + λ' x'' = 0`, with `λ ≢ 0` modulo `w`, and with
+/--
+An integral row `l = (λ, λ')` with `λ x' + λ' x'' = 0`, with `λ ≢ 0` modulo `w`, and with
 `λ' ≡ 0` modulo `w` unless `chosen` holds. Here `λ` and `x'` are the entries of `l` and the rows of
-`x` indexed by `ι`, and `λ'` and `x''` are the others. -/
-structure IsAnnihilatingRow (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocField w))
-    (l : n → LocInt w) : Prop where
+`x` indexed by `ι`, and `λ'` and `x''` are the others.
+-/
+structure IsAnnihilatingRow
+    (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocField w)) (l : n → LocInt w)
+    : Prop where
   /-- The row annihilates `x`. -/
   vecMul_eq_zero : (fun a : n ↦ (l a).val) ᵥ* x = 0
   /-- The part `λ` of the row is not zero modulo `w`. -/
@@ -349,15 +357,18 @@ section SmallCosets
 variable {E m : Type} [Field E] [CMType E] {S : Set (FinPlace E)}
 
 variable (E) in
-/-- The finite idele `i!`. The quotient of each of these ideles by the one before is integral, and
-they tend to `0` at every finite place, like the powers of a uniformiser at one place. -/
+/--
+The finite idele `i!`. The quotient of each of these ideles by the one before is integral, and
+they tend to `0` at every finite place, like the powers of a uniformiser at one place.
+-/
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
 variable (m S) in
-/-- The finite adelic vectors `x` that are `≡ 0` modulo `i!` at the places of `S`, that is, such
-that `(i!)⁻¹ x` lies in `integralBox m S`, the vectors integral at these places. -/
-def factorialBox (i : ℕ) : AddSubgroup (m → 𝔸f E) :=
-  scaledIntegralBox m S (factorialIdele E i)
+/--
+The finite adelic vectors `x` that are `≡ 0` modulo `i!` at the places of `S`, that is, such
+that `(i!)⁻¹ x` lies in `integralBox m S`, the vectors integral at these places.
+-/
+def factorialBox (i : ℕ) : AddSubgroup (m → 𝔸f E) := scaledIntegralBox m S (factorialIdele E i)
 
 /-- A vector `x` is `≡ 0` modulo `i!` at `S` if and only if `(i!)⁻¹ x` lies in `integralBox m S`,
 the group of the vectors that are integral at every place of `S`. -/
@@ -402,8 +413,7 @@ lemma eventually_const {S : Set (FinPlace E)}
     ∀ᶠ i : ℕ in atTop, ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x :=
   eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ) x
 
-variable [Fintype m] {S : Set (FinPlace E)}
-  (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
+variable [Fintype m] {S : Set (FinPlace E)} (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
 /-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`
 modulo the idele `i!` at the places of `S` lies in `P` for large `i`, then `P` contains every

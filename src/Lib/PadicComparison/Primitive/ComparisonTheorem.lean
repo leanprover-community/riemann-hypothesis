@@ -69,15 +69,18 @@ open CategoryTheory TensorProduct Functor Period AlgebraTensorModule AlgebraicGe
 
 section
 
-variable {p : ℕ} [ThePrime p]
+variable
+  {p : ℕ} [ThePrime p]
   {M : ModuleCat OFlat} {R : CommRingCat}
   (Ω : Type) [Field.{0} Ω] [Algebra R Ω] [Algebra Ω ℂ_[p]]
 
-/-- As `p ≠ 0` in each cell `c.Cell i`, the projection `c.ProdRing → c.Cell i` followed by the
+/--
+As `p ≠ 0` in each cell `c.Cell i`, the projection `c.ProdRing → c.Cell i` followed by the
 inclusion into `FractionRing (c.Cell i)` extends to a ring map
-`c.GenericRing →+* FractionRing (c.Cell i)`. -/
-private noncomputable def PadicTest.toCellFrac (c : PadicTest) (i : c.Index) :
-    c.GenericRing →+* FractionRing (c.Cell i) :=
+`c.GenericRing →+* FractionRing (c.Cell i)`.
+-/
+private noncomputable def PadicTest.toCellFrac (c : PadicTest) (i : c.Index)
+    : c.GenericRing →+* FractionRing (c.Cell i) :=
   IsLocalization.Away.lift (p : c.ProdRing)
     (g := (algebraMap (c.Cell i) (FractionRing (c.Cell i))).comp (Pi.evalRingHom c.Cell i))
     (by simp [-map_natCast, IsCell.p_ne_zero])
@@ -166,19 +169,24 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
       Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left
     rw [(sq i).w_assoc, hx_eq, hl_left]
 
-/-- For a scheme Y over R, the map Y(S) → Y(S[1/p]), natural in the p-adic test S; `he` says that
-R → Ω → ℂ_p agrees with R → O_C → ℂ_p. -/
-noncomputable def toGenericPoints [Algebra R OC]
-    (he : ∀ r : R, algebraMap Ω ℂ_[p] (algebraMap R Ω r) = algebraMap R OC r) (Y : Over (Spec R)) :
-    testPoints Y ⟶ genericTestOver Ω ⋙ ObjectProperty.ι _ ⋙ algPointsOf Ω R Y :=
+/--
+For a scheme Y over R, the map Y(S) → Y(S[1/p]), natural in the p-adic test S; `he` says that
+R → Ω → ℂ_p agrees with R → O_C → ℂ_p.
+-/
+noncomputable def toGenericPoints
+    [Algebra R OC]
+    (he : ∀ r : R, algebraMap Ω ℂ_[p] (algebraMap R Ω r) = algebraMap R OC r) (Y : Over (Spec R))
+    : testPoints Y ⟶ genericTestOver Ω ⋙ ObjectProperty.ι _ ⋙ algPointsOf Ω R Y :=
   whiskerRight (H := genericAlg ⋙ restrictAlg Ω (ℂ_[p]) ⋙ restrictAlg R Ω)
-    { app c :=
+    {
+      app c :=
         CommAlg.homOfRingHom (algebraMap c.ProdRing c.GenericRing) fun r ↦
           (he r ▸ c.genericStructureMap_coe ((algebraMap R OC) r)).symm
       naturality := by
         intros
         ext
-        exact (mapGeneric_algebraMap ..).symm }
+        exact (mapGeneric_algebraMap ..).symm
+    }
     (algPointsOf R R Y)
 
 /-- Let `Ω` be a field in which `ℓ` is invertible and `D` a compared theory on tests over `Ω`
@@ -230,32 +238,40 @@ lemma hasFlatBaseChange_geomPoints (Y : Over (Spec R)) [IsProper Y.hom] :
       (by simpa using! isBijective_algToBaseChange ..)).2
     (hasFlatBaseChange_algPointsOf Ω Y ..)
 
-/-- The functors `S ↦ Hom(O^♭, S^♭)` (maps of `O^♭`-algebras) and `S ↦ Hom(Ω, S[1/p])` (maps of
+/--
+The functors `S ↦ Hom(O^♭, S^♭)` (maps of `O^♭`-algebras) and `S ↦ Hom(Ω, S[1/p])` (maps of
 tests over `Ω`) on `p`-adic tests are isomorphic: each value is a single point, since `O^♭` and
-`Ω` are initial. -/
-noncomputable def tiltReprIsoGenericRepr [IsAbsIntegrallyClosedLocal Ω] :
-    tilt ⋙ reprBy (.of OFlat OFlat) ≅ genericTestOver Ω ⋙ reprBy (.ofSelf Ω) :=
+`Ω` are initial.
+-/
+noncomputable def tiltReprIsoGenericRepr [IsAbsIntegrallyClosedLocal Ω]
+    : tilt ⋙ reprBy (.of OFlat OFlat) ≅ genericTestOver Ω ⋙ reprBy (.ofSelf Ω) :=
   -- at each test there is exactly one map of `O^♭`-algebras out of `O^♭`
   have h_init (A : PadicTest) : Bijective ((toUnit (tilt ⋙ reprBy (.of OFlat OFlat))).app A) :=
     ⟨fun _ _ _ ↦ congrArg ULift.up (CommAlgCat.hom_ext (by ext)), fun _ ↦ ⟨⟨structureMap⟩, rfl⟩⟩
-  isoOfAppBijective _ h_init ≪≫ isoWhiskerLeft _
-    (isoOfAppBijective _ pointMap_ofSelf_bijective).symm
+  isoOfAppBijective _ h_init
+    ≪≫ isoWhiskerLeft _ (isoOfAppBijective _ pointMap_ofSelf_bijective).symm
 
-/-- The locally constant functions on `Spec Ω`, tensored with `O^♭` (`oFlatLocConst` at the test
+/--
+The locally constant functions on `Spec Ω`, tensored with `O^♭` (`oFlatLocConst` at the test
 `Ω`), are `O^♭` itself: on the spectrum of a field the locally constant functions are
-constant. -/
-noncomputable def oFlatLocConstOfSelfIso [IsAbsIntegrallyClosedLocal Ω] :
-    CommAlgCat.of OFlat OFlat ≅ (TestOver.toTest Ω ⋙ oFlatLocConst).obj (.ofSelf Ω) :=
-  CommAlgCat.isoMk (.ofBijective _ (Algebra.TensorProduct.includeLeft_bijective
-    ((bijective_const_of_isDomain (B := .of Ω)).of_comp_left up_injective)))
+constant.
+-/
+noncomputable def oFlatLocConstOfSelfIso [IsAbsIntegrallyClosedLocal Ω]
+    : CommAlgCat.of OFlat OFlat ≅ (TestOver.toTest Ω ⋙ oFlatLocConst).obj (.ofSelf Ω) :=
+  CommAlgCat.isoMk (.ofBijective _
+    (Algebra.TensorProduct.includeLeft_bijective
+      ((bijective_const_of_isDomain (B := .of Ω)).of_comp_left up_injective)))
 
-/-- `M ⊗[ZMod p] L ≅ (OFlat ⊗[ZMod p] L) ⊗[OFlat] M` for `L` the locally constant functions on tests
-over `Ω`, as coefficients. -/
-private noncomputable abbrev locConstTensorIso [Module (ZMod p) M] :
-    moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M) ≅
-      TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M) :=
-  let γ₀ : asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M ≅
-      (TestOver.toTest Ω ⋙ oFlatLocConst) ⋙ tensorCoeff M :=
+/--
+`M ⊗[ZMod p] L ≅ (OFlat ⊗[ZMod p] L) ⊗[OFlat] M` for `L` the locally constant functions on tests
+over `Ω`, as coefficients.
+-/
+private noncomputable abbrev locConstTensorIso [Module (ZMod p) M]
+    : moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M)
+      ≅ TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M) :=
+  let γ₀
+      : asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M
+        ≅ (TestOver.toTest Ω ⋙ oFlatLocConst) ⋙ tensorCoeff M :=
     NatIso.ofComponents
       (fun _ ↦ ((cancelBaseChange ..).symm ≪≫ₗ TensorProduct.comm ..).toModuleIso)
       fun _ ↦ ModuleCat.hom_ext (tmul_ext fun _ _ ↦ by rfl)
@@ -265,28 +281,37 @@ end
 
 section Comparison
 
-variable {p : ℕ} (Ω : Type) [Field.{0} Ω] (h_inverts : InvertsPrime Ω p)
+variable
+  {p : ℕ}
+  (Ω : Type) [Field.{0} Ω]
+  (h_inverts : InvertsPrime Ω p)
   {M : ModuleCat OFlat} [Algebra Ω ℂ_[p]]
 
-/-- The comparison of `A ↦ O^♭ ⊗ LC(Spec A) ⊗ M` on tests over `Ω` with the coefficients of the
-tilted theory, along `genericTestOver Ω`, induced by `primitiveMap`. -/
+/--
+The comparison of `A ↦ O^♭ ⊗ LC(Spec A) ⊗ M` on tests over `Ω` with the coefficients of the
+tilted theory, along `genericTestOver Ω`, induced by `primitiveMap`.
+-/
 private noncomputable abbrev primitiveComparison
-    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
-    Comparison (TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M))
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
+    : Comparison (TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M))
       (tiltTheory Ω M ac).functor :=
   ⟨genericTestOver Ω, whiskerRight primitiveMap (moduleCoeff _)⟩
 
-/-- The tilted theory along `genericTestOver Ω`, compared with the locally constant theory by the
+/--
+The tilted theory along `genericTestOver Ω`, compared with the locally constant theory by the
 classes `x ↦ b i ⊗ x` of degree zero, for the chosen basis `b` of `M` over `ZMod p`. Both theories
-satisfy the projective line formula. -/
+satisfy the projective line formula.
+-/
 private noncomputable abbrev primitiveComparedTheory
-    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) : ComparedTheory (genericTestOver Ω) :=
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
+    : ComparedTheory (genericTestOver Ω) :=
   letI : Module (ZMod p) M := Module.restrictScalars (ZMod p) OFlat M
   let γ := locConstTensorIso Ω (M := M)
   let b := Module.Free.chooseBasis (ZMod p) M
   let θ (i : Module.Free.ChooseBasisIndex (ZMod p) M) :=
-    mk₀ (whiskerLeft _ (tensorWith.mk _ (b i) _ ≫ γ.hom) ≫
-      (primitiveComparison Ω h_inverts ac).coeffHom)
+    mk₀
+      (whiskerLeft _ (tensorWith.mk _ (b i) _ ≫ γ.hom)
+        ≫ (primitiveComparison Ω h_inverts ac).coeffHom)
   haveI : FaithfulSMul Ω ℂ_[p] :=
     (faithfulSMul_iff_algebraMap_injective Ω ℂ_[p]).mpr (algebraMap Ω ℂ_[p]).injective
   ⟨tiltTheory Ω M ac, _, θ, hasLineFormula_tiltTheory _ ac, hasLineFormula_locallyConstant Ω⟩
@@ -374,7 +399,8 @@ private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy
 
 end Comparison
 
-variable {p : ℕ} [ThePrime p]
+variable
+  {p : ℕ} [ThePrime p]
   {M : ModuleCat OFlat} {R : CommRingCat}
   (Ω : Type) [Field.{0} Ω] [Algebra R Ω] [Algebra Ω ℂ_[p]]
 
@@ -440,7 +466,8 @@ open CategoryTheory ModuleCat.Algebra
 
 namespace New.Variety
 
-variable {p : ℕ} [ThePrime p]
+variable
+  {p : ℕ} [ThePrime p]
   {R : CommRingCat} [Algebra R Ω]
   {Y : Over (AlgebraicGeometry.Spec R)} [IsCharted (R := R) Y Ω] [AlgebraicGeometry.IsProper Y.hom]
 
@@ -457,8 +484,10 @@ lemma finite_padic_cohomology (n : ℕ) :
     finite_and_primitive_comparison Ω (isAcyclicOnPerfect_almostCoeff (N := Unit) (by simp)) Y
   exact finite_H_ellAdicCoeff (h_finite_mod_p n)
 
-/-- For `Y` proper over `R` and charted over `Ω`, the `p`-adic cohomology `ℚ_p ⊗ Hⁿ(Y_Ω, ℤ_p)` is
-finite-dimensional over `ℚ_p`. -/
+/--
+For `Y` proper over `R` and charted over `Ω`, the `p`-adic cohomology `ℚ_p ⊗ Hⁿ(Y_Ω, ℤ_p)` is
+finite-dimensional over `ℚ_p`.
+-/
 instance {n : ℕ} : Module.Finite ℚ_[p] (ellAdicCohom R Ω n ⟨Y⟩) :=
   (finite_padic_cohomology n).base_change ℤ_[p] ℚ_[p] _
 
@@ -475,20 +504,23 @@ private lemma exists_pow_smul_mapsTo_of_fg {M : Type*} [AddCommGroup M] [Module 
     ((h_bounded hU).eventually_nhds_zero (mem_of_mem_nhds hU))).exists
 
 /-- The `R`-algebra automorphism of `Ω` induced by `g ∈ Gal(Ω/K)`, as an endomorphism under `R`. -/
-private noncomputable abbrev galoisUnderHom {K : Type*} [Field K] [Algebra K Ω] [Algebra R K]
-    [IsScalarTower R K Ω] (g : Gal(Ω/K)) :
-    Under.mk (CommRingCat.ofHom (algebraMap R Ω)) ⟶
-      Under.mk (CommRingCat.ofHom (algebraMap R Ω)) :=
+private noncomputable abbrev galoisUnderHom
+    {K : Type*} [Field K] [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω] (g : Gal(Ω/K))
+    : Under.mk (CommRingCat.ofHom (algebraMap R Ω))
+      ⟶ Under.mk (CommRingCat.ofHom (algebraMap R Ω)) :=
   Under.homMk (CommRingCat.ofHom (MulSemiringAction.toAlgAut Gal(Ω/K) R Ω g : Ω →+* Ω))
     (CommRingCat.hom_ext (MulSemiringAction.toAlgAut Gal(Ω/K) R Ω g).toAlgHom.comp_algebraMap)
 
 /-- The pullback of an integral cohomology class in `Hⁿ(Y_Ω, ℤ_p)` along `g ∈ Gal(Ω/K)`. -/
-private noncomputable abbrev galoisIntegralPullback {K : Type*} [Field K] [Algebra K Ω]
-    [Algebra R K] [IsScalarTower R K Ω] {n : ℕ} (g : Gal(Ω/K))
-    (t : H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n) :
-    H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n :=
-  H.map _ (freeAb.map (mapOnTests (baseChangeTransition (pointsToBase Y.hom)
-    (galoisUnderHom (R := R) g).right (galoisUnderHom (R := R) g).w))) n t
+private noncomputable abbrev galoisIntegralPullback
+    {K : Type*} [Field K] [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω]
+    {n : ℕ}
+    (g : Gal(Ω/K)) (t : H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n)
+    : H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n :=
+  H.map _
+    (freeAb.map (mapOnTests (baseChangeTransition (pointsToBase Y.hom)
+      (galoisUnderHom (R := R) g).right (galoisUnderHom (R := R) g).w)))
+    n t
 
 omit [IsCharted (R := R) Y Ω] in
 /-- For an integral cohomology class `t` in `Hⁿ(Y_Ω, ℤ_p)` and any `k`, for `g ∈ Gal(Ω/K)` near `1`

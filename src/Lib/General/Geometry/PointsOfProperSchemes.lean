@@ -73,11 +73,15 @@ open CategoryTheory AlgebraicGeometry CommRingCat Over OverMorphism
 
 namespace New.specOver
 
-variable {R C D E : Type} [CommRing R] [CommRing C] [CommRing D] [CommRing E] [Algebra R C]
-  [Algebra R D] [Algebra R E] (φ : C →ₐ[R] D) (ψ : D →ₐ[R] E)
+variable
+  {R C D E : Type}
+  [CommRing R] [CommRing C] [CommRing D] [CommRing E] [Algebra R C] [Algebra R D] [Algebra R E]
+  (φ : C →ₐ[R] D) (ψ : D →ₐ[R] E)
 
-/-- For an R-algebra homomorphism φ: C→D, the induced morphism Spec D → Spec C of schemes over
-Spec R. -/
+/--
+For an R-algebra homomorphism φ: C→D, the induced morphism Spec D → Spec C of schemes over
+Spec R.
+-/
 noncomputable def map : specOver R D ⟶ specOver R C :=
   homMk (Spec.map (ofHom φ)) (by simp [← Spec.map_comp, ← ofHom_comp])
 
@@ -336,16 +340,21 @@ lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
 
 end AlgebraPoints
 
-/-- If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
-where two points of `W` with values in `A` agree is cut out by an ideal of `A`. -/
-instance isSeparatedFunctor_algPointsOf [IsSeparated W.hom] :
-    IsSeparatedFunctor (algPointsOf k R W) := by
+/--
+If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
+where two points of `W` with values in `A` agree is cut out by an ideal of `A`.
+-/
+instance isSeparatedFunctor_algPointsOf [IsSeparated W.hom]
+    : IsSeparatedFunctor (algPointsOf k R W) := by
   refine ⟨fun A ⟨x⟩ y ↦ ?_⟩
   -- the ideal that cuts out the coincidence of the underlying morphisms of schemes
   have : W.left.IsSeparated := Scheme.IsSeparated.of_isSeparated W.hom
   obtain ⟨I, hI⟩ := exists_ideal_le_ker_iff_points_eq x.left y.down.left
-  refine ⟨I, fun B φ ↦ Iff.trans ⟨fun h_eq ↦ ?_, fun h_eq ↦ ?_⟩
-    (hI (.of B) (CommRingCat.ofHom (φ.hom : A →+* B)))⟩
+  refine ⟨
+    I,
+    fun B φ ↦
+      Iff.trans ⟨fun h_eq ↦ ?_, fun h_eq ↦ ?_⟩ (hI (.of B) (CommRingCat.ofHom (φ.hom : A →+* B)))
+  ⟩
   · exact congrArg (fun p : PointsIn W B ↦ p.down.left) h_eq
   · exact PointsIn.eq_of_left_eq h_eq
 
@@ -529,10 +538,12 @@ namespace New.Variety
 
 open CategoryTheory GrothendieckTopology Sheaf Precoverage CartesianMonoidalCategory AddGrpObj
 
-variable {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A] [AddObj B] [AddObj W]
-  (f : W ⟶ B) [IsAdditive f] (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
-  (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
-    R x y → R (T := T') (a ≫ x) (a ≫ y))
+variable
+  {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A] [AddObj B] [AddObj W]
+  (f : W ⟶ B) [IsAdditive f]
+  (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
+  (h_nat
+    : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T), R x y → R (T := T') (a ≫ x) (a ≫ y))
   (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
     R x y → R x' y' → R (x - x') (y - y'))
   (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0)

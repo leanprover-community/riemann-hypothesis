@@ -53,17 +53,20 @@ lemma _root_.Function.Bijective.map_prod {S : Type*} [Ring S] {X Y Z : ModuleCat
   exact ((mapIsLimitOfPreservesOfIsLimit U _ _ h_prod).conePointUniqueUpToIso
     (Types.binaryProductLimit (U.obj Y) (U.obj Z))).toEquiv.bijective
 
-/-- If ring maps `f : R →+* S` and `g : R →+* S'` identify `R` with `S × S'`, then the
-perfection of `R` at `p` is equivalent to the product of the perfections of `S` and `S'`. -/
-private def perfectionProdEquiv {p : ℕ} {R S S' : Type*} [CommSemiring R] [CommSemiring S]
-    [CommSemiring S'] (f : R →+* S) (g : R →+* S')
-    (hfg : Bijective fun x : R ↦ (f x, g x)) :
-    Perfection R p ≃ Perfection S p × Perfection S' p :=
+/--
+If ring maps `f : R →+* S` and `g : R →+* S'` identify `R` with `S × S'`, then the
+perfection of `R` at `p` is equivalent to the product of the perfections of `S` and `S'`.
+-/
+private def perfectionProdEquiv
+    {p : ℕ} {R S S' : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring S']
+    (f : R →+* S) (g : R →+* S') (hfg : Bijective fun x : R ↦ (f x, g x))
+    : Perfection R p ≃ Perfection S p × Perfection S' p :=
   let seqs : (ℕ → R) ≃ (ℕ → S) × (ℕ → S') :=
     (ofBijective _ hfg.comp_left).trans (arrowProdEquivProdArrow ℕ (fun _ ↦ S) (fun _ ↦ S'))
-  have compatible_iff (x : ℕ → R) : (∀ n : ℕ, x (n + 1) ^ p = x n) ↔
-      (∀ n : ℕ, (seqs x).fst (n + 1) ^ p = (seqs x).fst n) ∧
-        ∀ n : ℕ, (seqs x).snd (n + 1) ^ p = (seqs x).snd n := by
+  have compatible_iff (x : ℕ → R)
+      : (∀ n : ℕ, x (n + 1) ^ p = x n)
+        ↔ (∀ n : ℕ, (seqs x).fst (n + 1) ^ p = (seqs x).fst n)
+          ∧ ∀ n : ℕ, (seqs x).snd (n + 1) ^ p = (seqs x).snd n := by
     simp [seqs, forall_and, ← hfg.injective.eq_iff]
   (seqs.subtypeEquiv compatible_iff).trans subtypeProdEquivProd
 
@@ -124,21 +127,27 @@ private lemma bijective_pair_iff_of_iso {𝒞 : Type*} [Category 𝒞] {K : Type
   have hθ (X : 𝒞) : Function.Bijective (θ.hom.app X) := (θ.app X).toLinearEquiv.bijective
   exact Comparison.bijective_iff_of_comm_sq h_comm (hθ A) ((hθ B₁).prodMap (hθ B₂))
 
-variable (p : ℕ) (S : Type) [CommRing S]
+variable
+  (p : ℕ)
+  (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
   {Ψ : PadicTest ⥤ ModuleCat K}
 
 variable {p S}
 
-/-- Whiskering a natural isomorphism `asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q'` on the left
+/--
+Whiskering a natural isomorphism `asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q'` on the left
 by `tilt ⋙ wittFunctor ⋙ algBaseChange S` and on the right by `tensorWith K K`, stated for
-arbitrary functors `Q` and `Q'` in place of the two completions. -/
-private noncomputable def whiskerCompletionIso {Q : ModuleCat S ⥤ ModuleCat S}
-    {Q' : CommAlg S ⥤ CommAlg S} (ι : asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q') :
-    asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S) ⋙ Q ⋙ tensorWith K K ≅
-      asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
+arbitrary functors `Q` and `Q'` in place of the two completions.
+-/
+private noncomputable def whiskerCompletionIso
+    {Q : ModuleCat S ⥤ ModuleCat S} {Q' : CommAlg S ⥤ CommAlg S}
+    (ι : asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q')
+    : asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S) ⋙ Q ⋙ tensorWith K K
+      ≅ asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
   (Functor.isoWhiskerRight ((tilt ⋙ wittFunctor ⋙ algBaseChange S).isoWhiskerLeft ι)
-    (tensorWith K K) :)
+      (tensorWith K K)
+    :)
 
 /-- Let `Ψ` be isomorphic (by `θ`) to the period coefficient `c ↦ K ⊗ (S ⊗ W(R♭))^`. Then `Ψ` has
 partitions: tests can be cut along idempotents, and `Ψ` sends a product of two tests to the

@@ -51,17 +51,17 @@ open Matrix Fintype
 variable {N T : Type}
 
 /-- Adding the last block leaves each earlier block unchanged as a type. -/
-private def blockFiberCastSucc {j : ℕ} (k : Fin (j + 1)) :
-    {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} ≃
-      {a : BlockIndex N T j // blockNumber j a = k} := by
+private def blockFiberCastSucc {j : ℕ} (k : Fin (j + 1))
+    : {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc}
+      ≃ {a : BlockIndex N T j // blockNumber j a = k} := by
   letI : IsEmpty {t : T // blockNumber (R := N) (j + 1) (Sum.inr t) = k.castSucc} :=
     ⟨fun t ↦ Fin.ne_of_lt k.castSucc_lt_last (by simpa [blockNumber] using t.property.symm)⟩
   exact (Equiv.subtypeSum.trans (Equiv.sumEmpty _ _)).trans
     (Equiv.subtypeEquivRight fun _ ↦ by simp [blockNumber])
 
 /-- The last block is a copy of `T`. -/
-private def blockFiberLast (j : ℕ) :
-    {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} ≃ T := by
+private def blockFiberLast (j : ℕ)
+    : {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} ≃ T := by
   letI : IsEmpty {a : BlockIndex N T j //
       blockNumber (T := T) (j + 1) (Sum.inl a) = Fin.last (j + 1)} :=
     ⟨fun a ↦ by
@@ -116,12 +116,11 @@ namespace New.Exchange
 
 open Finset TauCeti.ArrowTriangle
 
-variable {I : Type} {F : ℕ → ℕ → Type} [∀ i n, NormedAddCommGroup (F i n)]
-  [∀ i n, InnerProductSpace ℂ (F i n)]
-  {m : ℕ} {w : I → ℕ → ℝ} {M : (I → ℂ) → (I → ℝ) → Prop}
-  {L : ℕ → ℕ → I → ℝ}
-  {a : I → ∀ i n, F i n →ₗ[ℂ] F i (n + 1)}
-  {d : I → ∀ i n, F i (n + 1) →ₗ[ℂ] F (i + 1) n}
+variable
+  {I : Type} {F : ℕ → ℕ → Type}
+  [∀ i n, NormedAddCommGroup (F i n)] [∀ i n, InnerProductSpace ℂ (F i n)]
+  {m : ℕ} {w : I → ℕ → ℝ} {M : (I → ℂ) → (I → ℝ) → Prop} {L : ℕ → ℕ → I → ℝ}
+  {a : I → ∀ i n, F i n →ₗ[ℂ] F i (n + 1)} {d : I → ∀ i n, F i (n + 1) →ₗ[ℂ] F (i + 1) n}
 
 /-- The weighted chain is the composite of the weighted arrows. -/
 lemma weightedChain_eq_compUpTo (t : I) (i n : ℕ) :

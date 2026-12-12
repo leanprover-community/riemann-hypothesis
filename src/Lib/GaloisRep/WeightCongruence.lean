@@ -89,36 +89,46 @@ open Matrix RingHomClass IntermediateField
 
 namespace New
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-  {l : ℕ} [Fact l.Prime] [PadicIso l] (κ κ' : Weight E)
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {l : ℕ} [Fact l.Prime] [PadicIso l]
+  (κ κ' : Weight E)
 
-/-- The homomorphism sending g to the family, over infinite places v, of its component at the place
+/--
+The homomorphism sending g to the family, over infinite places v, of its component at the place
 induced by x ↦ ιΦ_v(x̄) (`New.weightEmbedding`; Φ_v is the embedding of the CM type at v, x̄ the
-complex conjugate of x), read in GL_n(Q̄_l). -/
+complex conjugate of x), read in GL_n(Q̄_l).
+-/
 @[simps! -isSimp toFun]
 def padicComponents : Gf E n →ₜ* NumberField.InfinitePlace E → GL n (PadicAlgCl l) where
-  toMonoidHom := MonoidHom.pi fun v ↦
-    (GeneralLinearGroup.map
-        (exists_placeOfEmb_extension (weightEmbedding (toRingHom ιℓ) v)).choose).comp
-      (Gf.atPlace (placeOfEmb (weightEmbedding (toRingHom ιℓ) v)))
-  continuous_toFun := continuous_pi fun v ↦ (continuous_adeleExtension
-    (weightEmbedding (toRingHom ιℓ) v)).generalLinearGroup_map.continuousOn.domRestrict
+  toMonoidHom :=
+    MonoidHom.pi fun v ↦
+      (GeneralLinearGroup.map (exists_placeOfEmb_extension (weightEmbedding (toRingHom ιℓ)
+        v)).choose).comp (Gf.atPlace (placeOfEmb (weightEmbedding (toRingHom ιℓ) v)))
+  continuous_toFun :=
+    continuous_pi fun v ↦
+      (continuous_adeleExtension (weightEmbedding (toRingHom ιℓ)
+        v)).generalLinearGroup_map.continuousOn.domRestrict
 
-/-- The ι-semilinear map sending f to the l-adic function g ↦ M ρ_{κ'}(z(g))⁻¹ ι(f(g)), with
-z = `New.padicComponents`, viewed as a function of g and a coordinate. -/
-def padicModel (M : Matrix (WeylIndex n κ.1) (WeylIndexFamily (fun _ ↦ n) κ'.1) (PadicAlgCl l)) :
-    (Gf E n → WeylIndexFamily (fun _ ↦ n) κ'.1 → ℂ) →ₛₗ[toRingHom ιℓ]
-      Gf E n × WeylIndex n κ.1 → PadicAlgCl l where
+/--
+The ι-semilinear map sending f to the l-adic function g ↦ M ρ_{κ'}(z(g))⁻¹ ι(f(g)), with
+z = `New.padicComponents`, viewed as a function of g and a coordinate.
+-/
+def padicModel (M : Matrix (WeylIndex n κ.1) (WeylIndexFamily (fun _ ↦ n) κ'.1) (PadicAlgCl l))
+    : (Gf E n → WeylIndexFamily (fun _ ↦ n) κ'.1 → ℂ) →ₛₗ[toRingHom ιℓ]
+        Gf E n × WeylIndex n κ.1 → PadicAlgCl l where
   toFun f x := (M *ᵥ weylRep κ'.1 κ'.2 (padicComponents x.1)⁻¹ *ᵥ ιℓ ∘ f x.1) x.2
-  map_add' f g := funext fun x ↦ by
-    have h_add : ιℓ ∘ (f + g) x.1 = ιℓ ∘ f x.1 + ιℓ ∘ g x.1 :=
-      funext fun i ↦ map_add ιℓ (f x.1 i) (g x.1 i)
-    rw [h_add, mulVec_add, mulVec_add]
-    rfl
-  map_smul' c f := funext fun x ↦ by
-    have h_smul : ιℓ ∘ (c • f) x.1 = ιℓ c • ιℓ ∘ f x.1 := funext fun i ↦ map_mul ιℓ c (f x.1 i)
-    rw [h_smul, mulVec_smul, mulVec_smul]
-    rfl
+  map_add' f g :=
+    funext fun x ↦ by
+      have h_add : ιℓ ∘ (f + g) x.1 = ιℓ ∘ f x.1 + ιℓ ∘ g x.1 :=
+        funext fun i ↦ map_add ιℓ (f x.1 i) (g x.1 i)
+      rw [h_add, mulVec_add, mulVec_add]
+      rfl
+  map_smul' c f :=
+    funext fun x ↦ by
+      have h_smul : ιℓ ∘ (c • f) x.1 = ιℓ c • ιℓ ∘ f x.1 := funext fun i ↦ map_mul ιℓ c (f x.1 i)
+      rw [h_smul, mulVec_smul, mulVec_smul]
+      rfl
 
 /-- For a rational point `γ`, applying `ιℓ` turns the action of `γ` on vectors of weight `κ` into
 multiplication by the matrix `weylRep` at `padicComponents` of the finite adelic image of `γ`. -/
@@ -257,29 +267,39 @@ lemma hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
       Nat.div_le_div_right (single_le_sum (f := fun h ↦ κ h + 1) (by simp) (by grind))
 
 /-- The triangular evaluation matrix `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0` otherwise. -/
-private abbrev triangularEvalPoint {Φ : Type} {N : ℕ} (v : Fin N → k)
-    (x : (Σ _ : Φ, Fin N) × ℕ) : k :=
+private abbrev triangularEvalPoint {Φ : Type} {N : ℕ} (v : Fin N → k) (x : (Σ _ : Φ, Fin N) × ℕ)
+    : k :=
   if x.2 ≤ x.1.2 then v x.1.2 else 0
 
-/-- The rapidly decreasing column multiplicities `(N + 1) ^ (4 * (N - h))` shifted by `d τ` in
-height `1`. -/
+/--
+The rapidly decreasing column multiplicities `(N + 1) ^ (4 * (N - h))` shifted by `d τ` in
+height `1`.
+-/
 private abbrev shiftedRapidWeight {Φ : Type} (N : ℕ) (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ :=
   (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
 
 /-- Evaluate a polynomial `F` along the continuous matrix family `z` at `triangularEvalPoint v`. -/
-private def nablaEvalMap {N : ℕ} {Φ : Type} (z : C(X, Φ → GL (Fin N) k))
-    (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
-  ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v), by
+private def nablaEvalMap
+    {N : ℕ} {Φ : Type}
+    (z : C(X, Φ → GL (Fin N) k)) (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k)
+    : C(X, k) := ⟨
+  fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v),
+  by
     simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
       eval₂_eq]
-    fun_prop⟩
+    fun_prop
+⟩
 
-/-- The `k`-subspace of `C(X, k)` spanned by the evaluations `nablaEvalMap z v F` of semi-invariant
-polynomials `F` of weights `shiftedRapidWeight N d`. -/
-private abbrev nablaEvalSpan {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k))
-    (v : Fin N → k) : Submodule k C(X, k) :=
-  span k {nablaEvalMap z v F |
-    (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d)))}
+/--
+The `k`-subspace of `C(X, k)` spanned by the evaluations `nablaEvalMap z v F` of semi-invariant
+polynomials `F` of weights `shiftedRapidWeight N d`.
+-/
+private abbrev nablaEvalSpan
+    {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (v : Fin N → k)
+    : Submodule k C(X, k) :=
+  span k
+    {nablaEvalMap z v F |
+      (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d)))}
 
 omit [CompactSpace X] in
 /-- The left-order multipliers of `nablaEvalSpan z v` contain the first-column coordinate functions,
@@ -405,17 +425,20 @@ end FreeWeightDensity
 
 section WeightCongruence
 
-open NumberField IsCMField Matrix Kronecker
-  Set Submodule IsUltrametricDist Finset RingHom
+open NumberField IsCMField Matrix Kronecker Set Submodule IsUltrametricDist Finset RingHom
 
 namespace New
 
-variable {E : Type} [Field E] [CMType E]
+variable
+  {E : Type} [Field E] [CMType E]
   {N l : ℕ} [Fact l.Prime] [PadicIso l]
-  (κ : Weight E) (w : FinPlace E) (hw : star w ≠ w) (g : GL (Fin N) (LocField w))
+  (κ : Weight E)
+  (w : FinPlace E) (hw : star w ≠ w) (g : GL (Fin N) (LocField w))
 
-/-- The statement that the finite place `u` of E induced by the l-adic embedding x ↦ ιΦ_v(x̄)
-attached to the infinite place `v` (`New.weightEmbedding`) is w or its conjugate w̄. -/
+/--
+The statement that the finite place `u` of E induced by the l-adic embedding x ↦ ιΦ_v(x̄)
+attached to the infinite place `v` (`New.weightEmbedding`) is w or its conjugate w̄.
+-/
 def InducesPlacePair (v : InfinitePlace E) : Prop :=
   let u : FinPlace E := placeOfEmb (weightEmbedding ιℓ.toRingHom v)
   u = star w ∨ u = w
@@ -612,20 +635,24 @@ section Transporter
 
 variable {K : Subgroup (Gf E (Fin N))}
 
-/-- The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
-`T`. -/
-private def offPlaceTwist (θ : K →* ℂ) (T : Set (InfinitePlace E))
-    (c : Gf E (Fin N)) (k : K) :
-    Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
+/--
+The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
+`T`.
+-/
+private def offPlaceTwist (θ : K →* ℂ) (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (k : K)
+    : Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
   ιℓ (θ k) • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
 
 open scoped Classical in
-/-- The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
+/--
+The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
 `(g, i) ↦ ∑` over `γ` in `transporter K (stdSpace E (Fin N)).embFin c g` of
-`offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`. -/
-private def transporterLinearMap [IsLevel K] (θ : K →* ℂ)
-    (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1) :
-    (K → PadicAlgCl l) →ₗ[PadicAlgCl l] Gf E (Fin N) × WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
+`offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`.
+-/
+private def transporterLinearMap
+    [IsLevel K]
+    (θ : K →* ℂ) (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1)
+    : (K → PadicAlgCl l) →ₗ[PadicAlgCl l] Gf E (Fin N) × WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
   LinearMap.pi fun x : Gf E (Fin N) × WeylIndex (Fin N) κ.1 ↦
     let q (γ : transporter K (stdSpace E (Fin N)).embFin c x.1) : K :=
       ⟨_, mem_transporter.1 γ.property⟩

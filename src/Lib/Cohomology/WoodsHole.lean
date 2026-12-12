@@ -96,9 +96,11 @@ variable {E k : Type} [Field E] [Field k] [Algebra E k]
 
 namespace New.Variety
 
-variable [CharZero E] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
-  (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
-  (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
+variable
+  [CharZero E]
+  {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1} (f g : W ⟶ restrictAlg E k ⋙ X)
+  (t : k)
+  {d q q' : ℕ} (e : q' + q = d) (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
 
 /-- Let `f g : W ⟶ X` be maps from a functor on `k`-algebras to a functor on `E`-algebras restricted
 to `k`-algebras, and `t` in `k`. Pulling the cross product `x × y` of two Hodge classes of `X` back
@@ -189,17 +191,23 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I :
     change b i * M j (v i j) * t ^ j = b i * (t ^ j * M j (v i j))
     ring
 
-variable {A : Type*} [CommRing A] [Algebra A E] {d : ℕ} {I : Type} {R : Subalgebra A E}
-  {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
+variable
+  {A : Type*} [CommRing A] [Algebra A E]
+  {d : ℕ} {I : Type} {R : Subalgebra A E} {W Y : Over (Spec (CommRingCat.of R))}
+  {u : I → (W ⟶ Y)} {b : I →₀ k}
 
-/-- Base change to `k` followed by pull-back along the scaled graph `(f ∘ s_t, c)` on degree-`d`
-Hodge cohomology. -/
-private noncomputable abbrev New.Variety.scaledGraphPullback (t : k) (f c : W ⟶ Y) :
-    HodgeH (freeAb.obj (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d
+/--
+Base change to `k` followed by pull-back along the scaled graph `(f ∘ s_t, c)` on degree-`d`
+Hodge cohomology.
+-/
+private noncomputable abbrev New.Variety.scaledGraphPullback (t : k) (f c : W ⟶ Y)
+    : HodgeH (freeAb.obj (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y))
+        d
       →+ HodgeH (freeAb (algPointsOf k (CommRingCat.of R) W)) d :=
   (H.map hodgeCoeff
     (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map f)
-      ((algPoints k (CommRingCat.of R)).map c))) d).comp HodgeH.baseChange
+      ((algPoints k (CommRingCat.of R)).map c)))
+    d).comp HodgeH.baseChange
 
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of

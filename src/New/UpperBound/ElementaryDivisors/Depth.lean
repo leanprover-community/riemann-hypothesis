@@ -53,15 +53,17 @@ section DeepForms
 
 variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
-/-- For every `r` and every index `b`, the variable `(b, s)` is deep for half of the letters `s` in
+/--
+For every `r` and every index `b`, the variable `(b, s)` is deep for half of the letters `s` in
 `ZMod N`: even and odd letters (`T.isEven`) alternate, and `T.deepIndicator r (b, s)` is `1` if `s`
-is even and `r ≤ b`, or `s` is odd and `b < r`, and `0` otherwise. -/
-theorem sum_deepIndicator [NeZero N]
-    (r : ℕ) (b : Fin k) : ∑ s : ZMod N, T.deepIndicator r (b, s) = N / 2 := by
+is even and `r ≤ b`, or `s` is odd and `b < r`, and `0` otherwise.
+-/
+theorem sum_deepIndicator [NeZero N] (r : ℕ) (b : Fin k)
+    : ∑ s : ZMod N, T.deepIndicator r (b, s) = N / 2 := by
   -- Shifting `s` by one swaps deep and shallow, so twice the sum is `N`.
   have h_pair (s : ZMod N) : T.deepIndicator r (b, s + 1) + T.deepIndicator r (b, s) = 1 := by
-    cases h_even : T.isEven s <;> by_cases hb : r ≤ b <;>
-      simp [deepIndicator, T.isEven_succ, h_even, hb]
+    cases h_even : T.isEven s <;> by_cases hb : r ≤ b
+      <;> simp [deepIndicator, T.isEven_succ, h_even, hb]
   have h_shift : ∑ s : ZMod N, T.deepIndicator r (b, s + 1) = ∑ s, T.deepIndicator r (b, s) :=
     Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun s ↦ T.deepIndicator r (b, s)
   have h_twice : ∑ s : ZMod N, (T.deepIndicator r (b, s + 1) + T.deepIndicator r (b, s)) = N := by
@@ -69,88 +71,96 @@ theorem sum_deepIndicator [NeZero N]
   simp only [sum_add_distrib, h_shift] at h_twice
   lia
 
-
 end DeepForms
 
 section Weight
 
-variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] [NeZero N]
+variable
+  {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] [NeZero N]
   (T : FrobeniusCycle N W K)
 
-/-- Let `K` have characteristic `p` and `2 r ≤ k`. A non-zero `F` in `T.deepForms k n r τ` has
+/--
+Let `K` have characteristic `p` and `2 r ≤ k`. A non-zero `F` in `T.deepForms k n r τ` has
 `F β ≠ 0` for a monomial `β` of weight at least `τ`. The weight is the sum over the variables of the
 exponent (`exponentOf β`) times `P ^ (-2 r)` for a deep variable with `2 r ≤ b`, `1 / P` for a deep
-one with `b < 2 r`, and `0` for the others. -/
-theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
-    {F : Exponents N k n → K} (hk : 2 * r ≤ k)
-    (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0) :
-    ∃ β : Exponents N k n,
-      F β ≠ 0 ∧
-      τ ≤ (exponentOf β).weight fun v : Fin k × ZMod N ↦
-          (T.deepIndicator r v / T.P ^ (if 2 * r ≤ v.1 then 2 * r else 1) : ℝ) := by
+one with `b < 2 r`, and `0` for the others.
+-/
+theorem exists_le_weight_of_mem_deepForms
+    [CharP K T.p]
+    {n r τ : ℕ} {F : Exponents N k n → K}
+    (hk : 2 * r ≤ k) (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0)
+    : ∃ β : Exponents N k n,
+      F β ≠ 0
+        ∧ τ
+          ≤ (exponentOf β).weight fun v : Fin k × ZMod N ↦
+            (T.deepIndicator r v / T.P ^ (if 2 * r ≤ v.1 then 2 * r else 1) : ℝ) := by
   classical
   -- The same cycle, read in Tau Ceti's form. Its cost theorem is the statement below.
   let cycle := T.toTauCeti
   -- `deepIndicator` is the boolean of Tau Ceti's `IsDeep`.
-  have hInd (v : Fin k × ZMod N) :
-      T.deepIndicator r v = if cycle.IsDeep r v then 1 else 0 := by
+  have hInd (v : Fin k × ZMod N) : T.deepIndicator r v = if cycle.IsDeep r v then 1 else 0 := by
     simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, cycle, toTauCeti]
     cases h_even : T.isEven v.2 <;> by_cases hr : r ≤ (v.1 : ℕ) <;> simp [hr]
   -- Exponents of degree `n` in each letter are Tau Ceti's exponents.
-  let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n :=
-    { toFun := fun β ↦ ⟨exponentOf β, fun s ↦ by
+  let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n := {
+    toFun := fun β ↦ ⟨
+      exponentOf β,
+      fun s ↦ by
         have hmem := (mem_finsuppAntidiag'.mp (β s).property).1
-        simpa [exponentOf, Finsupp.sum_fintype] using hmem⟩
-      invFun := fun γ ↦ fun s ↦
-        ⟨Finsupp.equivFunOnFinite.symm (fun b : Fin k ↦ γ.val (b, s)),
-          by
-            rw [mem_finsuppAntidiag']
-            refine ⟨?_, by simp⟩
-            simpa [Finsupp.sum_fintype] using γ.property s⟩
-      left_inv := fun β ↦ by
-        ext s b
-        simp [exponentOf]
-      right_inv := fun γ ↦ by
-        ext x
-        simp [exponentOf] }
+        simpa [exponentOf, Finsupp.sum_fintype] using hmem
+    ⟩
+    invFun := fun γ ↦ fun s ↦ ⟨
+      Finsupp.equivFunOnFinite.symm (fun b : Fin k ↦ γ.val (b, s)),
+      by
+        rw [mem_finsuppAntidiag']
+        refine ⟨?_, by simp⟩
+        simpa [Finsupp.sum_fintype] using γ.property s
+    ⟩
+    left_inv := fun β ↦ by
+      ext s b
+      simp [exponentOf]
+    right_inv := fun γ ↦ by
+      ext x
+      simp [exponentOf]
+  }
   have hcoe (β : Exponents N k n) : (e β).val = exponentOf β := rfl
   -- The coefficient of the form at `β` is the coefficient of its polynomial at `x ^ β`.
-  have hcoeff (H : Exponents N k n → K) (β : Exponents N k n) :
-      (polyOfCoeffs H).coeff (exponentOf β) = H β := by
+  have hcoeff (H : Exponents N k n → K) (β : Exponents N k n)
+      : (polyOfCoeffs H).coeff (exponentOf β) = H β := by
     simp [polyOfCoeffs, coeff_monomial, exponentOf.injective.eq_iff]
   -- Each letter matrix takes the coefficient of the same transformed monomial.
-  have hvec (g : GL (Fin k) W) (H : Exponents N k n → K) (β : Exponents N k n) :
-      (T.letterRep n g *ᵥ H) β = (cycle.letterRep n g *ᵥ (H ∘ e.symm)) (e β) := by
+  have hvec (g : GL (Fin k) W) (H : Exponents N k n → K) (β : Exponents N k n)
+      : (T.letterRep n g *ᵥ H) β = (cycle.letterRep n g *ᵥ (H ∘ e.symm)) (e β) := by
     refine Fintype.sum_equiv e _ _ fun γ ↦ ?_
     simp only [Function.comp_apply, Equiv.symm_apply_apply]
     apply congrArg (· * H γ)
     have hsingle : polyOfCoeffs (R := K) (Pi.single γ 1) = monomial (exponentOf γ) 1 := by
       simp [polyOfCoeffs, Pi.single_apply, apply_ite]
-    rw [TauCeti.FrobeniusCycle.letterRep_apply, hcoe, hcoe, T.twistedAction_toTauCeti,
-      ← hsingle, T.polyAction_polyOfCoeffs, hcoeff]
+    rw [TauCeti.FrobeniusCycle.letterRep_apply, hcoe, hcoe, T.twistedAction_toTauCeti, ← hsingle,
+      T.polyAction_polyOfCoeffs, hcoeff]
     simp
   -- Depth is the degree in the deep variables, for either description of them.
-  have hdepth (β : Exponents N k n) :
-      T.depth k n r β = cycle.depth r (exponentOf β) := by
+  have hdepth (β : Exponents N k n) : T.depth k n r β = cycle.depth r (exponentOf β) := by
     rw [depth, TauCeti.FrobeniusCycle.depth_apply, Finsupp.weight_apply]
     refine Finsupp.sum_congr (fun v _ ↦ ?_)
     simp only [hInd]
     split_ifs <;> simp
   -- The constant labelling has the whole of `GL_k` as its Levi subgroup.
-  have hlevi (g : GL (Fin k) W) : g ∈ levi W (0 : Fin k → ℕ) := by
-    simp [levi, Subgroup.copy]
+  have hlevi (g : GL (Fin k) W) : g ∈ levi W (0 : Fin k → ℕ) := by simp [levi, Subgroup.copy]
   have hG : F ∘ e.symm ∈ cycle.deepForms k n r τ := by
     rw [TauCeti.FrobeniusCycle.mem_deepForms_iff]
     intro g γ
     obtain ⟨β, rfl⟩ := e.surjective γ
     rw [hcoe, ← hdepth, ← hvec]
-    have hmem : ∀ g ∈ levi W (0 : Fin k → ℕ), ∀ β,
-        T.depth k n r β < τ → (T.letterRep n g *ᵥ F) β = 0 := by
+    have hmem
+        : ∀ g ∈ levi W (0 : Fin k → ℕ), ∀ β,
+          T.depth k n r β < τ → (T.letterRep n g *ᵥ F) β = 0 := by
       simpa [deepForms, translatesIn, Ideal.mem_bot] using hF
     exact hmem g (hlevi g) β
-  have hG_ne : F ∘ e.symm ≠ 0 := fun h ↦ hF_ne <| by
-    ext β
-    simpa [e.right_inv] using congrFun h (e β)
+  have hG_ne : F ∘ e.symm ≠ 0 := fun h ↦
+    hF_ne <| by
+      ext β
+      simpa [e.right_inv] using congrFun h (e β)
   obtain ⟨γ, hγ, hcost⟩ := cycle.exists_le_weight_of_mem_deepForms hk hG hG_ne
   obtain ⟨β, rfl⟩ := e.surjective γ
   refine ⟨β, by simpa using hγ, hcost.trans_eq ?_⟩
@@ -159,8 +169,8 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   have hpow : (cycle.P : ℝ) = (T.p : ℝ) ^ T.frobExp := by
     simp [cycle, toTauCeti, TauCeti.FrobeniusCycle.P_def]
   rw [hInd v]
-  by_cases hv : cycle.IsDeep r v <;> by_cases hb : 2 * r ≤ (v.1 : ℕ) <;>
-    simp [hb, hpow, div_eq_mul_inv, Nat.cast_one, Nat.cast_zero, one_mul, zero_mul]
+  by_cases hv : cycle.IsDeep r v <;> by_cases hb : 2 * r ≤ (v.1 : ℕ)
+    <;> simp [hb, hpow, div_eq_mul_inv, Nat.cast_one, Nat.cast_zero, one_mul, zero_mul]
 
 end Weight
 
@@ -172,13 +182,17 @@ section DepthCount
 
 open Finset Module Finsupp Nat
 
-/-- The number `N n (P ^ (-2 r) + r ^ 2 / (k P))`, for `N` letters, `k` variables and degree `n` in
+/--
+The number `N n (P ^ (-2 r) + r ^ 2 / (k P))`, for `N` letters, `k` variables and degree `n` in
 each letter, the prime power `P = T.P`, and the index `r` at which deep and shallow variables change
 places. In `New.FrobeniusCycle.sum_finrank_deepForms_le`, over a field of characteristic `p` and for
 `2 r ≤ k`, it bounds, up to the factor of the number of exponents, the sum of the dimensions of
-the spaces of forms all of whose translates are deep. -/
-def New.FrobeniusCycle.divisorConstant {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W]
-    [CommRing R] (T : FrobeniusCycle N W R) (k n r : ℕ) : ℝ :=
+the spaces of forms all of whose translates are deep.
+-/
+def New.FrobeniusCycle.divisorConstant
+    {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W] [CommRing R]
+    (T : FrobeniusCycle N W R) (k n r : ℕ)
+    : ℝ :=
   N * n * (1 / T.P ^ (2 * r) + r ^ 2 / (k * T.P))
 
 /-- `T.divisorConstant k n r` depends on `T` only through `P`, so it is unchanged when the Frobenius

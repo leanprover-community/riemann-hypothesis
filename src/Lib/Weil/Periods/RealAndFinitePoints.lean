@@ -30,7 +30,8 @@ noncomputable section
 
 namespace New.Grading
 
-variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [DecidableEq X]
+variable
+  {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [DecidableEq X]
   {s : ℕ} {ε : ι → ℤˣ} {N : E} {V : Space E ι ε} (Y : Grading V N X s)
 
 /-- A real point `x` lies in `R(F_∞)` if and only if `(x, 1)` lies in the Bessel group `R(𝔸)`. -/
@@ -57,9 +58,11 @@ lemma fst_mem_besselReal (r : Y.besselGroup) : (r : G E ε).1 ∈ Y.besselReal :
     Y.mem_besselFin_iff.mp (Y.snd_mem_besselFin r.prop)
   simpa [Y.mem_besselReal_iff, Prod.mul_def] using mul_mem r.prop (inv_mem h_fin)
 
-/-- The decomposition `R(𝔸) = R(F_∞) × R(𝔸_fin)`: the map `(s, t) ↦ (s, t)` from the real points
+/--
+The decomposition `R(𝔸) = R(F_∞) × R(𝔸_fin)`: the map `(s, t) ↦ (s, t)` from the real points
 times the finite points of the Bessel group to the Bessel group, as an isomorphism of
-topological groups. -/
+topological groups.
+-/
 def besselProdEquiv : Y.besselReal × Y.besselFin ≃ₜ* Y.besselGroup where
   toFun z := ⟨(z.1.val, z.2.val), Y.mk_mem_besselGroup z⟩
   invFun r := (⟨r.val.1, Y.fst_mem_besselReal r⟩, ⟨r.val.2, Y.snd_mem_besselFin r.property⟩)
@@ -92,17 +95,22 @@ private lemma isMulRightInvariant_haar_prod_bessel [Fintype X] :
   exact IsMulRightInvariant.comap (c • haar)
     (f := Y.besselProdEquiv.toMulEquiv.toMonoidHom) h_emb
 
-/-- The group `R(F_∞)` of real points of the Bessel subgroup `R` is unimodular: its left Haar
-measure is right invariant. -/
-theorem isMulRightInvariant_haar_besselReal [Fintype X] :
-    (haar : Measure Y.besselReal).IsMulRightInvariant := by
+/--
+The group `R(F_∞)` of real points of the Bessel subgroup `R` is unimodular: its left Haar
+measure is right invariant.
+-/
+theorem isMulRightInvariant_haar_besselReal [Fintype X]
+    : (haar : Measure Y.besselReal).IsMulRightInvariant := by
   have h_prod : (haar.prod haar : Measure (Y.besselReal × Y.besselFin)).IsMulRightInvariant :=
     isMulRightInvariant_haar_prod_bessel Y
-  obtain ⟨U, -, -, hU_pos, hU_fin⟩ := (haar : Measure Y.besselReal).exists_subset_measure_lt_top
-    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
-  obtain ⟨V, -, -, hV_pos, hV_fin⟩ := (haar : Measure Y.besselFin).exists_subset_measure_lt_top
-    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
-  exact ((isMulRightInvariant_prod_iff (fun a ↦ (measurable_mul_const a).aemeasurable)
+  obtain ⟨U, -, -, hU_pos, hU_fin⟩ :=
+    (haar : Measure Y.besselReal).exists_subset_measure_lt_top MeasurableSet.univ
+      (measure_univ_pos.2 (NeZero.ne _))
+  obtain ⟨V, -, -, hV_pos, hV_fin⟩ :=
+    (haar : Measure Y.besselFin).exists_subset_measure_lt_top MeasurableSet.univ
+      (measure_univ_pos.2 (NeZero.ne _))
+  exact ((isMulRightInvariant_prod_iff
+    (fun a ↦ (measurable_mul_const a).aemeasurable)
     (fun b ↦ (measurable_mul_const b).aemeasurable)
     ⟨U, hU_pos.ne', hU_fin.ne⟩ ⟨V, hV_pos.ne', hV_fin.ne⟩).mp h_prod).1
 

@@ -71,7 +71,8 @@ variable {σ : ℤˣ}
 
 section Points
 
-variable {c' : S'.paramLattice} {l κ s e e' : ℕ} {o o' o₁ o₂ o₃ : ℕ → ℤ → ℤ}
+variable
+  {c' : S'.paramLattice} {l κ s e e' : ℕ} {o o' o₁ o₂ o₃ : ℕ → ℤ → ℤ}
   {x w : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient} {P : S.SidePairing S'}
 
 /-! ### Safe pairs and the walk -/
@@ -166,7 +167,8 @@ private lemma wittPairing_extensionForm_mem_stdOrders {ηOrders wOrders yOrders 
 
 section SafeOrders
 
-variable {νOrders νDepth : ℕ → ℤ → ℤ} {ν : P.tateDualSide.extensionLattice.Ambient}
+variable
+  {νOrders νDepth : ℕ → ℤ → ℤ} {ν : P.tateDualSide.extensionLattice.Ambient}
   (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
   (h_anti : ∀ a : ℕ, Antitone (νOrders a))
 include hν h_anti
@@ -279,7 +281,6 @@ lemma eq_ite_add_one_of_isLeast_cut {cut : k.Letter → Prop} {l : k.Letter → 
   exact Nat.succ_le_succ (prev_min ⟨m_pos, by rwa [stepBack_succ]⟩)
 
 end Points
-
 
 /-- A point of the side `S` over `p ^ e c` at the letter `i` satisfies `LiesOver`: it is in the
 part at `i` and projects to `p ^ e` times the constant of `c`. -/
@@ -615,8 +616,10 @@ lemma SidePairing.isScaledCupCoboundary_of_isSafePath {c' : S'.paramLattice} {P 
     h_cocycle_sum h_path_sum
 
 open scoped Classical in
-/-- The distance back from a letter `j` to the last cut at or before `j`: `0` if `cut j` holds,
-and the fallback distance `l j` otherwise. -/
+/--
+The distance back from a letter `j` to the last cut at or before `j`: `0` if `cut j` holds,
+and the fallback distance `l j` otherwise.
+-/
 private def cutDist (cut : k.Letter → Prop) (l : k.Letter → ℕ) (j : k.Letter) : ℕ :=
   if cut j then 0 else l j
 

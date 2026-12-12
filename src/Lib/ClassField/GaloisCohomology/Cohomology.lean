@@ -53,8 +53,10 @@ section
 
 variable [IsTopologicalGroup Γ]
 
-/-- The continuous cohomology `Hⁿ(Γ, A)` of a discrete module `A`: Mathlib's
-`continuousCohomology n` of `A` as a topological representation over `ℤ`. -/
+/--
+The continuous cohomology `Hⁿ(Γ, A)` of a discrete module `A`: Mathlib's
+`continuousCohomology n` of `A` as a topological representation over `ℤ`.
+-/
 def H (n : ℕ) : Type := continuousCohomology n A.toTopRep
 
 instance (n : ℕ) : AddCommGroup (A.H n) :=
@@ -84,16 +86,20 @@ lemma π₁_surjective : Function.Surjective A.π₁ := A.classMap_surjective
 lemma ker_π₁ : LinearMap.ker A.π₁ = B1 A.ρ :=
   Submodule.toAddSubgroup_injective A.ker_classMap
 
-/-- A group `W` of continuous 1-cocycles has as many elements as its classes in `H¹(Γ, A)` times
-its intersection with the coboundaries. -/
-theorem card_eq_card_map_π₁_mul_card_inf_B1 (W : Submodule R (Z1 A.ρ)) :
-    Nat.card W = Nat.card (W.map A.π₁) * Nat.card ↥(W ⊓ B1 A.ρ) :=
+/--
+A group `W` of continuous 1-cocycles has as many elements as its classes in `H¹(Γ, A)` times
+its intersection with the coboundaries.
+-/
+theorem card_eq_card_map_π₁_mul_card_inf_B1 (W : Submodule R (Z1 A.ρ))
+    : Nat.card W = Nat.card (W.map A.π₁) * Nat.card ↥(W ⊓ B1 A.ρ) :=
   card_eq_card_map_mul_card_inf_B1 A.classMap A.ker_classMap W.toAddSubgroup
 
-/-- A module `W` of continuous 1-cocycles has the length of its classes in `H¹(Γ, A)` plus that of
-its intersection with the coboundaries. -/
-theorem length_eq_length_map_π₁_add_length_inf_B1 (W : Submodule R (Z1 A.ρ)) :
-    length R W = length R (W.map A.π₁) + length R ↥(W ⊓ B1 A.ρ) :=
+/--
+A module `W` of continuous 1-cocycles has the length of its classes in `H¹(Γ, A)` plus that of
+its intersection with the coboundaries.
+-/
+theorem length_eq_length_map_π₁_add_length_inf_B1 (W : Submodule R (Z1 A.ρ))
+    : length R W = length R (W.map A.π₁) + length R ↥(W ⊓ B1 A.ρ) :=
   length_eq_length_map_add_length_inf_B1 A.π₁ A.ker_π₁ W
 
 /-- The explicit `H¹`, continuous 1-cocycles modulo coboundaries, is `H¹(Γ, A)`, `R`-linearly. -/
@@ -108,11 +114,16 @@ section Restriction
 
 variable {G : Type} [Group G] [TopologicalSpace G] (φ : G →ₜ* Γ)
 
-/-- Restriction of continuous 1-cocycles along a continuous homomorphism `φ : G → Γ`:
-`z ↦ z ∘ φ`. -/
+/--
+Restriction of continuous 1-cocycles along a continuous homomorphism `φ : G → Γ`:
+`z ↦ z ∘ φ`.
+-/
 def resZ1 : Z1 A.ρ →ₗ[R] Z1 (A.restrictAlong φ).ρ where
-  toFun z := ⟨fun g ↦ (z : Γ → A) (φ g), z.property.1.comp φ.continuous, fun g h ↦
-    (congrArg (z : Γ → A) (map_mul φ g h)).trans (z.property.2 (φ g) (φ h))⟩
+  toFun z := ⟨
+    fun g ↦ (z : Γ → A) (φ g),
+    z.property.1.comp φ.continuous,
+    fun g h ↦ (congrArg (z : Γ → A) (map_mul φ g h)).trans (z.property.2 (φ g) (φ h))
+  ⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -125,12 +136,14 @@ lemma resZ1_mem_B1 {z : Z1 A.ρ} (hz : z ∈ B1 A.ρ) : A.resZ1 φ z ∈ B1 (A.r
 variable [IsTopologicalGroup Γ] [IsTopologicalGroup G]
 
 -- This belongs in Tau Ceti: restriction on `H¹` with its value on classes of cocycles.
-/-- Restriction `H¹(Γ, A) → H¹(G, A)` along a continuous homomorphism `φ : G → Γ`, on classes of
-cocycles `z ↦ z ∘ φ`. -/
+/--
+Restriction `H¹(Γ, A) → H¹(G, A)` along a continuous homomorphism `φ : G → Γ`, on classes of
+cocycles `z ↦ z ∘ φ`.
+-/
 def resH1 : A.H 1 →ₗ[R] (A.restrictAlong φ).H 1 :=
-  (A.restrictAlong φ).quotEquivH1.toLinearMap ∘ₗ
-    (B1 A.ρ).mapQ (B1 (A.restrictAlong φ).ρ) (A.resZ1 φ) (fun _ hz ↦ A.resZ1_mem_B1 φ hz) ∘ₗ
-      A.quotEquivH1.symm.toLinearMap
+  (A.restrictAlong φ).quotEquivH1.toLinearMap
+    ∘ₗ (B1 A.ρ).mapQ (B1 (A.restrictAlong φ).ρ) (A.resZ1 φ) (fun _ hz ↦ A.resZ1_mem_B1 φ hz)
+    ∘ₗ A.quotEquivH1.symm.toLinearMap
 
 @[simp]
 lemma resH1_π₁ (z : Z1 A.ρ) : A.resH1 φ (A.π₁ z) = (A.restrictAlong φ).π₁ (A.resZ1 φ z) := by
@@ -150,8 +163,8 @@ theorem Z2_toAddSubgroup : (Z2 A.ρ).toAddSubgroup = TauCeti.ContCohomology.Z2 �
   simp only [Submodule.mem_toAddSubgroup, TauCeti.ContCohomology.mem_Z2_iff,
     groupCohomology.IsCocycle₂]
   refine and_congr Iff.rfl (forall₃_congr fun g h k ↦ ?_)
-  change f (g * h, k) = f (g, h * k) - f (g, h) + A.ρ g (f (h, k)) ↔
-    f (g * h, k) + f (g, h) = A.ρ g (f (h, k)) + f (g, h * k)
+  change f (g * h, k) = f (g, h * k) - f (g, h) + A.ρ g (f (h, k))
+    ↔ f (g * h, k) + f (g, h) = A.ρ g (f (h, k)) + f (g, h * k)
   constructor <;> intro h_eq
   · rw [h_eq]; abel
   · rw [eq_sub_of_add_eq h_eq]; abel
@@ -169,8 +182,10 @@ theorem B2_toAddSubgroup : (B2 A.ρ).toAddSubgroup = TauCeti.ContCohomology.B2 �
 
 variable [IsTopologicalGroup Γ] [LocallyCompactSpace Γ]
 
-/-- The map sending a continuous 2-cocycle of `A` to its class in `H²(Γ, A)`, through Tau Ceti's
-explicit `H²`. -/
+/--
+The map sending a continuous 2-cocycle of `A` to its class in `H²(Γ, A)`, through Tau Ceti's
+explicit `H²`.
+-/
 def classMap₂ : Z2 A.ρ →+ continuousCohomology 2 A.toTopRep :=
   (explicitH2AddEquivContinuousCohomology Γ A).toAddMonoidHom.comp <|
     (QuotientAddGroup.mk' _).comp (AddSubgroup.inclusion A.Z2_toAddSubgroup.le)
@@ -203,11 +218,11 @@ lemma ker_π₂ : LinearMap.ker A.π₂ = (B2 A.ρ).comap (Z2 A.ρ).subtype := b
     AddSubgroup.mem_addSubgroupOf]
   rfl
 
-/-- The explicit `H²(Γ, A)`, continuous 2-cocycles modulo coboundaries, is the cohomology
-`H²(Γ, A)`. -/
+/--
+The explicit `H²(Γ, A)`, continuous 2-cocycles modulo coboundaries, is the cohomology
+`H²(Γ, A)`.
+-/
 def H2EquivH : A.H2 ≃ₗ[R] A.H 2 :=
-  (Submodule.quotEquivOfEq _ _ A.ker_π₂.symm).trans
-    (A.π₂.quotKerEquivOfSurjective A.π₂_surjective)
-
+  (Submodule.quotEquivOfEq _ _ A.ker_π₂.symm).trans (A.π₂.quotKerEquivOfSurjective A.π₂_surjective)
 
 end New.DiscreteModule

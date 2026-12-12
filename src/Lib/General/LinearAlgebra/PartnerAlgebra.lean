@@ -54,17 +54,24 @@ open Matrix Function
 
 section Blocks
 
-variable {R a b n : Type} [CommRing R]
-  [Fintype n] [DecidableEq n] (O : Subring R) {y : Matrix n b R} (e : b ⊕ a ≃ n) (k : GL n R)
+variable
+  {R a b n : Type} [CommRing R] [Fintype n] [DecidableEq n]
+  (O : Subring R)
+  {y : Matrix n b R}
+  (e : b ⊕ a ≃ n) (k : GL n R)
 
 /-! ### Blocks of an invertible matrix and partners -/
 
-/-- For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the rows of `k⁻¹` indexed by the
-block `a`. -/
+/--
+For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the rows of `k⁻¹` indexed by the
+block `a`.
+-/
 abbrev invLastRows : Matrix a n R := k⁻¹.val.submatrix (e ∘ Sum.inr) id
 
-/-- For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the columns of `k` indexed by the
-block `b`. -/
+/--
+For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the columns of `k` indexed by the
+block `b`.
+-/
 abbrev firstCols : Matrix n b R := k.val.submatrix id (e ∘ Sum.inl)
 
 /-- Right multiplication of the last rows of the inverse corresponds to left translation
@@ -80,17 +87,24 @@ lemma invLastRows_mul (g k : GL n R) :
 lemma mul_firstCols (g k : GL n R) :
     g.val * firstCols e k = firstCols e (g * k) := rfl
 
-/-- The functions `Φ` on `a × n` matrices and `Ψ` on `n × b` matrices are partners for the
+/--
+The functions `Φ` on `a × n` matrices and `Ψ` on `n × b` matrices are partners for the
 multiplicative character `χ` over `O` if `Φ` vanishes off the matrices `invLastRows e k` and `Ψ` off
 the matrices `firstCols e k`, for `k` in `GL_n(O)`, and
-`Φ (invLastRows e k) = χ (det k) * Ψ (firstCols e k)` for all such `k`. -/
-structure AreMatched {S : Type*} [CommMonoidWithZero S] (χ : MulChar R S) (Φ : Matrix a n R → S)
-    (Ψ : Matrix n b R → S) where
-  /-- `Φ` vanishes off the matrices `invLastRows e k`, the rows `a` of `k⁻¹`, for `k` in
-  `GL_n(O)`. -/
+`Φ (invLastRows e k) = χ (det k) * Ψ (firstCols e k)` for all such `k`.
+-/
+structure AreMatched
+    {S : Type*} [CommMonoidWithZero S]
+    (χ : MulChar R S) (Φ : Matrix a n R → S) (Ψ : Matrix n b R → S) where
+  /--
+  `Φ` vanishes off the matrices `invLastRows e k`, the rows `a` of `k⁻¹`, for `k` in
+  `GL_n(O)`.
+  -/
   supp_left (x : Matrix a n R) : Φ x ≠ 0 → ∃ k ∈ intGL n O, x = invLastRows e k
-  /-- `Ψ` vanishes off the matrices `firstCols e k`, the columns `b` of `k`, for `k` in
-  `GL_n(O)`. -/
+  /--
+  `Ψ` vanishes off the matrices `firstCols e k`, the columns `b` of `k`, for `k` in
+  `GL_n(O)`.
+  -/
   supp_right (y : Matrix n b R) : Ψ y ≠ 0 → ∃ k ∈ intGL n O, y = firstCols e k
   /-- For `k` in `GL_n(O)` the values of `Φ` and `Ψ` differ by the factor `χ (det k)`. -/
   apply_eq : ∀ k ∈ intGL n O, Φ (invLastRows e k) = χ k.val.det * Ψ (firstCols e k)
@@ -182,8 +196,10 @@ private def fintypeLeft : Fintype b :=
 private def fintypeRight : Fintype a :=
   Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
 
-/-- For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the columns of `k` indexed by the
-block `a`. -/
+/--
+For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the columns of `k` indexed by the
+block `a`.
+-/
 private abbrev lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
 
 variable [Fintype a] [Fintype b]
@@ -307,7 +323,9 @@ end Blocks
 
 section Lift
 
-variable {R a b n : Type} [CommRing R] [Fintype n] [DecidableEq n] {F : Type} [CommRing F]
+variable
+  {R a b n : Type} [CommRing R] [Fintype n] [DecidableEq n]
+  {F : Type} [CommRing F]
   {O : Subring F} {l m : Type} [Fintype l] [Fintype m]
 
 /-- If the lift `liftIntegralFn π f` does not vanish at `S`, then `S` comes from a matrix `M` over
@@ -389,8 +407,9 @@ lemma lift_of_reduction [Fintype a] [Fintype b] {e : b ⊕ a ≃ n} {χ : MulCha
       _ = χ' j.val.det * liftIntegralFn π Ψ (firstCols e j) :=
         congrArg₂ (· * ·) h_det.symm (liftIntegralFn_map_subtype π Ψ (firstCols e k)).symm
 
-variable {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R S}
-  {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S}
+variable
+  {S : Type*} [CommMonoidWithZero S]
+  {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R S} {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S}
 
 /-- A matrix where the right partner is nonzero has entries and a left inverse over `O`. -/
 lemma isPrimitiveMatrix_of_apply_ne_zero [DecidableEq b] (h : AreMatched O e χ Φ Ψ)

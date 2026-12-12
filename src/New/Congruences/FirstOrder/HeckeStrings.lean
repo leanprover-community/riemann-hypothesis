@@ -288,12 +288,14 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
     (normalizingAvatar O s).val = ιℓ (O.charW.frobValue r w)⁻¹ := by
   simpa using normalizingAvatar_eq_of_isFrob_inv (O := O) hA hℓ 1 (s := s) (by rwa [pow_one])
 
-variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
-  [Fintype r] [DecidableEq r]
+variable
+  {P : Parameters} {D : Data P} {r n : Type}
+  [Fintype n] [DecidableEq n] [PadicIso ℓ] [Fintype r] [DecidableEq r]
 
 section RootChain
 
-variable {O : DescentPair D.E r n} {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
+variable
+  {O : DescentPair D.E r n} {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
   {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
   (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
 include hf hf_ne h_one

@@ -91,8 +91,10 @@ lemma derivative_seriesToCp (g : (valRingCp p)⟦X⟧) :
     d⁄dX (seriesToCp g) = seriesToCp (d⁄dX g) :=
   (map_pderiv (valRingCp p).subtype () g).symm
 
-/-- The series `T = X + ⋯` generates the subring `A` of `ℂ_[p]⟦X⟧`: `A = 𝔬[[T]]` consists exactly
-of the `g(T)` with `g` a series over the valuation ring `𝔬` of `ℂ_[p]`. -/
+/--
+The series `T = X + ⋯` generates the subring `A` of `ℂ_[p]⟦X⟧`: `A = 𝔬[[T]]` consists exactly
+of the `g(T)` with `g` a series over the valuation ring `𝔬` of `ℂ_[p]`.
+-/
 structure IsSeriesGenerator (A : Subring ℂ_[p]⟦X⟧) (T : ℂ_[p]⟦X⟧) : Prop where
   /-- The constant term of `T` is `0`. -/
   constantCoeff_eq_zero : constantCoeff T = 0
@@ -124,8 +126,8 @@ variable {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧}
 /-! ### Properties of `𝔬[[T]]` -/
 
 /-- The ambient change of parameter attached to a generator `T = X + ⋯`. -/
-private noncomputable def coordinate (hB : IsSeriesGenerator B T) :
-    TauCeti.FormalCoordinate ℂ_[p] :=
+private noncomputable def coordinate (hB : IsSeriesGenerator B T)
+    : TauCeti.FormalCoordinate ℂ_[p] :=
   ⟨T, hB.constantCoeff_eq_zero, by simp [hB.coeff_one]⟩
 
 /-- Let `B = 𝔬[[T]]`, with `𝔬` the valuation ring of `ℂ_[p]`. The generator `T` has a
@@ -162,7 +164,6 @@ lemma smul_mem (hB : IsSeriesGenerator B T) {c : ℂ_[p]} {f : ℂ_[p]⟦X⟧} (
   rw [subst_smul (.of_constantCoeff_zero' hZ₀), coeff_smul, norm_smul]
   exact (mul_le_of_le_one_left (norm_nonneg _) hc).trans (hf n)
 
-
 /-- If `T` generates `B` in the sense of `IsSeriesGenerator`, then the linear coefficient of every
 `f ∈ B` has norm at most one. -/
 lemma norm_coeff_one_le_one (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : f ∈ B) :
@@ -171,7 +172,6 @@ lemma norm_coeff_one_le_one (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (h
   obtain ⟨g, rfl⟩ := (hB.mem_iff f).1 hf
   simpa [coeff_one_subst hB.constantCoeff_eq_zero, hB.coeff_one] using
     mem_range_seriesToCp.1 ⟨g, rfl⟩ 1
-
 
 /-- Let `B = 𝔬[[T]]` be the ring of series in `T` over the valuation ring `𝔬` of `ℂ_[p]`. Any
 `f = X + ⋯` in `B` generates the same ring: `𝔬[[f]] = B`. -/
@@ -233,8 +233,10 @@ variable {d : ℕ} (C : CMLattice d) [PadicPlace p]
 
 /-! ### The ring `𝔬[[y]]` of a CM curve -/
 
-/-- The subring `𝔬[[y]]` of `ℂ_[p]⟦X⟧` of integral power series in the Taylor series of the
-coordinate `y = C.translatedY`, with the `p`-adic place `ιₚ` applied to its coefficients. -/
+/--
+The subring `𝔬[[y]]` of `ℂ_[p]⟦X⟧` of integral power series in the Taylor series of the
+coordinate `y = C.translatedY`, with the `p`-adic place `ιₚ` applied to its coefficients.
+-/
 noncomputable def integralSeriesRing : Subring ℂ_[p]⟦X⟧ :=
   ((substAlgHom (a := taylorVia ιₚ C.translatedY)
     (.of_constantCoeff_zero' (by simp))).toRingHom.comp (seriesToCp (p := p))).range
@@ -358,13 +360,19 @@ lemma mem_range_seriesToCp_of_rescale_eq {π : ℂ_[p]} (hπ₀ : π ≠ 0) (hπ
     hG₁ hY₀ ⟨1, by simp [hY₁]⟩ (h_subst ▸ h_rescale) n
   exact hc ▸ c.prop
 
-/-- The integral remainder series `E` in `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)`, whose
+/--
+The integral remainder series `E` in `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)`, whose
 coefficient in degree `n > 1 + m` is `coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2)`
-and `0` in degrees `≤ 1 + m`. -/
-private noncomputable def rescaleRemainder (m : ℕ) (π : valRingCp p) (b₁ : (valRingCp p)ˣ)
-    (g : (valRingCp p)⟦X⟧) : (valRingCp p)⟦X⟧ :=
-  mk fun n : ℕ ↦ if 1 + m < n then
-    coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2) else 0
+and `0` in degrees `≤ 1 + m`.
+-/
+private noncomputable def rescaleRemainder
+    (m : ℕ) (π : valRingCp p) (b₁ : (valRingCp p)ˣ) (g : (valRingCp p)⟦X⟧)
+    : (valRingCp p)⟦X⟧ :=
+  mk fun n : ℕ ↦
+    if 1 + m < n then
+      coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2)
+    else
+      0
 
 /-- Degree-by-degree coefficient identity matching `rescale ϖ (seriesToCp g)` with
 `(ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * rescaleRemainder m π b₁ g)`. -/
@@ -423,9 +431,11 @@ lemma C_dvd_sub_pow_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {�
 
 section RescaleSubPow
 
-variable {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q)
-  {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0)
-  (hY₁ : coeff 1 Y = 1)
+variable
+  {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1)
+  {q : ℕ} (hq : 1 < q)
+  {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E)
+  {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
   (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E)))
 include hπ₀ hπ hq hE hY₀ hY₁ h_rescale
 

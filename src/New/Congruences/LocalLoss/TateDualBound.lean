@@ -52,26 +52,32 @@ See `New.Congruences.FirstOrder.RibetElement` for related work.
 
 @[expose] public section
 
-open New Matrix Period Lift Module Function Topology Submodule crysCocycles Ideal.Quotient
-  NeZero LinearMap LE DistribSMul
+open New Matrix Period Lift Module Function Topology Submodule crysCocycles Ideal.Quotient NeZero
+  LinearMap LE DistribSMul
 
 variable {ℓ : ℕ} [ThePrime ℓ] {R : Type} [CommRing R]
 
-/-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
+/--
+Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
 (`OverGp Γ ℓ`), let `R` be the integer ring of a finite extension of `ℚ_ℓ`, and let `Γ` act through
 the matrix representation `σ` on vectors over `R / ℓ ^ m`. A map `s` from `Γ` to such vectors comes
 from the class of lattices `𝒬` if `s = t ∘ a` for a lattice `Y` in `𝒬`, a `Γ`-equivariant `R`-linear
 map `t : Y → (R / ℓ ^ m) ^ d` and a crystalline cocycle `a` of `Y` (a map `Γ → Y` that becomes a
-coboundary after tensoring with `Bmax`). -/
-def New.Selmer.ComesFromClass {Γ d : Type} [PadicIntegerRing R ℓ] [Group Γ] [Fintype d]
-    [DecidableEq d] [OverGp Γ ℓ] (𝒬 : GalLattice R Γ → Prop) (σ : Γ →* Matrix d d R) (m : ℕ)
-    (s : Γ → d → QuotSpan (ℓ ^ m : R)) : Prop :=
-  ∃ Y : GalLattice R Γ, 𝒬 Y ∧ ∃ t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R),
-    (∀ (g : Γ) (x : Y), t (Y.ρ g x) = σ g • t x) ∧ ∃ a ∈ crysCocycles Y.ρ, t ∘ a = s
+coboundary after tensoring with `Bmax`).
+-/
+def New.Selmer.ComesFromClass
+    {Γ d : Type} [PadicIntegerRing R ℓ] [Group Γ] [Fintype d] [DecidableEq d] [OverGp Γ ℓ]
+    (𝒬 : GalLattice R Γ → Prop) (σ : Γ →* Matrix d d R)
+    (m : ℕ) (s : Γ → d → QuotSpan (ℓ ^ m : R))
+    : Prop :=
+  ∃ Y : GalLattice R Γ,
+    𝒬 Y
+      ∧ ∃ t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R),
+        (∀ (g : Γ) (x : Y), t (Y.ρ g x) = σ g • t x) ∧ ∃ a ∈ crysCocycles Y.ρ, t ∘ a = s
 
 /-- Coordinatewise reduction modulo `ℓ ^ m` of vectors over `R`. -/
-abbrev New.Selmer.reduceVecModPow {R : Type} [CommRing R] (ℓ : ℕ) {d : Type} (m : ℕ) :
-    (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) :=
+abbrev New.Selmer.reduceVecModPow {R : Type} [CommRing R] (ℓ : ℕ) {d : Type} (m : ℕ)
+    : (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) :=
   (mkQ (R ∙ (ℓ : R) ^ m)).compLeft d
 
 /-- A vector over `R` reduces to `0` modulo `ℓ ^ m` exactly if it lies in `ℓ ^ m R ^ d`. -/
@@ -128,8 +134,9 @@ private lemma New.Selmer.continuous_comp_quotSpan_of_mem_crysCocycles [Topologic
     Continuous (t ∘ a) :=
   continuous_comp h_emb hY t.toAddMonoidHom (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (t y)) ha
 
-variable {d : Type} [Fintype d] [DecidableEq d] {F : Filter Γ} {K : Γ → Polynomial R → Prop}
-  {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
+variable
+  {d : Type} [Fintype d] [DecidableEq d]
+  {F : Filter Γ} {K : Γ → Polynomial R → Prop} {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
 
 /-- If `matrixLattice σ` is potentially crystalline and `QuotSpan (ℓ ^ m : R)` has the discrete
 topology, then the matrix action of `Γ` on `d → QuotSpan (ℓ ^ m : R)` is continuous. -/
@@ -247,7 +254,8 @@ lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopolog
 
 namespace New.Selmer
 
-variable {X n G : Type} [Finite X] [Fintype n] [DecidableEq n] [Group G]
+variable
+  {X n G : Type} [Finite X] [Fintype n] [DecidableEq n] [Group G]
   {η : Γ →* G} {u : X → G →* Matrix n n R} {ρ : G →* Matrix d d R}
 
 /-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image

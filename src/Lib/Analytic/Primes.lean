@@ -311,8 +311,10 @@ private lemma New.norm_apply_zero_mul_rexp_le_of_norm_le {f : ℂ → ℂ} {X U 
     simp [G, norm_exp, Real.exp_sub, field]
   rwa [h_value] at h_zero
 
-/-- The von Mangoldt function restricted to non-prime natural numbers, as a complex-valued
-arithmetic function. -/
+/--
+The von Mangoldt function restricted to non-prime natural numbers, as a complex-valued
+arithmetic function.
+-/
 private noncomputable def New.nonprimeVonMangoldt (n : ℕ) : ℂ :=
   ↑(if n.Prime then 0 else vonMangoldt n : ℝ)
 
@@ -362,17 +364,19 @@ private lemma New.rexp_div_totient_le_of_no_prime {q : ℕ} [NeZero q] {X U C : 
             residueClass_le (1 : ZMod q) n) hz
   simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using h_bound
 
-/-- Let `M ≠ 0` and `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
+/--
+Let `M ≠ 0` and `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
 `U ≤ log p ≤ U + W`, whenever `1 < k`, `M ^ k ≤ W ^ A` and `W ≤ U ≤ W ^ A`. This is a consequence
 of the Siegel–Walfisz theorem, proved here directly by Newman's contour method.
 
 This is a special case of [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on
 Davenport's Book* (§16.2, Theorem 16.4 (Siegel-Walfisz), p. 241)][strombergsson2023]. The proof
 follows [Zagier, *Newman's Short Proof of the Prime Number Theorem*
-(Proof of the Analytic Theorem, p. 707)][zagier1997]. -/
-theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
-    ∀ᶠ W : ℝ in atTop, ∀ k : ℕ, 1 < k → (M : ℝ) ^ k ≤ W ^ A → ∀ U : ℝ, U ∈ Set.Icc W (W ^ A) →
-      ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD M ^ k] ∧ Real.log p ∈ Set.Icc U (U + W) := by
+(Proof of the Analytic Theorem, p. 707)][zagier1997].
+-/
+theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M]
+    : ∀ᶠ W : ℝ in atTop, ∀ k : ℕ, 1 < k → (M : ℝ) ^ k ≤ W ^ A → ∀ U : ℝ, U ∈ Set.Icc W (W ^ A) →
+        ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD M ^ k] ∧ Real.log p ∈ Set.Icc U (U + W) := by
   -- Write `W = X ^ 2`, `q = M ^ k`. Let `F z / z` be the Dirichlet series of `Λ` on `1 mod q` at
   -- `1 + z`, and `P` its part with `n < e ^ U`. If the window has no prime, `F z - z P z` over
   -- `exp (2 - U z - X (1 + X z)² / 4)` is at most `3 U` on `‖z‖ = 1 / X`, yet of size
@@ -388,8 +392,8 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   obtain rfl : W = X ^ 2 := by rw [← hW, sq_sqrt (sqrt_pos.1 (hX.trans_eq hW.symm)).le]
   have hU_pos : 0 < U := (pow_pos hX 2).trans_le hWU
   set q : ℕ := M ^ k
-  simp only [← pow_mul, rpow_natCast, ← natCast_eq_natCast_iff, Nat.cast_one,
-    Set.mem_Icc] at hq hU h_exp ⊢
+  simp only [← pow_mul, rpow_natCast, ← natCast_eq_natCast_iff, Nat.cast_one, Set.mem_Icc]
+    at hq hU h_exp ⊢
   have hq_cast : (q : ℝ) ≤ X ^ (2 * A) := by simpa [q] using hq
   by_contra h_none
   have h_le : rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U :=
@@ -399,8 +403,8 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   have h_large : 3 * U < rexp (4⁻¹ * X) / rexp 2 / q.totient := by
     rw [lt_div_iff₀ (mod_cast Nat.totient_pos.2 (NeZero.pos q)), lt_div_iff₀ (exp_pos 2)]
     calc
-      3 * U * q.totient * rexp 2 ≤ 3 * X ^ (2 * A) * X ^ (2 * A) * rexp 2 := by
-        grw [Nat.totient_le, hq_cast, hU]
+      3 * U * q.totient * rexp 2
+        ≤ 3 * X ^ (2 * A) * X ^ (2 * A) * rexp 2 := by grw [Nat.totient_le, hq_cast, hU]
       _ = rexp 2 * 3 * X ^ (4 * A) := by ring
       _ < rexp (4⁻¹ * X) := (lt_div_iff₀ (by positivity)).1 h_exp
   linarith

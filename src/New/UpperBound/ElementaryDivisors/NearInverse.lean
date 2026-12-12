@@ -267,10 +267,12 @@ lemma regroup_surjective (J : I ≃ L × H) :
     Surjective (regroup J : ((H × X) × L → O) → X → I → O) :=
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
 
-/-- The map on functions of edges with values in `O ^ H ⊗ O ^ L` that acts on the value at the edge
-`e` by `u e ⊗ A`. -/
-def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) :
-    Matrix ((H × Ed) × L) ((H × Ed) × L) O := blockDiagonal u ⊗ₖ A
+/--
+The map on functions of edges with values in `O ^ H ⊗ O ^ L` that acts on the value at the edge
+`e` by `u e ⊗ A`.
+-/
+def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) : Matrix ((H × Ed) × L) ((H × Ed) × L) O :=
+  blockDiagonal u ⊗ₖ A
 
 variable [Fintype H] [Fintype Ed] [Fintype L]
 
@@ -290,18 +292,22 @@ lemma edgewise_mulVec (u : Ed → Matrix H H O) (A : Matrix L L O) (ψ : (H × E
 
 variable {E : Type*} [DecidableEq H] [DecidableEq L]
 
-/-- The map `Add` that sends a function on edges to its pairings with the columns of `Q'`, which
+/--
+The map `Add` that sends a function on edges to its pairings with the columns of `Q'`, which
 are functions on the dual edges. At the edge `e` the pairing is by `u e` on the factor `O ^ H` and
-by `(h, h') ↦ h' ⬝ᵥ (b * h)` on the factor `O ^ L`. -/
-def pairingMap (u : Ed → GL H O) (b : L → O) (Q' : Matrix ((H × Ed) × L) E O) :
-    Matrix E ((H × Ed) × L) O :=
+by `(h, h') ↦ h' ⬝ᵥ (b * h)` on the factor `O ^ L`.
+-/
+def pairingMap (u : Ed → GL H O) (b : L → O) (Q' : Matrix ((H × Ed) × L) E O)
+    : Matrix E ((H × Ed) × L) O :=
   Q'ᵀ * edgewise (fun e : Ed ↦ (u e).val) (diagonal b)
 
-/-- The map `Inv` in the direction opposite to `New.pairingMap`. It applies `R'ᵀ`, and then at the
+/--
+The map `Inv` in the direction opposite to `New.pairingMap`. It applies `R'ᵀ`, and then at the
 edge `e` it applies `(u e)⁻¹` on the factor `O ^ H` and multiplication by `b'` followed by `Av` on
-the factor `O ^ L`. -/
-def nearInverse (u : Ed → GL H O) (Av : Matrix L L O) (b' : L → O)
-    (R' : Matrix E ((H × Ed) × L) O) : Matrix ((H × Ed) × L) E O :=
+the factor `O ^ L`.
+-/
+def nearInverse (u : Ed → GL H O) (Av : Matrix L L O) (b' : L → O) (R' : Matrix E ((H × Ed) × L) O)
+    : Matrix ((H × Ed) × L) E O :=
   edgewise (fun e : Ed ↦ (u e)⁻¹.val) (Av * diagonal b') * R'ᵀ
 
 /-- Let `Ed` be the set of edges, so that a vector indexed by `(H × Ed) × L` is a function on edges
@@ -335,15 +341,19 @@ lemma pairingMap_mul_nearInverse_apply (u : Ed → GL H O) (Av : Matrix L L O) (
 
 end Edgewise
 
-/-- The edges of a Hecke operator in coordinates. The situation in mind is this: `p` is a
+/--
+The edges of a Hecke operator in coordinates. The situation in mind is this: `p` is a
 uniformizer of `W`, and a group `Γ` acts freely, with finitely many orbits, on pairs of a
 `W`-lattice of rank `k` and a free `O`-module with a basis indexed by `H`. The points of `X` are
 representatives of the orbits, each with a basis of its lattice and of its module, and
 `e = (x, b)` is the edge `b` into `x`. The origin of `e` is `δ` times the representative
 `origin e` for one `δ ∈ Γ`. In the chosen bases
 `δ⁻¹ = originBasisChange e * diag(p⁻¹, …, p⁻¹, 1, …, 1) * terminusBasisChange b`, with `r` entries
-`p⁻¹`. Only coordinates are recorded: `p`, `Γ` and `δ` are no part of the structure. -/
-structure EdgeCoordinates (W O : Type) [CommRing W] [IsLocalRing W] [CommRing O] (k r : ℕ)
+`p⁻¹`. Only coordinates are recorded: `p`, `Γ` and `δ` are no part of the structure.
+-/
+structure EdgeCoordinates
+    (W O : Type) [CommRing W] [IsLocalRing W] [CommRing O]
+    (k r : ℕ)
     (X H : Type*) [Fintype H] [DecidableEq H] where
   /-- The representative of the origin of an edge. -/
   origin : X × ParahoricCosets W k r → X
@@ -354,14 +364,18 @@ structure EdgeCoordinates (W O : Type) [CommRing W] [IsLocalRing W] [CommRing O]
   /-- The matrix of `δ` from the module at `origin e` to the module at `x`. -/
   transition : X × ParahoricCosets W k r → GL H O
   /-- The inverse of `terminusBasisChange b` represents the coset `b`. -/
-  mk_terminusBasisChange_inv : ∀ b : ParahoricCosets W k r,
-    QuotientGroup.mk (terminusBasisChange b)⁻¹ = b
-  /-- An edge is determined by its origin and the coset of its transposed change of basis there;
-  this is where the action of `Γ` has to be free. -/
-  eq_of_origin_eq : ∀ e e' : X × ParahoricCosets W k r, origin e = origin e' →
-    transposeGL (originBasisChange e) * (transposeGL (originBasisChange e'))⁻¹ ∈ parahoric W
-      (twoBlock k r) →
-      e = e'
+  mk_terminusBasisChange_inv
+    : ∀ b : ParahoricCosets W k r, QuotientGroup.mk (terminusBasisChange b)⁻¹ = b
+  /--
+  An edge is determined by its origin and the coset of its transposed change of basis there;
+  this is where the action of `Γ` has to be free.
+  -/
+  eq_of_origin_eq
+    : ∀ e e' : X × ParahoricCosets W k r,
+      origin e = origin e'
+        → transposeGL (originBasisChange e) * (transposeGL (originBasisChange e'))⁻¹
+          ∈ parahoric W (twoBlock k r)
+        → e = e'
 
 namespace FrobeniusCycle
 
@@ -369,8 +383,10 @@ open MvPolynomial Ideal
 
 section ValuationRing
 
-variable {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
-  [IsDomain O] [ValuationRing O] [CharZero O] (T : FrobeniusCycle N W O)
+variable
+  {N k n : ℕ} {W O : Type}
+  [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O] [CharZero O]
+  (T : FrobeniusCycle N W O)
 
 /-! ### The standing assumptions and the sizes that follow -/
 
@@ -378,8 +394,10 @@ section Sizes
 
 omit [IsDomain O] [ValuationRing O] [CharZero O]
 
-/-- The size conditions in the theorem on elementary divisors, for the rank `k`, the degree `n`,
-the size `r` of the first block and the proportion `θ` of exceptional elementary divisors. -/
+/--
+The size conditions in the theorem on elementary divisors, for the rank `k`, the degree `n`,
+the size `r` of the first block and the proportion `θ` of exceptional elementary divisors.
+-/
 structure IsLargeDegree (k n r : ℕ) (θ : ℝ) : Prop where
   /-- The first block is not empty. -/
   block_pos : 0 < r
@@ -405,8 +423,10 @@ include T in
 lemma two_le_card_letters : 2 ≤ N :=
   Nat.le_of_dvd (NeZero.pos N) (even_iff_two_dvd.1 ⟨_, T.card_isEven_add_self.symm⟩)
 
-/-- The precision `c = 5 N c₀`, with `c₀ = T.multinomialExponent k`, of the congruences modulo
-`w ^ c` that are imposed on the value of a function at an edge. -/
+/--
+The precision `c = 5 N c₀`, with `c₀ = T.multinomialExponent k`, of the congruences modulo
+`w ^ c` that are imposed on the value of a function at an edge.
+-/
 def congruencePrecision (k : ℕ) : ℕ := 5 * (N * T.multinomialExponent k)
 
 /-- For rank `k ≥ 2` one has `N c₀ ≥ 2`, where `N` is the number of letters and

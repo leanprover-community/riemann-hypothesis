@@ -45,9 +45,10 @@ namespace New.Floors.PlaceData
 
 open MeasureTheory Measure ProbabilityTheory FloorGroups Set
 
-variable {R ι : Type} {𝔰 : Shape} [CommRing R] [StarRing R] [TopologicalSpace R] [MeasureSpace R]
-  [Place R] [Fintype ι] [DecidableEq ι] {m j l : ℕ} {K : ENNReal}
-  {T : 𝔰.Form R} [IsHermitianUnit T.splitGram]
+variable
+  {R ι : Type} {𝔰 : Shape} [CommRing R] [StarRing R] [TopologicalSpace R] [MeasureSpace R] [Place R]
+  [Fintype ι] [DecidableEq ι]
+  {m j l : ℕ} {K : ENNReal} {T : 𝔰.Form R} [IsHermitianUnit T.splitGram]
   {F : PlaceData ι T m} {x g y : T.G} {k : T.G → T.G → ℂ} {d : T.G}
 
 /-! ### Estimates for pairing kernels -/
@@ -230,10 +231,13 @@ namespace New.Floors
 open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups ComplexConjugate InnerProductSpace
   PlaceData Finset Function RCLike Place
 
-variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
-  {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} {j : ℕ}
-  {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {F : PlaceData ι T m} {p q : ℕ → Aˣ}
-  {I : Type} [Fintype I] {W : T.G → EuclideanSpace ℂ I} {x : T.G} (Γ Γ' : Gauge F)
+variable
+  {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
+  {ι : Type} [Fintype ι] [DecidableEq ι]
+  {m : ℕ} {𝔰 : Shape} {j : ℕ} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
+  {F : PlaceData ι T m} {p q : ℕ → Aˣ} {I : Type} [Fintype I]
+  {W : T.G → EuclideanSpace ℂ I} {x : T.G}
+  (Γ Γ' : Gauge F)
 
 /-- A nonzero pivot for a cut frame correlation forces both points to be near, also after
 simultaneous translation by an element of the floor group. -/
@@ -319,29 +323,35 @@ lemma PlaceData.IsPairingKernel.lintegral_weightedSquare_le_weightedSquareSum
           conv_rhs => rw [weightedSquareSum, ite_eq_left (by lia)]
           exact lintegral_mono fun τ ↦ le_add_self
 
-/-- Let μ be a measure on the group, in the variable x, let j ≤ ϱ and let k be a pairing kernel at
+/--
+Let μ be a measure on the group, in the variable x, let j ≤ ϱ and let k be a pairing kernel at
 floor j. If for every floor l with `j ≤ l ≤ 𝔰.ϱ` the integral of the weighted square of floor l,
 over g against the convolution θ_l ∗ ⋯ ∗ θ₀ of the floor measures and over x against μ, is at most
 `c`, then the weighted square integral `F.weightedSquareIntegral j k x` has μ-integral at most
-`𝔰.n * c`. -/
-theorem lintegral_weightedSquareIntegral_le_of_lintegral_le {k : T.G → T.G → ℂ} {d : T.G} {c : ℝ≥0∞}
-    {μ : Measure T.G} (hK : F.IsPairingKernel j k d) (hj : j ≤ 𝔰.ϱ)
-    (h_term : ∀ {l : ℕ}, j ≤ l → l ≤ 𝔰.ϱ →
-      ∫⁻ x : T.G, ∫⁻ g : T.G, F.weightedSquare l k x g ∂descConv F.floorMeasure 0 (l + 1) ∂μ ≤ c) :
-    ∫⁻ x : T.G, F.weightedSquareIntegral j k x ∂μ ≤ 𝔰.n * c := by
+`𝔰.n * c`.
+-/
+theorem lintegral_weightedSquareIntegral_le_of_lintegral_le
+    {k : T.G → T.G → ℂ} {d : T.G} {c : ℝ≥0∞} {μ : Measure T.G} (hK : F.IsPairingKernel j k d)
+    (hj : j ≤ 𝔰.ϱ)
+    (h_term : ∀ {l : ℕ},
+      j ≤ l → l ≤ 𝔰.ϱ
+        → ∫⁻ x : T.G, ∫⁻ g : T.G, F.weightedSquare l k x g ∂descConv F.floorMeasure 0 (l + 1) ∂μ
+          ≤ c)
+    : ∫⁻ x : T.G, F.weightedSquareIntegral j k x ∂μ ≤ 𝔰.n * c := by
   -- Add up the terms, from the top floor down to floor `j`.
-  have h_partial (l : ℕ) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ + 1) :
-      l * c + ∫⁻ x, F.weightedSquareIntegral l k x ∂μ ≤ 𝔰.n * c := by
+  have h_partial (l : ℕ) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ + 1)
+      : l * c + ∫⁻ x, F.weightedSquareIntegral l k x ∂μ ≤ 𝔰.n * c := by
     induction hl using Nat.decreasingInduction with
     | self => simp [weightedSquareIntegral, weightedSquareSum]
     | of_succ l hl ih =>
       have hl' : l ≤ 𝔰.ϱ := by lia
-      calc l * c + ∫⁻ x, F.weightedSquareIntegral l k x ∂μ
-          ≤ l * c + (c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ) := by
-            simp only [hK.weightedSquareIntegral_eq_add_succ hl']
-            grw [lintegral_add_left (by fun_prop), h_term hjl hl']
+      calc
+        l * c + ∫⁻ x, F.weightedSquareIntegral l k x ∂μ
+            ≤ l * c + (c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ) := by
+          simp only [hK.weightedSquareIntegral_eq_add_succ hl']
+          grw [lintegral_add_left (by fun_prop), h_term hjl hl']
         _ = (l + 1 : ℕ) * c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ := by
-            rw [Nat.cast_succ, add_one_mul, add_assoc]
+          rw [Nat.cast_succ, add_one_mul, add_assoc]
         _ ≤ 𝔰.n * c := ih (by lia)
   exact le_add_self.trans (h_partial j le_rfl hj.step)
 
@@ -362,20 +372,26 @@ lemma PlaceData.IsPairingKernel.enorm_partialCorrelation_mul_of_mem_unipotentBel
   rw [one_mul] at h_law
   simp [h_law, ← ofReal_norm]
 
-/-- The measure of the `ν` in the unipotent group of the first `l` floors for which `g⁻¹ ν y` lies
-in the position ball. -/
+/--
+The measure of the `ν` in the unipotent group of the first `l` floors for which `g⁻¹ ν y` lies
+in the position ball.
+-/
 def Gauge.closeMass (l : ℕ) (g y : T.G) : ℝ≥0∞ :=
   ∫⁻ ν : T.G, Γ.positionsOfSize.indicator 1 (g⁻¹ * (ν * y)) ∂ascConv heisenbergMeasure l
 
-/-- The squared modulus of the correlation above floor `l`, cut to the pairs `(g, y)` for which the
+/--
+The squared modulus of the correlation above floor `l`, cut to the pairs `(g, y)` for which the
 positions `g⁻¹ ν y` in the position ball have positive measure: `∞ * m` is `0` for `m = 0` and `∞`
 otherwise, so the minimum is `0` or the square. Such a `y` lies in `Γ.closeBelow l g`; the cut takes
-the place of the indicator of that set because it is measurable in the pair. -/
+the place of the indicator of that set because it is measurable in the pair.
+-/
 def Gauge.cutSquare (k : T.G → T.G → ℂ) (l : ℕ) (g y : T.G) : ℝ≥0∞ :=
   (∞ * Γ.closeMass l g y) ⊓ ‖F.partialCorrelation (l + 1) k g y‖ₑ ^ 2
 
-/-- The cost of one step up from floor `l`: `Γ.floorConst l` below the top floor, and `1` on the top
-floor, where only the group H is left, of mass at most `1` on near points. -/
+/--
+The cost of one step up from floor `l`: `Γ.floorConst l` below the top floor, and `1` on the top
+floor, where only the group H is left, of mass at most `1` on near points.
+-/
 def Gauge.climbConst (l : ℕ) : ℝ≥0∞ := if l < 𝔰.ϱ then Γ.floorConst l else 1
 
 /-- If translating the Haar measure of the unipotent group of the first `l` floors by `σ` on the
@@ -613,61 +629,74 @@ lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     gcongr with g
     exact Γ.lintegral_cutSquare_mconv_le hK hjl hl.le_pred h_factor_succ g
 
-/-- One frame, one pivot. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ`. Over the
+/--
+One frame, one pivot. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ`. Over the
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted
 by `F.depthWeight l`, has integral at most the product of the costs `Γ.floorConst` of the floors
-times the squared L² norm of the kernel. -/
-theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
-    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
-    (hl : l ≤ 𝔰.ϱ) :
-    ∫⁻ x : T.G in Γ.positionsOfSize, ∫⁻ g : T.G, F.weightedSquare l k x g
-        ∂descConv F.floorMeasure 0 (l + 1) ∂F.groupMeasure ≤
-      (∏ a ∈ range 𝔰.ϱ, Γ.floorConst a) *
-        ∫⁻ g : T.G, ∫⁻ y : T.G, ‖k g y‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0 := by
-  -- Put `x = g⁻¹ ν y` with `ν` in the unipotent group of the first `l` floors. The modulus of the
-  -- correlation does not depend on `ν`, and the weight has bounded integral over `ν`.
-  have h_positions : MeasurableSet Γ.positionsOfSize := Γ.measurableSet_positionsOfSize
-  obtain ⟨ρ, hρ, h_factor, h_mass⟩ := Γ.exists_factor_cutSquare_le hK hjl hl.step
-  grw [← h_mass, lintegral_lintegral_swap (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-  gcongr with g
-  suffices h_inner : ∀ y : T.G,
-      ∫⁻ ν, Γ.positionsOfSize.indicator (F.weightedSquare l k · g) (g⁻¹ * (ν * y))
-          ∂ascConv heisenbergMeasure l ≤
-        (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y by
-    rw [← lintegral_indicator h_positions, ← lintegral_mul_left_eq_self _ g⁻¹, h_factor,
-      lintegral_mconv_symm (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-    exact lintegral_mono h_inner
-  intro y
-  have h_bound : (∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight l g) (g⁻¹ * (ν * y))
-        ∂ascConv heisenbergMeasure l) * ‖F.partialCorrelation (l + 1) k g y‖ₑ ^ 2 ≤
-      (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y := by
-    by_cases h_up : F.partialCorrelation (l + 1) k g y = 0
-    · simp [h_up]
-    by_cases h_closeMass : Γ.closeMass l g y = 0
-    · -- Almost no `ν` has `g⁻¹ ν y` in `Γ.positionsOfSize`, so the integral of the weight vanishes.
-      rw [lintegral_congr_of_ae_imp ((lintegral_eq_zero_iff (by fun_prop)).1 h_closeMass)
-        (g := fun _ ↦ 0) (by simp +contextual)]
-      simp
-    · have h_near : F.IsNear l g := (hK.isNear_of_partialCorrelation_ne_zero h_up).anti l.le_succ
-      rw [cutSquare, top_mul h_closeMass, top_inf_eq]
-      grw [Γ.lintegral_depthWeight_le hl g y h_near]
-      gcongr with a ha
-      have ha_lt : a < 𝔰.ϱ := (mem_range.1 ha).trans_le hl
-      rw [climbConst, ite_eq_left ha_lt]
-  refine le_of_eq_of_le ?_ h_bound
-  rw [← lintegral_mul_const _ (by fun_prop)]
-  refine lintegral_congr_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦ ?_
-  simp [weightedSquare, hK.enorm_partialCorrelation_mul_of_mem_unipotentBelow hν, Set.indicator]
+times the squared L² norm of the kernel.
+-/
+theorem Gauge.lintegral_weightedSquare_le
+    [F.groupMeasure.IsHaarMeasure]
+    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
+    (hK : F.IsPairingKernel j k d) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ)
+    : ∫⁻ x : T.G in Γ.positionsOfSize, ∫⁻ g : T.G, F.weightedSquare l k x g
+          ∂descConv F.floorMeasure 0 (l + 1) ∂F.groupMeasure
+      ≤ (∏ a ∈ range 𝔰.ϱ, Γ.floorConst a)
+        * ∫⁻ g : T.G, ∫⁻ y : T.G, ‖k g y‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0 :=
+  by
+    -- Put `x = g⁻¹ ν y` with `ν` in the unipotent group of the first `l` floors. The modulus of the
+    -- correlation does not depend on `ν`, and the weight has bounded integral over `ν`.
+    have h_positions : MeasurableSet Γ.positionsOfSize := Γ.measurableSet_positionsOfSize
+    obtain ⟨ρ, hρ, h_factor, h_mass⟩ := Γ.exists_factor_cutSquare_le hK hjl hl.step
+    grw [← h_mass, lintegral_lintegral_swap (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+    gcongr with g
+    suffices h_inner
+        : ∀ y : T.G,
+          ∫⁻ ν, Γ.positionsOfSize.indicator (F.weightedSquare l k · g) (g⁻¹ * (ν * y))
+              ∂ascConv heisenbergMeasure l
+            ≤ (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y by
+      rw [← lintegral_indicator h_positions, ← lintegral_mul_left_eq_self _ g⁻¹, h_factor,
+        lintegral_mconv_symm (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+      exact lintegral_mono h_inner
+    intro y
+    have h_bound
+        : (∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight l g) (g⁻¹ * (ν * y))
+            ∂ascConv heisenbergMeasure l)
+            * ‖F.partialCorrelation (l + 1) k g y‖ₑ ^ 2
+          ≤ (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y := by
+      by_cases h_up : F.partialCorrelation (l + 1) k g y = 0
+      · simp [h_up]
+      by_cases h_closeMass : Γ.closeMass l g y = 0
+      · -- Almost no `ν` has `g⁻¹ ν y` in `Γ.positionsOfSize`, so the integral of the weight vanishes.
+        rw [lintegral_congr_of_ae_imp ((lintegral_eq_zero_iff (by fun_prop)).1 h_closeMass)
+          (g := fun _ ↦ 0)
+          (by simp +contextual)]
+        simp
+      · have h_near : F.IsNear l g := (hK.isNear_of_partialCorrelation_ne_zero h_up).anti l.le_succ
+        rw [cutSquare, top_mul h_closeMass, top_inf_eq]
+        grw [Γ.lintegral_depthWeight_le hl g y h_near]
+        gcongr with a ha
+        have ha_lt : a < 𝔰.ϱ := (mem_range.1 ha).trans_le hl
+        rw [climbConst, ite_eq_left ha_lt]
+    refine le_of_eq_of_le ?_ h_bound
+    rw [← lintegral_mul_const _ (by fun_prop)]
+    refine lintegral_congr_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦ ?_
+    simp [weightedSquare, hK.enorm_partialCorrelation_mul_of_mem_unipotentBelow hν, Set.indicator]
 
-/-- **One frame.** Let `k` be a pairing kernel at floor `j ≤ ϱ`. Over the position ball
+/--
+**One frame.** Let `k` be a pairing kernel at floor `j ≤ ϱ`. Over the position ball
 `Γ.positionsOfSize`, the integral of `F.weightedSquareIntegral j k` for `F.groupMeasure` is at most
 `𝔰.n` = ϱ + 1 times the product of the costs `Γ.floorConst l`, l < ϱ, times the squared L² norm of
-`k` for `F.quotientMeasureFrom 0` in each variable. -/
-theorem Gauge.lintegral_weightedSquareIntegral_le [F.groupMeasure.IsHaarMeasure]
-    {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d) (hj : j ≤ 𝔰.ϱ) :
-    ∫⁻ x : T.G in Γ.positionsOfSize, F.weightedSquareIntegral j k x ∂F.groupMeasure ≤
-      𝔰.n * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l) *
-        ∫⁻ g : T.G, ∫⁻ y : T.G, ‖k g y‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0) :=
+`k` for `F.quotientMeasureFrom 0` in each variable.
+-/
+theorem Gauge.lintegral_weightedSquareIntegral_le
+    [F.groupMeasure.IsHaarMeasure]
+    {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d)
+    (hj : j ≤ 𝔰.ϱ)
+    : ∫⁻ x : T.G in Γ.positionsOfSize, F.weightedSquareIntegral j k x ∂F.groupMeasure
+      ≤ 𝔰.n
+        * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l)
+          * ∫⁻ g : T.G, ∫⁻ y : T.G, ‖k g y‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0) :=
   lintegral_weightedSquareIntegral_le_of_lintegral_le hK hj fun hjl hl ↦
     Γ.lintegral_weightedSquare_le hK hjl hl
 
@@ -746,8 +775,7 @@ private abbrev PlaceData.weylRatioModulus (_ : PlaceData ι T m) (j : ℕ) (p q 
   ∏ a ∈ range j, P.modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))
 
 /-- The product of the floor costs `Γ.floorConst l` over the floors `l < 𝔰.ϱ`. -/
-private abbrev Gauge.floorConstProd : ℝ≥0∞ :=
-  ∏ l ∈ range 𝔰.ϱ, Γ.floorConst l
+private abbrev Gauge.floorConstProd : ℝ≥0∞ := ∏ l ∈ range 𝔰.ϱ, Γ.floorConst l
 
 /-- The gauge-independent factor in the floor-cost product bound for `F`. -/
 private abbrev PlaceData.floorBound (F : PlaceData ι T m) : ℝ≥0∞ :=
@@ -786,22 +814,26 @@ private lemma Gauge.rank_mul_floorConstProd_le :
     ← pow_mul, pow_add]
   exact le_of_eq (by ring)
 
-/-- Let `W` be a cut Bessel function, j ≤ ϱ, 𝖬 = `F.groupMeasure` a Haar measure, `p` any sequence
+/--
+Let `W` be a cut Bessel function, j ≤ ϱ, 𝖬 = `F.groupMeasure` a Haar measure, `p` any sequence
 of units, `q` a head of length `j` for the gauge `Γ`, and `S` a subset of the position ball of the
 gauge `Γ'`. Let `f` have the gain `e` on `S`: f(x)² is at most e² times
 `Γ.weightedSquareProduct j p q W x`, the product of the two second moments at x with its constants.
 Then `F.headDensity j p q` times ∫_S f d𝖬 is at most e times the squared norm `F.pairingNormSq W` of
 the correlation, times the product over l < ϱ of the `F.floorModulus l`,
 `P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ)`, Λ^(1500000 n³ + 1) and Λ'^(25000 n²), where
-Λ = `Γ.loss`, Λ' = `Γ'.loss` and n = ϱ + 1. -/
-theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
-    [F.groupMeasure.IsHaarMeasure] (hq : Γ.IsHead j q) {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞}
-    (hS : S ⊆ Γ'.positionsOfSize)
-    (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
-    F.headDensity j p q * ∫⁻ x : T.G in S, f x ∂F.groupMeasure ≤
-      e * (∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ) *
-        Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ'.loss ^ (25000 * 𝔰.n ^ 2) * F.pairingNormSq W *
-          Γ.loss := by
+Λ = `Γ.loss`, Λ' = `Γ'.loss` and n = ϱ + 1.
+-/
+theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq
+    (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
+    [F.groupMeasure.IsHaarMeasure]
+    (hq : Γ.IsHead j q)
+    {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞} (hS : S ⊆ Γ'.positionsOfSize)
+    (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x)
+    : F.headDensity j p q * ∫⁻ x : T.G in S, f x ∂F.groupMeasure
+      ≤ e * (∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ)
+        * Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ'.loss ^ (25000 * 𝔰.n ^ 2) * F.pairingNormSq W
+        * Γ.loss := by
   -- Square both sides. Cauchy–Schwarz splits the integral into two integrals of
   -- `weightedSquareIntegral`, bounded by `pairingNormSq W` up to `F.weylRatioModulus j p q`.
   let D : ℝ≥0∞ := (∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2
@@ -816,8 +848,7 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
   let N₂ : T.G → ℝ≥0∞ := F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))
   let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
   let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
-  have h_cs : (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤
-      e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ :=
+  have h_cs : (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ :=
     Γ.sq_lintegral_le_weightedSquareIntegral_mul Γ' ker₁ ker₂ hS h_point
   have hE₁ : E₁ ≤ 𝔰.n * (Γ'.floorConstProd * F.pairingNormSq W) := by
     simpa only [Gauge.floorConstProd, PlaceData.pairingNormSq, frameCorrelation, one_mul] using
@@ -826,16 +857,18 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
     Γ'.lintegral_weightedSquareIntegral_frameCorrelation_le hW_cut.stronglyMeasurable ker₂ hj
   -- Collect the constants, using `Gauge.rank_mul_floorConstProd_le` for those from `Γ'`.
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow]
-  calc F.headDensity j p q ^ 2 * (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
-      ≤ F.headDensity j p q ^ 2 *
-          (e ^ 2 * (D * Γ.floorsConst ^ 3 * (𝔰.n * (Γ'.floorConstProd * F.pairingNormSq W))) *
-            (𝔰.n * (Γ'.floorConstProd * (F.weylRatioModulus j p q * F.pairingNormSq W)))) := by
-        grw [h_cs, hE₁, hE₂]
-    _ = F.headDensity j p q ^ 2 * D * F.weylRatioModulus j p q * e ^ 2 * Γ.floorsConst ^ 3 *
-          (𝔰.n * Γ'.floorConstProd) ^ 2 * F.pairingNormSq W ^ 2 := by ring
-    _ ≤ Γ.loss ^ 2 * e ^ 2 * Γ.floorsConst ^ 3 *
-          (F.floorBound * Γ'.loss ^ (25000 * 𝔰.n ^ 2)) ^ 2 * F.pairingNormSq W ^ 2 := by
-        grw [h_mod, Γ'.rank_mul_floorConstProd_le]
+  calc
+    F.headDensity j p q ^ 2 * (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
+        ≤ F.headDensity j p q ^ 2
+          * (e ^ 2 * (D * Γ.floorsConst ^ 3 * (𝔰.n * (Γ'.floorConstProd * F.pairingNormSq W)))
+            * (𝔰.n * (Γ'.floorConstProd * (F.weylRatioModulus j p q * F.pairingNormSq W)))) := by
+      grw [h_cs, hE₁, hE₂]
+    _ = F.headDensity j p q ^ 2 * D * F.weylRatioModulus j p q * e ^ 2 * Γ.floorsConst ^ 3
+        * (𝔰.n * Γ'.floorConstProd) ^ 2 * F.pairingNormSq W ^ 2 := by
+      ring
+    _ ≤ Γ.loss ^ 2 * e ^ 2 * Γ.floorsConst ^ 3 * (F.floorBound * Γ'.loss ^ (25000 * 𝔰.n ^ 2)) ^ 2
+        * F.pairingNormSq W ^ 2 := by
+      grw [h_mod, Γ'.rank_mul_floorConstProd_le]
     _ = _ := by
       simp only [PlaceData.floorBound, floorsConst]
       ring

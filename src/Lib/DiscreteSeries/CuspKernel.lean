@@ -56,7 +56,8 @@ open MeasureTheory Complex BoundedContinuousFunction
 
 namespace New.DiscreteSeries
 
-/-- Vanishing of constant terms. Let `G` be a second countable locally compact group with left Haar
+/--
+Vanishing of constant terms. Let `G` be a second countable locally compact group with left Haar
 measure and let `e` be a minimal idempotent kernel (continuous, integrable, self-adjoint, with
 `e * δ_x * e` a multiple of `e`), and let `H` be a continuous function with
 `|H (x * g) - H x| ≤ ℓ g`. Let `D` be a subgroup of `G × ℂˣ` such that `H (r * g) = H g - log ‖c‖`
@@ -67,20 +68,24 @@ bounded continuous `f` with `f (r * g) = f g` whenever `(r, 1) ∈ D`.
 This is meant as a step toward Harish-Chandra's theorem that `K`-finite discrete series coefficients
 are cusp forms; that theorem itself is not stated here. It applies to every minimal idempotent
 kernel `e` with the hypotheses on `H`, `ℓ` and `D`, and shows that `e` integrates to zero against
-bounded continuous invariant functions. -/
-theorem integral_idempotentKernel_mul_eq_zero {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G]
-    [SecondCountableTopology G] [LocallyCompactSpace G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsHaarMeasure] {e : G → ℂ} (H ℓ : G → ℝ) (D : Subgroup (G × ℂˣ))
-    (h_ker : IsIdempotentKernel e) (hH : Continuous H)
-    (hH_lip : ∀ x g : G, |H (x * g) - H x| ≤ ℓ g)
-    (hD_shift : ∀ z ∈ D, ∀ g : G, H (z.1 * g) = -Real.log ‖(z.2 : ℂ)‖ + H g)
+bounded continuous invariant functions.
+-/
+theorem integral_idempotentKernel_mul_eq_zero
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [SecondCountableTopology G]
+    [LocallyCompactSpace G] [MeasureSpace G] [BorelSpace G] [(volume (α := G)).IsHaarMeasure]
+    {e : G → ℂ}
+    (H ℓ : G → ℝ)
+    (D : Subgroup (G × ℂˣ))
+    (h_ker : IsIdempotentKernel e) (hH : Continuous H) (hH_lip : ∀ x g : G, |H (x * g) - H x| ≤ ℓ g)
+    (hD_shift : ∀ z ∈ D, ∀ g : G, H (z.1 * g) = - Real.log ‖(z.2 : ℂ)‖ + H g)
     (hD_near : ∀ W ∈ nhds (1 : G), ∃ c : ℂˣ,
       Real.log ‖(c : ℂ)‖ ≠ 0 ∧ ∀ x : G, ∃ b ∈ W, (x * b * x⁻¹, c) ∈ D)
-    (f : G →ᵇ ℂ) (hf : ∀ r : G, (r, 1) ∈ D → ∀ g : G, f (r * g) = f g) (x : G) :
-    ∫ g : G, e g * f (x * g) = 0 :=
+    (f : G →ᵇ ℂ) (hf : ∀ r : G, (r, 1) ∈ D → ∀ g : G, f (r * g) = f g)
+    (x : G)
+    : ∫ g : G, e g * f (x * g) = 0 :=
   h_ker.toTauCeti.integral_mul_comp_mul_left_eq_zero hH hH_lip
-    (fun z hz g ↦ by rw [hD_shift z hz g, neg_add_eq_sub]) hD_near f hf x
+    (fun z hz g ↦ by rw [hD_shift z hz g, neg_add_eq_sub])
+    hD_near f hf x
 
 end New.DiscreteSeries
 
@@ -109,18 +114,22 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
   intro j
   simpa only [Module.End.mem_eigenspace_iff, mulVecLin_apply] using h (h_span j)
 
-/-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
+/--
+Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
 factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
-whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
-theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
-    {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
-    (x : U J) {c : ℝ} (hc : 0 < c) :
-    ∃ y : U J,
-      dist (y : Matrix n n ℂ) 1 ≤ c ∧
-      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
-        dilationGroup A := by
+whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`.
+-/
+theorem New.DiscreteSeries.exists_conj_mem_dilationGroup
+    {n m : Type} [Fintype n] [DecidableEq n]
+    {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J]
+    (hA : Aᴴ * (J * A) = 0) (x : U J)
+    {c : ℝ} (hc : 0 < c)
+    : ∃ y : U J,
+      dist (y : Matrix n n ℂ) 1 ≤ c
+        ∧ (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne'))
+          ∈ dilationGroup A := by
   -- Choose finitely many columns of `A` spanning the column space, so Tau Ceti's `[Finite m]`
   -- dilation theorem applies.
   obtain ⟨s, hs_sub, hs_span⟩ :=
@@ -133,8 +142,8 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
     rw [Matrix.mul_assoc]
     exact congrArg (fun M ↦ M.submatrix f f) hA
   obtain ⟨y, hy_norm, hy_dil, hy_form⟩ :=
-    Matrix.unitaryGroupOf.exists_norm_sub_one_le_and_conj_dilates
-      hJ.isHermitian hJ.mul_self hB hc.le x
+    Matrix.unitaryGroupOf.exists_norm_sub_one_le_and_conj_dilates hJ.isHermitian hJ.mul_self hB
+      hc.le x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
     have h_range : Set.range B.col = (s : Set (n → ℂ)) := by

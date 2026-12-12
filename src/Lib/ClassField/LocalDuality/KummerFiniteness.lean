@@ -106,8 +106,10 @@ lemma New.exists_local_root_near_one (Γ : Type*) {L Ω : Type} [Group Γ] [Topo
   obtain ⟨x, rfl⟩ : ∃ a : L, algebraMap L Ω a = z := hLocal.isInvariant.isInvariant z h_fixed
   exact ⟨x, (algebraMap L Ω).injective (by simp [hz_pow]), hz⟩
 
-variable {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+variable
+  {Γ L Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω}
 
 /-- In a local field `L` with absolute Galois group `Γ` (`New.IsLocalGalois Γ L A`), the quotient of
 the integers `O = New.valRingBelow L A` by a nonzero principal ideal is finite. -/
@@ -161,17 +163,25 @@ private lemma New.div_mul_mem_valRingBelow_iff [CharZero Ω] (l : ℕ) [NeZero l
         (A.valuation.comap (algebraMap L Ω)) (l * π) := by
   simp [div_le_one₀, pos_iff, NeZero.ne]
 
-/-- The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
-is the valuation order map on `Y ≃+ Additive Lˣ`). -/
-private noncomputable def New.localUnitSubgroup (A : ValuationSubring Ω) [CharZero Ω] (π : Lˣ)
-    (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
-    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
-    Submodule ℤ f.ker := by
+/--
+The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
+is the valuation order map on `Y ≃+ Additive Lˣ`).
+-/
+private noncomputable def New.localUnitSubgroup
+    (A : ValuationSubring Ω)
+    [CharZero Ω]
+    (π : Lˣ)
+    (l : ℕ) [NeZero l]
+    {Y : Type} [AddCommGroup Y]
+    (y : Y ≃+ Additive Lˣ)
+    {f : Y →ₗ[ℤ] ℤ} (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1)
+    : Submodule ℤ f.ker := by
   set w : Valuation L A.ValueGroup := A.valuation.comap (algebraMap L Ω)
   have div_mem {x : L} : x / (l * π) ∈ valRingBelow L A ↔ w x ≤ w (l * π) :=
     div_mul_mem_valRingBelow_iff (A := A) l π
   exact (AddSubgroup.ofSub {a : f.ker | ((y a).toMul.val - 1) / (l * π) ∈ valRingBelow L A}
-    ⟨0, by simp⟩ fun a ha b hb ↦ by
+    ⟨0, by simp⟩
+    fun a ha b hb ↦ by
       -- As `|b| = 1`, `a / b - 1` has the absolute value of `(a - 1) - (b - 1)`.
       have hb1 : w (y b).toMul = 1 := h_val b
       simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
@@ -180,8 +190,13 @@ private noncomputable def New.localUnitSubgroup (A : ValuationSubring Ω) [CharZ
 section LocalUnitSubgroup
 
 variable [CharZero Ω] [CharZero L]
-variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
-  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+variable
+  (hLocal : New.IsLocalGalois Γ L A)
+  {π : Lˣ} (hπ : New.IsUniformizer A (π : L))
+  (l : ℕ) [NeZero l]
+  {Y : Type} [AddCommGroup Y]
+  (y : Y ≃+ Additive Lˣ)
+  {f : Y →ₗ[ℤ] ℤ}
 
 include hLocal hπ
 
@@ -215,29 +230,33 @@ private noncomputable def New.localUnitSubgroupOneAdd
     (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1)
     (x : L)
-    (hx : (A.valuation.comap (algebraMap L Ω)) x ≤
-      (A.valuation.comap (algebraMap L Ω)) (l * π)) :
-    localUnitSubgroup A π l y h_val :=
+    (hx : (A.valuation.comap (algebraMap L Ω)) x ≤ (A.valuation.comap (algebraMap L Ω)) (l * π))
+    : localUnitSubgroup A π l y h_val :=
   have h_val1 : (A.valuation.comap (algebraMap L Ω)) (1 + x) = 1 :=
     (A.valuation.comap (algebraMap L Ω)).map_one_add_of_lt
       ((hx.trans_lt (valuation_mul_uniformizer_lt hπ l)).trans_le (by simp))
   have h_ne : 1 + x ≠ 0 := fun h_zero ↦ by simp [h_zero] at h_val1
-  have h_f : f (y.symm (.ofMul (.mk0 (1 + x) h_ne))) = 0 :=
-    (h_ker _).mp (by simpa using h_val1)
-  ⟨⟨y.symm (.ofMul (.mk0 (1 + x) h_ne)), h_f⟩,
-    (div_mul_mem_valRingBelow_iff (A := A) l π).mpr (by simp_all)⟩
+  have h_f : f (y.symm (.ofMul (.mk0 (1 + x) h_ne))) = 0 := (h_ker _).mp (by simpa using h_val1)
+  ⟨
+    ⟨y.symm (.ofMul (.mk0 (1 + x) h_ne)), h_f⟩,
+    (div_mul_mem_valRingBelow_iff (A := A) l π).mpr (by simp_all)
+  ⟩
 
 omit hLocal in
 /-- The reduction map `a ↦ (a - 1) / (l π)` from `V = 1 + l π O` to `O / l`. -/
 private noncomputable def New.localUnitSubgroupRed
-    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
-    localUnitSubgroup A π l y h_val →ₗ[ℤ] valRingBelow L A ⧸ span {(l : valRingBelow L A)} :=
-  have h_defect (s t : L) : (s * t - 1) / (l * π) - ((s - 1) / (l * π) + (t - 1) / (l * π)) =
-      l * ((s - 1) / (l * π) * ((t - 1) / (l * π)) * π) := by field
-  (AddMonoidHom.mk' (fun a ↦ mk (span {(l : valRingBelow L A)}) ⟨_, a.property⟩) fun a b ↦ by
-    refine mk_span_eq_iff_dvd_sub.mpr
-      ⟨⟨_, a.property⟩ * ⟨_, b.property⟩ * ⟨π, hπ.valuationVia_lt_one.le⟩, Subtype.ext ?_⟩
-    simpa using h_defect _ _).toIntLinearMap
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1)
+    : localUnitSubgroup A π l y h_val →ₗ[ℤ] valRingBelow L A ⧸ span {(l : valRingBelow L A)} :=
+  have h_defect (s t : L)
+      : (s * t - 1) / (l * π) - ((s - 1) / (l * π) + (t - 1) / (l * π))
+        = l * ((s - 1) / (l * π) * ((t - 1) / (l * π)) * π) := by
+    field
+  (AddMonoidHom.mk'
+    (fun a ↦ mk (span {(l : valRingBelow L A)}) ⟨_, a.property⟩)
+    fun a b ↦ by
+      refine mk_span_eq_iff_dvd_sub.mpr
+        ⟨⟨_, a.property⟩ * ⟨_, b.property⟩ * ⟨π, hπ.valuationVia_lt_one.le⟩, Subtype.ext ?_⟩
+      simpa using h_defect _ _).toIntLinearMap
 
 omit hLocal in
 /-- Multiplication by `l` is injective on `V = 1 + l π O`, since no nontrivial `l`-th root of unity
@@ -359,8 +378,10 @@ open Nat Function HasEnoughRootsOfUnity NeZero LinearMap CommGroup Ideal
 
 namespace New.IsLocalGalois
 
-variable {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+variable
+  {Γ k Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω}
 
 /-- Kummer theory. Assume `New.IsLocalGalois Γ k A`: `Ω` is algebraically closed of characteristic
 0, `Γ` is the Galois group of `Ω` over `k` and stabilises the valuation subring `A`, and

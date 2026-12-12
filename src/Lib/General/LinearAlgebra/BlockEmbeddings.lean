@@ -89,8 +89,7 @@ lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
 
-variable {E : Type*} [Field E] [NumberField E]
-  {T : Matrix n n' R} [Fintype n] [DecidableEq n]
+variable {E : Type*} [Field E] [NumberField E] {T : Matrix n n' R} [Fintype n] [DecidableEq n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
 `inclMatrix R u` selects the rows of T indexed by u. -/
@@ -119,8 +118,10 @@ section
 
 variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
 
-/-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
-are those of the identity matrix. -/
+/--
+The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
+are those of the identity matrix.
+-/
 def completeColumns (u : Matrix n r R) : Matrix n n R :=
   1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
 
@@ -155,14 +156,18 @@ lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
 end
 
 open scoped Classical in
-/-- For a family of places `w i` of E, the function on finite adelic matrices x
+/--
+For a family of places `w i` of E, the function on finite adelic matrices x
 (given as vectors on index pairs) equal to f of the family of the reductions of x at the places
-`w i` if x is integral at all of them, and 0 otherwise. -/
-def residueDatum (w : ι → FinPlace E) (f : ((i : ι) → Matrix n' n (ResField (w i))) → ℂ)
-    (x : n' × n → 𝔸f E) : ℂ :=
+`w i` if x is integral at all of them, and 0 otherwise.
+-/
+def residueDatum
+    (w : ι → FinPlace E) (f : ((i : ι) → Matrix n' n (ResField (w i))) → ℂ) (x : n' × n → 𝔸f E)
+    : ℂ :=
   if ∀ (i : ι) (p : n' × n), x p (w i) ∈ LocInt (w i) then
     f fun i ↦ (vecToMatrix x : Matrix n' n (𝔸f E)).map (residueOrZero ∘ evalAt (w i))
-  else 0
+  else
+    0
 
 section ExtendGL
 
@@ -231,10 +236,11 @@ lemma mem_parabolic_iff_mul_inclMatrix {x : GL n R} :
   simpa only [Set.forall_mem_range, submatrix_apply, id_eq] using
     blockTriangular_notMem_iff x.val (range u)
 
-/-- The opposite parabolic: the image under g ↦ (gᵀ)⁻¹ of the block upper triangular group
-`New.parabolic` for the level function that is false on the image of u and true elsewhere. -/
-def rangeParabolic : Subgroup (GL n R) :=
-  (parabolic (· ∉ range u)).map invTransposeGL.toMonoidHom
+/--
+The opposite parabolic: the image under g ↦ (gᵀ)⁻¹ of the block upper triangular group
+`New.parabolic` for the level function that is false on the image of u and true elsewhere.
+-/
+def rangeParabolic : Subgroup (GL n R) := (parabolic (· ∉ range u)).map invTransposeGL.toMonoidHom
 
 omit [Fintype r] in
 /-- The opposite parabolic `rangeParabolic u` consists of the invertible matrices x whose entries

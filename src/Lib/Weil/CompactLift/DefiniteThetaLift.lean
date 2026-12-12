@@ -57,7 +57,8 @@ section DefiniteLift
 
 open NumberField Matrix Finset MvPolynomial Fintype New.Space
 
-variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+variable
+  {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
   {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
   {ea eb ec : InfinitePlace E → ℤ}
 
@@ -240,35 +241,47 @@ lemma New.exists_smul_schurCoeffPoly_eq_jointHarmonic {E : Type} [Field E] [CMTy
   simp only [jointHarmonic, hu, M, map_prod, eval_rename, Function.comp_def, smul_eq_C_mul,
     map_mul, eval_C, prod_mul_distrib, map_pow, det_transpose]
 
-/-- The rescaled coefficient `β / c ^ boxes κ (card n')` relating the harmonic and algebraic
-theta lifts at jet scale `c`. -/
-private noncomputable abbrev New.liftScale {E : Type} [Field E] [CMType E] (n' : Type) [Fintype n']
-    (κ : InfinitePlace E → ℕ → ℕ) (β c : ℂ) : ℂ :=
+/--
+The rescaled coefficient `β / c ^ boxes κ (card n')` relating the harmonic and algebraic
+theta lifts at jet scale `c`.
+-/
+private noncomputable abbrev New.liftScale
+    {E : Type} [Field E] [CMType E] (n' : Type) [Fintype n'] (κ : InfinitePlace E → ℕ → ℕ) (β c : ℂ)
+    : ℂ :=
   β / c ^ boxes κ (card n')
 
-/-- The Schwartz vector obtained by pairing `jointHarmonic ea eb l l' 1 1` with the finite datum
-`f`. -/
-private noncomputable abbrev New.jointHarmonicVec {E : Type} [Field E] [CMType E]
-    [DecidableEq n] [DecidableEq n'] [WeilData E] (ea eb : InfinitePlace E → ℤ)
-    (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
-    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart) :
-    𝒮 ((stdSpace E n).hom (stdSpace E n')) :=
+/--
+The Schwartz vector obtained by pairing `jointHarmonic ea eb l l' 1 1` with the finite datum
+`f`.
+-/
+private noncomputable abbrev New.jointHarmonicVec
+    {E : Type} [Field E] [CMType E] [DecidableEq n] [DecidableEq n'] [WeilData E]
+    (ea eb : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
+    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
+    : 𝒮 ((stdSpace E n).hom (stdSpace E n')) :=
   integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f
 
-/-- The theta function of `jointHarmonicVec ea eb l l' f` in the first variable, with second
-variable `(y, z)`. -/
-private noncomputable abbrev New.jointHarmonicTheta {E : Type} [Field E] [CMType E]
-    [DecidableEq n] [DecidableEq n'] [WeilData E] (ea eb : InfinitePlace E → ℤ)
-    (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ) (a b : AutChar E)
-    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
-    (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') (g : G E (1 : n → ℤˣ)) : ℂ :=
+/--
+The theta function of `jointHarmonicVec ea eb l l' f` in the first variable, with second
+variable `(y, z)`.
+-/
+private noncomputable abbrev New.jointHarmonicTheta
+    {E : Type} [Field E] [CMType E] [DecidableEq n] [DecidableEq n'] [WeilData E]
+    (ea eb : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
+    (a b : AutChar E) (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
+    (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') (g : G E (1 : n → ℤˣ))
+    : ℂ :=
   θ _ (pairWeil (stdSpace E n) (stdSpace E n') a b (g, y, z) (jointHarmonicVec ea eb l l' f))
 
-/-- The linear form `d • gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea y⁻¹` on the target
-Weyl space `WeylIndex n' κ → ℂ`. -/
-private noncomputable abbrev New.liftGramForm {E : Type} [Field E] [CMType E] [DecidableEq n']
-    (κ : InfinitePlace E → ℕ → ℕ) (l' : InfinitePlace E → n' → ℤ) (ea : InfinitePlace E → ℤ)
-    (d : ℂ) (y : GInf E (1 : n' → ℤˣ)) : (WeylIndex n' κ → ℂ) →ₗ[ℂ] ℂ :=
+/--
+The linear form `d • gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea y⁻¹` on the target
+Weyl space `WeylIndex n' κ → ℂ`.
+-/
+private noncomputable abbrev New.liftGramForm
+    {E : Type} [Field E] [CMType E] [DecidableEq n']
+    (κ : InfinitePlace E → ℕ → ℕ) (l' : InfinitePlace E → n' → ℤ) (ea : InfinitePlace E → ℤ) (d : ℂ)
+    (y : GInf E (1 : n' → ℤˣ))
+    : (WeylIndex n' κ → ℂ) →ₗ[ℂ] ℂ :=
   d • gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea y⁻¹
 
 /-- When `jointHarmonic ea eb l l' 1 1` is `β` times `schurCoeffPoly` at the two highest vectors,
@@ -386,7 +399,8 @@ namespace New
 
 open MeasureTheory Space ThetaKernel FiniteDimensional
 
-variable {E n n' : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Fintype n']
+variable
+  {E n n' : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Fintype n']
   {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e ea eb : NumberField.InfinitePlace E → ℤ}
 /-- The theta integral over `[U(n)]` (for `quotMeasure`) against the coefficient of an algebraic
 form `φ` at a linear form is additive in the linear form. Here `θ` is the theta functional,

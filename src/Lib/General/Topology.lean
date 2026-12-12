@@ -48,8 +48,9 @@ lemma New.isDiscrete_image_of_isClosedMap {X Y : Type*} [TopologicalSpace X] [To
 
 /-- The subgroup U of G is an open subset of G. -/
 @[to_additive /-- The additive subgroup U of G is an open subset of G. -/]
-protected abbrev Subgroup.IsOpen {G : Type*} [Group G] [TopologicalSpace G] (U : Subgroup G) :
-    Prop := IsOpen (X := G) U
+protected abbrev Subgroup.IsOpen {G : Type*} [Group G] [TopologicalSpace G] (U : Subgroup G)
+    : Prop :=
+  IsOpen (X := G) U
 
 /-- Tube lemma for a jointly continuous f: if W is a neighbourhood of f(x₀, y) for each y in a
 compact set K, then f(x, y) ∈ W for all y in K and all x near x₀. -/

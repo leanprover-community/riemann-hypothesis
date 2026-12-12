@@ -150,9 +150,11 @@ lemma deriv_theta_sq {z : ℂ} (hz : z + C.t ∉ C.Λ) : deriv C.θ z ^ 2 =
 
 variable {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
-/-- The power series `g = -log θ` with `g(0) = 0`: the negative logarithm of the Taylor series of
-`θ`, read in `ℂ_p`. -/
-noncomputable def negLogTheta : ℂ_[p]⟦X⟧ := -logOf (taylorVia ιₚ C.θ)
+/--
+The power series `g = -log θ` with `g(0) = 0`: the negative logarithm of the Taylor series of
+`θ`, read in `ℂ_p`.
+-/
+noncomputable def negLogTheta : ℂ_[p]⟦X⟧ := - logOf (taylorVia ιₚ C.θ)
 
 /-- The constant coefficient of the Taylor expansion of the theta series `C.θ` is 1. -/
 lemma constantCoeff_taylorVia_theta : constantCoeff (taylorVia ιₚ C.θ) = 1 := by
@@ -467,8 +469,11 @@ end LinearForms
 
 namespace CMLattice
 
-variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-  {I X : Type} [Fintype I] [Fintype X] {μ : I → X → ℂ_[p]} {H : MvPowerSeries X ℂ_[p]}
+variable
+  {d : ℕ} (C : CMLattice d)
+  {p : ℕ} [Fact p.Prime] [PadicPlace p]
+  {I X : Type} [Fintype I] [Fintype X]
+  {μ : I → X → ℂ_[p]} {H : MvPowerSeries X ℂ_[p]}
 
 /-- For a linear form `c z` (`linearSeries c`), the series `y(c z)` has constant term zero; here
 `y(z)` is the Taylor series of `translatedY` at the origin, read in `ℂ_[p]` through `ιₚ`. -/
@@ -485,9 +490,11 @@ lemma hasSubst_translatedY_subst (μ : I → X → ℂ_[p]) :
   hasSubst_of_constantCoeff_zero fun i : I ↦
     C.constantCoeff_translatedY_subst_linearSeries (μ i)
 
-/-- The ring `𝒪[[y(μ_i z)]]` of integral power series in the series `y(μ_i z)`, for a family of
+/--
+The ring `𝒪[[y(μ_i z)]]` of integral power series in the series `y(μ_i z)`, for a family of
 linear forms `μ_i` and `y = translatedY`: the image of the series over `valRingCp p`, mapped into
-`ℂ_[p]` by `seriesToCp`, under the substitution of the `y(μ_i z)`. -/
+`ℂ_[p]` by `seriesToCp`, under the substitution of the `y(μ_i z)`.
+-/
 noncomputable def multiSeriesRing (μ : I → X → ℂ_[p]) : Subring (MvPowerSeries X ℂ_[p]) :=
   ((substAlgHom (a := (taylorVia ιₚ C.translatedY).subst ∘ linearSeries ∘ μ)
     (C.hasSubst_translatedY_subst μ)).toRingHom.comp (seriesToCp (p := p))).range

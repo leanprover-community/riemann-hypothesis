@@ -69,11 +69,16 @@ lemma charUnramifiedAt_zpow_neg_of_notMem_badPlaces (p : D.CriticalPair) (δ : �
     (by simp [p.tamePart_eq_one, hv_not_chosen])
     (by simp [p.tamePart_eq_one, hv_star_not_chosen]) 0 0
 
-/-- The power `τ ^ δ` of a tame character `τ`, as a tame character of modulus `I`, where `I` is an
-auxiliary set outside which the residue characters of `τ` are trivial. -/
-noncomputable abbrev _root_.New.Data.TameChar.zpowOfAuxiliary (τ : D.TameChar) (δ : ℤˣ)
-    {I : Finset (FinPlace D.E)} (hI : IsAuxiliary (badPlaces D ℓ) I)
-    (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1) : D.TameChar :=
+/--
+The power `τ ^ δ` of a tame character `τ`, as a tame character of modulus `I`, where `I` is an
+auxiliary set outside which the residue characters of `τ` are trivial.
+-/
+noncomputable abbrev _root_.New.Data.TameChar.zpowOfAuxiliary
+    (τ : D.TameChar)
+    (δ : ℤˣ)
+    {I : Finset (FinPlace D.E)}
+    (hI : IsAuxiliary (badPlaces D ℓ) I) (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1)
+    : D.TameChar :=
   tameCharOfAuxiliary I hI (⟨(τ.toAutChar, τ.tamePart), τ.hasWeight, hτ⟩ ^ δ.val)
 
 /-- Let `‖x‖ = ‖x₀‖ ‖r‖ ^ i` with `x₀ ≠ 0` integral and `i ≥ 1`. If `v(x) ≤ v(x₀) + c`, then
@@ -97,11 +102,13 @@ lemma ellVal_le_of_norm_eq_mul_pow {x x₀ r : PadicAlgCl ℓ} {i : ℕ} {c : EN
 
 variable [PadicIso ℓ]
 
-/-- A pair `p = (ν, z)` consists of a character `ν` of `U(1)(𝔸)` and an integer `z`. For such a pair
+/--
+A pair `p = (ν, z)` consists of a character `ν` of `U(1)(𝔸)` and an integer `z`. For such a pair
 and a sign `δ` this is `ϑ`: the `ℓ`-adic Galois character (avatar) that class field theory attaches
-to the algebraic Hecke character of `E` given by the base change of `ν ^ (-δ)`. -/
-noncomputable def _root_.New.Data.CriticalPair.stickelbergerChar (p : D.CriticalPair) (δ : ℤˣ) :
-    AbsGal D →* (PadicAlgCl ℓ)ˣ :=
+to the algebraic Hecke character of `E` given by the base change of `ν ^ (-δ)`.
+-/
+noncomputable def _root_.New.Data.CriticalPair.stickelbergerChar (p : D.CriticalPair) (δ : ℤˣ)
+    : AbsGal D →* (PadicAlgCl ℓ)ˣ :=
   ((p.hasWeight.zpow (-δ : ℤˣ)).toAlgebraic 0 0).avatar
 
 /-- For a chosen place `w` not above `ℓ` and a tame unit `x` for `w.isPlaceOver_placeOver`, the
@@ -284,8 +291,9 @@ lemma ellVal_stickelbergerChar_tameGenerator_sub_one_le {w : FinPlace D.E} (hw :
 
 section TwistMeasure
 
-variable {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ}
-  (hF : p.IsTwistMeasure K m F) (δ : ℤˣ)
+variable
+  {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ} (hF : p.IsTwistMeasure K m F)
+  (δ : ℤˣ)
 include hF
 
 open scoped Classical in
@@ -378,7 +386,8 @@ private lemma exists_stickelbergerSystem_of_isTwistMeasure {w : FinPlace D.E} (h
 
 end TwistMeasure
 
-/-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
+/--
+Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
 a sign, and `p = (ν, z)` a ramified pair: the residue characters of the character `ν` of `U(1)(𝔸)`
 are nontrivial exactly at the chosen places, which divide a fixed integer of norm `p₀ p₁`. Let `w`
 be a chosen place not above `ℓ` and `g₀` its tame generator, an inertia element.
@@ -393,24 +402,26 @@ Let `ξ` be a twist (a weight `0` character of `U(1)(𝔸)` with residue charact
 at a finite set `Q`, its modulus). Suppose that `Q` is auxiliary and that `ψ`, the `ℓ`-adic Galois
 character of `ξ⁻¹`, is a character for `Q`. Let `r = p.ratio ξ δ`, the ratio
 `|L(z, (ν ξ^δ)⁻¹)| / |L(z, ν⁻¹)|` without Euler factors at chosen places and, above, at `Q`. Then
-`‖ψ(Θ_Q)‖ = ‖1(Θ_∅)‖ ‖ιℓ(r)‖ ^ i`, where `i = 2` if `z = 1` and `i = 1` otherwise. -/
-theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.IsChosen w)
-    (hℓ : w ∉ placesDividing D.E ℓ) {p : D.CriticalPair} (hp : p.IsRamified) (δ : ℤˣ) :
-    ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,
-      Y.β ≤ ellVal (groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)) +
-        4 * ellVal (w.q - 1 : PadicAlgCl ℓ) ∧
-      ∀ ξ : D.Twist, IsAuxiliary (badPlaces D ℓ) ξ.Q →
-        IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
-        ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
-          ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
-            ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
+`‖ψ(Θ_Q)‖ = ‖1(Θ_∅)‖ ‖ιℓ(r)‖ ^ i`, where `i = 2` if `z = 1` and `i = 1` otherwise.
+-/
+theorem exists_stickelbergerSystem_β_le_and_norm_eq
+    {w : FinPlace D.E} (hw : D.IsChosen w) (hℓ : w ∉ placesDividing D.E ℓ)
+    {p : D.CriticalPair} (hp : p.IsRamified)
+    (δ : ℤˣ)
+    : ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,
+      Y.β ≤ ellVal (groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅))
+          + 4 * ellVal (w.q - 1 : PadicAlgCl ℓ)
+        ∧ ∀ ξ : D.Twist,
+          IsAuxiliary (badPlaces D ℓ) ξ.Q → IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar
+            → ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖
+              = ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖
+                * ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
   -- The Stickelberger system comes from the twist measure of `p` via
   -- `exists_stickelbergerSystem_of_isTwistMeasure`.
   set K : Finset ℕ := if p.z = 1 then {0, 1} else {p.z} with hK
   obtain ⟨F, -, hF : p.IsTwistMeasure K (if p.z = 1 then 1 else 0) F⟩ :=
     CriticalPair.exists_isTwistMeasure hp
-  obtain ⟨Y, hY_char, hY_exp, hY_norm⟩ :=
-    exists_stickelbergerSystem_of_isTwistMeasure hF δ hw hℓ hp
+  obtain ⟨Y, hY_char, hY_exp, hY_norm⟩ := exists_stickelbergerSystem_of_isTwistMeasure hF δ hw hℓ hp
   refine ⟨Y, ?_, fun ξ hξ hψ ↦ ?_⟩
   · -- The bound for `β`: there are at most two exponents.
     have h_card : #K ≤ 2 := by
@@ -420,13 +431,14 @@ theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.
       · simp
     rw [StickelbergerSystem.β, hY_exp, hY_char]
     refine add_le_add le_rfl ?_
-    calc ((K.toList.map (Nat.cast : ℕ → ℤ)).length : ENNReal) *
-          (2 * ellVal (p.stickelbergerChar δ w.isPlaceOver_placeOver.tameGenerator - 1 :
-            PadicAlgCl ℓ))
-        ≤ 2 * (2 * ellVal (w.q - 1 : PadicAlgCl ℓ)) := by
-          gcongr
-          · simpa using h_card
-          · exact ellVal_stickelbergerChar_tameGenerator_sub_one_le hw hℓ hp δ
+    calc
+      ((K.toList.map (Nat.cast : ℕ → ℤ)).length : ENNReal)
+            * (2 * ellVal
+              (p.stickelbergerChar δ w.isPlaceOver_placeOver.tameGenerator - 1 : PadicAlgCl ℓ))
+          ≤ 2 * (2 * ellVal (w.q - 1 : PadicAlgCl ℓ)) := by
+        gcongr
+        · simpa using h_card
+        · exact ellVal_stickelbergerChar_tameGenerator_sub_one_le hw hℓ hp δ
       _ = 4 * ellVal (w.q - 1 : PadicAlgCl ℓ) := by ring
   · -- The norms at twists.
     rw [hY_norm ξ hξ hψ]

@@ -245,29 +245,33 @@ private lemma pairedDetProd_X_submatrix_one_ne_zero {r : p → n} (hr : r.Inject
   rw [hφ]
   simp [pairedDetProd, h_frame]
 
-/-- Polarisation. Let `card p < card n`, and let `η₀` be the `p × n` matrix whose row `k` is the
+/--
+Polarisation. Let `card p < card n`, and let `η₀` be the `p × n` matrix whose row `k` is the
 standard basis vector at `r k`, for an injective `r`. For all complex `p × n` matrices `η τ k`, the
 product `pairedDetProd Y η` of the `det (η τ k * Y τ)` is a finite combination of the products
 `∏ τ, det (η₀ * (u τ)ᵀ * Y τ) ^ card (ι τ)` with `u τ` unitary (`USign 1` is U(n)). The
-coefficients do not depend on the matrices `Y τ` or on the algebra `S` that holds their entries. -/
-theorem exists_pairedDetProd_eq_sum_unitary (hp : card p < card n) {r : p → n}
-    (hr : r.Injective) (η : (τ : Φ) → ι τ → Matrix p n ℂ) :
-    ∃ c : (Φ → USign (1 : n → ℤˣ)) →₀ ℂ,
+coefficients do not depend on the matrices `Y τ` or on the algebra `S` that holds their entries.
+-/
+theorem exists_pairedDetProd_eq_sum_unitary
+    (hp : card p < card n) {r : p → n} (hr : r.Injective) (η : (τ : Φ) → ι τ → Matrix p n ℂ)
+    : ∃ c : (Φ → USign (1 : n → ℤˣ)) →₀ ℂ,
       ∀ (S : Type) [CommRing S] [Algebra ℂ S] (Y : Φ → n → p → S),
-        pairedDetProd Y η =
-          c.sum fun (u : Φ → USign (1 : n → ℤˣ)) (z : ℂ) ↦ z • pairedDetProd Y
-            fun (τ : Φ) (_ : ι τ) ↦ (1 : Matrix n n ℂ).submatrix r id * (u τ).val.valᵀ := by
+        pairedDetProd Y η
+          = c.sum fun (u : Φ → USign (1 : n → ℤˣ)) (z : ℂ) ↦
+            z • pairedDetProd Y fun (τ : Φ) (_ : ι τ) ↦
+              (1 : Matrix n n ℂ).submatrix r id * (u τ).val.valᵀ := by
   classical
   -- Prove the identity for matrices of variables, in the irreducible module `nablaFamily`; then put
   -- `Y` in for the variables.
   let P (ξ : (τ : Φ) → ι τ → Matrix p n ℂ) : MatrixPoly (Σ _ : Φ, n) ℂ :=
     pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ))) ξ
   let η₀ (τ : Φ) (_ : ι τ) : Matrix p n ℂ := (1 : Matrix n n ℂ).submatrix r id
-  have h_subst (u : Φ → USign (1 : n → ℤˣ)) :
-      rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀) = P fun τ k ↦ η₀ τ k * (u τ).val.valᵀ :=
+  have h_subst (u : Φ → USign (1 : n → ℤˣ))
+      : rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀) = P fun τ k ↦ η₀ τ k * (u τ).val.valᵀ :=
     rowSubst_pairedDetProd_X _ η₀
-  have h_span : P η ∈ span ℂ (Set.range fun u : Φ → USign (1 : n → ℤˣ) ↦
-      rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀)) :=
+  have h_span
+      : P η ∈ span ℂ
+        (Set.range fun u : Φ → USign (1 : n → ℤˣ) ↦ rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀)) :=
     mem_span_rowSubst_unitary (pairedDetProd_mem_nablaFamily hp η₀)
       (pairedDetProd_X_submatrix_one_ne_zero hr) (pairedDetProd_mem_nablaFamily hp η)
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 h_span

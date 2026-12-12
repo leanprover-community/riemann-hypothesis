@@ -82,10 +82,12 @@ open CategoryTheory AlgebraicGeometry MonoidalCategory PointFn
 
 /-! ### Valuation rings of `ℂ` and sections over them -/
 
-/-- A valuation ring O with fraction field ℂ, given with its algebra map O → ℂ, together with the
-generic point Spec ℂ → Spec O, which is the morphism induced by O → ℂ. -/
-class ValuativeArc (O : Type) [CommRing.{0} O] extends
-    Algebra O ℂ, IsDomain O, ValuationRing O, IsFractionRing O ℂ where
+/--
+A valuation ring O with fraction field ℂ, given with its algebra map O → ℂ, together with the
+generic point Spec ℂ → Spec O, which is the morphism induced by O → ℂ.
+-/
+class ValuativeArc (O : Type) [CommRing.{0} O]
+    extends Algebra O ℂ, IsDomain O, ValuationRing O, IsFractionRing O ℂ where
   /-- The generic point `Spec ℂ ⟶ Spec O`. -/
   genericPt : Spec ⟨ℂ⟩ ⟶ Spec ⟨O⟩
   /-- The generic point is the morphism induced by the algebra map `O → ℂ`. -/
@@ -95,8 +97,8 @@ class ValuativeArc (O : Type) [CommRing.{0} O] extends
 -- propositions rank below Mathlib's fallback instances (priority 100), such as
 -- `ValuationRing.of_field`.
 attribute [instance 100] ValuativeArc.toAlgebra
-attribute [instance 10] ValuativeArc.toIsDomain ValuativeArc.toValuationRing
-  ValuativeArc.toIsLocalization'
+attribute [instance 10]
+  ValuativeArc.toIsDomain ValuativeArc.toValuationRing ValuativeArc.toIsLocalization'
 
 instance : ValuativeArc ℂ where
   genericPt := 𝟙 _
@@ -140,8 +142,10 @@ lemma bijective_restrict_genericPt [IsProper A.hom] :
         _ = t.left := l.fac_left
     exact ⟨homMk l.l l.fac_right, ext h_fac⟩
 
-/-- For a family s of sections of A over Spec O, O a valuation ring of ℂ, the complex point of A
-given by s(z) at the generic point. -/
+/--
+For a family s of sections of A over Spec O, O a valuation ring of ℂ, the complex point of A
+given by s(z) at the generic point.
+-/
 def atGeneric {Z : Sort*} (s : Z → (𝟙_ (Over (Spec ⟨O⟩)) ⟶ A)) (z : Z) : Spec ⟨ℂ⟩ ⟶ A.left :=
   (toUnit (Over.mk genericPt) ≫ s z).left
 
@@ -150,51 +154,70 @@ def atGeneric {Z : Sort*} (s : Z → (𝟙_ (Over (Spec ⟨O⟩)) ⟶ A)) (z : Z
 lemma atGeneric_eq {A : Over (Spec (CommRingCat.of ℂ))} {Z : Sort*} (s : Z → ComplexPoint A) :
     atGeneric s = fun z : Z ↦ (s z).left := rfl
 
-variable (A) [AddObj A] {X : Scheme} {ι P : Type} {T M : Type _} [FinComplexSpace.{0} P]
-  (V : Type) [FinComplexSpace.{0} V] [AddCommGroup M] [Module ℂ M] [Module ℂᵐᵒᵖ M]
-  [IsCentralScalar ℂ M] (L : Submodule ℤ P) (φ : P → (Spec ⟨ℂ⟩ ⟶ X)) (w₀ : P)
+variable
+  (A) [AddObj A]
+  {X : Scheme} {ι P : Type} {T M : Type _} [FinComplexSpace.{0} P]
+  (V : Type)
+  [FinComplexSpace.{0} V] [AddCommGroup M] [Module ℂ M] [Module ℂᵐᵒᵖ M] [IsCentralScalar ℂ M]
+  (L : Submodule ℤ P) (φ : P → (Spec ⟨ℂ⟩ ⟶ X)) (w₀ : P)
 
 /-! ### Holomorphic families of points and their jets -/
 
-/-- For a family φ : T → X(ℂ) of complex points of the scheme X, a point w₀ of the space T and a
+/--
+For a family φ : T → X(ℂ) of complex points of the scheme X, a point w₀ of the space T and a
 property Q of functions T → ℂ: for each open U of X containing φ(w₀) and each function f on the
 points of X that is regular on U (at the points landing in U, f is given by a section over U), φ(w)
-lies in U for w near w₀, and the function f ∘ φ satisfies Q. -/
+lies in U for w near w₀, and the function f ∘ φ satisfies Q.
+-/
 def HasGermAt [TopologicalSpace T] (Q : (T → ℂ) → Prop) (φ : T → (Spec ⟨ℂ⟩ ⟶ X)) (w₀ : T) : Prop :=
-  ∀ ⦃U : X.Opens⦄ ⦃f : PointFn X⦄, f.IsRegularOn U → LandsIn (φ w₀) U →
-    (∀ᶠ w : T in nhds w₀, LandsIn (φ w) U) ∧ Q fun w : T ↦ f ⟨ℂ⟩ (φ w)
+  ∀ ⦃U : X.Opens⦄ ⦃f : PointFn X⦄,
+    f.IsRegularOn U → LandsIn (φ w₀) U
+      → (∀ᶠ w : T in nhds w₀, LandsIn (φ w) U) ∧ Q fun w : T ↦ f ⟨ℂ⟩ (φ w)
 
-/-- The family φ : P → X(ℂ) of complex points of the scheme X, P a finite-dimensional complex
-space, is holomorphic at w₀: functions regular near φ(w₀) pull back to functions analytic at w₀. -/
+/--
+The family φ : P → X(ℂ) of complex points of the scheme X, P a finite-dimensional complex
+space, is holomorphic at w₀: functions regular near φ(w₀) pull back to functions analytic at w₀.
+-/
 abbrev HolomorphicAt : Prop := HasGermAt (fun g : P → ℂ ↦ AnalyticAt ℂ g w₀) φ w₀
 
-/-- τ is a jet of the family φ at w₀ for ℓ. Here τ : Spec(ℂ ⊕ M) → X is a point of X over the
+/--
+τ is a jet of the family φ at w₀ for ℓ. Here τ : Spec(ℂ ⊕ M) → X is a point of X over the
 trivial square-zero extension ℂ ⊕ M of ℂ by the ℂ-module M, and ℓ sends differentials on P to M. The
 condition: τ lands in every open U that contains φ(w₀), and s(τ) = s(φ w₀) + ℓ(d(s ∘ φ) at w₀) for
-every section s of the structure sheaf over U. -/
+every section s of the structure sheaf over U.
+-/
 def IsJet (ℓ : (P →ₗ[ℂ] ℂ) →ₗ[ℂ] M) (τ : Spec ⟨TrivSqZeroExt ℂ M⟩ ⟶ X) : Prop :=
-  ∀ (U : X.Opens) (s : Γ(X, U)), LandsIn (φ w₀) U → LandsIn τ U ∧
-    PointFn.ofSection s ⟨TrivSqZeroExt ℂ M⟩ τ = .inl (PointFn.ofSection s ⟨ℂ⟩ (φ w₀)) +
-      .inr (ℓ (fderiv ℂ (fun w : P ↦ PointFn.ofSection s ⟨ℂ⟩ (φ w)) w₀))
+  ∀ (U : X.Opens) (s : Γ(X, U)),
+    LandsIn (φ w₀) U
+      → LandsIn τ U
+        ∧ PointFn.ofSection s ⟨TrivSqZeroExt ℂ M⟩ τ
+          = .inl (PointFn.ofSection s ⟨ℂ⟩ (φ w₀))
+            + .inr (ℓ (fderiv ℂ (fun w : P ↦ PointFn.ofSection s ⟨ℂ⟩ (φ w)) w₀))
 
-/-- φ is constant to first order at w₀ in the direction v: the constant point φ(w₀), seen over the
+/--
+φ is constant to first order at w₀ in the direction v: the constant point φ(w₀), seen over the
 dual numbers, is the jet of φ for evaluation of differentials at v. Equivalently
 (`New.isFirstOrderConst_iff`), d(s ∘ φ)(v) = 0 at w₀ for every section s over an open that contains
-φ(w₀). -/
+φ(w₀).
+-/
 abbrev IsFirstOrderConst (v : P) : Prop :=
   IsJet φ w₀ (LinearMap.applyₗ v) (specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ φ w₀)
 
-/-- φ is a holomorphic immersion at w₀: it is holomorphic there, and constant to first order
-only in the direction 0. -/
+/--
+φ is a holomorphic immersion at w₀: it is holomorphic there, and constant to first order
+only in the direction 0.
+-/
 def IsHolomorphicImmersionAt : Prop :=
   HolomorphicAt φ w₀ ∧ ∀ v : P, IsFirstOrderConst φ w₀ v → v = 0
 
 /-! ### Uniformisations and theta coordinates -/
 
-/-- A uniformisation of A by V, for a commutative group object A over Spec O (`New.AddObj`), O a
+/--
+A uniformisation of A by V, for a commutative group object A over Spec O (`New.AddObj`), O a
 valuation ring of ℂ, and a finite-dimensional complex space V: a surjective homomorphism from V to
 the sections of A over O whose kernel is a full-rank lattice, which is a holomorphic immersion on
-complex points, and through which every homomorphism holomorphic at 0 factors ℂ-linearly. -/
+complex points, and through which every homomorphism holomorphic at 0 factors ℂ-linearly.
+-/
 structure Uniformisation where
   /-- The uniformising map, an additive map from `V` to the sections of `A` over `O`. -/
   expMap : V →+ (𝟙_ (Over (Spec ⟨O⟩)) ⟶ A)
@@ -208,21 +231,25 @@ structure Uniformisation where
   eq_zero_iff (z : V) : z ∈ lattice ↔ expMap z = 0
   /-- On complex points the uniformising map is a holomorphic immersion at every point. -/
   immersive (z : V) : IsHolomorphicImmersionAt (atGeneric expMap) z
-  /-- Every additive map `γ` to the sections that is holomorphic at `0` factors through the
-  uniformising map by a continuous `ℂ`-linear map. -/
-  universal {W : Type} [FinComplexSpace W] (γ : W →+ (𝟙_ (Over (Spec ⟨O⟩)) ⟶ A)) :
-      HolomorphicAt (atGeneric γ) 0 → ∃ F : W →L[ℂ] V, ∀ z : W, expMap (F z) = γ z
+  /--
+  Every additive map `γ` to the sections that is holomorphic at `0` factors through the
+  uniformising map by a continuous `ℂ`-linear map.
+  -/
+  universal {W : Type} [FinComplexSpace W] (γ : W →+ (𝟙_ (Over (Spec ⟨O⟩)) ⟶ A))
+    : HolomorphicAt (atGeneric γ) 0 → ∃ F : W →L[ℂ] V, ∀ z : W, expMap (F z) = γ z
 
 attribute [instance] Uniformisation.isFullRankLattice
 
 attribute [simp, grind =] Uniformisation.eq_zero_iff
 
-/-- Theta coordinates for a family φ : P → X(ℂ) of complex points and a lattice L in P: the line
+/--
+Theta coordinates for a family φ : P → X(ℂ) of complex points and a lattice L in P: the line
 bundle N is a linear system (`New.LineBundle.IsLinearSystem`), (B, χ) are Appell–Humbert data
 for L, with B a form on P, and θ(z) gives homogeneous coordinates of φ(z), each θ_i being a theta
-function of type (B, χ). -/
-structure HasThetaCoords (N : LineBundle X ι) (B : ThetaTori.LatticeForm L) (χ : P → ℂ)
-    (θ : P → ι → ℂ) where
+function of type (B, χ).
+-/
+structure HasThetaCoords
+    (N : LineBundle X ι) (B : ThetaTori.LatticeForm L) (χ : P → ℂ) (θ : P → ι → ℂ) where
   /-- `N` is a linear system. -/
   isLinearSystem : N.IsLinearSystem
   /-- `(B, χ)` are Appell–Humbert data for the lattice `L`. -/
@@ -263,21 +290,30 @@ attribute [local instance low] Fintype.ofFinite
 
 section Germs
 
-variable {X Y : Scheme} {ι : Type} {T : Type*} {U : X.Opens} {Q : (T → ℂ) → Prop}
-  {N : LineBundle X ι} [TopologicalSpace T] {φ : T → (Spec (CommRingCat.of ℂ) ⟶ X)} {w₀ : T}
+variable
+  {X Y : Scheme} {ι : Type} {T : Type*} {U : X.Opens} {Q : (T → ℂ) → Prop} {N : LineBundle X ι}
+  [TopologicalSpace T]
+  {φ : T → (Spec (CommRingCat.of ℂ) ⟶ X)} {w₀ : T}
 
-/-- Every function in `Q` is continuous at `w₀`. `Q` also contains every function that near `w₀` is
-an analytic function of finitely many functions in `Q`. -/
+/--
+Every function in `Q` is continuous at `w₀`. `Q` also contains every function that near `w₀` is
+an analytic function of finitely many functions in `Q`.
+-/
 class GermClass (Q : (T → ℂ) → Prop) (w₀ : T) where
-  /-- A finite family `p` of functions in the class is continuous at `w₀`, and the class contains
-  every function that agrees near `w₀` with `g ∘ p` for some `g` analytic at `p w₀`. -/
-  comp {ι : Type} [Fintype ι] {p : T → ι → ℂ} : (∀ i : ι, Q (p · i)) →
-    ContinuousAt p w₀ ∧
-      ∀ {g : (ι → ℂ) → ℂ} {f : T → ℂ}, AnalyticAt ℂ g (p w₀) → g ∘ p =ᶠ[𝓝 w₀] f → Q f
+  /--
+  A finite family `p` of functions in the class is continuous at `w₀`, and the class contains
+  every function that agrees near `w₀` with `g ∘ p` for some `g` analytic at `p w₀`.
+  -/
+  comp {ι : Type} [Fintype ι] {p : T → ι → ℂ}
+    : (∀ i : ι, Q (p · i))
+      → ContinuousAt p w₀
+        ∧ ∀ {g : (ι → ℂ) → ℂ} {f : T → ℂ}, AnalyticAt ℂ g (p w₀) → g ∘ p =ᶠ[𝓝 w₀] f → Q f
 
 instance : GermClass (ContinuousAt · w₀) w₀ where
-  comp h_cont := ⟨continuousAt_pi.mpr h_cont,
-    fun hg h_eq ↦ (hg.continuousAt.comp (continuousAt_pi.mpr h_cont)).congr h_eq⟩
+  comp h_cont := ⟨
+    continuousAt_pi.mpr h_cont,
+    fun hg h_eq ↦ (hg.continuousAt.comp (continuousAt_pi.mpr h_cont)).congr h_eq
+  ⟩
 
 namespace HasGermAt
 
@@ -412,12 +448,13 @@ end HasGermAt
 
 end Germs
 
-variable {X Y S : Scheme} {P : Type _} [FinComplexSpace P] {s : X ⟶ S}
-  {φ ψ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} {w₀ : P} {V M : Type}
+variable
+  {X Y S : Scheme} {P : Type _} [FinComplexSpace P]
+  {s : X ⟶ S} {φ ψ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} {w₀ : P} {V M : Type}
   {A : Over (Spec (CommRingCat.of ℂ))} [FinComplexSpace V] [AddObj A]
-  (u : Uniformisation (O := ℂ) A V) [AddCommGroup M] [Module ℂ M] [Module ℂᵐᵒᵖ M]
-  [IsCentralScalar ℂ M] {ℓ : (P →ₗ[ℂ] ℂ) →ₗ[ℂ] M}
-  {τ τ' : Spec (CommRingCat.of (TrivSqZeroExt ℂ M)) ⟶ X} {v₀ : V}
+  (u : Uniformisation (O := ℂ) A V)
+  [AddCommGroup M] [Module ℂ M] [Module ℂᵐᵒᵖ M] [IsCentralScalar ℂ M]
+  {ℓ : (P →ₗ[ℂ] ℂ) →ₗ[ℂ] M} {τ τ' : Spec (CommRingCat.of (TrivSqZeroExt ℂ M)) ⟶ X} {v₀ : V}
   {b : Spec (CommRingCat.of ℂ) ⟶ S} {g : V → P}
 
 instance : GermClass (AnalyticAt ℂ · w₀) w₀ where
@@ -631,22 +668,26 @@ private lemma Uniformisation.isJet_apply_eq_smul {O : Type} [CommRing O] [Module
   rw [h_fn, h_τ] at h_jet_smul
   exact h_jet_smul
 
-/-- The derivative linear equivalence `V ≃ₗ[ℂ] Fin d → ℂ` of a uniformisation `u` along a
-Lie chart `h_lieChart` on `𝒜`, intertwining `F a` with left-multiplication by `m a` (`m a *ᵥ ·`). -/
-private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type} {d : ℕ}
-    [CommRing O] [ModuleObj O A] {F : O → V →L[ℂ] V}
-    (hF : ∀ (a : O) (w : V), u.expMap (F a w) = a • u.expMap w) {𝒜 : Over S}
-    [AddObj 𝒜] [ModuleObj O 𝒜] {s : Spec (CommRingCat.of ℂ) ⟶ S} {U : 𝒜.left.Opens}
-    {z : Fin d → Γ(𝒜.left, U)} {m : O → Matrix (Fin d) (Fin d) ℂ}
-    {p : (Over.map s).obj A ⟶ 𝒜} (h_lieChart : IsLieChart (ι := Fin d) 𝒜 s U z m)
-    (h_bc : IsGroupBaseChange (R := O) s p) (hd : Module.finrank ℂ V = d) :
-    { D : V ≃ₗ[ℂ] Fin d → ℂ // ∀ (a : O) (v : V), D (F a v) = m a *ᵥ D v } := by
+/--
+The derivative linear equivalence `V ≃ₗ[ℂ] Fin d → ℂ` of a uniformisation `u` along a
+Lie chart `h_lieChart` on `𝒜`, intertwining `F a` with left-multiplication by `m a` (`m a *ᵥ ·`).
+-/
+private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart
+    {O : Type} {d : ℕ} [CommRing O] [ModuleObj O A]
+    {F : O → V →L[ℂ] V} (hF : ∀ (a : O) (w : V), u.expMap (F a w) = a • u.expMap w)
+    {𝒜 : Over S} [AddObj 𝒜] [ModuleObj O 𝒜]
+    {s : Spec (CommRingCat.of ℂ) ⟶ S} {U : 𝒜.left.Opens} {z : Fin d → Γ(𝒜.left, U)}
+    {m : O → Matrix (Fin d) (Fin d) ℂ} {p : (Over.map s).obj A ⟶ 𝒜}
+    (h_lieChart : IsLieChart (ι := Fin d) 𝒜 s U z m) (h_bc : IsGroupBaseChange (R := O) s p)
+    (hd : Module.finrank ℂ V = d)
+    : {D : V ≃ₗ[ℂ] Fin d → ℂ // ∀ (a : O) (v : V), D (F a v) = m a *ᵥ D v} := by
   -- `τ v` is the tangent vector at `0` in the direction `v`, a point over the dual numbers.
   obtain ⟨h_hol₀, -⟩ := u.immersive 0
   obtain ⟨h_etale, h_chart⟩ := h_lieChart
-  have h_jets : ∀ v : V, ∃ τ : Spec (CommRingCat.of (TrivSqZeroExt ℂ ℂ)) ⟶ A.left,
-      IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ v) τ :=
-    fun v ↦ h_hol₀.exists_isJet (M := ℂ) (.applyₗ v)
+  have h_jets
+      : ∀ v : V, ∃ τ : Spec (CommRingCat.of (TrivSqZeroExt ℂ ℂ)) ⟶ A.left,
+        IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ v) τ := fun v ↦
+    h_hol₀.exists_isJet (M := ℂ) (.applyₗ v)
   choose τ₀ jet using h_jets
   have τ₀_over (v : V) : τ₀ v ≫ A.hom = (specOver ℂ (TrivSqZeroExt ℂ ℂ)).hom := by
     simpa using (jet v).comp_base_eq fun w ↦ (u.expMap w).w
@@ -657,22 +698,24 @@ private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type}
     simpa [Hom.zero_def] using h_comp_zero
   have zero_mem : LandsIn (s ≫ (AddMonObj.zero (X := 𝒜)).left) U := by
     simpa [Hom.zero_def] using (h_chart (map_id _ =≫ s)).left
-  have h_infinitesimal (v : V) :
-      IsInfinitesimal (ofHom (fstHom ℂ ℂ ℂ).toRingHom) (h_bc.pointEquiv (τ v)) := by
+  have h_infinitesimal (v : V)
+      : IsInfinitesimal (ofHom (fstHom ℂ ℂ ℂ).toRingHom) (h_bc.pointEquiv (τ v)) := by
     refine OverMorphism.ext (((jet v).fst_comp =≫ _).trans ?_)
-    have h_sec : specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) =
-        𝟙 (Spec (CommRingCat.of ℂ)) := by
+    have h_sec
+        : specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ))
+          = 𝟙 (Spec (CommRingCat.of ℂ)) := by
       rw [specMap, specMap, ← Spec.map_comp, ← ofHom_comp]
       exact (congrArg (fun φ ↦ Spec.map (ofHom φ)) (RingHom.ext fun _ ↦ rfl)).trans (Spec.map_id _)
     rw [Hom.zero_def]
-    change (u.expMap 0).left ≫ p.left =
-      (specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ s) ≫
-        (AddMonObj.zero (X := 𝒜)).left
+    change (u.expMap 0).left ≫ p.left
+      = (specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ s)
+        ≫ (AddMonObj.zero (X := 𝒜)).left
     rw [map_zero, Hom.zero_def]
     change (𝟙 _ ≫ (AddMonObj.zero (X := A)).left) ≫ p.left = _
     rw [Category.id_comp, zero_p, ← Category.assoc, h_sec, Category.id_comp]
-  let D₀ : V →ₗ[ℂ] Fin d → ℂ := LinearMap.pi fun j ↦
-    (fderiv ℂ (fun w ↦ PointFn.ofSection (z j) _ (atGeneric u.expMap w ≫ p.left)) 0).toLinearMap
+  let D₀ : V →ₗ[ℂ] Fin d → ℂ :=
+    LinearMap.pi fun j ↦
+      (fderiv ℂ (fun w ↦ PointFn.ofSection (z j) _ (atGeneric u.expMap w ≫ p.left)) 0).toLinearMap
   -- The coordinates of `τ v` differ from those of `0` by `ε • D₀ v`, by the definition of a jet.
   have dv_eq (v : V) : tangentCoords z (h_bc.pointEquiv (τ v)) = inr ∘ D₀ v := by
     simp [isRegularOn_ofSection _ _, tangentCoords, τ, zero_p, D₀, (jet v).comp_hom _ U,
@@ -684,23 +727,23 @@ private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type}
     have h_coords_zero : tangentCoords z (h_bc.pointEquiv (τ v)) = 0 := by simp [dv_eq, hv]
     have τ_zero : h_bc.pointEquiv (τ v) = 0 :=
       h_etale.eq_zero_of_tangentCoords_eq_zero (h_chart rfl).left (h_infinitesimal v) h_coords_zero
-    have const : τ₀ v ≫ p.left =
-        specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ atGeneric u.expMap 0 ≫ p.left := by
+    have const
+        : τ₀ v ≫ p.left
+          = specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ atGeneric u.expMap 0 ≫ p.left := by
       refine (congrArg CommaMorphism.left τ_zero).trans ?_
       simp [zero_p, Hom.zero_def]
     have h_jet_p : IsJet (M := ℂ) (atGeneric u.expMap · ≫ p.left) 0 (.applyₗ v) (τ₀ v ≫ p.left) :=
       (jet v).comp_hom p.left
     rwa [const] at h_jet_p
   let D : V ≃ₗ[ℂ] Fin d → ℂ := D₀.linearEquivOfInjective D₀_inj (by simpa using hd)
-  have τ_F (a : O) (v : V) : τ (F a v) = a • τ v :=
-    u.isJet_apply_eq_smul hF (jet v) (jet (F a v))
+  have τ_F (a : O) (v : V) : τ (F a v) = a • τ v := u.isJet_apply_eq_smul hF (jet v) (jet (F a v))
   -- Take the `ε`-part of the equation `tangentCoords z (a • y) = m a *ᵥ tangentCoords z y` of the
   -- chart, for the image `y` of `τ v` in `𝒜`.
   refine ⟨D, fun a v ↦ ?_⟩
   obtain ⟨h_act, -⟩ := (h_chart rfl).right (h_infinitesimal v)
   have hD_apply (w : V) : D w = D₀ w := rfl
-  simpa [dv_eq, mulVec_eq_sum, snd_sum, ← map_smul, ← τ_F, funext_iff, hD_apply,
-    algebraMap_eq_inl] using congrArg (fun c ↦ snd ∘ c) (h_act a)
+  simpa [dv_eq, mulVec_eq_sum, snd_sum, ← map_smul, ← τ_F, funext_iff, hD_apply, algebraMap_eq_inl]
+    using congrArg (fun c ↦ snd ∘ c) (h_act a)
 
 /-- Transport `HasSignature ρ b c m` across a linear equivalence `D : V ≃ₗ[ℂ] Fin d → ℂ` that
 intertwines `F a` with `m a *ᵥ ·`. -/
@@ -783,9 +826,11 @@ open Int Complex AddSubgroup LinearMap ComplexConjugate CategoryTheory MonoidalC
 
 namespace New
 
-variable {O : Type} [CommRing O] [ValuativeArc O]
-  {A : Over (AlgebraicGeometry.Spec (CommRingCat.of O))} [AddObj A] {V : Type} {V' : Type*}
-  [FinComplexSpace V] [FinComplexSpace V'] (u : Uniformisation (O := O) A V)
+variable
+  {O : Type} [CommRing O] [ValuativeArc O]
+  {A : Over (AlgebraicGeometry.Spec (CommRingCat.of O))} [AddObj A]
+  {V : Type} {V' : Type*} [FinComplexSpace V] [FinComplexSpace V']
+  (u : Uniformisation (O := O) A V)
 
 /-- Two continuous ℂ-linear maps into the uniformising space are equal if they agree after the
 uniformisation `u.expMap`. -/
@@ -880,12 +925,15 @@ namespace New
 
 open CategoryTheory Complex Finset LineBundle Submodule
 
-variable {O : Type} [CommRing O] [ValuativeArc O]
+variable
+  {O : Type} [CommRing O] [ValuativeArc O]
   {X : Over (AlgebraicGeometry.Spec (CommRingCat.of O))} {ι κ V : Type} {V' : Type}
-  [FinComplexSpace V] [FinComplexSpace V'] {L : Submodule ℤ V}
-  {B B' : ThetaTori.LatticeForm L} {χ χ' : V → ℂ} {θ : V → ι → ℂ} {θ' : V → κ → ℂ}
-  {S : AlgebraicGeometry.Scheme} {e : V → (AlgebraicGeometry.Spec (CommRingCat.of ℂ) ⟶ S)}
-  {N : LineBundle S ι} {M : LineBundle S κ} [AddObj X] (u : Uniformisation (O := O) X V)
+  [FinComplexSpace V] [FinComplexSpace V']
+  {L : Submodule ℤ V} {B B' : ThetaTori.LatticeForm L} {χ χ' : V → ℂ} {θ : V → ι → ℂ}
+  {θ' : V → κ → ℂ} {S : AlgebraicGeometry.Scheme}
+  {e : V → (AlgebraicGeometry.Spec (CommRingCat.of ℂ) ⟶ S)} {N : LineBundle S ι}
+  {M : LineBundle S κ} [AddObj X]
+  (u : Uniformisation (O := O) X V)
 
 /-- On complex points, the uniformising map at `z + a` is its value at `z` followed by the
 translation by the section `u.expMap a`. -/

@@ -58,7 +58,6 @@ open CategoryTheory Limits Abelian.Ext AddCommGrpCat ShortComplex LinearMap Tota
 
 variable {C : Type 1} [Category C] {F G F' G' : AbFunctor C}
 
-
 /-! ### The sign rule for connecting classes -/
 
 /-- Let `Φ`, `Ψ` be exact functors and `Ξ` a functor to `AbFunctor C`, with natural maps
@@ -110,9 +109,11 @@ lemma abTensor_shortExact [HasFlatValues G] {hfg : f ≫ g = 0}
 
 end AbTensorExact
 
-/-- The multiplicative group: the functor sending a commutative ring R to its unit group R^×,
+/--
+The multiplicative group: the functor sending a commutative ring R to its unit group R^×,
 written additively. `liftCoeff` wraps each value in `ULift`, so for `u : Gm A` the underlying unit
-is `u.down`. -/
+is `u.down`.
+-/
 def Gm : AbFunctor CommRingCat :=
   liftCoeff (forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ CommGrpCat.toAddCommGrp)
 
@@ -128,47 +129,52 @@ namespace Cocycle
 
 variable (D : Cocycle F G)
 
-/-- For a cocycle D, the sequence G → E → F with E(c) = G(c) × F(c), where f acts by (y,x) ↦
-(G(f)y + D(f)x, F(f)x). -/
+/--
+For a cocycle D, the sequence G → E → F with E(c) = G(c) × F(c), where f acts by (y,x) ↦
+(G(f)y + D(f)x, F(f)x).
+-/
 @[local simp]
 def extension : ShortComplex (AbFunctor C) where
   X₁ := G
-  X₂ :=
-    { obj c := AddCommGrpCat.of (G.obj c × F.obj c)
-      map f :=
-        ofHom (((G.map f).hom.coprod (D.component f).hom).prod
-          ((F.map f).hom.comp (AddMonoidHom.snd ..)))
-      map_id c := by
-        ext ⟨y, x⟩
-        · change G.map (𝟙 c) y + D.component (𝟙 c) x = y
-          rw [G.map_id, TauCeti.FunctorCocycle.component_id D]
-          exact add_zero y
-        · change F.map (𝟙 c) x = x
-          rw [F.map_id]
-          rfl
-      map_comp f g := by
-        ext ⟨y, x⟩
-        · change G.map (f ≫ g) y + D.component (f ≫ g) x =
-            G.map g (G.map f y + D.component f x) + D.component g (F.map f x)
-          rw [G.map_comp, D.cocycle_comp, (G.map g).hom.map_add]
-          exact (add_assoc _ _ _).symm
-        · change F.map (f ≫ g) x = F.map g (F.map f x)
-          rw [F.map_comp]
-          rfl }
+  X₂ := {
+    obj c := AddCommGrpCat.of (G.obj c × F.obj c)
+    map f :=
+      ofHom (((G.map f).hom.coprod (D.component f).hom).prod
+        ((F.map f).hom.comp (AddMonoidHom.snd ..)))
+    map_id c := by
+      ext ⟨y, x⟩
+      · change G.map (𝟙 c) y + D.component (𝟙 c) x = y
+        rw [G.map_id, TauCeti.FunctorCocycle.component_id D]
+        exact add_zero y
+      · change F.map (𝟙 c) x = x
+        rw [F.map_id]
+        rfl
+    map_comp f g := by
+      ext ⟨y, x⟩
+      · change G.map (f ≫ g) y + D.component (f ≫ g) x
+          = G.map g (G.map f y + D.component f x) + D.component g (F.map f x)
+        rw [G.map_comp, D.cocycle_comp, (G.map g).hom.map_add]
+        exact (add_assoc _ _ _).symm
+      · change F.map (f ≫ g) x = F.map g (F.map f x)
+        rw [F.map_comp]
+        rfl
+  }
   X₃ := F
-  f :=
-    { app _ := ofHom (AddMonoidHom.inl ..)
-      naturality _ _ f := by
-        ext y
-        · change G.map f y = G.map f y + D.component f 0
-          rw [(D.component f).hom.map_zero, add_zero]
-        · change 0 = F.map f 0
-          exact (F.map f).hom.map_zero.symm }
-  g :=
-    { app _ := ofHom (AddMonoidHom.snd ..)
-      naturality _ _ _ := by
-        ext ⟨_, _⟩
-        rfl }
+  f := {
+    app _ := ofHom (AddMonoidHom.inl ..)
+    naturality _ _ f := by
+      ext y
+      · change G.map f y = G.map f y + D.component f 0
+        rw [(D.component f).hom.map_zero, add_zero]
+      · change 0 = F.map f 0
+        exact (F.map f).hom.map_zero.symm
+  }
+  g := {
+    app _ := ofHom (AddMonoidHom.snd ..)
+    naturality _ _ _ := by
+      ext ⟨_, _⟩
+      rfl
+  }
   zero := NatTrans.ext (funext fun _ ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun _ ↦ rfl))
 
 /-- At each test object `c`, `D.extension` is the sequence `G c → G c × F c → F c`,
@@ -191,8 +197,10 @@ private lemma extClass_toFunctorCocycle :
   exact (comp_mk₀_id (TauCeti.FunctorCocycle.extClass D)).symm.trans
     (h.trans (mk₀_id_comp D.shortExact_extension.extClass))
 
-/-- For a cocycle D from F to G, the class in Ext^1(F,G) of its extension G → E → F, viewed in
-the total Ext group. -/
+/--
+For a cocycle D from F to G, the class in Ext^1(F,G) of its extension G → E → F, viewed in
+the total Ext group.
+-/
 noncomputable abbrev cohomClass : TotalH F G := toTotalH D.shortExact_extension.extClass
 
 /-- The class of a cocycle `D` compared with that of a short exact sequence `S`. Let
@@ -245,21 +253,25 @@ open ExteriorAlgebra CliffordAlgebra
 
 namespace New.Variety
 
-variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddCommGroup M']
-  [Module T M] [Module T' M'] {a : T →+* T'} (φ : M →ₛₗ[a] T' × M')
+variable
+  {T T' M M' : Type}
+  [CommRing T] [CommRing T'] [AddCommGroup M] [AddCommGroup M'] [Module T M] [Module T' M']
+  {a : T →+* T'} (φ : M →ₛₗ[a] T' × M')
 
 /-- The map `exteriorMap m` acts on the scalar (degree zero) part through the ring map `a`. -/
 lemma algebraMapInv_exteriorMap (m : M →ₛₗ[a] M') (x : ExteriorAlgebra T M) :
     algebraMapInv (exteriorMap m x) = a (algebraMapInv x) := by
   simpa only [exteriorMap] using ExteriorAlgebra.algebraMapInv_semilinearMap m x
 
-/-- Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
+/--
+Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
 `⋀ M → ⋀ (T' × M')` induced by `φ`, followed by contraction with the first projection and then the
-map to `⋀ M'`. -/
+map to `⋀ M'`.
+-/
 noncomputable def contraction : ExteriorAlgebra T M →ₛₗ[a] ExteriorAlgebra T' M' where
   toFun :=
-    ExteriorAlgebra.map (LinearMap.snd T' T' M') ∘
-      CliffordAlgebra.contractLeft (LinearMap.fst T' T' M') ∘ exteriorMap φ
+    ExteriorAlgebra.map (LinearMap.snd T' T' M')
+      ∘ CliffordAlgebra.contractLeft (LinearMap.fst T' T' M') ∘ exteriorMap φ
   map_add' x y := by
     dsimp only [Function.comp_apply]
     rw [(exteriorMap φ).map_add, map_add, map_add]
@@ -276,8 +288,10 @@ private lemma contraction_eq_semilinearContraction (x : ExteriorAlgebra T M) :
 lemma contraction_one : contraction φ 1 = 0 :=
   (contraction_eq_semilinearContraction φ 1).trans (ExteriorAlgebra.semilinearContraction_one φ)
 
-/-- For semilinear φ: M→T'×M', the map of exterior algebras ΛM→ΛM' induced by the second
-component M→M' of φ. -/
+/--
+For semilinear φ: M→T'×M', the map of exterior algebras ΛM→ΛM' induced by the second
+component M→M' of φ.
+-/
 noncomputable abbrev exteriorMapSnd : ExteriorAlgebra T M →+* ExteriorAlgebra T' M' :=
   exteriorMap (LinearMap.snd T' T' M' ∘ₛₗ φ)
 

@@ -33,12 +33,13 @@ character of the finite adeles and `ϖ = S.deltaE` generates the different of `E
 lemma selfDualChar_apply {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
     (x : 𝔸f E) : S.selfDualChar x = ψf E (algebraMap E (𝔸f E) (-(S.deltaE : E)⁻¹) * x) := rfl
 
-variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
-  (T : Finset (FinPlace E))
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰) (T : Finset (FinPlace E))
 
-/-- The character `S.selfDualChar` of the finite adeles, `x ↦ ψ_f(-x / ϖ)`, read on the product of
+/--
+The character `S.selfDualChar` of the finite adeles, `x ↦ ψ_f(-x / ϖ)`, read on the product of
 the completions at `T` through extension by zero (`adeleOfLocal`). Here `ψ_f = ψf E` is the standard
-character of the finite adeles, and `ϖ = S.deltaE` generates the different of `E`. -/
+character of the finite adeles, and `ϖ = S.deltaE` generates the different of `E`.
+-/
 noncomputable def charOnPlaces : AddChar (LocProd T) ℂ :=
   S.selfDualChar.compAddMonoidHom (adeleOfLocal T)
 
@@ -54,8 +55,10 @@ lemma charOnPlaces_evalPlaces {x : 𝔸f E} (hx : x ∈ integralOff T) :
 lemma continuous_charOnPlaces : Continuous (S.charOnPlaces T) :=
   continuous_ψf.subtypeVal.comp ((continuous_adeleOfLocal T).const_mul _)
 
-/-- The character of the product of the infinite places and the completions at `T`: the product of
-the characters `wave c = exp (c - conj c)` at the infinite places and of `S.charOnPlaces T`. -/
+/--
+The character of the product of the infinite places and the completions at `T`: the product of
+the characters `wave c = exp (c - conj c)` at the infinite places and of `S.charOnPlaces T`.
+-/
 noncomputable def globalChar (x : (InfinitePlace E → ℂ) × LocProd T) : ℂ :=
   (∏ v : InfinitePlace E, wave (x.1 v)) * S.charOnPlaces T x.2
 
@@ -64,14 +67,18 @@ and the completions at `T` is continuous. -/
 lemma continuous_globalChar : Continuous (S.globalChar T) :=
   .mul (by fun_prop [wave]) ((S.continuous_charOnPlaces T).comp continuous_snd)
 
-/-- The decay factor at the places of `T` for a transform at the frequency `ξ`: the number
+/--
+The decay factor at the places of `T` for a transform at the frequency `ξ`: the number
 `[O : ξ O] ^ ((k - n⁷) / 2) / [O : O ∩ ξ⁻¹ O] ^ 3 * b ^ (n⁹ f)`, with `f` the number of infinite
-places of `E`. -/
+places of `E`.
+-/
 noncomputable def frequencyDecay (ξ : LocProd T) : ℝ :=
   √(genIndex ξ) ^ (𝔰.k - 𝔰.n ^ 7) / denomIndex O ξ ^ 3 * S.b ^ (𝔰.n ^ 9 * numInfPlaces E)
 
-/-- The number `t`, read at the infinite places with the scales `l v` and at `T`: the point with
-components `l v * Φ v t` and the image of `t` in the product of the completions at `T`. -/
+/--
+The number `t`, read at the infinite places with the scales `l v` and at `T`: the point with
+components `l v * Φ v t` and the image of `t` in the product of the completions at `T`.
+-/
 noncomputable def ratPoint (l : InfinitePlace E → ℂ) (t : E) : (InfinitePlace E → ℂ) × LocProd T :=
   (fun v : InfinitePlace E ↦ l v * Φ v t, ratToPlaces T t)
 
@@ -141,16 +148,21 @@ lemma frequency_term_le {B : ℝ} (k : ℕ) {c : InfinitePlace E → ℂ} {x : I
       rw [← mul_assoc, ← prod_pow, ← prod_mul_distrib]
     _ ≤ _ := by grw [h_inf, prod_mul_distrib, mul_assoc]
 
-/-- Let `X` be a finite set of nonzero elements of `E` that are integral off `T`, and let
+/--
+Let `X` be a finite set of nonzero elements of `E` that are integral off `T`, and let
 `‖c v‖⁻¹ ≤ |x v| ≤ B` with `1 ≤ B`. The sum over `y ∈ X` of the product of the decay factors at the
-infinite places and at `T` is at most `∏ v, (|x v| ^ k * (b B²)³)`. -/
-theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace E → ℂ)
-    (x : InfinitePlace E → ℝ) (hB : 1 ≤ B) (h_lower : ∀ v : InfinitePlace E, ‖c v‖⁻¹ ≤ |x v|)
+infinite places and at `T` is at most `∏ v, (|x v| ^ k * (b B²)³)`.
+-/
+theorem sum_frequencies_le
+    (B : ℝ)
+    (k : ℕ)
+    (X : Finset E) (c : InfinitePlace E → ℂ) (x : InfinitePlace E → ℝ)
+    (hB : 1 ≤ B) (h_lower : ∀ v : InfinitePlace E, ‖c v‖⁻¹ ≤ |x v|)
     (h_upper : ∀ v : InfinitePlace E, |x v| ≤ B) (hX₀ : ∀ y ∈ X, y ≠ 0)
-    (hXT : ∀ y ∈ X, y ∈ ratIntegralOff T) :
-    ∑ y ∈ X, (∏ v : InfinitePlace E, dampedPower k ‖c v * Φ v y‖⁻¹) *
-        (√(genIndex (ratToPlaces T y)) ^ k / denomIndex O (ratToPlaces T y) ^ 3) ≤
-      ∏ v : InfinitePlace E, |x v| ^ k * (S.b * B ^ 2) ^ 3 := by
+    (hXT : ∀ y ∈ X, y ∈ ratIntegralOff T)
+    : ∑ y ∈ X, (∏ v : InfinitePlace E, dampedPower k ‖c v * Φ v y‖⁻¹) *
+          (√(genIndex (ratToPlaces T y)) ^ k / denomIndex O (ratToPlaces T y) ^ 3)
+      ≤ ∏ v : InfinitePlace E, |x v| ^ k * (S.b * B ^ 2) ^ 3 := by
   -- The inverse cubes of the heights have sum at most `64 * 38 * exp 4` per infinite place.
   have h_const : 64 * 38 * Real.exp 4 ≤ S.b ^ 3 := by
     have h_exp : Real.exp 4 = Real.exp 1 ^ 4 := by simp [← Real.exp_natCast_mul]
@@ -255,10 +267,13 @@ lemma mem_ratIntegralOff_of_transform_ne_zero {G : 𝔸 E → ℂ}
   congr with z
   rw [hG a ha, neg_add, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_assoc]
 
-/-- The function on the adeles that reads `F` after scaling by `r` at the infinite places and
-projecting to `T`, on the adeles that are integral off `T`, and is zero elsewhere. -/
-noncomputable def extendToAdeles (r : InfinitePlace E → ℝ)
-    (F : (InfinitePlace E → ℂ) × LocProd T → ℝ) : 𝔸 E → ℝ :=
+/--
+The function on the adeles that reads `F` after scaling by `r` at the infinite places and
+projecting to `T`, on the adeles that are integral off `T`, and is zero elsewhere.
+-/
+noncomputable def extendToAdeles
+    (r : InfinitePlace E → ℝ) (F : (InfinitePlace E → ℂ) × LocProd T → ℝ)
+    : 𝔸 E → ℝ :=
   (Set.univ ×ˢ (integralOff T : Set (𝔸f E))).indicator fun z : 𝔸 E ↦
     F (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2)
 

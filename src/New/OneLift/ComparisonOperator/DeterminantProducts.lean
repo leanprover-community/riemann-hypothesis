@@ -37,8 +37,9 @@ section StackedDeterminants
 
 open Matrix MvPolynomial Finset Fintype
 
-variable {Φ a L N : Type} [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L]
-  [DecidableEq L]
+variable
+  {Φ a L N : Type}
+  [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L] [DecidableEq L]
 
 /-- If the first row block of `U` annihilates `Z`, then `U * (X | Z)` is block triangular
 after reindexing. Thus `det U * det (X | Z)` is the product of the diagonal block determinants. -/
@@ -82,19 +83,23 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
 
 namespace New.Rows
 
-/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on polynomials, with coefficients in a commutative
-semiring `A`, in the entries of `N × L` matrices `x_τ`. -/
-abbrev twoSidedSubst {A : Type*} [CommSemiring A] (c : Φ → Matrix N N A) (g : Φ → Matrix L L A) :
-    MvPolynomial (Φ × N × L) A →ₐ[A] MvPolynomial (Φ × N × L) A :=
+/--
+The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on polynomials, with coefficients in a commutative
+semiring `A`, in the entries of `N × L` matrices `x_τ`.
+-/
+abbrev twoSidedSubst {A : Type*} [CommSemiring A] (c : Φ → Matrix N N A) (g : Φ → Matrix L L A)
+    : MvPolynomial (Φ × N × L) A →ₐ[A] MvPolynomial (Φ × N × L) A :=
   aeval (R := A) fun ((τ, a, b) : Φ × N × L) ↦
     ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := A) (τ, i, j)
 
-/-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` over a commutative ring `A` as a polynomial
+/--
+Rewrites a polynomial in matrix entries `x_{τ,i,j}` over a commutative ring `A` as a polynomial
 in the first `p` columns, with coefficients polynomials in the entries of the columns indexed by
-`L`. -/
-def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
-    MvPolynomial (Φ × N × (Fin p ⊕ L)) A →ₐ[A]
-      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) A) :=
+`L`.
+-/
+def inFirstCols {A : Type} [CommRing A] {p : ℕ}
+    : MvPolynomial (Φ × N × (Fin p ⊕ L)) A →ₐ[A]
+        MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) A) :=
   aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
@@ -127,13 +132,17 @@ private lemma twoSidedSubst_stackedDet (e : a ⊕ N ≃ L) (c : Φ → Matrix N 
 
 section StackedDetProd
 
-variable (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
+variable
+  (e : a ⊕ N ≃ L)
+  [Fintype Φ]
+  {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
   (M : (τ : Φ) → ι τ → Matrix a L ℂ)
 
-/-- The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
-`x_τ` (`New.Rows.stackedDet`), columns ordered by `e`. -/
-def stackedDetProd : MvPolynomial (Φ × N × L) ℂ :=
-  ∏ τ : Φ, ∏ k : ι τ, stackedDet τ (M τ k) e
+/--
+The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
+`x_τ` (`New.Rows.stackedDet`), columns ordered by `e`.
+-/
+def stackedDetProd : MvPolynomial (Φ × N × L) ℂ := ∏ τ : Φ, ∏ k : ι τ, stackedDet τ (M τ k) e
 
 /-- Write `det (A; x_τ)` for the determinant of a constant matrix `A` stacked over the variable
 matrix `x_τ`; `stackedDetProd` is a product of these. Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in the
@@ -146,18 +155,22 @@ lemma twoSidedSubst_stackedDetProd (c : Φ → Matrix N N ℂ) (g : Φ → Matri
 
 end StackedDetProd
 
-/-- The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
+/--
+The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
 columns (`New.Rows.inFirstCols`), pair it with the basis polynomial `l` of weight `κ` (a product of
 minors, `nablaBasis`) by the form `⟨P, Q⟩ = P(∂) Q (0)` (`fockPairing`) and divide by the hook
 number. This is the integer `⟨f, f⟩` for the product `f` of the leading principal minors with
 exponents `κ`, at the ranks `rankAt (fun _ ↦ N) τ = card N`. The result is a polynomial in the
 entries of the columns `L`. If `F` is the polynomial (`toPoly`) of a vector `ζ (z)` of the Weyl
-module of weight `κ`, with `z` the columns `L`, these are the coordinates of `ζ (z)`. -/
-def firstColsCoord {p : ℕ} [Fintype Φ] (κ : Φ → ℕ → ℕ) (F : MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ)
-    (l : WeylIndexFamily (fun _ : Φ ↦ N) κ) : MvPolynomial (Φ × N × L) ℂ :=
-  (hookNumber κ (rankAt fun _ : Φ ↦ N) : ℂ)⁻¹ •
-    fockPairing (MvPolynomial (Φ × N × L) ℂ) (inFirstCols F)
-      (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l)
+module of weight `κ`, with `z` the columns `L`, these are the coordinates of `ζ (z)`.
+-/
+def firstColsCoord
+    {p : ℕ} [Fintype Φ]
+    (κ : Φ → ℕ → ℕ)
+    (F : MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ) (l : WeylIndexFamily (fun _ : Φ ↦ N) κ)
+    : MvPolynomial (Φ × N × L) ℂ :=
+  (hookNumber κ (rankAt fun _ : Φ ↦ N) : ℂ)⁻¹ • fockPairing (MvPolynomial (Φ × N × L) ℂ)
+    (inFirstCols F) (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l)
 
 omit [DecidableEq L] [DecidableEq N] in
 /-- Under `inFirstCols`, the substitution `(c, diag(1, g))` splits into `twoSidedSubst c g` on

@@ -156,8 +156,10 @@ private lemma totient_add_le_pow_twenty {N l y c : ℕ} (hNy : N ≤ y) (hly : l
 
 namespace New.OddPart
 
-variable {N : ℕ} {E : Type} [NeZero N] [Field E] [EmbeddedNumberField E]
-  (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ) [ThePrime l]
+variable
+  {N : ℕ} {E : Type} [NeZero N] [Field E] [EmbeddedNumberField E]
+  (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N)
+  (l : ℕ) [ThePrime l]
 include h_sub
 
 open scoped Matrix.Module in
@@ -403,20 +405,27 @@ private lemma apply_eq_zero_of_toAlgAut_eq_conj {E : Type} [Field E] [NumberFiel
     exact ⟨h_mem, h_cyc_one⟩
 
 /-- A single summand `(cyclotomicPowDirichlet l e ψ u).val • x (b u g) ()` in `charComponent`. -/
-private noncomputable abbrev charComponentTerm {N n : ℕ} [NeZero N] {E O : Type} [Field E]
-    [Algebra E Ω] [CommRing O] (l : ℕ) [ThePrime l] [PadicIntegerRing O l] (e : ℕ)
-    (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)) (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O))
-    (ψ : DirichletCharacter O N) (u g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
+private noncomputable abbrev charComponentTerm
+    {N n : ℕ} [NeZero N]
+    {E O : Type} [Field E] [Algebra E Ω] [CommRing O]
+    (l : ℕ) [ThePrime l] [PadicIntegerRing O l]
+    (e : ℕ) (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)) (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O))
+    (ψ : DirichletCharacter O N) (u g : Gal(Ω/ℚ))
+    : QuotSpan (l ^ n : O) :=
   (cyclotomicPowDirichlet l e ψ u).val • x (b u g) ()
 
-/-- The `ψ`-component of a cocycle `x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)`, built from
+/--
+The `ψ`-component of a cocycle `x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)`, built from
 coset representatives `σ : (ZMod N)ˣ → Gal(Ω/ℚ)` and commutator lifts
-`b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)`. -/
-private noncomputable abbrev charComponent {N n : ℕ} [NeZero N] {E O : Type} [Field E]
-    [Algebra E Ω] [CommRing O] (l : ℕ) [ThePrime l] [PadicIntegerRing O l] (e : ℕ)
-    (σ : (ZMod N)ˣ → Gal(Ω/ℚ)) (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E))
-    (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) (ψ : DirichletCharacter O N) :
-    Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
+`b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)`.
+-/
+private noncomputable abbrev charComponent
+    {N n : ℕ} [NeZero N]
+    {E O : Type} [Field E] [Algebra E Ω] [CommRing O]
+    (l : ℕ) [ThePrime l] [PadicIntegerRing O l]
+    (e : ℕ) (σ : (ZMod N)ˣ → Gal(Ω/ℚ)) (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E))
+    (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) (ψ : DirichletCharacter O N)
+    : Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
   ∑ t : (ZMod N)ˣ, charComponentTerm l e b x ψ (σ t)
 
 open scoped Matrix.Module in

@@ -69,7 +69,8 @@ lemma norm_smul_le_of_le_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace
 variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : ℝ}
 
 /-- An integral weight as a diagonal matrix. -/
-@[simp] abbrev intDiagonal (w : n → ℤ) : Matrix n n ℂ := diagonal fun i ↦ (w i : ℂ)
+@[simp]
+abbrev intDiagonal (w : n → ℤ) : Matrix n n ℂ := diagonal fun i ↦ (w i : ℂ)
 
 /-- The Cauchy–Schwarz inequality for the trace form: `‖tr (X * Y)‖` is at most the product of the
 Hilbert–Schmidt norms of `X` and `Y`. -/
@@ -283,8 +284,10 @@ lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
     rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])⟩
   rw [UnitaryGroup.frobenius_norm_mul_right S, UnitaryGroup.frobenius_norm_mul_left S]
 
-/-- The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
-coordinate projection onto the indices satisfying `p`. -/
+/--
+The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
+coordinate projection onto the indices satisfying `p`.
+-/
 def coordProj (p : n → Prop) [DecidablePred p] : Matrix n n ℂ :=
   diagonal fun i : n ↦ if p i then 1 else 0
 

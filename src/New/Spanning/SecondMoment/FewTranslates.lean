@@ -46,14 +46,17 @@ section HilbertSchmidt
 
 open Complex
 
-variable {S T : Type}
-  [NormedAddCommGroup S] [InnerProductSpace ℂ S] [FiniteDimensional ℂ S]
+variable
+  {S T : Type} [NormedAddCommGroup S] [InnerProductSpace ℂ S] [FiniteDimensional ℂ S]
   [NormedAddCommGroup T] [InnerProductSpace ℂ T] [FiniteDimensional ℂ T]
 
-/-- The values of a linear map on an orthonormal basis of the source, as one vector of a Hilbert
-space. Its inner product is the Hilbert–Schmidt inner product of maps. -/
-noncomputable def hilbertSchmidtVector : (S →ₗ[ℂ] T) →ₗ[ℂ] PiLp 2 fun _ : Fin (finrank ℂ S) ↦
-  T where
+/--
+The values of a linear map on an orthonormal basis of the source, as one vector of a Hilbert
+space. Its inner product is the Hilbert–Schmidt inner product of maps.
+-/
+noncomputable def hilbertSchmidtVector
+    : (S →ₗ[ℂ] T) →ₗ[ℂ] PiLp 2 fun _ : Fin (finrank ℂ S) ↦
+      T where
   toFun A := WithLp.toLp 2 fun i ↦ A (stdOrthonormalBasis ℂ S i)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -113,8 +116,10 @@ lemma hilbertSchmidtNorm_adjoint (A : S →ₗ[ℂ] T) :
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
 
-/-- `A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
-its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`. -/
+/--
+`A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
+its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`.
+-/
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
@@ -201,19 +206,22 @@ lemma inner_hilbertSchmidtVector_translate (B : S →ₗ[ℂ] T) (s t : Γ) :
 
 end UnitaryRep
 
-/-- **One translate.** Let a finite group `Γ` act unitarily on `T` by `ρ`, and let `pr₀` be the
+/--
+**One translate.** Let a finite group `Γ` act unitarily on `T` by `ρ`, and let `pr₀` be the
 orthogonal projection onto a stable subspace `T₀`, so that `pr₀ s = s pr₀`. Suppose that `pr₀ B` is
 almost an isometry in mean square with the error `ε`, and that `dim T₀` times the mean of
 `‖B* s B‖²` is at most `(1 + ε) (dim S)²`. Then the maps `pr₀ s B` spread (`TauCeti.IsSpread`):
 for every subspace `W` of `T₀`, of dimension `α dim T₀`, the preimage of `W` under some `pr₀ s B`
-has dimension at most `(1 + α + 3 ε) / 2 · dim S`. -/
-theorem isSpread_of_second_moment [Fintype Γ]
-    (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) {pr₀ : T →ₗ[ℂ] T}
-    (hpr₀ : pr₀.IsSymmetricProjection) (h_comm : ∀ s : Γ, Commute pr₀ (ρ s)) {B : S →ₗ[ℂ] T}
-    {ε : ℝ} (hε : 0 ≤ ε) (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε)
-    (h_moment : finrank ℂ (range pr₀) * ∑ s : Γ, hilbertSchmidtNorm (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 ≤
-      Fintype.card Γ * ((1 + ε) * finrank ℂ S ^ 2)) :
-    TauCeti.IsSpread (fun s : Γ ↦ pr₀.rangeRestrict ∘ₗ ρ s ∘ₗ B) (3 / 2 * ε) := by
+has dimension at most `(1 + α + 3 ε) / 2 · dim S`.
+-/
+theorem isSpread_of_second_moment
+    [Fintype Γ]
+    (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
+    {pr₀ : T →ₗ[ℂ] T} (hpr₀ : pr₀.IsSymmetricProjection) (h_comm : ∀ s : Γ, Commute pr₀ (ρ s))
+    {B : S →ₗ[ℂ] T} {ε : ℝ} (hε : 0 ≤ ε) (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε)
+    (h_moment : finrank ℂ (range pr₀) * ∑ s : Γ, hilbertSchmidtNorm (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2
+      ≤ Fintype.card Γ * ((1 + ε) * finrank ℂ S ^ 2))
+    : TauCeti.IsSpread (fun s : Γ ↦ pr₀.rangeRestrict ∘ₗ ρ s ∘ₗ B) (3 / 2 * ε) := by
   -- Identify `pr₀` with the orthogonal projection onto `T₀ = range pr₀` so that `pr₀.rangeRestrict`
   -- agrees with `T₀.orthogonalProjectionOnto`.
   let T₀ : Submodule ℂ T := range pr₀
@@ -230,8 +238,8 @@ theorem isSpread_of_second_moment [Fintype Γ]
     refine LinearMap.isNearIsometry_iff.2 fun U ↦ ?_
     rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ]
     exact LinearMap.isNearIsometry_iff.1 ((isNearIsometry_iff_frobenius _ _).1 h_isom) U
-  have h_spread := TauCeti.isSpread_of_sum_sq_frobenius_le (norm_rep_of_unitary hρ) h_comm' hε
-    h_isom' h_moment
+  have h_spread :=
+    TauCeti.isSpread_of_sum_sq_frobenius_le (norm_rep_of_unitary hρ) h_comm' hε h_isom' h_moment
   rw [← h_onto] at h_spread
   exact h_spread
 

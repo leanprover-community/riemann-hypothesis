@@ -46,15 +46,18 @@ namespace New
 
 open Matrix Finset Complex ComplexConjugate Norms.L2Operator DiscreteSeries
 
-variable {n : Type} [Fintype n]
+variable
+  {n : Type} [Fintype n]
   {w o : n → ℤ} {x b b' : Matrix n n ℂ} {p : n → Prop} {c : ℤ} {d : n → ℂ} [DecidablePred p]
 
 /-! ### The functions `New.weightMinors w` -/
 
-/-- Every entry `w i` of an integer vector lies between `-∑ j, |w j|` and `∑ j, |w j|`, so these
-two sums can serve as the bounds `a`, `b` in `New.weightMinors_eq_det_zpow_mul_prod`. -/
-theorem DiscreteSeries.neg_sum_abs_le_and_le_sum_abs (w : n → ℤ) (i : n) :
-    -∑ j : n, |w j| ≤ w i ∧ w i ≤ ∑ j : n, |w j| :=
+/--
+Every entry `w i` of an integer vector lies between `-∑ j, |w j|` and `∑ j, |w j|`, so these
+two sums can serve as the bounds `a`, `b` in `New.weightMinors_eq_det_zpow_mul_prod`.
+-/
+theorem DiscreteSeries.neg_sum_abs_le_and_le_sum_abs (w : n → ℤ) (i : n)
+    : - ∑ j : n, |w j| ≤ w i ∧ w i ≤ ∑ j : n, |w j| :=
   abs_le.1 (single_le_sum (fun j _ ↦ abs_nonneg (w j)) (mem_univ i))
 
 variable [DecidableEq n]
@@ -67,45 +70,53 @@ lemma conj_weightMinors : conj (weightMinors w x) = weightMinors w xᴴ := by
   have h_map (F : ℤ → ℂ) : conj (∏ᶠ t, F t) = ∏ᶠ t, conj (F t) := conjAe.toMulEquiv.map_finprod F
   simp [weightMinors, h_map, apply_ite conj]
 
-/-- For invertible `x`, the product of principal minors `weightMinors` for the weight `-w` at `x` is
-the one for `w` at `x⁻¹`. -/
-theorem weightMinors_neg (hx : x.det ≠ 0) (w : n → ℤ) :
-    weightMinors (-w) x = weightMinors w x⁻¹ := by
+/--
+For invertible `x`, the product of principal minors `weightMinors` for the weight `-w` at `x` is
+the one for `w` at `x⁻¹`.
+-/
+theorem weightMinors_neg (hx : x.det ≠ 0) (w : n → ℤ)
+    : weightMinors (-w) x = weightMinors w x⁻¹ := by
   -- Reindex the levels of `weightMinors (-w) x` by `t ↦ 1 - t`. The set `{i | 1 - t ≤ -w i}` is
   -- the complement of `{i | t ≤ w i}`, so the factors agree level by level by Jacobi's identity:
   -- the minor of `x⁻¹` on a set is the minor of `x` on the complement, divided by `x.det`.
   rw [weightMinors, weightMinors, ← finprod_comp_equiv (.subLeft (1 : ℤ))]
   refine finprod_congr fun t ↦ ?_
-  have h_compl : principalMinor x (1 - t ≤ (-w) ·) = principalMinor x (¬t ≤ w ·) := by
+  have h_compl : principalMinor x (1 - t ≤ (-w) ·) = principalMinor x (¬ t ≤ w ·) := by
     congr
     grind [Pi.neg_apply]
   rw [Equiv.subLeft_apply, h_compl, jacobi_complementary_minor hx, det_nonsing_inv,
     Ring.inverse_eq_inv']
   grind
 
-/-- For invertible `x` and integers `a`, `b` with `a ≤ w i ≤ b` for all `i`: the product of
+/--
+For invertible `x` and integers `a`, `b` with `a ≤ w i ≤ b` for all `i`: the product of
 principal minors `m_w(x) = weightMinors w x` is `x.det ^ a` times the product over the levels
-`a < t ≤ b` of the principal minor of `x` on `{i | t ≤ w i}`. -/
-theorem weightMinors_eq_det_zpow_mul_prod (hx : x.det ≠ 0) (a b : ℤ)
-    (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b) :
-    weightMinors w x = x.det ^ a * ∏ t ∈ Ioc a b, principalMinor x (t ≤ w ·) := by
-  obtain ⟨h_sub_pos, h_sub_nonpos, h_sub⟩ : Ioc 0 a ⊆ Icc (-|a|) (|a| ⊔ b) ∧
-      Ioc a 0 ⊆ Icc (-|a|) (|a| ⊔ b) ∧ Ioc a b ⊆ Icc (-|a|) (|a| ⊔ b) := by grind
+`a < t ≤ b` of the principal minor of `x` on `{i | t ≤ w i}`.
+-/
+theorem weightMinors_eq_det_zpow_mul_prod
+    (hx : x.det ≠ 0) (a b : ℤ) (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b)
+    : weightMinors w x = x.det ^ a * ∏ t ∈ Ioc a b, principalMinor x (t ≤ w ·) := by
+  obtain ⟨h_sub_pos, h_sub_nonpos, h_sub⟩
+      : Ioc 0 a ⊆ Icc (- |a|) (|a| ⊔ b) ∧ Ioc a 0 ⊆ Icc (- |a|) (|a| ⊔ b)
+        ∧ Ioc a b ⊆ Icc (- |a|) (|a| ⊔ b) := by
+    grind
   -- For `t ≤ a` the minor is `x.det` and for `b < t` it is `1`. So the factors of `weightMinors`
   -- are `1` outside the interval `[-|a|, max |a| b]`.
   have h_low (t : ℤ) (ht : t ≤ a) : principalMinor x (t ≤ w ·) = x.det := by
     grind [principalMinor_of_forall]
   have h_high (t : ℤ) (ht : b < t) : principalMinor x (t ≤ w ·) = 1 := by
     grind [principalMinor_of_forall_not]
-  have h_supp : (fun t : ℤ ↦ principalMinor x (t ≤ w ·) / ite (t ≤ 0) x.det 1).mulSupport ⊆
-      Icc (-|a|) (|a| ⊔ b) := by
+  have h_supp
+      : (fun t : ℤ ↦ principalMinor x (t ≤ w ·) / ite (t ≤ 0) x.det 1).mulSupport
+        ⊆ Icc (- |a|) (|a| ⊔ b) := by
     refine Function.mulSupport_subset_iff'.2 fun t ht ↦ ?_
     grind
   -- The factor at `t` is `x.det` if `0 < t ≤ a`; otherwise it is the minor if `a < t ≤ b`
   -- (else `1`), divided by `x.det` if `a < t ≤ 0`.
-  have h_factor (t : ℤ) : principalMinor x (t ≤ w ·) / ite (t ≤ 0) x.det 1 =
-      ite (t ∈ Ioc 0 a) x.det 1 / ite (t ∈ Ioc a 0) x.det 1 *
-        ite (t ∈ Ioc a b) (principalMinor x (t ≤ w ·)) 1 := by
+  have h_factor (t : ℤ)
+      : principalMinor x (t ≤ w ·) / ite (t ≤ 0) x.det 1
+        = ite (t ∈ Ioc 0 a) x.det 1 / ite (t ∈ Ioc a 0) x.det 1
+          * ite (t ∈ Ioc a b) (principalMinor x (t ≤ w ·)) 1 := by
     grind
   -- The powers of `x.det` from `Ioc 0 a` and `Ioc a 0` (one is empty) combine to `x.det ^ a`.
   have h_pow : x.det ^ #(Ioc 0 a) / x.det ^ #(Ioc a 0) = x.det ^ a := by
@@ -132,13 +143,13 @@ lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors 
 
 /-- For the constant weight `c`, `weightMinors` of an invertible `x` is `x.det ^ c`. -/
 @[simp]
-theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
-    weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
+theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ)
+    : weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
   simp [weightMinors_eq_det_zpow_mul_prod hx c c]
 
 /-- The weight obtained from `w` by adding `c` on the indices satisfying `p`. -/
-private abbrev shiftWeight (w : n → ℤ) (p : n → Prop) [DecidablePred p] (c : ℤ) : n → ℤ :=
-  fun i ↦ w i + if p i then c else 0
+private abbrev shiftWeight (w : n → ℤ) (p : n → Prop) [DecidablePred p] (c : ℤ) : n → ℤ := fun i ↦
+  w i + if p i then c else 0
 
 /-- For `c ≥ 0`, a predicate `p` whose entries lie above the rest (`w j ≤ w i` for `p i`, `¬p j`)
 with minimum `w m` on `p`, and `|w i| ≤ B`, removing the `c` levels `Ioc (w m) (w m + c)` from the
@@ -159,14 +170,16 @@ private lemma prod_principalMinor_sdiff_Ioc_add_ite (hc : 0 ≤ c)
     grind
   exact prod_nbij' down up (by grind) (by grind) (by grind) (by grind) h_level
 
-/-- For invertible x, an integer c ≥ 0 and a set p of indices with w_j ≤ w_i for i in p, j not
+/--
+For invertible x, an integer c ≥ 0 and a set p of indices with w_j ≤ w_i for i in p, j not
 in p: adding c to the entries of w on p multiplies m_w(x) = `weightMinors w x` (the product over
 the levels t of the principal minors on {i | t ≤ w i}, normalised by det x) by the c-th power of
-the principal minor on p. -/
-theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
-    (h_top : ∀ i j : n, p i → ¬p j → w j ≤ w i) :
-    weightMinors (fun i : n ↦ w i + (if p i then c else 0)) x =
-      weightMinors w x * principalMinor x p ^ c := by
+the principal minor on p.
+-/
+theorem weightMinors_add_ite
+    (hx : x.det ≠ 0) (hc : 0 ≤ c) (h_top : ∀ i j : n, p i → ¬ p j → w j ≤ w i)
+    : weightMinors (fun i : n ↦ w i + (if p i then c else 0)) x
+      = weightMinors w x * principalMinor x p ^ c := by
   -- Let `w m` be the least weight on `p`. The level sets `{i | t ≤ w i + c·[p i]}` of the new
   -- weight are those of `w` for `t ≤ w m`, equal `p` for the `c` levels `w m < t ≤ w m + c`, and
   -- are those of `w` at level `t - c` above.
@@ -176,25 +189,29 @@ theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
     exists_min_image {i | p i} w (hp.imp (by simp))
   obtain ⟨B, hB⟩ : ∃ B : ℤ, ∀ i, |w i| ≤ B := Finite.exists_le (|w ·|)
   set w' : n → ℤ := shiftWeight w p c
-  have h_middle :
-      ∏ t ∈ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) = principalMinor x p ^ c := by
-    have h_eq (t : ℤ) (ht : t ∈ Ioc (w m) (w m + c)) :
-        principalMinor x (t ≤ w' ·) = principalMinor x p := by
+  have h_middle
+      : ∏ t ∈ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) = principalMinor x p ^ c := by
+    have h_eq (t : ℤ) (ht : t ∈ Ioc (w m) (w m + c))
+        : principalMinor x (t ≤ w' ·) = principalMinor x p := by
       congr
       grind
     simp [prod_eq_pow_card h_eq, ← zpow_natCast, hc]
-  have h_rest : ∏ t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) =
-      ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) :=
+  have h_rest
+      : ∏ t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·)
+        = ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) :=
     prod_principalMinor_sdiff_Ioc_add_ite hc h_top (by simpa using hm)
-      (fun i hi ↦ h_min i (by simpa using hi)) hB
+      (fun i hi ↦ h_min i (by simpa using hi))
+      hB
   rw [weightMinors_eq_det_zpow_mul_prod hx (-B) (B + c) (by grind),
     weightMinors_eq_det_zpow_mul_prod hx (-B) B (by grind),
     ← prod_sdiff (by grind : Ioc (w m) (w m + c) ⊆ Ioc (-B) (B + c)), h_rest, h_middle, mul_assoc]
 
-/-- For invertible `x` and `c ≥ 0`, the weight that is `c` on `p` and `0` elsewhere gives the
-`c`-th power of the principal minor on `p`. -/
-theorem DiscreteSeries.weightMinors_ite_eq_zpow (hx : x.det ≠ 0) (hc : 0 ≤ c) :
-    weightMinors (fun i : n ↦ if p i then c else 0) x = principalMinor x p ^ c := by
+/--
+For invertible `x` and `c ≥ 0`, the weight that is `c` on `p` and `0` elsewhere gives the
+`c`-th power of the principal minor on `p`.
+-/
+theorem DiscreteSeries.weightMinors_ite_eq_zpow (hx : x.det ≠ 0) (hc : 0 ≤ c)
+    : weightMinors (fun i : n ↦ if p i then c else 0) x = principalMinor x p ^ c := by
   simpa [weightMinors_const hx] using weightMinors_add_ite (w := fun _ ↦ 0) hx hc (by simp)
 
 /-- For invertible `x` and a diagonal matrix with non-zero entries `d i`, multiplying `x` by the
@@ -224,11 +241,13 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
 
-/-- Shows that `weightMinors w` restricted to the diagonal torus is the character of
-weight `w`. -/
+/--
+Shows that `weightMinors w` restricted to the diagonal torus is the character of
+weight `w`.
+-/
 @[simp]
-theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
-    weightMinors w (diagonal d) = ∏ i : n, d i ^ w i := by
+theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0)
+    : weightMinors w (diagonal d) = ∏ i : n, d i ^ w i := by
   simpa using weightMinors_diagonal_mul (x := 1) (by simp) hd
 
 /-! ### Invertible triangular matrices -/
@@ -236,8 +255,8 @@ theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
 namespace IsBorelMatrix
 
 /-- The product of two invertible block-triangular matrices for `o` is again `IsBorelMatrix o`. -/
-theorem mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
-    IsBorelMatrix o (b * b') := ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
+theorem mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') : IsBorelMatrix o (b * b') :=
+  ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
 
 /-- The inverse of an invertible block-triangular matrix for `o` is again `IsBorelMatrix o`. -/
 theorem inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
@@ -245,19 +264,18 @@ theorem inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
   exact ⟨blockTriangular_inv_of_blockTriangular hb.1, by simp [hb.2]⟩
 
 /-- For injective `o`, every diagonal entry of a matrix with `New.IsBorelMatrix o` is nonzero. -/
-theorem diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
-    b i i ≠ 0 :=
-  prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i
-    (mem_univ i)
+theorem diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) : b i i ≠ 0 :=
+  prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i (mem_univ i)
 
 /-- For injective `o`, diagonal entries of matrices with `New.IsBorelMatrix o` multiply. -/
-theorem mul_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b)
-    (hb' : IsBorelMatrix o b') (i : n) : (b * b') i i = b i i * b' i i :=
+theorem mul_apply_diag
+    (ho : o.Injective) (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') (i : n)
+    : (b * b') i i = b i i * b' i i :=
   Fintype.sum_eq_single i (by grind [IsBorelMatrix, BlockTriangular])
 
 /-- For injective `o`, the diagonal entries of `b⁻¹` are the inverses of those of `b`. -/
-theorem inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
-    b⁻¹ i i = (b i i)⁻¹ := by
+theorem inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n)
+    : b⁻¹ i i = (b i i)⁻¹ := by
   -- Compare diagonal entries in `b⁻¹ * b = 1`.
   refine eq_inv_of_mul_eq_one_left ?_
   rw [← mul_apply_diag ho hb.inv hb, nonsing_inv_mul _ hb.2.isUnit, Matrix.one_apply_eq]
@@ -274,11 +292,13 @@ open Matrix ComplexOrder Fin
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Fischer's inequality: for a positive semidefinite complex matrix z in 2×2 block form,
-|det z| ≤ |det z₁₁| · |det z₂₂|, with z₁₁, z₂₂ the diagonal blocks. -/
-theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
-    {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef) :
-    ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
+/--
+Fischer's inequality: for a positive semidefinite complex matrix z in 2×2 block form,
+|det z| ≤ |det z₁₁| · |det z₂₂|, with z₁₁, z₂₂ the diagonal blocks.
+-/
+theorem New.fischer_det_inequality
+    {m : Type*} [Fintype m] [DecidableEq m] {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef)
+    : ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
   -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `Θ + Θᴴ = z + z`. The
   -- Ostrowski–Taussky inequality bounds `‖det (z + z)‖` by `2 ^ card * ‖det A‖ * ‖det D‖`, and
   -- the factor `2 ^ card` cancels against `det (z + z) = 2 ^ card * det z`.
@@ -289,13 +309,17 @@ theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
     (hz.add hz).norm_det_le_two_pow_mul (by simp [hΘ_add, PosSemidef.zero])
   simpa [← two_smul ℂ z, Θ] using h_bound
 
-/-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
+/--
+**Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
 disjoint union of `p` and `q`. Then the principal minor of `z` on `r` has norm at most the product
-of the norms of the principal minors on `p` and `q`. -/
-theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n → Prop)
+of the norms of the principal minors on `p` and `q`.
+-/
+theorem New.fischer_inequality
+    {z : Matrix n n ℂ} (hz : z.PosSemidef)
+    (p q : n → Prop)
     {r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
-    (h_disj : ∀ i : n, p i → ¬q i) (h_union : ∀ i : n, r i ↔ p i ∨ q i) :
-    ‖principalMinor z r‖ ≤ ‖principalMinor z p‖ * ‖principalMinor z q‖ := by
+    (h_disj : ∀ i : n, p i → ¬ q i) (h_union : ∀ i : n, r i ↔ p i ∨ q i)
+    : ‖principalMinor z r‖ ≤ ‖principalMinor z p‖ * ‖principalMinor z q‖ := by
   -- Reindex `r` as the disjoint union of `p` and `q`; the two diagonal blocks are then the
   -- principal submatrices on `p` and on `q`.
   let σ : {i // r i} ≃ {i // p i} ⊕ {i // q i} :=
@@ -323,18 +347,20 @@ variable {R I : Type} [CommRing R] {k : ℕ}
 /-- The elements of a set of `k` indices (`S : Set.powersetCard I k`) in increasing order. -/
 abbrev enumSubset [LinearOrder I] (S : Set.powersetCard I k) : Fin k → I := ofFinEmbEquiv.symm S
 
-/-- The Cauchy–Binet formula: the determinant of `A * X`, with `k` rows in `A` and `k` columns in
+/--
+The Cauchy–Binet formula: the determinant of `A * X`, with `k` rows in `A` and `k` columns in
 `X`, is the sum over the `k`-sets `S` of inner indices (listed in increasing order by
-`enumSubset S`) of the products of the minors of `X` and `A` on `S`. -/
-theorem det_mul_eq_sum_minors [Fintype I] [LinearOrder I] (A : Matrix (Fin k) I R)
-    (X : Matrix I (Fin k) R) :
-    (A * X).det = ∑ S : Set.powersetCard I k,
-      (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det :=
-  (TauCeti.det_mul_transpose_eq_sum_plucker_mul A Xᵀ).trans <|
-    sum_congr rfl fun S _ ↦ by
-      rw [mul_comm, ← det_transpose (X.submatrix _ _)]
-      exact congrArg₂ (· * ·) (TauCeti.plucker_apply (Xᵀ : Fin k → I → R) S)
-        (TauCeti.plucker_apply (A : Fin k → I → R) S)
+`enumSubset S`) of the products of the minors of `X` and `A` on `S`.
+-/
+theorem det_mul_eq_sum_minors
+    [Fintype I] [LinearOrder I] (A : Matrix (Fin k) I R) (X : Matrix I (Fin k) R)
+    : (A * X).det
+      = ∑ S : Set.powersetCard I k,
+        (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det :=
+  (TauCeti.det_mul_transpose_eq_sum_plucker_mul A Xᵀ).trans <| sum_congr rfl fun S _ ↦ by
+    rw [mul_comm, ← det_transpose (X.submatrix _ _)]
+    exact congrArg₂ (· * ·) (TauCeti.plucker_apply (Xᵀ : Fin k → I → R) S)
+      (TauCeti.plucker_apply (A : Fin k → I → R) S)
 
 end New
 

@@ -73,8 +73,9 @@ square of Jacobi symbol sums.
 
 open ArithmeticFunction DirichletCharacter Complex Moebius Finset Real ZMod vonMangoldt LSeries
   Filter jacobiSym legendreSym MeasureTheory Nat NumberTheorySymbols
-open TauCeti (gaussianMonomial gaussianTheta gaussianThetaSeries gaussianMellin
-  quadraticTwistGaussianThetaTailIntegral)
+open TauCeti
+  (gaussianMonomial gaussianTheta gaussianThetaSeries gaussianMellin
+    quadraticTwistGaussianThetaTailIntegral)
 
 namespace New
 
@@ -88,9 +89,11 @@ section ThreeLines
 
 open Set HadamardThreeLines
 
-/-- The mollifier `𝓜(s) = ∫_{1/T}^∞ θ_{μc}(u) u ^ (s - 1/2) du / u`, where `θ_{μc}` is the theta
+/--
+The mollifier `𝓜(s) = ∫_{1/T}^∞ θ_{μc}(u) u ^ (s - 1/2) du / u`, where `θ_{μc}` is the theta
 series with the coefficients `c(n) μ(n)`. For a character `c = χ` it is the truncated integral for
-`Γ_j / L`. -/
+`Γ_j / L`.
+-/
 noncomputable def mollifier (c : ℕ → ℂ) (T : ℝ) (s : ℂ) : ℂ :=
   ∫ u : ℝ in Ioi T⁻¹, (u : ℂ) ^ (s - 2⁻¹ - 1) • gaussianThetaSeries j (fun n : ℕ ↦ c n * μ n) u
 
@@ -245,20 +248,22 @@ lemma norm_gaussianMellin_mul_LFunction_le (hχ : χ.IsPrimitive) (hχ_ne : χ �
         ← le_add_of_nonneg_right (integral_norm_gaussianThetaSeries_div_nonneg (inv_pos.2 hT).le)]
 
 variable (j) in
-/-- Let `J = quadraticTwistGaussianThetaTailIntegral j (χ ·) T` and let `w` be the fraction of the
+/--
+Let `J = quadraticTwistGaussianThetaTailIntegral j (χ ·) T` and let `w` be the fraction of the
 way from `re s = 1/2` to `re s = 2`. The mollified error is at most
 `C (max 1 J)^(2 (1 - w)) T^(-w)` throughout this strip. The constant depends only on the parity
-`j`. -/
-theorem norm_mollified_error_le_three_lines :
-    ∃ C > (0 : ℝ), ∀ {T : ℝ} {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} {s : ℂ},
-      χ.IsPrimitive → χ ≠ 1 → χ (-1) = (-1) ^ j.val → 0 < T → q ≤ T ^ 2 →
-      s.re ∈ Set.Icc 2⁻¹ 2 →
-      let w := (s.re - 2⁻¹) / (2 - 2⁻¹)
-      ‖gaussianMellin j s * χ.LFunction s * mollifier j (χ ·) T s - gaussianMellin j s ^ 2‖ ≤
-        C * (max 1 (quadraticTwistGaussianThetaTailIntegral j (χ ·) T)) ^ (2 * (1 - w)) *
-          T ^ (-w) := by
-  obtain ⟨_, G, hG⟩ : DifferentiableOn ℂ (gaussianMellin j) {z : ℂ | 0 < z.re} ∧
-      ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Set.Icc 2⁻¹ 2 → ‖gaussianMellin j z‖ ≤ G :=
+`j`.
+-/
+theorem norm_mollified_error_le_three_lines
+    : ∃ C > (0 : ℝ), ∀ {T : ℝ} {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} {s : ℂ},
+      χ.IsPrimitive → χ ≠ 1 → χ (-1) = (-1) ^ j.val → 0 < T → q ≤ T ^ 2 → s.re ∈ Set.Icc 2⁻¹ 2
+        → let w := (s.re - 2⁻¹) / (2 - 2⁻¹)
+          ‖gaussianMellin j s * χ.LFunction s * mollifier j (χ ·) T s - gaussianMellin j s ^ 2‖
+            ≤ C * (max 1 (quadraticTwistGaussianThetaTailIntegral j (χ ·) T)) ^ (2 * (1 - w))
+              * T ^ (-w) := by
+  obtain ⟨_, G, hG⟩
+      : DifferentiableOn ℂ (gaussianMellin j) {z : ℂ | 0 < z.re}
+        ∧ ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Set.Icc 2⁻¹ 2 → ‖gaussianMellin j z‖ ≤ G :=
     gaussianMellin_differentiableOn_and_bdd
   set C : ℝ := 9 + G ^ 2
   have hC : 0 < C := by positivity
@@ -273,8 +278,9 @@ theorem norm_mollified_error_le_three_lines :
     have h_prod : ‖gaussianMellin j z * χ.LFunction z‖ ≤ 2 * B :=
       (norm_gaussianMellin_mul_LFunction_le hχ hχ_ne h_parity hT hq hz).trans (by gcongr)
     have h𝓜 : ‖mollifier j (χ ·) T z‖ ≤ B := (norm_mollifier_le hχ_le hT hz).trans hJ
-    calc ‖Ψ z‖ ≤ 2 * B * B + G ^ 2 := by
-          grw [norm_sub_le, norm_mul, norm_pow, hG z (by norm_num [hz]), h_prod, h𝓜]
+    calc
+      ‖Ψ z‖ ≤ 2 * B * B + G ^ 2 := by
+        grw [norm_sub_le, norm_mul, norm_pow, hG z (by norm_num [hz]), h_prod, h𝓜]
       _ ≤ C * B ^ 2 := by
         have hB_sq : 1 ≤ B ^ 2 := one_le_pow₀ hB
         dsimp [C]
@@ -284,9 +290,10 @@ theorem norm_mollified_error_le_three_lines :
       show 9 ≤ C from le_add_of_nonneg_right (sq_nonneg G)]
   -- `Γ_j`, `Γ_j L` and `𝓜` are holomorphic and bounded in the strip.
   obtain ⟨_, G₂, hG₂⟩ := mollifier_differentiableOn_and_bounded (j := j) hχ_le hT
-  obtain ⟨G₁, hG₁⟩ : ∃ G₁ : ℝ, ∀ z : ℂ,
-      z.re ∈ Set.Icc 2⁻¹ 2 → ‖mellin (gaussianTheta j (χ ·)) z‖ ≤ G₁ :=
-    (mellin_differentiableOn_and_bounded (fun _ ↦ norm_gaussianTheta_char_le hχ_ne h_parity)
+  obtain ⟨G₁, hG₁⟩
+      : ∃ G₁ : ℝ, ∀ z : ℂ, z.re ∈ Set.Icc 2⁻¹ 2 → ‖mellin (gaussianTheta j (χ ·)) z‖ ≤ G₁ :=
+    (mellin_differentiableOn_and_bounded
+      (fun _ ↦ norm_gaussianTheta_char_le hχ_ne h_parity)
       TauCeti.measurable_gaussianTheta).2
   have h_pos {x : ℝ} (hx : x ∈ Set.Icc 2⁻¹ 2) : 0 < x := lt_of_lt_of_le (by norm_num) hx.1
   have h_diff : DifferentiableOn ℂ Ψ (closure (verticalStrip 2⁻¹ 2)) := by
@@ -300,29 +307,32 @@ theorem norm_mollified_error_le_three_lines :
     grw [norm_sub_le, norm_mul, norm_pow, ← mellin_gaussianTheta_char hχ_ne h_parity (h_pos hz),
       hG z hz, hG₁ z hz, hG₂ z hz]
   let w : ℝ := (s.re - 2⁻¹) / (2 - 2⁻¹)
-  calc ‖Ψ s‖ ≤ (C * B ^ 2) ^ (1 - w) * (C * T ^ (-1 : ℝ)) ^ w :=
-        norm_le_interp_of_mem_verticalClosedStrip' (by norm_num) hs
-          h_diff.diffContOnCl h_bdd h_left h_right
+  calc
+    ‖Ψ s‖ ≤ (C * B ^ 2) ^ (1 - w) * (C * T ^ (-1 : ℝ)) ^ w :=
+      norm_le_interp_of_mem_verticalClosedStrip' (by norm_num) hs h_diff.diffContOnCl h_bdd h_left
+        h_right
     _ = C ^ (1 - w + w) * B ^ (2 * (1 - w)) * T ^ (-1 * w) := by
       simp (disch := positivity) only [mul_rpow, rpow_add, rpow_mul, rpow_two]
       ring
     _ = C * B ^ (2 * (1 - w)) * T ^ (-w) := by rw [sub_add_cancel, rpow_one, neg_one_mul]
 
 variable (j) in
-/-- For large `T`, a zero of a primitive nonprincipal character with conductor at most `T²`
+/--
+For large `T`, a zero of a primitive nonprincipal character with conductor at most `T²`
 in `re s ≥ 1/2 + 9δ`, `|im s| ≤ H` forces its theta tail above `T^(3δ)`. At the zero the
-mollified error is `-Γ_j(s)²`, whose norm has a positive lower bound on the fixed box. -/
-theorem eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
-    ∀ᶠ T : ℝ in atTop, ∀ {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} {s : ℂ},
-      χ.IsPrimitive → χ ≠ 1 → χ (-1) = (-1) ^ j.val → q ≤ T ^ 2 →
-      1 / 2 + 9 * δ ≤ s.re → |s.im| ≤ H → χ.LFunction s = 0 →
-      T ^ (3 * δ) < quadraticTwistGaussianThetaTailIntegral j (χ ·) T := by
+mollified error is `-Γ_j(s)²`, whose norm has a positive lower bound on the fixed box.
+-/
+theorem eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral (hδ : 0 < δ) (H : ℝ)
+    : ∀ᶠ T : ℝ in atTop, ∀ {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} {s : ℂ},
+        χ.IsPrimitive → χ ≠ 1 → χ (-1) = (-1) ^ j.val → q ≤ T ^ 2 →
+        1 / 2 + 9 * δ ≤ s.re → |s.im| ≤ H → χ.LFunction s = 0 →
+        T ^ (3 * δ) < quadraticTwistGaussianThetaTailIntegral j (χ ·) T := by
   obtain ⟨C, _, hC⟩ := norm_mollified_error_le_three_lines j
-  obtain ⟨c, hc_pos, hc⟩ :
-      ∃ c > 0, ∀ s ∈ Set.Icc 2⁻¹ 1 ×ℂ Set.Icc (-H) H, c ≤ ‖gaussianMellin j s‖ :=
-    exists_pos_le_norm_gaussianMellin (isCompact_Icc.reProdIm isCompact_Icc)
-      fun s hs ↦ lt_of_lt_of_le (by norm_num) (mem_reProdIm.1 hs).1.1
-  have h_lim : Tendsto (fun T : ℝ ↦ C * T ^ (-(6 * δ) ^ 2)) atTop (nhds 0) := by
+  obtain ⟨c, hc_pos, hc⟩
+      : ∃ c > 0, ∀ s ∈ Set.Icc 2⁻¹ 1 ×ℂ Set.Icc (-H) H, c ≤ ‖gaussianMellin j s‖ :=
+    exists_pos_le_norm_gaussianMellin (isCompact_Icc.reProdIm isCompact_Icc) fun s hs ↦
+      lt_of_lt_of_le (by norm_num) (mem_reProdIm.1 hs).1.1
+  have h_lim : Tendsto (fun T : ℝ ↦ C * T ^ (- (6 * δ) ^ 2)) atTop (nhds 0) := by
     simpa using (tendsto_rpow_neg_atTop (by positivity : 0 < (6 * δ) ^ 2)).const_mul C
   filter_upwards [h_lim.eventually_lt_const (pow_pos hc_pos 2), eventually_ge_atTop (1 : ℝ)]
     with T h_small hT_one q _ χ s hχ hχ_ne h_parity hq h_re h_im h_zero
@@ -336,13 +346,16 @@ theorem eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral (hδ : 0 < δ
   have hB : max 1 (quadraticTwistGaussianThetaTailIntegral j (χ ·) T) ≤ T ^ (3 * δ) :=
     max_le (one_le_rpow hT_one (by positivity)) hJ
   -- The left edge carries weight 1 - w. Even at w = 6δ the exponent is -(6δ)².
-  have h_exp : 6 * δ * (1 - w) - w ≤ -(6 * δ) ^ 2 := calc
-    _ = -(6 * δ) ^ 2 - (1 + 6 * δ) * (w - 6 * δ) := by ring
-    _ ≤ _ := sub_le_self _ (mul_nonneg (by positivity) (sub_nonneg.mpr hw))
+  have h_exp : 6 * δ * (1 - w) - w ≤ - (6 * δ) ^ 2 :=
+    calc
+      _ = - (6 * δ) ^ 2 - (1 + 6 * δ) * (w - 6 * δ) := by ring
+      _ ≤ _ := sub_le_self _ (mul_nonneg (by positivity) (sub_nonneg.mpr hw))
   apply h_small.not_ge
-  calc c ^ 2 ≤ ‖gaussianMellin j s‖ ^ 2 := by grw [hc s ⟨⟨by linarith, h_re_le⟩, abs_le.1 h_im⟩]
-    _ ≤ C * (max 1 (quadraticTwistGaussianThetaTailIntegral j (χ ·) T)) ^ (2 * (1 - w)) *
-        T ^ (-w) := by
+  calc
+    c ^ 2
+      ≤ ‖gaussianMellin j s‖ ^ 2 := by grw [hc s ⟨⟨by linarith, h_re_le⟩, abs_le.1 h_im⟩]
+    _ ≤ C * (max 1 (quadraticTwistGaussianThetaTailIntegral j (χ ·) T)) ^ (2 * (1 - w))
+        * T ^ (-w) := by
       simpa only [h_zero, mul_zero, zero_mul, zero_sub, norm_neg, norm_pow] using
         hC hχ hχ_ne h_parity hT hq (show s.re ∈ Set.Icc 2⁻¹ 2 from ⟨by linarith, by linarith⟩)
     _ ≤ C * (T ^ (3 * δ)) ^ (2 * (1 - w)) * T ^ (-w) := by gcongr
@@ -350,7 +363,7 @@ theorem eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral (hδ : 0 < δ
       rw [← rpow_mul hT.le, mul_assoc, ← rpow_add hT]
       congr 2
       ring
-    _ ≤ C * T ^ (-(6 * δ) ^ 2) := by gcongr
+    _ ≤ C * T ^ (- (6 * δ) ^ 2) := by gcongr
 
 end ThreeLines
 
@@ -548,7 +561,8 @@ lemma exists_summable_mul_norm_sum_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
           by ring, mul_rpow (by positivity) (by positivity)]
       _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (by positivity)
 
-/-- **Mean value.** Let `n°` be the odd part of `n`, `w(z) = z ^ j e^(-π z²)` and `δ > 0`. For
+/--
+**Mean value.** Let `n°` be the odd part of `n`, `w(z) = z ^ j e^(-π z²)` and `δ > 0`. For
 `T > 0`, `u ≥ 1 / T` and `|αₙ| ≤ 1`, the theta series `θ_v(u) = u ^ (1/2) ∑ₙ αₙ (-v/n°) w(n u)`
 (`gaussianThetaSeries`) satisfy `∑_{1 ≤ v ≤ T²} |θ_v(u)|² ≪_δ T² u ^ (-2 δ)`. This is a form of
 an estimate of Elliott.
@@ -558,12 +572,14 @@ weight is fixed, and the effective length `1 / u` of the sums is at most `T`, th
 range of `v`.
 
 The proof follows [Heath-Brown, *A mean value estimate for real character sums*
-(§1, Elliott's estimate and its proof, p. 236)][heath-brown1995]. -/
-theorem sum_sq_gaussianThetaSeries_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C : ℝ, ∀ T > (0 : ℝ), ∀ u ≥ T⁻¹, ∀ α : ℕ → ℂ, (∀ n : ℕ, ‖α n‖ ≤ 1) →
-      ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊,
-          ‖gaussianThetaSeries j (fun n : ℕ ↦ α n * J(-v | ordCompl[2] n)) u‖ ^ 2 ≤
-        C * (T ^ 2 * u ^ (-2 * δ)) := by
+(§1, Elliott's estimate and its proof, p. 236)][heath-brown1995].
+-/
+theorem sum_sq_gaussianThetaSeries_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ)
+    : ∃ C : ℝ, ∀ T > (0 : ℝ), ∀ u ≥ T⁻¹, ∀ α : ℕ → ℂ,
+      (∀ n : ℕ, ‖α n‖ ≤ 1)
+        → ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊,
+              ‖gaussianThetaSeries j (fun n : ℕ ↦ α n * J(-v | ordCompl[2] n)) u‖ ^ 2
+          ≤ C * (T ^ 2 * u ^ (-2 * δ)) := by
   -- Expand the square into a sum over pairs `(n, m)` with the inner sum `∑_v (-v / (n m)°)`.
   obtain ⟨M, hM, hM_ge⟩ := exists_summable_mul_norm_sum_jacobiSym_le j hδ
   refine ⟨∑' p, M p, fun T hT u hu α hα ↦ ?_⟩
@@ -572,32 +588,40 @@ theorem sum_sq_gaussianThetaSeries_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
   let θ (v : ℕ) : ℂ := gaussianThetaSeries j (fun n : ℕ ↦ α n * J(-v | ordCompl[2] n)) u
   have ha (v : ℕ) : HasSum (a v) (θ v) := by
     simpa only [θ, TauCeti.gaussianThetaSeries_def, TauCeti.gaussianTheta_def] using
-      (TauCeti.summable_gaussianTheta (j := j) (c := fun n : ℕ ↦ α n * J(-v | ordCompl[2] n))
-        (fun n ↦ norm_mul_jacobiSym_le_one hα v n) hu_pos).hasSum.mul_left (√u : ℂ)
-  have h_expand : HasSum (fun p : ℕ+ × ℕ+ ↦ ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, a v p.1 * star (a v p.2))
+      (TauCeti.summable_gaussianTheta (j := j)
+        (c := fun n : ℕ ↦ α n * J(-v | ordCompl[2] n))
+        (fun n ↦ norm_mul_jacobiSym_le_one hα v n)
+        hu_pos).hasSum.mul_left (√u : ℂ)
+  have h_expand : HasSum
+      (fun p : ℕ+ × ℕ+ ↦ ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, a v p.1 * star (a v p.2))
       (∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, θ v * star (θ v)) :=
-    hasSum_sum fun v _ ↦ (ha v).mul (g := star (a v)) (ha v).star
-      (summable_mul_of_summable_norm (ha v).summable.norm (ha v).summable.star.norm)
-  have h_pair (n m : ℕ+) (v : ℕ) : a v n * star (a v m) =
-      α n * star (α m) * (u * gaussianMonomial j (n * u) * gaussianMonomial j (m * u) : ℝ) *
-        J(-v | ordCompl[2] (n * m : ℕ)) := by
+    hasSum_sum fun v _ ↦
+      (ha v).mul (g := star (a v)) (ha v).star
+        (summable_mul_of_summable_norm (ha v).summable.norm (ha v).summable.star.norm)
+  have h_pair (n m : ℕ+) (v : ℕ)
+      : a v n * star (a v m)
+        = α n * star (α m) * (u * gaussianMonomial j (n * u) * gaussianMonomial j (m * u) : ℝ)
+          * J(-v | ordCompl[2] (n * m : ℕ)) := by
     have h_sqrt : (√u : ℂ) * √u = u := mod_cast mul_self_sqrt hu_pos.le
     rw [ordCompl_mul, mul_right' _ (ordCompl_pos 2 n.ne_zero).ne' (ordCompl_pos 2 m.ne_zero).ne']
     simp only [a, star_mul', star_intCast, star_def, conj_ofReal, ofReal_mul, Int.cast_mul]
     linear_combination α n * (starRingEnd ℂ) (α m) * gaussianMonomial j (n * u) *
       gaussianMonomial j (m * u) * J(-v | ordCompl[2] n) * J(-v | ordCompl[2] m) * h_sqrt
-  calc ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, ‖θ v‖ ^ 2
+  calc
+    ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, ‖θ v‖ ^ 2
     _ ≤ ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, θ v * star (θ v)‖ := by
       simp_rw [star_def, mul_conj']
       exact mod_cast le_norm_self _
-    _ ≤ _ := h_expand.norm_le_of_bounded (hM.hasSum.mul_right _) fun (n, m) ↦ by
-      calc ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, a v n * star (a v m)‖
-        _ = ‖α n‖ * ‖α m‖ * (u * |gaussianMonomial j (n * u)| * |gaussianMonomial j (m * u)|) *
-            ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, (J(-v | ordCompl[2] (n * m : ℕ)) : ℂ)‖ := by
-          rw [sum_congr rfl fun v _ ↦ h_pair n m v, ← mul_sum]
-          simp [abs_of_pos hu_pos]
-        _ ≤ M (n, m) * (T ^ 2 * u ^ (-2 * δ)) := by
-          grw [hα, hα, one_mul, one_mul, hM_ge T hT u hu n m]
+    _ ≤ _ :=
+      h_expand.norm_le_of_bounded (hM.hasSum.mul_right _) fun (n, m) ↦ by
+        calc
+          ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, a v n * star (a v m)‖
+          _ = ‖α n‖ * ‖α m‖ * (u * |gaussianMonomial j (n * u)| * |gaussianMonomial j (m * u)|)
+              * ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, (J(-v | ordCompl[2] (n * m : ℕ)) : ℂ)‖ := by
+            rw [sum_congr rfl fun v _ ↦ h_pair n m v, ← mul_sum]
+            simp [abs_of_pos hu_pos]
+          _ ≤ M (n, m) * (T ^ 2 * u ^ (-2 * δ)) := by
+            grw [hα, hα, one_mul, one_mul, hM_ge T hT u hu n m]
 
 /-- For `|αₙ| ≤ 1` let `θ_v(u) = u ^ (1/2) ∑_{n ≥ 1} αₙ (-v/n°) w(n u)` be the
 `gaussianThetaSeries` with the weight `w` of index `j`. Here `(-v/n°)` is the Jacobi symbol and `n°`
@@ -646,8 +670,10 @@ lemma sum_quadraticTwistGaussianThetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ
     mul_right_comm (α _), sum_add_distrib, add_mul]
   exact add_le_add (hC T hT α hα) (hC T hT _ (norm_moebius_coeff_le_one hα))
 
-/-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
-a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
+/--
+The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
+a zero in the box `re s ≥ β`, `|im s| ≤ H`.
+-/
 structure IsPrimeWithTwistZero (ψ : DirichletCharacter ℂ N) (β H : ℝ) (d : ℕ) : Prop where
   /-- The number `d` is prime. -/
   [prime : Fact d.Prime]
@@ -703,8 +729,10 @@ lemma exists_card_zero_legendreTwist_le {δ : ℝ} (hδ : 0 < δ) (H : ℝ) {M :
       rw [mul_assoc, ← rpow_add hT]
       ring_nf
 
-/-- A prime `d` of the class `a` modulo `N` is bad if some `L(s, ξ (·/d))`, with `ξ` modulo `N`, has
-a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
+/--
+A prime `d` of the class `a` modulo `N` is bad if some `L(s, ξ (·/d))`, with `ξ` modulo `N`, has
+a zero in the box `re s ≥ β`, `|im s| ≤ H`.
+-/
 def IsBadPrime (a : ZMod N) (β H : ℝ) (d : ℕ) : Prop :=
   (d : ZMod N) = a ∧ ∃ ξ : DirichletCharacter ℂ N, IsPrimeWithTwistZero ξ β H d
 

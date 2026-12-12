@@ -85,11 +85,14 @@ lemma min_ellVal_le_ellVal_add (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x + y).val :=
   le_ellVal_add (min_le_left _ _) (min_le_right _ _)
 
-/-- The valuation `v = ellVal`, with `v(ℓ) = 1`, as an additive valuation on `ℤ̄_ℓ = intQpBar ℓ`,
-the ring of integral elements of `ℚ̄_ℓ`. -/
+/--
+The valuation `v = ellVal`, with `v(ℓ) = 1`, as an additive valuation on `ℤ̄_ℓ = intQpBar ℓ`,
+the ring of integral elements of `ℚ̄_ℓ`.
+-/
 def ellAddVal : AddValuation (intQpBar ℓ) ℝ≥0∞ :=
-  .of (fun x : intQpBar ℓ ↦ ellVal x.val) ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add
-    ellVal_val_mul
+  .of
+    (fun x : intQpBar ℓ ↦ ellVal x.val)
+    ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add ellVal_val_mul
 
 /-- The additive valuation `ellAddVal` of `x : ℤ̄_ℓ` is the valuation `ellVal` of its image in
 `ℚ̄_ℓ`. -/
@@ -145,8 +148,10 @@ lemma exists_ellVal_eq (ρ : ℚ≥0) : ∃ π : intQpBar ℓ, ellVal π.val = (
 
 /-! ### The Gauss valuation -/
 
-/-- The Gauss valuation `v_ρ(g)` of radius `ρ` of a polynomial `g = ∑ y_i Y ^ i` over
-`ℤ̄_ℓ = intQpBar ℓ`: the least of the numbers `v(y_i) + ρ i`, where `v = ellVal`. -/
+/--
+The Gauss valuation `v_ρ(g)` of radius `ρ` of a polynomial `g = ∑ y_i Y ^ i` over
+`ℤ̄_ℓ = intQpBar ℓ`: the least of the numbers `v(y_i) + ρ i`, where `v = ellVal`.
+-/
 def gaussVal (ρ : ℚ≥0) (g : (intQpBar ℓ)[X]) : ℝ≥0∞ :=
   ⨅ i : ℕ, ellVal (g.coeff i).val + (ρ : ℝ≥0) * (i : ℝ≥0∞)
 
@@ -338,12 +343,14 @@ lemma exists_eq_mul_prod_roots :
     simp [gaussVal_prod_X_sub_C, min_eq_right zero_le]
   rw [ellVal_eval_eq_of_roots_eq_zero hq y z, hz, ← h_eq, gaussVal_mul, h_prod, zero_add]
 
-/-- The Gauss valuation `v_ρ(g)` of radius `ρ`, the least of the `v(y_i) + ρ i` for the coefficients
+/--
+The Gauss valuation `v_ρ(g)` of radius `ρ`, the least of the `v(y_i) + ρ i` for the coefficients
 `y_i` of `g`, is `v₀(g) + ∑ min(v(α), ρ)`: the sum is over the integral roots `α` of `g` with
-multiplicity, `v` is the valuation `ellVal` and `v₀` the Gauss valuation of radius `0`. -/
-theorem gaussVal_eq_add_sum_roots :
-    gaussVal ρ g =
-      gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
+multiplicity, `v` is the valuation `ellVal` and `v₀` the Gauss valuation of radius `0`.
+-/
+theorem gaussVal_eq_add_sum_roots
+    : gaussVal ρ g
+      = gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
   obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
   obtain ⟨y, -, hy⟩ := exists_ellVal_eval_eq_gaussVal ρ q
   have h_const : gaussVal ρ q = gaussVal 0 g := hy.symm.trans (hq y)

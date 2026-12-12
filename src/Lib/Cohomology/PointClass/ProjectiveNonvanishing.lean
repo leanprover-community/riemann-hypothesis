@@ -61,7 +61,6 @@ For a `p`-adic test with ring `R`, `T = R[1/p]` is `New.Variety.genericOver`, wi
 
 section KummerSymbol
 
-
 namespace New.Variety
 
 open CategoryTheory AddCommGrpCat TotalH thickeningOver
@@ -74,43 +73,46 @@ lemma isUnit_of_unimodular_one {A : CommAlg k} (v : (unimodular (d := 1)).toFunc
     IsUnit (v.val.down 0) := by
   simpa [unimodular, Set.range_unique] using v.prop
 
-/-- The coordinate of `𝔸¹ ∖ 0` as a map to the multiplicative group: the morphism from `ℤ[𝔸¹ ∖ 0]`,
+/--
+The coordinate of `𝔸¹ ∖ 0` as a map to the multiplicative group: the morphism from `ℤ[𝔸¹ ∖ 0]`,
 the free abelian group on the unimodular vectors of length one, to `A ↦ Aˣ` (written additively)
 on `k`-algebras. It sends a generator `[v]` to the coordinate `v 0`, a unit by
-`New.Variety.isUnit_of_unimodular_one`. -/
-def Gm.ofCoord :
-    freeAb (unimodular (k := k) (d := 1)).toFunctor ⟶ forget₂ (CommAlg k) CommRingCat ⋙ Gm :=
+`New.Variety.isUnit_of_unimodular_one`.
+-/
+def Gm.ofCoord
+    : freeAb (unimodular (k := k) (d := 1)).toFunctor ⟶ forget₂ (CommAlg k) CommRingCat ⋙ Gm :=
   freeAb.desc (fun _ v ↦ ⟨(isUnit_of_unimodular_one v).unit⟩) fun _ _ _ _ ↦ ext.2 rfl
 
-/-- On `p`-adic tests with ring `R`, the morphism `t ↦ 1 - μ t` from the additive group of
+/--
+On `p`-adic tests with ring `R`, the morphism `t ↦ 1 - μ t` from the additive group of
 `T = R[1/p]` (`New.Variety.genericCoeff`) to the units of `B = W(R♭)[1/p] / (ker θ)²`. Here `μ t` is
 `New.Variety.thickeningOver.mulMu`, the product with `μ = [ε] - 1`. As `(μ s) * (μ t) = 0`, the
-map sends sums to products, so its values are units. -/
-def thickeningOver.oneSubMu :
-    genericCoeff ⟶ thickeningOver ⋙ forget₂ (CommAlg k) CommRingCat ⋙ Gm where
+map sends sums to products, so its values are units.
+-/
+def thickeningOver.oneSubMu
+    : genericCoeff ⟶ thickeningOver ⋙ forget₂ (CommAlg k) CommRingCat ⋙ Gm where
   app c :=
-    uliftFunctor.map <| ofHom <| MonoidHom.toAdditiveRight <| MonoidHom.toHomUnits
-      { toFun t := 1 - mulMu c t.toAdd
-        map_one' := by
-          change 1 - mulMu c 0 = 1
-          rw [map_zero, sub_zero]
-        -- The product of two terms in the image of `mulMu` vanishes.
-        map_mul' := by
-          intro s t
-          let x : genericOver.obj c := s.toAdd
-          let y : genericOver.obj c := t.toAdd
-          change 1 - mulMu c (x + y) = (1 - mulMu c x) * (1 - mulMu c y)
-          have h_zero : mulMu c x * mulMu c y = 0 := by
-            exact (mulMu_proj_mul c (mulMu c x) y).symm.trans
-              (by rw [proj_mulMu, zero_mul, map_zero])
-          rw [map_add, mul_sub, sub_mul, sub_mul, mul_one, one_mul, h_zero, sub_zero, sub_sub,
-            mul_one] }
+    uliftFunctor.map <| ofHom <| MonoidHom.toAdditiveRight <| MonoidHom.toHomUnits {
+      toFun t := 1 - mulMu c t.toAdd
+      map_one' := by
+        change 1 - mulMu c 0 = 1
+        rw [map_zero, sub_zero]
+      -- The product of two terms in the image of `mulMu` vanishes.
+      map_mul' := by
+        intro s t
+        let x : genericOver.obj c := s.toAdd
+        let y : genericOver.obj c := t.toAdd
+        change 1 - mulMu c (x + y) = (1 - mulMu c x) * (1 - mulMu c y)
+        have h_zero : mulMu c x * mulMu c y = 0 := by
+          exact (mulMu_proj_mul c (mulMu c x) y).symm.trans (by rw [proj_mulMu, zero_mul, map_zero])
+        rw [map_add, mul_sub, sub_mul, sub_mul, mul_one, one_mul, h_zero, sub_zero, sub_sub,
+          mul_one]
+    }
   naturality c d f := by
     refine ext fun t ↦ Gm.ext.2 (.symm ?_)
     change thickeningOver.map f (1 - mulMu c t.down) = 1 - mulMu d (genericOver.map f t.down)
     calc
-      _ = thickeningOver.map f 1 - thickeningOver.map f (mulMu c t.down) :=
-        map_sub _ _ _
+      _ = thickeningOver.map f 1 - thickeningOver.map f (mulMu c t.down) := map_sub _ _ _
       _ = _ := congrArg₂ (· - ·) (map_one _) (map_mulMu c d f t.down)
 
 /-- On `p`-adic tests the sequence `0 → T → Bˣ → Tˣ → 0` is short exact: its first map is
@@ -296,7 +298,6 @@ product of classes.
 
 section LinePointClass
 
-
 namespace New.Variety
 
 open CategoryTheory MvPolynomial TotalH PadicTest Period PerfectLine thickeningOver CommAlgCat
@@ -438,13 +439,17 @@ private lemma thickeningOver.teichmullerLift_map {c d : PadicTest} (f : c ⟶ d)
     exact congr(.mk _ $(.symm ((IsLocalization.map_eq (powers_le_comap_powers ..) _).trans
       (congrArg _ (map_teichmuller ..)))))
 
-/-- The Teichmüller coordinate. For a `p`-adic test with ring `R`, a point `t` of the perfect disc
+/--
+The Teichmüller coordinate. For a `p`-adic test with ring `R`, a point `t` of the perfect disc
 over the tilt is an `O♭`-algebra map `O♭[ℚ≥0] → R♭` with coordinate `u = t (T ^ 1)`; it goes to the
-Teichmüller lift `[u]`, a point of the affine line over `B = W(R♭)[1/p] / (ker θ)²`. -/
-def teichmullerCoordinate : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ thickeningOver ⋙ affineSpace k 1 :=
-  ⟨fun c ↦ ↾fun t ↦ ⟨fun _ ↦ teichmullerLift c (t.down.hom (.single 1 1))⟩, fun c d f ↦ by
+Teichmüller lift `[u]`, a point of the affine line over `B = W(R♭)[1/p] / (ker θ)²`.
+-/
+def teichmullerCoordinate : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ thickeningOver ⋙ affineSpace k 1 := ⟨
+  fun c ↦ ↾fun t ↦ ⟨fun _ ↦ teichmullerLift c (t.down.hom (.single 1 1))⟩,
+  fun c d f ↦ by
     ext t
-    exact congrArg (fun b ↦ ULift.up fun (_ : Fin 1) ↦ b) (teichmullerLift_map f _)⟩
+    exact congrArg (fun b ↦ ULift.up fun (_ : Fin 1) ↦ b) (teichmullerLift_map f _)
+⟩
 
 /-- On a point of the torus `O♭[ℚ] → R♭`, the Teichmüller coordinates at `u` and at `u⁻¹` multiply
 to `1`. -/
@@ -538,14 +543,16 @@ lemma pullbackAlong_tensorPoint_comp_eq_self {N F : AbFunctor PadicTest} [HasFla
       rw [TotalH.map_id, ← homClass_comp, h_unit]
       exact comp_id
 
-/-- The class on `p`-adic tests that `λ₁` gives on the symbol `[dT/T]`
+/--
+The class on `p`-adic tests that `λ₁` gives on the symbol `[dT/T]`
 (`New.Variety.hodgeTateMap_symbolClass`): the boundary class of the pair `(𝔸¹, 𝔸¹ ∖ 0)` times the
 class of the extension `0 → T → Bˣ → Tˣ → 0` of `New.Variety.thickeningOver.shortExact_oneSubMu`,
-pulled back along `New.Variety.Gm.ofCoord`. -/
-private def unitsExtClass :
-    H (genericOver ⋙ relFreeAb (unimodular (k := k) (d := 1))) genericCoeff 2 :=
-  ((relFreeAb.shortExact (unimodular (k := k) (d := 1))).2.map_of_exact
-      (restrictAlong genericOver)).extClass.comp
+pulled back along `New.Variety.Gm.ofCoord`.
+-/
+private def unitsExtClass
+    : H (genericOver ⋙ relFreeAb (unimodular (k := k) (d := 1))) genericCoeff 2 :=
+  ((relFreeAb.shortExact (unimodular (k := k) (d := 1))).2.map_of_exact (restrictAlong
+      genericOver)).extClass.comp
     (H.map _ (genericOver.whiskerLeft Gm.ofCoord) 1 shortExact_oneSubMu.2.extClass) rfl
 
 /-- Let `s` be a section of the map of pairs induced by the coordinate of the chart `0` of `ℙ¹`
@@ -595,17 +602,22 @@ private lemma projSpace.map_unitsExtClass_eq_map_of_comp_eq {B : AbFunctor Padic
       rw [hj']
     _ = _ := H.map_comp ..
 
-/-- A point `v` of the affine line, as the map `X ↦ v` out of the coordinate ring `k[X]` of a
-standard chart of `ℙ¹`. -/
-def projSpace.affineLineToChart : affineSpace k 1 ⟶ reprBy (stdChart k 1 0).coordRing :=
-  ⟨fun _ ↦ ↾fun v ↦ ⟨ofHom (aeval v.down)⟩,
-    fun _ _ _ ↦ by ext; congrm ⟨ofHom $((comp_aeval ..).symm)⟩⟩
+/--
+A point `v` of the affine line, as the map `X ↦ v` out of the coordinate ring `k[X]` of a
+standard chart of `ℙ¹`.
+-/
+def projSpace.affineLineToChart : affineSpace k 1 ⟶ reprBy (stdChart k 1 0).coordRing := ⟨
+  fun _ ↦ ↾fun v ↦ ⟨ofHom (aeval v.down)⟩,
+  fun _ _ _ ↦ by ext; congrm ⟨ofHom $((comp_aeval ..).symm)⟩
+⟩
 
-/-- The map from the two perfect discs to `ℙ¹` given by `a`: it sends a point `u` of the disc
+/--
+The map from the two perfect discs to `ℙ¹` given by `a`: it sends a point `u` of the disc
 `true` to `[1 : a u]` in the chart `0`, and a point `u` of the disc `false` to `[a u : 1]` in the
-chart `1`. -/
-def projSpace.discsToLine (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ genericOver ⋙ affineSpace k 1) :
-    twoDiscs ⟶ genericOver ⋙ projSpace k 1 :=
+chart `1`.
+-/
+def projSpace.discsToLine (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ genericOver ⋙ affineSpace k 1)
+    : twoDiscs ⟶ genericOver ⋙ projSpace k 1 :=
   sigma.desc fun i ↦
     a ≫ whiskerLeft _ (affineLineToChart ≫ pointMap (stdChart k 1 (cond i.down 0 1)).point)
 
@@ -643,11 +655,13 @@ lemma projSpace.discsToLine_inv_eq_discsToLine
     true_and, and_true]
   exact ⟨(mul_comm _ _).trans h_mul, h_mul.symm⟩
 
-/-- The map `x ↦ [φ x] - [∞]` from `ℤ[two discs]` to `ℤ[ℙ¹]`, where `φ` is
-`New.Variety.projSpace.discsToLine a` and `∞` is the image of the origin of the disc `false`. -/
+/--
+The map `x ↦ [φ x] - [∞]` from `ℤ[two discs]` to `ℤ[ℙ¹]`, where `φ` is
+`New.Variety.projSpace.discsToLine a` and `∞` is the image of the origin of the disc `false`.
+-/
 private def projSpace.discsToLineSubInfty
-    (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ genericOver ⋙ affineSpace k 1) :
-    freeAb twoDiscs ⟶ freeAb (genericOver ⋙ projSpace k 1) :=
+    (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ genericOver ⋙ affineSpace k 1)
+    : freeAb twoDiscs ⟶ freeAb (genericOver ⋙ projSpace k 1) :=
   freeAb.map (discsToLine a) - origin ⟨false⟩ twoDiscs ≫ freeAb.map (discsToLine a)
 
 /-- On a generator `[u]`, `New.Variety.projSpace.discsToLineSubInfty a` takes the value
@@ -724,12 +738,14 @@ private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
   exact (discsToLineSubInfty_apply a c t).trans ((congrArg (fun x ↦ FreeAddCommGroup.of x - _)
     h_eq).trans (discsToLineSubInfty_apply a c t').symm)
 
-/-- A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
+/--
+A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
 from `ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` to the chains of the chart relative to the complement of `[1 : 0]`
-induced by `New.Variety.projSpace.affineLineToChart`. -/
-private def projSpace.unimodularToChart :
-    relFreeAb (unimodular (k := k) (d := 1)) ⟶
-      relFreeAb ((offPoints {affinePoint 0 0}).preimage (pointMap (stdChart k 1 0).point)) :=
+induced by `New.Variety.projSpace.affineLineToChart`.
+-/
+private def projSpace.unimodularToChart
+    : relFreeAb (unimodular (k := k) (d := 1))
+      ⟶ relFreeAb ((offPoints {affinePoint 0 0}).preimage (pointMap (stdChart k 1 0).point)) :=
   relFreeAb.map affineLineToChart fun _ _ hv ↦
     cutsOutLocus_stdChart_zero_X.preimage_fieldLocus_not.ge _
       (.trans (congrArg _ (congrArg _ (funext (aeval_X _)))) hv)
@@ -976,23 +992,28 @@ private lemma oneSub_discTwist_comp_projFirst_map_eq_zero [ThePrime p] {F : Padi
 
 section TorusMap
 
-variable (A : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ thickeningOver ⋙ affineSpace k 1)
+variable
+  (A : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ thickeningOver ⋙ affineSpace k 1)
   (hA_inv : ∀ (c : PadicTest) (t : monoidAlg ℚ ⟶ tilt c),
     (A c ⟨discToTorus coeHom ≫ t⟩).down 0 * (A c ⟨discToTorus (-coeHom) ≫ t⟩).down 0 = 1)
 
-/-- On the torus the Teichmüller coordinate `A` is a unit (`hA_inv`), so its value at a point `u` of
-the torus is a point of `unimodular` over `thickeningOver`. -/
-private def projSpace.torusPoint (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
-    (unimodular (d := 1)).toFunctor.obj (thickeningOver.obj c) :=
-  ⟨A c ⟨discToTorus coeHom ≫ t.down⟩,
-    span_eq_top_of_isUnit 0 (.of_mul_eq_one _ (hA_inv c t.down))⟩
+/--
+On the torus the Teichmüller coordinate `A` is a unit (`hA_inv`), so its value at a point `u` of
+the torus is a point of `unimodular` over `thickeningOver`.
+-/
+private def projSpace.torusPoint (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ)).obj c)
+    : (unimodular (d := 1)).toFunctor.obj (thickeningOver.obj c) :=
+  ⟨A c ⟨discToTorus coeHom ≫ t.down⟩, span_eq_top_of_isUnit 0 (.of_mul_eq_one _ (hA_inv c t.down))⟩
 
-/-- The map `ℤ[pt ⊔ torus] → ℤ[unimodular]` over `thickeningOver` that sends a point `u` of the
-torus to `New.Variety.projSpace.torusPoint A hA_inv u` and the extra point to `0`. -/
-private def projSpace.torusMap :
-    freeAb (tiltPointsSum pointOrTorus) ⟶
-      thickeningOver ⋙ freeAb (unimodular (k := k) (d := 1)).toFunctor :=
-  projFirst ≫ desc (fun c t ↦ .of (torusPoint A hA_inv c t))
+/--
+The map `ℤ[pt ⊔ torus] → ℤ[unimodular]` over `thickeningOver` that sends a point `u` of the
+torus to `New.Variety.projSpace.torusPoint A hA_inv u` and the extra point to `0`.
+-/
+private def projSpace.torusMap
+    : freeAb (tiltPointsSum pointOrTorus)
+      ⟶ thickeningOver ⋙ freeAb (unimodular (k := k) (d := 1)).toFunctor :=
+  projFirst ≫ desc
+    (fun c t ↦ .of (torusPoint A hA_inv c t))
     fun _ _ _ _ ↦ .symm congr(.of $(Subtype.ext (A.naturality_apply ..).symm))
 
 /-- `New.Variety.projSpace.torusMap` kills the extra point of `pt ⊔ torus`. -/
@@ -1187,7 +1208,6 @@ end LinePointClass
 section ProjectivePointClass
 
 open CategoryTheory Finset CartesianMonoidalCategory CommAlgCat Fin Polynomial
-
 
 /-- All `k`-points of projective space have the same class: a global function takes the same value
 at all of them. -/

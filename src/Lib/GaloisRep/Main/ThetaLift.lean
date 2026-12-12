@@ -431,23 +431,28 @@ private lemma exists_hasHeckePolyAt_scaleRoots_eq {κ' : InfinitePlace E → ℕ
       simp [hb.heckeCoeff_toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot,
         HeckeChar.atUniformizer, AutChar.spaceChar, zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), field])
 
-/-- The theta lift of `y` from `stdSpace E n` to `stdSpace E (Fin (card n + s))` by `φ` with
-character `b` and Harish-Chandra parameters `l`, `l'`. -/
-private noncomputable abbrev thetaFormLift {s : ℕ} (b : AutChar E)
-    (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → Fin (card n + s) → ℤ)
+/--
+The theta lift of `y` from `stdSpace E n` to `stdSpace E (Fin (card n + s))` by `φ` with
+character `b` and Harish-Chandra parameters `l`, `l'`.
+-/
+private noncomputable abbrev thetaFormLift
+    {s : ℕ}
+    (b : AutChar E)
+    (l : InfinitePlace E → n → ℤ)
+    (l' : InfinitePlace E → Fin (card n + s) → ℤ)
     (φ : 𝒮 ((stdSpace E n).hom (stdSpace E (Fin (card n + s)))))
-    (y : (stdSpace E n).Form (typeKernel l 1)) :
-    (stdSpace E (Fin (card n + s))).Form (typeKernel l' 1) :=
+    (y : (stdSpace E n).Form (typeKernel l 1))
+    : (stdSpace E (Fin (card n + s))).Form (typeKernel l' 1) :=
   formLift (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b) (typeKernel l 1)
     (typeKernel l' 1) φ y
 
 /-- The algebraic form attached to `thetaFormLift b l l' φ y`. -/
-private noncomputable abbrev algFormLift {κ' : InfinitePlace E → ℕ → ℕ} {s : ℕ} {b : AutChar E}
-    {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → Fin (card n + s) → ℤ}
-    (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l')
+private noncomputable abbrev algFormLift
+    {κ' : InfinitePlace E → ℕ → ℕ} {s : ℕ} {b : AutChar E} {l : InfinitePlace E → n → ℤ}
+    {l' : InfinitePlace E → Fin (card n + s) → ℤ} (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l')
     (φ : 𝒮 ((stdSpace E n).hom (stdSpace E (Fin (card n + s)))))
-    (y : (stdSpace E n).Form (typeKernel l 1)) :
-    Gf E (Fin (card n + s)) → WeylIndex (Fin (card n + s)) κ' → ℂ :=
+    (y : (stdSpace E n).Form (typeKernel l 1))
+    : Gf E (Fin (card n + s)) → WeylIndex (Fin (card n + s)) κ' → ℂ :=
   (toAlgForm _ hl' (thetaFormLift b l l' φ y)).val
 
 /-- If an arrow `φ` for the theta kernel from `stdSpace E n` to `stdSpace E (Fin (card n + s))`

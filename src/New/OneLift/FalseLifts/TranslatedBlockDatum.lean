@@ -60,13 +60,16 @@ variable [Fintype n]
 variable (E r n) in
 /-- The action `x ↦ h x` of the finite adelic points of `U(V)` on finite adelic `n × r` matrices. -/
 def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
-  toFun h :=
-    { toFun x := matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x)
-      map_add' x y := congrArg matrixToVec (Matrix.mul_add _ (vecToMatrix x) (vecToMatrix y))
-      map_smul' c x := congrArg matrixToVec (Matrix.mul_smul _ c (vecToMatrix x)) }
+  toFun h := {
+    toFun x := matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x)
+    map_add' x y := congrArg matrixToVec (Matrix.mul_add _ (vecToMatrix x) (vecToMatrix y))
+    map_smul' c x := congrArg matrixToVec (Matrix.mul_smul _ c (vecToMatrix x))
+  }
   map_one' := LinearMap.ext fun x ↦ congrArg matrixToVec (vecToMatrix x).one_mul
-  map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
-    (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
+  map_mul' h k :=
+    LinearMap.ext fun x ↦
+      congrArg matrixToVec
+        (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
 /-- `leftMul E r n h x` is `matrixToVec` of the matrix product
 `h * vecToMatrix x`. -/
@@ -163,8 +166,10 @@ lemma mem_levelGroup_of_reduceAt {k : stdLevel E n}
   rintro (i | i) -
   exacts [mem_stabilizer_col_iff.2 (h_chosen i), (mem_rangeParabolic_iff O.incl).2 (h_twist i)]
 
-/-- The function `Ψ_bl(· A)`: the block datum of `O` as a function of an adelic `n × r` matrix,
-translated on the right by `A`. -/
+/--
+The function `Ψ_bl(· A)`: the block datum of `O` as a function of an adelic `n × r` matrix,
+translated on the right by `A`.
+-/
 def translatedBlockFn (O : DescentPair E r n) (A : Gf E r) (x : n × r → 𝔸f E) : ℂ :=
   residueDatum O.placeAt O.residueBlockDatum (matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E))))
 
@@ -178,8 +183,8 @@ lemma isSchwartzBruhat_residueDatum_residueBlockDatum :
 instance (A : Gf E r) : IsSchwartzBruhat O.places (O.translatedBlockFn A) := by
   -- The map `x ↦ x A` is given by an invertible matrix `T` on the entries of `x`.
   let T : GL (n × r) (𝔸f E) := (G.onHom (s := 1) (s' := (1 : n → ℤˣ)) ((1, A), 1)).2⁻¹.val
-  have h_eq (x : n × r → 𝔸f E) :
-      residueDatum O.placeAt O.residueBlockDatum (T.val *ᵥ x) = O.translatedBlockFn A x := by
+  have h_eq (x : n × r → 𝔸f E)
+      : residueDatum O.placeAt O.residueBlockDatum (T.val *ᵥ x) = O.translatedBlockFn A x := by
     simp [T, translatedBlockFn, onHom_snd_inv_mulVec]
   simpa only [h_eq] using (isSchwartzBruhat_residueDatum_residueBlockDatum (O := O)).comp_mulVec T
 
@@ -357,15 +362,19 @@ lemma exists_leftMul_eq_of_translatedBlockFn_ne_zero {A : Gf E r} {x : n × r �
   rw [matrixAt_leftMul, matrixAt_inclMatrix_mul, ← Matrix.mul_assoc, h_comp,
     completeColumns_mul_inclMatrix, map_inv, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
-/-- The translation `Ψ ↦ c Ψ(h⁻¹ ·)` by an element `h` of the level group of `O`, where `c` is the
+/--
+The translation `Ψ ↦ c Ψ(h⁻¹ ·)` by an element `h` of the level group of `O`, where `c` is the
 conjugate of the level character `O.levelChar h`: the product over the places `w ∈ Q` of
-`χ_w(det h_w')⁻¹`, for the first diagonal block `h_w'` of the reduction of `h` at `w`. -/
-def levelTranslate (O : DescentPair E r n) :
-    Representation ℂ O.levelGroup ((n × r → 𝔸f E) → ℂ) where
+`χ_w(det h_w')⁻¹`, for the first diagonal block `h_w'` of the reduction of `h` at `w`.
+-/
+def levelTranslate (O : DescentPair E r n)
+    : Representation ℂ O.levelGroup ((n × r → 𝔸f E) → ℂ) where
   toFun h := star (O.levelChar h) • LinearMap.funLeft ℂ ℂ (leftMul E r n h.val⁻¹)
   map_one' := LinearMap.ext fun Ψ ↦ funext fun x ↦ by simp
-  map_mul' h k := LinearMap.ext fun Ψ ↦ funext fun x ↦ by
-    simpa [mul_assoc] using mul_left_comm (star (O.levelChar h)) (star (O.levelChar k)) _
+  map_mul' h k :=
+    LinearMap.ext fun Ψ ↦
+      funext fun x ↦ by
+        simpa [mul_assoc] using mul_left_comm (star (O.levelChar h)) (star (O.levelChar k)) _
 
 lemma levelTranslate_apply (h : O.levelGroup) (Ψ : (n × r → 𝔸f E) → ℂ) (x : n × r → 𝔸f E) :
     O.levelTranslate h Ψ x = star (O.levelChar h) * Ψ (leftMul E r n h.val⁻¹ x) := rfl

@@ -39,8 +39,10 @@ namespace New
 
 variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
 
-/-- `𝖿_χ(s)` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. The entire function `entireL χ`
-has the factor `s - 1` in that case; dividing by `s` keeps the size of `L(s, χ)` for large `|s|`. -/
+/--
+`𝖿_χ(s)` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. The entire function `entireL χ`
+has the factor `s - 1` in that case; dividing by `s` keeps the size of `L(s, χ)` for large `|s|`.
+-/
 def regularL (s : ℂ) : ℂ := entireL χ s / if χ = 1 then s else 1
 
 /-- `𝖿_χ` (`regularL χ`: `L(s, χ)`, times `(s - 1) / s` if `χ` is principal) is holomorphic in

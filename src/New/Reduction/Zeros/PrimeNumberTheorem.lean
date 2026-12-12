@@ -48,9 +48,11 @@ lemma sum_Icc_vonMangoldt_le_six_mul {z : ℝ} (hz : 0 ≤ z) : ∑ n ∈ Icc 0 
     _ ≤ 6 * z := by gcongr; linarith [log_four_eq, log_two_lt_d9]
 
 variable (d q) in
-/-- The error `𝓔_q(t) = ∑_{n ≤ t} λ(n) - t / φ(q)` in the count with the weights
+/--
+The error `𝓔_q(t) = ∑_{n ≤ t} λ(n) - t / φ(q)` in the count with the weights
 `λ = lambdaKResidueClass d q`, that is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q` and `λ(n) = 0`
-otherwise. -/
+otherwise.
+-/
 noncomputable def countError (t : ℝ) : ℝ := ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n - t / φ q
 
 /-- Let `d` be a prime and `q ≠ 0`, and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))`
@@ -206,17 +208,20 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
   exact differentiableAt_and_norm_logDerivMean_div_le hl h_re
     (fun ψ ↦ hl_char ψ s h_re' h_norm) (fun ψ ↦ hl_twist ψ s h_re' h_norm)
 
-/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
+/--
+**Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
 `d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`
 satisfies `|R_q(exp v)| ≤ 1 / v ^ B` for all sufficiently large `v`. The proof applies a Tauberian
 theorem to the Laplace transform of `v ↦ R_q(exp v)`. The estimate also follows from the
-Siegel–Walfisz theorem. -/
-theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
-    ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
+Siegel–Walfisz theorem.
+-/
+theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ)
+    : ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
   -- Apply the Tauberian theorem to `v ↦ R_q(e^v)` and `F(s) = logDerivMean d q s / s`.
   let F : ℂ → ℂ := fun s ↦ logDerivMean d q s / s
-  have h_transform (s : ℂ) (hs : 2 < s.re) : (F s - F 1) / (s - 1) =
-      ∫ v : ℝ in Set.Ioi 0, (primeRemainder d q (rexp v) : ℂ) * cexp ((1 - s) * v) := by
+  have h_transform (s : ℂ) (hs : 2 < s.re)
+      : (F s - F 1) / (s - 1)
+        = ∫ v : ℝ in Set.Ioi 0, (primeRemainder d q (rexp v) : ℂ) * cexp ((1 - s) * v) := by
     simp [F, integral_primeRemainder hd h_cop (one_lt_two.trans hs),
       ofReal_re_logDerivMean_one hd h_cop]
   exact eventually_abs_le_inv_pow_of_transform (by fun_prop [primeRemainder, lambdaKSum])

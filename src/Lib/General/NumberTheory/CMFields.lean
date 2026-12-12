@@ -136,7 +136,6 @@ lemma aeval_root_finAdele_eq_zero_iff (q : (𝔸f E)[X]) :
   simpa only [Polynomial.aeval_def, IsDedekindDomain.algebraMap_finiteAdeleExtensionAlgebra,
     ← aeval_root_finAdele_eq_eval₂] using (AdjoinRoot.aeval_finiteAdele_eq_zero_iff (P := P) q)
 
-
 variable [IsCMField E]
 
 /-- Let `star` and `conj` be complex conjugation, extended to finite adeles. If `c` represents the
@@ -154,21 +153,27 @@ lemma aeval_root_finAdele_map_conj_comp [IsCMField (AdjoinRoot P)] {c : E[X]}
   exact (map_aeval_eq_aeval_map (ψ := starRingEnd _) (φ := conj)
     (RingHom.ext fun a ↦ adeleMap_star (of P) a) q _).symm
 
-/-- Let `L = E[X]/(P)` be a CM field. An algebra map `ε` from the polynomials over the finite adeles
+/--
+Let `L = E[X]/(P)` be a CM field. An algebra map `ε` from the polynomials over the finite adeles
 `𝔸f E` to `𝔸f L` presents `𝔸f L` as `(𝔸f E)[X]/(P)`, compatibly with `E[X] → L` and with complex
-conjugation. -/
-structure IsFinAdelePresentation (P : E[X]) [Fact (Irreducible P)] [IsCMField (AdjoinRoot P)]
-    (ε : (𝔸f E)[X] →ₐ[𝔸f E] 𝔸f (AdjoinRoot P)) : Prop where
+conjugation.
+-/
+structure IsFinAdelePresentation
+    (P : E[X]) [Fact (Irreducible P)] [IsCMField (AdjoinRoot P)]
+    (ε : (𝔸f E)[X] →ₐ[𝔸f E] 𝔸f (AdjoinRoot P))
+    : Prop where
   /-- Every finite adele of `L` is a value of `ε`. -/
   surjective : Function.Surjective ε
   /-- The kernel of `ε` consists of the multiples of `P`. -/
   eq_zero_iff (q : (𝔸f E)[X]) : ε q = 0 ↔ P.map (algebraMap E (𝔸f E)) ∣ q
   /-- On polynomials over `E`, the map `ε` agrees with `E[X] → L`. -/
   apply_map (q : E[X]) : ε (q.map (algebraMap E (𝔸f E))) = AdjoinRoot.mk P q
-  /-- If `c` represents the conjugate of the root of `P`, then conjugating the coefficients of `q`
-  and substituting `c` for `X` conjugates `ε q`. -/
-  apply_map_conj_comp {c : E[X]} (hc : AdjoinRoot.mk P c = star (root P)) (q : (𝔸f E)[X]) :
-    ε ((q.map conj).comp (c.map (algebraMap E (𝔸f E)))) = star (ε q)
+  /--
+  If `c` represents the conjugate of the root of `P`, then conjugating the coefficients of `q`
+  and substituting `c` for `X` conjugates `ε q`.
+  -/
+  apply_map_conj_comp {c : E[X]} (hc : AdjoinRoot.mk P c = star (root P)) (q : (𝔸f E)[X])
+    : ε ((q.map conj).comp (c.map (algebraMap E (𝔸f E)))) = star (ε q)
 
 /-- Let `P` be an irreducible polynomial over the CM field `E` such that every complex root `r`
 of `P`, under every embedding of `E`, satisfies `r * star r = ν` for a fixed rational `ν`. Then

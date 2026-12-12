@@ -69,38 +69,48 @@ lemma exists_map_eq_map_pow_of_isTameGenerator {C : Type} [CommMonoid C] {ψ : G
       ⟨s * g * s⁻¹, hg.conj s⟩).left
   rwa [h_conj] at h_power
 
-variable [NumberField.IsCMField E] {S₀ : Finset (FinPlace E)}
-  {g₀ : Gal(Ω/E)} {ι κ : Type} {n : ι → Type} [∀ i : ι, Fintype (n i)] [∀ i : ι, DecidableEq (n i)]
+variable
+  [NumberField.IsCMField E]
+  {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} {ι κ : Type} {n : ι → Type}
+  [∀ i : ι, Fintype (n i)] [∀ i : ι, DecidableEq (n i)]
   {O : CoeffRing ℓ} (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val (n i))
   (Y : κ → StickelbergerSystem ℓ S₀ g₀)
 
 open scoped Classical in
-/-- The conclusions of the general twisting theorem for Selmer data `T i`, Stickelberger systems
+/--
+The conclusions of the general twisting theorem for Selmer data `T i`, Stickelberger systems
 `Y k`, a bound `ε`, a set of primes `Q` and one character `ψ`. The datum `T i` is a lattice
 `O ^ n i` with a Galois action unramified outside `S₀`, local conditions above `ℓ` and a finite
 number `β_T = (T i).β`, a sum of lengths of `O`-modules. The system `Y k` has elements
 `Θ_Q = (Y k).element Q` of the group rings of class groups `Cl_Q` and a finite number
 `β = (Y k).β`, a sum of valuations. The element `g₀` enters the bounds through `β_T` and `β`.
 Below, `v` is the valuation `ellVal` with `v(ℓ) = 1`. The finite sum in (c) forces
-ramification at every place of `Q` (`IsSmallTwist.ramified`). -/
-structure IsSmallTwist (ε : ℝ≥0) (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ) :
-    Prop where
-  /-- `ψ` comes by `y ↦ y / ȳ` from an idele class character of tame level `Q` trivial above `ℓ`;
+ramification at every place of `Q` (`IsSmallTwist.ramified`).
+-/
+structure IsSmallTwist (ε : ℝ≥0) (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ)
+    : Prop where
+  /--
+  `ψ` comes by `y ↦ y / ȳ` from an idele class character of tame level `Q` trivial above `ℓ`;
   so it is locally constant, anticyclotomic, unramified outside `Q ∪ Q̄` and trivial on the
-  decomposition groups above `ℓ`. -/
+  decomposition groups above `ℓ`.
+  -/
   isFromU1 : IsFromU1 (placesDividing E ℓ) Q ψ
-  /-- (a) `len Sel_Q(T ψ) ≤ β_T + ε` for each datum, with lengths scaled so that
-  `len (O / ℓ) = 1`. -/
+  /--
+  (a) `len Sel_Q(T ψ) ≤ β_T + ε` for each datum, with lengths scaled so that
+  `len (O / ℓ) = 1`.
+  -/
   length_le (i : ι) : (T i).TwistedLengthLe Q ψ (O.normLength (T i).β + ε)
   /-- (b) `v(ψ(Θ_Q)) ≤ β + ε` for each system. -/
   ellVal_value_le (k : κ) : ellVal (groupRingEval ψ ((Y k).element Q)) ≤ (Y k).β + ε
-  /-- (c) `∑ v(ψ(γ_w) - 1) ≤ ε`, over `w ∈ Q ∪ Q̄`, for any tame generators `γ_w` at any places
-  `A w` above `w`. -/
-  sum_le_of_isTameGenerator (A : FinPlace E → ClosurePlace)
-    (hA : ∀ w : FinPlace E, IsPlaceOver (A w) w)
+  /--
+  (c) `∑ v(ψ(γ_w) - 1) ≤ ε`, over `w ∈ Q ∪ Q̄`, for any tame generators `γ_w` at any places
+  `A w` above `w`.
+  -/
+  sum_le_of_isTameGenerator
+    (A : FinPlace E → ClosurePlace) (hA : ∀ w : FinPlace E, IsPlaceOver (A w) w)
     (γ : ∀ w : FinPlace E, inertiaGroup Gal(Ω/E) (A w))
-    (hγ : ∀ w : FinPlace E, IsTameGenerator (γ w)) :
-    ∑ w ∈ Q ∪ Q.image star, ellVal (ψ (γ w) - 1) ≤ ε
+    (hγ : ∀ w : FinPlace E, IsTameGenerator (γ w))
+    : ∑ w ∈ Q ∪ Q.image star, ellVal (ψ (γ w) - 1) ≤ ε
 
 /-- If `ψ` satisfies `IsSmallTwist T Y ε Q ψ` (the conclusions of the general twisting theorem with
 bound `ε`), then it satisfies `IsSmallTwist T Y ε' Q ψ` for every `ε' ≥ ε`. -/
@@ -114,7 +124,8 @@ lemma IsSmallTwist.mono {ε ε' : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(�
 
 namespace IsSmallTwist
 
-variable {T Y} {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(Ω/E) →* PadicAlgCl ℓ}
+variable
+  {T Y} {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(Ω/E) →* PadicAlgCl ℓ}
   (hψ : IsSmallTwist T Y ε Q ψ)
 
 include hψ
@@ -158,17 +169,19 @@ lemma exists_nnrat_mul_le (s : ℕ) {ε : ℝ≥0} (hε : 0 < ε) :
 
 namespace TwistPolynomials
 
-variable {T Y} {s₀ N : ℕ} {r : ℚ≥0} (X : TwistPolynomials T Y s₀ r N) {ζ : X.auxPrimes → intQpBar ℓ}
-  (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
+variable
+  {T Y} {s₀ N : ℕ} {r : ℚ≥0} (X : TwistPolynomials T Y s₀ r N)
+  {ζ : X.auxPrimes → intQpBar ℓ} (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
 include hζ
 
-/-- The character `ψ = ∏ ζ_𝔮 ^ λ_𝔮`, a product over the primes `𝔮` of `X.auxPrimes`, for twist
+/--
+The character `ψ = ∏ ζ_𝔮 ^ λ_𝔮`, a product over the primes `𝔮` of `X.auxPrimes`, for twist
 polynomials `X` with homomorphisms `λ_𝔮 = X.primeChar 𝔮` to `ℤ / ℓ ^ N`, and for roots of unity
 `ζ_𝔮` of order dividing `ℓ ^ N` in the ring `intQpBar ℓ` of integers of `PadicAlgCl ℓ`. The
 parameters `s₀` (at least twice the number of primes) and `r` (a lower bound for the valuations of
-the points of `X`) play no part in the definition. -/
-abbrev twist : Gal(Ω/E) →* PadicAlgCl ℓ :=
-  pointChar X.primeChar (fun v ↦ (ζ v : PadicAlgCl ℓ)) hζ
+the points of `X`) play no part in the definition.
+-/
+abbrev twist : Gal(Ω/E) →* PadicAlgCl ℓ := pointChar X.primeChar (fun v ↦ (ζ v : PadicAlgCl ℓ)) hζ
 
 /-- The value of the twist at `g` is `∏ ζ_𝔮 ^ λ_𝔮(g)`, with `λ_𝔮(g)` read in `[0, ℓ ^ N)`. -/
 lemma twist_apply (g : Gal(Ω/E)) :
@@ -357,8 +370,8 @@ private lemma TwistPolynomials.exists_isSmallTwist_pow {s₀ N h₀ m : ℕ} {r 
 end
 
 /-- The polynomial obtained from `P` by substituting `(1 + X u) ^ j - 1` for each variable `X u`. -/
-private noncomputable def shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ) :
-    MvPolynomial σ (intQpBar ℓ) :=
+private noncomputable def shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ)
+    : MvPolynomial σ (intQpBar ℓ) :=
   aeval (fun u : σ ↦ ((1 + X u) ^ j - 1 : MvPolynomial σ (intQpBar ℓ))) P
 
 /-- Evaluating `shiftPowPoly P j` at `y` equals evaluating `P` at `(1 + y u) ^ j - 1`. -/
@@ -471,7 +484,8 @@ private lemma exists_rootsOfUnity_twistPolynomials [Finite ι] [Finite κ]
     h_roots X.auxPrimes P x h_card hx hP
   exact ⟨ζ, hζ, hζ_far, fun i j hj ↦ hζ_val (.inl i) j hj, fun k j hj ↦ hζ_val (.inr k) j hj⟩
 
-/-- The twisting theorem, general form. Let `E` be a CM number field inside the algebraic closure
+/--
+The twisting theorem, general form. Let `E` be a CM number field inside the algebraic closure
 `Ω` of `ℚ`, let `ℓ` be a prime, `v` the valuation of `PadicAlgCl ℓ` with `v(ℓ) = 1`, and `O` the
 ring of integers of a finite Galois extension of `ℚ_ℓ`; lengths are scaled so that
 `len (O / ℓ) = 1`. Let `S₀` be a finite set of places of `E` and `g₀` be inertial at a place of `S₀`
@@ -495,11 +509,15 @@ and
 * the Selmer group of each `T i` twisted by `χ` has length at most `β_T + ε`;
 * `v(χ(Θ_Q)) ≤ β + ε` for each `Y k`;
 * `∑ v(χ(γ_w) - 1) ≤ ε`, over the primes `w` of `Q` and their conjugates, for any generators `γ_w`
-  of tame inertia above `w`. -/
-theorem exists_anticyclotomic_twist [Finite ι] [Finite κ]
-    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) {M : ℕ} (hM : IsTorsionLevel T M)
-    {m : ℕ} (hm : 1 ≤ m) {ε : ℝ≥0} (hε : 0 < ε) :
-    ∃ (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ),
+  of tame inertia above `w`.
+-/
+theorem exists_anticyclotomic_twist
+    [Finite ι] [Finite κ]
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ))
+    {M : ℕ} (hM : IsTorsionLevel T M)
+    {m : ℕ} (hm : 1 ≤ m)
+    {ε : ℝ≥0} (hε : 0 < ε)
+    : ∃ (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ),
       IsAuxiliary S₀ Q ∧ ∀ j ∈ Set.Icc 1 m, IsSmallTwist T Y ε Q (ψ ^ j) := by
   -- Reduce to `ε < 1`, find roots of unity via `exists_rootsOfUnity_twistPolynomials`, and
   -- construct the twist via `TwistPolynomials.exists_isSmallTwist_pow`.
@@ -507,8 +525,11 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ]
   · obtain ⟨Q, ψ, hQ, hψ⟩ := h_small one_half_pos one_half_lt_one
     exact ⟨Q, ψ, hQ, fun j hj ↦ (hψ j hj).mono T Y (one_half_lt_one.le.trans (not_lt.1 hε_one))⟩
   -- Choose `s₀`, then `r`, then `h₀`, and only then the level `N ≥ h₀` and the polynomials.
-  obtain ⟨s₀, hs₀, h_eventually⟩ : ∃ s₀ : ℕ, 1 ≤ s₀ ∧ ∀ r : ℚ≥0, 0 < r → s₀ * r < 1 →
-      ∀ᶠ N : ℕ in atTop, Nonempty (TwistPolynomials T Y s₀ r N) :=
+  obtain ⟨s₀, hs₀, h_eventually⟩
+      : ∃ s₀ : ℕ,
+        1 ≤ s₀
+          ∧ ∀ r : ℚ≥0,
+            0 < r → s₀ * r < 1 → ∀ᶠ N : ℕ in atTop, Nonempty (TwistPolynomials T Y s₀ r N) :=
     exists_twistPolynomials T Y hg₀ hM
   obtain ⟨r, hr_pos, hr_ε⟩ : ∃ r : ℚ≥0, 0 < r ∧ s₀ * (r : ℝ≥0) ≤ ε / 2 :=
     exists_nnrat_mul_le s₀ (half_pos hε)

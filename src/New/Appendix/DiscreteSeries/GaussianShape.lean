@@ -44,8 +44,9 @@ open Matrix MeasureTheory Finset Fintype Ring Complex ComplexConjugate
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε} {δ T q : ℝ}
-  {h L A : ℕ} {a b : ℤ} {w : n → ℤ}
+variable
+  {n : Type} [Fintype n] [DecidableEq n]
+  {ε : n → ℤˣ} {l : HCParam ε} {δ T q : ℝ} {h L A : ℕ} {a b : ℤ} {w : n → ℤ}
 
 section Dimension
 
@@ -302,10 +303,11 @@ private lemma integrable_norm_weightMinors_sq (μ : n → ℤ) :
   integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
 
 /-- The integrand of `l.flenstedJensen 1 y` at `k ∈ maxCompactU ε`. -/
-private noncomputable abbrev flenstedJensenIntegrand (l : HCParam ε) (y : Matrix n n ℂ)
-    (k : maxCompactU ε) : ℂ :=
-  weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k) /
-    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
+private noncomputable abbrev flenstedJensenIntegrand
+    (l : HCParam ε) (y : Matrix n n ℂ) (k : maxCompactU ε)
+    : ℂ :=
+  weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k)
+    / weightMinors (- paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
 
 /-- When the denominator `weightMinors (-paramAddRho l) (kᴴ y k)` is `exp (q - θ - r k)` for all
 `k ∈ maxCompactU ε`, the integral of `|weightMinors μ k| ^ 2 exp (-q) (exp (r k) - 1)` equals the

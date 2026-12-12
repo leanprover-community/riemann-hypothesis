@@ -54,8 +54,8 @@ open CategoryTheory Function AddMonoidAlgebra Period MonoidalCategory PadicTest 
 open CommAlgCat hiding of
 
 /-- The objectwise tensor product of two functors with flat values has flat values. -/
-instance {C : Type 1} [Category C] {F A : AbFunctor C} [HasFlatValues F] [HasFlatValues A] :
-    HasFlatValues (abTensor F A) := by
+instance {C : Type 1} [Category C] {F A : AbFunctor C} [HasFlatValues F] [HasFlatValues A]
+    : HasFlatValues (abTensor F A) := by
   refine ⟨fun c ↦ ?_⟩
   -- The field `HasFlatValues.flat` is not an instance, so the two facts are stated here.
   have h_flat_F : Module.Flat ℤ (F.obj c) := HasFlatValues.flat c
@@ -64,78 +64,99 @@ instance {C : Type 1} [Category C] {F A : AbFunctor C} [HasFlatValues F] [HasFla
 
 namespace PerfectLine
 
-variable {p : ℕ} [ThePrime p]
-  (χ : Multiplicative ℚ →* OFlat) {S : Type} [AddCommMonoid S]
-  (f : S →+ ℚ) (g : ℚ≥0 →+ ℚ) {b b' : CommAlg OFlat} (a : ULift.{1} Bool)
+variable
+  {p : ℕ} [ThePrime p]
+  (χ : Multiplicative ℚ →* OFlat)
+  {S : Type} [AddCommMonoid S]
+  (f : S →+ ℚ) (g : ℚ≥0 →+ ℚ)
+  {b b' : CommAlg OFlat}
+  (a : ULift.{1} Bool)
   (X : PadicTest ⥤ Type 1 := onePointFunctor PadicTest)
 
 /-! ### The discs, the torus and the gluing map -/
 
-/-- For an additive commutative monoid S, the monoid algebra O^♭[S], as a commutative
-O^♭-algebra. -/
+/--
+For an additive commutative monoid S, the monoid algebra O^♭[S], as a commutative
+O^♭-algebra.
+-/
 abbrev monoidAlg (S : Type) [AddCommMonoid S] : CommAlgCat OFlat := CommAlgCat.of OFlat OFlat[S]
 
-/-- For a character χ of ℚ with values in O^♭ and an additive map f: S → ℚ, the O^♭-algebra
-endomorphism T^s ↦ χ(f(s)) T^s of O^♭[S]. -/
+/--
+For a character χ of ℚ with values in O^♭ and an additive map f: S → ℚ, the O^♭-algebra
+endomorphism T^s ↦ χ(f(s)) T^s of O^♭[S].
+-/
 def charTwist : monoidAlg S ⟶ monoidAlg S :=
   ofHom (lift OFlat OFlat[S] S
     ((algebraMap OFlat OFlat[S]).toMonoidHom.comp (χ.comp f.toMultiplicative) * of OFlat S))
 
-/-- For an additive map g: ℚ≥0 → ℚ, the map of monoid algebras O^♭[ℚ≥0] → O^♭[ℚ] over O^♭
-sending T^a to T^{g(a)}. -/
+/--
+For an additive map g: ℚ≥0 → ℚ, the map of monoid algebras O^♭[ℚ≥0] → O^♭[ℚ] over O^♭
+sending T^a to T^{g(a)}.
+-/
 abbrev discToTorus : monoidAlg ℚ≥0 ⟶ monoidAlg ℚ := ofHom (mapDomainAlgHom OFlat OFlat g)
 
-/-- Evaluation at T = 0: the O^♭-algebra map from O^♭[ℚ_{≥0}] to b sending T^0 to 1 and T^a to 0
-for a > 0. -/
+/--
+Evaluation at T = 0: the O^♭-algebra map from O^♭[ℚ_{≥0}] to b sending T^0 to 1 and T^a to 0
+for a > 0.
+-/
 abbrev evalZero (b : CommAlgCat OFlat) : monoidAlg ℚ≥0 ⟶ b :=
   ofHom (lift OFlat b ℚ≥0 ⟨⟨fun s ↦ if s = 1 then 1 else 0, ite_eq_left rfl⟩, by aesop⟩)
 
-variable (B : ULift.{1} Bool → CommAlg OFlat)
-  (ψ : CommAlg OFlat ⥤ CommAlg OFlat := 𝟭 (CommAlg OFlat))
+variable
+  (B : ULift.{1} Bool → CommAlg OFlat) (ψ : CommAlg OFlat ⥤ CommAlg OFlat := 𝟭 (CommAlg OFlat))
 
-/-- The family of two `O^♭`-algebras: the ring `O^♭[ℚ]` of the perfect torus at the index `true`,
-and the ring `O^♭` of a point at the index `false`. -/
+/--
+The family of two `O^♭`-algebras: the ring `O^♭[ℚ]` of the perfect torus at the index `true`,
+and the ring `O^♭` of a point at the index `false`.
+-/
 def pointOrTorus : ULift.{1} Bool → CommAlg OFlat
   | ⟨true⟩ => monoidAlg ℚ
   | ⟨false⟩ => CommAlgCat.of OFlat OFlat
 
-
-
-/-- For O^♭-algebras B_i indexed by Bool and an endofunctor ψ of O^♭-algebras (default the
-identity), the functor S ↦ ⊔_i Hom(ψ(B_i), S^♭) on p-adic tests. -/
+/--
+For O^♭-algebras B_i indexed by Bool and an endofunctor ψ of O^♭-algebras (default the
+identity), the functor S ↦ ⊔_i Hom(ψ(B_i), S^♭) on p-adic tests.
+-/
 abbrev tiltPointsSum : PadicTest ⥤ Type 1 := sigma fun a ↦ tilt ⋙ reprBy (ψ (B a))
 
-/-- Two affine lines with all roots of the coordinate: for an endofunctor ψ of O^♭-algebras (default
+/--
+Two affine lines with all roots of the coordinate: for an endofunctor ψ of O^♭-algebras (default
 the identity), the disjoint union of two copies of the functor of points of ψ(O^♭[ℚ_{≥0}]) in the
-tilts of p-adic tests. -/
+tilts of p-adic tests.
+-/
 abbrev twoDiscs : PadicTest ⥤ Type 1 := tiltPointsSum (fun _ ↦ monoidAlg ℚ≥0) ψ
 
-/-- The map ℤ[torus ⊔ point] → ℤ[two discs] sending a point t of the torus to t⁻¹ in the disc
-`false` minus t in the disc `true`, and the point to the origin of the disc `false`. -/
+/--
+The map ℤ[torus ⊔ point] → ℤ[two discs] sending a point t of the torus to t⁻¹ in the disc
+`false` minus t in the disc `true`, and the point to the origin of the disc `false`.
+-/
 abbrev gluing : freeAb (tiltPointsSum pointOrTorus ψ) ⟶ freeAb (twoDiscs ψ) :=
   freeAb.desc
     (fun
       | _, ⟨⟨true⟩, t⟩ =>
-        .of ⟨⟨false⟩, ⟨ψ.map (discToTorus (-coeHom)) ≫ t.down⟩⟩ -
-          .of ⟨⟨true⟩, ⟨ψ.map (discToTorus coeHom) ≫ t.down⟩⟩
+        .of ⟨⟨false⟩, ⟨ψ.map (discToTorus (-coeHom)) ≫ t.down⟩⟩
+          - .of ⟨⟨true⟩, ⟨ψ.map (discToTorus coeHom) ≫ t.down⟩⟩
       | _, ⟨⟨false⟩, t⟩ =>
         FreeAddCommGroup.of ⟨⟨false⟩, ⟨ψ.map (evalZero (pointOrTorus { down := false })) ≫ t.down⟩⟩)
     (by bound)
 
 /-- The generator of `ℤ[torus ⊔ point]` at `A` given by a point `t` of the torus. -/
-private def ofTorus {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
-    (t : ψ (monoidAlg ℚ) ⟶ tilt A) : (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
+private def ofTorus
+    {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest} (t : ψ (monoidAlg ℚ) ⟶ tilt A)
+    : (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
   FreeAddCommGroup.of ⟨⟨true⟩, ⟨t⟩⟩
 
 /-- The generator of `ℤ[torus ⊔ point]` at `A` given by a point `t` of the point summand. -/
-private def ofPoint {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
-    (t : ψ (CommAlgCat.of OFlat OFlat) ⟶ tilt A) :
-    (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
+private def ofPoint
+    {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest} (t : ψ (CommAlgCat.of OFlat OFlat) ⟶ tilt A)
+    : (freeAb (tiltPointsSum pointOrTorus ψ)).obj A :=
   FreeAddCommGroup.of ⟨⟨false⟩, ⟨t⟩⟩
 
 /-- The generator of `ℤ[two discs]` at `A` given by a point `t` of the disc with index `b`. -/
-private def ofDisc {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
-    (b : ULift.{1} Bool) (t : ψ (monoidAlg ℚ≥0) ⟶ tilt A) : (freeAb (twoDiscs ψ)).obj A :=
+private def ofDisc
+    {ψ : CommAlg OFlat ⥤ CommAlg OFlat} {A : PadicTest}
+    (b : ULift.{1} Bool) (t : ψ (monoidAlg ℚ≥0) ⟶ tilt A)
+    : (freeAb (twoDiscs ψ)).obj A :=
   FreeAddCommGroup.of ⟨b, ⟨t⟩⟩
 
 /-- The gluing map sends the generator of a point `t` of the torus to the generator of `t⁻¹` in the
@@ -160,22 +181,33 @@ private lemma gluing_ofPoint (ψ : CommAlg OFlat ⥤ CommAlg OFlat) (A : PadicTe
 @[simp]
 lemma evalZero_comp (g : b ⟶ b') : evalZero b ≫ g = evalZero b' := by aesop
 
-variable {B : ULift.{1} Bool → CommAlg OFlat} (Δ : ∀ b : ULift.{1, 0} Bool, B b ⟶ B b)
+variable
+  {B : ULift.{1} Bool → CommAlg OFlat} (Δ : ∀ b : ULift.{1, 0} Bool, B b ⟶ B b)
   {N : ModuleCat OFlat}
 
 /-! ### Origins, the operator 1 − Δ, and injectivity of the gluing map -/
 
-/-- For a set-valued functor X on p-adic tests (by default the point), the morphism
-ℤ[X] → ℤ[two discs] sending every point to the origin T = 0 of the disc with index a. -/
+/--
+For a set-valued functor X on p-adic tests (by default the point), the morphism
+ℤ[X] → ℤ[two discs] sending every point to the origin T = 0 of the disc with index a.
+-/
 abbrev origin : freeAb X ⟶ freeAb twoDiscs :=
-  freeAb.desc (fun _ _ ↦ FreeAddCommGroup.of ⟨a, ⟨evalZero _⟩⟩) fun _ _ _ _ ↦ by
-    congr
-    simp
+  freeAb.desc
+    (fun _ _ ↦ FreeAddCommGroup.of ⟨a, ⟨evalZero _⟩⟩)
+    fun _ _ _ _ ↦ by
+      congr
+      simp
 
-/-- The map ℤ[Hom(B_true, S^♭) ⊔ Hom(B_false, S^♭)] → ℤ[Hom(B_true, S^♭)] that keeps the points
-of the first part and sends those of the second to 0. -/
+/--
+The map ℤ[Hom(B_true, S^♭) ⊔ Hom(B_false, S^♭)] → ℤ[Hom(B_true, S^♭)] that keeps the points
+of the first part and sends those of the second to 0.
+-/
 abbrev projFirst : freeAb (tiltPointsSum B) ⟶ freeAb (tilt ⋙ reprBy (B ⟨true⟩)) :=
-  freeAb.desc (fun | _, ⟨⟨true⟩, t⟩ => FreeAddCommGroup.of t | _, ⟨⟨false⟩, _⟩ => 0) (by bound)
+  freeAb.desc
+    (fun
+      | _, ⟨⟨true⟩, t⟩ => FreeAddCommGroup.of t
+      | _, ⟨⟨false⟩, _⟩ => 0)
+    (by bound)
 
 /-- The projection kills a generator of the false summand. -/
 lemma projFirst_false (c : PadicTest)
@@ -207,8 +239,10 @@ lemma projFirst_comp_true (t : (tilt ⋙ reprBy (B ⟨true⟩)).obj c) :
 
 end ProjFirstComp
 
-/-- For endomorphisms Δ_b of the O^♭-algebras B_b, the endomorphism 1 − Δ of the functor S ↦
-ℤ[⊔_b Hom(B_b, S^♭)], sending [x] to [x] − [x∘Δ_b]. -/
+/--
+For endomorphisms Δ_b of the O^♭-algebras B_b, the endomorphism 1 − Δ of the functor S ↦
+ℤ[⊔_b Hom(B_b, S^♭)], sending [x] to [x] − [x∘Δ_b].
+-/
 abbrev oneSub : freeAb (tiltPointsSum B) ⟶ freeAb (tiltPointsSum B) :=
   freeAb.desc (fun _ x ↦ .of x - .of ⟨x.1, ⟨Δ x.1 ≫ x.2.down⟩⟩) (by bound)
 
@@ -227,14 +261,18 @@ lemma charTwist_comp_discToTorus :
   ext
   simp [charTwist]
 
-/-- The endomorphism `T^s ↦ χ(s) T^s` of the ring of the torus, and the identity of the ring of
-the point. -/
+/--
+The endomorphism `T^s ↦ χ(s) T^s` of the ring of the torus, and the identity of the ring of
+the point.
+-/
 def pointOrTorusTwist : ∀ i : ULift.{1} Bool, pointOrTorus i ⟶ pointOrTorus i
   | ⟨true⟩ => charTwist χ (AddMonoidHom.id ℚ)
   | ⟨false⟩ => 𝟙 (pointOrTorus ⟨false⟩)
 
-/-- The endomorphism `T^s ↦ χ(s) T^s` of the ring of the disc `true`, and `T^s ↦ χ(-s) T^s` of
-the ring of the disc `false`. -/
+/--
+The endomorphism `T^s ↦ χ(s) T^s` of the ring of the disc `true`, and `T^s ↦ χ(-s) T^s` of
+the ring of the disc `false`.
+-/
 def discTwist : ULift.{1} Bool → (monoidAlg ℚ≥0 ⟶ monoidAlg ℚ≥0)
   | ⟨true⟩ => charTwist χ coeHom
   | ⟨false⟩ => charTwist χ (-coeHom)
@@ -307,13 +345,20 @@ instance : Mono gluing := by
   refine (NatTrans.mono_iff_mono_app _).mpr fun c ↦ ?_
   let r : (freeAb twoDiscs).obj c ⟶ (freeAb (tiltPointsSum pointOrTorus)).obj c :=
     AddCommGrpCat.ofHom (FreeAddCommGroup.lift fun x ↦
-      ofPoint (ψ := 𝟭 _) structureMap -
-        cond x.1.down (extend (fun s : monoidAlg ℚ ⟶ tilt c ↦ discToTorus coeHom ≫ s)
-          (fun s ↦ ofTorus (ψ := 𝟭 _) s) 0 x.2.down) 0)
-  have hr (b : ULift.{1} Bool) (t : monoidAlg ℚ≥0 ⟶ tilt c) :
-      r (ofDisc (ψ := 𝟭 _) b t) = ofPoint (ψ := 𝟭 _) structureMap -
-        cond b.down (extend (fun s : monoidAlg ℚ ⟶ tilt c ↦ discToTorus coeHom ≫ s)
-          (fun s ↦ ofTorus (ψ := 𝟭 _) s) 0 t) 0 :=
+      ofPoint (ψ := 𝟭 _) structureMap - cond x.1.down
+        (extend
+          (fun s : monoidAlg ℚ ⟶ tilt c ↦ discToTorus coeHom ≫ s)
+          (fun s ↦ ofTorus (ψ := 𝟭 _) s)
+          0 x.2.down)
+        0)
+  have hr (b : ULift.{1} Bool) (t : monoidAlg ℚ≥0 ⟶ tilt c)
+      : r (ofDisc (ψ := 𝟭 _) b t)
+        = ofPoint (ψ := 𝟭 _) structureMap - cond b.down
+          (extend
+            (fun s : monoidAlg ℚ ⟶ tilt c ↦ discToTorus coeHom ≫ s)
+            (fun s ↦ ofTorus (ψ := 𝟭 _) s)
+            0 t)
+          0 :=
     FreeAddCommGroup.lift_apply_of _ _
   refine SplitMono.mono ⟨r, AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ fun x ↦ ?_)⟩
   rcases x with ⟨⟨_ | _⟩, ⟨t⟩⟩
@@ -368,22 +413,27 @@ lemma hasFlatBaseChange_freeAb_tiltPointsSum (B : ULift.{1} Bool → CommAlg OFl
   | tmul m y => simp [e, mapₗ, map_push, funext_iff]
   | add x y _ _ => simp_all [funext_iff]
 
-/-- The projection of a pair `(y₀, y₁)` of elements of `O^♭[ℚ≥0]` to `y₀` (for `false`) or to
-`y₁` (for `true`). -/
-private def pairProj (b : Bool) :
-    ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0) ⟶ ModuleCat.of OFlat (monoidAlg ℚ≥0) :=
+/--
+The projection of a pair `(y₀, y₁)` of elements of `O^♭[ℚ≥0]` to `y₀` (for `false`) or to
+`y₁` (for `true`).
+-/
+private def pairProj (b : Bool)
+    : ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0) ⟶ ModuleCat.of OFlat (monoidAlg ℚ≥0) :=
   ModuleCat.ofHom (cond b (.snd ..) (.fst ..))
 
-/-- The `O^♭`-linear maps that describe the gluing map in degree `0`. A pair `(y₀, y₁)` of
+/--
+The `O^♭`-linear maps that describe the gluing map in degree `0`. A pair `(y₀, y₁)` of
 elements of `O^♭[ℚ≥0]` goes to the value `y₀(0)` in the ring `O^♭` of the point, and to
-`y₀(T⁻¹) - y₁(T)` in the ring `O^♭[ℚ]` of the torus. -/
-private def glueLinear : ∀ b : ULift.{1} Bool,
-    ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0) ⟶
-      (asModules (𝟭 (CommAlg OFlat))) (pointOrTorus b)
+`y₀(T⁻¹) - y₁(T)` in the ring `O^♭[ℚ]` of the torus.
+-/
+private def glueLinear
+    : ∀ b : ULift.{1} Bool,
+      ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0)
+        ⟶ (asModules (𝟭 (CommAlg OFlat))) (pointOrTorus b)
   | ⟨false⟩ => pairProj false ≫ (asModules (𝟭 (CommAlg OFlat))).map (evalZero _)
   | ⟨true⟩ =>
-    pairProj false ≫ (asModules (𝟭 (CommAlg OFlat))).map (discToTorus (-coeHom)) -
-      pairProj true ≫ (asModules (𝟭 (CommAlg OFlat))).map (discToTorus coeHom)
+    pairProj false ≫ (asModules (𝟭 (CommAlg OFlat))).map (discToTorus (-coeHom))
+      - pairProj true ≫ (asModules (𝟭 (CommAlg OFlat))).map (discToTorus coeHom)
 
 /-- The map `(y₀, y₁) ↦ (y₀(0), y₀(T⁻¹) - y₁(T))` from pairs of elements of `O^♭[ℚ≥0]` to pairs
 in `O^♭ × O^♭[ℚ]` is bijective. -/
@@ -447,17 +497,22 @@ lemma hasFlatBaseChange_freeAb_tiltPointsSum_pointOrTorus (c : PadicTest) :
     perfectRing_tensorLeft_tilt c _ (perfectRing_pointOrTorus b)
 
 /-- The coefficient functor `Y ↦ (c^♭ ⊗ Y) ⊗ N` on `O^♭`-modules. -/
-private abbrev tensorCoeffOnMod (c : PadicTest) (N : ModuleCat OFlat) :
-    AbFunctor (ModuleCat OFlat) :=
+private abbrev tensorCoeffOnMod (c : PadicTest) (N : ModuleCat OFlat)
+    : AbFunctor (ModuleCat OFlat) :=
   tensorWith (S := OFlat) OFlat (tilt c) ⋙ moduleCoeff (tensorRight N)
 
-/-- The section of `moduleCoeff (tensorCoeff N)` attached to `x : tensorCoeffOnMod c N Y` by
-linear maps `f b` from `Y` to the rings `A b`. -/
-private def sectionOfMaps (c : PadicTest) {Y : ModuleCat OFlat}
-    (A : ULift.{1} Bool → CommAlg OFlat)
-    (f : ∀ b, Y ⟶ asModules (𝟭 (CommAlg OFlat)) (A b)) (x : tensorCoeffOnMod c N Y) :
-    freeAb (tiltPointsSum A (tensorLeft (tilt c))) ⟶ tilt ⋙ moduleCoeff (tensorCoeff N) :=
-  freeAb.desc (fun _ t ↦
+/--
+The section of `moduleCoeff (tensorCoeff N)` attached to `x : tensorCoeffOnMod c N Y` by
+linear maps `f b` from `Y` to the rings `A b`.
+-/
+private def sectionOfMaps
+    (c : PadicTest)
+    {Y : ModuleCat OFlat}
+    (A : ULift.{1} Bool → CommAlg OFlat) (f : ∀ b, Y ⟶ asModules (𝟭 (CommAlg OFlat)) (A b))
+    (x : tensorCoeffOnMod c N Y)
+    : freeAb (tiltPointsSum A (tensorLeft (tilt c))) ⟶ tilt ⋙ moduleCoeff (tensorCoeff N) :=
+  freeAb.desc
+    (fun _ t ↦
       (moduleCoeff (tensorCoeff N)).map t.snd.down ((tensorCoeffOnMod c N).map (f t.fst) x))
     (by solve_by_elim [(moduleCoeff (tensorCoeff N)).map_comp_apply])
 
@@ -602,21 +657,24 @@ lemma isCohomEquiv_gluing_generic (c : PadicTest) :
   exact ((coeffCompBijective_id_iff_restrict (by exact θ)).1 h_lift).eqv
 
 /-- Base change of `O^♭`-algebras along the tilt of a `p`-adic test `c`. -/
-private abbrev tiltTensorLeft (c : PadicTest) : CommAlg OFlat ⥤ CommAlg OFlat :=
-  tensorLeft (tilt c)
+private abbrev tiltTensorLeft (c : PadicTest) : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt c)
 
-/-- The natural map splitting a map out of `(c j)^♭ ⊗ B b` into its two restrictions to `(c j)^♭`
-(via the full faithfulness of `tilt`) and to `B b`. -/
-private noncomputable def sigmaTiltPointsHom {ι : Type 1} (c : ι → PadicTest)
-    (B : ULift.{1} Bool → CommAlg OFlat) :
-    (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j))) ⟶
-      (sigma fun j ↦ reprBy (c j)) ⊗ tiltPointsSum B where
-  app _ := ↾fun ⟨j, b, t⟩ ↦
-    (⟨j, ⟨tilt.preimage (tensorInl ≫ t.down)⟩⟩, ⟨b, ⟨tensorInr ≫ t.down⟩⟩)
+/--
+The natural map splitting a map out of `(c j)^♭ ⊗ B b` into its two restrictions to `(c j)^♭`
+(via the full faithfulness of `tilt`) and to `B b`.
+-/
+private noncomputable def sigmaTiltPointsHom
+    {ι : Type 1} (c : ι → PadicTest) (B : ULift.{1} Bool → CommAlg OFlat)
+    : (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j)))
+      ⟶ (sigma fun j ↦ reprBy (c j)) ⊗ tiltPointsSum B where
+  app _ :=
+    ↾fun ⟨j, b, t⟩ ↦
+      (⟨j, ⟨tilt.preimage (tensorInl ≫ t.down)⟩⟩, ⟨b, ⟨tensorInr ≫ t.down⟩⟩)
   naturality _ _ f := by
     ext ⟨j, b, t⟩
-    have h_restrict : tilt.preimage ((tensorInl ≫ t.down) ≫ tilt.map f) =
-        tilt.preimage (tensorInl ≫ t.down) ≫ f := by
+    have h_restrict
+        : tilt.preimage ((tensorInl ≫ t.down) ≫ tilt.map f)
+          = tilt.preimage (tensorInl ≫ t.down) ≫ f := by
       rw [Functor.preimage_comp, Functor.preimage_map]
     exact Prod.ext (Sigma.ext rfl (heq_of_eq (congrArg ULift.up h_restrict))) rfl
 
@@ -648,12 +706,14 @@ private lemma bijective_sigmaTiltPointsHom {ι : Type 1} (c : ι → PadicTest)
     · change tensorInr ≫ ofHom (productMap (tilt.map f).hom t.hom) = t
       exact CommAlgCat.hom_ext (productMap_right ..)
 
-/-- The free-abelian morphism induced by `sigmaTiltPointsHom c B` into the tensor product
-`ℤ[⊔ h_{c j}] ⊗ ℤ[⊔ Hom(B b, –^♭)]`. -/
-private noncomputable abbrev sigmaTiltPointsAbHom {ι : Type 1} (c : ι → PadicTest)
-    (B : ULift.{1} Bool → CommAlg OFlat) :
-    freeAb (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j))) ⟶
-      abTensor (freeAb (sigma fun j ↦ reprBy (c j))) (freeAb (tiltPointsSum B)) :=
+/--
+The free-abelian morphism induced by `sigmaTiltPointsHom c B` into the tensor product
+`ℤ[⊔ h_{c j}] ⊗ ℤ[⊔ Hom(B b, –^♭)]`.
+-/
+private noncomputable abbrev sigmaTiltPointsAbHom
+    {ι : Type 1} (c : ι → PadicTest) (B : ULift.{1} Bool → CommAlg OFlat)
+    : freeAb (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j)))
+      ⟶ abTensor (freeAb (sigma fun j ↦ reprBy (c j))) (freeAb (tiltPointsSum B)) :=
   freeAb.map (sigmaTiltPointsHom c B) ≫ freeAb.prod _ _
 
 /-- On each summand `j`, `sigmaTiltPointsAbHom c` intertwines `gluing (tiltTensorLeft (c j))`

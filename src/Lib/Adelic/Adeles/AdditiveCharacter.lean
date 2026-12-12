@@ -136,20 +136,26 @@ variable (E : Type*) [Field E] [NumberField E]
 
 /-! ### The standard additive character and the mass of the integral adeles -/
 
-/-- The number 2^{r₂}/√|disc E|, where r₂ is the number of complex places of E. When E is totally
+/--
+The number 2^{r₂}/√|disc E|, where r₂ is the number of complex places of E. When E is totally
 complex and the infinite places carry Lebesgue measure, it is the volume of the integral finite
-adeles for which the quotient of the adeles by E has total mass one. -/
+adeles for which the quotient of the adeles by E has total mass one.
+-/
 def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr E‖₊.sqrt
 
-/-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
-a in E with x − a integral. -/
-@[no_expose] def ψf : AddChar (𝔸f E) Circle :=
-  TauCeti.GlobalNumberFields.finiteAdeleAddChar E
+/--
+The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
+a in E with x − a integral.
+-/
+@[no_expose]
+def ψf : AddChar (𝔸f E) Circle := TauCeti.GlobalNumberFields.finiteAdeleAddChar E
 
-/-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
-product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/
+/--
+The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
+product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part.
+-/
 def stdAddChar : AddChar (𝔸 E) Circle where
-  toFun x := 𝐞 (-∑ w : InfinitePlace E, 2 * (x.1 w).re) * ψf E x.2
+  toFun x := 𝐞 (- ∑ w : InfinitePlace E, 2 * (x.1 w).re) * ψf E x.2
   map_zero_eq_one' := by simp
   map_add_eq_mul' := by
     simp [mul_add, Finset.sum_add_distrib, map_add_eq_mul]
@@ -164,8 +170,10 @@ instance : LocallyCompactSpace (U J) := inferInstance
 instance : MeasureSpace (LocField w) where
   -- the Haar measure that gives the local ring of integers mass one
   volume :=
-    addHaarMeasure ⟨⟨LocInt w, isCompact_LocInt w⟩,
-      (Valued.isOpen_integer (LocField w)).interior_eq.substr (by simp)⟩
+    addHaarMeasure ⟨
+      ⟨LocInt w, isCompact_LocInt w⟩,
+      (Valued.isOpen_integer (LocField w)).interior_eq.substr (by simp)
+    ⟩
 
 instance : IsAddHaarMeasure (volume (α := LocField w)) := isAddHaarMeasure_addHaarMeasure _
 
@@ -211,12 +219,15 @@ deriving instance T2Space for 𝔸f E
 deriving instance SecondCountableTopology, T2Space for 𝔸 E
 
 deriving instance PolishSpace, LocallyCompactSpace, BorelSpace, IsTopologicalRing,
-  MeasurableSingletonClass for 𝔸 E
+    MeasurableSingletonClass
+  for 𝔸 E
 
 instance : SigmaFinite (volume (α := 𝔸 E)) := inferInstance
 
-/-- The measure `volume` on `New.𝔸 E` (the adeles, when E is totally complex) is an additive Haar
-measure. -/
+/--
+The measure `volume` on `New.𝔸 E` (the adeles, when E is totally complex) is an additive Haar
+measure.
+-/
 instance isAddHaarMeasure_𝔸 : IsAddHaarMeasure (volume (α := 𝔸 E)) :=
   prod.instIsAddHaarMeasure volume volume
 
@@ -247,33 +258,44 @@ lemma exists_measurePreserving_algEquiv_of_mk_eq {K : Type*} [Field K] (φ ψ : 
   · exact ⟨AlgEquiv.refl, MeasurePreserving.id _, fun x ↦ DFunLike.congr_fun h x⟩
   · exact ⟨Complex.conjAe, Complex.conjLIE.measurePreserving, fun x ↦ DFunLike.congr_fun h x⟩
 
-variable (E : Type*) [Field E] [PlaceEmbedding E] [NumberField E] (m n : Type*)
+variable
+  (E : Type*) [Field E] [PlaceEmbedding E] [NumberField E]
+  (m n : Type*)
   {B I : Type*} [AddCommGroup B] [AddCommGroup I] [TopologicalSpace B]
-  (f : I →+ B) (C : Set B) [MeasureSpace B]
+  (f : I →+ B) (C : Set B)
+  [MeasureSpace B]
 
 /-! ### Rational points, fundamental domains and lattices -/
 
 /-- The image of E in its adeles under the diagonal embedding, as an additive subgroup. -/
 def ratAdeles : AddSubgroup (𝔸 E) := (toAdele (E := E)).toAddMonoidHom.range
 
-/-- The additive subgroup of adelic vectors indexed by n that is the image of E^n under the
-coordinatewise diagonal embedding. -/
+/--
+The additive subgroup of adelic vectors indexed by n that is the image of E^n under the
+coordinatewise diagonal embedding.
+-/
 def ratVectors : AddSubgroup (n → 𝔸 E) := ((toAdele (E := E)).toAddMonoidHom.compLeft n).range
 
-/-- The additive subgroup of m×n adelic matrices that is the image of the m×n matrices over E
-under the entrywise diagonal embedding. -/
+/--
+The additive subgroup of m×n adelic matrices that is the image of the m×n matrices over E
+under the entrywise diagonal embedding.
+-/
 def ratMatrices : AddSubgroup (Matrix m n (𝔸 E)) :=
   (toAdele (E := E)).toAddMonoidHom.mapMatrix (m := m) (n := n).range
 
-/-- For an additive map `f : I →+ B` and a set `C` in `B`: `C` is compact and contains a measurable
-set `D` of volume one such that every `x` in `B` has exactly one `a` in `I` with `f a + x ∈ D`. -/
+/--
+For an additive map `f : I →+ B` and a set `C` in `B`: `C` is compact and contains a measurable
+set `D` of volume one such that every `x` in `B` has exactly one `a` in `I` with `f a + x ∈ D`.
+-/
 def HasFundDomain : Prop :=
   IsCompact C ∧ ∃ D ⊆ C, MeasurableSet D ∧ volume D = 1 ∧ ∀ x : B, ∃! a : I, f a + x ∈ D
 
-/-- A lattice of covolume one: a discrete subgroup `Λ` of `B` with `B ⧸ Λ` compact and of quotient
-measure one, such that the translates of one compact set by `Λ` cover `B`. -/
-class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, CompactSpace (B ⧸ Λ),
-  IsProbabilityMeasure Λ.quotMeasure where
+/--
+A lattice of covolume one: a discrete subgroup `Λ` of `B` with `B ⧸ Λ` compact and of quotient
+measure one, such that the translates of one compact set by `Λ` cover `B`.
+-/
+class IsCovolOneLattice (Λ : AddSubgroup B)
+    extends DiscreteTopology Λ, CompactSpace (B ⧸ Λ), IsProbabilityMeasure Λ.quotMeasure where
   /-- Some compact set meets every coset of `Λ`. -/
   exists_compact_cover (Λ) : Λ.IsCocompact
 
@@ -456,20 +478,26 @@ lemma exists_hasFundDomain_toAdele :
   let ⟨e, he, h_emb⟩ := exists_mixedEquiv (E := E)
   exact exists_hasFundDomain (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)) e he h_emb
 
-/-- For totally complex `E` the rational points `New.ratAdeles E` form a lattice of covolume one in
-the adeles of `E`: a discrete subgroup whose compact quotient has measure one. -/
+/--
+For totally complex `E` the rational points `New.ratAdeles E` form a lattice of covolume one in
+the adeles of `E`: a discrete subgroup whose compact quotient has measure one.
+-/
 instance isCovolOneLattice_ratAdeles : IsCovolOneLattice (ratAdeles E) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
   exact h_dom.isCovolOneLattice
 
-/-- For totally complex `E` and finite `n` the rational vectors `New.ratVectors E n` form a lattice
-of covolume one in the adelic vectors indexed by `n`. -/
+/--
+For totally complex `E` and finite `n` the rational vectors `New.ratVectors E n` form a lattice
+of covolume one in the adelic vectors indexed by `n`.
+-/
 instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
   exact h_dom.pi.isCovolOneLattice
 
-/-- For totally complex `E` and finite `m`, `n` the rational matrices `New.ratMatrices E m n` form
-a lattice of covolume one in the adelic `m × n` matrices. -/
+/--
+For totally complex `E` and finite `m`, `n` the rational matrices `New.ratMatrices E m n` form
+a lattice of covolume one in the adelic `m × n` matrices.
+-/
 instance isCovolOneLattice_ratMatrices [Fintype m] : IsCovolOneLattice (ratMatrices E m n) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
   -- a matrix is a family of rows, and its volume is the product volume, so the power is taken twice

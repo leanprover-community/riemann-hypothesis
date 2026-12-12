@@ -56,7 +56,8 @@ private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r 
 
 section TupleIdem
 
-variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι]
+variable
+  {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι]
   {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)]
 
 /-- Let `k w` be finitely many fields with `q` elements, `r = card n`, and `c w` a label of
