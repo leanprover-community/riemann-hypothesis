@@ -125,8 +125,7 @@ private lemma hasSum_setIntegral_cosetRep_mul {Φ : G E (1 : n → ℤˣ) → �
   have mem_L (q : Gf E n ⧸ localLevel n Set.univ) (g : G E (1 : n → ℤˣ)) :
       (r q)⁻¹ * g ∈ integralFinSubgroup ↔ q = (g.2 : Gf E n ⧸ localLevel n Set.univ) := by
     have h_snd : (r q)⁻¹ * g ∈ integralFinSubgroup ↔
-        ((cosetRep q).val)⁻¹ * g.2 ∈ localLevel n Set.univ := by
-      simp [integralFinSubgroup, r]
+        ((cosetRep q).val)⁻¹ * g.2 ∈ localLevel n Set.univ := Iff.rfl
     rw [h_snd, ← QuotientGroup.eq, mk_cosetRep]
   have hr (g : G E (1 : n → ℤˣ)) : ∃! q, (r q)⁻¹ * g ∈ integralFinSubgroup :=
     ⟨g.2, (mem_L _ g).2 rfl, fun q hq ↦ (mem_L q g).1 hq⟩
