@@ -333,13 +333,13 @@ private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pull
   rw [Category.assoc, h_point, ← Category.assoc, ← h_smul_zero, ← h_eq]
   simp [nsmulPullSections]
 
-/-- If `w` has theta function `γ • f` with `γ ≠ 0` and `β ∈ O` maps to `γ⁻¹` in `ℂ`, then the
-pull-back of `β • w` along multiplication `[c]` equals `1 • ω`. -/
+/-- If `w` has theta function `γ • f` and the image of `β ∈ O` in `ℂ` times `γ` is one,
+then the pull-back of `β • w` along multiplication `[c]` equals `1 • ω`. -/
 private lemma New.ThetaObject.TorusModel.pullSections_smul_eq_one_smul_of_inv
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) {f : W → ℂ}
     (hωf : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
       ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i)
-    (w : y.lineBundle.H0 O) {γ : ℂ} (hγ : γ ≠ 0) {β : O} (hβ : algebraMap O ℂ β = γ⁻¹)
+    (w : y.lineBundle.H0 O) {γ : ℂ} {β : O} (hβ : algebraMap O ℂ β * γ = 1)
     (hw : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
       w.val i (CommRingCat.of ℂ) (atGeneric a.uniformisation.expMap z) = γ * f z / a.θ z i) :
     nsmulPullSections (β • w) = (1 : O) • ω := by
@@ -349,7 +349,7 @@ private lemma New.ThetaObject.TorusModel.pullSections_smul_eq_one_smul_of_inv
     calc _ = algebraMap O ℂ β * (γ * f z / a.θ z i) := by
           simp [← hw i z hz, H0_smul, atGeneric, ValuativeArc.genericPt_eq]
       _ = algebraMap O ℂ 1 * f z / a.θ z i := by
-          rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
+          rw [← mul_div_assoc, ← mul_assoc, hβ, map_one]
   exact a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w) 1 hw_one
 
 /-- Let `O` be a valuation ring with fraction field `ℂ` (`ValuativeArc`), and `a` a model of `y`
@@ -408,7 +408,8 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
       (h_nonunit (w ()) β h_eq) h_eq b i)
   · -- `γ⁻¹ = β`: then `β • w` has theta function `1 • f`, so `1` would be no unit.
     exact h_nonunit (β • w ()) 1
-      (a.pullSections_smul_eq_one_smul_of_inv hc0 v hv_eq ω hωf (w ()) hγ hβ (hw ())) isUnit_one
+      (a.pullSections_smul_eq_one_smul_of_inv hc0 v hv_eq ω hωf (w ())
+        (by rw [hβ, inv_mul_cancel₀ hγ]) (hw ())) isUnit_one
 
 end
 
