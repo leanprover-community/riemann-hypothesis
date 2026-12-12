@@ -165,9 +165,21 @@ attribute [local instance low] Fintype.ofFinite
 
 variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
 
+/-- In a nontrivial monoid with zero and right cancellation by nonzero elements, the
+`(Q - 1)`-st power is one exactly when the element is a nonzero fixed point of the `Q`-th power. -/
 @[simp]
-lemma pow_pred_eq_one_iff {x : K} {Q : ℕ} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔ x ≠ 0 ∧ x ^ Q = x := by
-  grind [pow_sub₀, zero_pow]
+lemma pow_pred_eq_one_iff {G : Type*} [MonoidWithZero G] [Nontrivial G] [IsRightCancelMulZero G]
+    {x : G} {Q : ℕ} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔ x ≠ 0 ∧ x ^ Q = x := by
+  have h_exp : x ^ Q = x ^ (Q - 1) * x := by
+    rw [← pow_succ, Nat.sub_add_cancel (by lia : 1 ≤ Q)]
+  constructor
+  · intro h
+    have hx : x ≠ 0 := by
+      rintro rfl
+      simp [zero_pow (by lia : Q - 1 ≠ 0)] at h
+    exact ⟨hx, by rw [h_exp, h, one_mul]⟩
+  · rintro ⟨hx, h⟩
+    exact mul_right_cancel₀ hx (by simpa only [← h_exp, one_mul] using h)
 
 /-- The image in `K` of a unit of a finite field with `q` elements has `(q - 1)`-st power `1`. -/
 @[simp]
