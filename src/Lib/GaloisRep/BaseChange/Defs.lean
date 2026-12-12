@@ -202,13 +202,12 @@ def IsNormRoot : Prop :=
       (z.aeval A).det ∈ D.toSubmonoid.map (Units.coeHom R)) ∧
     IsRootQuotient γ (twistedNorm (Polynomial.map σ) q z) (1 + u • (γ - 1))
 
-/-- `f` and `φ` match, with `Nm = twistedNorm (mapEnd h) q`: `φ` is invariant under
-`δ ↦ k⁻¹ * δ * σ(k)` for `k ∈ K`, and each `σ`-fixed characteristic polynomial `P` of some `j g`
-with `f g ≠ 0` or some `Nm δ` with `φ δ ≠ 0` has a root `z` (`New.IsNormRoot`) such that every
-unitary `a` with `a * (u • z)(γ)ᴴ = (u • z)(γ)`, for `γ` of characteristic polynomial `P`, has
-`f g = φ a` when `j g = γ = Nm a`, and `a⁻¹ * δ ∈ K` when `Nm δ = γ` and `φ δ ≠ 0`. -/
-def IsMatchingPair (f : A → ℂ) (φ : U (1 : Matrix n n R) → ℂ) : Prop :=
-  (∀ k ∈ K, ∀ δ : U 1, φ (k⁻¹ * δ * mapEnd h k) = φ δ) ∧
+/-- The norm-root condition for matching functions. Each `σ`-fixed characteristic polynomial
+`P` of an element in the image of the support of `f` under `j`, or of a twisted norm from the
+support of `φ`, has a norm root. Its root quotients give equal values of the two functions on
+matching elements and determine the left coset of `K` containing elements of the support of `φ`
+with that twisted norm. -/
+def HasMatchingNormRoots (f : A → ℂ) (φ : U (1 : Matrix n n R) → ℂ) : Prop :=
   ∀ P ∈ (·.val.val.charpoly) '' (j '' support f ∪ twistedNorm (mapEnd h) q '' support φ),
     P.map σ = P → ∃ z : Polynomial R,
     IsNormRoot n σ q u D P z ∧
@@ -216,6 +215,15 @@ def IsMatchingPair (f : A → ℂ) (φ : U (1 : Matrix n n R) → ℂ) : Prop :=
       IsRootQuotient γ (u • z) a.val →
       (∀ g : A, j g = γ → twistedNorm (mapEnd h) q a = γ → f g = φ a) ∧
       ∀ δ : U (1 : Matrix n n R), twistedNorm (mapEnd h) q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K
+
+/-- `f` and `φ` match, with `Nm = twistedNorm (mapEnd h) q`: `φ` is invariant under
+`δ ↦ k⁻¹ * δ * σ(k)` for `k ∈ K`, and each `σ`-fixed characteristic polynomial `P` of some `j g`
+with `f g ≠ 0` or some `Nm δ` with `φ δ ≠ 0` has a root `z` (`New.IsNormRoot`) such that every
+unitary `a` with `a * (u • z)(γ)ᴴ = (u • z)(γ)`, for `γ` of characteristic polynomial `P`, has
+`f g = φ a` when `j g = γ = Nm a`, and `a⁻¹ * δ ∈ K` when `Nm δ = γ` and `φ δ ≠ 0`. -/
+def IsMatchingPair (f : A → ℂ) (φ : U (1 : Matrix n n R) → ℂ) : Prop :=
+  (∀ k ∈ K, ∀ δ : U 1, φ (k⁻¹ * δ * mapEnd h k) = φ δ) ∧
+  HasMatchingNormRoots h q u D j K f φ
 
 /-- The cocycles in `K` split on the support of `u`: every `s ∈ K` whose twisted norm of length `q`
 under `τ` is `1` has some `t ∈ K` with `(1 - u) • t = (1 - u) • 1` (`t` is `1` off the support of

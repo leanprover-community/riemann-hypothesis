@@ -129,7 +129,8 @@ lemma isLocalMatching_empty [hμ : IsStep (E := E) E' μ] :
   · -- Above no place every cocycle splits, with `t = 1`.
     exact fun s _ _ ↦ ⟨1, Subgroup.mem_top 1, by simp [placesAbove, h_idem]⟩
   · -- With the idempotent `0`, the matching conditions for the constant functions `1` hold.
-    simp [placesAbove, IsMatchingPair, IsNormRoot, IsRootQuotient, twistedNorm_map_eq_prod, h_idem]
+    simp [placesAbove, IsMatchingPair, HasMatchingNormRoots, IsNormRoot, IsRootQuotient,
+      twistedNorm_map_eq_prod, h_idem]
 
 /-- Let `S` be a `σ`-stable set of places of `E'`. Suppose that `K` contains the elements trivial on
 `S` and that its `σ`-cocycles split on `S` (`New.CocyclesSplit`: each `s ∈ K` of twisted norm

@@ -151,6 +151,13 @@ lemma atPlace_galoisGf (g : Gf E' n) {v : FinPlace E'} h :
   subst h
   rfl
 
+/-- The norm-root condition for a pair of finite adelic functions above the set of places `S`. -/
+abbrev HasMatchingNormRootsAbove :
+    Subgroup (U (1 : Matrix n n (𝔸f E'))) → (Gf E n → ℂ) → (U (1 : Matrix n n (𝔸f E')) → ℂ) →
+      Prop :=
+  HasMatchingNormRoots (adeleMap_star σ) (finrank E E') (idem (placesAbove E' S)) (kerCompNorm E' μ)
+    (baseChangeGf : Gf E n → Gf E' n)
+
 /-- The condition `New.IsMatchingPair` for `σ` on the finite adeles of `E'`, the degree `[E' : E]`,
 the idempotent of the places above `S ∪ S̄`, the ideles killed by `μ ∘ Nm`, and the base change map
 `New.baseChangeGf`. -/
