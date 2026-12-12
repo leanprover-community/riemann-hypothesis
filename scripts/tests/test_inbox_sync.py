@@ -1077,6 +1077,16 @@ class Failures(unittest.TestCase):
             sweep(gh)
         self.assertEqual(gh.writes, [])
 
+    def test_retries_a_failed_label_lookup_before_adding(self):
+        gh = Fake([node(1), node(2)])
+        with mock.patch.object(gh, "label_exists", side_effect=[
+            RuntimeError("label lookup failed"), False,
+        ]) as lookup:
+            with self.assertRaises(inbox.Refused):
+                sweep(gh)
+        self.assertEqual(lookup.call_args_list, [mock.call(INBOX), mock.call(INBOX)])
+        self.assertEqual(gh.writes, [])
+
     def test_missing_label_is_reported_by_a_dry_run(self):
         gh = Fake([node(1)], label=False, dry_run=True)
         out = io.StringIO()
