@@ -281,13 +281,13 @@ commutative ring `T` map to `R` by `ac`. Let `𝒩 = ∑_S N S ∏_{i ∈ S} X i
 with coefficients `N S`, of degree at most one in each of the variables `X i`, which commute with
 each other and with `R`. For a polynomial `P` over `T`, the coefficient of `∏_{i ∈ J} X i` in
 `𝒩 P` is then the sum over `S` of `N Sᶜ` times the coefficient of `∏_{i ∈ S} X i` in `P`. Suppose
-that for `j ∉ S` there is `N'` with `N S = N' Nm j` and `N (insert j S) = N' ∂ j`. If `Nm j t = 0`
+that for `j ∉ S` there is `N'` with `N S = N' Nm j` and `N (insert j S) = N' ∂ j`. If `Nm j t ≡ 0`
 and `∂ j t ≡ Nm j r`, then this coefficient is `≡ 0` for every multiple `P = G (t - X j r)`. -/
 lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → R} {T : Type*}
     [CommRing T] (ac : T →+* R) {Nm : J → R}
     (h_factor : ∀ (j : J) (S : Finset J), j ∉ S →
       ∃ N' : R, N S = N' * Nm j ∧ N (insert j S) = N' * der j)
-    {j : J} {t r : T} (h_norm : Nm j * ac t = 0) (h_tie : σ (der j * ac t) = σ (Nm j * ac r))
+    {j : J} {t r : T} (h_norm : σ (Nm j * ac t) = 0) (h_tie : σ (der j * ac t) = σ (Nm j * ac r))
     (G : MvPolynomial J T) :
     σ (∑ S : Finset J,
       N Sᶜ * ac ((G * (.C t - .X j * .C r)).coeff (∑ i ∈ S, .single i 1))) = 0 := by
@@ -299,8 +299,10 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
   have hj : j ∉ S := fun h ↦ notMem_erase j _ (mem_powerset.1 hS h)
   obtain ⟨N', h_insert, h_S⟩ : ∃ N' : R, N (insert j S)ᶜ = N' * Nm j ∧ N Sᶜ = N' * der j := by
     simpa only [insert_compl_insert hj] using h_factor j (insert j S)ᶜ (by simp)
-  have kill (b : T) : N' * Nm j * ac (t * b) = 0 := by
-    simp [mul_assoc, ← mul_assoc (Nm j), h_norm]
+  have kill (b : T) : σ (N' * Nm j * ac (t * b)) = 0 := by
+    calc σ (N' * Nm j * ac (t * b)) = σ N' * σ (Nm j * ac t) * σ (ac b) := by
+           simp only [map_mul, mul_assoc]
+       _ = 0 := by rw [h_norm, mul_zero, zero_mul]
   have tie (b : T) : σ (N' * der j * ac (t * b)) = σ (N' * Nm j * ac (r * b)) := by
     simpa only [map_mul, mul_assoc] using congrArg (σ N' * · * σ (ac b)) h_tie
   let b : T := G.coeff (∑ i ∈ S, .single i 1)
@@ -309,7 +311,7 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
     h_S, h_insert]
   calc σ (N' * der j * ac (t * b)) + σ (N' * Nm j * ac (t * b' - r * b))
       = σ (N' * Nm j * ac (r * b)) + σ (-(N' * Nm j * ac (r * b))) := by
-        rw [tie, map_sub, mul_sub, kill, zero_sub]
+        simp only [tie, mul_sub, map_sub, kill, zero_sub, map_neg]
     _ = 0 := by rw [map_neg, add_neg_cancel]
 
 /-- Let `ρ` map the product of finite groups `Γ j` to `R`, `σ : R → R'` be a ring map (writing

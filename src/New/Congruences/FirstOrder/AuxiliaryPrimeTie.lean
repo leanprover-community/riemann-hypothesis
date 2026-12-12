@@ -326,7 +326,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
     · -- The tie at `w j` cancels the two terms of a tied relation.
       exact map_top_coeff_mul_C_sub_X_mul_C_eq_zero (heckeAction (D := D) (L := Q.place)).toRingHom
         h_last
-        (norm_kills j g) (tie j g) G'
+        ((congrArg σ (norm_kills j g)).trans (map_zero σ)) (tie j g) G'
 
 section
 
