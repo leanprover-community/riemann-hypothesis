@@ -815,11 +815,12 @@ lemma New.SiegelWeil.exists_zeroTerm_omega_schrodingerOp_eq_smul {n₀ q : Type}
 `(υ.atUniformizer w ^ card m) ^ dim U`, is a nonnegative real multiple of the Schrödinger operator
 at `{w}` of a nonnegative Schwartz–Bruhat function applied to `vacElem (S.hom T)`. -/
 private lemma New.SiegelWeil.exists_nonneg_schrodingerOp_vacElem_eq (hw : w.IsSplit)
-    (h_disj : Set.IsConjDisjoint {w}) (U : Submodule (ResField w) (n → ResField w)) :
+    (U : Submodule (ResField w) (n → ResField w)) :
     ∃ (c : ℝ) (Ψ : (m × n → 𝔸f E) → ℂ), 0 ≤ c ∧ IsSchwartzBruhat {w} Ψ ∧ 0 ≤ Ψ ∧
       (υ.atUniformizer w ^ Fintype.card m) ^ Module.finrank (ResField w) U •
         (S.hom T).ω (G.onHom (transferPoint s hw U, (1 : G E t))) (vacElem (S.hom T)) =
       (c : ℂ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
+  have h_disj : Set.IsConjDisjoint {w} := by simp [hw]
   -- The image of the point of `U` in the group of `Hom(S, T)` is a finite element `κ` above `w`.
   let κ : Gf E (m × n) := (G.onHom (transferPoint s hw U, (1 : G E t))).2
   let δ : (𝔸 E)ˣ := detOn {w} κ.val
@@ -875,7 +876,7 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
     ⟨θ _ v, Classical.skolem.1 h_term⟩
   intro U
   obtain ⟨c, Ψ, hc, hΨ_sb, hΨ_nn, h_vac⟩ :=
-    exists_nonneg_schrodingerOp_vacElem_eq (S := S) (T := T) hw h_disj U
+    exists_nonneg_schrodingerOp_vacElem_eq (S := S) (T := T) hw U
   obtain ⟨ρ, _, h_term⟩ := hv Ψ hΨ_nn
   have h_char : pairChar (1 * upsilonU1 ^ (Fintype.card n / 2)) 1
       (g * transferPoint s hw U, (1 : G E t)) = 1 := by simp [pairChar]
