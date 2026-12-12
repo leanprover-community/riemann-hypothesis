@@ -384,11 +384,11 @@ lemma one_le_genIndex [hR : IsAdelic R] {u : A} (hu : u ∈ R) (h_unit : IsUnit 
   rw [genIndex_eq_card h_open h_compact hu h_unit] at h_pos ⊢
   exact_mod_cast h_pos
 
-/-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact, open and stable under `star`. Then
-the generalised index `genIndex a` (the inverse of the factor by which `a` scales Haar measure on
-`A`, and `0` for a non-unit) is invariant under `star`. -/
-@[simp]
-lemma genIndex_star [hR : IsAdelic R] (a : A) : genIndex (star a) = genIndex a := by
+/-- The generalised index is invariant under `star` when the ambient ring has a compact open
+subring preserved by `star`. -/
+lemma genIndex_star_of_isOpen_isCompact (h_open : IsOpen (R : Set A))
+    (h_compact : IsCompact (R : Set A)) (h_star : ∀ {x : A}, x ∈ R → star x ∈ R)
+    (a : A) : genIndex (star a) = genIndex a := by
   obtain h_nonunit | ⟨a, rfl⟩ := em' (IsUnit a)
   · simp [genIndex.map_nonunit, h_nonunit]
   let L := R.toAddSubgroup
@@ -396,11 +396,18 @@ lemma genIndex_star [hR : IsAdelic R] (a : A) : genIndex (star a) = genIndex a :
   -- `σ` maps `star b • R` to `b • R` (and fixes `R`), preserving relative indices
   have h_map (b : Aˣ) : σ • star b • L = b • L := AddSubgroup.ext fun x ↦ by
     simpa [L, σ, mem_smul_pointwise_iff_exists, Units.smul_def] using
-      ⟨fun ⟨r, hr, h⟩ ↦ ⟨star r, hR.star_mem hr, h⟩,
-        fun ⟨r, hr, h⟩ ↦ ⟨star r, hR.star_mem hr, by rwa [star_star]⟩⟩
-  simp only [← coe_star, genIndex_eq_relIndex_div L hR.isOpen_isCompact.1 hR.isOpen_isCompact.2]
+      ⟨fun ⟨r, hr, h⟩ ↦ ⟨star r, h_star hr, h⟩,
+        fun ⟨r, hr, h⟩ ↦ ⟨star r, h_star hr, by rwa [star_star]⟩⟩
+  simp only [← coe_star, genIndex_eq_relIndex_div L h_open h_compact]
   rw [← relIndex_pointwise_smul σ (star a • L), ← relIndex_pointwise_smul σ L, h_map,
     show σ • L = L by simpa using h_map 1]
+
+/-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact, open and stable under `star`. Then
+the generalised index `genIndex a` (the inverse of the factor by which `a` scales Haar measure on
+`A`, and `0` for a non-unit) is invariant under `star`. -/
+@[simp]
+lemma genIndex_star [hR : IsAdelic R] (a : A) : genIndex (star a) = genIndex a :=
+  genIndex_star_of_isOpen_isCompact hR.isOpen_isCompact.1 hR.isOpen_isCompact.2 hR.star_mem a
 
 /-! ### Indices of lattices -/
 

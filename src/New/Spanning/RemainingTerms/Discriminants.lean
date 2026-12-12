@@ -156,13 +156,19 @@ lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
   rw [discriminant_colLattice hx]
   exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hx a)
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- For an adelic matrix `B` and an invertible adelic matrix `A`, passing from `B` to `B * A`
 multiplies the square root of the generalised index `genIndex` of the Gram determinant by the
 generalised index of `det A`. -/
 lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin r) (𝔸f E)) :
     √(genIndex ((B * A.val)ᴴ * (B * A.val)).det) =
       √(genIndex (Bᴴ * B).det) * genIndex A.val.det := by
-  rw [gram_mul_standard, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
+  have h_index : genIndex (A.valᴴ * (Bᴴ * B) * A.val).det =
+      genIndex (Bᴴ * B).det * genIndex A.val.det ^ 2 := by
+    simp only [det_mul, det_conjTranspose, map_mul,
+      genIndex_star_of_isOpen_isCompact isOpen_Ô isCompact_Ô star_mem_Ô]
+    ring
+  rw [gram_mul_standard, h_index, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
 end
@@ -222,10 +228,10 @@ lemma IsLatticeOfRank.of_submoduleIndex_ne_zero {L M : Submodule (Ô E) (κ → 
 
 section
 
-variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
+variable [IsCMField E]
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
+/-- Let `E` be a CM field, `𝔸f E` its finite adeles and `Ô E` the integral ones.
+Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
 of `B = x a`, with `r` independent columns of `x` over `E` and `a` invertible over `𝔸f E`. If `M` is
 an `Ô E`-submodule of `L` of finite non-zero index `submoduleIndex M L`, then its discriminant is
 that of `L` times this index. -/
@@ -366,6 +372,7 @@ lemma one_le_sublatticeDiscriminant
 
 end Saturated
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones, and let the matrix `H` over `𝔸f E` have the left inverse `H'`. Let `L` be a
 lattice of rank `r` that `H` maps to integral vectors: the `Ô E`-span in `(𝔸f E) ^ κ` of the columns
