@@ -1000,17 +1000,14 @@ lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' 
     hcParameter κ' e' (card n) w p = -hcParameter κ e (card n) w q := by
   -- Entry `q` of the parameter of `(κ, e)` sits at the index `i` of position `q` for `l`; for
   -- `-l` that index has the reversed position `p`.
-  obtain ⟨f, hf⟩ : ∃ f : n ≃ Fin (card n), ∀ a : n,
-      decreasingPosition (l w) a = f a ∧ decreasingPosition (-l w) a = (f a).rev :=
-    exists_equiv_decreasingPosition (hl w).left
-  obtain ⟨i, hi_pos, hi_val, -⟩ : ∃ i : n, decreasingPosition (l w) i = q ∧
-      l w i = hcParameter κ e (card n) w q ∧ ∀ x < l w i, q < #{k : n | x < l w k} :=
-    hl.exists_decreasingPosition_eq w (by omega)
-  obtain ⟨hf_pos, hf_rev⟩ := hf i
-  have hi_rev : decreasingPosition (-l w) i = p := by
-    rw [hf_rev, Fin.val_rev, ← hf_pos, hi_pos]
+  obtain ⟨f, hf⟩ := exists_equiv_decreasingPosition (hl w).1
+  obtain ⟨i, hi⟩ := f.surjective ⟨q, by omega⟩
+  have hq : decreasingPosition (l w) i = q := by simpa only [hi] using (hf i).1
+  have hp : decreasingPosition (-l w) i = p := by
+    rw [(hf i).2, hi, Fin.val_rev]
+    dsimp
     omega
-  rw [← hi_val, ← hi_rev]
+  rw [← hp, ← hq, ← hl.eq_hcParameter w i]
   exact (hl_neg.eq_hcParameter w i).symm
 
 /-- If `l` and `-l` list the parameters of `(κ, e)` and `(κ', e')`, the diagrams are dual: for
