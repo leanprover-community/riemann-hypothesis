@@ -149,7 +149,7 @@ lemma measurePreserving_half_add :
 `h(v, v) = t`: integrating `2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)` over `t` and `p` recovers
 the Lebesgue integral `∫⁻ v, K v`. -/
 private lemma lintegral_flatChart_eq_lintegral {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
-    (hT : Tᴴ = T) {K : (Fin 2 ⊕ ι → ℂ) → ENNReal} (hK : Measurable K) :
+    {K : (Fin 2 ⊕ ι → ℂ) → ENNReal} (hK : Measurable K) :
     ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)
         ∂volume.prod complexPlace.skewMeasure =
       ∫⁻ v, K v := by
@@ -163,34 +163,88 @@ private lemma lintegral_flatChart_eq_lintegral {ι : Type} [Fintype ι] {T : Mat
           lintegral_const_mul', lintegral_map, lintegral_smul_measure, smul_eq_mul]
     _ = ∫⁻ β, ∫⁻ v, K v ∂Place.quadricMeasure T β ∂complexPlace.skewMeasure :=
         measurePreserving_skewOfLevel.lintegral_comp h_inner
-    _ = ∫⁻ v, K v :=
-        ((Place.isDisintegration_quadricMeasure hT).lintegral_eq (K ·.2) (by fun_prop)).symm
+    _ = ∫⁻ v, K v := by
+        have h_unit : ∀ᵐ p : ℂ × (ι → ℂ) ∂volume, IsUnit p.1 :=
+          quasiMeasurePreserving_fst.ae Place.ae_isUnit
+        simp (disch := fun_prop) only [Place.quadricMeasure, lintegral_map, lintegral_prod]
+        rw [lintegral_lintegral_swap (by fun_prop)]
+        refine (lintegral_congr_ae (h_unit.mono fun p hp ↦ by
+          simpa only [hp.unit_spec, Prod.eta] using
+            (Place.lintegral_eq_lintegral_flatChart (T := T) hK hp.unit p.2).symm)).trans ?_
+        exact (lintegral_prod_symm' (fun r : ℂ × ℂ × (ι → ℂ) ↦
+          K (![r.1, r.2.1] ⊕ᵥ r.2.2)) (by fun_prop)).symm.trans <|
+          measurePreserving_pair_sumElim.lintegral_comp hK
 
-/-- Let `h` be the orthogonal sum of a hyperbolic plane and a hermitian form `T` (its Gram matrix is
-`planeSumGram T`). Half the measure `quadricMeasure` of the quadric `h(v, v) = t₀`, which is indexed
-by `skewOfLevel t₀ = i t₀ / 2`, is at most the fibre measure `dv / dh(v, v)` (`LeFibreMeasure`)
-over `t₀`. -/
-lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
-    (hT : Tᴴ = T) (t₀ : ℝ) :
+/-- The real part of a skew element of `ℂ` is zero. -/
+lemma re_skewAdjoint_complex (β : skewAdjoint ℂ) : (β : ℂ).re = 0 := by
+  have h_neg : star (β : ℂ) = -β := skewAdjoint.mem_iff.1 β.property
+  have h_re_neg : (β : ℂ).re = -(β : ℂ).re := congrArg Complex.re h_neg
+  exact self_eq_neg.1 h_re_neg
+
+/-- At the real level `t`, the flat chart takes unit first coordinates into the level set of
+the real part of the form with Gram matrix `planeSumGram T`. -/
+private lemma re_form_flatChart {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
+    (t : ℝ) (p : (ℂ × (ι → ℂ)) × skewAdjoint ℂ) (hp : IsUnit p.1.1) :
+    (star (Place.flatChart T (skewOfLevel t) p) ⬝ᵥ
+      planeSumGram T *ᵥ Place.flatChart T (skewOfLevel t) p).re = t := by
+  obtain ⟨⟨u, w⟩, β⟩ := p
+  let q := star w ⬝ᵥ T *ᵥ w
+  let level : ℂ := complexPlace.skewUnit⁻¹.val * skewOfLevel t
+  let s : ℂ := Ring.inverse (star u) * TraceOne.element * (level - q) + u * β
+  have h_star : star (![s, u] ⊕ᵥ w) = ![star s, star u] ⊕ᵥ star w := by
+    funext i
+    rcases i with i | i
+    · fin_cases i <;> rfl
+    · rfl
+  suffices (s * star u + u * star s + q).re = t by
+    change (star (![s, u] ⊕ᵥ w) ⬝ᵥ planeSumGram T *ᵥ (![s, u] ⊕ᵥ w)).re = t
+    have h_plane : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ ![s, u] = ![u, s] := by
+      funext i
+      fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    have h_block : planeSumGram T *ᵥ (![s, u] ⊕ᵥ w) = ![u, s] ⊕ᵥ (T *ᵥ w) := by
+      rw [planeSumGram, fromBlocks_mulVec]
+      simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec, add_zero, zero_add, h_plane]
+    rw [h_star, h_block]
+    simpa [q, Fin.sum_univ_two, mul_comm]
+  have h_cross : s * star u = (2 : ℂ)⁻¹ * (level - q) + (u * star u) * β := by
+    change (Ring.inverse (star u) * (2 : ℂ)⁻¹ * (level - q) + u * β) * star u = _
+    linear_combination ((2 : ℂ)⁻¹ * (level - q)) * (Ring.inverse_mul_cancel (star u) hp.star)
+  have h_conj : u * star s = star (s * star u) := by simp [mul_comm]
+  have h_skew : ((u * star u) * (β : ℂ)).re = 0 := by
+    simp [Complex.mul_re, Complex.mul_im, re_skewAdjoint_complex, mul_comm u.im]
+  have h_level : level.re = t := by simp [level, skewOfLevel, field]
+  have h_cross_re : (s * star u).re = (level.re - q.re) / 2 := by
+    rw [h_cross, Complex.add_re, h_skew, add_zero]
+    norm_num [Complex.mul_re, Complex.sub_re, Complex.inv_re, Complex.inv_im]
+    ring
+  have h_conj_re : (u * star s).re = (s * star u).re := by
+    rw [h_conj]
+    rfl
+  rw [Complex.add_re, Complex.add_re, h_conj_re, h_cross_re]
+  linarith
+
+/-- For the form with Gram matrix `planeSumGram T`, half the measure `quadricMeasure` indexed
+by `skewOfLevel t₀ = i t₀ / 2` is at most the fibre measure of the real part of the form at
+level `t₀`. -/
+lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ} (t₀ : ℝ) :
     LeFibreMeasure volume volume (fun v : Fin 2 ⊕ ι → ℂ ↦ (star v ⬝ᵥ planeSumGram T *ᵥ v).re) t₀
       ((2 : ENNReal)⁻¹ • Place.quadricMeasure T (skewOfLevel t₀)) := by
   have h_unit : ∀ᵐ p : (ℂ × (ι → ℂ)) × skewAdjoint ℂ ∂volume.prod complexPlace.skewMeasure,
       IsUnit p.1.1 :=
     quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae Place.ae_isUnit)
-  -- The flat charts of the quadrics `h(v, v) = t` are coordinates in which the form is `t`.
+  -- In flat chart coordinates, the real part of the form is the level parameter.
   let ψ (t : ℝ) : (ℂ × (ι → ℂ)) × skewAdjoint ℂ → Fin 2 ⊕ ι → ℂ :=
     Place.flatChart T (skewOfLevel t)
   have h_form (t : ℝ) (p : (ℂ × (ι → ℂ)) × skewAdjoint ℂ) (hp : IsUnit p.1.1) :
-      (star (ψ t p) ⬝ᵥ planeSumGram T *ᵥ ψ t p).re = t := by
-    rw [Place.form_flatChart hT hp]
-    simp [skewOfLevel, field]
+      (star (ψ t p) ⬝ᵥ planeSumGram T *ᵥ ψ t p).re = t :=
+    re_form_flatChart t p hp
   have h_cont (p : (ℂ × (ι → ℂ)) × skewAdjoint ℂ) : Continuous fun t : ℝ ↦ ψ t p := by
     simp only [ψ, Place.flatChart, continuous_pi_iff, Sum.forall, Sum.elim_inl, Sum.elim_inr]
     exact ⟨fun _ ↦ by fun_prop, fun _ ↦ continuous_const⟩
   have h_integral (K : (Fin 2 ⊕ ι → ℂ) → ENNReal) (hK : Measurable K) :
       ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure =
         ∫⁻ v, K v :=
-    lintegral_flatChart_eq_lintegral hT hK
+    lintegral_flatChart_eq_lintegral hK
   have h_meas : Measurable ψ.uncurry := by fun_prop
   have h_form_ae (t : ℝ) : ∀ᵐ p ∂volume.prod complexPlace.skewMeasure,
       (2 : ENNReal)⁻¹ ≠ 0 → (star (ψ t p) ⬝ᵥ planeSumGram T *ᵥ ψ t p).re = t :=
@@ -211,9 +265,6 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
     LeFibreMeasure (floorVolume b) volume
       (fun y : 𝔰.BesselIndex → ℂ ↦ (star y ⬝ᵥ 𝔰.J₁ *ᵥ y).re) t₀
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b (skewOfLevel t₀)) := by
-  have h_herm : (hyperbolicGram (FloorPairs b 0) (1 : Matrix {i // i ≠ 𝔰.k₀} {i // i ≠ 𝔰.k₀} ℂ))ᴴ =
-      hyperbolicGram (FloorPairs b 0) 1 := by
-    simp [conjTranspose_hyperbolicGram]
   have h_smul (μ : Measure _) : ((2 : ENNReal)⁻¹ • μ).map ((complexBasis 𝔰).floorBasis b *ᵥ ·) =
       (2 : ENNReal)⁻¹ • μ.map ((complexBasis 𝔰).floorBasis b *ᵥ ·) := by
     simp (disch := fun_prop) only [Measure.map_smul]
@@ -224,7 +275,7 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
         (star ((complexBasis 𝔰).floorBasis b *ᵥ v) ⬝ᵥ
           𝔰.J₁ *ᵥ (complexBasis 𝔰).floorBasis b *ᵥ v).re := by
     simp [← (complexBasis 𝔰).gram_floorBasis b, star_mulVec_dotProduct, ← Matrix.mul_assoc]
-  exact .map ((leFiberMeasure_quadricMeasure h_herm t₀).congr (.of_forall h_form))
+  exact .map ((leFiberMeasure_quadricMeasure t₀).congr (.of_forall h_form))
     (by fun_prop) (by fun_prop) (by fun_prop)
 
 /-- For a shape `𝔰` and a floor `b`, let `h` be the form with Gram matrix `𝔰.J₁` and `V_b` the
@@ -351,12 +402,6 @@ lemma leFiberMeasure_dualPoint (a : Fin 𝔰.ϱ) :
   rw [h_point, ← Measure.map_map (by fun_prop) h_param.measurable, h_param.map_eq]
   exact (leFiberMeasure_coords hf hg h_compl c).congr
     (.of_forall fun y ↦ funext fun i ↦ (splitGram_mulVec_apply (e := y) _ (h_low i)).symm)
-
-/-- The real part of a skew element of `ℂ` is zero. -/
-lemma re_skewAdjoint_complex (β : skewAdjoint ℂ) : (β : ℂ).re = 0 := by
-  have h_neg : star (β : ℂ) = -β := skewAdjoint.mem_iff.1 β.property
-  have h_re_neg : (β : ℂ).re = -(β : ℂ).re := congrArg Complex.re h_neg
-  exact self_eq_neg.1 h_re_neg
 
 /-- The integral against the image of `dμ dv` under `dualPoint a`, in the coordinates `(v, t, β)`
 with `μ = t / 2 + β - q v`, for a shift `q`, `t` real and `β` skew. -/
