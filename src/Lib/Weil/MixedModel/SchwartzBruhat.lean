@@ -45,11 +45,12 @@ namespace New
 
 open Finset in
 open scoped Classical in
-/-- Let `U 0 ≥ U 1 ≥ …` be subgroups, so that two cosets `x + U i` are nested or disjoint. A
-function that is constant on finitely many such cosets `x + U (i x)`, `x ∈ F`, and vanishes off
-their union lies in every subspace `P` that contains their indicators. -/
-lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup X} (hU : Antitone U)
+/-- Suppose the subgroups `U j` decrease on the levels `i x` used by the finite set `F`.
+A function constant on each of the cosets `x + U (i x)` for `x ∈ F` and vanishing off their
+union belongs to every subspace `P` containing their indicators. -/
+lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup X}
     (i : X → ℕ) (P : Submodule ℂ (X → ℂ)) (F : Finset X)
+    (hU : AntitoneOn U (i '' (↑F : Set X)))
     (h_mem : ∀ x ∈ F, (fun y : X ↦ if y - x ∈ U (i x) then (1 : ℂ) else 0) ∈ P) {Ψ : X → ℂ}
     (h_const : ∀ x ∈ F, ∀ y : X, y - x ∈ U (i x) → Ψ y = Ψ x)
     (h_supp : ∀ y : X, Ψ y ≠ 0 → ∃ x ∈ F, y - x ∈ U (i x)) : Ψ ∈ P := by
@@ -60,9 +61,16 @@ lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup
     exact P.zero_mem
   | insert a F _ h_min ih =>
     let C (y : X) : ℂ := if y - a ∈ U (i a) then 1 else 0
+    have hU_rest : AntitoneOn U (i '' (↑F : Set X)) := by
+      intro j hj k hk hjk
+      have h_subset : (↑F : Set X) ⊆ ↑(insert a F) := by
+        intro x hx
+        exact mem_insert_of_mem hx
+      exact hU (Set.image_mono h_subset hj) (Set.image_mono h_subset hk) hjk
     have h_rest : Ψ - Ψ a • C ∈ P := by
-      refine ih (fun x hx ↦ h_mem x (mem_insert_of_mem hx)) (fun x hx y hy ↦ ?_) fun y hy ↦ ?_
-      · have h_diff : y - x ∈ U (i a) := hU (h_min x hx) hy
+      refine ih hU_rest (fun x hx ↦ h_mem x (mem_insert_of_mem hx)) (fun x hx y hy ↦ ?_) fun y hy ↦ ?_
+      · have h_diff : y - x ∈ U (i a) :=
+          hU ⟨a, mem_insert_self a F, rfl⟩ ⟨x, mem_insert_of_mem hx, rfl⟩ (h_min x hx) hy
         have h_iff : y - a ∈ U (i a) ↔ x - a ∈ U (i a) := by
           rw [← sub_add_sub_cancel y x a, add_mem_cancel_left h_diff]
         have hC_eq : C y = C x := if_congr h_iff rfl rfl
@@ -267,7 +275,8 @@ lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K
     fun i j hij ↦ scaledIntegralBox_le_of_dvd i.factorial_ne_zero j.factorial_ne_zero
       (Nat.factorial_dvd_factorial hij)
   -- Classes with zero centre value can be discarded by constancy.
-  refine mem_of_nested_cosets h_nested i P (F.filter (fun x ↦ Φ x ≠ 0))
+  refine mem_of_nested_cosets i P (F.filter (fun x ↦ Φ x ≠ 0))
+    (fun _ _ _ _ hij ↦ h_nested hij)
     (fun x hx ↦ h_mem x (Finset.mem_filter.1 hx).2) (fun x _ ↦ h_eq x) fun y hy ↦ ?_
   obtain ⟨x, hx, hxy⟩ : ∃ x ∈ F, idem T • y ∈ U x := by simpa using hF (h_supp y hy)
   -- A vector and its projection to `T` lie in the same class at every level.
