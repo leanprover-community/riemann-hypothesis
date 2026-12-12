@@ -22,9 +22,9 @@ theorem bounds both remainders by any inverse power of `log x₁`. Together thes
 `R_{q₀}(x) ≤ (64 φ(q₀) + 3) x ^ (-1/2 + 6 δ)`.
 
 Given `ε > 0`, choose `0 < δ < 1/100` with `6 δ ≤ ε`.
-For real `y ≥ 2`, compare `R_{q₀}(y)` with `R_{q₀}(⌊y⌋)`, allowing an error of `26 / y`
-and a factor of two in the bound for the power of the floor. This gives
-`R_{q₀}(y) ≤ (128 φ(q₀) + 32) y ^ (-1/2 + ε)` for all large real `y`. The one-sided criterion
+For real `y ≥ 1`, compare `R_{q₀}(y)` with `R_{q₀}(⌈y⌉)`, allowing an error of `1 / y`.
+Since `-1 ≤ -1/2 + 6 δ ≤ 0`, rounding up adds one to the coefficient. This gives
+`R_{q₀}(y) ≤ (64 φ(q₀) + 4) y ^ (-1/2 + ε)` for all large real `y`. The one-sided criterion
 then gives non-vanishing of Dirichlet `L`-functions in `re s > 1/2`, with the pole of the
 principal character at `s = 1` excluded.
 
@@ -100,30 +100,52 @@ lemma eventually_primeRemainder_natCast_le (P : Parameters) {ε : ℝ} (hε : 0 
   · simpa only [Data.x₁, log_exp] using h_logX₁
   · simpa only [Data.x, D.exp_logX, hx] using D.primeRemainder_le
 
-/-- Let `d` be a prime, `q > 0`, and `R_q(y) = primeRemainder d q y = ∑_{n ≤ y} λ(n) (1/n - 1/y) -
-log y / φ(q) - c_q`. Then `R_q(y) - R_q(⌊y⌋) ≤ 26 / y` for `y ≥ 2`. -/
-lemma primeRemainder_sub_primeRemainder_floor_le {d : ℕ} [Fact d.Prime] {q : ℕ} [NeZero q] {y : ℝ}
-    (hy : 2 ≤ y) : primeRemainder d q y - primeRemainder d q ⌊y⌋₊ ≤ 26 / y := by
-  have h_le : (⌊y⌋₊ : ℝ) ≤ y := Nat.floor_le (zero_le_two.trans hy)
-  have h_half := Nat.div_two_lt_floor (one_le_two.trans hy)
-  calc primeRemainder d q y - primeRemainder d q ⌊y⌋₊ ≤ 13 * ((y - ⌊y⌋₊) / ⌊y⌋₊) :=
-        (le_abs_self _).trans (abs_primeRemainder_sub_le (by linarith) h_le)
-    _ ≤ 13 * (1 / (y / 2)) := by gcongr; linarith [Nat.self_sub_floor_lt_one y]
-    _ = 26 / y := by field
+/-- Adding the logarithm back to the remainder leaves a nondecreasing smoothed prime sum.
+Thus looking back from a later cutoff can cost at most the logarithmic drift. -/
+lemma primeRemainder_sub_le_log_ratio {d q : ℕ} [Fact d.Prime] [NeZero q] {x z : ℝ}
+    (hx : 0 < x) (hxz : x ≤ z) :
+    primeRemainder d q x - primeRemainder d q z ≤ Real.log (z / x) / q.totient := by
+  have hz := hx.trans_le hxz
+  have lower (n : ℕ) : (1 / (n : ℝ) - 1 / x)⁺ ≤ (1 / n - 1 / z)⁺ := by
+    simp only [posPart_def]
+    gcongr
+  rw [primeRemainder_eq_sum_posPart hx (Nat.floor_mono hxz),
+    primeRemainder_eq_sum_posPart hz (le_refl ⌊z⌋₊), Real.log_div hz.ne' hx.ne', sub_div]
+  have sums := Finset.sum_le_sum (s := Finset.Icc 1 ⌊z⌋₊) fun n _ ↦
+    mul_le_mul_of_nonneg_left (lower n) (lambdaKResidueClass_nonneg d q n)
+  linarith
 
-/-- For `y ≥ 2` and `-1 ≤ t ≤ 0` we have `⌊y⌋ ^ t ≤ 2 y ^ t`, since `y / 2 ≤ ⌊y⌋`. -/
-lemma natFloor_rpow_le_two_mul_rpow {y t : ℝ} (hy : 2 ≤ y) (ht_ge : -1 ≤ t) (ht_le : t ≤ 0) :
-    (⌊y⌋₊ : ℝ) ^ t ≤ 2 * y ^ t := by
-  have hy_pos : 0 < y := two_pos.trans_le hy
-  calc (⌊y⌋₊ : ℝ) ^ t ≤ (y / 2) ^ t :=
-    rpow_le_rpow_of_nonpos (half_pos hy_pos) (Nat.div_two_lt_floor (one_le_two.trans hy)).le ht_le
-    _ = y ^ t / 2 ^ t := div_rpow hy_pos.le zero_le_two t
-    _ ≤ y ^ t / 2 ^ (-1 : ℝ) := by
-        gcongr
-        exact one_le_two
-    _ = 2 * y ^ t := by
-        rw [rpow_neg_one]
-        field
+/-- For `x > 0`, the remainder at the ceiling `⌈x⌉₊` bounds the remainder at `x` from above
+up to `1 / x`. -/
+lemma primeRemainder_le_ceil_add_inv {d q : ℕ} [Fact d.Prime] [NeZero q] {x : ℝ}
+    (hx : 0 < x) :
+    primeRemainder d q x ≤ primeRemainder d q ⌈x⌉₊ + 1 / x := by
+  have hle := Nat.le_ceil x
+  have hφ : (1 : ℝ) ≤ q.totient := by exact_mod_cast (Nat.totient_pos.2 (NeZero.pos q))
+  have lpos : 0 ≤ log ((⌈x⌉₊ : ℝ) / x) := Real.log_nonneg ((one_le_div hx).2 hle)
+  apply sub_le_iff_le_add'.1
+  calc primeRemainder d q x - primeRemainder d q ⌈x⌉₊
+      ≤ Real.log ((⌈x⌉₊ : ℝ) / x) / q.totient := primeRemainder_sub_le_log_ratio hx hle
+    _ ≤ Real.log ((⌈x⌉₊ : ℝ) / x) := div_le_self lpos hφ
+    _ ≤ (⌈x⌉₊ : ℝ) / x - 1 := Real.log_le_sub_one_of_pos (div_pos (hx.trans_le hle) hx)
+    _ = ((⌈x⌉₊ : ℝ) - x) / x := by field
+    _ ≤ 1 / x := (div_le_div_iff_of_pos_right hx).2 (by linarith [Nat.ceil_lt_add_one hx.le])
+
+/-- If `C ≥ 0` and `-1 ≤ t ≤ 0`, an eventual bound `C * n ^ t` at integer cutoffs gives
+the eventual bound `(C + 1) * y ^ t` at real cutoffs. -/
+lemma eventually_primeRemainder_le_of_natCast {d q : ℕ} [Fact d.Prime] [NeZero q] {C t : ℝ}
+    (hC : 0 ≤ C) (ht₁ : -1 ≤ t) (ht₀ : t ≤ 0)
+    (bound : ∀ᶠ n : ℕ in atTop, primeRemainder d q n ≤ C * (n : ℝ) ^ t) :
+    ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ (C + 1) * y ^ t := by
+  filter_upwards [tendsto_nat_ceil_atTop.eventually bound, eventually_ge_atTop 1] with y hceil hy
+  have hy_pos := zero_lt_one.trans_le hy
+  calc primeRemainder d q y
+      ≤ primeRemainder d q ⌈y⌉₊ + 1 / y := primeRemainder_le_ceil_add_inv hy_pos
+    _ ≤ C * y ^ t + y ^ t := add_le_add
+      (hceil.trans (mul_le_mul_of_nonneg_left
+        (rpow_le_rpow_of_nonpos hy_pos (Nat.le_ceil y) ht₀) hC))
+      (by rw [one_div, ← rpow_neg_one]; exact rpow_le_rpow_of_exponent_le hy ht₁)
+    _ = (C + 1) * y ^ t := by ring
 
 /-- If `q₀ > 0` is even and `d ≡ q₀ / 2 - 1` modulo `q₀`, then `q₀` divides `2 (d + 1)` but not
 `d + 1`. This is the form of the congruence in `Parameters`. -/
@@ -133,10 +155,10 @@ lemma dvd_two_mul_succ_and_not_dvd_succ {q₀ d : ℕ} (hq₀_pos : 0 < q₀) (h
 
 /-- **One-sided bound.** Let `q₀ > 0` be a multiple of `18480`, let `d ≡ q₀ / 2 - 1` modulo `q₀` be
 a prime, and let `ε > 0`. Then `R = primeRemainder d q₀` satisfies
-`R(y) ≤ (128 φ(q₀) + 32) y ^ (-1/2 + ε)` for all large real `y`. -/
+`R(y) ≤ (64 φ(q₀) + 4) y ^ (-1/2 + ε)` for all large real `y`. -/
 theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ : 18480 ∣ q₀) {d : ℕ}
     [hd_prime : Fact d.Prime] (hd : d ≡ q₀ / 2 - 1 [MOD q₀]) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ y : ℝ in atTop, primeRemainder d q₀ y ≤ (128 * q₀.totient + 32) * y ^ (-1 / 2 + ε) := by
+    ∀ᶠ y : ℝ in atTop, primeRemainder d q₀ y ≤ (64 * q₀.totient + 4) * y ^ (-1 / 2 + ε) := by
   have hq₀_even : 2 ∣ q₀ := Nat.dvd_trans (by decide) hq₀
   let P : Parameters :=
     { q₀ := q₀
@@ -149,23 +171,16 @@ theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ 
     refine ⟨min (1 / 200) (ε / 6), by positivity, ?_, ?_⟩
     · exact (min_le_left _ _).trans_lt (by norm_num)
     · exact (le_div_iff₀' (by norm_num)).mp (min_le_right _ _)
-  set C : ℝ := 64 * q₀.totient + 3
-  set t : ℝ := -1 / 2 + 6 * δ with ht
-  have ht_ge : -1 ≤ t := by linarith only [ht, hδ]
-  have ht_le : t ≤ 0 := by linarith only [ht, hδ_lt]
-  have h_integer_bound : ∀ᶠ y : ℝ in atTop, primeRemainder d q₀ ⌊y⌋₊ ≤ C * (⌊y⌋₊ : ℝ) ^ t :=
-    tendsto_nat_floor_atTop.eventually (eventually_primeRemainder_natCast_le P hδ hδ_lt)
-  filter_upwards [h_integer_bound, eventually_ge_atTop 2] with y hy_floor hy
-  have hy_one : 1 ≤ y := one_le_two.trans hy
+  -- The integer bound has coefficient 64 φ(q₀) + 3. Passing to real cutoffs adds one.
+  have h_real := eventually_primeRemainder_le_of_natCast (by positivity)
+    (by linarith only [hδ] : -1 ≤ -1 / 2 + 6 * δ)
+    (by linarith only [hδ_lt] : -1 / 2 + 6 * δ ≤ 0)
+    (eventually_primeRemainder_natCast_le P hδ hδ_lt)
+  filter_upwards [h_real, eventually_ge_atTop 1] with y hy hy_one
   calc primeRemainder d q₀ y
-      ≤ primeRemainder d q₀ ⌊y⌋₊ + 26 / y :=
-        sub_le_iff_le_add'.1 (primeRemainder_sub_primeRemainder_floor_le hy)
-    _ ≤ C * (⌊y⌋₊ : ℝ) ^ t + 26 * y ^ (-1 : ℝ) := by grw [hy_floor, rpow_neg_one, div_eq_mul_inv]
-    _ ≤ C * (2 * y ^ t) + 26 * y ^ t := by
-        gcongr
-        exact natFloor_rpow_le_two_mul_rpow hy ht_ge ht_le
-    _ = (128 * q₀.totient + 32) * y ^ t := by dsimp [C]; ring
-    _ ≤ (128 * q₀.totient + 32) * y ^ (-1 / 2 + ε) :=
+      ≤ (64 * q₀.totient + 4) * y ^ (-1 / 2 + 6 * δ) := by
+        convert hy using 1; ring
+    _ ≤ (64 * q₀.totient + 4) * y ^ (-1 / 2 + ε) :=
       mul_le_mul_of_nonneg_left (rpow_le_rpow_of_exponent_le hy_one (add_le_add le_rfl hδε))
           (by positivity)
 
@@ -190,7 +205,7 @@ theorem grh : DirichletLNonvanishingRightOfHalf := by
   -- The one-sided bound is the hypothesis of the criterion.
   have h_criterion_bound (d : Nat.Primes) (hd : (d : ℕ) ≡ d₀ [MOD 18480 * q]) :
       ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d (18480 * q) x ≤ A * x ^ (β - 1) := by
-    refine ⟨128 * (18480 * q).totient + 32, ?_⟩
+    refine ⟨64 * (18480 * q).totient + 4, ?_⟩
     have hd₀_eq : d₀ = 18480 * q / 2 - 1 := by omega
     have h_criterion_exponent : β - 1 = -1 / 2 + (β - 1 / 2) := by ring
     rw [hd₀_eq] at hd
