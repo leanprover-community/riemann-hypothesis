@@ -358,12 +358,12 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
 
 end ExtendToAdeles
 
-/-- If `g` is supported on `P`, equals `c * h` on `P` with `0 ≤ c` and `0 ≤ h`, and satisfies
+/-- If `g` is supported on `P`, equals `c * h` on `P` with `0 ≤ c` and `0 ≤ h 0`, and satisfies
 `h y ≤ b y * M` for `y ≠ 0` with `0 ≤ M`, where finite sums of `b` over nonzero elements of `P`
 are at most `ε`, then `∑ y ∈ Y, g y ≤ c * (ε * M + h 0)` for every finite set `Y`. -/
 private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
     {P : α → Prop} [DecidablePred P] {g h b : α → ℝ} {c ε M : ℝ}
-    (hc : 0 ≤ c) (hM : 0 ≤ M) (hh : ∀ y : α, 0 ≤ h y)
+    (hc : 0 ≤ c) (hM : 0 ≤ M) (h_zero : 0 ≤ h 0)
     (h_supp : ∀ y : α, g y ≠ 0 → P y) (h_eq : ∀ y : α, P y → g y = c * h y)
     (h_le : ∀ y : α, y ≠ 0 → h y ≤ b y * M)
     (h_sum : ∀ X : Finset α, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, P y) → ∑ y ∈ X, b y ≤ ε)
@@ -379,8 +379,10 @@ private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
       exact sum_congr rfl fun y hy ↦ h_eq y (mem_filter.1 hy).2
     _ ≤ ∑ y ∈ insert 0 X, c * h y := by
       gcongr
-      · intro y _ _
-        exact mul_nonneg hc (hh y)
+      · intro y hy h_notMem
+        rcases mem_insert.1 hy with rfl | hy
+        · exact mul_nonneg hc h_zero
+        · exact (h_notMem (mem_of_mem_erase hy)).elim
       · exact insert_erase_subset 0 _
     _ = c * h 0 + ∑ y ∈ X, c * h y := sum_insert (notMem_erase 0 _)
     _ ≤ c * h 0 + ∑ y ∈ X, c * (b y * M) := by
@@ -432,7 +434,7 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
     simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
   have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
     rw [← h_zero]
-    exact sum_le_mul_add_of_support (by positivity) hM_nonneg (fun _ ↦ norm_nonneg _)
+    exact sum_le_mul_add_of_support (by positivity) hM_nonneg (norm_nonneg (FF 0))
       h_supp h_norm (fun y hy ↦ hF_hat (f y) (h_unit hy)) hβ Y
   -- The frequencies are reindexed by `y ↦ y / ϖ`.
   simpa [FG, S.deltaE_ne_zero] using
