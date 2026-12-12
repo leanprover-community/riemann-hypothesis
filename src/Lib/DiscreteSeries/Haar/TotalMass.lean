@@ -1,17 +1,11 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.CompletePartialOrder
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.ExtremallyDisconnected
-import Mathlib.Topology.Separation.CompletelyRegular
-import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
-import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.DiscreteSeries.Haar.GramCoordinates
 import Lib.Adelic.Witt.WittTheorem
@@ -83,7 +77,7 @@ lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 �
   simp only [Pi.zero_apply, volume_closedBall_eq_ofReal_pi_mul_sq hr, Finset.prod_const,
     Finset.card_univ]
 
-variable {κ n n' : Type} [Fintype κ] [Fintype n] [Fintype n'] [DecidableEq n] [DecidableEq n']
+variable {κ n : Type} [Fintype κ] [Fintype n] [DecidableEq n]
 
 /-- The unitary group of `ℂ^κ` takes a vector to any vector of the same norm. -/
 lemma exists_unitary_mulVec_eq [DecidableEq κ]
