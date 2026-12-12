@@ -757,7 +757,7 @@ lemma hasJumps_localLattice_summandRep {J : (D.E →+* ℂ) → Multiset ℤ} {R
     rw [h_restrict]
     exact h_summand.toIsConjSelfDualOfLevel.hasJumps_localLattice hT₀ v g
   · intro a
-    rw [hasJumps_of_cyclotomicGp_zpow _ (tateTwist_smul _), finrank_pi]
+    rw [hasJumps_of_cyclotomicGp_zpow _ (.of_forall (tateTwist_smul _)), finrank_pi]
     simp!
 
 omit [DecidableEq r] in

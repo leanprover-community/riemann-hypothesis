@@ -670,18 +670,20 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
   exact congrArg _ (Multiset.filter_congr fun i _ ↦ by omega)
 
 /-- For R algebraic over Z_p, `toGp` with open image and T finite free over R, if ρ(g)x = χ(g)^c x
-for all g and x, then the only jump at γ is −c, with multiplicity the rank of T. -/
-lemma hasJumps_of_cyclotomicGp_zpow (c : ℤ) (h : ∀ (g : Γ) (x : T), ρ g x = (χ g ^ c).val • x) :
+for every x and for g near the identity, then the only jump at γ is −c, with multiplicity the rank of T. -/
+lemma hasJumps_of_cyclotomicGp_zpow (c : ℤ)
+    (h : ∀ᶠ g : Γ in nearOne Γ, ∀ x : T, ρ g x = (χ g ^ c).val • x) :
     HasJumps ρ γ (Multiset.replicate (finrank R T) (-c)) := by
   -- The coordinate forms of a basis, the rows of the identity matrix, all have weight `-c`.
   have : Nontrivial R := γ.domain_nontrivial
   let e : Basis (Fin (finrank R T)) R T := finBasis R T
-  have h_rows (g : Γ) (i l : Fin (finrank R T)) :
+  have h_rows : ∀ᶠ g : Γ in nearOne Γ, ∀ i l : Fin (finrank R T),
       ((1 : GL (Fin (finrank R T)) ℂ_[p]).val * ((ρ g).toMatrix e e).map γ) i l =
         (χ g ^ (-(-c))).val • toGp g • (1 : GL (Fin (finrank R T)) ℂ_[p]) i l := by
-    simp +contextual [h, LinearMapClass.map_smul_of_tower (S := R), Matrix.one_apply,
+    filter_upwards [h] with g hg i l
+    simp +contextual [hg, LinearMapClass.map_smul_of_tower (S := R), Matrix.one_apply,
       toMatrix_apply, apply_ite]
-  obtain ⟨h_jumps, -⟩ := hasJumps_of_rows e 1 (fun _ ↦ -c) (.of_forall h_rows)
+  obtain ⟨h_jumps, -⟩ := hasJumps_of_rows e 1 (fun _ ↦ -c) h_rows
   simpa using h_jumps
 
 omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Free R T] in

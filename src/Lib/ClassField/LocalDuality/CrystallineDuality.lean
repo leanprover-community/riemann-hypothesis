@@ -292,7 +292,7 @@ relation `⊥` imposes no killing condition. -/
 lemma InClass.of_cyclotomic_pow (c : ℤ) (h_action : ∀ (g : Γ) (x : L), L.ρ g x = χ g ^ c • x) :
     InClass F ⊥ (fun _ : O →ₐ[ℤ_[p]] ℂ_[p] ↦ {-c}) L := by
   refine ⟨isAdmissible_of_cyclotomicGp_zpow c h_action, fun g u hu ↦ ?_, nofun⟩
-  rw [hasJumps_of_cyclotomicGp_zpow c h_action u, Multiset.count_ne_zero] at hu
+  rw [hasJumps_of_cyclotomicGp_zpow c (.of_forall h_action) u, Multiset.count_ne_zero] at hu
   exact Finset.mem_singleton.2 (Multiset.eq_of_mem_replicate hu)
 
 /-- Let `toGp` have open image and L be potentially crystalline. At each embedding γ, the

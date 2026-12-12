@@ -1145,7 +1145,7 @@ lemma crysCocycles.apply_eq_zero_of_cyclotomicGp {a : ℕ}
     exact apply_eq_zero_of_add_eq_smul_bmax hy (hs_mem_inertia rfl)
   · -- Every jump equals `a + 1 > 0`, so some `t • c` is a coboundary, which vanishes at `s`.
     have h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u := by
-      simp [mem_replicate, hasJumps_of_cyclotomicGp_zpow (ρ := overZp ρ) _ h_twist _]
+      simp [mem_replicate, hasJumps_of_cyclotomicGp_zpow (ρ := overZp ρ) _ (.of_forall h_twist) _]
     obtain ⟨t, ht, x, hx⟩ := IsPotentiallyCrystalline.exists_coboundary_eq_smul
       (isAdmissible_of_cyclotomicGp_zpow _ h_twist) h_pos hc
     simpa [hρs, ht] using (congrFun hx s).symm
