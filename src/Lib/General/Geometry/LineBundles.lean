@@ -910,20 +910,19 @@ lemma exists_eq_mul (hs : L.IsSection s) :
     ∃ c : Γ(X, ⊤), ∀ (i : ι) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (L.opens i) →
       s i A t = (ofSection c * u i) A t := by
   -- the quotients `s i / u i` agree on overlaps, so they glue to a global function `c`
-  obtain ⟨⟨inv_regular, inv_eq⟩, -⟩ := hu.inv
-  obtain ⟨s_regular, s_eq⟩ := hs
+  have h_ratio := hu.inv.1.mul hs
   have h_agree (a b : ι) (A : CommRingCat) (t : Spec A ⟶ X) (ha : LandsIn t (L.opens a))
       (hb : LandsIn t (L.opens b)) :
       inverse (u a A t) * s a A t = inverse (u b A t) * s b A t := by
-    have h_inv : inverse (u a A t) = L.transition b a A t * inverse (u b A t) :=
-      inv_eq a b A t ha hb
-    rw [h_inv, s_eq a b A t ha hb]
-    linear_combination (inverse (u b A t) * s b A t) * transition_mul_transition L hb ha
+    have h_overlap := h_ratio.2 (a, a) (b, b) A t
+      (landsIn_inf.2 ⟨ha, ha⟩) (landsIn_inf.2 ⟨hb, hb⟩)
+    simpa only [mul_transition, inv_transition, Pi.mul_apply, transition_mul_transition L hb ha,
+      one_mul] using h_overlap
   obtain ⟨c, hc⟩ : ∃ c : Γ(X, ⊤), ∀ (a : ι) (A : CommRingCat) (t : Spec A ⟶ X),
       LandsIn t (L.opens a) → ofSection c A t = inverse (u a A t) * s a A t := by
     simpa using exists_ofSection_glue (𝟙 X) (U := ⊤) L.isOpenCover
       (fun a A t ↦ inverse (u a A t) * s a A t)
-      (fun a ↦ ((inv_regular a).mul (s_regular a)).mono (by simp)) (by simpa using h_agree)
+      (fun a ↦ (h_ratio.1 (a, a)).mono (by simp)) (by simpa using h_agree)
   refine ⟨c, fun i A t hi ↦ ?_⟩
   rw [Pi.mul_apply, Pi.mul_apply, hc i A t hi, mul_right_comm,
     inverse_mul_cancel _ (hu.2 i A t hi), one_mul]
