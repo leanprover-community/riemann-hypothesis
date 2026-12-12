@@ -115,28 +115,35 @@ lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRi
       (Set.image_mono (s := (s : Set J)) (t := Set.Iio j) fun x hx ↦ h_lt x hx) h)
 
 /-- A submodule `N` of `ι → ZMod (ℓ ^ ν)` (`ν > 0`) whose coordinatewise reduction modulo `ℓ`
-surjects onto `ι → ZMod ℓ` is the whole module, by Nakayama's lemma since `(ℓ)` is nilpotent in
-`ZMod (ℓ ^ ν)`. -/
-private lemma New.Selmer.eq_top_of_surjective_castMod {ℓ ν : ℕ} [NeZero ℓ] (hν : 0 < ν) {ι : Type}
-    [Fintype ι] (N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)))
+surjects onto `ι → ZMod ℓ` is the whole module. Nilpotence of `ℓ` lets us lift the vectors
+without any finiteness assumption on `ι`. -/
+private lemma New.Selmer.eq_top_of_surjective_castMod {ℓ ν : ℕ} (hν : 0 < ν) {ι : Type}
+    (N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)))
     (h_surj : ∀ v : ι → ZMod (ℓ ^ ν), ∃ w ∈ N,
       ∀ i : ι, ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (w i) =
         ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (v i)) :
     N = ⊤ := by
-  let 𝔪 : Ideal (ZMod (ℓ ^ ν)) := .span {(ℓ : ZMod (ℓ ^ ν))}
-  have h_sup : ⊤ ≤ N ⊔ 𝔪 • ⊤ := fun v _ ↦ by
-    obtain ⟨w, hw, h_eq⟩ := h_surj v
-    have h_dvd (i : ι) : (ℓ : ZMod (ℓ ^ ν)) ∣ v i - w i := by
-      simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν)))
-        ((ZMod.natCast_eq_natCast_iff (w i).val (v i).val ℓ).1
-          (by simpa using h_eq i)).dvd
-    choose t ht using h_dvd
-    rw [show v = w + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
-    exact Submodule.add_mem_sup hw
-      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
-  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
-    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
-  exact eq_top_iff.2 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top h_jacobson h_sup)
+  -- Lift a vector one power of ℓ at a time, starting from ℓ ^ ν = 0.
+  have h_mem (k : ℕ) (hk : k ≤ ν) (v : ι → ZMod (ℓ ^ ν)) :
+      (ℓ : ZMod (ℓ ^ ν)) ^ k • v ∈ N := by
+    induction hk using Nat.decreasingInduction generalizing v with
+    | self =>
+      rw [← Nat.cast_pow, ZMod.natCast_self, zero_smul]
+      exact N.zero_mem
+    | of_succ k _ ih =>
+      obtain ⟨w, hw, h_eq⟩ := h_surj v
+      have h_dvd (i : ι) : (ℓ : ZMod (ℓ ^ ν)) ∣ v i - w i := by
+        obtain ⟨a, ha⟩ := ZMod.intCast_surjective (v i - w i)
+        have h_zero : (a : ZMod ℓ) = 0 := by
+          rw [← map_intCast (ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ)), ha,
+            map_sub, h_eq i, sub_self]
+        simpa [ha] using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν)))
+          ((ZMod.intCast_zmod_eq_zero_iff_dvd a ℓ).1 h_zero)
+      choose t ht using h_dvd
+      rw [show v = w + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
+      rw [smul_add, ← mul_smul, ← pow_succ]
+      exact N.add_mem (N.smul_mem _ hw) (ih t)
+  exact eq_top_iff.2 fun v _ ↦ by simpa using h_mem 0 (Nat.zero_le ν) v
 
 /-- Let `ν > 0`, and let the maps `ψ i` from a group to `ℤ/ℓ^ν` send products to sums. If their
 reductions modulo `ℓ` are linearly independent, then together they take every family of values (by
