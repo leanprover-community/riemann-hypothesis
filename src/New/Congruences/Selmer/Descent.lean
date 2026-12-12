@@ -279,12 +279,17 @@ variable {M N : ℕ} {a : O} {n : Type} [Fintype n] [DecidableEq n] (T : SelmerD
 /-! ### Adding a prime -/
 
 /-- Let `T` be a Selmer datum over `O`, the integer ring of a finite extension of `ℚ_ℓ`. A tied
-Selmer group of `T` modulo a divisor `a` of `ℓ ^ M` is finite. -/
-lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
+Selmer group of `T` modulo a nonzero element `a` is finite. -/
+lemma finite_tiedSelmer (ha : a ≠ 0) (R J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (i : ι) :
-    Finite (T.tiedSelmer R J x i a) :=
-  have : NeZero a := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) ha⟩
-  finite_selmerModule ha (T.isLocallyConstant M) (Finset.finite_toSet _) _
+    Finite (T.tiedSelmer R J x i a) := by
+  have : NeZero a := ⟨ha⟩
+  have h_prime : ¬ IsUnit (ℓ : O) := by
+    intro h
+    apply (PadicInt.prime_p (p := ℓ)).not_isUnit
+    exact IsUnit.of_map (algebraMap ℤ_[ℓ] O) (ℓ : ℤ_[ℓ]) (by simpa using h)
+  have h_dvd := dvd_pow_addVal_of_not_isUnit ha h_prime
+  exact finite_selmerModule h_dvd (T.isLocallyConstant _) (Finset.finite_toSet _) _
 
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
@@ -549,13 +554,15 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
       simpa [hj] using (T j).tiedSelmer_insert_inf_ker_le hJ hl (h_dvd m hm)
   have h_fin (j : ι) (m : ℕ) (hm : m ∈ Icc 1 e) :
       length O ((T j).tiedSelmer J J x j (ϖ ^ m)) ≠ ⊤ :=
-    have := (T j).finite_tiedSelmer (h_dvd m hm) J J x j
+    have h_nonzero := ne_zero_of_dvd_ne_zero (NeZero.ne _) (h_dvd m hm)
+    have := (T j).finite_tiedSelmer h_nonzero J J x j
     length_ne_top
   -- Where the inclusion fails, the group gets shorter.
   have h_lt : length O ((T i).tiedSelmer (insert P J) (insert P J) x' i (ϖ ^ k)) <
       length O ((T i).tiedSelmer J J x i (ϖ ^ k)) := by
     refine (h_row k hk).trans_lt ?_
-    have := (T i).finite_tiedSelmer (h_dvd k hk) J J x i
+    have h_nonzero := ne_zero_of_dvd_ne_zero (NeZero.ne _) (h_dvd k hk)
+    have := (T i).finite_tiedSelmer h_nonzero J J x i
     rw [← (Submodule.submoduleOfEquivInf _ _).length_eq]
     exact Submodule.length_lt (mt Submodule.submoduleOf_eq_top.mp h_fail)
   exact ⟨u⁻¹, sum_lt_sum_of_ne_top (fun (j, m) h_mem ↦ h_le j m (mem_product.1 h_mem).2)
