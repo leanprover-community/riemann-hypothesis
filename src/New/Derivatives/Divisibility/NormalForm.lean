@@ -11,7 +11,6 @@ import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
-import Lib.General.Algebra.SeriesBounds
 import Lib.General.Algebra.SeriesCongruences
 
 /-!
@@ -88,25 +87,30 @@ lemma constantCoeff_couplingSum :
     constantCoeff (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) = 0 :=
   MvPowerSeries.constantCoeff_couplingSum (Fact.out : p.Prime).one_lt
 
-/-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. As `Γ_e` is
-homogeneous of degree `p ^ e + 1`, the series `Ξ(α z)` is the same sum with `λ_{e j}` multiplied by
-`α ^ ((p ^ e + 1) p ^ j)`. -/
-lemma rescale_couplingSum (α : valRingCp p) :
-    rescale (fun _ : Φ × c ↦ α) (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) =
-      couplingSum S pr fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j :=
-  MvPowerSeries.rescale_couplingSum (Fact.out : p.Prime).one_lt α
+/-- Including the integral coefficients in `ℂ_[p]` commutes with the coupling sum. -/
+private lemma seriesToCp_couplingSum :
+    seriesToCp (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) =
+      MvPowerSeries.couplingSum p S pr (fun e j ↦ (l e j : ℂ_[p])) := by
+  have h_map (e : ℕ) :
+      seriesToCp (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)) =
+        MvPowerSeries.coupling p pr e := map_coupling _ _ _ _
+  have h_cont : Continuous (seriesToCp (σ := Φ × c) (p := p)) :=
+    continuous_pi fun d ↦ continuous_subtypeVal.comp (continuous_coeff (valRingCp p) d)
+  refine HasSum.unique ?_ (MvPowerSeries.hasSum_couplingSum (Fact.out : p.Prime).one_lt)
+  simpa only [Function.comp_def, seriesToCp_smul, map_pow, h_map] using
+    (hasSum_couplingSum (S := S) (pr := pr) (l := l)).map seriesToCp h_cont
 
-/-- If `‖a π‖ ≤ p ^ (-1 / (p - 1))` and the integral series `G` has no constant term and
-coefficients divisible by `π` in degrees at most `B`, then `exp (a G)` is integral in these
-degrees. -/
-lemma norm_coeff_expSubst_smul_le_one {τ : Type} {a : ℂ_[p]} {π : valRingCp p}
-    (hπ : ‖a * π‖ ≤ p ^ (-(1 / (p - 1)) : ℝ)) {G : MvPowerSeries τ (valRingCp p)}
-    (hG : constantCoeff G = 0) {B : ℕ} (h_dvd : ∀ d : τ →₀ ℕ, d.degree ≤ B → π ∣ coeff d G)
-    {m : τ →₀ ℕ} (hm : m.degree ≤ B) : ‖coeff m (expSubst (a • seriesToCp G))‖ ≤ 1 := by
-  refine norm_coeff_expSubst_le_one (by simp [hG]) (fun d hd ↦ ?_) hm
-  calc ‖coeff d (a • seriesToCp G)‖ = ‖a * (coeff d G : valRingCp p)‖ := rfl
-    _ ≤ p ^ (-(1 / (p - 1)) : ℝ) := by
-      grw [← hπ, norm_mul, norm_mul, valRingCp.dvd_iff_norm_le.1 (h_dvd d hd)]
+/-- In Tau Ceti's normal form the integral factor is a series over `ℂ_[p]` with coefficients of
+norm at most one. Here it is a series over `valRingCp p`. -/
+private lemma hasNormalForm_iff_norm :
+    HasNormalForm S pr ϖ l F ↔
+      MvPowerSeries.HasNormalForm p S pr ϖ (fun e j ↦ (l e j : ℂ_[p])) F := by
+  rw [HasNormalForm, MvPowerSeries.hasNormalForm_iff, ← seriesToCp_couplingSum]
+  constructor
+  · rintro ⟨W, hW⟩
+    exact ⟨seriesToCp W, fun d ↦ (coeff d W).property, hW⟩
+  · rintro ⟨W, hW, h_eq⟩
+    exact ⟨fun d ↦ ⟨W d, hW d⟩, h_eq⟩
 
 namespace HasNormalForm
 
@@ -121,36 +125,12 @@ lemma of_dvd_sub {π : valRingCp p}
     (hF : F.rescale (fun _ : Φ × c ↦ ϖ) =
       seriesToCp W * expSubst ((ϖ ^ (p + 1) / p) • seriesToCp Ξ)) :
     HasNormalForm S pr ϖ l F := by
-  -- The exponential `V` of `c_ϖ` times the difference `G` is integral and is moved into `W`.
-  let a : ℂ_[p] := ϖ ^ (p + 1) / p
-  set G : MvPowerSeries (Φ × c) (valRingCp p) := Ξ - couplingSum S pr l with hG
-  have hG_zero : constantCoeff G = 0 := by simp [hG, hΞ, constantCoeff_couplingSum]
-  have h_int (d : Φ × c →₀ ℕ) : ‖coeff d (expSubst (a • seriesToCp G))‖ ≤ 1 :=
-    norm_coeff_expSubst_smul_le_one hπ hG_zero
-      (fun d' _ ↦ (C_dvd_iff_dvd_coeff _ _).1 h_dvd d') le_rfl
-  obtain ⟨V, hV⟩ : ∃ V : MvPowerSeries (Φ × c) (valRingCp p),
-      seriesToCp V = expSubst (a • seriesToCp G) := ⟨fun d ↦ ⟨_, h_int d⟩, rfl⟩
-  have h_exp : expSubst (a • seriesToCp Ξ) =
-      seriesToCp V * expSubst (a • seriesToCp (couplingSum S pr l)) := by
-    rw [hV, ← expSubst_add _ (by simp [hG_zero]) (by simp [constantCoeff_couplingSum]), ← smul_add,
-      ← map_add, hG, sub_add_cancel]
-  exact ⟨W * V, by rw [hF, h_exp, map_mul seriesToCp W V, mul_assoc]⟩
-
-/-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
-integral. If the series `Z_x` are integral without constant term, then `F(ϖ Z)` is an integral
-series times `exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e(Z) ^ p ^ j)`. -/
-lemma exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
-    {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) :
-    ∃ W : MvPowerSeries τ (valRingCp p),
-      F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
-        seriesToCp W *
-          expSubst ((ϖ ^ (p + 1) / p) • seriesToCp ((couplingSum S pr l).subst Z)) := by
-  obtain ⟨W, hW⟩ := hF
-  have hZ_subst : HasSubst Z := hasSubst_of_constantCoeff_zero hZ
-  have h_subst : HasSubst fun x : Φ × c ↦ seriesToCp (Z x) := hZ_subst.map _
-  refine ⟨W.subst Z, (subst_rescale (fun _ ↦ ϖ) F h_subst).symm.trans ?_⟩
-  rw [hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum]) h_subst,
-    subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
+  apply hasNormalForm_iff_norm.mpr
+  refine MvPowerSeries.HasNormalForm.of_norm_coeff_sub_le (r := ‖(π : ℂ_[p])‖)
+    (W := seriesToCp W) (Ξ' := seriesToCp Ξ) (by simpa only [norm_mul, one_div] using hπ)
+    (fun d ↦ (coeff d W).property) (by simp [hΞ]) (fun d ↦ ?_) hF
+  rw [← seriesToCp_couplingSum, ← map_sub]
+  exact valRingCp.dvd_iff_norm_le.1 ((C_dvd_iff_dvd_coeff _ _).1 h_dvd d)
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with
@@ -158,32 +138,11 @@ integral. Then, for integral `α`, the series `F(α z)` has the normal form with
 lemma rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
-  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
-  have h_subst : (F.rescale fun _ ↦ (α : ℂ_[p])).rescale (fun _ ↦ ϖ) =
-      F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x) := by
-    rw [rescale_rescale, rescale_eq_subst]
-    congr! with x
-    simp [Z, smul_smul, mul_comm]
-  unfold HasNormalForm
-  rw [h_subst, ← rescale_couplingSum, rescale_eq_subst _ (couplingSum S pr l)]
-  exact hF.exists_subst_eq_mul_expSubst fun x ↦ by simp [Z]
+  apply hasNormalForm_iff_norm.mpr
+  simpa using (hasNormalForm_iff_norm.mp hF).rescale (Fact.out : p.Prime).one_lt
+    (α := (α : ℂ_[p])) α.property
 
 end HasNormalForm
-
-/-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If the series
-`Z_x` have no constant term and `π` divides `Γ_e(Z)` for all `e ∈ S` with `e ≤ log_p B`, then `π`
-divides the coefficients of `Ξ(Z)` in degrees at most `B`. -/
-lemma dvd_coeff_subst_couplingSum {π : valRingCp p} {τ : Type}
-    {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) {B : ℕ}
-    (hΓ : ∀ e ∈ S, e ≤ p.log B →
-      C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
-    {d : τ →₀ ℕ} (hd : d.degree ≤ B) : π ∣ coeff d ((couplingSum S pr l).subst Z) := by
-  have hp : p.Prime := Fact.out
-  apply valRingCp.dvd_iff_norm_le.2
-  refine MvPowerSeries.norm_coeff_subst_couplingSum_le (R := valRingCp p)
-    hp.one_lt (norm_nonneg (π : valRingCp p)) π.property (fun e j ↦ (l e j).property) hZ ?_ hd
-  intro e he hle d _
-  exact valRingCp.dvd_iff_norm_le.1 ((C_dvd_iff_dvd_coeff _ _).1 (hΓ e he hle) d)
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)`. Let
 `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`, and let the series `Z_x` be integral without constant term, with `π`
@@ -196,27 +155,13 @@ lemma HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm S pr ϖ l F) {π
       C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
     {m : τ →₀ ℕ} (hm : m.degree ≤ B) :
     ‖coeff m (F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x))‖ ≤ 1 := by
-  classical
-  set Ξ : MvPowerSeries τ (valRingCp p) := (couplingSum S pr l).subst Z
-  have h_exponent_zero : constantCoeff Ξ = 0 :=
-    constantCoeff_subst_eq_zero (hasSubst_of_constantCoeff_zero hZ) hZ constantCoeff_couplingSum
-  -- Only couplings of sufficiently small degree can affect the truncated exponential.
-  have h_exp_integral (d : τ →₀ ℕ) (hd : d.degree ≤ B) :
-      ‖coeff d (expSubst ((ϖ ^ (p + 1) / p) • seriesToCp Ξ))‖ ≤ 1 :=
-    norm_coeff_expSubst_smul_le_one hπ h_exponent_zero
-      (fun _ hd' ↦ dvd_coeff_subst_couplingSum hZ hΓ hd') hd
-  obtain ⟨W, h_factorization⟩ : ∃ W : MvPowerSeries τ (valRingCp p),
-      F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
-        seriesToCp W * expSubst ((ϖ ^ (p + 1) / p) • seriesToCp Ξ) :=
-          hF.exists_subst_eq_mul_expSubst hZ
-  -- The other factor is already integral. Each convolution term uses a coefficient
-  -- of the exponential of degree at most B.
-  rw [h_factorization, coeff_mul]
-  refine sum_mem (S := valRingCp p) fun ⟨d₁, d₂⟩ hd ↦ ?_
-  have h_degree_bound : d₂ ≤ m :=
-    le_of_add_le_right (Finset.HasAntidiagonal.mem_antidiagonal.1 hd).le
-  exact mul_mem (coeff d₁ W).property
-    (h_exp_integral d₂ ((Finsupp.degree_mono h_degree_bound).trans hm))
+  refine (hasNormalForm_iff_norm.mp hF).norm_coeff_subst_le_one
+    (fun e j ↦ (l e j).property) (r := ‖(π : ℂ_[p])‖) (norm_nonneg _) π.property
+    (by simpa only [norm_mul, one_div] using hπ) (Z := fun x ↦ seriesToCp (Z x))
+    (fun x d ↦ (coeff d (Z x)).property) (by simp [hZ]) ?_ hm
+  intro e he hle d _
+  rw [← map_coupling (valRingCp p).subtype, ← map_subst (hasSubst_of_constantCoeff_zero hZ)]
+  exact valRingCp.dvd_iff_norm_le.1 ((C_dvd_iff_dvd_coeff _ _).1 (hΓ e he hle) d)
 
 variable [DecidableEq Φ] [DecidableEq c]
 
