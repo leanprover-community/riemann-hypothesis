@@ -194,24 +194,35 @@ lemma isIntegral_sharedVectors {γ : S.G E} {s : S.ResidueGL} {c' : S.Classes}
 
 /-- Let `B` be a frame set whose terms all have cell rank `j`: from the index `j` on, the flags of
 the standard frame `f` and of the frame `γ f` share vectors, and the leading minor of order `j` of
-their matrix of products is nonzero. Then there are at most `b ^ (366 n⁴ f')` matrices
+their matrix of products is nonzero. Then there are at most `b ^ (366 n² ϱ (n - j) f')` matrices
 `S.sharedVectors j γ`. Here `b = S.b` is the size parameter of `S`, `n = ϱ + 1` the length of the
 frame and `f'` the number of infinite places. -/
 lemma IsFrameSet.encard_range_sharedVectors_le [S.IsAdmissible] (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) :
     (Set.range fun p : B ↦ S.sharedVectors j p.val.2).encard ≤
-      ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) := by
-  -- The entries are integral and bounded at every infinite place.
+      ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val) * numInfPlaces E)) := by
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  refine (encard_le_of_isIntegral_norm_le (r := S.b ^ (182 * 𝔰.n ^ 2)) Function.uncurry ?_
-    Function.uncurry_injective.injOn).trans (ofReal_le_ofReal ?_)
-  · rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, k⟩
+  -- The first j columns vanish, so only the remaining columns contribute to the count.
+  let column (t : Fin (𝔰.n - j.val)) : Fin 𝔰.n :=
+    ⟨j.val + t.val, by have := t.isLt; omega⟩
+  let entries (A : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.n) E) (i : Fin 𝔰.ϱ × Fin (𝔰.n - j.val)) :=
+    A i.1 (column i.2)
+  refine (encard_le_of_isIntegral_norm_le (r := S.b ^ (182 * 𝔰.n ^ 2)) entries ?_ ?_).trans
+    (ofReal_le_ofReal ?_)
+  · rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, t⟩
     obtain ⟨s, h_over⟩ := hB.mem_termsOver p hp
-    exact ⟨isIntegral_sharedVectors h_over a k,
-      fun v ↦ (h_cellRank p hp).norm_sharedVectors_le (hB.near p hp) v a k⟩
+    exact ⟨isIntegral_sharedVectors h_over a (column t),
+      fun v ↦ (h_cellRank p hp).norm_sharedVectors_le (hB.near p hp) v a (column t)⟩
+  · rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ h
+    ext a k
+    by_cases hk : j.val ≤ k.val
+    · let t : Fin (𝔰.n - j.val) := ⟨k.val - j.val, by have : k.val < 𝔰.n := k.isLt; omega⟩
+      have hcol : column t = k := Fin.ext (by dsimp [column, t]; omega)
+      simpa only [entries, hcol] using congrFun h (a, t)
+    · simp [sharedVectors, hk]
   · grw [one_add_two_mul_pow_le_pow (m' := 183 * 𝔰.n ^ 2) (by linarith) (by lia), ← pow_mul,
       card_prod, Fintype.card_fin, Fintype.card_fin]
-    exact pow_le_pow_right₀ (by linarith) (by lia)
+    exact le_of_eq (by ring_nf)
 
 /-- Let `γ` and `γ'` have the same integral matrix of products `Z` with nonzero leading minor of
 order `j`, the same shared vectors and the same part in the anisotropic space `X₀`. If the first
@@ -309,8 +320,9 @@ Suppose the terms of `B` all have cell rank `j`: from the index `j` on, the flag
 frame and of the frame of the term share vectors, and the leading minor of order `j` of their matrix
 of products is nonzero. Suppose also that they all have the matrix of products `Z`. Finally, suppose
 that after moves `u` in `S.classUnipotent₀ c` their frames all have one part in the anisotropic
-space `X₀`. Then `B` has at most `b ^ (366 n⁴ f) · [d] ^ (n ϱ)` terms. Here `b = S.b`, `n = ϱ + 1`
-is the length of the frame and `f` the number of infinite places. `[d]` is the generalised index of
+space `X₀`. Then `B` has at most `b ^ (366 n² ϱ (n - j) f) · [d] ^ (n ϱ)` terms. Here `b = S.b`,
+`n = ϱ + 1` is the length of the frame and `f` the number of infinite places. `[d]` is the
+generalised index of
 `d = S.frameModulus j Z = M det(Y Yᴴ)`, where `Y` is the first `j` rows of `Z` completed by rows of
 `1`. -/
 lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
@@ -318,7 +330,7 @@ lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
     (h_part : ∀ p ∈ B, ∀ q ∈ B, framePartX₀ (u p * p.2) = framePartX₀ (u q * q.2))
     {d : (𝔸f E)ˣ} (hd : d.val = ((S.frameModulus j Z : E) : 𝔸f E)) :
-    B.encard ≤ ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) *
+    B.encard ≤ ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val) * numInfPlaces E)) *
       ENNReal.ofReal ((genIndex d.val ^ 𝔰.n) ^ 𝔰.ϱ) := by
   refine encard_le_of_encard_range_le (fun p : B ↦ S.sharedVectors j p.val.2)
     (hB.encard_range_sharedVectors_le h_cellRank)
@@ -361,8 +373,9 @@ of unity and `S` admissible filling data over `E`. Take near terms of cell rank 
 different modulo moves and one matrix of products `Z`, whose leading minor of order `j` is `δ`.
 Suppose that after the moves `u` the parts in `X₀` of the frames have the same products with the `r`
 independent columns of `y`, and `r + l = k`, the rank of `X₀`. Then there are at most
-`[d] ^ (l n) · b ^ (366 n⁴ f) · [d'] ^ (n ϱ)` terms, where `d = M δ`, `d' = S.frameModulus j Z`,
-`[·]` is the generalised index, `b = S.b`, `n = ϱ + 1` the length of the frame and `f` the number of
+`[d] ^ (l n) · b ^ (366 n² ϱ (n - j) f) · [d'] ^ (n ϱ)` terms, where `d = M δ`, `d' =
+S.frameModulus j Z`, `[·]` is the generalised index, `b = S.b`, `n = ϱ + 1` the length of the
+frame and `f` the number of
 infinite places. -/
 lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
@@ -372,7 +385,7 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
     {d d' : (𝔸f E)ˣ} (hd : d.val = ((S.M * leadingMinor Z j : E) : 𝔸f E))
     (hd' : d'.val = ((S.frameModulus j Z : E) : 𝔸f E)) :
     B.encard ≤ ENNReal.ofReal ((genIndex d.val ^ l) ^ 𝔰.n) *
-      (ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) *
+      (ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val) * numInfPlaces E)) *
         ENNReal.ofReal ((genIndex d'.val ^ 𝔰.n) ^ 𝔰.ϱ)) := by
   -- The parts `x p` in `X₀` differ from `x p₀` by vectors of the lattice `P` orthogonal to `y`;
   -- sort them modulo `d P`.
@@ -428,8 +441,9 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
 admissible filling data over `E`. Take near terms `γ` of cell rank `j`, with frames different modulo
 moves and one matrix of products `Z`, whose lattices `L_γ^M` contain the lattice `L ⊆ Λ ∩ X₀` of
 corank `l` with the basis `y a`. Let `d` be `M` times the leading minor of order `j` of `Z`, and
-`d' = S.frameModulus j Z`. Then there are at most `disc(L) ^ (2 ϱ) · [d] ^ (l n) · b ^ (366 n⁴
-f) · [d'] ^ (n ϱ)` terms. Here `[d] = genIndex d` is the inverse of the factor by which `d` scales
+`d' = S.frameModulus j Z`. Then there are at most `disc(L) ^ (2 ϱ) · [d] ^ (l n) · b ^ (366 n² ϱ
+(n - j) f) · [d'] ^ (n ϱ)` terms. Here `[d] = genIndex d` is the inverse of the factor by which
+`d` scales
 Haar measure, `disc(L)` is the square root of the generalised index of the Gram determinant of a
 basis of `L`, `b = S.b`, `n = ϱ + 1` and `f` is the number of infinite places. -/
 lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
@@ -443,7 +457,7 @@ lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
     B.encard ≤
       ENNReal.ofReal ((discriminant r (colLattice (Ô E) (finAdeleMatrix y * a.val)) ^ 2) ^ 𝔰.ϱ) *
         (ENNReal.ofReal ((genIndex d.val ^ l) ^ 𝔰.n) *
-          (ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) *
+          (ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val) * numInfPlaces E)) *
             ENNReal.ofReal ((genIndex d'.val ^ 𝔰.n) ^ 𝔰.ϱ))) := by
   -- Sort the rows of the lifts modulo the lattice `K` spanned by the Gram matrix of the basis of
   -- `L`; its index is the square of the discriminant.
@@ -480,8 +494,8 @@ lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
 
 /-- The terms of a frame set with one cell rank `j` and one matrix of products `Z`, whose lattices
 `L_γ^M` contain a lattice `L` of corank `l` and discriminant at most `b ^ (n³ f)`, number at most
-`b ^ ((366 n⁴ + 2 n³ (ϱ + l n + n ϱ)) f)`; here `n = ϱ + 1` is the length of the frame and `f` the
-number of infinite places. -/
+`b ^ ((366 n² ϱ (n - j) + 2 n³ (ϱ + l n + n ϱ)) f)`; here `n = ϱ + 1` is the length of the frame
+and `f` the number of infinite places. -/
 private lemma IsFrameSet.encard_le_of_frameProducts_eq (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) {p₀ : S.Classes × S.G E} (hp₀ : p₀ ∈ B)
     (hZ : ∀ p ∈ B, S.frameProducts p.2 = S.frameProducts p₀.2) (hy : HasLeftInv y)
@@ -490,7 +504,7 @@ private lemma IsFrameSet.encard_le_of_frameProducts_eq (hB : S.IsFrameSet c B)
     (h_disc : discriminant r (colLattice (Ô E) (finAdeleMatrix y * a.val)) ≤ S.discriminantBound)
     (h_le_termLattice :
       ∀ p ∈ B, colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.termLattice c p.1 p.2) :
-    B.encard ≤ ENNReal.ofReal (S.b ^ ((366 * 𝔰.n ^ 4 +
+    B.encard ≤ ENNReal.ofReal (S.b ^ ((366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val) +
       2 * 𝔰.n ^ 3 * (𝔰.ϱ + l * 𝔰.n + 𝔰.n * 𝔰.ϱ)) * numInfPlaces E)) := by
   have hb : 1 ≤ S.b := S.one_le_b
   let N : ℝ := S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E)
@@ -550,9 +564,18 @@ theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
       (R := fun p q : S.Classes × S.G E ↦ S.frameProducts p.2 = S.frameProducts q.2)
       (fun _ _ h ↦ h) ?_
     intro C hC p₀ hp₀ hZ
-    exact (hB.mono (hC.trans hD)).encard_le_of_frameProducts_eq
+    refine ((hB.mono (hC.trans hD)).encard_le_of_frameProducts_eq
       (fun p hp ↦ h_cellRank p (hC hp)) hp₀ (fun p hp ↦ hZ p hp p₀ hp₀) hy h_rank
-      h_le_classLattice h_disc fun p hp ↦ h_le_termLattice p (hD (hC hp))
+      h_le_classLattice h_disc (fun p hp ↦ h_le_termLattice p (hD (hC hp)))).trans ?_
+    apply ofReal_le_ofReal (pow_le_pow_right₀ hb _)
+    apply Nat.mul_le_mul_right
+    apply Nat.add_le_add_right
+    calc 366 * 𝔰.n ^ 2 * 𝔰.ϱ * (𝔰.n - j.val)
+        ≤ 366 * 𝔰.n ^ 2 * 𝔰.n * 𝔰.n := by
+          gcongr
+          · exact Nat.le_succ _
+          · exact Nat.sub_le _ _
+      _ = _ := by ring
   calc (B.encard : ℝ≥0∞)
       ≤ ENNReal.ofReal (S.b ^ (2 * numInfPlaces E)) *
           (ENNReal.ofReal (S.b ^ (270 * 𝔰.n ^ 3 * numInfPlaces E)) * count) := by
