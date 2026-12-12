@@ -410,24 +410,28 @@ lemma tsum_partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) {n : 
 /-- If `e < l₀ / 2` and `(τ, e)` is not a near pair, then the term `D.partnerMinTerm p τ e` is at
 most `a / x₁`. This term is `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` if `e` lies in the set `I_p` and `0`
 otherwise. -/
-lemma partnerMinTerm_le_of_not_isNearPair {p : ℕ} [hp : Fact p.Prime] {τ : D.Φ} {e : ℕ}
+lemma partnerMinTerm_le_of_not_isNearPair {p : ℕ} {τ : D.Φ} {e : ℕ}
     (he : 2 * e < l₀ D.towerExp) (h_not_near : ¬D.IsNearPair p τ e) :
     D.partnerMinTerm p τ e ≤ D.a / D.x₁ := by
-  by_cases h_start : τ ∈ D.bPlaces
-  · unfold partnerMinTerm
-    split_ifs with h_exponent
+  unfold partnerMinTerm
+  split_ifs with h_exponent
+  · by_cases h_start : τ ∈ D.bPlaces
     · have h_end : P.partner D.towerExp p e τ ∉ D.bPlaces := fun h_mem ↦
         h_not_near ⟨h_exponent, he, h_start, h_mem⟩
       exact min_le_of_right_le (D.weight_of_notMem h_end).le
-    · positivity
-  · calc D.partnerMinTerm p τ e ≤ D.weight τ / p ^ e := D.partnerMinTerm_le_div p τ e
-      _ ≤ D.weight τ := div_le_self (cast_nonneg _) (one_le_pow₀ (mod_cast hp.out.one_le))
-      _ = D.a / D.x₁ := D.weight_of_notMem h_start
+    · apply min_le_of_left_le
+      rw [D.weight_of_notMem h_start]
+      obtain rfl | hp := eq_or_ne p 0
+      · have he_pos : 0 < e := (mem_positivePartnerExponents.1 h_exponent).1
+        simp [zero_pow he_pos.ne', show 0 ≤ D.a / D.x₁ by positivity]
+      · have hp_one : (1 : ℝ) ≤ p := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hp
+        exact div_le_self (by positivity) (one_le_pow₀ hp_one)
+  · positivity
 
 /-- If `c ≥ 0` and a near pair `(τ, e)` can occur only at `e = e₀` with `κ(τ) / p ^ e₀ ≤ c + 1`,
 then every term with `2 * e < l₀ D.towerExp` satisfies
 `D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁`. -/
-private lemma partnerMinTerm_le_of_two_mul_lt {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ}
+private lemma partnerMinTerm_le_of_two_mul_lt {p : ℕ} {τ : D.Φ} {e₀ : ℕ} {c : ℝ}
     (hc : 0 ≤ c)
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1)
     {e : ℕ} (he : 2 * e < l₀ D.towerExp) :
