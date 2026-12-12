@@ -908,7 +908,7 @@ lemma New.norm_sub_one_le_of_normDensity_eq {n : Type} [Fintype n] {u : ℕ}
   have zeta : idealZeta (Ô E) (u + 1 + u + 4) ^ 1 ≤ .ofReal (1 + 2⁻¹ ^ (u + 1)) :=
     idealZeta_intAdeles_pow_le (u + 1) (by grind [finrank_eq_two_mul_card_infinitePlace])
   have gauss : ∫⁻ z, ‖F z‖ₑ ≤ idealZeta (Ô E) (u + 1 + u + 4) * volÔ E ^ Fintype.card n :=
-    lintegral_gauss_sum_le_idealZeta (le_two_of_pow_le_ofReal zeta) (by omega) 1
+    lintegral_gauss_sum_le_idealZeta (by omega) 1
   -- On `C`, of measure `1`, the character is trivial on `L`, so `F = vol L` there:
   -- `y* y - 1 = t + t̄` with `t = (y* y - 1) * traceOneAdele` integral, and
   -- `ψf E ((w + w̄) / 2) = ψf E w` (`ψf_inv_two_mul_add_star`) for `w = z t`.

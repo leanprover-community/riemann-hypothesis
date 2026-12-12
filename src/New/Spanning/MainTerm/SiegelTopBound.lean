@@ -447,8 +447,7 @@ lemma IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure
   gcongr
   · -- the integral of Gauss sums off `T`
     grw [eNorm_integral_le_lintegral_eNorm, setLIntegral_le_lintegral, ← h_zeta]
-    exact lintegral_gauss_sum_le_idealZeta
-      (le_two_of_pow_le_ofReal (idealZeta_intAdeles_pow_le 𝔰.ϱ h_degree)) h_card _
+    exact lintegral_gauss_sum_le_idealZeta h_card _
   · simpa only [one_mulVec, hδβ] using enorm_localDensity_le
       (P.isDisintegration_normFiberMeasure F.two_le_card) conjTranspose_one hF.psi_add_star hΨ
         h_supp δβ
