@@ -778,10 +778,10 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
     have h_col : (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ.col a =
         ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
           (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) := by
-      funext b
-      simp [k, frameGram, splitGram, mulVec_eq_sum, Finset.sum_apply, ite_apply, Matrix.mul_apply,
-        fromBlocks_conjTranspose, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-        Matrix.one_apply]
+      have h_vec : (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) =
+          Pi.single a 1 ⊕ᵥ (0 ⊕ᵥ 0) := by
+        ext (i | i) <;> simp [Pi.single_apply, Matrix.one_apply]
+      rw [h_vec, frameImage_conjTranspose_mulVec, mulVec_zero, add_zero, mulVec_single_one]
     rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
       ← h_col]
     exact Submodule.smul_mem_pointwise_smul _ _ _ (col_mem_colLattice a)
@@ -792,12 +792,10 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
     have h_zero : ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
           (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 := by
       funext b
-      calc
-        _ = (kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k) (𝔰.besselFrame b)
-            (𝔰.besselFrame a.castSucc) := rfl
-        _ = (S.latticeMiddle (𝔸f E)).splitGram (𝔰.besselFrame b) (𝔰.besselFrame a.castSucc) := by
-          rw [h_isometry]
-        _ = 0 := by cases b using Fin.lastCases <;> simp
+      change (kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k) (𝔰.besselFrame b)
+        (𝔰.besselFrame a.castSucc) = 0
+      rw [h_isometry]
+      cases b using Fin.lastCases <;> simp
     rw [Submodule.mem_comap, LinearMap.smul_apply,
       LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
     exact zero_mem _
