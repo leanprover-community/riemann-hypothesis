@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Algebra.Algebra.Subalgebra.IsSimpleOrder
+
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Finite.Extension
@@ -504,6 +506,9 @@ variable {k k' n K : Type*} {r : ℕ} [Field k] [Field k'] [Algebra k k'] [Finit
   [Fintype n] [DecidableEq n] [Field K] [Algebra k K] [Algebra k' K] (hp : (finrank k k').Prime)
   (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : k[X]}
 
+-- For the self-extension defined by a field automorphism, use the action of that algebra.
+local instance (priority := 1200) [A : Algebra k' k'] : SMul k' k' := A.toSMul
+
 /-- Let `k'` be an algebra over itself (through some automorphism) whose Galois group is trivial
 (`h_gal`), and let the structure map raise the roots of every polynomial to the power `a`
 (`h_roots`). Then for every `η : K → ℂ` the Brauer lift of `y ↦ η (y ^ a)` lifts to the Brauer
@@ -670,7 +675,7 @@ lemma hasFixedField_iff_ne_one {σ : Gal(k'/k)} : HasFixedField k σ ↔ σ ≠ 
   set fixed : Subalgebra k k' := σ.toAlgHom.equalizer 1 with h_fixed
   calc HasFixedField k σ
     _ ↔ fixed = ⊥ := eq_comm.trans (SetLike.coe_set_eq (p := fixed) (q := ⊥))
-    _ ↔ fixed < ⊤ := (isSimpleOrder_of_finrank_prime k k' hp).lt_top_iff_eq_bot.symm
+    _ ↔ fixed < ⊤ := (Subalgebra.isSimpleOrder_of_finrank_prime k k' hp).lt_top_iff_eq_bot.symm
     _ ↔ σ ≠ 1 := by simp [h_fixed, lt_top_iff_ne_top, SetLike.ext_iff, DFunLike.ext_iff]
 
 omit [Finite k] in

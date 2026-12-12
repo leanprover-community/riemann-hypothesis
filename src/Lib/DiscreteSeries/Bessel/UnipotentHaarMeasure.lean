@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Topology.Separation.CountableSeparatingOn
+
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
@@ -327,6 +329,11 @@ theorem IsUnimodularHaar.of_freeEntries
   -- Right translation acts on the coordinates by a volume preserving map.
   have h_right : ν.IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨T, hT, hT_act⟩ := exists_measurePreserving_freeEntries hS hp (h_le g.property)
+    have h_sep : HasCountableSeparatingOn ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) IsOpen Set.univ :=
+      inferInstance
+    have : MeasurableSpace.CountablySeparated ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) :=
+      MeasurableSpace.countablySeparated_def.mpr
+        (h_sep.mono (fun _ h ↦ h.measurableSet) Set.Subset.rfl)
     refine (hν.measurable.measurableEmbedding h_inj).map_injective ?_
     simpa [map_map hν.measurable, measurable_mul_const, hν.map_eq, comp_def, hT_act] using
       (hT.comp hν).map_eq⟩
@@ -590,7 +597,6 @@ lemma exists_measurableEquiv_freeEntries_eq_prod :
     refine ⟨?_, ?_⟩
     · -- The columns of the frame are not free positions of 𝖴⁰.
       simp [frame, Injective, Subtype.coind, forall_fin_succ']
-      lia
     · -- A free position of 𝖴 has its column in the frame or is free for 𝖴⁰.
       simp [frame, Surjective, Subtype.coind, exists_fin_succ']
       lia

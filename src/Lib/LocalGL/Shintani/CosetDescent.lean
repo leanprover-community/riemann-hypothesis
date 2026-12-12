@@ -153,7 +153,7 @@ lemma descendsTo_comp_reindexGL {n' : Type*} [Fintype n'] [DecidableEq n'] (e : 
     rfl
   calc Ψ (ρ s) = X.evalGL (reindexGL e γ) := hΨ σ hσ (ρ s) (reindexGL e γ) hs h_pow
     _ = X.evalGL γ := by
-      change X (simClassOf (γ.val.submatrix e.symm e.symm).toLin') = X (simClassOf γ.val.toLin')
+      change X (simClassOf (γ.val.submatrix e.symm e.symm).mulVecLin) = X (simClassOf γ.val.mulVecLin)
       rw [simClassOf_submatrix]
 
 /-- If (F, F') is a lift with coefficients in Z, then for every finite index set n some
@@ -171,7 +171,7 @@ function. -/
 lemma isClassFunction_evalGL : IsClassFunction (F.evalGL (n := n)) := by
   intro g x
   -- Multiplication by `x` intertwines `g` with `x * g * x⁻¹`.
-  have h_sim : simClassOf g.val.toLin' = simClassOf (x * g * x⁻¹).val.toLin' :=
+  have h_sim : simClassOf g.val.mulVecLin = simClassOf (x * g * x⁻¹).val.mulVecLin :=
     simClassOf_eq_of_equiv x.toLin.toLinearEquiv fun _ ↦ by simp
   exact congrArg F h_sim.symm
 
@@ -180,7 +180,7 @@ lemma isClassFunction_evalGL : IsClassFunction (F.evalGL (n := n)) := by
 private lemma evalGL_moebius_add_one_sub_constOne_pow_mul {m : ℕ} (γ : GL (Fin m) k₀) :
     (moebius + (1 - constOne) ^ (m + 1) * -moebius : Hall k₀).evalGL γ =
       (moebius : Hall k₀).evalGL γ := by
-  have h_zero : ((1 - constOne) ^ (m + 1) * -moebius : Hall k₀) (simClassOf γ.val.toLin') = 0 :=
+  have h_zero : ((1 - constOne) ^ (m + 1) * -moebius : Hall k₀) (simClassOf γ.val.mulVecLin) = 0 :=
     mul_apply_eq_zero_of_dim_lt (n := 0) (one_sub_constOne_pow_apply_eq_zero (m + 1)) (by simp) _
       (by simp [dim_simClassOf])
   rw [evalGL, evalGL, Hall.add_apply, h_zero, add_zero]
@@ -283,7 +283,7 @@ lemma Lift.rankPart_of_hasCommonLift {m : ℕ} (h : HasCommonLift Z F F' (Fin m)
   intro n
   obtain rfl | hn := eq_or_ne n m
   · -- In dimension `n` the two parts are `F` and `F'` themselves.
-    simpa [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL]
+    simpa [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL] using h
   · -- Both parts vanish in dimension `n`, and so does the zero function.
     simpa [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL, hn] using
       Lift.zero (k := k) (k' := k') (Z := Z) n
@@ -534,10 +534,10 @@ multiplication by `t` in the basis `b` and left multiplication by `t` on `A` hav
 similarity class. -/
 lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Finite A] [Fintype ι]
     [DecidableEq ι] (b : Basis ι k A) (t : A) :
-    simClassOf (leftMulMatrix b t).toLin' = simClassOf (mulLeft k t) := by
+    simClassOf (leftMulMatrix b t).mulVecLin = simClassOf (mulLeft k t) := by
   -- The coordinates in `b` turn multiplication by `t` into its matrix.
   have h_coords (x : A) :
-      b.equivFun (mulLeft k t x) = Matrix.toLin' (leftMulMatrix b t) (b.equivFun x) := by
+      b.equivFun (mulLeft k t x) = Matrix.mulVecLin (leftMulMatrix b t) (b.equivFun x) := by
     simp [leftMulMatrix_mulVec_repr]
   exact (simClassOf_eq_of_equiv b.equivFun h_coords).symm
 
@@ -804,7 +804,7 @@ private lemma exists_lift_neg_greenCuspidal {I : Hall k'}
     obtain ⟨J, _, hJ, hJ0⟩ := exists_lift_greenCuspidal_add_eq_zero k k' θ hI (m + 1)
     obtain ⟨Φ, hΦ, hΦ_J, -⟩ := hJ m
     refine ⟨Φ, hΦ, fun σ hσ s γ hs hγ ↦ (hΦ_J σ hσ s γ hs hγ).trans ?_⟩
-    have h0 := hJ0 (simClassOf (Matrix.toLin' γ.val)) (by simp)
+    have h0 := hJ0 (simClassOf (Matrix.mulVecLin γ.val)) (by simp)
     simp only [Hall.evalGL, Hall.add_apply, Hall.neg_apply] at h0 ⊢
     linear_combination h0
 
