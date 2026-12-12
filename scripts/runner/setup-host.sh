@@ -96,6 +96,10 @@ cat > /etc/systemd/system/$firewall.service <<EOF
 Description=Block the metadata service and private ranges for uid $U
 Before=network-pre.target $service
 Wants=network-pre.target
+DefaultDependencies=no
+After=local-fs.target
+Conflicts=shutdown.target
+Before=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
