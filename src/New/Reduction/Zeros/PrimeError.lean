@@ -270,6 +270,7 @@ lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs
   simpa only [neg_sub, smul_eq_mul, mul_comm (cexp _)] using
     (hasLaplace_primeRemainder hd h_cop hs).integral_eq
 
+open scoped ComplexOrder in
 /-- For an odd prime `d` coprime to `q ≥ 1`, the number `G_q(1)` is real, so it equals the constant
 `re G_q(1)` subtracted in `primeRemainder d q`. Here `G_q = logDerivMean d q` is
 `(∑_ψ (E_{ψ χ_K}' / E_{ψ χ_K} - E_ψ' / E_ψ) - 1) / φ(q)`, summed over the characters `ψ` mod `q`,
@@ -277,24 +278,19 @@ where `χ_K = (·/d)` is the Legendre symbol and `E_χ = entireL χ` is `L(s, χ
 is principal. -/
 lemma ofReal_re_logDerivMean_one (hd : d ≠ 2) (h_cop : q.Coprime d) :
     ((logDerivMean d q 1).re : ℂ) = logDerivMean d q 1 := by
-  -- The transform is real on `(1, ∞)`, so its numerator is real at `1` by continuity.
-  let F (s : ℂ) : ℂ := logDerivMean d q s / s - re (logDerivMean d q 1)
-  have h_real (x : ℝ) (hx : 1 < x) : (F x).im = 0 := by
-    have h_eq : F x =
-        (∫ v : ℝ in .Ioi 0, primeRemainder d q (rexp v) * cexp ((1 - x : ℂ) * v)) * (x - 1) := by
-      rw [integral_primeRemainder hd h_cop (by simpa),
-        div_mul_cancel₀ _ (mod_cast (by linarith : 0 < x - 1).ne')]
-    rw [h_eq]
-    norm_cast
-  have hc : ContinuousAt (fun x : ℝ ↦ (F x).im) 1 := by
+  -- Nonnegative series terms make `G_q` real for `x > 1`. Continuity gives reality at `1`.
+  have h_real (x : ℝ) (hx : 1 < x) : (logDerivMean d q x).im = 0 := by
+    have h_nonneg : 0 ≤ LSeries (fun n : ℕ ↦ (lambdaKResidueClass d q n : ℂ)) x :=
+      tsum_nonneg fun n ↦ LSeries.term_nonneg
+        (Complex.zero_le_real.mpr (lambdaKResidueClass_nonneg d q n)) x
+    rw [(LSeriesHasSum_lambdaKResidueClass hd h_cop (by simpa)).LSeries_eq] at h_nonneg
+    simpa [Complex.div_im, Complex.mul_im] using (Complex.nonneg_iff.mp h_nonneg).2.symm
+  have hc : ContinuousAt (fun x : ℝ ↦ (logDerivMean d q x).im) 1 := by
     have hG := (analyticAt_logDerivMean_of_one_le_re d q (s := 1) (by simp)).continuousAt
-    dsimp only [F]
     fun_prop (disch := norm_num)
-  have h_im : (F (1 : ℝ)).im = 0 := by
-    refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[>] (1 : ℝ))
-      hc.continuousWithinAt (g := fun _ : ℝ ↦ (0 : ℝ)) tendsto_const_nhds ?_
-    filter_upwards [self_mem_nhdsWithin] with x hx using h_real x hx
-  exact Complex.ext (ofReal_re _) (by simpa [F, eq_comm] using h_im)
+  refine Complex.ext (ofReal_re _) (Eq.symm ?_)
+  exact (isClosed_singleton (x := (0 : ℝ))).mem_of_tendsto
+    (b := 𝓝[>] (1 : ℝ)) hc.continuousWithinAt (mem_of_superset self_mem_nhdsWithin h_real)
 
 /-! ### The poles of the Laplace transform -/
 
