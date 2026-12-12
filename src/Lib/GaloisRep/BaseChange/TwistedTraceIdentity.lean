@@ -239,13 +239,13 @@ private lemma New.Space.range_domRestrict_levelSpace_eq_coindV_inf {L : Subgroup
         fun k ↦ Subtype.ext (hF_fixed k)⟩, rfl⟩
 
 /-- Twisted trace formula on a definite space `V`. Let `σ` be an automorphism of `Gf E n` with
-continuous inverse, `L ≤ K ≤ stdLevel E n` with `L` open and `σ`-stable, `τ` a lift of `σ` to the
-rational unitary group along `j = V.embFin`, and `s * ρ γ = ρ (τ γ) * s` for
+continuous inverse, `L ≤ K` with `L` open and `σ`-stable and `K` of finite type for `V.Γf`.
+Suppose `τ` lifts `σ` to the rational unitary group along `j = V.embFin` and `s * ρ γ = ρ (τ γ) * s` for
 `ρ = V.weightRep κ.fst κ.snd`. Then `ψ ↦ s ∘ ψ ∘ σ⁻¹` preserves forms and `L`-fixed forms, and for
 some `c ≠ 0` the trace of each Hecke operator `T` of `φ` at level `L` composed with it is a sample
 sum of weight `c` over pairs. -/
 lemma New.Space.isSampleTotal_twisted_trace {K L : Subgroup (Gf E n)} (σ : Gf E n ≃* Gf E n)
-    (hσ_cont : Continuous σ.symm) (hK : K ≤ stdLevel E n) (hL : L ≤ K) (hL_open : L.IsOpen)
+    (hσ_cont : Continuous σ.symm) (hK_fin : HasFiniteType V.Γf K) (hL : L ≤ K) (hL_open : L.IsOpen)
     (hσ : L.comap σ = L) (τ : U V.J ≃* U V.J) :
     let j := V.embFin
     let ρ := V.weightRep κ.fst κ.snd
@@ -277,7 +277,6 @@ lemma New.Space.isSampleTotal_twisted_trace {K L : Subgroup (Gf E n)} (σ : Gf E
   -- moves from it to a given pair are counted by transporters, whose weighted number is
   -- `c = [K : L]`.
   intro j ρ hτ s hs
-  have hK_fin : HasFiniteType V.Γf K := V.hasFiniteType_of_isLevel.of_le hK (isOpen_mono hL hL_open)
   have hL_fin : HasFiniteType V.Γf L := hK_fin.of_le hL hL_open
   refine ⟨L.relIndex K, Nat.cast_ne_zero.2 (hK_fin.isCompact.relIndex_ne_zero hL_open),
     fun ψ hψ ↦ V.compLeft_comp_funLeft_mem_forms κ σ hσ_cont τ hτ s hs hψ,
@@ -1168,12 +1167,17 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
   let θ : Gf E' n ≃* Gf E' n :=
     (galoisGf σ).toMulEquiv (galoisGf σ⁻¹) (cancel σ) (by simpa using cancel σ⁻¹)
   have hK_E : K.comap baseChangeGf ≤ stdLevel E n := fun _ h ↦ baseChangeGf_mem_stdLevel.1 (hK h)
+  have hK_open := Subgroup.isOpen_mono hL hL_open
+  have hK_fin : HasFiniteType (stdSpace E' n).Γf K :=
+    (stdSpace E' n).hasFiniteType_of_isLevel.of_le hK hK_open
+  have hK_fin_E : HasFiniteType (stdSpace E n).Γf (K.comap baseChangeGf) :=
+    (stdSpace E n).hasFiniteType_of_isLevel.of_le hK_E (hK_open.preimage continuous_baseChangeGf)
   obtain ⟨c, hc, _, _, h_tr⟩ :=
-    (stdSpace E n).isSampleTotal_twisted_trace κ 1 continuous_id hK_E (L.comap_mono hL)
+    (stdSpace E n).isSampleTotal_twisted_trace κ 1 continuous_id hK_fin_E (L.comap_mono hL)
       (hL_open.preimage continuous_baseChangeGf) rfl 1 (fun _ ↦ rfl) 1
       (fun _ ↦ (one_mul _).trans (mul_one _).symm)
   have h_tr'_of := (stdSpace E' n).isSampleTotal_twisted_trace κ.baseChange θ
-    (continuous_map : Continuous (galoisGf σ⁻¹)) hK hL hL_open hL_σ τ
+    (continuous_map : Continuous (galoisGf σ⁻¹)) hK_fin hL hL_open hL_σ τ
   obtain ⟨c', hc', ht, ht', h_tr'⟩ := h_tr'_of h_maps.map_apply_eq_galoisGf s hs
   refine ⟨c' / c, div_ne_zero hc' hc,
     (s.compLeft (Gf E' n) ∘ₗ LinearMap.funLeft ℂ (WeylIndex n κ.baseChange.1 → ℂ) θ.symm).restrict
