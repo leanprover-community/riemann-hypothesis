@@ -44,12 +44,12 @@ lemma lt_m_of_le {j : ℕ} (hj : j ≤ 2 * D.ϱ + 1) : j < D.m := by
 
 /-! ### The cuts -/
 
-/-- Let `x` be a finite adelic point of the unitary group of the space `Y_j` whose component
-`x.atPlace w` is in `localIntGL = GL(O_w)` at every place `w` outside `ϑ.Q` and its conjugate. Then
-there is an `n` such that, for all `u` in `levelY ϑ j`, the `q ^ n`-th power of `x u x⁻¹` lies in
-the stabiliser `stdLevel` of the standard lattice. -/
+/-- Suppose that for each `u` in `levelY ϑ j`, conjugation by `x` gives a point integral at every
+place outside `ϑ.Q` and its conjugate. Then there is an `n` such that the `q ^ n`-th power of
+every such conjugate lies in the standard lattice stabiliser `stdLevel`. -/
 lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
-    (hx : ∀ w : FinPlace D.E, ¬(w ∈ ϑ.Q ∨ star w ∈ ϑ.Q) → x.atPlace w ∈ localIntGL (D.Y j) w) :
+    (hx : ∀ w : FinPlace D.E, ¬(w ∈ ϑ.Q ∨ star w ∈ ϑ.Q) →
+      ∀ u ∈ levelY ϑ j, (x * u * x⁻¹).atPlace w ∈ localIntGL (D.Y j) w) :
     ∃ n : ℕ, ∀ u ∈ levelY ϑ j, (x * u * x⁻¹) ^ ϑ.normQ ^ n ∈ stdLevel D.E (D.Y j) := by
   -- At `w ∈ ϑ.Q`, conjugation by `x` keeps elements close to `1` integral, and high powers of
   -- `u ≡ 1` are close to `1` by lifting the exponent.
@@ -60,7 +60,7 @@ lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
   have h_off : (x * u * x⁻¹) ^ ϑ.normQ ^ n ∈
       localLevel (D.Y j) (ϑ.Q : Set (FinPlace D.E)).conjClosureᶜ := by
     intro w hw
-    simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+    simpa only [map_pow] using pow_mem (hx w hw u hu) (ϑ.normQ ^ n)
   refine (mem_stdLevel_iff_of_integral_off h_off).2 fun w hw ↦ ?_
   have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
     (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
@@ -127,7 +127,10 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
     exists_finset_coverMultiplicity_dvd_pow (J := levelY ϑ j) levelOf_le_stdLevel
       (hC_finite.isCompact.mul isCompact_stdLevel) stdLevel_le_localLevel
       (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
-        (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
+        (fun w hw u hu ↦ by
+          have hxw := atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw
+          have huw := mem_stdLevel_iff.1 (levelOf_le_stdLevel hu) w
+          simpa only [map_mul, map_inv] using mul_mem (mul_mem hxw huw) (inv_mem hxw))⟩) hC_meets
   exact ⟨T, h_stable, h_integral, fun x hx ↦ (h_mult x (.inl hx)).2,
     fun x hx ↦ (h_mult x (.inr hx)).1⟩
 
