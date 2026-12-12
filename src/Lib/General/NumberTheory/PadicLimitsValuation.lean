@@ -315,18 +315,30 @@ lemma ellVal_mul_le : ellVal (x * y) ≤ ellVal x + ellVal y := by
   -- for nonzero arguments this is subadditivity of the positive part, applied to logarithms
   simpa [ellVal, hx, hy] using (ofReal_add_le (p := -logb ℓ ‖x‖) (q := -logb ℓ ‖y‖))
 
-/-- The truncated valuation is additive on products when both factors have norm at most one. -/
-lemma Selmer.ellVal_mul_eq_add_of_norm_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
+/-- The truncated valuation is additive if one factor vanishes, or if both norms are at most
+one or both are at least one. -/
+lemma Selmer.ellVal_mul_eq_add_of_norm_same_side
+    (h : x * y = 0 ∨ (‖x‖ ≤ 1 ∧ ‖y‖ ≤ 1) ∨ (1 ≤ ‖x‖ ∧ 1 ≤ ‖y‖)) :
     ellVal (x * y) = ellVal x + ellVal y := by
   obtain rfl | hx_ne := eq_or_ne x 0
   · simp [ellVal]
   obtain rfl | hy_ne := eq_or_ne y 0
   · simp [ellVal]
-  have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
-  have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -logb ℓ ‖z‖ :=
-    neg_nonneg.2 (logb_nonpos hℓ (norm_nonneg z) hz)
-  rw [ellVal_mul_of_ne_zero hx_ne hy_ne]
-  simpa [ellVal, hx_ne, hy_ne] using ofReal_add (h_nonneg x hx) (h_nonneg y hy)
+  rcases h.resolve_left (mul_ne_zero hx_ne hy_ne) with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
+    have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -logb ℓ ‖z‖ :=
+      neg_nonneg.2 (logb_nonpos hℓ (norm_nonneg z) hz)
+    rw [ellVal_mul_of_ne_zero hx_ne hy_ne]
+    simpa [ellVal, hx_ne, hy_ne] using ofReal_add (h_nonneg x hx) (h_nonneg y hy)
+  · have h_mul : 1 ≤ ‖x * y‖ := by
+      rw [norm_mul]
+      exact one_le_mul_of_one_le_of_one_le hx hy
+    rw [ellVal_eq_zero_iff.mpr h_mul, ellVal_eq_zero_iff.mpr hx, ellVal_eq_zero_iff.mpr hy, zero_add]
+
+/-- The truncated valuation is additive on products when both factors have norm at most one. -/
+lemma Selmer.ellVal_mul_eq_add_of_norm_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
+    ellVal (x * y) = ellVal x + ellVal y :=
+  ellVal_mul_eq_add_of_norm_same_side (.inr (.inl ⟨hx, hy⟩))
 
 /-- The normalised valuation `ellVal` of `x ^ k` is `k` times that of `x`. -/
 @[simp]
