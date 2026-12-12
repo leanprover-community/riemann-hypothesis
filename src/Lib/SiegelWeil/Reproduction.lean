@@ -122,13 +122,13 @@ lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : G
     GeneralLinearGroup.det_ne_zero]
 
 /-- Let `P` be a polynomial supported on the variables of sign `1` for `homSigns s s'`. If the
-linear substitution attached to `(u, 1)` scales `P` by a nonzero scalar `t`, then
+linear substitution attached to `(u, 1)` scales `P` by a scalar `t`, then
 `polyMatrixCoeff s s' γ e P u 1` equals `(∏ w, det (u w) ^ e w)⁻¹` times the inverse negative
 principal minor of `pairHomInf (u, 1)` times `conj t⁻¹` times `polyMatrixCoeff s s' γ e P 1 1`. -/
 lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤˣ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (hP : P ∈ supported ℂ {p : InfinitePlace E × n' × n | realSigns E (homSigns s s') p = 1})
-    (γ e : InfinitePlace E → ℤ) (u : GInf E s) {t : ℂ} (ht : t ≠ 0)
+    (γ e : InfinitePlace E → ℤ) (u : GInf E s) {t : ℂ}
     (h_subst : linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1))) P = t • P) :
     polyMatrixCoeff s s' γ e P u 1 =
       (∏ w : InfinitePlace E, (u w : Matrix n n ℂ).det ^ e w)⁻¹ *
@@ -147,8 +147,13 @@ lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤ�
     · rw [MvPolynomial.pderiv_comm, h_neg (h.trans_eq hj), map_zero]
     · rw [h_neg hj, map_zero]
   have scale : linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1)))⁻¹ P = t⁻¹ • P := by
-    rw [eq_inv_smul_iff₀ ht, ← map_smul, ← h_subst, ← linSubst_mul]
-    simp
+    have h : t • linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1)))⁻¹ P = P := by
+      rw [← map_smul, ← h_subst, ← linSubst_mul]
+      simp
+    rcases eq_or_ne t 0 with rfl | ht
+    · have hP_zero : P = 0 := by simpa using h.symm
+      simp [hP_zero]
+    · exact (eq_inv_smul_iff₀ ht).2 h
   rw [polyMatrixCoeff, polyMatrixCoeff, realPairWeil_apply_apply, map_smul, ← fockMatrixCoeff,
     fockMatrixCoeff_eq_fockInner _ (d := const _ ()) (by simp)
     _ (fun i j _ ↦ harmonic i j) _ (fun i j _ ↦ harmonic i j), scale]
@@ -178,10 +183,9 @@ lemma polyMatrixCoeff_eq_holMinorsPi_mul_conj (s : n → ℤˣ) (s' : n' → ℤ
         if s i = 1 then 0 else c w + negCount s') u) := by
   let t : ℂ := ∏ w : InfinitePlace E, principalMinor (u⁻¹ w) (fun k : n ↦ s k = 1) ^ ν w *
     principalMinor (u⁻¹ w) (fun k : n ↦ s k = -1) ^ c w
-  have ht : t ≠ 0 := by simp [t, prod_ne_zero_iff, U.principalMinor_sign_ne_zero, -Pi.inv_apply]
   -- The negative minor splits over the places and the rows, and the weights are constant on each
   -- sign, so both sides are products of powers of `det (u w)` and of its two minors, all nonzero.
-  rw [polyMatrixCoeff_eq_of_linSubst_eq_smul s s' P hP γ e u ht
+  rw [polyMatrixCoeff_eq_of_linSubst_eq_smul s s' P hP γ e u (t := t)
       (by simpa only [inv_inv] using hscale u⁻¹),
     principalMinor_pairHomInf_neg]
   simp (disch := lia) only [holMinorsPi, holMinors_ite_sign]
