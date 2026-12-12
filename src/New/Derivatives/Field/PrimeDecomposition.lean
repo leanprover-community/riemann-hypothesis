@@ -696,14 +696,18 @@ lemma exists_smul_eq_or_star (hw : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 
 /-! ### Inert primes and self-conjugate places -/
 
-/-- A prime `p` with Legendre symbol `(p/d) = -1` does not divide `q₁ d`. -/
+omit [Fact p.Prime] in
+/-- If the Legendre symbol `(p/d)` is `-1`, then `p` does not divide `q₁ d`. -/
 @[local simp]
 lemma not_dvd_q₁_mul_d_of_inert (h_inert : chiK P.d p = -1) : ¬p ∣ P.q₁ s * P.d := by
-  -- primes that divide `q₁` have character `1`, and `d` has character `0`
-  refine hp.out.not_dvd_mul (fun hp_dvd_q₁ ↦ ?_) (fun hp_dvd_d ↦ ?_)
-  · simp [P.chiK_eq_one_of_dvd hp_dvd_q₁] at h_inert
-  · obtain rfl : p = P.d := (Nat.prime_dvd_prime_iff_eq hp.out P.d_prime).1 hp_dvd_d
-    simp [natCast_self, MulChar.map_zero] at h_inert
+  have hd : ¬P.d ∣ p := by
+    intro h
+    have hp_zero : (p : ZMod P.d) = 0 := (ZMod.natCast_eq_zero_iff p P.d).2 h
+    simp [chiK, hp_zero] at h_inert
+  intro hp_dvd
+  have hp_coprime : p.Coprime P.d := (P.d_prime.coprime_iff_not_dvd.2 hd).symm
+  have hq₁ := hp_coprime.dvd_of_dvd_mul_right hp_dvd
+  simp [P.chiK_eq_one_of_dvd hq₁] at h_inert
 
 /-- Let `p` be a prime with Legendre symbol `(p/d) = -1` and `w` a place of `E` above `p`. An
 infinite place `v`, read as an element of `Gal(E/K)`, fixes `w` if and only if `v` is an even power
