@@ -577,13 +577,9 @@ private lemma exists_isCoincidenceSet_of_etaleChart [Field k] [IsAlgClosed k]
     have h_coord : ψ (v i.succ) = algebraMap k _ (q i) := by
       simpa [hv₀, hC] using mk_eq_mk_iff_cross_mul (v := ψ ∘ v).mp hy' i.succ 0
     simp [hC, h_coord]
-  let A := of k (DualNumber k)
-  let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
-  let α := pointMap C.point
-  have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
-  have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
-  change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
-  exact (congrArg (fun f : C.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+  change W.map ψ C.point = W.map (SqZeroExt.fst ≫ structureMap) (W.map ψ C.point)
+  simpa only [Functor.map_comp, types_comp_apply] using
+    congrArg (fun f : C.coordRing ⟶ of k (DualNumber k) ↦ W.map f C.point) hψ.symm
 
 variable (L) in
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
