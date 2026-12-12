@@ -224,6 +224,12 @@ class Sweep(unittest.TestCase):
         # A maintainer's comment is a response; putting `alpoge` on by hand is not.
         self.assertEqual(gh.writes, [("remove", 2, "alpoge-inbox"), ("add", 3, "alpoge-inbox")])
 
+    def test_tauceti_refactor_label_by_maintainer_keeps_it_in_inbox(self):
+        gh = Fake([waiting(1, labels=["inbox", "tauceti-refactor"],
+                           events=[("on", "tauceti-refactor", 1, "maint")])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
     def test_the_inbox_of_another_branch_comes_off(self):
         # Put in the inbox of `main` before the switch, and based on `alpoge` since.
         gh = Fake([waiting(1, base="alpoge")])

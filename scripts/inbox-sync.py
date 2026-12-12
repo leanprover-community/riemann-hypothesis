@@ -132,7 +132,7 @@ STATES = {"APPROVED": "approved", "CHANGES_REQUESTED": "changes requested"}
 # Someone adding or removing one of these by hand has not responded to the pull request: they were
 # all put on by hand once, before that workflow existed.
 AUTOMATIC = ("CI", "changes-challenge", "changes-lake", "changes-solution", "documentation",
-             "extra small", "small", "medium", "large", "extra large")
+             "extra small", "small", "medium", "large", "extra large", "tauceti-refactor")
 # Repository roles whose response takes a pull request out of the inbox. The REST API reports
 # maintain as write and triage as read under `permission`, so `role_name` is the one to read.
 ROLES = ("admin", "maintain", "write", "triage")
