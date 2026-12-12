@@ -291,21 +291,28 @@ lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (hy : finiteImage id y ∈ �
     norm_adeleExtension_le_one (weightEmbedding ιₚ τ) hy
 
 variable (P s) in
-/-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate
-`E = P.E s` over `K`, then `periodFactor` is a unit at the `p`-adic place `ιₚ` of `ℂ`. -/
-lemma norm_iota_periodFactor_eq_one (hp : ¬p ∣ P.q₁ s) : ‖ιₚ (P.periodFactor s)‖ = 1 := by
-  let φ := weightEmbedding ιₚ (1 : P.Φ s)
-  have hq : ‖(P.q₁ s : ℂ_[p])‖ = 1 :=
-    ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hp).norm_natCast_eq_one ℂ_[p]
-  -- Both α⁻¹ and q₁ α are integral, and q₁ is a unit at this place.
-  have h_le : ‖adeleExtension φ (P.α s).val‖ ≤ 1 := by
-    simpa only [map_mul, map_natCast, norm_mul, hq, one_mul] using
-      norm_adeleExtension_le_one φ (q₁_mul_alpha_mem (P := P) (s := s))
+/-- If `α` is integral at the place induced by the weight embedding for `τ`, then
+`periodFactor` is a unit at the `p`-adic place `ιₚ`. The inverse adele `α⁻¹` is always integral. -/
+lemma norm_iota_periodFactor_eq_one_of_local_integrality (τ : P.Φ s)
+    (h_le : ‖adeleExtension (weightEmbedding ιₚ τ) (P.α s).val‖ ≤ 1) :
+    ‖ιₚ (P.periodFactor s)‖ = 1 := by
+  let φ := weightEmbedding ιₚ τ
   have h_inv : ‖adeleExtension φ (P.α s).val‖⁻¹ ≤ 1 := by
     simpa only [map_units_inv, norm_inv] using
       norm_adeleExtension_le_one φ (inv_alpha_mem (P := P) (s := s))
-  rw [norm_iota_periodFactor (1 : P.Φ s)]
+  rw [norm_iota_periodFactor τ]
   exact h_inv.antisymm ((one_le_inv₀ (norm_pos_iff.mpr ((P.α s).isUnit.map _).ne_zero)).2 h_le)
+
+variable (P s) in
+/-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate
+`E = P.E s` over `K`, then `periodFactor` is a unit at the `p`-adic place `ιₚ` of `ℂ`. -/
+lemma norm_iota_periodFactor_eq_one (hp : ¬p ∣ P.q₁ s) : ‖ιₚ (P.periodFactor s)‖ = 1 := by
+  have hq : ‖(P.q₁ s : ℂ_[p])‖ = 1 :=
+    ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hp).norm_natCast_eq_one ℂ_[p]
+  -- The adele `q₁ α` is integral and `q₁` is a unit at this place.
+  apply P.norm_iota_periodFactor_eq_one_of_local_integrality s (1 : P.Φ s)
+  simpa only [map_mul, map_natCast, norm_mul, hq, one_mul] using
+    norm_adeleExtension_le_one (weightEmbedding ιₚ (1 : P.Φ s)) (q₁_mul_alpha_mem (P := P) (s := s))
 
 /-- The integers of `P.E s` have integral finite image: for `a` in the ring of integers `𝓞 (P.E s)`,
 the finite adele `α⁻¹ a` (`finiteImage id a`) lies in `Ô (P.E s)`. -/
