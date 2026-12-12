@@ -716,16 +716,17 @@ variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E
   [EmbeddedNumberField E] [NumberField.IsCMField E] {ρ : Gal(Ω/E) →* Matrix n n O}
 
 /-- Let `g` act on `T = O ^ n` through `ρ` by the scalar `α` and let `g^{-c} = (conjGal g)⁻¹` act by
-`α'`, so that `g` acts on `T^{*c}` by `cyc(g^c) α'`. The difference `α - cyc(g^c) α'` annihilates
-every element of `conjDualHom ℓ ρ a`. -/
-lemma smul_apply_eq_zero_of_mem_conjDualHom {g : Gal(Ω/E)} {α α' a : O} (hα : ρ g = α • 1)
+`α'`, so that `g` acts on `T^{*c}` by `cyc(g^c) α'`. If `η` intertwines these two actions at
+`u`, the scalar difference `α - cyc(g^c) α'` annihilates `η u`. -/
+lemma smul_apply_eq_zero_of_intertwines {g : Gal(Ω/E)} {α α' a : O} (hα : ρ g = α • 1)
     (hα' : ρ (conjGal g)⁻¹ = α' • 1)
-    {η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a)} (hη : η ∈ conjDualHom ℓ ρ a)
-    (u : n → QuotSpan a) : (α - cyclotomicCharIn O Ω ℓ (conjGal g) * α') • η u = 0 := by
+    {η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a)} (u : n → QuotSpan a)
+    (hη : ∀ m : n → QuotSpan a,
+      η (ρ g • u) m = η u ((cyclotomicCharIn O Ω ℓ (conjGal g) : O) • ρ (conjGal g)⁻¹ • m)) : (α - cyclotomicCharIn O Ω ℓ (conjGal g) * α') • η u = 0 := by
   ext m
   have h_comm : η u (α • m) = η u ((cyclotomicCharIn O Ω ℓ (conjGal g) * α') • m) := by
     simpa only [hα, hα', smul_one_smul, map_smul, CharacterModule.smul_apply, mul_smul]
-      using hη g u m
+      using hη m
   rw [CharacterModule.smul_apply, sub_smul, map_sub, h_comm, sub_self]
   exact (AddMonoidHom.zero_apply m).symm
 
@@ -744,7 +745,7 @@ lemma congruenceTerm_le [Nonempty n] (hρ : span O (Set.range ρ) = ⊤) {g : Ga
       CharacterModule (n → QuotSpan a) := LinearMap.applyₗ e
   let Δ : O := α - cyclotomicCharIn O Ω ℓ (conjGal g) * α'
   have h_maps : ∀ η ∈ conjDualHom ℓ ρ a, ev η ∈ torsionBy O _ Δ := fun η hη ↦
-    (mem_torsionBy_iff Δ (ev η)).2 (smul_apply_eq_zero_of_mem_conjDualHom hα hα' hη e)
+    (mem_torsionBy_iff Δ (ev η)).2 (smul_apply_eq_zero_of_intertwines hα hα' e (hη g e))
   -- A `G`-map that vanishes at `e` vanishes on the translates of `e`, which span `n → QuotSpan a`.
   have h_inj : Function.Injective (ev.restrict h_maps) := by
     refine (injective_iff_map_eq_zero _).mpr fun ⟨η, hη⟩ h_e ↦ Subtype.ext ?_
