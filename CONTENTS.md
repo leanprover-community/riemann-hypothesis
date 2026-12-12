@@ -198,7 +198,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/TermStructure` (566): The structure of a term
 - `New/Spanning/Unfolding/SquareExpansion` (474): The expansion of the squares and the second moment near the Bessel subgroup
 - `New/Spanning/Unfolding/MomentBounds` (376): The second moment over the whole group
-- `New/Spanning/Unfolding/Moments` (746): The second moments of the operators `P* s P`, and good forms
+- `New/Spanning/Unfolding/Moments` (356): The second moments of the operators `P* s P`
+- `New/Spanning/Unfolding/GoodForms` (405): Good forms and near isometry of `e₀ P`
 - `New/Spanning/Unfolding/PoincareSeries` (620): Poincaré series of fitting spaces, unfolding, Petersson products and source form coordinates
 - `New/Spanning/Unfolding/BesselFormula` (236): The Bessel function as an integral over `R(F_∞)`
 - `New/Spanning/Unfolding/FrameMass` (239): Masses of spheres and of frames
