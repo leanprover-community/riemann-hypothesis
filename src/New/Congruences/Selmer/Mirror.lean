@@ -46,13 +46,13 @@ namespace New.Selmer
 
 open Module Matrix.Module Finset Subgroup commutatorElement
 
-/-- Let the place `B` of `Ω` lie over the prime `P` of `E`, and let `δ` be a normalised tame
-generator at `B`: it is inertial at `B` and multiplies an `m`-th root of a uniformiser by the fixed
-primitive `m`-th root of unity. Then `δ^{-c} = (conjGal δ)⁻¹` is a normalised tame generator at the
+/-- Let `δ` be a normalised tame generator at a place `B` of `Ω`: it is inertial at `B` and
+multiplies an `m`-th root of a uniformiser by the fixed primitive `m`-th root of unity.
+Then `δ^{-c} = (conjGal δ)⁻¹` is a normalised tame generator at the
 conjugate place. -/
 lemma isTameGeneratorFor_conjGal_inv {E : Type} [Field E]
     [EmbeddedNumberField E] [NumberField.IsCMField E] {m : ℕ} [NeZero m]
-    {B : ClosurePlace} {P : FinPlace E} (hB : IsPlaceOver B P) {δ : Gal(Ω/E)}
+    {B : ClosurePlace} {δ : Gal(Ω/E)}
     (hδ : IsTameGeneratorFor (K := E) m B δ) :
     IsTameGeneratorFor (K := E) m (conjPlace B) (conjGal δ)⁻¹ := by
   obtain ⟨hδ_inertia, ϖ, r, hϖ, hr, hδr⟩ : δ ∈ inertiaGroup Gal(Ω/E) B ∧
@@ -62,7 +62,11 @@ lemma isTameGeneratorFor_conjGal_inv {E : Type} [Field E]
   -- Conjugate the uniformiser `ϖ` and the root `δ r`, which `δ⁻¹` moves back to `r`; conjugation
   -- inverts the root of unity.
   refine ⟨by simpa using hδ_inertia, star ϖ, unitsRep cmConj (unitsRep δ r), ?_, ?_, ?_⟩
-  · simpa [hB.conjPlace_star.isUniformizer_iff, hB.isUniformizer_iff] using hϖ
+  · intro x
+    change (conjPlace B) (algebraMap E Ω x) < 1 ↔
+      (conjPlace B) (algebraMap E Ω x) ≤ (conjPlace B) (algebraMap E Ω (star ϖ : E))
+    rw [conjPlace, comap_apply_lt_one_iff, isEquiv_comap.le_iff_le]
+    simpa [Valuation.comap_apply, cmConj_algebraMap] using hϖ (star x)
   · simp [← map_nsmul, hr, DiscreteUnits.ext_iff]
   · have h_back : unitsRep (conjGal δ)⁻¹ (unitsRep cmConj (unitsRep δ r)) = unitsRep cmConj r := by
       rw [← map_inv conjGal]
@@ -429,7 +433,7 @@ private lemma dualSelmer_frob_add_conj_frob_tameGenerator_eq_zero {P : FinPlace 
     { prime := star P, place := conjPlace l.place, isPlaceOver := hP_data.isPlaceOver.conjPlace_star
       frob := conjGal l.frob, isFrob := by simpa using hP_data.isFrob.conjPlace_conjGal
       frob_mem := hφ_conj, tameGenerator := (conjGal δ)⁻¹
-      isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hP_data.isPlaceOver hδ }
+      isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hδ }
   have h_ram : (unionWithConj T.places ((insert P J).erase P₀) : Set (FinPlace E)) ⊆
       unionWithConj T.places (J.erase P₀) ∪ Set.range fun j : Fin 2 ↦ (![p, p'] j).prime := by
     intro v _
