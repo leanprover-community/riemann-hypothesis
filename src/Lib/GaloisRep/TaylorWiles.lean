@@ -463,16 +463,11 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
       have hf_sph : f ∈ sphericalAt (V.formTranslation κ) w :=
         levelSpace_le_sphericalAt hw_off hw_off' (formsOfLevel_le_levelSpace hf)
       refine mem_levelSpace.mpr fun k ↦ ?_
-      have h_comp_int :
-          (componentOn n (.conjClosure D.places)ᶜ (k : Gf E n)).atPlace w ∈ localIntGL n w := by
-        simp_all [mem_stdLevel_iff.mp (levelOf_le_stdLevel k.prop)]
-      have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev k
-      calc
-        D.repOff k (heckeSplit (V.formTranslation κ) hw j f) =
-            heckeSplit (V.formTranslation κ) hw j (D.repOff k f) :=
-          (heckeSplit_comm_of_atPlace_mem hw j hf_sph h_comp_int).symm
-        _ = (1 : ↥(levelOf L ⊥) →* ℂ) k • heckeSplit (V.formTranslation κ) hw j f := by
-          rw [h_fix, MonoidHom.one_apply, one_smul]
+      have hk := componentOn_mem_stdLevel (S := (Set.conjClosure D.places)ᶜ)
+        (levelOf_le_stdLevel k.prop)
+      refine (heckeSplit_comm_of_atPlace_mem hw j hf_sph (mem_stdLevel_iff.mp hk w)).symm.trans ?_
+      change heckeSplit (V.formTranslation κ) hw j (D.repOff k f) = _
+      rw [mem_levelSpace.mp hf_lev k, map_smul]
   · refine span_le.mpr ?_
     rintro f ⟨hf, P, hP⟩
     obtain ⟨x, hfx, hf_ne⟩ : ∃ x : Isotypic V κ, f ∈ x.val ∧ f ≠ 0 :=
