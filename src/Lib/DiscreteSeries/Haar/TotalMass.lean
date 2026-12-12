@@ -116,56 +116,42 @@ def HasGramDensity (W : Set (Matrix n n ℝ)) (c : ENNReal) : Prop :=
   ∀ G : Matrix n n ℝ → ENNReal, Measurable G → G.support ⊆ W →
     ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
 
-private noncomputable abbrev HermitianFin (k : ℕ) :=
-  selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)
-
-/-- The project's real coordinates and Tau Ceti's Hermitian matrices describe the same space. -/
-private noncomputable def hermitianFinEquiv (k : ℕ) :
-    Matrix (Fin k) (Fin k) ℝ ≃ₜ HermitianFin k where
-  toFun t := ⟨hermOfReal t, Matrix.isHermitian_iff_isSelfAdjoint.mp (conjTranspose_hermOfReal t)⟩
-  invFun T := skewCoords (I • (T : Matrix (Fin k) (Fin k) ℂ))
-  left_inv := skewCoords_I_smul_hermOfReal
-  right_inv T := by
-    apply Subtype.ext
-    have h : (I • (T : Matrix (Fin k) (Fin k) ℂ))ᴴ = -(I • (T : Matrix (Fin k) (Fin k) ℂ)) := by
-      simp [conjTranspose_smul, (Matrix.isHermitian_iff_isSelfAdjoint.mpr T.property).eq]
-    simp [hermOfReal, skewOfReal_skewCoords h, smul_smul]
-  continuous_toFun := continuous_hermOfReal.subtype_mk _
-  continuous_invFun := skewCoords.continuous_of_finiteDimensional.comp
-    ((continuous_const_smul I).comp continuous_subtypeVal)
-
-/-- Both Lebesgue measures split as the product of the smaller Hermitian block, the last column
-above the diagonal, and the real diagonal entry. -/
-private theorem measurePreserving_hermitianFinEquiv (k : ℕ) :
-    MeasurePreserving (hermitianFinEquiv k) volume (TauCeti.hermitianLebesgue k) := by
-  induction k with
-  | zero =>
-    refine ⟨(hermitianFinEquiv 0).continuous.measurable, ?_⟩
-    rw [volume_eq_dirac_of_isEmpty (0 : Matrix (Fin 0) (Fin 0) ℝ),
-      TauCeti.hermitianLebesgue_zero, Measure.map_dirac]
-    congr 1
-    exact Subsingleton.elim _ _
-  | succ k ih =>
-    let e : Fin k ⊕ Unit ≃ Fin (k + 1) :=
-      { toFun := Sum.elim Fin.castSucc (fun _ ↦ Fin.last k)
-        invFun := Fin.lastCases (.inr ()) .inl
-        left_inv := by rintro (i | ⟨⟩) <;> simp
-        right_inv := by intro i; cases i using Fin.lastCases <;> simp }
-    obtain ⟨φ, hφ, h⟩ := exists_measurePreserving_hermCorner e
-    have hcorner := (TauCeti.measurePreserving_hermitianCornerEquiv k).symm
-      (TauCeti.hermitianCornerEquiv k)
-    have hprod := ih.prod (MeasurePreserving.id (volume : Measure ((Fin k → ℂ) × ℝ)))
-    convert hcorner.comp (hprod.comp hφ) using 1
-    funext t
-    apply (TauCeti.hermitianCornerEquiv k).injective
-    rw [Function.comp_apply, (TauCeti.hermitianCornerEquiv k).apply_symm_apply,
-      Function.comp_apply, h]
-    refine Prod.ext (Subtype.ext ?_) (Prod.ext (TauCeti.hermitianCornerEquiv_snd_fst _) ?_)
-    · rw [TauCeti.coe_hermitianCornerEquiv_fst]
-      ext i j
-      simp [hermitianFinEquiv, hermOfReal, skewOfReal, e]
-    · rw [TauCeti.hermitianCornerEquiv_snd_snd]
-      simp [hermitianFinEquiv, hermOfReal, skewOfReal, Complex.mul_re, Complex.mul_im, e]
+/-- The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure. Each
+off-diagonal pair undergoes an orthogonal change of coordinates, preserving the Gaussian integral. -/
+private theorem exists_measurePreserving_hermitianEquiv (k : ℕ) :
+    ∃ e : Matrix (Fin k) (Fin k) ℝ ≃ₜ selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ),
+      MeasurePreserving e volume (TauCeti.hermitianLebesgue k) ∧
+        ∀ t, (e t : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t := by
+  let H : Matrix (Fin k) (Fin k) ℝ →ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) :=
+    (-I • skewOfReal).codRestrict _ fun t ↦ conjTranspose_hermOfReal t
+  let C := TauCeti.hermitianCoordinates k
+  let L := C.toLinearMap.comp H
+  have hpair (t : Matrix (Fin k) (Fin k) ℝ) (i j : Fin k) :
+      L t (i, j) ^ 2 + L t (j, i) ^ 2 = t i j ^ 2 + t j i ^ 2 := by
+    wlog hij : i ≤ j generalizing i j
+    · simpa only [add_comm] using this j i (le_of_not_ge hij)
+    rcases hij.eq_or_lt with rfl | hij
+    · simp [L, C, H, skewOfReal, Complex.mul_re, Complex.mul_im]
+    · simp [L, C, H, hij, hij.le, hij.ne, skewOfReal, Complex.mul_re, Complex.mul_im, div_pow]
+      ring
+  have hnorm (t : Matrix (Fin k) (Fin k) ℝ) :
+      ∑ p, L t p ^ 2 = ∑ i, ∑ j, t i j ^ 2 := by
+    have h := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦
+      Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hpair t i j
+    simp only [Finset.sum_add_distrib] at h
+    rw [Finset.sum_comm (f := fun i j ↦ L t (j, i) ^ 2),
+      Finset.sum_comm (f := fun i j ↦ t j i ^ 2)] at h
+    rw [Fintype.sum_prod_type]
+    linarith only [h]
+  have hrank : Module.finrank ℝ (Matrix (Fin k) (Fin k) ℝ) =
+      Module.finrank ℝ (Fin k × Fin k → ℝ) := by simp [Module.finrank_matrix]
+  obtain ⟨E, hE, hE_apply⟩ := HasGaussianIntegral.exists_measurePreserving_equiv L hnorm hrank
+  refine ⟨E.symm.toContinuousLinearEquiv.toHomeomorph.trans C.symm.toHomeomorph,
+    (TauCeti.measurePreserving_hermitianCoordinates_symm k).comp
+      (hE.symm E.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv), fun t ↦ ?_⟩
+  change ((C.symm (E.symm t)) : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t
+  rw [show E.symm t = C (H t) from congrFun hE_apply t, C.symm_apply_apply]
+  rfl
 
 private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R] (e : m ≃ n) :
     Matrix m m R ≃ₜ Matrix n n R where
@@ -200,11 +186,12 @@ theorem exists_hasGramDensity :
       HasGramDensity W (ENNReal.ofReal (volU (card n) / 2 ^ card n)) := by
   let e := equivFin n
   let c := matrixReindexHomeomorph ℂ e
-  let r := (matrixReindexHomeomorph ℝ e).trans (hermitianFinEquiv (card n))
+  obtain ⟨F, hF, hF_apply⟩ := exists_measurePreserving_hermitianEquiv (card n)
+  let r := (matrixReindexHomeomorph ℝ e).trans F
   have hgram (Y : Matrix n n ℂ) : r (gramCoords 1 Y) = Matrix.hermitianGram (c Y) := by
     apply Subtype.ext
-    change hermOfReal ((gramCoords 1 Y).submatrix e.symm e.symm) = _
-    rw [Matrix.coe_hermitianGram]
+    change (F ((gramCoords 1 Y).submatrix e.symm e.symm)).val = _
+    rw [hF_apply, Matrix.coe_hermitianGram]
     change _ = (Y.submatrix e.symm e.symm)ᴴ * Y.submatrix e.symm e.symm
     rw [conjTranspose_submatrix, submatrix_mul_equiv]
     have h := hermOfReal_gramCoords Matrix.isHermitian_one Y
@@ -218,19 +205,14 @@ theorem exists_hasGramDensity :
     rw [hgram]
     convert h1 using 1
     apply Subtype.ext
-    have hc : c 1 = 1 := by
-      ext i j
-      change (1 : Matrix n n ℂ) (e.symm i) (e.symm j) =
-        (1 : Matrix (Fin (card n)) (Fin (card n)) ℂ) i j
-      simp [Matrix.one_apply]
-    simp [hc]
+    simp [show c 1 = 1 from Matrix.submatrix_one_equiv e.symm]
   · intro G hG hs
     have hsupport : Function.support (G ∘ r.symm) ⊆ U := fun t ht ↦ by
       simpa only [Set.mem_preimage, Homeomorph.apply_symm_apply] using hs ht
     -- Pull the test function back through the real coordinates before applying the density formula.
     have h := hμ (G ∘ r.symm) (hG.comp r.symm.continuous.measurable) hsupport
     have hr : MeasurePreserving r volume (TauCeti.hermitianLebesgue (card n)) :=
-      (measurePreserving_hermitianFinEquiv _).comp (measurePreserving_matrixReindex e)
+      hF.comp (measurePreserving_matrixReindex e)
     have hcoord : (∫⁻ t, G (r.symm t) ∂TauCeti.hermitianLebesgue (card n)) = ∫⁻ t, G t :=
       (hr.symm r.toMeasurableEquiv).lintegral_comp_emb r.symm.measurableEmbedding G
     simp only [Function.comp_apply] at h
