@@ -83,22 +83,28 @@ private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [N
 /-- Let `A` be finite and nonempty with elements mapped by `a` into the finite adelic unitary group
 `Gf E κ`, and let `f` be a function on `S.Classes`, the double cosets of this group under the
 rational points and the level. If for every `u` the sum of `f` over the classes of the translates
-`u * a φ`, `φ ∈ A`, is at most `card A * b`, then the sum of `f` over all classes is at most
-`card S.Classes * b` (for `b ≥ 0`). -/
+`u * a φ`, `φ ∈ A`, is at most `ENNReal.ofReal (card A * b)`, then the sum of `f` over all
+classes is at most `ENNReal.ofReal (card S.Classes * b)`. -/
 lemma sum_classes_le_of_sum_translates_le {A : Type} [Fintype A] [Nonempty A] (a : A → Gf E 𝔰.κ)
-    (f : S.Classes → ℝ≥0∞) {b : ℝ} (hb : 0 ≤ b)
+    (f : S.Classes → ℝ≥0∞) {b : ℝ}
     (h_translates : ∀ u : Gf E 𝔰.κ, ∑ φ : A, f ⟦u * a φ⟧ ≤ .ofReal (card A * b)) :
     ∑ c : S.Classes, f c ≤ .ofReal (card S.Classes * b) := by
+  -- Truncating the real bound at zero leaves both `ENNReal` bounds unchanged.
+  let B := (ENNReal.ofReal b).toReal
+  have h_bound (n : ℕ) : ENNReal.ofReal (n * b) = ENNReal.ofReal (n * B) := by
+    simp [B, ofReal_mul (Nat.cast_nonneg n)]
+  simp only [h_bound] at h_translates ⊢
   -- `f` is finite, since every class is a term of one of the sums.
   have f_ne_top : ∀ c : S.Classes, f c ≠ ∞ := Quotient.ind fun g ↦ by
     obtain ⟨φ⟩ : Nonempty A := inferInstance
     simpa using
       sum_ne_top.mp (ne_top_of_le_ne_top ofReal_ne_top (h_translates (g / a φ))) φ (mem_univ φ)
   lift f to S.Classes → NNReal using f_ne_top
-  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * b := by
+  have hB : 0 ≤ B := ENNReal.toReal_nonneg
+  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * B := by
     rw [NNReal.coe_sum]
     refine sum_classes_le_of_sum_translates_le_real a (fun c ↦ (f c : ℝ)) fun g ↦ ?_
-    have h_real : ((∑ φ : A, f ⟦g * a φ⟧ : NNReal) : ℝ) ≤ card A * b :=
+    have h_real : ((∑ φ : A, f ⟦g * a φ⟧ : NNReal) : ℝ) ≤ card A * B :=
       (le_ofReal_iff_toReal_le coe_ne_top (by positivity)).mp
         ((ofNNReal_finsetSum _ _).trans_le (h_translates g))
     simpa using h_real
@@ -794,8 +800,7 @@ theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E �
   let : Fintype S.LatticeStabilizerCoset :=
     Subgroup.fintypeOfIndexNeZero (Nat.cast_pos.1 h_card_pos).ne'
   rw [mul_comm_div]
-  refine sum_classes_le_of_sum_translates_le (fun φ : S.LatticeStabilizerCoset ↦ φ.out.val) _
-    (by positivity) fun u ↦ ?_
+  refine sum_classes_le_of_sum_translates_le (fun φ : S.LatticeStabilizerCoset ↦ φ.out.val) _ fun u ↦ ?_
   -- Choose a rational unitary element and an integral representative for each coset.
   choose η y hy h_out using exists_mk_out_eq_embFin_mul (S := S) u
   calc ∑ φ : S.LatticeStabilizerCoset, ∑' L :
