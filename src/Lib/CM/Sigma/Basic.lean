@@ -602,13 +602,16 @@ lemma New.analyticAt_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.
     AnalyticAt ℂ ℘'[L] z :=
   L.analyticOnNhd_derivWeierstrassP z hz
 
-/-- Duplication formula for the sigma function σ of L: for z outside the lattice,
+/-- Duplication formula for the sigma function σ of L, for every complex z:
 σ(2z) = −℘′(z)·σ(z)⁴.
 
 Reference: [Olver et al., *NIST Digital Library of Mathematical Functions*
 (Equation 23.10.10)][dlmf]. -/
-lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
+lemma New.sigma_two_mul (L : PeriodPair) (z : ℂ) :
     L.σ (2 * z) = -℘'[L] z * L.σ z ^ 4 := by
+  by_cases hz : z ∈ L.lattice
+  · have h_double : 2 * z ∈ L.lattice := by simpa only [two_mul] using add_mem hz hz
+    simp [sigma_eq_zero_iff.mpr hz, sigma_eq_zero_iff.mpr h_double]
   -- Differentiate `σ (z + v) σ (z - v) = (℘ v - ℘ z) (σ z)² (σ v)²` in `v`, at `v = z`. As
   -- `σ 0 = 0`, `σ' 0 = 1` and `℘ v - ℘ z` vanishes there, one term is left on each side.
   have h_deriv : deriv (fun v : ℂ ↦ L.σ (z + v) * L.σ (z - v)) z =

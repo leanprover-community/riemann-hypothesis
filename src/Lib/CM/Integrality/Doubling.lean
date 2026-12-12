@@ -27,7 +27,7 @@ Notions from other files:
 ## Main definitions and results
 
 * `New.doublingForms c`: the pair of quartic forms of doubling.
-* `New.CMLattice.sigma_two_mul_eq`: `σ(2 z) = x' θ ^ 4` off `t + Λ`.
+* `New.CMLattice.sigma_two_mul_eq`: `σ(2 z) = x' θ ^ 4`.
 * `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq`: `θ(2 z)` and `σ(2 z) ^ 2` as
   polynomials in `θ` and `σ`.
 * `New.norm_doublingForms`: if `c` is integral and `c ^ 4 - 64` is a unit, the forms raise the
@@ -142,12 +142,12 @@ private lemma sigma_two_mul_add_t (z : ℂ) :
     ring
   rw [mul_add, two_mul C.t, C.sigma_add_two_t, h_exponent, exp_natCast_mul, shiftExp]
 
-/-- Doubling for the sigma function `σ` of `C`: `σ(2 z) = x'(z) θ(z) ^ 4` away from the poles
-`t + Λ` of `x(z) = ℘(z + t) - ℘(t)`, where `θ` is the normalised twisted translate of `σ` by `t`.
+/-- Doubling for the sigma function `σ` of `C`: `σ(2 z) = x'(z) θ(z) ^ 4` for every complex `z`,
+where `x(z) = ℘(z + t) - ℘(t)` and `θ` is the normalised twisted translate of `σ` by `t`.
 
 The proof uses [Olver et al., *NIST Digital Library of Mathematical Functions*
 (Equation 23.10.10)][dlmf]. -/
-lemma sigma_two_mul_eq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
+lemma sigma_two_mul_eq (z : ℂ) :
     C.σ (2 * z) = deriv C.translatedX z * C.θ z ^ 4 := by
   -- This is the duplication formula `σ(2 w) = -℘'(w) σ(w) ^ 4` at `w = z + t`. The exponential
   -- factors cancel, the period `2 t` gives a sign, and `c₀ ^ 4 = 1` for `c₀ = (T_t σ)(0)`.
@@ -155,7 +155,7 @@ lemma sigma_two_mul_eq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul,
       shiftExp]
   have h_double : C.σ (2 * (z + C.t)) = -℘'[C.periodPair] (z + C.t) * C.σ (z + C.t) ^ 4 :=
-    sigma_two_mul C.periodPair hz
+    sigma_two_mul C.periodPair (z + C.t)
   rw [C.sigma_two_mul_add_t z, h_fourth, ← C.deriv_translatedX_eq] at h_double
   refine mul_left_cancel₀ (a := C.shiftExp z ^ 4) (pow_ne_zero 4 (exp_ne_zero _)) ?_
   linear_combination -h_double
@@ -169,7 +169,7 @@ lemma sigma_two_mul_sq (z : ℂ) :
   revert z
   refine C.eq_of_eq_off_lattice C.t (by fun_prop) (by fun_prop) fun z hz ↦ ?_
   have hσ : C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := C.sigma_sq_eq_translatedX_mul_theta_sq hz
-  rw [C.sigma_two_mul_eq hz, mul_pow, C.deriv_translatedX_sq hz, hσ, pow_mul (C.σ z) 2 2, hσ]
+  rw [C.sigma_two_mul_eq z, mul_pow, C.deriv_translatedX_sq hz, hσ, pow_mul (C.σ z) 2 2, hσ]
   ring
 
 end New.CMLattice
