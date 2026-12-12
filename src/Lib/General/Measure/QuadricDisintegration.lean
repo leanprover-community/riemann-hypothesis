@@ -197,17 +197,30 @@ lemma lintegral_lt_top_of_hasCompactSupport
 
 end
 
+/-- The lower integral of a continuous nonnegative function vanishing outside a compact set of
+finite measure equals its Bochner integral, coerced to `ENNReal`. -/
+private lemma lintegral_eq_ofReal_integral_of_support_subset_isCompact {Z : Type*}
+    [TopologicalSpace Z] [MeasurableSpace Z] [OpensMeasurableSpace Z] {ζ : Measure Z}
+    [IsFiniteMeasureOnCompacts ζ] {k : Set Z} {f : Z → NNReal} (hk : IsCompact k)
+    (hf : Continuous f) (h_supp : support f ⊆ k) : ∫⁻ y, f y ∂ζ = .ofReal (∫ y, f y ∂ζ) := by
+  have h_meas : MeasurableSet (support f) := hf.isOpen_support.measurableSet
+  have h_int : IntegrableOn (fun y ↦ (f y : ℝ)) (support f) ζ :=
+    (NNReal.continuous_coe.comp hf).continuousOn.integrableOn_of_subset_isCompact hk h_meas h_supp
+      ((measure_mono h_supp).trans_lt hk.measure_lt_top).ne
+  exact lintegral_coe_eq_integral f <| h_int.integrable_of_forall_notMem_eq_zero
+    fun _ hy ↦ by simp [notMem_support.1 hy]
+
 /-- Let F ≥ 0 be jointly continuous in x in X and y in Z, vanishing for y outside a compact set k,
 and let ζ be finite on compact sets. Then x ↦ ∫ F(x, y) dζ(y) is continuous. -/
 lemma continuous_lintegral_of_compact_support {X Z : Type*} [TopologicalSpace X]
-    [MeasurableSpace Z] {ζ : Measure Z} [TopologicalSpace Z] [T2Space Z] [BorelSpace Z]
+    [MeasurableSpace Z] {ζ : Measure Z} [TopologicalSpace Z] [OpensMeasurableSpace Z]
     [IsFiniteMeasureOnCompacts ζ] {k : Set Z} {F : X → Z → NNReal} (hk : IsCompact k)
     (hF : Continuous ↿F) (h_supp : ∀ (x : X) (y : Z), F x y ≠ 0 → y ∈ k) :
     Continuous fun x : X ↦ ∫⁻ y : Z, F x y ∂ζ := by
   have h_zero (x : X) (y : Z) (hy : y ∉ k) : (F x y : ℝ) = 0 := by simpa using mt (h_supp x y) hy
   -- Each `F x` is integrable, so its lower integral is the Bochner integral.
   have h_eq (x : X) : ∫⁻ y, F x y ∂ζ = .ofReal (∫ y, F x y ∂ζ) :=
-    lintegral_coe_eq_integral (F x) (HasCompactSupport.integrable (.intro hk (h_zero x)))
+    lintegral_eq_ofReal_integral_of_support_subset_isCompact hk (hF.uncurry_left x) (h_supp x)
   simp only [h_eq]
   exact continuous_ofReal.comp <| continuousOn_univ.1 <|
     continuousOn_integral_of_compact_support hk (by fun_prop) fun x y _ ↦ h_zero x y
@@ -216,14 +229,14 @@ lemma continuous_lintegral_of_compact_support {X Z : Type*} [TopologicalSpace X]
 outside a common compact set. If `ζ` is finite on compact sets, then `x ↦ ∫⁻ y, F x y ∂ζ` is
 continuous and finite. -/
 lemma continuous_lintegral_and_lt_top {X Z : Type*} [TopologicalSpace X]
-    [MeasurableSpace Z] {ζ : Measure Z} [TopologicalSpace Z] [T2Space Z] [BorelSpace Z]
+    [MeasurableSpace Z] {ζ : Measure Z} [TopologicalSpace Z] [OpensMeasurableSpace Z]
     [IsFiniteMeasureOnCompacts ζ] {k : Set Z} {F : X → Z → NNReal}
     (hk : IsCompact k) (hF : Continuous ↿F) (h_supp : ∀ (x : X) (y : Z), F x y ≠ 0 → y ∈ k) :
     Continuous (fun x : X ↦ ∫⁻ y : Z, F x y ∂ζ) ∧
-    ∀ x : X, ∫⁻ y : Z, F x y ∂ζ < ∞ :=
-  ⟨continuous_lintegral_of_compact_support hk hF h_supp, fun x ↦
-    lintegral_lt_top_of_hasCompactSupport (hF.uncurry_left x)
-      (.of_support_subset_isCompact hk (h_supp x))⟩
+    ∀ x : X, ∫⁻ y : Z, F x y ∂ζ < ∞ := by
+  refine ⟨continuous_lintegral_of_compact_support hk hF h_supp, fun x ↦ ?_⟩
+  rw [lintegral_eq_ofReal_integral_of_support_subset_isCompact hk (hF.uncurry_left x) (h_supp x)]
+  exact ofReal_lt_top
 
 section
 
