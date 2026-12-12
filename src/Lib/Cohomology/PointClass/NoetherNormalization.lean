@@ -675,11 +675,11 @@ lemma IsCoordsWithUnit.exists_universal_chart (hξ : IsCoordsWithUnit L ξ g)
 let `k` be an algebraically closed `R`-algebra. Let `ξ` be an `F`-point of `Y` over a field `F ⊇ k`
 with `L`-coordinates `g`, one of them a unit, and let `f` be a map from the functor `A ↦ Y(A)` on
 `k`-algebras to the affine line. Then there is `c ∈ k` such that `f(x) = c` for every point
-`x ∈ Y(A)` over a nonzero `k`-algebra `A` whose `L`-coordinates `v` have a unit entry and lie on the
+`x ∈ Y(A)` over any `k`-algebra `A` whose `L`-coordinates `v` have a unit entry and lie on the
 cone of `g`, i.e. every homogeneous polynomial over `k` vanishing at `g` vanishes at `v`. -/
 lemma IsCoordsWithUnit.exists_app_eq_algebraMap_of_isHomogeneousSolution
     (hξ : IsCoordsWithUnit L ξ g) [IsAlgClosed k] (f : algPointsOf k R Y ⟶ affineSpace k 1) :
-    ∃ c : k, ∀ {A : CommAlg k} [Nontrivial A] {x : PointsIn Y A} {v : ι → A},
+    ∃ c : k, ∀ {A : CommAlg k} {x : PointsIn Y A} {v : ι → A},
       IsCoordsWithUnit L x v →
       CutsOutLocus.IsHomogeneousSolution k g v → (f A x).down 0 = algebraMap k A c := by
   have h_nonempty : Nonempty ι := hξ.right.nonempty
@@ -702,7 +702,10 @@ lemma IsCoordsWithUnit.exists_app_eq_algebraMap_of_isHomogeneousSolution
   -- As `k` is algebraically closed, this value is a constant `c`.
   obtain ⟨c, hc⟩ : ∃ c, algebraMap k F c = (f.app _ ξ).down 0 :=
     IsAbsIntegrallyClosed.mem_range_of_isIntegralElem h_integral
-  refine ⟨c, fun {A} _ {x v} hx hv ↦ ?_⟩
+  refine ⟨c, ?_⟩
+  intro A x v hx hv
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact Subsingleton.elim _ _
   -- Both `ξ` and `x` are images of one point `y` over `D`, and `j : D ⟶ F` is injective.
   obtain ⟨i, hvi⟩ : ∃ i : ι, IsUnit (v i) := hx.right
   obtain ⟨D, y, j, G, ⟨j_inj, rfl⟩, h_spec⟩ := hξ.exists_universal_chart hv hvi.ne_zero

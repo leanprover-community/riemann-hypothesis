@@ -393,7 +393,7 @@ lemma pointClass_eq_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed
     pointClass (X := algPointsOf k R Y) d y = pointClass (X := algPointsOf k R Y) d z₀ := by
   refine pointClass_eq_of_functions_eq fun f ↦ ?_
   obtain ⟨a, h_const⟩ :
-      ∃ a : k, ∀ {A : CommAlg k} [Nontrivial A] {x : PointsIn Y A} {v : ι → A},
+      ∃ a : k, ∀ {A : CommAlg k} {x : PointsIn Y A} {v : ι → A},
         IsCoordsWithUnit L x v →
         CutsOutLocus.IsHomogeneousSolution k g v → (f.app A x).down 0 = algebraMap k A a :=
     hg.exists_app_eq_algebraMap_of_isHomogeneousSolution f
