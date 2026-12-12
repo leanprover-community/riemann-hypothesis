@@ -328,7 +328,8 @@ private lemma IsVacuum.lintegral_lintegral_enorm_heisenbergOp [LocallyCompactSpa
     {M : NNReal} (hM : ∫⁻ s : W₁, ‖g s‖ₑ ∂μ₁ = M) (v₀ : Model H) :
     ∫⁻ s : W₁, ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ ∂μ₁ = M * ‖v₀‖ₑ := by
   -- The norm of a model vector is its `L¹` norm.
-  have h_norm_toL1 : ‖Integrable.toL1 (v₀ : W → ℂ) v₀.integrable‖ₑ = ‖v₀‖ₑ := rfl
+  have h_norm_toL1 : ‖Integrable.toL1 (v₀ : W → ℂ) v₀.integrable‖ₑ = ‖v₀‖ₑ := by
+    simp only [← ofReal_norm, L1.norm_of_fun_eq_integral_norm, norm_eq_integral_norm]
   -- For fixed `z` the integral over `s` is that of a translate of `g`.
   have h_inner (z : W) :
       ∫⁻ s : W₁, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ₁ = M * ‖v₀ z‖ₑ := by

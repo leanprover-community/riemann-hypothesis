@@ -630,9 +630,10 @@ def polyVector (ε : ι → ℤˣ) : MvPolynomial ι ℂ →ₗ[ℂ] fockSpace �
       have h_poly (x : ι → ℂ) : v x = eval (holomorphicCoord ε x) P * realVac x := by
         simp only [v, TauCeti.Fock.polyVector_apply, h_coord, gaussian_eq_realVac]
       rw [← funext h_poly]
-      exact ⟨by simpa only [measure_eq_normalizedVolume] using v.integrable, fun x ↦ by
-        simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
-          using v.integral_mul_kernel x⟩
+      refine mem_modelSubmodule.2 ⟨?_, fun x ↦ ?_⟩
+      · simpa only [measure_eq_normalizedVolume] using v.integrable
+      · simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
+          using v.integral_mul_kernel x
 
 instance : Coe (MvPolynomial ι ℂ) (fockSpace ε) := ⟨polyVector ε⟩
 
