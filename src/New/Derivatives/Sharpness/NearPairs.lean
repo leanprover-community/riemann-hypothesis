@@ -217,11 +217,13 @@ end New.Data
 
 namespace New
 
-/-- The `p`-adic valuation is monotone for divisibility of nonzero natural numbers. -/
-lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a ∣ b) (hb : b ≠ 0) :
+/-- The multiplicity of any natural base `p` is monotone under divisibility into a nonzero number. -/
+lemma padicValNat_mono_of_dvd {p : ℕ} {a b : ℕ} (hab : a ∣ b) (hb : b ≠ 0) :
     padicValNat p a ≤ padicValNat p b := by
   rw [Nat.padicValNat_def, Nat.padicValNat_def]
-  exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
+  obtain rfl | hp := eq_or_ne p 1
+  · simp
+  · exact (Nat.pow_dvd_iff_le_multiplicity hp hb).1 ((pow_multiplicity_dvd p a).trans hab)
 
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/
@@ -250,7 +252,7 @@ lemma lossProduct_ne_zero (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos
 
 /-- `v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`, as the product
 `B = D.lossProduct l` of `n♯ = D.lossFactorCount` consecutive integers is a multiple of `n♯!`. -/
-lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
+lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} (l : ℕ) :
     padicValNat p D.lossFactorCount ! ≤ padicValNat p (D.lossProduct l) :=
   padicValNat_mono_of_dvd (factorial_dvd_ascFactorial _ _) (D.lossProduct_ne_zero l)
 
