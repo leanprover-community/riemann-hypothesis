@@ -93,11 +93,8 @@ private lemma linearCombination_characterModule_apply {O X α : Type*} [CommRing
     (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
     Finsupp.linearCombination O (fun h : s ↦ y (σ h)) c (t • z (σ h')) =
       y h' (t • Finsupp.linearCombination O (fun h : s ↦ z h) c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c₁ c₂ h₁ h₂ => simp [h₁, h₂]
-  | single h r =>
-    simpa [smul_smul, mul_comm r] using (h_symm (t * r) h h.property h' hh').symm
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum, smul_smul, mul_comm t] using
+    Finset.sum_congr (s₁ := c.support) rfl fun i _ ↦ (h_symm (t * c i) i i.property h' hh').symm
 
 /-- Let `z : α → X` and `y : α → CharacterModule X` be maps from `α` into an `O`-module `X` and its
 character module, and let `σ : α → α` be an involution mapping `s : Set α` into itself. If `z '' s`
