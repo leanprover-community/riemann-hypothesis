@@ -154,7 +154,7 @@ lemma monomialDeg_sub_sub {i e : ℕ} (h_le : 2 * i + 3 * e ≤ m) :
 /-- A section that agrees off `t + Λ` with an entire function `g` equals `g`. -/
 lemma eq_of_mem_sections_of_eq_off_translate (hf : f ∈ C.sections m) {g : ℂ → ℂ}
     (hg : Differentiable ℂ g) (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = g z) : f = g :=
-  funext (C.eq_of_eq_off_lattice C.t hf.left hg h_eq)
+  funext (C.eq_of_eq_off_lattice C.t hf.left.continuous hg.continuous h_eq)
 
 /-- If every exponent `i` of `P` has `2 i + 3 e ≤ m`, then `θ ^ m y ^ e P(x)` is the combination of
 the monomials of degree `m` with the coefficients of `P`, off `t + Λ`. Here `x = translatedX`

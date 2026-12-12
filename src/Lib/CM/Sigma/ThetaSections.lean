@@ -289,7 +289,9 @@ lemma theta_add_mul_theta_sub (w : ℂ) :
     C.θ (z + w) * C.θ (z - w) = C.θ z ^ 2 * (C.θ w ^ 2 - C.translatedX z * C.σ w ^ 2) := by
   -- For `w ∉ Λ`, by `theta_sq`, this is the addition formula for `σ` at `z + t` and `w`.
   revert w
-  refine C.eq_of_eq_off_lattice 0 (by fun_prop) (by fun_prop) fun w hw ↦ ?_
+  refine C.eq_of_eq_off_lattice 0
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun w hw ↦ ?_
   rw [add_zero] at hw
   suffices h : C.σ (z + w + C.t) * C.σ (z - w + C.t) = C.σ (z + C.t) ^ 2 * C.σ w ^ 2 *
       (℘[C.periodPair] w - ℘[C.periodPair] C.t - C.translatedX z) by
@@ -405,7 +407,9 @@ lemma translatedYThetaCube_sq_add (z : ℂ) :
   -- Both sides are entire. Off `t + Λ` this is `weierstrass_equation` times θ⁶, by σ² = xθ² and
   -- G = yθ³.
   revert z
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop [translatedYThetaCube]) (by fun_prop) fun z hz ↦ ?_
+  refine C.eq_of_eq_off_lattice C.t
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop [translatedYThetaCube]))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun z hz ↦ ?_
   obtain ⟨hσ, hY⟩ := C.sigma_sq_eq_and_translatedYThetaCube_eq z hz
   rw [show C.σ z ^ 6 = (C.σ z ^ 2) ^ 3 by ring, hσ, hY]
   linear_combination C.θ z ^ 6 * C.weierstrass_equation hz
@@ -655,7 +659,9 @@ lemma monomialSection_mem (e : ℕ × ℕ × ℕ) : C.monomialSection e ∈ C.se
   -- `-t + Λ`. There `monomialSection_eq` writes the monomial as `θ ^ monomialDeg e` times a
   -- periodic function.
   refine C.mem_sections_iff.2 ⟨C.differentiable_monomialSection e, fun l hl ↦ ?_⟩
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop) (by fun_prop) fun z hz ↦ ?_
+  refine C.eq_of_eq_off_lattice C.t
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun z hz ↦ ?_
   have hzl : z + l + C.t ∉ C.Λ := by rwa [add_right_comm, add_mem_cancel_right hl]
   have hx_periodic : C.translatedX (z + l) = C.translatedX z := C.translatedX_add_of_mem z hl
   have hy_periodic : C.translatedY (z + l) = C.translatedY z := by

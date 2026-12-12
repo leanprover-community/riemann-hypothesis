@@ -123,7 +123,9 @@ lemma theta_two_mul (z : ℂ) : C.θ (2 * z) = C.θ z ^ 4 - C.σ z ^ 4 := by
   -- Both sides are entire. Off `t + Λ` this is the addition formula for `θ` at `(z, z)`, with
   -- `x θ² = σ²`.
   revert z
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop) (by fun_prop) fun z hz ↦ ?_
+  refine C.eq_of_eq_off_lattice C.t
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun z hz ↦ ?_
   have h_add : C.θ (z + z) * C.θ (z - z) =
       C.θ z ^ 2 * (C.θ z ^ 2 - C.translatedX z * C.σ z ^ 2) :=
     C.theta_add_mul_theta_sub hz z
@@ -174,7 +176,9 @@ lemma sigma_two_mul_sq (z : ℂ) :
       (4 * C.θ z ^ 4 + C.a₁ ^ 2 * C.θ z ^ 2 * C.σ z ^ 2 + 4 * C.σ z ^ 4) := by
   -- Both sides are entire, so it suffices to compare them off `t + Λ`.
   revert z
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop) (by fun_prop) fun z hz ↦ ?_
+  refine C.eq_of_eq_off_lattice C.t
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun z hz ↦ ?_
   have hσ : C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := C.sigma_sq_eq_translatedX_mul_theta_sq hz
   rw [C.sigma_two_mul_eq hz, mul_pow, C.deriv_translatedX_sq hz, hσ, pow_mul (C.σ z) 2 2, hσ]
   ring

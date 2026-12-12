@@ -74,15 +74,15 @@ variable (L : PeriodPair) {m : ℕ} {χ f g : ℂ → ℂ}
 
 namespace PeriodPair
 
-/-- Two entire functions `f` and `g` that agree off the translate `-t + L.lattice` of the lattice
+/-- Two continuous functions `f` and `g` that agree off the translate `-t + L.lattice` of the lattice
 of `L` agree everywhere. -/
-lemma eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
-    (hg_diff : Differentiable ℂ g) (h_eq : ∀ z : ℂ, z + t ∉ L.lattice → f z = g z) :
+lemma eq_of_eq_off_lattice (t : ℂ) (hf_cont : Continuous f)
+    (hg_cont : Continuous g) (h_eq : ∀ z : ℂ, z + t ∉ L.lattice → f z = g z) :
     ∀ z : ℂ, f z = g z := by
   -- The exceptional set is countable, so its complement is dense; the set where `f = g` is closed.
   have h_dense : Dense (range fun l : L.lattice ↦ (l : ℂ) - t)ᶜ :=
     (countable_range _).dense_compl ℝ
-  exact congrFun <| hf_diff.continuous.ext_on h_dense hg_diff.continuous fun z hz ↦
+  exact congrFun <| hf_cont.ext_on h_dense hg_cont fun z hz ↦
     h_eq z fun h_mem ↦ hz ⟨⟨z + t, h_mem⟩, add_sub_cancel_right z t⟩
 
 /-- The area of the period parallelogram spanned by `ω₁` and `ω₂`. -/
@@ -317,9 +317,11 @@ lemma weierstrassPMulSq_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace χ
     L.weierstrassPMulSq f ∈ (2 • L.hermitianForm).thetaSpace (χ ^ 2) := by
   have entire : Differentiable ℂ (L.weierstrassPMulSq f) :=
     differentiable_weierstrassPMulSq hf.1 fun _ hl ↦ theta_eq_zero_of_mem_lattice hf hf_zero hl
-  -- Both sides of the functional equation are entire, so it suffices to prove it off the lattice.
+  -- Both sides of the functional equation are continuous, so it suffices to prove it off the lattice.
   -- There it is the square of the equation of `f`, times the periodic function `℘`.
-  refine ⟨entire, fun l hl ↦ L.eq_of_eq_off_lattice 0 (by fun_prop) (by fun_prop) fun z hz ↦ ?_⟩
+  refine ⟨entire, fun l hl ↦ L.eq_of_eq_off_lattice 0
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop))
+    (by exact Differentiable.continuous (𝕜 := ℂ) (by fun_prop)) fun z hz ↦ ?_⟩
   rw [add_zero] at hz
   have periodic : ℘[L] (z + l) = ℘[L] z := L.weierstrassP_add_coe z ⟨l, hl⟩
   have factor_sq : exp (L.hermitianForm l z + L.hermitianForm l l / 2) ^ 2 =
