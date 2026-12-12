@@ -625,16 +625,15 @@ variable {ρ H}
 at the mean of `x` over `H`. -/
 lemma map_compactMean_of_const {σ : ℂ →+* ℂ} (φ : V →ₛₗ[σ] W) {c : W}
     (h_const : ∀ k ∈ H, φ (ρ k x) = c) : φ (compactMean ρ H x) = c := by
-  have hH : TauCeti.HasUnitProOrder ℂ H := TauCeti.hasUnitProOrder_of_algebra ℂ
-  have hS := Representation.IsSmooth.isOpen_stabilizer (ρ := ρ.comp H.subtype) x
-  have := (Representation.stabilizer (ρ.comp H.subtype) x).quotient_finite_of_isOpen hS
-  have := Fintype.ofFinite (H ⧸ Representation.stabilizer (ρ.comp H.subtype) x)
-  rw [compactMean_eq_smoothAverage,
-    Representation.smoothAverage_apply_of_le (ρ.comp H.subtype) hH hS le_rfl,
-    map_smulₛₗ, finsum_eq_sum_of_fintype, map_sum, Ring.inverse_eq_inv', map_inv₀, map_natCast]
-  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, h_const _ (Subtype.prop _),
-    Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul ℂ]
-  exact inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne') c
+  have h_one : φ x = c := by simpa using h_const 1 H.one_mem
+  let f : V →+ W := φ.toAddHom
+  have h_scalar (a : ℂ) (v : V) : f (a • v) = σ a • f v := φ.map_smulₛₗ a v
+  -- Restrict scalars on `W` along `σ` to view the semilinear map as linear.
+  let : Module ℂ W := Module.compHom W σ
+  let ψ : V →ₗ[ℂ] W := ⟨f, h_scalar⟩
+  rw [← h_one, compactMean_eq_smoothAverage]
+  exact Representation.map_smoothAverage_of_forall_apply_eq (ρ.comp H.subtype)
+    (TauCeti.hasUnitProOrder_of_algebra ℂ) ψ (v := x) fun k ↦ (h_const k k.2).trans h_one.symm
 
 /-- If `φ` is `K`-invariant and `H ⊆ (g⁻¹ K g) · Stab x`, then `φ ∘ ρ g` takes the same value on `x`
 and on its mean over `H`. -/
