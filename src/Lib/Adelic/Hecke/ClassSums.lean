@@ -216,14 +216,21 @@ lemma classSum_eq_sum_of_free [HasFiniteType Γ K]
     classSum Γ K f = ∑ q : DoubleCosets Γ K, f q.out := by
   simp [classSum, finsum_eq_sum_of_fintype, h_free]
 
-/-- For a pair `(Γ, K)` of finite type (`K` compact open in the topological group `G`, `Γ \ G / K`
-finite and every `Γ ∩ g K g⁻¹` finite) in which every stabiliser `classAut Γ K g = Γ ∩ g K g⁻¹` is
-trivial, the class sum of the constant function `1` equals the number of double cosets `Γ g K`, as a
-real number. Here `classSum Γ K f` is the sum over double cosets `c` in `Γ \ G / K` of
-`f(g_c) / #(Γ ∩ g_c K g_c⁻¹)`, where `g_c` is a chosen representative of `c`. -/
-lemma card_classes_eq_classSum [HasFiniteType Γ K] (h_free : ∀ g : G, classAut Γ K g = ⊥) :
+omit [TopologicalSpace G] in
+/-- If every stabiliser `Γ ∩ g K g⁻¹` is trivial, the class sum of the constant function `1`
+equals the natural cardinality of the double coset space. -/
+lemma card_classes_eq_classSum (h_free : ∀ g : G, classAut Γ K g = ⊥) :
     (Nat.card (DoubleCosets Γ K) : ℝ) = classSum Γ K 1 := by
-  simp [classSum_eq_sum_of_free (f := (1 : G → ℝ)) h_free]
+  classical
+  by_cases h : Finite (DoubleCosets Γ K)
+  · let : Fintype (DoubleCosets Γ K) := Fintype.ofFinite _
+    simp [classSum, finsum_eq_sum_of_fintype, h_free, Nat.card_eq_fintype_card]
+  · have hinf : Infinite (DoubleCosets Γ K) := not_finite_iff_infinite.mp h
+    have hs : (Function.support (fun _ : DoubleCosets Γ K ↦ (1 : ℝ))).Infinite := by
+      simpa [Function.support_const one_ne_zero] using
+        (Set.infinite_univ : (Set.univ : Set (DoubleCosets Γ K)).Infinite)
+    simpa [classSum, h_free, Nat.card_eq_zero_of_infinite] using
+      (finsum_of_infinite_support hs).symm
 
 /-- Suppose `(Γ, K)` has finite type and all `Γ ∩ g K g⁻¹` are trivial, and let `f` be right
 `K`-invariant with values in `A`. Then `classIntegral Γ K f`, the class sum of `f` at level
