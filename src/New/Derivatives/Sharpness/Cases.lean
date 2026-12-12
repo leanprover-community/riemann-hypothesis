@@ -526,10 +526,11 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ ×
   simp only [Fintype.sum_prod_type, Fintype.sum_unique]
   linarith
 
-/-- For primes `p ≠ d`, the Legendre symbol `chiK d p = (p / d)` is `-1` unless it is `1`. -/
-lemma _root_.New.chiK_eq_neg_one_of_ne {d : ℕ} [Fact d.Prime] {p : ℕ} [Fact p.Prime]
-    (h_ne : p ≠ d) (h_nonsplit : chiK d p ≠ 1) : chiK d p = -1 := by
-  simpa [h_ne, h_nonsplit] using chiK_cases d p
+/-- The Legendre symbol `chiK d p = (p / d)` is `-1` if `d ∤ p` and it is not `1`. -/
+lemma _root_.New.chiK_eq_neg_one_of_not_dvd {d : ℕ} [Fact d.Prime] {p : ℕ}
+    (h_not_dvd : ¬d ∣ p) (h_nonsplit : chiK d p ≠ 1) : chiK d p = -1 := by
+  have hp : (p : ZMod d) ≠ 0 := fun h ↦ h_not_dvd ((ZMod.natCast_eq_zero_iff p d).1 h)
+  exact (quadraticChar_dichotomy hp).resolve_left h_nonsplit
 
 /-- Let `D` be admissible data for the parameters `P`, `p` a prime with `p ≤ k = D.k`, and `w` a
 tight frame of length `M = D.M` with multiplicities `c`. Let `(τ, e τ)` be a near pair
@@ -632,7 +633,9 @@ lemma leastValLE_twelve (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ × Unit 
   rcases lt_or_ge D.k p with hk | hk
   · -- As `d ≤ k`, a non-split prime `p > k` is inert.
     have hd : P.d < p := D.nat_le_of_hasLogBound.trans_lt hk
-    exact D.leastValLE_twelve_of_lt hl hw (chiK_eq_neg_one_of_ne hd.ne' h_split) hk
+    have h_not_dvd : ¬P.d ∣ p := fun h ↦
+      hd.ne ((Nat.prime_dvd_prime_iff_eq P.d_prime (Fact.out : p.Prime)).1 h)
+    exact D.leastValLE_twelve_of_lt hl hw (chiK_eq_neg_one_of_not_dvd h_not_dvd h_split) hk
   · exact (D.leastValLE_twelve_localPrimeSumTotal_of_le hl hw h_unit h_split hk).mono (by linarith)
 
 end New.Data
