@@ -424,10 +424,11 @@ theorem integrable_cutBessel : Integrable (X.cutBessel a) := by
 omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- A function y invariant under Γ = `V.Γ` moves into the sum over Γ of the translates of
 `X.cutBessel a`. -/
-private theorem mul_tsum_cutBessel {y : New.G E ε → ℂ}
-    (hy_inv : ∀ (γ : V.Γ) (g : New.G E ε), y (γ * g) = y g) :
-    y g * ∑' γ : V.Γ, X.cutBessel a (γ * g) = ∑' γ : V.Γ, y (γ * g) * X.cutBessel a (γ * g) := by
-  simp only [hy_inv, tsum_mul_left]
+private theorem mul_tsum_cutBessel {y : New.G E ε → ℂ} (hy : V.Γ.FixesLeft y) :
+    (fun g ↦ y g * ∑' γ : V.Γ, X.cutBessel a (γ * g)) =
+      fun g ↦ ∑' γ : V.Γ, y (γ * g) * X.cutBessel a (γ * g) := by
+  funext g
+  simp only [fun γ : V.Γ ↦ hy _ γ.property, tsum_mul_left]
 
 /-- For admissible filling data and a form y on V of any type e (a bounded automorphic function),
 the product y·`X.cutBessel a` is integrable on the adelic group. -/
@@ -440,8 +441,7 @@ theorem integrable_mul_cutBessel {e : GInf E ε → ℂ} {y : New.G E ε → ℂ
 Γ = `V.Γ` of the translates of `X.cutBessel a` is integrable on Γ∖G. -/
 theorem integrable_mul_tsum_cutBessel {e : GInf E ε → ℂ} {y : New.G E ε → ℂ} (hy : V.IsForm e y) :
     Integrable (fun g : New.G E ε ↦ y g * ∑' γ : V.Γ, X.cutBessel a (γ * g)) V.Γ.quotMeasure := by
-  have hy_inv (γ : V.Γ) (g : New.G E ε) : y (γ * g) = y g := hy.rat_mul _ γ.property g
-  simpa only [mul_tsum_cutBessel a _ hy_inv] using
+  simpa only [mul_tsum_cutBessel a hy.rat_mul] using
     integrable_quotMeasure_tsum V.Γ (integrable_mul_cutBessel a hy)
 
 /-- Unfolding of one term, for admissible filling data and a form y on V of any type e: the
@@ -450,9 +450,8 @@ integral over Γ∖G of y times the sum over Γ = `V.Γ` of the translates of `X
 theorem integral_mul_tsum_cutBessel {e : GInf E ε → ℂ} {y : New.G E ε → ℂ} (hy : V.IsForm e y) :
     ∫ g : New.G E ε, y g * ∑' γ : V.Γ, X.cutBessel a (γ * g) ∂V.Γ.quotMeasure =
       ∫ g : New.G E ε, y g * X.cutBessel a g := by
-  have hy_inv (γ : V.Γ) (g : New.G E ε) : y (γ * g) = y g := hy.rat_mul _ γ.property g
-  simpa only [mul_tsum_cutBessel a _ hy_inv] using
-    integral_quotMeasure_tsum_eq V.Γ (integrable_mul_cutBessel a hy)
+  rw [mul_tsum_cutBessel a hy.rat_mul]
+  exact integral_quotMeasure_tsum_eq V.Γ (integrable_mul_cutBessel a hy)
 
 /-- Unfolding, for admissible filling data and a form y on V of any type e (a bounded automorphic
 function): the integral over Γ∖G of y times the Poincaré series of φ is
