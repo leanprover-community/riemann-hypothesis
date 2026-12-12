@@ -859,7 +859,8 @@ lemma _root_.New.Period.HasInvariantColumns.exists_hodge_frame {M : GL ι Bmax}
     refine .trans ?_ (congrArg (fun X : Matrix ι ι Bmax ↦ X.map (ofId Bmax BdR)) (hM g))
     simp [comp_def]
   obtain ⟨Y, W', k, h_frame⟩ :=
-    Period.exists_isHodgeFrame Γ le_top (M.isUnit.map (mapMatrix _)) hM_dR
+    Period.exists_isHodgeFrame Γ (F := ⊤)
+      ((nhds_one_le_map_nearOne Γ).trans (Filter.map_mono le_top)) (M.isUnit.map (mapMatrix _)) hM_dR
   obtain ⟨W, rfl⟩ := h_frame.isUnit
   exact ⟨Y, W, k, Filter.eventually_top.mp h_frame.eventually_map_eq, h_frame.mul_map_eq,
     Filter.eventually_top.mp h_frame.eventually_mul_smul_eq⟩

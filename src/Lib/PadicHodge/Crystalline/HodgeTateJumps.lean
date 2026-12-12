@@ -262,8 +262,8 @@ lemma exists_dvdNotUnit_det_of_mem_ker_thetaBdR {Γ : Type*} [Group Γ] [OverGp 
   · exact ⟨right_ne_zero_of_mul (h_det.symm.trans_ne det_ne), tPeriod, prime_tPeriod.not_isUnit,
       h_det.trans (mul_comm _ _)⟩
 
-/-- Let `Γ` map to `Gp p` by `j` with open image, let `F` be a filter on `Γ` with `nearOne Γ ≤ F`
-(`nearOne Γ` is the pull-back along `j` of the neighbourhoods of `1`), and let `N g` be matrices
+/-- Let `Γ` map to `Gp p` by `j` with open image. Let `F` be a filter on `Γ` whose image under
+`j` is coarser than the neighbourhood filter of `1`, and let `N g` be matrices
 over a ring `A` that maps compatibly to ℚ̄_p and `B_dR`. An invertible matrix `U` over `B_dR` with
 `N g * j(g) • U = U` for `F`-almost all `g` (with `j(g)` acting entrywise) has a Hodge frame
 `IsHodgeFrame F N U Y W k`: a change of basis `Y` of determinant one over ℚ̄_p, integral and fixed
@@ -271,7 +271,8 @@ as `IsHodgeFrame` requires, turns `U` into `W · diag (t ^ k i)` with `W` invert
 `k : ι → ℤ`.
 
 A variant of the existence of bases of B_dR^+⊗T adapted to the Hodge filtration, for de Rham T. -/
-lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} (hF : nearOne Γ ≤ F)
+lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ}
+    (hF : nhds 1 ≤ map (toGp : Γ →* Gp p) F)
     {U : Matrix ι ι BdR} {N : Γ → Matrix ι ι A} (hU : IsUnit U)
     (hU_inv : ∀ᶠ g : Γ in F, (N g).map ((↑) : A → BdR) * U.map (fun x : BdR ↦ toGp g • x) = U) :
     ∃ (Y : SpecialLinearGroup ι (PadicAlgCl p)) (W : Matrix ι ι BdRPlus) (k : ι → ℤ),
@@ -315,8 +316,7 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
   -- The kernel is stable under the twisted action (`isHodgeTateFrame_of_hodgeMatrix`), so by
   -- `le_of_hodgeTate_stable` it is zero unless it contains an algebraic, integral, fixed vector
   -- `a` with `a i = 1` for some `i` and supported where the weight is `k i`.
-  have hF_nhds : nhds 1 ≤ map toGp F := (nhds_one_le_map_nearOne Γ).trans (map_mono hF)
-  refine le_of_hodgeTate_stable hF_nhds (fun i : ι ↦ -k i) (LinearMap.ker (toLin' (W.map thetaBdR)))
+  refine le_of_hodgeTate_stable hF (fun i : ι ↦ -k i) (LinearMap.ker (toLin' (W.map thetaBdR)))
     ⊥ (fun v (hv : W.map thetaBdR *ᵥ v = 0) ↦ ?_) ?_
   · refine h_inv.mono fun g hg ↦ ((isHodgeTateFrame_of_hodgeMatrix hg).mulVec_twist v).trans ?_
     rw [hv, smul_zero, mulVec_zero]
@@ -464,7 +464,7 @@ lemma exists_isHodgeTateFrame
   obtain ⟨U, hU⟩ := TauCeti.exists_gl_forall_col_mem_of_span (h.top_le_span_fixed e δ)
   -- The Hodge frame `hodgeMatrix W k` is still invariant, with `W` invertible over `BdRPlus`.
   obtain ⟨Y, W, k, h_hodge⟩ :=
-    exists_isHodgeFrame Γ le_rfl U.isUnit ((eventually_all.2 hU).mono fun _ ↦ ext_col)
+    exists_isHodgeFrame Γ (nhds_one_le_map_nearOne Γ) U.isUnit ((eventually_all.2 hU).mono fun _ ↦ ext_col)
   -- The image of `W` under `thetaBdR` is the required matrix.
   let P : GL ι ℂ_[p] := .map thetaBdR h_hodge.isUnit.unit
   have h_frame : ∀ᶠ g : Γ in nearOne Γ,

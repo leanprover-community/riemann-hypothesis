@@ -275,7 +275,8 @@ lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [Dec
       coordAction ρ e g ((U : Matrix ι ι BdR).col i) = (U : Matrix ι ι BdR).col i :=
     TauCeti.exists_gl_forall_col_mem_of_span h_span
   -- The filter is `⊤`: the frame is invariant under all of `Γ`.
-  obtain ⟨Y, W, k, h_frame⟩ := Period.exists_isHodgeFrame Γ le_top U.isUnit
+  obtain ⟨Y, W, k, h_frame⟩ := Period.exists_isHodgeFrame Γ (F := ⊤)
+      ((nhds_one_le_map_nearOne Γ).trans (Filter.map_mono le_top)) U.isUnit
       (Filter.eventually_top.mpr fun g ↦ ext_col fun i ↦ hU i g)
   have hW : IsUnit W := h_frame.isUnit
   have h_inv (g : Γ) : (repMatrix ρ e g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k :=

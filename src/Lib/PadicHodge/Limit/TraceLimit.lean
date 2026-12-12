@@ -355,7 +355,8 @@ private lemma New.Period.exists_hodgeFrame_tensor_lift {p : ℕ} [ThePrime p] (�
     isUnit_of_mul_isUnit_left (y := (algebraMap Amax BdR).mapMatrix U')
       (by simp [← Matrix.map_mul, hUU', smul_eq_diagonal_mul, he_ne_zero, Pi.isUnit_iff])
   -- `U` is invariant over `BdR` too, being invariant over `Amax` (`hU`).
-  obtain ⟨Y, W, k, hF⟩ := exists_isHodgeFrame Γ le_top hU_unit fun g ↦ by
+  obtain ⟨Y, W, k, hF⟩ := exists_isHodgeFrame Γ (F := ⊤)
+    ((nhds_one_le_map_nearOne Γ).trans (Filter.map_mono le_top)) hU_unit fun g ↦ by
     simpa [comp_def, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap Amax BdR).mapMatrix (hU g)
   obtain ⟨W, rfl⟩ := hF.isUnit
