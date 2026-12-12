@@ -724,6 +724,15 @@ lemma existsUnique_tensor_desc (φ : A ⟶ R) (ψ : B ⟶ R) :
   ⟨ofHom (productMap φ.hom' ψ.hom'), by aesop⟩
 
 omit [IsNoetherianRing k] in
+/-- The two algebra inclusions generate the tensor product: its maps are determined by their
+restrictions to the two factors. -/
+private lemma tensorHom_eq_of_comp_eq {χ χ' : CommAlgCat.of k (A ⊗[k] B) ⟶ R}
+    (h_left : tensorInl ≫ χ = tensorInl ≫ χ') (h_right : tensorInr ≫ χ = tensorInr ≫ χ') :
+    χ = χ' :=
+  CommAlgCat.hom_ext <|
+    Algebra.TensorProduct.ext (congrArg Hom.hom h_left) (congrArg Hom.hom h_right)
+
+omit [IsNoetherianRing k] in
 /-- Let `a` be a chart of `X` and `b` a chart of `Y`. Their points give a point of `X × Y` over
 `a.coordRing ⊗ b.coordRing`. Its image in `X × Y` is the intersection of the preimages of `a.locus`
 and `b.locus` under the two projections. -/
@@ -762,8 +771,8 @@ def EtaleChart.prod : EtaleChart (d + n) (X ⊗ Y) :=
       obtain ⟨t, ⟨ht, ht_coord⟩, ht_unique⟩ :=
         etale_polyEval_iff.1 b.etale π hπ (tensorInr ≫ ζ) _ hv_right
       obtain ⟨χ, ⟨rfl, rfl⟩, hχ_unique⟩ := existsUnique_tensor_desc s t
-      refine ⟨χ, ⟨(existsUnique_tensor_desc (tensorInl ≫ ζ) (tensorInr ≫ ζ)).unique ⟨hs, ht⟩
-        ⟨rfl, rfl⟩, hs_coord, ht_coord⟩, ?_⟩
+      have h_lift : χ ≫ π = ζ := tensorHom_eq_of_comp_eq hs ht
+      refine ⟨χ, ⟨h_lift, hs_coord, ht_coord⟩, ?_⟩
       -- Another lift restricts to lifts on both factors, which are unique.
       rintro χ' ⟨rfl, h_left, h_right⟩
       exact hχ_unique χ' ⟨hs_unique _ ⟨rfl, h_left⟩, ht_unique _ ⟨rfl, h_right⟩⟩)
@@ -773,7 +782,7 @@ def EtaleChart.prod : EtaleChart (d + n) (X ⊗ Y) :=
         -- `b.coordRing`.
         have h_comp : tensorInl ≫ φ = tensorInl ≫ ψ ∧ tensorInr ≫ φ = tensorInr ≫ ψ := by
           simpa [← (injective ..).eq_iff] using! Prod.ext_iff.1 e
-        exact (existsUnique_tensor_desc (tensorInl ≫ ψ) (tensorInr ≫ ψ)).unique h_comp ⟨rfl, rfl⟩)
+        exact tensorHom_eq_of_comp_eq h_comp.1 h_comp.2)
     -- The image is the intersection of the preimages of `a.locus` and `b.locus`.
     (isOpenSubfunctor := by
       rw [range_pointMap_prod]
