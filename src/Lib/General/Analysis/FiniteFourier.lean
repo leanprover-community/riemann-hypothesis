@@ -4,6 +4,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.GaussSum
 
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.InformationTheory.Coding.CharacterSum
 public import Lib.Speed
 
@@ -48,18 +49,16 @@ lemma exists_primitive_residue_addChar [Ring F] {O : Subring F} {π : O →+* R}
     (hψ : ∀ t : F, (∀ s ∈ O, ψ (t * s) = 1) ↔ t ∈ O) :
     ∃ φ : AddChar R ℂ, φ.IsPrimitive ∧ ∀ x : O, φ (π x) = ψ (g * x) := by
   obtain ⟨hπ_surj, hπ_ker⟩ := hπ
-  -- Descend `x ↦ ψ (g * x)` through the quotient by the kernel of `π`.
-  let χ := ψ.compAddMonoidHom ((AddMonoidHom.mulLeft g).comp O.subtype.toAddMonoidHom)
+  let χ := (ψ.mulShift g).compAddMonoidHom O.subtype.toAddMonoidHom
   -- If `π x = 0`, then `g * x ∈ O`, so `x ↦ ψ (g * x)` is trivial on the kernel of `π`.
   have hχ : π.toAddMonoidHom.ker ≤ χ.toAddMonoidHom.ker := fun x hx ↦ by
     change ψ (g * x.val) = 1
     simpa using (hψ (g * x)).mpr ((hπ_ker x).mp hx) 1 O.one_mem
-  let e := QuotientAddGroup.quotientKerEquivOfSurjective π.toAddMonoidHom hπ_surj
-  let φ := AddChar.toAddMonoidHomEquiv.symm
-    ((QuotientAddGroup.lift _ χ.toAddMonoidHom hχ).comp e.symm.toAddMonoidHom)
-  have hφ (x : O) : φ (π x) = ψ (g * x) := by
-    have hx : e (x : O ⧸ π.toAddMonoidHom.ker) = π x := rfl
-    simp [φ, ← hx, χ]
+  -- Descend the shifted character along `π` using the kernel criterion.
+  obtain ⟨φ', hφ', _⟩ := (AddMonoidHom.existsUnique_comp_eq_iff_ker_le
+    χ.toAddMonoidHom π.toAddMonoidHom hπ_surj).2 hχ
+  let φ := AddChar.toAddMonoidHomEquiv.symm φ'
+  have hφ (x : O) : φ (π x) = ψ (g * x) := DFunLike.congr_fun hφ' x
   -- Primitivity: if `φ (π x * ·)` is trivial then `ψ (g * x * ·)` is trivial on `O`, so `π x = 0`.
   refine ⟨φ, fun r hr_ne h_triv ↦ ?_, hφ⟩
   obtain ⟨x, rfl⟩ := hπ_surj r
