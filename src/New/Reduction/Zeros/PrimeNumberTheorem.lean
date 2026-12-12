@@ -55,14 +55,20 @@ noncomputable def countError (t : ℝ) : ℝ := ∑ n ∈ Icc 0 ⌊t⌋₊, lamb
 
 /-- Let `d` be a prime and `q ≠ 0`, and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))`
 for `n ≡ 1` mod `q` and `0` otherwise. The error `𝓔_q(t) = countError d q t`, that is
-`∑_{n ≤ t} λ(n) - t / φ(q)`, satisfies `|𝓔_q(t)| ≤ 13 t` for `t ≥ 0`, by Chebyshev's bound. -/
-lemma abs_countError_le {t : ℝ} (ht : 0 ≤ t) : |countError d q t| ≤ 13 * t := by
-  have h_sum : ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n ≤ 2 * (6 * t) := by
-    grw [lambdaKResidueClass_le_two_mul_vonMangoldt, ← mul_sum, sum_Icc_vonMangoldt_le_six_mul ht]
-  grw [countError, abs_sub, abs_of_nonneg (sum_nonneg fun n _ ↦ lambdaKResidueClass_nonneg d q n),
-    abs_of_nonneg (by positivity), h_sum,
-    div_le_self ht (mod_cast totient_pos.2 (NeZero.pos q) : (1 : ℝ) ≤ φ q)]
-  linarith
+`∑_{n ≤ t} λ(n) - t / φ(q)`, satisfies `|𝓔_q(t)| ≤ 13 |t|` for all real `t`. -/
+lemma abs_countError_le (t : ℝ) : |countError d q t| ≤ 13 * |t| := by
+  have h_totient : (1 : ℝ) ≤ φ q := by exact_mod_cast totient_pos.2 (NeZero.pos q)
+  by_cases ht : 0 ≤ t
+  · have h_sum : ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n ≤ 2 * (6 * t) := by
+      grw [lambdaKResidueClass_le_two_mul_vonMangoldt, ← mul_sum, sum_Icc_vonMangoldt_le_six_mul ht]
+    grw [countError, abs_sub, abs_of_nonneg (sum_nonneg fun n _ ↦ lambdaKResidueClass_nonneg d q n),
+      abs_of_nonneg (by positivity), h_sum, div_le_self ht h_totient, abs_of_nonneg ht]
+    linarith
+  · have h_floor : ⌊t⌋₊ = 0 := Nat.floor_eq_zero.2 ((lt_of_not_ge ht).trans zero_lt_one)
+    have h_zero : lambdaKResidueClass d q 0 = 0 := by simp [lambdaKResidueClass, residueClass]
+    rw [countError, h_floor, Icc_self, sum_singleton, h_zero, zero_sub, abs_neg, abs_div,
+      abs_of_nonneg (Nat.cast_nonneg (φ q) : (0 : ℝ) ≤ φ q)]
+    exact (div_le_self (abs_nonneg _) h_totient).trans (by linarith [abs_nonneg t])
 
 omit [NeZero q] in
 /-- Let `d` be a prime and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))` for `n ≡ 1`
@@ -113,8 +119,10 @@ lemma abs_primeRemainder_sub_le_log {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
       · refine .of_forall fun t ht ↦ ?_
         have ht_pos : 0 < t := hy_pos.trans ht.1
         rw [Real.norm_eq_abs, abs_div, abs_of_pos (pow_pos ht_pos 2)]
+        have h_error : |countError d q t| ≤ 13 * t := by
+          simpa only [abs_of_pos ht_pos] using abs_countError_le (d := d) (q := q) t
         calc |countError d q t| / t ^ 2 ≤ (13 * t) / t ^ 2 :=
-              div_le_div_of_nonneg_right (abs_countError_le ht_pos.le) (sq_nonneg t)
+              div_le_div_of_nonneg_right h_error (sq_nonneg t)
           _ = 13 * (1 / t) := by field_simp
       · exact ContinuousOn.intervalIntegrable_of_Icc hyz
           (continuousOn_const.mul (continuousOn_const.div continuousOn_id
