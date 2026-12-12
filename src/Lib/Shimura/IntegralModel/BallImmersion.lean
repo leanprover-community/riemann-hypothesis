@@ -140,7 +140,7 @@ lemma ModuliPoint.isLevelIso_act_of_inv_eq {a a' : ModuliPoint E D.Index ν} {g 
 family (an abelian scheme with `𝓞 E`-action and theta coordinates) over `Z`. Let each `x b'` be a
 complex point of `Z` with a model `m b'`, a uniformisation of the fibre of `X` at `x b'` by the
 torus `f.torus b'`. Let `ψ (b', z)` be the image of `z` under this uniformisation, a complex point
-of `X`. If `b ∈ f.domain` and `ψ` is holomorphic at every `(b, z)`, then `x` is a holomorphic
+of `X`. If `b ∈ f.domain` and `ψ` is holomorphic at `(b, z)` for `z` near zero, then `x` is a holomorphic
 immersion at `b` as a family of complex points of `Z`: it is holomorphic there, and constant to
 first order only in the direction `0`. -/
 lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFamily D} {Z : Scheme}
@@ -150,11 +150,12 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
     (hb : b ∈ f.domain) :
     let ψ (q : BallBase D.Index × BallFibre E D.Index) :=
       atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left
-    (∀ z : BallFibre E D.Index, HolomorphicAt ψ (b, z)) → IsHolomorphicImmersionAt x b := by
+    (∀ᶠ z : BallFibre E D.Index in nhds 0, HolomorphicAt ψ (b, z)) → IsHolomorphicImmersionAt x b := by
   intro ψ h_hol
+  have h_hol_zero : HolomorphicAt ψ (b, 0) := h_hol.self_of_nhds
   refine ⟨?_, fun v hv ↦ ?_⟩
   · -- The point `x b'` of the base is the image of `ψ (b', 0)`.
-    simpa [ψ] using ((h_hol 0).comp (g := fun b' ↦ (b', 0)) (by fun_prop)).comp_hom X.total.hom
+    simpa [ψ] using (h_hol_zero.comp (g := fun b' ↦ (b', 0)) (by fun_prop)).comp_hom X.total.hom
   -- Let the base point be still in the direction `v`. Follow `y` along the family as
   -- `T y b' = Q_b' Q_b⁻¹ y`, with derivative `T' y` along `v`. By `f.eq_zero_of_linear` it is
   -- enough that `T'` commutes with `I`.
@@ -170,7 +171,7 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   -- The torsion sections `b' ↦ ψ (b', k⁻¹ • T l b')`, `l` in the lattice, are still: their `k`-th
   -- multiple is the zero section over the base point, and multiplication by `k` is an immersion.
   have h_torsion (l : BallFibre E D.Index) (hl : l ∈ (m b).uniformisation.lattice) (k : ℕ)
-    (hk : k ≠ 0) :
+    (hk : k ≠ 0) (h_hol_torsion : HolomorphicAt ψ (b, (k : ℂ)⁻¹ • T l b)) :
       IsFirstOrderConst ψ (b, (k : ℂ)⁻¹ • T l b) (v, (k : ℂ)⁻¹ • T' l) := by
     have h_curve : HasFDerivAt (fun b' : BallBase D.Index ↦ (b', (k : ℂ)⁻¹ • T l b'))
         ((ContinuousLinearMap.id ℂ (BallBase D.Index)).prod ((k : ℂ)⁻¹ • fderiv ℂ (T l) b)) b :=
@@ -188,27 +189,30 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
     have h_still :
         IsFirstOrderConst (fun b' ↦ ψ (b', (k : ℂ)⁻¹ • T l b') ≫ (k • 𝟙 X.total).left) b v := by
       simpa only [h_mul_eq, Category.assoc] using hv.comp_hom (X.levelPoints 0).left
-    exact (h_hol _).isFirstOrderConst_of_nsmul X.relative_dim hk
-      ((isJet_comp_iff h_curve ((h_hol _).comp_hom _)).mp h_still)
+    exact h_hol_torsion.isFirstOrderConst_of_nsmul X.relative_dim hk
+      ((isJet_comp_iff h_curve (h_hol_torsion.comp_hom _)).mp h_still)
   -- On the fibre over `b`, `ψ` is a uniformisation, hence an immersion; so it is enough to test
   -- `T' (I • y) - I • T' y` on functions `r` regular near `ψ (b, 0)`.
   obtain ⟨-, h_fibre_still⟩ :=
     (m b).uniformisation.isHolomorphicImmersionAt_of_isPullback (x b).isGroupBaseChange.isPullback 0
   refine f.eq_zero_of_linear b hb v fun y ↦ sub_eq_zero.mp (h_fibre_still _ ?_)
-  refine (isJet_comp_iff (hasFDerivAt_prodMk_right b 0) (h_hol 0)).mpr
+  refine (isJet_comp_iff (hasFDerivAt_prodMk_right b 0) h_hol_zero).mpr
     (isFirstOrderConst_iff.mpr fun U r hU ↦ ?_)
   -- `r ∘ ψ` is analytic at `(b, 0)`.
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
-    h_hol 0 (PointFn.isRegularOn_ofSection r) hU
+    h_hol_zero (PointFn.isRegularOn_ofSection r) hU
   refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
   -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
   -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
+  have h_fibre_lim : Tendsto (fun k : ℕ ↦ (k : ℂ)⁻¹ • T l b) atTop (nhds 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
   have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
-    tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
-  filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
-  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
+    tendsto_const_nhds.prodMk_nhds h_fibre_lim
+  filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near,
+    h_fibre_lim.eventually h_hol] with k hk h_in h_hol_k
+  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk h_hol_k) U r h_in
 
 /-- For `𝔪 ≠ 0` there are finitely many analytic families `f k`, `k : κ`, with this property: every
 point `a : ModuliPoint E D.Index ν` is isomorphic at level `levelGU D.Index 𝔪`, by some
@@ -292,7 +296,7 @@ lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
     (p : BallBase D.Index × (Fin ν → BallFibre E D.Index)) (hp : p.1 ∈ f.domain) :
     IsHolomorphicImmersionAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
   obtain ⟨h_base_hol, h_base_imm⟩ : IsHolomorphicImmersionAt (fun b ↦ (U.obj (f, b)).left) p.1 :=
-    f.isHolomorphicImmersionAt_of_holomorphicAt (U.model ⟨f, ·⟩) hp (U.holomorphic f _ hp)
+    f.isHolomorphicImmersionAt_of_holomorphicAt (U.model ⟨f, ·⟩) hp (.of_forall (U.holomorphic f _ hp))
   have h_hol : HolomorphicAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p :=
     U.holomorphicAt_datumPoint p hp
   refine ⟨h_hol, fun (v, y) hv ↦ ?_⟩

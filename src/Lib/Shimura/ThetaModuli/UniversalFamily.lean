@@ -536,7 +536,7 @@ lemma exists_smooth_near_arc {X : ThetaFamily D C.scheme.left C.toIntegers}
   choose m hθ using hX
   have h_imm : IsHolomorphicImmersionAt (fun b' : BallBase D.Index ↦ C.complexPoint (F, b')) b :=
     F.isHolomorphicImmersionAt_of_holomorphicAt (fun b' ↦ m (F, b')) hb
-      (C.holomorphicAt_uniformisation m hθ F b hb)
+      (.of_forall (C.holomorphicAt_uniformisation m hθ F b hb))
   -- near `b`, the points along `F` are specialisations of the point at `b` (`h_generic`)
   refine exists_landsIn_smoothOfRelativeDimension (ϑ := residue _) C.scheme.hom h_imm hα
     (fun _ ↦ Over.w _)
