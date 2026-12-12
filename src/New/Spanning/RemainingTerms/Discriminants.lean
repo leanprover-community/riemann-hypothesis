@@ -286,13 +286,45 @@ section
 variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
 omit [HasEnoughRootsOfUnity E 5040] in
+private lemma discriminant_eq_zero_of_not_isLatticeOfRank {L : Submodule (Ô E) (κ → 𝔸f E)}
+    (hL : ¬ IsLatticeOfRank r L) : discriminant r L = 0 := by
+  apply NumberField.IsCMField.latticeDiscriminant_of_not_isLatticeOfRank
+  intro h_rank
+  obtain ⟨x, a, hx, h_span⟩ := NumberField.FiniteAdeleRing.isLatticeOfRank_iff.mp h_rank
+  apply hL
+  have h_inv : HasLeftInv x :=
+    HasLeftInv.of_ker_le_bot (LinearMap.ker_eq_bot.2 (Matrix.mulVec_injective_iff.2 hx)).le
+  refine ⟨x, a, h_inv, ?_⟩
+  rw [colLattice_eq_span]
+  exact h_span
+
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) keeps the discriminant
-of a lattice of rank `r`, that is, the square root of the generalised index of the Gram determinant
-of a basis of the lattice. -/
+of a lattice. Submodules that are not lattices of rank `r` have discriminant zero
+before and after the isometry. -/
 lemma IsLatticeOfRank.discriminant_map_of_unitary [DecidableEq κ] {L : Submodule (Ô E) (κ → 𝔸f E)}
-    (hL : IsLatticeOfRank r L) {η : Matrix κ κ E} (hη : ηᴴ * η = 1) :
+    {η : Matrix κ κ E} (hη : ηᴴ * η = 1) :
     discriminant r (L.map ((finAdeleMatrix η).mulVecLin.restrictScalars (Ô E))) =
       discriminant r L := by
+  classical
+  by_cases h_no_rank : ¬ IsLatticeOfRank r L
+  · have h_unitary_inv : η * ηᴴ = 1 := mul_eq_one_comm.mp hη
+    have h_comp : ((finAdeleMatrix ηᴴ).mulVecLin.restrictScalars (Ô E)).comp
+        ((finAdeleMatrix η).mulVecLin.restrictScalars (Ô E)) = LinearMap.id := by
+      rw [← LinearMap.restrictScalars_comp, ← mulVecLin_mul]
+      have h_mul : finAdeleMatrix ηᴴ * finAdeleMatrix η = 1 := by
+        simpa [finAdeleMatrix] using congrArg (finAdeleMatrix (E := E)) hη
+      rw [h_mul, mulVecLin_one]
+      rfl
+    have h_image : ¬ IsLatticeOfRank r
+        (L.map ((finAdeleMatrix η).mulVecLin.restrictScalars (Ô E))) := by
+      intro h_image
+      apply h_no_rank
+      simpa only [← Submodule.map_comp, h_comp, Submodule.map_id] using
+        h_image.map_of_hasLeftInv ⟨η, h_unitary_inv⟩
+    rw [discriminant_eq_zero_of_not_isLatticeOfRank h_image,
+      discriminant_eq_zero_of_not_isLatticeOfRank h_no_rank]
+  have hL := not_not.mp h_no_rank
   -- The basis `x a` is moved to `(η x) a`, which has the same Gram matrix.
   obtain ⟨x, a, hx, rfl⟩ := hL
   have h_inv : HasLeftInv (η * x) := HasLeftInv.mul ⟨ηᴴ, hη⟩ hx
@@ -310,7 +342,7 @@ lemma IsLatticeOfRank.map_of_unitary [DecidableEq κ] {L : Submodule (Ô E) (κ 
     IsLatticeOfRank r (L.map ((finAdeleMatrix η).mulVecLin.restrictScalars (Ô E))) ∧
     discriminant r (L.map ((finAdeleMatrix η).mulVecLin.restrictScalars (Ô E))) =
       discriminant r L :=
-  ⟨hL.map_of_hasLeftInv ⟨ηᴴ, hη⟩, hL.discriminant_map_of_unitary hη⟩
+  ⟨hL.map_of_hasLeftInv ⟨ηᴴ, hη⟩, IsLatticeOfRank.discriminant_map_of_unitary hη⟩
 
 section Saturated
 
