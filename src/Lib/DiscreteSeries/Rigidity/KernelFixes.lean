@@ -466,7 +466,7 @@ private lemma integral_dsKernelPolarIntegrand_right (x : X) (κ : maxCompactU ε
   simp only [dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
   simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
 
-omit [CompleteSpace X] in
+omit [CompleteSpace X] [Nonempty n] in
 /-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
 at every `g ∈ U(diag ε)`, the biaverage of
 `k ↦ B x (e_λ(k₁⁻¹ g k₂) • π (k₁⁻¹ g k₂) x)` over `K × K` has positive real part. -/

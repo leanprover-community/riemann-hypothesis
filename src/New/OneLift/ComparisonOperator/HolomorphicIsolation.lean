@@ -240,7 +240,8 @@ lemma integral_norm_holMinorsPi_sq_eq_inv_prod {l : D.Φ → HCParam s}
   simp [holMinorsPi, HCParam.formalDegree, prod_pow, ← integral_fintype_prod_volume_eq_prod,
     hl_coeff]
 
-/-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weights `u τ`
+omit [Nonempty n] in
+/-- In rank `n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weights `u τ`
 be dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Then
 `∫ |m_u|² > 0`, with the integral over `GInf D.E s`, the product of the groups `U(diag s)` over
 the infinite places `τ` of `D.E`. Here `m_u = holMinorsPi s u` is the product over `τ` of the

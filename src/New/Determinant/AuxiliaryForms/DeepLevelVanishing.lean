@@ -475,6 +475,7 @@ lemma norm_dsKernel_mul_pow_le {l : HCParam s} (h_gap : l.HasLargeGap (4 * A))
       congr 2
       field
 
+omit [Nonempty n] in
 /-- Let the parameters `l w` have large gaps for `4 A`, so that their formal degrees are positive,
 and let `ω` be a real point, with a component `ω w` in `U(s ⊕ᵥ 1)` at each infinite place `w`. Pair
 the conjugate of the kernel `typeKernel l s`, divided by the value of the kernel at `1`, with the
