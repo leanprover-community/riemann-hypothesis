@@ -172,7 +172,6 @@ open scoped Classical in
 /-- Let `H` have a left inverse `L`. This is a chosen matrix `m = y a`, with the columns of `y` a
 basis of `V` over `E`, `a` invertible over `𝔸_f` and `H m` primitive over `Ô` (integral, with an
 integral left inverse); it exists by `exists_isPrimitiveMatrix_mul_finAdeleMatrix`. -/
-@[irreducible]
 def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [Fintype P]
     [Fintype σ] [DecidableEq σ] {L : Matrix σ P (𝔸f E)}
     {H : Matrix P σ (𝔸f E)} (hLH : L * H = 1) (V : Submodule E (σ → E)) :
