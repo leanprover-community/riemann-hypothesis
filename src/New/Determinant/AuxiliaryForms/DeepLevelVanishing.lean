@@ -233,6 +233,7 @@ variable {l : NumberField.InfinitePlace D.E → HCParam s}
   (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
 include h_size h_gap hl
 
+omit [Nonempty n] in
 /-- Let the parameters `l w` have large gaps for `4 A` and entries bounded by `L`. Then
 `typeKernelMajorant l A`, the product over the infinite places `w` of the formal degree of `l w`
 times `(2 / ‖u w‖) ^ (2 A)`, is integrable over the real points `u`. Under the size conditions for
@@ -244,6 +245,22 @@ lemma integral_typeKernelMajorant_le :
     ∫ u : GInf D.E s, typeKernelMajorant l A u ≤
       m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := by
   have hA : 8 * (card n + 1) ^ 2 < A := h_size.rank_sq_lt
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · have h_power : 2 * A ≠ 0 := by omega
+    have h_zero : typeKernelMajorant l A = 0 := by
+      funext u
+      obtain ⟨w⟩ := (inferInstance : Nonempty (NumberField.InfinitePlace D.E))
+      unfold typeKernelMajorant
+      apply Finset.prod_eq_zero (Finset.mem_univ w)
+      have h_matrix : (u w : Matrix n n ℂ) = 0 := Subsingleton.elim _ _
+      simp [h_matrix, h_power]
+    rw [h_zero]
+    refine ⟨integrable_zero _ _ _, ?_⟩
+    change (∫ _ : GInf D.E s, (0 : ℝ)) ≤ _
+    rw [integral_zero]
+    have hβ : 0 < β := lt_of_lt_of_le (by norm_num) h_size.sixteen_le
+    have hm : 0 < m := hβ.trans_le h_size.beta_le_m
+    positivity
   let factor (w : NumberField.InfinitePlace D.E) (g : USign s) : ℝ :=
     (l w).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (2 * A)
   let C : ℝ := 8 * (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * 2 ^ (2 * A)
