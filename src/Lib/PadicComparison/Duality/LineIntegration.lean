@@ -623,14 +623,14 @@ def NaturalOp.integrate (r : NaturalOp (d + 1) N N') : NaturalOp d N N' where
     -- This is `lineBasis_naturality` for the class `1`, which is the identity.
     exact (congrArg _ comp_id).symm.trans ((lineBasis_naturality b true x).symm.trans comp_id)
 
-/-- If `K → I → P` is exact at `I`, with `f` any map and `g` additive, and `K` and `P` are finite,
-then `I` is finite. -/
-lemma finite_of_exact {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g : I →+ P}
-    (h : Exact f g) [Finite K] [Finite P] :
+/-- If `K` and `P` are finite and the image of `f : K → I` contains the kernel of the additive
+map `g : I → P`, then `I` is finite. -/
+lemma finite_of_ker_subset_range {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g : I →+ P}
+    (h : ∀ x, g x = 0 → x ∈ Set.range f) [Finite K] [Finite P] :
     Finite I := by
   -- The kernel of `g` lies in the finite image of `f`, and its range lies in `P`.
   refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
-  exact (Set.finite_range f).subset fun x hx ↦ (h x).mp hx
+  exact (Set.finite_range f).subset fun x hx ↦ h x hx
 
 namespace ComparedTheory
 
@@ -671,9 +671,9 @@ lemma isClosedClass_isFiniteLerayHirsch : IsClosedClass D.IsFiniteLerayHirsch :=
   have h_fin_iff : Finite (TotalH X.X₂ L) ↔ Finite (TotalH X.X₃ L) := by
     constructor
     · intro _
-      exact finite_of_exact h_exact_quot
+      exact finite_of_ker_subset_range (fun x ↦ (h_exact_quot x).mp)
     · intro _
-      exact finite_of_exact h_exact_mid
+      exact finite_of_ker_subset_range (fun x ↦ (h_exact_mid x).mp)
   exact h_bij_iff.and h_fin_iff
 
 /-- In a short exact sequence `0 → X₁ → X₂ → X₃ → 0` of functors on tests over `A`, if
@@ -688,7 +688,7 @@ lemma isFiniteLerayHirsch_of_shortExact {X : ShortComplex (AbFunctor (TestOver A
   -- Finite: in the exact triangle, the group of `X.X₁` lies between those of `X.X₂` and `X.X₃`.
   obtain ⟨-, h_exact_sub, -⟩ := exact_triangle h (locConstAlong (𝟭 (TestOver A)))
   have h_fin₁ : Finite (TotalH X.X₁ (locConstAlong (𝟭 (TestOver A)))) :=
-    finite_of_exact h_exact_sub
+    finite_of_ker_subset_range (fun x ↦ (h_exact_sub x).mp)
   -- Bijective: five lemma in the rotated ladder, whose terms are those of `X.X₁` (shifted by one
   -- degree), `X.X₃` and `X.X₂`; it is applied degree by degree to the truncated maps.
   have h_trunc₁ : ∀ n : ℕ, Bijective (truncMap
