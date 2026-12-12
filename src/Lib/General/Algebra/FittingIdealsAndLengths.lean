@@ -378,6 +378,50 @@ lemma OddPart.length_le_of_detecting_points {n : m → ℕ} {q : m → Γ} {Z : 
   · intro z i
     simpa [f] using congrArg e (h_kill z z.property i)
 
+/-- Let `O` be a discrete valuation ring and `L` a submodule of `O^n` that contains `a • v` for
+all `v`, with `a ≠ 0`. Then `L` is the range of a square matrix `M`, and `N * M = a • 1` for
+some matrix `N`. -/
+private lemma exists_toLin'_range_eq_and_mul_eq_smul (L : Submodule O (n → O)) (ha : a ≠ 0)
+    (h_smul : ∀ v : n → O, a • v ∈ L) :
+    ∃ M N : Matrix n n O, L = M.toLin'.range ∧ N * M = a • 1 := by
+  -- `L` is free of full rank, so it is the range of a matrix.
+  let g : (n → O) →ₗ[O] L := (lsmul O _ a).codRestrict L h_smul
+  have hg : Function.Injective g := (lsmul_injective ha).codRestrict h_smul
+  let b : (n → O) ≃ₗ[O] L :=
+    ofFinrankEq _ _ (L.finrank_le.antisymm' (g.finrank_le_finrank_of_injective hg))
+  refine ⟨(L.subtype ∘ₗ b).toMatrix', (b.symm ∘ₗ g).toMatrix', by simp [LinearMap.range_comp],
+    ext_iff_mulVec.2 fun v ↦ ?_⟩
+  -- `g` is multiplication by `a`, with values in `L`.
+  have hgb : g (b v : n → O) = a • b v := rfl
+  simpa [← toLin'_apply, symm_apply_eq] using hgb
+
+/-- Let `M` and `N` be square matrices over a discrete valuation ring `O` with `N * M = a • 1`
+  and `det N ≠ 0`. Then `v` lies in the range of `M` exactly when it pairs to zero with the image
+  of `Nᵀ` on `(O / a)^n`. -/
+private lemma mem_toLin'_range_iff_forall_sum_smul_eq_zero {M N : Matrix n n O}
+    (hNM : N * M = a • 1) (hN : N.det ≠ 0) (v : n → O) :
+    v ∈ M.toLin'.range ↔
+      ∀ w ∈ Submodule.map (Nᵀ • 1 : End O (n → QuotSpan a)) ⊤, ∑ j : n, v j • w j = 0 := by
+  have h_pair (v : n → O) (x : n → QuotSpan a) :
+      ∑ j, v j • (Nᵀ • 1 : End O (n → QuotSpan a)) x j = ∑ i, (N *ᵥ v) i • x i := by
+    simpa [mulVec, dotProduct, Finset.sum_smul, Finset.smul_sum, smul_smul, mul_comm] using
+      Finset.sum_comm
+  constructor
+  · -- For `v = M *ᵥ t` we get `N *ᵥ v = a • t`, which pairs to zero modulo `a`.
+    rintro ⟨t, rfl⟩ _ ⟨x, -, rfl⟩
+    -- Rewrite the double sum as `∑ i, (N *ᵥ (M *ᵥ t)) i • x i = ∑ i, (a • t) i • x i`.
+    rw [h_pair]
+    simp [hNM, smul_mulVec, smul_quot_eq_zero_of_dvd]
+  · -- Conversely `a` divides `N *ᵥ v`, say `N *ᵥ v = a • t = N *ᵥ M *ᵥ t`, and `N` is injective.
+    intro hv
+    have h_dvd : ∀ i : n, a ∣ (N *ᵥ v) i := fun i ↦ by
+      have h_sum : ∑ j, (N *ᵥ v) j • (Pi.single i 1 : n → QuotSpan a) j = 0 :=
+        (h_pair v _).symm.trans (hv _ (Submodule.mem_map_of_mem mem_top))
+      simpa [← Ideal.Quotient.eq_zero_iff_dvd, Algebra.smul_def, Pi.single_apply] using h_sum
+    choose t ht using h_dvd
+    have h_eq : N *ᵥ (M *ᵥ t) = N *ᵥ v := by simp [funext_iff, ht, hNM, smul_mulVec]
+    exact ⟨t, mulVec_injective_of_det_ne_zero hN h_eq⟩
+
 /-- Let O be a discrete valuation ring and aO^n ⊆ L ⊆ O^n, a ≠ 0. There are a square matrix M with
 rows in L and a submodule S of (O/a)^n whose annihilator in O^n is exactly L, with the valuation of
 det M at most the length of S.
@@ -394,37 +438,9 @@ lemma exists_matrix_addVal_det_le_length (L : Submodule O (n → O)) (ha : a ≠
       addVal O (det M) ≤ length O S := by
   -- `L` is free of full rank, so it is the column span of a matrix `M`, and `N * M = a • 1` for
   -- some `N`. Take the matrix `Mᵀ`, and for `S` the image of `Nᵀ` on `n → O ⧸ a`.
-  let g : (n → O) →ₗ[O] L := (lsmul O _ a).codRestrict L h_smul
-  have hg : Function.Injective g := (lsmul_injective ha).codRestrict h_smul
-  let b : (n → O) ≃ₗ[O] L :=
-    ofFinrankEq _ _ (L.finrank_le.antisymm' (g.finrank_le_finrank_of_injective hg))
-  obtain ⟨M, N, rfl, hNM⟩ : ∃ M N : Matrix n n O, L = M.toLin'.range ∧ N * M = a • 1 := by
-    refine ⟨(L.subtype ∘ₗ b).toMatrix', (b.symm ∘ₗ g).toMatrix', by simp [LinearMap.range_comp],
-      ext_iff_mulVec.2 fun v ↦ ?_⟩
-    -- `g` is multiplication by `a`, with values in `L`.
-    have hgb : g (b v : n → O) = a • b v := rfl
-    simpa [← toLin'_apply, symm_apply_eq] using hgb
+  obtain ⟨M, N, rfl, hNM⟩ := exists_toLin'_range_eq_and_mul_eq_smul L ha h_smul
   have hN : N.det ≠ 0 := fun h_zero ↦ by simpa [h_zero, ha, eq_comm] using congrArg det hNM
   let Nt : End O (n → QuotSpan a) := Nᵀ • 1
-  have h_pair (v : n → O) (x : n → QuotSpan a) :
-      ∑ j, v j • Nt x j = ∑ i, (N *ᵥ v) i • x i := by
-    simpa [Nt, mulVec, dotProduct, Finset.sum_smul, Finset.smul_sum, smul_smul, mul_comm] using
-      Finset.sum_comm
-  have h_orth (v : n → O) : v ∈ M.toLin'.range ↔
-      ∀ w ∈ Submodule.map Nt ⊤, ∑ j : n, v j • w j = 0 := by
-    constructor
-    · -- For `v = M *ᵥ t` we get `N *ᵥ v = a • t`, which pairs to zero modulo `a`.
-      rintro ⟨t, rfl⟩ _ ⟨x, -, rfl⟩
-      simp [h_pair, hNM, smul_mulVec, smul_quot_eq_zero_of_dvd]
-    · -- Conversely `a` divides `N *ᵥ v`, say `N *ᵥ v = a • t = N *ᵥ M *ᵥ t`, and `N` is injective.
-      intro hv
-      have h_dvd : ∀ i : n, a ∣ (N *ᵥ v) i := fun i ↦ by
-        have h_sum : ∑ j, (N *ᵥ v) j • (Pi.single i 1 : n → QuotSpan a) j = 0 :=
-          (h_pair v _).symm.trans (hv _ (Submodule.mem_map_of_mem mem_top))
-        simpa [← Ideal.Quotient.eq_zero_iff_dvd, Algebra.smul_def, Pi.single_apply] using h_sum
-      choose t ht using h_dvd
-      have h_eq : N *ᵥ (M *ᵥ t) = N *ᵥ v := by simp [funext_iff, ht, hNM, smul_mulVec]
-      exact ⟨t, mulVec_injective_of_det_ne_zero hN h_eq⟩
   -- Split the length of `n → O ⧸ a` into image and kernel of `Nᵀ`, then cancel the valuation
   -- of `det N`, which is finite.
   have h_add : addVal O (det Mᵀ) + addVal O N.det ≤
@@ -436,7 +452,9 @@ lemma exists_matrix_addVal_det_le_length (L : Submodule O (n → O)) (ha : a ≠
         grw [relLength_ker, length_mono inf_le_right, length_ker_le_addVal_det, det_transpose]
   have h_rows (i : n) : Mᵀ i ∈ M.toLin'.range := ⟨Pi.single i 1, M.mulVec_single_one i⟩
   have h_val : addVal O N.det ≠ ⊤ := mt addVal_eq_top_iff.1 hN
-  exact ⟨Mᵀ, Submodule.map Nt ⊤, h_rows, h_orth, (ENat.add_le_add_iff_right h_val).1 h_add⟩
+  exact ⟨Mᵀ, Submodule.map Nt ⊤, h_rows,
+    mem_toLin'_range_iff_forall_sum_smul_eq_zero hNM hN,
+    (ENat.add_le_add_iff_right h_val).1 h_add⟩
 
 end New
 
