@@ -263,17 +263,22 @@ def cutSum : ∀ k : ℕ, k ≤ 2 * D.ϱ + 2 → ((∀ i : ℕ, Gf D.E (D.Y i) �
   | 0, _, S => S fun i ↦ (1 : Gf D.E (D.Y i))
   | k + 1, hk, S => cutSum k (by omega) (cutSumAt ϑ k (by omega) S)
 
-/-- A ℂ-linear map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
+/-- An additive map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, with each term divided by the multiplicities of its coordinates. -/
-lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F) (k : ℕ)
+lemma map_cutSum {F : Type*} [FunLike F M M'] [AddMonoidHomClass F M M'] (L : F) (k : ℕ)
     (hk : k ≤ 2 * D.ϱ + 2) (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     L (cutSum ϑ k hk S) =
       cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ L (S c) := by
   induction k generalizing S with
   | zero => rfl
   | succ k ih =>
-    simp only [cutSum, ih, cutSumAt, map_sum, _root_.map_smul]
-    rfl
+    simp only [cutSum, ih, cutSumAt, map_sum]
+    congr 1
+    funext c
+    apply Finset.sum_congr rfl
+    intro x _
+    simpa only [Rat.cast_inv, Rat.cast_natCast] using
+      map_ratCast_smul L ℂ ℂ ((cutMultiplicity ϑ k (by omega) x : ℚ)⁻¹) (S (update c k x))
 
 /-- Let `S` be a function on tuples of classes modulo the levels `levelY ϑ i` with values in a
 complex vector space `M`, and `h` a tuple of group elements whose `k`-th entry is the image of an
