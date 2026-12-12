@@ -656,8 +656,7 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
     have hσ_ne : σ (z ∘ x) ≠ 0 ∧ σ (w x) ≠ 0 := mul_ne_zero_iff.1 (left_ne_zero_of_smul hx)
     refine ⟨(z ∘ x, w x), closure_prod_eq.le (subset_closure hσ_ne), ?_⟩
     funext v
-    simp only [S, w, unitaryMovedFrame, Function.comp_apply, ← Matrix.mul_assoc, ← Units.val_mul,
-      ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one, Units.val_one, Matrix.one_mul]
+    simp [S, w, unitaryMovedFrame, ← Matrix.mul_assoc]
   -- The entries of the unitary matrix are entries of `k (z x)` or `0`.
   have u_smooth : ContDiff ℝ ∞ fun x ↦ (pairHomInf (1, k ∘ z ∘ C x) : USign
       (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val :=
@@ -965,8 +964,8 @@ lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤ
       fun w ↦ fromRows (atRealPlace B.val w) 0 := by
     funext w
     rw [unitaryMovedFrame, C_val, ← (huq hσ w).1]
-    simp only [← Matrix.mul_assoc, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel,
-      Subgroup.coe_one, Units.val_one, Matrix.one_mul, Pi.inv_apply, mul_inv_cancel, x₀,
+    simp only [← Matrix.mul_assoc, Pi.inv_apply, Subgroup.coe_inv, Units.inv_mul,
+      Units.mul_inv, Matrix.one_mul, x₀,
       fromRows_mul, Matrix.zero_mul]
   have weight_eq : (fun w ↦ (Fintype.card n : ℤ) / 2 - μ w) = fun w ↦ (j : ℤ) - μ w := by
     funext w
