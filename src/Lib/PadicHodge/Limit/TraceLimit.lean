@@ -575,7 +575,7 @@ lemma isCrystallineUpTo_tateTwistHom {d : ℕ} {σ : PadicRep Gal(Ω/E) ℓ}
     IsCrystallineUpTo (2 * d) (viaGroupRing (tateTwistHom A d) σ) := by
   refine ⟨h_twist, fun γ k hk ↦ ?_⟩
   have h_shift : (k - d).natAbs ≤ d := h_bound γ _ <| by
-    rw [← jump_twist_cyclotomicGp _ (viaGroupRing_tateTwistHom (d := d))]
+    rw [← jump_twist_cyclotomicGp _ (fun x ↦ .of_forall fun g ↦ viaGroupRing_tateTwistHom (d := d) g x)]
     simpa using hk
   omega
 
@@ -739,7 +739,7 @@ theorem tendsto_jump [PadicPlaceEmbedding E A ℓ] (γ : PadicAlgCl ℓ →ₐ[�
     -- `using!`: `h_read` is stated for `X θ o`, which is `r` or `ρ θ x` only up to unfolding of
     -- instances
     simpa [err, ← hy, (hL θ).factors, mul_sub, mul_sum, sum_comm (γ := ι _), mul_left_comm (γ _),
-      dist_eq_norm', ← h_iso, ↓jump_twist_cyclotomicGp _ viaGroupRing_tateTwistHom] using!
+      dist_eq_norm', ← h_iso, ↓jump_twist_cyclotomicGp _ (fun x ↦ .of_forall fun g ↦ viaGroupRing_tateTwistHom g x)] using!
       congr(‖$(h_read none) - ∑ x, γ (a θ x) * $(h_read x)‖).symm
   rw [h_dist]
   refine (norm_mul_le_of_le le_rfl

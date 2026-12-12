@@ -333,7 +333,8 @@ lemma hasJumpsAt_scalarRep_cyclotomicCharIn_pow_mul [PadicIso ℓ] (μ : Gal(Ω/
       {n τ} := by
   -- The jump `u` of the twist has the multiplicity of the jump `u + d` of `μ`.
   intro L γ τ hτ u
-  simp [← jump_twist_cyclotomicGp (-d) (decompRep_scalarRep_eq_cyclotomicCharIn_pow_mul μ A d),
+  simp [← jump_twist_cyclotomicGp (-d)
+      (fun x ↦ .of_forall fun g ↦ decompRep_scalarRep_eq_cyclotomicCharIn_pow_mul μ A d g x),
     ← h hτ,
     Multiset.count_singleton]
 

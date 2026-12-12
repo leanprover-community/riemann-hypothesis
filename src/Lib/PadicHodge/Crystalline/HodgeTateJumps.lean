@@ -686,18 +686,16 @@ lemma hasJumps_of_cyclotomicGp_zpow (c : ℤ) (h : ∀ (g : Γ) (x : T), ρ g x 
 
 omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Free R T] in
 /-- Let Γ be a group with an open-image map to Gal(Q̄_p/Q_p), and let ρ, ρ' be representations of Γ
-on an R-module T, where R is a ℤ_p-algebra. Suppose ρ' is the twist of ρ by
-the c-th power of the p-adic cyclotomic character χ pulled back to Γ, that is, ρ' g x = χ(g)^c • ρ g
-x. Then for every ℤ_p-algebra map γ : R → ℂ_p, the multiplicity `jump ρ' γ (u - c)` of the
+on an R-module T, where R is a ℤ_p-algebra. Suppose that for each x, ρ' g x = χ(g)^c • ρ g x
+near the identity in Γ. Then for every ℤ_p-algebra map γ : R → ℂ_p, the multiplicity `jump ρ' γ (u - c)` of the
 Hodge–Tate jump u − c of ρ' at γ equals the multiplicity `jump ρ γ u` of the jump u of ρ. -/
 lemma jump_twist_cyclotomicGp (c : ℤ)
-    (h_twist : ∀ (g : Γ) (x : T), ρ' g x = (χ g ^ c).val • ρ g x) :
+    (h_twist : ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, ρ' g x = (χ g ^ c).val • ρ g x) :
     jump ρ' γ (u - c) = jump ρ γ u := by
-  -- The case `y = 1`, `a g = χ(g) ^ c` of `jump_twist_of_period`: the cyclotomic character needs no
-  -- period.
-  rw [sub_eq_add_neg]
-  exact jump_twist_of_period (fun g ↦ (χ g ^ c).val • (1 : R)) one_ne_zero
-    (.of_forall fun g ↦ by simp) fun g x ↦ by rw [smul_one_smul, h_twist g x]
+  rw [jump_eq_padicComplex, jump_eq_padicComplex]
+  exact PadicComplex.hodgeTateJump_twist_of_cyclotomic (fun g ↦ (χ g ^ c).val • (1 : R)) c
+    (.of_forall fun g ↦ by simp [twist_eq_algebraMap_chi, Algebra.smul_def])
+    (fun x ↦ (h_twist x).mono fun g hg ↦ by rw [smul_one_smul, hg]) u
 
 end
 

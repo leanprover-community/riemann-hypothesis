@@ -628,7 +628,7 @@ lemma Period.IsPotentiallyCrystalline.exists_twist_jump_pos (hL : IsPotentiallyC
   · -- A jump `k` of `σ'` gives the jump `k - N ≥ -a` of `L'`.
     have h_shift : jump (overZp (L'.ρ.comp U.subtype)) (ofId ℤ_[ℓ] ℂ_[ℓ]) (k - N) =
         jump (overZp (σ'.comp U.subtype)) (ofId ℤ_[ℓ] ℂ_[ℓ]) k :=
-      jump_twist_cyclotomicGp N (by simp [σ', hJ, ← Units.smul_def])
+      jump_twist_cyclotomicGp N (fun x ↦ .of_forall fun g ↦ by simp [σ', hJ, ← Units.smul_def])
     obtain ⟨h_bound, -⟩ : -(a : ℤ) ≤ k - N ∧ k - N ≤ a := ha (k - N) (h_shift.trans_ne hk)
     nlinarith [Nat.card_pos (α := Perm V)]
 
