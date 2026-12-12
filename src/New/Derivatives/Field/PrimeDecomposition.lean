@@ -545,20 +545,25 @@ the identity or complex conjugation, with sign `e`. Write `σ v = galOfPlaceInt 
 element of the infinite place `v`. Then `φ (σ v x) = φ (c x) ^ pⁿ` for all `x` exactly when
 `(v, e)` is the `n`-th power of the Frobenius element at `p`, the pair of the place of the class of
 `(p/d) p` in `(ℤ/q₁)ˣ` and the Legendre symbol `(p/d)`. -/
-lemma map_galOfPlaceInt_eq_pow_iff_eq_frobElem_pow [IsDomain R] (φ : 𝓞 (P.E s) →+* R) (n : ℕ)
+lemma map_galOfPlaceInt_eq_pow_iff_eq_frobElem_pow (φ : 𝓞 (P.E s) →+* R) (n : ℕ)
     (h_sign : IsIdOrConjWithSign c e) (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
     (∀ x : 𝓞 (P.E s), φ (galOfPlaceInt v x) = φ (c x) ^ p ^ n) ↔
       (v, e) = P.frobElem s p ^ n := by
   -- The first condition of `forall_map_galOfPlaceInt_eq_pow_iff` determines `v`; as
-  -- `φ sqrtNegDInE ≠ 0`, the second one determines `e`.
+  -- `φ sqrtNegDInE` is a unit, the second one determines `e`.
   obtain ⟨hq₁, hd⟩ : ¬p ∣ P.q₁ s ∧ ¬p ∣ P.d := by rwa [hp.out.dvd_mul, not_or] at hp_not_dvd
   have hsq : φ (P.sqrtNegDInE s) ^ 2 = -P.d := map_sqrtNegDInt_sq (φ.comp (algebraMap _ _))
-  have hsqrt : φ (P.sqrtNegDInE s) ≠ 0 := fun h ↦ by
-    simp [h, CharP.cast_eq_zero_iff R p, hd] at hsq
+  have hsqrt : IsUnit (φ (P.sqrtNegDInE s)) := by
+    apply (isUnit_pow_iff (by decide : (2 : ℕ) ≠ 0)).1
+    rw [hsq, IsUnit.neg_iff]
+    exact (CharP.isUnit_natCast_iff (R := R) hp.out).2 hd
+  have h_cancel (a : R) : a * φ (P.sqrtNegDInE s) = φ (P.sqrtNegDInE s) ↔ a = 1 := by
+    simpa only [one_mul] using (hsqrt.mul_left_inj (b := a) (c := 1))
+  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (R := R) hp.out.ne_one
   have h2 : (-1 : R) ≠ 1 := by
     simpa [_root_.neg_one_eq_one_iff, ringChar.eq R p] using ne_two_of_not_dvd_q₁ hq₁
   rw [forall_map_galOfPlaceInt_eq_pow_iff hq₁ φ n h_sign,
-    map_galOfPlaceInt_zetaInt_inj φ hq₁, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
+    map_galOfPlaceInt_zetaInt_inj φ hq₁, h_cancel, ← Int.cast_pow]
   rcases h_sign.sign_eq_one_or_neg_one with rfl | rfl
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
