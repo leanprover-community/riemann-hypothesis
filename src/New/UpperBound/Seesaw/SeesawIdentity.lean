@@ -546,7 +546,9 @@ lemma isInvariant_seesawDatum : (seesawDatum ϑ).IsInvariant ϑ := by
   let bY (i : ℕ) : Gf D.E (D.Y i) :=
     if hi : i < 2 * D.ϱ + 2 then (D.gradingY i).inclXFin (b i) else 1
   rw [seesawDatum, map_cutSum, ← cutSum_comp_smul ϑ _ le_rfl (h := bY) (evaluatedTensor ϑ)
-    (fun i hi ↦ ⟨b i, (b i).property, dite_eq_left hi⟩) fun i hi ↦ dite_eq_right hi.not_gt]
+    (fun i hi ↦ ⟨b i, (b i).property, dite_eq_left hi⟩) fun i hi ↦ by
+      rw [show bY i = 1 from dite_eq_right hi.not_gt]
+      exact one_mem _]
   congr with c
   simp only [evaluatedTensor, ← Quotient.mk_smul_out, evaluatedDatum_out,
     twoKernelAction, TensorChain.map_pure]

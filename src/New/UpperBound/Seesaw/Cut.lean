@@ -300,21 +300,27 @@ lemma cutSumAt_smul {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
 complex vector space `M`. The sum `cutSum` of `S` over `Ω_0 × ⋯ × Ω_{k-1}`, `Ω_i = cutPoints ϑ i`,
 weighted by the inverses of the multiplicities of the coordinates, is invariant under translation
 of `S` by a tuple `h` of group elements such that `h i` is the image of an element of the level
-`D.levelX i` of `U(X_i)` for `i < k` and `h i = 1` for `i ≥ k`. -/
+`D.levelX i` of `U(X_i)` for `i < k` and belongs to `levelY ϑ i` for `i ≥ k`. -/
 lemma cutSum_comp_smul (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
     (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) {h : ∀ i : ℕ, Gf D.E (D.Y i)}
     (h_low : ∀ (i : ℕ) (hi : i < k),
       ∃ b ∈ D.levelX i, h i = (D.gradingY i (by omega)).inclXFin b)
-    (h_high : ∀ i : ℕ, k ≤ i → h i = 1) :
+    (h_high : ∀ i : ℕ, k ≤ i → h i ∈ levelY ϑ i) :
     (cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ S fun i : ℕ ↦ h i • c i) =
       cutSum ϑ k hk S := by
   induction k generalizing S h with
-  | zero => simp [h_high]
+  | zero =>
+    have h_one (i : ℕ) :
+        h i • ((1 : Gf D.E (D.Y i)) : Gf D.E (D.Y i) ⧸ levelY ϑ i) =
+          ↑(1 : Gf D.E (D.Y i)) := by
+      rw [Quotient.smul_mk, smul_eq_mul, mul_one]
+      exact QuotientGroup.eq.2 (by simpa only [mul_one] using inv_mem (h_high i (Nat.zero_le i)))
+    simp only [cutSum, h_one]
   | succ k ih =>
     obtain ⟨b, hb, h_eq⟩ := h_low k k.lt_succ_self
     -- `h k` drops out of the last sum; the induction hypothesis applies to `update h k 1`.
     rw [cutSum, cutSum, funext (cutSumAt_smul ϑ (by omega) S hb h_eq)]
-    have h_high' (i : ℕ) (hi : k ≤ i) : update h k 1 i = 1 := by
+    have h_high' (i : ℕ) (hi : k ≤ i) : update h k 1 i ∈ levelY ϑ i := by
       obtain rfl | hi' := hi.eq_or_lt
       · simp
       · simpa [hi'.ne'] using h_high i hi'
