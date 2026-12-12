@@ -214,22 +214,17 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
   | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
 
 variable {ϑ} in
-/-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k < D.m`. Let `T` be a finite
-set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
-lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
-`D.residueMatrixCount = M ^ (f n²)` elements, where `M = D.M = p₀ p₁` (the primes of `D`), `f = D.f`
-is the number of infinite places of `E`, and `n = D.n D.m`. -/
-lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
+/-- Let `k < D.m`, and let `T` be a finite set of classes modulo `levelY ϑ k` with integral
+representatives. If the principal level for `D.piM` is contained in `levelY ϑ k`, then `T` has at
+most `D.residueMatrixCount = M ^ (f n²)` elements. Here `M = D.M = p₀ p₁`, `f = D.f` is the number
+of infinite places of `E`, and `n = D.n D.m`. -/
+lemma card_le_residueMatrixCount {k : ℕ} (hk : k < D.m)
     {T : Finset (Gf D.E (D.Y k) ⧸ levelY ϑ k)}
-    (hT : ∀ x : Gf D.E (D.Y k),
-      ↑x ∈ T → x ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+    (h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k)
+    (h_out : ∀ t : T, t.val.out ∈ stdLevel D.E (D.Y k)) :
     T.card ≤ D.residueMatrixCount := by
-  -- As `Q = ∅`, the points over `T` lie in `stdLevel` and the principal level of `D.piM` lies in
-  -- `levelY ϑ k`. So `T` injects into `stdLevel` modulo that principal level.
-  have h_out (t : T) : t.val.out ∈ stdLevel D.E (D.Y k) := by
-    simpa [hQ, mem_stdLevel_iff, localLevel, Ideal.one_notMem] using hT t.val.out (by simp)
-  have h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k := fun g hg ↦
-    D.chosenLevel_inf_trivialOn_le ϑ ⟨D.principalLevel_le_chosenLevel dvd_rfl hg, by simp [hQ]⟩
+  -- The integral representatives give an injection into the standard level modulo the
+  -- principal level.
   have h_inj (t t' : T) (h_quot : t.val.out⁻¹ * t'.val.out ∈ principalLevel (D.Y k) D.piM) :
       t = t' := by
     simpa using QuotientGroup.eq.2 (h_level h_quot)
@@ -335,8 +330,12 @@ private lemma cutMultiplicity_inv_mem_integralAway {k : ℕ} (hk : k ≤ 2 * D.�
 private lemma sum_norm_cutMultiplicity_inv_le {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) (hQ : ϑ.Q = ∅)
     (σ : ℂ ≃+* ℂ) :
     ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
+  have h_level : principalLevel (D.Y k) D.piM ≤ levelY ϑ k := fun g hg ↦
+    D.chosenLevel_inf_trivialOn_le ϑ ⟨D.principalLevel_le_chosenLevel dvd_rfl hg, by simp [hQ]⟩
   have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
-    card_le_residueMatrixCount hQ (lt_m_of_le hk) fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
+    card_le_residueMatrixCount (lt_m_of_le hk) h_level fun t ↦ by
+      simpa [hQ, mem_stdLevel_iff, localLevel, Ideal.one_notMem] using
+        mem_localLevel_of_mem_cutPoints ϑ (hj := hk) (x := t.val.out) (by simp)
   grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
 
 /-- Let `k ≤ 2 ϱ + 1`, let `S` be a function from tuples of classes modulo the levels `levelY ϑ i`
