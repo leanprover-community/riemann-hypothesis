@@ -148,6 +148,16 @@ theorem FockDualPair.centeredParam_injective (T : FockDualPair ε ε' ι) {l : H
     (hl : Function.Injective l) : Function.Injective (T.centeredParam l) :=
   fun a b hab ↦ hl (by simpa [FockDualPair.centeredParam] using hab)
 
+/-- A map from columns to rows that matches opposite centred parameters is injective, because
+the column parameters are distinct. -/
+private lemma IsMatch.injective_of_opposite_centeredParam [Fintype R]
+    {T : FockDualPair ε ε' ι} {l : HCParam ε} {l' : HCParam ε'} (hm : IsMatch T l l')
+    {m : C → R} (h_opposite : ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c) :
+    Function.Injective m := by
+  intro c c' hc
+  refine T.swap.centeredParam_injective hm.hasGap_column.injective (neg_injective ?_)
+  rw [← h_opposite c, ← h_opposite c', hc]
+
 /-- For matching parameters `l`, `l'` of `T` with `card C ≤ card R`, every column `c` is matched
 injectively to a row `m c` with opposite centred parameter
 `T.centeredParam l (m c) = -T.swap.centeredParam l' c`. -/
@@ -160,24 +170,23 @@ private lemma IsMatch.exists_injective_opposite [Fintype R] {T : FockDualPair ε
     · exact ⟨r, h_eq⟩
     · grind [abs_nonneg]
   choose m h_opposite using h_matched
-  refine ⟨m, fun c c' hc ↦ ?_, h_opposite⟩
-  refine T.swap.centeredParam_injective hm.hasGap_column.injective (neg_injective ?_)
-  rw [← h_opposite c, ← h_opposite c', hc]
+  exact ⟨m, hm.injective_of_opposite_centeredParam h_opposite, h_opposite⟩
 
 variable [Fintype R] [DecidableEq R]
 
-/-- For matching parameters `l`, `l'` of `T` and an injective matching `m : C → R` with opposite
+/-- For matching parameters `l`, `l'` of `T` and a matching `m : C → R` with opposite
 centred parameters, the `card R - card C` unmatched rows in `(univ.image m)ᶜ` contribute
 `(card R - card C) * ((card R - card C)² - 1)` to three times the sum of squared centred
 parameters. -/
 private lemma IsMatch.three_mul_sum_sq_compl_image {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') {m : C → R} (hm_inj : Function.Injective m)
+    {l' : HCParam ε'} (hm : IsMatch T l l') {m : C → R}
     (h_opposite : ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c) :
     3 * ∑ r ∈ (univ.image m)ᶜ, T.centeredParam l r ^ 2 =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
   have h_row_inj : Function.Injective (T.centeredParam l) :=
     T.centeredParam_injective hm.hasGap_row.injective
   -- So the larger group has `n - n'` unmatched entries.
+  have hm_inj := hm.injective_of_opposite_centeredParam h_opposite
   set free : Finset R := (univ.image m)ᶜ with h_free
   have h_card : (#free : ℤ) = card R - card C := by
     simp [h_free, card_compl, card_image_of_injective _ hm_inj,
@@ -215,7 +224,7 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
     rw [← sum_add_sum_compl (univ.image m), sum_image hm_inj.injOn]
     simp only [h_opposite, neg_sq]
   rw [h_split, add_sub_cancel_left]
-  exact hm.three_mul_sum_sq_compl_image hm_inj h_opposite
+  exact hm.three_mul_sum_sq_compl_image h_opposite
 
 omit [DecidableEq R] in
 /-- For matching parameters `l`, `l'` of the pair `T`, the squares of the centred parameters
