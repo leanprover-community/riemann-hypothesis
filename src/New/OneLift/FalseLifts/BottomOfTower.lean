@@ -332,9 +332,13 @@ lemma eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio
   filter_upwards [IsSchwartzBruhat.eventually_const (S := O.places) (O.translatedBlockFn A) z]
     with i h_const
   let C : (n × r → 𝔸f E) → ℂ := cosetIndicator O.places (factorialIdele E i) z
+  have h_fin : (Set.range fun h ↦ O.levelTranslate h C).Finite :=
+    finite_range_levelTranslate i z
+  have h_card : ((Set.range fun h ↦ O.levelTranslate h C).ncard : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr ((Set.range_nonempty _).ncard_pos h_fin).ne'
   obtain ⟨Ψ₁, h_inv, h_mean⟩ : ∃ Ψ₁, (∀ h, O.levelTranslate h Ψ₁ = Ψ₁) ∧
       ∀ (L : _ →ₗ[ℂ] ℂ) (c : ℂ), (∀ h, L (O.levelTranslate h C) = c) → L Ψ₁ = c :=
-    exists_fixed_forall_linearMap_eq_of_finite O.levelTranslate (finite_range_levelTranslate i z)
+    exists_fixed_forall_linearMap_eq_of_finite O.levelTranslate h_fin h_card
   have h_pairing : descentPairing u P g Ψ₁ y = descentPairing u P g C y :=
     h_mean ((descentPairing u P g).flip y) _ fun h ↦ descentPairing_levelTranslate u P g h C y
   have h_idem (x : n × r → 𝔸f E) : Ψ₁ (idem O.places • x) = Ψ₁ x :=

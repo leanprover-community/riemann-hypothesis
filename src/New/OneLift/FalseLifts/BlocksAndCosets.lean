@@ -322,18 +322,20 @@ lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
 
 end Covered
 
-/-- Let a vector `f` in a module over a field `k` of characteristic zero have finitely many
-translates under a group `J`. There is a vector `f₁`, the mean of these translates, that is
+/-- Let a vector `f` in a module over a field `k` have finitely many translates under a group `J`,
+with the number of translates nonzero in `k`. There is a vector `f₁`, the mean of these translates, that is
 invariant under `J` and such that `L f₁ = c` for every `k`-linear form `L` with the constant value
 `c` on the translates. -/
-lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [CharZero k] [Group J]
+lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [Group J]
     [AddCommMonoid V] [Module k V] (ρ : Representation k J V) {f : V}
-    (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
+    (h_fin : (Set.range fun h : J ↦ ρ h f).Finite)
+    (h_card : ((Set.range fun h : J ↦ ρ h f).ncard : k) ≠ 0) :
     ∃ f₁ : V, (∀ h : J, ρ h f₁ = f₁) ∧
       ∀ (L : V →ₗ[k] k) (c : k), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
   let T : Finset V := h_fin.toFinset
   have mem_T {u : V} : u ∈ T ↔ ∃ h : J, ρ h f = u := h_fin.mem_toFinset
-  have h_card : (#T : k) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
+  have h_card_T : (#T : k) ≠ 0 := by
+    simpa only [Set.ncard_eq_toFinset_card _ h_fin] using h_card
   have h_maps (g : J) : ∀ u ∈ T, ρ g u ∈ T := by
     simpa [mem_T] using fun j : J ↦ ⟨g * j, by simp⟩
   refine ⟨(#T : k)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
@@ -342,7 +344,7 @@ lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [Char
       sum_nbij' (ρ h) (ρ h⁻¹) (h_maps h) (h_maps h⁻¹) (by simp) (by simp) (by simp)
     rw [map_smul, map_sum, h_perm]
   · have h_term : ∀ u ∈ T, L u = c := by simpa [mem_T] using hL
-    simp [map_sum, sum_eq_card_nsmul h_term, h_card]
+    simp [map_sum, sum_eq_card_nsmul h_term, h_card_T]
 
 section SmallCosets
 
