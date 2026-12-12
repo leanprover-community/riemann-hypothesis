@@ -182,15 +182,12 @@ lemma exists_heckeAlgebra_eq_mul_inner_of_hasSum_rallisTerm
   let W : Bool → Type := fun
     | false => D.principalForms V'
     | true => D.principalForms V
-  let : ∀ b, NormedAddCommGroup (W b) := fun
-    | false => inferInstanceAs (NormedAddCommGroup (D.principalForms V'))
-    | true => inferInstanceAs (NormedAddCommGroup (D.principalForms V))
-  let : ∀ b, InnerProductSpace ℂ (W b) := fun
-    | false => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V'))
-    | true => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V))
-  let : ∀ b, FiniteDimensional ℂ (W b) := fun
-    | false => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V'))
-    | true => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V))
+  let : ∀ b, NormedAddCommGroup (W b) := by
+    rintro (_ | _) <;> simp only [W] <;> infer_instance
+  let : ∀ b, InnerProductSpace ℂ (W b) := by
+    rintro (_ | _) <;> simp only [W] <;> infer_instance
+  let : ∀ b, FiniteDimensional ℂ (W b) := by
+    rintro (_ | _) <;> simp only [W] <;> infer_instance
   let ev {s : D.RowIndex → ℤˣ} (U : Space D.E D.RowIndex s) :
       D.heckeAlgebra →ₗ[ℂ] End ℂ (D.principalForms U) :=
     { toFun p := p.val U, map_add' _ _ := rfl, map_smul' _ _ := rfl }
