@@ -745,14 +745,15 @@ lemma transfer_eq_prod_cosetComponent {A : Type*} [CommGroup A] (a : H →* A) (
 
 /-- Let `ρ` map the finite group `Γ` to the ring `R`, and let `σ : R → S` be a ring map with `m = 0`
 in `S`. Let `a : H → ℤ/m` be a homomorphism on a subgroup `H`. Let `B` be an additive map on weights
-`ℤ/m → ℤ` such that right multiplication by `ρ p` shifts the weight by `a p`, as for the weighted
-norm over `H` or a fixed left multiple of it. Then `B valMinAbs * (∑ ρ h⁻¹) * (ρ g - 1)` has the
+`ℤ/m → ℤ`. Assume that, after applying `σ`, right multiplication of `B valMinAbs` by `ρ p` agrees
+with applying `B` to the weight shifted by `a p`. Then `B valMinAbs * (∑ ρ h⁻¹) * (ρ g - 1)` has the
 same image under `σ` as a right multiple `B 1 * Q` of the value of `B` at the constant weight `1`.
 Here `valMinAbs` is the weight sending `x` to its representative in `ℤ` of least absolute value, and
 `h` runs over the fixed representatives of `Γ / H`. -/
 lemma exists_map_valMinAbs_mul_sub_one (hm : (m : S) = 0) (a : H →* Multiplicative (ZMod m))
     (B : (ZMod m → ℤ) →+ R)
-    (hB : ∀ (f : ZMod m → ℤ) (p : H), B f * ρ p = B fun x : ZMod m ↦ f (x - (a p).toAdd)) (g : Γ) :
+    (hB : ∀ p : H, σ (B valMinAbs * ρ p) =
+      σ (B fun x : ZMod m ↦ valMinAbs (x - (a p).toAdd))) (g : Γ) :
     ∃ Q : R, σ (B valMinAbs * cosetNormInv ρ H * (ρ g - 1)) = σ (B 1 * Q) := by
   classical
   -- Right multiplication by `g` permutes the `h⁻¹` up to factors in `H`, which shift the weight
@@ -770,7 +771,7 @@ lemma exists_map_valMinAbs_mul_sub_one (hm : (m : S) = 0) (a : H →* Multiplica
         σ (B 1 * -(valMinAbs (k η) • ρ η.out⁻¹)) :=
     calc σ (B valMinAbs * (ρ (cosetComponent H g η.out) * ρ η.out⁻¹ - ρ η.out⁻¹))
         = σ (B (fun x ↦ valMinAbs (x - k η)) - B valMinAbs) * σ (ρ η.out⁻¹) := by
-          rw [mul_sub, ← mul_assoc, hB, ← sub_mul, map_mul]
+          rw [mul_sub, ← mul_assoc, map_sub, map_mul, hB, map_mul, map_sub, sub_mul]
       _ = σ (-(valMinAbs (k η) • B 1) * ρ η.out⁻¹) := by
           rw [map_mul, ← map_valMinAbs_difference hm B, coe_valMinAbs]
       _ = σ (B 1 * -(valMinAbs (k η) • ρ η.out⁻¹)) := by
@@ -853,14 +854,15 @@ lemma map_valMinAbs_eq_zero_of_shift {k : ℕ} (hσ : IsReductionMod σ m (2 * k
 
 /-- Let `ρ` map the finite group `Γ` to the ring `R`, and let `σ : R → S` be a ring map with `m = 0`
 in `S`. Let `a : H → ℤ/m` be a homomorphism on a subgroup `H`, let `B` be an additive map on weights
-`ℤ/m → ℤ` such that right multiplication by `p ∈ H` shifts the weight by `a p`, and let
-`∂ = cosetDerivative ρ H B` be `-(∑ h) B(valMinAbs) (∑ h⁻¹)`, with `h` running over the fixed
+`ℤ/m → ℤ`. Assume that, after applying `σ`, right multiplication of `B valMinAbs` by `ρ p` agrees
+with applying `B` to the weight shifted by `a p`. Let `∂ = cosetDerivative ρ H B` be `-(∑ h) B(valMinAbs) (∑ h⁻¹)`, with `h` running over the fixed
 representatives of `Γ / H`. Let `H` fix `B 1` from the left, let `∑ p⁻¹ Ψ p = n` over `H`, and let
 `L g = L` for all `g` and `L (B 1) = 0`. If `R` has no `#H`-torsion, then `n ∂ (g - 1) ≡ Nm Z` for
 some `Z` with `L Z = 0`. -/
 lemma exists_map_nsmul_mul_sub_one_eq_sum_mul (hm : (m : S) = 0) (a : H →* Multiplicative (ZMod m))
     (B : (ZMod m → ℤ) →+ R)
-    (hB : ∀ (f : ZMod m → ℤ) (p : H), B f * ρ p = B fun x : ZMod m ↦ f (x - (a p).toAdd))
+    (hB : ∀ p : H, σ (B valMinAbs * ρ p) =
+      σ (B fun x : ZMod m ↦ valMinAbs (x - (a p).toAdd)))
     (hB_fixed : ∀ p : H, ρ p * B 1 = B 1) {Ψ L : R} {n : ℕ}
     (hΨ : ∑ p : H, ρ ↑p⁻¹ * Ψ * ρ p = n) (hL : ∀ g : Γ, L * ρ g = L) (hLB : L * B 1 = 0)
     (h_regular : IsSMulRegular R (Fintype.card H)) (g : Γ) :

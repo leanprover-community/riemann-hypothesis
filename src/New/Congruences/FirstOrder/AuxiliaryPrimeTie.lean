@@ -254,8 +254,8 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
       heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
     have no_torsion : IsSMulRegular (D.integralEnd Q.place) (Fintype.card K) :=
       isSMulRegular_integralEnd Q card_ne_zero
-    exact exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hσ_char P.indLine B B_shift B_fixed hΨ
-      norm_inv norm_B_zero no_torsion g
+    exact exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hσ_char P.indLine B
+      (fun k ↦ congrArg _ (B_shift ZMod.valMinAbs k)) B_fixed hΨ norm_inv norm_B_zero no_torsion g
 
 open Finset in
 /-- The family. Let the auxiliary places `w j = Q.place j` be off the base level (`hQ`), and let
