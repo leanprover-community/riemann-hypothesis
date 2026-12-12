@@ -801,10 +801,11 @@ lemma symbolClass_succ :
       rw [← comp_of, ← of_comp_homClass]
       refine .trans ?_ (cup_of exteriorAlg.mulPairing symbolClass _ (add_comm 1 d))
       rw [← comp_of _ (mk₀ ω), cup_comp_homClass_right, TotalH.cup]
+      have h_assoc := comp_assoc_of_eq h_sign (TotalH.homClass β)
       rcases neg_one_pow_eq_or ℤ d with h_parity | h_parity <;>
         simpa [h_parity, β, TotalH.comp_assoc, -Functor.flip_obj_obj, ← comp_of, TotalH.homClass,
           ← homClass_comp, mapExactFunctor_extClass, -map_smul] using!
-          congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq h_sign _)
+          congrArg (fun x : TotalH _ hodgeCoeff ↦ (-1 : ℤ) ^ d • x) h_assoc
     _ = cocycleClass exists_snocRel z := h_lift
     _ = (Comparison.id _).pull (sqZeroExt.whiskerLeft (relFreeAb.map (affineSpace.snoc k d)
           (unimodularSup_le_preimage_snoc k d))) (d + 1) symbolClass :=
@@ -1093,7 +1094,9 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   -- `ξ - x` restricts to `0` on `V`, so by the long exact sequence of the triple
   -- `offPoints {z} ⊓ V ≤ V ≤ X` it comes from a class `y` relative to `V`.
   have h_diff : (ξ - x.map (map (𝟙 X) (by simp))).map (map V.ι le_rfl) = 0 :=
-    (HodgeH.map _).sub_mem_ker_iff.mpr (by simpa using! hx.symm)
+    (HodgeH.map _).sub_mem_ker_iff.mpr (by
+      simp only [← HodgeH.map_comp, relFreeAb.map_comp_map, Category.comp_id]
+      exact hx.symm)
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff
