@@ -99,14 +99,14 @@ private lemma linearCombination_characterModule_apply {O X α : Type*} [CommRing
   | single h r =>
     simpa [smul_smul, mul_comm r] using (h_symm (t * r) h h.property h' hh').symm
 
-/-- Let `z : α → X` and `y : α → CharacterModule X` be maps from `α` into an `O`-module `X` and its
-character module, and let `σ : α → α` be an involution mapping `s : Set α` into itself. If `z '' s`
-spans `X` and `y h' (t • z h) = y (σ h) (t • z (σ h'))` for all `t : O` and `h, h' ∈ s`, then there
-is an `O`-linear map `η : X →ₗ[O] CharacterModule X` with `η (z h) = y (σ h)` for all `h ∈ s`. -/
+/-- If the vectors `z h` and the vectors `z (σ h)` for `h ∈ s` both span `X`, and the pairing
+`y h' (t • z h) = y (σ h) (t • z (σ h'))` holds for all `t : O` and `h, h' ∈ s`, then there is an
+`O`-linear map `η : X →ₗ[O] CharacterModule X` with `η (z h) = y (σ h)` for all `h ∈ s`. -/
 lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
-    [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α} (hσ : ∀ h ∈ s, σ h ∈ s)
-    (hσ_inv : ∀ h ∈ s, σ (σ h) = h) {z : α → X} {y : α → CharacterModule X}
+    [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α}
+    {z : α → X} {y : α → CharacterModule X}
     (hz_span : Submodule.span O (z '' s) = ⊤)
+    (hσ_span : Submodule.span O ((z ∘ σ) '' s) = ⊤)
     (h_symm : ∀ (t : O), ∀ h ∈ s, ∀ h' ∈ s, y h' (t • z h) = y (σ h) (t • z (σ h'))) :
     ∃ η : X →ₗ[O] CharacterModule X, ∀ h ∈ s, η (z h) = y (σ h) := by
   let π : (s →₀ O) →ₗ[O] X := Finsupp.linearCombination O fun h : s ↦ z h
@@ -121,9 +121,9 @@ lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
   -- If `π c = 0`, then `θ c` kills all multiples of the `z (σ h')`, and these span.
   have h_ker : LinearMap.ker π ≤ LinearMap.ker θ := by
     intro c hc
-    refine characterModule_eq_zero_of_span hz_span ?_
+    refine characterModule_eq_zero_of_span hσ_span ?_
     rintro t _ ⟨h', hh', rfl⟩
-    simpa [LinearMap.mem_ker.1 hc, hσ_inv h' hh'] using h_pair c t (hσ h' hh')
+    simpa [Function.comp_def, LinearMap.mem_ker.1 hc] using h_pair c t hh'
   -- So `θ` factors through the surjection `π`.
   refine ⟨π.liftOfSurjective hπ ⟨θ, h_ker⟩, fun h hh ↦ ?_⟩
   simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ h_ker (m := Finsupp.single ⟨h, hh⟩ 1)
@@ -700,9 +700,14 @@ theorem length_dualSelmer_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   have hz_coc := (mem_selmerModule_iff.1 hz).1
   have h_span : Submodule.span O (z '' T.sahGroup) = ⊤ :=
     span_image_sahGroup_eq_top hz_coc (T.apply_γ_eq_zero hz) hz_unit
+  have h_span_conj : Submodule.span O ((z ∘ conjGal) '' T.sahGroup) = ⊤ := by
+    apply top_unique
+    rw [← h_span]
+    apply Submodule.span_mono
+    rintro _ ⟨h, hh, rfl⟩
+    exact ⟨conjGal h, conjGal_mem_sahGroup hh, by simp only [Function.comp_apply, conjGal_conjGal]⟩
   choose η hη using fun y : T.dualSelmer hp hV hN ha A R ↦
-    exists_linearMap_characterModule_of_span (fun _ hh ↦ conjGal_mem_sahGroup hh)
-      (fun h _ ↦ conjGal_conjGal h) h_span fun t _ hh _ hh' ↦
+    exists_linearMap_characterModule_of_span h_span h_span_conj fun t _ hh _ hh' ↦
         sub_eq_zero.1 (mirrorForm_eq_zero y.property hz hz_frobInTameImage t hh hh')
   let Φ : T.dualSelmer hp hV hN ha A R →ₗ[O] conjDualHom ℓ T.ρ a :=
     { toFun y := ⟨η y, mem_conjDualHom_of_apply_eq y.property hz_coc h_span (hη y)⟩
