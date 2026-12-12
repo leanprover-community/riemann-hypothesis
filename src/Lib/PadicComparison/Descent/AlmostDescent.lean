@@ -93,17 +93,17 @@ noncomputable abbrev almostCoeff (N : Type) [AddCommGroup N] [Module OFlat N] :
     CommAlg OFlat ⥤ ModuleCat OFlat :=
   tensorCoeff (ModuleCat.of OFlat (N ⊗[OFlat] MaxIdealFlat))
 
-/-- For m in the maximal ideal 𝔪 of O^♭ and t ≠ 0 in O^♭, one can write m = s·k with k in 𝔪 and
-s in O^♭ such that t divides a power of s. -/
-lemma MaxIdealFlat.exists_smul_eq (m : MaxIdealFlat) {t : OFlat} (ht_ne : t ≠ 0) :
-    ∃ (s : OFlat) (k : MaxIdealFlat), s • k = m ∧ ∃ n : ℕ, t ∣ s ^ n := by
+/-- Every `m` in the maximal ideal 𝔪 of O^♭ factors as `s • k` with `k` in 𝔪, where
+every nonzero `t` in O^♭ divides some power of `s`. -/
+lemma MaxIdealFlat.exists_smul_eq (m : MaxIdealFlat) :
+    ∃ (s : OFlat) (k : MaxIdealFlat), s • k = m ∧ ∀ {t : OFlat}, t ≠ 0 → ∃ n : ℕ, t ∣ s ^ n := by
   -- Take `s = k` a square root of `m`; it is not a unit, and every `t ≠ 0` divides a power of a
   -- non-unit (`OFlat.exists_dvd_pow`).
   obtain ⟨s, hs_sq⟩ : ∃ s : OFlat, s ^ 2 = m := OFlat.isAbsIntegrallyClosed.exists_pow_eq 2 m
   have hs_nonunit : ¬IsUnit s := fun hs_unit ↦
     (IsLocalRing.mem_maximalIdeal _).mp m.property (by simpa only [hs_sq] using hs_unit.pow 2)
   exact ⟨s, ⟨s, hs_nonunit⟩, Subtype.ext ((sq s).symm.trans hs_sq),
-    OFlat.exists_dvd_pow hs_nonunit ht_ne⟩
+    OFlat.exists_dvd_pow hs_nonunit⟩
 
 end AlmostCoefficients
 
@@ -195,7 +195,8 @@ instance MaxIdealTensor.isTorsionFree_of_isReduced [IsReduced S] :
   have h_ker :
       LinearMap.lTensor MaxIdealFlat (LinearMap.ker (LinearMap.lsmul OFlat S t)).subtype = 0 := by
     refine ext' fun m ⟨x, (htx : t • x = 0)⟩ ↦ ?_
-    obtain ⟨s, k, rfl, n, d, _ : s ^ n = t * d⟩ := m.exists_smul_eq ht.ne_zero
+    obtain ⟨s, k, rfl, h_dvd⟩ := m.exists_smul_eq
+    obtain ⟨n, d, _ : s ^ n = t * d⟩ := h_dvd ht.ne_zero
     have h_nilpotent : (s • x) ^ (n + 1) = 0 := by grind [smul_pow, Algebra.smul_def]
     have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, h_nilpotent⟩
     rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, smul_tmul, hsx, tmul_zero,
@@ -668,7 +669,8 @@ private lemma rTensor_ideal_subtype_eq_zero (hN : ∀ x : N, pFlat • x = 0) (I
     (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
   ext y w x m
   -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
-  obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
+  obtain ⟨s, c, rfl, h_dvd⟩ := m.exists_smul_eq
+  obtain ⟨j, hj : pFlat ∣ s ^ j⟩ := h_dvd pFlat_ne_zero
   obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
     rcases hI with h_dvd | h_rad
     · exact (h_dvd y y.property).mul_left _
