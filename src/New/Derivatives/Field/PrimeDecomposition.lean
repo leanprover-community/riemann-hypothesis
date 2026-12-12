@@ -169,9 +169,12 @@ instance : HasEnoughRootsOfUnity (P.E s) 5040 where
 
 /-- Differentiate `X ^ N - 1 = f * Q` at a root of `f` and multiply by that root. -/
 lemma natCast_eq_eval_derivative_mul {R : Type*} [CommRing R] {N : ℕ} {ζ : R} {f Q : R[X]}
-    (hN : N ≠ 0) (hζ : ζ ^ N = 1) (hf : f.eval ζ = 0) (hQ : X ^ N - 1 = f * Q) :
+    (hf : f.eval ζ = 0) (hQ : X ^ N - 1 = f * Q) :
     (N : R) = f.derivative.eval ζ * (Q.eval ζ * ζ) := by
+  have hζ : ζ ^ N = 1 := sub_eq_zero.mp (by simpa [hf] using congrArg (eval ζ) hQ)
   calc (N : R) = (X ^ N - 1 : R[X]).derivative.eval ζ * ζ := by
+        rcases eq_or_ne N 0 with rfl | hN
+        · simp
         simp [derivative_pow, mul_assoc, pow_sub_one_mul, hζ, hN]
     _ = _ := by simp [hQ, hf, mul_assoc]
 
@@ -180,8 +183,7 @@ root of unity `z ∈ 𝓞 E`, divides `q₁` in `𝓞 E`. -/
 lemma eval_derivative_cyclotomic_dvd_q₁ (hz : IsPrimitiveRoot z (P.q₁ s)) :
     (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative.eval z ∣ P.q₁ s := by
   obtain ⟨Q, hQ⟩ := cyclotomic.dvd_X_pow_sub_one (P.q₁ s) (𝓞 (P.E s))
-  exact ⟨Q.eval z * z, natCast_eq_eval_derivative_mul (ne _) hz.pow_eq_one
-    (hz.isRoot_cyclotomic one_le) hQ⟩
+  exact ⟨Q.eval z * z, natCast_eq_eval_derivative_mul (hz.isRoot_cyclotomic one_le) hQ⟩
 
 /-- The order `q₁` is coprime to the absolute discriminant of `K`. -/
 private lemma coprime_discr_q₁ : (discr P.K).natAbs.Coprime (P.q₁ s) := by

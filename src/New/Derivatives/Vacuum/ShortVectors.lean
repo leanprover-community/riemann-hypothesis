@@ -168,7 +168,7 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R]
       (N : R) = (ζ ^ r - 1) * (cyclotomic N R).derivative.eval ζ * (q.eval ζ * ζ) := by
     have hz : ((X ^ r - 1) * cyclotomic N R).eval ζ = 0 := by simp [h_root]
     simpa [derivative_mul, h_root, mul_assoc] using
-      natCast_eq_eval_derivative_mul hN_ne hζ.pow_eq_one hz hq
+      natCast_eq_eval_derivative_mul hz hq
   -- `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding `Φ_M` at `ζ ^ l ^ a`.
   obtain ⟨V, hV_eq⟩ :=
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
