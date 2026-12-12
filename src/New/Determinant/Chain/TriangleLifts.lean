@@ -109,12 +109,15 @@ lemma Exchange.modTransposedLift_eq_sum (α : ∀ (M : Type) [Fintype M], AutCha
   rw [modTransposedLift, modDatum_eq_sum]
   simp
 
-/-- When `conj (K a) = c * K' a`, conjugating the integral of `K * f` gives `c` times
-the integral of `K'` against the conjugate of `f`. -/
+/-- If `conj (K a) = c * K' a` holds almost everywhere for `μ`, conjugating the integral of
+`K * f` gives `c` times the integral of `K'` against the conjugate of `f`. -/
 lemma Exchange.conj_integral_mul {α : Type*} [MeasurableSpace α] {c : ℂ} {K K' : α → ℂ}
-    (hK : ∀ a, conj (K a) = c * K' a) (μ : Measure α) (f : α → ℂ) :
+    {μ : Measure α} (hK : ∀ᵐ a ∂μ, conj (K a) = c * K' a) (f : α → ℂ) :
     conj (∫ a, K a * f a ∂μ) = c * ∫ a, K' a * conj (f a) ∂μ := by
-  simp [← integral_conj, hK, mul_assoc, integral_const_mul]
+  rw [← integral_conj, ← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards [hK] with a ha
+  simp [ha, mul_assoc]
 
 /-- The theta lift of a function `y`, with finite datum `Ψ` modulo `𝔪` and polynomial `Φ` at
 infinity, is the integral of `y` against the theta kernel `modKernel`. -/
@@ -215,7 +218,7 @@ theorem Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransposedLift
     have h_kernel : (modLift S T (a j) Φ Ψ (typeKernel l s) (k' false) y).val g =
         ∫ g' : G E s, modKernel S T (a j N) (a j N') 𝔪 Ψ Φ g' g * y.val g' ∂S.quotMeasure :=
       congrFun ((h_edge.isArrow_lift S T Ψ j).coe_formLift y) g
-    rw [h_kernel, conj_integral_mul (fun g' ↦ h_neg (a j N) (a j N') 𝔪 Ψ Φ g' g)]
+    rw [h_kernel, conj_integral_mul (.of_forall fun g' ↦ h_neg (a j N) (a j N') 𝔪 Ψ Φ g' g)]
     simp [L, b, Ψ₀, y', lift_modDatum_apply, integral_neg_quotMeasure, formNegEquiv_apply_neg]
   have h_trade : T.petersson x.val (star L) =
       κ * ⟪modTransposedLift S.neg T b Φ' Ψ₀ (k' false) (typeKernel l (-s)) x, y'⟫ :=
