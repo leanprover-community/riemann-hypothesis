@@ -74,21 +74,17 @@ private lemma exists_ker_decomp_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintyp
   obtain ⟨e, b, h_one⟩ : ∃ (e : Matrix (Fin d) n E) (b : Matrix n m E), y * e + b * M = 1 :=
     exists_mul_add_mul_eq_one hy.ge
   have h_ker : M * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
-  have h_split : finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s :=
-    calc finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T)
-        = finAdeleMatrix (y * e + b * M) * s := by
-          rw [finAdeleMatrix_mul b T, ← h_solves]
-          simp [finAdeleMatrix_add, Matrix.add_mul, Matrix.mul_assoc]
-      _ = s := by simp [h_one]
+  have h_split : finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s := by
+    -- Apply the identity decomposition to the adelic solution.
+    simpa [finAdeleMatrix_add, finAdeleMatrix_mul, Matrix.add_mul, Matrix.mul_assoc, h_solves] using
+      congrArg (fun X ↦ finAdeleMatrix X * s) h_one
   have h_special : M * (b * T) = T := by
     apply Matrix.map_injective (algebraMap E (𝔸f E)).injective
-    calc finAdeleMatrix (M * (b * T))
-        = finAdeleMatrix M *
-          (finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T)) := by
-          rw [Matrix.mul_add, ← Matrix.mul_assoc (finAdeleMatrix M), ← finAdeleMatrix_mul,
-            ← finAdeleMatrix_mul, h_ker]
-          simp
-      _ = finAdeleMatrix T := by rw [h_split, h_solves]
+    -- Applying M kills the kernel component of the splitting.
+    change finAdeleMatrix (M * (b * T)) = finAdeleMatrix T
+    simpa [Matrix.mul_add, ← Matrix.mul_assoc (finAdeleMatrix M) (finAdeleMatrix y),
+      ← finAdeleMatrix_mul M y, h_ker, finAdeleMatrix_mul M (b * T), h_solves] using
+      congrArg (fun t ↦ finAdeleMatrix M * t) h_split
   exact ⟨d, y, e, b, h_ker, h_special, h_split⟩
 
 /-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
