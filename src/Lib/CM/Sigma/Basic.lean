@@ -539,6 +539,37 @@ lemma sigma_add_mul_sigma_sub_mem_thetaSpace (v : ℂ) :
     sigma_add_of_mem_lattice hl, ← exponent, exp_add]
   ring
 
+/-- The sigma addition formula for all arguments, with the entire extension of `℘ σ²`
+in place of the product at a lattice point. -/
+lemma sigma_add_mul_sigma_sub_regularized (u v : ℂ) :
+    L.σ (u + v) * L.σ (u - v) =
+      L.weierstrassPMulSq L.σ v * L.σ u ^ 2 - L.weierstrassPMulSq L.σ u * L.σ v ^ 2 := by
+  have h_entire : Differentiable ℂ (L.weierstrassPMulSq L.σ) :=
+    (weierstrassPMulSq_mem_thetaSpace sigma_mem_thetaSpace sigma_apply_zero).1
+  -- In the second variable both sides are entire, so it suffices to work off the lattice.
+  refine L.eq_of_eq_off_lattice
+    (f := fun w ↦ L.σ (u + w) * L.σ (u - w))
+    (g := fun w ↦ L.weierstrassPMulSq L.σ w * L.σ u ^ 2 -
+      L.weierstrassPMulSq L.σ u * L.σ w ^ 2)
+    0 (by fun_prop) (by fun_prop) (fun w hw ↦ ?_) v
+  rw [add_zero] at hw
+  -- In the first variable the product is a combination of the two degree-two theta functions.
+  obtain ⟨a, b, hab⟩ :
+      ∃ a b : ℂ, a • L.weierstrassPMulSq L.σ + b • L.σ ^ 2 =
+        fun z : ℂ ↦ L.σ (z + w) * L.σ (z - w) :=
+    mem_span_pair.1 (thetaSpace_two_eq_span_sigma.le (sigma_add_mul_sigma_sub_mem_thetaSpace w))
+  have at_zero : a = -(L.σ w * L.σ w) := by
+    simpa [weierstrassPMulSq_of_mem (zero_mem L.lattice)] using congrFun hab 0
+  have at_w : a * (℘[L] w * L.σ w ^ 2) + b * L.σ w ^ 2 = 0 := by
+    simpa [weierstrassPMulSq_of_notMem hw] using congrFun hab w
+  have b_eq : b = -a * ℘[L] w :=
+    mul_right_cancel₀ (pow_ne_zero 2 (mt sigma_eq_zero_iff.1 hw)) (by linear_combination at_w)
+  have at_u : a * L.weierstrassPMulSq L.σ u + b * L.σ u ^ 2 = L.σ (u + w) * L.σ (u - w) :=
+    congrFun hab u
+  rw [weierstrassPMulSq_of_notMem hw]
+  linear_combination -at_u + L.σ u ^ 2 * b_eq +
+    (L.weierstrassPMulSq L.σ u - L.σ u ^ 2 * ℘[L] w) * at_zero
+
 /-- The addition formula of the sigma function: for `u` and `v` off the lattice,
 `σ (u + v) σ (u - v) = (℘ v - ℘ u) σ(u)² σ(v)²`.
 
@@ -546,21 +577,9 @@ Reference: [Olver et al., *NIST Digital Library of Mathematical Functions*
 (Equation 23.10.3)][dlmf]. -/
 lemma sigma_add_mul_sigma_sub {u v : ℂ} (hu : u ∉ L.lattice) (hv : v ∉ L.lattice) :
     L.σ (u + v) * L.σ (u - v) = (℘[L] v - ℘[L] u) * (L.σ u ^ 2 * L.σ v ^ 2) := by
-  -- As a function of `z`, the product `σ (z + v) σ (z - v)` has degree `2`, so it is a combination
-  -- `(a ℘ + b) σ²`; the values at `0` and `v` give `a` and `b`.
-  obtain ⟨a, b, hab⟩ :
-      ∃ a b : ℂ, a • L.weierstrassPMulSq L.σ + b • L.σ ^ 2 =
-        fun z : ℂ ↦ L.σ (z + v) * L.σ (z - v) :=
-    mem_span_pair.1 (thetaSpace_two_eq_span_sigma.le (sigma_add_mul_sigma_sub_mem_thetaSpace v))
-  have at_zero : a = -(L.σ v * L.σ v) := by
-    simpa [weierstrassPMulSq_of_mem (zero_mem L.lattice)] using congrFun hab 0
-  have at_v : a * (℘[L] v * L.σ v ^ 2) + b * L.σ v ^ 2 = 0 := by
-    simpa [weierstrassPMulSq_of_notMem hv] using congrFun hab v
-  have at_u : a * (℘[L] u * L.σ u ^ 2) + b * L.σ u ^ 2 = L.σ (u + v) * L.σ (u - v) := by
-    simpa [weierstrassPMulSq_of_notMem hu] using congrFun hab u
-  have b_eq : b = -a * ℘[L] v :=
-    mul_right_cancel₀ (pow_ne_zero 2 (mt sigma_eq_zero_iff.1 hv)) (by linear_combination at_v)
-  linear_combination -at_u + L.σ u ^ 2 * b_eq + L.σ u ^ 2 * (℘[L] u - ℘[L] v) * at_zero
+  rw [sigma_add_mul_sigma_sub_regularized, weierstrassPMulSq_of_notMem hu,
+    weierstrassPMulSq_of_notMem hv]
+  ring
 
 end New
 
