@@ -277,19 +277,22 @@ lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F
 
 /-- Let `S` be a function on tuples of classes modulo the levels `levelY ϑ i` with values in a
 complex vector space `M`, and `h` a tuple of group elements whose `k`-th entry is the image of an
-element `b` of the level `D.levelX k` of `U(X_k)`. Then `h k` drops out of `cutSumAt ϑ k`, the sum
-over the `k`-th coordinate in `cutPoints ϑ k` weighted by the inverses of the multiplicities: this
+element `b` of `U(X_k)` that preserves membership in `cutPoints ϑ k`. Then `h k` drops out of
+`cutSumAt ϑ k`, the sum over the cut weighted by the inverses of the multiplicities: this
 sum of `S` translated by `h` at `c` is the same sum of `S` at the translate of `c` by `h` with
 `k`-th entry replaced by `1`. -/
 lemma cutSumAt_smul {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
     (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) {h : ∀ i : ℕ, Gf D.E (D.Y i)}
-    {b : Gf D.E (D.X k)} (hb : b ∈ D.levelX k) (h_eq : h k = (D.gradingY k hk).inclXFin b)
+    {b : Gf D.E (D.X k)}
+    (hb : ∀ x : Gf D.E (D.Y k) ⧸ levelY ϑ k,
+      x ∈ cutPoints ϑ k hk ↔ (D.gradingY k hk).inclXFin b • x ∈ cutPoints ϑ k hk)
+    (h_eq : h k = (D.gradingY k hk).inclXFin b)
     (c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) :
     cutSumAt ϑ k hk (fun c' : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ S fun i : ℕ ↦ h i • c' i) c =
       cutSumAt ϑ k hk S fun i : ℕ ↦ update h k 1 i • c i := by
   -- `h k` permutes `cutPoints ϑ k` and keeps the multiplicities.
   refine sum_equiv (toPerm (h k)) (fun x ↦ ?_) fun x _ ↦ ?_
-  · simpa [h_eq] using smul_mem_cutPoints_iff ϑ hb x
+  · simpa [h_eq] using hb x
   · have h_update : (fun i : ℕ ↦ h i • update c k x i) =
         update (fun i : ℕ ↦ update h k 1 i • c i) k (h k • x) := by
       ext i
@@ -313,7 +316,7 @@ lemma cutSum_comp_smul (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
   | succ k ih =>
     obtain ⟨b, hb, h_eq⟩ := h_low k k.lt_succ_self
     -- `h k` drops out of the last sum; the induction hypothesis applies to `update h k 1`.
-    rw [cutSum, cutSum, funext (cutSumAt_smul ϑ (by omega) S hb h_eq)]
+    rw [cutSum, cutSum, funext (cutSumAt_smul ϑ (by omega) S (smul_mem_cutPoints_iff ϑ hb) h_eq)]
     have h_high' (i : ℕ) (hi : k ≤ i) : update h k 1 i = 1 := by
       obtain rfl | hi' := hi.eq_or_lt
       · simp
