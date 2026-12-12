@@ -789,10 +789,23 @@ lemma map_under_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} (hI : algebraMap (𝓞 E
   have hb : b ∈ under (𝓞 E) I := by simpa using add_mem (mem_of_dvd _ h_dvd hI) hx
   simpa using Ideal.sub_mem _ (mem_map_of_mem _ hb) (mem_of_dvd _ h_dvd (mem_map_of_mem _ hI))
 
-/-- For a nonzero integer a of E, the quotient Ô/aÔ has N(a) elements, where N(a) is the absolute
-norm of (a). -/
-lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
+/-- The natural cardinality of Ô/aÔ is the absolute norm of (a). For a = 0, the quotient
+is infinite and both sides are zero. -/
+lemma card_Ô_quot_span :
     Nat.card (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) = absNorm (span {a}) := by
+  rcases eq_or_ne a 0 with rfl | ha_ne
+  · obtain ⟨w⟩ : Nonempty (FinPlace E) :=
+      (IsDedekindDomain.HeightOneSpectrum.equivMaximalSpectrum
+        (RingOfIntegers.not_isField E)).nonempty
+    have hinj : Function.Injective (algebraMap (𝓞 E) (Ô E)) := by
+      intro x y h
+      have hxy : algebraMap E (LocField w) (x : E) = algebraMap E (LocField w) (y : E) :=
+        congrArg (fun z : Ô E ↦ z.val w) h
+      exact RingOfIntegers.coe_injective ((algebraMap E (LocField w)).injective hxy)
+    have : Infinite (Ô E) := Infinite.of_injective _ hinj
+    rw [map_zero, span_singleton_eq_bot.mpr rfl, span_singleton_eq_bot.mpr rfl,
+      Nat.card_congr (RingEquiv.quotientBot (R := Ô E)).toEquiv,
+      Nat.card_eq_zero_of_infinite, Ideal.absNorm_bot]
   have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
   rw [Ideal.absNorm_eq_natCard]
   have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI

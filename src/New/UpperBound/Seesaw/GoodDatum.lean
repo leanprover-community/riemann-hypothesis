@@ -468,7 +468,7 @@ lemma absNorm_pow_mul_card_dvd_residueMatrixCount_pow {i : ℕ} (hi : i ≤ D.ϱ
       _ = r ^ 2 * 4 := by ring
   have h_bound : D.residueMatrixCount ^ 4 = absNorm (span {D.piM}) ^ (r ^ 2 * 4) := by
     rw [absNorm_piM, ← pow_mul, ← pow_mul, mul_assoc]
-  rw [Nat.card_fun, card_Ô_quot_span D.piM_ne_zero, Nat.card_eq_fintype_card, ← pow_add,
+  rw [Nat.card_fun, card_Ô_quot_span, Nat.card_eq_fintype_card, ← pow_add,
     ← pow_add, h_bound]
   exact pow_dvd_pow _ <| by
     simpa only [Fintype.card_prod, Fintype.card_sum (α := D.X (2 * i))] using h_exp
