@@ -168,7 +168,7 @@ lemma submoduleIndex_colLattice_gram_transpose {κ : Type} [Fintype κ] {r : ℕ
     (submoduleIndex (colLattice (Ô E) ((finAdeleMatrix y * a.val)ᴴ * (finAdeleMatrix y * a.val))ᵀ)
         (intVectors (Ô E) (Fin r)) : ℝ) =
       discriminant r (colLattice (Ô E) (finAdeleMatrix y * a.val)) ^ 2 := by
-  rw [discriminant_colLattice hy]
+  rw [discriminant_colLattice _]
   set Γ : Matrix (Fin r) (Fin r) (𝔸f E) := (finAdeleMatrix y * a.val)ᴴ * (finAdeleMatrix y * a.val)
   have h_pos : 0 < genIndex Γ.det := genIndex_det_gram_finAdeleMatrix_mul_pos hy a
   obtain ⟨G, hG⟩ : IsUnit Γᵀ := (isUnit_transpose Γ).2
