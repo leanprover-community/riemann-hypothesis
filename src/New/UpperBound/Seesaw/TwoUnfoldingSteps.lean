@@ -275,23 +275,40 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]
 
+/-- The theta functional takes a nonzero value on a Heisenberg translate of the vacuum. -/
+private lemma exists_theta_ne_zero {m : Type} [Fintype m] [DecidableEq m]
+    {σ : m → ℤˣ} (W : Space E m σ) : ∃ f : 𝒮 W, W.θ f ≠ 0 := by
+  by_contra! h
+  apply W.vacElem_ne_zero
+  ext x
+  rw [← theta_rho, h, Space.zero_apply]
+
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''`, and let `D` be data for two
 consecutive lifts. The constant term `Y.constTerm Y'.gradeOf f w` is the mean of the theta function
 of `f`, Heisenberg translated by `w` (`homHeisenbergOp w`), over the maps `V → V'` that raise
 grades. The datum `arrowProduct f f'` on `Hom(V', V⁻ ⊕ V'')` joins `f` and `f'`, where `V⁻` is `V`
-with its form negated; by `hθ` its theta value is `z ≠ 0` times the product of those of `f` and
+with its form negated. By `hθ`, its theta value is `z` times the product of those of `f` and
 `f'`. The splitting `D.homZeroPart.splitting` cuts `Hom(V', V⁻ ⊕ V'')` down to its part of degree
 zero, and its zero term is the mean over the maps of positive degree. Then the product of the
 constant terms of `f` at `w` and of `f'` at `w'` is `z⁻¹` times the value at 0 of the zero term of
 the join of the two translates. -/
 lemma DoubleLiftData.constTerm_mul_constTerm_eq_inv_mul_zeroTerm (D : DoubleLiftData X'' q Y Y' Y'')
-    {z : ℂ} (hz : z ≠ 0)
+    {z : ℂ}
     (hθ : ∀ (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')),
       θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f'))
     (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')) (w : Matrix ι' ι (𝔸 E)) (w' : Matrix ι'' ι' (𝔸 E)) :
     Y.constTerm Y'.gradeOf f w * Y'.constTerm Y''.gradeOf f' w' = z⁻¹ *
       D.homZeroPart.splitting.zeroTerm
         (arrowProduct (homHeisenbergOp w f) (homHeisenbergOp w' f')) 0 := by
+  -- Compare the two factorization identities on data with nonzero theta values.
+  obtain ⟨f₀, hf₀⟩ := exists_theta_ne_zero (V.hom V')
+  obtain ⟨f₀', hf₀'⟩ := exists_theta_ne_zero (V'.hom V'')
+  obtain ⟨c, hc, h_factor⟩ := theta_arrowProduct V V' V''
+  have hz : z ≠ 0 := by
+    intro hz_zero
+    have h := (h_factor f₀ f₀').symm.trans (hθ f₀ f₀')
+    rw [hz_zero, zero_mul] at h
+    exact (mul_ne_zero hc (mul_ne_zero hf₀ hf₀')) h
   -- The right side is a mean over the maps V' → V⁻ ⊕ V'' of positive degree. Such a map is a pair
   -- (a*, a') with a : V → V' and a' : V' → V'', so the mean is an iterated mean over a and a',
   -- and `hθ` factors the integrand.
@@ -463,7 +480,7 @@ lemma mul_constTermAtStringMap_unipotent_mul {Y' : Grading V' N X' (s - 1)} (h_o
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`. Let `n` be a unipotent element of
 U(V'), with matrix `V'.ratCoordMatrix n` in rational coordinates, and put `T = Y.stringMap Y'`,
 `T' = Y'.stringMap Y''`. Join `f` and `f'` to the datum `arrowProduct f f'` on `Hom(V', V⁻ ⊕ V'')`;
-by `hθ`, its theta value is `z ≠ 0` times the product of those of `f` and `f'`. Translate this datum
+by `hθ`, its theta value is `z` times the product of those of `f` and `f'`. Translate this datum
 by the map `stackedStringMap Y Y' Y''` = (T*, T'). Then take the zero term along
 `D.homZeroPart.splitting`, which is the mean over the maps of positive degree. Evaluate the result
 at the map from `X'` to an isotropic half of the hyperbolic planes indexed by `q`. Its matrix is
@@ -471,7 +488,6 @@ at the map from `X'` to an isotropic half of the hyperbolic planes indexed by `q
 one and whose columns are `X'`. Then `z⁻¹` times this value is the product of the constant terms of
 `f` at `n⁻¹ T` and of `f'` at `T' n`. -/
 lemma DoubleLiftData.zeroTerm_stackedStringMap_planes (D : DoubleLiftData X'' q Y Y' Y'') {z : ℂ}
-    (hz : z ≠ 0)
     (hθ : ∀ (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')),
       θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f'))
     (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')) {n : G E ε'} (hn : n ∈ Y'.unipotent) :
@@ -501,7 +517,7 @@ lemma DoubleLiftData.zeroTerm_stackedStringMap_planes (D : DoubleLiftData X'' q 
   -- phase is 1, because (T*, T')* (T*, T') = -T T* + T'* T' = 0.
   rw [(heisenbergRep _).mul, ← homBicharacter, homBicharacter_eq, ← Matrix.mul_assoc,
     formAdjoint_stackedStringMap_mul_stackedStringMap D]
-  simp [D.constTerm_mul_constTerm_eq_inv_mul_zeroTerm hz hθ, stackedStringMap, Matrix.mul_sub,
+  simp [D.constTerm_mul_constTerm_eq_inv_mul_zeroTerm hθ, stackedStringMap, Matrix.mul_sub,
     ← homHeisenbergOp_arrowProduct, formAdjoint_ratCoordMatrix_mul, GradeZeroPart.splitting]
 
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''` over `E` with definite parts
@@ -523,7 +539,7 @@ is continuous on `Y'.besselGroup` and left-invariant under
 `tripleWeil a b (x, g, D.embX k)` applied to
 `D.splitting.zeroTerm (homHeisenbergOp (stackedStringMap Y Y' Y'') (arrowProduct f f'))`. -/
 private lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_right_eq
-    (D : DoubleLiftData X'' q Y Y' Y'') {z : ℂ} (hz_ne : z ≠ 0)
+    (D : DoubleLiftData X'' q Y Y' Y'') {z : ℂ}
     (hθ : ∀ (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')),
       θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f')) :
     ∃ κ' : ℂ, ∀ (a b : AutChar E) (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V''))
@@ -566,7 +582,7 @@ private lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_right_eq
     -- absorb `n` into their frequency.
     simpa [Φ, planes, ω, ω', constTermAtStringMap_unipotent_mul_right (hn := hn),
       constTermAtStringMap_unipotent_mul_left (hn := hn), mul_assoc] using congrArg (c * ·)
-        (D.zeroTerm_stackedStringMap_planes hz_ne hθ (ω g f) (ω' g f') hn).symm
+        (D.zeroTerm_stackedStringMap_planes hθ (ω g f) (ω' g f') hn).symm
   · -- the mean over the planes is the zero term along `D.splitting`, which intertwines the actions
     rw [← Splitting.zeroTerm_apply, ← D.zeroTerm_splitting_tripleWeil]
     -- split the triple action into the two pair actions, which commute with `stackedStringMap`
@@ -613,7 +629,7 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
   -- Apply `integral_besselMeasure_eq_of_mean` on `Y`, then swap the integrals and evaluate the
   -- `Y'` integral by `exists_integral_constTermAtStringMap_mul_right_eq`. Over the unipotent group
   -- of `Y` the character of the kernel cancels that of `W`.
-  obtain ⟨z, hz_ne, hθ⟩ := theta_arrowProduct V V' V''
+  obtain ⟨z, -, hθ⟩ := theta_arrowProduct V V' V''
   have h_odd : Odd s := D.odd_length
   obtain rfl : s' = s - 1 := D.length_middle
   obtain rfl : s'' = s - 1 - 1 := D.length_last
@@ -621,12 +637,12 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
   -- block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ * ∫ M` (under continuity and
   -- invariance hypotheses)
   obtain ⟨κ, hκ⟩ := Y.integral_besselMeasure_eq_of_mean (.refl _)
-  obtain ⟨κ', hκ'⟩ := D.exists_integral_constTermAtStringMap_mul_right_eq hz_ne hθ
+  obtain ⟨κ', hκ'⟩ := D.exists_integral_constTermAtStringMap_mul_right_eq hθ
   refine ⟨κ * κ' * z⁻¹, fun a b f f' k W hW ↦ ?_⟩
   intro F
   have h_cont : Continuous ↿F := by
     have := hW.continuous
-    simp only [F, mul_assoc, D.constTerm_mul_constTerm_eq_inv_mul_zeroTerm hz_ne hθ]
+    simp only [F, mul_assoc, D.constTerm_mul_constTerm_eq_inv_mul_zeroTerm hθ]
     fun_prop
   have h_fix_left (r : Y'.besselGroup) :
       (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft (fun g ↦ F g r) := fun γ hγ g ↦ by
