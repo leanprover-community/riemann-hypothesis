@@ -600,6 +600,30 @@ private lemma range_aeval_thetaCoord_eq_normBall
   rw [LinearMap.range_domRestrict, map_homogeneousSubmodule_eq_formSpan,
     x.formSpan_eq_normBall v h_good]
 
+/-- Under good reduction, multiplying the aevaluated degree-`r ^ j` form `f` by
+`X c ^ e` to reach degree `r ^ (j + 1)` scales the theta norm by
+`thetaNorm θ_c ^ e`. -/
+private lemma thetaNorm_aeval_mul_X_pow
+    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+    (c : D.dualTorsion) (j : ℕ)
+    (f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j))
+    {e : ℕ} (he_pos : 0 < e)
+    (h_deg : D.paddedNorm ^ (j + 1) = D.paddedNorm ^ j + e) :
+    (D.paddedNorm ^ (j + 1) • x.automorphyForm).thetaNorm v
+      (aeval x.thetaCoord (f.val * X c ^ e)) =
+      (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (aeval x.thetaCoord f.val) *
+        x.automorphyForm.thetaNorm v (x.thetaCoord c) ^ e := by
+  have h_mem_ball : aeval x.thetaCoord f.val ∈
+      HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
+        (x.multiplier ^ D.paddedNorm ^ j) v
+        (x.thetaCoord c ^ D.paddedNorm ^ j) :=
+    (x.range_aeval_thetaCoord_eq_normBall h_good c j).le ⟨f, rfl⟩
+  rw [map_mul, map_pow, aeval_X, h_deg, add_smul, ← thetaNorm_pow, LatticeForm.thetaNorm,
+    sizeAt_mul]
+  exact h_good.hasMultiplicativeNorm
+    (.of_mem_thetaSpace (h_good.pow j).toIsAmpleType (Submodule.mem_inf.mp h_mem_ball).left)
+    (.of_mem_thetaSpace (h_good.nsmul he_pos.ne') (pow (x.thetaCoord_mem_thetaSpace c) e))
+
 /-- Under good reduction, multiplying a degree-`r ^ j` form `f` by `X c ^ e` to reach degree
 `r ^ (j + 1)` preserves smallness at chart `c`, because both norm and radius scale by
 `‖θ_c‖ ^ e > 0`. -/
@@ -613,20 +637,7 @@ private lemma isSmallForm_mul_X_pow_iff
     x.IsSmallForm c (j + 1) f' ↔ x.IsSmallForm c j f := by
   have hρ : 0 < x.automorphyForm.thetaNorm v (x.thetaCoord c) :=
     h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace c) (x.thetaCoord_ne_zero c)
-  have h_mul : (D.paddedNorm ^ (j + 1) • x.automorphyForm).thetaNorm v
-      (aeval x.thetaCoord (f.val * X c ^ e)) =
-        (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (aeval x.thetaCoord f.val) *
-          x.automorphyForm.thetaNorm v (x.thetaCoord c) ^ e := by
-    have h_mem_ball : aeval x.thetaCoord f.val ∈
-        HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
-            (x.multiplier ^ D.paddedNorm ^ j) v
-        (x.thetaCoord c ^ D.paddedNorm ^ j) :=
-      (x.range_aeval_thetaCoord_eq_normBall h_good c j).le ⟨f, rfl⟩
-    rw [map_mul, map_pow, aeval_X, h_deg, add_smul, ← thetaNorm_pow, LatticeForm.thetaNorm,
-      sizeAt_mul]
-    exact h_good.hasMultiplicativeNorm
-      (.of_mem_thetaSpace (h_good.pow j).toIsAmpleType (Submodule.mem_inf.mp h_mem_ball).left)
-      (.of_mem_thetaSpace (h_good.nsmul he_pos.ne') (pow (x.thetaCoord_mem_thetaSpace c) e))
+  have h_mul := x.thetaNorm_aeval_mul_X_pow h_good c j f he_pos h_deg
   simp_rw [IsSmallForm, hf', h_mul, h_deg, pow_add, mul_lt_mul_iff_left₀ (pow_pos hρ e)]
 
 section GoodReduction
