@@ -110,8 +110,8 @@ def HasGramDensity (W : Set (Matrix n n ℝ)) (c : ENNReal) : Prop :=
   ∀ G : Matrix n n ℝ → ENNReal, Measurable G → G.support ⊆ W →
     ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
 
-/-- The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure. Each
-off-diagonal pair undergoes an orthogonal change of coordinates, preserving the Gaussian integral. -/
+/-- The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure.
+The orthogonal change on each off-diagonal pair preserves the Gaussian integral. -/
 private theorem exists_measurePreserving_hermitianEquiv (k : ℕ) :
     ∃ e : Matrix (Fin k) (Fin k) ℝ ≃ₜ selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ),
       MeasurePreserving e volume (TauCeti.hermitianLebesgue k) ∧
