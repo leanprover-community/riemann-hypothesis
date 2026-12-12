@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Algebra.CharP.Quotient
+
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
@@ -73,9 +75,10 @@ lemma apply_Phi_eq_Phi_placePerm {P : Parameters} {s : ℕ} {σ : Gal(ℂ/P.K)}
     (v : NumberField.InfinitePlace (P.E s)) (x : P.E s) :
     σ (Φ v x) = Φ (placePerm (P := P) s σ v) x := by
   -- `σ ∘ Φ 1` is an embedding over `K`, so it is `Φ` of the place `v₀` that it induces.
-  let φ : P.E s →ₐ[P.K] ℂ := .comp σ ⟨Φ 1, by simp⟩
+  let φ : P.E s →ₐ[P.K] ℂ := .comp σ { toRingHom := Φ 1, commutes' := by simp }
   let v₀ : P.Φ s := .mk (RingHom.comp σ (Φ 1))
-  have h_emb : (⟨Φ v₀, by simp⟩ : P.E s →ₐ[P.K] ℂ) = φ := P.algHom_eq_of_mk_eq s (mk_Φ v₀)
+  have h_emb : ({ toRingHom := Φ v₀, commutes' := by simp } : P.E s →ₐ[P.K] ℂ) = φ :=
+    P.algHom_eq_of_mk_eq s (mk_Φ v₀)
   have h_apply (y : P.E s) : Φ v₀ y = σ (Φ 1 y) := DFunLike.congr_fun h_emb y
   rw [placePerm_apply, phi_mul, h_apply, ← phi_mul, one_mul]
 

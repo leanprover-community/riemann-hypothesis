@@ -107,24 +107,24 @@ part of `A ⊕ M`), after base change to `k`, gives the cup product of the scale
 `s_t f^* x` and of `g^* y`, restricted to the diagonal of `W`. -/
 lemma map_scaledGraph_baseChange_cross [CharZero k] :
     H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
-        (HodgeH.baseChange (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y e :))) =
+        (HodgeH.baseChange (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y e :))) =
       HodgeH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
-        (cup exteriorAlg.mulPairing (HodgeH.scale t (HodgeH.map (freeAbMap f) x.baseChange))
+        (cup exteriorAlg.algMulPairing (HodgeH.scale t (HodgeH.map (freeAbMap f) x.baseChange))
           (HodgeH.map (freeAbMap g) y.baseChange) e :) := by
   -- base change commutes with the cross product; then the pull-back of a cup product is the cup
   -- product of the pull-backs (`cup_map`)
   have h_bc :
-      (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y e :)).baseChange (k := k) =
+      (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y e :)).baseChange (k := k) =
       .map (whiskerLeft _ (freeAb.prod X X))
-        (cup (exteriorAlg (k := k)).mulPairing x.baseChange y.baseChange e :) :=
-    (HodgeH.baseChange_map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y e :)).trans
+        (cup (exteriorAlg (k := k)).algMulPairing x.baseChange y.baseChange e :) :=
+    (HodgeH.baseChange_map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y e :)).trans
       (congrArg _ ((HodgeTest.baseComparison (k := k) (E := E)).pull_cup
         (abTensor_hom_ext fun _ _ _ ↦ by rfl) x y _))
   refine (congrArg (H.map _ _ d) h_bc).trans ?_
   -- `using!`: the pull-back along `scaledGraph` matches the composite `γ` of `cup_map` only up to
   -- unfolding
   simpa only [H.map_comp] using!
-    cup_map (γ := _ ≫ _) exteriorAlg.mulPairing x.baseChange y.baseChange e
+    cup_map (γ := _ ≫ _) exteriorAlg.algMulPairing x.baseChange y.baseChange e
     (HodgeTest.scaleModule t _ ≫ whiskerLeft _ (freeAbMap f))
       (whiskerLeft _ (freeAbMap g)) freeAb.hom_ext
 
@@ -136,7 +136,7 @@ private lemma hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [EmbeddedInQpB
     hodgeTateMap (N := freeAb W) d
         (H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
           (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
-            (cup exteriorAlg.mulPairing x y e :)))) =
+            (cup exteriorAlg.algMulPairing x y e :)))) =
       ∑ j ∈ range (d + 1), t ^ j •
         PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
           ((d.choose j • (-1 : k) ^ ((q + j) * (d - j)) •
@@ -167,7 +167,7 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I :
     ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k, Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d
       (H.map hodgeCoeff (freeAb.map (scaledGraph t (f i) g)) d
         (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
-          (cup exteriorAlg.mulPairing x y e :))))) := by
+          (cup exteriorAlg.algMulPairing x y e :))))) := by
   let Δ := PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
   let M (j : ℕ) : PairH (freeAb W) →ₗ[k] k := φ ∘ₗ Δ ∘ₗ
     (d.choose j • (-1 : k) ^ ((q + j) * (d - j)) • HodgeTatePair.cross

@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.Group.Submonoid.Finite
 public import Mathlib.GroupTheory.Transfer
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.PiTensorProduct

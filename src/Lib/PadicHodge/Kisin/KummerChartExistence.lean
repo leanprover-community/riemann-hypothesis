@@ -361,7 +361,15 @@ lemma associated_pow_neg_of_irreducible (V : OpenSubgroup (Gp p)) {e : ℕ}
   have h_one :=
     (isUniformizer_iff_irreducible.mpr ⟨_, hπ⟩).ordRat_eq_one L (π := .mk0 π (mod_cast hπ.ne_zero))
   -- `using!`: `h_one` is about `DiscreteUnits.ofBase` of `π`, equal to `π` only up to unfolding
-  simpa [associated_iff_valuationVia_eq, valuationVia] using!
+  rw [associated_iff_valuationVia_eq]
+  change (intQpBar p).valuation
+      (algebraMap (valRingBelow (fixedFieldOf (V : Subgroup (Gp p))) (intQpBar p))
+        (PadicAlgCl p) (π ^ e)) =
+    (intQpBar p).valuation
+      (algebraMap (valRingBelow (fixedFieldOf (V : Subgroup (Gp p))) (intQpBar p))
+        (PadicAlgCl p) (-↑p))
+  rw [map_pow, Valuation.map_pow, map_neg, Valuation.map_neg, map_natCast]
+  simpa using!
     (isUniformizer_ell.valuation_pow_eq_zpow_iff_mul_ordRat_eq isLocalGalois_padic _ 1).mpr
       (by simpa [h_ord] using h_one)
 
@@ -403,13 +411,15 @@ private lemma exists_approx_valRingBelow {G : Type} [Group G] [𝒥 : OverGp G p
       |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
   have h_fin := L.finite_residue
   have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
-    simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
+    rw [← h_card]
+    simpa only [Nat.card_eq_fintype_card] using FiniteField.pow_card_sub_one_eq_one _ hx
   obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
   obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
     rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
     exact Ideal.Quotient.eq.mp ha.symm
   use C (teichmuller p a), y
-  simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using
+  rw [eq_add_of_sub_eq' hy, map_add, map_mul, smul_eq_mul, C_eq_algebraMap, AlgHom.commutes]
+  exact congrArg (· + κ π * κ y)
     (Subtype.ext (by rw [hκ]; exact coe_wittToQpBar) :
       κ (τ (teichmuller p a)) = theta (algebraMap (WittFq f) Ainf (teichmuller p a)))
 
@@ -471,14 +481,15 @@ private lemma exists_kummerChart_of_chart (Γ : Type) [Group Γ] [𝒥 : OverGp 
   -- `toGp.range` fixes the constants, and it fixes `θ z = π`, which lies in `K`
   have h_chart_fix (g : Γ) : c.FixesThetaZ (𝒥.toGp g) := by
     refine ⟨h_fix ⟨𝒥.toGp g, g, rfl⟩, ?_⟩
-    simp [hu, hκ, c.z_eq_teichmuller, ← coe_eq, mem_localFieldOf.mp, Subtype.ext_iff]
+    simp [-Valuation.valuationSubring_comap, hu, hκ, c.z_eq_teichmuller, ← coe_eq,
+      mem_localFieldOf.mp, Subtype.ext_iff]
   -- what fixes the chart fixes each `x` in `K`, as `x` or its inverse is an integer
   have h_sees (σ : Gp p) (hσ : c.FixesThetaZ σ) : σ ∈ 𝒥.toGp.range := by
     refine (fixingSubgroup_fixedFieldOf 𝒥.toGp.range).le fun x ↦ ?_
     -- the two cases are alike: `x` or `x⁻¹` is `θ` of an element of the chart ring
     obtain h | h := (valRingBelow (localFieldOf Γ) (intQpBar p)).mem_or_inv_mem x <;>
     · obtain ⟨n, hn⟩ := h_lift ⟨_, h⟩
-      simpa [hn, hκ, ← coe_eq, Subtype.ext_iff] using c.smul_theta_of_fixesThetaZ hσ ⟨_, n, rfl⟩
+      simpa [-Valuation.valuationSubring_comap, hn, hκ, ← coe_eq, Subtype.ext_iff] using c.smul_theta_of_fixesThetaZ hσ ⟨_, n, rfl⟩
   -- the inertia group of `K`, inside `toGp.range`, is transitive on the roots of `π`
   have h_roots {x y : PadicAlgCl p} {n : ℕ}
       (hx : x ^ n = ((π : localFieldOf Γ) : PadicAlgCl p)) (hy : y ^ n = x ^ n) :
@@ -488,7 +499,7 @@ private lemma exists_kummerChart_of_chart (Γ : Type) [Group Γ] [𝒥 : OverGp 
       hx hy
     exact ⟨g, g.prop, hg_smul⟩
   have h_kummer (l : ℕ) : ∃ g : Γ, 𝒥.toGp g • (c.z : Ainf) = teichmuller p epsTilt ^ l * c.z :=
-    c.exists_smul_z_eq_of_transitive Γ h_roots (by simp [hu, hκ, coe_eq]) l
+    c.exists_smul_z_eq_of_transitive Γ h_roots (by rw [hu, hκ]; rfl) l
   exact ⟨{ chart := c, subgroup := ⊤, index_coprime := by simp, fixes := fun g ↦ h_chart_fix g,
            isChartOf := by simpa [Chart.IsChartOf] using h_sees, nearOne_le := by simp,
            exists_smul_z := by simpa using h_kummer },
@@ -513,18 +524,30 @@ private lemma exists_kummerChart_of_pow_mul_eq_neg (Γ : Type) [Group Γ] [𝒥 
   let κ : valRingBelow (localFieldOf Γ) (intQpBar p) →+* valRingCp p :=
     ((algebraMap ..).comp (localFieldOf Γ).val.toRingHom).restrict _ _ (by simp [← coe_nnNorm])
   -- `ev : Λ⟦X⟧ → A_inf` has `θ (ev X) = π`; each unit series `A` with `θ (ev A) = v` gives a chart
-  obtain ⟨ev, h_evX, h_chart⟩ :=
-    exists_chart_of_pow_mul_eq_neg f (v.map κ) (by simpa using congrArg κ hv)
+  let v' : OCˣ := Units.map κ.toMonoidHom v
+  have hκv : v'.val = κ v.val := rfl
+  have h_pow : (κ π : OC) ^ e * v'.val = -p := by
+    rw [hκv, ← map_pow, ← map_mul, hv, map_neg, map_natCast]
+  obtain ⟨ev, h_evX, h_chart⟩ := exists_chart_of_pow_mul_eq_neg f v' h_pow
   -- Every integer of `K` lifts along `θ ∘ ev` (`exists_theta_ev_eq_valRingBelow`).
   have h_lift (x : valRingBelow (localFieldOf Γ) (intQpBar p)) :
       ∃ n : (WittFq f)⟦X⟧, theta (ev n) = κ x :=
     exists_theta_ev_eq_valRingBelow L h_card hπ (neg_dvd.mp (Associated.dvd' ⟨v, hv⟩)) h_fix h_evX x
   choose V hV using h_lift
-  -- the lift `V v - V 1 + 1` of `v` is a unit, and it is `1` if `v = 1`
+  -- The lift `V v - V 1 + 1` of `v` is a unit, and it is `1` if `v = 1`.
+  let θev := theta.comp ev.toRingHom
+  have hθ (x : valRingBelow (localFieldOf Γ) (intQpBar p)) : θev (V x) = κ x := hV x
+  have h_lift_v : θev (V v - V 1 + 1) = κ ↑v := by
+    rw [map_add, map_sub, hθ, hθ, map_one, map_one, sub_add_cancel]
   have hA : IsUnit (V v - V 1 + 1) := by
     refine (IsUnit.mul_iff.mp (isUnit_of_mem_nonunits_one_sub_self (_ * V ↑v⁻¹) fun h ↦ ?_)).left
-    simpa [hV, ← map_mul κ] using (h.map ev).map theta
-  obtain ⟨c, rfl, rfl, hu, rfl, hc⟩ := h_chart hA.unit (by simp [hV])
+    have h_unit := h.map θev
+    rw [map_sub, map_one, map_mul, h_lift_v, hθ, ← map_mul κ, v.mul_inv,
+      map_one, sub_self] at h_unit
+    exact not_isUnit_zero h_unit
+  obtain ⟨c, rfl, rfl, hu, rfl, hc⟩ := h_chart hA.unit (by
+    change θev hA.unit.val = v'.val
+    rw [hA.unit_spec, hκv, h_lift_v])
   obtain ⟨⟨c', _, _, _, _, _, _⟩, (hk : c' = c), h_chart_fix⟩ :=
     exists_kummerChart_of_chart Γ L hπ c h_fix (fun _ ↦ rfl) hu fun x ↦ ⟨V x, hV x⟩
   subst hk
@@ -547,7 +570,11 @@ lemma exists_kummerChart (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] :
     IsLocalGalois.of_finite (k := ℚ_[p]) (A := intQpBar p) ⟨𝒥.toGp.range, 𝒥.isOpen_range.out⟩
   rw [residueCard_padic] at h_card
   -- a finite field has more than `p ^ 0 = 1` element
-  have h_f_ne : f ≠ 0 := fun hf ↦ by simpa [hf, h_card] using L.finite_residue.one_lt_card
+  have h_f_ne : f ≠ 0 := fun hf ↦ by
+    have h_lt := L.finite_residue.one_lt_card
+    change 1 < residueCard (localFieldOf Γ) (intQpBar p) at h_lt
+    rw [h_card, hf, pow_zero] at h_lt
+    exact (lt_irrefl _ h_lt)
   lift f to ℕ+ using Nat.pos_of_ne_zero h_f_ne
   -- a Frobenius `φ` of `K`; the products of its powers with inertia are dense in `toGp.range`
   obtain ⟨⟨φ, hφ⟩, h_dense, -⟩ := L.frobenius_spec
@@ -559,7 +586,8 @@ lemma exists_kummerChart (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] :
   -- if `e = 1`, take `π = -p`
   wlog hv_one : e = 1 → v = 1 generalizing π v
   · have he : e = 1 := of_not_imp hv_one
-    exact this _ ((irreducible_mul_units v).mpr hπ) 1 (by simp [he, ← hv]) fun _ ↦ rfl
+    refine this _ ((irreducible_mul_units v).mpr hπ) 1 ?_ fun _ ↦ rfl
+    simpa only [he, pow_one, Units.val_one, mul_one] using hv
   -- inertia and `φ` fix every `ζ` with `ζ ^ (p ^ f - 1) = 1`, hence so does all of `toGp.range`
   have h_fix (g : 𝒥.toGp.range) : FixesLambda f (g : Gp p) := by
     refine (fixes_roots_iff_fixesLambda _).mp fun ζ hζ ↦

@@ -53,7 +53,7 @@ Notions from other files:
   coordinates, that contain every field-valued point.
 * `New.Variety.offPoints`: for a set s of k-points of X, the subfunctor of the points none of whose
   values in fields comes from s.
-* `New.Variety.exteriorAlg`, `CategoryTheory.Functor.mulPairing`: the exterior algebra ⋀_A M of a
+* `New.Variety.exteriorAlg`, `CategoryTheory.Functor.algMulPairing`: the exterior algebra ⋀_A M of a
   pair (A, M), and the pairing given by its multiplication (the wedge product of coefficients in the
   cup product).
 * `New.Variety.freeAb.prod`: for set-valued functors X, Y, the map ℤ[X × Y] → ℤ[X] ⊗ ℤ[Y], [(x,
@@ -1059,12 +1059,12 @@ lemma pointClass_eq_of_functions_eq [HasAtlas d X] {z z' : X.obj (of k k)}
   let γ := freeAb.map (λ_ (sqZeroExt ⋙ X)).inv ≫ freeAb.prod (sqZeroExt ⋙ 𝟙_ _) (sqZeroExt ⋙ X)
   have pull_prod (w : X.obj (of k k)) :
       H.map hodgeCoeff (sqZeroExt.whiskerLeft (freeAb.map (lift (constMap w) (𝟙 X)))) d
-          (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y hab :)) =
-        H.map _ γ d (cup exteriorAlg.mulPairing
+          (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y hab :)) =
+        H.map _ γ d (cup exteriorAlg.algMulPairing
           (H.map hodgeCoeff (freeAb.map (sqZeroExt.whiskerLeft (constMap (W := 𝟙_ _) w))) a x)
           (H.map _ (𝟙 _) b y) hab) :=
     (HodgeH.map_comp ..).symm.trans
-      (cup_map exteriorAlg.mulPairing x y hab _ _ (freeAb.hom_ext (Y := _ ⋙ _)))
+      (cup_map exteriorAlg.algMulPairing x y hab _ _ (freeAb.hom_ext (Y := _ ⋙ _)))
   refine (pull_prod z).trans (.trans ?_ (pull_prod z').symm)
   rw [map_constMap_eq_of_forall_affine_eq h_val]
 
@@ -1097,9 +1097,9 @@ lemma New.Variety.pull_cup_along_pair {k : Type} [Field k] [CharZero k] {d : ℕ
     (s : X.obj R) (t : Y.obj R) (hT : T ≤ U.preimage (pointMap s))
     (hS : S ≤ W.preimage (pointMap t)) (x : HodgeH (relFreeAb U) d) (y : HodgeH (relFreeAb W) 1) :
     HodgeH.map (relFreeAb.map (pointMap (Y := X ⊗ Y) (A := R) (s, t)) (sup_le_sup hT hS))
-        (HodgeH.map (relFreeAb.prod U W) (cup exteriorAlg.mulPairing x y (add_comm 1 d) :)) =
+        (HodgeH.map (relFreeAb.prod U W) (cup exteriorAlg.algMulPairing x y (add_comm 1 d) :)) =
       HodgeH.map (relFreeAb.map (lift (𝟙 (reprBy R)) (𝟙 (reprBy R))) le_rfl ≫ relFreeAb.prod T S)
-        (cup exteriorAlg.mulPairing (x.map (relFreeAb.map (pointMap s) hT))
+        (cup exteriorAlg.algMulPairing (x.map (relFreeAb.map (pointMap s) hT))
           (y.map (relFreeAb.map (pointMap t) hS)) (add_comm 1 d) :) :=
   (HodgeH.map_comp ..).symm.trans <|
     cup_map _ x y _ (whiskerLeft _ (relFreeAb.map _ hT)) (whiskerLeft _ (relFreeAb.map _ hS))
@@ -1154,7 +1154,7 @@ private lemma New.Variety.cup_rel_eq_map_of_isLocalSymbol {k : Type} [Field k] [
     (hU : (offPoints {z.1}).preimage (fst X Y) ⊔ (offPoints {z.2}).preimage (snd X Y) ≤
       (offPoints (X := X ⊗ Y) {z}).preimage (𝟙 _)) :
     HodgeH.map (relFreeAb.prod (offPoints {z.1}) (offPoints {z.2}))
-        (cup exteriorAlg.mulPairing x y (add_comm 1 d) :) =
+        (cup exteriorAlg.algMulPairing x y (add_comm 1 d) :) =
       ξ.map (relFreeAb.map (𝟙 _) hU) := by
   let G : Fin (d + 1) → (a.prod b).coordRing := Fin.snoc (g · ⊗ₜ 1) (1 ⊗ₜ g' 0)
   let U : Subfunctor (X ⊗ Y) :=
@@ -1212,7 +1212,7 @@ the class of `z`, in degree `d + 1` of the Hodge cohomology of `X × Y`. -/
 lemma New.Variety.IsPointSum.cup_pointClass {k : Type} [Field k] [CharZero k] {d : ℕ}
     {X Y : CommAlg k ⥤ Type 1} [HasAtlas d X] [HasAtlas 1 Y] (z : (X ⊗ Y).obj (CommAlgCat.of k k)) :
     HodgeH.map (freeAb.prod X Y)
-        (cup (exteriorAlg (k := k)).mulPairing (pointClass d z.1) (pointClass 1 z.2)
+        (cup (exteriorAlg (k := k)).algMulPairing (pointClass d z.1) (pointClass 1 z.2)
           (add_comm 1 d)) =
       pointClass (d + 1) z := by
   -- The product of the local classes `x`, `y` of `z.1`, `z.2` is a class relative to

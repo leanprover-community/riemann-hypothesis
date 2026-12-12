@@ -718,7 +718,7 @@ lemma snocRel.exists_detTensor_boundary_eq
     (t : (witnessed (snocRel k d) (d + 1)).obj c) :
     ∃ s, ((abTensor.obj hodgeCoeff).map (freeAb.map (unimodular.whisker sqZeroExt).ι)).app c s =
         (detTensor k d).app c ((boundary (snocRel k d) d).app c (.of t)) ∧
-      ((abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.mulPairing).app c s =
+      ((abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.algMulPairing).app c s =
         det (fun i ↦ (t.val.snd i).down) • volumeForm.app c
           (.of ((sqZeroExt.whiskerLeft (affineSpace.snoc k d)).app c t.val.fst)) := by
   rw [detTensor_boundary_apply]
@@ -750,7 +750,7 @@ d + 1. -/
 lemma symbolClass_succ :
     ∃ h_le : unimodularSup k d ≤ unimodular.preimage (affineSpace.snoc k d),
       HodgeH.map (relFreeAb.prod (unimodular (d := d)) (unimodular (d := 1)))
-          (cup exteriorAlg.mulPairing (symbolClass (k := k) (d := d)) symbolClass
+          (cup exteriorAlg.algMulPairing (symbolClass (k := k) (d := d)) symbolClass
             (add_comm 1 d) :) =
         HodgeH.map (relFreeAb.map (affineSpace.snoc k d) h_le) symbolClass := by
   -- Write the class in degree `1` as a connecting class and move it past the class in degree `d`.
@@ -773,7 +773,7 @@ lemma symbolClass_succ :
   -- followed by the connecting class and `β` is the class of a cocycle `z`.
   have hS := (relFreeAb.shortExact G).2.map_of_exact (abTensor.obj hodgeCoeff)
   let β : (abTensor.obj hodgeCoeff).obj (freeAb.obj G.toFunctor) ⟶ hodgeCoeff :=
-    (abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.mulPairing
+    (abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.algMulPairing
   have h_lift_y : abCoker.π (boundary (snocRel k d) d) ≫ y =
       snocRel.detTensor k d ≫ (abTensor.obj hodgeCoeff).map (relFreeAb.π G) :=
     hy.trans (hom_ext fun c t ↦ relFreeAb.tmul_mk_congr fun hx ↦
@@ -799,12 +799,13 @@ lemma symbolClass_succ :
       refine congrArg (H.map hodgeCoeff _ (d + 1)) (.symm ?_)
       apply DirectSum.of_injective (β := H _ hodgeCoeff)
       rw [← comp_of, ← of_comp_homClass]
-      refine .trans ?_ (cup_of exteriorAlg.mulPairing symbolClass _ (add_comm 1 d))
+      refine .trans ?_ (cup_of exteriorAlg.algMulPairing symbolClass _ (add_comm 1 d))
       rw [← comp_of _ (mk₀ ω), cup_comp_homClass_right, TotalH.cup]
+      have h_assoc := comp_assoc_of_eq h_sign (TotalH.homClass β)
       rcases neg_one_pow_eq_or ℤ d with h_parity | h_parity <;>
         simpa [h_parity, β, TotalH.comp_assoc, -Functor.flip_obj_obj, ← comp_of, TotalH.homClass,
           ← homClass_comp, mapExactFunctor_extClass, -map_smul] using!
-          congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq h_sign _)
+          congrArg (fun x : TotalH _ hodgeCoeff ↦ (-1 : ℤ) ^ d • x) h_assoc
     _ = cocycleClass exists_snocRel z := h_lift
     _ = (Comparison.id _).pull (sqZeroExt.whiskerLeft (relFreeAb.map (affineSpace.snoc k d)
           (unimodularSup_le_preimage_snoc k d))) (d + 1) symbolClass :=
@@ -1093,7 +1094,9 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   -- `ξ - x` restricts to `0` on `V`, so by the long exact sequence of the triple
   -- `offPoints {z} ⊓ V ≤ V ≤ X` it comes from a class `y` relative to `V`.
   have h_diff : (ξ - x.map (map (𝟙 X) (by simp))).map (map V.ι le_rfl) = 0 :=
-    (HodgeH.map _).sub_mem_ker_iff.mpr (by simpa using! hx.symm)
+    (HodgeH.map _).sub_mem_ker_iff.mpr (by
+      simp only [← HodgeH.map_comp, relFreeAb.map_comp_map, Category.comp_id]
+      exact hx.symm)
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff

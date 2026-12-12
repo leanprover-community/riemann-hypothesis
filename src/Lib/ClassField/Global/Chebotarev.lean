@@ -52,7 +52,9 @@ private lemma IsFrob.isArithFrobAt_restrictNormal {L : IntermediateField K Ω} [
     IsArithFrobAt (𝓞 K) (τ.restrictNormal L) w.asIdeal := by
   intro x
   have h_mem : τ.restrictNormal L • x - x ^ v.q ∈ w.asIdeal :=
-    w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
+    w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by
+      rw [NumberField.RingOfIntegers.coe_smul']
+      exact (τ.restrictNormal_commutes L (x : L)).symm)
   simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_eq_natCard] using h_mem
 
 /-- Let `U` be an open subgroup of `Gal(Ω/K)` whose fixed field `L = fixedFieldOf U` is normal over

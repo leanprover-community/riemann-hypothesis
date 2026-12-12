@@ -1,5 +1,7 @@
 module
 
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+
 public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
@@ -95,7 +97,8 @@ variable (P : Parameters) (s : ℕ)
 
 /-- The arithmetic parameters of the tower, in Tau Ceti's representation. -/
 def toTauCeti : TauCeti.OneSidedBound.Parameters :=
-  ⟨P.q₀, P.d, P.dvd_q₀, P.d_prime, P.q₀_dvd_and_not_dvd.1, P.q₀_dvd_and_not_dvd.2⟩
+  ⟨P.q₀, P.d, (by decide : 1680 ∣ 18480).trans P.dvd_q₀, P.d_prime,
+    P.q₀_dvd_and_not_dvd.1, P.q₀_dvd_and_not_dvd.2⟩
 
 instance : NeZero P.q₀ := ⟨P.toTauCeti.q₀_ne_zero⟩
 
@@ -153,8 +156,12 @@ lemma chiK_eq_one_of_dvd {p : ℕ} (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
     P.toTauCeti.legendreSym_eq_one_of_dvd_q₁ (P.toTauCeti_q₁ s ▸ hp_dvd)
 
 /-- A prime that does not split in `K = ℚ(√-d)`, that is `χ_K(p) ≠ 1`, is at least `13`. -/
-lemma thirteen_le_of_chiK_ne_one {p : ℕ} (hp : p.Prime) (h_ne : chiK P.d p ≠ 1) : 13 ≤ p :=
-  P.toTauCeti.thirteen_le_of_legendreSym_ne_one hp (by rwa [← chiK_eq_legendreSym])
+lemma thirteen_le_of_chiK_ne_one {p : ℕ} (hp : p.Prime) (h_ne : chiK P.d p ≠ 1) : 13 ≤ p := by
+  by_contra! hlt
+  have h_dvd : p ∣ 18480 := by
+    revert hp
+    interval_cases p <;> norm_num
+  exact h_ne (P.chiK_eq_one_of_dvd ((h_dvd.trans P.dvd_q₀).trans (P.q₀_dvd_q₁ 0)))
 
 /-! ### The fields `K` and `E` -/
 
