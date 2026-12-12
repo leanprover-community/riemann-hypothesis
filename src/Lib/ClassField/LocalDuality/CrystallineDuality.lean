@@ -313,7 +313,8 @@ lemma InClass.of_jointly_injective [IsDomain O] {ι : Type*} [Finite ι] {M : ι
       (fun a ↦ .of_forall (hf a)) h_inj
   · -- a jump of `Y` is a jump of some `M a`
     obtain ⟨a, ha⟩ : ∃ a : ι, jump (M a).ρ g u ≠ 0 :=
-      exists_jump_of_jointly_injective (fun a ↦ (h a).isPotentiallyCrystalline) f hf h_inj hu
+      exists_jump_of_jointly_injective (fun a ↦ (h a).isPotentiallyCrystalline) f
+        (fun a ↦ .of_forall (hf a)) h_inj hu
     exact (h a).mem_of_jump_ne_zero ha
   · -- `Q` kills `s` on every `M a`, hence on `Y`
     exact .of_jointly_injective hs (fun a ↦ (f a).restrictScalars ℤ_[p])

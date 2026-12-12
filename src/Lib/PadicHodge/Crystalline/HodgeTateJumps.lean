@@ -765,13 +765,14 @@ lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jum
 
 include h_potCrys in
 /-- Let R be a domain algebraic over Z_p, `toGp` of open image, and T finite free with jointly
-injective (`h_inj`) equivariant (`hf`) R-linear maps f_i to finitely many finite free potentially
+injective (`h_inj`) R-linear maps f_i that are equivariant near the identity (`hf`), to finitely many
+finite free potentially
 crystalline S_i (`h_potCrys`). Then every jump of T at γ is a jump of some S_i at γ.
 
 This is a weak form, without multiplicities, of the additivity of Hodge–Tate weights in exact
 sequences. -/
 lemma exists_jump_of_jointly_injective [Fintype ι] (f : ∀ i : ι, T →ₗ[R] S i)
-    (hf : ∀ (i : ι) (g : Γ) (x : T), f i (ρ g x) = τ i g (f i x))
+    (hf : ∀ i : ι, ∀ᶠ g : Γ in nearOne Γ, ∀ x : T, f i (ρ g x) = τ i g (f i x))
     (h_inj : ∀ x : T, (∀ i : ι, f i x = 0) → x = 0) :
     jump ρ γ u ≠ 0 → ∃ i : ι, jump (τ i) γ u ≠ 0 := by
   let := γ.toAlgebra
@@ -780,7 +781,7 @@ lemma exists_jump_of_jointly_injective [Fintype ι] (f : ∀ i : ι, T →ₗ[R]
   let coords : T →ₗ[R] (Σ i : ι, Fin (finrank R (S i))) → R :=
     (Pi.basis fun i ↦ finBasis R (S i)).equivFun.toLinearMap ∘ₗ pi f
   have h_ker : ker coords = ⊥ := by simpa [coords, ker_eq_bot', funext_iff]
-  exact exists_jump_of_linearIndependent h_potCrys (finBasis R T) f (fun i ↦ .of_forall (hf i))
+  exact exists_jump_of_linearIndependent h_potCrys (finBasis R T) f hf
     (linearIndependent_algebraMap_comp_iff.2 ((finBasis R T).linearIndependent.map' coords h_ker))
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Module ℤ_[p] T'] [FaithfulSMul ℤ_[p] R]

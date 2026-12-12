@@ -1046,7 +1046,8 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
         (fun () ↦ toSpanSingleton _ _ x) ?_ ?_ ?_
     · exact h_jump.elim fun _ h_jump_zero ↦ (h_pos 0 h_jump_zero).false
     · -- `x` is invariant, so `a ↦ a • x` is equivariant from the trivial representation
-      intro () g a
+      intro ()
+      refine .of_forall fun g a ↦ ?_
       have hx_fix : overZp ρ g x = x := sub_eq_zero.mp (congrFun (congrArg Subtype.val hx) g)
       change a • x = overZp ρ g (a • x)
       rw [map_smul, hx_fix]

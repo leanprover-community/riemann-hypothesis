@@ -861,7 +861,8 @@ private lemma exists_jump_localLattice_summandRep {v : placesDividing D.E ℓ}
     (h_jump : jump (localLattice uπ v).ρ γ a ≠ 0) :
     ∃ i : Option (Fin t), jump (summandLocalLattice T v i).ρ γ a ≠ 0 :=
   exists_jump_of_jointly_injective h_pcr
-    (fun i ↦ .proj i ∘ₗ (summandCoordEquiv O ϵ).toLinearMap) (summandCoordEquiv_mulVec hπ v)
+    (fun i ↦ .proj i ∘ₗ (summandCoordEquiv O ϵ).toLinearMap)
+    (fun i ↦ .of_forall (summandCoordEquiv_mulVec hπ v i))
     (by simp [← funext_iff, ← Pi.zero_def]) h_jump
 
 end BlockDiagonal
