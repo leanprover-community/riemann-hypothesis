@@ -411,11 +411,13 @@ lemma Witt.p_dvd_iff : ↑p ∣ a ↔ constantCoeff a = 0 := by
 
 open Ideal Period.Witt Function RingHom PadicComplex Pi OFlat NeZero Fact SModEq IsUltrametricDist
 
-/-- Artin–Schreier–Witt equations: let k be a non-zero perfect, absolutely integrally closed ring of
+/-- Artin–Schreier–Witt equations: let k be a perfect, absolutely integrally closed ring of
 characteristic p, and let φ be the Frobenius of W(k). Then for all a, s in W(k) the equation
 φ(y) − sy = a has a solution y in W(k). -/
-lemma Witt.artin_schreier_witt [Nontrivial k] [h : IsAbsIntegrallyClosed k] (s a : WittVector p k) :
+lemma Witt.artin_schreier_witt [h : IsAbsIntegrallyClosed k] (s a : WittVector p k) :
     ∃ y : WittVector p k, WittVector.frobenius y - s * y = a := by
+  have : Nontrivial k := nontrivial_of_ne 1 0 fun h_one ↦
+    (Fact.out : p.Prime).not_dvd_one ((CharP.cast_eq_zero_iff k p 1).1 (by simpa using h_one))
   -- Modulo `p` the left side is `x ↦ x ^ p - s₀ * x`, with `s₀` the reduction of `s`; this map is
   -- onto since `k` is absolutely integrally closed.
   rw [frobenius_eq_map_frobenius]
