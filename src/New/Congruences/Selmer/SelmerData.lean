@@ -315,27 +315,25 @@ def evalConjPair (g : Gal(Ω/E)) : (Gal(Ω/E) → n → B) →ₗ[O] Bool × n �
 lemma evalConjPair_apply (g : Gal(Ω/E)) (z : Gal(Ω/E) → n → B) (p : Bool × n) :
     evalConjPair (O := O) g z p = z (idOrConjInv p.1 g) p.2 := rfl
 
-/-- Let `z ∈ selmerModule ρ S L B`: a locally constant cocycle that is unramified outside `S` and
-obeys the relations `L`. If `S ⊆ P ∪ Q` and `K ⊆ L`, then `z` is a Selmer cocycle (`New.selmerZ1`)
-for the following conditions: unramified outside `P ∪ Q`, and for each `v ∈ P` the restriction to
-the decomposition group at the chosen place `A v` is that of a cocycle obeying `K`
-(`localCocycles`). -/
+/-- A cocycle `z ∈ selmerModule ρ S L B` that vanishes on all complex conjugations lies in
+`New.selmerZ1` for `P` and `Q` when `S ⊆ P ∪ Q` and `K ⊆ L`. In particular, it is unramified
+outside `P ∪ Q` and at each `v ∈ P` its restriction to the decomposition group at `A v` comes
+from a cocycle obeying `K`. -/
 lemma mem_selmerZ1_of_mem_selmerModule {E n O B : Type} [Field E] [EmbeddedNumberField E]
-    [NumberField.IsCMField E] [Fintype n] [CommRing O] [AddCommGroup B] [Module O B] [DecidableEq n]
+    [Fintype n] [CommRing O] [AddCommGroup B] [Module O B] [DecidableEq n]
     [TopologicalSpace B] [DiscreteTopology B] {ρ : Gal(Ω/E) →* Matrix n n O}
     {S P Q : Set (FinPlace E)} {K L : Set (Gal(Ω/E) →₀ Matrix n n O)} {z : Gal(Ω/E) → n → B}
     {A : FinPlace E → ClosurePlace} {hρ : Continuous (Function.uncurry
       fun (g : Gal(Ω/E)) (b : n → B) ↦ actionRep O (n → B) ρ g b)}
-    (hz : z ∈ selmerModule ρ S L B) (hKL : K ⊆ L) (hS : S ⊆ P ∪ Q) :
+    (hz : z ∈ selmerModule ρ S L B) (hKL : K ⊆ L) (hS : S ⊆ P ∪ Q)
+    (h_conj : ∀ g : Gal(Ω/E), IsComplexConj g → z g = 0) :
     z ∈ selmerZ1 (.of (actionRep O (n → B) ρ) hρ) P A
       (fun v : FinPlace E ↦ localCocycles ρ K (A v) B) Q := by
   -- `z` is unramified outside `S`, hence outside `P ∪ Q`.
   obtain ⟨h_cocycle, h_unram, -, h_const⟩ :=
     mem_selmerModule_iff.1 (mem_selmerModule_of_subset hz .rfl hS)
-  refine ⟨⟨⟨h_const.continuous, h_cocycle⟩, h_unram⟩, fun v _ ↦ ?_, fun g hg ↦ ?_⟩
-  · exact ⟨z, mem_selmerModule_of_subset hz hKL (Set.subset_univ S), rfl⟩
-  · -- `E` is totally complex, so there is no complex conjugation in `Gal(Ω/E)`.
-    exact (IsComplexConj.false_of_isTotallyComplex hg).elim
+  refine ⟨⟨⟨h_const.continuous, h_cocycle⟩, h_unram⟩, fun v _ ↦ ?_, h_conj⟩
+  exact ⟨z, mem_selmerModule_of_subset hz hKL (Set.subset_univ S), rfl⟩
 
 end Values
 

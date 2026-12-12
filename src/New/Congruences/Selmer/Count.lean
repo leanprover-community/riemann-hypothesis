@@ -270,7 +270,7 @@ lemma mem_cocycles_tiedSetting (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     c ∈ (T.tiedSetting hp hV hN ha A).cocycles P :=
   letI : TopologicalSpace (QuotSpan a) := ⊥
   haveI : DiscreteTopology (QuotSpan a) := ⟨rfl⟩
-  mem_selmerZ1_of_mem_selmerModule hc hK hS
+  mem_selmerZ1_of_mem_selmerModule hc hK hS fun _ hg ↦ hg.false_of_isTotallyComplex.elim
 
 /-- Let `J` be a set of tied primes with first prime `P₀`, where `V i g` says that `g` acts
 trivially on `T / ℓ ^ M`, let `M < N` and `a ∣ ℓ ^ M`, and let `A v` be a place over each prime `v`.
