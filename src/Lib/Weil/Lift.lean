@@ -137,15 +137,26 @@ theorem exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n → �
   exact exists_equiv_decreasingPosition fun a b h ↦ hl (mul_left_cancel₀ η.ne_zero h)
 
 /-- Layers of opposite signs share no row. Let `x η` be the place of a row among `N` places in the
-order of sign `η`, the order for `-η` being the reverse. Assume that `k 1 i = 0` or `k (-1) j = 0`
-whenever `N < i + j`. If `k η p ≠ 0`, `k μ q ≠ 0`, `x η < p` and `x μ < q`, then `η = μ`. -/
+order of sign `η`, and assume that its place for `-η` is the reverse of `x η`. Assume that
+`k 1 i = 0` or `k (-1) j = 0` whenever `N < i + j`. If `k η p ≠ 0`, `k μ q ≠ 0`, `x η < p`,
+and `x μ < q`, then `η = μ`. -/
 theorem sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, N < i + j → k 1 i = 0 ∨ k (-1) j = 0) {x : ℤˣ → Fin N}
-    (hx : ∀ η : ℤˣ, x (-η) = (x η).rev) {η μ : ℤˣ} {p q : ℕ} (hp : k η p ≠ 0) (hq : k μ q ≠ 0)
+    {η μ : ℤˣ} (hx : x (-η) = (x η).rev) {p q : ℕ} (hp : k η p ≠ 0) (hq : k μ q ≠ 0)
     (hxp : x η < p) (hxq : x μ < q) : η = μ := by
   -- For opposite signs the two places add up to `N - 1`, so `N < p + q`.
-  rcases Int.units_eq_one_or η with rfl | rfl <;> rcases Int.units_eq_one_or μ with rfl | rfl <;>
-    grind
+  by_contra h_sign
+  have h_opposite : μ = -η := by
+    rcases Int.units_eq_one_or η with rfl | rfl <;> rcases Int.units_eq_one_or μ with rfl | rfl <;>
+      simp_all
+  subst μ
+  have h_sizes : N < p + q := by
+    rw [hx, Fin.val_rev] at hxq
+    have h_position := (x η).isLt
+    omega
+  rcases Int.units_eq_one_or η with rfl | rfl
+  · exact (hk_fit p q h_sizes).elim hp hq
+  · exact (hk_fit q p (by omega)).elim (by simpa using hq) hp
 
 /-- Row layering of the staircase layers. Let `k η p` count the minors of size `p` and sign `η`,
 with no two of opposite sign that together exceed `card n` (`hk_fit`), and let `ν` be the vacuum
@@ -178,7 +189,7 @@ private theorem isLayering_staircase_rows {r n : Type} [Fintype r] [Fintype n]
     have h_lt : u η a < p.val := ((hρ _ i a).1 rfl).trans_lt i.is_lt
     have h_lt' : u μ a < q.val := ((hρ _ j a).1 h_row.symm).trans_lt j.is_lt
     simpa [hκ_sign] using
-      sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a) copy.pos.ne' copy'.pos.ne' h_lt
+      sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a η) copy.pos.ne' copy'.pos.ne' h_lt
         h_lt'
   · -- A row further out has a smaller place, so it is in the layer too.
     have h_lt : t.1 * l' (ρ t i) < t.1 * l' a := by simpa [hκ_sign, mul_sub, pairSign] using h_out
