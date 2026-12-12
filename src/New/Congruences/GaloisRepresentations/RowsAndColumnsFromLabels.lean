@@ -68,14 +68,18 @@ open scoped NumberField
 variable {ℓ : ℕ} [hp : ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
 
-/-- Let `x` be a root of unity in `ℚ̄_ℓ`. If `(x ^ a) ^ ℓ ^ u ≠ (x ^ b) ^ ℓ ^ u` for all `u`, then
-`x ^ a - x ^ b` has norm `1`. -/
+/-- Let `x` be a root of unity in `ℚ̄_ℓ` and `u` the multiplicity of `ℓ` in its order.
+If `(x ^ a) ^ ℓ ^ u ≠ (x ^ b) ^ ℓ ^ u`, then `x ^ a - x ^ b` has norm `1`. -/
 lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : ℕ)
-    (h_ne : ∀ u : ℕ, (x ^ a) ^ ℓ ^ u ≠ (x ^ b) ^ ℓ ^ u) : ‖x ^ a - x ^ b‖ = 1 := by
+    (h_ne : (x ^ a) ^ ℓ ^ multiplicity ℓ (orderOf x) ≠ (x ^ b) ^ ℓ ^ multiplicity ℓ (orderOf x)) : ‖x ^ a - x ^ b‖ = 1 := by
   -- Write the order of `x` as `ℓ ^ u * k` with `¬ℓ ∣ k`. The `ℓ ^ u`-th powers of `x ^ a` and
   -- `x ^ b` are distinct `k`-th roots of unity, so their difference has norm at least `‖k‖ ≥ 1`;
   -- and it is an integral multiple of `x ^ a - x ^ b`.
   obtain ⟨u, k, hk, h_ord⟩ := WfDvdMonoid.max_power_factor hx.orderOf_pos.ne' (out : ℓ.Prime)
+  have hu : multiplicity ℓ (orderOf x) = u := by
+    obtain ⟨hℓu, hk_ne⟩ := mul_ne_zero_iff.mp (h_ord ▸ hx.orderOf_pos.ne')
+    rw [h_ord, Nat.multiplicity_mul hℓu hk_ne, Nat.multiplicity_prime_pow,
+      multiplicity_eq_zero_of_not_dvd hk, add_zero]
   have h_root (c : ℕ) : ((x ^ c) ^ ℓ ^ u) ^ k = 1 := by
     rw [← pow_mul, ← h_ord, pow_right_comm, pow_orderOf_eq_one, one_pow]
   let z : NormedField.valuation.integer := ⟨x, hx.norm_eq_one.le⟩
@@ -84,7 +88,7 @@ lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : 
         simpa only [← Padic.norm_natCast_lt_one_iff, ← PadicAlgCl.norm_extends, map_natCast,
           not_lt] using hk
     _ ≤ ‖(x ^ a) ^ ℓ ^ u - (x ^ b) ^ ℓ ^ u‖ :=
-      norm_natCast_le_norm_sub_of_pow_eq_one (h_root a) (h_root b) (h_ne u)
+      norm_natCast_le_norm_sub_of_pow_eq_one (h_root a) (h_root b) (by rwa [hu] at h_ne)
     _ ≤ ‖x ^ a - x ^ b‖ :=
       (Valuation.integer.integers _).le_of_dvd (sub_dvd_pow_sub_pow (z ^ a) (z ^ b) _)
 
@@ -636,8 +640,8 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       sub_eq_zero] using h_aeval
   have h_dist (a : ℕ) (ha : a < card r) (b : ℕ) (hb : b < card r) (hab : a ≠ b) :
       ‖τ ξ ^ w.q ^ a - τ ξ ^ w.q ^ b‖ = 1 :=
-    norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦
-      hab (hy.injOn_pow ξ hξ u ha hb (hτ (by simpa only [map_pow] using hu)))
+    norm_pow_sub_pow_eq_one h_ord _ _ fun hu ↦
+      hab (hy.injOn_pow ξ hξ _ ha hb (hτ (by simpa only [map_pow] using hu)))
   obtain ⟨-, N, -, hN, hRN, -⟩ := hR.exists_map_pow_eq_one_and_ellVal_det_le hc hwM hwℓ hA
   have h_large := eventually_span_eq_top_and_exists_scalar_of_tame_pair hli hA h_val h_fin hN hRN
     h_ord h_eigen h_fix h_dist
@@ -657,7 +661,8 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
       fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
     have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
     have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
-      refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
+      refine norm_pow_sub_pow_eq_one h_ord _ _ fun hu ↦
+        h_ne (multiplicity ℓ (orderOf (τ ξ))) (hτ ?_)
       simpa only [pow_add, pow_mul, pow_right_comm, map_pow, hτy, map_one, pow_zero,
         one_pow] using hu
     simpa only [hτy, pow_mul, pow_zero] using h_norm
