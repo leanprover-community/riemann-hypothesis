@@ -370,16 +370,27 @@ lemma weight_of_mem {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : (D.weight τ : ℝ) =
 lemma b_le_weight {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : D.b ≤ D.weight τ :=
   (D.weight_of_mem hτ).ge
 
+/-- There are no positive partner exponents for `p = 0` or `p = 1`. -/
+private lemma partnerMinTerm_eq_zero_of_lt_two {p : ℕ} (hp : p < 2) (τ : D.Φ) (e : ℕ) :
+    D.partnerMinTerm p τ e = 0 := by
+  obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+  · simp [partnerMinTerm, mem_positivePartnerExponents, mem_partnerExponents, chiK,
+      quadraticChar_apply, quadraticCharFun_zero, P.d_prime.ne_zero.symm]
+  · simp [partnerMinTerm, positivePartnerExponents_of_split (d := P.d) (p := 1) (by simp)]
+
 /-- For any `n` and `e`, the term of `R_τ` with exponent `e + n` is at most `b / (p ^ n 2 ^ e)`, the
 general term of a geometric series with sum `2 b / p ^ n`. The term at an exponent `i` is
 `D.partnerMinTerm p τ i`. -/
-lemma partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) (n e : ℕ) :
+lemma partnerMinTerm_add_le {p : ℕ} (τ : D.Φ) (n e : ℕ) :
     D.partnerMinTerm p τ (e + n) ≤ 2 * D.b / p ^ n / 2 / 2 ^ e := by
-  have hp2 : (2 : ℝ) ≤ p := mod_cast hp.out.two_le
-  calc D.partnerMinTerm p τ (e + n) ≤ D.weight τ / p ^ (e + n) := D.partnerMinTerm_le_div p τ _
-    _ ≤ D.b / (2 ^ e * p ^ n) := by
-        grw [D.weight_le_b τ, pow_add, ← pow_le_pow_left₀ zero_le_two hp2 e]
-    _ = 2 * D.b / p ^ n / 2 / 2 ^ e := by field
+  by_cases hp : 2 ≤ p
+  · have hp2 : (2 : ℝ) ≤ p := mod_cast hp
+    calc D.partnerMinTerm p τ (e + n) ≤ D.weight τ / p ^ (e + n) := D.partnerMinTerm_le_div p τ _
+      _ ≤ D.b / (2 ^ e * p ^ n) := by
+          grw [D.weight_le_b τ, pow_add, ← pow_le_pow_left₀ zero_le_two hp2 e]
+      _ = 2 * D.b / p ^ n / 2 / 2 ^ e := by field
+  · rw [D.partnerMinTerm_eq_zero_of_lt_two (lt_of_not_ge hp)]
+    positivity
 
 /-- The series of the terms `D.partnerMinTerm p τ e` over `e` converges, by comparison with a
 geometric series. -/
@@ -390,22 +401,27 @@ lemma summable_partnerMinTerm {p : ℕ} [Fact p.Prime] (τ : D.Φ) :
 
 /-- Let `n ≥ l₀ / 2`, where `l₀ = l₀ D.towerExp` is the least power of `3` above `27 D.towerExp`.
 Then the terms `D.partnerMinTerm p τ e`, `e ≥ n`, add up to at most `2 b / (k p)`. -/
-lemma tsum_partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) {n : ℕ}
+lemma tsum_partnerMinTerm_add_le {p : ℕ} (τ : D.Φ) {n : ℕ}
     (hn : l₀ D.towerExp ≤ 2 * n) :
     ∑' e : ℕ, D.partnerMinTerm p τ (e + n) ≤ 2 * D.b / (D.k * p) := by
-  have hp2 : (2 : ℝ) ≤ p := mod_cast hp.out.two_le
-  have hk_pos : (0 : ℝ) < D.k := mod_cast D.k_pos
-  have h_towerExp_lt : D.towerExp < n := by linarith [TauCeti.OneSidedBound.lt_l₀ D.towerExp]
-  obtain ⟨n', rfl⟩ : ∃ n' : ℕ, n = n' + 1 := exists_eq_succ_of_ne_zero h_towerExp_lt.ne_bot
-  have hk_le : (D.k : ℝ) ≤ p ^ n' :=
-    calc (D.k : ℝ) ≤ 2 ^ D.towerExp := D.le_of_hasLogBound
-      _ ≤ 2 ^ n' := pow_le_pow_right₀ one_le_two (Nat.le_of_lt_succ h_towerExp_lt)
-      _ ≤ p ^ n' := pow_le_pow_left₀ zero_le_two hp2 n'
-  calc ∑' e : ℕ, D.partnerMinTerm p τ (e + (n' + 1)) ≤ 2 * D.b / p ^ (n' + 1) :=
-        hasSum_le (D.partnerMinTerm_add_le τ _)
-          ((summable_nat_add_iff _).2 (D.summable_partnerMinTerm τ)).hasSum
-          (hasSum_geometric_two' _)
-    _ ≤ 2 * D.b / (D.k * p) := by grw [_root_.pow_succ, ← hk_le]
+  by_cases hp : 2 ≤ p
+  · have hp2 : (2 : ℝ) ≤ p := mod_cast hp
+    have hk_pos : (0 : ℝ) < D.k := mod_cast D.k_pos
+    have h_towerExp_lt : D.towerExp < n := by linarith [TauCeti.OneSidedBound.lt_l₀ D.towerExp]
+    obtain ⟨n', rfl⟩ : ∃ n' : ℕ, n = n' + 1 := exists_eq_succ_of_ne_zero h_towerExp_lt.ne_bot
+    have hk_le : (D.k : ℝ) ≤ p ^ n' :=
+      calc (D.k : ℝ) ≤ 2 ^ D.towerExp := D.le_of_hasLogBound
+        _ ≤ 2 ^ n' := pow_le_pow_right₀ one_le_two (Nat.le_of_lt_succ h_towerExp_lt)
+        _ ≤ p ^ n' := pow_le_pow_left₀ zero_le_two hp2 n'
+    calc ∑' e : ℕ, D.partnerMinTerm p τ (e + (n' + 1)) ≤ 2 * D.b / p ^ (n' + 1) :=
+          hasSum_le (D.partnerMinTerm_add_le τ _)
+            ((summable_geometric_two' _).of_nonneg_of_le
+              (fun e ↦ D.partnerMinTerm_nonneg p τ (e + (n' + 1)))
+              (D.partnerMinTerm_add_le τ _)).hasSum
+            (hasSum_geometric_two' _)
+      _ ≤ 2 * D.b / (D.k * p) := by grw [_root_.pow_succ, ← hk_le]
+  · simp only [D.partnerMinTerm_eq_zero_of_lt_two (lt_of_not_ge hp), tsum_zero]
+    positivity
 
 /-- If `e < l₀ / 2` and `(τ, e)` is not a near pair, then the term `D.partnerMinTerm p τ e` is at
 most `a / x₁`. This term is `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` if `e` lies in the set `I_p` and `0`
