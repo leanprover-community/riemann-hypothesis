@@ -235,12 +235,9 @@ some `ξ ∈ H` moves `g` into `S`. -/
 private lemma subgroup_mul_eq_setOf_exists_mul {G : Type*} [Group G] (H : Subgroup G) (S : Set G) :
     (H : Set G) * S = {g : G | ∃ ξ ∈ H, ξ * g ∈ S} := by
   ext g
-  constructor
-  · rintro ⟨ξ, hξ, x, hx, rfl⟩
-    refine ⟨ξ⁻¹, inv_mem hξ, ?_⟩
-    rwa [inv_mul_cancel_left]
-  · rintro ⟨ξ, hξ, hξ_mem⟩
-    exact ⟨ξ⁻¹, inv_mem hξ, ξ * g, hξ_mem, inv_mul_cancel_left ξ g⟩
+  -- Inversion permutes the witnesses in the subgroup.
+  simpa [Set.mem_mul, eq_inv_mul_iff_mul_eq.symm] using
+    (Set.exists_inv_mem (s := (H : Set G)) (p := fun ξ ↦ ξ * g ∈ S)).symm
 
 open Pointwise in
 /-- The set of points of the unitary group that are near at `j` for the place datum `F` (some
