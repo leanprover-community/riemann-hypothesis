@@ -249,12 +249,11 @@ lemma lowersFlag_unique {Y : Matrix n n ℂ} {σ σ' : ℂ}
     (hσ : LowersFlag d v Y σ) (hσ' : LowersFlag d v Y σ') : σ = σ' := by
   obtain ⟨N, -, hN, rfl⟩ := hσ
   obtain ⟨N', -, hN', rfl⟩ := hσ'
-  obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
-  have h_eq : N = N' :=
-    calc N = Z * (initCols v * N) := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-      _ = Z * (initCols v * N') := by rw [← hN, hN']
-      _ = N' := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
-  rw [h_eq]
+  have ind : LinearIndependent ℂ (initCols v).col :=
+    hP.independent.comp _ (Fin.castSucc_injective d)
+  have hNN' : N = N' := (mul_right_injective_iff_mulVec_injective (A := initCols v)).2
+    (mulVec_injective_iff.2 ind) (hN.symm.trans hN')
+  rw [hNN']
 
 end IsPosition
 
