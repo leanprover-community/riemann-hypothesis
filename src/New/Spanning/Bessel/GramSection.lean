@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.Analysis.RCLike.Sqrt
 import Mathlib.Algebra.Order.Star.Real
@@ -557,9 +558,7 @@ theorem sectionMatrix_isometry {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell)
       diagonal_apply, forall_fin_succ', Fin.ne_of_gt]
     grind
   have h_iso : (y * x⁻¹)ᴴ * J * (y * x⁻¹) = J :=
-    calc _ = x⁻¹ᴴ * (yᴴ * J * y) * x⁻¹ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = (x * x⁻¹)ᴴ * J * (x * x⁻¹) := by simp only [h_gram, conjTranspose_mul x, Matrix.mul_assoc]
-      _ = J := by simp [mul_nonsing_inv x (by simp [ι, x, hdet])]
+    Matrix.conjTranspose_mul_inv_mul_mul_mul_inv (by simp [ι, x, hdet]) h_gram.symm
   rw [h_sec, hJ, conjTranspose_actOnCols_mul_mul hC, h_iso]
 
 open scoped Classical in
