@@ -387,7 +387,8 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
     simp [b]
   -- The Hodge–Tate condition may be checked on `e`, where it is the hypothesis `h_rows`.
   have h_mem (i : ι) : b i ∈ hodgeTateMaps ρ γ (k i) := by
-    refine mem_hodgeTateMaps_of_span e.span_eq fun l ↦ h_rows.mono fun g hg ↦ ?_
+    refine mem_hodgeTateMaps_of_span eventually_nearOne_algHom_apply_eq e.span_eq fun l ↦
+      h_rows.mono fun g hg ↦ ?_
     have h_expand : ρ g (e l) = ∑ j : ι, (ρ g).toMatrix e e j l • e j := by
       simp only [LinearMap.toMatrix_apply, e.sum_repr]
     rw [h_expand]

@@ -93,22 +93,27 @@ lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
   simp only [nearOne, PadicComplex.twist_def, Algebra.smul_def]
   rfl
 
-/-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
-γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
-lies in `New.Period.hodgeTateMaps` for u. -/
-lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s : ι → T}
+/-- Each value of `γ` on an algebraic coefficient ring is fixed near the identity. -/
+lemma eventually_nearOne_algHom_apply_eq [Algebra.IsAlgebraic ℤ_[p] R] (r : R) :
+    ∀ᶠ g : Γ in nearOne Γ, toGp g • γ r = γ r := by
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
+  filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
+  simp [hδ, hg]
+
+/-- Let the `s i` span `T` over `R`, and suppose each value of `γ` is fixed near the identity.
+If a `γ`-semilinear map `f` satisfies the weight-`u` condition on each `s i` near the identity,
+then it lies in `hodgeTateMaps ρ γ u`. -/
+lemma mem_hodgeTateMaps_of_span
+    (hγ : ∀ r : R, ∀ᶠ g : Γ in nearOne Γ, toGp g • γ r = γ r) {ι : Sort*} {s : ι → T}
     (hs : span R (Set.range s) = ⊤) {f : T →ₛₗ[toRingHom γ] ℂ_[p]} {u : ℤ}
     (h_gen : ∀ i : ι,
       ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
     f ∈ hodgeTateMaps ρ γ u := by
   rw [hodgeTateMaps_eq_tauceti]
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
-  refine PadicComplex.mem_hodgeTateMaps_of_span hs (fun r ↦ ?_) ?_
-  · filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
-    simp [hδ, hg]
-  · rintro _ ⟨i, rfl⟩
-    simpa only [nearOne, PadicComplex.twist_def, Algebra.smul_def,
-      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]] using! h_gen i
+  refine PadicComplex.mem_hodgeTateMaps_of_span hs hγ ?_
+  rintro _ ⟨i, rfl⟩
+  simpa only [nearOne, PadicComplex.twist_def, Algebra.smul_def,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]] using! h_gen i
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives). Here
 `hodgeTateMaps ρ γ k` is the Q̄_p-space of γ-semilinear maps f : T → ℂ_p with f(ρ g x) = χ(g)^(−k) •

@@ -418,7 +418,8 @@ private lemma IsEigenQuotient.eq_zero_of_hodgeTateMaps_eigenvector
           smul_eq_mul, RingHom.id_apply, Algebra.smul_def, implies_true]⟩) h_eig
     exact ⟨⟨φ.toAddHom, φ.map_smul'⟩, hφ⟩
   have h_mem : φ ∈ hodgeTateMaps (matrixRep r) γ u :=
-    mem_hodgeTateMaps_of_span h_span fun ⟨i, x⟩ ↦ by simpa [↓h_equiv, ← hφ] using! (f i).prop x
+    mem_hodgeTateMaps_of_span eventually_nearOne_algHom_apply_eq h_span fun ⟨i, x⟩ ↦ by
+      simpa [↓h_equiv, ← hφ] using! (f i).prop x
   ext
   simp [← hφ, jump_eq_zero_iff.1 h_jump φ h_mem]
 
