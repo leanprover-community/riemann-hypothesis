@@ -30,7 +30,7 @@ of a ring.
 * `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
   point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
-* `New.lintegral_gauss_sum_le_idealZeta`: if ζ_Ô(μ) ≤ 2 and 2(μ + 1) ≤ n, the integral over b of
+* `New.lintegral_gauss_sum_le_idealZeta`: if 2(μ + 1) ≤ n, the integral over b of
   |∫_{Ô^n} ψ_f(b(w*w − Γ)/2) dw| is at most ζ_Ô(μ)·vol(Ô^n).
 
 Notions from other files:
@@ -366,13 +366,13 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
   grw [h_sq, ← mul_pow, ← mul_assoc, vol_K, ← sq, pow_right_comm]
 
 /-- Let `E` be a CM field, and let `ζ_Ô(μ) = idealZeta (Ô E) μ = Σ_I [Ô : I]^(−μ)`, summed over the
-ideals `I` of finite index in `Ô`. If `ζ_Ô(μ) ≤ 2` and the rank `card n` is at least `2 (μ + 1)`,
+ideals `I` of finite index in `Ô`. If the rank `card n` is at least `2 (μ + 1)`,
 then for every finite adele `Γ` the lower integral over the self-adjoint finite adeles `b` (for the
 volume under which each coset of `selfAdjointCodifferent E 1` has measure one) of
 `|∫_{Ô^n} ψ_f(b (w* w - Γ) / 2) dw|` is at most `ζ_Ô(μ) · volÔ ^ card n`. Here `ψ_f` is the standard
 additive character and `volÔ = 2^{r₂}/√|disc E|`. This is the convergence bound for the finite part
 of the singular series. -/
-lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintype n]
+lemma lintegral_gauss_sum_le_idealZeta [Fintype n]
     (hd : 2 * (μ + 1) ≤ card n) (Γ : 𝔸f E) :
     ∫⁻ b : selfAdjoint (𝔸f E), ‖∫ w : n → 𝔸f E in (stdLattice E n : Set (n → 𝔸f E)),
         (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ ≤
@@ -383,7 +383,20 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
   -- `S I` has, for each character `χ` of `Ô ⧸ I`, a coset that holds all `b` with `ξ b = χ`.
   let S (I : Ideal (Ô E)) : Set (selfAdjoint (𝔸f E)) := ⋃ χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ,
     (fun b ↦ -Function.invFun ξ (fun v ↦ χ v) + b) ⁻¹' selfAdjointCodifferent E 1
-  refine (setLIntegral_univ _).ge.trans (lintegral_le_idealZeta_mul hμ S (.of_forall fun b _ ↦ ?_))
+  -- A finite zeta value at any exponent gives countability of the finite-index ideals.
+  have h_degree : 1 * Module.finrank ℚ E ≤ 2 ^ Module.finrank ℚ E := by
+    simpa only [one_mul] using Nat.lt_two_pow_self.le
+  have h_zeta := TauCeti.submoduleZeta_integralAdeles_pow_le (u := 0) h_degree
+  have h_finite : Module.submoduleZeta (Ô E) (Ô E) (0 + Module.finrank ℚ E + 4) ≠ ∞ :=
+    ne_top_of_le_ne_top (b := 2) (by simp)
+      (by simpa only [pow_one, pow_zero, one_add_one_eq_two] using! h_zeta)
+  have : Countable {I : Ideal (Ô E) // I.cardQuot ≠ 0} :=
+    Module.countable_of_submoduleZeta_ne_top h_finite
+  have h_zeta_eq : Module.submoduleZeta (Ô E) (Ô E) μ = idealZeta (Ô E) μ :=
+    Module.submoduleZeta_def _ _ _
+  rw [← h_zeta_eq]
+  refine (setLIntegral_univ _).ge.trans
+    (Module.setLIntegral_le_submoduleZeta_mul (S := S) (.of_forall fun b _ ↦ ?_))
   let I : Ideal (Ô E) := conductorIdeal b.val
   have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.val
   let : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne
@@ -418,6 +431,7 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
         simp [index_ne.pos.nat_succ_le]
       _ ≤ (volÔ E ^ card n) ^ 2 := gauss_sum_sq_le b Γ
   refine ⟨I, index_ne, mem_S, ?_⟩
+  rw [mul_assoc]
   grw [measure_S, ← gauss_le, pow_succ, mul_comm gauss, mul_assoc]
 
 end GaussSums
