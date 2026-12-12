@@ -148,7 +148,7 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
   by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
   · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
-    simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero']
+    simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero', inner_smul_left_eq_smul, inner_smul_right_eq_smul]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
@@ -242,7 +242,7 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
     simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,
-      sqrt_eq_zero']
+      sqrt_eq_zero', inner_smul_left_eq_smul, inner_smul_right_eq_smul]
   -- On the right both measures are `groupMeasure`, which is `haarRatio` times `volume`.
   have top_stack :
       (hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure (𝔰.top : ℕ)) ∗ₘ
@@ -267,7 +267,7 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
         (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) :=
     hF.mul_normalizedCellFactor_eq p q norm_z ratio_ne_zero ratio_ne_top
   -- Both sides are φ z times the constant times the integral.
-  simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
+  simp [normalizedCellIntegral, inner_smul_left_eq_smul, inner_smul_right_eq_smul, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
       head_q, prod_smul_left, prod_smul_right,
     realFrameGram_cellChart norm_z.le, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),

@@ -142,7 +142,8 @@ private lemma fixesLeft_diagonalPeriodIntegrand (D : Data P) (ϑ : D.MFoldTwist)
   have hγ' : γ' ∈ (D.gridSpace 0 true j j).Γ := by
     simp only [γ', gridSpace_diag hj, mem_Gamma_iff_range, Space.reindex, Space.sum, ← map_inv,
       reindex_equiv (D.gridDiagEquiv j)] at hγ ⊢
-    simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using hγ
+    simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using
+      And.intro hγ (show ∃ y : D.E, toAdele y = 1 from ⟨1, map_one toAdele⟩)
   have h_mul : diagonalPeriodEmb ϑ hj (γ * x) = γ' * diagonalPeriodEmb ϑ hj x := by
     have h_pair : (γ * x, ((1, (gridModulus ϑ).flipScalar ^ j) :
           G D.E (fun _ : Unit ↦ (-1) ^ j))) =

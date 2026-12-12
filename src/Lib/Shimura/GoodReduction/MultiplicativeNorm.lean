@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Order.Filter.AtTopBot.ModEq
+
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -468,16 +470,6 @@ lemma exists_theta_identity (hd : star c = d)
       rw [map_mul, Complex.conj_conj]
       ring
     _ = δ ^ 8 := by rw [a_mul_conj, one_pow, mul_one]
-
-omit h in
-/-- Let `v` be a valuation on `ℂ` with values in `ℝ≥0`, let `p` be a prime and `ζ` a `p ^ n`-th root
-of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
-theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
-    (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  let ζ₀ : v.integer := ⟨ζ, (v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
-  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
-    hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
-  simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
 
 omit h in
 /-- If `S ≤ max (√T) (ρ * S)` in `ℝ≥0` with `ρ < 1`, then `S ^ 2 ≤ T`. -/

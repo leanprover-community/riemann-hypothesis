@@ -121,8 +121,16 @@ modulo `p`. -/
 lemma natCast_dvd_frobE_zero_pow_sub_frobE (hk : k.IsUnramified) (a : ℕ) :
     (p : k.S) ∣ k.frobE 0 ^ p ^ a - k.frobE a := by
   obtain ⟨hE, -, -⟩ := hk
-  simpa [k.dvd_iff_coe_dvd, val_frobE, hE, phi_pow_smul_z, ← sub_sub, dvd_sub_left] using
-    sub_dvd_pow_sub_pow (k.z + p) k.z (p ^ a)
+  rw [k.dvd_iff_coe_dvd]
+  change (p : Ainf) ∣ (k.frobE 0).val ^ p ^ a - (k.frobE a).val
+  rw [val_frobE, val_frobE, pow_zero, one_smul, hE]
+  let F : Ainf →+* Ainf := MulSemiringAction.toRingHom _ _ (FrobGroup.φ ^ a)
+  change (p : Ainf) ∣ ((k.z : Ainf) + p) ^ p ^ a - F ((k.z : Ainf) + p)
+  rw [map_add, map_natCast]
+  change (p : Ainf) ∣ ((k.z : Ainf) + p) ^ p ^ a - (FrobGroup.φ ^ a • k.z.val + p)
+  rw [phi_pow_smul_z, ← sub_sub]
+  exact dvd_sub (by simpa only [add_sub_cancel_left] using
+    sub_dvd_pow_sub_pow ((k.z : Ainf) + p) (k.z : Ainf) (p ^ a)) dvd_rfl
 
 /-- Let `S` be a side on an unramified chart and `i` a letter, and suppose that no multiple of `p`
 lies strictly between `c 0 v` and `c 0 v + N` for any `v`. Then some operator `A` of cost `0` on the

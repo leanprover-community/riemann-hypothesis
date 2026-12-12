@@ -89,8 +89,8 @@ lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRin
   -- Over an Artinian algebra the kernel of a field point is a minimal prime.
   have : IsArtinianRing R := IsArtinianRing.of_finite K R
   have : Nontrivial K := GroupWithZero.toNontrivial
-  have : (RingHom.ker c).IsPrime := RingHom.ker_isPrime c
-  have hm : RingHom.ker c ∈ (⊥ : Ideal R).minimalPrimes :=
+  have : (RingHom.ker c.toRingHom).IsPrime := RingHom.ker_isPrime c.toRingHom
+  have hm : RingHom.ker c.toRingHom ∈ (⊥ : Ideal R).minimalPrimes :=
     IsArtinianRing.mem_minimalPrimes bot_le
   -- The derivation preserves this prime, so the derivative of f vanishes at c.
   have h := D.apply_mem_of_mem_minimalPrimes (I := ⊥) (by simp) hm
@@ -155,18 +155,18 @@ lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K
     ∃ o : S →ₐ[V] K, o s ≠ 0 := by
   -- Work on `R = K ⊗[V] S`, where `1 ⊗ s ≠ 0` by flatness. Choose a `K`-point `c` that kills the
   -- annihilator of `1 ⊗ s`. Translation extends a tangent vector at `c` to a derivation of `R`,
-  -- which must vanish at `c`; by Nakayama `ker c` is then killed by some `b` with `c b ≠ 0`, so
-  -- `1 ⊗ s ∉ ker c`.
+  -- which must vanish at `c`; by Nakayama `ker c.toRingHom` is then killed by some `b` with `c b ≠ 0`, so
+  -- `1 ⊗ s ∉ ker c.toRingHom`.
   have h_ann : Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≠ ⊤ := by
     simpa using (includeRight_injective (FaithfulSMul.algebraMap_injective V K)).ne hs
   obtain ⟨c, hc⟩ : ∃ c : K ⊗[V] S →ₐ[K] K,
-      Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker c :=
+      Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker c.toRingHom :=
     nullstellensatz_exists_le_ker h_ann
   refine ⟨(AlgHom.liftEquiv ..).symm c, fun hcs ↦ ?_⟩
-  obtain ⟨b, hb, hcb⟩ : ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker c), c b ≠ 0 :=
+  obtain ⟨b, hb, hcb⟩ : ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker c.toRingHom), c b ≠ 0 :=
     exists_mem_colon_of_tangent (x := c) rfl bot_le fun v hv _ ↦
       tangent_snd_eq_zero_of_isCoset hι_mono h_coset c v hv
-  -- If `1 ⊗ s ∈ ker c`, then `b` kills it, so `b` lies in its annihilator and `c b = 0`.
+  -- If `1 ⊗ s ∈ ker c.toRingHom`, then `b` kills it, so `b` lies in its annihilator and `c b = 0`.
   exact hcb (hc ((Ideal.mem_torsionOf_iff _ _).mpr
     ((Submodule.mem_bot _).mp (Submodule.mem_colon.mp hb (includeRight s) hcs))))
 
@@ -191,7 +191,7 @@ lemma ker_factors_of_points [ValuativeArc V] [IsSeparated B.hom] (ψ : A ⟶ B) 
   have h_coset {T : Over (Spec (CommRingCat.of V))} (x y w : T ⟶ specOver V S) :
       ∃ u : T ⟶ specOver V S, u ≫ ι = x ≫ ι - y ≫ ι + w ≫ ι :=
     h_ker _ (by simp [hι, add_comp, AddGrpObj.sub_comp])
-  have h_pts (o : S →ₐ[V] ℂ) : I ≤ RingHom.ker o := by
+  have h_pts (o : S →ₐ[V] ℂ) : I ≤ RingHom.ker o.toRingHom := by
     -- The multiples of the point `o` are among the finitely many `ℂ`-points of the kernel.
     have h_fin : IsOfFinAddOrder (specOver.map o ≫ ι) := by
       refine finite_multiples.mp
@@ -561,12 +561,12 @@ lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [Comm
   induction s using Finset.induction_on generalizing a with
   | empty => simp
   | insert j s hj ih =>
-    -- By Nakayama, `ϖ` generates `ker (θ j)` near `o`: some `ρ` with `o ρ ≠ 0` multiplies
-    -- `ker (θ j)` into `(ϖ)`.
+    -- By Nakayama, `ϖ` generates `ker (θ j).toRingHom` near `o`: some `ρ` with `o ρ ≠ 0` multiplies
+    -- `ker (θ j).toRingHom` into `(ϖ)`.
     set ϖ : S := algebraMap O S (θ j T) - T with hϖ
-    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (ker (θ j)), o ρ ≠ 0 := by
+    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (ker (θ j).toRingHom), o ρ ≠ 0 := by
       refine exists_mem_colon_of_tangent (AlgHom.ext (hθo j)) ?_ fun v hv h_ker ↦ hT v hv ?_
-      · show Ideal.span {ϖ} ≤ ker (θ j)
+      · show Ideal.span {ϖ} ≤ ker (θ j).toRingHom
         simp [hϖ]
       · show TrivSqZeroExt.snd (v T) = 0
         have hv_zero : v ϖ = 0 := h_ker (Ideal.mem_span_singleton_self ϖ)
@@ -574,7 +574,7 @@ lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [Comm
     replace hρ : ∀ c : S, θ j c = 0 → ϖ ∣ ρ * c := by
       simpa [mem_colon, Ideal.mem_span_singleton] using hρ
     obtain ⟨b, hb⟩ : ϖ ∣ ρ * a := hρ a (ha j (mem_insert_self j s))
-    -- The other sections do not kill `ϖ`: else they would kill `ker (θ j)` and equal `θ j`.
+    -- The other sections do not kill `ϖ`: else they would kill `ker (θ j).toRingHom` and equal `θ j`.
     have hρ_ne (i : J) : θ i ρ ≠ 0 := fun h_zero ↦ hρo (by rw [← hθo i, h_zero, map_zero])
     have hϖ_ne (i : J) (hi : i ∈ s) : θ i ϖ ≠ 0 := by
       intro hϖ_zero
@@ -754,7 +754,7 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
     simpa [Spec.map_surjective.exists, OverMorphism.ext_iff, ← Spec.map_comp, Spec.map_inj,
       CommRingCat.hom_ext_iff, RingHom.ext_iff] using homMk_surjective z'
   -- Now `z` is given by a ring map `γ : S → B`, and `o = π ∘ γ`.
-  let o : S →ₐ[V] k := ⟨.comp π γ.hom, by simp [hγ, algebraMap_toAlgebra]⟩
+  let o : S →ₐ[V] k := { toRingHom := .comp π γ.hom, commutes' := by simp [hγ, algebraMap_toAlgebra] }
   obtain ⟨T, hT⟩ :=
     exists_detecting_tangent_vectors y ho.baseHom_eq_comp hb h_coprime ι_ker ι_lift o
   let t : B := algebraMap k B (o T) - γ T

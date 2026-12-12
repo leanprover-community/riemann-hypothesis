@@ -118,7 +118,7 @@ open Algebra Ideal Quotient
 every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`. -/
 lemma New.nullstellensatz_exists_le_ker {k A : Type*} [Field k] [IsAlgClosed k] [CommRing A]
     [Algebra k A] [FiniteType k A] {J : Ideal A} (hJ : J ≠ ⊤) :
-    ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker φ := by
+    ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker φ.toRingHom := by
   -- The quotient by a maximal ideal `m ⊇ J` is a field, finite over `k` (Zariski's lemma), so it
   -- embeds into the algebraically closed field `k`.
   obtain ⟨m, hm : m.IsMaximal, hJm : J ≤ m⟩ := J.exists_le_maximal hJ
@@ -135,16 +135,16 @@ section TangentNakayama
 open DualNumber RingHom Algebra Ideal
 
 /-- Nakayama's lemma in tangent form. Let `x : S → V` be a section of a finite type `V`-algebra,
-`o : S → k` the field-valued point on it given by `V → k`, and `I ⊆ ker x` an ideal. If every
+`o : S → k` the field-valued point on it given by `V → k`, and `I ⊆ ker x.toRingHom` an ideal. If every
 lift `w` of `o` to the dual numbers `k[ε]` that kills `I` has zero `ε`-part (no nonzero tangent
-vector along the fibre kills `I`), then `I` generates `ker x` near `o`: some `b` with `o b ≠ 0`
-has `b * ker x ⊆ I`. -/
+vector along the fibre kills `I`), then `I` generates `ker x.toRingHom` near `o`: some `b` with `o b ≠ 0`
+has `b * ker x.toRingHom ⊆ I`. -/
 lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] [Algebra V S]
     [FiniteType V S] [Field k] [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
-    (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker x)
-    (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (ker x), o b ≠ 0 :=
-  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime o) hI h_tan
+    (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker x.toRingHom)
+    (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker w.toRingHom → ∀ s : S, (w s).snd = 0) :
+    ∃ b ∈ I.colon (ker x.toRingHom), o b ≠ 0 :=
+  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime o.toRingHom) hI h_tan
 
 end TangentNakayama
 
@@ -175,7 +175,7 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
   let origin : MvPolynomial ι A →ₐ[A] ResidueField A := aeval 0
   have origin_eq_zero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) : origin q = 0 := by
     simpa [origin, constantCoeff_eq] using hq
-  have hker : Ideal.span (Set.range (X - p)) ≤ RingHom.ker origin :=
+  have hker : Ideal.span (Set.range (X - p)) ≤ RingHom.ker origin.toRingHom :=
     Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
   have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
     ext i j

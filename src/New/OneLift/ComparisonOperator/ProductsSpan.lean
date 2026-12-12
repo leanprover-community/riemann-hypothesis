@@ -220,7 +220,7 @@ lemma polyMatrixCoeff_paddedMinorProd_ne_zero_and_bounded (γ e : D.Φ → ℤ) 
   · -- Up to factors of modulus one this is an inner product; apply Cauchy–Schwarz.
     have h_phase : ‖polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ e (paddedMinorProd j) h h'‖ =
         ‖inner ℂ (l v) (l (realWeil (pairHomInf (h, h')) v))‖ := by
-      simp [polyMatrixCoeff, realPairWeil, v, ε, ← h_inner]
+      simp [polyMatrixCoeff, realPairWeil, v, ε, ← h_inner, inner_smul_right]
     have h_iso : ‖l (realWeil (pairHomInf (h, h')) v)‖ = ‖l v‖ := by
       simpa using h_unitary (pairHomInf (h, h')) v
     grw [h_phase, norm_inner_le_norm, h_iso]

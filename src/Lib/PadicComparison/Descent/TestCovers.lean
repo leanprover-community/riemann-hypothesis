@@ -181,7 +181,7 @@ lemma exists_quotient {e : c.ProdRing} (he : IsIdempotentElem e) (he_ne : e ≠ 
   have hf_surj : Surjective f := Subtype.surjective_restrict fun i ↦ e i ≠ 1
   have hf_zero : f e = 0 :=
     funext fun i ↦ eq_zero_of_mul_eq_self_left i.property (congrFun he i.val)
-  have hf_ker : ker f ≤ span {e} := by
+  have hf_ker : ker f.toRingHom ≤ span {e} := by
     -- `x ∈ ker f` vanishes on the cells where `e` is not `1`, so `x = x * e`
     refine fun x hx ↦ mem_span_singleton'.mpr ⟨x, ?_⟩
     have hx_zero (i : c.Index) (hi : e i ≠ 1) : x i = 0 := congrFun hx ⟨i, hi⟩
@@ -274,7 +274,7 @@ noncomputable def homTiltIso {b : CommAlg OFlat} [PerfectRing b p] :
       have h_alg : f.comp (algebraMap OFlat b) = PreTilt.map p c.structureMap :=
         theta_comp_bijective.injective
           (RingHom.ext fun x ↦ (hg x).trans (WittVector.theta_natural c.structureMap x).symm)
-      refine ⟨⟨ofHom ⟨f, (f.comp _).congr_fun h_alg⟩⟩, ?_, fun ⟨f'⟩ hf' ↦ ?_⟩
+      refine ⟨⟨ofHom { toRingHom := f, commutes' := (f.comp _).congr_fun h_alg }⟩, ?_, fun ⟨f'⟩ hf' ↦ ?_⟩
       · exact ext_apply fun _ ↦ c.thetaIso_hom_one_tmul _
       · -- `f'` and `f` have the same image under `θ ∘ W(–)`, read off from `hf'` at `1 ⊗ x`.
         have h_eq : f'.hom.toRingHom = f := h_unique _ <| RingHom.ext fun x ↦
@@ -287,7 +287,8 @@ instance : tilt.Full where
     have := X.isIntegralPerfectoid_prodRing
     let ⟨h, h_tilt, h_alg⟩ := PreTilt.exists_map_eq_and_comp_eq X.structureMap Y.structureMap
       (g := f.hom.toRingHom) f.hom.comp_algebraMap
-    ⟨⟨h, RingHom.congr_fun h_alg⟩, CommAlgCat.hom_ext (AlgHom.toRingHom_injective h_tilt)⟩
+    ⟨{ toRingHom := h, commutes' := RingHom.congr_fun h_alg },
+      CommAlgCat.hom_ext (AlgHom.toRingHom_injective h_tilt)⟩
 
 instance : algFunctor.Faithful := ⟨congrArg hom⟩
 
@@ -505,7 +506,7 @@ instance hasCoveringPoints_padic : HasCoveringPoints algFunctor :=
         (evalRingHom (fun q : Idx ↦ _ ⧸ q.val) (idx d z.down.hom.toRingHom j))
     have hψ (x : B) : ψ (y.snd.down.hom x) = z.down.hom x :=
       funext fun j ↦ RingHom.congr_fun (hφ d z.down.hom.toRingHom j) x
-    exact ⟨⟨⟨ψ, fun a ↦ (hψ _).trans (z.down.hom.commutes a)⟩⟩,
+    exact ⟨⟨{ toRingHom := ψ, commutes' := fun a ↦ (hψ _).trans (z.down.hom.commutes a) }⟩,
       congrArg ULift.up (ConcreteCategory.ext_apply hψ)⟩
 
 /-- The functor `New.Variety.PadicTest.algFunctor` is full: maps of tests are by definition the
@@ -550,7 +551,7 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
   -- comparison ideal is killed.
   choose J hJ using fun i : Fin m ↦ hX.exists_ideal _ (p.app _ ⟨e i.succ⟩) (p.app _ ⟨e 0⟩)
   have eq_iff_ker {S : CommAlg A} (φ : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ S) (i : Fin m) :
-      p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom := by
+      p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom.toRingHom := by
     have natural (j : Fin (m + 1)) : p.app S ⟨e j ≫ φ⟩ = X.map φ (p.app _ ⟨e j⟩) :=
       types_congr_hom (p.naturality φ) ⟨e j⟩
     simpa only [natural] using hJ i S φ
@@ -562,7 +563,7 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
   refine ⟨_, ⟨fun i ↦ ⟨e i ≫ π⟩, fun i j ↦ (eq_first i).trans (eq_first j).symm⟩, fun d x ↦ ?_⟩
   -- A compatible tuple kills every defining ideal and factors through the quotient.
   let σ : (∐ fun _ ↦ T) ⟶ ι.obj d := Limits.Sigma.desc fun i : Fin (m + 1) ↦ (x.val i).down
-  have h_kill : iSup J ≤ RingHom.ker σ.hom := iSup_le fun i ↦ (eq_iff_ker σ i).1 (by
+  have h_kill : iSup J ≤ RingHom.ker σ.hom.toRingHom := iSup_le fun i ↦ (eq_iff_ker σ i).1 (by
     -- `using!` unfolds the represented coordinates to the components of the compatible tuple.
     simpa [e, σ] using! x.prop i.succ 0)
   -- coordinate `i` of the factored tuple is `Sigma.ι i ≫ σ`, which is `x.val i`

@@ -275,7 +275,16 @@ private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.
   refine ker_int.norm_le_one hχ hχ D.normQ_mul_M_pow_mem_modulus
     (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
     ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
-  simp [variableMinor, det_apply]
+  rw [map_prod]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  rw [map_pow]
+  congr 1
+  unfold variableMinor
+  rw [RingHom.map_det]
+  congr 1
+  apply Matrix.ext
+  intro i j
+  exact MvPolynomial.map_X _ _
 
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
