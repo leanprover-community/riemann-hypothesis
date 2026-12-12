@@ -123,8 +123,6 @@ lemma HasCellRank.hasCellRank_cellRank {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
     (h : S.HasCellRank j γ) : S.HasCellRank (S.cellRank γ) γ :=
   Classical.epsilon_spec (p := fun i : Fin (𝔰.ϱ + 2) ↦ S.HasCellRank i γ) ⟨j, h⟩
 
-variable [HasEnoughRootsOfUnity E 5040]
-
 /-- For a subspace `V` of the definite space `X₀` and the lattice `Λ` of the class `c`, the real
 number `S.latticeDisc c V` is at least `1`. It is the square root of the generalised index
 (`New.genIndex`) of the Gram determinant of a basis of `Λ ∩ V` over `Ô E`: for an integral

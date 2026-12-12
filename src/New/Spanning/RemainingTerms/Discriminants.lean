@@ -348,8 +348,8 @@ lemma discriminant_saturatedLattice :
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
   rw [saturatedLattice, sublatticeDiscriminant, h_basis, discriminant_colLattice hy_inv]
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let the matrix `H` over `𝔸f E` have the left inverse `H'`, and let `V` be a
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- Let `E` be a CM field, `𝔸f E` its finite adeles and `Ô E` the integral ones. Let the matrix `H` over `𝔸f E` have the left inverse `H'`, and let `V` be a
 subspace of `E ^ κ`. Suppose that, for every adelic matrix `m` with `finrank E V` columns, the Gram
 matrix `mᴴ * m` has entries in `Ô E` whenever `H * m` has. Then the discriminant
 `sublatticeDiscriminant h_left_inv V` is at least `1`. -/
@@ -364,7 +364,10 @@ lemma one_le_sublatticeDiscriminant
   have h_unit : IsUnit (mᴴ * m).det := genIndex.apply_ne_zero_iff.1 (Real.sqrt_pos.1 h_pos).ne'
   have h_gram_int : IsIntMatrix (Ô E) (mᴴ * m) :=
     h_int m (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
-  exact Real.one_le_sqrt.2 (one_le_genIndex h_gram_int.det_mem h_unit)
+  apply Real.one_le_sqrt.2
+  have h_index_pos := Real.sqrt_pos.1 h_pos
+  rw [genIndex_eq_card isOpen_Ô isCompact_Ô h_gram_int.det_mem h_unit] at h_index_pos ⊢
+  exact_mod_cast h_index_pos
 
 end Saturated
 

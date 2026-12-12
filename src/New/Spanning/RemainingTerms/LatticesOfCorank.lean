@@ -483,6 +483,7 @@ lemma mul_inv_pow_le_of_mul_le {d i H : ℝ} (hd : 1 ≤ d) (hi : 1 ≤ i) (hH :
       gcongr
     _ = H ^ (μ + 2) * ((d ^ (k + 1))⁻¹ * i⁻¹ ^ (r + μ)) := by ring
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- For a finite adelic unitary `u` and a subspace `V` of `E ^ κ`, the lattice of the adelic points
 of `V` in `u Ô ^ κ` has discriminant at least `1`. -/
 lemma one_le_sublatticeDiscriminant_unimodular (u : Gf E 𝔰.κ) (V : Submodule E (𝔰.κ → E)) :
