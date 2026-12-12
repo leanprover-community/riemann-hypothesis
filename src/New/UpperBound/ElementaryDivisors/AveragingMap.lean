@@ -146,23 +146,19 @@ private lemma aeval_conjSubst_X_eq_letterConj (g : GL (Fin k) W) (s : ZMod N) (b
         rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
         (X (s, b, c)) =
       (T.map C).letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c := by
-  have h_lhs : aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
-      rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
-      (X (s, b, c)) = ∑ b' : Fin k, ∑ c' : Fin k,
-      C (T.embedding s (g⁻¹.val b b')) * C (T.embedding s (g.val c' c)) * X (s, b', c') := by
-    rw [show aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
-        rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
-        (X (s, b, c)) =
-        rename (fun u : Fin k × Fin k ↦ (s, u)) (conjSubst (T.embedding s) g (X (b, c))) from
-        aeval_X _ _,
-      conjSubst, linSubst, aeval_X, map_sum, sum_prod_type]
-    refine sum_congr rfl fun b' _ ↦ sum_congr rfl fun c' _ ↦ ?_
-    rw [map_smul, rename_X, kroneckerMap_apply, transpose_apply, smul_eq_C_mul, C_mul]
-  rw [h_lhs, sum_comm, letterConj, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, Matrix.mul_apply]
-  refine sum_congr rfl fun c' _ ↦ ?_
-  rw [Matrix.mul_apply, sum_mul]
-  refine sum_congr rfl fun b' _ ↦ ?_
-  rw [Matrix.map_apply, Matrix.map_apply, of_apply, mul_right_comm]
+  let φ : W →+* MvPolynomial (ZMod N × Fin k × Fin k) O := C.comp (T.embedding s)
+  let M : Matrix (Fin k) (Fin k) (MvPolynomial (ZMod N × Fin k × Fin k) O) :=
+    of fun i j ↦ X (s, i, j)
+  -- Vectorizing the transposed generic matrix puts its variables in row-column order.
+  have h := congrFun (kronecker_mulVec_vec (g.val.map φ)ᵀ Mᵀ (g⁻¹.val.map φ)) (b, c)
+  rw [← transpose_mul, ← transpose_mul] at h
+  rw [aeval_X, conjSubst, linSubst, aeval_X, map_sum]
+  change _ = (g⁻¹.val.map φ * M * g.val.map φ) b c
+  rw [Matrix.mul_assoc]
+  refine Eq.trans ?_ h
+  refine sum_congr rfl fun i _ ↦ ?_
+  rcases i with ⟨i, j⟩
+  rw [map_smul, rename_X, smul_eq_C_mul, kroneckerMap_apply, C_mul]
   rfl
 
 /-- Let `T` be a Frobenius cycle, with ring maps `T.embedding j : W →+* O` for the letters
