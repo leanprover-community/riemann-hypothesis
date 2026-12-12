@@ -85,12 +85,6 @@ open NumberField Matrix Function Subtype
 variable {E : Type*} [Field E] [CMType E]
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s)
 
-/-- The ring of finite adeles is nontrivial, since it maps to the completion at a finite place. -/
-instance {E : Type*} [Field E] [NumberField E] : Nontrivial (𝔸f E) := by
-  obtain ⟨w⟩ : Nonempty (FinPlace E) := (IsDedekindDomain.HeightOneSpectrum.equivMaximalSpectrum
-    (RingOfIntegers.not_isField E)).nonempty
-  exact (evalAt w).domain_nontrivial
-
 namespace Space
 
 lemma adeleMatrix_ratEmbed (γ : U V.J) :

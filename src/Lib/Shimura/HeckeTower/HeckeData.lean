@@ -899,7 +899,7 @@ lemma eventually_isNeat :
     simpa [J, Submodule.map_span, h_algebraMap] using h_cong_𝔑
   -- An integer divisible by `𝔑` in `Ô E` is divisible by `𝔑` in `𝓞 E`, so lies in `w`.
   have hJI : under (𝓞 E) J ≤ w.asIdeal := fun a ha ↦
-    mem_of_dvd _ ((dvd_iff_Ô h𝔑).1 (mem_span_singleton.1 ha)) h𝔑w
+    mem_of_dvd _ (dvd_iff_Ô.1 (mem_span_singleton.1 ha)) h𝔑w
   exact hx.eq_one_of_congr_large_norm J (levelGU.isScalarFrame_inv_one h_level) h_cong hℓ hw_large
     hJI
 

@@ -94,7 +94,7 @@ lemma New.Rows.span_piM {P : Parameters} (D : Data P) :
   have h_places (w : FinPlace D.E) : D.piM ∈ w.asIdeal ↔ w ∈ Set.range D.chosenPlace := by
     simp [D.range_chosenPlace, Data.IsChosen]
   ext x
-  rw [Ideal.mem_span_singleton, ← dvd_iff_Ô D.piM_ne_zero,
+  rw [Ideal.mem_span_singleton, ← dvd_iff_Ô,
     dvd_iff_reduceAt_eq_zero D.intValuation_piM,
     mem_prod_finPlace_iff D.isConjApart_chosenPlace.injective]
   simp only [h_places, Set.forall_mem_range]

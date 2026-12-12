@@ -754,15 +754,28 @@ lemma exists_dvd_algebraMap_sub {a : 𝓞 E} (ha : a ≠ 0) (x : Ô E) :
   refine ⟨b, ?_⟩
   rwa [← neg_sub x, dvd_neg]
 
+/-- The ring of finite adeles is nontrivial, since it maps to the completion at a finite place. -/
+instance {E : Type*} [Field E] [NumberField E] : Nontrivial (𝔸f E) := by
+  obtain ⟨w⟩ : Nonempty (FinPlace E) := (IsDedekindDomain.HeightOneSpectrum.equivMaximalSpectrum
+    (RingOfIntegers.not_isField E)).nonempty
+  exact (evalAt w).domain_nontrivial
+
 section IdealQuotients
 
 open Ideal Ideal.Quotient
 
 variable {a b : 𝓞 E}
 
-/-- For integers a ≠ 0 and b of E, a divides b in Ô if and only if it does so in 𝓞_E. -/
-lemma dvd_iff_Ô (ha_ne : a ≠ 0) :
+/-- For integers a and b of E, a divides b in Ô if and only if it does so in 𝓞_E. -/
+lemma dvd_iff_Ô :
     algebraMap (𝓞 E) (Ô E) a ∣ algebraMap (𝓞 E) (Ô E) b ↔ a ∣ b := by
+  rcases eq_or_ne a 0 with rfl | ha_ne
+  · have hinj : Function.Injective (algebraMap (𝓞 E) (Ô E)) := by
+      intro x y h
+      have hxy : (x : 𝔸f E) = (y : 𝔸f E) := congrArg Subtype.val h
+      exact RingOfIntegers.coe_injective ((algebraMap E (𝔸f E)).injective hxy)
+    simp only [map_zero, zero_dvd_iff]
+    exact map_eq_zero_iff _ hinj
   have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
   have h := FiniteAdeleRing.algebraMap_mem_completedIdeal_iff (K := E) hI (r := b)
   simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton,
