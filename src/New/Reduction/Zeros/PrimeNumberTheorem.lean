@@ -67,13 +67,17 @@ lemma abs_countError_le {t : ℝ} (ht : 0 ≤ t) : |countError d q t| ≤ 13 * t
 omit [NeZero q] in
 /-- Let `d` be a prime and let `λ(n) = lambdaKResidueClass d q n` be `Λ(n) (1 - (n/d))` for `n ≡ 1`
 mod `q` and `0` otherwise. For the error `𝓔_q(t) = countError d q t`, that is
-`∑_{n ≤ t} λ(n) - t / φ(q)`, the function `𝓔_q(t) t⁻²` is integrable on every interval `[y, z]` with
-`1 ≤ y ≤ z`. -/
-lemma intervalIntegrable_countError_div_sq {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
+`∑_{n ≤ t} λ(n) - t / φ(q)`, the function `𝓔_q(t) t⁻²` is integrable between any
+positive endpoints `y` and `z`. -/
+lemma intervalIntegrable_countError_div_sq {y z : ℝ} (h_pos : 0 < min y z) :
     IntervalIntegrable (fun t : ℝ ↦ countError d q t / t ^ 2) volume y z := by
-  have h_ne (t : ℝ) (ht : t ∈ Set.Icc y z) : t ^ 2 ≠ 0 := by positivity [hy.trans ht.1]
+  wlog hyz : y ≤ z generalizing y z
+  · exact (this (by rwa [min_comm]) (le_of_not_ge hyz)).symm
+  have hy : 0 < y := h_pos.trans_le (min_le_left _ _)
+  have h_ne (t : ℝ) (ht : t ∈ Set.Icc y z) : t ^ 2 ≠ 0 := by
+    positivity [hy.trans_le ht.1]
   have h_sum : IntegrableOn (fun t : ℝ ↦ (t ^ 2)⁻¹ * ∑ n ∈ Icc 0 ⌊t⌋₊, lambdaKResidueClass d q n)
-      (Set.Icc y z) := integrableOn_mul_sum_Icc _ (zero_le_one.trans hy)
+      (Set.Icc y z) := integrableOn_mul_sum_Icc _ hy.le
     (ContinuousOn.integrableOn_Icc (by fun_prop (disch := assumption)))
   have h_main : IntegrableOn (fun t : ℝ ↦ t / φ q / t ^ 2) (Set.Icc y z) :=
     ContinuousOn.integrableOn_Icc (by fun_prop (disch := assumption))
@@ -106,8 +110,8 @@ lemma abs_primeRemainder_sub_le_log {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
         rw [primeRemainder_eq_integral_countError_sub hy,
           primeRemainder_eq_integral_countError_sub (hy.trans hyz),
           sub_sub_sub_cancel_right, intervalIntegral.integral_interval_sub_left
-            (intervalIntegrable_countError_div_sq le_rfl (hy.trans hyz))
-            (intervalIntegrable_countError_div_sq le_rfl hy), norm_eq_abs]
+            (intervalIntegrable_countError_div_sq (by simp [min_eq_left (hy.trans hyz)]))
+            (intervalIntegrable_countError_div_sq (by simp [min_eq_left hy])), norm_eq_abs]
     _ ≤ ∫ t in y..z, 13 * (1 / t) := by
       apply intervalIntegral.norm_integral_le_of_norm_le hyz
       · refine .of_forall fun t ht ↦ ?_
