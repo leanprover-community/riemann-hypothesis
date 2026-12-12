@@ -109,10 +109,10 @@ lemma mem_scaledIntegralBox_iff_exists {t : (𝔸f K)ˣ} {x : ι → 𝔸f K} :
   rintro ⟨y, hy, heq⟩
   rwa [heq, smul_smul, t.inv_mul, one_smul]
 
-/-- If `a ∣ b`, the box scaled by `b` is contained in the one scaled by `a`. -/
-lemma scaledIntegralBox_le_of_dvd {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (h : a ∣ b) :
+/-- If `b` is nonzero and `a ∣ b`, the box scaled by `b` is contained in the one scaled by `a`. -/
+lemma scaledIntegralBox_le_of_dvd {a b : ℕ} (hb : b ≠ 0) (h : a ∣ b) :
     scaledIntegralBox ι T (isUnit_natCast_finAdele (E := K) hb).unit ≤
-      scaledIntegralBox ι T (isUnit_natCast_finAdele (E := K) ha).unit := by
+      scaledIntegralBox ι T (isUnit_natCast_finAdele (E := K) (ne_zero_of_dvd_ne_zero hb h)).unit := by
   intro x hx
   obtain ⟨c, rfl⟩ := h
   obtain ⟨y, hy, heq⟩ := mem_scaledIntegralBox_iff_exists.1 hx
@@ -264,7 +264,7 @@ lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K
       (continuous_const_smul (facIdele K (i x))⁻¹.val)).preimage
       (continuous_sub_right x)) fun y _ ↦ Set.mem_iUnion.2 ⟨y, by simp [U]⟩
   have h_nested : Antitone (fun j : ℕ ↦ scaledIntegralBox ι T (facIdele K j)) :=
-    fun i j hij ↦ scaledIntegralBox_le_of_dvd i.factorial_ne_zero j.factorial_ne_zero
+    fun i j hij ↦ scaledIntegralBox_le_of_dvd j.factorial_ne_zero
       (Nat.factorial_dvd_factorial hij)
   -- Classes with zero centre value can be discarded by constancy.
   refine mem_of_nested_cosets h_nested i P (F.filter (fun x ↦ Φ x ≠ 0))
