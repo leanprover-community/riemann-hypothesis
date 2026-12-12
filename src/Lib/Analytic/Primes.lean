@@ -96,6 +96,30 @@ section Circle
 
 variable {a : ℕ → ℝ} {b : ℕ → ℂ} {F : ℂ → ℂ} {X U C : ℝ}
 
+/-- At the real reference point the terms of the nonnegative Dirichlet series are already
+nonnegative, so taking their norms does not change the sum. Since `1 / U` lies inside the disc
+of radius `1 / X` where `‖F‖ ≤ 2`, the sum is at most `2 * U`. -/
+private lemma New.hasSum_norm_term_reference_line (ha : ∀ n : ℕ, 0 ≤ a n)
+    (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
+    (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hX_pos : 0 < X) (hXU : X ≤ U) :
+    HasSum (fun n : ℕ ↦ ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖)
+        (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re ∧
+      (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re ≤ 2 * U := by
+  have hU_pos : 0 < U := hX_pos.trans_le hXU
+  have h_norm : HasSum (fun n : ℕ ↦ (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ : ℂ))
+      (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)) := by
+    refine (h_series _ (by simpa using hU_pos)).congr_fun fun n ↦ ?_
+    -- The order on `ℂ` is not in scope, so the two facts `0 ≤ _` in `ℂ` are left to `mod_cast`.
+    exact norm_of_nonneg' (mod_cast term_nonneg (mod_cast ha n) (1 + U⁻¹))
+  have h_total : (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re ≤ 2 * U := by
+    have h_abs : ‖((U⁻¹ : ℝ) : ℂ)‖ = U⁻¹ := by simp [hU_pos.le]
+    have h_disc : ‖((U⁻¹ : ℝ) : ℂ)‖ ≤ X⁻¹ := h_abs.trans_le (inv_anti₀ hX_pos hXU)
+    calc
+      _ ≤ ‖F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)‖ := re_le_norm _
+      _ = ‖F (U⁻¹ : ℝ)‖ * U := by rw [norm_div, h_abs, div_inv_eq_mul]
+      _ ≤ 2 * U := mul_le_mul_of_nonneg_right (hF _ h_disc) hU_pos.le
+  exact ⟨hasSum_re h_norm, h_total⟩
+
 /-- Let `a ≥ 0` have the Dirichlet series `F z / z` at `1 + z` for `0 < re z`, with `‖F‖ ≤ 2` on
 `‖z‖ ≤ 1 / X`, and let the series of `b` at `3 / 4` have absolute sum `C ≤ X`, where `200 ≤ X` and
 `X² ≤ U`. If on a set of `n` the terms of the series of `a` at `1 + z` are at most `e ^ E` times
@@ -109,18 +133,8 @@ lemma New.norm_le_of_term_le_majorant (ha : ∀ n : ℕ, 0 ≤ a n)
     (h_le : ∀ n ∈ s, ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤
       rexp E * (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖)) :
     ‖S‖ ≤ rexp E * (3 * U) := by
-  -- The whole series of `a` at `1 + 1 / U` is `U F (1 / U) ≤ 2 U`.
   have hXU : X ≤ U := by nlinarith
-  have hU_pos : 0 < U := by linarith
-  have hX_pos' : 0 < X := by linarith
-  have h_norm : HasSum (fun n : ℕ ↦ (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ : ℂ))
-      (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)) := by
-    refine (h_series _ (by simpa using hU_pos)).congr_fun fun n ↦ ?_
-    -- The order on `ℂ` is not in scope, so the two facts `0 ≤ _` in `ℂ` are left to `mod_cast`.
-    exact norm_of_nonneg' (mod_cast term_nonneg (mod_cast ha n) (1 + U⁻¹))
-  have h_total : (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re ≤ 2 * U := by
-    have h_abs : ‖((U⁻¹ : ℝ) : ℂ)‖ = U⁻¹ := by simp [hU_pos.le]
-    grw [re_le_norm, norm_div, hF _ (h_abs.trans_le (inv_anti₀ hX_pos' hXU)), h_abs, div_inv_eq_mul]
+  obtain ⟨h_norm, h_total⟩ := hasSum_norm_term_reference_line ha h_series hF (by linarith) hXU
   have h_part : HasSum (s.indicator (term (fun n : ℕ ↦ (a n : ℂ)) (1 + z))) S :=
     hasSum_subtype_iff_indicator.1 hS
   have h_bound (n : ℕ) : ‖s.indicator (term (fun n : ℕ ↦ (a n : ℂ)) (1 + z)) n‖ ≤
@@ -129,7 +143,7 @@ lemma New.norm_le_of_term_le_majorant (ha : ∀ n : ℕ, 0 ≤ a n)
     exact indicator_le' h_le (fun _ _ ↦ by positivity) n
   calc
     ‖S‖ ≤ rexp E * ((F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re + C) :=
-      h_part.norm_le_of_bounded (((hasSum_re h_norm).add hC).mul_left _) h_bound
+      h_part.norm_le_of_bounded ((h_norm.add hC).mul_left _) h_bound
     _ ≤ rexp E * (3 * U) := by
       gcongr
       linarith
