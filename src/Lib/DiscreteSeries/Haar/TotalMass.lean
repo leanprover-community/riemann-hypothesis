@@ -34,8 +34,8 @@ throughout.
 
 * `New.exists_hasGramDensity`: near the identity, the image of Lebesgue measure under the
   Gram map `Y ↦ Yᴴ Y` of square matrices is `volU n / 2 ^ n` times Lebesgue measure. Tau Ceti
-  gives the density on Hermitian matrices. Splitting off the last row and column shows that the
-  project's real coordinates give the same measure.
+  gives the density on Hermitian matrices. The change to the project's coordinates preserves the
+  sum of squares, so Gaussian normalization identifies the two Lebesgue measures.
 * `New.isProbabilityMeasure_haarU`: for `J = 1` the measure has mass one, by comparison with the
   polar formula `New.IsGramSection.lintegral_eq`. The same holds for the sign matrix with all signs
   equal to 1.
