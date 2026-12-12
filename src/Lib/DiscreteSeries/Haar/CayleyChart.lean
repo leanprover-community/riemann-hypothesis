@@ -695,9 +695,7 @@ the Jacobian `|(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det|` factors as
 private lemma abs_det_logDerivU_eq_mul_cayleyDensity
     (e : V ≃ₗ[ℝ] Matrix n n ℝ) {c : U J} {Φ : V → U J} {p : V}
     (hΦ_diff : DifferentiableAtU Φ p)
-    (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1))
-    (h_diff : DifferentiableAt ℝ (rotatedCayleyInv c Φ) p)
-    (h_denom : (cayleyDenom J (rotatedCayleyInv c Φ p)).det ≠ 0) :
+    (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1)) :
     |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| =
       |(e.symm ∘ₗ (fderiv ℝ (rotatedCayleyInv c Φ) p).toLinearMap).det| *
         cayleyDensity J (rotatedCayleyInv c Φ p) := by
@@ -708,6 +706,10 @@ private lemma abs_det_logDerivU_eq_mul_cayleyDensity
     filter_upwards [((hΦ_diff.const_mul _).add_const _).continuousAt
       (Units.nhds h_unit.unit)] with q (hq : IsUnit _)
     simp [rotatedCayleyInv, cayleyChart_cayleyChartInv (c * Φ q) hq]
+  have h_diff : DifferentiableAt ℝ (rotatedCayleyInv c Φ) p :=
+    differentiableAt_cayleyChartInv_mul hΦ_diff c h_unit
+  have h_denom : (cayleyDenom J (rotatedCayleyInv c Φ p)).det ≠ 0 :=
+    (cayleyChart_cayleyChartInv (c * Φ p) h_unit).1
   exact (cayleyChart_jacobian (c : GL n ℂ)⁻¹ 1 1 (by simp) e h_diff.hasFDerivAt
     h_denom h_near).2
 
@@ -746,7 +748,6 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
       w p = |(e.symm ∘ₗ (fderiv ℝ Ψ p).toLinearMap).det| * cayleyDensity J (Ψ p) := by
     rw [← hw p (hO_sub p hp)]
     exact abs_det_logDerivU_eq_mul_cayleyDensity e (hΦ_diff p (hO_sub p hp)) (hO_unit p hp)
-      (h_diff p hp) (h_chart p hp).1
   let F (y : Matrix n n ℝ) : ENNReal :=
     ENNReal.ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y)
   let e' : Matrix n n ℝ ≃L[ℝ] V := e.symm.toContinuousLinearEquiv
