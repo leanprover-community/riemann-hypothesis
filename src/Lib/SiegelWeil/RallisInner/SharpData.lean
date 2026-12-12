@@ -120,7 +120,7 @@ lemma IsSharp.isOpen_level (hF : IsSharp b S₀ F J c) : IsOpen (J : Set (Gf E n
   -- The matrix coefficient of `F` is continuous, nonzero at `1` and zero on `stdLevel E n` outside
   -- `J`.
   let U : Set (Gf E n) := (stdLevel E n : Set (Gf E n)) ∩ {g | weilMatrixCoeff b F F (1, g) ≠ 0}
-  have h_open : IsOpen U := isOpen_stdLevel.inter isOpen_ne.preimage_of_continuous
+  have h_open : IsOpen U := isOpen_stdLevel.inter (isOpen_ne.preimage (by fun_prop))
   have h_one : 1 ∈ U := by simp [U, weilMatrixCoeff, hF.self_ne_zero, Prod.mk_one_one]
   have h_sub : U ⊆ J := fun g ⟨g_int, h_ne⟩ ↦ by_contra fun h_not ↦ h_ne <|
     (hF.weilMatrixCoeff_eq g (stdLevel_le_localLevel g_int)).trans

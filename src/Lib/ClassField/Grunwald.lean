@@ -285,7 +285,7 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
       exact mul_mem (Subgroup.mem_iInf.mp hx_R q) (by simp [R])
     exact hw_not_pow q h_loc_pow
   have hR_open (q : Q) : (R q).IsOpen :=
-    (isOpen_of_forall_pow_mem hp.ne_zero fun y ↦ mem_range.mpr ⟨y, rfl⟩).preimage_of_continuous
+    (isOpen_of_forall_pow_mem hp.ne_zero fun y ↦ mem_range.mpr ⟨y, rfl⟩).preimage (by fun_prop)
   have hU_open : U.IsOpen := by
     simpa [U, Subgroup.IsOpen] using
       (isOpen_idelesUnitOff T).inter (isOpen_iInter_of_finite hR_open)
@@ -844,7 +844,7 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
   let S : Set (FinPlace E) := insert (star w) (insert w {u | (p : 𝓞 E) ∈ u.asIdeal})
   have hS : S.Finite := ((finite_natCast_mem p).insert w).insert (star w)
   obtain ⟨ν, hν, h_grun⟩ :=
-    grunwald hp hS ψ hχ_open.preimage_of_continuous fun b ↦ hχ_pow (ideleAt w (star b))
+    grunwald hp hS ψ (hχ_open.preimage (by fun_prop)) fun b ↦ hχ_pow (ideleAt w (star b))
   -- on ideles at `w` the character `ψ` is trivial, and `ψ ∘ star` is `χ` there
   have hν_w (x : (LocField w)ˣ) : abelianLift ν (artinAt Gal(Ω/E) w x) = 1 := by
     simpa [ψ, star_locIdele, hw.symm] using h_grun w x (.inl (by simp [S]))
