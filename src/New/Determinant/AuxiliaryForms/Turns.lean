@@ -983,30 +983,29 @@ lemma sum_formMap_eq_of_squareLaw {z : Bool} {ϑ : D.MFoldTwist} {w : Finset (Gr
   exact h_square
 
 /-- If replacing the `z`-half `q.down.right.append r` of `Γ'` by `q.right.down.append r` (giving
-`Γ`) scales every weighted form-map sum read by a functional depending only on the edges of the
-other half `!z` by `C ϑ`, then `gridPeriod Γ' Ψ' g x = C x.1 * gridPeriod Γ Ψ g x` for every period
-triple `x`. -/
+`Γ`) scales the weighted form-map sums at the twist `x.1` by `C x.1` for functionals depending only
+on the edges of the other half `!z`, then `gridPeriod Γ' Ψ' g x = C x.1 * gridPeriod Γ Ψ g x`. -/
 private lemma gridPeriod_eq_mul_of_sum_formMap_eq {z : Bool} {Γ' : TwoGridPath D.m}
     {q : GridPath 0 D.m a (b + 1)} {r : GridPath (a + 1) b Γ'.diagonalIndex Γ'.diagonalIndex}
     (hΓ' : Γ'.half z = q.down.right.append r)
     {Ψ Ψ' : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ} {C : D.MFoldTwist → ℂ}
     (g : GInf D.E (D.gridSigns true 0 Γ'.diagonalIndex Γ'.diagonalIndex)) (x : D.PeriodTriple) :
     let Γ : TwoGridPath D.m := ⟨Γ'.diagonalIndex, update Γ'.half z (q.right.down.append r)⟩
-    (∀ (ϑ : D.MFoldTwist) (F : D.GridForm z 0 D.m)
-      (l : EdgeTuple ϑ → D.GridForm z Γ'.diagonalIndex Γ'.diagonalIndex →ₗ[ℂ] ℂ),
+    (∀ (F : D.GridForm z 0 D.m)
+      (l : EdgeTuple x.1 → D.GridForm z Γ'.diagonalIndex Γ'.diagonalIndex →ₗ[ℂ] ℂ),
       DependsOn l ((Γ'.half !z).edges !z) →
-      ∑ S ∈ tuplesOn ϑ Γ'.edges, Ψ' ϑ S * l S ((q.down.right.append r).formMap S z F) =
-        C ϑ * ∑ S ∈ tuplesOn ϑ Γ.edges, Ψ ϑ S * l S ((q.right.down.append r).formMap S z F)) →
+      ∑ S ∈ tuplesOn x.1 Γ'.edges, Ψ' x.1 S * l S ((q.down.right.append r).formMap S z F) =
+        C x.1 * ∑ S ∈ tuplesOn x.1 Γ.edges, Ψ x.1 S * l S ((q.right.down.append r).formMap S z F)) →
     gridPeriod Γ' Ψ' g x = C x.1 * gridPeriod Γ Ψ g x := by
   intro Γ h_cross
   rcases x with ⟨ϑ, F₀, F₁⟩
   -- The form that starts in the grid `z` crosses the square, the other half gives the functional.
   cases z
-  · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₀
+  · simpa [gridPeriod, hΓ', Γ] using h_cross F₀
       (fun S ↦ (diagonalPeriodForm ϑ Γ'.diagonalIndex_le g).flip
         ((Γ'.half true).formMap S true F₁))
       fun S S' h ↦ by simp only [(Γ'.half true).formMap_congr (z := true) h]
-  · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₁
+  · simpa [gridPeriod, hΓ', Γ] using h_cross F₁
       (fun S ↦ diagonalPeriodForm ϑ Γ'.diagonalIndex_le g ((Γ'.half false).formMap S false F₀))
       fun S S' h ↦ by simp only [(Γ'.half false).formMap_congr (z := false) h]
 
@@ -1046,11 +1045,13 @@ lemma exists_transfersPeriods_off_diagonal (z : Bool) (hab : a < b) (hb : b < D.
   refine ⟨Ψ, hΨ, fun Ξ hΞ g ↦ ?_⟩
   -- The exchange for a form `F` that starts in the grid `z`, read by functionals `l S` that depend
   -- on the other half of the path only.
-  have h_period (x : D.PeriodTriple) : gridPeriod Γ' Ψ' g x = κ / c x.1 * gridPeriod Γ Ψ g x :=
-    gridPeriod_eq_mul_of_sum_formMap_eq hΓ' g x fun ϑ F l hl ↦ by
-      rw [h_old, h_new]
-      exact sum_formMap_eq_of_squareLaw (h_turn ϑ) (by grind) (by grind) (h_match ϑ) (h_law ϑ) F
-        (hl.mono (by grind))
+  have h_period (x : D.PeriodTriple) : gridPeriod Γ' Ψ' g x = κ / c x.1 * gridPeriod Γ Ψ g x := by
+    obtain ⟨ϑ, F₀, F₁⟩ := x
+    refine gridPeriod_eq_mul_of_sum_formMap_eq hΓ' (Ψ := Ψ) (C := fun θ ↦ κ / c θ)
+      g (ϑ, F₀, F₁) fun F l hl ↦ ?_
+    rw [h_old, h_new]
+    exact sum_formMap_eq_of_squareLaw (h_turn ϑ) (by grind) (by grind) (h_match ϑ) (h_law ϑ) F
+      (hl.mono (by grind))
   obtain ⟨β, hβ⟩ : ∃ β : ℂ, ∀ x : D.PeriodTriple, gridPeriod Γ Ψ g x = β * Ξ x := hΞ g
   exact ⟨κ * β, fun x ↦ by simp [h_period, hβ, field]⟩
 
