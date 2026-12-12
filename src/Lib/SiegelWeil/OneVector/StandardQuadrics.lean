@@ -66,7 +66,10 @@ lemma Place.isDisintegration_map_quadricMeasure {T : Matrix ι ι A}
   have h_left : planeSumGram S * (Bᴴ * T) * B = 1 := by
     rw [Matrix.mul_assoc, h_gram, h_plane]
   rw [← h_vol.map_eq]
-  exact (isDisintegration_quadricMeasure hS).map h_gram h_left
+  exact (isDisintegration_quadricMeasure hS).map (L := planeSumGram S * (Bᴴ * T)) h_gram
+    fun x ↦ by
+      change (planeSumGram S * (Bᴴ * T)) *ᵥ (B *ᵥ x) = x
+      rw [mulVec_mulVec, h_left, one_mulVec]
 
 end Place
 

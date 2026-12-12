@@ -362,7 +362,10 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
     inclMatrix_gram_eq_one (Sum.inr_injective.comp Sum.inl_injective)
   have h_chart : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ ((P.quadricMeasure S b').map (E *ᵥ ·)).map (ι₀ *ᵥ ·) :=
-    (isDisintegration_map_quadricMeasure hE h_card F.modulus_det hS hS_sq).map h_form h_left
+    (isDisintegration_map_quadricMeasure hE h_card F.modulus_det hS hS_sq).map (L := ι₀ᴴ) h_form
+      fun x ↦ by
+        change ι₀ᴴ *ᵥ (ι₀ *ᵥ x) = x
+        rw [mulVec_mulVec, h_left, one_mulVec]
   have h_floor : P.IsDisintegration (volume.map (ι₀ *ᵥ ·)) T.splitGram
       fun b' : skewAdjoint A ↦ F.floorQuadricMeasure 𝔰.top b' :=
     F.isDisintegration_floorVolume 𝔰.top map_inclMatrix_middle_eq_floorVolume
