@@ -422,9 +422,9 @@ private lemma norm_coeff_pow_taylorVia_translatedX_step_lt_one (hp : chiK d p = 
       rfl h₁ h₀
   -- The leading coefficient is a unit, so the recursion propagates strict smallness to `c₂`.
   calc ‖c₂‖ = ‖(4 * n + 6) * c₂‖ := by rw [norm_mul, h_leading_unit, one_mul]
-    _ = ‖((4 * n + 6) * c₂ + (n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀) +
-          -((n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀)‖ := by ring_nf
-    _ < 1 := (norm_add_le_max _ _).trans_lt (max_lt h_recursion_small (by rwa [norm_neg]))
+    _ < 1 := by
+      simpa [add_assoc] using (norm_add_le_max _ _).trans_lt
+        (max_lt h_recursion_small ((norm_neg _).trans_lt h_previous_terms_small))
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p = 2 m + 1` a prime that is inert in `ℚ(√-d)`. If the
 coefficient of `z ^ (p - 1)` in `x` has norm less than `1`, then so does that in `x ^ n` for every
