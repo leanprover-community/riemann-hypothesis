@@ -475,16 +475,17 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
 variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
-be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
+be a set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
 all `a`, `b` in `B`. If each weight `w q` with `q ∈ B` is at most `x` times `S.classCutoff (k q)`
 at `(γ q)⁻¹ y`, then the weights on `B` add up to at most `x`. -/
 private lemma tsum_le_of_forall_mem_classUnipotent₀ {α : Type*}
     {y : NumberField.InfinitePlace E → 𝔰.G₁} {x : ℝ≥0∞} {k : α → S.Classes} {γ : α → S.G E}
-    {w : α → ℝ≥0∞} (h_inj : ∀ {p q : α}, k p = k q → γ p = γ q → p = q) {B : Set α} {p : α}
-    (hp : p ∈ B)
+    {w : α → ℝ≥0∞} (h_inj : ∀ {p q : α}, k p = k q → γ p = γ q → p = q) {B : Set α}
     (h_rel : ∀ a ∈ B, ∀ b ∈ B, k a = k b ∧ (γ a)⁻¹ * γ b ∈ S.classUnipotent₀ (k a))
     (h_le : ∀ q ∈ B, w q ≤ S.classCutoff (k q) ((S.ratToInf (γ q))⁻¹ * y) * x) :
     ∑' q : B, w q ≤ x := by
+  rcases B.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
+  · simp
   -- `q ↦ (γ q)⁻¹ * γ p` injects `B` into the unipotent group, over which the cutoffs sum to one.
   have h_class (q : B) : k q = k p := (h_rel q q.property p hp).1
   have h_mem (q : B) : (γ q)⁻¹ * γ p ∈ S.classUnipotent (k p) := by
@@ -543,7 +544,7 @@ lemma tsum_le_of_le_classCutoff_mul {c : S.Classes} {s : S.ResidueGL} {α : Type
   refine tsum_le_of_encard_range_le
     (R := fun p q : α ↦ k p = k q ∧ (γ p)⁻¹ * γ q ∈ S.classUnipotent₀ (k p)) frame ?_
     (fun p q ↦ termsOver.eq_and_mem_classUnipotent₀ (h_over p p.property) (h_over q q.property))
-    fun B hBA p hp h_rel ↦ ?_
+    fun B hBA _ _ h_rel ↦ ?_
   · -- The frames are those of the terms `γ p` with `p` in the support.
     have h_range : range frame =
         (fun g : S.G E ↦ frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) '' (γ '' A) := by
@@ -554,7 +555,7 @@ lemma tsum_le_of_le_classCutoff_mul {c : S.Classes} {s : S.ResidueGL} {α : Type
       (forall_mem_image.2 h_box)
       (forall_mem_image.2 fun p hp ↦ forall_mem_image.2 fun q hq ↦ hV p hp q hq)
   · -- The terms `B` with the same frame are related by the unipotent group.
-    exact tsum_le_of_forall_mem_classUnipotent₀ h_inj hp h_rel fun q hq ↦ h_le q (hBA hq)
+    exact tsum_le_of_forall_mem_classUnipotent₀ h_inj h_rel fun q hq ↦ h_le q (hBA hq)
 
 section ClassCutoff
 
