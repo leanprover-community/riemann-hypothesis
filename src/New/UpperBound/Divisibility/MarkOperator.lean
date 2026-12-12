@@ -202,16 +202,24 @@ lemma not_isUnit_natCast_embValRing : ¬IsUnit (p : embValRing) := by
   change ‖ιₚ (p : ℂ)‖ < 1
   simpa using PadicComplex.norm_p_lt_one p
 
+/-- The odd inert step exchanges the two induced places in a conjugate pair. -/
+lemma inducedPlace_next_eq_or_star (h_inert : chiK P.d p = -1) {e : ℕ} (he : Odd e)
+    {σ σ' : D.Φ} (h_next : σ' = D.placeOfInt (-p ^ e) * σ)
+    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l) :
+    inducedPlace σ' = l ∨ inducedPlace σ' = star l := by
+  rw [h_next, D.inducedPlace_neg_pow_mul_of_odd h_inert he]
+  rcases hσ with h | h <;> simp [h]
+
 /-- Let `p` be inert in the imaginary quadratic field, `l` a split place and `e` odd. Let `σ'`
-be the product of `σ` and the place named by `-p ^ e`, both inducing `l` or its conjugate. Then
+be the product of `σ` and the place named by `-p ^ e`. If `σ` induces `l` or its conjugate, then
 for every integer `a` of `D.E`, `letterEmbedding σ'` at `star a` equals `letterEmbedding σ` at
 the image of `a` under the automorphism `galOfPlaceInt` of the place named by `-p ^ e`. -/
 private lemma letterEmbedding_algebraMap_star (h_inert : chiK P.d p = -1)
     (hl : l.IsSplit) {e : ℕ} (he : Odd e) {σ σ' : D.Φ}
     (h_next : σ' = D.placeOfInt (-p ^ e) * σ)
-    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
-    (hσ' : inducedPlace σ' = l ∨ inducedPlace σ' = star l) (a : 𝓞 D.E) :
-    letterEmbedding σ' hσ' (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E) (star a)) =
+    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l) (a : 𝓞 D.E) :
+    letterEmbedding σ' (inducedPlace_next_eq_or_star h_inert he h_next hσ)
+        (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E) (star a)) =
       letterEmbedding σ hσ (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E)
         (galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e)) a)) := by
   let g : 𝓞 D.E →+* 𝓞 D.E := galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e))
@@ -235,15 +243,16 @@ private lemma letterEmbedding_algebraMap_star (h_inert : chiK P.d p = -1)
 /-- Let `D` be data for the parameters `P`, let `p` be inert in the imaginary quadratic field, let
 `l` be a split finite place of `D.E` and let `e` be odd. The infinite places form a group `(ℤ/q₁)ˣ`,
 in which an integer prime to `q₁` names its class; let `σ'` be the product of `σ` and the place
-named by `-p ^ e`, and let the primes induced by both through `ιₚ : ℂ → ℂ_p` be `l` or its
+named by `-p ^ e`. Suppose the prime induced by `σ` through `ιₚ : ℂ → ℂ_p` is `l` or its
 conjugate. For every `x` in the valuation ring of `l`, the image of `x` under `letterEmbedding σ'`
 is congruent modulo `p` to the `p ^ e`-th power of its image under `letterEmbedding σ`. -/
 lemma dvd_letterEmbedding_sub_pow {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
     [PadicPlace p] {l : FinPlace D.E} (h_inert : chiK P.d p = -1) (hl : l.IsSplit) {e : ℕ}
     (he : Odd e) {σ σ' : D.Φ} (h_next : σ' = D.placeOfInt (-p ^ e) * σ)
-    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
-    (hσ' : inducedPlace σ' = l ∨ inducedPlace σ' = star l) (x : l.valuationSubringAtPrime D.E) :
-    (p : embValRing) ∣ letterEmbedding σ' hσ' x - letterEmbedding σ hσ x ^ p ^ e := by
+    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l) (x : l.valuationSubringAtPrime D.E) :
+    (p : embValRing) ∣ letterEmbedding σ' (inducedPlace_next_eq_or_star h_inert he h_next hσ) x -
+      letterEmbedding σ hσ x ^ p ^ e := by
+  have hσ' := inducedPlace_next_eq_or_star h_inert he h_next hσ
   -- Reduce modulo `p`. It is enough to compare the two ring maps on the integers of `E`. There
   -- the automorphism `g` named by `-p ^ e` satisfies `g a ≡ (star a) ^ p ^ e`.
   have : CharP (embValRing ⧸ Ideal.span {(p : embValRing)}) p :=
@@ -263,7 +272,7 @@ lemma dvd_letterEmbedding_sub_pow {P : Parameters} {D : Data P} {p : ℕ} [Fact 
     refine ringHom_ext l.asIdeal.primeCompl (RingHom.ext fun a ↦ ?_)
     obtain ⟨b, rfl⟩ : ∃ b : 𝓞 D.E, star b = a := star_involutive.surjective a
     change red (letterEmbedding σ' hσ' (j (star b))) = ψ (star b) ^ p ^ e
-    rw [letterEmbedding_algebraMap_star h_inert hl he h_next hσ hσ' b, ← h_frob b]
+    rw [letterEmbedding_algebraMap_star h_inert hl he h_next hσ b, ← h_frob b]
     rfl
   exact Ideal.mk_span_eq_iff_dvd_sub.1 (RingHom.congr_fun h_hom x)
 
@@ -317,7 +326,7 @@ theorem IsMarked.exists_frobeniusCycle {P : Parameters} {D : Data P} {p : ℕ} [
     prime := Fact.out
     five_le_P := (by lia : 5 ≤ p).trans (Nat.le_self_pow h_odd.pos.ne' p)
     sqrtPrime_sq := Subtype.ext hw.symm
-    frobenius_congr i := dvd_letterEmbedding_sub_pow h_inert h_split h_odd (ht_succ i) _ _
+    frobenius_congr i := dvd_letterEmbedding_sub_pow h_inert h_split h_odd (ht_succ i) _
     isEven_succ i := ?_
     card_residueField := ?_ }, rfl, rfl, fun i ↦ decide_eq_true_iff, fun i ↦ rfl⟩
   · -- Multiplication with the place named by `-p ^ o₀` exchanges `l` and `star l`.
