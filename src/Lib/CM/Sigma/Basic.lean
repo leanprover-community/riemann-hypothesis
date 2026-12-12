@@ -330,24 +330,23 @@ lemma weierstrassPMulSq_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace χ
     weierstrassPMulSq_of_notMem hz, Pi.pow_apply, ← factor_sq]
   ring
 
-/-- If an entire function `f ≠ 0` vanishes on the lattice, then `f²` and `℘ f²` are linearly
-independent. -/
-lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0)
-    (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
+/-- If an entire function `f` is nonzero, then `f²` and `℘ f²` are linearly independent. -/
+lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0) :
     LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] := by
-  -- If `℘ f² = c f²`, then `f` vanishes wherever `℘ ≠ c`, so near the pole `0`; hence `f = 0`.
+  -- If `℘ f² = c f²`, then `f` vanishes near the pole `0`; hence `f = 0`.
   rw [LinearIndependent.pair_iff' (pow_ne_zero 2 hf_ne)]
   intro c hc
-  have vanishes (z : ℂ) (hz_ne : ℘[L] z ≠ c) : f z = 0 := by
-    by_cases hz : z ∈ L.lattice
-    · exact f_lattice z hz
-    · simpa [weierstrassPMulSq_of_notMem hz, hz_ne.symm] using congrFun hc z
   have pole : Filter.Tendsto ℘[L] (nhdsWithin 0 {0}ᶜ) (Bornology.cobounded ℂ) :=
     tendsto_cobounded_of_meromorphicOrderAt_neg (by simp +decide [order_weierstrassP])
-  have frequently_zero : ∃ᶠ z : ℂ in nhdsWithin 0 {0}ᶜ, f z = 0 :=
-    (pole.eventually_ne_cobounded c).frequently.mono vanishes
+  have h_near : ∀ᶠ z : ℂ in nhdsWithin 0 {0}ᶜ, z ∈ ((L.lattice : Set ℂ) \ {0})ᶜ :=
+    mem_nhdsWithin_of_mem_nhds (L.compl_lattice_sdiff_singleton_mem_nhds 0)
+  have eventually_zero : ∀ᶠ z : ℂ in nhdsWithin 0 {0}ᶜ, f z = 0 := by
+    filter_upwards [h_near,
+      self_mem_nhdsWithin, pole.eventually_ne_cobounded c] with z h_off h_ne h_value
+    have hz : z ∉ L.lattice := fun h_mem ↦ h_off ⟨h_mem, h_ne⟩
+    simpa [weierstrassPMulSq_of_notMem hz, h_value.symm] using congrFun hc z
   exact hf_ne
-    (f_diff.contDiff.analyticOnNhd.eq_of_frequently_eq analyticOnNhd_const frequently_zero)
+    (f_diff.contDiff.analyticOnNhd.eq_of_frequently_eq analyticOnNhd_const eventually_zero.frequently)
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
 `f 0 = 0`, the functions `℘ f²` (`L.weierstrassPMulSq f`) and `f²` span the theta functions for
@@ -362,8 +361,7 @@ lemma IsAppellHumbert.thetaSpace_two_eq_span_pair [IsAppellHumbert L.hermitianFo
   have h_span : span ℂ {L.weierstrassPMulSq f, f ^ 2} ≤ V := span_le.2 <| pair_subset
     (weierstrassPMulSq_mem_thetaSpace hf hf_zero) (thetaSpace.pow hf 2)
   have independent : LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] :=
-    linearIndependent_sq_weierstrassPMulSq hf.1 hf_ne fun l hl ↦
-      theta_eq_zero_of_mem_lattice hf hf_zero hl
+    linearIndependent_sq_weierstrassPMulSq hf.1 hf_ne
   have span_finrank : finrank ℂ (span ℂ {L.weierstrassPMulSq f, f ^ 2}) = 2 := by
     rw [pair_comm, ← Matrix.range_cons_cons_empty (f ^ 2) (L.weierstrassPMulSq f) ![],
       finrank_span_eq_card independent, Fintype.card_fin]
