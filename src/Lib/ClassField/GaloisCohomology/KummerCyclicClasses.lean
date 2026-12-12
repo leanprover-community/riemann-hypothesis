@@ -581,6 +581,25 @@ private lemma hilbert90_funModule (U : OpenSubgroup Γ)
       ∀ g : Γ, F.val g = ((unitsModule Γ).funModule U.toSubgroup).ρ g n - n :=
   (hilbert90_unitsRep ((unitsModule Γ).shapiroZ1 U F)).elim (shapiro_H1 U F)
 
+/-- On functions on the finite quotient `G ⧸ U`, right translation by `γ` minus the identity
+commutes with the action of `G`. -/
+private def cosetRightDifference {R G : Type} [CommRing R] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (M : DiscreteModule R G) (U : Subgroup G) [U.Normal]
+    [Finite (G ⧸ U)] [DiscreteTopology (G ⧸ U)] (γ : G ⧸ U) :
+    (M.funModule U).Hom (M.funModule U) :=
+  ⟨funLeft R M (fun q ↦ q * γ) - 1, fun g ↦ LinearMap.ext fun F ↦ funext fun q ↦ by
+    let r : G ⧸ U := ↑(g⁻¹)
+    change M.ρ g (F (r * (q * γ))) - M.ρ g (F (r * q)) =
+      M.ρ g (F ((r * q) * γ) - F (r * q))
+    rw [map_sub, mul_assoc]⟩
+
+/-- The sum of the right-translation difference over the quotient is zero. -/
+private lemma sum_cosetRightDifference {R G : Type} [CommRing R] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (M : DiscreteModule R G) (U : Subgroup G) [U.Normal]
+    [Finite (G ⧸ U)] [DiscreteTopology (G ⧸ U)] (γ : G ⧸ U)
+    (F : G ⧸ U → M) : M.sum U (cosetRightDifference M U γ F) = 0 := by
+  simp [cosetRightDifference, sum, Finset.sum_sub_distrib, (mulRight_bijective γ).sum_comp F]
+
 /-- The classes that vanish on the kernel of a character are symbols. Let `Γ` be the profinite
 Galois group of the extension `Ω/K` (`IsProGalois`), and `H²(Γ, Ωˣ)` the continuous cohomology of
 `Ωˣ`, written additively. Let `χ : Γ → ℚ/ℤ` be a continuous character with kernel `U`, an open
@@ -606,9 +625,7 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
   let M : DiscreteModule ℤ Γ := unitsModule Γ
   let N : DiscreteModule ℤ Γ := M.funModule U.toSubgroup
   -- `D F q = F (q * γ) - F q`
-  let D : (Γ ⧸ U.toSubgroup → M) →ₗ[ℤ] Γ ⧸ U.toSubgroup → M := funLeft ℤ M (fun q ↦ q * γ) - 1
-  have sum_shift (F : Γ ⧸ U.toSubgroup → M) : ∑ q, F (q * γ) = ∑ q, F q :=
-    (mulRight_bijective γ).sum_comp F
+  let D := cosetRightDifference M U.toSubgroup γ
   obtain ⟨z, rfl⟩ : ∃ z : Z2 M.ρ, ⟦z⟧ = x := Quot.exists_rep x
   -- The cocycle `z` dies on `U`, so with values in the functions it is the coboundary of some `a`.
   obtain ⟨a, a_cont : Continuous a,
@@ -616,18 +633,20 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
     (ker_mkQ _).le (shapiroH2_injective U (a₁ := (M.const U).mapH2 ⟦z⟧) hx)
   -- `D` kills the constant left side of `ha`, so `D ∘ a` is a 1-cocycle, hence a coboundary.
   have Da_cocycle (g l : Γ) : D (a (g * l)) = D (a g) + N.ρ g (D (a l)) := by
-    funext q
-    have hD_ha : D (fun _ ↦ z.val (g, l)) q = D (N.ρ g (a l) - a (g * l) + a g) q := by rw [ha g l]
-    linear_combination (norm :=
-      (simp [N, D, smul_eq, mul_assoc, sub_eq_zero]
-       abel)) hD_ha
+    have h_const : D (fun _ ↦ z.val (g, l)) = 0 := by
+      funext q
+      exact sub_self (z.val (g, l))
+    have hD_ha : D (fun _ ↦ z.val (g, l)) = D (N.ρ g (a l) - a (g * l) + a g) :=
+      congrArg D (ha g l)
+    rw [h_const, map_add, map_sub, D.isIntertwining] at hD_ha
+    linear_combination (norm := abel) hD_ha
   -- Hilbert 90 for `U`, with Shapiro's lemma.
   obtain ⟨ε, hε : ∀ g : Γ, D (a g) = N.ρ g ε - ε⟩ :=
     hilbert90_funModule (K := K) U ⟨D ∘ a, by fun_prop, Da_cocycle⟩
   -- The sum of `D (a g)` is zero, so the sum of `ε` is invariant: it comes from `Kˣ`.
   have sum_invariant : M.sum U ε ∈ M.H0 := fun g : Γ ↦ by
     rw [← (M.sum U).isIntertwining, ← sub_eq_zero, ← map_sub, ← hε]
-    simp [D, sum_shift, sum]
+    exact sum_cosetRightDifference M U.toSubgroup γ (a g)
   obtain ⟨w, hw⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨M.sum U ε, sum_invariant⟩
   -- `z` differs from the cocycle of the symbol of `M.sum U ε` by the coboundary of
   -- `g ↦ a g γ - g (s g)`.
@@ -638,8 +657,8 @@ lemma QZChar.exists_eq_cyclicClass_of_resH2_eq_zero (χ : ↥(QZChar Γ)) (x : (
   -- Sum `hε l` against `c g`; summing by parts on the left, only `q = g⁻¹` and `q = 1` survive.
   have h_parts : ∑ q, c g q • D (a l) q = a l (g⁻¹ • γ) - a l γ := by
     linear_combination (norm :=
-      simp [D, c, smul_eq, carry_step, smul_sub, mul_eq_one_iff_inv_eq, sub_smul])
-      sum_shift (c g • a l)
+      simp [D, cosetRightDifference, c, smul_eq, carry_step, smul_sub, mul_eq_one_iff_inv_eq, sub_smul])
+      (mulRight_bijective γ).sum_comp (c g • a l)
   -- On the right, translate by `q ↦ l * q`.
   have h_translate : ∑ q, c g q • N.ρ l ε q = M.ρ l (c g l • M.sum U ε - s l + s (g * l)) := by
     rw [← (mulLeft_bijective (l : Γ ⧸ U.toSubgroup)).sum_comp]
@@ -679,9 +698,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
   let M : DiscreteModule ℤ Γ := unitsModule Γ
   let N : DiscreteModule ℤ Γ := M.funModule U.toSubgroup
   -- `D F q = F (q * γ) - F q`
-  let D : (Γ ⧸ U.toSubgroup → M) →ₗ[ℤ] Γ ⧸ U.toSubgroup → M := funLeft ℤ M (fun q ↦ q * γ) - 1
-  have sum_shift (F : Γ ⧸ U.toSubgroup → M) : ∑ q, F (q * γ) = ∑ q, F q :=
-    (mulRight_bijective γ).sum_comp F
+  let D := cosetRightDifference M U.toSubgroup γ
   have carry_cocycle (p q r : Γ ⧸ U.toSubgroup) :
       c p (q * r) = c p q - (c q r - c (p * q) r) :=
     carry_mul_right (kerLift (toHom χ)) p q r
@@ -707,7 +724,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
     have hD_hη : D (z g) q = D (N.ρ g η - η) q := by rw [hη g]
     -- The difference of the carry in `z g` gives exactly the two translated point masses.
     linear_combination (norm :=
-      (simp [z, N, D, c, δ, Pi.single_apply, smul_eq, mul_assoc, apply_ite (M.ρ g),
+      (simp [z, N, D, cosetRightDifference, c, δ, Pi.single_apply, smul_eq, mul_assoc, apply_ite (M.ρ g),
         hw_fixed, sub_smul]
        abel)) hD_hη - (carry_step g (g⁻¹ • q)) • w.val
   obtain ⟨y, hy⟩ : ∃ y : ↥(M.restrictTo U.toSubgroup).H0,
@@ -716,8 +733,8 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
   -- Summing `hy` over the cosets: the left side is the norm of `y`, the right side is `w`.
   refine ⟨y, ?_⟩
   change M.sum U (fun q ↦ M.ρ q.out y) = w.val
-  rw [hy]
-  simp [D, δ, sum_shift, sum]
+  rw [hy, map_sub, sum_cosetRightDifference M U.toSubgroup γ η, sub_zero]
+  simp [δ, sum]
 
 /-- Let `χ : Γ → ℚ/ℤ` be a continuous character and `U` its kernel, an open subgroup of `Γ`. A class
 in `H²(Γ, Ωˣ)` dies on `U` exactly when it is a symbol `(χ, w)` with `w` in `Kˣ`; and for a
