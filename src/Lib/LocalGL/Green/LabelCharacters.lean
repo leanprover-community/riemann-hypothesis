@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.NumberTheory.MulChar.Lemmas
@@ -9,7 +11,7 @@ import Mathlib.RingTheory.PicardGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 import TauCeti.RepresentationTheory.Simple.Basic
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
@@ -399,7 +401,7 @@ private lemma exists_hyperplaneGroup_equiv {l : n → k} (hl : l ≠ 0) :
       (∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
         (e (g, x)).val.val.det = g.val.det) ∧
       ∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
-        simClassOf (e (g, x)).val.val.toLin' = simClassOf (blockTriangularEnd 1 g.val x) := by
+        simClassOf (e (g, x)).val.val.mulVecLin = simClassOf (blockTriangularEnd 1 g.val x) := by
   -- Split `n → k` as `k` times a copy of the hyperplane `l ⬝ᵥ u = 0`.
   obtain ⟨L, hL⟩ := (ker (dotProductEquiv k n l)).exists_isCompl
   have h_range_dot : LinearMap.range (dotProductEquiv k n l) = ⊤ := by
@@ -412,7 +414,7 @@ private lemma exists_hyperplaneGroup_equiv {l : n → k} (hl : l ≠ 0) :
     e ≪≫ₗ .symm (prodEquiv k ≪≫ₗ ringLmapEquivSelf k k (k × ((n → k) ⧸ L)))
   have h_det (u : n → k) : (1 + vecMulVec u l).det = (1 + (E u).1).det := by
     simp [E, e, vecMulVec_eq Unit, det_one_add_mul_comm]
-  have h_cls (u : n → k) : simClassOf (.id + (vecMulVec u l).toLin') =
+  have h_cls (u : n → k) : simClassOf (.id + (vecMulVec u l).mulVecLin) =
       simClassOf (blockTriangularEnd 1 (1 + (E u).1) (E u).2) :=
     simClassOf_eq_of_equiv e (by simp [E, e, vecMulVec_mulVec, add_comm])
   -- `hyperplaneGroup l` is parametrized by an invertible scalar block `g` and an arbitrary
@@ -623,7 +625,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     lia
   have h_primitive : IsPrimitiveRoot (ξ ^ (9 * s)) b := hξ.pow (by simpa) h_order_eq
   -- `b` is no power of `l`: it is divisible by `3`, not by `9`, and `b ≠ 3` as `s ≠ 0`
-  have hs_ne : s ≠ 0 := by grind [one_lt_pow]
+  have hs_ne : s ≠ 0 := by grind [Nat.one_lt_pow]
   have h_not_dvd : ¬b ∣ l ^ a := not_dvd_prime_pow_of_nine_mul_add_three hs_ne hl
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
     refine minimalPeriod_eq_prime_pow ?_ ?_

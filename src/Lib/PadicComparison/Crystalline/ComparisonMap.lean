@@ -471,14 +471,14 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
     ext <;> simp [b, W, wittMap, wittCoeff, wittTeich, algebraMap_toAlgebra,
       ← AddMonoidAlgebra.one_def, ← Algebra.TensorProduct.one_def]
   let coeff₀ : WittVector p b →ₐ[W] b :=
-    ⟨constantCoeff, fun a ↦ RingHom.congr_fun h_constantCoeff_comp a⟩
+    { toRingHom := constantCoeff, commutes' := fun a ↦ RingHom.congr_fun h_constantCoeff_comp a }
   obtain ⟨h_constantCoeff_surj, -⟩ := h_mod
-  let e : (WittVector p b ⧸ ker coeff₀) ≃ₐ[W] b :=
-    quotientKerAlgEquivOfSurjective h_constantCoeff_surj
-  have h_complete : IsAdicComplete (ker coeff₀) (WittVector p b) :=
+  let e : (WittVector p b ⧸ ker coeff₀.toRingHom) ≃ₐ[W] b :=
+    quotientKerAlgEquivOfSurjective (f := coeff₀) h_constantCoeff_surj
+  have h_complete : IsAdicComplete (ker coeff₀.toRingHom) (WittVector p b) :=
     h_ker.symm ▸ h_ct.complete
   obtain ⟨κ, hκ⟩ : ∃ κ : T →ₐ[W] WittVector p b,
-      (Ideal.Quotient.mkₐ W (ker coeff₀)).comp κ = e.symm.toAlgHom.comp includeRight :=
+      (Ideal.Quotient.mkₐ W (ker coeff₀.toRingHom)).comp κ = e.symm.toAlgHom.comp includeRight :=
     FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete (e.symm.toAlgHom.comp includeRight)
   have hκ_coeff (t : T) : constantCoeff (κ t) = (1 ⊗ₜ t : b) :=
     e.eq_symm_apply.mp (AlgHom.congr_fun hκ t)
@@ -700,7 +700,7 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
   -- `γ` fixes the image of `A`
   have hγ_i : i ≫ γ = i := congrArg ULift.down hγ_maps
   have hγ_fix : (i ≫ γ).hom.hom = i.hom.hom := by rw [hγ_i]
-  let γ' : E →ₐ[A] E := ⟨γ.hom.hom, fun c ↦ DFunLike.congr_fun hγ_fix c⟩
+  let γ' : E →ₐ[A] E := { toRingHom := γ.hom.hom, commutes' := fun c ↦ DFunLike.congr_fun hγ_fix c }
   -- the basis `v ^ a * y n` of the uncompleted envelope, with `z ^ n = n ! * y n`
   obtain ⟨y, b, hb, hz⟩ : ∃ (y : ℕ → preEnvelope {z})
       (b : Module.Basis (Set.Ico (0 : ℚ≥0) 1 × ℕ) A (preEnvelope {z})),

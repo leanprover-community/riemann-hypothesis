@@ -362,11 +362,11 @@ lemma HasFiniteCosets.comp_inv_mul (hf_fin : HasFiniteCosets K f)
 /-- Let `f (g * k) = f g` for `k ∈ K`, let `f` live on finitely many cosets, and let `v` be fixed by
 `K`. The operator of the left translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v`
 under the operator of `f`. -/
-lemma heckeFun_comp_inv_mul (hf_fin : HasFiniteCosets K f)
+lemma heckeFun_comp_inv_mul (_hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
   simp only [heckeFun_eq_heckeOperator]
-  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩)
     (Representation.mem_weightSpace.2 hv) x
 
 /-- Let `f` and `f'` live on finitely many cosets `g K`, let `f` be right `K`-invariant, and let `v`

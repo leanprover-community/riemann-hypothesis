@@ -165,7 +165,9 @@ lemma exists_unitary_schur_rep {𝔰 : Shape} {w : Unit → ℕ → ℕ} {u : Un
   -- `B`: adjointness for the Gram form becomes adjointness for the standard form.
   obtain ⟨_, ⟨B, rfl⟩, h_gram⟩ : ∃ b : Matrix (WeylIndex 𝔰.κ w) (WeylIndex 𝔰.κ w) ℂ,
       IsUnit b ∧ weylGramOver = star b * b :=
-    CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.mp weylGramOver_posDef.isStrictlyPositive
+    by
+      open scoped ComplexOrder MatrixOrder in
+      exact CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.mp weylGramOver_posDef.isStrictlyPositive
   refine ⟨unitarySchurRep B h_gram, ⟨star B, fun g ↦ ?_⟩, fun M hM ↦ ?_, ?_,
     .toLp 2 (B.val *ᵥ highestVector w u), inner_besselValueRep_unitarySchurRep_eq_dsCoeff hu h_gram⟩
   · -- `star B = weylGramOver * B⁻¹`, so this is adjointness for the Gram form.

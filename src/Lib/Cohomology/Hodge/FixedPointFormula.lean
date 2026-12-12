@@ -53,7 +53,7 @@ Notions from other files:
   coordinates, that contain every field-valued point.
 * `New.Variety.offPoints`: for a set s of k-points of X, the subfunctor of the points none of whose
   values in fields comes from s.
-* `New.Variety.exteriorAlg`, `CategoryTheory.Functor.mulPairing`: the exterior algebra ⋀_A M of a
+* `New.Variety.exteriorAlg`, `CategoryTheory.Functor.algMulPairing`: the exterior algebra ⋀_A M of a
   pair (A, M), and the pairing given by its multiplication (the wedge product of coefficients in the
   cup product).
 * `New.Variety.freeAb.prod`: for set-valued functors X, Y, the map ℤ[X × Y] → ℤ[X] ⊗ ℤ[Y], [(x,
@@ -97,7 +97,7 @@ lemma IsSeparatedFunctor.exists_ideal_coincidence {k : Type} [CommRing k]
     {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor X] (u c : W ⟶ X)
     {A : CommAlg k} (x : W.obj A) :
     ∃ J : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
-      u.app B (W.map φ x) = c.app B (W.map φ x) ↔ J ≤ RingHom.ker φ.hom := by
+      u.app B (W.map φ x) = c.app B (W.map φ x) ↔ J ≤ RingHom.ker φ.hom.toRingHom := by
   simpa only [u.naturality_apply, c.naturality_apply] using
     (IsSeparatedFunctor.exists_ideal A (u.app A x) (c.app A x))
 
@@ -126,10 +126,10 @@ def IsCoincidenceSet (u c : W ⟶ X) (s : Finset (W.obj (CommAlgCat.of k k))) : 
 /-- If all dual-number points cut out by `I` are constant, Nakayama gives a `b` nonzero at `ζ`
 that multiplies its kernel into `I`. Thus the two ideals agree locally at `ζ`. -/
 private lemma exists_mem_colon_of_const_tangents (a : EtaleChart d W) {I : Ideal a.coordRing}
-    (ζ : a.coordRing →ₐ[k] k) (hζ : I ≤ RingHom.ker ζ)
-    (h_const : ∀ p : a.coordRing →ₐ[k] k[ε], I ≤ RingHom.ker p →
+    (ζ : a.coordRing →ₐ[k] k) (hζ : I ≤ RingHom.ker ζ.toRingHom)
+    (h_const : ∀ p : a.coordRing →ₐ[k] k[ε], I ≤ RingHom.ker p.toRingHom →
       W.map (ofHom p) a.point = W.map (SqZeroExt.fst ≫ structureMap) (W.map (ofHom p) a.point)) :
-    ∃ b ∈ I.colon (RingHom.ker ζ), ζ b ≠ 0 := by
+    ∃ b ∈ I.colon (RingHom.ker ζ.toRingHom), ζ b ≠ 0 := by
   refine exists_mem_colon_of_tangent (k := k) rfl hζ fun p _ hp r ↦ ?_
   exact congrArg TrivSqZeroExt.snd
     (ConcreteCategory.congr_hom (a.eq_comp_of_map_point_eq _ (h_const p hp)) r)
@@ -150,7 +150,7 @@ lemma exists_isCoincidenceSet (u c : W ⟶ X) [IsAlgClosed k] [hX : IsSeparatedF
   -- (`h_red`), a component is that point.
   choose J hJ using fun i : ι ↦ IsSeparatedFunctor.exists_ideal_coincidence c u (a i).point
   have h_point ⦃i : ι⦄ ⦃p : Ideal (a i).coordRing⦄ (hp : p ∈ (J i).minimalPrimes) :
-      ∃ o : (a i).coordRing →ₐ[k] k, p ≤ RingHom.ker o :=
+      ∃ o : (a i).coordRing →ₐ[k] k, p ≤ RingHom.ker o.toRingHom :=
         nullstellensatz_exists_le_ker hp.isPrime.ne_top
   choose o ho using h_point
   have h_fin (i : ι) : (J i).minimalPrimes.Finite :=
@@ -172,13 +172,13 @@ lemma exists_isCoincidenceSet (u c : W ⟶ X) [IsAlgClosed k] [hX : IsSeparatedF
     obtain ⟨i, ⟨φ : (a i).coordRing ⟶ K⟩, (rfl : W.map φ (a i).point = x)⟩ := h_cover K hK x hx
     -- The kernel of `φ` is a prime containing `J i`, so it contains a minimal prime `p` of `J i`.
     have : IsDomain K := hK.isDomain
-    have : (RingHom.ker φ.hom).IsPrime := RingHom.ker_isPrime φ.hom
+    have : (RingHom.ker φ.hom.toRingHom).IsPrime := RingHom.ker_isPrime φ.hom.toRingHom
     obtain ⟨p, hp, hp_ker⟩ := exists_minimalPrimes_le ((hJ i K φ).mp hx)
     -- Constant tangents make the chart ideal agree locally with the ideal of the point.
     obtain ⟨b, hb, hb_ne⟩ := exists_mem_colon_of_const_tangents (a i) (o hp)
       (hp.le.trans (ho hp)) fun v hv ↦ h_red _ ((hJ i _ (ofHom v)).mpr hv)
     -- Since `b ∉ p`, that ideal lies in `p`, so `φ` factors through the point.
-    have h_ker : RingHom.ker (o hp) ≤ p := fun r hr ↦
+    have h_ker : RingHom.ker (o hp).toRingHom ≤ p := fun r hr ↦
       (hp.isPrime.mem_or_mem (hp.le (Submodule.mem_colon.mp hb r hr))).resolve_left
         fun hb_mem ↦ hb_ne (RingHom.mem_ker.mp (ho hp hb_mem))
     obtain rfl : φ = ofHom (o hp) ≫ structureMap :=
@@ -555,14 +555,14 @@ lemma ker_le_of_cuts_out_coincidences {u c : W ⟶ X} {s : Finset (W.obj (of k k
     (ha_off : a.point ∈ (offPoints (s \ {W.map ζ a.point} : Set (W.obj (of k k)))).obj a.coordRing)
     {I : Ideal a.coordRing}
     (h_cut : ∀ {C : CommAlg k} (α : a.coordRing ⟶ C),
-      I ≤ ker α.hom ↔ c.app C (W.map α a.point) = u.app C (W.map α a.point)) :
-    ker ζ.hom ≤ I := by
+      I ≤ ker α.hom.toRingHom ↔ c.app C (W.map α a.point) = u.app C (W.map α a.point)) :
+    ker ζ.hom.toRingHom ≤ I := by
   obtain ⟨h_red, h_coin, h_field⟩ := hs
   obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_of_const_tangents a ζ.hom
     ((h_cut ζ).mpr (h_coin _ hw)) fun p hp ↦ h_red _ ((h_cut (ofHom p)).mp hp)
   -- A field point `κ` that kills the colon ideal is a coincidence in the chart `a`, so it comes
   -- from `ζ`, against `ζ b ≠ 0`. Hence the colon ideal is `⊤`.
-  have colon_top : I.colon (ker ζ.hom) = ⊤ := by
+  have colon_top : I.colon (ker ζ.hom.toRingHom) = ⊤ := by
     refine (eq_top_iff_forall_isField _).mpr fun K κ hK h_le ↦ ?_
     obtain ⟨z, hz, hκz⟩ : ∃ z ∈ s, W.map κ a.point = W.map structureMap z :=
       h_field K hK _ ((h_cut _).mp (le_colon.trans h_le))
@@ -669,7 +669,7 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
     (hφ : X.map φ A.point = u.app a.coordRing a.point)
     (hψ : X.map ψ A.point = c.app a.coordRing a.point) {f : Fin d → a.coordRing}
     (hf : f = (φ ∘ A.coordinate : Fin d → a.coordRing) - (ψ ∘ A.coordinate : Fin d → a.coordRing))
-    (ker_le : ker ζ.hom ≤ span (.range f))
+    (ker_le : ker ζ.hom.toRingHom ≤ span (.range f))
     (f_cut : CutsOutLocus W (ComesFromPoints {W.map ζ a.point}) a.point f)
     (V_le : (offPoints {W.map ζ a.point}).preimage (pointMap a.point) ≤
       (offPoints (s : Set (W.obj (of E E)))).preimage (pointMap a.point))
@@ -781,7 +781,7 @@ private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
       X.map φ A.point = u.app a.coordRing a.point ∧
       X.map ψ A.point = c.app a.coordRing a.point ∧
       f = (φ ∘ A.coordinate : _ → a.coordRing) - (ψ ∘ A.coordinate : _ → a.coordRing) ∧
-      ker ζ.hom ≤ span (.range f) ∧
+      ker ζ.hom.toRingHom ≤ span (.range f) ∧
       CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f ∧
       (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
         (offPoints s).preimage (pointMap a.point) := by
@@ -804,11 +804,11 @@ private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
   let f : Fin d → a.coordRing := (φ ∘ A.coordinate : _ → a.coordRing) -
     (ψ ∘ A.coordinate : _ → a.coordRing)
   replace h_cut {C : CommAlg E} (α : a.coordRing ⟶ C) :
-      span (.range f) ≤ ker α.hom ↔ c.app C (V.map α a.point) = u.app C (V.map α a.point) := by
+      span (.range f) ≤ ker α.hom.toRingHom ↔ c.app C (V.map α a.point) = u.app C (V.map α a.point) := by
     rw [c.naturality_apply, u.naturality_apply, eq_comm]
     exact h_cut _ (r.map α)
   -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
-  have ker_le : ker ζ.hom ≤ span (.range f) :=
+  have ker_le : ker ζ.hom.toRingHom ≤ span (.range f) :=
     ker_le_of_cuts_out_coincidences hs a ζ hw ha_off h_cut
   -- So `f` cuts out exactly the point `w` of the chart `a`.
   have f_cut : CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f := by
@@ -1059,12 +1059,12 @@ lemma pointClass_eq_of_functions_eq [HasAtlas d X] {z z' : X.obj (of k k)}
   let γ := freeAb.map (λ_ (sqZeroExt ⋙ X)).inv ≫ freeAb.prod (sqZeroExt ⋙ 𝟙_ _) (sqZeroExt ⋙ X)
   have pull_prod (w : X.obj (of k k)) :
       H.map hodgeCoeff (sqZeroExt.whiskerLeft (freeAb.map (lift (constMap w) (𝟙 X)))) d
-          (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y hab :)) =
-        H.map _ γ d (cup exteriorAlg.mulPairing
+          (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y hab :)) =
+        H.map _ γ d (cup exteriorAlg.algMulPairing
           (H.map hodgeCoeff (freeAb.map (sqZeroExt.whiskerLeft (constMap (W := 𝟙_ _) w))) a x)
           (H.map _ (𝟙 _) b y) hab) :=
     (HodgeH.map_comp ..).symm.trans
-      (cup_map exteriorAlg.mulPairing x y hab _ _ (freeAb.hom_ext (Y := _ ⋙ _)))
+      (cup_map exteriorAlg.algMulPairing x y hab _ _ (freeAb.hom_ext (Y := _ ⋙ _)))
   refine (pull_prod z).trans (.trans ?_ (pull_prod z').symm)
   rw [map_constMap_eq_of_forall_affine_eq h_val]
 
@@ -1097,9 +1097,9 @@ lemma New.Variety.pull_cup_along_pair {k : Type} [Field k] [CharZero k] {d : ℕ
     (s : X.obj R) (t : Y.obj R) (hT : T ≤ U.preimage (pointMap s))
     (hS : S ≤ W.preimage (pointMap t)) (x : HodgeH (relFreeAb U) d) (y : HodgeH (relFreeAb W) 1) :
     HodgeH.map (relFreeAb.map (pointMap (Y := X ⊗ Y) (A := R) (s, t)) (sup_le_sup hT hS))
-        (HodgeH.map (relFreeAb.prod U W) (cup exteriorAlg.mulPairing x y (add_comm 1 d) :)) =
+        (HodgeH.map (relFreeAb.prod U W) (cup exteriorAlg.algMulPairing x y (add_comm 1 d) :)) =
       HodgeH.map (relFreeAb.map (lift (𝟙 (reprBy R)) (𝟙 (reprBy R))) le_rfl ≫ relFreeAb.prod T S)
-        (cup exteriorAlg.mulPairing (x.map (relFreeAb.map (pointMap s) hT))
+        (cup exteriorAlg.algMulPairing (x.map (relFreeAb.map (pointMap s) hT))
           (y.map (relFreeAb.map (pointMap t) hS)) (add_comm 1 d) :) :=
   (HodgeH.map_comp ..).symm.trans <|
     cup_map _ x y _ (whiskerLeft _ (relFreeAb.map _ hT)) (whiskerLeft _ (relFreeAb.map _ hS))
@@ -1119,7 +1119,7 @@ private lemma New.Variety.cutsOutLocus_prod_singleton {k : Type} [Field k] {d : 
   refine .symm (exists_eq_left.trans (Prod.ext_iff.trans ?_))
   change (X.map α (X.map tensorInl a.point) = X.map (CommAlgCat.ofHom (Algebra.ofId k K)) z.1 ∧
     Y.map α (Y.map tensorInr b.point) = Y.map (CommAlgCat.ofHom (Algebra.ofId k K)) z.2) ↔
-    Ideal.span (Set.range G) ≤ RingHom.ker α.hom
+    Ideal.span (Set.range G) ≤ RingHom.ker α.hom.toRingHom
   rw [show X.map α (X.map tensorInl a.point) = X.map (tensorInl ≫ α) a.point from
     (X.map_comp_apply tensorInl α a.point).symm,
     show Y.map α (Y.map tensorInr b.point) = Y.map (tensorInr ≫ α) b.point from
@@ -1154,7 +1154,7 @@ private lemma New.Variety.cup_rel_eq_map_of_isLocalSymbol {k : Type} [Field k] [
     (hU : (offPoints {z.1}).preimage (fst X Y) ⊔ (offPoints {z.2}).preimage (snd X Y) ≤
       (offPoints (X := X ⊗ Y) {z}).preimage (𝟙 _)) :
     HodgeH.map (relFreeAb.prod (offPoints {z.1}) (offPoints {z.2}))
-        (cup exteriorAlg.mulPairing x y (add_comm 1 d) :) =
+        (cup exteriorAlg.algMulPairing x y (add_comm 1 d) :) =
       ξ.map (relFreeAb.map (𝟙 _) hU) := by
   let G : Fin (d + 1) → (a.prod b).coordRing := Fin.snoc (g · ⊗ₜ 1) (1 ⊗ₜ g' 0)
   let U : Subfunctor (X ⊗ Y) :=
@@ -1212,7 +1212,7 @@ the class of `z`, in degree `d + 1` of the Hodge cohomology of `X × Y`. -/
 lemma New.Variety.IsPointSum.cup_pointClass {k : Type} [Field k] [CharZero k] {d : ℕ}
     {X Y : CommAlg k ⥤ Type 1} [HasAtlas d X] [HasAtlas 1 Y] (z : (X ⊗ Y).obj (CommAlgCat.of k k)) :
     HodgeH.map (freeAb.prod X Y)
-        (cup (exteriorAlg (k := k)).mulPairing (pointClass d z.1) (pointClass 1 z.2)
+        (cup (exteriorAlg (k := k)).algMulPairing (pointClass d z.1) (pointClass 1 z.2)
           (add_comm 1 d)) =
       pointClass (d + 1) z := by
   -- The product of the local classes `x`, `y` of `z.1`, `z.2` is a class relative to

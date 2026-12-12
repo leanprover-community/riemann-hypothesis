@@ -127,14 +127,14 @@ lemma exists_local_universal_point :
   obtain ⟨Γ, _, _, _, u₀, h_bij⟩ := exists_finite_universal_point hp hp₀
   -- Localize `Γ` at the origin `o`.
   obtain ⟨o, ho : placeTorsionMap o u₀ = 0⟩ := (h_bij k).surjective 0
-  let B : Type := Localization.AtPrime (comap o ⊥)
+  let B : Type := Localization.AtPrime (Ideal.comap o.toRingHom ⊥)
   -- A map out of `B` is determined by its restriction to `Γ`.
   have h_inj_B {C : Type} [CommRing C] [Algebra k C] :
       Function.Injective fun ψ : B →ₐ[k] C ↦
         placeTorsionMap ψ (placeTorsionMap (algHom k Γ B) u₀) := by
     intro ψ₁ ψ₂ h_eq
     have h_comp : placeTorsionMap (ψ₁.comp (algHom k Γ B)) u₀ =
-        placeTorsionMap (ψ₂.comp (algHom k Γ B)) u₀ := by simpa using h_eq
+        placeTorsionMap (ψ₂.comp (algHom k Γ B)) u₀ := by simpa only [placeTorsionMap_comp] using h_eq
     exact Localization.algHom_ext _ ((h_bij _).injective h_comp)
   refine ⟨.of_surjective _ (h_bij k).surjective, B, _, _, inferInstance,
     placeTorsionMap (algHom k Γ B) u₀, fun h_eq ↦ h_inj_B h_eq, fun π y hy ↦ ?_⟩
@@ -142,7 +142,7 @@ lemma exists_local_universal_point :
   -- As `π ∘ ψ = o`, the map `ψ` sends elements outside the kernel of `o` to units.
   have hψ : π.comp ψ = o := (h_bij k).injective (by simp [ho, hy])
   have hπ_surj : Function.Surjective π.toRingHom := fun c ↦ ⟨_, π.commutes c⟩
-  have h_unit (g : primeCompl (Ideal.comap o ⊥)) : IsUnit (ψ g) := by
+  have h_unit (g : primeCompl (Ideal.comap o.toRingHom ⊥)) : IsUnit (ψ g) := by
     have h_ne : π (ψ g) ≠ 0 := (AlgHom.congr_fun hψ g).trans_ne g.prop
     exact (IsLocalHom.of_surjective π.toRingHom hπ_surj).map_nonunit _ h_ne.isUnit
   refine ⟨IsLocalization.liftAlgHom h_unit, ?_⟩

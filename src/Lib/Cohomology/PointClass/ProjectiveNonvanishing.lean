@@ -349,7 +349,7 @@ lemma projSpace.cutsOutLocus_stdChart_zero_X :
   change _ ↔ projSpace.mk _ _ = projSpace.mk _ _
   refine Iff.trans ?_ mk_eq_mk_iff_cross_mul.symm
   simp +contextual
-  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom ↔
+  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom.toRingHom ↔
     0 = α.hom (X 0) ∧ α.hom (X 0) = 0
   constructor
   · intro h
@@ -849,20 +849,20 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
     (h_toda : IsTodaCancellation gluing (oneSub (discTwist epsPow)) q unitsExtClass ε j y ω)
     (h_unit :
       tensorPoint ε genericCoeff ≫
-          (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing =
+          (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing =
         𝟙 genericCoeff)
     {η : H (genericOver ⋙ freeAb.obj (projSpace k 1)) genericCoeff 2}
     {j' : B ⟶ genericOver ⋙ freeAb.obj (projSpace k 1)}
     (h_pull : H.map genericCoeff j 2 unitsExtClass = H.map genericCoeff j' 2 η)
     {N : AbFunctor PadicTest} [HasFlatValues N] {n : ℕ} (x : H N genericCoeff n)
-    (hx : cup (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing x η (add_comm 2 n) =
+    (hx : cup (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing x η (add_comm 2 n) =
       0) :
     x = 0 := by
   -- Apply `h_toda` to `Φ = N ⊗ -` and `m`, the class `x ⊗ genericCoeff` followed by multiplication:
   -- its product with `j^* unitsExtClass` is the pull-back along `j'` of `x × η = 0`.
   let Φ : AbFunctor PadicTest ⥤ AbFunctor PadicTest := abTensor N
   let mult : abTensor genericCoeff genericCoeff ⟶ genericCoeff :=
-    (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing
+    (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing
   let m : TotalH (Φ genericCoeff) genericCoeff :=
     TotalH.comp (TotalH.map (abTensor.flip genericCoeff) x.toTotalH) (.homClass mult)
   have h_zero :
@@ -932,7 +932,7 @@ private lemma tensorPoint_origin_comp_mulPairing_eq_id
     (hone : ∀ (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
       (one.app c).hom (.of t) = ⟨(1 : genericAlg c)⟩) :
     tensorPoint (origin ⟨true⟩ ≫ projFirst ≫ one) genericCoeff ≫
-        (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing =
+        (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing =
       𝟙 genericCoeff := by
   ext c ⟨x⟩
   let o : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
@@ -1111,7 +1111,7 @@ private lemma projSpace.exists_isTodaCancellation_unitsExtClass
             genericOver.whiskerLeft (relFreeAb.π unimodular))
           unitsExtClass ε j y ω ∧
         tensorPoint ε genericCoeff ≫
-            (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing =
+            (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing =
           𝟙 genericCoeff := by
   -- `one` sends every point to the unit of `genericAlg`, and `κ` is `one` on the disc `true` and
   -- `0` on the disc `false`.
@@ -1156,7 +1156,7 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
     hodgeTateMap 1 (pointClass 1 (affinePoint (k := k) (d := 1) 0 0)) = restrictToPairs η ∧
     -- (b)
     ∀ {N : AbFunctor PadicTest} {n : ℕ} [HasFlatValues N] (x : H N genericCoeff n),
-      cup (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing x η (add_comm 2 n) = 0 →
+      cup (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing x η (add_comm 2 n) = 0 →
         x = 0 := by
   -- `hodgeTateMap 1` of the point comes from `unitsExtClass`; `exists_isTodaCancellation`, for two
   -- perfect discs mapping to the charts of `ℙ¹`, gives a map `j` along which `unitsExtClass` comes
@@ -1300,7 +1300,7 @@ lemma New.Variety.projSpace.exists_map_pointClass_eq_nsmul_map_cup {k : Type} [F
       HodgeH.map (freeAb.map (lineProductMap k d)) (pointClass (d + 1) (affinePoint 0 0)) =
         n •
           HodgeH.map (freeAb.prod (projSpace k d) (projSpace k 1))
-            (cup (exteriorAlg (k := k)).mulPairing (pointClass d z) (pointClass 1 (affinePoint 0 0))
+            (cup (exteriorAlg (k := k)).algMulPairing (pointClass d z) (pointClass 1 (affinePoint 0 0))
               (add_comm 1 d)) := by
   classical
   let W : CommAlg k ⥤ Type 1 := MonoidalCategory.tensorObj (projSpace k d) (projSpace k 1)
@@ -1343,7 +1343,7 @@ private lemma New.Variety.projSpace.hodgeTateMap_map_lineProductMap_eq_zero_iff 
     {η : H (genericOver ⋙ freeAb.obj (projSpace k 1)) genericCoeff 2}
     (hη : hodgeTateMap 1 (pointClass 1 (affinePoint (k := k) (d := 1) 0 0)) = restrictToPairs η)
     (η_reg : ∀ {N : AbFunctor PadicTest} {n : ℕ} [HasFlatValues N] (x : H N genericCoeff n),
-      cup (PadicTest.genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing x η
+      cup (PadicTest.genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing x η
           (add_comm 2 n) = 0 →
         x = 0)
     {d : ℕ} (z : (projSpace k d).obj (of k k)) :
@@ -1373,7 +1373,7 @@ private lemma New.Variety.projSpace.hodgeTateMap_map_lineProductMap_eq_zero_iff 
     exact map_zero (PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)))
   -- The product comes from the product `x` of `ξ` and `η` on tests, and `η` is regular.
   let x :=
-    cup (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing ξ η (add_comm 2 (d + d))
+    cup (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).algMulPairing ξ η (add_comm 2 (d + d))
   have restrictToPairs_x :
       restrictToPairs
           (N := (abTensor.obj (freeAb.obj (projSpace k d))).obj (freeAb.obj (projSpace k 1))) x =
@@ -1381,7 +1381,7 @@ private lemma New.Variety.projSpace.hodgeTateMap_map_lineProductMap_eq_zero_iff 
     let c := Comparison.restrict HodgeTatePair.toTest genericCoeff
     let F := HodgeTatePair.toTest ⋙ genericCoeff
     let μ : (abTensor.obj F).obj F ⟶ F := HodgeTatePair.toTest.whiskerLeft
-      (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing
+      (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).algMulPairing
     -- `abTensor_hom_ext` is given explicitly: `simp` is slow here.
     have pull_x := c.pull_cup (μ' := μ) (η := HodgeTatePair.toGeneric)
       (abTensor_hom_ext fun _ _ _ ↦ rfl) ξ η (add_comm 2 (d + d))

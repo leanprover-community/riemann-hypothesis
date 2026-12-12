@@ -316,6 +316,7 @@ lemma pos_of_mem_spectrum_add_star (h_near : ‖X - 1‖ < 1) {x : ℝ}
   rw [Real.norm_eq_abs] at hnorm
   linarith [neg_le_abs (x - 2)]
 
+open scoped ComplexOrder MatrixOrder in
 /-- A matrix `X` at Hilbert–Schmidt distance less than `1` from the identity is accretive, that is,
 `X + Xᴴ` is positive definite. -/
 lemma isAccretive_of_norm_sub_one_lt (h_near : ‖X - 1‖ < 1) : X.IsAccretive := by

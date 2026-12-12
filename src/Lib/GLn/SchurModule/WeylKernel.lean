@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int

@@ -932,9 +932,20 @@ lemma New.norm_sub_one_le_of_normDensity_eq {n : Type} [Fintype n] {u : ℕ}
       _ ≤ .ofReal (1 + 2⁻¹ ^ (u + 1)) * volÔ E ^ Fintype.card n := by
         grw [gauss, ← zeta, pow_one]
   rw [main, h_compl] at h_bound
-  have rd_pos : 0 < rootDiscr E := rootDiscr_pos E
-  simpa (disch := finiteness) [rd_pos, abs_of_pos, volÔ_eq, ← ENNReal.toReal_le_toReal,
-    ENNReal.toReal_add, add_mul] using h_bound
+  have h_vol : 0 < (volÔ E : ℝ) ^ Fintype.card n := by
+    rw [volÔ_eq]
+    have := rootDiscr_pos E
+    positivity
+  have h_real := (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mpr h_bound
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at h_real
+  have h_mul : ‖x - 1‖ * (volÔ E : ℝ) ^ Fintype.card n ≤
+      2⁻¹ ^ (u + 1) * (volÔ E : ℝ) ^ Fintype.card n := by
+    have h_sum : (volÔ E : ℝ) ^ Fintype.card n + ‖x - 1‖ * (volÔ E : ℝ) ^ Fintype.card n ≤
+        (1 + 2⁻¹ ^ (u + 1)) * (volÔ E : ℝ) ^ Fintype.card n := by
+      simpa [eNorm_mul, eNorm_pow, ENNReal.toReal_mul, ENNReal.toReal_pow,
+        ENNReal.toReal_ofReal (by positivity : 0 ≤ (1 : ℝ) + (2 ^ (u + 1))⁻¹)] using h_real
+    linarith only [h_sum]
+  simpa using le_of_mul_le_mul_right h_mul h_vol
 
 /-- **Masses.** The logarithm of `mass_{j+1} / mass_j`, the ratio of the masses of the genera of
 `O_E^(j+1)` and `O_E^j`, is `f log (rd_E^(j+1/2) j! / (2π)^(j+1))` up to `2 / 2^u`, for

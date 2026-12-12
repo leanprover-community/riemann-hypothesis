@@ -98,7 +98,11 @@ theorem exists_injective_mulChar :
   -- The kernel of `emb` is a prime of `wittIntegralClosure k` lying over `(0)`, which is integral
   -- over `ℤ`.
   have h_emb : Injective emb :=
-    (injective_iff_ker_eq_bot emb).2 (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
+    (injective_iff_ker_eq_bot emb.toRingHom).2 (by
+      rw [RingHom.ker_eq_comap_bot]
+      letI : (Ideal.comap emb.toRingHom ⊥).LiesOver (⊥ : Ideal ℤ) :=
+        Ideal.LiesOver.of_eq_comap (⊥ : Ideal ℤ) emb rfl
+      exact Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb.toRingHom ⊥))
   exact ⟨lift.ringHomComp emb.toRingHom, fun _ _ h ↦ h_lift (h_emb h)⟩
 
 end WittLift

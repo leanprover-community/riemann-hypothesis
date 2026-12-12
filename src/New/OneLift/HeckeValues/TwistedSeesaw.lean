@@ -570,6 +570,7 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
         U.blockSumOne (a, x) = U.block (.refl _) (a, x) := rfl
     unfold testPointForm
     rw [h_block]
+    simp [inner_smul_left]
     ring
   · -- an element of the level fixes the unit column at the chosen places, hence both data
     have h_col (i : X₁.descentPair.ChosenIndex) :

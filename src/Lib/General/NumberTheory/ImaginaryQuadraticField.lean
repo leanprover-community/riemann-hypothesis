@@ -88,7 +88,9 @@ lemma chiK_eq_legendreSym (n : ℕ) : chiK d n = legendreSym d n := by simp [chi
 
 /-- The entire function equal to L(s, χ) if χ is not principal, and to the continuation of
 (s − 1)L(s, χ) if χ is principal. -/
-def entireL : ℂ → ℂ := if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
+noncomputable def entireL : ℂ → ℂ := by
+  classical
+  exact if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
 
 /-- The real number `γ - Re L'/L(1, χ_K)`, with `γ` Euler's constant. The character is written as
 the twist by `(·/d)` of the character modulo `1`, which for `d ≡ 3 mod 4` is `χ_K` at level

@@ -212,6 +212,7 @@ assume `|regularL χ z| ≥ 1 / l` whenever `|z - 1| ≤ 1 / l`, where `regularL
 has norm at most `2 l²⁵`. -/
 lemma norm_logDeriv_entireL_le :
     entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
+  classical
   have two_le : 2 ≤ l ^ 25 := by
     linarith [le_self_pow₀ (by linarith : 1 ≤ l) (by norm_num : 25 ≠ 0)]
   obtain ⟨h_ne, h_bound⟩ := norm_logDeriv_regularL_le χ hl hN h_near h_re h_norm
@@ -245,6 +246,7 @@ logarithmic derivative is at most `2 l²⁵`. -/
 theorem eventually_norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) :
     ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
       entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
+  classical
   have inv_tendsto : Tendsto (fun l : ℝ ↦ 1 / l) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
   filter_upwards [eventually_ge_atTop (10 ^ 10), eventually_ge_atTop (N : ℝ),

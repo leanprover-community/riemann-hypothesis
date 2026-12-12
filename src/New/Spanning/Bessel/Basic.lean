@@ -151,7 +151,9 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
       ‖(s * y).val.val‖ * ‖∑ a : ι, c a • frameVector y (e a)‖ := by
   -- The left side is an entry of `(s * y) *ᵥ ∑ c a • frameVector y (e a)`.
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
-  simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
+  simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, mulVec_sum, mulVec_smul,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp [frameVector, ← Matrix.mul_apply, mulVec_apply_eq_sum]
 
 /-- For `s` in the Bessel subgroup `besselS`, the length `besselLength y` is at most `‖s * y‖ + 1`
 (operator norm). -/
@@ -521,14 +523,14 @@ private lemma exists_mul_unipotentOf_dualCols_eq_of_orthogonal (z : 𝔰.G₁)
     ‖frameVector z a.castSucc‖⁻¹ ^ 2 • frameVector z a.castSucc
   have hv_dual (a : Fin (𝔰.ϱ + 1)) (b : Fin 𝔰.ϱ) :
       ⟪frameVector z a, v b⟫_ℂ = if a = b.castSucc then 1 else 0 := by
-    split_ifs with hab <;> simp [v, hab, h_orth, norm_pos_iff.1 (h_pos _)]
+    split_ifs with hab <;> simp [v, hab, inner_smul_right_eq_smul, h_orth, norm_pos_iff.1 (h_pos _)]
   have hv_iso (a b : Fin 𝔰.ϱ) : ⟪v b, toEuclideanLin 𝔰.J₁ (v a)⟫_ℂ = 0 := by
     -- The `frameVector z a` are the image of the frame under an isometry, and the `e_a` span an
     -- isotropic space.
     have h_zero : realFrameGram (1 : 𝔰.G₁) b.castSucc a.castSucc = 0 := by simp [frameGram]
     have h_iso : ⟪frameVector z b.castSucc, toEuclideanLin 𝔰.J₁ (frameVector z a.castSucc)⟫_ℂ = 0 :=
       by simpa [realFrameGram_eq_inner 1 z] using h_zero
-    simp [v, h_iso]
+    simp [v, inner_smul_left_eq_smul, inner_smul_right_eq_smul, h_iso]
   exact exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
 
 /-- If `1 ≤ M` and the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then

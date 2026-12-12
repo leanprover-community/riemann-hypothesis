@@ -214,7 +214,7 @@ structure KeepsLine (i : n) (M : Matrix n n F) : Prop where
   /-- The `i`-th column vanishes off the diagonal. -/
   col_eq_zero : ∀ j ≠ i, M j i = 0
   /-- The block on the other indices is invertible. -/
-  block_det_ne_zero : (M.toSquareBlockProp (· ≠ i)).det ≠ 0
+  block_det_ne_zero : (M.toBlock (· ≠ i) (· ≠ i)).det ≠ 0
 
 /-- When `N` preserves the line of `e_i`, the `i`-th column of `M * N` is the `i`-th
 column of `M` multiplied by `N i i`. -/
@@ -237,9 +237,9 @@ lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M *
 /-- If the column `i` of `M` vanishes off the diagonal, then `det M` is the product of `M i i` and
 the determinant of the block on the other indices. -/
 lemma det_eq_mul_det_block {R : Type} [CommRing R] {M : Matrix n n R} (hM : ∀ j ≠ i, M j i = 0) :
-    M.det = M i i * (M.toSquareBlockProp (· ≠ i)).det := by
-  have h_corner : (M.toSquareBlockProp (· = i)).det = M i i := by
-    rw [det_eq_elem_of_subsingleton _ ⟨i, rfl⟩, toSquareBlockProp_def, of_apply]
+    M.det = M i i * (M.toBlock (· ≠ i) (· ≠ i)).det := by
+  have h_corner : (M.toBlock (· = i) (· = i)).det = M i i := by
+    rw [det_eq_elem_of_subsingleton _ ⟨i, rfl⟩, toBlock_apply]
   rw [← h_corner]
   -- `convert` matches the two `Fintype` instances on the indices equal to `i`.
   convert twoBlockTriangular_det M (· = i) fun a ha b hb ↦ by simpa [hb] using hM a ha
