@@ -626,25 +626,33 @@ lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
       lintegral_lintegral_swap (by fun_prop)
     _ = _ := by simp only [G, h_point, form_flatChart hT, t.isUnit]
 
-/-- For T hermitian, f ≥ 0 continuous of compact support and a base point p = (t, w) with t a
-unit, the integral of f over the fibre of the flat chart at p is continuous in b. -/
-lemma continuous_lintegral_flatChart (hT : Tᴴ = T) {f : (Fin 2 ⊕ ι → A) → NNReal}
-    (hf : Continuous f) (hf_supp : HasCompactSupport f) {p : A × (ι → A)} (hp : IsUnit p.1) :
+/-- For f ≥ 0 continuous of compact support and a fixed base point p = (t, w), the
+integral of f over the fibre of the flat chart at p is continuous in b. -/
+lemma continuous_lintegral_flatChart {f : (Fin 2 ⊕ ι → A) → NNReal}
+    (hf : Continuous f) (hf_supp : HasCompactSupport f) {p : A × (ι → A)} :
     Continuous fun b : skewAdjoint A ↦
       ∫⁻ a : skewAdjoint A, f (flatChart T b (p, a)) ∂skewMeasure := by
-  -- The coordinate `a` is recovered from the chart point by `π`, free of `b`, so it stays in
-  -- the compact set `π '' tsupport f`.
-  let π (x : Fin 2 ⊕ ι → A) : skewAdjoint A := skewPart (star P.element * p.1⁻¹ʳ * x (inl 0))
-  refine continuous_lintegral_of_compact_support (hf_supp.image_of_continuous π) (hf.comp ?_)
-    fun b a h_ne ↦ ⟨flatChart T b (p, a), subset_closure h_ne, ?_⟩
-  · simp only [flatChart, continuous_pi_iff, Sum.forall, elim_inl, elim_inr]
-    exact ⟨by fun_prop, by fun_prop⟩
-  · simp [Subtype.ext_iff, π, flatChart, inverse_star,
-      IsHermitian.star_dotProduct_mulVec_comm hT p.2 p.2]
-    have h_inv := inverse_mul_cancel p.1 hp
-    have h_inv_star : star p.1⁻¹ʳ * star p.1 = 1 := by rw [← star_mul', h_inv, star_one]
-    linear_combination a.val * (star P.element * h_inv + P.element * h_inv_star +
-      P.element_add_star)
+  by_cases hp : IsUnit p.1
+  · -- Subtract the fixed chart origin before recovering `a`. The resulting map `π` is
+    -- independent of `b`, so `a` stays in the image of the compact support under `π`.
+    let origin := flatChart T 0 (p, 0) (inl 0)
+    let π (x : Fin 2 ⊕ ι → A) : skewAdjoint A :=
+      skewPart (star P.element * p.1⁻¹ʳ * (x (inl 0) - origin))
+    refine continuous_lintegral_of_compact_support (hf_supp.image_of_continuous π) (hf.comp ?_)
+      fun b a h_ne ↦ ⟨flatChart T b (p, a), subset_closure h_ne, ?_⟩
+    · simp only [flatChart, continuous_pi_iff, Sum.forall, elim_inl, elim_inr]
+      exact ⟨by fun_prop, by fun_prop⟩
+    · simp [Subtype.ext_iff, π, origin, flatChart, inverse_star]
+      have h_inv := inverse_mul_cancel p.1 hp
+      have h_inv_star : star p.1⁻¹ʳ * star p.1 = 1 := by rw [← star_mul', h_inv, star_one]
+      linear_combination a.val * (star P.element * h_inv + P.element * h_inv_star +
+        P.element_add_star)
+  · -- At a nonunit the ring inverse vanishes and the chart is independent of the level.
+    obtain ⟨t, w⟩ := p
+    have h_inv : (star t)⁻¹ʳ = 0 := inverse_non_unit _ (mt isUnit_star.mp hp)
+    simpa [flatChart, h_inv] using
+      (continuous_const : Continuous fun _ : skewAdjoint A ↦
+        ∫⁻ a : skewAdjoint A, f (flatChart T 0 ((t, w), a)) ∂skewMeasure)
 
 /-- For f ≥ 0 continuous of compact support, the integral of f over the fibre of the flat chart at
 p = (t, w) is at most sup f times the supremum over b of the ν-measures of the sets
@@ -667,8 +675,7 @@ disintegrate `volume` along h(v, v): they are the fibre measures on h(v, v) = δ
 base measure ν. -/
 lemma isDisintegration_quadricMeasure (hT : Tᴴ = T) :
     IsDisintegration volume (planeSumGram T) (quadricMeasure T) := by
-  -- Both properties are checked in the coordinates `((t, w), a)` of the chart, where `t` may be
-  -- taken to be a unit.
+  -- Both properties are checked in the coordinates `((t, w), a)` of the chart.
   have h_unit : ∀ᵐ p : A × (ι → A), IsUnit p.1 := quasiMeasurePreserving_fst.ae ae_isUnit
   refine ⟨fun {f} hf hf_supp ↦ ?_, fun f hf ↦ ?_⟩ <;>
     simp (disch := fun_prop) only [quadricMeasure, lintegral_map, lintegral_prod]
@@ -680,7 +687,7 @@ lemma isDisintegration_quadricMeasure (hT : Tᴴ = T) :
     exact ⟨continuous_iff_continuousAt.2 fun b ↦
       tendsto_lintegral_filter_of_dominated_convergence bound (.of_forall (by fun_prop))
         (.of_forall fun β ↦ .of_forall (lintegral_flatChart_le hf hf_supp β)) h_fin.ne
-        (h_unit.mono fun p hp ↦ (continuous_lintegral_flatChart hT hf hf_supp hp).continuousAt),
+        (.of_forall fun p ↦ (continuous_lintegral_flatChart (p := p) hf hf_supp).continuousAt),
       fun b ↦ (lintegral_mono (lintegral_flatChart_le hf hf_supp b)).trans_lt h_fin⟩
   · -- The disintegration formula, in coordinates `x = (s, t, w)`, for fixed `w` and unit `t`.
     let Φ (x : Fin 2 ⊕ ι → A) := f (star x ⬝ᵥ planeSumGram T *ᵥ x, x)
