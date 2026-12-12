@@ -61,16 +61,17 @@ section
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {w : FinPlace E}
 
-/-- Let the CM field `E` contain an integer `β` with `β + β̄ = 1` and `β β̄` even. Then the places
-above `2` are split: a finite place `w` fixed by conjugation does not lie above `2`. -/
-lemma New.two_notMem_of_star_eq {β : 𝓞 E} (hβ : β + star β = 1) (h_even : 2 ∣ β * star β)
+/-- A conjugation-fixed finite place `w` does not lie above `2` if `β + β̄` is nonzero modulo
+`w` and `β β̄` vanishes modulo `w` whenever `2` does. -/
+lemma New.two_notMem_of_star_eq {β : 𝓞 E} (h_trace : β + star β ∉ w.asIdeal)
+    (h_norm : (2 : 𝓞 E) ∈ w.asIdeal → β * star β ∈ w.asIdeal)
     (hw : star w = w) : 2 ∉ w.asIdeal := by
-  -- If `2` lies in `w`, so does `β β̄`, hence both `β` and `β̄`; but their sum is `1`.
+  -- If `2` lies in `w`, so does `β β̄`, hence both `β` and `β̄`, contradicting the trace condition.
   intro h_two
   have h_star (x : 𝓞 E) : star x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by rw [← mem_star_place, hw]
   have h_mem : β ∈ w.asIdeal :=
-    (w.isPrime.mem_or_mem (w.asIdeal.mem_of_dvd h_even h_two)).elim id (h_star β).1
-  exact w.isPrime.one_notMem (by simpa [hβ] using add_mem h_mem ((h_star β).2 h_mem))
+    (w.isPrime.mem_or_mem (h_norm h_two)).elim id (h_star β).1
+  exact h_trace (add_mem h_mem ((h_star β).2 h_mem))
 
 /-- Let the CM field `E` contain an integer `i` with `i² = -1` and `ī = -i`. If the finite
 place `w` is fixed by conjugation and does not lie above `2`, its norm `w.q`, the number of
@@ -124,7 +125,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUn
 `2` is split, that is, moved by complex conjugation. -/
 lemma HasEnoughRootsOfUnity.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
   obtain ⟨ω, h_trace, h_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
-  exact fun hw : star w = w ↦ two_notMem_of_star_eq h_trace h_norm.symm.dvd hw h_two
+  have h_trace_unit : ω + star ω ∉ w.asIdeal := by
+    rw [h_trace]
+    exact w.isPrime.one_notMem
+  exact fun hw : star w = w ↦
+    two_notMem_of_star_eq h_trace_unit (fun h ↦ h_norm ▸ h) hw h_two
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, the norm `w.q` of a
 finite place `w` fixed by conjugation is `r²` with `r ≡ 3` modulo `4`. -/
