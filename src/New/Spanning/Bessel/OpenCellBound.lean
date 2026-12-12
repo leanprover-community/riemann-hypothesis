@@ -593,7 +593,7 @@ its right derivatives `V` of each order `l ≤ 2 n²` are Bessel functions, and 
 has squared norm at most `P ^ (2 l) D` as a map from `L²(G₁)` to functions of `g` in
 `L²(besselU∖G₁)` (`SchurLe`). Here `n = ϱ + 1` and `I = X.Index`.
 
-Let `8 r ≤ P` and `B ^ 5 ≤ P`, where `r` is the size of the matrices in `G₁`, and let `0 < c`. On
+Let `B ^ 5 ≤ P` and `0 < c`. On
 the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsBoundedInCell Y P` hold.
 Let `A` be a compact set of norm at most `P ^ 20` that contains a subset `Ω` of the frame-fixing
 unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup. Let `μ` be
@@ -605,7 +605,7 @@ y) · conj (W_j (t x * y))`. Then `IsL2Contraction` says that, for bounded measu
 over `m` of `∑_(i,j) |∫_A φ(y) k_(i,j)(x, y) dy|²` is at most `∫ |φ|²` with respect to
 `(μ (U(κ) × Ω))⁻¹ K` times the measure of density `‖W‖²` on `A`. -/
 lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
-    (hP : 8 * 𝔰.r ≤ P) (hBP : B ^ 5 ≤ P) (hc : 0 < c)
+    (hBP : B ^ 5 ≤ P) (hc : 0 < c)
     (h_ball : ∀ {Y : 𝔰.FrameMatrix},
       Y ∈ ball Z (P ^ 6)⁻¹ → c ≤ gramDiscReal Y ∧ IsBoundedInCell Y P)
     {A : Set 𝔰.G₁} (hA : IsCompact A)
@@ -620,6 +620,14 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
       fun (i : X.Index × X.Index) (x : 𝔰.FixerFactors) (y : 𝔰.G₁) ↦
         X.besselFn .full (s * (gramSection Z * (x.2 * embedH x.1)⁻¹) * y) i.1 *
           conj (X.besselFn .full (t x * y) i.2) := by
+  have hP : 8 * 𝔰.r ≤ P := by
+    rcases Nat.eq_zero_or_pos 𝔰.r with hr | hr
+    · have hB : 0 ≤ B := (by positivity : 0 ≤ (8 : ℝ) * 𝔰.r).trans X.eight_mul_rank_le
+      simpa only [hr, Nat.cast_zero, mul_zero] using
+        (pow_nonneg hB 5).trans hBP
+    · have hr' : (1 : ℝ) ≤ 𝔰.r := by exact_mod_cast hr
+      have hB : 1 ≤ B := by linarith [X.eight_mul_rank_le]
+      exact X.eight_mul_rank_le.trans ((le_self_pow₀ hB (by decide)).trans hBP)
   let g₀ (x : 𝔰.FixerFactors) : 𝔰.G₁ := gramSection Z * (x.2 * embedH x.1)⁻¹
   have hg₀_meas : Measurable g₀ :=
     (continuous_const.fun_mul
@@ -903,7 +911,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
       (pow_le_pow_left₀ (by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.r]) (hBM.trans hM₀) 5).trans
         h_pow_le
     rw [funext hg_eq]
-    exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
+    exact X.isL2Contraction_gramSection hBP h_disc_half
       (gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ (h_le_pow.trans h_pow_le))
       h_tube.isCompact hA_norm hΩA hs ht rfl rfl
   · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
