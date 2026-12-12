@@ -278,10 +278,7 @@ lemma exists_integral_sublatticeBasis_factor (hLH : L * H = 1) {V : Submodule E 
   rw [hA, ← Matrix.mul_assoc] at h_int
   simpa only [← Matrix.mul_assoc, hl, Matrix.one_mul] using hl_int.mul h_int
 
-variable [HasEnoughRootsOfUnity E 5040]
-
-/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
-matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the
+/-- Let `E` be a CM field and let the finite adelic matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the
 adelic points of the subspace `V` that `H` makes integral. Let `δ = √[det mᴴ m]` be its discriminant
 `sublatticeDiscriminant`. Here `[a]` is the generalised index `genIndex a`: for a unit `a`, the
 inverse of the factor by which multiplication by `a` scales Haar measure, and `0` otherwise. If
@@ -298,8 +295,8 @@ lemma sublatticeDiscriminant_sq_mul_genIndex_sq (hLH : L * H = 1) {V : Submodule
     rw [← gram_mul_standard, ← gram_finAdeleMatrix_mul_self, hA]
   have h_nonneg : 0 ≤ genIndex (mᴴ * m).det :=
     (Real.sqrt_pos.mp (sublatticeDiscriminant_pos hLH V)).le
-  rw [sublatticeDiscriminant, Real.sq_sqrt h_nonneg, ← genIndex_det_conj, ← genIndex_det_conj,
-    h_gram]
+  rw [sublatticeDiscriminant, Real.sq_sqrt h_nonneg]
+  simpa [field, genIndex_star_of_continuousStar, mul_comm] using congrArg (fun M ↦ genIndex M.det) h_gram
 
 /-- `V` has a basis given by the columns of a matrix `y` over `E` with a left inverse. For some
 `a ∈ GL_s(𝔸f E)`, the matrix `H * (finAdeleMatrix y * a)` is primitive over `Ô E` and
@@ -320,8 +317,7 @@ lemma exists_basis_sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ
     -- The generalised index of an element of `E` is the absolute value of its norm.
     simpa [← genIndex_algebraMap, RingHom.map_det, mul_comm] using h
 
-/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
-matrix `H` have a left inverse `L`. Let `δ` be the discriminant `sublatticeDiscriminant` of the
+/-- Let `E` be a CM field and let the finite adelic matrix `H` have a left inverse `L`. Let `δ` be the discriminant `sublatticeDiscriminant` of the
 lattice `Λ` of adelic points of `V` that `H` makes integral. Let `Y` be a finite adelic matrix and
 `K` an `Ô`-module in the target of `Y`. The index `i = sublatticeIndex hLH V Y K` is that of
 `K ∩ Y H Λ` in `Y H Λ`, the image of `Λ` under `Y H`. Let `x` have `s = dim V` columns, all in `V`,
@@ -347,7 +343,7 @@ lemma sublatticeDiscriminant_mul_index_sq_le (hLH : L * H = 1) (V : Submodule E 
   rw [hA] at h_mem
   set m : Matrix σ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis hLH V).val
   let n : ℕ := submoduleIndex (colLattice (Ô E) A.val) (intVectors (Ô E) (Fin (finrank E V)))
-  have hn : (n : ℝ) = genIndex A.val.det := submoduleIndex_colLattice_intVectors hA_int
+  have hn : (n : ℝ) = genIndex A.val.det := submoduleIndex_colLattice_intVectors_of_isOpen_isCompact isOpen_Ô isCompact_Ô isValuationPair_Ô hA_int
   have hn_ne : n ≠ 0 := Nat.cast_ne_zero.1 (hn.trans_ne (genIndex_pos A.det).ne')
   have h_maps :
       colLattice (Ô E) A.val ≤ K.comap ((Y * (H * m)).mulVecLin.restrictScalars (Ô E)) :=
@@ -410,7 +406,7 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
-lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u : Gf E κ)
+lemma sublatticeDiscriminant_eq_of_orthogonal (u : Gf E κ)
     {V W : Submodule E (κ → E)} (hdim : finrank E V + finrank E W = card κ)
     (hVW : ∀ v ∈ V, ∀ w ∈ W, star v ⬝ᵥ w = 0) :
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
@@ -447,7 +443,8 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u 
           fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
       rw [Matrix.mul_one, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
       simp [fromBlocks_add]
-    simpa [↓h_index, ↓h_block] using genIndex_det_orthogonal_mul_submoduleIndex_sq
+    simpa [↓h_index, ↓h_block] using genIndex_det_orthogonal_mul_submoduleIndex_sq_of_isOpen_isCompact
+      isOpen_Ô isCompact_Ô isValuationPair_Ô genIndex_star_of_continuousStar
       (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular])
       hm_prim.1 hm_prim.hasLeftInv hw_prim (by rwa [Matrix.mul_one]) (by simp [hdim])
       (0 : Matrix κ κ (𝔸f E)) 1
@@ -563,7 +560,7 @@ lemma exists_det_ne_zero_prod_frameLength_le {s : ℕ} (r : InfinitePlace E → 
 
 end Steps
 
-variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
+variable {E : Type} [Field E] [CMType E] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
 /-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
@@ -673,7 +670,6 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
-omit [HasEnoughRootsOfUnity E 5040] in
 /-- The nonzero vectors of the moved lattice have norms and mutual distances at least one.
 For `f` infinite places, `k = #κ` and `n = f (k + 1)`, the exponent `2 n` exceeds the real dimension
 `2 f k` by at least two. Their inverse norm powers are summable with sum at most `5 ^ (2 n)`. -/

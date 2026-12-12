@@ -435,6 +435,7 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
   rw [← h_middle, ← h_products, ← h_col]
   exact smul_mem_pointwise_smul _ _ _ hu_mem
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
 `r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
 (colSpan p) ⊓ S.termLattice c c' γ` has positive finite index in the saturated lattice `Λ`, and
