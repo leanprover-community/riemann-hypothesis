@@ -161,7 +161,7 @@ instance : One (Hall k) := ⟨.rankPart 0 .constOne⟩
 /-- For a complex function F on similarity classes and an invertible matrix g in `GL n k`, indexed
 by a finite type n, the value of F at the class of the endomorphism of `n → k` given by g. -/
 def Hall.evalGL {n : Type*} [Fintype n] [DecidableEq n] (g : GL n k) :
-    ℂ := F (simClassOf g.val.toLin')
+    ℂ := F (simClassOf g.val.mulVecLin)
 
 end HallDefs
 
@@ -785,18 +785,26 @@ open Matrix Function Hall GeneralLinearGroup Finset Fintype Equiv
 variable {k m n ι : Type*} [Field k] [Fintype m] [Fintype n] [DecidableEq n]
   [LinearOrder ι] (b : n → ι) (F : ι → Hall k)
 
+omit [DecidableEq n] in
 /-- Reindexing the rows and columns of a matrix by one bijection does not change its similarity
 class. -/
 lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
-    simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
-  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by simp [funext_iff])
+    simClassOf (M.submatrix e e).mulVecLin = simClassOf M.mulVecLin :=
+  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by
+    intro x
+    ext i
+    have h_reindex : LinearMap.funLeft k k e.symm x = x ∘ e.symm :=
+      funext (LinearMap.funLeft_apply k k e.symm x)
+    simpa [h_reindex, Function.comp_def] using
+      congrFun (submatrix_mulVec_equiv M x e e) (e.symm i))
 
+omit [DecidableEq n] in
 /-- Splitting the coordinates identifies the similarity class of a lower block triangular
 matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
 lemma simClassOf_fromBlocks_zero₁₂ [DecidableEq m] (A : Matrix m m k) (C : Matrix n m k)
     (D : Matrix n n k) :
-    simClassOf (fromBlocks A 0 C D).toLin' =
-      simClassOf (blockTriangularEnd D.toLin' A.toLin' C.toLin') := by
+    simClassOf (fromBlocks A 0 C D).mulVecLin =
+      simClassOf (blockTriangularEnd D.mulVecLin A.mulVecLin C.mulVecLin) := by
   refine simClassOf_eq_of_equiv (LinearEquiv.sumArrowLequivProdArrow _ _ k k) ?_
   intro x
   simp [fromBlocks_mulVec, LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
@@ -873,7 +881,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   -- parametrise `parabolic b`.
   let blocks : parabolic (R := k) b ≃ parabolic (R := k) b' ×
       GL {i // b i = m} k × (({i // b i = m} → k) →ₗ[k] {i // ¬b i = m} → k) :=
-    { toFun g := (⟨(h_unit g).2.unit, g.2.submatrix⟩, (h_unit g).1.unit, (M g).toBlocks₂₁.toLin')
+    { toFun g := (⟨(h_unit g).2.unit, g.2.submatrix⟩, (h_unit g).1.unit, (M g).toBlocks₂₁.mulVecLin)
       invFun t := ⟨(h_unit_inv t).unit, blockTriangular_reindex_iff.2 (h_tri_inv t)⟩
       left_inv := by aesop_cat
       right_inv := by aesop_cat }

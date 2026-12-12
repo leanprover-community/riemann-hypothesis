@@ -48,7 +48,7 @@ variable {n k : Type} [Fintype n] [DecidableEq n] [Field k]
 as a linear map. -/
 noncomputable def upperRightBlock (T : Finset n) :
     Matrix n n k →+ (({i // i ∉ T} → k) →ₗ[k] ({i // ¬i ∉ T} → k)) :=
-  AddMonoidHom.mk' (fun Z : Matrix n n k ↦ toLin' (Z.submatrix Subtype.val Subtype.val))
+  AddMonoidHom.mk' (fun Z : Matrix n n k ↦ mulVecLin (Z.submatrix Subtype.val Subtype.val))
     fun Y Z : Matrix n n k ↦ by simp [submatrix_add]
 
 /-- Every linear map from the coordinates outside `T` to those in `T` is the upper right block of
@@ -66,7 +66,7 @@ lemma upperRightBlock_surjective (T : Finset n) :
 triangular endomorphism with identity blocks on the diagonal and the upper right block of `Z` off
 it. -/
 lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
-    simClassOf (toLin' (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val) =
+    simClassOf (mulVecLin (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val) =
       simClassOf (blockTriangularEnd 1 1 (upperRightBlock T Z)) := by
   let e : {i // i ∉ T} ⊕ {i // ¬i ∉ T} ≃ n := Equiv.sumCompl (· ∉ T)
   have h_entry (i j : n) : (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val i j =

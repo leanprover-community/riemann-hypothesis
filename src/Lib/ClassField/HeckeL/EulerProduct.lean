@@ -1,5 +1,7 @@
 module
 
+public import Mathlib.Topology.ExtendFrom
+
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.CoveringMap

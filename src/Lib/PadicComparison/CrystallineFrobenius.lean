@@ -621,8 +621,13 @@ private lemma map_J_tensorAction_eq_pull {p : ℕ} [ThePrime p] {R : CommRingCat
   let cmp : Comparison Ψ Ψ := ⟨PadicTest.twist (toGp s),
     (Functor.whiskerRight β (liftCoeff (forget₂ _ RingCat ⋙ forget₂ ..)) :)⟩
   -- `F` fixes the image of `W(k)` (`h_witt_fixed`), so `τ` is a map `κ` of algebras over `W(k)`.
-  let κ : (crysComparison.trans cmp).functor ⟶ crysComparison.functor :=
-    { app c := ⟨ofHom ⟨(τ.app c).hom, fun _ ↦ hτ (h_witt_fixed a ha s _) (map_one _)⟩⟩
+  let cmpW := crysComparison (S := WittVector p k)
+  let κ : (cmpW.trans cmp).functor ⟶ cmpW.functor :=
+    { app c := ⟨ConcreteCategory.ofHom
+        (C := CommAlgCat (WittVector p k))
+        (X := ((cmpW.trans cmp).functor.obj c).obj) (Y := (cmpW.functor.obj c).obj)
+        { toRingHom := (τ.app c).hom
+          commutes' := fun w ↦ hτ (h_witt_fixed a ha s w) (map_one _) }⟩
       naturality _ _ _ := by
         ext
         apply τ.naturality_apply }
