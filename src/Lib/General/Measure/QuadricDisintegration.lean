@@ -522,15 +522,15 @@ lemma IsDisintegration.unique {l l' : skewAdjoint A → Measure (ι → A)}
 
 /-- Let l disintegrate μ along the form with matrix T: measurable f satisfy ∫ f(x̄ᵀTx, x) dμ = ∬
 f(δ⁻¹b, x) dl_b dν(b), and ∫ f dl_b is finite and continuous in b for continuous compactly
-supported f ≥ 0. If M has a left inverse L and pulls the form J back to T, then the images of l_b
-under M disintegrate the image of μ along J. -/
-lemma IsDisintegration.map [DecidableEq ι] {l : skewAdjoint A → Measure (ι → A)} {M : Matrix κ ι A}
+supported f ≥ 0. If multiplication by L is a left inverse to multiplication by M, and M pulls
+the form J back to T, then the images of l_b under M disintegrate the image of μ along J. -/
+lemma IsDisintegration.map {l : skewAdjoint A → Measure (ι → A)} {M : Matrix κ ι A}
     {J : Matrix κ κ A} {L : Matrix ι κ A} (hl : IsDisintegration μ T l) (hJ : Mᴴ * J * M = T)
-    (hL : L * M = 1) :
+    (hL : Function.LeftInverse (L *ᵥ ·) (M *ᵥ ·)) :
     IsDisintegration (μ.map (M *ᵥ ·)) J fun b : skewAdjoint A ↦ (l b).map (M *ᵥ ·) := by
   -- `M *ᵥ ·` has the continuous left inverse `L *ᵥ ·`, so it is a closed embedding.
   have h_emb : Topology.IsClosedEmbedding (M *ᵥ ·) :=
-    LeftInverse.isClosedEmbedding (f := (L *ᵥ ·)) (fun x ↦ by simp [hL]) (by fun_prop) (by fun_prop)
+    hL.isClosedEmbedding (by fun_prop) (by fun_prop)
   have h_form (x : ι → A) : star (M *ᵥ x) ⬝ᵥ J *ᵥ M *ᵥ x = star x ⬝ᵥ T *ᵥ x := by
     simp [star_mulVec_dotProduct, ← Matrix.mul_assoc, hJ]
   refine ⟨fun {f} hf hf_supp ↦ ?_, fun f hf ↦ ?_⟩ <;>

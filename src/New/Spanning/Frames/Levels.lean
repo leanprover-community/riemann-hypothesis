@@ -337,7 +337,10 @@ lemma floorQuadricMeasure_castSucc_eq_map (a : Fin 𝔰.ϱ) :
       IsDisintegration (volume.map (E *ᵥ ·)) T.splitGram fun β : skewAdjoint A ↦
         (quadricMeasure (upperGram (T := T) (a + 1)) β).map (E *ᵥ ·) :=
     (isDisintegration_quadricMeasure (T := upperGram (T := T) (a + 1)) h_herm).map
-      (gram_inclMatrix_floorIndexEnum a) h_left
+      (L := Eᴴ) (gram_inclMatrix_floorIndexEnum a)
+      fun x ↦ by
+        change Eᴴ *ᵥ (E *ᵥ x) = x
+        rw [mulVec_mulVec, h_left, one_mulVec]
   have h_zero :
       skewUnitMul (T.splitGram (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.castSucc)) = 0 := by
     ext
@@ -463,7 +466,10 @@ lemma measurePreserving_mulVec_orbitPoint (hs : s ∈ floorGroup b) :
   have h_inv : s⁻¹.val.val * M = 1 := s.val.inv_mul
   have h_image : IsDisintegration ((floorVolume b).map (M *ᵥ ·)) T.splitGram
       fun β : skewAdjoint A ↦ (F.floorQuadricMeasure b β).map (M *ᵥ ·) :=
-    (F.isDisintegration_floorVolume b rfl).map h_form h_inv
+    (F.isDisintegration_floorVolume b rfl).map (L := s⁻¹.val.val) h_form
+      fun x ↦ by
+        change s⁻¹.val.val *ᵥ (M *ᵥ x) = x
+        rw [mulVec_mulVec, h_inv, one_mulVec]
   have h_same : IsDisintegration ((floorVolume b).map (M *ᵥ ·)) T.splitGram
       fun β : skewAdjoint A ↦ F.floorQuadricMeasure b β :=
     F.isDisintegration_floorVolume b h_vol.map_eq

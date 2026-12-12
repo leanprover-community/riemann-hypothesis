@@ -829,14 +829,17 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
   -- one, which gives a left inverse of `F.floorBasis b`.
   have gram : (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b =
       planeSumGram (hyperbolicGram (FloorPairs b m) (1 : Matrix ι ι A)) := F.gram_floorBasis b
-  have left_inv :
-      (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b * ((F.floorBasis b)ᴴ * T.splitGram) *
-        F.floorBasis b = 1 := by
+  let L := (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b * ((F.floorBasis b)ᴴ * T.splitGram)
+  have h_identity : L * F.floorBasis b = 1 := by
+    dsimp [L]
     rw [Matrix.mul_assoc _ _ (F.floorBasis b), gram]
     rw [fromBlocks_multiply]
     simp [hyperbolicGram_mul, ← one_fin_two]
+  have h_left : Function.LeftInverse (L *ᵥ ·) (F.floorBasis b *ᵥ ·) := fun x ↦ by
+    change L *ᵥ (F.floorBasis b *ᵥ x) = x
+    rw [mulVec_mulVec, h_identity, one_mulVec]
   rw [hμ, ← F.map_floorBasis_volume b]
-  exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
+  exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram h_left
 
 /-- Let `b ≤ ϱ` and let `Z` be a standard Borel space. Let `Φ : T.G → Z` be a measurable
 function that is left invariant under `Q_(b+1) ∩ G_b`, where `Q_(b+1)` is the partially
