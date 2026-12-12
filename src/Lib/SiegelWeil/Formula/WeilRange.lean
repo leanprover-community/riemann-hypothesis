@@ -640,8 +640,8 @@ lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrang
   obtain ⟨Y, hYk, hYι⟩ := exists_leftInv_k_mulVec_eq_zero P' hL_notMem
   have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
     simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
-  obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
-    (isCompact_singleton (x := 1))
+  obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val)
+    (by rw [h_left_inv]; exact isUnit_one) (isCompact_singleton (x := 1))
   -- Column `ι` of `Y k` vanishes, so the exponent `x ι` may be replaced by `0`.
   have hYkι (i : Fin r) : (Y * P.k) i ι = 0 := congrFun hYι i
   have bound (x : p → ℕ) (f : 𝒮 (S.hom T)) :

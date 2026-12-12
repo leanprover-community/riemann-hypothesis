@@ -561,17 +561,8 @@ lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] {C : Set (
   refine ⟨max R 1, fun d hd ↦ (le_total (ideleAbs d) 1).elim le_max_of_le_right fun h_abs ↦ ?_⟩
   exact le_max_of_le_left (hR (Set.mem_image_of_mem _ ⟨hd, h_abs⟩))
 
-/-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
-`k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` be a compact set in the group
-of `S`. Let `normalisedTorus T P x` be the normalised action of the Levi element `δ(x)` of `P`
-(`δ = New.Core.dyadicDiag`). There is a constant `R` such that, for all `g ∈ K`, all `x`, `u` in
-`ℕ ^ p` with `Z g k δ(x) = Z g k δ(u)` and all `f`, the zero term along the Lagrangian of `P'` of
-`splitWeil S T (g, 1) (normalisedTorus T P x f)` has norm at most
-`R * ‖f‖ * 2 ^ (d * (∑ u - ∑ x) * card m)`. Here `d` is the number of infinite places and `card m`
-is the rank of `T`. `splitWeil` is the Weil representation of the pair `(S, T)` on test functions on
-`Hom(S, T)`. The zero term along `L` sends `f` to the mean of `θ (ϱ z f)` over the maps `z : S → T`
-vanishing on `L`, adelic modulo rational. -/
-lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸 E))
+/-- The zero term bound after choosing a left inverse of the adelic frame of `P'`. -/
+private lemma exists_zeroTerm_normalisedTorus_le_of_leftInverse {K : Set (G E s)} (Z : Matrix r n (𝔸 E))
     (hZ : Z * P'.kAdelic = 1) (hK : IsCompact K) :
     ∃ R : NNReal, ∀ g ∈ K, ∀ x u : p → ℕ,
       Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ x i : GL p (𝔸 E)).val =
@@ -627,6 +618,35 @@ lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸
           (‖P'.lagrangian.zeroTerm T‖ * (R₂ * ‖f‖)) := by
         grw [sqrt_a, le_opNorm, le_opNorm, hR₂ (κ⁻¹, 1) ⟨inv_mem hκ, one_mem _⟩]
     _ = _ := by ring
+
+/-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
+`k'`. Let `Z` be an adelic `r × n` matrix with `Z k'` invertible, and let `K` be a compact set in
+the group of `S`. Let `normalisedTorus T P x` be the normalised action of the Levi element `δ(x)` of `P`
+(`δ = New.Core.dyadicDiag`). There is a constant `R` such that, for all `g ∈ K`, all `x`, `u` in
+`ℕ ^ p` with `Z g k δ(x) = Z g k δ(u)` and all `f`, the zero term along the Lagrangian of `P'` of
+`splitWeil S T (g, 1) (normalisedTorus T P x f)` has norm at most
+`R * ‖f‖ * 2 ^ (d * (∑ u - ∑ x) * card m)`. Here `d` is the number of infinite places and `card m`
+is the rank of `T`. `splitWeil` is the Weil representation of the pair `(S, T)` on test functions on
+`Hom(S, T)`. The zero term along `L` sends `f` to the mean of `θ (ϱ z f)` over the maps `z : S → T`
+vanishing on `L`, adelic modulo rational. -/
+lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸 E))
+    (hZ : IsUnit (Z * P'.kAdelic)) (hK : IsCompact K) :
+    ∃ R : NNReal, ∀ g ∈ K, ∀ x u : p → ℕ,
+      Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ x i : GL p (𝔸 E)).val =
+        Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ u i : GL p (𝔸 E)).val →
+      ∀ f : 𝒮 (S.hom T),
+        ‖P'.lagrangian.zeroTerm T (splitWeil S T (g, 1) (normalisedTorus T P x f))‖ ≤
+          R * ‖f‖ * ((2 ^ Core.numInfPlaces E) ^ (∑ i : p, u i - ∑ i : p, x i : ℤ)) ^ card m := by
+  -- Normalize the coordinate matrix on the left by the inverse of `Z k'`.
+  let B := hZ.unit
+  have hB : B.val = Z * P'.kAdelic := hZ.unit_spec
+  let Z' := B⁻¹.val * Z
+  have hZ' : Z' * P'.kAdelic = 1 := by
+    dsimp only [Z']
+    rw [Matrix.mul_assoc, ← hB, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+  obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le_of_leftInverse T P P' Z' hZ' hK
+  refine ⟨R, fun g hg x u hu ↦ hR g hg x u ?_⟩
+  simpa only [Z', Matrix.mul_assoc] using congrArg (B⁻¹.val * ·) hu
 
 end New.SiegelWeil
 
