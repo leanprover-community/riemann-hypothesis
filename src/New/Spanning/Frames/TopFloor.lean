@@ -350,16 +350,14 @@ lemma exists_isCompact_fiberPairing_support [h : P.IsLargeLatticeData F] :
     by_contra fun h_off ↦ he (dite_eq_right h_off)
   -- Some `k * l` with `k` in `besselH` has a nonzero scaled orbital integral; its point is the
   -- same.
-  obtain ⟨k, hk, h_ne⟩ : ∃ k ∈ T.besselH, scaledOrbitalIntegral Z p (k * l) ≠ 0 := by
-    by_contra! h_zero
-    refine he ((fiberPairing_orbitPoint Z p q hl).trans (integral_eq_zero_of_ae ?_))
-    filter_upwards [F.ae_measureH_mem_besselH] with k hk
-    simp [h_zero k hk]
+  rw [fiberPairing_orbitPoint Z p q hl] at he
+  obtain ⟨k, h_ne, hk⟩ := ((frequently_ae_ne_zero_of_integral_ne_zero he).and_eventually
+    F.ae_measureH_mem_besselH).exists
   obtain ⟨hk_tri, hk_floor⟩ := partialUnitriangularGroup_inf_floorGroup_last.ge hk
   have hkl : k * l ∈ T.floorGroup 𝔰.ϱ := mul_mem hk_floor hl
   have k_fix : orbitPoint 𝔰.top k = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=
     (mem_partialUnitriangularGroup_succ_iff hk_floor).1 hk_tri
-  refine ⟨k * l, ⟨h_supp _ hkl h_ne, hkl⟩, ?_⟩
+  refine ⟨k * l, ⟨h_supp _ hkl (fun h ↦ h_ne (by simp [h])), hkl⟩, ?_⟩
   rw [orbitPoint_mul, k_fix, orbitPoint]
 
 /-- Let the form `T` have a large lattice datum `F`, let the units of `A` be open, and let `z` be
