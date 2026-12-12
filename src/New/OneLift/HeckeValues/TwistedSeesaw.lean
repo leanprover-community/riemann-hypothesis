@@ -60,9 +60,9 @@ lemma _root_.New.rationalU1_sup_integralU1_le_comap {E κ : Type} [Field E] [CMT
 
 open QuotientGroup DoubleCoset IsMulCommutative in
 /-- Orthogonality of characters on the classes of `U(1)(𝔸_f) = Gf E Unit`. Let `Γ` contain the
-rational points, let `K` contain the principal level at the places `w i ∈ S`, let `K` be compact
-open and `Γ \ U(1)(𝔸_f) / K` finite (`HasFiniteType`), and let all stabilisers be trivial, so that
-`classSum Γ K` is the sum over chosen representatives of the classes. Let `l` be a prime and
+rational points, let `K` contain the principal level at the places `w i ∈ S`, and let all
+stabilisers be trivial. There are finitely many classes, and `classSum Γ K` sums over their
+chosen representatives. Let `l` be a prime and
 `ι : ℂ → ℂ_l` an embedding. Then for every function `s` there are a translation `z` and a character
 `χ` of weight zero, with tame part trivial off `S`, such that the class sum of
 `g ↦ χ(det(g z)) · s(g z)`, divided by the class sum of `1`, has norm under `ι` at least that of
@@ -70,13 +70,36 @@ open and `Γ \ U(1)(𝔸_f) / K` finite (`HasFiniteType`), and let all stabilise
 theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime] {E κ : Type}
     [Field E] [CMType E] (w : κ → FinPlace E)
     (S : Finset (FinPlace E)) (hS : ∀ i : κ, w i ∈ S) (ι : ℂ →+* ℂ_[l]) (s : Gf E Unit → ℂ)
-    {Γ K : Subgroup (Gf E Unit)} (hΓ : stdRatPoints ≤ Γ) (hK : levelOf w ⊥ ≤ K) [HasFiniteType Γ K]
+    {Γ K : Subgroup (Gf E Unit)} (hΓ : stdRatPoints ≤ Γ) (hK : levelOf w ⊥ ≤ K)
     (h_aut : ∀ g : Gf E Unit, classAut Γ K g = ⊥) :
     ∃ z : Gf E Unit, ∃ χ : tameChars S,
       ‖ι (s 1)‖ ≤ ‖ι
           (classSum Γ K (fun g : Gf E Unit ↦ χ.val.1.val (detFin 1 (g * z)) * s (g * z)) /
             classSum Γ K 1)‖ := by
   classical
+  -- The classes at the principal level for the finite set S refine the classes for Γ and K.
+  let Γ₀ : Subgroup (Gf E Unit) := stdRatPoints
+  let K₀ : Subgroup (Gf E Unit) := levelOf (fun i : S ↦ (i : FinPlace E)) ⊥
+  have hK₀ : K₀ ≤ K := by
+    intro g hg
+    obtain ⟨hg_level, hg_red⟩ := mem_levelOf.1 hg
+    apply hK
+    refine mem_levelOf.2 ⟨hg_level, ?_⟩
+    rw [Subgroup.mem_bot] at hg_red ⊢
+    funext i
+    exact congrFun hg_red ⟨w i, hS i⟩
+  let project : DoubleCoset.Quotient (Γ₀ : Set (Gf E Unit)) K₀ →
+      DoubleCoset.Quotient (Γ : Set (Gf E Unit)) K :=
+    Quotient.map' id fun _ _ hab ↦ by
+      obtain ⟨a, ha, b, hb, heq⟩ := (rel_iff (H := Γ₀) (K := K₀)).1 hab
+      exact rel_iff.2 ⟨a, hΓ ha, b, hK₀ hb, heq⟩
+  have h_finite : Finite (DoubleCoset.Quotient (Γ : Set (Gf E Unit)) K) := by
+    have : HasFiniteType Γ₀ K₀ := Space.hasFiniteType_of_isLevel (stdSpace E Unit)
+    have : Finite (DoubleCoset.Quotient (Γ₀ : Set (Gf E Unit)) K₀) :=
+      HasFiniteType.finite_classes
+    refine Finite.of_surjective project ?_
+    intro c
+    refine Quotient.inductionOn c (fun g ↦ ⟨DoubleCoset.mk Γ₀ K₀ g, rfl⟩)
   -- The group is commutative, so the double cosets are the cosets of `Γ ⊔ K`.
   have h_setoid : setoid Γ K = leftRel (Γ ⊔ K) := by
     ext x
@@ -84,7 +107,7 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
       mul_assoc]
   have : Finite (_root_.Quotient (leftRel (Γ ⊔ K))) := by
     rw [← h_setoid]
-    exact HasFiniteType.finite_classes
+    exact h_finite
   let : Fintype (Gf E Unit ⧸ Γ ⊔ K) := ofFinite (_root_.Quotient _)
   have h_sum (f : Gf E Unit → ℂ) : classSum Γ K f = ∑ o : Gf E Unit ⧸ Γ ⊔ K, f o.out :=
     calc classSum Γ K f = ∑ᶠ c : _root_.Quotient (setoid Γ K), f c.out := by
