@@ -84,20 +84,20 @@ lemma characterModule_eq_zero_of_span {O X : Type*} [Semiring O] [AddCommGroup X
   obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination O s u).1 (hs ▸ Submodule.mem_top)
   simp [Finsupp.linearCombination_apply, map_finsuppSum, hf]
 
-/-- Extending the symmetry relation `y h' (t • z h) = y (σ h) (t • z (σ h'))` linearly in the
-first argument over `O`-linear combinations `c : s →₀ O`. -/
+/-- At a fixed right argument `h'`, extend the symmetry relation linearly over the left
+arguments in `s`. -/
 private lemma linearCombination_characterModule_apply {O X α : Type*} [CommRing O]
     [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α} {z : α → X}
-    {y : α → CharacterModule X}
-    (h_symm : ∀ (t : O), ∀ h ∈ s, ∀ h' ∈ s, y h' (t • z h) = y (σ h) (t • z (σ h')))
-    (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
+    {y : α → CharacterModule X} {h' : α}
+    (h_symm : ∀ (t : O), ∀ h ∈ s, y h' (t • z h) = y (σ h) (t • z (σ h')))
+    (c : s →₀ O) (t : O) :
     Finsupp.linearCombination O (fun h : s ↦ y (σ h)) c (t • z (σ h')) =
       y h' (t • Finsupp.linearCombination O (fun h : s ↦ z h) c) := by
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c₁ c₂ h₁ h₂ => simp [h₁, h₂]
   | single h r =>
-    simpa [smul_smul, mul_comm r] using (h_symm (t * r) h h.property h' hh').symm
+    simpa [smul_smul, mul_comm r] using (h_symm (t * r) h h.property).symm
 
 /-- Let `z : α → X` and `y : α → CharacterModule X` be maps from `α` into an `O`-module `X` and its
 character module, and let `σ : α → α` be an involution mapping `s : Set α` into itself. If `z '' s`
@@ -117,7 +117,7 @@ lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
   -- The symmetry relation on `s × s`, extended linearly in the first argument.
   have h_pair (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
       θ c (t • z (σ h')) = y h' (t • π c) :=
-    linearCombination_characterModule_apply h_symm c t hh'
+    linearCombination_characterModule_apply (fun r h hh ↦ h_symm r h hh h' hh') c t
   -- If `π c = 0`, then `θ c` kills all multiples of the `z (σ h')`, and these span.
   have h_ker : LinearMap.ker π ≤ LinearMap.ker θ := by
     intro c hc
