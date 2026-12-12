@@ -717,33 +717,21 @@ lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiabl
   · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
     filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
 
-/-- Let g be a section of degree m of C of the form g(z) = (T_uθ)(az), where T_u =
-`D.twistedTranslate 1 u`, and θ belongs to an arbitrary CM datum D, not necessarily C. A section f
-of degree m + k that vanishes at every zero of g is c·g for a section c of degree k. This is stated
-with c in any subspace S that contains the sections of degree k, so that a known bound on these
-(`New.CMLattice.sections_zero_le_const`, or `New.CMLattice.sections_le_span_monomialSection` in its
-induction) can be passed directly. -/
-lemma exists_mul_eq_of_mem_sections {e : ℕ} (D : CMLattice e) (u : ℂ) {m k : ℕ}
-    {S : Submodule ℂ (ℂ → ℂ)} {f g : ℂ → ℂ} {a : ℂ} (hS : C.sections k ≤ S) (hg : g ∈ C.sections m)
+/-- If a section `g` of degree `m` is zero or has only simple zeros, a section `f` of degree
+`m + k` that vanishes at every zero of `g` factors as `c * g` with `c` in the space `S` containing
+the sections of degree `k`. -/
+lemma exists_mul_eq_of_mem_sections {m k : ℕ}
+    {S : Submodule ℂ (ℂ → ℂ)} {f g : ℂ → ℂ} (hS : C.sections k ≤ S) (hg : g ∈ C.sections m)
     (hf : f ∈ C.sections (m + k))
-    (hg_eq : g = fun z : ℂ ↦ D.twistedTranslate 1 u D.θ (a * z))
+    (h_simple : g ≠ 0 → ∀ z : ℂ, g z = 0 → deriv g z ≠ 0)
     (h_zero : ∀ z : ℂ, g z = 0 → f z = 0) : ∃ c ∈ S, c * g = f := by
   by_cases hg_zero : g = 0
   · have hf_zero : f = 0 := funext fun z ↦ h_zero z (by simp [hg_zero])
     exact ⟨0, zero_mem S, by rw [zero_mul, hf_zero]⟩
-  have h_simple (z : ℂ) (hz : g z = 0) : deriv g z ≠ 0 := by
-    -- At scale zero the section would be constant, so a zero would make it identically zero.
-    have ha : a ≠ 0 := by
-      intro ha
-      apply hg_zero
-      funext w
-      exact (show g w = g z by simp [hg_eq, ha]).trans hz
-    simpa only [hg_eq] using D.deriv_twistedTranslate_theta_comp_mul_ne_zero u ha
-      (by rwa [hg_eq] at hz)
   obtain ⟨f_diff, f_add⟩ := C.mem_sections_iff.1 hf
   obtain ⟨g_diff, g_add⟩ := C.mem_sections_iff.1 hg
   let c : ℂ → ℂ := fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z
-  have hc : Differentiable ℂ c := differentiable_ite_deriv_div_deriv f_diff g_diff h_simple h_zero
+  have hc : Differentiable ℂ c := differentiable_ite_deriv_div_deriv f_diff g_diff (h_simple hg_zero) h_zero
   refine ⟨c, hS (C.mem_sections_iff.2 ⟨hc, fun l hl z ↦ ?_⟩), funext fun z ↦ ?_⟩
   · -- The factors `j ^ (m + k)` and `j ^ m` divide, for the values and for the derivatives.
     set j : ℂ := C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2) with hj
@@ -829,7 +817,8 @@ lemma sections_le_span_monomialSection (m : ℕ) :
       simpa [g_neg_t] using (C.mem_sections_iff.1 hg).2 (z + C.t) (C.theta_eq_zero_iff.1 hz) (-C.t)
     obtain ⟨q, hq_span, hq⟩ :
         ∃ q ∈ span ℂ (C.monomialSection '' spanningExponents (m + 1)), q * C.θ = g :=
-      C.exists_mul_eq_of_mem_sections C 0 (a := 1) ih C.theta_mem hg (by simp) g_zero
+      C.exists_mul_eq_of_mem_sections ih C.theta_mem hg
+        (fun _ z hz ↦ C.deriv_θ_ne_zero (C.theta_eq_zero_iff.1 hz)) g_zero
     rw [show f = q * C.θ + c • C.monomialSection e₀ by rw [hq, sub_add_cancel]]
     exact add_mem (C.mul_theta_mem_span_monomialSection hq_span)
       (smul_mem _ c (subset_span ⟨e₀, ⟨by lia, e₀_deg⟩, rfl⟩))

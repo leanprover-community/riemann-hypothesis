@@ -449,8 +449,17 @@ lemma CMLattice.exists_eq_const_mul_twistedTranslate_theta {e m : ℕ}
     (h_zero : ∀ z : ℂ, E.twistedTranslate 1 u E.θ (a * z) = 0 → f z = 0) :
     ∃ c : ℂ, ∀ z : ℂ, f z = c * E.twistedTranslate 1 u E.θ (a * z) := by
   -- The quotient `q`, with `q * g = f`, is a section of degree `0`, hence constant.
+  have h_simple (h_nonzero : (fun z : ℂ ↦ E.twistedTranslate 1 u E.θ (a * z)) ≠ 0)
+      (z : ℂ) (hz : E.twistedTranslate 1 u E.θ (a * z) = 0) :
+      deriv (fun w : ℂ ↦ E.twistedTranslate 1 u E.θ (a * w)) z ≠ 0 := by
+    have ha : a ≠ 0 := by
+      intro ha
+      apply h_nonzero
+      funext w
+      simpa [ha] using hz
+    exact E.deriv_twistedTranslate_theta_comp_mul_ne_zero u ha hz
   obtain ⟨q, hq_const, hq⟩ :=
-    C.exists_mul_eq_of_mem_sections E u C.sections_zero_le_const hg hf rfl h_zero
+    C.exists_mul_eq_of_mem_sections C.sections_zero_le_const hg hf h_simple h_zero
   obtain ⟨c, rfl⟩ := Submodule.mem_one.1 hq_const
   exact ⟨c, fun z ↦ by simp [← hq]⟩
 
