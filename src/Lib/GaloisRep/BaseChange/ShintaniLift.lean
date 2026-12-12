@@ -301,7 +301,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
     {S : GalSemidirect (ResField w) (ResField u) n → ℂ} (hσ_u : u.comap σ = u)
     (hσ : ∀ x : 𝓞 E',
       φ (algebraMap (𝓞 E') (ResField u) x) = algebraMap (𝓞 E') (ResField u) (σ • x))
-    (h_order : orderOf φ = finrank E E') (hφ_ne : φ ≠ 1) (hS : IsClassFunction S)
+    (h_order : orderOf φ = finrank E E') (hS : IsClassFunction S)
     (h_lf : DescendsTo S Ξ) :
     let K : Subgroup (Gf E' n) := integralAtPlace u
     IsMatchingPairAbove σ μ {w} K (Set.indicator (K : Set (Gf E' n)) 1 ∘ baseChangeGf)
@@ -312,6 +312,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
   -- Reduction carries twisted conjugation and twisted norms to conjugation and powers in the coset
   -- of `φ`, where `S` is a class function that lifts `Ξ`.
   intro K h_pair
+  have hφ_ne : φ ≠ 1 := by simpa [← h_order] using hμ.out.ne_one
   obtain rfl : FinPlace.below E u = w := (h_unique u).2 rfl
   refine ⟨fun (k : Gf E' n) hk (δ : Gf E' n) ↦ ?_, fun P hP hPσ ↦ ?_⟩
   · -- Twisted conjugation by `x` is conjugation by `inl x⁻¹` on the coset of `φ`.
@@ -400,7 +401,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   refine ⟨φ, σ, hσ_ne, Gf.atPlace _, Gf.atPlace u,
     ⟨fun _ ↦ ?_, h_retr, h_retr', Set.finite_singleton _, ?_⟩, ?_,
     isOpen_localCongruence.preimage_of_continuous, K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
-    fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hφ_ne hS
+    fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hS
       h_lf h_pair⟩
   · -- Inflated functions are bi-invariant under the principal level, with compact support:
     -- `inflateConj` vanishes off the integral matrices.
