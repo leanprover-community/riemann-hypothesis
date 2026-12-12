@@ -265,7 +265,7 @@ end IsometryZeroTerm
 
 /-- For a complete splitting `P` of `S` and an isotropic frame `A` with a left inverse, some
 rational isometry `γ` makes the columns of `γ P.k` orthogonal to those of `A`. -/
-lemma exists_isometry_orthogonal (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J * A = 0) :
+private lemma exists_isometry_orthogonal_of_hasLeftInv (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J * A = 0) :
     ∃ γ : U S.J, Aᴴ * S.J * (γ.val.val * P.k) = 0 := by
   -- `A` extends to a splitting of `S`, which has rank `2 * card p`.
   have card_le : card r ≤ card p := by
@@ -282,6 +282,36 @@ lemma exists_isometry_orthogonal (hA : HasLeftInv A) (h_isotropic : Aᴴ * S.J *
   obtain ⟨γ, hγ⟩ : ∃ γ : U S.J, γ.val.val * k' = A :=
     S.witt ⟨_, h_linv⟩ hA (h_gram.trans h_isotropic.symm)
   exact ⟨γ, by rw [← hγ, U.gram_invariant, h_orth]⟩
+
+/-- For a complete splitting `P` and a matrix `A` with isotropic columns, some rational isometry
+`γ` makes the columns of `γ P.k` orthogonal to those of `A`. -/
+lemma exists_isometry_orthogonal (h_isotropic : Aᴴ * S.J * A = 0) :
+    ∃ γ : U S.J, Aᴴ * S.J * (γ.val.val * P.k) = 0 := by
+  -- Apply the frame statement to a basis of the column span of `A`.
+  obtain ⟨B, hB, hspan⟩ := exists_hasLeftInv_colSpan_eq (colSpan A)
+  have factor {a b : Type} [Fintype a] [DecidableEq a] [Fintype b]
+      (X : Matrix n a E) (Y : Matrix n b E) (h : colSpan X ≤ colSpan Y) :
+      ∃ C : Matrix b a E, Y * C = X := by
+    have hcol (j : a) : ∃ v, Y *ᵥ v = X.col j :=
+      h ⟨Pi.single j 1, X.mulVec_single_one j⟩
+    choose v hv using hcol
+    refine ⟨Matrix.of fun i j ↦ v j i, Matrix.ext_col fun j ↦ ?_⟩
+    rw [Matrix.col_mul_eq_mulVec_col]
+    exact hv j
+  obtain ⟨C, hC⟩ := factor B A hspan.le
+  have hB_isotropic : Bᴴ * S.J * B = 0 := by
+    calc Bᴴ * S.J * B = Cᴴ * (Aᴴ * S.J * A) * C := by
+          rw [← hC]
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = 0 := by rw [h_isotropic, Matrix.mul_zero, Matrix.zero_mul]
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal_of_hasLeftInv P hB hB_isotropic
+  obtain ⟨D, hD⟩ := factor A B hspan.ge
+  refine ⟨γ, ?_⟩
+  calc Aᴴ * S.J * (γ.val.val * P.k) = (B * D)ᴴ * S.J * (γ.val.val * P.k) :=
+        congrArg (fun X : Matrix n r E ↦ Xᴴ * S.J * (γ.val.val * P.k)) hD.symm
+    _ = Dᴴ * (Bᴴ * S.J * (γ.val.val * P.k)) := by
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = 0 := by rw [hγ, Matrix.mul_zero]
 
 omit [WeilData E] in
 /-- Let `D₁` split `S` over `S₁`, and let `L` be a Lagrangian of `S` that contains the columns of

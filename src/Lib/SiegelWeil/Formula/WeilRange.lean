@@ -166,10 +166,8 @@ private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Fi
   -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
   -- `γ k`, which is then fixed by `W D W⁻¹`.
   let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
-  have hA_inv : HasLeftInv A :=
-    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
   have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ h_isotropic i i.property j j.property
-  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_isotropic
   let γk : Matrix n p E := γ.val.val * P.k
   have fix : W.val * (D * (⅟W.val * γk)) = γk := by
     suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
@@ -398,7 +396,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
     IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
   -- The columns of `γ L * k` are orthogonal to `L`.
   choose γ hγ using fun L : Lagrangian S ↦
-    exists_isometry_orthogonal P ⟨_, gram_lk _⟩ L.chosenSplitting.gram_kk
+    exists_isometry_orthogonal P L.chosenSplitting.gram_kk
   choose δ x y ν hκ hy using fun L ↦ normal 1 (γ L)
   -- `d j` is a threshold below which a scaled rational entry in column `j` must vanish.
   let column (j : p) : Set (𝔸 E) := ⋃ i : n,
