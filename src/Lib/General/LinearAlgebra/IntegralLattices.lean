@@ -466,8 +466,9 @@ open Matrix
 
 namespace New
 
-variable {R n k : Type*} [DecidableEq k] [CommRing R] [Fintype n]
-  (O : Subring R) (X : Matrix n k R)
+section
+
+variable {R n k : Type*} [DecidableEq k] [Semiring R] [Fintype n] (X : Matrix n k R)
 
 /-- The n × k matrix X over R has a left inverse over R. -/
 abbrev HasLeftInv : Prop := ∃ L : Matrix k n R, L * X = 1
@@ -479,10 +480,29 @@ lemma HasLeftInv.injective_mulVec [Fintype k] {X : Matrix n k R} (hX : HasLeftIn
   exact Function.LeftInverse.injective (g := L.mulVec) fun v ↦ by simp [hL]
 
 /-- Applying a ring homomorphism entrywise preserves a matrix's left inverse. -/
-lemma HasLeftInv.map {S : Type*} [CommRing S] {X : Matrix n k R} (hX : HasLeftInv X)
+lemma HasLeftInv.map {S : Type*} [Semiring S] {X : Matrix n k R} (hX : HasLeftInv X)
     (φ : R →+* S) : HasLeftInv (X.map φ) := by
   obtain ⟨L, hL⟩ := hX
   exact ⟨L.map φ, by rw [← Matrix.map_mul, hL, Matrix.map_one _ φ.map_zero φ.map_one]⟩
+
+/-- The product of two rectangular matrices with left inverses has a left inverse. -/
+lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
+    {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
+  obtain ⟨L, hL⟩ := hX
+  obtain ⟨M, hM⟩ := hY
+  refine ⟨M * L, ?_⟩
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
+
+/-- If `Y * X` has a left inverse `L`, then `L * Y` is a left inverse of `X`. -/
+lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n k R}
+    (h : HasLeftInv (Y * X)) : HasLeftInv X := by
+  obtain ⟨L, hL⟩ := h
+  exact ⟨L * Y, (Matrix.mul_assoc L Y X).trans hL⟩
+
+end
+
+variable {R n k : Type*} [DecidableEq k] [CommRing R] [Fintype n]
+  (O : Subring R) (X : Matrix n k R)
 
 /-- If the image of `L` is a left inverse of the image of `X` under a local ring homomorphism,
 then `L * X` is invertible. Multiplying `L` on the left by its inverse undoes `X`. -/
@@ -512,20 +532,6 @@ lemma HasLeftInv.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fi
     [DecidableEq τ] [Fintype σ] {v : Matrix σ τ E} (h : HasLeftInv v) :
     Fintype.card τ = Module.finrank E (colSpan v) := by
   simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
-
-/-- The product of two rectangular matrices with left inverses has a left inverse. -/
-lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
-    {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
-  obtain ⟨L, hL⟩ := hX
-  obtain ⟨M, hM⟩ := hY
-  refine ⟨M * L, ?_⟩
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
-
-/-- If `Y * X` has a left inverse `L`, then `L * Y` is a left inverse of `X`. -/
-lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n k R}
-    (h : HasLeftInv (Y * X)) : HasLeftInv X := by
-  obtain ⟨L, hL⟩ := h
-  exact ⟨L * Y, (Matrix.mul_assoc L Y X).trans hL⟩
 
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
