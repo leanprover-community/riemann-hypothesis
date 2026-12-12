@@ -381,12 +381,15 @@ lemma partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) (n e : ℕ
         grw [D.weight_le_b τ, pow_add, ← pow_le_pow_left₀ zero_le_two hp2 e]
     _ = 2 * D.b / p ^ n / 2 / 2 ^ e := by field
 
-/-- The series of the terms `D.partnerMinTerm p τ e` over `e` converges, by comparison with a
-geometric series. -/
-lemma summable_partnerMinTerm {p : ℕ} [Fact p.Prime] (τ : D.Φ) :
-    Summable (D.partnerMinTerm p τ) :=
-  (summable_geometric_two' _).of_nonneg_of_le (D.partnerMinTerm_nonneg p τ)
-    (D.partnerMinTerm_add_le τ 0)
+/-- The partner minimum series converges for every natural number `p`, by comparison with the
+geometric series over the positive partner exponents. -/
+lemma summable_partnerMinTerm {p : ℕ} (τ : D.Φ) : Summable (D.partnerMinTerm p τ) := by
+  refine (hasSum_div_pow_positivePartnerExponents P.d p (D.weight τ)).summable.of_nonneg_of_le
+    (D.partnerMinTerm_nonneg p τ) fun e ↦ ?_
+  unfold partnerMinTerm
+  split_ifs
+  · exact min_le_left _ _
+  · exact le_rfl
 
 /-- Let `n ≥ l₀ / 2`, where `l₀ = l₀ D.towerExp` is the least power of `3` above `27 D.towerExp`.
 Then the terms `D.partnerMinTerm p τ e`, `e ≥ n`, add up to at most `2 b / (k p)`. -/
