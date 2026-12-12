@@ -471,11 +471,8 @@ private lemma integral_besselMeasure_eq_integral_comp {q : Type*} [Fintype q]
   -- factors differ, the integral vanishes (`integral_quotMeasure_eq_zero_of_mean`).
   let j₀ (r : Y.besselGroup) (b : q × X → 𝔸 E) : Y.besselGroup :=
     ⟨u b, Y.unipotent_le_besselGroup (u_mem b)⟩ * ⟨_, Y.unipotent_le_besselGroup (unip_part r)⟩⁻¹
-  have pr_j₀ (r : Y.besselGroup) (b : q × X → 𝔸 E) : pr (j₀ r b) = 1 := by
-    have pr_u : pr ⟨u b, Y.unipotent_le_besselGroup (u_mem b)⟩ = 1 := (mem_unip _).mp (u_mem b)
-    have pr_unip : pr ⟨_, Y.unipotent_le_besselGroup (unip_part r)⟩ = 1 :=
-      (mem_unip _).mp (unip_part r)
-    simp only [j₀, map_mul, map_inv, pr_u, pr_unip, inv_one, mul_one]
+  have pr_j₀ (r : Y.besselGroup) (b : q × X → 𝔸 E) : pr (j₀ r b) = 1 :=
+    (mem_unip _).mp (mul_mem (u_mem b) (inv_mem (unip_part r)))
   have j_mem (r : Y.besselGroup) (b : q × X → 𝔸 E) : j₀ r b ∈ S :=
     pr.ker_le_comap _ (MonoidHom.mem_ker.2 (pr_j₀ r b))
   let j (r : Y.besselGroup) (b : q × X → 𝔸 E) : S := ⟨j₀ r b, j_mem r b⟩
