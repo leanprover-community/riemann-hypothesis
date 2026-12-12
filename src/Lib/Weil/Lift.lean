@@ -114,15 +114,17 @@ theorem sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ → ℕ
   simp only [Fintype.sum_sigma, Finset.sum_const, h_card, h_Ioo]
   simp [sum_filter, mul_sum, mul_comm]
 
-/-- For injective `l`, number the columns `c` of sign `η` by decreasing `η * l c`: the number `o c`
-of columns of the same sign that come before `c` is a bijection onto an initial segment of `ℕ`. -/
+/-- If `l` is injective on the columns of sign `η`, number those columns by decreasing `η * l c`.
+The number `o c` of same-sign columns that come before `c` is a bijection onto an initial segment
+of `ℕ`. -/
 theorem exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r → ℤˣ}
-    {l : r → ℤ} (hl : Injective l) {o : r → ℕ}
-    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (η : ℤˣ) :
+    {l : r → ℤ} {o : r → ℕ} (η : ℤˣ)
+    (hl : Injective fun c : {c : r // s c = η} ↦ l c)
+    (ho : ∀ c : {c : r // s c = η}, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) :
     ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
       ∀ c : {c : r // s c = η}, f c = o c := by
   have h_inj : Injective fun c : {c : r // s c = η} ↦ η * l c :=
-    (mul_right_injective₀ η.ne_zero).comp (hl.comp Subtype.val_injective)
+    (mul_right_injective₀ η.ne_zero).comp hl
   refine (exists_equiv_decreasingPosition h_inj).imp fun f hf c ↦ ?_
   rw [← (hf c).left, ho, decreasingPosition, ← card_map (.subtype _)]
   exact congrArg Finset.card (Finset.ext fun d ↦ by simp [c.prop, and_comm])
@@ -251,7 +253,8 @@ theorem isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [De
       decreasingPosition (η.val • l') a = u a ∧ decreasingPosition ((-η).val • l') a = (u a).rev :=
     exists_equiv_decreasingPosition_smul hl' η
   have h_number_cols (η : ℤˣ) : ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
-      ∀ c : {c : r // s c = η}, f c = o c := exists_equiv_fin_eq_card_filter_lt hl ho η
+      ∀ c : {c : r // s c = η}, f c = o c :=
+    exists_equiv_fin_eq_card_filter_lt η (hl.comp Subtype.val_injective) (fun c ↦ ho c)
   choose u hu hu_neg using h_number_rows
   choose f hf using h_number_cols
   have hu_rev (a : n) (η : ℤˣ) : u (-η) a = (u η a).rev := Fin.ext (by rw [← hu, hu_neg])
