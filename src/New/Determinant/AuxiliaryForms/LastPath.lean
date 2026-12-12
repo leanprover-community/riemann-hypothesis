@@ -53,6 +53,7 @@ Notions from other files:
 noncomputable section
 
 namespace New.Data
+open TauCeti (GridPath TwoGridPath)
 
 /-!
 ## The last path: weights, levels, kernels and the finite sum
