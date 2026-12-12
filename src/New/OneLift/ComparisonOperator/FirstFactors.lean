@@ -177,7 +177,7 @@ lemma constantRows_mul_transpose_eq_mul_fromBlocks (i : D.RowChoice)
       sum_const_zero, add_zero, zero_add]
 
 /-- Let `q` be the bound on the number of determinants, `n ≤ (10 m + 1) q` a degree with `n ≤ D.M`
-and `0 < H ≤ (n ^ n) ^ 3` a denominator. Then the constant `chosenGroupOrder ^ 2`, the two class
+and `H` an integer with `|H| ≤ (n ^ n) ^ 3`. Then the constant `chosenGroupOrder ^ 2`, the two class
 numbers, three kernel bounds `exp x₁`, the order of GL_{3m} over the residue ring and the bound on
 `H` times the coordinates give at most exp(f m b log² b) after squaring. Here f = `D.f` is the
 number of infinite places, b = `D.b` and `D.natB` the weight at the b-places, log b = `D.logB`,
@@ -185,8 +185,8 @@ number of infinite places, b = `D.b` and `D.natB` the weight at the b-places, lo
 and `D.chosenGroupOrder` a common multiple of the orders of the stabilisers. -/
 lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
     (hq : q = Fintype.card D.Φ * (D.natB + D.offWeight + D.gap + D.m * D.gap))
-    (hn : n ≤ (10 * D.m + 1) * q) (hn_le_M : n ≤ D.M) (H_pos : 0 < H)
-    (H_le : H ≤ (n ^ n) ^ 3) (φ : ℂ ≃+* ℂ) :
+    (hn : n ≤ (10 * D.m + 1) * q) (hn_le_M : n ≤ D.M)
+    (H_le : |H| ≤ (n ^ n) ^ 3) (φ : ℂ ≃+* ℂ) :
     ‖φ (D.chosenGroupOrder ^ 2)‖ ^ 2 *
         (Nat.card (StdClasses (stdLevel D.E D.CarrierIndex)) *
           (Nat.card (StdClasses (stdLevel D.E (Fin D.m))) *
@@ -195,7 +195,7 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
                 √((H : ℝ) ^ 2 * (D.M ^ 9) ^ ((12 * D.m + 1) * q)))))) ^ 2 ≤
       rexp (D.f * D.m * D.b * D.logB ^ 2) := by
   -- With M = `D.M` and R the residue ring of `D.untwistedModulus 2`: both class numbers are at
-  -- most exp(x³⁰), H ≤ n³ⁿ ≤ M³ⁿ, |GL(R)| ≤ |R|^{(3m)²}, and |R| ≤ (M²)^{2e} with
+  -- most exp(x³⁰), |H| ≤ n³ⁿ ≤ M³ⁿ, |GL(R)| ≤ |R|^{(3m)²}, and |R| ≤ (M²)^{2e} with
   -- e = `Core.numInfPlaces D.E`. The logarithm of the product is then the left side of `h_scale`,
   -- and with n ≤ (10 m + 1) q the scale inequalities of the data put it below f m b log² b.
   have h_scale :
@@ -210,15 +210,20 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
   have h_fin : card (Fin D.m) ≤ D.n D.m := by simpa using D.nat_le_of_hasLogBound
   grw [D.card_stdClasses_le_exp principalLevel_le_stdLevel h_carrier,
     D.card_stdClasses_le_exp principalLevel_le_stdLevel h_fin]
-  grw [H_le, hn_le_M, card_eq_nat_card, card_GL_le,
+  have H_sq_le : (H : ℝ) ^ 2 ≤ (((D.M : ℝ) ^ n) ^ 3) ^ 2 := by
+    rw [← sq_abs (H : ℝ)]
+    apply pow_le_pow_left₀ (abs_nonneg _) _ 2
+    have H_real : |(H : ℝ)| ≤ ((n : ℝ) ^ n) ^ 3 := by exact_mod_cast H_le
+    exact H_real.trans (by gcongr)
+  grw [H_sq_le, card_eq_nat_card, card_GL_le,
     Modulus.card_residueRing_le (𝔪 := D.untwistedModulus 2)
       (levelModulus_ideal_le (S := D.levelPlaces TameChar.one) normQ_mul_M_pow_mem_modulus),
     ← le_exp_of_log_le]
   -- The goals left are the inequality of logarithms, which is `h_scale`, and positivity conditions.
   · simp only [map_pow, map_natCast, norm_pow, RCLike.norm_natCast, ← pow_mul, Nat.reduceMul,
       card_sum, Fintype.card_fin, Nat.cast_pow, Nat.cast_mul, Nat.cast_prod,
-      toAutChar_one_and_toTwist_one_and_Q_one, Finset.prod_empty, one_mul, Int.cast_pow,
-      Int.cast_natCast, Nat.cast_nonneg, pow_nonneg, sqrt_mul, ne_eq, ne, not_false_eq_true,
+      toAutChar_one_and_toTwist_one_and_Q_one, Finset.prod_empty, one_mul,
+      Nat.cast_nonneg, pow_nonneg, sqrt_mul, ne_eq, ne, not_false_eq_true,
       pow_eq_zero_iff, mul_eq_zero, exp_ne_zero, or_self, sqrt_eq_zero',
       false_or, not_or, not_le, Nat.cast_pos, pos, pow_pos, and_self, log_mul, log_pow,
       Nat.cast_ofNat, log_exp, Nat.cast_add, log_sqrt, Nat.cast_one]
@@ -523,7 +528,7 @@ lemma weylGauge_stdClassSum_stdClassSum_le_one {p : ℕ} [Fact p.Prime]
 variable {j} in
 /-- Let `q` = |D.Φ| (natB + offWeight + Δ + m Δ) be the bound on the number of determinants, with
 the weights `D.natB`, `D.offWeight` and the gap Δ = `D.gap`. Let `n ≤ (10 m + 1) q`, `n ≤ M` for
-M = `D.M`, and `0 < H ≤ (n ^ n) ^ 3`. Let every vector `F w v` have `φ`-conjugate of norm at most
+M = `D.M`, and `|H| ≤ (n ^ n) ^ 3`. Let every vector `F w v` have `φ`-conjugate of norm at most
 exp(3 x₁) |GL_{3m}(O_E/ϖ²)| √(H² M^{9 (12 m + 1) q}), where x₁ = `D.x₁` is a size parameter of the
 data and ϖ² = `D.untwistedModulus 2` is the square of the product of the chosen places. Then the
 double class sum of `F`, multiplied by the square of `D.chosenGroupOrder` (a common multiple of the
@@ -531,8 +536,8 @@ orders of the stabilisers), has `φ`-conjugate of squared norm at most exp(f m b
 number f = `D.f` of infinite places, the weight b = `D.b` and log b = `D.logB`. -/
 lemma weylNormSq_stdClassSum_stdClassSum_le {q n : ℕ} {H : ℤ}
     (hq : q = Fintype.card D.Φ * (D.natB + D.offWeight + D.gap + D.m * D.gap))
-    (hn : n ≤ (10 * D.m + 1) * q) (hn_le_M : n ≤ D.M) (H_pos : 0 < H)
-    (H_le : H ≤ (n ^ n) ^ 3) (φ : ℂ ≃+* ℂ)
+    (hn : n ≤ (10 * D.m + 1) * q) (hn_le_M : n ≤ D.M)
+    (H_le : |H| ≤ (n ^ n) ^ 3) (φ : ℂ ≃+* ℂ)
     {F : Gf D.E D.CarrierIndex → Gf D.E (Fin D.m) →
       WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus → ℂ}
     (hF : ∀ (w : Gf D.E D.CarrierIndex) (v : Gf D.E (Fin D.m)),
@@ -553,7 +558,7 @@ lemma weylNormSq_stdClassSum_stdClassSum_le {q n : ℕ} {H : ℤ}
             √((H : ℝ) ^ 2 * (D.M ^ 9) ^ ((12 * D.m + 1) * q))))) :=
     sqrt_weylNormSq_classSum_le φ fun w ↦ sqrt_weylNormSq_classSum_le φ (hF w)
   grw (transparency := default) [weylNormSq_comp_smul, (sqrt_le_iff.1 h_sum).2]
-  exact firstFactorSize_sq_le_exp hq hn hn_le_M H_pos H_le φ
+  exact firstFactorSize_sq_le_exp hq hn hn_le_M H_le φ
 
 variable (ϑ) in
 /-- The vector `y` of weight `(untwistedDescentPair j).colsPlus` is integral at `h` away from the
@@ -807,7 +812,8 @@ lemma exists_isIntegralAndSmall_leftSideSeries :
     let N : ℕ := card (GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing)
     let B : ℝ := √((H : ℝ) ^ 2 * (D.M ^ 9) ^ ((12 * D.m + 1) * q))
     -- By duality it is enough to bound the kernel at every Q that is small at the small points.
-    refine weylNormSq_stdClassSum_stdClassSum_le rfl hn hn_le_M H_pos H_le φ fun w v ↦
+    refine weylNormSq_stdClassSum_stdClassSum_le (H := H) rfl hn hn_le_M
+      (by simpa only [abs_of_pos H_pos] using H_le) φ fun w v ↦
       sqrt_weylNormSq_comp_le_of_eval_le σ ((k₀ v w * conj k₁) • c₂ • θ w)
         (S := {z | ∀ x, ‖σ (z x)‖ ≤ D.M ^ 4})
         (fun l ↦ isHomogeneous_iff_aeval_smul_X.2 (h_denom i (D.shortRows i) l).aeval_smul_X)
