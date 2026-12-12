@@ -85,6 +85,13 @@ open MeasureTheory Matrix Finset Fintype Norms.L2Operator ComplexConjugate Space
 variable {P : Parameters} {D : Data P} (n : Type) [Fintype n] [DecidableEq n] [Nonempty n]
   {s : n → ℤˣ} {V : Space D.E n s} (A : ℕ) {L N : ℕ}
 
+omit [Nonempty n] in
+/-- The real-point group is trivial when the coordinate type is empty. -/
+private lemma realPoint_eq_one_of_isEmpty [IsEmpty n] (u : GInf D.E s) : u = 1 := by
+  ext w i j
+  exact isEmptyElim i
+
+omit [Nonempty n] in
 /-- A Lipschitz bound under left translation for the product over the infinite places `w` of the
 conjugate matrix coefficients `(l w).dsCoeff`. The parameters `l w` are integer vectors with entries
 bounded by `L` and large gaps: entries of `l w / 2` with different signs differ by at least
@@ -100,6 +107,9 @@ lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
       ∏ w : NumberField.InfinitePlace D.E, conj ((l w).dsCoeff (z w))‖ ≤ β * (β * δ) := by
   -- There are at most `β` factors, each of norm at most `1` and with Lipschitz constant `β`.
   have β_nonneg : 0 ≤ β := hβ.trans' (by positivity)
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · rw [realPoint_eq_one_of_isEmpty n u, inv_one, one_mul, sub_self, norm_zero]
+    exact mul_nonneg β_nonneg (mul_nonneg β_nonneg (dist_nonneg.trans hu))
   let c (g : GInf D.E s) (w : NumberField.InfinitePlace D.E) : ℂ := conj ((l w).dsCoeff (g w))
   have factor_le (w : NumberField.InfinitePlace D.E) : ‖c (u⁻¹ * z) w - c z w‖ ≤ β * δ := by
     have const_le : (100 * (card n + L + 1) ^ 5 : ℝ) ≤ β := hβ.trans' (mod_cast by lia)
@@ -258,6 +268,7 @@ lemma integral_typeKernelMajorant_le :
       fun w _ ↦ (tail w).right).trans_eq (by rw [prod_const, card_univ])
     _ ≤ m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := h_size.pow_places_le_div
 
+omit [Nonempty n] in
 /-- The kernel `typeKernel l s` varies slowly. Let the parameters `l w` have large gaps for `4 A`
 and entries bounded by `L`, and assume the size conditions `HasDeepLevelSizes D n A L N β m`: `β`
 dominates the constants and `m` is at least a large power of `β`. For a real point `u` within
@@ -269,6 +280,13 @@ lemma norm_typeKernel_inv_mul_sub_le {u : GInf D.E s} (hu : dist u 1 ≤ m⁻¹ 
       (typeKernelMajorant l A (u⁻¹ * z) + typeKernelMajorant l A z) * (β / m) := by
   have hβ₁₆ : 16 ≤ β := h_size.sixteen_le
   have m_ge : 16 ≤ m := hβ₁₆.trans h_size.beta_le_m
+  rcases isEmpty_or_nonempty n with h_empty | h_nonempty
+  · rw [realPoint_eq_one_of_isEmpty n u, inv_one, one_mul, sub_self, norm_zero]
+    have h_majorant : 0 ≤ typeKernelMajorant l A z := by
+      unfold typeKernelMajorant
+      unfold HCParam.formalDegree
+      positivity
+    positivity
   let deg : ℝ := ∏ w, (l w).formalDegree
   let ψ (g : GInf D.E s) : ℂ := ∏ w, conj ((l w).dsCoeff (g w))
   let decay (g : GInf D.E s) : ℝ := ∏ w, (2 / ‖(g w : Matrix n n ℂ)‖) ^ (2 * A)
