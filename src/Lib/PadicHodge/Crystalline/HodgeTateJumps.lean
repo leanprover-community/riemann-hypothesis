@@ -566,16 +566,17 @@ private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
   simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
     cyclotomicChar]
 
-/-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
-y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
+/-- Suppose that for each `x`, `ρ' g x = a g • ρ g x` near the identity, and a nonzero period
+`y` satisfies `γ (a g) * y = χ(g)^(−v)·g y` near the identity. Then the multiplicity of the jump
+`u + v` of `ρ'` at `γ` equals that of `u` for `ρ`. -/
 lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     (h_period : ∀ᶠ g : Γ in nearOne Γ, γ (a g) * y = (χ g ^ (-v)).val • toGp g • y)
-    (h_twist : ∀ (g : Γ) (x : T), ρ' g x = a g • ρ g x) :
+    (h_twist : ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, ρ' g x = a g • ρ g x) :
     jump ρ' γ (u + v) = jump ρ γ u := by
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_twist_of_period a hy
     (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
-    (fun x ↦ .of_forall fun g ↦ h_twist g x) u
+    h_twist u
 
 variable [Module.Finite R T]
 
@@ -697,7 +698,7 @@ lemma jump_twist_cyclotomicGp (c : ℤ)
   -- period.
   rw [sub_eq_add_neg]
   exact jump_twist_of_period (fun g ↦ (χ g ^ c).val • (1 : R)) one_ne_zero
-    (.of_forall fun g ↦ by simp) fun g x ↦ by rw [smul_one_smul, h_twist g x]
+    (.of_forall fun g ↦ by simp) fun x ↦ .of_forall fun g ↦ by rw [smul_one_smul, h_twist g x]
 
 end
 

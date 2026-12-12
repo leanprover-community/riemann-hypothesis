@@ -448,7 +448,7 @@ lemma jump_twist [OverGp (decompGroup Gal(Ω/E) A) ℓ] {γ : PadicAlgCl ℓ →
     filter_upwards [hf x] with t ht
     have h_scalar : decompRep r₁ A t x = (μ t.val).val • x := by simp [r₁]
     rwa [h_scalar, map_smulₛₗ] at ht
-  exact jump_twist_of_period _ hx h_period (by simp [h_twist])
+  exact jump_twist_of_period _ hx h_period (fun x ↦ .of_forall fun g ↦ by simp [h_twist])
 
 variable [PadicIso ℓ]
 
@@ -838,7 +838,8 @@ private lemma jump_eq_jump_one_of_period {ρ : Γ →* End (PadicAlgCl p) T}
     filter_upwards [h_near, h_coef] with g ⟨o, h_line, ho⟩ h_fix
     simpa +contextual [Θ, hS, hs, ho, h_fix, Finset.smul_sum, smul_tmul'] using
       (congrArg Θ h_line).symm
-  simpa using (jump_twist_of_period _ (hy.map Θ).ne_zero h_period (by simp [hρ])).symm
+  simpa using (jump_twist_of_period _ (hy.map Θ).ne_zero h_period
+    (fun x ↦ .of_forall fun g ↦ by simp [hρ])).symm
 
 variable (T) in
 /-- The map `A_inf ⊗ O → Bmax ⊗ T` induced by `A_inf → Bmax` and `O ⊆ ℚ̄_p → T`. -/
