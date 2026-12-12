@@ -511,13 +511,14 @@ lemma forall_map_galOfPlaceInt_eq_pow_iff (hp_not_dvd : ¬p ∣ P.q₁ s) (φ : 
   rw [on_generators, ← map_pow, at_zeta, at_beta, gal_beta, c_sqrt, map_mul, map_intCast, mul_assoc,
     eq_comm (a := φ (P.sqrtNegDInE s))]
 
-/-- For a prime `p ∤ d`, every power of the Legendre symbol `(p/d)` is `1` or `-1`. -/
-lemma chiK_pow_eq_one_or_neg_one (hp_not_dvd : ¬p ∣ P.d) (n : ℕ) :
+omit [Fact p.Prime] in
+/-- If `d ∤ p`, every power of the Legendre symbol `(p/d)` is `1` or `-1`. -/
+lemma chiK_pow_eq_one_or_neg_one (hd : ¬P.d ∣ p) (n : ℕ) :
     chiK P.d p ^ n = 1 ∨ chiK P.d p ^ n = -1 := by
-  rcases chiK_cases P.d p with ⟨h_eq, -⟩ | ⟨-, h_chi | h_chi⟩
-  · exact absurd h_eq.dvd hp_not_dvd
-  · simp [h_chi]
-  · simpa [h_chi] using neg_one_pow_eq_or ℤ n
+  have hp_nonzero : (p : ZMod P.d) ≠ 0 := fun h ↦ hd ((ZMod.natCast_eq_zero_iff p P.d).1 h)
+  rcases quadraticChar_dichotomy hp_nonzero with h | h
+  · simp [chiK, h]
+  · simpa [chiK, h] using neg_one_pow_eq_or ℤ n
 
 omit [Fact p.Prime] in
 /-- Let `φ : 𝓞 E → R` be a ring map to a ring whose characteristic `p` does not divide `q₁`.
@@ -559,9 +560,12 @@ lemma map_galOfPlaceInt_eq_pow_iff_eq_frobElem_pow [IsDomain R] (φ : 𝓞 (P.E 
     simpa [_root_.neg_one_eq_one_iff, ringChar.eq R p] using ne_two_of_not_dvd_q₁ hq₁
   rw [forall_map_galOfPlaceInt_eq_pow_iff hq₁ φ n h_sign,
     map_galOfPlaceInt_zetaInt_inj φ hq₁, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
+  have hdp : ¬P.d ∣ p := by
+    simpa [Nat.prime_dvd_prime_iff_eq P.d_prime hp.out,
+      Nat.prime_dvd_prime_iff_eq hp.out P.d_prime, eq_comm] using hd
   rcases h_sign.sign_eq_one_or_neg_one with rfl | rfl
-  · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
-  · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
+  · rcases chiK_pow_eq_one_or_neg_one hdp n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
+  · rcases chiK_pow_eq_one_or_neg_one hdp n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
 
 /-! ### Decomposition groups, norms and ramification -/
 
