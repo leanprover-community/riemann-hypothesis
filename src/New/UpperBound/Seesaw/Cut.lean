@@ -156,8 +156,8 @@ def cutMultiplicity : ∀ j : ℕ, j ≤ 2 * D.ϱ + 1 → Gf D.E (D.Y j) ⧸ lev
 `D.chosenLevel`, the integral points that reduce to `1` at every prime divisor of `D.piM`: the class
 of a finite adelic point `x` of the unitary group of `Y_0` lies in it if and only if
 `x ∈ D.chosenLevel`. -/
-lemma mk_mem_cutPoints_zero {hj : 0 ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y 0)} :
-    ↑x ∈ cutPoints ϑ 0 hj ↔ x ∈ D.chosenLevel := by
+lemma mk_mem_cutPoints_zero {x : Gf D.E (D.Y 0)} :
+    ↑x ∈ cutPoints ϑ 0 (Nat.zero_le _) ↔ x ∈ D.chosenLevel := by
   rw [cutPoints, Set.Finite.mem_toFinset]
   exact ⟨fun ⟨x', hx', h_eq⟩ ↦ (mul_mem_cancel_left (inv_mem hx')).1
     (levelY_le_chosenLevel ϑ 0 (QuotientGroup.eq.1 h_eq)), fun hx ↦ ⟨x, hx, rfl⟩⟩
