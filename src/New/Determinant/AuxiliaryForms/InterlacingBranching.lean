@@ -289,24 +289,27 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
 
 end
 
-/-- Let the doubled parameters `l` and `l'` of definite groups (all signs `1`) of ranks `#n < #n'`
-correspond under a theta lift with exponents `γ`, `γ'` (`ParamsCorrespond`). This includes that at
-each place `w` the shifted entries `l' w j - 2 γ w + #n` are the shifted entries
-`l w i - 2 γ' w + #n'` together with a block of `#n' - #n` numbers centred at `0`, and that the
-sign of a common entry is determined by the signs of the spaces. Then
-`γ' w ≤ l w i / 2 + #n / 2` for every entry of `l`, in integer division, since every shifted entry
-of `l` exceeds `#n' - #n`. -/
+/-- Let the doubled parameters `l` and `l'` of definite groups correspond under a theta lift
+with exponents `γ`, `γ'` (`ParamsCorrespond`). Then `γ' w ≤ l w i / 2 + card n / 2` for every
+entry of `l`. A matched shifted entry exceeds the absolute difference in ranks, and an unmatched
+entry lies in the central block. -/
 lemma le_div_two_add_of_paramsCorrespond {γ γ' : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ}
     {l' : InfinitePlace E → n' → ℤ}
     (h_corr : ParamsCorrespond (n := n) (n' := n') γ γ' l l' 1 1)
-    (h_lt : card n < card n') (w : InfinitePlace E) (i : n) :
+    (w : InfinitePlace E) (i : n) :
     γ' w ≤ l w i / 2 + card n / 2 := by
-  obtain ⟨r, h_eq, h_outside⟩ :=
-    (isBlockRule_iff_isMatch.1 (h_corr w)).exists_row_of_le h_lt.le i
-  have h_large : |(card n' : ℤ) - card n| < l w i - 2 * γ' w + card n' := by
-    rw [h_eq] at h_outside
-    simpa [TauCeti.DiscreteSeries.shiftedEntry_def, toHCParam] using h_outside
-  rw [abs_lt] at h_large
+  have h_column := (isMatch_std_iff.1 (isBlockRule_iff_isMatch.1 (h_corr w))).2.2.2 i
+  have h_pos : 0 < l w i - 2 * γ' w + card n := by
+    rcases h_column with ⟨r, h_eq, h_outside⟩ | h_inside
+    · rw [h_eq] at h_outside
+      have h_large : |(card n' : ℤ) - card n| < l w i - 2 * γ' w + card n' := by
+        simpa [TauCeti.DiscreteSeries.shiftedEntry_def, toHCParam] using h_outside
+      have h_lower := (abs_lt.mp h_large).2
+      omega
+    · have h_small : |l w i - 2 * γ' w + card n'| < (card n : ℤ) - card n' := by
+        simpa [TauCeti.DiscreteSeries.shiftedEntry_def, toHCParam] using h_inside
+      have h_lower := (abs_lt.mp h_small).1
+      omega
   omega
 
 end New.Exchange
