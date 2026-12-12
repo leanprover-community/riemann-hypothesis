@@ -387,6 +387,21 @@ lemma isGaloisCovering_of_complex_points {R : CommRingCat} {W Z : Over (Spec R)}
   -- The maps `specMap φ` and `specMap ψ` between spectra of fields are epi, so they cancel.
   simpa [y₁, y₂, OverMorphism.ext_iff, cancel_epi] using h_complex
 
+/-- Two points of a scheme with the same image under `r` lift to points over one field whose
+composites with `r` agree. -/
+private lemma exists_points_over_common_field.{u} {X T : Scheme.{u}} (r : X ⟶ T) (v w : X)
+    (h : r v = r w) :
+    ∃ (K : Type u) (_ : Field K) (vK wK : Spec (of K) ⟶ X),
+      vK default = v ∧ wK default = w ∧ vK ≫ r = wK ≫ r := by
+  obtain ⟨t, rfl, rfl⟩ := Pullback.exists_preimage_pullback v w h
+  let j := fromSpecResidueField (pullback r r) t
+  have hj : j default = t := Scheme.fromSpecResidueField_apply t default
+  refine ⟨residueField _ t, inferInstance, j ≫ fst r r, j ≫ snd r r, ?_, ?_, ?_⟩
+  · exact congrArg (fun x ↦ fst r r x) hj
+  · exact congrArg (fun x ↦ snd r r x) hj
+  · simpa only [Category.assoc] using
+      congrArg (fun m ↦ j ≫ m) (pullback.condition (f := r) (g := r))
+
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ` acting through `s`, and `π : T ⟶ Z` a map
 from a scheme whose field-valued points have characteristic zero. If `p : X ⟶ W` lies over
 `r : X ⟶ T`, then two points of `X` with the same image under `r` have images under `p` in the
@@ -397,16 +412,13 @@ lemma IsGaloisCovering.exists_apply_eq_of_apply_eq.{u} {R : CommRingCat.{u}} {W 
     (h_char : ∀ (K : Type u) [Field K], (Spec (of K) ⟶ T) → CharZero K)
     {p : X ⟶ W.left} (r : X ⟶ T) (hr : p ≫ c.left = r ≫ π) (w v : X) (hv : r v = r w) :
     ∃ g : Δ, (s g).asHom.left (p w) = p v := by
-  -- Lift `(v, w)` to a point `t` of the fibre product and use its residue field.
-  obtain ⟨t, rfl, rfl⟩ := Pullback.exists_preimage_pullback v w hv
-  let j : Spec (residueField _ t) ⟶ pullback r r := fromSpecResidueField _ t
-  have : CharZero (residueField _ t) := h_char _ (j ≫ fst r r ≫ r)
-  have h_fibre : (j ≫ snd r r ≫ p) ≫ c.left = (j ≫ fst r r ≫ p) ≫ c.left := by
-    simp [hr, condition_assoc]
-  obtain ⟨g, hg, -⟩ : ∃! g : Δ, (j ≫ snd r r ≫ p) ≫ (s g).asHom.left = j ≫ fst r r ≫ p :=
-    hG.torsor (residueField _ t) _ _ h_fibre
+  obtain ⟨K, _, vK, wK, hvK, hwK, h_base⟩ := exists_points_over_common_field r v w hv
+  have : CharZero K := h_char K (vK ≫ r)
+  have h_fibre : (wK ≫ p) ≫ c.left = (vK ≫ p) ≫ c.left := by
+    simpa only [Category.assoc, hr] using congrArg (fun y ↦ y ≫ π) h_base.symm
+  obtain ⟨g, hg, -⟩ := hG.torsor K _ _ h_fibre
   refine ⟨g, ?_⟩
-  simpa [j] using congrArg (fun y ↦ y default) hg
+  simpa [hvK, hwK] using congrArg (fun y ↦ y default) hg
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, let `π : T ⟶ Z` be a map from a scheme
 whose field-valued points have characteristic zero, and let `p : X ⟶ W`, injective on points, lie
@@ -512,7 +524,7 @@ end ProductOfFields
 
 /-- Let `Spec B` be the pull-back of a Galois covering `c : W ⟶ Z` with group `Δ` along
 `u : Spec A ⟶ Z`. Assume `K` has characteristic zero for every field-valued point
-`Spec K ⟶ Spec A`, `B` is integral over `A`, and `p : Spec B ⟶ W` is a monomorphism.
+`Spec K ⟶ Spec A`, and that `B` is integral over `A`.
 Let `σ` be the action of `Δ` on `B` compatible with the action `s` on `W` (`specMap f` is the
 morphism of spectra induced by `f`). If an ideal `I` of `B` contains the image of no nonzero element
 of `A` and contains all the conjugates `σ g b`, then `b` is nilpotent. -/
@@ -520,7 +532,7 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
     {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
     {A B : Type} [CommRing A] [CommRing B] [Algebra A B] [Algebra.IsIntegral A B]
     (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
-    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
+    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left}
     (hp : IsPullback p (specMap (algebraMap A B)) c.left u) {σ : Δ →* (B →ₐ[A] B)ᵐᵒᵖ}
     (hσ : ∀ g : Δ, specMap (σ g).unop ≫ p = p ≫ (s g).asHom.left) {I : Ideal B}
     (hI : I.comap (algebraMap A B) = ⊥) {b : B} (hb : ∀ g : Δ, (σ g).unop b ∈ I) :
@@ -532,11 +544,23 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
     exists_ideal_over_prime_of_isIntegral (𝔮.under A) I (hI.trans_le bot_le)
   let Q' : Spec (of B) := ⟨Q, hQ_prime⟩
   let 𝔮' : Spec (of B) := ⟨𝔮, h𝔮⟩
-  obtain ⟨g, hg⟩ : ∃ g : Δ, (s g).asHom.left (p Q') = p 𝔮' :=
-    hG.exists_apply_eq_of_apply_eq h_char _ hp.w Q' 𝔮' (PrimeSpectrum.ext h_under.symm)
-  -- `p` is injective on points, so `g` moves `Q` to `𝔮` already in `Spec B`.
-  have h_move : specMap ((σ g).unop : B →+* B) Q' = 𝔮' :=
-    p.injective ((congrArg (fun f ↦ f Q') (hσ g)).trans hg)
+  -- Lift both primes to points over one field and compare them over both sides of the pullback.
+  let r : Spec (of B) ⟶ Spec (of A) := specMap (algebraMap A B)
+  obtain ⟨K, _, qK, QK, hqK, hQK, h_base⟩ :=
+    exists_points_over_common_field r 𝔮' Q' (PrimeSpectrum.ext h_under.symm)
+  have : CharZero K := h_char K (qK ≫ r)
+  have h_fibre : (QK ≫ p) ≫ c.left = (qK ≫ p) ≫ c.left := by
+    simpa only [Category.assoc, hp.w] using congrArg (fun y ↦ y ≫ u) h_base.symm
+  obtain ⟨g, hg, -⟩ := hG.torsor K _ _ h_fibre
+  have h_over : specMap ((σ g).unop : B →+* B) ≫ r = r := by
+    simp [r, ← Spec.map_comp, ← ofHom_comp]
+  have h_eq : QK ≫ specMap ((σ g).unop : B →+* B) = qK := by
+    apply hp.hom_ext
+    · rwa [Category.assoc, hσ g, ← Category.assoc]
+    · change (QK ≫ specMap ((σ g).unop : B →+* B)) ≫ r = qK ≫ r
+      rw [Category.assoc, h_over, h_base]
+  have h_move : specMap ((σ g).unop : B →+* B) Q' = 𝔮' := by
+    simpa only [Scheme.Hom.comp_apply, hQK, hqK] using congrArg (fun y ↦ y default) h_eq
   have h_comap : Q.comap (σ g).unop = 𝔮 := congrArg PrimeSpectrum.asIdeal h_move
   exact h_comap.le (hQ (hb g))
 
@@ -605,8 +629,7 @@ private lemma IsGaloisCovering.exists_algebraMap_eq_of_invariant {R : CommRingCa
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
 `R`. Let `A` be étale over a normal domain `P` and suppose `K` has characteristic zero for every
 field-valued point `Spec K ⟶ Spec A`. Let `Spec B` be the pull-back of `c` along `u : Spec A ⟶ Z`.
-If `B` is reduced and finite over `A` and the projection `p : Spec B ⟶ W` is a
-monomorphism, then `B` is étale over `A`.
+If `B` is reduced and finite over `A`, then `B` is étale over `A`.
 (Galois covering: `c` is surjective and `Δ`, acting through `s`, is simply transitive on its fibres
 of points in fields of characteristic zero; `specMap f` is the morphism of spectra induced by the
 ring map `f`.) -/
@@ -616,7 +639,7 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
     {A B : Type} [CommRing A] [Algebra P A] [Algebra.Etale P A]
     [CommRing B] [IsReduced B] [Algebra A B] [Module.Finite A B]
     (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
-    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
+    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left}
     (hp : IsPullback p (specMap (algebraMap A B)) c.left u) :
     Algebra.Etale A B := by
   -- The group `Δ` acts on `B`, simply transitively on field-valued points. By
