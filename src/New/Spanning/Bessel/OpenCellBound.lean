@@ -527,7 +527,8 @@ private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [Meas
   · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
 
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
-measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
+almost everywhere measurable for `μ.restrict S`, and `s` and all `t x` in the Bessel subgroup
+`besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
 off `A`. Then the kernel `W (s * g x * y) ⊗ conj (W (t x * y))`, integrated against volume on `A`,
 has operator norm at most one (`IsL2Contraction`) from `L²` of `(μ S)⁻¹ K` times the measure of
@@ -536,7 +537,8 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : C(𝔰.G₁, EuclideanSpace ℂ I)}
     (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁} (hA : IsCompact A)
     {T : Type*} [MeasurableSpace T] {μ : Measure T} {S : Set T} {s : 𝔰.G₁} {g t : T → 𝔰.G₁}
-    (hs : s ∈ besselS) (ht : ∀ x : T, t x ∈ besselS) (hg : Measurable g) {K : ℝ≥0∞}
+    (hs : s ∈ besselS) (ht : ∀ x : T, t x ∈ besselS) (hg : AEMeasurable g (μ.restrict S))
+    {K : ℝ≥0∞}
     (h_bound : ∀ β : 𝔰.G₁ → ℂ, Measurable β → Integrable β → Function.support β ⊆ A →
       ∫⁻ x : T in S, ‖∫ y : 𝔰.G₁, β y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y : 𝔰.G₁, ‖β y‖ₑ ^ 2) :
     IsL2Contraction μ[|S] (volume.restrict A)
@@ -564,16 +566,18 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
       ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
     New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
-  have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
-    (continuous_eNorm.measurable.comp <| New.measurable_integral <|
-      ((hβ_meas j).comp measurable_snd).smul <|
-        W.continuous.measurable.comp
-          ((hg.comp measurable_fst).mul measurable_snd)).pow_const 2
+  have h_col_meas (j : I) : AEMeasurable
+      (fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2) (μ.restrict S) := by
+    have h_meas : Measurable fun z : 𝔰.G₁ ↦ ‖∫ y : 𝔰.G₁, β j y • W (z * y)‖ₑ ^ 2 :=
+      (continuous_eNorm.measurable.comp <| New.measurable_integral <|
+        ((hβ_meas j).comp measurable_snd).smul <|
+          W.continuous.measurable.comp (measurable_fst.mul measurable_snd)).pow_const 2
+    exact h_meas.comp_aemeasurable hg
   calc ∫⁻ x, ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * star (W (t x * y) i.2))‖ₑ ^ 2
         ∂μ[|S]
       = (μ S)⁻¹ * ∑ j : I, ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ := by
         rw [lintegral_congr h_columns, ProbabilityTheory.cond, lintegral_smul_measure,
-          smul_eq_mul, lintegral_finsetSum _ fun j _ ↦ h_col_meas j]
+          smul_eq_mul, lintegral_finsetSum' _ fun j _ ↦ h_col_meas j]
     _ ≤ (μ S)⁻¹ * ∑ j : I, (K * ∫⁻ y, ‖β j y‖ₑ ^ 2) :=
         mul_le_mul' le_rfl (sum_le_sum fun j _ ↦ h_column j)
     _ = ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂(((μ S)⁻¹ * K) •
@@ -636,7 +640,7 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     exact lintegral_gramSection_integral_le hP (X.hasSchurBound P hBP) hc
       (fun Y hY ↦ (h_ball hY).1) (fun Y hY ↦ (h_ball hY).2) hβ_meas hβ_int
       fun y hy ↦ hA_norm y (hβ_supp hy)
-  exact isL2Contraction_of_columns (X.isCutPair.isBesselFunction .full) hA hs ht hg₀_meas h_schur
+  exact isL2Contraction_of_columns (X.isCutPair.isBesselFunction .full) hA hs ht hg₀_meas.aemeasurable h_schur
 
 /-- For `1 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, the product `P ^ (2000 n²) · M₀ ^
 5 · (M · P ^ 20 · P ^ 20) ^ (2 n²)` equals `M ^ (93600 n⁴ + 2 n² + 45 n)`, hence is at most
