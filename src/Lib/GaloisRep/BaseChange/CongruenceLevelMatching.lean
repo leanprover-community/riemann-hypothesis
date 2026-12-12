@@ -643,13 +643,11 @@ lemma continuous_adeleOneOn {F : Type} [Field F] [NumberField F] (A : Set (FinPl
     Continuous (adeleOneOn A) := by
   exact continuous_id.add (continuous_const.mul (continuous_const.sub continuous_id))
 
-/-- If `a * b = 1`, the adeles that are `1` on `A` and `a`, resp. `b`, off `A` are inverse to each
-other. -/
-lemma adeleOneOn_mul_adeleOneOn_of_mul_eq_one (A : Set (FinPlace E')) {a b : 𝔸f E'}
-    (h_mul : a * b = 1) : adeleOneOn A a * adeleOneOn A b = 1 := by
-  -- `idem A` is idempotent, so the product is `a * b` off `A` and `1` on `A`.
+/-- Setting the components on `A` to `1` commutes with multiplication of finite adeles. -/
+lemma adeleOneOn_mul {F : Type} [Field F] [NumberField F] (A : Set (FinPlace F)) (a b : 𝔸f F) :
+    adeleOneOn A (a * b) = adeleOneOn A a * adeleOneOn A b := by
   unfold adeleOneOn
-  linear_combination (1 - idem A) * h_mul + ((1 - a) * (1 - b)) * idem_mul_self A
+  linear_combination -((1 - a) * (1 - b)) * idem_mul_self A
 
 /-- Let every place of the set `T` of places of `E` be unramified for the step. Then so is every
 place of `E'` above a place of `T` or above the conjugate of one. -/
@@ -1089,11 +1087,12 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   -- `k` is the inverse of `m` in the adeles.
   let k : 𝔸f E' := adeleOneOn A (algebraMap E' (𝔸f E') (N * C)⁻¹)
   have hmk : m * k = 1 := by
-    rw [← hm]
-    refine adeleOneOn_mul_adeleOneOn_of_mul_eq_one A ?_
     have h_ne : (N * C : E') ≠ 0 := by positivity
-    simpa only [map_mul, map_natCast, map_one] using
-      congrArg (algebraMap E' (𝔸f E')) (mul_inv_cancel₀ h_ne)
+    have h_mul : (N * C : 𝔸f E') * algebraMap E' (𝔸f E') (N * C)⁻¹ = 1 := by
+      simpa only [map_mul, map_natCast, map_one] using
+        congrArg (algebraMap E' (𝔸f E')) (mul_inv_cancel₀ h_ne)
+    rw [← hm, ← adeleOneOn_mul, h_mul]
+    simp [adeleOneOn]
   have hm_star : star m = m := Subtype.ext <| by
     change star (m : 𝔸f E') = (m : 𝔸f E')
     rw [← hm]
