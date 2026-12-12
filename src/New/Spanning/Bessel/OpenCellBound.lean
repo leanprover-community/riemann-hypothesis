@@ -926,8 +926,8 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
 
 /-- The open cell bound, for the uncut function `W = X.besselFn .full` of a Bessel system `X` of
 scale `B`. Let `Z = realFrameGram γ`, the matrix of products of the frame `f_a` with its translate
-by `γ`, have `0 < gramDiscReal Z`. Let `B ≤ ρ`, and let some `y` have all `‖y⁻¹ f_a‖` and
-`‖y⁻¹ γ f_a‖` at most `ρ` (`frameBox ρ`). There are (`IsOpenCellBound`) a compact set `A`, a
+by `γ`, have `0 < gramDiscReal Z`. Let `B ≤ ρ` and suppose the entries of `Z` have norm at
+most `ρ ^ 2`. There are (`IsOpenCellBound`) a compact set `A`, a
 probability measure `m` on the pairs `FixerFactors`, a measurable map `t` from them into the fixer
 `besselFixer` of the frame, and a finite measure `ν` of mass at most `pairingBoundSq`, such that the
 mean over `m` of the squared Hilbert–Schmidt norm of `∫_A φ z • W (γ t z) ⊗ conj (W (t z))` is at
@@ -935,9 +935,9 @@ most `∫ ‖φ‖ ^ 2 dν` for all bounded measurable `φ`. Almost surely `A` c
 `z ∈ frameBox ρ` with `besselLength (γ t z) ≤ ρ`. With `𝗀 = gramDiscReal Z`, `n = ϱ + 1`, `k = |κ|`
 and `I = X.Index`, the number `pairingBoundSq` is `(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴)
 |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))`. -/
-lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
+lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ : 𝔰.G₁}
     (hγ : 0 < gramDiscReal (realFrameGram γ))
-    (hy : y ∈ frameBox ρ) (hγy : γ⁻¹ * y ∈ frameBox ρ) (hρ : B ≤ ρ) :
+    (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖realFrameGram γ a c‖ ≤ ρ ^ 2) (hρ : B ≤ ρ) :
     ∃ (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁) (m : Measure 𝔰.FixerFactors) (t : 𝔰.FixerFactors → 𝔰.G₁),
       X.IsOpenCellBound γ ρ A ν m t := by
   -- Reduce to the section: with `Z` the Gram matrix of the two frames, the shifts `t` satisfy
@@ -945,9 +945,6 @@ lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
   have hρ_n : 𝔰.n ≤ ρ := by
     linarith [X.eight_mul_rank_le, Nat.cast_nonneg (α := ℝ) 𝔰.n, cast_frameRank_le_rank (𝔰 := 𝔰)]
   have hρ_one : 1 ≤ ρ := (Nat.one_le_cast.2 𝔰.ϱ.succ_pos).trans hρ_n
-  have hZρ (a c : Fin (𝔰.ϱ + 1)) : ‖realFrameGram γ a c‖ ≤ ρ ^ 2 :=
-    (norm_realFrameGram_le_mul γ y a c).trans
-      ((mul_le_mul (hy a) (hγy c) (norm_nonneg _) (zero_le_one.trans hρ_one)).trans_eq (sq ρ).symm)
   set Z : 𝔰.FrameMatrix := realFrameGram γ
   let M : ℝ := ρ ^ (9 * 𝔰.n) / gramDiscReal Z
   have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hZρ

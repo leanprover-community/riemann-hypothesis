@@ -188,8 +188,12 @@ lemma exists_isCompact_enorm_integral_piKernel_le
         .ofReal √(∏ v : ι, pairingBoundSq (γ v) (X v).deg (ρ v) (card (X v).Index)) := by
   -- At each place `exists_isOpenCellBound` gives a compact `A v`, a finite measure `ν v` and a
   -- probability measure `m v` on the parameters of the shifts `t v` (see `IsOpenCellBound`).
+  have h_gram (v : ι) (a c : Fin (𝔰.ϱ + 1)) : ‖realFrameGram (γ v) a c‖ ≤ (ρ v) ^ 2 :=
+    (norm_realFrameGram_le_mul (γ v) (y v) a c).trans
+      ((mul_le_mul (hy_box v a) (hγy_box v c) (norm_nonneg _)
+        ((norm_nonneg _).trans (hy_box v a))).trans_eq (sq (ρ v)).symm)
   choose A ν m t h_cell using fun v : ι ↦
-    (X v).exists_isOpenCellBound (h_disc v) (hy_box v) (hγy_box v) (h_radius v)
+    (X v).exists_isOpenCellBound (h_disc v) (h_gram v) (h_radius v)
   have h_finite (v : ι) : IsFiniteMeasure (ν v) := (h_cell v).isFiniteMeasure
   have h_mass (v : ι) : (ν v).real .univ ≤ pairingBoundSq (γ v) (X v).deg (ρ v)
     (card (X v).Index) :=
