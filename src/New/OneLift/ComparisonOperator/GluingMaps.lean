@@ -121,13 +121,15 @@ lemma nonempty_carrierIndex_embedding_firstFactorIndex :
   simp only [Fintype.card_sum, Fintype.card_fin]
   omega
 
-/-- If `card N ≤ card n` and the diagram `κ` has no column of height at least `card N`, then
-`HasColumnsBelow n N κ` holds. -/
+/-- If `card N ≤ card n` and the diagram `κ` has no column of height at least `card N` and
+strictly below `card n`, then `HasColumnsBelow n N κ` holds. -/
 lemma hasColumnsBelow_of_eq_zero {Φ n N : Type} [Fintype n] [Fintype N] {κ : Φ → ℕ → ℕ}
-    (h_card : card N ≤ card n) (h_zero : ∀ (τ : Φ) (h : ℕ), card N ≤ h → κ τ h = 0) :
+    (h_card : card N ≤ card n) (h_zero : ∀ (τ : Φ) (h : ℕ), h ∈ Ico (card N) (card n) → κ τ h = 0) :
     HasColumnsBelow n N κ := by
-  refine ⟨fun τ ↦ ⟨h_card, fun h h_mem ↦ h_zero τ h (mem_Ioo.1 h_mem).1.le⟩, funext fun τ ↦ ?_⟩
-  simp [schurDetExp, h_zero τ (card N) le_rfl]
+  refine ⟨fun τ ↦ ⟨h_card, fun h h_mem ↦ h_zero τ h (Ioo_subset_Ico_self h_mem)⟩, funext fun τ ↦ ?_⟩
+  by_cases h_lt : card N < card n
+  · simp [schurDetExp, h_lt, h_zero τ (card N) (mem_Ico.mpr ⟨le_rfl, h_lt⟩)]
+  · simp [schurDetExp, h_lt]
 
 /-- The indices of `V″ ⊕ V°` other than those of `W_j` in `V″` are `t` in number. -/
 lemma card_padIndex_sum_flatIndex_sum_secondFactorIndex :
@@ -149,11 +151,12 @@ lemma hasColumnsBelow_colsPlus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) (FirstFactorIndex j) (D.descentPair ϑ j).colsPlus := by
   have k_large : 100 * D.m + 9 < D.k := D.hundred_mul_m_add_nine_lt_k
   have r_add_one : D.r + 1 = D.k + D.m := D.r_add_one
-  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
+  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_mem ↦ ?_
   · have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
     rw [card_firstFactorIndex, D.card_rowIndex_sum_fin]
     omega
-  · -- the entry `h - 1` of the row parameter lies below `-w_j`
+  · have h_le := (mem_Ico.mp h_mem).1
+    -- the entry `h - 1` of the row parameter lies below `-w_j`
     have h_rank : D.posRank j ≤ h - 1 := by
       have j_le : j.val ≤ D.m := j.property.2
       rw [card_firstFactorIndex] at h_le
@@ -169,10 +172,11 @@ lemma hasColumnsBelow_colsPlus :
 least the rank of `V°` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
-  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
+  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_mem ↦ ?_
   · simp only [Fintype.card_sum, Fintype.card_fin]
     omega
-  · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
+  · have h_le := (mem_Ico.mp h_mem).1
+    -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
     have h_index : D.r - h - 1 = D.r - h := by
       rw [Fintype.card_sum, D.card_rowIndex] at h_le
       omega
