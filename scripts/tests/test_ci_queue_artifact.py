@@ -12,6 +12,28 @@ spec.loader.exec_module(ci)
 
 
 class QueueArtifact(unittest.TestCase):
+    def test_publisher_waits_for_push_run_to_appear(self):
+        sha = "a" * 40
+        push = {"id": 2, "event": "push", "head_branch": "main", "status": "completed"}
+        queue = {"id": 1, "event": "merge_group", "status": "completed"}
+        args = argparse.Namespace(sha=sha, run_id=None, wait_minutes=1)
+        for initial in ([], [queue]):
+            with (self.subTest(initial=initial), patch.object(ci, "runs", side_effect=[initial, [push]]),
+                  patch.object(ci, "problem", return_value=None),
+                  patch.object(ci, "artifact", side_effect=lambda run, _: "cache" if run == push else None),
+                  patch.object(ci.time, "sleep") as sleep, patch.object(ci, "outputs") as out):
+                ci.find_run(args)
+                sleep.assert_called_once()
+                out.assert_called_once_with(run_id=2, artifact="cache", event="push")
+
+    def test_completed_push_failure_is_terminal(self):
+        args = argparse.Namespace(sha="a" * 40, run_id=None, wait_minutes=90)
+        push = {"event": "push", "head_branch": "main", "status": "completed"}
+        with (patch.object(ci, "runs", return_value=[push]), patch.object(ci, "problem", return_value="failed"),
+              patch.object(ci.time, "sleep") as sleep, self.assertRaisesRegex(ValueError, "no successful")):
+            ci.find_run(args)
+        sleep.assert_not_called()
+
     def test_queue_skip_agrees_with_publisher_on_artifact_availability(self):
         sha = "a" * 40
         name = f"cache-{sha}"
