@@ -750,8 +750,8 @@ lemma colLattice_le {L : Submodule R (m → A)} (h_col : ∀ j : n, M.col j ∈ 
   rintro _ ⟨v, hv, rfl⟩
   -- `M *ᵥ v` is the combination of the columns of `M` with the coefficients `v j ∈ R`.
   have h_sum : M *ᵥ v = ∑ j : n, (⟨v j, hv j⟩ : R) • M.col j := by
-    ext i
-    simp [mulVec, dotProduct, R.smul_def, mul_comm]
+    simpa only [Fintype.linearCombination_apply] using!
+      (Matrix.linearCombination_col_eq_mulVec M (fun j ↦ (⟨v j, hv j⟩ : R))).symm
   simpa [h_sum] using L.sum_mem fun j _ ↦ L.smul_mem ⟨v j, hv j⟩ (h_col j)
 
 variable [DecidableEq n]
