@@ -412,17 +412,13 @@ instance : CommRing (Hall k) where
 dimensions below m. -/
 lemma Hall.one_sub_constOne_pow_apply_eq_zero (m : ℕ) :
     ∀ c : SimClass k, c.dim < m → ((1 - constOne : Hall k) ^ m) c = 0 := by
-  -- `1 - constOne` vanishes in dimension `0`, and such bounds add under products.
-  have h_zero (c : SimClass k) (hc : c.dim < 1) : (1 - constOne : Hall k) c = 0 := by
-    have h_dim : c.dim = 0 := by omega
-    simp [sub_eq_add_neg, h_dim]
-  induction m with
-  | zero =>
-    intro c hc
-    exact absurd hc (Nat.not_lt_zero _)
-  | succ m ih =>
-    intro c hc
-    simpa only [pow_succ] using mul_apply_eq_zero_of_dim_lt ih h_zero c hc
+  have h_pow : hallEquiv ((1 - constOne : Hall k) ^ m) =
+      (1 - TauCeti.HallAlgebra.constOne) ^ m := by
+    induction m <;> simp [pow_succ, *]
+  intro c hc
+  have h_zero := TauCeti.HallAlgebra.one_sub_constOne_pow_apply_eq_zero m (simClassEquiv c)
+    (by simpa only [dim_simClassEquiv] using hc)
+  simpa only [← h_pow, hallEquiv_apply, Equiv.symm_apply_apply] using h_zero
 
 /-- The class functions form a `ℂ`-algebra: scalars act pointwise. -/
 instance : Algebra ℂ (Hall k) := by
