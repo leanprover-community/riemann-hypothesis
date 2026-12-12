@@ -316,13 +316,13 @@ private lemma New.norm_inv_realFrameGram_mul_gramSection_le {M R : ℝ}
   exact (isBoundedInCell_of_inv_le_gramDiscReal (h_disc.trans_eq h_disc_eq.symm) hnM h_entry
     ((pow_le_pow_right₀ hM (by dsimp only [Shape.n]; omega)).trans h_pow_le)).norm_inv_le
 
-/-- Let `Z` lie in the open cell, `w ∈ besselU` and `8 * (ϱ + 1) ≤ R`, and let `Z⁻¹` and
+/-- Let `Z` lie in the open cell, `w ∈ besselU` and `ϱ + 1 ≤ R`, and let `Z⁻¹` and
 `(realFrameGram (w * gramSection Z))⁻¹` have norm at most `R`. If the frame vectors at `z` and at
 `w * (gramSection Z * z)` have norm at most `R`, then each column of `z⁻¹` at a dual vector
 `eStar a` has norm at most `R ^ 4`. -/
 private lemma New.norm_inv_apply_eStar_le {R : ℝ}
     {w z : 𝔰.G₁} (hZ_mem : Z ∈ 𝔰.openCell) (hw : w ∈ besselU)
-    (hϱR : 8 * (𝔰.ϱ + 1) ≤ R) (hZ_inv : ‖Z⁻¹‖ ≤ R)
+    (hϱR : 𝔰.ϱ + 1 ≤ R) (hZ_inv : ‖Z⁻¹‖ ≤ R)
     (hZ'_norm : ‖(realFrameGram (w * gramSection Z))⁻¹‖ ≤ R)
     (hy : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector (w * (gramSection Z * z)) a‖ ≤ R)
     (hz : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector z a‖ ≤ R) (a : Fin 𝔰.ϱ) :
@@ -330,7 +330,11 @@ private lemma New.norm_inv_apply_eStar_le {R : ℝ}
   -- A column has norm at most `(ϱ + 1) R ^ 2 + ϱ R ^ 3 / 2 ≤ R ^ 4`.
   have hR : 1 ≤ R := by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.ϱ]
   have hR0 : 0 ≤ R := zero_le_one.trans hR
-  have h_count : 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R ^ 2 := by nlinarith only [hϱR, hR]
+  have h_count : 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R ^ 2 := by
+    calc 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R + (R - 1) * R / 2 :=
+          add_le_add hϱR (div_le_div_of_nonneg_right
+            (mul_le_mul_of_nonneg_right (by linarith) hR0) (by norm_num))
+      _ ≤ R ^ 2 := by nlinarith [mul_nonneg hR0 (sub_nonneg.mpr hR)]
   rw [inv_apply_eStar_eq_sum_frameVector hZ_mem hw]
   refine (norm_add_le _ _).trans ?_
   refine (add_le_add (norm_sum_le _ _) (norm_sum_le _ _)).trans ?_
@@ -387,7 +391,7 @@ lemma New.norm_le_of_besselLength_gramSection_mul_le {M R : ℝ}
   -- hence each column of `z⁻¹` at a dual vector has norm at most `R ^ 4`
   have h_col (a : Fin 𝔰.ϱ) :
       ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 :=
-    norm_inv_apply_eStar_le hZ_mem hw hϱR hZ_inv hZ'_norm
+    norm_inv_apply_eStar_le hZ_mem hw (by simpa [Shape.n] using hnM.trans hMR) hZ_inv hZ'_norm
       (fun i ↦ (hy_frame i).trans hMR) (fun i ↦ (hz i).trans hMR) a
   have hz_box : z ∈ frameBox (R ^ 4) :=
     fun a ↦ (hz a).trans (hMR.trans (le_self_pow₀ hR four_ne_zero))
