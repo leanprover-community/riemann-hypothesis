@@ -204,7 +204,8 @@ lemma v_mulSingle_neg_inv_mul_mulSingle_eq_one {u : Fˣ} (hu : v u.val = 1) (i :
 
 /-- Transport the pro-Iwahori mean to the averaging projector of an equal compact subgroup. -/
 private lemma compactMean_proIwahori_eq [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
-    {H : Subgroup (GL (Fin N) F)} [CompactSpace H] (h : proIwahori = H) :
+    {H : Subgroup (GL (Fin N) F)} (h : proIwahori = H) :
+    let : CompactSpace H := h ▸ (inferInstance : CompactSpace proIwahori)
     compactMean ρ.ρ proIwahori =
       Representation.smoothAverage (ρ.ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
   subst H
