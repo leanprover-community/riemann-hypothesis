@@ -585,19 +585,16 @@ lemma lintegral_iSup_fibre_lt_top {K : Set (Fin 2 ⊕ ι → A)} (hK : IsCompact
         simp [x, flatChart]
     simp [x, h_empty]
 
-/-- Let T be hermitian, t a unit, w a vector and h the form of `planeSumGram T`. The integral over
-s of f(h(x, x), x) at x = (s, t, w) is the double integral over skew b, a of f(δ⁻¹b, x) at the
-chart point x of ((t, w), a) on the quadric of b. -/
-lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
-    {f : A × (Fin 2 ⊕ ι → A) → ℝ≥0∞} (hf : Measurable f) (t : Aˣ) (w : ι → A) :
-    ∫⁻ s : A, f (star (![s, t.val] ⊕ᵥ w) ⬝ᵥ planeSumGram T *ᵥ (![s, t.val] ⊕ᵥ w),
-        ![s, t.val] ⊕ᵥ w) =
+/-- For fixed unit `t` and vector `w`, the flat chart parametrizes Lebesgue measure in the
+remaining coordinate by two skew coordinates. -/
+lemma lintegral_eq_lintegral_flatChart
+    {K : (Fin 2 ⊕ ι → A) → ℝ≥0∞} (hK : Measurable K) (t : Aˣ) (w : ι → A) :
+    ∫⁻ s : A, K (![s, t.val] ⊕ᵥ w) =
       ∫⁻ b : skewAdjoint A, ∫⁻ a : skewAdjoint A,
-        f (skewUnit⁻¹.val * b, flatChart T b ((t.val, w), a)) ∂skewMeasure ∂skewMeasure := by
+        K (flatChart T b ((t.val, w), a)) ∂skewMeasure ∂skewMeasure := by
   -- Substitute `s b a = (star t)⁻¹ * (τ δ⁻¹ b + a - shift)`, with `shift = τ h(w, w)`, and scale
   -- `a` by `t t̄`; then `(s, t, w)` is the chart point.
-  let G (s : A) : ℝ≥0∞ :=
-    f (star (![s, t.val] ⊕ᵥ w) ⬝ᵥ planeSumGram T *ᵥ (![s, t.val] ⊕ᵥ w), ![s, t.val] ⊕ᵥ w)
+  let G (s : A) : ℝ≥0∞ := K (![s, t.val] ⊕ᵥ w)
   let starInv : Aˣ := star t⁻¹
   let shift : A := P.element * star w ⬝ᵥ T *ᵥ w
   let s (b a : skewAdjoint A) : A := starInv * (P.element * skewUnit⁻¹.val * b + a - shift)
@@ -624,7 +621,21 @@ lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
         h_jac, one_mul, lintegral_map (by fun_prop) (by fun_prop)]
     _ = ∫⁻ b, ∫⁻ a, G (s b (scale a)) ∂skewMeasure ∂skewMeasure :=
       lintegral_lintegral_swap (by fun_prop)
-    _ = _ := by simp only [G, h_point, form_flatChart hT, t.isUnit]
+    _ = _ := by simp only [G, h_point]
+
+/-- Let T be hermitian, t a unit, w a vector and h the form of `planeSumGram T`. The integral over
+s of f(h(x, x), x) at x = (s, t, w) is the double integral over skew b, a of f(δ⁻¹b, x) at the
+chart point x of ((t, w), a) on the quadric of b. -/
+lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
+    {f : A × (Fin 2 ⊕ ι → A) → ℝ≥0∞} (hf : Measurable f) (t : Aˣ) (w : ι → A) :
+    ∫⁻ s : A, f (star (![s, t.val] ⊕ᵥ w) ⬝ᵥ planeSumGram T *ᵥ (![s, t.val] ⊕ᵥ w),
+        ![s, t.val] ⊕ᵥ w) =
+      ∫⁻ b : skewAdjoint A, ∫⁻ a : skewAdjoint A,
+        f (skewUnit⁻¹.val * b, flatChart T b ((t.val, w), a)) ∂skewMeasure ∂skewMeasure := by
+  let K (x : Fin 2 ⊕ ι → A) := f (star x ⬝ᵥ planeSumGram T *ᵥ x, x)
+  refine (lintegral_eq_lintegral_flatChart (T := T) (K := K) (by fun_prop) t w).trans ?_
+  refine lintegral_congr fun b ↦ lintegral_congr fun a ↦ ?_
+  simp only [K, form_flatChart (p := ((t.val, w), a)) hT t.isUnit]
 
 /-- For T hermitian, f ≥ 0 continuous of compact support and a base point p = (t, w) with t a
 unit, the integral of f over the fibre of the flat chart at p is continuous in b. -/
