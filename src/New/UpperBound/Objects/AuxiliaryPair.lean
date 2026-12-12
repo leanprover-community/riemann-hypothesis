@@ -972,22 +972,16 @@ lemma FitsParams.lowestKType_eq_staircaseWeight {O : DescentPair E r n}
   let γ : ℤ := (card n / 2 : ℕ) + O.weight w
   let T : FockDualPair (1 : n → ℤˣ) O.signs (n × r) :=
     FockDualPair.std 1 O.signs (negCount O.signs) (-γ)
-  let ν : r → ℤ := staircaseWeight n O.signs O.numbering
-    (fun η ↦ if η = 1 then O.colsPlus w else O.colsMinus w) (-γ)
   obtain ⟨Q, hQ⟩ : ∃ Q : MvPolynomial (n × r) ℂ, IsJointHarmonic T (O.paramV w) (-l w) Q :=
     (h_fits.paramsCorrespond.isMatch w).exists_isJointHarmonic
-  obtain ⟨h_ne, ⟨h_torus, h_cols⟩, h_harm, h_rows, h_harm_swap⟩ :
-      T.IsJointHighest (O.paramV w) (-l w) (O.productOfMinors w)
-        (toHCParam 1 (O.paramV w)).lowestKType ν :=
-    h_fits.isJointHighest_productOfMinors w
-  obtain ⟨a, ha⟩ : ∃ a : ℂ, O.productOfMinors w = a • Q :=
-    hQ.exists_eq_smul_of_row_weight h_harm h_harm_swap h_rows h_cols
+  have hP := h_fits.isJointHighest_productOfMinors w
+  obtain ⟨a, ha⟩ := hQ.unique hP.isPreJointHarmonic hQ.isJointHighest.isPreJointHarmonic
   -- Compare the eigenvalues of the column torus on the nonzero polynomial `a • Q`.
   have h_eigen : T.swap.oscRows.E c c (O.productOfMinors w) =
       ((toHCParam O.signs (-l w)).lowestKType c : ℂ) • O.productOfMinors w := by
     obtain ⟨h_torus_Q, -⟩ := hQ.isJointHighest.isKHighest_cols
     rw [ha, map_smul, h_torus_Q, smul_comm]
-  exact Int.cast_injective ((smul_left_inj h_ne).1 (h_eigen.symm.trans (h_torus c)))
+  exact Int.cast_injective <| (smul_left_inj hP.ne_zero).1 (h_eigen.symm.trans (hP.isKHighest_cols.1 c))
 
 /-- If l fits O, the product of minors at w is a joint harmonic for (V, W), with weights r₋ (the
 number of minus signs of W) and −(⌊n/2⌋ + `O.weight w`) and parameters `O.paramV w` and −l_w. -/
