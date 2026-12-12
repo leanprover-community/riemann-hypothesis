@@ -561,11 +561,11 @@ omit H in
 variable (𝔠) in
 /-- Let `S` be the set of finite places outside `𝔠.ramifiedPlaces` and its conjugate and let `e` be
 the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and `0` elsewhere. If `P` is
-integral at the places of `S` and their conjugates and the hermitian `Q` is integral at
+integral at the places of `S` and their conjugates and the finite part of `Q` is hermitian and integral at
 `𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral finite part. -/
 lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {ι : Type*}
     {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
-    {P Q : Matrix ι ι (𝔸 E)} (hQ : Qᴴ = Q) (P_int : IsIntMatrix (closureIntegers S) P)
+    {P Q : Matrix ι ι (𝔸 E)} (hQ : (Q.map Prod.snd)ᴴ = Q.map Prod.snd) (P_int : IsIntMatrix (closureIntegers S) P)
     (Q_int : IsIntMatrix O (Q.map (componentsAt 𝔠))) :
     let e : 𝔸 E := idemAdele S.conjClosure
     IsIntMatrix (Ô E) ((e • P + (1 - e) • Q).map Prod.snd) := by
@@ -579,7 +579,8 @@ lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {ι : Type*}
     obtain hv | hv : v ∈ 𝔠.ramifiedPlaces ∨ star v ∈ 𝔠.ramifiedPlaces :=
       Set.notMem_compl_iff.1 fun h ↦ hv (Or.inl h)
     · exact Q_int i j ⟨v, hv⟩ trivial
-    · rw [← hQ]
+    · change Valued.v ((Q.map Prod.snd) i j v) ≤ 1
+      rw [← hQ]
       exact (v_star_apply ..).trans_le (Q_int j i ⟨star v, hv⟩ trivial)
   exact add_mem (P_int i j)
     (by simpa [e, ← idem_compl, idem_mul_mem_Ô, or_iff_not_imp_left] using entry_int)
@@ -860,10 +861,13 @@ private lemma centreCoeff_eq_zero_of_unimodular_on_compl (D : X.Splitting W₁ b
   let Q : Matrix b b (𝔸 E) := e • siegelBracket T γ + (1 - e) • τ.val
   have Q_prim : IsPrimitiveMatrix (Ô E) (Q.map snd) := by
     have τ_inv_int := ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 hP).isIntMatrix_inv
-    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ C_int hP.1, _,
+    have hτ_finite : (τ.val.map Prod.snd)ᴴ = τ.val.map Prod.snd :=
+      congrArg (Matrix.map · Prod.snd) hτ
+    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ_finite C_int hP.1, _,
         𝔠.isIntMatrix_glue_hermitian (S := S) rfl ?_ C'_int τ_inv_int, ?_⟩
     -- the inverse glues `C'` and `τ⁻¹`: show that `τ⁻¹` is hermitian and compute the product
-    · simp [hτ, conjTranspose_nonsing_inv]
+    · have h_inv : τ.invᴴ = τ.inv := by simp [hτ, conjTranspose_nonsing_inv]
+      exact congrArg (Matrix.map · Prod.snd) h_inv
     · simp [Q, e, ← coe_snd, ← Matrix.map_mul, sub_mul, hC', mul_add, add_mul, smul_smul, mul_sub]
   have Q_eq : Q = siegelBracket T q₀.val := by
     simp [Q, e, S, hq₀, siegelBracket, τ, mul_comm, smul_smul, Units.smul_def, mul_sub, add_mul,
