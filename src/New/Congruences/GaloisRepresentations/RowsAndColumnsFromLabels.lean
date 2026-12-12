@@ -133,13 +133,11 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
         charpoly_natDegree_eq_dim, nsmul_eq_mul]
 
 /-- Let `D` be the data of the construction with parameters `P`, so that `D.m` is the number of
-lifts and `D.r` the rank of the target, and let `1 ≤ j ≤ D.m`, `1 ≤ t ≤ 4 * D.r + 2`. Let
-`s = D.towerExp`
-be the exponent with `2 ^ s = D.m ^ 22`. The number `P.q₂ s` is a multiple of `P.q₀ ^ s` and is the
+lifts and `D.r` the rank of the target. Suppose `1 ≤ j * t ≤ D.m * (4 * D.r + 2)`. Let
+`s = D.towerExp` be the exponent with `2 ^ s = D.m ^ 22`. The number `P.q₂ s` is a multiple of `P.q₀ ^ s` and is the
 order of the fixed residue field characters `D.chiMLocal` at the chosen places of `D.E` above the
 level. It does not divide `j * t` times a power of `ℓ`. -/
-lemma not_q₂_dvd_mul_pow_mul {j t : ℕ} (hj : j ∈ Set.Icc 1 D.m)
-    (ht : t ∈ Set.Icc 1 (4 * D.r + 2)) (b : ℕ) : ¬P.q₂ D.towerExp ∣ j * (ℓ ^ b * t) := by
+lemma not_q₂_dvd_mul_pow_mul {j t : ℕ} (hjt : j * t ∈ Set.Icc 1 (D.m * (4 * D.r + 2))) (b : ℕ) : ¬P.q₂ D.towerExp ∣ j * (ℓ ^ b * t) := by
   -- For a prime `p ≠ ℓ` dividing `q₀` we would get `p ^ D.towerExp ∣ j * t`, but
   -- `0 < j * t < p ^ D.towerExp`.
   intro h_dvd
@@ -149,7 +147,7 @@ lemma not_q₂_dvd_mul_pow_mul {j t : ℕ} (hj : j ∈ Set.Icc 1 D.m)
     · exact ⟨5, by omega, Nat.prime_five, Nat.dvd_trans (by norm_num) P.dvd_q₀⟩
     · exact ⟨2, h_two, Nat.prime_two, Nat.dvd_trans (by norm_num) P.dvd_q₀⟩
   have h_lt : j * t < p ^ D.towerExp :=
-    calc j * t ≤ D.m * (4 * D.r + 2) := Nat.mul_le_mul hj.2 ht.2
+    calc j * t ≤ D.m * (4 * D.r + 2) := hjt.2
       _ < 2 ^ D.towerExp := D.nat_lt_of_hasLogBound
       _ ≤ p ^ D.towerExp := Nat.pow_le_pow_left hp_prime.two_le _
   have h_pow_dvd : p ^ D.towerExp ∣ ℓ ^ b * (j * t) :=
@@ -157,7 +155,7 @@ lemma not_q₂_dvd_mul_pow_mul {j t : ℕ} (hj : j ∈ Set.Icc 1 D.m)
           grw [hp_dvd.mul_right P.d, Parameters.q₂, ← le_self_add]
       _ ∣ j * (ℓ ^ b * t) := h_dvd
       _ = ℓ ^ b * (j * t) := mul_left_comm _ _ _
-  exact Nat.not_dvd_of_pos_of_lt (mul_pos hj.1 ht.1) h_lt
+  exact Nat.not_dvd_of_pos_of_lt hjt.1 h_lt
     ((Nat.coprime_pow_primes D.towerExp b hp_prime out hpℓ).dvd_mul_left.1 h_pow_dvd)
 
 section
@@ -653,8 +651,10 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
   have h_unit (a t : ℕ) (ht : t ∈ Set.Icc 1 (4 * card r + 2)) :
       ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
     have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grw [ht.2, hc.rank_le.1]⟩
+    have hjt : j * t ∈ Set.Icc 1 (D.m * (4 * D.r + 2)) :=
+      ⟨Nat.mul_le_mul hj.1 ht_le.1, Nat.mul_le_mul hj.2 ht_le.2⟩
     have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
-      fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
+      fun hu ↦ not_q₂_dvd_mul_pow_mul hjt (a + u) (hy.dvd_of_pow_eq_one _ hu)
     have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
     have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
       refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
