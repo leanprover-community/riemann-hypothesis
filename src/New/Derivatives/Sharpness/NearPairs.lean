@@ -223,13 +223,21 @@ lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a
   rw [Nat.padicValNat_def, Nat.padicValNat_def]
   exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
 
-/-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
-`v = padicValNat p` and `n / p` taken as real division. -/
-lemma div_sub_one_le_padicValNat_factorial {p : ℕ} [Fact p.Prime] (n : ℕ) :
+/-- For a natural base `p ≠ 1`, the multiplicity of `p` in `n!` is at least `n / p - 1`,
+with the quotient taken in the reals. -/
+lemma div_sub_one_le_padicValNat_factorial {p : ℕ} (hp : p ≠ 1) (n : ℕ) :
     (n / p - 1 : ℝ) ≤ padicValNat p n ! := by
+  obtain rfl | hp0 := eq_or_ne p 0
+  · rw [Nat.cast_zero, div_zero, zero_sub]
+    exact le_trans (by norm_num : (-1 : ℝ) ≤ 0) (Nat.cast_nonneg _)
+  have h_blocks : p ! ^ (n / p) ∣ (n / p * p)! := by
+    simpa using Nat.prod_factorial_dvd_factorial_sum (s := Finset.range (n / p)) (f := fun _ ↦ p)
+  have h_power : p ^ (n / p) ∣ n ! :=
+    (pow_dvd_pow_of_dvd (Nat.dvd_factorial (Nat.pos_of_ne_zero hp0) le_rfl) _).trans
+      (h_blocks.trans (Nat.factorial_dvd_factorial (Nat.div_mul_le_self n p)))
   have h_div : n / p ≤ padicValNat p n ! := by
-    rw [TauCeti.padicValNat_factorial_eq_add_sum p n 1]
-    simp
+    rw [Nat.padicValNat_def]
+    exact (Nat.pow_dvd_iff_le_multiplicity hp (Nat.factorial_ne_zero n)).1 h_power
   grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, h_div]
 
 namespace Data
@@ -305,7 +313,7 @@ lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
 `n♯ = D.lossFactorCount` and the product `B = D.lossProduct l` of `n♯` consecutive integers. -/
 lemma lossFactorCount_div_sub_one_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
     (D.lossFactorCount / p - 1 : ℝ) ≤ padicValNat p (D.lossProduct l) := by
-  grw [div_sub_one_le_padicValNat_factorial, D.padicValNat_factorial_lossFactorCount_le l]
+  grw [div_sub_one_le_padicValNat_factorial (Fact.out : p.Prime).ne_one, D.padicValNat_factorial_lossFactorCount_le l]
 
 /-- The term `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` for `e ∈ I_p = positivePartnerExponents P.d p`, and
 `0` for the other `e`; `κ` is the weight of a place. -/
