@@ -507,8 +507,8 @@ lemma relIndex_principalLevel_le (ha_ne : a ≠ 0) [IsCMField E] :
   -- `principalLevel n a` is the kernel of reduction `stdLevel → GL n (Ô / aÔ)`, so the index is the
   -- size of the image; `Ô / aÔ` has `N(a)` elements, so the target has at most `N(a)^(n²)`.
   have : Finite (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) :=
-    finite_of_card_ne_zero (by simpa [card_Ô_quot_span ha_ne])
-  rw [relIndex, principalLevel_subgroupOf_stdLevel_eq_ker, index_ker, ← card_Ô_quot_span ha_ne]
+    finite_of_card_ne_zero (by simp [card_Ô_quot_span, ha_ne])
+  rw [relIndex, principalLevel_subgroupOf_stdLevel_eq_ker, index_ker, ← card_Ô_quot_span]
   exact (card_le_card_group _).trans (card_GL_le _)
 
 end CongruenceLevel
