@@ -331,19 +331,11 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   -- a finite presentation `π` of `B` over `k[X]`, with finitely many relations `rel`
   obtain ⟨N, π, h_surj, rel, h_ker⟩ :=
     (RingHom.FinitePresentation.of_finiteType.mp h_fin.finiteType).out
-  -- `π` is a map of algebras over `k[X]`, for the algebra structure on `B` given by `f`; as a map
-  -- of `k`-algebras it is the evaluation `q` at the images `y` of the variables
+  -- View the presentation over `k` by restricting scalars.
   let algebraB : Algebra (MvPolynomial σ k) B := f.toRingHom.toAlgebra
+  let q := π.restrictScalars k
   let y : Fin N → B := π ∘ X
-  let q : MvPolynomial (Fin N) (MvPolynomial σ k) →ₐ[k] B := aevalTower f y
-  have h_q (x : MvPolynomial (Fin N) (MvPolynomial σ k)) : q x = π x := by
-    rw [aeval_unique π]
-    rfl
-  replace h_surj : Surjective q := fun b ↦ (h_surj b).imp fun x hx ↦ (h_q x).trans hx
-  replace h_ker : span (rel : Set _) = RingHom.ker q := by
-    rw [h_ker]
-    ext x
-    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h_q]
+  have h_coeff (r : MvPolynomial σ k) : π (.C r) = f r := π.commutes r
   -- `y i` is integral over `k[X]`, so `φ (y i)` is integral over the image of `φ ∘ f = κ ∘ aeval w`
   have h_int (i : Fin N) : κ.toRingHom.IsIntegralElem (φ (y i)) := by
     have h_comp : (φ.comp f).toRingHom.IsIntegralElem (φ (y i)) :=
@@ -356,28 +348,30 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   let θ : MvPolynomial (Fin N) (MvPolynomial σ k) →ₐ[k] A := aevalTower (aeval (R := k) w) r
   have h_comm : κ.comp θ = φ.comp q := by
     ext i : 2
-    · simpa only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', θ, q, aevalTower_algebraMap]
-        using (AlgHom.congr_fun hφ (X i)).symm
-    · simpa only [AlgHom.comp_apply, θ, q, aevalTower_X] using hr i
+    · simpa only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', θ, MvPolynomial.algebraMap_eq,
+        aevalTower_C, q, AlgHom.restrictScalars_apply, h_coeff] using
+        (AlgHom.congr_fun hφ (X i)).symm
+    · simpa only [AlgHom.comp_apply, θ, aevalTower_X, q, AlgHom.restrictScalars_apply, y,
+        Function.comp_apply] using hr i
   have h_rel (x : rel) : κ (θ x) = κ 0 := by
-    have hqx : q x.val = 0 := RingHom.mem_ker.mp (h_ker.le (subset_span x.prop))
-    calc κ (θ x) = φ (q x.val) := AlgHom.congr_fun h_comm x.val
+    have hqx : π x.val = 0 := RingHom.mem_ker.mp (h_ker.le (subset_span x.prop))
+    calc κ (θ x) = φ (π x.val) := AlgHom.congr_fun h_comm x.val
       _ = 0 := by rw [hqx, map_zero]
       _ = κ 0 := (map_zero κ).symm
   obtain ⟨a, ha, h_mul⟩ : ∃ a ∉ m, ∀ l : rel, a * θ l = a * 0 := h_near h_rel
   refine ⟨a, ha, θ ∘ surjInv h_surj, fun C ψ hψ ↦ ?_⟩
   -- `ψ ∘ θ` kills the relations, since `ψ a` is a unit, and so factors through `q`
-  have h_kill : RingHom.ker q ≤ RingHom.ker (ψ.comp θ) := by
+  have h_kill : RingHom.ker π.toRingHom ≤ RingHom.ker (ψ.comp θ) := by
     rw [← h_ker, span_le]
     intro x hx
     have h_ax : ψ a * ψ (θ x) = 0 := by
       simpa only [mul_zero, map_mul, map_zero] using congrArg ψ (h_mul ⟨x, hx⟩)
     exact hψ.mul_right_eq_zero.mp h_ax
   let v : B →ₐ[k] C := q.liftOfSurjective h_surj (ψ.comp θ) h_kill
-  have h_fac (x : MvPolynomial (Fin N) (MvPolynomial σ k)) : v (q x) = ψ (θ x) :=
+  have h_fac (x : MvPolynomial (Fin N) (MvPolynomial σ k)) : v (π x) = ψ (θ x) :=
     q.liftOfSurjective_apply h_surj (ψ.comp θ) h_kill x
   refine ⟨v, funext fun j ↦ ?_, fun x ↦ ?_⟩
-  · simpa only [θ, q, aevalTower_C, aeval_X, Function.comp_apply] using h_fac (.C (X j))
+  · simpa only [θ, aevalTower_C, aeval_X, Function.comp_apply, h_coeff] using h_fac (.C (X j))
   · simpa only [surjInv_eq h_surj x, Function.comp_apply] using h_fac (surjInv h_surj x)
 
 /-- A solution of the homogeneous equations of `g` with a unit coordinate is a coordinate
