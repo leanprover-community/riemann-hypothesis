@@ -501,30 +501,129 @@ lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
   rwa [X.isCutPair.lintegral_sq_full_eq] at h_le
 
-/-- For a measurable set `A`, a measurable function `φ : α → ℂ`, and a measurable function
-`W : α → EuclideanSpace ℂ I`, summing `∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ` over `j : I`
-equals `∫⁻ y, ‖φ y‖ₑ ^ 2` against `μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2`. -/
+section IndicatorDensity
+
+open Set Function
+
+/-- On a measurable set, indicator density measures a measurable subset of the indicated set. -/
+private lemma indicatorDensity_apply {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (A E : Set α) (hE : MeasurableSet E) :
+    ∃ B, B ⊆ A ∧ MeasurableSet B ∧ μ.withDensity (A.indicator 1) E = μ (E ∩ B) := by
+  obtain ⟨f, hf, hle, h_eq⟩ :=
+    exists_measurable_le_lintegral_eq (μ.restrict E) (A.indicator (1 : α → ℝ≥0∞))
+  let B := support f
+  have hB : MeasurableSet B := (hf (measurableSet_singleton 0)).compl
+  have hBA : B ⊆ A := by
+    intro x hx
+    by_contra hn
+    exact hx (le_antisymm ((hle x).trans_eq (indicator_of_notMem hn _)) (zero_le))
+  refine ⟨B, hBA, hB, le_antisymm ?_ ?_⟩
+  · rw [withDensity_apply _ hE, h_eq, inter_comm, ← Measure.restrict_apply hB]
+    rw [← lintegral_indicator_one hB]
+    apply lintegral_mono
+    intro x
+    by_cases hx : x ∈ B
+    · simpa only [indicator_of_mem hx, Pi.one_apply] using (hle x).trans_eq (indicator_of_mem (hBA hx) _)
+    · simp [indicator_of_notMem hx, notMem_support.mp hx]
+  · rw [withDensity_apply _ hE, inter_comm, ← Measure.restrict_apply hB, ← lintegral_indicator_one hB]
+    exact lintegral_mono (indicator_le_indicator_of_subset hBA zero_le)
+
+/-- An indicator can be absorbed into the measure even for an arbitrary set and integrand. -/
+private lemma lintegral_indicatorDensity {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (A : Set α) (f : α → ℝ≥0∞) :
+    ∫⁻ x, f x ∂μ.withDensity (A.indicator 1) = ∫⁻ x, A.indicator f x ∂μ := by
+  classical
+  let ν := μ.withDensity (A.indicator 1)
+  apply le_antisymm
+  · -- Take the union of the measurable subsets realizing the masses of the simple-function fibres.
+    rw [lintegral_def]
+    refine iSup₂_le fun g hg ↦ ?_
+    choose B hBA hBm hB using
+      fun (r : g.range) ↦ indicatorDensity_apply μ A (g ⁻¹' {r.val}) (g.measurableSet_preimage _)
+    let T := ⋃ r, B r
+    have hT : MeasurableSet T := MeasurableSet.iUnion hBm
+    have hTA : T ⊆ A := iUnion_subset hBA
+    have h_sum : g.lintegral ν ≤ g.lintegral (μ.restrict T) := by
+      unfold SimpleFunc.lintegral
+      refine Finset.sum_le_sum fun r hr ↦ ?_
+      gcongr r * ?_
+      rw [hB ⟨r, hr⟩, Measure.restrict_apply (g.measurableSet_preimage _)]
+      refine measure_mono (inter_subset_inter_right _ ?_)
+      exact subset_iUnion B ⟨r, hr⟩
+    simp only [← SimpleFunc.lintegral_eq_lintegral] at h_sum
+    rw [← lintegral_indicator hT] at h_sum
+    rw [← SimpleFunc.lintegral_eq_lintegral]
+    refine h_sum.trans (lintegral_mono fun x ↦ ?_)
+    by_cases hx : x ∈ T
+    · simpa [indicator_of_mem hx, indicator_of_mem (hTA hx)] using hg x
+    · simp [indicator_of_notMem hx]
+  · -- A simple minorant of the indicated integrand is already zero outside the set.
+    rw [lintegral_def]
+    refine iSup₂_le fun g hg ↦ ?_
+    have hga : support g ⊆ A := by
+      intro x hx
+      by_contra hn
+      exact hx (le_antisymm ((hg x).trans_eq (indicator_of_notMem hn _)) (zero_le))
+    have h_eq : g.lintegral μ = g.lintegral ν := by
+      unfold SimpleFunc.lintegral
+      refine Finset.sum_congr rfl fun r _ ↦ ?_
+      obtain rfl | hr := eq_or_ne r 0
+      · simp
+      · congr 1
+        rw [withDensity_apply _ (g.measurableSet_preimage _)]
+        have hsub : g ⁻¹' {r} ⊆ support g := fun x hx ↦ by
+          have hgx : g x = r := hx
+          exact (mem_support.mpr (hgx.trans_ne hr))
+        have h_ae : A.indicator (1 : α → ℝ≥0∞) =ᵐ[μ.restrict (g ⁻¹' {r})] 1 := by
+          filter_upwards [ae_restrict_mem (g.measurableSet_preimage {r})] with x hx using
+            indicator_of_mem (hga (hsub hx)) _
+        simp [lintegral_congr_ae h_ae, Set.univ_inter]
+    rw [h_eq, ← SimpleFunc.lintegral_eq_lintegral]
+    exact lintegral_mono (hg.trans (indicator_le_self' fun _ _ ↦ zero_le))
+
+/-- Multiplying an indicator density by a weight amounts to applying the two densities in order. -/
+private lemma indicatorDensity_mul {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (A : Set α) (w : α → ℝ≥0∞) :
+    (μ.withDensity (A.indicator 1)).withDensity w =
+      μ.withDensity (fun x ↦ A.indicator 1 x * w x) := by
+  ext E hE
+  rw [withDensity_apply _ hE, withDensity_apply _ hE,
+    ← lintegral_indicator hE, ← lintegral_indicator hE, lintegral_indicatorDensity]
+  apply lintegral_congr
+  intro x
+  by_cases hx : x ∈ A <;> by_cases he : x ∈ E <;> simp [hx, he]
+
+end IndicatorDensity
+
+/-- For any set `A`, a scalar weight `φ : α → ℂ`, and a measurable vector `W`, summing the
+lower integrals of the squared weighted coordinates over `A` gives the lower integral of
+`‖φ‖ₑ ^ 2` against the measure with density `A.indicator 1 * ‖W‖ₑ ^ 2`. -/
 private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [MeasurableSpace α]
-    [Fintype I] {μ : Measure α} {A : Set α} (hA : MeasurableSet A) {φ : α → ℂ} (hφ : Measurable φ)
+    [Fintype I] {μ : Measure α} {A : Set α} {φ : α → ℂ}
     {W : α → EuclideanSpace ℂ I} (hW : Measurable W) :
     ∑ j : I, ∫⁻ y : α, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
       ∫⁻ y : α, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-  have h_dens_meas : Measurable fun y : α ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA).mul ((continuous_eNorm.measurable.comp hW).pow_const 2)
-  have h_term_meas (j : I) : Measurable fun y : α ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
-    ((hφ.indicator hA).mul
-      (continuous_star.measurable.comp
-        ((PiLp.continuous_apply 2 _ j).measurable.comp hW))).eNorm.pow_const 2
-  rw [← lintegral_finsetSum _ fun j _ ↦ h_term_meas j,
-    lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
-  refine lintegral_congr fun y ↦ ?_
-  -- Pull out the scalar weight before summing the squared coordinates of W.
-  simp only [eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
-    ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
-  by_cases hy : y ∈ A
-  · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
-    exact mul_comm _ _
-  · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+  let ν := μ.withDensity (A.indicator 1)
+  let density (j : I) (y : α) : ℝ≥0∞ := ‖W y j‖ₑ ^ 2
+  have h_meas (j : I) : Measurable (density j) :=
+    ((continuous_eNorm.measurable.comp ((PiLp.continuous_apply 2 _ j).measurable.comp hW)).pow_const 2)
+  have h_finite (j : I) : ∀ᵐ y ∂ν, density j y < ∞ :=
+    Filter.Eventually.of_forall fun y ↦ by simp [density, eNorm_lt_top]
+  have h_sum : (∑ j, ν.withDensity (density j)) =
+      ν.withDensity (fun y ↦ ‖W y‖ₑ ^ 2) := by
+    ext E hE
+    rw [sum_apply, withDensity_apply _ hE]
+    simp_rw [withDensity_apply _ hE, ← lintegral_finsetSum _ (fun j _ ↦ h_meas j)]
+    exact lintegral_congr fun y ↦ (euclidean_enorm_sq_eq_sum (W y)).symm
+  rw [← indicatorDensity_mul μ A _, ← h_sum, lintegral_finsetSum_measure]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [lintegral_withDensity_eq_lintegral_mul_non_measurable ν (h_meas j) (h_finite j),
+    lintegral_indicatorDensity]
+  apply lintegral_congr
+  intro y
+  by_cases hy : y ∈ A <;>
+    simp [density, hy, eNorm_mul, mul_pow, Complex.star_def, mul_comm, Pi.mul_apply]
 
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
 measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
@@ -563,7 +662,7 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
       ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
+    New.sum_lintegral_enorm_indicator_mul_star_sq W.continuous.measurable
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|
