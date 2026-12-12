@@ -588,11 +588,9 @@ other index of the pair. -/
 @[simp]
 lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     T.splitGram.col i = Pi.single (oppositeIndex i) 1 := by
-  revert i
-  simp only [funext_iff, col_apply, Pi.single_apply, Sum.forall, floorOf, Fin.is_lt,
-    true_or, splitGram_eq_ite_oppositeIndex, oppositeIndex, reduceCtorEq, ↓reduceIte,
-    implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
-    and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
+  funext j
+  simp only [col_apply, splitGram_eq_ite_oppositeIndex j i (.inr hi), Pi.single_apply,
+    Function.Involutive.eq_iff oppositeIndex_oppositeIndex]
 
 /-- Multiplying by the split Gram matrix reads the opposite row at a hyperbolic basis index. -/
 lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
