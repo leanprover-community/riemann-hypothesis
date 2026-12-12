@@ -123,11 +123,11 @@ lemma transvectionGL_apply_diagGL_compactMean [CompactSpace 𝒪[F]]
 identity, for the exchanged character, at the dominant `t` with `t i / t j` of order at most `1`. -/
 lemma IsExponent.apply_permGL_swap_diagGL_compactMean [CompactSpace 𝒪[F]] {ξ : (Fin N → Fˣ) →* ℂˣ}
     (hl : IsExponent ρ ξ l)
-    (hϖ : v ϖ.val = exp (-1)) {i j : Fin N} (hcov : i ⋖ j) {t : Fin N → Fˣ} (ht : t ∈ dominantTorus)
+    {i j : Fin N} (hcov : i ⋖ j) {t : Fin N → Fˣ} (ht : t ∈ dominantTorus)
     (ht₁ : log (v (t j / t i).val) ≤ 1) (z : ρ) :
     l (ρ (permGL (Equiv.swap i j)) (ρ (diagGL t) (compactMean ρ.ρ proIwahori z))) =
       ξ (t ∘ Equiv.swap i j) * l (ρ (permGL (Equiv.swap i j)) (compactMean ρ.ρ proIwahori z)) := by
-  refine .trans ?_ (hl.apply_monomial_translate hϖ (compactMean_mem_levelSpace z)
+  refine .trans ?_ (hl.apply_monomial_translate (compactMean_mem_levelSpace z)
     mem_proIwahori_iff_blockParahoric.mpr (swap i j) ?_)
   · -- `ρ (swap i j) ρ (diagGL t)` is `ρ (diagGL (t ∘ swap i j)) ρ (swap i j)`
     simp [diagGL_mul_permGL, Function.comp_def]
@@ -225,7 +225,7 @@ private lemma IsExponent.quadratic_relation_stepTorus {ξ : (Fin N → Fˣ) →*
   -- first term on the right into `l (s (U_w z))`.
   have h_order : log (v (stepTorus ϖ j j / stepTorus ϖ j i).val) ≤ 1 := by
     simp [stepTorus, hij, hϖ]
-  rw [← hl.apply_permGL_swap_diagGL_compactMean hϖ hcov (stepTorus_mem_dominantTorus hϖ j) h_order
+  rw [← hl.apply_permGL_swap_diagGL_compactMean hcov (stepTorus_mem_dominantTorus hϖ j) h_order
     z]
   -- The transvections `1 + c E_ji` with `c` integral fix `U_w z`.
   have h_fix (c : F) (hc : v c ≤ 1) :
@@ -265,7 +265,7 @@ private lemma IsExponent.swap_compactMean_apply_diagGL_of_apply_eq_zero
     calc l_mean (U t z) = l (ρ (permGL (Equiv.swap i j)) (U t z)) :=
           hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov h_fix
       _ = torusChar θ (t ∘ Equiv.swap i j) * l_mean z :=
-          hl.apply_permGL_swap_diagGL_compactMean hϖ hcov ht (by simp [h_v_eq]) z
+          hl.apply_permGL_swap_diagGL_compactMean hcov ht (by simp [h_v_eq]) z
       _ = _ := by simp [torusChar_comp_swap θ hcov t, normAbsChar, h_v_eq]
   | succ m ih =>
     -- Split off one factor `w`: `t / w` is still dominant, and the order drops by one.
@@ -533,7 +533,7 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
 every permuted vector `ρ (permGL σ) x`, and let `s` be strictly dominant. Then for every `z` in the
 span of the translates of `x`, `l` vanishes at `ρ (diagGL (s ^ n)) z` for all large `n`. -/
 private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ (torusChar θ) l)
-    (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpace ρ.ρ proIwahori) {s : Fin N → Fˣ}
+    (hx : x ∈ levelSpace ρ.ρ proIwahori) {s : Fin N → Fˣ}
     (hs : StrictMono fun i : Fin N ↦ v (s i).val)
     (h_perm : ∀ σ : Perm (Fin N), l (ρ (permGL σ) x) = 0) {z : ρ} (hz : z ∈ cyclicSpan ρ.ρ x) :
     ∀ᶠ n : ℕ in Filter.atTop, l (ρ (diagGL (s ^ n)) z) = 0 := by
@@ -560,19 +560,19 @@ private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ
           simp [iwasawa, -map_pow]
       _ = l (ρ (diagGL (s ^ n * t) * permGL σ) x) := hl.apply_proIwahori _ conj_mem _
       _ = torusChar θ (s ^ n * t) * l (ρ (permGL σ) x) :=
-        hl.apply_monomial_translate hϖ hx mem_proIwahori_iff_blockParahoric.2 σ
+        hl.apply_monomial_translate hx mem_proIwahori_iff_blockParahoric.2 σ
           fun a b hab ↦ .inl (h_dom hab.le)
       _ = 0 := by rw [h_perm, mul_zero]
 
-/-- Let `F` be a field with valuation `v`, `N : ℕ`, `ρ` a smooth representation of `GL_N(F)`, `ϖ` a
-uniformiser with `v ϖ = exp (-1)`, and `θ : Fin N → Fˣ →* ℂˣ` a family of characters. Let `x` be
-fixed by `New.proIwahori`, let the integral torus act on `x` by `τ` (`hτ`), and let each
+/-- Let `F` be a field with valuation `v`, `ρ` a smooth representation of `GL_N(F)`, and
+`θ : Fin N → Fˣ →* ℂˣ` a family of characters. Let `x` be fixed by `New.proIwahori`, let the
+integral torus act on `x` by `τ` (`hτ`), and let each
 permutation matrix whose permutation preserves `τ` on units scale `x` (`hP`). Let `l` be an
 exponent for `torusChar θ` whose characters `θ i` agree with `τ` on units (`hθτ`), and let `s` be
 strictly dominant (`hs`). If `l` does not vanish at some `w ∈ cyclicSpan ρ.ρ x` (`hw`, `hw_ne`),
 then `l x ≠ 0`. -/
 private lemma IsExponent.apply_ne_zero_of_ne_zero_on_cyclicSpan (hl : IsExponent ρ (torusChar θ) l)
-    (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpace ρ.ρ proIwahori)
+    (hx : x ∈ levelSpace ρ.ρ proIwahori)
     (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
     (hP : ∀ σ : Perm (Fin N),
       (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → τ (mulSingle i ε) = τ (mulSingle (σ i) ε)) →
@@ -600,7 +600,7 @@ private lemma IsExponent.apply_ne_zero_of_ne_zero_on_cyclicSpan (hl : IsExponent
   -- So `l` kills `ρ (diagGL (s ^ n)) z` for `z` in `cyclicSpan ρ.ρ x` and large `n`.
   have h_vanish (z : ρ) (hz : z ∈ cyclicSpan ρ.ρ x) :
       ∀ᶠ n in Filter.atTop, l (ρ (diagGL (s ^ n)) z) = 0 :=
-    hl.eventually_apply_diagGL_pow_eq_zero hϖ hx hs h_perm_zero hz
+    hl.eventually_apply_diagGL_pow_eq_zero hx hs h_perm_zero hz
   -- for the mean of `w` the value is `torusChar θ (s ^ n) * l w ≠ 0`
   obtain ⟨n, hn⟩ := (h_vanish _ (compactMean_mem_cyclicSpan (K := proIwahori) 1 hw)).exists
   -- (`map_pow` is kept out so that `hl` applies to `diagGL (s ^ n)`)
@@ -740,7 +740,7 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   obtain ⟨θ, hθτ, y, hy, y_eig⟩ := exists_isIwahoriEigen_of_diagGL_smul hx hτ hx_ne hs hs_inj
   obtain ⟨w, hw, w_ne, hl⟩ := y_eig.exists_isExponent hB hy
   have hwx : B w x ≠ 0 :=
-    hl.apply_ne_zero_of_ne_zero_on_cyclicSpan hϖ hx hτ hP hθτ hs hw w_ne
+    hl.apply_ne_zero_of_ne_zero_on_cyclicSpan hx hτ hP hθτ hs hw w_ne
   obtain ⟨σ, ⟨l, exp_l, l_ne⟩, anti⟩ := hl.exists_sorted hϖ hx hτ hP hwx
   -- `l` is an eigenfunctional that is nonzero on the fixed vectors of `cyclicSpan ρ.ρ x`
   let l' : levelSpace ρ.ρ proIwahori →ₗ[ℂ] ℂ := l.domRestrict (levelSpace ρ.ρ proIwahori)

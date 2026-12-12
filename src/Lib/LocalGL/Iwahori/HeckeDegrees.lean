@@ -774,7 +774,7 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1))
     have h_eigen : l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
         θ ⟨r, hr⟩ ϖ / w.q ^ (N - (r + 1)) * l (partialHecke ρ (r + 1) j x) := by
       simpa [t, coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, div_eq_mul_inv] using
-        hl.apply_monomial_translate hϖ (partialHecke_mem_levelSpace hx (m := r + 1) (j := j))
+        hl.apply_monomial_translate (partialHecke_mem_levelSpace hx (m := r + 1) (j := j))
           And.left 1 h_levels
     -- divide the count of hyperplanes by `q ^ j`; the factors `q ^ (N - (r + 1))` cancel
     have h_rec : l (partialHecke ρ r (j + 1) x) = l (partialHecke ρ (r + 1) (j + 1) x) +

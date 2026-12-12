@@ -507,7 +507,7 @@ lemma New.IsExponent.apply_swap_diagGL_mulSingle (hl : IsExponent ρ (torusChar 
   have h_char : (torusChar θ t : ℂ) = (θ i ϖ).val⁻¹ * (Nat.card 𝓀[F] : ℂ) ^ i.rev.val := by
     simp [t, hϖ, normAbsChar]
   rw [← mul_apply_eq_comp, ← map_mul, h_prod, ← h_char]
-  exact hl.apply_monomial_translate hϖ hz And.left σ h_val_le
+  exact hl.apply_monomial_translate hz And.left σ h_val_le
 
 omit [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] [New.IsSmoothRep ρ.ρ] in
 /-- If `l x ≠ 0` and the swapped values above `j` all vanish, then `m ≤ j`, since

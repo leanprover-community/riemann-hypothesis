@@ -395,8 +395,8 @@ lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
 subgroup `K` that contains the elements of the parahoric of level function `c` (integral `g` with
 `v (g i j) < 1` whenever `c j < c i`) with diagonal entries `≡ 1`. Suppose that for `σ b < σ a`
 either `v t_{σ b} ≤ v t_{σ a}`, or `c a ≤ c b` and `v t_{σ b} ≤ v t_{σ a} · exp 1`. Then
-`l (ρ(t) ρ(σ) y) = ξ(t) l (ρ(σ) y)`. Here `ϖ` is a uniformiser (`hϖ`). -/
-lemma apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) (hl : IsExponent ρ ξ l)
+`l (ρ(t) ρ(σ) y) = ξ(t) l (ρ(σ) y)`. -/
+lemma apply_monomial_translate (hl : IsExponent ρ ξ l)
     (hy : y ∈ levelSpace ρ.ρ K)
     (hK : ∀ {g : GL (Fin N) F}, g ∈ blockParahoric c ∧ (∀ i : Fin N, v (g i i - 1) < 1) → g ∈ K)
     (σ : Perm (Fin N))
@@ -405,8 +405,22 @@ lemma apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) (hl : IsExponent ρ �
     l (ρ (diagGL t * permGL σ) y) = ξ t * l (ρ (permGL σ) y) := by
   -- Choose `k` with `t₀ ^ k * t` dominant, `t₀` strictly dominant. Drop the mean at
   -- `(d, s) = (t₀ ^ k, t)` and at `(t₀ ^ k * t, 1)`: the left sides agree; cancel `ξ (t₀ ^ k)`.
-  let t₀ : Fin N → Fˣ := fun i ↦ ϖ⁻¹ ^ (i : ℕ)
-  have ht₀ : StrictMono fun i : Fin N ↦ v (t₀ i).val := fun i j hij ↦ by simpa [t₀, hϖ] using hij
+  by_cases h_dom : t ∈ dominantTorus
+  · simpa using hl.apply_diagGL_apply_diagGL_mul_permGL hy hK σ h_dom
+      (s := 1) (fun _ _ _ ↦ Or.inl le_rfl)
+  -- A pair of entries in the wrong order supplies a ratio of valuation greater than one.
+  change ¬ Monotone (fun i : Fin N ↦ v (t i).val) at h_dom
+  unfold Monotone at h_dom
+  push Not at h_dom
+  obtain ⟨i, j, -, hij⟩ := h_dom
+  let u := t i / t j
+  have hu : 1 < v u.val := by
+    dsimp [u]
+    rw [Units.val_div_eq_div_val, map_div₀]
+    exact (one_lt_div₀ (by simp [pos_iff_ne_zero, (t j).ne_zero])).2 hij
+  let t₀ : Fin N → Fˣ := fun i ↦ u ^ (i : ℕ)
+  have ht₀ : StrictMono fun i : Fin N ↦ v (t₀ i).val := fun i j hij ↦ by
+    simpa [t₀] using pow_lt_pow_right₀ hu (show i.val < j.val from hij)
   obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus ht₀ t).exists
   refine mul_left_cancel₀ (ξ (t₀ ^ k)).ne_zero ?_
   calc ξ (t₀ ^ k) * l (ρ (diagGL t * permGL σ) y)
