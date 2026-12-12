@@ -145,9 +145,10 @@ lemma genIndex_det_conj [PolishSpace A] :
     genIndex (Jᴴ * H * J).det = genIndex H.det * genIndex J.det ^ 2 := by
   simp [field]
 
+omit ad in
 /-- If `n` and `l` are integral and inverse to each other, the Gram matrix `nᴴ * H * n` of `H` in
 the basis `n` has a determinant of the same generalised index as `det H`. -/
-lemma genIndex_det_conj_of_isIntMatrix [PolishSpace A] (hn : IsIntMatrix R n) (hl : IsIntMatrix R l)
+private lemma genIndex_det_conj_of_isIntMatrix_of_isOpen_isCompact [IsStarStable R] (h_open : IsOpen (R : Set A)) (h_compact : IsCompact (R : Set A)) [PolishSpace A] (hn : IsIntMatrix R n) (hl : IsIntMatrix R l)
     (hln : l * n = 1) (hnl : n * l = 1) :
     genIndex H.det = genIndex (nᴴ * H * n).det := by
   -- `n * nᴴ` is integral with the integral inverse `lᴴ * l`, so its determinant has `genIndex = 1`.
@@ -157,7 +158,15 @@ lemma genIndex_det_conj_of_isIntMatrix [PolishSpace A] (hn : IsIntMatrix R n) (h
     ⟨hn.mul hn.conjTranspose, lᴴ * l, hl.conjTranspose.mul hl, h_inv⟩
   have h_det : (nᴴ * H * n).det = u.val.det * H.det := by
     rw [← det_comm' hnl hln, ← Matrix.mul_assoc, ← hu_eq, det_mul]
-  simp [h_det, genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu]
+  simp [h_det, genIndex_det_eq_one h_open h_compact hu]
+
+/-- If `n` and `l` are integral and inverse to each other, the Gram matrix `nᴴ * H * n` of `H` in
+the basis `n` has a determinant of the same generalised index as `det H`. -/
+lemma genIndex_det_conj_of_isIntMatrix [PolishSpace A] (hn : IsIntMatrix R n) (hl : IsIntMatrix R l)
+    (hln : l * n = 1) (hnl : n * l = 1) :
+    genIndex H.det = genIndex (nᴴ * H * n).det :=
+  genIndex_det_conj_of_isIntMatrix_of_isOpen_isCompact ad.isOpen_isCompact.1
+    ad.isOpen_isCompact.2 hn hl hln hnl
 
 omit [DecidableEq π] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- A left invertible matrix whose columns fall into two blocks becomes primitive after
@@ -178,15 +187,23 @@ lemma exists_isPrimitiveMatrix_mul_fromBlocks (m : Matrix π (σ ⊕ τ) A) (hm 
     exact b.isUnit
   exact ⟨h₁.unit, h₂.unit, b.val.toBlocks₁₂, by simpa [h_blocks]⟩
 
+omit [DecidableEq π] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
+  ad in
+/-- For a valuation pair `R ⊆ A` and a left invertible matrix `m` over `A`, there is an invertible
+`a` whose columns span `{y | m y integral}` over `R`, with `m * a` primitive over `R`. -/
+private lemma exists_preimageLattice_eq_colLattice_of_isValuationPair (h_val : IsValuationPair R) (hm : HasLeftInv m) :
+    ∃ a : GL σ A, preimageLattice R m = colLattice R a.val ∧ IsPrimitiveMatrix R (m * a.val) := by
+  classical
+  -- Some invertible `a` makes `m * a` integral with an integral left inverse.
+  obtain ⟨a, -, h_prim⟩ := h_val.exists_isPrimitiveMatrix_mul hm
+  exact ⟨a, h_prim.preimageLattice_eq_colLattice, h_prim⟩
+
 omit [DecidableEq π] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- For an adelic pair `R ⊆ A` and a left invertible matrix `m` over `A`, there is an invertible
 `a` whose columns span `{y | m y integral}` over `R`, with `m * a` primitive over `R`. -/
 lemma exists_preimageLattice_eq_colLattice (hm : HasLeftInv m) :
-    ∃ a : GL σ A, preimageLattice R m = colLattice R a.val ∧ IsPrimitiveMatrix R (m * a.val) := by
-  classical
-  -- Some invertible `a` makes `m * a` integral with an integral left inverse.
-  obtain ⟨a, -, h_prim⟩ := ad.isValuationPair.exists_isPrimitiveMatrix_mul hm
-  exact ⟨a, h_prim.preimageLattice_eq_colLattice, h_prim⟩
+    ∃ a : GL σ A, preimageLattice R m = colLattice R a.val ∧ IsPrimitiveMatrix R (m * a.val) :=
+  exists_preimageLattice_eq_colLattice_of_isValuationPair ad.isValuationPair hm
 
 omit [DecidableEq π] ad in
 /-- If the Gram matrix of the columns `(F | p)` for the form `J`, with `c` added on the diagonal of
@@ -206,10 +223,11 @@ lemma hasLeftInv_of_genIndex_det_ne_zero [DecidableEq ρ] {N : Matrix (σ ⊕ ρ
   -- the definition of `toRows₁` has to unfold, hence `using!`
   simpa [e, ← Matrix.mul_assoc, -fromRows_mul] using! congrArg toRows₁ h_cancel
 
-omit [Fintype π] [DecidableEq π] in
+omit [Fintype π] [DecidableEq π] [StarRing A] ad in
 /-- If `F` is integral and the columns of the invertible `a` span `{y | F y integral}`, the index of
 `R^σ` in this lattice is the inverse of the generalised index of `det a`. -/
-lemma submoduleIndex_intVectors_mul_genIndex_det [PolishSpace A] {a : GL σ A} (hF : IsIntMatrix R F)
+private lemma submoduleIndex_intVectors_mul_genIndex_det_of_isOpen_isCompact
+    (h_open : IsOpen (R : Set A)) (h_compact : IsCompact (R : Set A)) (h_val : IsValuationPair R) [PolishSpace A] {a : GL σ A} (hF : IsIntMatrix R F)
     (h_sat : preimageLattice R F = colLattice R a.val) :
     submoduleIndex (intVectors R σ) (preimageLattice R F) * genIndex a.val.det = 1 := by
   have h_le : intVectors R σ ≤ colLattice R a.val :=
@@ -218,10 +236,19 @@ lemma submoduleIndex_intVectors_mul_genIndex_det [PolishSpace A] {a : GL σ A} (
     relIndex_eq_one.2 (toAddSubgroup_mono h_le)
   have h_quot :
       1 / (submoduleIndex (intVectors R σ) (preimageLattice R F) : ℝ) = genIndex a.val.det := by
-    simpa [h_one, h_sat] using submoduleIndex_colLattice_div (R := R) (M := a)
+    simpa [h_one, h_sat] using submoduleIndex_colLattice_div_of_isOpen_isCompact (M := a) h_open h_compact h_val
   -- the index is nonzero because `genIndex (det a)` is
   have h_pos : 0 < genIndex a.val.det := by simpa using genIndex_pos a.det
   grind
+
+omit [Fintype π] [DecidableEq π] in
+/-- If `F` is integral and the columns of the invertible `a` span `{y | F y integral}`, the index of
+`R^σ` in this lattice is the inverse of the generalised index of `det a`. -/
+lemma submoduleIndex_intVectors_mul_genIndex_det [PolishSpace A] {a : GL σ A} (hF : IsIntMatrix R F)
+    (h_sat : preimageLattice R F = colLattice R a.val) :
+    submoduleIndex (intVectors R σ) (preimageLattice R F) * genIndex a.val.det = 1 :=
+  submoduleIndex_intVectors_mul_genIndex_det_of_isOpen_isCompact ad.isOpen_isCompact.1
+    ad.isOpen_isCompact.2 ad.isValuationPair hF h_sat
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] ad in
 /-- Let `P = (F * a)ᴴ * u` with `u` hermitian and `P * Q = 1`, and let `N` be the Gram matrix of the
@@ -260,6 +287,7 @@ lemma one_add_fromRows_mul_fromCols_eq [DecidableEq ρ] {u : GL π A} {a : GL σ
 
 variable [PolishSpace A]
 
+omit ad in
 /-- Jacobi's identity between the discriminants of a lattice and of its orthogonal complement. Let
 `J` be unimodular hermitian, `F` integral and left invertible over `A`, and `n` primitive, with the
 columns of `F` orthogonal to those of `n` and as many columns in all as `J` has rows. Take the Gram
@@ -267,7 +295,9 @@ matrix of the columns `(F | p)` and add the unit `c` on the diagonal of the `p` 
 generalised index of its determinant is the product of the generalised index of the determinant on
 `n` of the form `J + c⁻¹ J p pᴴ J`, of the square of the index of `R^σ` in `{y | F y integral}`,
 and of `genIndex c ^ card ρ`. -/
-lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
+lemma genIndex_det_orthogonal_mul_submoduleIndex_sq_of_isOpen_isCompact [IsStarStable R]
+    (h_open : IsOpen (R : Set A)) (h_compact : IsCompact (R : Set A)) (h_val : IsValuationPair R)
+    (h_index_star : ∀ a : A, genIndex (star a) = genIndex a) [DecidableEq ρ]
     (hJ : IsUnimodular R J) (hF : IsIntMatrix R F)
     (hF_inv : HasLeftInv F) (hn : IsPrimitiveMatrix R n) (hFn : Fᴴ * J * n = 0)
     (hπ : card π = card σ + card τ) (p : Matrix π ρ A) (c : Aˣ) :
@@ -278,7 +308,7 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   -- `Q = J⁻¹ * rᴴ`, the integral matrix `B = (Q | n)` has an integral inverse `B'`. Compute the
   -- determinant of one matrix `H` twice: in the basis `B`, and by
   -- `det (1 + X * Y) = det (1 + Y * X)`.
-  obtain ⟨a, h_sat, hFa, r, hr, hrFa⟩ := exists_preimageLattice_eq_colLattice (R := R) hF_inv
+  obtain ⟨a, h_sat, hFa, r, hr, hrFa⟩ := exists_preimageLattice_eq_colLattice_of_isValuationPair h_val hF_inv
   obtain ⟨hn_int, l, hl, hln⟩ := hn
   obtain ⟨h_herm, u, hu, rfl⟩ := hJ
   let N : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A :=
@@ -312,17 +342,35 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   have h_factor : genIndex H.det =
       genIndex N.det * genIndex a.val.det ^ 2 * genIndex c⁻¹.val ^ card ρ := by
     rw [det_mul, det_one_add_mul_comm, h_swap]
-    simp [Units.smul_def, genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu]
+    simp [Units.smul_def, genIndex_det_eq_one h_open h_compact hu,
+      h_index_star]
     ring
   -- Equate the two computations of `genIndex H.det` and cancel the factors of `a` and of `c`.
   calc _ = genIndex N.det *
         (submoduleIndex (intVectors R σ) (preimageLattice R F) * genIndex a.val.det) ^ 2 *
           (genIndex c.val * genIndex c⁻¹.val) ^ card ρ := by
-        rw [← h_tri, ← genIndex_det_conj_of_isIntMatrix hB hB' h_left h_right, h_factor]
+        rw [← h_tri, ← genIndex_det_conj_of_isIntMatrix_of_isOpen_isCompact h_open h_compact hB hB' h_left h_right, h_factor]
         ring
     _ = genIndex N.det := by
-        rw [submoduleIndex_intVectors_mul_genIndex_det hF h_sat, ← map_mul]
+        rw [submoduleIndex_intVectors_mul_genIndex_det_of_isOpen_isCompact h_open h_compact h_val hF h_sat, ← map_mul]
         simp
+
+/-- Jacobi's identity between the discriminants of a lattice and of its orthogonal complement. Let
+`J` be unimodular hermitian, `F` integral and left invertible over `A`, and `n` primitive, with the
+columns of `F` orthogonal to those of `n` and as many columns in all as `J` has rows. Take the Gram
+matrix of the columns `(F | p)` and add the unit `c` on the diagonal of the `p` block. The
+generalised index of its determinant is the product of the generalised index of the determinant on
+`n` of the form `J + c⁻¹ J p pᴴ J`, of the square of the index of `R^σ` in `{y | F y integral}`,
+and of `genIndex c ^ card ρ`. -/
+lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
+    (hJ : IsUnimodular R J) (hF : IsIntMatrix R F)
+    (hF_inv : HasLeftInv F) (hn : IsPrimitiveMatrix R n) (hFn : Fᴴ * J * n = 0)
+    (hπ : card π = card σ + card τ) (p : Matrix π ρ A) (c : Aˣ) :
+    genIndex (nᴴ * (J + c⁻¹ • (J * p * pᴴ * J)) * n).det *
+        submoduleIndex (intVectors R σ) (preimageLattice R F) ^ 2 * genIndex c.val ^ card ρ =
+      genIndex ((fromCols F p)ᴴ * J * fromCols F p + fromBlocks 0 0 0 (c • 1)).det :=
+  genIndex_det_orthogonal_mul_submoduleIndex_sq_of_isOpen_isCompact ad.isOpen_isCompact.1
+    ad.isOpen_isCompact.2 ad.isValuationPair genIndex_star hJ hF hF_inv hn hFn hπ p c
 
 /-- Jacobi's identity, over `R ⊂ A` modelled on `Ô ⊂ 𝔸_f` (`IsAdelic R`). Let `J` be unimodular
 hermitian, `F` integral and `n` primitive, with `Fᴴ J n = 0` and `card π = card σ + card τ`; let `N`

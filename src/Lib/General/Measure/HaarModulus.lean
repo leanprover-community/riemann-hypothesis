@@ -240,6 +240,29 @@ lemma genIndex_eq_inv_distribHaarChar (a : Rˣ) :
 /-- The generalised index `genIndex (a : R)` of a unit `a : Rˣ` is positive. -/
 lemma genIndex_pos (a : Rˣ) : 0 < genIndex (a : R) := by simp [genIndex, distribHaarChar_pos]
 
+/-- Conjugation preserves the generalised index when it is continuous. -/
+lemma genIndex_star_of_continuousStar [StarRing R] [ContinuousStar R] [PolishSpace R] (a : R) :
+    genIndex (star a) = genIndex a := by
+  obtain h_nonunit | ⟨u, rfl⟩ := em' (IsUnit a)
+  · simp [genIndex.map_nonunit, h_nonunit]
+  borelize R
+  let e : R ≃ₜ+ R := ⟨starAddEquiv, continuous_star, continuous_star⟩
+  let μ : Measure R := addHaar
+  have h_map := map_addHaar_eq_smul_of_semiconj μ (ν := μ) e
+    (φ := fun x : R ↦ star u • x) (ψ := fun x : R ↦ u • x)
+    (fun x ↦ by change star ((star u : Rˣ) • x) = u • star x; simp [Units.smul_def, star_mul'])
+    (by fun_prop) (map_smul_eq_inv_distribHaarChar_smul (ν := μ) u)
+  have h_eq := h_map.symm.trans (map_smul_eq_inv_distribHaarChar_smul (ν := μ) (star u))
+  obtain ⟨K, hK, h_nhds⟩ := exists_compact_mem_nhds (0 : R)
+  have h_pos : μ K ≠ 0 := (μ.measure_pos_of_mem_nhds h_nhds).ne'
+  have h_fin : μ K ≠ ∞ := hK.measure_ne_top
+  have h_scalar := congrArg (fun m : Measure R ↦ m K) h_eq
+  simp only [smul_apply, smul_eq_mul] at h_scalar
+  have h_real := congrArg ENNReal.toReal (ENNReal.mul_left_inj h_pos h_fin |>.mp h_scalar)
+  rw [← Units.coe_star, genIndex_eq_inv_distribHaarChar, genIndex_eq_inv_distribHaarChar]
+  simpa only [ENNReal.toReal_ofReal (by positivity : 0 ≤ (distribHaarChar R u : ℝ)⁻¹),
+    ENNReal.toReal_ofReal (by positivity : 0 ≤ (distribHaarChar R (star u) : ℝ)⁻¹)] using h_real.symm
+
 /-- Let `L` be a compact open additive subgroup of `R` and `u` a unit. The generalised index
 `genIndex u` is the quotient of indices `[L : uL ∩ L] / [uL : uL ∩ L]`. -/
 lemma genIndex_eq_relIndex_div [PolishSpace R] (L : AddSubgroup R) (hL_open : IsOpen (L : Set R))
@@ -411,32 +434,52 @@ under `M` of the lattice `intVectors R n` of vectors with entries in `R`. -/
 lemma toAddSubgroup_colLattice (M : GL n A) :
     (colLattice R M.val).toAddSubgroup = M • (intVectors R n).toAddSubgroup := rfl
 
-/-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open, and let `M` be invertible
+omit [StarRing A] in
+/-- Let `R ⊆ A` be a compact open valuation pair, and let `M` be invertible
 over `A`. Let `L = colLattice R M` be the `R`-span of the columns of `M` and `L₀ = intVectors R n`
 the lattice of vectors with entries in `R`. Then the quotient of the indices
 `submoduleIndex L L₀ = [L₀ : L ∩ L₀]` and `submoduleIndex L₀ L = [L : L ∩ L₀]` is
 `genIndex (det M)`, the inverse of the factor by which `det M` scales Haar measure on `A`. -/
-lemma submoduleIndex_colLattice_div [hR : IsAdelic R] {M : GL n A} :
+lemma submoduleIndex_colLattice_div_of_isOpen_isCompact
+    (h_open : IsOpen (R : Set A)) (h_compact : IsCompact (R : Set A))
+    (h_val : IsValuationPair R) {M : GL n A} :
     (submoduleIndex (colLattice R M.val) (intVectors R n) : ℝ) /
         (submoduleIndex (intVectors R n) (colLattice R M.val) : ℝ) =
       genIndex M.val.det := by
-  obtain ⟨h_open, h_compact⟩ := hR.isOpen_isCompact
   rw [submoduleIndex, submoduleIndex, toAddSubgroup_colLattice,
-    ← inv_distribHaarChar_GL_eq_genIndex_det h_open h_compact hR.isValuationPair]
+    ← inv_distribHaarChar_GL_eq_genIndex_det h_open h_compact h_val]
   exact (inv_distribHaarChar_eq_relIndex_div (intVectors R n).toAddSubgroup
     (isOpen_intVectors h_open) (isCompact_pi_infinite fun _ ↦ h_compact) M).symm
 
-/-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open. The `R`-span
-`colLattice R M` of the columns of an invertible matrix `M` with entries in `R` has index
-`genIndex (det M)` (the inverse of the factor by which `det M` scales Haar measure on `A`) in the
-lattice `intVectors R n` of vectors with entries in `R`. -/
-lemma submoduleIndex_colLattice_intVectors [hR : IsAdelic R] {M : GL n A}
+/-- For an adelic pair, the ratio of the two relative lattice indices is the
+generalised index of the determinant. -/
+lemma submoduleIndex_colLattice_div [hR : IsAdelic R] {M : GL n A} :
+    (submoduleIndex (colLattice R M.val) (intVectors R n) : ℝ) /
+        (submoduleIndex (intVectors R n) (colLattice R M.val) : ℝ) =
+      genIndex M.val.det :=
+  submoduleIndex_colLattice_div_of_isOpen_isCompact hR.isOpen_isCompact.1
+    hR.isOpen_isCompact.2 hR.isValuationPair
+
+omit [StarRing A] in
+/-- In a compact open valuation pair the span of the columns of an invertible integral matrix has
+index given by the generalised index of its determinant. -/
+lemma submoduleIndex_colLattice_intVectors_of_isOpen_isCompact
+    (h_open : IsOpen (R : Set A)) (h_compact : IsCompact (R : Set A))
+    (h_val : IsValuationPair R) {M : GL n A}
     (hM : IsIntMatrix R M.val) :
     submoduleIndex (colLattice R M.val) (intVectors R n) = genIndex M.val.det := by
   -- the columns are integral, so `colLattice R M ≤ intVectors R n` and the denominator is `1`
   have h_one : submoduleIndex (intVectors R n) (colLattice R M.val) = 1 :=
     relIndex_eq_one.mpr (colLattice_le fun j i ↦ hM i j)
-  rw [← submoduleIndex_colLattice_div, h_one, Nat.cast_one, div_one]
+  rw [← submoduleIndex_colLattice_div_of_isOpen_isCompact h_open h_compact h_val, h_one, Nat.cast_one, div_one]
+
+/-- In an adelic pair the integral column lattice has index given by the generalised index of
+the determinant. -/
+lemma submoduleIndex_colLattice_intVectors [hR : IsAdelic R] {M : GL n A}
+    (hM : IsIntMatrix R M.val) :
+    submoduleIndex (colLattice R M.val) (intVectors R n) = genIndex M.val.det :=
+  submoduleIndex_colLattice_intVectors_of_isOpen_isCompact hR.isOpen_isCompact.1
+    hR.isOpen_isCompact.2 hR.isValuationPair hM
 
 end New
 
