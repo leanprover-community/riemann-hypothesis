@@ -132,11 +132,46 @@ lemma abs_primeRemainder_sub_le {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
       grw [Real.log_le_sub_one_of_pos (div_pos (hy_pos.trans_le hyz) hy_pos)]
     _ = 13 * ((z - y) / y) := by rw [sub_div, div_self hy_pos.ne']
 
-/-- In logarithmic coordinates the weighted prime remainder is 13-Lipschitz on `[0, ∞)`. -/
-lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
+/-- The weighted sum vanishes at `exp a ≤ 1`, leaving the logarithmic term and constant. -/
+private lemma primeRemainder_exp_of_nonpos {a : ℝ} (ha : a ≤ 0) :
+    primeRemainder d q (rexp a) = -a / φ q - re (logDerivMean d q 1) := by
+  have h_floor : ⌊rexp a⌋₊ ≤ 1 := by
+    exact_mod_cast (Nat.floor_le (Real.exp_pos a).le).trans (exp_le_one_iff.mpr ha)
+  have h_sum (r : ℕ) : lambdaKSum d q r (rexp a) = 0 := by
+    unfold lambdaKSum
+    rw [Finset.sum_eq_zero, zero_div]
+    intro n hn
+    obtain rfl : n = 1 := le_antisymm ((mem_Icc.1 hn).2.trans h_floor) (mem_Icc.1 hn).1
+    simp [lambdaKResidueClass, residueClass]
+  simp [primeRemainder, h_sum, neg_div]
+
+/-- In logarithmic coordinates, the weighted prime remainder changes by at most
+`13 * (v - u)` between `u ≤ v`. -/
+lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (huv : u ≤ v) :
     |primeRemainder d q (rexp v) - primeRemainder d q (rexp u)| ≤ 13 * (v - u) := by
-  simpa only [← Real.exp_sub, Real.log_exp] using
-    (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp hu) (exp_le_exp.2 huv))
+  have above {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+      |primeRemainder d q (rexp b) - primeRemainder d q (rexp a)| ≤ 13 * (b - a) := by
+    simpa only [← Real.exp_sub, Real.log_exp] using
+      (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp ha) (exp_le_exp.2 hab))
+  have below {a b : ℝ} (hb : b ≤ 0) (hab : a ≤ b) :
+      |primeRemainder d q (rexp b) - primeRemainder d q (rexp a)| ≤ 13 * (b - a) := by
+    rw [primeRemainder_exp_of_nonpos hb, primeRemainder_exp_of_nonpos (hab.trans hb),
+      show -b / (φ q : ℝ) - re (logDerivMean d q 1) -
+          (-a / φ q - re (logDerivMean d q 1)) = -((b - a) / φ q) by ring,
+      abs_neg, abs_of_nonneg (by positivity [sub_nonneg.mpr hab])]
+    have h_div := div_le_self (sub_nonneg.mpr hab)
+      (by exact_mod_cast totient_pos.2 (NeZero.pos q) : (1 : ℝ) ≤ φ q)
+    linarith
+  by_cases hu : 0 ≤ u
+  · exact above hu huv
+  by_cases hv : v ≤ 0
+  · exact below hv huv
+  calc |primeRemainder d q (rexp v) - primeRemainder d q (rexp u)| ≤
+        |primeRemainder d q (rexp v) - primeRemainder d q (rexp 0)| +
+          |primeRemainder d q (rexp 0) - primeRemainder d q (rexp u)| := abs_sub_le _ _ _
+    _ ≤ 13 * (v - 0) + 13 * (0 - u) :=
+      add_le_add (above le_rfl (le_of_not_ge hv)) (below le_rfl (le_of_not_ge hu))
+    _ = 13 * (v - u) := by ring
 
 /-- For a character `ψ` mod `q` let `L_ψ = entireL ψ` be `L(s, ψ)`, times `s - 1` if `ψ` is
 principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If all `logDeriv L_ψ` and
@@ -220,7 +255,7 @@ theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.C
     simp [F, integral_primeRemainder hd h_cop (one_lt_two.trans hs),
       ofReal_re_logDerivMean_one hd h_cop]
   exact eventually_abs_le_inv_pow_of_transform (by fun_prop [primeRemainder, lambdaKSum])
-    (fun _ _ hu huv _ ↦ abs_primeRemainder_exp_sub_le hu huv)
+    (fun _ _ _ huv _ ↦ abs_primeRemainder_exp_sub_le huv)
     h_transform eventually_norm_logDerivMean_div_le B
 
 end New
