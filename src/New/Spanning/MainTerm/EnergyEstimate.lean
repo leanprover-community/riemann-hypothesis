@@ -376,17 +376,10 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   set f : ℕ := Core.numInfPlaces E
   set r : ℝ := S.normalizingConst kPred
   -- The masses: the constants make up the main second moment.
-  have h_mass : S.scaledSiegelConst * S.poissonWeight *
-      ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
-        ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
-      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * S.sievedSecondMoment numSieved :=
-    scaledSiegelConst_mul_mass_le numSieved hb h_main
+  have h_mass := scaledSiegelConst_mul_mass_le numSieved hb h_main
   -- The errors: they are at most `b ^ (O(n⁹ f))` times `dim` times the identity second moment,
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
-  have h_error : S.scaledSiegelConst * S.poissonWeight *
-      (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
-      S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved :=
-    scaledSiegelConst_mul_error_le h_numSieved hb h_id
+  have h_error := scaledSiegelConst_mul_error_le h_numSieved hb h_id
   have h_mom_nonneg : 0 ≤ S.sievedSecondMoment numSieved := by unfold sievedSecondMoment; positivity
   calc
     _ = r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
