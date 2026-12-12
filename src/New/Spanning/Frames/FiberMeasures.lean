@@ -152,7 +152,6 @@ lemma isClosedEmbedding_vectorOfLastEntry :
         vectorOfLastEntry π t x =
           (0 : Fin 𝔰.ϱ → A) ⊕ᵥ ((x ⊕ᵥ fun _ : Unit ↦ -(π * star π)⁻¹ * t) ⊕ᵥ 0) := by
       simp [vectorOfLastEntry]
-    ext i
     simp [proj, h_std]
   have h_cont : Continuous proj := by fun_prop
   exact h_left.isClosedEmbedding h_cont (by fun_prop)
@@ -405,10 +404,9 @@ variable (π) in
 private lemma modulus_neg_star_inv :
     P.modulus (-(star π)⁻¹ : Aˣ) = (P.modulus π)⁻¹ :=
   calc
-    P.modulus (-(star π)⁻¹ : Aˣ) = P.modulus ((star π)⁻¹ : Aˣ) := by
-      rw [Units.val_neg, (P.modulus_star_and_neg _).2]
-    _ = (P.modulus (star (π : A)))⁻¹ := by rw [modulus_inv, Units.coe_star]
-    _ = (P.modulus π)⁻¹ := by rw [(P.modulus_star_and_neg _).1]
+    P.modulus (-(star π)⁻¹ : Aˣ) = P.modulus ((star π)⁻¹ : Aˣ) := by simp
+    _ = (P.modulus (star (π : A)))⁻¹ := by simp
+    _ = (P.modulus π)⁻¹ := by simp
 
 /-- Evaluating the flat chart of `middleChartBasis π B` with last coordinate `-(star π)⁻¹ * t`
 recovers `vectorOfLastEntry π t` of the corresponding flat chart point in `X₀`. -/
@@ -454,7 +452,7 @@ private lemma measurePreserving_middleChartBasis_flatChart
   have restGram_sq : restGram * restGram = 1 := by simp [restGram, fromBlocks_multiply]
   have h_card : card 𝔰.MiddleIndex = card (Fin 2 ⊕ Fin (card 𝔰.κ - 2) ⊕ Unit) := by
     simp only [card_sum, card_fin, card_unique]
-    omega
+    lia
   have hN_star : star (-N) = -N := by simp [← hN, mul_comm]
   let level : skewAdjoint A := P.skewUnitMul (-N) hN_star
   -- The default index of the quadric measure is `δ ⟨z, z⟩`, and `⟨z, z⟩ = -N`.

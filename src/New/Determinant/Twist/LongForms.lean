@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import New.Reduction.IntegralTargetForms
 public import New.Determinant.AuxiliaryForms.Turns
@@ -164,9 +163,7 @@ theorem exists_hasSmallRatios_heightLe_liftDeterminant_div :
   obtain ⟨θ, hθ⟩ := exists_isRegularFamily D
   refine ⟨θ, hθ.toHasSmallRatios, fun j hj ↦ ?_⟩
   have hk : (D.k : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
-  have h_budget : D.k * (D.logB * D.denominatorBudget) = D.f * D.a * D.logB ^ 4 / D.m := by
-    rw [denominatorBudget, errorUnit]
-    field_simp
+  have h_budget : D.k * (D.logB * D.denominatorBudget) = D.f * D.a * D.logB ^ 4 / D.m := by grind
   rw [← h_budget, ← mul_sub]
   exact heightLe_liftDeterminant_ratio hθ ⟨j, mem_Icc.1 hj⟩
 

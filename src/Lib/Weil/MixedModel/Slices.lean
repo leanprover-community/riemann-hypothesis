@@ -8,7 +8,6 @@ public import Lib.Weil.TameGaussSum
 public import Lib.Base
 public import Lib.ClassField.HeckeCharacter.SplitTameCharacters
 public import Lib.Weil.DualPair.WeilAction
-import Lib.Cohomology.Etale.Basic
 import Lib.Weil.DualPair.ThetaIntegrals
 
 /-!
@@ -529,8 +528,7 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
   have hL : (k * A.dualK + l * A.dualL + w * A.dualI) * A.L = l := by
     simp [Matrix.add_mul, Matrix.mul_assoc, h_blocks.dualK_mul_L, h_blocks.dualL_mul_L,
       h_blocks.dualI_mul_L]
-  simp only [stdDatum, A.isIntMatrix_iff_blocks (k * A.dualK + l * A.dualL + w * A.dualI),
-    mul_fromCols,
+  simp [stdDatum, A.isIntMatrix_iff_blocks (k * A.dualK + l * A.dualL + w * A.dualI),
     A.blocks_mul_K k l w, hI, hL]
 
 open scoped Classical in
@@ -550,11 +548,7 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
     c ∈ Ô E ↔ idem S.conjClosureᶜ * c ∈ Ô E ∧ π (Star.star c) ∈ O ∧ π c ∈ O := by
   have h_star : π (Star.star c) ∈ O ↔ idem (Star.star ⁻¹' S) * c ∈ Ô E := h.star.mem_iff c
   rw [h_star, h.mem_iff, idem_mul_mem_Ô, idem_mul_mem_Ô, idem_mul_mem_Ô, mem_Ô]
-  refine ⟨fun hc ↦ ⟨fun w _ ↦ hc w, fun w _ ↦ hc w, fun w _ ↦ hc w⟩, ?_⟩
-  rintro ⟨h_off, h_conj, h_on⟩ w
-  by_cases hw : w ∈ S.conjClosure
-  · exact hw.elim (h_on w) (h_conj w)
-  · exact h_off w hw
+  grind
 
 open scoped Classical in
 /-- Multiplying the indicator of integrality off `S.conjClosure` by the product of Fourier

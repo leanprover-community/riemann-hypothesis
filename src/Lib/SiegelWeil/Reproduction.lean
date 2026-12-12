@@ -297,9 +297,7 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
     fin_cases c <;> simp [Fin.val_inj, Injective]
   have h_cols (τ : InfinitePlace E) (η : ℤˣ) (i : ℕ) (hi_gt : card {a : n // s a = η} < i)
       (_ : i < card n') : (Pi.single c (κ τ) : ℤˣ → ℕ → ℕ) η i = 0 := by
-    obtain rfl | hη := eq_or_ne η c
-    · rw [Pi.single_eq_same, hκ τ i hi_gt]
-    · rw [Pi.single_eq_of_ne hη, Pi.zero_apply]
+    obtain rfl | hη := eq_or_ne η c <;> simp_all
   refine prod_mem_holomorphicData hO (fun _ ↦ hl)
     (fun τ ↦ isJointHighest_prod_det_pow_staircaseWeight hl_inj h_inj ho_count (Pi.single c (κ τ))
       (h_cols τ)

@@ -99,10 +99,10 @@ lemma integral_mul_conj_embedH_mul (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (i j
   have h_inv (u : (𝔰.middleGram (1 : ℂ)).besselU) (y : 𝔰.G₁) :
       W (u • y) i * conj (W (u • y) j) = W y i * conj (W y j) := by
     simp [Subgroup.smul_def, hW.map_unipotent_mul, mul_mul_mul_comm _ (W y i), mul_conj']
-  refine (identDistrib_orbitMeasure_comp (F := fun y ↦ W y i * conj (W y j))
+  refine (identDistrib_cutoffMeasure_comp (F := fun y ↦ W y i * conj (W y j))
     (RealPlace.measurePreserving_conj_bessel mem_besselU besselS_le_normalizer_besselU
       h_mem_besselS)
-    (measurePreserving_mul_left _ (RealPlace.embedH s)) (fun u y ↦ ?_) h_inv h_meas).integral_eq
+    (measurePreserving_mul_left _ (RealPlace.embedH s)) (fun u y ↦ ?_) h_meas h_inv).integral_eq
   -- Equivariance: `s * (u * y) = (s * u * s⁻¹) * (s * y)`.
   simp [Subgroup.smul_def, ← mul_assoc]
 

@@ -323,9 +323,7 @@ lemma exists_places_above_one_side {S : Set (FinPlace E)} (h_split : ∀ w ∈ S
     obtain ⟨u, rfl⟩ := FinPlace.comap_surjective (algebraMap E E') w
     obtain ⟨v, hv, h_pair⟩ : ∃ v ∈ V, belowPair E v = belowPair E u :=
       hV_surj_pair (mem_image_of_mem _ hw)
-    rcases Sym2.eq_iff.1 h_pair with ⟨h_eq, -⟩ | ⟨h_eq, -⟩
-    · exact ⟨v, hv, .inl h_eq⟩
-    · exact ⟨v, hv, .inr h_eq⟩
+    rcases Sym2.eq_iff.1 h_pair with ⟨h_eq, -⟩ | ⟨h_eq, -⟩ <;> grind
   have hV_inj : InjOn (FinPlace.below E) V :=
     InjOn.of_comp (g := fun w : FinPlace E ↦ s(w, star w)) hV_inj_pair
   refine ⟨V, hV, hV_inj, ?_, subset_antisymm ?_ ?_⟩
@@ -334,12 +332,10 @@ lemma exists_places_above_one_side {S : Set (FinPlace E)} (h_split : ∀ w ∈ S
     obtain rfl : u = v := hV_inj_pair hu hv h_pair_eq
     exact h_split _ (hV hu) hvu.symm
   · rintro w (hw | hw)
-    · obtain ⟨v, hv, hvw | hvw⟩ := h_cover w hw
-      exacts [.inl ⟨v, hv, hvw⟩, .inr ⟨v, hv, hvw⟩]
+    · grind
     · obtain ⟨v, hv, hvw | hvw⟩ := h_cover (star w) hw
       exacts [.inr ⟨v, hv, hvw⟩, .inl ⟨v, hv, hvw.trans (star_star w)⟩]
-  · have h_sub : FinPlace.below E '' V ⊆ S := image_subset_iff.2 hV
-    exact union_subset_union h_sub (preimage_mono h_sub)
+  · grind
 
 /-- Let `u` and `v` be places of `E'` above the same place of `E`. If the base change of `g` is
 integral at `v` (its component lies in `localIntGL`, the integral matrices with integral inverse),
@@ -525,9 +521,7 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
     obtain ⟨-, hF_right⟩ := hF _ haV
     simp +contextual [← hF_right γ, haA]
   rintro δ rfl hδ_ne
-  have hδ : δ ∈ localLevel n A := by
-    by_contra h_not
-    simp [h_not] at hδ_ne
+  have hδ : δ ∈ localLevel n A := by simp_all
   -- the conjugates `σ ^ (i + 1) δ` in `twistedNorm δ` are integral at `V`, as `δ` is at `A`
   have h_rest :
       ((List.range (finrank E E').pred).map fun i ↦ (galoisGf σ)^[i + 1] δ).prod ∈

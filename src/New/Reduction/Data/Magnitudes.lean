@@ -160,8 +160,7 @@ lemma dvd_levelPrime_sub_one (i : Fin 2) : P.q₂ D.towerExp ^ 2 ∣ D.levelPrim
 /-- The rank `r` is odd, since it is a power of `3`. -/
 lemma r_odd : Odd D.r := by
   obtain ⟨e, hr⟩ : ∃ e : ℕ, D.r = 3 ^ (e + 1) := D.exists_r_eq_three_pow
-  rw [hr]
-  exact Odd.pow (by decide)
+  grind
 
 /-- The rank `m` is even, since it is a power of `2` with positive exponent. -/
 lemma m_even : Even D.m := by
@@ -197,6 +196,17 @@ macro_rules
         Nat.cast_ofNat]
       try split_ifs
       all_goals linarith))
+
+/-- `scale_arith_only D` is `scale_arith D` after clearing every hypothesis but `D`, which keeps
+`linarith` fast when the context holds many unrelated facts. -/
+syntax "scale_arith_only " ident : tactic
+
+macro_rules
+  | `(tactic| scale_arith_only $D) => `(tactic| (
+      clear_aux_decl
+      clear * - $D
+      repeat clear ‹_›
+      scale_arith $D))
 
 /-- `scale_split D` proves the comparison of exponents in `New.Data.le_of_hasLogBound` and its
 variants, like their default argument `scale_arith D`, for exponents with many nested `max` and
@@ -296,8 +306,7 @@ instance (priority := low) hasLogBound_natCast [NeZero A] :
     simpa using NeZero.one_le (n := A)
   · refine D.hasLogUpper_iff.2 ?_
     have h_le : (A : ℝ) + 1 ≤ exp A := add_one_le_exp A
-    rw [abs_of_nonneg A.cast_nonneg, ite_eq_left rfl]
-    linarith
+    grind
 
 /-- A numeral `A ≥ 2` lies between `exp 0` and `exp A`. -/
 instance (priority := low) [A.AtLeastTwo] : HasLogBound D u ofNat(A) (if u then ofNat(A) else 0) :=
@@ -472,17 +481,13 @@ lemma hasLogLower_of_le [D.HasLogLower G l'] (hGF : G ≤ F) : D.HasLogLower F l
 
 section
 
--- The default proof of `l < l'` first clears all hypotheses but `D`, which keeps `grind` fast.
+-- The default proof `scale_arith_only D` of `l < l'` first clears all hypotheses but `D`.
 variable [D.HasLogUpper F l] [D.HasLogLower G l'] [D.HasLogUpper A l] [D.HasLogLower B l']
 
 include D
 /-- If `|F| ≤ exp l`, `exp l' ≤ G` and `l < l'`, then `F < G`. -/
 protected lemma lt_of_hasLogBound
-    (h_exp : l < l' := by
-      clear_aux_decl
-      clear * - D
-      repeat clear ‹_›
-      scale_arith D) :
+    (h_exp : l < l' := by scale_arith_only D) :
     F < G :=
   calc F ≤ |F| := le_abs_self F
     _ ≤ exp l := D.hasLogUpper_iff.1 inferInstance
@@ -491,29 +496,17 @@ protected lemma lt_of_hasLogBound
 
 /-- If `|F| ≤ exp l`, `exp l' ≤ G` and `l < l'`, then `F ≤ G`. -/
 protected lemma le_of_hasLogBound
-    (h_exp : l < l' := by
-      clear_aux_decl
-      clear * - D
-      repeat clear ‹_›
-      scale_arith D) :
+    (h_exp : l < l' := by scale_arith_only D) :
     F ≤ G := (D.lt_of_hasLogBound h_exp).le
 
 /-- If natural numbers `A`, `B` satisfy `A ≤ exp l`, `exp l' ≤ B` and `l < l'`, then `A < B`. -/
 lemma nat_lt_of_hasLogBound
-    (h_exp : l < l' := by
-      clear_aux_decl
-      clear * - D
-      repeat clear ‹_›
-      scale_arith D) :
+    (h_exp : l < l' := by scale_arith_only D) :
     A < B := cast_lt.mp (D.lt_of_hasLogBound h_exp)
 
 /-- If natural numbers `A`, `B` satisfy `A ≤ exp l`, `exp l' ≤ B` and `l < l'`, then `A ≤ B`. -/
 lemma nat_le_of_hasLogBound
-    (h_exp : l < l' := by
-      clear_aux_decl
-      clear * - D
-      repeat clear ‹_›
-      scale_arith D) :
+    (h_exp : l < l' := by scale_arith_only D) :
     A ≤ B := (D.nat_lt_of_hasLogBound h_exp).le
 
 end
@@ -524,13 +517,11 @@ instance : HasLogBound D u π (if u then 4 else 0) := by
 
 /-- The number `m` of lifts lies between `x^(1/2)` and `2 x^(1/2)`. -/
 instance : HasLogBound D u D.m (D.logX / 2 + (if u then 2 else 0)) :=
-  .of_mem_Icc (exp (D.logX / 2)) (2 * exp (D.logX / 2)) D.m_mem
-    (by cases u <;> grind [D.scale_inequalities])
+  .of_mem_Icc (exp (D.logX / 2)) (2 * exp (D.logX / 2)) D.m_mem (by grind)
 
 /-- The rank `r` lies between `x⁵` and `3 x⁵`. -/
 instance : HasLogBound D u D.r (5 * D.logX + (if u then 3 else 0)) :=
-  .of_mem_Icc (exp (5 * D.logX)) (3 * exp (5 * D.logX)) D.r_mem
-    (by cases u <;> grind [D.scale_inequalities])
+  .of_mem_Icc (exp (5 * D.logX)) (3 * exp (5 * D.logX)) D.r_mem (by grind)
 
 /-- The constant `P.constantBound` is at most `log b`, since `100 P.constantBound ≤ log log b`. -/
 instance : D.HasLogUpper P.constantBound (Real.log D.logB) := by
@@ -610,8 +601,7 @@ instance : HasLogBound D u (D.n D.m) (5.5 * D.logX + (if u then 12 else 0)) := b
 
 /-- The primes `p₀`, `p₁` lie between `b¹⁰` and `b¹¹`. -/
 instance (i : Fin 2) : HasLogBound D u (D.levelPrime i) ((if u then 11 else 10) * D.logB) :=
-  .of_mem_Icc (D.b ^ 10) (D.b ^ 11) (D.levelPrime_mem i)
-    (by cases u <;> grind [D.scale_inequalities])
+  .of_mem_Icc (D.b ^ 10) (D.b ^ 11) (D.levelPrime_mem i) (by simp_all)
 
 /-- `b²⁰ ≤ M ≤ b²²` for `M = p₀ p₁`. -/
 lemma M_mem_Icc : (D.M : ℝ) ∈ Set.Icc (D.b ^ 20) (D.b ^ 22) := by
@@ -701,14 +691,11 @@ attribute [grind =] liftWeight_eq
 /-- `t = 5 r` is odd, as `r` is. -/
 lemma t_odd : Odd D.t := by grind
 
-/-- `r + 6 ≤ t`, as `t = 5 r` and `r` is a positive power of `3`. -/
+/-- The rank `t` is at least `r + 6`. Since `r` is a positive power of `3`, we have `r ≥ 3`, so
+`t = 5 * r = r + 4 * r ≥ r + 6`. -/
 lemma r_add_six_le_t : D.r + 6 ≤ D.t := by
   obtain ⟨e, hr⟩ : ∃ e : ℕ, D.r = 3 ^ (e + 1) := D.exists_r_eq_three_pow
-  have h_three : 3 ≤ D.r := by
-    rw [hr]
-    exact Nat.le_self_pow e.succ_ne_zero 3
-  rw [t]
-  omega
+  grind
 
 /-- The gap `gap = 2 r ^ 8` is twice the half-gap `halfGap = r ^ 8`. -/
 lemma gap_eq_two_mul_halfGap : D.gap = 2 * D.halfGap := rfl

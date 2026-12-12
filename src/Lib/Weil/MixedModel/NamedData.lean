@@ -164,12 +164,8 @@ lemma localInner_boxIndicator_mulVec (g : GL n (𝔸f E)) :
   rw [← ite_and, ← ite_and]
   refine if_congr ⟨fun ⟨⟨h_off, h_mul⟩, h_on⟩ ↦ ⟨fun i w ↦ ?_, fun i w ↦ ?_⟩,
     fun ⟨h_cut, h_int⟩ ↦ ⟨⟨fun i w _ ↦ h_int i w, fun i w hw ↦ ?_⟩, fun i w _ ↦ h_int i w⟩⟩ rfl rfl
-  · by_cases hw : w ∈ S
-    · simpa [hw] using h_mul i w hw
-    · simpa [hw] using h_off i w hw
-  · by_cases hw : w ∈ S
-    · exact h_on i w hw
-    · exact h_off i w hw
+  · by_cases hw : w ∈ S <;> simp_all
+  · grind
   · simpa [hw] using h_cut i w
 
 omit [DecidableEq n] in
@@ -381,7 +377,7 @@ lemma Space.boxProd_projOn (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) :
   classical
   -- The coefficient function of a product is the product of the coefficient functions, and
   -- `projOn S` multiplies a coefficient function by the indicator of a box.
-  refine IsVacuum.ext fun x ↦ ?_
+  refine Subtype.ext (funext fun x ↦ ?_)
   rw [projOn_val, boxProd_val, boxProd_val]
   -- A vector lies in the box for `n` iff its two parts lie in the boxes for `n₁` and `n₂`.
   -- (`using!`: one condition reads the finite coordinates of `x` at `e (.inl a)`, the other those

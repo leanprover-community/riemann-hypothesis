@@ -263,8 +263,8 @@ private lemma integral_quotMeasure_mul_left {N : Subgroup (G E s)} [IsClosed (N 
       = ∫ v : N, F (g * (((v * u : N) : G E s) * (x, 1))) ∂ν := by
         simp only [u, Subgroup.coe_mul, mul_assoc, Prod.mk_mul_mk, one_mul]
     _ = ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν :=
-        (identDistrib_orbitMeasure_mul_right u
-          (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
+        (identDistrib_cutoffMeasure_mul_right u
+          (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) (by fun_prop) h_lattice).integral_eq
 
 /-- The mean along a unipotent radical vanishes. Let `N` be the radical of an isotropic adelic
 matrix `a` that vanishes at no infinite place, let `Γ` be the group of rational points of `W`, and

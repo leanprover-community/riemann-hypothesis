@@ -2,7 +2,6 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Tactic.Monotonicity.Lemmas
 import TauCeti.Topology.Algebra.Group.Units
@@ -214,8 +213,7 @@ rank of X₀ and the number of row indices of D, and `b` is its size parameter. 
 lemma volU_div_volU_le : volU D.k / volU D.r ≤ (D.b ^ D.r) ^ D.r := by
   -- The quotient is a product of `r - k` numbers `i! / (2 π ^ (i + 1)) ≤ b ^ r`.
   have h_factor (i : ℕ) (hi : i < D.r) : (sphereDensity (i + 1) 1)⁻¹ ≤ D.b ^ D.r := by
-    calc (sphereDensity (i + 1) 1)⁻¹ = i.factorial / (2 * Real.pi ^ (i + 1)) := by
-          simp [sphereDensity, div_eq_mul_inv]
+    calc (sphereDensity (i + 1) 1)⁻¹ = i.factorial / (2 * Real.pi ^ (i + 1)) := by simp
       _ ≤ (D.r : ℝ) ^ D.r := by
           grw [← show 1 ≤ 2 * Real.pi ^ (i + 1) by bound [Real.two_le_pi], div_one,
             Nat.factorial_le hi.le, Nat.factorial_le_pow, Nat.cast_pow]
@@ -298,7 +296,7 @@ lemma realPlaceSizes : Floors.RealPlaceSizes D.shape (D.b ^ (6 * D.shape.n + 2))
   have h_room : 10 ^ 9 * D.shape.n ^ 3 + (3 * D.shape.n + 6) < D.shape.k :=
     h_card.ge.trans_lt' D.nat_lt_of_hasLogBound
   exact {
-    rho_eq := rfl, k_eq := by omega, mul_cube_lt_s := by omega
+    rho_eq := rfl, k_eq := by lia, mul_cube_lt_s := by lia
     eight_mul_r_le_rho := D.le_of_hasLogBound.trans (le_self_pow₀ D.le_of_hasLogBound nofun)
     pow_seven_le_k := h_card.ge.trans' D.nat_le_of_hasLogBound
     ten_pow_le_varrho := D.nat_le_of_hasLogBound
@@ -541,7 +539,7 @@ lemma natCast_mul_levelPrime_dvd_iff (r : Ô D.E) :
   have h_prod : ↑(D.levelPrime 0 * D.levelPrime 1) ∣ r ↔ ∀ i : Fin 2, ↑(D.levelPrime i) ∣ r := by
     have h_cop : (D.levelPrime 0).Coprime (D.levelPrime 1) :=
       (coprime_primes (D.levelPrime_prime 0) (D.levelPrime_prime 1)).2
-        (D.levelPrime_injective.ne (by decide))
+        (D.levelPrime_injective.ne (by simp))
     simpa using ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, dvd_of_mul_left_dvd h⟩,
       fun ⟨h₀, h₁⟩ ↦ h_cop.cast.mul_dvd h₀ h₁⟩
   rw [h_prod, Sigma.forall]

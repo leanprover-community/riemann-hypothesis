@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
@@ -105,8 +104,6 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
   -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
   -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
   let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
-  have : MeasurableConstSMul (GL (a × b) (𝔸 E)) (a × b → 𝔸 E) :=
-    ContinuousConstSMul.toMeasurableConstSMul
   let ν : Measure (a × b → 𝔸 E) :=
     (DomMulAct.mk (star g) : (GL (a × b) (𝔸 E))ᵈᵐᵃ) • (vacuumMeasure : Measure (a × b → 𝔸 E))
   obtain ⟨c, hc⟩ : ∃ c : NNReal, volume = c • ν := ⟨_, isAddLeftInvariant_eq_smul volume ν⟩
@@ -161,8 +158,7 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
           ((X.hom V').projReal f))) = 𝓜.slice y.1 Fock.vacVector 0 • ψ y.2 := by
     rw [h_real]
     simp [ψ, g, adelicSum]
-  simp only [h_lhs, h_rhs]
-  exact h
+  grind
 
 /-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
 vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
@@ -422,15 +418,13 @@ lemma exists_sum_one_eq_mul_mul_sum {t' : b → ℤˣ}
   refine (mem_range_sum_right (signMatrix_sum t' s) isUnit).2 ?_
   have h_fix : (g : Matrix (b ⊕ n) (b ⊕ n) ℂ) * ((k : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
       fromRows (1 : Matrix b b ℂ) (0 : Matrix n b ℂ) * (u : Matrix b b ℂ)) = fromRows 1 0 := by
-    rw [h_frame, ← Matrix.mul_assoc, ← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel,
-      Subgroup.coe_one, Units.val_one, Matrix.one_mul]
+    simp_all
   have h_blk : (U.sum (signMatrix_sum t' s) (u, 1) : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
       fromCols (fromRows (u : Matrix b b ℂ) 0) (fromRows 0 1) := by
     rw [fromCols_fromRows_eq_fromBlocks]
     rfl
   have h_u : fromRows (u : Matrix b b ℂ) (0 : Matrix n b ℂ) =
-      fromRows (1 : Matrix b b ℂ) 0 * (u : Matrix b b ℂ) := by
-    rw [fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
+      fromRows (1 : Matrix b b ℂ) 0 * (u : Matrix b b ℂ) := by simp
   rw [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_mul, Units.val_mul, h_blk,
     mul_fromCols, toCols₁_fromCols, h_u, Matrix.mul_assoc,
     ← Matrix.mul_assoc (k : Matrix (b ⊕ n) (b ⊕ n) ℂ), h_fix]
@@ -884,8 +878,7 @@ lemma eventually_bump_frameProjection_ne_zero :
   have h_at_one : (frameProjection (t' := t') (s := s) γ ∘ fun w : InfinitePlace E ↦
       (↑((1 : GInf E (t' ⊕ᵥ s))⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * x₀) = fun _ ↦ x₀ := by
     funext w
-    rw [Function.comp_apply, inv_one, Pi.one_apply, Subgroup.coe_one, Units.val_one,
-      Matrix.one_mul, proj_base]
+    simp_all
   rw [h_at_one, hW.bump_base]
   exact one_ne_zero
 
@@ -968,9 +961,7 @@ lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤ
     simp only [← Matrix.mul_assoc, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel,
       Subgroup.coe_one, Units.val_one, Matrix.one_mul, Pi.inv_apply, mul_inv_cancel, x₀,
       fromRows_mul, Matrix.zero_mul]
-  have weight_eq : (fun w ↦ (Fintype.card n : ℤ) / 2 - μ w) = fun w ↦ (j : ℤ) - μ w := by
-    funext w
-    rw [hj, Nat.cast_mul, Nat.cast_ofNat, Int.mul_ediv_cancel_left _ two_ne_zero]
+  have weight_eq : (fun w ↦ (Fintype.card n : ℤ) / 2 - μ w) = fun w ↦ (j : ℤ) - μ w := by simp_all
   rw [hΦ, hΛ, re_A, exchangeSection_frameProjection_mul k hW.inv_gram j μ κ v v₁ x₁ C γ_inv,
     weight_eq, realPairWeil_exchangeSection j μ κ v v₁ cancel moved_frame]
   simp only [map_smul, smul_eq_mul, integral_const_mul, thetaOnRealData_boxProd_eq_mul]

@@ -7,9 +7,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Algebra.Group.Matrix
-import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.DiscreteSeries.Bessel.Basic
 public import New.Spanning.MainTerm.SieveSystem
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
@@ -593,7 +591,7 @@ theorem besselLength_le_of_dual (hM : 1 ≤ M) (V : ℕ → EuclideanSpace ℂ �
       -- expand in the frame at `y`: terms after `a` vanish by unitriangularity, earlier by `h_dual`
       rw [← h_frame, frameVector_eq_sum a (inv_mem hu), inv_mul_cancel_left, map_sum, inner_sum,
         sum_eq_single a]
-      · simp (disch := omega) [frameMatrix_unitriangular (inv_mem hu) a a le_rfl, hV_frame, h_dual]
+      · simp (disch := lia) [frameMatrix_unitriangular (inv_mem hu) a a le_rfl, hV_frame, h_dual]
       · intro b _ hb
         obtain _ | hab := hb.lt_or_gt
         · simp (disch := omega) [inner_smul_right, hV_frame, h_dual, ite_eq_right]
@@ -659,11 +657,7 @@ lemma fromBlocks_scaleAt_mul_eq_one {a a' c c' : R} (ha : a * a' = 1) (hc : c * 
   rw [fromBlocks_multiply, ← fromBlocks_one]
   simp only [Matrix.mul_zero, Matrix.zero_mul, zero_add, add_zero, mul_one]
   congr 1
-  · ext i j
-    by_cases hij : i = j
-    · subst j
-      by_cases hi : i = 𝔰.k₀ <;> simp [scaleAt, hi, ha]
-    · simp [scaleAt, hij]
+  · simp_all
   · ext i j
     by_cases hj : j = 𝔰.k₀ <;> simp [scaleAt, hj, hc]
 
@@ -910,7 +904,7 @@ at p and at q. -/
 def HasLocalBounds (b : ℝ) (W : 𝔰.G₁ → EuclideanSpace ℂ I) (deg : ℝ)
     (J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ) : Prop :=
   -- (a) `J` is a system over `ℂ` with the character `wave` and these bounds
-  SieveSystem unitOrOne (fun z ↦ z⁻¹.val) 𝔰.ϱ J wave ((1 + b⁻¹ ^ 10) / deg)
+  TauCeti.SieveSystem unitOrOne (fun z ↦ z⁻¹.val) 𝔰.ϱ J wave ((1 + b⁻¹ ^ 10) / deg)
     (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6))
     (fun ξ ↦ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖ξ‖⁻¹) ∧
   -- (b) its top form is an inner product of values of `normalizedOrbitalIntegral σ`, if both last

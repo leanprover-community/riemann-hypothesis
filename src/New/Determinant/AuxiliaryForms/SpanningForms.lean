@@ -62,6 +62,7 @@ Notions from other files:
 
 noncomputable section
 
+open TauCeti (GridPath TwoGridPath)
 open TauCeti.OneSidedBound (towerDeg)
 
 namespace New.Data
@@ -272,8 +273,7 @@ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
       h_equiv _ _ f g⁻¹ u' (ιₚ ∘ v') (ιₚ ∘ v)
   calc _ = (∏ τ, ‖N τ * (χ τ)⁻¹.val‖) * ‖w' ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ w‖ := by
         rw [h_char, ← norm_prod, ← norm_mul, ← mul_assoc, Units.coe_prod, ← prod_mul_distrib]
-        simp only [mul_assoc, Units.inv_mul, mul_one, map_mul, map_natCast, map_prod,
-          Nat.cast_prod]
+        simp
     _ ≤ 1 := (mul_le_of_le_one_left (norm_nonneg _)
         (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦
       norm_mul_det_flipScalar_zpow_le_one hp τ (L τ))).trans h_int
@@ -508,8 +508,7 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
     _ ≤ n * R :=
       (norm_sum_le_of_le univ fun i _ ↦ (by
         have h := ha i
-        rw [Set.mem_ofPred_eq, one_mul] at h
-        exact h : ‖σ (a i)‖ ≤ R)).trans_eq
+        simp_all : ‖σ (a i)‖ ≤ R)).trans_eq
         (by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul])
     _ = n * (C * G ^ D.m * G ^ D.m) * √(B false) * √(B true) := by ring
     _ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(B false) * √(B true) := by grw [D.lastPathPeriod_const_le hL]
@@ -608,8 +607,7 @@ lemma mem_embValRing_of_dualPairing_eq_dualHook_mul {p : ℕ} [Fact p.Prime] [Pa
     D.isDualPairing_dualPairing.exists_mul_eq_hookNumber
   obtain ⟨a, _, h_pair⟩ := hζ (C i)
   have h_coord : (D.dualHook : ℂ) * ζ i = D.dualHook * a := (congrFun (hC ζ) i).symm.trans h_pair
-  rwa [mul_left_cancel₀ (by simp) h_coord]
-
+  simp_all
 
 /-- Let `σ` be an automorphism of `ℂ`, `ζ` a vector of the weight on `Y_m` and `K ≥ 0`. Suppose that
 for each `v : D.DualVector`, the `σ`-conjugate of the pairing `v ⬝ᵥ dualPairing *ᵥ ζ` has absolute
@@ -626,9 +624,7 @@ lemma weylNormSq_le_of_dualPairing (σ : ℂ ≃+* ℂ) {ζ : WeylIndex (D.Y D.m
   have h_eq : (weylNormSq w : ℂ) = σ ((σ.symm ∘ w) ⬝ᵥ D.dualPairing.map (↑) *ᵥ ζ) :=
     calc _ = w ⬝ᵥ D.dualPairing.map (↑) *ᵥ (σ ∘ ζ) :=
           (GL.coe_weylNormSq w).trans ((gramForm_apply w w).symm.trans (hw_pair w).symm)
-      _ = _ := by
-          simp only [dotProduct, mulVec, map_sum, map_mul, map_intCast, Matrix.map_apply,
-            Function.comp_apply, RingEquiv.apply_symm_apply]
+      _ = _ := by simp [dotProduct, mulVec]
   have h_le : weylNormSq w ≤ K * √(weylNormSq w) :=
     calc weylNormSq w = ‖(weylNormSq w : ℂ)‖ := by simp [abs_of_nonneg]
       _ ≤ K * √(weylNormSq w) := by
@@ -920,8 +916,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
     by_cases hβ0 : β = 0
     · simp [s, hβ0]
     · simp [s, hβ0, hN_ne]
-  have hs : s * β = D.dualHook * (ε * N) := by
-    by_cases hβ0 : β = 0 <;> simp [s, ε, hβ0]
+  have hs : s * β = D.dualHook * (ε * N) := by grind
   let Ξ (ϑ : D.MFoldTwist) (φ : D.gridLevelForms D.m) (x : Gf D.E (D.Y D.m))
       (v : D.DualVector) : ℂ :=
     D.lastPathConjDeltaPeriod ϑ (Ψ ϑ) φ x v

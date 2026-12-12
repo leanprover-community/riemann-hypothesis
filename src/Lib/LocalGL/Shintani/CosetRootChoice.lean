@@ -138,9 +138,7 @@ lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) 
   have h_weight (s : E) : conj (χ s) * induceClassFn π ρ h s =
       finMean (fun t : E' ↦ (h t * π.ker.index) * (conj (χ s) * conjCount π s (ρ t))) := by
     simp only [induceClassFn, h_index, classInner, comp_apply, h_conj_count, ← finMean_const_mul]
-    congr 1
-    ext t
-    ac_rfl
+    grind
   calc
     _ = finMean (fun p : E × E' ↦ (h p.2 * π.ker.index) *
         (conj (χ p.1) * conjCount π p.1 (ρ p.2))) := by
@@ -271,8 +269,7 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
         congrArg (fun x ↦ (x ^ orderOf σ).left) h_conj_root.symm
     have h_fixed : β σ u = u := by
       simpa [h_conj δ u h_j] using congrArg SemidirectProduct.left h_conj_root
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = u := (h_range u).mpr h_fixed
-    exact ⟨a, congrArg inl ha⟩
+    simp_all
   · simp [ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
 
 open scoped Classical in

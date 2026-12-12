@@ -397,8 +397,7 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
   have h_index_ne : submoduleIndex (d • P) P ≠ 0 := by
     exact_mod_cast h_index.trans_ne (pow_pos (genIndex_pos d) l).ne'
   have h_factor : ENNReal.ofReal ((genIndex d.val ^ l) ^ 𝔰.n) =
-      ENNReal.ofReal ((submoduleIndex (d • P) P : ℝ) ^ card (Fin 𝔰.n)) := by
-    rw [h_index, Fintype.card_fin]
+      ENNReal.ofReal ((submoduleIndex (d • P) P : ℝ) ^ card (Fin 𝔰.n)) := by simp_all
   rw [h_factor]
   refine encard_le_of_coloring (fun p i ↦ ((↑) : E → 𝔸f E) ∘ (x p - x p₀).col i) h_index_ne h_mem
     fun D hD p₁ hp₁ h_congr ↦ ?_
@@ -560,8 +559,7 @@ theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
           (R := fun p q ↦ rankOf p = rankOf q) (fun _ _ h ↦ h) ?_
         intro D hD p₀ hp₀ h_same
         refine h_one_rank (rankOf p₀) D hD fun p hp ↦ ?_
-        rw [← h_same p hp p₀ hp₀]
-        exact h_rankOf p (hD hp)
+        grind
     _ = ENNReal.ofReal (S.b ^ ((2 + 270 * 𝔰.n ^ 3 + (366 * 𝔰.n ^ 4 +
           2 * 𝔰.n ^ 3 * (𝔰.ϱ + l * 𝔰.n + 𝔰.n * 𝔰.ϱ))) * numInfPlaces E)) := by
         simp (disch := positivity) only [count, ← ofReal_mul, ← pow_add]

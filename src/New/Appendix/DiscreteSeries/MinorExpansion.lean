@@ -223,8 +223,7 @@ lemma flenstedJensen_shift_eq_conj (hl : l.HasGap h) {u : Matrix n n ℂ}
   have hu_mem : 1 - u ∈ blockDiagAlg ε := mem_blockDiagAlg.2 fun i j hij ↦ by
     simp [one_apply_ne (show i ≠ j by rintro rfl; exact hij rfl), hu i j (by tauto)]
   have hu_borel : IsBorelMatrix l (1 - u) := ⟨fun i j hij ↦ by
-    simp [one_apply_ne (show i ≠ j by rintro rfl; exact lt_irrefl _ hij),
-      hu i j fun h' ↦ lt_asymm hij h'.1], h_det.1⟩
+    simp [one_apply_ne (show i ≠ j by grind), hu i j fun h' ↦ lt_asymm hij h'.1], h_det.1⟩
   rw [← conj_flenstedJensen_one]
   congr 1
   -- The triangular factor has diagonal entries 1, so its character is trivial.
@@ -246,10 +245,7 @@ private lemma norm_one_sub_mul_mul_one_sub_sub_one_le {g u v : Matrix n n ℂ}
   let m : Matrix n n ℂ := X - u - u * X
   have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
   have hm : ‖m‖ ≤ ‖X‖ + ‖X‖ + ‖X‖ * ‖X‖ := norm_sub_sub_mul_le hu
-  have h_eq : (1 - u) * g * (1 - v) - 1 = m - v - m * v := by
-    have hgX : g = 1 + X := by simp [X]
-    simp only [m, hgX]
-    noncomm_ring
+  have h_eq : (1 - u) * g * (1 - v) - 1 = m - v - m * v := by grind
   rw [h_eq]
   have := norm_sub_le_of_le (norm_sub_le_of_le hm hv) (norm_mul_le_of_le hm hv)
   linarith [mul_le_mul_of_nonneg_right hg hX_nonneg,

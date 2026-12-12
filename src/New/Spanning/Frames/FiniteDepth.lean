@@ -163,9 +163,7 @@ theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G)
   constructor
   · rintro ⟨w, ⟨h_orth, w', h_congr, _⟩, rfl⟩
     have h_add : w + (w' - w) = w' := add_sub_cancel w w'
-    refine ⟨w ⊕ᵥ (w' - w), (h_close w (w' - w)).2 ?_, (h_zero w (w' - w)).2 ⟨h_orth, ?_⟩, rfl⟩
-    · rwa [h_add]
-    · rwa [h_add]
+    grind
   · rintro ⟨v, hv_int, hv_zero, rfl⟩
     rw [← Sum.elim_comp_inl_inr v] at hv_int hv_zero
     obtain ⟨h_orth, h_congr⟩ :
@@ -202,8 +200,7 @@ theorem exists_unit_mem_stableProducts (a : Fin 𝔰.ϱ) {z : T.G} (y : T.G)
   have h_near : F.IsNear (a + 1) x :=
     (isCut_besselVector Z).isNear_of_ne_zero fun hx ↦ h_inner (by rw [hx, inner_zero_left])
   have hc_mem : c.val ∈ F.stableProducts a x y := hc.ge (by simp)
-  have h_volume : volume (F.stableProducts a x y) = P.modulus c := by
-    rw [hc, volume_setOf_mul_mem, modulus_inv, inv_inv]
+  have h_volume : volume (F.stableProducts a x y) = P.modulus c := by simp_all
   exact ⟨c, stableProducts_subset h_near hc_mem, hc_mem, h_volume.le⟩
 
 /-- Let `F` be a large lattice datum with level unit `F.levelUnit`. Let `Z` be a group between the

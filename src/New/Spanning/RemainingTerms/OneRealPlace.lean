@@ -2,11 +2,10 @@ module
 
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
-import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
-import Lib.Cohomology.Etale.Basic
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.PolarDecomposition
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The weight of Schur's test at one real place
@@ -445,7 +444,6 @@ variable {Z : 𝔰.FrameMatrix}
 lemma RealPlace.inclMatrix_mul_dualProducts (hδ : (subframeBlock hi Z).det ≠ 0) :
     (inclMatrix ℂ (subframeIndex hi))ᴴ * dualProducts hi Z = 1 := by
   rw [dualProducts, ← Matrix.mul_assoc, ← mul_nonsing_inv _ hδ.isUnit]
-  congr 1
   simp [← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
 /-- If `Z` is the matrix of the products of the two frames, the products of the frame with the
@@ -678,12 +676,10 @@ lemma norm_det_mul_le_volumeRatio (h : IsTriangularBasis hi y Z ω L)
   have h_ostrowski : ‖(1 + vᴴ * v).det‖ ≤ 2 ^ (i + 1) * ‖(-K).det‖ := by
     simpa only [Fintype.card_fin] using
       (PosSemidef.one.add v.posSemidef_conjTranspose_mul_self).norm_det_le_two_pow_mul h_negative
-  have hL : 0 < ‖L.det‖ := norm_pos_iff.2 h.det_ne_zero
   have h_det : ‖(-K).det‖ = volumeRatio γ y * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖ := by
     have h_factor : K = ((γ.val.val * subframeCols hi)ᴴ * 𝔰.J₁ * ω)ᴴ * (subframeBlock hi Z)⁻¹ *
       L := by
-      simp only [K, hω', imageBasis, conjTranspose_mul, conjTranspose_conjTranspose,
-        isHermitian.eq, Matrix.mul_assoc]
+      simp [K, hω', imageBasis, Matrix.mul_assoc, isHermitian.eq]
     rw [(h.isNegativeBasis hZ hδ).volumeRatio_eq hi hγ hij,
       h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, det_neg, h_factor]
     simp only [det_mul _ L, det_mul _ _⁻¹, det_conjTranspose, det_nonsing_inv, Ring.inverse_eq_inv,

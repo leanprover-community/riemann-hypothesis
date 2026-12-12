@@ -428,7 +428,8 @@ lemma adeleMap_apply (hw : w.comap f = u) (x : 𝔸f K) :
 
 variable [IsCMField E]
 
-instance : StarRing (𝓞 E) := starRingOfInvolution (ringOfIntegersComplexConj E) (by aesop_cat)
+instance starRingRingOfIntegers : StarRing (𝓞 E) :=
+  starRingOfInvolution (ringOfIntegersComplexConj E) (by aesop_cat)
 
 @[simp, norm_cast] lemma coe_star_ringOfIntegers (x : 𝓞 E) : star x = star x.val := rfl
 
@@ -524,10 +525,8 @@ lemma _root_.HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two
   have h_star : star η = η ^ 6 := by linear_combination η ^ 6 * h_inv - star η * h_pow
   have h_conj : star (-(η + η ^ 2 + η ^ 4)) = -(η ^ 3 + η ^ 5 + η ^ 6) := by
     simp only [star_neg, star_add, star_pow, h_star]
-    linear_combination (-η ^ 5 - η ^ 3 * (η ^ 14 + η ^ 7 + 1)) * h_pow
-  refine ⟨-(η + η ^ 2 + η ^ 4), ?_, ?_⟩
-  · linear_combination h_conj - h_sum
-  · linear_combination -(η + η ^ 2 + η ^ 4) * h_conj + h_sum + (3 + η + η ^ 2 + η ^ 3) * h_pow
+    grind
+  grind
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its ring of integers `𝓞 E`
 contains a square root `i` of `-1`, negated by complex conjugation `star`, and an element `ω` of
@@ -976,7 +975,6 @@ noncomputable instance : StarRing (Ô E) := starRing ⟨_, star_mem_Ô⟩
 lemma coe_star_Ô (x : Ô E) : (star x : Ô E) = star x.val := rfl
 
 /-- The valuation of a conjugate adele at a place is that of the adele at the conjugate place. -/
-@[simp]
 lemma v_star_apply : v (star x w) = v (x (star w)) := by simp
 
 /-- Conjugate places have residue fields of the same order. -/

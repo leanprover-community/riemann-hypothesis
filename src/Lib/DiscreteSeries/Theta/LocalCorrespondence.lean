@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.DiscreteSeries.Rigidity.KernelFixes
 public import Lib.Weil.Fock.OscillatorPair
@@ -284,9 +283,7 @@ theorem IsMatch.exists_isMatchedPair_of_outer (hm : IsMatch T l l') {r r' : R} {
     simpa [IsKDominant] using hm.hasGap_row.isKDominant_lowestKType
   obtain ⟨c₀, h_pair₀, h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero h_ne
   obtain rfl : c₀ = c := hm.col_eq_of_isMatchedPair h_pair₀ h_pair
-  -- By `h_dom` the weight moves in the direction of its sign.
-  have h_mono : T.varSign (r, c₀) * T.relWeight l r ≤ T.varSign (r, c₀) * T.relWeight l r' := by
-    grind [h_dom r r', h_dom r' r]
+  -- By `h_dom` the weights of `r` and `r'` have the same sign.
   have h_same_sign : (T.relWeight l r').sign = (T.relWeight l r).sign := by grind
   obtain ⟨c', h_pair', h_sign'⟩ :=
     hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r') (by grind)
@@ -506,10 +503,8 @@ theorem New.IsMatch.centeredParam_lt_or_lt (hm : IsMatch T l l') {a b : R} (h_le
   obtain ⟨c, -, h_large⟩ | h_free := hm.left a
   · -- Row `a` is matched: its centred parameter, times the sign of the variable, is large.
     rcases int_unit_val_eq_one_or_neg_one (T.varSign (a, c)) with h_sign | h_sign <;>
-      rw [h_sign] at h_large
-    · exact .inr (by linarith)
-    · exact .inl (by linarith)
-  · exact .inr (by linarith [(abs_lt.1 h_free).1])
+      rw [h_sign] at h_large <;> grind
+  · grind
 
 /-- If `G` does not contain all polynomials of degree at most `j`, then some nonzero one of them is
 orthogonal to those in `G` for the Fischer inner product. -/

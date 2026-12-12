@@ -243,7 +243,7 @@ lemma mul_rank_lt_two_pow {y : ℝ} {m r s : ℕ} (hy : 0 < y) (h_large : 1e6 * 
     (hl : l₀ s ≤ 2592 * y) : 2 * l₀ s * ((r + 1 - m) * (5 * r) + 1) < 2 ^ s := by
   have h_rank : (((r + 1 - m) * (5 * r) + 1 : ℕ) : ℝ) ≤ 46 * exp (5 * y) ^ 2 := by
     have hm_pos : 0 < m := mod_cast (exp_pos _).trans_le hm
-    grw [show r + 1 - m ≤ r by omega]
+    grw [show r + 1 - m ≤ r by lia]
     push_cast
     grw [hr, hr]
     linarith only [one_le_pow₀ (n := 2) (one_le_exp (x := 5 * y) (by positivity))]
@@ -357,7 +357,7 @@ in `[1, b]` if `1 ≤ x ≤ x₁ ≤ b`. -/
 lemma ite_mul_div_mem_Icc {x x₁ b : ℕ} (hx : 1 ≤ x) (hx₁ : x ≤ x₁) (hb : x₁ ≤ b) (p : Prop)
     [Decidable p] : (if p then b else x * b / x₁) ∈ Set.Icc 1 b := by
   split_ifs
-  exacts [⟨by omega, le_rfl⟩, ⟨Nat.div_pos (hb.trans (Nat.le_mul_of_pos_left b hx)) (by omega),
+  exacts [⟨by lia, le_rfl⟩, ⟨Nat.div_pos (hb.trans (Nat.le_mul_of_pos_left b hx)) (by lia),
     Nat.div_le_of_le_mul (Nat.mul_le_mul_right b hx₁)⟩]
 
 lemma exp_five_mul_log {x : ℝ} (hx : 0 < x) : exp (5 * log x) = x ^ 5 := by

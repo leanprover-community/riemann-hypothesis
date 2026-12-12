@@ -1,9 +1,6 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -199,15 +196,11 @@ lemma mul_padicValNat_add_le_add_denominatorError {t' h k nTest nDetect : ℕ} (
     _ = _ := by ring
   calc
     _ = t' * odd + t' * tame + 2 * v +
-        (t' * (2 * nDetect * (D.halfGap * h)) + (k + 1) * (D.halfGap * h) : ℕ) := by
-      push_cast
-      ring
+        (t' * (2 * nDetect * (D.halfGap * h)) + (k + 1) * (D.halfGap * h) : ℕ) := by grind
     _ ≤ t' * odd + t' * (2 * ram + 8 * D.f * v) + 2 * v +
         (((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v : ℕ) := by gcongr
     _ = 2 * t' * ram + (t' * odd + 8 * D.f * t' * v + 2 * v +
-        ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v) := by
-      push_cast
-      ring
+        ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v) := by grind
     _ ≤ _ := by gcongr
 
 end Constants
@@ -532,11 +525,8 @@ lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n} {𝓧 : Set Y}
   choose v hv hv_block using fun x : 𝓧 ↦
     exists_blockDiagonal_lattice (hu x) (h_trace x) (hR₀ x) (hψ' x) (h_span x) ϵ
   choose v' hv' using h_lat
-  refine ⟨fun x ↦ if hx : x ∈ 𝓧 then v ⟨x, hx⟩ else v' ⟨x, hx⟩, fun x ↦ ?_,
-    by simpa using hv_block⟩
-  by_cases hx : x ∈ 𝓧
-  · simpa [hx] using hv ⟨x, hx⟩
-  · simpa [hx] using hv' ⟨x, hx⟩
+  refine ⟨fun x ↦ if hx : x ∈ 𝓧 then v ⟨x, hx⟩ else v' ⟨x, hx⟩, fun x ↦ ?_, by grind⟩
+  grind
 
 section Model
 
@@ -566,8 +556,7 @@ lemma IsTwistedLattice.twistRep_eq_one_of_mem_inertiaAbove [PadicIso ℓ]
     twistRep (.id O) ψ' R₀ g = 1 := by
   obtain ⟨v, hv, hg⟩ := hg
   rw [h_model.twistRep_apply_eq_of_eq_one (hψ.eq_one_of_mem_inertiaAbove g ⟨v, mt .inr hv, hg⟩)]
-  exact h_model.isLatticeIn.eq_one
-    (h_summand.eq_one_of_mem_inertiaAbove g ⟨v, by simpa using mt .inl hv, hg⟩)
+  exact h_model.isLatticeIn.eq_one (h_summand.eq_one_of_mem_inertiaAbove g ⟨v, by grind, hg⟩)
 
 end Model
 
@@ -1037,13 +1026,7 @@ lemma exists_tame_relations {ψ : AbsGal D →* PadicAlgCl ℓ}
   refine ⟨Q ⊕ M, inferInstance, q, δ, o, hq, ?_, fun k x ↦ ?_, ?_⟩
   · have h_range : Set.range q = ↑Q ∪ placesAboveM D \ placesDividing D.E ℓ :=
       Set.ext (by simp [q, M])
-    rw [h_range]
-    rintro v (hv | hv | hv)
-    · by_cases hvℓ : v ∈ placesDividing D.E ℓ
-      · exact .inl hvℓ
-      · exact .inr (.inl (.inr ⟨hv, hvℓ⟩))
-    · exact .inr (.inl (.inl hv))
-    · exact .inr (.inr (.inl hv))
+    grind
   · -- it suffices to check the relation on `u x`, which is the image of `u' x` under `F`
     obtain ⟨F, hF_inj : Function.Injective F, hF : ∀ g : AbsGal D, F (u' x g) = u x g, -⟩ :=
       (hu' x).exists_algHom
@@ -1058,8 +1041,7 @@ lemma exists_tame_relations {ψ : AbsGal D →* PadicAlgCl ℓ}
       simpa [o, ← hg, hF, h_scalar, -AlgHom.commutes] using h_prod
     · -- above `p₀ p₁` the order divides `N`
       have h_pow : (u x (withConjInv δ (.inr j, b))).val ^ D.chosenGroupOrder = 1 :=
-        pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove hc (h_type x)
-          (h_inertia _ (by simpa [q] using hM j))
+        pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove hc (h_type x) (h_inertia _ (by grind))
       simpa [o, hF, geom_sum_mul, sub_eq_zero] using h_pow
   · have h_card : (#M : ℝ≥0∞) ≤ 4 * D.f :=
       mod_cast card_le_of_subset_placesAboveM D (T := M) (by simp [M])

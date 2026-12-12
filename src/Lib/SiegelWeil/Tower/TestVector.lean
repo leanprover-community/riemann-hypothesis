@@ -208,7 +208,7 @@ lemma slice_realHeisenbergOp_vacElem_apply (h : D.IsAdapted 1 b) (a : InfinitePl
       (realHeisenberg 1).β (a + (a + c)) c * cexp (-(star (a + c) ⬝ᵥ (a + c))) *
         ((realHeisenberg (realSigns E s')).β z u * realVac (u - z)) := by
     rw [framePoint, slice_realHeisenbergOp, two_nsmul, add_assoc a a c]
-    simp [slice_vac, IsVacuum.smul_apply, heisenbergOp_apply, vacElem_apply, mul_assoc]
+    simp [slice_vac, heisenbergOp_apply, vacElem_apply, mul_assoc]
   -- Both sides are exponentials. It remains to compare the exponents.
   rw [h_slice, heisenbergOp_apply, vacElem_apply, framePoint_sub]
   simp only [realHeisenberg, realVac, signMatrix_mulVec_framePoint h, star_framePoint_dotProduct h,
@@ -473,7 +473,7 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
   · intro w a b hab
     simp [hab, Matrix.one_apply]
   rw [← smul_eq_C_mul, map_smul, smul_smul]
-  have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by decide
+  have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by simp
   simp only [Pi.one_apply, OneMemClass.coe_one, Units.val_one, principalMinor_one, _root_.one_zpow,
     mul_one, Finset.prod_pair h_one, h_exp_pos, h_exp_neg, _root_.zpow_neg, zpow_natCast]
   simp only [← mul_inv, Finset.prod_inv_distrib]
@@ -596,8 +596,7 @@ lemma posCoordMatrix_liftFrame (β : Bool) (a : InfinitePlace E → ℂ)
     conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows, posCoordMatrix]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul, Matrix.mul_neg, Matrix.smul_mul,
     h₁, h₂, h₃, h₄]
-  simp
-  rfl
+  simp_all
 
 /-- The real line term `lineTermReal A X β a`, in either model `β`, sends the determinant vector of
 `liftFrame A X F` to that of `F`, times `exp (-∑ |a w|²) ∏ conj (a w) ^ (2 (k + m w))`. -/

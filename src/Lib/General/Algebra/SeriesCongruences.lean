@@ -79,11 +79,10 @@ lemma primePowerSeries_even_pow [Fact p.Prime] [CharP R p] :
     · rintro ⟨⟨k, rfl⟩, i, hi, hk⟩
       exact ⟨i + 1, hi.add_one, by rw [pow_succ', ← hk, Nat.mul_div_cancel_left k hp.bot_lt]⟩
     · rintro ⟨i, ⟨k, rfl⟩, rfl⟩
-      exact ⟨dvd_pow_self p (by omega), 2 * k, even_two_mul k, by simp [pow_succ, hp]⟩
+      exact ⟨dvd_pow_self p (by lia), 2 * k, even_two_mul k, by simp [pow_succ, hp]⟩
   ext n
   rw [← h_frob, coeff_map, coeff_expand]
-  simp only [primePowerSeries, coeff_mk, Set.mem_ofPred_eq, ← h_exp, ← ite_and,
-    apply_ite (frobenius R p), map_one, map_zero]
+  simp [primePowerSeries, ← h_exp, ← ite_and, apply_ite (frobenius R p)]
 
 /-- Every nonzero coefficient of `primePowerSeries R p I * primePowerSeries R p J` has degree
 `p ^ i + p ^ j` for some `i ∈ I` and `j ∈ J`. -/
@@ -184,9 +183,7 @@ lemma coeff_primePowerSeries_odd_mul_even {e : ℕ} (he : Odd e) (j : ℕ) :
       (primePowerSeries R p {i : ℕ | Odd i} * primePowerSeries R p {i : ℕ | Even i}) = 1 := by
   have h_ne : (e + j, j) ≠ (j, e + j) := by simpa using he.pos.ne'
   rw [coeff_primePowerSeries_mul hp, sum_pair h_ne]
-  rcases j.even_or_odd with hj | hj
-  · simp [hj, he.add_even hj, Nat.not_odd_iff_even.2 hj]
-  · simp [hj, he.add_odd hj, Nat.not_even_iff_odd.2 hj]
+  grind
 
 /-- For `2 ≤ p` the square of `primePowerSeries R p Set.univ = ∑_i z ^ p ^ i` has in degree
 `(p ^ e + 1) p ^ j` the coefficient `1` if `e = 0`, and `2` otherwise. -/

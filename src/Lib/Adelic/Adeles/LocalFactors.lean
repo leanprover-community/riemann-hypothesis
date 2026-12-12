@@ -2,7 +2,6 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (needed public by an exposed definition)
-import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Compact
 public import Lib.General.Analysis.FiniteFourier
@@ -332,12 +331,7 @@ lemma schwartzBruhat.isLocallyConstant_curry (hφ : φ ∈ schwartzBruhat s) (f 
       φ (f a y) = φ (f b y) := by
     simpa [ψ, hgf] using (hU (Set.mk_mem_prod ha hb) _ (subset_tsupport φ hy)).trans
       (hU (Set.mk_mem_prod hb hb) _ (subset_tsupport φ hy)).symm
-  refine ⟨U, hU_open, hk, fun a ha ↦ funext fun y ↦ ?_⟩
-  by_cases hky : φ (f k y) = 0
-  · by_cases hay : φ (f a y) = 0
-    · rw [hky, hay]
-    · exact (eq_of_ne hk ha hay).symm
-  · exact eq_of_ne ha hk hky
+  grind
 
 /-- The pointwise integral of a locally constant family of functions over a compact space, for a
 finite measure, lies in every subspace `P` that contains all members of the family. -/
@@ -519,8 +513,7 @@ noncomputable instance : SemilocalField (LocProd P) where
   isCompact_O := isCompact_univ_pi fun i : P ↦ isCompact_LocInt i.val
   volume_O := (MeasureTheory.volume_pi_pi _).trans (by simp)
   isOpen_O := isOpen_set_pi Set.finite_univ fun i _ ↦ isOpen_integer (LocField i.val)
-  isTopologicallyNilpotent_ϖ :=
-    tendsto_pi_nhds.mpr fun i ↦ tendsto_zero_pow_of_v_lt_one (by simp +decide)
+  isTopologicallyNilpotent_ϖ := tendsto_pi_nhds.mpr fun i ↦ tendsto_zero_pow_of_v_lt_one (by simp)
   isValuationPair a b := by
     -- the idempotent `e` and the two multipliers `y` and `z` are chosen componentwise
     have h_local (i : P) : ∃ e ∈ LocInt i.val, ∃ y ∈ LocInt i.val, ∃ z ∈ LocInt i.val,

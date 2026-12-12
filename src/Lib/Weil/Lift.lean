@@ -557,8 +557,7 @@ private lemma integral_typeKernel_mul_lift_omega_eq {V : Space E ι η} {S : Spa
     _ = ∫ a : G E s, (∫ x : GInf E s, F x a) ∂S.quotMeasure := integral_integral_swap h_int
     _ = S.lift Θ φ (realConv e y) g := by
         simp only [F, Space.lift, realConv, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun _ ↦ integral_congr_ae (.of_forall fun _ ↦
-          mul_left_comm ..))
+        grind
     _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
 
 variable {T : InfinitePlace E → FockDualPair s t ι}

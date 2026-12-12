@@ -3,7 +3,6 @@ module
 public import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import New.Congruences.Selmer.AuxiliaryPrimes
-import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
 import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
@@ -609,8 +608,6 @@ a unit coordinate, then so does some value on `H = T.sahGroup`, the group genera
 commutators with `γ_*` and with its conjugate `conjGal T.γ`. -/
 lemma exists_mem_sahGroup_isUnit_apply [Nontrivial (QuotSpan a)] :
     ∃ h ∈ T.sahGroup, ∃ j : n, IsUnit (z h j) := by
-  have : IsLocalRing (QuotSpan a) :=
-    .of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
   let z₀ : Gal(Ω/E) → n → IsLocalRing.ResidueField (QuotSpan a) :=
     fun g j ↦ IsLocalRing.residue _ (z g j)
   have hz₀ (g h : Gal(Ω/E)) : z₀ (g * h) = z₀ g + T.ρ g • z₀ h := by

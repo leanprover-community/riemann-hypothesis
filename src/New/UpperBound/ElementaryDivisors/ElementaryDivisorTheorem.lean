@@ -164,7 +164,7 @@ theorem exists_isEdgeCondition (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
   set c : ℕ := T.congruencePrecision k
   have hr_pos : 0 < r := h_large.block_pos
   have hc : 0 < c :=
-    Nat.mul_pos (by decide)
+    Nat.mul_pos (by simp)
       (zero_lt_two.trans_le (T.two_le_mul_multinomialExponent h_large.two_le_rank))
   lift r to Fin k using by linarith [h_large.two_mul_block_le]
   obtain ⟨a, ha⟩ : ∃ a : Fin k, a + 1 = r.val :=
@@ -452,10 +452,8 @@ lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {T : FrobeniusCycle N W O} {H Ed 
   have h_entry : (pairingMap u b Q' * nearInverse u Av b' R' -
         a • (pairingMap u b Q' * nearInverse u 1 b' R')) i j =
       ∑ x : H × Ed, (col x ⬝ᵥ (b * Av *ᵥ row x) - a * col x ⬝ᵥ (b * row x)) := by
-    simp only [Matrix.sub_apply, Matrix.smul_apply, pairingMap_mul_nearInverse_apply, one_mulVec,
-      smul_eq_mul, mul_sum, sum_sub_distrib, col, row]
-  have h_col : Q'.col i ∈ valuedIn (H × Ed) (T.allEdgesForms k n r) :=
-    hQ' ⟨Pi.single i 1, by simp⟩
+    simp [pairingMap_mul_nearInverse_apply, one_mulVec, mul_sum, sum_sub_distrib, col, row]
+  have h_col : Q'.col i ∈ valuedIn (H × Ed) (T.allEdgesForms k n r) := hQ' ⟨Pi.single i 1, by simp⟩
   rw [h_scalar, h_entry]
   exact dvd_sum fun x _ ↦ hC.pow_dvd_pairing_average (row x) (col x) (mem_valuedIn.1 h_col x)
 

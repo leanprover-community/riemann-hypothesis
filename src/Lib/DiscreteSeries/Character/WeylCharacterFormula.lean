@@ -354,9 +354,7 @@ lemma torusEval_rootProd_noncompact {l : HCParam ε} (hl : l.Injective) (x : n �
       refine prod_nbij' (fun p ↦ if ε p.1 = 1 then p else p.swap)
         (fun p ↦ if l p.2 < l p.1 then p else p.swap) ?_ ?_ ?_ ?_ ?_
       -- Each of the five conditions is a case split on the signs and on the order of `l a`, `l b`.
-      all_goals
-        rintro ⟨a, b⟩
-        grind [mem_oppositePairs]
+      all_goals grind [mem_oppositePairs]
     _ = _ := prod_mul_distrib
 
 /-- For injective `l`, the values of the product `l.rootProd Ne` over the positive noncompact roots
@@ -517,18 +515,14 @@ lemma exists_eq_const_add_partition (hν : IsKDominant ε (-l) ν)
   induction k with
   | zero => ring
   | succ k ih =>
-    have hk' : k < Fintype.card {i : n // ε i = τ} := by omega
+    have hk' : k < Fintype.card {i : n // ε i = τ} := by lia
     have h_sign : ε (q τ (Fin.rev ⟨k + 1, hk⟩)) = ε (q τ (Fin.rev ⟨k, hk'⟩)) :=
       (q τ _).property.trans (q τ _).property.symm
     have h_lt : l (q τ (Fin.rev ⟨k + 1, hk⟩)) < l (q τ (Fin.rev ⟨k, hk'⟩)) :=
       (hq τ _ _).2 (Fin.rev_lt_rev.2 k.lt_succ_self)
     have h_antitone : g τ (k + 1) ≤ g τ k := by
       simpa [h_value, hk, hk'] using hν _ _ h_sign.symm (neg_lt_neg h_lt)
-    have h_succ : μ (τ, k) = μ (τ, k + 1) + κ τ (k + 1) := by
-      simp [μ, GL.diagramWeight_eq_succ_add _ τ k, rankAt, hk]
-    have h_step : (μ (τ, k) : ℤ) = μ (τ, k + 1) + (g τ k - g τ (k + 1)) := by
-      simp [h_succ, κ, h_antitone]
-    linarith [ih hk']
+    grind
 
 /-- A matrix in the block diagonal algebra is recovered from its diagonal blocks. -/
 private lemma blockDiagonal_toSquareBlock_eq_submatrix {A : Matrix n n ℂ}
@@ -999,8 +993,7 @@ lemma New.weyl_dimension_formula {n : Type} [Fintype n] [DecidableEq n] {l : HCP
   -- `δ` is a permutation of `0, …, n - 1`, so its Vandermonde product is `∏ i !`.
   rw [weylDimensionPoly, eq_div_iff (by positivity), ← ofReal_inj, mul_comm]
   push_cast [← HCParam.prod_prod_lowerCount_sub h_gap.injective]
-  refine h_limit_eq.trans (prod_congr rfl fun i _ ↦ prod_congr rfl fun j _ ↦ ?_)
-  linear_combination (h_shift i - h_shift j) / 2
+  grind
 
 end WeylDimension
 

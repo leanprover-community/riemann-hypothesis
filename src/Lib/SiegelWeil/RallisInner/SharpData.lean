@@ -765,8 +765,6 @@ lemma SiegelWeil.isSharp_vacuumDatum_of_mul_eq_one {S : Space E n s} (T : Space 
   simpa [stdLevelIndex_levelOfSubgroup] using
     (isSharpFn_of_mul_eq_one S T b hψ (fun h ↦ h_norm (by simp [h])) A hA).isSharp hn
 
-/-! ### The value of the vacuum coefficient -/
-
 /-! ### The vacuum sum in rank one -/
 
 open scoped Classical in
@@ -801,7 +799,7 @@ lemma glMultiplier_singleGL_uniformizer_zpow (z : ℤ) :
   let g : GL Unit (LocField w) := diagGL fun _ ↦ uniformizer w ^ z
   let y : GL Unit (LocField w) := diagGL fun _ ↦ uniformizer w ^ (-z).toNat
   have h_pow (i : ℕ) : (uniformizer w).val ^ i ∈ LocInt w :=
-    (LocInt w).pow_mem ((v_uniformizer w).trans_le (by decide)) i
+    (LocInt w).pow_mem ((v_uniformizer w).trans_le (by simp)) i
   have h_sat : IsSaturating (LocInt w).matrix ((singleGL w g).map (evalAt w)) y := by
     -- The witnesses are `l = y⁻¹ - g` and `m = 1` in `y⁻¹ = l + m g`.
     refine ⟨?_, ?_, _, ?_, 1, ?_, eq_add_of_sub_eq rfl⟩
@@ -817,10 +815,7 @@ lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
   have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
   rw [← WithZero.exp_eq_one, WithZero.exp_log h_ne]
   refine mem_intGL_iff_det.trans ⟨And.right, fun hv ↦ ⟨?_, hv⟩⟩
-  intro i j
-  cases i
-  cases j
-  simpa only [Matrix.det_unique] using hv.le
+  simp_all
 
 variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 

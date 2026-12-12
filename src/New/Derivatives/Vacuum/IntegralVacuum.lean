@@ -5,7 +5,6 @@ import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.InfinitePlace.NormPreservingLift
 public import New.Derivatives.Vacuum.TightFrames
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.CM.ChowlaSelberg
 import Lib.CM.FiniteLattices
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.Construction.FourierInversion
@@ -169,10 +168,7 @@ structure IsThetaProduct (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂ�
 lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} {F : 𝒮 V} (hF : IsThetaProduct V C Ω e F) : V.θ F = 1 := by
   have h0 := hF.theta_translate 0
-  have h_fin0 : finVec (finiteImage (0 : n → P.E s)) = 0 := by
-    rw [map_zero]
-    ext i : 1
-    exact Prod.ext rfl (mul_zero _)
+  have h_fin0 : finVec (finiteImage (0 : n → P.E s)) = 0 := by simp
   rw [h_fin0, Heisenberg.Rep.rho_zero_apply] at h0
   rw [h0]
   refine Finset.prod_eq_one fun k _ ↦ Finset.prod_eq_one fun j _ ↦ ?_
@@ -210,8 +206,7 @@ lemma exists_isThetaProduct (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.
   have hδ_coe : (δ : ℂ) = (P.q₁ s : ℂ) * (e : ℂ) := by simp [δ]
   have hN : (δ : ℂ) * starRingEnd ℂ δ = (((P.q₁ s * e) ^ 2 : ℕ) : ℂ) := by
     rw [hδ_coe, map_mul, map_natCast, map_natCast]
-    push_cast
-    ring
+    grind
   have h_area' : C.area =
       ‖Ω.val * e‖ ^ 2 / (((P.q₁ s * e) ^ 2 : ℕ) : ℝ) * (P.q₁ s * P.q₁ s : ℕ) * √P.d / 2 := by
     rw [h_area, norm_mul, Complex.norm_natCast, mul_pow, Nat.cast_pow, Nat.cast_mul (P.q₁ s) e,

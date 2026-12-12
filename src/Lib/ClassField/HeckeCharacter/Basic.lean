@@ -719,8 +719,7 @@ lemma finite_setOf_hasWeight (e : InfinitePlace E → ℤ)
     {μ : AutChar E | μ.HasWeight e ψ}.Finite := by
   -- Division by one such character `ν` gives characters of weight `0` and trivial tame part.
   obtain h_empty | ⟨ν, hν⟩ := {μ : AutChar E | μ.HasWeight e ψ}.eq_empty_or_nonempty
-  · rw [h_empty]
-    exact Set.finite_empty
+  · simp_all
   have h_quot (μ : {μ : AutChar E | μ.HasWeight e ψ}) :
       (μ.val * ν⁻¹, 1) ∈ tameChars (∅ : Finset (FinPlace E)) :=
     ⟨by simpa using HasWeight.mul μ.prop (HasWeight.inv (h := hν)), fun _ _ ↦ rfl⟩

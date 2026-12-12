@@ -134,9 +134,7 @@ lemma weylGauge_embFin (γ : U (stdSpace E n).J) :
       GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ))
           ((stdSpace E n).embFin γ * g)⁻¹.val *
           GeneralLinearGroup.map (weightEmbedding ιₚ τ) γ.val =
-        GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) g⁻¹.val := by
-    rw [← h_rat, ← map_mul]
-    simp [mul_assoc]
+        GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) g⁻¹.val := by simp_all
   simp only [weylGauge, map_weightRep, mulVec_mulVec, ← map_mul, Pi.mul_def, h_cancel]
 
 /-- The gauge of a vector is unchanged when the point is multiplied on the right by an element
@@ -680,8 +678,7 @@ lemma map_inner_self_eq {χ' : H →* ℂ} {e' : InfinitePlace E → ℤ}
       weylGram_eq_submatrix κ p, Matrix.submatrix_apply, hφ, h_star]
     refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
     have ha_conj : a g * conj (a' g) = 1 := ha g
-    linear_combination (conj c' * c * conj (ψ g (f x)) *
-      (weylGram (fun _ ↦ n) (fun τ ↦ κ (p.symm τ)) (f x) (f y) : ℂ) * ψ g (f y)) * ha_conj
+    grind
   simp_rw [LevelForm.inner_eq_stdClassSum, map_classSum, mul_classSum, h_gram]
 
 end InnerProduct

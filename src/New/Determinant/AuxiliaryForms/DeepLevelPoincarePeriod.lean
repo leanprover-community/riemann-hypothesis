@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -114,8 +113,7 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
     rw [← Fin.sum_univ_eq_sum_range, sub_sub_eq_add_sub, add_sub_add_left_eq_sub,
       ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by grind
-  rw [h_L]
-  exact h_count N (ν y)
+  simp_all
 
 /-- Let `D` be admissible data for the fixed parameters `P`. The parameter of the object `Y₀`
 (`z = false`), of rank `D.r`, and minus that of `Ỹ^0_0 = Y₀ ⊕ E ẽ` (`z = true`, one more index),
@@ -194,7 +192,7 @@ lemma New.Space.hasSum_integral_translates {E n : Type} {s : n → ℤˣ} [Field
   obtain ⟨h_int, h_eq⟩ :
       Integrable (fun p : V.Γ × G E s ↦ f (p.1 * p.2)) (Measure.count.prod V.quotMeasure) ∧
       ∫ δ : V.Γ, ∫ h : G E s, f (δ * h) ∂V.quotMeasure ∂Measure.count = ∫ g : G E s, f g :=
-    (measurePreserving_orbitMeasure.comp (measurePreserving_swap (ν := V.quotMeasure))).fubini hf
+    (measurePreserving_cutoffMeasure.comp (measurePreserving_swap (ν := V.quotMeasure))).fubini hf
   exact ⟨by simpa using h_int.prod_right_ae,
     by simpa [← h_eq] using! hasSum_integral_measure h_int.integral_prod_left⟩
 
@@ -239,7 +237,6 @@ lemma New.Exchange.norm_dsCoeff_translate_le {n : Type} {s : n → ℤˣ} [Finty
       pow_le_pow_left₀ (by positivity) h_div _
     _ = (2 * (‖α.val.val‖ * ‖ω.val.val‖) ^ 2 * (2 / ‖x.val.val‖) * ‖x.val.val‖⁻¹) ^ A := by
       rw [pow_mul]
-      congr 1
       ring
     _ = (2 * (‖α.val.val‖ * ‖ω.val.val‖) ^ 2) ^ A * (2 / ‖x.val.val‖) ^ A * ‖x.val.val‖⁻¹ ^ A := by
       rw [mul_pow _ ‖x.val.val‖⁻¹, mul_pow _ (2 / ‖x.val.val‖)]
@@ -650,10 +647,8 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
   refine ⟨summable.mul_left _, ?_⟩
   calc ∑' i : Elem {base}ᶜ, d ^ A * ‖col i‖⁻¹ ^ A
     _ ≤ (d * (5 / (d ^ 2 / 2))) ^ A := by grw [tsum_mul_left, tsum_le, mul_pow]
-    _ = (10 / d) ^ A := by
-      congr 1
-      field
-    _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by omega)
+    _ = (10 / d) ^ A := by grind
+    _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by lia)
 
 /-- Integrability and decay bound for one coset term of a Poincaré series of deep level against a
 bounded measurable function `F`: if `y` is the last column of `γ` and some translate of `γ` meets
@@ -845,7 +840,6 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
   -- `reps` represents the cosets, `supp` those meeting the level condition, `base` is that of `1`
   obtain ⟨reps, hC, one_mem⟩ := ((inlLine E s).range.subgroupOf Z.Γ).exists_isComplement_left 1
-  have : Countable reps := reps.to_countable.to_subtype
   let supp : Set reps := {γ : reps | ∃ k : G E s, (transl γ k).2 ∈ principalLevel (n ⊕ Unit) a}
   obtain ⟨k, hk⟩ :
       ∃ k : supp → G E s, ∀ γ : supp, (transl γ (k γ)).2 ∈ principalLevel (n ⊕ Unit) a :=

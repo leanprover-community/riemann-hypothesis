@@ -53,6 +53,7 @@ Notions from other files:
 noncomputable section
 
 namespace New.Data
+open TauCeti (GridPath TwoGridPath)
 
 /-!
 ## The last path: weights, levels, kernels and the finite sum
@@ -425,8 +426,8 @@ lemma edges_last : (TwoGridPath.last D.m).edges =
   have h_row (z : Bool) (a : ℕ) :
       (GridPath.row D.m a).edges z = (range a).image fun j ↦ rowEdge z j D.m := by
     induction a with
-    | zero => rfl
-    | succ a ih => rw [GridPath.row, GridPath.edges, ih, range_add_one, image_insert]
+    | zero => rw [GridPath.row_zero]; rfl
+    | succ a ih => rw [GridPath.row_succ, GridPath.edges, ih, range_add_one, image_insert]
   rw [← h_row, ← h_row]
   rfl
 
@@ -838,7 +839,7 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
     suffices h_form :
         F.val = ofAlgForm (-D.gridParam z 0 0 D.m) (D.gridSigns z 0 0 D.m)
           (lastPathChain S z 0 F) by
-      simpa [GridPath.row, GridPath.formMap, Subgroup.index_ne_zero_of_finite] using h_form
+      simpa [GridPath.row_zero, GridPath.formMap, Subgroup.index_ne_zero_of_finite] using h_form
     -- By definition `lastPathChain S z 0 F` is the algebraic form of `F`.
     exact (ofAlgForm_toAlgForm (D.isHCParam_lastPathColumns z hj) F).symm
   | succ j ih =>
@@ -885,10 +886,10 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
       have hs : s ≠ 0 := by simp [s]
       have h_index (ϑ' : D.MFoldTwist) (i : ℕ) : levelIndex ϑ' z i D.m ≠ 0 :=
         Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
-      rw [h_upper]
-      field_simp [h_index]
+      grind
     calc ((GridPath.row D.m (j + 1)).formMap S z F).val
-        = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := rfl
+        = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := by
+          rw [GridPath.row_succ]; rfl
       _ = (β / stdLevelIndex (lastPathLevel ϑ z j)) •
             ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m)
               (T ((c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z j F)) :=
@@ -936,8 +937,7 @@ theorem isProportional_lastPathPeriod (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ 
   -- The index of the level on `Y_m` and `triangleGLCard` differ by the constant `κ`.
   have h_index : γ / levelIndex ϑ false 0 D.m = γ * κ / triangleGLCard false ϑ D.m := by
     have h_order_ne : (triangleGLCard false ϑ D.m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 card_ne_zero
-    have hκ_ne : κ ≠ 0 := left_ne_zero_of_mul (by rwa [← hκ ϑ])
-    rw [hκ ϑ, mul_comm γ κ, mul_div_mul_left _ _ hκ_ne]
+    grind
   change gridPeriod (.last D.m) Ψ g (ϑ, y, φ) =
     γ * κ * (lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m)
   rw [mul_div_assoc', ← div_mul_eq_mul_div, ← h_index, gridPeriod, lastPathPeriod, Finset.mul_sum]

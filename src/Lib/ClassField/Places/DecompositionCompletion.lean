@@ -1,10 +1,8 @@
 module
 
 import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Analysis.Normed.Algebra.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -185,11 +183,7 @@ lemma mem_decompGroup_iff_nnnorm_eq (ι : Ω →+* PadicAlgCl p) {σ : Γ} :
   refine ⟨fun hσ x ↦ ?_, fun hσ ↦ mem_decompGroup_iff.mpr fun x ↦ ?_⟩
   · exact ((PadicAlgCl.valued p).v.comap ι).isEquiv_valuation_valuationSubring.eq_iff.mpr
       (decompGroup.val_smul hσ x)
-  · have h_mem (y : Ω) : y ∈ (intQpBar p).comap ι ↔ ‖ι y‖ ≤ 1 := by
-      rw [ValuationSubring.mem_comap, ← ValuationSubring.valuation_le_one_iff,
-        ← map_one (intQpBar p).valuation, valuation_intQpBar_le_iff, norm_one]
-    have h_norm : ‖ι (σ • x)‖ = ‖ι x‖ := congrArg (fun r : NNReal ↦ (r : ℝ)) (hσ x)
-    rw [h_mem, h_mem, h_norm]
+  · simp_all
 
 /-- Let `Γ` act on `Ω` as the Galois group over `K`, let `ι : Ω → ℚ̄_p`, and let `σ` lie in the
 decomposition group of the place that `ι` induces on `Ω`. If `ι x` lies in the closure of `ι(K)`,
@@ -290,10 +284,7 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
   · -- Write `g` as `res u`: it acts on `Ω` as `f u`, which matches `u` along `ι`.
     intro g x
     obtain ⟨u, rfl⟩ := res.surjective g
-    calc ((U : Subgroup (Gp p)).subtype.comp res.symm) (res u) (ι x) = (u : Gp p) • ι x := by
-          change ((U : Subgroup (Gp p)).subtype (res.symm (res u))) (ι x) = (u : Gp p) • ι x
-          rw [res.symm_apply_apply]
-          rfl
+    calc ((U : Subgroup (Gp p)).subtype.comp res.symm) (res u) (ι x) = (u : Gp p) • ι x := by simp
       _ = ι (f u • x) := (hf u x).symm
   · -- a continuous bijection from a compact space to a Hausdorff space is a homeomorphism
     exact U.isOpen.isOpenEmbedding_subtypeVal.comp

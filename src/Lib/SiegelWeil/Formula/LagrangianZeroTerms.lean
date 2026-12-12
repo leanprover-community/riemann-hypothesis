@@ -658,7 +658,7 @@ lemma New.SiegelWeil.prod_mul_prod_lt_prod_one_add_pow {x : ℝ} (hx : 1 < x) {p
   have pair (j : ℕ) : (1 + (x * x) ^ j * x ^ k) * (1 + (x * x) ^ (p + j) * x ^ k) <
       (1 + (x * x) ^ j) * (1 + (x * x) ^ (p + k + j)) := by
     linear_combination x ^ (2 * j) *
-      mul_add_mul_lt_mul_add_mul (one_lt_pow₀ hx hk.ne') (one_lt_pow₀ hx (by omega : 2 * p + k ≠ 0))
+      mul_add_mul_lt_mul_add_mul (one_lt_pow₀ hx hk.ne') (one_lt_pow₀ hx (by lia : 2 * p + k ≠ 0))
   have middle (j : ℕ) : (x * x) ^ j * x ^ (2 * p) = (x * x) ^ (p + j) := by ring
   -- Group the outer factors in pairs and set the middle `k` factors aside.
   calc _ = (∏ j ∈ range k, (1 + (x * x) ^ (p + j))) *

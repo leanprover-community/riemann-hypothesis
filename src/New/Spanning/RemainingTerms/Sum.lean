@@ -194,7 +194,6 @@ lemma IsNearPairOverAgreeingBlock.termSize_mul_le {E : Type} [Field E] [CMType E
   have h_one_le_d : 1 ≤ d := hq.one_le_pairDiscriminant
   obtain ⟨⟨-, h_cell⟩, ⟨-, h_cell'⟩, s, -, h_over, h_over'⟩ := hq
   have hD₀ : 0 ≤ D := (cellRankSecondMoment_nonneg _).trans hD
-  have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
   have hG : 0 < G := levelGauge_pos h_over h_cell
   have hG' : 0 < G' := levelGauge_pos h_over' h_cell'
   refine le_of_sq_le_sq ?_ (by positivity)
@@ -226,7 +225,6 @@ lemma IsNearPairOverAgreeingBlock.ofReal_termSize_mul_le {E : Type} [Field E] [C
         .ofReal (S.pairDiscriminant c c' γ γ' ^ 𝔰.k)⁻¹ := by
   set l : ℕ := 𝔰.k - finrank E (commonLink γ γ')
   have hτ : 0 < S.tailScale := zero_lt_one.trans_le one_le_tailScale
-  have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
   have h_one_le_disc : 1 ≤ S.pairDiscriminant c c' γ γ' := hq.one_le_pairDiscriminant
   have h_const : S.tailScale ^ 4 * D / η ^ 𝔰.k / S.pairCountScale ≤
       B / (S.tailScale ^ (l + 2) * S.pairCountScale) :=
@@ -660,8 +658,7 @@ private lemma tsum_le_of_pair_blocks {ι α : Type*} {A B : ι → Set α} {T : 
   let pair (x : Σ i, A i × B i) : T := ⟨(x.2.1, x.2.2), mem x.1 x.2.1 x.2.2⟩
   have inj : pair.Injective := by
     rintro ⟨i, ⟨a, ha⟩, b, hb⟩ ⟨j, ⟨_, ha'⟩, _, hb'⟩ ⟨⟩
-    cases unique i j a b ha hb ha' hb'
-    rfl
+    grind
   exact (tsum_le_tsum bound).trans <| (tsum_sigma' fun x ↦ k * w (pair x)).symm.trans_le <|
     (tsum_comp_le_tsum_of_injective inj fun q : T ↦ k * w q).trans_eq ENNReal.tsum_mul_left
 
@@ -729,9 +726,7 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
       .ofReal (S.unipotentCovolume ^ 2) * ∑' q : apart, .ofReal
         (S.termSize c c' (q : S.G E × S.G E).1 * S.termSize c c' (q : S.G E × S.G E).2) := by
     apply tsum_le_of_pair_blocks (fun q ↦ .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)) h_mem
-    · intro i j a b ha hb ha' hb'
-      exact Subtype.ext (Prod.ext ((h_piece ha).symm.trans (h_piece ha'))
-        ((h_piece hb).symm.trans (h_piece hb')))
+    · grind
     · exact fun p ↦ enorm_amplitudeSum_mul_le (hT.inter_piece p.val.1) (hT.inter_piece p.val.2)
         (Set.inter_subset_left.trans h_sub) (Set.inter_subset_left.trans h_sub)
   calc

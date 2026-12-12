@@ -175,11 +175,8 @@ lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
     simp only [lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
       map_sub x.isGroupBaseChange.pointEquiv, LinearEquiv.map_zero]
     exact h
-  · have h :=
+  · simpa [pairing, lineBundle, x.isGroupBaseChange.atPoint_picClass_pull] using
       X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
-    simp only [pairing, lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_smul, LinearEquiv.map_zero]
-    exact h
 
 /-- For the class of the line bundle of an object, `β - m` is adjoint to `β̄ - m`, where
 `β̄ = star β`: `⟨(β - m) • u, v⟩ = ⟨u, (β̄ - m) • v⟩` for the pairing of the class. This is the case
@@ -213,14 +210,11 @@ private lemma pairing_smul_adjoint (m : ℤ) {T : Over S} (u v : T ⟶ x.groupSc
   | add_two n h₁ h₀ =>
     have left := neighbors D.β (n + 1) u v
     have right := neighbors (star D.β) (n + 1) v u
-    simp only [add_sub_cancel_right, add_assoc, one_add_one_eq_two] at left right
-    rw [h₀, h₁] at left
-    exact add_left_cancel (left.trans right.symm)
+    grind
   | neg_add_one n h₀ h₁ =>
     have left := neighbors D.β (-n) u v
     have right := neighbors (star D.β) (-n) v u
-    rw [h₁, h₀] at left
-    exact add_right_cancel (left.trans right.symm)
+    grind
 
 /-- For the class of the line bundle of an object, `(β - b) ^ k` is adjoint to `(β̄ - b) ^ k`,
 where `β̄ = star β`: `⟨(β - b) ^ k • y, z⟩ = ⟨y, (β̄ - b) ^ k • z⟩` for the pairing of the class. -/
@@ -811,10 +805,7 @@ lemma eq_and_comp_toFamily_eq_of_hom {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
   -- A point of the base is determined by `baseHom` and the coordinates of the level points.
   have h_base : x₁ = x₂ := eq_of_pull_lineBundle_eq h_baseHom j h_pull h_levelPoints
   have h_w : (j.left ≫ x₂.toFamily.left) ≫ X.total.hom = x₁.toFamily.left ≫ X.total.hom := by
-    rw [assoc, x₂.toFamily.w]
-    dsimp only [Over.map_obj_hom]
-    rw [← assoc, j.w, ← h_base]
-    exact x₁.toFamily.w.symm
+    simp_all
   exact ⟨h_base, X.embeds.ext ((LineBundle.pull_comp _ _ _).trans h_pull) h_w⟩
 
 end SpanningCoords

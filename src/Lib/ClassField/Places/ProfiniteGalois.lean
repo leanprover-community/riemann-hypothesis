@@ -274,8 +274,7 @@ lemma eq_fixingSubgroup_of_isProGalois {V : Subgroup Γ} [J : IsProGalois V L Ω
     V = fixingSubgroup Γ (Set.range (algebraMap L Ω)) ∧ V.index = finrank K L := by
   obtain ⟨-, h_range, h_index⟩ :=
     isClosedEmbedding_galois_restrict (K := K) (L := L) V.subtype fun _ _ ↦ rfl
-  rw [V.range_subtype] at h_range h_index
-  exact ⟨h_range, h_index⟩
+  simp_all
 
 /-- Galois correspondence: the subgroup of `Γ` fixing the fixed field of a closed subgroup `H`
 pointwise is `H`. -/

@@ -666,7 +666,6 @@ lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
   | C a => simp [w, fockPairing_C, rowSubst]
   | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
   | mul_X p j h_p =>
-    intro q
     obtain ⟨⟨τ, b⟩, k⟩ := j
     -- `rowSubst z (X j)` is a combination of variables, each of which moves across as `pderiv`.
     simp [fockPairing_mul_X, h_chain, rowSubst_X, mul_sum, h_p]

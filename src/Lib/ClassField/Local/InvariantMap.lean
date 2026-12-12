@@ -47,7 +47,7 @@ private lemma Nat.eq_of_pow_sub_one_mul_eq_mul_pow {R l c : ℕ} (hl : 1 < l)
   have h_pow : (R : ℚ) ^ (l - 1) = (l : ℚ) ^ (l - 1) := by
     refine mul_right_cancel₀ (b := (l * c ^ l : ℚ))
       (mul_ne_zero (left_ne_zero_of_mul hlc) (pow_ne_zero l (right_ne_zero_of_mul hlc))) ?_
-    rw [h, mul_pow, ← mul_assoc, pow_sub_one_mul (by omega)]
+    rw [h, mul_pow, ← mul_assoc, pow_sub_one_mul (by lia)]
   exact Nat.pow_left_injective (Nat.sub_ne_zero_of_lt hl) (by exact_mod_cast h_pow)
 
 namespace New.IsLocalGalois
@@ -87,7 +87,6 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
   -- Tate's formula for the norm from `K = fixedFieldOf (ker ψ)` gives `#(kˣ ⧸ N) = [Γ : ker ψ]`.
   have card_eq : Nat.card (kˣ ⧸ N) = (QZChar.ker ψ).index := by
     set l : ℕ := (QZChar.ker ψ).index
-    have : NeZero l := ⟨h_prime.ne_zero⟩
     obtain ⟨qk_ne, qk_eq⟩ := cokerKerIndex_local_units L l (topEquiv (G := kˣ)).toAdditive
     have qK_eq := (cokerKerIndex_local_units h_ext.isLocalGalois l
       (topEquiv (G := (fixedFieldOf (QZChar.ker ψ))ˣ)).toAdditive).2
@@ -360,8 +359,7 @@ lemma classOfInvariant_bijective : Bijective (classOfInvariant Γ k A) := by
     rwa [← hr, ← addOrderOf_injective (classOfInvariant Γ k A)
       isClassOfInvariant_classOfInvariant.left r, addOrderOf_dvd_iff_nsmul_eq_zero]
   -- On `W`, `x (g, h) = x (g, 1) = g • x (1, 1)` is the coboundary of the constant `x (1, 1)`.
-  have x_g_one (g : Γ) : x (g, 1) = unitsRep g (x (1, 1)) - x (1, 1) + x (1, 1) := by
-    simpa using x_cocycle g 1 1
+  have x_g_one (g : Γ) : x (g, 1) = unitsRep g (x (1, 1)) - x (1, 1) + x (1, 1) := by grind
   have x_split : (unitsModule Γ).resH2 W.toOpenSubgroup ⟦⟨x, x_cont, x_cocycle⟩⟧ = 0 :=
     (Submodule.ker_mkQ _).ge ⟨fun _ ↦ x (1, 1), continuous_const, fun g h ↦
       (hW h h.property g).trans (x_g_one g)⟩

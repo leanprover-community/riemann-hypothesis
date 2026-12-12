@@ -83,9 +83,7 @@ lemma theta_add_t :
       -exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) * C.σ z := by
   have h_exponent : -(C.hermitianForm C.t (z + C.t) + C.hermitianForm C.t C.t / 2) +
       (2 * C.hermitianForm C.t z + 2 * C.hermitianForm C.t C.t) =
-      C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2 := by
-    simp only [map_add]
-    ring
+      C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2 := by grind
   rw [θ, mul_div_cancel₀ _ C.twistedTranslate_t_sigma_zero_ne_zero, twistedTranslate,
     thetaShift_apply_apply, one_smul, add_assoc z, C.sigma_add_two_t, ← h_exponent]
   simp only [exp_add]

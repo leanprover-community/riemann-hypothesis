@@ -225,8 +225,7 @@ private lemma isIntegral_sub_mul_I_div_two_of_sum_re {x : E} (hx : IsIntegral �
       ← Finset.sum_mul, ← Finset.mul_sum]
     push_cast
     ring
-  rw [← h_sum]
-  exact h_int
+  simp_all
 
 /-- For integers `p` and `q`, if the complex number `((p : ℂ) - q * Complex.I) / 2` is integral
 over `ℤ`, then `p` is even. -/
@@ -268,8 +267,7 @@ lemma exists_int_eq_sum_re [HasEnoughRootsOfUnity E 5040] {x : E} (hx : IsIntegr
     isIntegral_sub_mul_I_div_two_of_sum_re hx hi hp hq
   obtain ⟨n, rfl⟩ : Even p := even_of_isIntegral_sub_mul_I_div_two h_int
   rw [← Finset.mul_sum] at hp
-  push_cast at hp
-  exact ⟨n, by linarith⟩
+  grind
 
 /-- Let `E` be a CM field containing a primitive root of unity of order `5040`, and let `S`
 be filling data over `E`. The subgroup `S.columnLattice ι c` is the image of the `ι`-tuples of
@@ -285,7 +283,6 @@ theorem exists_isAddFundamentalDomain_columnLattice {𝔰 : Shape} (ι : Type) [
   -- In the coordinates of the standard real basis `e`, the euclidean product of two lattice points
   -- is half the trace of an algebraic integer of `E`, hence an integer.
   let L : Submodule ℤ (InfinitePlace E → ι → 𝔰.κ → ℂ) := (S.columnLattice ι c).toIntSubmodule
-  have : DiscreteTopology L := inferInstanceAs (DiscreteTopology (S.columnLattice ι c))
   have : IsZLattice ℝ L := ⟨span_columnLattice⟩
   let e : Basis (Σ _ : InfinitePlace E, Σ _ : ι, Σ _ : 𝔰.κ, Fin 2) ℝ
       (InfinitePlace E → ι → 𝔰.κ → ℂ) :=

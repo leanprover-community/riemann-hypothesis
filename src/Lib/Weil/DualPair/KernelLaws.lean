@@ -545,10 +545,8 @@ lemma Rows.modKernelStdSpace_block {T : Space E n' s'} {a b : AutChar E} {𝔪 :
         (U.block ε (h, h')) =
       modKernelStdSpace T a b 𝔪 Ψ P g h * modKernelStdSpace T a b' 𝔪 Ψ' P' g h' := by
   -- The signs, the point of `stdSpace E n` and the matrix of `U.block ε (h, h')` split along `ε`.
-  have h_signs : (1 : n → ℤˣ) ∘ ε = (1 : n₁ → ℤˣ) ⊕ᵥ (1 : n₂ → ℤˣ) := by aesop
-  refine modKernel_block_right T (stdSpace E n) a b 𝔪 h_signs ?_ ?_ b' Ψ Ψ' P P' g
-  · simp
-  · aesop (add simp (reindex_equiv ε)) (add simp [Matrix.one_apply])
+  refine modKernel_block_right T (stdSpace E n) a b 𝔪 (by simp) (by simp) ?_ b' Ψ Ψ' P P' g
+  aesop (add simp (reindex_equiv ε)) (add simp [Matrix.one_apply])
 
 end New
 

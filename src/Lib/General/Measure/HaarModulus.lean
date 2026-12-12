@@ -9,7 +9,6 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
-import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.IntegralLattices
 
 /-!
@@ -114,9 +113,7 @@ lemma map_restrict_apply_preimage_mul_mul {π : Z →* G} (hπ : Measurable π) 
   obtain ⟨g, rfl, hg_left, -⟩ := h_lift a
   obtain ⟨g', rfl, -, hg'_right⟩ := h_lift b
   have h_set : π ⁻¹' ((fun x : G ↦ π g * x * π g') ⁻¹' S) ∩ O =
-      (fun z : Z ↦ g * z) ⁻¹' ((fun z : Z ↦ z * g') ⁻¹' (π ⁻¹' S ∩ O)) := by
-    ext z
-    simp [hg_left, hg'_right]
+      (fun z : Z ↦ g * z) ⁻¹' ((fun z : Z ↦ z * g') ⁻¹' (π ⁻¹' S ∩ O)) := by grind
   rw [map_apply hπ (by measurability), restrict_apply' hO, h_set, measure_preimage_mul,
     measure_preimage_mul_right]
 
@@ -189,8 +186,7 @@ lemma inv_distribHaarChar_eq_relIndex_div (L : AddSubgroup A) (hL_open : IsOpen 
   have h_pos : 0 < (addHaar (L : Set A)).toReal :=
     toReal_pos (hL_open.measure_ne_zero addHaar ⟨0, L.zero_mem⟩) hL_compact.measure_ne_top
   -- Divide `h_L` by `h_gL`: the measures cancel.
-  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul (h_L.trans_ne h_pos.ne')), h_L, h_gL, mul_comm,
-    div_mul_cancel_left₀ h_pos.ne']
+  grind
 
 variable [MeasurableSpace B] [BorelSpace B] [MeasurableSpace A] [BorelSpace A]
 

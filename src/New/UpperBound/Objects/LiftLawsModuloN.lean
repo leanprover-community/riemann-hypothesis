@@ -647,10 +647,9 @@ lemma apply_liftFn_eq_zero_of_smul_invariant (hφ : φ ∈ ramified π) (w : P)
     L (liftFn f) φ = 0 := by
   obtain ⟨x, hx_one, ψ, rfl⟩ := hφ w
   have h_fix : L (liftFn f) (π.ρ (inclGL (scalar (n ⊕ Unit) x)) ψ) = L (liftFn f) ψ := by
-    simp only [← H.integral_equivariant (scalar (n ⊕ Unit) x) 1 f ψ, map_one, Units.val_one,
-      Matrix.one_mul, val_map_apply, coe_scalar, scalar_apply, diagonal_map Λ.reduction.map_zero,
-      ← smul_eq_mul_diagonal, hf _ (Λ.reduction.isUnit_map x.isUnit) hx_one, one_apply_eq_self]
-  exact (map_sub _ _ _).trans (sub_eq_zero.2 h_fix.symm)
+    simp [← H.integral_equivariant (scalar (n ⊕ Unit) x) 1 f ψ, diagonal_map Λ.reduction.map_zero,
+      ← smul_eq_mul_diagonal, hf _ (Λ.reduction.isUnit_map x.isUnit) hx_one]
+  simp_all
 
 /-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ`, a function on matrices at `P`, and obey
 the lift law; in particular integral invertible matrices move freely between the datum and the two

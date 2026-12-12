@@ -181,9 +181,7 @@ lemma sigma_add_two_t (z : ℂ) :
       -cexp (2 * C.hermitianForm C.t z + 2 * C.hermitianForm C.t C.t) * C.σ z := by
   have h_sign : sigmaSign C.periodPair (C.t + C.t) = -1 := by simp [sigmaSign, t_notMem]
   have h_exponent : C.hermitianForm (C.t + C.t) z + C.hermitianForm (C.t + C.t) (C.t + C.t) / 2 =
-      2 * C.hermitianForm C.t z + 2 * C.hermitianForm C.t C.t := by
-    simp only [map_add, add_apply]
-    ring
+      2 * C.hermitianForm C.t z + 2 * C.hermitianForm C.t C.t := by grind
   rw [sigma_mem_thetaSpace.2 _ C.two_t_mem z, h_sign, h_exponent, neg_one_mul]
 
 /-- The function θ, the normalised translate of the sigma function of Λ by the point t of order two
@@ -332,8 +330,7 @@ lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
   have hzu := C.theta_add_mul_theta_sub hz u
   have huz := C.theta_add_mul_theta_sub hu z
   rw [add_comm u z, ← neg_sub z u, C.theta_neg] at huz
-  field_simp [hσ]
-  linear_combination huz - hzu
+  grind
 
 /-- The complement of t + Λ, the set on which x and y are holomorphic, is open. -/
 lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
@@ -739,7 +736,7 @@ lemma exists_mul_eq_of_mem_sections {e : ℕ} (D : CMLattice e) (u : ℂ) {m k :
       funext w
       exact (show g w = g z by simp [hg_eq, ha]).trans hz
     simpa only [hg_eq] using D.deriv_twistedTranslate_theta_comp_mul_ne_zero u ha
-      (by rwa [hg_eq] at hz)
+      (by simp_all)
   obtain ⟨f_diff, f_add⟩ := C.mem_sections_iff.1 hf
   obtain ⟨g_diff, g_add⟩ := C.mem_sections_iff.1 hg
   let c : ℂ → ℂ := fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z

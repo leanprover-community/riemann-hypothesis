@@ -6,15 +6,16 @@ import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.TangentCone.Seq
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import TauCeti.Analysis.Analytic.ZeroSet.Chart
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
-import Lib.General.Geometry.GeometricPoints
 import Lib.PadicComparison.Descent.TestCategory
+import Lib.General.Geometry.DenseComplexPoints
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Exponential of compact commutative Lie groups and uniformisation of abelian varieties
@@ -157,8 +158,7 @@ lemma New.isFullRankLattice_ker_of_isolated {G V : Type*} [AddCommGroup G] [Topo
   obtain ⟨n, ⟨b, lb_lt, eb_eq⟩, n_ge⟩ := (often.and_eventually (eventually_ge_atTop 1)).exists
   have h_ker : b - n • v ∈ (toIntSubmodule e.ker : Set V) := by simp [eb_eq]
   have lb_eq : l b = l (n • v) := l.sub_mem_ker_iff.mp (l_ker (subset_span h_ker))
-  have hn_lt_one : n < 1 := by simpa [lb_eq, lv_ne] using lb_lt
-  exact n_ge.not_gt hn_lt_one
+  simp_all
 
 private lemma tendsto_norm_natCast_hyperfilter :
     Tendsto (fun n : ℕ ↦ ‖(n : ℝ)‖) (hyperfilter ℕ) atTop :=
@@ -360,8 +360,7 @@ lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ
       IsClosed C ∧ C ⊆ {x : G | ψ (φ x) = x ∧ ContinuousAt φ x} :=
     exists_mem_nhds_isClosed_subset (h_left.and hφ_cont)
   have hC_inv (x : G) (hx : x ∈ C) : ψ (φ x) = x := (hC hx).left
-  have add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C :=
-    hψ.fst'.fun_add hψ.snd' (by simpa [ψ_zero] using C_nhds)
+  have add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C := hψ.fst'.fun_add hψ.snd' (by simp_all)
   have add_deriv : HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
       (ContinuousLinearMap.coprod 1 1) 0 :=
     hasStrictFDerivAt_chart_add ψ_zero h_right h_add
@@ -437,8 +436,7 @@ lemma continuousAt_complexPoint_iff :
     -- Taking `O = univ` shows that `γ` stays in `U` near `t₀`.
     exact ⟨(h U f Set.univ hf isOpen_univ hU (Set.mem_univ _)).2.2.1,
       fun O hO hO_open ↦ (h U f O hf hO_open hU hO).2.2.2⟩
-  · intro h U f O hf hO_open hU hO
-    exact ⟨hf, hO_open, (h hf hU).1, (h hf hU).2 O hO hO_open⟩
+  · grind
 
 /-- The zeros of an analytic map `F : ℂ^ι → ℂ^σ` near a zero `p₀` with onto derivative have an
 analytic chart `c` to `ℂᵈ`, `d = #ι - #σ`, with analytic local inverse `g`. -/

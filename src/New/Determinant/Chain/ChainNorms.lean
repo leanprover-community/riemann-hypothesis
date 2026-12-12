@@ -238,7 +238,7 @@ theorem exists_triangleLift_triangleTransposedLift_comm
       (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) := by
   -- Expand both finite data in point data, for which the square law holds, and apply
   -- `SquareLaw.sum_eq_nextDatum`.
-  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by omega⟩
+  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by lia⟩
   let ν : D.CriticalPair := D.quotientPair dist
   choose C κ c _hc_ne hc_norm h_law using
     D.exists_squareLaw_triangleTransposedLift z h_lt dist.prop h_pair₀ h_pair₁
@@ -345,7 +345,7 @@ theorem exists_triangleLift_triangleReversedLift_comm {i n : ℕ}
             (D.triangleLift false ϑ (i + 1) n y)⟫ := by
   -- The modulus is squarefree, so the tame character `χ ϑ` is primitive. Expand both Fourier
   -- transforms in point data and apply `SquareLaw.exists_sum_matrixFourier_eq_sum_nextDatum`.
-  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by omega⟩
+  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by lia⟩
   let ν : D.CriticalPair := D.quotientPair dist
   let χ (ϑ : D.MFoldTwist) : MulChar (triangleModulus false ϑ).ResidueRing ℂ :=
     ((triangleModulus false ϑ).charOfTamePart (ν.tamePart * ϑ.tamePart ^ (n + 1)))⁻¹
@@ -685,8 +685,7 @@ theorem exists_isTriangle (z : Bool) :
   -- Nonzero weights, commuting squares, adjointness, return to the base and injectivity.
   refine ⟨d, ⟨fun ϑ n ↦ by exact_mod_cast (NeZero.ne (D.triangleGLCard z ϑ n)),
     fun i n h ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y hy ↦ ?_⟩, ?_⟩
-  · obtain ⟨β, h_comm, -⟩ := h_square i n h
-    exact ⟨β, h_comm⟩
+  · grind
   · -- the adjointness holds by the choice of the datum at `n = 0`
     exact h_adjoint i h ϑ (D.triangleEmbedding z i y)
   · obtain ⟨v, hv⟩ := (D.triangleNegEquiv z (i + 1)).surjective

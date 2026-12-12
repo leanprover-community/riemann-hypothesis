@@ -183,9 +183,8 @@ lemma isUnit_coeff_primeNorm_of_rescale_formalParam_eq {g : (valRingCp p)⟦X⟧
   intro h_unit
   obtain ⟨_ | _ | i, rfl⟩ := h_degree n h_unit.ne_zero
   · exact not_isUnit_piPrimeInt (by simpa [hg₁] using h_unit)
-  · exact hb₁ (by simpa [Nat.add_sub_cancel' hq.le] using h_unit)
-  · rw [add_mul, add_mul] at hn
-    omega
+  · grind
+  · grind
 
 omit [PadicPlace p] in
 /-- If an integral power series `g` has zero constant term and equals its congruence part
@@ -340,8 +339,8 @@ lemma norm_coeff_le_one_of_lt {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeriesR
     · simp [constantCoeff_formalParam]
     · simp [coeff_one_formalParam]
     · have h_mod : ¬k + 2 ≡ 1 [MOD primeNorm d p - 1] := fun h_mod ↦ by
-        have := Nat.le_of_dvd (by omega) ((Nat.modEq_iff_dvd' (by omega)).1 h_mod.symm)
-        omega
+        have := Nat.le_of_dvd (by lia) ((Nat.modEq_iff_dvd' (by lia)).1 h_mod.symm)
+        lia
       simp [formalParam, coeff_congruencePart, h_mod]
   exact mem_integralBelow.1
     (subst_seriesToCp_mem_integralBelow C.constantCoeff_formalParam h_mem f) n hn

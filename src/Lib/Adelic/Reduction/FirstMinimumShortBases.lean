@@ -198,8 +198,7 @@ lemma weak_transference_covering_radius (Λ : Submodule ℤ E) [Module.Finite �
       _ ≤ n ^ 2 / ρ + 1 / 2 * (2 * (n + 1 : ℕ) / ρ) := by grw [ht, abs_sub_round, norm_b, hn]
       _ ≤ (n + 1 : ℕ) ^ 2 / ρ := by
         field_simp
-        push_cast
-        linarith [n.cast_nonneg (α := ℝ)]
+        grind
 
 /-- Short vectors span. If every vector of a finite-dimensional Euclidean space lies within distance
 `r > 0` of a set `S`, then the vectors of `S` of length at most `3 r` span the space. -/
@@ -606,9 +605,7 @@ lemma eq_zero_of_isotropic_of_definite {s : n → ℤˣ} {V : Space E n s}
   have h_sign : signMatrix s *ᵥ v = ((s i : ℤ) : ℂ) • v := by
     ext j
     simp [signMatrix, mulVec_diagonal, h_definite j i]
-  have h_norm : star v ⬝ᵥ v = 0 := by
-    rw [h_sign, dotProduct_smul] at h_form
-    simpa using h_form
+  have h_norm : star v ⬝ᵥ v = 0 := by simp_all
   have h_vec : v = 0 := dotProduct_star_self_eq_zero.1 h_norm
   exact congrFun (eq_zero_of_vecAtPoint_fst_eq_zero h_vec) i
 
@@ -909,9 +906,7 @@ lemma exists_short_basis (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
   refine smul_mem _ _ (subset_span ⟨a, ⟨ha, ?_⟩, rfl⟩)
   calc ‖V.archCoords a‖
     _ ≤ (2 / N : ℝ)⁻¹ * (3 * r) := (le_inv_mul_iff₀ (by positivity)).2 h_short
-    _ = shortBasisConst E n N / V.firstMinimum := by
-      simp [r, shortBasisConst]
-      field
+    _ = shortBasisConst E n N / V.firstMinimum := by grind
 
 /-- Short bases in the standard space `New.stdSpace`, which has all signs `1` and so is definite.
 Let `N ≠ 0` be a natural number in the different of `E` and `g` a finite adelic unitary matrix. Some

@@ -302,8 +302,7 @@ lemma exists_integral_form_besselFrame (c : S.Classes) (b : Fin (𝔰.ϱ + 1)) :
   refine ⟨l, fun j hj ↦ ?_, ?_⟩
   · have h_ne (i : 𝔰.κ) : j ≠ 𝔰.indexX₀ i := fun h ↦ hj ⟨i, h.symm⟩
     simp [l, inclMatrix, mulVec, dotProduct, h_ne, Pi.single_apply]
-  · rw [h_map]
-    exact hw
+  · grind
 
 /-- Let `E` contain a primitive 5040th root of unity. For `a < b` and `x` an integer of `E`, the
 matrix `1 + Matrix.single a b (M x)` is `frameMatrix u` for some `u` in the congruence subgroup
@@ -680,8 +679,7 @@ theorem IsResidueDomain.exists_mul_mem_reducedPoints_iff_rightCoset [HasEnoughRo
   rw [h_iff, ← h_ker, inv_inv, map_mul, mul_eq_one_iff_inv_eq, ← map_inv]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact congrArg Subtype.val (h_only ⟨θ u⁻¹, u⁻¹, rfl⟩ h)
-  · rw [h]
-    exact h_mem
+  · simp_all
 
 /-- Let `S` satisfy the standing hypotheses `New.Filling.IsAdmissible`, let `E` contain a primitive
 5040th root of unity, and let `D` be a set of representatives modulo `S.M 𝓞_E` as in

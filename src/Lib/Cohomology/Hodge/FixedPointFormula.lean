@@ -2,10 +2,7 @@ module
 
 public import Mathlib.Tactic.Monotonicity.Lemmas
 public import Mathlib.Algebra.DualNumber
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Cohomology.Hodge.GrothendieckSymbol
 import Lib.Cohomology.Hodge.DiagonalClass
 import Lib.Cohomology.Hodge.Kunneth
@@ -579,9 +576,7 @@ private lemma map_comp_map_point_eq_app_map_of_map_point_eq {E : Type} [Field E]
     {W : CommAlg E ⥤ Type 1} {A : EtaleChart d X} {v : W ⟶ restrictAlg k E ⋙ X} {B C : CommAlg E}
     {χ : A.coordRing ⟶ (restrictAlg k E).obj B} {y : W.obj B}
     (h_map : X.map χ A.point = v.app B y) (α : B ⟶ C) :
-    X.map (χ ≫ (restrictAlg k E).map α) A.point = v.app C (W.map α y) := by
-  rw [v.naturality_apply, ← h_map]
-  exact X.map_comp_apply ..
+    X.map (χ ≫ (restrictAlg k E).map α) A.point = v.app C (W.map α y) := by simp_all
 
 /-- Off the coincidences, the twisted graph avoids the diagonal. Let every field-valued coincidence
 of `u` and `c` come from a point of the finite set `s`. Then `scaledGraph t u c` maps the

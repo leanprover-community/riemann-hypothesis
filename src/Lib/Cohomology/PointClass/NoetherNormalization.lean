@@ -169,8 +169,6 @@ lemma exists_algHom_comp_eq_of_integral [IsAlgClosed L] (hφ_int : φ.IsIntegral
       ∃ q ≥ (⊥ : Ideal C), q.IsPrime ∧ q.comap (algebraMap A C) = ker ψ :=
     exists_ideal_over_prime_of_isIntegral (ker ψ) (⊥ : Ideal C) h_ker
   have : q.LiesOver (ker ψ) := ⟨hq.symm⟩
-  have h_alg : Algebra.IsAlgebraic (A ⧸ ker ψ) (C ⧸ q) :=
-    (Algebra.IsIntegral.tower_top A).isAlgebraic
   have : Module.IsTorsionFree (A ⧸ ker ψ) L :=
     Module.isTorsionFree_iff_algebraMap_injective.mpr (kerLiftAlg_injective ψ)
   have : Module.IsTorsionFree (A ⧸ ker ψ) (C ⧸ q) :=
@@ -250,8 +248,7 @@ private lemma ker_aeval_le_ker_aeval_smul_of_transcendental {κ B K Ω : Type} [
   have h_tw : IsHomogeneousSolution k w (t • toAlgHom k (integralClosure L Ω) Ω ∘ w) :=
     .smul _ t .refl
   rw [hw] at h_tw
-  have hwb : IsHomogeneousSolution k w b :=
-    .of_ker j (AlgHom.id k B) (fun r hr ↦ by rw [hj_ker r hr, map_zero]) h_tw
+  have hwb : IsHomogeneousSolution k w b := .of_ker j (AlgHom.id k B) (fun r hr ↦ by simp_all) h_tw
   refine fun F hF ↦ (hwb.smul φ u).aeval_eq_zero_of_transcendental ht.integralClosure ?_
   change aeval (t • toAlgHom k (integralClosure L Ω) Ω ∘ w) F = 0
   rw [hw]
@@ -592,9 +589,8 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
   obtain ⟨l, hgl_unit⟩ : ∃ l : ι, IsUnit (g l) := hξ.right
   have hgi_unit : IsUnit (g i) := by
     rw [← congrFun h_coord l] at hgl_unit
-    exact isUnit_of_mul_isUnit_left hgl_unit
-  have hvi : v i = 1 :=
-    (map_eq_one_iff _ φ_inj).mp (hgi_unit.mul_eq_left.mp (congrFun h_coord i))
+    simp_all
+  have hvi : v i = 1 := (map_eq_one_iff _ φ_inj).mp (hgi_unit.mul_eq_left.mp (congrFun h_coord i))
   have hv : IsUnit (v i) := by simp [hvi]
   obtain ⟨j, _, hj, rfl⟩ := hL.out.exists_isClosedImmersion
   obtain ⟨t, ht_over, ht⟩ := exists_isHomogeneousCoords (Opposite.unop ((specAlg k R).obj A)).hom hv
@@ -610,9 +606,7 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
   obtain ⟨x, rfl⟩ : ∃ x : Spec (CommRingCat.of A) ⟶ Y.left, x ≫ j = t :=
     ⟨IsClosedImmersion.lift j t h_ker, IsClosedImmersion.lift_fac j t h_ker⟩
   -- `x` lies over `Spec R`, since `x ≫ j` does
-  have h_x_over : x ≫ Y.hom = (Opposite.unop ((specAlg k R).obj A)).hom := by
-    rw [← hj, ← Category.assoc]
-    exact ht_over
+  have h_x_over : x ≫ Y.hom = (Opposite.unop ((specAlg k R).obj A)).hom := by grind
   let y : PointsIn Y A := ⟨homMk x h_x_over⟩
   refine ⟨y, ⟨ht, i, hv⟩, ULift.down_injective (OverMorphism.ext ?_)⟩
   -- The two points have the same image under the closed immersion.

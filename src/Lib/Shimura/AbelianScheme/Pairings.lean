@@ -333,8 +333,7 @@ lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spe
     hasConstFunctions_of_isPullback (Over.w (AddMonObj.zero (X := A₀)))
       (.paste_horiz (.flip (.of_hasPullback ..)) hp)
   have h_over (a : Over.mk s ⟶ A') :
-      (lift (𝟙 (Over.mk s)) a).left ≫ (fst (Over.mk s) A').left = 𝟙 (Over.mk s).left := by
-    rw [← comp_left, lift_fst, id_left]
+      (lift (𝟙 (Over.mk s)) a).left ≫ (fst (Over.mk s) A').left = 𝟙 (Over.mk s).left := by simp
   refine ⟨PointFn.ofSection r R (lift (𝟙 (Over.mk s)) 0).left, fun j a ha ↦ ?_⟩
   have h_point {X : Over S} (w : Over.mk s ⟶ X) :
       (lift (𝟙 (Over.mk s)) a).left ≫ (w ▷ A').left = (lift w a).left := by

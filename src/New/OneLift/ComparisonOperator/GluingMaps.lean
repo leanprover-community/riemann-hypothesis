@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.OneLift.ComparisonOperator.GluedForms
 public import New.OneLift.ComparisonOperator.ProductsSpan
@@ -119,7 +118,7 @@ lemma nonempty_carrierIndex_embedding_firstFactorIndex :
     Nonempty (D.CarrierIndex ↪ FirstFactorIndex j) := by
   refine nonempty_of_card_le ?_
   simp only [Fintype.card_sum, Fintype.card_fin]
-  omega
+  lia
 
 /-- If `card N ≤ card n` and the diagram `κ` has no column of height at least `card N`, then
 `HasColumnsBelow n N κ` holds. -/
@@ -137,7 +136,7 @@ lemma card_padIndex_sum_flatIndex_sum_secondFactorIndex :
   have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
   have j_le : j.val ≤ D.m := j.property.2
   simp only [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
-  omega
+  lia
 
 variable (ϑ : D.Twist)
 
@@ -152,17 +151,16 @@ lemma hasColumnsBelow_colsPlus :
   refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
   · have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
     rw [card_firstFactorIndex, D.card_rowIndex_sum_fin]
-    omega
+    lia
   · -- the entry `h - 1` of the row parameter lies below `-w_j`
     have h_rank : D.posRank j ≤ h - 1 := by
       have j_le : j.val ≤ D.m := j.property.2
       rw [card_firstFactorIndex] at h_le
-      rw [posRank]
-      omega
+      grind
     have h_below : D.targetParameter τ (h - 1) + D.liftWeight j τ ≤ -D.halfGap :=
       D.targetParameter_add_liftWeight_le_neg_halfGap τ h_rank
     simp only [descentPair]
-    omega
+    lia
 
 /-- For `D.descentPair ϑ j`, its diagram `μ⁻` (`colsMinus`) satisfies `HasColumnsBelow`: the rank of
 `V°` is at most that of `V_j` (`D.RowIndex ⊕ Fin D.t`), and `μ⁻` has no column whose height is at
@@ -171,13 +169,13 @@ lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
   refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
   · simp only [Fintype.card_sum, Fintype.card_fin]
-    omega
+    lia
   · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
     have h_index : D.r - h - 1 = D.r - h := by
       rw [Fintype.card_sum, D.card_rowIndex] at h_le
-      omega
+      lia
     simp only [descentPair, h_index]
-    omega
+    lia
 
 /-- The splitting `V_j = V″ ⊕ V°` of the basis, for the pair `descentPair ϑ j`. The indices of `W_j`
 come first in `V″`. The divided directions are given by an arbitrary embedding of `D.CarrierIndex`
@@ -403,8 +401,7 @@ lemma inner_adjoint_glue (φ : (D.descentPair ϑ j).FormV) (ζ : FormTuples j) :
 lemma firstFactorChar_mul_upsilonU1_zpow :
     firstFactorChar ϑ j * upsilonU1 ^ (D.m / 2 - j : ℤ) = (D.descentPair ϑ j).charV := by
   -- `m` is even and `k - 1 = r - m`
-  have h_exp : (j + (5 * D.r + D.k - 1) / 2 + (D.m / 2 - j) : ℤ) = (D.r + 5 * D.r) / 2 := by
-    grind [D.m_eq_two_mul_varrho_add_two, D.r_add_one]
+  have h_exp : (j + (5 * D.r + D.k - 1) / 2 + (D.m / 2 - j) : ℤ) = (D.r + 5 * D.r) / 2 := by grind
   have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
   simp [firstFactorChar, firstFactorCharExp, rankTwist, mul_assoc, ← zpow_natCast, ← zpow_add, t_eq,
     D.card_rowIndex, h_exp]
@@ -626,7 +623,7 @@ lemma card_columnFilling_colsMinus_le :
   set L : ℕ := card D.Φ * (D.t * (D.t * D.gap)) with hL
   have h_card : Nat.card (ColumnFilling (fun _ ↦ D.SecondFactorIndex)
       (untwistedDescentPair j).colsMinus) ≤ (D.t + 1) ^ L :=
-    GL.card_columnFilling_le (by omega)
+    GL.card_columnFilling_le (by lia)
       (fun _ ↦ (card_secondFactorIndex_le D).trans D.t.le_succ) (sum_mul_colsMinus_le j)
   have h_size : (L : ℝ) * (D.t + 1 : ℕ) ≤ D.x ^ 999 := by simpa [hL] using D.le_of_hasLogBound
   grw [h_card]
@@ -995,8 +992,7 @@ lemma twistFactor_mul_inner_adjoint_glue (y : D.goodForms (D.spaceW j)) (ζ : Fo
   have h_series : twistFactor j ϑ * firstFactorPairing j ϑ i g = firstFactorScale j * choiceFn j i
     g :=
     twistFactor_mul_firstFactorPairing j ϑ i g
-  linear_combination
-    (y : G D.E (D.signsW j) → ℂ) g * thetaKernelPairing j (fun c ↦ ζ (i, c)) g * h_series
+  grind
 
 /-- The map `Θ°` from the good forms on `W_j` to tuples of forms on `V°` whose copy `i` is
 `c°_i ∫ y (g) 𝖥_i (g) θ° (g, ·) dg` (`inner_periodLift`). It is defined as `c′_1 glue_1* Θ_{j,1}`,

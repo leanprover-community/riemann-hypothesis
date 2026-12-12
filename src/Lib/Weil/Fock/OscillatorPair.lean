@@ -12,7 +12,6 @@ import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
 public import Lib.DiscreteSeries.Theta.FockDualPair
 public import Lib.Weil.DualPair.Kronecker
-import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.HolomorphicIntegrals
@@ -169,10 +168,7 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
   -- In the relations between `raiseOp` and `lowerOp` the terms `k` of the other sign vanish: they
   -- are derivatives of `Q` if `d k = d i`, and otherwise the entry of `u` is zero.
   have h_other (k : ι) (hk : ε k ≠ ε i) :
-      (u : Matrix ι ι ℂ) k i = 0 ∨ fockMatrixCoeff u (pderiv k Q) P = 0 := by
-    by_cases h_label : d k = d i
-    · simp [hQ k h_label hk]
-    · simp [hd k i h_label]
+      (u : Matrix ι ι ℂ) k i = 0 ∨ fockMatrixCoeff u (pderiv k Q) P = 0 := by grind
   obtain hi | hi := units_eq_one_or (ε i)
   · have h_left : fockMatrixCoeff u Q (pderiv i P) = ε i * fockMatrixCoeff u Q (lowerOp ε i P) := by
       simp [lowerOp, hi]
@@ -253,8 +249,7 @@ lemma fockMatrixCoeff_one_left (P : MvPolynomial ι ℂ)
       ← modelInner_weilRep (realAction ε) u (realWeil u⁻¹ (polyVector ε 1)), rep_apply_apply]
     simp
   change fockMatrixCoeff u 1 (X j * R) = c * fockInner (polyVector ε 1) (polyVector ε (X j * R))
-  rw [h_left, h_inv, ← conj_modelInner (polyVector ε (X j * R)), fockInner_X_mul]
-  simp
+  simp_all
 
 /-- Matrix coefficients of the Weil representation ω₀ between harmonic polynomials. Let u in U(ε) be
 block diagonal for the labels d, and let P, Q be killed by ∂_i∂_j whenever d_i = d_j and ε_i ≠ ε_j.
@@ -431,8 +426,7 @@ lemma fockInner_detTwist_pos {κ : Sort*} (d : C → κ) {P : MvPolynomial C ℂ
   -- The determinant of `z` is positive and of modulus one, so the twist `det z ^ γ` is `1`.
   have h_det : (z : Matrix R R ℂ).det = 1 := by
     simpa using Complex.eq_coe_norm_of_nonneg hz_pos.det_pos.le
-  suffices h_pos : 0 < fockInner (polyVector ε' P) (realWeil (f z) (polyVector ε' P)) by
-    simpa [h_det] using h_pos
+  suffices h_pos : 0 < fockInner (polyVector ε' P) (realWeil (f z) (polyVector ε' P)) by simp_all
   -- The diagonal blocks of `f z` are positive, so `(complexLinearPart (f z))⁻¹ = b * bᴴ`.
   have h_nonneg : 0 ≤ complexLinearPart (f z) := by
     have h_proj (η : C → ℤˣ) : 0 ≤ posProj η := by simp [le_iff, posProj, apply_ite]

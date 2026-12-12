@@ -14,7 +14,6 @@ import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
-import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.SInteger.Power
@@ -107,7 +106,6 @@ lemma index_range_pow_eq {Y : Type} [CommGroup Y] {n t : ℕ}
       q ≠ 0 ∧ q = t) :
     let f := (powMonoidHom n : Y →* Y)
     f.range.index ≠ 0 ∧ f.range.index = t * Nat.card f.ker := by
-  intro f
   obtain ⟨h_coker_ne, h_coker_eq⟩ := h_coker
   rw [cokerKerIndex_natCast_eq_index_range_powMonoidHom_div] at h_coker_ne h_coker_eq
   obtain ⟨h_index_ne, h_ker_ne⟩ := div_ne_zero_iff.1 h_coker_ne
@@ -222,8 +220,7 @@ lemma QZChar.sup_le_ker_abelianLift_artinMap (n : ℕ) (χ : QZChar Γ)
       obtain ⟨g, hg_decomp, hgb⟩ : ∃ g ∈ decompGroup Γ (placeOver v),
           toHom χ g = abelianLift χ (artinAt Γ v b) :=
         (v.isPlaceOver_placeOver.range_abelianLift_comp_artinAt χ).le ⟨b, rfl⟩
-      calc abelianLift χ (artinAt Γ v (ideleAt v a)) = toHom χ g ^ n := by
-            rw [← hb, map_pow, map_pow, hgb]
+      calc abelianLift χ (artinAt Γ v (ideleAt v a)) = toHom χ g ^ n := by grind
         _ = 1 := by rw [QZChar.toHom_apply, ← ofAdd_nsmul, h_decomp v hvS g hg_decomp, ofAdd_zero]
     · -- Off `S`, `a_v` is a unit and `χ` is unramified.
       exact (v.isPlaceOver_placeOver.artinAt_units_trivial_iff_inertiaGroup_le χ).2
@@ -322,8 +319,7 @@ lemma sum_ord_smul_frob_eq_zero {n : ℕ} {χ : QZChar Γ} (hχ_tors : n • χ 
         Multiplicative.ofAdd (((w j).valuation K x).log • χ.val (s j)) :=
     (hA j).abelianLift_artinAt_of_inertiaGroup_le_ker χ (hχ_unram j) (hs j) x
   have h_prod :
-      ∏ j : J, Multiplicative.ofAdd (((w j).valuation K x).log • χ.val (s j)) = 1 := by
-    simpa [h_factor] using h_art
+      ∏ j : J, Multiplicative.ofAdd (((w j).valuation K x).log • χ.val (s j)) = 1 := by simp_all
   simpa only [neg_smul, Finset.sum_neg_distrib, neg_eq_zero, ← ofAdd_sum, ofAdd_eq_one] using h_prod
 
 /-- Let `x ∈ Kˣ` be an `n`-th power in `K_v`. An element of the decomposition group at a place above
@@ -350,9 +346,8 @@ lemma IsPlaceOver.smul_root_eq_of_local_pow {A : ClosurePlace} {v : FinPlace K}
   have h_root : (j r / algebraMap (LocField v) (PadicAlgCl p) z) ^ n = 1 := by
     rw [div_pow, ← map_pow j, hr, ← map_pow (algebraMap (LocField v) (PadicAlgCl p)), hz_val,
       ← hj.map_algebraMap]
-    exact div_self (by simp)
-  have h_jr : j (g • r) = j r := by
-    simpa [smul_div₀', ← hj.equivariant] using h_fix_roots _ h_root
+    simp
+  have h_jr : j (g • r) = j r := by simpa [smul_div₀', ← hj.equivariant] using h_fix_roots _ h_root
   exact j.injective h_jr
 
 omit [Algebra K Ω] in
@@ -396,8 +391,7 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
     calc N.index ≤ n ^ (2 * S.ncard + finrank ℚ K) := hN_le
       _ = (n ^ finrank ℤ (Additive (S.unit K)) * n) ^ 2 := by
         rw [← pow_succ, ← pow_mul, h_deg]
-        congr 1
-        omega
+        grind
       _ ≤ (n ^ finrank ℤ (Additive (S.unit K)) *
           Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker) ^ 2 := by
         gcongr

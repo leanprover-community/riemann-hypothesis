@@ -604,10 +604,7 @@ theorem splitCoeff_triangular_mul_mul_triangular {l : HCParam ε} (hl : l.HasGap
     splitCoeff_mul_mul_conjTranspose hl (mul_mem hb'_mem hp) (mul_mem hb_adj_mem hq) hb'p hbq hz,
     ← mul_div_assoc, ← integral_const_mul]
   -- Both sides now have the same denominator, and the integrands agree at each `k`.
-  congr 1
-  refine integral_congr_ae (.of_forall fun k ↦ ?_)
-  simp only [h_minors hb'_mem hb' hp_det, h_minors hb_adj_mem hb_adj hq_det, map_mul, h_char]
-  ring
+  grind
 
 /-- Let `l = 2λ` be a parameter of gap `h` (in particular with distinct entries), and
 let `b'` and `b` be block diagonal and invertible, `b'` lower and `b` upper triangular in the order

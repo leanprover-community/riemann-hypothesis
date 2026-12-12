@@ -245,8 +245,7 @@ lemma exp_logOneAdd : NormedSpace.exp (logOneAdd X) = 1 + X := by
   have h_const : NormedSpace.exp (-L 1) * (1 + (1 : ℝ) • X) =
       NormedSpace.exp (-L 0) * (1 + (0 : ℝ) • X) :=
     eq_of_norm_sub_le_zero (norm_image_sub_le_of_norm_deriv_le_segment_01' h_deriv (by simp))
-  have h_exp_inv : NormedSpace.exp (logOneAdd X) * NormedSpace.exp (-logOneAdd X) = 1 := by
-    simp [← Matrix.exp_add_of_commute _ _ (Commute.refl (logOneAdd X)).neg_right]
+  have h_exp_inv : NormedSpace.exp (logOneAdd X) * NormedSpace.exp (-logOneAdd X) = 1 := by simp
   exact left_inv_eq_right_inv h_exp_inv (by simpa [L, G, logOneAdd] using h_const)
 
 /-- If `‖X‖ ≤ 1 / 2`, then `det (1 + X) = exp (tr (logOneAdd X))`. -/
@@ -305,8 +304,7 @@ lemma pos_of_mem_spectrum_add_star (h_near : ‖X - 1‖ < 1) {x : ℝ}
     (hx : x ∈ spectrum ℝ (X + star X)) : 0 < x := by
   -- Subtract the scalar matrix `2` from `X + star X` and bound its spectrum by its norm.
   have hshift : x - 2 ∈ spectrum ℝ ((X - 1) + star (X - 1)) := by
-    have h := (spectrum.add_mem_iff (r := x - 2) (s := 2) (a := X + star X)).mp
-      (by simpa using hx)
+    have h := (spectrum.add_mem_iff (r := x - 2) (s := 2) (a := X + star X)).mp (by grind)
     convert h using 2
     simp only [← one_add_one_eq_two, map_add, map_one, star_sub, star_one]
     abel

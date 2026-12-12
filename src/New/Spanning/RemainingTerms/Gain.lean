@@ -1,13 +1,10 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import New.Spanning.RemainingTerms.Cut
 import Lib.Base
-import Lib.General.LinearAlgebra.HermitianMatrices
 
 /-!
 # The gain: a discriminant bound for the common lattice of two terms over one block
@@ -82,7 +79,7 @@ lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
     𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
   have h_inf := h_cell.finrank_link_inf_le γ'
   rw [linkCorank]
-  omega
+  lia
 
 /-- Let `γ` and `γ'` have cell ranks and the same link. Then `𝗀 = S.termDisc` vanishes at `γ` if and
 only if it vanishes at `γ'`. -/
@@ -94,7 +91,7 @@ lemma termDisc_eq_zero_iff_of_link_eq (h_cell : S.HasCellRank j γ) (h_cell' : S
   have h_rank : finrank E (linkedX₀ γ) + (j.val - 𝔰.ϱ) = 𝔰.k := h_cell.finrank_linkedX₀_add_sub
   have h_rank' : finrank E (linkedX₀ γ') + (j'.val - 𝔰.ϱ) = 𝔰.k := h_cell'.finrank_linkedX₀_add_sub
   rw [h_linked] at h_rank
-  have h_top : 𝔰.ϱ < j.val ↔ 𝔰.ϱ < j'.val := by omega
+  have h_top : 𝔰.ϱ < j.val ↔ 𝔰.ϱ < j'.val := by lia
   rw [h_cell.lt_iff_termDisc_ne_zero, h_cell'.lt_iff_termDisc_ne_zero] at h_top
   exact not_iff_not.1 h_top
 
@@ -140,9 +137,7 @@ lemma abs_norm_det_gram_sub_le {i : ℕ} {b b' : Matrix 𝔰.MiddleIndex (Fin i)
       (positiveGram_posDef w).posSemidef.conjTranspose_mul_mul_same (a.map (Φ w))
   have h_place (w : InfinitePlace E) :
       ‖Φ w ((b - b')ᴴ * S.positiveGram * (b - b')).det‖ ≤ ‖Φ w C.det‖ := by
-    have h_rest : ((C - (b - b')ᴴ * S.positiveGram * (b - b')).map (Φ w)).PosSemidef := by
-      rw [h_sum]
-      exact h_pos w (b + b')
+    have h_rest : ((C - (b - b')ᴴ * S.positiveGram * (b - b')).map (Φ w)).PosSemidef := by grind
     rw [Matrix.map_sub _ (map_sub _)] at h_rest
     simpa [RingHom.map_det] using norm_det_le_norm_det_of_posSemidef (h_pos w (b - b')) h_rest
   have h_four (w : InfinitePlace E) : ‖Φ w (4 : E)‖ = 4 := by simp [map_ofNat]
@@ -611,9 +606,7 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   obtain ⟨p, e, -, hp, h_basis⟩ :=
     exists_sublatticeBasis_eq_finAdeleMatrix_mul (S.gram_classCoordX₀ c) (commonLink γ γ')
   obtain ⟨r, -, hr⟩ := hv
-  have hv_eq : v = finAdeleMatrix p *ᵥ (e.val *ᵥ r) := by
-    rw [← hr, h_basis, mulVec_mulVec]
-    rfl
+  have hv_eq : v = finAdeleMatrix p *ᵥ (e.val *ᵥ r) := by simp_all
   set P : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin (finrank E (commonLink γ γ'))) E :=
     fromBlocks 1 0 0 (fromRows (fromRows p 0) 0) with hP
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
@@ -748,8 +741,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem hw_mem, _,
     Submodule.smul_mem_pointwise_smul _ _ _ ⟨a, ha, rfl⟩, ?_⟩
   simp only [LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply]
-  rw [hw_products, h_value]
-  abel
+  grind
 
 omit [HasEnoughRootsOfUnity E 5040] in
 lemma pairLattice_eq_commonPart_inf :

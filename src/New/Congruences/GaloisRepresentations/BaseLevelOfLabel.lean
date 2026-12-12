@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
 public import Lib.GaloisRep.TaylorWiles
 public import New.Congruences.GaloisRepresentations.RowsAndColumnsFromLabels
 import New.Congruences.GaloisRepresentations.AttachedRepresentations
@@ -133,14 +132,11 @@ private lemma reduceAt_mul_inclMatrix_ofSplitPlace {i : O.ChosenIndex}
   obtain rfl | hj := eq_or_ne j i
   · rw [h_red_same, Pi.mulSingle_eq_same, ← h_block, mul_inclMatrix]
     -- The columns of `reduceGL k` in `O.incl` vanish outside the block `g`, by `h_parab`.
-    exact (eq_inclMatrix_mul_iff _).2 fun a ha b ↦ h_parab (by
-      simp only [mem_range, EmbeddingLike.apply_eq_iff_eq, exists_eq, ↓reduceIte,
-        Fin.isValue, id_eq, ha, zero_lt_one])
+    exact (eq_inclMatrix_mul_iff _).2 fun a ha b ↦ h_parab (by simp_all)
   · have hne : (Sum.inl j : O.ChosenIndex ⊕ O.TwistIndex) ≠ .inl i := by
       simp only [ne_eq, Sum.inl.injEq, hj, not_false_eq_true]
     have h_red : stdLevel.reduceAt (O.chosenPlace j) c = 1 := h_red_ne (.inl j) hne
-    rw [h_red, Pi.mulSingle_eq_of_ne hj]
-    simp only [Units.val_one, Matrix.one_mul, Matrix.mul_one]
+    simp_all
 
 omit [DecidableEq n] in
 open scoped Classical in
@@ -159,9 +155,8 @@ private lemma prod_tamePart_inv_det_sum_mulSingle (i : O.ChosenIndex)
       (Pi.mulSingle (M := fun l ↦ GL r (ResField (O.chosenPlace l))) i g j).val.det) =
       (O.tamePart (O.chosenPlace i))⁻¹ g.val.det := by
     rw [Fintype.prod_eq_single i]
-    · rw [Pi.mulSingle_eq_same]
-    · intro j hj
-      rw [Pi.mulSingle_eq_of_ne hj, Units.val_one, Matrix.det_one, map_one]
+    · simp
+    · simp_all
   have h_r : (∏ j : O.TwistIndex,
       (O.tamePart (O.twistPlace j))⁻¹ (1 : GL r (ResField (O.twistPlace j))).val.det) = 1 :=
     Finset.prod_eq_one fun j _ ↦ by rw [Units.val_one, Matrix.det_one, map_one]
@@ -224,10 +219,7 @@ theorem hasParahoricType_chosenGLRep {S : Submodule ℂ (Gf D.E n → WeylIndex 
   refine ⟨by simp, fun k g h_parab h_block ↦ ?_⟩
   have h_act := smul_chosenGLRep_mulSingle_eq_apply_ofSplitPlace (hw := hw) u h_parab h_block
   refine (h_loc k).symm.trans ((congrArg Subtype.val h_act).symm.trans ?_)
-  simp only [SetLike.val_smul, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, Pi.one_apply,
-    Nat.reduceAdd, GeneralLinearGroup.val_det_apply, isUnit_iff_ne_zero, ne_eq,
-    GeneralLinearGroup.det_ne_zero, not_false_eq_true, MulChar.one_apply, Finset.prod_const_one,
-    one_smul]
+  simp [GeneralLinearGroup.det_ne_zero, MulChar.one_apply]
 
 /-- Let `v` have the level and character of the pair `O` under `π`, and let
 `ψ_i = O.tamePart (O.chosenPlace i)`, a character of the residue field of the `i`-th chosen place.
@@ -241,9 +233,7 @@ lemma coe_asAlgebraHom_chosenGLRep_apply {W : Type*} [AddCommGroup W] [Module �
     ((O.chosenGLRep π).asAlgebraHom a v).val = ∑ g ∈ a.coeff.support, a.coeff g •
         (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
           π (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) v := by
-  simp only [DescentPair.chosenGLRep, levelRep, MonoidHom.coe_mk, OneHom.coe_mk, asAlgebraHom_def,
-    lift_apply, Finsupp.sum, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-    AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, LinearMap.coe_restrict_apply]
+  simp [DescentPair.chosenGLRep, levelRep, asAlgebraHom_def, lift_apply, Finsupp.sum]
 
 open scoped Classical in
 /-- Let `π` be right translation (`formTranslation`) of forms of weight `(O.columnCount, O.detExp)`
@@ -289,8 +279,7 @@ lemma toSmoothForm_typeProjection (c : (i : O.ChosenIndex) → (ResField (O.chos
           (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) y.toSmoothForm := rfl
   -- The chosen lift is supported at the places of `O`, so it equals its components there.
   simp only [Set.coe_toFinset, Gf.componentOn_eq_self, liftResidue_mem_supportedOn, ← h_action]
-  simp only [typeProjection, DescentPair.groupAlgAction, asAlgebraHom_def, lift_apply, Finsupp.sum,
-    LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, map_sum, map_smul]
+  simp [typeProjection, DescentPair.groupAlgAction, asAlgebraHom_def, lift_apply, Finsupp.sum]
 
 /-- Let the labels `c` at the chosen places of `O` form a lift setting with the twist `ϑ`. Let the
 form `y` of `O` be integral above `ℓ`: `ιℓ` sends its values at the points integral above `ℓ` to
@@ -363,8 +352,7 @@ lemma isRepOfType_normalizedRep {ϑ : D.Twist}
   have h_rank : ((O.rankDiff - 1 : ℕ) : ℤ) + (2 * 0 - -Fintype.card r) =
       (Fintype.card n - 1 : ℕ) := by
     have := O.rank_lt
-    dsimp only [DescentPair.rankDiff]
-    omega
+    grind
   -- The tame part of the twist is trivial, so the roots of the labels are not scaled.
   unfold normalizedJumps normalizedRep normalizingAvatar
   simpa only [inv_one, Pi.one_apply, map_one, Units.val_one, scaleRoots_one] using
@@ -384,9 +372,7 @@ lemma apply_ofSplitPlace_eq_formTranslation
     π (ofSplitPlace (O.apart.star_ne j j) k) =
       (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
         (ofSplitPlace (O.apart.star_ne j j) k) :=
-  hπ _ (supportedOn_mono (by
-    simp only [singleton_subset_iff, mem_range,
-      exists_apply_eq_apply]) (ofSplitPlace_mem_supportedOn _ k))
+  hπ _ (supportedOn_mono (by grind) (ofSplitPlace_mem_supportedOn _ k))
 
 open scoped Classical in
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `π` be a representation on forms of
@@ -421,8 +407,7 @@ lemma hasProductLabel_of_tupleIdem_apply_ne_zero
     (Function.injective_of_subsingleton _) fun _ ↦ ?_
   -- `charName` sends the trivial character to `1`, which is not a root of the scaled type
   -- polynomial.
-  simpa only [map_inv, Units.val_inv_eq_inv_val, Pi.one_apply, map_one, Units.val_one, IsRoot.def,
-    scaledTypePoly] using h_lift.not_isRoot_scaledTypePoly i
+  simpa [scaledTypePoly] using h_lift.not_isRoot_scaledTypePoly i
 
 /-- Let `π` be a representation on forms of weight `(O.columnCount, O.detExp)` that agrees with
 right translation on the elements supported at the places of `O`, and let `u` have the level and
@@ -444,10 +429,7 @@ lemma hasTwistParahoricType_levelSpace
   change HasParahoricType u.val.val hw (ρ := Empty) .ofIsEmpty β 1
     ![1, (O.tamePart (O.placeAt (.inr i)))⁻¹] fun _ : GL Empty (ResField (O.placeAt (.inr i))) ↦
       u.val.val
-  refine ⟨by
-      simp only [Nat.reduceAdd, mem_range, Fin.isValue, ite_eq_iff, Fin.reduceEq, and_false,
-        not_exists, one_ne_zero, or_self, false_iff, IsEmpty.forall_iff, implies_true, β],
-    fun k _ hk _ ↦ ?_⟩
+  refine ⟨by grind, fun k _ hk _ ↦ ?_⟩
   -- The reduction of `k` lies in `descentResidueLevel`, so `k` acts by the value of
   -- `O.residueLevelChar`.
   have hk_mem : Pi.mulSingle (.inr i) (reduceGL k) ∈ descentResidueLevel O.toLevelPlaces O.incl :=
@@ -471,8 +453,7 @@ lemma hasTwistParahoricType_levelSpace
   have h_det : ((reduceGL k).val.submatrix O.incl O.incl).det =
       (blockHom β 2 ⟨reduceGL k, hk⟩).val.det :=
     det_submatrix_equiv_self (O.incl.toEquivRange.trans (.subtypeEquivProp (by
-      simp only [mem_range, Fin.isValue, ite_eq_left_iff, not_exists, Fin.reduceEq, imp_false,
-        not_forall, Decidable.not_not, β])))
+      grind)))
       (blockHom β 2 ⟨reduceGL k, hk⟩).val
   simp only [h_det, Fin.isValue, SetLike.val_smul, Nat.reduceAdd, GeneralLinearGroup.val_det_apply,
     Fin.prod_univ_two, cons_val_zero, Fin.succ_zero_eq_one, isUnit_iff_ne_zero, ne_eq,
@@ -498,10 +479,8 @@ lemma toSmoothForm_mem_levelSpace_repOff {m : ℕ}
       have hw_places : w ∈ O.places := hw
       simp only [hB, Set.conjClosure, Set.mem_union, Set.mem_compl_iff, Set.mem_preimage,
         Finset.mem_coe, Set.mem_toFinset, not_or, star_star] at hw'
-      rcases hw' with h | h
-      · exact h.1 hw_places
-      · exact h.2 hw_places
-    · rfl
+      simp_all
+    · simp
   rw [MonoidHom.one_apply, one_smul]
   exact y.algFormRep_eq_self_of_mem
     (inf_trivialOn_le_levelOf ⟨componentOn_mem_stdLevel (levelOf_le_stdLevel k.property), h_triv⟩)

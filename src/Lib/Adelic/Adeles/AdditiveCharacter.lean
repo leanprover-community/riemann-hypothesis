@@ -5,7 +5,6 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.Order.CompletePartialOrder
@@ -13,8 +12,6 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Adeles.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
 public import Lib.General.Groups.CongruenceSubgroups
@@ -378,7 +375,7 @@ lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
   -- Unfolding the integral of the indicator of `D`: the quotient has the volume of `D`.
   have h_mass : f.range.quotMeasure volume Set.univ = 1 := by
     simpa [h_once, hD_meas, Set.univ_inter, hD_vol] using
-      lintegral_addOrbitMeasure_lintegral (ν := .count) (H := f.range) (μ := volume)
+      lintegral_addQuotMeasure_lintegral (N := f.range) (μ := volume)
         (measurable_one.indicator hD_meas)
   exact
     { toDiscreteTopology := h_disc, toCompactSpace := h_cpt,

@@ -158,8 +158,7 @@ lemma exists_pderiv_mul_eq_smul {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPower
     simp [κInv, ← map_mul, norm_pos_iff.1 (one_pos.trans hκ)]
   refine ⟨g * A + C κInv * (pderiv y g + g * B), ?_, by simp [h_residue]⟩
   simp only [Derivation.leibniz, hG, smul_eq_mul, smul_eq_C_mul, map_add, map_mul, map_pderiv]
-  linear_combination
-    -(pderiv y (seriesToCp g) + seriesToCp g * seriesToCp B) * G * h_cancel
+  grind
 
 /-- Let `κ ∈ ℂ_[p]` have norm greater than `1`. If `∂_(t i) G = (κ A_i + B_i) G` with `A_i`, `B_i`
 integral, then `(∏_(i ∈ T) ∂_(t i)) G = κ ^ #T g G` with `g` integral and congruent to `∏ A_i`
@@ -408,8 +407,7 @@ lemma IsCouplingFamily.norm_coeff_pairExponent {pr : ℕ → Φ → Φ} {Φ₀ :
     (Φ₀.sigma fun τ : Φ ↦ range (j τ))
   have h_jet : jetPairing (.monomial (pairExponent ν' ν'') 1) G =
       κ ^ (∑ τ ∈ Φ₀, j τ) * jetPairing (.monomial ν'₀ 1) (seriesToCp g * G) := by
-    simp only [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, card_sigma, card_range, ν'',
-      hν'₀]
+    simp [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, ν'', hν'₀]
   -- Step 2: put `z'' = 0`.
   have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 :=
     he.norm_coeff_mapDomain_mul_prod_copySubst hl hU h_prod hg_res

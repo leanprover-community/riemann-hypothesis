@@ -497,7 +497,7 @@ lemma exists_hasSum_triangleRallisTerm (hi : i < D.m) :
   -- `pointDatum`, which is sharp for a level that fixes the copy of `y`.
   obtain ⟨C, -, h_rallis⟩ :=
     rallis_inner_product_cosetTerm (S := D.gridSpace i z 0 0) (T := D.gridSpace i z 0 (0 + 1))
-      (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by omega)
+      (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by lia)
         (.inr rfl)).isEdge_jointHarmonic
       (D.two_mul_card_gridIndex_zero_lt z)
   refine ⟨C, fun ϑ y ↦ ?_⟩

@@ -9,13 +9,13 @@ import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Unitary.Defs
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 public import Lib.GLn.SchurModule.SchurMatrix
-import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.GLn.SchurModule.GramMatrix
 import Lib.GLn.SchurModule.WeylKernel
 import Lib.General.LinearAlgebra.MinorProducts
+import Mathlib.RingTheory.SimpleRing.Principal
 
 /-!
 # Algebraic representations of GL(n) on unitary groups: Schur orthogonality
@@ -158,9 +158,7 @@ lemma Exchange.nablaBasis_eq_one (hκ : ∀ τ : Φ, ∀ k ≠ Fintype.card n, �
     (j : WeylIndexFamily (fun _ : Φ ↦ n) κ) :
     nablaBasis R (fun _ : Φ ↦ n) κ j = 1 := by
   -- There is no column of height `h < card n`, so all the products of minors are empty.
-  have no_column (τ : Φ) (h : Fin (card n)) : IsEmpty (Fin (κ τ h)) := by
-    rw [hκ τ h h.isLt.ne]
-    infer_instance
+  have no_column (τ : Φ) (h : Fin (card n)) : IsEmpty (Fin (κ τ h)) := by grind
   simp [nablaBasis, tableauPoly, univ_eq_empty]
 
 /-- If all columns of `κ` have height `card n` (`κ τ k = 0` for `k ≠ card n`), the Schur matrix of

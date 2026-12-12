@@ -194,8 +194,7 @@ lemma exists_local_hecke_element (π : Representation ℂ (GL (Fin a) (𝔸f E))
   have h_term (j : J) :
       f j • T (π z⁻¹ (π (r j) x)) = (Fintype.card (J ⧸ U) : ℂ)⁻¹ • y := by
     have h_cancel : z⁻¹ * r j = conjAtSplit w (j.val * t) := by simp [r, (hz _).left_comm]
-    have h_act : π z⁻¹ (π (r j) x) = π (conjAtSplit w (j.val * t)) x := by
-      rw [← h_cancel, map_mul π z⁻¹ (r j), mul_apply_eq_comp]
+    have h_act : π z⁻¹ (π (r j) x) = π (conjAtSplit w (j.val * t)) x := by grind
     have h_coeff : f j * χ j = (Fintype.card (J ⧸ U) : ℂ)⁻¹ := by simp [f, hχ_ne]
     rw [h_act, hT j, smul_smul, h_coeff]
   calc (T * π z⁻¹) (π.asAlgebraHom (⟨b, h_hecke⟩ : heckeAlgebra (Fin a) ℂ 𝔑) x)

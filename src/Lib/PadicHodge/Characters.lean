@@ -1,14 +1,12 @@
 module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.FieldTheory.Galois.IsometricAction
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
@@ -790,8 +788,7 @@ lemma exists_period_of_character [TopologicalSpace Γ]
       (hi : toGp i ∈ inertiaGroup (Gp p) (intQpBar p)) : φ ^ k * i ∈ S := by
     have h_pair : IsWeilPair (toGp (φ ^ k * i))⁻¹ (f * k) := by
       simpa [IsWeilPair, pow_mul] using (hφ_frob.pow k).mul_iff.mpr hi
-    have h_smul : toGp (φ ^ k * i)⁻¹ • y = 1 ⊗ₜ a₀ ^ (f * k) * y := by
-      rw [map_inv, (h_weil _ _ h_pair).2]
+    have h_smul : toGp (φ ^ k * i)⁻¹ • y = 1 ⊗ₜ a₀ ^ (f * k) * y := by grind
     have hνi : ν i = 1 := (hU i hiU).1 (inv_mem hi)
     change Θ (toGp (φ ^ k * i)⁻¹ • y) = (ν (φ ^ k * i)).val * Θ y
     rw [h_smul]

@@ -294,8 +294,7 @@ lemma exists_inducedHom_eq (y : USign η) :
     simp [A, formAdjoint_sub, formAdjoint_mul (η := η), formAdjoint_formAdjoint, formAdjoint_val,
       formAdjoint_one, Matrix.mul_assoc]
   have h_unitary : formAdjoint ε ε (A y) * A y = 1 := by
-    have h_inv (M : Matrix m n ℂ) : (↑y⁻¹ : Matrix m m ℂ) * ((y : Matrix m m ℂ) * M) = M := by
-      simp [← Matrix.mul_assoc]
+    have h_inv (M : Matrix m n ℂ) : (↑y⁻¹ : Matrix m m ℂ) * ((y : Matrix m m ℂ) * M) = M := by simp
     rw [h_adj]
     simp only [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, h_cancel, h_inv, Matrix.one_mul,
       Matrix.mul_one]
@@ -548,8 +547,7 @@ lemma norm_conj_inl_le (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) {g : USign
       1 + ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 := by
   set W : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ := ↑w
   set Y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ := fromBlocks ((g : Matrix n n ℂ) - 1) 0 0 0 with hY
-  have hY_le : ‖Y‖ ≤ 1 := by rwa [hY, norm_fromBlocks_zero_zero, norm_zero,
-    max_eq_left (norm_nonneg _)]
+  have : ‖Y‖ ≤ 1 := by simp_all
   calc ‖((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖
       = ‖1 + W * Y * (↑(w⁻¹) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ := by
         rw [← conj_inl_sub_one w g, add_sub_cancel]

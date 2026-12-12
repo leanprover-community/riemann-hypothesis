@@ -181,8 +181,7 @@ lemma exists_mem_besselU_frameMatrix_eq_one_add_row {A : Type} [CommRing A] [Sta
   -- `v` vanishes on the floors at most `a`, so it is a vector of the floors at least `a + 1`.
   have hv_floor (i : 𝔰.BesselIndex) (hi : ¬ (a : ℕ) + 1 ≤ floorOf i) : v i = 0 := by
     rcases i with c | (k | ⟨⟩) | c <;> simp [floorOf, v] at hi ⊢
-    have hc : c ≤ a := Fin.le_def.2 (by omega)
-    simp [hr_zero _ (Fin.castSucc_le_castSucc_iff.2 hc)]
+    simp_all
   have h_incl : inclMatrix A (Subtype.val : {i : 𝔰.BesselIndex // (a : ℕ) + 1 ≤ floorOf i} →
       𝔰.BesselIndex) *ᵥ (fun i ↦ v i.val) = v := by
     grind [inclMatrix_val_mulVec]
@@ -768,9 +767,9 @@ def _root_.New.Shape.besselHaar : Measure (besselU (T := 𝔰.middleGram (1 : �
   (volume.prod 𝔰.besselHaar₀).map (β := besselU) fun q ↦
     ⟨q.2.val * liftUnitriangular q.1, mul_mem q.2.property.1 (liftUnitriangular_mem_besselU q.1)⟩
 
-/-- The measure on G₁ that computes integrals over 𝖴\G₁: Haar measure weighted by a cutoff for the
-measure `New.Shape.besselHaar` on 𝖴. -/
-abbrev _root_.New.besselQuotMeasure : Measure 𝔰.G₁ := orbitMeasure 𝔰.besselHaar volume
+/-- The measure on G₁ that computes integrals over 𝖴\G₁: Haar measure weighted by an orbit cutoff
+for the measure `New.Shape.besselHaar` on 𝖴. -/
+abbrev _root_.New.besselQuotMeasure : Measure 𝔰.G₁ := 𝔰.besselHaar.cutoffMeasure volume
 
 end New.RealPlace
 

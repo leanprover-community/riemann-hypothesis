@@ -10,7 +10,6 @@ public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ArtinReciprocity
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
@@ -641,8 +640,7 @@ lemma New.WeilData.log_valuation_j_of_star_eq {E : Type} [Field E] [CMType E] [W
   have h_sum : (w.valuation E j).log + (v (α.val w)).log + (v (α.val w)).log =
       multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) := by
     -- no factor vanishes, by `h_ne`
-    have hα_ne : v (α.val w) ≠ 0 := by simp_all
-    simpa [j_ne_zero, log_mul, hα, hα_ne] using h_log
+    simp_all
   linarith
 
 /-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data,
@@ -665,8 +663,7 @@ lemma New.WeilData.two_dvd_log_valuation_j_sub_multiplicity {E L : Type} [Field 
   rw [multiplicity_eq_zero_of_not_dvd hu, zero_add] at h_tower
   refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
   rw [h_tower, ← w.valuation_liesOver L, log_pow, hj]
-  push_cast
-  ring
+  grind
 
 /-- Given a finite idele `s` of a CM field `L` whose valuation orders are invariant under complex
 conjugation and even at places fixed by conjugation, there is a finite idele `β` of `L` whose norm
@@ -865,8 +862,7 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
     rw [star_locIdele]
     by_cases hwu : w = star u
     · subst hwu
-      have hpu : (p : 𝓞 E) ∈ u.asIdeal :=
-        hu.resolve_left fun h_fixed ↦ hw (by rw [h_fixed, h_fixed])
+      have hpu : (p : 𝓞 E) ∈ u.asIdeal := hu.resolve_left fun h_fixed ↦ hw (by simp_all)
       rw [ideleAt_locIdele]
       exact apply_eq_one_of_natCast_mem_asIdeal hp χ hχ_pow h_tame (by simpa using hpu) _
         ((v_conjLoc rfl x.val).trans hx)

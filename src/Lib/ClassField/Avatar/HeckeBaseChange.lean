@@ -164,8 +164,7 @@ theorem L_inv (hS : ∀ v : FinPlace E, v ∉ S → ψ v = 1) : ν⁻¹.L S = ν
     by_cases hv : v ∈ S.conjClosure
     · rw [Set.indicator_of_notMem (not_not.mpr hv),
         Set.indicator_of_notMem (not_not.mpr (hv_star.mpr hv))]
-    · obtain ⟨hv_out, hv_star_out⟩ : v ∉ S ∧ star v ∉ S := by
-        simpa [not_or] using hv
+    · obtain ⟨hv_out, hv_star_out⟩ : v ∉ S ∧ star v ∉ S := by simp_all
       rw [Set.indicator_of_mem hv, Set.indicator_of_mem (mt hv_star.mp hv)]
       simpa [HeckeChar.atUniformizer] using
         (h.atUniformizer_star (hS v hv_out) (hS (star v) hv_star_out)).symm

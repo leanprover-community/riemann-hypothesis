@@ -1,7 +1,6 @@
 module
 
 import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TensorProduct.Nontrivial
 public import Lib.PadicHodge.Kisin.Modules
 import Lib.PadicComparison.Descent.TestCategory
@@ -987,9 +986,7 @@ lemma pow_smul_gal_sub_mem_span_of_dvd {g : Gp p} {d : BPlus} {m : ℕ} {x : BdR
     simpa [hF, hgF, ← IsScalarTower.algebraMap_apply, smul_pow'] using
       congrArg (algebraMap BPlus BdR) hr
   have h_key : F ^ 2 * (g • x - x) = algebraMap Ainf BdR v * (F * algebraMap BPlus BdR t -
-      algebraMap BPlus BdR r * algebraMap BPlus BdR s) * algebraMap BPlus BdR d := by
-    linear_combination (F * algebraMap Ainf BdR v) * h_gx + (F * g • x - algebraMap BPlus BdR s) *
-      h_assoc - F * h_x - (algebraMap Ainf BdR v * algebraMap BPlus BdR s) * h_gF
+      algebraMap BPlus BdR r * algebraMap BPlus BdR s) * algebraMap BPlus BdR d := by grind
   refine mem_span_singleton.mpr ⟨v • (k.E.val ^ m • t - r * s), ?_⟩
   simpa [hF, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, pow_mul'] using h_key.symm
 

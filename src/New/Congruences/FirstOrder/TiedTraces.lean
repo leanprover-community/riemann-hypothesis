@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.RepresentationTheory.NormDeformation.Basic
 public import Lib.GaloisRep.TaylorWiles
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.FirstOrder.OnePrime
@@ -210,7 +211,7 @@ lemma mem_levelSpace_proIwahori (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (
       (D.lineRep Q j k).val y = y) :
     y.val ∈ levelSpace (localFormRep V κ (Q.apart.star_ne j j)).ρ proIwahori := by
   rintro ⟨g, hg_iw⟩
-  have hg : g ∈ blockParahoric (min 1) := proIwahori_le_blockParahoric (by omega) hg_iw
+  have hg : g ∈ blockParahoric (min 1) := proIwahori_le_blockParahoric (by lia) hg_iw
   obtain ⟨det_one, entry_one⟩ :=
     det_firstEntry_reduceGL_eq_one_of_mem_proIwahori (g := ⟨g, hg.1⟩) hg_iw
   have fixed : localFormRep V κ (Q.apart.star_ne j j) g y = y :=
@@ -256,8 +257,7 @@ lemma mem_parahoricEigenspace_det (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![]
     (residueRep_mulSingle hQ ⟨k, hk.1⟩ y).symm
   have det_eq : Matrix.GeneralLinearGroup.det (reduceGL ⟨k, hk.1⟩) = residueUnit k.val.det :=
     det_reduceGL ⟨k, hk.1⟩
-  rw [h_red, hy, MonoidHom.comp_apply, det_eq]
-  simp
+  simp_all
 
 end Parahoric
 
@@ -693,7 +693,8 @@ lemma norm_mul_traceElement_tameGenerator_eq_zero
   obtain ⟨P⟩ := Q.nonempty_localChoice i
   -- The dictionary for `p = 1` and the weight `1`; the diamond element fixes the norm.
   have dict := weightedSum_indDet_mul_tameTrace hQ hN ha P 1 g 1
-  rwa [weightedSum_one, sub_one_mul, mul_sum_monoidHom, sub_self, zero_mul, tameTrace_one] at dict
+  rwa [weightedSum_one, sub_one_mul, TauCeti.mul_sum_monoidHom, sub_self, zero_mul,
+    tameTrace_one] at dict
 
 omit [V.IsStd] [WeilData E] in
 /-- Let the auxiliary places be off the base level and `w = Q.place j`. The norm over the stabiliser
@@ -879,7 +880,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
   let S : D.integralEnd Q.place := (∑ g, D.residueRep Q g) * B 1
   have S_base (y : D.formsOfLevel Q.place) : (S.val y).val ∈ D.formsOfLevel ![] := by
     refine mem_formsOfLevel_empty_iff_residueRep_fixed.2 fun g ↦ ?_
-    rw [← FormEnd.mul_apply, ← Subalgebra.coe_mul, ← mul_assoc, mul_sum_monoidHom]
+    rw [← FormEnd.mul_apply, ← Subalgebra.coe_mul, ← mul_assoc, TauCeti.mul_sum_monoidHom]
   -- A form `w` of base level in a system where `δ` does not vanish is orthogonal to the values of
   -- `U'` by the chain lemma, and the finite groups fix it.
   have orth (x : D.Eigensystem Q.place) (hx : x.val ∈ D.Eigensystem ![]) (hδ : δ.val x ≠ 0)

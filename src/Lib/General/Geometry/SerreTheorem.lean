@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.RingTheory.Henselian
@@ -220,8 +219,7 @@ lemma eventually_mem_formSpan_of_mul_pow :
     refine ih (Function.update N j n) (update_lt_self_iff.2 (by lia)) (D + 1) (by lia) (f * x j)
       fun i ↦ ?_
     obtain rfl | hij := eq_or_ne i j
-    · rw [Function.update_self, mul_assoc, ← pow_succ', add_right_comm, add_assoc, ← h_exp]
-      exact hN i
+    · grind
     · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
       exact mul_mem_formSpan_succ j (hN i)
 
@@ -251,8 +249,7 @@ private lemma span_eval_coordSection_pow_eq_formSpan {k ι : Type} [CommRing k]
   ext y
   rw [mem_pow_iff_prod]
   constructor
-  · rintro ⟨c, rfl⟩
-    exact ⟨fun a ↦ x (c a), fun a ↦ mem_range_self (c a), (h_eval c).symm⟩
+  · grind
   · rintro ⟨g, hg, rfl⟩
     choose c hc using hg
     exact ⟨c, by simp [h_eval, hc]⟩

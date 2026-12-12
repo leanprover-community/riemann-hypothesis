@@ -4,8 +4,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.Tactic.Linter.Style
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import Lib.General.Geometry.LineBundles
@@ -317,9 +315,7 @@ lemma pointEquiv_pullSection (z : 𝟙_ (Over S) ⟶ A) :
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
   refine (h.isPullback.lift_fst _ _ _).trans ?_
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
-  exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
+  simp
 
 /-- The equivalence of points under base change commutes with precomposition. -/
 lemma pointEquiv_precomp {T U : Over S'} (t : T ⟶ U) (u : U ⟶ A') :

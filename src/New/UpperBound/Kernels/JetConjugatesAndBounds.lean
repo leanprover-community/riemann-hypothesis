@@ -141,12 +141,7 @@ lemma New.Space.map_selfDualAddChar_of_isJetConjugate {E : Type} [Field E] [CMTy
     have h_sum := h_conj (x • 2 + (N : 𝔸f E) • 1)
     rw [rho_finVec_rho_finVec, rho_finVec_rho_finVec, smul_comm _ b, ← smul_add] at h_jet
     simpa [V, IsJetConjugate, smul_eq_C_mul, -smul_add, ← h_sum, h_jet_ne] using h_jet
-  have h_left : half * (x * ((N : 𝔸f E) * 2)) = (N : 𝔸f E) * x := by
-    linear_combination (N : 𝔸f E) * x * two_mul_half (E := E)
-  have h_right : half * (b * (x * (star b * ((N : 𝔸f E) * 2)))) =
-      b * star b * ((N : 𝔸f E) * x) := by
-    linear_combination b * star b * ((N : 𝔸f E) * x) * two_mul_half (E := E)
-  rwa [h_left, h_right] at h_cmp
+  grind
 
 /-- Galois conjugates of jets. Let `V` be a hermitian space over `E P s` that is standard: its signs
 `ε` at the infinite places are `+1` and its point, an adelic basis that diagonalizes the form, is
@@ -196,7 +191,6 @@ theorem New.Parameters.exists_isJetConjugation {P : Parameters} {s : ℕ} {n : T
   · intro f hf
     refine Submodule.span_induction ?_ (by simp) (by simp +contextual) (by simp +contextual)
       (h_span hf)
-    rintro _ ⟨w, rfl⟩ x
     simp [hL, hχ, rho_finVec_rho_finVec, mul_left_comm stdLattice.half, mul_assoc]
   · intro f hf
     refine Submodule.span_induction ?_ (by simp [IsJetConjugate])
@@ -856,8 +850,7 @@ lemma sqrt_prod_pow_le_exp {Φ : Type*} [Fintype Φ] (I : Finset ℕ) (ρ : Φ �
           exact pow_le_exp_log_factorial_add _ _ _
       _ = exp (w + S / exp (u + L⁻¹)) := by
           simp only [hw, hS, ← exp_sum, sum_div, ← sum_add_distrib]
-          congr! 3
-          ring
+          grind
   grw [h_prod, h_tail, ← exp_half, add_div, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- The exponent `∑ (l / L + log l! + l * u) / 2` in the growth bound for Schur matrices. Here

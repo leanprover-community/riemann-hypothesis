@@ -7,11 +7,9 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Data.Set.Finite.List
 import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
-import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
 
@@ -147,11 +145,7 @@ theorem abs_wordWeight_sub_le (ν : n → ℤ) (w : List (n × n)) (a : n) :
     have h_diff : wordWeight ν ((c, d) :: w) a - wordWeight ν w a =
         (if a = c then 1 else 0) - (if a = d then 1 else 0) := by
       simp [wordWeight, Pi.single_apply]
-    calc |wordWeight ν ((c, d) :: w) a - ν a|
-        ≤ |wordWeight ν ((c, d) :: w) a - wordWeight ν w a| + |wordWeight ν w a - ν a| :=
-          abs_sub_le ..
-      _ ≤ 1 + w.length := add_le_add (by grind) ih
-      _ = ((c, d) :: w).length := by simp [add_comm]
+    grind
 
 /-- Let x be a K-highest vector of weight ν. The word w, a product of operators E_ab, sends x to a
 vector of weight `wordWeight ν w`. -/
@@ -222,7 +216,7 @@ theorem HCParam.IsKHighest.filtration_le_of_word_mem (hx : l.IsKHighest ρ ν x)
       · simp [hx_raise c d hcd h_upper]
     exact (mem_preimage _ U y).1 (mem_sInf.1 hy _ ⟨isStable_preimage _ hU, hx_preimage⟩) a b hab
   | succ s ih =>
-    refine sup_le (ih T hT fun w hw ↦ h_words w (by omega)) (iSup₂_le fun a b ↦ ?_)
+    refine sup_le (ih T hT fun w hw ↦ h_words w (by lia)) (iSup₂_le fun a b ↦ ?_)
     -- Prefixing one letter to a word of length at most `s` gives a word of length at most `s + 1`.
     have h_le : ρ.filtration ε x s ≤ preimage ⊤ T := ih _ (isStable_preimage ⊤ hT) fun w hw ↦
       (mem_preimage ⊤ T _).2 fun c d _ ↦ h_words ((c, d) :: w) (by simpa)
@@ -400,7 +394,6 @@ theorem HCParam.IsKHighest.casimirK_bound_of_highest (hx : l.IsKHighest ρ ν x)
     simpa [T, hρ.inner_E_left, ← mul_apply_eq_comp, -FunLike.coe_mul_eq_comp, sub_mul,
       (hD_comm ..).eq, hab, ((hD_comm ..).mul_right (commute_E_casimirK ..)).eq] using
       hz_orth (ρ.E b a u) (hU_stable b a hab.symm hu)
-  have : FiniteDimensional ℂ W := finiteDimensional_of_le inf_le_left
   obtain ⟨μ, z, ⟨hzU, hz_orth⟩, hz_ne, hz_wt, hz_high⟩ := l.exists_highest_vector W hW_ne hW_stable
   -- `z` is not orthogonal to all words of length `≤ s`: the orthogonal complement of `z` is stable
   -- under the compact lowering operators, whose adjoints kill `z`, so it would contain
@@ -598,8 +591,7 @@ theorem casimirKValue_lowestKType_add_le {A : ℕ} {l : HCParam ε}
     have hab_ne : a ≠ b := ne_of_apply_ne ε hab
     have h_separated : 1000 * (Fintype.card n : ℤ) ^ 3 ≤ |l a - l b| := by
       have h_threshold := hl.gap a b hab
-      rify [gapThreshold] at h_threshold ⊢
-      linarith [A.cast_nonneg (α := ℝ)]
+      grind
     -- The weight of `z` is `Λ + μ` with `μ = e_a - e_b`, and the Casimir bound applies to it.
     let μ : n → ℤ := Pi.single a 1 - Pi.single b 1
     have h_lower : -(Fintype.card n : ℤ) ^ 3 - 2 ≤ l a - l b := by
@@ -922,8 +914,7 @@ theorem New.mem_orthogonal_filtration_of_casimirK {n : Type} [Fintype n] [Decida
       congrArg re (hJ.isKInvariantForm.sum_inner_casimirK h a a)
   have h_le : (l.casimirKValue l.lowestKType + 2 * t) * ∑ i : I, ‖J i a‖ ^ 2 ≤
       θ * ∑ i : I, ‖J i a‖ ^ 2 :=
-    ((hJ.casimirK_bound a ih).trans (by gcongr; exact sub_le_self _ (sq_nonneg _))).trans_eq
-      h_eigen.symm
+    ((hJ.casimirK_bound a ih).trans (by gcongr; simp)).trans_eq h_eigen.symm
   refine orthogonal_le (filtration_mono ((Nat.cast_le (α := ℝ)).1 ?_)) ha_perp
   linarith [le_of_mul_le_mul_right h_le h_pos, t.cast_nonneg (α := ℝ)]
 

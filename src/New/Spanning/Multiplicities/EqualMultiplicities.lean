@@ -2,7 +2,6 @@ module
 
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.LinearAlgebra.PID
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -92,8 +91,7 @@ lemma exists_heckeAlgebra_inner_eq_inner_translate {γ : Gf D.E D.RowIndex}
   let K : Subgroup D.offLevelGroup := (stdLevel D.E D.RowIndex).subgroupOf D.offLevelGroup
   have h_closed : IsClosed (D.offLevelGroup : Set (Gf D.E D.RowIndex)) := by
     have h_eq : (D.offLevelGroup : Set (Gf D.E D.RowIndex)) =
-        ⋂ w ∈ Set.range D.chosenPlace, {k | k.atPlace w = 1} := Set.ext fun k ↦ by
-          simp [mem_trivialOn]
+        ⋂ w ∈ Set.range D.chosenPlace, {k | k.atPlace w = 1} := Set.ext fun k ↦ by simp
     rw [h_eq]
     exact isClosed_biInter fun w _ ↦ isClosed_eq (continuous_atPlace w) continuous_const
   have h_compact : IsCompact (K : Set D.offLevelGroup) :=

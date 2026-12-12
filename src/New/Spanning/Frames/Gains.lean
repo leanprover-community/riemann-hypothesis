@@ -338,9 +338,7 @@ theorem Gauge.pivotL1Norm_sq_le_of_deep {k : T.G → T.G → ℂ} {d g : T.G} {�
         have h_sq : (B ^ (2 : ℝ)⁻¹) ^ 2 = B := rpow_inv_natCast_pow two_ne_zero B
         rw [h_sq]
     _ = ε ^ F.volumeExponent * ((Γ.loss ^ 𝔰.ϱ) ^ 2 * (Γ.loss ^ (10 ^ 4 * 𝔰.n)) ^ 𝔰.ϱ) *
-          (F.weightedSquareSum k x l g / F.depthWeight l g x) := by
-        simp only [B]
-        ring
+          (F.weightedSquareSum k x l g / F.depthWeight l g x) := by grind
     _ ≤ _ := by grw [h_const]
 
 section FormMajorant
@@ -717,9 +715,7 @@ lemma Gauge.lintegral_heisenbergMeasure_le_of_heads (hk : F.IsCut W) {i : ℕ} (
         -- The column is its own lift.
         ⟨_, fun _ _ ↦ rfl, by simpa only [inv_inv] using h_col n hn.2.1 hn.2.2⟩⟩
   have h_modulus : P.modulus (↑(-ξ * p i) * ↑(p i)⁻¹) = P.modulus ξ := by simp
-  have h_exp : 100 * 𝔰.n * (99 * 𝔰.n ^ 2 + 999 * 𝔰.n ^ 2 + 31) ≤ 10 ^ 6 * 𝔰.n ^ 3 := by
-    have h_cube : 𝔰.n ≤ 𝔰.n ^ 3 := Nat.le_self_pow three_ne_zero _
-    linarith
+  have h_exp : 100 * 𝔰.n * (99 * 𝔰.n ^ 2 + 999 * 𝔰.n ^ 2 + 31) ≤ 10 ^ 6 * 𝔰.n ^ 3 := by grind
   grw [Γ.parseval_heisenbergMeasure_le i (-ξ * p i) (p i)⁻¹ 1 C ker₂ g y h_twist h_supp
     h_centre, h_modulus, pow_le_pow_right₀ Γ.one_le_loss h_exp]
 
@@ -782,10 +778,8 @@ lemma Gauge.lintegral_indicator_le_of_section (hx : x ∈ F.positions)
             unipotentBelow_le_partialUnitriangularGroup hn_low]
       _ ≤ r g * (C * (B g / F.depthWeight (i + 1) g x)) := by grw [h_section g]
       _ = C * (F.depthWeight (i + 1) g x * (B g / F.depthWeight (i + 1) g x) *
-            F.invDepthWeight i x (weylElem i p * g)) := by
-          simp only [r]
-          ring
-      _ = _ := by rw [h_cancel]
+            F.invDepthWeight i x (weylElem i p * g)) := by grind
+      _ = _ := by simp_all
   have h_inv : (floorGroup (i + 1)).FixesLeft u := by
     intro σ hσ g
     have h_near : F.IsNear (i + 1) (w * (σ * g)) ↔ F.IsNear (i + 1) (w * g) := by
@@ -956,14 +950,10 @@ lemma Gauge.partialCorrelation_mul_eq_integral_sectionPoint (Γ : Gauge F) (hk :
     simp
   have h_dual : star (Pi.single (eStar i) (1 : A)) ⬝ᵥ T.splitGram *ᵥ orbitPoint i.succ σ = 0 := by
     have h_ne : Sum.inl i ≠ 𝔰.besselFrame i.succ := fun h ↦ by simp [← h] at h_floor
-    rw [h_orth _ (by simp)]
-    simp [h_ne]
+    simp_all
   have h_form : star (sectionPoint i (star (p i).val) (P.heisenbergElem (T := T) i t)) ⬝ᵥ
         T.splitGram *ᵥ orbitPoint i.succ σ =
-      -(p i).val * star ω ⬝ᵥ T.splitGram *ᵥ orbitPoint i.succ σ := by
-    simp only [hμ, star_smul, star_add, star_sub, star_star, smul_dotProduct, add_dotProduct,
-      sub_dotProduct, h_e, h_dual, smul_eq_mul]
-    ring
+      -(p i).val * star ω ⬝ᵥ T.splitGram *ᵥ orbitPoint i.succ σ := by simp_all
   have h_freq : -(F.levelUnit⁻¹.val * ((p i / q i).val - 1)) = -ξ.val * -(p i).val := by
     rw [hξ, div_eq_mul_inv, Units.val_mul]
     linear_combination -F.levelUnit⁻¹.val * (p i).inv_mul

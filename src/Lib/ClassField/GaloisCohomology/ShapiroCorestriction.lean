@@ -196,8 +196,7 @@ lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
     simpa using congrArg (fun γ : Γ ↦ M.ρ γ v) (h_st x g)
   -- The value of `F (t x g, t (g⁻¹ • x) k)` at the coset `(s x)⁻¹ • x`, which is `U`, from `hc`.
   have hc_at : F (t x g, t (g⁻¹ • x) k) ((s x)⁻¹ • x) =
-      M.ρ (t x g) (c (t (g⁻¹ • x) k)) - c (t x (g * k)) + c (t x g) := by
-    rw [hs_inv, hc, (Subtype.ext h_t_mul : t x g * t (g⁻¹ • x) k = t x (g * k))]
+      M.ρ (t x g) (c (t (g⁻¹ • x) k)) - c (t x (g * k)) + c (t x g) := by simp_all
   linear_combination (norm := skip) h_cocycle_at g k (s (k⁻¹ • g⁻¹ • x)) +
     h_cocycle_at (s x) (t x g) (t (g⁻¹ • x) k) - h_cocycle_at g (s (g⁻¹ • x)) (t (g⁻¹ • x) k)
   -- Unfold `b` and rewrite by these identities; then all terms cancel.
@@ -278,9 +277,8 @@ lemma resH2_cyclicClass_eq_zero_of_nsmul_eq {χ : ↥(QZChar Γ)} {k : ℕ} {r :
   -- The symbol is additive in both arguments: `(χ, k • r) = (k • χ, r)` on `U`. The first step
   -- holds by definition: restricting a symbol restricts the character and the invariant.
   calc _ = cyclicClass (M.restrictTo U).ρ (QZChar.comap (subgroupIncl U) χ) (k • r') := rfl
-    _ = cyclicClass (M.restrictTo U).ρ (k • QZChar.comap (subgroupIncl U) χ) r' := by
-      simp only [map_nsmul, nsmul_apply]
-    _ = 0 := by rw [hχ, map_zero, AddMonoidHom.zero_apply]
+    _ = cyclicClass (M.restrictTo U).ρ (k • QZChar.comap (subgroupIncl U) χ) r' := by simp
+    _ = 0 := by simp_all
 
 omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
 /-- `resH2_cyclicClass_eq_zero_of_nsmul_eq` with its two conditions on `U` (`U` fixes `r`, and

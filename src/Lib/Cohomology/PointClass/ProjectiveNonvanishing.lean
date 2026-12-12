@@ -103,8 +103,7 @@ def thickeningOver.oneSubMu :
           have h_zero : mulMu c x * mulMu c y = 0 := by
             exact (mulMu_proj_mul c (mulMu c x) y).symm.trans
               (by rw [proj_mulMu, zero_mul, map_zero])
-          rw [map_add, mul_sub, sub_mul, sub_mul, mul_one, one_mul, h_zero, sub_zero, sub_sub,
-            mul_one] }
+          grind }
   naturality c d f := by
     refine ext fun t ↦ Gm.ext.2 (.symm ?_)
     change thickeningOver.map f (1 - mulMu c t.down) = 1 - mulMu d (genericOver.map f t.down)
@@ -127,8 +126,7 @@ lemma thickeningOver.shortExact_oneSubMu :
     have h_app (x : (asModules PadicTest.genericAlg).obj c) :
         (show (thickeningOver.obj c)ˣ from ((oneSubMu.app c).hom ⟨x⟩).down).val =
           1 - mulMu c x := rfl
-    have h_val := (h_app s).symm.trans ((Gm.ext.mp h_eq).trans (h_app t))
-    exact congrArg ULift.up (h_inj c (sub_right_injective h_val))
+    grind
   · -- Exactness applied to `1 - u`: the units with image `1` are those of the form `1 - mulMu t`.
     have hproj : proj c (1 - u.val) = 1 - proj c u.val :=
       (c.thickeningProj.map_sub 1 u.val).trans
@@ -453,9 +451,7 @@ lemma teichmullerCoordinate_mul_inv (c : PadicTest) (t : monoidAlg ℚ ⟶ tilt 
       (teichmullerCoordinate (k := k) c ⟨discToTorus (-coeHom) ≫ t⟩).down 0 = 1 := by
   have h_coord (g : ℚ≥0 →+ ℚ) :
       (discToTorus g ≫ t).hom (AddMonoidAlgebra.single 1 1) =
-        t.hom (AddMonoidAlgebra.single (g 1) 1) := by
-    change t.hom (AddMonoidAlgebra.mapDomain g (AddMonoidAlgebra.single 1 1)) = _
-    exact congrArg t.hom (AddMonoidAlgebra.mapDomain_single ..)
+        t.hom (AddMonoidAlgebra.single (g 1) 1) := by simp
   let liftCoord := (teichmullerLift (k := k) c).comp t.hom.toMonoidHom
   let u : AddMonoidAlgebra OFlat ℚ := .single 1 1
   let v : AddMonoidAlgebra OFlat ℚ := .single (-1) 1
@@ -918,11 +914,7 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
   have h_sq : μ * μ = 0 := by
     change mulMu c 1 * mulMu c 1 = 0
     rw [← mulMu_proj_mul, proj_mulMu, zero_mul, map_zero]
-  have h_cancel : (1 - μ) * (1 + μ) = 1 := by
-    calc
-      _ = 1 - μ * μ := by ring
-      _ = 1 := by rw [h_sq, sub_zero]
-  rw [← mul_assoc, h_cancel, one_mul]
+  grind
 
 /-- Let `one : ℤ[disc] → R[1/p]` send every point of the disc to `1`. Then the map from the point to
 `R[1/p]` through the origin of the disc `true` and `one` is a unit for the multiplication of

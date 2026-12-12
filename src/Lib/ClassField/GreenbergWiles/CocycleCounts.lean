@@ -155,8 +155,7 @@ private lemma exists_act_sub_nsmul_eq_nsmul_of_symbol_eq_zero {G K : Type} [Grou
   obtain ⟨y, hyE⟩ := y
   obtain ⟨w, rfl⟩ := y.exists_nsmul (ne l)
   -- The `l`-th root `w` is fixed by every `frob i`, as the symbols vanish.
-  have h_frob (i : ι) : unitsRep (frob i) w = w :=
-    sub_eq_zero.mp (by simpa [hy i] using (hb ⟨l • w, hyE⟩ w rfl i).symm)
+  have h_frob (i : ι) : unitsRep (frob i) w = w := sub_eq_zero.mp (by grind)
   -- So `c = z w - n • w` is an `N`-unit of the field of `U`, and `z y - n • y = l • c`.
   have h_mul :
       l • (unitsRep z w - n • w) =
@@ -573,7 +572,6 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   rw [DiscreteModule.HasFewCocycles, h_left, h_right]
   refine ⟨⟨?_, ?_⟩, fun h_cyc _ ↦ ?_⟩
   · have h_nonempty : Nonempty H₀ := ⟨0, by simp⟩
-    have : Nonempty r.range := ⟨0⟩
     exact mul_pos (mul_pos card_pos card_pos) card_pos
   · grw [r.range.card_le_card_addGroup, Finite.card_subtype_le]
   -- Equality, first part: every `x` kills torsion, since `z` acts on a torsion element `y` by an
@@ -639,8 +637,7 @@ lemma New.IsLargeLevel.SplitPlaces.fixes_sub_of_frobeniiDetectRoots {K ι : Type
   have htors : l • (unitsRep g x - x) = 0 := by rw [smul_sub, ← map_nsmul, hg, sub_self]
   have hz_fix : unitsRep z (unitsRep g x - x) = unitsRep g x - x := by
     simpa using cyclotomicCharMod_eq_iff_unitsRep.mp hz htors
-  rw [map_sub] at hz_fix
-  linear_combination (norm := (simp; abel)) hswap + hz_fix
+  grind
 
 /-- The exact count over an open subgroup `B` of `G = Gal(Ω/K)` that contains `U` and `z`. Let `K`
 be totally complex, let `S` be split places for `l`, and let `z` fix the `l`-th roots of unity.

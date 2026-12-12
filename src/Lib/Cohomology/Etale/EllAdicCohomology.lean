@@ -114,8 +114,7 @@ def ellAdicCohom (n : ℕ) : (Over (Spec R))ᵒᵖ ⥤ ModuleCat ℚ_[ℓ] :=
       map_id X := ModuleCat.hom_ext <| LinearMap.restrictScalars_injective ℤ_[ℓ] <|
         TensorProduct.ext' fun r x ↦ by
           change r ⊗ₜ H.map ellAdicCoeff (freeAb.map (mapOnTests (𝟙 X.unop))) n x = r ⊗ₜ x
-          rw [show mapOnTests (𝟙 X.unop) = 𝟙 _ from Functor.whiskerLeft_id testIncl,
-            freeAb.map_id, H.map_id]
+          simp
       map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
         (ellAdicPull_mapOnTests_comp (ℓ := ℓ) g.unop f.unop x).symm }
 
@@ -131,8 +130,7 @@ def ellAdicCohom.galoisAction (X : Over (Spec R)) (n : ℕ) :
       map_mul' g g' := LinearMap.ext fun x ↦ by
         let tr (h : Ω ≃ₐ[R] Ω) :
             ((geomPoints R Ω).op.obj ⟨X⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨X⟩).unop :=
-          baseChangeTransition (pointsToBase X.hom) (CommRingCat.ofHom h)
-            (by ext r; exact h.commutes r)
+          baseChangeTransition (pointsToBase X.hom) (CommRingCat.ofHom h) (by ext r; simp)
         have h_tr : tr g ≫ tr g' = tr (g * g') := by
           ext B z
           exact baseChangeOf.ext rfl fun _ ↦ rfl
@@ -151,8 +149,7 @@ lemma ellAdicCohom.map_galoisAction {X Y : Over (Spec R)} (f : X ⟶ Y) (g : Γ)
     ((geomPoints R Ω).op.map f.op).unop
   let tr (Z : Over (Spec R)) :
       ((geomPoints R Ω).op.obj ⟨Z⟩).unop ⟶ ((geomPoints R Ω).op.obj ⟨Z⟩).unop :=
-    baseChangeTransition (pointsToBase Z.hom) (CommRingCat.ofHom g_aut)
-      (by ext r; exact g_aut.commutes r)
+    baseChangeTransition (pointsToBase Z.hom) (CommRingCat.ofHom g_aut) (by ext r; simp)
   have h_comm : fm ≫ tr Y = tr X ≫ fm := by
     ext B z
     exact baseChangeOf.ext rfl fun _ ↦ rfl

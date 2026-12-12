@@ -145,7 +145,8 @@ lemma IsSchwartzVector.adjointDatum {y : PairFock E u s} (hy : IsSchwartzVector 
   intro N
   calc fockMoment N (Exchange.adjointDatum y)
       = ∫⁻ x, (1 + ‖f.realEquiv x‖ₑ) ^ N * ‖y (f.realEquiv x)‖ₑ ∂normalizedVolume _ := by
-        simp only [eNorm_eq_nnNorm, h_norm]
+        simp only [fockMoment, Exchange.adjointDatum, CoordChange.realMap_apply, RingHom.id_apply,
+          eNorm_eq_nnNorm, h_norm]
         rfl
     _ = fockMoment N y := h_measure.lintegral_comp_emb f.realEquiv.measurableEmbedding
         fun x ↦ (1 + ‖x‖ₑ) ^ N * ‖y x‖ₑ
@@ -347,8 +348,7 @@ lemma exists_rowColExchangeIdentity_of_even_rank (U : Space E b u)
         negCount (u ⊕ᵥ (hyperbolicSigns Unit ⊕ᵥ s₁)) = negCount u + (1 + negCount s₁) := by
       simp +arith [negCount_sumElim, negCount_one_and_neg_one]
     rw [h_count, card_sum]
-    omega
-  have : Nonempty (b ⊕ p) := ⟨.inr (Classical.arbitrary p)⟩
+    lia
   have h_zero_term : realSlice ((removePlanes b W₀).symm.comp A) U 0 x' = y := by
     rw [realSlice_zero_comp U W (removePlanes b W₀).symm A x', hx'_zero, hw_zero]
   rw [← h_zero_term]
@@ -411,8 +411,7 @@ lemma exchange_of_matches (U : Space E b u) (μ : InfinitePlace E → ℤ)
           thetaSmall W (flipSpace U) 𝔠 (adjointDatum y) Ψ g) := by
         rw [h_eq, Pi.smul_apply, smul_eq_mul, mul_left_comm]
     _ = c * d * ∫ h : G E u, pairTheta U W (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ n)
-          (localDatum U W y Ψ 𝔠.readsAt) (h, g) ∂U.quotMeasure := by
-        rw [h_form Φ Ψ hΨ_mem hΦΨ g, mul_assoc]
+          (localDatum U W y Ψ 𝔠.readsAt) (h, g) ∂U.quotMeasure := by grind
 
 end
 
@@ -634,11 +633,10 @@ lemma exists_equalRankThetaRatio_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ
   have h_top : ThetaLargeVanishes 𝔠 (hyperbolicSum m (hyperbolicSum Unit X))
       ((stdSpace E m).neg.sum (hyperbolicSum Unit X))
       (sumAssoc m m ((Unit ⊕ Unit) ⊕ n)).symm :=
-    thetaLargeVanishes_of_equalRankThetaRatio_eq_zero X ⟨k + negCount s, by omega⟩ (by omega)
-      h_zero
+    thetaLargeVanishes_of_equalRankThetaRatio_eq_zero X ⟨k + negCount s, by lia⟩ (by lia) h_zero
   have h_bottom : ThetaLargeVanishesOnDetVectors 𝔠 k (stdSpace E m) (stdSpace E Empty)
       (sumEmpty m Empty) := by
-    refine (h_top.onDetVectors k).of_add_planes hμ (j := 2 * k + 1 + negCount s) (by omega) _ _ _
+    refine (h_top.onDetVectors k).of_add_planes hμ (j := 2 * k + 1 + negCount s) (by lia) _ _ _
       ?_ ?_ ?_ ?_
     all_goals simp +arith [hm, h_rank, negCount_sumElim, negCount_one_and_neg_one]
   have h_vanish : thetaLarge (stdSpace E m) (stdSpace E Empty) 𝔠 vacVector
@@ -795,13 +793,11 @@ lemma exists_equalRankThetaRatio_sq_eq (hv : IsSchwartzVector v) :
     h_reverse_exchange 𝔠
   have h_integral_orders : vol * ξ = c₂ * (c₁ * vol) :=
     eq_mul_of_integral_pairTheta J γ f h_forward_integral h_reverse_integral
-  have h_exchange_product : ξ = c₂ * c₁ :=
-    mul_left_cancel₀ h_vol (by linear_combination h_integral_orders)
+  have h_exchange_product : ξ = c₂ * c₁ := mul_left_cancel₀ h_vol (by grind)
   -- Opposite rank differences give reciprocal L-value factors; the normalized ratio remains.
   have h_reciprocal_L_values : lValueProdInt 𝔠 k * lValueProdInt 𝔠 (-k) = 1 := by
     simp [lValueProdInt_natCast, lValueProdInt_neg_natCast, (lValueProd_pos 𝔠 k).ne']
-  calc ratio 𝔠 ^ 2 = (lValueProdInt 𝔠 k * ratio 𝔠) * (lValueProdInt 𝔠 (-k) * ratio 𝔠) := by
-        rw [mul_mul_mul_comm, h_reciprocal_L_values, one_mul, sq]
+  calc ratio 𝔠 ^ 2 = (lValueProdInt 𝔠 k * ratio 𝔠) * (lValueProdInt 𝔠 (-k) * ratio 𝔠) := by grind
     _ = B * C * ‖ξ‖ ^ 2 := by
         simp only [ratio, ← hc₁, ← hc₂, h_exchange_product, norm_mul]
         ring
@@ -1086,16 +1082,14 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
   have h_card : card n = 2 * card b + 2 * e := by
     rw [← card_congr σ, card_sum, h_rank]
     ring
-  have h_weight (w : NumberField.InfinitePlace E) : (card n / 2 - negCount s : ℕ) ≤ μ w := by
-    have h_bound : (card n : ℤ) ≤ 2 * μ w + 2 * negCount s := hμ w
-    omega
+  have h_weight (w : NumberField.InfinitePlace E) : (card n / 2 - negCount s : ℕ) ≤ μ w := by grind
   obtain ⟨z, hz, C₀, hC₀, h_value⟩ :
       ∃ z : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
         IsSchwartzVector z ∧ ∃ C₀ ≠ (0 : ℝ),
           ∀ 𝔠 : SplitTameChar E μ, equalRankThetaRatio (hyperbolicSum Unit W) 𝔠 z = C₀ :=
-    exists_equalRankThetaRatio_eq_const W μ (card n / 2 - negCount s) (by omega) h_weight
+    exists_equalRankThetaRatio_eq_const W μ (card n / 2 - negCount s) (by lia) h_weight
   obtain ⟨C, x, hx, h_core⟩ := exchange_of_matches W V' μ V σ W (removePlanes Unit W) hz hv h_signs
-    (by omega) (by simp)
+    (by lia) (by simp)
   refine ⟨C₀ / C, x, hx, fun 𝔪 ν χ ⟨h_ne, ψ, hν, h_ram, hχ⟩ ↦ ?_⟩
   -- the tame character ramified at the primes of `𝔪`
   have h_places : 𝔪.places.toFinite.toFinset = 𝔪.places := 𝔪.places.toFinite.coe_toFinset
@@ -1107,10 +1101,8 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
       weight_pos := fun w ↦ by linarith [hμ w] }
   obtain ⟨c, hc, h_exch⟩ := h_core 𝔠
   -- the size of `c`: the right side below is not zero, so neither `C` nor `c` is
-  have hL : lValueProdInt 𝔠 e = lValueProd 𝔪.places ν e := by
-    rw [lValueProdInt_natCast, h_places]
-  replace hc : C * ‖c‖ ^ 2 = lValueProd 𝔪.places ν e * C₀ := by
-    rw [hc, show (card a - card n / 2 : ℤ) = e by omega, hL, h_value]
+  have hL : lValueProdInt 𝔠 e = lValueProd 𝔪.places ν e := by rw [lValueProdInt_natCast, h_places]
+  replace hc : C * ‖c‖ ^ 2 = lValueProd 𝔪.places ν e * C₀ := by grind
   have hL_ne : lValueProd 𝔪.places ν e ≠ 0 := hL.symm.trans_ne (lValueProdInt_pos 𝔠 e).ne'
   obtain ⟨_, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
   have h_size : ‖c‖ ^ 2 = C₀ / C * lValueProd 𝔪.places ν e := by
@@ -1173,8 +1165,7 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
   set γ : AutChar E := rankTwist ν⁻¹ n
   have h_card : card n = card a + card b := by rw [add_comm, ← card_sum, card_congr σ]
   -- The splitting characters determine `α * α' = γ`.
-  have h_char : α * α' = γ :=
-    (spaceChar_mul_spaceChar_eq_iff h_card ⟨card b + e, by omega⟩).1 h_prod
+  have h_char : α * α' = γ := (spaceChar_mul_spaceChar_eq_iff h_card ⟨card b + e, by lia⟩).1 h_prod
   have h_char' : γ * α⁻¹ = α' := by rw [← h_char, mul_inv_cancel_comm]
   -- The twist law on both kernels, with the factor `d = α (det g)⁻¹`.
   let d : ℂ := (α.val g.det : ℂ)⁻¹

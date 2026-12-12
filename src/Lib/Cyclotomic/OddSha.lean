@@ -342,8 +342,7 @@ lemma New.length_shaOdd_zero_le_addVal_classNumber (E : Type) [Field E] [NumberF
   calc length O (shaOdd l E O 0 n) ≤ addVal O (∏ i, m i : ℕ) :=
       length_le_of_detecting_points (LinearEquiv.funUnique Unit O _)
         (fun z hz ↦ (h_pts z hz).left) fun z hz ↦ (h_pts z hz).right
-    _ ≤ addVal O (classNumber E) :=
-      addVal_le_iff_dvd.mpr (Nat.cast_dvd_cast (by simpa [iInf_of_isEmpty] using h_dvd))
+    _ ≤ addVal O (classNumber E) := addVal_le_iff_dvd.mpr (Nat.cast_dvd_cast (by simp_all))
 
 /-- The last step of splitting by characters. Let `x` be odd: `x (conjGal g) = -x g`, where
 `conjGal g = c g c` for the complex conjugation `c`. Let finitely many maps `z ψ` satisfy
@@ -365,8 +364,7 @@ private lemma four_mul_totient_smul_eq_zero_of_sum_eq {E : Type} [Field E] [Numb
     Fintype.sum_congr _ _ fun ψ ↦ h_even ψ g
   rw [h_sum, h_sum, conjGal_conjGal] at h_even_sum
   change (4 * φ N) • x g () = 0
-  simp only [nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-  linear_combination h_even_sum + 2 * ((φ N : ℕ) : QuotSpan (l ^ n : O)) * hx_sum
+  grind
 
 /-- Let `x` on `Gal(Ω/E)` vanish on the inertia groups at places of `E` prime to `l` and on
 `shaLocalSet l E e`, where `e ≠ 0`. Let `g` lie in an inertia group at a place prime to `l`, or in

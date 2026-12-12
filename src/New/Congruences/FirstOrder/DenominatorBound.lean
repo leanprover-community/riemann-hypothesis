@@ -96,8 +96,7 @@ lemma exists_det_one_sub_ne_zero {ℓ : ℕ} [ThePrime ℓ] {Y G n : Type} [Fint
       ∀ x : Y, value x ≠ 0 := by
   have h_eval (M : Matrix n n (PadicAlgCl ℓ)) : (1 - M).det = M.charpoly.eval 1 := by
     rw [Matrix.eval_charpoly, map_one]
-  have h_exists (x : Y) : ∃ g : G, (1 - u x g).det ≠ 0 := by
-    simpa only [h_eval, Polynomial.IsRoot.def] using h_reg x
+  have h_exists (x : Y) : ∃ g : G, (1 - u x g).det ≠ 0 := by simp_all
   choose elt h_elt using h_exists
   have h_mem (x : Y) : (1 - u x (elt x)).det ∈ intQpBar ℓ := by
     rw [h_eval, Polynomial.eval_eq_sum_range]
@@ -315,8 +314,7 @@ lemma exists_ellVal_le_and_diagOp_mem_ellIntegralForms {r n : Type} [Fintype r] 
         (fun x ↦ h_isRepOfType J Q.place h_good x x.prop)
         (fun x ↦ h_quad J Q.place h_good x x.prop) x₁ h_lift h_sel_ne_top h𝒥 he
   refine ⟨J, inferInstance, Q.place, s, fun x hx ↦ ?_, fun l hl hl_int y hy h_supp h_agree ↦ ?_⟩
-  · obtain rfl : x = x₁ := Subtype.ext hx
-    exact h_val
+  · grind
   · refine h_op l hl D.chosenGroupOrder hl_int y hy h_supp fun s' hs' ↦ ?_
     exact h_agree s' fun x hx h_not_weak ↦ hs' x (h_factor ⟨x, hx⟩ h_not_weak)
 
@@ -488,9 +486,7 @@ lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {ϑ : D.Twist} {r n : 
     by_contra h_none
     obtain ⟨z, hz, -⟩ := hv.exists_hasLiftHeckePolynomial
     have h_lifts : ∀ y ∈ ({v} : Set O.FormV), ∃ z : FinPlace D.E → ℕ → ℂ,
-      O.HasLiftHeckePolynomial y z := by
-      rintro y rfl
-      exact ⟨z, hz⟩
+      O.HasLiftHeckePolynomial y z := by grind
     have h_line : span ℂ {v} ≤ (typeProjection O c).ker := by
       refine le_of_isotypic_mem (fun w hw hS j ↦
         span_mem_invtSubmodule_heckePolyOnForms h_lifts w hw hS (j : ℕ)) ?_
@@ -523,8 +519,7 @@ lemma IsLiftGenerator.exists_isMainSummandLike {ϑ : D.Twist} {r n : Type} [Fint
   have h_lift : HasLiftTrace ϑ.invAvatar R O.rankDiff (normalizedRep O x.galRep) :=
     h_trace hμ hz (isEigenform hvx.mem hvx.ne_zero) (attached_galRep hvx.mem hvx.ne_zero)
   -- `V.rankDiff` and `O.rankDiff` are both `card n - card r` by definition.
-  have hR_O : IsMainSummandLike D O.rankDiff τ R := hR
-  exact ⟨τ, R, hR_O, h_lift, γ, h_sel⟩
+  grind
 
 /-- Let `w` be a split place such that neither `w` nor its conjugate lies in `O.places`, the places
 of the level of the pair `O`, and let `ξ` be any complex number. The Hecke polynomial operator at
@@ -957,8 +952,6 @@ theorem denominatorLe_clearingBound {P : Parameters} {D : Data P} {ℓ : ℕ} [T
     (h_span : Z ≤ span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z (twistError ℓ D) y}) :
     DenominatorLe ι.ιℓ O E Z (clearingBound D ℓ * log ℓ) := by
   obtain ⟨Λ, h_det, h_int, h_pair⟩ := exists_operator_det_clearingBound ϑ hϑ h_span
-  refine ⟨Λ, h_det, fun y hy hy_test ↦ ⟨?_, fun y' hy' ↦ ?_⟩⟩
-  · exact h_int y hy hy_test
-  · exact h_pair y' y (hy' _) hy hy_test
+  refine ⟨Λ, h_det, fun y hy hy_test ↦ ⟨?_, fun y' hy' ↦ ?_⟩⟩ <;> simp_all
 
 end New.Selmer

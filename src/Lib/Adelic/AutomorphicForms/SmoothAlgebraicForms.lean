@@ -312,11 +312,9 @@ lemma hcParameter_sub_succ {N p : ℕ} (w : Φ) (hp : p + 1 < N) :
     hcParameter κ e N w p - hcParameter κ e N w (p + 1) = 2 * κ w (p + 1) + 2 := by
   classical
   have h_row : diagramWeight (fun _ ↦ N) κ (w, p) =
-      diagramWeight (fun _ ↦ N) κ (w, p + 1) + κ w (p + 1) := by
-    rw [GL.diagramWeight_eq_succ_add, ite_eq_left hp]
+      diagramWeight (fun _ ↦ N) κ (w, p + 1) + κ w (p + 1) := by grind
   simp only [hcParameter, h_row]
-  push_cast
-  ring
+  grind
 
 /-- Let L be a sequence of integers with L(p) − L(p+1) = 2κ_w(p+1) + 2 whenever p + 1 < N. If L
 agrees with `New.hcParameter κ e N w` at one index q < N, then it agrees with it at every p < N.
@@ -332,10 +330,8 @@ lemma hcParameter_eq_of_steps (w : Φ) (L : ℕ → ℤ)
     induction p with
     | zero => rfl
     | succ p ih =>
-      linarith [ih (Nat.lt_of_succ_lt hp), h_step p hp,
-        hcParameter_sub_succ (κ := κ) (e := e) w hp]
-  intro p hp
-  linarith [diff_const p hp, diff_const q hq]
+      linarith [ih (Nat.lt_of_succ_lt hp), h_step p hp, hcParameter_sub_succ (κ := κ) (e := e) w hp]
+  grind
 
 variable [DecidableEq Φ]
 

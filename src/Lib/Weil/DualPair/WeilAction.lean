@@ -641,8 +641,7 @@ lemma exists_level_pairWeil {E : Type*} {n n' : Type} {s : n → ℤˣ} {s' : n'
       circleChar_inv_apply, χ]
     fun_prop
   have h_char : ∀ᶠ k in nhds 1, pairChar a b (embed k) = 1 :=
-    (char_eventually_eq_one χ h_χ_cont).mono fun k hk ↦
-      show ((χ k : Circle) : ℂ) = 1 by rw [hk, Circle.coe_one]
+    (char_eventually_eq_one χ h_χ_cont).mono fun k hk ↦ show ((χ k : Circle) : ℂ) = 1 by simp_all
   have h_fix : ∀ᶠ k in nhds 1, (S.hom T).ω (1, (G.onHom (embed k)).2) f = f :=
     ((G.continuous_onHom.comp embed.continuous).snd.tendsto' 1 1 (by simp)).eventually
       (Space.eventually_omega_eq_self hf)

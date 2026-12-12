@@ -63,8 +63,7 @@ theorem three_mul_sum_sq_of_injOn {α : Type*} (s : Finset α) (f : α → ℤ) 
     exact mem_image.2 ⟨⟨(#s - 1 - k).toNat, by lia⟩, mem_univ _, by grind⟩
   have h_image : s.image f = univ.image g := eq_of_subset_of_card_le h_subset <| by
     simp [card_image_of_injective _ hg_inj, card_image_of_injOn h_inj]
-  have h_sq (k : Fin #s) : (g k : ℚ) ^ 2 = 4 * (((#s : ℚ) - 1) / 2 - k) ^ 2 := by
-    push_cast [g]; ring
+  have h_sq (k : Fin #s) : (g k : ℚ) ^ 2 = 4 * (((#s : ℚ) - 1) / 2 - k) ^ 2 := by grind
   calc 3 * ∑ i ∈ s, f i ^ 2 = 3 * ∑ z ∈ s.image f, z ^ 2 := by rw [sum_image h_inj]
     _ = 3 * ∑ k : Fin #s, g k ^ 2 := by rw [h_image, sum_image hg_inj.injOn]
     _ = #s * (#s ^ 2 - 1) := by qify; simp only [h_sq, ← mul_sum, TauCeti.sum_rho_sq]; ring
@@ -96,8 +95,7 @@ theorem sum_twoRho_eq_zero (l : n → ℤ) (r : n → n → Prop) [DecidableRel 
   -- Both counts run over the pairs with `r`, ordered by `l`.
   simp only [twoRho, sum_sub_distrib, card_filter, Nat.cast_sum, sub_eq_zero]
   rw [sum_comm]
-  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-  simp only [Iff.intro (hr j i) (hr i j)]
+  grind
 
 namespace HCParam.HasGap
 
@@ -131,8 +129,7 @@ theorem casimirValue_sub_center (w : ℂ) :
   have h_square : ∑ a, (l a / 2 - w : ℂ) ^ 2 =
       (∑ a, (l a : ℂ) ^ 2) / 4 - w * ∑ a, (l a : ℂ) + card n * w ^ 2 := by
     simp [h_term, sum_add_distrib, ← sum_div, ← mul_sum]
-  rw [h_value, h_square]
-  linear_combination -w * h_sum - h_rho / 12
+  grind
 
 end HCParam.HasGap
 

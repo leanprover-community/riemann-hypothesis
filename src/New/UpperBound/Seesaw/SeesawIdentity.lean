@@ -430,7 +430,7 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
             unfoldedPeriod ϑ t φ ξ y (k + 1) hk Y z = a ξ * S fun i : ℕ ↦ y i)
         (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i)),
         y 0 ∈ D.chosenLevel → y (2 * D.ϱ + 2) = 1 →
-          unfoldedPeriod ϑ t φ ξ y k (by omega) (D.gradingY (k + 1) hk)
+          unfoldedPeriod ϑ t φ ξ y k (by lia) (D.gradingY (k + 1) hk)
               (transposedLiftY ϑ (k + 1) z) =
             a' ξ * cutSumAt ϑ (k + 1) hk S fun i : ℕ ↦ y i := by
   let Y₀ : Grading (D.spaceY (k + 1)) D.N (D.X (k + 1)) (2 * D.ϱ + 1 - (k + 1)) :=
@@ -441,7 +441,7 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
   refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero _ ↦ ?_⟩
   let z' : D.ConjFormY (k + 1) := transposedLiftY ϑ (k + 1) z
   have hz' : (D.spaceY (k + 1)).IsAutomorphic z' := z'.property.toIsAutomorphic
-  let f : New.G D.E (D.signsY (k + 1)) → ℂ := unfoldStage ϑ t φ ξ y k (by omega) Y₀ * z'.val
+  let f : New.G D.E (D.signsY (k + 1)) → ℂ := unfoldStage ϑ t φ ξ y k (by lia) Y₀ * z'.val
   have h_cut : IsStageCut ϑ (k + 1) hk (cutPoints ϑ (k + 1) hk) := isStageCut_cutPoints ϑ k hk
   have h_fix : Y₀.ratBessel.FixesLeft f := fun γ hγ x ↦ by
     simp only [f, Pi.mul_apply, fixesLeft_ratBessel_unfoldStage ϑ t φ ξ y k _ Y₀ γ hγ,
@@ -513,7 +513,7 @@ lemma exists_integral_mul_lowerChainUpTo_eq_cutSum
   | succ k ih =>
     -- Descend `z` by one step (`exists_unfoldedPeriod_transposedLiftY_eq`), then apply `ih`.
     obtain ⟨a', ha'⟩ := exists_unfoldedPeriod_transposedLiftY_eq t k hk Y a
-    obtain ⟨c, hc⟩ := ih (by omega) a' (D.gradingY (k + 1) hk)
+    obtain ⟨c, hc⟩ := ih (by lia) a' (D.gradingY (k + 1) hk)
     refine ⟨c, fun ϑ φ z S h_period ↦ (integral_mul_liftY ϑ (lt_m_of_le hk) z _).trans ?_⟩
     exact hc ϑ φ (transposedLiftY ϑ (k + 1) z) (cutSumAt ϑ (k + 1) hk S) (ha' ϑ φ z S h_period)
 
@@ -604,7 +604,7 @@ lemma exists_lowerChainUpTo_poincareAt_eq (t : (WeylIndex (D.X 0) D.columnCount 
   -- embedding of `exists_integral_eq_mul_inner_restrictToFormY`.
   choose l h_stage using exists_unfoldStage_lastGrading_eq_algFormCoeff (D := D) t
   obtain ⟨c₀, h_sum⟩ :=
-    exists_integral_mul_lowerChainUpTo_eq_cutSum t g _ le_rfl (D.lastGrading hm) (by omega) (c ∘ l)
+    exists_integral_mul_lowerChainUpTo_eq_cutSum t g _ le_rfl (D.lastGrading hm) (by lia) (c ∘ l)
   -- Pair both sides with an arbitrary form `x` on `Y_m`; equality of these pairings
   -- suffices for equality of the lifts.
   refine ⟨c₀, fun ϑ φ ↦ ext_inner_left ℂ fun x ↦ ?_⟩

@@ -5,7 +5,6 @@ public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.CategoryTheory.Limits.Indization.LocallySmall -- shake: keep (its global `unif_hint` for `(F ⋙ G).obj X`; `sectionLift` callers need it)
 public import Lib.Cohomology.Etale.RelativeChains
 public import Lib.General.Algebra.CohomologyBaseChange
-import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.Cohomology.LerayHirsch
 import Lib.PadicComparison.HodgeTate.ExtCocycles
 
@@ -327,7 +326,6 @@ lemma surjective_restrict_of_quotient_sieve {A : C'} {R : Subfunctor (reprBy A)}
     simpa [H.map] using congrArg mk₀ h_maps
   | succ n =>
     -- the target is zero
-    have := h_vanish n
     exact surjective_to_subsingleton _
 
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` a sieve on `A` that
@@ -349,9 +347,7 @@ lemma map_eq_zero_of_dies_along_quotient_sieve {A : C'} {R : Subfunctor (reprBy 
   rw [homOfValue_app, homOfValue_app]
   have h_zero : (φ ⋙ F).map (φ.preimage (q ≫ g.down)) x = 0 :=
     h_dies d _ (h_mem _ g.down (φ.map_preimage _).symm)
-  refine Eq.trans ?_ (map_zero (F.map g.down).hom).symm
-  change F.map g.down (F.map q x) = 0
-  simpa using h_zero
+  simp_all
 
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` the sieve of the maps `f` out of
 `A` such that `φ f` factors, uniquely, through `q`. Let `b` be acyclic for `F` along `φ`
@@ -728,7 +724,6 @@ lemma TestOver.exists_quotient (B : TestOver A) (I : Ideal ((ringOf (𝟭 (TestO
       I.map π.hom.hom' = ⊥ := by
   -- `D` is the quotient of `B` by the radical of `I`, a test since the radical is a radical ideal
   let J : Ideal B.obj := I
-  let : J.radical.IsTwoSided := ⟨fun b hb ↦ mul_comm b _ ▸ J.radical.smul_mem b hb⟩
   let D : TestOver A :=
     ⟨CommAlgCat.of A (B.obj ⧸ radical J), B.property.quotient J.radical_isRadical⟩
   let π : B ⟶ D := ⟨ofHom (Quotient.mkₐ ..)⟩

@@ -95,8 +95,7 @@ lemma twistedNorm_conj (τ : G →* G) (p : ℕ) {y : G} (hy : τ^[p] y = y) (δ
     induction k with
     | zero => simp [twistedNorm]
     | succ k ih =>
-      have h_factor : τ^[k] (y⁻¹ * δ * τ y) = (τ^[k] y)⁻¹ * τ^[k] δ * τ^[k + 1] y := by
-        rw [iterate_map_mul, iterate_map_mul, iterate_map_inv, Function.iterate_succ_apply]
+      have h_factor : τ^[k] (y⁻¹ * δ * τ y) = (τ^[k] y)⁻¹ * τ^[k] δ * τ^[k + 1] y := by simp
       rw [twistedNorm_succ, twistedNorm_succ, ih, h_factor]
       group
   rw [h_partial, hy]
@@ -120,8 +119,7 @@ lemma map_twistedNorm {σ : M → M} {τ : Γ → Γ} (e : Γ →* M)
 /-- Splitting off the first factor of the twisted norm, for the monoid endomorphism `τ`. -/
 lemma twistedNorm_succ' (δ : M) : twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) := by
   -- The factors after `δ` form the twisted norm of `τ δ`, which is `τ` of the twisted norm of `δ`.
-  have h_tail : twistedNorm τ (p + 1) δ = δ * twistedNorm τ p (τ δ) := by
-    simp [twistedNorm, List.range_succ_eq_map, Function.comp_def, Function.iterate_succ_apply]
+  have h_tail : twistedNorm τ (p + 1) δ = δ * twistedNorm τ p (τ δ) := by simp
   rw [h_tail, map_twistedNorm τ (fun x : M ↦ rfl) p δ]
 
 end TwistedNorm

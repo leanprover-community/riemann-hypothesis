@@ -183,7 +183,7 @@ lemma New.Patching.compactMean_apply_inv_partialHecke_one_succ
     Units.ext (Matrix.diagonal_transpose _)
   -- `partialHecke ρ.ρ 1 i x` is fixed by `proIwahori`, so the mean leaves it unchanged
   have h_fixed : compactMean ρ.ρ proIwahori (partialHecke ρ.ρ 1 i x) = partialHecke ρ.ρ 1 i x :=
-    compactMean_eq_self _ (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by omega)
+    compactMean_eq_self _ (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by lia)
       (partialHecke_mem_levelSpace hx))
   simpa [φ, ρ', single_eq, inv_diag, h_fixed] using h_count
 
@@ -207,7 +207,6 @@ lemma New.Patching.partialHecke_hyperplane_count_dual {ϖ : (LocField w)ˣ}
     a (partialHecke ρ.ρ 0 N x) = partialHecke ρ.ρ 1 (N - 1) x ∧
     -- (c)
     (partialHecke ρ.ρ 0 N x = 0 → x = 0) := by
-  intro a
   exact ⟨fun i j h_sum ↦ compactMean_apply_inv_partialHecke_one_succ hx hϖ h_sum,
     apply_inv_partialHecke_zero_top hx hϖ, eq_zero_of_partialHecke_zero_top hx hϖ⟩
 
@@ -303,7 +302,7 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   let T (j : ℕ) : ρ := partialHecke ρ.ρ 1 j x
   have avg_T (j : ℕ) : compactMean ρ.ρ proIwahori (T j) = T j :=
     compactMean_eq_self _
-      (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by omega)
+      (levelSpace_anti (proIwahori_le_blockParahoric fun _ _ h ↦ by lia)
         (partialHecke_mem_levelSpace hx))
   have T_zero : T 0 = x := partialHecke_zero_right hx
   have avg_x : compactMean ρ.ρ proIwahori x = x := by simpa only [T_zero] using avg_T 0

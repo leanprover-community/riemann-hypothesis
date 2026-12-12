@@ -288,9 +288,8 @@ lemma oneSub_comp_gluing :
     have h_torus : (oneSub (pointOrTorusTwist χ)).app A (ofTorus (ψ := 𝟭 _) t') =
         ofTorus (ψ := 𝟭 _) t' - ofTorus (ψ := 𝟭 _) (charTwist χ (AddMonoidHom.id ℚ) ≫ t') :=
       freeAb.desc_of (Y := tiltPointsSum pointOrTorus) _ _ A ⟨⟨true⟩, ⟨t'⟩⟩
-    simp [gluing_ofTorus, h_torus, oneSub_ofDisc, discTwist,
-      charTwist_comp_discToTorus_assoc]
-    exact sub_sub_sub_comm ..
+    simp [gluing_ofTorus, h_torus, oneSub_ofDisc, discTwist, charTwist_comp_discToTorus_assoc]
+    grind
 
 /-- The gluing map is a monomorphism: on each test it has a retraction. -/
 instance : Mono gluing := by
@@ -392,9 +391,6 @@ private lemma bijective_glueLinear :
       (glueLinear ⟨false⟩ x, glueLinear ⟨true⟩ x) := by
   -- The inverse sends `(a, w)` to `(a + w₋, a - w₊)`, where `w₊` and `w₋(T⁻¹)` are the parts of
   -- `w` of exponent `≥ 0` and `< 0`.
-  have {B : Type} [CommRing B] [Algebra OFlat B] :
-      ZeroHomClass (OFlat[ℚ≥0] →ₐ[OFlat] B) OFlat[ℚ≥0] B :=
-    RingHomClass.toAddMonoidHomClass.toZeroHomClass
   let split : (ℚ →₀ OFlat) →ₗ[OFlat] OFlat[ℚ≥0] × OFlat[ℚ≥0] :=
     Finsupp.linearCombination OFlat fun t : ℚ ↦
       if 0 ≤ t then (0, -single t.toNNRat 1) else (single (-t).toNNRat 1, 0)

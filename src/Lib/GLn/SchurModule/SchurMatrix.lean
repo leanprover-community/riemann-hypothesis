@@ -761,8 +761,7 @@ lemma sum_tableauWeight_le (i : WeylIndexFamily n κ) (τ : Φ) (A : Finset (n �
   have h_all : ∀ p ∈ (univ : Finset (Σ h : Fin (rankAt n τ), Fin (κ τ h))),
       count p = min #A p.fst :=
     (sum_eq_sum_iff_of_le fun p _ ↦ h_col p).mp ((sum_mono h_col).antisymm h_ge)
-  have h_full : count ⟨h, j⟩ = #(univ : Finset (Fin h)) := by
-    simpa [h_le] using h_all ⟨h, j⟩ (mem_univ _)
+  have h_full : count ⟨h, j⟩ = #(univ : Finset (Fin h)) := by simp_all
   exact card_filter_eq_iff.mp h_full s (mem_univ s)
 
 omit [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (n' τ)]
@@ -877,7 +876,7 @@ lemma weylEval_permArray_eq_zero_of_le (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n 
     rw [minor, RingHom.map_det]
     apply det_eq_zero_of_row_eq_zero s
     intro b
-    have h_ne : (e τ ((i τ).val k j s) : ℕ) ≠ b := by omega
+    have h_ne : (e τ ((i τ).val k j s) : ℕ) ≠ b := by lia
     simp [permArray, h_ne]
   simp only [weylEval, nablaBasis, tableauPoly, map_prod]
   exact prod_eq_zero (mem_univ τ) (prod_eq_zero (mem_univ k) (prod_eq_zero (mem_univ j) h_minor))
@@ -1062,8 +1061,7 @@ lemma New.continuous_schur {Φ : Type} {n : Φ → Type} {κ : Φ → ℕ → �
   -- By base change (`schur_map`), the entries of `schur κ g` are the polynomial entries of the
   -- Schur matrix of the generic matrices `GL.genericMatrixAt R n`, evaluated at the entries of `g`.
   have h_eval (g : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
-      (schur κ (GL.genericMatrixAt R n)).map (GL.evalMatrix g) = schur κ g := by
-    simp [← schur_map .refl]
+      (schur κ (GL.genericMatrixAt R n)).map (GL.evalMatrix g) = schur κ g := by simp
   refine .congr (continuous_matrix fun i j ↦ ?_) h_eval
   simp only [Matrix.map_apply, MvPolynomial.eval_eq]
   fun_prop

@@ -207,11 +207,7 @@ lemma hodgeMatrix_mul_map_updateCol {W : Matrix ι ι BdRPlus} {k : ι → ℤ} 
     calc (hodgeMatrix W k * (updateCol 1 i a).map ((↑) : PadicAlgCl p → BdR)) m l
         = ∑ x, (W m x : BdR) * ((tUnit ^ k x : BdRˣ) : BdR) * a x := by
           simp [hl, hodgeMatrix, diagonal, Matrix.mul_apply]
-      _ = ∑ x, ((tUnit ^ k i : BdRˣ) : BdR) * (W m x * a x) := by
-          refine sum_congr rfl fun x _ ↦ ?_
-          obtain h_weight | h_zero := h_supp x
-          · rw [h_weight, mul_comm (W m x : BdR), mul_assoc]
-          · simp [h_zero]
+      _ = ∑ x, ((tUnit ^ k i : BdRˣ) : BdR) * (W m x * a x) := by grind
       _ = ((tUnit ^ k i : BdRˣ) : BdR) * ((tPeriod * V m : BdRPlus) : BdR) := by
           simp [← hV, ← IsScalarTower.algebraMap_apply, mulVec, dotProduct, mul_sum]
       _ = hodgeMatrix (W.updateCol i V) (k + Pi.single i 1) m l := by
@@ -667,7 +663,7 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
     (hasJumps_of_rows w (unitOfInvertible P.valᵀ) _ h_rows).left
   -- Count the `i` with `u = -c - k i`, that is `-u - c = k i`.
   rw [h_jumps, h_dual, Multiset.count_map, Multiset.count_map]
-  exact congrArg _ (Multiset.filter_congr fun i _ ↦ by omega)
+  exact congrArg _ (Multiset.filter_congr fun i _ ↦ by lia)
 
 /-- For R algebraic over Z_p, `toGp` with open image and T finite free over R, if ρ(g)x = χ(g)^c x
 for all g and x, then the only jump at γ is −c, with multiplicity the rank of T. -/

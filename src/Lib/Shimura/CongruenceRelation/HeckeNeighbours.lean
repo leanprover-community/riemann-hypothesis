@@ -1,14 +1,12 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.CategoryTheory.ExtremalEpi
 public import Lib.Shimura.CongruenceRelation.KernelReduction
 public import Lib.Shimura.IntegralModel.UniversalFamily
 public import Lib.General.Geometry.SerreTheorem
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.Shimura.AbelianScheme.IsogenyFlatness
-import Lib.Shimura.AbelianScheme.Pairings
 
 /-!
 # Hecke elements on adelic torsion and reductions of Frobenius twists of Hecke neighbours
@@ -522,8 +520,7 @@ lemma exists_factor_of_conj_pow_smul_factors {l n : ℕ} [Fact l.Prime] [CharP k
       ∃ c₁ c₂ : 𝓞 E, c₁ * (D.β - b) ^ n + c₂ * (star D.β - b) ^ n = 1 := h_cop.pow
   -- Bézout: `u ≫ g` is a combination of `u ≫ (D.β - b) ^ n • g` and `u ≫ (star D.β - b) ^ n • g`
   have h_comb :
-      u ≫ ((c₁ * (D.β - b) ^ n + c₂ * (star D.β - b) ^ n) • g) = u ≫ ((1 : 𝓞 E) • g) := by
-    rw [h_bezout]
+      u ≫ ((c₁ * (D.β - b) ^ n + c₂ * (star D.β - b) ^ n) • g) = u ≫ ((1 : 𝓞 E) • g) := by simp_all
   simpa [add_smul, mul_smul, h_conj, h_self, comp_add] using h_comb.symm
 
 omit [IsIsogeny g] in
@@ -851,9 +848,8 @@ lemma exists_apply_eq_conj_pow_smul_of_comp_eq_zero {d₀ : ℕ} [HasQuadSubfiel
     (s : AdelicTorsion E D.Index) (hs : e.torsionPoint s ≫ ψ = 0) :
     ∃ v : C, σ v = (star D.β - b) ^ M • s := by
   have h_zero : e.torsionPoint ((star D.β - b) ^ M • s) ≫ ψ = 0 := by simp [hs]
-  obtain ⟨v, hv⟩ :=
-    h_range _ M (pow_smul_conj_pow_smul_eq_zero hβ hb (h_tor_killed s hs)) h_zero
-  exact ⟨⟨v, by rwa [← h_ker_res, hv]⟩, hv⟩
+  obtain ⟨v, hv⟩ := h_range _ M (pow_smul_conj_pow_smul_eq_zero hβ hb (h_tor_killed s hs)) h_zero
+  grind
 
 /-- A place `w` good for `D` contains `D.β - b` for an integer `b` with `D.β - b` coprime to its
 conjugate. -/

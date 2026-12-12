@@ -111,9 +111,7 @@ lemma omega_mem_raises_iff {B : ℝ} {Φ : S} {d g₀ : Gf (P.E s) n} {d' h₀ :
     k.ω (g₀, h₀) Φ ∈ k.raises (p := p) (g₀ * d) (h₀ * d') B ↔ Φ ∈ k.raises (p := p) d d' B := by
   -- `ω(g, h) ω(g₀, h₀) = ω(g g₀, h h₀)`, and `(g, h) ↦ (g g₀, h h₀)` is a bijection.
   refine ⟨fun hΦ g h ξ ↦ ?_, fun hΦ g h ξ ↦ ?_⟩
-  · simpa only [k.omega_omega, Prod.mk_mul_mk, mul_assoc, inv_mul_cancel_left, inv_mul_cancel,
-    mul_one]
-      using hΦ (g * g₀⁻¹) (h * h₀⁻¹) ξ
+  · simpa [k.omega_omega, mul_assoc] using hΦ (g * g₀⁻¹) (h * h₀⁻¹) ξ
   · simpa only [k.omega_omega, Prod.mk_mul_mk, mul_assoc] using hΦ (g * g₀) (h * h₀) ξ
 
 end Kernel
@@ -363,7 +361,6 @@ lemma mem_raises_predictedDivisibility
         divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ)) := by
   -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
   -- minors have the predicted divisibility.
-  intro N
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
     simp [Prod.mk_one_one]
   rw [← h_one]

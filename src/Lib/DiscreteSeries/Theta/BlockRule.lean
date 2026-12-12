@@ -156,7 +156,7 @@ lemma IsMatch.exists_row_of_le (h : IsMatch (.std t s γ (-γ')) l' (-l)) (hle :
     ∃ r : n', shiftedEntry γ (card n) l' r = shiftedEntry γ' (card n') l c ∧
       |(card n' : ℤ) - card n| < (t r * s c : ℤˣ) * shiftedEntry γ (card n) l' r := by
   obtain ⟨-, -, -, hcols⟩ := isMatch_std_iff.1 h
-  have hdiff : (card n : ℤ) - card n' ≤ 0 := by omega
+  have hdiff : (card n : ℤ) - card n' ≤ 0 := by lia
   exact (hcols c).resolve_right (hdiff.trans (abs_nonneg _)).not_gt
 
 /-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the

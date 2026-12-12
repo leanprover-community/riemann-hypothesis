@@ -8,9 +8,9 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.PolynomialFamily
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.Adelic.Unitary.Defs
-import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.Weil.Unramified.HeckeGL
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # Hecke operators and Hecke polynomials at split places; spherical eigenvectors
@@ -106,7 +106,10 @@ variable {π} {σ : A →+* A}
 lemma FinPlace.IsSplit.star (hw : w.IsSplit) : (Star.star w).IsSplit := star_injective.ne hw
 
 /-- The elements supported at `w, w̄` do not depend on which of the two places is named. -/
-lemma Gf.supportedOn_star : supportedOn n {star w} = supportedOn n {w} := by aesop
+lemma Gf.supportedOn_star : supportedOn n {star w} = supportedOn n {w} := by
+  ext x : 1
+  simp only [mem_supportedOn, mem_singleton_iff, star_inj]
+  aesop
 
 /-- For a finite set S of places containing neither w nor w̄, every vector of π fixed by the
 elements of K₀ with component 1 at all places of S is spherical at w. -/
@@ -429,7 +432,6 @@ lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     have hoff_u : u ∈ (↑(S \ {w, star w}) : Set (FinPlace E)) → (a * b).atPlace u = 1 :=
       mem_trivialOn.1 hoff u
     grind [mem_trivialOn, mem_supportedOn, atPlace_star_eq_one_iff, star_star]
-  have hsub : S ⊆ S \ {w, star w} := hmin hdrop Finset.sdiff_subset
   grind
 
 /-- An open subgroup `K` of the finite adelic group contains `maxCompactAt n v`, the integral

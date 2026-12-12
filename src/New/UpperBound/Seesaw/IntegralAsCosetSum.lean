@@ -265,13 +265,14 @@ lemma integral_quotMeasure_eq_integral_withDensity {F : Type*} [NormedAddCommGro
       ((volume.withDensity w).prod haar) (volume.restrict U) := by
     rw [← withDensity_indicator_one hU, ← funext h_orbit]
     simpa only [Measure.inv_eq_self, Subgroup.smul_def, smul_eq_mul] using
-      measurePreserving_smul_prod (ν := (haar : Measure Y.besselGroup)) (μ := volume) hw
+      measurePreserving_smul_prod_withDensity (ν := (haar : Measure Y.besselGroup)) (μ := volume) hw
   have h_restrict :
-      Y.ratBessel.quotMeasure.restrict U = Y.ratBessel.quotMeasure (volume.restrict U) :=
-    restrict_withDensity' U _
+      Y.ratBessel.quotMeasure.restrict U = Y.ratBessel.quotMeasure (volume.restrict U) := by
+    simp only [cutoffMeasure_def]
+    exact restrict_withDensity' U _
   -- Unfold in stages along the inclusion of `Y.besselGroup`, with `h_push` as the fibration.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hf_supp, h_restrict]
-  refine (integral_quotMeasure_stages _ haar id Y.besselGroup.subtype_injective h_push
+  refine (Subgroup.integral_cutoffMeasure_stages _ _ haar id Y.besselGroup.subtype_injective h_push
     (map_subgroupOf_eq_of_le inf_le_right) hf_meas hf_rat ?_).2
   simpa only [h_restrict] using hf_int.restrict (s := U)
 
@@ -413,7 +414,9 @@ lemma _root_.New.Grading.exists_integral_eq_sum_over_cut (A : Subgroup (Gf E ι)
   let η : Measure Y.besselFin := haarMeasure K
   obtain ⟨β, hβ_meas, hβ⟩ : ∃ β : G E ε → ENNReal, Measurable β ∧
       ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1 :=
-    (hasCutoff_of_proper : HasCutoff (haar : Measure Y.besselGroup) (G E ε)).out
+    let ⟨β, hβ⟩ := (hasOrbitCutoff_of_properSMul :
+      HasOrbitCutoff (haar : Measure Y.besselGroup) (G E ε)).exists_isOrbitCutoff
+    ⟨β, hβ.measurable, hβ.lintegral_smul⟩
   exact ⟨∫ g : GInf E ε, a g ∂volume.withDensity (fun g ↦ ∫⁻ u : Y.besselFin, β (g, u) ∂η),
     fun b hf_cont hf_rat hf_int hT_stable hf_supp h_period ↦
       integral_eq_sum_over_cut_of_cutoff A a haarMeasure_self hβ_meas hβ b hf_cont hf_rat hf_int

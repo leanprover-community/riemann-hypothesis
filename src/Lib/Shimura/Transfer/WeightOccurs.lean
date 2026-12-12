@@ -160,8 +160,7 @@ lemma New.Variety.sum_basis_comp_mul_prod_rootCoeffEval_eq {E : Type} [Field E] 
     simp [s, lieRoots, IsLieRoot, v.prop, ← rootCoeffEval_map]
   have h_sum_marked : ∑ k : Fin a, (Lagrange.basis univ r k).comp (X * C (r k)) *
       rootCoeffEval (lieRoots P (r k) (Φ v₀)) (q (Φ v₀)) = C (s (Φ v₀)) * ∑ k : Fin a, X ^ l k := by
-    simpa only [h_marked, s, h_roots, hq, smul_eq_mul, comp_eq_aeval] using
-      sum_lagrange_smul_rootCoeffEval l r
+    simpa [h_marked, s, h_roots, hq, comp_eq_aeval] using sum_lagrange_smul_rootCoeffEval l r
   -- The factors at the embeddings other than `Φ v₀` do not depend on `k`: they give `X ^ N * C c`.
   set N : ℕ := m * (a - 1 + a * (Core.numInfPlaces E - 1)) with hN
   set c : ℂ := s (star (Φ v₀)) * ∏ v : {v // v ≠ v₀}, s (Φ v.val) * s (star (Φ v.val)) with hc
@@ -352,8 +351,7 @@ lemma New.Variety.occursInWeight_of_isTestEigenform {E : Type} [Field E] [CMBase
     rw [pow_succ, ← mul_assoc]
     exact h_null _
   obtain ⟨k, hk⟩ := h_nilpotent
-  have h_kill : definiteForms.rep 𝔑 ξ ((b * p) ^ k) ⟨φ, hφ⟩ = 0 := by
-    rw [map_pow, hk, LinearMap.zero_apply]
+  have h_kill : definiteForms.rep 𝔑 ξ ((b * p) ^ k) ⟨φ, hφ⟩ = 0 := by simp_all
   exact (hb k).left (congrArg Subtype.val h_kill)
 
 /-- Inverting nonzero numbers `r i` and reversing their order in a generalized Vandermonde

@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.RingTheory.PicardGroup
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -759,8 +758,7 @@ private lemma lift_labelChar_of_not_isRoot_one {P : k[X]} {m : ℕ} (hL : IsLabe
         h_up, mul_one] using hJ_down.card_mul_classInner hp hJ.isClassFunction
           (isClassFunction_of_mem_virtualChars hβ) hβ_down
     rw [hΦ_res, classInner_evalGL, Fintype.card_fin]
-    push_cast
-    linear_combination -h_split
+    grind
   have h_self : Nat.card Gal(k'/k) * classInner Φ Φ =
       classInner (Φ ∘ inl) (Φ ∘ inl) + (Nat.card Gal(k'/k) - 1) := by
     have hY_norm : rankInner m Y Y = 1 := by simpa using rankInner_labelChar T hL _ hL

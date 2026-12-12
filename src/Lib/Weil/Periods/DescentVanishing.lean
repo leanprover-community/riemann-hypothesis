@@ -837,7 +837,7 @@ lemma DescentsVanish.integral_frameChar_mul_blockPeriod_eq_zero {T : Set (FinPla
         (blockQuotMeasure o) ∧
       ∫ g, F g ∂ν = ∫ g, ∫ h₂, F (secondBlock o h₂ * g) ∂(stdSpace E n₂).quotMeasure
         ∂blockQuotMeasure o :=
-    integral_quotMeasure_eq_integral_cosetMeasure (stdSpace E n₂).Γ volume volume
+    Subgroup.integral_cutoffMeasure_eq_integral_cosetMeasure (stdSpace E n₂).Γ volume volume
       (isClosedEmbedding_secondBlock o) F_cont.measurable F_inv F_int
   simp only [inner, F_zero] at stages
   exact ⟨stages.left, stages.right.symm⟩

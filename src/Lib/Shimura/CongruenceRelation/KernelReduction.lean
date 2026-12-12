@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Algebra.DualNumber
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
@@ -88,7 +87,6 @@ lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRin
     ⟨ρ, AlgHom.ext hρ⟩
   -- Over an Artinian algebra the kernel of a field point is a minimal prime.
   have : IsArtinianRing R := IsArtinianRing.of_finite K R
-  have : Nontrivial K := GroupWithZero.toNontrivial
   have : (RingHom.ker c).IsPrime := RingHom.ker_isPrime c
   have hm : RingHom.ker c ∈ (⊥ : Ideal R).minimalPrimes :=
     IsArtinianRing.mem_minimalPrimes bot_le
@@ -389,7 +387,6 @@ lemma exists_isLieLine {R : Type} [CommRing R] [IsLocalRing R] [Algebra R k]
       (eq_zero_iff_factors_zero_section.trans (.symm eq_zero_iff_factors_zero_section))
   -- `h_lin`: on tangent vectors the coordinates are additive and turn `a • ·` into `m a`
   obtain ⟨h_zero, h_lin⟩ := h_jac (φ := ofHom (algebraMap R k[ε])) rfl
-  have : IsSqZeroExt (ofHom (fstHom k k k).toRingHom) := isSqZeroExt_fstHom
   replace h_lin := h_lin (ψ := ofHom (fstHom k k k).toRingHom)
   -- `Z a` is the unique tangent vector with coordinates `a Y ε`
   have h_exu (a : k) : ∃! v, r ≫ v = 0 ∧ tangentCoords z (p v) = (Y · • inr a) := by
@@ -476,11 +473,7 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
       cancel_mono, map_bijective.injective.eq_iff, AlgHom.ext_iff, TrivSqZeroExt.ext_iff,
       sub_eq_zero_of_eq] using h_v_eq
   -- `m * (v₀ T).snd = 0`, so either `m = 0` or `v₀` is the zero tangent vector
-  obtain ⟨-, hT_snd⟩ := h_scale T
-  obtain ⟨-, ha_snd⟩ := h_scale a
-  rw [hT_snd, mul_eq_zero] at hvT
-  rw [ha_snd, mul_eq_zero]
-  exact hvT.imp_right fun h ↦ hT h a
+  grind
 
 /-- Let `y` be an object over a local ring `R`, and let `ρ : 𝓞 E → k` be `y.baseHom` followed by
 `R → k`. Let `ρ` send `β` to the integer `b`, with `β - b` coprime to `star β - b`. Let
@@ -762,8 +755,7 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
   -- The sections `e.torsionPoint (c i)` lie in `Spec S`; they are the distinct algebra maps `θ i`.
   have h_sections (i : J) :
       ∃ θ : S →ₐ[V] V, Spec.map (ofHom θ) ≫ ι.left = (e.torsionPoint (c i)).left := by
-    have h_killed : (D.β - b) ^ (M + 1) • c i = 0 := by
-      rw [pow_succ, mul_smul, (mem_torsionBySet_iff _ _).mp (c_mem i) ⟨_, hb⟩, smul_zero]
+    have h_killed : (D.β - b) ^ (M + 1) • c i = 0 := by simp_all
     exact exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero e ι_lift h_killed
   choose θ hθ using h_sections
   have θ_inj : θ.Injective := fun i j h_eq ↦

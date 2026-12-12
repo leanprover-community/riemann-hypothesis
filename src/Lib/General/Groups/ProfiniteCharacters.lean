@@ -73,9 +73,6 @@ namespace New.QZ
 lemma isAddTorsion : IsAddTorsion QZ :=
   AddCircle.isAddTorsion_rat (p := (1 : ℚ))
 
-/-- Every element of `ℚ/ℤ` is the class of a rational number. -/
-lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)
-
 /-- The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
 to `exp (2 π i x)`. -/
 def expUnit : Multiplicative QZ →* ℂˣ :=
@@ -320,9 +317,8 @@ lemma mem_of_forall_abelianLift {H : Subgroup (TopologicalAbelianization G)}
   by_contra h_notMem
   obtain ⟨χ, hχ, h_ne⟩ : ∃ χ : QZChar G, (∀ g ∈ π.ker, χ.val g = 0) ∧ χ.val τ ≠ 0 :=
     exists_apply_ne_zero_of_notMem_ker π τ h_closed (mt (mem_ker_π τ).1 h_notMem)
-  have h_kills : ∀ g ∈ H, abelianLift χ g = 1 := forall_mk.2 fun g hg ↦ by
-    rw [abelianLift_mk, hχ g ((mem_ker_π g).2 hg), ofAdd_zero]
-  exact h_ne (by simpa using hσ χ h_kills)
+  have h_kills : ∀ g ∈ H, abelianLift χ g = 1 := forall_mk.2 fun g hg ↦ by simp_all
+  simp_all
 
 /-- For a profinite group `G`, two elements of the topological abelianisation are equal if the
 map `abelianLift χ` induced by each character `χ : G → ℚ/ℤ` takes the same value on them. -/
@@ -343,12 +339,10 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
     ∃ f : X →* TopologicalAbelianization G, ∀ (χ : QZChar G) (x : X),
       abelianLift χ (f x) = Multiplicative.ofAdd (s (Additive.ofMul x) χ) := by
   choose g hg using fun x : X ↦ exists_eval_eq (s (.ofMul x))
-  have h_ab (χ : QZChar G) (x : X) : abelianLift χ (g x) = .ofAdd (s (.ofMul x) χ) := by
-    rw [abelianLift_mk, hg]
+  have h_ab (χ : QZChar G) (x : X) : abelianLift χ (g x) = .ofAdd (s (.ofMul x) χ) := by simp_all
   -- The class of `g x` is multiplicative in `x`, because characters separate the points.
   have h_mul (x y : X) : (g (x * y) : TopologicalAbelianization G) = g x * g y :=
-    abelianization_ext fun χ ↦ by rw [map_mul, h_ab, h_ab, h_ab, ofMul_mul, map_add,
-      AddMonoidHom.add_apply, ofAdd_add]
+    abelianization_ext fun χ ↦ by simp_all
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
 /-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A

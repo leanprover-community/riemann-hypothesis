@@ -81,9 +81,7 @@ lemma charpoly_atPlace_conj_ratEmbed (w : FinPlace E) (γ : U V.J) (x : G E s) :
       z⁻¹ * GeneralLinearGroup.map (algebraMap E (𝔸f E)) γ.val * z := by
     simp [y, z, coe_embFin, mul_assoc]
   calc _ = (y : Matrix n n (𝔸f E)).charpoly.map (evalAt w) := charpoly_map _ _
-    _ = ((γ : Matrix n n E).map (algebraMap E (𝔸f E))).charpoly.map (evalAt w) := by
-      rw [h_conj, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-      rfl
+    _ = ((γ : Matrix n n E).map (algebraMap E (𝔸f E))).charpoly.map (evalAt w) := by simp_all
     _ = (γ : Matrix n n E).charpoly.map (algebraMap E (LocField w)) := by
       rw [charpoly_map, Polynomial.map_map]
       rfl
@@ -137,9 +135,8 @@ def geometricSide (S : Set E[X]) : TestFunction (Gf E n) →ₗ[ℂ] ℂ :=
           Integrable (fun x ↦ kernel x f) V.quotMeasure :=
         V.integrable_tsum_polyTerm hB he f S
       rw [← integral_add (h_int φ) (h_int ψ)]
-      exact integral_congr_ae (.of_forall fun x ↦ (kernel x).map_add φ ψ)
-    map_smul' c φ := by
-      simp only [map_smul, smul_eq_mul, integral_const_mul, RingHom.id_apply] }
+      simp
+    map_smul' c φ := by simp only [map_smul, smul_eq_mul, integral_const_mul, RingHom.id_apply] }
 
 /-- The value of the linear form `geometricSide` at `φ`, as an integral over `[G]`. -/
 lemma geometricSide_apply (S : Set E[X]) (φ : TestFunction (Gf E n)) :
@@ -211,14 +208,13 @@ lemma geometricSide_translate (S : Set E[X]) (g : Gf E n) (φ : TestFunction (Gf
   have h_term (γ : U V.J) (x : G E s) :
       V.polyTerm k (TestFunction.translate (g, g) φ) S γ x = V.polyTerm k φ S γ (x * (1, g)) := by
     simp [kernelTerm, TestFunction.translate_apply, mul_assoc]
-  have : IsScalarTower V.Γ (G E s) (G E s) := ⟨fun δ x y ↦ mul_assoc δ.val x y⟩
   have h_inv : ∀ (δ : V.Γ) (x : G E s),
       ∑' γ : U V.J, V.polyTerm k φ S γ (δ • x) = ∑' γ : U V.J, V.polyTerm k φ S γ x := by
     rintro ⟨_, δ₀, rfl⟩ x
     exact V.tsum_polyTerm_ratEmbed_mul φ S δ₀ x
   simp only [geometricSide_apply, h_term]
-  exact (identDistrib_orbitMeasure_mul_right (X := G E s) (1, g) h_inv
-    (V.measurable_tsum_polyTerm he.continuous.measurable φ S)).integral_eq
+  exact (identDistrib_cutoffMeasure_mul_right (X := G E s) (1, g)
+    (V.measurable_tsum_polyTerm he.continuous.measurable φ S) h_inv).integral_eq
 
 /-- For a cusp kernel `k` of order `B ≥ 13 * card n ^ 3`, the part of the geometric side given by
 the polynomial `R` (the integral of the sum over the rational points with characteristic polynomial

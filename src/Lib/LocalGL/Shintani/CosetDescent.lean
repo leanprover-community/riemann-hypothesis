@@ -262,8 +262,7 @@ lemma hasCommonLift_of_gal_trivial (h_triv : ∀ σ : Gal(k'/k), σ = 1)
     (h_ev : ∀ g : GL n k, F'.evalGL (g.map (algebraMap k k')) = F.evalGL g) :
     HasCommonLift Z F F' n := by
   -- With trivial Galois group, `left` is a homomorphism; pull `F'.evalGL` back along it.
-  have h_left_mul (a b : GalSemidirect k k' n) : (a * b).left = a.left * b.left := by
-    rw [mul_left, h_triv a.right, map_one, MulAut.one_apply]
+  have h_left_mul (a b : GalSemidirect k k' n) : (a * b).left = a.left * b.left := by simp_all
   let π : GalSemidirect k k' n →* GL n k' := .mk' left h_left_mul
   -- The only `σ` is `1`, of order one, so `s ^ orderOf σ = inl γ` says that `s` is `inl` of the
   -- image of `γ`, and `π s` is that image; `h_ev` gives the value over `k`.
@@ -402,8 +401,7 @@ lemma Lift.mul (h : Lift Z F F') (h' : Lift Z G G') : Lift Z (F * G) (F' * G') :
   intro m
   let b (a : ℕ) (j : Fin m) : Bool := decide (j.val < a)
   choose Φ hΦ hΦ_k hΦ_k' using fun (a : ℕ) (i : Bool) ↦
-    (show Lift Z (cond i F G) (cond i F' G') by cases i <;> assumption).hasCommonLift
-      {j // b a j = i}
+    (show Lift Z (cond i F G) (cond i F' G') by grind).hasCommonLift {j // b a j = i}
   -- `P a`: the elements whose matrix part is block upper triangular for the levels `b a`.
   let P (a : ℕ) : Subgroup (GalSemidirect k k' (Fin m)) :=
     { carrier := {s | s.left ∈ parabolic (b a)}

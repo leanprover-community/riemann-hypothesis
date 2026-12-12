@@ -3,8 +3,6 @@ module
 import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.SingularForms.CentreCoefficients
 public import Lib.Weil.MixedModel.AdaptedSplitting
-import Lib.Adelic.Unitary.WeakApproximation
-import Lib.Cohomology.Etale.Basic
 import Lib.General.Measure.QuadricDisintegration
 
 /-!
@@ -119,8 +117,6 @@ private lemma exists_continuousAddEquiv_selfAdjoint_prod (a : GL Unit (𝔸 E)) 
           first | rw [← map_zero (toAdele (E := E))] | rw [← map_one (toAdele (E := E))]
           exact congrArg (toAdele (E := E)) (by field_simp [j_ne_zero]; ring)
       map_add' x₁ x₂ := by
-        obtain ⟨⟨p₁, hp₁⟩, ⟨q₁, hq₁⟩⟩ := x₁
-        obtain ⟨⟨p₂, hp₂⟩, ⟨q₂, hq₂⟩⟩ := x₂
         simp only [AddSubgroup.coe_add, smul_add]
         abel }
   refine ⟨e, fun x ↦ ?_⟩
@@ -373,10 +369,7 @@ lemma dualIndex_lt_dualIndex_mul_of_det_inv_notMem {T : Matrix p p E} {γ r : Ma
       Ring.inverse_mul_cancel _ hrH_unit, one_mul]
   have h_clear : C⁻¹.det * (rᴴ * C).det = rᴴ.det := by
     rw [det_mul, mul_left_comm, det_nonsing_inv_mul_det _ hC_unit, mul_one]
-  have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det := by
-    rw [h_inv, det_mul, mul_assoc (Ring.inverse r.det), mul_assoc C⁻¹.det,
-      ← mul_assoc (Ring.inverse rᴴ.det), Ring.inverse_mul_cancel _ hrH_unit, one_mul,
-      det_nonsing_inv_mul_det _ hC_unit, mul_one]
+  have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det := by grind
   refine denomIndex_lt_of_mul_mem_of_mul_notMem
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hr).det_mem) ?_
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hγ).det_mem) ?_ ?_ <;>
@@ -596,8 +589,7 @@ lemma dualIndex_lt_of_actsOnFrame [IsBaseAdapted A] [IsBaseAdapted B] {h κ : G 
   have ha₂₂ : IsIntMatrix (closureIntegers S) a.toBlocks₂₂ := fun i j ↦ ha_int (.inr i) (.inr j)
   obtain ⟨rfl, rfl⟩ : x = γ' * a.toBlocks₂₁ ∧ γ = γ' * a.toBlocks₂₂ := by
     rw [← a.fromBlocks_toBlocks, fromBlocks_multiply, fromBlocks_inj] at ha
-    simp only [Matrix.zero_mul, zero_add] at ha
-    exact ⟨ha.2.2.1, ha.2.2.2⟩
+    simp_all
   have hγ' : IsUnit γ'.det := isUnit_of_mul_isUnit_left (by rwa [← det_mul])
   rw [Matrix.mul_inv_rev, Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hγ'] at h_not_int
   refine dualIndex_lt_dualIndex_mul_of_det_inv_notMem h_int ha₂₂ h_unit fun h_inv ↦ h_not_int ?_
@@ -810,9 +802,7 @@ lemma shiftedMean_add_of_isIntMatrix {S : Set (FinPlace E)} {W : Space E n s} {W
       (1 : ℂ) • A.symm.shiftedMean B D T f P.point := by
     funext b
     rw [one_smul, shiftedMean_symm_lineShift_mul hD hf]
-    rcases eq_or_ne (A.symm.shiftedMean B D T f P.point b) 0 with hb | hb
-    · rw [hb, mul_zero]
-    · rw [h_char b hb, one_mul]
+    rcases eq_or_ne (A.symm.shiftedMean B D T f P.point b) 0 with hb | hb <;> simp_all
   have h_plus : A.shiftedMean B D T f (A.lineShift B a * P.point) =
       (1 : ℂ) • A.shiftedMean B D T f P.point :=
     shiftedMean_symm_eq_smul (A := A.symm) hD hf hT h_minus

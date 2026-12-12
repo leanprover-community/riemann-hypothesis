@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.Etale.Weakly
+import TauCeti.RepresentationTheory.NormDeformation.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 public import New.Congruences.FirstOrder.FittingBlock
 public import New.Congruences.FirstOrder.TiedTraces
@@ -113,8 +114,7 @@ lemma isSMulRegular_integralEnd {k : ℕ} (hk : k ≠ 0) :
   intro s s' h
   refine Subtype.ext (FormEnd.ext fun y ↦ ?_)
   have h_apply : k • s.val y = k • s'.val y := congr(($h).val y)
-  simp only [← cast_smul_eq_nsmul ℂ] at h_apply
-  exact smul_right_injective _ (cast_ne_zero.2 hk) h_apply
+  simp_all
 
 open Algebra in
 /-- Integral operators made of translates at two different auxiliary places (`localOperators`)
@@ -248,7 +248,7 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
       exact hB f _
     have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
         heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
-      (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
+      (mul_assoc ..).trans (congrArg _ (TauCeti.sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
     have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self hQ hB k
     have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
       heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
@@ -294,13 +294,13 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
   -- Multiply the factors `Nm j + α j ∂ j`, one for each place.
   choose der der_mem norm_kills tie der_mul_sub_one using fun j : J ↦
     exists_mul_traceElement_tameGenerator_eq_frob Q hQ hN ha j ht δ' (h_chain j) hσ
-  obtain ⟨𝒩, comm, h_empty, h_last⟩ := exists_empty_eq_sum_and_insert_eq_mul (D.residueRep Q)
-    (fun j ↦ (D.localOperators Q j).toSubring) (commute_of_mem_localOperators_of_ne Q)
-    (fun _ ↦ residueRep_mem_localOperators hQ) der_mem
+  obtain ⟨𝒩, comm, h_empty, h_last⟩ := TauCeti.exists_empty_eq_sum_and_insert_eq_mul
+    (D.residueRep Q) (fun j ↦ (D.localOperators Q j).toSubring)
+    (commute_of_mem_localOperators_of_ne Q) (fun _ ↦ residueRep_mem_localOperators hQ) der_mem
   have hecke_comm (s : D.heckeAlgebra Q.place) (S : Finset J) : Commute (heckeAction s) (𝒩 S) :=
     comm _ (fun _ _ h ↦ localOperators.commute_heckeAction h s) S
   obtain ⟨Ψ, hΨ⟩ := exists_higman_operator hQ (.id _) Function.injective_id
-  choose Y factor Y_empty using fun S : Finset J ↦ exists_map_pow_mul_family_eq_mul_norm hΨ
+  choose Y factor Y_empty using fun S : Finset J ↦ TauCeti.exists_map_pow_mul_family_eq_mul_norm hΨ
     (commute_heckeAction_residueRep Q hQ δ') (hecke_comm δ') h_empty h_last der_mul_sub_one S
     S.card_le_univ
   refine ⟨𝒩, Y, hecke_comm, h_empty, fun G hG ↦ ?_, factor, Y_empty ∅ rfl⟩
@@ -313,8 +313,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
   induction hG using Submodule.span_induction generalizing G' with
   | zero => simp
   | add G₁ G₂ _ _ h₁ h₂ =>
-    simp only [mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, sum_add_distrib, h₁,
-      h₂, add_zero]
+    simp [mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, sum_add_distrib, h₁, h₂]
   | smul G₁ G₂ _ h =>
     rw [smul_eq_mul, ← mul_assoc]
     exact h _
@@ -348,8 +347,7 @@ lemma exists_norm_apply_eq_smul (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (
     mem_formsOfLevel_empty_iff_residueRep_fixed.1 hy g
   rw [← Equiv.sum_comp (.inv _) (D.residueRep Q)]
   calc _ = (∑ g, D.residueRep Q g⁻¹ * Ψ * D.residueRep Q g).val y := by simp [fixed]
-    _ = c • y := by
-        rw [hΨ, SubringClass.coe_natCast, FormEnd.natCast_apply]
+    _ = c • y := by simp_all
 
 /-! ### From the top coefficient to the denominator -/
 
@@ -446,9 +444,7 @@ lemma sum_mul_residueRep_apply_eq_smul (h_offLevel : ∀ j : J, D.IsOffLevel (�
     rw [Y_empty, _root_.pow_succ A, mul_assoc, ← heckeAction_pow_apply Q h_lift,
       map_mul _ (δ ^ i), map_pow, integralEnd_mul_apply]
   have lower_zero (S : Finset J) (_ : S ∈ univ) (hS : S ≠ univ) :
-      (Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))).val u = 0 := by
-    rw [term, map_mul, integralEnd_mul_apply, h_low S hS]
-    simp only [map_zero, smul_zero]
+      (Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))).val u = 0 := by simp_all
   rw [AddSubmonoidClass.coe_finsetSum, FormEnd.sum_apply,
     sum_eq_single_of_mem univ (mem_univ _) lower_zero]
   calc _ = n₁ • d • c • (Y ∅).val ((heckeAction (A * coef univ)).val y) := by rw [term, compl_univ]

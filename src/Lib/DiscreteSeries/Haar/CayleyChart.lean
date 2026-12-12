@@ -17,6 +17,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Transport
@@ -121,8 +122,7 @@ theorem skewCoords_skewOfReal : skewCoords (skewOfReal y) = y := by
   · simp [skewCoords, skewOfReal]
   · suffices ((y a b - y b a) / √2 + (y a b + y b a) / √2) / √2 = y a b by
       simpa [skewCoords, skewOfReal, hab]
-    rw [← add_div, div_div, Real.mul_self_sqrt zero_le_two]
-    ring
+    grind
 
 /-- The matrix `skewOfReal y` with real coordinates y is skew-hermitian. -/
 @[simp]
@@ -146,8 +146,7 @@ lemma skewOfReal_skewCoords (hx : xᴴ = -x) : skewOfReal (skewCoords x) = x := 
   · suffices (((x a b).re + (x a b).im) / √2 - ((x b a).re + (x b a).im) / √2) / √2 = (x a b).re ∧
         (((x a b).re + (x a b).im) / √2 + ((x b a).re + (x b a).im) / √2) / √2 = (x a b).im by
       simpa [skewCoords, skewOfReal, Complex.ext_iff, hab, hab.symm]
-    rw [h_re, h_im, ← sub_div, ← add_div, div_div, div_div, Real.mul_self_sqrt zero_le_two]
-    constructor <;> ring
+    grind
 
 end SkewCoordinates
 
@@ -277,9 +276,11 @@ theorem HasGaussianIntegral.measurePreserving (e : V ≃ₗ[ℝ] W)
   -- The image of the volume under `e` is invariant and gives the Gaussian of `q'` the integral `1`,
   -- so it is the volume of `W` by the uniqueness of Haar measure.
   have h_emb : Topology.IsClosedEmbedding e.toLinearMap := isClosedEmbedding_of_injective e.ker
-  refine ⟨h_emb.measurable, addHaar_eq_of_integral_eq_one (f := fun y ↦ rexp (-π * q' y)) ?_ ?_⟩
-  · simpa using h_gauss'.integral_exp_eq pi_pos
-  · exact (h_emb.integral_map _).trans (by simpa [he] using h_gauss.integral_exp_eq pi_pos)
+  have h_one : ∫ y, rexp (-π * q' y) = 1 := by simpa using h_gauss'.integral_exp_eq pi_pos
+  refine ⟨h_emb.measurable, Measure.eq_addHaar_of_integral_eq (f := fun y ↦ rexp (-π * q' y)) ?_ ?_⟩
+  · refine (h_emb.integral_map _).trans (Eq.trans ?_ h_one.symm)
+    simpa [he] using h_gauss.integral_exp_eq pi_pos
+  · exact h_one ▸ one_ne_zero
 
 omit [DecidableEq n] in
 /-- Suppose `∫ exp (-t q) = (π / t) ^ a` on `V` for all `t > 0` (`HasGaussianIntegral a q`), and

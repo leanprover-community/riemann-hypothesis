@@ -551,8 +551,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
   have hA : IsSeparatingFamily (atGeneric u.expMap) :=
     isSeparatingFamily_atGeneric_of_surjective u.surjective
   -- `Γ → A` is proper and its image holds the dense points `atGeneric u.expMap z`
-  have h_surj : AlgebraicGeometry.Surjective (p ≫ π.left) :=
-    hA.2.surjective _ P fun z ↦ by rw [← Category.assoc, hP, ← hπ]
+  have h_surj : AlgebraicGeometry.Surjective (p ≫ π.left) := hA.2.surjective _ P fun z ↦ by grind
   -- a coordinate `i₀` of `M` whose theta function does not vanish at `0`
   obtain ⟨i₀, hi₀⟩ := (hf.hasFieldCoords 0).exists_ne_zero
   have hf_ne : (fun z : V ↦ f z i₀) ≠ 0 := ne_of_apply_ne (fun g ↦ g 0) hi₀
@@ -581,9 +580,8 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
     hA.exists_map_of_coords (ProjSpace.isLinearSystem_hyperplaneBundle.pull W) hM h_lifts
       hf.hasFieldCoords
   have he' (z : V) : u.expMap z ≫ e = s' z := bijective_restrict_genericPt.injective (he z)
-  exact ⟨e, he', by rw [heM, hW_cls],
-    hA.hom_ext fun z ↦ by
-      simp only [Category.assoc, reassoc_of% (he' z), h_lift, Category.comp_id]⟩
+  exact ⟨e, he', by simp_all,
+    hA.hom_ext fun z ↦ by simp only [Category.assoc, reassoc_of% (he' z), h_lift, Category.comp_id]⟩
 
 omit [Finite κ] [Finite ι] h [IsPosRiemann B] hs' hn h_tors_lift hM in
 /-- The product line bundle `(snd)^* M ⊗ (fst)^* (N ^ k)` on `A × A'`. -/
@@ -657,7 +655,7 @@ lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom)
     by_contra! h_none
     simpa [← one_add_one_eq_two] using
       (IsLocalRing.maximalIdeal O).sub_mem (h_none 2 nofun) (h_none 1 nofun)
-  have : NeZero (μ + k) := ⟨by omega⟩
+  have : NeZero (μ + k) := ⟨by lia⟩
   let S := AddMonoidHom.mk' (fun z ↦ lift (u.expMap z) (s' z)) fun a b ↦ by
     ext1 <;> simp [add_comp]
   have hQ : (prodBundle N M k).IsProjEmbedding ((fst A A').1 ≫ A.hom) :=

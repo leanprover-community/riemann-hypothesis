@@ -365,9 +365,8 @@ lemma exists_inl_inl_eq_of_injective {η : Type} (e : (η ⊕ ι) ⊕ B ≃ κ)
     (h_inj : Function.Injective ((e ∘ inl ∘ inr) ⊕ᵥ (blk' ⊕ᵥ (e ∘ inr)))) (i : B') :
     ∃ k : η, e (inl (inl k)) = blk' i := by
   obtain ⟨(k | k) | k, hk⟩ := e.surjective (blk' i)
-  · exact ⟨k, hk⟩
-  · have h_eq : (inl k : ι ⊕ (B' ⊕ B)) = inr (inl i) := h_inj hk
-    exact absurd h_eq inl_ne_inr
+  · grind
+  · simp_all
   · have h_eq : (inr (inr k) : ι ⊕ (B' ⊕ B)) = inr (inl i) := h_inj hk
     exact absurd (inr_injective h_eq) inr_ne_inl
 
@@ -447,9 +446,7 @@ lemma IsSolvedIn.exists_blockChart (h : IsSolvedIn blk ρ R M)
       rw [h_eq]
       exact h_chart.comp h_base
     ext p k
-    obtain ⟨k | k, rfl⟩ := e₀.surjective k
-    · simp [blockChart, e, join]
-    · simp [blockChart, e, join]
+    obtain ⟨k | k, rfl⟩ := e₀.surjective k <;> simp [blockChart, e, join]
 
 /-- Let ρ be solved in a block with fibres of mass at most M on the box of R, that is, let it be the
 volume in the coordinates off the block times such measures in the block. For a function G of inner

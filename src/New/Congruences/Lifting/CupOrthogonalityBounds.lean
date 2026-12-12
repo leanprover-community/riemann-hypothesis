@@ -123,8 +123,7 @@ noncomputable abbrev KummerChart.universalSide {F : Filter Γ}
     jumpSet := k.letterJumps ζ U
     embJumps := U
     inClass := ⟨h.isAdmissible.mono (by gcongr), h.mem_of_jump_ne_zero, h.isKilledBy_of_isWeilPair⟩
-    embJumps_subset := fun {g} {_} hg _ hu ↦
-      mem_insert_of_mem (mem_biUnion.2 ⟨g, by simpa using hg, hu⟩)
+    embJumps_subset := fun {g} {_} hg _ hu ↦ mem_insert_of_mem (mem_biUnion.2 ⟨g, by grind, hu⟩)
     -- the module of all crystalline cocycles, with the trivial action
     paramLattice := ⟨crysCocycles L.ρ, 1⟩
     cocycleMap := LinearMap.id
@@ -256,9 +255,8 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
       simp only [abs_eq_max_neg] at h_near
       have h_bound := h_height i
       -- The gap around zero excludes the nonzero multiple p itself.
-      have h_radius : ¬ p ≤ n := fun hpn ↦ h_gap i p (by omega)
-        (.inl (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast hpn)) dvd_rfl
-      cases a <;> simp only [Nat.mul_zero, Nat.mul_succ] at * <;> omega
+      have h_radius : ¬ p ≤ n := fun hpn ↦ h_gap i p (by lia) (.inl (by simp_all)) dvd_rfl
+      cases a <;> simp only [Nat.mul_zero, Nat.mul_succ] at * <;> lia
   -- The two cases of `h_small` pass from the embeddings to the letters.
   have h_small_letters :
       (∀ (i : k.Letter) (u : ℤ), u ∈ k.letterJumps ζ U i ∨ u ∈ k.letterJumps ζ U' i →
@@ -270,9 +268,7 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
       exacts [by simp, h_low g hg]
   have differentBound_eq : k.differentBound = 0 := hk.right.right
   refine P.isScaledCupCoboundary_of_killsCokernel (κ := 0) (kills tateDual_le) (kills ?_) (kills ?_)
-    h_gap hn hU hU' h_small_letters (by simp [differentBound_eq]) c ⟨x, hx⟩
-  · exact fun i _ hu ↦ ((hU i).le_add le_rfl hu).trans (height_le i)
-  · exact fun i _ hu ↦ ((hU' i).le_add le_rfl hu).trans (height_le i)
+    h_gap hn hU hU' h_small_letters (by simp [differentBound_eq]) c ⟨x, hx⟩ <;> grind
 
 /-- Passing to lengths over `ℤ_[p]`: if `V ≤ crysCocycles L.ρ` is a `ℤ_[p]`-submodule lying in
 `cupOrthogonal Q L` with colength at most `n * finrank ℤ_[p] O`, then `dualDefect Q L` is at most
@@ -563,14 +559,13 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   -- All jumps of the three sides are at most `b + η + max η W`.
   have window_le {s : ℤˣ} {V : Finset ℤ} (hV : FitsWindows η s b W V) :
       ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
-        (hV.le_add (W := W + η) le_rfl hu).trans (by omega)
+        (hV.le_add (W := W + η) le_rfl hu).trans (by lia)
   -- The jumps of the Tate dual side are `0` and the `-(v + v') - 1`.
   have tateDual_le (i : d.Letter) :
       ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
     intro u hu
     have h_near := PairingSide.tateDualSide_jump_near P (h_window i) (h_window' i) hu
-    simp only [abs_eq_max_neg] at h_near
-    omega
+    grind
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
     Nat.mul_le_mul_left _ (by linarith)
   have h_gap : NoMultipleNear p (η + max η W) b := noMultipleNear_of_add_lt (by omega)
@@ -584,9 +579,9 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp
       (cost_le ((hq''_deg.trans (Nat.mul_le_mul hq'_deg hq_deg)).trans (Nat.le_add_right _ _)))
   · exact d.killsCokernel_of_isKilledBy (hY.isKilledBy_of_isWeilPair hKq d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_window i)) hq he_le hp (cost_le (by omega))
+      (fun i ↦ window_le (h_window i)) hq he_le hp (cost_le (by lia))
   · exact d.killsCokernel_of_isKilledBy (hL.isKilledBy_of_isWeilPair hKq' d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_window' i)) hq' he_le hp (cost_le (by omega))
+      (fun i ↦ window_le (h_window' i)) hq' he_le hp (cost_le (by lia))
   · grw [d.differentBound_le_one]
     omega
 

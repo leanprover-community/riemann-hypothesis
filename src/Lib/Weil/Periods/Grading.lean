@@ -550,7 +550,7 @@ lemma hasDegreeGe_zero_of_mem_besselGroup {g : G E ε} (hg : g ∈ Y.besselGroup
   -- Indices of `X` have weight `0`, so they cannot both occur.
   have h_string : (Y.indexEquiv.symm i).isRight ∨ (Y.indexEquiv.symm k).isRight := by
     cases hi : Y.indexEquiv.symm i <;> cases hk : Y.indexEquiv.symm k <;> simp_all [gradeOf]
-  rw [Y.mem_besselGroup_iff.1 hg i k (by omega) h_string, Matrix.one_apply_ne (by grind)]
+  rw [Y.mem_besselGroup_iff.1 hg i k (by lia) h_string, Matrix.one_apply_ne (by grind)]
 
 omit [Fintype X] in
 /-- The X-block of the Gram matrix of `V` over the adeles is the standard form of the definite
@@ -563,8 +563,7 @@ lemma submatrix_inl_map_J :
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
-  rw [Y.mem_besselGroup_iff.1 hg _ _ (by rwa [gradeOf_inl]) (by simp),
-    Matrix.one_apply_ne (by simp)]
+  rw [Y.mem_besselGroup_iff.1 hg _ _ (by simp_all) (by simp), Matrix.one_apply_ne (by simp)]
 
 /-- For g in `New.Grading.besselGroup`, the X-block B of its matrix in rational coordinates
 satisfies Bᴴ S B = S, where S is the standard form of the definite space on X. -/
@@ -575,7 +574,7 @@ lemma submatrix_inl_ratCoordMatrix_unitary {g : G E ε} (hg : g ∈ Y.besselGrou
       stdForm E (1 : X → ℤˣ) := by
   have h_zero (a : Fin s) (x : X) (ha : s ≤ 2 * a.val + 1) :
       V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
-    exact ratCoordMatrix_inr_inl_eq_zero Y hg a x (by simp; omega)
+    exact ratCoordMatrix_inr_inl_eq_zero Y hg a x (by simp; lia)
   calc
     _ = ((V.ratCoordMatrix g)ᴴ * V.J.map toAdele * V.ratCoordMatrix g).submatrix
           (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) := by
@@ -953,10 +952,8 @@ lemma degreePart_ratCoordMatrix_mul {d : ℤ} (hd : 0 < d) {u u' : G E ε}
       ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
   have h_expand : V.ratCoordMatrix (u * u') =
       (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
-        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by
-    rw [map_mul]
-    noncomm_ring
-  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by omega),
+        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by grind
+  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by lia),
     Y.degreePart_one hd.ne', zero_add, sub_zero]
 
 omit [Fintype X] [Fintype X'] in
@@ -1052,8 +1049,8 @@ lemma formAdjoint_stringMap_mul_stringMap_eq_shift :
   · rw [Matrix.mul_apply, Fintype.sum_eq_single ⟨b, hb⟩ (by simp +contextual [Fin.ext_iff])]
     by_cases hab : a.val = b + 1 <;> simp [hab]
     grind
-  · simp [Matrix.mul_apply, show ∀ k : Fin (s - 1), k.val ≠ b by omega,
-      show a.val ≠ b + 1 by omega]
+  · simp [Matrix.mul_apply, show ∀ k : Fin (s - 1), k.val ≠ b by lia,
+      show a.val ≠ b + 1 by lia]
 
 /-- Let `s' = s - 1`, `T = Y.stringMap Y'` and let `T†` be its adjoint for the two forms. If `Y` and
 `Y'` have the same constant of the generic character, `Y'.genericConst = Y.genericConst`, then
@@ -1066,8 +1063,7 @@ lemma stringMap_mul_formAdjoint_stringMap_eq_shift (hc : Y'.genericConst = Y.gen
   simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
   congr 3
   ext a b
-  rw [Matrix.mul_apply,
-    Fintype.sum_eq_single ⟨b + 1, by omega⟩ (by simp +contextual [Fin.ext_iff])]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single ⟨b + 1, by lia⟩ (by simp +contextual [Fin.ext_iff])]
   by_cases hab : a.val = b + 1 <;> simp [hab]
   grind [a.isLt, b.isLt]
 

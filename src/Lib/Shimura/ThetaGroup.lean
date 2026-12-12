@@ -117,9 +117,7 @@ lemma H0_ext {r s : L.H0 R}
   obtain ⟨⟨hs_reg, -⟩, hs_zero⟩ := s.prop
   ext i B t
   -- on `L.opens i` this is `h_agree`; off it the `i`-th components of both sections vanish
-  by_cases ht : LandsIn t (L.opens i)
-  · exact h_agree (hr_reg i) (hs_reg i) B t ht
-  · rw [hr_zero i B t ht, hs_zero i B t ht]
+  grind
 
 /-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
 `R → B` of the point `t : Spec B ⟶ X.left`. -/
@@ -340,9 +338,8 @@ lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
   -- as `f` is dominant it suffices to compare the pull-backs of `s` and `s'` along `f`;
   -- these agree after multiplication by the unit `u`
   refine H0_ext fun {i} h₁ h₂ ↦ h₁.ext_of_dominant f h₂ L' fun a A t hti hta ↦ ?_
-  have h_pull : u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by
-    rw [← hΦ_eq s a i A t hta hti, ← hΦ_eq s' a i A t hta hti, h_eq]
-  exact (hu_unit (a, i) A t (by tauto)).mul_right_inj.mp h_pull
+  have h_pull : u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by grind
+  exact (hu_unit (a, i) A t (by simp_all)).mul_right_inj.mp h_pull
 
 end SectionLifts
 

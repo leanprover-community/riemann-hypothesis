@@ -6,7 +6,6 @@ import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Ring.SubOnePow
@@ -264,8 +263,7 @@ private lemma exists_averagedPullback_eq_smul (hd : star c = d)
   obtain ⟨μ, hμ⟩ : ∃ μ : ℂ, Q = μ • 1 :=
     h.isAppellHumbert.schur_lemma (hp := h.isAmpleType.isPosRiemann) Q_commute
   refine ⟨μ, fun t ht ↦ ?_⟩
-  have Q_apply : Q ⟨t, ht⟩ = μ • ⟨t, ht⟩ := by
-    rw [hμ, LinearMap.smul_apply, one_apply_eq_self]
+  have Q_apply : Q ⟨t, ht⟩ = μ • ⟨t, ht⟩ := by simp_all
   simpa [Q] using congrArg Subtype.val Q_apply
 
 /-- Let `d = star c` with `c` and `d` non-zero, and let `c` and `d` act as the identity on the dual
@@ -457,17 +455,7 @@ lemma exists_theta_identity (hd : star c = d)
   -- `μ = δ * a` with `a = m * conj δ`; `a * conj a = 1` and `a ^ 4` is real, so `a ^ 8 = 1`
   have conj_pow_four_eq : starRingEnd ℂ m ^ 4 * δ ^ 4 = (m * starRingEnd ℂ δ) ^ 4 := by
     simpa [IsSelfAdjoint, mul_pow] using h.isSelfAdjoint_quotMean_pow c rfl
-  have a_mul_conj : m * starRingEnd ℂ δ * starRingEnd ℂ (m * starRingEnd ℂ δ) = 1 := by
-    rw [← conj_m_mul_μ, μ_eq, map_mul, Complex.conj_conj]
-    ring
-  calc μ ^ 8
-    _ = δ ^ 8 * ((m * starRingEnd ℂ δ) ^ 4 * (starRingEnd ℂ m ^ 4 * δ ^ 4)) := by
-      rw [conj_pow_four_eq, μ_eq]
-      ring
-    _ = δ ^ 8 * (m * starRingEnd ℂ δ * starRingEnd ℂ (m * starRingEnd ℂ δ)) ^ 4 := by
-      rw [map_mul, Complex.conj_conj]
-      ring
-    _ = δ ^ 8 := by rw [a_mul_conj, one_pow, mul_one]
+  grind
 
 omit h in
 /-- Let `v` be a valuation on `ℂ` with values in `ℝ≥0`, let `p` be a prime and `ζ` a `p ^ n`-th root

@@ -188,11 +188,8 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
       · have hρw : ρ (mk Q w) * mk Q w = 1 := by
           have h_img : ρ (mk Q w) * (1 + AdjoinRoot.of Q m * (root Q * (-mk Q w) ^ 1)) = 1 := by
             rw [← hρ_root, ← hm_star, ← hρ_of, ← map_mul, ← map_one ρ, ← map_add, ← map_mul, hw]
-          have h_w : 1 + AdjoinRoot.of Q m * (root Q * (-mk Q w) ^ 1) = mk Q w := by
-            linear_combination (-1 : AdjoinRoot Q) * hw
-          rwa [h_w] at h_img
-        rw [hρ_root, map_mul, map_pow, map_neg, hρ_root]
-        linear_combination root Q * hρw
+          grind
+        grind
     ext a
     · simp [sq, hρ_of]
     · simpa [sq] using hρ_root_sq

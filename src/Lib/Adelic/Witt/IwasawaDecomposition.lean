@@ -464,8 +464,7 @@ lemma iwasawa (g : G E s) (wt : p → ℕ) :
   obtain ⟨κ, hκ, b, h_triangular, h_frame⟩ := H.exists_mem_maxCompact_actsOnFrame g wt
   -- An element that stabilises the span of the frame is a radical element times a Levi element.
   obtain ⟨c, z, t, u, h_eq, ht : t.val = b.val, -⟩ := H.exists_eq_radicalElement_mul_levi h_frame
-  obtain rfl : t = b := Units.ext ht
-  exact ⟨κ, hκ, t, h_triangular, h_frame, c, z, u, h_eq⟩
+  grind
 
 /-- The Iwasawa decomposition with an adapted factor: every `g` is an element of the radical times a
 Levi element times an element `h` adapted to the splitting `H` and the basis `1`. -/

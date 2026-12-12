@@ -136,9 +136,7 @@ lemma n_even (j : ℕ) : Even (D.n j) := D.k_even.add (D.t_odd.add_one.mul_left 
 
 /-- Increasing the lift index by `i` adds `i * D.gap` to `D.liftWeight j τ`. -/
 lemma liftWeight_add (j : ℕ) (τ : D.Φ) (i : ℕ) :
-    D.liftWeight (j + i) τ = D.liftWeight j τ + i * D.gap := by
-  simp only [liftWeight_eq]
-  ring
+    D.liftWeight (j + i) τ = D.liftWeight j τ + i * D.gap := by grind
 
 /-- Consecutive lift weights differ by `D.gap`:
 `D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap`. -/
@@ -238,7 +236,7 @@ lemma liftDiagram_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
   have h_ranks : D.n (j + 1 + 1) = D.n j + 2 * (D.t + 1) := by grind [n_succ]
   rw [liftDiagram, ite_eq_left hp, D.weightX_succ j τ hp, D.liftWeight_succ (j + 1), h_ranks]
   -- Halving `n_j + 2 (t + 1)` gives `n_j / 2 + (t + 1)`.
-  omega
+  lia
 
 /-! ### The columns and rows of the diagrams -/
 
@@ -254,7 +252,7 @@ lemma cast_columnCount_k (τ : D.Φ) : (D.columnCount τ D.k : ℤ) = D.liftWeig
   have h_le : D.k + D.t + 1 ≤ D.liftWeight 1 τ :=
     D.k_add_t_add_one_le_halfGap.trans (D.halfGap_le_liftWeight 1 τ)
   rw [columnCount, ite_eq_right D.one_lt_k.ne', ite_eq_left rfl, n_succ, n_zero]
-  omega
+  lia
 
 /-- There are `Δ - t - 1` columns of height `n_{j+1}`; this number is not negative. -/
 lemma cast_columnCount_n_succ (j : ℕ) (τ : D.Φ) :
@@ -264,7 +262,7 @@ lemma cast_columnCount_n_succ (j : ℕ) (τ : D.Φ) :
   have h_dvd : D.t + 1 ∣ D.n (j + 1) - D.k := by simp [n]
   rw [columnCount, ite_eq_right (D.one_lt_k.trans h_lt).ne', ite_eq_right h_lt.ne',
     ite_eq_left ⟨h_lt, h_dvd⟩, Data.gap]
-  omega
+  lia
 
 /-- No column has a height below `k` other than `1`. -/
 lemma columnCount_eq_zero_of_lt_k (τ : D.Φ) {u : ℕ} (h_one : u ≠ 1) (hu : u < D.k) :
@@ -275,7 +273,7 @@ lemma columnCount_eq_zero_of_lt_k (τ : D.Φ) {u : ℕ} (h_one : u ≠ 1) (hu : 
 `t + 1` of the ranks does not divide `u - k`. -/
 lemma not_dvd_sub_k (j : ℕ) {u : ℕ} (hu : u ∈ Ioo (D.n j) (D.n (j + 1))) : ¬D.t + 1 ∣ u - D.k := by
   rw [mem_Ioo, n, n, mul_comm j, mul_comm (j + 1)] at hu
-  exact Nat.not_dvd_of_lt_of_lt_mul_succ (k := j) (by omega) (by omega)
+  exact Nat.not_dvd_of_lt_of_lt_mul_succ (k := j) (by lia) (by lia)
 
 /-- No column has a height strictly between the ranks `n_j` and `n_{j+1}`. -/
 lemma columnCount_eq_zero_of_mem_Ioo (j : ℕ) (τ : D.Φ) {u : ℕ}
@@ -336,7 +334,7 @@ private lemma liftDiagram_le_add_mul_gap (i : ℕ) (τ : D.Φ) (p : ℕ) :
   | zero =>
     rcases lt_or_ge p D.k with hp | hp
     · rw [D.liftDiagram_zero τ hp, ite_eq_left hp]
-      omega
+      lia
     · rw [liftDiagram, n_zero, ite_eq_right hp.not_gt]
       positivity
   | succ i ih =>
@@ -357,8 +355,7 @@ lemma liftDiagram_le {j : ℕ} (τ : D.Φ) (hj : j < D.m) (p : ℕ) :
   have h_count (i : ℕ) : D.liftDiagram i τ p ≤ (if p = 0 then (D.firstRowExcess τ : ℤ) else 0) +
       (if p < D.k then (D.liftWeight 1 τ : ℤ) else 0) + i * D.gap :=
     D.liftDiagram_le_add_mul_gap i τ p
-  have h_weight : D.liftWeight (j + 1) τ = D.liftWeight 1 τ + j * D.gap := by
-    rw [add_comm j, liftWeight_add]
+  have : D.liftWeight (j + 1) τ = D.liftWeight 1 τ + j * D.gap := by grind
   have h_gap : (j * D.gap : ℤ) ≤ D.m * D.gap := by gcongr
   -- Compare the two bounds in the three ranges of rows.
   grind [h_count j, D.k_pos]
@@ -374,7 +371,7 @@ lemma weightX_eq (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n j) :
     have h_double : 2 * D.weightX 0 τ p = 2 * if p = 0 then (D.firstRowExcess τ : ℤ) else 0 := by
       simp [two_mul_weightX, paramX, n_zero, hp]
     rw [cast_sum_columnCount_Ioo_k, lastEntry, ite_eq_left rfl, zero_add]
-    omega
+    lia
   | succ j =>
     rw [D.weightX_succ j τ hp, liftDiagram_eq_sum_columnCount, add_comm, lastEntry,
       ite_eq_right j.succ_ne_zero, Nat.add_sub_cancel]
@@ -396,7 +393,7 @@ lemma lastEntry_eq (j : ℕ) (τ : D.Φ) :
   have h_diagram : D.liftDiagram j τ (D.n j - 1) =
       D.lastEntry j τ + D.liftWeight (j + 1) τ - D.n (j + 1) / 2 := by
     rw [liftDiagram, ite_eq_left h_last, h_entry]
-  omega
+  lia
 
 /-! ### The parameter and the weight of `Y_m` -/
 
@@ -407,7 +404,7 @@ lemma two_mul_targetParameter_of_lt (τ : D.Φ) {p : ℕ} (hp : p + 1 < D.k) :
     2 * D.targetParameter τ p = twiceBlockEntry (D.k - 1) p := by
   obtain ⟨v, _⟩ : Even D.k := D.k_even
   rw [targetParameter, ite_eq_left hp, twiceBlockEntry]
-  omega
+  lia
 
 /-- Twice the Harish-Chandra parameter of `Y_m` at the place `τ`, in decreasing order: first
 `[k - 1]`, then for `i = 1, 2, …` the entry `-κ_{i - 1/2}` followed by the block `-κ_i + [t]`. Here
@@ -462,13 +459,13 @@ lemma sortedParamY_sub_paramX (τ : D.Φ) (p : ℕ) :
   · -- `λ'_p` is an entry of `[k - 1]`.
     simp only [ite_eq_left h_head, D.two_mul_targetParameter_of_lt τ h_head, h_head.not_ge,
       false_and, twiceBlockEntry, p.succ_ne_zero, ite_false]
-    omega
+    lia
   by_cases h_dvd : D.t + 1 ∣ p + 1 - D.k
   · -- `λ'_p` is an entry `-κ_{i - 1/2}`.
     have h_kept : D.k ≤ p + 1 ∧ D.t + 1 ∣ p + 1 - D.k := ⟨not_lt.1 h_head, h_dvd⟩
     simp only [ite_eq_right h_head, ite_eq_left h_dvd, ite_eq_left h_kept,
       targetParameter_sub_one_add, Nat.mod_eq_zero_of_dvd h_dvd, twiceBlockEntry, reducedHalfGap]
-    omega
+    lia
   · -- `λ'_p` lies in a block `-κ_i + [t]`.
     simp only [ite_eq_right h_head, h_dvd, and_false, ite_false, twiceBlockEntry]
     omega
@@ -487,7 +484,7 @@ lemma weightY_eq_weightX_add (τ : D.Φ) (p : ℕ) :
   have h_param : D.sortedParamY τ p - D.paramX τ (p + 1) - 1 = 2 * D.keptColumns (p + 1) :=
     D.sortedParamY_sub_paramX τ p
   rw [weightY, weightX, twiceBlockEntry_n_sub_one]
-  omega
+  lia
 
 /-- The division by `2` in the definition of the weight `μ(Y_m) = D.weightY τ` is exact: twice the
 weight is the doubled parameter `D.sortedParamY τ` less the doubled block `[n_m - 1]`. -/
@@ -518,9 +515,7 @@ lemma keptColumns_n_sub_one : D.keptColumns (D.n D.m - 1) = 0 := by
     Nat.exists_eq_add_one.2 (by linarith [D.ten_thousand_le_m])
   obtain ⟨s, _⟩ : Odd D.t := D.t_odd
   have h_rank : D.n (l + 1) = D.n l + (D.t + 1) := D.n_succ l
-  have h_between : D.n D.m - 1 ∈ Ioo (D.n l) (D.n (l + 1)) := by
-    rw [hl, mem_Ioo]
-    omega
+  have h_between : D.n D.m - 1 ∈ Ioo (D.n l) (D.n (l + 1)) := by simp_all
   exact ite_eq_right fun h_block ↦ D.not_dvd_sub_k l h_between h_block.2
 
 /-- For `u ≤ N`, the sum of `D.columnsY τ v` over heights `u ≤ v < N`, plus `D.keptColumns N`,

@@ -389,9 +389,7 @@ lemma exp_riemannForm_pow_eq_one {n m : ℕ} {b : V} (hna : n • a ∈ L)
     rw [← ofReal_intCast, ← hk]
     simp [mul_assoc]
   rw [← exp_natCast_mul, exp_eq_one_iff]
-  refine ⟨k, ?_⟩
-  push_cast
-  linear_combination (2 * π * I) * h_int
+  grind
 
 /-- If `(B, χ)` and `(B', χ')` are Appell–Humbert data with the same Riemann form and the same
 multiplier on `L`, then multiplication by `exp ((B' z z - B z z) / 2)` turns theta functions of the

@@ -7,7 +7,6 @@ import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
-import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.FrobeniusOrbits
 
@@ -166,9 +165,7 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
   · have h_star : star ((1 + 2 * (b : 𝓞 E) * ω) * (s + t * i)) =
         (1 + 2 * (b : 𝓞 E) * star ω) * (s - t * i) := by simp [hi_star, sub_eq_add_neg]
     rw [h_star]; push_cast [C, ← hst]
-    linear_combination ((s : 𝓞 E) ^ 2 - (t : 𝓞 E) ^ 2 * i * i) *
-        (2 * (b : 𝓞 E) * hω_trace + 4 * (b : 𝓞 E) ^ 2 * hω_norm) -
-      (1 + 2 * (b : 𝓞 E) + 8 * (b : 𝓞 E) ^ 2) * (t : 𝓞 E) ^ 2 * hi_sq
+    grind
   · have h_unram : ↑q ∉ P.asIdeal ^ 2 :=
       fun hq2 ↦ h_different (le_of_dvd (dvd_differentIdeal_of_mem_sq hq2) (absNorm_mem _))
     have hq_val : P.intValuation q = WithZero.exp (-1) := by
@@ -389,19 +386,14 @@ lemma exists_real_twist {E : Type*} [Field E] [NumberField E] [IsCMField E]
   rcases lt_trichotomy w (star w) with hlt | heq | hgt
   · refine .inl ⟨i, Ideal.Quotient.eq_zero_iff_mem.mp <| show π _ = 0 from ?_⟩
     have hπi : π i ^ 2 = -1 := by rw [sq, ← _root_.map_mul, hi, map_neg, map_one]
-    simp only [map_sub, map_one, _root_.map_mul, map_pow, hπs, hπs', hlt, hlt.not_gt, ↓reduceIte,
-      hπi]
-    linear_combination hπα
+    grind
   · refine .inr ⟨heq.symm, fun h ↦ one_notMem w.asIdeal ?_,
       fun h_two ↦ HasEnoughRootsOfUnity.isSplit_of_two_mem h_two heq.symm⟩
     have h_add : α * (s * star s) * star α + 1 ∈ w.asIdeal ^ k :=
-      Ideal.Quotient.eq_zero_iff_mem.mp <| show π _ = 0 from by
-        simp only [map_add, _root_.map_mul, map_one, hπs, hπs', ← heq, lt_irrefl, ↓reduceIte]
-        linear_combination hπα
+      Ideal.Quotient.eq_zero_iff_mem.mp <| show π _ = 0 from by grind
     simpa using sub_mem (pow_le_self hk h_add) (w.asIdeal.mul_mem_right (star α) h)
   · refine .inl ⟨star α, Ideal.Quotient.eq_zero_iff_mem.mp <| show π _ = 0 from ?_⟩
-    simp only [map_sub, map_one, _root_.map_mul, map_pow, hπs, hπs', hgt, hgt.not_gt, ↓reduceIte]
-    linear_combination -(π α * π (star α) - 1) * hπα
+    grind
 
 /-- A place of `ℚ(√-D)` that contains `(D + 1) / 4` is split and prime to `D`. -/
 lemma IsSplitPrimeToDisc.of_mem {D : ℕ} [Fact (D % 4 = 3)] {v : FinPlace (QuadField D)}
@@ -476,8 +468,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
     symmetrise_sqrtChar_apply_eq_zero_iff hb hb_conj hb_ne (by simp [hi, ht]) g
   have h_dec {A : ClosurePlace} {w : FinPlace E} (hA : IsPlaceOver A w)
       (hw : 2 ∈ w.asIdeal ∨ ↑n ∈ w.asIdeal) : decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ) :=
-    fun g hg ↦ (h_sym g).mpr <|
-      apply_sqrt_eq_self_of_mem_pow hA (hk w) hg hy (u := 1) (by simpa [add_comm] using hD w hw)
+    fun g hg ↦ (h_sym g).mpr <| apply_sqrt_eq_self_of_mem_pow hA (hk w) hg hy (u := 1) (by grind)
   obtain ⟨h_local, -, h_unif⟩ :=
     P.isPlaceOver_placeOver.isLocalGalois_and_residueCard_eq_and_isUniformizer Gal(Ω/E)
   obtain ⟨σ, hσ_inertia, hσ⟩ := h_local.exists_inertia_smul_eq_of_pow_eq
@@ -485,7 +476,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
       (P.isPlaceOver_placeOver.isUniformizer_iff.mpr hP))
     hy (neg_sq y)
   have hσ_sym : (symmetrize χ).val σ ≠ 0 :=
-    mt (h_sym σ).mp (hσ.trans_ne (by simpa [neg_eq_self] using hy_ne))
+    mt (h_sym σ).mp (hσ.trans_ne (by grind))
   have h_sym_ne : symmetrize χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])
   obtain ⟨h_step, -⟩ := isStep_stepField χ prime_two (two_nsmul_sqrtChar hb hb_ne) h_sym_ne
     fun hA hw g hg ↦ h_dec hA (.inl hw) hg.1

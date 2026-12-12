@@ -1,6 +1,5 @@
 module
 
-import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.RingTheory.Etale.Weakly
 import TauCeti.NumberTheory.NumberField.Countable
@@ -80,8 +79,7 @@ private lemma New.Variety.sum_moebius_sup_eq_zero {E n : Type} [Field E] [Number
     · have hfilt : (Finset.univ.filter fun A : Submodule (ResField w) (n → ResField w) ↦
           A ⊔ W ∈ Finset.Iic B) = Finset.univ.filter (· ≤ B) := by
         ext A
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iic, sup_le_iff, h,
-          and_true]
+        simp_all
       rw [hfilt, ← Int.cast_inj (α := ℂ), Int.cast_zero, Int.cast_sum]
       have hcast : (∑ A ∈ Finset.univ.filter (· ≤ B), (moebiusCoeff A : ℂ)) =
           ∑ A ∈ Finset.univ.filter (· ≤ B), heckePolyCoeff 1 A :=
@@ -177,15 +175,9 @@ lemma New.Variety.UniversalFamily.GraphClosure.congruenceRelation {E : Type} [Fi
         (U.family.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin ν)).hom) ≫
         U.base.hom ≫ specMap (algebraMap (𝓞 E) R) =
         (specMap ρ' ≫ C.scheme.left.fromSpecResidueField z ≫ C.scheme.hom) ≫
-        specMap (algebraMap (𝓞 E) R) := by
-      rw [assoc, assoc, assoc, ← assoc (specMap (residue V)), ← centre, assoc, assoc,
-        ← assoc (U.family.fibrePower _).hom, ← assoc c.left, hcw, assoc]
+        specMap (algebraMap (𝓞 E) R) := by grind
     rw [RingHom.mem_ker, ThetaObject.baseHom, hmap, preimage_comp, preimage_comp]
-    have h0 := hx _ (h𝔭 a ha)
-    rw [assoc, preimage_comp] at h0
-    simp only [specMap, CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply,
-      Spec.preimage_map, CommRingCat.hom_ofHom, map_eq_zero] at h0 ⊢
-    exact h0
+    simp_all
   refine (cancels_moebius_of_factorsThrough_sup hW reduction).mono fun A B hAB ↦ ?_
   -- Frobenius commutes with `ρ` and `ρ'`, and `Spec` of a field embedding is an epimorphism: the
   -- equation descends from the residue field of `V` to that of `z` and goes up to `k`.
@@ -398,8 +390,7 @@ variable {E : Type} [Field E] [CMBase E] {R : Subalgebra (𝓞 E) E}
 
 private lemma ModuliPoint.act_eq_self {n : Type} [Fintype n] [DecidableEq n]
     (a : ModuliPoint E n ν) {g : GUPlus E n} (hg : g.val = 1) : a.act g = a := by
-  cases a
-  simp only [act, hg, mul_one, Pi.one_apply, map_one, one_smul]
+  simp [act, hg]
 
 private lemma ModuliPoint.act_mul {n : Type} [Fintype n] [DecidableEq n]
     (a : ModuliPoint E n ν) (g h : GUPlus E n) : (a.act g).act h = a.act (g * h) := by

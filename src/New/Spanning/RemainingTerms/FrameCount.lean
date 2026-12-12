@@ -2,7 +2,6 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.Matrix.DeterminantBound
 public import New.Spanning.RemainingTerms.BorderedDeterminant
@@ -220,8 +219,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     change x a = (T.adjugate *ᵥ T *ᵥ x) a
     rw [mulVec_mulVec, adjugate_mul, det_eq_one_of_unitriangular (frameMatrix_unitriangular hu),
       one_smul, one_mulVec]
-  have h_exponent : 1 + ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ + 7 * 𝔰.n) ≤ 46 * 𝔰.n ^ 2 := by
-    nlinarith only [S.ten_pow_five_le_varrho, (rfl : 𝔰.n = 𝔰.ϱ + 1)]
+  have h_exponent : 1 + ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ + 7 * 𝔰.n) ≤ 46 * 𝔰.n ^ 2 := by grind
   calc ‖x a‖ ≤ ∑ i, ‖T.adjugate a i‖ * ‖(T *ᵥ x) i‖ := by
         rw [h_cramer]
         exact norm_sum_le_of_le _ fun _ _ ↦ norm_mul_le _ _
@@ -250,22 +248,6 @@ lemma sum_smul_frameVector_eq (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) (
   ext i
   simp [frameVector, mulVec, dotProduct, Matrix.mul_apply, mul_comm, -Fintype.sum_sum_type]
 
-/-- Let `S` satisfy the standing hypotheses `S.IsAdmissible`, which give `1 ≤ |κ_v| ≤ b ^ 23` for
-`κ_v = S.realM v` and `b = S.b`. At the infinite place `v` of the CM field `E`, the scale factors
-`S.basisScale v` of the normalised basis at two vectors of the frame differ in norm by a factor at
-most `b ^ (23 ϱ)`. -/
-lemma norm_basisScale_besselFrame_le [S.IsAdmissible] (v : InfinitePlace E) (a k : Fin (𝔰.ϱ + 1)) :
-    ‖S.basisScale v (𝔰.besselFrame a)‖ ≤
-      S.b ^ (23 * 𝔰.ϱ) * ‖S.basisScale v (𝔰.besselFrame k)‖ := by
-  have hκ : 1 ≤ |S.realM v| := one_le_abs_realM v
-  have h_pow : |S.realM v| ^ (𝔰.ϱ - a) ≤ S.b ^ (23 * 𝔰.ϱ) * |S.realM v| ^ (𝔰.ϱ - k) :=
-    calc |S.realM v| ^ (𝔰.ϱ - a) ≤ |S.realM v| ^ 𝔰.ϱ := pow_le_pow_right₀ hκ (𝔰.ϱ.sub_le a)
-      _ ≤ S.b ^ (23 * 𝔰.ϱ) := by grw [abs_realM_le, pow_mul]
-      _ ≤ _ := le_mul_of_one_le_right (pow_nonneg (by linarith [S.one_le_b]) _) (one_le_pow₀ hκ)
-  simp only [basisScale_besselFrame, norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs,
-    ← mul_div_assoc]
-  gcongr
-
 /-- Bound the norm of a single summand `(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k`
 for `z ∈ frameBox S.frameBoxRadius` and `‖x k‖ ≤ B`. -/
 private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G₁}
@@ -279,7 +261,7 @@ private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰
       S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
     rw [inv_eq_one_div, div_le_div_iff₀ (norm_pos_iff.2 (S.basisScale_ne_zero v _))
       (norm_pos_iff.2 (S.basisScale_ne_zero v _)), one_mul]
-    exact norm_basisScale_besselFrame_le v a k
+    exact S.norm_basisScale_besselFrame_le v a k
   have h_frame : ‖frameVector z k‖ ≤ S.b ^ (37 * 𝔰.n) := h_box k
   grw [norm_smul, norm_div, div_eq_mul_inv, hx k, h_scale, h_frame]
 
@@ -349,9 +331,7 @@ lemma HasCellRank.exists_frameImage_one_mulVec_eq
     h.exists_shared_frame_vector hk
   obtain ⟨-, h_minor, -⟩ := h
   have h_det : Y.det ≠ 0 := by rwa [det_paddedLeading]
-  have h_adj : Y.det • Y⁻¹.col k = Y.adjugate.col k := by
-    ext i
-    simp [Matrix.inv_def, h_det]
+  have h_adj : Y.det • Y⁻¹.col k = Y.adjugate.col k := by simp [Matrix.inv_def, h_det]
   exact ⟨Y.det • w, by rw [← h_adj, mulVec_smul, mulVec_smul, hw]⟩
 
 /-- Left multiplication by an element `u` of `besselU0`, the unipotent elements that fix each vector
@@ -489,8 +469,7 @@ lemma conjTranspose_skewSolution (h_gram : μᴴ * P = -(Pᴴ * μ)) :
   simp only [skewSolution, conjTranspose_sub, conjTranspose_smul, conjTranspose_mul,
     conjTranspose_conjTranspose, star_star, h_gram, Matrix.neg_mul, Matrix.mul_neg,
     Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc Pᴴ]
-  abel
+  grind
 
 /-- If `Pᴴ μ` is skew-hermitian and `μ α P = δ μ`, then `σ = skewSolution P μ α δ` solves
 `σ P = δ δ̄ μ`: the first term gives `δ δ̄ μ` and the other two cancel. -/

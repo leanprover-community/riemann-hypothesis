@@ -5,7 +5,6 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.PicardGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
@@ -160,7 +159,7 @@ lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c := by
       (simClassOf U.endOnQuot).dim + (simClassOf U.endOnSub).dim = (simClassOf g).dim := by
     simpa only [dim_simClassOf] using U.val.finrank_quotient_add_finrank
   by_cases h_sub : (simClassOf U.endOnSub).dim = P.natDegree
-  · rw [← ih, rankPart, ite_eq_right (by omega), mul_zero]
+  · rw [← ih, rankPart, ite_eq_right (by lia), mul_zero]
   · rw [greenTau_eq_zero_of_dim_ne _ h_sub, zero_mul]
 
 /-- Let K be an algebraically closed field over the finite field k, with an injective multiplicative
@@ -359,8 +358,6 @@ lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   obtain _ | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
   · -- If `c` or `d` is not a label of degree `|n|`, one factor is `0`.
     aesop (add simp labelIdem)
-  let : Invertible (Nat.card (GL n k) : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   obtain ⟨V, hV_simple, hV⟩ := hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)
   have := FDRep.isIrreducible_of_simple V
   by_cases hcd : c = d

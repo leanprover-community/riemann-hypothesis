@@ -3,8 +3,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 import Mathlib.Algebra.FiniteSupport.Basic
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import Lib.Weil.Unramified.HeckeGL
 public import Lib.LocalGL.Iwahori.ParahoricStructure
@@ -208,22 +206,16 @@ over `i < j`, the number of cosets in `K t K / K`. -/
     simp [↓genIndex_eq_inv_norm, ↓← genIndex_eq_card (isOpen_integer _) (isCompact_LocInt _),
       prod_subtype _ mem_filter_univ]
   have h_card_ne : Nat.card C ≠ 0 := by
-    have h_degree_ne : iwahoriDegree t ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun p _ ↦ by
-        rw [Complex.ofReal_ne_zero, norm_ne_zero_iff]
-        exact (t p.2 / t p.1).ne_zero
-    rw [h_card] at h_degree_ne
-    exact_mod_cast h_degree_ne
+    have h_degree_ne : iwahoriDegree t ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p _ ↦ by simp
+    simp_all
   have : Finite C := Nat.finite_of_card_ne_zero h_card_ne
   let : Fintype C := Fintype.ofFinite C
   -- An element `r c` of `K` with the matrix `unitriangularOfClasses c`.
   have hM_tri (c : C) : (∀ i j : Fin N, j < i → v (unitriangularOfClasses c i j) < 1) ∧
       ∀ i : Fin N, v (unitriangularOfClasses c i i - 1) < 1 := by
     refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-    · simp only [unitriangularOfClasses, of_apply, hij.asymm, ↓reduceDIte,
-        diagonal_apply_ne _ hij.ne', ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
-    · simp only [unitriangularOfClasses, of_apply, lt_irrefl i, ↓reduceDIte, diagonal_apply_eq,
-        Pi.one_apply, OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
+    · simp [unitriangularOfClasses, hij.asymm, one_apply_ne hij.ne']
+    · simp [unitriangularOfClasses]
   have h_lift (c : C) : ∃ g ∈ proIwahori, g.val = unitriangularOfClasses c :=
     exists_proIwahori_coe_eq (unitriangularOfClasses c)
       (fun i j ↦ (if h : i < j then (c ⟨(i, j), h⟩).out else diagonal 1 i j : 𝒪[LocField w]).2)
@@ -367,8 +359,7 @@ lemma inv_mul_mem_partialCosets_iff (hϖ : v ϖ.val = exp (-1)) (r : Fin N)
       g ∈ partialCosets r (j + 1) ∧ g.val.map residueOrZero r = 0 := by
   -- Row `r` of the product is row `r` of `g` divided by `ϖ`: it is integral iff row `r` of `g` lies
   -- in the maximal ideal. Column `r` of the inverse gains the factor `ϖ`, the determinant `ϖ⁻¹`.
-  have h_inv_val : v ϖ⁻¹.val = exp 1 := by
-    rw [Units.val_inv_eq_inv_val, map_inv₀, hϖ, WithZero.exp_neg, inv_inv]
+  have h_inv_val : v ϖ⁻¹.val = exp 1 := by simp_all
   have h_mul (a b : Fin N) :
       ((diagGL (mulSingle r ϖ))⁻¹ * g).val a b = (if a = r then ϖ⁻¹.val else 1) * g.val a b := by
     rw [Units.val_mul, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply, mulSingle_apply]
@@ -473,18 +464,15 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
     · subst hab
       rw [diagonal_apply_eq]
       split_ifs <;> simp
-    · rw [diagonal_apply_ne _ hab, map_zero]
-      exact _root_.zero_le
-  have h_lhs :
-      g ∈ partialCosets m j ↔ ∀ a b : Fin N, v ((z * (transposeGL g)⁻¹.val) a b) ≤ 1 := by
+    · simp_all
+  have h_lhs : g ∈ partialCosets m j ↔ ∀ a b : Fin N, v ((z * (transposeGL g)⁻¹.val) a b) ≤ 1 := by
     refine ⟨fun h a b ↦ ?_, fun h ↦ ⟨hg, fun b a hb ↦ ?_⟩⟩
     · dsimp only [z, firstCoordsProj]
       rw [diagonal_mul]
       split_ifs with ha
       · rw [one_mul]
         exact h.2 a b ha
-      · rw [zero_mul, map_zero]
-        exact _root_.zero_le
+      · simp
     · have hba := h b a
       dsimp only [z, firstCoordsProj] at hba
       rw [diagonal_mul] at hba
@@ -613,10 +601,8 @@ private lemma exists_proIwahori_row_eq (r : Fin N) :
   have hM_tri (u : Fin N → ResField w) :
       (∀ i k : Fin N, k < i → v (M u i k) < 1) ∧ ∀ i : Fin N, v (M u i i - 1) < 1 := by
     refine ⟨fun i k hk ↦ ?_, fun i ↦ ?_⟩
-    · simp only [M, of_apply, hk.le, true_or, ↓reduceIte, diagonal_apply_ne _ hk.ne',
-        ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
-    · simp only [M, of_apply, le_refl, true_or, ↓reduceIte, diagonal_apply_eq, Pi.one_apply,
-        OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
+    · simp [M, hk.le, one_apply_ne hk.ne']
+    · simp [M]
   have h_lift (u : Fin N → ResField w) : ∃ g ∈ proIwahori, g.val = M u :=
     exists_proIwahori_coe_eq (M u)
       (fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).2) (hM_tri u)
@@ -830,8 +816,7 @@ private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1
       (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
         partialCosets m i := by
   set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
-  have h_inv_val : v ϖ⁻¹.val = exp 1 := by
-    rw [Units.val_inv_eq_inv_val, map_inv₀, hϖ, WithZero.exp_neg, inv_inv]
+  have h_inv_val : v ϖ⁻¹.val = exp 1 := by simp_all
   have h_mul (a b : Fin N) :
       (c⁻¹ * invTransposeGL g).val a b = (if a.val < m then 1 else ϖ.val) * g⁻¹.val b a := by
     rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply,

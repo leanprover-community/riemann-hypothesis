@@ -522,7 +522,7 @@ lemma measurePreserving_quotMeasure_unfold (S : Space E n s) :
       ((S.quotMeasure.prod S.quotMeasure).prod .count) (S.quotMeasure.prod volume) :=
   -- Reassociate, map `(g, γ)` to `γ * g`, then translate the second component by `g'⁻¹`.
   (measurePreserving_prod_inv_mul S.quotMeasure volume).comp
-    (measurePreserving_prod_orbitMeasure (ν := Measure.count (α := S.Γ)) S.quotMeasure)
+    (measurePreserving_prod_cutoffMeasure (ν := Measure.count (α := S.Γ)) S.quotMeasure)
 
 omit [WeilData E] in
 /-- If `‖y g‖ * height g ^ l ≤ B` and `‖y' g‖ * height g ^ l ≤ B'` for all `g`, then a constant `C`
@@ -618,9 +618,7 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
   calc _ = ∫ x, ∫ p : G E s × G E s, conj (y' p.1) * y p.2 * Θ p.2 p.1 x
           ∂S.quotMeasure.prod S.quotMeasure ∂T.quotMeasure := by
         simp_rw [petersson, lift, ← integral_conj, ← integral_prod_mul]
-        congr! 4 with x p
-        simp only [Θ, map_mul]
-        ring
+        grind
     _ = ∫ p : G E s × G E s, T.quotMeasure.real Set.univ *
           ∑' γ : S.Γ, Φ (p.1, p.1⁻¹ * (γ * p.2)) ∂S.quotMeasure.prod S.quotMeasure := by
         rw [← integral_integral_swap h_swap]
@@ -649,8 +647,7 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
   have h_char : pairChar (s' := t) 1 b ((γ : G E s), 1) = (b.val (detFin 1 γ) : ℂ)⁻¹ := by
     -- The determinant of a finite point does not depend on the signs.
     have h_det : detFin 1 γ = detFin s γ := by ext <;> simp
-    change _ = (Circle.coeHom (b.val (detFin 1 γ)))⁻¹
-    simp [pairChar, h_det]
+    simp_all
   have h_mult : finMultiplier (onHom (s' := t) ((γ : G E s), 1)).2⁻¹ =
       finMultiplier γ ^ card m := by simp [finMultiplier_inv, finMultiplier_onHom_left]
   have h_proj : projOn (S.hom T) A (pairWeil S T 1 b ((γ : G E s), 1) u) =

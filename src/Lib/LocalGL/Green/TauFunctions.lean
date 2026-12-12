@@ -360,9 +360,8 @@ lemma root_pow_card_pow_pred_eq_one (hP : Irreducible P) (hP_coeff : P.coeff 0 �
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 ∧ 2 ≤ Nat.card k ^ P.natDegree := by
   have hQ : 2 ≤ Nat.card k ^ P.natDegree := Nat.one_lt_pow hP.natDegree_pos.ne' Finite.one_lt_card
   have hx0 : x ≠ 0 := fun h ↦ hP_coeff (by simpa [h, aeval_def] using hx)
-  have h_fix : x ^ Nat.card k ^ P.natDegree = x :=
-    (root_pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
-  exact ⟨(pow_pred_eq_one_iff hQ).mpr ⟨hx0, h_fix⟩, hQ⟩
+  have h_fix : x ^ Nat.card k ^ P.natDegree = x := (root_pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
+  simp_all
 
 /-- For `a ≠ 0`, in rank `deg P` (`rankPart` keeps the values on classes of dimension `deg P` and is
 zero elsewhere), replacing the root `x` by `x ^ a` in `θ_x` has the same effect on

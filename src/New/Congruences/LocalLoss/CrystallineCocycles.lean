@@ -1,11 +1,8 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.RingTheory.TotallySplit
 public import New.Congruences.Lifting.CupOrthogonalityBounds
 public import New.Congruences.LocalLoss.Basic
 
@@ -260,8 +257,7 @@ lemma New.Selmer.noMultipleNear_of_forall_not_dvd {ℓ n G b c δ a : ℕ} (h_la
   -- a nonzero multiple of `ℓ` is too large for the windows at `0` and `± (G + δ)`
   have h_le : ℓ ≤ u.natAbs := Int.natAbs_le_of_dvd_ne_zero h_dvd hu₀
   refine h_not u.natAbs ?_ (Int.natCast_dvd.mp h_dvd)
-  simp only [abs_le, mem_Ioc] at hu ⊢
-  omega
+  grind
 
 /-- The size conditions of the crystalline bound: `Q² ≪ h`, `h³ ≪ G`, `h³ G ≪ b`, `log b ≪ m` and
 `Q η ≪ h³`, with `δ < η`. Here `A ≪ B` stands for `99 A ≤ B`, except in the logarithmic one. -/
@@ -373,16 +369,16 @@ lemma New.Selmer.CrystallineSizes.differentBound_mul_add_log_le {k : KummerChart
   have h_log {H : ℕ} (hH : H ≤ 4 * b) : ℓ.log H < m :=
     natLog_lt_of_two_mul_log_lt h_sizes.log_lt hH
   have h_bracket : ℓ.log (h ^ 3) + 1 + k.differentBound ≤ h := by
-    have h_cube : ℓ.log (h ^ 3) < m := h_log (by omega)
+    have h_cube : ℓ.log (h ^ 3) < m := h_log (by lia)
     have h_val : padicValNat ℓ k.e < m := by
       rw [Nat.padicValNat_def]
-      exact (multiplicity_le_nat_log k.e).trans_lt (h_log (by omega))
+      exact (multiplicity_le_nat_log k.e).trans_lt (h_log (by lia))
     grw [KummerChart.differentBound, ite_le_sup]
-    omega
+    lia
   have h_last : ℓ.log (2 * (b + δ + 5 * (2 * G))) ≤ h * G :=
-    calc _ ≤ m := (h_log (by omega)).le
-      _ ≤ h := by omega
-      _ ≤ h * G := Nat.le_mul_of_pos_right h (by omega)
+    calc _ ≤ m := (h_log (by lia)).le
+      _ ≤ h := by lia
+      _ ≤ h * G := Nat.le_mul_of_pos_right h (by lia)
   grw [h_bracket, h_last]
   nlinarith only [hK, hb]
 
@@ -419,11 +415,11 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
   have he : k.e ≤ h := h_chart.e_le
   have h_pow : h ^ 3 ≤ ℓ ^ (ℓ.log (h ^ 3) + 1) := (lt_pow_succ_log_self hp.out.one_lt _).le
   have h_depth : k.e * (2 * (b + δ + 5 * (2 * G))) ≤ ℓ ^ (ℓ.log (h ^ 3) + 1) * (2 * K) := by
-    have h_le : 2 * (b + δ + 5 * (2 * G)) ≤ 2 * (2 * (b + δ)) := by omega
+    have h_le : 2 * (b + δ + 5 * (2 * G)) ≤ 2 * (2 * (b + δ)) := by lia
     grw [← h_pow, h_le, hK, he]
     linarith
   have h_far : 10 * ℓ ^ ℓ.log (h ^ 3) * (2 * G) ≤ b + δ := by
-    grw [pow_log_le_self _ (by omega)]
+    grw [pow_log_le_self _ (by lia)]
     linarith
   have h_sign : k.IsUnramified ∧ 7 ≤ ℓ ∧ 10 * ℓ ^ ℓ.log (h ^ 3) * (2 * G) ≤ b + δ ∨
       (∀ i i' : k.Letter, s (theta (k.letterTeich i)) = s (theta (k.letterTeich i'))) ∧
@@ -439,7 +435,7 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
     have h_shift (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ ℓ ^ t :=
       (k.letterFrob.coe_pow t).trans (pow_iterate ℓ t)
     simpa [h_shift] using h_chart.not_thick_pow hℓ (theta (k.letterTeich i))
-  have h_exp := k.hasCupExponent_sparse_thick ζ h_open (by omega) hL hU hU' (by omega)
+  have h_exp := k.hasCupExponent_sparse_thick ζ h_open (by lia) hL hU hU' (by lia)
     h_gaps h_sparse h_sign h_depth (h_sizes.differentBound_mul_add_log_le he hK)
   have hK_pos : 0 < K := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hK
   exact h_exp.mono (by nlinarith only [Nat.mul_le_mul_left K h_gaps, hK_pos])
@@ -469,16 +465,16 @@ lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {Q m h G b δ η W v
     HasCupExponent (InClass ⊤ ⊥ U) L (1600 * (K * m)) := by
   have ⟨_, hQ, hG, (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
     (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
-  have hQ_le : Q ≤ h ^ 3 := by omega
+  have hQ_le : Q ≤ h ^ 3 := by lia
   -- `K` is large enough for `hasCupExponent_any_pattern`.
   have hbK : b + δ < K * ℓ ^ 2 := by nlinarith only [h_loss, hℓ, hb, hη, hδ, hv, hK, hQ_le]
   have hGK : 2 * (G + δ) < K * ℓ := by nlinarith only [h_loss, hℓ, hb, hη, hδ, hv, hK, hQ_le]
   have hWK : W + 4 * η ≤ K := by nlinarith only [hη, hv, hK, hQ_le]
-  have h_exp := k.hasCupExponent_any_pattern ζ h_open h_un h_seven (by omega) le_rfl hL hU hU'
-    (by omega) (Nat.add_le_add_right (by omega) δ) hbK hGK hWK
+  have h_exp := k.hasCupExponent_any_pattern ζ h_open h_un h_seven (by lia) le_rfl hL hU hU'
+    (by lia) (Nat.add_le_add_right (by lia) δ) hbK hGK hWK
   have h_log : ℓ.log (2 * (b + δ + (W + 4 * η))) < m :=
-    natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by omega)
-  have hK_pos : 1 ≤ K := by omega
+    natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by lia)
+  have hK_pos : 1 ≤ K := by lia
   exact h_exp.mono (by nlinarith only [Nat.mul_le_mul_left K (Nat.succ_le_of_lt h_log),
     Nat.mul_le_mul_right (ℓ.log (2 * (b + δ + (W + 4 * η)))) hK_pos, hK_pos])
 
@@ -647,8 +643,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   have hb : 99 * (G * h ^ 3 + G) ≤ b := h_sizes.mul_cube_le
   have hδ : δ < η := h_sizes.shift_lt
   have hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3 := h_sizes.low_le
-  have hη_le : η ≤ G := by omega
-  have hW_le : δ + W ≤ G := by omega
+  have hη_le : η ≤ G := by lia
+  have hW_le : δ + W ≤ G := by lia
   -- The windows in terms of the letters.
   have h_winU (i : k.Letter) :
       FitsWindows (if ℓ ≤ Q then 2 * G else η) (-s (theta (k.letterTeich i)))
@@ -663,15 +659,14 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   have h_exp {x : ℕ} (hx : x ≤ m) : finrank O L * (2 * (1600 * (K * x) : ℕ)) ≤ y := by
     refine hy.trans' (mod_cast ?_)
     grw [hx]
-    ring_nf
-    omega
+    grind
   by_cases hℓ : ℓ ≤ Q
   · -- For small `ℓ` the thick letters are sparse.
     simp only [hℓ, ite_true] at h_winU h_winU'
     have hbK : 2 * (b + δ) < h ^ 2 * K := by
-      have h_add : h + δ ≤ b := by omega
+      have h_add : h + δ ≤ b := by lia
       nlinarith only [hK, h_loss, hℓ, hQ, h.le_mul_self, h_add]
-    have h_log : ℓ.log (h ^ 3) < m := natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by omega)
+    have h_log : ℓ.log (h ^ 3) < m := natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by lia)
     exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline (h_exp h_log)
       (h_chart.hasCupExponent_of_le h_sizes hℓ hbK ζ h_open hL h_winU h_winU')
   -- From now on `ℓ > Q`, so the chart is unramified and `ℓ ≥ 7`.

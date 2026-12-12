@@ -484,7 +484,7 @@ lemma le_level_inr (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : 𝔰.ϱ ≤ level (i
   | inl i => simp [level]
   | inr a =>
     change 𝔰.ϱ ≤ 2 * 𝔰.ϱ - a
-    omega
+    lia
 
 /-- An element `x` of the block unitriangular group `New.Shape.Form.besselU` acts on the frame
 (e₁, …, e_ϱ, z) by an upper unitriangular matrix: `frameMatrix x`, the submatrix of `x` on the

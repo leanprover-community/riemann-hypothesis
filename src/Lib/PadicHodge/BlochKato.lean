@@ -363,9 +363,8 @@ lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} 
   have h_vanish (t : T) : f.val (inl R T C t) = 0 :=
     LinearMap.congr_fun (congrArg Subtype.val hf) t
   have h_fix (g : Γ) : f.val (extensionRep a g y) = f.val y := by
-    have h_diff : extensionRep a g y - y = inl R T C (extensionRep a g y - y).fst := by
-      ext <;> simp
-    rw [← sub_eq_zero, ← map_sub, h_diff, h_vanish]
+    have h_diff : extensionRep a g y - y = inl R T C (extensionRep a g y - y).fst := by ext <;> simp
+    grind
   -- Near `1`, `f y` is therefore fixed by the twisted Galois action of weight `u`.
   exact eq_zero_of_twist_fixed_nearOne Γ (neg_ne_zero.2 hu)
     ((f.prop y).mono fun g hg ↦ hg.symm.trans (h_fix g))
@@ -441,8 +440,7 @@ lemma index_pPowMultiples (m : ℕ) : (pPowMultiples T m).index = (p ^ m) ^ finr
   have h_card_quot : Nat.card (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ m}) = p ^ m := by
     rw [card_congr (quotientSpanPowEquivZMod (p := p) m).toEquiv, Nat.card_zmod]
   have h_sub : pPowMultiples T m =
-      (Submodule.map (lsmul ℤ_[p] T ((p : ℤ_[p]) ^ m)) ⊤).toAddSubgroup := by
-    rw [pPowMultiples, range_eq_map]
+      (Submodule.map (lsmul ℤ_[p] T ((p : ℤ_[p]) ^ m)) ⊤).toAddSubgroup := by simp
   rw [index_eq_card, h_sub]
   change Nat.card (QuotSMulTop ((p : ℤ_[p]) ^ m) T) = _
   rw [card_congr (QuotSMulTop.equivQuotTensor ((p : ℤ_[p]) ^ m) T).toEquiv,
@@ -512,7 +510,6 @@ lemma IsPotentiallyCrystalline.comp_mem_Z1 {c : Γ → T} (hc : c ∈ crysCocycl
     exact (k.ge ⟨y, rfl⟩ : q ((p : ℤ_[p]) ^ m • y) = 0)
   refine ⟨crysCocycles.continuous_comp hj h q h_kill hc, ?_⟩
   -- The cocycle identity of `c`, pushed forward by the equivariant `q`.
-  intro g g'
   simp [apply_mul hc, e]
 
 omit [IsTopologicalGroup Γ] in
@@ -561,9 +558,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
   obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U
   -- A coboundary of `V` is the image of a coboundary of `T`.
   have h_cob (x : T) : V.coboundary (q x) ∈ (h.reducedCocycle hj q_equivariant q_ker).range :=
-    ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by
-      change q (ρ g x - x) = V.ρ g (q x) - q x
-      rw [map_sub, q_equivariant]⟩
+    ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by simp_all⟩
   refine ⟨q_surj.forall.2 h_cob, ?_⟩
   -- Let `y = q ∘ z` on `U`, with `1 ⊗ z g = g Y - Y`. With `u x g = (s x)⁻¹ g s (g⁻¹ x) ∈ U`, the
   -- Shapiro lift of `y` is `g ↦ (x ↦ s x • y (u x g))`, and its sum over `x` is the reduction of
@@ -577,8 +572,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
     ?_⟩
   · -- It is a cocycle, as `u x (g * g') = u x g * u (g⁻¹ • x) g'`.
     have h_coc (x : Γ ⧸ (U : Subgroup Γ)) : V.ρ (s x) (y (u x g * u (g⁻¹ • x) g')) =
-        V.ρ (s x) (y (u x g) + (V.restrictTo U).ρ (u x g) (y (u (g⁻¹ • x) g'))) := by
-      rw [y_coc]
+        V.ρ (s x) (y (u x g) + (V.restrictTo U).ρ (u x g) (y (u (g⁻¹ • x) g'))) := by simp_all
     simpa [u, mul_assoc, mul_smul, subgroupIncl, -ContinuousMonoidHom.coe_toMonoidHom] using!
       funext h_coc
   · -- It restricts to `y`, as `s` is `1` on the trivial coset.
@@ -651,9 +645,7 @@ lemma exists_pow_mul_coboundary_integral {ι : Type} [Fintype ι] [DecidableEq �
       have h_rhs :
           ∑ j : ι, thetaBdR (algebraMap ℤ_[p] BdRPlus (repMatrix ρ ε g i j) * toGp g • x j) =
             ∑ j : ι, algebraMap ℤ_[p] ℂ_[p] (repMatrix ρ ε g i j) * toGp g • thetaBdR (x j) :=
-        Finset.sum_congr rfl fun j _ ↦ by
-          rw [map_mul, thetaBdR_smul, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] BdRPlus,
-            thetaBdR.commutes, ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]]
+        Finset.sum_congr rfl fun j _ ↦ by simp
       rw [h_rhs] at h_th
       rw [← h_th, norm_algebraMap']
     unfold M
@@ -1048,8 +1040,7 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
     · -- `x` is invariant, so `a ↦ a • x` is equivariant from the trivial representation
       intro () g a
       have hx_fix : overZp ρ g x = x := sub_eq_zero.mp (congrFun (congrArg Subtype.val hx) g)
-      change a • x = overZp ρ g (a • x)
-      rw [map_smul, hx_fix]
+      simp_all
     · -- `T` is torsion free and `x ≠ 0`
       exact fun a ha ↦ (smul_eq_zero.mp (ha ())).resolve_right hx_ne
     · -- the trivial representation has the jump `0`

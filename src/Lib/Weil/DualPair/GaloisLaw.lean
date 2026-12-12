@@ -87,8 +87,7 @@ lemma multiplierRatio_sq :
   have h_norm : σ (finMultiplier g) ^ 2 * σ (upsilonU1.val (detFin 1 g)) =
       upsilonU1.val (detFin 1 g) * finMultiplier g ^ 2 := by
     have h_fixed := map_finMultiplier_mul_conj σ g
-    rw [h_ratio, map_mul] at h_fixed
-    linear_combination h_fixed
+    grind
   rwa [multiplierRatio, div_pow, div_eq_div_iff (pow_ne_zero 2 (finMultiplier_ne_zero g)) (by simp)]
 
 /-- As `σ` fixes the natural number `‖Δ g‖ ^ 2`, it takes `Δ g / ‖Δ g‖ ^ 2`, the constant in the

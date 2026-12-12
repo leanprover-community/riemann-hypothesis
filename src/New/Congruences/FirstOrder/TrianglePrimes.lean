@@ -216,10 +216,8 @@ lemma exists_apply_eq_prod_mul {ν t : ℕ} (γ : Gal(Ω/E)) {g : Gal(Ω/E)}
         = (c⁻¹).val * (c.val ^ (d + 1) * ψ b) + -c.val ^ a.val * ψ b := by
           rw [hψ.map_mul (by simp [hb]) (by simp [hb]), hψ.map_pow (by simp [hb]), hψ.map_pow hb,
             hψ.map_conj γ hb, ← hc, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
-      _ = (c.val ^ d - c.val ^ a.val) * ψ b := by
-          linear_combination (c.val ^ d * ψ b) * c.inv_mul
-      _ = (∏ a' ∈ insert a s, (c.val ^ d - c.val ^ a'.val)) * ψ g := by
-          rw [hbψ hψ, prod_insert ha, mul_assoc]
+      _ = (c.val ^ d - c.val ^ a.val) * ψ b := by linear_combination (c.val ^ d * ψ b) * c.inv_mul
+      _ = (∏ a' ∈ insert a s, (c.val ^ d - c.val ^ a'.val)) * ψ g := by grind
 
 /-- The separating element for the auxiliary places. Let `ν > 0`, let `ψ i` be maps of exponent
 `ty i` and `ψ₀` a map of exponent `e`. Suppose the reductions modulo `ℓ` (`reductionModL`) of the
@@ -556,8 +554,7 @@ lemma TriangleEntry.exists_forall_mayFollow {ν t y h : ℕ} {γ : Gal(Ω/E)} (h
       fun i : {i : Set.Iio j | ty i = ty j} ↦ reductionModL (f i.val).kummerCandidate := by
     refine linearIndependent_of_notMem_span_Iio fun i h_mem ↦
       (h_prev i i.val.property).notMem_span (Submodule.span_mono ?_ h_mem)
-    rintro _ ⟨k, hk, rfl⟩
-    exact ⟨⟨⟨k, hk⟩, k.property.trans i.property.symm⟩, rfl⟩
+    grind
   exact exists_mayFollow hν h_inf_places hty hγ_dvd (ty j) (h_four ⟨j⟩) (hg j) hW _ h_inj h_type
     h_indep
 

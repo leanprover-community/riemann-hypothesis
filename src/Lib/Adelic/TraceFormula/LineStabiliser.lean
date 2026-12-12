@@ -246,8 +246,7 @@ lemma v_mul_uniformizer_lt_one_iff {x : LocField w} : v (x * (uniformizer w).1) 
   rw [← v_uniformizer_inv_mul_le_one_iff, mul_comm x, inv_mul_cancel_left₀ (uniformizer w).ne_zero]
 
 /-- The uniformiser of `w` has valuation less than `1`. -/
-lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
-  rw [← one_mul (uniformizer w).val, v_mul_uniformizer_lt_one_iff, map_one]
+lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by simp
 
 omit [Fintype n] [DecidableEq n] in
 /-- A property `p` of index pairs holds everywhere if it holds at `(i, i)`, on the rest of row `i`
@@ -280,17 +279,7 @@ lemma conj_lineElement_mem_lineStabilizer_iff :
   have h_Kw (x : GL n (LocField w)) :
       x ∈ localIntGL n w ↔ (∀ a b : n, v (x a b) ≤ 1) ∧ v x.val.det = 1 := mem_intGL_iff_det
   rw [mem_lineStabilizer, mem_hyperplaneStabilizer, h_Kw, h_Kw, h_det]
-  constructor
-  · rintro ⟨⟨h_int, h_unit⟩, h_small⟩
-    have h_small' (j : n) (hj : j ≠ i) : v (g i j) < 1 := (h_row j hj).1 (h_int i j)
-    exact ⟨⟨forall_entries i (h_diag.1 (h_int i i)) (fun j hj ↦ (h_small' j hj).le)
-      (fun j hj ↦ (h_col j hj).1 (h_small j hj))
-      fun a ha b hb ↦ (h_rest a b ha hb).1 (h_int a b), h_unit⟩, h_small'⟩
-  · rintro ⟨⟨h_int, h_unit⟩, h_small⟩
-    have h_small' (j : n) (hj : j ≠ i) : v (g' j i) < 1 := (h_col j hj).2 (h_int j i)
-    exact ⟨⟨forall_entries i (h_diag.2 (h_int i i)) (fun j hj ↦ (h_row j hj).2 (h_small j hj))
-      (fun j hj ↦ (h_small' j hj).le)
-      fun a ha b hb ↦ (h_rest a b ha hb).2 (h_int a b), h_unit⟩, h_small'⟩
+  grind
 
 /-- A chosen element of `GL_n(𝒪)` with reduction `M`, for an invertible matrix `M` over the residue
 field. -/

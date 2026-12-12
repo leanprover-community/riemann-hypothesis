@@ -131,7 +131,7 @@ lemma enorm_le_mul_fockMoment {S : ℝ} {ℓ : fockSpace ε →L[ℂ] ℂ}
       simp
     _ = .ofReal S * fockMoment N v := by
       rw [fockMoment_eq, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      simp (disch := bound) [ENNReal.ofReal_mul', mul_comm, mul_left_comm]
+      simp (disch := bound) [ENNReal.ofReal_mul', mul_comm, mul_assoc]
 
 /-- For every complex polynomial `P`, the polynomial vector `polyVector ε P` has finite moment of
 every order `N`. Here `polyVector ε P` is x ↦ P(ζ(x)) exp(−|x|²/2), with ζ(x)ᵢ equal to x̄ᵢ where
@@ -215,7 +215,7 @@ lemma lintegral_fockMoment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {�
       grw [h_growth]
     _ = C * fockMoment N v := by
       rw [fockMoment, ← lintegral_const_mul C (by fun_prop)]
-      simp only [mul_comm, mul_left_comm]
+      exact lintegral_congr fun y ↦ by ring
 
 /-! ### Approximation by polynomial vectors -/
 
@@ -316,8 +316,7 @@ private lemma smul_one_sub_partialKernelOp_apply (v : fockSpace ε) (n : ℕ) (y
     refine sum_congr rfl fun k _ ↦ ?_
     simp only [mul_assoc, h_word, ← mul_sum, h_pow]
     ring
-  rw [h_apply, h_translate, h_sum]
-  ring
+  grind
 
 /-- Domination of the partial sums: with `ζ = holomorphicCoord ε`, `e = realVac` the Gaussian and
 `s = ζ(y)* ζ(w)`, the weighted `n`-th partial sum `(1 + ‖w‖)^N v(y) e(w) e(y) ∑_{k < n} sᵏ / k!` has
@@ -356,10 +355,6 @@ lemma exists_tendsto_fockMoment (hv : Exchange.IsSchwartzVector v) :
   refine ⟨P, fun N ↦ ?_⟩
   -- `G n` is the weighted integrand for the `n`-th partial sum of the series, `g` its limit.
   let s (p : (ι → ℂ) × (ι → ℂ)) : ℂ := Star.star (holomorphicCoord ε p.1) ⬝ᵥ holomorphicCoord ε p.2
-  let G (n : ℕ) (p : (ι → ℂ) × (ι → ℂ)) : ℂ :=
-    (1 + ‖p.2‖) ^ N • (v p.1 * realVac p.2 * realVac p.1 * ∑ k ∈ range n, s p ^ k / k.factorial)
-  let g (p : (ι → ℂ) × (ι → ℂ)) : ℂ :=
-    (1 + ‖p.2‖) ^ N • (v p.1 * realVac p.2 * realVac p.1 * NormedSpace.exp (s p))
   -- Dominated convergence for `G n → g` with dominating weight `(1 + ‖p.2‖) ^ (-m)`.
   set m : ℕ := (normalizedVolume ι).integrablePower
   have h_int := ((integrable_toReal_of_lintegral_ne_top (by fun_prop) (hv (m + N))).const_mul
@@ -412,7 +407,7 @@ lemma fockMoment_realWeil_le (u : USign ε) :
     fockMoment N (realWeil u v) = ‖realMultiplier u‖ₑ * fockMoment N
         (∫ y, v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε)
           ∂normalizedVolume ι) := by
-      rw [realWeil, weilRep]
+      rw [realWeil, weilRep_eq_smul_integral]
       exact fockMoment_smul ..
     _ ≤ ‖realMultiplier u‖ₑ * ∫⁻ y, fockMoment N
         (v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε))
@@ -455,8 +450,7 @@ lemma New.Fock.hasDerivAt_realHeisenbergOp_realHeisenbergOp {ι : Type*} [Fintyp
       (r • y) := by
       simp only [realHeisenberg, ← exp_add, hκ, star_smul, star_trivial, Matrix.mulVec_smul,
         smul_dotProduct, dotProduct_smul, real_smul]
-      congr 1
-      ring
+      grind
     rw [Heisenberg.Rep.mul, Heisenberg.Rep.mul, h_phase, mul_smul, add_comm]
   have h_line (r : ℝ) (v : fockSpace ε) :
       realHeisenbergOp (r • y) v = realHeisenbergOp (s • y) (realHeisenbergOp ((r - s) • y) v) := by
@@ -544,8 +538,7 @@ lemma New.Fock.exists_norm_realHeisenbergOp_polyVector_le {ι : Type*} [Fintype 
   | succ N ih =>
     choose C hC h_bound using ih
     let D : ℝ := ∑ i : ι, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))
-    have hD : 0 ≤ D := Finset.sum_nonneg fun i _ ↦ by
-      linarith only [hC P, hC (raiseOp ε i P), hC (lowerOp ε i P)]
+    have hD : 0 ≤ D := Finset.sum_nonneg fun i _ ↦ by grind
     refine ⟨D * 2 ^ N, by positivity, fun t ℓ ht ht_le hℓ z ↦ hℓ _ _ fun y hy ↦ ?_⟩
     -- On the segment, `ρ(s y) ρ(z)` is a phase times a translation of size at most `1 + ‖z‖`.
     let m : ℝ := ‖ℓ‖ * t ^ N * (2 * (1 + ‖z‖)) ^ N

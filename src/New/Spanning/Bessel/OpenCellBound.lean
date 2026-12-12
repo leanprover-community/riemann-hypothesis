@@ -164,8 +164,7 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
     (M * (New.inclMatrix ℂ u)ᴴ) x j = ∑ k : m, if j = u k then M x k else 0 := by
   rw [Matrix.mul_apply]
   refine sum_congr rfl fun k _ ↦ ?_
-  simp only [conjTranspose_apply, New.inclMatrix, submatrix_apply, id_eq, Matrix.one_apply,
-    apply_ite star, star_one, star_zero, mul_ite, mul_one, mul_zero]
+  simp [New.inclMatrix, Matrix.one_apply, apply_ite star]
 
 section EStarCols
 
@@ -178,8 +177,7 @@ private lemma mul_frameCols_conjTranspose_eStar :
 private lemma mul_dualFrameCols_conjTranspose_eStar :
     (M * 𝔰.dualFrameColsᴴ) x (New.eStar a) = M x a.castSucc := by
   rw [mul_conjTranspose_inclMatrix_apply, sum_univ_castSucc]
-  simp only [snoc_castSucc, snoc_last, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, add_zero,
-    Finset.sum_ite_eq, mem_univ]
+  simp
 
 end EStarCols
 
@@ -243,8 +241,7 @@ private lemma New.inv_apply_eStar_eq_sub
       Matrix.mul_assoc]
   have h_L_eq : L = (w * (γ * z))⁻¹.val.val := by
     dsimp only [L, N, V]
-    rw [Subgroup.coe_inv, Matrix.coe_units_inv, Subgroup.coe_mul, Subgroup.coe_mul,
-      Units.val_mul, Units.val_mul, Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.mul_assoc]
+    simp
   have h_V_eq : V = z⁻¹.val.val := by
     dsimp only [V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv]
@@ -449,8 +446,7 @@ lemma New.gramDiscReal_le_pow {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
         mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_of_entry_bound hρ_n hZρ) 2)
           (oneSubNormSqInvCorner_le_one Z)
           (oneSubNormSqInvCorner_pos (mem_openCell_iff.2 hZ)).le (sq_nonneg _)
-    _ = ρ ^ (8 * 𝔰.n) := by
-        rw [mul_one, ← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by omega]
+    _ = ρ ^ (8 * 𝔰.n) := by rw [mul_one, ← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by lia]
 
 /-- If `0 < 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
 number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ. -/
@@ -649,7 +645,7 @@ lemma New.scale_mul_le_pow {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrde
   have h_sq_le_pow_four : n ^ 2 ≤ n ^ 4 := by linarith [Nat.le_self_pow two_ne_zero (n ^ 2)]
   subst hM₀ hP
   calc _ = M ^ (93600 * n ^ 4 + 2 * n ^ 2 + 45 * n) := by ring
-    _ ≤ M ^ (10 ^ 5 * n ^ 4) := pow_le_pow_right₀ hM (by omega)
+    _ ≤ M ^ (10 ^ 5 * n ^ 4) := pow_le_pow_right₀ hM (by lia)
 
 /-- Let `a, b, p ≥ 0` and `c, δ > 0` be real, `d` natural. If `m ≤ a ω b d` in `ℝ≥0∞` with `ω`
 finite and nonzero, then `ω` cancels: `(c ω)⁻¹ · (p d / δ) · m ≤ p a b d² / (δ c)` as reals. -/

@@ -414,12 +414,10 @@ lemma Hall.one_sub_constOne_pow_apply_eq_zero (m : ℕ) :
     ∀ c : SimClass k, c.dim < m → ((1 - constOne : Hall k) ^ m) c = 0 := by
   -- `1 - constOne` vanishes in dimension `0`, and such bounds add under products.
   have h_zero (c : SimClass k) (hc : c.dim < 1) : (1 - constOne : Hall k) c = 0 := by
-    have h_dim : c.dim = 0 := by omega
+    have h_dim : c.dim = 0 := by lia
     simp [sub_eq_add_neg, h_dim]
   induction m with
-  | zero =>
-    intro c hc
-    exact absurd hc (Nat.not_lt_zero _)
+  | zero => simp
   | succ m ih =>
     intro c hc
     simpa only [pow_succ] using mul_apply_eq_zero_of_dim_lt ih h_zero c hc

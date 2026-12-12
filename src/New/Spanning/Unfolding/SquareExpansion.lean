@@ -638,7 +638,7 @@ lemma M_div_b_le_levelPrime_sq (i : Fin 2) : S.M / S.b ≤ (S.levelPrime i : ℝ
   have h_le (j : Fin 2) : (S.levelPrime j : ℝ) ≤ S.levelPrime i * S.b := by
     grw [S.levelPrime_le j, ← S.le_levelPrime i, ← pow_succ]
   rw [div_le_iff₀ hb, M, Nat.cast_mul, sq, mul_assoc]
-  obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+  obtain rfl | rfl : i = 0 ∨ i = 1 := by lia
   · grw [h_le 1]
   · grw [mul_comm, h_le 0]
 

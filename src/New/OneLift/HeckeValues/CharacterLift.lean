@@ -438,8 +438,7 @@ lemma kernelForm_eq_vectorKernelForm (x : GInf E X.descentPair.signs) (g : Gf E 
   change gramForm ζ (X.kernelForm g h) = gramForm ζ (X.descentPair.vectorKernel (x, g) h)
   rw [gramForm_vectorKernel, pairTheta]
   have hθ := (X.theta_pairThetaKernel_omega_fockDatum x (star ζ) 1 g h).symm
-  simp only [star_star, inv_one, map_one, one_apply_eq_self] at hθ
-  exact hθ
+  simp_all
 
 /-- The descent `New.DescentPair.normalizedDescent` of a form `y` on `V`, at the point `(x, g)` of
 `U(1)`, is the inner product of the kernel `X.kernelForm g` with `y`. -/

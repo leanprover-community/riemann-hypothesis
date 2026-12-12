@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Shimura.IntegralModel.UniversalFamily
 import Lib.Adelic.Adeles.StrongApproximation
@@ -70,8 +69,7 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   -- Otherwise `δ` has no zero in a punctured neighbourhood of `0`.
   by_contra
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
-    tendsto_natCast_atTop_cobounded
-      (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
+    tendsto_natCast_atTop_cobounded (tendsto_inv₀_cobounded' (hδ.eventually_ne (by grind)))
   exact h_zero.frequently h_ne_seq
 
 open Filter Submodule in
@@ -419,9 +417,8 @@ lemma exists_arc_centre_eq (C : U.GraphClosure γ ν)
     (mk_quotient_le.trans (mk_set_le _) : #(ResidueField V) ≤ #ℂ)
   -- Through `φ`, the closed point of `α` is that of the residue field of `s`, which is `t`.
   refine ⟨V, α, b, φ, ?_, h_arc⟩
-  calc specMap (φ.comp (residue V)) ≫ α = specMap φ ≫ specMap (residue V) ≫ α := by
-        simp [specMap]
-    _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by rw [h_centre_ρ]
+  calc specMap (φ.comp (residue V)) ≫ α = specMap φ ≫ specMap (residue V) ≫ α := by simp [specMap]
+    _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by simp_all
     _ = t.left := by simpa [specMap] using hφ₀
 
 /-- Every element `g` of `GUPlus E n` is a scalar frame for some positive natural number `μ`. -/

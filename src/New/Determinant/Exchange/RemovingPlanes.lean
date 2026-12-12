@@ -200,8 +200,9 @@ lemma exists_circle_thetaIntegral_localDatum_eq_mul (W W₁ : Space E n s) (V V�
     (pairThetaKer W₁ V₁ α β).swap.theta_rat_mul γ γ.property h
   have same_distrib : ProbabilityTheory.IdentDistrib (fun h : G E t ↦ kernel₁ (k' * h)) kernel₁
       V.quotMeasure V₁.quotMeasure :=
-    identDistrib_orbitMeasure_comp ((MulAut.conj k').subtypeEquiv Γ_conj).measurePreserving_count
-      (measurePreserving_mul_left _ k') (by simp [Subgroup.smul_def, mul_assoc]) kernel₁_inv
+    identDistrib_cutoffMeasure_comp ((MulAut.conj k').subtypeEquiv Γ_conj).measurePreserving_count
+      (measurePreserving_mul_left _ k') (by simp [Subgroup.smul_def, mul_assoc]) (by fun_prop)
+      kernel₁_inv
   calc thetaIntegral W V α β (localDatum W V v Φ hπ) g
     _ = ∫ h, u * kernel₁ (k' * h) ∂V.quotMeasure := congrArg _ (funext kernel_eq)
     _ = u * thetaIntegral W₁ V₁ α β (localDatum W₁ V₁ v Φ hπ) (k * g) := by
@@ -284,8 +285,7 @@ lemma exists_isBaseAdapted (t : r → ℤˣ) (h_rank : card r = card n + 2 * car
     ∃ (W' : Space E r t) (A : W'.Splitting W p), IsBaseAdapted A := by
   -- Relabel `hyperbolicSum p W` along a bijection of index sets that matches the signs.
   obtain ⟨ε, hε⟩ : ∃ ε : r ≃ (p ⊕ p) ⊕ n, (hyperbolicSigns p ⊕ᵥ s) ∘ ε = t :=
-    exists_equiv_comp_eq_of_negCount_eq (by simpa +arith)
-      (by simpa only [negCount_sumElim_hyperbolicSigns] using h_neg)
+    exists_equiv_comp_eq_of_negCount_eq (by simpa +arith) (by simp_all)
   let W' : Space E r t := (hyperbolicSum p W).reindex ε.symm hε
   let A : W'.Splitting W p := splittingOfGram (submatrix 1 ε id) (by simp [W']) h_rank
   -- The frame of `A` is that of `removePlanes` with the rows permuted.
@@ -585,8 +585,7 @@ lemma RowColExchangeIdentity.of_planeConstantTerm_eq {V' : Space E r' t'}
   · have h_rank : (card r' - card n' / 2 : ℤ) = card r - card n / 2 + 1 := by
       grind [A.card_eq, X.card_eq, card_unit]
     calc D * C / ‖κ.val‖ ^ 2 * ‖c * κ / γ‖ ^ 2 = C * (D * ‖c‖ ^ 2) / ‖γ‖ ^ 2 := by simp [field]
-      _ = C * lValueProdInt 𝔠 (card r - card n / 2 + 1) * ℓ 𝔠 / ‖γ‖ ^ 2 := by
-          rw [hc, h_rank, mul_assoc]
+      _ = C * lValueProdInt 𝔠 (card r - card n / 2 + 1) * ℓ 𝔠 / ‖γ‖ ^ 2 := by grind
       _ = lValueProdInt 𝔠 (card r - card n / 2) * ℓ 𝔠 := by
           rw [← hγ]
           field

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Integral -- shake: keep (nee
 import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Matrix
-import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -19,7 +18,6 @@ import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.General.Analysis.GaussianIntegral
 
 /-!
 # The place ℂ: polar coordinates, Cartan decomposition and the measure of the hyperboloid
@@ -487,7 +485,7 @@ lemma map_orbitPoint_cellLaw_top :
   · -- for `‖c‖ ≤ 1` both densities vanish, as `k > 1`
     have h_pos : (‖c‖ ^ 2 - 1)⁺ = 0 :=
       posPart_eq_zero.2 (sub_nonpos.2 (pow_le_one₀ (norm_nonneg c) (not_lt.1 hc)))
-    simp [cellDensity, neg_add_eq_sub, h_pos, show 𝔰.k - 1 ≠ 0 by omega]
+    simp [cellDensity, neg_add_eq_sub, h_pos, show 𝔰.k - 1 ≠ 0 by lia]
 
 end HyperboloidPolar
 

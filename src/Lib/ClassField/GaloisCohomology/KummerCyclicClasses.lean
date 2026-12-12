@@ -476,19 +476,14 @@ lemma exists_kummer_cocycle [IsAlgClosed Ω] [CharZero Ω] {n : ℕ} [NeZero n]
   -- root of unity `c h`.
   have h_log (g : Γ) : μ (invFun μ (c.val g)) = c.val g :=
     invFun_eq ((hμ_range _).mpr (hc_torsion g))
-  have h_log_mul (g h : Γ) :
-      invFun μ (c.val (g * h)) = invFun μ (c.val g) + invFun μ (c.val h) :=
-    hμ_inj (by rw [map_add, h_log, h_log, h_log, hc_cocycle, h_fix g _ (hc_torsion h)])
+  have h_log_mul (g h : Γ) : invFun μ (c.val (g * h)) = invFun μ (c.val g) + invFun μ (c.val h) :=
+    hμ_inj (by grind)
   refine ⟨a, ⟨invFun μ ∘ c.val, continuous_bot.comp hc_cont, fun g h ↦ ?_⟩, ha, fun b hb g ↦ ?_⟩
   · -- The cocycle condition for the trivial action on `ℤ/n` says that `f` is a homomorphism.
     simpa only [comp_apply, Representation.trivial_apply] using h_log_mul g h
   · -- Another root `b` differs from `a` by a root of unity, so it has the same coboundary.
     have h_diff : unitsRep g (a - b) = a - b := h_fix g _ (by simp [smul_sub, ha, hb])
-    have h_cob_eq : unitsRep g a - a = unitsRep g b - b := by
-      rwa [map_sub, sub_eq_sub_iff_sub_eq_sub] at h_diff
-    calc (rootPowHom Ω n).val ((invFun μ ∘ c.val) g) = c.val g := h_log g
-      _ = unitsRep g a - a := hc g
-      _ = unitsRep g b - b := h_cob_eq
+    grind
 
 end New
 
@@ -568,8 +563,7 @@ private lemma exists_characterCarry_step {Q : Type*} [Group Q] [Finite Q] [Decid
   obtain ⟨γ, hγ⟩ := exists_carry_eq_one_sub_ite f hf
   refine ⟨γ, fun p q ↦ ?_⟩
   rw [carry_mul_right]
-  simp only [characterCarry, hγ]
-  abel
+  simp_all
 
 include K in
 /-- Hilbert 90 for functions on cosets: for an open subgroup `U` of `Γ`, every continuous

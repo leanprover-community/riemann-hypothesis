@@ -180,15 +180,14 @@ lemma orbitPoint_mem_lastVectorQuadric {A : Type} [SemilocalField A] [StarRing A
     orbitPoint 𝔰.top l ∈ lastVectorQuadric T := by
   have hz : Pi.single (𝔰.besselFrame 𝔰.top) 1 ∈ lastVectorQuadric T := by
     refine ⟨fun i hi ↦ Pi.single_eq_of_ne ?_ 1, by simp⟩
-    rintro rfl
-    simp at hi
+    grind
   exact mulVec_mem_lastVectorQuadric (inv_mem hl) hz
 
 /-- For a place datum `F`, the index set `𝔰.κ` of the basis vectors outside the hyperbolic pairs
 and the last frame vector has at least two elements. -/
 lemma PlaceData.two_le_card (F : PlaceData ι T (m + 1)) : 2 ≤ Fintype.card 𝔰.κ := by
   have h_rank : Fintype.card 𝔰.κ + 1 = Fintype.card ι + 2 * (m + 1) + 2 := F.card_eq
-  omega
+  lia
 
 namespace IntegralPlace.IsLargeLatticeData
 

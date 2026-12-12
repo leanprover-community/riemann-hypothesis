@@ -94,8 +94,7 @@ lemma norm_principalMinor_twoPowDiagConj_mono {f g : n → ℤ} (hfg : f ≤ g) 
     [DecidablePred p] :
     ‖principalMinor (twoPowDiagConj u f) p‖ ≤ ‖principalMinor (twoPowDiagConj u g) p‖ := by
   have h_diff : (twoPowDiagConj u g - twoPowDiagConj u f).PosSemidef := by
-    simp only [twoPowDiagConj, ← sub_mul, ← mul_sub, diagonal_sub, posSemidef_diagonal_iff,
-      sub_nonneg, Nat.one_lt_ofNat, zpow_le_zpow_iff_right₀, hfg _, implies_true,
+    simp [← sub_mul, ← mul_sub, posSemidef_diagonal_iff, hfg _,
       PosSemidef.conjTranspose_mul_mul_same]
   exact norm_det_le_norm_det_of_posSemidef ((posDef_twoPowDiagConj u f).posSemidef.submatrix _)
     (h_diff.submatrix _)
@@ -125,10 +124,8 @@ for unitary `u` is the `(i, i)` entry of the inverse of `u* diag(2^f) u`. -/
 private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n → ℤ) (i : n) :
     principalMinor (twoPowDiagConj u (-f)) (· = i) =
       ((∑ k : n, ‖u k i‖ ^ 2 * 2 ^ (-f k) : ℝ) : ℂ) := by
-  simp only [principalMinor, toSquareBlockProp, twoPowDiagConj, diagonal, Pi.neg_apply,
-    _root_.zpow_neg, det_unique, default, toBlock_apply, Matrix.mul_apply, conjTranspose_apply,
-    star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
-    ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
+  simp [principalMinor, toSquareBlockProp, diagonal, Matrix.mul_apply, mul_right_comm,
+    ← conj_mul', default]
 
 /-- If `x ≤ |a - b|` and `b ≤ a`, then `b ≤ a - x`. -/
 private lemma le_sub_of_le_abs_sub {x a b : ℤ} (hx : x ≤ |a - b|) (hba : b ≤ a) : b ≤ a - x :=
@@ -241,8 +238,7 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
         if t ∈ Ioc (l i - h) (l i) then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
       ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ := by
   -- truncate `f` at its least value `f c` outside the minor; inside it `f ≤ f c - |m|`
-  obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f
-    (ht.imp (by simp only [mem_filter, mem_univ, true_and, imp_self, implies_true]))
+  obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f (ht.imp (by simp))
   have inside (k : n) : l c < l k → f k + |m| ≤ f c := hf k c
   let g : n → ℤ := f ⊓ fun _ : n ↦ f c
   -- `q` is `{j}` if `l i - h < t ≤ l i` and empty otherwise; `p` is the rest outside the minor
@@ -424,8 +420,7 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
   -- the function `g ↦ m_{-Λ}(a⁻¹ g)` is holomorphic of weight `-Λ`
   have h_hol : IsHolOfWeight 1 l (fun _ : Unit ↦ -l.compactForm.lowestKType)
       (fun g : Unit → USign 1 ↦ ∏ τ, weightMinors (-l.compactForm.lowestKType) (a⁻¹ * g τ)) 1 :=
-    isHolOfWeight_weightMinors hg.injective a⁻¹ (fun _ ↦ dom)
-      (by simpa only [det_nonsing_inv, Ring.inverse_eq_inv', ne_eq, inv_eq_zero])
+    isHolOfWeight_weightMinors hg.injective a⁻¹ (fun _ ↦ dom) (by simp_all)
   simpa only [kTypeNormSq, univ_unique, PUnit.default_eq_unit, det_mul, det_nonsing_inv,
     Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, ha,
     GeneralLinearGroup.det_ne_zero, or_self, not_false_eq_true, weightMinors_neg,
@@ -559,8 +554,7 @@ lemma diagChar_div_diagChar_eq_twoRho (hl : l.Injective) {b : Matrix n n ℂ}
     diagChar (-l.compactForm.lowestKType) b / diagChar (-paramAddRho l) b =
       diagChar (twoRho l ⊤) b := by
   simp only [diagChar, ← prod_div_distrib, ← zpow_sub₀ (hb.diag_ne_zero hl _)]
-  simp only [Pi.neg_apply, lowestKType, paramAddRho, twoRho, Pi.top_apply, «Prop».top_eq_true,
-    true_and, Pi.one_apply, neg_sub, sub_neg_eq_add, sub_add_cancel]
+  simp [lowestKType, paramAddRho, twoRho]
 
 /-- The orbital integral is the part of Weyl's character over the open orbit. For `l = 2λ` of gap
 `h` there is `σ` of modulus one such that, at every point `x` of the torus with `J x` accretive
@@ -603,8 +597,7 @@ lemma orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) :
       [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
   obtain ⟨F_int, F_orbit⟩ : Integrable (fun g : USign ε ↦ F g) ∧ ∫ g : USign ε, F g =
       (∫ k : USign (1 : n → ℤˣ), F k) - offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
-    integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε
-      (fun y b hb ↦ by simpa only [real_smul, ofReal_pow] using F_mul y b hb) F_cont
+    integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε (fun y b hb ↦ by simp_all) F_cont
   -- For the signs `1` the group `K` is all of `U(n)`, with the same measure.
   have h_meas : MeasurePreserving (maxCompactU (1 : n → ℤˣ)).subtype (haarK 1) volume :=
     MonoidHom.measurePreserving (by fun_prop)
@@ -663,21 +656,16 @@ lemma eq_mul_offOrbitIntegral_of_pos {P Q : ℂ[n → ℤ]}
         toAdd_ofAdd, signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero,
         not_false_eq_true, implies_true, weightMinors_diagonal, dotProduct, mul_assoc,
         circleMap_eq_center_iff, one_ne_zero, zpow_sum_of_ne_zero, _root_.zpow_mul, T, x]
-    simpa only [eval_eq, hD] using hP x (by rwa [hD])
-  have h_start : 0 < circleMap 0 1 0 := by
-    simp only [circleMap, ofReal_one, ofReal_zero, zero_mul, exp_zero, mul_one, zero_add,
-      zero_lt_one]
-  have D_cont : ContinuousWithinAt (D ∘ circleMap 0 1) {0}ᶜ 0 :=
-    by fun_prop (disch := simp only [ne_eq, circleMap_eq_center_iff, one_ne_zero,
-      not_false_eq_true, true_or])
+    simpa only [eval_eq, hD] using hP x (by simp_all)
+  have h_start : 0 < circleMap 0 1 0 := by simp [circleMap]
+  have D_cont : ContinuousWithinAt (D ∘ circleMap 0 1) {0}ᶜ 0 := by fun_prop (disch := simp)
   have acc_near : ∀ᶠ θ : ℝ in nhdsWithin 0 {0}ᶜ, (D (circleMap 0 1 θ)).IsAccretive :=
     D_cont.tendsto.eventually (D_acc h_start).setOf_mem_nhds
   -- the circle tends to `1` without meeting it, as its derivative there is not zero
   have near_one : ∃ᶠ z : ℂ in nhdsWithin (circleMap 0 1 0) {circleMap 0 1 0}ᶜ,
       T P z = T Q z * offOrbitIntegral l (D z) :=
     ((hasDerivAt_circleMap 0 1 0).tendsto_nhdsNE
-      (by simp only [ne_eq, mul_eq_zero, circleMap_eq_center_iff, one_ne_zero, I_ne_zero,
-        or_self, not_false_eq_true])).frequently
+      (by simp)).frequently
       (acc_near.frequently.mono on_circle)
   have T_an (R : ℂ[n → ℤ]) : AnalyticOnNhd ℂ (T R) (Set.Ioi 0) := fun z (hz : 0 < z) ↦ by
     fun_prop (disch := simp [hz.ne'])
@@ -750,9 +738,8 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
       ho c a (by simpa only [hμ, Pi.neg_apply, neg_lt_neg_iff, hg.paramAddRho_lt_iff] using hac)
     have o_step : s * (o c + 1) ≤ s * o a := by gcongr
     have hsC : (0 : ℤ) ≤ ↑s - C := sub_nonneg.2 (Int.lt_of_toNat_lt hs).le
-    simp only [Pi.neg_apply, Pi.add_apply, Pi.smul_apply, Int.nsmul_eq_mul,
-      abs_of_nonneg hsC]
-    linarith [o_step, hC a, hC c, le_abs_self (e c), neg_le_abs (e a)]
+    simp only [Pi.neg_apply, Pi.add_apply, Pi.smul_apply, Int.nsmul_eq_mul, abs_of_nonneg hsC]
+    grind
   have apart : (h : ℤ) ≤ |(-μ) i - (-μ) j| := by grind [paramAddRho, hg.gap i j hij, Pi.neg_apply]
   have diag_eq : ‖weightMinors (-μ) (twoPowDiagConj 1 (-(s • o + e)))‖ =
       2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) := by
@@ -777,9 +764,7 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
       ≤ ‖(k : Matrix n n ℂ) i j‖ ^ (2 * h) / r := (le_div_iff₀' hr).2 entry.le
     _ = 2 ^ (C * h - e ⬝ᵥ μ) / r * 2⁻¹ ^ (s * (o ⬝ᵥ μ + h)) *
           (2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) * (‖(k : Matrix n n ℂ) i j‖ ^ 2 * 2 ^ (s - C)) ^ h) := by
-        simp only [pow_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zpow_sub₀,
-          _root_.zpow_mul, zpow_natCast, inv_pow, inv_eq_zero, pow_eq_zero_iff', false_and,
-          zpow_add₀, _root_.inv_zpow', _root_.zpow_neg, mul_pow, div_pow, fieldEq]
+          simp [pow_mul, zpow_sub₀, _root_.zpow_mul, zpow_add₀, mul_pow, div_pow, fieldEq]
     _ ≤ _ := by gcongr
 
 omit [DecidableEq n] in

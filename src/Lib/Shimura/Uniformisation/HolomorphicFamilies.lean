@@ -357,8 +357,7 @@ lemma of_isHomogeneousCoords {s : X ⟶ Spec R} {φ : T → (Spec (CommRingCat.o
     filter_upwards [near, h_coords, in_chart] with w p_ne coords_w in_chart_w
     have affine_coords (j : ι) : N.transition i j (CommRingCat.of ℂ) (φ w) = p w j / p w i := by
       rw [(coords_w i).right j p_ne.isUnit, Ring.inverse_eq_inv', div_eq_mul_inv]
-    rw [ev_π in_chart_w, h_over, funext affine_coords]
-    simp [MvPolynomial.aeval_eq_eval, MvPolynomial.eval_map]
+    simp_all
   exact p_comp (.aeval_mvPolynomial coord (F.map (preimage b).hom)) ev_F
 
 /-- Let `W` be proper over `Spec R`, with finitely many maps `π l` to projectively embedded
@@ -597,8 +596,7 @@ lemma HolomorphicAt.isFirstOrderConst_of_nsmul {v : P} {𝒜 : Over X} [AddObj �
     rw [smul_sub, sub_eq_zero]
     exact h_comp_eq
   obtain ⟨h_inj, -⟩ := tiny.eq_zero_of_isUnit_and_nsmul_eq_zero_of_cast_eq_zero hd (𝟙 _) n
-  have h_unit : IsUnit (n : TrivSqZeroExt ℂ ℂ) :=
-    isUnit_iff_isUnit_fst.mpr (by rw [fst_natCast]; exact (Nat.cast_ne_zero.mpr hn).isUnit)
+  have h_unit : IsUnit (n : TrivSqZeroExt ℂ ℂ) := isUnit_iff_isUnit_fst.mpr (by simp_all)
   have y_eq : y = y₀ := sub_eq_zero.mp (h_inj h_unit h_nsmul_sub)
   rwa [show τ = τ₀ from congrArg CommaMorphism.left y_eq] at hτ
 
@@ -842,9 +840,7 @@ lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠
   have hF (z : V) : F z = m • z := Nat.cast_smul_eq_nsmul ℂ m z
   have h_ker : u.expMap.ker = u.lattice.toAddSubgroup := (AddSubgroup.ext u.eq_zero_iff).symm
   have h_comap : (nsmulAddMonoidHom m).ker.comap u.expMap = u.lattice.toAddSubgroup.comap F :=
-    AddSubgroup.ext fun z ↦ by
-      change m • u.expMap z = 0 ↔ F z ∈ u.lattice
-      rw [← map_nsmul, ← hF z, u.eq_zero_iff]
+    AddSubgroup.ext fun z ↦ by simp_all
   have h_card : Nat.card {y : 𝟙_ _ ⟶ A // m • y = 0} =
       relIndex u.lattice.toAddSubgroup (u.lattice.toAddSubgroup.comap F) := by
     rw [← h_comap, ← h_ker, relIndex_ker, map_comap_eq_self_of_surjective u.surjective]
@@ -1062,8 +1058,7 @@ lemma riemannForm_eq_of_isFrame (h : HasThetaCoords L e N B χ θ)
   -- `G` has no zero, so by `IsAppellHumbert.eq_exp_of_ne_zero` its Riemann form vanishes,
   -- `χ / χ' = 1` on `L`, and `G z = G 0 * exp ((B - B') z z / 2)`.
   obtain ⟨hw_section, hw_unit⟩ := hw
-  obtain ⟨G, hG, hwG⟩ :=
-    h.exists_theta_of_isSection h' hw_section he fun l hl z q ↦ by rw [hL l hl z]
+  obtain ⟨G, hG, hwG⟩ := h.exists_theta_of_isSection h' hw_section he fun l hl z q ↦ by simp_all
   have hG_ne (z : V) : G z ≠ 0 := by
     -- In a chart containing `e z` both coordinates are nonzero, so the unit `w` would vanish.
     intro hz

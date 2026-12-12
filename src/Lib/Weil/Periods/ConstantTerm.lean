@@ -524,9 +524,7 @@ lemma exists_equiv_constTerm_eq_theta_slice (hd : ∀ b : ι', d (Y'.stringRever
       (D.lᴴ * J * J) *ᵥ P *ᵥ D.l *ᵥ c = c := by
     rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, P_mul_l, Matrix.mul_assoc,
       mul_inv_cancel_left_of_invertible, D.gram_lk, one_mulVec]
-  have inj : Injective (cls ∘ D.l.mulVec) := fun a b hab ↦ by
-    have h_proj : P *ᵥ D.l *ᵥ a = P *ᵥ D.l *ᵥ b := (cls_eq _ _).1 hab
-    rw [← left_inv a, h_proj, left_inv b]
+  have inj : Injective (cls ∘ D.l.mulVec) := fun a b hab ↦ by grind
   have surj : Surjective (cls ∘ D.l.mulVec) := by
     rintro ⟨_, x, rfl⟩
     refine ⟨(D.kᴴ * J) *ᵥ matrixToVec x, (cls_eq _ (matrixToVec x)).2 ?_⟩
@@ -804,7 +802,7 @@ lemma constTerm_mul_of_mem_unipotent (hd : ∀ b : ι', d (Y'.stringReversal b) 
   -- all determinants, hence all character values, are `1`.
   have h_omega : D.zeroTerm ((V.hom V').ω (G.onHom (γ, δ)) Ψ) = D.zeroTerm Ψ := by
     simpa [det_eq_one_of_hasDegreeGe_one M_unip] using zeroTerm_omega_of_inclMatrix D h_frame
-      (fun _ _ _ ↦ sub_self _) (fun a b hab ↦ M_unip a b (by simp at hab ⊢; omega))
+      (fun _ _ _ ↦ sub_self _) (fun a b hab ↦ M_unip a b (by simp at hab ⊢; lia))
       (det_ratCoordMatrix _) M_fixes_i Ψ
   simp [pairWeil_apply, det_eq_one_of_hasDegreeGe_one hδ,
     det_eq_one_of_hasDegreeGe_one (Y.mem_unipotent.1 hγ), h_omega]
@@ -927,7 +925,7 @@ lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = 
   -- Move `T` to `u T` at the cost of a phase; `u` acting on the target moves it back.
   have T_deg : HasDegreeGe Y'.gradeOf Y.gradeOf 1
       (V'.ratCoordMatrix u * Y.stringMap Y' - Y.stringMap Y') := by
-    simpa [Matrix.sub_mul] using u_deg.mul Y.hasDegreeGe_neg_one_stringMap (e := 1) (by omega)
+    simpa [Matrix.sub_mul] using u_deg.mul Y.hasDegreeGe_neg_one_stringMap (e := 1) (by lia)
   have phase (g : G E ε) (h' : G E ε') :
       Y.constTermAtStringMap Y' α f g (u * h') = Y'.unipotentChar u * Y.constTermAtStringMap Y' α f
         g h' := by
@@ -936,8 +934,7 @@ lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = 
     -- The phase is `Y'.unipotentChar u`, since `T T† = Y'.shift` for equal constants.
     simp [unipotentChar, homBicharacter_eq, ← Y.stringMap_mul_formAdjoint_stringMap_eq_shift hc,
       ← Matrix.mul_assoc, ← map_mul, trace_mul_comm _ (Y.stringMap Y'), field]
-  simp only [unfoldStep, Subgroup.coe_mul, mul_assoc, phase, mul_left_comm (W _),
-    integral_const_mul]
+  simp [unfoldStep, mul_assoc, phase, mul_left_comm (W _), integral_const_mul]
 
 end Grading
 

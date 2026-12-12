@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
 public import New.Spanning.RemainingTerms.Data
 import New.Spanning.RemainingTerms.FramesOverLattice
 import New.Spanning.RemainingTerms.Gain
@@ -47,10 +46,8 @@ lemma tsum_le_tsum_mul_of_encard_le {I Y : Type} {v : I → ℝ≥0∞} {w : Y �
   choose chosenY h_over h_weight using h_cover
   calc ∑' i, v i = ∑' y, ∑' i : chosenY ⁻¹' {y}, v i := (tsum_fiberwise v chosenY).symm
     _ ≤ ∑' y, w y * x := tsum_le_tsum fun y ↦ by
-      have h_const (i : chosenY ⁻¹' {y}) : v i = w y := by
-        rw [h_weight i, show chosenY i = y from i.property]
-      have h_subset : chosenY ⁻¹' {y} ⊆ {i : I | R i y} :=
-        fun i (hi : chosenY i = y) ↦ by simpa [hi] using h_over i
+      have h_const (i : chosenY ⁻¹' {y}) : v i = w y := by grind
+      have h_subset : chosenY ⁻¹' {y} ⊆ {i : I | R i y} := fun i (hi : chosenY i = y) ↦ by grind
       rw [tsum_congr h_const, tsum_set_const, mul_comm]
       grw [h_subset, h_fibre]
     _ = (∑' y, w y) * x := ENNReal.tsum_mul_right
@@ -240,8 +237,7 @@ theorem sum_pairDiscriminant_inv_le {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
     _ = .ofReal (S.tailScale ^ (l + 2) * S.pairCountScale) := by
         rw [← ofReal_natCast, ← ofReal_mul (by positivity), ← ofReal_mul (by positivity),
           pairCountScale]
-        congr 1
-        ring
+        grind
 
 end AdmissibleCount
 

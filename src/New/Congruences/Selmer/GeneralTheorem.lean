@@ -217,8 +217,7 @@ lemma exists_mem_inertiaAbove_twist_eq (v : X.auxPrimes) {w : FinPlace E}
   have h_other (u : X.auxPrimes) (hu : u ≠ v) : X.primeChar u g = 1 := by
     refine (X.isFromU1_primeChar u).eq_one_of_mem_inertiaAbove g ⟨v, ?_, A, hA, hg⟩
     obtain ⟨-, -, hv_star : star v.val ∉ X.auxPrimes, -⟩ := X.auxiliary v v.property
-    have h_star : star v.val ≠ u.val := (ne_of_mem_of_not_mem u.property hv_star).symm
-    simp [Set.conjClosure, Subtype.coe_ne_coe.2 hu.symm, h_star]
+    grind
   have h_value : X.twist hζ g = ζ v := by
     rw [twist_apply, Fintype.prod_eq_single v fun u hu ↦ by simp [h_other u hu], h_one, toAdd_ofAdd,
       ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 (hζ v), pow_one]
@@ -245,8 +244,7 @@ lemma ellVal_twist_tameGenerator_sub_one_le (v : X.auxPrimes) {w : FinPlace E}
   · simp [h_one, ellVal_zero]
   obtain ⟨g, hg, h_value⟩ : ∃ g ∈ inertiaAbove {w}, X.twist hζ g = ζ v :=
     X.exists_mem_inertiaAbove_twist_eq hζ v hw
-  have hwℓ : w ∉ placesDividing E ℓ :=
-    (X.isFromU1_twist hζ).notMem_of_ramified ⟨g, hg, by simpa [h_value] using h_one⟩
+  have hwℓ : w ∉ placesDividing E ℓ := (X.isFromU1_twist hζ).notMem_of_ramified ⟨g, hg, by simp_all⟩
   obtain ⟨a, ha⟩ : ∃ a : ℕ, X.twist hζ g = X.twist hζ γ ^ a :=
     exists_map_eq_map_pow_of_isTameGenerator (X.isFromU1_twist hζ).isLocallyConstant
       (X.twist_pow_eq_one hζ) hA (by simp [hA.valuation_natCast_eq_one_iff.2 hwℓ]) hγ hg
@@ -273,10 +271,7 @@ lemma sum_ellVal_twist_tameGenerator_sub_one_le
       ellVal (X.twist hζ (γ w) - 1) ≤ (r : ℝ≥0) := by
     intro w hw
     obtain ⟨v, hv⟩ : ∃ v : X.auxPrimes, w = v ∨ w = star v.val := by
-      obtain hw | hw := mem_union.1 hw
-      · exact ⟨⟨w, hw⟩, .inl rfl⟩
-      · obtain ⟨v, hv, rfl⟩ := mem_image.1 hw
-        exact ⟨⟨v, hv⟩, .inr rfl⟩
+      obtain hw | hw := mem_union.1 hw <;> grind
     exact (X.ellVal_twist_tameGenerator_sub_one_le hζ v hv (hA w) (hγ w)).trans (h_far v)
   have h_card : #(X.auxPrimes ∪ X.auxPrimes.image star) ≤ s₀ := by
     grw [card_union_le, card_image_le, ← two_mul, X.two_mul_card_le]

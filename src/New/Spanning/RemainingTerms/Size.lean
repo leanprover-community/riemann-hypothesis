@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.CategoryTheory.Shift.Basic
 import TauCeti.Topology.Algebra.Group.Units
@@ -363,9 +362,7 @@ theorem enorm_integral_besselKernel_le [S.IsAdmissible] {γ : S.G E} (h_near : S
       (hz : φ z • BesselSystem.pairKernel S.besselSystem .cut (S.ratToInf γ) z ≠ 0)
       (v : NumberField.InfinitePlace E) : z v ∈ frameBox S.frameBoxRadius := by
     have hω_ne : ω z ≠ 0 := fun h_zero ↦ hz (by simp [φ, h_zero])
-    have h_kernel_ne : S.besselKernel .cut γ z ≠ 0 := by
-      rw [h_kernel]
-      exact right_ne_zero_of_smul hz
+    have h_kernel_ne : S.besselKernel .cut γ z ≠ 0 := by simp_all
     obtain ⟨h_cut, -⟩ := inCut_of_besselKernel_ne_zero h_kernel_ne v
     exact ω_box z v hω_ne h_cut
   obtain ⟨-, h_integral_le⟩ := BesselSystem.enorm_integral_pairKernel_cut_le S.besselSystem h_pos
@@ -809,9 +806,7 @@ theorem enorm_amplitudeSum_le_tsum_termSize (hT : S.IsStable T) (h_sub : T ⊆ S
   have near_mem (γ : near) : (γ : S.G E) ∈ S.nearRepresentativesOver T c s c' := by
     obtain ⟨γ, ⟨⟨hγT, -⟩, hγ_over⟩, hs, h_nearRep⟩ := γ
     exact ⟨⟨hγT, hγ_over⟩, hs, h_nearRep, hasCellRank_cellRank_of_mem (h_sub hγT)⟩
-  have near_rank (γ : near) : S.cellRank γ = j := by
-    obtain ⟨γ, ⟨⟨-, h_rank⟩, -⟩, -⟩ := γ
-    exact h_rank
+  have near_rank (γ : near) : S.cellRank γ = j := by grind
   let incl (γ : near) : (fun γ : S.nearRepresentativesOver T c s c' ↦ S.cellRank γ) ⁻¹' {j} :=
     ⟨⟨γ, near_mem γ⟩, near_rank γ⟩
   have incl_injective : incl.Injective := fun γ γ' h ↦ by grind

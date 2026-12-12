@@ -1,9 +1,7 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Terms
@@ -201,8 +199,7 @@ lemma NormOnePairOccursFrom.besselU_mul {j : ℕ} {γ u : T.G} (hu : u ∈ besse
       · simp [frameMatrix_unitriangular hu b i h_lt.le, hi.symm]
       · simp [h_above i (hb.trans_lt h_gt)]
     simp [mulVec_apply_eq_sum, sum_eq_single b h_off, frameMatrix_unitriangular hu b b le_rfl]
-  refine ⟨frameMatrix u *ᵥ x, y, ?_, (h_entry a le_rfl).trans hx_lead, hy_lead,
-    fun b hb ↦ by simpa only [h_entry b hb.le] using h_above b hb⟩
+  refine ⟨frameMatrix u *ᵥ x, y, ?_, (h_entry a le_rfl).trans hx_lead, hy_lead, fun b hb ↦ by grind⟩
   calc frameImage 1 *ᵥ frameMatrix u *ᵥ x
     _ = u.val.val *ᵥ frameImage 1 *ᵥ x := by
       simp [← submatrix_mul_besselFrame, frameImage_mulVec u.val.val, hu]

@@ -2,16 +2,13 @@ module
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.DecompositionCompletion
-import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.DualityInequality
 import Lib.ClassField.Places.LocalFields
@@ -199,8 +196,7 @@ lemma New.IsLocalArtin.exists_frob_of_isUniformizer {Γ k Ω : Type} [Group Γ] 
     simp_all [IsLocalArtin, h.ordRat_eq_one, h_unram _ _ _ hφ _ 1]
   -- Correct `φ` by the element `τ` of inertia: `h_eq` says that the class of `τ` is `φ⁻¹ / F π`.
   refine ⟨φ * τ, by simpa using hφ.mul_iff.mpr hτ, ?_⟩
-  calc F π = ↑φ⁻¹ / mk' (commutator Γ).topologicalClosure τ := by rw [h_eq, div_div_cancel]
-    _ = ↑(φ * τ)⁻¹ := by simp [div_eq_mul_inv, mul_comm]
+  simp_all
 
 end LocalArtinMap
 
@@ -949,9 +945,8 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
       (r := rUnit.toMul) hr_pow (s := mk0 y hy_ne) hy
   -- `φ • r / r` is congruent to `r ^ n = u`, as `φ` is a Frobenius and `r` is a unit.
   have h_frob : B.valuation (φ • r - r ^ (n + 1)) < 1 := by simpa [hq] using hφ.right r hr_unit.le
-  have h_eq : φ • r / r - algebraMap k E u = (φ • r - r ^ (n + 1)) / r := by
-    rw [← hr_pow, sub_div, pow_succ, mul_div_cancel_right₀ _ (Units.ne_zero rUnit.toMul)]
-  simpa only [h_kummer, h_eq, map_div₀, hr_unit, div_one] using h_frob
+  have : φ • r / r - algebraMap k E u = (φ • r - r ^ (n + 1)) / r := by grind
+  simp_all
 
 /-- Let `A` lie over `w`, let `π` in `K` be a uniformiser for `A` and `y ^ (w.q - 1) = π`, where
 `w.q` is the number of residues of `w`, and let `u` be a unit of `K_w` (`v u = 1`, with `v` the

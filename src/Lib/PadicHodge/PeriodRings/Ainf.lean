@@ -14,11 +14,9 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Cyclotomic
 import Mathlib.Algebra.CharP.Pi
-import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
@@ -150,9 +148,7 @@ lemma exists_tilt_lift_of_character (a : Multiplicative ℚ →* ℂ_[p])
   -- The values of `a` are roots of unity, so they lie in `OC`.
   have h_mem (s : Multiplicative ℚ) : a s ∈ valRingCp p := by
     have h_den : s ^ s.toAdd.den = .ofAdd 1 ^ s.toAdd.num := by
-      exact congrArg Multiplicative.ofAdd (by
-        change s.toAdd.den • s.toAdd = s.toAdd.num • (1 : ℚ)
-        rw [nsmul_eq_mul, zsmul_eq_mul, Rat.den_mul_eq_num, mul_one])
+      exact congrArg Multiplicative.ofAdd (by simp)
     have h_fin : IsOfFinOrder (a s ^ s.toAdd.den) := by simp [← map_pow, h_den, ha]
     exact mem_valRingCp.mpr (h_fin.of_pow s.toAdd.den_nz).norm_eq_one.le
   -- Send `s` to the compatible sequence `a (s / p ^ n)` of `p`-power roots of `a s` in `OC`,
@@ -257,7 +253,8 @@ instance : Algebra ℤ_[p] (WittVector p R) :=
 
 /-- For an `A`-algebra `S`, the Witt vectors `W(S)` are a `W(A)`-algebra through `W` of the
 structure map. -/
-instance (priority := low) [Algebra A S] : Algebra (WittVector p A) (WittVector p S) :=
+instance (priority := low) wittVectorAlgebra [Algebra A S] :
+    Algebra (WittVector p A) (WittVector p S) :=
   (WittVector.map (algebraMap ..)).toAlgebra
 
 /-- Frobenius and `G_p` act on `O^♭`. -/
@@ -719,9 +716,7 @@ lemma mu_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0)
     funext x
     rw [WittVector.frobeniusEquiv_apply, ← frobEnd_eq_frobenius]
   have h_theta' (j : ℕ) : fontaineTheta OC p
-      ((⇑(WittVector.frobeniusEquiv p OFlat))^[j] a) = 0 := by
-    rw [hφ]
-    exact h_theta j
+      ((⇑(WittVector.frobeniusEquiv p OFlat))^[j] a) = 0 := by simp_all
   -- The library uses the integers for the norm valuation on `ℂ_[p]`, which are `OC`.
   have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
   have hcomplete : IsAdicComplete (span {(p : OC)}) OC := inferInstance
@@ -766,9 +761,7 @@ lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDo
   -- Membership of `x` in `(q ^ n, d)` means `d ∣ x + b * q ^ n` for some `b`.
   simp only [Ideal.mem_span_insert', Ideal.mem_span_singleton]
   refine exists_congr fun b ↦ ?_
-  have h_factor : q * x + b * q ^ (n + 1) = q * (x + b * q ^ n) := by
-    rw [pow_succ]
-    ring
+  have h_factor : q * x + b * q ^ (n + 1) = q * (x + b * q ^ n) := by grind
   rw [h_factor]
   exact ⟨fun h ↦ (hq.left_dvd_or_dvd_right_of_dvd_mul h).resolve_left hd,
     fun h ↦ dvd_mul_of_dvd_right h q⟩

@@ -233,7 +233,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The main term**
 
-- `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: products, positivity and lower semicontinuity
+- `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: a constructor, the decay and the head weights
 - `New/Spanning/MainTerm/KloostermanSum` (148): The orbital integral at the finite places is a Kloosterman sum
 - `New/Spanning/MainTerm/OneSidedPoisson` (336): One-sided Poisson summation and sums over frequencies
 - `New/Spanning/MainTerm/GlobalSieve` (481): The sieve over all places (re-exporting `OneSidedPoisson` for Poisson summation)
@@ -308,7 +308,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Auxiliary forms**
 
-- `New/Determinant/AuxiliaryForms/GridPaths` (218): Monotone paths through two square grids, and their turns
 - `New/Determinant/AuxiliaryForms/RegularParameters` (98): Weights of regular parameters and bounds on boxes
 - `New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod` (537): Steep parameters of Y₀ and Ỹ^0_0; periods of Poincaré series of deep level
 - `New/Determinant/AuxiliaryForms/PathData` (454): Moduli, spaces, moves, path data and periods on the two grids
@@ -411,7 +410,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Congruences/Selmer/StickelbergerSystems` (162): Stickelberger systems
 - `New/Congruences/Selmer/StickelbergerLine` (383): Stickelberger systems on a line
 - `New/Congruences/Selmer/Line` (421): Restriction to a line
-- `New/Congruences/Selmer/TiedClassCounts` (90): The descent bounds for tied Selmer groups, stated for classes
 - `New/Congruences/Selmer/RootsOfUnity` (352): Roots of unity `ζ` with polynomials hardly more divisible at `ζ - 1` than at given points
 - `New/Congruences/Selmer/GeneralTheorem` (279): Twisting, general form
 - `New/Congruences/Selmer/MainSummands` (230): Main summands are Selmer data
@@ -626,7 +624,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/ClassField/GreenbergWiles/SelmerRelations` (343): Relations at split primes and their number (Greenberg–Wiles)
 - `Lib/ClassField/GreenbergWiles/Relations` (414): Relations at split primes
 - `Lib/ClassField/GreenbergWiles/SelmerClasses` (190): Selmer groups of cohomology classes and the Greenberg–Wiles bound for them
-- `Lib/ClassField/GreenbergWiles/RelationClasses` (50): The Greenberg–Wiles bound for classes in a relation setting
 - `Lib/ClassField/GreenbergWiles/RelationsModL` (319): Relations modulo ℓ
 
 **HeckeCharacter**: Hecke characters and characters of U(1)
@@ -660,7 +657,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/ClassField/Places/ProfiniteGalois` (135): Profinite Galois groups: continuity, restriction maps and the Galois correspondence
 - `Lib/ClassField/Places/DecompositionCyclotomic` (199): Decomposition and inertia groups, and cyclotomic characters at Frobenii and inertia
 - `Lib/ClassField/Places/ValuationSubrings` (341): Valuation subrings over primes, primes from p-adic embeddings, and the efg formula
-- `Lib/ClassField/Places/AbsoluteValues` (62): Places as valuation subrings and as absolute values
 - `Lib/ClassField/Places/LocalFields` (445): Local fields: Frobenius, uniformisers, normalised valuation, extensions, unramified characters
 - `Lib/ClassField/Places/DecompositionCompletion` (497): Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
 - `Lib/ClassField/Places/Ideles` (237): Finite ideles, principal ideles and the class group; finite index of open subgroups

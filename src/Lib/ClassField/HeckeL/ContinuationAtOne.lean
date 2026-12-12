@@ -2,9 +2,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Complex.HalfPlane
-import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.UniformSpace.Uniformizable
@@ -135,9 +133,7 @@ private lemma mul_heckeChar_locIdele_uniformizer_mul {S : Set (FinPlace K)} {f :
     have h_lt : v ((locIdele w (uniformizer w) * x).val w) < 1 := by
       -- `↓` applies the lemma before simp computes `v (uniformizer w * _)` as a product.
       simpa [↓← v_uniformizer_inv_mul_le_one_iff] using mem_Ô.mp hx w
-    have h_zero : f (locIdele w (uniformizer w) * x) = 0 := by
-      by_contra h_ne
-      exact h_lt.ne ((h_supp _ h_ne).right w hw)
+    have h_zero : f (locIdele w (uniformizer w) * x) = 0 := by grind
     simp [h_zero, hχ_prime, heckeCoeff, hw]
   · -- At `w ∉ S` the value of `f` does not change.
     have h_same : f (locIdele w (uniformizer w) * x) = f x :=
@@ -610,13 +606,8 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
     -- Outside `T` the condition `v (d w) * v (x w - 1) ≤ 1` holds for every integral `x`.
     have h_off {z : 𝔸f K} (hz : z ∈ Ô K) {w : FinPlace K} (hw : w ∉ T) :
         v (d.val w) * v (z w - 1) ≤ 1 :=
-      Valued.v.mul_map_sub_one_le_one_of_map_le_one (by simpa [hT] using hw) (mem_Ô.mp hz w)
-    have h_cond : d.val * (y.val - 1) ∈ Ô K ↔ d.val * (x.val - 1) ∈ Ô K := by
-      rw [h_mem, h_mem]
-      refine forall_congr' fun w ↦ ?_
-      by_cases hw : w ∈ T
-      · rw [h_eq w hw]
-      · exact iff_of_true (h_off hy hw) (h_off hx hw)
+      Valued.v.mul_map_sub_one_le_one_of_map_le_one (by simp_all) (mem_Ô.mp hz w)
+    have h_cond : d.val * (y.val - 1) ∈ Ô K ↔ d.val * (x.val - 1) ∈ Ô K := by grind
     simp [f, h_cond]
   -- `κ` is the volume of the unit ideles in `1 + d⁻¹ Ô`.
   obtain ⟨h_vol, h_tate⟩ := h.tate_integral T f {y | d * (y.val - 1) ∈ Ô K} .haar
@@ -648,7 +639,7 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
       (∫ t : (mixedSpace K)ˣ, A t ∂.haar) * ∫ x : (𝔸f K)ˣ, B x ∂.haar := by
   -- Apply Weil's formula for the principal ideles to `a ↦ A t * B x` at `g * a`.
   obtain ⟨h_weil_int, h_weil_eq⟩ :=
-    integral_quotMeasure_tsum (principalIdeles K) ((hA.mul_prod hB).comp_mul_left g)
+    (principalIdeles K).integral_cutoffMeasure_tsum ((hA.mul_prod hB).comp_mul_left g)
   -- As `X γ = 1` and `|γ| = 1` for principal `γ` and `|g| = 1`, the integrand is the sum of
   -- `A t * B x` over the translates `g * γ * a`.
   have h_integrand (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : X g * X a *
@@ -743,10 +734,7 @@ private theorem _root_.abs_sub_le_mul_rpow_of_forall_exists_abs_sub_le {G : Type
     {N θ φ : G → ℝ} {C δ : ℝ}
     (h_approx : ∀ l > (0 : ℝ), ∃ i : ℝ, ∀ b : G, N b = l → |i - θ b| ≤ C * l ^ δ * |φ b|)
     {a b : G} (ha_pos : 0 < N a) (h_eq : N b = N a) :
-    |θ a - θ b| ≤ C * N a ^ δ * (|φ a| + |φ b|) := by
-  obtain ⟨i, hi⟩ := h_approx (N a) ha_pos
-  exact (dist_triangle_left (θ a) (θ b) i).trans
-    ((add_le_add (hi a rfl) (hi b h_eq)).trans_eq (mul_add _ _ _).symm)
+    |θ a - θ b| ≤ C * N a ^ δ * (|φ a| + |φ b|) := by grind
 
 open scoped Classical in
 omit [PlaceEmbedding K] in
@@ -902,8 +890,7 @@ lemma continuousOn_eulerProd (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : 
     exact h_log.cexp
   have hE_lim : Filter.Tendsto E (nhdsWithin 1 (Set.Ioi 1)) (nhds (F 1)) := by
     refine hF.continuousAt.continuousWithinAt.congr' (eventually_nhdsWithin_iff.mpr ?_)
-    filter_upwards [hF_eq] with s h_eq hs
-    rw [h_eq hs, hE_eq hs]
+    simp_all
   refine continuousOn_extendFrom (by simp) fun s hs ↦ ?_
   obtain rfl | hs := (Set.mem_Ici.mp hs).eq_or_lt
   · exact ⟨F 1, hE_lim⟩
@@ -919,14 +906,14 @@ of vanishing at `1` of a function analytic at `1` that agrees with the `L`-funct
 `1`. -/
 lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : ψ ≠ 1) :
     ∃ m : ℕ, (m = 0 → ∀ s : ℝ, 1 ≤ s → eulerProd (heckeCoeff ψ S) s ≠ 0) ∧
-      HasPrimeDensity (heckeCoeff ψ S) (-m) := by
+      TauCeti.HasPrimeDensity (heckeCoeff ψ S) (-m) := by
   -- By Hecke's theorem the `L`-function agrees, to the right of `1`, with a function `F` analytic
   -- at `1`. Write `F s = (s - 1) ^ m * f s` with `f 1 ≠ 0`.
   obtain ⟨F, hF, hF_eq⟩ := h.exists_analyticAt_one_eulerProd hS hψ_ne
   -- For `s > 1` the Euler product is an exponential, so `F` does not vanish identically near `1`.
   have h_ne_zero {s : ℝ} (hs : 1 < s) : eulerProd (heckeCoeff ψ S) s ≠ 0 := by
     rw [(eulerProd_eq_exp h.norm_heckeCoeff_le hs).1]
-    exact exp_ne_zero _
+    simp
   have hF_ne : ¬∀ᶠ s in nhds 1, F s = 0 := by
     intro h_zero
     obtain ⟨s, hs, h_eq, hs_zero⟩ :=
@@ -936,7 +923,7 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
       ∀ᶠ s : ℝ in nhds 1, F s = (s - 1) ^ m • f s :=
     hF.exists_eventuallyEq_pow_smul_ne_zero_iff.mpr hF_ne
   -- The mean is `-m` once `(s - 1) ^ (-m)` times the `L`-function has a nonzero limit at `1⁺`.
-  refine ⟨m, ?_, hasPrimeDensity_of_tendsto h.norm_heckeCoeff_le hf_ne ?_⟩
+  refine ⟨m, ?_, mod_cast hasPrimeDensity_of_tendsto (l := -m) h.norm_heckeCoeff_le hf_ne ?_⟩
   · rintro rfl s hs
     obtain rfl | hs := hs.eq_or_lt
     · -- The `L`-function and `F` are continuous at `1` from the right, so agree at `1`.
@@ -952,7 +939,7 @@ lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite
     filter_upwards [hF_eq, hF_fac] with s h_eq h_fac hs
     have hs_ne : (s : ℂ) - 1 ≠ 0 := mod_cast sub_ne_zero.mpr (Set.mem_Ioi.mp hs).ne'
     rw [← h_eq hs, h_fac]
-    simp [cpow_neg, hs_ne]
+    simp [hs_ne]
 
 /-- Let `ψ` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`) with
 `ψ ^ 2 ≠ 1`, and let `S` be a finite set of finite places. The partial `L`-function
@@ -968,9 +955,9 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
   have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one, one_pow])
   obtain ⟨m₁, h_nonvanishing, h_dens₁⟩ := h.exists_hasPrimeDensity_neg_natCast hS hψ_ne
   obtain ⟨m₂, -, h_dens₂⟩ := (h.pow 2).exists_hasPrimeDensity_neg_natCast hS hψ_sq
-  -- The two densities, as a family indexed by `Fin 2` for `HasPrimeDensity.sum`.
+  -- The two densities, as a family indexed by `Fin 2` for `hasPrimeDensity_sum_mul`.
   let a : Fin 2 → FinPlace K → ℂ := ![heckeCoeff ψ S, heckeCoeff (ψ ^ 2) S]
-  have h_dens : ∀ i : Fin 2, HasPrimeDensity (a i) (![-(m₁ : ℂ), -(m₂ : ℂ)] i) := by
+  have h_dens : ∀ i : Fin 2, TauCeti.HasPrimeDensity (a i) (![-(m₁ : ℂ), -(m₂ : ℂ)] i) := by
     simpa [a, Fin.forall_fin_two] using ⟨h_dens₁, h_dens₂⟩
   have h_re_sum_ge (v : FinPlace K) (hv : v ∉ S) :
       (-3 : ℂ).re ≤ (∑ i : Fin 2, ![4, 1] i * a i v).re := by
@@ -983,7 +970,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
     linarith [sq_nonneg (z.re + 1)]
   -- An inequality at almost all primes passes to the means.
   have h_mean_re : (-3 : ℂ).re ≤ (∑ i : Fin 2, ![4, 1] i * ![-(m₁ : ℂ), -(m₂ : ℂ)] i).re :=
-    (hasPrimeDensity_const (-3)).re_le_re (.sum ![4, 1] h_dens)
+    (TauCeti.hasPrimeDensity_const (-3)).re_le_re (hasPrimeDensity_sum_mul ![4, 1] h_dens)
       (.mono hS.compl_mem_cofinite fun v hv _ ↦ h_re_sum_ge v hv)
   have h_mean : (m₂ + 4 * m₁ : ℝ) ≤ 3 := by simpa using h_mean_re
   norm_cast at h_mean

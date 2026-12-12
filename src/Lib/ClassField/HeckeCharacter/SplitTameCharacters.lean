@@ -72,8 +72,7 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
 
 /-- Rewrites the weight exponent in `μ.HasWeight e ψ` along `e = e'`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
-    (he : e = e') : μ.HasWeight e' ψ := by
-  rwa [← he]
+    (he : e = e') : μ.HasWeight e' ψ := by simp_all
 
 section
 
@@ -351,6 +350,7 @@ abbrev namedVector (Ψ : Matrix n' n F → ℂ) (_h_read : ReadsAt A π) : 𝒮 
 
 /-- The datum in 𝒮(Hom(S,T)) with real part v, the function Ψ of the components at the places A read
 through π, and the vacuum elsewhere. -/
+@[nolint unusedArguments]
 abbrev localDatum (Ψ : Matrix n' n F → ℂ) (r : ReadsAt A π) : 𝒮 (S.hom T) :=
   (S.hom T).integrated v (delta% namedVector S T Ψ r)
 

@@ -1,10 +1,7 @@
 module
 
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
@@ -277,7 +274,7 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
   have hN₁_init : Y₁ * initCols v = initCols v * N₁.submatrix id Fin.castSucc :=
     congrArg (·.submatrix id Fin.castSucc) hN₁
   refine ⟨N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂, fun a b hba ↦ ?_, ?_, ?_⟩
-  · simp [hN₁_tri a b hba, hN₂_tri a b hba, h_two_steps a b (by omega)]
+  · simp [hN₁_tri a b hba, hN₂_tri a b hba, h_two_steps a b (by lia)]
   · show (Y₁ + Y₂ + Y₁ * Y₂) * v =
       initCols v * (N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂)
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, hN₁, hN₂]

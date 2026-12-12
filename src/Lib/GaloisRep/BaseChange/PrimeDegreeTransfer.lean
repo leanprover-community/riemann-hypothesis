@@ -6,7 +6,6 @@ import Lib.Adelic.AutomorphicForms.HeckeEigenforms
 import Lib.GaloisRep.BaseChange.GlobalRoot
 import Lib.GaloisRep.BaseChange.StepMatchingPairs
 import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
@@ -343,8 +342,7 @@ lemma FinPlace.induction_on_comap [IsGalois E E'] [Fact (finrank E E').Prime] {�
     induction k with
     | zero => exact hv
     | succ k ih => exact h_comap _ ih
-  rw [← hτ, ← hi]
-  exact h_pow i.val
+  grind
 
 /-- Let the operators of the `F j` and the spherical operators at the places `u x` commute on the
 finite-dimensional `L`-fixed vectors (`New.IsCommutingHeckeFamily`); let `f` be fixed by
@@ -631,9 +629,8 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
   let Agree (u' : FinPlace E') : Prop := ∀ hu' : u'.below E = w, Θ ⟨u', hu'⟩ = Θ v
   have agree_comap (u' : FinPlace E') (h_agree : Agree u') : Agree (u'.comap σ) := by
     intro hσu'
-    have hu' : u'.below E = w := by rwa [below_comap] at hσu'
-    rw [← h_agree hu']
-    exact Θ_comap ⟨u', hu'⟩ _ rfl
+    have hu' : u'.below E = w := by simp_all
+    grind
   exact FinPlace.induction_on_comap (p := Agree) hσ agree_comap
     (v.property.trans u.property.symm) (fun _ ↦ rfl) u.property
 

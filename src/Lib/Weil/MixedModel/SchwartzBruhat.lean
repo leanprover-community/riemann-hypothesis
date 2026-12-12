@@ -590,8 +590,7 @@ instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
     simp only [smul_add, smul_smul, idem_mul_self]
   · simp only [schrodingerAct_apply]
     -- Where the product is not zero, `Ψ (x + y)` is not zero.
-    obtain ⟨C, hC, h_supp⟩ := h_add.compact_support
-    exact ⟨C, hC, fun x hx ↦ h_supp x (right_ne_zero_of_mul hx)⟩
+    grind
 
 /-! ### Translates of the box function span -/
 

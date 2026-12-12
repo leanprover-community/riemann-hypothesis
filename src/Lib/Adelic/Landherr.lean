@@ -295,9 +295,7 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
   let w : Matrix n Unit E := ((α - β * B) / N u) • u + β • v
   have h_norm : form w w = 1 := by
     simp only [w, h_expand, star_div₀, star_sub, star_mul', h_real]
-    field_simp
-    linear_combination h_re_coe + hα + (N v * N u - B ^ 2 : E) * hβ
-      + (star α * β - star β * β * B) * hB + (form v u - B) * h_cross
+    grind
   exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, Matrix.one_apply_eq] using h_norm⟩
 
 /-- If `uᴴ u = 1`, and `u` and `uᴴ` are eigenvectors of `D` with eigenvalue `c`, then shearing by

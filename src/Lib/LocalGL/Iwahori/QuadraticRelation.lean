@@ -168,9 +168,8 @@ lemma proIwahori_le_blockParahoric {c : ℕ → ℕ} (hc : ∀ i j : ℕ, c j < 
     (proIwahori : Subgroup (GL (Fin N) F)) ≤ blockParahoric c := by
   intro g hg
   -- The condition for the level function `id` implies the one for `c`, by `hc`.
-  obtain ⟨h_int, h_below⟩ :=
-    mem_blockParahoric.mp (mem_proIwahori_iff_blockParahoric.mp hg).left
-  exact mem_blockParahoric.mpr ⟨h_int, fun i j hij ↦ h_below i j (hc i j hij)⟩
+  obtain ⟨h_int, h_below⟩ := mem_blockParahoric.mp (mem_proIwahori_iff_blockParahoric.mp hg).left
+  grind
 
 /-! ### The quadratic relation -/
 

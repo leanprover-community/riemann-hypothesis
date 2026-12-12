@@ -457,7 +457,7 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
     (hγ : ¬S.CharsAgree γ) {c c' : S.Classes} {Γ : Subgroup (InfinitePlace E → 𝔰.G₁)}
     (hΓ : Γ = (stabilizer (S.classUnipotent c) (γ : S.G E ⧸ S.classUnipotent c')).map
       (S.ratToInf.domRestrict (S.classUnipotent c))) [DiscreteTopology Γ]
-    {β : (InfinitePlace E → 𝔰.G₁) → ENNReal} (hβ : IsCutoff (H := Γ) Measure.count β) :
+    {β : (InfinitePlace E → 𝔰.G₁) → ENNReal} (hβ : IsOrbitCutoff (H := Γ) Measure.count β) :
     ∫ y : InfinitePlace E → 𝔰.G₁, (β y).toReal • S.besselKernel side γ y = 0 := by
   -- The kernel is invariant under `Γ`, so this is its integral over the quotient by `Γ`; and some
   -- `u` twists the kernel by a scalar `≠ 1`.
@@ -480,11 +480,9 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
       ((S.unipotentChar (S.ratToFin u))⁻¹ * S.unipotentChar (S.ratToFin u')) •
         S.besselKernel side γ y := by
     rw [← besselKernel_besselU_mul hu hu', mul_inv_eq_of_eq_mul h_comm]
-  let : SMulInvariantMeasure Γ (InfinitePlace E → 𝔰.G₁) volume :=
-    ⟨fun γ s _ ↦ measure_preimage_mul _ γ.val s⟩
-  rw [← hβ.integral_orbitMeasure h_inv]
-  exact integral_quotMeasure_eq_zero_of_twist volume (fun g hg ↦ h_inv ⟨g, hg⟩)
-    continuous_besselKernel (by simp [unipotentChar]) (mt eq_of_inv_mul_eq_one h_ne) h_twist
+  rw [← hβ.integral_cutoffMeasure continuous_besselKernel.measurable h_inv]
+  exact Subgroup.integral_cutoffMeasure_eq_zero_of_twist volume continuous_besselKernel
+    (fun g hg ↦ h_inv ⟨g, hg⟩) (by simp [unipotentChar]) (mt eq_of_inv_mul_eq_one h_ne) h_twist
 
 /-- Let `E` contain a primitive root of unity of order `5040`, let the filling data satisfy the
 standing hypotheses `S.IsAdmissible`, and let `T` be a set of rational elements that is stable under
@@ -512,7 +510,7 @@ lemma amplitudeSum_eq_zero_of_not_charsAgree [HasEnoughRootsOfUnity E 5040]
     (stabilizer (S.classUnipotent c) x).map (S.ratToInf.domRestrict (S.classUnipotent c))
   have h_cutoff (x : S.G E ⧸ S.classUnipotent c') : ∃ β : (InfinitePlace E → 𝔰.G₁) → ENNReal,
       Measurable β ∧ (∀ y, ∑' u : stabilizer (S.classUnipotent c) x, β (S.ratToInf u * y) = 1) ∧
-        DiscreteTopology (Γ x) ∧ IsCutoff (H := Γ x) Measure.count β :=
+        DiscreteTopology (Γ x) ∧ IsOrbitCutoff (H := Γ x) Measure.count β :=
     S.exists_cutoff_classUnipotent (stabilizer (S.classUnipotent c) x)
   choose φ hφ_meas hφ_sum h_discrete hφ_cutoff using h_cutoff
   -- `a x • x` is a chosen representative of the orbit of the coset `x` under `S.classUnipotent c`.

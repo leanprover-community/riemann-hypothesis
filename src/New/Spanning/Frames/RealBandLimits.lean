@@ -8,6 +8,7 @@ public import New.Spanning.Frames.RealShells
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import New.Spanning.Frames.Gains
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The normalized cell integral Ξ and the local bounds at ℂ for cut Bessel functions
@@ -157,7 +158,6 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
   simp only [normalizedCellIntegral, normalizedOrbitalIntegral, hq, inner_smul_left_eq_smul,
     inner_smul_right_eq_smul, hσ, cellChart_mem_floorGroup,
     inner_besselOrbitalIntegral _ hF.isCut_complexData F.continuous_toFun head_p head_q]
-  congr 2
   -- On the right-hand side, multiply both variables on the left by `k`, which commutes with the
   -- Weyl elements.
   have translate (r : ℕ → ℂˣ) (τ y : 𝔰.G₁) :
@@ -790,13 +790,8 @@ lemma exists_hasLocalBounds_of_isCutBessel :
     ite_eq_right (Nat.not_succ_le_self 𝔰.ϱ)
   -- The local bounds do not keep the factor `card I` of the bounds for the decay.
   have one_le_card : (1 : ℝ) ≤ card I := mod_cast card_pos
-  refine ⟨J,
-    { psi_zero := by simp [wave]
-      integrable_and_integral_update := fun i p q ξ hi ↦ ?_
-      posSemidef := fun a _ _ ↦ ?_
-      continuous := ?_
-      norm_bot_le := fun p q ↦ ?_
-      norm_le_of_isUnit_sub := fun i p q hi ξ_unit ↦ ?_ },
+  refine ⟨J, sieveSystem_of_integrable_and_integral_update (by simp [wave])
+      (fun i p q ξ hi ↦ ?_) (fun a _ _ ↦ ?_) ?_ (fun p q ↦ ?_) (fun i hi p q ξ_unit ↦ ?_),
     fun σ hσ p q hp hq ↦ (J_top p q).trans
       (hF.inner_normalizedCellIntegral_eq_of_last_entry hσ hp hq)⟩
   · -- Descent: the transform in the next entry is the form of floor `i` with the weight `ω`.

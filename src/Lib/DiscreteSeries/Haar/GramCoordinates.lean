@@ -366,8 +366,7 @@ private lemma exists_det_eq_two_pow_measurePreserving_skewAddHerm :
   obtain ⟨T₁, hT₁, hT₁_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 2 / d a b
   obtain ⟨T₂, hT₂, hT₂_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 1 / d a b
   have h_det : (T₁.prodMap T₂).det = 2 ^ card n := by
-    have h_entry (a b : n) : 2 / d a b * (1 / d a b) = if a = b then 2 else 1 := by
-      by_cases hab : a = b <;> simp [d, hab, field]
+    have h_entry (a b : n) : 2 / d a b * (1 / d a b) = if a = b then 2 else 1 := by grind
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)

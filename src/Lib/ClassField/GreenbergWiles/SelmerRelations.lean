@@ -5,7 +5,6 @@ public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.LocalDuality.KummerFiniteness
-import Lib.ClassField.Places.LocalFields
 
 /-!
 # Relations at split primes and their number (Greenberg–Wiles)
@@ -81,8 +80,7 @@ lemma exists_trivialization_of_mem (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v
   rcases eq_one_or_isComplexConj (Sum.inr.inj h_fix) with rfl | hc
   · have h_one : y 1 = 0 := by simpa using h_coc.2 1 1
     simp [h_one]
-  · have h_conj : y g = 0 := h_real g hc
-    simp [h_conj, hcM hc]
+  · simp_all
 
 /-- For a Selmer cocycle `y` unramified outside `S ∪ range s.v` with `M` unramified outside `S`,
 if `v ∉ S` divides `N` and `y - coboundaryMap M.ρ a` vanishes at a Frobenius element `φ` for `A v`,
@@ -293,9 +291,7 @@ lemma exists_dvd_coprime_sup_idelesUnitOff_eq_top (U : OpenNormalSubgroup Gal(Ω
   have hQ_coprime : (Q k).Coprime p :=
     Nat.Coprime.prod_left fun n hn ↦ (Finset.mem_filter.1 hn).2
   refine ⟨Q k, ⟨hQ_ne⟩, hQ_m, hQ_coprime, hQ_S, ?_, ?_⟩
-  · intro v B hv hB
-    have h_good : v ∉ bad := fun h ↦ hv (h_ram v h)
-    exact not_not.mp h_good B hB
+  · grind
   · exact fun F hF h_le ↦ h_class F ⟨IntermediateField.restrict h_le, F.lift_restrict h_le⟩ hF
 
 /-- There is an open normal subgroup `O` such that the action of `g` on the `m`-th roots of the

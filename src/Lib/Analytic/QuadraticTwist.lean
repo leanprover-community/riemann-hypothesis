@@ -19,6 +19,7 @@ public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.Analytic.PolyaVinogradov
 import Lib.Analytic.ZeroSymmetry
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.OddPart
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.PolyaVinogradov
 
 /-!
 # A prime `d` in a class whose quadratic twists have no zero in a box
@@ -584,8 +585,7 @@ theorem sum_sq_gaussianThetaSeries_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
     have h_sqrt : (√u : ℂ) * √u = u := mod_cast mul_self_sqrt hu_pos.le
     rw [ordCompl_mul, mul_right' _ (ordCompl_pos 2 n.ne_zero).ne' (ordCompl_pos 2 m.ne_zero).ne']
     simp only [a, star_mul', star_intCast, star_def, conj_ofReal, ofReal_mul, Int.cast_mul]
-    linear_combination α n * (starRingEnd ℂ) (α m) * gaussianMonomial j (n * u) *
-      gaussianMonomial j (m * u) * J(-v | ordCompl[2] n) * J(-v | ordCompl[2] m) * h_sqrt
+    grind
   calc ∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, ‖θ v‖ ^ 2
     _ ≤ ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, θ v * star (θ v)‖ := by
       simp_rw [star_def, mul_conj']

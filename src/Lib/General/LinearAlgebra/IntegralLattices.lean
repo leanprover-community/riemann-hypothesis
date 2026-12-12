@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
@@ -485,9 +484,7 @@ then `L * X` is invertible. Multiplying `L` on the left by its inverse undoes `X
 lemma HasLeftInv.of_map_mul_eq_one {S : Type*} [CommRing S] [Fintype k]
     (f : R →+* S) [IsLocalHom f] {X : Matrix n k R} (L : Matrix k n R)
     (h : L.map f * X.map f = 1) : HasLeftInv X := by
-  have hu : IsUnit (L * X) := (Matrix.isUnit_map_iff f _).1 <| by
-    rw [Matrix.map_mul, h]
-    exact isUnit_one
+  have hu : IsUnit (L * X) := (Matrix.isUnit_map_iff f _).1 <| by simp_all
   exact ⟨hu.unit⁻¹.val * L, by rw [Matrix.mul_assoc, hu.val_inv_mul]⟩
 
 /-- A rectangular matrix has a left inverse exactly when its image under a surjective local ring

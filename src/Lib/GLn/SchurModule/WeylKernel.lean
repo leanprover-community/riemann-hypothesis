@@ -3,10 +3,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.CStarAlgebra.Exponential
-import Mathlib.Analysis.Convex.Contractible
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -214,7 +212,7 @@ lemma schur_squarePart_mulVec :
     simp [squarePart, w, permArray, Fin.val_inj, ← eq_symm_apply]
   rw [h_frame]
   ext i
-  simp (disch := omega) only [weylEval, nablaBasis, tableauPoly, minor, map_prod, RingHom.map_det,
+  simp (disch := lia) only [weylEval, nablaBasis, tableauPoly, minor, map_prod, RingHom.map_det,
     RingHom.mapMatrix_apply, Matrix.map, of_apply, eval_X, Function.comp_apply, h_agree]
 
 omit [DecidableEq Φ] in

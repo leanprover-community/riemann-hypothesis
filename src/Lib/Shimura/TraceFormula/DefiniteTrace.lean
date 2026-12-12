@@ -84,19 +84,11 @@ private lemma New.pi_sum_apply_mem_coindV_inf_levelSpace {A G Γ W : Type*} [Fie
       (fun δ ↦ by
         change δ ∈ S (e γ * g) ↔ γ⁻¹ * δ ∈ S g
         rw [h_mem_S, h_mem_S, map_mul, map_inv, mul_inv_rev, mul_assoc, mul_assoc])
-      (fun δ _ ↦ by
-        change ρ δ v = ρ γ (ρ (γ⁻¹ * δ) v)
-        rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left])
+      (fun δ _ ↦ by simp)
   have invariant (k : K) (g : G) : S (g * k) = S g := by
     ext γ
     rw [h_mem_S, h_mem_S, mul_inv_rev, mul_assoc, mul_mem_cancel_left (inv_mem k.property)]
-  refine ⟨⟨fun γ g ↦ ?_, fun g hg ↦ ?_⟩, fun k ↦ funext fun g ↦ ?_⟩
-  · rw [LinearMap.pi_apply, LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.sum_apply, map_sum,
-      equivariant γ g]
-  · change (LinearMap.pi fun g ↦ ∑ γ ∈ S g, ρ γ) v g = 0
-    rw [LinearMap.pi_apply, h_empty g hg, Finset.sum_empty, LinearMap.zero_apply]
-  · rw [rightRegular_apply_apply, MonoidHom.one_apply, one_smul, LinearMap.pi_apply,
-      LinearMap.pi_apply, invariant]
+  refine ⟨⟨fun γ g ↦ ?_, fun g hg ↦ ?_⟩, fun k ↦ funext fun g ↦ ?_⟩ <;> simp_all
 
 /-- The trace of one term of the trace formula `New.trace_eq_weighted_sum`. Let `J : W → M` be
 linear with `ι (J v) g = ∑ γ ∈ S g, ρ γ v`, where `γ ∈ S g ↔ g⁻¹ * (e γ * r) ∈ K`; let `σ` be an
@@ -139,9 +131,7 @@ private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*
       trace_comp_comm' _ _
     _ = ∑ x ∈ a.coeff.support.sigma S', a.coeff x.fst * trace A W (s * ρ x.snd) := by
       rw [on_W, map_sum, sum_sigma]
-      refine sum_congr rfl fun g _ ↦ ?_
-      rw [map_sum]
-      exact sum_congr rfl fun γ _ ↦ by rw [map_smul, smul_eq_mul]
+      simp
     _ = ∑ᶠ γ : Γ, cosetFn K a (r⁻¹ * σ (e γ) * σ r) * trace A W (s * ρ γ) := by
       -- group the pairs `(g, γ)` by `γ`
       rw [← finsum_sum_filter fun x ↦ x.snd]
@@ -224,19 +214,14 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
   obtain ⟨J, ι_J, sum_J⟩ := exists_sum_smul_comp_eq_self ι hι_injective hι_range r w S h_mem_S
     h_empty h_count
   have h_finite : Module.Finite A M :=
-    .of_surjective (lsum A (fun _ : I ↦ W) A J) fun ψ ↦
-      ⟨fun i ↦ w i • ι ψ (r i), by
-        simpa only [lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply, proj_apply, map_smul]
-          using sum_J ψ⟩
+    .of_surjective (lsum A (fun _ : I ↦ W) A J) fun ψ ↦ ⟨fun i ↦ w i • ι ψ (r i), by simp_all⟩
   have T_eq : T = ∑ i, w i • (T * J i ∘ₗ proj (r i) ∘ₗ ι) := by
     ext ψ
     rw [LinearMap.sum_apply]
-    simpa only [LinearMap.smul_apply, mul_apply_eq_comp, LinearMap.comp_apply, proj_apply,
-      map_sum, map_smul] using congrArg T (sum_J ψ).symm
+    simpa using congrArg T (sum_J ψ).symm
   have trace_T : trace A M T = ∑ i, w i * trace A M (T * J i ∘ₗ proj (r i) ∘ₗ ι) := by
     conv_lhs => rw [T_eq]
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul]
+    simp
   refine ⟨h_finite, trace_T.trans (sum_congr rfl fun i _ ↦ ?_)⟩
   rw [trace_mul_comp_proj_comp_eq_finsum_cosetFn ι (r i) (S i) (h_mem_S i) σ hσ hT (J i) (ι_J i)]
 
@@ -481,9 +466,7 @@ def definiteForms.rep : Representation ℂ (heckeAlgebra n ℂ 𝔑) (definiteFo
         have h_act (x : GL n (𝔸f E)) :
             ((rightRegular ℂ (GL n (𝔸f E)) W).asAlgebraHom.toLinearMap.flip φ)
               (MonoidAlgebra.of ℂ _ g) x = φ (x * g) := by
-          change (rightRegular ℂ (GL n (𝔸f E)) W).asAlgebraHom (MonoidAlgebra.single g 1) φ x = _
-          rw [Representation.asAlgebraHom_single_one]
-          rfl
+          simp
         refine ⟨fun γ x ↦ ?_, fun x hx ↦ ?_⟩
         · rw [h_act, h_act, mul_assoc]
           exact hφ_equivariant_support.1 γ (x * g)
@@ -587,8 +570,7 @@ lemma orbit_injective (hN : IsNeat n 𝔑) : (orbit (n := n) (𝔑 := 𝔑)).Inj
   have h_coset : j.coset γ = i.coset 1 := (congrArg Prod.fst hγ).trans (by simp [coset])
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_coset_eq hN h_coset
   have h_marks : (1 * z⁻¹ * 1⁻¹, ν) = (y⁻¹, μ) := congrArg Prod.snd hγ
-  obtain ⟨rfl, rfl⟩ : z = y ∧ ν = μ := by simpa using h_marks
-  rfl
+  simp_all
 
 variable (a : heckeAlgebra n ℂ 𝔑) (w : Polynomial E → n → ℂ)
 

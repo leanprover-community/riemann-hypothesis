@@ -437,8 +437,7 @@ lemma exists_etaleChart_of_smooth (d : ℕ)
     mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hy A x
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
-    have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by
-      rw [← hy, ← t_map, ← t_map, h_eq]
+    have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by grind
     simpa [cancel_mono, map_inj, ConcreteCategory.hom_ext_iff] using h_spec
   let chart : EtaleChart d (algPointsOf k R W) :=
     { coordRing := B, point := y, coordinate := coord, etale := h_etale, injective := h_inj
@@ -489,8 +488,6 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
   -- Take the affine scheme `Spec T` of `exists_locallyOfFiniteType_forall_factors` for the base
   -- change of `W` to `k`: every point with values in a comparable ring factors through `t`.
   let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
-  have : CompactSpace (Limits.pullback W.hom b : Scheme) :=
-    QuasiCompact.compactSpace_of_compactSpace (snd W.hom b)
   obtain ⟨T, t, -, h_lift⟩ := exists_locallyOfFiniteType_forall_factors (Limits.pullback W.hom b)
   obtain ⟨ρ, hρ⟩ : ∃ ρ : CommRingCat.of k ⟶ T, Spec.map ρ = t ≫ snd W.hom b := map_surjective _
   let : Algebra k T := ρ.hom.toAlgebra
@@ -505,8 +502,7 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
     exists_lift _ _ _ _ (left_comp_hom x)
   obtain ⟨u, hu⟩ : ∃ u : T ⟶ .of (ι c), Spec.map u ≫ t = x' := h_lift _ (h_comparable c) x'
   -- Second projection: `u` is a map of `k`-algebras.
-  have h_snd : Spec.map u ≫ Spec.map ρ = specMap (algebraMap k (ι c)) := by
-    rw [hρ, reassoc_of% hu, hx'_snd]
+  have h_snd : Spec.map u ≫ Spec.map ρ = specMap (algebraMap k (ι c)) := by grind
   obtain ⟨φ, hφ⟩ := exists_hom_specMap_eq (A := .of k T) u h_snd
   -- First projection: it sends `y` to `x`.
   have h_fst : specMap (φ.hom : T →+* ι c) ≫ t ≫ fst W.hom b = x.down.left := by

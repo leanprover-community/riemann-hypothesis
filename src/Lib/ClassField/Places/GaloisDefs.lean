@@ -81,7 +81,8 @@ class IsProGalois [TopologicalSpace Γ] extends IsGaloisGroup Γ K Ω, IsGalois 
   isOpen_stabilizer (x : Ω) : IsOpen (stabilizer Γ x : Set Γ)
 
 /-- A place `A` of `Ω` is read as its valuation: `A x`. -/
-scoped instance : CoeFun (ValuationSubring Ω) (Ω → ·.ValueGroup) := ⟨(·.valuation)⟩
+scoped instance valuationSubringCoeFun : CoeFun (ValuationSubring Ω) (Ω → ·.ValueGroup) :=
+  ⟨(·.valuation)⟩
 
 variable {Ω} (A : ValuationSubring Ω)
 
@@ -158,8 +159,7 @@ lemma conj_mem_decompGroup_smul (hσ : σ ∈ decompGroup Γ A) :
 /-- The valuation of the pulled-back subring `comap A' j` is equivalent to the pullback of the
 valuation of `A'` along `j`. -/
 lemma isEquiv_comap : (comap A' j).valuation.IsEquiv (A'.valuation.comap j) :=
-  Valuation.isEquiv_of_val_le_one fun {x} ↦ by
-    rw [valuation_le_one_iff, mem_comap, Valuation.comap_apply, valuation_le_one_iff]
+  Valuation.isEquiv_of_val_le_one fun {x} ↦ by simp
 
 /-- An element `x` lies in the maximal ideal of `comap A' j` if and only if `j x` lies in the
 maximal ideal of `A'`. -/
@@ -183,8 +183,7 @@ include h_equivariant
 lemma decompGroup.map (hs : s ∈ decompGroup Γ' A') :
     φ s ∈ decompGroup Γ (A'.comap j) := by
   rw [mem_decompGroup_iff] at hs ⊢
-  intro x
-  rw [mem_comap, mem_comap, h_equivariant s x, hs]
+  simp_all
 
 /-- Let `j : Ω → Ω'` be a ring map and `φ : Γ' → Γ` a map with `j (φ g • x) = g • j x`
 (`h_equivariant`). If `s` is a Frobenius element for `q` at `A'`, then `φ s` is one at the
@@ -192,10 +191,8 @@ pulled-back subring `A'.comap j`. -/
 lemma IsFrob.map (hs_frob : IsFrob A' q s) :
     IsFrob (A'.comap j) q (φ s) := by
   refine ⟨decompGroup.map h_equivariant hs_frob.mem_decompGroup, fun x hx ↦ ?_⟩
-  have hjx : A'.valuation (j x) ≤ 1 := by
-    rwa [valuation_le_one_iff, mem_comap, ← valuation_le_one_iff] at hx
-  have h_image : j (φ s • x - x ^ q) = s • j x - j x ^ q := by
-    rw [map_sub, map_pow, h_equivariant s x]
+  have hjx : A'.valuation (j x) ≤ 1 := by simp_all
+  have h_image : j (φ s • x - x ^ q) = s • j x - j x ^ q := by simp_all
   rw [comap_apply_lt_one_iff, h_image]
   exact hs_frob.valuation_sub_pow_lt_one hjx
 

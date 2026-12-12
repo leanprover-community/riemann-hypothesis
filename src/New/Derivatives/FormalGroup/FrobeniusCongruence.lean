@@ -1,6 +1,5 @@
 module
 
-import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.NumberTheory.Padics.Complex.Basic
 public import Lib.CM.FormalGroup.PrimeNotation
 public import Lib.CM.Integrality.LogTheta
@@ -139,7 +138,7 @@ lemma norm_piPrime_le_norm_mul_succ {k : ℕ} (hk : k + 2 < primeNorm d p) :
   · have h_coprime : p.Coprime (k + 2) := hp.coprime_iff_not_dvd.2
       fun h_dvd_succ ↦ hp.not_dvd_one ((Nat.dvd_add_right h_dvd).1 h_dvd_succ)
     rw [h_coprime.norm_natCast_eq_one, one_mul]
-    exact norm_piPrime_le_norm_natCast k.succ_ne_zero (by omega)
+    exact norm_piPrime_le_norm_natCast k.succ_ne_zero (by lia)
   · rw [(hp.coprime_iff_not_dvd.2 h_dvd).norm_natCast_eq_one, mul_one]
     exact norm_piPrime_le_norm_natCast (k + 1).succ_ne_zero hk
 
@@ -455,7 +454,7 @@ lemma norm_coeff_taylorVia_translatedX_eq_one (hp : chiK d p = -1) :
   refine h_le.eq_of_not_lt fun h_lt ↦ ?_
   have h_last : ‖coeff (p - 1) (taylorVia ιₚ C.translatedX ^ m)‖ < 1 :=
     C.norm_coeff_pow_taylorVia_translatedX_lt_one hp hp_eq h_lt le_rfl
-  simp [show p - 1 = 2 * m by omega, C.coeff_two_mul_taylorVia_translatedX_pow m] at h_last
+  simp [show p - 1 = 2 * m by lia, C.coeff_two_mul_taylorVia_translatedX_pow m] at h_last
 
 end New.CMLattice
 

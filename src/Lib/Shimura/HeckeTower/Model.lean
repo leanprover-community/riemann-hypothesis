@@ -9,7 +9,6 @@ import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.ThetaFamilyRigidity
 import Lib.Shimura.AbelianScheme.IsogenyFlatness
-import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.Uniformisation.LieExponential
 import Lib.Weil.Unramified.SplitHecke
 
@@ -363,10 +362,8 @@ lemma mem_heckeAlgebra_of_mem_fixedToEigen (h_notMem : 𝔑 ∉ (star w.val).asI
     obtain ⟨-, hg_comm⟩ := hD_GUPlus_comm g hg
     exact (hg_comm _ (commute_inv_conjAtSplit_dualComponent_mul hκ_GU)).map _
   have h_comm_y : π c (π.asAlgebraHom (MonoidAlgebra.of k _ (c⁻¹ * κ.val) * b) y) =
-      π c (π.asAlgebraHom (b * MonoidAlgebra.of k _ (c⁻¹ * κ.val)) y) := by
-    rw [hb_comm.eq]
-  calc π κ.val (π.asAlgebraHom b y) = π c (π.asAlgebraHom b y) := by
-        simpa [hy κ, hy ⟨c⁻¹, inv_mem hc⟩] using h_comm_y
+      π c (π.asAlgebraHom (b * MonoidAlgebra.of k _ (c⁻¹ * κ.val)) y) := by grind
+  calc π κ.val (π.asAlgebraHom b y) = π c (π.asAlgebraHom b y) := by simp_all
     _ = (1 : k) • π.asAlgebraHom b y := h_fixed hy ⟨dualComponent w κ, hc⟩
 
 /-! ### The Hecke elements -/

@@ -237,8 +237,7 @@ lemma mem_of_locIdele_mem {H : Subgroup (𝔸f K)ˣ} (hH : IsClosed H.carrier)
   have h_unit : a⁻¹ * b ∈ idelesUnitOff ∅ := by aesop (add simp [idelesUnitOff, hb_at, hT'])
   have h_notMem : a⁻¹ * b ∉ (fun x ↦ a⁻¹ * x) '' H.carrierᶜ := by simpa using hb_mem
   obtain ⟨v, hv, hv_ne⟩ : ∃ v ∈ T, ideleAt v (a⁻¹ * b) ≠ 1 := by simpa using hT ⟨h_unit, h_notMem⟩
-  have h_one : ideleAt v (a⁻¹ * b) = 1 := by simp [hb_at, hT', hv]
-  exact hv_ne h_one
+  simp_all
 
 /-- The idele with component `x` at `v` and `1` elsewhere is a unit outside any `S` when `x` is a
 unit of the integers at `v`. -/

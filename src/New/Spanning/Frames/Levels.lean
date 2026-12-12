@@ -1,8 +1,6 @@
 module
 
 import Mathlib.CategoryTheory.Countable
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 public import New.Spanning.Frames.Lengths
 import Lib.Base
@@ -357,7 +355,6 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
         (floorWeyl a t.val : T.G).val.val *ᵥ Pi.single (.inl a) 1 := by
   have h_weyl : (floorWeyl a t.val : T.G).val.val *ᵥ Pi.single (.inl a) 1 =
       Pi.single (eStar a) t.val := by
-    ext i
     simp [floorWeyl, weylOn, level, ← Pi.single_apply, col_apply']
   -- `c = h(u, u)`, written with the Gram matrix of the higher floors or after extension by zero
   set c : A := star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u with hc
@@ -741,8 +738,7 @@ lemma floorMeasure_ne_zero (l : ℕ) : F.floorMeasure l ≠ 0 := by
   · rw [floorMeasure_top]
     exact NeZero.ne F.measureH
   · have h_dirac : F.floorMeasure l = dirac 1 := by grind [floorMeasure]
-    rw [h_dirac]
-    exact dirac_ne_zero
+    simp_all
 
 /-- The measure `F.partialGroupMeasure l i` of the place data `F` is non-zero. It is the convolution
 of the measures `heisenbergMeasure a` and `F.floorMeasure a` over the `i` floors l ≤ a < l + i.
@@ -755,8 +751,7 @@ lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
       intro h_zero
       apply F.floorMeasure_ne_zero a
       rw [floorMeasure, ite_eq_left ha, h_zero, mconv_zero]
-    · rw [heisenbergMeasure_eq_dirac_one ha]
-      exact dirac_ne_zero
+    · simp_all
   -- the total mass of a convolution is the product of the total masses
   have h_univ (μ μ' : Measure T.G) [SFinite μ] [SFinite μ'] :
       (μ ∗ₘ μ') Set.univ = μ Set.univ * μ' Set.univ := by

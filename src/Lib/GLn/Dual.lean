@@ -101,15 +101,12 @@ lemma GL.diagramWeight_zero_eq_sum_min_mul [Fintype Φ] (N : Φ → ℕ) (κ : �
     diagramWeight N κ (τ, 0) = ∑ h : Fin (N τ), min 1 (h : ℕ) * κ τ h := by
   have h_Ioo : Ioo 0 (N τ) = {h ∈ range (N τ) | 0 < h} := by grind
   rw [diagramWeight_apply, h_Ioo, sum_filter, sum_range]
-  refine sum_congr rfl ?_
-  rintro ⟨_ | h, -⟩ - <;> simp
+  grind
 
 /-- If `c'` counts the columns of the diagram complementary to that of `c`, then `c` counts those
 of the diagram complementary to that of `c'`. -/
 lemma GL.complementary_columns_symm {N : ℕ} {c c' : ℕ → ℕ}
-    (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) : ∀ h ∈ Ico 1 N, c h = c' (N - h) := by
-  intro h hh
-  rw [hc _ (by grind), Nat.sub_sub_self (mem_Ico.1 hh).2.le]
+    (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) : ∀ h ∈ Ico 1 N, c h = c' (N - h) := by grind
 
 /-- The increasing sequence of the indices outside an increasing sequence. -/
 noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
@@ -147,10 +144,10 @@ lemma GL.exists_sign_minor_columnComplement {m : Type*} [Fintype m] [DecidableEq
   -- and its complement; `u` is the sign of the permutation between them in Jacobi's formula.
   let ρ : Fin a ⊕ Fin b ≃ m := ((Equiv.refl (Fin a)).sumCongr Fin.revPerm).trans
     (((finSumFinEquiv.trans (finCongr hab)).trans Fin.revPerm).trans e.symm)
-  have h_inl (t : Fin a) : ρ (.inl t) = e.symm (Fin.castLE (by omega) t).rev := by
+  have h_inl (t : Fin a) : ρ (.inl t) = e.symm (Fin.castLE (by lia) t).rev := by
     simp [ρ, Fin.ext_iff]
-  have h_inr (t : Fin b) : ρ (.inr t) = e.symm (Fin.castLE (by omega) t) := by
-    have h_index : N - (a + (b - (t + 1)) + 1) = t := by omega
+  have h_inr (t : Fin b) : ρ (.inr t) = e.symm (Fin.castLE (by lia) t) := by
+    have h_index : N - (a + (b - (t + 1)) + 1) = t := by lia
     simp [ρ, Fin.ext_iff, h_index]
   let I' : IncreasingMap N b := columnComplement hab I
   have h_bij : (Sum.elim I.val I'.val).Bijective := by
@@ -178,7 +175,7 @@ noncomputable def fillingComplement
   fun (τ : Φ) (h' : Fin (rankAt n τ)) (j : Fin (κ' τ h')) ↦
   if h_zero : (h' : ℕ) = 0 then ⟨Fin.elim0 ∘ Fin.cast h_zero, fun s ↦ (Fin.cast h_zero s).elim0⟩
   else columnComplement (a := rankAt n τ - h') (Nat.sub_add_cancel h'.is_le')
-    (T τ ⟨rankAt n τ - h', by omega⟩
+    (T τ ⟨rankAt n τ - h', by lia⟩
       (Fin.cast (hκ τ h' (mem_Ico.2 ⟨Nat.pos_of_ne_zero h_zero, h'.isLt⟩)) j))
 
 /-- The column `j` of height `h'` of the complementary filling is the complement of the column `j`
@@ -192,7 +189,7 @@ lemma fillingComplement_apply
   obtain ⟨j, _⟩ := j
   obtain rfl : h = rankAt n τ - h' := Nat.eq_sub_of_add_eq hh
   obtain rfl : j = j' := hj
-  exact dite_eq_right (by omega)
+  exact dite_eq_right (by lia)
 
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
 (`New.fillingComplement`) is injective. -/
@@ -313,7 +310,6 @@ lemma GL.exists_star_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     of fun T T' ↦ if fillingComplement hκ T = T' then (sign T : ℤ) else 0
   refine ⟨P, ?_, fun R _ y z hy hz ↦ ?_⟩
   · ext T T'
-    obtain ⟨S, rfl⟩ := (fillingComplement_bijective hκ).surjective T
     obtain ⟨S', rfl⟩ := (fillingComplement_bijective hκ).surjective T'
     simp [P, Matrix.mul_apply, Matrix.one_apply, (fillingComplement_bijective hκ).injective.eq_iff,
       eq_comm]
@@ -483,8 +479,7 @@ lemma GL.exists_weylGram_mul_eq_hookNumber_dual_smul
   have h_fock : weylGram n κ' * F = hookNumber κ' (rankAt n) • 1 := weylGram_mul_fockPairing
   have h_inv : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
   refine ⟨J * F * Jᵀ, ?_⟩
-  calc weylGram n κ * (J * F * Jᵀ) = Kᵀ * Jᵀ * weylGram n κ * (J * F * Jᵀ) := by
-        rw [h_inv, Matrix.one_mul]
+  calc weylGram n κ * (J * F * Jᵀ) = Kᵀ * Jᵀ * weylGram n κ * (J * F * Jᵀ) := by simp_all
     _ = Kᵀ * (Jᵀ * weylGram n κ * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
     _ = hookNumber κ' (rankAt n) • 1 := by
         rw [h_gram, h_fock, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, h_inv]
@@ -1005,11 +1000,9 @@ lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' 
     exists_equiv_decreasingPosition (hl w).left
   obtain ⟨i, hi_pos, hi_val, -⟩ : ∃ i : n, decreasingPosition (l w) i = q ∧
       l w i = hcParameter κ e (card n) w q ∧ ∀ x < l w i, q < #{k : n | x < l w k} :=
-    hl.exists_decreasingPosition_eq w (by omega)
+    hl.exists_decreasingPosition_eq w (by lia)
   obtain ⟨hf_pos, hf_rev⟩ := hf i
-  have hi_rev : decreasingPosition (-l w) i = p := by
-    rw [hf_rev, Fin.val_rev, ← hf_pos, hi_pos]
-    omega
+  have hi_rev : decreasingPosition (-l w) i = p := by grind
   rw [← hi_val, ← hi_rev]
   exact (hl_neg.eq_hcParameter w i).symm
 
@@ -1023,15 +1016,14 @@ lemma IsHCParam.columns_eq_of_neg (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ
   have h_step : hcParameter κ e (card n) w q - hcParameter κ e (card n) w (q + 1) =
       2 * κ w (q + 1) + 2 := hcParameter_sub_succ w hj_lt
   have h_step' : hcParameter κ' e' (card n) w p - hcParameter κ' e' (card n) w (p + 1) =
-      2 * κ' w (p + 1) + 2 := hcParameter_sub_succ w (by omega)
+      2 * κ' w (p + 1) + 2 := hcParameter_sub_succ w (by lia)
   -- Both entries of the parameter of `(κ', e')` are minus the entries of that of `(κ, e)`, read
   -- backwards.
   have h_rev_p : hcParameter κ' e' (card n) w p = -hcParameter κ e (card n) w (q + 1) :=
-    hl.hcParameter_rev hl_neg w (by omega)
+    hl.hcParameter_rev hl_neg w (by lia)
   have h_rev_succ : hcParameter κ' e' (card n) w (p + 1) = -hcParameter κ e (card n) w q :=
-    hl.hcParameter_rev hl_neg w (by omega)
-  rw [hp]
-  omega
+    hl.hcParameter_rev hl_neg w (by lia)
+  grind
 
 /-- If `l` and `-l` list the parameters of `(κ, e)` and `(κ', e')`, the determinant exponents
 add up to minus the length of the first row of `κ'`: `e' w + e w = -∑_{1 ≤ j < card n} κ' w j`. -/
@@ -1044,9 +1036,9 @@ lemma IsHCParam.add_eq_neg_sum_of_neg [Nonempty n] (hl : IsHCParam κ e l)
   have h_last : diagramWeight (fun _ ↦ card n) κ (w, q) = 0 := by
     simp [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo, hq]
   have h_rev : hcParameter κ' e' (card n) w 0 = -hcParameter κ e (card n) w q :=
-    hl.hcParameter_rev hl_neg w (by omega)
+    hl.hcParameter_rev hl_neg w (by lia)
   simp only [hcParameter, h_first, h_last, Nat.cast_sum] at h_rev
-  omega
+  lia
 
 end Parameter
 

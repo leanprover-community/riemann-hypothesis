@@ -419,7 +419,7 @@ lemma PairingSide.exists_wittMap_sub_smul_constantAt_mem_of_long_gap {l A s g δ
     rw [← h_sum]
     exact nsmul_mem (mem_withOrders_of_le hfy h_shifted) _
   -- If `u < -N`, then `N < g - u`, so `ξ N` has exponent `A` at `E`.
-  refine ⟨ξ N, hξ N, mem_withOrders_shiftedStdOrders_of_le hξ_exp fun u ↦ by omega, ?_⟩
+  refine ⟨ξ N, hξ N, mem_withOrders_shiftedStdOrders_of_le hξ_exp fun u ↦ by lia, ?_⟩
   refine projTrivial_coeff_sub_mem_withOrders hl hf h_long hξ hy' ?_
   simp [← h_sum, hy_over]
 

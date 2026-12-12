@@ -3,7 +3,6 @@ module
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Weil.Unramified.SplitHecke
 public import Lib.GaloisRep.BaseChange.Defs
-import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
 # Steps E'/E of base change and commuting families of Hecke operators
@@ -705,8 +704,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
   · refine DFunLike.ext _ _ fun u ↦ ?_
     by_cases hu : u ∈ placesAbove E' T <;> simp [h_mem_Y, hu]
   · refine (Gf.supportedOn_le_trivialOn (fun u hu ↦ ?_)).trans trivialOn_le_localLevel
-    have hu_T := ((h_mem_Y u).1 hu).2
-    exact ⟨hu_T, by simpa [below_star, and_comm] using hu_T⟩
+    simp_all
   · rw [h_compl]
     ext u
     simp only [placesAbove, mem_preimage, mem_union]

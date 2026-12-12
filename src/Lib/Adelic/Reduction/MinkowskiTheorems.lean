@@ -81,7 +81,7 @@ lemma lintegral_encard_rat_points {S : Set (n → 𝔸 E)} (hS : MeasurableSet S
     ⟨by fun_prop, (volume_map_mulVec_adele y⁻¹).trans (by simp)⟩
   have h_unfold : MeasurePreserving (fun p : (n → 𝔸 E) × ratVectors E n ↦ y⁻¹.val *ᵥ (p.2 +ᵥ p.1))
       ((ratVectors E n).quotMeasure.prod count) (ENNReal.ofReal (ideleAbs y.det) • volume) :=
-    h_scale.comp measurePreserving_addOrbitMeasure
+    h_scale.comp measurePreserving_addQuotMeasure
   rw [← smul_eq_mul, ← smul_apply, ← h_unfold.measure_preimage hS.nullMeasurableSet,
     Measure.prod_apply (h_unfold.measurable hS)]
   refine lintegral_congr fun x ↦ ?_
@@ -279,8 +279,7 @@ lemma frameLength_pos {ξ : n → E} (hξ : ξ ≠ 0) : 0 < frameLength z ξ := 
   have h_coord : evalInf w ∘ (z⁻¹.val *ᵥ toAdele ∘ ξ) = 0 :=
     funext fun j ↦ norm_le_zero_iff.1 ((norm_apply_le_frameLength z ξ w j).trans h_le)
   have h_frame := (evalInf w).map_mulVec z.val (z⁻¹.val *ᵥ toAdele ∘ ξ) i
-  rw [h_coord, mulVec_zero] at h_frame
-  simpa using h_frame
+  simp_all
 
 /-- The archimedean space `(E ⊗_ℚ ℝ) ^ n ≅ n → InfinitePlace E → ℂ`. -/
 private abbrev ArchSpace (E n : Type*) [Field E] := n → InfinitePlace E → ℂ

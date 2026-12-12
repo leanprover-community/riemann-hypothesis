@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Lib.Adelic.Adeles.LocalFactors
 public import New.Spanning.Unfolding.Setup
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
@@ -503,8 +502,7 @@ lemma exists_mem_besselU_eq_eichlerMap {v : 𝔰.BesselIndex → A} [hJ : IsHerm
   have hxx : star x ⬝ᵥ T.splitGram *ᵥ x = 0 := by
     simp [hx, splitGram, mulVec, dotProduct]
   have hvx : star v ⬝ᵥ T.splitGram *ᵥ x = 0 := by
-    have h_term (b : Fin 𝔰.ϱ) : star (v (inr (inr b))) * (r * j b.castSucc) = 0 := by
-      obtain h | h := h_low b b le_rfl <;> simp [h]
+    have h_term (b : Fin 𝔰.ϱ) : star (v (inr (inr b))) * (r * j b.castSucc) = 0 := by grind
     simp [hx, splitGram, mulVec, dotProduct, Matrix.one_apply, h_term]
   have hς : ς + star ς = star v ⬝ᵥ T.splitGram *ᵥ v := by
     simp [ς, IsHermitian.star_dotProduct_mulVec_comm hJ.conjTranspose_eq, ← add_mul]

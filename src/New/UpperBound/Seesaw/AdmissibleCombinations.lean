@@ -95,9 +95,8 @@ def integralAway (n : ℕ) : Subring ℂ where
   one_mem' := by simp only [Set.mem_ofPred_eq, map_one, norm_one, le_refl, implies_true]
   add_mem' hx hy l _ hl ι := by
     grw [map_add, IsUltrametricDist.norm_add_le_max, hx l hl ι, hy l hl ι, max_self]
-  zero_mem' := by
-    simp only [Set.mem_ofPred_eq, map_zero, norm_zero, zero_le_one, implies_true]
-  neg_mem' := by simp only [Set.mem_ofPred_eq, map_neg, norm_neg, imp_self, implies_true]
+  zero_mem' := by simp
+  neg_mem' := by simp
 
 /-- The conditions on finitely supported coefficients `r`: the support lies in `A`, each `d * r x`
 is integral away from `n` (`New.Seesaw.integralAway`) and, if `p` holds, `∑ ‖σ (r x)‖ ≤ B` for
@@ -172,10 +171,9 @@ def gluedGram {K : Type*} [CommRing K] (p q : K) :
 /-- For odd `s`, the reversal `c ↦ s - 1 - c` of `Fin s` fixes exactly the middle index. -/
 lemma eq_rev_iff_of_odd (hs : Odd s) (c : Fin s) : c = c.rev ↔ c = ⟨s / 2, by grind⟩ := by
   rcases hs with ⟨k, rfl⟩
-  have hc : (c : ℕ) < 2 * k + 1 := c.isLt
   rw [Fin.ext_iff, Fin.ext_iff, Fin.val_rev]
   dsimp only
-  omega
+  lia
 
 /-- For even `s`, the reversal `c ↦ s - 1 - c` of `Fin s` has no fixed point. -/
 lemma ne_rev_of_not_odd (hs : ¬ Odd s) (c : Fin s) : c ≠ c.rev := by
@@ -240,10 +238,8 @@ lemma gluedGram_mul_eq_one [Fintype X] {K : Type*} [CommRing K] (p : K) :
 /-- A ring homomorphism carries the graded Gram matrix with parameter `r` to the one with `f r`. -/
 lemma map_gradedGram (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S] (f : S →+* R) (r : S) :
     (gradedGram e r).map f = gradedGram e (f r) := by
-  simp only [gradedGram, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
-    Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply, apply_ite f,
-    map_one, map_zero, implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply,
-    fromBlocks_apply₂₁, fromBlocks_apply₂₂, of_apply, map_neg]
+  simp [gradedGram, ← ext_iff, map_apply, reindex_equiv e, Sum.forall, Matrix.one_apply,
+    apply_ite f, map_one, map_zero, Matrix.zero_apply]
 
 /-- The image of the graded Gram matrix `New.gradedGram e N`, with `N` a natural number, under a
 ring homomorphism `f` into a star ring is hermitian. -/
@@ -448,11 +444,8 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
     gradedLattice_stringBlock_mul f a u
   have h_basis : gradedLatticeBasis e a π u = reindex e e (fromBlocks T 0 Z D) := rfl
   have h_form : (gradedGram e (N : S)).map f = reindex e e (fromBlocks 1 0 0 G) := by
-    simp only [gradedGram, apply_ite f, map_neg, map_natCast, map_one, map_zero,
-      reindex_apply, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
-      Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply,
-      implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, of_apply, G]
+    simp [gradedGram, apply_ite f, map_one, map_zero, ← ext_iff, map_apply, reindex_equiv e,
+      Sum.forall, Matrix.one_apply, Matrix.zero_apply, G]
   have h_blocks : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
       fromBlocks (Tᴴ * T + Zᴴ * G * Z) (Zᴴ * G * D) (Dᴴ * G * Z) (Dᴴ * G * D) := by
     simp only [fromBlocks_conjTranspose, conjTranspose_zero, fromBlocks_multiply, mul_one,
@@ -460,8 +453,7 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
   have h_gram : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
       gluedGram (N : R) 0 := by
     simp only [h_blocks, h_X, h_mixed, h_string, gluedGram, C]
-  simp only [h_basis, h_form, reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv,
-    ← h_gram]
+  simp [h_basis, h_form, ← h_gram]
 
 variable [DecidableEq ι]
 
@@ -504,16 +496,12 @@ def stringSign (s : ℕ) (b : Fin s) : ℤˣ := if (b : ℕ) < (s + 1) / 2 then 
 private lemma stringSign_mid {s : ℕ} (a : Fin s) (ha : a = a.rev) :
     ((stringSign s a : ℤ) : ℂ) = -1 := by
   rw [Fin.ext_iff, Fin.val_rev] at ha
-  have h : (a : ℕ) < (s + 1) / 2 := by omega
+  have h : (a : ℕ) < (s + 1) / 2 := by lia
   simp [stringSign, h]
 
 /-- For `a ≠ a.rev`, `a.rev` lies in the first half of `Fin s` exactly when `a` does not. -/
 private lemma rev_lt_half_iff {s : ℕ} (a : Fin s) (ha : a ≠ a.rev) :
-    (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by
-  have h_ne : (a : ℕ) ≠ s - 1 - a := fun h ↦ ha (Fin.ext (by rw [Fin.val_rev]; omega))
-  have hlt := a.isLt
-  rw [Fin.val_rev]
-  omega
+    (a.rev : ℕ) < (s + 1) / 2 ↔ ¬ (a : ℕ) < (s + 1) / 2 := by grind
 
 /-- For `a ≠ a.rev` the signs `stringSign s a` and `stringSign s a.rev` are opposite. -/
 private lemma stringSign_mul_rev (a : Fin s) (ha : a ≠ a.rev) :
@@ -572,8 +560,7 @@ private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
   let t : ℂ := (√2⁻¹ : ℝ)
   let r : ℂ := (√N⁻¹ : ℝ)
   have ht : t * t = 2⁻¹ := by
-    simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
-      Nat.ofNat_nonneg, Real.mul_self_sqrt, Complex.ofReal_ofNat, t]
+    simp [← mul_inv, ← Complex.ofReal_mul, t]
   have hr : r * r * N = 1 := by
     simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
       Nat.cast_nonneg, Real.mul_self_sqrt, Complex.ofReal_natCast, ne_eq, Nat.cast_eq_zero,
@@ -590,17 +577,9 @@ private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
   · subst b
     by_cases ha : a = a.rev
     · simp only [h_col, ← ha, σ, stringSign_mid a ha, revCoeff, ↓reduceIte, neg_one_mul]
-      linear_combination -hr
-    · simp only [h_col, revCoeff, ha, Ne.symm ha, ↓reduceIte, add_zero, zero_add, one_mul]
-      linear_combination 2 * σ a * ht
-  · by_cases har : a = b.rev
-    · subst a
-      have hb : b ≠ b.rev := Ne.symm hab
-      simp only [h_col, revCoeff, hb, hab, Fin.rev_rev, ↓reduceIte, add_zero, zero_add, one_mul]
-      linear_combination t * t * hσ_rev b hb
-    · have hrb : a.rev ≠ b := fun h ↦ har (Fin.rev_eq_iff.mp h)
-      have hrr : a.rev ≠ b.rev := fun h ↦ hab (Fin.rev_inj.mp h)
-      simp only [h_col, hab, har, hrb, hrr, ↓reduceIte, ite_self, add_zero, mul_zero]
+      grind
+    · grind
+  · grind
 
 /-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
 to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
@@ -638,8 +617,7 @@ private lemma signedReversal_mul_stringFrame_one :
       simp [stringFrame, hi, Ne.symm hi, div_eq_mul_inv, mul_comm]
     · have hr : i.rev ≠ b := fun h ↦ hj (Fin.rev_eq_iff.mp h)
       have hr' : i.rev ≠ b.rev := fun h ↦ hi (Fin.rev_inj.mp h)
-      simp only [stringFrame, of_apply, hi, hj, hr, hr', ↓reduceIte, add_zero, mul_zero,
-        ite_self, zero_mul]
+      simp [stringFrame, hi, hj, hr, hr']
 
 /-- For `N = 1` the frame `stringFrame s N` is unitary. -/
 lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFrame s 1 = 1 := by
@@ -664,9 +642,7 @@ lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) �
   let σ : (X ⊕ Unit) ⊕ Fin s → ℤˣ := 1 ⊕ᵥ stringSign s
   have h_card : negCount σ = (s + 1) / 2 := by
     rw [negCount_sumElim]
-    simp only [negCount, Pi.one_apply, units_ne_neg_self, card_eq_zero, stringSign,
-      ite_eq_left_iff, not_lt, imp_false, not_le, card_fin_lt_of_le (show (s + 1) / 2 ≤ s by lia),
-      zero_add]
+    simp [negCount, stringSign, card_fin_lt_of_le (show (s + 1) / 2 ≤ s by lia)]
   obtain ⟨f, rfl⟩ : ∃ f : ι ≃ (X ⊕ Unit) ⊕ Fin s, σ ∘ f = ε :=
     exists_equiv_comp_eq_of_negCount_eq (card_congr e.symm) (hε.trans h_card.symm)
   refine ⟨gradedBlocks e f.symm 1 (stringFrame s N), ?_, fun hN1 ↦ ?_⟩

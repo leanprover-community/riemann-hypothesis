@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.HeckeValues.TwistedRatio
 import New.OneLift.ComparisonOperator.ExchangeData
 import TauCeti.Analysis.Normed.Field.PowerModulus
@@ -315,7 +314,7 @@ lemma quotientRatio_add_eq_lRatioProd (n : D.LiftIndex) (i : ℕ) (ϑ : D.MFoldT
 lemma isRamifiedRatio_quotientRatio {i j : ℕ} (hij : i < j) (hj : j ≤ D.m) :
     D.IsRamifiedRatio (D.quotientRatio i j) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hij
-  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by omega⟩
+  let dist : D.LiftIndex := ⟨n + 1, n.succ_pos, by lia⟩
   exact ⟨D.quotientPair dist, dist, isRamified_quotientPair dist,
     quotientRatio_add_eq_lRatioProd dist i⟩
 
@@ -362,9 +361,8 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     exists_modulusResidue_one_add_mul_eq hw ha' x
   have h_apply : χ (1 + c * a) = ψ w x := by
     rw [hχ, charOfTamePart_apply, finprod_eq_single _ (Subtype.mk w hw), h_self]
-    intro v hv
-    simp [h_other v hv]
-  exact ⟨c, by simp [h_apply, apply_eq_zero_iff], by rwa [h_apply]⟩
+    grind
+  exact ⟨c, by simp [h_apply, apply_eq_zero_iff], by simp_all⟩
 
 namespace CriticalPair
 

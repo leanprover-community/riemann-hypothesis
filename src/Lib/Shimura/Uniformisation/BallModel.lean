@@ -132,9 +132,7 @@ lemma New.ThetaTori.PeriodMap.isSignedFrameFor {E : Type} [Field E] [CMBase E] {
       x.automorphyForm.riemannForm (q u) (Complex.I • q u) =
         2 * ((Φ v D.ξ).im * (star u ⬝ᵥ H.mulVec u).re) := by
     rw [riemannForm_swap, ← h_riemannForm_I_smul, neg_neg]
-  have h_prod : 0 < (Φ v D.ξ).im * (star u ⬝ᵥ H.mulVec u).re := by
-    rw [h_form_eq] at h_form_pos
-    linarith
+  have h_prod : 0 < (Φ v D.ξ).im * (star u ⬝ᵥ H.mulVec u).re := by simp_all
   simpa using pos_of_mul_pos_right h_prod (D.xi_im_pos v).le
 
 end PeriodSignature
@@ -543,10 +541,7 @@ lemma exists_form_along_ballPeriod (e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallB
       set a : ℂ := star (z · v) ⬝ᵥ β.map (Φ v) *ᵥ (y · v) with ha
       have diff : f v y (P b z) - f v z (P b y) = 2 * π * (Φ v D.ξ).im * (star a - a) := by
         rw [f_P, f_P, ha, h_frame.isHermitian_map.star_dotProduct_mulVec_comm]
-        split_ifs with h
-        · rw [h, hH]
-          ring
-        · ring
+        grind
       simp [diff, Complex.ext_iff, PEL.xi_im_pos_and_re_eq_zero]
       ring
     rw [h_A, h_A, ← sum_sub_distrib, sum_congr rfl fun v _ ↦ term v]
@@ -780,8 +775,7 @@ lemma exists_ball_chart (hH : H.IsHermitian) {u : n → ℂ} {a : ℂ} (ha : sta
       ContinuousLinearEquiv.equivOfRightInverse φ (.toSpanSingleton ℂ (star u)) h_rightInv
     have h_rank : Module.finrank ℂ (ℂ × φ.ker) - 1 = Module.finrank ℂ (n → ℂ) - 1 :=
       congrArg (fun k : ℕ ↦ k - 1) j.finrank_eq.symm
-    have rank_ker : Module.finrank ℂ φ.ker = Module.finrank ℂ (BallBase n) := by
-      simpa -dsimp using h_rank
+    have rank_ker : Module.finrank ℂ φ.ker = Module.finrank ℂ (BallBase n) := by simp_all
     exact ⟨j.trans (.prodCongr (.refl ℂ ℂ) (.ofFinrankEq rank_ker)), by simp -dsimp [j, φ, hu.ne']⟩
   refine ⟨e, fun b hb s t _ _ _ ↦ ?_, he, he₀⟩
   -- Put `x = e.symm (1, b)`. As `(x - star u) ⬝ᵥ H *ᵥ u = 0`, the cross terms vanish and the value

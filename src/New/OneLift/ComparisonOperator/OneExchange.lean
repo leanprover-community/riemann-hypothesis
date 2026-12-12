@@ -143,9 +143,8 @@ lemma columnDatum_mul_ite_eq_ite_mem_rowStabilizer (e : r ↪ N) {F : Matrix N a
       obtain ⟨Z, rfl⟩ := (isUnit_iff_isUnit_det z).2 h_unit
       exact hz ⟨Z, (h_mem Z).2 ⟨h_fixes, h_rows⟩, rfl⟩
     simp +contextual [columnDatum_submatrix_of_fixesColsOff χ φ w h_fixes, h_det]
-  · obtain ⟨Z, hZ, rfl⟩ := hz
-    exact absurd ((h_mem Z).1 hZ).left h_fixes
-  · exact mul_zero _
+  · grind
+  · simp
 
 end New.Rows
 
@@ -310,8 +309,7 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {a β β' : AutChar E}
       Integrable.const_mul, h_one, integral_const_mul]
   simp_rw [h_mul, integral_const_mul, h_comm]
   rw [mul_classSum, mul_classSum]
-  congr 1 with h'
-  linear_combination c₀ * coef h' * (h_one h').right
+  grind
 
 /-- Right translating the finite modulus datum `ψ` by `γ ∈ GL_b (𝒪 / 𝔪)` leaves the quotient
 integral of `F * modKernel V' W' a β' 𝔪 ψ P · g` unchanged and preserves integrability, when `F`
@@ -339,7 +337,6 @@ private lemma integral_mul_modKernel_translate_right (a : AutChar E) {β' : AutC
       rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
       exact finprod_eq_one_of_forall_eq_one fun w ↦
         MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
-    ext x
     simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
   simpa [I, I_translate, I_rapid.integrable I_cont] using
     V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont

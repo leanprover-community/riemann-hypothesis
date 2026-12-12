@@ -312,17 +312,14 @@ lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul
         ainfToBPlus α * hY_ij
   -- Divide by `tau * z ^ (n + 1)` in `Ainf` and apply the `S_B`-linear projection onto `S_B`.
   have h_dvd : ainfToBPlus (tau * c.z ^ (n + 1)) ∣
-      ainfToBPlus (c.E ^ 0 * (α * (∑ l : d, A l * G l j - t • A j))) := by
-    rw [pow_zero, one_mul]
-    exact ⟨_, h_expand⟩
+      ainfToBPlus (c.E ^ 0 * (α * (∑ l : d, A l * G l j - t • A j))) := by simp_all
   obtain ⟨x, hx⟩ : tau * c.z ^ (n + 1) ∣ α * (∑ l : d, A l * G l j - t • A j) :=
     tau_mul_z_pow_dvd_of_dvd_E_pow_mul h_dvd
   have h_quotient : ainfToBPlus x = p ^ (v + 1) * W j - ainfToBPlus c.z * W'' := by
     simpa [hx, ne_zero_of_map c.theta_z_ne_zero] using h_expand
   refine ⟨c.adicBasis.coord c.oneIndex x, _, c.extendedCoord_mem_bicommutant c.oneIndex W'', ?_⟩
   have h_proj : c.extendedCoord c.oneIndex (ainfToBPlus x) =
-      c.extendedCoord c.oneIndex (p ^ (v + 1) * W j - ainfToBPlus c.z * W'') := by
-    rw [h_quotient]
+      c.extendedCoord c.oneIndex (p ^ (v + 1) * W j - ainfToBPlus c.z * W'') := by simp_all
   simpa [extendToBPlus_ainfToBPlus, map_p_pow_mul, hW, extendedCoord_oneIndex_eq_self,
     extendToBPlus_mul] using h_proj
 
@@ -464,9 +461,7 @@ private lemma exists_mul_eq_one_add_z_smul {Z Z' : Matrix d d BPlus} {h : ℕ}
          ← mul_pow, hup, mul_sum, hu, hZ, mul_comm (Z' _ _), smul_def (A := BPlus),
          mul_right_comm _ (Z _ _), pow_mem, extendToBPlus_mul, sub_mul, Matrix.one_apply,
        Subalgebra.algebraMap_def, ite_mem, extendedCoord_oneIndex_eq_self, sub_eq_zero]
-       split
-       · ring_nf
-       · ring_nf) )
+       grind) )
       h_proj
 
 /-- The conclusion of the radius lemma for a matrix `Z` over `BPlus`, exponents `l` and `b`, a

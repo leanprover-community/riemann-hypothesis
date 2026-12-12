@@ -1,14 +1,11 @@
 module
 
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 public import Lib.GaloisRep.Main.AllRanks
 public import Lib.GaloisRep.Main.Defs
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
 import Lib.GaloisRep.Main.QuadraticStep
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Auxiliary places, base level, integral Hecke algebra and operators at the auxiliary places
@@ -133,13 +130,10 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
     localGroupAlgebra w ≤ endPreserving (W := V.forms κ) ellIntegralForms := by
   refine adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩ f hf g hg i
-  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
-    rintro rfl
-    exact hw hv
+  have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by grind
   -- The support of `a` misses the places above `ℓ`, so it is trivial there.
   have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
-    supportedOn_le_trivialOn (fun v hv ↦
-      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+    supportedOn_le_trivialOn (fun v hv ↦ ⟨h_ne v hv, h_ne (star v) (by simp_all)⟩) ha
   exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
@@ -453,8 +447,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
           (heckeSplit (V.formTranslation κ) hw j) := by
         -- The component of `k` at `D.places` is trivial at `w`, as `w` and `star w` are off
         -- `D.places`.
-        have hk_triv : componentOn n D.places (k : Gf E n) ∈ trivialOn n {w} := by
-          simp_all [mem_trivialOn, atPlace_componentOn]
+        have hk_triv : componentOn n D.places (k : Gf E n) ∈ trivialOn n {w} := by simp_all
         refine LinearMap.ext fun x ↦ ?_
         rw [mul_apply_eq_comp, mul_apply_eq_comp]
         exact heckeSplit_comm_of_trivialOn hw j hk_triv
@@ -471,8 +464,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
         D.repOff k (heckeSplit (V.formTranslation κ) hw j f) =
             heckeSplit (V.formTranslation κ) hw j (D.repOff k f) :=
           (heckeSplit_comm_of_atPlace_mem hw j hf_sph h_comp_int).symm
-        _ = (1 : ↥(levelOf L ⊥) →* ℂ) k • heckeSplit (V.formTranslation κ) hw j f := by
-          rw [h_fix, MonoidHom.one_apply, one_smul]
+        _ = (1 : ↥(levelOf L ⊥) →* ℂ) k • heckeSplit (V.formTranslation κ) hw j f := by simp_all
   · refine span_le.mpr ?_
     rintro f ⟨hf, P, hP⟩
     obtain ⟨x, hfx, hf_ne⟩ : ∃ x : Isotypic V κ, f ∈ x.val ∧ f ≠ 0 :=
@@ -634,8 +626,7 @@ lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)
     have hk_level : (liftResidue ((reindexResidueGL Q).toMonoidHom g) : Gf E n) ∈ levelOf ![] ⊥ :=
       mem_levelOf.2 ⟨(liftResidue _).prop, Subgroup.mem_bot.2 (funext nofun)⟩
     change D.repOff (liftResidue ((reindexResidueGL Q).toMonoidHom g)) y = (y : V.forms κ)
-    simpa using
-      mem_levelSpace.1 (Submodule.mem_inf.1 hy).2 ⟨_, hk_level⟩
+    simp_all
   · -- an element `k` of `stdLevel` acts on `y` as its reduction at the auxiliary places does
     rintro ⟨_, k, _, rfl⟩
     have h_red : (D.residueRep Q ((reindexResidueGL Q).symm (reduceFamily Q.place k))).val y =

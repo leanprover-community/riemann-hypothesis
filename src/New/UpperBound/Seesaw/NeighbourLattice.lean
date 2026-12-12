@@ -1050,8 +1050,7 @@ lemma existsUnique_sub_neighbourCosetRep_mem [Fact N.Prime] (hP : IsSplitLevel P
     rw [h_class]
     exact sub_neighbourCosetRep_mem_stdLattice_iff hπ z y q
   refine ⟨(y₀, z'), (h_iff _ _).2 ⟨hy₀, rfl⟩, fun ⟨y, q⟩ h ↦ ?_⟩
-  obtain ⟨hy, hq⟩ := (h_iff y q).1 h
-  exact Prod.ext (hy₀_unique y hy) hq
+  simp_all
 
 end
 

@@ -1,8 +1,6 @@
 module
 
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
@@ -172,9 +170,8 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
   obtain ⟨V, hV_eq⟩ :=
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
   have hV_dvd_M : V ∣ (M : R) :=
-    ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne)
-      (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
-  exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
+    ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne) (by grind)⟩
+  grind
 
 /-- Since `n = (d + 1) / 4` is nilpotent modulo `q₁`, the quadratic polynomial `n y² + y + 1` has
 a root `z < q₁` modulo `q₁`. -/
@@ -194,9 +191,7 @@ private lemma exists_quad_congr_mod_q₁ :
   obtain ⟨y, hy⟩ := Finite.surjective_of_injective h_inj (-1 : ZMod N)
   have h_dvd : N ∣ n * y.val ^ 2 + y.val + 1 := by
     rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
-    linear_combination hy
+    simp_all
   obtain ⟨e, he⟩ := h_dvd
   exact ⟨y.val, y.val_lt, e, he⟩
 

@@ -1,6 +1,5 @@
 module
 
-import Mathlib.MeasureTheory.Group.IntegralConvolution
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Frames.Densities
@@ -92,9 +91,7 @@ theorem exists_besselU_of_extendedBesselChar_ne_zero {y : T.G}
 /-- The values of χ_g = `extendedBesselChar g` have absolute value at most 1. -/
 theorem norm_extendedBesselChar_le_one {y : T.G} :
     ‖extendedBesselChar g y‖ ≤ 1 := by
-  fun_cases extendedBesselChar
-  · exact (P.norm_psi _).le
-  · simp
+  fun_cases extendedBesselChar <;> simp
 
 /-- If `y` lies in u K(g), with `u` in the Bessel unipotent group and K(g) the principal congruence
 subgroup, then χ_g = `extendedBesselChar g` has the value ψ(σ(u) / g) at `y`, where σ =
@@ -442,8 +439,7 @@ if it meets `T.besselU`, and zero otherwise, where `K = F.congruenceSubgroup`. -
 lemma ascConv_congruenceSubgroup_coset (c : T.G) :
     ascConv heisenbergMeasure (𝔰.ϱ + 2) {u : T.G | u * c ∈ F.congruenceSubgroup} =
       if ∃ u ∈ T.besselU, u * c ∈ F.congruenceSubgroup then F.unipotentMass else 0 := by
-  simpa only [mconv_dirac_one, dirac_apply' _ measurableSet_exists_mul_mem_level, Set.indicator,
-    mem_ofPred_eq, one_mul, Pi.one_apply, mul_ite, mul_one, mul_zero] using
+  simpa [dirac_apply' _ measurableSet_exists_mul_mem_level, Set.indicator] using
     h.ascConv_mconv_unitaryLevel_coset (c := c) (θ := dirac 1) h.integral_data.2.2
 
 /-- The pairing of two translates of the finite Bessel vector as an integral over the Bessel
@@ -476,9 +472,7 @@ theorem unipotentMass_mul_inner_besselVector (y x : T.G) :
     ae_ascConv_mem_unipotentBelow.mono fun u hu ↦ h_integrand u (unipotentBelow_le_besselU hu)
   have h_fin (c : Z.Cosets) : ν (S c) ≠ ∞ := by
     simp only [S, ν, h.ascConv_congruenceSubgroup_coset]
-    split
-    · exact unipotentMass_ne_zero_and_ne_top.2
-    · exact ENNReal.zero_ne_top
+    split <;> simp
   rw [integral_congr_ae h_ae,
     integral_finsetSum _ fun c _ ↦ (integrableOn_const (h_fin c)).integrable_indicator (hS_meas c),
     PiLp.inner_apply, mul_sum]
@@ -523,9 +517,7 @@ theorem enorm_sq_besselVector_mul_unipotentMass (y : T.G) :
   have h_indicator (u : T.G) : Set.indicator Z
     (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * 1 * z⁻¹)) (u * y) =
       {u : T.G | u * y ∈ Z.val}.indicator (fun _ ↦ extendedBesselChar F.levelUnit (1 : T.G)) u := by
-    by_cases huy : u * y ∈ Z.val
-    · simp [huy]
-    · simp [huy]
+    by_cases huy : u * y ∈ Z.val <;> simp [huy]
   have h_unfold : F.unipotentMass.toReal * ⟪Z.besselVector y, Z.besselVector y⟫_ℂ =
       ν.real {u : T.G | u * y ∈ Z.val} • extendedBesselChar F.levelUnit (1 : T.G) := by
     rw [← integral_indicator_const _ h_meas]

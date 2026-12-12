@@ -479,8 +479,7 @@ private lemma exists_mem_span_apply_eq_add_algebraMap {Λ ι : Type} [CommRing �
     obtain ⟨l₁', hl₁', hl₁'_eq⟩ := ih₁
     obtain ⟨l₂', hl₂', hl₂'_eq⟩ := ih₂
     refine ⟨l₁' + l₂', add_mem hl₁' hl₂', fun x ↦ ?_⟩
-    simp only [map_add, hl₁'_eq, hl₂'_eq]
-    abel
+    grind
   | smul c l ih =>
     obtain ⟨l', hl', hl'_eq⟩ := ih
     refine ⟨c • l', smul_of_tower_mem _ c hl', fun x ↦ ?_⟩
@@ -623,9 +622,8 @@ lemma isCharacterCocycle_of_mem_formsMod {n ι R : Type} [CommRing R] [Algebra O
   have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
       linearCombination O (Ψ ∘ z) θ = 0 := by
     rw [← Finsupp.apply_linearCombination]
-    exact hΨ (h_rel θ hθ)
-  have h_obey : Ψ ∘ z ∈ ribetCocycles u (rankOneRep ξ) p :=
-    mem_ribetCocycles.2 ⟨h_coc, h_rel_eq⟩
+    simp_all
+  have h_obey : Ψ ∘ z ∈ ribetCocycles u (rankOneRep ξ) p := mem_ribetCocycles.2 ⟨h_coc, h_rel_eq⟩
   have h_kill (hγ : Ψ (z γ) = 0) (g : G) : (ξ g - 1) • Ψ (z a) = 0 := by
     have h_fix_eq : Ψ ((ξ g - 1) • (c₁ • z γ + z a)) = 0 := hΨ (h_fix g)
     rwa [map_smul, map_add, map_smul, hγ, smul_zero, zero_add] at h_fix_eq

@@ -340,8 +340,7 @@ theorem lintegral_weightedSquareIntegral_le_of_lintegral_le {k : T.G → T.G →
           ≤ l * c + (c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ) := by
             simp only [hK.weightedSquareIntegral_eq_add_succ hl']
             grw [lintegral_add_left (by fun_prop), h_term hjl hl']
-        _ = (l + 1 : ℕ) * c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ := by
-            rw [Nat.cast_succ, add_one_mul, add_assoc]
+        _ = (l + 1 : ℕ) * c + ∫⁻ x, F.weightedSquareIntegral (l + 1) k x ∂μ := by grind
         _ ≤ 𝔰.n * c := ih (by lia)
   exact le_add_self.trans (h_partial j le_rfl hj.step)
 

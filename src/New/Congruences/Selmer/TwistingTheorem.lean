@@ -2,7 +2,6 @@ module
 
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.FirstOrder.EvenClasses
 public import New.Congruences.Selmer.GeneralTheorem
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
@@ -195,9 +194,7 @@ lemma SelmerDatum.apply_γ_eq_one {E O n : Type} [Field E]
     (hψ : IsFromU1 (placesDividing E ℓ) Q ψ) : ψ T.γ = 1 := by
   obtain ⟨v, ⟨hvS, -⟩, hγ⟩ := T.γ_mem_inertiaAbove
   have hv : v ∈ S₀ := T.subset hvS
-  have hvQ : v ∉ Q := fun hQv ↦ by
-    obtain ⟨hv_notMem, -⟩ := hQ v hQv
-    exact hv_notMem hv
+  have hvQ : v ∉ Q := fun hQv ↦ by grind
   have hv'Q : star v ∉ Q := fun hQv' ↦ by
     obtain ⟨-, -, -, hv_notMem⟩ := hQ (star v) hQv'
     exact hv_notMem (by rwa [star_star])

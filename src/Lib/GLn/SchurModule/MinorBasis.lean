@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.Order.Sub.Prod
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Data.Finsupp.Pointwise
-import Mathlib.Order.Grade
 public import Lib.GLn.SchurModule.Basic
 public import TauCeti.RingTheory.MvPolynomial.HasLeadingTerm
 
@@ -345,17 +344,10 @@ private lemma columnOrder_lt_of_forall_add_ite_eq {γ n : ℕ →₀ ℕ} {i : �
     (h_eq : ∀ a : ℕ, (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
       (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a))
     (h_le : n i ≤ γ i) (h_ne : n ≠ γ) : γ ≺[columnOrder] n := by
-  have h_sum : n (i + 1) + n i = γ (i + 1) + γ i := by simpa using h_eq i
-  have h_off (a : ℕ) (ha : a ≠ i) (ha' : a ≠ i + 1) : n a = γ a := by
-    simpa [Ne.symm ha, Ne.symm ha'] using h_eq a
+  have : n (i + 1) + n i = γ (i + 1) + γ i := by grind
+  have h_off (a : ℕ) (ha : a ≠ i) (ha' : a ≠ i + 1) : n a = γ a := by grind
   -- `n i = γ i` would force `n = γ`, so `n i < γ i` and hence `γ (i + 1) < n (i + 1)`.
-  have h_lt_i : n i < γ i := by
-    refine h_le.lt_of_ne fun h_eq_i ↦ h_ne (Finsupp.ext fun a ↦ ?_)
-    rcases eq_or_ne a i with rfl | ha
-    · exact h_eq_i
-    rcases eq_or_ne a (i + 1) with rfl | ha'
-    · lia
-    exact h_off a ha ha'
+  have : n i < γ i := by grind
   have h_lt_succ : γ (i + 1) < n (i + 1) := by lia
   exact columnOrder_lt_of_eq_above (i + 1) n (fun a ha ↦ (h_off a (by lia) (by lia)).symm) h_lt_succ
 
@@ -795,16 +787,12 @@ lemma exists_isStdMinorFamily_of_isEmpty {Φ J m : Type} [Fintype m] [IsEmpty m]
   rcases eq_or_ne h 0 with rfl | h_ne
   · refine ⟨Unit, inferInstance, nofun, ⟨?indep, ?span, ?character⟩⟩
     case indep =>
-      intro R _
       simp [Fintype.linearIndependent_iff, minorProduct, minor, ← C_mul', Unique.forall_iff]
     case span =>
       intro R _ f _
       rw [f.eq_C_of_isEmpty]
       simp [minorProduct, minor, ← one_eq_span]
-    case character =>
-      intro _ t N e x
-      obtain rfl : N = 0 := by simpa using Fintype.card_congr e
-      simp [alternant, columnWeight, univ_eq_empty]
+    case character => simp [alternant, columnWeight, univ_eq_empty]
   · have h_sum : ∑ j, h j ≠ 0 := by simpa using Function.ne_iff.mp h_ne
     refine ⟨Empty, inferInstance, nofun,
       fun R _ ↦ linearIndependent_empty_type, fun R _ f hf ↦ ?_, fun t N e x ↦ ?_⟩

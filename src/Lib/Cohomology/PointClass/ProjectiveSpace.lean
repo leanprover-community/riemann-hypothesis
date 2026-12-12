@@ -1,11 +1,13 @@
 module
 
-import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Unimodular
 public import Lib.Cohomology.PointClass.NoetherNormalization
 public import Lib.PadicComparison.HodgeTate.GenericFibre
 import Lib.PadicComparison.Descent.TestCovers
-import Lib.PadicComparison.Primitive.PeriodCoefficients
+import Lib.Cohomology.Etale.RelativeChains
+import Lib.PadicComparison.Primitive.TiltProducts
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.RegularLocalRing.Defs
 
 /-!
 # Projective space as a functor, and injective pull-back along Noether normalisation
@@ -158,8 +160,7 @@ private lemma exists_isUnit_coord_of_mul_eq_zero :
   have h_ne : (j : k) - i ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (Fin.ext (Nat.cast_injective h)).symm
   have h_unit : IsUnit ((j : A) - i) := by simpa using h_ne.isUnit.map (algebraMap k A)
   refine hu0.mul_right_eq_zero.mp (h_unit.mul_right_eq_zero.mp ?_)
-  rw [← h_mul_eq_zero i, ← hu1]
-  ring
+  grind
 
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`,
 of lengths `d + 1` and `2`, with `(u 1 - i * u 0) * v i = 0` for all `i`. Then the first
@@ -269,9 +270,7 @@ def lineProductMap [CharZero k] : projSpace k d ⊗ projSpace k 1 ⟶ projSpace 
   naturality A B f := by
     ext ⟨⟨v⟩, ⟨w⟩⟩
     refine mk_eq_mk_iff_exists_unit.mpr ⟨1, funext fun j ↦ ?_⟩
-    cases j using Fin.cases <;>
-      simp only [one_smul, Function.comp_apply, cons_zero, cons_succ, map_mul, map_sum, map_sub,
-        map_natCast]
+    cases j using Fin.cases <;> simp
 
 end New.Variety.projSpace
 
@@ -511,9 +510,7 @@ lemma New.Variety.CutsOutLocus.exists_map_mul_eq_map_near_prime {k ι G : Type} 
   -- (`h_conj`); these finitely many equations then hold in `A` after multiplication by `a ∉ m`.
   obtain ⟨K, _, _, _, κ, h_near⟩ := exists_geometric_point_near_prime (k := k) hA m
   have h_κ : κ u • κ.comp v₀ ∘ f ∘ X = κ.comp v₁ ∘ f ∘ X :=
-    funext fun j ↦ by
-      simpa only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Function.comp_apply,
-        map_mul, AlgHom.comp_apply] using congrArg κ (congrFun hu j)
+    funext fun j ↦ by simpa [Pi.smul_apply, Units.smul_def] using congrArg κ (congrFun hu j)
   obtain ⟨τ, hτ⟩ := h_conj (κ.comp v₀) (κ.comp v₁) (κ u) h_κ
   have h_eq_κ (l : G × ι) : κ (v₁ (b l.fst l.snd)) = κ (u * v₀ (b (τ * l.fst) l.snd)) := by
     simpa only [Function.comp_apply, AlgHom.comp_apply, Pi.smul_apply, smul_eq_mul,

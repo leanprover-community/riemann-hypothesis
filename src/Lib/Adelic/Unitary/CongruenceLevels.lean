@@ -299,8 +299,7 @@ lemma stdLevel.reduceAt_eq_of_atPlace {k : stdLevel E n} {t : GL n (LocInt w)}
 
 /-- An element of K₀ with component 1 at w reduces to 1 modulo w. -/
 lemma stdLevel.reduceAt_eq_one_of_atPlace {k : stdLevel E n} (h_atPlace : k.val.atPlace w = 1) :
-    reduceAt w k = 1 := by
-  simpa using reduceAt_eq_of_atPlace (t := 1) (by simpa using h_atPlace)
+    reduceAt w k = 1 := by simpa using reduceAt_eq_of_atPlace (t := 1) (by grind)
 
 end Levels
 
@@ -586,9 +585,7 @@ lemma map_liftResidue_mem_levelSpace {s : ∀ i : ι, GL n (ResField (w i))}
     refine Representation.apply_mem_weightSpace_comp_subgroupComap
       (π.comp (stdLevel E n).subtype) (stdLevel.reduceFamily w) χ (g := liftResidue s) ?_
       (mem_levelSpace_iff_mem_weightSpace.mp hv)
-    intro x
-    obtain ⟨hx, hχ⟩ := h_norm x
-    exact ⟨⟨_, hx⟩, by simp, hχ⟩
+    simp_all
 
 variable (π χ) in
 /-- For finitely many distinct places w_i, none conjugate to a w_j, and φ : S → ∏ GL_n(k_{w_i})

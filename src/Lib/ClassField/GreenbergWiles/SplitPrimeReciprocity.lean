@@ -184,9 +184,8 @@ lemma exists_mem_of_orbit_reps {κ : Sort*} {x : κ → X}
       V.ρ a (m j) - z a = V.ρ b (m j) - z b := by
     have h_fixes : (b⁻¹ * a) • x j = x j := by rw [mul_smul, hab, inv_smul_smul]
     have h_cocycle : z a = z b + V.ρ b (z (b⁻¹ * a)) := by rw [← hz_cocycle, mul_inv_cancel_left]
-    rw [h_cocycle, h_stab j _ h_fixes, map_sub, ← mul_apply_eq_comp, ← map_mul,
-      mul_inv_cancel_left]
-    abel
+    rw [h_cocycle, h_stab j _ h_fixes, map_sub, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    grind
   obtain ⟨i, s, hs⟩ : ∃ (i : X → κ) (s : X → G), ∀ y : X, s y • x (i y) = y := by
     simpa only [Classical.skolem] using exists_rep
   refine ⟨fun y ↦ V.ρ (s y) (m (i y)) - z (s y),
@@ -194,14 +193,8 @@ lemma exists_mem_of_orbit_reps {κ : Sort*} {x : κ → X}
   · have h_point : (g * s y) • x (i y) = g • y := by rw [mul_smul, hs]
     have h_index : i (g • y) = i y := index_unique _ _ ((s (g • y))⁻¹ * (g * s y)) <| by
       rw [mul_smul, h_point, inv_smul_eq_iff, hs]
-    have h_same_point : s (g • y) • x (i y) = (g * s y) • x (i y) := by rw [h_point, ← h_index, hs]
-    have h_value : V.ρ (s (g • y)) (m (i y)) - z (s (g • y)) =
-        V.ρ (g * s y) (m (i y)) - z (g * s y) := h_well (i y) _ _ h_same_point
-    simp only [h_index, h_value, hz_cocycle, map_mul, map_sub, mul_apply_eq_comp]
-    abel
-  · have h_index : j = i (x j) := index_unique _ _ (s (x j)) (hs _)
-    have h_fix : s (x j) • x j = x j := by simpa only [← h_index] using hs (x j)
-    simp only [← h_index, h_stab j _ h_fix, sub_sub_cancel]
+    grind
+  · grind
 
 omit [TopologicalSpace G] in
 /-- With `x.out` the chosen representative of a coset `x ∈ G / H`, the element
@@ -335,8 +328,7 @@ lemma eq_one_or_isComplexConj {L : Type} [Field L] [Algebra L Ω] [hG : IsProGal
     g = 1 ∨ IsComplexConj g := by
   -- `g` fixes the embedding that defines `u`, or conjugates it
   have h_stab : MulSemiringAction.toAlgAut G ℚ Ω g ∈
-      MulAction.stabilizer Gal(Ω/ℚ) (InfinitePlace.mk u.embedding) := by
-    rwa [MulAction.mem_stabilizer_iff, u.mk_embedding]
+      MulAction.stabilizer Gal(Ω/ℚ) (InfinitePlace.mk u.embedding) := by simp_all
   obtain h_fix | h_conj := (mem_stabilizer_mk_iff u.embedding _).mp h_stab
   · -- `g` acts trivially on `Ω`, and the action is faithful
     exact .inl (hG.faithful.eq_of_smul_eq_smul (by simpa [AlgEquiv.ext_iff] using h_fix))

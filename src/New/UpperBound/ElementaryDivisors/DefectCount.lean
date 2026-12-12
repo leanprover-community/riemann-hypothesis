@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
@@ -146,8 +145,7 @@ lemma index_borel_eq [Finite K] :
     (prod_pos fun i _ ↦ mul_pos (sub_pos.2 hq) (pow_pos (one_pos.trans hq) _)).ne'
   refine h_index.trans ?_
   rw [← prod_mul_distrib]
-  simp_rw [← mul_assoc, div_mul_cancel₀ _ (sub_pos.2 hq).ne']
-  simp [mul_comm]
+  grind
 
 /-- The defect of a vector `β` indexed by `(b, s) ∈ Fin k × ZMod N`, at the letter `i` along the
 root `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, namely
@@ -258,8 +256,7 @@ lemma sum_residueExponent_mem_Icc (a : Fin k) {m : ℕ} (u : Fin k × ZMod N →
     rw [← mul_add, Nat.sub_add_cancel (Nat.div_le_of_le_mul h_le)]
   have h_div : m * (d / m) + d % m = d := Nat.div_add_mod d m
   have h_mod : d % m < m := Nat.mod_lt d (u (a, s)).pos
-  rw [h_sum, Set.mem_Icc]
-  omega
+  grind
 
 /-- Packing of a family `F` of forms of degree `n` in each letter, one for each class `u` of
 exponents modulo `m`, into the polynomial `∑ u, F u (x ^ m) * x ^ γ u`, with
@@ -371,8 +368,7 @@ lemma FrobeniusCycle.sum_mem_Icc_of_coeff_polyAction_powerPacking
   have h_sum : ∑ b : Fin k, (m • exponentOf δ + ε) (b, s) = m * n + ∑ b : Fin k, ε (b, s) := by
     simp [sum_add_distrib, ← h_deg, Finset.mul_sum]
   have h_range := Set.mem_Icc.1 (hε s)
-  rw [h_sum, Set.mem_Icc]
-  constructor <;> linarith
+  grind
 
 /-- Let `m` be a power of `q`, let `L = levi W (twoBlock k a')` be the group of block diagonal
 matrices with blocks `a'` and `k - a'`, and let `g ∈ L`. Let the `F u` lie in
@@ -565,11 +561,11 @@ lemma FrobeniusCycle.exists_mem_defectCone_sum_le (a : Fin k) :
   have hμ_succ (b b' : Fin k) (hb : b.val + 1 = b') :
       μ b = T.P ^ 2 * μ b' + if b = a then 1 else 0 := by
     rcases lt_trichotomy b a with h_lt | rfl | h_gt
-    · simp only [μ, ite_eq_left h_lt.le, ite_eq_left (show b' ≤ a by omega), ite_eq_right h_lt.ne,
-        show a.val - b = (a.val - b') + 1 by omega]
+    · simp only [μ, ite_eq_left h_lt.le, ite_eq_left (show b' ≤ a by lia), ite_eq_right h_lt.ne,
+        show a.val - b = (a.val - b') + 1 by lia]
       ring
-    · simp [μ, show ¬b' ≤ b by omega]
-    · simp [μ, h_gt.ne', show ¬b' ≤ a by omega, h_gt.not_ge]
+    · simp [μ, show ¬b' ≤ b by lia]
+    · simp [μ, h_gt.ne', show ¬b' ≤ a by lia, h_gt.not_ge]
   have hσ (b : Fin k) (i : ZMod N) :
       pieriStepMap T.isEven T.P 1 ν (b, i) = if T.isEven i then (T.P ^ 2 - 1) * μ b else 0 := by
     by_cases h_even : T.isEven i <;> simp [ν, T.isEven_succ, h_even]; ring
@@ -656,7 +652,7 @@ lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab [CharP K T.p]
       simp [dotProduct, weight_eq_sum, sum_div, mul_div_assoc', mul_comm]
     rw [h_dot, div_le_iff₀' hm_pos]
     split_ifs with hba
-    · obtain rfl : b' = a' := by omega
+    · obtain rfl : b' = a' := by lia
       rw [hba]
       calc weight (T.defectWeight i a b') α ≤ m * (3 * t + 2 * (k + 1)) :=
             T.weight_defectWeight_le_of_coeff_polyAction_powerPacking hm hF hg hα i

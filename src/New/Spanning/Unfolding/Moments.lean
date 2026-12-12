@@ -373,8 +373,7 @@ lemma HasAmplitudeBlocks.rep_comp_eq_comp_besselTranslate [HasEnoughRootsOfUnity
     have h_apply : P.adjoint (ρ (s⁻¹ * t) (P φ)) =
         P.adjoint (ρ s⁻¹ (P (S.besselTranslate t φ))) :=
       LinearMap.congr_fun (hP.adjoint_comp_rep_mul_right s⁻¹ ht) φ
-    have h_zero : P.adjoint (ρ s⁻¹ d) = 0 := by
-      rw [hd, map_sub, map_sub, ← h_apply, map_mul, mul_apply_eq_comp, sub_self]
+    have h_zero : P.adjoint (ρ s⁻¹ d) = 0 := by simp_all
     rw [← hρ s⁻¹, ρ.inv_self_apply, ← LinearMap.adjoint_inner_right, h_zero, inner_zero_right]
   have h_self : ⟪d, d⟫_ℂ = 0 := by
     calc ⟪d, d⟫_ℂ = ⟪ρ t (P φ), d⟫_ℂ - ⟪P (S.besselTranslate t φ), d⟫_ℂ := inner_sub_left ..
@@ -550,12 +549,10 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasEnoughRootsOf
       map_add_le_add (TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ _ _)
         (P.adjoint ∘ₗ P - one) one
   have h_near : hilbertSchmidtNorm (P.adjoint ∘ₗ P - one) ≤ hilbertSchmidtNorm one / 3 := by
-    refine le_of_pow_le_pow_left₀ (n := 2) (by decide)
+    refine le_of_pow_le_pow_left₀ (n := 2) (by simp)
       (div_nonneg (hilbertSchmidtNorm_nonneg _) zero_le_three) ?_
-    grw [hP.hilbertSchmidtNorm_sub_one_sq_le, div_pow, hilbertSchmidtNorm_one_sq_eq_sourceDim,
-      ← hb]
-    gcongr
-    norm_num
+    grw [hP.hilbertSchmidtNorm_sub_one_sq_le, div_pow, hilbertSchmidtNorm_one_sq_eq_sourceDim, ← hb]
+    grind
   rw [← hilbertSchmidtNorm_one_sq_eq_sourceDim]
   nlinarith [hilbertSchmidtNorm_nonneg (P.adjoint ∘ₗ P), hilbertSchmidtNorm_nonneg one]
 
@@ -1161,7 +1158,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_asAlgebraHom_comp_sq_le [WeilData E]
       rw [inner_hilbertSchmidtVector, End.one_eq_id, LinearMap.adjoint_id, LinearMap.id_comp]
     rw [h_inner]
     refine (re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
-    refine le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity) ?_
+    refine le_of_pow_le_pow_left₀ (n := 2) (by simp) (by positivity) ?_
     calc
       _ = S.sourceDim * hilbertSchmidtNorm P' ^ 2 := by
         rw [mul_pow, norm_hilbertSchmidtVector, norm_hilbertSchmidtVector,

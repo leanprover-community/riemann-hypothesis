@@ -135,8 +135,7 @@ lemma finsum_orbits_eq_zero_of_free_of_blocks {F : orbitRel.Quotient Γ X → �
   have h_image (a : orbitRel.Quotient Γ X) (ha : F a ≠ 0) :
       a ∈ Quotient.mk (orbitRel Γ X) '' T ↔ π a.out ∈ orbit Γ (π c.out) := by
     rw [← mem_image_block_iff h_block h_smul]
-    exact ⟨fun h ↦ image_mono inter_subset_left h,
-      fun ⟨p, hp, h⟩ ↦ ⟨p, ⟨hp, by rwa [mem_ofPred_eq, h]⟩, h⟩⟩
+    grind
   rw [← h_sum_image]
   refine (finsum_cond_eq_sum_of_cond_iff F fun {a} ha ↦ ?_).symm
   rw [Finset.mem_filter, hF.mem_toFinset, mem_support, and_iff_right ha]
@@ -517,11 +516,9 @@ lemma heckeCosetFn_conjAtSplit_mul {J : Subgroup (GL n (LocField w₀.val))} {χ
     π.asAlgebraHom f (MonoidAlgebra.single (QuotientGroup.mk 1) 1)
   have h_eigen : π (conjAtSplit w₀ j.val⁻¹) v = χ j⁻¹ • v := hJ single_one_mem_levelSpace j⁻¹
   rw [show heckeCosetFn f = v.coeff from rfl]
-  calc _ = v.coeff ((conjAtSplit w₀ j.val⁻¹)⁻¹ • (t : GL n (𝔸f E) ⧸ levelGU n 𝔑)) := by
-        rw [map_inv, inv_inv, Quotient.smul_mk, smul_eq_mul]
+  calc _ = v.coeff ((conjAtSplit w₀ j.val⁻¹)⁻¹ • (t : GL n (𝔸f E) ⧸ levelGU n 𝔑)) := by simp
     _ = (π (conjAtSplit w₀ j.val⁻¹) v).coeff t := (Representation.coeff_ofMulAction _ _ _).symm
-    _ = χ j⁻¹ * v.coeff t := by
-        rw [h_eigen, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+    _ = χ j⁻¹ * v.coeff t := by simp_all
 
 /-- If the Hecke function `f` is not zero on the coset of `t`, the inverse transpose of the
 component of `t` at `w₀` is an integral matrix. -/
@@ -567,8 +564,7 @@ radical with parameter `Y⁻¹ * Y'`, placed at `w₀`, lies in the level `level
 lemma blockPoint_eq_iff (Y Y' : Multiplicative (Matrix n n (LocField w₀.val))) :
     blockPoint 𝔑 w₀ x y μ Y = blockPoint 𝔑 w₀ x y μ Y' ↔ Y⁻¹ * Y' ∈
       ((levelGU n 𝔑).comap (conjAtSplit w₀)).comap (splittingRadical (localAut w₀ y x)) := by
-  simp only [markedTriple_eq_iff, and_true, Subgroup.mem_comap, map_mul, map_inv,
-    _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  simp [markedTriple_eq_iff]
 
 /-- If `𝔑 ≠ 0` and the frame `x` satisfies the sign condition `h_sign`, then `countTerm ε f u`
 (the value of `f` times the weight `u`, at classes with the sign condition) is non-zero at only

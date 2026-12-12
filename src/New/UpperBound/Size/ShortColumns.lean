@@ -543,8 +543,7 @@ lemma scalarFin_mem_maxCompactAt_of_isScalingAt {P : Parameters} (D : Data P) (w
   obtain ⟨h_int, h_supp⟩ := hz
   refine ⟨mem_stdLevel.2 fun i j ↦ ?_, Gf.mem_supportedOn.2 fun u hu hu_star ↦ Units.ext ?_⟩
   · simp [scalarFin, diagonal_apply, ite_mem, h_int]
-  · rw [scalarFin_atPlace, h_supp u hu hu_star]
-    exact diagonal_one
+  · simp_all
 
 /-- The scalar matrix of the chosen scaling `z_w = D.scalingGenerator w` lies in the maximal compact
 subgroup at `w`. -/
@@ -583,8 +582,7 @@ lemma scalarFin_scalingGenerator_pow_mem_levelX_iff {P : Parameters} (D : Data P
   · simpa only [diagonal_apply_eq] using h_cong w w.property (.inr ())
   obtain rfl | hne := eq_or_ne u w
   · cases b <;> simp [h_cong]
-  · have h_star : star u ≠ w := fun h_eq ↦
-      D.isSplitLevel_piNPlaces.star_notMem u hu (by simpa only [h_eq] using w.property)
+  · have h_star : star u ≠ w := fun h_eq ↦ D.isSplitLevel_piNPlaces.star_notMem u hu (by simp_all)
     simp [(D.isScalingAt_scalingGenerator w).2 u hne h_star]
 
 /-! ### Ramified source forms -/
@@ -670,8 +668,7 @@ theorem sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub {P : Parameters} (D :
       ∃ ψ : levelSpace (algFormRep D.columnCount (D.lastEntry j)) (D.levelX j), φ = ψ - T ψ :=
     sum_pow_apply_eq_zero_iff_exists_eq_sub D.cast_N_sub_one_ne_zero
       (D.algFormCentralRep_scalingGenerator_pow w) φ
-  simpa only [T, Subtype.ext_iff, Submodule.coe_sum, Submodule.coe_sub, Submodule.coe_zero,
-    ← map_pow, coe_algFormCentralRep_apply] using h_iff
+  simpa [T, Subtype.ext_iff, ← map_pow, coe_algFormCentralRep_apply] using h_iff
 
 /-- For admissible data `D`, let `π = D.piN` be the integer of `E` with `π π̄ = N`, the prime `D.N`.
 The source forms `D.SourceForm` are the algebraic forms on the unitary group of `X_0`, of the weight
@@ -687,8 +684,7 @@ lemma exists_eq_sub_scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPla
   have h_sum : (∑ i ∈ range (D.N - 1), D.centralRep (D.scalingGenerator w) ^ i) φ = 0 :=
     (Submodule.mem_iInf _).1 hφ w
   refine (D.sum_scalingGenerator_pow_eq_zero_iff_exists_eq_sub w φ).1 ?_
-  simpa only [Subtype.ext_iff, LinearMap.sum_apply, Submodule.coe_sum, Submodule.coe_zero,
-    ← map_pow, coe_centralRep_apply] using h_sum
+  simpa [Subtype.ext_iff, ← map_pow, coe_centralRep_apply] using h_sum
 
 /-- At each infinite place `τ`, the sum over heights `h` below the rank of `X_0` of
 `h * D.columnCount τ h` is at most `a = D.a`. Here `D.columnCount τ h` counts the columns of height

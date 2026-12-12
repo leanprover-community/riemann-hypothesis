@@ -107,10 +107,7 @@ lemma lifting_the_exponent {R : Type*} [CommRing R] {f : Ainf →+* R} (hf : Sur
   have h_geom : (x - 1) * s = x ^ n.divMaxPow p - 1 := by rw [hs, mul_geom_sum]
   have h_pow : x ^ n = (1 + (x - 1) * s) ^ p ^ padicValNat p n := by
     simp [h_geom, ← pow_mul, Nat.divMaxPow_mul_pow_padicValNat]
-  have h_eq : f (x ^ n - 1) = p ^ padicValNat p n * f (x - 1) * f (s + v * y) := by
-    calc f (x ^ n - 1) = (1 + f (x - 1) * f s) ^ p ^ padicValNat p n - 1 := by simp [h_pow]
-      _ = p ^ padicValNat p n * f (x - 1) * f (s + v * y) := by
-          rw [hy, add_sub_cancel_left, map_add f, map_mul f]
+  have h_eq : f (x ^ n - 1) = p ^ padicValNat p n * f (x - 1) * f (s + v * y) := by grind
   rw [h_eq]
   exact (h_unit.map f).mul_right_dvd.mpr dvd_rfl
 
@@ -746,8 +743,7 @@ lemma exists_basis :
       rw [← map_pow]
       exact map_dvd ainfToBPlus (h_pow n)
   -- `ainfToBPlus` is injective and `τ ≠ 0`
-  have h_smul : l ⬝ᵥ tau ^ h • x = tau ^ h * l ⬝ᵥ x := by rw [dotProduct_smul, smul_eq_mul]
-  simpa [h_smul, tau_ne_zero] using h_zero
+  simp_all
 
 end IsPeriodMatrix
 
@@ -949,9 +945,8 @@ lemma IsChartOf.exists_transition_matrix (hc : IsChartOf c 𝒥.toGp) {e : Basis
     have h_det : IsUnit M.val.det := isUnits_det_units M
     apply M.isUnit.mul_left_cancel
     calc
-      M.val * σ (M.val⁻¹ * N.val) = R * σ (M.val * (M.val⁻¹ * N.val)) := by
-        rw [map_mul σ M.val, ← mul_assoc, hMg]
-      _ = N.val := by rw [mul_nonsing_inv_cancel_left _ _ h_det, hNg]
+      M.val * σ (M.val⁻¹ * N.val) = R * σ (M.val * (M.val⁻¹ * N.val)) := by grind
+      _ = N.val := by simp_all
       _ = M.val * (M.val⁻¹ * N.val) := (mul_nonsing_inv_cancel_left _ _ h_det).symm
   choose X hX_mem hX using
     fun i l ↦ hc.exists_mem_bicommutant_of_fixed fun g ↦ congrFun₂ (h_fix g) i l

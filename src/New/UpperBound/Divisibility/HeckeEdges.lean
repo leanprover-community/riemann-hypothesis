@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem
 import Lib.GLn.SchurModule.SchurNorm
@@ -149,8 +148,7 @@ lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : G
       ∀ i j : Fin k, i < r → r ≤ j → β i j ∈ IsLocalRing.maximalIdeal W := by
   refine forall₂_congr fun i j ↦ ?_
   have h_blocks : twoBlock k r i < twoBlock k r j ↔ i < r ∧ r ≤ j := by grind [twoBlock]
-  change (twoBlock k r i < twoBlock k r j → IsLocalRing.residue W (β i j) = 0) ↔ _
-  rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
+  simp_all
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
 have `r` entries `p`. For `x` in `GL_k(W)`, every entry of `d⁻¹ x d` lies in `W` if and only if

@@ -7,7 +7,6 @@ public import TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
-import Lib.Cohomology.Etale.DenseSubfunctors
 
 /-!
 # Tate module, Kummer sequence and the first Chern class of O(1) on the projective line
@@ -185,9 +184,7 @@ variable {C C' : Type _} [Category C] [Category C'] {ℓ : ℕ} {A : Type} [Comm
 private lemma tateModule_apply_inv_mem_rootsOfUnity {c : C} (t : tateModule g c) :
     (t.val (1 / ℓ)).down ∈ rootsOfUnity ℓ ((ringOf g).obj c) := by
   have h_pow : ℓ • t.val (1 / ℓ) = 0 := by
-    calc ℓ • t.val (1 / ℓ) = (ℓ • t.val.comp (.mulRight (ℓ : ℚ)⁻¹)) 1 := by
-          simp only [AddMonoidHom.nsmul_apply, AddMonoidHom.comp_apply,
-            AddMonoidHom.mulRight_apply, one_mul, one_div]
+    calc ℓ • t.val (1 / ℓ) = (ℓ • t.val.comp (.mulRight (ℓ : ℚ)⁻¹)) 1 := by simp
       _ = t.val 1 := by rw [AddMonoidHom.nsmul_comp_mulRight_inv_natCast]
       _ = 0 := t.property
   exact congrArg ULift.down h_pow
@@ -844,8 +841,7 @@ lemma map_etaClass_eq_zero_of_coboundary (b : freeAb Y ⟶ freeAb (projLineAlong
       s d (Y.map f x) = (cocycle g).extension.X₂.map f (s c x) := by
     refine Prod.ext ?_ (b.naturality_apply f (.of x))
     change -u d (Y.map f x) = (ringOf g ⋙ Gm).map f (-u c x) + (cocycle g).component f (b c (.of x))
-    rw [map_neg, h_coboundary c d f x]
-    abel
+    simp_all
   let b' : freeAb Y ⟶ (cocycle g).extension.X₂ := freeAb.desc s h_nat
   let g_proj : (cocycle g).extension.X₂ ⟶ freeAb (projLineAlong g) := (cocycle g).extension.g
   -- the second coordinate of `b'` is `b`

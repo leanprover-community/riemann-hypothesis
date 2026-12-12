@@ -304,8 +304,7 @@ lemma dvd_subst_coupling_directionSubst (hπ : π ∣ p) {N : ℕ} {c : Φ → �
     simp only [directionSubst, of_apply, ite_pow, zero_pow (NeZero.ne (p ^ e)), ite_mul, zero_mul,
       Prod.mk.injEq, sum_prod_type, ite_and (τ = _), sum_ite_irrel, sum_const_zero,
       Fintype.sum_ite_eq]
-    simp only [mul_ite, mul_zero, sum_ite_irrel, sum_const_zero, mul_pow, mul_sum,
-      mul_mul_mul_comm _ (β τ h k _ ^ p ^ e)]
+    simp [mul_pow, mul_sum, mul_mul_mul_comm _ (β τ h k _ ^ p ^ e)]
   rw [h_coeff]
   split_ifs
   exacts [h_pair τ b h k h' k', dvd_zero π]
@@ -455,8 +454,7 @@ lemma deductionTerm_empty (τ τ' : Φ) (e : ℕ) :
       min (heightOneColumns κ N τ / p ^ e : ℝ) (heightOneColumns κ N τ' + lowColumnCount κ N τ') +
         lowColumnCount κ N τ / p ^ e +
         min (lowBoxCount κ N τ / p ^ e : ℝ) (lowBoxCount κ N τ') := by
-  simp only [deductionTerm, heightOneColumns, lowColumnCount, lowBoxCount, notMem_empty,
-    not_false_eq_true, and_true, add_comm]
+  simp [deductionTerm, heightOneColumns, lowColumnCount, lowBoxCount, add_comm]
 
 omit [Fintype Φ] in
 /-- Marking the places of `marked` has the same effect on the deduction terms as removing their

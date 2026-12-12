@@ -339,8 +339,7 @@ lemma sameSectionPairs.translate_mem (χ : MulChar F ℂ) (e : b ⊕ a ≃ n)
     calc localSection χ (invLastRows e k)ᵀ (χ g.val.det • fun y ↦ Φ (yᵀ * g.val))
       _ = χ g.val.det * localSection χ (invLastRows e (g⁻¹ * k))ᵀ (fun y ↦ Φ yᵀ) := by
         simp [← invLastRows_mul, localSection, Pi.mul_def, Matrix.mul_assoc]
-      _ = χ k.val.det * localSection χ (firstCols e (g⁻¹ * k)) Ψ := by
-        rw [h_match, ← mul_assoc, h_det]
+      _ = χ k.val.det * localSection χ (firstCols e (g⁻¹ * k)) Ψ := by grind
       _ = χ k.val.det * localSection χ (firstCols e k) fun y ↦ Ψ (g⁻¹.val * y) := by
         simp [← mul_firstCols, localSection, Pi.mul_def, Matrix.mul_assoc]
 

@@ -206,8 +206,7 @@ lemma le_of_fixed_mem_of_saturated {W W' : Submodule Bmax (ι →₀ Bmax)}
   -- `toGp g • v` lies in `W` and vanishes where `v` does, so it is proportional to `v`.
   have h_smul : ∀ᶠ g : Γ in F, v k • toGp g • v = (toGp g • v k) • v := by
     filter_upwards [h_stable v hv] with g hg
-    have h_supp : ∀ i : ι, v i = 0 → (toGp g • v) i = 0 := fun i hi ↦ by simp [hi]
-    exact h_prop (toGp g • v) hg h_supp k
+    simp_all
   -- Regularity gives `v = v k • u` with `u` fixed; `u ∈ W` by saturation and `u k = 1`.
   obtain ⟨u, hv_eq, h_fix⟩ := fontaine_regularity hF v hk h_smul
   have u_mem : u ∈ W := h_sat (v k) hk u (by rwa [← hv_eq])
@@ -333,8 +332,7 @@ lemma IsWeilPair.smul_eq_of_fixed_nearOne (hs : IsWeilPair (toGp s) m) {b : Bmax
   have h_red : toWittResidue (algebraMap _ _ w') = toWittResidue (algebraMap _ _ w) := by
     rw [← hw', toWittResidue_smul_of_isFrob hs]
   obtain rfl : w' = w := wittFq_map_residue_injective h_red
-  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by
-    rw [hw, mul_one, smul_algebraMap_eq_algebraMap_smul, hw']
+  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by simp_all
   -- Cancel `p ^ n`, which is fixed and not zero.
   simpa [(NeZero.of_faithfulSMul ℚ_[p] Bmax p).out] using h_fix
 
@@ -570,8 +568,7 @@ lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] 
   ext x
   have h_expand : (1 : Bmax) ⊗ₜ[ℤ_[p]] x = ∑ l, coeffEnd R T (v.repr x l) (1 ⊗ₜ v l) := by
     simp [← tmul_sum, v.sum_repr]
-  change linearFrob ρ g 0 ((1 : Bmax) ⊗ₜ[ℤ_[p]] x) = (1 : Bmax) ⊗ₜ[ℤ_[p]] x
-  simp only [h_expand, map_sum, h_term]
+  simp_all
 
 include hB_equiv
 

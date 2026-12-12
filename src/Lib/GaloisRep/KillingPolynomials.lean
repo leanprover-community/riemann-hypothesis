@@ -171,8 +171,7 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   have h_support : (ψ (powMinor y m a)).coeff.support =
       (powMinor y m a).support.image (Finsupp.weight e) :=
     Finsupp.mapDomain_support_of_injOn _ h_inj
-  rw [h_zero] at h_support
-  simpa using h_support.symm
+  simp_all
 
 /-- If a polynomial `p` over `MvPolynomial (Fin n) k` annihilates `y = diagonal (X ∘ c) * x` and
 its constant term `p.coeff 0` has a nonzero coefficient at the square-free monomial `α` (`⇑α = 1`),
@@ -357,8 +356,7 @@ would be a nonzero polynomial of degree less than `n` that kills `M`. -/
 private lemma charpoly_eq_of_powMinor_ne_zero [NeZero n] (φ : Matrix N N K →ₐ[K] Matrix N N k)
     (hN : card N = n) {M : Matrix N N K} {P : K[X]} (h_root : P.aeval M = 0)
     (h_monic : P.IsMonicOfDegree n) (h_minor : powMinor (φ M) n ≠ 0) : M.charpoly = P := by
-  have h_char : M.charpoly.IsMonicOfDegree n :=
-    ⟨by rw [charpoly_natDegree_eq_dim, hN], charpoly_monic M⟩
+  have h_char : M.charpoly.IsMonicOfDegree n := ⟨by simp_all, charpoly_monic M⟩
   by_contra hne
   have h_sub_root : (M.charpoly - P).aeval M = 0 := by simp [h_root, aeval_self_charpoly]
   exact h_minor (powMinor_eq_zero_of_aeval_eq_zero φ (sub_ne_zero.mpr hne) h_sub_root
@@ -415,9 +413,7 @@ private lemma not_forall_conj_entries_of_diagonal_mem (Q : GL N k)
     have h_diag' : (Q : Matrix N N k) a t * (Q : Matrix N N k)⁻¹ t a =
         (Q : Matrix N N k) b t * (Q : Matrix N N k)⁻¹ t b := by
       simpa [hφ, Matrix.mul_apply, diagonal, apply_ite, Pi.single_apply] using h_diag_eq
-    rcases h_off' with h_Q | h_Qinv
-    · rw [h_Q, zero_mul]
-    · rw [h_diag', h_Qinv, mul_zero]
+    grind
   simpa [Matrix.mul_apply, h_unit] using congrFun₂ Q.val_inv a a
 
 /-- Let `E` be a number field inside `Ω` (`EmbeddedNumberField E`), and let `p` be a property of the
@@ -431,8 +427,7 @@ private lemma eventually_mostFrobenii_of_open {E : Type} [Field E] [EmbeddedNumb
   intro V hV hV_ne
   obtain ⟨O, hOV, hO, hO_ne, h_O⟩ := h V hV hV_ne
   refine ⟨O, hOV, hO, hO_ne, .of_forall ?_⟩
-  rintro - - s - - - hs_O
-  exact h_O s hs_O
+  simp_all
 
 /-- Let `e : Fin n → ℤ` be injective and let every `e i` be a value of `κ : N → ℤ`. If all minors
 of order `n + 1` of the powers of `diagonal (T ∘ κ)` vanish, then `κ = e ∘ c` for an onto `c`. -/

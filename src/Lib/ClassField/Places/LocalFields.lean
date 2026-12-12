@@ -3,15 +3,12 @@ module
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Invariant.Profinite
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -227,13 +224,7 @@ lemma isUniformizer_iff_irreducible [IsDiscreteValuationRing (valRingBelow k A)]
   simp only [irreducible_iff_uniformizer, Ideal.ext_iff, ↓mem_maximalIdeal_iff, mem_span_singleton,
     dvd_iff_valuationVia_le, ← comap_apply, IsUniformizer, Subtype.forall, mem_valuationSubring_iff,
     exists_prop]
-  set v : Valuation k A.ValueGroup := A.valuation.comap (algebraMap k Ω)
-  change (∀ x : k, v x < 1 ↔ v x ≤ v π) ↔ v π ≤ 1 ∧ ∀ a : k, v a ≤ 1 → (v a < 1 ↔ v a ≤ v π)
-  refine ⟨fun h_unif ↦ ⟨((h_unif π).mpr le_rfl).le, fun a _ ↦ h_unif a⟩,
-    fun ⟨hπ_le, h_unif⟩ x ↦ ?_⟩
-  -- for `v x > 1 ≥ v π` both sides are false
-  exact if hx : v x ≤ 1 then h_unif x hx
-    else iff_of_false (fun h_lt ↦ hx h_lt.le) (fun h_le ↦ hx (h_le.trans hπ_le))
+  grind
 
 /-- If all of Γ = Gal(Ω / k) maps the valuation subring A to itself, then for x ∈ Ω the power
 x ^ m, with m the number of conjugates of x (the index of its stabiliser), has the valuation of an
@@ -628,7 +619,6 @@ private lemma qzChar_eq_of_agree_on_frobenius_and_inertia {φ : Γ}
   refine Subtype.ext ((L.denseRange_frob_pow_mul_inertia hφ).equalizer
     (QZChar.continuous_val a) (QZChar.continuous_val b) ?_)
   ext ⟨n, g⟩
-  apply Multiplicative.ofAdd.injective
   change QZChar.toHom a (φ ^ n * (g : Γ)) = QZChar.toHom b (φ ^ n * (g : Γ))
   simp only [map_mul, map_pow, QZChar.toHom_apply, h_frob, h_inertia _ g.property]
 
@@ -676,12 +666,7 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
 noncomputable def unramifiedCharOfFrobValue {φ : Γ}
     (hφ : IsFrob A (residueCard k A) φ) : QZ →+ QZChar Γ := by
   choose χ hχ h_unique using existsUnique_unramified_char hφ
-  refine AddMonoidHom.mk' χ fun r s ↦ (h_unique _ _ ⟨?_, ?_⟩).symm
-  · intro g hg
-    change (χ r).val g + (χ s).val g = 0
-    rw [(hχ r).1 g hg, (hχ s).1 g hg, add_zero]
-  · change (χ r).val φ + (χ s).val φ = r + s
-    rw [(hχ r).2, (hχ s).2]
+  refine AddMonoidHom.mk' χ fun r s ↦ (h_unique _ _ ⟨?_, ?_⟩).symm <;> simp_all
 
 /-- The character assigned to `r` vanishes on inertia and sends Frobenius to `r`. -/
 lemma unramifiedCharOfFrobValue_spec {φ : Γ} (hφ : IsFrob A (residueCard k A) φ) (r : QZ) :

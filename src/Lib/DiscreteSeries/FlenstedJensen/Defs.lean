@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
@@ -273,9 +272,7 @@ lemma _root_.New.exists_equiv_comp_eq_of_negCount_eq {a : α → ℤˣ}
   -- The fibres over `-1` have equal size by `h_neg`; by `h_card`, so have their complements.
   have h_pos : negCount (-a) = negCount (-b) := by grind [negCount_neg_add]
   have h_fiber (c : ℤˣ) : card {x // a x = c} = card {x // b x = c} := by
-    rcases Int.units_eq_one_or c with rfl | rfl
-    · simpa [negCount] using h_pos
-    · simpa [negCount] using h_neg
+    rcases Int.units_eq_one_or c with rfl | rfl <;> simp_all
   exact ⟨ofFiberEquiv fun c ↦ equivOfCardEq (h_fiber c), funext (ofFiberEquiv_map _)⟩
 
 end Exchange
@@ -354,8 +351,6 @@ then every entry of `Λ = New.HCParam.lowestKType l`, the vector `λ + ρ - 2ρ_
 theorem abs_lowestKType_le {L : ℕ} (hL : ∀ a : n, |l a| ≤ L) (a : n) :
     |l.lowestKType a| ≤ ↑(L + Fintype.card n) := by
   -- Twice `|Λ a|` is at most `|l a|` plus two terms `|twoRho l r a| ≤ n`.
-  have h_two : 2 * l.lowestKType a = l a + twoRho l (fun a b : n ↦ ε a ≠ ε b) a -
-      twoRho l (fun a b : n ↦ ε a = ε b) a := two_mul_lowestKType hg a
   have h_ne : |twoRho l (fun a b : n ↦ ε a ≠ ε b) a| ≤ Fintype.card n := abs_twoRho_le _ a l
   have h_eq : |twoRho l (fun a b : n ↦ ε a = ε b) a| ≤ Fintype.card n := abs_twoRho_le _ a l
   grind [hL a]

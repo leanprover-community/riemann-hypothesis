@@ -4,9 +4,6 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.ContinuousMap
@@ -239,9 +236,7 @@ private lemma apply_rightRegularL2_dsGenerator_eq_inner
   obtain ⟨hd, -, -⟩ := hg.isDerivedAction_toL2_and_inner_toL2
   have norm_eq (g' : USign ε) (y : l.DsModule) : ‖rightRegularL2 g' (hg.toL2 y)‖ = ‖y‖ :=
     -- the norm of `y` is by definition that of `hg.toL2 y`
-    show _ = ‖hg.toL2 y‖ by
-      simp only [rightRegularL2, Function.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk,
-        _root_.smul_apply, one_apply_eq_self, DomMulAct.norm_smul_Lp]
+    show _ = ‖hg.toL2 y‖ by simp [rightRegularL2]
   have h_zero : (φ - innerSL ℂ (hg.toL2 v)) (rightRegularL2 g (hg.toL2 l.dsGenerator)) = 0 :=
     (isKHighest_dsGenerator hg).coeffMap_eq_zero hg.isUnitaryCasimirGe
       (hd.isCoeffMap (φ - innerSL ℂ (hg.toL2 v)))
@@ -537,7 +532,7 @@ lemma New.Orbital.integrable_mul_dsCoeff_conj [Nonempty n] (hg : l.HasLargeGap (
   -- 2N > 8 (card n)² (`integral_decay_le`). The bound combines `sq_norm_mul_norm_prod_sub_le` with
   -- the decay |l.dsCoeff g| ≤ (2 / ‖g‖)^(mN) of `norm_dsCoeff_le_pow`.
   set N : ℕ := 4 * card n ^ 2 + 1
-  refine ((DiscreteSeries.integral_decay_le _ .monoidHom_id (c := 2 * N) (by omega) 1).1.const_mul
+  refine ((DiscreteSeries.integral_decay_le _ .monoidHom_id (c := 2 * N) (by lia) 1).1.const_mul
     (2 ^ (#(oppositePairs ε) * N * 2))).mono'
     (continuous_const.mul ψ.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_le_of_nonempty _).2 fun k ↦ ?_)

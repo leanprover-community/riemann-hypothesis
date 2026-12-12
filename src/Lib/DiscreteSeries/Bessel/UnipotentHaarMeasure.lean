@@ -106,10 +106,10 @@ lemma continuous_embedH : Continuous (embedH (𝔰 := 𝔰)) := by
   fun_prop
 
 /-- The measure ν on the subgroup S of G₁ is a σ-finite left Haar measure that is also right
-invariant, invariant under inversion, and satisfies `New.HasCutoff` for the action of S on G₁: some
-measurable weight on G₁ has integral one over each orbit. -/
+invariant, invariant under inversion, and satisfies `MeasureTheory.HasOrbitCutoff` for the action of
+S on G₁: some measurable weight on G₁ has integral one over each orbit. -/
 class IsUnimodularHaar {S : Subgroup 𝔰.G₁} (ν : Measure S) : Prop extends ν.IsHaarMeasure,
-  ν.IsMulRightInvariant, ν.IsInvInvariant, SigmaFinite ν, HasCutoff ν 𝔰.G₁
+  ν.IsMulRightInvariant, ν.IsInvInvariant, SigmaFinite ν, HasOrbitCutoff ν 𝔰.G₁
 
 /-! ### The dilation and conjugation invariance -/
 
@@ -339,7 +339,7 @@ theorem IsUnimodularHaar.of_freeEntries
     rw [lintegral_smul_measure, smul_eq_mul] at h_int
     exact isUnit_iff.1 (.of_mul_eq_one _ h_int)
   have := IsHaarMeasure.smul (G := S) haar hc.1 hc.2
-  exact { hasCutoff_of_proper with }
+  exact { hasOrbitCutoff_of_properSMul with }
 end
 
 /-- `New.RealPlace.unipotentOf`, the parametrisation of 𝖴⁰, is continuous. -/

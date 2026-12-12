@@ -132,7 +132,7 @@ lemma shift_apply_eq_zero {a b : ι} (hab : Y.gradeOf b ≠ Y.gradeOf a + 2) : Y
   · simp [shift]
   · have h_ne : (i : ℕ) ≠ k + 1 := by
       rw [gradeOf_inr, gradeOf_inr] at hab
-      omega
+      lia
     simp [shift, h_ne]
 
 omit [Fintype X] in
@@ -179,7 +179,6 @@ omit [Fintype X] in
 /-- The function `Y.unipotentChar` on `G E ε` is continuous. -/
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
-  have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
   exact continuous_subtypeVal.comp (continuous_stdAddChar.comp (by fun_prop))
 
 omit [Fintype X] in
@@ -194,7 +193,7 @@ lemma unipotentChar_mul {u u' : G E ε}
     Y.unipotentChar (u * u') = Y.unipotentChar u * Y.unipotentChar u' := by
   have h_trace : (Y.shift * V.ratCoordMatrix (u * u')).trace =
       (Y.shift * V.ratCoordMatrix u).trace + (Y.shift * V.ratCoordMatrix u').trace := by
-    rw [trace_shift_mul, Y.degreePart_ratCoordMatrix_mul (by decide) hu hu', mul_add, trace_add,
+    rw [trace_shift_mul, Y.degreePart_ratCoordMatrix_mul (by simp) hu hu', mul_add, trace_add,
       ← trace_shift_mul,
       ← trace_shift_mul]
   rw [unipotentChar, h_trace, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, unipotentChar,

@@ -1,7 +1,6 @@
 module
 
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
@@ -389,10 +388,7 @@ private theorem New.eventually_forall_accretive_circleFactorization {o μ : n �
   filter_upwards [h_transfer h_acc_near, h_transfer PosDef.one.isAccretive.setOf_mem_nhds,
     h_transfer (eventually_exists_isCircleFactorization ho hμ h_acc_near)] with b hb_acc hb
       hb_factor
-  intro k
-  obtain ⟨A, C, hAC, hA_acc⟩ := hb_factor k (by simp)
-  exact ⟨fun j ↦ hb_acc k j trivial, hb k, A, C, hAC,
-    fun s hs j ↦ hA_acc s (by simpa using hs) j trivial⟩
+  simp_all
 
 /-- For an integrable function `H` on `K × K` (with `K = maxCompactU ε`) and a continuous map
 `τ : UnitAddCircle → K`, if the circle average `∫ θ, H j (k * τ θ)` factors as `A j * B k`, then

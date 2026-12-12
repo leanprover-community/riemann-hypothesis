@@ -938,10 +938,9 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
     intro i j _
     by_cases hi : card {c // O.signs c = 1} < i
     · exact Or.inl (h_fits.colsPlus_eq_zero w i hi)
-    · exact Or.inr (h_fits.colsMinus_eq_zero w j (by omega))
+    · exact Or.inr (h_fits.colsMinus_eq_zero w j (by lia))
   · -- The weight on the rows is the lowest K-type of `O.paramV w`: unfold both and split the sum
     -- over the minors of sign `-1`, using that the orders of `± O.paramV w` are reverse.
-    have h_lt : decreasingPosition (O.paramV w) a < card n := by simp [decreasingPosition_paramV]
     have h_split :
         ∑ i ∈ Ico 1 (card n - decreasingPosition (O.paramV w) a), (O.colsMinus w i : ℤ) +
             ∑ i ∈ Ico (decreasingPosition (-O.paramV w) a + 1) (card n), (O.colsMinus w i : ℤ) =
@@ -949,11 +948,11 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
       have h_rev : decreasingPosition (-O.paramV w) a + 1 = card n - decreasingPosition (O.paramV w)
         a := by
         grind [decreasingPosition_paramV]
-      rw [h_rev, sum_Ico_consecutive _ (by omega) (by omega)]
+      rw [h_rev, sum_Ico_consecutive _ (by lia) (by lia)]
     simp [subtype_card, Int.units_ne_iff_eq_neg, vacuumWeight, mixedDetExp, sum_Ico_reflect,
       diagramWeight_apply, ← Ico_succ_left_eq_Ioo, O.isHCParam_paramV.lowestKType_eq,
       sum_add_distrib, negCount, rankAt]
-    omega
+    lia
 
 omit [DecidableEq n] in
 /-- If l fits O, the lowest K-type of −l_w on W is `New.staircaseWeight`, the column weight of the

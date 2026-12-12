@@ -435,8 +435,7 @@ theorem norm_bump_smul_sub_le_indicator (α : Bumps ε)
   · have h_zero {x : USign ε} (hx : x ∈ N) : α.val.val (y⁻¹ * x) = 0 := by
       refine image_eq_zero_of_notMem_tsupport fun h_supp ↦ hy ?_
       simpa only [mem_inv, mul_inv_cancel_right] using mul_mem_mul h_supp (inv_mem_inv.2 hx)
-    rw [indicator_of_notMem hy]
-    simp [h_zero hg, h_zero hg₀]
+    simp_all
 
 /-- For continuous `F` and a smooth compactly supported `α`, the function `y ↦ α y⁻¹ • F y` on
 `U(diag ε)` is integrable for the invariant measure. -/

@@ -4,7 +4,6 @@ public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.ClassField.Places.GaloisDefs
 
 /-!
@@ -19,7 +18,6 @@ modules, and counts continuous 1-cocycles along exact sequences.
 
 ## Main definitions and results
 
-* `New.B1`: the 1-coboundaries among the continuous 1-cocycles `New.Z1`.
 * `New.Z2`, `New.B2`, `New.H2`: continuous 2-cocycles, coboundaries and their quotient.
 * `New.QZ`, `New.QZ.carry`, `New.QZChar`: the discrete group `ℚ/ℤ`, the carry of two representatives
   in `[0, 1)`, and continuous characters into `ℚ/ℤ`.
@@ -299,8 +297,7 @@ lemma QZ.carry_add_add_carry (a b c : QZ) :
   -- in `ℚ`, by `QZ.cast_carry`, both sides are the sum of the three representatives minus that of
   -- `a + b + c`
   qify
-  rw [← add_assoc a b c]
-  ring
+  grind
 
 variable {R G M : Type*} [CommRing R] [Group G] [TopologicalSpace G] [AddCommGroup M] [Module R M]
   [TopologicalSpace M] [DiscreteTopology M] (ρ : Representation R G M)

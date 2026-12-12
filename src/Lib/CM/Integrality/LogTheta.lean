@@ -155,8 +155,7 @@ variable {p : ℕ} [Fact p.Prime] [PadicPlace p]
 noncomputable def negLogTheta : ℂ_[p]⟦X⟧ := -logOf (taylorVia ιₚ C.θ)
 
 /-- The constant coefficient of the Taylor expansion of the theta series `C.θ` is 1. -/
-lemma constantCoeff_taylorVia_theta : constantCoeff (taylorVia ιₚ C.θ) = 1 := by
-  rw [constantCoeff_taylorVia, C.theta_zero, map_one]
+lemma constantCoeff_taylorVia_theta : constantCoeff (taylorVia ιₚ C.θ) = 1 := by simp
 
 /-- The constant coefficient of the Taylor expansion of `translatedX` is zero. -/
 lemma constantCoeff_taylorVia_translatedX : constantCoeff (taylorVia ιₚ C.translatedX) = 0 := by
@@ -213,15 +212,13 @@ lemma derivative_derivative_negLogTheta : d⁄dX (d⁄dX C.negLogTheta) =
     C.derivative_taylorVia_theta_sq
   have h_first : d⁄dX θ = -(θ * d⁄dX C.negLogTheta) := C.derivative_taylorVia_theta
   have h_second : d⁄dX (d⁄dX θ) = -(θ * d⁄dX (d⁄dX C.negLogTheta) +
-      d⁄dX C.negLogTheta * d⁄dX θ) := by
-    conv_lhs => rw [h_first, map_neg, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
+      d⁄dX C.negLogTheta * d⁄dX θ) := by simp_all
   have hθ_ne : θ ≠ 0 := fun h_zero ↦ by
     have h_one : constantCoeff θ = 1 := C.constantCoeff_taylorVia_theta
     simp [h_zero] at h_one
   have h_eq : d⁄dX (d⁄dX C.negLogTheta) = .C c + taylorVia ιₚ C.translatedX := by
     refine mul_right_cancel₀ (pow_ne_zero 2 hθ_ne) ?_
-    rw [h_second, h_first] at h_ser
-    linear_combination h_ser
+    grind
   -- The constant is read off at `z = 0`, where `x` vanishes.
   have h_const : 2 * coeff 2 C.negLogTheta = c := by
     simpa [coeff_derivative, translatedX, one_add_one_eq_two, mul_comm] using
@@ -245,10 +242,9 @@ lemma expSubst_sub_rescale_eq (δ s : ℂ_[p]) :
     expSubst (s • C.negLogTheta - rescale δ C.negLogTheta) =
       expSubst (s • C.negLogTheta) * rescale δ (taylorVia ιₚ C.θ) := by
   have h0 : constantCoeff C.negLogTheta = 0 := C.constantCoeff_negLogTheta
-  have h_neg : constantCoeff (-C.negLogTheta) = 0 := by rw [map_neg, h0, neg_zero]
-  have h_smul : constantCoeff (s • C.negLogTheta) = 0 := by rw [constantCoeff_smul, h0, smul_zero]
-  have h_rescale : constantCoeff (rescale δ (-C.negLogTheta)) = 0 := by
-    rw [constantCoeff_rescale, h_neg]
+  have h_neg : constantCoeff (-C.negLogTheta) = 0 := by simp_all
+  have h_smul : constantCoeff (s • C.negLogTheta) = 0 := by simp_all
+  have h_rescale : constantCoeff (rescale δ (-C.negLogTheta)) = 0 := by simp_all
   rw [C.taylorVia_theta_eq_expSubst, rescale_subst h_neg, sub_eq_add_neg, ← map_neg]
   exact expSubst_add _ h_smul h_rescale
 
@@ -474,8 +470,7 @@ variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 `y(z)` is the Taylor series of `translatedY` at the origin, read in `ℂ_[p]` through `ιₚ`. -/
 lemma constantCoeff_translatedY_subst_linearSeries (c : X → ℂ_[p]) :
     constantCoeff ((taylorVia ιₚ C.translatedY).subst (linearSeries c)) = 0 :=
-  PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_linearSeries c) _
-    (by rw [constantCoeff_taylorVia, translatedY_zero, map_zero])
+  PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_linearSeries c) _ (by simp)
 
 /-- The family of series `y(μ_i z)` can be substituted into a power series in the variables indexed
 by `I`; here `y` is the Taylor series of `translatedY` at the origin, read in `ℂ_[p]` through
@@ -498,13 +493,11 @@ these series into those over `ℂ_[p]`. -/
 lemma mem_multiSeriesRing_iff : H ∈ C.multiSeriesRing μ ↔ ∃ G : MvPowerSeries I (valRingCp p),
     (seriesToCp G).subst
       (fun i : I ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) = H := by
-  simp only [multiSeriesRing, RingHom.mem_range, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, coe_substAlgHom, Function.comp_def]
+  simp [multiSeriesRing, Function.comp_def]
 
 /-- Constant series `C c` with `‖c‖ ≤ 1` belong to `C.multiSeriesRing μ`. -/
 lemma C_mem_multiSeriesRing {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) : MvPowerSeries.C c ∈ C.multiSeriesRing μ :=
-  C.mem_multiSeriesRing_iff.2 ⟨MvPowerSeries.C ⟨c, hc⟩, by
-    rw [map_C, subst_C, Subring.subtype_apply]⟩
+  C.mem_multiSeriesRing_iff.2 ⟨MvPowerSeries.C ⟨c, hc⟩, by simp⟩
 
 lemma smul_mem_multiSeriesRing {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (hH : H ∈ C.multiSeriesRing μ) :
     c • H ∈ C.multiSeriesRing μ := by

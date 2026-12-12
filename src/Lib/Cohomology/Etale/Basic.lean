@@ -13,8 +13,8 @@ public import Mathlib.Combinatorics.Quiver.ReflQuiver
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import Mathlib.Algebra.Category.Grp.AB
-import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.Exact
@@ -98,10 +98,12 @@ variable (C : Type 1)
 scoped instance : CoeFun (D ⥤ T) fun _ ↦ D → T := ⟨obj⟩
 
 /-- A map of functors is applied to an object. -/
-scoped instance {F G : D ⥤ T} : CoeFun (F ⟶ G) fun _ ↦ ∀ A : D, F A ⟶ G A := ⟨(·.app)⟩
+scoped instance natTransCoeFun {F G : D ⥤ T} : CoeFun (F ⟶ G) fun _ ↦ ∀ A : D, F A ⟶ G A :=
+  ⟨(·.app)⟩
 
 /-- A subfunctor is applied to an object. -/
-scoped instance {F : D ⥤ Type _} : CoeFun (Subfunctor F) fun _ ↦ ∀ A : D, Set (F A) := ⟨(·.obj)⟩
+scoped instance subfunctorCoeFun {F : D ⥤ Type _} :
+    CoeFun (Subfunctor F) fun _ ↦ ∀ A : D, Set (F A) := ⟨(·.obj)⟩
 
 /-- The category of covariant functors from `D` to abelian groups. -/
 abbrev AbFunctor (D : Type*) [Category* D] := D ⥤ AddCommGrpCat.{1}
@@ -537,9 +539,7 @@ lemma isTest_of_preValuationRing [IsDomain A] [PreValuationRing A] [IsAbsIntegra
   isComparableRing := by
     -- take `e = 1` if `a ∣ b` and `e = 0` if `b ∣ a`
     intro a b
-    obtain h_dvd | h_dvd := dvd_total a b
-    · exact ⟨1, .one, by simpa using h_dvd, by simp⟩
-    · exact ⟨0, .zero, by simp, by simpa using h_dvd⟩
+    obtain h_dvd | h_dvd := dvd_total a b <;> simp_all
   isReduced := inferInstance
 
 /-! ### Products, localisations and quotients of test rings -/
@@ -578,11 +578,9 @@ lemma IsTest.isComparableRing_of_associated (h : IsTest A)
   obtain ⟨b, v, rfl⟩ : ∃ b : A, Associated (f b) z := hf z
   obtain ⟨e, he_idem, h_dvd_ab, h_dvd_ba⟩ :
       ∃ e : A, IsIdempotentElem e ∧ a ∣ e * b ∧ b ∣ (1 - e) * a := h.isComparableRing a b
-  have h_dvd_yz : f a * u ∣ f e * (f b * v) := by
-    simpa [← mul_assoc] using f.map_dvd h_dvd_ab
-  have h_dvd_zy : f b * v ∣ (1 - f e) * (f a * u) := by
-    simpa [← mul_assoc] using f.map_dvd h_dvd_ba
-  exact ⟨e, he_idem, h_dvd_yz, h_dvd_zy⟩
+  have h_dvd_yz : f a * u ∣ f e * (f b * v) := by simpa [← mul_assoc] using f.map_dvd h_dvd_ab
+  have h_dvd_zy : f b * v ∣ (1 - f e) * (f a * u) := by simpa [← mul_assoc] using f.map_dvd h_dvd_ba
+  grind
 
 /-- If any two elements of `B` are comparable by an idempotent `e` of `A` through `f`, then they are
 comparable by the idempotent `f e` of `B` itself. -/

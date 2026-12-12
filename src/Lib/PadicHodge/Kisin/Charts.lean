@@ -424,8 +424,7 @@ lemma exists_adicBasis_coord_eq_self :
       simpa [mem_span_pair_iff, ← isUnit_iff_dvd_one, map_span, image_pair,
         isUnit_iff_isUnit_constantCoeff, z] using c.not_isUnit_z
     rw [linearIndepOn_iff_notMem_span]
-    intro i hi
-    simpa [mem_singleton_iff.mp hi, Submodule.Quotient.mk_eq_zero] using h_one
+    simp_all
   -- `z` is regular modulo `p`, because `p` is prime and does not divide `z`.
   have z_reg (a b : Ainf) (h_eq : c.z • a = (p : c.S) • b) : ∃ a' : Ainf, a = (p : c.S) • a' :=
     (Ainf.prime_p.dvd_or_dvd ⟨b, h_eq⟩).resolve_left c.not_p_dvd_z

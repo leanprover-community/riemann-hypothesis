@@ -389,8 +389,7 @@ lemma IntegralPlace.topEichler_mem_unitaryLevel_one (hT : IsUnimodular P.integer
   refine hT.mem_unitaryLevel (one_mem _) ?_
   rw [inv_one, one_smul, coe_topEichler, topEichlerMatrix, add_sub_cancel_left]
   have h_last : e (𝔰.besselFrame 𝔰.top) = e 𝔰.z := by simp
-  rw [h_last]
-  exact h_int
+  grind
 
 /-- Chart parametrising points of the top-floor quadric through `z` in the basis `B`. -/
 private noncomputable def IntegralPlace.topFloorChart (B : HyperbolicBasis ι T m)
@@ -787,14 +786,12 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
            bound [one_le_two.trans (two_le_two_div_modulus hα)]
   two_mul_blockRank_le := by
     obtain ⟨-, hm, h_rank⟩ := h.zeta_le_and_le_card
-    simp only [blockRank]
-    lia
+    grind
   exists_blockKernel := by
                  obtain ⟨l, h_sfinite, h_dis, h_mass⟩ :=
                    h.exists_kernel_isDisintegration_coordinateBox_le
                  exact ⟨l, h_sfinite, h_dis, fun β j ↦
-                   (h_mass β (α ^ j)).trans
-                     (h.idealZeta_mul_inv_modulus_pow_le hα (by simp only [blockRank]; nlinarith))⟩
+                   (h_mass β (α ^ j)).trans (h.idealZeta_mul_inv_modulus_pow_le hα (by grind))⟩
   exists_commonBound _ hx _ hz := h.exists_isCommonBound hα (fun _ ↦ rfl) hx hz
 
 include h in

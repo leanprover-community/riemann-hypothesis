@@ -109,8 +109,7 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
     ((TraceOne.heisenbergElem a (v, β) : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
       Pi.single (eStar a) 1
   have col_free (i : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}) : col i = v i := by
-    have h_ne (j : 𝔰.BesselIndex) (hj : floorOf j = a) : i.val ≠ j :=
-      fun h ↦ by simpa [h, hj] using i.property
+    have h_ne (j : 𝔰.BesselIndex) (hj : floorOf j = a) : i.val ≠ j := fun h ↦ by grind
     simp only [col, heisenbergElem_mulVec_single_eStar]
     simp [inclMatrix_val_mulVec, i.property, h_ne (.inl a) rfl, h_ne (eStar a) rfl]
   have col_im : (col (.inl a)).im = (β : ℂ).im := by
@@ -134,8 +133,7 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
   · congr 1
     · exact sum_congr rfl fun i _ ↦ by rw [col_kept i i.property.le, col_free]
     · rw [col_kept (.inl a) le_rfl, col_im]
-  · exact sum_congr rfl fun b hb ↦ by
-      rw [heisenbergElem_mulVec_single_eStar_of_lt (by simpa using hb)]
+  · exact sum_congr rfl fun b hb ↦ by rw [heisenbergElem_mulVec_single_eStar_of_lt (by grind)]
 
 /-- At the place `ℂ` the measure `heisenbergMeasure a` on the Heisenberg group of floor `a < ϱ` is
 the image of Lebesgue measure in `(v, r)` under the map to the Heisenberg element with vector `v`
@@ -388,11 +386,7 @@ lemma apply_of_mem_floorUnipotent {a : Fin 𝔰.ϱ} {g : 𝔰.G₁} (hg : g ∈ 
   · exact apply_eq_one_apply_of_mem_floorGroup h_floor i _ (.inl ⟨hi, hi.trans a.is_lt⟩)
   · -- `g` is unitriangular for `BesselIndex.level`, and `i` has level at least that of `e_a`.
     have h_level : BesselIndex.level (.inl a : 𝔰.BesselIndex) = a := rfl
-    have h_le : BesselIndex.level (.inl a : 𝔰.BesselIndex) ≤ BesselIndex.level i := by
-      grind [floorOf_level_cases i]
-    have h_mem : g ∈ partialUnitriangularGroup (a + 1) :=
-      unipotentBelow_le_partialUnitriangularGroup h_unip
-    exact mem_partialUnitriangularGroup.1 h_mem i _ h_le (by simp [h_level])
+    grind
 
 /-- Assume the numerical hypotheses `hF` on the ranks and the box radius, and let `l ≤ ϱ`. For the
 place datum `complexData` at `ℂ`, the measure `partialGroupMeasure 0 l` is the product
@@ -523,9 +517,10 @@ lemma RealPlaceSizes.identDistrib_quotientMeasureFrom_haarRatio_smul
   have h_unfold : MeasurePreserving (fun p : 𝔰.G₁ × besselU ↦ p.2 • p.1) (θ.prod 𝔰.besselHaar)
       (hF.haarRatio • volume) := h_mul.comp h_incl
   have h_law : ProbabilityTheory.IdentDistrib f f
-      (orbitMeasure 𝔰.besselHaar (hF.haarRatio • volume)) θ :=
-    identDistrib_orbitMeasure_of_unfold (.id _) h_unfold hf measurable_id fun u ↦ h_inv u u.property
-  simpa only [orbitMeasure, withDensity_smul_measure] using h_law.symm
+      (𝔰.besselHaar.cutoffMeasure (hF.haarRatio • volume)) θ :=
+    identDistrib_cutoffMeasure_of_measurePreserving (.id _) h_unfold hf measurable_id
+      fun u ↦ h_inv u u.property
+  simpa only [cutoffMeasure_smul] using h_law.symm
 
 open PlaceData Shape in
 /-- Assume the numerical hypotheses `hF` on the ranks and the box radius. The measure `groupMeasure`

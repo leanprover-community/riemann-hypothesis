@@ -4,8 +4,6 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Bessel.LargeFunction
 import Lib.DiscreteSeries.Bessel.SchurBound
-import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
-import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 
 /-!
@@ -128,7 +126,7 @@ lemma formalDegree_mul_lintegral_decay_le {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
       ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) :=
     (lintegral_const_mul_le _ _).trans <|
       (lintegral_congr fun g ↦ (ofReal_mul h_deg).symm).trans_le <|
-        lintegral_formalDegree_mul_decay_le h_gap hL hb_large hL_le (by omega)
+        lintegral_formalDegree_mul_decay_le h_gap hL hb_large hL_le (by lia)
   calc _ ≤ ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) * ENNReal.ofReal (16 ^ M) :=
         mul_le_mul' h1 le_rfl
     _ ≤ ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1 + M + M)) := by
@@ -139,8 +137,7 @@ lemma formalDegree_mul_lintegral_decay_le {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
           (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ zero_le_two hb2 M) (pow_nonneg hb0 _))
           (pow_le_pow_left₀ (by norm_num) hb16 M) (pow_nonneg (by norm_num) M)
           (mul_nonneg (pow_nonneg hb0 _) (pow_nonneg hb0 _))
-    _ ≤ ENNReal.ofReal (b ^ (99 * 𝔰.r ^ 2)) :=
-        ofReal_le_ofReal (pow_le_pow_right₀ hb1 (by omega))
+    _ ≤ ENNReal.ofReal (b ^ (99 * 𝔰.r ^ 2)) := ofReal_le_ofReal (pow_le_pow_right₀ hb1 (by lia))
 
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. If
@@ -424,8 +421,7 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
   obtain ⟨u, _, k, rfl⟩ := exists_besselU_mul_toBesselH ht
   have h_mem : (u * toBesselH 𝔰 1 k, k) ∈ 𝔰.besselGraph := by
     rw [Shape.mem_besselGraph_iff_mul_inv_mem]
-    dsimp only [RealPlace.embedH]
-    rwa [mul_inv_cancel_right]
+    simp_all
   have h_eq := lintegral_mul_right_eq_self (μ := 𝔰.besselGraphMeasure)
     (fun s ↦ φ (x⁻¹ * (s.val.fst * y))) ⟨(u * toBesselH 𝔰 1 k, k), h_mem⟩
   refine (lintegral_congr fun s ↦ ?_).trans h_eq

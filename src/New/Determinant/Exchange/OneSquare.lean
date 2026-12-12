@@ -238,9 +238,7 @@ lemma single_one_eq_mul_of_coordinates {α β γ : Type*} [DecidableEq α] [Deci
     [DecidableEq γ] (x : α) (f : α → β) (g : α → γ)
     (h : ∀ y, (f y = f x ∧ g y = g x) ↔ y = x) :
     (Pi.single x 1 : α → ℂ) = fun y ↦
-      (Pi.single (f x) 1 : β → ℂ) (f y) * (Pi.single (g x) 1 : γ → ℂ) (g y) := by
-  funext y
-  simp only [Pi.single_apply, ite_zero_mul_ite_zero, one_mul, h]
+      (Pi.single (f x) 1 : β → ℂ) (f y) * (Pi.single (g x) 1 : γ → ℂ) (g y) := by grind
 
 /-- Let `U₁`, `U₂`, `A` be hermitian spaces, `ν₀` and `aᵢ`, `bᵢ` characters of `[U(1)]` with
 `b₂ * ν₀ = b₁`. Take the indicator function of `x` and the product of `P₁` and `P₂`, read by
@@ -785,7 +783,7 @@ end Edges
 
 private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
-  ⟨c + t, by omega⟩
+  ⟨c + t, by lia⟩
 
 section Square
 
@@ -1036,7 +1034,6 @@ theorem equivariant_and_exists_sum_eq_of_areMatched :
         AreMatched ⊤ σ (χ i) Ψ Ψ' →
           ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • Θ' i y =
             (κ / c) • ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • Θ i x := by
-  intro Θ Θ'
   -- Both products of characters of `U₁` and `U₂` are the character `rankTwist ν⁻¹` of `W`, whose
   -- inverse is tame for `(𝔪, χ)`.
   have h_card : card (n₁ ⊕ n₂) = card n' + card n := by simp [← card_congr σ, add_comm]
@@ -1123,8 +1120,7 @@ lemma one_square_identity_of_isEdgeFamily (A' : Space E n s) (A : Space E n' s')
     (spaceChar_mul_spaceChar_eq_iff (card_sum.trans hpq.symm) h_even).2 (h_chars i hpq)
   have h_ba (i : I) {p q : Type} [Fintype p] [Fintype q]
       (hpq : card p + card q = card n₁ + card n₂) :
-      (b i p).spaceChar (card p) * (a i q).spaceChar (card q) = (ν i).baseChange⁻¹ := by
-    rw [mul_comm, h_ab i ((add_comm (card q) (card p)).trans hpq)]
+      (b i p).spaceChar (card p) * (a i q).spaceChar (card q) = (ν i).baseChange⁻¹ := by grind
   obtain ⟨h_left, h_right, C, -, κ, h_law⟩ :=
     equivariant_and_exists_sum_eq_of_areMatched A' A U₁ U₂ σ
     { negCount_eq := h_signs

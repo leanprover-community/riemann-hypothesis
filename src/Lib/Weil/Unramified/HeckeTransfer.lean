@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Analysis.Real.FiniteMaximumPrinciple
@@ -278,8 +277,7 @@ lemma pairWeil_ofSplitPlace (a b : AutChar E) (hw : w.IsSplit) (hf : (S.hom T).p
   simp (disch := simp [hw]) only [← schrodingerOp_boxIndicator, detOn_singleton,
     pairWeil_schrodingerOp_of_mem_supportedOn, smul_schrodingerOp]
   congr 2 with x
-  simp only [← h_integral]
-  simp [boxIndicator]
+  simp_all
 
 /-- Let w be split of norm q, let the base changes of a and b be unramified at w, and let f be a
 vacuum at w (fixed by `projOn {w}`). Let γ_U = `basicCosetRep U`, the representative, with kernel U

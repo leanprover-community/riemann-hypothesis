@@ -3,7 +3,6 @@ module
 public import Lib.Weil.Construction.AdelicRepresentation
 public import Lib.Weil.MixedModel.SchwartzBruhat
 import Lib.General.Measure.HaarNormalisation
-import Lib.Weil.Construction.FiniteCocycle
 import Lib.Weil.Fock.PolynomialVectors
 
 /-!
@@ -123,9 +122,7 @@ lemma finHeisenbergOp_finHeisenbergOp (x y : n → 𝔸f E) (f : 𝒮 V) :
       selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) * semichar (x + y) := by
     rw [← semichar_add]
     ac_rfl
-  simp only [finHeisenbergOp, _root_.smul_apply, map_smul, rho_finVec_rho_finVec,
-    smul_smul,
-    h_scalar]
+  simp [finHeisenbergOp, _root_.smul_apply, rho_finVec_rho_finVec, smul_smul, h_scalar]
 
 /-- The operator `finHeisenbergOp x` preserves the inner product `dataInner` of `𝒮 V`. -/
 lemma dataInner_finHeisenbergOp (x : n → 𝔸f E) (f f' : 𝒮 V) :
@@ -165,7 +162,6 @@ lemma rho_integrated {y : n → 𝔸 E} (hy : ∀ i : n, (y i).fst = 0) :
     V.ϱ y (V.integrated v f) = V.integrated v (V.ϱ y f) := by
   -- `ϱ y` commutes with the operators of real vectors, as the real part of `y` is zero.
   apply map_integrated
-  intro z u
   simp_all [left, adelicHeisenberg, dotProduct, add_comm, stdAddChar, stdForm, realVec, mul,
     mulVec_diagonal, fst_sum, snd_sum]
 
@@ -189,7 +185,7 @@ lemma rho_integrated_realCoord (y : n → 𝔸 E) (v : Model (realHeisenberg (re
   · -- The bicharacter of the real vector `realVec (realCoord y)` and the finite vector is `1`.
     simp [adelicHeisenberg, dotProduct, stdAddChar, stdForm, mulVec_diagonal, fst_sum, snd_sum,
       realVec]
-  · exact fun i ↦ rfl
+  · simp
 
 /-- A Heisenberg operator ϱ(y) acts on v ⊗ f through another real datum w and the finite operator
 ϱ_f(α⁻¹y_f); the datum w does not depend on f. -/
@@ -331,8 +327,13 @@ lemma omega_integrated (g : G E s) (v : Model (realHeisenberg (realSigns E s))) 
   have h_pure a b :
       V.ω g (V.integrated v (tm a b)) =
         V.integrated (realWeil (blockU g.fst) v) (V.ω g.snd (tm a b)) := by
-    have h_integrated_tm u a b : V.integrated u (tm a b) = a 0 • tm u b :=
-      V.integrated_integrated u a _
+    have h_integrated_tm u a b : V.integrated u (tm a b) = a 0 • tm u b := by
+      -- The restriction of `a ⊗ b` to the finite coordinates is `a 0 • b`.
+      obtain ⟨r, hr_apply, hr_integrated⟩ := (adelicSum E s).exists_restriction
+      have h_restrict : r ((adelicSum E s).tmul a b) = a 0 • b := by
+        ext c
+        rw [hr_apply, tmul_apply, ContinuousAddEquiv.symm_apply_apply, IsVacuum.smul_apply]
+      exact (hr_integrated u (tm a b)).trans (by rw [h_restrict, map_smul]; rfl)
     simp [h_integrated_tm, h_tmul]
   -- Both sides are bounded in `f`, so test on translates of the vacuum, which are pure tensors.
   suffices h_comp : V.ω g ∘L V.integrated v =
@@ -343,8 +344,7 @@ lemma omega_integrated (g : G E s) (v : Model (realHeisenberg (realSigns E s))) 
         (heisenbergOp ((adelicSum E s).equiv.symm y).snd IsVacuum.vacElem) := by
     rw [map_one, one_apply_eq_self, vacElem, ← (adelicSum E s).tmul_vacElem]
     exact heisenbergOp_tmul ..
-  rw [h_tensor]
-  exact h_pure _ _
+  simp_all
 
 /-- The projection ⟨vac, f⟩ vac on the vacuum is the projection above all finite places followed
 by the real vacuum projection. -/
@@ -427,10 +427,7 @@ lemma dataInner_projOn : V.dataInner (V.projOn S f) f' = V.dataInner f (V.projOn
     rw [← V.dataInner_finHeisenbergOp (idem S.conjClosure • y) _ u', V.finHeisenbergOp_projOn hy]
   have h_conj (u u' : 𝒮 V) : starRingEnd ℂ (V.dataInner u u') = V.dataInner u' u :=
     conj_modelInner u u'
-  calc V.dataInner (V.projOn S f) f'
-      = V.dataInner (V.projOn S f) (V.projOn S f') := (h_inner f f').symm
-    _ = starRingEnd ℂ (V.dataInner (V.projOn S f') f) := by rw [← h_inner f' f, h_conj]
-    _ = V.dataInner f (V.projOn S f') := h_conj _ _
+  grind
 
 /-- The value of f at an adelic vector y is the pairing of the translate ϱ(y) vac with f. -/
 lemma val_eq_dataInner_rho_vacElem (f : 𝒮 V) (y : n → 𝔸 E) :
@@ -536,14 +533,14 @@ lemma projOn_val (f : 𝒮 V) (y : n → 𝔸 E) :
 /-- Triviality of projection on the empty set of places. Projecting onto the empty set `∅` acts
 as the identity operator on Schwartz test vectors. -/
 lemma projOn_empty (f : 𝒮 V) : V.projOn ∅ f = f := by
-  refine IsVacuum.ext ?_
+  refine Subtype.ext (funext ?_)
   simp [projOn_val, mem_integralBox, idem_mul_mem_Ô]
 
 /-- The projection for S ∪ S′ is the projection for S after the projection for S′. -/
 lemma projOn_union {S' : Set (FinPlace E)} (f : 𝒮 V) :
     V.projOn (S ∪ S') f = V.projOn S (V.projOn S' f) := by
   classical
-  refine IsVacuum.ext ?_
+  refine Subtype.ext (funext ?_)
   -- By `projOn_val` both sides are `f x` times indicators of integrality conditions above the
   -- places; the condition for `S ∪ S'` is the conjunction of those for `S` and for `S'`.
   -- (`grind` alone does not unfold `boxIndicator`, so `simp` first states them place by place.)
@@ -566,8 +563,7 @@ lemma omega_projOn {g : G E s} (hg : ∀ w ∈ S, g.snd.atPlace w ∈ localIntGL
   let k : Gf E n := componentOn n S g.snd
   let F (y : n → 𝔸f E) : 𝒮 V := V.finHeisenbergOp (idem S.conjClosure • y) (V.ω g f)
   have hk_int : k ∈ stdLevel E n :=
-    (mem_stdLevel_iff_of_supportedOn componentOn_mem_supportedOn).2 fun w hw ↦ by
-      simpa [k, atPlace_componentOn, show w ∈ S.conjClosure from Or.inl hw] using hg w hw
+    (mem_stdLevel_iff_of_supportedOn componentOn_mem_supportedOn).2 fun w hw ↦ by simp_all
   have h_lattice : (k : Matrix n n (𝔸f E)).mulVec ⁻¹' stdLattice E n = stdLattice E n := by
     ext y
     simpa [mem_integralBox, mem_stdLattice] using
@@ -705,8 +701,7 @@ lemma finHeisenbergOp_mulVec_add_vacElem {g : Gf E n} {x y : n → 𝔸f E} (hx 
   -- Apply `ω g` to the additivity of `finHeisenbergOp` on the lattice at the vector
   -- `ω g⁻¹ vacElem`.
   have h_add : V.ω g (V.finHeisenbergOp (x + y) (V.ω ↑g⁻¹ V.vacElem)) =
-      V.ω g (V.finHeisenbergOp x (V.finHeisenbergOp y (V.ω ↑g⁻¹ V.vacElem))) := by
-    rw [V.finHeisenbergOp_add hx hy]
+      V.ω g (V.finHeisenbergOp x (V.finHeisenbergOp y (V.ω ↑g⁻¹ V.vacElem))) := by simp_all
   simpa [finHeisenbergOp_vacElem hgy, rep_apply_apply, mk_one_one] using h_add
 
 /-- Let `g` be in the finite adelic unitary group `Gf E n`, and `q` a coset of the standard lattice

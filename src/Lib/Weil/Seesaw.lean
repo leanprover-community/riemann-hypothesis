@@ -4,6 +4,7 @@ import Mathlib.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import Lib.Weil.DualPair.KernelLaws
 public import Lib.Weil.Lift
 import Lib.Adelic.AutomorphicForms.Cuspidality
@@ -460,8 +461,7 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
         (S.x⁻¹.val *ᵥ (toAdele ∘ ξ)) ∘ e.symm
       rw [← map_inv (reindexGL e)]
       exact h_sub S.x⁻¹.val (toAdele ∘ ξ)
-    rw [hx]
-    exact h_sub g⁻¹.adeleMatrix (S.vecAtPoint ξ)
+    simp_all
   have h_mem (ξ : n → E) : ξ ∘ e.symm ∈ V'.baseLattice ↔ ξ ∈ V.baseLattice := by
     change (∀ j : m, (V'.vecAtPoint (ξ ∘ e.symm) j).2 ∈ Ô E) ↔
       ∀ i : n, (V.vecAtPoint ξ i).2 ∈ Ô E
@@ -825,8 +825,7 @@ lemma Exchange.seesaw_periods (J : Type*) {X : J → Type}
     .pi fun o ↦ ∑ i ∈ W o, u o i • Lᵢ o i
   have L_apply (v : fockSpace (realSigns E (homSigns t' s'))) (o : J) :
       L v o = ∑ i ∈ W o, u o i * Lᵢ o i v := by
-    simp only [L, ContinuousLinearMap.pi_apply, FunLike.coe_sum, Finset.sum_apply,
-      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simp [L]
   have h_line (v : fockSpace (realSigns E (homSigns t' s'))) : L v ∈ ℂ ∙ c := by
     -- The preimage of the line is closed and polynomials are dense; matched ones span them.
     refine denseRange_polyVector.induction_on v

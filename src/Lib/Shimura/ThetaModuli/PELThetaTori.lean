@@ -292,9 +292,7 @@ lemma ψf_unit_mul_eq_one_iff (ν : (Ô ℚ)ˣ) {a : 𝔸f E} :
     simp [← zsmul_eq_mul, reindex_equiv Rat.ringOfIntegersEquiv.symm, h_int]
   have h_cancel : finAdeleIncl ℚ E (ν⁻¹ : (Ô ℚ)ˣ) * (finAdeleIncl ℚ E ν * a) = a := by
     simp [← mul_assoc, ← map_mul, ← Subring.coe_mul]
-  refine ⟨fun h_unit ↦ ?_, h_mul_eq_one ν⟩
-  rw [← h_cancel]
-  exact h_mul_eq_one (ν⁻¹ : (Ô ℚ)ˣ) h_unit
+  grind
 
 /-- On rational vectors y, z in Eⁿ, `New.Variety.polarisationForm D β` is the trace from E to ℚ of
 ξ·zᴴβy. Here ξ comes from the datum D. -/
@@ -319,9 +317,8 @@ lemma fourierChar_polarisationForm {a : 𝔸f E}
   rw [polarisationForm_toRealVectors, ← ψf_coe]
   congr 1
   rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, star_mulVec_dotProduct, mulVec_mulVec]
-  simp [dotProduct, RingHom.map_mulVec, ← gram_inv_of_gram_eq h_gram, smul_mulVec,
-    Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  simp [dotProduct, RingHom.map_mulVec, ← gram_inv_of_gram_eq h_gram, smul_mulVec, Finset.mul_sum]
+  grind
 
 end New.Variety
 
@@ -564,10 +561,9 @@ lemma riemannForm_intAction_rescaledBeta (u w : V) :
   -- With `#T = 2 τ + 1` we have `rescaledBeta = (2 τ + 1) β - τ`, and `star β = 1 - β`.
   have h_star : star D.rescaledBeta = 1 - D.rescaledBeta := by
     obtain ⟨τ, hτ⟩ : ∃ τ : ℕ, Nat.card D.dualTorsion = 2 * τ + 1 := D.odd_card
-    have h_half : Nat.card D.dualTorsion / 2 = τ := by omega
+    have h_half : Nat.card D.dualTorsion / 2 = τ := by lia
     rw [rescaledBeta, h_half, hτ, star_sub, star_nsmul, D.star_beta, star_natCast, nsmul_eq_mul]
-    push_cast
-    ring
+    grind
   -- For the Riemann form, the adjoint of `rescaledBeta` is `star rescaledBeta`. The flags
   -- `-smul_eq_mul` and `-mul_re` stop `simp` from expanding the form into coordinates.
   -- Stated for all vectors, so that `reindex_equiv x.realEquiv` can move it to the real vectors.
@@ -720,7 +716,7 @@ lemma mem_lagrangian_of_bicharacter_sq
   -- The hypothesis at the class of `y`, moved to `l` by `riemannPhase_rescaledBeta_eq`.
   have h_phase : x.bicharacter (x.torsionLift_mem_latticeOver s) ⟨frameTorsionClass g y, hyT⟩ =
       x.automorphyForm.riemannPhase l (τ • x.torsionLift s) := by
-    rw [show τ = Nat.card D.dualTorsion / 2 by omega, ← hyl]
+    rw [show τ = Nat.card D.dualTorsion / 2 by lia, ← hyl]
     exact x.riemannPhase_rescaledBeta_eq (x.torsionLift_mem_latticeOver s)
       (x.torsionLift_mem_latticeOver _)
       (frameTorsionClass_ratLift _).symm
@@ -919,9 +915,7 @@ lemma exists_thetaCoord_sign_smul (m : ℤˣ) :
     rw [Units.val_neg, Units.val_one, neg_one_smul, neg_one_smul, h_coord_neg]
     -- With `a = x.torsionLift t`, both sides unfold to `χ(a)⁻¹ exp(-B(a, a) / 2 - B(a, -z))` times
     -- `θ(-z + a)` (the right side by `h_reflect`, `χ(-a) = χ(a)` and `B(-a, z) = B(a, -z)`).
-    simp only [thetaCoord, normalizedShift, LinearMap.smul_apply, Pi.smul_apply, thetaShift_apply,
-      smul_eq_mul, h_reflect]
-    simp [canonicalMultiplier, field]
+    simp [thetaCoord, normalizedShift, thetaShift_apply, h_reflect, canonicalMultiplier, field]
 
 attribute [irreducible] thetaCoord bicharacter
 
@@ -1075,9 +1069,8 @@ lemma thetaCoord_vector_ne_zero (z : V) : (x.thetaCoord · z) ≠ 0 := by
   have h_eval : f₀ z ∈ ev (span _ (range x.thetaCoord)) ^ D.paddedNorm ^ 1 := by
     rw [← map_pow]
     exact ⟨f₀, h_ball, rfl⟩
-  simp [ev, map_span, ← range_comp', h_zero,
-    bot_pow x.hasGoodReduction_one.one_lt.ne_bot] at h_eval
-  exact hfz (by simp [h_eval])
+  simp [ev, map_span, ← range_comp', h_zero, bot_pow x.hasGoodReduction_one.one_lt.ne_bot] at h_eval
+  simp_all
 
 end PeriodMap
 

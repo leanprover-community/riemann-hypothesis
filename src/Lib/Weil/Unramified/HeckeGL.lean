@@ -269,8 +269,7 @@ lemma v_mul_inv_le_one_iff (hg : g ∈ basicDoubleCoset n w j) :
     have h_red : z.map residueOrZero =
         (z * g⁻¹.val).map residueOrZero * g.val.map residueOrZero := by
       simpa using map_residueOrZero_mul h_int hg_int
-    simp only [LinearMap.mem_ker, mulVecLin_apply] at hx ⊢
-    rw [h_red, ← mulVec_mulVec, hx, mulVec_zero]
+    simp_all
   · -- The matrix `y = ϖ g⁻¹` is integral and `g y = ϖ` reduces to `0`, so the columns of the
     -- reduction of `y` lie in `residueKer g ≤ residueKer z`. Hence `z y` reduces to `0`, and
     -- dividing its entries by `ϖ` leaves the entries of `z g⁻¹` integral.
@@ -546,8 +545,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
     rw [← h_indicator, heckeGL]
     exact heckeFun_comp_inv_mul (isHeckeFunction_basicDoubleCoset j).left h_right_inv hx
       (.scalar n ϖ)⁻¹
-  rw [eq_comm, ← π.inv_apply_eq_iff]
-  exact h_shift.symm
+  simp_all
 
 /-- On a GL_n(O_w)-fixed vector x, the Hecke operator T_0 = `New.heckeGL` π 0 acts as the
 identity. -/

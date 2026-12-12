@@ -191,9 +191,7 @@ lemma setLIntegral_orthonormalPart_le {ρ : Measure (𝔰.BesselIndex → A)}
   obtain ⟨ρ₀, rfl, h_solved⟩ := Γ.exists_isSolvedIn hρ
   obtain ⟨_, blk, h_inj⟩ := Γ.exists_blocks
   have h_blk : Function.Injective blk := h_inj.comp (inr_injective.comp inr_injective)
-  have h_disjoint : Function.Injective (F.freeIndex ⊕ᵥ blk) := by
-    simpa only [elim_comp_map, Function.comp_id, elim_comp_inr] using
-      h_inj.comp (map_injective.2 ⟨Function.injective_id, inr_injective⟩)
+  have h_disjoint : Function.Injective (F.freeIndex ⊕ᵥ blk) := by simp_all
   grw [setLIntegral_map_floorBasis_le, ← Γ.volume_pow_mul_le (b := b) (j := j + 4), ← hB]
   simp only [h_coord]
   refine (h_solved blk h_blk (j + 4)).setLIntegral_le (Γ.isCompact_ofSize _).measurableSet ?_ hφ

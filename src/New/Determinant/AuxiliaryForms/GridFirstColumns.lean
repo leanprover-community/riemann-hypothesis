@@ -4,7 +4,6 @@ import Std.Tactic.BVDecide.Normalize.Bool
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import New.Determinant.AuxiliaryForms.PathData
 import Lib.Adelic.AutomorphicForms.Cuspidality
-import Lib.Adelic.Unitary.RationalPoints
 import New.Determinant.Chain.Moduli
 import New.OneLift.ComparisonOperator.ExchangeData
 import New.OneLift.ComparisonOperator.GluedLattices
@@ -50,6 +49,8 @@ Notions from other files:
 @[expose] public section
 
 noncomputable section
+
+open TauCeti (GridPath TwoGridPath)
 
 namespace New.Data
 
@@ -601,10 +602,7 @@ lemma transposedChain_eq_sum {z : Bool} {b : ℕ} (hb : b ≤ D.m) :
         columnPointDatum z b (update S (columnEdge z 0 b) y) =
           edgePointDatum z b y * columnPointDatum z (b + 1) S := by
       rw [columnPointDatum, prod_eq_prod_Ico_succ_bot hb, update_self]
-      exact congrArg _ (columnPointDatum_congr fun i hi ↦ update_of_ne (fun h ↦ by
-        have : i = b := congrArg (fun e : GridNode × GridNode ↦ e.1.2.2) h
-        have := (mem_Ico.1 hi).1
-        omega) _ _)
+      exact congrArg _ (columnPointDatum_congr fun i hi ↦ update_of_ne (fun h ↦ by simp_all) _ _)
     have h_map (S : EdgeTuple ϑ) (y : M) :
         (GridPath.column hb).formMap (update S (columnEdge z 0 b) y) z =
           (GridPath.column hb).formMap S z :=
@@ -875,9 +873,7 @@ lemma sum_firstPathDatum_mul {ϑ : D.MFoldTwist} (gInf : GInf D.E (D.gridSigns t
   intro periodAt
   set pathEdges : Finset (GridNode × GridNode) := (TwoGridPath.first D.m).edges
   have h_end (x : LevelCosets ϑ) (z : Bool) : x.family (z, 0, D.m) = 1 := by
-    have hne : ((z, 0, D.m) : GridNode) ≠ (true, 0, 0) := fun h ↦ by
-      have hm : D.m = 0 := congrArg (fun p : GridNode ↦ p.2.2) h
-      simp [m_eq_two_mul_varrho_add_two] at hm
+    have hne : ((z, 0, D.m) : GridNode) ≠ (true, 0, 0) := fun h ↦ by grind
     rw [LevelCosets.family, update_of_ne hne, LevelCosets.out_zero, dite_eq_right (lt_irrefl _)]
   have h_diag (x : LevelCosets ϑ) :
       x.family (true, 0, 0) = blockInlGL (D.gridDiagEquiv 0) (x.family (false, 0, 0)) := by
@@ -889,8 +885,7 @@ lemma sum_firstPathDatum_mul {ϑ : D.MFoldTwist} (gInf : GInf D.E (D.gridSigns t
       edgeCharProd x.family pathEdges * firstPointDatum (tupleAction x.family S) * periodAt S =
         ∑ S ∈ tuplesOn ϑ pathEdges, firstPointDatum S * periodAt S := by
     rw [← sum_tuplesOn_tupleAction x.family fun S ↦ firstPointDatum S * periodAt S]
-    refine sum_congr rfl fun S _ ↦ ?_
-    rw [h_period, mul_left_comm, ← mul_assoc]
+    grind
   simp only [firstPathDatum, sum_mul]
   rw [sum_comm, sum_eq_card_nsmul fun x _ ↦ h_translate x, card_univ, nsmul_eq_mul]
 

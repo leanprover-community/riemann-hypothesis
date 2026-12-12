@@ -1,7 +1,6 @@
 module
 
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
@@ -109,8 +108,6 @@ lemma IsBorelMatrix.mul_mul_inv_apply (ho : o.Injective) (hb : IsBorelMatrix o b
   -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; in that case `y k l` vanishes.
   have b_tri : o k < o i → b i k = 0 := fun h ↦ hb.left h
   have inv_tri : o j < o l → b⁻¹ l j = 0 := fun h ↦ hb.inv.left h
-  have h_further : o i ≤ o k → o l ≤ o j → o i - o j < o k - o l := by grind [Function.Injective]
-  change b i k * y k l * b⁻¹ l j = 0
   grind
 
 /-- Let `o` be injective and `J = diag ε`. The real coordinates (`skewCoords`: real plus imaginary
@@ -172,11 +169,7 @@ lemma prod_prod_ite_div_eq_prod_zpow_twoRho_sq (ho : o.Injective) {d : n → ℝ
   let r (i j : n) : ℝ := (if o j < o i then d i else 1) / if o i < o j then d i else 1
   have h_row (i : n) : d i ^ twoRho o ⊤ i = ∏ j : n, r i j := by
     simp [r, twoRho, zpow_sub₀ (hd i), prod_div_distrib, ← prod_filter]
-  have h_pair (i j : n) : (if o i < o j then d j / d i else d i / d j) = r i j * r j i := by
-    rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-    · simp [r, h_lt, h_lt.not_gt, div_eq_inv_mul]
-    · simp [r, hd, ho h_eq]
-    · simp [r, h_gt, h_gt.not_gt, div_eq_mul_inv]
+  have h_pair (i j : n) : (if o i < o j then d j / d i else d i / d j) = r i j * r j i := by grind
   calc _ = (∏ i : n, ∏ j : n, r i j) * ∏ i : n, ∏ j : n, r j i := by
         simp only [h_pair, prod_mul_distrib]
     _ = (∏ i : n, ∏ j : n, r i j) ^ 2 := by rw [sq, prod_comm (f := fun i j : n ↦ r j i)]
@@ -481,8 +474,7 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
     · simp [S, mem]
   calc _ = ∫⁻ y in D, .ofReal (w y / vol) * (openOrbit ε o).indicator (.ofReal ∘ f) (x * c y) :=
         lintegral_eq_cayleyChart _
-    _ = ∫⁻ y in S ∩ D, .ofReal (m y * w y / vol) * F (Φ (x * c y)) := by
-        rw [lintegral_congr pointwise, setLIntegral_indicator hS]
+    _ = ∫⁻ y in S ∩ D, .ofReal (m y * w y / vol) * F (Φ (x * c y)) := by simp_all
     _ ≤ ∫⁻ g, F (u⁻¹ * g) := by simpa only [inv_mul_cancel_left] using change fun g ↦ F (u⁻¹ * g)
     _ = ∫⁻ g, F g := lintegral_mul_left_eq_self F u⁻¹
 

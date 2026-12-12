@@ -1,11 +1,9 @@
 module
 
-import Mathlib.RingTheory.PicardGroup
-import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Link
-import Lib.Cohomology.Etale.Basic
 import New.Spanning.RemainingTerms.BorderedDeterminant
 import New.Spanning.Unfolding.Climbing
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The structure of a term
@@ -148,8 +146,7 @@ lemma mem_framePerp_iff_orthogonal :
     rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
   rw [← colSpan_framePair, framePerp, LinearMap.mem_ker, mulVecLin_apply]
   refine ⟨?_, fun hy ↦ dotProduct_eq_zero _ fun c ↦ ?_⟩
-  · rintro hy _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, h_form, hy, dotProduct_zero]
+  · simp_all
   · rw [dotProduct_comm, ← star_star c, ← h_form]
     exact hy _ ⟨star c, rfl⟩
 
@@ -441,7 +438,7 @@ lemma HasCellRank.finrank_linkedX₀_add_sub {j : Fin (𝔰.ϱ + 2)} (h_rank : S
   · rw [h_rank.linkedX₀_eq_top h_disc, Nat.sub_eq_zero_of_le
       (h_rank.le_of_termDisc_eq_zero h_disc), finrank_top, finrank_fintype_fun_eq_card, add_zero]
   · have h_top : 𝔰.ϱ < j.val := h_rank.lt_iff_termDisc_ne_zero.2 h_disc
-    have h_one : j.val - 𝔰.ϱ = 1 := by omega
+    have h_one : j.val - 𝔰.ϱ = 1 := by lia
     rw [h_one, finrank_linkedX₀_add_one h_disc]
 
 /-! ### The flags of the two frames and the cell rank -/

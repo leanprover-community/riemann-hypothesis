@@ -326,7 +326,7 @@ def integralBelow (n : ℕ) : Subring ℂ_[p]⟦X⟧ where
     rw [coeff_mul]
     refine sum_mem fun ⟨i, j⟩ hij ↦ ?_
     rw [HasAntidiagonal.mem_antidiagonal] at hij
-    exact mul_mem (hf i (by omega)) (hg j (by omega))
+    exact mul_mem (hf i (by lia)) (hg j (by lia))
 
 /-- A series lies in `integralBelow p n` if and only if its coefficients in degrees below `n` have
 norm at most one. -/

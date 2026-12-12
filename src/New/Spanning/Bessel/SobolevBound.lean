@@ -103,8 +103,7 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
   -- over `u` is at most `K`, and it vanishes unless all coordinates of `x` have norm at most `R`.
   let box : Set (UpperEntries 𝔰.n) := .pi ⊤ fun _ ↦ Metric.closedBall 0 R
   by_cases! hφy : ∀ u : (𝔰.middleGram (1 : ℂ)).besselU, φ (u * y) = 0
-  · rw [lintegral_congr hφy, lintegral_zero]
-    exact zero_le
+  · simp_all
   obtain ⟨u₀, hu₀⟩ := hφy
   -- Outside the box the integrand vanishes, by `hR` at `u₀ * y`.
   have h_zero (x : UpperEntries 𝔰.n) (hx : x ∉ box) (u : (𝔰.middleGram (1 : ℂ)).besselU0) :
@@ -145,12 +144,8 @@ lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ �
     ∫⁻ y : 𝔰.G₁, φ y * w y ≤
       K * ENNReal.ofReal ((2 * R) ^ (2 * 𝔰.n ^ 2)) * ∫⁻ y : 𝔰.G₁, w y ∂besselQuotMeasure := by
   -- Unfold along `besselU`; it suffices to bound the integral of `φ (s * y)` over `s ∈ besselU`.
-  have : MeasurableSMul₂ (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ :=
-    ⟨((continuous_subtypeVal.comp continuous_fst).mul continuous_snd).measurable⟩
-  have : SMulInvariantMeasure (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ volume :=
-    ⟨fun c s _ ↦ measure_preimage_mul volume c.val s⟩
   calc _ = ∫⁻ y, ∫⁻ u, φ (u • y) * w (u • y) ∂𝔰.besselHaar ∂besselQuotMeasure :=
-      (lintegral_orbitMeasure_lintegral (hφ.mul hw)).symm
+      (lintegral_cutoffMeasure_lintegral (hφ.mul hw)).symm
     -- The weight `w` is left invariant, so it leaves the inner integral.
     _ = ∫⁻ y, (∫⁻ u, φ (u.val * y) ∂𝔰.besselHaar) * w y ∂besselQuotMeasure := by
       refine lintegral_congr fun y ↦ ?_
@@ -368,7 +363,9 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {P c : ℝ} (hP : 1 ≤ P
   -- Let `χ` be a cutoff function for `𝖴⁰` and `χQ` its restriction to `realFrameGram ⁻¹' Q`.
   -- Compare both sides with `∫ χQ w` over `G₁`: by the open cell coordinates and by unfolding.
   obtain ⟨χ, χ_meas, χ_orbit⟩ : ∃ χ : 𝔰.G₁ → ENNReal,
-      Measurable χ ∧ ∀ γ, ∫⁻ u, χ (u.val * γ) ∂𝔰.besselHaar₀ = 1 := isUnimodularHaar_besselHaar₀.out
+      Measurable χ ∧ ∀ γ, ∫⁻ u, χ (u.val * γ) ∂𝔰.besselHaar₀ = 1 :=
+    let ⟨χ, hχ⟩ := isUnimodularHaar_besselHaar₀.exists_isOrbitCutoff
+    ⟨χ, hχ.measurable, hχ.lintegral_smul⟩
   let χQ : 𝔰.G₁ → ENNReal := (realFrameGram ⁻¹' Q).indicator χ
   have χQ_meas : Measurable χQ := χ_meas.indicator (hQ.preimage (by fun_prop [frameGram]))
   have Q_subset : Q ⊆ 𝔰.openCell := fun Z hZ ↦ (h_cell Z hZ).mem_openCell
@@ -462,9 +459,7 @@ private lemma New.RealPlace.norm_apply_lt_inv_pow_six_of_mem_cube {P : ℝ}
   have norm_x_le : ‖x‖ ≤ (P ^ 8)⁻¹ := by
     simpa [abs_of_pos hP] using dist_le_of_mem_pi_Icc hx (Set.left_mem_Icc.2 (hx.1.trans hx.2))
   calc ‖e x‖ ≤ P ^ 2 * (P ^ 8)⁻¹ / 8 := by grw [he x, norm_x_le]
-    _ = (P ^ 6)⁻¹ / 8 := by
-      rw [show P ^ 8 = P ^ 2 * P ^ 6 by ring, mul_inv, ← mul_assoc,
-        mul_inv_cancel₀ (pow_ne_zero 2 hP.ne'), one_mul]
+    _ = (P ^ 6)⁻¹ / 8 := by grind
     _ < (P ^ 6)⁻¹ := div_lt_self (by positivity) (by norm_num)
 
 /-- For `P ≥ 8 r`, where `r = 𝔰.r` is the size of the matrices in `G₁`, there are real coordinates
@@ -874,6 +869,6 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
           letters_le W_meas W_inv schur
     _ ≤ _ := by
       grw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← pow_add,
-        show 550 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) ≤ 2000 * 𝔰.n ^ 2 by omega]
+        show 550 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) ≤ 2000 * 𝔰.n ^ 2 by lia]
 
 end SobolevCell

@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.AffineMonoid.Basic
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
@@ -172,8 +171,7 @@ lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq
     rw [diagonal_transpose]
     exact blockTriangular_diagonal _
   have h_subst : toPoly n κ (schur κ (fun τ : Φ ↦ diagonal (x τ)) *ᵥ ζ) =
-      rowSubst (fun τ : Φ ↦ diagonal (x τ)) (toPoly n κ ζ) := by
-    simp [toPoly_schur FitsRanks.refl, detPow]
+      rowSubst (fun τ : Φ ↦ diagonal (x τ)) (toPoly n κ ζ) := by simp
   refine toPoly_injective ?_
   rw [h_subst, map_smul, hζ, map_smul, map_mul,
     rowSubst_weylKernel_permArray _ _ (h_triangular e),
@@ -226,9 +224,7 @@ lemma eq_smul_weylEval_of_diagramWeight_le (e : ∀ τ : Φ, n τ ≃ Fin (rankA
   -- `map_nablaBasis_eq_map_weylKernel_mul_weylEval` to it and cancel the hook number.
   funext i
   have h_form := map_nablaBasis_eq_map_weylKernel_mul_weylEval e i (fockPairing ℤ (toPoly n κ v))
-    fun h_ne τ a ↦ h_wt i (by
-      rw [fockPairing_toPoly_nablaBasis] at h_ne
-      exact right_ne_zero_of_mul h_ne) τ a
+    fun h_ne τ a ↦ h_wt i (by simp_all) τ a
   rw [fockPairing_toPoly_nablaBasis, ← toPoly_weylEval, fockPairing_toPoly_toPoly, mul_assoc]
     at h_form
   exact mul_left_cancel₀ (Int.cast_ne_zero.mpr hookNumber_pos.ne') h_form
@@ -257,16 +253,14 @@ lemma exists_comulMatrix_mulVec_eq_vec (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt
   have h_low (i' : WeylIndexFamily n α) (i : WeylIndexFamily n β) (h_ne : v i' i ≠ 0) (τ : Φ)
       (a : n τ) : diagramWeight (rankAt n) β (τ, e τ a) ≤ tableauWeight i τ a := by
     obtain h_zero | h_pos := Nat.eq_zero_or_pos (diagramWeight (rankAt n) β (τ, e τ a))
-    · rw [h_zero]
-      exact Nat.zero_le _
+    · simp_all
     have h_sum : tableauWeight i τ a + tableauWeight i' τ a =
         diagramWeight (rankAt n) γ (τ, e τ a) + diagramWeight (rankAt n) κ' (τ, e' τ a) :=
       tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero
         (schur_diagonal_mulVec_eq_smul_of_toPoly_eq e e' hζ) h_ne τ a
     have h_single : tableauWeight i' τ a ≤ diagramWeight (rankAt n) α (τ, 0) := by
       simpa using (sum_tableauWeight_le i' τ {a}).1
-    have h_count := h_wt τ a h_pos.ne'
-    omega
+    grind
   refine ⟨fun i' ↦ v i' ⬝ᵥ weylGramOver *ᵥ
     weylEval n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)), funext fun ⟨i, i'⟩ ↦ ?_⟩
   exact congrFun (eq_smul_weylEval_of_diagramWeight_le e (v i') (h_low i')) i
@@ -359,10 +353,7 @@ private lemma sum_range_mul_le_sum_Ico_mul_add {q : ℕ}
   calc ∑ h ∈ range (rankAt n τ), h * α τ h
     _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * α τ h := by
       refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
-      have h_pos : 0 < h := Nat.pos_of_ne_zero (left_ne_zero_of_mul h_ne)
-      have h_rank : h < rankAt n τ := mem_range.mp h_mem
-      refine mem_Ico.mpr ⟨le_of_not_gt fun h_lt ↦ right_ne_zero_of_mul h_ne ?_, h_rank⟩
-      exact hα τ h (mem_Ioo.mpr ⟨h_pos, h_rank⟩) h_lt
+      grind
     _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
       sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
 
@@ -575,8 +566,7 @@ private lemma exists_adjoint_mul_eq_smul_one
     calc schur (γ + κ') (blockScalar ι g 1) * C
       _ = G⁻¹ * (G * (schur (γ + κ') (blockScalar ι g 1) * C)) :=
         (nonsing_inv_mul_cancel_left _ _ hG_det).symm
-      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
-        rw [h_cancel, nonsing_inv_mul_cancel_left _ _ hG_det]
+      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by simp_all
   obtain ⟨m, hm⟩ := mem_range_scalar_of_commute_schur (T := T * C) fun g hg ↦ by
     have h_det : (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (det_ne_zero_of_left_inverse (hg τ))
@@ -654,8 +644,7 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
     exact mul_nonneg hM_nonneg (weylNormSq_nonneg ξ)
   · refine le_trans (le_of_mul_le_mul_right ?_ h_pos)
       (mul_le_mul_of_nonneg_right hM (weylNormSq_nonneg ξ))
-    rw [h_norm] at h_cs
-    linarith
+    grind
 
 /-- Let `B` be an integral matrix with
 `B * schur (γ + κ') (diag(g, 1)) = (∏ τ, det (g τ) ^ κ' τ (rankAt n τ)) • (schur κ₀ g * B)`

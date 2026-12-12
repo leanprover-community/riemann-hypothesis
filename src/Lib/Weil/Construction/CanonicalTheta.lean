@@ -65,14 +65,12 @@ lemma _root_.New.CoordChange.exists_theta_omega_map [RingHomInvPair σ σ] (V : 
   have h_heis (x : n₁ → 𝔸 E) (f : 𝒮 V₁) :
       V.ω g (D.map (V₁.ϱ x f)) = V.ϱ (g.adeleMatrix *ᵥ D.φ.symm x) (V.ω g (D.map f)) := by
     rw [← omega_rho, ← D.map_rho, D.φ.apply_symm_apply]
-  have h_norm : V.dataInner (V.ω g (D.map V₁.vacElem)) (V.ω g (D.map V₁.vacElem)) = 1 := by
-    rw [D.map_vacElem, dataInner_omega, dataInner_vacElem_vacElem]
+  have h_norm : V.dataInner (V.ω g (D.map V₁.vacElem)) (V.ω g (D.map V₁.vacElem)) = 1 := by simp
   have h_rat (x : n₁ → 𝔸 E) (hx : x ∈ V₁.ratVectors) : g • D.φ.symm x ∈ V.ratVectors :=
     hΓ (D.φ.symm x) (by rwa [D.φ.apply_symm_apply])
   -- the functional `f ↦ σ (θ_V (ω(g) (D.map f)))`
   let F : Heisenberg.IsVacuum.Model (adelicHeisenberg E s₁) →L[ℂ] ℂ :=
     σ.toSemilinearMap.mkContinuous 1 (by simp) ∘SL V.rawTheta ∘SL (V.ω g ∘SL D.map (V₁ := V₁))
-  have : ContinuousConstSMul (G E s) (n → 𝔸 E) := ContinuousSMul.continuousConstSMul
   obtain ⟨h_inv, h_mean⟩ : V₁.IsThetaFunctional F :=
     V.isThetaFunctional_rawTheta.comp V (V.ω g ∘SL D.map (V₁ := V₁))
       (D.φ.symm.trans (.mk' (.smul g) (mulVec_add _))) h_rat h_heis h_norm
@@ -82,8 +80,7 @@ lemma _root_.New.CoordChange.exists_theta_omega_map [RingHomInvPair σ σ] (V : 
   obtain ⟨c, hc⟩ := IsThetaFunctional.eq_smul ⟨h_inv, h_mean⟩ h_inv₁
   have h_sq : c * starRingEnd ℂ c = 1 := by
     -- each term of the mean of `θ_{V₁}` is `c c̄` times the term of the mean of `F`
-    simpa only [hc, _root_.smul_apply, smul_eq_mul, map_mul, mul_mul_mul_comm c,
-      quotMean_const_mul, h_mean, mul_one] using h_mean₁
+    simpa [hc, mul_mul_mul_comm c, h_mean] using h_mean₁
   simp only [theta_eq_rawTheta]
   exact ⟨c, CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr h_sq),
     fun f ↦ DFunLike.congr_fun hc f⟩

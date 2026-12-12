@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
 import Std.Tactic.BVDecide.Normalize.BitVec
 public import New.Determinant.AuxiliaryForms.PathData
 public import New.Determinant.Chain.Moduli
@@ -49,6 +48,8 @@ Notions from other files:
 @[expose] public section
 
 noncomputable section
+
+open TauCeti (GridPath TwoGridPath)
 
 namespace New.Data
 
@@ -647,13 +648,13 @@ noncomputable def squarePair (ha : a < D.m) (hb : b < D.m) : D.CriticalPair wher
 /-- The pair `squarePair ha hb` of the square `(a, b)` is ramified: its tame part is nontrivial
 exactly at the chosen places. -/
 lemma isRamified_squarePair (ha : a < D.m) (hb : b < D.m) : (squarePair ha hb).IsRamified :=
-  D.chiMLocal_zpow_ne_one_iff_isChosen (a + 1 + (b + 1)) (by omega) (by omega)
+  D.chiMLocal_zpow_ne_one_iff_isChosen (a + 1 + (b + 1)) (by lia) (by lia)
 
 /-- For `i, j < D.m` the ratio `turnRatio i j` of a turn is the product of the ratios of Hecke
 values of a ramified critical pair at the powers `ϑ ^ (j + 1)` of the twists. -/
 lemma isRamifiedRatio_turnRatio {i j : ℕ} (hi : i < D.m) (hj : j < D.m) :
     D.IsRamifiedRatio (D.turnRatio i j) :=
-  ⟨squarePair hi hj, ⟨j + 1, by omega, by omega⟩, isRamified_squarePair hi hj, fun _ ↦ rfl⟩
+  ⟨squarePair hi hj, ⟨j + 1, by lia, by lia⟩, isRamified_squarePair hi hj, fun _ ↦ rfl⟩
 
 lemma isRamifiedRatio_turnRatio_of_mem (s : ℕ × ℕ)
     (hs : s ∈ Finset.range D.m ×ˢ Finset.range D.m) : D.IsRamifiedRatio (D.turnRatio s.1 s.2) :=
@@ -695,7 +696,6 @@ lemma edgeChar_columnEdge_mul_rowEdge (ϑ : D.MFoldTwist) :
       (gridModulus ϑ).charOfTamePart ((squarePair ha hb).tamePart * ϑ.tamePart ^
         ((if z then a else b) + 1)) := by
   rw [edgeChar, edgeChar, ← charOfTamePart_gridModulus_mul]
-  congr 1
   -- One of the two tame parts carries a power of the twist, the other the trivial twist.
   have h_one : (1 : D.Twist).tamePart = 1 := rfl
   cases z <;> simp [squarePair, liftTamePart, TameChar.pow, h_one, zpow_add, mul_assoc, mul_comm,

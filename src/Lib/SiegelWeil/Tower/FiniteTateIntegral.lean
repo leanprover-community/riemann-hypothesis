@@ -305,8 +305,7 @@ lemma _root_.New.measurePreserving_of_involutive_mulEquiv {G : Type*} [Group G]
   have h_factor : mulEquivHaarChar e ^ 2 = 1 := by
     rw [pow_two, ← mulEquivHaarChar_trans, h_square, mulEquivHaarChar_refl]
   have h_one : mulEquivHaarChar e = 1 :=
-    (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
-      h_factor
+    (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by simp : (2 : ℕ) ≠ 0)).1 h_factor
   exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map μ e⟩
 
 variable (E) in
@@ -325,7 +324,6 @@ lemma exists_haar_ideleParts : ∃ ρ : Measure (𝔸f E)ˣ, IsHaarMeasure ρ �
     ∀ β : Bool,
       MeasurePreserving ((poissonVariable E β).trans (ideleParts E)) haar (haar.prod ρ) := by
   let m : Measure ((InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ) := haar.prod haar
-  have : IsHaarMeasure m := prod.instIsHaarMeasure haar haar
   let c : NNReal := haarScalarFactor (haar.map (ideleParts E)) m
   have h_map : haar.map (ideleParts E) = haar.prod (c • haar) :=
     (isMulLeftInvariant_eq_smul (haar.map (ideleParts E)) m).trans (prod_smul_right c).symm
@@ -405,7 +403,7 @@ lemma integral_ideleClass_tsum {β : Bool} {ρ : Measure (𝔸f E)ˣ} [SFinite �
       (Y₁ × Y₂ × (InfinitePlace E → ℂ)ˣ) × (𝔸f E)ˣ :=
     fun (((a, y₁), y₂), ξ) ↦ ((y₁, y₂, (φ (a, ξ)).1), (φ (a, ξ)).2)
   have hφ : MeasurePreserving φ (((principalAdeleUnits E).quotMeasure haar).prod count)
-      (haar.prod ρ) := hρ.comp (measurePreserving_orbitMeasure.mul_right _ (j.symm c))
+      (haar.prod ρ) := hρ.comp (measurePreserving_cutoffMeasure.mul_right _ (j.symm c))
   have hT : MeasurePreserving T (m.prod count) ((m₁.prod (m₂.prod haar)).prod ρ) :=
     measurePreserving_prod_parameters hφ m₁ m₂
   obtain ⟨J, hJ⟩ := exists_equiv_principalAdeleUnits E β

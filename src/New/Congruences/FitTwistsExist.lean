@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.FirstOrder.TraceRelations
 public import New.Determinant.Twist.FitTwists
 import New.Congruences.FirstOrder.DenominatorBound
@@ -217,8 +216,7 @@ lemma isNegligible_denominatorError :
         rw [mul_sum, mul_sum, ← sum_add_distrib]
         refine sum_congr rfl fun l _ ↦ ?_
         rw [denominatorError_eq_natCast, ENNReal.toReal_natCast]
-        push_cast [c]
-        ring
+        grind
     _ ≤ D.t * D.x ^ 2000 + c * log D.chosenGroupOrder := by
         grw [(isNegligible_padicValNat_oddClassBound D).sum_mul_log_le T hT,
           sum_padicValNat_mul_log_le T hT le_rfl]
@@ -323,7 +321,7 @@ lemma exists_isMainSummand_mainPair {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {ι 
     hq.hasLiftRank
   have h_weight (v : D.Φ) : q.negWeight v - q.z + 2 * q.z / 2 = q.negWeight v := by
     grind [q.le_negWeight v]
-  have h_shift : ((1 : ℕ) - (2 * q.z - 1 : ℕ) : ℤ) / 2 = 1 - q.z := by omega
+  have h_shift : ((1 : ℕ) - (2 * q.z - 1 : ℕ) : ℤ) / 2 = 1 - q.z := by lia
   have h_jump (s c z : ℤ) : 0 - (1 - z - s * -c) = z - 1 - s * c := by ring
   simpa only [DescentPair.rankDiff, Fintype.card_unit, h_card, h_weight, h_shift,
     Multiset.map_singleton, h_jump] using isMainSummandWeights_mainPair hq

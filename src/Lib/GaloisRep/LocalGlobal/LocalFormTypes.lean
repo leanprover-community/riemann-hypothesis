@@ -178,7 +178,6 @@ lemma IsEigenform.of_mem_cyclicSpan {y : localFormRep V κ hw} {P : FinPlace E �
     -- is an eigenvector with eigenvalue `t j`
     apply End.mem_eigenspace_iff.mp (hy ((heckeSplit _ hsplit j).eigenspace (t j)) ?_)
     rintro _ ⟨g, rfl⟩
-    apply End.mem_eigenspace_iff.mpr
     simpa [h_hecke j] using
       (heckeSplit_comm_of_trivialOn (π := V.formTranslation κ) (v := x) hsplit j (h_triv g)).symm
 
@@ -205,8 +204,7 @@ lemma hasHeckePolyAt_iff_localFormRep {P : Polynomial ℂ} :
     · simp [r, indicator, basicDoubleCoset, reindex_equiv (equivFin n).symm]
     · simp
   rw [hasHeckePolyAt_iff, mem_sphericalAt_iff hw, h_fixed]
-  refine and_congr_right fun hx ↦ ?_
-  simp only [h_hecke hx]
+  simp_all
 
 end LocalTranslates
 

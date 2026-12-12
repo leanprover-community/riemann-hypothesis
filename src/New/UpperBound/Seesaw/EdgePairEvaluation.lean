@@ -642,7 +642,7 @@ lemma GradeZeroPart.diagonal_eq_conj (Z : GradeZeroPart V V'' w) (f : ℤ → E)
   have h : diagonal (fun i ↦ f (w i)) * V.J = V.J * diagonal (fun i ↦ f (-w i)) := by
     ext a b
     by_cases hab : w a + w b = 0
-    · simp [show w a = -w b by omega, mul_comm]
+    · simp [show w a = -w b by lia, mul_comm]
     · simp [Z.J_eq_zero_of_add_ne_zero hab]
   simp [← h, Matrix.mul_assoc]
 
@@ -651,7 +651,7 @@ lemma GradeZeroPart.inv_J_apply_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' 
     (hab : w a + w b ≠ 0) : V.J⁻¹ a b = 0 := by
   -- Project onto the weight of the column and take the (a, b) entry.
   have h := congrArg (V.J⁻¹ * ·) (Z.diagonal_eq_conj (fun t ↦ if t = w b then 1 else 0))
-  simpa [← Matrix.mul_assoc, show -w a ≠ w b by omega] using congr_fun₂ h a b
+  simpa [← Matrix.mul_assoc, show -w a ≠ w b by lia] using congr_fun₂ h a b
 
 /-- Weight multiplicities are invariant under reflection across zero. -/
 lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (p : ℤ → Prop)
@@ -695,7 +695,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
       simp [card_subtype, ← Z.mem_range_index, ← card_range Z.index]
     have h_pos_neg : Fintype.card {i : ι // 0 < w i} = Fintype.card {i : ι // w i < 0} := by
       simpa using Z.card_weight_eq_card_neg_weight (0 < ·)
-    omega
+    lia
 
 /-- If `V''` is the weight-zero part of `V`, all weights are even and `Y'` has a string of even
 length, then `Hom(X', V'')` is the weight-zero part of `Hom(V', V)`. -/
@@ -880,7 +880,7 @@ lemma _root_.New.Seesaw.GradeZeroPart.zeroTerm_hom_omega (Z : GradeZeroPart V V'
       grind
   · -- The weight of `Y'` is negative at `j = s' / 2` indices.
     obtain ⟨j, rfl⟩ := hs'
-    simp (disch := omega) [C, det_blockDiagonal _, ↓reindex_equiv Y'.indexEquiv, ↓prod_sum_type,
+    simp (disch := lia) [C, det_blockDiagonal _, ↓reindex_equiv Y'.indexEquiv, ↓prod_sum_type,
       ↓Fin.prod_univ_add, prod_ite, ite_eq_right, ← two_mul, apply_ite Matrix.det,
       det_ratCoordMatrix, ← Equiv.coe_prodComm, -inv_pow, det_inclX]
   · -- On the rows of weight `≤ 0` the embedding of the zero part intertwines, by `h_comm`.
@@ -952,7 +952,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     norm_cast
     refine congrArg _ (Additive.ofMul.injective ?_)
     simp
-    match_scalars <;> omega
+    match_scalars <;> lia
   · -- The group element is the identity away from weight zero.
     simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv, ratCoordMatrix_sum,
       ratCoordMatrix_inclX, Matrix.one_apply]
@@ -1131,7 +1131,7 @@ variable {P : Parameters} {D : Data P}
 `D.indexEquivY k`. As `D.m = 2 ϱ + 2`, the hypothesis says `k < D.m` and the length is
 `D.m - 1 - k`. The constant of the generic character, `-(j * (D.M * P.deltaE D.towerExp))⁻¹` with
 `j` the purely imaginary element of `New.WeilData`, does not depend on `k`. -/
-def gradingY (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1 := by omega) :
+def gradingY (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1 := by lia) :
     Grading (D.spaceY k) D.N (D.X k) (2 * D.ϱ + 1 - k) where
   indexEquiv := D.indexEquivY k (by grind)
   gram_eq := D.spaceY_gram_eq k (by grind)

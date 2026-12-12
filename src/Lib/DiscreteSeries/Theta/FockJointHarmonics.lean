@@ -109,10 +109,7 @@ theorem hasLargeGap [Fintype ι] {A : ℕ} (hA : A ≤ Fintype.card ι) :
   have mul_le : card R * card C ≤ card R * card C ^ 2 :=
     Nat.mul_le_mul_left (card R) (Nat.le_self_pow two_ne_zero (card C))
   refine hm.hasGap_row.mono ?_
-  calc gapThreshold R A
-      ≤ 500 * card R ^ 3 + card R * card C ^ 2 :=
-        Nat.add_le_add_left ((hA.trans_eq card_eq).trans mul_le) _
-    _ ≤ 500 * (card R + card C) ^ 3 := by ring_nf; lia
+  grind
 
 /-- If `l` and `l'` match, a row is matched with at most one column. -/
 theorem col_eq_of_isMatchedPair {r : R} {c d : C}

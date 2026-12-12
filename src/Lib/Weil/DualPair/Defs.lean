@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient -- shake: keep (needed public by an exposed definition)
-import Mathlib.Topology.Algebra.Group.Units
 import Lib.General.Measure.HaarNormalisation
 public import Mathlib.Topology.Algebra.Star.Unitary -- shake: keep (needed public by an exposed definition)
 public import Lib.Weil.MixedModel.NamedData
@@ -707,8 +706,7 @@ lemma schrodingerOp_single_eq_mean_translate_projOn {s : n → ℤˣ} (V : Space
           (V.projOn 𝔪.places f) := by
     rw [V.finHeisenbergOp_eq_rho_of_dotProduct_self_eq_zero (h_norm _),
       ← 𝔪.schrodingerOp_char_eq_translate_projOn V (u b), hu b]
-  simp only [h_inv, map_smul, map_sum, _root_.smul_apply,
-    _root_.sum_apply, h_term]
+  simp_all
 
 end New.Modulus
 

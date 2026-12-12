@@ -84,8 +84,7 @@ variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ}
 theorem _root_.Fin.rev_val_eq_rev_val_add_one_of_covBy {n : ℕ} {i j : Fin n} (h : i ⋖ j) :
     i.rev.val = j.rev.val + 1 := by
   have h_succ : i.val + 1 = j.val := Nat.covBy_iff_add_one_eq.mp (Fin.covBy_iff.mp h)
-  rw [Fin.val_rev, Fin.val_rev]
-  omega
+  grind
 
 /-- Exchanging two neighbouring components of `θ` in `torusChar θ` amounts to exchanging the entries
 of the argument, up to the factor `normAbsChar (t i / t j)`. Here `normAbsChar` is the absolute
@@ -144,7 +143,7 @@ from `j - 1` to `j` and nowhere else. -/
 private lemma stepTorus_mem_dominantTorus (hϖ : v ϖ.val = exp (-1)) (j : Fin N) :
     stepTorus ϖ j ∈ dominantTorus := by
   simp +decide [dominantTorus, stepTorus, apply_ite, ite_apply, hϖ, Monotone]
-  omega
+  lia
 
 /-- Let `ϖ` be a uniformiser, `j = i + 1`, and `t` dominant with `v (t i) < v (t j)`. Then
 `t / stepTorus ϖ j` is still dominant. -/
@@ -271,12 +270,12 @@ private lemma IsExponent.swap_compactMean_apply_diagGL_of_apply_eq_zero
     -- Split off one factor `w`: `t / w` is still dominant, and the order drops by one.
     have h_log : log (v (t j).val) - log (v (t i).val) = m + 1 := by
       rw [← log_div (by simp) (by simp), ← map_div₀, ← val_div_eq_div_val]
-      omega
+      lia
     have htw : t / w ∈ dominantTorus := div_stepTorus_mem_dominantTorus hϖ hcov ht <|
-      (log_lt_log (by simp) (by simp)).mp (by omega)
+      (log_lt_log (by simp) (by simp)).mp (by lia)
     have h_gap' : (v ((t / w) j / (t / w) i).val).log.toNat = m := by
       simp [w, stepTorus, hϖ, hij]
-      omega
+      lia
     have hl_Uw : l (U w z) = 0 := by simp [U, hl hw, hz]
     have h_eig_w : l_mean (U w z) = torusChar (θ ∘ Equiv.swap i j) w * l_mean z := by
       -- the quadratic relation with `κ = 0`: `l` vanishes at the diagonal translates of `U_w z`
@@ -329,9 +328,7 @@ private lemma IsExponent.apply_permGL_swap_compactMean_ne_zero {ξ : (Fin N → 
     have h_quad : Nat.card 𝓀[F] • l (ρ (permGL (Equiv.swap i j)) (compactMean ρ.ρ proIwahori y)) =
         l (ρ (permGL (Equiv.swap i j)) y) + (Nat.card 𝓀[F] - 1) • (0 : ℂ) :=
       quadratic_relation hcov 0 hl.apply_proIwahori (transvectionGL_apply_permGL_inv hx h_gt) h_diag
-    have h_rhs_ne : l (ρ (permGL (Equiv.swap i j)) y) + (Nat.card 𝓀[F] - 1) • (0 : ℂ) ≠ 0 := by
-      simpa using hl_swap_y
-    exact right_ne_zero_of_smul (h_quad.trans_ne h_rhs_ne)
+    grind
 
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
@@ -539,9 +536,8 @@ private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ
     ∀ᶠ n : ℕ in Filter.atTop, l (ρ (diagGL (s ^ n)) z) = 0 := by
   induction hz using span_induction with
   | zero => simp
-  | add z₁ z₂ _ _ h₁ h₂ =>
-    filter_upwards [h₁, h₂] with n h₁n h₂n using by rw [map_add, map_add, h₁n, h₂n, add_zero]
-  | smul a z _ h => filter_upwards [h] with n hn using by rw [map_smul, map_smul, hn, smul_zero]
+  | add z₁ z₂ _ _ h₁ h₂ => filter_upwards [h₁, h₂] with n h₁n h₂n using by simp_all
+  | smul a z _ h => filter_upwards [h] with n hn using by simp_all
   | mem z hz_mem =>
     -- Write `g = u t σ k` with `u` unitriangular and `k ∈ proIwahori`. For large `n`, `s ^ n`
     -- conjugates `u` into `proIwahori` and `s ^ n * t` is dominant.
@@ -1052,7 +1048,6 @@ lemma New.exists_sorted_of_detChar {F : Type*} [Field F] [Valued F ℤᵐ⁰] [C
     θ ∘ σ, b ∘ e.symm ∘ σ, hz_eig, h_anti, fun a ↦ ?_, fun t ht i ↦ ?_⟩
   · -- `σ` followed by `e⁻¹` carries the fibres of `b ∘ e.symm ∘ σ` onto those of `b`
     exact card_congr ((σ.trans e.symm).subtypeEquiv fun _ ↦ Iff.rfl)
-  · rw [← hR_apply ⟨t, ht.le⟩]
-    simp [hθ _ t ht, hτ_single]
+  · grind
 
 end ExponentOfLabel

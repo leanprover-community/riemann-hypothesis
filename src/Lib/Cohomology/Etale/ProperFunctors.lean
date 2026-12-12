@@ -8,7 +8,6 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.Cohomology.Etale.RelativeChains
 public import Lib.Cohomology.ProperBaseChange.PlaceSpace
-import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.General.Geometry.PointsOfProperSchemes
 
 /-!
@@ -225,10 +224,7 @@ private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ A
     obtain ⟨t, ht⟩ := h_colim (c := c)
     have hc : ∀ b : c, a < b := fun b ↦ (hc_sub b b.property).1
     have h_le_vertex : ∀ b ∈ c, b ≤ t.pt := fun b hb ↦ leOfHom (t.ι.app ⟨b, hb⟩)
-    have hat : a < t.pt := (hc ⟨z, hz⟩).trans_le (h_le_vertex z hz)
-    refine ⟨t.pt, hat, fun h_pt ↦ ?_, h_le_vertex⟩
-    obtain ⟨d, hd⟩ := h_desc t ht hc ⟨z, hz⟩ hat h_pt
-    exact (hc_sub d d.property).2 hd
+    grind
   · -- if `P` holds strictly above `m`, it holds at `m`
     refine fun m ham hm ↦ h_step m (F.map ham.le.hom y) fun b hb ↦ ?_
     rw [← F.map_comp_apply]
@@ -395,8 +391,7 @@ private lemma bijective_map_fromPreimage_or_exists_isIdempotentElem {U : Ideal R
       fun y ↦ ⟨0, (h_vanish u _).trans (h_vanish u y).symm⟩⟩
   · -- `a` is proper and no idempotent splits it
     refine h_conn a ha (fun e he ↦ ?_) n
-    by_contra h_not
-    exact h_no_split ⟨e, he, not_or.mp h_not⟩
+    grind
 
 /-- The canonical cocone over a set `c` of ideals with vertex `sSup c`. -/
 private def sSupCocone (c : Set (Ideal R)) :

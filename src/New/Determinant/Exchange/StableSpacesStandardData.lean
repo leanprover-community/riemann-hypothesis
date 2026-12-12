@@ -8,9 +8,9 @@ import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.HeckeCharacter.TameModulus
-import Lib.Cohomology.Etale.Basic
 import Lib.Weil.DualPair.ThetaIntegrals
 import New.Determinant.Exchange.MatchingPartners
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # Criteria for a function with a matched function to lie in a stable space; vanishing of lifts
@@ -675,11 +675,9 @@ lemma New.Exchange.IsEquivariantLift.partialMean_shear
     let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ :=
       Ψ (y + (x⁻¹.adeleMatrix * u).map (componentsAt 𝔠) *
         ((c * x.adeleMatrix).map (componentsAt 𝔠) * y))
-    Ψ' ∈ M ∧ A.partialMean B D T (𝒟 Ψ') x = A.partialMean B D T (𝒟 Ψ) (ν⁻¹ * x) := by
-  intro Ψ'
-  obtain ⟨h_mem, h_shift⟩ : Ψ' ∈ M ∧ ∀ y : G E r, 𝒟 Ψ' (y * x) = 𝒟 Ψ (y * (ν⁻¹ * x)) :=
-    h_lift.apply_shear hΨ hν hc x
-  exact ⟨h_mem, by simp only [partialMean, centerCoeff, ← mul_assoc, h_shift]⟩
+    Ψ' ∈ M ∧ A.partialMean B D T (𝒟 Ψ') x = A.partialMean B D T (𝒟 Ψ) (ν⁻¹ * x) :=
+  (h_lift.apply_shear hΨ hν hc x).imp_right fun h_shift ↦ by
+    simp only [partialMean, centerCoeff, ← mul_assoc, h_shift]
 
 /-- Let `𝒟` be an equivariant lift on `M`. Let `A` split one isotropic line off `X`, `B` split `b`
 planes off what remains and `D` split `X` over `W₁`, and let the adelic isotropic frame `kAdelic` of
@@ -816,8 +814,7 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
     map_shear_stdColDatum_eq (adaptedFrame 𝔠.readsAt D).blockRelations.isIntMatrix_dualL L'_mul_k
       c_mul_k
       h_lift.le_schwartzBruhat Λ_translate h_frame Ψ'_mem
-  calc A.partialMean (removePlanes b W) D T (𝒟 Ψ) (ν * g)
-      = Λ Ψ' := by rw [Λ_shear, (hΛ Ψ h_frame).1]
+  calc A.partialMean (removePlanes b W) D T (𝒟 Ψ) (ν * g) = Λ Ψ' := by grind
     _ = A.partialMean (removePlanes b W) D T (𝒟 Ψ') (ν * g) := (hΛ Ψ' Ψ'_mem).1
     _ = A.partialMean (removePlanes b W) D T (𝒟 Ψ) (ν⁻¹ * (ν * g)) := mean_shear
     _ = _ := by rw [inv_mul_cancel_left]

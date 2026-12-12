@@ -304,7 +304,7 @@ private lemma tsum_integral_classTerm_orbit_eq_zero
     term_smul stab_eq mem_orbit
   obtain ⟨-, -, sum_eq⟩ := unfold (.inl (lintegral_tsum_enorm_classTerm_lt_top Y' α Φ hW hd h S))
   exact sum_eq.trans
-    (integral_quotMeasure_eq_zero_of_twist _ fixes (by fun_prop) c_norm c_ne twist)
+    (Subgroup.integral_cutoffMeasure_eq_zero_of_twist _ (by fun_prop) fixes c_norm c_ne twist)
 
 /-- Let `W` on `Y.besselGroup` be equivariant (`New.Grading.IsEquivariant`) and let `d` be odd under
 `Y'.stringReversal`. Let `S` be a set of classes of rational matrices modulo `Y.nonnegMaps d` that

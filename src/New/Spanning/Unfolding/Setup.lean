@@ -1,12 +1,8 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Bessel.Basic
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
@@ -166,7 +162,7 @@ attribute [scoped simp] N_prime levelPrime_prime_and_ne
 
 /-- 1000 (2ϱ + 2) ≤ k. -/
 lemma thousand_mul_le_k (S : Filling E 𝔰) : 1000 * (2 * 𝔰.ϱ + 2) ≤ 𝔰.k :=
-  Nat.le_trans (Nat.mul_le_mul_left 1000 (Nat.le_self_pow (by decide : 9 ≠ 0) _)) S.pow_le_k
+  Nat.le_trans (Nat.mul_le_mul_left 1000 (Nat.le_self_pow (by simp : 9 ≠ 0) _)) S.pow_le_k
 
 /-- 0 < k. -/
 lemma k_pos (S : Filling E 𝔰) : 0 < 𝔰.k := by grind [S.thousand_mul_le_k]
@@ -180,8 +176,8 @@ lemma pow_chain (S : Filling E 𝔰) :
           Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hn 2)
         _ = 𝔰.n ^ 6 := (Nat.pow_add 𝔰.n 2 4).symm
   · have hpos : 1 ≤ 𝔰.n ^ 6 := Nat.one_le_pow _ _ 𝔰.ϱ.succ_pos
-    calc 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 6 * 15 := by omega
-         _ ≤ 𝔰.n ^ 6 * 𝔰.n := Nat.mul_le_mul_left _ (by omega)
+    calc 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 6 * 15 := by lia
+         _ ≤ 𝔰.n ^ 6 * 𝔰.n := Nat.mul_le_mul_left _ (by lia)
          _ = 𝔰.n ^ 7 := (Nat.pow_succ 𝔰.n 6).symm
   · calc 𝔰.n ^ 7 ≤ 𝔰.n ^ 9 := Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by decide)
          _ ≤ (2 * 𝔰.ϱ + 2) ^ 9 := Nat.pow_le_pow_left (by unfold Shape.n; omega) _
@@ -665,22 +661,22 @@ lemma discreteTopology_map_ratToInf :
 rational unipotent u with h_c⁻¹ u h_c in the principal level K(M). Let Γ be the image of `K` under
 `S.ratToInf`, the rescaled images at the infinite places of `E`. Then Γ lies in the product of the
 unitary groups `𝔰.G₁` and is discrete. There is a measurable β with values in [0, ∞] such that
-∑_{u∈K} β(`S.ratToInf u` · y) = 1 for all y. Also β is a cutoff (`New.IsCutoff`) for Γ with counting
-measure: its sum over Γ-translates is 1. -/
+∑_{u∈K} β(`S.ratToInf u` · y) = 1 for all y. Also β is an orbit cutoff (`IsOrbitCutoff`) for Γ with
+counting measure, so its sum over Γ-translates is 1. -/
 lemma exists_cutoff_classUnipotent :
     let Γ := Subgroup.map (S.ratToInf.domRestrict (S.classUnipotent c)) K
     ∃ β : (InfinitePlace E → 𝔰.G₁) → ENNReal,
       Measurable β ∧
       (∀ y : InfinitePlace E → 𝔰.G₁, ∑' u : K, β (S.ratToInf u * y) = 1) ∧
       DiscreteTopology Γ ∧
-      IsCutoff (H := Γ) Measure.count β := by
+      IsOrbitCutoff (H := Γ) Measure.count β := by
   intro Γ
   have h_disc : DiscreteTopology Γ := S.discreteTopology_map_ratToInf K
   -- An entry of `u` is determined by its image under an embedding, so `K` maps injectively.
   have h_inj : Function.Injective (S.ratToInf.domRestrict (S.classUnipotent c)) :=
     S.ratToInf_injective.comp Subtype.val_injective
   -- Take a cutoff `β` of `Γ` for the counting measure; `K` maps bijectively onto `Γ`.
-  obtain ⟨β, hβ_meas, hβ_int⟩ := (hasCutoff_count (Γ := Γ)).out
+  obtain ⟨β, hβ_meas, hβ_int⟩ := (hasOrbitCutoff_count Γ).exists_isOrbitCutoff
   refine ⟨β, hβ_meas, fun y ↦ ?_, h_disc, hβ_meas, hβ_int⟩
   calc
     ∑' u : K, β (S.ratToInf u * y) = ∑' γ : Γ, β (γ • y) :=
@@ -802,6 +798,21 @@ def termsOfLink (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E))
   {γ : S.G E | S.termDisc γ ≠ 0 ∧ link γ = Λ}
 
 export IsAdmissible (one_le_abs_realM abs_realM_le N_le)
+
+/-- Let `S` satisfy the standing hypotheses `S.IsAdmissible`, which give `1 ≤ |κ_v| ≤ b ^ 23` for
+`κ_v = S.realM v` and `b = S.b`. At the infinite place `v` of the CM field `E`, the scale factors
+`S.basisScale v` of the normalised basis at two vectors of the frame differ in norm by a factor at
+most `b ^ (23 ϱ)`. -/
+lemma norm_basisScale_besselFrame_le [S.IsAdmissible] (v : InfinitePlace E) (a k : Fin (𝔰.ϱ + 1)) :
+    ‖S.basisScale v (𝔰.besselFrame a)‖ ≤ S.b ^ (23 * 𝔰.ϱ) * ‖S.basisScale v (𝔰.besselFrame k)‖ := by
+  have hκ : 1 ≤ |S.realM v| := one_le_abs_realM v
+  have h_pow : |S.realM v| ^ (𝔰.ϱ - a) ≤ S.b ^ (23 * 𝔰.ϱ) * |S.realM v| ^ (𝔰.ϱ - k) :=
+    calc |S.realM v| ^ (𝔰.ϱ - a) ≤ |S.realM v| ^ 𝔰.ϱ := pow_le_pow_right₀ hκ (𝔰.ϱ.sub_le a)
+      _ ≤ S.b ^ (23 * 𝔰.ϱ) := by grw [abs_realM_le, pow_mul]
+      _ ≤ _ := le_mul_of_one_le_right (pow_nonneg (by linarith [S.one_le_b]) _) (one_le_pow₀ hκ)
+  simp only [basisScale_besselFrame, norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+    ← mul_div_assoc]
+  gcongr
 
 end Filling
 

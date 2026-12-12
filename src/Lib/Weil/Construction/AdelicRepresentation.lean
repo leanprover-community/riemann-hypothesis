@@ -602,7 +602,7 @@ lemma summable_modelInner (f' f : Model (adelicHeisenberg E s)) :
   -- both steps: the sum is at most `M * ‖f‖` times the number of rational points in a compact set
   -- `B`, which is finite.
   have h_vac_ne : (IsVacuum.vacElem : Model (adelicHeisenberg E s)) 0 ≠ 0 := by simp [vacuumFn]
-  have h_int : Integrable f' vacuumMeasure := f'.prop.left
+  have h_int : Integrable f' vacuumMeasure := f'.integrable
   -- The coefficient of `f'` on a translate of the vacuum is a value of `f'`.
   have h_norm (z x : n → 𝔸 E) :
       ‖modelInner f' (heisenbergOp (z + ContinuousAddMonoidHom.id (n → 𝔸 E) x) IsVacuum.vacElem)‖ₑ =
@@ -796,9 +796,7 @@ lemma exists_eq_apply_smul (hθ : V.IsThetaFunctional θ) :
       simpa only [one_mul] using
         (hθ.isRatInvariant.hasSum_modelInner hθ.isRatInvariant hθ.quotMean_eq_one u g).mul_left c
     exact (hθ.isRatInvariant.hasSum_modelInner hℓ hc u g).unique h_sum_θ
-  have h_c_eq : ℓ u = c := by simpa [hu] using h_apply_mul u
-  calc ℓ f = c * θ f := by simpa [hu] using h_apply_mul f
-    _ = (ℓ u • θ) f := by simp [h_c_eq]
+  simp_all
 
 /-- If θ is a theta functional of V, every bounded functional ℓ on `Model (adelicHeisenberg E s)`
 invariant under the Heisenberg operators ρ(γ), γ a rational point of V, is a complex multiple of
@@ -931,8 +929,7 @@ lemma exists_isThetaFunctional_signedSpace :
     grind [h_prod_eq x y, h_prod_eq y y, star_ne_zero.mpr hy]
   refine ⟨c • θ, ⟨fun γ hγ f ↦ by simp [h_inv γ hγ f], ?_⟩, hc_mul⟩
   -- |c · a|² = |a|², which has mean 1.
-  have h_norm (x : n → 𝔸 E) : c * a x * star (c * a x) = a x * star (a x) := by
-    rw [star_mul', mul_mul_mul_comm, hc_norm, one_mul]
+  have h_norm (x : n → 𝔸 E) : c * a x * star (c * a x) = a x * star (a x) := by simp_all
   exact (congrArg _ (funext h_norm)).trans h_mean
 
 variable {n' : Type _} [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ}
@@ -997,7 +994,6 @@ lemma isThetaFunctional_rawTheta : V.IsThetaFunctional V.rawTheta := by
   -- In the second branch of the definition, `rawTheta` is a theta functional by choice.
   refine dite_mem (s := {θ | V.IsThetaFunctional θ}).2
     ⟨fun h_move ↦ ?_, fun _ ↦ V.exists_isThetaFunctional.choose_spec⟩
-  have h_constSMul : ContinuousConstSMul (G E s) (n → 𝔸 E) := ContinuousSMul.continuousConstSMul
   -- Transport the standard theta functional along the chosen g, which acts by ω(g) on data and
   -- by its matrix on adelic vectors. As ω(g) keeps inner products, the image of the vacuum has
   -- inner square one.

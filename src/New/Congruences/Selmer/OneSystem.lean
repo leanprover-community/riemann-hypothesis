@@ -113,8 +113,7 @@ lemma IsTiedPrimes.universalChar_eq_one_add_X (hJ : IsTiedPrimes ℓ S₀ V W N 
     (hJ.isAuxPrimeDataAt w w.property).apply_idOrConjInv b g
   rw [universalChar, prod_eq_single_of_mem v (mem_univ v)]
   · simp [h_val, hg v v.property, ZMod.val_one]
-  · intro w _ hw
-    simp [h_val, hg w w.property, Subtype.coe_ne_coe.2 hw]
+  · simp_all
 
 /-- Let `ℓ` be prime and `N ≠ 0`. Let `J` be a finite set of primes of the CM field `E` with data
 `d` as in `IsTiedPrimes`: each `w ∈ J` carries an anticyclotomic character
@@ -241,8 +240,6 @@ private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup G
         ∀ g ∈ G'', y g = 0 := by
   -- The continuous homomorphisms `G' → ℤ / m` that are unramified outside the primes above `S`
   -- form a finite set `Y`.
-  let : TopologicalSpace (ZMod m) := ⊥
-  have : DiscreteTopology (ZMod m) := ⟨rfl⟩
   let H : Subgroup Gal(Ω/E) := G'.toSubgroup
   let V : DiscreteModule ℤ H := .of (.trivial ℤ H (ZMod m))
   let S' : Set (FinPlace (fixedFieldOf H)) := FinPlace.below E ⁻¹' S

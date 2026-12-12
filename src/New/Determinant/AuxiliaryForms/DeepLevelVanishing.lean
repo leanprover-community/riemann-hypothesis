@@ -2,7 +2,6 @@ module
 
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.Integral.Pi
 public import New.Determinant.AuxiliaryForms.DeepLevelPoincarePeriod
 public import New.Determinant.AuxiliaryForms.PathData
@@ -459,7 +458,6 @@ lemma norm_dsKernel_mul_pow_le {l : HCParam s} (h_gap : l.HasLargeGap (4 * A))
       l.formalDegree * (2 / ‖(r : Matrix n n ℂ)‖) ^ (2 * A) * (2 * β) ^ (3 * A) := by
   set ρ : ℝ := ‖(r : Matrix n n ℂ)‖
   set σ : ℝ := ‖(ω : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖
-  have ρ_pos : 0 < ρ := one_pos.trans_le (one_le_norm r)
   have hdeg : 0 < l.formalDegree := formalDegree_pos h_gap
   have kernel_le : ‖dsKernel l r‖ ≤ l.formalDegree * (2 / ρ) ^ (4 * A) := by
     grw [← norm_dsCoeff_le_pow h_gap le_add_self r]
@@ -472,8 +470,7 @@ lemma norm_dsKernel_mul_pow_le {l : HCParam s} (h_gap : l.HasLargeGap (4 * A))
       grw [kernel_le, norm_le, mul_assoc ρ, ← sq, hω, hβ]
     _ = l.formalDegree * (2 / ρ) ^ (2 * A) * (2 * β) ^ (3 * A) := by
       simp only [pow_mul, mul_assoc, ← mul_pow]
-      congr 2
-      field
+      grind
 
 /-- Let the parameters `l w` have large gaps for `4 A`, so that their formal degrees are positive,
 and let `ω` be a real point, with a component `ω w` in `U(s ⊕ᵥ 1)` at each infinite place `w`. Pair

@@ -697,8 +697,7 @@ theorem IsKummerMap.sum_eq_zero {ν e : ℕ} {I : Type} [Finite I] {x : I → Fr
       (kummerSetting e hx).cocycles (Set.range fun j ↦ primeBelowPlus (w j).place) := by
     refine two_nsmul_comp_ofGalPlus_mem_cocycles hf (by simp [h_even]) ?_
       (fun g ⟨t, ht, h_inertia⟩ ↦ ?_) (fun g hg ↦ by simp [h_loc g hg]) (by simp [h_frob])
-    · rintro u hu ⟨j, rfl⟩
-      exact w_notMem j (hT hu)
+    · grind
     · simp [h_unr g ⟨t, fun h ↦ ht (primeBelowPlus_mem_of_mem_conjClosure h), h_inertia⟩]
   simpa only [map_sum, map_nsmul, Pi.smul_apply, Function.comp_apply, ofGalPlus_toGalPlus] using
     hψ.sum_nsmul_apply_eq_zero hw w_inj w_notMem hγ h_mem

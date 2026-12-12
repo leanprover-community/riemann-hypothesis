@@ -150,11 +150,7 @@ lemma exists_conjugate_factor_of_mem {z : ℂ} (hz : z + C'.t ∈ C'.Λ) :
   set q : ℂ := C'.σ z / σ (C.σ C.t) with hq
   have h_ratio : r ^ 2 = q ^ 6 := by rw [div_pow, div_pow, h_z, h_t]
   have hμ₂ : (r / q ^ 2) ^ 2 = q ^ 2 := by simp [div_pow, h_ratio, field]
-  have hμ₃ : (r / q ^ 2) ^ 3 = r := by simp [pow_succ _ 2, hμ₂, field]
-  have hq₀ : q ≠ 0 := div_ne_zero hσz hσt
-  refine ⟨r / q ^ 2, fun h ↦ hq₀ (by simpa [h] using hμ₂.symm),
-    by simp [hθz, hθt], ?_, by rw [hμ₃, hr, div_mul_cancel₀ _ hGt]⟩
-  rw [hμ₂, map_pow, ← mul_pow, hq, div_mul_cancel₀ _ hσt]
+  grind
 
 /-- Let `σ` be a ring automorphism of `ℂ`, let `C`, `C'` be CM lattices with `C'.a₁ = σ C.a₁`, and
 let `z : ℂ` satisfy `z + C'.t ∉ C'.Λ`. Pulling back the curve coordinates of `z` on `C'` by `σ⁻¹`
@@ -684,8 +680,7 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
         (C.t + C.t))) :=
     hΛ.1 (zsmul_mem (add_mem hz (sub_mem hz C.two_t_mem)) n)
   refine ⟨b, hb, mul_left_cancel₀ (a := (2 * n ^ 2 : ℂ)) (by simp [hn]) ?_⟩
-  rw [zsmul_eq_mul] at hb_eq
-  linear_combination -hb_eq
+  grind
 
 variable {C D} in
 /-- `sections m` are the theta functions with form `m H` and multiplier `χ^m`;

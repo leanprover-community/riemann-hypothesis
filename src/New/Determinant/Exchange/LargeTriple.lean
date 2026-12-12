@@ -83,7 +83,7 @@ theorem thetaLarge_eq_apply_one_of_even_rank [IsBaseAdapted D₁] {v : PairFock 
       planeConstantTerm 𝔠 W₁ D₁ σ v (0 : Matrix Empty a (LocProd 𝔠.ramifiedPlaces)) u x = F₀ x := by
     obtain ⟨C, -, h_plane⟩ :=
       exists_planeConstantTerm_eq_thetaLarge_cone D₁ D₁ σ (.emptySum Empty a) ⟨d, hd⟩ μ (z := d)
-        (by omega)
+        (by lia)
     obtain ⟨γ, -, hγ⟩ := h_plane 𝔠
     exact ⟨_, fun u x ↦ hγ v hv 0 nofun u x (.inr rfl)⟩
   obtain ⟨M, 𝒟, h𝒟, h_diff⟩ :=
@@ -372,8 +372,7 @@ lemma thetaTerm_stdRowDatum_eq {σ' : b ⊕ b ⊕ n ≃ m} (v : PairFock E r (t'
       scaleIdele E • fromRows Y.val (0 : Matrix n b (𝔸 E)) := by simp [q]
   simpa only [gram_sum_fromRows_one_zero, mul_one] using
     thetaTerm_localDatum_of_eq_stdDatum W₁ D (V'.sum W₁) 𝔠.readsAt γ (v := v) (N := 1) (β' := γ)
-      (stdRowDatum_mem σ' 𝔠.semilocalChar) (by simpa using h_std) (rankTwist_eq_mul_of_splitting D)
-        c z g
+      (stdRowDatum_mem σ' 𝔠.semilocalChar) (by grind) (rankTwist_eq_mul_of_splitting D) c z g
       h_coord h_scale k
 
 open scoped Classical in
@@ -415,8 +414,7 @@ lemma thetaTerm_stdColDatum_eq (v' : PairFock E r t')
   subst hy
   have h_coord : V'.x⁻¹.val * (1 : Matrix b b E).map toAdele = V'.x⁻¹.val := by simp
   have h_scale : V'.x⁻¹.val * q.val = scaleIdele E • Y.val := by simp [q]
-  simpa only [mul_one, conjTranspose_one, one_mul, fromCols_mul_fromRows, Matrix.mul_zero,
-    add_zero] using
+  simpa [conjTranspose_one, fromCols_mul_fromRows, Matrix.mul_zero] using
     thetaTerm_localDatum_of_eq_stdDatum W₁ D V' 𝔠.readsAt.star γ (v := v')
       (β' := rankTwist 𝔠.character m)
       (stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar

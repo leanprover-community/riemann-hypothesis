@@ -521,8 +521,7 @@ lemma Space.exists_norm_le_of_differences {V : Space E n s} {f₀ : 𝒮 V} (hf�
         Λ (V.ω g (V.integrated (realHeisenbergOp y v) f₀))
       rw [← h_eq, ← rho_omega,
         rho_add_of_mem_adelicPoints h_iso (Submodule.subset_span ⟨γ, hγ, rfl⟩) hx, h_inv γ hγ]
-    rw [h_value]
-    exact hB y hy
+    grind
   have h_enorm : ‖(L ∘L J) v‖ₑ ≤ ENNReal.ofReal (C * ‖L ∘L J‖ * (C₀ * δ) ^ l) * fockMoment l v :=
     h_fock _ (L ∘L J) (by positivity) fun _ ↦ h_diff
   calc ‖(L ∘L J) v‖

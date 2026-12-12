@@ -410,13 +410,11 @@ lemma _root_.CategoryTheory.HasPartitions.isCohomDense_partition (hF : HasPartit
     (w.app B (.of ⟨_, .inl π_kill⟩), w.app E (.of ⟨_, .inr ρ_kill⟩))
   have ev_inj : Injective ev := by
     intro w w' h_eq
-    obtain ⟨h_π, h_ρ⟩ := Prod.ext_iff.mp h_eq
     -- the sum of the two pieces maps onto the union, and a section on a piece is read at its cut
     refine h_mv.epi_g.left_cancellation _ _
       (Limits.biprod.hom_ext' _ _ (hπ_rep.injective ?_) (hρ_rep.injective ?_))
     -- `aesop` reads `freeAb.map` of the inclusion on a generator and uses `h_π`, `h_ρ`
-    · aesop
-    · aesop
+    all_goals aesop
   -- `isBijective_reprBy_iff`: it suffices that `F A` be the sections on the union, and that the
   -- union have no cohomology in positive degrees.
   refine IsBijective.eqv

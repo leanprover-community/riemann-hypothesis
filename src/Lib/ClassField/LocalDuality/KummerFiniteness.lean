@@ -6,7 +6,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
 import Lib.ClassField.Places.LocalFields
-import Lib.ClassField.Places.ProfiniteGalois
 
 /-!
 # Index of l-th powers in a local field and finiteness of Kummer 1-cocycles
@@ -149,8 +148,7 @@ lemma New.IsLocalGalois.exists_surjective_ord (hLocal : IsLocalGalois Γ L A) {�
   refine ⟨AddMonoidHom.mk' ord ord_add, fun n ↦ ?_, fun a n ↦ ⟨ord_eq, ?_⟩⟩
   · -- `f` is onto: `n` is the order of `π ^ n`.
     exact ⟨y.symm (n • .ofMul π), ord_eq (by simp)⟩
-  · rintro rfl
-    exact h_ord a
+  · simp_all
 
 /-- Let `w` be the restriction to `L` of the valuation of `A` on the characteristic-zero field `Ω`.
 Then `x / (l * π) ∈ valRingBelow L A` iff `w x ≤ w (l * π)`. -/
