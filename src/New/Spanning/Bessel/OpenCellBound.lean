@@ -2,6 +2,7 @@ module
 
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -74,22 +75,31 @@ open Real Matrix Complex Fintype Metric Norms.L2Operator
 
 variable {𝔰 : Shape} {Z : 𝔰.FrameMatrix}
 
-/-- A complex matrix of size `l ≤ M` with entries of norm at most `M ^ 2` has operator norm at most
-`M ^ 4`. -/
-lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
+/-- A complex matrix of size `l ≤ M ^ 2` with entries of norm at most `M ^ 2` has operator norm
+at most `M ^ 4`. -/
+lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M ^ 2) {A : Matrix (Fin l) (Fin l) ℂ}
     (hA : ∀ a b : Fin l, ‖A a b‖ ≤ M ^ 2) : ‖A‖ ≤ M ^ 4 := by
-  have hl0 : 0 ≤ (l : ℝ) := Nat.cast_nonneg l
-  have hM0 : 0 ≤ M := hl0.trans hl
-  calc ‖A‖ ≤ (card (Fin l) : ℝ) * card (Fin l) * M ^ 2 := l2_opNorm_le_of_apply hA
-    _ = (l : ℝ) * l * M ^ 2 := by rw [card_fin]
-    _ ≤ M * M * M ^ 2 := mul_le_mul_of_nonneg_right (mul_le_mul hl hl hl0 hM0) (sq_nonneg M)
-    _ = M ^ 4 := by rw [← sq, ← pow_add]
+  have hsize : (l : ℝ) * M ^ 2 ≤ M ^ 4 := by
+    simpa only [← pow_add] using mul_le_mul_of_nonneg_right hl (sq_nonneg M)
+  have hrow (a : Fin l) : ∑ b, ‖A a b‖ ≤ M ^ 4 := by
+    refine le_trans (Finset.sum_le_sum fun b _ ↦ hA a b) ?_
+    simpa using hsize
+  have hcol (b : Fin l) : ∑ a, ‖A a b‖ ≤ M ^ 4 := by
+    refine le_trans (Finset.sum_le_sum fun a _ ↦ hA a b) ?_
+    simpa using hsize
+  simpa only [← sq, Real.sqrt_sq (by positivity : 0 ≤ M ^ 4)] using
+    A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow hcol
 
 private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
     (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) : ‖A.det‖ ≤ (M ^ 4) ^ l := by
   refine (Matrix.norm_det_le_l2_opNorm_pow _).trans ?_
   rw [card_fin]
-  exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
+  have hl_sq : (l : ℝ) ≤ M ^ 2 := by
+    rcases Nat.eq_zero_or_pos l with rfl | hl_pos
+    · simpa using sq_nonneg M
+    have hM : 1 ≤ M := (by exact_mod_cast hl_pos : (1 : ℝ) ≤ l).trans hl
+    exact hl.trans (le_self_pow₀ hM (by decide))
+  exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl_sq hA) l
 
 variable (Z) in
 lemma oneSubNormSqInvCorner_le_one : oneSubNormSqInvCorner Z ≤ 1 :=
