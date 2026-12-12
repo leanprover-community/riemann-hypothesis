@@ -247,16 +247,17 @@ omit hp in
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, so that `c i` is a type
 polynomial over the residue field, of order `q`, of the place `O.chosenPlace i` above the level, and
 let `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart`, where `D.chiMLocal` has order
-`N = P.q₂ D.towerExp` at the chosen places (`P`: the parameters of the data `D`). Let `card r = 1`
-and `c i = X - 1`, so that `scaledTypePoly O c i` has as only root `ξ` the element naming
+`N = P.q₂ D.towerExp` at the chosen places (`P`: the parameters of the data `D`). Let
+`c i = X - 1`, so that `card r = 1` and `scaledTypePoly O c i` has as only root `ξ` the element naming
 `O.tamePart⁻¹`. Then some power `y = ξ ^ e` has the property that, for every `x : ℕ`, `y ^ x = 1`
 forces `N ∣ j * x`; moreover (`IsCommonRootPower`) `ξ ^ q = ξ`, the remaining condition being
 empty in rank `1`. -/
 lemma IsLiftSetting.exists_isCommonRootPower_of_eq_X_sub_one (hc : IsLiftSetting O c ϑ)
-    {i : O.ChosenIndex} (h_card : card r = 1) (h_eq : c i = X - 1) {j : ℕ}
+    {i : O.ChosenIndex} (h_eq : c i = X - 1) {j : ℕ}
     (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
+  have h_card : card r = 1 := (hc.isLabel i).2.2.1.symm.trans (by rw [h_eq, ← C_1, natDegree_X_sub_C])
   -- The only root is the name `z` of `ω⁻ʲ`, where the character
   -- `ω = D.chiMLocal (O.chosenPlace i)` has order `q₂`.
   have h_chosen : D.IsChosen (O.chosenPlace i) := hc.isChosen_chosenPlace i
@@ -301,9 +302,9 @@ lemma IsLiftSetting.exists_isCommonRootPower (hc : IsLiftSetting O c ϑ) {i : O.
     {j : ℕ} (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
-  obtain ⟨h_card, h_primitive⟩ | ⟨h_card, h_eq⟩ := h_primitive_or_one
+  obtain ⟨h_card, h_primitive⟩ | ⟨-, h_eq⟩ := h_primitive_or_one
   · exact hc.exists_isCommonRootPower_of_isPrimitivePolynomial h_card h_primitive h_tamePart
-  · exact hc.exists_isCommonRootPower_of_eq_X_sub_one h_card h_eq h_tamePart
+  · exact hc.exists_isCommonRootPower_of_eq_X_sub_one h_eq h_tamePart
 
 end
 
