@@ -373,11 +373,6 @@ lemma IsTameAtLevel.hilbert90_gl_of_isArtinianRing (h_tame : IsTameAtLevel σ p 
   obtain ⟨k, W, h_fix, h_level⟩ := h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one c hY hc
   exact ⟨k, W, congrArg Units.val h_fix, h_level⟩
 
-private lemma IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
-    TauCeti.TameHilbert90.IsTameAtLevel σ p m := by
-  obtain ⟨hm, he, hp, hpos, hinertia⟩ := h
-  exact ⟨hm, he, hp, hpos, fun {_} hi ↦ hinertia _ hi⟩
-
 /-- Hilbert 90 for `GL n` at level `m`. Let `R` be Artinian or profinite, and let `σ` be tame at
 level `m`, meaning `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`,
 and for `0 < i < p` every prime ideal modulo which `σ ^ i` is the identity contains `m`. If
