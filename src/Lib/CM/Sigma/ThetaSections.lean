@@ -859,19 +859,15 @@ f)(z) = exp(−π(zū + |u|²/2)/A)·f(z + u). -/
 lemma twistedTranslate_comp_mem [PrimeSevenModEight d] {δ u : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C.periodPair (conj δ) N) (hu : δ * u ∈ C.Λ) :
     (fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z)) ∈ C.sections N := by
-  -- Translate by a point l of Λ. The translation passes through the pull-back, and T_{δ̄l} commutes
-  -- with T_u because E(δ̄l, u) = E(l, δu) is an integer, E the Riemann form.
   refine C.mem_sections_iff_twistedTranslate.2 ⟨by fun_prop, fun l hl ↦ ?_⟩
-  have hδl : conj δ * l ∈ C.Λ := h_isog.1 l hl
-  calc C.twistedTranslate N l (fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z))
-      = fun z : ℂ ↦
-          C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) (conj δ * z) := by
-        rw [← C.twistedTranslate_comp_isogeny h_isog, one_mul]
-    _ = fun z : ℂ ↦ C.multiplier (conj δ * l) * C.twistedTranslate 1 u C.θ (conj δ * z) := by
-        simp only [C.twistedTranslate_comm_of_mul_mem hl hu C.θ,
-          C.twistedTranslate_theta_of_mem hδl, map_smul, Pi.smul_apply, smul_eq_mul]
-    _ = C.multiplier l ^ N • fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z) := by
-        simp [funext_iff, C.multiplier_mul_of_isIsogeny h_isog hl]
+  have h_translate (w : ℂ) : C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) w =
+      C.multiplier (conj δ * l) * C.twistedTranslate 1 u C.θ w := by
+    simp only [C.twistedTranslate_comm_of_mul_mem hl hu C.θ,
+      C.twistedTranslate_theta_of_mem (h_isog.1 l hl), map_smul, Pi.smul_apply, smul_eq_mul]
+  funext z
+  simpa only [one_mul, h_translate, C.multiplier_mul_of_isIsogeny h_isog hl, Pi.smul_apply,
+    smul_eq_mul] using
+    congrFun (C.twistedTranslate_comp_isogeny h_isog 1 (C.twistedTranslate 1 u C.θ) l) z
 
 end New.CMLattice
 
