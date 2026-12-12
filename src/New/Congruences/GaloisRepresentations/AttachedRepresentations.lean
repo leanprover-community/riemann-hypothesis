@@ -549,7 +549,7 @@ theorem isFiniteTypeAt_and_hasJumpsAt_of_conjPlace {R : GalRep ℓ D.E m} {k : �
   have h_jump (H : PadicPlaceEmbedding D.E (conjPlace A) ℓ) (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ])
       (u : ℤ) :
       jump (decompRep r' (conjPlace A)) γ u = jump (decompRep R (conjPlace A)) γ (-u - -k.pred) :=
-    jump_eq_of_pairing h_fin.2 dot _ h_pair
+    jump_eq_of_pairing h_fin.2 dot _ (.of_forall h_pair)
   have h_adm (H : PadicPlaceEmbedding D.E (conjPlace A) ℓ) :
       IsPotentiallyCrystalline (decompRep r' (conjPlace A)) ∧ ∀ {s Q}, IsWeilPair (H.toGp s) 0 →
         IsKilledBy (decompRep R (conjPlace A)) s 0 Q →

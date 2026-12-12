@@ -646,12 +646,12 @@ private lemma transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame [Fintype ι] 
         simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
 
 /-- Let R be algebraic over Z_p, `toGp` have open image, and T be finite free and potentially
-crystalline (`hρ`). Let b: T' → Hom_R(T,R) be bijective with b(gx,gy) = χ(g)^c b(x,y). Then the
-jump u of T' at γ has the multiplicity of the jump −u−c of T. This is the rule for Hodge–Tate
+crystalline (`hρ`). Let b: T' → Hom_R(T,R) be bijective with b(gx,gy) = χ(g)^c b(x,y) for g
+near the identity. Then the jump u of T' at γ has the multiplicity of the jump −u−c of T. This is the rule for Hodge–Tate
 weights under a perfect pairing into a cyclotomic twist. -/
 lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPotentiallyCrystalline ρ)
     (b : T' ≃ₗ[R] T →ₗ[R] R) (c : ℤ)
-    (h_equiv : ∀ (g : Γ) (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y) :
+    (h_equiv : ∀ᶠ g : Γ in nearOne Γ, ∀ (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y) :
     jump σ γ u = jump ρ γ (-u - c) := by
   let v : Basis (Free.ChooseBasisIndex R T) R T := Free.chooseBasis R T
   let w : Basis (Free.ChooseBasisIndex R T) R T' := v.dualBasis.map b.symm
@@ -660,9 +660,9 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
   -- In the basis `w` of `T'` dual to `v`, the rows of `Pᵀ` are forms of weights `-c - k i`.
   have h_rows : ∀ᶠ g : Γ in nearOne Γ, ∀ i l : Free.ChooseBasisIndex R T,
       (P.valᵀ * ((σ g).toMatrix w w).map γ) i l =
-        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l :=
-    h_frame.mono fun g hg i l ↦
-      transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame v b (h_equiv g) hg i l
+        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l := by
+    filter_upwards [h_frame, h_equiv] with g hg h_pair
+    exact fun i l ↦ transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame v b h_pair hg i l
   have h_dual : HasJumps σ γ (univ.val.map fun i ↦ -c - k i) :=
     (hasJumps_of_rows w (unitOfInvertible P.valᵀ) _ h_rows).left
   -- Count the `i` with `u = -c - k i`, that is `-u - c = k i`.

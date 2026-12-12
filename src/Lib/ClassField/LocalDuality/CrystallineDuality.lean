@@ -493,7 +493,7 @@ lemma Period.IsPotentiallyCrystalline.index_mul_index_dual [𝒥 : OverGp Γ ℓ
     have h_inj : Injective fun u : ℤ ↦ -u - 1 := fun u₁ u₂ h_eq ↦ by lia
     have h_dual : jump (overZp L'.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) u =
         jump (overZp L.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) (-u - 1) :=
-      jump_eq_of_pairing (ρ := overZp _) hL b 1 (by simpa [Units.smul_def] using hb)
+      jump_eq_of_pairing (ρ := overZp _) hL b 1 (.of_forall (by simpa [Units.smul_def] using hb))
     simpa [← J.count_map_eq_count' (fun u ↦ -u - 1) h_inj] using h_dual.trans (hJ _)
   have h_count : J.countP (· < 0) + (J.map fun u ↦ -u - 1).countP (· < 0) = finrank ℤ_[ℓ] L := by
     grind [countP_map, countP_eq_card_filter, card_eq_countP_add_countP]
