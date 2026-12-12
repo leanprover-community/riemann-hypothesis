@@ -448,10 +448,7 @@ lemma initCols_eq_of_frame (h_frame : (x.val * p.matrix).val * v = 𝔰.frameCol
     initCols v = (x.val * p.matrix)⁻¹.val * 𝔰.isotropicCols := by
   have h_isotropic : (x.val * p.matrix).val * initCols v = 𝔰.isotropicCols := by
     ext i a
-    calc ((x.val * p.matrix).val * initCols v) i a
-      _ = ((x.val * p.matrix).val * v) i a.castSucc := rfl
-      _ = 𝔰.frameCols i a.castSucc := congrFun₂ h_frame i a.castSucc
-      _ = 𝔰.isotropicCols i a := by simp [inclMatrix, Matrix.one_apply]
+    exact (congrFun₂ h_frame i a.castSucc).trans (by simp [inclMatrix, Matrix.one_apply])
   rw [← h_isotropic, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 /-- At a point `x` such that `x p` sends the columns `v₁, …, v_{ϱ+1}` of `v` to the frame
