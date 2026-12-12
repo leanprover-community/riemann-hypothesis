@@ -562,8 +562,8 @@ lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] {C : Set (
   exact le_max_of_le_left (hR (Set.mem_image_of_mem _ ⟨hd, h_abs⟩))
 
 /-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
-`k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` be a compact set in the group
-of `S`. Let `normalisedTorus T P x` be the normalised action of the Levi element `δ(x)` of `P`
+`k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` have compact closure in the
+group of `S`. Let `normalisedTorus T P x` be the normalised action of the Levi element `δ(x)` of `P`
 (`δ = New.Core.dyadicDiag`). There is a constant `R` such that, for all `g ∈ K`, all `x`, `u` in
 `ℕ ^ p` with `Z g k δ(x) = Z g k δ(u)` and all `f`, the zero term along the Lagrangian of `P'` of
 `splitWeil S T (g, 1) (normalisedTorus T P x f)` has norm at most
@@ -572,7 +572,7 @@ is the rank of `T`. `splitWeil` is the Weil representation of the pair `(S, T)` 
 `Hom(S, T)`. The zero term along `L` sends `f` to the mean of `θ (ϱ z f)` over the maps `z : S → T`
 vanishing on `L`, adelic modulo rational. -/
 lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸 E))
-    (hZ : Z * P'.kAdelic = 1) (hK : IsCompact K) :
+    (hZ : Z * P'.kAdelic = 1) (hK : IsCompact (closure K)) :
     ∃ R : NNReal, ∀ g ∈ K, ∀ x u : p → ℕ,
       Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ x i : GL p (𝔸 E)).val =
         Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ u i : GL p (𝔸 E)).val →
@@ -604,8 +604,8 @@ lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸
     rw [← Matrix.one_mul a.val, ← hZ, Matrix.mul_assoc, ← ha]
     simp [δx, δu, ← hu, Splitting.levi, add_comm, Matrix.mul_add, Matrix.add_mul,
       eq_zero iAdelic, ← Matrix.mul_assoc]
-  have h_mem : (δu.det⁻¹ * a.det).val ∈ blockDet '' K ×ˢ maxCompact E s ×ˢ box ×ˢ box :=
-    ⟨(g, κ, δu⁻¹.val, δx⁻¹.val), ⟨hg, hκ, dyadicDiag_inv_mem u, dyadicDiag_inv_mem x⟩,
+  have h_mem : (δu.det⁻¹ * a.det).val ∈ blockDet '' closure K ×ˢ maxCompact E s ×ˢ box ×ˢ box :=
+    ⟨(g, κ, δu⁻¹.val, δx⁻¹.val), ⟨subset_closure hg, hκ, dyadicDiag_inv_mem u, dyadicDiag_inv_mem x⟩,
       by simp [blockDet, h_schur, det_fromBlocks₂₂ .., ← Matrix.mul_assoc]⟩
   have sqrt_a : √(ideleAbs a.det) ≤ (2 ^ Core.numInfPlaces E) ^ (∑ i, u i) * √R₁ := by
     rw [← mul_inv_cancel_left δu.det a.det, map_mul, sqrt_mul' _ ideleAbs_nonneg_and_ne_zero.1,

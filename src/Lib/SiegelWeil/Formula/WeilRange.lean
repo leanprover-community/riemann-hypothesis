@@ -419,7 +419,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
     P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
   have hK : IsCompact K := (hN.image_of_continuous _).mul (hΩ.image_of_continuous _)
   -- A uniform bound on the operators attached to points of `K`.
-  obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
+  obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK.closure
   -- Restate `hy` with matrices over `E`.
   replace hy (L : Lagrangian S) :
       (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
@@ -641,7 +641,7 @@ lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrang
   have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
     simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
   obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
-    (isCompact_singleton (x := 1))
+    (isCompact_singleton (x := 1)).closure
   -- Column `ι` of `Y k` vanishes, so the exponent `x ι` may be replaced by `0`.
   have hYkι (i : Fin r) : (Y * P.k) i ι = 0 := congrFun hYι i
   have bound (x : p → ℕ) (f : 𝒮 (S.hom T)) :
