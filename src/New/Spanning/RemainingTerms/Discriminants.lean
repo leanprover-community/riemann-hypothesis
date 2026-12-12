@@ -127,13 +127,57 @@ private lemma genIndex_eq_finiteAdeleGenIndex (a : 𝔸f E) :
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `E` be a CM field, `𝔸f E` its finite adeles and `Ô E` the integral ones. Let `x` be
-a matrix over `E` with a left inverse and `a` an invertible matrix over
+a matrix over `E` and `a` an invertible matrix over
 `𝔸f E`, and `B = finAdeleMatrix x * a`, with `x` read over `𝔸f E`. The discriminant of the
-`Ô E`-span of the columns of `B`, defined from a chosen basis of this form, can be computed from
-`B`: it is `√(genIndex (Bᴴ * B).det)`. -/
-lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a : GL (Fin r) (𝔸f E)) :
+`Ô E`-span of the columns of `B` is `√(genIndex (Bᴴ * B).det)`, including
+the case where the columns of `x` are dependent. -/
+lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (a : GL (Fin r) (𝔸f E)) :
     discriminant r (colLattice (Ô E) (finAdeleMatrix x * a.val)) =
       √(genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det) := by
+  classical
+  by_cases hx : ¬ HasLeftInv x
+  · -- A rank-`r` basis for this lattice would force `x` to have a left inverse.
+    have h_rank : ¬ NumberField.FiniteAdeleRing.IsLatticeOfRank r
+        (colLattice (Ô E) (finAdeleMatrix x * a.val)) := by
+      intro h_rank
+      obtain ⟨y, b, hy, h_span⟩ := NumberField.FiniteAdeleRing.isLatticeOfRank_iff.mp h_rank
+      have h_col : colLattice (Ô E) (finAdeleMatrix y * b.val) =
+          colLattice (Ô E) (finAdeleMatrix x * a.val) := by
+        rw [colLattice_eq_span]
+        exact h_span
+      obtain ⟨U, -, hU⟩ := exists_isIntMatrix_mul_eq h_col.le
+      have h_y : HasLeftInv y :=
+        HasLeftInv.of_ker_le_bot (LinearMap.ker_eq_bot.2 (Matrix.mulVec_injective_iff.2 hy)).le
+      have h_b : HasLeftInv b.val := ⟨b⁻¹.val, by simp⟩
+      obtain ⟨L, hL⟩ := (h_y.map (algebraMap E (𝔸f E))).mul h_b
+      have h_left : (L * finAdeleMatrix x) * (a.val * U) = 1 := by
+        rw [Matrix.mul_assoc L, ← Matrix.mul_assoc (finAdeleMatrix x), hU, hL]
+      have h_x : HasLeftInv (finAdeleMatrix x) :=
+        ⟨(a.val * U) * L, by rw [Matrix.mul_assoc]; exact mul_eq_one_comm.mp h_left⟩
+      apply hx
+      apply HasLeftInv.of_ker_le_bot
+      apply (LinearMap.ker_eq_bot.2 ?_).le
+      intro u v huv
+      have h_uv : (fun i ↦ algebraMap E (𝔸f E) (u i)) =
+          (fun i ↦ algebraMap E (𝔸f E) (v i)) := by
+        apply h_x.injective_mulVec
+        funext i
+        exact ((algebraMap E (𝔸f E)).map_mulVec x u i).symm.trans
+          ((congrArg (algebraMap E (𝔸f E)) (congrFun huv i)).trans
+            ((algebraMap E (𝔸f E)).map_mulVec x v i))
+      exact funext fun i ↦ (algebraMap E (𝔸f E)).injective (congrFun h_uv i)
+    have h_det : (xᴴ * x).det = 0 := by
+      by_contra h_det
+      have h_unit : IsUnit (xᴴ * x).det := isUnit_iff_ne_zero.mpr h_det
+      exact hx ⟨(xᴴ * x)⁻¹ * xᴴ, by rw [Matrix.mul_assoc, nonsing_inv_mul _ h_unit]⟩
+    have h_adele_det : (finAdeleMatrix (xᴴ * x)).det = 0 := by
+      change ((algebraMap E (𝔸f E)).mapMatrix (xᴴ * x)).det = 0
+      rw [← RingHom.map_det, h_det, map_zero]
+    rw [discriminant, NumberField.IsCMField.latticeDiscriminant_of_not_isLatticeOfRank h_rank,
+      gram_finAdeleMatrix_mul_self, det_mul, det_mul, h_adele_det]
+    simp only [mul_zero, zero_mul]
+    rw [MulChar.map_nonunit _ not_isUnit_zero, Real.sqrt_zero]
+  have hx := not_not.mp hx
   have h_star : (⇑(NumberField.IsCMField.finiteAdeleConj E)) = (star : 𝔸f E → 𝔸f E) := by
     refine (adeleMap_eq_of_continuous (starRingEnd E) _ ?_
       NumberField.IsCMField.finiteAdeleConj_algebraMap).symm
@@ -155,7 +199,7 @@ determinant of such a basis, is positive. -/
 lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) : 0 < discriminant r L := by
   obtain ⟨x, a, hx, rfl⟩ := hL
-  rw [discriminant_colLattice hx]
+  rw [discriminant_colLattice _]
   exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hx a)
 
 /-- For an adelic matrix `B` and an invertible adelic matrix `A`, passing from `B` to `B * A`
@@ -242,7 +286,7 @@ lemma IsLatticeOfRank.discriminant_eq_mul_submoduleIndex {L M : Submodule (Ô E)
     exists_colLattice_mul_eq_of_le h_le h_index
   have h_basis : finAdeleMatrix x * (a * A).val = finAdeleMatrix x * a.val * A.val :=
     (Matrix.mul_assoc ..).symm
-  rw [h_det, ← hM, ← h_basis, discriminant_colLattice hx, discriminant_colLattice hx, h_basis,
+  rw [h_det, ← hM, ← h_basis, discriminant_colLattice _, discriminant_colLattice _, h_basis,
     sqrt_genIndex_det_gram_mul]
 
 /-- An `Ô E`-submodule `M` of finite index in a lattice `L` of rank `r` is a lattice of the same
@@ -297,12 +341,11 @@ lemma IsLatticeOfRank.discriminant_map_of_unitary [DecidableEq κ] {L : Submodul
       discriminant r L := by
   -- The basis `x a` is moved to `(η x) a`, which has the same Gram matrix.
   obtain ⟨x, a, hx, rfl⟩ := hL
-  have h_inv : HasLeftInv (η * x) := HasLeftInv.mul ⟨ηᴴ, hη⟩ hx
   have h_gram : (finAdeleMatrix (η * x) * a.val)ᴴ * (finAdeleMatrix (η * x) * a.val) =
       (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) := by
     simp_rw [gram_finAdeleMatrix_mul_self, gram_mul_standard, hη, Matrix.mul_one]
-  rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice h_inv,
-    discriminant_colLattice hx, h_gram]
+  rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice _,
+    discriminant_colLattice _, h_gram]
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) maps a lattice of rank
@@ -346,7 +389,7 @@ lemma discriminant_saturatedLattice :
     discriminant (finrank E V) (saturatedLattice h_left_inv V) =
       sublatticeDiscriminant h_left_inv V := by
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
-  rw [saturatedLattice, sublatticeDiscriminant, h_basis, discriminant_colLattice hy_inv]
+  rw [saturatedLattice, sublatticeDiscriminant, h_basis, discriminant_colLattice _]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let the matrix `H` over `𝔸f E` have the left inverse `H'`, and let `V` be a
@@ -396,7 +439,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul [DecidableEq κ]
   obtain ⟨A, hA_int, hA⟩ := exists_integral_sublatticeBasis_factor h_left_inv hW.le
     (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
   refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩
-  rw [discriminant_colLattice hx, hA, sqrt_genIndex_det_gram_mul, sublatticeDiscriminant]
+  rw [discriminant_colLattice _, hA, sqrt_genIndex_det_gram_mul, sublatticeDiscriminant]
 
 end
 
