@@ -103,6 +103,10 @@ def realHeisenberg : Heisenberg (ι → ℂ) where
     grind
   cont := by fun_prop
 
+/-- The bicharacter β(x,y) = exp((y*εx − x*εy)/2) of `New.Fock.realHeisenberg` ε. -/
+lemma realHeisenberg_beta (y : ι → ℂ) : (realHeisenberg ε).β x y =
+    Complex.exp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := rfl
+
 /-- The function on ℂ^ι sending x to exp(−|x|²/2). -/
 def realVac : ℂ := Complex.exp (-(star x ⬝ᵥ x) / 2)
 
@@ -626,9 +630,10 @@ def polyVector (ε : ι → ℤˣ) : MvPolynomial ι ℂ →ₗ[ℂ] fockSpace �
       have h_poly (x : ι → ℂ) : v x = eval (holomorphicCoord ε x) P * realVac x := by
         simp only [v, TauCeti.Fock.polyVector_apply, h_coord, gaussian_eq_realVac]
       rw [← funext h_poly]
-      exact ⟨by simpa only [measure_eq_normalizedVolume] using v.integrable, fun x ↦ by
-        simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
-          using v.integral_mul_kernel x⟩
+      refine mem_modelSubmodule.2 ⟨?_, fun x ↦ ?_⟩
+      · simpa only [measure_eq_normalizedVolume] using v.integrable
+      · simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
+          using v.integral_mul_kernel x
 
 instance : Coe (MvPolynomial ι ℂ) (fockSpace ε) := ⟨polyVector ε⟩
 
@@ -725,11 +730,11 @@ def piTensor :
           (IsVacuum.valueAt (MeasurableEquiv.curry T ι ℂ x τ)).toLinearMap)
       (IsVacuum.modelSubmodule (realHeisenberg fun p ↦ ε p.2)) fun v ↦ by
         -- Integrability and the reproducing identity hold factor by factor, by Fubini.
-        refine ⟨(integrable_map_equiv ..).1
-          (pi_normalizedVolume.subst (.fintype_prod fun τ ↦ (v τ).property.1)), ?_⟩
+        refine mem_modelSubmodule.2 ⟨(integrable_map_equiv ..).1
+          (pi_normalizedVolume.subst (.fintype_prod fun τ ↦ (v τ).integrable)), ?_⟩
         simpa [realHeisenberg, signMatrix, dotProduct, mulVec_diagonal, sum_prod_type, realVac,
           ← integral_fintype_prod_eq_prod, prod_mul_distrib, ← exp_sum, ← sum_div,
-          integral_map_equiv] using! fun _ ↦ congr(∏ τ, $((v τ).property.2 _)))
+          integral_map_equiv] using! fun _ ↦ congr(∏ τ, $((v τ).integral_mul_beta_mul_eq _)))
     1 fun v ↦ by
       simp [norm_eq_integral_norm, integral_map_equiv, ← integral_fintype_prod_eq_prod, ← norm_prod,
         MeasurableEquiv.curry_apply_eq]
@@ -794,7 +799,7 @@ lemma realWeil_piTensor :
     integral_map_equiv]
   -- The block matrix acts on each block separately; with the curried coordinates written out,
   -- the integrands agree.
-  simp [mulVec, blockDiagonal, realHeisenberg, diagonal, signMatrix, dotProduct, sum_prod_type,
+  simp [mulVec, blockDiagonal, realHeisenberg_beta, diagonal, signMatrix, dotProduct, sum_prod_type,
     ← exp_sum, ← sum_div, MeasurableEquiv.curry_apply_eq]
 
 /-- For the splitting e : ι₁ ⊕ ι₂ ≃ ι and signs ε : ι → ℤˣ, ε₁ : ι₁ → ℤˣ, ε₂ : ι₂ → ℤˣ with ε ∘
