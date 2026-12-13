@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Group.Units
@@ -501,6 +502,11 @@ embedding into U(J). -/
 theorem measurableEmbedding_cayleyChart :
     MeasurableEmbedding
       ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J)) := by
+  have : SecondCountableTopology (U J) := isClosedEmbedding_U.isEmbedding.secondCountableTopology
+  have h_separates : HasCountableSeparatingOn (U J) IsOpen Set.univ := inferInstance
+  have : MeasurableSpace.CountablySeparated (U J) :=
+    MeasurableSpace.countablySeparated_def.mpr
+      (h_separates.mono (fun _ h ↦ h.measurableSet) Set.Subset.rfl)
   have := (measurableSet_det_cayleyDenom_ne_zero (J := J)).standardBorel
   have : SecondCountableTopology (U J) := inferInstance
   exact (measurable_cayleyChart.comp measurable_subtypeVal).measurableEmbedding

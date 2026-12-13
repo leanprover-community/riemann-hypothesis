@@ -157,7 +157,7 @@ private noncomputable abbrev exteriorComparison :
 private noncomputable abbrev flatCommaLift :
     (flatAlgebras c.baseAlg).FullSubcategory ⥤ Comma (𝟭 Type) (coyoneda.obj ⟨c⟩) :=
   commaFrom (exteriorComparison (c := c)).functor
-    ⟨.of _ c.baseAlg, .self⟩ ⟨ofHom ⟨.id _, by tauto⟩, .id⟩
+    ⟨.of _ c.baseAlg, .self⟩ ⟨ofHom { toRingHom := .id _, commutes' := by tauto }, .id⟩
 
 /-- The natural transformation comparing `flatCommaLift` with the tautological comma lift on
 `HodgeTest k` along `exteriorComparison`. -/

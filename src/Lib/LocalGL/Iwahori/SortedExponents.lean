@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.NumberTheory.MulChar.Lemmas
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.LocalGL.Green.TauFunctions

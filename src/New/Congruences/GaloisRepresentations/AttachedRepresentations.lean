@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card

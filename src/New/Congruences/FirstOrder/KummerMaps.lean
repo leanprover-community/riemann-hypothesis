@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Topology.Algebra.Group.Units
 public import Lib.ClassField.GreenbergWiles.RelationsModL
 public import Lib.GaloisRep.Main.Defs
@@ -83,10 +84,9 @@ def toGalPlus : Gal(Ω/E) →* Gal(Ω/maximalRealSubfield E) :=
 variable (E) in
 /-- The chosen complex conjugation `c` (`New.cmConj`) as an element of `G_F`. -/
 def conjPlus : Gal(Ω/maximalRealSubfield E) :=
-  { cmConj with
-    commutes' x := by
-      change cmConj (algebraMap E Ω x) = algebraMap E Ω x
-      rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property] }
+  AlgEquiv.ofCommutes cmConj.toRingEquiv fun x ↦ by
+    change cmConj (algebraMap E Ω x) = algebraMap E Ω x
+    rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property]
 
 /-- The restriction map `toGalPlus` is an open embedding of topological groups. -/
 lemma isOpenEmbedding_toGalPlus : Topology.IsOpenEmbedding (toGalPlus E) :=

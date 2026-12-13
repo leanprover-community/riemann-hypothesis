@@ -191,7 +191,7 @@ variable {N N' : AbFunctor (CommAlg k)} {q : ℕ} (t : k) {C : Type _} [Category
 
 /-- For a functor Φ to k-algebras with underlying functor F to abelian groups, the pairing F ⊗ F
 → F given by multiplication. -/
-def _root_.CategoryTheory.Functor.mulPairing (Φ : C ⥤ AlgCat k) :
+def _root_.CategoryTheory.Functor.algMulPairing (Φ : C ⥤ AlgCat k) :
     let F := moduleCoeff (Φ ⋙ forget₂ (AlgCat k) (ModuleCat k))
     abTensor F F ⟶ F :=
   { app c := AddCommGrpCat.ofHom (LinearMap.mul' ℤ (ULift (Φ c))).toAddMonoidHom

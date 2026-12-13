@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.LocallyConvex.Barrelled
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic

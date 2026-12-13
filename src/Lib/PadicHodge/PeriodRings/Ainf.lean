@@ -335,15 +335,23 @@ lemma wittVector_map_algebraMap [CharP S p] (f : R →+* S) (a : ℤ_[p]) :
   simp [← h_comp]
 
 instance [MulSemiringAction M R] : SMulCommClass M ℤ_[p] (WittVector p R) :=
-  ⟨fun _ ↦ map_smul (AlgHom.mk _ (wittVector_map_algebraMap _))⟩
+  ⟨fun m ↦ by
+    let f : WittVector p R →ₐ[ℤ_[p]] WittVector p R :=
+      { toRingHom := WittVector.map (MulSemiringAction.toRingHom M R m)
+        commutes' := wittVector_map_algebraMap _ }
+    exact map_smul f⟩
 
 instance [MulSemiringAction M Ainf] [MulSemiringAction M S] [Algebra ℤ_[p] S] [Algebra Ainf S]
     [IsScalarTower ℤ_[p] Ainf S] [SMulCommClass M ℤ_[p] Ainf] [SMulDistribClass M Ainf S] :
     SMulCommClass M ℤ_[p] S where
-  smul_comm := by simp [← algebraMap_smul Ainf, smul_distrib_smul]
+  smul_comm m r a := by
+    have h_fixed : m • algebraMap ℤ_[p] Ainf r = algebraMap ℤ_[p] Ainf r := by
+      rw [Algebra.algebraMap_eq_smul_one, smul_comm m r, MulSemiringAction.smul_one]
+    rw [← IsScalarTower.algebraMap_smul Ainf r a, smul_distrib_smul, h_fixed,
+      IsScalarTower.algebraMap_smul]
 
 instance [CharP S p] [Algebra R S] : IsScalarTower ℤ_[p] (WittVector p R) (WittVector p S) :=
-  .of_algHom ⟨_, wittVector_map_algebraMap _⟩
+  .of_algHom { toRingHom := _, commutes' := wittVector_map_algebraMap _ }
 
 /-- On `O^♭` the Frobenius `φ`, written `frobEnd`, is `x ↦ x ^ p`. -/
 lemma OFlat.frobEnd_apply : frobEnd x = x ^ p := by
@@ -391,7 +399,7 @@ variable {p : ℕ} [ThePrime p]
 /-- The ℤ_p-algebra homomorphism A_inf = W(O^♭) → W(k), for k the residue field of O^♭, that
 applies the residue map O^♭ → k to each Witt coordinate. -/
 noncomputable def toWittResidue : Ainf →ₐ[ℤ_[p]] WittVector p (ResidueField OFlat) :=
-  ⟨map (residue OFlat), wittVector_map_algebraMap (residue OFlat)⟩
+  { toRingHom := map (residue OFlat), commutes' := wittVector_map_algebraMap (residue OFlat) }
 
 variable {k : Type*} [CommRing k] [CharP k p] {a c : WittVector p k}
 
@@ -742,7 +750,7 @@ lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a)
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  WittVector.prime_p
+  WittVector.prime_p_iff_isDomain.mpr inferInstance
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
