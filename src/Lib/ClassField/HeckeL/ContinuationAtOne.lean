@@ -921,7 +921,7 @@ of vanishing at `1` of a function analytic at `1` that agrees with the `L`-funct
 The proof follows [Milne, *Class Field Theory* (Chapter VI, Theorem 4.8)][milne-cft2020]. -/
 lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : ψ ≠ 1) :
     ∃ m : ℕ, (m = 0 → ∀ s : ℝ, 1 ≤ s → eulerProd (heckeCoeff ψ S) s ≠ 0) ∧
-      HasPrimeDensity (heckeCoeff ψ S) (-m) := by
+      TauCeti.HasPrimeDensity (heckeCoeff ψ S) (-m) := by
   -- By Hecke's theorem the `L`-function agrees, to the right of `1`, with a function `F` analytic
   -- at `1`. Write `F s = (s - 1) ^ m * f s` with `f 1 ≠ 0`.
   obtain ⟨F, hF, hF_eq⟩ := h.exists_analyticAt_one_eulerProd hS hψ_ne
@@ -970,9 +970,9 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
   have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one, one_pow])
   obtain ⟨m₁, h_nonvanishing, h_dens₁⟩ := h.exists_hasPrimeDensity_neg_natCast hS hψ_ne
   obtain ⟨m₂, -, h_dens₂⟩ := (h.pow 2).exists_hasPrimeDensity_neg_natCast hS hψ_sq
-  -- The two densities, as a family indexed by `Fin 2` for `HasPrimeDensity.sum`.
+  -- The two densities, as a family indexed by `Fin 2` for `hasPrimeDensity_sum_mul`.
   let a : Fin 2 → FinPlace K → ℂ := ![heckeCoeff ψ S, heckeCoeff (ψ ^ 2) S]
-  have h_dens : ∀ i : Fin 2, HasPrimeDensity (a i) (![-(m₁ : ℂ), -(m₂ : ℂ)] i) := by
+  have h_dens : ∀ i : Fin 2, TauCeti.HasPrimeDensity (a i) (![-(m₁ : ℂ), -(m₂ : ℂ)] i) := by
     simpa [a, Fin.forall_fin_two] using ⟨h_dens₁, h_dens₂⟩
   have h_re_sum_ge (v : FinPlace K) (hv : v ∉ S) :
       (-3 : ℂ).re ≤ (∑ i : Fin 2, ![4, 1] i * a i v).re := by
@@ -985,7 +985,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
     linarith [sq_nonneg (z.re + 1)]
   -- An inequality at almost all primes passes to the means.
   have h_mean_re : (-3 : ℂ).re ≤ (∑ i : Fin 2, ![4, 1] i * ![-(m₁ : ℂ), -(m₂ : ℂ)] i).re :=
-    (hasPrimeDensity_const (-3)).re_le_re (.sum ![4, 1] h_dens)
+    (TauCeti.hasPrimeDensity_const (-3)).re_le_re (hasPrimeDensity_sum_mul ![4, 1] h_dens)
       (.mono hS.compl_mem_cofinite fun v hv _ ↦ h_re_sum_ge v hv)
   have h_mean : (m₂ + 4 * m₁ : ℝ) ≤ 3 := by simpa using h_mean_re
   norm_cast at h_mean
