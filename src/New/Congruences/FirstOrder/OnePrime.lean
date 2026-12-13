@@ -24,9 +24,9 @@ norms weighted by a homomorphism to `ℤ/m`.
 
 * `New.Patching.map_top_coeff_mul_C_sub_X_mul_C_eq_zero`: the product `∏ (Nm j + α j ∂ j)` times
   any multiple of `t - α j r` has top coefficient `≡ 0` when `Nm j t = 0` and `∂ j t ≡ Nm j r`.
-  The coefficients of this product and the factorisation of their multiples through the norm are
-  `TauCeti.exists_empty_eq_sum_and_insert_eq_mul` and
-  `TauCeti.exists_map_pow_mul_family_eq_mul_norm`.
+  `TauCeti.exists_empty_eq_sum_and_insert_eq_mul` supplies the coefficients of this product.
+* `New.Patching.exists_map_pow_mul_family_eq_mul_norm`: suitable multiples of those coefficients
+  factor through the norm when the multiplier commutes with the coefficients.
 * `New.Patching.transfer_firstEntry`: over a finite field, the transfer to `GL_N` of the first entry
   on the stabiliser of a line is the determinant.
 * `New.Patching.map_cosetNorm_mul_weightedSum_mul_cosetNormInv`,
