@@ -12,6 +12,8 @@ import Lib.Shimura.AbelianScheme.IsogenyFlatness
 import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.Uniformisation.LieExponential
 import Lib.Weil.Unramified.SplitHecke
+import TauCeti.NumberTheory.NumberField.Ideal.Torsion
+import TauCeti.RingTheory.FractionalIdeal.Torsion
 
 /-!
 # Properties of a Kuga–Sato tower, Hecke operators at split places, torsion counts and levels
@@ -815,8 +817,8 @@ elements, where N(I) is the absolute norm and |n| the size of the index set. -/
 lemma card_torsionBySet_adelicTorsion {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) :
     Nat.card (torsionBySet (𝓞 E) (AdelicTorsion E n) I) = I.absNorm ^ Fintype.card n := by
   classical
-  -- Under `frameTorsionClass 1 : Eⁿ → AdelicTorsion E n`, onto with kernel `𝓞ⁿ`, the `I`-torsion
-  -- is the image of `(I⁻¹)ⁿ`, so it is `(I⁻¹ ⧸ 𝓞)ⁿ`, and `I⁻¹ ⧸ 𝓞 ≃ 𝓞 ⧸ I`.
+  -- The surjection `frameTorsionClass 1 : Eⁿ → AdelicTorsion E n` has kernel `𝓞ⁿ`, so the
+  -- `I`-torsion is `(I⁻¹ ⧸ 𝓞)ⁿ`. Compute its cardinality one coordinate at a time.
   let 𝔞 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E := I
   have h𝔞 : 𝔞 ≠ 0 := coeIdeal_ne_zero.2 hI
   let J : 𝔞⁻¹.coeToSubmodule →ₗ[𝓞 E] E := 𝔞⁻¹.coeToSubmodule.subtype
@@ -827,13 +829,10 @@ lemma card_torsionBySet_adelicTorsion {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) :
     simp [ker_frameTorsionClass_one, J, 𝔞, range_compLeft, mem_inv_iff h𝔞, Algebra.smul_def,
       mul_comm, forall_comm (α := n)]
   have h_index : (comap J 1).toAddSubgroup.index = I.absNorm := by
-    let ι : 𝓞 E →+ E := AddSubgroupClass.subtype (integralClosure ℤ E)
-    rw [show (comap J 1).toAddSubgroup.index = (I.toAddSubgroup.map ι).relIndex (.map ι ⊤) by
-      simpa [ι, 𝔞, J] using! card_congr (quotientEquiv 𝔞⁻¹ 1 1 𝔞 (by simp [h𝔞])
-        (by simp [𝔞, mem_inv_iff h𝔞]) coeIdeal_le_one h𝔞 (inv_ne_zero h𝔞)).toEquiv,
-      relIndex_map_map_of_injective _ ⊤ Subtype.val_injective, relIndex_top_right]
-    exact (Ideal.absNorm_of_ne_bot hI).symm
-  -- The torsion is `(I⁻¹)ⁿ` modulo `𝓞ⁿ`, a subgroup whose index is a product.
+    refine (AddSubgroup.index_comap (1 : Submodule _ E).toAddSubgroup J.toAddMonoidHom).trans ?_
+    simpa [← range_toAddSubgroup, J] using
+      (FractionalIdeal.natCard_torsionBySet_quotient_one hI).symm.trans
+        (Ideal.natCard_torsionBySet_quotient_one I)
   rw [show torsionBySet (𝓞 E) (AdelicTorsion E n) I =
       (frameTorsionClass (E := E) (n := n) 1 ∘ₗ J.compLeft n).range by
     rw [range_comp, ← h_comap, map_comap_eq_of_surjective frameTorsionClass_surjective],
