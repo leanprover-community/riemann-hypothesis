@@ -330,18 +330,11 @@ into the span of the earlier ones), and let `Y` act by `Y'` on the image of `i�
 lemma IsPosition.trace_eq (hP : IsPosition ε η d v i₀) {Y : Matrix n n ℂ} {Y' : Matrix m m ℂ}
     {σ σ' : ℂ} (hY : LowersFlag d v Y σ) (hY' : InducesOn d v i₀ Y Y')
     (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') : Y.trace = Y'.trace := by
-  obtain ⟨N, hN_tri, hN, -⟩ := hY
-  obtain ⟨N', hN'_tri, hN', -⟩ := hYadj
-  -- Split the identity, which keeps each `v_j`: the three terms are the traces of `Y` on `A^⊥ / A`,
-  -- on `A = A_{≤ j₀ - 1}` and on `ℂ^n / A^⊥`. The last two vanish, as `Y`, `Y†` lower the flag.
-  have h_split : ((1 : Matrix n n ℂ) * Y).trace =
-      (formAdjoint ε η i₀ * (1 : Matrix n n ℂ) * i₀ * Y').trace +
-        ∑ a : Fin d, N a a.castSucc + conj (∑ a : Fin d, N' a a.castSucc) :=
-    hP.trace_mul_eq_trace_add_sum_of_inducesOn formAdjoint_one (Matrix.one_mul (initCols v)) hY' hN
-      hN'
-  have hN_diag (a : Fin d) : N a a.castSucc = 0 := hN_tri a a.castSucc le_rfl
-  have hN'_diag (a : Fin d) : N' a a.castSucc = 0 := hN'_tri a a.castSucc le_rfl
-  simpa [hP.formAdjoint_mul_self, hN_diag, hN'_diag] using h_split
+  -- The traces on the flag and its dual vanish because the two operators lower the flag.
+  exact hP.toUnitaryPosition.trace_eq IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η)
+    (TauCeti.lowersFlag_iff.mpr hY) (TauCeti.inducesModFlag_iff.mpr hY')
+    (by simpa only [formAdjoint_signMatrix] using TauCeti.lowersFlag_iff.mpr hYadj)
 
 /-- Let `μ`, `μ'` be the weights of the lowest `K`-types of the parameters `l` of `U(ε)` and `k` of
 `U(η)`, as diagonal matrices. Let `(v, i₀)` be a stationary position (`IsStationary`): a position in
