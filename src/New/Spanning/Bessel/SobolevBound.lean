@@ -662,11 +662,11 @@ lemma New.RealPlace.measurable_convolutionWeight (R : ℝ) {φ : 𝔰.G₁ → �
         y⁻¹.val l.1.1 l.2.2 * y.val l.2.1 l.1.2 / (R : ℂ) ^ 2 := by fun_prop
     exact ih.mul h_fac.measurable
 
-/-- Let `0 < R` and let the function `φ` on `G₁` vanish at every `y` of operator norm greater than
+/-- Let the function `φ` on `G₁` vanish at every `y` of operator norm greater than
 `R`. The weight `convolutionWeight R φ i` at `y` is `φ y` times one factor for each letter of the
 word `i`: an entry of `y⁻¹` times an entry of `y`, divided by `R ^ 2`. Its norm at `y` is at most
 `‖φ y‖`. -/
-lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.G₁ → ℂ}
+lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} {φ : 𝔰.G₁ → ℂ}
     (hφ_supp : ∀ y : 𝔰.G₁, φ y ≠ 0 → ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R)
     (i : List 𝔰.ConvolutionDerivIndex) (y : 𝔰.G₁) : ‖convolutionWeight R φ i y‖ ≤ ‖φ y‖ := by
   induction i with
@@ -680,8 +680,10 @@ lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.
     have entry_le : ‖y.val c b‖ ≤ R := (norm_apply_le_l2_opNorm _ c b).trans (hφ_supp y hy)
     have inv_entry_le : ‖y⁻¹.val a d‖ ≤ R := by
       grw [norm_apply_le_l2_opNorm, U.norm_inv, hφ_supp y hy]
+    have hR := (norm_nonneg _).trans entry_le
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
-    simp [abs_of_pos hR, hR.ne', ← sq]
+    rw [← sq, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hR]
+    exact mul_le_of_le_one_right (norm_nonneg _) (div_self_le_one _)
 
 /-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
 `V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
@@ -832,7 +834,7 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
   have ψ_meas (i : List 𝔰.ConvolutionDerivIndex) : Measurable (ψ i) :=
     measurable_convolutionWeight _ hφ i
   have norm_ψ_le (i : List 𝔰.ConvolutionDerivIndex) (y : 𝔰.G₁) : ‖ψ i y‖ ≤ ‖φ y‖ :=
-    norm_convolutionWeight_le (by positivity) hφ_supp i y
+    norm_convolutionWeight_le hφ_supp i y
   have ψ_int (i : List 𝔰.ConvolutionDerivIndex) : Integrable (ψ i) :=
     hφ_int.mono (ψ_meas i).aestronglyMeasurable (.of_forall (norm_ψ_le i))
   let W (i : List 𝔰.ConvolutionDerivIndex) (g : 𝔰.G₁) : EuclideanSpace ℂ I :=
