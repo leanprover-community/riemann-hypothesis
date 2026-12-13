@@ -83,8 +83,9 @@ private lemma lambdaKResidueClass_eq_primeWeight (n : ℕ) :
     TauCeti.OneSidedBound.primeWeight_def, chiK_eq_legendreSym]
 
 /-- The weight `lambdaKResidueClass d q n` is nonnegative. -/
-lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
-  mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
+lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n := by
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_nonneg d q n
 
 variable {d q} in
 /-- For a prime `d` and any `q : ℕ`, the weight `lambdaKResidueClass d q n`, which is
@@ -92,9 +93,8 @@ variable {d q} in
 `Λ = vonMangoldt`. -/
 lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
     lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := by
-  obtain ⟨h_chi_nonneg, h_chi_le⟩ := one_sub_chiK_mem_Icc d n
-  rw [lambdaKResidueClass, mul_comm 2]
-  exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_le_two_mul_vonMangoldt d q n
 
 variable [NeZero q]
 
@@ -281,7 +281,7 @@ lemma ofReal_re_logDerivMean_one (hd : d ≠ 2) (h_cop : q.Coprime d) :
   have h_real (x : ℝ) (hx : 1 < x) : (F x).im = 0 := by
     have h_eq : F x =
         (∫ v : ℝ in .Ioi 0, primeRemainder d q (rexp v) * cexp ((1 - x : ℂ) * v)) * (x - 1) := by
-      rw [integral_primeRemainder hd h_cop (by simp_all),
+      rw [integral_primeRemainder hd h_cop (by simpa),
         div_mul_cancel₀ _ (mod_cast (by linarith : 0 < x - 1).ne')]
     rw [h_eq]
     norm_cast
@@ -343,7 +343,7 @@ lemma tendsto_logDerivMean_residue (κ : ℂ) {ρ : ℂ} (hρ₀ : ρ ≠ 0) (h�
   convert h_lim using 2 with z
   · ring
   · simp only [m, sum_sub_distrib]
-    grind
+    field [sub_ne_zero.2 hρ₁, sub_ne_zero.2 hρ₁.symm]
 
 /-- **Poles.** Let the odd prime `d` be coprime to `q ≥ 1`, `χ_K = (·/d)` the character of
 `K = ℚ(√-d)`, and `R_q = primeRemainder d q`. The conclusion `IsPolar` says that the transform

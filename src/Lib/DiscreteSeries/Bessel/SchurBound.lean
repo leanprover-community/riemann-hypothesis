@@ -634,7 +634,7 @@ translate `y ↦ F (y * a)` a.e. in `L²(ν)`, then for any integrable `Z : G �
 `L²(ν)` norm of the pointwise convolution `convolve F Z` is at most the squared norm of the
 `L²(ν)`-valued convolution `convolve w Z 1`. -/
 private lemma IsBoundedMeasurable.lintegral_enorm_sq_convolve_le
-    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
+    (hν : ρ.cutoffMeasure volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
     (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
     {w : G → Lp E 2 ν} (hw_bdd : IsBoundedMeasurable w)
     (hw_ae : ∀ a : G, (w a : G → E) =ᵐ[ν] fun y : G ↦ F (y * a))
@@ -662,7 +662,7 @@ private lemma IsBoundedMeasurable.lintegral_enorm_sq_convolve_le
 
 /-- Schur's bound in `L²(S ∖ G)`, for the vector `F * x` in the closed span of the right translates
 of `F`, where `G` is a locally compact Polish group with Haar measure `volume`. Here
-`ν = orbitMeasure ρ volume` is a measure on `G` that integrates over `S ∖ G`, for an s-finite,
+`ν = ρ.cutoffMeasure volume` is a measure on `G` that integrates over `S ∖ G`, for an s-finite,
 inversion-invariant measure `ρ` on the subgroup `S` admitting a cutoff. The bounded measurable `F`
 is integrable for `ν` and transforms under `S` by factors `c s` of modulus one; `ψ` is a bounded
 idempotent kernel with `ψ 1 = d` and `F * ψ = F`; the integrable `x` has `ψ * x = x`; and `z` is any
