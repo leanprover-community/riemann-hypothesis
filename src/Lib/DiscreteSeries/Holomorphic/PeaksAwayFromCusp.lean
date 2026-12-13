@@ -235,17 +235,20 @@ private lemma periodic_and_mdifferentiable_transvection
       z.mdifferentiable_coe
 
 /-- If `f : ℍ → ℂ` satisfies `‖f z‖ ≤ C * ∏ w, exp (2 A η w) / √(1 + z.im * η w)` with
-`0 < C`, `0 < η w` for every infinite place `w`, and `A * ∑ w, η w ≤ 1`, then `‖f z‖ ≤ C * exp 2`
+`0 < η w` for every infinite place `w`, and `A * ∑ w, η w ≤ 1`, then `‖f z‖ ≤ C * exp 2`
 for all `z : ℍ` and `f` vanishes at `i∞` (`IsZeroAtImInfty`). -/
 private lemma bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le {f : ℍ → ℂ} {A C : ℝ}
-    {η : InfinitePlace E → ℝ} (C_pos : 0 < C) (η_pos : ∀ w : InfinitePlace E, 0 < η w)
+    {η : InfinitePlace E → ℝ} (η_pos : ∀ w : InfinitePlace E, 0 < η w)
     (η_sum : A * ∑ w : InfinitePlace E, η w ≤ 1)
     (f_le : ∀ z : ℍ, ‖f z‖ ≤ C * ∏ w : InfinitePlace E, (2 * A * η w).exp / √(1 + z.im * η w)) :
     (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f := by
   -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
   refine ⟨fun z ↦ ?_, ?_⟩
-  · grw [f_le, ← mul_pos z.im_pos (η_pos _)]
-    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
+  · have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (f_le .I)) <|
+      Finset.prod_pos fun w _ ↦ by positivity [η_pos w, UpperHalfPlane.I.im_pos]
+    refine (f_le z).trans (mul_le_mul_of_nonneg_left ?_ hC)
+    grw [← mul_pos z.im_pos (η_pos _)]
+    simpa [mul_assoc, ← exp_sum, ← mul_sum] using η_sum
   · refine squeeze_zero_norm f_le ?_
     simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
 
@@ -253,7 +256,7 @@ private lemma bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le {f : ℍ → ℂ} 
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
 Let `u` have gap `1` (`u w i + 1 ≤ u w j` whenever `s i = 1`, `s j = -1`) and entries in `[-A, A]`,
-`A ≥ 2`. Let `F` be bounded by `C > 0` and left invariant under `t`, which at each place is the
+`A ≥ 2`. Let `F` be bounded by `C` and left invariant under `t`, which at each place is the
 transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imaginary and
 `J = diag s`. If the sizes `η w = im (a w) |y w|²` are positive and `A ∑ η ≤ 1`, then
 `|F 1| ≤ C exp (2 - 2 π)`.
@@ -269,7 +272,7 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     {t : GInf E s} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
     (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A)
-    (h_hol : IsHolOfWeight s o u F) (le_sup : ∀ h : GInf E s, ‖F h‖ ≤ C) (C_pos : 0 < C)
+    (h_hol : IsHolOfWeight s o u F) (le_sup : ∀ h : GInf E s, ‖F h‖ ≤ C)
     (re_eq : ∀ w : InfinitePlace E, (a w).re = 0)
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
     (η_pos : ∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖y w i‖ ^ 2)
@@ -305,11 +308,12 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
   have f_eq (z : ℍ) : f z = (∏ w, diagChar (u w) (b z w)) * F (h z) :=
     (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z))
   have f_le (z : ℍ) : ‖f z‖ ≤ C * ∏ w, (2 * A * η w).exp / √(1 + z.im * η w) := by
+    have hC := (norm_nonneg _).trans (le_sup 1)
     rw [f_eq, norm_mul, norm_prod, mul_comm]
     gcongr with w
     exacts [le_sup _, b_le z w]
   obtain ⟨f_bdd, f_zero⟩ : (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f :=
-    bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
+    bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le η_pos η_sum f_le
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
     periodic_and_mdifferentiable_transvection iso t_eq h b x_eq
@@ -467,7 +471,6 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
   -- transvection fixing `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
   let C : ℝ := ⨆ x, ‖F x‖
   have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
-  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
   have le_one : (√(A * A'))⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
   refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
@@ -477,7 +480,8 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+      (fun _ ↦ le_sup _) re_eq iso_inf size_pos size_sum t_eq t_fix
+  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]
