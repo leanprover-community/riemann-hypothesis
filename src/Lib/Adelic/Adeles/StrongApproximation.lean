@@ -676,7 +676,7 @@ lemma IsDualFamily.mul_le_integral_mul_of_le_sum {c : ℝ} {F : 𝔸 E → ℝ} 
       Integrable (fun p : 𝔸 E × ratAdeles E ↦ η p.1 * F (p.2 + p.1)) (μ.prod count) ∧
         ∫ x : 𝔸 E, ∫ g : ratAdeles E, η x * F (g + x) ∂count ∂μ = ∫ x : 𝔸 E, η x * F x := by
     simpa only [Function.comp_def, AddSubgroup.vadd_def, vadd_eq_add, hη_add] using
-      (measurePreserving_addOrbitMeasure (H := ratAdeles E) (ν := count)).fubini
+      (measurePreserving_addQuotMeasure (N := ratAdeles E)).fubini
         (hF.bdd_mul (c := ‖η‖) (by fun_prop) (.of_forall fun x ↦ η.norm_coe_le_norm x))
   -- The inner sum over `E` is at least `η x * c`.
   have h_inner (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :

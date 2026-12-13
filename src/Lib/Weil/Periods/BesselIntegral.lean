@@ -545,7 +545,7 @@ lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
     Y.exists_besselGroup_proj
   -- `∫ M ∘ pr = κ • ∫ M`, so it remains to see `∫ φ = ∫ M ∘ pr`.
   obtain ⟨κ, push⟩ :=
-    exists_integral_comp_quotMeasure_eq_smul (V := ℂ) (Γ := (stdSpace E X).Γ)
+    Subgroup.exists_integral_comp_cutoffMeasure_eq_smul (V := ℂ) (Γ := (stdSpace E X).Γ)
       (Y.ratBessel.subgroupOf Y.besselGroup) volume haar
       pr_cont (fun a ↦ ⟨⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩, pr_section a⟩) pr_rat
   refine ⟨κ, fun {φ f M} φ_inv φ_cont φ_eq f_mean M_cont M_inv ↦
