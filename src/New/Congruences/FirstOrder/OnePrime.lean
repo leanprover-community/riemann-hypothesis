@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.Transfer
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.RepresentationTheory.NormDeformation.Basic
 import Lib.General.Groups.ProfiniteCharacters
 public import Lib.Weil.Unramified.HeckeGL
 public import Lib.LocalGL.Iwahori.ParahoricStructure
@@ -99,30 +100,24 @@ section Norms
 variable {Γ R : Type*} [Group Γ] [Fintype Γ] [Ring R] (ρ : Γ →* R) {Ψ : R} {n : ℕ}
 
 /-- The norm `∑ ρ h` is fixed by left multiplication with `ρ g`. -/
-lemma mul_sum_monoidHom (g : Γ) : ρ g * ∑ h : Γ, ρ h = ∑ h : Γ, ρ h := by
-  simp only [mul_sum, ← map_mul]
-  exact Equiv.sum_comp (.mulLeft g) ρ
+lemma mul_sum_monoidHom (g : Γ) : ρ g * ∑ h : Γ, ρ h = ∑ h : Γ, ρ h :=
+  TauCeti.mul_sum_monoidHom ρ g
 
 /-- The norm `∑ ρ h` is fixed by right multiplication with `ρ g`. -/
-lemma sum_monoidHom_mul (g : Γ) : (∑ h : Γ, ρ h) * ρ g = ∑ h : Γ, ρ h := by
-  simp only [sum_mul, ← map_mul]
-  exact Equiv.sum_comp (.mulRight g) ρ
+lemma sum_monoidHom_mul (g : Γ) : (∑ h : Γ, ρ h) * ρ g = ∑ h : Γ, ρ h :=
+  TauCeti.sum_monoidHom_mul ρ g
 
 /-- If `∑ g⁻¹ Ψ g = n` and `g A = A` for all `g`, then `n A = Nm Ψ A`, where `g` stands for `ρ g`
 and `Nm = ∑ g`. -/
 lemma nsmul_eq_norm_mul (hΨ : ∑ g : Γ, ρ g⁻¹ * Ψ * ρ g = n) {A : R} (hA : ∀ g : Γ, ρ g * A = A) :
-    n • A = (∑ g : Γ, ρ g) * Ψ * A := by
-  have sum_inv : ∑ g, ρ g⁻¹ = ∑ g, ρ g := Equiv.sum_comp (.inv Γ) ρ
-  calc n • A = (∑ g, ρ g⁻¹ * Ψ * ρ g) * A := by rw [hΨ, nsmul_eq_mul]
-    _ = (∑ g, ρ g⁻¹) * Ψ * A := by simp only [sum_mul, mul_assoc, hA]
-    _ = (∑ g, ρ g) * Ψ * A := by rw [sum_inv]
+    n • A = (∑ g : Γ, ρ g) * Ψ * A :=
+  TauCeti.nsmul_eq_norm_mul (ρ := ρ) hΨ hA
 
 /-- If `∑ g⁻¹ Ψ g = n` and `A g = A` for all `g`, then `n A = A Ψ Nm`, where `g` stands for `ρ g`
 and `Nm = ∑ g`. -/
 lemma nsmul_eq_mul_norm (hΨ : ∑ g : Γ, ρ g⁻¹ * Ψ * ρ g = n) {A : R} (hA : ∀ g : Γ, A * ρ g = A) :
     n • A = A * Ψ * ∑ g : Γ, ρ g :=
-  calc n • A = A * ∑ g, ρ g⁻¹ * Ψ * ρ g := by rw [hΨ, nsmul_eq_mul']
-    _ = A * Ψ * ∑ g, ρ g := by simp only [mul_sum, ← mul_assoc, hA]
+  TauCeti.nsmul_eq_mul_norm (ρ := ρ) hΨ hA
 
 end Norms
 
@@ -137,18 +132,8 @@ ring map. Write `g` for `ρ g`, `Nm = ∑ g`, and `a ≡ b` for `σ a = σ b`. I
 lemma map_nsmul_eq_mul_norm (ρ : (∀ j : J, Γ j) →* R) {Ψ A : R} {n : ℕ}
     (hΨ : ∑ g : (j : J) → Γ j, ρ g⁻¹ * Ψ * ρ g = n)
     (hA : ∀ (j : J) (g : Γ j), σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0) :
-    σ (n • A) = σ (A * Ψ * ∑ g : (j : J) → Γ j, ρ g) := by
-  -- The hypothesis extends to the whole group, which the factors generate.
-  have invariant (g : ∀ j, Γ j) : σ A * σ (ρ g) = σ A := by
-    let H : Submonoid (∀ j, Γ j) :=
-      { carrier := {g | σ A * σ (ρ g) = σ A}
-        mul_mem' := fun {g h} hg hh ↦ by simp_all [← mul_assoc]
-        one_mem' := by simp }
-    refine Submonoid.pi_mem_of_mulSingle_mem (H := H) g fun j ↦ ?_
-    change σ A * σ (ρ (Pi.mulSingle j (g j))) = σ A
-    rw [← map_mul, ← sub_eq_zero, ← map_sub, ← mul_sub_one, hA]
-  rw [map_nsmul, map_mul, map_mul, map_sum]
-  exact nsmul_eq_mul_norm (σ.toMonoidHom.comp ρ) (by simpa using congrArg σ hΨ) invariant
+    σ (n • A) = σ (A * Ψ * ∑ g : (j : J) → Γ j, ρ g) :=
+  TauCeti.map_nsmul_eq_mul_norm (σ := σ) ρ hΨ hA
 
 /-- The product `x ↦ ∏ x j` of elements `x j ∈ 𝒜 j` of pairwise commuting subrings of `R`. -/
 noncomputable def commutingProd {𝒜 : J → Subring R}
@@ -377,27 +362,8 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
     (S : Finset J) {i : ℕ} (hi : #S ≤ i) :
     ∃ Y : R,
       σ ((n ^ 2 • δ') ^ i * N S) = σ (Y * ∑ g : (j : J) → Γ j, ρ g) ∧
-      (S = ∅ → Y = (n ^ 2 • δ') ^ i) := by
-  -- Induction on `S`. For nonempty `S` write `i = e + 1`; the operator `A = n δ' δ ^ e N S` has
-  -- `A (g - 1) ≡ 0`, and `n A = δ ^ (e + 1) N S` factors through the norm.
-  set δ : R := n ^ 2 • δ'
-  have hδ'δ : Commute δ' δ := (Commute.refl δ').smul_right (n ^ 2)
-  have hδ'_norm : Commute δ' (∑ g, ρ g) := .sum_right univ ρ δ' fun g _ ↦ hδ'ρ g
-  induction S using Finset.strongInduction generalizing i with | _ S ih
-  rcases S.eq_empty_or_nonempty with rfl | hS
-  · exact ⟨δ ^ i, by rw [h_empty], fun _ ↦ rfl⟩
-  obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind [Finset.card_pos]⟩
-  set A : R := n • (δ' * δ ^ e * N S) with hA
-  have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
-    map_nsmul_mul_family_mul_sub_one_eq_zero S (hδ'δ.pow_right e) hδ'_norm (h_factor j)
-      (hδ'N (S.erase j)) (h_der j g) fun hj ↦ by
-        obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
-          (by grind [card_erase_of_mem])
-        exact ⟨Y, hY⟩
-  have pow_mul_eq : δ ^ (e + 1) * N S = n • A := by
-    rw [hA, smul_smul, ← sq, pow_succ', ← smul_mul_assoc, ← smul_mul_assoc]
-  refine ⟨A * Ψ, ?_, fun h ↦ absurd h hS.ne_empty⟩
-  rw [pow_mul_eq, map_nsmul_eq_mul_norm ρ hΨ invariant]
+      (S = ∅ → Y = (n ^ 2 • δ') ^ i) :=
+  TauCeti.exists_map_pow_mul_family_eq_mul_norm (σ := σ) hΨ hδ'ρ hδ'N h_empty h_factor h_der S hi
 
 end Family
 
