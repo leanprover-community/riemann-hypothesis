@@ -3,9 +3,9 @@ module
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 import TauCeti.NumberTheory.Height.GramOverPairs
+import TauCeti.NumberTheory.Height.FamilyOverPairs.TwistedCovolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.Height.FamilyOverPairs.ProductFormula
 public import Lib.General.LinearAlgebra.GramDeterminant
 public import New.Reduction.Lattices.Colength
 public import New.Reduction.Lattices.Heights
@@ -26,11 +26,7 @@ from the definition of the number `Z(ξ)` on.
 
 * `New.TwistedLattice.IndexLe`, `New.TwistedLattice.CovolumeLe`, `New.TwistedLattice.volume`: index
   and covolume of a family in `V`, and the number `Z(ξ) = det (Θ_ξ* Θ_ξ)`.
-* `New.TwistedLattice.CovolumeLe.norm_map_det_gram_le`, `New.TwistedLattice.CovolumeLe.sumElim`,
-  `New.TwistedLattice.norm_pow_mul_det_gram_le`: scaled Gram determinants, adjoining
-  vectors, and valuations of Gram determinants.
-* `New.TwistedLattice.heightLe_volume_div`: height of the forward ratio `Z(ξ_ι) / Z(1)` from the
-  covolume of a completed basis and its denominator bounds.
+* `New.TwistedLattice.norm_pow_mul_det_gram_le`: the prime-adic bound on a scaled Gram determinant.
 * `New.TwistedLattice.covolume_add_index_nonneg`: given an allowed twist `ξ_ι` for each `ι`, a
   lower bound for the covolume of a family in terms of its index, the height of `Z(1) / Z(ξ_ι)`,
   and the sizes and denominators of vectors that complete the family to a basis.
@@ -294,24 +290,16 @@ def CovolumeLe (y : S → V) (c : ℝ) : Prop :=
 
 variable {L}
 
-/-- **Gram determinants, conjugates.** Let `L` be a twisted lattice on `V`, with map `Θ₁ = L.lift 1`
-for the trivial twist. For an automorphism `τ` of `ℂ`, write `τ Θ₁ v` for the coordinate vector of
-`Θ₁ v` with `τ` applied to each coordinate (`conjCoord`); such vectors are paired by the rational
-matrix `L.gramMatrix` of the inner product. If `y` has covolume at most `c`, that is,
-`|det ⟨τ Θ₁ y_i, τ Θ₁ y_k⟩| ≤ exp c` for all `τ`, then `|σ Gram(1)| ≤ exp c` for every automorphism
-`σ`, where `Gram(1) = det ⟨Θ₁ y_i, Θ₁ y_k⟩`. -/
-lemma CovolumeLe.norm_map_det_gram_le {y : S → V} {c : ℝ} (hy : L.CovolumeLe y c) (σ : ℂ ≃+* ℂ) :
-    ‖σ (gram ℂ (L.lift 1 ∘ y)).det‖ ≤ exp c := by
-  -- `σ Gram(1)` pairs the exterior products of the two twisted families
-  -- at `σ` and at `σ' = conj ∘ σ ∘ conj`.
-  have h_gram : gram ℂ (L.lift 1 ∘ y) =
-      (L.coordMatrix y)ᴴ * L.gramMatrix.map (↑) * L.coordMatrix y := by
-    ext i j
-    rw [gram_apply, Function.comp_apply, Function.comp_apply, L.inner_eq, Matrix.mul_mul_apply]
-    rfl
-  rw [h_gram]
-  exact Matrix.CovolumeLE.norm_map_det_conjTranspose_mul_mul_le hy
-    L.posDef_gramMatrix.posSemidef σ
+/-- The diagonal of the conjugate Gram matrix records the squared lengths of the vectors. -/
+private lemma norm_gram_diag_le {n : ℕ} {z : Fin n → V} {h : ℝ}
+    (hz : ∀ (i : Fin n) (σ : ℂ ≃+* ℂ), L.normSqAt (z i) σ ≤ exp h)
+    (σ : ℂ ≃+* ℂ) (i : Fin n) :
+    ‖(((L.coordMatrix z).map σ)ᴴ * L.gramMatrix.map (algebraMap ℚ ℂ) *
+      (L.coordMatrix z).map σ) i i‖ ≤ exp h := by
+  rw [Matrix.mul_mul_apply]
+  change ‖star (L.conjCoord σ (z i)) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ (z i)‖ ≤ exp h
+  rw [← Complex.re_eq_norm.mpr (L.posDef_gramMatrix.posSemidef.dotProduct_mulVec_nonneg _)]
+  exact hz i σ
 
 /-- Let `L` be a twisted lattice on `V`, with map `Θ₁ = L.lift 1` for the trivial twist. For an
 automorphism `σ` of `ℂ`, apply `σ` to the coordinates of `Θ₁ v` and pair the results by the rational
@@ -325,24 +313,7 @@ lemma covolumeLe_of_normSqAt_le {n : ℕ} {z : Fin n → V} {h : ℝ}
   have h_sum : (∑ _i : Fin n, h) = n * h := by simp
   rw [← h_sum]
   apply Matrix.covolumeLE_sum_of_forall_norm_diag_le L.posDef_gramMatrix.posSemidef
-  intro σ i
-  rw [Matrix.mul_mul_apply]
-  change ‖star (L.conjCoord σ (z i)) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ (z i)‖ ≤ exp h
-  rw [← Complex.re_eq_norm.mpr (L.posDef_gramMatrix.posSemidef.dotProduct_mulVec_nonneg _)]
-  exact hz i σ
-
-/-- **Gram determinants, adjoining vectors.** If two families have covolume at most `c` and
-`c'`, their union has covolume at most `c + c'` by Fischer's inequality. -/
-lemma CovolumeLe.sumElim {S' : Type} [Fintype S'] [DecidableEq S']
-    {y : S → V} {z : S' → V} {c c' : ℝ} (hy : L.CovolumeLe y c) (hz : L.CovolumeLe z c') :
-    L.CovolumeLe (Sum.elim y z) (c + c') := by
-  -- Apply Fischer's inequality to the Gram matrix of the union at each automorphism.
-  have h_cols : L.coordMatrix (Sum.elim y z) =
-      Matrix.fromCols (L.coordMatrix y) (L.coordMatrix z) := by
-    ext i (j | j) <;> rfl
-  unfold CovolumeLe
-  rw [h_cols]
-  exact Matrix.CovolumeLE.fromCols hy hz L.posDef_gramMatrix.posSemidef
+  exact norm_gram_diag_le hz
 
 end Covolume
 
@@ -437,32 +408,6 @@ lemma heightLe_pow_mul_det_gram {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V
 
 end
 
-/-- Height of the forward volume ratio for a completed basis. Suppose the completed family
-`y, z` has log squared covolume at most `a` at every complex conjugate. An index bound `δ`
-for `y` and a common clearing scalar for the `n'` added vectors give the finite-place cost
-`2 δ + n' b_denom`. The lift maps may be noninjective. -/
-lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
-    (h_indep : LinearIndependent ℂ (Sum.elim y z)) (h_card : finrank ℂ V = n + n')
-    {θ : PrimePadicIso → T} (hθ : ∀ ι : PrimePadicIso, L.IsAllowed ι.prime (θ ι))
-    {a δ b_denom : ℝ} (ha : L.CovolumeLe (Sum.elim y z) a) (hδ : L.IndexLe y δ)
-    {γ : PrimePadicIso → ℂ} (hγ_ne : ∀ ι, γ ι ≠ 0)
-    (hz_int : ∀ ι i, γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι)
-    (hz_conj : ∀ ι i, γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar)
-    (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom) :
-    HeightLe (fun ι ↦ L.volume (θ ι) / L.volume 1) (a + (2 * δ + n' * b_denom)) := by
-  let G (ξ : T) := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
-  have h_inv : HeightLe (fun _ ↦ (G 1)⁻¹) a := .inv_const ha.norm_map_det_gram_le
-  have h_fin : HeightLe (fun ι ↦ ((‖γ ι‖ : ℂ) ^ 2) ^ n' * G (θ ι)) (2 * δ) :=
-    heightLe_pow_mul_det_gram hδ hθ hz_int hz_conj
-  -- The common basis determinant and the powers of the clearing scalar cancel in the ratio.
-  convert h_inv.mul (h_fin.mul (hγ.pow n')) using 1
-  funext ι
-  have h_norm : (‖γ ι‖ : ℂ) ≠ 0 := by simpa using hγ_ne ι
-  have h_ratio : G (θ ι) / G 1 = L.volume (θ ι) / L.volume 1 := by
-    simpa [G, volume, Complex.ofReal_pow] using
-      (L.lift (θ ι)).det_gram_comp_div_det_gram_comp (L.lift 1) _ (by simpa using h_card) h_indep
-  simpa [field] using h_ratio.symm
-
 /-- **A twist for each prime.** Let `L` be a twisted lattice on `V` with maps `Θ_ξ = L.lift ξ`.
 Let `y_1, …, y_n, z_1, …, z_n'` be a basis of `V`, and let `ξ_ι = θ ι` be allowed at the prime of
 `ι`. Only the untwisted map must be injective, and only the selected volumes `Z(ξ_ι)` must be
@@ -491,14 +436,31 @@ theorem covolume_add_index_nonneg {n n' : ℕ} {y : Fin n → V} {z : Fin n' →
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom)
     (hZ : HeightLe (fun ι : PrimePadicIso ↦ L.volume 1 / L.volume (θ ι)) b_volume) :
     0 ≤ c + 2 * δ + n' * (b_short + b_denom) + b_volume := by
-  have h_forward := heightLe_volume_div h_indep h_card hθ
-    (hc.sumElim (covolumeLe_of_normSqAt_le hz_short)) hδ hγ_ne hz_int hz_conj hγ
-  -- The forward and inverse ratios use the same twist at each place, so their product is one.
-  have h_one : HeightLe 1 ((c + n' * b_short) + (2 * δ + n' * b_denom) + b_volume) := by
-    convert h_forward.mul hZ using 1
-    funext ι
-    simp [field, volume_ne_zero h_inj, h_volume_ne ι]
-  linarith [h_one.nonneg_of_one]
+  let b := basisOfLinearIndependentOfCardEqFinrank' (Sum.elim y z) h_indep
+    (by simpa using h_card.symm)
+  have hb : (b : Fin n ⊕ Fin n' → V) = Sum.elim y z :=
+    coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
+  have hinj (ι : PrimePadicIso) : Function.Injective (L.lift (θ ι)) := by
+    simpa [volume, LinearMap.normDet_eq_zero_iff_ker_ne_bot, LinearMap.ker_eq_bot]
+      using h_volume_ne ι
+  have hcoord : gram ℂ (L.lift 1 ∘ b) = (fromCols (L.coordMatrix y) (L.coordMatrix z))ᴴ *
+      L.gramMatrix.map (algebraMap ℚ ℂ) * fromCols (L.coordMatrix y) (L.coordMatrix z) := by
+    rw [hb]
+    ext i j
+    rw [gram_apply, Function.comp_apply, Function.comp_apply, L.inner_eq, Matrix.mul_mul_apply]
+    congr 2 <;> (cases i <;> cases j <;> rfl)
+  -- The scaled determinant and the inverse volume ratio give the height of the untwisted
+  -- Gram determinant. Tau Ceti combines this with the bounds on the two blocks of the basis.
+  have h := (L.lift 1).covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram
+    b (fun ι ↦ L.lift (θ ι))
+    (fun ι ↦ Units.mk0 _ (hγ_ne ι)) h_inj hinj L.posDef_gramMatrix.posSemidef hcoord hc
+    (norm_gram_diag_le hz_short)
+    (by simpa [hb, pow_mul, Complex.ofReal_pow]
+      using heightLe_pow_mul_det_gram hδ hθ hz_int hz_conj)
+    (by simpa [Complex.ofReal_pow] using hγ)
+    (by simpa [volume, Complex.ofReal_pow] using hZ)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+  linarith
 
 end Twist
 
