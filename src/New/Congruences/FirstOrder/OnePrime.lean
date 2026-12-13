@@ -148,7 +148,7 @@ private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) �
       simpa only [erase_eq_of_notMem hj] using h_erase
     have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
         ∑ k : Γ j, ρ (Pi.mulSingle j k) :=
-      sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
+      TauCeti.sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
     simp only [h_S, smul_mul_assoc, mul_assoc, mul_sub_one, norm_inv, sub_self, map_zero]
 
 /-- Let `ρ` map the product of the finite groups `Γ j` to the ring `R`, and let `σ : R → R'` be a
@@ -179,8 +179,8 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   have hδ'_norm : Commute δ' (∑ g, ρ g) := h_empty ▸ hδ'N ∅
   induction S using Finset.strongInduction generalizing i with | _ S ih
   rcases S.eq_empty_or_nonempty with rfl | hS
-  · simp_all
-  obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind⟩
+  · exact ⟨δ ^ i, by rw [h_empty], fun _ ↦ rfl⟩
+  obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind [Finset.card_pos]⟩
   set A : R := n • (δ' * δ ^ e * N S) with hA
   have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
     map_nsmul_mul_family_mul_sub_one_eq_zero S
@@ -192,7 +192,7 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   have pow_mul_eq : δ ^ (e + 1) * N S = n • A := by
     rw [hA, smul_smul, ← sq, pow_succ', ← smul_mul_assoc, ← smul_mul_assoc]
   refine ⟨A * Ψ, ?_, fun h ↦ absurd h hS.ne_empty⟩
-  rw [pow_mul_eq, map_nsmul_eq_mul_norm ρ hΨ invariant]
+  rw [pow_mul_eq, TauCeti.map_nsmul_eq_mul_norm ρ hΨ invariant]
 
 end Family
 
