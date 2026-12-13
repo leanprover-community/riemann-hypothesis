@@ -7,6 +7,8 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
+import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.Normed.Algebra.Exponential
 public import New.Determinant.Exchange.LargeTriple
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.General.Analysis.MeanValueAndTaylor
@@ -205,6 +207,7 @@ lemma exists_isSchwartzVector_realSlice_zero_eq (A : X.Splitting W₁ b) [IsBase
     ExistsContDiffBumpBase.u_nonneg 0 hτ_zero
   exact ⟨w, hw, hw_zero⟩
 
+open Norms.Operator in
 /-- Let `L` be an analytic map of square matrices with `L 1 = 0`. Then the map
 `a ↦ exp (L a) * (a - L a)`, whose derivative at `1` is the identity, has a smooth right inverse
 `A` near `1`. -/
@@ -217,16 +220,14 @@ private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m 
     simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
   have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
     obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
-    open Norms.L2Operator in
-      -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
-        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
-      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
-        MulOpposite.op_one]
-      exact sub_add_cancel _ L'
+    -- The product rule gives `(id - L') + L'`.
+    refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using! hasFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix m m ℂ)) hL').fun_mul'
+      ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
+    ext X i j
+    simp [hL₁]
+    rfl
   have hT : ContDiffAt ℝ ω T 1 :=
-    (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
-      (contDiff_id.sub hL_smooth)).contDiffAt
+    (((NormedSpace.contDiff_exp ℝ).comp hL_smooth).mul (contDiff_id.sub hL_smooth)).contDiffAt
   obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
     (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
   rw [← hT₁]
@@ -264,7 +265,27 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
       ((contDiff_mat_mul (contDiff_mat_mul contDiff_id contDiff_const) contDiff_const).sub
         (contDiff_mat_mul contDiff_const (contDiff_conjTranspose.comp contDiff_id)))
       contDiff_const
-  obtain ⟨A, hA, hTA⟩ := exists_contDiff_exp_mul_sub_eq hL_smooth hL₁
+  have hL_entries : ContDiff ℝ ω (fun a : m → m → ℂ ↦ Matrix.of.symm (L (Matrix.of a))) :=
+    hL_smooth
+  obtain ⟨A, hA, hTA⟩ : ∃ A : Matrix m m ℂ → Matrix m m ℂ, ContDiff ℝ ∞ A ∧
+      ∀ᶠ z in nhds 1, NormedSpace.exp (L (A z)) * (A z - L (A z)) = z := by
+    open Norms.Operator in
+      -- Use the operator norm for the inverse function theorem and transport smoothness
+      -- along the identity between matrices and their entries.
+      let e : (m → m → ℂ) ≃L[ℝ] Matrix m m ℂ :=
+        { Matrix.ofLinearEquiv ℝ with
+          continuous_toFun := continuous_id
+          continuous_invFun := continuous_id }
+      have hL_op : ContDiff ℝ ω L := by
+        convert e.contDiff.comp (hL_entries.comp e.symm.contDiff) using 1
+        funext v
+        change L v = Matrix.of (Matrix.of.symm (L (Matrix.of (Matrix.of.symm v))))
+        exact (Matrix.of.apply_symm_apply (L v)).symm
+      obtain ⟨A, hA, hTA⟩ := exists_contDiff_exp_mul_sub_eq hL_op hL₁
+      refine ⟨A, ?_, hTA⟩
+      have hA_entries := e.symm.contDiff.comp (hA.comp e.contDiff)
+      change ContDiff ℝ ∞ (fun v : m → m → ℂ ↦ Matrix.of.symm (A (Matrix.of v))) at hA_entries
+      exact hA_entries
   let z (y : Matrix m b ℂ) : Matrix m m ℂ := 1 - (x - y) * w * J
   have hz_smooth : ContDiff ℝ ∞ z :=
     contDiff_const.sub

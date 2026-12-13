@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -60,6 +61,7 @@ Known; see `Lib.DiscreteSeries.Holomorphic.HighestVectorExtension` for sources.
 @[expose] public section
 
 namespace New
+local instance : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
 
 /-! ## Holomorphy of the model function, circle mean and reproducing formula -/
 

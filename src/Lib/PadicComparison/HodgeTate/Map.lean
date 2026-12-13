@@ -292,7 +292,7 @@ def contractionPow : ℕ → TotalH formCoeff scalarCoeff
 
 /-- The natural map Λ ⊗ Λ → Λ given by the wedge product in ⋀_T M. -/
 abbrev wedgePairing : abTensor formCoeff formCoeff ⟶ formCoeff :=
-  toHodgeTest.whiskerLeft exteriorAlg.mulPairing
+  toHodgeTest.whiskerLeft exteriorAlg.algMulPairing
 
 /-- Multiplication by `t : k` on `formCoeff`, induced by `CoeffAction.act t` on `hodgeCoeff`. -/
 private abbrev formAct (t : k) : formCoeff (p := p) (k := k) ⟶ formCoeff :=
@@ -510,7 +510,7 @@ def HodgeTatePair.cross {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
   toFun x :=
     (x.cup y).comp
       (TotalH.homClass (toTest.whiskerLeft
-        (PadicTest.genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing))
+        (PadicTest.genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).algMulPairing))
   map_add' := by simp [TotalH.cup, comp_assoc]
   map_smul' t x := by
     -- the multiplication is linear in its first factor: `(t • a) * b = t • (a * b)`
@@ -712,14 +712,14 @@ end HodgeTatePair
 
 /-- Product formula: let `N`, `N'` be functors from `k`-algebras to abelian groups, `x` a Hodge
 class of degree `a` on `N` (with flat values) and `y` one of degree `b` on `N'`. Their product
-`x ∧ y = cup exteriorAlg.mulPairing x y e`, through the wedge product, is a Hodge class of degree
+`x ∧ y = cup exteriorAlg.algMulPairing x y e`, through the wedge product, is a Hodge class of degree
 `n = b + a` on `N ⊗ N'` (`abTensor`, objectwise), and `λ_l(x ∧ y) = ∑_{h ≤ l} C(l, h)
 (-1)^((a + h)(l - h)) λ_h(x) × λ_{l-h}(y)`. On the right `New.Variety.HodgeTatePair.cross Y` is the
 linear map `X ↦ X × Y`; the binomial coefficient and the sign multiply this map before it is applied
 to `λ_h(x)`. -/
 lemma hodgeTateMap_cup {n a b : ℕ} [HasFlatValues N] (x : HodgeH N a) (y : HodgeH N' b)
     (e : b + a = n) (l : ℕ) :
-    hodgeTateMap l (N := abTensor N N') (cup exteriorAlg.mulPairing x y e) =
+    hodgeTateMap l (N := abTensor N N') (cup exteriorAlg.algMulPairing x y e) =
       ∑ h ∈ range (l + 1),
         (l.choose h • (-1 : k) ^ ((a + h) * (l - h)) • cross (hodgeTateMap (l - h) y))
           (hodgeTateMap h x) := by
@@ -729,7 +729,7 @@ lemma hodgeTateMap_cup {n a b : ℕ} [HasFlatValues N] (x : HodgeH N a) (y : Hod
   let y' := (Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N') b y
   have h_pull :
       (Comparison.restrict toHodgeTest hodgeCoeff).pull
-          (Functor.whiskerRight toSqZero (abTensor N N')) n (cup exteriorAlg.mulPairing x y e) =
+          (Functor.whiskerRight toSqZero (abTensor N N')) n (cup exteriorAlg.algMulPairing x y e) =
         cup wedgePairing x' y' e :=
     Comparison.pull_cup (by simp) x y e
   exact (congrArg (fun z ↦ comp (Ext.toTotalH z) (contractionPow l)) h_pull).trans

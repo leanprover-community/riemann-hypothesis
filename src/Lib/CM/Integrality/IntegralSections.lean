@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.CM.FormalGroup.IntegralParameter
 public import Lib.CM.Integrality.TorsionValues
@@ -204,7 +205,10 @@ lemma taylorVia_eq_of_eq_theta_pow_mul_eval
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =
       (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) :=
     Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun c ↦ (map_C ιₚ c).symm) P _
-  simp (disch := fun_prop) only [taylorVia, C.taylorAtZero_congr h_eq, taylorAtZero_mul,
+  have h_pow : AnalyticAt ℂ (fun z ↦ C.θ z ^ m) 0 := by fun_prop
+  have h_poly : AnalyticAt ℂ (fun z ↦ P.eval (C.translatedX z)) 0 :=
+    C.analyticAt_translatedX_zero.aeval_polynomial P
+  simp (disch := fun_prop) only [taylorVia, C.taylorAtZero_congr h_eq, taylorAtZero_mul h_pow h_poly,
     taylorAtZero_pow, taylorAtZero_eval, map_mul, map_pow, h_eval]
 
 /-! ### A general integral point and the integrality principle -/

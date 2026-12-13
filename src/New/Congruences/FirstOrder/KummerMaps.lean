@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Topology.Algebra.Group.Units
 public import Lib.ClassField.GreenbergWiles.RelationsModL
 public import Lib.GaloisRep.Main.Defs
@@ -83,10 +84,9 @@ def toGalPlus : Gal(Ω/E) →* Gal(Ω/maximalRealSubfield E) :=
 variable (E) in
 /-- The chosen complex conjugation `c` (`New.cmConj`) as an element of `G_F`. -/
 def conjPlus : Gal(Ω/maximalRealSubfield E) :=
-  { cmConj with
-    commutes' x := by
-      change cmConj (algebraMap E Ω x) = algebraMap E Ω x
-      rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property] }
+  AlgEquiv.ofCommutes cmConj.toRingEquiv fun x ↦ by
+    change cmConj (algebraMap E Ω x) = algebraMap E Ω x
+    rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property]
 
 /-- The restriction map `toGalPlus` is an open embedding of topological groups. -/
 lemma isOpenEmbedding_toGalPlus : Topology.IsOpenEmbedding (toGalPlus E) :=
@@ -196,8 +196,9 @@ lemma ofGalPlus_mul_eq_or (g h : Gal(Ω/maximalRealSubfield E)) :
   · refine .inl (isOpenEmbedding_toGalPlus.injective ?_)
     simp [-MonoidHom.mem_range, toGalPlus_ofGalPlus, h_mem, hg, mul_assoc]
   · refine .inr (isOpenEmbedding_toGalPlus.injective ?_)
-    simp [-MonoidHom.mem_range, toGalPlus_conjGal, toGalPlus_ofGalPlus, h_mem, hg, mul_assoc,
-      h_cancel, conjPlus_mul_self]
+    by_cases hh : h ∈ (toGalPlus E).range <;>
+      simp [-MonoidHom.mem_range, toGalPlus_conjGal, toGalPlus_ofGalPlus, h_mem, hg, hh,
+        mul_assoc, h_cancel, conjPlus_mul_self]
 
 /-- Let `E` be a CM field in the algebraic closure `Ω` of `ℚ` that contains a primitive `5040`-th
 root of unity, and let `F` be its maximal real subfield. Then `E / F` is unramified at the finite

@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Monoid.Unbundled.Units
 import Mathlib.Algebra.Ring.IsFormallyReal

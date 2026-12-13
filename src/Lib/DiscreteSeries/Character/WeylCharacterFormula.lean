@@ -397,7 +397,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
   have hwi : l (w i) < l i :=
     (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
-  have hji : l j < l i := (h_max j (by grind [Perm.mem_support])).lt_of_ne (hl.ne (by grind))
+  have hji_ne : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
+  have hj_mem : j ∈ w.support := Perm.mem_supportFinset_iff.mpr fun h ↦ hji_ne (h.symm.trans hj)
+  have hji : l j < l i := (h_max j hj_mem).lt_of_ne (hl.ne hji_ne)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
     _ < (ν + δ) i := h_strict hν (congrFun hw i).symm hwi

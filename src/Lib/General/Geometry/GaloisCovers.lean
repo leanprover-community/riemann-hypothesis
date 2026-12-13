@@ -1,5 +1,8 @@
 module
 
+import Mathlib.AlgebraicGeometry.FunctionField
+import Mathlib.Data.Finsupp.Encodable
+import Mathlib.Topology.Baire.CompleteMetrizable
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
@@ -597,9 +600,10 @@ private lemma IsGaloisCovering.exists_algebraMap_eq_of_invariant {R : CommRingCa
   have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
   obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
   -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
-  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
-    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
-  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
+  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ.toRingHom := by
+    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, hχ, hv, sub_self]
+  have h_bot : (RingHom.ker χ.toRingHom).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
   exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
