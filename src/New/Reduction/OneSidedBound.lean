@@ -173,12 +173,11 @@ theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ 
 (with `s ≠ 1` for a principal character). -/
 theorem grh : DirichletLNonvanishingRightOfHalf := by
   -- Apply the one-sided criterion to the character modulo `q₀ = 18480 q` induced by `χ`, with
-  -- `d₀ = q₀ / 2 - 1 = 9240 q - 1` and an exponent `β` between `1 / 2` and `re ρ`.
+  -- `d₀ = q₀ / 2 - 1 = 9240 q - 1` at the endpoint `β = 1 / 2`.
   intro q _ χ ρ hρ h_pole
   -- The case `ρ = 1` is Dirichlet's theorem.
   obtain rfl | hρ_ne := eq_or_ne ρ 1
   · exact χ.LFunction_ne_zero_of_one_le_re h_pole le_rfl
-  obtain ⟨β, hβ, hβρ⟩ : ∃ β : ℝ, 1 / 2 < β ∧ β < ρ.re := exists_between hρ
   have hq_pos : 0 < q := NeZero.pos q
   obtain ⟨d₀, hd₀⟩ : ∃ d₀ : ℕ, d₀ + 1 = 9240 * q := ⟨9240 * q - 1, by omega⟩
   -- `d₀` is odd and `q₀ = 2 (d₀ + 1)`.
@@ -188,17 +187,17 @@ theorem grh : DirichletLNonvanishingRightOfHalf := by
     rw [h_eq]
     exact h_two.mul_right (by simp)
   -- The one-sided bound is the hypothesis of the criterion.
-  have h_criterion_bound (d : Nat.Primes) (hd : (d : ℕ) ≡ d₀ [MOD 18480 * q]) :
-      ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d (18480 * q) x ≤ A * x ^ (β - 1) := by
+  have h_criterion_bound (d : Nat.Primes) (hd : (d : ℕ) ≡ d₀ [MOD 18480 * q])
+      (ε : ℝ) (hε : 0 < ε) :
+      ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d (18480 * q) x ≤ A * x ^ (1 / 2 - 1 + ε) := by
     refine ⟨128 * (18480 * q).totient + 32, ?_⟩
     have hd₀_eq : d₀ = 18480 * q / 2 - 1 := by omega
-    have h_criterion_exponent : β - 1 = -1 / 2 + (β - 1 / 2) := by ring
     rw [hd₀_eq] at hd
-    rw [h_criterion_exponent]
-    exact eventually_primeRemainder_le_mul_rpow (dvd_mul_right 18480 q) hd (sub_pos.2 hβ)
+    simpa only [show (1 / 2 - 1 : ℝ) = -1 / 2 by norm_num] using
+      eventually_primeRemainder_le_mul_rpow (dvd_mul_right 18480 q) hd hε
   have h_induced_nonvanishing : (χ.changeLevel (dvd_mul_left q 18480)).LFunction ρ ≠ 0 :=
-    LFunction_ne_zero_of_primeRemainder_le (by omega) (by omega) hd₀_cop hβ
-      h_criterion_bound _ hρ_ne hβρ
+    LFunction_ne_zero_of_primeRemainder_le (by omega) (by omega) hd₀_cop le_rfl
+      h_criterion_bound _ hρ_ne hρ
   -- Inducing multiplies `L(s, χ)` by finitely many factors `1 - χ(p) p ^ (-s)`.
   rw [LFunction_changeLevel _ χ h_pole] at h_induced_nonvanishing
   exact left_ne_zero_of_mul h_induced_nonvanishing
