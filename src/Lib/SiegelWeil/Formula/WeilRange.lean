@@ -644,3 +644,289 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   exact le_trans
     (lintegral_mono fun h ↦
       New.SiegelWeil.eNorm_theta_zeroTerm_sub_le T P D₁ hk h_cover h_theta hM x f.prop h) hx
+
+omit [WeilData E] in
+/-- Extend the coordinate map of the Lagrangian to a left inverse of its frame `P.k` that
+annihilates a given vector outside the Lagrangian. -/
+private lemma exists_leftInv_k_mulVec_eq_zero {v : n → E} (hv : v ∉ P.lagrangian.val) :
+    ∃ Y : Matrix p n E, Y * P.k = 1 ∧ Y *ᵥ v = 0 := by
+  obtain ⟨φ, hφ, hvφ⟩ :=
+    ((P.lᴴ * S.J).toLin'.domRestrict P.lagrangian.val).exists_extend_of_notMem hv 0
+  have hY (w : n → E) (hw : w ∈ P.lagrangian.val) :
+      φ.toMatrix' *ᵥ w = (P.lᴴ * S.J) *ᵥ w := by
+    simpa using LinearMap.congr_fun hφ ⟨w, hw⟩
+  refine ⟨φ.toMatrix', ext_iff_mulVec.mpr fun u ↦ ?_, by simpa using hvφ⟩
+  simpa [← Matrix.mul_assoc] using hY _ ⟨u, rfl⟩
+
+/-- Let `T` have nonzero rank, and let the Lagrangian `L` of `S` not contain the column `ι` of
+`P.k`, where `P` is a complete splitting `S = l E ^ p ⊕ k E ^ p` with isotropic frame `P.k`. Then
+the zero term along `L` of `normalisedTorus T P x f` tends to `0` as `x ι → ∞`, uniformly for `f` in
+a set `C` of norm at most `R`. Here `normalisedTorus T P x` is the normalised action of the torus
+element `diag (2 ^ x i)`, and the zero term along `L` sends `f` to the mean of `θ (ϱ z f)` over the
+maps `z : S → T` vanishing on `L`, adelic modulo rational. -/
+lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrangian S} {ι : p}
+    (hL_notMem : P.k.col ι ∉ L.val) {C : Set (𝒮 (S.hom T))} {R : ℝ}
+    (h_norm_le : ∀ f ∈ C, ‖f‖ ≤ R) :
+    Tendsto (fun z : (p → ℕ) × C ↦ Lagrangian.zeroTerm T L (normalisedTorus T P z.1 z.2))
+      (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
+  -- Take a left inverse of the frame of `L` that kills column `ι` of `P.k`.
+  obtain ⟨⟨r, P'⟩, rfl⟩ := L.completeSplitting
+  obtain ⟨Y, hYk, hYι⟩ := exists_leftInv_k_mulVec_eq_zero P' hL_notMem
+  have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
+    simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
+  obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
+    (isCompact_singleton (x := 1))
+  -- Column `ι` of `Y k` vanishes, so the exponent `x ι` may be replaced by `0`.
+  have hYkι (i : Fin r) : (Y * P.k) i ι = 0 := congrFun hYι i
+  have bound (x : p → ℕ) (f : 𝒮 (S.hom T)) :
+      ‖Lagrangian.zeroTerm T P'.lagrangian (normalisedTorus T P x f)‖ ≤
+        c * ‖f‖ / ((2 ^ Core.numInfPlaces E) ^ x ι) ^ card m := by
+    let u : p → ℕ := indicator {ι}ᶜ x
+    -- `Z` applies `Y`, a left inverse of the frame of `P'`, to the columns of the frame of `P`.
+    let Z : Matrix (Fin r) p (𝔸 E) :=
+      Y.map toAdele * S.x.val * G.adeleMatrix (1 : G E s) * kAdelic P
+    have h_same : Z * (dyadicDiag (x ·) : GL p (𝔸 E)).val =
+        Z * (dyadicDiag (u ·) : GL p (𝔸 E)).val := by
+      simp [Z, u, indicator, kAdelic, dyadicDiag, ← ext_iff, ← Matrix.mul_assoc, ← Matrix.map_mul,
+        apply_ite, hYkι]
+    have h_exp : ∑ i : p, (u i : ℤ) - ∑ i : p, (x i : ℤ) = -(x ι : ℤ) := by
+      simp [u, indicator, ← Finset.sum_sub_distrib, apply_ite, ite_sub]
+    simpa [h_exp, div_eq_mul_inv, Prod.mk_one_one] using hc 1 rfl x u h_same f
+  refine squeeze_zero_norm (fun z ↦ (bound z.1 z.2).trans (by grw [h_norm_le _ z.2.prop])) ?_
+  have h_grow : Tendsto (fun z : (p → ℕ) × C ↦ (((2 : ℝ) ^ Core.numInfPlaces E) ^ z.1 ι) ^ card m)
+      (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) atTop :=
+    (tendsto_pow_atTop hm).comp
+      ((tendsto_pow_atTop_atTop_of_one_lt (mod_cast by simp)).comp tendsto_comap)
+  exact h_grow.const_div_atTop _
+
+/-- Let `ℓ` be a continuous linear functional on `𝒮 (S.hom T)` that is invariant under the rational
+points of `S`. Suppose that `ℓ (normalisedTorus T P x f)` tends to `0` as any `x ι → ∞`, uniformly
+for `f` in compact sets, and that the zero terms are absolutely summable over the Lagrangians of
+`S`. Then for each `f`, `‖ℓ (ω(g) f)‖` exceeds `∑' L, ‖zeroTerm L (ω(g) vacElem)‖` by at most a
+constant independent of `g`. Here `ω(g)` is `splitWeil S T (g, 1)`, `vacElem` is the vacuum vector
+of `𝒮`, `normalisedTorus T P x` is the normalised action of the torus element `diag (2 ^ x i)`, and
+the zero term along a Lagrangian `L` sends `f` to the mean of `θ (ϱ z f)` over the maps `z : S → T`
+vanishing on `L`, adelic modulo rational. -/
+lemma New.SiegelWeil.bddAbove_norm_sub_tsum_norm_zeroTerm {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ}
+    (h_inv : ∀ (γ : U S.J) (f : 𝒮 (S.hom T)), ℓ (splitWeil S T (S.ratEmbed γ, 1) f) = ℓ f)
+    (h_lim : ∀ C : Set (𝒮 (S.hom T)), IsCompact C → ∀ ι : p,
+      Tendsto (fun z : (p → ℕ) × C ↦ ℓ (normalisedTorus T P z.1 z.2))
+        (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0))
+    (h_summable : ∀ f : 𝒮 (S.hom T),
+      Summable fun L : Lagrangian S ↦ ‖Lagrangian.zeroTerm T L f‖)
+    (f : 𝒮 (S.hom T)) :
+    BddAbove
+      (range fun g : G E s ↦
+        ‖ℓ (splitWeil S T (g, 1) f)‖ -
+          ∑' L : Lagrangian S,
+            ‖Lagrangian.zeroTerm T L (splitWeil S T (g, 1) (vacElem (S.hom T)))‖) := by
+  -- Write `g = γ a_x κ` with `κ` in a compact set (`exists_siegel_set`). The uniform limit settles
+  -- all but finitely many `x`; for the others `a_x κ` ranges over a compact set.
+  obtain ⟨Ω, hΩ, h_siegel⟩ := exists_siegel_set P
+  -- `K` holds the translates of `f` by `κ ∈ Ω`, divided by the size `vacSize κ > 0` of the zero
+  -- term of the translated vacuum.
+  let vacSize (κ : G E s) : ℝ := ‖P.lagrangian.zeroTerm T (splitWeil S T (κ, 1) (vacElem _))‖
+  let K : Set (𝒮 (S.hom T)) := (fun κ ↦ (vacSize κ)⁻¹ • splitWeil S T (κ, 1) f) '' Ω
+  have h_vacSize : Continuous fun κ : G E s ↦ (vacSize κ)⁻¹ :=
+    .inv₀ (by fun_prop) fun κ ↦ (norm_zeroTerm_vacElem_pos T P κ).ne'
+  have hK : IsCompact K := hΩ.image (by fun_prop)
+  let bad : Set (p → ℕ) := {x | ∃ v ∈ K, 1 < ‖ℓ (normalisedTorus T P x v)‖}
+  have h_fin : bad.Finite := by
+    -- For each `ι` the norm is at most `1` for large `x ι`, so each coordinate of a bad `x` lies
+    -- in a finite set.
+    have h_ev (ι : p) : ∀ᶠ j : ℕ in cofinite,
+        ∀ z : (p → ℕ) × K, z.1 ι = j → ‖ℓ (normalisedTorus T P z.1 z.2)‖ ≤ 1 :=
+      Nat.cofinite_eq_atTop.le (eventually_comap.mp
+        ((h_lim K hK ι).norm.eventually_le_const (by simp)))
+    exact (Finite.pi' h_ev).subset
+      fun x ⟨v, hv, h_gt⟩ ι h_le ↦ h_gt.not_ge (h_le (x, ⟨v, hv⟩) rfl)
+  let a (x : p → ℕ) : G E s := P.levi (dyadicDiag (x ·), 1)
+  obtain ⟨B, hB₀, hB⟩ := (((h_fin.image a).isCompact.mul hΩ).image
+    (f := fun g : G E s ↦ ℓ (splitWeil S T (g, 1) f)) (by fun_prop)).isBounded.exists_pos_norm_le
+  refine ⟨B, forall_mem_range.mpr fun g ↦ sub_le_iff_le_add'.mpr ?_⟩
+  obtain ⟨γ, x, κ, hκ, rfl⟩ := h_siegel g
+  rw [mul_assoc, ← Prod.mk_one_mul_mk_one, ← rep_apply_apply, h_inv]
+  by_cases hx : x ∈ bad
+  · exact le_add_of_nonneg_of_le (by positivity)
+      (hB _ (mem_image_of_mem _ (mul_mem_mul (mem_image_of_mem a hx) hκ)))
+  -- Keep only the term of the shifted Lagrangian; the torus scales it by the factor that
+  -- normalises `normalisedTorus`.
+  refine (le_trans ?_ ((h_summable _).le_tsum
+    (SiegelWeil.CompleteSplitting.lagrangian ((isometrySplitting γ).comp P))
+    fun _ _ ↦ norm_nonneg _)).trans (le_add_of_nonneg_right hB₀.le)
+  simpa [a, vacSize, zeroTerm_lagrangian_isometrySplitting_comp, normalisedTorus,
+    norm_zeroTerm_parabolic_mul (actsOnFrame_levi ..), rep_apply_apply, field,
+    div_le_iff₀ (norm_zeroTerm_vacElem_pos ..), mul_assoc, ideleAbs_det_dyadicDiag_natCast,
+    Real.sqrt_sq_eq_abs] using not_lt.1 fun h_gt ↦ hx ⟨_, mem_image_of_mem _ hκ, h_gt⟩
+
+/-- Let `D₁` split off the isotropic line spanned by the column `ι` of `P.k`. The Lagrangians of the
+complement `S₁` correspond to the Lagrangians of `S` through that line, and the zero term along the
+image of `L` is the zero term along `L` taken after the zero term along the line. -/
+lemma New.SiegelWeil.exists_lagrangian_equiv_col_mem
+    {n₁ : Type} [Fintype n₁] [DecidableEq n₁] {s₁ : n₁ → ℤˣ} {S₁ : Space E n₁ s₁} {ι : p}
+    (D₁ : S.Splitting S₁ Unit) (hk : D₁.k = replicateCol Unit fun i : n ↦ P.k i ι) :
+    ∃ σ : Lagrangian S₁ ≃ {L : Lagrangian S // P.k.col ι ∈ L.val},
+      ∀ (L : Lagrangian S₁) (f : 𝒮 (S.hom T)),
+        Lagrangian.zeroTerm T (σ L).val f =
+          Lagrangian.zeroTerm T L ((D₁.homSource T).zeroTerm f) := by
+  obtain ⟨τ, hτ⟩ := exists_lagrangian_equiv_containing T D₁
+  refine ⟨τ.trans (.subtypeEquivRight fun L ↦ ?_), hτ⟩
+  -- The span of a single column lies in `L` exactly when the column does.
+  have h_col : D₁.k.col PUnit.unit = P.k.col ι := congrArg (·.col PUnit.unit) hk
+  simp [range_mulVecLin, range_unique, h_col]
+
+/-- The induction step of the Siegel–Weil formula. In Weil's range, let `D₁` split off the line
+spanned by the column `ι` of `P.k`, let the zero terms of `S` be summable and theta integrable, and
+let the formula hold for the complement `S₁`. Then the difference of the two sides of the formula
+for `S` at `normalisedTorus T P x f` tends to `0` as `x ι → ∞`, uniformly for `f` in a compact
+set. Here Weil's range means `2 * card p < card m`, `θ` is the theta functional on the test
+functions and `splitWeil` is the Weil representation of the pair of unitary groups. -/
+lemma New.SiegelWeil.tendsto_tsum_zeroTerm_sub_integral_theta (hm : 2 * card p < card m)
+    (h_summable : ∀ f : 𝒮 (S.hom T), Summable fun L : Lagrangian S ↦ Lagrangian.zeroTerm T L f)
+    (h_int : ∀ f : 𝒮 (S.hom T),
+      Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure)
+    {n₁ : Type} [Fintype n₁] [DecidableEq n₁] {s₁ : n₁ → ℤˣ} {S₁ : Space E n₁ s₁} {ι : p}
+    (D₁ : S.Splitting S₁ Unit) (hk : D₁.k = replicateCol Unit fun i : n ↦ P.k i ι)
+    (h_formula : ∀ f : 𝒮 (S₁.hom T),
+      Integrable (fun h : G E t ↦ θ (S₁.hom T) (splitWeil S₁ T (1, h) f)) T.quotMeasure ∧
+      ∫ h : G E t, θ (S₁.hom T) (splitWeil S₁ T (1, h) f) ∂T.quotMeasure =
+        T.quotMeasure.real univ * ∑' L : Lagrangian S₁, Lagrangian.zeroTerm T L f)
+    {C : Set (𝒮 (S.hom T))} (hC : IsCompact C) :
+    Tendsto
+      (fun z : (p → ℕ) × C ↦
+        T.quotMeasure.real univ *
+            ∑' L : Lagrangian S, Lagrangian.zeroTerm T L (normalisedTorus T P z.1 z.2) -
+          ∫ h : G E t, θ (S.hom T) (splitWeil S T (1, h) (normalisedTorus T P z.1 z.2))
+            ∂T.quotMeasure)
+      (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
+  -- The terms through the line give theta of `S₁` by the formula; those off the line tend to `0`.
+  obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
+  let A : Set (Lagrangian S) := {L | P.k.col ι ∈ L.val}
+  have h_on (g : 𝒮 (S.hom T)) :
+      (T.quotMeasure.real univ : ℂ) * ∑' L : A, Lagrangian.zeroTerm T L.val g =
+        ∫ h : G E t, θ (S₁.hom T) (splitWeil S₁ T (1, h) ((D₁.homSource T).zeroTerm g))
+          ∂T.quotMeasure := by
+    rw [(h_formula _).2]
+    exact congrArg _ ((σ.tsum_eq _).symm.trans (tsum_congr (hσ · g)))
+  have h_split (g : 𝒮 (S.hom T)) :
+      T.quotMeasure.real univ * ∑' L : Lagrangian S, Lagrangian.zeroTerm T L g -
+          ∫ h : G E t, θ (S.hom T) (splitWeil S T (1, h) g) ∂T.quotMeasure =
+        ∫ h : G E t, (θ (S₁.hom T) (splitWeil S₁ T (1, h) ((D₁.homSource T).zeroTerm g)) -
+            θ (S.hom T) (splitWeil S T (1, h) g)) ∂T.quotMeasure +
+          T.quotMeasure.real univ * ∑' L : ↑Aᶜ, Lagrangian.zeroTerm T L.val g := by
+    rw [integral_sub (h_formula _).1 (h_int g), ← h_on,
+      ← (h_summable g).tsum_subtype_add_tsum_subtype_compl A]
+    ring
+  -- The terms off the line tend to `0` one by one, and are dominated by `b L * R`.
+  obtain ⟨b, hb, h_term⟩ := exists_summable_zeroTerm_bound T P hm
+  obtain ⟨R, hR⟩ := hC.isBounded.exists_norm_le
+  have h_off : Tendsto
+      (fun z : (p → ℕ) × C ↦
+        ∑' L : ↑Aᶜ, Lagrangian.zeroTerm T L.val (normalisedTorus T P z.1 z.2))
+      (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds (∑' _ : ↑Aᶜ, 0)) :=
+    tendsto_tsum_of_dominated_convergence ((hb.mul_right R).subtype _)
+      (fun L ↦ tendsto_zeroTerm_of_notMem T P hm.ne_bot L.prop hR) (.of_forall fun z L ↦
+        ((Lagrangian.zeroTerm T L.val).comp (normalisedTorus T P z.1)).le_of_opNorm_le_of_le
+          (h_term z.1 L) (hR _ z.2.prop))
+  simpa [h_split, -theta_apply] using
+    (tendsto_integral_theta_zeroTerm_sub T P hm D₁ hk hC).add
+      (h_off.const_mul (T.quotMeasure.real univ : ℂ))
+
+/-- If `T` has rank greater than `2 p`, the theta function `h ↦ θ (ω(1, h) f)` is integrable over
+the quotient `[U(T)]` for every test function `f`, where `ω` is `splitWeil S T`. -/
+lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplitting S p)
+    (hm : 2 * card p < card m) (f : 𝒮 (S.hom T)) :
+    Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure := by
+  -- It is dominated by `N h * ‖f‖ₑ`: this is `theta_normalisedTorus_le` at `x = 0`.
+  obtain ⟨N, mN, _, h_theta⟩ := theta_normalisedTorus_le T P hm
+  refine ⟨by fun_prop, ?_⟩
+  calc ∫⁻ h, ‖θ _ (splitWeil S T (1, h) f)‖ₑ ∂T.quotMeasure ≤ ∫⁻ h, N h * ‖f‖ₑ ∂T.quotMeasure :=
+      lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f
+    _ < ⊤ := (lintegral_mul_const _ mN).trans_lt (by finiteness)
+
+/-- The Siegel–Weil formula in Weil's range. Let `S` be split into `p` hyperbolic planes and let `T`
+have rank greater than `2 p`. Then the operator norms of the zero terms along the Lagrangians `L` of
+`S` are summable. Moreover, for every `f` the function `h ↦ θ (ω(1, h) f)` is integrable for the
+measure `T.quotMeasure` of the quotient `[U(T)]`, and its mean (integral divided by total mass)
+equals the sum of the zero terms of `f`, that is, the Eisenstein series at `f`. Here `ω` is the Weil
+representation `splitWeil S T`, `𝒮 (S.hom T)` is the space of test functions on which it acts, and
+the zero term of `f` along `L` is the value of `f` at `0` in the Schrödinger model of a splitting
+whose isotropic frame spans `L`. An integrable majorant of theta that is uniform in `f` is given by
+`New.SiegelWeil.theta_normalisedTorus_le`.
+
+The pairs are unimodular over a CM field with `WeilData`, and the test functions are taken in `𝒮`
+rather than among Schwartz–Bruhat functions.
+
+This is a special case of [Weil, *Sur la formule de Siegel dans la théorie des groupes
+classiques* (n° 52, Théorème 5, pp. 76–77)][weil1965]. -/
+theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
+    (hm : 2 * card p < card m) :
+    (Summable fun L : Lagrangian S ↦ ‖Lagrangian.zeroTerm T L‖) ∧
+    ∀ f : 𝒮 (S.hom T),
+      Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure ∧
+      ∫ h : G E t, θ (S.hom T) (splitWeil S T (1, h) f) ∂T.quotMeasure =
+        T.quotMeasure.real univ * ∑' L : Lagrangian S, Lagrangian.zeroTerm T L f := by
+  classical
+  -- Let `ℓ` be the volume times the sum of the zero terms minus the integral of theta. By
+  -- induction on `card n`, `ℓ` tends to `0` along the torus, so it is small in the cusp and
+  -- `eq_zero_of_le_tsum_zeroTerm` gives `ℓ = 0`.
+  induction h_card : card n using Nat.strongRec generalizing n p with | _ d IH =>
+  -- The zero terms of `normalisedTorus T P x` have norm at most `b L` with `b` summable; at
+  -- `x = 0` this gives summability.
+  obtain ⟨b, hb, h_term⟩ := exists_summable_zeroTerm_bound T P hm
+  have h_int := integrable_theta_splitWeil T P hm
+  have hs : Summable fun L : Lagrangian S ↦ ‖Lagrangian.zeroTerm T L‖ :=
+    hb.of_nonneg_of_le (fun L ↦ norm_nonneg _) fun L ↦ by
+      simpa [ContinuousLinearMap.one_def] using h_term 0 L
+  have h_sum (f : 𝒮 (S.hom T)) : HasSum (fun L : Lagrangian S ↦ Lagrangian.zeroTerm T L f)
+      ((∑' L : Lagrangian S, Lagrangian.zeroTerm T L) f) := hs.of_norm.hasSum.mapL (.apply ℂ _ f)
+  let ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ :=
+    T.quotMeasure.real univ • ∑' L : Lagrangian S,
+      Lagrangian.zeroTerm T L - strongIntegral T.quotMeasure fun h ↦ θ _ ∘L splitWeil S T (1, h)
+  have hℓ (f : 𝒮 (S.hom T)) :
+      ℓ f = T.quotMeasure.real univ * ∑' L : Lagrangian S, Lagrangian.zeroTerm T L f -
+        ∫ h : G E t, θ _ (splitWeil S T (1, h) f) ∂T.quotMeasure := by
+    rw [(h_sum f).tsum_eq]
+    simp [ℓ, strongIntegral_apply T.quotMeasure (fun h ↦ θ _ ∘L splitWeil S T (1, h)) h_int,
+      -theta_apply]
+  refine ⟨hs, fun f ↦ ⟨h_int f, ?_⟩⟩
+  cases isEmpty_or_nonempty n
+  · -- For `S = 0` there is one Lagrangian, and theta is its zero term.
+    simp [Lagrangian.zeroTerm, mixedValue, Splitting.zeroTerm_apply, pairWeil, eq_one (G.onHom _),
+      eq_zero (_ + _), sum_subsingleton _ P.lagrangian]
+  have h_lim (C : Set (𝒮 (S.hom T))) (hC : IsCompact C) (ι : p) :
+      Tendsto (fun z : (p → ℕ) × C ↦ ℓ (normalisedTorus T P z.1 z.2))
+        (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
+    -- Split off the line spanned by the column `ι`. Its complement `S₁` has a Lagrangian, hence a
+    -- complete splitting, and the formula holds for it by induction.
+    let k : Matrix n Unit E := replicateCol Unit fun i : n ↦ P.k i ι
+    have hk_ne : (fun i : n ↦ P.k i ι) ≠ 0 := fun h_zero ↦ by
+      simpa [funext_iff.mp h_zero] using exists_mul_k_apply_ne_zero P 1 ι
+    have hk_isotropic : kᴴ * S.J * k = 0 :=
+      congrArg (fun M : Matrix p p E ↦ M.submatrix (fun _ : Unit ↦ ι) fun _ : Unit ↦ ι) P.gram_kk
+    obtain ⟨n₁, s₁, S₁, D₁, hk⟩ := S.exists_splitting (HasLeftInv.of_ne_zero hk_ne) hk_isotropic
+    obtain ⟨σ, -⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
+    let L₁ := σ.symm ⟨P.lagrangian, Pi.single ι 1, mulVec_single_one P.k ι⟩
+    let P₁ : CompleteSplitting S₁ (Fin L₁.numPlanes) := L₁.chosenSplitting
+    obtain ⟨-, ih⟩ := IH _ (by simp [← h_card, D₁.card_eq]) P₁
+      (by linarith [P.card_eq, P₁.card_eq, D₁.card_eq]) rfl
+    simpa only [hℓ] using tendsto_tsum_zeroTerm_sub_integral_theta T P hm
+      (fun g ↦ (h_sum g).summable) h_int D₁ hk ih hC
+  -- `ℓ` is invariant under `U(T)(𝔸)` and under the rational points of `S`.
+  have h_invT (h : G E t) (g : 𝒮 (S.hom T)) : ℓ (splitWeil S T (1, h) g) = ℓ g := by
+    simpa [hℓ, Lagrangian.zeroTerm, mixedValue_splitWeil] using!
+      Exchange.thetaIntegral_pairWeil (S := S) (T := T) (1, h) 1
+  have h_invS (γ : U S.J) (g : 𝒮 (S.hom T)) :
+      ℓ (splitWeil S T (S.ratEmbed γ, 1) g) = ℓ g := by
+    obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_containing T (isometrySplitting γ)
+    have h_aut (h : G E t) :
+        θ _ (splitWeil S T (S.ratEmbed γ, h) g) = θ _ (splitWeil S T (1, h) g) := by
+      simpa only [mul_one] using (pairThetaKer ..).theta_rat_mul _ ⟨γ, rfl⟩ 1
+    rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
+    simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
+  rw [eq_comm, ← sub_eq_zero, ← hℓ]
+  exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT
+    (fun g ↦ (h_sum _).summable.norm)
+    (bddAbove_norm_sub_tsum_norm_zeroTerm T P h_invS h_lim fun g ↦ (h_sum g).summable.norm)
+
+end SiegelWeilFormula

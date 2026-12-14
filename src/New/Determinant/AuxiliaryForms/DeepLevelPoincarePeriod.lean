@@ -886,3 +886,27 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (Z.move (inlLine E s x)).archCoords (y γ)
   have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
     New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
+  have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
+  obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
+      ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
+    tsum_div_norm_pow_le_of_separated hd_ten_le separated norm_base_le
+      (by simpa [← mul_assoc, finrank_real_of_complex])
+  -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
+  have term_bound (γ : supp) :
+      Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
+    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable (.of_forall hS) ha hA_sq
+      h_gap hd ω α x (hy γ) (hk γ)
+  -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
+  have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
+    tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
+  -- at `base`, translate by `x`: as `F` has level `a`, the integral is `vol` times the convolution
+  have main_term : ∫ h, term base h =
+      vol • realConv (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) F x := by
+    simpa only [term, kernel, transl, base, OneMemClass.coe_one, mul_one] using
+      integral_poincareKernel_inlLine_mul_eq_smul_realConv ha hF_level (translatedCoeff l α ω) x
+  have const_nonneg : 0 ≤ sliceConst A α ω := Finset.prod_nonneg fun w _ ↦ by positivity
+  rw [← main_term]
+  exact norm_integral_tsum_sub_main_le (toGamma := fun γ : supp ↦ (γ.val.val : Z.Γ)) base
+    (by positivity) term_bound tsum_eq summable tsum_le
+
+end DeepLevelPeriod

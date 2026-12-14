@@ -891,3 +891,79 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
     obtain ⟨c, hc⟩ := ih (Nat.le_of_succ_le hj)
     obtain ⟨β, hβ⟩ := D.exists_liftMove_eq_ofAlgForm_smul_lastPathKernel z hj
     refine ⟨β * c / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
+    -- Compare the constants.
+    have h_upper : levelIndex ϑ z (j + 1) D.m = D.levelIndex 1 z (j + 1) D.m := by
+      rw [levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero),
+        levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero)]
+    have h_const : β / levelIndex ϑ z j D.m * (c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) =
+        β * c / D.levelIndex 1 z (j + 1) D.m * levelIndex ϑ z (j + 1) D.m /
+          levelIndex ϑ z 0 D.m := by
+      have h_index (ϑ' : D.MFoldTwist) (i : ℕ) : levelIndex ϑ' z i D.m ≠ 0 :=
+        Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
+      grind
+    calc ((GridPath.row D.m (j + 1)).formMap S z F).val
+        = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := by
+          rw [GridPath.row_succ]; rfl
+      _ = (β / levelIndex ϑ z j D.m) •
+            ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m)
+              ((lastPathKernel ϑ z j).lift (lastPathEdgeDatum S z j)
+                ((c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z j F)) :=
+          hβ ϑ S _ _ (hc ϑ S F)
+      _ = _ := by
+          rw [map_smul, map_smul, smul_smul, h_const, ← map_smul]
+          rfl
+
+/-- Let `Ψ` be a family of functions on edge tuples, one for each twist. At each real point `g`
+there is a number `β` such that, for every twist `ϑ`, conjugate form `y` on `Y_m` and form `φ` on
+`Ỹ^m_0`, the period of `Ψ` on the last path at `g` is `β` times the sum `lastPathPeriod (Ψ ϑ)` at
+`(y, φ)` divided by `triangleGLCard false ϑ m`. This last number is the order of the general linear
+group of the rank of `Y_m` modulo `𝔪₀ = ϖ Q`, with `ϖ = D.piM` and `Q` the product of the places of
+`ϑ`. -/
+theorem isProportional_lastPathPeriod (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ) :
+    IsProportional (.last D.m) Ψ fun ((ϑ, y, φ) : D.PeriodTriple) ↦
+      lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m := by
+  intro g
+  -- Choose the constant relating the full row of lifts to the algebraic chain on each side.
+  choose c hc using fun z ↦ D.exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain z le_rfl
+  obtain ⟨β, hβ⟩ := D.exists_integral_eq_lastPathPairing g
+  obtain ⟨κ, hκ⟩ := D.exists_triangleGLCard_eq_mul_levelIndex D.m
+  let γ : ℂ := β * (∏ z : Bool, c z) * D.levelIndex 1 true D.m D.m / D.levelIndex 1 true 0 D.m
+  refine ⟨γ * κ, fun ⟨ϑ, y, φ⟩ ↦ ?_⟩
+  -- Compare the two sides for each tuple `S`; `I S` is its term of `Ξ` without the factor `Ψ S`.
+  let I (S : EdgeTuple ϑ) : ℂ := classIntegral stdRatPoints (lastPathLevel ϑ false D.m) fun h ↦
+    D.lastPathPairing ((lastPathChain S false D.m y).val h)
+      ((lastPathChain S true D.m φ).val (lastPathBlockPoint ϑ h))
+  have h_term (S : EdgeTuple ϑ) :
+      diagonalPeriodForm ϑ le_rfl g ((GridPath.row D.m D.m).formMap S false y)
+          ((GridPath.row D.m D.m).formMap S true φ) = γ / levelIndex ϑ false 0 D.m * I S := by
+    suffices h_integral : ∫ x : New.G D.E (D.gridSigns false 0 D.m D.m),
+        ((GridPath.row D.m D.m).formMap S false y).val x *
+          ((GridPath.row D.m D.m).formMap S true φ).val
+            (G.reindex (D.gridDiagEquiv D.m) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm le_rfl)
+              (.sum (x, 1, (gridModulus ϑ).flipScalar ^ D.m)) *
+              ((g, 1) : New.G D.E (D.gridSigns true 0 D.m D.m)))
+          ∂(D.gridSpace 0 false D.m D.m).quotMeasure = γ / levelIndex ϑ false 0 D.m * I S by
+      simpa [periodPairing] using h_integral
+    -- `erw`, as the grid spaces at `(m, m)` agree with those of `hc` and `hβ` by definition.
+    rw [hc, hc, hβ _ _ _ _ (lastPathLevel ϑ false D.m)]
+    -- The index at `Y^m_m` cancels, and those in the grid of the `Ỹ` do not depend on the twist.
+    simp [I, γ, lastPathLevel, stdLevelIndex_levelOfSubgroup, levelIndex_eq_card_GL_untwisted,
+      lastPathBlockPoint]
+    field_simp [Subgroup.index_ne_zero_of_finite]
+  -- The index of the level on `Y_m` and `triangleGLCard` differ by the constant `κ`.
+  have h_index : γ / levelIndex ϑ false 0 D.m = γ * κ / triangleGLCard false ϑ D.m := by
+    have h_order_ne : (triangleGLCard false ϑ D.m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 card_ne_zero
+    grind
+  change gridPeriod (.last D.m) Ψ g (ϑ, y, φ) =
+    γ * κ * (lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m)
+  rw [mul_div_assoc', ← div_mul_eq_mul_div, ← h_index, gridPeriod, lastPathPeriod, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  rw [mul_left_comm, ← h_term S]
+  -- The period along `TwoGridPath.last` is `diagonalPeriodForm` at `(m, m)` by definition.
+  rfl
+
+end LastPathPeriods
+
+end New.Data
+
+end

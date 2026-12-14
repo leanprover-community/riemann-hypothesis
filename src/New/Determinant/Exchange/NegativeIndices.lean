@@ -479,6 +479,7 @@ private lemma integral_thetaTerm_ratStabilizer_eq_zero {r : m → ℤˣ} {ν : A
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   have : IsClosed (C : Set S) := hC.isClosed
   let κ : Measure C := (haar (Set.univ : Set C))⁻¹ • haar
+  have : κ.IsMulRightInvariant := isMulRightInvariant_smul _
   -- as right translation by `C` keeps the Haar measure of `S`, it suffices that the term has mean
   -- zero over `C`
   have h_mean (k : S) (h : G E s) : ∫ c : C, D.thetaTerm Y δ δ f g x (↑(k * c) * h) ∂κ = 0 := by
@@ -527,3 +528,13 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
   obtain _ | ⟨x, rfl⟩ := isEmpty_or_nonempty {x : Matrix n b E | xᴴ * Y.J * x = T}
   · rw [D.centreCoeff_integral_eq_tsum h_int continuous_const T, tsum_empty]
   have h_fixesLeft_one : Y.Γ.FixesLeft fun _ ↦ (1 : ℂ) := by simp
+  -- unfolding: the coefficient is the integral of the term modulo the rational stabiliser
+  have h_unfold : D.centerCoeff (H.j • (xᴴ * Y.J * x))
+        (fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure) g =
+      ∫ h, D.thetaTerm Y δ δ f g x h * 1 ∂(Y.ratStabilizer x).quotMeasure :=
+    (D.centreCoeff_eq_integral_ratStabilizer h_int continuous_const h_fixesLeft_one hT_unit).right
+  rw [h_unfold]
+  simpa only [mul_one] using
+    integral_thetaTerm_ratStabilizer_eq_zero x i hμ hs_pos h_negCount hδ hT_not_neg
+
+end NonnegativeVanishing
