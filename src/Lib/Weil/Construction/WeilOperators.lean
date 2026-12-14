@@ -68,6 +68,9 @@ Below, `B` is an action of `G` on `W` with multiplier `Δ` and cocycle `c`
 `vac = vacElem`.
 
 * `New.Heisenberg.IsVacuum.weilOp`: the operator v ↦ Δ(g) ∫ v(y) ρ(gy) vac dμ(y).
+* `New.Heisenberg.IsVacuum.integrated_moveBy_vacElem_eq_smul`: a nonzero overlap with the vacuum
+  determines an intertwining operator that has the vacuum in its image and preserves its pairings
+  with the vacuum.
 * `New.Heisenberg.IsVacuum.cocycleRadical`: the elements s with c(g, s) = 1 for all g, a subgroup.
 -/
 
@@ -125,6 +128,27 @@ v(0). -/
 lemma modelInner_vacElem : he.modelInner vacElem v = v 0 := by
   rw [vacElem_eq_vacuum]
   exact TauCeti.ReproducingModel.innerSL_vacuum v
+
+/-- Let `B` be a multiplier action of `G` on the vacuum datum (`H`, `μ`, `e`), let `g : G`, and on
+the model space of `e` let ρ(y) = `heisenbergOp y` and vac = `vacElem`. If `T` is a bounded
+operator that intertwines the Heisenberg actions, has a preimage of `vac`, and preserves
+`modelInner vac w` for every `w`, then ∫ v(y) ρ(g • y) vac dμ(y) = conj((T vac)(0)) · T v.
+The overlap ⟨vac, T vac⟩ = (T vac)(0) determines `T` when it is not zero. -/
+lemma integrated_moveBy_vacElem_eq_smul (T : Model H →L[ℂ] Model H)
+    (hT_vac : ∃ u : Model H, T u = vacElem)
+    (hT_inner : ∀ w : Model H, modelInner (T vacElem) (T w) = modelInner vacElem w)
+    (hT_heis : ∀ (y : W) (w : Model H), T (heisenbergOp y w) = heisenbergOp (g • y) (T w)) :
+    (heisenbergRep.moveBy B g).integrated v vacElem = starRingEnd ℂ (T vacElem 0) • T v := by
+  -- Apply `T` to `integrated_eq_smul` for the vector `u` with `T u = vac`.
+  obtain ⟨u, hu⟩ := hT_vac
+  have h_overlap : u 0 = starRingEnd ℂ (T vacElem 0) := by
+    calc u 0 = modelInner vacElem u := (modelInner_vacElem u).symm
+      _ = modelInner (T vacElem) vacElem := by rw [← hT_inner, hu]
+      _ = starRingEnd ℂ (T vacElem 0) := by rw [← conj_modelInner, modelInner_vacElem]
+  calc (heisenbergRep.moveBy B g).integrated v vacElem
+      = (heisenbergRep.moveBy B g).integrated v (T u) := by rw [hu]
+    _ = T (heisenbergRep.integrated v u) := (map_integrated heisenbergRep T v u hT_heis).symm
+    _ = starRingEnd ℂ (T vacElem 0) • T v := by rw [integrated_eq_smul, map_smul, h_overlap]
 
 /-- The cocycle relation: the product of the Weil operators of (gh)⁻¹, g and h, in this order, is
 the scalar c(g, h). -/
