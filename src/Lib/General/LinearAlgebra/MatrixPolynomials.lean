@@ -11,6 +11,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Algebra.Polynomial.Star
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import Lib.General.Groups.CongruenceSubgroups
 
 /-!
@@ -59,15 +60,12 @@ noncomputable def New.Rows.variableMinor (τ : Φ) (i : l → n') (j : l → n) 
 @[simp↓]
 lemma New.Rows.variableMinor_ne_zero (τ : Φ) (i : l → n') (j : l → n) (hi : i.Injective)
     (hj : j.Injective) : variableMinor τ i j ≠ 0 := by
-  -- The minor is the generic determinant, which is not zero, with variables renamed injectively.
-  let f : l × l → Φ × n' × n := fun x ↦ (τ, x.map i j)
-  have hf : f.Injective := (Prod.mk_right_injective τ).comp (hi.prodMap hj)
-  have h_rename : variableMinor τ i j = rename f (mvPolynomialX l l ℂ).det := by
-    rw [(rename f).map_det]
-    apply congrArg Matrix.det
-    exact Matrix.ext fun a b ↦ (rename_X f (a, b)).symm
-  rw [h_rename, map_ne_zero_iff _ (rename_injective f hf)]
-  exact det_mvPolynomialX_ne_zero l ℂ
+  -- Rename the generic minor into the block of variables at τ.
+  have h : variableMinor τ i j = rename (Prod.mk τ) (mvPolynomialMinor ℂ i j) := by
+    rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
+    exact congrArg Matrix.det (Matrix.ext fun a b ↦ (rename_X (Prod.mk τ) (i a, j b)).symm)
+  rw [h, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ))]
+  exact mvPolynomialMinor_ne_zero hi hj
 
 end LetterMinor
 
