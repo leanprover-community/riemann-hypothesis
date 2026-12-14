@@ -23,6 +23,7 @@ import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Semisimplification
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.ClassField.Places.DecompositionCompletion
@@ -368,11 +369,13 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
 
 /-! ### Continuity -/
 
-/-- Let k be a field with a ring topology. Let r be a representation of a topological group into
-GL_n(k) whose trace form is non-degenerate on the span of its image. If the trace of r is
-continuous, then r is continuous. -/
-lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [IsTopologicalRing k]
-    [TopologicalSpace G] [IsTopologicalGroup G] (h : IsTraceNondeg r)
+/-- Let addition and multiplication by fixed scalars be continuous on the field `k`. Suppose
+right translations and inversion are continuous on `G`. If a representation `r : G →* GL n k`
+has nondegenerate trace form on the span of its image and continuous trace, then it is
+continuous. -/
+lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [ContinuousAdd k]
+    [ContinuousConstSMul k k] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [ContinuousInv G]
+    (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
     Continuous r := by
   have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
@@ -391,8 +394,9 @@ end SemisimpleReps
 
 * `New.twistByChar`, `New.IsTraceNondeg.twist`: the twist by a character, which keeps nondegeneracy.
 
-`New.IsTraceNondeg.exists_cancel_chars` obtains a subrepresentation with the common character from
-Tau Ceti's cancellation theorem, then chooses coordinates of the specified dimension.
+`New.IsTraceNondeg.exists_cancel_chars` applies Tau Ceti's cancellation theorem to the
+semisimplification of the first representation, then chooses coordinates for the subrepresentation
+with the common character.
 -/
 
 section CharacterCancellation
@@ -423,23 +427,23 @@ lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G 
     ← isTraceNondeg_iff_ofGL]
   exact h
 
-/-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
-`r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`
-equal a `ψ 1 j`. If `tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is
-the trace of some `s` of dimension `card n` with nondegenerate trace form. -/
+/-- Cancellation of characters over a field of characteristic `0`. Let `r 0` and `r 1` have
+dimension `card n + card t`, and let no character `ψ 0 i` equal a `ψ 1 j`. If
+`tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is the trace of some `s`
+of dimension `card n` with nondegenerate trace form. -/
 lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (h_card : card m = card n + card t) {r : Fin 2 → G →* GL m k}
-    (h_nondeg : ∀ i : Fin 2, IsTraceNondeg (r i))
     {ψ : Fin 2 → t → G →* kˣ} (h_ne : ∀ i j : t, ψ 0 i ≠ ψ 1 j) {T : G → k}
     (h_trace : ∀ (i : Fin 2) (g : G), (r i g).val.trace = T g + ∑ j : t, (ψ i j g).val) :
     ∃ s : G →* GL n k, IsTraceNondeg s ∧ ∀ g : G, T g = (s g).val.trace := by
-  have := (isTraceNondeg_iff_isSemisimpleRepresentation (r 0)).1 (h_nondeg 0)
+  let ρ := Representation.ofGL (r 0)
   obtain ⟨σ, hσ, hdim, hχ⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
-    (ρ₀ := Representation.ofGL (r 0)) (ρ₁ := Representation.ofGL (r 1)) h_ne
-    (fun g ↦ by simp [h_trace])
+    (ρ₀ := ρ.semisimplification) (ρ₁ := Representation.ofGL (r 1)) h_ne
+    (fun g ↦ by simp [ρ, h_trace])
   -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
   let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [Module.finrank_fintype_fun_eq_card] at hdim ⊢
+    simp only [Representation.finrank_semisimplification,
+      Module.finrank_fintype_fun_eq_card] at hdim ⊢
     omega)
   let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
   have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
@@ -451,7 +455,7 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
   · rw [hs]
     exact equiv.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
       equiv.toLinearEquiv.surjective
-  · calc T g = (Representation.ofGL (r 0)).character g - ∑ j : t, (ψ 0 j g).val := by simp [h_trace]
+  · calc T g = ρ.semisimplification.character g - ∑ j : t, (ψ 0 j g).val := by simp [ρ, h_trace]
          _ = σ.toRepresentation.character g := (hχ g).symm
          _ = action.character g := congrFun (Representation.char_iso equiv) g
          _ = (s g).val.trace := by rw [← hs, Representation.character_ofGL_apply]
@@ -529,11 +533,10 @@ private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G
   have hs_norm (g : G) (p : n × n) : ‖s g p.fst p.snd‖ ≤ 1 := by
     -- the entry is the value of the form `forms ⟨(c p.fst).fst, (c p.fst).snd * g⟩` at `z p.snd`
     simpa [forms] using! h_norm ⟨(c p.fst).fst, (c p.fst).snd * g⟩ p.snd
-  have hs_cont (p : n × n) : Continuous fun g : G ↦ s g p.fst p.snd := by
-    suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
-      simpa [s] using this
+  have hs : Continuous s := by
+    change Continuous fun g ↦ P * r g * P⁻¹
     fun_prop
-  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, fun p ↦ by fun_prop⟩
 
 /-- Every element of `PadicAlgCl ℓ` lying in the closure of a set `D` belongs to the subfield
 generated over `ℚ_[ℓ]` by a finite subset of `D`. -/
@@ -554,23 +557,25 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
     [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
     (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
     ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
-  -- The values of each `f p` lie in the closure of a countable set `D p`, hence in the subfield
-  -- generated by a finite subset of `D p`.
-  choose D hD_count hD_dense using fun p : ι ↦ (isCompact_range (hf_cont p)).isSeparable
+  -- The union of the compact images has a countable dense subset. Finitely many elements
+  -- of this subset suffice to generate a subfield containing any given value.
+  have h_ranges : IsCompact (⋃ p : ι, Set.range (f p)) :=
+    isCompact_iUnion fun p ↦ isCompact_range (hf_cont p)
+  obtain ⟨D, hD_count, hD_dense⟩ := h_ranges.isSeparable
   have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
-      ↑S ⊆ D p ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
-    exists_finset_mem_adjoin_of_mem_closure (hD_dense p ⟨x, rfl⟩)
+      ↑S ⊆ D ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
+    exists_finset_mem_adjoin_of_mem_closure (hD_dense (mem_iUnion_of_mem p ⟨x, rfl⟩))
   have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
       ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
     CoeffRing.exists_mem_of_mem_adjoin S
   choose R hR using h_coeff
-  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
-  -- subsets of the `D p`.
-  let I (p : ι) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
-  have h_count (p : ι) : Countable (I p) := by
-    simpa using (countable_ofPred_finite_subset (hD_count p)).preimage Finset.coe_injective
-  let Z (m : ∀ p, I p) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
-  have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
+  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of a
+  -- finite subset of `D` for each function.
+  let I : Set (Finset (PadicAlgCl ℓ)) := {S | ↑S ⊆ D}
+  have : Countable I := by
+    simpa using (countable_ofPred_finite_subset hD_count).preimage Finset.coe_injective
+  let Z (m : ι → I) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
+  have hZ_closed (m : ι → I) : IsClosed (Z m) := isClosed_iInter fun p ↦
     -- `R (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it.
     .preimage (hf_cont p) <| by
       simpa using (isCompact_range (X := R (m p)) continuous_subtypeVal).isClosed

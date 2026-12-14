@@ -175,10 +175,7 @@ private lemma im_Φ_natCast_mul_sub_star {E : Type} [Field E] [CMBase E] (s : �
   have h_im_star : (Φ v (star (z : E))).im = -(Φ v (z : E)).im := by
     rw [map_star_complex]
     rfl
-  have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := by
-    rw [RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul, map_natCast,
-      map_sub, ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap
-      (star z), coe_star_ringOfIntegers]
+  have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := rfl
   rw [hsz, map_mul, map_natCast, map_sub, ← Complex.ofReal_natCast, Complex.im_ofReal_mul,
     Complex.sub_im, h_im_star]
   ring
@@ -345,14 +342,9 @@ private lemma dvd_absNorm_of_dvd_card_of_le_torsionBySet {m : Type} [Fintype m] 
     p ∣ Ideal.absNorm (span {κ}) := by
   by_cases h_bot : span {κ} = ⊥
   · simp [h_bot]
-  · have h_dvd0 : Nat.card T ∣ Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup := T.card_dvd_of_le hT
-    have h_eq : Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup = Ideal.absNorm (span {κ}) ^ Fintype.card m :=
-      (congrArg Nat.card (rfl : ↥(Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup = _)).trans (card_torsionBySet_adelicTorsion h_bot)
-    rw [h_eq] at h_dvd0
-    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd0)
+  · have h_dvd : Nat.card T ∣ Ideal.absNorm (span {κ}) ^ Fintype.card m :=
+      (T.card_dvd_of_le hT).trans (card_torsionBySet_adelicTorsion (n := m) h_bot).dvd
+    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd)
 
 /-- A group of torsion vectors killed by `(s c - 1) (s + 1) ^ 2` has order prime to `s`. -/
 lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞 E}
@@ -490,16 +482,14 @@ lemma star_coe_algebraMap_betaK_ne_self {d : ℕ} {E : Type} [Field E] [NumberFi
     [IsCMField E] [HasQuadSubfield d E] :
     star ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) ≠
       (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : E) := fun h ↦ by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
-      incl ((1 + sqrtNegD d) / 2) := rfl
-  rw [hβ, ← map_star_CM incl] at h
-  have hq : star ((1 + sqrtNegD d) / 2) = (1 + sqrtNegD d) / 2 := incl.injective h
-  rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat] at hq
-  have h0 : sqrtNegD d = 0 := by linear_combination -hq
-  have hsq := sqrtNegD_sq d
-  rw [h0, zero_pow two_ne_zero] at hsq
-  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+  have hβ : star (betaK d) = betaK d := by
+    refine RingOfIntegers.ext ((algebraMap (QuadField d) E).injective ?_)
+    rwa [coe_star_ringOfIntegers, map_star_CM]
+  rw [star_betaK] at hβ
+  have h0 : sqrtNegDInt d = 0 := by
+    rw [sqrtNegDInt]
+    linear_combination -hβ
+  simpa [h0, NeZero.ne] using sqrtNegDInt_sq d
 
 /-- If `Φ v` and `Φ v₀` restrict to different embeddings of `QuadField d`, then `Φ v` takes the
 image `β` of `(1 + √-d) / 2` to `Φ v₀ (star β)`. -/

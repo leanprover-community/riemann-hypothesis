@@ -292,19 +292,11 @@ lemma inv_mul_mem_floorGroup_succ (h : g⁻¹ * s ∈ partialUnitriangularGroup 
       have hj_le : BesselIndex.level j ≤ 𝔰.ϱ :=
         (level_le_or_exists_eq_eStar j).resolve_right fun ⟨b, hjb, hfb⟩ ↦
           h_star (hjb.trans (congrArg eStar (Fin.ext (by lia))))
-      have hj_lvl : BesselIndex.level j = a := by
-        rcases j with b | m | b
-        · simp only [floorOf] at hjeq ⊢; exact hjeq
-        · simp only [floorOf] at hjeq; lia
-        · simp only [BesselIndex.level, elim_inr] at hj_le; lia
+      have hj_lvl : BesselIndex.level j = a := by have := floorOf_level_cases j; lia
       by_cases hle : BesselIndex.level j ≤ BesselIndex.level i
       · exact mem_partialUnitriangularGroup.1 h.1 i j hle (Or.inl ⟨hj, by lia⟩)
       · rw [hj_lvl] at hle
-        have hi_fl : floorOf i < a := by
-          rcases i with b | m | b
-          · simp only [floorOf, BesselIndex.level, elim_inl] at hle ⊢; lia
-          · simp only [BesselIndex.level, elim_inr, elim_inl] at hle; lia
-          · simp only [BesselIndex.level, elim_inr] at hle; lia
+        have hi_fl : floorOf i < a := by have := floorOf_level_cases i; lia
         exact apply_eq_one_apply_of_mem_floorGroup h.2 i j
           (Or.inl ⟨hi_fl, lt_trans hi_fl a.isLt⟩)
 
@@ -601,11 +593,11 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_vol : volume.map (M *ᵥ ·) = volume :=
-    (P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md).map_eq
-  refine ⟨by fun_prop, ?_⟩
-  simpa (disch :=
-    fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
+  have he : MeasurePreserving (inclMatrix A e *ᵥ ·) := measurePreserving_inclMatrix e
+  rw [← he.map_eq]
+  refine .map_of_comp ?_ (by fun_prop) he.measurable
+  simpa only [comp_def, mulVec_mulVec] using
+    P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md
 
 /-- Multiplication by `F.basisMatrix`, the matrix of the hyperbolic basis `F` of `V_ϱ`, preserves
 the volume of coordinate vectors. -/
@@ -891,8 +883,7 @@ lemma descConv_add (i j a : ℕ) :
   fun_induction descConv σ a i with
   | case1 a => simp
   | case2 a i ih =>
-    rw [show i + 1 + j = i + j + 1 by ring, descConv, ih, mconv_assoc,
-      show a + 1 + i = a + (i + 1) by ring]
+    rw [Nat.succ_add, descConv, ih, mconv_assoc, Nat.succ_add, Nat.add_succ a i]
 
 /-- A descending convolution starting at `0` gains its next term `σ i` on the left. -/
 lemma descConv_succ (i : ℕ) : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i := by

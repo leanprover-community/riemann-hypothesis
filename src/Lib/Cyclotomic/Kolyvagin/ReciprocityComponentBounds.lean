@@ -581,14 +581,13 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
-  -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
+  -- Extend by divisibility, then apply Hilbert 90 to `L i ∘ κ`.
   let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using
-      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+    simpa [DFunLike.ext_iff] using (Module.Baer.of_divisible _).extension_property_addMonoidHom
+      (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
   choose L hL using extend
-  have kummer i :
-      ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
+  have kummer i : ∃ r, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
     exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
@@ -796,20 +795,15 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
   obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
   -- The Euler factor is a unit modulo `lⁿ⁺¹`, because `l ^ e * ψ l` is nilpotent there.
-  obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 :=
-    (IsNilpotent.isUnit_one_sub
-      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩).dvd
-  have h_euler_mod :
-      (((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) : QuotSpan (l ^ (n + 1) : O)) =
-        ((2 * w * U + l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) : O) :
-          QuotSpan (l ^ (n + 1) : O)) := by
-    rw [h_euler]
-  use w * G
-  rw [h_twice]
-  -- Push the reduction modulo `lⁿ⁺¹` through both equations; there `lⁿ⁺¹ = 0`.
-  simp only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil, zero_mul,
-    add_zero] at h_euler_mod ⊢
-  linear_combination G * h_euler_mod + (a ^ (e + 1) - 1) * X * hG
+  have h_unit : IsUnit (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) :=
+    IsNilpotent.isUnit_one_sub
+      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩
+  have h_euler_mod : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) *
+      ((a ^ (e + 1) - 1) * X : O) = 2 * w * U := by
+    simpa only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil,
+      zero_mul, add_zero] using congrArg (fun b : O ↦ (b : QuotSpan (l ^ (n + 1) : O))) h_euler
+  rw [h_twice, ← h_unit.dvd_mul_left, h_euler_mod]
+  exact ⟨w, mul_right_comm ..⟩
 
 private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl
