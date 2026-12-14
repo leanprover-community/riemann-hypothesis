@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 import Mathlib.Algebra.Order.Star.Real
@@ -180,21 +181,19 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
     rw [h_det, ofReal_intCast, mul_comm (_ * I), exp_intCast_mul, exp_pi_mul_I]
     simpa only [sigmaSign, h_sum, L.div_two_mem_lattice_iff, neg_one_zpow_eq_ite] using h_parity
 
+open scoped Pointwise in
 /-- If multiplication by the complex number a maps the lattice of L into the lattice of M, then
 a·ā·area(L) = N·area(M) for some natural number N. -/
 lemma exists_isIsogeny_of_mul_mem_lattice {M : PeriodPair} {a : ℂ}
     (ha : ∀ x ∈ L.lattice, a * x ∈ M.lattice) : ∃ N : ℕ, L.IsIsogeny M a N := by
-  -- The Riemann form of `M` at `a ω₁, a ω₂` is an integer `n` with `|n| = |a|² area L / area M`.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, M.hermitianForm.riemannForm (a * L.ω₁) (a * L.ω₂) = n :=
-    isAppellHumbert_hermitianForm.le_dualLattice (ha _ L.ω₁_mem_lattice) _ (ha _ L.ω₂_mem_lattice)
-  have form_eq : (n : ℝ) = ‖a‖ ^ 2 * (conj L.ω₁ * L.ω₂).im / M.area := by
-    rw [← hn, riemannForm_hermitianForm, map_mul, mul_mul_mul_comm, conj_mul', ← ofReal_pow,
-      im_ofReal_mul]
-  have area_eq : ‖a‖ ^ 2 * L.area = (n.natAbs : ℝ) * M.area :=
-    calc ‖a‖ ^ 2 * L.area = |‖a‖ ^ 2 * (conj L.ω₁ * L.ω₂).im| := by simp [area, abs_mul]
-      _ = |(n : ℝ) * M.area| := by rw [form_eq, div_mul_cancel₀ _ (area_pos M).ne']
-      _ = (n.natAbs : ℝ) * M.area := by simp [abs_mul, abs_of_pos (area_pos M)]
-  exact ⟨n.natAbs, ha, by rw [mul_conj']; exact_mod_cast area_eq⟩
+  have covolume_eq_area (P : PeriodPair) : ZLattice.covolume P.lattice = P.area := by
+    simpa [PeriodPair.area] using ZLattice.covolume_eq_abs_im P.lattice P.latticeBasis
+  have hmul : a • L.lattice ≤ M.lattice := by
+    rwa [Submodule.pointwise_smul_def, Submodule.map_le_iff_le_comap]
+  obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice hmul
+  refine ⟨N, ha, ?_⟩
+  simpa [mul_conj', covolume_eq_area, Complex.ofReal_mul] using
+    congrArg Complex.ofReal hN.norm_sq_mul_covolume
 
 /-- The Riemann form `E` of `L.hermitianForm` is positive: `E(u, iu) > 0` for every `u ≠ 0`. -/
 instance : IsPosRiemann L.hermitianForm := ⟨by simp [← normSq_apply, riemannForm_hermitianForm]⟩
