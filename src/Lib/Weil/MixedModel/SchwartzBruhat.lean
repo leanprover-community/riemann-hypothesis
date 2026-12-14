@@ -324,11 +324,10 @@ instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) w
 
 namespace IsSchwartzBruhat
 
-/-- Let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`), `A` a matrix with a left inverse `B`
-(`B A y = y` for all `y`), and `y` a vector. Then `x ↦ Ψ (A x + y)` is
-Schwartz–Bruhat above `S`. -/
+/-- If `Ψ` is Schwartz–Bruhat above `S` and `B A` fixes every vector projected to `S`,
+then `x ↦ Ψ (A x + y)` is Schwartz–Bruhat above `S` for every `y`. -/
 lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (𝔸f E))
-    (h_left_inv : ∀ y : m → 𝔸f E, B *ᵥ A *ᵥ y = y) (y : n → 𝔸f E) :
+    (h_left_inv : ∀ x : m → 𝔸f E, B *ᵥ A *ᵥ (idem S • x) = idem S • x) (y : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : m → 𝔸f E ↦ Ψ (A *ᵥ x + y) := by
   obtain ⟨C, hC, h_supp⟩ := hΨ.compact_support
   refine ⟨fun x ↦ ?_, hΨ.locally_constant.comp_continuous (by fun_prop),
@@ -350,18 +349,18 @@ instance comp_mulVec (g : GL n (𝔸f E)) :
   simpa using comp g.inv (by simp) 0
 
 open scoped Pointwise in
-/-- For `Ψ` Schwartz–Bruhat above `S` (instance `hΨ`) and a continuous `F`, the product `F Ψ` is
-integrable on the vectors integral off `S`, for the measure `New.latticeMeasure` that gives `Ô^n`
-mass one. -/
-lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : Continuous F) :
+/-- If `Ψ` is Schwartz–Bruhat above `S` and `F` is locally integrable for `latticeMeasure`,
+the measure giving `Ô^n` mass one, then their product is integrable on the vectors
+integral off `S`. -/
+lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : LocallyIntegrable F (latticeMeasure E n)) :
     IntegrableOn (fun x : n → 𝔸f E ↦ F x * Ψ x) (integralBox n Sᶜ) (latticeMeasure E n) := by
-  -- On `integralBox n Sᶜ` the support of `F Ψ` lies in the compact set `C + stdLattice E n`, on
-  -- which the continuous function `F Ψ` is integrable.
+  -- On `integralBox n Sᶜ` the support of `F Ψ` lies in the compact set `C + stdLattice E n`.
   obtain ⟨C, hC, h_supp⟩ : ∃ C : Set (n → 𝔸f E), IsCompact C ∧
       ∀ x : n → 𝔸f E, Ψ x ≠ 0 → idem S • x ∈ C := hΨ.compact_support
+  have hK := hC.add isCompact_stdLattice
   have h_int : IntegrableOn (fun x : n → 𝔸f E ↦ F x * Ψ x) (C + (stdLattice E n : Set (n → 𝔸f E)))
       (latticeMeasure E n) :=
-    (hC.add isCompact_stdLattice).integrableOn _ (hF.mul hΨ.locally_constant.continuous)
+    (hF.integrableOn_isCompact hK).mul_continuousOn hΨ.locally_constant.continuous.continuousOn hK
   have h_subset : (integralBox n Sᶜ : Set (n → 𝔸f E)) ∩ Function.support (fun x ↦ F x * Ψ x) ⊆
       C + (stdLattice E n : Set (n → 𝔸f E)) := by
     rintro x ⟨hx_box, hx⟩
