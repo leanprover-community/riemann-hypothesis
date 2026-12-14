@@ -434,7 +434,8 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {E n : Type*} [CommRing E] [StarRing E
     simpa [hS, hT, hS', hT'] using congrArg conjTranspose h_eq
   have h_sub : (θ - star θ) • T = (θ - star θ) • T' := by
     linear_combination (norm := module) h_eq - h_star
-  simp_all
+  obtain rfl : T = T' := hθ.smul_left_cancel.1 h_sub
+  rw [add_right_cancel h_eq]
 
 variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
