@@ -361,10 +361,10 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
     lengthX_le := hi_le, length_mul_le := hi_lt.le }⟩
 
 /-- If `T` is integral at the finite places and of operator norm at most `δ / (6 M)` at the infinite
-ones, with `0 < δ ≤ 1`, a point `x` with matrix `radicalElem (stdForm E s) (M • T)`, where
+ones, with `δ ≤ 1`, a point `x` with matrix `radicalElem (stdForm E s) (M • T)`, where
 `radicalElem J T = 1 + 2 (T - Tᴴ - Tᴴ J T) J`, has real part within `δ` of `1` and finite part in
 the principal level `M`. -/
-lemma dist_le_and_mem_principalLevel_of_adeleMatrix_eq {M : ℕ} (hM : M ≠ 0) {δ : ℝ} (hδ_pos : 0 < δ)
+lemma dist_le_and_mem_principalLevel_of_adeleMatrix_eq {M : ℕ} (hM : M ≠ 0) {δ : ℝ}
     (hδ_le : δ ≤ 1) {T : Matrix n n (𝔸 E)} (hT : IsIntBounded (δ / 6 / M) T) {x : G E s}
     (hx : x.adeleMatrix = radicalElem (stdForm E s) (M • T)) :
     dist x.1 1 ≤ δ ∧ x.2 ∈ principalLevel n M := by
@@ -376,9 +376,10 @@ lemma dist_le_and_mem_principalLevel_of_adeleMatrix_eq {M : ℕ} (hM : M ≠ 0) 
     -- The sizes add up to `(2 * δ / 3 + δ ^ 2 / 18) / M`, and `δ ≤ 1`.
     refine ((((hT.sub hT.star).sub ((hT.star.mul s_small).mul (hT.nsmul M))).mul s_small).nsmul
       2).mono ?_
-    field_simp
+    have h_bound := (norm_nonneg _).trans (hT.2 Classical.ofNonempty)
+    field_simp at h_bound ⊢
     push_cast
-    linarith
+    nlinarith
   have hZ : x.adeleMatrix - 1 = M • Z := by
     simp [hx, Z, M.cast_comm, radicalElem, two_mul, mul_sub, sub_mul, add_mul, mul_assoc]
   have x_small : IsIntBounded δ (x.adeleMatrix - 1) := by
@@ -518,7 +519,7 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   exact ⟨⟨γ, hγ_rad⟩, hγ_rat, _, ⟨hr c, hr d⟩, h_prod⟩
 
 /-- Reduction in the radical of a cusp. Let `N ≠ 0` lie in the different of `E`, let `M ≠ 0` and
-`0 < δ ≤ 1`, and let `κ = New.cuspConst E n N = 8 f n · rd + 48 n³ f² N + 1` (`f` the number of
+`δ ≤ 1`, and let `κ = New.cuspConst E n N = 8 f n · rd + 48 n³ f² N + 1` (`f` the number of
 infinite places, `rd` the root discriminant of `E`). Let `A` be a cusp of `W` of size `δ / (M κ)`: a
 nonzero rational isotropic subspace, spanned by the columns of `A.isotropicCols`, with `A` spanned
 by lattice vectors of length at most `x` and `A^⊥` spanned by lattice vectors of length at most `y`,
@@ -526,7 +527,7 @@ where `x * y ≤ δ / (M κ)`. Then the radical `N_A` lies in `(Γ ∩ N_A) Z_δ
 (`New.Space.RadicalCovered`), where `Γ` is the group of rational points of `W`, `Z_δ` is the real
 ball of radius `δ` about `1`, and `K(M)` is the principal level `M`. -/
 lemma Space.CuspFrame.radicalCovered {W : Space E n s} {N : ℕ} [NeZero N]
-    (hN_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) {δ : ℝ} (hδ_pos : 0 < δ)
+    (hN_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) {δ : ℝ}
     (hδ_le : δ ≤ 1) (A : W.CuspFrame (δ / (M * cuspConst E n N))) :
     W.RadicalCovered A.isotropicCols δ (principalLevel n M) := by
   -- A rational point of the radical, with parameters near those of `u`, leaves only the small
@@ -560,7 +561,7 @@ lemma Space.CuspFrame.radicalCovered {W : Space E n s} {N : ℕ} [NeZero N]
       _ = 48 * card n ^ 3 * Core.numInfPlaces E ^ 2 * N / 6 * (lenX * lenY) := by ring
       _ ≤ cuspConst E n N / 6 * (δ / (M * cuspConst E n N)) := by gcongr
       _ = δ / 6 / M := by field_simp
-  exact ⟨γ, hγ, dist_le_and_mem_principalLevel_of_adeleMatrix_eq hM hδ_pos hδ_le T_small hγu⟩
+  exact ⟨γ, hγ, dist_le_and_mem_principalLevel_of_adeleMatrix_eq hM hδ_le T_small hγu⟩
 
 /-- A point with a short vector lies high in a cusp. Let `N ≠ 0` lie in the different of `E`, let
 `M ≠ 0` and `0 < δ ≤ 1`. Suppose the first minimum (cut off at 1) of the lattice of `W` is less than
@@ -584,7 +585,7 @@ theorem Space.exists_cuspFrame (W : Space E n s) {N : ℕ} [NeZero N]
     exact W.nonempty_cuspFrame h_short hκ (by positivity) (h_size.trans_le (h_le.trans hδ_le))
       (le_add_of_nonneg_right (by positivity))
   exact ⟨{ A with length_mul_le := A.length_mul_le.trans h_le },
-    A.radicalCovered hN_diff hM hδ_pos hδ_le⟩
+    A.radicalCovered hN_diff hM hδ_le⟩
 
 private lemma apply_mul_pair_of_mem_level {J : Subgroup (Gf E n)} (h_level : HasLevel F J)
     (g : G E s) (z : GInf E s) {k : Gf E n} (hk : k ∈ J) :
