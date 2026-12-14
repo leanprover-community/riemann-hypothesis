@@ -227,10 +227,8 @@ lemma RealPlace.J₁_mul_one_sub_J₁_mul :
 /-- An element `y` preserves the form `J₁`, so `J₁ (y⁻¹)ᴴ = y J₁`. -/
 lemma RealPlace.J₁_mul_inv_conjTranspose (y : 𝔰.G₁) :
     𝔰.J₁ * y⁻¹.val.valᴴ = y.val.val * 𝔰.J₁ := by
-  calc
-    _ = 𝔰.J₁ * (y⁻¹.val.valᴴ * 𝔰.J₁) * 𝔰.J₁ := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_self, Matrix.mul_one]
-    _ = y.val.val * 𝔰.J₁ := by rw [← J₁_mul_coe, ← Matrix.mul_assoc 𝔰.J₁, mul_self, Matrix.one_mul]
+  rw [U.coe_inv mul_self y]
+  simp [isHermitian.eq, ← Matrix.mul_assoc, mul_self]
 
 /-- The columns of `J₁ Bᴴ`, `B = frameLeftInverse y`, are combinations of the columns of
 `y (1 - J₁) frameCols`, which form a basis of the negative space `y V₋`. -/
@@ -565,15 +563,14 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
   have h_orthonormal : Wᴴ * W = 1 := by
     exact neg_inj.mp ((gram_eq_neg_mul_of_J₁_mul h.J₁_mul).symm.trans h.gram_eq_neg_one)
   let w : EuclideanSpace ℂ 𝔰.BesselIndex := .toLp 2 (W.col l)
-  have hw : ‖w‖ = 1 := by
-    have h_inner : inner ℂ w w = 1 := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-      exact (congrFun₂ h_orthonormal l l).trans (one_apply_eq l)
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h_inner, RCLike.one_re, sqrt_one]
+  have h_cols : Orthonormal ℂ (fun j ↦ WithLp.toLp 2 (W.col j)) := by
+    refine orthonormal_iff_ite.mpr fun j k ↦ ?_
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
   have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
     rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
     exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, hw, mul_one]
+  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.norm_eq_one l, mul_one]
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
