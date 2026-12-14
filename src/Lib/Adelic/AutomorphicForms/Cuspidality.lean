@@ -550,12 +550,11 @@ lemma Space.CuspFrame.radicalCovered {W : Space E n s} {N : ℕ} [NeZero N]
       Space.isIntBounded_adelicCoords hX_col
     have Y_small : IsIntBounded (card n * card n * lenY) (W.adelicCoords Y) :=
       Space.isIntBounded_adelicCoords hY_col
-    refine (((Y_small.mul (h_approx c)).sub (X_small.mul (h_approx d))).mul X_small.star).mono ?_
+    have X_le : IsIntBounded (card n * card n * lenY) (W.adelicCoords X) := X_small.mono (by gcongr)
+    refine (((Y_small.mul (h_approx c)).sub (X_le.mul (h_approx d))).mul X_small.star).mono ?_
     have h_const : 48 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N ≤ cuspConst E n N :=
       le_add_of_nonneg_of_le (by positivity [rootDiscr_pos E]) (le_add_of_nonneg_right zero_le_one)
-    calc _ = 4 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenX) * lenX) := by ring
-      _ ≤ 4 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenY) * lenX) := by gcongr
-      _ = 48 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N / 6 * (lenX * lenY) := by ring
+    calc _ = 48 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N / 6 * (lenX * lenY) := by ring
       _ ≤ cuspConst E n N / 6 * (δ / (M * cuspConst E n N)) := by gcongr
       _ = δ / 6 / M := by field_simp
   exact ⟨γ, hγ, dist_le_and_mem_principalLevel_of_adeleMatrix_eq hM hδ_pos hδ_le T_small hγu⟩
