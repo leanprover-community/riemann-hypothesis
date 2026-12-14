@@ -113,11 +113,9 @@ lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure
       ((P.modulus u • volume).prod (volume.prod ζ)) (volume.prod ζ) := by
   let ν : Measure A := P.modulus u • volume
   have h_scale : MeasurePreserving (fun t : A ↦ u * t) ν volume := by
-    refine ⟨by fun_prop, ?_⟩
-    calc
-      ν.map (fun t : A ↦ u * t) = P.modulus u • (P.modulus u)⁻¹ • volume := by
-        simp [ν, (measurable_const_mul (u : A)).aemeasurable, P.map_mul_volume]
-      _ = volume := by simp [smul_smul, ENNReal.mul_inv_cancel]
+    simpa [smul_smul, ENNReal.mul_inv_cancel] using
+      (show MeasurePreserving (u.val * ·) volume ((P.modulus u)⁻¹ • volume) from
+        ⟨by fun_prop, P.map_mul_volume u⟩).smul_measure (P.modulus u)
   have h_last : MeasurePreserving (fun (t : A) (_ : Unit) ↦ u * t) ν volume :=
     (volume_preserving_funUnique Unit A).symm.comp h_scale
   have h_join : MeasurePreserving (fun p : (κ → A) × A ↦ p.1 ⊕ᵥ fun _ : Unit ↦ u * p.2)
@@ -525,9 +523,7 @@ theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} 
     exact integral_map h_chart_meas (by fun_prop)
   have G_int : Integrable G := by
     have h_smul : Integrable G ((P.modulus π)⁻¹ • volume) := h_int.integral_prod_left
-    have h_ne_zero : (P.modulus π)⁻¹ ≠ 0 := by simp
-    have h_ne_top : (P.modulus π)⁻¹ ≠ ∞ := by simp
-    exact (integrable_smul_measure h_ne_zero h_ne_top).1 h_smul
+    exact (integrable_inv_smul_measure (P.modulus_ne_zero π) (P.modulus_ne_top π)).1 h_smul
   simp only [h_sphere]
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]
