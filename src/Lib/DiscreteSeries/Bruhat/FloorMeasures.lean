@@ -601,11 +601,11 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_vol : volume.map (M *ᵥ ·) = volume :=
-    (P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md).map_eq
-  refine ⟨by fun_prop, ?_⟩
-  simpa (disch :=
-    fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
+  have he : MeasurePreserving (inclMatrix A e *ᵥ ·) := measurePreserving_inclMatrix e
+  rw [← he.map_eq]
+  refine .map_of_comp ?_ (by fun_prop) he.measurable
+  simpa only [comp_def, mulVec_mulVec] using
+    P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md
 
 /-- Multiplication by `F.basisMatrix`, the matrix of the hyperbolic basis `F` of `V_ϱ`, preserves
 the volume of coordinate vectors. -/
@@ -892,8 +892,7 @@ lemma descConv_add (i j a : ℕ) :
   fun_induction descConv σ a i with
   | case1 a => simp
   | case2 a i ih =>
-    rw [show i + 1 + j = i + j + 1 by ring, descConv, ih, mconv_assoc,
-      show a + 1 + i = a + (i + 1) by ring]
+    rw [Nat.succ_add, descConv, ih, mconv_assoc, Nat.succ_add, Nat.add_succ a i]
 
 /-- A descending convolution starting at `0` gains its next term `σ i` on the left. -/
 lemma descConv_succ (i : ℕ) : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i := by
