@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.Group.Submonoid.Finite
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Lib.GaloisRep.TaylorWiles
 public import Lib.LocalGL.SphericalChainLemma

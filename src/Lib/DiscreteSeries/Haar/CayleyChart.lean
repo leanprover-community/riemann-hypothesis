@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Group.Units
@@ -501,6 +502,11 @@ embedding into U(J). -/
 theorem measurableEmbedding_cayleyChart :
     MeasurableEmbedding
       ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J)) := by
+  have : SecondCountableTopology (U J) := isClosedEmbedding_U.isEmbedding.secondCountableTopology
+  have h_separates : HasCountableSeparatingOn (U J) IsOpen Set.univ := inferInstance
+  have : MeasurableSpace.CountablySeparated (U J) :=
+    MeasurableSpace.countablySeparated_def.mpr
+      (h_separates.mono (fun _ h ↦ h.measurableSet) Set.Subset.rfl)
   have := (measurableSet_det_cayleyDenom_ne_zero (J := J)).standardBorel
   have : SecondCountableTopology (U J) := inferInstance
   exact (measurable_cayleyChart.comp measurable_subtypeVal).measurableEmbedding
@@ -788,10 +794,10 @@ private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInv
     change ENNReal.ofReal (Complex.normSq (cayleyDenom J y).det ^ card n)⁻¹ = _
     rw [Complex.normSq_eq_norm_sq]
     simp [cayleyDensity, hnorm]
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   change (∫⁻ g : U J, f g) = _
   rw [lintegral_eq_cayleyChart, lintegral_smul_measure,
-    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian hf, he.lintegral_map, smul_eq_mul,
+    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian f, he.lintegral_map, smul_eq_mul,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (volU_pos _)).ne'),
     ← lintegral_indicator measurableSet_det_cayleyDenom_ne_zero]
   refine lintegral_congr fun y ↦ ?_

@@ -4,7 +4,7 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
-import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
+import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
@@ -85,7 +85,7 @@ lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
     permGL (Equiv.swap a b) * transvectionGL h u.val =
       transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
         transvectionGL h.symm u.val⁻¹ := by
-  simpa only [permGL_eq_tauCeti, diagGL_eq_tauCeti, transvectionGL,
+  simpa only [permGL_eq_tauCeti, diagGL_eq_diagonal, transvectionGL,
     TauCeti.transvectionUnit_eq_transvection, Units.val_inv_eq_inv_val] using
     TauCeti.permutationGL_swap_mul_transvectionUnit h u
 
@@ -233,7 +233,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       rw [TauCeti.transvectionUnit_eq_transvection]
       exact hx r.val r.prop)
     (fun u hu ↦ by
-      rw [← diagGL_eq_tauCeti]
+      rw [← diagGL_eq_diagonal]
       exact hc u hu)
 
 end New
@@ -288,17 +288,17 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
-  obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
+  obtain ⟨t, ht, h_bij⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_bijective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
     (ϖ := ϖ) (heq.lt_one_iff_lt_one.mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
       rw [hϖ]
       exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hx)
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  have hx' := (injective_iff_map_eq_zero _).mp h_inj
+  have hx' := (injective_iff_map_eq_zero _).mp h_bij.injective
     ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
       simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
-        ZeroMemClass.coe_zero, ← diagGL_eq_tauCeti]
+        ZeroMemClass.coe_zero, ← diagGL_eq_diagonal]
       rw [← compactMean_proIwahori_eq (ρ := ρ) hI₁]; exact congrArg Subtype.val hx
   exact Subtype.ext (show x.val = 0 from congrArg Subtype.val hx')
 

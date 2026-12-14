@@ -592,7 +592,8 @@ lemma exists_spanning_matrix :
     exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
   -- `P` is also `(p, z)`-adically separated, `p`-torsion free and of bounded rank, hence free
   -- over the complete ring `c.S`
-  have h_torsion : ∀ a : P, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 := by simp
+  have h_torsion : ∀ a : P, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 :=
+    fun _ ha ↦ smul_eq_zero.mp ha
   obtain ⟨⟨κ, b⟩, -⟩ : Module.Free c.S P ∧ Module.Finite c.S P :=
     free_finite_of_rank_le rfl
       (IsHausdorff.of_injective c.maxIdeal P.subtype P.injective_subtype)

@@ -26,7 +26,7 @@ The proof first treats a product of two represented functors through the Leray�
 passes to the general case by dévissage in each factor.
 
 Notions from other files:
-* `CategoryTheory.Functor.mulPairing`: For a functor Φ to k-algebras with underlying functor F to
+* `CategoryTheory.Functor.algMulPairing`: For a functor Φ to k-algebras with underlying functor F to
   abelian groups, the pairing F ⊗ F → F given by multiplication.
 * `New.Variety.exteriorAlg`: The functor sending a pair (A, M) to the exterior algebra ⋀_A M, as a
   k-algebra.
@@ -86,7 +86,7 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
         (TotalH.comp
           (TotalH.map (abTensor.flip (freeAb (reprBy c))) (sectionEquiv hodgeCoeff c' ⟨x⟩))
           (homClass ((abTensor hodgeCoeff).map ((homReprEquiv c hodgeCoeff).symm ⟨y⟩) ≫
-            exteriorAlg.mulPairing))) =
+            exteriorAlg.algMulPairing))) =
       sectionEquiv hodgeCoeff p ⟨exteriorMap l.snd x * exteriorMap q.snd y⟩ := by
   let f : freeAb (reprBy c') ⟶ hodgeCoeff := (homReprEquiv c' hodgeCoeff).symm ⟨x⟩
   let g : freeAb (reprBy c) ⟶ hodgeCoeff := (homReprEquiv c hodgeCoeff).symm ⟨y⟩
@@ -98,7 +98,7 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
   -- By Yoneda it corresponds to the product of the values of `f` at `l` and of `g` at `q`.
   have hf : f p (.of ⟨l⟩) = ⟨exteriorMap l.snd x⟩ := FreeAddCommGroup.lift_apply_of ..
   have hg : g p (.of ⟨q⟩) = ⟨exteriorMap q.snd y⟩ := FreeAddCommGroup.lift_apply_of ..
-  change exteriorAlg.mulPairing p (f p (.of ⟨l⟩) ⊗ₜ g p (.of ⟨q⟩)) = _
+  change exteriorAlg.algMulPairing p (f p (.of ⟨l⟩) ⊗ₜ g p (.of ⟨q⟩)) = _
   rw [hf, hg]
   rfl
 
@@ -176,7 +176,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
         (lerayHirsch (Φ := abTensor.flip (freeAb (reprBy c)))
           (fun j : J ↦
             mk₀
-              ((abTensor _).map ((homReprEquiv c hodgeCoeff).symm ⟨b j⟩) ≫ exteriorAlg.mulPairing))
+              ((abTensor _).map ((homReprEquiv c hodgeCoeff).symm ⟨b j⟩) ≫ exteriorAlg.algMulPairing))
           (freeAb (reprBy c'))) := by
   classical
   -- The product of the functors represented by `c'` and `c` is represented by
@@ -272,7 +272,7 @@ private lemma bijective_lerayHirsch_reprBy {k : Type} [Field k] [CharZero k]
     (c : HodgeTest k) :
     Bijective (lerayHirsch (Φ := abTensor N)
       (fun i : Σ a : ℕ, ofVectorSpaceIndex k (H N hodgeCoeff a) ↦
-        H.push _ exteriorAlg.mulPairing i.fst
+        H.push _ exteriorAlg.algMulPairing i.fst
           ((i.snd : H N hodgeCoeff i.fst).mapExactFunctor (abTensor.flip _)))
       (freeAb (reprBy c))) := by
   -- By dévissage in the first factor, the products with a basis `b` of the forms on `c` give a
@@ -307,13 +307,13 @@ private lemma bijective_lerayHirsch_reprBy {k : Type} [Field k] [CharZero k]
       rw [homReprEquiv_comp, (homReprEquiv c hodgeCoeff).apply_symm_apply ⟨b j⟩])
   -- ... and across the product of forms, which is bilinear.
   have h_balanced :
-      (abTensor hodgeCoeff).map ρ ≫ exteriorAlg.mulPairing =
-        (abTensor.flip hodgeCoeff).map ρ ≫ exteriorAlg.mulPairing := by
+      (abTensor hodgeCoeff).map ρ ≫ exteriorAlg.algMulPairing =
+        (abTensor.flip hodgeCoeff).map ρ ≫ exteriorAlg.algMulPairing := by
     have h_bilinear (A : HodgeTest k) (u v : exteriorAlg.obj A) : u * r • v = r • u * v := by
       rw [mul_smul_comm, smul_mul_assoc]
     exact abTensor_hom_ext fun A u v ↦ congrArg ULift.up (h_bilinear A u.down v.down)
   rw [h_forms, h_classes, lerayHirsch_single, lerayHirsch_single, TotalH.smul_eq_comp]
-  exact cross_comp_eq_comp_cross exteriorAlg.mulPairing ρ h_balanced h_scalar x.val
+  exact cross_comp_eq_comp_cross exteriorAlg.algMulPairing ρ h_balanced h_scalar x.val
 
 /-- Künneth: over a field `k` of characteristic `0`, if `X` has an atlas of dimension `d`
 (`HasAtlas`: it yields a subfunctor that is locally all of `X` and is built from charts represented
@@ -326,7 +326,7 @@ lemma kunneth {k : Type} [Field k] [CharZero k] {X : CommAlg k ⥤ Type 1} {d n 
     z ∈ AddSubmonoid.closure
       {w : HodgeH (freeAb.obj (X ⊗ X)) n |
         ∃ (a b : ℕ) (e : b + a = n), ∃ (x : HodgeH (freeAb.obj X) a) (y : HodgeH (freeAb.obj X) b),
-          w = HodgeH.map (freeAb.prod X X) (cup (exteriorAlg (k := k)).mulPairing x y e :)} := by
+          w = HodgeH.map (freeAb.prod X X) (cup (exteriorAlg (k := k)).algMulPairing x y e :)} := by
   -- Replace `X` by a dense subfunctor `U` built from charts. Leray–Hirsch, applied in one factor
   -- and then in the other, writes every class on `U × U` as a sum of products of classes on `U`.
   obtain ⟨V, hV_cover, hV_built⟩ : ∃ V : Subfunctor X, IsCharting V := hX.exists_isCharting
@@ -346,7 +346,7 @@ lemma kunneth {k : Type} [Field k] [CharZero k] {X : CommAlg k ⥤ Type 1} {d n 
   -- `θ ⟨a, x⟩` is the product with `x`, for `x` in a basis of the classes of degree `a` on `U`.
   let θ (i : Σ a, ofVectorSpaceIndex k (H N hodgeCoeff a)) :
       H (abTensor N hodgeCoeff) hodgeCoeff i.fst :=
-    H.push _ exteriorAlg.mulPairing _
+    H.push _ exteriorAlg.algMulPairing _
       ((i.snd : H N hodgeCoeff i.fst).mapExactFunctor (abTensor.flip _))
   -- Dévissage in the second factor: the products with the classes `θ i` give all classes on
   -- `U × U`, here read on the part `U₂` of `X × X` with both coordinates in `U`.
@@ -384,7 +384,7 @@ lemma kunneth {k : Type} [Field k] [CharZero k] {X : CommAlg k ⥤ Type 1} {d n 
     let y' : H N hodgeCoeff b := H.map _ (freeAb.map U.ι) b y
     have h_cross :
         H.map hodgeCoeff (freeAb.map U₂.ι) (b + a)
-            (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y rfl :)) =
+            (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.algMulPairing x y rfl :)) =
           H.map hodgeCoeff α (b + a)
             ((y'.mapExactFunctor (abTensor N)).comp (θ ⟨a, x', hx⟩) rfl) := by
       refine (H.map_comp ..).symm.trans ((cup_map (h := h_square) ..).trans ?_)

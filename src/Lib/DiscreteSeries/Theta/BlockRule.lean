@@ -167,6 +167,7 @@ oscillator pair with rows for T and columns for S. -/
 theorem isBlockRule_iff_isMatch :
     IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
+  simp only [← TauCeti.DiscreteSeries.isMatchedPair_iff]
   exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
     fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
 

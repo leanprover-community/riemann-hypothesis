@@ -306,7 +306,7 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
     _ ↔ LandsIn (specMap (φ.hom : A →+* B) ≫ t x) V := by rw [hU, ht]
     _ ↔ specMap (φ.hom : A →+* B) ⁻¹ᵁ t x ⁻¹ᵁ V = ⊤ := eq_top_iff.symm
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
-    _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
+    _ ↔ I.map φ.hom.toRingHom = ⊤ := Iff.rfl
 
 section AlgebraPoints
 
@@ -332,7 +332,8 @@ lemma PointsIn.map_left (φ : A ⟶ B) (x : PointsIn W A) :
 lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     (hu : Spec.map u ≫ specMap (algebraMap k A) = specMap (algebraMap k B)) :
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
-  exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
+  refine ⟨ofHom { toRingHom := u.hom, commutes' := ?_ }, rfl⟩
+  exact ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))
 
 end AlgebraPoints
 

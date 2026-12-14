@@ -305,9 +305,7 @@ lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
 product of the factors by which the `d i` scale Haar measure on `R`. -/
 lemma distribHaarChar_diagGL (d : n → Rˣ) :
     distribHaarChar (n → R) (diagGL d) = ∏ i : n, distribHaarChar R (d i) := by
-  have hd : diagGL d = TauCeti.diagGL d :=
-    Units.ext ((coe_diagGL d).trans (TauCeti.diagGL_coe d).symm)
-  simpa only [hd] using MeasureTheory.distribHaarChar_diagGL d
+  exact MeasureTheory.distribHaarChar_diagGL d
 
 /-- Let `R` be a locally compact Polish commutative ring with a compact open subring `O` satisfying
 `New.IsValuationPair` (any `a b : R` are `O`-multiples of `(1 - e) a + e b` for an idempotent `e`

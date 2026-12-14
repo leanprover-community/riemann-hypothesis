@@ -478,7 +478,9 @@ lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift
   calc ⟪π u v, π u x⟫ = ⟪a y, a x⟫ := by rw [inner_formRep, hv]
     _ = ⟪c • a (π u y), c • a (π u x)⟫ := by rw [← h_move, ← h_move, inner_formRep]
     _ = ⟪a y, a (π u x)⟫ := by
-      simp [h_fixed, mul_comm _ (conj c), ← mul_assoc, conj_mul', hc]
+      simp only [inner_smul_left, inner_smul_right, h_fixed]
+      rw [← mul_assoc, Complex.mul_conj', hc]
+      simp
     _ = ⟪v, π u x⟫ := (hv _).symm
 
 /-- The inner product formula for `a = triangleFirstLift z ϑ i`, which copies a form from the corner

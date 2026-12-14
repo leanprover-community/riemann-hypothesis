@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -532,7 +533,8 @@ theorem isFiniteTypeAt_and_hasJumpsAt_of_conjPlace {R : GalRep ℓ D.E m} {k : �
           JumpsRelAt R A rel J) ∧
       ∀ s ∈ Set.univ, ∀ {Q : (PadicAlgCl ℓ)[X]},
         PolyKillsAt r' (conjPlace A) s Q → PolyKillsAt R A (conjGal s) Q :=
-    local_clauses_of_retract (A := A) cmConj starRingAut.toRingHom (by simp) (by simp [conjGal])
+    local_clauses_of_retract (A := A) cmConj starRingAut.toRingHom (by simp [starRingEnd_apply])
+      (by simp [conjGal])
       (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding Filter.univ_mem
       (fun g _ ↦ hPm g) Pm.inv_val
   -- Above `ℓ`, compare `r'` and `R` on the decomposition group through the pairing.

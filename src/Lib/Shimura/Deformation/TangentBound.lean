@@ -624,9 +624,11 @@ lemma eq_of_lift_star_sub [IsAlgClosed k] [Fact (ringChar k).Prime] (h_rig : x�
     intro _ _ t
     -- `t.w` says that the test point lies over the closed point of `Spec k[ε]`
     have h_t := by simpa using t.w
+    have hν_left : hq₀.schemeMap.left ≫ ν.left = hq.schemeMap.left := by
+      simpa only [Over.comp_left, one_smul] using congrArg (fun f ↦ f.left) hν
     simp [d, hq.levelPoints_eq_pullSection, ← hq₀.levelPoints_eq_pullSection, hν,
       OverMorphism.ext_iff, h_t, ← hq.isGroupBaseChange.pullSection_comp,
-      ← hq₀.isGroupBaseChange.pullSection_comp_assoc, ← comp_left _ _ _ hq₀.schemeMap,
+      ← hq₀.isGroupBaseChange.pullSection_comp_assoc, hν_left,
       AddGrpObj.comp_sub, sub_eq_zero]
   have h_lev : Ideal.span {D.level} ≤ Ideal.torsionOf (𝓞 E) _ d := by
     have h_torsion : D.level • l = 0 := Subtype.ext l.prop
