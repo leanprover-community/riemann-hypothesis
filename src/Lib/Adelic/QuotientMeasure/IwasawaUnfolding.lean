@@ -2,6 +2,7 @@ module
 
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
