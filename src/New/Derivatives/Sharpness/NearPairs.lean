@@ -261,7 +261,7 @@ lemma x_pow_le_lossFactorCount : D.x ^ 42 ≤ D.lossFactorCount :=
 
 /-- If `3 ≤ p` and `n ≤ 2 * exp L`, then `n < p ^ (⌈L⌉₊ + 1)`: the number of digits of `n` in base
 `p ≥ e` is at most `⌈L⌉₊ + 1`. -/
-private lemma lt_pow_ceil_add_one_of_le_two_mul_exp {p n : ℕ} {L : ℝ} (hp3 : 3 ≤ p)
+lemma lt_pow_ceil_add_one_of_le_two_mul_exp {p n : ℕ} {L : ℝ} (hp3 : 3 ≤ p)
     (hn : (n : ℝ) ≤ 2 * exp L) : n < p ^ (⌈L⌉₊ + 1) := by
   rify
   calc (n : ℝ) ≤ 2 * exp L := hn
@@ -279,17 +279,15 @@ lemma padicValNat_factorial_mem_Icc_of_lt_pow {p : ℕ} [Fact p.Prime] {n : ℕ}
   push_cast
   linarith only [ceil_lt_add_one h_logB]
 
-/-- For `p ≥ 3` and `n₁ + n₂ + n₃ ≤ 2 b`, the multinomial coefficient
+/-- If `n₁ + n₂ + n₃` has at most `⌈log b⌉₊ + 1` digits in base `p`, the multinomial coefficient
 `(n₁ + n₂ + n₃)! / (n₁! n₂! n₃!)` has valuation at most `3 (log b + 2)`.
 
 This is a consequence of Legendre's formula for the `p`-adic valuation of factorials, applied
-through two-sided bounds on `v(n!)` for `n ≤ 2 b`. -/
-lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
-    {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
+through two-sided bounds on the factorial valuations. -/
+lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] {n₁ n₂ n₃ : ℕ}
+    (h_digits : n₁ + n₂ + n₃ < p ^ (⌈D.logB⌉₊ + 1)) :
     (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
       padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
-  have h_digits : n₁ + n₂ + n₃ < p ^ (⌈D.logB⌉₊ + 1) :=
-    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn
   -- In Legendre's formula the main terms `n / (p - 1)` cancel.
   have h_lower {n : ℕ} (h_le : n ≤ n₁ + n₂ + n₃) :
       (n / (p - 1) - (D.logB + 2) : ℝ) ≤ padicValNat p n ! :=

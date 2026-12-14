@@ -333,13 +333,13 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
       (D.div_le_lossFactorCount hl hk (τ, ())) h_degree (w := w) (fun _ ↦ Nat.cast_nonneg _)
       h_partner
 
-/-- The errors in Legendre's formula. Let `p ≥ 3` be prime, `v` the `p`-adic valuation, and let
-`l = ν' + ν'' + η` have every coordinate at most `2 b`. Then `v(l!)` exceeds
+/-- The errors in Legendre's formula. Let `p` be prime and `v` the `p`-adic valuation. Suppose each
+coordinate of `l = ν' + ν'' + η` has at most `⌈log b⌉₊ + 1` digits in base `p`. Then `v(l!)` exceeds
 `v(ν'! ν''! η!)` by at most `3 f (log b + 2)`, where `f = D.f` is the number of infinite places and
 `log b = D.logB` is the logarithm of the weight `b = D.b` at the `b`-places; the number
 `3 (log b + 2)` bounds the valuation of a multinomial coefficient. -/
 lemma valFactorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
-    (h_size : ∀ x : D.Φ × Unit, (l x : ℝ) ≤ 2 * D.b) (hp3 : 3 ≤ p)
+    (h_digits : ∀ x, l x < p ^ (⌈D.logB⌉₊ + 1))
     {ν' ν'' η : D.Φ × Unit →₀ ℕ}
     (h_decomp : l = ν' + ν'' + η) :
     valFactorial p l ≤
@@ -348,7 +348,7 @@ lemma valFactorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
   unfold valFactorial
   have h_place (x : D.Φ × Unit) : (padicValNat p ((ν' + ν'' + η) x)! : ℝ) ≤
       padicValNat p (ν' x)! + padicValNat p (ν'' x)! + padicValNat p (η x)! + 3 * (D.logB + 2) :=
-    D.padicValNat_factorial_add_add_le hp3 (h_size x)
+    D.padicValNat_factorial_add_add_le (h_digits x)
   refine (sum_le_sum fun x _ ↦ h_place x).trans_eq ?_
   simp [sum_add_distrib, mul_left_comm, mul_assoc]
 
@@ -613,9 +613,11 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
     rw [map_add _ _ η, cast_add]
     ring
   -- Replace `l!` by `ν'! ν''! η!`.
+  have h_digits (x : D.Φ × Unit) : l x < p ^ (⌈D.logB⌉₊ + 1) :=
+    lt_pow_ceil_add_one_of_le_two_mul_exp (by lia) (D.le_two_mul_b hl x)
   have h_legendre : valFactorial p l ≤
       valFactorial p ν' + valFactorial p ν'' + valFactorial p η + 3 * D.f * (D.logB + 2) :=
-    D.valFactorial_le_add (D.le_two_mul_b hl) (by lia) h_decomp
+    D.valFactorial_le_add h_digits h_decomp
   have h_compare : γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by
     simpa [Fintype.sum_prod_type] using
