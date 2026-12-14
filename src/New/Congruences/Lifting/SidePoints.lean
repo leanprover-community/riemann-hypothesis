@@ -24,6 +24,8 @@ standard points, stops and rule bound used by the walk.
   starts above `2 (a + η + W)`, and satisfies the gap condition.
 * `New.Lift.KummerChart.IsSparse`: no three letters with `T` follow one another under Frobenius
   with both gaps between `1` and `J`.
+* `New.Lift.KummerChart.Letter.HasSignBefore`: each of the `l` letters before `i` has the sign `ρ`
+  or a far window that ends inside the low window.
 * `New.Lift.KummerChart.PairingSide.pointsOver`: points of the extension over `p ^ e c`, with
   orders and a depth.
 * `New.Lift.KummerChart.PairingSide.pointsOver_nonempty_of_killsCokernel`,
@@ -64,6 +66,18 @@ abbrev FitsWindows (η : ℕ) (ε : ℤˣ) (b W : ℕ) (U : Finset ℤ) : Prop :
     (-η ≤ u ∧ u ≤ η) ∨
     ((ε : ℤ) = 1 ∧ b ≤ u ∧ u ≤ b + W) ∨
     ((ε : ℤ) = -1 ∧ b ≤ -u ∧ -u ≤ b + W)
+
+/-- The sets `V` and `V'` lie in the low window `[-η, η]` and in opposite far windows: `V` in
+`-ε [b, b + W]` and `V'` in `ε [b, b + W]`. This is the condition on the jumps of two paired sides
+at a letter: their far jumps lie in opposite far windows, so that the jumps `-(v + v') - 1` of the
+Tate dual side stay near `0`, `b` and `-b`. -/
+def FitsOppositeWindows (η : ℕ) (ε : ℤˣ) (b W : ℕ) (V V' : Finset ℤ) : Prop :=
+  FitsWindows η (-ε) b W V ∧ FitsWindows η ε b W V'
+
+/-- When the two sets exchange roles, the sign flips. -/
+lemma FitsOppositeWindows.swap {η b W : ℕ} {ε : ℤˣ} {V V' : Finset ℤ}
+    (h : FitsOppositeWindows η ε b W V V') : FitsOppositeWindows η (-ε) b W V' V :=
+  ⟨by rw [neg_neg]; exact h.2, h.1⟩
 
 /-- The system of orders that is `-u` on the line `u` at every level `a`, raised by `t` at the
 level `0`. -/
@@ -232,6 +246,12 @@ lemma JumpLattice.mem_withOrders_raisedOrdersAtZero_of_gap {L : k.JumpLattice O}
     exact (lt_or_ge u (-t)).imp_right (h_gap u hu)
   simp only [improvedOrders, raisedOrdersAtZero]
   omega
+
+/-- Each of the `l` letters `i.stepBack a` with `a < l` has the sign `ρ`, or its far window
+`[β, β + V]` ends at or below `η`. -/
+def Letter.HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
+    (ρ : ℤˣ) : Prop :=
+  ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η
 
 namespace PairingSide
 
