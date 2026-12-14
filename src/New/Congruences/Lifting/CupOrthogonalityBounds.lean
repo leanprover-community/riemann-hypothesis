@@ -129,7 +129,8 @@ noncomputable abbrev KummerChart.universalSide {F : Filter Γ}
     jumpSet := k.letterJumps ζ U
     embJumps := U
     inClass := ⟨h.isAdmissible.mono (by gcongr), h.mem_of_jump_ne_zero, h.isKilledBy_of_isWeilPair⟩
-    embJumps_subset := fun {g} {_} hg _ hu ↦ mem_insert_of_mem (mem_biUnion.2 ⟨g, by grind, hu⟩)
+    embJumps_subset := fun {g} {_} hg _ hu ↦
+      mem_insert_of_mem (mem_biUnion.2 ⟨g, KummerChart.mem_embeddingsAbove.2 hg, hu⟩)
     -- the module of all crystalline cocycles, with the trivial action
     paramLattice := ⟨crysCocycles L.ρ, 1⟩
     cocycleMap := LinearMap.id
@@ -471,7 +472,13 @@ lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overG
   obtain ⟨β, ker_open, hβ, hβ_surj⟩ := d.exists_inertiaLinearFrobHom h_bij hY
   have β_pow (g : inertiaGroup (Gp p) (intQpBar p)) : β g ^ d.e = 1 := by
     obtain ⟨t, ht_weil, hgt⟩ := hβ_surj g
-    simpa [hgt, sub_eq_zero] using (h_killed t ht_weil).2
+    have h_zero := (h_killed t ht_weil).2
+    have h_eval : eval₂ (coeffEnd O Y.Carrier) (linearFrob Y.ρ t 0) (X ^ d.e - 1) =
+        linearFrob Y.ρ t 0 ^ d.e - 1 := by
+      simpa only [eval₂_X_pow, eval₂_one] using
+        (eval₂_sub (p := X ^ d.e) (q := 1) (coeffEnd O Y.Carrier) (x := linearFrob Y.ρ t 0))
+    rw [hgt]
+    exact sub_eq_zero.mp (h_eval.symm.trans h_zero)
   have stabilizer_le : MulAction.stabilizer (inertiaGroup (Gp p) (intQpBar p)) d.ϖ ≤ β.ker :=
     (isLocalGalois_padic.tame_inertia isUniformizer_ell (valuation_natCast_eq_one d.tame)
       d.varpi_pow_eq β ker_open β_pow).left
