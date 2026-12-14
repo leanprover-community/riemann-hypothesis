@@ -476,6 +476,12 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   rw [taylorAtZero, PowerSeries.coeff_mk, funext h_line, iteratedDeriv_integral_exp_mul_realVac,
     ← h_jet, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
+/-- Substituting `v p • X` for each variable `X p` restricts a series to the line through `v`.
+The linear forms have zero constant term, so this substitution is defined. -/
+private lemma hasSubst_line {σ : Type*} [Fintype σ] (v : σ → ℂ) :
+    HasSubst fun p ↦ linearSeries fun _ : Unit ↦ v p :=
+  hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
+
 /-- For `V : Space E n 1` (all signs `1`), `f` in `V.finitePart` and `a ≠ 0`: if `V.jetSeries a f`,
 the Taylor series at `0` of `z ↦ V.entireTheta f (a • z)`, vanishes, then `f = 0`. -/
 lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a ≠ 0)
@@ -485,7 +491,7 @@ lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a �
   refine eq_zero_of_apply_realVec_eq_zero fun y ↦ ?_
   have h_taylor : taylorAtZero (fun t : ℂ ↦ entireTheta f (a • t • y)) = taylorAtZero 0 := by
     rw [taylor_line_eq_subst_jetSeries hf a y, h_jet,
-      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp)), map_zero]
+      ← coe_substAlgHom (hasSubst_line y), map_zero]
     exact PowerSeries.ext fun k ↦ by simp [taylorAtZero]
   have h_line : (fun t : ℂ ↦ entireTheta f (a • t • y)) = 0 :=
     eq_of_taylorAtZero_eq (by fun_prop (disch := simp [hf])) differentiable_zero h_taylor
@@ -546,31 +552,26 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
   -- Two series agree if their restrictions to all lines through `0` agree. On the line spanned
   -- by `v` both sides are the Taylor series of `x ↦ ∏ i, G i (μ i ⬝ᵥ v * x)`.
   refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
-  let line : MvPowerSeries (InfinitePlace E × n) ℂ →+* PowerSeries ℂ :=
-    (rename fun _ ↦ ()).toRingHom.comp (rescale v)
-  have hX : HasSubst ((X : Unit → PowerSeries ℂ) ∘ fun _ : InfinitePlace E × n ↦ ()) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _
-  have hXv : HasSubst fun p : InfinitePlace E × n ↦ v p • (PowerSeries.X : PowerSeries ℂ) :=
-    hasSubst_of_constantCoeff_zero fun p ↦ by
-      rw [constantCoeff_smul, PowerSeries.X, constantCoeff_X, smul_zero]
+  let line : MvPowerSeries (InfinitePlace E × n) ℂ →ₐ[ℂ] PowerSeries ℂ :=
+    substAlgHom (hasSubst_line v)
   have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
-      line U = U.subst fun p ↦ v p • (PowerSeries.X : PowerSeries ℂ) := by
-    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst]
-    exact subst_rescale v U hX
+      rename (fun _ ↦ ()) (rescale v U) = line U := by
+    rw [rename_eq_subst, substAlgHom_apply, subst_rescale v U (.X_comp _)]
+    simp only [linearSeries, Fintype.sum_unique]
+    rfl
+  rw [h_line, h_line]
   -- Restricting to the line turns the linear form `μ i` into `(μ i ⬝ᵥ v) • X`.
   have h_factor (i : I) : line ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
       (taylorAtZero (G i)).subst ((μ i ⬝ᵥ v) • (PowerSeries.X : PowerSeries ℂ)) := by
     have h_form : line (linearSeries (μ i)) = (μ i ⬝ᵥ v) • PowerSeries.X := by
-      rw [h_line, linearSeries, ← coe_substAlgHom hXv, map_sum]
-      simp only [map_smul, coe_substAlgHom, subst_X hXv, smul_smul, ← sum_smul, dotProduct]
-    rw [← h_form, h_line, h_line]
-    exact subst_comp_subst_apply
-      (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries (μ i)) hXv _
+      rw [linearSeries, map_sum]
+      simp only [map_smul, line, substAlgHom_apply, subst_X (hasSubst_line v)]
+      simp only [linearSeries, Fintype.sum_unique, smul_smul, ← sum_smul, dotProduct, PowerSeries.X]
+    rw [← h_form, substAlgHom_apply, substAlgHom_apply]
+    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const (hasSubst_line v) _
   calc line (V.jetSeries c f)
     _ = taylorAtZero fun t : ℂ ↦ entireTheta f (c • t • v) := by
-      rw [h_line, taylor_line_eq_subst_jetSeries hf]
-      congr 1; ext p
-      simp only [linearSeries, Fintype.sum_unique, PowerSeries.X]
+      rw [substAlgHom_apply, taylor_line_eq_subst_jetSeries hf]
     _ = taylorAtZero fun x : ℂ ↦ ∏ i, G i (μ i ⬝ᵥ v * x) := by
       simp only [h_prod, dotProduct_smul, smul_eq_mul, mul_comm]
     _ = line (∏ i, (taylorAtZero (G i)).subst (linearSeries (μ i))) := by
@@ -622,10 +623,15 @@ def resolutionLinearForm (a : ℂ) (w : I → P.E s) (i : I × n) :
     (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
   ∑ τ : InfinitePlace (P.E s), (a * conj (Φ τ (w i.1))) • .proj (τ, i.2)
 
+lemma resolutionLinearForm_apply {n : Type} (a : ℂ) (w : I → P.E s) (i : I × n)
+    (z : InfinitePlace (P.E s) × n → ℂ) :
+    resolutionLinearForm a w i z = ∑ τ, a * conj (Φ τ (w i.1)) * z (τ, i.2) := by
+  simp [resolutionLinearForm]
+
 lemma resolutionLinearForm_apply_eq_dotProduct (a : ℂ) (w : I → P.E s) (i : I × n)
     (z : InfinitePlace (P.E s) × n → ℂ) :
       resolutionLinearForm a w i z = resolutionFormCoeff a w i ⬝ᵥ z := by
-  simp [resolutionLinearForm, resolutionFormCoeff, dotProduct, sum_prod_type]
+  simp [resolutionLinearForm_apply, resolutionFormCoeff, dotProduct, sum_prod_type]
 
 /-- For `i = (j, k)` the linear form `resolutionLinearForm a w i` is
 `z ↦ a * ∑ τ, conj (Φ τ (w j)) * z (τ, k)`. The vector `realImage γ` is the image of `γ` at the
@@ -641,9 +647,8 @@ lemma resolutionLinearForm_realImage {P : Parameters} {s : ℕ} {n I : Type} (b 
       rw [phi_weilData_j τ, Complex.div_ofReal_im, Complex.I_im, one_div]
     rw [realImage_apply, val_scaleIdele_fst, h_im, ← div_eq_mul_inv, div_inv_eq_mul, mul_comm]
     rfl
-  simp only [resolutionLinearForm, _root_.sum_apply, mul_sum]
+  simp only [resolutionLinearForm_apply, h_coord, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
-  rw [_root_.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, h_coord]
   have h_ne : (P.areaScale : ℂ) ≠ 0 := P.areaScale.ne_zero
   field_simp
 
@@ -788,13 +793,9 @@ private lemma pullForm_resolutionLinearForm_apply {M : ℕ}
     (u v : InfinitePlace (P.E s) × n → ℂ) :
     pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
       ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
-  have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
-      resolutionLinearForm (b / P.areaScale) w (j, k) z =
-        ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
-    simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul]
   rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
-    hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
+    hermitianForm_apply, resolutionLinearForm_apply, resolutionLinearForm_apply, map_sum,
+    sum_mul, mul_sum, mul_sum]
   refine sum_congr rfl fun σ _ ↦ ?_
   rw [mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
