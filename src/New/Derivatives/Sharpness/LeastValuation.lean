@@ -103,10 +103,12 @@ noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] 
 section copySubst
 variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
 
+/-- Applying `copySubst a` to `F` substitutes `∑ k, a k • X (x, k)` for each variable `x`. -/
 lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
   substAlgHom_apply _ F
 
+/-- `copySubst a F` agrees with `MvPowerSeries.copySubst a F`. -/
 private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = MvPowerSeries.copySubst a F :=
   (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
