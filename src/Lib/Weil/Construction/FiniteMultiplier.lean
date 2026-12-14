@@ -216,9 +216,9 @@ lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isInte
 lemma traceOneAdele_add_star : traceOneAdele + star traceOneAdele = (1 : 𝔸f E) := by
   simp [traceOneAdele, WeilData.traceOne, ← map_add, ← add_div]
 
-omit [WeilData E] in
 /-- Twice the finite adele `½` is `1`. -/
-lemma two_mul_half : 2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
+lemma two_mul_half {E : Type*} [Field E] [NumberField E] :
+    2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
 
 omit [WeilData E] in
 /-- The finite adele `½` is fixed by the involution `star`. -/
@@ -839,12 +839,12 @@ lemma glMultiplier_mul_of_map_evalAt_eq_one
   · have h_comp : (b * b').map (evalAt w) = b.map (evalAt w) := by rw [map_mul, hb', mul_one]
     simp [h_local h_comp, v_det_saturatingElem_eq_one hb']
 
-omit [WeilData E] in
-/-- For a bijection `e : n ≃ ι ⊕ κ` and `x`, `y` in `GL_ι(Ô)`, `GL_κ(Ô)`, the block diagonal
-matrix of `x` and `y`, relabelled along `e`, lies in `GL_n(Ô)`. -/
-lemma reindexGL_blockGL_mem_intGL [DecidableEq κ] {n : Type*} [Fintype n] [DecidableEq n]
-    (e : n ≃ ι ⊕ κ) {x : GL ι (𝔸f E)} {y : GL κ (𝔸f E)} (hx : x ∈ intGL ι (Ô E))
-    (hy : y ∈ intGL κ (Ô E)) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n (Ô E) := by
+/-- A block diagonal matrix with both blocks invertible over `O` remains invertible over `O`
+after relabelling its rows and columns. -/
+lemma reindexGL_blockGL_mem_intGL {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ ι ⊕ κ) {x : GL ι R} {y : GL κ R}
+    (hx : x ∈ intGL ι O) (hy : y ∈ intGL κ O) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n O := by
   simp only [mem_intGL, ← map_inv] at hx hy ⊢
   -- Without `-coe_units_inv` the entries of `x⁻¹` become those of a matrix inverse.
   simp [hx, hy, e.forall_congr_left, -coe_units_inv]

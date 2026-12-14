@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
@@ -180,15 +181,6 @@ lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
   have ht : algebraMap BdRPlus BdR tPeriod ≠ 0 := by simpa using prime_tPeriod.ne_zero
   simp [← ext_iff, hW₀, hu, tUnit, uncurry, field, hodgeMatrix, diagonal, Matrix.mul_apply,
     Algebra.smul_def]
-
-/-- Cramer's rule for one column: if `W *ᵥ a = c • V`, then replacing column `i` of `W` by
-`V` gives a matrix whose determinant times `c` is `W.det * a i`. -/
-lemma _root_.Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {n R : Type*}
-    [Fintype n] [DecidableEq n] [CommRing R] {W : Matrix n n R} {a V : n → R} {c : R} {i : n}
-    (h_mulVec : W *ᵥ a = c • V) : W.det * a i = c * (W.updateCol i V).det := by
-  -- Expand the determinant along column `i`, using the coefficients of `W *ᵥ a`.
-  simpa only [smul_eq_mul, mul_comm (a _) _, ← mulVec_apply_eq_sum, h_mulVec, det_updateCol_smul]
-    using (W.det_updateCol_sum i a).symm
 
 /-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
 `W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into
@@ -558,12 +550,6 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
     (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])
     fun x ↦ hf.mono fun g hg ↦ hg x
 
-/-- The `p`-adic cyclotomic twist in Tau Ceti agrees with scalar multiplication by `χ g ^ k`. -/
-private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
-    PadicComplex.twist k (toGp g).toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (χ g ^ k).val := by
-  simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
-    cyclotomicChar]
-
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
 lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
@@ -572,7 +558,7 @@ lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     jump ρ' γ (u + v) = jump ρ γ u := by
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_twist_of_period a hy
-    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
+    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using! hg)
     (fun x ↦ .of_forall fun g ↦ h_twist g x) u
 
 variable [Module.Finite R T]

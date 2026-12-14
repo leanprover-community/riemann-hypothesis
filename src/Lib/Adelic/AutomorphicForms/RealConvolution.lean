@@ -89,13 +89,14 @@ noncomputable def bumpProduct (α : NumberField.InfinitePlace E → DiscreteSeri
     obtain ⟨w, hw⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
     exact prod_eq_zero (mem_univ w) (image_eq_zero_of_notMem_tsupport hw))
 
-/-- For `n` nonempty and `g` in G_∞, the product over the infinite places of the operator norms
-‖g_w‖ is at least 1 and at least each of its factors. -/
-theorem le_prod_opNorm [Nonempty n] (g : GInf E s) :
-    1 ≤ ∏ w : NumberField.InfinitePlace E, ‖(g w).val.val‖ ∧
-    ∀ w : NumberField.InfinitePlace E,
-      ‖(g w).val.val‖ ≤ ∏ v : NumberField.InfinitePlace E, ‖(g v).val.val‖ := by
-  have h_one (v : NumberField.InfinitePlace E) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+/-- For a finite family in `U(diag s)` with `n` nonempty, the product of the operator norms is
+at least one and at least each of its factors. -/
+theorem le_prod_opNorm [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) :
+    1 ≤ ∏ w : ι, ‖(g w).val.val‖ ∧
+    ∀ w : ι,
+      ‖(g w).val.val‖ ≤ ∏ v : ι, ‖(g v).val.val‖ := by
+  have h_one (v : ι) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+  classical
   refine ⟨one_le_prod₀ fun v _ ↦ h_one v, fun w ↦ ?_⟩
   rw [← mul_prod_erase univ _ (mem_univ w)]
   exact le_mul_of_one_le_right (norm_nonneg _) (one_le_prod₀ fun v _ ↦ h_one v)
@@ -219,11 +220,11 @@ lemma hasLevel_realConv (K : OpenSubgroup (Gf E n)) (h_level : HasLevel F K) :
 
 /-- The oscillation of an average is bounded by that of the kernel in L¹. Let α be integrable on
 G_∞, F bounded and measurable on G, u a real point, real points sitting in G as x ↦ (x, 1), and
-R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for all real x with
+R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for almost every real x with
 α(u⁻¹x) ≠ α(x), then |R(α)F(gu) − R(α)F(g)| ≤ ‖α(u⁻¹ ·) − α‖₁ C. -/
 lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α) (g : G E s)
     (u : GInf E s) {C : ℝ}
-    (hC : ∀ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
+    (hC : ∀ᵐ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
     ‖realConv α F (g * (u, 1)) - realConv α F g‖ ≤
       (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * C := by
   -- The difference of the averages is ∫ (α(u⁻¹x) - α(x)) F(gx) dx.
@@ -238,14 +239,15 @@ lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α
     rw [h_shift, realConv, ← integral_sub (h_int (hα.comp_mul_left u⁻¹)) (h_int hα)]
     simp only [sub_mul]
   -- Where the first factor does not vanish, the second has norm at most `C`.
-  have h_le (x : GInf E s) :
+  have h_le : ∀ᵐ x : GInf E s,
       ‖(α (u⁻¹ * x) - α x) * F (g * (x, 1))‖ ≤ ‖α (u⁻¹ * x) - α x‖ * C := by
+    filter_upwards [hC] with x h_bound
     by_cases hx : α (u⁻¹ * x) = α x
     · simp [hx]
-    · exact norm_mul_le_of_le le_rfl (hC x hx)
+    · exact norm_mul_le_of_le le_rfl (h_bound hx)
   rw [h_eq, ← integral_mul_const]
   exact norm_integral_le_of_norm_le (((hα.comp_mul_left u⁻¹).sub hα).norm.mul_const C)
-    (.of_forall h_le)
+    h_le
 
 /-- Uniform continuity of averages. Let α be integrable on G_∞, K an open subgroup of G_f and ε > 0.
 Let z be close enough to 1, with real part z_∞. If (a) F is measurable, bounded and right
@@ -268,7 +270,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
       = ‖realConv α F (g * (u, 1)) - realConv α F g‖ := by
         rw [h_split, hasLevel_realConv K h_level a ha]
     _ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * ‖C‖ :=
-        norm_realConv_mul_sub_le hF hα g u fun x hx ↦
+        norm_realConv_mul_sub_le hF hα g u <| .of_forall fun x hx ↦
           (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 

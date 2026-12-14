@@ -55,9 +55,8 @@ private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [N
   let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
   have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
     intro γ hγ k hk g
-    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
-      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
-    simp only [δ, same_class]
+    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ := DoubleCoset.eq.mpr ⟨γ, hγ, k, hk, rfl⟩
+    exact congrArg (fun q ↦ b - f q) same_class.symm
   have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
     simpa using δ_inv 1 (one_mem _) k hk g
   have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
@@ -283,9 +282,8 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
     ∃ (η : U (stdSpace E 𝔰.κ).J) (y : stdLevel E 𝔰.κ),
       (y : S.LatticeStabilizerCoset) = φ ∧
       (⟦u * φ.out⟧ : S.Classes).out = (stdSpace E 𝔰.κ).embFin η * u * y := by
-  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ : ∃ γ ∈ stdRatPoints (E := E), ∃ g ∈ S.sourceLevel,
-      (⟦u * φ.out⟧ : S.Classes).out = γ * (u * φ.out : Gf E 𝔰.κ) * g :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
+  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ :=
+    DoubleCoset.mk_out_eq_mul stdRatPoints S.sourceLevel (u * φ.out)
   have hg_level : S.inclHFin g ∈ S.principalLevel := IsAdmissible.sourceLevel_eq.le hg
   have hg_stab : S.inclHFin g ∈ S.latticeStabilizer :=
     (S.principalLevel_eq_unitaryLevel.le hg_level).1
@@ -294,31 +292,35 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
 
 /-! ### Forms and sublattices -/
 
-/-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
-lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
-    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι :=
-  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors (Ô E) ι : Set _))
+section
+
+variable {R : Type} [CommRing R] {O : Subring R}
+
+/-- A vector lies in `d O ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
+lemma mem_smul_intVectors_iff {ι : Type} {d : Rˣ} {v : ι → R} :
+    v ∈ d • intVectors O ι ↔ d⁻¹ • v ∈ intVectors O ι :=
+  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors O ι : Set _))
 
 /-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
 `firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
 of `U` are, and if their values on `m A`, divided by `d`, differ by a combination of the rows of
 `A` with integral coefficients. -/
 lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π] {r l : ℕ}
-    {e : Fin r ⊕ Fin l ≃ π} {U : GL π (𝔸f E)} (hU : U ∈ intGL π (Ô E))
-    {A : GL (Fin r) (𝔸f E)} {d : (𝔸f E)ˣ} {v w : π → 𝔸f E}
+    {e : Fin r ⊕ Fin l ≃ π} {U : GL π R} (hU : U ∈ intGL π O)
+    {A : GL (Fin r) R} {d : Rˣ} {v w : π → R}
     (h_rows : d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val) ∈
-      colLattice (Ô E) A.valᵀ)
+      colLattice O A.valᵀ)
     (h_rest : (fun i : Fin l ↦ (v ᵥ* U.val) (e (.inr i)) - (w ᵥ* U.val) (e (.inr i))) ∈
-      d • intVectors (Ô E) (Fin l)) :
-    v - w ∈ d • intVectors (Ô E) π := by
+      d • intVectors O (Fin l)) :
+    v - w ∈ d • intVectors O π := by
   obtain ⟨s, hs_int, hs : A.valᵀ *ᵥ s =
     d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val)⟩ := h_rows
-  let z : π → 𝔸f E := d⁻¹ • (v - w)
+  let z : π → R := d⁻¹ • (v - w)
   have h_first : z ᵥ* firstCols e U = s := by
     refine vecMul_injective_of_isUnit A.isUnit ?_
     change (z ᵥ* firstCols e U) ᵥ* A.val = s ᵥ* A.val
     rw [← mulVec_transpose A.val s, hs, vecMul_vecMul, smul_vecMul, sub_vecMul, smul_sub]
-  have h_values : z ᵥ* U.val ∈ intVectors (Ô E) π := by
+  have h_values : z ᵥ* U.val ∈ intVectors O π := by
     intro p
     obtain ⟨i | i, rfl⟩ := e.surjective p
     · rw [show (z ᵥ* U.val) (e (.inl i)) = s i from congrFun h_first i]
@@ -326,6 +328,8 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
     · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
         mem_smul_intVectors_iff.1 h_rest i
   exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
+
+end
 
 section
 
