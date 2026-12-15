@@ -478,8 +478,8 @@ lemma agreesWithStringMap_congr_rat (hd_le : d ≤ Y'.gradeOf ⊔ 0) {w w' : rat
 /-- For weights `d` odd under the string reversal of `Y'`: if `w - w'` has degree at least one,
 the constant term at `w'` is `β(w, w')` times that at `w`, with `β` the Heisenberg bicharacter of
 `Hom(V, V')` (`New.Space.homBicharacter`). -/
-lemma constTerm_eq_homBicharacter_mul (hd : Y'.IsOddWeight d)
-    (w w' : Matrix ι' ι (𝔸 E)) (h_deg : HasDegreeGe d Y.gradeOf 1 (w - w')) :
+lemma constTerm_eq_homBicharacter_mul (hd : Y'.IsOddWeight d) (w w' : Matrix ι' ι (𝔸 E))
+    (h_deg : HasDegreeGe d Y.gradeOf 1 (w - w')) :
     Y.constTerm d f w' = V.homBicharacter V' w w' * Y.constTerm d f w := by
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   -- `w - w'` has positive degree, and translating by such a map does not change the zero term.
@@ -656,8 +656,7 @@ coefficient that does not depend on `d`: a mean over adelic maps `v : V' → V` 
 With `y` the map that keeps the entries `(a, b)` of `v` with `0 ⊔ Y'.gradeOf b < Y.gradeOf a`, the
 function averaged is the value at `0` of the translate of `f` by the adjoint of `y`, divided by
 `ψ (j tr (y T))`, where `ψ = stdAddChar E` and `j = WeilData.j`. -/
-lemma tsum_constTerm_agreesWithStringMap (hd : Y'.IsOddWeight d)
-    (hd_le : d ≤ Y'.gradeOf ⊔ 0) :
+lemma tsum_constTerm_agreesWithStringMap (hd : Y'.IsOddWeight d) (hd_le : d ≤ Y'.gradeOf ⊔ 0) :
     ∑' x : Y.agreeingClasses Y' d,
         Y.constTerm d f (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d).out =
       quotMean (ratMatrices E ι ι') fun v : Matrix ι ι' (𝔸 E) ↦
@@ -923,8 +922,7 @@ Bessel group of `Y` modulo its rational points. -/
 lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = Y.genericConst)
     (h : G E ε') :
     Y'.IsEquivariant fun γ : Y'.besselGroup ↦ Y.unfoldStep Y' α f W (γ * h) := by
-  have hd : ∀ b : ι', Y'.gradeOf (Y'.stringReversal b) = -Y'.gradeOf b :=
-    Y'.gradeOf_stringReversal
+  have hd : Y'.IsOddWeight Y'.gradeOf := Y'.isOddWeight_gradeOf
   refine ⟨(continuous_unfoldStep hW).comp (by fun_prop), fun γ hγ r ↦ ?_, fun u u_deg r ↦ ?_⟩
   · simpa [mul_assoc] using unfoldStep_rat_mul γ.val ⟨hγ, γ.property⟩ (r * h)
   -- Move `T` to `u T` at the cost of a phase; `u` acting on the target moves it back.
