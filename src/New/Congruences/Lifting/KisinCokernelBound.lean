@@ -209,12 +209,26 @@ lemma p_pow_mem_liftIdeal_self {S : PairingSide O} {l : ℕ} {i : Letter} {κ : 
     (p : Ainf) ^ κ ∈ S.liftIdeal (p ^ κ) l i :=
   Ideal.mem_sup_left (by simp)
 
+/-- If `m` in the Frobenius–Galois group sends the Teichmüller lift `ω(i)⁻¹` to `ω(j)⁻¹`, then
+`m` carries `S.constantAt i c` to `S.constantAt j c`: `m` fixes `1 ⊗ c` in `S.trivialLattice` and
+intertwines the letter projectors (`smul_letterProj`). -/
+lemma smul_constantAt {S : PairingSide O} {m : FrobGroup Γ} {i j : Letter}
+    (h_teich : m • (k.letterTeich i⁻¹).val = k.letterTeich j⁻¹) (c : S.paramLattice.Carrier) :
+    m • S.constantAt i c = S.constantAt j c := by
+  simp [constantAt, smul_letterProj h_teich]
+
 /-- The `l`-th power of Frobenius sends the constant of `c ∈ C` at the letter `i` to its constant at
 the letter `σ^l(i) = i ^ (p ^ l)`, where σ is `k.letterFrob`. -/
 lemma phi_pow_smul_constantAt {S : PairingSide O} {l : ℕ} {i : Letter}
     (c : S.paramLattice.Carrier) :
-    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c := by
-  simp [constantAt, smul_letterProj phi_pow_smul_letterTeich]
+    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c :=
+  smul_constantAt phi_pow_smul_letterTeich c
+
+/-- Every element of `k.galMonoid` fixes the constant `S.constantAt i c`. -/
+lemma gal_smul_constantAt {S : PairingSide O} {i : Letter} (g : k.galMonoid)
+    (c : S.paramLattice.Carrier) :
+    g.val • S.constantAt i c = S.constantAt i c := by
+  simp [constantAt, gal_smul_letterProj]
 
 /-- Going up a level: suppose `s` lies in `S.liftIdeal r 0 i` and all elements of `S.jumpSet i` are
 at most `n`. Then `s * E ^ n` lies in `S.liftIdeal r 1 i`. -/
@@ -398,8 +412,7 @@ lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMo
   refine ⟨α • y, smul_mem _ α hy_mem, hd ?_⟩
   have h_diff : S.projTrivial.wittMap (g • x - x) =
       (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) • S.constantAt i c := by
-    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, constantAt, gal_smul_letterProj,
-      smul_sub]
+    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, gal_smul_constantAt, smul_sub]
     module
   have h_scalar : α * (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) =
       d * (s - r • (α * v)) := by

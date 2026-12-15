@@ -406,20 +406,14 @@ private lemma lintegral_orbitPoint_floorWeyl_heisenberg (a : Fin 𝔰.ϱ) (t : A
     inclMatrix A (floorIndexEnum a) *ᵥ flatChart (upperGram (T := T) (a + 1)) 0 ((t.val, u), β)
   calc _ = modulus t.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) *
         ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ (t.val • u) β) ∂P.skewMeasure := by
-        -- `orbitPoint` inverts, and the inverse of `heisenbergElem a (u, β)` has parameters
-        -- `(-u, c - β)` with `c` independent of `β`; both substitutions keep the measure
-        rw [← lintegral_neg_eq_self]
-        refine congrArg _ (lintegral_congr fun u ↦ ?_)
-        let v : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ (-u)
-        let c : skewAdjoint A := skewPart (element * star v ⬝ᵥ T.splitGram *ᵥ v)
-        have h_point (β : skewAdjoint A) :
-            orbitPoint a.castSucc ((floorWeyl a t.val : T.G)⁻¹ * heisenbergElem a (-u, β)) =
-              χ (t.val • u) (c - β) := by
-          refine .trans ?_ (inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec a t u (c - β)).symm
-          rw [mulVec_mulVec]
-          simp [orbitPoint, heisenbergElem_inv, c, v]
-        simp only [h_point]
-        exact lintegral_sub_left_eq_self (fun β : skewAdjoint A ↦ Φ (χ (t.val • u) β)) c
+        -- `orbitPoint` inverts the Heisenberg element. Inverting its parameters keeps the
+        -- iterated integral, and the flat-chart identity turns the point into `χ (t • u) β`.
+        simp only [orbitPoint_mul]
+        refine congrArg _ ((lintegral_heisenbergElem_inv a fun n : T.G ↦
+          Φ (n.val.val *ᵥ orbitPoint a.castSucc (floorWeyl a t.val : T.G)⁻¹)).trans ?_)
+        simp only [χ, orbitPoint, inv_inv, besselFrame_castSucc,
+          inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec a t]
+        rfl
     _ = ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ u β) ∂P.skewMeasure := by
       -- scaling the higher floors by `t` has modulus `modulus t` to the power of their dimension
       simpa only [card_subtype_succ_le_floorOf_eq] using
@@ -601,8 +595,7 @@ private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ
   rw [lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift (j + 1)),
     lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift j)]
   -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
-  rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
-    lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
+  rw [P.lintegral_mul_left r, ← lintegral_const_mul _ (by fun_prop),
     ← lintegral_const_mul _ (by fun_prop)]
   -- almost every parameter is a unit, where `h_shift` applies
   refine lintegral_congr_ae (ae_isUnit.mono ?_)
