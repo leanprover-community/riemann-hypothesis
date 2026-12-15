@@ -302,6 +302,9 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
     pderiv_comm (T.varEquiv (b, d))]
 
+private lemma fischer_inner_self_nonneg {P : MvPolynomial ι ℂ} : 0 ≤ ⟪P, P⟫_ℂ :=
+  Complex.nonneg_iff.mpr ⟨inner_self_nonneg (𝕜 := ℂ), (inner_self_im (𝕜 := ℂ) P).symm⟩
+
 /-- If `l` is injective and the compact raising operators of the rows for `l` kill `P`, then
 `0 ≤ polarizationInnerSum T P 1 a b` for all rows `a` and `b` with `ε a = ε b`. -/
 private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [DecidableEq C]
@@ -312,12 +315,12 @@ private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [Deci
   -- by `polarization_one_eq_of_lt` otherwise.
   obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
   · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
-    exact CStarModule.inner_self_nonneg
+    exact fischer_inner_self_nonneg
   · obtain rfl : b = a := hl h_eq
-    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ CStarModule.inner_self_nonneg
+    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ fischer_inner_self_nonneg
   · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
       polarization_one_eq_of_lt h_prim hab.symm h_gt]
-    exact CStarModule.inner_self_nonneg
+    exact fischer_inner_self_nonneg
 
 /-- If the column Laplacians kill `P`, then the sum of `polarizationInnerSum T P 1 a b` over
 all rows `b` with `ε b = ε a` is `0`. -/
@@ -391,17 +394,17 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤ�
     simp only [polarization, sum_inner, inner_X_mul.1]
   have inner_nonneg : 0 ≤ (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ := by
     rw [inner_eq]
-    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg)
+    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ fischer_inner_self_nonneg)
   have orth : ⟪T.polarization P a a (-s), T.polarization P a a (-s)⟫_ℂ +
       (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ = 0 := by
     rw [← inner_smul_right, ← inner_add_right, ← pol_diag]
     exact inner_polarization_eq_zero hl h_prim h_harm s rfl
   have pol_zero : T.polarization P a a (-s) = 0 := inner_self_eq_zero.1
-    ((add_eq_zero_iff_of_nonneg CStarModule.inner_self_nonneg inner_nonneg).1 orth).1
+    ((add_eq_zero_iff_of_nonneg fischer_inner_self_nonneg inner_nonneg).1 orth).1
   refine ⟨by rw [pol_diag, pol_zero, zero_add], fun c hc ↦ ?_⟩
   rw [pol_zero, inner_zero_left] at inner_eq
   exact inner_self_eq_zero.1
-    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
+    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ fischer_inner_self_nonneg).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
 
 end CompactPrimitive

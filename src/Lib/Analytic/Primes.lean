@@ -70,6 +70,7 @@ removed. -/
 lemma New.hasSum_residueClass_one (q : ℕ) [NeZero q] {z : ℂ} (hz : 0 < z.re) :
     LSeriesHasSum (fun n : ℕ ↦ residueClass (1 : ZMod q) n) (1 + z)
       ((1 - z * ∑ χ : DirichletCharacter ℂ q, logDeriv (entireL χ) (1 + z)) / q.totient / z) := by
+  classical
   -- Use orthogonality of characters; the pole term `1 / z` comes from `χ = 1`.
   have h_re : 1 < (1 + z).re := by simpa using hz
   have h_coeff : (fun n : ℕ ↦ (residueClass (1 : ZMod q) n : ℂ)) =

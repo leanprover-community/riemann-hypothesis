@@ -110,9 +110,8 @@ lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
     diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
   aesop
 
-/-- The diagonal matrices in the RH and Tau Ceti conventions agree. -/
-lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
-  Units.ext (by rw [coe_diagGL, TauCeti.diagGL_coe])
+/-- The diagonal embedding agrees with Mathlib’s diagonal homomorphism. -/
+lemma diagGL_eq_diagonal (t : n → Rˣ) : diagGL t = Matrix.GeneralLinearGroup.diagonal t := rfl
 
 /-- The permutation matrices in the RH and Tau Ceti conventions agree. -/
 lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
@@ -392,7 +391,7 @@ lemma exists_iwasawa_bruhat (g : GL n F) :
     TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular
       (Valued.v (R := F)).valuationSubring g
   have h_k : (diagGL t * permGL σ)⁻¹ * (u⁻¹ * g) = k := by
-    rw [diagGL_eq_tauCeti, permGL_eq_tauCeti, h_eq]; group
+    rw [diagGL_eq_diagonal, permGL_eq_tauCeti, h_eq]; group
   rw [proIwahori_eq_map_iwahoriOne]
   exact ⟨u, unitriangular_id_eq_upperUnitriangularGroup n F ▸ hu, ⟨t, σ, h_k.symm ▸ hk⟩,
     fun hg ↦ ⟨(h_fact hg).1, fun i j hij ↦ (h_fact hg).2 hij⟩⟩
@@ -437,7 +436,7 @@ lemma exists_unipotent_conj_mem_proIwahori (ht : t ∈ dominantTorus) (hg : g �
       (Valued.v (R := F)).valuationSubring hg
   exact ⟨u, ⟨unitriangular_id_eq_upperUnitriangularGroup n F ▸ hu_ut,
       proIwahori_eq_map_iwahoriOne (F := F) (m := n) ▸ huK⟩,
-    diagGL_eq_tauCeti t ▸ TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular _
+    diagGL_eq_diagonal t ▸ TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular _
       (fun _ _ h ↦ (Valuation.isEquiv_valuation_valuationSubring _).le_iff_le.mp (ht h))
       (mul_mem (inv_mem huK) hg) h_low⟩
 
@@ -588,7 +587,7 @@ abbrev iwahoriDoubleCoset (t : Fin N → Fˣ) : Set (GL (Fin N) F) :=
 `≡ 1` modulo the maximal ideal. -/
 lemma diagGL_mem_proIwahori : diagGL t ∈ proIwahori ↔ ∀ i : Fin N, v ((t i : F) - 1) < 1 := by
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := F))
-  rw [proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti]
+  rw [proIwahori_eq_map_iwahoriOne, diagGL_eq_diagonal]
   exact (TauCeti.diagGL_mem_map_iwahoriOne_iff _).trans
     (forall_congr' fun i ↦ heq.lt_one_iff_lt_one.symm)
 
@@ -643,8 +642,8 @@ lemma exists_inv_mul_mul_map_eq_diagGL_mul [CompactSpace 𝒪[F]]
       exact ⟨y 0 0, by
         simpa using congrArg
           (fun m : GL (Fin (N + 1)) F ↦ (m : Matrix (Fin (N + 1)) (Fin (N + 1)) F) 0 0) hy⟩
-  rw [iwahoriDoubleCoset, proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti] at hg
-  simpa only [proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti] using
+  rw [iwahoriDoubleCoset, proIwahori_eq_map_iwahoriOne, diagGL_eq_diagonal] at hg
+  simpa only [proIwahori_eq_map_iwahoriOne, diagGL_eq_diagonal] using
     TauCeti.exists_inv_mul_mul_map_eq_diagGL_mul ht σ hσ hσ_surj' hg
 
 end New

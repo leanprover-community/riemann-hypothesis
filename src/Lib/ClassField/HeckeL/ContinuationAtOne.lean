@@ -3,6 +3,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Order.CompletePartialOrder

@@ -4,8 +4,9 @@ import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.WeaklyHolomorphic
-import TauCeti.Analysis.Matrix.HuaIntegral
+import TauCeti.Analysis.Matrix.HuaIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
+import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen

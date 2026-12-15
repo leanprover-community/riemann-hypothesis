@@ -367,11 +367,11 @@ lemma HasFiniteCosets.comp_inv_mul (hf_fin : HasFiniteCosets K f)
 /-- Let `f (g * k) = f g` for `k ∈ K`, let `f` live on finitely many cosets, and let `v` be fixed by
 `K`. The operator of the left translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v`
 under the operator of `f`. -/
-lemma heckeFun_comp_inv_mul (hf_fin : HasFiniteCosets K f)
+lemma heckeFun_comp_inv_mul (_hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
   simp only [heckeFun_eq_heckeOperator]
-  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩)
     (Representation.mem_weightSpace.2 hv) x
 
 /-- Let `f` and `f'` live on finitely many cosets `g K`, let `f` be right `K`-invariant, and let `v`
@@ -386,25 +386,25 @@ lemma heckeFun_heckeFun (hf_fin : HasFiniteCosets K f) (hf : ∀ (g : G) (k : K)
   exact π.heckeOperator_heckeOperator (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
     (Representation.mem_weightSpace.2 hv) h'
 
-/-- Let `f` live on finitely many cosets `g K` with `f (g * k) = f g` for `k ∈ K` and
-`χ' k * f (k * g) = f g` for `k ∈ K'`. The operator of `f` sends a vector fixed by `K` into the
+/-- Suppose `f (g * k) = f g` for `k ∈ K` and `χ' k * f (k * g) = f g` for `k ∈ K'`.
+The operator of `f` sends a vector fixed by `K` into the
 level space of `(K', χ')`, where each `k ∈ K'` acts as the scalar `χ' k`. -/
-lemma heckeFun_mem_levelSpace (hf_fin : HasFiniteCosets K f)
+lemma heckeFun_mem_levelSpace
     (hf : ∀ (g : G) (k : K), f (g * k) = f g)
     (hf_left : ∀ (g : G) (k : K'), χ' k * f (k * g) = f g)
     (hv : v ∈ levelSpace (A := A) π K) :
     heckeFun π K f v ∈ levelSpace π K' χ' := by
   rw [heckeFun_eq_heckeOperator]
   exact Representation.mem_weightSpace.1 <|
-    π.heckeOperator_apply_mem_weightSpace (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+    π.heckeOperator_apply_mem_weightSpace (fun g k hk ↦ hf g ⟨k, hk⟩)
       (fun k g ↦ hf_left g k) (Representation.mem_weightSpace.2 hv)
 
 /-- The operator of a `K`-bi-invariant function on finitely many cosets preserves the space of
 vectors fixed by `K`. -/
 lemma IsHeckeFunction.heckeFun_mem (hv : v ∈ levelSpace (A := A) π K) (hb : IsHeckeFunction K f) :
     heckeFun π K f v ∈ levelSpace π K := by
-  obtain ⟨h_finite, h_inv⟩ := hb
-  exact heckeFun_mem_levelSpace h_finite (fun g k ↦ (h_inv g k k.property).1)
+  obtain ⟨_, h_inv⟩ := hb
+  exact heckeFun_mem_levelSpace (fun g k ↦ (h_inv g k k.property).1)
     (fun g k ↦ by simp [(h_inv g k k.property).2]) hv
 
 end HeckeBasic

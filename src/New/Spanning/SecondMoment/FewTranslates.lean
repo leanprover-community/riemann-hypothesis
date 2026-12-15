@@ -197,7 +197,7 @@ lemma inner_hilbertSchmidtVector_translate (B : S →ₗ[ℂ] T) (s t : Γ) :
       (hilbertSchmidtNorm (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) := by
   rw [inner_hilbertSchmidtVector]
   exact TauCeti.trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
-    (norm_rep_of_unitary hρ) B s t
+    (ρ := ρ) B s t (norm_rep_of_unitary hρ s)
 
 end UnitaryRep
 

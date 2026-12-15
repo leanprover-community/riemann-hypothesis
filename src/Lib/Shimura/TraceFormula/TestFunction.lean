@@ -129,7 +129,7 @@ private lemma mem_fixedToEigen_and_heckeAlgebra_cosetSum
       have hk_ne : χ k ≠ 0 := (χ.toHomUnits k).ne_zero
       simp [f, field]
     simpa [b, f, r, heckeFun, finsum_eq_sum_of_fintype] using
-      heckeFun_mem_levelSpace (toFinite _) h_right h_left h_fix
+      heckeFun_mem_levelSpace h_right h_left h_fix
   -- `b` is in the Hecke algebra by `mem_heckeAlgebra_of_mem_fixedToEigen`. Each `r j` lies in
   -- `GUPlus` (from `hJ` and `hzt`) and commutes with every `d` that commutes with the image of
   -- `conjAtSplit w` (from `hz`). Invariance under the level at `w` is `h_eigen`, since `χ` is

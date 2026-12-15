@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import Mathlib.Algebra.AffineMonoid.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.RingTheory.DedekindDomain.Different
@@ -88,7 +89,9 @@ lemma chiK_eq_legendreSym (n : ℕ) : chiK d n = legendreSym d n := by simp [chi
 
 /-- The entire function equal to L(s, χ) if χ is not principal, and to the continuation of
 (s − 1)L(s, χ) if χ is principal. -/
-def entireL : ℂ → ℂ := if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
+noncomputable def entireL : ℂ → ℂ := by
+  classical
+  exact if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
 
 /-- The real number `γ - Re L'/L(1, χ_K)`, with `γ` Euler's constant. The character is written as
 the twist by `(·/d)` of the character modulo `1`, which for `d ≡ 3 mod 4` is `χ_K` at level
@@ -158,6 +161,8 @@ lemma finrank_eq_two : finrank ℚ (QuadField d) = 2 := by
   rw [QuadField, adjoin.finrank (isIntegral_I_mul_sqrt d), ← minpoly_I_mul_sqrt]
   compute_degree!
 
+instance : Algebra.IsQuadraticExtension ℚ (QuadField d) := ⟨finrank_eq_two d⟩
+
 open TauCeti.Multiquadratic in
 /-- For a prime `d ≡ 3 mod 4`, the discriminant of `ℚ(√−d)` is the prime discriminant `d* = -d`. -/
 lemma discr_eq_oddPrimeDiscriminant [Fact d.Prime] :
@@ -175,7 +180,7 @@ open TauCeti.Multiquadratic in
 modulo `d` on natural numbers. -/
 lemma fundamentalDiscriminantChar_eq_chiK [Fact d.Prime] (n : ℕ) :
     fundamentalDiscriminantChar (NumberField.discr (QuadField d))
-      (isFundamentalDiscr_discr (finrank_eq_two d)) n = chiK d n := by
+      (NumberField.QuadraticField.isFundamentalDiscr_discr (QuadField d)) n = chiK d n := by
   have hd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [Fact])
   suffices ∀ (D : ℤ) (hD : Int.IsFundamentalDiscr D), D = oddPrimeDiscriminant d →
       fundamentalDiscriminantChar D hD n = chiK d n from
@@ -219,8 +224,6 @@ def embOfPrimitiveRoot (d : ℕ) {M : Type} [Field M] [CharZero M] {x : M} [h : 
 /-- For `d ≡ 3 mod 4`, `4` divides `d + 1`. -/
 @[simp]
 lemma four_dvd_d_add_one : 4 ∣ d + 1 := by grind [Fact]
-
-instance : IsQuadraticExtension ℚ (QuadField d) := ⟨finrank_eq_two d⟩
 
 instance : IsCMField (QuadField d) := .ofCMExtension ℚ _
 

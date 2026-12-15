@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
@@ -129,6 +131,8 @@ The extension of coefficients and the circle mean both use a local factorisation
 -/
 
 namespace New
+
+local instance : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
 
 open Matrix Finset Complex Topology Circle Filter DiscreteSeries MeasureTheory Metric
   ComplexConjugate Norms.L2Operator ContinuousLinearMap U

@@ -545,7 +545,7 @@ subgroup whose blocks are given by the level function `i ↦ i + 1 - m` (truncat
 lemma partialHecke_mem_levelSpace (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
     partialHecke ρ m j x ∈ levelSpace ρ (blockParahoric fun i : ℕ ↦ i + 1 - m) := by
   classical
-  exact heckeFun_mem_levelSpace hasFiniteCosets_partialCosets
+  exact heckeFun_mem_levelSpace
     (fun g k ↦ by simp only [Set.indicator, mul_mem_partialCosets_iff.2 k.property, Pi.one_apply])
     (fun g k ↦ by simp only [MonoidHom.one_apply, one_mul, Set.indicator,
       mul_mem_partialCosets_iff.1 k.property, Pi.one_apply])

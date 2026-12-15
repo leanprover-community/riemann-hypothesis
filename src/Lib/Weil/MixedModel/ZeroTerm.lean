@@ -684,7 +684,8 @@ lemma exists_tsum_slice_le :
   have h_int : MeasureTheory.Integrable
       (fun x : p → 𝔸 E ↦ (c * (‖vacuumFn x‖ ^ 2 : ℝ)) • V₀.vacElem) vacuumMeasure :=
     ((integrable_norm_sq (stdSpace E p).vacElem).ofReal.const_mul c).smul_const V₀.vacElem
-  let κ : (p → 𝔸 E) →L[𝔸 E] n → 𝔸 E := ⟨D.lAdelic.toLin', (toLin' _).continuous_on_pi⟩
+  let κ : (p → 𝔸 E) →ₜ+ (n → 𝔸 E) :=
+    ⟨D.lAdelic.mulVecLin.toAddMonoidHom, D.lAdelic.mulVecLin.continuous_on_pi⟩
   have h_norm (z : n → 𝔸 E) (x : p → 𝔸 E) :
       ‖D.zeroTerm (V.ϱ (z + D.lAdelic *ᵥ x) (V.ω g V.vacElem))‖ₑ =
         ‖(c * (‖vacuumFn (D.lCoord *ᵥ z + x)‖ ^ 2 : ℝ)) • V₀.vacElem‖ₑ := by
