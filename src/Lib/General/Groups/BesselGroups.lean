@@ -310,12 +310,18 @@ lemma mul_apply_sub_mul_apply_of_unitriangular {N : ℕ} {u : GL (Fin N) R}
 function `lev`, then `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
 lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTriangular lev)
     (hu : u ∈ unitriangular lev R) :
-    d⁻¹ * u * d ∈ unitriangular lev R := fun i j hij ↦ sub_eq_zero.mp <| by
-  -- `u - 1` vanishes on and below the block diagonal, and multiplying by the block triangular
-  -- `d⁻¹` and `d` preserves this; `d⁻¹ * (u - 1) * d = d⁻¹ * u * d - 1`.
-  have h := hd.mul_apply_eq_zero_of_le' (((parabolic lev).inv_mem hd).mul_apply_eq_zero_of_le
-    (N := u.val - 1) fun a b hab ↦ sub_eq_zero.mpr (hu a b hab)) hij
-  rwa [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, d.inv_mul] at h
+    d⁻¹ * u * d ∈ unitriangular lev R := by
+  -- Pass to block form, conjugate there, and read the entries of the result.
+  have hu_block : u ∈ TauCeti.unitriangularSubgroup lev R :=
+    (TauCeti.mem_unitriangularSubgroup lev).2
+      (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j h ↦ hu i j (not_lt.1 h))
+  have h_block : (d⁻¹ * u * d).val.BlockUnitriangular lev :=
+    (TauCeti.mem_unitriangularSubgroup lev).1
+      (TauCeti.conj_mem_unitriangularSubgroup (TauCeti.mem_blockTriangularGroup_iff.2 hd) hu_block)
+  intro i j hij
+  rcases hij.lt_or_eq with hlt | heq
+  · rw [h_block.blockTriangular hlt, one_apply_ne fun h ↦ hlt.ne (congrArg lev h.symm)]
+  · exact h_block.apply_of_eq heq.symm
 
 /-- A matrix has determinant `1` if it is block upper unitriangular for the level function `lev`,
 that is, agrees with the identity matrix at every entry (a, b) with `lev b ≤ lev a`. -/
