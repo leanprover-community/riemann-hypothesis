@@ -796,35 +796,294 @@ lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.i
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
   simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, ratCoordMatrix_inr,
     Matrix.one_apply, ratCoordMatrixFin_snd]
-  apply And.intro
-  · intro a
-    apply And.intro
-    · intro a_1
-      split
-      next h_1 =>
-        subst h_1
-        ext : 1
-        · ext x : 1
-          simp_all only [G.adeleMatrix_fst, Pi.one_apply, OneMemClass.coe_one, Units.val_one, one_apply_eq]
-        · simp
-      next h_1 =>
-        ext : 1
-        · ext x : 1
-          simp_all only [G.adeleMatrix_fst, Pi.one_apply, OneMemClass.coe_one, Units.val_one, ne_eq, not_false_eq_true,
-            one_apply_ne, Pi.zero_apply]
-        · simp
-    · intro b
-      rfl
-  · intro b
-    apply And.intro
-    · intro a
-      rfl
-    · intro b_1
-      split
-      next h_1 =>
-        subst h_1
-        simp_all only [Prod.snd_one]
-        rfl
-      next h_1 =>
-        simp_all only [Prod.snd_zero]
-        rfl
+  aesop
+
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
+lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) :=
+  Y.inclX_mk_one_snd (1, h)
+
+omit [Fintype X] in
+/-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
+lemma snd_mem_besselFin {g : G E ε} (hg : g ∈ Y.besselGroup) : g.2 ∈ Y.besselFin := by
+  -- The matrix of `(1, g.2)` is the identity at infinity and the finite part of that of `g`.
+  refine Y.mem_besselGroup.2 fun i k h_string h_nonneg hik ↦ ?_
+  rw [MonoidHom.inr_apply, ratCoordMatrix_inr, ratCoordMatrixFin_snd, map_apply,
+    Y.mem_besselGroup.1 hg i k h_string h_nonneg hik]
+  obtain rfl | h_eq := eq_or_ne i k <;> simp [*]
+
+/-- The finite Bessel subgroup is closed. -/
+instance : IsClosed (Y.besselFin : Set (Gf E ι)) :=
+  Y.isClosed_besselGroup.preimage_of_continuous (f := fun g ↦ (1, g))
+
+end Grading
+
+end New
+
+end FiniteBesselGroup
+
+/-!
+## c_λ on U(J) through a frame
+
+The matrix coefficient c_λ = `New.HCParam.dsCoeff` (`l = 2λ`) of a discrete series is defined on
+the unitary group `New.USign ε` of the diagonal form with signs `ε`. Let `J` be a hermitian
+involution and `p` a frame (`New.DiscreteSeries.SignFrame J ε`), that is, an invertible matrix with
+`pᴴ J p = diag ε`.
+-/
+
+namespace New
+
+open DiscreteSeries Matrix MeasureTheory
+
+variable {n : Type _} [Fintype n] [DecidableEq n]
+
+/-- A frame for the complex matrix J with signs ε: an invertible matrix p (the field `matrix`) with
+pᴴJp = diag(ε). -/
+class DiscreteSeries.SignFrame (J : outParam (Matrix n n ℂ)) (ε : outParam (n → ℤˣ)) where
+  /-- The invertible matrix p of the frame. -/
+  matrix : GL n ℂ
+  /-- The matrix p satisfies pᴴJp = diag(ε). -/
+  gram_eq : matrix.valᴴ * J * matrix.val = signMatrix ε
+
+variable {ε : n → ℤˣ} {A : ℕ} {J : Matrix n n ℂ}
+  {l : HCParam (n := n) ε} [p : SignFrame J ε]
+
+/-- The isomorphism of topological groups U(J) → U(diag ε), g ↦ p⁻¹gp, for the frame p of
+`New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
+def DiscreteSeries.frameEquiv : U J ≃ₜ* USign ε :=
+  ContinuousMulEquiv.mk (U.conj p.matrix p.gram_eq).symm
+    (continuous_induced_rng.2 ((continuous_const.mul continuous_subtypeVal).mul continuous_const))
+    (continuous_induced_rng.2 ((continuous_const.mul continuous_subtypeVal).mul continuous_const))
+
+/-- The function g ↦ c_λ(p⁻¹gp) on U(J), for l = 2λ and the frame p of
+`New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
+def HCParam.dsCoeffInFrame (l : HCParam ε) (g : U J) : ℂ := l.dsCoeff (frameEquiv g)
+
+/-- The framed discrete-series matrix coefficient `l.dsCoeffInFrame` on `U J` is continuous. -/
+@[fun_prop]
+theorem continuous_dsCoeffInFrame : Continuous l.dsCoeffInFrame := by
+  fun_prop [HCParam.dsCoeffInFrame]
+
+variable [IsHermitianInvolution J]
+
+/-- The isomorphism g ↦ P⁻¹gP from U(J) to U(diag ε), for the matrix P of a frame, carries the
+measure `New.haarU` of U(J), which is the `volume` there, to that of U(diag ε). -/
+lemma DiscreteSeries.measurePreserving_frameEquiv : MeasurePreserving (frameEquiv (p := p)) :=
+  -- the bijection is g ↦ p⁻¹ g p by definition, and it scales the form by 1
+  measurePreserving_haarU p.matrix⁻¹ p.matrix 1 _ (by simp [p.gram_eq]) (fun _ ↦ rfl)
+
+/-- The integral over U(J) of f(p⁻¹gp), for the frame p, is the integral of f over U(diag ε). -/
+theorem DiscreteSeries.integral_comp_frameEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : USign ε → E) : ∫ g : U J, f (frameEquiv g) = ∫ g : USign ε, f g :=
+  measurePreserving_frameEquiv.integral_comp frameEquiv.measurableEmbedding _
+
+/-- If l = 2λ is a parameter with gap 500n³+A, J is a hermitian involution and pᴴJp = diag(ε), the
+function deg_λ c_λ (formal degree times coefficient), carried to U(J) by the frame p, is an
+idempotent kernel on U(J): continuous, integrable, self-adjoint, nonzero at 1 and reproducing
+under convolution. -/
+theorem isIdempotentKernel_dsCoeffInFrame [Nonempty n] (hl_gap : l.HasLargeGap A) :
+    IsIdempotentKernel fun g : U J ↦ l.formalDegree * l.dsCoeffInFrame g := by
+  -- The kernel of `-l` is `l.formalDegree * l.dsCoeff`, the complex conjugate of that of `l`; carry
+  -- it over to `U J` along the measure preserving isomorphism `frameEquiv`.
+  have h_kernel : IsIdempotentKernel (-l).dsKernel :=
+    HCParam.HasLargeGap.isIdempotentKernel_dsKernel hl_gap.neg
+  have h_pullback : IsIdempotentKernel fun g : U J ↦ (-l).dsKernel (frameEquiv g) :=
+    { continuous := by fun_prop
+      integrable := measurePreserving_frameEquiv.integrable_comp_of_integrable h_kernel.integrable
+      apply_inv g := by simp [← h_kernel.apply_inv]
+      apply_one_ne_zero := by simp [h_kernel.apply_one_ne_zero]
+      convolution_eq x y := by simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
+  simpa [dsKernel, HCParam.formalDegree, HCParam.dsCoeffInFrame] using h_pullback
+
+/-- A large-gap discrete-series coefficient is integrable in any frame. -/
+theorem integrable_dsCoeffInFrame [Nonempty n] (h : l.HasLargeGap A) :
+    Integrable (l.dsCoeffInFrame : U J → ℂ) :=
+  (integrable_const_mul_iff (Complex.ofReal_ne_zero.2 (formalDegree_pos h).ne').isUnit _).1
+    (isIdempotentKernel_dsCoeffInFrame h).integrable
+
+end New
+
+/-! ## Degree parts, the degree of T, invariance under the Bessel subgroups, and T†T -/
+
+namespace New.Grading
+
+variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι']
+  [DecidableEq ι'] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X']
+  {s : ℕ} {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {N : E} {V : Space E ι ε} {V' : Space E ι' ε'}
+  (Y : Grading V N X s) {Y' : Grading V' N X' (s - 1)}
+
+open Matrix
+
+/-- The part of degree `d` of a matrix on the basis of `V`: it keeps the entries `(b, a)` with
+`gradeOf b = gradeOf a + d` and replaces the others by `0`. -/
+def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
+  toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
+  map_zero' := Matrix.ext fun b a ↦ by simp
+  map_add' A B := Matrix.ext fun b a ↦ by
+    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
+
+omit [Fintype X] in
+/-- The `(b, a)` entry of `Y.degreePart d A` is `A b a` when `Y.gradeOf b = Y.gradeOf a + d`,
+and `0` otherwise. -/
+lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
+    Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
+
+omit [Fintype X] in
+/-- A matrix that raises grades by at least `d'` has no part of degree `d < d'`. -/
+lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
+    (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
+  refine Matrix.ext fun b a ↦ ?_
+  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
+  exact fun _ ↦ hA b a (by omega)
+
+omit [Fintype X] in
+/-- For `d ≠ 0`, the degree-`d` part of the identity matrix `1` is zero. -/
+lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
+  refine Matrix.ext fun b a ↦ ?_
+  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
+  exact fun _ ↦ one_apply_ne (by rintro rfl; omega)
+
+omit [Fintype X] in
+/-- If the matrices of `u` and `u'` in rational coordinates differ from `1` by terms raising
+grades by at least `d > 0`, their degree-`d` parts add under multiplication.
+The cross term raises grades by at least `d + d`. -/
+lemma degreePart_ratCoordMatrix_mul {d : ℤ} (hd : 0 < d) {u u' : G E ε}
+    (hu : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix u - 1))
+    (hu' : HasDegreeGe Y.gradeOf Y.gradeOf d (V.ratCoordMatrix u' - 1)) :
+    Y.degreePart d (V.ratCoordMatrix (u * u')) =
+      Y.degreePart d (V.ratCoordMatrix u) + Y.degreePart d (V.ratCoordMatrix u') := by
+  have h_high : HasDegreeGe Y.gradeOf Y.gradeOf (d + d)
+      ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
+  have h_expand : V.ratCoordMatrix (u * u') =
+      (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
+        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by grind
+  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by lia),
+    Y.degreePart_one hd.ne', zero_add, sub_zero]
+
+omit [Fintype X] [Fintype X'] in
+/-- For s' = s − 1, the map T = `New.Grading.stringMap` lowers weights by at most 1. -/
+lemma hasDegreeGe_neg_one_stringMap : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) (Y.stringMap Y') := by
+  -- The only entries of T are between string vectors with the same number a, of weights
+  -- s - 1 - 2 a and s - 2 - 2 a.
+  simp [reindex_equiv Y.indexEquiv, reindex_equiv Y'.indexEquiv, HasDegreeGe, stringMap]
+  lia
+
+/-- Let s' = s − 1. For g in `New.Grading.besselGroup` of Y and δ in that of Y', the map δTg − T has
+degree at least 0, where T = `New.Grading.stringMap` and δ, g are read in rational coordinates. -/
+lemma hasDegreeGe_zero_mul_stringMap_mul_sub {g : G E ε} {δ : G E ε'}
+    (hg : g ∈ Y.besselGroup) (hδ : δ ∈ Y'.besselGroup) :
+    HasDegreeGe Y'.gradeOf Y.gradeOf 0
+      (V'.ratCoordMatrix δ * (Y.stringMap Y' * V.ratCoordMatrix g) - Y.stringMap Y') := by
+  -- δTg - T = (δ - 1)Tg + T(g - 1). Here T lowers weights by at most 1 and links only the strings,
+  -- and a string entry of δ - 1 or g - 1 raises weights by at least 1.
+  set T : Matrix ι' ι (𝔸 E) := Y.stringMap Y'
+  have hT : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) T := Y.hasDegreeGe_neg_one_stringMap
+  have hT_string (b : ι') (a : ι) (h_ne : T b a ≠ 0) :
+      (Y'.indexEquiv.symm b).isRight ∧ (Y.indexEquiv.symm a).isRight := by
+    obtain ⟨x | b, rfl⟩ := Y'.indexEquiv.surjective b <;>
+      obtain ⟨y | a, rfl⟩ := Y.indexEquiv.surjective a
+    · simp [T, stringMap] at h_ne
+    · simp [T, stringMap] at h_ne
+    · simp [T, stringMap] at h_ne
+    · simp only [Equiv.symm_apply_apply, Sum.isRight_inr, and_self]
+  have h_left : HasDegreeGe Y'.gradeOf Y.gradeOf 0 ((V'.ratCoordMatrix δ - 1) * T) := by
+    refine fun b a hlt ↦ Finset.sum_eq_zero fun y _ ↦ by_contra fun h_ne ↦ ?_
+    have hTy : T y a ≠ 0 := right_ne_zero_of_mul h_ne
+    have h_deg : ¬Y'.gradeOf y < Y.gradeOf a + -1 := mt (hT y a) hTy
+    have hy : Y'.gradeOf b ≤ Y'.gradeOf y := by omega
+    exact left_ne_zero_of_mul h_ne <| by
+      dsimp only
+      rw [Matrix.sub_apply, Y'.mem_besselGroup_iff.1 hδ b y hy (.inr (hT_string y a hTy).1),
+        sub_self]
+  have h_right : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (T * (V.ratCoordMatrix g - 1)) := by
+    refine fun b a hlt ↦ Finset.sum_eq_zero fun z _ ↦ by_contra fun h_ne ↦ ?_
+    have hTz : T b z ≠ 0 := left_ne_zero_of_mul h_ne
+    have h_deg : ¬Y'.gradeOf b < Y.gradeOf z + -1 := mt (hT b z) hTz
+    have hz : Y.gradeOf z ≤ Y.gradeOf a := by omega
+    exact right_ne_zero_of_mul h_ne <| by
+      dsimp only
+      rw [Matrix.sub_apply, Y.mem_besselGroup_iff.1 hg z a hz (.inl (hT_string b z hTz).2),
+        sub_self]
+  have h_split : V'.ratCoordMatrix δ * (T * V.ratCoordMatrix g) - T =
+      (V'.ratCoordMatrix δ - 1) * T * V.ratCoordMatrix g + T * (V.ratCoordMatrix g - 1) := by
+    simp [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
+  intro b a hlt
+  rw [h_split, Matrix.add_apply, h_right b a hlt,
+    h_left.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hg) (zero_add 0).ge b a hlt, add_zero]
+
+/-- Let `s' = s - 1` and `T = Y.stringMap Y'`. The adjoint `T†` of `T` for the two forms kills `X'`
+and sends the string vector `b` of `Y'` to a multiple of the string vector `a = b + 1` of `Y`. For
+`s` odd the factor is `c` or `1` when the weight of `a` is nonnegative or negative. For `s` even
+it is `1`, `-N c`, `c` when the weight of `a` is positive, `-1`, less than `-1`. -/
+lemma formAdjoint_stringMap :
+    V.formAdjoint V' (Y.stringMap Y') =
+      (gradedBlocks Y.indexEquiv Y'.indexEquiv 0
+        (Matrix.of fun (a : Fin s) (b : Fin (s - 1)) ↦
+          if a.val = b + 1 then
+            (if Odd s ↔ s < 2 * a + 1 then 1 else (Y.genericConst : E)) *
+              (if 2 * a = s then -N else 1)
+          else 0)).map toAdele := by
+  -- The entry `(a, b)` is the entry of `T` at the dual indices `s - 2 - b` and `s - 1 - a`, times
+  -- an entry of `J⁻¹` and one of `J'`; conjugation fixes `N` and `c`.
+  obtain ⟨hN_ne, hN_star⟩ := Y.N_ne_zero_and_star_eq
+  have hc_star : star (Y.genericConst : E) = Y.genericConst := Y.genericConst.property.2
+  ext i k : 1
+  simp only [Y.formAdjoint_apply Y', stringMap, Matrix.map_apply, star_toAdele, ← map_mul]
+  -- It remains to compare the rational entries; only those between two string vectors are nonzero.
+  refine congrArg toAdele ?_
+  obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
+    obtain ⟨y | b, rfl⟩ := Y'.indexEquiv.surjective k <;>
+    simp [stringReversal, gradedGram, apply_ite star, hN_star, hc_star]
+  grind
+
+/-- Let `T = Y.stringMap Y'`, where `Y'` has a string of length `s - 1`. `T` is the rational map
+`V → V'` that kills `X` and sends each string vector of `Y` to a multiple of the one of `Y'` with
+the same number (`0` if none). Let `T†` be its adjoint for the two forms. Then `T† T` is `Y.shift`,
+the map that kills `X` and the last string vector and moves each other string vector of `Y` to a
+multiple of the next one. -/
+lemma formAdjoint_stringMap_mul_stringMap_eq_shift :
+    V.formAdjoint V' (Y.stringMap Y') * Y.stringMap Y' = Y.shift := by
+  -- `T` keeps the number of a string vector and `T†` raises it by one; the factors multiply.
+  rw [formAdjoint_stringMap, stringMap, shift, ← Matrix.map_mul, Matrix.submatrix_mul_equiv,
+    Matrix.fromBlocks_multiply]
+  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
+  congr 3
+  ext a b
+  by_cases hb : b.val < s - 1
+  · rw [Matrix.mul_apply, Fintype.sum_eq_single ⟨b, hb⟩ (by simp +contextual [Fin.ext_iff])]
+    by_cases hab : a.val = b + 1 <;> simp [hab]
+    grind
+  · simp [Matrix.mul_apply, show ∀ k : Fin (s - 1), k.val ≠ b by lia,
+      show a.val ≠ b + 1 by lia]
+
+/-- Let `s' = s - 1`, `T = Y.stringMap Y'` and let `T†` be its adjoint for the two forms. If `Y` and
+`Y'` have the same constant of the generic character, `Y'.genericConst = Y.genericConst`, then
+`T T†` is the shift `Y'.shift` of `Y'`. -/
+lemma stringMap_mul_formAdjoint_stringMap_eq_shift (hc : Y'.genericConst = Y.genericConst) :
+    Y.stringMap Y' * V.formAdjoint V' (Y.stringMap Y') = Y'.shift := by
+  -- `T†` raises the number of a string vector by one and `T` keeps it; the factors multiply.
+  rw [formAdjoint_stringMap, stringMap, shift, hc, ← Matrix.map_mul, Matrix.submatrix_mul_equiv,
+    Matrix.fromBlocks_multiply]
+  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
+  congr 3
+  ext a b
+  rw [Matrix.mul_apply, Fintype.sum_eq_single ⟨b + 1, by lia⟩ (by simp +contextual [Fin.ext_iff])]
+  by_cases hab : a.val = b + 1 <;> simp [hab]
+  grind [a.isLt, b.isLt]
+
+/-- Let `Y` present `V` as `X ⊕ J_s` and `Y'` present `V'` as `X' ⊕ J_{s-1}` with the same `N`, each
+carrying a constant `c = c̄ ≠ 0`. Let `T = Y.stringMap Y'` be the map `V → V'` that kills `X` and
+sends the string vector `a` to `t a` times the string vector of `Y'` with the same number (to `0` if
+there is none), where `t a` depends on the parity of `s`, the weight of `a`, `c` and `N`, and let
+`T†` be its adjoint for the two hermitian forms. (a) `T† T` is `Y.shift`, the map that kills `X` and
+the last string vector and sends each string vector `b` to `-N c`, `-N c²` or `c` times the vector
+`b + 1`, according as `b` has weight `0`, `1` or another weight; (b) if
+`Y'.genericConst = Y.genericConst`, then `T T†` is the shift `Y'.shift` of `Y'`. -/
+lemma formAdjoint_stringMap_mul_stringMap :
+    V.formAdjoint V' (Y.stringMap Y') * Y.stringMap Y' = Y.shift ∧
+    (Y'.genericConst = Y.genericConst → Y.stringMap Y' * V.formAdjoint V' (Y.stringMap Y') =
+      Y'.shift) :=
+  ⟨Y.formAdjoint_stringMap_mul_stringMap_eq_shift, Y.stringMap_mul_formAdjoint_stringMap_eq_shift⟩
+
+end New.Grading
+
+end

@@ -301,3 +301,9 @@ theorem norm_schurJet_jetSeries_le_of_charges
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   obtain ⟨y, h_le_minorProd⟩ := exists_norm_iota_schurJet_le_norm_jet_minorProd hκ _ i' i
+  exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form
+    erasedPlaces chargeExp (fun e he τ h b _ _ ↦ h_charge e he τ h b) i' y)
+
+end New.Parameters
+
+end StandardDataNormalForm

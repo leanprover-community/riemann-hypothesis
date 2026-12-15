@@ -248,11 +248,11 @@ lemma eq_ite_add_one_of_isLeast_cut {cut : k.Letter → Prop} {l : k.Letter → 
   obtain ⟨⟨-, prev_cut⟩, prev_min⟩ := h_least (i.stepBack 1)
   split_ifs with h_cut
   · exact le_antisymm (l_min ⟨one_pos, h_cut⟩) l_pos
-  refine le_antisymm (l_min ⟨Nat.succ_pos _, by simp_all⟩) ?_
+  refine le_antisymm (l_min ⟨Nat.succ_pos _, by rwa [← stepBack_succ]⟩) ?_
   obtain ⟨m, hm⟩ : ∃ m : ℕ, l i = m + 1 := Nat.exists_eq_add_one.2 l_pos
   rw [hm] at l_cut ⊢
   have m_pos : 0 < m := by grind
-  exact Nat.succ_le_succ (prev_min ⟨m_pos, by simp_all⟩)
+  exact Nat.succ_le_succ (prev_min ⟨m_pos, by rwa [stepBack_succ]⟩)
 
 end Points
 
@@ -341,7 +341,7 @@ and `o` shifted up by `l` levels from there on) and the second is `1`, `t - s`, 
 lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) :
     shiftedOrders l 0 (raisedOrdersAtZero (-t)) a (-u - u' - 1) + ruleBound l t a (u + u') = 1 := by
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
-  grind
+  split_ifs <;> omega
 
 /-- The order function `raisedOrdersAtZero t a u` is monotone in `t`. -/
 lemma raisedOrdersAtZero_mono {t t' : ℤ} (h_le : t ≤ t') (a : ℕ) (u : ℤ) :
@@ -406,7 +406,7 @@ lemma ruleBound_le_inf_add_shiftedOrders {l l₀ : ℕ} (hl₀ : 0 < l₀) (t₀
         shiftedOrders l 1 (standardDepth t₀ η l₀) a v := by
   simp only [Pi.inf_apply, ruleBound, stopOrders, stdOrders, shiftedOrders, raisedOrdersAtZero,
     standardDepth]
-  grind
+  split_ifs <;> omega
 
 /-- The third move of the walk satisfies the rule for `0`: the orders of the move from a stop to a
 standard point, and the depth of a standard point at rest, add up to at least `ruleBound 0 t`, on
@@ -415,7 +415,7 @@ lemma ruleBound_zero_le_inf_add_standardDepth {l : ℕ} (hl : 0 < l) (t η a : �
     ruleBound 0 t a (u + v) ≤
       (raisedOrdersAtZero (-η) ⊓ stopOrders η l) a u + standardDepth t η l a v := by
   simp only [Pi.inf_apply, ruleBound, stopOrders, stdOrders, raisedOrdersAtZero, standardDepth]
-  grind
+  split_ifs <;> omega
 
 /-- The moves at a cut (a marked letter) `i` whose predecessor among the cuts is `l` steps back, at
 `i.stepBack l`; the cut before that is `l₀` steps further back. Let `x₀`, `x₀'` and `x`, `x'` be
@@ -486,7 +486,7 @@ lemma SidePairing.isSafeMoveSnd_cocycle {c' : S'.paramLattice} {P : S.SidePairin
   refine P.isSafeMoveSnd_of_killsCokernel h_kill h_cocycle (phi_pow_smul_mem_pointsOver hx)
     fun a u _ v _ ↦ ?_
   simp only [ruleBound, shiftedOrders, standardDepth]
-  grind
+  split_ifs <;> omega
 
 /-- The path that stays at `(x, x')` is safe: its four moves are zero. -/
 lemma isSafePath_refl {P : S.SidePairing S'} {κ : ℕ} (x : S.extensionLattice.Ambient)
@@ -545,7 +545,8 @@ lemma isSafePath_sum {P : S.SidePairing S'} {κ : ℕ} {y w x : k.Letter → S.e
       (h_path i).isSafeMoveFst_start
   · exact isSafeMoveSnd_sum hw (fun i ↦ sub_mem (hy' i) (hw' i)) fun i ↦
       (h_path i).isSafeMoveSnd_start
-  · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hw i) (hx i)) hw' fun i ↦ (h_path i).isSafeMoveFst_end
+  · exact isSafeMoveFst_sum (fun i ↦ sub_mem (hw i) (hx i)) hw' fun i ↦
+      (h_path i).isSafeMoveFst_end
   · exact isSafeMoveSnd_sum hx (fun i ↦ sub_mem (hw' i) (hx' i)) fun i ↦
       (h_path i).isSafeMoveSnd_end
 
@@ -753,7 +754,7 @@ lemma mem_stopPoints_of_down {e t η l : ℕ} {x : S.extensionLattice.Ambient} (
   refine mem_stopPoints_of_le x_improved fun a u hu ↦ ?_
   have h_le : a < l → u ≤ η := (h_down a · u hu)
   simp only [stopOrders, stdOrders, improvedOrders, raisedOrdersAtZero, standardDepth]
-  grind
+  split_ifs <;> omega
 
 /-- The second move at a plain cut satisfies the rule for `0`: at a jump `u` of the side that is up
 (`u ≥ -η` below the level `l`) and any jump `v`, the orders of the move and the depth
@@ -764,7 +765,7 @@ lemma ruleBound_zero_le_inf_add_plainDepth {η l a : ℕ} {u : ℤ} (hl : 0 < l)
       (raisedOrdersAtZero (-η) ⊓ shiftedOrders l 0 (raisedOrdersAtZero (-η₀))) a u + plainDepth t η
         l η₀ a v := by
   simp only [Pi.inf_apply, ruleBound, shiftedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
-  grind
+  split_ifs <;> omega
 
 /-- Plain cuts, the first side moves. Let `0 < l` and let the jumps of `S` at `i.stepBack a`,
 `a < l`, be at least `-η`. Let `x₀` at `i.stepBack l` and `x` at `i` lie in `S.pointsOver` over
