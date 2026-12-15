@@ -83,22 +83,6 @@ lemma exists_algHom_lift [Algebra.IsAlgebraic ℤ_[p] R] :
   exact ⟨e.symm.toAlgHom.comp (γ.codRestrict _ h_range),
     fun r ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨γ r, h_range r⟩)).symm⟩
 
-/-- Tau Ceti’s twist is the `k`-th power of the cyclotomic character in `ℂ_[p]`. -/
-lemma twist_eq_algebraMap_chi (k : ℤ) (g : Gp p) :
-    PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
-  rw [PadicComplex.twist_def]
-  rfl
-
-/-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
-multiplication over `ℤ_[p]`. -/
-lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
-    hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u := by
-  ext f
-  rw [PadicComplex.mem_hodgeTateMaps]
-  change (∀ x, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x) ↔ _
-  simp only [twist_eq_algebraMap_chi, ← Algebra.smul_def]
-  rfl
-
 /-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
 γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
 lies in `New.Period.hodgeTateMaps` for u. -/

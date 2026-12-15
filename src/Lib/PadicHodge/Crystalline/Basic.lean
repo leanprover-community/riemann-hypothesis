@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 public import Lib.PadicHodge.PeriodRings.CrystallineRings
 public import Lib.ClassField.Places.DecompositionCompletion -- shake: keep (needed public by an exposed definition)
@@ -193,23 +194,31 @@ open TensorProduct Module DistribSMul RingHomClass
 
 variable {p : ℕ} [ThePrime p]
   {Γ R T : Type*} [Group Γ] [CommRing R] [AddCommGroup T] [Module R T] [Algebra ℤ_[p] R]
-  [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [𝒥 : OverGp Γ p]
+  [𝒥 : OverGp Γ p]
   (ρ : Representation R Γ T) (γ : R →ₐ[ℤ_[p]] ℂ_[p]) (u : ℤ)
+
+/-- Tau Ceti’s twist is the `k`-th power of the cyclotomic character in `ℂ_[p]`. -/
+lemma twist_eq_algebraMap_chi (k : ℤ) (g : Gp p) :
+    PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
+  rw [PadicComplex.twist_def]
+  rfl
 
 /-- For `γ : R → ℂ_p` and an integer `u`, the Q̄_p-space of `γ`-semilinear maps `f : T → ℂ_p` with,
 for each `x`, `f (ρ g x) = χ(g) ^ (-u) • j(g) • f x` for `g` near `1`, where `χ` is the cyclotomic
 character. -/
-def hodgeTateMaps : Submodule (PadicAlgCl p) (T →ₛₗ[toRingHom γ] ℂ_[p]) where
-  carrier := {f : T →ₛₗ[toRingHom γ] ℂ_[p] |
-    ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = ((χ g ^ (-u) : ℤ_[p]ˣ) : ℤ_[p]) • toGp g • f x}
-  add_mem' hf hf' x := by
-    filter_upwards [hf x, hf' x] with g hg hg'
-    simp [hg, hg']
-  zero_mem' := by simp
-  smul_mem' c f hf x := by
-    -- the algebraic scalar `c` is fixed by `toGp g` for `g` near 1
-    filter_upwards [hf x, eventually_nearOne_apply_eq Γ c] with g hg h_fix
-    simp [hg, h_fix, Algebra.smul_def c, ← PadicComplex.coe_eq]
+def hodgeTateMaps : Submodule (PadicAlgCl p) (T →ₛₗ[toRingHom γ] ℂ_[p]) :=
+  (PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u).copy
+    {f | ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x} (by
+      ext f
+      simp only [Set.mem_ofPred_eq, SetLike.mem_coe, PadicComplex.mem_hodgeTateMaps,
+        twist_eq_algebraMap_chi, ← Algebra.smul_def]
+      rfl)
+
+/-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
+multiplication over `ℤ_[p]`. -/
+lemma hodgeTateMaps_eq_tauceti :
+    hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u :=
+  Submodule.copy_eq _ _ _
 
 /-- The multiplicity of the Hodge–Tate jump `u` at `γ`: the dimension over Q̄_p (zero if infinite)
 of the space `New.Period.hodgeTateMaps ρ γ u`. -/
@@ -218,6 +227,8 @@ def jump : ℕ := finrank (PadicAlgCl p) (hodgeTateMaps ρ γ u)
 /-- The multiset `J` of integers lists the Hodge–Tate jumps of `ρ` at `γ`: for every integer `u`,
 the multiplicity `jump ρ γ u` equals the number of times `u` occurs in `J`. -/
 def HasJumps (J : Multiset ℤ) : Prop := ∀ u : ℤ, jump ρ γ u = Multiset.count u J
+
+variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 
 /-- A chosen `Bmax`-linear endomorphism of `Bmax ⊗ T` that agrees on `Dpcris ρ` with the map
 `φ ^ m s ⊗ ρ s`, where `φ` is Frobenius, if one exists (`linearFrob_eq_tensorAction_of_exists`);
