@@ -3,7 +3,7 @@ module
 public import Aesop.BuiltinRules
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Lib.General.Groups.CongruenceSubgroups
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
@@ -403,11 +403,10 @@ variable {k : ℕ} (W : Type) [CommRing W] [IsLocalRing W] (τ : Fin k → ℕ)
 /-- The Levi subgroup of a labelling τ of the indices: matrices in GL_k(W), W local, whose (i,j)
 entry vanishes whenever τ(i) ≠ τ(j). -/
 def levi : Subgroup (GL (Fin k) W) :=
-  (agreeWithOneOn (fun i j : Fin k ↦ τ i ≠ τ j) W fun _ l _ hij ↦
-      (hij.ne_or_ne (τ l)).imp_right Ne.symm).copy
-      {g : GL (Fin k) W | ∀ i j : Fin k, τ i ≠ τ j → g i j = 0} <| by
-    ext g
-    simp +contextual [ne_of_apply_ne τ]
+  -- Keep membership reducible to the entry condition used in the elementary divisor proofs.
+  (TauCeti.leviSubgroup τ W).copy
+    {g | ∀ i j : Fin k, τ i ≠ τ j → g i j = 0}
+    (Set.ext fun _ ↦ (TauCeti.mem_leviSubgroup τ).symm)
 
 /-- The parahoric subgroup of a labelling τ: matrices in GL_k(W), W local, whose (i,j) entry
 lies in the maximal ideal whenever τ(i) < τ(j). -/
