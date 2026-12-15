@@ -262,9 +262,13 @@ variable {O X H Ed I L : Type*} [CommRing O] [DecidableEq Ed]
 def regroup (J : I ≃ L × H) : ((H × X) × L → O) →ₗ[O] X → I → O :=
   LinearMap.pi fun x : X ↦ LinearMap.funLeft O O fun i : I ↦ (((J i).2, x), (J i).1)
 
+/-- Evaluating the reindexed vector `regroup J F` at `(x, i)` returns the entry of `F` at the
+coordinate `(((J i).2, x), (J i).1)` determined by `J : I ≃ L × H`. -/
 lemma regroup_apply (J : I ≃ L × H) (F : (H × X) × L → O) (x : X) (i : I) :
     regroup J F x i = F (((J i).2, x), (J i).1) := rfl
 
+/-- The coordinate reindexing map `regroup J : ((H × X) × L → O) → (X → I → O)` is surjective,
+with right inverse given by `J.symm`. -/
 lemma regroup_surjective (J : I ≃ L × H) :
     Surjective (regroup J : ((H × X) × L → O) → X → I → O) :=
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
@@ -276,6 +280,8 @@ def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) :
 
 variable [Fintype H] [Fintype Ed] [Fintype L]
 
+/-- Multiplying two edgewise operators `edgewise u A` and `edgewise u' A'` multiplies the matrices
+`u e * u' e` independently on each edge `e` and multiplies the second tensor factor `A * A'`. -/
 lemma edgewise_mul (u u' : Ed → Matrix H H O) (A A' : Matrix L L O) :
     edgewise u A * edgewise u' A' = edgewise (fun e : Ed ↦ u e * u' e) (A * A') := by
   simp only [edgewise, ← mul_kronecker_mul, ← blockDiagonal_mul]
@@ -453,6 +459,8 @@ omit [NeZero N] in
 lemma two_le_rank : 2 ≤ k := by
   linarith [h_large.block_pos, h_large.two_mul_block_le]
 
+/-- A Frobenius cycle has at least `2` letters (`N ≥ 2`) and large degree forces rank `k ≥ 2`, so
+the product `N * k` is at least `4`. -/
 lemma four_le_mul : 4 ≤ N * k :=
   Nat.mul_le_mul T.two_le_card_letters h_large.two_le_rank
 
