@@ -2,6 +2,7 @@ module
 
 public import Lib.Cohomology.Etale.BijectiveComparisons
 public import Lib.PadicComparison.Descent.TestCategory
+import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 
 /-!
 # Flat base change in functor cohomology, and the base change adjunction for algebras
@@ -52,7 +53,7 @@ namespace New.Variety
 
 section TensorCohomology
 
-open CategoryTheory TensorProduct Function Module Flat Abelian.Ext H Comparison LongExactSeq Functor
+open CategoryTheory TensorProduct Function Module Flat Abelian.Ext H Comparison Functor
 
 variable {C C' : Type 1} [Category C] [Category C']
   {S T M : Type} [CommRing S] [CommRing T] [Algebra S T] [AddCommGroup M] [Module S M]
@@ -163,79 +164,36 @@ M ⊗_S H^n(ℤ[h_A], Φ) → H^n(ℤ[h_A], M ⊗_S Φ) is bijective for all n, 
 lemma hasFlatBaseChange_freeAb_reprBy (A : C) : HasFlatBaseChange (freeAb (reprBy A)) := by
   simp [HasFlatBaseChange, HasBaseChange.baseChangeMap_bijective_freeAb_reprBy]
 
-/-- Composition with a class e in Ext^a(N', N), as an S-linear map from H^n(N, Φ) to
-H^(a+n)(N', Φ). -/
-noncomputable def HasBaseChange.precompₗ (Φ : C ⥤ ModuleCat S) {N N' : AbFunctor C} {a n n' : ℕ}
-    (e : H N' N a) (h : a + n = n') : H N (moduleCoeff Φ) n →ₗ[S] H N' (moduleCoeff Φ) n' where
-  toFun := e.precomp _ h
-  map_add' := map_add _
-  map_smul' := by simp [smul_eq_push, push]
-
-/-- The base change map M ⊗_S H^n(N, Φ) → H^n(N, M ⊗_S Φ) turns M ⊗ (composition with a class e,
-`precompₗ`) into composition with e. -/
-lemma HasBaseChange.baseChangeMap_lTensor_precompₗ {N N' : AbFunctor C} {a n n' : ℕ}
-    (e : H N' N a) (h : a + n = n') (x : M ⊗[S] H N (moduleCoeff Φ) n) :
-    baseChangeMap T M N' Φ n' ((precompₗ Φ e h).lTensor M x) =
-      e.comp (baseChangeMap T M N Φ n x) h := by
-  induction x with
-  | add => simp [*]
-  | tmul m x => simp [precompₗ, H.push]
-
-/-- M ⊗ (composition with a class e, `precompₗ`), as a map of abelian groups
-M ⊗_S H^n(N, Φ) → M ⊗_S H^(a+n)(N', Φ): the maps of `tensoredSeq`. -/
-noncomputable def HasBaseChange.lTensorPrecomp (M : Type) [AddCommGroup M] [Module S M]
-    (Φ : C ⥤ ModuleCat S) {N N' : AbFunctor C} {a n n' : ℕ} (e : H N' N a) (h : a + n = n') :
-    AddCommGrpCat.of (M ⊗[S] H N (moduleCoeff Φ) n) →+
-      AddCommGrpCat.of (M ⊗[S] H N' (moduleCoeff Φ) n') :=
-  -- Stated once for all N and n, with `exact_lTensorPrecomp`: applying `lTensor_exact` directly in
-  -- each field of `tensoredSeq` made the kernel unfold the group and module structures of the Ext
-  -- groups there each time.
-  ((precompₗ Φ e h).lTensor M).toAddMonoidHom
-
-/-- For M flat, `lTensorPrecomp` preserves exactness. -/
-lemma HasBaseChange.exact_lTensorPrecomp (M : Type) [AddCommGroup M] [Module S M] [Flat S M]
-    (Φ : C ⥤ ModuleCat S) {N₁ N₂ N₃ : AbFunctor C} {a b n₁ n₂ n₃ : ℕ} (e : H N₂ N₁ a)
-    (e' : H N₃ N₂ b) (h : a + n₁ = n₂) (h' : b + n₂ = n₃)
-    (hex : Exact (precompₗ Φ e h) (precompₗ Φ e' h')) :
-    Exact (lTensorPrecomp M Φ e h) (lTensorPrecomp M Φ e' h') :=
-  lTensor_exact M hex
-
-/-- For M flat, the long exact sequence of Ext(–, Φ) of a short exact sequence X, tensored
-with M. -/
-noncomputable def HasBaseChange.tensoredSeq (M : Type) [AddCommGroup M] [Module S M] [Flat S M]
-    (Φ : C ⥤ ModuleCat S) {X : ShortComplex (AbFunctor C)} (hX : X.ShortExact) : LongExactSeq where
-  A n := .of (M ⊗[S] H X.X₃ (moduleCoeff Φ) n)
-  B n := .of (M ⊗[S] H X.X₂ (moduleCoeff Φ) n)
-  C n := .of (M ⊗[S] H X.X₁ (moduleCoeff Φ) n)
-  f n := lTensorPrecomp M Φ (mk₀ X.g) n.zero_add
-  g n := lTensorPrecomp M Φ (mk₀ X.f) n.zero_add
-  δ n := lTensorPrecomp M Φ hX.extClass n.one_add
-  injective_f :=
-    lTensor_preserves_injective_linearMap (precompₗ Φ (mk₀ X.g) _)
-      (contravariant hX (moduleCoeff Φ)).injective_f
-  exact_f_g n := exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_f_g n)
-  exact_g_delta n :=
-    exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_g_delta n)
-  exact_delta_f n :=
-    exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_delta_f n)
-
+open TauCeti.Abelian ExtWithAction in
 /-- For M flat over S, with M a module over the S-algebra T, the maps M ⊗_S H^n(N, Φ) → H^n(N,
 M ⊗ Φ) admit dévissage in N (`New.Variety.Devissage`): the four and five lemmas apply to them along
 short exact sequences, and they are bijective for N = 0. -/
 lemma HasBaseChange.devissage [Flat S M] :
     Devissage fun (N : C ⥤ Ab) (n : ℕ) ↦ baseChangeMap T M N Φ n := by
-  -- For `M` flat, `M ⊗ –` of the long exact sequence of `Ext (–, Φ)` is again long exact, and
-  -- `baseChangeMap` maps it to the long exact sequence of `Ext (–, M ⊗ Φ)`.
-  let base {N : AbFunctor C} (n : ℕ) :
-      M ⊗[S] H N (moduleCoeff Φ) n →+ H N (moduleCoeff (Φ ⋙ tensorWith T M)) n :=
-    (baseChangeMap T M N Φ n).toAddMonoidHom
-  have h_hom (X : ShortComplex (AbFunctor C)) (hX : X.ShortExact) :
-      Hom (tensoredSeq M Φ hX) (contravariant hX (moduleCoeff (Φ ⋙ tensorWith T M)))
-        base base base :=
-    { comm_f := fun n x ↦ baseChangeMap_lTensor_precompₗ (mk₀ X.g) n.zero_add x
-      comm_g := fun n x ↦ baseChangeMap_lTensor_precompₗ (mk₀ X.f) n.zero_add x
-      comm_delta := fun n x ↦ baseChangeMap_lTensor_precompₗ hX.extClass n.one_add x }
-  refine ⟨⟨fun hX ↦ (h_hom _ hX).four_lemma⟩, fun N hN ↦ ?_, fun X hX ↦ (h_hom X hX).five_lemma⟩
+  -- Transport `baseChangeMap` along the identity `S`-linear equivalence with `ExtWithAction`;
+  -- compatibility with precomposition then lets Tau Ceti's four and five lemmas apply directly.
+  let ρ : S →+* End (moduleCoeff Φ) := CoeffAction.act
+  let σ : T →+* End (moduleCoeff (Φ ⋙ tensorWith T M)) := CoeffAction.act
+  let e N n := ({ __ := toExt ρ, map_smul' := toExt_smul ρ } : _ ≃ₗ[S] H N _ n).lTensor M
+  let f (N : AbFunctor C) (n : ℕ) := (toExt σ).symm.toAddMonoidHom.comp
+    ((baseChangeMap T M N Φ n).toAddMonoidHom.comp (e N n).toLinearMap.toAddMonoidHom)
+  have hf {P P' m k k'} (α : H P P' m) (h : m + k = k') :
+      (f P k').comp ((precompLinearMap ρ α h).lTensor M).toAddMonoidHom =
+        (precompLinearMap σ α h).toAddMonoidHom.comp (f P' k) :=
+    AddMonoidHom.ext fun x ↦ TensorProduct.inductionOn x
+      (fun m x ↦ (toExt σ).injective <| by simp [f, e, H.push])
+      fun _ _ hx hy ↦ by simp only [_root_.map_add, hx, hy]
+  have h_up {N r} : TauCeti.BijectiveUpTo (f N ·) r ↔ BijectiveUpTo (baseChangeMap T M N Φ ·) r :=
+    TauCeti.bijectiveUpTo_def.trans <| BijectiveUpTo.congr (fun n ↦ (e N n).bijective)
+      (fun _ ↦ (toExt σ).bijective) fun _ _ ↦ (toExt σ).apply_symm_apply _
+  have h_all {N} : AllBijective (f N ·) ↔ AllBijective (baseChangeMap T M N Φ ·) := by
+    simp [AllBijective, f, (toExt σ).symm.bijective.of_comp_iff', (e N _).bijective.of_comp_iff]
+  refine ⟨⟨fun {_ r} hX h₂ h₁ ↦ match r with
+      | 0 => h_up.1 (TauCeti.bijectiveUpTo_zero _)
+      | _ + 1 => h_up.1 (bijectiveUpTo_X₃_of_shortExact M ρ σ f hf hX (h_up.2 h₂) (h_up.2 h₁))⟩,
+    fun N hN ↦ ?_, fun X hX h₁ ↦
+    ⟨fun h₂ ↦ h_all.1 (bijective_X₃_of_shortExact M ρ σ f hf hX (h_all.2 h₁) (h_all.2 h₂)),
+     fun h₃ ↦ h_all.1 (bijective_X₂_of_shortExact M ρ σ f hf hX (h_all.2 h₁) (h_all.2 h₃))⟩⟩
   -- For the zero functor both sides are trivial.
   have (F : AbFunctor C) (n : ℕ) : Subsingleton (H N F n) := subsingleton_of_id_eq_zero hN F n
   simp [nontriviality, AllBijective, Bijective, Surjective]
