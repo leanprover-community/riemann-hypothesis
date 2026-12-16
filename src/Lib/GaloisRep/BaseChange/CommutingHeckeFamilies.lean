@@ -3,7 +3,7 @@ module
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Weil.Unramified.SplitHecke
 public import Lib.GaloisRep.BaseChange.Defs
-import Lib.GaloisRep.Hilbert90.UnitaryGroups
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 
 /-!
 # Steps E'/E of base change and commuting families of Hecke operators
@@ -296,6 +296,13 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
   ∃ a : MonoidAlgebra ℂ G,
     (f = fun g : G ↦ cosetFn K a g) ∧ ∀ v : ↥(levelSpace π K), T v = π.asAlgebraHom a v
 
+private lemma levelSpace_eq_weightSpace :
+    levelSpace π K = Representation.weightSpace (π.comp K.subtype) 1 :=
+  Submodule.ext fun _ ↦ by rw [mem_levelSpace, Representation.mem_weightSpace]; rfl
+
+private lemma heckeFun_eq_heckeOperator (f : G → ℂ) : heckeFun π K f = π.heckeOperator K f :=
+  (π.heckeOperator_def K f).symm
+
 variable {π K T}
 
 /-- For `k ∈ K`, left translation by `k` preserves `indicator K 1`. -/
@@ -421,69 +428,6 @@ structure IsHeckeFunctionRelation (family : J ⊕ X × ℕ → Module.End ℂ (l
 
 variable {π L₀ B C F}
 
-/-- Let `A` be a retract at `S` through `a` and `r`, and let `L` be the level given by `L₀` through
-`r` and by a subgroup `N` that contains the image of `a`. Then the `L`-fixed vectors are those fixed
-by `L₀` acting through `a` and by the part of `L` that is trivial on `S`. -/
-private lemma levelSpace_eq_inf_of_isLocalRetraction {N : Subgroup (Gf E n)}
-    (h_retract : IsLocalRetraction a r S) (hL : L = L₀.comap r ⊓ N) (h_local : ∀ g : A, a g ∈ N) :
-    levelSpace π L = levelSpace (π.comp a) L₀ ⊓ levelSpace π (trivialOn n S ⊓ L) := by
-  obtain ⟨-, h_retr, h_ker⟩ : (∀ g : A, a g ∈ supportedOn n S) ∧ (∀ g : A, r (a g) = g) ∧
-      r.ker = trivialOn n S := h_retract
-  have h_mem (g : A) (hg : g ∈ L₀) : a g ∈ L := by
-    have hg_comap : a g ∈ L₀.comap r := by simpa [h_retr] using hg
-    exact hL.ge ⟨hg_comap, h_local g⟩
-  -- An element `k` of `L` is `k * (a (r k))⁻¹`, which is trivial on `S`, times `a (r k)`.
-  apply le_antisymm
-  · intro v hv
-    have hv_local : v ∈ levelSpace (π.comp a) L₀ :=
-      mem_levelSpace.2 fun g ↦ mem_levelSpace.1 hv ⟨a g, h_mem g g.prop⟩
-    exact ⟨hv_local, levelSpace_anti inf_le_right hv⟩
-  rintro v ⟨hv_local, hv_off⟩ ⟨k, hk⟩
-  obtain ⟨hk_local, -⟩ : r k ∈ L₀ ∧ k ∈ N := Subgroup.mem_inf.1 (hL.le hk)
-  have hk_ker : k * (a (r k))⁻¹ ∈ r.ker := by simp [h_retr]
-  have hk_L : k * (a (r k))⁻¹ ∈ L := L.mul_mem hk (L.inv_mem (h_mem (r k) hk_local))
-  have hk_off : k * (a (r k))⁻¹ ∈ trivialOn n S ⊓ L := ⟨h_ker.le hk_ker, hk_L⟩
-  have h_fix_local : π (a (r k)) v = v := by
-    simpa using mem_levelSpace.1 hv_local ⟨r k, hk_local⟩
-  calc π k v = π (k * (a (r k))⁻¹) (π (a (r k)) v) := by
-        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
-    _ = π (k * (a (r k))⁻¹) v := by rw [h_fix_local]
-    _ = (1 : ℂ) • v := mem_levelSpace.1 hv_off ⟨k * (a (r k))⁻¹, hk_off⟩
-
-/-- If `a : A →* Gf E n` lands in `supportedOn n S` and `w` is a split place outside `S ∪ S̄`, then
-for every `i : ℕ`, the spherical Hecke operator `heckeSplit π hw i` commutes with every `π (a g)`
-and hence with `heckeFun (π.comp a) L₀ f` for every `L₀`-bi-invariant function `f`. -/
-private lemma commute_heckeSplit_of_supportedOn {w : FinPlace E} (hw : w.IsSplit)
-    (h_on : ∀ g : A, a g ∈ supportedOn n S) (h_off : w ∉ S.conjClosure) (i : ℕ) :
-    (∀ g : A, Commute (heckeSplit π hw i) (π (a g))) ∧
-    ∀ {f : A → ℂ}, IsHeckeFunction L₀ f → ∀ v : W,
-      heckeSplit π hw i (heckeFun (π.comp a) L₀ f v) =
-        heckeFun (π.comp a) L₀ f (heckeSplit π hw i v) := by
-  -- `a g` is trivial at `w`, so `π (a g)` commutes with the spherical operator there.
-  have h_sph (g : A) : Commute (heckeSplit π hw i) (π (a g)) := by
-    have h_trivial : a g ∈ trivialOn n {w} := by
-      apply Gf.supportedOn_le_trivialOn (S := S) _ (h_on g)
-      rintro v rfl
-      exact ⟨fun h ↦ h_off (.inl h), fun h ↦ h_off (.inr h)⟩
-    refine LinearMap.ext fun v ↦ ?_
-    exact (heckeSplit_comm_of_trivialOn hw i h_trivial).symm
-  refine ⟨h_sph, fun hf v ↦ ?_⟩
-  obtain ⟨h_finite, -⟩ : HasFiniteCosets L₀ _ ∧ _ := hf
-  exact map_heckeFun (heckeSplit π hw i) h_finite fun g ↦ LinearMap.congr_fun (h_sph g).eq v
-
-/-- If `levelSpace π L = levelSpace (π.comp a) L₀ ⊓ V` and `π (a g)` preserves `V` for every
-`g : A`, then the local Hecke operator `heckeFun (π.comp a) L₀ f` preserves `levelSpace π L` for
-every `L₀`-bi-invariant function `f`. -/
-private lemma heckeFun_mem_levelSpace_of_eq_inf {f : A → ℂ} (hf : IsHeckeFunction L₀ f)
-    {V : Submodule ℂ W} (h_fixed : levelSpace π L = levelSpace (π.comp a) L₀ ⊓ V)
-    (h_apply : ∀ g : A, ∀ v ∈ V, π (a g) v ∈ V) {v : W} (hv : v ∈ levelSpace π L) :
-    heckeFun (π.comp a) L₀ f v ∈ levelSpace π L := by
-  -- the local operator is a finite sum of multiples of `π (a g)`, which preserve `V`
-  rw [h_fixed] at hv ⊢
-  obtain ⟨hv_local, hv_off⟩ : v ∈ levelSpace (π.comp a) L₀ ∧ v ∈ V := Submodule.mem_inf.1 hv
-  refine Submodule.mem_inf.2 ⟨hf.heckeFun_mem hv_local, ?_⟩
-  simp [hf, sum_mem, V.smul_mem, fun g : A ↦ h_apply g v hv_off, heckeFun_eq_sum_toFinset]
-
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be the level given by `L₀` through `r`
 and by a subgroup `N` that contains the image of `a`. Let `F j` be `L₀`-bi-invariant functions with
 commuting operators, and let `u x` be split places off `S ∪ S̄` where `L` is maximal. Then
@@ -498,66 +442,39 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
     IsCommutingHeckeFamily π S a L L₀ F hu := by
   let ρ : Representation ℂ A W := π.comp a
   let V : Submodule ℂ W := levelSpace π (trivialOn n S ⊓ L)
-  have h_fixed : levelSpace π L = levelSpace ρ L₀ ⊓ V :=
-    levelSpace_eq_inf_of_isLocalRetraction a r L h_retract hL h_local
-  obtain ⟨h_on, -, -⟩ : (∀ g : A, a g ∈ supportedOn n S) ∧ _ := h_retract
-  have h_le_local : levelSpace π L ≤ levelSpace ρ L₀ := h_fixed.le.trans inf_le_left
+  obtain ⟨h_on, h_retr, h_ker⟩ := h_retract
+  have hL₀ : L₀ ≤ L.comap a := fun g hg ↦ hL.ge ⟨by change r (a g) ∈ L₀; rwa [h_retr], h_local g⟩
+  have h_fixed : levelSpace π L = levelSpace ρ L₀ ⊓ V := by
+    simp only [V, levelSpace_eq_weightSpace]; rw [← h_ker]
+    exact Representation.weightSpace_eq_inf_of_retraction π h_retr hL₀ (hL.le.trans inf_le_left)
   -- The image of `a` is supported on `S ∪ S̄`, so it commutes with the elements trivial on `S`.
-  have h_apply_mem (g : A) : ∀ v ∈ V, π (a g) v ∈ V := by
-    intro v hv
-    refine map_mem_levelSpace_of_commute hv fun k ↦ ?_
-    obtain ⟨hk_triv, -⟩ : (k : Gf E n) ∈ trivialOn n S ∧ (k : Gf E n) ∈ L := k.prop
-    exact (commute_supportedOn_trivialOn (h_on g) hk_triv).symm.map π
+  have h_apply_mem (g : A) : ∀ v ∈ V, π (a g) v ∈ V := fun _ hv ↦ map_mem_levelSpace_of_commute hv
+    fun k ↦ (commute_supportedOn_trivialOn (h_on g) k.prop.1).symm.map π
   -- It is trivial at the places `u x`, so it commutes with the spherical operators there.
+  have h_triv (g : A) (x : X) : a g ∈ trivialOn n {u x} := Gf.supportedOn_le_trivialOn
+    (by rintro _ rfl; exact ⟨fun h ↦ h_off x (.inl h), fun h ↦ h_off x (.inr h)⟩) (h_on g)
   have h_sph (g : A) (x : X) (i : ℕ) : Commute (heckeSplit π (hu x) i) (π (a g)) :=
-    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).1 g
+    LinearMap.ext fun v ↦ (heckeSplit_comm_of_trivialOn (hu x) i (h_triv g x)).symm
   have h_stable : ∀ i : J ⊕ X × ℕ,
       ∀ v ∈ levelSpace π L, heckeFamily π a L₀ F hu i v ∈ levelSpace π L := by
     rintro (j | ⟨x, i⟩) v hv
-    · exact heckeFun_mem_levelSpace_of_eq_inf a L (hF j) h_fixed h_apply_mem hv
+    · rw [levelSpace_eq_weightSpace] at hv ⊢
+      rw [heckeFamily, Sum.elim_inl, heckeFun_eq_heckeOperator]
+      exact Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction h_retr hL₀
+        (hL.le.trans inf_le_left) (fun g k hk ↦ ((hF j).2 g k hk).1)
+        (fun k hk g ↦ ((hF j).2 g k hk).2)
+        (fun g _ k hk ↦ commute_supportedOn_trivialOn (h_on g) (h_ker.le hk.1)) hv
     · exact heckeSplit_mem_levelSpace (hu x) i (levelSpace_anti (h_max x) hv) hK hv
-  have h_mixed (j : J) (x : X) (i : ℕ) (v : W) :
-      heckeSplit π (hu x) i (heckeFun ρ L₀ (F j) v) =
-        heckeFun ρ L₀ (F j) (heckeSplit π (hu x) i v) :=
-    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).2 (hF j) v
+  have h_mixed (j : J) (x : X) (i : ℕ) : Commute (heckeSplit π (hu x) i) (heckeFun ρ L₀ (F j)) := by
+    rw [heckeSplit_eq_heckeFun, heckeFun_eq_heckeOperator, heckeFun_eq_heckeOperator]
+    exact Representation.commute_heckeOperator_comp fun h _ g _ ↦
+      commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn (hu x) h) (h_triv g x)
   refine ⟨h_fixed, h_apply_mem, h_sph, h_stable, ?_⟩
-  rintro (i | ⟨x, m⟩) (j | ⟨y, m'⟩)
-  · ext ⟨v, hv⟩
-    exact h_comm i j v (h_le_local hv)
-  · ext ⟨v, hv⟩
-    exact (h_mixed i y m' v).symm
-  · ext ⟨v, hv⟩
-    exact h_mixed j x m v
-  · ext ⟨v, hv⟩
-    exact heckeSplit_comm (hu x) (hu y) m m' (levelSpace_anti (h_max x) hv)
-
-/-- For a retraction `(a, r)` with `L = L₀.comap r ⊓ (B ⊓ C)` and `a g ∈ B ⊓ C`, the local Hecke
-operator of an `L₀`-bi-invariant function `f` restricted to `levelSpace π L` is the operator of
-`(f ∘ r) * (indicator B 1 * indicator C 1)`. -/
-private lemma isOperatorOf_heckeFun_of_isLocalRetraction {f : A → ℂ} (hf : IsHeckeFunction L₀ f)
-    (h_retr : ∀ g : A, r (a g) = g) (hL : L = L₀.comap r ⊓ (B ⊓ C))
-    (h_local : ∀ g : A, a g ∈ B ⊓ C)
-    (h_mem : ∀ v ∈ levelSpace π L, heckeFun (π.comp a) L₀ f v ∈ levelSpace π L) :
-    IsOperatorOf π L ((heckeFun (π.comp a) L₀ f).restrict h_mem)
-      (f ∘ r * (indicator B 1 * indicator C 1)) := by
-  classical
-  -- The identity is the operator of the indicator of `L`; apply the local operator to it.
-  have h_one : IsOperatorOf π L 1 fun g : Gf E n ↦ cosetFn L 1 g := by
-    refine ⟨1, rfl, fun v ↦ ?_⟩
-    simp
-  have h_finite : HasFiniteCosets L₀ f := hf.1
-  rw [← mul_one ((heckeFun (π.comp a) L₀ f).restrict h_mem)]
-  refine .heckeFun_mul h_finite ?_ h_one
-  -- The chosen representative of the coset of `g` is `g * c g`, with `c g ∈ L₀`.
-  have h_out : ∀ g : A, ∃ h : L₀, (g : A ⧸ L₀).out = g * h := QuotientGroup.mk_out_eq_mul L₀
-  choose c hc using h_out
-  simp only [Subgroup.mem_inf, forall_and] at h_local
-  subst hL
-  simp [cosetFn, Finsupp.single_apply, QuotientGroup.eq, hf, hc, h_retr, h_local, indicator,
-    mul_mem_cancel_left, ← QuotientGroup.eq (s := L₀), ite_and, leftTranslation,
-    heckeFun_eq_sum_toFinset, funext_iff]
-  -- What is left: both sides are `f (r x)` on `B ∩ C` and `0` off it, as nested `if`s.
-  lia
+  rintro (i | ⟨x, m⟩) (j | ⟨y, m'⟩) <;> ext ⟨v, hv⟩
+  · exact h_comm i j v ((h_fixed.le.trans inf_le_left) hv)
+  · exact LinearMap.congr_fun (h_mixed i y m').symm.eq v
+  · exact LinearMap.congr_fun (h_mixed j x m).eq v
+  · exact heckeSplit_comm (hu x) (hu y) m m' (levelSpace_anti (h_max x) hv)
 
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be `L₀.comap r ⊓ (B ⊓ C)`, where `a`
 maps `A` into `B ⊓ C`. Let `F j` be `L₀`-bi-invariant functions with commuting operators, and let
@@ -579,8 +496,7 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
   have h_family : IsCommutingHeckeFamily π S a L L₀ F hu :=
     isCommutingHeckeFamily_of_isLocalRetraction a r L hu h_retract hL hK h_local hF h_comm h_off
       h_max
-  obtain ⟨-, h_retr, h_ker⟩ : (∀ g : A, a g ∈ supportedOn n S) ∧ (∀ g : A, r (a g) = g) ∧
-      r.ker = trivialOn n S := h_retract
+  obtain ⟨-, h_retr, h_ker⟩ := h_retract
   let family (i : J ⊕ X × ℕ) : Module.End ℂ (levelSpace π L) :=
     (heckeFamily π a L₀ F hu i).restrict (h_family.heckeFamily_mem i)
   have h_commute (i j : J ⊕ X × ℕ) : Commute (family i) (family j) :=
@@ -591,25 +507,26 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
     ∃ s : Module.End ℂ (levelSpace π L), t = family (.inl k) * s ∧
       ∀ i : J, IsOperatorOf π L (family (.inl i) * s) (F i ∘ r * (φ * indicator C 1))
   refine ⟨h_family, R, fun k ↦ ⟨1, rfl, fun i ↦ ?_⟩, ?_, ?_, ?_⟩
-  · rw [mul_one]
-    exact isOperatorOf_heckeFun_of_isLocalRetraction a r L (hF i) h_retr hL h_local
-      (h_family.heckeFamily_mem (.inl i))
+  · -- The identity is the operator of `1_L`; apply the local Hecke operator via the retraction.
+    rw [mul_one, ← mul_one (family (.inl i))]
+    refine .heckeFun_mul (f := (L : Set (Gf E n)).indicator 1) (hF i).1 ?_ ⟨1,
+      funext fun _ ↦ by simp [cosetFn, Finsupp.single_apply, QuotientGroup.eq, indicator], by simp⟩
+    rw [heckeFun_eq_heckeOperator, show (leftTranslation : Representation ℂ (Gf E n) _) =
+      Representation.funLeft (Representation.trivial ℂ _ ℂ) _ by ext; simp [leftTranslation],
+      Representation.heckeOperator_funLeft_indicator_of_retraction h_retr hL h_local
+        (fun g k hk ↦ ((hF i).2 g k hk).1) (hF i).1]
+    ext x; by_cases hx : x ∈ B <;> simp [indicator, hx]
   · rintro k t φ ⟨s, rfl, hs⟩
     exact hs k
   · rintro k t φ ⟨s, rfl, hs⟩ i j h_prod
     refine ⟨s, LinearMap.ext fun v ↦ Subtype.ext ?_, hs⟩
-    have h_sv_local : (s v : W) ∈ levelSpace (π.comp a) L₀ :=
-      (h_family.levelSpace_eq.le.trans inf_le_left) (s v).prop
-    exact h_prod (s v) h_sv_local
+    exact h_prod (s v) ((h_family.levelSpace_eq.le.trans inf_le_left) (s v).prop)
   · rintro k t φ ⟨s, rfl, hs⟩ x m hx
     refine ⟨family (.inr (x, m)) * s, (h_commute _ _).left_comm s, fun i ↦ ?_⟩
     -- The factors `F i ∘ r` and `indicator C 1` are invariant under the group at `u x`, so
     -- multiplication by them commutes with the spherical operator.
     rw [(h_commute _ _).left_comm]
-    obtain ⟨h_finite, -⟩ : HasFiniteCosets (localIntGL n (u x))
-        ((basicDoubleCoset n (u x) m).indicator (1 : GL n (LocField (u x)) → ℂ)) ∧ _ :=
-      isHeckeFunction_basicDoubleCoset m
-    refine (hs i).heckeFun_mul h_finite (map_heckeSplit (hu x) m
+    refine (hs i).heckeFun_mul (isHeckeFunction_basicDoubleCoset m).1 (map_heckeSplit (hu x) m
       (mulLeft ℂ (F i ∘ r) * mulRight ℂ (indicator C 1)) fun g hg ↦ ?_)
     have h_trivial : r g = 1 := h_ker.ge (supportedOn_singleton_le_trivialOn (h_off x) hg)
     simp [indicator_subgroup_mul_left, hx hg, h_trivial, leftTranslation, funext_iff]
