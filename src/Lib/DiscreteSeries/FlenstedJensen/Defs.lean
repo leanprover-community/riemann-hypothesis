@@ -341,13 +341,12 @@ the roots `e_i - e_j` with `l j < l i` and with `ε i ≠ ε j`, respectively `�
 theorem two_mul_lowestKType (i : n) :
     2 * l.lowestKType i =
       l i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i - twoRho l (fun a b : n ↦ ε a = ε b) i := by
-  -- `twoRho` of all roots is the sum of its parts with equal and with different signs.
-  have h_split : twoRho l ⊤ i =
-      twoRho l (fun a b : n ↦ ε a = ε b) i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i := by
-    simpa only [twoRho, TauCeti.twoRhoOn_def, Pi.top_apply, Prop.top_eq_true] using
-      TauCeti.twoRhoOn_top_eq_add l ε i
-  rw [lowestKType, mul_sub, two_mul_paramAddRho hg, h_split]
-  ring
+  -- Split the sum of all positive roots into the compact and noncompact parts.
+  have h_split := TauCeti.twoRhoOn_top_eq_add l ε i
+  have h_lowest := TauCeti.two_mul_lowestKType ε hg.injective i (hg.parity i)
+  simp only [lowestKType, TauCeti.lowestKType_def, paramAddRho, TauCeti.paramAddRho_def,
+    twoRho, TauCeti.twoRhoOn_def, Pi.top_apply, Prop.top_eq_true] at h_lowest h_split ⊢
+  omega
 
 /-- If `l = 2λ` is a parameter of gap `h` for the signs `ε` (distinct entries congruent to `n - 1`
 mod 2, those at indices with different signs at least `2h` apart) and `|l a| ≤ L` for all `a`,
