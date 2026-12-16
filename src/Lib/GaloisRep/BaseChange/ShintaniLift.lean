@@ -3,13 +3,11 @@ module
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.RingTheory.Frobenius
-import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct.InflateDescent
+import TauCeti.RepresentationTheory.HeckeOperator.Inflate
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Base change at an inert place carries a label to its Shintani lift
@@ -65,60 +63,6 @@ private lemma mem_of_inflateConj_ne {χ : GL n (ResField w) → ℂ} {g}
     (hg : inflateConj χ g ≠ 0) : g ∈ intGL n Valued.v.integer :=
   not_not.mp fun h ↦ hg (dite_eq_right h)
 
-/-- A chosen section of reduction `GL n 𝒪_w → GL n (ResField w)`, valued in `GL n (LocField w)`. -/
-private noncomputable def reduceGLLift : GL n (ResField w) → GL n (LocField w) :=
-  Subtype.val ∘ surjInv reduceGL_surjective
-
-/-- Every lifted matrix `reduceGLLift x` lies in `GL n 𝒪_w`. -/
-private lemma reduceGLLift_mem (x : GL n (ResField w)) :
-    reduceGLLift x ∈ intGL n Valued.v.integer :=
-  (surjInv reduceGL_surjective x).property
-
-/-- Reducing `reduceGLLift x` modulo `w` recovers `x`. -/
-private lemma reduceGL_reduceGLLift (x : GL n (ResField w)) :
-    reduceGL ⟨reduceGLLift x, reduceGLLift_mem x⟩ = x :=
-  surjInv_eq reduceGL_surjective x
-
-open scoped Classical in
-/-- For a representation `π` of `GL n (LocField w)` on a complex vector space `V` and a vector `v`
-fixed by the congruence subgroup `localCongruence n w 0`, the Hecke operator of `inflateConj χ`
-acts on `v` as the sum `∑ x, conj (χ x) • π (reduceGLLift x) v` over lifts of
-`GL n (ResField w)`. -/
-private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (π : Representation ℂ (GL n (LocField w)) V) (χ : GL n (ResField w) → ℂ) {v : V}
-    (hv : v ∈ levelSpace π (localCongruence n w 0)) :
-    heckeFun π (localCongruence n w 0) (inflateConj χ) v =
-      ∑ x : GL n (ResField w), conj (χ x) • π (reduceGLLift x) v := by
-  -- The cosets of the lifts modulo `localCongruence n w 0` are distinct and cover `GL n 𝒪_w`,
-  -- off which `inflateConj χ` is zero.
-  have h_right : ∀ (g : GL n (LocField w)) (k : localCongruence n w 0),
-      inflateConj χ (g * k) = inflateConj χ g := by
-    simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
-      ← MulMemClass.mk_mul_mk]
-  have h_inj : Set.InjOn (fun x ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
-      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-    intro x _ y _ hxy
-    simp only [QuotientGroup.eq, mem_localCongruence_zero] at hxy
-    obtain ⟨h_mem, h_red⟩ := hxy
-    have h_eq : x⁻¹ * y = 1 := by
-      have : (⟨(reduceGLLift x)⁻¹ * reduceGLLift y, h_mem⟩ : intGL n Valued.v.integer) =
-          ⟨reduceGLLift x, reduceGLLift_mem x⟩⁻¹ * ⟨reduceGLLift y, reduceGLLift_mem y⟩ := rfl
-      simpa [this, reduceGL_reduceGLLift] using h_red
-    exact inv_mul_eq_one.1 h_eq
-  have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
-      ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
-        (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
-    intro g hg
-    have hg_mem : g ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne hg
-    let k : intGL n Valued.v.integer := ⟨g, hg_mem⟩
-    refine ⟨reduceGL k, by simp, ?_⟩
-    simp only [QuotientGroup.eq, mem_localCongruence_zero]
-    refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
-    change reduceGL ((⟨_, reduceGLLift_mem (reduceGL k)⟩ : intGL n Valued.v.integer)⁻¹ * k) = 1
-    simp [reduceGL_reduceGLLift]
-  obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := reduceGLLift) (s := ⊤) h_right hv h_inj h_cover
-  simpa [inflateConj, reduceGLLift_mem, reduceGL_reduceGLLift] using h_eq
-
 /-- Let `K` be the forms of weight `κ` in `stdSpace E n` that are fixed by the kernel of reduction
 at the split place `w`. On `K ⊓ W`, for each subrepresentation `W`, the finite group
 `GL n (ResField w)` acts by some `ρ` such that the following holds for every `χ` and `v`, with `x`
@@ -157,18 +101,29 @@ lemma exists_representation_heckeFun_inflateConj (hw : w.IsSplit) {κ : Weight E
   refine ⟨ρ, fun χ v ↦ ?_⟩
   obtain ⟨hv_K, -⟩ := Submodule.mem_inf.mp v.prop
   have h_sum : (ρ.asAlgebraHom (groupAlgElem fun g ↦ conj (χ g)) v).val =
-      ∑ x, conj (χ x) • π (reduceGLLift x) v := by
+      ∑ x, conj (χ x) • π (surjInv reduceGL_surjective x).val v := by
     simp [asAlgebraHom_eq_sum]
-    -- `ρ x v` is `π (reduceGLLift x) v` by the definition of `ρ`
+    -- `ρ x v` is `π (surjInv reduceGL_surjective x) v` by the definition of `ρ`
     rfl
   -- the kernel of reduction fixes `v`, so the first half of `HasLabel` holds
   have h_fixed : ∀ k : intGL n Valued.v.integer, reduceGL k = 1 →
       rightRegular ℂ (Gf E n) (WeylIndex n κ.1 → ℂ) (ofSplitPlace hw k.val) v.val.val = v.val.val :=
     fun k hk ↦ congrArg Subtype.val (hK.le hv_K ⟨k, hk⟩)
   refine ⟨?_, (and_iff_right h_fixed).trans ?_⟩
-  · exact (heckeFun_inflateConj_eq_sum π χ hv_K).trans h_sum.symm
+  · have hN : localCongruence n w 0 = reduceGL.ker.map (intGL n Valued.v.integer).subtype :=
+      Subgroup.ext fun _ ↦ by simp [mem_localCongruence_zero]
+    have h_ext : inflateConj χ =
+        Function.extend (intGL n Valued.v.integer).subtype ((conj ∘ χ) ∘ reduceGL) 0 := by
+      ext g; by_cases h : g ∈ intGL n Valued.v.integer
+      · exact (dite_eq_left h).trans
+          (Subtype.val_injective.extend_apply ((conj ∘ χ) ∘ reduceGL) 0 ⟨g, h⟩).symm
+      · simp [inflateConj, h]
+    rw [hN, h_ext, h_sum, heckeFun, ← Representation.heckeOperator_def]
+    exact Representation.heckeOperator_extend_apply_eq_sum π reduceGL (conj ∘ χ)
+      (mem_weightSpace.2 fun k ↦ hv_K ⟨k.1, hN.symm ▸ k.2⟩) (r := surjInv reduceGL_surjective)
+      (fun q _ ↦ surjInv_eq reduceGL_surjective q) (fun _ _ ↦ Finset.mem_univ _)
   · simp [Subtype.ext_iff, h_sum, finsum_eq_sum_of_fintype]
-    -- `π (reduceGLLift x)` is right translation by `ofSplitPlace hw (reduceGLLift x)` (definition
+    -- `π (surjInv reduceGL_surjective x)` is right translation by `ofSplitPlace hw ...` (definition
     -- of `formTranslation`)
     rfl
 
@@ -218,38 +173,18 @@ lemma exists_mk_reduceGL_pow_eq_mk_reduceGL_twistedNorm {σ : Gal(E'/E)} (hσ_u 
     ∃ h_norm : (twistedNorm (galoisGf σ) m a).atPlace u ∈ intGL n Valued.v.integer,
       (⟨reduceGL ⟨a.atPlace u, ha⟩, φ⟩ : GalSemidirect (ResField w) (ResField u) n) ^ m =
         ⟨reduceGL ⟨(twistedNorm (galoisGf σ) m a).atPlace u, h_norm⟩, φ ^ m⟩ := by
-  -- The norm of length `m + 1` is `a · σ(N)`, with `N` the norm of length `m`. Reduction at `u`
-  -- turns `σ` into `φ`, and `⟨x, φ⟩ * ⟨y, φ ^ m⟩ = ⟨x * φ y, φ ^ (m + 1)⟩`.
-  induction m with
-  | zero =>
-    have h_one : (twistedNorm (galoisGf σ) 0 a).atPlace u = 1 := by simp [twistedNorm]
-    have h_int : (twistedNorm (galoisGf σ) 0 a).atPlace u ∈ intGL n Valued.v.integer := by
-      rw [h_one]
-      exact one_mem _
-    have h_reduce : reduceGL ⟨(twistedNorm (galoisGf σ) 0 a).atPlace u, h_int⟩ = 1 :=
-      (congrArg reduceGL (Subtype.ext h_one)).trans (map_one reduceGL)
-    refine ⟨h_int, ?_⟩
-    rw [pow_zero, pow_zero, h_reduce]
-    rfl
-  | succ m ih =>
-    obtain ⟨hN_int, h_pow⟩ := ih
-    set N : GL n (LocField u) := (twistedNorm (galoisGf σ) m a).atPlace u
-    let σN : GL n (LocField u) := Matrix.GeneralLinearGroup.map (locMap (σ : E' →+* E') hσ_u) N
-    have hσN_int : σN ∈ intGL n Valued.v.integer := (map_locMap_mem_intGL_iff hσ_u).2 hN_int
-    have hσN_reduce : reduceGL ⟨σN, hσN_int⟩ = (reduceGL ⟨N, hN_int⟩).map φ :=
-      reduceGL_map_locMap hσ_u φ hσ N hσN_int
-    have h_succ : (twistedNorm (galoisGf σ) (m + 1) a).atPlace u = a.atPlace u * σN := by
-      rw [twistedNorm_succ', map_mul, atPlace_galoisGf (h := hσ_u)]
-    have h_int : (twistedNorm (galoisGf σ) (m + 1) a).atPlace u ∈ intGL n Valued.v.integer := by
-      rw [h_succ]
-      exact mul_mem ha hσN_int
-    have h_reduce : reduceGL ⟨(twistedNorm (galoisGf σ) (m + 1) a).atPlace u, h_int⟩ =
-        reduceGL ⟨a.atPlace u, ha⟩ * (reduceGL ⟨N, hN_int⟩).map φ := by
-      rw [← hσN_reduce, ← map_mul]
-      exact congrArg reduceGL (Subtype.ext h_succ)
-    refine ⟨h_int, ?_⟩
-    rw [pow_succ', h_pow, h_reduce, pow_succ', SemidirectProduct.mul_def]
-    rfl
+  -- Reduction at `u` intertwines `galoisGf σ` with `φ`, so `inl_red_mul_inr_pow_eq_twistedNorm`
+  -- computes the `m`-th power directly.
+  let σ_loc := Matrix.GeneralLinearGroup.map (n := n) (locMap (σ : E' →+* E') hσ_u)
+  have h_at : (twistedNorm (galoisGf σ) m a).atPlace u = σ_loc.twistedNorm m (a.atPlace u) := by
+    rw [twistedNorm, ← MonoidHom.twistedNorm_eq_list_prod_iterate]
+    exact (Gf.atPlace u).map_twistedNorm (fun g ↦ atPlace_galoisGf (g := g) (h := hσ_u)) m a
+  refine ⟨h_at.symm ▸ σ_loc.twistedNorm_mem (fun _ ↦ (map_locMap_mem_intGL_iff hσ_u).2) ha m, ?_⟩
+  rw [mk_eq_inl_mul_inr, mk_eq_inl_mul_inr, TauCeti.inl_red_mul_inr_pow_eq_twistedNorm
+    (φ := galActionGL (ResField w) (ResField u) n) (τ := φ) (red := reduceGL)
+    (fun _ ↦ (map_locMap_mem_intGL_iff hσ_u).2)
+    (fun k ↦ reduceGL_map_locMap hσ_u φ hσ k.1 ((map_locMap_mem_intGL_iff hσ_u).2 k.2)) ha m]
+  simp only [h_at, σ_loc]
 
 omit hμ_trivial h_residue h_degree in
 include hμ in
