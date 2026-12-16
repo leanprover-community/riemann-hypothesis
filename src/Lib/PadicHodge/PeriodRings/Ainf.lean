@@ -13,14 +13,9 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Cyclotomic
-import Mathlib.Algebra.CharP.Pi
-import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+import TauCeti.NumberTheory.Padics.Complex.FrobeniusResidue
+import TauCeti.RingTheory.AdicCompletion.DivisibilityDescent
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 import TauCeti.RingTheory.Perfectoid.Padic
@@ -326,13 +321,8 @@ open algebraMap
 vectors commutes with the maps from ℤ_p. -/
 lemma wittVector_map_algebraMap [CharP S p] (f : R →+* S) (a : ℤ_[p]) :
     WittVector.map (p := p) f a = algebraMap ℤ_[p] (WittVector p S) a := by
-  -- Both sides are `W` of a ring map `𝔽_p → S` applied to `a` in `W(𝔽_p) = ℤ_p`, and any two ring
-  -- maps out of `𝔽_p` agree.
-  have h_comp : f.comp (castHom dvd_rfl R) = castHom dvd_rfl S := (f.comp _).ext_zmod _
-  change WittVector.map f (WittVector.map (castHom dvd_rfl R) ((equiv p).symm a)) =
-    WittVector.map (castHom dvd_rfl S) ((equiv p).symm a)
-  ext i
-  simp [← h_comp]
+  rw [TauCeti.WittVector.algebraMap_eq_padicConstants,
+    ← TauCeti.WittVector.map_padicConstants f, ← TauCeti.WittVector.algebraMap_eq_padicConstants]
 
 instance [MulSemiringAction M R] : SMulCommClass M ℤ_[p] (WittVector p R) :=
   ⟨fun _ ↦ map_smul ({ toRingHom := _, commutes' := wittVector_map_algebraMap _ } :
@@ -387,7 +377,7 @@ Tau Ceti: a claim is checked modulo `p`, on the constant coefficient in `O^♭`,
 
 section ThetaKernel
 
-open WittVector IsLocalRing MulSemiringAction Variety ZMod Set
+open WittVector IsLocalRing MulSemiringAction Variety ZMod Set TauCeti.PadicComplexInt
 
 variable {p : ℕ} [ThePrime p]
 
@@ -593,28 +583,20 @@ lemma theta_mu : theta mu = 0 := by simpa using theta_iterate_frobEnd_mu 0
 lemma theta_xi : theta xi = 0 := by
   exact (mul_eq_zero.mp (by rw [← map_mul, xi_mul_tau, theta_mu])).resolve_right theta_tau_ne_zero
 
-/-- Distinct residues make the constant coefficient of the difference a unit. -/
-private lemma isUnit_teichmuller_sub_of_residue_ne {x y : OFlat}
-    (h : residue OFlat x ≠ residue OFlat y) :
-    IsUnit (teichmuller p x - teichmuller p y) := by
-  rw [isUnit_iff_isUnit_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero]
-  exact (residue_ne_zero_iff_isUnit _).mp (by rwa [map_sub, sub_ne_zero])
+/-- `PreTilt.residue OC p` and `IsLocalRing.residue OFlat` share the same kernel. -/
+private lemma residue_oFlat_eq_of_preTilt {x y : OFlat}
+    (h : PreTilt.residue OC p x = PreTilt.residue OC p y) : residue OFlat x = residue OFlat y := by
+  rw [← sub_eq_zero, ← map_sub, PreTilt.residue_eq_residue_untilt] at h
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff]
+  exact mt (IsUnit.map PreTilt.untilt) ((mem_maximalIdeal _).mp ((residue_eq_zero_iff _).mp h))
 
 /-- `τ` reduces to zero in the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_tau : toWittResidue tau = 0 := by
-  -- `τ` is not a unit: otherwise `μ = φ τ` and `θ μ` are units, but `θ μ = 0`.
-  have h_tau : ¬IsUnit tau := by
-    intro h_unit
-    have h_mu : IsUnit mu := by simpa using h_unit.map frobEnd
-    exact (h_mu.map theta).ne_zero theta_mu
-  -- Otherwise τ = [ε^{1/p}] - [1] would be a unit.
-  have h_res : residue OFlat epsRoot = 1 := by
-    rw [← map_one (residue OFlat)]
-    by_contra h_ne
-    exact h_tau (by simpa only [tau, map_one] using isUnit_teichmuller_sub_of_residue_ne h_ne)
-  have h_teich : toWittResidue (teichmuller p epsRoot) = teichmuller p (residue OFlat epsRoot) :=
-    map_teichmuller p (residue OFlat) epsRoot
-  simp [tau, h_teich, h_res]
+  -- `ε^♯ = 1` gives `ε ≡ 1` in `ResidueField OFlat`, hence its `p`-th root `ε^{1/p}` is `1`.
+  have h_root : residue OFlat epsRoot = 1 := sub_eq_zero.mp <| eq_zero_of_pow_eq_zero (n := p) <| by
+    rw [sub_pow_char, ← map_pow, ← epsTilt, one_pow, sub_eq_zero, ← map_one (residue OFlat)]
+    exact residue_oFlat_eq_of_preTilt (by simp [PreTilt.residue_eq_residue_untilt])
+  simp [toWittResidue, tau, map_teichmuller, h_root]
 
 variable {t g}
 
@@ -622,30 +604,16 @@ variable {t g}
 `φ ^ n g` acts trivially on the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p ^ n) g⁻¹) (a : Ainf) :
     toWittResidue ((ofAdd n, g) • a) = toWittResidue a := by
-  -- `g⁻¹ • y ≡ y ^ p ^ n` modulo the maximal ideal: true on the integers of `ℚ̄_p`, and a closed
-  -- condition on `ℂ_p` (balls are open and closed)
-  have h_frob (y : ℂ_[p]) : dist y 0 ≤ 1 → dist (g⁻¹ • y - y ^ p ^ n) 0 < 1 := by
-    induction y using UniformSpace.Completion.induction_on with
-    | hp => exact isClosed_frobenius_congruence (continuous_const_smul g⁻¹) (p ^ n)
-    | ih y =>
-      intro h_le
-      have h_norm : ‖g⁻¹ • y - y ^ p ^ n‖ < 1 :=
-        isFrob_intQpBar_iff.mp h_isFrob y (by simpa using h_le)
-      -- the embedding of `ℚ̄_p` in `ℂ_p` commutes with `g⁻¹`, powers and differences
-      simpa [↓UniformSpace.Completion.algEquiv_smul_coe, coe_eq, ← map_pow, ← map_sub] using h_norm
-  refine WittVector.ext fun i ↦ ?_
-  let x : OFlat := a.coeff i
-  -- Distinct residues would make the difference of the Teichmüller lifts a unit.
-  suffices h_res : residue OFlat ((ofAdd n, g) • x) = residue OFlat x from h_res
-  by_contra h_ne
-  have hx : IsUnit (teichmuller p ((ofAdd n, g) • x) - teichmuller p x) :=
-    isUnit_teichmuller_sub_of_residue_ne h_ne
-  -- so its image under `θ` has norm at least `1`, against `h_frob` at the point `y₀ = g • x^♯`
-  let y₀ : ℂ_[p] := ((g • x.untilt : OC) : ℂ_[p])
-  have h_norm_ge : 1 ≤ dist (g⁻¹ • y₀ - y₀ ^ p ^ n) 0 := by
-    simpa [y₀, norm_sub_rev, untilt_frobGal_smul] using
-      (isUnit_integer_iff_norm_eq_one.1 (hx.map theta)).ge
-  exact (h_frob y₀ (by simp [y₀, ← mem_valRingCp])).not_ge h_norm_ge
+  -- Extend the Frobenius congruence from `ℚ̄_p` to `O_C`, then pass to `PreTilt.residue`.
+  have h_mod (b : OC) : b - (g • b) ^ p ^ n ∈ maximalIdeal OC := by
+    rw [mem_maximalIdeal, mem_nonunits_iff, not_isUnit_integer_iff_norm_lt_one]
+    convert mem_maximalIdeal_iff_norm_lt_one.mp (galoisEquiv_symm_sub_pow_mem_maximalIdeal
+      (PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring (p := p) ▸
+        TauCeti.PadicAlgCl.isFrob_iff.mpr (isFrob_intQpBar_iff.mp h_isFrob))
+      ⟨(g • b : OC), PadicComplexInt.mem_iff_norm_le_one.mpr (g • b).property⟩) using 2
+    simp
+  refine WittVector.ext fun i ↦ residue_oFlat_eq_of_preTilt <|
+    (map_pow ..).trans (PreTilt.residue_map_pow_prime_pow h_mod (a.coeff i))
 
 /-- `p` does not divide `τ`: otherwise the reduction `ε^{1/p} - 1` of `τ` modulo `p` is zero, so
 `ε^{1/p} = 1` and `θ τ = 0`. -/
@@ -756,51 +724,24 @@ lemma Ainf.exists_frobEnd_sub_xi_pow_mul_eq (n : ℕ) (x : Ainf) :
   have h_aic : IsAbsIntegrallyClosed OFlat := OFlat.isAbsIntegrallyClosed
   simpa only [frobEnd_eq_frobenius] using artin_schreier_witt (xi ^ n) x
 
-/-- In a domain, when `q` is prime and does not divide `d`, `q * x` lies in the ideal
-`(q ^ (n + 1), d)` if and only if `x` lies in `(q ^ n, d)`. -/
-lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDomain R]
-    {q d x : R} (hq : Prime q) (hd : ¬q ∣ d) (n : ℕ) :
-    q * x ∈ Ideal.span {q ^ (n + 1), d} ↔ x ∈ Ideal.span {q ^ n, d} := by
-  -- Membership of `x` in `(q ^ n, d)` means `d ∣ x + b * q ^ n` for some `b`.
-  simp only [Ideal.mem_span_insert', Ideal.mem_span_singleton]
-  refine exists_congr fun b ↦ ?_
-  have h_factor : q * x + b * q ^ (n + 1) = q * (x + b * q ^ n) := by
-    rw [pow_succ]
-    ring
-  rw [h_factor]
-  exact ⟨fun h ↦ (hq.left_dvd_or_dvd_right_of_dvd_mul h).resolve_left hd,
-    fun h ↦ dvd_mul_of_dvd_right h q⟩
-
 /-- Let a, c be non-units of A_inf and δ, y ∈ A_inf with δ not divisible by p. If for every m
 there is x with y − δx ∈ (a, c)^m, then δ divides y. -/
 lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) (hδ : ¬↑p ∣ δ)
     (h_approx : ∀ m : ℕ, ∃ x : Ainf, y - δ * x ∈ span {a, c} ^ m) :
     δ ∣ y := by
-  -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `I = ⋂ m, (p ^ m, δ)`, which contains `δ`.
-  refine dvd_of_mem_of_constantCoeff_dvd (I := ⨅ m : ℕ, span {↑(p ^ m), δ}) (by aesop) ?_ ?_ y
-    (mem_iInf.mpr fun m ↦ ?_)
-  · -- The intersection `I` is `p`-saturated by cancelling `p` against each higher power.
-    simp only [mem_iInf, Nat.cast_pow]
-    intro x hx m
-    exact (Ainf.prime_p.mul_mem_span_pair_pow_succ_iff hδ m).1 (hx (m + 1))
-  · -- `I ⊆ (p, δ)`: take `m = 1`
-    intro x hx
-    simpa [mem_span_pair_iff] using mem_iInf.mp hx 1
-  · -- `y ∈ (p ^ m, δ)`: the non-units `a`, `c` lie in the radical of `(p, δ)`, which is contained
-    -- in the radical of `(p ^ m, δ)`; so a power of `(a, c)` lies in `(p ^ m, δ)`
-    have hp_mem_rad : (p : Ainf) ∈ radical (span {↑(p ^ m), δ}) :=
-      mem_radical_iff.mpr ⟨m, subset_span (by simp)⟩
-    have hδ_mem_rad : δ ∈ radical (span {↑(p ^ m), δ}) :=
-      mem_radical_iff.mpr ⟨1, subset_span (by simp)⟩
-    have h_rad : radical (span {↑p, δ}) ≤ radical (span {↑(p ^ m), δ}) :=
-      radical_le_radical_iff.mpr (span_le.mpr (pair_subset hp_mem_rad hδ_mem_rad))
-    have h_ac : span {a, c} ≤ radical (span {↑(p ^ m), δ}) := span_le.mpr <| pair_subset
-      (h_rad (Ainf.mem_radical_of_not_isUnit ha hδ)) (h_rad (Ainf.mem_radical_of_not_isUnit hc hδ))
-    obtain ⟨N, hN⟩ : ∃ N : ℕ, span {a, c} ^ N ≤ span {↑(p ^ m), δ} :=
-      exists_pow_le_of_le_radical_of_fg h_ac (Submodule.fg_span (by simp))
+  -- Use `p`-adic closedness of `(δ)` in `A_inf`, since `p` is prime and `p ∤ δ`.
+  refine IsAdicComplete.dvd_of_forall_mem_span_pair_pow (I := span {(p : Ainf)})
+    (subset_span rfl) (fun x ⟨k, hk⟩ ↦ ?_) fun m ↦ ?_
+  · obtain ⟨r, rfl⟩ := (Ainf.prime_p.dvd_mul.mp ⟨x, hk.symm⟩).resolve_left hδ
+    exact ⟨r, mul_left_cancel₀ Ainf.prime_p.ne_zero (by rw [hk, mul_left_comm])⟩
+  · -- Non-units `a, c` lie in `√(p, δ) ⊆ √(δ, p ^ m)`.
+    have h_ac : span {a, c} ≤ radical (span {δ, (p : Ainf) ^ m}) :=
+      (span_le.mpr (pair_subset (Ainf.mem_radical_of_not_isUnit ha hδ)
+        (Ainf.mem_radical_of_not_isUnit hc hδ))).trans <| radical_le_radical_iff.mpr <|
+        span_le.mpr (pair_subset ⟨m, subset_span (by simp)⟩ ⟨1, subset_span (by simp)⟩)
+    obtain ⟨N, hN⟩ := exists_pow_le_of_le_radical_of_fg h_ac (Submodule.fg_span (by simp))
     obtain ⟨x, hx⟩ := h_approx N
-    have h_δx : δ * x ∈ span {↑(p ^ m), δ} := mul_mem_right x _ (subset_span (by simp))
-    exact (Submodule.sub_mem_iff_left _ h_δx).mp (hN hx)
+    exact (Submodule.sub_mem_iff_left _ (mul_mem_right x _ (subset_span (by simp)))).mp (hN hx)
 
 /-- `ξ` is a prime element of `A_inf`: it generates the kernel of `θ`, whose target `O_C` is a
 domain. -/
