@@ -1,7 +1,7 @@
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
+public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -128,15 +128,7 @@ lemma holomorphicCoord_eq : holomorphicCoord ε x = fun i : ι ↦
   if ε i = 1 then star x i else x i := by
   aesop (add simp [holomorphicCoord, posProj]) (add simp mulVec_diagonal)
 
-/-- For signs ε and index a, the linear operator on complex polynomials: multiplication by X_a
-if ε_a = 1, otherwise −∂/∂X_a. -/
-def raiseOp : MvPolynomial ι ℂ →ₗ[ℂ] MvPolynomial ι ℂ :=
-  if ε a = 1 then .mulLeft ℂ (X a) else -(pderiv a).toLinearMap
-
-/-- For signs ε and index a, the linear operator on complex polynomials: ∂/∂X_a if ε_a = 1,
-otherwise multiplication by X_a. -/
-def lowerOp : MvPolynomial ι ℂ →ₗ[ℂ] MvPolynomial ι ℂ :=
-  if ε a = 1 then (pderiv a).toLinearMap else LinearMap.mulLeft ℂ (X a)
+export TauCeti.Fock (raiseOp lowerOp)
 
 /-- For signs ε and indices a, b, the composite A_a∘B_b on polynomials, with A_a = X_a or −∂_a and
 B_b = ∂_b or X_b according as the sign is positive or negative. -/
@@ -513,7 +505,7 @@ private lemma eval_heisenbergDeriv (v l : ι → ℂ) (P : MvPolynomial ι ℂ) 
   simp only [heisenbergDeriv, LinearMap.sum_apply, map_sum, dotProduct, sum_mul, ← sum_sub_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
   rcases units_eq_one_or (ε i) with h_sign | h_sign <;>
-    simp [h_sign, holomorphicCoord_eq, raiseOp, lowerOp, mul_assoc, neg_add_eq_sub]
+    simp [h_sign, holomorphicCoord_eq, mul_assoc, neg_add_eq_sub]
 
 /-- Pairs the polynomial argument and Gaussian exponent for `t ↦ realHeisenbergOp (t • v) u`;
 the auxiliary variable `s` makes the two components homogeneous of degrees `1` and `2`. -/
