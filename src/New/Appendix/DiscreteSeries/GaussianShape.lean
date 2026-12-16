@@ -3,6 +3,10 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.Decay
+import TauCeti.Analysis.Matrix.WeightCommutatorSum
+import TauCeti.LinearAlgebra.Matrix.Trace.WeightSum
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Bounds
 public import Lib.General.LinearAlgebra.MatricesNearIdentity
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
@@ -99,7 +103,7 @@ open Norms.Frobenius
 
 /-- The quadratic form `Q_w (X) = ∑_{i, j} |w i - w j| |X i j| ^ 2`. -/
 noncomputable abbrev gapWeightedNormSq (w : n → ℤ) (X : Matrix n n ℂ) : ℝ :=
-  ∑ i : n, ∑ j : n, |w i - w j| * ‖X i j‖ ^ 2
+  ∑ i : n, ∑ j : n, (|w i - w j| : ℝ) * ‖X i j‖ ^ 2
 
 omit [DecidableEq n] in
 /-- The quadratic form `Q_w (X) = gapWeightedNormSq w X` is nonnegative. -/
@@ -112,77 +116,7 @@ to the coordinates `{i | t ≤ w i}`. The squared Frobenius norms of the commuta
 `|w i - w j|` of these sets separate `i` from `j`. -/
 lemma sum_norm_lie_coordProj_sq (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b) (X : Matrix n n ℂ) :
     ∑ t ∈ Ioc a b, ‖⁅coordProj (t ≤ w ·), X⁆‖ ^ 2 = gapWeightedNormSq w X := by
-  have h_card (i j : n) : (#{t ∈ Ioc a b | ¬(t ≤ w i ↔ t ≤ w j)} : ℤ) = |w i - w j| := by
-    rw [show {t ∈ Ioc a b | ¬(t ≤ w i ↔ t ≤ w j)} = Ioc (w i ⊓ w j) (w i ⊔ w j) by grind,
-      Int.card_Ioc, max_sub_min_eq_abs', Int.toNat_of_nonneg (abs_nonneg _)]
-  have h_entry (t : ℤ) (i j : n) :
-      ‖⁅coordProj (t ≤ w ·), X⁆ i j‖ ^ 2 = if t ≤ w i ↔ t ≤ w j then 0 else ‖X i j‖ ^ 2 := by
-    simp [norm_lie_coordProj_apply, ite_pow]
-  simp only [frobenius_norm_sq_eq_sum_norm_sq, h_entry, (Ioc a b).sum_comm]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by simp [sum_ite, ← h_card]
-
-/-- If the entries of `w` lie in `[a, b]`, the projections `coordProj (t ≤ w ·)` to the coordinates
-`{i | t ≤ w i}`, `a < t ≤ b`, add up to `diag w - a`; this is the resulting identity for their
-traces against `X`. -/
-lemma sum_trace_coordProj_mul (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b) (X : Matrix n n ℂ) :
-    ∑ t ∈ Ioc a b, (coordProj (t ≤ w ·) * X).trace = (intDiagonal w * X).trace - a * X.trace := by
-  have h_card (i : n) : (#{t ∈ Ioc a b | t ≤ w i} : ℤ) = w i - a := by
-    rw [show {t ∈ Ioc a b | t ≤ w i} = Ioc a (w i) by grind, Int.card_Ioc,
-      Int.toNat_of_nonneg (sub_nonneg.2 (hw i).1)]
-  simp only [trace, diag_apply, coordProj, diagonal_mul, (Ioc a b).sum_comm, mul_sum,
-    ← sum_sub_distrib, ← sub_mul]
-  exact sum_congr rfl fun i _ ↦ by simp [sum_ite, ← Int.cast_sub, ← h_card]
-
-/-- On `K = maxCompactU ε`, the product of principal minors `weightMinors w` decays like a Gaussian:
-its squared modulus at `k` is at most `exp (-Q_w (k) / 2)`. -/
-lemma norm_weightMinors_sq_le_exp (w : n → ℤ) (k : maxCompactU ε) :
-    ‖weightMinors w k‖ ^ 2 ≤ Real.exp (-(gapWeightedNormSq w k / 2)) := by
-  -- Multiply the bounds for one minor, and use that `det k` has modulus one.
-  let M : ℤ := ∑ j : n, |w j|
-  have hw : ∀ i : n, -M ≤ w i ∧ w i ≤ M := neg_sum_abs_le_and_le_sum_abs w
-  calc ‖weightMinors w k‖ ^ 2
-      = ∏ t ∈ Ioc (-M) M, ‖principalMinor (k : Matrix n n ℂ) (t ≤ w ·)‖ ^ 2 := by
-        rw [weightMinors_eq_det_zpow_mul_prod (GeneralLinearGroup.det_ne_zero _) _ _ hw, norm_mul,
-          norm_zpow, U.norm_det, _root_.one_zpow, one_mul, norm_prod, prod_pow]
-    _ ≤ ∏ t ∈ Ioc (-M) M, Real.exp (-(‖⁅coordProj (t ≤ w ·), (k : Matrix n n ℂ)⁆‖ ^ 2 / 2)) :=
-        prod_le_prod₀ (fun t _ ↦ sq_nonneg _) fun t _ ↦
-          norm_principalMinor_sq_le_exp _ (maxCompactU.conjTranspose_mul_self k)
-    _ = Real.exp (-(gapWeightedNormSq w k / 2)) := by
-        rw [← Real.exp_sum, sum_neg_distrib, ← sum_div, sum_norm_lie_coordProj_sq hw]
-
-/-- The entries of `paramAddRho l - l.lowestKType = 2 ρ_c` (written `twoRho l (ε · = ε ·)`) are at
-most `n` in modulus, so the traces of `Z` against the diagonal matrices of the two weights differ
-by at most `n ^ 2 ‖Z‖` (Frobenius norm). -/
-lemma norm_trace_paramAddRho_sub_trace_lowestKType_le (l : HCParam ε) (Z : Matrix n n ℂ) :
-    ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace‖ ≤
-      card n ^ 2 * ‖Z‖ := by
-  have h_rho (i : n) : ‖(twoRho l (ε · = ε ·) i : ℂ)‖ ≤ card n :=
-    (norm_intCast _).trans_le (mod_cast abs_twoRho_le (ε · = ε ·) i l)
-  calc _ = ‖∑ i : n, twoRho l (ε · = ε ·) i * Z i i‖ := by simp [trace, lowestKType, sub_mul]
-    _ ≤ ∑ _i : n, card n * ‖Z‖ :=
-        norm_sum_le_of_le _ fun i _ ↦ norm_mul_le_of_le (h_rho i) (norm_apply_le_frobenius_norm ..)
-    _ = card n ^ 2 * ‖Z‖ := by simp [sq, mul_assoc]
-
-/-- For `k ∈ K = maxCompactU ε` we have `Q_{-λ^ρ} (k) ≤ Q_μ (k) + 2 n ^ 2`. This holds because
-`λ^ρ - μ = 2ρ_c` has entries at most `n` in modulus and `‖k‖ ^ 2 = n` (Frobenius norm). Here `2ρ_c`
-is the sum of the compact roots (`ε i = ε j`) positive for `l`. -/
-lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε) :
-    gapWeightedNormSq (-paramAddRho l) k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
-  have h_diff (i j : n) : |(-paramAddRho l) i - (-paramAddRho l) j| ≤
-      |l.lowestKType i - l.lowestKType j| + 2 * card n := by
-    simp only [Pi.neg_apply, lowestKType]
-    grind [abs_eq_max_neg, abs_twoRho_le (ε · = ε ·) i l, abs_twoRho_le (ε · = ε ·) j l]
-  calc gapWeightedNormSq (-paramAddRho l) k
-      ≤ ∑ i : n, ∑ j : n, (|l.lowestKType i - l.lowestKType j| + 2 * card n : ℤ) *
-          ‖(k : Matrix n n ℂ) i j‖ ^ 2 :=
-        sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦
-          mul_le_mul_of_nonneg_right (mod_cast h_diff i j) (sq_nonneg _)
-    _ = gapWeightedNormSq l.lowestKType k + 2 * card n * ‖(k : Matrix n n ℂ)‖ ^ 2 := by
-        simp [gapWeightedNormSq, frobenius_norm_sq_eq_sum_norm_sq, add_mul, mul_sum,
-          sum_add_distrib]
-    _ = gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
-        rw [frobenius_norm_sq_of_mem_unitaryGroup (k : Matrix n n ℂ)
-          (maxCompactU.mem_unitaryGroup k), mul_assoc, ← sq]
+  exact sum_Ioc_frobenius_norm_lie_diagonal_ite_sq_eq_sum_abs_sub_mul hw X
 
 /-- The Gaussian decay exponent `Q_{-λ^ρ}(X) / 4` controlling the envelope `exp (-q)` of the
 discrete series matrix coefficient `l.dsCoeff g` near the identity (`X = g - 1`). -/
@@ -214,8 +148,10 @@ private lemma weightMinors_neg_paramAddRho_eq_cexp {y X Z : Matrix n n ℂ} {k :
       principalMinor ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ)) (t ≤ w ·) =
         cexp ((intDiagonal w * Z).trace + M * Z.trace + (gapWeightedNormSq w X / 4 : ℝ) +
           ∑ t ∈ Ioc (-M) M, r t) := by
-    rw [prod_congr rfl fun t _ ↦ hr_eq t, ← exp_sum, sum_add_distrib, sum_add_distrib, h_sq,
-      sum_trace_coordProj_mul h_range, Int.cast_neg, neg_mul, sub_neg_eq_add]
+    rw [prod_congr rfl fun t _ ↦ hr_eq t, ← exp_sum, sum_add_distrib, sum_add_distrib, h_sq]
+    simp only [coordProj]
+    rw [TauCeti.sum_Ioc_trace_diagonal_ite_mul_eq_trace_sub h_range, Int.cast_neg, neg_mul,
+      sub_neg_eq_add]
   have h_neg : (intDiagonal w * Z).trace = -(intDiagonal (paramAddRho l) * Z).trace := by
     simp [w, trace]
   rw [weightMinors_eq_det_zpow_mul_prod (h_det.trans_ne (exp_ne_zero _)) _ _ h_range, h_det,
@@ -241,15 +177,27 @@ private lemma norm_weightMinors_remainder_le {X Z : Matrix n n ℂ} {k : maxComp
       200000 * ‖X‖ * (gapWeightedNormSq w X + gapWeightedNormSq w k) := by
     refine (norm_sum_le_of_le _ fun t _ ↦ hr_le t).trans_eq ?_
     simp only [← mul_sum, sum_add_distrib, sum_norm_lie_coordProj_sq h_range]
-  have h_k : gapWeightedNormSq w k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 :=
-    gapWeightedNormSq_neg_paramAddRho_le l k
+  -- Compare `paramAddRho l` and `l.lowestKType` (which differ by `2ρ_c`) using `‖k‖ ^ 2 = n`.
+  have h_par : paramAddRho l = TauCeti.paramAddRho l := funext fun i ↦ by
+    simp only [paramAddRho, TauCeti.paramAddRho_def, twoRho, TauCeti.twoRhoOn_def, Pi.top_apply,
+      Prop.top_eq_true]
+  have h_low : l.lowestKType = TauCeti.lowestKType ε l := funext fun i ↦ by
+    simp only [lowestKType, TauCeti.lowestKType_def, h_par, twoRho, TauCeti.twoRhoOn_def]
+  have h_trace := TauCeti.norm_trace_diagonal_paramAddRho_sub_lowestKType_le ε l Z
+  rw [← h_par, ← h_low] at h_trace
+  have h_k : gapWeightedNormSq w k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
+    have h_le := TauCeti.sum_abs_sub_paramAddRho_mul_norm_sq_le ε l (k : Matrix n n ℂ)
+    rw [← h_par, ← h_low, frobenius_norm_sq_of_mem_unitaryGroup _ (maxCompactU.mem_unitaryGroup k),
+      mul_assoc, ← sq] at h_le
+    rwa [show gapWeightedNormSq w k = gapWeightedNormSq (paramAddRho l) k by
+      simp [w, gapWeightedNormSq, neg_add_eq_sub, abs_sub_comm]]
   calc ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
         ∑ t ∈ Ioc (-M) M, r t‖
       ≤ ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace‖ +
           ‖∑ t ∈ Ioc (-M) M, r t‖ := norm_sub_le _ _
     _ ≤ card n ^ 2 * (2 * δ) + 200000 * δ *
           (gapWeightedNormSq w X + (gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2)) := by
-        grw [norm_trace_paramAddRho_sub_trace_lowestKType_le, hZ, h_sum, hX, h_k]
+        grw [h_trace, hZ, h_sum, hX, h_k]
     _ ≤ 10 ^ 6 * δ *
           (gapWeightedNormSq w X / 4 + gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
         nlinarith [gapWeightedNormSq_nonneg l.lowestKType k, sq_nonneg (card n : ℝ),
@@ -398,9 +346,12 @@ private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l
   have h_point (k : maxCompactU ε) :
       ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
         Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
+    -- Principal-minor products on `K` decay like `exp (-Q_μ (k) / 2)`.
+    have h_decay := TauCeti.norm_principalMinorProd_sq_le_exp_of_mem_unitaryGroup
+      (maxCompactU.mem_unitaryGroup k) l.lowestKType
+    rw [← weightMinors_eq_principalMinorProd (GeneralLinearGroup.det_ne_zero _), neg_div] at h_decay
     rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
-    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg hT_card (sq_nonneg _)
-      (norm_weightMinors_sq_le_exp l.lowestKType k) (hr_le k)
+    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg hT_card (sq_nonneg _) h_decay (hr_le k)
   -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
