@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.NumberTheory.RamificationInertia.Tower
 public import Lib.ClassField.Places.Ideles
+public import Mathlib.Topology.ExtendFrom
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
 import Mathlib.Algebra.AffineMonoid.Basic
 
