@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Deterministic
+import TauCeti.MeasureTheory.Measure.Disintegration.Sum
 import TauCeti.Probability.Kernel.Randomization
 public import Lib.General.Measure.QuadricDisintegration
 public import Lib.DiscreteSeries.Bruhat.FloorGroups -- shake: keep (`open FloorGroups`)
@@ -20,9 +21,6 @@ along its form.
 ## Main definitions and results
 * `New.Floors.Place.IsSolvedIn`: a measure is the volume in the coordinates outside a block times
   an s-finite kernel of measures in the coordinates of the block, each of mass at most M on a box.
-* `New.Floors.Place.IsDisintegration.lintegral_lintegral_comm`: on the orthogonal sum of two
-  spaces, each with an s-finite kernel that disintegrates its measure, the equation of a quadric
-  may be solved in either of them.
 * `New.Floors.Place.IsDisintegration.isSolvedIn_quadricMeasure`: the measure of a quadric is solved
   in an orthonormal block, given an s-finite kernel on the quadrics of the block that disintegrates
   the volume and gives mass at most M to a box.
@@ -139,45 +137,6 @@ lemma lintegral_quadricIndex {J : Matrix κ κ A}
   simpa only [h_index] using
     hl.lintegral_eq (fun p : A × (κ → A) ↦ G (quadricIndex p.1, p.2)) (by fun_prop)
 
-omit [Fintype B] [Fintype κ] in
-/-- Integrating a measurable function `f` against an s-finite kernel `l` shifted by `β - p.1`
-yields a measurable function of `(p.1, p.2)`. -/
-private lemma measurable_lintegral_kernel_sub {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
-    (l : Kernel (skewAdjoint A) γ) [IsSFiniteKernel l] (β : skewAdjoint A)
-    {f : α × γ → ℝ≥0∞} (hf : Measurable f) :
-    Measurable fun p : skewAdjoint A × α ↦ ∫⁻ z : γ, f (p.2, z) ∂l (β - p.1) :=
-  let k : Kernel (skewAdjoint A × α) γ :=
-    l.comap (fun p : skewAdjoint A × α ↦ β - p.1) (by fun_prop)
-  Measurable.lintegral_kernel_prod_right (κ := k) (by fun_prop)
-
-/-- Let the s-finite kernels l and l' disintegrate μ and μ' along the forms J and J', so that l(b)
-lives on the vectors whose value under the form has index b (`quadricIndex`). On the quadric of
-index β of the sum of the forms, one may let the first vector run freely and solve for the second,
-or the reverse: the two iterated integrals agree. -/
-theorem lintegral_lintegral_comm {μ' : Measure (B → A)}
-    {J : Matrix κ κ A} {J' : Matrix B B A} {l : Kernel (skewAdjoint A) (κ → A)}
-    {l' : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l] [IsSFiniteKernel l']
-    (hl : IsDisintegration μ J l) (hl' : IsDisintegration μ' J' l') (β : skewAdjoint A)
-    {f : (κ → A) × (B → A) → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' (β - quadricIndex (star y ⬝ᵥ J *ᵥ y)) ∂μ =
-      ∫⁻ z : B → A, ∫⁻ y : κ → A, f (y, z) ∂l (β - quadricIndex (star z ⬝ᵥ J' *ᵥ z)) ∂μ' := by
-  have h_meas : Measurable fun p : skewAdjoint A × (κ → A) ↦
-      ∫⁻ z : B → A, f (p.2, z) ∂l' (β - p.1) :=
-    measurable_lintegral_kernel_sub l' β hf
-  have h_meas' : Measurable fun p : skewAdjoint A × (B → A) ↦
-      ∫⁻ y : κ → A, f (y, p.2) ∂l (β - p.1) :=
-    measurable_lintegral_kernel_sub l β (hf.comp measurable_swap)
-  calc
-    _ = ∫⁻ b : skewAdjoint A, ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' (β - b) ∂l b ∂skewMeasure :=
-      hl.lintegral_quadricIndex h_meas
-    _ = ∫⁻ b : skewAdjoint A, ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' b ∂l (β - b)
-          ∂skewMeasure := by
-      rw [← lintegral_sub_left_eq_self _ β]
-      simp only [_root_.sub_sub_cancel]
-    _ = ∫⁻ b : skewAdjoint A, ∫⁻ z : B → A, ∫⁻ y : κ → A, f (y, z) ∂l (β - b) ∂l' b ∂skewMeasure :=
-      lintegral_congr fun b ↦ lintegral_lintegral_swap (by fun_prop)
-    _ = _ := (hl'.lintegral_quadricIndex h_meas').symm
-
 end IsDisintegration
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [Fintype B] [Fintype κ] in
@@ -260,47 +219,32 @@ private lemma IsDisintegration.map_compProd_quadricMeasure [DecidableEq B] [Deci
     (h_orth : ∀ (i : B) (k : κ), T (e (inr i)) k = (1 : Matrix κ κ A) (e (inr i)) k)
     (β : skewAdjoint A) (h_join : Measurable (blockJoin (A := A) e)) :
     (volume ⊗ₘ quadricBlockKernel l T e β).map (blockJoin e) = quadricMeasure T β := by
-  classical
   let T₂ : Matrix κ₂ κ₂ A := T.submatrix (e ∘ inl) (e ∘ inl)
   have hT₂ : T₂ᴴ = T₂ := by rw [conjTranspose_submatrix, hT]
   have h_split : T.submatrix e e = fromBlocks T₂ 0 0 1 :=
     submatrix_eq_fromBlocks_one_of_orthonormal hT e h_orth
-  have h_chart (t : A) (w : κ₂ → A) (z : B → A) (a : skewAdjoint A) :
-      flatChart T β ((t, (w ⊕ᵥ z) ∘ e.symm), a) =
-        blockJoin e (flatChart T₂ (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ((t, w), a), z) :=
-    flatChart_sumElim_comp_symm h_split β t w z a
   obtain ⟨q, _, hq⟩ : ∃ q : Kernel (skewAdjoint A) (Fin 2 ⊕ κ₂ → A), IsSFiniteKernel q ∧
       ∀ b : skewAdjoint A, q b = quadricMeasure T₂ b :=
     exists_kernel_eq_map (volume.prod skewMeasure) (measurable_flatChart (T := T₂))
   have h_dis : IsDisintegration volume (planeSumGram T₂) q := by
     rw [funext hq]
     exact isDisintegration_quadricMeasure hT₂
-  let ζ : Kernel (Fin 2 ⊕ κ₂ → A) (B → A) := quadricBlockKernel l T e β
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  -- Swap the two orthogonal parts, then realize the `T₂` quadric kernel via its flat chart.
+  have h_swap := Measurable.compProd_comap_sub_eq_map_swap (by fun_prop) (by fun_prop)
+    (fun _ ↦ h_dis.lintegral_quadricIndex) (fun _ ↦ hl.lintegral_quadricIndex) β
+  let chart (z : B → A) := flatChart T₂ (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z))
+  have h_realize := (q.comap (fun z : B → A ↦ β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z))
+    (by fun_prop)).map_prod_eq_compProd_of_map (μ := volume) (volume.prod skewMeasure)
+    chart (by fun_prop) fun z ↦ (hq _).symm
   -- Join `z` in the block and `w` outside it to one vector of A^κ.
-  let coords (p : (B → A) × (A × (κ₂ → A)) × skewAdjoint A) : (A × (κ → A)) × skewAdjoint A :=
-    ((p.2.1.1, (p.2.1.2 ⊕ᵥ p.1) ∘ e.symm), p.2.2)
-  have h_coords : MeasurePreserving coords
-      (volume.prod (volume.prod skewMeasure)) (volume.prod skewMeasure) :=
-    measurePreserving_join_coordinates e
-  have h_meas : Measurable fun x : (A × (κ → A)) × skewAdjoint A ↦ f (flatChart T β x) := by
-    fun_prop
-  calc
-    ∫⁻ x, f x ∂(volume ⊗ₘ ζ).map (blockJoin e) =
-        ∫⁻ y, ∫⁻ z, f (blockJoin e (y, z)) ∂ζ y ∂volume := by
-      rw [lintegral_map hf h_join,
-        lintegral_compProd (f := fun p ↦ f (blockJoin e p)) (hf.comp h_join)]
-    _ = ∫⁻ z, ∫⁻ y, f (blockJoin e (y, z)) ∂q (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ∂volume :=
-      h_dis.lintegral_lintegral_comm hl β (hf.comp h_join)
-    _ = ∫⁻ z, ∫⁻ x, f (flatChart T β (coords (z, x))) ∂volume.prod skewMeasure ∂volume := by
-      refine lintegral_congr fun z ↦ ?_
-      rw [hq, lintegral_map (by fun_prop) (by fun_prop)]
-      exact lintegral_congr fun ⟨⟨t, w⟩, a⟩ ↦ congrArg f (h_chart t w z a).symm
-    _ = ∫⁻ x, f x ∂quadricMeasure T β := by
-      have h_pullback : Measurable fun p ↦ f (flatChart T β (coords p)) :=
-        h_meas.comp h_coords.measurable
-      rw [← lintegral_prod _ h_pullback.aemeasurable, h_coords.lintegral_comp h_meas,
-        lintegral_map hf (by fun_prop)]
+  have h_eq : (blockJoin e ∘ Prod.swap) ∘ (fun p : (B → A) × _ ↦ (p.1, chart p.1 p.2)) =
+      flatChart T β ∘ fun p : (B → A) × (A × (κ₂ → A)) × skewAdjoint A ↦
+        ((p.2.1.1, (p.2.1.2 ⊕ᵥ p.1) ∘ e.symm), p.2.2) :=
+    funext fun ⟨z, ⟨t, w⟩, a⟩ ↦ (flatChart_sumElim_comp_symm h_split β t w z a).symm
+  rw [h_swap, ← h_realize, Measure.map_map h_join measurable_swap,
+    Measure.map_map (h_join.comp measurable_swap) (by fun_prop), h_eq,
+    ← Measure.map_map (by fun_prop) (measurePreserving_join_coordinates e).measurable,
+    (measurePreserving_join_coordinates e).map_eq]
 
 /-- Let the measures l(b) on A^B, for skew b, disintegrate the volume along x ↦ x*x, so l(b) is the
 fibre measure on x*x = δ⁻¹b with δ the skew unit of the place, and let each give mass at most M to
