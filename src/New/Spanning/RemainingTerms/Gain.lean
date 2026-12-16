@@ -591,9 +591,7 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   obtain ⟨p, e, -, hp, h_basis⟩ :=
     exists_sublatticeBasis_eq_finAdeleMatrix_mul (S.gram_classCoordX₀ c) (commonLink γ γ')
   obtain ⟨r, -, hr⟩ := hv
-  have hv_eq : v = finAdeleMatrix p *ᵥ (e.val *ᵥ r) := by
-    rw [← hr, h_basis, mulVec_mulVec]
-    rfl
+  have hv_eq : v = finAdeleMatrix p *ᵥ (e.val *ᵥ r) := by simp_all
   set P : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin (finrank E (commonLink γ γ'))) E :=
     fromBlocks 1 0 0 (fromRows (fromRows p 0) 0) with hP
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
@@ -725,8 +723,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem hw_mem, _,
     Submodule.smul_mem_pointwise_smul _ _ _ ⟨a, ha, rfl⟩, ?_⟩
   simp only [LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply]
-  rw [hw_products, h_value]
-  abel
+  grind
 
 omit [HasEnoughRootsOfUnity E 5040] in
 lemma pairLattice_eq_commonPart_inf :

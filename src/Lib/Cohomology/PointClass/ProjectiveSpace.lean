@@ -8,6 +8,7 @@ import Lib.Cohomology.Etale.RelativeChains
 import Lib.PadicComparison.Primitive.TiltProducts
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 /-!
 # Projective space as a functor, and injective pull-back along Noether normalisation
