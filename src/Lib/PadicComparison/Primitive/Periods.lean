@@ -1,7 +1,8 @@
 module
 
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.WittVector.BaseChange
+import TauCeti.RingTheory.WittVector.Defs
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -62,24 +63,6 @@ variable {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S] [Algebr
 noncomputable local instance : Algebra ℤ_[p] b := .compHom _ (constantCoeff.comp (fromPadicInt p))
 
 local instance : IsScalarTower ℤ_[p] (ZMod p) b := .of_compHom ..
-
-/-- Let `q` and `π` be additive maps on `X` with kernel the multiples of `m`, and `q` onto. If
-`π ∘ j` is a reduction modulo `m` (onto, with kernel the multiples of `m`), then so is `q ∘ j`. -/
-lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddGroup X]
-    [AddGroup Y] [AddGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
-    (hq : IsReductionMod m q) (hπ : Function.Exact (fun x : X ↦ m • x) π)
-    (hj : IsReductionMod m (π ∘ j)) :
-    IsReductionMod m (q ∘ j) := by
-  obtain ⟨hq_surj, hq_ker⟩ := hq
-  obtain ⟨hj_surj, hj_ker⟩ := hj
-  -- `q` and `π` have the same kernel, the multiples of `m`.
-  have h_ker (x : X) : q x = 0 ↔ π x = 0 := (hq_ker x).trans (hπ x).symm
-  refine ⟨fun y ↦ ?_, fun w ↦ (h_ker (j w)).trans (hj_ker w)⟩
-  -- Write `y = q x`. Some `w` has `π (j w) = π x`, so `q` kills `j w - x` too.
-  obtain ⟨x, rfl⟩ := hq_surj y
-  obtain ⟨w, hw : π (j w) = π x⟩ := hj_surj (π x)
-  have h_diff : q (j w - x) = 0 := (h_ker _).mpr (by simp [hw])
-  exact ⟨w, by simpa [sub_eq_zero] using h_diff⟩
 
 variable (p) in
 /-- The functor from test rings to `ℤ_[p]`-algebras sending `A` to `W(L)`, where `L` is the ring
@@ -173,48 +156,6 @@ lemma isPerfectTorsionFree_oFlatLocConst (A : TestRing) :
   -- `O♭ ⊗ LC(A)` is torsion-free over the domain `O♭`, and `pFlat ≠ 0`.
   exact .of_ne_zero (M := _ ⊗ _) pFlat_ne_zero
 
-variable (S) in
-/-- For an `𝔽_p`-algebra `B`, the `S`-linear isomorphism
-`S ⊗_{ℤ_p} B ≃ₗ[S] S ⊗_{A_inf} (O♭ ⊗_{𝔽_p} B)` induced by the reduction `A_inf → O♭` modulo `p`
-and cancellation of base change `ℤ_p → A_inf → S`. -/
-private noncomputable def tensorModPEquiv (B : CommAlg (ZMod p)) :
-    S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) :=
-  let f : Ainf →ₗ[Ainf] OFlat := Algebra.linearMap Ainf OFlat
-  have : IsScalarTower ℤ_[p] Ainf OFlat := .of_compHom ..
-  have : CompatibleSMul ℤ_[p] (ZMod p) OFlat B :=
-    .of_algebraMap_surjective _ _ (ringHom_surjective _)
-  -- `A_inf ⊗ B = O♭ ⊗ B` over `ℤ_[p]`, because `p` kills `B` and `f` is reduction modulo `p`.
-  have hf_bij : Function.Bijective (rTensor ℤ_[p] B f) :=
-    (isReductionMod_constantCoeff OFlat _).bijective_rTensor
-      (f.restrictScalars ℤ_[p]) (ZModModule.char_nsmul_eq_zero p)
-  (cancelBaseChange ℤ_[p] Ainf S S B).symm ≪≫ₗ congr (.refl S S)
-    (.ofBijective (rTensor ℤ_[p] B f) hf_bij ≪≫ₗ
-      equivOfCompatibleSMul (ZMod p) ℤ_[p] Ainf OFlat B)
-
-/-- `tensorModPEquiv` sends `s ⊗ x` to `s ⊗ (1 ⊗ x)`. -/
-private lemma tensorModPEquiv_tmul (B : CommAlg (ZMod p)) (s : S) (x : B) :
-    tensorModPEquiv S B (s ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x) := by
-  change s ⊗ₜ (Algebra.linearMap Ainf OFlat 1 ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x)
-  simp
-
-/-- The zeroth Witt coordinate `W(LC(A)) → LC(A)` as a `ℤ_[p]`-algebra map. -/
-private noncomputable abbrev wittLocConstZeroCoord (A : TestRing) :
-    (wittLocConst p).obj A →ₐ[ℤ_[p]] locConstAlg.obj A.obj :=
-  { toRingHom := constantCoeff, commutes' := fun _ ↦ congrArg (algebraMap _ _) (cast_id p _) }
-
-/-- The base-change map `wittLocConstBaseChange S` intertwines the zeroth Witt coordinates on
-`S ⊗ W(LC(A))` and `S ⊗ W(O♭ ⊗ LC(A))` through `tensorModPEquiv S (locConstAlg.obj A.obj)`. -/
-private lemma wittConstCoeff_comp_wittLocConstBaseChange (A : TestRing) :
-    (wittConstCoeff (oFlatLocConst.obj A)).baseChange S ∘ₗ
-        ((wittLocConstBaseChange S).app A).hom.toLinearMap =
-      (tensorModPEquiv S (locConstAlg.obj A.obj)).toLinearMap ∘ₗ
-        (wittLocConstZeroCoord A).toLinearMap.baseChange S := by
-  refine ext fun a x ↦ ?_
-  change _ ⊗ₜ (_ ⊗ₜ _) = tensorModPEquiv S (locConstAlg.obj A.obj) (a ⊗ₜ wittLocConstZeroCoord A x)
-  rw [tensorModPEquiv_tmul]
-  congr 1
-  simp
-
 /-- Let `S` be an `A_inf`-algebra, `A` a test ring and `L` the ring of locally constant functions
 `Spec A → 𝔽_p`. The map `S ⊗ W(L) → S ⊗ W(O♭ ⊗ L)` (`wittLocConstBaseChange`) is bijective
 modulo `p`: followed by a reduction `q` modulo `p` of the target (`IsReductionMod p q`: `q` onto,
@@ -222,26 +163,36 @@ with kernel the multiples of `p`), it is a reduction modulo `p` of the source. -
 lemma IsReductionMod.comp_wittLocConstBaseChange (A : TestRing) {Y : Type} [AddCommGroup Y]
     {q : (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S).obj A →+ Y} (hq : IsReductionMod p q) :
     IsReductionMod p (q ∘ (wittLocConstBaseChange S).app A) := by
-  -- The zeroth Witt coordinates reduce the source to `S ⊗ B` and the target to `S ⊗ (O♭ ⊗ B)`,
-  -- where `B` is the ring of locally constant functions; `tensorModPEquiv` identifies the two.
-  have h_perfect : PerfectRing (oFlatLocConst.obj A) p :=
-    (isPerfectTorsionFree_oFlatLocConst A).1
   let B : CommAlg (ZMod p) := locConstAlg.obj A.obj
-  have h_source : IsReductionMod p ((wittLocConstZeroCoord A).toLinearMap.lTensor S) :=
-    (isReductionMod_constantCoeff (ZMod p) _).lTensor
-  have h_target : IsReductionMod p ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S) :=
-    (isReductionMod_constantCoeff OFlat _).lTensor
-  let E : S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) := tensorModPEquiv S B
-  -- `baseChange S` and `lTensor S` are the same function.
-  have h_comp :
-      (wittConstCoeff (oFlatLocConst.obj A)).lTensor S ∘ (wittLocConstBaseChange S).app A =
-        E ∘ (wittLocConstZeroCoord A).toLinearMap.lTensor S :=
-    congrArg DFunLike.coe (wittConstCoeff_comp_wittLocConstBaseChange (S := S) A)
-  exact hq.comp_of_exact_of_comp
-    (π := ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S).toAddMonoidHom) h_target.right
-    (by
-      rw [LinearMap.toAddMonoidHom_coe, h_comp]
-      exact ⟨E.surjective.comp h_source.left, fun x ↦ E.map_eq_zero_iff.trans (h_source.right x)⟩)
+  let _ : Algebra ℤ_[p] (WittVector p B) := ((wittLocConst p).obj A).algebra
+  let _ : Algebra Ainf (WittVector p (OFlat ⊗[ZMod p] B)) :=
+    ((oFlatLocConst ⋙ wittFunctor).obj A).algebra
+  let f : S ⊗[ℤ_[p]] WittVector p B →ₐ[S] S ⊗[Ainf] WittVector p (OFlat ⊗[ZMod p] B) :=
+    ((wittLocConstBaseChange S).app A).hom
+  let q' : S ⊗[Ainf] WittVector p (OFlat ⊗[ZMod p] B) →+ Y := q
+  change IsReductionMod p (q' ∘ f)
+  -- If `B` is trivial, both Witt-vector rings and `Y` are subsingletons.
+  rcases subsingleton_or_nontrivial B with _ | _
+  · have : Subsingleton Y := hq.left.subsingleton (α := S ⊗[Ainf] WittVector p (OFlat ⊗[ZMod p] B))
+    exact ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩,
+      fun _ ↦ ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
+  have : CharP B p := .of_ringHom_of_ne_zero (algebraMap (ZMod p) B) p NeZero.out
+  have : IsScalarTower ℤ_[p] Ainf OFlat := .of_compHom ..
+  -- Identify `wittLocConstBaseChange` with `WittVector.tensorBaseChange` on pure tensors.
+  have h_eq : f = tensorBaseChange p fun _ ↦ WittVector.ext fun _ ↦
+      (Algebra.TensorProduct.includeRight.commutes _).trans (congrArg _ (cast_id p _)) :=
+    AlgHom.ext fun z ↦ z.inductionOn
+      (fun s _ ↦ by rw [tensorBaseChange_tmul]; exact congrArg (· ⊗ₜ _) (mul_one s))
+      (fun _ _ h₁ h₂ ↦ by rw [_root_.map_add, _root_.map_add, h₁, h₂])
+  -- `O♭` and `B` are perfect, so `WittVector.tensorBaseChange` preserves reductions modulo `p`.
+  rw [h_eq]
+  exact surjective_and_exact_comp_tensorBaseChange p _
+    PerfectRing.bijective_frobenius.surjective (ringHom_surjective _) (fun _ ↦ rfl)
+    (fun w x ↦ by
+      rw [Algebra.smul_def, mul_coeff_zero, Algebra.smul_def]
+      exact congrArg (· * x.coeff 0) (congrArg (algebraMap (ZMod p) B) (cast_id p _)))
+    (fun r x ↦ (mul_coeff_zero ..).trans (Algebra.smul_def (r.coeff 0) (x.coeff 0)).symm)
+    PerfectRing.bijective_frobenius.surjective hq.left hq.right
 
 /-- `ℤ_[p]` is `p`-torsion-free and `p`-adically complete. -/
 private lemma isCompleteTorsionFree_padicInt : IsCompleteTorsionFree ℤ_[p] where
