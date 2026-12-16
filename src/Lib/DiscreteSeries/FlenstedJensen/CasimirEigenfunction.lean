@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import Mathlib.Topology.Germ
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 public import Lib.General.Analysis.GaussianIntegral
@@ -39,8 +40,7 @@ eigenfunction of the Casimir operator of `gl_n`.
 * `New.flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose`,
   `New.dsCoeff_eq_integral_of_eq_mul_mul_conjTranspose`: the value as an integral over `K` for any
   splitting `g = p z qᴴ` with `p`, `q` block diagonal and `z` accretive.
-* `New.DiscreteSeries.splitCoeff_triangular_mul_mul_triangular`,
-  `New.DiscreteSeries.flenstedJensen_triangular_mul_mul_triangular`: block diagonal triangular
+* `New.DiscreteSeries.flenstedJensen_triangular_mul_mul_triangular`: block diagonal triangular
   factors, lower on the left and upper on the right, come out as characters.
 * `New.casimir_dsCoeffSmooth`: the function c_λ (`New.HCParam.dsCoeffSmooth`, l = 2λ) on U(diag ε)
   is an eigenfunction of the Casimir operator Σ_{a,b} E_ab E_ba of gl_n, acting by right derivatives
@@ -177,46 +177,43 @@ section
 
 omit [DecidableEq n]
 
-variable {h : ℕ} (hl : l.HasGap h)
-
-include hl
+/-- `New.paramAddRho` agrees pointwise with `TauCeti.paramAddRho`. -/
+private lemma paramAddRho_eq_tauCeti (l : n → ℤ) :
+    paramAddRho l = TauCeti.paramAddRho l := by
+  funext i
+  simp only [paramAddRho, TauCeti.paramAddRho_def, twoRho, TauCeti.twoRhoOn_def, Pi.top_apply,
+    Prop.top_eq_true]
 
 /-- For a parameter `l = 2λ` of gap `h`, the entries of `λ + ρ = paramAddRho l`, with ρ the half sum
 of the roots positive for `l`, are ordered as those of `l`. -/
-theorem HCParam.HasGap.paramAddRho_lt_iff {i j : n} :
+theorem HCParam.HasGap.paramAddRho_lt_iff {h : ℕ} (_ : l.HasGap h) {i j : n} :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
-  grind [paramAddRho, HasGap]
+  rw [paramAddRho_eq_tauCeti]
+  exact TauCeti.paramAddRho_lt_iff l i j
 
 /-- For a parameter `l = 2λ` of gap `h`, the weight `-(λ + ρ)` is dominant for the order `l` with
 all signs equal: its entries decrease as those of `l` increase. -/
-theorem HCParam.HasGap.isKDominant_neg_paramAddRho :
+theorem HCParam.HasGap.isKDominant_neg_paramAddRho {h : ℕ} (_ : l.HasGap h) :
     IsKDominant 1 l (-paramAddRho l) := by
-  simp_all [IsKDominant, hl.paramAddRho_lt_iff, le_of_lt]
+  rw [paramAddRho_eq_tauCeti]
+  exact TauCeti.isKDominant_iff.1 (TauCeti.isKDominant_neg_paramAddRho (1 : n → ℤˣ) l)
 
 /-- For a parameter l = 2λ of gap h, the weight Λ = λ+ρ−2ρ_c, with 2ρ_c the sum of the roots
 e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the order −l: Λ_j ≤ Λ_i whenever
 ε_i = ε_j and l_j < l_i. -/
-theorem HCParam.HasGap.isKDominant_lowestKType :
+theorem HCParam.HasGap.isKDominant_lowestKType {h : ℕ} (hl : l.HasGap h) :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (_ : -l i < -l j)
-  -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
-  -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
-  let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}
-  have h_card : #s ≤ #(Ico (l j) (l i)) :=
-    card_le_card_of_injOn (fun x ↦ l x.1 - x.2) (by grind [Set.MapsTo]) fun _ ↦ by grind [HasGap]
-  have h_count : (#s : ℤ) = ∑ a : n,
-      ((if l j ≤ l a ∧ l a < l i then 1 else 0) + (if l j < l a ∧ l a ≤ l i then 1 else 0)) := by
-    simp [s, ← sum_boole, Fintype.sum_prod_type]
-  have h_value (m : n) : 2 * l.lowestKType m - l m =
-      twoRho l (fun a b ↦ ε a ≠ ε b) m - twoRho l (fun a b ↦ ε a = ε b) m := by
-    linarith [two_mul_lowestKType hl m]
-  -- `2 * l.lowestKType - l` is a difference of `twoRho` terms. To its value at `j` less its value
-  -- at `i`, each index `a` contributes at most the number of `l a`, `l a - 1` in that interval.
-  have h_diff : 2 * l.lowestKType j - l j - (2 * l.lowestKType i - l i) ≤ #s := by
-    simp only [h_value, twoRho, h_count, ← sum_boole, h_sign, ← sum_sub_distrib]
-    refine sum_le_sum fun a _ ↦ ?_
-    lia
-  grind [Int.card_Ico]
+  -- Entries of `l` all share the parity of `card n - 1`, so pairwise differences are even.
+  have hpar (a b : n) : Even (l a - l b) := by
+    have hsub : l a - l b = (l a + Fintype.card n - 1) - (l b + Fintype.card n - 1) := by ring
+    rw [hsub]
+    exact (hl.parity a).sub (hl.parity b)
+  have h_eq : l.lowestKType = TauCeti.lowestKType ε l := by
+    funext i
+    simp only [lowestKType, TauCeti.lowestKType_def, paramAddRho_eq_tauCeti, twoRho,
+      TauCeti.twoRhoOn_def]
+  rw [h_eq]
+  exact TauCeti.isKDominant_iff.1 (TauCeti.isKDominant_lowestKType ε hl.injective hpar)
 
 end
 
@@ -478,71 +475,10 @@ theorem flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose {h : ℕ} (hl : l
   simp only [h_value, HCParam.splittingIntegral, HCParam.splittingIntegrand, h_middle, h_denom,
     conj_weightMinors, conjTranspose_mul]
 
-/-! ### The coefficient as a holomorphic function on the set of products -/
-
-variable (ε) in
-/-- The set of the matrices `g` for which `z = a⁻¹ g` is accretive (`z + zᴴ > 0`) for some `a` that
-is block diagonal for the signs `ε`; such an `a` is invertible. These are the products `p z qᴴ` with
-`p`, `q` invertible and block diagonal and `z` accretive; see `New.mem_splittable_iff`. -/
-def splittable : Set (Matrix n n ℂ) :=
-  {g : Matrix n n ℂ | ∃ a ∈ blockDiagAlg ε, (a⁻¹ * g).IsAccretive}
-
-/-- A matrix lies in `New.splittable ε` if and only if it is a product `p z qᴴ` with `p`, `q`
-invertible and block diagonal for the signs `ε` and `z` accretive. -/
-theorem mem_splittable_iff {g : Matrix n n ℂ} :
-    g ∈ splittable ε ↔ ∃ p ∈ blockDiagAlg ε, ∃ q ∈ blockDiagAlg ε, ∃ z : Matrix n n ℂ,
-      p.det ≠ 0 ∧ q.det ≠ 0 ∧ z.IsAccretive ∧ g = p * z * qᴴ := by
-  constructor
-  · rintro ⟨a, ha, ha_acc⟩
-    obtain ⟨ha_det, -⟩ : a.det ≠ 0 ∧ g.det ≠ 0 := by simpa using ha_acc.det_ne_zero
-    exact ⟨a, ha, 1, one_mem _, a⁻¹ * g, ha_det, by simp, ha_acc, by simp [ha_det]⟩
-  · rintro ⟨p, hp, q, hq, z, hp_det, hq_det, hz, rfl⟩
-    have h_left : (p * q⁻¹)⁻¹ * (p * z * qᴴ) = qᴴᴴ * z * qᴴ := by
-      simp [Matrix.mul_inv_rev, mul_assoc, hp_det, hq_det]
-    refine ⟨p * q⁻¹, mul_mem hp (blockDiagAlg.inv_mem hq), ?_⟩
-    rw [h_left]
-    exact hz.conjTranspose_mul_mul (by simp [hq_det])
-
 /-- If `a⁻¹ g` is accretive, then so is `a⁻¹ x` for all `x` near `g`. -/
 theorem eventually_isAccretive_inv_mul {a g : Matrix n n ℂ} (h_acc : (a⁻¹ * g).IsAccretive) :
     ∀ᶠ x : Matrix n n ℂ in nhds g, (a⁻¹ * x).IsAccretive :=
   (continuous_const_mul a⁻¹).continuousAt.eventually h_acc.setOf_mem_nhds
-
-open scoped Classical in
-/-- The coefficient on the set `New.splittable ε` of products: Flensted-Jensen's integral at
-`(a, a⁻¹ g)` for a chosen block diagonal `a` with `a⁻¹ g` accretive, and `0` off this set. -/
-noncomputable def HCParam.splitCoeff (l : HCParam ε) (g : Matrix n n ℂ) : ℂ :=
-  if h_mem : g ∈ splittable ε then l.flenstedJensen h_mem.choose (h_mem.choose⁻¹ * g) else 0
-
-/-- For a parameter `l` of gap `h`, the coefficient `l.splitCoeff g` is Flensted-Jensen's integral
-at `(a, a⁻¹ g)` for every block diagonal `a` with `a⁻¹ g` accretive. -/
-theorem splitCoeff_eq_flenstedJensen {h : ℕ} (hl : l.HasGap h) {g a : Matrix n n ℂ}
-    (ha : a ∈ blockDiagAlg ε) (ha_acc : (a⁻¹ * g).IsAccretive) :
-    l.splitCoeff g = l.flenstedJensen a (a⁻¹ * g) := by
-  have h_mem : g ∈ splittable ε := ⟨a, ha, ha_acc⟩
-  rw [HCParam.splitCoeff, dite_eq_left h_mem]
-  obtain ⟨hb, hb_acc⟩ := h_mem.choose_spec
-  exact flenstedJensen_eq_of_accretive hl ha ha_acc hb hb_acc
-
-/-- The coefficient at a product. Let `l = 2λ` be a parameter of gap `h`: its entries are distinct
-and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Let `p`, `q` be
-invertible and block diagonal (commuting with `diag ε`) and `z` accretive (`z + zᴴ > 0`). Consider
-`l.splitCoeff`, which at a matrix `g` with `a⁻¹ g` accretive for some block diagonal `a` is
-Flensted-Jensen's integral at `(a, a⁻¹ g)` for a chosen such `a`, and is `0` elsewhere. Then
-`l.splitCoeff (p z qᴴ)` is `∫_K m_Λ(p k) conj m_Λ(q k) / m_{-λ-ρ}(kᴴ z k) dk / ∫_K |m_Λ|²`; here
-`K = U(diag ε) ∩ U(n)` carries its Haar measure of mass one, `m_w = weightMinors w` is the product
-of principal minors of weight `w`, `Λ = l.lowestKType` and `λ + ρ = paramAddRho l`. -/
-theorem splitCoeff_mul_mul_conjTranspose {h : ℕ} (hl : l.HasGap h) {p q z : Matrix n n ℂ}
-    (hp : p ∈ blockDiagAlg ε) (hq : q ∈ blockDiagAlg ε) (hp_det : p.det ≠ 0) (hq_det : q.det ≠ 0)
-    (hz : z.IsAccretive) :
-    l.splitCoeff (p * z * qᴴ) =
-      (∫ k : maxCompactU ε, weightMinors l.lowestKType (p * k) *
-          conj (weightMinors l.lowestKType (q * k)) /
-          weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z * k) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
-  obtain ⟨a, ha, ha_acc⟩ := mem_splittable_iff.2 ⟨p, hp, q, hq, z, hp_det, hq_det, hz, rfl⟩
-  rw [splitCoeff_eq_flenstedJensen hl ha ha_acc]
-  exact flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl ha ha_acc hp hq hz rfl
 
 /-- The coefficient in any splitting. Let `l = 2λ` be a parameter of gap `m`: its entries are
 distinct and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ m` whenever `ε i ≠ ε j`. Let `g` in
@@ -573,41 +509,6 @@ open Matrix MeasureTheory ComplexConjugate ComplexOrder
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {h : ℕ}
 
-/-- Let `l = 2λ` be a parameter of gap `h` (in particular with distinct entries), and let `b'` and
-`b` be block diagonal and invertible, with `b'` lower and `b` upper triangular in the order of
-decreasing `l`. Let `c = l.splitCoeff` be Flensted-Jensen's integral at `(a, a⁻¹ g)` for a block
-diagonal `a` with `a⁻¹ g` accretive, on the open set `New.splittable ε` of the products `p z qᴴ`
-with `p`, `q` invertible and block diagonal and `z` accretive (`z + zᴴ > 0`). Then for `g` in this
-set, `c (b' g b) = b' ^ Λ b ^ Λ c g`, where `b ^ Λ = ∏ i, b i i ^ Λ i` and `Λ = l.lowestKType` is
-the highest weight of the lowest `K`-type. -/
-theorem splitCoeff_triangular_mul_mul_triangular {l : HCParam ε} (hl : l.HasGap h)
-    {b' g b : Matrix n n ℂ} (hb'_mem : b' ∈ blockDiagAlg ε) (hb' : IsBorelMatrix l b')
-    (hb_mem : b ∈ blockDiagAlg ε) (hb : IsBorelMatrix (-l) b) (hg : g ∈ splittable ε) :
-    l.splitCoeff (b' * g * b) =
-      diagChar l.lowestKType b' * diagChar l.lowestKType b * l.splitCoeff g := by
-  -- Replace `p`, `q` by `b' p`, `bᴴ q` in the integral; both factors come out of the minors.
-  obtain ⟨p, hp, q, hq, z, hp_det, hq_det, hz, rfl⟩ := mem_splittable_iff.1 hg
-  have hb_adj_mem : bᴴ ∈ blockDiagAlg ε := conjTranspose_mem_blockDiagAlg hb_mem
-  have hb_adj : IsBorelMatrix l bᴴ := isBorelMatrix_conjTranspose hb
-  have h_minors {a x : Matrix n n ℂ} (ha_mem : a ∈ blockDiagAlg ε) (ha : IsBorelMatrix l a)
-      (hx : x.det ≠ 0) (k : maxCompactU ε) : weightMinors l.lowestKType (a * x * k) =
-        diagChar l.lowestKType a * weightMinors l.lowestKType (x * k) := by
-    rw [mul_assoc]
-    exact hl.isKDominant_lowestKType.weightMinors_oppBorel_mul hl.neg.injective
-      (by simp [hx, GeneralLinearGroup.det_ne_zero]) ha_mem (by rwa [neg_neg])
-  have h_char : conj (diagChar l.lowestKType bᴴ) = diagChar l.lowestKType b := by simp [diagChar]
-  have h_split : b' * (p * z * qᴴ) * b = b' * p * z * (bᴴ * q)ᴴ := by simp [mul_assoc]
-  have hb'p : (b' * p).det ≠ 0 := by simp [hb'.right, hp_det]
-  have hbq : (bᴴ * q).det ≠ 0 := by simp [hb.right, hq_det]
-  rw [h_split, splitCoeff_mul_mul_conjTranspose hl hp hq hp_det hq_det hz,
-    splitCoeff_mul_mul_conjTranspose hl (mul_mem hb'_mem hp) (mul_mem hb_adj_mem hq) hb'p hbq hz,
-    ← mul_div_assoc, ← integral_const_mul]
-  -- Both sides now have the same denominator, and the integrands agree at each `k`.
-  congr 1
-  refine integral_congr_ae (.of_forall fun k ↦ ?_)
-  simp only [h_minors hb'_mem hb' hp_det, h_minors hb_adj_mem hb_adj hq_det, map_mul, h_char]
-  ring
-
 /-- Let `l = 2λ` be a parameter of gap `h` (in particular with distinct entries), and
 let `b'` and `b` be block diagonal and invertible, `b'` lower and `b` upper triangular in the order
 of decreasing `l`. If `y` and `b' y b` are accretive (positive definite Hermitian part), then
@@ -619,12 +520,24 @@ theorem flenstedJensen_triangular_mul_mul_triangular {l : HCParam ε} (hl : l.Ha
     (hb'yb : (b' * y * b).IsAccretive) :
     l.flenstedJensen 1 (b' * y * b) =
       diagChar l.lowestKType b' * diagChar l.lowestKType b * l.flenstedJensen 1 y := by
-  -- At an accretive matrix the left factor `1` is admissible.
-  have h_value {x : Matrix n n ℂ} (hx : x.IsAccretive) : l.flenstedJensen 1 x = l.splitCoeff x := by
-    simpa using (splitCoeff_eq_flenstedJensen hl (one_mem _) (by simpa using hx)).symm
-  rw [h_value hy, h_value hb'yb]
-  exact splitCoeff_triangular_mul_mul_triangular hl hb'_mem hb' hb_mem hb
-    ⟨1, one_mem _, by simpa using hy⟩
+  -- Write `b' * y * b = b' * y * (bᴴ)ᴴ`; both triangular factors come out of the minors.
+  have hb_adj_mem : bᴴ ∈ blockDiagAlg ε := conjTranspose_mem_blockDiagAlg hb_mem
+  have hb_adj : IsBorelMatrix l bᴴ := isBorelMatrix_conjTranspose hb
+  have h_minors {a : Matrix n n ℂ} (ha_mem : a ∈ blockDiagAlg ε) (ha : IsBorelMatrix l a)
+      (k : maxCompactU ε) : weightMinors l.lowestKType (a * k) =
+        diagChar l.lowestKType a * weightMinors l.lowestKType k :=
+    hl.isKDominant_lowestKType.weightMinors_oppBorel_mul hl.neg.injective
+      (GeneralLinearGroup.det_ne_zero _) ha_mem (by rwa [neg_neg])
+  have h_split := flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl (one_mem _)
+    (by rwa [inv_one, one_mul]) hb'_mem hb_adj_mem hy (by rw [conjTranspose_conjTranspose])
+  have h_char : conj (diagChar l.lowestKType bᴴ) = diagChar l.lowestKType b := by simp [diagChar]
+  rw [inv_one, one_mul] at h_split
+  rw [h_split, flenstedJensen, ← mul_div_assoc, ← integral_const_mul]
+  -- Both sides now have the same denominator, and the integrands agree at each `k`.
+  congr 1
+  refine integral_congr_ae (.of_forall fun k ↦ ?_)
+  simp only [h_minors hb'_mem hb', h_minors hb_adj_mem hb_adj, one_mul, map_mul, h_char]
+  ring
 
 end New.DiscreteSeries
 
