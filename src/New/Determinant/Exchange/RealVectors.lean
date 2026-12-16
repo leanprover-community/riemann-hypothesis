@@ -1,12 +1,10 @@
 module
 
-public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Matrix.Exponential.ContDiff
+import TauCeti.Analysis.Matrix.UnitaryGroup.LocalWitt
 public import New.Determinant.Exchange.LargeTriple
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.General.Analysis.MeanValueAndTaylor
@@ -229,35 +227,6 @@ lemma exists_isSchwartzVector_realSlice_zero_eq (A : X.Splitting W₁ b) [IsBase
     ExistsContDiffBumpBase.u_nonneg 0 hτ_zero
   exact ⟨w, hw, hw_zero⟩
 
-/-- Let `L` be an analytic map of square matrices with `L 1 = 0`. Then the map
-`a ↦ exp (L a) * (a - L a)`, whose derivative at `1` is the identity, has a smooth right inverse
-`A` near `1`. -/
-private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m ℂ}
-    (hL_smooth : ContDiff ℝ ω L) (hL₁ : L 1 = 0) :
-    ∃ A : Matrix m m ℂ → Matrix m m ℂ, ContDiff ℝ ∞ A ∧
-      ∀ᶠ z in nhds 1, NormedSpace.exp (L (A z)) * (A z - L (A z)) = z := by
-  let T (a : Matrix m m ℂ) : Matrix m m ℂ := NormedSpace.exp (L a) * (a - L a)
-  have hT₁ : T 1 = 1 := by
-    simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
-  have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
-    obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
-    open Norms.L2Operator in
-      -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by rw [hL₁]; exact hasFDerivAt_exp_zero) hL').fun_mul'
-        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
-      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
-        MulOpposite.op_one]
-      ext x : 1
-      change x - L' x + (1 : (Matrix m m ℂ)ᵐᵒᵖ) • (L' x) = x
-      simp
-  have hT : ContDiffAt ℝ ω T 1 :=
-    (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
-      (contDiff_id.sub hL_smooth)).contDiffAt
-  obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
-    (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
-  rw [← hT₁]
-  exact ⟨A, hA, (h_eq.fun_comp T).trans (HasStrictFDerivAt.eventually_right_inverse _)⟩
-
 /-- A smooth local form of Witt's theorem, for spans. Let `J` be Hermitian and `x` a frame
 (a matrix of column vectors) with invertible Gram matrix `xᴴ * J * x`. There are elements `k y` of
 the unitary group `U J`, indexed by all frames `y`, such that the matrix of `k y` is a smooth
@@ -268,44 +237,15 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
     ∃ k : Matrix m b ℂ → U J,
       ContDiff ℝ ∞ (fun y : Matrix m b ℂ ↦ (k y : Matrix m m ℂ)) ∧
       ∀ᶠ y : Matrix m b ℂ in nhds x, ∃ c : Matrix b b ℂ, (k y : Matrix m m ℂ) * x * c = y := by
-  -- `L a` lies in the Lie algebra of `U J`, and `a - L a` keeps the span of `x`. The map
-  -- `T a = exp (L a) * (a - L a)` has derivative the identity at `1`, so it has a local inverse
-  -- `A`; apply `A` to a matrix `z y` near `1` with `z y * x = y`.
-  let w : Matrix b m ℂ := (xᴴ * J * x)⁻¹ * xᴴ
-  have hw (y : Matrix m b ℂ) : y * w * J * x = y := by
-    rw [Matrix.mul_assoc] at hdet
-    simp only [w, Matrix.mul_assoc, nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hdet), Matrix.mul_one]
-  let L (a : Matrix m m ℂ) : Matrix m m ℂ := (a * x * w - x * w * aᴴ) * J
-  have hL (a : Matrix m m ℂ) : L a ∈ unitaryLie J := by
-    change (L a)ᴴ * J + J * L a = 0
-    simp only [L, w, conjTranspose_mul, conjTranspose_sub, conjTranspose_conjTranspose,
-      conjTranspose_nonsing_inv, hJ, Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub,
-      sub_add_sub_cancel, sub_self]
-  have hL_span (a : Matrix m m ℂ) : (a - L a) * x = x * (w * aᴴ * J * x) := by
-    simp only [L, Matrix.sub_mul, hw, _root_.sub_sub_cancel, Matrix.mul_assoc x]
-  have hL₁ : L 1 = 0 := by
-    simp only [L, Matrix.one_mul, conjTranspose_one, Matrix.mul_one, sub_self, Matrix.zero_mul]
-  have hL_smooth : ContDiff ℝ ω L :=
-    contDiff_mat_mul
-      ((contDiff_mat_mul (contDiff_mat_mul contDiff_id contDiff_const) contDiff_const).sub
-        (contDiff_mat_mul contDiff_const (contDiff_conjTranspose.comp contDiff_id)))
-      contDiff_const
-  obtain ⟨A, hA, hTA⟩ := exists_contDiff_exp_mul_sub_eq hL_smooth hL₁
-  let z (y : Matrix m b ℂ) : Matrix m m ℂ := 1 - (x - y) * w * J
-  have hz_smooth : ContDiff ℝ ∞ z :=
-    contDiff_const.sub
-      (contDiff_mat_mul (contDiff_mat_mul (contDiff_const.sub contDiff_id) contDiff_const)
-        contDiff_const)
-  have hz : Tendsto z (nhds x) (nhds 1) :=
-    hz_smooth.continuous.tendsto' _ _ (by simp only [z, sub_self, Matrix.zero_mul, sub_zero])
-  refine ⟨fun y ↦ expU ⟨L (A (z y)), hL _⟩,
-    ((TauCeti.contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
-    (hz.eventually hTA).mono fun y hy ↦ ⟨w * (A (z y))ᴴ * J * x, ?_⟩⟩
-  calc NormedSpace.exp (L (A (z y))) * x * (w * (A (z y))ᴴ * J * x)
-    _ = NormedSpace.exp (L (A (z y))) * (A (z y) - L (A (z y))) * x := by
-      rw [Matrix.mul_assoc, ← hL_span, ← Matrix.mul_assoc]
-    _ = z y * x := by rw [hy]
-    _ = y := by rw [Matrix.sub_mul, Matrix.one_mul, hw, _root_.sub_sub_cancel]
+  -- Transport smoothness from the Frobenius norm to the entrywise norm.
+  open Norms.Frobenius in
+    obtain ⟨k, -, hk, hspan⟩ :=
+      IsHermitian.exists_contDiff_local_witt hJ ((isUnit_iff_isUnit_det _).2 hdet.isUnit)
+    let e₁ : (m → b → ℂ) ≃L[ℝ] Matrix m b ℂ := .refl ..
+    let e₂ : (m → m → ℂ) ≃L[ℝ] Matrix m m ℂ := .refl ..
+    exact ⟨k, show ContDiff ℝ ∞ (e₂.symm ∘ (fun y ↦ (k y : Matrix m m ℂ)) ∘ e₁) from
+      e₂.symm.contDiff.comp (hk.comp e₁.contDiff),
+      hspan.mono fun _ ⟨c, hc⟩ ↦ ⟨c, hc.symm⟩⟩
 
 /-- The external product `realBoxProd he v w` of two Schwartz Fock vectors (all moments finite), for
 a splitting `e` of the coordinates compatible with the signs, is a Schwartz vector. -/
@@ -330,7 +270,7 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
       · exact (nnNorm_le_pi_nnNorm p.1 i).trans le_self_add
       · exact (nnNorm_le_pi_nnNorm p.2 i).trans le_add_self
     rw [← mul_pow]
-    refine pow_le_pow_left' ((add_le_add_right h_norm 1).trans ?_) N
+    refine pow_le_pow_left ((add_le_add_right h_norm 1).trans ?_) N
     calc
       _ ≤ 1 + (‖p.1‖ₑ + ‖p.2‖ₑ) + ‖p.1‖ₑ * ‖p.2‖ₑ := le_self_add
       _ = _ := by ring
