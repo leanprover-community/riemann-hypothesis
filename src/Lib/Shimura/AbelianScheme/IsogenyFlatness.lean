@@ -70,7 +70,7 @@ private lemma eq_zero_of_forall_local_eq_zero {k : Type} [CommRing k] [IsArtinia
     have J_fin : Module.Finite k (Localization.AtPrime J) := .of_quasiFinite
     have J_noeth : IsNoetherianRing (Localization.AtPrime J) := EssFiniteType.isNoetherianRing k _
     let φ : specOver k (Localization.AtPrime J) ⟶ specOver k S :=
-      specOver.map ⟨algebraMap S _, fun _ ↦ rfl⟩
+      specOver.map { toRingHom := algebraMap S _, commutes' := fun _ ↦ rfl }
     exact (hI _).mpr (eq_zero_iff_factors_zero_section.mp (h_loc _ φ)) hs
   simpa [eq_zero_iff_factors_zero_section] using (hI (.id S)).mp I_zero
 

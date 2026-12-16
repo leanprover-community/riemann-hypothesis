@@ -257,9 +257,6 @@ namespace PairingSide
 
 section Definitions
 
-/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
-lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
-
 /-! ### The extension, its kernel, and deep elements -/
 
 /-- The inclusion of `Y` into the extension of `C` by `Y`, as an equivariant map of lattice data. -/
@@ -380,7 +377,7 @@ lemma wittPairing_wittFst_mulZeta (x : S.extensionLattice.Ambient)
     P.wittPairing (S.wittFst (S.extensionLattice.mulZeta.wittMap x)) (S'.wittFst y) =
       P.wittPairing (S.wittFst x) (S'.wittFst (S'.extensionLattice.mulZeta.wittMap y)) := by
   revert x y
-  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [mulZeta, modPairing])
+  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [modPairing])
 
 /-- The Teichmüller lifts `k.letterTeich` of two distinct letters differ by a unit of the ring `k.S`
 of the chart. -/
@@ -827,14 +824,32 @@ lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
     _ = p ^ (∑ q ∈ I, cost q.1 q.2) • p ^ s • p ^ e • S.constantAt i c := by simp [y, pr_x]
     _ = p ^ (e + ∑ q ∈ I, cost q.1 q.2 + s) • S.constantAt i c := by module
 
+/-- The submodule `S.kerWithOrders i o` of vectors over `0` with orders `o` at `i` is stable under
+`k.galMonoid`. -/
+lemma smul_mem_kerWithOrders (hx : x ∈ S.kerWithOrders i o) (g : k.galMonoid) :
+    g • x ∈ S.kerWithOrders i o := by
+  have ⟨hx_exp, (hx_zero : S.projTrivial.wittMap x = 0)⟩ := hx
+  have h_sub : g • x - x ∈ S.kerWithOrders i o :=
+    ⟨smul_sub_mem_withOrders hx_exp g, by simp [k.galMonoid.smul_def, hx_zero]⟩
+  exact (sub_mem_iff_left _ hx).1 h_sub
+
+/-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
+letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
+the coboundary `g • x - x` lies in `S.kerWithOrders i o`. -/
+lemma smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
+    g • x - x ∈ S.kerWithOrders i o := by
+  obtain ⟨-, pr_x, -, x_deep⟩ := hx
+  exact ⟨x_deep g, by simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]⟩
+
 /-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
 letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
 the element `(g • x - x) / (z τ)` (`k.zTauUnit⁻¹ • (g • x - x)`) lies in `S.kerWithOrders i o`. -/
 lemma zTauUnit_inv_smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
     k.zTauUnit⁻¹ • (g • x - x) ∈ S.kerWithOrders i o := by
-  obtain ⟨x_mem, pr_x, -, x_deep⟩ := hx
-  refine ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), ?_⟩
-  simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]
+  have h_zero : S.projTrivial.wittMap (g • x - x) = 0 := (smul_sub_mem_kerWithOrders hx g).2
+  obtain ⟨x_mem, -, -, x_deep⟩ := hx
+  exact ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), by
+    simpa [LinearMap.mem_ker] using congrArg (k.zTauUnit⁻¹ • ·) h_zero⟩
 
 /-- Two points `x` and `w` over the same constant, with orders `o₁` and `o₂`, differ by a vector
 over `0` with orders `o₁ ⊓ o₂`. -/
@@ -859,7 +874,7 @@ lemma phi_pow_smul_mem_pointsOver (hw : w ∈ S.pointsOver c (i.stepBack l) e o 
   -- which raises the order there from `0` to `1`
   have quot := phi_pow_smul_mem_withOrders (zTauUnit_inv_smul_sub_mem_kerWithOrders hw g).1
   rw [show g • φ ^ l • w - φ ^ l • w = (φ ^ l • k.zTau) • φ ^ l • k.zTauUnit⁻¹ • (g • w - w) by
-    simp [← frobGroup_smul_smul, ← zTauUnit_smul, smul_sub, smul_phi_pow_comm]]
+    simp [← frobGroup_smul_smul, zTau_smul_zTauUnit_inv_smul, smul_sub, smul_phi_pow_comm]]
   refine mem_withOrders_of_mem_hodgeFil (smul_mem _ _ quot) fun a u hu h_lt μ hμ ↦ ?_
   -- the order to reach differs from the order of the quotient only at the levels below `l`
   have ha : a < l := by lia
