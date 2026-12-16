@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.LU
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 import Mathlib.Algebra.Order.Star.Real
@@ -916,23 +917,19 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
 
-/-- The leading `i × i` block of `L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ`. -/
-private def leadingBlock (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) :
-    Matrix (Fin i) (Fin i) ℂ :=
-  L.submatrix castSucc castSucc
-
 /-- The scalar factor `(2 ^ (i + 1) * ‖det L‖² / ‖det Z_block‖) ^ (k + i)` of the Hua majorant. -/
 private noncomputable def majorantConst (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatrix)
     (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) : ℝ :=
   (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖) ^ (𝔰.k + i)
 
 /-- The Hua majorant on `X₀ ^ i` attached to `(Z, L, G, c)`, given at `A` by
-`majorantConst hi Z L * ‖det (G + Mᴴ M)‖⁻¹ ^ (k + i)` with `M = (leadingBlock L)ᴴ A + c`. -/
+`majorantConst hi Z L * ‖det (G + Mᴴ M)‖⁻¹ ^ (k + i)`, where `M = L₁ᴴ A + c` and `L₁` is the
+leading `i × i` block of `L`. -/
 private noncomputable def majorant (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatrix)
     (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) (G : Matrix 𝔰.κ 𝔰.κ ℂ)
     (c : Matrix (Fin i) 𝔰.κ ℂ) (A : Fin i → 𝔰.κ → ℂ) : ENNReal :=
-  ENNReal.ofReal (majorantConst hi Z L *
-    ‖(G + ((leadingBlock L)ᴴ * of A + c)ᴴ * ((leadingBlock L)ᴴ * of A + c)).det‖⁻¹ ^ (𝔰.k + i))
+  let M := (L.leadingBlock i (Nat.le_succ i))ᴴ * of A + c
+  ENNReal.ofReal (majorantConst hi Z L * ‖(G + Mᴴ * M).det‖⁻¹ ^ (𝔰.k + i))
 
 /-- The Hua-integral bound for a triangular basis `(ω, L)` at `y ∈ frameBox ρ`: for any positive
 definite `G` with `‖L_last‖² ≤ θ ^ (2 e) ‖det G‖` and any shift `c`, integrating
@@ -946,16 +943,18 @@ private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ :
       ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) *
         (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k / ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i)) := by
   -- The integral is Hua's; it remains to bound `det L` and the last column.
-  have h_det : ‖L.det‖ = ‖(leadingBlock L).det‖ * ‖L (last i) (last i)‖ :=
-    by simpa [leadingBlock] using h.norm_det_eq_mul_norm_last
-  obtain ⟨hL₁, -⟩ : (leadingBlock L).det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
+  let L₁ := L.leadingBlock i (Nat.le_succ i)
+  have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := by
+    rw [show L₁ = L.submatrix castSucc castSucc from L.leadingBlock_eq_submatrix i _]
+    exact h.norm_det_eq_mul_norm_last
+  obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
     simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
   have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * e) :=
     div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ) h_last_sq
   have h_hua : ∫⁻ A : Fin i → 𝔰.κ → ℂ, majorant hi Z L G c A ≤
       ENNReal.ofReal (majorantConst hi Z L *
-        (‖(leadingBlock L).det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
-    have hL₁_star : (leadingBlock L)ᴴ.det ≠ 0 := by simpa using hL₁
+        (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
+    have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
     simpa [majorant] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hk
   refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
   calc
@@ -1005,13 +1004,13 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
   let G : Matrix 𝔰.κ 𝔰.κ ℂ := 1 + vecMulVec (v₀.col (last i)) (star (v₀.col (last i)))
   have hG : G.PosDef := PosDef.one.add_posSemidef (posSemidef_vecMulVec_self_star _)
   have h_zero (l : Fin i) : L l.castSucc (last i) = 0 := h.triangular _ _ (castSucc_lt_last l)
+  let L₁ := L.leadingBlock i (Nat.le_succ i)
   refine ⟨IsTriangularBasis.majorant hi_le Z L G c, ?_,
     h.lintegral_majorant_le hρ hδ hk hG c (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ),
     fun γ A hZ hγ h_shift ↦ ENNReal.ofReal_mono ?_⟩
-  · exact (((measurable_det_add_conjTranspose_mul (IsTriangularBasis.leadingBlock L)ᴴ c
-      G).norm.inv.pow_const _).const_mul _).ennreal_ofReal
+  · exact (((measurable_det_add_conjTranspose_mul L₁ᴴ c G).norm.inv.pow_const _).const_mul
+      _).ennreal_ofReal
   · -- At a translate, `1 + v vᴴ` splits off the last column.
-    let L₁ : Matrix (Fin i) (Fin i) ℂ := IsTriangularBasis.leadingBlock L
     have h_lower : ‖(subframeBlock hi_le Z).det‖ *
         ‖(1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ).det‖ ≤
           2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y :=
@@ -1020,7 +1019,8 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
         G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c) := by
       rw [differenceX₀_eq_add hi_le hδ h_shift]
       ext a b
-      simp [G, c, L₁, IsTriangularBasis.leadingBlock, v₀, Matrix.mul_apply, vecMulVec_apply,
+      have h_block : L₁ = L.submatrix castSucc castSucc := L.leadingBlock_eq_submatrix i _
+      simp [G, c, h_block, v₀, Matrix.mul_apply, vecMulVec_apply,
         sum_univ_castSucc, h_zero, add_comm, add_assoc]
     rw [h_split] at h_lower
     have h_pos : 0 < ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖ := norm_pos_iff.2
