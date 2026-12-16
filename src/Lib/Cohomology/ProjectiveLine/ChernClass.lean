@@ -1,9 +1,10 @@
 module
 
-import Mathlib.Algebra.Order.Ring.Opposite
-import Mathlib.Algebra.Order.Star.Rat
 import all TauCeti.Algebra.Category.Ring.Projective.Line
 public import TauCeti.Algebra.Category.Ring.Projective.Line
+import TauCeti.Algebra.Category.Grp.KummerSequence
+import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.RootsOfUnity
+import TauCeti.RingTheory.RootsOfUnity.Rat
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -97,13 +98,7 @@ n ≥ 1, so all primes are included, not only ℓ. -/
 abbrev tateModule : AbFunctor C := (kummerSeq g).X₁
 
 instance : HasFlatValues (tateModule g) where
-  flat c := by
-    -- Homomorphisms from `ℚ` form a `ℚ`-vector space, so their subgroups are torsion-free.
-    let : Module ℚᵐᵒᵖ (ℚ →+ (ringOf g ⋙ Gm) c) := AddMonoidHom.instDomMulActModule
-    have : HasUniqueDiv (ℚ →+ (ringOf g ⋙ Gm).obj c) :=
-      HasUniqueDiv.of_isTorsionFree ℚᵐᵒᵖ (ℚ →+ (ringOf g ⋙ Gm) c)
-    let φ : (ℚ →+ (ringOf g ⋙ Gm).obj c) →+ (ringOf g ⋙ Gm).obj c := AddMonoidHom.eval 1
-    exact inferInstanceAs (Flat ℤ φ.ker)
+  flat c := (CategoryTheory.Functor.tateFunctor_hasFlatValues (ringOf g ⋙ Gm)).flat c
 
 /-- Along a functor g to tests over A, the Kummer sequence 0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0, with
 last map evaluation at 1, is short exact. -/
@@ -128,16 +123,10 @@ def compatibleRootsOfUnity :
       χ (Multiplicative.ofAdd 1) = 1 ∧
       (cyclotomic ℓ A).IsRoot (χ (Multiplicative.ofAdd (1 / ℓ)))} :=
   Nonempty.some <| by
-    -- Take a root ζ of the cyclotomic polynomial; it is a unit with ζ ^ ℓ = 1. Choose a compatible
-    -- system of roots χ of ζ, with χ 1 = ζ, and rescale it to s ↦ χ (ℓ * s).
-    obtain ⟨ζ, hζ⟩ : ∃ ζ : A, (cyclotomic ℓ A).IsRoot ζ :=
-      IsAbsIntegrallyClosed.exists_root _ (cyclotomic.monic ℓ A)
-        (by simp [natDegree_cyclotomic, pos])
-    have hζ_pow : ζ ^ ℓ = 1 := isRoot_of_unity_of_root_cyclotomic (by aesop) hζ
-    obtain ⟨χ, hχ⟩ :
-        ∃ χ : ℚ →+ Additive Aˣ, χ 1 = Additive.ofMul (Units.ofPowEqOne ζ ℓ hζ_pow (ne ℓ)) :=
-      exists_compatible_roots _
-    exact ⟨(ℓ • χ).toMultiplicativeLeft, by simp [hχ], by simpa [← map_nsmul, hχ] using hζ⟩
+    have : TauCeti.IsAbsolutelyIntegrallyClosed A := ⟨IsAbsIntegrallyClosed.exists_root⟩
+    obtain ⟨χ, h1, hroot⟩ :=
+      TauCeti.IsAbsolutelyIntegrallyClosed.exists_monoidHom_rat_isRoot_cyclotomic (A := A) (ne ℓ)
+    exact ⟨χ, h1, (one_div (ℓ : ℚ)).symm ▸ hroot⟩
 
 /-- The homomorphism `compatibleRootsOfUnity` takes the value `1` at `1`. -/
 lemma compatibleRootsOfUnity_ofAdd_one :
@@ -180,43 +169,6 @@ open CategoryTheory AddCommGrpCat Polynomial Module TotalH Function TensorProduc
 variable {C C' : Type _} [Category C] [Category C'] {ℓ : ℕ} {A : Type} [CommRing A]
   {g : C ⥤ TestOver A} [u : InvertsPrime A ℓ] {S S' P F : AbFunctor C}
 
-/-- For t in the Tate module at c, the value t(1/ℓ) is an ℓ-th root of unity of the ring g(c):
-ℓ • t(1/ℓ) = t(1), which is the unit 1 (written 0, as the group of units is written additively). -/
-private lemma tateModule_apply_inv_mem_rootsOfUnity {c : C} (t : tateModule g c) :
-    (t.val (1 / ℓ)).down ∈ rootsOfUnity ℓ ((ringOf g).obj c) := by
-  have h_pow : ℓ • t.val (1 / ℓ) = 0 := by
-    calc ℓ • t.val (1 / ℓ) = (ℓ • t.val.comp (.mulRight (ℓ : ℚ)⁻¹)) 1 := by
-          simp only [AddMonoidHom.nsmul_apply, AddMonoidHom.comp_apply,
-            AddMonoidHom.mulRight_apply, one_mul, one_div]
-      _ = t.val 1 := by rw [AddMonoidHom.nsmul_comp_mulRight_inv_natCast]
-      _ = 0 := t.property
-  exact congrArg ULift.down h_pow
-
-/-- For a ring map ψ from g(c) to K, the additive map t ↦ ψ(t(1/ℓ)) from the Tate module at c to
-the ℓ-th roots of unity of K, written additively. -/
-private def tateRoot {c : C} {K : Type} [CommRing K] (ψ : (ringOf g).obj c →+* K) :
-    tateModule g c →+ Additive (rootsOfUnity ℓ K) :=
-  (restrictRootsOfUnity ψ ℓ).toAdditive.comp
-    (.mk' (fun t ↦ ⟨(t.val (1 / ℓ)).down, tateModule_apply_inv_mem_rootsOfUnity t⟩) fun _ _ ↦ rfl)
-
-/-- For a ring map ψ from g(c) to a domain K, the image ψ(ε(1/ℓ)) of the section
-ε = `New.Variety.tateGen` is a primitive ℓ-th root of unity. -/
-private lemma isPrimitiveRoot_tateRoot_tateGen {c : C} {K : Type} [CommRing K] [IsDomain K]
-    (ψ : (ringOf g).obj c →+* K) :
-    IsPrimitiveRoot (tateRoot ψ (tateGen g c (.of ⟨⟩))).val ℓ := by
-  -- ψ(ε(1/ℓ)) is the image of a root of the ℓ-th cyclotomic polynomial, and ℓ ≠ 0 in K
-  let φ : A →+* K := ψ.comp (algebraMap A (g c).obj)
-  have h_unit : IsUnit (ℓ : K) := by simpa using (InvertsPrime.isUnit_prime (A := A)).map φ
-  have h_ne_zero : NeZero (ℓ : K) := ⟨h_unit.ne_zero⟩
-  have h_val : ((tateRoot ψ (tateGen g c (.of ⟨⟩))).val : K) =
-      φ ((compatibleRootsOfUnity (A := A)).val (.ofAdd (1 / ℓ))) := by
-    exact congrArg (fun x : tateModule g c ↦ ((tateRoot ψ x).val : K))
-      (freeAb.desc_of (Y := onePointFunctor C) (F := tateModule g) _ _ c ⟨⟩)
-  have h_root : (cyclotomic ℓ K).IsRoot ((tateRoot ψ (tateGen g c (.of ⟨⟩))).val : K) := by
-    rw [h_val, ← map_cyclotomic ℓ φ]
-    exact isRoot_cyclotomic_compatibleRootsOfUnity.map φ
-  exact IsPrimitiveRoot.coe_units_iff.mp (isRoot_cyclotomic_iff.mp h_root)
-
 /-- Let A be local and absolutely integrally closed, with the prime ℓ invertible in A. If ℓ kills
 every value of S and F satisfies Zariski descent along g (a subfunctor that contains everything near
 each maximal ideal of the rings g(c) is dense for F), then the map S → S ⊗ 𝕋, x ↦ x ⊗ ε, induces
@@ -234,47 +186,49 @@ lemma isCohomEquiv_tensorPoint_tateGen (hS : ∀ (c : C) (x : S c), ℓ • x = 
     (@IsTest.exists_valuationSubring_atPrime _ _ (g d).property (m : Ideal (g d).obj) hm).left
   -- It suffices that kernel and cokernel are locally zero; by Zariski descent this is tested near
   -- each maximal ideal m, along each map f from c.
-  have h_prim {c d : C} (f : c ⟶ d) (m : Ideal ((ringOf g).obj d)) [m.IsPrime] :
-      IsPrimitiveRoot (tateRoot ((algebraMap _ (Localization.AtPrime m)).comp
-        ((ringOf g).map f).hom) (ε (c := c))).val ℓ :=
-    isPrimitiveRoot_tateRoot_tateGen _
+  have h_nz {d} (m : Ideal ((ringOf g).obj d)) [m.IsPrime] : NeZero (ℓ : Localization.AtPrime m) :=
+    let φ := (algebraMap ((ringOf g).obj d) (Localization.AtPrime m)).comp (algebraMap A (g d).obj)
+    ⟨by rw [← map_natCast φ]; exact ((InvertsPrime.isUnit_prime (A := A)).map φ).ne_zero⟩
+  let toKer {c} : tateModule g c →+ Additive (MonoidHom.eval (Multiplicative.ofAdd (1 : ℚ)) :
+      (Multiplicative ℚ →* ((ringOf g).obj c)ˣ) →* _).ker :=
+    .mk' (fun t ↦ .ofMul ⟨(AddMonoidHom.comp (.mk' (ULift.down : _ → Additive ((ringOf g).obj c)ˣ)
+      fun _ _ ↦ rfl) t.val).toMultiplicativeLeft,
+      congrArg (Additive.toMul ∘ ULift.down) t.property⟩) fun _ _ ↦ rfl
+  have hε (c) : (cyclotomic ℓ ((ringOf g).obj c)).IsRoot
+      ((toKer (ε (c := c))).toMul.val (.ofAdd (ℓ : ℚ)⁻¹) : (ringOf g).obj c) :=
+    (congrArg (fun x : tateModule g c ↦ ((toKer x).toMul.val (.ofAdd (ℓ : ℚ)⁻¹)).val)
+      (freeAb.desc_of (Y := onePointFunctor C) _ _ c ⟨⟩)).symm ▸
+      (map_cyclotomic ℓ (algebraMap A (g c).obj)).symm ▸
+        (by rw [← one_div]; exact isRoot_cyclotomic_compatibleRootsOfUnity.map _)
   refine LocalIso.isCohomEquiv ⟨?_, ?_⟩
   · -- Kernel: the discrete logarithm l to the base ζ turns s ⊗ ε = 0 into l ζ • s = 0.
     rintro c (s : S c) hs
     refine hF fun d f m hm ↦ ?_
     let ψ : (ringOf g).obj c →+* Localization.AtPrime m :=
       (algebraMap _ (Localization.AtPrime m)).comp ((ringOf g).map f.down).hom
-    have hζ : IsPrimitiveRoot (tateRoot ψ ε).val ℓ := h_prim f.down m
     have h_zmod : Module (ZMod ℓ) (S c) := zmodModule (hS c)
-    let l : Additive (rootsOfUnity ℓ (Localization.AtPrime m)) ≃+ ZMod ℓ :=
-      (hζ.zmodEquivZPowers.trans (MulEquiv.toAdditive (MulEquiv.subgroupCongr hζ.zpowers_eq))).symm
-    have hl : l (tateRoot ψ ε) ≠ 0 :=
-      l.map_ne_zero_iff.mpr fun h ↦ hζ.ne_one Fact.out (congrArg Subtype.val h)
-    -- pair s ⊗ t with l (tateRoot ψ t) ∈ ZMod ℓ, which acts on S c
+    -- pair s ⊗ t with the discrete logarithm `ψ.ratRootLog` ∈ ZMod ℓ, which acts on S c
     let pairing : S c →ₗ[ℤ] tateModule g c →ₗ[ℤ] S c :=
-      ((l.toAddMonoidHom.comp (tateRoot ψ)).toIntLinearMap.smulRight 1).flip
-    have h_smul : l (tateRoot ψ ε) • s = 0 := by
+      (((ψ.ratRootLog _ (hε c)).comp toKer).toIntLinearMap.smulRight 1).flip
+    have h_smul : ψ.ratRootLog _ (hε c) (toKer ε) • s = 0 := by
       change pairing s ε = 0
       simpa only [lift.tmul, map_zero] using
         congrArg (lift pairing) (show s ⊗ₜ[ℤ] ε = 0 from hs)
-    obtain rfl : s = 0 := (smul_eq_zero_iff_right hl).mp h_smul
+    obtain rfl : s = 0 := (one_smul _ s).symm.trans (ψ.ratRootLog_self _ (hε c) ▸ h_smul)
     exact ⟨1, m.one_notMem, fun b f' _ ↦ map_zero (S.map _).hom⟩
   · -- Cokernel: t (1 / ℓ) = ζ ^ i at m, so y = t' (1 / ℓ) is 1 at m for t' = t - i • ε.
     intro c t
     refine t.inductionOn (fun s t ↦ hF fun d f m hm ↦ ?_) fun _ _ ↦ add_mem
     let ψ : (ringOf g).obj c →+* Localization.AtPrime m :=
       (algebraMap _ (Localization.AtPrime m)).comp ((ringOf g).map f.down).hom
-    have hζ : IsPrimitiveRoot (tateRoot ψ ε).val ℓ := h_prim f.down m
-    obtain ⟨i, hi : (tateRoot ψ ε).val ^ i = (tateRoot ψ t).val⟩ :=
-      hζ.zpowers_eq.ge (tateRoot ψ t).property
+    obtain ⟨i, hi⟩ := ψ.exists_zpow_inv_mul_apply_inv_natCast_eq_one _ (hε c)
+      (χ := (toKer t).toMul.val) (toKer t).toMul.property
     let t' : tateModule g c := t - i • ε
     let y : (ringOf g).obj c := (t'.val (1 / ℓ)).down.val
-    have h_ker : tateRoot ψ t' = 0 := by
-      rw [map_sub, map_zsmul, show i • tateRoot ψ ε = tateRoot ψ t from Subtype.ext hi, sub_self]
     -- read in the localization, ψ(t'(1/ℓ)) = 1
     have hy : ψ y = 1 :=
-      congrArg (fun r : Additive (rootsOfUnity ℓ (Localization.AtPrime m)) ↦
-        ((r.val : (Localization.AtPrime m)ˣ) : Localization.AtPrime m)) h_ker
+      (congrArg (ψ ∘ Units.val) <| show (toKer t').toMul.val (.ofAdd (1 / ℓ)) = _ by
+        simp [t', map_sub, map_zsmul, div_eq_mul_inv]).trans hi
     -- Hence a y = a for some a outside m, and where a is a unit, y = 1.
     obtain ⟨a, ha⟩ :
         ∃ a : m.primeCompl, (a : (ringOf g).obj d) * (ringOf g).map f.down y = a * 1 :=
