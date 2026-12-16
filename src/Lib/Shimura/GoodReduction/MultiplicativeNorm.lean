@@ -640,6 +640,43 @@ private lemma isHermitianAction_pullForm : IsHermitianAction L (B.pullForm (F c)
   · simpa [riemannForm_def, pullForm_apply_apply] using
       h.riemannForm_integral _ (h.map_mem c l hl) _ (h.map_mem c m hm)
 
+open scoped Classical in
+/-- The `ξ`-eigensum of `t ∘ (F c)⁻¹` over the kernel `h.MulKernel c` of `c` on `V / L`. -/
+private noncomputable def kernelEigensum (t : V → ℂ) (ξ : AddChar (h.MulKernel c) ℂ) : V → ℂ :=
+  ∑ k : h.MulKernel c, ξ (-k) • h.normShift (F c k.out) (t ∘ (F c).inverse)
+
+open scoped Classical in
+/-- For a differentiable function `t : V → ℂ` whose pull-back `t ∘ (F c)⁻¹` is invariant under
+`h.normShift (F c l)` for all `l ∈ L`, each eigensum `h.kernelEigensum t ξ` is a twisted theta
+function of degree `B` with a finite-order multiplier, so its `v`-size lies in `B.sizes v`. -/
+private lemma sizeAt_kernelEigensum_mem_sizes {t : V → ℂ} (t_diff : Differentiable ℂ t)
+    (h_fixed : ∀ l ∈ L, h.normShift (F c l) (t ∘ (F c).inverse) = t ∘ (F c).inverse)
+    (ξ : AddChar (h.MulKernel c) ℂ) :
+    B.sizeAt v (h.kernelEigensum t ξ) ∈ B.sizes v := by
+  let χ (l : V) : ℂ :=
+    h.multiplier l * if hl : l ∈ L then ξ ⟦⟨(F c).inverse l, by simpa [divLattice]⟩⟧ else 1
+  have h_ah : IsAppellHumbert B χ := by
+    refine ⟨h.isAppellHumbert.re_symm, fun l hl ↦ ?_, fun l hl m hm ↦ ?_⟩
+    · simp [χ, hl, h.isAppellHumbert.norm_eq_one l hl]
+    · simp [χ, h.isAppellHumbert.semicharacter, field, hl, hm, ← ξ.map_add_eq_mul, mul_assoc,
+        add_mem]
+      -- the class of a sum is the sum of the classes, by definition of the quotient
+      exact Or.inl (Or.inl rfl)
+  have h_order : ∀ l ∈ L, χ l ^ (2 * Nat.card (h.MulKernel c)) = 1 := by
+    simp +contextual [χ, mul_pow, pow_mul, h.multiplier_sq, ← ξ.map_nsmul_eq_pow]
+  have h_ample : IsAmpleType B χ :=
+    ⟨h_ah, h.isAmpleType.isPosRiemann, 2 * Nat.card (h.MulKernel c), by simp, h_order⟩
+  refine .of_mem_thetaSpace h_ample ⟨?_, fun l hl z ↦ ?_⟩
+  · simp only [normShift, normalizedShift, canonicalMultiplier, LinearMap.smul_apply,
+      kernelEigensum]
+    fun_prop
+  -- translation by `l ∈ L` multiplies `h.kernelEigensum t ξ` by `ξ (c⁻¹ l)`
+  let y : divLattice L F c := ⟨(F c).inverse l, by simpa [divLattice]⟩
+  have h_eigen_z : h.normShift (F c y) (h.kernelEigensum t ξ) z = ξ y * h.kernelEigensum t ξ z :=
+    congrFun (h.normShift_sum_eq_char_smul c h_fixed ξ y rfl) z
+  simpa [y, χ, normalizedShift, ← neg_add_rev, exp_neg, field, mul_right_comm _ (ξ _), hl,
+    canonicalMultiplier, thetaShift_apply] using h_eigen_z
+
 /-- Descent along `c ≠ 0`. Say that a torsion point `x` has the constant `C` in degree `A` (a form
 on `V`) when `A.HasShiftBound v x C` holds: for the size function `φ` (taken with `v`) of every
 twisted theta function of degree `A`, `(sup φ)² ≤ C · sup_y φ(y) φ(y + x)`, with `y` running over
@@ -669,39 +706,18 @@ lemma hasShiftBound_of_torsionAction
     simp [normalizedShift, riemannForm, action_comm, canonicalMultiplier, thetaShift_apply]
   have h_fixed : ∀ l ∈ L, h.normShift (F c l) (t ∘ (F c).inverse) = t ∘ (F c).inverse := by
     grind [mem_thetaSpace_iff_normalizedShift.mp ht]
-  -- The eigensum `s ξ` for a character `ξ` of the kernel of `c` has degree `B` and the multiplier
-  -- `χ l = h.multiplier l * ξ (c⁻¹ l)`, of finite order.
-  let s (ξ : AddChar (h.MulKernel c) ℂ) : V → ℂ :=
-    ∑ k : h.MulKernel c, ξ (-k) • h.normShift (F c k.out) (t ∘ (F c).inverse)
-  have hs_mem (ξ : AddChar (h.MulKernel c) ℂ) : B.sizeAt v (s ξ) ∈ B.sizes v := by
-    let χ (l : V) : ℂ :=
-      h.multiplier l * if hl : l ∈ L then ξ ⟦⟨(F c).inverse l, by simpa [divLattice]⟩⟧ else 1
-    have h_ah : IsAppellHumbert B χ := by
-      refine ⟨h.isAppellHumbert.re_symm, fun l hl ↦ ?_, fun l hl m hm ↦ ?_⟩
-      · simp [χ, hl, h.isAppellHumbert.norm_eq_one l hl]
-      · simp [χ, h.isAppellHumbert.semicharacter, field, hl, hm, ← ξ.map_add_eq_mul, mul_assoc,
-          add_mem]
-        -- the class of a sum is the sum of the classes, by definition of the quotient
-        exact Or.inl (Or.inl rfl)
-    have h_order : ∀ l ∈ L, χ l ^ (2 * Nat.card (h.MulKernel c)) = 1 := by
-      simp +contextual [χ, mul_pow, pow_mul, h.multiplier_sq, ← ξ.map_nsmul_eq_pow]
-    have h_ample : IsAmpleType B χ :=
-      ⟨h_ah, h.isAmpleType.isPosRiemann, 2 * Nat.card (h.MulKernel c), by simp, h_order⟩
-    refine .of_mem_thetaSpace h_ample ⟨?_, fun l hl z ↦ ?_⟩
-    · simp only [normShift, normalizedShift, canonicalMultiplier, LinearMap.smul_apply, s]
-      fun_prop
-    -- translation by `l ∈ L` multiplies `s ξ` by `ξ (c⁻¹ l)`
-    let y : divLattice L F c := ⟨(F c).inverse l, by simpa [divLattice]⟩
-    have h_eigen_z : h.normShift (F c y) (s ξ) z = ξ y * s ξ z :=
-      congrFun (h.normShift_sum_eq_char_smul c h_fixed ξ y rfl) z
-    simpa [y, χ, normalizedShift, ← neg_add_rev, exp_neg, field, mul_right_comm _ (ξ _), hl,
-      canonicalMultiplier, thetaShift_apply] using h_eigen_z
+  -- The eigensum `s ξ` for a character `ξ` of the kernel of `c` has degree `B` and a finite-order
+  -- multiplier, so its size lies in `B.sizes v`.
+  let s (ξ : AddChar (h.MulKernel c) ℂ) : V → ℂ := h.kernelEigensum t ξ
+  have hs_mem (ξ : AddChar (h.MulKernel c) ℂ) : B.sizeAt v (s ξ) ∈ B.sizes v :=
+    h.sizeAt_kernelEigensum_mem_sizes t_diff h_fixed ξ
   -- The size of `s ξ` at `c y` is at most a maximum of the `φ (y + k)`, `k` in the kernel of `c`;
   -- these translations do not raise the norm of `φ · φ (· + w)`.
   set T : torsionPoints L → torsionPoints L := h.torsionAction c
   have hs_le (ξ : AddChar (h.MulKernel c) ℂ) (y : torsionPoints L) :
       B.sizeAt v (s ξ) (T y) * B.sizeAt v (s ξ) (T y + T w) ≤ ⨆ z, φ z * φ (z + w) := by
-    simp only [h.sizeAt_eq_normShift, ← map_mul, s, map_sum, univ.sum_apply, sum_mul_sum]
+    simp only [h.sizeAt_eq_normShift, ← map_mul, s, kernelEigensum, map_sum, univ.sum_apply,
+      sum_mul_sum]
     refine v.map_sum_le fun i _ ↦ v.map_sum_le fun j _ ↦ ?_
     let a : torsionPoints L := ⟨i.out, h.mem_torsionPoints i.out⟩
     let b : torsionPoints L := ⟨j.out, h.mem_torsionPoints j.out⟩
@@ -718,8 +734,9 @@ lemma hasShiftBound_of_torsionAction
   -- The eigensums add up to the order of the kernel times `t ∘ c⁻¹`.
   calc φ x * v (Nat.card (h.MulKernel c))
     _ = v (∑ ξ, h.normShift (T x) (s ξ) 0) := by
-      simp [s, T, φ_def, sum_comm, ← sum_mul, h_transl, mem_thetaSpace_iff_normalizedShift.mp ht,
-        AddChar.sum_apply_eq_ite, field, h_pull.sizeAt_eq_normShift, out_mem_iff_eq_zero]
+      simp [s, kernelEigensum, T, φ_def, sum_comm, ← sum_mul, h_transl,
+        mem_thetaSpace_iff_normalizedShift.mp ht, AddChar.sum_apply_eq_ite, field,
+        h_pull.sizeAt_eq_normShift, out_mem_iff_eq_zero]
     _ ≤ NNReal.sqrt (D * ⨆ z, φ z * φ (z + w)) := by
       refine v.map_sum_le fun ξ _ ↦ ?_
       -- Each term is bounded by the hypothesis at `c w`; `c` is onto the torsion points.
