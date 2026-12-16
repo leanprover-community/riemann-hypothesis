@@ -11,7 +11,6 @@ public import Lib.DiscreteSeries.Haar.GramCoordinates
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.General.Analysis.GaussianIntegral
-import Lib.General.Measure.IntegralOperators
 
 /-!
 # Haar measure on U(J): U(n) has mass one, covering bounds for norm balls
@@ -334,40 +333,40 @@ include hj hc
 /-- Let `J` be a hermitian involution of size `n ≥ 1`, let `j : S →* U J` be proper, let `ν` be
 right invariant and finite on compact sets, and let `c > 8 n²` be a natural number. Then
 `s ↦ (2 / ‖j s * y‖) ^ c` is integrable, and its integral is at most `16 ^ c` times the measure of
-the set where `‖j s - 1‖ ≤ 1` (operator norms). The bound does not depend on `y`. -/
+the set where `‖j s - 1‖ ≤ 1` (operator norms), uniformly in `y` by Tau Ceti's layer-cake bound. -/
 theorem integral_decay_le :
     Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν ∧
       ∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν ≤
         16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-  -- By `measure_ball_le_covering` with `D = 1`, the set `‖j s * y‖ ≤ R` has measure at most
-  -- `(3 R²) ^ (2 n²)` times that of `‖j s - 1‖ ≤ 1`. As `‖j s * y‖ ≥ 1` and `c ≤ 3 (c - 4 n²)`,
-  -- integration by layers gives the factor `3 ^ (2 n²) * 3`.
+  have h_dim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
+    simp [Module.finrank_matrix, ← sq, mul_comm 2]
+  have h_margin : 4 * (Module.finrank ℝ (Matrix n n ℂ) : ℝ) < c := by
+    rw [h_dim]
+    exact_mod_cast (show 4 * (2 * card n ^ 2) < c by omega)
+  have h_exp : 2 * (Module.finrank ℝ (Matrix n n ℂ) : ℝ) < c := by linarith
+  have h_ball := measure_ball_ne_top_of_isProperMap ν hj 1
   let N (s : S) : ℝ := ‖((j s * y : U J) : Matrix n n ℂ)‖
-  have h_layers (R : ℝ) (hR : 1 ≤ R) : ν {s : S | N s ≤ R} ≤
-      ENNReal.ofReal ((3 * 1 * R ^ 2) ^ (2 * card n ^ 2)) *
-        ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
-    measure_ball_le_covering ν j y le_rfl hR le_rfl
-  have hc_real : 8 * (card n : ℝ) ^ 2 < c := mod_cast hc
-  have h_exp : (2 : ℕ) * (2 * card n ^ 2 : ℕ) < (c : ℝ) := mod_cast by lia
-  have h_factor : (c : ℝ) ≤ 3 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by grind
-  obtain ⟨h_int, h_le⟩ : Integrable (fun s : S ↦ N s ^ (-c : ℝ)) ν ∧
-      ∫ s : S, N s ^ (-c : ℝ) ∂ν ≤
-        (3 * 1) ^ (2 * card n ^ 2) * 3 * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
-    integral_rpow_neg_le_of_measure_le (Continuous.measurable (by fun_prop)) (fun _ ↦ one_le_norm _)
-      (by norm_num) (measure_ball_ne_top_of_isProperMap ν hj 1⁻¹) h_layers h_exp h_factor
+  have h_int : Integrable (fun s : S ↦ N s ^ (-(c : ℝ))) ν :=
+    Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant ν
+      IsHermitianInvolution.mem_unitary hj.continuous h_ball y h_exp
+  have h_le := Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant ν
+    IsHermitianInvolution.mem_unitary j y h_exp
+  rw [← ofReal_integral_eq_lintegral_ofReal h_int (.of_forall fun _ ↦ by positivity),
+    ← ofReal_measureReal h_ball, ← ENNReal.ofReal_mul (by positivity), mul_div_assoc] at h_le
+  have h_factor : (c : ℝ) / (c - 2 * Module.finrank ℝ (Matrix n n ℂ)) ≤ 3 :=
+    (div_le_iff₀ (sub_pos.mpr h_exp)).mpr (by linarith)
   have h_split (s : S) :
-      (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c = 2 ^ c * N s ^ (-c : ℝ) := by
-    rw [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, div_pow, div_eq_mul_inv]
-  have h_const : (2 : ℝ) ^ c * (3 ^ (2 * card n ^ 2) * 3) ≤ 16 ^ c :=
-    calc _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
-          grw [← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by lia)]
-      _ ≤ 16 ^ c := by grw [← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
+      (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c = 2 ^ c * N s ^ (-(c : ℝ)) := by
+    rw [Real.rpow_neg (zero_le_one.trans (one_le_norm (j s * y))), Real.rpow_natCast,
+      div_pow, div_eq_mul_inv]
   simp only [h_split]
   refine ⟨h_int.const_mul _, ?_⟩
-  calc ∫ s : S, 2 ^ c * N s ^ (-c : ℝ) ∂ν
-      ≤ 2 ^ c * (3 ^ (2 * card n ^ 2) * 3) * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-        grw [integral_const_mul, h_le, mul_one, inv_one, ← mul_assoc]
-    _ ≤ 16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by gcongr
+  have h_real := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h_le
+  have h_const : (2 : ℝ) ^ c * (3 ^ (2 * card n ^ 2) * 3) ≤ 16 ^ c :=
+    calc _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
+          grw [← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by omega)]
+      _ ≤ 16 ^ c := by grw [← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
+  grw [integral_const_mul, h_real, h_factor, h_dim, ← mul_assoc, h_const]
 
 /-- The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
 `ν` right invariant and finite on compact sets, `n ≥ 1` and `c > 8 n²`, the integral of
