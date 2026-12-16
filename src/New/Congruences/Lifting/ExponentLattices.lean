@@ -405,7 +405,8 @@ lemma withOrders_le_kisinLocAinf : L.withOrders i c ≤ L.kisinLocAinf :=
   inf_le_left.trans inf_le_left
 
 /-- The elements with orders `c` at the letter `i` lie in the part `L.letterPart i` at `i`. -/
-lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i := inf_le_left.trans inf_le_right
+lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i :=
+  inf_le_left.trans inf_le_right
 
 section WithOrders
 
@@ -855,10 +856,7 @@ intersection of the preimages of Q under the maps g − 1; `copy` only makes mem
 displayed condition.) -/
 def invariantsMod : Submodule ℤ_[p] L.Ambient :=
   (⨅ g : k.galMonoid, (Q.restrictScalars ℤ_[p]).comap (toLinearMap ℤ_[p] L.Ambient g - 1)).copy
-    {x : L.Ambient | ∀ g : k.galMonoid, g • x - x ∈ Q} (by
-      simp_all only [Subtype.forall, Submonoid.mk_smul, coe_iInf, comap_coe, coe_restrictScalars]
-      ext x_1 : 1
-      simp)
+    {x : L.Ambient | ∀ g : k.galMonoid, g • x - x ∈ Q} (by aesop)
 
 /-- Let the Kummer chart be unramified: `E = z + p` and the ramification index is `1`, so that the
 number `d = k.differentBound` is `0`. Then the cost `k.cost a n = v_p(n) + d + 3a` is at most `3a`

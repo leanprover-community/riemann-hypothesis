@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
@@ -12,6 +13,7 @@ public import Lib.PadicComparison.Primitive.PeriodCoefficients
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.Descent.TestCovers
 public import Lib.PadicComparison.ToricTower
+import Lib.Cohomology.Etale.DenseSubfunctors
 public import Lib.PadicComparison.Crystalline.DividedPowerEnvelope -- shake: keep (needed public by an exposed definition)
 import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 
@@ -469,7 +471,8 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
   let wittCoeff : WittVector p OFlat →+* WittVector p b := map (algebraMap OFlat b)
   let wittTeich : Multiplicative G →* WittVector p b :=
     (teichmuller p).comp (includeLeftRingHom.toMonoidHom.comp (of OFlat G))
-  let wittMap : W →+* WittVector p b := liftNCRingHom wittCoeff wittTeich fun _ _ ↦ .all ..
+  let wittMap : W →+* WittVector p b :=
+    liftNCRingHom wittCoeff wittTeich fun _ _ ↦ .all ..
   let wittAlgebra : Algebra W (WittVector p b) := wittMap.toAlgebra
   have h_constantCoeff_comp :
       constantCoeff.comp (algebraMap W (WittVector p b)) = algebraMap W b := by
@@ -494,7 +497,8 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
       κ (algebraMap Ainf T a) = WittVector.map (algebraMap OFlat b) a := by
     rw [IsScalarTower.algebraMap_apply Ainf W T, κ.commutes]
     have h_single : algebraMap Ainf W a = single (0 : G) a := rfl
-    have h_eval : wittMap (single (0 : G) a) = wittCoeff a * wittTeich 1 := liftNCRingHom_single ..
+    have h_eval : wittMap (single (0 : G) a) = wittCoeff a * wittTeich 1 :=
+      liftNCRingHom_single ..
     exact (congrArg wittMap h_single).trans (h_eval.trans
       ((congrArg (wittCoeff a * ·) (map_one wittTeich)).trans (mul_one _)))
   let k : .of Ainf T ⟶ wittFunctor.obj b := CommAlg.homOfRingHom κ.toRingHom hκ_algebraMap
@@ -1070,7 +1074,8 @@ variable {C C' C'' : Type 1} [Category.{0} C] [Category.{0} C'] [Category.{0} C'
 
 /-- For an adjunction L ⊣ U, a functor φ into the source of U and a functor Θ to A-algebras, the
 map of A-modules Θ(L(U(φ c))) → Θ(φ c) induced by the counit, natural in c. -/
-private def counitCoeff : (φ ⋙ U) ⋙ (L ⋙ Θ) ⋙ asModules (𝟭 (CommAlg A)) ⟶ asModules (φ ⋙ Θ) :=
+private def counitCoeff :
+    (φ ⋙ U) ⋙ (L ⋙ Θ) ⋙ asModules (𝟭 (CommAlg A)) ⟶ asModules (φ ⋙ Θ) :=
   φ.whiskerLeft (whiskerRight adj.counit (asModules Θ))
 
 /-- Let L ⊣ U. If restriction along φ, via v : Y'' ⟶ Y ∘ U ∘ φ, is bijective on the cohomology of Y
@@ -1274,7 +1279,8 @@ lemma span_range_crysComparison_pull_eq_top (hi_iso : IsIso i) [IsDomain S]
         (H (freeAb.obj (PadicTest.algFunctor ⋙ restrictAlg R OC ⋙ V.toFunctor))
           (moduleCoeff (asModules (crysThickening ⋙ ι _) ⋙ tensorWith Bmax Bmax)) n))
     (n : ℕ) :
-    Submodule.span Bmax (Set.range (crysComparison.pull (freeAbMap (toCrysPoints V i)) n)) = ⊤ := by
+    Submodule.span Bmax
+      (Set.range (crysComparison.pull (freeAbMap (toCrysPoints V i)) n)) = ⊤ := by
   -- Work on `p`-torsion-free complete `S`-algebras `D`, with `N` the free abelian group on the
   -- points of `V` in `D / 𝔡`. We identify the period cohomology with `Bmax ⊗ Amax ⊗ H^n(N, D)`, so
   -- that the elements `1 ⊗ 1 ⊗ z` go to crystalline classes. Flat base change applies because

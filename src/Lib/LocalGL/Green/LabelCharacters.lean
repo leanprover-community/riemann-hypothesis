@@ -161,7 +161,7 @@ lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c := by
       (simClassOf U.endOnQuot).dim + (simClassOf U.endOnSub).dim = (simClassOf g).dim := by
     simpa only [dim_simClassOf] using U.val.finrank_quotient_add_finrank
   by_cases h_sub : (simClassOf U.endOnSub).dim = P.natDegree
-  · rw [← ih, rankPart, ite_eq_right (by omega), mul_zero]
+  · rw [← ih, rankPart, ite_eq_right (by lia), mul_zero]
   · rw [greenTau_eq_zero_of_dim_ne _ h_sub, zero_mul]
 
 /-- Let K be an algebraically closed field over the finite field k, with an injective multiplicative
