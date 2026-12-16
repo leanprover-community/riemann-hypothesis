@@ -1,22 +1,16 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.CocycleRank
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.CocycleReduction
+import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Lib.PadicHodge.Crystalline.HodgeTateJumps
 public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
 public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.Algebra.FittingIdealsAndLengths
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
-import Lib.ClassField.Places.DecompositionCompletion
 import Lib.General.Measure.HaarModulus
 import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Crystalline.HodgeTateForms
@@ -198,46 +192,6 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
-/-- For a matrix `W` over `BdRPlus`, integers `k` and a vector `f` over `BdRPlus`, the matrix
-`hodgeMatrix W k = W diag(t ^ k)` sends the vector with coordinates `f i * t ^ (-k i)` to `W f`. -/
-private lemma hodgeMatrix_mulVec_mul_zpow_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (W : Matrix ι ι BdRPlus) (k : ι → ℤ) (f : ι → BdRPlus) :
-    (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
-      fun i ↦ ((W *ᵥ f) i : BdR) := by
-  rw [hodgeMatrix, ← mulVec_mulVec]
-  have h_diag :
-      (diagonal (fun j ↦ ((tUnit ^ k j : BdRˣ) : BdR))) *ᵥ
-          (fun j ↦ (f j : BdR) * ((tUnit : BdR) ^ k j)⁻¹) =
-        fun j ↦ (f j : BdR) := by
-    funext j
-    rw [mulVec_diagonal, Units.val_zpow_eq_zpow_val, mul_left_comm,
-      mul_inv_cancel₀ (zpow_ne_zero _ tUnit.ne_zero), mul_one]
-  rw [h_diag]
-  exact (funext ((algebraMap BdRPlus BdR).map_mulVec W f)).symm
-
-/-- For an invertible matrix `W` over `BdRPlus` and integers `k`, a vector `b : ι → BdR` has
-`hodgeMatrix W k *ᵥ b` in `(BdRPlus)^ι` if and only if each coordinate `b i` lies in the Hodge
-filtration step `hodgeFil (-k i) = t ^ (-k i) BdRPlus`. -/
-private lemma exists_comp_eq_hodgeMatrix_mulVec_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {W : Matrix ι ι BdRPlus} (hW : IsUnit W) (k : ι → ℤ) (b : ι → BdR) :
-    (∃ x : ι → BdRPlus, (↑) ∘ x = hodgeMatrix W k *ᵥ b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i) := by
-  -- Since `W` is invertible over `BdRPlus`, the vectors over `BdRPlus` are the `W x`, and
-  -- `W x = W t ^ k b` says `b i = x i * t ^ (-k i)`.
-  have h_unit : IsUnit (hodgeMatrix W k) := by
-    refine (hW.map (algebraMap BdRPlus BdR).mapMatrix).mul ?_
-    rw [isUnit_iff_isUnit_det, det_diagonal, isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ (tUnit ^ k i).ne_zero
-  refine hW.smul_bijective.surjective.exists.trans ?_
-  simp [mem_hodgeFil, Classical.skolem, ← funext_iff, ← h_unit.smul_left_cancel (y := b)]
-  change (∃ x : ι → BdRPlus, (fun i ↦ ((W *ᵥ x) i : BdR)) = hodgeMatrix W k *ᵥ b) ↔
-    ∃ f : ι → BdRPlus,
-      (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) = hodgeMatrix W k *ᵥ b
-  have h_mul (f : ι → BdRPlus) :
-      (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
-        fun i ↦ ((W *ᵥ f) i : BdR) :=
-    hodgeMatrix_mulVec_mul_zpow_inv W k f
-  simp only [h_mul]
-
 /-- Hodge basis over B_dR. Let `j = toGp : Γ → Gal(Q̄_p/Q_p)` have open image, and let T be
 potentially crystalline with a finite ℤ_p-basis e indexed by ι. There are integers k_i and a
 ℤ_p-linear automorphism N of B_dR^ι such that: (a) the k_i, with multiplicity, are the Hodge–Tate
@@ -282,28 +236,17 @@ lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [Dec
   have hW : IsUnit W := h_frame.isUnit
   have h_inv (g : Γ) : (repMatrix ρ e g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k :=
     Filter.eventually_top.mp h_frame.eventually_mul_smul_eq g
-  have h_unit : IsUnit (hodgeMatrix W k) := ⟨U * Y.toGL.map _, h_frame.mul_map_eq⟩
-  let L : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR := DistribMulAction.toLinearEquiv _ _ h_unit.unit
-  have hL (b : ι → BdR) : L b = hodgeMatrix W k *ᵥ b := rfl
   -- Reducing `W` by `thetaBdR` gives a Hodge–Tate frame over `ℂ_[p]` of weights `k`.
   have h_jumps : HasJumps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) (univ.val.map k) :=
     And.left <| hasJumps_of_rows e (.map _ hW.unit)⁻¹ k (.of_forall fun g ↦
       inv_mul_apply_of_isHodgeTateFrame (isHodgeTateFrame_of_hodgeMatrix (h_inv g)))
-  -- In the frame `hodgeMatrix W k` the action is coordinatewise.
-  have h_act (g : Γ) (b : ι → BdR) : coordAction ρ e g (L b) = L (toGp g • b) := by
-    have h_smul_mulVec :
-        toGp g • (hodgeMatrix W k *ᵥ b) = (toGp g • hodgeMatrix W k) *ᵥ (toGp g • b) := by
-      exact funext ((MulSemiringAction.toRingHom (Gp p) BdR (toGp g)).map_mulVec _ b)
-    change (repMatrix ρ e g).map (↑) *ᵥ (toGp g • (hodgeMatrix W k *ᵥ b)) =
-      hodgeMatrix W k *ᵥ (toGp g • b)
-    rw [h_smul_mulVec, mulVec_mulVec, h_inv g]
-  refine ⟨k, L.symm, h_jumps, ?_, ?_, hW.unit, h_inv⟩
-  · -- Clause (b): it suffices to test on the vectors `L b`.
-    exact fun g ↦ L.surjective.forall.mpr fun b ↦ by
-      rw [h_act, L.symm_apply_apply, L.symm_apply_apply]
-  · -- Clause (c): `L.symm ((↑) ∘ x) = b` reads `(↑) ∘ x = hodgeMatrix W k *ᵥ b`.
-    intro b
-    simpa only [L.symm_apply_eq, hL] using exists_comp_eq_hodgeMatrix_mulVec_iff hW k b
+  refine ⟨k, (mapMulDiagonalEquiv hW.unit fun i ↦ tUnit ^ k i).restrictScalars ℤ_[p], h_jumps,
+    fun g y ↦ mapMulDiagonalEquiv_mulVec_comp hW.unit (fun i ↦ tUnit ^ k i)
+      (φ := MulSemiringAction.toRingHom (Gp p) BdR (toGp g)) (h_inv g) y,
+    fun b ↦ (exists_mapMulDiagonalEquiv_comp_iff hW.unit (fun i ↦ tUnit ^ k i) b).trans <|
+      forall_congr' fun i ↦ (mem_hodgeFil.trans <|
+        exists_congr fun r ↦ by rw [_root_.zpow_neg, eq_comm]).symm,
+    hW.unit, h_inv⟩
 
 open Filter Module LinearMap PadicInt crysCocycles
 
@@ -356,21 +299,14 @@ This is one inequality of the additivity of Hodge–Tate weights in exact sequen
 lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} {u : ℤ} (hu : u ≠ 0) :
     jump (extensionRep a) γ u ≤ jump ρ γ u := by
   -- Restriction of forms from `T × C` to `T` is injective in weight `u ≠ 0`.
-  let res : hodgeTateMaps (extensionRep a) γ u →ₗ[PadicAlgCl p] hodgeTateMaps ρ γ u :=
-    hodgeTateMaps.pull (inl R T C) (by simp)
-  refine finrank_le_finrank_of_injective (f := res) ((injective_iff_map_eq_zero _).2 fun f hf ↦ ?_)
-  ext y
-  -- The map `res f` is `f` composed with `inl`, so `f` vanishes on `T`. The difference `g y - y`
-  -- lies in `T`, so `f y = χ(g) ^ (-u) • g • f y` near `1`, and by Tate's theorem `f y = 0`.
-  have h_vanish (t : T) : f.val (inl R T C t) = 0 :=
-    LinearMap.congr_fun (congrArg Subtype.val hf) t
-  have h_fix (g : Γ) : f.val (extensionRep a g y) = f.val y := by
-    have h_diff : extensionRep a g y - y = inl R T C (extensionRep a g y - y).fst := by
-      ext <;> simp
-    rw [← sub_eq_zero, ← map_sub, h_diff, h_vanish]
-  -- Near `1`, `f y` is therefore fixed by the twisted Galois action of weight `u`.
-  exact eq_zero_of_twist_fixed_nearOne Γ (neg_ne_zero.2 hu)
-    ((f.prop y).mono fun g hg ↦ hg.symm.trans (h_fix g))
+  rw [jump, hodgeTateMaps_eq_tauceti (ρ := extensionRep a), ← PadicComplex.hodgeTateJump_def,
+    jump, hodgeTateMaps_eq_tauceti (ρ := ρ), ← PadicComplex.hodgeTateJump_def]
+  have : Module.Finite (PadicAlgCl p) (PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ γ u) :=
+    hodgeTateMaps_eq_tauceti (ρ := ρ) (γ := γ) u ▸ inferInstance
+  exact PadicComplex.hodgeTateJump_le_of_trivial_quotient
+    ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _)) hu
+    (i := inl R T C) (fun _ ↦ .of_forall fun _ ↦ by simp)
+    fun y ↦ .of_forall fun g ↦ ⟨(extensionRep a g y - y).fst, by ext <;> simp⟩
 
 /-- Let `ρ` be a potentially crystalline representation of `Γ` on `T`, with `T` finite free over
 ℤ_p, and let `c : Γ → T` lie in `crysCocycles ρ`, i.e. become a coboundary in `Bmax ⊗ T`. Then for
@@ -380,38 +316,16 @@ lemma crysCocycles.eventually_eq_pow_smul [Module.Finite ℤ_[p] T] (h : IsPoten
     {c : Γ → T} (hc : c ∈ crysCocycles ρ) (m : ℕ) :
     ∀ᶠ g : Γ in nearOne Γ, ∃ y : T, c g = p ^ m • y := by
   let e : Module.Basis (Fin (finrank ℤ_[p] T)) ℤ_[p] T := finBasis ℤ_[p] T
-  have h_chi : Continuous cyclotomicGp := continuous_cyclotomicChar p
-  -- `ℤ_[p]` acts on `ℂ_[p]` through `ℚ_[p]`, so the norm is multiplicative.
-  have inst_normSMul : NormSMulClass ℤ_[p] ℂ_[p] := ⟨fun r ↦ norm_smul (r : ℚ_[p])⟩
-  -- A Hodge–Tate frame `P` for the extension of `ℤ_[p]` by `T` defined by `c`: near `1` the matrix
-  -- of `g` is `P χ(g) ^ (-k) g(P⁻¹)`, with `χ` the cyclotomic character.
+  -- A Hodge–Tate frame `P` for the extension `σ` of `ℤ_[p]` by `T` defined by `c`.
   obtain ⟨P, k, h_frame, -⟩ := IsPotentiallyCrystalline.exists_isHodgeTateFrame
     (e.prod (.singleton Unit _))
     (isAdmissible_extensionRep (ρ := overZp ρ) (id.smulRight ⟨c, hc⟩) h) (ofId ℤ_[p] ℂ_[p])
-  -- The entries of the last column of this product are continuous in `g : Gp p`, and those
-  -- in the rows of `T` vanish at `g = 1`.
-  let entry (i : Fin (finrank ℤ_[p] T)) (g : Gp p) : ℂ_[p] :=
-    ∑ l, P (.inl i) l * (cyclotomicGp g ^ (-k l)).val • g • P⁻¹ l (.inr ())
-  have h_small (i : Fin (finrank ℤ_[p] T)) :
-      ∀ᶠ g in nhds 1, ‖entry i g‖ ≤ (p : ℝ) ^ (-m : ℤ) := by
-    -- At `g = 1` the entry is the entry `(inl i, inr ())` of `P * P⁻¹ = 1`.
-    have h_entry_one : entry i 1 = 0 := by
-      unfold entry
-      simp [← Matrix.mul_apply]
-    refine Tendsto.eventually_le_const ?_ (show ContinuousAt (‖entry i ·‖) 1 by fun_prop)
-    simp [h_entry_one, NeZero.pos]
-  filter_upwards [h_frame, eventually_all.mpr fun i ↦ (h_small i).comap toGp] with g hg hg_small
-  -- The last column of the matrix of `g` holds the coordinates of `c g`.
-  have h_entry (i : Fin (finrank ℤ_[p] T)) :
-      entry i (toGp g) = algebraMap ℤ_[p] ℂ_[p] (e.repr (c g) i) := by
-    simp_rw [entry, ← inv_mul_apply_of_isHodgeTateFrame hg]
-    simp [← Matrix.mul_apply, toMatrix_apply]
-  have h_dvd (i : Fin (finrank ℤ_[p] T)) : (p : ℤ_[p]) ^ m ∣ e.repr (c g) i := by
-    -- `-zpow_neg` keeps the bound in the form `p ^ (-m)` used by `norm_le_pow_iff_mem_span_pow`.
-    simpa [h_entry, algebraMap_eq_smul_one, norm_smul, -_root_.zpow_neg,
-      norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton] using hg_small i
-  choose y hy using h_dvd
-  exact ⟨e.equivFun.symm y, e.ext_elem fun i ↦ by simp [hy, Finsupp.single_apply]⟩
+  refine (PadicComplex.eventually_exists_pow_smul_of_isHodgeTateFrame e (c := c)
+    (extensionRep (ρ := overZp ρ) (id.smulRight ⟨c, hc⟩)) (fun g ↦ by simp) (P := P) (k := k)
+    ?_ m).mono fun g ⟨y, hy⟩ ↦
+      ⟨y, by rw [← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]; exact hy⟩
+  exact (PadicComplex.isHodgeTateFrame_iff _ _ _).mpr ⟨P.isUnit, h_frame.mono fun g hg i ↦ by
+    rw [twist_eq_algebraMap_chi, algebraMap_smul]; exact hg i⟩
 
 end CocycleContinuity
 
@@ -439,17 +353,10 @@ abbrev pPowMultiples (m : ℕ) : AddSubgroup T := (lsmul ℤ_[p] T (p ^ m)).rang
 /-- If T is free of rank d over ℤ_p, the subgroup p^m T has index p^(md). -/
 @[simp]
 lemma index_pPowMultiples (m : ℕ) : (pPowMultiples T m).index = (p ^ m) ^ finrank ℤ_[p] T := by
-  -- `T / p ^ m T` is the base change of `T` to `ℤ_[p] / p ^ m`, a ring with `p ^ m` elements.
-  have h_card_quot : Nat.card (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ m}) = p ^ m := by
+  -- `T / p ^ m T` reduces to `(ℤ_[p] / p ^ m) ^ (finrank T)`.
+  rw [index_eq_card, pPowMultiples, range_eq_map]
+  exact (QuotSMulTop.natCard_eq_pow_finrank ((p : ℤ_[p]) ^ m) T).trans <| by
     rw [card_congr (quotientSpanPowEquivZMod (p := p) m).toEquiv, Nat.card_zmod]
-  have h_sub : pPowMultiples T m =
-      (Submodule.map (lsmul ℤ_[p] T ((p : ℤ_[p]) ^ m)) ⊤).toAddSubgroup := by
-    rw [pPowMultiples, range_eq_map]
-  rw [index_eq_card, h_sub]
-  change Nat.card (QuotSMulTop ((p : ℤ_[p]) ^ m) T) = _
-  rw [card_congr (QuotSMulTop.equivQuotTensor ((p : ℤ_[p]) ^ m) T).toEquiv,
-    card_congr ((finBasis ℤ_[p] T).baseChange _).equivFun.toEquiv, card_pi]
-  simp only [h_card_quot, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 /-- The additive homomorphism from ℤ_p/p^m to the multiplicative group of Q̄_p, written additively,
 that sends the class of a to ζ^a, where ζ is the primitive p^m-th root of unity chosen in
@@ -1041,34 +948,23 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
   -- There are no negative jumps, so `crysCocycles ρ` has the rank of `T`. The coboundary map `d` is
   -- injective, so its image has the same rank and the quotient is torsion.
   change IsPotentiallyCrystalline (overZp ρ) at h
-  obtain ⟨J, -, hJ⟩ := h.exists_hasJumps (ofId ℤ_[p] ℂ_[p])
+  obtain ⟨-, k, -, hJ, b, hb, -⟩ := h.exists_isHodgeTateFrame (finBasis ℤ_[p] T) (ofId ..)
   obtain ⟨h_fin, h_rank⟩ := finrank_eq h hJ
-  have h_nonneg : J.countP (· < 0) = 0 := by simp_all [HasJumps, countP_eq_zero, le_of_lt]
-  let d : T →ₗ[ℤ_[p]] crysCocycles (overZp ρ) :=
-    (coboundaryMap (overZp ρ)).codRestrict _ coboundary_mem
-  have hd : Function.Injective d := by
-    refine (injective_iff_map_eq_zero d).2 fun x hx ↦ ?_
-    by_contra hx_ne
-    -- A nonzero invariant `x` embeds the trivial representation: its jump `0` violates `h_pos`.
-    have h_jump : ∃ _ : Unit, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) 0 ≠ 0 :=
-      exists_jump_of_jointly_injective (fun _ ↦ h) (ρ := 1) (γ := ofId ..) (u := 0)
-        (fun () ↦ toSpanSingleton _ _ x) ?_ ?_ ?_
-    · exact h_jump.elim fun _ h_jump_zero ↦ (h_pos 0 h_jump_zero).false
-    · -- `x` is invariant, so `a ↦ a • x` is equivariant from the trivial representation
-      intro () g a
-      have hx_fix : overZp ρ g x = x := sub_eq_zero.mp (congrFun (congrArg Subtype.val hx) g)
-      change a • x = overZp ρ g (a • x)
-      rw [map_smul, hx_fix]
-    · -- `T` is torsion free and `x ≠ 0`
-      exact fun a ha ↦ (smul_eq_zero.mp (ha ())).resolve_right hx_ne
-    · -- the trivial representation has the jump `0`
-      simp [hasJumps_of_cyclotomicGp_zpow 0 ..]
-  have h_quot : finrank ℤ_[p] (crysCocycles (overZp ρ) ⧸ d.range) = 0 := by
-    simp [finrank_quotient, finrank_range_of_inj hd, h_rank, h_nonneg]
-  -- The quotient by the image of `d` has rank `0`, so the class of `c` is torsion.
-  have h_torsion : ∃ t ≠ (0 : ℤ_[p]), t • d.range.mkQ ⟨c, hc⟩ = 0 :=
-    finrank_eq_zero_iff.1 h_quot (d.range.mkQ ⟨c, hc⟩)
-  simpa [← Quotient.mk_smul, Subtype.ext_iff] using! h_torsion
+  have h_nonneg : (Finset.univ.val.map k).countP (· < 0) = 0 := by simp_all [HasJumps, le_of_lt]
+  have hinj := PadicComplex.coboundary_injective_of_hodgeTateJump_eq_zero_of_span
+    (γ := (ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p]))
+    ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _))
+    (FaithfulSMul.algebraMap_injective ℤ_[p] ℂ_[p])
+    (fun i ↦ hodgeTateMaps_eq_tauceti (ρ := overZp ρ) (γ := ofId ..) (k i) ▸ hb i)
+    b.span_eq.ge (by
+      rw [PadicComplex.hodgeTateJump_def, ← hodgeTateMaps_eq_tauceti (ρ := overZp ρ) (γ := ofId ..)]
+      exact not_ne_iff.mp fun h0 ↦ (h_pos 0 h0).false)
+  have hcob (x : T) : (overZp ρ).coboundary x = fun g : Γ ↦ ρ g x - x :=
+    funext ((overZp ρ).coboundary_apply x)
+  obtain ⟨t, ht, x, hx⟩ := (overZp ρ).exists_coboundary_eq_smul_of_rank_eq hinj
+    (Z := crysCocycles (overZp ρ)) (fun x ↦ (hcob x).symm ▸ coboundary_mem x) (rank_lt_aleph0 _ _)
+    (by rw [← finrank_eq_rank, ← finrank_eq_rank, h_rank, h_nonneg, mul_zero, add_zero]) hc
+  exact ⟨t, ht, x, (hcob x).symm.trans hx⟩
 
 /-- Let `x ∈ Ainf` and `y ∈ Bmax` with `p ^ n y - x` equal to a `p`-adic number `r`, and let
 `g ∈ Gp p` move `y` by `t ∈ ℤ_[p]`. Then `g` moves `x` by `p ^ n t`, in `Ainf`. -/
