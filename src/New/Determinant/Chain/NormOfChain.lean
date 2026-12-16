@@ -10,6 +10,7 @@ public import New.Determinant.Chain.TriangleNorms
 public import New.UpperBound.Objects.RowChain
 import Lib.PadicComparison.Descent.TestCategory
 import New.Determinant.Chain.ChainNorms
+import TauCeti.Analysis.InnerProductSpace.Gram.TwistRatio
 
 /-!
 # The volume of ι on the target forms as a product of volumes of theta lifts
@@ -22,12 +23,10 @@ lifts.
 
 * `New.Data.liftDeterminant`, `New.Data.chainDeterminant`: the volumes of the lift on the good forms
   and of `ι` on the target forms.
-* `New.Data.exists_normDet_goodLift_sq_eq`: the volume of one lift in terms of the determinant on
-  the target forms of the series of Rallis' formula.
-* `New.Data.exists_adjoint_chain_comp_eq_smul_rallisProduct`: on the target forms `ι* ι` is the
-  product `New.Data.rallisProduct` of these series times `c_Q ^ m`, up to a factor `c ϑ`, where the
-  absolute value of `c ϑ` is a product of ratios of Hecke values, a power of the norm of the modulus
-  of `ϑ` and a positive constant.
+* `New.Data.exists_inner_chain_eq`: on the target forms the Gram pairing of `ι` is that of the
+  product `New.Data.rallisProduct` of the Rallis series times `c_Q ^ m`, up to a factor `c ϑ`
+  whose absolute value is a product of ratios of Hecke values, a power of the norm of the modulus
+  of `ϑ` and a constant.
 * `New.Data.exists_div_chainDeterminant_one_eq`: the resulting formula for
   `chainDeterminant ϑ / chainDeterminant 1`;
   `New.Data.exists_chainDeterminant_pos_and_div_chainDeterminant_one_eq` joins it with the
@@ -65,19 +64,6 @@ open Finset LinearMap Module
 section
 
 variable {P : Parameters} (D : Data P)
-
-/-- Let `u : U →ₗ[ℂ] V` be a linear map between finite-dimensional complex inner product spaces `U`
-and `V`, and `S` an endomorphism of `U` with `⟪u x, u y⟫ = a ⟪x, S y⟫` for all `x`, `y`. Then
-`u.normDet ^ 2`, the volume det(u* u), equals `a ^ finrank ℂ U * S.det`. -/
-lemma _root_.New.normDet_sq_eq_pow_mul_det {U V : Type*} [NormedAddCommGroup U]
-    [InnerProductSpace ℂ U] [Module.Finite ℂ U] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [Module.Finite ℂ V] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
-    (h_gram : ∀ x y : U, inner ℂ (u x) (u y) = a * inner ℂ x (S y)) :
-    u.normDet ^ 2 = a ^ finrank ℂ U * S.det := by
-  -- The hypothesis says `u* u = a S`; take determinants, using `det (u* u) = normDet u ^ 2`.
-  have h_adjoint_comp : u.adjoint ∘ₗ u = a • S :=
-    ext fun y ↦ ext_inner_left ℂ fun x ↦ by simp [adjoint_inner_right, inner_smul_right, h_gram]
-  simpa [← normDet_sq] using congrArg LinearMap.det h_adjoint_comp
 
 /-- The volume `liftDeterminant ϑ j` = det(u* u) = `u.normDet ^ 2` of the lift u = `singleLift` at
 `j` for the twist ϑ^j, restricted to the good forms on U(W_j) (`New.Data.goodLift`). -/
@@ -121,31 +107,6 @@ theorem chainDeterminant_pos (ϑ : D.MFoldTwist) : 0 < D.chainDeterminant ϑ := 
   rw [chainDeterminant, ← Complex.ofReal_pow, Complex.zero_lt_real, sq_pos_iff, Ne,
     normDet_eq_zero_iff_ker_ne_bot, not_not, ker_eq_bot]
   exact (D.lowerChainAtLevel_injective ϑ).comp D.targetForms.injective_subtype
-
-/-- For `j : D.LiftIndex`, so `1 ≤ j ≤ m`, there is a constant `A ≠ 0` with the following property.
-For every tame character `ϑ`, let `u = D.goodLift ϑ j` be the lift `singleLift` restricted to the
-good forms on `W_j = D.spaceW j`. Then its volume `normDet ^ 2 = det(u* u)` is `(A c_Q) ^ targetDim`
-times a determinant, where `targetDim` is the dimension of the target forms. That determinant is the
-one of `rallisOnGood`, the series of Rallis' formula for the `j`-th lift for `ϑ`, acting as a
-spherical Hecke operator on the target forms, the good forms on `Y₀ = D.spaceY 0`. Here `c_Q` is the
-constant `New.DescentPair.twistFactor` of `D.descentPair ϑ j`, the pair of spaces and the data of
-that lift. -/
-lemma exists_normDet_goodLift_sq_eq (j : D.LiftIndex) :
-    ∃ A : ℂ, A ≠ 0 ∧ ∀ ϑ : D.TameChar,
-      ((D.goodLift ϑ j).normDet : ℂ) ^ 2 =
-        (A * (D.descentPair ϑ j).twistFactor) ^ D.targetDim *
-          (D.rallisOnGood (D.spaceY 0) ϑ j).det := by
-  obtain ⟨A, hA, h_norm⟩ := D.exists_adjoint_singleLift_comp_eq j
-  refine ⟨A, hA, fun ϑ ↦ ?_⟩
-  -- The series has the same determinant on the target forms and on the good forms on `W_j`.
-  rw [D.targetDim_eq_finrank_goodForms_spaceW j, D.det_rallisOnGood_eq (D.spaceY 0) (D.spaceW j)]
-  refine normDet_sq_eq_pow_mul_det _ _ fun x y ↦ ?_
-  calc inner ℂ (D.goodLift ϑ j x) (D.goodLift ϑ j y)
-      = inner ℂ x.val (((D.singleLift ϑ j).adjoint ∘ₗ D.singleLift ϑ j) y.val) :=
-        (adjoint_inner_right (D.singleLift ϑ j) x.val (D.singleLift ϑ j y.val)).symm
-    _ = A * (D.descentPair ϑ j).twistFactor * inner ℂ x (D.rallisOnGood (D.spaceW j) ϑ j y) := by
-        rw [h_norm, LinearMap.smul_apply, inner_smul_right]
-        rfl
 
 /-- The product, in the order `j = 1, …, m`, of the operators `rallisOnGood` on the target forms for
 the twists `ϑ ^ j` and the indices `j`. The `j`-th one is the series of Rallis' formula for the
@@ -300,136 +261,6 @@ lemma prod_quotientRatio_nonneg (ϑ : D.MFoldTwist) :
   rw [prod_sigma']
   exact prod_nonneg fun x hx ↦ (D.isRamifiedRatio_of_mem_sigma hx).nonneg ϑ
 
-/-- Let `c` satisfy `HasAbsUpToNormPower c f`, that is `‖c ϑ‖² = C (normQ ϑ)^k (f ϑ)²` with `C` and
-`k` independent of `ϑ`, where `f` is the product of the ratios of Hecke values `quotientRatio i j`
-over `1 ≤ i < j ≤ m`, and let `c 1 ≠ 0`. Then `‖c ϑ / c 1‖` is `normQ ϑ ^ (e / 2)` times the product
-of the `quotientRatio i j ϑ`, for an integer `e` independent of the twist `ϑ`. -/
-lemma HasAbsUpToNormPower.exists_norm_div_eq_mul_prod_quotientRatio {D : Data P}
-    {c : D.MFoldTwist → ℂ}
-    (h_modulus : D.HasAbsUpToNormPower c (∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j))
-    (hc : c 1 ≠ 0) :
-    ∃ e : ℤ, ∀ ϑ : D.MFoldTwist, ‖c ϑ / c 1‖ =
-      (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-        ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ := by
-  simpa only [Finset.prod_apply] using h_modulus.exists_norm_div_eq
-    (by simp [prod_quotientRatio_one]) (by simp [prod_quotientRatio_nonneg]) hc
-
-/-- If `inner ℂ (D.Θ 1 y) (D.Θ 1 y) = 0` for every target form `y`, then `D.targetForms` is trivial
-(since `D.Θ 1` is injective), so every endomorphism of `D.targetForms` vanishes. -/
-private lemma end_eq_zero_of_inner_chain_one_eq_zero
-    (h_zero : ∀ y : D.targetForms, inner ℂ (D.Θ 1 y) (D.Θ 1 y) = 0)
-    (S : End ℂ D.targetForms) : S = 0 := by
-  have h_injective : Function.Injective (D.Θ 1) :=
-    (D.lowerChainAtLevel_injective 1).comp D.targetForms.injective_subtype
-  have h_forms_zero (y : D.targetForms) : y = 0 := by
-    have h_image : D.Θ 1 y = 0 := inner_self_eq_zero.1 (h_zero y)
-    exact (map_eq_zero_iff (D.Θ 1) h_injective).1 h_image
-  exact LinearMap.ext fun y ↦ h_forms_zero (S y)
-
-/-- If `D.Θ ϑ` satisfies `inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) = a * inner ℂ x (D.rallisProduct ϑ y)` for
-all target forms `x` and `y`, then `(D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ = a • D.rallisProduct ϑ`. -/
-private lemma adjoint_chain_comp_eq_smul_rallisProduct (ϑ : D.MFoldTwist) {a : ℂ}
-    (h_gram : ∀ x y : D.targetForms,
-      inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) = a * inner ℂ x (D.rallisProduct ϑ y)) :
-    (D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ = a • D.rallisProduct ϑ := by
-  have h_inner (x y : D.targetForms) :
-      inner ℂ x (((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ) y) =
-        inner ℂ x ((a • D.rallisProduct ϑ) y) := by
-    rw [comp_apply, adjoint_inner_right, h_gram, LinearMap.smul_apply, inner_smul_right]
-  exact LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ h_inner x y
-
-/-- **Norm of the chain.** For an `m`-fold twist `ϑ` let `Θ = D.Θ ϑ` be the chain of lifts from
-forms on `Y₀` to forms on `Y_m`, restricted to the target forms. There are a constant `C > 0`, an
-integer `e` and numbers `c ϑ` such that for all `ϑ`
-* `‖c ϑ‖ = C (Nm Q) ^ (e / 2) ∏_{1 ≤ i < j ≤ m} quotientRatio i j ϑ`, and
-* `Θ* Θ = c ϑ * c_Q ^ m * R`.
-
-Here `Q` is the set of places of `ϑ` and `Nm Q = ϑ.normQ` the product of their norms `q_w`. The
-operator `R = D.rallisProduct ϑ` is the product over `1 ≤ j ≤ m` of the series of Rallis' formula
-for the `j`-th lift at `ϑ ^ j`. The number `c_Q = (D.descentPair ϑ 1).twistFactor` is
-`(Nm Q) ^ (r t) ∏_{w ∈ Q} ∏_{t < i ≤ t + r} (1 - q_w ^ (-i))`, and `quotientRatio i j ϑ` is the
-product of the ratios of Hecke values of the quotient of the `j`-th and `i`-th lift characters at
-`ϑ ^ (j - i)`. -/
-theorem exists_adjoint_chain_comp_eq_smul_rallisProduct :
-    ∃ (C : ℝ) (e : ℤ) (c : D.MFoldTwist → ℂ),
-      0 < C ∧
-      (∀ ϑ : D.MFoldTwist, ‖c ϑ‖ = C * ((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-        ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ)) ∧
-      ∀ ϑ : D.MFoldTwist, (D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ =
-        (c ϑ * (D.descentPair ϑ 1).twistFactor ^ D.m) • D.rallisProduct ϑ := by
-  -- The Gram form of the chain gives the operator identity. If `c 1 ≠ 0`, divide by `c 1` to get
-  -- the modulus of `c`; if `c 1 = 0`, the target forms are zero and any factor serves.
-  obtain ⟨c, h_modulus, h_gram⟩ := D.exists_inner_chain_eq
-  let ratio (ϑ : D.MFoldTwist) : ℝ := ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ
-  by_cases hc_one : c 1 = 0
-  · have h_end : ∀ S : End ℂ D.targetForms, S = 0 :=
-      D.end_eq_zero_of_inner_chain_one_eq_zero fun y ↦ by rw [h_gram, hc_one, zero_mul, zero_mul]
-    have h_norm (ϑ : D.MFoldTwist) :
-        ‖(ratio ϑ : ℂ)‖ = 1 * ((ϑ.normQ : ℝ) ^ ((0 : ℤ) / 2 : ℝ) * ratio ϑ) := by
-      rw [Complex.norm_real, Real.norm_of_nonneg (D.prod_quotientRatio_nonneg ϑ), Int.cast_zero,
-        zero_div, Real.rpow_zero, one_mul, one_mul]
-    refine ⟨1, 0, fun ϑ ↦ ratio ϑ, one_pos, h_norm, fun ϑ ↦ ?_⟩
-    rw [h_end ((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ), h_end (D.rallisProduct ϑ), smul_zero]
-  · obtain ⟨e, h_div⟩ : ∃ e : ℤ, ∀ ϑ : D.MFoldTwist,
-        ‖c ϑ / c 1‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * ratio ϑ :=
-      h_modulus.exists_norm_div_eq_mul_prod_quotientRatio hc_one
-    have h_pos : 0 < ‖c 1‖ := norm_pos_iff.2 hc_one
-    have h_norm (ϑ : D.MFoldTwist) :
-        ‖c ϑ‖ = ‖c 1‖ * ((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * ratio ϑ) :=
-      calc ‖c ϑ‖ = ‖c 1‖ * (‖c ϑ‖ / ‖c 1‖) := (mul_div_cancel₀ ‖c ϑ‖ h_pos.ne').symm
-        _ = ‖c 1‖ * ((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * ratio ϑ) := by rw [← norm_div, h_div]
-    exact ⟨‖c 1‖, e, c, h_pos, h_norm,
-      fun ϑ ↦ D.adjoint_chain_comp_eq_smul_rallisProduct ϑ (h_gram ϑ)⟩
-
-/-- There are a constant `C > 0` and an integer `e` such that for every `m`-fold twist `ϑ` `det (Θ*
-Θ) = (C (Nm Q) ^ (e / 2) ∏_{1 ≤ i < j ≤ m} quotientRatio i j ϑ) ^ d ∏_{1 ≤ j ≤ m} λ_j`. Here
-`Θ = D.Θ ϑ` is the chain of lifts from forms on `Y₀` to forms on `Y_m`, restricted to the target
-forms (the good forms on `Y₀`, of dimension `d = D.targetDim`), and `det (Θ* Θ)` is
-`D.chainDeterminant ϑ`. The number `λ_j = D.liftDeterminant ϑ j` is `det (u* u)` for the `j`-th
-single lift `u` at `ϑ ^ j` on the good forms (`goodLift`), `Nm Q = ϑ.normQ` is the product of the
-norms of the places of `ϑ`, and `quotientRatio i j ϑ` is the product of the ratios of Hecke values
-of the quotient of the `j`-th and `i`-th lift characters at `ϑ ^ (j - i)`. -/
-lemma exists_chainDeterminant_eq_pow_mul_prod_liftDeterminant :
-    ∃ (C : ℝ) (e : ℤ), 0 < C ∧ ∀ ϑ : D.MFoldTwist,
-      D.chainDeterminant ϑ =
-        ((C * ((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-            ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ) : ℝ) : ℂ) ^ D.targetDim *
-          ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j := by
-  -- Compare the determinant of the chain Gram operator with those of the single lifts.
-  -- Both contain the same Rallis determinants and modulus factor c_Q.
-  obtain ⟨C, e, c, hC, hc, h_chain_gram⟩ := D.exists_adjoint_chain_comp_eq_smul_rallisProduct
-  choose A hA h_single_gram using fun i : Fin D.m ↦ D.exists_normDet_goodLift_sq_eq ⟨i + 1, by simp⟩
-  have h_normalizers_ne : ∏ i, A i ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ hA i
-  refine ⟨C * ‖∏ i, A i‖⁻¹, e, by positivity, fun ϑ ↦ ?_⟩
-  let cQ : ℂ := (D.descentPair ϑ 1).twistFactor
-  let rallisDet (i : ℕ) : ℂ := (D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)).det
-  -- The powers of `ϑ` have the same modulus `Q`, hence the same `c_Q`.
-  have h_liftDet (i : Fin D.m) :
-      D.liftDeterminant ϑ (i + 1) = (A i * cQ) ^ D.targetDim * rallisDet i :=
-    h_single_gram i (ϑ.pow (i + 1))
-  have h_rallis_det : (D.rallisProduct ϑ).det = ∏ i : Fin D.m, rallisDet i := by
-    simp [rallisProduct, rallisDet, map_list_prod, Function.comp_def, prod_range,
-      ← List.prod_toFinset _ List.nodup_range, List.toFinset_range]
-  have h_reindex_lifts : ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j = ∏ i : Fin D.m,
-    D.liftDeterminant ϑ (i + 1) := by
-    rw [← prod_range fun i ↦ D.liftDeterminant ϑ (i + 1), range_eq_Ico, prod_Ico_add',
-      zero_add, Ico_add_one_right_eq_Icc]
-  have h_chain_factorization : D.chainDeterminant ϑ =
-      (c ϑ * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j := by
-    calc D.chainDeterminant ϑ = ((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ).det := by
-          simpa [chainDeterminant] using (D.Θ ϑ).normDet_sq
-      _ = (c ϑ * cQ ^ D.m) ^ D.targetDim * ∏ i : Fin D.m, rallisDet i := by
-        rw [h_chain_gram, det_smul, h_rallis_det]
-      _ = (c ϑ * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ i, ((A i * cQ) ^ D.targetDim * rallisDet i) := by
-        simp_rw [prod_mul_distrib, prod_pow, prod_mul_distrib, Fin.prod_const]
-        rw [← mul_assoc, ← mul_pow]
-        field_simp
-      _ = _ := by simp_rw [h_reindex_lifts, h_liftDet]
-  -- The determinants are squares of real numbers, so they equal their norms.
-  rw [mul_right_comm, ← hc]
-  simpa [chainDeterminant, liftDeterminant] using
-    congrArg (fun z : ℂ ↦ (‖z‖ : ℂ)) h_chain_factorization
-
 /-- There is an integer `e` such that, for every twist `ϑ` whose first `m` powers are twists, the
 ratio `chainDeterminant ϑ / chainDeterminant 1` is `(normQ ϑ ^ (e / 2) * ∏_{1 ≤ i < j ≤ m}
 quotientRatio i j ϑ) ^ targetDim` times the product over `1 ≤ j ≤ m` of the ratios
@@ -440,15 +271,58 @@ theorem exists_div_chainDeterminant_one_eq :
         (((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
             ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ : ℝ) : ℂ) ^ D.targetDim *
           ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j / D.liftDeterminant 1 j := by
-  obtain ⟨C, e, hC, h_absolute_volume⟩ := D.exists_chainDeterminant_eq_pow_mul_prod_liftDeterminant
+  -- Compare the factored Gram pairing of the chain with those of the single lifts: the shared
+  -- modulus factor `c_Q`, Rallis determinants, and twist-independent scales cancel in the ratio.
+  obtain ⟨c, h_modulus, h_chain⟩ := D.exists_inner_chain_eq
+  choose A hA h_single using fun j : Fin D.m ↦
+    D.exists_adjoint_singleLift_comp_eq ⟨j + 1, by simp⟩
+  let N (ϑ : D.MFoldTwist) : ℕ+ :=
+    ⟨ϑ.normQ, by simp [Nat.pos_iff_ne_zero, IsDedekindDomain.HeightOneSpectrum.ne_bot]⟩
+  have h_rallis (ϑ : D.MFoldTwist) :
+      ((List.finRange D.m).map fun j : Fin D.m ↦
+        D.rallisOnGood (D.spaceY 0) (ϑ.pow (j + 1)) (j + 1)).prod = D.rallisProduct ϑ :=
+    congrArg List.prod (List.ext_getElem (by simp) (by simp))
+  -- Each power `ϑ ^ (j + 1)` has the same modulus `Q` as `ϑ`, hence the same `twistFactor`.
+  have h_lift (ϑ : D.MFoldTwist) (j : Fin D.m) (x y : D.goodForms (D.spaceW (j + 1))) :
+      inner ℂ (D.goodLift (ϑ.pow (j + 1)) (j + 1) x)
+        (D.goodLift (ϑ.pow (j + 1)) (j + 1) y) =
+        (A j * (D.descentPair ϑ 1).twistFactor) *
+          inner ℂ x (D.rallisOnGood (D.spaceW (j + 1)) (ϑ.pow (j + 1)) (j + 1) y) := by
+    let u := D.singleLift (ϑ.pow (j + 1)) (j + 1)
+    calc inner ℂ (D.goodLift (ϑ.pow (j + 1)) (j + 1) x)
+            (D.goodLift (ϑ.pow (j + 1)) (j + 1) y)
+        = inner ℂ x.val ((u.adjoint ∘ₗ u) y.val) :=
+          (adjoint_inner_right u x.val (u y.val)).symm
+      _ = (A j * (D.descentPair ϑ 1).twistFactor) *
+            inner ℂ x (D.rallisOnGood (D.spaceW (j + 1)) (ϑ.pow (j + 1)) (j + 1) y) := by
+          rw [h_single j (ϑ.pow (j + 1)), LinearMap.smul_apply, inner_smul_right]
+          rfl
+  obtain ⟨e, h_ratio⟩ := TauCeti.exists_normDet_sq_div_eq_pow_mul_prod_of_hasNormUpToPower
+    (N := N) (R := ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j) (i₀ := (1 : D.MFoldTwist))
+    D.Θ (fun ϑ (j : Fin D.m) ↦ D.goodLift (ϑ.pow (j + 1)) (j + 1))
+    (fun j ↦ (D.targetDim_eq_finrank_goodForms_spaceW ⟨j + 1, by simp⟩).symm)
+    (fun ϑ j ↦ congrArg norm
+      (D.det_rallisOnGood_eq (D.spaceW (j + 1)) (D.spaceY 0) (ϑ.pow (j + 1)) (j + 1)))
+    (fun ϑ x y ↦ by rw [h_rallis ϑ, h_chain ϑ x y])
+    h_lift hA ((D.lowerChainAtLevel_injective 1).comp D.targetForms.injective_subtype)
+    (TauCeti.hasNormUpToPower_iff.2 h_modulus)
+    (Subtype.ext (by
+      change (1 : D.MFoldTwist).normQ = 1
+      simp [toAutChar_one_and_toTwist_one_and_Q_one]))
+    (by simp only [Finset.prod_apply, D.prod_quotientRatio_one, abs_one])
   refine ⟨e, fun ϑ ↦ ?_⟩
-  -- Divide by the untwisted volume: the character-independent normalization cancels,
-  -- leaving the pairwise exchange ratios and the single-lift ratios.
-  have h_untwisted_volume :
-      D.chainDeterminant 1 = C ^ D.targetDim * ∏ j ∈ Icc 1 D.m, D.liftDeterminant 1 j := by
-    simp [h_absolute_volume, D.prod_quotientRatio_one, toAutChar_one_and_toTwist_one_and_Q_one]
-  rw [h_absolute_volume ϑ, h_untwisted_volume, prod_div_distrib, Complex.ofReal_mul, mul_pow,
-    mul_assoc, mul_div_mul_left _ _ (by simp [hC.ne']), mul_div_assoc]
+  have h_reindex :
+      ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j / D.liftDeterminant 1 j =
+        ∏ j : Fin D.m, D.liftDeterminant ϑ (j + 1) / D.liftDeterminant 1 (j + 1) := by
+    rw [← prod_range fun i ↦ D.liftDeterminant ϑ (i + 1) / D.liftDeterminant 1 (i + 1),
+      range_eq_Ico, prod_Ico_add' (fun x ↦ D.liftDeterminant ϑ x / D.liftDeterminant 1 x),
+      zero_add, Ico_add_one_right_eq_Icc]
+  have h_real := h_ratio ϑ
+  simp only [Finset.prod_apply, abs_of_nonneg (D.prod_quotientRatio_nonneg ϑ)] at h_real
+  rw [h_reindex, chainDeterminant, chainDeterminant]
+  simp only [liftDeterminant, ← Complex.ofReal_pow, ← Complex.ofReal_div, ← Complex.ofReal_prod,
+    ← Complex.ofReal_mul]
+  exact congrArg ((↑) : ℝ → ℂ) h_real
 
 open scoped ComplexOrder in
 /-- **Factorization of the determinant.** For the data `D`, let `ϑ` be an `m`-fold twist
