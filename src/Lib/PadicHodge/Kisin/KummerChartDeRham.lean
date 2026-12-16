@@ -1,7 +1,10 @@
 module
 
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.RingTheory.PicardGroup
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.SubmoduleRelation
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
+import TauCeti.RingTheory.Perfectoid.Padic
+import TauCeti.RingTheory.Polynomial.WeierstrassDifferent
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.Kisin.Bicommutant
 public import Lib.PadicHodge.Kisin.KummerChartExistence
@@ -95,61 +98,6 @@ variable {a : ℕ} {b : ℕ} (g : k.galMonoid)
 @[simp high]
 lemma frobE_ne_zero : (k.frobE a).val ≠ 0 := fun h ↦ not_p_dvd_val_frobE a (by simp [h])
 
-/-- A polynomial `Q` over `WittFq k.f` of degree `< e`, with `e = k.e`, such that `p ^ m` divides
-`θ (Q(z))` in `O_C`, is `p ^ m` times a polynomial: both `Q` and `p ^ m • rem x` are the Weierstrass
-remainder of `p ^ m * x` modulo `E`, where `x` is a quotient given by
-`exists_frobE_dvd_sub_of_dvd`. -/
-private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
-    (hQ : Q ∈ (WittFq k.f)[X]_k.e) (h_dvd : (p : OC) ^ m ∣ theta (aeval k.z Q).val) :
-    ∃ Q' : (WittFq k.f)[X], Q = p ^ m • Q' := by
-  choose rem h_rem h_uniq using k.weierstrass_division 0 (one_mul k.e)
-  -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
-  -- `S`-linear retraction of `A_inf` onto `S`
-  have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 (aeval k.z Q).val := by
-    simpa [thetaPhiInv_zero] using h_dvd
-  -- (the type of `hx` is left to the elaborator: stated, it sends the check into long unfolding)
-  obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) _ h_dvd_zero
-  rw [k.coord₀_coe] at hx
-  -- `Q` and `p ^ m • rem x` have degree `< e` and are both remainders of `p ^ m * x` modulo `E`
-  -- the polynomials are left to unification: written out, elaboration times out
-  have h_left : (⟨_, hQ⟩ : (WittFq k.f)[X]_k.e) = rem (p ^ m * x) :=
-    h_uniq (p ^ m * x) ⟨_, hQ⟩ (dvd_sub_comm.mp hx)
-  have h_mul : k.frobE 0 ∣ p ^ m * x - (p ^ m • rem x).val.aeval k.z := by
-    simpa [mul_sub] using (h_rem x).mul_left (p ^ m)
-  have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
-  exact ⟨(rem x).val, congrArg Subtype.val (h_left.trans h_right.symm)⟩
-
-/-- For any polynomial `R` over `WittFq k.f` of degree less than `k.e`, the image of
-`(X ^ k.e - R)'(z)` under `θ` divides `p ^ (v_p(k.e) + 1)` in `O_C`. -/
-private lemma theta_derivative_sub_dvd_pow_padicValNat {R : (WittFq k.f)[X]}
-    (hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0) :
-    theta (aeval k.z (X ^ k.e - R).derivative).val ∣ p ^ (padicValNat p k.e + 1) := by
-  -- If `θ (P'(z))` did not divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top
-  -- coefficient is `e`.
-  set m : ℕ := padicValNat p k.e + 1
-  -- divisibility in `O_C` is total, so it suffices to exclude `p ^ m ∣ θ (P'(z))`
-  refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
-  apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
-  rw [← Nat.padicValNat_def]
-  -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
-  have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
-    simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
-    intro i _
-    simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
-  obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
-  -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`
-  have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
-    have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
-      simp [coeff_derivative, hR_deg, NeZero.one_le]
-    exact ⟨Q.coeff (k.e - 1), by
-      rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
-  -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
-  have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
-    simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
-  have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
-    simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using h_coeff_OC
-  exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
-
 /-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
 Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
 let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
@@ -158,22 +106,21 @@ d = `differentBound` is 0 if e = 1 and v_p(e) + 1 otherwise. -/
 lemma exists_derivative_dvd_p_pow :
     ∃ P : (WittFq k.f)[X],
       k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
-  -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`.
-  -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
-  obtain ⟨r, hR : k.frobE 0 ∣ k.z ^ k.e - r.val.aeval k.z⟩ :=
-    (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
-  let R := r.val
-  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
-  have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
-  refine ⟨X ^ k.e - R, hP_dvd, ?_⟩
-  unfold differentBound
-  split_ifs with he_one
-  · -- for `e = 1` the remainder `R` is a constant, so `P' = 1`
-    have hR_derivative : R.derivative = 0 := by
-      ext i
-      simp [coeff_derivative, hR_deg (i + 1) (by omega)]
-    simp [he_one, hR_derivative]
-  exact theta_derivative_sub_dvd_pow_padicValNat hR_deg
+  have hdiv : ∀ s : k.S, ∃! r : (WittFq k.f)[X]_k.e, k.E ∣ s - aeval k.z r.val := fun s ↦ by
+    simpa [Chart.frobE] using k.weierstrass_division 0 (one_mul k.e) s
+  obtain ⟨r, hR⟩ := (hdiv (k.z ^ k.e)).exists
+  refine ⟨X ^ k.e - r.val, by rw [map_sub, map_pow, aeval_X]; exact hR,
+    (theta.comp k.S.val.toRingHom).map_aeval_derivative_X_pow_sub_dvd_pow hdiv r.property p
+      (fun _ s hs ↦ ?_) (fun _ h ↦ ?_)⟩
+  · obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ (padicValNat p k.e + 1)) s.val
+      (by simpa [thetaPhiInv_zero] using hs)
+    exact ⟨x, by simpa [k.coord₀_coe, Chart.frobE] using hx⟩
+  · refine pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e) ?_
+    rw [← Nat.padicValNat_def]
+    exact_mod_cast (Padic.norm_int_le_pow_iff_dvd (k.e : ℤ) _).mp (by
+      simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv,
+        ← zpow_natCast, ← zpow_neg] using
+        (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h)
 
 /-- The subgroup Γ', with the restriction of j, is a group over G_p: its image is open. -/
 @[simps]
@@ -230,28 +177,6 @@ lemma not_frobE_dvd_zTau (a : ℕ) : ¬(k.frobE a : Ainf) ∣ k.zTau := by
 
 /-! ### The action of Γ' on the chart -/
 
-omit Γ k in
-/-- If two elements `ϖ`, `ϖ'` of the tilt `OFlat` have the same untilt, then
-`[ϖ] * μ ∣ [ϖ'] - [ϖ]` in `A_inf`. When the common untilt is nonzero, `ϖ' = ϖ η` with
-`η.untilt = 1`, so `θ (φ ^ j ([η] - 1))` vanishes for every `j` and `μ ∣ [η] - 1`. -/
-private lemma teichmuller_mul_mu_dvd_sub_of_untilt_eq {ϖ ϖ' : OFlat}
-    (h_eq : ϖ'.untilt = ϖ.untilt) :
-    WittVector.teichmuller p ϖ * mu ∣ WittVector.teichmuller p ϖ' - WittVector.teichmuller p ϖ := by
-  by_cases h_ne : ϖ.untilt ≠ 0
-  case neg => simp_all
-  have h_untilt_dvd : ϖ.untilt ∣ ϖ'.untilt := h_eq.symm.dvd
-  obtain ⟨η, hη⟩ : ϖ ∣ ϖ' := PreTilt.untilt_dvd_untilt_iff.mp h_untilt_dvd
-  -- `η` has untilt `1`, as `ϖ` and `ϖ η` have the same nonzero untilt; so `θ (φ ^ j ([η] - 1)) = 0`
-  -- for all `j`, which makes `[η] - 1` a multiple of `μ` (`mu_dvd_of_theta_frobEnd`).
-  have hη_one : η.untilt = 1 := by
-    have h_untilt : ϖ.untilt * η.untilt = ϖ.untilt := by simpa [hη] using h_eq
-    exact (mul_eq_left₀ h_ne).mp h_untilt
-  have h_theta (j : ℕ) : theta (frobEnd^[j] (WittVector.teichmuller p η - 1)) = 0 := by
-    simp [hη_one]
-  have h_mu : mu ∣ WittVector.teichmuller p η - 1 := mu_dvd_of_theta_frobEnd h_theta
-  rw [hη, map_mul, ← mul_sub_one]
-  exact mul_dvd_mul_left _ h_mu
-
 /-- Let Γ' be the subgroup of Γ of index prime to p attached to the Kummer chart S = Λ⟦z⟧, and let g
 be in the Galois monoid, that is, an element (0, γ) of ℤ × Γ with γ ∈ Γ', acting through γ. Then for
 every s ∈ S, the element zτ·E divides gs − s in A_inf, where zτ = `zTau` and z is the coordinate of
@@ -271,7 +196,11 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
   change k.z.val * mu ∣ a • k.z.val - k.z.val
   rw [h_z, smul_teichmuller] at h_fix' ⊢
   rw [theta_teichmuller, theta_teichmuller] at h_fix'
-  exact teichmuller_mul_mu_dvd_sub_of_untilt_eq h_fix'
+  rw [mu_eq, ← TauCeti.Perfectoid.mu_eq]
+  exact @PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq p _ ℂ_[p] _ _ _ _
+    (inferInstanceAs (Fact ¬IsUnit (p : OC)))
+    (inferInstanceAs (IsAdicComplete (Ideal.span {(p : OC)}) OC))
+    epsTilt (frobeniusEquiv_symm_epsTilt ▸ isPrimitiveRoot_untilt_epsRoot) _ _ h_fix'
 
 /-- If `γ` in the Galois group `Γ'` of the chart multiplies `E` by `ω`, then `ω - 1` is divisible
 by the product `k.zTau` of the coordinate `z` with the element `τ = [ε^{1/p}] - 1` of `A_inf`. -/
@@ -487,12 +416,10 @@ lemma algebraMap_bicommutant_mem_valueField (b : k.bicommutant) :
 lemma valueField_eq_adjoin_union :
     valueField a = IntermediateField.adjoin (localFieldOf k.subgroup)
       (Set.range (algebraMap k.bicommutant BdR) ∪ Set.range fun s : k.S ↦ phiInvToBdR a s) := by
-  apply le_antisymm
-  · exact IntermediateField.adjoin_le_iff.mpr (Set.forall_mem_range.mpr fun (b, s) ↦
-      mul_mem (subset_adjoin _ _ (.inl ⟨b, rfl⟩)) (subset_adjoin _ _ (.inr ⟨s, rfl⟩)))
-  · exact IntermediateField.adjoin_le_iff.mpr (Set.union_subset
-      (Set.forall_mem_range.mpr algebraMap_bicommutant_mem_valueField)
-      (Set.forall_mem_range.mpr phiInvToBdR_mem_valueField))
+  open scoped Pointwise in
+  exact (congrArg (IntermediateField.adjoin _) (Set.ext fun _ ↦ by simp [Set.mem_mul])).trans
+    (TauCeti.IntermediateField.adjoin_mul_eq_adjoin_union
+      ⟨1, map_one _⟩ ⟨1, ⟨1, map_one _⟩, one_ne_zero⟩)
 
 /-- The field `𝒦_0` is contained in `𝒦_a`. -/
 lemma valueField_zero_le : valueField 0 ≤ valueField a := by
@@ -531,7 +458,7 @@ private abbrev valueSubalgebra (a : ℕ) : Subalgebra (localFieldOf k.subgroup) 
 private lemma exists_sum_mul_phiInvToBdR_map_eq_mul (f : Ainf →ₗ[k.S] k.S) {ι : Type*} [Fintype ι]
     (w : ι → valueSubalgebra a) (r : ι → Ainf) :
     ∃ u : BdRPlus, ∑ l, (w l : BdR) * phiInvToBdR a (f (r l)) =
-      (∑ l, (w l : BdR) * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u := by
+      u • ∑ l, (w l : BdR) * phiInvToBdR a (r l) := by
   -- The products form a monoid, so they span `valueSubalgebra a` over the constants.
   choose q _ c hc using fun l ↦ (mem_span_image_iff_exists_fun _).mp
     (by simpa using (adjoin_eq_span _ (Set.range (valueProdHom a))).le (w l).property :
@@ -552,7 +479,8 @@ private lemma exists_sum_mul_phiInvToBdR_map_eq_mul (f : Ainf →ₗ[k.S] k.S) {
     -not_isEmpty_of_nonempty] at hu
   refine ⟨u, ?_⟩
   simpa [← hc, valueProdHom, sum_mul, sum_sigma', smul_def', mul_assoc,
-    -not_isEmpty_of_nonempty] using! congr(algebraMap BdRPlus BdR $hu)
+    mul_comm (algebraMap BdRPlus BdR u), -not_isEmpty_of_nonempty] using!
+    congr(algebraMap BdRPlus BdR $hu)
 
 /-- Let `f : A_inf → S` be `S`-linear, and let the `v l` lie in `𝒦_a` = `valueField a`, the subfield
 of `B_dR` generated over the fixed field of Γ' by the images of `S_B` and of φ^{-a} S. If the sum of
@@ -562,23 +490,10 @@ lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {
     (v : ι → BdR) (r : ι → Ainf) (hv : ∀ l : ι, v l ∈ valueField a) {W : Submodule BdRPlus BdR}
     (h_sum : ∑ l : ι, phiInvToBdR a (r l) * v l ∈ W) :
     ∑ l : ι, phiInvToBdR a (f (r l)) * v l ∈ W := by
-  -- Clear denominators: `𝒦_a` is the fraction field of `A = valueSubalgebra a`.
-  let A := valueSubalgebra a
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A)
-    fun l ↦ (⟨v l, hv l⟩ :
-      IntermediateField.adjoin (localFieldOf k.subgroup) (Set.range (valueProdHom a)))
-  choose w hw using hd
-  have hw (l : ι) : ((d : A) : BdR)⁻¹ * w l = v l := by
-    simpa [Subtype.ext_iff, smul_def' (d : A), ← inv_mul_eq_iff_eq_mul₀] using! hw l
-  obtain ⟨u, h_mul⟩ : ∃ u : BdRPlus, ∑ l, (w l : BdR) * phiInvToBdR a (f (r l)) =
-      (∑ l, (w l : BdR) * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u :=
-    exists_sum_mul_phiInvToBdR_map_eq_mul f w r
-  -- Multiply by `d⁻¹`: the new sum is `u` times the old one.
-  have h_scale (z : ι → BdR) : ∑ l, z l * v l = ((d : A) : BdR)⁻¹ * ∑ l, w l * z l := by
-    simp only [← hw, mul_sum, mul_assoc, mul_comm (z _)]
-  convert smul_mem W u h_sum using 1
-  rw [h_scale, h_scale, h_mul, Algebra.smul_def]
-  ring
+  exact TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin (K := localFieldOf k.subgroup)
+    (S := Set.range (valueProdHom a)) (φ := phiInvToBdR a) (f := fun x ↦ (f x : Ainf))
+    (fun l _ ↦ hv l)
+    (fun w hw ↦ exists_sum_mul_phiInvToBdR_map_eq_mul f (fun l ↦ ⟨w l, hw l (mem_univ l)⟩) r) h_sum
 
 /-- The retraction `k.coord₀` on the coefficients of a sum with values in `valueField a`
 preserves congruence with a specified value `v₀` in that field modulo `W`. -/
@@ -597,28 +512,6 @@ lemma sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField {ι : Type*} [Finty
   simpa [coeff, value, sub_eq_neg_add] using
     sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
 
-/-- Any `x ∈ valueField a` lying in `Fil⁰ = B_dR^+` admits `e : ℕ` and `s : k.S` such that
-`p ^ e • x - φ^{-a} s ∈ Fil¹ = t B_dR^+`. -/
-private lemma exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil {x : BdR} (hx : x ∈ valueField a)
-    (hx_int : x ∈ hodgeFil 0) :
-    ∃ (e : ℕ) (s : k.S), p ^ e • x - phiInvToBdR a s ∈ hodgeFil 1 := by
-  -- By density, `p ^ e * x ≡ r` modulo `hodgeFil 1` for some `e` and some `r` in `Ainf`.
-  obtain ⟨y, hy⟩ : ∃ y : BdRPlus, algebraMap BdRPlus BdR y = x := by
-    simpa using mem_hodgeFil.mp hx_int
-  obtain ⟨e, r, hr⟩ : ∃ e : ℕ, ∃ r : Ainf,
-      algebraMap Ainf BdRPlus xi ^ 1 ∣ p ^ e * y - algebraMap Ainf BdRPlus r :=
-    y.exists_Ainf_approx 1
-  -- Apply the retraction `k.coord₀ : Ainf → S` to `φ ^ a • r`: `r` is replaced by `φ^{-a} s`.
-  let s : k.S := k.coord₀ (φ ^ a • r)
-  have h_rel : phiInvToBdR a (φ ^ a • r) - p ^ e • x ∈ hodgeFil 1 := by
-    simpa [phiInvToBdR, ← hy, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
-      neg_mem (algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr)
-  refine ⟨e, s, ?_⟩
-  have h_retract := sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField
-    (fun _ : Unit ↦ 1) (fun _ ↦ φ ^ a • r) (fun _ ↦ one_mem _) (nsmul_mem hx (p ^ e))
-    (by simpa using h_rel)
-  simpa using neg_mem h_retract
-
 /-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
 (0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
 (the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in
@@ -629,19 +522,21 @@ lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
     (hg : ∀ s : k.S,
       (k.frobE a : Ainf) ∣ g • ∑ l : Fin m, t l • (s : Ainf) - ∑ l : Fin m, t l • (s : Ainf)) :
     g • ∑ l : Fin m, t l • x - ∑ l : Fin m, t l • x ∈ hodgeFil 1 := by
-  obtain ⟨e, s, approx⟩ := exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil hx hx_int
-  -- By `hg` the claim holds for `φ^{-a} s`, hence for `p ^ e • x`; `p` is prime to `k.frobE a`.
-  refine (mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_p a) e).mp ?_
-  have h_fix_s :
-      phiInvToBdR a (g • ∑ l, t l • (s : Ainf) - ∑ l, t l • (s : Ainf)) ∈ hodgeFil 1 :=
-    phiInvToBdR_mem_hodgeFil_one_iff.mpr (hg s)
-  have approx_sum : ∑ l, t l • (p ^ e • x - phiInvToBdR a s) ∈ hodgeFil 1 :=
-    sum_mem fun l _ ↦ galMonoid_smul_mem_hodgeFil (t l) approx
-  have h_fix_approx : g • ∑ l, t l • (p ^ e • x - phiInvToBdR a s) ∈ hodgeFil 1 :=
-    galMonoid_smul_mem_hodgeFil g approx_sum
-  -- `p ^ e` times the claim is the sum of `h_fix_approx` and `h_fix_s` minus `approx_sum`
-  simpa [mul_sub, mul_sum, smul_sum, smul_sub, ← sub_eq_add_neg] using
-    sub_mem (add_mem h_fix_approx h_fix_s) approx_sum
+  -- By density, `p ^ e * x ≡ r` modulo `hodgeFil 1` for some `e` and `r ∈ Ainf`.
+  obtain ⟨y, hy⟩ := mem_hodgeFil.mp hx_int
+  rw [zpow_zero, Units.val_one, mul_one] at hy
+  obtain ⟨e, r, hr⟩ := y.exists_Ainf_approx 1
+  exact TauCeti.IntermediateField.smul_sum_sub_mem_of_approx (K := localFieldOf k.subgroup)
+    (S := Set.range (valueProdHom a)) (φ := (phiInvToBdR a).toAddMonoidHom)
+    (f := fun u ↦ (k.coord₀ u : Ainf)) (map_one (phiInvToBdR a)) (congrArg Subtype.val coord₀_one)
+    (fun _ _ ↦ (smul_phiInvToBdR _).symm) (fun h _ ↦ galMonoid_smul_mem_hodgeFil h)
+    (mul_mem (pow_mem (IntermediateField.natCast_mem _ p) e) hx) (fun _ _ ↦ by simp)
+    (fun _ h ↦ (mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_p a) e).mp
+      (by rwa [map_natCast, zpow_natCast]))
+    (fun w hw ↦ exists_sum_mul_phiInvToBdR_map_eq_mul k.coord₀ (fun i ↦ ⟨w i, hw i⟩) _)
+    (by simpa [phiInvToBdR, ← hy, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
+      algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr)
+    (phiInvToBdR_mem_hodgeFil_one_iff.mpr (hg (k.coord₀ (φ ^ a • r))))
 
 end KummerChart
 
