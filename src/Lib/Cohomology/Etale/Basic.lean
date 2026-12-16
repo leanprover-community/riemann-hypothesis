@@ -13,7 +13,6 @@ public import Mathlib.Combinatorics.Quiver.ReflQuiver
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
