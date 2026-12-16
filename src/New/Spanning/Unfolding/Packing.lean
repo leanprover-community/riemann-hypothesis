@@ -1,6 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Rigidity
 public import New.Spanning.RemainingTerms.Box
 import Lib.General.Analysis.PackingAndSobolev
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -133,57 +133,6 @@ lemma tsum_classCutoff_eq_one [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
   refine (isBoxPartitionOfUnity_reducedIndicator c).tsum_mul_eq_one y
     (fun u ↦ β (S.ratToInf u * y)) fun γ ↦ ?_
   simpa [mul_assoc] using hβ_sum (S.ratToInf γ * y)
-
-/-- The non-`e_i` coordinates `(g - 1) (Sum.inr i) (𝔰.besselFrame a)` of `g f_a - f_a`. -/
-private abbrev frameShift (g : S.G E) (a : Fin (𝔰.ϱ + 1)) (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : E :=
-  (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
-
-/-- If `g ∈ S.G E` moves the frame vector `f_a` with zero coordinates along all `e*_i` and along
-`z`, then the middle part of `g f_a - f_a` is isotropic for `S.ratMiddle E`. -/
-private lemma ratMiddle_form_frameShift_eq_zero {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
-    (h_dual : ∀ i : Fin 𝔰.ϱ, frameShift g a (Sum.inr i) = 0)
-    (h_z : frameShift g a (Sum.inl (Sum.inr ())) = 0) :
-    star (frameShift g a ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (frameShift g a ∘ Sum.inl) = 0 := by
-  have h_unitary :
-      ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)ᴴ * (S.ratMiddle E).splitGram * g).diag
-        (𝔰.besselFrame a) = (S.ratMiddle E).splitGram.diag (𝔰.besselFrame a) :=
-    congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) (𝔰.besselFrame a) (𝔰.besselFrame a)
-  -- Expand `h_unitary`; the terms pairing `e_i` with `e*_i` vanish by `h_dual`.
-  cases a using lastCases with
-  | last =>
-    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) 𝔰.z = 0 := by
-      simpa [frameShift, Matrix.one_apply] using h_dual i
-    have h_z_one : g.val 𝔰.z 𝔰.z = 1 := by simpa [frameShift, sub_eq_zero] using h_z
-    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.one_apply, h_dual_zero, h_z_one] using h_unitary
-  | cast a =>
-    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) (Sum.inl a) = 0 := by
-      simpa [frameShift, Matrix.one_apply] using h_dual i
-    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.one_apply, h_dual_zero, mul_assoc] using h_unitary
-
-/-- Let `f = (e₁, …, e_ϱ, z)` be the frame. If the hermitian products `S.frameProducts g b a` of
-`f_b` with `g f_a` equal those of `f_b` with `f_a` for all `b`, then `g` moves `f_a` only along the
-vectors `e_i`: all other coordinates of `g f_a` and `f_a` agree. -/
-lemma frameImage_inr_eq_of_frameProducts_eq {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
-    (h : ∀ b : Fin (𝔰.ϱ + 1), S.frameProducts g b a = S.frameProducts 1 b a) :
-    ∀ i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ,
-      frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) a =
-        frameImage 1 (Sum.inr i) a := by
-  -- `h` gives the coordinates along `e*_i` and `z`. Unitarity then says that the middle part of
-  -- `g f_a - f_a` is isotropic for `S.ratMiddle E`, which is anisotropic off `z`, so that part
-  -- vanishes too.
-  let w : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ → E := frameShift g a
-  have h_dual (i : Fin 𝔰.ϱ) : w (Sum.inr i) = 0 := by
-    simpa [w, frameShift, sub_eq_zero, frameProducts_castSucc_apply] using h i.castSucc
-  have h_z : w (Sum.inl (Sum.inr ())) = 0 := by
-    simpa [w, frameShift, sub_eq_zero, frameProducts_top_apply, S.N_prime.ne_zero] using h 𝔰.top
-  have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 :=
-    ratMiddle_form_frameShift_eq_zero h_dual h_z
-  have h_middle : w ∘ Sum.inl = 0 := S.eq_zero_of_ratMiddle_form_eq_zero _ h_z h_isotropic
-  rintro (j | i)
-  · exact sub_eq_zero.1 (congr_fun h_middle j)
-  · exact sub_eq_zero.1 (h_dual i)
 
 /-- The hermitian products `S.frameProducts` of the frame vector `f_b` with `γ f_a` and with
 `γ' f_a` differ, under the embedding `Φ v` at the place `v`, by at most `S.N` times the norm of
@@ -362,10 +311,20 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
     refine eq_one_of_isIntegral_and_norm_sub_le hg h_close
       (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
     grw [norm_Φ_frameProducts_sub_le g 1 (z v), h_box v b, ← mul_assoc]
+  -- Matching frame pairings fix `e*_i` and `z`, and unitarity kills the middle coordinates.
+  have hJ : (S.ratMiddle E).splitGram = TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (S.N : E)) := by
+    ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;> simp [splitGram, middleGram]
+  have hf : 𝔰.besselFrame = TauCeti.besselFrame :=
+    funext fun x ↦ by induction x using lastCases <;> simp [besselFrame]
   have h_lower (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
       frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) b =
-        frameImage 1 (Sum.inr i) b :=
-    frameImage_inr_eq_of_frameProducts_eq (h_gram b) i
+        frameImage 1 (Sum.inr i) b := by
+    simp only [frameImage, submatrix_apply, id_eq, hf]
+    exact Matrix.apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one (i := i) g.val.val
+      (Nat.cast_ne_zero.2 S.N_prime.ne_zero) (Φ (Classical.arbitrary _)) (RingHom.injective _)
+      (map_star_complex _) b
+      (by rw [← hJ, ← hf]; exact congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) _ _)
+      fun c ↦ by rw [Matrix.frameGram_apply, Matrix.frameGram_apply, ← hJ, ← hf]; exact h_gram b c
   -- The coordinates along the `e_a` remain: downward induction on `a`.
   refine Matrix.ext (Sum.forall.2 ⟨fun a b ↦ ?_, h_lower⟩)
   induction a using WellFoundedGT.induction with | ind a ih => ?_
