@@ -628,26 +628,15 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
     weylNormSq (T *ᵥ ξ) ≤ M * weylNormSq ξ := by
   have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) :=
     weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul hT_real hGC hTC hv (T *ᵥ ξ)
-  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ,
-      G₀ = weylGramOver := ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : Matrix (WeylIndexFamily N κ) (WeylIndexFamily N κ) ℂ,
-      G = weylGramOver := ⟨_, rfl⟩
-  rw [← hG, ← hG₀] at hGC
-  have hG_posDef : G.PosDef := hG ▸ weylGramOver_posDef
-  have h_coe (x : WeylIndexFamily N κ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G *ᵥ x := by
-    rw [hG, coe_weylNormSq]
-  have h_coe₀ (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G₀ *ᵥ x := by
-    rw [hG₀, coe_weylNormSq]
   -- The pairing of `ξ` and `C (T ξ)` is `‖T ξ‖²`.
-  have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
+  have h_GCT : weylGramOver * (C * T) = Tᵀ * (weylGramOver * T) := by
     rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
-  have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
-    rw [h_coe₀, star_mulVec_dotProduct, hT_real]
+  have h_pair : star ξ ⬝ᵥ weylGramOver *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
+    rw [coe_weylNormSq, star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
   have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
-    have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))
-    rwa [h_pair, ← h_coe, ← h_coe, Complex.ofReal_re, Complex.ofReal_re, Complex.norm_real,
-      Real.norm_eq_abs, sq_abs] at h
+    simpa only [h_pair, Complex.norm_real, Real.norm_eq_abs, sq_abs] using
+      norm_star_dotProduct_weylGramOver_mulVec_sq_le ξ (C *ᵥ (T *ᵥ ξ))
   have hM_nonneg : 0 ≤ M := (weylNormSq_nonneg (C *ᵥ v)).trans hM
   rcases (weylNormSq_nonneg (T *ᵥ ξ)).eq_or_lt with h_zero | h_pos
   · rw [← h_zero]
