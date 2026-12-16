@@ -1,6 +1,8 @@
 module
 
 public import Aesop.BuiltinRules
+import TauCeti.LinearAlgebra.Alternating.IdealCongruence
+import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Cohomology.Hodge.DepthVanishing
@@ -215,31 +217,20 @@ lemma sum_minor_eq_mul_det {A : Type*} [CommRing A] (t : Matrix (Fin (d + 1)) (F
     (f : Fin (d + 1) → A) (i : Fin (d + 1)) (h : ∀ j : Fin (d + 1), t j ⬝ᵥ f = 1) :
     ∑ j : Fin d.succ, (-1) ^ (j.val + i.val) • (t.submatrix j.succAbove i.succAbove).det =
       f i * t.det := by
-  -- Apply the adjugate to the column of ones and take its `i`th coordinate.
-  have h_adj := congrArg (t.adjugate *ᵥ ·) (show t *ᵥ f = 1 from funext h)
-  rw [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec] at h_adj
-  simpa [mulVec, dotProduct, adjugate_fin_succ_eq_det_submatrix, mul_comm, add_comm] using
-    (congrFun h_adj i).symm
+  simp_rw [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  exact sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one t f i h
 
 /-- The map (v, l_1, …, l_d) ↦ det(l_1, …, l_d)·ω(v), on points with d witnesses for
 `New.Variety.jouanolouRel` f, kills boundaries. This is the induced map on the cokernel. -/
 def detCocycle : abCoker (boundary (jouanolouRel f) d) ⟶ hodgeCoeff :=
   abCoker.desc (detCochain ω) <|
     freeAb.hom_ext fun c ⟨⟨v, l⟩, hl_one⟩ ↦ by
-      -- The boundary of `(v, l)` goes to the alternating sum of the `d × d` minors of `l`. Border
-      -- `l` with a zero column and apply `sum_minor_eq_mul_det` there: the right side is `0`.
-      have h_rows (j : Fin (d + 1)) :
-          vecCons 0 (l j).down ⬝ᵥ vecCons 0 (TrivSqZeroExt.fst ∘ (f.app c v).down) = 1 := by
-        have h_row : (l j).down ⬝ᵥ TrivSqZeroExt.fst ∘ (f.app c v).down = 1 := hl_one j
-        simpa using h_row
-      -- The minors of the bordered matrix without its new column are the minors of `l`.
-      have h_minor (j : Fin (d + 1)) :
-          (submatrix (fun j ↦ vecCons 0 (l j).down) j.succAbove succ).det =
-            det fun i ↦ (l (j.succAbove i)).down :=
-        rfl
+      -- The boundary of `(v, l)` goes to the alternating sum of the `d × d` minors of `l`,
+      -- which vanishes since every row has dot product `1` with `f̄(v)`.
       have h_sum :
-          ∑ j : Fin (d + 1), (-1) ^ (j : ℕ) * (det fun i ↦ (l (j.succAbove i)).down) = 0 := by
-        simpa [h_minor] using sum_minor_eq_mul_det (fun j ↦ vecCons 0 (l j).down) _ 0 h_rows
+          ∑ j : Fin (d + 1), (-1) ^ (j : ℕ) * (det fun i ↦ (l (j.succAbove i)).down) = 0 :=
+        sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one
+          (fun j ↦ (l j).down) (TrivSqZeroExt.fst ∘ (f.app c v).down) hl_one
       -- `NatTrans.app_sum` is left out so that `sum_app_apply` evaluates the sum at the generator
       simpa [boundary, sum_app_apply, -NatTrans.app_sum, ← smul_assoc, sum_smul, reindexWitness]
         using congrArg (· • ω.app c (.of v)) h_sum
@@ -404,25 +395,6 @@ lemma fractionClass_smul_eq_zero (hf : U ≤ unimodularLocus f) {r : c.baseAlg}
   obtain ⟨t, rfl⟩ := mem_span_range_iff_exists_fun.1 hr
   simp [sum_smul, h_gen]
 
-/-- Let `I` be an ideal of a commutative ring `R`, and let `A, B, N` be `m × m` matrices over `R`
-with `A i j ≡ ∑ l, N i l * B l j (mod I)`. If `N.det ≡ r (mod I)`, then
-`A.det ≡ r * B.det (mod I)`. -/
-private lemma det_sub_mul_det_mem_of_sub_sum_mul_mem {R : Type*} [CommRing R] {m : ℕ}
-    {I : Ideal R} {A B N : Matrix (Fin m) (Fin m) R} {r : R}
-    (hN : ∀ i j : Fin m, A i j - ∑ l, N i l * B l j ∈ I) (hr : N.det - r ∈ I) :
-    A.det - r * B.det ∈ I := by
-  rw [← Ideal.Quotient.eq]
-  set toQuot : R →+* R ⧸ I := Ideal.Quotient.mk I
-  -- Modulo `I`, the matrix `A` equals `N * B`.
-  have h_rows : A.map toQuot = (N * B).map toQuot := by
-    ext i j
-    exact Ideal.Quotient.eq.mpr (hN i j)
-  have hr_quot : toQuot N.det = toQuot r := Ideal.Quotient.eq.mpr hr
-  have h_det : toQuot A.det = toQuot N.det * toQuot B.det := by
-    rw [← map_mul, ← det_mul, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
-      RingHom.mapMatrix_apply, h_rows]
-  rw [h_det, hr_quot, ← map_mul]
-
 /-- Transformation law for Grothendieck symbols. Let f = (f̄, ω) and g = (ḡ, η) be d-tuples in
 A ⊕ A^ι, unimodular on U, and I the ideal spanned by f̄. If f̄ = M ḡ, ω ≡ N η modulo I
 coordinatewise and det N ≡ a det M modulo I with a ∈ k, then [ω/f̄] = a [η/ḡ]. -/
@@ -435,22 +407,9 @@ lemma grothendieckSymbol_transformation (hf : U ≤ unimodularLocus f) (hg : U �
   -- Both sides are fractions with denominator `f̄`, and their numerators agree modulo `I`.
   have h_left : grothendieckSymbol f hf = fractionClass hf (ιMulti c.baseAlg d (snd ∘ f)) := by
     simpa using smul_grothendieckSymbol_eq_fractionClass hf hf (one_mulVec _).symm 1
-  -- The coordinates of `ω₁ ∧ ⋯ ∧ ω_d - (a * det M) • η₁ ∧ ⋯ ∧ η_d` are differences of minors.
-  -- Modulo `I` the minor of `ω` is `det N` times the minor of `η`, and `det N ≡ a * det M`.
-  have h_minor (s : Fin d → c.Index) :
-      (Matrix.of fun i j ↦ (f i).snd (s j)).det -
-        algebraMap k c.baseAlg a * M.det * (Matrix.of fun i j ↦ (g i).snd (s j)).det ∈
-          span (Set.range (fst ∘ f)) :=
-    det_sub_mul_det_mem_of_sub_sum_mul_mem (fun i j ↦ hN i (s j)) ha
-  rw [h_left, smul_grothendieckSymbol_eq_fractionClass hf hg hM, ← sub_eq_zero, ← map_sub]
-  -- Expand the difference of the numerators in the basis of `d`-fold wedges; by `h_minor` each
-  -- coefficient lies in `I`, so each summand has fraction `0`.
-  rw [← ((Pi.basisFun c.baseAlg c.Index).exteriorPower d).sum_repr
-    (ιMulti c.baseAlg d (snd ∘ f) -
-      (algebraMap k c.baseAlg a * M.det) • ιMulti c.baseAlg d (snd ∘ g))]
-  rw [map_sum]
-  simpa [basis_repr_apply, ιMulti_family, -map_smul] using
-    sum_eq_zero fun s _ ↦ fractionClass_smul_eq_zero hf (h_minor _) _
+  rw [h_left, smul_grothendieckSymbol_eq_fractionClass hf hg hM]
+  exact (ιMulti c.baseAlg d).map_apply_eq_map_smul_pi_of_sub_mem _ (fractionClass hf)
+    (fun _ hr ↦ fractionClass_smul_eq_zero hf hr) N hN ha
 
 /-- A map of relative chains induced by the tuple f = (f̄, ω) pulls [dT/T] back to [ω/f̄]. -/
 lemma IsInducedByCoords.map_symbolClass {v : Fin d → c.baseAlg}
