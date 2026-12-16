@@ -149,17 +149,20 @@ private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
   · simp (disch := fun_prop) only [h_lintegral]
     exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
 
-/-- Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
+/--
+Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
 standard form y ↦ y* y into an s-finite kernel l from the skew (purely imaginary) numbers β to ℂ^κ:
 the integral of f (y* y, y) over the volume is the iterated integral of f (-2 i β, y) against l β
 and then β, and for continuous compactly supported g ≥ 0 the integral of g against l β is finite
 and continuous in β. Moreover the mass that l β gives to the vectors with entries of modulus at
-most R is at most `sphereDensity k (k R²)`, where `sphereDensity k r` = 2 π^k r^(k-1) / (k-1)!. -/
-theorem exists_isDisintegration_le_sphereDensity :
-    ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ), IsSFiniteKernel l ∧
-      complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ) l ∧
-      ∀ (β : skewAdjoint ℂ) (R : ℝ), l β {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R} ≤
-        ENNReal.ofReal (sphereDensity (card κ) (card κ * R ^ 2)) := by
+most R is at most `sphereDensity k (k R²)`, where `sphereDensity k r` = 2 π^k r^(k-1) / (k-1)!.
+-/
+theorem exists_isDisintegration_le_sphereDensity
+    : ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ),
+      IsSFiniteKernel l ∧ complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ) l
+        ∧ ∀ (β : skewAdjoint ℂ) (R : ℝ),
+          l β {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}
+            ≤ ENNReal.ofReal (sphereDensity (card κ) (card κ * R ^ 2)) := by
   -- For `β = t i` the sphere of squared radius `r = 2 t ≥ 0` is the orbit of `√r` times a basis
   -- vector. It gets the invariant measure of mass `sphereDensity (card κ) r`, the mass being zero
   -- for `r < 0`, and by polar coordinates these measures integrate to the volume.
@@ -167,13 +170,17 @@ theorem exists_isDisintegration_le_sphereDensity :
   obtain ⟨i₀⟩ : Nonempty κ := card_pos_iff.1 h_card_pos
   let point := spherePoint i₀
   let mass (r : ℝ) : ENNReal := .ofReal (sphereDensity (card κ) r⁺)
-  obtain ⟨l, _, hl⟩ : ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ), IsSFiniteKernel l ∧
-      ∀ β : skewAdjoint ℂ, l β = volume.map (point (2 * β.val.im)) :=
-    exists_kernel_eq_map volume
-      (K := fun p : skewAdjoint ℂ × U 1 ↦ point (2 * p.1.val.im) p.2) (by fun_prop)
-  refine ⟨l.withDensity fun β _ ↦ mass (2 * β.val.im),
+  obtain ⟨l, _, hl⟩
+      : ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ),
+        IsSFiniteKernel l ∧ ∀ β : skewAdjoint ℂ, l β = volume.map (point (2 * β.val.im)) :=
+    exists_kernel_eq_map volume (K := fun p : skewAdjoint ℂ × U 1 ↦ point (2 * p.1.val.im) p.2) (by
+      fun_prop)
+  refine ⟨
+    l.withDensity fun β _ ↦ mass (2 * β.val.im),
     Kernel.IsSFiniteKernel.withDensity l fun _ _ ↦ ENNReal.ofReal_ne_top,
-    isDisintegration_withDensity_sphereDensity hκ i₀ hl, fun β R ↦ ?_⟩
+    isDisintegration_withDensity_sphereDensity hκ i₀ hl,
+    fun β R ↦ ?_
+  ⟩
   rw [withDensity_sphereDensity_apply i₀ hl, smul_apply, smul_eq_mul,
     Measure.map_apply (by fun_prop) (by measurability)]
   exact sphereMass_box_le hκ i₀ β R

@@ -416,19 +416,23 @@ private lemma exists_lagrangian_xiForm {n r : ℕ} {ξ : E} (hξ_star : star ξ 
   · intro x hx y hy _
     exact .inl (ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int hx hy)
 
-/-- The vectors `x` that pair trivially with every integral vector under `ψf (ξ zᴴ x)`: the dual of
-the integral vectors for this pairing. -/
+/--
+The vectors `x` that pair trivially with every integral vector under `ψf (ξ zᴴ x)`: the dual of
+the integral vectors for this pairing.
+-/
 private noncomputable def dualOfIntegral (n : ℕ) (ξ : E) : AddSubgroup (Fin n → 𝔸f E) :=
   ofSub {x : Fin n → 𝔸f E | ∀ z : Fin n → 𝔸f E, torsionClass z = 0 → ψf E (xiForm ξ x z) = 1}
     ⟨0, by simp [xiForm]⟩
     (by simp +contextual [← sub_eq_add_neg, xiForm, mul_sub, AddChar.map_sub_eq_div])
 
-/-- The dual group `T` of `ξ`: the classes in `AdelicTorsion E (Fin n)` of the vectors that pair
+/--
+The dual group `T` of `ξ`: the classes in `AdelicTorsion E (Fin n)` of the vectors that pair
 trivially with every integral vector under `ψf (ξ zᴴ x)`, that is, the dual of the integral vectors
 modulo the integral vectors. The PEL data built below with the form `ξ` take it as their
-`New.PEL.dualTorsion`. -/
-private noncomputable abbrev dualTorsionOfIntegral (n : ℕ) (ξ : E) :
-    AddSubgroup (AdelicTorsion E (Fin n)) :=
+`New.PEL.dualTorsion`.
+-/
+private noncomputable abbrev dualTorsionOfIntegral (n : ℕ) (ξ : E)
+    : AddSubgroup (AdelicTorsion E (Fin n)) :=
   (dualOfIntegral n ξ).map torsionClass.toAddMonoidHom
 
 /-- Let `m` lie in the different of `E` with `m ξ = s c - 1`. Then `(s c - 1) r ^ 2` kills the image
@@ -483,11 +487,14 @@ private lemma natCast_notMem_of_coprime {E : Type} [Field E] [NumberField E] {s 
     (w : FinPlace E) (h_dvd : w.q ∣ s) (h_coprime : s.Coprime N) :
     (N : 𝓞 E) ∉ w.asIdeal :=
   w.isPrime.notMem_of_isCoprime_of_mem (h_coprime.of_dvd_left h_dvd).cast w.asIdeal.absNorm_mem
-/-- PEL data `D` as `exists_pel` supplies them at the level `𝔑`: rank `n`, level `𝔑`,
+/--
+PEL data `D` as `exists_pel` supplies them at the level `𝔑`: rank `n`, level `𝔑`,
 `β = (1 + √-d) / 2`, and good reduction (`New.PEL.IsGoodAt`) at every place `w` that is safe for
-`𝔑` (`New.Variety.IsSafe 𝔑 w`). -/
-structure IsSafeGoodPEL (d n : ℕ) {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] (𝔑 : 𝓞 E) (D : PEL E) : Prop where
+`𝔑` (`New.Variety.IsSafe 𝔑 w`).
+-/
+structure IsSafeGoodPEL
+    (d n : ℕ) {E : Type} [Field E] [CMBase E] [HasQuadSubfield d E] (𝔑 : 𝓞 E) (D : PEL E)
+    : Prop where
   /-- The data have rank `n`. -/
   rank_eq : D.rank = n
   /-- The data have level `𝔑`. -/

@@ -51,8 +51,8 @@ variable {j : Fin 2} {c : ℕ → ℂ} {q : ℕ} {t : ℝ} {s : ℂ} {χ : Diric
 
 section ExponentialDecayMellin
 
-variable {D : ℝ} {f : ℝ → ℂ} (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t))
-  (h_meas : Measurable f)
+variable
+  {D : ℝ} {f : ℝ → ℂ} (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t)) (h_meas : Measurable f)
 include h_bound h_meas
 
 /-- If a measurable function `f` satisfies `‖f(t)‖ ≤ D e^(-t)` for `t > 0`, then at every `s` with
@@ -282,7 +282,8 @@ lemma gaussianTheta_poisson_summation (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) 
   rw [h_eq]
   simp [abs_of_pos ht]
 
-/-- **Symmetry.** For primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j` and `t > 0` we have
+/--
+**Symmetry.** For primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j` and `t > 0` we have
 `|θ_χ(t)| = |θ_χ(1 / (q t))|`, where `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is
 `gaussianThetaSeries`. This is the functional equation of the theta series of a primitive
 character, in absolute value.
@@ -290,20 +291,22 @@ character, in absolute value.
 This is a special case of [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on
 Davenport's Book* (§9.3, proof of Theorem 9.6, (354), p. 158)][strombergsson2023];
 [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on Davenport's Book*
-(§9.3, proof of Theorem 9.6, after (360), p. 159)][strombergsson2023]. -/
-theorem norm_gaussianThetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
-    (hχ : χ.IsPrimitive) (ht : 0 < t) :
-    ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) (q * t)⁻¹‖ =
-      ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) t‖ := by
+(§9.3, proof of Theorem 9.6, after (360), p. 159)][strombergsson2023].
+-/
+theorem norm_gaussianThetaSeries_inv
+    (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val) (hχ : χ.IsPrimitive) (ht : 0 < t)
+    : ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) (q * t)⁻¹‖
+      = ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) t‖ := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
   -- `q 𝓕⁻ χ` is a Gauss sum, of modulus `√q`, times the conjugate of `χ`, and `w` is real.
-  have h_dual (u : ℝ) : √q * ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u‖ =
-      ‖gaussianTheta j (fun n : ℕ ↦ χ n) u‖ := by
+  have h_dual (u : ℝ)
+      : √q * ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u‖ = ‖gaussianTheta j (fun n : ℕ ↦ χ n) u‖ := by
     have h_coeff (n : ZMod q) : 𝓕⁻ χ n = (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (χ n) := by
       rw [invDFT_apply', hχ.fourierTransform_eq_inv_mul_gaussSum, neg_neg, smul_eq_mul,
         χ.star_apply', mul_comm (χ⁻¹ n), mul_assoc]
-    have h_theta : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u =
-        (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
+    have h_theta
+        : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u
+          = (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
       simp [TauCeti.gaussianTheta_def, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
     simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
   rw [TauCeti.norm_gaussianThetaSeries, TauCeti.norm_gaussianThetaSeries, ← h_dual,
@@ -329,16 +332,18 @@ lemma norm_gaussianTheta_char_le (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1
         exact (neg_nonpos.mpr (by positivity)).trans (sub_nonneg.mpr h)
       _ = 3 * q * rexp 1 * rexp (-t) := by simp only [sub_eq_add_neg, Real.exp_add, mul_assoc]
 
-/-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
+/--
+**Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence
 (`HasMellin`), where `θ_χ` is `gaussianThetaSeries` and `Γ_j` the Mellin transform of
 `z ^ j e^(-π z²)`.
 
 This generalizes [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on Davenport's
-Book* (§9.3, proof of Theorem 9.6, (352), p. 157)][strombergsson2023]. -/
-theorem hasMellin_gaussianThetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
-    (hs : 0 < s.re) :
-    HasMellin (gaussianThetaSeries j fun n : ℕ ↦ χ n) (s - 2⁻¹)
+Book* (§9.3, proof of Theorem 9.6, (352), p. 157)][strombergsson2023].
+-/
+theorem hasMellin_gaussianThetaSeries_char
+    (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val) (hs : 0 < s.re)
+    : HasMellin (gaussianThetaSeries j fun n : ℕ ↦ χ n) (s - 2⁻¹)
       (gaussianMellin j s * χ.LFunction s) := by
   have h_gamma : χ.gammaFactor s = Gammaℝ (s + j.val) := by
     fin_cases j

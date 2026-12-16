@@ -37,8 +37,8 @@ open scoped ComplexOrder
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n → Prop}
-  [DecidablePred p]
+variable
+  {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n → Prop} [DecidablePred p]
 
 /-! ### The size of one minor -/
 
@@ -50,14 +50,15 @@ lemma norm_lie_coordProj_apply (X : Matrix n n ℂ) (i j : n) :
 
 variable (p)
 
-/-- Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
+/--
+Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
 `P = coordProj p` the diagonal projection to `S`. Then the principal minor of `k` on `S` satisfies
-`|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`. -/
-theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1) :
-    ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
+`|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`.
+-/
+theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1)
+    : ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
   let s : Finset n := univ.filter p
-  have h_eq : principalMinor k p = k.principalMinor s :=
-    principalMinor_eq_matrix_principalMinor k p
+  have h_eq : principalMinor k p = k.principalMinor s := principalMinor_eq_matrix_principalMinor k p
   have h_proj : coordProj p = diagonal fun i ↦ if i ∈ s then (1 : ℂ) else 0 := by
     simp [coordProj, s]
   have hk_mem : k ∈ unitaryGroup n ℂ := mem_unitaryGroup_iff'.mpr hk
@@ -76,8 +77,9 @@ namespace New.DiscreteSeries
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {P Q X Y : Matrix n n ℂ} {δ c : ℝ}
 
-attribute [local simp] mul_add add_mul mul_assoc lie_def IsIdempotentElem.eq
-  IsIdempotentElem.mul_self_mul IsStarProjection.isIdempotentElem
+attribute [local simp]
+  mul_add add_mul mul_assoc lie_def IsIdempotentElem.eq IsIdempotentElem.mul_self_mul
+  IsStarProjection.isIdempotentElem
 
 /-- If `‖P X‖ ≤ 1 / 2` and `‖X‖ ≤ 1 / 2`, the integral over `[0, 1]` of
 `tr ((1 + s P X)⁻¹ P X) - tr (Q (1 + s X)⁻¹ X) + s tr (Y ^ 2) / 2` is
@@ -202,8 +204,8 @@ open Ring Norms.Frobenius Complex ComplexConjugate
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε}
-  {X : Matrix n n ℂ}
+variable
+  {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} {X : Matrix n n ℂ}
 
 attribute [local simp] mul_add add_mul mul_assoc lie_def principalMinor_eq_det coordProj
 

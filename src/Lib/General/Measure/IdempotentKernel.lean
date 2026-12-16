@@ -39,11 +39,15 @@ open MeasureTheory ENNReal ComplexConjugate
 
 namespace New
 
-variable {Z W X : Type*} [MeasurableSpace Z] [MeasurableSpace W]
-  {μ : Measure Z} {ν : Measure W} [NormedAddCommGroup X] {F : Z → X}
+variable
+  {Z W X : Type*} [MeasurableSpace Z] [MeasurableSpace W]
+  {μ : Measure Z} {ν : Measure W} [NormedAddCommGroup X]
+  {F : Z → X}
 
-/-- The function `F : Z → X` is strongly measurable, and its norm is bounded by one constant on all
-of `Z`. -/
+/--
+The function `F : Z → X` is strongly measurable, and its norm is bounded by one constant on all
+of `Z`.
+-/
 structure IsBoundedMeasurable (F : Z → X) where
   /-- `F` is strongly measurable. -/
   stronglyMeasurable : StronglyMeasurable F
@@ -79,9 +83,10 @@ lemma memLp_top : MemLp F ∞ μ :=
 end IsBoundedMeasurable
 
 /-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
-theorem IsBoundedMeasurable.memLp_two {G E : Type*} [MeasurableSpace G] [NormedAddCommGroup E]
-    {ν : Measure G} {f : G → E} (hf : IsBoundedMeasurable f)
-    (h_int : Integrable f ν) : MemLp f 2 ν :=
+theorem IsBoundedMeasurable.memLp_two
+    {G E : Type*} [MeasurableSpace G] [NormedAddCommGroup E]
+    {ν : Measure G} {f : G → E} (hf : IsBoundedMeasurable f) (h_int : Integrable f ν)
+    : MemLp f 2 ν :=
   (memLp_two_iff_integrable_sq_norm h_int.1).2
     ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
 
@@ -202,9 +207,11 @@ lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 
-/-- The function `e` is a continuous integrable idempotent kernel on the group `G`: `e g⁻¹` is the
+/--
+The function `e` is a continuous integrable idempotent kernel on the group `G`: `e g⁻¹` is the
 conjugate of `e g`, `e 1 ≠ 0`, and `∫ e z * e (x⁻¹ z⁻¹ y) dz = e x⁻¹ * e y / e 1`, the integral
-being against `volume` on `G`. -/
+being against `volume` on `G`.
+-/
 structure IsIdempotentKernel (e : G → ℂ) where
   /-- `e` is continuous. -/
   continuous : Continuous e

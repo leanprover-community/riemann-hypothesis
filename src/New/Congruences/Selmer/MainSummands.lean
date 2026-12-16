@@ -47,9 +47,11 @@ lemma exists_dvd_ell_pow (ℓ : ℕ) [ThePrime ℓ] {O : CoeffRing ℓ} {a : ↑
   refine ⟨_, dvd_pow_addVal_of_not_isUnit ha ?_⟩
   exact fun hu ↦ (PadicAlgCl.norm_p_lt_one ℓ).ne ((O.isUnit_iff_norm_eq_one (ℓ : ↑O)).1 hu)
 
-variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {n : Type} [Fintype n]
-  [DecidableEq n] {t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} {R : GalRep ℓ D.E n}
-  {O : CoeffRing ℓ} {u : AbsGal D →* Matrix n n O}
+variable
+  {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
+  {n : Type} [Fintype n] [DecidableEq n]
+  {t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} {R : GalRep ℓ D.E n} {O : CoeffRing ℓ}
+  {u : AbsGal D →* Matrix n n O}
 
 /-- For a lattice `u` in `R`, the valuation of `det (u g - 1)` in `O`, normalised by `v(ℓ) = 1`, is
 the valuation `ellVal` of `det (R g - 1)` in `ℚ̄_ℓ`. -/
@@ -343,7 +345,8 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
       exact add_le_add h_global h_local
     _ = (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by ring
 
-/-- Main summands are Selmer data. Let `D` be the data for the parameters `P`, with field `D.E`, and
+/--
+Main summands are Selmer data. Let `D` be the data for the parameters `P`, with field `D.E`, and
 let `n` be a finite index type. Fix a prime `ℓ` and an isomorphism `ℂ ≃ ℚ̄_ℓ` (`PadicIso ℓ`). Let
 `R` be a row (`IsMainSummandLike`): a continuous representation on `n`-vectors of the Galois group
 of `D.E` over `ℚ̄_ℓ`, unramified off `ℓ p₀ p₁`, with `R^c ≅ R^∨(1 - t)` on traces (`t = 0` read as
@@ -358,15 +361,17 @@ Over all large coefficient rings `O` there is a Selmer datum `T` for `γ` and th
 on the allowed cocycles are those that hold on the crystalline cocycles at the places above `ℓ`
 (`crysRelations`); and `T.β` has normalised length `O.normLength T.β` at most `(4 f + 3) · card n`
 times the `ℓ`-adic valuation of `D.chosenGroupOrder`, with `f = D.f` the number of infinite
-places. -/
-theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLike D t J R)
-    {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
-    ∀ᶠ O : CoeffRing ℓ in .atTop,
-      ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
-        IsLatticeIn R T.ρ ∧
-        ↑T.places = placesAboveEllM D ℓ ∧
-        T.localRelations = crysRelations T.ρ ∧
-        O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
+places.
+-/
+theorem IsMainSummandLike.eventually_exists_selmerDatum
+    (hrow : IsMainSummandLike D t J R)
+    {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ)
+    : ∀ᶠ O : CoeffRing ℓ in .atTop,
+        ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
+          IsLatticeIn R T.ρ ∧
+          ↑T.places = placesAboveEllM D ℓ ∧
+          T.localRelations = crysRelations T.ρ ∧
+          O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,
     eventually_exists_isLatticeIn hrow.continuous]
     with O h_span_scalar ⟨u, hu⟩

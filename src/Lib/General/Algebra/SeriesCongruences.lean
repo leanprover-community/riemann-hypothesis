@@ -53,10 +53,11 @@ variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 variable (R p I) in
 open Classical in
-/-- The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
-elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`. -/
-noncomputable def primePowerSeries : R⟦X⟧ :=
-  mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
+/--
+The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
+elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`.
+-/
+noncomputable def primePowerSeries : R⟦X⟧ := mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
 /-- Mapping coefficients along a ring homomorphism `f : R →+* S` sends `primePowerSeries R p I`
 to `primePowerSeries S p I`. -/
@@ -108,8 +109,7 @@ lemma exists_pow_add_pow_eq (p i i' : ℕ) :
   exact ⟨e, i', by grind, by ring⟩
 
 /-- The degree `(p ^ e + 1) * p ^ j` attached to a pair `(e, j) ∈ S × ℕ`. -/
-private abbrev restrictedDeg (p : ℕ) {S : Set ℕ} (x : S × ℕ) : ℕ :=
-  (p ^ (x.1 : ℕ) + 1) * p ^ x.2
+private abbrev restrictedDeg (p : ℕ) {S : Set ℕ} (x : S × ℕ) : ℕ := (p ^ (x.1 : ℕ) + 1) * p ^ x.2
 
 variable (hp : 2 ≤ p)
 

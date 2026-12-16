@@ -21,15 +21,18 @@ noncomputable section
 
 namespace New
 
-variable {B B' : Type*} [NormedAddCommGroup B] [InnerProductSpace ℂ B]
-  [NormedAddCommGroup B'] [InnerProductSpace ℂ B']
+variable
+  {B B' : Type*}
+  [NormedAddCommGroup B] [InnerProductSpace ℂ B] [NormedAddCommGroup B'] [InnerProductSpace ℂ B']
 variable {d c : ℝ}
 
-/-- The line relations among operators `T⁺ = Tp`, `T⁻ = Tm`, `e` and `A`: `T⁻` is the adjoint of
+/--
+The line relations among operators `T⁺ = Tp`, `T⁻ = Tm`, `e` and `A`: `T⁻` is the adjoint of
 `T⁺`, `e` is idempotent, `T⁺ T⁻ = d (1 + c e)` with `c, d > 0`, and `A` commutes with `T⁺` and
 `T⁻`. They are meant for the stabiliser of a line in `GL_n(𝒪)`, `𝒪` a local ring with residue
 field of order `q`: there `e` is the mean over `GL_n(𝒪)` (whence `mean` in the names of the
-lemmas), `d = q ^ (n - 2)` and `c = q ^ n - 1`. -/
+lemmas), `d = q ^ (n - 2)` and `c = q ^ n - 1`.
+-/
 structure LineRelation (d c : ℝ) (A Tp Tm e : End ℂ B) : Prop where
   /-- The constant `d` is positive. -/
   d_pos : 0 < d
@@ -66,21 +69,23 @@ include h'
 
 section MatchingTraces
 
-variable (h_trace : ∀ l i : ℕ,
-  trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
+variable
+  (h_trace
+    : ∀ l i : ℕ, trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
 include h_trace
 
-/-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
+/--
+Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
 `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) for the same `c, d > 0`. If the traces of
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then so do
 the traces of `A * e` and `A' * e'`, which are those of `A` and `A'` on the ranges of `e` and
-`e'`. -/
-theorem trace_mul_mean_eq :
-    trace ℂ B (A * e) = trace ℂ B' (A' * e') := by
-  refine LinearMap.trace_mul_eq_of_trace_pow_mul_pow_eq_of_mul_adjoint_eq h.idem h'.idem
-    h.d_pos.ne' (add_pos one_pos h.c_pos) h.c_pos.ne' h.mul_adjoint_eq h'.mul_adjoint_eq
-    h.commute_plus (h.adjoint_eq.symm ▸ h.commute_minus) h'.commute_plus
-    (h'.adjoint_eq.symm ▸ h'.commute_minus) fun l i hl hi ↦ ?_
+`e'`.
+-/
+theorem trace_mul_mean_eq : trace ℂ B (A * e) = trace ℂ B' (A' * e') := by
+  refine LinearMap.trace_mul_eq_of_trace_pow_mul_pow_eq_of_mul_adjoint_eq h.idem h'.idem h.d_pos.ne'
+    (add_pos one_pos h.c_pos) h.c_pos.ne' h.mul_adjoint_eq h'.mul_adjoint_eq h.commute_plus
+    (h.adjoint_eq.symm ▸ h.commute_minus) h'.commute_plus (h'.adjoint_eq.symm ▸ h'.commute_minus)
+    fun l i hl hi ↦ ?_
   obtain ⟨l', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
   obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi.ne'
   exact h_trace l' i'

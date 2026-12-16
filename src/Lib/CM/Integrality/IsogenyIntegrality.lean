@@ -42,7 +42,10 @@ open PowerSeries ComplexConjugate
 
 namespace New.CMLattice
 
-variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
+variable
+  {d : ℕ} [PrimeSevenModEight d]
+  (C : CMLattice d)
+  {p : ℕ} [Fact p.Prime] [PadicPlace p]
   {C' : CMLattice d} {a : ℂ}
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice

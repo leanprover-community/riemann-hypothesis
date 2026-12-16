@@ -103,59 +103,70 @@ lemma measurePreserving_normSq_sphereDensity [Nonempty κ] :
     ring
   simpa only [h_fn, h_dens] using TauCeti.measurePreserving_sum_norm_sq (ι := κ)
 
-/-- The Gram map `Y ↦ gramCoords 1 Y`, the real coordinates of `Yᴴ Y` for square matrices `Y`, has
+/--
+The Gram map `Y ↦ gramCoords 1 Y`, the real coordinates of `Yᴴ Y` for square matrices `Y`, has
 density `c` on the set `W` of real matrices: on `W` it carries Lebesgue measure to `c` times
-Lebesgue measure. -/
+Lebesgue measure.
+-/
 def HasGramDensity (W : Set (Matrix n n ℝ)) (c : ENNReal) : Prop :=
-  ∀ G : Matrix n n ℝ → ENNReal, Measurable G → G.support ⊆ W →
-    ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
+  ∀ G : Matrix n n ℝ → ENNReal,
+    Measurable G → G.support ⊆ W
+      → ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
 
-/-- The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure.
-The orthogonal change on each off-diagonal pair preserves the Gaussian integral. -/
-private theorem exists_measurePreserving_hermitianEquiv (k : ℕ) :
-    ∃ e : Matrix (Fin k) (Fin k) ℝ ≃ₜ selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ),
-      MeasurePreserving e volume (TauCeti.hermitianLebesgue k) ∧
-        ∀ t, (e t : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t := by
+/--
+The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure.
+The orthogonal change on each off-diagonal pair preserves the Gaussian integral.
+-/
+private theorem exists_measurePreserving_hermitianEquiv (k : ℕ)
+    : ∃ e : Matrix (Fin k) (Fin k) ℝ ≃ₜ selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ),
+      MeasurePreserving e volume (TauCeti.hermitianLebesgue k)
+        ∧ ∀ t, (e t : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t := by
   let H : Matrix (Fin k) (Fin k) ℝ →ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) :=
     (-I • skewOfReal).codRestrict _ fun t ↦ conjTranspose_hermOfReal t
   let C := TauCeti.hermitianCoordinates k
   let L := C.toLinearMap.comp H
-  have hpair (t : Matrix (Fin k) (Fin k) ℝ) (i j : Fin k) :
-      L t (i, j) ^ 2 + L t (j, i) ^ 2 = t i j ^ 2 + t j i ^ 2 := by
+  have hpair (t : Matrix (Fin k) (Fin k) ℝ) (i j : Fin k)
+      : L t (i, j) ^ 2 + L t (j, i) ^ 2 = t i j ^ 2 + t j i ^ 2 := by
     wlog hij : i ≤ j generalizing i j
     · simpa only [add_comm] using this j i (le_of_not_ge hij)
     rcases hij.eq_or_lt with rfl | hij
     · simp [L, C, H, skewOfReal, Complex.mul_re, Complex.mul_im]
     · simp [L, C, H, hij, hij.le, hij.ne, skewOfReal, Complex.mul_re, Complex.mul_im, div_pow]
       ring
-  have hnorm (t : Matrix (Fin k) (Fin k) ℝ) :
-      ∑ p, L t p ^ 2 = ∑ i, ∑ j, t i j ^ 2 := by
-    have h := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦
-      Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hpair t i j
+  have hnorm (t : Matrix (Fin k) (Fin k) ℝ) : ∑ p, L t p ^ 2 = ∑ i, ∑ j, t i j ^ 2 := by
+    have h :=
+      Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦
+        Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hpair t i j
     simp only [Finset.sum_add_distrib] at h
-    rw [Finset.sum_comm (f := fun i j ↦ L t (j, i) ^ 2),
-      Finset.sum_comm (f := fun i j ↦ t j i ^ 2)] at h
+    rw [Finset.sum_comm (f := fun i j ↦ L t (j, i) ^ 2), Finset.sum_comm (f := fun i j ↦ t j i ^ 2)]
+      at h
     rw [Fintype.sum_prod_type]
     linarith only [h]
-  have hrank : Module.finrank ℝ (Matrix (Fin k) (Fin k) ℝ) =
-      Module.finrank ℝ (Fin k × Fin k → ℝ) := by simp [Module.finrank_matrix]
+  have hrank
+      : Module.finrank ℝ (Matrix (Fin k) (Fin k) ℝ) = Module.finrank ℝ (Fin k × Fin k → ℝ) := by
+    simp [Module.finrank_matrix]
   obtain ⟨E, hE, hE_apply⟩ := HasGaussianIntegral.exists_measurePreserving_equiv L hnorm hrank
-  refine ⟨E.symm.toContinuousLinearEquiv.toHomeomorph.trans C.symm.toHomeomorph,
+  refine ⟨
+    E.symm.toContinuousLinearEquiv.toHomeomorph.trans C.symm.toHomeomorph,
     (TauCeti.measurePreserving_hermitianCoordinates_symm k).comp
-      (hE.symm E.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv), fun t ↦ ?_⟩
+      (hE.symm E.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv),
+    fun t ↦ ?_
+  ⟩
   change ((C.symm (E.symm t)) : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t
   rw [show E.symm t = C (H t) from congrFun hE_apply t, C.symm_apply_apply]
   rfl
 
-private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R] (e : m ≃ n) :
-    Matrix m m R ≃ₜ Matrix n n R where
+private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R] (e : m ≃ n)
+    : Matrix m m R ≃ₜ Matrix n n R where
   toEquiv := Matrix.reindex e e
   continuous_toFun := continuous_id.matrix_reindex e e
   continuous_invFun := continuous_id.matrix_reindex e.symm e.symm
 
-private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fintype n]
-    [TopologicalSpace R] [MeasureSpace R] [SigmaFinite (volume : Measure R)] (e : m ≃ n) :
-    MeasurePreserving (matrixReindexHomeomorph R e) volume volume := by
+private theorem measurePreserving_matrixReindex
+    {m n R : Type}
+    [Fintype m] [Fintype n] [TopologicalSpace R] [MeasureSpace R] [SigmaFinite (volume : Measure R)]
+    (e : m ≃ n)
+    : MeasurePreserving (matrixReindexHomeomorph R e) volume volume := by
   have hr := (volume_measurePreserving_piCongrLeft (fun _ : m ↦ m → R) e.symm).symm _
   have hc := (volume_measurePreserving_piCongrLeft (fun _ : m ↦ R) e.symm).symm _
   have h := (volume_preserving_pi (fun _ : n ↦ hc)).comp hr
@@ -165,15 +176,18 @@ private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fint
 private theorem unitaryGroupVolume_eq_volU (k : ℕ) : TauCeti.unitaryGroupVolume k = volU k := by
   simpa [volU, sphereDensity] using TauCeti.unitaryGroupVolume_add 0 k
 
-/-- There is an open set `W` of real `n × n` matrices containing `gramCoords 1 1` on which the Gram
+/--
+There is an open set `W` of real `n × n` matrices containing `gramCoords 1 1` on which the Gram
 map `Y ↦ gramCoords 1 Y` has density `volU (card n) / 2 ^ card n`. Here `gramCoords 1 Y` is the
 vector of real coordinates, in the sense of `hermOfReal` (which takes real coordinates back to the
 hermitian matrix), of `Yᴴ Y` for complex square matrices `Y`. Having this density means that on `W`
 the map carries Lebesgue measure to that constant times Lebesgue measure, where
-`volU j = ∏ i < j, 2 π ^ (i + 1) / i!`. -/
-theorem exists_hasGramDensity :
-    ∃ W : Set (Matrix n n ℝ), IsOpen W ∧ gramCoords 1 (1 : Matrix n n ℂ) ∈ W ∧
-      HasGramDensity W (ENNReal.ofReal (volU (card n) / 2 ^ card n)) := by
+`volU j = ∏ i < j, 2 π ^ (i + 1) / i!`.
+-/
+theorem exists_hasGramDensity
+    : ∃ W : Set (Matrix n n ℝ),
+      IsOpen W ∧ gramCoords 1 (1 : Matrix n n ℂ) ∈ W
+        ∧ HasGramDensity W (ENNReal.ofReal (volU (card n) / 2 ^ card n)) := by
   let e := equivFin n
   let c := matrixReindexHomeomorph ℂ e
   obtain ⟨F, hF, hF_apply⟩ := exists_measurePreserving_hermitianEquiv (card n)
@@ -207,18 +221,19 @@ theorem exists_hasGramDensity :
       (hr.symm r.toMeasurableEquiv).lintegral_comp_emb r.symm.measurableEmbedding G
     simp only [Function.comp_apply] at h
     have hc : MeasurePreserving c volume volume := measurePreserving_matrixReindex e
-    rw [← hc.lintegral_comp_emb c.measurableEmbedding
-      (fun Y ↦ G (r.symm (Matrix.hermitianGram Y)))] at h
-    simpa only [← hgram, Homeomorph.symm_apply_apply, hcoord,
-      unitaryGroupVolume_eq_volU] using h
+    rw [← hc.lintegral_comp_emb c.measurableEmbedding (fun Y ↦ G (r.symm (Matrix.hermitianGram Y)))]
+      at h
+    simpa only [← hgram, Homeomorph.symm_apply_apply, hcoord, unitaryGroupVolume_eq_volU] using h
 
-/-- The compact unitary group `U(n)` has total mass one for the measure `New.haarU 1`, which is
+/--
+The compact unitary group `U(n)` has total mass one for the measure `New.haarU 1`, which is
 the `volume` of `U 1`.
 
 This is a special case of [Macdonald, *The volume of a compact Lie group*
-(§1, formulas (1) and (2), p. 93)][macdonald1980]. -/
-instance isProbabilityMeasure_haarU :
-    IsProbabilityMeasure (volume : Measure (U (1 : Matrix n n ℂ))) where
+(§1, formulas (1) and (2), p. 93)][macdonald1980].
+-/
+instance isProbabilityMeasure_haarU
+    : IsProbabilityMeasure (volume : Measure (U (1 : Matrix n n ℂ))) where
   measure_univ := by
     -- Compute the volume of the matrices with Gram matrix in a small open set `S` in two ways: by
     -- the polar formula over a section `σ`, and by the density of the Gram map near the identity.
@@ -233,20 +248,22 @@ instance isProbabilityMeasure_haarU :
     set c : ENNReal := ENNReal.ofReal (volU (card n) / 2 ^ card n)
     have hc : c ≠ 0 := by simp [c, volU_pos]
     rw [← ENNReal.mul_left_inj hS_pos hS_fin, ← ENNReal.mul_right_inj hc ENNReal.ofReal_ne_top]
-    calc c * (volume (univ : Set (U (1 : Matrix n n ℂ))) * volume S)
-        = c * ∫⁻ t : Matrix n n ℝ in S, ∫⁻ g : U (1 : Matrix n n ℂ), 1 := by
-          simp [Set.univ_inter]
+    calc
+      c * (volume (univ : Set (U (1 : Matrix n n ℂ))) * volume S)
+        = c * ∫⁻ t : Matrix n n ℝ in S, ∫⁻ g : U (1 : Matrix n n ℂ), 1 := by simp [Set.univ_inter]
       _ = ∫⁻ Y : Matrix n n ℂ in gramCoords 1 ⁻¹' S, 1 :=
-          ((hσ.mono hS (by grind)).lintegral_eq measurable_const).symm
+        ((hσ.mono hS (by grind)).lintegral_eq measurable_const).symm
       _ = ∫⁻ Y : Matrix n n ℂ, S.indicator 1 (gramCoords 1 Y) :=
-          (lintegral_indicator ((continuous_gramCoords 1).measurable hS.measurableSet) _).symm
+        (lintegral_indicator ((continuous_gramCoords 1).measurable hS.measurableSet) _).symm
       _ = c * (1 * volume S) := by
-          simpa [hS.measurableSet, Set.univ_inter] using
-            hW _ (measurable_one.indicator hS.measurableSet)
-              (support_indicator_subset.trans (by grind))
+        simpa [hS.measurableSet, Set.univ_inter] using
+          hW _ (measurable_one.indicator hS.measurableSet)
+            (support_indicator_subset.trans (by grind))
 
-/-- For all signs equal to one, the unitary group of the sign matrix `signMatrix 1`, which equals
-`1` by `signMatrix_one`, has total mass one. -/
+/--
+For all signs equal to one, the unitary group of the sign matrix `signMatrix 1`, which equals
+`1` by `signMatrix_one`, has total mass one.
+-/
 instance : IsProbabilityMeasure (α := U (signMatrix (n := n) 1)) volume := by
   rw! [signMatrix_one]
   infer_instance
@@ -264,8 +281,8 @@ section HaarCovering
 
 open New U MeasureTheory ENNReal Fintype Matrix.Norms.L2Operator
 
-variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
-  {S : Type} [Group S] [MeasurableSpace S]
+variable
+  {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ} {S : Type} [Group S] [MeasurableSpace S]
 
 theorem IsProperMap.monoidHom_id : IsProperMap (MonoidHom.id (U J)) := by simp
 
@@ -295,14 +312,18 @@ namespace New.DiscreteSeries
 
 variable (ν : Measure S)
 
-/-- Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
+/--
+Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
 at most `K ^ (2 n²)` times the measure of the set where `‖j s - 1‖ ≤ 1 / D`. Here `ν` is a
 right invariant measure on `S`, `j` is a homomorphism to the unitary group `U J` of a hermitian
-involution `J` of size `n`, and the norms are operator norms. -/
-theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
-    (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) :
-    ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} ≤
-      ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
+involution `J` of size `n`, and the norms are operator norms.
+-/
+theorem measure_ball_le_covering
+    [MeasurableMul S] [ν.IsMulRightInvariant]
+    (j : S →* U J) (y : U J)
+    {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K)
+    : ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R}
+      ≤ ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
   have hε : 0 < D⁻¹ := by positivity
   refine (Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν
     IsHermitianInvolution.mem_unitary j y hε).trans ?_
@@ -325,64 +346,76 @@ lemma measure_ball_ne_top_of_isProperMap {j : S →* U J} [TopologicalSpace S]
 
 section Decay
 
-variable [MeasurableMul S] [ν.IsMulRightInvariant] {j : S →* U J} [TopologicalSpace S]
-  [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n] (hj : IsProperMap j) {c : ℕ}
-  (hc : 8 * card n ^ 2 < c) (y : U J)
+variable
+  [MeasurableMul S] [ν.IsMulRightInvariant]
+  {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n]
+  (hj : IsProperMap j)
+  {c : ℕ} (hc : 8 * card n ^ 2 < c)
+  (y : U J)
 
 include hj hc
 
-/-- Let `J` be a hermitian involution of size `n ≥ 1`, let `j : S →* U J` be proper, let `ν` be
+/--
+Let `J` be a hermitian involution of size `n ≥ 1`, let `j : S →* U J` be proper, let `ν` be
 right invariant and finite on compact sets, and let `c > 8 n²` be a natural number. Then
 `s ↦ (2 / ‖j s * y‖) ^ c` is integrable, and its integral is at most `16 ^ c` times the measure of
-the set where `‖j s - 1‖ ≤ 1` (operator norms). The bound does not depend on `y`. -/
-theorem integral_decay_le :
-    Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν ∧
-      ∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν ≤
-        16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
+the set where `‖j s - 1‖ ≤ 1` (operator norms). The bound does not depend on `y`.
+-/
+theorem integral_decay_le
+    : Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν
+      ∧ ∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν
+        ≤ 16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
   -- By `measure_ball_le_covering` with `D = 1`, the set `‖j s * y‖ ≤ R` has measure at most
   -- `(3 R²) ^ (2 n²)` times that of `‖j s - 1‖ ≤ 1`. As `‖j s * y‖ ≥ 1` and `c ≤ 3 (c - 4 n²)`,
   -- integration by layers gives the factor `3 ^ (2 n²) * 3`.
   let N (s : S) : ℝ := ‖((j s * y : U J) : Matrix n n ℂ)‖
-  have h_layers (R : ℝ) (hR : 1 ≤ R) : ν {s : S | N s ≤ R} ≤
-      ENNReal.ofReal ((3 * 1 * R ^ 2) ^ (2 * card n ^ 2)) *
-        ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
+  have h_layers (R : ℝ) (hR : 1 ≤ R)
+      : ν {s : S | N s ≤ R}
+        ≤ ENNReal.ofReal ((3 * 1 * R ^ 2) ^ (2 * card n ^ 2))
+          * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
     measure_ball_le_covering ν j y le_rfl hR le_rfl
   have hc_real : 8 * (card n : ℝ) ^ 2 < c := mod_cast hc
   have h_exp : (2 : ℕ) * (2 * card n ^ 2 : ℕ) < (c : ℝ) := mod_cast by lia
   have h_factor : (c : ℝ) ≤ 3 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by grind
-  obtain ⟨h_int, h_le⟩ : Integrable (fun s : S ↦ N s ^ (-c : ℝ)) ν ∧
-      ∫ s : S, N s ^ (-c : ℝ) ∂ν ≤
-        (3 * 1) ^ (2 * card n ^ 2) * 3 * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
-    integral_rpow_neg_le_of_measure_le (Continuous.measurable (by fun_prop)) (fun _ ↦ one_le_norm _)
+  obtain ⟨h_int, h_le⟩
+      : Integrable (fun s : S ↦ N s ^ (-c : ℝ)) ν
+        ∧ ∫ s : S, N s ^ (-c : ℝ) ∂ν
+          ≤ (3 * 1) ^ (2 * card n ^ 2) * 3 * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
+    integral_rpow_neg_le_of_measure_le (Continuous.measurable (by fun_prop))
+      (fun _ ↦ one_le_norm _)
       (by norm_num) (measure_ball_ne_top_of_isProperMap ν hj 1⁻¹) h_layers h_exp h_factor
-  have h_split (s : S) :
-      (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c = 2 ^ c * N s ^ (-c : ℝ) := by
+  have h_split (s : S) : (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c = 2 ^ c * N s ^ (-c : ℝ) := by
     rw [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, div_pow, div_eq_mul_inv]
   have h_const : (2 : ℝ) ^ c * (3 ^ (2 * card n ^ 2) * 3) ≤ 16 ^ c :=
-    calc _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
-          grw [← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by lia)]
+    calc
+      _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
+        grw [← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by lia)]
       _ ≤ 16 ^ c := by grw [← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
   simp only [h_split]
   refine ⟨h_int.const_mul _, ?_⟩
-  calc ∫ s : S, 2 ^ c * N s ^ (-c : ℝ) ∂ν
-      ≤ 2 ^ c * (3 ^ (2 * card n ^ 2) * 3) * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-        grw [integral_const_mul, h_le, mul_one, inv_one, ← mul_assoc]
+  calc
+    ∫ s : S, 2 ^ c * N s ^ (-c : ℝ) ∂ν
+        ≤ 2 ^ c * (3 ^ (2 * card n ^ 2) * 3) * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
+      grw [integral_const_mul, h_le, mul_one, inv_one, ← mul_assoc]
     _ ≤ 16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by gcongr
 
-/-- The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
+/--
+The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
 `ν` right invariant and finite on compact sets, `n ≥ 1` and `c > 8 n²`, the integral of
-`(2 / ‖j s * y‖) ^ c` is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1`. -/
-theorem lintegral_decay_le :
-    ∫⁻ s : S, ENNReal.ofReal ((2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ∂ν ≤
-      ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
+`(2 / ‖j s * y‖) ^ c` is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1`.
+-/
+theorem lintegral_decay_le
+    : ∫⁻ s : S, ENNReal.ofReal ((2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ∂ν
+      ≤ ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
   obtain ⟨h_int, h_le⟩ := integral_decay_le ν hj hc y
-  calc _ = ENNReal.ofReal (∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν) :=
-        (ofReal_integral_eq_lintegral_ofReal h_int (.of_forall fun s ↦ by positivity)).symm
+  calc
+    _ = ENNReal.ofReal (∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν) :=
+      (ofReal_integral_eq_lintegral_ofReal h_int (.of_forall fun s ↦ by positivity)).symm
     _ ≤ ENNReal.ofReal (16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1}) :=
-        ENNReal.ofReal_le_ofReal h_le
+      ENNReal.ofReal_le_ofReal h_le
     _ = ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-        rw [ENNReal.ofReal_mul (by positivity),
-          ofReal_measureReal (measure_ball_ne_top_of_isProperMap ν hj 1)]
+      rw [ENNReal.ofReal_mul (by positivity),
+        ofReal_measureReal (measure_ball_ne_top_of_isProperMap ν hj 1)]
 
 end Decay
 

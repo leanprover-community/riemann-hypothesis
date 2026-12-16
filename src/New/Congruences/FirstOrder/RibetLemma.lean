@@ -63,9 +63,11 @@ attribute [local instance] algebraMvPolynomial
 
 section Steps
 
-variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
-  (𝒥 : Submodule S (Y → MvPolynomial J L))
+variable
+  {O L Y G J σ W : Type}
+  [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ] [Group G]
+  (u : Y → G →* Matrix σ σ O)
+  {S : Subalgebra O (Y → MvPolynomial J L)} (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
 
@@ -371,9 +373,11 @@ lemma exists_areCoordinates_ribetGenerators [DVR O] [Fintype Y] [Fintype W]
 namespace CharacterRows
 
 variable {u : Y → G →* Matrix σ σ O}
-variable [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t : ℕ} {ξ : Fin t → G →* O}
-  [Fintype W] [DecidableEq W] {δ : W → G} {o : W → O[X]} {s₀ s : Finset G} {γ a : G} {c₁ C : O}
-  {ty : J →o Fin t} {b : Fin t → ℕ∞} (R : CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b)
+variable
+  [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G]
+  {t : ℕ} {ξ : Fin t → G →* O} [Fintype W] [DecidableEq W]
+  {δ : W → G} {o : W → O[X]} {s₀ s : Finset G} {γ a : G} {c₁ C : O} {ty : J →o Fin t}
+  {b : Fin t → ℕ∞} (R : CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b)
 
 /-- Let `R` be a system of matrices for the characters `ξ e`, `e : Fin t` (`CharacterRows`). For
 each `e` it has `R.count e` matrices `R.charMatrix e j` over `O[X j]` and weights `R.coeff e j` with
@@ -414,15 +418,20 @@ lemma addVal_constantCoeff_prod_le :
         sum_le_sum fun e _ ↦ R.addVal_constantCoeff_le e
     _ = _ := by simp [sum_add_distrib, ← sum_mul, h_card]
 
-/-- The scalar `(∏ v, (o v).eval 1) * C ^ #s` pulled out of each character's tied determinant
-sum. -/
+/--
+The scalar `(∏ v, (o v).eval 1) * C ^ #s` pulled out of each character's tied determinant
+sum.
+-/
 private noncomputable abbrev baseScalar (o : W → O[X]) (C : O) (s : Finset G) : O :=
   (∏ v : W, (o v).eval 1) * C ^ #s
 
-/-- The polynomial factor `D * .C (C * baseScalar o C s ^ t)` multiplying `∏ R.detSum e` after
-summing the weighted tied character matrices. -/
-private noncomputable abbrev scaledFactor (o : W → O[X]) (C : O) (s : Finset G) (t : ℕ)
-    (D : MvPolynomial J O) : MvPolynomial J O :=
+/--
+The polynomial factor `D * .C (C * baseScalar o C s ^ t)` multiplying `∏ R.detSum e` after
+summing the weighted tied character matrices.
+-/
+private noncomputable abbrev scaledFactor
+    (o : W → O[X]) (C : O) (s : Finset G) (t : ℕ) (D : MvPolynomial J O)
+    : MvPolynomial J O :=
   D * .C (C * baseScalar o C s ^ t)
 
 /-- For any factor `D : MvPolynomial J O`, evaluating the weighted sum of
@@ -460,8 +469,10 @@ end Steps
 
 section Lemma
 
-variable {O L Y G J σ r W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ]
-  [DecidableEq σ] [Fintype r] [DecidableEq r] [Group G] (u : Y → G →* Matrix σ σ O)
+variable
+  {O L Y G J σ r W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
+  [Fintype r] [DecidableEq r] [Group G]
+  (u : Y → G →* Matrix σ σ O)
   {S : Subalgebra O (Y → MvPolynomial J L)} (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 /-- Membership in `ribetCocyclesIn`: `c` is a cocycle for `ρ`, and it obeys every linear relation

@@ -44,14 +44,16 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 namespace New.Floors.Gauge
 
 open Matrix MeasureTheory BesselIndex ENNReal Fintype FloorGroups ProbabilityTheory Size Set
-  PlaceData U
-  Place Finset
+  PlaceData U Place Finset
 
-variable {A ι : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
-  {𝔰 : Shape} [Fintype ι] [DecidableEq ι] {m j : ℕ}
-  {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
-  {F : PlaceData ι T m} (Γ : Gauge F) {x t q : T.G} {b : Fin 𝔰.n} (a : Fin 𝔰.ϱ) {k : T.G → T.G → ℂ}
-  {d : T.G} {p : ℕ → Aˣ}
+variable
+  {A ι : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
+  {𝔰 : Shape} [Fintype ι] [DecidableEq ι]
+  {m j : ℕ} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
+  {F : PlaceData ι T m} (Γ : Gauge F)
+  {x t q : T.G} {b : Fin 𝔰.n}
+  (a : Fin 𝔰.ϱ)
+  {k : T.G → T.G → ℂ} {d : T.G} {p : ℕ → Aˣ}
 
 /-! ### Masses on the floors and Fourier kernels -/
 
@@ -160,7 +162,8 @@ lemma fourierSqNormLe_floorQuadricMeasure (ξ : Aˣ) {ρ : Measure (𝔰.BesselI
 
 section CorrelationPlancherel
 
-variable (ht : t ∈ floorGroup b)
+variable
+  (ht : t ∈ floorGroup b)
   (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
   (hk : F.IsPairingKernel b k d) (y : T.G)
 include ht h_size hk
@@ -331,13 +334,16 @@ lemma partialCorrelation_weylRatio_heisenbergElem {q : ℕ → Aˣ} {ε : ℕ} (
   rw [simpleRootSum_weylRatio_conj a hs hj, h_pow]
   ring
 
-/-- The conjugated and translated Heisenberg substitution
+/--
+The conjugated and translated Heisenberg substitution
 `(heisenbergElem a w)⁻¹ * (t⁻¹ * heisenbergElem a v * t) *`
-`(heisenbergElem a w * heisenbergElem a z)` on floor `a`. -/
-private noncomputable abbrev conjHeisenbergElem (t : T.G)
-    (w z v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) : T.G :=
-  (P.heisenbergElem a w)⁻¹ * (t⁻¹ * P.heisenbergElem a v * t) *
-    (P.heisenbergElem a w * P.heisenbergElem a z)
+`(heisenbergElem a w * heisenbergElem a z)` on floor `a`.
+-/
+private noncomputable abbrev conjHeisenbergElem
+    (t : T.G) (w z v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A)
+    : T.G :=
+  (P.heisenbergElem a w)⁻¹ * (t⁻¹ * P.heisenbergElem a v * t)
+    * (P.heisenbergElem a w * P.heisenbergElem a z)
 
 /-- If `t ∈ floorGroup (a + 1)`, then `conjHeisenbergElem a t w z v` lies in `floorUnipotent a`. -/
 private lemma conjHeisenbergElem_mem_floorUnipotent (ht : t ∈ floorGroup (a + 1))

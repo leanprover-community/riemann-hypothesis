@@ -49,8 +49,10 @@ namespace New.Variety
 
 variable {A k ι : Type} [CommRing A] [CommRing k] {c : HodgeTest k} {n d : ℕ} [Fintype ι]
 
-/-- For a pair `c = (A, M)` and a family `(f_i)` in `A`, the subfunctor of h_c of the morphisms
-`y : c ⟶ X` whose ring map `A → X.baseAlg` sends some `f_i` to a unit. -/
+/--
+For a pair `c = (A, M)` and a family `(f_i)` in `A`, the subfunctor of h_c of the morphisms
+`y : c ⟶ X` whose ring map `A → X.baseAlg` sends some `f_i` to a unit.
+-/
 def someUnitLocus (f : ι → c.baseAlg) : Subfunctor (reprBy c) where
   obj _ := {y | ∃ i : ι, IsUnit (y.down.1 (f i))}
   map a _ := Exists.imp fun _ ↦ IsUnit.map a.1.hom'
@@ -69,24 +71,26 @@ lemma depth_vanishing (H : ℕ → ModuleCat A → ModuleCat A) {I : Ideal A} {l
     (fun r _ n M ↦ h_regular n M r) (fun _ hr ↦ h_le (Ideal.subset_span hr)) h_weak hn
 
 /-- The flat algebras over a commutative ring `R`, as a property of commutative `R`-algebras. -/
-private abbrev flatAlgebras (R : Type) [CommRing R] : ObjectProperty (CommAlg R) :=
-  fun B ↦ Module.Flat R B
+private abbrev flatAlgebras (R : Type) [CommRing R] : ObjectProperty (CommAlg R) := fun B ↦
+  Module.Flat R B
 
-/-- For a flat `R`-algebra `B` and `b ∈ B`, the maps from `B` to flat `R`-algebras that send `b`
-to a unit. -/
-private def flatUnitLocus {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory)
-    (b : B.obj) : Subfunctor (reprBy B) where
+/--
+For a flat `R`-algebra `B` and `b ∈ B`, the maps from `B` to flat `R`-algebras that send `b`
+to a unit.
+-/
+private def flatUnitLocus {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory) (b : B.obj)
+    : Subfunctor (reprBy B) where
   obj _ := {x | IsUnit (x.down.hom b)}
   map a _ := .map a.hom.hom
 
 /-- The localization `B[1/b]` of a flat `R`-algebra `B`, again a flat `R`-algebra. -/
-private abbrev flatAway {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory) (b : B.obj) :
-    (flatAlgebras R).FullSubcategory :=
+private abbrev flatAway {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory) (b : B.obj)
+    : (flatAlgebras R).FullSubcategory :=
   ⟨.of _ (Away b), B.property.trans ..⟩
 
 /-- The localization map `B → B[1/b]`, as a member of `flatUnitLocus B b`. -/
-private abbrev flatToAway {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory) (b : B.1) :
-    (flatUnitLocus B b).toFunctor.obj (flatAway B b) :=
+private abbrev flatToAway {R : Type} [CommRing R] (B : (flatAlgebras R).FullSubcategory) (b : B.1)
+    : (flatUnitLocus B b).toFunctor.obj (flatAway B b) :=
   ⟨⟨⟨B.obj.toAway b⟩⟩, algebraMap_isUnit b⟩
 
 /-- `B[1/b]` represents the maps from a flat `R`-algebra `B` that send `b` to a unit: for every
@@ -101,11 +105,13 @@ private lemma bijective_pointMap_flatToAway {R : Type} [CommRing R]
   ext
   simp [Algebra.algHom]
 
-/-- For a pair `c`, consider the comma category of pairs `(S, s)` of a type `S` and a map
+/--
+For a pair `c`, consider the comma category of pairs `(S, s)` of a type `S` and a map
 `s : S → (c ⟶ d)` to the points of h_c at some `d`. This is the subfunctor of `(S, s) ↦ S` of the
-`t ∈ S` whose ring map `s t` sends `g` to a unit. -/
-private def commaUnitLocus (g : c.baseAlg) :
-    Subfunctor (Comma.fst (𝟭 Type) (coyoneda.obj ⟨c⟩) ⋙ uliftFunctor) where
+`t ∈ S` whose ring map `s t` sends `g` to a unit.
+-/
+private def commaUnitLocus (g : c.baseAlg)
+    : Subfunctor (Comma.fst (𝟭 Type) (coyoneda.obj ⟨c⟩) ⋙ uliftFunctor) where
   obj X := {t | IsUnit ((X.hom t.down).1 g)}
   map a _ h := congr(IsUnit (($a.w _).1 g)).mpr (h.map a.right.1.hom')
 
@@ -128,42 +134,53 @@ private lemma IsClosedClass.relFreeAb_iSup_commaUnitLocus {f : ι → c.baseAlg}
       (fun _ ↦ (Equiv.subtypeUnivEquiv (by simp [commaUnitLocus])).bijective) (h_freeAb 1)
   exact (hQ.2 _ (relFreeAb.shortExact _).2 h_union).mp h_ambient
 
-/-- Given a functor `φ : C ⥤ HodgeTest k`, an object `x : C`, and a morphism `s : c ⟶ φ.obj x`,
+/--
+Given a functor `φ : C ⥤ HodgeTest k`, an object `x : C`, and a morphism `s : c ⟶ φ.obj x`,
 the functor into the comma category sending `B` to the family `(x ⟶ B) → (c ⟶ φ B)` induced by
-`s`. -/
-private abbrev commaFrom {C : Type 1} [Category.{0} C] (φ : C ⥤ HodgeTest k) (x : C)
-    (s : c ⟶ φ.obj x) : C ⥤ Comma (𝟭 Type) (coyoneda.obj ⟨c⟩) where
+`s`.
+-/
+private abbrev commaFrom
+    {C : Type 1} [Category.{0} C] (φ : C ⥤ HodgeTest k) (x : C) (s : c ⟶ φ.obj x)
+    : C ⥤ Comma (𝟭 Type) (coyoneda.obj ⟨c⟩) where
   obj B := ⟨x ⟶ B, φ.obj B, ↾fun t ↦ s ≫ φ.map t⟩
   map a := .mk (↾fun t ↦ t ≫ a) (φ.map a)
 
-/-- The comparison along `B ↦ (B, B ^ c.Index)` from flat `c.baseAlg`-algebras to `HodgeTest k`,
-reading `⋀ (B ^ c.Index)` in its standard basis as a product of copies of `c.baseAlg ⊗ B`. -/
-private noncomputable abbrev exteriorComparison :
-    Comparison (hodgeCoeff (k := k))
+/--
+The comparison along `B ↦ (B, B ^ c.Index)` from flat `c.baseAlg`-algebras to `HodgeTest k`,
+reading `⋀ (B ^ c.Index)` in its standard basis as a product of copies of `c.baseAlg ⊗ B`.
+-/
+private noncomputable abbrev exteriorComparison
+    : Comparison (hodgeCoeff (k := k))
       (piAbFunctor fun _ : Finset c.Index ↦
-        moduleCoeff (asModules (flatAlgebras c.baseAlg).ι ⋙
-          tensorWith c.baseAlg (ModuleCat.of c.baseAlg c.baseAlg))) :=
-  ⟨(flatAlgebras c.baseAlg).ι ⋙ restrictAlg k _ ⋙ HodgeTest.withIndex c.Index,
-    fun B ↦ (AddEquiv.ulift.trans
-      ((Pi.basisFun B.obj c.Index).ExteriorAlgebra.equivFun.toAddEquiv.trans
-        (.piCongrRight fun _ ↦ (TensorProduct.lid c.baseAlg _).symm.toAddEquiv.trans
-          (.symm .ulift)))).toAddCommGrpIso.hom,
-    fun _ _ a ↦ by
-      ext
-      congrm (⟨1 ⊗ₜ $(HodgeTest.repr_withIndex_map a.hom _ ·)⟩)⟩
+        moduleCoeff
+          (asModules (flatAlgebras c.baseAlg).ι
+            ⋙ tensorWith c.baseAlg (ModuleCat.of c.baseAlg c.baseAlg))) := ⟨
+  (flatAlgebras c.baseAlg).ι ⋙ restrictAlg k _ ⋙ HodgeTest.withIndex c.Index,
+  fun B ↦
+    (AddEquiv.ulift.trans ((Pi.basisFun B.obj c.Index).ExteriorAlgebra.equivFun.toAddEquiv.trans
+      (.piCongrRight fun _ ↦
+        (TensorProduct.lid c.baseAlg _).symm.toAddEquiv.trans (.symm .ulift)))).toAddCommGrpIso.hom,
+  fun _ _ a ↦ by
+    ext
+    congrm (⟨1 ⊗ₜ $(HodgeTest.repr_withIndex_map a.hom _ ·)⟩)
+⟩
 
-/-- The comma-category lift on flat `c.baseAlg`-algebras induced by the comparison functor of
-`exteriorComparison` and the canonical pair `(c.baseAlg, c.baseAlg ^ c.Index)`. -/
-private noncomputable abbrev flatCommaLift :
-    (flatAlgebras c.baseAlg).FullSubcategory ⥤ Comma (𝟭 Type) (coyoneda.obj ⟨c⟩) :=
-  commaFrom (exteriorComparison (c := c)).functor
-    ⟨.of _ c.baseAlg, .self⟩ ⟨ofHom ⟨.id _, by tauto⟩, .id⟩
+/--
+The comma-category lift on flat `c.baseAlg`-algebras induced by the comparison functor of
+`exteriorComparison` and the canonical pair `(c.baseAlg, c.baseAlg ^ c.Index)`.
+-/
+private noncomputable abbrev flatCommaLift
+    : (flatAlgebras c.baseAlg).FullSubcategory ⥤ Comma (𝟭 Type) (coyoneda.obj ⟨c⟩) :=
+  commaFrom (exteriorComparison (c := c)).functor ⟨.of _ c.baseAlg, .self⟩
+    ⟨ofHom ⟨.id _, by tauto⟩, .id⟩
 
-/-- The natural transformation comparing `flatCommaLift` with the tautological comma lift on
-`HodgeTest k` along `exteriorComparison`. -/
-private noncomputable abbrev flatCommaComparisonMap :
-    flatCommaLift (c := c) ⟶
-      (exteriorComparison (c := c)).functor ⋙ commaFrom (𝟭 (HodgeTest k)) c (𝟙 c) :=
+/--
+The natural transformation comparing `flatCommaLift` with the tautological comma lift on
+`HodgeTest k` along `exteriorComparison`.
+-/
+private noncomputable abbrev flatCommaComparisonMap
+    : flatCommaLift (c := c)
+      ⟶ (exteriorComparison (c := c)).functor ⋙ commaFrom (𝟭 (HodgeTest k)) c (𝟙 c) :=
   .mk fun B ↦ .mk ((flatCommaLift (c := c)).obj B).hom (𝟙 _)
 
 /-- On flat `A`-algebras (`A = c.baseAlg`), for the coefficients `B ↦ A[1/a] ⊗ N ⊗ B`, the locus

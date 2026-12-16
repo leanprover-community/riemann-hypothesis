@@ -30,8 +30,9 @@ Two imported notions occur in the statements:
 
 -- These instances on subalgebras get priority 10, so that other instances are tried first.
 open Subalgebra in
-attribute [instance 10] instSMulSubtypeMem instMulActionSubtypeMem moduleLeft
-  instDistribMulActionSubtypeMem instSMulWithZeroSubtypeMem instMulActionWithZeroSubtypeMem
+attribute [instance 10]
+  instSMulSubtypeMem instMulActionSubtypeMem moduleLeft instDistribMulActionSubtypeMem
+  instSMulWithZeroSubtypeMem instMulActionWithZeroSubtypeMem
 
 namespace New
 
@@ -45,10 +46,12 @@ lemma isUnit_natCast_of_not_dvd {ℓ n : ℕ} [Fact ℓ.Prime] {O : Type*} [Semi
 
 variable {R X Y : Type*} [CommRing R]
 
-/-- The residue field of a discrete valuation ring with finite quotients is finite, as the quotient
-by its nonzero maximal ideal. -/
-instance [IsDomain R] [IsDiscreteValuationRing R] [Ring.HasFiniteQuotients R] :
-    Finite (ResidueField R) :=
+/--
+The residue field of a discrete valuation ring with finite quotients is finite, as the quotient
+by its nonzero maximal ideal.
+-/
+instance [IsDomain R] [IsDiscreteValuationRing R] [Ring.HasFiniteQuotients R]
+    : Finite (ResidueField R) :=
   Ring.HasFiniteQuotients.finiteQuotient (not_a_field R)
 
 section LocalRingLength
@@ -100,23 +103,37 @@ end LocalRingLength
 
 variable (ℓ : ℕ) [ThePrime ℓ]
 
-/-- The coefficient rings at ℓ: the ℤ_ℓ-subalgebras of ℚ̄_ℓ that are the ring of integers of some
-finite Galois extension K of ℚ_ℓ inside ℚ̄_ℓ, that is, the elements of K of norm at most 1. -/
+/--
+The coefficient rings at ℓ: the ℤ_ℓ-subalgebras of ℚ̄_ℓ that are the ring of integers of some
+finite Galois extension K of ℚ_ℓ inside ℚ̄_ℓ, that is, the elements of K of norm at most 1.
+-/
 abbrev CoeffRing : Type :=
   Set.range fun K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) ↦
-    ⟨NormedField.valuation.integer.toSubsemiring, fun r : ℤ_[ℓ] ↦
-        (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property⟩ ⊓
-      K.toSubalgebra.restrictScalars ℤ_[ℓ]
+    ⟨
+      NormedField.valuation.integer.toSubsemiring,
+      fun r : ℤ_[ℓ] ↦ (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property
+    ⟩ ⊓ K.toSubalgebra.restrictScalars ℤ_[ℓ]
 
 variable {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
 
 private def coeffRingOrderIso : CoeffRing ℓ ≃o TauCeti.PadicAlgCl.CoeffRing ℓ :=
-  have h : (⟨NormedField.valuation.integer.toSubsemiring, fun r : ℤ_[ℓ] ↦
-      (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property⟩ :
-      Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) = TauCeti.PadicAlgCl.integerSubalgebra ℓ :=
+  have h
+      : (⟨
+           NormedField.valuation.integer.toSubsemiring,
+           fun r : ℤ_[ℓ] ↦ (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property
+         ⟩
+          : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))
+        = TauCeti.PadicAlgCl.integerSubalgebra ℓ :=
     Subalgebra.ext fun _ ↦ TauCeti.PadicAlgCl.mem_integerSubalgebra_iff.symm
-  ⟨⟨fun O ↦ ⟨O.val, by simpa only [← h] using O.property⟩,
-    fun O ↦ ⟨O.val, by simpa only [h] using O.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+  ⟨
+    ⟨
+      fun O ↦ ⟨O.val, by simpa only [← h] using O.property⟩,
+      fun O ↦ ⟨O.val, by simpa only [h] using O.property⟩,
+      fun _ ↦ rfl,
+      fun _ ↦ rfl
+    ⟩,
+    Iff.rfl
+  ⟩
 
 /-- The canonical scalar action of `ℤ_[ℓ]` on `PadicAlgCl ℓ` is faithful. -/
 instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ)
@@ -134,8 +151,10 @@ lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
   (CoeffRing.exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.prop).1
 
-/-- A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
-a finite ℤ_ℓ-module. -/
+/--
+A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
+a finite ℤ_ℓ-module.
+-/
 instance : Module.Finite ℤ_[ℓ] O :=
   TauCeti.PadicAlgCl.CoeffRing.instModuleFinite (coeffRingOrderIso O)
 
@@ -148,10 +167,13 @@ lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.
 lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 := by
   simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
 
-/-- A coefficient ring O is a discrete valuation ring (`New.DVR O`: a domain and a DVR): it is a
-Noetherian valuation ring, and it is not a field. -/
-instance : DVR O :=
-  { TauCeti.PadicAlgCl.CoeffRing.instIsDiscreteValuationRing (coeffRingOrderIso O) with }
+/--
+A coefficient ring O is a discrete valuation ring (`New.DVR O`: a domain and a DVR): it is a
+Noetherian valuation ring, and it is not a field.
+-/
+instance : DVR O := {
+  TauCeti.PadicAlgCl.CoeffRing.instIsDiscreteValuationRing (coeffRingOrderIso O) with
+}
 
 /-- For a finite set s in ℚ̄_ℓ, some coefficient ring (the ring of integers of a finite Galois
 extension of ℚ_ℓ inside ℚ̄_ℓ) contains all elements of ℚ_ℓ(s) of norm at most 1. -/
@@ -168,7 +190,8 @@ instance : CompactSpace O := TauCeti.PadicAlgCl.CoeffRing.instCompactSpace (coef
 
 /-- The coefficient rings are directed by inclusion. -/
 instance : IsDirectedOrder (CoeffRing ℓ) :=
-  ⟨fun O₁ O₂ ↦ let ⟨O, h₁, h₂⟩ := directed_of (· ≤ ·) (coeffRingOrderIso O₁) (coeffRingOrderIso O₂)
+  ⟨fun O₁ O₂ ↦
+    let ⟨O, h₁, h₂⟩ := directed_of (· ≤ ·) (coeffRingOrderIso O₁) (coeffRingOrderIso O₂)
     ⟨coeffRingOrderIso.symm O, h₁, h₂⟩⟩
 
 /-- An element of ℚ̄_ℓ of norm at most 1 lies in all sufficiently large coefficient rings: the

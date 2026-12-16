@@ -384,14 +384,19 @@ namespace New.GaloisRep
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
-/-- The representation `g ↦ f' (s g)` of `Gal(Ω/E)` on the rows `Fin (∑ i, d i)`, for a
+/--
+The representation `g ↦ f' (s g)` of `Gal(Ω/E)` on the rows `Fin (∑ i, d i)`, for a
 homomorphism `s` to a product `∏ᵢ M_{d i}(ℚ̄_ℓ)` of matrix algebras and a `ℚ̄_ℓ`-algebra map `f'`
-from this product to square matrices of size `∑ i, d i`. -/
-noncomputable abbrev piMatrixRep {E : Type} [Field E] [EmbeddedNumberField E] {b : ℕ}
-    {d : Fin b → ℕ}
-    (f' : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
-      Matrix (Fin (∑ i, d i)) (Fin (∑ i, d i)) (PadicAlgCl ℓ))
-    (s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d) : GalRep ℓ E (Fin (∑ i, d i)) :=
+from this product to square matrices of size `∑ i, d i`.
+-/
+noncomputable abbrev piMatrixRep
+    {E : Type} [Field E] [EmbeddedNumberField E]
+    {b : ℕ} {d : Fin b → ℕ}
+    (f'
+      : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
+        Matrix (Fin (∑ i, d i)) (Fin (∑ i, d i)) (PadicAlgCl ℓ))
+    (s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d)
+    : GalRep ℓ E (Fin (∑ i, d i)) :=
   .toHomUnits (.comp f' s)
 
 /-- Let `ρ τ` be continuous representations of `Gal(Ω/E)` by matrices over `ℚ̄_ℓ = PadicAlgCl ℓ`

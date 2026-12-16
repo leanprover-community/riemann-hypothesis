@@ -51,7 +51,9 @@ namespace New.Lift.Chart
 open Period BPlus Algebra Matrix MulSemiringAction Function Witt RingHom Ideal Quotient PreTilt
 open WittVector renaming constantCoeff → π
 
-variable {p : ℕ} [ThePrime p] {d : Type _} {c : Chart} [Fintype d]
+variable
+  {p : ℕ} [ThePrime p]
+  {d : Type _} {c : Chart} [Fintype d]
   {Q : Matrix d d Ainf} {U Z : Matrix d d BPlus} {B : Matrix d d c.S} {h : ℕ} {v : Ainfˣ}
 
 /-- Let `m ∈ FrobGal` and `C = ρ m(Q)` for matrices over `A_inf`. Then `m` maps the kernel of the

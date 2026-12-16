@@ -51,8 +51,10 @@ section OrbitUnfolding
 
 open MeasureTheory Measure MulAction ProbabilityTheory ENNReal Set
 
-variable {Λ G Y : Type*} [Group Λ] [Group G] [TopologicalSpace G] [MeasurableSpace G]
-  [MulAction Λ Y] [Countable Y] {i : Λ →* G}
+variable
+  {Λ G Y : Type*}
+  [Group Λ] [Group G] [TopologicalSpace G] [MeasurableSpace G] [MulAction Λ Y] [Countable Y]
+  {i : Λ →* G}
 
 omit [Group G] [TopologicalSpace G] in
 /-- If the `k y` are almost everywhere strongly measurable and `∑ ‖k y‖` has finite integral, then
@@ -91,7 +93,8 @@ private lemma New.exists_range_action_on_block {G Λ Y V : Type*} [Group G] [Gro
     change k (e.symm γ • y) ((γ : G) * x) = k y x
     simpa only [e, MonoidHom.apply_ofInjective_symm] using hk (e.symm γ) y x
 
-variable [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+variable
+  [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [BorelSpace G]
 
 omit [Countable Y] in
@@ -141,10 +144,15 @@ namespace New
 
 section BlockUnfolding
 
-variable (hi : Function.Injective i) {Γ S : Subgroup G}
-  [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
+variable
+  (hi : Function.Injective i)
+  {Γ S : Subgroup G} [DiscreteTopology Γ]
+  (hΓ : i.range = Γ)
+  {μ : Measure G} [IsHaarMeasure μ]
+  {C D : Set Y}
   (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
-  (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
+  (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C)
+  {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
   (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
 include hi hΓ hS hC hD hk_meas hk
 
@@ -358,14 +366,17 @@ lemma New.exists_equiv_prod_subgroupOf {G M D : Type*} [Group G] [Group M] {N Γ
       ⟨⟨(g : G)⁻¹ * i (δ d), h_mem⟩, mul_mem (inv_mem g.property) (hδ_mem d)⟩
     exact ⟨(d, γ⁻¹), by simp [φ, γ]⟩
 
-variable {G M : Type*} [Group G] [Group M] [TopologicalSpace G] [IsTopologicalGroup G]
-  [PolishSpace G] (w : M → ℝ) [MeasurableSpace G] [BorelSpace G] [TopologicalSpace M]
-  [IsTopologicalGroup M] [MeasurableSpace M] [BorelSpace M]
+variable
+  {G M : Type*} [Group G] [Group M] [TopologicalSpace G] [IsTopologicalGroup G] [PolishSpace G]
+  (w : M → ℝ)
+  [MeasurableSpace G] [BorelSpace G] [TopologicalSpace M] [IsTopologicalGroup M] [MeasurableSpace M]
+  [BorelSpace M]
   (μ : Measure G) [IsHaarMeasure μ] [IsMulRightInvariant μ]
   (ν : Measure M) [IsHaarMeasure ν]
   {N K Γ : Subgroup G} [IsMulRightInvariant ν] [CompactSpace K]
   (κ : Measure K) [IsHaarMeasure κ]
-  {lam : Measure N} [IsHaarMeasure lam] (i : M →* G)
+  {lam : Measure N} [IsHaarMeasure lam]
+  (i : M →* G)
 
 omit [PolishSpace G] [IsHaarMeasure ν] [IsHaarMeasure lam] in
 /-- Let `N` be unimodular, and let conjugation by `i m` multiply integrals over `N` by `w m`. The

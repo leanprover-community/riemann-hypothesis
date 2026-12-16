@@ -81,8 +81,7 @@ section
 variable [IsDomain O]
 
 /-- Division by `a`, from O/a to K/O: the class of t goes to the class of t/a. -/
-noncomputable abbrev divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
-  TauCeti.divQuotient a
+noncomputable abbrev divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O := TauCeti.divQuotient a
 
 /-- `divQuot a` is injective whenever `a ≠ 0`. -/
 lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) :=

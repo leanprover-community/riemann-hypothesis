@@ -270,9 +270,10 @@ lemma norm_Φ_sub_mul_norm_basisScale_div_le {γ γ' : S.G E}
   · rw [Matrix.sub_apply, h_later x h_gt, sub_self, map_zero, zero_mul, zero_mul]
 
 /-- Distance between the `a`-th frame vectors of `g⁻¹ z` and `z` at the infinite place `v`. -/
-private noncomputable abbrev frameVectorDist (g : S.G E)
-    (z : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
-    (a : Fin (𝔰.ϱ + 1)) : ℝ :=
+private noncomputable abbrev frameVectorDist
+    (g : S.G E) (z : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
+    (a : Fin (𝔰.ϱ + 1))
+    : ℝ :=
   ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector ((S.ratToInf 1 v)⁻¹ * z v) a‖
 
 /-- An integral function on `termsOver` whose change from `1` to `g` is bounded at every infinite
@@ -434,7 +435,8 @@ private lemma inv_mul_le_norm_sub_frameVector {c d d' : S.Classes} {s s' : S.Res
     (norm_le_pi_norm ((fun v ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) -
       (fun v ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))) v)
 
-/-- **Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
+/--
+**Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
 admissible data of the filling theorem over `E` (`IsAdmissible`), with parameter `b = S.b`. Let
 `n = 𝔰.n`, `R ≥ 1` and `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, z)`, and the
 frame vectors of `x ∈ 𝔰.G₁` are the `x⁻¹ f_a` (`frameVector x a`). Let `A` be a set of rational `γ`,
@@ -444,21 +446,23 @@ place, infimum of `‖s x‖ + 1` over the Bessel subgroup (`besselLength`) at m
 Suppose also that it has frame vectors of norm at most `frameBoxRadius * R` (`frameBox`), and that
 the frame vectors of any two of these points differ by an element of the real subspace `V`. Then the
 images `γ f` (`frameImage`) of the frame take at most `(b ^ (6 n ^ 2) R ^ 2) ^ dim V` values on
-`A`. -/
-theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlace E → 𝔰.G₁}
-    {R : ℝ} (hR : 1 ≤ R) {A : Set (S.G E)}
+`A`.
+-/
+theorem encard_image_frameImage_le
+    {c : S.Classes} {y : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} (hR : 1 ≤ R)
+    {A : Set (S.G E)}
     (h_over : ∀ γ ∈ A, ∃ (s : S.ResidueGL) (c' : S.Classes), γ ∈ S.termsOver c s c')
     (h_size : ∀ γ ∈ A, ∀ v : NumberField.InfinitePlace E,
       besselLength (((S.ratToInf γ)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * R)
     (h_box : ∀ γ ∈ A, ∀ v : NumberField.InfinitePlace E,
       ((S.ratToInf γ)⁻¹ * y) v ∈ frameBox (S.frameBoxRadius * R))
-    {V : Submodule ℝ
-      (NumberField.InfinitePlace E → Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex)}
+    {V : Submodule ℝ (NumberField.InfinitePlace E → Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex)}
     (hV : ∀ γ ∈ A, ∀ γ' ∈ A,
-      (fun v : NumberField.InfinitePlace E ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v)) -
-        (fun v : NumberField.InfinitePlace E ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) ∈ V) :
-    ((fun γ : S.G E ↦ frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) '' A).encard ≤
-      ENNReal.ofReal ((S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2) ^ finrank ℝ V) := by
+      (fun v : NumberField.InfinitePlace E ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))
+          - (fun v : NumberField.InfinitePlace E ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v))
+        ∈ V)
+    : ((fun γ : S.G E ↦ frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) '' A).encard
+      ≤ ENNReal.ofReal ((S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2) ^ finrank ℝ V) := by
   -- With `ρ = frameBoxRadius * R`, terms with different frames give points of `V` at distance at
   -- least `(N ρ)⁻¹` (`frameImage_eq_frameImage_one_of_close`) in the ball of radius `2 ρ`;
   -- `encard_le_of_separated` compares volumes.
@@ -472,8 +476,8 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     frameImage (p.val : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)
   obtain ⟨u, h_image, h_inj⟩ : ∃ u : Set A, frame '' u = range frame ∧ InjOn frame u :=
     exists_image_eq_injOn_of_subset_range le_rfl
-  let F (γ : S.G E) (v : NumberField.InfinitePlace E) :
-      Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex :=
+  let F (γ : S.G E) (v : NumberField.InfinitePlace E)
+      : Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex :=
     frameVector (((S.ratToInf γ)⁻¹ * y) v)
   let f (p : A) : V := ⟨F γ₀ - F p, hV γ₀ hγ₀ p p.property⟩
   have h_sep : u.Pairwise fun p q ↦ (S.N * ρ)⁻¹ ≤ ‖f p - f q‖ := by
@@ -485,8 +489,8 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     have h_diff : ‖f p - f q‖ = ‖F q - F p‖ := by
       rw [← Submodule.norm_coe, Submodule.coe_sub, ← sub_sub_sub_cancel_left (F p) (F q) (F γ₀)]
     rw [h_diff]
-    exact inv_mul_le_norm_sub_frameVector hp_over hq_over
-      (h_box p p.property) (h_size p p.property) fun h_eq ↦ h_ne (h_inj hp hq h_eq)
+    exact inv_mul_le_norm_sub_frameVector hp_over hq_over (h_box p p.property) (h_size p p.property)
+      fun h_eq ↦ h_ne (h_inj hp hq h_eq)
   have h_norm (γ : S.G E) (hγ : γ ∈ A) : ‖F γ‖ ≤ ρ :=
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=

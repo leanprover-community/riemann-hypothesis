@@ -72,13 +72,17 @@ open Finset Matrix
 
 namespace New.GL
 
-variable {Φ : Type} (R : Type) [CommRing R] [Fintype Φ] {n N : Φ → Type}
-  [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)]
-  (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ) {κ₀ γ κ' : Φ → ℕ → ℕ}
+variable
+  {Φ : Type} (R : Type) [CommRing R] [Fintype Φ]
+  {n N : Φ → Type} [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)]
+  (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ)
+  {κ₀ γ κ' : Φ → ℕ → ℕ}
 
 open scoped Classical in
-/-- The numbering of the rows `N τ` by `0, …, rankAt N τ - 1` that gives the added row the number
-`i τ` and keeps the rows of `n τ` in their fixed order. -/
+/--
+The numbering of the rows `N τ` by `0, …, rankAt N τ - 1` that gives the added row the number
+`i τ` and keeps the rows of `n τ` in their fixed order.
+-/
 def newRowOrder (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) : N τ ≃ Fin (rankAt N τ) :=
   -- Insert the new row at position `i τ` into the fixed numbering `rowEquivFin n τ`, then invert.
   finCongr (rankAt_eq_succ ι τ)
@@ -103,11 +107,13 @@ lemma newRowOrder_inr (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) (u : Un
   classical
   simp [newRowOrder]
 
-/-- The product over `τ` and `h < rankAt N τ` of the leading `h × h` minors to the power `γ τ h`
-with the added row first, and to the power `κ τ h` with it last. -/
+/--
+The product over `τ` and `h < rankAt N τ` of the leading `h × h` minors to the power `γ τ h`
+with the added row first, and to the power `κ τ h` with it last.
+-/
 def branchVector (γ κ : Φ → ℕ → ℕ) : MatrixPoly ((τ : Φ) × N τ) R :=
-  weylKernel N γ (permArray fun (τ : Φ) (i : N τ) ↦ (newRowOrder ι 0 τ i : ℕ)) *
-    weylKernel (R := R) N κ (permArray fun (τ : Φ) (i : N τ) ↦ (newRowOrder ι ⊤ τ i : ℕ))
+  weylKernel N γ (permArray fun (τ : Φ) (i : N τ) ↦ (newRowOrder ι 0 τ i : ℕ))
+    * weylKernel (R := R) N κ (permArray fun (τ : Φ) (i : N τ) ↦ (newRowOrder ι ⊤ τ i : ℕ))
 
 /-- Multiplying the new row by `s τ` (substituting the matrix `blockScalar ι 1 s`, that is
 `diag(1, s τ)` at each `τ`) multiplies `branchVector R ι γ κ'` by the product over `τ` of `s τ` to
@@ -390,13 +396,13 @@ private lemma exists_add_eq_of_add_eq {q : ℕ}
   · exact fun τ h hh hlt ↦ ite_eq_left (show low τ h from ⟨hh, hlt⟩)
 
 /-- The permutation array built from a family of equivalences `e τ : n τ ≃ Fin (rankAt n τ)`. -/
-private noncomputable abbrev equivPermArray (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) :
-    (Σ τ : Φ, n τ) × ℕ → ℤ :=
+private noncomputable abbrev equivPermArray (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+    : (Σ τ : Φ, n τ) × ℕ → ℤ :=
   permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)
 
 /-- The Weyl kernel for `κ` evaluated at `equivPermArray e`. -/
-private noncomputable abbrev equivWeylKernel (κ : Φ → ℕ → ℕ)
-    (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
+private noncomputable abbrev equivWeylKernel (κ : Φ → ℕ → ℕ) (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+    : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
   weylKernel n κ (equivPermArray e)
 
 /-- Given `ζ` representing `hookNumber (β + α) (rankAt n) • (K_γ * K_κ')`, a factorization
@@ -532,9 +538,12 @@ open Matrix ComplexOrder
 
 namespace New.GL
 
-variable {Φ : Type} [Fintype Φ] [DecidableEq Φ] {n N : Φ → Type} [∀ τ : Φ, Fintype (n τ)]
-  [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)] [∀ τ : Φ, DecidableEq (N τ)]
-  (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ) {κ₀ γ κ' : Φ → ℕ → ℕ}
+variable
+  {Φ : Type} [Fintype Φ] [DecidableEq Φ]
+  {n N : Φ → Type} [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)]
+  [∀ τ : Φ, DecidableEq (N τ)]
+  (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ)
+  {κ₀ γ κ' : Φ → ℕ → ℕ}
 
 /-- The `weylGramOver`-adjoint `C` of a block-equivariant matrix `T` satisfies the dual
 equivariance, so `T * C` commutes with `schur κ₀` and is a scalar multiple of the identity. -/

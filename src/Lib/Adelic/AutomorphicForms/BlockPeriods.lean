@@ -88,8 +88,9 @@ lemma map_conj_mem_uSign_one {g : GL X ℂ} (hg : g.valᴴ * g.val = 1) :
   simp [mem_unitaryGroupOf_iff, star_eq_conjTranspose,
       ← conjTranspose_map (⇑(starRingEnd ℂ)) fun _ ↦ rfl, ← Matrix.map_mul, hg]
 
-variable {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ}
-  {κ₀ : InfinitePlace E → ℕ → ℕ} {e₀ : InfinitePlace E → ℤ}
+variable
+  {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ} {κ₀ : InfinitePlace E → ℕ → ℕ}
+  {e₀ : InfinitePlace E → ℤ}
 
 /-- Let `ψ` be an algebraic form, `t` a linear functional and `ψ_t = algFormCoeff 1 t ψ` the
 function `(x, g) ↦ t (ρ(x⁻¹) ψ(g))`. For a finite point `u` of rank one, the restriction
@@ -153,11 +154,13 @@ lemma exists_eq_smul_of_intertwines (σ : ι ⊕ Unit ≃ X)
     _ = conjWeylMatrix κ₀ e₀ y * B := hB y
     _ = weylRep κ₀ e₀ g * B := by rw [conjWeylMatrix_eq_weylRep_map_conj, hy]
 
-/-- The archimedean group of the block acting on weight `(κ, e)` via `x ↦ diag(x, 1)` under the
-block embedding `G.blockEmb (one_comp_eq_one_elim_one σ)`. -/
-private noncomputable def blockWeylMatrix (σ : ι ⊕ Unit ≃ X) (κ : InfinitePlace E → ℕ → ℕ)
-    (e : InfinitePlace E → ℤ) :
-    GInf E (1 : ι → ℤˣ) →* Matrix (WeylIndex X κ) (WeylIndex X κ) ℂ :=
+/--
+The archimedean group of the block acting on weight `(κ, e)` via `x ↦ diag(x, 1)` under the
+block embedding `G.blockEmb (one_comp_eq_one_elim_one σ)`.
+-/
+private noncomputable def blockWeylMatrix
+    (σ : ι ⊕ Unit ≃ X) (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ)
+    : GInf E (1 : ι → ℤˣ) →* Matrix (WeylIndex X κ) (WeylIndex X κ) ℂ :=
   (conjWeylMatrix κ e).comp
     ((MonoidHom.fst _ _).comp
       ((G.blockEmb (one_comp_eq_one_elim_one σ)).comp ((MonoidHom.inl _ _).prod 1)))

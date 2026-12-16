@@ -80,12 +80,14 @@ lemma conjTranspose_map_toAdele {m k : Type*} (a : Matrix m k E) :
     (a.map toAdele)ᴴ = aᴴ.map toAdele := by
   exact (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
 
-/-- At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
-is the pairing of their components for the sign matrix. -/
-theorem conjTranspose_map_evalInf_mul_signMatrix_mul {p q : Type*} (w : InfinitePlace E)
-    (x : Matrix n p (𝔸 E)) (y : Matrix n q (𝔸 E)) :
-    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
-      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
+/--
+At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
+is the pairing of their components for the sign matrix.
+-/
+theorem conjTranspose_map_evalInf_mul_signMatrix_mul
+    {p q : Type*} (w : InfinitePlace E) (x : Matrix n p (𝔸 E)) (y : Matrix n q (𝔸 E))
+    : (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w))
+      = (xᴴ * (stdForm E s * y)).map (evalInf w) := by
   have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
   have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
   rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
@@ -160,13 +162,17 @@ namespace New
 
 open scoped Matrix
 
-variable {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
-  {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
+variable
+  {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
+  {n : Type*} [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ}
 
-/-- The element of the adelic unitary group `G E s` given by an adelic matrix `m` with
-`mᴴ S m = S`, where `S` is the standard form `stdForm E s`. -/
-noncomputable def G.ofMatrix (m : Matrix n n (𝔸 E)) (h : mᴴ * stdForm E s * m = stdForm E s) :
-    G E s :=
+/--
+The element of the adelic unitary group `G E s` given by an adelic matrix `m` with
+`mᴴ S m = S`, where `S` is the standard form `stdForm E s`.
+-/
+noncomputable def G.ofMatrix (m : Matrix n n (𝔸 E)) (h : mᴴ * stdForm E s * m = stdForm E s)
+    : G E s :=
   toUnitary.symm (U.of isUnit_stdForm m h)
 
 /-- For a CM field `E` and signs `s` indexed by a finite type `n`, let `S = stdForm E s` be the

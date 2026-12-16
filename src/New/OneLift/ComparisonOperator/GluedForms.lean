@@ -86,9 +86,11 @@ section GluedFormTheta
 
 open Matrix ComplexConjugate Finset Modulus MvPolynomial Sum
 
-variable {E r n N m a : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
-  [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype m]
-  {O : DescentPair E r n} {z : r ↪ m} (V : DividedSplitting N m a O z) {L : DividedLattice O}
+variable
+  {E r n N m a : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+  [Fintype N] [DecidableEq N] [Fintype m]
+  {O : DescentPair E r n} {z : r ↪ m} (V : DividedSplitting N m a O z)
+  {L : DividedLattice O}
 
 omit [DecidableEq n] in
 /-- The kernel `kernelClassSum` of `c • y` is `c` times that of `y`. It is the sum, over classes `h`
@@ -182,11 +184,13 @@ lemma idem_mul_mem_of_inv_mul_mem (x : Matrix n r (𝔸f E))
   simpa [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, hw, hπ] using
     mem_Ô.1 (L.isIntMatrix_star_genIdele_smul_point.mul h i j) w
 
-/-- The matrix over `Ô E` whose entries agree with `x` at the places of `O.levelModulus 2`
-and vanish at all other places. -/
-private def levelIntMatrix (x : n × r → 𝔸f E)
-    (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E) :
-    Matrix n r (Ô E) :=
+/--
+The matrix over `Ô E` whose entries agree with `x` at the places of `O.levelModulus 2`
+and vanish at all other places.
+-/
+private def levelIntMatrix
+    (x : n × r → 𝔸f E) (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E)
+    : Matrix n r (Ô E) :=
   of fun i j ↦ ⟨_, hx i j⟩
 
 /-- For an integral matrix `X`, reducing `L.integralInverse * X` modulo `ϖ²` gives the product
@@ -482,8 +486,10 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
   simp [S, RingHom.map_det, ← submatrix_map, h_lift, Function.comp_def,
     V.equiv_inl_fixedEmb, -elim_inr]
 
-variable {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
-  [DecidableEq m] [Fintype a] [WeilData E] (hL : V.IsGlued s L) (hb : b * b' = O.charV)
+variable
+  {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
+  [DecidableEq m] [Fintype a] [WeilData E]
+  (hL : V.IsGlued s L) (hb : b * b' = O.charV)
 include hL hb
 
 open scoped Classical in
@@ -596,16 +602,20 @@ namespace New.Rows.DividedSplitting
 
 open Matrix ComplexConjugate Finset Fintype IsUltrametricDist Ideal Modulus
 
-variable {E r n N m a : Type} {l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r]
-  [Fintype n] [DecidableEq n] [Fintype N] [Fintype m] [Fintype a] [Fintype l]
+variable
+  {E r n N m a : Type} {l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
+  [DecidableEq n] [Fintype N] [Fintype m] [Fintype a] [Fintype l]
   {O : DescentPair E r n} {z : r ↪ m} (V : DividedSplitting N m a O z)
-  {p : ℕ} [Fact p.Prime] {M : ℕ} [NeZero M]
+  {p : ℕ} [Fact p.Prime]
+  {M : ℕ} [NeZero M]
 
-/-- The exponent of `M` in the denominator: at each infinite place `τ`, `card a` times the number of
+/--
+The exponent of `M` in the denominator: at each infinite place `τ`, `card a` times the number of
 columns of `O.colsPlus` of height below `card N` (a column has distinct entries, so at most `card a`
 of them lie in the range of `V.dividedEmb`, the copy of `a` in `N`), plus `card m` times the number
 of columns of `O.colsMinus` of height below `card m`, a bound for the number of their boxes. In both
-diagrams the entry at `τ h` counts the columns of height `h`. -/
+diagrams the entry at `τ h` counts the columns of height `h`.
+-/
 noncomputable def denominatorExponent : ℕ :=
   ∑ τ : NumberField.InfinitePlace E,
     (#(univ.map V.dividedEmb) * ∑ h ∈ range (Fintype.card N), O.colsPlus τ h +
@@ -643,8 +653,9 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
 variable [ι : PadicPlace p]
 
 /-- The `f`-columns of `L.point⁻¹` right-multiplied by `k`, with columns in `S` scaled by `M`. -/
-private abbrev scaledInvCols [DecidableEq l] (L : DividedLattice O) (f : l → n) (k : stdLevel E l)
-    (S : Finset l) (M : ℕ) : Matrix n l (𝔸f E) :=
+private abbrev scaledInvCols
+    [DecidableEq l] (L : DividedLattice O) (f : l → n) (k : stdLevel E l) (S : Finset l) (M : ℕ)
+    : Matrix n l (𝔸f E) :=
   of fun (i : n) (j : l) ↦
     (L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j * if j ∈ S then (M : 𝔸f E) else 1
 

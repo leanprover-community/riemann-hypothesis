@@ -48,7 +48,8 @@ section ProductMeasure
 
 open MeasureTheory Sigma
 
-variable {Y ι κ : Type*} {α : Type*} {n : ι → Type*} [Fintype Y] [Fintype ι] [Fintype κ]
+variable
+  {Y ι κ : Type*} {α : Type*} {n : ι → Type*} [Fintype Y] [Fintype ι] [Fintype κ]
   [∀ i : ι, Fintype (n i)] [MeasureSpace α] [SigmaFinite (volume : Measure α)]
 
 /-- For a bijection `e` from the disjoint union of the finite types `n i` onto `Y`, the regrouping
@@ -72,8 +73,8 @@ section LayerCake
 
 open MeasureTheory Set Real Filter
 
-variable {S : Type*} [MeasurableSpace S] {ν : Measure S} {u : S → ℝ} {K A c : ℝ} {e d : ℕ}
-  {V : ENNReal}
+variable
+  {S : Type*} [MeasurableSpace S] {ν : Measure S} {u : S → ℝ} {K A c : ℝ} {e d : ℕ} {V : ENNReal}
 
 /-- If `ν {s | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V` for all `R ≥ 1`, then for each
 `R ≥ 1` the sublevel-set measure is at most
@@ -159,8 +160,8 @@ section CocompactIntegrable
 
 open MeasureTheory
 
-variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
-  {Γ : Subgroup G}
+variable
+  {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H] {Γ : Subgroup G}
 
 /-- A continuous function fixed on the left by a cocompact subgroup has bounded norm. -/
 lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [SeminormedAddGroup E]
@@ -236,13 +237,16 @@ lemma measurable_integral [NormedAddCommGroup V] [NormedSpace ℝ V] [SFinite μ
 
 /-! ### `L²` bounds of integral operators -/
 
-/-- The finite family of kernels `k i : X → Y → ℂ`, integrated against `μ`, satisfies the bound
+/--
+The finite family of kernels `k i : X → Y → ℂ`, integrated against `μ`, satisfies the bound
 `∫ ∑ᵢ |∫ φ(y) kᵢ(x, y) dμ(y)|² dm(x) ≤ ∫ |φ|² dn` for every bounded measurable `φ : Y → ℂ`.
 For measurable kernels that are integrable in `y`, this says that the integral operator from
-`L²(Y, n)` to `L²(X, m)^I` has norm at most one on bounded functions. -/
+`L²(Y, n)` to `L²(X, m)^I` has norm at most one on bounded functions.
+-/
 def IsL2Contraction [Fintype I] (m : Measure X) (μ n : Measure Y) (k : I → X → Y → ℂ) : Prop :=
-  ∀ (φ : Y → ℂ) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
-    ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
+  ∀ (φ : Y → ℂ) (C : ℝ),
+    Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C)
+      → ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
 
 namespace IsL2Contraction
 
@@ -377,10 +381,17 @@ end IsL2Contraction
 
 /-! ### Padded tuples and units -/
 
-/-- The sequence indexed by `ℕ` that is the tuple `c` at indices below `n`, `t` at index `n`, and
-`1` at indices above `n`. -/
+/--
+The sequence indexed by `ℕ` that is the tuple `c` at indices below `n`, `t` at index `n`, and
+`1` at indices above `n`.
+-/
 def padTuple {C : Type*} {n : ℕ} [One C] (c : Fin n → C) (t : C) (a : ℕ) : C :=
-  if h : a < n then c ⟨a, h⟩ else if a = n then t else 1
+  if h : a < n then
+    c ⟨a, h⟩
+  else if a = n then
+    t
+  else
+    1
 
 open Units (unitOrOne unitOrOne_val)
 

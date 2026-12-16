@@ -43,13 +43,15 @@ private lemma two_pow_omega_le_two_mul_sqrt {r : ℕ} (hr0 : r ≠ 0) :
       (card_divisors_le_two_mul_sqrt r))
 
 open scoped ArithmeticFunction.omega in
-/-- The **Pólya–Vinogradov inequality** for initial intervals: for a non-principal Dirichlet
+/--
+The **Pólya–Vinogradov inequality** for initial intervals: for a non-principal Dirichlet
 character `χ` mod `q` one has `|∑_{1 ≤ v ≤ X} χ v| ≤ 2 √q (1 + log q)` for all `X`.
 
 This is a special case of [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on
-Davenport's Book* (§17, Theorem 17.1, p. 245)][strombergsson2023]. -/
-theorem polya_vinogradov (hχ : χ ≠ 1) (X : ℕ) :
-    ‖∑ v ∈ Ioc 0 X, χ v‖ ≤ 2 * √q * (1 + Real.log q) := by
+Davenport's Book* (§17, Theorem 17.1, p. 245)][strombergsson2023].
+-/
+theorem polya_vinogradov (hχ : χ ≠ 1) (X : ℕ)
+    : ‖∑ v ∈ Ioc 0 X, χ v‖ ≤ 2 * √q * (1 + Real.log q) := by
   -- Apply Tau Ceti's bound for the primitive `ψ` mod `M` that induces `χ`.
   obtain ⟨M, hMq, ψ, _, hψ, h_ind⟩ := exists_isPrimitive_changeLevel_eq χ
   obtain ⟨r, hr⟩ := exists_eq_mul_right_of_dvd hMq
@@ -65,14 +67,14 @@ theorem polya_vinogradov (hχ : χ ≠ 1) (X : ℕ) :
   have hM_one : 1 ≤ M := NeZero.pos M
   have hlog : Real.log M ≤ Real.log q := Real.log_le_log hM_pos hM_le
   have hlog₀ : 0 ≤ Real.log M := Real.log_nonneg (mod_cast hM_one)
-  calc ‖∑ v ∈ Ioc 0 X, χ v‖
-      = ‖∑ n ∈ Icc 1 X, changeLevel hMq ψ n‖ := by
-        have h_Icc : Ioc 0 X = Icc 1 X := by ext; simp; omega
-        simp [h_Icc, ← h_ind]
+  calc
+    ‖∑ v ∈ Ioc 0 X, χ v‖ = ‖∑ n ∈ Icc 1 X, changeLevel hMq ψ n‖ := by
+      have h_Icc : Ioc 0 X = Icc 1 X := by ext; simp; omega
+      simp [h_Icc, ← h_ind]
     _ ≤ 2 ^ ω r * (√M * (1 + Real.log M)) := h
     _ ≤ 2 * √r * (√M * (1 + Real.log q)) :=
-        mul_le_mul h_two_pow (mul_le_mul_of_nonneg_left (by linarith) (Real.sqrt_nonneg _))
-          (mul_nonneg (Real.sqrt_nonneg _) (by linarith)) (by positivity)
+      mul_le_mul h_two_pow (mul_le_mul_of_nonneg_left (by linarith) (Real.sqrt_nonneg _))
+        (mul_nonneg (Real.sqrt_nonneg _) (by linarith)) (by positivity)
     _ = 2 * √q * (1 + Real.log q) := by rw [hsq]; ring
 
 end New

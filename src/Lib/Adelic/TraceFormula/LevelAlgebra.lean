@@ -28,18 +28,16 @@ namespace New
 
 open MonoidAlgebra
 
-variable {R G M : Type*} [CommRing R] [Group G] [AddCommGroup M] [Module R M]
+variable
+  {R G M : Type*} [CommRing R] [Group G] [AddCommGroup M] [Module R M]
   (ρ : Representation R G M) (K : Subgroup G)
 
 /-- The elements of the group algebra that map `K`-fixed vectors of `ρ` to `K`-fixed vectors. -/
 def levelAlgebra : Subalgebra R R[G] where
   carrier := {a : R[G] | ∀ y ∈ levelSpace ρ K, ρ.asAlgebraHom a y ∈ levelSpace ρ K}
-  mul_mem' {a b} ha hb y hy := by
-    simpa using ha _ (hb y hy)
-  add_mem' {a b} ha hb y hy := by
-    simpa using add_mem (ha y hy) (hb y hy)
-  algebraMap_mem' c y hy := by
-    simpa using Submodule.smul_mem (levelSpace ρ K) c hy
+  mul_mem' {a b} ha hb y hy := by simpa using ha _ (hb y hy)
+  add_mem' {a b} ha hb y hy := by simpa using add_mem (ha y hy) (hb y hy)
+  algebraMap_mem' c y hy := by simpa using Submodule.smul_mem (levelSpace ρ K) c hy
 
 variable {ρ K} in
 /-- An element `a` of `R[G]` lies in `levelAlgebra ρ K` if and only if
@@ -51,8 +49,7 @@ lemma mem_levelAlgebra {a : R[G]} :
 
 /-- The action of `levelAlgebra ρ K` on the `K`-fixed vectors. -/
 def levelAction : levelAlgebra ρ K →ₐ[R] Module.End R (levelSpace ρ K) :=
-  (ρ.asAlgebraHom.comp (levelAlgebra ρ K).val).restrictEnd (levelSpace ρ K)
-    fun a ↦ a.property
+  (ρ.asAlgebraHom.comp (levelAlgebra ρ K).val).restrictEnd (levelSpace ρ K) fun a ↦ a.property
 
 /-- On a fixed vector, the level action agrees with the ambient group algebra action. -/
 lemma coe_levelAction_apply (a : levelAlgebra ρ K) (y : levelSpace ρ K) :
@@ -60,8 +57,10 @@ lemma coe_levelAction_apply (a : levelAlgebra ρ K) (y : levelSpace ρ K) :
   AlgHom.coe_restrictEnd_apply _ _ _ a y
 
 variable (R) in
-/-- The elements of the group algebra that keep the `K`-fixed vectors in every representation of
-`G` on an `R`-module in `Type`. -/
+/--
+The elements of the group algebra that keep the `K`-fixed vectors in every representation of
+`G` on an `R`-module in `Type`.
+-/
 def universalLevelAlgebra : Subalgebra R R[G] :=
   ⨅ (M : Type) (_ : AddCommGroup M) (_ : Module R M) (ρ : Representation R G M), levelAlgebra ρ K
 

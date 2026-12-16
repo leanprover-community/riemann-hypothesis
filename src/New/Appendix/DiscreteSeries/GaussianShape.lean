@@ -44,8 +44,9 @@ open Matrix MeasureTheory Finset Fintype Ring Complex ComplexConjugate
 
 namespace New.DiscreteSeries
 
-variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε} {δ T q : ℝ}
-  {h L A : ℕ} {a b : ℤ} {w : n → ℤ}
+variable
+  {n : Type} [Fintype n] [DecidableEq n]
+  {ε : n → ℤˣ} {l : HCParam ε} {δ T q : ℝ} {h L A : ℕ} {a b : ℤ} {w : n → ℤ}
 
 section Dimension
 
@@ -184,10 +185,12 @@ lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε)
         rw [frobenius_norm_sq_of_mem_unitaryGroup (k : Matrix n n ℂ)
           (maxCompactU.mem_unitaryGroup k), mul_assoc, ← sq]
 
-/-- The Gaussian decay exponent `Q_{-λ^ρ}(X) / 4` controlling the envelope `exp (-q)` of the
-discrete series matrix coefficient `l.dsCoeff g` near the identity (`X = g - 1`). -/
+/--
+The Gaussian decay exponent `Q_{-λ^ρ}(X) / 4` controlling the envelope `exp (-q)` of the
+discrete series matrix coefficient `l.dsCoeff g` near the identity (`X = g - 1`).
+-/
 noncomputable abbrev gaussianExponent (l : HCParam ε) (X : Matrix n n ℂ) : ℝ :=
-  gapWeightedNormSq (-paramAddRho l) X / 4
+  gapWeightedNormSq (- paramAddRho l) X / 4
 
 /-- Multiplying exponential formulas for the principal minors of `(k : Matrix n n ℂ)ᴴ * y * k` over
 the level sets `{i | t ≤ -paramAddRho l i}` for `t ∈ Ioc (-M) M` expresses
@@ -296,16 +299,19 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     norm_weightMinors_remainder_le h_range hg hZ_le hr_le⟩
 
 /-- The integrand of `l.flenstedJensen 1 y` at `k ∈ maxCompactU ε`. -/
-private noncomputable abbrev flenstedJensenIntegrand (l : HCParam ε) (y : Matrix n n ℂ)
-    (k : maxCompactU ε) : ℂ :=
-  weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k) /
-    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
+private noncomputable abbrev flenstedJensenIntegrand
+    (l : HCParam ε) (y : Matrix n n ℂ) (k : maxCompactU ε)
+    : ℂ :=
+  weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k)
+    / weightMinors (- paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
 
-/-- The mean over the maximal compact subgroup `K = maxCompactU ε` of the Flensted-Jensen
+/--
+The mean over the maximal compact subgroup `K = maxCompactU ε` of the Flensted-Jensen
 remainder `|weightMinors μ k| ^ 2 * exp (-q) * (exp (r k) - 1)` when the minor denominator is
-written as `exp (q - θ - r k)`. -/
-noncomputable abbrev gaussianRemainderIntegral (l : HCParam ε) (q : ℝ)
-    (r : maxCompactU ε → ℂ) : ℂ :=
+written as `exp (q - θ - r k)`.
+-/
+noncomputable abbrev gaussianRemainderIntegral (l : HCParam ε) (q : ℝ) (r : maxCompactU ε → ℂ)
+    : ℂ :=
   ∫ k : maxCompactU ε,
     (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε
 

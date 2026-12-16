@@ -63,21 +63,25 @@ namespace New
 open MvPolynomial (jetPairing)
 open G Matrix Function Kernel Fintype NeZero Parameters IsUltrametricDist
 
-variable {P : Parameters} {s : ℕ}
-  {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+variable
+  {P : Parameters} {s : ℕ} {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {κ : NumberField.InfinitePlace (P.E s) → ℕ → ℕ} {e ea eb : NumberField.InfinitePlace (P.E s) → ℤ}
 
 section Raises
 
 namespace Kernel
 
-variable {K : Subgroup (Gf (P.E s) n)} {p : ℕ} [Fact p.Prime] [PadicPlace p]
-  {S : Type*} [AddCommGroup S] [Module ℂ S] (k : Kernel n n' κ e ea K S)
+variable
+  {K : Subgroup (Gf (P.E s) n)} {p : ℕ} [Fact p.Prime] [PadicPlace p]
+  {S : Type*} [AddCommGroup S] [Module ℂ S]
+  (k : Kernel n n' κ e ea K S)
 
-/-- The data `Φ` whose kernel multiplies the `p`-adic gauge by at most `c`: for all `g`, `h` and
+/--
+The data `Φ` whose kernel multiplies the `p`-adic gauge by at most `c`: for all `g`, `h` and
 `ξ`, the gauge at `h * d'` of `jetMap (ω (g, h) Φ) ξ` is at most `max c 0` times the gauge at
 `g * d` of `ξ`. The factor is `max c 0` so that `0` is a member for every real `c`; sums stay inside
-because the gauge is ultrametric. -/
+because the gauge is ultrametric.
+-/
 def raises (d : Gf (E P s) n) (d' : Gf (E P s) n') (c : ℝ) : AddSubmonoid S where
   carrier :=
     {Φ : S | ∀ (g : Gf (P.E s) n) (h : Gf (P.E s) n') (ξ : WeylIndex n κ → ℂ),
@@ -120,12 +124,16 @@ end Kernel
 
 end Raises
 
-/-- The weight of the row `i` for diagonal matrices `u τ` over a normed field `K` and exponents
+/--
+The weight of the row `i` for diagonal matrices `u τ` over a normed field `K` and exponents
 `e τ`: the product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over
-the boxes of the filling `i τ`, where `b` is the index in the box. -/
-noncomputable def diagonalWeight {K : Type*} [NormedField K]
-    (e : NumberField.InfinitePlace (P.E s) → ℤ)
-    (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) : ℝ :=
+the boxes of the filling `i τ`, where `b` is the index in the box.
+-/
+noncomputable def diagonalWeight
+    {K : Type*} [NormedField K]
+    (e : NumberField.InfinitePlace (P.E s) → ℤ) (u : NumberField.InfinitePlace (P.E s) → n → K)
+    (i : WeylIndex n κ)
+    : ℝ :=
   ∏ τ : NumberField.InfinitePlace (P.E s),
     (∏ b : n, ‖u τ b‖) ^ e τ *
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
@@ -207,14 +215,16 @@ lemma pairWeil_mem_standardData {a b : AutChar (E P s)}
   rw [onHom_fin g h]
   exact omega_mem_standardData h_int hf
 
-variable {c : ℂ} {K : Subgroup (Gf (P.E s) n)}
-  {a b : AutChar (E P s)} {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
-  {ha : a.HasWeight ea ψ} {hb : b.HasWeight eb ψ'}
-  {p : ℕ} [Fact p.Prime] [PadicPlace p] {hκ : IsLiftWeight n n' κ eb e}
+variable
+  {c : ℂ} {K : Subgroup (Gf (P.E s) n)} {a b : AutChar (E P s)}
+  {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ} {ha : a.HasWeight ea ψ}
+  {hb : b.HasWeight eb ψ'} {p : ℕ} [Fact p.Prime] [PadicPlace p]
+  {hκ : IsLiftWeight n n' κ eb e}
 
 section DiagonalPoint
 
-variable {Ψ : ↥((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finitePart}
+variable
+  {Ψ : ↥((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finitePart}
   {δ : NumberField.RingOfIntegers P.K}
   (hΨ : Ψ.val ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ)
   {x d y : Gf (P.E s) n'} (hx : x ∈ integralAbove n' p) (hy : y ∈ integralAbove n' p)
@@ -401,8 +411,8 @@ namespace New.Parameters
 
 open NumberField Fintype Ideal Seesaw Function
 
-variable {P : Parameters} {s : ℕ}
-  {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+variable
+  {P : Parameters} {s : ℕ} {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {𝔪 : Modulus (E P s)} {Ψ : Matrix n' n 𝔪.ResidueRing → ℂ}
 
 /-- If a positive integer `k` lies in the ideal of the modulus `𝔪`, then the residue ring
@@ -449,20 +459,29 @@ lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
   rw [pow_mul, ← absNorm_span_natCast_eq_pow_numInfPlaces]
   exact h_comb.smul_mem hl h_translate
 
-/-- The vacuum datum of `Ψ` on `(stdSpace (P.E s) n).hom (stdSpace (P.E s) n')`, scaled by
-`P.vacuumScale s ^ card (n' × n)` to turn the vacuum into the integral vacuum `intVacuum`. -/
-noncomputable abbrev intVacuumDatum (P : Parameters) {s : ℕ} (𝔪 : Modulus (E P s))
-    (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
-    𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) :=
-  P.vacuumScale s ^ card (n' × n) •
-    (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val
+/--
+The vacuum datum of `Ψ` on `(stdSpace (P.E s) n).hom (stdSpace (P.E s) n')`, scaled by
+`P.vacuumScale s ^ card (n' × n)` to turn the vacuum into the integral vacuum `intVacuum`.
+-/
+noncomputable abbrev intVacuumDatum
+    (P : Parameters) {s : ℕ} (𝔪 : Modulus (E P s)) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
+    : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) :=
+  P.vacuumScale s ^ card (n' × n) • (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val
 
-/-- A finite combination of Heisenberg translates of the integral vacuum on `V` whose coefficients
+/--
+A finite combination of Heisenberg translates of the integral vacuum on `V` whose coefficients
 have total conjugate norm at most `B`, packaged as an `IsAdmissibleCombination` with no support or
-denominator restriction. -/
-abbrev IsIntVacuumCombination {m : Type} [Fintype m] [DecidableEq m] {ε : m → ℤˣ}
-    (P : Parameters) {s : ℕ} (V : Space (P.E s) m ε) (B : ℝ) (z : 𝒮 V) : Prop :=
-  IsAdmissibleCombination (fun y : m → 𝔸f (P.E s) ↦ V.finHeisenbergOp y (intVacuum V))
+denominator restriction.
+-/
+abbrev IsIntVacuumCombination
+    {m : Type} [Fintype m] [DecidableEq m]
+    {ε : m → ℤˣ}
+    (P : Parameters)
+    {s : ℕ} (V : Space (P.E s) m ε)
+    (B : ℝ) (z : 𝒮 V)
+    : Prop :=
+  IsAdmissibleCombination
+    (fun y : m → 𝔸f (P.E s) ↦ V.finHeisenbergOp y (intVacuum V))
     (A := Set.univ) (n := 0) (d := 0) (p := True) B z
 
 /-- The scaled vacuum datum `P.intVacuumDatum 𝔪 Ψ` is the operator `schrodingerOp` of the space of

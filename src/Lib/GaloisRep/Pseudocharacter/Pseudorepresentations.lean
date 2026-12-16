@@ -87,8 +87,9 @@ private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type
     mem_range_scalar_of_commute_of_span_eq_top h_span h_comm
 
 /-- The tame monomial `φ ^ i * γ ^ j` for `(i, j) : Fin (card n) × Fin (card n)`. -/
-private abbrev tameMonomial {G : Type} [Group G] (n : Type) [Fintype n] (φ γ : G)
-    (p : Fin (card n) × Fin (card n)) : G :=
+private abbrev tameMonomial
+    {G : Type} [Group G] (n : Type) [Fintype n] (φ γ : G) (p : Fin (card n) × Fin (card n))
+    : G :=
   φ ^ (p.fst : ℕ) * γ ^ (p.snd : ℕ)
 
 /-- If `u` is an `O`-lattice in `R` with `u γ * u φ = u φ * u γ ^ q` and `R γ` has an eigenvalue
@@ -177,8 +178,10 @@ namespace New
 
 variable {k K G n ι : Type} [Field k] [NormedField K] [Group G] [Fintype n] [DecidableEq n]
 
-/-- For a set `S` of functions `ι → K`, `K` a normed field, the closure of the `K`-span of `S` in
-the topology of uniform convergence. -/
+/--
+For a set `S` of functions `ι → K`, `K` a normed field, the closure of the `K`-span of `S` in
+the topology of uniform convergence.
+-/
 def uniformClosure (S : Set (ι → K)) : Submodule K (ι → K) :=
   (topologicalClosure (M := UniformFun ι K) (span K S) :)
 
@@ -192,15 +195,19 @@ lemma mem_uniformClosure :
   simpa [dist_eq_norm] using!
     mem_closure_iff_nhds_basis (UniformFun.hasBasis_nhds_of_basis _ _ f uniformity_basis_dist_le)
 
-/-- Approximation of a submonoid `N` of pairs `(t, φ)`, with `t` in `K` and `φ` a family indexed by
+/--
+Approximation of a submonoid `N` of pairs `(t, φ)`, with `t` in `K` and `φ` a family indexed by
 pairs `(η, i)` with `i < s η`. The set `N` is closed. As `η > 0` tends to `0`, the sum over `i` of
-`c η i * φ (η, i)` tends to `t`, uniformly over `(t, φ) ∈ N`. -/
-def IsApproximatingMonoid (s : Set.Ioi (0 : ℝ) → ℕ) (c : ∀ η : Set.Ioi (0 : ℝ), Fin (s η) → K)
-    (N : Submonoid (K × ((Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → K))) :
-    Prop :=
-  IsClosed N.carrier ∧
-  TendstoUniformly (fun (η : Set.Ioi (0 : ℝ)) (p : N) ↦ ∑ i : Fin (s η), c η i * p.val.snd ⟨η, i⟩)
-    (fun p : N ↦ p.val.fst) atBot
+`c η i * φ (η, i)` tends to `t`, uniformly over `(t, φ) ∈ N`.
+-/
+def IsApproximatingMonoid
+    (s : Set.Ioi (0 : ℝ) → ℕ) (c : ∀ η : Set.Ioi (0 : ℝ), Fin (s η) → K)
+    (N : Submonoid (K × ((Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → K)))
+    : Prop :=
+  IsClosed N.carrier ∧ TendstoUniformly
+    (fun (η : Set.Ioi (0 : ℝ)) (p : N) ↦ ∑ i : Fin (s η), c η i * p.val.snd ⟨η, i⟩)
+    (fun p : N ↦ p.val.fst)
+    atBot
 
 /-- The monoid `N` of an approximation `New.IsApproximatingMonoid s c N` is closed. -/
 lemma IsApproximatingMonoid.isClosed_carrier {s : Set.Ioi (0 : ℝ) → ℕ}

@@ -115,11 +115,12 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
 namespace New.Variety
 
 open CategoryTheory Over OverMorphism AlgebraicGeometry NumberField IsLocalRing ThetaObject Obj
-  TorusModel Filter Cardinal IsGroupBaseChange LocallyOfFiniteType Set Submodule
-  ModuliPoint
+  TorusModel Filter Cardinal IsGroupBaseChange LocallyOfFiniteType Set Submodule ModuliPoint
 
-variable {E : Type} [Field E] [CMBase E] {D : PEL E}
-  {R : Subalgebra (𝓞 E) E} {ν : ℕ} [NeZero ν] {U : UniversalFamily D R} {J : Type} [Finite J]
+variable
+  {E : Type} [Field E] [CMBase E]
+  {D : PEL E} {R : Subalgebra (𝓞 E) E} {ν : ℕ} [NeZero ν]
+  {U : UniversalFamily D R} {J : Type} [Finite J]
   {γ : J → nonZeroDivisors (𝓞 E) × GUPlus E D.Index}
 
 omit [NeZero ν] in
@@ -138,11 +139,14 @@ lemma ModuliPoint.isLevelIso_act_of_inv_eq {a a' : ModuliPoint E D.Index ν} {g 
   change a'.frame⁻¹ * toFinGL z * (a.frame * g.val) ∈ K
   simp [← mul_assoc, ← h_x]
 
-/-- Parallel transport of a vector `y` in the fibre at `b` along the period maps of an analytic
-family `f`: `f.transportVector b y b' = Q_{b'} Q_b⁻¹ y`. -/
-private noncomputable def AnalyticFamily.transportVector (f : AnalyticFamily D)
-    (b : BallBase D.Index) (y : BallFibre E D.Index) : BallBase D.Index → BallFibre E D.Index :=
-  fun b' ↦ (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
+/--
+Parallel transport of a vector `y` in the fibre at `b` along the period maps of an analytic
+family `f`: `f.transportVector b y b' = Q_{b'} Q_b⁻¹ y`.
+-/
+private noncomputable def AnalyticFamily.transportVector
+    (f : AnalyticFamily D) (b : BallBase D.Index) (y : BallFibre E D.Index)
+    : BallBase D.Index → BallFibre E D.Index := fun b' ↦
+  (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
 
 /-- Along an analytic family of theta tori, if the base map `x` is constant to first order at `b`
 in the direction `v`, then for every lattice vector `l` and every `k ≠ 0`, the `k`-torsion section

@@ -73,13 +73,16 @@ lemma finMean_isUnit_indicator {n R : Type*} [Fintype n] [DecidableEq n] [Semiri
   simp [finMean, card_congr of.symm, sq, pow_mul, ↓finsum_eq_sum_of_fintype,
     (card_congr (.ofInjective _ Units.val_injective)).trans (card_subtype IsUnit)]
 
-/-- Reduction modulo `𝔪₀ = π_M Q` from the residue ring of `𝔪 = 𝔟Q` (`reduceToTriangle ϑ false`, for
-the grid of the `Y`) is a local homomorphism, because the two moduli have the same primes. -/
+/--
+Reduction modulo `𝔪₀ = π_M Q` from the residue ring of `𝔪 = 𝔟Q` (`reduceToTriangle ϑ false`, for
+the grid of the `Y`) is a local homomorphism, because the two moduli have the same primes.
+-/
 instance (D : Data P) (ϑ : D.MFoldTwist) : IsLocalHom (reduceToTriangle ϑ false) where
   -- A unit modulo an ideal `I` is a unit modulo `I ^ D.natB`, which lies in the ideal of `𝔪`.
-  map_nonunit := Quot.ind fun _ h ↦
-    ((isUnit_mk_pow_iff_isUnit_mk _ (NeZero.ne D.natB)).2 h).map
-      (factor (by simp [levelModulus, mul_pow, mul_mono, pow_le_self NeZero.out]))
+  map_nonunit :=
+    Quot.ind fun _ h ↦
+      ((isUnit_mk_pow_iff_isUnit_mk _ (NeZero.ne D.natB)).2 h).map
+        (factor (by simp [levelModulus, mul_pow, mul_mono, pow_le_self NeZero.out]))
 
 /-- Let `π_M = D.piM`, let `Q` be the product of the places of a twist `ϑ`, and put `𝔪₀ = π_M Q` and
 `𝔪 = π_M ^ D.natB * Q` (`gridModulus ϑ`). For the space `Y_j` at the node `(false, 0, j)`, the order
@@ -114,19 +117,22 @@ lemma exists_triangleGLCard_eq_mul_levelIndex (D : Data P) (j : ℕ) :
         prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   rw [h_index, h_ratio, div_pow, div_mul_comm, ← h_share, div_mul_cancel₀ _ (by simp)]
 
-/-- The embedding `x ↦ diag(x, (1, flipScalar ^ j))` of `G(Y^j_j)` into `G(Ỹ^j_j)`, reindexed by
-`D.gridDiagEquiv j`. -/
-private noncomputable abbrev diagonalPeriodEmb {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
-    (hj : j ≤ D.m) (x : New.G D.E (D.gridSigns false 0 j j)) :
-    New.G D.E (D.gridSigns true 0 j j) :=
+/--
+The embedding `x ↦ diag(x, (1, flipScalar ^ j))` of `G(Y^j_j)` into `G(Ỹ^j_j)`, reindexed by
+`D.gridDiagEquiv j`.
+-/
+private noncomputable abbrev diagonalPeriodEmb
+    {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ} (hj : j ≤ D.m) (x : New.G D.E (D.gridSigns false 0 j j))
+    : New.G D.E (D.gridSigns true 0 j j) :=
   .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)
     (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j))
 
 /-- The integrand `x ↦ y x * φ (diagonalPeriodEmb ϑ hj x * (g, 1))` of `diagonalPeriodForm`. -/
-private noncomputable abbrev diagonalPeriodIntegrand {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
-    (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j))
-    (y : D.GridForm false j j) (φ : D.GridForm true j j)
-    (x : New.G D.E (D.gridSigns false 0 j j)) : ℂ :=
+private noncomputable abbrev diagonalPeriodIntegrand
+    {D : Data P} (ϑ : D.MFoldTwist)
+    {j : ℕ} (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j)) (y : D.GridForm false j j)
+    (φ : D.GridForm true j j) (x : New.G D.E (D.gridSigns false 0 j j))
+    : ℂ :=
   y.val x * φ.val (diagonalPeriodEmb ϑ hj x * (g, 1))
 
 /-- The integrand `diagonalPeriodIntegrand ϑ hj g y φ` of `diagonalPeriodForm` is left-invariant
@@ -496,23 +502,27 @@ section
 
 variable {ϑ : D.MFoldTwist}
 
-/-- The point datum of the edge from `(0, b)` to `(0, b + 1)`, regarded modulo `𝔪`: the
+/--
+The point datum of the edge from `(0, b)` to `(0, b + 1)`, regarded modulo `𝔪`: the
 indicator of the matrices that reduce to the standard inclusion modulo `𝔪₀` in the grid of the
-`Y` and modulo `𝔟` in that of the `Ỹ`. -/
-def edgePointDatum (z : Bool) (b : ℕ)
-    (y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing) :
-    ℂ :=
+`Y` and modulo `𝔟` in that of the `Ỹ`.
+-/
+def edgePointDatum
+    (z : Bool) (b : ℕ)
+    (y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing)
+    : ℂ :=
   pointDatum (triangleModulus z ϑ).ResidueRing (y.map (reduceToTriangle ϑ z))
 
-/-- The product of the point data `edgePointDatum` of the edges from `(0, b)` to `(0, m)` in the
+/--
+The product of the point data `edgePointDatum` of the edges from `(0, b)` to `(0, m)` in the
 grid `z`, at the matrices of `S`: the indicator that each of these matrices reduces to the standard
-inclusion modulo `triangleModulus z ϑ`. -/
+inclusion modulo `triangleModulus z ϑ`.
+-/
 def columnPointDatum (z : Bool) (b : ℕ) (S : EdgeTuple ϑ) : ℂ :=
   ∏ i ∈ Ico b D.m, edgePointDatum z i (S (columnEdge z 0 i))
 
 /-- The product `Ψ¹` of the point data of the edges of the first path. -/
-def firstPointDatum (S : EdgeTuple ϑ) : ℂ :=
-  columnPointDatum false 0 S * columnPointDatum true 0 S
+def firstPointDatum (S : EdgeTuple ϑ) : ℂ := columnPointDatum false 0 S * columnPointDatum true 0 S
 
 /-- The product of the point data from `(0, b)` to `(0, m)` depends only on the matrices of the
 edges between these two nodes. -/
@@ -736,12 +746,14 @@ lemma firstPointDatum_invariant {ϑ : D.MFoldTwist} {g : NodeFamily ϑ}
   simp [h_char, firstPointDatum, h_column]
 
 /-- The cosets of the level `nodeLevel` at a node form a finite type. -/
-instance fintypeQuotientNodeLevel {ϑ : D.MFoldTwist} (z : Bool) (a b : ℕ) :
-    Fintype (GL (D.GridIndex z a b) (gridModulus ϑ).ResidueRing ⧸ nodeLevel ϑ (z, a, b)) :=
+instance fintypeQuotientNodeLevel {ϑ : D.MFoldTwist} (z : Bool) (a b : ℕ)
+    : Fintype (GL (D.GridIndex z a b) (gridModulus ϑ).ResidueRing ⧸ nodeLevel ϑ (z, a, b)) :=
   .ofFinite _
 
-/-- A coset of the level `nodeLevel` for each of the spaces `Y_i` and `Ỹ^i_0` with `i < m`: of the
-level `𝔪` at `Y_i` and of the level `𝔟` at `Ỹ^i_0`. -/
+/--
+A coset of the level `nodeLevel` for each of the spaces `Y_i` and `Ỹ^i_0` with `i < m`: of the
+level `𝔪` at `Y_i` and of the level `𝔟` at `Ỹ^i_0`.
+-/
 abbrev LevelCosets (ϑ : D.MFoldTwist) : Type :=
   ∀ p : Bool × Fin D.m,
     GL (D.NodeIndex (p.1, 0, p.2)) (gridModulus ϑ).ResidueRing ⧸ nodeLevel ϑ (p.1, 0, p.2)
@@ -754,14 +766,18 @@ def LevelCosets.out {ϑ : D.MFoldTwist} (x : LevelCosets ϑ) : NodeFamily ϑ
 private lemma LevelCosets.out_zero {ϑ : D.MFoldTwist} (x : LevelCosets ϑ) (z : Bool) (i : ℕ) :
     x.out (z, 0, i) = if h : i < D.m then (x (z, ⟨i, h⟩)).out else 1 := rfl
 
-/-- The family by which the cosets `x` translate: the representatives, except that `Ỹ^0_0`
-moves with `Y^0_0`. -/
+/--
+The family by which the cosets `x` translate: the representatives, except that `Ỹ^0_0`
+moves with `Y^0_0`.
+-/
 def LevelCosets.family {ϑ : D.MFoldTwist} (x : LevelCosets ϑ) : NodeFamily ϑ :=
   update x.out (true, 0, 0) (blockInlGL (D.gridDiagEquiv 0) (x.out (false, 0, 0)))
 
-/-- The sum `Ψ⁰` of the translates of `Ψ¹` over the coset families, each weighted by the
+/--
+The sum `Ψ⁰` of the translates of `Ψ¹` over the coset families, each weighted by the
 characters of the edges. The coset at `Ỹ^0_0` does not act, so each translate is counted a constant
-number of times. -/
+number of times.
+-/
 def firstPathDatum (ϑ : D.MFoldTwist) (S : EdgeTuple ϑ) : ℂ :=
   ∑ x : LevelCosets ϑ, edgeCharProd x.family (TwoGridPath.first D.m).edges *
     firstPointDatum (tupleAction x.family S)

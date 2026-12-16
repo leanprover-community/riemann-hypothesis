@@ -36,18 +36,20 @@ open Matrix Sum NumberField
 
 namespace New.Filling
 
-variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
-  {j : Fin (𝔰.ϱ + 2)}
+variable
+  {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E} {j : Fin (𝔰.ϱ + 2)}
 
-/-- The basis vector `z⁺` of the positive space `X₀ ⊥ E z⁺` (of norm `S.N`), supported at the
-`inr ()` coordinate of `𝔰.MiddleIndex`. -/
-abbrev zPlus (E : Type) [Field E] (𝔰 : Shape) : 𝔰.MiddleIndex → E :=
-  Pi.single (inr ()) 1
+/--
+The basis vector `z⁺` of the positive space `X₀ ⊥ E z⁺` (of norm `S.N`), supported at the
+`inr ()` coordinate of `𝔰.MiddleIndex`.
+-/
+abbrev zPlus (E : Type) [Field E] (𝔰 : Shape) : 𝔰.MiddleIndex → E := Pi.single (inr ()) 1
 
-/-- The preimage `Υ_γ⁻¹ z⁺` of `z⁺` under the link isometry `Υ_γ = linkIsometry γ` on the positive
-space `X₀ ⊥ E z⁺`. -/
-abbrev invLinkZPlus (γ : S.G E) : 𝔰.MiddleIndex → E :=
-  (linkIsometry γ).symm (zPlus E 𝔰)
+/--
+The preimage `Υ_γ⁻¹ z⁺` of `z⁺` under the link isometry `Υ_γ = linkIsometry γ` on the positive
+space `X₀ ⊥ E z⁺`.
+-/
+abbrev invLinkZPlus (γ : S.G E) : 𝔰.MiddleIndex → E := (linkIsometry γ).symm (zPlus E 𝔰)
 
 /-- Pairing `z⁺` (`zPlus E 𝔰`) with any vector `b` of `X₀ ⊥ E z⁺` for `S.positiveGram` gives
 `S.N * b (inr ())`. -/
@@ -60,10 +62,11 @@ section LinkVectors
 
 variable (γ)
 
-/-- The two vectors `z⁺` and `Υ_γ⁻¹ z⁺` of the positive space `X₀ ⊥ E z⁺`, as columns. Here
-`Υ_γ = linkIsometry γ` is the link isometry of `γ`, and `inr ()` is the index of `z⁺`. -/
-def linkVectors : Matrix 𝔰.MiddleIndex (Fin 2) E :=
-  (of ![zPlus E 𝔰, invLinkZPlus γ])ᵀ
+/--
+The two vectors `z⁺` and `Υ_γ⁻¹ z⁺` of the positive space `X₀ ⊥ E z⁺`, as columns. Here
+`Υ_γ = linkIsometry γ` is the link isometry of `γ`, and `inr ()` is the index of `z⁺`.
+-/
+def linkVectors : Matrix 𝔰.MiddleIndex (Fin 2) E := (of ![zPlus E 𝔰, invLinkZPlus γ])ᵀ
 
 /-- The products of a vector `a` of `X₀ ⊥ E z⁺` with `z⁺` and `Υ_γ⁻¹ z⁺` are `N` times the
 `z⁺`-coordinates of `a` and of `Υ_γ a`, where `Υ_γ` is the link isometry of `γ`. -/
@@ -79,11 +82,13 @@ lemma linkVectors_mulVec (a : 𝔰.MiddleIndex → E) :
     rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, invLinkZPlus,
       LinearEquiv.apply_symm_apply, dotProduct_single_inr_positiveGram_mulVec]
 
-/-- Vectors in the image under `inclPositive E 𝔰` of `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` (`linkedX₀ γ`) are
-orthogonal, for `S.positiveGram`, to `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`. -/
-theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
-    (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
-    ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
+/--
+Vectors in the image under `inclPositive E 𝔰` of `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` (`linkedX₀ γ`) are
+orthogonal, for `S.positiveGram`, to `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`.
+-/
+theorem linkVectors_mulVec_eq_zero_of_mem_map
+    {a : 𝔰.MiddleIndex → E} (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰))
+    : ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
   change ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ (v ⊕ᵥ 0) = 0
   simp [linkVectors_mulVec, mem_linkedX₀.1 hv]
@@ -100,14 +105,16 @@ lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
 
 end LinkVectors
 
-/-- Let `γ` have a cell rank `j` (`HasCellRank`): it is in the normal form
+/--
+Let `γ` have a cell rank `j` (`HasCellRank`): it is in the normal form
 `NormOnePairOccursFrom j γ`, the leading minor of order `j` of the products of the frame with its
 image under `γ` is not zero, and `j` is the top index `ϱ + 1` exactly if the discriminant
 `𝗀 = S.termDisc γ` of these two frames is not zero. If `𝗀 = 0`, then `Υ_γ⁻¹ z⁺` is a multiple of
-`z⁺`. -/
-theorem HasCellRank.exists_linkIsometry_symm_eq_smul (hγ : S.HasCellRank j γ)
-    (h_disc : S.termDisc γ = 0) :
-    ∃ μ : E, invLinkZPlus γ = μ • zPlus E 𝔰 := by
+`z⁺`.
+-/
+theorem HasCellRank.exists_linkIsometry_symm_eq_smul
+    (hγ : S.HasCellRank j γ) (h_disc : S.termDisc γ = 0)
+    : ∃ μ : E, invLinkZPlus γ = μ • zPlus E 𝔰 := by
   -- Here `X₀^γ = X₀`, so the vector is orthogonal to `X₀`.
   have h_orth (v : 𝔰.κ → E) : star (invLinkZPlus γ) ⬝ᵥ S.positiveGram *ᵥ (v ⊕ᵥ 0) = 0 := by
     have h_products : ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ (v ⊕ᵥ 0) = 0 :=
@@ -116,8 +123,9 @@ theorem HasCellRank.exists_linkIsometry_symm_eq_smul (hγ : S.HasCellRank j γ)
     exact congrFun h_products 1
   use invLinkZPlus γ (inr ())
   ext (i | i)
-  · have h_coord : star (invLinkZPlus γ) ⬝ᵥ S.positiveGram *ᵥ (Pi.single i 1 ⊕ᵥ 0) =
-        star (invLinkZPlus γ (inl i)) := by
+  · have h_coord
+        : star (invLinkZPlus γ) ⬝ᵥ S.positiveGram *ᵥ (Pi.single i 1 ⊕ᵥ 0)
+          = star (invLinkZPlus γ (inl i)) := by
       rw [dotProduct_positiveGram_mulVec_eq_sum_add]
       simp [Pi.single_apply]
     rw [h_orth, eq_comm, star_eq_zero] at h_coord
@@ -205,19 +213,22 @@ lemma HasCellRank.det_gram_linkVectors_mul (hγ : S.HasCellRank j γ) :
 
 /-! ### The two vectors as pairs in the link -/
 
-/-- The index in `linkVectors γ = (z⁺, Υ_γ⁻¹ z⁺)` of the vector that represents the product with
+/--
+The index in `linkVectors γ = (z⁺, Υ_γ⁻¹ z⁺)` of the vector that represents the product with
 `z` on each half of a pair: `Υ_γ⁻¹ z⁺` for the first half and `z⁺` for the second half, on which
-this is the product with `γ z` before the pair is formed. -/
+this is the product with `γ z` before the pair is formed.
+-/
 def zFormIndex : Unit ⊕ Unit → Fin 2 := Sum.elim (fun _ ↦ 1) fun _ ↦ 0
 
 /-- The index map `zFormIndex` from `Unit ⊕ Unit` to `Fin 2` is injective. -/
 lemma zFormIndex_injective : zFormIndex.Injective := by decide
 
-/-- The two pairs in the link of `γ` (the graph of `Υ_γ`) with the sources `-Υ_γ⁻¹ z⁺` (column
-`inl ()`) and `-z⁺` (column `inr ()`). -/
+/--
+The two pairs in the link of `γ` (the graph of `Υ_γ`) with the sources `-Υ_γ⁻¹ z⁺` (column
+`inl ()`) and `-z⁺` (column `inr ()`).
+-/
 def linkVectorPairs (γ : S.G E) : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Unit ⊕ Unit) E :=
-  (of fun a : Unit ⊕ Unit ↦
-    ((linkSourceEquiv γ).symm (-(linkVectors γ).col (zFormIndex a))).val)ᵀ
+  (of fun a : Unit ⊕ Unit ↦ ((linkSourceEquiv γ).symm (- (linkVectors γ).col (zFormIndex a))).val)ᵀ
 
 /-- Each column `(linkVectorPairs γ).col a` belongs to the link subspace `link γ`. -/
 lemma col_linkVectorPairs_mem (γ : S.G E) (a : Unit ⊕ Unit) : (linkVectorPairs γ).col a ∈ link γ :=

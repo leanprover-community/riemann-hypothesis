@@ -34,8 +34,8 @@ open NumberField Matrix Fintype Norms.L2Operator
 
 namespace New.Space
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-  (V : Space E n s)
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s)
 
 section MovedPoint
 
@@ -107,29 +107,32 @@ private lemma one_le_pow_mul_prod_norm_of_smul_mem {c : ℕ} (hc : c ≠ 0) {y y
 
 end MovedPoint
 
-/-- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors `y` and `y'`, then `x⁻¹ γ x` is large at infinity.
+/--
+If `⟨y', γ y⟩ ≠ 0` for short lattice vectors `y` and `y'`, then `x⁻¹ γ x` is large at infinity.
 Here `x` lies in the adelic unitary group `G E s`, whose two factors are the part at infinity and
 the finite part, and `γ` is a rational point of `U V.J`, embedded in `G E s` by `ratEmbed`. For a
 compact set `Ω` of finite parts there is `c ≥ 0` with the following property. Let `y` and `y'` lie
 in the lattice of `V.move x` (the form of `V` with the basis moved by `x`), let their lengths
 `‖archCoords‖` there have product at most `δ`, let the finite part of `x⁻¹ γ x` lie in `Ω`, and
 let `⟨y', γ y⟩ ≠ 0`. Then `(c δ)^f` times the product of the operator norms of `x⁻¹ γ x` at the
-infinite places is at least `1`, where `f` is the number of these places. -/
-theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω) :
-    ∃ c ≥ (0 : ℝ), ∀ (x : G E s) (γ : U V.J) (y y' : n → E) (δ : ℝ),
-      y ∈ (V.move x).baseLattice → y' ∈ (V.move x).baseLattice →
-      ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ →
-      (x⁻¹ * V.ratEmbed γ * x).2 ∈ Ω → star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) ≠ 0 →
-      1 ≤ (c * δ) ^ Core.numInfPlaces E *
-        ∏ w : InfinitePlace E, ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
+infinite places is at least `1`, where `f` is the number of these places.
+-/
+theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω)
+    : ∃ c ≥ (0 : ℝ), ∀ (x : G E s) (γ : U V.J) (y y' : n → E) (δ : ℝ),
+      y ∈ (V.move x).baseLattice → y' ∈ (V.move x).baseLattice
+        → ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ
+        → (x⁻¹ * V.ratEmbed γ * x).2 ∈ Ω → star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) ≠ 0
+        → 1
+          ≤ (c * δ) ^ Core.numInfPlaces E
+            * ∏ w : InfinitePlace E, ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
   -- The integer `c` clears denominators, so `c ⟨y', γ y⟩` is a non-zero algebraic integer, of norm
   -- at least `1`. Cauchy–Schwarz bounds it at each infinite place.
   obtain ⟨c, hc, h_denom⟩ := V.exists_smul_mulVec_mem_latticeBall hΩ
   refine ⟨c, c.cast_nonneg, fun x γ y y' δ hy hy' hδ hγ h_ne ↦ ?_⟩
   -- `h_denom` needs one bound on the operator norms at all infinite places; take their supremum.
-  have h_norm_le (w : InfinitePlace E) :
-      ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ ≤
-        ‖fun v : InfinitePlace E ↦ ((x⁻¹ * V.ratEmbed γ * x).1 v : Matrix n n ℂ)‖ :=
+  have h_norm_le (w : InfinitePlace E)
+      : ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖
+        ≤ ‖fun v : InfinitePlace E ↦ ((x⁻¹ * V.ratEmbed γ * x).1 v : Matrix n n ℂ)‖ :=
     norm_le_pi_norm (fun v : InfinitePlace E ↦ ((x⁻¹ * V.ratEmbed γ * x).1 v : Matrix n n ℂ)) w
   exact V.one_le_pow_mul_prod_norm_of_smul_mem x γ hc (h_denom hγ h_norm_le y hy).1 hy' hδ h_ne
 

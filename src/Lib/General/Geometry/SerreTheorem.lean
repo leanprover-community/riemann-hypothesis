@@ -70,8 +70,10 @@ lemma natCast_eq_zero_of_over_charP {k : Type} [CommRing k] {l : ℕ} {B : CommR
 
 variable {k : Type} {l : ℕ} [Field k] [CharP k l] [Fact l.Prime] (f : ℕ) (X Y : Over (Spec ⟨k⟩))
 
-/-- The absolute `l ^ f`-Frobenius of the underlying scheme of `X` over a field of
-characteristic `l`, using Tau Ceti's iterated absolute Frobenius. -/
+/--
+The absolute `l ^ f`-Frobenius of the underlying scheme of `X` over a field of
+characteristic `l`, using Tau Ceti's iterated absolute Frobenius.
+-/
 noncomputable def absFrobenius : X.left ⟶ X.left :=
   X.left.iterateFrobenius l
     (Scheme.natCast_eq_zero_of_hom X.hom (Scheme.natCast_spec_eq_zero (.of k))) f
@@ -136,28 +138,34 @@ lemma mul_mem_formSpan_succ {k F : Type*} {ι : Type} [CommRing k] [CommRing F] 
 
 section FormSpanSaturation
 
-variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F]
-  [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
+variable
+  {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F] [Algebra k F]
+  (x : ι → F)
+  {r : ι} (hr : x r = 1)
 include hr
 
 omit [IsNoetherianRing k] [Finite ι] hr in
-/-- The ideal of polynomials `p` whose degree-`n` values `g = (p(X · x)).coeff n` satisfy
-`g * x i ∈ formSpan k x n` for every `i`, and `g ∈ formSpan k x (n - 1)` for every `n > c`. -/
+/--
+The ideal of polynomials `p` whose degree-`n` values `g = (p(X · x)).coeff n` satisfy
+`g * x i ∈ formSpan k x n` for every `i`, and `g ∈ formSpan k x (n - 1)` for every `n > c`.
+-/
 private noncomputable def formSpanSaturationIdeal (c : ℕ) : Ideal (MvPolynomial ι k) where
-  carrier := {p | ∀ n : ℕ,
-    (∀ i : ι, (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n ∈ formSpan k x (n - 1))}
+  carrier :=
+    {p | ∀ n : ℕ,
+      (∀ i : ι, (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n * x i ∈ formSpan k x n) ∧
+        (c < n → (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n ∈ formSpan k x (n - 1))}
   add_mem' := by simp_all [add_mul, add_mem]
   zero_mem' := by simp
   smul_mem' q p hp := by
     let φ : MvPolynomial ι k →ₐ[k] Polynomial F := aeval fun i ↦ Polynomial.X * .C (x i)
-    have φ_mul_X (p : MvPolynomial ι k) (j : ι) :
-        φ (p * X j) = φ p * Polynomial.X * .C (x j) := by
+    have φ_mul_X (p : MvPolynomial ι k) (j : ι) : φ (p * X j) = φ p * Polynomial.X * .C (x j) := by
       simp [φ, mul_assoc]
-    change ∀ n, (∀ i, (φ (q • p)).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (φ (q • p)).coeff n ∈ formSpan k x (n - 1))
-    change ∀ n, (∀ i, (φ p).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (φ p).coeff n ∈ formSpan k x (n - 1)) at hp
+    change ∀ n,
+      (∀ i, (φ (q • p)).coeff n * x i ∈ formSpan k x n)
+        ∧ (c < n → (φ (q • p)).coeff n ∈ formSpan k x (n - 1))
+    change ∀ n,
+        (∀ i, (φ p).coeff n * x i ∈ formSpan k x n) ∧ (c < n → (φ p).coeff n ∈ formSpan k x (n - 1))
+      at hp
     induction q using MvPolynomial.induction_on with
     | C a => simp_all [smul_mem, p.C_mul']
     | add q q' hq hq' => simp_all [add_mul, add_mem]
@@ -436,8 +444,9 @@ section ProperProduct
 open CategoryTheory AlgebraicGeometry Limits MorphismProperty
 
 /-- A finite product of proper schemes over `S` is proper over `S`. -/
-instance New.isProper_pi {S : Scheme} {J : Type*} [Finite J] {A : J → Over S}
-    [h : ∀ l : J, IsProper (A l).hom] : IsProper (∏ᶜ A).hom := by
+instance New.isProper_pi
+    {S : Scheme} {J : Type*} [Finite J] {A : J → Over S} [h : ∀ l : J, IsProper (A l).hom]
+    : IsProper (∏ᶜ A).hom := by
   -- Proper morphisms are stable under composition and base change, so proper objects over
   -- `S` are closed under finite products.
   have := Over.isClosedUnderFiniteProducts @IsProper (X := S)
@@ -456,11 +465,14 @@ namespace New.Variety
 
 open CategoryTheory AlgebraicGeometry LineBundle Limits
 
-/-- If `A` has a projective embedding over `X`, and `X` has one over `S`, then `A` has one over `S`,
-given by the Segre product of the two linear systems. -/
-instance {X S : Scheme} {s : X ⟶ S} {A : Over X} [hA : HasProjEmbedding A.hom]
-    [hs : HasProjEmbedding (X := X) (S := S) s] :
-    HasProjEmbedding ((Over.map s).obj A).hom := by
+/--
+If `A` has a projective embedding over `X`, and `X` has one over `S`, then `A` has one over `S`,
+given by the Segre product of the two linear systems.
+-/
+instance
+    {X S : Scheme} {s : X ⟶ S} {A : Over X}
+    [hA : HasProjEmbedding A.hom] [hs : HasProjEmbedding (X := X) (S := S) s]
+    : HasProjEmbedding ((Over.map s).obj A).hom := by
   obtain ⟨⟨hA⟩, ⟨hs⟩⟩ := And.intro hA hs
   exact ⟨hA.mul hs⟩
 
