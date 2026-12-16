@@ -2,7 +2,7 @@ module
 
 public import Lib.Weil.DualPair.FiniteAction
 import Lib.Cohomology.Etale.Basic
-import Lib.GaloisRep.Hilbert90.UnitaryGroups
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 
 /-!
 # Semilinear maps intertwining the Weil action up to σΔ/Δ
@@ -42,6 +42,11 @@ multiplication, Duke Math. J. 43 (1976) 673-696; for the rationality of the Weil
 Trias, On the rationality of the Weil representation and the local theta correspondence, arXiv
 2601.16141.
 -/
+
+-- Keep the existing conjugation instances in this file. The proof below relates them to
+-- Tau Ceti's conjugation when applying its unitary factorization theorem.
+attribute [-instance] NumberField.IsCMField.instStarRingFiniteAdeleRing
+  NumberField.IsCMField.instStarRingIntegralAdeles
 
 @[expose] public section
 
@@ -133,65 +138,6 @@ lemma v_eq_one_of_map_selfDualAddChar {t : 𝔸f E}
     rw [← forall_selfDualAddChar_mul_eq_one_iff, ← forall_selfDualAddChar_mul_eq_one_iff z]
     simp_rw [mul_assoc t, ← hψ, map_eq_one_iff σ σ.injective]
   exact forall_valuation_eq_one_iff_mul_mem_Ô.2 h_dual w
-
-omit [WeilData E] in
-/-- Let `R` be a conjugate-disjoint set of finite places of the CM field `E`, and let `x` be a unit
-of the ring `Ô E` of integral finite adeles. Then there is a unit `a` of `Ô E` whose product with
-its conjugate equals that of `x` and which is one at every place of `R` (represented by the
-idempotent adele `idem R`). -/
-private lemma exists_unit_norm_eq_and_idem_mul_eq {R : Set (FinPlace E)} (hR : R.IsConjDisjoint)
-    (x : (Ô E)ˣ) :
-    ∃ a : (Ô E)ˣ, (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
-      idem R * a.val = idem R := by
-  -- Cut `x` to 1 on `R`, to its norm on the conjugate of `R` and to `x` elsewhere.
-  let e : 𝔸f E := idem R
-  have h_idem : e * e = e := idem_mul_self R
-  have h_idem_star : star e * star e = star e := IsIdempotentElem.star h_idem
-  have h_disj : e * star e = 0 := idem_mul_star hR
-  let y : 𝔸f E := x.val
-  let cut : 𝔸f E := e + star e * (y * star y) + (1 - e - star e) * y
-  have h_mem : cut ∈ Ô E := by
-    have hy : y ∈ Ô E := x.val.2
-    have he := idem_mem_Ô R
-    have he_star := star_mem_Ô he
-    exact add_mem (add_mem he (mul_mem he_star (mul_mem hy (star_mem_Ô hy))))
-      (mul_mem (sub_mem (sub_mem (one_mem _) he) he_star) hy)
-  have h_norm : cut * star cut = y * star y := by
-    simp only [cut, star_add, star_mul', star_star, star_sub, star_one]
-    grind -- uses that `e` and `star e` are orthogonal idempotents
-  have h_cut_on : e * cut = e := by
-    dsimp only [cut]
-    grind
-  -- Its norm is a unit in the integral adeles, so the cut itself is a unit.
-  let a : Ô E := ⟨cut, h_mem⟩
-  have ha : a * star a = x.val * star x.val := Subtype.ext h_norm
-  have h_unit : IsUnit a := isUnit_of_mul_isUnit_left (ha ▸ x.isUnit.mul x.isUnit.star)
-  exact ⟨h_unit.unit, h_norm, h_cut_on⟩
-
-/-- If `R ∩ R̄ = ∅` and `b b̄` is a unit at every finite place, then `b` is the product of an adele
-of norm one and a unit `a` of the ring `Ô` of integral finite adeles that equals 1 at the places of
-`R` (`idem R` is the idempotent adele that is 1 exactly at `R`). -/
-lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsConjDisjoint)
-    (hb : ∀ w : FinPlace E, Valued.v ((b * star b) w) = 1) :
-    ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R := by
-  -- A unit `x` of `Ô` has the norm of `b`. It is changed to a unit `a` of the same norm that is
-  -- `1` on `R`, and then `u = b / a`.
-  obtain ⟨x, hx⟩ : ∃ x : (Ô E)ˣ, star x.val.val * x.val.val = b * star b :=
-    exists_unit_star_mul_self_eq (star_mul_star b b) hb
-  obtain ⟨a, ha_norm, ha_on⟩ : ∃ a : (Ô E)ˣ,
-      (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
-        idem R * a.val = idem R :=
-    exists_unit_norm_eq_and_idem_mul_eq hR x
-  -- `a` has the norm of `x`, which is that of `b`, so `b / a` has norm `1`.
-  have h_inv : (a.val : 𝔸f E) * a⁻¹.val = 1 := by exact_mod_cast a.mul_inv
-  have h_norm_x : (a.val : 𝔸f E) * star (a.val : 𝔸f E) = b * star b := by
-    rw [ha_norm, mul_comm, hx]
-  have h_unitary : b * a⁻¹.val * star (b * a⁻¹.val) = 1 := by
-    rw [star_mul', mul_mul_mul_comm, ← h_norm_x, mul_mul_mul_comm, ← star_mul', h_inv, star_one,
-      one_mul]
-  have h_eq : b = b * a⁻¹.val * a.val := by
-    rw [mul_assoc, mul_comm (a⁻¹.val : 𝔸f E), h_inv, mul_one]
-  exact ⟨⟨b * a⁻¹.val, (mul_comm _ _).trans h_unitary, h_unitary⟩, a, h_eq, ha_on⟩
 
 /-! ### Maps that scale finite translations -/
 
@@ -384,8 +330,30 @@ include hL
 is `1` on `R`. -/
 lemma exists_eq_unitary_mul_unit {R : Set (FinPlace E)}
     (hR : R.IsConjDisjoint) :
-    ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R :=
-  exists_unitary_mul_unit hR (v_eq_one_of_map_selfDualAddChar hL.map_selfDualAddChar)
+    ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R := by
+  have he : idem R = IsDedekindDomain.FiniteAdeleRing.indicatorOne (K := E) R := by
+    ext w
+    rw [idem_apply, IsDedekindDomain.FiniteAdeleRing.indicatorOne_apply]
+  rw [he]
+  have hp : (star : FinPlace E → FinPlace E) = IsDedekindDomain.HeightOneSpectrum.conjPlace :=
+    funext fun w ↦ IsDedekindDomain.HeightOneSpectrum.eq_conjPlace_iff.mpr (valuation_star w)
+  have hs : ⇑(NumberField.IsCMField.finiteAdeleConj E) = (star : 𝔸f E → 𝔸f E) := by
+    refine denseRange_algebraMap_finAdele.equalizer ?_ continuous_star ?_
+    · rw [NumberField.IsCMField.finiteAdeleConj_def]
+      exact TauCeti.GlobalNumberFields.continuous_finiteAdeleEquiv E E _
+    · funext x
+      exact (NumberField.IsCMField.finiteAdeleConj_algebraMap x).trans
+        (star_algebraMap_finAdele x).symm
+  unfold Set.IsConjDisjoint at hR
+  rw [hp] at hR
+  obtain ⟨⟨u, hu⟩, a, ha⟩ := TauCeti.exists_unitary_mul_unit (S := R) hR (b := b) (by
+    change ∀ w, Valued.v ((b * NumberField.IsCMField.finiteAdeleConj E b) w) = 1
+    rw [hs]
+    exact v_eq_one_of_map_selfDualAddChar hL.map_selfDualAddChar)
+  refine ⟨⟨u, ?_⟩, a, ha⟩
+  rw [Unitary.mem_iff]
+  rw [← hs]
+  exact hu
 
 /-- Suppose the `σ`-semilinear map `L` on 𝒮(V) scales finite translations by the finite adele `b`:
 it keeps the finite part spanned by the translates of the vacuum, turns the translation by `x` into
