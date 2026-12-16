@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.Analysis.SpecificLimits.Basic
 public import New.Derivatives.Divisibility.Count
 public import New.UpperBound.Objects.Weights
 public import New.UpperBound.Size.PrimeMeasures
@@ -166,18 +167,16 @@ private lemma tsum_ite_div_pow_le {Q : ℕ → Prop} [DecidablePred Q] {p o : �
   -- The series starts at `e = o`, and as `p ≥ 2` its terms are at most those of the geometric
   -- series with first term `a / p ^ o` and ratio `1 / 2`.
   set t : ℕ → ℝ := fun e ↦ ite (Q e) (a / (p : ℝ) ^ e) 0
-  have h_support : Function.support t ⊆ Set.range (o + ·) :=
-    fun e he ↦ le.dest (by grind)
-  have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o * 2 / 2 / 2 ^ e :=
-    calc ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o / (p : ℝ) ^ e := by
-          unfold t
-          split
-          · simp [pow_add, ← div_div, abs_of_nonneg ha]
-          · rw [norm_zero]; positivity
-      _ ≤ a / (p : ℝ) ^ o / 2 ^ e := by gcongr; exact mod_cast hp
-      _ = _ := by ring
-  grw [← (add_right_injective o).tsum_eq h_support, le_norm_self (tsum _)]
-  exact tsum_of_norm_bounded (hasSum_geometric_two' _) h_bound
+  have h_support : Function.support t ⊆ Set.range (o + ·) := fun e he ↦ le.dest (by grind)
+  have h_nonneg (e : ℕ) : 0 ≤ t (o + e) := by unfold t; positivity
+  have h_bound (e : ℕ) : t (o + e) ≤ a / (p : ℝ) ^ o / 2 ^ e := by
+    simp only [t, pow_add, ← div_div]
+    split_ifs
+    · gcongr; exact_mod_cast hp
+    · positivity
+  rw [← (add_right_injective o).tsum_eq h_support]
+  convert TauCeti.tsum_nat_add_le_of_le_div_pow (by norm_num : (1 : ℝ) < 2)
+    h_nonneg h_bound 0 using 1; norm_num [mul_comm]
 
 /-- Let `p` be a prime and `S` a set of infinite places of `E` (`D.Φ` is the type of these places,
 `f` their number). If every collision has `e ≥ o`, then `collisionSum p S`, the sum of `a / p ^ e`
