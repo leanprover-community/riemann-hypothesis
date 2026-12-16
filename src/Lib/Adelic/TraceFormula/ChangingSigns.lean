@@ -2,14 +2,12 @@ module
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Similitude
-import Mathlib.RingTheory.PicardGroup
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ChangeOfSigns
 public import Lib.Shimura.HeckeTower.HeckeData
-import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
-import Lib.General.NumberTheory.CMFields
 
 /-!
 # Types of frames with a similitude, and the permutation of orbits that changes signs
@@ -38,7 +36,7 @@ Known; see `Lib.Adelic.TraceFormula.TraceComparison` for sources.
 
 @[expose] public section
 
-open Equiv NumberField Matrix Polynomial ComplexOrder Algebra InfinitePlace MulAction AdjoinRoot
+open Equiv NumberField Matrix Polynomial ComplexOrder Algebra InfinitePlace MulAction
   Finset RingHom Lagrange IsAlgClosed Function
 
 namespace New.Variety
@@ -145,181 +143,67 @@ lemma exists_eigenbasis_diag_form (w : InfinitePlace E) (σ : Perm n) :
   exact ⟨k, d, hd, posDef_mul_aeval_iff hk.symm hd,
     fun _ ht ↦ exists_gram_eq_signMatrix_and_conj_diagonal hk hd ht⟩
 
-/-- Let y be an elliptic similitude of β with multiplier ν, w an infinite place, and r_i the
-numbered roots of its characteristic polynomial at w. If η_i δ(r_i) > 0 for a polynomial δ and
-signs η_i, then β has signs ε at w iff β δ(y) has signs εη there. That is, at w the matrix β p(y)
-is positive definite iff β δ(y) q(y) is, where p interpolates ε and q interpolates εη at the
-roots. -/
-lemma posDef_mul_interpolate_iff (w : InfinitePlace E) {δ : E[X]} {η : n → ℤˣ}
-    (h_sign : ∀ i : n,
-      0 < (η i : ℂ) * (δ.map (Φ w)).eval (numberedRoots (Φ w) y.val.charpoly i))
-    (ε : n → ℤˣ) :
-    let r : n ↪ ℂ := numberedRoots (Φ w) y.val.charpoly
-    let g : Matrix n n ℂ := y.val.map (Φ w)
-    (β.map (Φ w) * (interpolate univ r fun i : n ↦ (ε i : ℂ)).aeval g).PosDef ↔
-      ((β * aeval y.val δ).map (Φ w) *
-        (interpolate univ r fun i : n ↦ ((ε * η) i : ℂ)).aeval g).PosDef := by
-  intro r g
-  -- for a suitable `d`, positivity of `β q(y)` is positivity of all `d i * q (r i)`
-  obtain ⟨k, d, -, h_diag, -⟩ := exists_eigenbasis_diag_form h w 1
-  have h_scalar (i : n) : 0 < d i * (ε i : ℂ) ↔
-      0 < d i * ((δ.map (Φ w)).eval (r i) * ((ε i : ℂ) * (η i : ℂ))) := by
-    rw [← mul_pos_iff_of_pos_right (h_sign i)]
-    simp only [r, mul_assoc, mul_comm, mul_left_comm]
-  rw [Matrix.map_mul, map_aeval_matrix, mul_assoc, ← map_mul, h_diag, h_diag]
-  simpa [r, -interpolate_apply, eval_interpolate_univ_node] using forall_congr' h_scalar
-
-/-- Let y be an elliptic similitude of a form with multiplier ν
-(`New.Variety.IsEllipticSimilitude`). Then every complex root r of the characteristic polynomial
-satisfies r r̄ = ν, under every embedding of E into ℂ. -/
-lemma IsEllipticSimilitude.root_mul_star (σ : E →+* ℂ) (r : ℂ)
-    (hr : r ∈ (y.val.charpoly.map σ).roots) : r * star r = ν := by
-  rcases Φ_mk_eq_or_star_eq σ with hσ | hσ
-  · exact h.root_mul_star_Φ (.mk σ) r (by rwa [hσ])
-  · rw [← hσ, roots_map_conjugate, Multiset.mem_map] at hr
-    obtain ⟨s, hs, rfl⟩ := hr
-    rw [star_star, mul_comm, h.root_mul_star_Φ (.mk σ) s hs]
-
 end EllipticSimilitude
 
-/-- Let δ be a polynomial with δ(y) invertible. Then y is an elliptic similitude of β δ(y) with
-multiplier ν if and only if it is one of β, because δ(y) commutes with y. -/
-lemma isEllipticSimilitude_mul_aeval_iff {ν : ℚ} {β : Matrix n n E} {δ : E[X]}
-    (h_unit : IsUnit (aeval y.val δ)) :
-    IsEllipticSimilitude ν y (β * aeval y.val δ) ↔ IsEllipticSimilitude ν y β := by
-  have h_sim : y.valᴴ * β * y.val = (ν : E) • β ↔
-      y.valᴴ * (β * aeval y.val δ) * y.val = (ν : E) • (β * aeval y.val δ) := by
-    rw [← h_unit.mul_left_inj]
-    simp [aeval_semiconj, mul_assoc]
-  exact ⟨fun h ↦ { h with conjTranspose_mul_mul := h_sim.2 h.conjTranspose_mul_mul },
-    fun h ↦ { h with conjTranspose_mul_mul := h_sim.1 h.conjTranspose_mul_mul }⟩
+/-- The Tau Ceti CM type given by the chosen embeddings `Φ w` of `E`. -/
+private def toTauCetiCMType (E : Type) [Field E] [CMType E] : TauCeti.CMType E where
+  carrier := {φ | Φ (.mk φ) = φ}
+  star_mem_iff' φ := by
+    rcases Φ_mk_eq_or_star_eq φ with h | h <;> rw [← h] <;>
+      simp [InfinitePlace.mk_conjugate_eq, Ne.symm (IsTotallyComplex.complexEmbedding_not_isReal _)]
 
-/-- Let P, the characteristic polynomial of y, be irreducible. For each infinite place w let Φ w be
-the embedding of the CM type at w and r_w the numbering of the complex roots of P under Φ w. Then
-the embeddings of E[X]/(P) that extend Φ w and send the root to r_w i give different infinite
-places for different pairs (w, i). -/
-lemma eq_of_mk_lift_numberedRoots_eq [Fact (Irreducible y.val.charpoly)]
-    (h_root : ∀ (w : InfinitePlace E) (i : n),
-      y.val.charpoly.eval₂ (Φ w) (numberedRoots (Φ w) y.val.charpoly i) = 0)
-    (w w' : InfinitePlace E) (i i' : n) (h_eq :
-      InfinitePlace.mk (lift (Φ w') (numberedRoots (Φ w') y.val.charpoly i') (h_root w' i')) =
-        InfinitePlace.mk (lift (Φ w) (numberedRoots (Φ w) y.val.charpoly i) (h_root w i))) :
-    (w', i') = (w, i) := by
-  let r (w : InfinitePlace E) : n ↪ ℂ := numberedRoots (Φ w) y.val.charpoly
-  obtain ⟨h_emb, h_root_eq⟩ | ⟨h_emb, -⟩ : Φ w' = Φ w ∧ r w' i' = r w i ∨
-      ComplexEmbedding.conjugate (Φ w') = Φ w ∧ starRingEnd ℂ (r w' i') = r w i := by
-    simpa [r, InfinitePlace.mk_eq_iff, AdjoinRoot.ringHom_ext_iff] using h_eq
-  · -- `Φ w` determines `w`, and the numbering of the roots is injective
-    obtain rfl : w' = w := by rw [← mk_Φ w', h_emb, mk_Φ]
-    rw [(r w').injective h_root_eq]
-  · -- here too `w' = w`, so `Φ w` would be a real embedding of a CM field
-    obtain rfl : w' = w := by rw [← mk_Φ w', ← mk_conjugate_eq, h_emb, mk_Φ]
-    exact absurd h_emb (IsTotallyComplex.complexEmbedding_not_isReal (Φ w'))
+/-- Permutation relating Tau Ceti's `Polynomial.rootEnumeration` to `numberedRoots`. -/
+private noncomputable def rootPerm (P : E[X]) (w : InfinitePlace E) : Perm n :=
+  Classical.epsilon fun π : Perm n ↦
+    (P.map (Φ w)).rootEnumeration ℂ n = numberedRoots (Φ w) P ∘ π
 
-/-- Let y be an elliptic similitude with multiplier ν₀ and characteristic polynomial P, and let η be
-signs of total product 1. There are polynomials δ, c over E and g over the finite adeles with four
-properties: δ is prime to P; δ has the signs η at the numbered roots of P; modulo P the product
-X c is the constant ν for each ν that is r r̄ for all complex roots r of P; and modulo P the product
-of ḡ(c) and g is δ, where ḡ has the conjugate coefficients. -/
-lemma exists_coprime_sign_dvd_norm_sub {ν₀ : ℚ} {β : Matrix n n E}
-    (h : IsEllipticSimilitude ν₀ y β) {η : InfinitePlace E → n → ℤˣ}
-    (hη : ∏ w : InfinitePlace E, ∏ i : n, η w i = 1) :
-    ∃ (δ c : E[X]) (g : (𝔸f E)[X]),
-      IsCoprime y.val.charpoly δ ∧
-      (∀ (w : InfinitePlace E) (i : n),
-        0 < (η w i : ℂ) * (δ.map (Φ w)).eval (numberedRoots (Φ w) y.val.charpoly i)) ∧
-      (∀ ν : ℚ, (∀ σ : E →+* ℂ, ∀ r ∈ (y.val.charpoly.map σ).roots, r * star r = ν) →
-        y.val.charpoly ∣ X * c - C (ν : E)) ∧
-      y.val.charpoly.map (algebraMap E (𝔸f E)) ∣
-        (g.map (starRingEnd (𝔸f E))).comp (c.map (algebraMap E (𝔸f E))) * g -
-          δ.map (algebraMap E (𝔸f E)) := by
-  -- In the CM field `L = E[X]/(P)`, class field theory gives `x ∈ Lˣ` with the signs `η` and a
-  -- finite idele `u` with `x u ū = 1`. Then `δ` represents `x` and `g` represents `u⁻¹`.
-  let P : E[X] := y.val.charpoly
-  have hP : Fact (Irreducible P) := ⟨h.irreducible_charpoly⟩
-  have : IsCMField (AdjoinRoot P) := isCMField_adjoinRoot_of_forall_root_mul_star_eq h.root_mul_star
-  let : CMType (AdjoinRoot P) := ⟨⟩ -- `Φ` comes from the default `PlaceEmbedding` instance
-  have h_root_eval (w : InfinitePlace E) (i : n) : P.eval₂ (Φ w) (numberedRoots (Φ w) P i) = 0 := by
-    simpa [charpoly_map, eval_map] using isRoot_numberedRoots hP.out.separable (Φ w) i
-  -- the embeddings of `L` over `Φ w`, one for each root; they give distinct infinite places
-  let φ (w : InfinitePlace E) (i : n) : AdjoinRoot P →+* ℂ := lift _ _ (h_root_eval w i)
-  let s (v : InfinitePlace (AdjoinRoot P)) : ℤˣ := ∏ (w) (i) with .mk (φ w i) = v, η w i
-  have hs : ∏ v, s v = 1 := by rw [prod_fiberwise, prod_product, hη]
-  obtain ⟨x, u, h_pos, h_norm⟩ := Cohomology.exists_sign_principalIdele_mul_norm_eq_one hs
-  obtain ⟨δ, hδ⟩ : ∃ δ : E[X], AdjoinRoot.mk P δ = x.val := mk_surjective _
-  obtain ⟨c, hc⟩ : ∃ c : E[X], AdjoinRoot.mk P c = star (root P) := mk_surjective _
-  obtain ⟨g, hg⟩ : ∃ g : (𝔸f E)[X], aeval (algebraMap _ (𝔸f (AdjoinRoot P)) (root P)) g = ↑u⁻¹ :=
-    aeval_root_finAdele_surjective _
-  refine ⟨δ, c, g, ?_, fun w i ↦ ?_, fun ν h_circle ↦ ?_, ?_⟩
-  · rw [hP.out.coprime_iff_not_dvd, ← mk_eq_zero, hδ]
-    exact x.ne_zero
-  · -- only `(w, i)` lies over the place of `φ w i`
-    have hs_eq : s (.mk (φ w i)) = η w i :=
-      prod_eq_single_of_mem (w, i) (by simp) fun p hp hp_ne ↦ absurd
-        (eq_of_mk_lift_numberedRoots_eq h_root_eval w p.1 i p.2 (by simpa [φ] using hp)) hp_ne
-    simpa [← hδ, φ, eval_map, hs_eq] using h_pos (φ w i)
-  · rw [← mk_eq_mk, map_mul, hc]
-    simpa using adjoinRoot_root_mul_star h_circle
-  · -- in the adeles of `L` the difference is `ū⁻¹ u⁻¹ - x = 0`
-    have h_idele : star (u⁻¹) * u⁻¹ = principalIdele x := by
-      rw [star_inv, ← mul_inv, mul_comm, inv_eq_of_mul_eq_one_left h_norm]
-    rw [← aeval_root_finAdele_eq_zero_iff, map_sub, map_mul,
-      aeval_root_finAdele_map_conj_comp hc, aeval_root_finAdele_map, hg, hδ, sub_eq_zero]
-    exact congrArg Units.val h_idele
-
-/-- Let y be an elliptic similitude of β with multiplier ν and let P be its characteristic
-polynomial. Let c, δ over E and g over the finite adeles be polynomials with X c = ν and
-ḡ(c) g = δ modulo P. Then the Gram matrix of β in the frame g(y) is β δ(y). -/
-lemma gram_aeval_eq_map_mul_aeval {ν : ℚ} {β : Matrix n n E}
-    (h : IsEllipticSimilitude ν y β) {c δ : E[X]} {g : (𝔸f E)[X]}
-    (hc : y.val.charpoly ∣ X * c - C (ν : E))
-    (hg : y.val.charpoly.map (algebraMap E (𝔸f E)) ∣
-      (g.map (starRingEnd (𝔸f E))).comp (c.map (algebraMap E (𝔸f E))) * g -
-        δ.map (algebraMap E (𝔸f E))) :
-    (aeval (y.val.map (algebraMap E (𝔸f E))) g)ᴴ * β.map (algebraMap E (𝔸f E)) *
-        aeval (y.val.map (algebraMap E (𝔸f E))) g =
-      (β * aeval y.val δ).map (algebraMap E (𝔸f E)) := by
-  let : StarModule E (𝔸f E) := ⟨fun r x ↦ by simp [Algebra.smul_def, mul_comm]⟩
-  exact conjTranspose_aeval_mul_map_mul_aeval_eq_map_mul_aeval
-    (fun _ _ ↦ mul_left_cancel₀ (Rat.cast_ne_zero.2 h.ne_zero)) h.conjTranspose_mul_mul hc hg
-
-/-- For signs `η` of total product one and a polynomial `P` over `E` there is a polynomial `υ` over
-the finite adeles of `E` such that, for every `y` with characteristic polynomial `P`, the matrix
-`υ(y)` is a unit `U`, and for all `ν`, `ε`, `F` and `x` the pair `(y, x)` has type `εη`
-(`New.Variety.HasSignType`: an elliptic similitude with multiplier `ν` of some form whose Gram
-matrix in the frame lies in `F` and whose signs at infinity are given) iff `(y, U x)` has type
-`ε`. -/
-lemma exists_aeval_hasSignType_mul_iff (P : E[X]) {η : InfinitePlace E → n → ℤˣ}
-    (hη : ∏ w : InfinitePlace E, ∏ i : n, η w i = 1) :
-    ∃ υ : (𝔸f E)[X], ∀ y : GL n E, y.val.charpoly = P → ∃ U : GL n (𝔸f E),
-      U.val = aeval (y.val.map (↑)) υ ∧
-      ∀ (ν : ℚ) (ε : InfinitePlace E → n → ℤˣ) (F : Set (Matrix n n (𝔸f E))) (x : GL n (𝔸f E)),
-        HasSignType (ε * η) ν y F x ↔ HasSignType ε ν y F (U * x) := by
-  -- With `δ`, `c`, `g` as in `exists_coprime_sign_dvd_norm_sub` take `υ = g`: the map
-  -- `β ↦ β δ(y)` takes the forms for `(y, U x)` and `ε` to those for `(y, x)` and `ε η`.
-  by_cases! h_none : ∀ (z : GL n E) (ν₀ : ℚ) (β₀ : Matrix n n E),
-      z.val.charpoly = P → ¬IsEllipticSimilitude ν₀ z β₀
-  · -- no type occurs for `P`, so `1` will do
-    exact ⟨1, fun y hy ↦ ⟨1, by simp, fun ν ε F x ↦ by simp [HasSignType, h_none y ν _ hy]⟩⟩
-  obtain ⟨z, ν₀, β₀, rfl, hz⟩ := h_none
-  obtain ⟨δ, c, g, h_coprime, h_sign, hc, hg⟩ := exists_coprime_sign_dvd_norm_sub hz hη
-  refine ⟨g, fun y hy ↦ ?_⟩
-  rw [← hy] at h_coprime h_sign hc hg
-  have h_unit : IsUnit (aeval y.val δ) := Matrix.isUnit_aeval_iff_isCoprime_charpoly.mpr h_coprime
-  obtain ⟨U, hU⟩ : IsUnit (aeval (y.val.map (algebraMap E (𝔸f E))) g) :=
-    isUnit_aeval_map_of_dvd h_unit hg
-  -- compare the form `β` for `(y, U x)` with the form `β δ(y)` for `(y, x)`
-  refine ⟨U, hU, fun ν ε F x ↦ (h_unit.unit.mulRight.exists_congr fun β ↦ ?_).symm⟩
-  have h_ell : IsEllipticSimilitude ν y (β * aeval y.val δ) ↔ IsEllipticSimilitude ν y β :=
-    isEllipticSimilitude_mul_aeval_iff h_unit
-  rw [Units.mulRight_apply, h_unit.unit_spec, h_ell]
-  refine and_congr_right fun h ↦ and_congr ?_
-    (forall_congr' fun w ↦ posDef_mul_interpolate_iff h w (h_sign w) (ε w))
-  -- the Gram matrix of `β` in the frame `U x` is that of `β δ(y)` in the frame `x`
-  have h_frame : (U * x).valᴴ * β.map (algebraMap E (𝔸f E)) * (U * x).val =
-      x.valᴴ * (β * aeval y.val δ).map (algebraMap E (𝔸f E)) * x.val := by
-    rw [Units.val_mul, gram_mul, hU, gram_aeval_eq_map_mul_aeval h (hc ν h.root_mul_star) hg]
-  rw [h_frame]
+/-- `HasSignType` agrees with Tau Ceti's `Matrix.HasSignType` after reindexing by `rootPerm`. -/
+private lemma hasSignType_iff_matrix_hasSignType (ε : InfinitePlace E → n → ℤˣ) (ν : ℚ)
+    (y : GL n E) (F : Set (Matrix n n (𝔸f E))) (x : GL n (𝔸f E)) :
+    letI := IsCMField.instStarRingFiniteAdeleRing (E := E)
+    HasSignType ε ν y F x ↔
+      y.val.HasSignType x (toTauCetiCMType E)
+        (fun w i ↦ SignType.sign (ε w (rootPerm y.val.charpoly w i) : ℤ)) ν F := by
+  let := IsCMField.instStarRingFiniteAdeleRing (E := E)
+  -- Both star structures on `𝔸f E` are the unique continuous extension of conjugation on `E`.
+  have h_conj : @conjTranspose _ _ _ New.instStarRing𝔸f.toStar x.val = x.valᴴ :=
+    Matrix.ext fun i j ↦ congrFun (adeleMap_eq_of_continuous (starRingEnd E) star
+      (hf := fun a ↦ (IsDedekindDomain.FiniteAdeleRing.algebraMap_complexConj a).symm)) (x.val j i)
+  have hΦ (w : InfinitePlace E) : Φ w ∈ toTauCetiCMType E := congrArg Φ (mk_Φ w)
+  rw [HasSignType, Matrix.hasSignType_iff]
+  refine exists_congr fun β ↦ ?_
+  have h_ell : IsEllipticSimilitude ν y β ↔ y.val.IsEllipticSimilitude β ν := by
+    rw [Matrix.isEllipticSimilitude_iff_forall_mem_cmType (toTauCetiCMType E)]
+    exact ⟨fun h ↦ ⟨h.ne_zero, h.irreducible_charpoly, h.conjTranspose_mul_mul,
+        fun φ (hφ : Φ (.mk φ) = φ) r hr ↦
+          (mul_comm _ _).trans (h.root_mul_star_Φ (.mk φ) r (hφ.symm ▸ hr))⟩,
+      fun ⟨hν, hirr, hβ, hΦ'⟩ ↦ ⟨hirr, hν, hβ,
+        fun w r hr ↦ (mul_comm _ _).trans (hΦ' (Φ w) (hΦ w) r hr)⟩⟩
+  rw [h_ell, h_conj]
+  refine and_congr_right fun h ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦ ?_
+  rw [(toTauCetiCMType E).embedding_eq_iff.2 ⟨hΦ w, mk_Φ w⟩]
+  -- Both `numberedRoots` and `rootEnumeration` list the distinct complex roots under `Φ w`, so
+  -- reindexing by `rootPerm` identifies the two Lagrange sign polynomials.
+  let r₁ : n ↪ ℂ := numberedRoots (Φ w) y.val.charpoly
+  have hsep := h.separable_charpoly
+  have hπ : (y.val.charpoly.map (Φ w)).rootEnumeration ℂ n = r₁ ∘ rootPerm y.val.charpoly w :=
+    Classical.epsilon_spec (p := fun π : Perm n ↦ _ = r₁ ∘ π) <| by
+      have h₁ : (y.val.charpoly.map (Φ w)).IsRootEnumeration r₁ := by
+        rw [isRootEnumeration_iff, Algebra.algebraMap_self, Polynomial.map_id]
+        exact roots_eq_map_numberedRoots hsep (Φ w)
+      have hrange : Set.range ((y.val.charpoly.map (Φ w)).rootEnumeration ℂ n) = Set.range r₁ :=
+        (isRootEnumeration_rootEnumeration_charpoly_map (IsAlgClosed.splits _)).range_eq_rootSet
+          |>.trans h₁.range_eq_rootSet.symm
+      exact ⟨(Equiv.ofInjective _
+          (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hsep.map)).trans
+        ((Equiv.subtypeEquivRight fun _ ↦ by rw [hrange]).trans
+          (Equiv.ofInjective _ r₁.injective).symm),
+        funext fun i ↦ by simp [Equiv.apply_ofInjective_symm]⟩
+  refine iff_of_eq (congrArg (fun p ↦ (β.map (Φ w) * p.aeval (y.val.map (Φ w))).PosDef)
+    (Matrix.eq_signPolynomial_of_eval_eq hsep.map
+      (card_univ (α := n) ▸ Lagrange.degree_interpolate_lt _ r₁.injective.injOn) fun i ↦ ?_))
+  rw [congrFun hπ i, Function.comp_apply, eval_interpolate_univ_node]
+  rcases Int.units_eq_one_or (ε w (rootPerm y.val.charpoly w i)) with hu | hu <;> simp [hu]
 
 /-- Change of signs. Let η assign a sign to each mark μ, infinite place w and index i, with product
 1 for each μ. A marked triple (q, y, μ) is a coset q ∈ GL_n(𝔸_f)/`K`, y ∈ GL_n(E) and a mark μ;
@@ -339,8 +223,13 @@ lemma exists_hasSignType_mul_iff (η : Z → InfinitePlace E → n → ℤˣ)
       ∀ q : GL n (𝔸f E) ⧸ K, e ⟦(q, y, μ)⟧ = ⟦(U • q, y, μ)⟧ := by
   -- For each polynomial `P` and each `μ` one polynomial `υ` gives `U = υ(y)` for all `y` with
   -- characteristic polynomial `P`.
-  choose υ U hU h_typ using fun (P : E[X]) (μ : Z) ↦ exists_aeval_hasSignType_mul_iff P (hη μ)
-  let V (μ : Z) (y : GL n E) : GL n (𝔸f E) := U y.val.charpoly μ y rfl
+  choose υ hυ using fun (P : E[X]) (μ : Z) ↦
+    Matrix.exists_hasSignType_mul_iff_hasSignType_mul_and_commute P (toTauCetiCMType E)
+      (η := fun w i ↦ SignType.sign (η μ w (rootPerm P w i) : ℤ))
+      (by simp only [← signHom_apply, ← map_prod, ← Units.coe_prod,
+        Equiv.prod_comp (rootPerm P _), hη μ, Units.val_one, map_one])
+  choose U hU h_typ _ using hυ
+  let V (μ : Z) (y : GL n E) : GL n (𝔸f E) := U y.val.charpoly μ y.val rfl
   -- so `U` is compatible with conjugation by rational matrices
   have h_conj (z y : GL n E) (μ : Z) : SemiconjBy (toFinGL z) (V μ y) (V μ (z * y * z⁻¹)) := by
     have h_semiconj : SemiconjBy (toFinGL z) (toFinGL y) (toFinGL (z * y * z⁻¹)) :=
@@ -358,8 +247,10 @@ lemma exists_hasSignType_mul_iff (η : Z → InfinitePlace E → n → ℤˣ)
     rw [← mul_smul, ← mul_smul, (h_conj z y μ).eq]
   have h_orbit (p q) : orbitRel (GL n E) _ p q ↔ orbitRel (GL n E) _ (σ p) (σ q) := by
     simp only [orbitRel_apply, MulAction.mem_orbit_iff, ← h_equiv, σ.apply_eq_iff_eq]
-  refine ⟨Quotient.congr σ h_orbit,
-    fun y μ ↦ ⟨V μ y, h_typ y.val.charpoly μ y rfl, fun z h_comm ↦ ?_, fun q ↦ rfl⟩⟩
+  refine ⟨Quotient.congr σ h_orbit, fun y μ ↦ ⟨V μ y, fun ν ε F x ↦ by
+      rw [hasSignType_iff_matrix_hasSignType, hasSignType_iff_matrix_hasSignType]
+      convert h_typ y.val.charpoly μ y.val rfl ν _ F x using 2
+      exact funext₂ fun w i ↦ sign_mul _ _, fun z h_comm ↦ ?_, fun q ↦ rfl⟩⟩
   -- commutation is `h_conj` for a `z` with `z * y * z⁻¹ = y`
   simpa [← h_comm.eq, Commute] using h_conj z y μ
 
