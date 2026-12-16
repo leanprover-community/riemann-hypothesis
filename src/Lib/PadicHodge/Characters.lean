@@ -1,17 +1,14 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.Algebra.Polynomial.Eval.Degree
+import TauCeti.Analysis.Normed.Field.IsAlgClosed
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.CharacterTwist
+import TauCeti.RingTheory.TensorProduct.MulRight
+import TauCeti.RingTheory.WittVector.ArtinSchreier.Lang
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.GaloisRep.Main.Defs
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.NumberTheory.PadicLimitsValuation
@@ -21,9 +18,7 @@ import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.HeckeL.ContinuationAtOne
-import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
-import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
@@ -382,11 +377,8 @@ lemma IsGoodAt.twist (hr : IsGoodAt r A)
 evaluating `Q` at `f c * β`. -/
 lemma eval₂_comp_C_mul_X {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S} {β : S}
     (h_comm : ∀ a : R, Commute (f a) β) (Q : R[X]) (c : R) :
-    (Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β) := by
-  let φ : R[X] →+* S := eval₂RingHom' f β h_comm
-  have φ_C : φ.comp C = f := RingHom.ext fun a ↦ eval₂_C f β
-  calc _ = Q.eval₂ (φ.comp C) (φ (C c * X)) := Q.hom_eval₂ C φ (C c * X)
-    _ = Q.eval₂ f (f c * β) := by simp [φ_C, map_mul φ, φ]
+    (Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β) :=
+  Polynomial.eval₂_comp_C_mul_X (h_comm c) Q
 
 /-- If `Q (c X)` kills `s` for `r` and `X - c` kills `s` for the character `μ`, then `Q` kills `s`
 for the twist `r' = μ • r`. Here `P` kills `s` if `P (r s) = 0` away from `ℓ` and, above `ℓ`, if it
@@ -436,20 +428,12 @@ lemma jump_twist [OverGp (decompGroup Gal(Ω/E) A) ℓ] {γ : PadicAlgCl ℓ →
     (h_twist : ∀ g : Gal(Ω/E), (r' g).val = (μ g).val • (r g).val)
     (hμ : jump (decompRep ((GeneralLinearGroup.scalar (Fin 1)).comp μ) A) γ u = 1) (w : ℤ) :
     jump (decompRep r' A) γ (w + u) = jump (decompRep r A) γ w := by
-  -- Some `f ≠ 0` lies in `hodgeTateMaps` of `μ` for `u`, and a value `f x ≠ 0` in `ℂ_[ℓ]` is a
-  -- period of `μ`.
-  set r₁ : GalRep ℓ E (Fin 1) := (GeneralLinearGroup.scalar (Fin 1)).comp μ
-  obtain ⟨f, hf, x, hx⟩ : ∃ f ∈ hodgeTateMaps (decompRep r₁ A) γ u,
-      ∃ x : Fin 1 → PadicAlgCl ℓ, f x ≠ 0 := by
-    -- `jump` is the rank of the space `hodgeTateMaps`, so that space has a nonzero element.
-    obtain ⟨f, hf_ne, -⟩ := finrank_eq_one_iff'.1 hμ
-    exact ⟨f, f.property, not_forall.mp fun h ↦ hf_ne (Subtype.ext (LinearMap.ext h))⟩
-  have h_period : ∀ᶠ t : decompGroup Gal(Ω/E) A in nearOne _,
-      γ (μ t.val).val * f x = (χ t ^ (-u)).val • toGp t • f x := by
-    filter_upwards [hf x] with t ht
-    have h_scalar : decompRep r₁ A t x = (μ t.val).val • x := by simp [r₁]
-    rwa [h_scalar, map_smulₛₗ] at ht
-  exact jump_twist_of_period _ hx h_period (by simp [h_twist])
+  rw [jump, jump, hodgeTateMaps_eq_tauceti, hodgeTateMaps_eq_tauceti,
+    ← PadicComplex.hodgeTateJump_def, ← PadicComplex.hodgeTateJump_def]
+  refine PadicComplex.hodgeTateJump_twist_of_hodgeTateMaps_ne_bot
+    (ρ_μ := decompRep ((GeneralLinearGroup.scalar (Fin 1)).comp μ) A) (fun g ↦ (μ g.val).val)
+    (fun _ ↦ .of_forall fun _ ↦ by simp) ?_ (fun _ ↦ .of_forall fun _ ↦ by simp [h_twist]) w
+  exact fun h ↦ zero_ne_one <| by rwa [jump, hodgeTateMaps_eq_tauceti, h, finrank_bot] at hμ
 
 variable [PadicIso ℓ]
 
@@ -520,6 +504,9 @@ namespace New.Period
 
 open Polynomial Filter Function Algebra TensorProduct Module Multiplicative Ideal Topology
   IsScalarTower Subgroup LinearMap IsAdicComplete Selmer PadicComplex
+open TauCeti.WittVector (frobeniusTensor mapTensor mapTensor_tmul mapTensor_comp
+  frobeniusTensor_pow_tmul frobeniusTensor_mapTensor)
+open TauCeti.PadicComplexInt (galoisEquiv galoisEquiv_apply_coe)
 
 variable {p : ℕ} [ThePrime p] {Γ T : Type*} [Group Γ] [CommRing T]
   [Algebra ℤ_[p] T] [𝒥 : OverGp Γ p] {ν : Γ →* (PadicAlgCl p)ˣ}
@@ -531,116 +518,15 @@ noncomputable instance : MulSemiringAction FrobGal (Ainf ⊗[ℤ_[p]] T) :=
   ⟨by simp [one_def, smul_tmul'], fun m ↦
     (map (MulSemiringAction.toAlgHom ℤ_[p] _ m) (.id _ T)).map_mul⟩
 
-/-- The operator `φ - 1` of `A_inf`, tensored with `T`, is `φ - 1` on `A_inf ⊗ T`. -/
-private lemma rTensor_frobenius_sub_id_apply (z : Ainf ⊗[ℤ_[p]] T) :
-    (DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id).rTensor T z =
-      ((ofAdd 1, 1) : FrobGal) • z - z := by
-  rw [rTensor_sub, LinearMap.sub_apply, rTensor_id_apply]
-  rfl
-
-/-- The map `φ - 1` is onto on `A_inf ⊗ T`, with `φ` the Frobenius of `A_inf`. -/
-private lemma exists_frobenius_smul_sub_eq (v : Ainf ⊗[ℤ_[p]] T) :
-    ∃ x : Ainf ⊗[ℤ_[p]] T, ((ofAdd 1, 1) : FrobGal) • x - x = v := by
-  -- On `A_inf` itself this is `exists_frobEnd_sub_xi_pow_mul_eq`; tensor with `T`.
-  let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
-  have d_surj : Surjective d := fun c : Ainf ↦ by
-    change ∃ x : Ainf, frobEnd x - x = c
-    simpa only [pow_zero, one_mul] using c.exists_frobEnd_sub_xi_pow_mul_eq 0
-  simpa only [d, rTensor_frobenius_sub_id_apply] using d.rTensor_surjective T d_surj v
-
-/-- For a flat `ℤ_p`-algebra `T`, an element of `A_inf ⊗ T` fixed by the Frobenius lies in `T`. -/
-private lemma exists_one_tmul_eq_of_frobenius_smul_eq [Flat ℤ_[p] T] {z : Ainf ⊗[ℤ_[p]] T}
-    (hz : ((ofAdd 1, 1) : FrobGal) • z = z) : ∃ o : T, 1 ⊗ₜ o = z := by
-  -- The kernel of `φ - 1` on `A_inf` is `ℤ_p`, and tensoring with `T` keeps exactness.
-  let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
-  have hz_ker : d.rTensor T z = 0 := by rw [rTensor_frobenius_sub_id_apply, hz, sub_self]
-  have h_exact : Exact (Algebra.linearMap ℤ_[p] Ainf) d := fun c : Ainf ↦ by
-    refine ⟨fun hc ↦ exists_algebraMap_eq_of_frobenius_eq c ?_, ?_⟩
-    · have hc_fixed : frobEnd c = c := sub_eq_zero.1 hc
-      simpa [frobEnd_eq_frobenius] using hc_fixed
-    · rintro ⟨a, rfl⟩
-      exact sub_eq_zero.mpr (smul_algebraMap _ a)
-  simpa [(TensorProduct.lid ℤ_[p] T).symm.surjective.exists, hz_ker] using
-    Flat.rTensor_exact T h_exact z
-
-/-- For a Weil pair `(s, k)`, the action of `φ ^ k s` on `A_inf ⊗ T` disappears after reducing the
-Witt coordinates of `A_inf` to the residue field by `toWittResidue`. -/
-private lemma map_toWittResidue_smul_of_isWeilPair {s : Gp p} {k : ℕ} (hs : IsWeilPair s k)
-    (z : Ainf ⊗[ℤ_[p]] T) :
-    map toWittResidue (.id ℤ_[p] T) (((ofAdd k, s) : FrobGal) • z) =
-      map toWittResidue (.id ℤ_[p] T) z := by
+/-- `(ofAdd k, s) • z` on `A_inf ⊗ T` agrees with `frobeniusTensor ^ k ∘ mapTensor s`. -/
+private lemma frobGal_smul_eq (k : ℕ) (s : Gp p) (z : Ainf ⊗[ℤ_[p]] T) :
+    ((ofAdd k, s) : FrobGal) • z = (frobeniusTensor p OFlat T ^ k)
+      (mapTensor p T (MulSemiringAction.toRingHom (Gp p) OFlat s) z) := by
   induction z with
-  | tmul c o => simp [toWittResidue_smul_of_isFrob hs, smul_tmul']
-  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
-
-/-- The Frobenius generator `(ofAdd 1, 1)` of `FrobGal`. -/
-private noncomputable abbrev frobGen : FrobGal := (ofAdd 1, 1)
-
-/-- The scalar `1 ⊗ₜ a` in `A_inf ⊗ T`. -/
-private noncomputable abbrev baseScalar (a : T) : Ainf ⊗[ℤ_[p]] T :=
-  (1 : Ainf) ⊗ₜ[ℤ_[p]] a
-
-/-- Every element of `FrobGal` fixes `baseScalar a = 1 ⊗ₜ a`. -/
-private lemma smul_baseScalar (m : FrobGal) (a : T) :
-    m • baseScalar (p := p) a = baseScalar a := by
-  simp [baseScalar, smul_tmul']
-
-/-- For any `a : T`, `k : ℕ`, and `v : A_inf ⊗ T`, `v` equals `baseScalar a * frobGen • n - n`
-modulo `(1 - baseScalar a) ^ k`. -/
-private lemma exists_mul_frobenius_smul_sub_add_pow_mul (a : T) (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
-    ∃ n w : Ainf ⊗[ℤ_[p]] T,
-      v = baseScalar a * frobGen • n - n + (1 - baseScalar a) ^ k * w := by
-  induction k with
-  | zero => exact ⟨0, v, by simp⟩
-  | succ k ih =>
-    obtain ⟨n, w, hv⟩ := ih
-    obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
-    refine ⟨n + (1 - baseScalar a) ^ k * x, frobGen • x, ?_⟩
-    simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, smul_baseScalar]
-    ring
-
-/-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with
-`baseScalar a * frobGen • y = y`. -/
-private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
-    (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
-    ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y := by
-  -- With `α = baseScalar a`, solve `α φ x - x = 1` by successive approximation and put
-  -- `y = (1 - α) x + 1`.
-  obtain ⟨e, b, hb⟩ := h_nilp
-  have h_pow : (1 - baseScalar (p := p) a) ^ e = (p : Ainf) • (1 ⊗ₜ b) := by
-    simp [baseScalar, one_def, hb, ← nsmul_eq_mul, ← tmul_sub, smul_tmul']
-  have complete : IsAdicComplete (span {(p : Ainf)}) (Ainf ⊗[ℤ_[p]] T) := .of_finite_projective _ _
-  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
-  obtain ⟨x, hx⟩ : ∃ x : Ainf ⊗[ℤ_[p]] T, baseScalar a * frobGen • x - x = 1 := by
-    let f : Ainf ⊗[ℤ_[p]] T →+ Ainf ⊗[ℤ_[p]] T :=
-      baseScalar a • (frobEnd (A := Ainf ⊗[ℤ_[p]] T)).toAddMonoidHom - .id _
-    refine mem_range_of_approx f (map_natCast_smul f Ainf Ainf p) id (fun v ↦ ?_) 1
-    obtain ⟨n, w, hv⟩ := exists_mul_frobenius_smul_sub_add_pow_mul a e v
-    exact ⟨n, 1 ⊗ₜ b * w, by rwa [h_pow, smul_mul_assoc] at hv⟩
-  refine ⟨(1 - baseScalar a) * x + 1, ?_, ?_⟩
-  · -- `(1 - α) ^ e` lies in `(p)`, so `1 - α` lies in the Jacobson radical
-    refine Ring.mem_jacobson_iff.1 (Ideal.jacobson_bot.le (isRadical_jacobson _ ⟨e, ?_⟩)) x
-    apply Ideal.jacobson_bot.ge
-    apply ((map_algebraMap_iff ..).2 complete).le_jacobson
-    simp [h_pow, Algebra.smul_def, mem_span_singleton, Ideal.map_span]
-  · rw [smul_add, smul_mul', smul_sub, smul_one, smul_baseScalar]
-    linear_combination (1 - baseScalar (p := p) a) * hx
-
-/-- Iterating the Frobenius-twisted equation `baseScalar a * frobGen • y = y` along any element
-`m : FrobGal`: since `m` fixes `baseScalar a` and commutes with `frobGen`, one has
-`baseScalar a ^ k * (frobGen ^ k * m) • y = m • y` for every `k : ℕ`. -/
-private lemma baseScalar_pow_mul_frobGen_pow_mul_smul {a : T} {y : Ainf ⊗[ℤ_[p]] T}
-    (y_eq : baseScalar a * frobGen • y = y) (k : ℕ) (m : FrobGal) :
-    baseScalar a ^ k * (frobGen ^ k * m) • y = m • y := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have φ_comm : frobGen ^ (k + 1) * m = frobGen ^ k * m * frobGen := by
-      simp [frobGen, pow_succ, Prod.mul_def, mul_right_comm]
-    calc _ = baseScalar a ^ k * (frobGen ^ k * m) • (baseScalar a * frobGen • y) := by
-          rw [φ_comm, mul_smul (frobGen ^ k * m), smul_mul', smul_baseScalar, pow_succ,
-            mul_assoc]
-      _ = m • y := by rw [y_eq, ih]
+  | tmul w t =>
+    rw [smul_tmul', FrobGal.smul_def, congrFun (congrArg (·^[k]) (funext frobEnd_eq_frobenius)),
+      mapTensor_tmul, frobeniusTensor_pow_tmul]; rfl
+  | add _ _ h₁ h₂ => rw [smul_add, map_add, map_add, h₁, h₂]
 
 /-- A case of Lang's theorem for `GL₁`. Let `T` be a finite free `ℤ_p`-algebra and `a ∈ T` with
 `1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
@@ -659,83 +545,29 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
       -- (b) the action of a Weil element `s` of degree `k`, with and without Frobenius
       ∀ (s : Gp p) (k : ℕ), IsWeilPair s k →
         ((ofAdd k, s) : FrobGal) • y = y ∧ s • y = 1 ⊗ₜ a ^ k * y := by
-  -- Take `y` with `α φ y = y`, where `α = 1 ⊗ a`. For any `m` the quotient `m • y / y` is fixed
-  -- by `φ`, so it lies in `T`; for a Weil pair it is `1`, as one sees after reducing Witt
-  -- coordinates.
-  obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y :=
-    exists_isUnit_mul_frobenius_smul_eq a h_nilp
-  -- every `m` fixes `baseScalar a` and commutes with `frobGen`, so `m • y` solves the same
-  -- equation; iterate it
-  have smul_y_eq := baseScalar_pow_mul_frobGen_pow_mul_smul y_eq
-  have stable (m : FrobGal) : ∃ o : T, m • y = 1 ⊗ₜ o * y := by
-    obtain ⟨z, hz⟩ : y ∣ m • y := hy.dvd
-    have z_fixed : frobGen • z = z := by
-      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using smul_y_eq 1 m
-    obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobenius_smul_eq z_fixed
-    exact ⟨o, by rw [hz, ho, mul_comm]⟩
-  refine ⟨y, hy, stable, fun s k hs ↦ ?_⟩
-  -- `φ ^ k s` acts trivially on the Witt vectors of the residue field of `O^♭`,
-  -- so its factor `o` is `1`
-  have weil_fix : ((ofAdd k, s) : FrobGal) • y = y := by
-    obtain ⟨o, ho⟩ := stable (ofAdd k, s)
-    have h_one : (1 : WittVector p (IsLocalRing.ResidueField OFlat)) ⊗ₜ[ℤ_[p]] o = 1 := by
-      simpa [ho, (hy.map _).mul_eq_right] using map_toWittResidue_smul_of_isWeilPair hs y
-    obtain rfl : o = 1 := includeRight_injective (FaithfulSMul.algebraMap_injective ..) h_one
-    simpa [← one_def] using ho
-  refine ⟨weil_fix, ?_⟩
-  -- `φ ^ k * (1, s) = (ofAdd k, s)` fixes `y`, so `s • y = α ^ k * y`
-  have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
-  change ((1, s) : FrobGal) • y = _
-  rw [← smul_y_eq k (1, s), h_mul, weil_fix]
+  -- Delegate Lang's equation in `A_inf ⊗ T` to `TauCeti.WittVector.exists_unramified_period`.
+  have : TauCeti.IsAbsolutelyIntegrallyClosed OFlat := ⟨OFlat.isAbsIntegrallyClosed.exists_root⟩
+  obtain ⟨y, hy, -, h_line, h_weil⟩ := TauCeti.WittVector.exists_unramified_period
+    (p := p) (k := OFlat) (T := T) a h_nilp (G := Gp p) (IsLocalRing.residue OFlat)
+  refine ⟨y, hy, fun m ↦ ?_, fun s k hs ↦ ?_⟩
+  · obtain ⟨o, ho⟩ := h_line m.1.toAdd m.2
+    exact ⟨o, by rwa [← frobGal_smul_eq, ofAdd_toAdd] at ho⟩
+  · -- A Weil pair `(s, k)` acts on the residue field of `O^♭` by the inverse `p ^ k`-th power.
+    have h_res (x : OFlat) :
+        (IsLocalRing.residue OFlat (s • x)) ^ (p ^ k) = IsLocalRing.residue OFlat x := by
+      have h := congrArg (·.coeff 0) (toWittResidue_smul_of_isFrob hs (WittVector.teichmuller p x))
+      rwa [FrobGal.smul_def, show s • WittVector.teichmuller p x = WittVector.teichmuller p (s • x)
+        from smul_teichmuller (1, s) x, iterate_frobEnd_teichmuller, toWittResidue, AlgHom.coe_mk,
+        WittVector.map_coeff, WittVector.map_coeff, WittVector.teichmuller_coeff_zero,
+        WittVector.teichmuller_coeff_zero, map_pow] at h
+    obtain ⟨h_fix, h_act⟩ := h_weil s k h_res
+    exact ⟨by rwa [← frobGal_smul_eq] at h_fix, (frobGal_smul_eq 0 s y).trans <| by
+      rw [pow_zero, AlgHom.one_apply, Algebra.TensorProduct.tmul_pow, one_pow]; exact h_act⟩
 
 /-- If `‖1 - b‖ < 1` and `f ≠ 0`, then `b ∈ ℚ̄_p` has an `f`-th root `a` with `‖1 - a‖ < 1`. -/
 lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) :
-    ∃ a : PadicAlgCl p, a ^ f = b ∧ ‖1 - a‖ < 1 := by
-  -- otherwise all roots of `X ^ f - b` are at distance at least `1` from `1`, so `1 ≤ ‖1 - b‖`
-  by_contra! h_far
-  have h_roots (w : PadicAlgCl p) (hw : w ∈ (X ^ f - C b).roots) :
-      1 ≤ ‖1 - algebraMap (PadicAlgCl p) (PadicAlgCl p) w‖ :=
-    h_far w (by simpa [sub_eq_zero] using (mem_roots'.1 hw).2)
-  exact hb.not_ge (by
-    simpa [monic_X_pow_sub_C, hf] using pow_le_norm_aeval _ 1 zero_le_one h_roots)
-
-/-- If `toGp` is an open embedding, a continuous character `ν` that is trivial on inertia near `1`
-is, on the preimage of some open subgroup of `G_p`, trivial on inertia (the `g` for which
-`(toGp g, 0)` is a Weil pair) and at distance less than `1` from `1`. -/
-private lemma exists_openSubgroup_trivial_on_inertia_and_norm_sub_lt_one [TopologicalSpace Γ]
-    (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) :
-    ∃ U : OpenSubgroup (Gp p), ∀ g : Γ, toGp g ∈ U →
-      (IsWeilPair (toGp g) 0 → ν g = 1) ∧ ‖1 - (ν g).val‖ < 1 := by
-  have h_close : ∀ᶠ g : Γ in 𝓝 1, ‖1 - (ν g).val‖ < 1 := by
-    simpa [dist_eq_norm'] using Metric.continuous_iff'.mp (Units.continuous_val.comp hν) 1 1 one_pos
-  have h_near : ∀ᶠ g : Γ in nearOne Γ, (IsWeilPair (toGp g) 0 → ν g = 1) ∧ ‖1 - (ν g).val‖ < 1 :=
-    (nearOne_eq_nhds_one h_emb).le (hν_inertia.and h_close)
-  obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean _ (mem_comap'.mp h_near)
-  exact ⟨U, fun g hg ↦ hU hg rfl⟩
-
-/-- Let `toGp` be an open embedding and `U` an open subgroup of `G_p`. The preimage of `U` contains
-an arithmetic Frobenius `φ` for some `p ^ f` with `f ≠ 0`, and the `φ ^ k * i` with `i` in inertia
-are dense in it: a closed set that contains them contains the whole preimage. -/
-private lemma exists_isFrob_and_dense [TopologicalSpace Γ]
-    (h_emb : IsOpenEmbedding 𝒥.toGp) (U : OpenSubgroup (Gp p)) :
-    ∃ (f : ℕ) (φ : Γ), f ≠ 0 ∧ toGp φ ∈ U ∧ IsFrob (intQpBar p) (p ^ f) (toGp φ) ∧
-      ∀ S : Set Γ, IsClosed S →
-        (∀ (k : ℕ) (i : Γ), toGp i ∈ U → toGp i ∈ inertiaGroup (Gp p) (intQpBar p) →
-          φ ^ k * i ∈ S) →
-        ∀ g : Γ, toGp g ∈ U → g ∈ S := by
-  -- `V` is the absolute Galois group of a finite extension of `ℚ_p`, of residue degree `f`
-  let V : OpenSubgroup (Gp p) := U ⊓ ⟨𝒥.toGp.range, h_emb.isOpen_range⟩
-  obtain ⟨h_local, ⟨e, f, ⟨hef, hq, -⟩, -⟩, -⟩ := IsLocalGalois.of_finite V
-  obtain ⟨⟨⟨_, hφU, φ, rfl⟩, hφ⟩, h_dense, -⟩ := h_local.frobenius_spec
-  refine ⟨f, φ, right_ne_zero_of_mul (hef.trans_ne index_ne_zero_of_finite), hφU,
-    by rwa [hq, residueCard_padic] at hφ, fun S hS h_mem g hg ↦ ?_⟩
-  -- `toGp g` lies in `V`, hence in the closure of the products, which lie in the image of `S`
-  have h_closure : toGp g ∈ _root_.closure (𝒥.toGp '' S) := by
-    refine map_mem_closure (f := Subtype.val) (by fun_prop) (h_dense hφ ⟨toGp g, hg, g, rfl⟩) ?_
-    rintro _ ⟨⟨k, ⟨_, hiU, i, rfl⟩, hi⟩, rfl⟩
-    exact ⟨φ ^ k * i, h_mem k i hiU hi, by simp⟩
-  exact h_emb.isClosed_iff'.mp hS g h_closure
+    ∃ a : PadicAlgCl p, a ^ f = b ∧ ‖1 - a‖ < 1 :=
+  TauCeti.exists_pow_nat_eq_and_norm_sub_lt_one hf hb
 
 /-- Let `Γ` be a topological group with a map `toGp : Γ → Gp p` that is an open embedding, and let
 `ν : Γ →* (PadicAlgCl p)ˣ` be a continuous character with `ν g = 1` for all `g` near `1` in `Γ` such
@@ -754,62 +586,36 @@ lemma exists_period_of_character [TopologicalSpace Γ]
       (∀ (s : Gp p) (k : ℕ), IsWeilPair s k → ((ofAdd k, s) : FrobGal) • y = y) ∧
       -- (b)
       ∀ᶠ g : Γ in nearOne Γ, ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y ∧ o.val = (ν g⁻¹).val := by
-  -- Take the period of `exists_unramified_period` for an `f`-th root of `ν φ`, with `φ` a
-  -- Frobenius; the identity to prove is closed and holds on the dense set of the `φ ^ k * i`.
-  obtain ⟨U, hU⟩ := exists_openSubgroup_trivial_on_inertia_and_norm_sub_lt_one h_emb hν hν_inertia
-  obtain ⟨f, φ, hf, hφU, hφ_frob, h_dense⟩ := exists_isFrob_and_dense h_emb U
-  obtain ⟨a, ha, ha_near⟩ : ∃ a : PadicAlgCl p, a ^ f = ν φ ∧ ‖1 - a‖ < 1 :=
-    exists_root_near_one hf (hU φ hφU).2
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing p, 1 - a ∈ O.val :=
-    (CoeffRing.eventually_mem ha_near.le).exists
-  -- `a₀` is `a` as an element of `O`
-  let a₀ : O.val := 1 - ⟨1 - a, hO⟩
-  -- The valuation of p in O bounds the nilpotence exponent of 1 - a₀ modulo p.
-  have h_nilp : ∃ n : ℕ, (p : O.val) ∣ (1 - a₀) ^ n := by
-    refine ⟨_, dvd_pow_addVal_of_not_isUnit (NeZero.ne (p : O.val)) ?_⟩
-    exact fun hu ↦ ha_near.ne (by simpa [a₀] using (O.isUnit_iff_norm_eq_one _).1 hu)
-  obtain ⟨y, hy, h_line, h_weil⟩ := exists_unramified_period a₀ h_nilp
-  refine ⟨O, y, hy, fun s k hs ↦ (h_weil s k hs).1, U, U.mem_nhds_one, fun g hg ↦ ?_⟩
-  obtain ⟨o, ho⟩ : ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y := h_line (1, toGp g)
-  refine ⟨o, ho, ?_⟩
-  -- to identify `o`, map to `ℂ_[p]` by `θ`: the condition `g⁻¹ • y = ν g * y` becomes closed
-  let Θ : Ainf ⊗[ℤ_[p]] O.val →ₐ[ℤ_[p]] ℂ_[p] :=
-    productMap ((thetaBPlus.restrictScalars _).comp (toAlgHom _ Ainf _))
-      ((toAlgHom ℤ_[p] (PadicAlgCl p) ℂ_[p]).comp O.val.val)
-  let S : Set Γ := {g : Γ | Θ (toGp g⁻¹ • y) = ν g * Θ y}
-  have h_closed : IsClosed S := by
-    refine isClosed_eq ?_ (by fun_prop)
-    -- on a pure tensor `a ⊗ o` the left side is `(toGp g⁻¹ • θ a) * o`
-    obtain ⟨s, rfl⟩ : ∃ s : Finset (Ainf × O), y = ∑ i ∈ s, i.1 ⊗ₜ[ℤ_[p]] i.2 := y.exists_finset
-    suffices h : Continuous fun g : Γ ↦
-        ∑ i ∈ s, (toGp g)⁻¹ • (theta i.1 : ℂ_[p]) * algebraMap (PadicAlgCl p) ℂ_[p] i.2 by
-      simpa [Θ, Finset.smul_sum, smul_tmul'] using h
-    fun_prop
-  -- it holds at `φ ^ k * i` with `i` in inertia: the inverse is a Weil element of degree `f * k`,
-  -- so it multiplies `y` by `a ^ (f * k) = (ν φ) ^ k`, and `ν i = 1`
-  have h_frob (k : ℕ) (i : Γ) (hiU : toGp i ∈ U)
-      (hi : toGp i ∈ inertiaGroup (Gp p) (intQpBar p)) : φ ^ k * i ∈ S := by
-    have h_pair : IsWeilPair (toGp (φ ^ k * i))⁻¹ (f * k) := by
-      simpa [IsWeilPair, pow_mul] using (hφ_frob.pow k).mul_iff.mpr hi
-    have h_smul : toGp (φ ^ k * i)⁻¹ • y = 1 ⊗ₜ a₀ ^ (f * k) * y := by
-      rw [map_inv, (h_weil _ _ h_pair).2]
-    have hνi : ν i = 1 := (hU i hiU).1 (inv_mem hi)
-    change Θ (toGp (φ ^ k * i)⁻¹ • y) = (ν (φ ^ k * i)).val * Θ y
-    rw [h_smul]
-    simp [a₀, Θ, ha, hνi, coe_eq, pow_mul]
-  -- these elements are dense in the preimage of `U`, so it holds at `g⁻¹`
-  have h_apply : Θ (toGp g • y) = ν g⁻¹ * Θ y := by
-    simpa [S] using h_dense S h_closed h_frob g⁻¹ (by simpa using hg)
-  simpa [ho, Θ, (hy.map _).ne_zero, ← map_inv₀, coe_eq] using h_apply
-
-/-- For a unit `z` of `Bmax ⊗ T`, the elements `(1 ⊗ x) * z` span `Bmax ⊗ T` over `Bmax`. -/
-private lemma span_range_one_tmul_mul_eq_top {z : Bmax ⊗[ℤ_[p]] T} (hz : IsUnit z) :
-    Submodule.span Bmax (Set.range fun x : T ↦ 1 ⊗ₜ x * z) = ⊤ := by
-  have h := Submodule.baseChange_eq_span Bmax (⊤ : Submodule ℤ_[p] T)
-  simp only [Submodule.baseChange_top, Submodule.map_top, LinearMap.coe_range] at h
-  have hs : Function.Surjective (LinearMap.mulRight Bmax z) := hz.unit.mulRight_bijective.2
-  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearMap.range_eq_top.mpr hs]
-    using congrArg (Submodule.map (LinearMap.mulRight Bmax z)) h.symm
+  -- Transport Tau Ceti's period unit from `W(PreTilt 𝓞_ℂ_[p] p) ⊗ O` to `A_inf ⊗ O`.
+  have h_frob {q s} := (isFrob_intQpBar_iff (p := p) (q := q) (g := s)).trans
+    TauCeti.PadicAlgCl.isFrob_iff.symm
+  obtain ⟨O, y₀, hy₀, h_weil, h_near⟩ := TauCeti.PadicComplexInt.exists_period_of_character
+    (p := p) h_emb hν (hν_inertia.mono fun g hg hf ↦
+      hg (by rw [IsWeilPair, pow_zero]; exact h_frob.2 hf))
+  let e : PreTilt 𝓞_ℂ_[p] p →+* OFlat := PreTilt.map p
+    (𝓞_ℂ_[p].subtype.codRestrict (valRingCp p) fun x ↦ PadicComplexInt.mem_iff_norm_le_one.1 x.2)
+  let Φ := mapTensor p O.val e
+  -- `e` intertwines Tau Ceti's Galois action on `PreTilt 𝓞_ℂ_[p] p` with that on `O^♭`.
+  have hΦ (k : ℕ) (s : Gp p) (z) : ((ofAdd k, s) : FrobGal) • Φ z = Φ ((frobeniusTensor p
+      (PreTilt 𝓞_ℂ_[p] p) O.val ^ k) (mapTensor p O.val
+        (PreTilt.map p (galoisEquiv s).toRingHom) z)) := by
+    have he : (MulSemiringAction.toRingHom (Gp p) OFlat s).comp e =
+        e.comp (PreTilt.map p (galoisEquiv s).toRingHom) := by
+      rw [show MulSemiringAction.toRingHom (Gp p) OFlat s = PreTilt.map p
+        (MulSemiringAction.toRingHom (Gp p) OC s) from RingHom.ext fun _ ↦ pow_one _,
+        ← PreTilt.map_comp, ← PreTilt.map_comp]
+      congr 1; ext x; exact (galoisEquiv_apply_coe s x).symm
+    rw [frobGal_smul_eq, ← AlgHom.comp_apply (mapTensor _ _ _), ← mapTensor_comp, he,
+      mapTensor_comp, AlgHom.comp_apply]
+    induction k with
+    | zero => simp [Φ]
+    | succ k ih => rw [pow_succ', AlgHom.mul_apply, ih, pow_succ', AlgHom.mul_apply,
+        frobeniusTensor_mapTensor]
+  refine ⟨⟨O.val, ?_⟩, Φ y₀, hy₀.map Φ, fun s k hs ↦ by rw [hΦ, h_weil s k (h_frob.1 hs)], ?_⟩
+  · convert O.property; ext; exact TauCeti.PadicAlgCl.mem_integerSubalgebra_iff.symm
+  · rw [nearOne_eq_nhds_one h_emb]
+    refine h_near.mono fun g ⟨o, ho, hval⟩ ↦ ⟨o, (hΦ 0 (toGp g) y₀).trans ?_, hval⟩
+    rw [pow_zero, AlgHom.one_apply, ho, map_mul, mapTensor_tmul, map_one]
 
 variable [Algebra (PadicAlgCl p) T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T]
 
@@ -848,16 +654,13 @@ private noncomputable def toBmaxTensor (O : CoeffRing p) :
   Algebra.TensorProduct.map (toAlgHom ℤ_[p] Ainf Bmax)
     ((toAlgHom ℤ_[p] (PadicAlgCl p) T).comp O.val.val)
 
-omit [OverGp Γ p] in
-/-- Let `ρ` act on `T` by the scalars `ν g`. Then `m ⊗ ρ g` sends `(1 ⊗ x) * z` to `ν h` times
-`(1 ⊗ ρ (h⁻¹ * g) x) * (m • z)`, where `z` and `m • z` are mapped to `Bmax ⊗ T`. -/
-private lemma tensorAction_one_tmul_mul_toBmaxTensor {ρ : Γ →* End (PadicAlgCl p) T}
-    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) {O : CoeffRing p} (m : FrobGal) (h g : Γ)
-    (x : T) (z : Ainf ⊗[ℤ_[p]] O.val) :
-    tensorAction Bmax m (ρ g) (1 ⊗ₜ x * toBmaxTensor T O z) =
-      coeffEnd (PadicAlgCl p) T (ν h).val (1 ⊗ₜ ρ (h⁻¹ * g) x * toBmaxTensor T O (m • z)) := by
-  obtain ⟨S, rfl⟩ := z.exists_finset
-  simp [toBmaxTensor, tensorAction, hρ, Finset.mul_sum, Finset.smul_sum, smul_tmul']
+/-- `m ⊗ id` on `Bmax ⊗ T` commutes with `toBmaxTensor T O`. -/
+private lemma rTensor_toBmaxTensor {O : CoeffRing p} (m : FrobGal) (z : Ainf ⊗[ℤ_[p]] O.val) :
+    (DistribSMul.toLinearMap ℤ_[p] Bmax m).rTensor T (toBmaxTensor T O z) =
+      toBmaxTensor T O (m • z) := by
+  induction z with
+  | tmul a o => simp [toBmaxTensor, smul_tmul', smul_algebraMap_eq_algebraMap_smul]
+  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
 
 /-- Let `ρ` act on `T` by the scalars `ν g`, and let `toGp g` multiply `y ∈ A_inf ⊗ O` by `ν g⁻¹`
 for `g` near `1`. Then the elements `(1 ⊗ x) * y` of `Bmax ⊗ T` are fixed by all `g` near `1`. -/
@@ -869,8 +672,9 @@ private lemma one_tmul_mul_toBmaxTensor_mem_dpcris {ρ : Γ →* End (PadicAlgCl
   -- The factor `ν g⁻¹` on `y` cancels the factor `ν g` on `x`.
   refine h_near.mono fun g ⟨o, (h_line : ((1, toGp g) : FrobGal) • y = 1 ⊗ₜ o * y), ho⟩ ↦ ?_
   change tensorAction Bmax ((1, toGp g) : FrobGal) (ρ g) (1 ⊗ₜ x * toBmaxTensor T O y) = _
-  rw [tensorAction_one_tmul_mul_toBmaxTensor hρ (1, toGp g) 1, h_line]
-  simp [toBmaxTensor, hρ, ho, algebraMap_eq_smul_one, ← mul_assoc]
+  rw [tensorAction, Algebra.TensorProduct.tensorMap_one_tmul_mul_of_smul (F := ℤ_[p])
+    (f := (ρ g).restrictScalars ℤ_[p]) (hρ g), rTensor_toBmaxTensor, h_line]
+  simp [toBmaxTensor, ho, algebraMap_eq_smul_one, ← mul_assoc, Algebra.TensorProduct.tmul_mul_tmul]
 
 /-- A unit period on which `toGp g` acts by `ν g⁻¹` for `g` near `1` makes the scalar
 representation by `ν` potentially crystalline. The fixed tensors `(1 ⊗ x) * y` span
@@ -884,7 +688,7 @@ private lemma isPotentiallyCrystalline_of_period {ρ : Γ →* End (PadicAlgCl p
   have h_fixed : Set.range (fun x : T ↦ 1 ⊗ₜ x * toBmaxTensor T O y) ⊆ Dpcris ρ :=
     Set.range_subset_iff.2 (one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near)
   change Submodule.span Bmax (Dpcris ρ : Set (Bmax ⊗[ℤ_[p]] T)) = ⊤
-  exact top_unique ((span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
+  exact top_unique ((Algebra.TensorProduct.span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
     (Submodule.span_mono h_fixed))
 
 section UnramifiedChar
@@ -921,16 +725,14 @@ lemma jump_eq_jump_one_of_unramified_char : jump ρ = jump (1 : Γ →* End (Pad
 `linearFrob ρ s k` is multiplication by `ν s` on `Bmax ⊗ T`. -/
 lemma isKilledBy_X_sub_C_of_unramified_char {s : Γ} {k : ℕ} (hs : IsWeilPair (toGp s) k) :
     IsKilledBy ρ s k (X - C (ν s).val) := by
-  -- It is enough to compute `linearFrob` on the elements `(1 ⊗ x) * y`, with `y` the period of
-  -- `exists_period_of_character`: they span `Bmax ⊗ T` because `y` is a unit.
+  -- The unit period `y` is fixed by `φ ^ k s`, and `ρ s` acts by the scalar `ν s`.
   obtain ⟨O, y, hy, h_weil, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   have h_pcr : IsPotentiallyCrystalline ρ := isPotentiallyCrystalline_of_period hρ hy h_near
-  -- `φ ^ k s` fixes `y`, and `ρ s` multiplies `x` by `ν s`.
-  have h_frob : linearFrob ρ s k = coeffEnd (PadicAlgCl p) T (ν s).val := by
-    refine ext_on_range (span_range_one_tmul_mul_eq_top (hy.map (toBmaxTensor T O))) fun x ↦ ?_
-    simp [linearFrob_apply h_pcr hs, tensorAction_one_tmul_mul_toBmaxTensor hρ _ s,
-      one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near x, h_weil (toGp s) k hs]
-  exact ⟨h_pcr, by simp [h_frob]⟩
+  exact ⟨h_pcr, Algebra.TensorProduct.eval₂_X_sub_C_eq_zero_of_unit_period
+    (φ := MulSemiringAction.toAlgHom ℤ_[p] Bmax ((ofAdd k, toGp s) : FrobGal))
+    (f := (ρ s).restrictScalars ℤ_[p]) (hρ s) (hy.map (toBmaxTensor T O))
+    ((rTensor_toBmaxTensor _ _).trans (congrArg _ (h_weil (toGp s) k hs)))
+    fun x ↦ linearFrob_apply h_pcr hs (one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near x)⟩
 
 end UnramifiedChar
 
