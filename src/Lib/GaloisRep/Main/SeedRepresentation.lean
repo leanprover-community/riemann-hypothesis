@@ -16,6 +16,9 @@ import Lib.Shimura.IntegralModel.PELDataExistence
 import Lib.Shimura.IntegralModel.TowerExistence
 import Lib.Shimura.ThetaModuli.UniversalFamily
 import Lib.Shimura.Transfer.WeightOccurs
+import TauCeti.NumberTheory.NumberField.CMField.SafePlace
+import TauCeti.RepresentationTheory.EquivariantExtension
+import TauCeti.RingTheory.DedekindDomain.PrimeCompl
 
 /-!
 # Seed representations: odd rank, a cuspidal type and free jumps
@@ -56,35 +59,6 @@ Known; see `Lib.GaloisRep.Main.OddRank` for sources.
 
 open NumberField Matrix New Variety Period IsLocalization RingHom Subgroup Gf
 
-/-- Moving a coset representative at a split place. Let the cosets modulo the level `levelGU n 𝔑`
-of `toFinGL y₀ * invTransposeGL u₀` and of `x` agree, and let `𝔑 ∉ star w` for the split place `w`.
-Then for some `c` at `w` and all `y : GL n E` and `g` at `w`, the cosets of
-`toFinGL (y * y₀) * invTransposeGL (u₀ * ofSplitPlace w (c * g))` and of
-`toFinGL y * (x * conjAtSplit w g)` agree. -/
-private lemma New.GaloisRep.exists_forall_mk_eq_mk_mul_conjAtSplit {E : Type} [Field E] [CMBase E]
-    {n : Type} [Fintype n] [DecidableEq n] {𝔑 : 𝓞 E} {y₀ : GL n E} {u₀ : Gf E n}
-    {x : GL n (𝔸f E)}
-    (h_coset : (⟦toFinGL y₀ * invTransposeGL u₀.val⟧ : GL n (𝔸f E) ⧸ levelGU n 𝔑) = ⟦x⟧)
-    {w : SplitFinPlace E} (hw : 𝔑 ∉ (star w.val).asIdeal) :
-    ∃ c : GL n (LocField (w : FinPlace E)),
-      ∀ (y : GL n E) (g : GL n (LocField (w : FinPlace E))),
-        (⟦toFinGL (y * y₀) * invTransposeGL (u₀ * ofSplitPlace w.prop (c * g)).val⟧ :
-            GL n (𝔸f E) ⧸ levelGU n 𝔑) =
-          ⟦toFinGL y * (x * conjAtSplit w g)⟧ := by
-  set κ : GL n (𝔸f E) := (toFinGL y₀ * invTransposeGL u₀.val)⁻¹ * x
-  have h_mem : κ ∈ levelGU n 𝔑 := QuotientGroup.eq.mp h_coset
-  -- This level element is its component `conjAtSplit w c` at `w`, `star w`, itself in the level,
-  -- times an element that commutes with every `conjAtSplit w g`.
-  obtain ⟨h_loc, h_comm⟩ := conjAtSplit_dualComponent hw h_mem
-  set c : GL n (LocField (w : FinPlace E)) := dualComponent w κ
-  refine ⟨c, fun y g ↦ QuotientGroup.eq.mpr ?_⟩
-  have h_elt : (toFinGL (y * y₀) * invTransposeGL (u₀ * ofSplitPlace w.prop (c * g)).val)⁻¹ *
-      (toFinGL y * (x * conjAtSplit w g)) = (conjAtSplit w c)⁻¹ * κ := by
-    simpa [mul_assoc, κ] using!
-      (h_comm g).symm.inv_mul_cancel
-  rw [h_elt]
-  exact mul_mem (inv_mem h_loc) h_mem
-
 namespace New.GaloisRep
 
 section FrameExtension
@@ -95,33 +69,6 @@ variable {E : Type} [Field E] [CMBase E] {n W : Type} [Fintype n] [DecidableEq n
     (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
   (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f)
 include h_rat h_level
-
-/-- Let rational unitary matrices act on the function `f` on `Gf E n` through `ξ` (`h_rat`), and
-let `f` be invariant at level `𝔑` (`h_level`). If the cosets modulo `levelGU n 𝔑` of
-`toFinGL z * invTransposeGL t` and of `toFinGL z' * invTransposeGL u` agree, then
-`ξ z (f t) = ξ z' (f u)`. -/
-private lemma apply_eq_apply_of_mk_eq_mk {z z' : GL n E} {t u : Gf E n}
-    (h_eq : (⟦toFinGL z * invTransposeGL t.val⟧ : GL n (𝔸f E) ⧸ levelGU n 𝔑) =
-      ⟦toFinGL z' * invTransposeGL u.val⟧) :
-    ξ z (f t) = ξ z' (f u) := by
-  -- With `z' = z * y`, the matrix `y` is unitary, since `u` and `t` both give definite frames for
-  -- the form `1`.
-  have h_frame (u : Gf E n) : IsSignedFrameFor (invTransposeGL u.val) 1 1 :=
-    isSignedFrameFor_one (entryConj u)
-  obtain ⟨y, rfl⟩ : ∃ a : GL n E, z * a = z' := mul_left_surjective z z'
-  have h_mem : (invTransposeGL t.val)⁻¹ * (toFinGL y * invTransposeGL u.val) ∈ levelGU n 𝔑 := by
-    simpa [mul_assoc] using QuotientGroup.eq.mp h_eq
-  have h_scalar :
-      IsScalarFrame ((invTransposeGL t.val)⁻¹ * toFinGL y * invTransposeGL u.val)⁻¹ 1 := by
-    simpa [mul_assoc] using levelGU.isScalarFrame_inv_one h_mem
-  have hy : y ∈ U (1 : Matrix n n E) := mem_unitaryGroupOf_iff.2 <|
-    ((h_frame u).conjTranspose_mul_mul_eq_smul (h_frame t) h_scalar).trans (by simp)
-  obtain ⟨c, hc_f, hc⟩ := h_rat y hy
-  have h_stab : t⁻¹ * c * u ∈ rightStabilizer f :=
-    h_level _ (by simpa [← hc, mul_assoc] using h_mem)
-  have h_fix : f (t * (t⁻¹ * c * u)) = f t := h_stab t
-  have h_ft : f t = ξ y (f u) := by simpa [← hc_f u, mul_assoc] using h_fix.symm
-  simp [h_ft]
 
 /-- Extension of a function `f` on `Gf E n`, on which rational unitary matrices act through `ξ`
 (`h_rat`) and which is invariant at level `𝔑` (`h_level`), to a function `φ` on `GL n (𝔸f E)`. `φ`
@@ -139,46 +86,29 @@ lemma exists_frame_extension :
         ∃ L : (Gf E n → W) →ₗ[ℂ] W, ∀ (y : GL n E) (g : GL n (LocField (w : FinPlace E))),
         φ (toFinGL y * (x * conjAtSplit w g)) =
           ξ y (L (rightRegular ℂ (Gf E n) W (ofSplitPlace w.property g) f)) := by
-  have h_frame (u : Gf E n) : IsSignedFrameFor (invTransposeGL u.val) 1 1 :=
-    isSignedFrameFor_one (entryConj u)
-  let Q (p : GL n E × Gf E n) : GL n (𝔸f E) ⧸ levelGU n 𝔑 := ⟦toFinGL p.1 * invTransposeGL p.2.val⟧
-  let φ (x : GL n (𝔸f E)) : W := Q.extend (fun p ↦ ξ p.1 (f p.2)) 0 ⟦x⟧
-  -- Well defined: if `(z * y, u)` and `(z, t)` give the same coset, then `y` is unitary, since
-  -- `u` and `t` both give definite frames for the form `1`.
-  have h_factors : (fun p : GL n E × Gf E n ↦ ξ p.1 (f p.2)).FactorsThrough Q :=
-    fun _ _ h_eq ↦ apply_eq_apply_of_mk_eq_mk ξ h_rat h_level h_eq
-  have hφ {p : GL n E × Gf E n} {x : GL n (𝔸f E)} (h : Q p = ⟦x⟧) : φ x = ξ p.1 (f p.2) := by
-    simp [φ, ← h, h_factors.extend_apply]
-  have hφ_zero {x : GL n (𝔸f E)} (h : ¬∃ p : GL n E × Gf E n, Q p = ⟦x⟧) : φ x = 0 :=
-    Q.extend_apply' (fun p : GL n E × Gf E n ↦ ξ p.1 (f p.2)) 0 ⟦x⟧ h
-  have h_move {p : GL n E × Gf E n} {x : GL n (𝔸f E)} (h : Q p = ⟦x⟧) {w : SplitFinPlace E}
-      (hw : 𝔑 ∉ (star w.val).asIdeal) :
-      ∃ c : GL n (LocField (w : FinPlace E)),
-        ∀ (y : GL n E) (g : GL n (LocField (w : FinPlace E))),
-          Q (y * p.1, p.2 * ofSplitPlace w.prop (c * g)) = ⟦toFinGL y * (x * conjAtSplit w g)⟧ :=
-    exists_forall_mk_eq_mk_mul_conjAtSplit h hw
-  refine ⟨φ, fun g ↦ ?_, fun x k hk ↦ ?_, fun x hx ↦ ?_, fun w hw x ↦ ?_⟩
-  · simpa using hφ (p := (1, g)) (by simp [Q])
-  · simp [φ, hk]
-  · -- A coset of `toFinGL y * invTransposeGL u` consists of definite frames.
-    refine hφ_zero fun ⟨⟨y, u⟩, hp⟩ ↦ hx ?_
-    simpa [ratConj, mul_assoc] using
-      IsSignedFrame.mul ⟨1, h_frame u⟩ y (QuotientGroup.eq.mp hp).left
-  · -- The linear map at `x`: evaluate a translate at `p.2` and apply `ξ p.1`, or `0` off the
-    -- cosets.
-    by_cases hx : ∃ p : GL n E × Gf E n, Q p = ⟦x⟧
-    · obtain ⟨p, hp⟩ := hx
-      obtain ⟨c, hc⟩ := h_move hp hw
-      refine ⟨ξ p.1 ∘ₗ LinearMap.proj p.2 ∘ₗ rightRegular ℂ (Gf E n) W (ofSplitPlace w.prop c),
-        fun y g ↦ ?_⟩
-      simpa [mul_assoc] using hφ (hc y g)
-    · refine ⟨0, fun y g ↦ ?_⟩
-      have h_none : ¬∃ p : GL n E × Gf E n, Q p = ⟦toFinGL y * (x * conjAtSplit w g)⟧ := by
-        -- Otherwise, moving back by `y⁻¹` and `g⁻¹` puts `x` on one of the cosets.
-        rintro ⟨p, hp⟩
-        obtain ⟨c, hc⟩ := h_move hp hw
-        exact hx ⟨_, (hc y⁻¹ g⁻¹).trans (by simp [mul_assoc])⟩
-      simp [hφ_zero h_none]
+  let j : Gf E n →* GL n (𝔸f E) := (invTransposeGL (n := n)).toMonoidHom.comp (U 1).subtype
+  have h_frame (u : Gf E n) : IsSignedFrameFor (j u) 1 1 := isSignedFrameFor_one (entryConj u)
+  -- Overlap compatibility: if `(j t)⁻¹ * toFinGL y * j u ∈ levelGU n 𝔑`, then `y` is unitary
+  -- because `u` and `t` both give definite frames for the form `1`.
+  have hcompat : ξ.CosetCompatible toFinGL j (levelGU n 𝔑) f :=
+    (ξ.cosetCompatible_iff ..).2 fun y t u h_mem ↦ by
+      have hy : y ∈ U (1 : Matrix n n E) := mem_unitaryGroupOf_iff.2 <|
+        ((h_frame u).conjTranspose_mul_mul_eq_smul (h_frame t)
+          (levelGU.isScalarFrame_inv_one h_mem)).trans (by simp)
+      obtain ⟨c, hc_f, hc⟩ := h_rat y hy
+      have h_fix : f (t * (t⁻¹ * c * u)) = f t := h_level (t⁻¹ * c * u) (by
+        change j (t⁻¹ * c * u) ∈ _; rwa [map_mul, map_mul, map_inv, show j c = toFinGL y from hc]) t
+      rwa [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, hc_f] at h_fix
+  refine ⟨ξ.cosetExtension toFinGL j (levelGU n 𝔑) f,
+    ξ.cosetExtension_apply_map _ _ _ f hcompat,
+    fun x _ hk ↦ ξ.cosetExtension_mul_right _ _ _ f x hk,
+    fun x hx ↦ ξ.cosetExtension_eq_zero_of_not_exists _ _ _ f fun ⟨y, u, hp⟩ ↦ hx ?_,
+    fun w hw ↦ ξ.exists_linearMap_cosetExtension_mul_right _ _ _ f (ofSplitPlace w.prop)
+      (conjAtSplit w) hcompat (fun _ ↦ rfl) fun κ hκ ↦
+      ⟨dualComponent w κ, (conjAtSplit_dualComponent hw hκ).imp_right fun h _ ↦ (h _).symm⟩⟩
+  -- A coset of `toFinGL y * invTransposeGL u` consists of definite frames.
+  have h_mul := IsSignedFrame.mul ⟨1, h_frame u⟩ y (QuotientGroup.eq.mp hp).left
+  rwa [ratConj, mul_inv_cancel_left, smul_one] at h_mul
 
 end FrameExtension
 
@@ -248,23 +178,12 @@ lemma New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm {E : Type} [Field E] 
     {d : ℕ}
     [HasQuadSubfield d E] {w : FinPlace E} (hq_prime : w.q.Prime) (hd_notMem : ↑d ∉ w.asIdeal) :
     IsSplitPrimeToDisc (w.below (QuadField d)) := by
-  -- The residue field at `w` has prime order and the class of `d` is nonzero, so it generates the
-  -- additive group: `betaK d ≡ c * d` modulo `w` for an integer `c`.
-  obtain ⟨c, hc⟩ :
-      Ideal.Quotient.mk w.asIdeal (algebraMap (𝓞 (QuadField d)) (𝓞 E) (QuadField.betaK d)) ∈
-        AddSubgroup.zmultiples (Ideal.Quotient.mk w.asIdeal (d : 𝓞 E)) :=
-    mem_zmultiples_of_prime_card (hp := ⟨hq_prime⟩) (Ideal.absNorm_eq_natCard _).symm
-      (mt Ideal.Quotient.eq_zero_iff_mem.mp hd_notMem)
-  have hx_mem :
-      QuadField.betaK d - ((c * d : ℤ) : 𝓞 (QuadField d)) ∈ (w.below (QuadField d)).asIdeal :=
-    Ideal.mem_comap.mpr (by simpa using Ideal.Quotient.eq.mp hc.symm)
-  refine ⟨c * d, hx_mem, 1 - 2 * c * QuadField.sqrtNegDInt d,
-    2 * c * QuadField.sqrtNegDInt d + 1, ?_⟩
-  -- A Bézout relation, from `star (betaK d) = 1 - betaK d` and `(2 * betaK d - 1) ^ 2 = -d`.
-  have h_sq : (2 * QuadField.betaK d - 1) ^ 2 = -(d : 𝓞 (QuadField d)) := QuadField.sqrtNegDInt_sq d
-  simp only [star_sub, QuadField.star_betaK, QuadField.sqrtNegDInt, Int.cast_mul, Int.cast_natCast,
-    star_mul', star_intCast, star_natCast]
-  linear_combination (-2 * (c : 𝓞 (QuadField d))) * h_sq
+  rw [show w.below (QuadField d) = w.under (𝓞 (QuadField d)) by ext1; rfl]
+  exact TauCeti.exists_sub_intCast_mem_of_prime_absNorm (d := (d : ℤ))
+    (by change _ + star _ = 1; rw [QuadField.star_betaK]; ring) ⟨-QuadField.sqrtNegDInt d, by
+      change _ = (QuadField.betaK d - star (QuadField.betaK d)) * _
+      rw [QuadField.star_betaK, Int.cast_natCast]
+      linear_combination QuadField.sqrtNegDInt_sq d⟩ hq_prime (by exact_mod_cast hd_notMem)
 
 /-- If `r` satisfies `JumpsRelAt r A OccursIn J` and the Hodge–Tate jumps of `decompRep r A` are
 counted by `k`, then every integer `m` in `J` at the embedding induced by `L.e` lies in
@@ -398,19 +317,8 @@ place `w` exactly when `G w` holds. -/
 lemma New.GaloisRep.disjoint_iInf_primeCompl_iff {E : Type} [Field E] [NumberField E] [IsCMField E]
     (G : FinPlace E → Prop) (w : FinPlace E) :
     Disjoint (⨅ (u : FinPlace E) (_ : G u), u.asIdeal.primeCompl : Submonoid (𝓞 E)).carrier
-        w.asIdeal ↔ G w := by
-  -- An element `y` lying in `w` and in no other place is such an integer unless `G w` holds.
-  -- It is a level with prescribed places `{w}`, for the whole group and the integer `N = 1`.
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, ∀ u : FinPlace E, y ∈ u.asIdeal ↔ u = w := by
-    obtain ⟨y, -, hy_mem, -⟩ :=
-      exists_levelGU_invTransposeGL_le (n := Unit) isOpen_univ le_top (S := {w})
-        (fun u hu ↦ Or.inl hu) 1
-    exact ⟨y, by simpa [Ideal.one_notMem] using hy_mem⟩
-  simp only [Set.disjoint_left, Submonoid.mem_carrier, SetLike.mem_coe, Submonoid.mem_iInf,
-    Ideal.mem_primeCompl_iff]
-  refine ⟨fun h_disj ↦ ?_, fun hG_w z hz ↦ hz w hG_w⟩
-  by_contra hG_w
-  exact h_disj (fun u hu hyu ↦ hG_w ((hy u).1 hyu ▸ hu)) ((hy w).2 rfl)
+        w.asIdeal ↔ G w :=
+  TauCeti.HeightOneSpectrum.disjoint_iInf_primeCompl_iff G
 
 /-- Let `ψ ≠ 0` lie in `definiteForms 𝔑 ξ`, with `𝔑 ≠ 0`, and let the ideles `x` of `QuadField d`
 act on `ψ` through the central scalars by `ω x` (`hψ_cen`). Let the scalar matrix of `x̄`, for `x`
@@ -535,7 +443,7 @@ private lemma New.GaloisRep.comp_algebraMap_eq_of_isSafe {ℓ : ℕ} {E : Type} 
   refine (InfinitePlace.mk_eq_iff.mp (by subsingleton)).resolve_right fun h ↦ hw_conj w₀ ?_ h𝔑_w₀
   ext x
   -- `x` lies in a place exactly when its image has norm below `1`; compare the two embeddings.
-  simpa [← hv_below, ← hs, ← hε, map_star_CM] using
+  simpa [← hv_below, ← hs, ← hε, map_star_CM, -IsCMField.star_eq_complexConj] using
     congrArg (fun z : ℂ ↦ ‖ιℓ z‖ < 1) (RingHom.congr_fun h x).symm
 
 open scoped Classical in
@@ -602,25 +510,6 @@ private lemma New.GaloisRep.isSafe_and_mem_of_mem_iff {ℓ : ℕ} {E : Type} {d 
     (∀ᶠ w : FinPlace E in
       pure v ⊔ Filter.principal {w : FinPlace E | w' = w ∧ w' ∉ S ∧ star w' ∉ S}, IsSafe 𝔑 w) ∧
     𝔑 ∉ (star w₀).asIdeal ∧ 𝔑 ∈ w₁.asIdeal ∧ 𝔑 ∉ (star w₁).asIdeal := by
-  simp [IsSafe, h𝔑_mem, levelPlaces]
-  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
-    FinPlace.natCast_mem_iff_mem_below]
-
-open scoped Classical in
-/-- A place `u` of `E` is safe for `𝔑` (`IsSafe`) if the place below it satisfies
-`IsSplitPrimeToDisc`, neither that place nor its conjugate lies below `w₁` or below a place of `S`,
-and it is prime to `N`; here `𝔑` lies exactly in the places that contain `N` and in those of
-`levelPlaces d S w₀ w₁ w'`. -/
-private lemma New.GaloisRep.isSafe_of_notMem_image_below {E : Type} {d : ℕ}
-    [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E]
-    {S : Finset (FinPlace E)} {w₀ w₁ w' u : FinPlace E} {N : ℕ+} {𝔑 : 𝓞 E}
-    (h𝔑_mem : ∀ w : FinPlace E,
-      𝔑 ∈ w.asIdeal ↔ ((N : ℕ) : 𝓞 E) ∈ w.asIdeal ∨ w ∈ levelPlaces d S w₀ w₁ w')
-    (hu_split : IsSplitPrimeToDisc (u.below (QuadField d)))
-    (hu_far : u.below (QuadField d) ∉ (insert w₁ S).image (FinPlace.below (QuadField d)) ∧
-      star (u.below (QuadField d)) ∉ (insert w₁ S).image (FinPlace.below (QuadField d)) ∧
-      ((N : ℕ) : 𝓞 (QuadField d)) ∉ (u.below (QuadField d)).asIdeal) :
-    IsSafe 𝔑 u := by
   simp [IsSafe, h𝔑_mem, levelPlaces]
   grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
     FinPlace.natCast_mem_iff_mem_below]
@@ -814,14 +703,12 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
   -- level divisible by `N`, which lies in neither `w₀` nor `w'`.
   obtain ⟨Ψ, ⟨hv₀, hΨ⟩, N, hN, h_model⟩ := exists_pel a τ₀ {w₀, w'}
   -- An auxiliary split place `w₁`, away from `S`, `w'` and `N`, makes the level neat.
-  have h_far (w : FinPlace E) : ∀ᶠ x : FinPlace E in .cofinite, (x ∉ S ∧ star x ∉ S ∧ ↑d ∉ x.1) ∧
-      x.below (QuadField d) ∉ (insert w S).image (.below _) ∧
-      star (x.below (QuadField d)) ∉ (insert w S).image (.below _) ∧ ↑(N : ℕ) ∉ (x.below _).1 :=
-    (eventually_notMem_star_notMem d S).and
-      ((tendsto_place_comap_cofinite (algebraMap ..)).eventually (eventually_notMem_star_notMem ..))
   obtain ⟨w₁, hw₁, ⟨⟨hw₁S, hw₁S', -⟩, hw₁_far⟩, h_neat⟩ :=
     ((frequently_prime_q.mono fun _ ↦ isSplit_of_q_prime).and_eventually
-      ((h_far w').and (eventually_isNeat (n := Fin a)))).exists
+      (((eventually_notMem_star_notMem d S).and
+        ((tendsto_place_comap_cofinite (algebraMap (QuadField d) E)).eventually
+          (eventually_notMem_star_notMem (N : ℕ) ((insert w' S).image (.below _))))).and
+        (eventually_isNeat (n := Fin a)))).exists
   -- A level `𝔑` that lies exactly in the places of `levelPlaces d S w₀ w₁ w'` and those containing
   -- `N`, whose elements fix `f`, are `≡ 1` modulo `w₀` and lie in `proIwahori` at `w₁`.
   have h_cover :
@@ -891,9 +778,15 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
     hv₀ hμ hω h_unr ht_poly (jumps κ D.rank) h_occurs_J h_s₀
   -- Almost all places of prime norm are safe; `hF_good` covers `v` and `w'`.
   have h_ev : ∀ᶠ w in (mostFrobenii E).map (·.place), IsSafe D.level w :=
-    eventually_mostFrobenii (h_far w₁) fun y ⟨⟨_, _, hyd⟩, h_off⟩ ↦
-      isSafe_of_notMem_image_below h𝔑_mem (isSplitPrimeToDisc_below_of_prime_norm y.prime_q hyd)
-        h_off
+    eventually_mostFrobenii (TauCeti.finite_setOf_prime_absNorm_and_not_isSafePlace (E := E)
+      (β₀ := QuadField.betaK d) (by change _ + star _ = 1; rw [QuadField.star_betaK]; ring)
+      (Ideal.span_singleton_eq_bot.not.mpr h_neat.1)).compl_mem_cofinite fun y hy ↦ by
+      obtain ⟨h_split, h_not, h_conj⟩ := not_not.mp fun h ↦ hy ⟨y.prime_q, h⟩
+      refine ⟨by rwa [show y.place.below (QuadField d) = y.place.under (𝓞 (QuadField d)) by
+          ext1; rfl], mt (Ideal.span_singleton_le_iff_mem _).mpr h_not,
+        fun u hu ↦ mt (Ideal.span_singleton_le_iff_mem _).mpr (h_conj u (by
+          ext1; ext z; exact (congrArg (z ∈ ·.asIdeal) hu).to_iff.trans
+            ((y.place.under (𝓞 (QuadField d))).mem_asIdeal_conjPlace_iff z).symm))⟩
   exact ⟨ρ', hρ', (Filter.eventually_sup.mpr ⟨h_ev, hF_good⟩).mono hρ'_safe⟩
 
 /-- A weak form of a case of the theorem on Galois representations attached to cohomological
