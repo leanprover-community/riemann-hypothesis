@@ -276,8 +276,7 @@ lemma toSmoothForm_typeProjection (c : (i : O.ChosenIndex) → (ResField (O.chos
   -- The chosen lift is supported at the places of `O`, so it equals its components there.
   simp only [Set.coe_toFinset, Gf.componentOn_eq_self, liftResidue_mem_supportedOn,
     ← O.toSmoothForm_formAction]
-  simp only [typeProjection, DescentPair.groupAlgAction, asAlgebraHom_def, lift_apply, Finsupp.sum,
-    LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, map_sum, map_smul]
+  simp [typeProjection, DescentPair.groupAlgAction, asAlgebraHom_def, lift_apply, Finsupp.sum]
 
 /-- Let the labels `c` at the chosen places of `O` form a lift setting with the twist `ϑ`. Let the
 form `y` of `O` be integral above `ℓ`: `ιℓ` sends its values at the points integral above `ℓ` to
