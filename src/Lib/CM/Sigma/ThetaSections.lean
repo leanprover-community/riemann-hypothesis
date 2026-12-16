@@ -1,15 +1,11 @@
 module
 
-import Mathlib.Analysis.Calculus.Deriv.Inverse
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.TotallySplit
-import TauCeti.Analysis.Analytic.ExtractZeros
-import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
-import Lib.General.Groups.CongruenceSubgroups
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
@@ -81,6 +77,63 @@ of Λ. -/
 instance isAppellHumbert_multiplier : IsAppellHumbert C.hermitianForm C.multiplier :=
   .mul_riemannPhase _
 
+/-! ### Bridge to Tau Ceti's normalised pointed lattice and Appell–Humbert API
+
+Identify `C` with Tau Ceti's `PeriodPair.IsNormalizedPointed`, its sigma/theta/cubic functions with
+`reducedSigma`, `translatedTheta`, and `cubicSection`, and its sections with `thetaSpace`. -/
+section TauCetiBridge
+open TauCeti AppellHumbertData ZLattice
+
+private lemma isNormalizedPointed : C.IsNormalizedPointed C.t C.a₁ :=
+  ⟨C.t_notMem, by rw [two_mul]; exact C.two_t_mem, C.g₂_eq, C.a₁_sq⟩
+
+private lemma hermitianForm_eq_sigmaSignData_form :
+    (C.hermitianForm : ℂ →L[ℝ] ℂ →L[ℂ] ℂ) = (sigmaSignData C.Λ).form := by
+  ext l
+  rw [hermitianForm_apply, form_sigmaSignData_apply, area, ← C.covolume_lattice, mul_comm (1 : ℂ)]
+
+private lemma sigma_eq_reducedSigma : C.σ = C.reducedSigma := by
+  have hD : (isAppellHumbert_hermitianForm (L := C.periodPair)).toAppellHumbertData =
+      sigmaSignData C.Λ :=
+    AppellHumbertData.ext C.hermitianForm_eq_sigmaSignData_form <| funext fun l ↦
+      Subtype.ext (by rw [semichar_sigmaSignData, coe_sigmaSign]; rfl)
+  exact PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData
+    (hD ▸ isAppellHumbert_hermitianForm.mem_thetaSpace_toAppellHumbertData.mpr sigma_mem_thetaSpace)
+    deriv_sigma_zero
+
+private lemma twistedTranslate_eq (n : ℕ) (u : ℂ) (f : ℂ → ℂ) :
+    C.twistedTranslate n u f = (n • sigmaSignData C.Λ).twistedTranslate u f := funext fun z ↦ by
+  rw [twistedTranslate, thetaShift_apply_apply, twistedTranslate_apply, form_nsmul,
+    ← C.hermitianForm_eq_sigmaSignData_form]
+
+private lemma theta_eq_translatedTheta : C.θ = C.translatedTheta C.t := funext fun z ↦ by
+  simp only [θ, translatedTheta_def, C.twistedTranslate_eq 1, one_smul, twistedTranslate_apply,
+    map_zero, zero_add, neg_add, exp_add, C.sigma_eq_reducedSigma, mul_assoc, mul_div_assoc,
+    mul_div_mul_left _ _ (exp_ne_zero _)]
+
+private lemma translatedYThetaCube_eq : C.translatedYThetaCube = C.cubicSection C.t C.a₁ :=
+  funext fun z ↦ by
+    simp only [translatedYThetaCube, cubicSection_def, Pi.mul_apply, Pi.sub_apply, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul, C.sigma_eq_reducedSigma, C.theta_eq_translatedTheta]
+
+private noncomputable abbrev thetaData : AppellHumbertData C.Λ :=
+  sigmaSignData C.Λ + ofAddChar ((sigmaSignData C.Λ).riemannChar C.t)
+
+private lemma multiplier_eq_semichar {l : ℂ} (hl : l ∈ C.Λ) :
+    C.multiplier l = (C.thetaData.semichar ⟨l, hl⟩ : ℂ) := by
+  simp [multiplier, thetaData, RealComplexForm.riemannPhase, riemannForm_hermitianForm, area,
+    C.covolume_lattice, sigmaSign, coe_sigmaSign, Circle.coe_exp, mul_comm (conj l), mul_right_comm]
+
+private lemma mem_sections_iff_mem_thetaSpace {n : ℕ} {f : ℂ → ℂ} :
+    f ∈ C.sections n ↔ f ∈ (n • C.thetaData).thetaSpace := by
+  have hD : (C.isAppellHumbert_multiplier.nsmul n).toAppellHumbertData = n • C.thetaData := by
+    refine AppellHumbertData.ext ?_ (funext fun l ↦ Subtype.ext ?_)
+    · rw [form_nsmul, thetaData, form_add_ofAddChar, ← C.hermitianForm_eq_sigmaSignData_form]; rfl
+    · rw [semichar_nsmul, Pi.pow_apply, Circle.coe_pow, ← C.multiplier_eq_semichar l.property]; rfl
+  exact hD ▸ (C.isAppellHumbert_multiplier.nsmul n).mem_thetaSpace_toAppellHumbertData.symm
+
+end TauCetiBridge
+
 /-- The function `θ` of a CM lattice `C` is a section of degree one, meaning a theta function for
 `Λ` with hermitian form H and multiplier χ. Here `θ` is related to the sigma function σ of `Λ` by
 σ² = θ²·x off t + Λ, where x(z) = ℘(z + t) − ℘(t). -/
@@ -103,24 +156,6 @@ lemma theta_zero : C.θ 0 = 1 := by simp [θ, thetaShift_apply, t_notMem]
 translate `−t + Λ`. -/
 @[simp]
 lemma theta_eq_zero_iff : C.θ z = 0 ↔ z + C.t ∈ C.Λ := by simp [θ, thetaShift_apply, t_notMem]
-
-/-- Twisted translation preserves a simple zero since the exponential factor never vanishes. -/
-private lemma deriv_twistedTranslate_ne_zero {f : ℂ → ℂ} {u z : ℂ} (hf : Differentiable ℂ f)
-    (hz : f (z + u) = 0) (hd : deriv f (z + u) ≠ 0) :
-    deriv (C.twistedTranslate 1 u f) z ≠ 0 := by
-  rw [twistedTranslate, one_smul]
-  change deriv (fun w ↦ cexp (-(C.hermitianForm u w + C.hermitianForm u u / 2)) * f (w + u)) z ≠ 0
-  rw [deriv_fun_mul (by fun_prop) (by fun_prop), hz, mul_zero, zero_add, deriv_comp_add_const]
-  exact mul_ne_zero (exp_ne_zero _) hd
-
-/-- The zeros of θ, the twisted translate of the sigma function by t normalised to θ(0) = 1, are
-simple: where z + t lies in the lattice Λ, that is, where θ vanishes, the derivative of θ is not
-zero. -/
-lemma deriv_θ_ne_zero (hz : z + C.t ∈ C.Λ) : deriv C.θ z ≠ 0 := by
-  unfold θ
-  rw [deriv_div_const]
-  exact div_ne_zero (C.deriv_twistedTranslate_ne_zero (by fun_prop)
-    (sigma_eq_zero_iff.mpr hz) (deriv_sigma_ne_zero hz)) (by simp [thetaShift_apply, t_notMem])
 
 /-- The twisted translation by a point l of the lattice Λ, θ ↦ (z ↦ exp(−H(l, z) − H(l,
 l)/2)·θ(z + l)), multiplies θ by χ(l), the multiplier of θ at l. -/
@@ -191,26 +226,14 @@ lemma sigma_add_two_t (z : ℂ) :
 of C, is even: θ(−z) = θ(z). -/
 @[simp]
 lemma theta_neg (z : ℂ) : C.θ (-z) = C.θ z := by
-  -- `σ` is odd, and the functional equation for the period `2t` compares `z + t` with `z - t`.
-  have h_period : C.σ (z + C.t) = -cexp (2 * C.hermitianForm C.t z) * C.σ (z - C.t) := by
-    rw [← sub_add_add_cancel z C.t C.t, C.sigma_add_two_t, map_sub, mul_sub, sub_add_cancel]
-  suffices h : cexp (C.hermitianForm C.t z) * C.σ (-z + C.t) =
-      cexp (-C.hermitianForm C.t z) * C.σ (z + C.t) by
-    simpa [-hermitianForm_apply, θ, thetaShift_apply, exp_add, exp_neg, t_notMem, fieldEq] using h
-  rw [neg_add_eq_sub, ← neg_sub z, sigma_neg, h_period, two_mul, exp_add, exp_neg]
-  field
+  exact C.theta_eq_translatedTheta ▸ C.translatedTheta_even C.isNormalizedPointed.two_mul_mem z
 
 /-- For z outside the lattice Λ, θ(z)² = (℘(z) − ℘(t))·σ(z)², with σ the sigma function of Λ, t the
 point of order two of C and θ the twisted translate of σ by t with θ(0) = 1. -/
 lemma theta_sq (hz : z ∉ C.Λ) : C.θ z ^ 2 = (℘[C.periodPair] z - ℘[C.periodPair] C.t) * C.σ z ^
   2 := by
-  -- `θ z ^ 2 = θ (-z) * θ z` is `σ (t - z) * σ (t + z) / σ t ^ 2`; use the addition formula.
-  rw [show C.θ z ^ 2 = C.θ (-z) * C.θ z by rw [theta_neg, sq]]
-  suffices h : C.σ (-z + C.t) * C.σ (z + C.t) =
-      C.σ C.t ^ 2 * (℘[C.periodPair] z - ℘[C.periodPair] C.t) * C.σ z ^ 2 by
-    simpa [θ, thetaShift_apply, exp_add, exp_neg, t_notMem, fieldEq] using h
-  rw [neg_add_eq_sub, add_comm z]
-  linear_combination sigma_add_mul_sigma_sub C.t_notMem hz
+  rw [C.theta_eq_translatedTheta, C.sigma_eq_reducedSigma]
+  exact C.translatedTheta_sq C.t_notMem C.isNormalizedPointed.two_mul_mem hz
 
 /-! ### The curve in the coordinates x, y, and the addition formula for θ -/
 
@@ -290,16 +313,10 @@ lemma weierstrass_equation :
 w, where x(z) = ℘(z + t) − ℘(t) is `translatedX` and σ is the sigma function of Λ. -/
 lemma theta_add_mul_theta_sub (w : ℂ) :
     C.θ (z + w) * C.θ (z - w) = C.θ z ^ 2 * (C.θ w ^ 2 - C.translatedX z * C.σ w ^ 2) := by
-  -- For `w ∉ Λ`, by `theta_sq`, this is the addition formula for `σ` at `z + t` and `w`.
-  revert w
-  refine C.eq_of_eq_off_lattice 0 (by fun_prop) (by fun_prop) fun w hw ↦ ?_
-  rw [add_zero] at hw
-  suffices h : C.σ (z + w + C.t) * C.σ (z - w + C.t) = C.σ (z + C.t) ^ 2 * C.σ w ^ 2 *
-      (℘[C.periodPair] w - ℘[C.periodPair] C.t - C.translatedX z) by
-    simpa [↓theta_sq, -hermitianForm_apply, θ, thetaShift_apply, exp_add, exp_neg, exp_sub,
-      t_notMem, hw, fieldEq] using h
-  rw [add_right_comm z, sub_add_eq_add_sub, translatedX]
-  linear_combination sigma_add_mul_sigma_sub hz hw
+  rw [C.theta_eq_translatedTheta, C.sigma_eq_reducedSigma,
+    C.isNormalizedPointed.translatedTheta_add_mul_translatedTheta_sub,
+    C.isNormalizedPointed.reducedSigma_sq_eq_mul_translatedTheta_sq hz, translatedX]
+  ring
 
 end OffShiftLattice
 
@@ -325,55 +342,13 @@ lemma exists_notMem_and_add_t_notMem : ∃ z : ℂ, z ∉ C.Λ ∧ z + C.t ∉ C
   simp only [neg_mem_iff, neg_add_eq_sub, sub_half, and_self]
   exact fun h ↦ C.t_notMem (by simpa using add_mem h h)
 
-/-- Let `C` be a lattice `Λ` with a point `t` of order two modulo `Λ` (with the normalisations of
-`CMLattice d`). Let `σ` be the sigma function of `Λ`, and let `θ` (`C.θ`) be the translate of `σ` by
-`t` multiplied by an exponential factor, normalised so that `θ(0) = 1`. Then there is a constant `K`
-with `K σ(z)² = x(z) θ(z)²` for all `z ∉ Λ − t`, where `x(z) = ℘(z + t) − ℘(t)`. -/
-lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
-    ∃ K : ℂ, ∀ z : ℂ, z + C.t ∉ C.Λ → K * C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := by
-  -- Evenness of θ makes the left side of the addition formula symmetric in its two arguments.
-  obtain ⟨u, hu₀, hu⟩ := C.exists_notMem_and_add_t_notMem
-  have hσ : C.σ u ≠ 0 := mt sigma_eq_zero_iff.mp hu₀
-  refine ⟨C.translatedX u * C.θ u ^ 2 / C.σ u ^ 2, fun z hz ↦ ?_⟩
-  have hzu := C.theta_add_mul_theta_sub hz u
-  have huz := C.theta_add_mul_theta_sub hu z
-  rw [add_comm u z, ← neg_sub z u, C.theta_neg] at huz
-  field_simp [hσ]
-  linear_combination huz - hzu
-
-/-- The complement of t + Λ, the set on which x and y are holomorphic, is open. -/
-lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
-  C.isClosed_lattice.isOpen_compl.preimage_of_continuous
-
-/-- If `Kσ² = xθ²` holds off `t + Λ` for a constant `K` and `z + t ∉ Λ`, then differentiating it
-at `z` gives `2Kσσ′ = (2y + a₁x)θ² + 2xθθ′`, since `x′ = 2y + a₁x`. -/
-lemma mul_sigma_mul_deriv_sigma_eq_of_mul_sigma_sq_eq {K : ℂ}
-    (hK : ∀ w : ℂ, w + C.t ∉ C.Λ → K * C.σ w ^ 2 = C.translatedX w * C.θ w ^ 2)
-    {z : ℂ} (hz : z + C.t ∉ C.Λ) :
-    K * (2 * C.σ z * deriv C.σ z) =
-      (2 * C.translatedY z + C.a₁ * C.translatedX z) * C.θ z ^ 2 +
-        C.translatedX z * (2 * C.θ z * deriv C.θ z) := by
-  have hx_diff : DifferentiableAt ℂ C.translatedX z := by fun_prop [translatedX]
-  have h_deriv : deriv (fun w ↦ K * C.σ w ^ 2) z = deriv (fun w ↦ C.translatedX w * C.θ w ^ 2) z :=
-    EqOn.deriv (fun w ↦ hK w) C.isOpen_setOf_add_t_notMem hz
-  simpa (disch := fun_prop) using h_deriv
-
 /-- Let Λ be the lattice of `C` with 2-torsion point t, σ the sigma function of Λ, θ = `C.θ`, and
 x(z) = ℘(z + t) − ℘(t) the function `translatedX`. For z with z + t ∉ Λ (so that x(z) is defined),
 σ(z)² = x(z)·θ(z)². -/
 lemma sigma_sq_eq_translatedX_mul_theta_sq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := by
-  -- Kσ² = xθ² for a constant K. The second derivatives at 0, where σ = x = y = 0 and
-  -- σ′ = θ = y′ = 1, are 2K and 2.
-  obtain ⟨K, hK⟩ := C.exists_mul_sigma_sq_eq_translatedX_mul_theta_sq
-  have h_second : deriv (fun w ↦ K * (2 * C.σ w * deriv C.σ w)) 0 =
-      deriv (fun w ↦ (2 * C.translatedY w + C.a₁ * C.translatedX w) * C.θ w ^ 2 +
-        C.translatedX w * (2 * C.θ w * deriv C.θ w)) 0 :=
-    EqOn.deriv (fun w ↦ C.mul_sigma_mul_deriv_sigma_eq_of_mul_sigma_sq_eq hK)
-      C.isOpen_setOf_add_t_notMem (show (0 : ℂ) + C.t ∉ C.Λ by simpa using C.t_notMem)
-  have h_two : K * 2 = 2 := by
-    simpa (disch := fun_prop) [show C.translatedX 0 = 0 by simp [translatedX]] using h_second
-  linear_combination hK z hz - C.σ z ^ 2 / 2 * h_two
+  rw [C.sigma_eq_reducedSigma, C.theta_eq_translatedTheta]
+  exact C.isNormalizedPointed.reducedSigma_sq_eq_mul_translatedTheta_sq hz
 
 /-- The square of θ in terms of the translate of the curve coordinate x by t. -/
 lemma theta_sq_eq_translatedX_add_t_mul_sigma_sq {z : ℂ} (hz : z ∉ C.Λ) :
@@ -386,13 +361,8 @@ G = `translatedYThetaCube` = σ·(σ′θ − σ·(θ′ + ½a₁θ)) has the va
 y(z) = ½(℘′(z + t) − a₁(℘(z + t) − ℘(t))) is `translatedY`. -/
 lemma translatedYThetaCube_eq_translatedY_mul_theta_cube {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.translatedYThetaCube z = C.translatedY z * C.θ z ^ 3 := by
-  -- In G = σσ′θ − σ²(θ′ + ½a₁θ), replace σ² by xθ² and σσ′ by half the derivative of xθ².
-  have h_sq (w : ℂ) (hw : w + C.t ∉ C.Λ) : 1 * C.σ w ^ 2 = C.translatedX w * C.θ w ^ 2 := by
-    rw [one_mul, C.sigma_sq_eq_translatedX_mul_theta_sq hw]
-  have h_def : C.translatedYThetaCube z =
-      C.σ z * (deriv C.σ z * C.θ z - C.σ z * (deriv C.θ z + C.a₁ / 2 * C.θ z)) := rfl
-  linear_combination h_def - (deriv C.θ z + C.a₁ / 2 * C.θ z) * h_sq z hz +
-    C.θ z / 2 * C.mul_sigma_mul_deriv_sigma_eq_of_mul_sigma_sq_eq h_sq hz
+  rw [C.translatedYThetaCube_eq, C.theta_eq_translatedTheta]
+  exact C.isNormalizedPointed.cubicSection_eq_mul_translatedTheta_cube hz
 
 /-- For z with z + t ∉ Λ, both σ(z)² = x(z)θ(z)² and G(z) = y(z)θ(z)³, with x(z) = ℘(z + t) − ℘(t),
 y(z) = ½(℘′(z + t) − a₁x(z)) and G = `translatedYThetaCube`: powers of θ clear the poles of x and
@@ -408,24 +378,17 @@ is the curve equation y² + a₁xy = x³ + x multiplied by θ⁶, with G in the 
 lemma translatedYThetaCube_sq_add (z : ℂ) :
     C.translatedYThetaCube z ^ 2 + C.a₁ * C.σ z ^ 2 * C.θ z * C.translatedYThetaCube z =
       C.σ z ^ 6 + C.σ z ^ 2 * C.θ z ^ 4 := by
-  -- Both sides are entire. Off `t + Λ` this is `weierstrass_equation` times θ⁶, by σ² = xθ² and
-  -- G = yθ³.
-  revert z
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop [translatedYThetaCube]) (by fun_prop) fun z hz ↦ ?_
-  obtain ⟨hσ, hY⟩ := C.sigma_sq_eq_and_translatedYThetaCube_eq z hz
-  rw [show C.σ z ^ 6 = (C.σ z ^ 2) ^ 3 by ring, hσ, hY]
-  linear_combination C.θ z ^ 6 * C.weierstrass_equation hz
+  rw [C.translatedYThetaCube_eq, C.sigma_eq_reducedSigma, C.theta_eq_translatedTheta]
+  exact C.isNormalizedPointed.cubicSection_sq_add z
 
 /-! ### Isogenies and the multiplier of θ -/
 
-/-- Let multiplication by a map the lattice Λ of C into the lattice Λ′ of C′ with degree N, that is,
-a·ā·area(Λ) = N·area(Λ′). Then the hermitian forms H of Λ and H′ of Λ′ satisfy
-H′(au, av) = N·H(u, v). -/
-lemma hermitianForm_mul_of_isIsogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
-    (h_isog : C.IsIsogeny C'.periodPair a N) (u v : ℂ) :
-    C'.hermitianForm (a * u) (a * v) = N * C.hermitianForm u v := by
-  -- As H(u, v) = π ū v / area, this is the degree condition a ā area(Λ) = N area(Λ′).
-  grind [hermitianForm_apply, IsIsogeny, ofReal_ne_zero, area_pos]
+private lemma isIsogeny_toZLattice {C' : CMLattice d} {a : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) : ZLattice.IsIsogeny C.Λ C'.Λ a N :=
+  ⟨by rintro _ ⟨l, hl, rfl⟩; exact h.1 l hl, by
+    rw [C.covolume_lattice, C'.covolume_lattice]
+    exact ofReal_injective (by
+      rw [ofReal_mul, ofReal_mul, ofReal_pow, ← mul_conj', ofReal_natCast]; exact h.2)⟩
 
 /-- Twisted translation commutes with pull-back along an isogeny. Here the twisted translation of
 degree m by y for a lattice of area A is (Tf)(z) = exp(−mπ(zȳ + |y|²/2)/A)·f(z + y). Let
@@ -437,36 +400,27 @@ lemma twistedTranslate_comp_isogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.twistedTranslate (n * N) u (fun z : ℂ ↦ G (a * z)) =
       fun z : ℂ ↦ C'.twistedTranslate n (a * u) G (a * z) := by
-  -- The form nN·H of Λ is the pull-back along z ↦ az of the form n·H′ of Λ′.
-  have h_form (v w : ℂ) :
-      ((n * N) • C.hermitianForm) v w = (n • C'.hermitianForm) (a * v) (a * w) := by
-    simp [C.hermitianForm_mul_of_isIsogeny h_isog, mul_assoc]
-  funext z
-  rw [twistedTranslate, twistedTranslate, thetaShift_apply, thetaShift_apply, h_form, h_form,
-    mul_add]
+  rw [C.twistedTranslate_eq, funext fun z ↦ congrFun (C'.twistedTranslate_eq n (a * u) G) (a * z),
+    ZLattice.sigmaSignData_def, ZLattice.sigmaSignData_def]
+  exact ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq _ _
+    (C.isIsogeny_toZLattice h_isog).norm_sq_mul_covolume n G u
 
 variable [PrimeSevenModEight d]
+
+private lemma isCMPoint : C.IsCMPoint d C.t :=
+  have hω : TauCeti.cmOmega d = quadGen d := by rw [TauCeti.cmOmega_def, quadGen, mul_comm]
+  ⟨fun hl ↦ hω ▸ C.mul_mem_of_quadInt quadGen_mem_quadInt hl, C.isNormalizedPointed.two_mul_mem,
+    hω ▸ C.quadGen_mul_t_notMem.1, hω ▸ C.quadGen_mul_t_notMem.2⟩
 
 /-- Let d be a prime ≡ 7 mod 8. For z in Λ and a equal to (1 + √−d)/2 or its conjugate, the
 multiplier of θ at az is 1. -/
 lemma multiplier_quadGen_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen d)) (hz : z ∈ C.Λ) :
     C.multiplier (a * z) = 1 := by
-  -- By `multiplier_eq_neg_sigmaSign` it suffices that `x = t + a z / 2` is not in `Λ`.
-  -- As `1 - a = ā`, we have `x - a x = ā t + (a ā / 2) z`, and `a ā` is even; so `x ∈ Λ` would put
-  -- `ā t` in `Λ`, against `quadGen_mul_t_notMem`.
-  have h_mul {x : ℂ} (hx : x ∈ C.Λ) : a * x ∈ C.Λ :=
-    C.mul_mem_of_quadInt (a := a) (by grind [quadGen_mem_quadInt, conj_mem_quadInt]) hx
-  have h_norm : quadGen d * conj (quadGen d) = 2 * (d / 8).succ := by
-    have h_cast : (1 + d : ℝ) = 2 ^ 3 * ((d / 8 : ℕ) + 1) := by
-      exact_mod_cast (by grind [PrimeSevenModEight] : 1 + d = 8 * (d / 8).succ)
-    simpa [↓mul_conj, quadGen, normSq, fieldEq] using congrArg ((↑) : ℝ → ℂ) h_cast
-  have h_notMem : (C.t + C.t + a * z) / 2 ∉ C.lattice := fun hx ↦ by
-    have h_diff : (C.t + C.t + a * z) / 2 - a * ((C.t + C.t + a * z) / 2) -
-        (d / 8).succ • z = (1 - a) * C.t := by grind [conj_quadGen]
-    have h_conj : (1 - a) * C.t ∈ C.Λ := by
-      simpa only [← h_diff] using sub_mem (sub_mem hx (h_mul hx)) (nsmul_mem hz (d / 8).succ)
-    grind [conj_quadGen, quadGen_mul_t_notMem]
-  rw [multiplier_eq_neg_sigmaSign _ (h_mul hz), sigmaSign, ite_eq_right h_notMem, neg_neg]
+  have ha' : a = TauCeti.cmOmega d ∨ a = conj (TauCeti.cmOmega d) := by
+    rw [TauCeti.cmOmega_def, mul_comm]; exact ha
+  rw [C.multiplier_eq_semichar (C.isCMPoint.mul_mem ha' hz), thetaData,
+    C.isCMPoint.semichar_translatedTheta_cmOmega_mul PrimeSevenModEight.mod_eight ha' hz,
+    Circle.coe_one]
 
 /-- Let d be a prime ≡ 7 mod 8, ω = (1 + √−d)/2 and t the point of order two of C. If `z` is `ω` or
 `ω̄` and `2 x ∈ Λ`, then `z x` or `z (x - t)` lies in `Λ`. -/
@@ -512,48 +466,15 @@ lemma multiplier_eq_canonicalMultiplier (hz : z ∈ C.Λ) :
     one_mul, one_mul] at h_add
   simpa [ThetaTori.canonicalMultiplier] using h_add
 
-/-- Let d be a prime ≡ 7 mod 8, let Λ be the lattice of `C` (stable under the ring of integers of
-ℚ(√-d)) with area A, and let l ∈ Λ. Then |l|²√d/(2A) is an integer n. Moreover, the twisted
-translate `C.twistedTranslate 1 l C.θ`, z ↦ exp(−π(z l̄ + |l|²/2)/A)·θ(z + l) with θ = `C.θ`, equals
-(−1)ⁿθ. -/
-theorem exists_int_twistedTranslate_theta_eq_neg_one_zpow {l : ℂ} (hl : l ∈ C.Λ) :
-    ∃ n : ℤ, (n : ℝ) = ‖l‖ ^ 2 * √(d : ℝ) / (2 * C.area) ∧
-      C.twistedTranslate 1 l C.θ = (-1 : ℂ) ^ n • C.θ := by
-  -- The multiplier at l is exp(πi E(ω̄l, l)), with ω = (1 + √−d)/2 and E the Riemann form; the
-  -- number E(ω̄l, l) = |l|²√d/(2A) is an integer because ω̄l lies in Λ.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, C.hermitianForm.riemannForm (conj (quadGen d) * l) l = n :=
-    isAppellHumbert_hermitianForm.le_dualLattice
-      (C.mul_mem_of_quadInt (conj_mem_quadInt quadGen_mem_quadInt) hl) l hl
-  have h_value : (n : ℝ) = ‖l‖ ^ 2 * √(d : ℝ) / (2 * C.area) := by
-    rw [← hn, riemannForm_hermitianForm, map_mul, conj_conj, mul_assoc, conj_mul', ← ofReal_pow,
-      im_mul_ofReal]
-    simp [quadGen, field]
-  have h_mult : C.multiplier l = (-1 : ℂ) ^ n :=
-    calc _ = cexp (Real.pi * I * C.hermitianForm.riemannForm (conj (quadGen d) * l) l) := by
-          simp [C.multiplier_eq_canonicalMultiplier hl, ThetaTori.canonicalMultiplier]
-      _ = (-1 : ℂ) ^ n := by rw [hn, ofReal_intCast, mul_comm, exp_intCast_mul, exp_pi_mul_I]
-  exact ⟨n, h_value, by rw [C.twistedTranslate_theta_of_mem hl, h_mult]⟩
-
 /-- Let C, C′ be CM data for a prime d ≡ 7 mod 8, with aΛ ⊂ Λ′ and a·ā·area(Λ) = N·area(Λ′), N
 natural. For l in Λ, the multipliers χ of C and χ′ of C′ satisfy χ′(al) = χ(l)^N. -/
 lemma multiplier_mul_of_isIsogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) {l : ℂ} (hl : l ∈ C.Λ) :
     C'.multiplier (a * l) = C.multiplier l ^ N := by
-  -- The multiplier at l is (−1)ⁿ with n = |l|²√d/(2 area(Λ)); at al the exponent is multiplied
-  -- by N.
-  have h_sign (D : CMLattice d) {w : ℂ} (hw : w ∈ D.Λ) :
-      ∃ n : ℤ, (n : ℝ) = ‖w‖ ^ 2 * √(d : ℝ) / (2 * D.area) ∧ D.multiplier w = (-1 : ℂ) ^ n := by
-    obtain ⟨n, hn, h_translate⟩ := D.exists_int_twistedTranslate_theta_eq_neg_one_zpow hw
-    exact ⟨n, hn, by simpa [D.twistedTranslate_theta_of_mem hw] using congrFun h_translate 0⟩
-  obtain ⟨n, hn, hχ⟩ := h_sign C hl
-  obtain ⟨n', hn', hχ'⟩ := h_sign C' (h_isog.1 l hl)
-  have h_area : ‖a‖ ^ 2 * C.area = N * C'.area :=
-    ofReal_injective (by simpa [mul_conj'] using h_isog.2)
-  have h_exponent : (n' : ℝ) = n * N := by
-    rw [hn, hn', norm_mul, div_mul_eq_mul_div, div_eq_div_iff
-      (mul_ne_zero two_ne_zero (area_pos _).ne') (mul_ne_zero two_ne_zero (area_pos _).ne')]
-    linear_combination 2 * ‖l‖ ^ 2 * √(d : ℝ) * h_area
-  rw [hχ, hχ', show n' = n * N by exact_mod_cast h_exponent, zpow_mul, zpow_natCast]
+  rw [C'.multiplier_eq_semichar (h_isog.1 l hl), C.multiplier_eq_semichar hl, thetaData, thetaData,
+    ← Circle.coe_pow]
+  exact congrArg ((↑) : Circle → ℂ) (C.isCMPoint.semichar_translatedTheta_mul_of_isIsogeny
+    C'.isCMPoint PrimeSevenModEight.mod_eight (C.isIsogeny_toZLattice h_isog) ⟨l, hl⟩)
 
 /-- Let C, C′ be CM data for a prime d ≡ 7 mod 8, with aΛ ⊂ Λ′ and a·ā·area(Λ) = N·area(Λ′), N
 natural. If g is a section of degree k for C′, that is a theta function for Λ′ with form kH′ and
@@ -561,16 +482,9 @@ multiplier χ′^k, then z ↦ g(az) is a section of degree kN for C. -/
 lemma comp_mul_mem_sections {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) {k : ℕ} {g : ℂ → ℂ} (hg : g ∈ C'.sections k) :
     (fun z : ℂ ↦ g (a * z)) ∈ C.sections (k * N) := by
-  -- Translate by a point l of Λ: the translation passes through the pull-back and multiplies g by
-  -- χ′(al)^k = χ(l)^(kN).
-  obtain ⟨hg_diff, hg_law⟩ := C'.mem_sections_iff_twistedTranslate.1 hg
-  refine C.mem_sections_iff_twistedTranslate.2 ⟨by fun_prop, fun l hl ↦ ?_⟩
-  calc _ = fun z : ℂ ↦ C'.twistedTranslate k (a * l) g (a * z) :=
-        C.twistedTranslate_comp_isogeny h_isog k g l
-    _ = fun z : ℂ ↦ C'.multiplier (a * l) ^ k * g (a * z) := by
-        simp only [hg_law (a * l) (h_isog.1 l hl), Pi.smul_apply, smul_eq_mul]
-    _ = C.multiplier l ^ (k * N) • fun z : ℂ ↦ g (a * z) := by
-        simp [funext_iff, C.multiplier_mul_of_isIsogeny h_isog hl, pow_mul']
+  rw [C.mem_sections_iff_mem_thetaSpace]
+  exact C.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny C'.isCMPoint PrimeSevenModEight.mod_eight
+    (C.isIsogeny_toZLattice h_isog) (C'.mem_sections_iff_mem_thetaSpace.mp hg)
 
 end New.CMLattice
 
@@ -592,36 +506,6 @@ namespace New.CMLattice
 open Submodule Function IsAppellHumbert
 
 variable {d : ℕ} (C : CMLattice d)
-
-/-- A function F is a section of degree n exactly when it is entire and, for every l in the lattice
-Λ, F(z + l) = (χ(l)·exp(H(l, z) + H(l, l)/2))ⁿ·F(z), with χ the multiplier and H the hermitian form
-of C. -/
-lemma mem_sections_iff {n : ℕ} {F : ℂ → ℂ} :
-    F ∈ C.sections n ↔ Differentiable ℂ F ∧
-      ∀ l ∈ C.Λ, ∀ z : ℂ, F (z + l) =
-        (C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2)) ^ n * F z := by
-  have h_factor (l z : ℂ) :
-      (C.multiplier ^ n) l * cexp ((n • C.hermitianForm) l z + (n • C.hermitianForm) l l / 2) =
-        (C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2)) ^ n := by
-    simp [mul_pow, ← exp_nsmul, mul_div_assoc]
-  simp only [← h_factor]
-  -- The right side is now the definition of the space of theta functions for `(n H, χ ^ n)`.
-  exact Iff.rfl
-
-/-- At a zero z of a section F of degree n, the derivative obeys the same law as F: for l in the
-lattice Λ, F′(z + l) = (χ(l)·exp(H(l, z) + H(l, l)/2))ⁿ·F′(z), with χ the multiplier and H the
-hermitian form of C. -/
-lemma deriv_add_of_mem_sections {n : ℕ} {F : ℂ → ℂ} (hF : F ∈ C.sections n) {l z : ℂ}
-    (hl : l ∈ C.Λ) (hz : F z = 0) :
-    deriv F (z + l) =
-      (C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2)) ^ n * deriv F z := by
-  obtain ⟨F_diff, F_add⟩ := C.mem_sections_iff.1 hF
-  let e : ℂ → ℂ := fun w : ℂ ↦
-    (C.multiplier l * cexp (C.hermitianForm l w + C.hermitianForm l l / 2)) ^ n
-  have h_law : (fun w : ℂ ↦ F (w + l)) = fun w : ℂ ↦ e w * F w := funext (F_add l hl)
-  -- The product rule, in which the term with the derivative of the factor `e` vanishes with `F z`.
-  rw [← deriv_comp_add_const, h_law, deriv_fun_mul (by fun_prop) (F_diff z), hz, mul_zero,
-    zero_add]
 
 /-- The degree a + 2b + 3c of a triple of exponents (a, b, c): the degree of the monomial
 `New.CMLattice.monomialSection` of the triple as a section. -/
@@ -653,25 +537,18 @@ lemma monomialSection_eq (e : ℕ × ℕ × ℕ) (z : ℂ) (hz : z + C.t ∉ C.�
   rw [hσ, hY]
   ring
 
+private lemma monomialSection_eq_periodPair (e : ℕ × ℕ × ℕ) :
+    C.monomialSection e = C.periodPair.monomialSection C.t C.a₁ e.1 e.2.1 e.2.2 := funext fun z ↦ by
+  simp only [monomialSection, PeriodPair.monomialSection_apply, Pi.mul_apply, Pi.pow_apply,
+    C.theta_eq_translatedTheta, C.sigma_eq_reducedSigma, C.translatedYThetaCube_eq, mul_assoc]
+
 /-- For a triple e = (a, b, c), the monomial `C.monomialSection e` = θ^a(σ²)^b G^c is a section of
 degree `monomialDeg e` = a + 2b + 3c. That is, it is a theta function for the lattice Λ of `C` with
 hermitian form (a + 2b + 3c)H and multiplier χ^(a+2b+3c). -/
 lemma monomialSection_mem (e : ℕ × ℕ × ℕ) : C.monomialSection e ∈ C.sections (monomialDeg e) := by
-  -- Both sides of the functional equation for `l` are entire, so it suffices to prove it off
-  -- `-t + Λ`. There `monomialSection_eq` writes the monomial as `θ ^ monomialDeg e` times a
-  -- periodic function.
-  refine C.mem_sections_iff.2 ⟨C.differentiable_monomialSection e, fun l hl ↦ ?_⟩
-  refine C.eq_of_eq_off_lattice C.t (by fun_prop) (by fun_prop) fun z hz ↦ ?_
-  have hzl : z + l + C.t ∉ C.Λ := by rwa [add_right_comm, add_mem_cancel_right hl]
-  have hx_periodic : C.translatedX (z + l) = C.translatedX z := C.translatedX_add_of_mem z hl
-  have hy_periodic : C.translatedY (z + l) = C.translatedY z := by
-    rw [translatedY, translatedY, hx_periodic, add_right_comm z l,
-      C.derivWeierstrassP_add_coe (z + C.t) ⟨l, hl⟩]
-  have hθ : C.θ (z + l) =
-      C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2) * C.θ z := by
-    simpa using (C.mem_sections_iff.1 C.theta_mem).2 l hl z
-  rw [C.monomialSection_eq e _ hzl, C.monomialSection_eq e z hz, hx_periodic, hy_periodic, hθ,
-    mul_pow, mul_assoc]
+  rw [C.mem_sections_iff_mem_thetaSpace, C.monomialSection_eq_periodPair,
+    show monomialDeg e = e.1 + 2 * e.2.1 + 3 * e.2.2 by dsimp [monomialDeg]; omega]
+  exact C.monomialSection_mem_thetaSpace C.isNormalizedPointed.two_mul_mem C.a₁ e.1 e.2.1 e.2.2
 
 /-- Every section of degree 0, that is, every entire Λ-periodic function, is constant. The right
 side 1 is the unit of the semiring of subspaces of the algebra ℂ → ℂ: the constant functions. -/
@@ -697,27 +574,9 @@ twisted translation by u. -/
 lemma deriv_twistedTranslate_theta_comp_mul_ne_zero (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
     (hz : C.twistedTranslate 1 u C.θ (a * z) = 0) :
     deriv (fun w : ℂ ↦ C.twistedTranslate 1 u C.θ (a * w)) z ≠ 0 := by
-  have hθ : C.θ (a * z + u) = 0 := by simpa [thetaShift_apply, -theta_eq_zero_iff] using hz
-  rw [deriv_comp_mul_left]
-  exact smul_ne_zero ha (C.deriv_twistedTranslate_ne_zero C.differentiable_theta hθ
-    (C.deriv_θ_ne_zero (C.theta_eq_zero_iff.1 hθ)))
-
-/-- Let f and g be entire functions such that the zeros of g are simple and f vanishes at each of
-them. Then f/g, with the value f′(z)/g′(z) at a zero z of g, is entire. -/
-lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hg : Differentiable ℂ g) (h_simple : ∀ z : ℂ, g z = 0 → deriv g z ≠ 0)
-    (h_zero : ∀ z : ℂ, g z = 0 → f z = 0) :
-    Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
-  intro z
-  by_cases hz : g z = 0
-  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
-    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
-      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
-      (ite_eq_left hz)
-      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
-    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
-  · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
-    filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
+  rw [C.twistedTranslate_eq 1, one_smul, C.theta_eq_translatedTheta] at hz ⊢
+  exact C.periodPair.deriv_twistedTranslate_translatedTheta_comp_mul_ne_zero C.t_notMem
+    (ZLattice.sigmaSignData C.Λ) u ha hz
 
 /-- Let g be a section of degree m of C of the form g(z) = (T_uθ)(az), where T_u =
 `D.twistedTranslate 1 u`, and θ belongs to an arbitrary CM datum D, not necessarily C. A section f
@@ -742,37 +601,11 @@ lemma exists_mul_eq_of_mem_sections {e : ℕ} (D : CMLattice e) (u : ℂ) {m k :
       exact (show g w = g z by simp [hg_eq, ha]).trans hz
     simpa only [hg_eq] using D.deriv_twistedTranslate_theta_comp_mul_ne_zero u ha
       (by rwa [hg_eq] at hz)
-  obtain ⟨f_diff, f_add⟩ := C.mem_sections_iff.1 hf
-  obtain ⟨g_diff, g_add⟩ := C.mem_sections_iff.1 hg
-  let c : ℂ → ℂ := fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z
-  have hc : Differentiable ℂ c := differentiable_ite_deriv_div_deriv f_diff g_diff h_simple h_zero
-  refine ⟨c, hS (C.mem_sections_iff.2 ⟨hc, fun l hl z ↦ ?_⟩), funext fun z ↦ ?_⟩
-  · -- The factors `j ^ (m + k)` and `j ^ m` divide, for the values and for the derivatives.
-    set j : ℂ := C.multiplier l * cexp (C.hermitianForm l z + C.hermitianForm l l / 2) with hj
-    have hj_ne : j ^ m ≠ 0 :=
-      pow_ne_zero m (mul_ne_zero (C.isAppellHumbert_multiplier.ne_zero hl) (exp_ne_zero _))
-    have h_div (u v : ℂ) : j ^ (m + k) * u / (j ^ m * v) = j ^ k * (u / v) := by
-      rw [pow_add, mul_assoc, mul_div_mul_left _ _ hj_ne, mul_div_assoc]
-    have h_iff : g (z + l) = 0 ↔ g z = 0 := by rw [g_add l hl, ← hj, mul_eq_zero_iff_left hj_ne]
-    by_cases hz : g z = 0
-    · simp only [c, ite_eq_left hz, ite_eq_left (h_iff.2 hz),
-        C.deriv_add_of_mem_sections hf hl (h_zero z hz), C.deriv_add_of_mem_sections hg hl hz,
-          ← hj, h_div]
-    · simp only [c, ite_eq_right hz, ite_eq_right (mt h_iff.1 hz), f_add l hl, g_add l hl,
-        ← hj, h_div]
-  · -- At a zero of `g` both sides vanish by `h_zero`; elsewhere the quotient is `f z / g z`.
-    grind [Pi.mul_apply]
-
-/-- The monomial σ^{2b}·G^c, with G = `New.CMLattice.translatedYThetaCube`, has no factor θ and does
-not vanish at the zero −t of θ. -/
-lemma monomialSection_neg_t_ne_zero (b c : ℕ) : C.monomialSection (0, b, c) (-C.t) ≠ 0 := by
-  -- At `-t`, where `θ` vanishes, the equation of the curve reads
-  -- `translatedYThetaCube ^ 2 = σ ^ 6`.
-  have G_sq : C.translatedYThetaCube (-C.t) ^ 2 = C.σ (-C.t) ^ 6 := by
-    simpa [C.theta_eq_zero_iff.2] using C.translatedYThetaCube_sq_add (-C.t)
-  have G_ne : C.translatedYThetaCube (-C.t) ≠ 0 :=
-    (pow_ne_zero_iff two_ne_zero).1 (G_sq.trans_ne (by simp [t_notMem]))
-  simp [G_ne, t_notMem]
+  obtain ⟨c, hc, hcg⟩ := TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace
+    (C.mem_sections_iff_mem_thetaSpace.mp hf) (C.mem_sections_iff_mem_thetaSpace.mp hg)
+    h_simple h_zero
+  rw [add_smul, add_sub_cancel_left] at hc
+  exact ⟨c, hS (C.mem_sections_iff_mem_thetaSpace.mpr hc), hcg⟩
 
 /-- The triples (a, b, c) with c ≤ 1 and degree a + 2b + 3c = m. -/
 def spanningExponents (m : ℕ) : Set (ℕ × ℕ × ℕ) := {e : ℕ × ℕ × ℕ | e.2.2 ≤ 1 ∧ monomialDeg e = m}
@@ -780,16 +613,6 @@ def spanningExponents (m : ℕ) : Set (ℕ × ℕ × ℕ) := {e : ℕ × ℕ × 
 @[simp]
 lemma mk_mem_spanningExponents {a b c m : ℕ} :
     (a, b, c) ∈ spanningExponents m ↔ c ≤ 1 ∧ monomialDeg (a, b, c) = m := Iff.rfl
-
-/-- Multiplication by θ takes the span of the monomials θ^a σ^{2b} G^c with c ≤ 1 and
-a + 2b + 3c = m into the span of those with c ≤ 1 and a + 2b + 3c = m + 1. -/
-lemma mul_theta_mem_span_monomialSection {m : ℕ} {q : ℂ → ℂ}
-    (hq : q ∈ span ℂ (C.monomialSection '' spanningExponents m)) :
-    q * C.θ ∈ span ℂ (C.monomialSection '' spanningExponents (m + 1)) := by
-  refine (map_span_le (LinearMap.mulRight ℂ C.θ) _ _).2 ?_ (mem_map_of_mem hq)
-  rintro _ ⟨⟨a, b, c⟩, h_mem, rfl⟩
-  exact subset_span ⟨(a + 1, b, c), by grind [mk_mem_spanningExponents],
-    by simp [pow_succ, mul_right_comm]⟩
 
 /-- Let Λ be the lattice of `C`, with 2-torsion point t, and put x(z) = ℘(z + t) − ℘(t). A section
 of degree m is a theta function for Λ with hermitian form mH and multiplier χ^m. Every section of
@@ -806,35 +629,12 @@ This gives the upper bound in Frobenius's dimension formula for theta functions,
 variable and for the lattice of `C` only, as spanning by explicit monomials. -/
 lemma sections_le_span_monomialSection (m : ℕ) :
     C.sections m ≤ span ℂ (C.monomialSection '' spanningExponents m) := by
-  induction m using Nat.twoStepInduction with
-  | zero =>
-    exact C.sections_zero_le_const.trans (one_le.2 (subset_span ⟨(0, 0, 0), by simp, by simp⟩))
-  | one =>
-    intro f hf
-    rw [C.eq_smul_theta_of_mem_sections_one hf]
-    exact smul_mem _ _ (subset_span ⟨(1, 0, 0), by simp, by simp⟩)
-  | more m _ ih =>
-    intro f hf
-    -- The monomial `e₀` of degree `m + 2` without a factor `θ` does not vanish at `-t`.
-    let e₀ : ℕ × ℕ × ℕ := (0, m / 2 + 1 - m % 2, m % 2)
-    have e₀_deg : monomialDeg e₀ = m + 2 := by grind
-    have e₀_ne : C.monomialSection e₀ (-C.t) ≠ 0 := C.monomialSection_neg_t_ne_zero _ _
-    -- So `g = f - c • monomialSection e₀` vanishes on `-t + Λ`, the zeros of `θ`, and is `θ` times
-    -- a section.
-    let c : ℂ := f (-C.t) / C.monomialSection e₀ (-C.t)
-    let g : ℂ → ℂ := f - c • C.monomialSection e₀
-    have hg : g ∈ C.sections (1 + (m + 1)) := by
-      rw [add_comm 1]
-      exact sub_mem hf (smul_mem _ c (by simpa only [e₀_deg] using C.monomialSection_mem e₀))
-    have g_neg_t : g (-C.t) = 0 := by simp [g, c, e₀_ne, -monomialSection]
-    have g_zero (z : ℂ) (hz : C.θ z = 0) : g z = 0 := by
-      simpa [g_neg_t] using (C.mem_sections_iff.1 hg).2 (z + C.t) (C.theta_eq_zero_iff.1 hz) (-C.t)
-    obtain ⟨q, hq_span, hq⟩ :
-        ∃ q ∈ span ℂ (C.monomialSection '' spanningExponents (m + 1)), q * C.θ = g :=
-      C.exists_mul_eq_of_mem_sections C 0 (a := 1) ih C.theta_mem hg (by simp) g_zero
-    rw [show f = q * C.θ + c • C.monomialSection e₀ by rw [hq, sub_add_cancel]]
-    exact add_mem (C.mul_theta_mem_span_monomialSection hq_span)
-      (smul_mem _ c (subset_span ⟨e₀, ⟨by lia, e₀_deg⟩, rfl⟩))
+  intro f hf
+  rw [C.mem_sections_iff_mem_thetaSpace, thetaData,
+    C.thetaSpace_eq_span_monomialSection C.t_notMem C.isNormalizedPointed.two_mul_mem C.a₁] at hf
+  refine span_mono ?_ hf
+  rintro _ ⟨a, b, c, hc, hm, rfl⟩
+  exact ⟨(a, b, c), ⟨hc, by dsimp [monomialDeg]; omega⟩, C.monomialSection_eq_periodPair (a, b, c)⟩
 
 /-- If `l` and `δ * u` both lie in `C.Λ`, then the twisted translations of degree `1` by
 `conj δ * l` and by `u` commute on every function `f : ℂ → ℂ`, because the Riemann form
@@ -915,7 +715,7 @@ lemma taylorAtZero_congr {f g : ℂ → ℂ} (hfg : ∀ z : ℂ, z + C.t ∉ C.�
   -- The complement of `t + Λ` is open and contains 0, so the derivatives at 0 agree.
   ext n
   simp [taylorAtZero, Set.EqOn.iteratedDeriv_of_isOpen (s := {z : ℂ | z + C.t ∉ C.Λ}) hfg
-    C.isOpen_setOf_add_t_notMem n (show (0 : ℂ) + C.t ∉ C.Λ by simpa using C.t_notMem)]
+    (C.isOpen_setOf_add_notMem_lattice C.t) n (show (0 : ℂ) + C.t ∉ C.Λ by simp [C.t_notMem])]
 
 /-- The Taylor series at `0` of the monomial of `e = (a, b, c)` is
 `θ ^ (a + 2 b + 3 c) x ^ b y ^ c`, formed with the Taylor series of `θ`, `x = C.translatedX` and
