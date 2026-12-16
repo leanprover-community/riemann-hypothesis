@@ -1,7 +1,6 @@
 module
 
 import TauCeti.RingTheory.Hilbert90.TameLevel
-import TauCeti.Algebra.Group.Hom.TwistedNorm
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -85,9 +84,9 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
   let ⟨_, _, _, _, h_inertia⟩ := h_tame; h_inertia i hi P h_triv
 
 private lemma IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
-    TauCeti.TameHilbert90.IsTameAtLevel σ p m :=
-  ⟨h.apply_eq_self, h.exists_dvd_sum_sub_one, h.pow_eq_one, h.pos,
-    fun _ hi P _ h_triv ↦ h.mem_of_forall_sub_mem hi P h_triv⟩
+    TauCeti.TameHilbert90.IsTameAtLevel σ p m := by
+  obtain ⟨hm, he, hp, hpos, hinertia⟩ := h
+  exact ⟨hm, he, hp, hpos, fun {_} hi ↦ hinertia _ hi⟩
 
 private lemma twistedNorm_eq_tau {M : Type*} [Monoid M] (τ : M →* M) (d : M) (j : ℕ) :
     twistedNorm τ j d = τ.twistedNorm j d := by
