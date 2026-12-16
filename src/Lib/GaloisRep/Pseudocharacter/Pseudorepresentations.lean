@@ -1,8 +1,8 @@
 module
 
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
+import TauCeti.RepresentationTheory.Continuous.LimitOfTraces
 import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 
@@ -78,39 +78,6 @@ private lemma New.injective_residue_pow_pow_of_norm_sub_eq_one {ℓ : ℕ} [TheP
     simpa using h_dist i i.isLt j j.isLt (Fin.val_ne_of_ne h_lt.ne)
   simpa [sub_ne_zero] using (residue_ne_zero_iff_isUnit _).2 h_unit
 
-/-- A square matrix that commutes with every member of a family spanning all matrices is a scalar
-multiple of `1`. -/
-private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type*} [CommSemiring R]
-    [Fintype n] [DecidableEq n] {v : ι → Matrix n n R} (h_span : Submodule.span R (range v) = ⊤)
-    {M : Matrix n n R} (h_comm : ∀ i : ι, Commute (v i) M) : ∃ α : R, M = α • 1 := by
-  simpa [eq_comm, smul_one_eq_diagonal] using
-    mem_range_scalar_of_commute_of_span_eq_top h_span h_comm
-
-/-- The tame monomial `φ ^ i * γ ^ j` for `(i, j) : Fin (card n) × Fin (card n)`. -/
-private abbrev tameMonomial {G : Type} [Group G] (n : Type) [Fintype n] (φ γ : G)
-    (p : Fin (card n) × Fin (card n)) : G :=
-  φ ^ (p.fst : ℕ) * γ ^ (p.snd : ℕ)
-
-/-- If `u` is an `O`-lattice in `R` with `u γ * u φ = u φ * u γ ^ q` and `R γ` has an eigenvalue
-`ζ ∈ O` whose `q ^ i`-th powers (`i < card n`) differ by units, then the images of the monomials
-`φ ^ i * γ ^ j` span all `n × n` matrices over `O`. -/
-private lemma New.Selmer.IsLatticeIn.span_tameMonomial_eq_top {G n : Type} [Group G]
-    [Fintype n] [DecidableEq n] {γ φ : G} {q ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
-    {R : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O} {ζ : ↑O} (h_lattice : IsLatticeIn R u)
-    (h_mul : u γ * u φ = u φ * u γ ^ q)
-    (h_dist : ∀ i < card n, ∀ j < card n, i ≠ j → ‖ζ.val ^ q ^ i - ζ ^ q ^ j‖ = 1)
-    (h_root : (R γ).val.charpoly.IsRoot ζ) :
-    Submodule.span O (range (u ∘ tameMonomial n φ γ)) = ⊤ := by
-  -- Tau Ceti's spanning criterion lifts the residual eigenvalue argument by Nakayama's lemma.
-  have hζ_u : ((u γ).charpoly.map O.val.val).IsRoot (ζ : PadicAlgCl ℓ) := by
-    rwa [h_lattice.charpoly_eq_map γ] at h_root
-  have h_root_u : ((u γ).map (residue O)).charpoly.IsRoot (residue O ζ) := by
-    rw [charpoly_map]
-    exact .map (residue O) (.of_map hζ_u O.val.subtype_injective)
-  simpa [Function.comp_def, tameMonomial, map_mul, map_pow] using
-    IsLocalRing.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow h_mul
-      ((Group.isUnit φ).map u) h_root_u (injective_residue_pow_pow_of_norm_sub_eq_one h_dist)
-
 /-- A tame pair with incongruent conjugate eigenvalues spans all matrices. Let `u` be an
 `O`-lattice in `R`, `d = card n`, let conjugation by `φ` raise `R γ` to the power `q`, let
 `R (γ ^ q ^ d) = R γ`, and let `R γ` have an eigenvalue `ζ ∈ O` whose powers `ζ ^ q ^ i`, `i < d`,
@@ -130,31 +97,25 @@ lemma New.Selmer.IsLatticeIn.span_range_eq_top_of_map_pow_eq_map_conj {G n : Typ
   -- `u` is determined by `R`: `u a` is `R a` conjugated by `P`, read in `O`.
   have u_congr {a b : G} (hab : R a = R b) : u a = u b :=
     map_injective (f := O.val.val) Subtype.val_injective (by simp only [← hP, hab])
-  -- Iterating `h_tame`: conjugation by `φ ^ k` raises `R γ` to the power `q ^ k`.
-  have h_semiconj : SemiconjBy (R φ) (R γ ^ q) (R γ) := by
-    rw [SemiconjBy, h_tame, ← map_mul, ← map_mul]
-    simp [mul_assoc]
-  have h_conj (k : ℕ) : R (γ * φ ^ k) = R (φ ^ k * γ ^ q ^ k) := by
-    simpa [map_mul, map_pow] using (h_semiconj.pow_left_pow_pow k).eq.symm
-  have h_mul : u γ * u φ = u φ * u γ ^ q := by
-    simpa [map_mul, map_pow] using u_congr (h_conj 1)
-  have h_span : Submodule.span O (range (u ∘ tameMonomial n φ γ)) = ⊤ :=
-    New.Selmer.IsLatticeIn.span_tameMonomial_eq_top h_lattice h_mul h_dist h_root
-  refine ⟨eq_top_mono (span_mono (range_comp_subset_range (tameMonomial n φ γ) u)) h_span, ?_⟩
-  -- By `h_conj` and `h_fix`, `R γ` commutes with `R φ ^ card n`, so `R (φ⁻¹ ^ card n)` commutes
-  -- with every `R (tameMonomial n φ γ p)`. As `u` is `R` conjugated by `P`, read in `O`, also
-  -- `u (φ⁻¹ ^ card n)` commutes with every `u (tameMonomial n φ γ p)`.
-  have h_comm_φ : Commute (R γ) (R φ ^ card n) := by
-    rw [commute_iff_eq, ← map_pow, ← map_mul, ← map_mul, h_conj, map_mul, map_mul, h_fix]
-  have h_comm (p : Fin (card n) × Fin (card n)) :
-      Commute (u (tameMonomial n φ γ p)) (u (φ⁻¹ ^ card n)) := by
-    have h_R : R (tameMonomial n φ γ p * φ⁻¹ ^ card n) = R (φ⁻¹ ^ card n * tameMonomial n φ γ p) :=
-      by
-        have h_pow :=
-            (Commute.pow_pow_self (R φ) p.1.val (card n)).mul_left (h_comm_φ.pow_left p.2.val)
-        simpa only [tameMonomial, map_mul, map_pow, map_inv, inv_pow] using h_pow.inv_right.eq
-    simpa only [map_mul, commute_iff_eq] using u_congr h_R
-  exact Matrix.exists_eq_smul_one_of_commute_of_span_eq_top h_span h_comm
+  have h_u : u (φ⁻¹ * γ * (φ⁻¹)⁻¹) = u γ ^ q := by
+    rw [inv_inv, ← map_pow, ← u_congr ((map_pow R γ q).trans h_tame)]
+  have h_root_u : ((u γ).map (residue O)).charpoly.IsRoot (residue O ζ) := by
+    rw [charpoly_map]
+    exact .map (residue O) (.of_map (h_lattice.charpoly_eq_map γ ▸ h_root) O.val.subtype_injective)
+  have h_inj := injective_residue_pow_pow_of_norm_sub_eq_one h_dist
+  -- Tau Ceti's spanning and scalar criteria lift the residual argument by Nakayama's lemma.
+  have h_span := MonoidHom.span_range_eq_top_of_map_conj_eq_pow h_u h_root_u h_inj
+  obtain ⟨β, hβ⟩ := (MonoidHom.map_inv_pow_mem_range_scalar_iff u h_u h_root_u h_inj (card n)).2
+    (by rw [← map_pow, u_congr h_fix])
+  -- Since `u (φ ^ card n)` is scalar, its inverse `u (φ⁻¹ ^ card n)` commutes with every `u g`.
+  obtain ⟨α, hα⟩ := mem_range_scalar_of_commute_of_span_eq_top h_span fun g ↦ by
+    have hcomm : Commute (u g) (u.toHomUnits (φ ^ card n) : Matrix n n O) := by
+      rw [MonoidHom.coe_toHomUnits, ← inv_inv φ, ← hβ]
+      exact (scalar_commute β (Commute.all β) (u g)).symm
+    have hinv : ((u.toHomUnits (φ ^ card n))⁻¹).val = u (φ⁻¹ ^ card n) := by
+      rw [← map_inv, MonoidHom.coe_toHomUnits, inv_pow]
+    exact hinv ▸ hcomm.units_inv_right
+  exact ⟨h_span, α, by rw [← hα, scalar_apply, smul_one_eq_diagonal]⟩
 
 end ResidualIrreducibility
 
@@ -298,31 +259,6 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
   obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
   exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
 
-/-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
-on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
-Cauchy along `F`: the approximating sums converge along `F`, and they tend to the first component
-uniformly on `N`. -/
-private lemma cauchy_map_fst_of_tendsto {s : Set.Ioi (0 : ℝ) → ℕ}
-    {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
-    {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
-    (h_apx : IsApproximatingMonoid s c N) (F : Filter N) [F.NeBot]
-    {a : (η : Set.Ioi (0 : ℝ)) × Fin (s η) → K}
-    (h_tendsto : ∀ x : (η : Set.Ioi (0 : ℝ)) × Fin (s η),
-      F.Tendsto (fun p : N ↦ p.val.snd x) (nhds (a x))) :
-    Cauchy (F.map fun p : N ↦ p.val.fst) := by
-  -- For each `η` the approximating sums converge along `F`: their differences tend to `0`.
-  -- A uniform limit of such families is again Cauchy.
-  have sum_diff (η : Set.Ioi (0 : ℝ)) :
-      Tendsto (fun q : N × N ↦
-          ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-        (F ×ˢ F) (nhds 0) :=
-    ((cauchy_map_iff_tendsto F _).mp
-      (tendsto_finsetSum _ fun i _ ↦ (h_tendsto _).const_mul _).cauchy_map).right
-  refine (cauchy_map_iff_tendsto F fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
-  exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
-    (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
-      (.of_forall sum_diff) tendsto_const_nhds
-
 /-- A limit of traces is a trace. Let `N` be a closed submonoid of pairs `(t, φ)` on which
 `∑ i, c η i * φ (η, i)` tends to `t` uniformly as `η → 0` (`IsApproximatingMonoid s c N`). For each
 `g` let `F g` be a nontrivial filter on `N` along which `t` eventually lies in the complete set `L`
@@ -343,30 +279,13 @@ lemma GaloisRep.exists_continuous_isTraceNondeg_of_tendsto_trace [TopologicalSpa
       Continuous R ∧ IsTraceNondeg R ∧
       ∀ g : G,
         ((R g).val.trace, fun x : (η : Set.Ioi (0 : ℝ)) × Fin (s η) ↦ (r x g).val.trace) ∈ N := by
-  -- Along `F g` the first components have a limit `T g`. The approximation passes to the limit,
-  -- so `T` is continuous and obeys the trace identities: it is a trace.
-  have h_lim (g : G) : ∃ t : K, (F g).Tendsto (fun p : N ↦ p.val.fst) (nhds t) :=
-    (hL _ (cauchy_map_fst_of_tendsto h_apx (F g) (h_tendsto g))
-      (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
-  choose T hT using h_lim
-  -- The limit system at `g`, as a point of the closed monoid `N`.
-  let point (g : G) : N := ⟨(T g, fun x ↦ (r x g).val.trace), h_apx.isClosed_carrier.mem_of_tendsto
-    (.prodMk_nhds (hT g) (tendsto_pi_nhds.2 (h_tendsto g))) (by simp)⟩
-  have T_cont : Continuous T := by
-    have sum_cont (η : Set.Ioi (0 : ℝ)) :
-        Continuous fun g : G ↦ ∑ i : Fin (s η), c η i * (r ⟨η, i⟩ g).val.trace := by fun_prop
-    exact (h_apx.tendstoUniformly.comp point).continuous (.of_forall sum_cont)
-  -- A polynomial `D` that vanishes on all traces vanishes on their limit `T`.
-  have T_identities (D : MvPolynomial G K)
-      (hD : ∀ x : G →* GL n K, eval (fun g : G ↦ (x g).val.trace) D = 0) : eval T D = 0 := by
-    have h_lim : Tendsto (fun η : Set.Ioi (0 : ℝ) ↦
-        ∑ i : Fin (s η), c η i * D.eval fun g : G ↦ (r ⟨η, i⟩ g).val.trace) atBot
-          (nhds (D.eval T)) :=
-      (h_apx.tendstoUniformly_eval D ![point]).tendsto_at 0
-    simpa [hD, eq_comm] using h_lim
-  obtain ⟨R, hR, trace_R⟩ := exists_rep_of_trace_identities T_identities
-  obtain rfl : (fun g ↦ (R g).val.trace) = T := funext trace_R
-  exact ⟨R, hR.continuous_of_trace T_cont, hR, fun g ↦ (point g).prop⟩
+  -- Apply Tau Ceti's limit-of-traces theorem along the pushed-forward filters `(F g).map (↑)`.
+  obtain ⟨R, hR_cont, hR_ss, hR_mem⟩ := TauCeti.exists_continuous_gl_of_tendsto_trace
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+    (fun g ↦ (F g).map Subtype.val) (fun g ↦ eventually_map.2 (.of_forall Subtype.prop)) hL
+    (fun g ↦ eventually_map.2 (h_mem g)) (fun x ↦ by have := hr_cont x; fun_prop)
+    (fun g x ↦ tendsto_map'_iff.2 (h_tendsto g x))
+  exact ⟨R, hR_cont, (isTraceNondeg_iff_isSemisimpleRepresentation R).2 hR_ss, hR_mem⟩
 
 end New
 
