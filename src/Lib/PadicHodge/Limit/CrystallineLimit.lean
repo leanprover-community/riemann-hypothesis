@@ -2,24 +2,21 @@ module
 
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.Category.AlgCat.Basic
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Algebra.Ring.Compact
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.PadicHodge.Kisin.Charts
 import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.General.NumberTheory.PadicLimitsValuation
-import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.Regularity
 import Lib.PadicHodge.Kisin.KummerChartExistence
 import Lib.PadicHodge.Kisin.PeriodMatrixFrame
 import Lib.PadicHodge.RadiusLemma
+import TauCeti.RepresentationTheory.GroupAlgebra.MatrixQuotient
+import TauCeti.RepresentationTheory.PeriodRing.DworkDescent
+import TauCeti.RepresentationTheory.TraceBound
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis.SpanLimit
 
 /-!
 # Uniform period bounds and limits of crystalline lattices with bounded jumps
@@ -148,22 +145,12 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
       (isUnit_smul_of_dvd_mu m k.associated_E_mul_tau_mu.dvd).pow h
   refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
   intro T ι _ _ _ _ e ρ hρ
-  -- It suffices to prove (b), from which (a) follows.
-  refine (and_iff_right_of_imp fun h_matrix t ↦ ?_).mpr ?_
-  · -- Claim (a) follows from (b): if `u` is the linear map with matrix `U`, then
-    -- `a ⊗ t = U U' (1 ⊗ t)` is a combination of the columns `u (b n)` of `U`, which are invariant.
-    let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
-    obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
-    -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
-    have h_comb : (α (k.E * tau) ^ h) ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
-      simpa [toLinAlgEquiv_apply, smul_tmul'] using
-        (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
-    refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
-    have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
-      funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
-    refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
-    rw [h_coord]
-    exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
+  let : MulSemiringAction Γ Amax := MulSemiringAction.compHom Amax OverGp.toGp
+  let : MulSemiringAction Γ BPlus := MulSemiringAction.compHom BPlus OverGp.toGp
+  have : SMulCommClass Γ ℤ_[p] Amax := ⟨fun g r x ↦ smul_comm (toGp g) r x⟩
+  -- It suffices to prove (b), from which (a) follows by column-span invariance.
+  refine (and_iff_right_of_imp fun ⟨U, U', h_mul, h_inv⟩ t ↦
+    Representation.tmul_mem_span_invariant_of_mul_eq_smul_one ρ e h_mul h_inv t).mpr ?_
   -- Take a period matrix `U` over `BPlus`, equal over `Bmax` to a matrix `M` with invariant
   -- columns, and its frame: `Q L = τ ^ h` over `Ainf`, `U Z = E ^ h Q`, `Z' Z = E ^ h`, and
   -- `g Z = Z G` with `G` over `Ainf` for `g` fixing `Λ` and `θ z` (`Z_gal`).
@@ -179,52 +166,30 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
   obtain ⟨G, hG⟩ := Z_gal _ (h_fix t.val)
   obtain ⟨V, C, hC, hV, -⟩ :=
     k.radius_lemma (h_fix t.val) (by simpa using ht) hZ hZ' hG (p.le_pow_clog Fact.out _) 0
-  -- on matrices: `act x` is the action of `x`, and `incl` the inclusion of `Amax` in `BPlus`
-  let act (x : FrobGal) : Matrix ι ι BPlus →+* Matrix ι ι BPlus :=
-    (toRingHom FrobGal BPlus x).mapMatrix
-  let incl : Matrix ι ι Amax →+* Matrix ι ι BPlus := (algebraMap Amax BPlus).mapMatrix
-  have h_act_Z : act m Z = C * incl V.val := by
-    simpa [← ext_iff, act, m, incl, FrobGal.smul_def] using hV
-  -- The new matrix is `α (E ^ h Q) V⁻¹`, over `Amax`; over `BPlus` it equals `(m U) C`.
-  have h_new_matrix : incl ((k.E.val ^ h • Q).map α * V.val⁻¹) = act m U * C := by
-    -- multiplied by `incl V`, both sides become `m (U Z) = m (E ^ h Q)`
-    have h_mul_V : incl ((k.E.val ^ h • Q).map α) = act m U * C * incl V.val := by
-      rw [mul_assoc, ← h_act_Z, ← _root_.map_mul, hUZ]
-      ext i j
-      simp only [incl, act, α, RingHom.mapMatrix_apply, map_apply, Matrix.smul_apply, smul_eq_mul,
-        RingHom.comp_apply, toRingHom_apply, ← IsScalarTower.algebraMap_apply,
-        Algebra.smul_def (A := BPlus), smul_algebraMap_eq_algebraMap_smul, _root_.map_mul]
-    rw [_root_.map_mul, ← coe_units_inv, h_mul_V, mul_assoc, ← _root_.map_mul, Units.mul_inv,
-      _root_.map_one, mul_one]
+  -- Descend the framed period matrix to `Amax`: `W = α (E ^ h Q) V⁻¹` and `W' = V α L`.
+  let ι := IsScalarTower.toAlgHom ℤ_[p] Amax BPlus
   refine ⟨(k.E.val ^ h • Q).map α * V.val⁻¹, V * L.map α, ?_, fun g ↦ ?_⟩
-  · -- `α (E ^ h Q) V⁻¹ · V α L = α (E ^ h τ ^ h)`, as `Q L = τ ^ h`
-    calc (k.E.val ^ h • Q).map α * V.val⁻¹ * (V * L.map α)
-      _ = α (k.E.val ^ h) • (Q * L).map α := by
-          rw [Matrix.map_smul' (hf := _root_.map_mul α), Matrix.smul_mul, Matrix.smul_mul,
-            mul_assoc, ← mul_assoc V.val⁻¹, ← coe_units_inv, Units.inv_mul, one_mul,
-            ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← _root_.map_mul,
-            RingHom.mapMatrix_apply]
-      _ = α (k.E * tau) ^ h • 1 := by
-          rw [hQL, Matrix.map_smul' (hf := _root_.map_mul α),
-            Matrix.map_one α (map_zero α) (_root_.map_one α), smul_smul, ← _root_.map_mul,
-            ← mul_pow, map_pow]
-          rfl
-  · -- Invariance can be checked over `BPlus`: `U` is invariant, `m` commutes with `toGp g`, and
-    -- `toGp g` fixes `C`.
-    -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
-    -- after unfolding
-    have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
-      Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
-    have incl_gal (X : Matrix ι ι Amax) :
-        incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
-      ext fun _ _ ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) _).symm
-    have C_fix : act (1, toGp g) C = C := hC _ (h_fix g).left
-    apply map_injective injective_Amax_BPlus
-    change incl _ = incl _
-    -- `using!`: the matrix of `ρ g` with entries cast to `Amax` and then to `BPlus` matches the one
-    -- in `U_inv` only after unfolding the casts
-    simpa [map_mul, incl_gal, ↓h_new_matrix, mul_assoc, C_fix, act, m, comp_def, smul_smul] using!
-      congrArg (act m · * C) U_inv
+  · rw [← coe_units_inv, TauCeti.dwork_framed_descent_mul α hQL, ← mul_pow, map_pow]; rfl
+  · rw [← coe_units_inv]
+    exact TauCeti.dwork_framed_descent_twistedInvariant (M := fun g ↦ (ρ g).toMatrix e e)
+      (algebraMap Ainf Amax) ι injective_Amax_BPlus
+      (fun g a ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) a).symm)
+      (toRingHom FrobGal BPlus m) (fun r ↦ by simp [smul_algebraMap])
+      (fun g b ↦ by
+        simp only [toRingHom_apply, m, FrobGal.smul_def, one_smul]
+        exact (Commute.iterate_right (smul_frobEnd (toGp g)) _ b).symm) α
+      (RingHom.ext fun x ↦ by
+        simp [α, ι, ← IsScalarTower.algebraMap_apply Ainf Amax BPlus,
+          smul_algebraMap_eq_algebraMap_smul])
+      (by
+        rw [hUZ]; ext i j
+        simp [ι, ← IsScalarTower.algebraMap_apply, Algebra.smul_def (A := BPlus),
+          Chart.ainfToBPlus])
+      (by
+        rw [pow_zero, one_smul] at hV
+        exact (Matrix.ext fun _ _ ↦ by simp [m, FrobGal.smul_def]).trans hV)
+      (fun g ↦ Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g))
+      (fun g ↦ hC _ (h_fix g).left) g
 
 end UniformBound
 
@@ -244,7 +209,7 @@ section CrystallineLimit
 namespace New.Period
 
 open TensorProduct Matrix MonoidAlgebra Submodule Finset LinearMap Algebra Module Lift nsmulRange
-  NeZero ContinuousMap Set Metric IsLocalRing PadicInt WittVector
+  NeZero Set IsLocalRing PadicInt WittVector TauCeti.RepresentationTheory
 
 variable {p : ℕ} [ThePrime p]
   {G Δ κ I : Type} [Group G] [Group Δ] [OverGp Δ p] [TopologicalSpace G] [CompactSpace G]
@@ -286,30 +251,6 @@ structure IsFiniteGroupRingQuotient (τ : κ → PadicRep G p) (T : AlgCat ℤ_[
     (∀ s : κ, IsCrystallineUpTo h (viaGroupRing w (τ s))) →
       IsCrystallineUpTo h (actionRep ℤ_[p] T (q.toMonoidHom.comp w))
 
-/-- For finitely many continuous representations `τ s` of the compact group `G` over `Q̄_p`, the
-  image of the group ring `ℤ_p[G]` in the product of the matrix algebras, under the maps
-  `groupRingHom (τ s)`, is a finite `ℤ_p`-module. -/
-private lemma finite_range_pi_groupRingHom [IsTopologicalGroup G] [Finite κ]
-    {τ : κ → PadicRep G p} (hτ : ∀ s : κ, Continuous (τ s).rep) :
-    Module.Finite ℤ_[p] (AlgHom.pi fun s ↦ groupRingHom (τ s) :
-      ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p)).range := by
-  let Φ : ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
-    AlgHom.pi fun s ↦ groupRingHom (τ s)
-  -- Each `τ s` is conjugate by `P s` to a representation `ν s` over the integers `O s` of a
-  -- finite extension of `ℚ_[p]`. So the image lies in the product of the finite modules
-  -- `P s * M(O s) * (P s)⁻¹`.
-  choose O ν P hP using fun s ↦ (eventually_exists_isLatticeIn (hτ s)).exists
-  let L (s : κ) : Matrix (τ s).Index (τ s).Index (O s) →ₗ[ℤ_[p]]
-      Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
-    mulLeftRight ℤ_[p] ((P s).val, (P s).inv) ∘ₗ (O s).val.val.toLinearMap.mapMatrix
-  refine Finite.of_fg ((fg_pi fun s ↦ fg_range (L s)).of_le (S := Φ.range.toSubmodule) ?_)
-  rintro _ ⟨y, rfl⟩ s -
-  refine ⟨y.lift _ _ _ (ν s), ?_⟩
-  have h_conj (g : G) :
-      (ν s g).map Subtype.val = (P s).val⁻¹ * (τ s).rep g * (P s).val := by
-    simpa using (hP s g).symm
-  simp [L, Φ, lift_apply, Finsupp.sum, h_conj, mul_assoc]
-
 variable (Δ) in
 /-- For finitely many continuous representations `τ s` of the compact group `G` over `Q̄_p`, there
 exist a `ℤ_p`-algebra `T`, a map `q : ℤ_p[G] → T` and maps `u s` from `T` to matrices over `Q̄_p`
@@ -323,27 +264,27 @@ lemma exists_finite_groupRing_quotient [IsTopologicalGroup G] [Finite κ] {τ : 
         (u : ∀ s : κ, T →ₐ[ℤ_[p]] Matrix (τ s).Index (τ s).Index (PadicAlgCl p)),
       IsFiniteGroupRingQuotient Δ τ T q u := by
   -- `T` is the image of `ℤ_[p][G]` in the product of the matrix algebras.
-  let Φ : ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
-    AlgHom.pi fun s ↦ groupRingHom (τ s)
-  -- The image is a finite module (`finite_range_pi_groupRingHom`).
-  have h_finite : Module.Finite ℤ_[p] Φ.range := finite_range_pi_groupRingHom hτ
-  -- It is torsion free, being inside matrices over `Q̄_p`, hence free.
-  let : Algebra ℤ_[p] Φ.range := Φ.range.algebra
-  let : Module ℤ_[p] Φ.range := Φ.range.algebra.toModule
-  have h_comm : SMulCommClass Φ.range ℤ_[p] Φ.range := ⟨fun x r y ↦ mul_smul_comm r x y⟩
-  have h_tf : IsTorsionFree ℤ_[p] Φ.range :=
-    have : IsTorsionFree ℤ_[p] (∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p)) :=
-      IsTorsionFree.trans_faithfulSMul ℤ_[p] (PadicAlgCl p) _
-    inferInstance
-  have h_free : Free ℤ_[p] Φ.range := Module.free_of_finite_type_torsion_free'
+  let τ' (s : κ) := (Units.coeHom (Matrix (τ s).Index (τ s).Index (PadicAlgCl p))).comp (τ s).rep
+  let Φ := groupRingPiHom ℤ_[p] τ'
+  -- Each `τ s` is conjugate by `P` to a representation over a finite `ℤ_p`-algebra `O`.
+  have hconj (s : κ) : ∃ (A : Submodule ℤ_[p] (PadicAlgCl p)) (P : GL (τ s).Index (PadicAlgCl p)),
+      A.FG ∧ ∀ (g : G) (i j), (P.inv * τ' s g * P.val) i j ∈ A := by
+    obtain ⟨O, ν, P, hP⟩ := (eventually_exists_isLatticeIn (hτ s)).exists
+    refine ⟨O.val.toSubmodule, P,
+      Module.Finite.iff_fg.mp (inferInstanceAs (Module.Finite ℤ_[p] O)), fun g i j ↦ ?_⟩
+    change ((P⁻¹ * (τ s).rep g * P : GL _ _).val) i j ∈ O.val
+    rw [hP g]; exact (ν g i j).prop
+  have h_finite := finite_range_groupRingPiHom_of_conj ℤ_[p] hconj
+  have : IsTorsionFree ℤ_[p] (PadicAlgCl p) := .trans_faithfulSMul ℤ_[p] ℚ_[p] _
+  have h_free := free_range_groupRingPiHom_of_conj ℤ_[p] hconj
   let u (s : κ) : Φ.range →ₐ[ℤ_[p]] Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
     (Pi.evalAlgHom _ _ s).comp Φ.range.val
   refine ⟨.of _ Φ.range, Φ.rangeRestrict, u,
     { free := h_free
       finite := h_finite
       surjective := Φ.rangeRestrict_surjective
-      factors := fun _ _ ↦ rfl -- the maps `u s` recover the `τ s`
-      apply_eq_zero_iff := fun _ ↦ Subtype.ext_iff.trans funext_iff
+      factors := fun s y ↦ groupRingPiHom_apply ℤ_[p] τ' y s
+      apply_eq_zero_iff := rangeRestrict_groupRingPiHom_eq_zero_iff ℤ_[p] τ'
       isCrystallineUpTo := fun {h w} h_crys ↦ ?_ }⟩
   -- The columns of the `u s` are jointly injective equivariant maps from `T` to the `τ s`.
   let f (s : Σ s, (τ s).Index) : Φ.range →ₗ[ℤ_[p]] (τ s.fst).Index → PadicAlgCl p :=
@@ -357,8 +298,9 @@ lemma exists_finite_groupRing_quotient [IsTopologicalGroup G] [Finite κ] {τ : 
         viaGroupRing w (τ s.fst) g (f s t) := by
     change (u s.fst (Φ.rangeRestrict (w g) * t)) *ᵥ Pi.single s.snd 1 =
       groupRingHom (τ s.fst) (w g) *ᵥ (u s.fst t *ᵥ Pi.single s.snd 1)
-    rw [map_mul, Matrix.mulVec_mulVec]
-    rfl
+    rw [map_mul, ← Matrix.mulVec_mulVec]
+    exact congrArg (fun M ↦ M *ᵥ (u s.fst t *ᵥ Pi.single s.snd 1))
+      (groupRingPiHom_apply ℤ_[p] τ' (w g) s.fst)
   refine ⟨.of_jointly_injective le_top (fun s ↦ (h_crys _).left) f
     (fun s ↦ .of_forall (h_equiv s)) h_inj, fun γ k h_jump ↦ ?_⟩
   -- Every jump of `T` is a jump of some `τ s` (`γ` is the only `ℤ_[p]`-algebra map to `ℂ_[p]`).
@@ -380,37 +322,17 @@ lemma exists_pos_mem_pow_of_norm_trace_le (hR : Continuous R.rep) (hR_nondeg : I
     (hq : (⇑q).Surjective) (hu : ∀ y : ℤ_[p][G], u (q y) = groupRingHom R y)
     (hq_ker : ∀ y : ℤ_[p][G], groupRingHom R y = 0 → q y = 0) (k : ℕ) :
     ∃ ε > (0 : ℝ), ∀ t : T, (∀ g : G, ‖(u t * R.rep g).trace‖ ≤ ε) → t ∈ nsmulRange (p ^ k) T := by
-  -- In coordinates `F`, `t ↦ (g ↦ trace (u t * R g))` is a continuous map `Φ` from a compact space
-  -- to `C(G, Q̄_p)`, hence closed, and only `0` is sent to `0`.
-  let F : T ≃ₗ[ℤ_[p]] Fin (finrank ℤ_[p] T) → ℤ_[p] := (finBasis ℤ_[p] T).equivFun
-  have h_cont : Continuous fun x : (Fin (finrank ℤ_[p] T) → ℤ_[p]) × G ↦
-      (u (F.symm x.fst) * R.rep x.snd).trace :=
-    ((u.toLinearMap ∘ₗ F.symm.toLinearMap).continuous_on_pi.fst'.mul
-      (Units.continuous_val.comp hR).snd').matrix_trace
-  let Φ : C(Fin (finrank ℤ_[p] T) → ℤ_[p], C(G, PadicAlgCl p)) := curry ⟨_, h_cont⟩
-  have hΦ (t : T) (g : G) : Φ (F t) g = (u t * R.rep g).trace :=
-    congrArg (fun s ↦ (u s * R.rep g).trace) (F.symm_apply_apply t)
-  have hfibre (t : T) (ht : Φ (F t) = 0) : t = 0 := by
-    obtain ⟨z, rfl⟩ := hq t
-    have h_trace_zero (g : G) : (groupRingHom R z * R.rep g).trace = 0 := by
-      simp [← hu, ← hΦ, ht]
-    refine hq_ker _ (hR_nondeg _ (span_subset_span ℤ_[p] _ _ ?_) h_trace_zero)
-    simp [Finsupp.mem_span_range_iff_exists_finsupp, lift_apply]
-  -- So the open set of points whose coordinates all lie in `p ^ k ℤ_p` is a neighbourhood of the
-  -- fibre, and it contains the preimage of a ball.
-  have hnear : ∀ᶠ φ : C(G, PadicAlgCl p) in nhds 0,
-      ∀ x ∈ Φ ⁻¹' {φ}, ∀ i ∈ Set.univ, x i ∈ maximalIdeal ℤ_[p] ^ k := by
-    refine Φ.continuous.isClosedMap.eventually_nhds_fiber 0 (F.surjective.forall.mpr fun t ht ↦ ?_)
-    refine (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_maximalIdeal_pow _ k).mem_nhds ?_
-    simp [hfibre t ht]
-  obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.mp hnear
-  refine ⟨ε, hε, fun t ht ↦ ?_⟩
-  have h_ball : Φ (F t) ∈ closedBall 0 ε := by simpa [hΦ, norm_le_of_nonempty] using ht
-  have hcoord (i : Fin (finrank ℤ_[p] T)) : F t i ∈ Ideal.span {(p : ℤ_[p])} ^ k := by
-    rw [← PadicInt.maximalIdeal_eq_span_p]
-    exact hball h_ball (F t) rfl i (Set.mem_univ i)
-  rw [← (finBasis ℤ_[p] T).sum_equivFun t]
-  exact mem_span_pow_smul_top_iff.mp (sum_mem fun i _ ↦ smul_mem_smul (hcoord i) Submodule.mem_top)
+  have _ := hR; have _ := ‹CompactSpace G›
+  have hu_inj : Function.Injective u := fun t₁ t₂ h ↦ by
+    obtain ⟨y₁, rfl⟩ := hq t₁; obtain ⟨y₂, rfl⟩ := hq t₂
+    exact sub_eq_zero.mp <| (map_sub q y₁ y₂).symm ▸
+      hq_ker _ (by rw [← hu, map_sub, map_sub, sub_eq_zero.mpr h])
+  obtain ⟨ε, hε, hmem⟩ :=
+    exists_pos_mem_smul_top_of_forall_norm_trace_le_of_monoidAlgebra
+      (R := (Units.coeHom _).comp R.rep) (q := q) (u := u)
+      (fun x hx ↦ hR_nondeg x (span_subset_span ℤ_[p] _ _ hx)) hq hu_inj hu
+      (PadicInt.maximalIdeal_eq_span_p (p := p) ▸ isOpen_maximalIdeal_pow ℤ_[p] k)
+  exact ⟨ε, hε, fun t ht ↦ mem_span_pow_smul_top_iff.mp (hmem t ht)⟩
 
 /-- Let `c` be a chart (a Λ-algebra map Λ[[X]] → `A_inf`, Λ = `WittFq c.f`, sending X to z = [ϖ^♭])
 for `Δ`: every g in Gal(Q̄_p/Q_p) fixing Λ pointwise and fixing θ(z) lies in the image of `Δ`. Let
@@ -536,71 +458,8 @@ lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A]
     ∃ S : ℕ → Finset c.Index, Monotone S ∧
       (∀ (k : ℕ) (i : Fin (n k)),
         b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule Λ A)) ∧
-      ∀ (k : ℕ) (i : Fin (n k)) (s : c.Index), s ∉ S k → c.coord s (b k i) ∈ I ^ k := by
-  classical
-  -- For each `k`, every large enough finite set of indices approximates all `b k i`; the partial
-  -- unions of such sets are increasing.
-  choose S hS using fun k : ℕ ↦ show ∃ S₀ : Finset c.Index, ∀ S' ⊇ S₀, ∀ i : Fin (n k),
-      b k i - ∑ s ∈ S', c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule Λ A) from
-    (Filter.eventually_all.mpr fun i ↦ c.eventually_sub_sum_mem (b k i) k).exists_forall_of_atTop
-  refine ⟨partialSups S, (partialSups S).mono, fun k ↦ hS k _ (le_partialSups S k), ?_⟩
-  -- The coordinate `s ∉ S k` of the approximating sum is `0`, so that of `b k i` lies in `I ^ k`.
-  intro k i s hs
-  have h_approx : b k i - Finsupp.linearCombination Λ c.b (∑ s' ∈ partialSups S k,
-      Finsupp.single s' (c.coord s' (b k i))) ∈ I ^ k • (⊤ : Submodule Λ A) := by
-    simpa only [map_sum, Finsupp.linearCombination_single] using hS k _ (le_partialSups S k) i
-  simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
-
-/-- Given a topological basis `c` of `Amax` over `Λ`, a `p`-saturated finite free `Λ`-submodule `D`
-of a finite free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
-sums converge `p`-adically to `z s ∈ D`, the series `∑ s, c.b s ⊗ z s` converges in `Amax ⊗_Λ D`
-to an element `ω` whose image in `N` is `x`. -/
-private lemma exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange {Λ : Type} [CommRing Λ]
-    [Algebra Λ Amax] {N : Type} [AddCommGroup N] [Module Amax N] [Module Λ N]
-    [IsScalarTower Λ Amax N] [Free Amax N] [Module.Finite Amax N] {D : Submodule Λ N} [Free Λ D]
-    [Module.Finite Λ D] (c : AdicBasis (Ideal.span {(p : Λ)}) Amax)
-    (hsat : ∀ (k : ℕ) (v : N), p ^ k • v ∈ D → v ∈ D) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → Amax)
-    {y : ∀ k : ℕ, Fin (n k) → N} {x : N} (hy : ∀ k : ℕ, ∑ i, b k i • y k i = x)
-    {z : c.Index → D}
-    (hz : ∀ (s : c.Index) (k : ℕ),
-      (∑ i, c.coord s (b k i) • y k i) - (z s : N) ∈ nsmulRange (p ^ k) N) :
-    ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = x := by
-  classical
-  -- Outside `S k` the coordinates of the `b k i` are divisible by `p ^ k`, hence so is `z s`, also
-  -- in `D` because `D` is saturated.
-  obtain ⟨S, hS_mono, hS, hcoord⟩ := exists_monotone_coord_support c b
-  have hz_small (k : ℕ) (s : c.Index) (hs : s ∉ S k) : z s ∈ nsmulRange (p ^ k) D := by
-    have hU_small : ∑ i, c.coord s (b k i) • y k i ∈ nsmulRange (p ^ k) N :=
-      sum_mem fun i _ ↦ mem_span_pow_smul_top_iff.mp (smul_mem_smul (hcoord k i s hs) mem_top)
-    obtain ⟨v, hv : p ^ k • v = (z s : N)⟩ : (z s).val ∈ nsmulRange (p ^ k) N := by
-      simpa using sub_mem hU_small (hz s k)
-    exact ⟨⟨v, hsat k v (by simp [hv])⟩, Subtype.ext hv⟩
-  -- So the partial sums of `∑ s, c.b s ⊗ z s` form a Cauchy sequence: the terms added between
-  -- `S k` and `S m` lie in `p ^ k (A ⊗_Λ D)`.
-  have h_cauchy {k m : ℕ} (hkm : k ≤ m) : ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ∑ s ∈ S m, c.b s ⊗ₜ[Λ] z s ∈
-      nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) := by
-    rw [sub_mem_comm_iff, ← sum_sdiff_eq_sub (hS_mono hkm)]
-    exact sum_mem fun s hs ↦
-      nsmulRange.map_mem (mk Λ Amax _ _) (hz_small k s (Finset.mem_sdiff.mp hs).right)
-  -- It converges to some `ω` in `A ⊗_Λ D`.
-  obtain ⟨ω, hω⟩ : ∃ ω, ∀ k, ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω ∈ nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) :=
-    exists_forall_sub_mem_nsmulRange_of_sub_mem h_cauchy
-  -- Modulo `p ^ k` the image of `ω` is `∑ s ∈ S k, c.b s • z s ≡ ∑ s ∈ S k, c.b s • U s k`,
-  -- which is `∑ i, (∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ≡ x`.
-  refine ⟨ω, (eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)).symm⟩
-  have hb_close : ∑ i, (b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ∈
-      nsmulRange (p ^ k) N :=
-    sum_mem fun i _ ↦
-      nsmulRange.map_mem (toSpanSingleton _ _ (y k i)) (mem_span_pow_smul_top_iff.mp (hS k i))
-  have hz_close : ∑ s ∈ S k, c.b s • ((∑ i, c.coord s (b k i) • y k i) - z s) ∈
-      nsmulRange (p ^ k) N :=
-    sum_mem fun s _ ↦ nsmulRange.map_mem (lsmul _ _ (c.b s)) (hz s k)
-  have hω_close :
-      D.subtype.liftBaseChange Amax (∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω) ∈ nsmulRange (p ^ k) N :=
-    nsmulRange.map_mem _ (hω k)
-  -- The sum of these three differences telescopes to `x` minus the image of `ω`.
-  simpa [← hy k, sub_smul, sum_smul, smul_sum, smul_sub, univ.sum_comm, smul_comm (c.b _)] using
-    add_mem (add_mem hb_close hz_close) hω_close
+      ∀ (k : ℕ) (i : Fin (n k)) (s : c.Index), s ∉ S k → c.coord s (b k i) ∈ I ^ k :=
+  (TauCeti.AdicBasis.mk c.b c.coord c.dense c.dual).exists_monotone_coord_support b
 
 /-- Passage to the limit. Let `A = Amax` be an algebra over a `p`-adically complete ring `Λ` with
 `(p)` maximal. Let `Q : M → N` and `Q' k : M → N' k` be `A`-linear, with `Q` zero modulo `p ^ k` on
@@ -622,36 +481,20 @@ lemma mem_span_of_forall_mem_span_preimage {Λ : Type} [CommRing Λ] [Algebra Λ
     (hclosed : ∀ z : N, (∀ k : ℕ, ∃ v : M, Q' k v ∈ D' k ∧ Q v - z ∈ nsmulRange (p ^ k) N) → z ∈ D)
     (hsat : ∀ (k : ℕ) (v : N), p ^ k • v ∈ D → v ∈ D) {x : M}
     (hx : ∀ k : ℕ, x ∈ span Amax (Q' k ⁻¹' D' k)) : Q x ∈ span Amax (D : Set N) := by
-  classical
-  -- Write `x = ∑ i, b k i • y k i` with `Q' k (y k i) ∈ D' k`. `U s k` is this sum with each
-  -- `b k i` replaced by its `s`-th coordinate in a topological basis `c` of `A` over `Λ`.
-  choose n b y hy using fun k ↦ mem_span_set'.mp (hx k)
   obtain ⟨c⟩ : Nonempty (AdicBasis (Ideal.span {(p : Λ)}) Amax) := Amax.nonempty_adicBasis Λ rfl
-  let U (s : c.Index) (k : ℕ) : M := ∑ i, c.coord s (b k i) • (y k i).val
-  have hU (s : c.Index) (k : ℕ) : Q' k (U s k) ∈ D' k := by
-    simpa [U] using sum_mem fun i _ ↦ (D' k).smul_mem (c.coord s (b k i)) (y k i).prop
-  -- For `k ≤ m` both sums give elements of `A ⊗_Λ D' k` with image `Q' k x`; by injectivity they
-  -- agree, and so do their coordinates.
-  have hU_compat (s : c.Index) {k m : ℕ} (hkm : k ≤ m) : Q' k (U s k - U s m) = 0 := by
-    let v (m : ℕ) (hkm : k ≤ m) : Amax ⊗[Λ] D' k :=
-      ∑ i, b m i ⊗ₜ[Λ] (⟨_, hanti k m _ hkm (y m i).prop⟩ : D' k)
-    have hv : v k le_rfl = v m hkm := hinj k (by simpa [v, ← hy m] using congrArg (Q' k) (hy k))
-    -- Apply the `s`-th coordinate to both sides of `hv`.
-    have h_eq := congrArg
-      (fun t : Amax ⊗[Λ] D' k ↦ (TensorProduct.lift (lsmul Λ (D' k) ∘ₗ c.coord s) t).val) hv
-    simpa only [U, v, sub_eq_zero, map_sub, map_sum, LinearMap.map_smul_of_tower, lift.tmul,
-      LinearMap.comp_apply, LinearMap.lsmul_apply, Submodule.coe_sum,
-      Submodule.coe_smul_of_tower] using h_eq
-  -- So `Q (U s k)` converges to some `z s`, which lies in `D`.
-  choose z hz using fun s ↦ exists_forall_sub_mem_nsmulRange_of_sub_mem (s := fun k ↦ Q (U s k))
-    fun hkm ↦ by simpa using hker _ _ (hU_compat s hkm)
-  lift z to c.Index → D using fun s ↦ hclosed _ fun k ↦ ⟨U s k, hU s k, hz s k⟩
-  -- Reassemble `Q x` in `A ⊗_Λ D` from the coordinate limits `z s`.
-  obtain ⟨ω, hω⟩ : ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = Q x :=
-    exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange c hsat b
-      (fun k ↦ by simpa [map_sum] using congrArg Q (hy k))
-      (fun s k ↦ by simpa [U, map_sum] using hz s k)
-  simpa using (D.subtype.range_liftBaseChange Amax).le ⟨ω, hω⟩
+  have hcomplete (P : Type) [AddCommGroup P] [Module Amax P] [Module Λ P] [IsScalarTower Λ Amax P]
+      [Free Amax P] [Module.Finite Amax P] : IsAdicComplete (Ideal.span {(p : Λ)}) P :=
+    (isAdicComplete_iff _ P).mpr <| by
+      simp only [isHausdorff_iff, isPrecomplete_iff, SModEq.sub_mem, sub_zero,
+        mem_span_pow_smul_top_iff]
+      exact separated_and_complete_of_free P
+  have : IsAdicComplete (Ideal.span {(p : Λ)}) N := hcomplete N
+  have : IsPrecomplete (Ideal.span {(p : Λ)}) (Amax ⊗[Λ] D) := (hcomplete _).toIsPrecomplete
+  exact TauCeti.AdicBasis.mem_span_of_forall_mem_span_preimage_span_singleton
+    ⟨c.b, c.coord, c.dense, c.dual⟩ (fun k v hv ↦ mem_span_pow_smul_top_iff.mpr (hker k v hv)) hinj
+    (fun _ _ ↦ hanti _ _)
+    (fun z hz ↦ hclosed z fun k ↦ (hz k).imp fun _ ↦ And.imp_right mem_span_pow_smul_top_iff.mp)
+    (fun v hv ↦ hsat 1 v (by rwa [pow_one, ← Nat.cast_smul_eq_nsmul Λ])) hx
 
 omit [TopologicalSpace G] [CompactSpace G] [∀ η : I, Finite (ι η)] in
 /-- The kernel step of `isCrystalline_of_trace_limit`, for `R: PadicRep G p` (any group `G`) and
