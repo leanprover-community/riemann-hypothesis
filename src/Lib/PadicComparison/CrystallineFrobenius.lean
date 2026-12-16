@@ -6,10 +6,13 @@ public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.GaloisRep.Main.LocalConditions
 import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.General.Geometry.PointsOfProperSchemes
-import Lib.PadicComparison.Crystalline.DividedPowerEnvelope
 import Lib.PadicComparison.HodgeTate.PeriodMap
 import Lib.PadicComparison.Primitive.ComparisonTheorem
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Twist
+import TauCeti.AlgebraicGeometry.Frobenius.Congruence
+import TauCeti.RingTheory.Spectrum.Prime.Basic
+import TauCeti.RingTheory.Valuation.Ideal.PiProductDvd
 
 /-!
 # Crystallinity of p-adic cohomology of charted proper schemes and Frobenius congruences
@@ -111,17 +114,8 @@ lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommSemiring T] [Com
     (h𝔮 : ∏ l : J, 𝔮 l ≤ α) {x : V} (hx_ne : x ≠ 0) (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
     ∃ l : J, ∀ r ∈ 𝔮 l, x ∣ φ r := by
-  -- Otherwise pick `r l ∈ 𝔮 l` with `φ (r l)` not divisible by `x`, hence dividing `x`. Then
-  -- `x ^ (card J + 1)` divides `φ (∏ l, r l)`, which divides `x ^ card J`.
-  by_contra! h_none : ∀ l : J, ∃ r ∈ 𝔮 l, ¬x ∣ φ r
-  choose r hr_mem hr_ndvd using h_none
-  have h_prod_dvd : φ (∏ l, r l) ∣ x ^ Fintype.card J := by
-    rw [map_prod, ← Finset.card_univ, ← Finset.prod_const]
-    exact prod_dvd_prod_of_dvd _ _ fun l _ ↦
-      (ValuationRing.dvd_total ..).resolve_left (hr_ndvd l)
-  have pow_succ_dvd : x ^ (Fintype.card J + 1) ∣ x ^ Fintype.card J :=
-    (hα _ (h𝔮 (prod_mem_prod fun l _ ↦ hr_mem l))).trans h_prod_dvd
-  exact Nat.not_succ_le_self _ ((pow_dvd_pow_iff hx_ne hx_nonunit).mp pow_succ_dvd)
+  have _ := hx_ne
+  exact φ.exists_forall_dvd_of_prod_le h𝔮 hx_nonunit hα
 
 /-- In a noetherian ring `T`, every ideal `α` contains a product of finitely many primes, each
 containing `α`. -/
@@ -130,14 +124,9 @@ lemma New.Variety.exists_primes_over_prod_le {T : Type} [CommRing T] [IsNoetheri
     ∃ (J : Type) (_ : Fintype J) (𝔮 : J → Ideal T),
       (∀ l : J, (𝔮 l).IsPrime) ∧ (∀ l : J, α ≤ 𝔮 l) ∧ ∏ l : J, 𝔮 l ≤ α := by
   classical
-  -- Pull back primes of `T ⧸ α` whose product is zero.
-  obtain ⟨Z, hZ⟩ : ∃ Z : Multiset (PrimeSpectrum (T ⧸ α)), (Multiset.map PrimeSpectrum.asIdeal
-    Z).prod ≤ ⊥ := PrimeSpectrum.exists_primeSpectrum_prod_le (T ⧸ α) ⊥
-  refine ⟨Z, inferInstance, fun l ↦ l.fst.asIdeal.comap (Ideal.Quotient.mk α),
-    fun l ↦ inferInstance, fun l ↦ mk_ker.ge.trans (ker_le_comap _), ?_⟩
-  rw [← Z.map_univ, ← prod_eq_multiset_prod] at hZ
-  refine le_trans (le_comap_of_map_le ?_) ((comap_mono hZ).trans mk_ker.le)
-  exact (map_prod (mapHom _) ..).trans_le (prod_le_prod fun _ _ ↦ map_comap_le)
+  obtain ⟨Z, hle, hprod⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le_and_le T α
+  exact ⟨Z, inferInstance, fun l ↦ l.1.asIdeal, fun l ↦ l.1.isPrime, fun l ↦ hle _ Multiset.coe_mem,
+    by rwa [← Z.map_univ, ← prod_eq_multiset_prod] at hprod⟩
 
 /-- Let `Y` be proper over `Spec R`, and let `u i : W ⟶ Y` be maps over `Spec R` with integers `n i`
 and exponents `a i`. Assume `CongruenceRelation n 𝔴 p a u`: at every field-valued point of `W` of
@@ -154,33 +143,14 @@ lemma New.Variety.cancels_quotient_of_congruenceRelation {p : ℕ} [ThePrime p] 
     (hp : (p : T ⧸ 𝔭) = 0) :
     Cancels n fun i : I ↦
       Spec.map (ofHom ((frobPow hp (a i)).comp (Ideal.Quotient.mk 𝔭))) ≫ t ≫ (u i).left := by
-  -- The relation holds in the fraction field `K` of `T ⧸ 𝔭`.
-  let K : Type := 𝔭.ResidueField
-  have h_charP : CharP K p :=
-    (CharP.charP_iff_prime_eq_zero out).mpr (natCast_eq_zero_of_algebra hp _)
-  -- The point of `W` in `K` kills the image of `𝔴`, so the relation holds there.
-  have h_kills (r : R) (hr : r ∈ 𝔴) :
-      (Spec.preimage ((Spec.map (ofHom (algebraMap T K)) ≫ t) ≫ W.hom)).hom r = 0 := by
-    simpa [K] using le_comap_of_map_le h𝔴 hr
-  have h_cancels_residue : Cancels n fun i : I ↦ Spec.map (ofHom (iterateFrobenius K p (a i))) ≫
-      (Spec.map (ofHom (algebraMap T K)) ≫ t) ≫ (u i).left := h_cong K _ h_kills
-  -- Points of the separated `Y` in `T ⧸ 𝔭` that agree in `K` are equal.
-  have h_residue_injective : ∀ a : T ⧸ 𝔭, algebraMap (T ⧸ 𝔭) 𝔭.ResidueField a = 0 → a = 0 :=
-    (injective_iff_map_eq_zero _).mp 𝔭.injective_algebraMap_quotient_residueField
-  refine h_cancels_residue.mono fun i i' heq ↦ up_injective ?_
-  refine (isProperOver_pointsToBase Y.hom).ext_of_jointly_injective
-    ![ofHom (algebraMap (T ⧸ 𝔭) K)] (fun c hc ↦ h_residue_injective c (hc 0)) fun _ ↦ ?_
-  apply up_inj.mpr
-  -- Frobenius commutes with the map to `K`, on both sides of `heq`.
-  have frob_comm (l : I) :
-      Spec.map (ofHom (algebraMap (T ⧸ 𝔭) K)) ≫
-          Spec.map (ofHom ((frobPow hp (a l)).comp (Ideal.Quotient.mk 𝔭))) =
-        Spec.map (ofHom (iterateFrobenius K p (a l))) ≫ Spec.map (ofHom (algebraMap T K)) := by
-    rw [← map_comp, ← map_comp]
-    congr 1 with _
-    simp [K, iterateFrobenius_def]
-  -- `-ofHom_comp` keeps the two `Spec.map` factors apart, so that `frob_comm` applies.
-  simpa [reassoc_of% frob_comm, -ofHom_comp] using heq
+  have : CharP (T ⧸ 𝔭) p := (CharP.charP_iff_prime_eq_zero out).mpr hp
+  have h_frob (k : ℕ) : frobPow hp k = iterateFrobenius (T ⧸ 𝔭) p k :=
+    RingHom.ext fun _ ↦ (iterateFrobenius_def ..).symm
+  simp_rw [h_frob]
+  exact TauCeti.fiberCancels_def.mp <|
+    (TauCeti.AlgebraicGeometry.frobeniusCongruence_def.mpr fun k _ _ x hx ↦
+      TauCeti.fiberCancels_def.mpr (h_cong k x hx)).fiberCancels_quotient t 𝔭
+        (le_comap_of_map_le h𝔴)
 
 /-- Let `Y` be proper and let the relation `CongruenceRelation` hold. Let `t : Spec T ⟶ W` be a
 point and `𝔮` a prime of `T` that contains `p` and the image of `𝔴`. Let a point `x` of `W` in `S`
@@ -199,75 +169,11 @@ lemma New.Variety.cancels_frobPow_comp_of_spec_map_comp_eq {p : ℕ} [ThePrime p
       Spec.map (ofHom ((frobPow hpD (a i)).comp ρ)) ≫ x ≫ (u i).left =
         Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫
           Spec.map (ofHom ((frobPow hp𝔮 (a i)).comp (Ideal.Quotient.mk 𝔮))) ≫ t ≫ (u i).left := by
-    have h_ring_eq : β ≫ ofHom ((frobPow hpD (a i)).comp ρ) =
-        ofHom ((frobPow hp𝔮 (a i)).comp (Ideal.Quotient.mk 𝔮)) ≫
-          ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero) := by
-      ext r
-      -- Both ring maps send `r` to `ρ (β r) ^ p ^ a i`.
-      aesop
-    rw [← hβ]
-    simp only [Category.assoc, ← Spec.map_comp_assoc, h_ring_eq]
+    rw [← hβ, Category.assoc, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc]
+    congr 2; ext; simp
   simp_rw [h_point]
   exact (cancels_quotient_of_congruenceRelation h_cong t 𝔮 h𝔴 hp𝔮).mono fun _ _ ↦
     (Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫= ·)
-
-/-- Let `τ` sort the factors of a product of rings `∀ i, A i` into finitely many classes. The
-indicator idempotents `fun i ↦ if τ i = l then 1 else 0` of the classes sum to `1`, so one of them
-lies outside any maximal ideal `m`. -/
-private lemma exists_ite_notMem_of_isMaximal {ι J : Type*} [Fintype J] [DecidableEq J]
-    {A : ι → Type*} [∀ i, CommRing (A i)] (τ : ι → J) (m : Ideal (∀ i, A i)) (hm : m.IsMaximal) :
-    ∃ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∉ m := by
-  by_contra! h_all_mem
-  have sum_ε : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) = 1 := funext fun i ↦ by simp
-  have h_sum_mem : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∈ m :=
-    sum_mem fun l _ ↦ h_all_mem l
-  rw [sum_ε] at h_sum_mem
-  exact m.one_notMem h_sum_mem
-
-/-- In a product of rings `∀ i, A i`, let `z i` divide `x i` for every `i` with `τ i = l`. If a ring
-map `ρ` kills `z` and sends the indicator idempotent of `{i | τ i = l}` to a unit, then it kills
-`x`. -/
-private lemma map_eq_zero_of_dvd_of_isUnit_ite {ι J D : Type*} [DecidableEq J] {A : ι → Type*}
-    [∀ i, CommRing (A i)] [CommRing D] (ρ : (∀ i, A i) →+* D) {τ : ι → J} {l : J}
-    {z x : ∀ i, A i} (hunit : IsUnit (ρ fun i ↦ if τ i = l then 1 else 0)) (hz : ρ z = 0)
-    (h_dvd : ∀ i, τ i = l → z i ∣ x i) : ρ x = 0 := by
-  have dvd_mul : z ∣ (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) * x := by
-    refine pi_dvd_iff.mpr fun i ↦ ?_
-    rw [Pi.mul_apply]
-    by_cases hi : τ i = l
-    · simpa [hi] using h_dvd i hi
-    · simp [hi]
-  have dvd_ρ : ρ z ∣ ρ x :=
-    hunit.dvd_mul_left.mp ((map_dvd ρ dvd_mul).trans (map_mul ..).dvd)
-  rwa [hz, zero_dvd_iff] at dvd_ρ
-
-/-- In a cell `c.Cell i` of a `p`-adic test `c`, let `β : T →+* c.ProdRing` commute with
-`f : R →+* T` and `c.structureMap`. If a product of ideals `∏ l, 𝔮 l` lies in `𝔴.map f`,
-`p ∈ 𝔴`, `p` divides a power of `z : OC`, and `z ^ (#J + 1)` divides the image of every element
-of `𝔴`, then on the `i`-th cell `c.structureMap z i` divides `β r i` for every `r` in some `𝔮 l`.
--/
-private lemma New.Variety.exists_prime_forall_dvd_cell {p : ℕ} [ThePrime p] {R T : Type}
-    [CommRing R] [CommRing T] [Algebra R OC] {f : R →+* T} {𝔴 : Ideal R} (hp : (p : R) ∈ 𝔴)
-    {J : Type*} [Fintype J] {𝔮 : J → Ideal T} (prod_le : ∏ l : J, 𝔮 l ≤ 𝔴.map f)
-    {z : OC} {j : ℕ} (hj : (p : OC) ∣ z ^ j)
-    (hz : ∀ r ∈ 𝔴, z ^ (Fintype.card J + 1) ∣ algebraMap R OC r)
-    {c : PadicTest} (β : T →+* c.ProdRing)
-    (hβ_comm : ∀ r : R, β (f r) = c.structureMap (algebraMap R OC r)) (i : c.Index) :
-    ∃ l : J, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
-  let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
-  let φ : T →+* c.Cell i := (evalRingHom _ i).comp β
-  refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
-  · -- A power of `z` divides `p ≠ 0`.
-    simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
-  · -- The non-unit `p` divides a power of `z`.
-    have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
-    exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
-  · -- It suffices to treat the generators of `𝔴.map f`, which come from `𝔴`.
-    have α_le : 𝔴.map f ≤ comap φ (span {σ z ^ (Fintype.card J + 1)}) := by
-      refine map_le_of_le_comap fun r hr ↦ mem_span_singleton.mpr ?_
-      rw [← map_pow]
-      exact (map_dvd σ (hz r hr)).trans (congrFun (hβ_comm r) i).symm.dvd
-    exact mem_span_singleton.mp (α_le hr)
 
 /-- Let R be a noetherian ring with a map to O_C, W and Y proper over R, `u i : W ⟶ Y` maps with
 integer weights `n i`, and p ∈ 𝔴. Suppose `∑ n i [u i(x) ∘ F^{a i}] = 0` as a formal sum of points
@@ -292,40 +198,39 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
           IsUnit (ρ b) → ρ (c.structureMap z) = 0 →
         Cancels n fun i : I ↦
           Spec.map (ofHom ((frobPow hpD (a i)).comp ρ)) ≫ x.down.left ≫ (u i).left := by
-  classical
   -- All points of `W` in tests lift to one `t : Spec T ⟶ W` with `T` noetherian. The ideal
-  -- `α = 𝔴 T` contains a product of primes `𝔮 l ⊇ α`. A point `β` of `T` in a test sends, on each
-  -- factor, some `𝔮 l` into `(z)`; partition the factors by this `l`: where `z` dies, `β` factors
-  -- through `T ⧸ 𝔮 l`.
+  -- `α = 𝔴 T` gives finitely many primes `𝔮 ⊇ α`; locally on a test where `z` dies, `β` kills
+  -- some `𝔮`.
   have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace W.hom
   obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.left
   have h_noetherian : IsNoetherianRing T :=
     isLocallyNoetherian_Spec.mp (LocallyOfFiniteType.isLocallyNoetherian (t ≫ W.hom))
   let α : Ideal T := 𝔴.map (preimage (t ≫ W.hom)).hom
-  obtain ⟨J, h_fintype, 𝔮, h_prime, le_𝔮, prod_le⟩ := exists_primes_over_prod_le α
-  refine ⟨Fintype.card J, fun z j hj hz c x m hm ↦ ?_⟩
+  obtain ⟨Z, hZ_le, hZ⟩ := α.exists_primeSpectrum_pi_le_ker_comp_of_isNoetherianRing
+  refine ⟨Z.card, fun z j hj hz c x m hm ↦ ?_⟩
   obtain ⟨β, hβ⟩ : ∃ β, map β ≫ t = x.down.left := lift_pt _ c.isTest.isComparableRing _
-  -- `β` is a map of `R`-algebras, as `x` is a point over `R`: both ring maps from `R` below give
-  -- the structure map of the test to `Spec R`.
-  have h_over : (Spec.map β ≫ t) ≫ W.hom =
-      (Opposite.unop ((specAlg (of R) (of R)).obj
-        ((PadicTest.algFunctor ⋙ restrictAlg (of R) OC).obj c))).hom := (hβ =≫ W.hom).trans x.down.w
-  have h_spec_preimage : Spec.map (preimage (t ≫ W.hom) ≫ β) = (Spec.map β ≫ t) ≫ W.hom := by simp
   have β_comm (r : R) : β ((preimage (t ≫ W.hom)).hom r) = c.structureMap (algebraMap R _ r) :=
-    ConcreteCategory.congr_hom (map_injective (h_spec_preimage.trans h_over)) r
-  choose τ hτ using exists_prime_forall_dvd_cell hp prod_le hj hz β.hom β_comm
-  -- The idempotents `ε l` of the factors with `τ i = l` add up to `1`, so one is outside `m`.
-  let ε (l : J) : c.ProdRing := fun i ↦ if τ i = l then 1 else 0
-  obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := exists_ite_notMem_of_isMaximal (A := c.Cell) τ m hm
-  refine ⟨ε l, hl, fun D _ hpD ρ hunit hρ ↦ ?_⟩
-  have hp𝔮 : (p : T ⧸ 𝔮 l) = 0 := by simpa using eq_zero_iff_mem.mpr (le_𝔮 l (mem_map_of_mem _ hp))
-  -- `z` divides `ε l` times the image of `𝔮 l`; as `ρ (ε l)` is a unit and `ρ` kills `z`, it
-  -- kills that image.
-  have h_ρβ_eq_zero (r : T) (hr : r ∈ 𝔮 l) : ρ.comp β.hom r = 0 :=
-    map_eq_zero_of_dvd_of_isUnit_ite (A := c.Cell) ρ (x := β r) hunit hρ
-      fun i hi ↦ hτ i r (by rwa [hi])
-  -- Pull the relation over `T ⧸ 𝔮 l` back along `T ⧸ 𝔮 l → D`.
-  exact cancels_frobPow_comp_of_spec_map_comp_eq h_cong t (𝔮 l) (le_𝔮 l) hp𝔮 β hβ hpD ρ h_ρβ_eq_zero
+    ConcreteCategory.congr_hom (Spec.map_injective (a₁ := preimage (t ≫ W.hom) ≫ β)
+      (a₂ := ofHom (c.structureMap.comp (algebraMap R OC))) <| by
+      rw [Spec.map_comp, Spec.map_preimage, ← Category.assoc, hβ]; exact x.down.w) r
+  have hz_nonunit : ¬IsUnit (c.structureMap z) := fun hunit ↦ by
+    obtain ⟨i⟩ := c.nonempty
+    exact (out : ¬IsUnit (p : c.Cell i)) (Pi.isUnit_iff.mp (isUnit_of_dvd_unit
+      (map_natCast c.structureMap p ▸ map_pow c.structureMap z j ▸ map_dvd c.structureMap hj)
+      (hunit.pow j)) i)
+  have hα : α ≤ comap β.hom (span {c.structureMap z ^ (Z.card + 1)}) :=
+    map_le_of_le_comap fun s hs ↦ mem_span_singleton.mpr <| by
+      rw [← map_pow]
+      exact (map_dvd c.structureMap (hz s hs)).trans (β_comm s).symm.dvd
+  obtain ⟨𝔮, h𝔮Z, ε, -, hε, hker⟩ := hZ (V := c.Cell) β.hom hz_nonunit
+    (fun r hr ↦ mem_span_singleton.mp (hα hr)) hm.ne_top
+  have := 𝔮.isPrime
+  refine ⟨ε, hε, fun D _ hpD ρ hunit hρ ↦ ?_⟩
+  have hp𝔮 : (p : T ⧸ 𝔮.asIdeal) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk _), ← map_natCast (preimage (t ≫ W.hom)).hom]
+    exact eq_zero_iff_mem.mpr (hZ_le 𝔮 h𝔮Z (mem_map_of_mem _ hp))
+  exact cancels_frobPow_comp_of_spec_map_comp_eq h_cong t 𝔮.asIdeal (hZ_le 𝔮 h𝔮Z) hp𝔮 β hβ
+    hpD ρ fun r hr ↦ hker ρ hunit hρ hr
 
 end DenseRelation
 
@@ -357,19 +262,10 @@ lemma exists_tensor_twist {C : Type*} {A S : Type} [Category C] [CommRing A] [Co
           ψ ⋙ (Θ ⋙ algBaseChange S) ⋙ forget₂ (CommAlg S) CommRingCat ⟶
             (Θ ⋙ algBaseChange S) ⋙ forget₂ (CommAlg S) CommRingCat,
       ∀ (c : C) (a : S) (x : Θ.obj (ψ.obj c)),
-      t.app c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x := by
-  let t (c : C) : S ⊗[A] Θ.obj (ψ.obj c) →+* S ⊗[A] Θ.obj c :=
-    mapRingHom (T := Θ.obj (ψ.obj c)) (T' := Θ.obj c) τ σ (s.app c).hom
-      (RingHom.ext hσ) (RingHom.ext (hs c))
-  have ht (c : C) (a : S) (x : Θ.obj (ψ.obj c)) :
-      t c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x := mapRingHom_tmul ..
-  refine ⟨⟨fun c ↦ CommRingCat.ofHom (t c), fun c d f ↦
-    CommRingCat.hom_ext (tmul_ext fun a x ↦ ?_)⟩, ht⟩
-  -- Naturality is checked on pure tensors, where it is the naturality of `s`; the base change of a
-  -- map acts on `a ⊗ x` by `a ⊗ f x`.
-  change t d (a ⊗ₜ[A] (Θ.map (ψ.map f)).hom x) = lTensor S (Θ.map f).hom (t c (a ⊗ₜ[A] x))
-  rw [ht, ht]
-  exact congrArg (σ a ⊗ₜ[A] ·) (s.naturality_apply f x)
+      t.app c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x :=
+  ⟨CommAlgCat.extendScalarsTwist (Θ := ψ ⋙ Θ) (Θ' := Θ) σ (RingHom.ext hσ) s
+      fun c ↦ RingHom.ext (hs c),
+    fun _ _ _ ↦ CommAlgCat.extendScalarsTwist_app_tmul ..⟩
 
 /-- A domain in which `z ^ q = z` for every `z`, for some `q > 1`, is finite: every element is a
 root of the nonzero polynomial `X ^ q - X`. -/
