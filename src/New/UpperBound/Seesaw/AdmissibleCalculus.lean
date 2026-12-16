@@ -6,6 +6,7 @@ public import Lib.Weil.DualPair.Defs
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.Weil.DualPair.WeilAction
+import TauCeti.NumberTheory.Padics.Complex.Basic
 
 /-!
 # Integrality away from q and admissible combinations of translates
@@ -64,16 +65,14 @@ variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n
 /-- For natural numbers `c`, `d`, `q` and `k`: if `c` divides `d * q ^ k`, then the complex number
 `d / c` lies in `integralAway q`. -/
 lemma Seesaw.div_mem_integralAway (h_dvd : c ∣ d * q ^ k) : (d / c : ℂ) ∈ integralAway q := by
-  -- If `d * q ^ k = c * m` then `‖d‖ = ‖c‖ * ‖m‖` in `ℂ_[l]`, since `q` is a unit at `l`.
-  -- Thus `‖d‖ ≤ ‖c‖`, which also bounds the quotient when `c = 0`.
-  obtain ⟨m, hm⟩ := h_dvd
+  -- Since `q` is a unit at `l`, divisibility bounds `‖d‖` by `‖c‖` even when `c = 0`.
   intro l _ hl ι
-  have h_norm : ‖(d : ℂ_[l])‖ = ‖(c : ℂ_[l])‖ * ‖(m : ℂ_[l])‖ := by
-    simpa only [Nat.cast_mul, Nat.cast_pow, norm_mul, norm_pow, hl.norm_natCast_eq_one,
-      one_pow, mul_one] using congrArg (fun a : ℕ ↦ ‖(a : ℂ_[l])‖) hm
-  simp only [map_div₀, map_natCast, norm_div, h_norm]
-  exact div_le_one_of_le₀ (mul_le_of_le_one_right (norm_nonneg _) <|
-    IsUltrametricDist.norm_natCast_le_one _ _) (norm_nonneg _)
+  have hd : (c : 𝓞_ℂ_[l]) ∣ ((d * q ^ k : ℕ) : 𝓞_ℂ_[l]) :=
+    map_dvd (Nat.castRingHom 𝓞_ℂ_[l]) h_dvd
+  have h_norm : ‖(d : ℂ_[l])‖ ≤ ‖(c : ℂ_[l])‖ := by
+    simpa [Algebra.algebraMap_ofSubsemiring_apply, ← NNReal.coe_le_coe, norm_mul, norm_pow,
+      hl.norm_natCast_eq_one] using (PadicComplexInt.integers_normedFieldValuation l).le_of_dvd hd
+  simpa only [map_div₀, map_natCast, norm_div] using div_le_one_of_le₀ h_norm (norm_nonneg _)
 
 omit [Fact l.Prime] in
 /-- If `l` is coprime to `q`, a finite adelic unitary point that is integral away from `q` is
