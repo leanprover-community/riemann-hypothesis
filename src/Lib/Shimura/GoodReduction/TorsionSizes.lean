@@ -49,7 +49,7 @@ noncomputable section
 
 namespace New.ThetaTori
 
-open Function Complex NNReal Module Filter Submodule Set Quotient ZSpan thetaSpace
+open Function Complex NNReal Module Filter Submodule Set Quotient ZSpan
 
 variable {V : Type} [FinComplexSpace V] {L : Submodule ℤ V}
 
@@ -226,16 +226,6 @@ lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w 
     TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes
       (mem_sizes_iff_mem_thetaSizes.mp hφ) (mem_sizes_iff_mem_thetaSizes.mp hψ) w
 
-/-- If `(B, χ)` and `(B', ζ)` satisfy `New.ThetaTori.IsAmpleType` and the Riemann form of
-`B + -B'` is positive, then `(B + -B', χ * ζ⁻¹)` satisfies `IsAmpleType`. -/
-lemma IsAmpleType.add_neg {ζ : V → ℂ} (h_ample : IsAmpleType B χ) (h_ample' : IsAmpleType B' ζ)
-    (h_pos : IsPosRiemann (B + -B')) : IsAmpleType (B + -B') (χ * ζ⁻¹) := by
-  obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
-  obtain ⟨m, hm, hζ⟩ := h_ample'.finite_order
-  refine ⟨h_ample.add h_ample'.isAppellHumbert.neg, h_pos, n * m, mul_ne_zero hn hm, fun l hl ↦ ?_⟩
-  simp only [Pi.mul_apply, Pi.inv_apply, mul_pow, inv_pow]
-  rw [pow_mul, hχ l hl, one_pow, one_mul, mul_comm n m, pow_mul, hζ l hl, one_pow, inv_one]
-
 variable [IsFullRankLattice L]
 
 /-! ### Finiteness and density of torsion points -/
@@ -379,84 +369,6 @@ lemma IsAmpleType.thetaNorm_pos (h_ample : IsAmpleType B χ) (hf : f ∈ B.theta
   rw [h_norm]
   exact TauCeti.AppellHumbertData.thetaNorm_pos hf.1.continuous h_ne
 
-/-- Given an Appell–Humbert datum `(B, χ)` with positive Riemann form on a full-rank lattice `L`,
-theta functions `f` of Appell–Humbert type `(B', ζ)` and `g` of type `(B + -B', χ * ζ⁻¹)`, and a
-vector `t` in `V` torsion modulo `L`, there is a vector `u` in `V` torsion modulo `L` such that
-the product of translates `B'.thetaShift (u - t) f * (B + -B').thetaShift u g` is a theta
-function of type `(B, χ)`. -/
-lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B χ)
-    (h_pos : IsPosRiemann B) (hζ : IsAppellHumbert B' ζ) (hf : f ∈ B'.thetaSpace ζ)
-    (hg : g ∈ (B + -B').thetaSpace (χ * ζ⁻¹)) (t : torsionPoints L) :
-    ∃ u : torsionPoints L,
-      B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ B.thetaSpace χ := by
-  -- With `E`, `E'` the Riemann forms of `B`, `B'`, solve `E(u, ·) = E'(t, ·)`. If `r • t ∈ L`,
-  -- then `r • u` lies in the dual lattice of `B`, so `u` is torsion.
-  obtain ⟨u, hu⟩ := hB.toAppellHumbertData.exists_torsionPoint_riemannForm_eq
-    (hB.isPositive_toAppellHumbertData h_pos).nondegenerate hζ.toAppellHumbertData t
-  refine ⟨u, ?_⟩
-  -- The exponents `E'(l, u - t)` and `E(l, u) - E'(l, u)` that twist the multipliers cancel.
-  suffices B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ (B' + (B + -B')).thetaSpace χ by
-    rwa [show B' + (B + -B') = B by rw [add_left_comm, add_neg_cancel, add_zero]] at this
-  refine (mul (hζ.thetaShift_mem hf (u - t)) ((hB.add hζ.neg).thetaShift_mem hg u)).imp_right
-    fun h_per l hl z ↦ ?_
-  rw [h_per l hl z]
-  refine congrArg (· * _) (congrArg (· * _) ?_)
-  have h_eq : B'.riemannForm l (↑u - ↑t) + (B + -B').riemannForm l ↑u = 0 := by
-    simp only [map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, map_sub]
-    rw [← hB.toAppellHumbertData_riemannForm, hu l, hζ.toAppellHumbertData_riemannForm]
-    ring
-  -- The opposite arguments give inverse phases, and the two factors of ζ cancel.
-  simp only [Pi.mul_apply, Pi.inv_apply, RealComplexForm.riemannPhase,
-    eq_neg_of_add_eq_zero_left h_eq, AddChar.map_neg_eq_inv, Circle.coe_inv]
-  field_simp [hζ.ne_zero hl]
-
-variable (x y) in
-/-- Let `v : Valuation ℂ ℝ≥0` be a valuation on `ℂ`, let `(B, χ)`, `(B', ζ)`, and
-`(B + -B', χ * ζ⁻¹)` satisfy `IsAmpleType`, and let `f ∈ B'.thetaSpace ζ` and
-`g ∈ (B + -B').thetaSpace (χ * ζ⁻¹)`. If every theta function of type `(B, χ)` satisfies the bound
-of `LatticeForm.HasShiftBound` with respect to `v` for `w` with constant `C`, then for all torsion
-points `x` and `y`, the sizes `φ = B'.sizeAt v f` and `σ = (B + -B').sizeAt v g` satisfy
-`φ x ^ 2 * σ y ^ 2 ≤ C * ((⨆ z, φ z * φ (z + w)) * iSup σ ^ 2)`. -/
-private lemma sizeAt_sq_mul_sizeAt_sq_le {ζ : V → ℂ} (h_ample : IsAmpleType B χ)
-    (h_ample_B' : IsAmpleType B' ζ) (h_ample' : IsAmpleType (B + -B') (χ * ζ⁻¹))
-    (hf : f ∈ B'.thetaSpace ζ) (hg : g ∈ (B + -B').thetaSpace (χ * ζ⁻¹))
-    (h_shift : ∀ h ∈ B.thetaSpace χ, ∀ z₀ : ↥(torsionPoints L),
-      B.sizeAt v h z₀ ^ 2 ≤
-        C * ⨆ z : ↥(torsionPoints L), B.sizeAt v h z * B.sizeAt v h (z + w)) :
-    B'.sizeAt v f x ^ 2 * (B + -B').sizeAt v g y ^ 2 ≤
-      C * ((⨆ z, B'.sizeAt v f z * B'.sizeAt v f (z + w)) *
-        iSup ((B + -B').sizeAt v g) ^ 2) := by
-  have hφ : B'.sizeAt v f ∈ B'.sizes v := IsSize.of_mem_thetaSpace h_ample_B' hf
-  have hσ : (B + -B').sizeAt v g ∈ (B + -B').sizes v := ⟨h_ample', hg⟩
-  set φ : torsionPoints L → ℝ≥0 := B'.sizeAt v f
-  set σ : torsionPoints L → ℝ≥0 := (B + -B').sizeAt v g
-  -- Choose translates of `f` and `g` whose product has type `(B, χ)`, apply `h_shift`, and bound
-  -- the two factors of `σ` on the right by `iSup σ`.
-  let t : torsionPoints L := y - x
-  obtain ⟨u, h_mem⟩ := exists_torsion_thetaShift_mul_mem h_ample.isAppellHumbert
-    h_ample.isPosRiemann h_ample_B'.isAppellHumbert hf hg t
-  have h_size (z : torsionPoints L) :
-      B.sizeAt v (B'.thetaShift (u - t) f * (B + -B').thetaShift u g) z =
-        φ (z + (u - t)) * σ (z + u) := by
-    rw [show B.sizeAt v = (B' + (B + -B')).sizeAt v by
-      rw [← sub_eq_add_neg, add_sub_cancel], sizeAt_mul, Pi.mul_apply]
-    exact congrArg₂ (· * ·) (h_ample_B'.sizeAt_thetaShift (u - t) z)
-      (h_ample'.sizeAt_thetaShift u z)
-  calc
-    φ x ^ 2 * σ y ^ 2 = (φ (y - u + (u - t)) * σ (y - u + u)) ^ 2 := by
-      dsimp only [t]
-      rw [sub_add_sub_cancel, sub_add_cancel, sub_sub_cancel, mul_pow]
-    _ ≤ C * ⨆ z, φ (z + (u - t)) * σ (z + u) * (φ (z + w + (u - t)) * σ (z + w + u)) := by
-      simp only [← h_size]
-      exact h_shift _ h_mem _
-    _ ≤ C * ((⨆ z, φ z * φ (z + w)) * iSup σ ^ 2) := by
-      gcongr
-      refine ciSup_le' fun z ↦ ?_
-      rw [mul_mul_mul_comm, add_right_comm z w, sq]
-      gcongr
-      exacts [le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hφ w) _, le_iSup_of_mem_sizes hσ _,
-        le_iSup_of_mem_sizes hσ _]
-
 /-- Let L be a lattice of full rank in the finite-dimensional complex space V, let (L, B, χ) satisfy
 `New.ThetaTori.IsAmpleType`, and let the Riemann form of B − B' be positive. If the bound of
 `New.ThetaTori.LatticeForm.HasShiftBound` for w with constant C holds for the sizes of all theta
@@ -467,22 +379,27 @@ lemma LatticeForm.HasShiftBound.of_isPosRiemann_sub (h_ample : IsAmpleType B χ)
       B.sizeAt v f y ^ 2 ≤
         C * ⨆ x : ↥(torsionPoints L), B.sizeAt v f x * B.sizeAt v f (x + w)) :
     B'.HasShiftBound v w C := by
-  -- Let `φ` be the size of `f`, of degree `B'` and multiplier `ζ`, and `σ` the size of a nonzero
-  -- `g` of degree `B - B'` and multiplier `χ / ζ`. Apply `sizeAt_sq_mul_sizeAt_sq_le`, take the
-  -- sup over `s` on the left, and cancel `iSup σ ^ 2 > 0`.
-  intro φ₀ hφ₀ x
-  obtain @⟨ζ, f, h_ample_B', hf⟩ := hφ₀
-  have h_ample' : IsAmpleType (B + -B') (χ * ζ⁻¹) := h_ample.add_neg h_ample_B' h_pos
-  obtain ⟨g, hg, hg0⟩ := h_ample'.exists_mem_thetaSpace_ne_zero
-  have hσ_pos : 0 < iSup ((B + -B').sizeAt v g) := h_ample'.thetaNorm_pos hg hg0
-  set φ : torsionPoints L → ℝ≥0 := B'.sizeAt v f
-  set σ : torsionPoints L → ℝ≥0 := (B + -B').sizeAt v g
-  set S : ℝ≥0 := ⨆ z, φ z * φ (z + w)
-  refine le_of_mul_le_mul_right ?_ (pow_pos hσ_pos 2)
-  calc φ x ^ 2 * iSup σ ^ 2 = φ x ^ 2 * ⨆ s, σ s ^ 2 := by rw [iSup_pow]
-    _ ≤ C * (S * iSup σ ^ 2) :=
-      mul_iSup_le fun s ↦ sizeAt_sq_mul_sizeAt_sq_le x s h_ample h_ample_B' h_ample' hf hg h_shift
-    _ = C * S * iSup σ ^ 2 := (mul_assoc C S _).symm
+  -- Pass to the bundled Appell–Humbert datum `D` and delegate to Tau Ceti's shift-bound transfer.
+  let D := h_ample.isAppellHumbert.toAppellHumbertData
+  have hD : D.IsAmpleType :=
+    { isPositive := h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
+      isOfFinOrder_semichar := by
+        obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
+        refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦
+          Subtype.ext ?_⟩
+        rw [Pi.pow_apply, Circle.coe_pow, Pi.one_apply, Circle.coe_one]
+        exact hχ l l.property }
+  have h_pos' : (D.form - B').HasPositiveRiemannForm :=
+    ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+      rw [sub_eq_add_neg, ContinuousLinearMap.riemannForm_apply]
+      exact h_pos.riemannForm_pos u hu
+  have h_tau : TauCeti.AppellHumbertData.HasShiftBound L v B' w C :=
+    TauCeti.AppellHumbertData.HasShiftBound.of_hasPositiveRiemannForm_sub hD h_pos' fun f hf y ↦ by
+      rw [← sizeAt_eq_thetaSize]
+      exact h_shift f (h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mp hf) y
+  intro φ hφ
+  exact TauCeti.AppellHumbertData.hasShiftBound_iff.mp h_tau φ
+    (mem_sizes_iff_mem_thetaSizes.mp hφ) (bddAbove_of_mem_sizes hφ)
 
 omit [IsFullRankLattice L] in
 /-- Let (L, B, χ) satisfy `New.ThetaTori.IsAmpleType`. For every form A and all large enough m,
