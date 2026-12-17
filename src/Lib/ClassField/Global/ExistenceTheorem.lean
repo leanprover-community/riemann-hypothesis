@@ -4,9 +4,9 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.GroupTheory.Index.Pi
-import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
-import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
+import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.TotallyPositiveNorm
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalPowers
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
 public import Lib.ClassField.Local.ArtinMap
 import Lib.Adelic.Hecke.ClassSums
@@ -24,8 +24,8 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
 This file proves the existence theorem of class field theory for a totally complex number field `K`:
 a continuous homomorphism from the finite ideles of `K` to a `T₁` group that is trivial on `Kˣ`
-factors through the Artin map. The proof uses Kummer theory when `K` contains the `n`-th roots of
-unity; otherwise it passes to a cyclic extension of `K` inside `K(μ_n)` and composes with the norm.
+factors through the Artin map. The proof delegates to Tau Ceti's global existence theorem on finite
+ideles (`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker`).
 
 `Γ` is the Galois group of `Ω/K`, where `Ω` is the fixed algebraic closure of `ℚ`.
 `New.idelesPowAt S n` is the group of finite ideles that are `n`-th powers at the places of `S`.
@@ -59,7 +59,7 @@ Known; see `Lib.ClassField.Global.AlbertBrauerHasseNoether` for sources.
 namespace New
 
 open NumberField QuotientGroup Subgroup Set QZChar Cohomology Function QZ DiscreteUnits NeZero
-  Module Nat Pi Fact TauCeti.GlobalNumberFields
+  Module Nat Pi Fact
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -115,33 +115,24 @@ lemma index_range_pow_eq {Y : Type} [CommGroup Y] {n t : ℕ}
 
 /-! ### Indices of local powers -/
 
+/-- `New.idelesPowAt` agrees with Tau Ceti's `localPowerSubgroup`. -/
+private lemma idelesPowAt_eq_localPowerSubgroup (m : ℕ) :
+    idelesPowAt S m = IsDedekindDomain.FiniteAdeleRing.localPowerSubgroup K S m := by
+  have h (v : FinPlace K) : ideleAt v = IsDedekindDomain.FiniteAdeleRing.unitsProj K v :=
+    MonoidHom.ext fun x ↦ Units.ext (IsDedekindDomain.FiniteAdeleRing.coe_unitsProj_apply v x).symm
+  ext x
+  simp only [idelesPowAt, h, mem_iInf, mem_comap,
+    IsDedekindDomain.FiniteAdeleRing.mem_localPowerSubgroup_iff, Subtype.forall]
+
 /-- Let `n ≠ 0` and let `v` be a finite place of `K`, with completion `LocField v`. The `n`-th
 powers have finite index in `(LocField v)ˣ`, at most `n ^ 2` times the absolute norm of `v ^ a`,
 where `a` is the multiplicity of `v` in the ideal `(n)`; that is, at most `n ^ 2 / |n|_v`. -/
 lemma index_pow_local_le (v : FinPlace K) :
     let i := (powMonoidHom n : (LocField v)ˣ →* (LocField v)ˣ).range.index
     i ≠ 0 ∧ i ≤ n ^ 2 * (v.asIdeal ^ multiplicity v.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
-  -- By Tau Ceti's local power-class formula, `[K_v^× : K_v^× ^ n] * ‖n‖_v = n * #μ_n(K_v)`.
-  -- Since `‖n‖_v = N(v ^ a)⁻¹` and `#μ_n(K_v) ≤ n`, the index is `n * #μ_n(K_v) * N(v ^ a)`,
-  -- which is nonzero and at most `n ^ 2 * N(v ^ a)`.
-  intro i
-  set a : ℕ := multiplicity v.asIdeal (Ideal.span {(n : 𝓞 K)})
-  -- Express the normalized absolute value `‖n‖_v` as the inverse of `N(v ^ a)`.
-  have h_abs : normalizedAbsValue (.inl v) (n : K) = ((v.asIdeal ^ a).absNorm : ℝ)⁻¹ := by
-    simpa [a, map_pow, zpow_neg, zpow_natCast] using
-      normalizedAbsValue_inl_algebraMap_eq_absNorm_zpow v (n : 𝓞 K) (NeZero.ne _)
-  -- Combine with `card_powerClasses_adicCompletion_mul_normalizedAbsValue` for the exact index.
-  have h_index_eq : i = n * Nat.card (rootsOfUnity n (LocField v)) * (v.asIdeal ^ a).absNorm := by
-    have h_card := v.card_powerClasses_adicCompletion_mul_normalizedAbsValue (NeZero.ne n)
-    rw [← index_eq_card, h_abs, mul_inv_eq_iff_eq_mul₀] at h_card
-    · exact_mod_cast h_card
-    · simp [v.ne_bot]
-  -- Bound `#μ_n(K_v) ≤ n` by `card_rootsOfUnity`, and use that `(K_v^×)ⁿ` has finite index.
-  have h_roots_le : Nat.card (rootsOfUnity n (LocField v)) ≤ n :=
-    card_rootsOfUnity (LocField v) n
   refine ⟨FiniteIndex.index_ne_zero, ?_⟩
-  rw [h_index_eq, sq]
-  gcongr
+  rw [map_pow, Subgroup.index_eq_card]
+  exact v.card_powerClasses_adicCompletion_le n
 
 omit [NeZero n] in
 /-- At finitely many places, local power conditions are independent: the index of their
@@ -149,48 +140,24 @@ intersection is the product of the local power indices. -/
 lemma index_idelesPowAt_eq_prod [Fintype S] :
     (idelesPowAt S n).index = ∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index := by
   classical
-  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ :=
-    MonoidHom.pi fun v ↦ ideleAt v.val
-  have h_surj : Function.Surjective eval := by
-    intro x
-    -- Extend the prescribed components by one outside `S` and take their finite product.
-    let component (v : FinPlace K) : (LocField v)ˣ := if hv : v ∈ S then x ⟨v, hv⟩ else 1
-    refine ⟨∏ v ∈ S.toFinset, locIdele v (component v), funext fun v ↦ ?_⟩
-    change ideleAt v.val _ = x v
-    rw [ideleAt_prod_locIdele]
-    simp [component, v.property]
-  let H (v : S) : Subgroup (LocField v.val)ˣ := (powMonoidHom n).range
-  have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
-    ext x
-    simp [idelesPowAt, Subgroup.mem_pi, eval, H]
-  rw [h_pow, index_comap_of_surjective _ h_surj, TauCeti.subgroup_index_pi_univ]
+  conv_lhs => rw [idelesPowAt_eq_localPowerSubgroup, ← Set.coe_toFinset S]
+  rw [IsDedekindDomain.FiniteAdeleRing.index_localPowerSubgroup, ← Finset.prod_coe_sort]
+  exact Fintype.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ Set.mem_toFinset) _ _ fun _ ↦
+    (Subgroup.index_eq_card _).symm
 
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
 lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
     (idelesPowAt S n).index ≠ 0 ∧
       (idelesPowAt S n).index ≤ n ^ (2 * S.ncard + finrank ℚ K) := by
-  rw [index_idelesPowAt_eq_prod]
-  refine ⟨Finset.prod_ne_zero_iff.mpr fun v _ ↦ (index_pow_local_le n v.val).left, ?_⟩
-  -- Multiply the bounds `n ^ 2 * N(v-part of (n))` of `index_pow_local_le`. The `v`-parts of
-  -- `(n)` are coprime, so their product divides `(n)`, of norm `n ^ [K : ℚ]`.
-  have h_dvd : ∏ v : S, v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)}) ∣
-      Ideal.span {(n : 𝓞 K)} :=
-    Fintype.prod_dvd_of_coprime
-      (fun v w h_ne ↦ (v.val.isCoprime_of_ne w.val (Subtype.val_injective.ne h_ne)).pow)
-      fun v ↦ pow_multiplicity_dvd v.val.asIdeal _
-  have h_norm : (Ideal.span {(n : 𝓞 K)}).absNorm = n ^ finrank ℚ K := by
-    rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank]
-  calc (∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index)
-      ≤ ∏ v : S, n ^ 2 *
-          (v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm :=
-        Finset.prod_le_prod fun v _ ↦ (index_pow_local_le n v.val).right
-    _ = (n ^ 2) ^ S.ncard * (∏ v : S,
-          v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
-        simp [Finset.prod_mul_distrib]
-    _ ≤ (n ^ 2) ^ S.ncard * n ^ finrank ℚ K := by
-        grw [Nat.le_of_dvd (by simp [h_norm, pos]) (map_dvd Ideal.absNorm h_dvd), h_norm]
-    _ = n ^ (2 * S.ncard + finrank ℚ K) := by rw [pow_add, pow_mul]
+  classical
+  have h := IsDedekindDomain.FiniteAdeleRing.index_localPowerSubgroup_le S.toFinset (NeZero.ne n)
+  rw [Set.coe_toFinset, ← idelesPowAt_eq_localPowerSubgroup] at h
+  have : (idelesPowAt S n).FiniteIndex := by
+    rw [idelesPowAt_eq_localPowerSubgroup, ← Set.coe_toFinset S]
+    infer_instance
+  rw [Set.ncard_eq_toFinset_card']
+  exact ⟨FiniteIndex.index_ne_zero, h⟩
 
 variable {n} [Algebra K Ω] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]
 
@@ -710,41 +677,6 @@ lemma exists_kummer_chars :
           a ∈ principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S :=
   ⟨kummerChar K h_fix, rootPowHom_kummerChar h_fix, mem_sup_of_kummerChar_artinMap_eq_one h_fix⟩
 
-/-- Let `K` be totally complex, and let `Γ`, the Galois group of `Ω/K` for the algebraic closure `Ω`
-of `ℚ`, fix the `n`-th roots of unity. Let `ψ` be a continuous character of the finite ideles with
-values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n` (`toHom ψ` is `ψ` written
-multiplicatively). Then `ψ` vanishes on the kernel of the Artin map. -/
-lemma QZChar.apply_eq_zero_of_artinMap_eq_one [IsTotallyComplex K] (ψ : QZChar (𝔸f K)ˣ)
-    (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0)
-    (hψ_pow : ∀ b : (𝔸f K)ˣ, toHom ψ b ^ n = 1)
-    {a : (𝔸f K)ˣ} (ha : artinMap Γ a = 1) : ψ.val a = 0 := by
-  -- Take `S` large, containing the places above `n` and those where `ψ` ramifies.
-  set R : Set (FinPlace K) := {v | (n : 𝓞 K) ∈ v.asIdeal} ∪
-    {v | ¬ ∀ x : (LocField v)ˣ, Valued.v x.val = 1 → toHom ψ (locIdele v x) = 1}
-  have hR_fin : R.Finite := (finite_natCast_mem n).union
-    (Filter.eventually_cofinite.mp (eventually_unramified (toHom ψ) (isOpen_ker ψ)))
-  obtain ⟨S, hS_fin, hS_sub, h_gen⟩ : ∃ S : Set (FinPlace K),
-      S.Finite ∧ R ⊆ S ∧ principalIdele.range ⊔ idelesUnitOff S = ⊤ :=
-    exists_superset_sup_idelesUnitOff_eq_top hR_fin
-  have hS_n (v : FinPlace K) (hv : (n : 𝓞 K) ∈ v.asIdeal) : v ∈ S := hS_sub (Or.inl hv)
-  have h_unram (v : FinPlace K) (hv : v ∉ S) :
-      ∀ x : (LocField v)ˣ, Valued.v x.val = 1 → toHom ψ (locIdele v x) = 1 :=
-    by_contra fun h_ram ↦ hv (hS_sub (Or.inr h_ram))
-  -- `ψ` kills the ideles that are `n`-th powers at `S` and units elsewhere, place by place.
-  have h_kills : idelesPowAt S n ⊓ idelesUnitOff S ≤ ker ψ := by
-    rintro b ⟨hb_pow, hb_unit⟩
-    refine mem_of_locIdele_mem ((ker ψ).isClosed_of_isOpen (isOpen_ker ψ)) fun v ↦ ?_
-    by_cases hv : v ∈ S
-    · obtain ⟨y, hy⟩ : ∃ y : (LocField v)ˣ, y ^ n = ideleAt v b := mem_iInf.mp hb_pow ⟨v, hv⟩
-      rw [MonoidHom.mem_ker, ← hy, map_pow, map_pow, hψ_pow]
-    · exact h_unram v hv (ideleAt v b) (mem_idelesUnitOff.mp hb_unit v hv)
-  have h_principal : principalIdele.range ≤ ker ψ :=
-    forall_mem_range.mpr fun x ↦ (QZChar.mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)
-  -- `a` is killed by all Kummer characters, so it is such an idele times a principal one.
-  have ha_mem : a ∈ principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S :=
-    mem_sup_of_kummerChar_artinMap_eq_one h_fix hS_fin h_gen hS_n a fun u ↦ by rw [ha, map_one]
-  exact (QZChar.mem_ker_iff_val_eq_zero ψ a).mp (sup_le h_principal h_kills ha_mem)
-
 end FixedRoots
 
 end Kummer
@@ -779,165 +711,69 @@ lemma exists_comp_artinMap_of_ker_le (θ : (𝔸f K)ˣ →* C) (hθ : Continuous
   refine ⟨μ.comp (mk' _), hμ.comp continuous_mk, fun x g h_art ↦ ?_⟩
   rw [MonoidHom.comp_apply, mk'_apply, ← h_art, hμ_comp]
 
-/-- Let `χ` be a continuous character of the group `G` with a topology with values in `ℚ/ℤ`, such
-that `G ⧸ ker χ` is finite. Then the commutator subgroup of `G` lies in `⁅G, ker χ⁆`. -/
-lemma QZChar.commutator_le_commutator_ker {G : Type*} [Group G] [TopologicalSpace G] (χ : QZChar G)
-    [Finite (G ⧸ ker χ)] :
-    commutator G ≤ ⁅(⊤ : Subgroup G), ker χ⁆ := by
-  -- With `U = ker χ`, the group `G / ⁅G, U⁆` is commutative: the image of `U` is central, and the
-  -- quotient by it is `G / U`, which `χ` maps by `e` onto a finite, hence cyclic, subgroup of `ℂˣ`.
-  set U : Subgroup G := ker χ
-  let e : G ⧸ U →* ℂˣ := expUnit.comp (kerLift (toHom χ))
-  let f : G ⧸ ⁅(⊤ : Subgroup G), U⁆ →* e.range :=
-    e.rangeRestrict.comp (map ⁅(⊤ : Subgroup G), U⁆ U (MonoidHom.id G) (commutator_le_right ⊤ U))
-  refine Normal.quotient_commutative_iff_commutator_le.mp
-    (f.isMulCommutative_of_isCyclic_of_ker_le_center ?_)
-  intro k' hk'
-  obtain ⟨k, rfl⟩ := mk_surjective k'
-  -- `k` lies in `U`, so its commutators with all of `G` lie in `⁅G, U⁆`, and its class is central.
-  have h_exp : expUnit (toHom χ k) = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hk')
-  have hkU : k ∈ U := MonoidHom.mem_ker.mpr (expUnit_eq_one_iff.mp h_exp)
-  have h_center : U.map (mk' ⁅(⊤ : Subgroup G), U⁆) ≤ Subgroup.center _ := by
-    rw [← commutator_top_left_eq_bot_iff_le_center, ← map_top_of_surjective _ (mk'_surjective _),
-      ← map_commutator, map_mk'_self]
-  exact h_center ⟨k, hkU, rfl⟩
-
-omit [NumberField K] in
-/-- Let `χ` be a continuous character of `Γ` with values in `ℚ/ℤ` such that `Γ ⧸ ker χ` is finite,
-and let `μ` be a continuous homomorphism from `ker χ` to `ℚ/ℤ` (written multiplicatively) that is
-invariant under conjugation by `Γ`. Then the closure of the commutator subgroup of `Γ` lies in the
-kernel of `μ`, viewed as a subgroup of `Γ`. -/
-private lemma QZChar.topologicalClosure_commutator_le_map_ker (χ : QZChar Γ) [Finite (Γ ⧸ ker χ)]
-    (μ : ker χ →* Multiplicative QZ) (hμ_cont : Continuous μ)
-    (hμ_conj : ∀ (g : Γ) (k : ker χ), μ (MulAut.conjNormal g k) = μ k) :
-    (commutator Γ).topologicalClosure ≤ μ.ker.map (ker χ).subtype := by
-  -- `μ` kills the commutators of `Γ` with `ker χ`, which contain those of `Γ`; the kernel of `μ`
-  -- is closed in `ker χ`, which is closed in `Γ`.
-  have h_comm : commutator Γ ≤ μ.ker.map (ker χ).subtype := by
-    refine (commutator_le_commutator_ker χ).trans (commutator_le.mpr fun g _ k hk ↦ ?_)
-    have h_mem : MulAut.conjNormal g (⟨k, hk⟩ : ker χ) / ⟨k, hk⟩ ∈ μ.ker :=
-      μ.div_mem_ker_iff.mpr (hμ_conj g ⟨k, hk⟩)
-    exact ⟨_, h_mem, division_def _ _⟩
-  have h_ker_closed : IsClosed ((ker χ : Subgroup Γ) : Set Γ) := inferInstance
-  exact closure_minimal h_comm
-    (h_ker_closed.isClosedMap_subtypeVal _ (isClosed_singleton.preimage hμ_cont))
-
-/-- Let `Γ` be the Galois group of `Ω/K` for the algebraic closure `Ω` of `ℚ`. Let `χ` be a
-continuous character of `Γ` with values in `ℚ/ℤ` such that `Γ ⧸ ker χ` is finite, let `L` be the
-fixed field of `ker χ`, and let `ψ` be a continuous character of the finite ideles of `K`. A
-homomorphism `μ` on `ker χ` with `μ k = ψ (N z)` whenever the class of `k` is the Artin symbol over
-`L` of `z`, where `N` is the norm from `L` to `K`, is invariant under conjugation by `Γ`: the norm
-does not see the action of `Γ` on `L`. -/
-private lemma map_conjNormal_eq_of_forall_artinMap_eq (χ : QZChar Γ)
-    (ψ : QZChar (𝔸f K)ˣ) (μ : ker χ →* Multiplicative QZ)
-    (hμ : ∀ (z : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ) (k : ker χ),
-      artinMap (ker χ) z = k →
-        μ k = toHom ψ (z.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))))
-    (g : Γ) (k : ker χ) :
-    μ (MulAut.conjNormal g k) = μ k := by
-  let L : IntermediateField K Ω := fixedFieldOf (ker χ)
-  obtain ⟨z, hz⟩ : ∃ z : (𝔸f L)ˣ, artinMap (ker χ) z = k := artinMap_surjective (ker χ) k
-  -- Act on ideles by g. Its inverse σ intertwines the two actions on the algebraic closure.
-  let σ := MulSemiringAction.toAlgEquiv K Ω g⁻¹
-  let τ := (σ.restrictNormal L).symm
-  let z' := z.map (adeleMap τ.toRingHom).toMonoidHom
-  have h_art : artinMap (ker χ) z' = MulAut.conjNormal g k :=
-    artinMap_map_equiv τ.toRingEquiv hz σ (fun a ↦ (σ.restrictNormal_commutes L a).symm)
-      (fun t ↦ by simp [σ, (ker χ).smul_def, mul_smul])
-  -- The norm is invariant under τ on L, hence on the finite adeles by density.
-  have norm_invariant : ∀ y : 𝔸f L, adeleNorm K L (adeleMap τ.toRingHom y) = adeleNorm K L y :=
-    denseRange_algebraMap_finAdele.eq fun a : L ↦ by simp [Algebra.norm_eq_of_algEquiv τ]
-  rw [hμ z' _ h_art, hμ z k hz, show z'.map (adeleNorm K L) = z.map (adeleNorm K L) from
-    Units.ext (norm_invariant z.val)]
-
-/-- Let `χ` be a continuous character of `Γ` with finite-index kernel `U = ker χ` and fixed field
-`L`, and let `ψ` be a continuous character of `(𝔸f K)ˣ` such that `ψ ∘ N` factors through
-`artinMap U` via a continuous homomorphism `μ : U →* Multiplicative QZ`. Then `ψ (N y) = 1` for
-every finite idele `y` of `L` whose norm lies in the kernel of `artinMap Γ`. -/
-private lemma QZChar.toHom_adeleNorm_eq_one_of_artinMap_eq_one (χ : QZChar Γ) [Finite (Γ ⧸ ker χ)]
-    (ψ : QZChar (𝔸f K)ˣ) (μ : ker χ →* Multiplicative QZ) (hμ_cont : Continuous μ)
-    (hμ : ∀ (z : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ) (k : ker χ),
-      artinMap (ker χ) z = k →
-        μ k = toHom ψ (z.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))))
-    {y : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ}
-    (h_art_norm : artinMap Γ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1) :
-    toHom ψ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1 := by
-  let U : Subgroup Γ := ker χ
-  let L : IntermediateField K Ω := fixedFieldOf U
-  -- `μ` is invariant under conjugation by `Γ`, so it kills what is trivial in `Γ^ab`.
-  have hμ_conj : ∀ (g : Γ) (k : U), μ (MulAut.conjNormal g k) = μ k :=
-    map_conjNormal_eq_of_forall_artinMap_eq Γ χ ψ μ hμ
-  have h_ker : (commutator Γ).topologicalClosure ≤ μ.ker.map U.subtype :=
-    topologicalClosure_commutator_le_map_ker Γ χ μ hμ_cont hμ_conj
-  -- If `artinMap y` is the class of `u ∈ U`, then `u` is trivial in `Γ^ab` (norm compatibility
-  -- and `h_art_norm`), so `ψ (N y) = μ u` is trivial.
-  obtain ⟨u, hu⟩ : ∃ u : U, (u : TopologicalAbelianization U) = artinMap U y := mk_surjective _
-  have h_norm : artinMap Γ (y.map (adeleNorm K L)) = (u : Γ) :=
-    artinMap_map_adeleNorm hu.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
-  have hu_comm : (u : Γ) ∈ (commutator Γ).topologicalClosure := by
-    rwa [h_norm, QuotientGroup.eq_one_iff] at h_art_norm
-  have hu_ker : u ∈ μ.ker := (mem_map_iff_mem U.subtype_injective).mp (h_ker hu_comm)
-  exact (hμ y u hu.symm).symm.trans hu_ker
-
-/-- Let `K` be totally complex and `Γ` the Galois group of `Ω/K`, and let `ψ` be a continuous
-character of the finite ideles with values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n`.
-Then `ψ` vanishes on the kernel of the Artin map. -/
-private lemma QZChar.apply_eq_zero_of_pow_eq_one_of_artinMap_eq_one [IsTotallyComplex K]
-    (ψ : QZChar (𝔸f K)ˣ) (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0)
-    (hψ_pow : ∀ b : (𝔸f K)ˣ, toHom ψ b ^ n = 1) {a : (𝔸f K)ˣ} (ha : artinMap Γ a = 1) :
-    ψ.val a = 0 := by
-  -- Induct on the index `d` of the subgroup of `Γ` that fixes the `n`-th roots of unity. If
-  -- `d = 1`, use Kummer theory. Else pass to a cyclic extension `L` of `K` inside `K(μ_n)`, over
-  -- which the index is smaller, and compose `ψ` with the norm from `L`.
-  induction h_deg : (cyclotomicCharMod Ω n : Γ →* _).ker.index using Nat.strongRec
-      generalizing Γ K with
-  | _ d ih =>
-    rcases forall_or_exists_not (fun g : Γ ↦ cyclotomicCharMod Ω n g = 1) with h_triv | ⟨g₀, hg₀⟩
-    · exact apply_eq_zero_of_artinMap_eq_one h_triv ψ hψ_rat hψ_pow ha
-    -- Otherwise a character `χ ≠ 0` of `Gal(K(μ_n)/K)` cuts out `L`, and `a` is a norm from `L`
-    -- times a principal idele.
-    obtain ⟨χ, hχ_ker, hχ_ne⟩ :
-        ∃ χ : QZChar Γ, (∀ g ∈ (cyclotomicCharMod Ω n).ker, χ.val g = 0) ∧ χ.val g₀ ≠ 0 :=
-      exists_apply_ne_zero_of_notMem_ker (cyclotomicCharMod Ω n) g₀ inferInstance hg₀
-    let U : Subgroup Γ := ker χ
-    let L : IntermediateField K Ω := fixedFieldOf U
-    have hL_cplx : IsTotallyComplex L := isTotallyComplex_of_algebra K L
-    have hU_fin : Finite (Γ ⧸ U) := U.quotient_finite_of_isOpen (isOpen_ker χ)
-    obtain ⟨x, y, hx_pos, rfl⟩ : ∃ (x : Kˣ) (y : (𝔸f L)ˣ),
-        IsTotallyPositive x.val ∧ a = principalIdele x * Units.map (adeleNorm K L) y :=
-      (abelianLift_artinMap_eq_one_iff (L := L) χ a).mp (by rw [ha, map_one])
-    -- By induction `ρ = ψ ∘ N`, with `N` the norm from `L`, kills the kernel of the Artin map of
-    -- `L`, so `ρ = μ ∘ artinMap`.
-    let ρ : QZChar (𝔸f L)ˣ :=
-      comap ⟨Units.map (adeleNorm K L), (continuous_adeleNorm K L).units_map _⟩ ψ
-    have hρ_apply (b : (𝔸f L)ˣ) : toHom ρ b = toHom ψ (b.map (adeleNorm K L)) := rfl
-    have h_lt : (cyclotomicCharMod Ω n : U →* _).ker.index < d := by
-      have h_ker_le : (cyclotomicCharMod Ω n).ker ≤ U := fun g hg ↦
-        (mem_ker_iff_val_eq_zero χ g).mpr (hχ_ker g hg)
-      have hU_ne_top : U ≠ ⊤ := fun hU_top ↦
-        hχ_ne ((mem_ker_iff_val_eq_zero χ g₀).mp (hU_top.ge (mem_top g₀)))
-      calc _ < (cyclotomicCharMod Ω n).ker.relIndex U * U.index :=
-          lt_mul_of_one_lt_right card_pos (one_lt_index_of_ne_top hU_ne_top)
-        _ = d := (relIndex_mul_index h_ker_le).trans h_deg
-    have hρ_rat (z : Lˣ) : ρ.val (principalIdele z) = 0 :=
-      calc ρ.val (principalIdele z) = ψ.val ((principalIdele z).map (adeleNorm K L)) := rfl
-        _ = ψ.val (principalIdele (z.map (Algebra.norm K))) := by rw [map_adeleNorm_principalIdele]
-        _ = 0 := hψ_rat _
-    have hρ_pow (b : (𝔸f L)ˣ) : toHom ρ b ^ n = 1 := by rw [hρ_apply, hψ_pow]
-    have h_ker_ρ : (artinMap U).ker ≤ (toHom ρ).ker := fun b hb ↦
-      (mem_ker_iff_val_eq_zero ρ b).mpr (ih _ h_lt U ρ hρ_rat hρ_pow hb rfl)
-    obtain ⟨μ, hμ_cont, hμ⟩ : ∃ μ : U →* Multiplicative QZ, Continuous μ ∧
-        ∀ (b : (𝔸f L)ˣ) (k : U), artinMap U b = k → μ k = toHom ρ b :=
-      exists_comp_artinMap_of_ker_le U (toHom ρ) ρ.property.left h_ker_ρ
-    have h_art_norm : artinMap Γ (y.map (adeleNorm K L)) = 1 := by
-      rwa [map_mul, artinMap_principalIdele_eq_one_of_isTotallyPositive hx_pos, one_mul] at ha
-    have hρy : toHom ρ y = 1 :=
-      toHom_adeleNorm_eq_one_of_artinMap_eq_one Γ χ ψ μ hμ_cont hμ h_art_norm
-    -- `ψ a = ψ x + ρ y`, and both terms vanish.
-    have hψ_a : toHom ψ (principalIdele x * y.map (adeleNorm K L)) = 1 := by
-      rw [map_mul, ← hρ_apply, hρy, mul_one]
-      exact (mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)
-    exact (mem_ker_iff_val_eq_zero ψ _).mp hψ_a
+open TauCeti.ClassFieldTheory in
+open scoped IsMulCommutative in
+/-- A continuous `ℚ/ℤ`-valued character of the finite ideles that vanishes on `Kˣ` vanishes on
+the kernel of the global Artin map. -/
+private lemma QZChar.apply_eq_zero_of_artinMap_eq_one (ψ : QZChar (𝔸f K)ˣ)
+    (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0)
+    {a : (𝔸f K)ˣ} (ha : artinMap Γ a = 1) : ψ.val a = 0 := by
+  -- Factor `ψ` through Tau Ceti's global Artin map and extract the abelian class field `L`
+  -- whose norm group on finite ideles is `ker ψ`.
+  obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker (toHom ψ)
+    (fun x ↦ (mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)) (isOpen_ker ψ)
+  obtain ⟨V, hV_ab, hV⟩ :=
+    (⟨μ.ker, hμ_open⟩ : OpenSubgroup _).exists_absoluteGlobalArtinMap_mem_iff
+  set L := classField K V
+  have : IsMulCommutative Gal(L/K) := (isAbelianGalois_classField_iff.mpr hV_ab).toIsMulCommutative
+  have hker :
+      TauCeti.GlobalNumberFields.finiteIdeleNormGroupWithTotallyPositiveUnits K L =
+        (toHom ψ).ker := by
+    ext b
+    rw [← comap_range_ideleClassNormMap_eq_finiteIdeleNormGroupWithTotallyPositiveUnits, mem_comap]
+    change IdeleClassGroup.ofFiniteIdele (𝓞 K) K b ∈
+        (TauCeti.GlobalNumberFields.ideleClassNormMap K (classField K V) :
+          IdeleClassGroup (𝓞 (classField K V)) (classField K V) →* _).range ↔ _
+    rw [← globalNormSubgroup_eq_range_classField K V, ← hV, ← inv_mem_iff,
+      IdeleClassGroup.ofFiniteIdele_apply, ← finiteIdeleArtinMap_apply]
+    exact (congrArg (· = 1) (DFunLike.congr_fun hμ b)).to_iff
+  -- Embed `L` into `Ω` over `K` and pull back the faithful character
+  -- `Gal(L/K) ≃* Gal(L/K)^ab ≃* (𝔸f K)ˣ ⧸ ker ψ ↪ ℚ/ℤ`.
+  let ι : L →ₐ[K] Ω := IsAlgClosed.lift
+  let : Algebra L Ω := ι.toRingHom.toAlgebra
+  have : IsScalarTower K L Ω := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
+  let f := (TauCeti.decompositionRestrict K K L).comp (finiteIdeleArtinMap K)
+  have hf_ker : f.ker = (toHom ψ).ker :=
+    (ker_decompositionRestrict_comp_finiteIdeleArtinMap K L).trans hker
+  let e := (Group.Abelianization.equivOfComm (H := Gal(L/K))).trans
+    ((QuotientGroup.quotientKerEquivOfSurjective f
+      (surjective_decompositionRestrict_comp_finiteIdeleArtinMap K L)).symm.trans
+      (QuotientGroup.quotientMulEquivOfEq hf_ker))
+  let η : Gal(L/K) →* Multiplicative QZ := (kerLift (toHom ψ)).comp e.toMonoidHom
+  have hη_inj : Injective η := (kerLift_injective (toHom ψ)).comp e.injective
+  let res : Γ →* Gal(L/K) :=
+    (AlgEquiv.restrictNormalHom L).comp (proGaloisEquiv (K := K) Γ).toMonoidHom
+  have h_act (g : Γ) (x : L) : algebraMap L Ω (res g x) = g • algebraMap L Ω x :=
+    (proGaloisEquiv (K := K) Γ g).restrictNormal_commutes L x
+  have hres_cont : Continuous res := continuous_of_equivariant_emb (algebraMap L Ω) h_act
+  let χ : QZChar Γ := ⟨fun g ↦ (η (res g)).toAdd, by fun_prop, fun g h ↦ by simp⟩
+  have hχ_ker : fixingSubgroup Γ (range (algebraMap L Ω)) = ker χ := by
+    ext g
+    simp only [ker, χ, MonoidHom.mem_ker, toHom_apply, ofAdd_toAdd, map_eq_one_iff η hη_inj,
+      AlgEquiv.ext_iff, AlgEquiv.one_apply, mem_fixingSubgroup_iff, mem_range, forall_exists_index,
+      forall_apply_eq_imp_iff]
+    exact forall_congr' fun x ↦ by rw [← (algebraMap L Ω).injective.eq_iff, h_act]
+  have : IsProGalois (ker χ) L Ω := .of_fixingSubgroup_eq (K := K) hχ_ker
+  -- Since `artinMap Γ a = 1`, `χ ∘ artinMap` kills `a`, so `a` is principal times a norm from `L`.
+  obtain ⟨x, y, -, rfl⟩ := (abelianLift_artinMap_eq_one_iff (L := L) χ a).mp (by rw [ha, map_one])
+  have h_norm : Units.map (adeleNorm K L) y =
+      Units.map (TauCeti.GlobalNumberFields.finiteAdeleNorm K L) y :=
+    Units.ext ((denseRange_algebraMap_finAdele.eq (f := adeleNorm K L)
+      (g := TauCeti.GlobalNumberFields.finiteAdeleNorm K L) fun z ↦ by simp) y.val)
+  have h_mem : Units.map (adeleNorm K L) y ∈ (toHom ψ).ker :=
+    hker ▸ h_norm ▸ y.unitsMap_finiteAdeleNorm_mem_finiteIdeleNormGroupWithTotallyPositiveUnits
+  exact (mem_ker_iff_val_eq_zero ψ _).mp
+    (mul_mem ((mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)) h_mem)
 
 /-- The existence theorem for totally complex `K`. Let `Γ` be the Galois group of `Ω/K`. A
 continuous homomorphism `θ` from the finite ideles to a group `C` with a `T₁` topology that is
@@ -950,23 +786,14 @@ lemma exists_comp_artinMap [IsTotallyComplex K] [T1Space C] (θ : (𝔸f K)ˣ �
     (hθ_rat : ∀ x : Kˣ, θ (principalIdele x) = 1) :
     ∃ μ : Γ →* C, Continuous μ ∧ ∀ (x : (𝔸f K)ˣ) (g : Γ), artinMap Γ x = g → μ g = θ x := by
   -- It is enough that `θ` kills the kernel of `artinMap`. Characters `ψ` with values in `ℚ/ℤ`
-  -- separate closed subgroups from points, and each `ψ` that vanishes on `Kˣ` kills the kernel of
-  -- `artinMap`, by Kummer theory and an induction on `[K(μ_n) : K]`.
+  -- separate closed subgroups from points, and each `ψ` trivial on `Kˣ` kills `ker (artinMap)`.
   refine exists_comp_artinMap_of_ker_le Γ θ hθ fun a (ha : artinMap Γ a = 1) ↦ ?_
-  suffices key : ∀ ψ : QZChar (𝔸f K)ˣ, (∀ x : Kˣ, ψ.val (principalIdele x) = 0) → ψ.val a = 0 by
-    by_contra h_not
-    obtain ⟨ψ, hψ, hψa⟩ : ∃ ψ : QZChar (𝔸f K)ˣ, (∀ b ∈ θ.ker, ψ.val b = 0) ∧ ψ.val a ≠ 0 := by
-      have h_closed : IsClosed (θ.ker : Set (𝔸f K)ˣ) := isClosed_singleton.preimage hθ
-      rw [← ker_mk' θ.ker] at h_closed h_not ⊢
-      exact exists_apply_ne_zero_of_notMem_ker (mk' θ.ker) a h_closed h_not
-    exact hψa (key ψ fun x ↦ hψ _ (hθ_rat x))
-  intro ψ hψ_rat
-  -- `ker ψ` is open and contains `Kˣ`, so it has a finite index `n`, and `n` kills `ψ`.
-  have hψ_fin : (ker ψ).FiniteIndex := finiteIndex_idele_subgroup_of_isOpen (ker ψ) (isOpen_ker ψ)
-    fun x _ ↦ (QZChar.mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)
-  have hn : NeZero (ker ψ).index := ⟨hψ_fin.index_ne_zero⟩
-  exact QZChar.apply_eq_zero_of_pow_eq_one_of_artinMap_eq_one Γ ψ hψ_rat
-    (toHom_pow_index_ker ψ) ha
+  by_contra h_not
+  obtain ⟨ψ, hψ, hψa⟩ : ∃ ψ : QZChar (𝔸f K)ˣ, (∀ b ∈ θ.ker, ψ.val b = 0) ∧ ψ.val a ≠ 0 := by
+    have h_closed : IsClosed (θ.ker : Set (𝔸f K)ˣ) := isClosed_singleton.preimage hθ
+    rw [← ker_mk' θ.ker] at h_closed h_not ⊢
+    exact exists_apply_ne_zero_of_notMem_ker (mk' θ.ker) a h_closed h_not
+  exact hψa (QZChar.apply_eq_zero_of_artinMap_eq_one Γ ψ (fun x ↦ hψ _ (hθ_rat x)) ha)
 
 variable {Γ} in
 /-- Let `Γ` be the Galois group of `Ω/K` and `S` a set of finite places of `K`. The map `x : Γ → B`
