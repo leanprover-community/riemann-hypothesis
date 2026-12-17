@@ -111,10 +111,8 @@ lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
     rwa [intValuation_eq_one_iff, star_mem_iff_notMem hp_mod hp_mem h_norm h_coprime, not_not]
   have val_c : w.intValuation c = 1 :=
     intValuation_eq_one_iff.2 (w.isPrime.notMem_of_isCoprime_of_mem h_coprime.cast hp_mem)
-  calc w.intValuation a = w.intValuation (a * star a) := by simp [val_star]
-    _ = w.intValuation p := by simp [h_norm, val_c]
-    _ = WithZero.exp (-1) := intValuation_natCast_eq_exp_neg_one hp_mem
-      (not_dvd_q₁_mul_d_of_modEq_one hp_mod)
+  simpa [val_star, val_c, intValuation_natCast_eq_exp_neg_one hp_mem
+    (not_dvd_q₁_mul_d_of_modEq_one hp_mod)] using congrArg w.intValuation h_norm
 
 /-- Let `E = P.E s`, the field generated over `K` by a primitive `P.q₁ s`-th root of unity. Let `w`
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `u` and `v` be infinite
