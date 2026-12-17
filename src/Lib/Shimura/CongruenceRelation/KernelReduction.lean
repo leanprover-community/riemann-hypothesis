@@ -1,5 +1,6 @@
 module
 
+import TauCeti.AlgebraicGeometry.Group.Coset
 public import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -73,74 +74,9 @@ finite flat subgroup scheme of a fixed commutative group scheme are schematicall
 
 namespace New.Variety
 
-open CategoryTheory AlgebraicGeometry TrivSqZeroExt DualNumber Algebra TensorProduct specOver Over
-  Module
+open CategoryTheory AlgebraicGeometry specOver Over Module
 
 variable {V : Type} [CommRing V] {A B : Over (Spec ⟨V⟩)} [AddObj A] [AddObj B]
-
-/-- In characteristic `0`, a derivation of a finite `K`-algebra (given as a section `ρ` of
-`R[ε] → R`) takes values in the kernel of every `K`-point `c`. -/
-lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRing R] [Algebra K R]
-    [Module.Finite K R] (c : R →ₐ[K] K) (ρ : R →ₐ[K] R[ε]) (hρ : ∀ r : R, (ρ r).fst = r) (f : R) :
-    c (ρ f).snd = 0 := by
-  -- Sections of the dual numbers over the identity correspond to derivations.
-  let D : Derivation K R R := (TauCeti.derivationToTrivSqZeroExtEquivLift K R R).symm
-    ⟨ρ, AlgHom.ext hρ⟩
-  -- Over an Artinian algebra the kernel of a field point is a minimal prime.
-  have : IsArtinianRing R := IsArtinianRing.of_finite K R
-  have : Nontrivial K := GroupWithZero.toNontrivial
-  have : (RingHom.ker (c : R →+* K)).IsPrime := RingHom.ker_isPrime _
-  have hm : RingHom.ker (c : R →+* K) ∈ (⊥ : Ideal R).minimalPrimes :=
-    IsArtinianRing.mem_minimalPrimes bot_le
-  -- The derivation preserves this prime, so the derivative of f vanishes at c.
-  have h := D.apply_mem_of_mem_minimalPrimes (I := ⊥) (by simp) hm
-    (fun n hn ↦ by simpa [RingHom.mem_ker] using hn)
-    (x := f - algebraMap K R (c f)) (by simp [RingHom.mem_ker])
-  change c (D (f - algebraMap K R (c f))) = 0 at h
-  rw [map_sub D, D.map_algebraMap, sub_zero] at h
-  simpa only [D, TauCeti.derivationToTrivSqZeroExtEquivLift_symm_apply] using h
-
-/-- In characteristic `0`, any `K`-tangent vector at a `K`-point `c` of a finite flat coset
-`ι : Spec S ⟶ A` vanishes. -/
-private lemma tangent_snd_eq_zero_of_isCoset {K : Type} [Field.{0} K] [CharZero K] [Algebra V K]
-    {S : Type} [CommRing S] [Algebra V S] [Module.Finite V S] {ι : specOver V S ⟶ A}
-    (hι_mono : Mono ι)
-    (h_coset : ∀ {T : Over (Spec (CommRingCat.of V))} (x y z : T ⟶ specOver V S),
-      ∃ w : T ⟶ specOver V S, w ≫ ι = x ≫ ι - y ≫ ι + z ≫ ι)
-    (c : K ⊗[V] S →ₐ[K] K) (v : K ⊗[V] S →ₐ[K] K[ε]) (hv : ∀ r : K ⊗[V] S, (v r).fst = c r)
-    (f : K ⊗[V] S) : (v f).snd = 0 := by
-  -- `K`-algebra maps `R → R[ε]` are the `R[ε]`-points of `Spec S`.
-  let pt : (K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε]) ≃ (specOver V (K ⊗[V] S)[ε] ⟶ specOver V S) :=
-    (AlgHom.liftEquiv ..).symm.trans (.ofBijective _ map_bijective)
-  -- `μ` is evaluation at `c` and `ν` the structure map, both extended by `ε ↦ ε`.
-  let μ : (K ⊗[V] S)[ε] →ₐ[K] K[ε] := DualNumber.lift ⟨((ofId K K[ε]).comp c, ε), by
-    simp [Commute.all]⟩
-  let ν : K[ε] →ₐ[K] (K ⊗[V] S)[ε] := DualNumber.lift ⟨(ofId .., ε), by simp [Commute.all]⟩
-  -- `ρ` is the universal point minus `c` plus `v`.
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε],
-      pt ρ ≫ ι = pt (inlAlgHom ..) ≫ ι - pt ((ofId ..).comp c) ≫ ι + pt (ν.comp v) ≫ ι :=
-    pt.surjective.exists.mp (h_coset ..)
-  -- Modulo `ε`, `c` and `v` cancel; at `c` (that is, along `μ`) the first two terms cancel.
-  have h_mod_ε := specOver.map (fstHom V (K ⊗[V] S) (K ⊗[V] S)) ≫= hρ.trans (sub_add ..)
-  have h_along_μ := specOver.map (μ.restrictScalars V) ≫= hρ
-  have h_fst : ∀ x : S, (ρ (1 ⊗ₜ[V] x)).fst = 1 ⊗ₜ[V] x := by
-    simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
-      AlgHom.ext_iff, hv, map_comp_assoc, algebraMap_eq_inl', lift_apply_apply,
-      AddGrpObj.comp_sub] using h_mod_ε
-  -- `TensorProduct.algebraMap_apply` stays out: with it the call no longer reduces `h_along_μ`.
-  have h_at_c : ∀ x : S, inl (c (ρ (1 ⊗ₜ[V] x)).fst) + inl (c (ρ (1 ⊗ₜ[V] x)).snd) * ε =
-      inl (c (1 ⊗ₜ[V] x)) + inl (v (1 ⊗ₜ[V] x)).snd * ε := by
-    simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
-      AlgHom.ext_iff, hv, -TensorProduct.algebraMap_apply, map_comp_assoc, algebraMap_eq_inl',
-      lift_apply_apply, AddGrpObj.comp_sub, comp_add] using h_along_μ
-  -- `ι` is a monomorphism, so these are identities on the elements `1 ⊗ x`: `ρ` is a section of
-  -- `R[ε] → R`, and its value at `c` is `v`.
-  have h_section : (fstHom ..).comp ρ = 1 := ext_ring (AlgHom.ext h_fst)
-  have hv_eq : v = μ.comp ρ := ext_ring (AlgHom.ext fun x ↦ by
-    simp [μ, h_at_c, hv, TrivSqZeroExt.ext_iff, lift_apply_apply, algebraMap_eq_inl'])
-  -- `(v f).snd = c (ρ f).snd`, as `v = μ ∘ ρ`
-  simpa [hv_eq, μ, lift_apply_apply, algebraMap_eq_inl'] using
-    point_snd_eq_zero_of_section c ρ (AlgHom.congr_fun h_section) f
 
 /-- **Cartier's theorem.** Let `V` embed in an algebraically closed field `K` of characteristic
 `0`, let `S` be a finite flat `V`-algebra and `ι : Spec S ⟶ A` a monomorphism to a commutative
@@ -154,23 +90,14 @@ lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K
       ∃ w : T ⟶ specOver V S, w ≫ ι = x ≫ ι - y ≫ ι + z ≫ ι)
     {s : S} (hs : s ≠ 0) :
     ∃ o : S →ₐ[V] K, o s ≠ 0 := by
-  -- Work on `R = K ⊗[V] S`, where `1 ⊗ s ≠ 0` by flatness. Choose a `K`-point `c` that kills the
-  -- annihilator of `1 ⊗ s`. Translation extends a tangent vector at `c` to a derivation of `R`,
-  -- which must vanish at `c`; by Nakayama `ker c` is then killed by some `b` with `c b ≠ 0`, so
-  -- `1 ⊗ s ∉ ker c`.
-  have h_ann : Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≠ ⊤ := by
-    simpa using (includeRight_injective (FaithfulSMul.algebraMap_injective V K)).ne hs
-  obtain ⟨c, hc⟩ : ∃ c : K ⊗[V] S →ₐ[K] K,
-      Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker (c : K ⊗[V] S →+* K) :=
-    nullstellensatz_exists_le_ker h_ann
-  refine ⟨(AlgHom.liftEquiv ..).symm c, fun hcs ↦ ?_⟩
-  obtain ⟨b, hb, hcb⟩ :
-      ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker (c : K ⊗[V] S →+* K)), c b ≠ 0 :=
-    exists_mem_colon_of_tangent (x := c) rfl bot_le fun v hv _ ↦
-      tangent_snd_eq_zero_of_isCoset hι_mono h_coset c v hv
-  -- If `1 ⊗ s ∈ ker c`, then `b` kills it, so `b` lies in its annihilator and `c b = 0`.
-  exact hcb (hc ((Ideal.mem_torsionOf_iff _ _).mpr
-    ((Submodule.mem_bot _).mp (Submodule.mem_colon.mp hb (includeRight s) hcs))))
+  -- Write the commutative group law of `A` multiplicatively to apply Cartier's theorem for cosets.
+  let : GrpObj A :=
+    { one := AddMonObj.zero, mul := AddMonObj.add, inv := AddGrpObj.neg,
+      one_mul := AddMonObj.zero_add A, mul_one := AddMonObj.add_zero A,
+      mul_assoc := AddMonObj.add_assoc A, left_inv := AddGrpObj.left_neg A,
+      right_inv := AddGrpObj.right_neg A }
+  exact TauCeti.AlgebraicGeometry.exists_algHom_apply_ne_zero_of_coset (i := ι)
+    (fun _ x y z ↦ (h_coset x y z).imp fun _ hw ↦ by rwa [sub_eq_add_neg] at hw) hs
 
 /-- Let `V` be a valuation ring with fraction field `ℂ` (a `ValuativeArc`) and `ψ : A ⟶ B` a finite
 flat homomorphism of commutative group schemes over `V`, with `B` separated. Let `r : A.left ⟶ Y`
