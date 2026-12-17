@@ -1,6 +1,8 @@
 module
 
+import TauCeti.Algebra.Module.ScalarDifference
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
 public import New.Congruences.Selmer.OneSystem
 public import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 
@@ -115,8 +117,7 @@ lemma sub_one_smul_eq_of_commute {φ γ : Gal(Ω/E)}
     (ρ φ - 1) • c γ = (ρ γ - 1) • c φ := by
   have h_swap : c φ + ρ φ • c γ = c γ + ρ γ • c φ := by
     simpa [affineAction_apply] using DFunLike.congr_fun h_comm.eq 0
-  rw [sub_smul, sub_smul, one_smul, one_smul]
-  linear_combination (norm := abel) h_swap
+  exact TauCeti.sub_one_smul_eq_of_cocycle_comm h_swap
 
 /-- Suppose the affine action of inertia at `A` is killed by `q` prime to `A`. For inertial `γ`
 and a Frobenius `φ` or its inverse, the cocycle satisfies `(φ - 1) c(γ) = (γ - 1) c(φ)`
@@ -367,59 +368,6 @@ private lemma map_smul_eq_self_of_reduceModPow_eq_one {g : Gal(Ω/E)}
     (ρ g).map e • u = u := by
   simpa using map_smul_eq_of_reduceModPow_eq (hg.trans (map_one _).symm) e u
 
-omit h_triv_of_V in
-/-- Under the assumptions of `frob_sub_one_smul_tie_eq_zero_of_selmerOnLine` (without the
-hypothesis `h_triv_of_V` at `V i`), for `z ∈ selmerOnLine ℓ M ρ P₀ J d i e y S L` and a prime
-`v ∈ J` (with `y = 0` if `v = P₀`), the Frobenius operator `(1 + y) • (ρ φ_w).map e - 1` maps
-`z γ_w` to `(e (s_v) * y) • z φ_w`. -/
-private lemma frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine
-    {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
-    {z : Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')}
-    (hz : z ∈ selmerOnLine ℓ M ρ P₀ J d i e y S L) (v : J)
-    (hy_zero_of_eq_first : ↑v = P₀ → y = 0) (b : Bool) :
-    ((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) •
-        z (idOrConjInv b (d v).1.tameGenerator) =
-      (e ((d v).2 i) * y) • z (idOrConjInv b (d v).1.frob) := by
-  let x (w : J) : O' := e (lineDirection P₀ J d i w) * y
-  let lam (w : J) : Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N)) := (d w).1.character
-  let φ : Gal(Ω/E) := idOrConjInv b (d v).1.frob
-  let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
-  -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y`. At the first prime `y = 0`, and both values
-  -- are `1`.
-  obtain ⟨hψγ, hψφ⟩ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y ∧
-      MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
-    by_cases hvP : ↑v = P₀
-    · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [γ, φ, lam, hp.universalChar_tame_gen hN v, hp.universalChar_frob hN v.property hvP,
-        x, lineDirection, hvP]
-  obtain ⟨hv_off, -, -, hv_star_off⟩ := hp.auxiliary v v.property
-  have hγ : reduceModPow ℓ M ρ γ = 1 :=
-    have hd : IsAuxPrimeDataAt (placesDividing E ℓ) v (d v).1 := hp.isAuxPrimeDataAt v v.property
-    h_unr γ (idOrConjInv_mem_inertiaAbove hd.isPlaceOver hd.tame_gen.left
-      ⟨hv_off, hv_star_off⟩ b)
-  have hγ_act (u : n → QuotSpan (ℓ ^ M : O')) :
-      pointTwist lam x e ρ γ • u = (1 + e ((d v).2 i) * y) • u := by
-    rw [pointTwist, hψγ, smul_assoc, map_smul_eq_self_of_reduceModPow_eq_one e hγ u]
-  have hφ_twist : pointTwist lam x e ρ φ = (1 + y) • (ρ φ).map e := by rw [pointTwist, hψφ]
-  have h_eq : (pointTwist lam x e ρ φ - 1) • z γ = (pointTwist lam x e ρ γ - 1) • z φ :=
-    hp.frob_sub_one_smul_eq h_unr e h_geom_sum (fun w : J ↦ dvd_mul_left y _) hz v b
-  simpa [hφ_twist, sub_smul, hγ_act, add_smul] using h_eq
-
-omit [ThePrime ℓ] hN h_unr h_geom_sum in
-/-- For a prime `v ∈ J` with slope `s = (d v).2 i`, the operator `e(s) ((1 + y) e(ρ(φ_w)) - 1)`
-acts on any vector modulo `ℓ ^ M` as multiplication by `e(s) * y`: if `s ≠ 0`, then `φ_w` lies in
-`V i` and hence `ρ(φ_w) ≡ 1` modulo `ℓ ^ M`. -/
-private lemma slope_mul_smul_eq_smul_frob_sub_one_smul (v : J) (b : Bool)
-    (u : n → QuotSpan (ℓ ^ M : O')) :
-    (e ((d v).2 i) * y) • u =
-      e ((d v).2 i) • (((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) • u) := by
-  by_cases hs : (d v).2 i = 0
-  · simp [hs]
-  · have hφ : (ρ (idOrConjInv b (d v).1.frob)).map e • u = u :=
-      map_smul_eq_self_of_reduceModPow_eq_one e
-        (h_triv_of_V _ (hp.apply_idOrConjInv_of_slope_ne_zero v.property hs b)) u
-    simp [sub_smul, add_smul, mul_smul, hφ]
-
 /-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
 `S₀`. Let `d` attach to each `v ∈ J` a Frobenius element `φ_v`, a tame generator `γ_v` of inertia, a
 character `λ_v` to `ℤ / ℓ ^ N` and a slope `s_v = (d v).2 i` in `O` for the index `i : ι`. The
@@ -442,89 +390,60 @@ lemma frob_sub_one_smul_tie_eq_zero_of_selmerOnLine
     ((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) •
       (z (idOrConjInv b (d v).1.tameGenerator) - e ((d v).2 i) • z (idOrConjInv b (d v).1.frob)) =
         0 := by
-  let φ : Gal(Ω/E) := idOrConjInv b (d v).1.frob
-  let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
-  let Φ : Matrix n n O' := (1 + y) • (ρ φ).map e
-  have h_commute : (Φ - 1) • z γ = (e ((d v).2 i) * y) • z φ :=
-    hp.frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine hN i h_unr e h_geom_sum hz v
-      hy_zero_of_eq_first b
-  -- Moreover `s (φ - 1)` acts on `z φ` as `s y`, as `γ - 1` does: if `s ≠ 0` then `ρ(φ) ≡ 1`
-  -- modulo `ℓ ^ M`.
-  have h_slope : (e ((d v).2 i) * y) • z φ = e ((d v).2 i) • (Φ - 1) • z φ :=
-    slope_mul_smul_eq_smul_frob_sub_one_smul hp i h_triv_of_V e v b (z φ)
-  change (Φ - 1) • (z γ - e ((d v).2 i) • z φ) = 0
-  rw [smul_sub, h_commute, smul_comm, h_slope, sub_self]
+  let x (w : J) := e (lineDirection P₀ J d i w) * y
+  let lam (w : J) := (d w).1.character
+  let φ := idOrConjInv b (d v).1.frob
+  let γ := idOrConjInv b (d v).1.tameGenerator
+  -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y` (both `1` at `v = P₀`, where `y = 0`).
+  obtain ⟨hψγ, hψφ⟩ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y ∧
+      MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
+    by_cases hvP : ↑v = P₀
+    · simp [universalChar, x, hy_zero_of_eq_first hvP]
+    · simp [γ, φ, lam, hp.universalChar_tame_gen hN v, hp.universalChar_frob hN v.2 hvP,
+        x, lineDirection, hvP]
+  have hd := hp.isAuxPrimeDataAt v v.2
+  have hγ := h_unr γ (idOrConjInv_mem_inertiaAbove hd.isPlaceOver hd.tame_gen.1
+    ⟨(hp.auxiliary v v.2).1, (hp.auxiliary v v.2).2.2.2⟩ b)
+  -- If `s ≠ 0`, then `ρ(φ) ≡ 1` modulo `ℓ ^ M`, so `(1 + y) e(ρ(φ))` acts as `1 + y` on `z φ`.
+  refine TauCeti.sub_one_smul_sub_smul_eq_zero (Γ := pointTwist lam x e ρ γ) (y := y) ?_ ?_ ?_
+  · rw [← hψφ, ← pointTwist]
+    exact hp.frob_sub_one_smul_eq h_unr e h_geom_sum (fun _ ↦ dvd_mul_left y _) hz v b
+  · rw [pointTwist, hψγ, smul_assoc, map_smul_eq_self_of_reduceModPow_eq_one e hγ]
+  · by_cases hs : (d v).2 i = 0
+    · exact .inl (by rw [hs, map_zero])
+    · exact .inr (by rw [smul_assoc, map_smul_eq_self_of_reduceModPow_eq_one e
+        (h_triv_of_V _ (hp.apply_idOrConjInv_of_slope_ne_zero v.2 hs b))])
 
-omit [ThePrime ℓ] hp hN h_unr h_triv_of_V h_geom_sum in
-/-- The linear map sending a cocycle `z` to `z(γ_w) - e(s_v) z(φ_w)` at `p = (v, b) : I × Bool`,
-where `φ_w`, `γ_w` are the Frobenius and tame generator at `v` or their conjugate inverses. -/
-private abbrev tieMap {q : ℕ} {I : Finset (FinPlace E)}
-    (d : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) (e : O →+* O')
-    (B : Type) [AddCommGroup B] [Module O' B] (p : I × Bool) :
-    (Gal(Ω/E) → n → B) →ₗ[O'] n → B :=
-  LinearMap.proj (idOrConjInv p.2 (d p.1).1.tameGenerator) -
-    e ((d p.1).2 i) • LinearMap.proj (idOrConjInv p.2 (d p.1).1.frob)
-
-omit [ThePrime ℓ] hp hN h_unr h_triv_of_V h_geom_sum in
-/-- Cocycles in `selmerModule ρ' S (mapRel e '' L) B` that lie in the kernel of `tieMap d i e B p`
-for every `p : I × Bool` obey the additional linear relations `tieRelations I d i`. -/
-private lemma selmerModule_inf_iInf_ker_tieMap_le {q : ℕ} {ρ' : Gal(Ω/E) → Matrix n n O'}
-    {B : Type} [AddCommGroup B] [Module O' B] (S : Set (FinPlace E))
-    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) (I : Finset (FinPlace E))
-    (d : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) (e : O →+* O') :
-    selmerModule ρ' S (mapRel e '' L) B ⊓ ⨅ p : I × Bool, (tieMap d i e B p).ker ≤
-      selmerModule ρ' S (mapRel e '' (L ∪ tieRelations I d i)) B := by
-  rintro z ⟨hz, hz_tie⟩
-  obtain ⟨h_cocycle, h_unram, hL, h_lc⟩ := mem_selmerModule_iff.1 hz
-  refine mem_selmerModule_iff.2 ⟨h_cocycle, h_unram, mem_obeying.2 ?_, h_lc⟩
-  rintro _ ⟨f, hf | ⟨p, rfl⟩, rfl⟩
-  · exact mem_obeying.1 hL _ ⟨f, hf, rfl⟩
-  · simpa [tieMap, mapRel, Finsupp.mapRange_sub', Matrix.map_smul'] using
-      (Submodule.mem_iInf _).1 hz_tie p
-
-/-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
-`S₀`. Let `d` attach to each `v ∈ J` a Frobenius element `φ_v`, a tame generator `γ_v` of inertia, a
-character to `ℤ / ℓ ^ N` and a slope `s_v = (d v).2 i` in `O` for the index `i : ι`. The hypothesis
-`hp` (`IsTiedPrimes`) says this, singles out a first prime `P₀ ∈ J` with Frobenius element in `W`,
-fixes the values of the characters at the `φ_v` with `v ≠ P₀`, and gives the property `V i` at `φ_v`
-and its conjugate inverse if `s_v ≠ 0`.
-
-Let `ρ` modulo `ℓ ^ M` be trivial on inertia outside `S₀` and at the elements with the property
-`V i`, and let `∑ j < ℓ ^ N, α ^ j` vanish modulo `ℓ ^ M` whenever `α ≡ 1` modulo `y`. Consider the
-locally constant cocycles `z` for the twist of `ρ` at the point `x_{P₀} = y`, `x_v = e(s_v) y`,
-unramified outside `S` and obeying the linear relations `L` (`selmerOnLine`). Let `I ⊆ J` contain
-`P₀` only if `y = 0`, and let `w` run over the primes `v` of `I` and their conjugates, where `φ_w`,
-`γ_w` are `φ_v`, `γ_v` or conjugate inverses (`idOrConjInv`). The quotient by the cocycles with
-`z(γ_w) = e(s_v) z(φ_w)` for all `w` (`tieRelations`) has length (`relLength`) at most the sum of
-the lengths of the kernels of the `(1 + y) e(ρ(φ_w)) - 1` on `(O' / ℓ ^ M) ^ n`. -/
-lemma relLength_tied_le_sum_ker
-    (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
-    {I : Finset (FinPlace E)} (hI : I ⊆ J) (hy_zero_of_first_mem : P₀ ∈ I → y = 0) :
+/-- Bound the tie-defect colength on `I × Bool` by `∑ p, addVal O' (A p).det`. -/
+private lemma relLength_tied_le_sum_addVal_det [DVR O'] (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) {I : Finset (FinPlace E)} (hI : I ⊆ J)
+    (hy : P₀ ∈ I → y = 0) (A : I × Bool → Matrix n n O')
+    (hA : ∀ (p : I × Bool) (u : n → QuotSpan (ℓ ^ M : O')),
+      A p • u = ((1 + y) • (ρ (idOrConjInv p.2 (d p.1).1.frob)).map e - 1) • u) :
     relLength (selmerOnLine ℓ M ρ P₀ J d i e y S L)
         (selmerOnLine ℓ M ρ P₀ J d i e y S (L ∪ tieRelations I d i)) ≤
-      ∑ v : I, ∑ b : Bool, length O' (LinearMap.ker
-        (((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) • 1 :
-          End O' (n → QuotSpan (ℓ ^ M : O')))) := by
-  let B : Type := QuotSpan (ℓ ^ M : O')
-  let Sel (L' : Set (Gal(Ω/E) →₀ Matrix n n O)) : Submodule O' (Gal(Ω/E) → n → B) :=
-    selmerOnLine ℓ M ρ P₀ J d i e y S L'
-  let tie : I × Bool → (Gal(Ω/E) → n → B) →ₗ[O'] n → B := tieMap d i e B
-  have h_tied : Sel L ⊓ ⨅ p, (tie p).ker ≤ Sel (L ∪ tieRelations I d i) :=
-    selmerModule_inf_iInf_ker_tieMap_le S L I d i e
-  calc
-    relLength (Sel L) (Sel (L ∪ tieRelations I d i)) ≤ relLength (Sel L) (⨅ p, (tie p).ker) :=
-      relLength_anti_right_of_inf_le h_tied
-    _ ≤ ∑ p : I × Bool, relLength (Sel L) (tie p).ker := relLength_iInf_le _ _
-    _ = ∑ v : I, ∑ b : Bool, relLength (Sel L) (tie (v, b)).ker := Fintype.sum_prod_type _
-    _ ≤ _ := sum_le_sum fun v _ ↦ sum_le_sum fun b _ ↦ by
-      -- The image of `Sel L` under `tie (v, b)` lies in the kernel.
-      have hy_zero_of_eq_first (h_first : ↑v = P₀) : y = 0 :=
-        hy_zero_of_first_mem (by simp [← h_first])
-      rw [relLength_ker]
-      refine length_mono ?_
-      rintro _ ⟨z, hz, rfl⟩
-      exact hp.frob_sub_one_smul_tie_eq_zero_of_selmerOnLine hN i h_unr h_triv_of_V e h_geom_sum hz
-        ⟨v, hI v.property⟩ hy_zero_of_eq_first b
+      ∑ p : I × Bool, addVal O' (A p).det := by
+  let ρ' := pointTwist (fun v : J ↦ (d v).1.character)
+    (fun v : J ↦ e (lineDirection P₀ J d i v) * y) e ρ
+  let γ (p : I × Bool) := idOrConjInv p.2 (d p.1).1.tameGenerator
+  let φ (p : I × Bool) := idOrConjInv p.2 (d p.1).1.frob
+  let s (p : I × Bool) := e ((d p.1).2 i)
+  have hsel (L') : selmerModule ρ' S L' (QuotSpan (ℓ ^ M : O')) =
+      TauCeti.cocycleSelmerModule O' (n → QuotSpan (ℓ ^ M : O')) ρ' (inertiaAbove Sᶜ) L' :=
+    Submodule.ext fun _ ↦ by
+      simp only [mem_selmerModule_iff, TauCeti.mem_cocycleSelmerModule_iff, mem_obeying,
+        relEval_apply, Finsupp.linearCombination_apply, and_comm, and_left_comm, and_assoc]
+  have htie : mapRel e '' (L ∪ tieRelations I d i) = mapRel e '' L ∪
+      Set.range fun p ↦ TauCeti.cocycleTieRelation (Matrix n n O') (γ p) (φ p) (s p) := by
+    rw [Set.image_union, tieRelations, ← Set.range_comp]
+    refine congrArg (mapRel e '' L ∪ Set.range ·) (funext fun p ↦ ?_)
+    simp [mapRel, Finsupp.mapRange_sub', Matrix.map_smul', TauCeti.cocycleTieRelation_def,
+      Algebra.algebraMap_eq_smul_one, γ, φ, s]
+  rw [selmerOnLine, selmerAtPoint, selmerOnLine, selmerAtPoint, htie, hsel, hsel]
+  exact TauCeti.length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det (ℓ ^ M : O') ρ'
+    (inertiaAbove Sᶜ) (mapRel e '' L) γ φ s A fun c hc p ↦ (hA p _).trans <|
+      hp.frob_sub_one_smul_tie_eq_zero_of_selmerOnLine hN i h_unr h_triv_of_V e h_geom_sum
+        ((hsel _).symm ▸ hc) ⟨p.1, hI p.1.2⟩ (fun h ↦ hy (h ▸ p.1.2)) p.2
 
 open scoped Classical in
 /-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
@@ -546,17 +465,10 @@ lemma relLength_tied_le [DVR O']
     relLength (selmerOnLine ℓ M ρ P₀ J d i e y S L)
         (selmerOnLine ℓ M ρ P₀ J d i e y S (L ∪ tieRelations (J.erase P₀) d i)) ≤
       addVal O' ((tiePolynomial ρ (J.erase P₀) d).eval₂ e y) := by
-  let Φ (v : J.erase P₀) (b : Bool) : Matrix n n O' :=
-    (1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1
-  calc
-    _ ≤ ∑ v, ∑ b, length O' (LinearMap.ker (Φ v b • 1 : End O' (n → QuotSpan (ℓ ^ M : O')))) :=
-      hp.relLength_tied_le_sum_ker hN i h_unr h_triv_of_V e h_geom_sum S L (J.erase_subset P₀)
-        fun h ↦ absurd h (J.notMem_erase P₀)
-    _ ≤ ∑ v, ∑ b, addVal O' (Φ v b).det :=
-      sum_le_sum fun v _ ↦ sum_le_sum fun b _ ↦ length_ker_le_addVal_det (Φ v b) _
-    _ = addVal O' ((tiePolynomial ρ (J.erase P₀) d).eval₂ e y) := by
-      simp only [tiePolynomial, eval₂_finsetProd, eval₂_shiftedDet, addVal_prod,
-        Fintype.sum_prod_type, Φ]
+  refine (hp.relLength_tied_le_sum_addVal_det hN i h_unr h_triv_of_V e h_geom_sum S L
+    (J.erase_subset P₀) (fun h ↦ absurd h (J.notMem_erase P₀))
+    (fun p ↦ (1 + y) • (ρ (idOrConjInv p.2 (d p.1).1.frob)).map e - 1) fun _ _ ↦ rfl).trans_eq ?_
+  simp only [tiePolynomial, eval₂_finsetProd, eval₂_shiftedDet, addVal_prod]
 
 end SelmerOnLine
 
@@ -589,25 +501,13 @@ lemma IsTiedPrimes.relLength_tieRelations_le_sum_addVal_det [ThePrime ℓ] [DVR 
   have h_geom_sum (α : O) (hα : 0 ∣ α - 1) : (ℓ ^ M : O) ∣ ∑ j ∈ range (ℓ ^ N), α ^ j := by
     obtain rfl : α = 1 := sub_eq_zero.1 (zero_dvd_iff.1 hα)
     simpa using pow_dvd_pow (ℓ : O) hMN
-  let K (A : Matrix n n O) : Submodule O (n → QuotSpan (ℓ ^ M : O)) :=
-    LinearMap.ker ((A - 1) • 1 : End O (n → QuotSpan (ℓ ^ M : O)))
-  let Φ (b : Bool) : Matrix n n O :=
-    (1 + 0 : O) • (ρ (idOrConjInv b (d P₀).1.frob)).map (RingHom.id O)
-  have h_ker (b : Bool) : K (Φ b) = K (ρ (idOrConjInv b g₀)) := by
-    ext u
-    have h_eq : Φ b • u = ρ (idOrConjInv b g₀) • u := by
-      simpa [Φ] using map_smul_eq_of_reduceModPow_eq (h_frob_first b) (RingHom.id O) u
-    simp [K, sub_smul, h_eq]
-  calc
-    _ ≤ ∑ b : Bool, length O (K (Φ b)) := by
-      -- At `y = 0`, where the point of the line is `0`, the two tie maps take their values in the
-      -- kernels of `ρ(φ₀) - 1` and `ρ(φ₀^{-c}) - 1`.
-      simpa [K, Φ, selmerOnLine_zero] using
-        hp.relLength_tied_le_sum_ker hN i h_unr h_triv_of_V (RingHom.id O) h_geom_sum S L
-          (singleton_subset_iff.2 hp.first_mem) fun _ ↦ rfl
-    _ = ∑ b : Bool, length O (K (ρ (idOrConjInv b g₀))) :=
-      sum_congr rfl fun b _ ↦ by rw [h_ker]
-    _ ≤ _ := sum_le_sum fun b _ ↦ length_ker_le_addVal_det _ _
+  -- At `y = 0`, `ρ(φ₀)` and `ρ(φ₀^{-c})` act as `ρ(g₀)` and `ρ(g₀^{-c})` modulo `ℓ ^ M`.
+  rw [← selmerOnLine_zero P₀ J d i S L, ← selmerOnLine_zero P₀ J d i S]
+  refine (hp.relLength_tied_le_sum_addVal_det hN i h_unr h_triv_of_V (.id O) h_geom_sum S L
+    (singleton_subset_iff.2 hp.first_mem) (fun _ ↦ rfl)
+    (fun p ↦ ρ (idOrConjInv p.2 g₀) - 1) fun p u ↦ ?_).trans_eq (by simp [Fintype.sum_prod_type])
+  rw [Finset.mem_singleton.1 p.1.2, add_zero, one_smul, sub_smul, sub_smul,
+    map_smul_eq_of_reduceModPow_eq (h_frob_first p.2) (.id O) u, RingHom.coe_id, Matrix.map_id]
 
 end Line
 
