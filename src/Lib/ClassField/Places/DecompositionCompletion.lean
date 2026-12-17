@@ -17,6 +17,7 @@ public import Lib.ClassField.Places.ValuationSubrings
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.LocalFields
 import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 
 /-!
 # Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
@@ -177,81 +178,7 @@ def GaloisRep.InducesPlace (K : Type*) [Field K] [Algebra K Ω] (A : ClosurePlac
   -- (c) `j` is an open embedding onto the elements that fix `e K` pointwise
   IsCompletionGroup (e.comp (algebraMap K Ω)) j
 
-include K in
-/-- An element of the Galois group lies in the decomposition group of the place induced by
-`ι : Ω → ℚ̄_p` exactly when it preserves the p-adic norm pulled back along `ι`. -/
-lemma mem_decompGroup_iff_nnnorm_eq (ι : Ω →+* PadicAlgCl p) {σ : Γ} :
-    σ ∈ decompGroup Γ ((intQpBar p).comap ι) ↔ ∀ x : Ω, ‖ι (σ • x)‖₊ = ‖ι x‖₊ := by
-  refine ⟨fun hσ x ↦ ?_, fun hσ ↦ mem_decompGroup_iff.mpr fun x ↦ ?_⟩
-  · exact ((PadicAlgCl.valued p).v.comap ι).isEquiv_valuation_valuationSubring.eq_iff.mpr
-      (decompGroup.val_smul hσ x)
-  · have h_mem (y : Ω) : y ∈ (intQpBar p).comap ι ↔ ‖ι y‖ ≤ 1 := by
-      rw [ValuationSubring.mem_comap, ← ValuationSubring.valuation_le_one_iff,
-        ← map_one (intQpBar p).valuation, valuation_intQpBar_le_iff, norm_one]
-    have h_norm : ‖ι (σ • x)‖ = ‖ι x‖ := congrArg (fun r : NNReal ↦ (r : ℝ)) (hσ x)
-    rw [h_mem, h_mem, h_norm]
-
-/-- Let `Γ` act on `Ω` as the Galois group over `K`, let `ι : Ω → ℚ̄_p`, and let `σ` lie in the
-decomposition group of the place that `ι` induces on `Ω`. If `ι x` lies in the closure of `ι(K)`,
-then `σ` fixes `x`. -/
-lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p) {σ : Γ}
-    (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) {x : Ω}
-    (hx : ι x ∈ closure (range (ι.comp (algebraMap K Ω)))) :
-    σ • x = x := by
-  -- `σ` preserves the p-adic norm and fixes `K`, so `ι (σ x)` and `ι x` are equally far from each
-  -- point of `ι(K)`; by continuity also from `ι x`, so they are equal.
-  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
-  have h_dist : EqOn (nnDist (ι (σ • x))) (nnDist (ι x)) (range k) := by
-    rintro _ ⟨a, rfl⟩
-    have h_eq := (mem_decompGroup_iff_nnnorm_eq (K := K) ι).mp hσ (x - algebraMap K Ω a)
-    rw [nnDist_eq_nnNorm, nnDist_eq_nnNorm, RingHom.comp_apply, ← map_sub, ← map_sub]
-    rwa [smul_sub, smul_algebraMap] at h_eq
-  have h_dist_self : nnDist (ι (σ • x)) (ι x) = nnDist (ι x) (ι x) :=
-    h_dist.closure (by fun_prop) (by fun_prop) hx
-  exact ι.injective (nnDist_eq_zero.mp (h_dist_self.trans (nnDist_self _)))
-
 variable (K Γ)
-
-omit [TopologicalSpace Γ] in
-/-- A map `f` from a subgroup of `Gp p` to `Γ` through which the action on `Ω` is compatible with
-the embedding `ι : Ω →+* PadicAlgCl p`, i.e. `ι (f g • x) = g • ι x`, is injective. -/
-private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}
-    (hf : ∀ (g : H) (x : Ω), ι (f g • x) = g • ι x) : Function.Injective f := by
-  -- Two continuous automorphisms that agree on the dense image of `ι` agree.
-  intro g g' h_eq
-  have h_agree (x : Ω) : (g : Gp p) • ι x = (g' : Gp p) • ι x :=
-    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-      _ = ι (f g' • x) := by rw [h_eq]
-      _ = (g' : Gp p) • ι x := hf g' x
-  have h_agree_all : ∀ y : PadicAlgCl p, (g : Gp p) • y = (g' : Gp p) • y :=
-    (denseRange_emb_padicAlgCl ι).eq h_agree
-  exact Subtype.coe_injective (eq_of_smul_eq_smul h_agree_all)
-
-/-- Let `U` be an open subgroup of `Gp p` whose fixed points in `ℚ̄_p` lie in `ℚ_p (ι K)`, and let
-`f : U →* Γ` be continuous and compatible with the actions along `ι`. Then every element of the
-decomposition group of the place induced by `ι` lies in the range of `f`. -/
-private lemma mem_range_of_mem_decompGroup (U : OpenSubgroup (Gp p))
-    (hU : ∀ y : PadicAlgCl p, (∀ g : (U : Subgroup (Gp p)), (g : Gp p) • y = y) →
-      y ∈ adjoin ℚ_[p] (range (ι.comp (algebraMap K Ω))))
-    {f : (U : Subgroup (Gp p)) →* Γ} (hf_cont : Continuous f)
-    (hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x) {σ : Γ}
-    (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
-  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
-  -- The range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
-  -- (`fixingSubgroup_fixedFieldOf`).
-  have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
-  refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
-  -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
-  have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
-    have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
-    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-      _ = ι x := by rw [hx_g]
-  have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) := hU _ h_fixed_by_U
-  let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-    Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
-  have h_closure : ι x ∈ closure (range k) :=
-    (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
-  exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
 
 /-- Let `Ω` be `New.Ω`, the fixed algebraic closure of `ℚ`, and let `K` be a number field inside
 `Ω`, with `Γ` acting as the Galois group of `Ω/K` (`IsProGalois`). An embedding
@@ -262,58 +189,37 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     (h_comap : (intQpBar p).comap ι = A) :
     ∃ j : decompGroup Γ A →* Gp p, GaloisRep.InducesPlace (Γ := Γ) K A ι j := by
   subst h_comap
-  -- The embedding of `Ω` inducing `A` is already given. Identify the decomposition group
-  -- by restriction from the open subgroup `U` of `Gp p` fixing `ℚ_p (ι K)`.
-  -- The desired map `j` is the inverse of this restriction isomorphism.
-  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
-  -- `id` keeps the open subgroup folded, as instance search needs it.
-  let U : OpenSubgroup (Gp p) := id ⟨_, (adjoin ℚ_[p] (range k)).fixingSubgroup_isOpen⟩
-  -- `U` fixes `ι K`, which lies in `ℚ_p (ι K)`, so restriction along `ι` is defined.
-  have hU_fixes (g : (U : Subgroup (Gp p))) (x : K) :
-      g • ι (algebraMap K Ω x) = ι (algebraMap K Ω x) :=
-    (mem_fixingSubgroup_iff (Gp p)).mp g.prop _ (subset_adjoin _ _ ⟨x, rfl⟩)
-  obtain ⟨⟨f, hf_cont⟩, hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x⟩ :=
-    exists_galois_restrict Γ (U : Subgroup (Gp p)) ι hU_fixes
-  have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) := by
-    have hg := isLocalGalois_padic.mem_decompGroup (g : Gp p)
-    rw [mem_decompGroup_iff] at hg
-    refine decompGroup.map hf (mem_decompGroup_iff.2 fun x ↦ ?_)
-    rw [Subgroup.smul_def]
-    exact hg x
-  have h_inj : Function.Injective f := injective_of_emb_smul_eq Γ ι hf
-  have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
-    refine ⟨h_inj.codRestrict h_dec, fun σ ↦ ?_⟩
-    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
-      (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
-      hf_cont hf σ.prop)
-    exact ⟨g, Subtype.ext hg⟩
-  let res : (U : Subgroup (Gp p)) ≃* decompGroup Γ ((intQpBar p).comap ι) :=
-    .ofBijective (f.codRestrict _ h_dec) h_bij
-  refine ⟨(U : Subgroup (Gp p)).subtype.comp res.symm, ⟨rfl, ?_⟩, ?_, ?_⟩
-  · -- Write `g` as `res u`: it acts on `Ω` as `f u`, which matches `u` along `ι`.
-    intro g x
-    obtain ⟨u, rfl⟩ := res.surjective g
-    calc ((U : Subgroup (Gp p)).subtype.comp res.symm) (res u) (ι x) = (u : Gp p) • ι x := by
-          change ((U : Subgroup (Gp p)).subtype (res.symm (res u))) (ι x) = (u : Gp p) • ι x
-          rw [res.symm_apply_apply]
-          rfl
-      _ = ι (f u • x) := (hf u x).symm
-  · -- a continuous bijection from a compact space to a Hausdorff space is a homeomorphism
-    exact U.isOpen.isOpenEmbedding_subtypeVal.comp
-      ((hf_cont.subtype_mk h_dec).homeoOfEquivCompactToT2 (f := res.toEquiv)).symm.isOpenEmbedding
-  · -- The image is `U`, and fixing `ℚ_p (ι K)` is the same as fixing `ι K`.
-    intro g
-    have h_range :
-        g ∈ ((U : Subgroup (Gp p)).subtype.comp res.symm.toMonoidHom).range ↔
-          g ∈ (U : Subgroup (Gp p)) := by
-      rw [MonoidHom.range_comp, MonoidHom.range_eq_top_of_surjective _ res.symm.surjective,
-        ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-    have h_fix :
-        g ∈ (U : Subgroup (Gp p)) ↔ ∀ x : K, g (ι (algebraMap K Ω x)) = ι (algebraMap K Ω x) := by
-      change g ∈ (adjoin ℚ_[p] (range k)).fixingSubgroup ↔ _
-      simp only [IntermediateField.mem_fixingSubgroup_iff, ← AlgEquiv.smul_def,
-        forall_mem_adjoin_smul_eq_self_iff, Set.forall_mem_range, k, RingHom.comp_apply]
-    exact h_range.trans h_fix
+  -- Identify `decompGroup Γ A` with Mathlib's decomposition subgroup in `Gal(Ω/K)` via
+  -- `proGaloisEquiv`, then apply Tau Ceti's topological group isomorphism into `Gal(ℚ̄_p/ℚ_p)`.
+  have hring : intQpBar p = PadicAlgCl.integerValuationSubring p := by
+    ext x
+    rw [PadicAlgCl.mem_integerValuationSubring, ← ValuationSubring.valuation_le_one_iff,
+      ← map_one (intQpBar p).valuation, valuation_intQpBar_le_iff, norm_one]
+  let eΓ : Γ ≃ₜ* Gal(Ω/K) := proGaloisEquiv (K := K) Γ
+  have hmem (g : Γ) :
+      g ∈ decompGroup Γ ((intQpBar p).comap ι) ↔
+        eΓ g ∈ ((PadicAlgCl.integerValuationSubring p).comap ι).decompositionSubgroup K := by
+    simp only [hring, mem_decompGroup_iff, AlgEquiv.smul_def, proGaloisEquiv_apply, eΓ]
+  let toDec : decompGroup Γ ((intQpBar p).comap ι) ≃ₜ*
+      ((PadicAlgCl.integerValuationSubring p).comap ι).decompositionSubgroup K :=
+    { toFun g := ⟨eΓ g, (hmem g).mp g.property⟩
+      invFun g := ⟨eΓ.symm g, (hmem _).mpr (by rw [eΓ.apply_symm_apply]; exact g.property)⟩
+      left_inv g := Subtype.ext (eΓ.symm_apply_apply g)
+      right_inv g := Subtype.ext (eΓ.apply_symm_apply g)
+      map_mul' _ _ := Subtype.ext (map_mul eΓ _ _)
+      continuous_toFun := (eΓ.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (eΓ.continuous_invFun.comp continuous_subtypeVal).subtype_mk _ }
+  let e := toDec.trans (TauCeti.PadicAlgCl.decompositionSubgroupEquiv K ι)
+  refine ⟨(Subgroup.subtype _).comp e.toMonoidHom, ⟨rfl, fun g x ↦ ?_⟩, ?_, fun g ↦ ?_⟩
+  · -- Equivariance along `ι` is `decompositionSubgroupEquiv_apply_apply`.
+    exact TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply K ι (toDec g) x
+  · -- Composing `toDec` with the open embedding of the decomposition subgroup into `Gp p`.
+    exact (TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv K ι).comp
+      toDec.toHomeomorph.isOpenEmbedding
+  · -- The image is the fixing subgroup of `ℚ_p(ι K)`, i.e. automorphisms fixing `ι K`.
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top_of_surjective _ e.surjective,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+    exact TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff K ι
 
 end PadicDecomposition
 
