@@ -1,6 +1,9 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.Analysis.HeisenbergModel.Fock.GaussianGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import Lib.Weil.DualPair.GaloisLaw
 public import New.UpperBound.Seesaw.AdmissibleCalculus
@@ -546,27 +549,6 @@ def HasConjugateGrowth {ι : Type*} [Fintype ι] (σ : ℂ → ℂ) (Q : MvPolyn
   ∀ (z : ι → ℂ) (R : ℝ),
     ∑ i : ι, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * R → ‖σ (eval z Q)‖ ≤ A * exp (w + L * R)
 
-/-- Against `normalizedVolume ι`, which is Lebesgue measure on `ι → ℂ` divided by `π ^ card ι`, the
-Gaussian `exp (-|y|² / a)` has integral `a ^ card ι`. -/
-lemma integral_exp_neg_inv_mul_normalizedVolume {ι : Type} [Fintype ι] {a : ℝ}
-    (ha : 0 < a) :
-    ∫ y : ι → ℂ, exp (-a⁻¹ * ∑ i : ι, ‖y i‖ ^ 2) ∂normalizedVolume ι = a ^ card ι := by
-  rw [normalizedVolume, integral_smul_nnreal_measure,
-    HasGaussianIntegral.integral_exp_eq (by positivity)]
-  simp [NNReal.smul_def, mul_pow, pi_ne_zero]
-
-/-- A function on `ι → ℂ` bounded by `C * exp (-|y|² / a)` has integral of norm at most
-`C * a ^ card ι` against `normalizedVolume ι`, for `a > 0`. This measure is Lebesgue measure
-divided by `π ^ card ι`, so that `exp (-|y|²)` has integral `1`. -/
-lemma norm_integral_normalizedVolume_le {ι : Type} [Fintype ι] {a C : ℝ}
-    (ha : 0 < a) {f : (ι → ℂ) → ℂ} (hf : ∀ y : ι → ℂ, ‖f y‖ ≤ C * exp (-a⁻¹ * ∑ i : ι, ‖y i‖ ^ 2)) :
-    ‖∫ y : ι → ℂ, f y ∂normalizedVolume ι‖ ≤ C * a ^ card ι := by
-  rw [← integral_exp_neg_inv_mul_normalizedVolume ha, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (.const_mul ?_ C) (.of_forall hf)
-  -- The Gaussian is integrable because its integral is not zero.
-  exact .of_integral_ne_zero ((integral_exp_neg_inv_mul_normalizedVolume ha).trans_ne
-    (by positivity))
-
 namespace Parameters
 
 /-- A factor `c` in the scale of the Taylor series can be moved into the differential operator: the
@@ -596,17 +578,10 @@ lemma map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal
       ∫ y : P.Φ s × n' × n → ℂ,
         eval (t • star y) (rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))) *
           realVac y * F' (realVec y) ∂normalizedVolume (P.Φ s × n' × n) := by
-  set Q' := rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))
-  have h_rename : rename (Prod.map (placePerm s σ).symm id) Q' = Q.map (σ : ℂ →+* ℂ) := by
-    simp [Q', Prod.map_comp_map]
-  have h_jet : σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) = jetPairing Q' (V.jetSeries t F') :=
-    calc _ = jetPairing (Q.map (σ : ℂ →+* ℂ))
-            ((V.jetSeries t F').rename (Prod.map (placePerm s σ).symm id)) := by
-          rw [← h_conj]
-          exact map_jetPairing (σ : ℂ →+* ℂ) _ _
-      _ = jetPairing Q' (V.jetSeries t F') :=
-          jet_rename ((placePerm s σ).symm.prodCongr 1).toEmbedding h_rename _
-  exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
+  refine (map_jetPairing (σ : ℂ →+* ℂ) _ _).trans ?_
+  rw [h_conj]
+  exact (jetPairing_rename_right (e := (placePerm s σ).symm.prodCongr (.refl _)) _ _).trans
+    (jet_jetSeries_eq_integral (V := V) F' t _)
 
 omit [DecidableEq n] [DecidableEq n'] in
 /-- For parameters `P`, level `s`, finite index types `n` and `n'`, an automorphism `σ` of `ℂ` over
@@ -614,15 +589,15 @@ omit [DecidableEq n] [DecidableEq n'] in
 `‖t‖ ^ 2 = (P.bigOmega s)⁻¹`, let `Q` be a polynomial in the variables `P.Φ s × n' × n` with
 `‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`. Let `Q'` be obtained from
 `Q` by scaling the variables by `c`, conjugating the coefficients by `σ` and permuting the places by
-`placePerm s σ`. Then for every point `y`, the product of `Q'(t ȳ)` and the real vacuum `realVac y`
-has norm at most `A e^w exp (-|y|² / (2 L + 2))`. -/
-private lemma norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
+`placePerm s σ`. Then for every point `y`, `Q'(t ȳ)` has norm at most
+`A e^w exp (L |y|² / (2 L + 2))`. -/
+private lemma norm_eval_rename_map_aeval_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (ht : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹)
     (hQ : HasConjugateGrowth σ Q T L w A) (y : P.Φ s × n' × n → ℂ) :
     ‖eval (t • star y) (rename (Prod.map (placePerm s σ) id)
-        (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))) * realVac y‖ ≤
-      A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+        (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q)))‖ ≤
+      A * exp w * exp ((L : ℝ) / (2 * L + 2) * ∑ i, ‖y i‖ ^ 2) := by
   let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
     rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
   let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
@@ -637,14 +612,9 @@ private lemma norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t
           simp [z, mul_sum, mul_pow, ht, div_eq_mul_inv, mul_assoc]
       _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
       _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
-  calc ‖eval (t • star y) Q' * realVac y‖
-    _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) := by
-        rw [norm_mul]
-        grw [h_eval, hQ z _ hz, norm_realVac]
-    _ = A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
-        simp only [mul_assoc, ← exp_add]
-        congr 2
-        field
+  rw [h_eval]
+  refine (hQ z _ hz).trans_eq ?_
+  rw [exp_add, mul_assoc, div_mul_eq_mul_div, mul_div_assoc]
 
 /-- Cauchy's estimate for the jets of one finite translate `ϱ(x) ω(g) (intVacuum V)` of the integral
 vacuum `intVacuum V` of a standard space `V` (all signs `+1`, the point the identity matrix), at
@@ -669,25 +639,23 @@ lemma norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsSt
   obtain ⟨t, b, Λ, hΛ⟩ := exists_isJetConjugation V σ
   let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
     rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
-  -- The integrand is bounded by a Gaussian: with `R = |y|² / (2 L + 2)` the growth `exp (L R)` of
-  -- the polynomial and the vacuum `exp (-|y|² / 2)` multiply to `exp (-R)`.
-  have h_integrand (y : P.Φ s × n' × n → ℂ) :
-      ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖ ≤
-        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) :=
-    calc ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖
-      _ ≤ A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) * exp M := by
-          rw [norm_mul]
-          grw [hΛ.norm_map_intVacuum_le x g,
-            P.norm_eval_rename_map_aeval_mul_realVac_le σ hT hΛ.norm_scale_sq hQ y]
-      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
-          rw [exp_add]
-          ring
+  -- Against the vacuum `realVac`, the integrand has growth rate `L / (2 L + 2) < 1 / 2`.
+  have h_gap : 1 / 2 - (L : ℝ) / (2 * L + 2) = (2 * L + 2 : ℝ)⁻¹ := by field
+  have h_bound := TauCeti.Fock.norm_integral_gaussian_smul_le_of_growth
+    (ι := P.Φ s × n' × n) (f := fun y ↦ eval (t • star y) Q' * Λ F (realVec y))
+    (C := A * exp (M + w)) (sub_pos.1 (h_gap.symm ▸ inv_pos.2 (by positivity)))
+    (.of_forall fun y ↦ by
+      rw [norm_mul, exp_add]
+      grw [hΛ.norm_map_intVacuum_le x g,
+        P.norm_eval_rename_map_aeval_le σ hT hΛ.norm_scale_sq hQ y]
+      exact le_of_eq (by ring))
+  rw [h_gap, inv_inv, measure_eq_normalizedVolume] at h_bound
   calc ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s) F))‖
-    _ = ‖∫ y : P.Φ s × n' × n → ℂ, eval (t • star y) Q' * realVac y * Λ F (realVec y)
+    _ = ‖∫ y, TauCeti.Fock.gaussian (P.Φ s × n' × n) y • (eval (t • star y) Q' * Λ F (realVec y))
           ∂normalizedVolume (P.Φ s × n' × n)‖ := by
         rw [P.jet_jetSeries_mul, P.map_jet_eq_integral (hΛ.isJetConjugate F hF)]
-    _ ≤ A * exp (M + w) * (2 * L + 2) ^ card (P.Φ s × n' × n) :=
-        norm_integral_normalizedVolume_le (by positivity) h_integrand
+        congr 2; ext y; rw [gaussian_eq_realVac, smul_eq_mul]; ring
+    _ ≤ A * exp (M + w) * (2 * L + 2) ^ card (P.Φ s × n' × n) := h_bound
     _ = exp (M + w) * (2 * L + 2) ^ card (P.Φ s × n' × n) * A := by ring
 
 /-- `P.IsVacuumCombination V B f` says that `f = ∑ r x • V.finHeisenbergOp x (intVacuum V)` is a
@@ -831,35 +799,6 @@ lemma norm_jet_le_of_isVacuumCombination
 
 end Parameters
 
-/-- Let `L > 0`, `u` and `R` be real numbers, and let `(τ, i)` run over `Φ × I` for a finite type
-`Φ` and a finite set `I` of natural numbers. If the nonnegative numbers `ρ τ i` have sum at most
-`exp u * (2 L + 2) * R`, then for all exponents `l (τ, i) : ℕ` the square root of the monomial
-`∏ ρ ^ l` is at most `exp (w + L R)`, where `2 w = ∑ (l / L + log l! + l * u)`. -/
-lemma sqrt_prod_pow_le_exp {Φ : Type*} [Fintype Φ] (I : Finset ℕ) (ρ : Φ → ℕ → NNReal)
-    (l : Φ × ℕ → ℕ) {L u R : ℝ} (hL : 0 < L)
-    (h_sum : ∑ τ : Φ, ∑ i ∈ I, (ρ τ i : ℝ) ≤ exp u * (2 * L + 2) * R) :
-    √(∏ τ : Φ, ∏ i ∈ I, (ρ τ i : ℝ) ^ l (τ, i)) ≤
-      exp ((∑ τ : Φ, ∑ i ∈ I, (l (τ, i) / L + log (l (τ, i)).factorial + l (τ, i) * u)) / 2 +
-        L * R) := by
-  -- Bound `ρ ^ l` by `l! exp (l v + ρ exp (-v))` with `v = u + 1 / L`. The terms `ρ exp (-v)` add
-  -- up to at most `(2 L + 2) R / (1 / L + 1) = 2 L R`, as `exp (1 / L) ≥ 1 / L + 1`.
-  set S : ℝ := ∑ τ : Φ, ∑ i ∈ I, (ρ τ i : ℝ) with hS
-  have h_tail : S / exp (u + L⁻¹) ≤ 2 * (L * R) :=
-    calc _ ≤ exp u * (2 * L + 2) * R / (exp u * (L⁻¹ + 1)) := by
-          grw [exp_add, ← add_one_le_exp L⁻¹, h_sum]
-      _ = 2 * (L * R) := by field
-  set w : ℝ := ∑ τ : Φ, ∑ i ∈ I, (l (τ, i) / L + log (l (τ, i)).factorial + l (τ, i) * u) with hw
-  have h_prod : ∏ τ : Φ, ∏ i ∈ I, (ρ τ i : ℝ) ^ l (τ, i) ≤ exp (w + S / exp (u + L⁻¹)) :=
-    calc _ ≤ ∏ τ : Φ, ∏ i ∈ I,
-            exp (log (l (τ, i)).factorial + l (τ, i) * (u + L⁻¹) + ρ τ i / exp (u + L⁻¹)) := by
-          gcongr with τ _ i _
-          exact pow_le_exp_log_factorial_add _ _ _
-      _ = exp (w + S / exp (u + L⁻¹)) := by
-          simp only [hw, hS, ← exp_sum, sum_div, ← sum_add_distrib]
-          congr! 3
-          ring
-  grw [h_prod, h_tail, ← exp_half, add_div, mul_div_cancel_left₀ _ two_ne_zero]
-
 /-- The exponent `∑ (l / L + log l! + l * u) / 2` in the growth bound for Schur matrices. Here
 `κ τ h` counts the columns of height `h` at the place `τ`, and `l` runs over the lengths of the
 first `card n` rows, at all places, of the diagram formed by the columns of height below
@@ -903,12 +842,15 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
   have h_map : σ ∘ (schur κ Z *ᵥ ξ) = schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ) := by
     rw [schur_map h_fits]
     exact funext ((σ : ℂ →+* ℂ).map_mulVec _ ξ)
+  have h_prod := (univ ×ˢ range (card n)).sqrt_prod_pow_le_exp_of_sum_le
+    (fun p ↦ (ρ p.1 p.2 : ℝ)) l (Nat.cast_pos.2 L.pos) (fun _ _ ↦ NNReal.coe_nonneg _)
+    (by rwa [sum_product])
+  rw [prod_product, sum_product] at h_prod
   calc ‖σ (eval z (schurCoeffPoly y ξ))‖
     _ ≤ √(weylNormSq (schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ))) := by
         grw [eval_schurCoeffPoly h_fits, hy, h_map]
     _ ≤ √(weylNormSq (σ ∘ ξ)) * exp (schurGrowthExponent n n' κ L u + L * R) := by
-        grw [h_op, sqrt_mul (by positivity),
-          sqrt_prod_pow_le_exp _ ρ l (Nat.cast_pos.2 L.pos) h_sum, mul_comm, schurGrowthExponent]
+        grw [h_op, sqrt_mul (by positivity), h_prod, mul_comm, schurGrowthExponent]
 
 /-- Size of Schur jets. Let `f = ∑ r x • (translate by x of the integral vacuum)` be a finite
 combination with `∑ ‖τ (r x)‖ ≤ B` for every automorphism `τ` of `ℂ`. It lies in the space `𝒮` of
