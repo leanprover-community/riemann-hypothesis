@@ -1088,17 +1088,12 @@ private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c �
     c.exists_bicommutant_mul_phi_E_eq_one
   -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
   -- `w ^ a • X'`.
-  obtain ⟨X, hX_mem, hX⟩ :
-      ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
-        matrixIncl X = M.val⁻¹ * (frobTwist 1 M).val :=
-    hc.exists_transition_matrix hM (hM.frobTwist 1)
-  obtain ⟨X', -, hX'⟩ :
-      ∃ X' : Matrix ι ι BPlus, (∀ i l : ι, X' i l ∈ c.bicommutant) ∧
-        matrixIncl X' = (frobTwist 1 M).val⁻¹ * M.val :=
-    hc.exists_transition_matrix (hM.frobTwist 1) hM
+  obtain ⟨X, hX_mem, hX⟩ := hc.exists_transition_matrix hM (hM.frobTwist 1)
+  obtain ⟨X', -, hX'⟩ := hc.exists_transition_matrix (hM.frobTwist 1) hM
   have hX'X : X' * X = 1 := matrixIncl_injective <| by
-    rw [map_mul, map_one, hX, hX', mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units M),
-      nonsing_inv_mul _ (isUnits_det_units _)]
+    rw [map_mul, map_one, hX, hX']
+    generalize frobTwist 1 M = N
+    simp [mul_assoc]
   refine ⟨Chart.ainfToBPlus (c.φ c.E) ^ a • X, w ^ a • X', ?_, ?_, matrixIncl_injective ?_⟩
   · simp [hX_mem, mul_mem, pow_mem]
   · rw [smul_mul_smul, ← mul_pow, hw, hX'X, one_pow, one_smul]
