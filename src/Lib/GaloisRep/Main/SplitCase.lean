@@ -1,16 +1,12 @@
 module
 
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Topology.Algebra.ApproximatingMonoid.Charpoly
 public import Lib.GaloisRep.Main.AttachedRepresentations
 public import Lib.GaloisRep.WeightCongruence
 public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.GaloisRep.Main.CuspidalTypes
 import Lib.GaloisRep.Main.SeedRepresentation
-import Lib.PadicComparison.ToricTower
 import Lib.PadicHodge.Limit.TraceLimit
 
 /-!
@@ -146,27 +142,6 @@ lemma New.HasHeckePolyAt.coeff_pred_mem {ℓ : ℕ} {E : Type} {a : ℕ} {M : Ty
   rw [coeff_heckePoly, map_mul]
   exact mul_mem (by simp [-Int.cast_mul]) (c_mem _)
 
-/-- The scaled integral Newton polynomial expressing the `(d - k)`-th coefficient of the
-characteristic polynomial of a `d × d` matrix as a polynomial in the traces of its powers. -/
-private noncomputable def charpolyCoeffNewtonPoly (K : Type*) [Field K] (k : ℕ) :
-    MvPolynomial ℕ K :=
-  MvPolynomial.C (((-1 : K) ^ k * (k ! : K))⁻¹) * TauCeti.integralNewtonPolynomial k 1
-
-/-- Over a field of characteristic zero, evaluating `charpolyCoeffNewtonPoly K (card n - i)` at
-the traces of the powers of an `n × n` matrix `A` gives `A.charpoly.coeff i` for `i ≤ card n`. -/
-private lemma eval_charpolyCoeffNewtonPoly_trace_pow {K : Type*} [Field K] [CharZero K]
-    {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n K) {i : ℕ} (hi : i ≤ Fintype.card n) :
-    (charpolyCoeffNewtonPoly K (Fintype.card n - i)).eval (fun m : ℕ ↦ (A ^ m).trace) =
-      A.charpoly.coeff i := by
-  have h_coeff : A.charpolyRev.coeff (Fintype.card n - i) = A.charpoly.coeff i :=
-    A.coeff_charpolyRev_card_sub hi
-  have h_scale : ((-1 : K) ^ (Fintype.card n - i) * ((Fintype.card n - i)! : K)) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
-  rw [charpolyCoeffNewtonPoly, map_mul, MvPolynomial.eval_C,
-    A.eval_integralNewtonPolynomial_trace_pow, h_coeff, ← mul_assoc, inv_mul_cancel₀ h_scale,
-    one_mul]
-
 /-- Construct a continuous, trace-nondegenerate Galois representation `R` whose trace pairs with
 the `r i` lie in an approximating monoid `N`, from elements `d p ∈ N` matching the degree-`a - 1`
 characteristic polynomial coefficients `-ιℓ ((Q i p.place).coeff (a - 1))` at most Frobenii. -/
@@ -234,31 +209,16 @@ lemma New.GaloisRep.exists_attached_of_isApproximatingMonoid {ℓ : ℕ} {E : Ty
   obtain ⟨R, R_cont, R_nondeg, R_mem⟩ :=
     exists_galRep_trace_mem_of_isApproximatingMonoid apx r_cont r_frob hL (fun p ↦ d p (a - 1))
       (hd.mono fun p ⟨_, h_mem, h_pair⟩ ↦ ⟨by rwa [h_pair], fun i ↦ by simp [h_pair]⟩)
-  let tr (g : Gal(Ω/E)) : N := ⟨_, R_mem g⟩
-  -- By Newton's identities the coefficient `i` of a characteristic polynomial is a polynomial in
-  -- the traces of the powers. Add `d p i`: for each `r i` the sum is `0` at most Frobenius
-  -- elements, and for `R` and `P` it is the difference to bound.
+  -- By Newton's identities, uniform approximation of traces extends to characteristic polynomial
+  -- coefficients, so Frobenius approximation transfers from the `r i` to `R`.
   refine ⟨R, ⟨R_cont, R_nondeg, .id, fun η hη ↦ ?_⟩, R_mem⟩
-  let B (i : ℕ) : MvPolynomial ℕ (PadicAlgCl ℓ) := charpolyCoeffNewtonPoly _ (a - i)
-  have tends (i : ℕ) : TendstoUniformly
-      (fun (ε : Set.Ioi (0 : ℝ)) (p : FrobeniusDatum E) ↦
-        ∑ j : Fin (s ε), t ε j * (B i).eval (fun m : ℕ ↦ (r ⟨ε, j⟩ (p.frob ^ m)).val.trace) +
-          ∑ j : Fin (s ε), t ε j * (d p i).val.snd ⟨ε, j⟩)
-      (fun p : FrobeniusDatum E ↦
-        (B i).eval (fun m : ℕ ↦ (R (p.frob ^ m)).val.trace) + (d p i).val.fst) atBot :=
-    (apx.tendstoUniformly_eval (B i) fun (p : FrobeniusDatum E) m ↦ tr (p.frob ^ m)).add
-      (apx.tendstoUniformly.comp fun p ↦ d p i)
-  obtain ⟨ε, close⟩ :=
-    ((Iic a).eventually_all.mpr fun i _ ↦ tendstoUniformly_iff.mp (tends i) η hη).exists
-  filter_upwards [eventually_all.mpr fun i ↦ r_frob ⟨ε, i⟩, hd] with p h_char ⟨h_monic, _, h_pair⟩
-  refine forall_eq.mpr fun i ↦ ?_
-  obtain hi | hi := le_or_gt i a
-  · -- Newton's identities give the coefficient `i` from the traces of the powers.
-    have eval_B (G : GalRep ℓ E (Fin a)) :
-        (B i).eval (fun m : ℕ ↦ ((G p.frob).val ^ m).trace) = (G p.frob).val.charpoly.coeff i := by
-      simpa [B] using eval_charpolyCoeffNewtonPoly_trace_pow (G p.frob).val (by simpa using hi)
-    simpa [eval_B, h_char, h_pair, sub_eq_add_neg] using (close i (mem_Iic.2 hi) p).le
-  · simp [hi, hη.le, coeff_eq_zero_of_natDegree_lt, h_monic.natDegree_eq]
+  exact (Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_neg_mem
+    ⟨apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 apx.2⟩
+    (R := (Units.coeHom _).comp R) (r := fun i ↦ (Units.coeHom _).comp (r i))
+    (f := FrobeniusDatum.frob) R_mem (fun k _ ↦ (cast_ne_zero.2 (factorial_ne_zero k)).isUnit)
+    r_frob (hd.mono fun p h ↦ by simp [h.1.natDegree_eq])
+    (fun j _ ↦ hd.mono fun p h ↦ by simp [← h.2.2 j]) (closedBall_mem_nhds 0 hη)).mono
+    fun p hp ↦ forall_eq.mpr fun i ↦ mem_closedBall_zero_iff.1 (hp i)
 
 /-- The `ℓ`-adic model `padicModel κ κ 1 f` of a nonzero `f` (from weight `κ` to itself, with matrix
 `1`; applying `weylRep κ` at the `ℓ`-adic components of `g` to it gives back `ιℓ ∘ f g`) is
