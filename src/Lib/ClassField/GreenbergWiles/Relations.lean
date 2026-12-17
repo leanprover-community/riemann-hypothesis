@@ -2,6 +2,7 @@ module
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Algebra.Module.ZMod.Val
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 import Lib.ClassField.GreenbergWiles.CocycleCounts
 import Lib.ClassField.GreenbergWiles.SelmerRelations
@@ -209,12 +210,6 @@ instance finite_relations [Finite M] (T : Finset (FinPlace K)) : Finite (D.relat
 lemma cocycles_mono : Monotone D.cocycles :=
   selmerZ1.mono M D.localPrimes D.place D.allowed
 
-include D in
-/-- Multiplying by the integer value of `1 : ZMod m` acts as identity on an `m`-torsion module. -/
-lemma val_one_nsmul (a : M) : (1 : ZMod m).val • a = a := by
-  let : Module (ZMod m) M := AddCommGroup.zmodModule D.nsmul_eq_zero
-  simp [← Nat.cast_smul_eq_nsmul (ZMod m)]
-
 section Family
 
 open IsLargeLevel Set
@@ -319,7 +314,8 @@ lemma form_one_eq_zero
   have h_coset : (s.φ 1 : Gal(Ω/K) ⧸ O.toSubgroup) = ↑(s.φ 1 * (1 * s.φ 1 * 1⁻¹)) := by
     simpa using φ_coset 1
   have h_add : ν 1 a = ν 1 a + ν 1 a := by
-    simpa [← map_nsmul, D.val_one_nsmul] using D.form_eq_add hS hγ hν (hO _ _ h_coset) a
+    simpa [← map_nsmul, ZMod.val_one_nsmul D.nsmul_eq_zero] using
+      D.form_eq_add hS hγ hν (hO _ _ h_coset) a
   exact left_eq_add.1 h_add
 
 /-- Let the primes of `S` divide `q`, let elements in one coset of `O` act alike on the `m`-th roots
@@ -461,7 +457,8 @@ lemma isRelation_ite_form
   · ext x
     simp only [ha, hb, mul_mem ha hb, ite_true]
     change ν ↑(a * b) x = ν a x + ν b x
-    simpa [← map_nsmul, D.val_one_nsmul] using ν_conj 1 ha hb x
+    simpa [← map_nsmul, ZMod.val_one_nsmul D.nsmul_eq_zero] using
+      ν_conj 1 ha hb x
   · have h_conj : g * u * g⁻¹ ∈ D.subgroup := D.subgroup.isNormal'.conj_mem u hu g
     simpa [hu, h_conj, D.form_one_eq_zero hS hO φ_coset hγ hν] using ν_conj g D.subgroup.one_mem hu
       a
