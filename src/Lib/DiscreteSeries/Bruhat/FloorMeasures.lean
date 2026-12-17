@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
@@ -847,12 +848,10 @@ lemma lintegral_dirac_mconv (f : T.G → ℝ≥0∞) (s : T.G) :
     lintegral (dirac s ∗ₘ μ) f = ∫⁻ x : T.G, f (s * x) ∂μ := by
   simpa [↓ dirac_mconv] using lintegral_map_equiv f (.mulLeft s)
 
-/-- If `dirac s ∗ₘ μ = μ ∗ₘ dirac t`, then the substitution `x ↦ s⁻¹ * x * t` preserves integrals
-against `μ`. -/
+omit [SFinite μ] in
+/-- If `dirac s ∗ₘ μ = μ ∗ₘ dirac t`, the substitution `x ↦ s⁻¹ * x * t` preserves `μ`-integrals. -/
 lemma lintegral_eq_of_dirac_mconv_eq {t : T.G} (h : dirac s ∗ₘ μ = μ ∗ₘ dirac t) :
-    lintegral μ f = ∫⁻ x : T.G, f (s⁻¹ * x * t) ∂μ := by
-  simpa [↓lintegral_dirac_mconv, ↓lintegral_mconv_dirac, mul_assoc] using
-    congrArg (lintegral · fun x : T.G ↦ f (s⁻¹ * x)) h
+    lintegral μ f = ∫⁻ x : T.G, f (s⁻¹ * x * t) ∂μ := Measure.lintegral_eq_of_dirac_mconv_eq h
 
 /-- The integral against a convolution as an iterated integral, with the right factor outside. -/
 lemma lintegral_mconv_symm (hf : Measurable f) :
