@@ -10,6 +10,8 @@ import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import Mathlib.CategoryTheory.Subfunctor.Equalizer
 public import Lib.General.Algebra.LongExactSequences
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 
 /-!
 # Criteria for comparison maps of Ext cohomology of functors of points to be bijective
@@ -879,62 +881,14 @@ lemma bijectiveUpTo_of_cech_pred (w : p' ≫ u = v ≫ c.functor.whiskerLeft p) 
     freeAb.hom_ext fun _ _ ↦ rfl
   exact (BijectiveUpTo.congr hp hp' (map_pull_eq_pull_map h_comm)).mpr h_range
 
-/-- Let `v : E' ⟶ c.functor ⋙ E`, with `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. If the
-comparison is bijective along the projection of the fibre of `u` over every point `t x`, then it is
-bijective along the projection of the fibre of `v` over every point `x` of `E A`. -/
-private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
-    (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u)
-    (h_fibre : ∀ (A : C) (x : E.obj A),
-      c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x))))))
-    (A : C) (x : E A) :
-    c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
-  have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
-    rw [pointMap_comp x t]
-    exact h_fibre A x
-  let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
-  have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
-    isPullback_fiberProd.paste_vert h_pb
-  exact h_fibre_tx.precomp_of_bijective _
-    (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
-    fun B ↦ (Iso.app _ B).toEquiv.bijective
-
-/-- The cover of `E` by the representable functors of all its elements. -/
-private abbrev pointCover (E : C ⥤ Type 1) : sigma (fun x : E.Elements ↦ reprBy x.obj) ⟶ E :=
-  desc fun x ↦ pointMap x.val
-
-/-- The cover of `E'` by the fibres of `v : E' ⟶ c.functor ⋙ E` over all elements of `E`. -/
-private abbrev fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
-    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶ E' :=
-  desc fun x ↦ fst v (whiskerLeft _ (pointMap x.val))
-
-/-- The map on disjoint unions induced by the fibre projections over all elements of `E`. -/
-private abbrev fiberCoverMap {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
-    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶
-      c.functor ⋙ sigma (fun x : E.Elements ↦ reprBy x.obj) :=
-  desc fun x ↦ snd v (whiskerLeft _ (pointMap x.val)) ≫
-    whiskerLeft _ (ι (fun x : E.Elements ↦ reprBy x.obj) x)
-
-/-- The induced map on `m`-th Čech fibre powers of `fiberCover v` over `pointCover E` is a pullback
-of `v`. -/
-private lemma isPullback_cechFunctor_fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1}
-    (v : E' ⟶ c.functor ⋙ E)
-    (h_sq : fiberCover (c := c) v ≫ v = fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E))
-    (m : ℕ) :
-    IsPullback ((cechFunctor m).map (homMk' (fiberCoverMap (c := c) v) v h_sq.symm))
-      (proj (fiberCover (c := c) v) m 0 ≫ fiberCover (c := c) v)
-      (c.functor.whiskerLeft (proj (pointCover E) m 0 ≫ pointCover E)) v := by
-  refine isPullback_iff.mpr
-    ⟨fun B z ↦ (z.val 0).snd.property.symm, fun B y g hg ↦ ⟨?_, ?_, ?_⟩⟩
-  · -- over a point `y` of `E'` and a tuple `g` lies the tuple that puts `y` beside each
-    -- `g i`: each `g i` has the image of `g 0` in `E`, which is `v y`
-    exact ⟨fun i ↦ ⟨(g.val i).fst, (y, (g.val i).snd), hg.symm.trans (g.property 0 i)⟩,
-      fun _ _ ↦ rfl⟩
-  · -- this tuple lies over `y` and over `g`
-    exact ⟨rfl, rfl⟩
-  · -- it is the only one: the points of `E'` in a tuple of the fibre power are all equal
-    rintro z ⟨⟨⟩, ⟨⟩⟩
-    refine Subtype.ext (funext fun i ↦ ?_)
-    exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (z.property i 0) rfl)))
+/-- `c.IsBijective α` is equivalent to Tau Ceti's `IsExtComparisonBijective`. -/
+private lemma isBijective_iff_ext {N : AbFunctor C} {N' : AbFunctor C'}
+    {α : N' ⟶ c.functor ⋙ N} :
+    c.IsBijective α ↔ IsExtComparisonBijective.{2, 2} c.functor c.coeffHom α := by
+  rw [isExtComparisonBijective_iff]
+  exact forall_congr' fun n ↦ by
+    rw [show ⇑(c.pull α n) = _ from
+      funext fun x ↦ (extComparison_apply c.functor c.coeffHom α x).symm]
 
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
@@ -944,37 +898,24 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
     (h_fibre : ∀ (A : C) (x : E.obj A),
       c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x)))))) :
     c.IsBijective (freeAbMap v) := by
-  -- Induction on the number `r` of conditions, for all base changes at once, by Čech descent
-  -- along the cover `pointCover E` of `E` by the representable functors of all its points and the
-  -- cover `fiberCover v` of `E'` by the fibres of `v` over these points.
-  refine allBijective_iff_forall_bijectiveUpTo.mpr fun r ↦ ?_
-  induction r generalizing Y Y' E E' with
-  | zero => simp [BijectiveUpTo]
-  | succ r ih =>
-    -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
-    have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
-    have hq : IsPointwiseSurjective (pointCover E) := fun A y ↦ ⟨⟨⟨y⟩, ⟨𝟙 A⟩⟩, E.map_id_apply A y⟩
-    -- a point `y` of `E'` is hit by the point `(y, 𝟙)` of the fibre of `v` over `v y`
-    have hq' : IsPointwiseSurjective (fiberCover (c := c) v) := fun B y ↦
-      ⟨⟨⟨v B y⟩, (y, ⟨𝟙 _⟩), (E.map_id_apply ..).symm⟩, rfl⟩
-    -- On the disjoint unions the comparison is the product of the bijections `h_fib`
-    -- (`sigma_bijective`: cohomology turns disjoint unions into products).
-    have hv₁ : c.IsBijective (freeAbMap (fiberCoverMap (c := c) v)) := by
-      intro n
-      refine (bijective_iff_of_comm_sq (fun z ↦ funext fun x ↦ (map_pull_eq_pull_map ?_ n z).symm)
-        (sigma_bijective ..) (sigma_bijective ..)).mpr (.piMap fun x ↦ h_fib x.obj x.val n)
-      -- on the summand `x`, the map `fiberCoverMap v` is the second projection of the fibre
-      -- over `x`
-      exact freeAb.hom_ext fun _ _ ↦ rfl
-    have h_sq : fiberCover (c := c) v ≫ v =
-        fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E) := by
-      -- a point of a fibre product has the same image under both of its projections
-      ext B ⟨x, ⟨_, h_lies⟩⟩
-      exact h_lies
-    -- The map of the fibre powers is a base change of `v`, so `ih` applies to it.
-    exact bijectiveUpTo_of_cech_pred h_sq hq.isCover hq'.isCover hv₁ fun m ↦
-      ih (proj (pointCover E) m 0 ≫ pointCover E)
-        (isPullback_cechFunctor_fiberCover (c := c) v h_sq m) fun A z ↦ h_fib A _
+  rw [isBijective_iff_ext, ← show freeComparisonMap c.functor v = freeAbMap v from
+    Category.comp_id _]
+  refine isExtComparisonBijective_of_fibers.{2, 2, 0} c.functor c.coeffHom t h_pb fun A x ↦ ?_
+  -- Identify Tau Ceti's `fiberOver` with `fiberProd` along the point `t A x`.
+  let e : fiberOver.{0} c.functor u (t.app A x) ⟶
+      fiberProd u (whiskerLeft c.functor (pointMap (t A x))) :=
+    { app _ := ↾fun p ↦ ⟨(fiberOver.pt p, ⟨fiberOver.hom p⟩), fiberOver.app_pt p⟩
+      naturality _ _ _ := by
+        ext p
+        exact Subtype.ext (Prod.ext (fiberOver.pt_map ..)
+          (congrArg ULift.up (fiberOver.hom_map ..))) }
+  rw [show freeComparisonMap c.functor _ = freeAbMap _ from Category.comp_id _]
+  refine isBijective_iff_ext.mp <| (h_fibre A x).precomp_of_bijective e
+    (by ext D p; exact (fiberOverProj_app_apply ..).symm) fun _ ↦
+      bijective_iff_has_inverse.mpr ⟨fun q ↦ fiberOver.mk q.val.1 q.val.2.down q.property,
+        fun _ ↦ fiberOver.ext (fiberOver.pt_mk ..) (fiberOver.hom_mk ..),
+        fun _ ↦ Subtype.ext (Prod.ext (fiberOver.pt_mk ..)
+          (congrArg ULift.up (fiberOver.hom_mk ..)))⟩
 
 /-! ### Universal points -/
 
