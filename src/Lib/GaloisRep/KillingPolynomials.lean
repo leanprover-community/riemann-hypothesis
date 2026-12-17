@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
+import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
@@ -121,19 +122,15 @@ private lemma isHomogeneous_powMinor_diagonal_X_mul (c : N → Fin n) (x : Matri
     (a : Fin m → N × N) :
     (powMinor (diagonal (X ∘ c) * x.map MvPolynomial.C) m a).IsHomogeneous
       (∑ i : Fin m, (i : ℕ)) := by
-  set y : Matrix N N (MvPolynomial (Fin n) k) := diagonal (X ∘ c) * x.map MvPolynomial.C
-  -- Each entry of `y ^ j` is homogeneous of degree `j`.
-  have hy (j : ℕ) : ∀ a b : N, ((y ^ j) a b).IsHomogeneous j := by
-    induction j with
-    | zero => simp [← totalDegree_zero_iff_isHomogeneous, Matrix.one_apply, apply_ite]
-    | succ j ih =>
-      simp_all [y, pow_add, Matrix.mul_apply, diagonal, mul_comm (X _), isHomogeneous_C_mul_X,
-        IsHomogeneous.mul, IsHomogeneous.sum]
-  -- In the Leibniz formula each product `∏ i, (y ^ i) (a (σ i))` has degree `∑ i, i`.
-  rw [powMinor, det_apply']
-  refine IsHomogeneous.sum (h := fun σ _ ↦ ?_)
-  rw [← map_intCast (MvPolynomial.C : k →+* MvPolynomial (Fin n) k)]
-  exact (IsHomogeneous.prod (h := fun (i : Fin m) _ ↦ hy i (a (σ i)).fst (a (σ i)).snd)).C_mul _
+  let y := diagonal (X ∘ c) * x.map MvPolynomial.C
+  -- The local minor indexes powers by columns, while Tau Ceti indexes them by rows.
+  have h_minor : Matrix.powMinor y m a = powMinor y m a := by
+    rw [Matrix.powMinor_def, ← det_transpose]
+    congr 1
+    ext i j
+    simp [flip_def, uncurry, comp_def]
+  rw [← h_minor]
+  exact Matrix.isHomogeneous_powMinor_diagonal_X_mul c x m a
 
 /-- Let the weights `e : Fin n → ℤ` be free (`HasNoSmallRelations e`: distinct exponent vectors of
 one total degree at most `(n + 1) ^ 2` have distinct weights `∑ i, α i * e i`), let `c : N → Fin n`,
