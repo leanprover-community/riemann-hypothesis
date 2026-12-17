@@ -3,6 +3,8 @@ module
 public import Lib.Adelic.Reduction.FrameNormalization
 public import Lib.Weil.MixedModel.IsotropicSplitting
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Witt
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Iwasawa
 import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
@@ -311,85 +313,16 @@ def centerCoeff (T : Matrix p p E) (D : G E s → ℂ) (g : G E s) : ℂ :=
 
 /-! ### The Iwasawa decomposition -/
 
-omit [WeilData E] in
-/-- The Iwasawa decomposition in one component `f : 𝔸 E →+* S` of the adeles, where `A` stands for
-the form: `H.lCoord` maps to (k*)A for the image k of the isotropic frame `H.kAdelic` (hypothesis
-`h_form`). Let `P` be a class of frames such that every left invertible frame is brought into `P`
-by an invertible matrix that is block triangular for `wt`, and any two isotropic frames in `P`
-differ by an element of `C`. Then for each isometry `u` of `A` there is `κ ∈ C` such that `u * κ`
-acts on k by such a block triangular matrix. -/
-lemma iwasawa_of_witt {wt : p → ℕ} {S : Type*} [CommRing S] [StarRing S] {A : Matrix n n S}
-    {P : Matrix n p S → Prop} {C : Set (U A)} (f : 𝔸 E →+* S) (u : U A)
-    (h_triangular : ∀ {X : Matrix n p S}, HasLeftInv X →
-      ∃ b ∈ (parabolic wt : Subgroup (GL p S)), P (X * b.val))
-    (h_witt : ∀ {X Y : Matrix n p S}, P X → P Y → Xᴴ * A * X = 0 → Yᴴ * A * Y = 0 →
-      ∃ κ ∈ C, (κ : Matrix n n S) * X = Y)
-    (h_form : H.lCoord.map f = (H.kAdelic.map f)ᴴ * A) :
-    ∃ κ ∈ C, ∃ b ∈ (parabolic wt : Subgroup (GL p S)),
-      ((u * κ : U A) : Matrix n n S) * H.kAdelic.map f = H.kAdelic.map f * b.val := by
-  -- For g = 1 and g = u, bring the frame g⁻¹ k into the class `P` by a block triangular change of
-  -- basis `b g`. Both new frames are isotropic, so some κ in `C` carries the first to the second.
-  let k : Matrix n p S := H.kAdelic.map f
-  have hk_iso : kᴴ * A * k = 0 := by simp [k, ← h_form, ← Matrix.map_mul]
-  have h_inv (g : U A) : HasLeftInv (g⁻¹.val.val * k) :=
-    ⟨H.kCoord.map f * g.val.val, by simp [k, ← Matrix.map_mul, Matrix.mul_assoc]⟩
-  choose b hb h_class using fun g : U A ↦ h_triangular (h_inv g)
-  have h_iso (g : U A) :
-      (g⁻¹.val.val * k * (b g).val)ᴴ * A * (g⁻¹.val.val * k * (b g).val) = 0 := by
-    rw [gram_mul, U.gram_invariant, hk_iso, Matrix.mul_zero, Matrix.zero_mul]
-  obtain ⟨κ, hκ, h_eq⟩ := h_witt (h_class 1) (h_class u) (h_iso 1) (h_iso u)
-  have h_frames : κ.val.val * (k * (b 1).val) = u⁻¹.val.val * (k * (b u).val) := by
-    simpa [Matrix.mul_assoc] using h_eq
-  -- κ k b₁ = u⁻¹ k b_u gives u κ k = k b_u b₁⁻¹.
-  refine ⟨κ, hκ, b u * (b 1)⁻¹, mul_mem (hb u) (inv_mem (hb 1)), ?_⟩
-  calc (u * κ).val.val * k
-      = u.val.val * (κ.val.val * (k * (b 1).val)) * (b 1)⁻¹.val := by simp [Matrix.mul_assoc]
-    _ = k * (b u * (b 1)⁻¹).val := by simp [h_frames, Matrix.mul_assoc]
-
-omit [Fintype p] [DecidableEq p] in
-/-- For a block-diagonal matrix `M ∈ blockDiagAlg s` and any matrix `A : Matrix n p ℂ`, the
-submatrix of `M * A` on the rows of sign `ε` equals the `ε`-block of `M` times the submatrix of
-`A` on the rows of sign `ε`. -/
-private lemma submatrix_mul_eq_toSquareBlock_mul {M : Matrix n n ℂ} (hM : M ∈ blockDiagAlg s)
-    (A : Matrix n p ℂ) (ε : ℤˣ) :
-    (M * A).submatrix (fun i : {i : n // s i = ε} ↦ (i : n)) id =
-      M.toSquareBlock s ε * A.submatrix (↑) id := by
-  apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
-  intro i j t ht
-  have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
-  rw [mem_blockDiagAlg.1 hM _ _ h_ne, zero_mul]
-
-/-- For orthonormal frames `A` and `B` isotropic for `signMatrix s`, on the rows of sign `ε`
-there is a unitary matrix carrying the `ε`-rows of `A` to those of `B`. -/
-private lemma exists_unitary_signRows_mul_eq {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1)
-    (hB : Bᴴ * B = 1) (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
-    (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) (ε : ℤˣ) :
-    ∃ g : U (1 : Matrix {i : n // s i = ε} {i : n // s i = ε} ℂ),
-      g.val.val * A.submatrix (↑) id = B.submatrix (↑) id := by
-  -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
-  -- of sign -1: the rows of either sign of such a frame have the Gram matrix ½.
-  have ha := (twice_gram_signRows hA₀ ε).trans hA
-  have hb := (twice_gram_signRows hB₀ ε).trans hB
-  refine witt ⟨.I, by simp⟩ (by simp) isUnit_one ⟨_, ha⟩ ⟨_, hb⟩ ?_
-  simpa [Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
-
 /-- Witt's theorem in K = U(diag s) ∩ U(n): two frames that are orthonormal and isotropic for
 diag s differ by an element of K. -/
-lemma exists_unitary_mul_eq_of_isotropic {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
+lemma exists_unitary_mul_eq_of_isotropic {n : Type} {p : Type*} [Fintype n] [DecidableEq n]
+    [DecidableEq p] {s : n → ℤˣ} {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
     (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
     (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) :
     ∃ κ ∈ (maxCompactU s : Set (USign s)), (κ : Matrix n n ℂ) * A = B := by
-  let rows (ε : ℤˣ) (X : Matrix n p ℂ) : Matrix {i : n // s i = ε} p ℂ := X.submatrix (↑) id
-  -- For each sign a unitary matrix carries the rows of A to the rows of B.
-  choose g hg using exists_unitary_signRows_mul_eq hA hB hA₀ hB₀
-  -- The two matrices are the diagonal blocks of κ.
-  obtain ⟨κ, -, h_blocks⟩ := Orbital.exists_maxCompactU_of_blocks (ε := s) (fun ε ↦ (g ε).val.val)
-    fun ε ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 (g ε).prop
-  -- On the rows of sign ε, multiplication by κ is multiplication by its block g ε.
-  have h_rows (ε : ℤˣ) : rows ε ((κ : Matrix n n ℂ) * A) = rows ε B := by
-    dsimp only [rows]
-    rw [submatrix_mul_eq_toSquareBlock_mul (mem_maxCompactU.1 κ.property) A ε, h_blocks, hg]
-  exact ⟨κ.val, κ.property, Matrix.ext fun i j ↦ congrFun₂ (h_rows (s i)) ⟨i, rfl⟩ j⟩
+  rw [maxCompactU, show U 1 = unitarySubgroup (GL n ℂ) from Matrix.unitaryGroupOf_one]
+  exact TauCeti.exists_mem_unitarySubgroup_subgroupOf_unitaryGroupOf_diagonal_mul_eq s
+    (hA.trans hB.symm) (hA₀.trans hB₀.symm)
 
 omit [WeilData E] [Fintype p] [DecidableEq p] in
 /-- An adelic frame isotropic for `stdForm E s` is isotropic for `signMatrix s` at every infinite
@@ -434,16 +367,29 @@ block triangular for the weights `wt : p → ℕ`. -/
 lemma exists_mem_maxCompact_actsOnFrame (g : G E s) (wt : p → ℕ) :
     ∃ κ ∈ maxCompact E s, ∃ b : GL p (𝔸 E),
       b.val.BlockTriangular wt ∧ H.ActsOnFrame (g * κ) b.val := by
+  -- View `H` in standard adelic coordinates as an isotropic splitting for `stdForm E s`.
+  let D : TauCeti.IsotropicSplitting (stdForm E s) (stdForm E s₀) p :=
+    { k := H.kAdelic, l := H.lAdelic, ι := H.iAdelic
+      isHermitian := by simp [IsHermitian]
+      isUnit_core := isUnit_stdForm
+      gram_kk := H.lCoord_mul_kAdelic
+      gram_ll := H.kCoord_mul_lAdelic
+      gram_lk := H.kCoord_mul_kAdelic
+      gram_ιι := by simp [Matrix.mul_assoc]
+      gram_ιk := by simp [Matrix.mul_assoc]
+      gram_ιl := by simp [Matrix.mul_assoc]
+      card_eq := H.card_eq }
   -- Normalise the adelic frames, then use compact transitivity on normalised isotropic frames.
-  obtain ⟨κ, hκ, b, hb, h_frame⟩ := H.iwasawa_of_witt (P := IsNormalizedAdelicFrame)
-    (C := {u | G.toUnitary.symm u ∈ maxCompact E s}) (RingHom.id _) g.toUnitary
+  obtain ⟨κ, hκ, b, hb, h_frame⟩ := D.exists_mul_mul_k_eq_k_mul_of_witt
+    (P := IsNormalizedAdelicFrame) (C := {u | G.toUnitary.symm u ∈ maxCompact E s})
+    (B := parabolic wt) g.toUnitary
     (fun hX ↦ exists_blockTriangular_normalizedFrame hX wt)
     (fun hX hY hX₀ hY₀ ↦ by
       obtain ⟨k, hk, h⟩ := exists_mem_maxCompact_mul_eq_of_isotropic hX hY hX₀ hY₀
-      exact ⟨k.toUnitary, by simpa, h⟩)
-    (by simp [lCoord])
+      exact ⟨k.toUnitary, (MulEquiv.symm_apply_apply G.toUnitary k).symm ▸ hk, h⟩)
   refine ⟨G.toUnitary.symm κ, hκ, b, hb, ?_⟩
-  simpa [ActsOnFrame, G.adeleMatrix] using h_frame
+  rw [ActsOnFrame, G.adeleMatrix, map_mul, MulEquiv.apply_symm_apply]
+  exact h_frame
 
 /-- The Iwasawa decomposition. Every `g` has a right translate `g * κ`, with `κ` in the maximal
 compact subgroup, that acts on the isotropic frame by a matrix `b`, block triangular for the
