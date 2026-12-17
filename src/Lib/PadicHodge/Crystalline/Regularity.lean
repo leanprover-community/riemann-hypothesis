@@ -462,9 +462,7 @@ private lemma baseChange_eval₂_linearFrob (h' : IsPotentiallyCrystalline ρ')
     (x : Bmax ⊗[ℤ_[p]] T) :
     f.baseChange Bmax (eval₂ (coeffEnd R T) (linearFrob ρ s m) Q x) =
       eval₂ (coeffEnd R' T') (linearFrob ρ' s m) (Q.map φ) (f.baseChange Bmax x) := by
-  have h_frob (y : Bmax ⊗[ℤ_[p]] T) :
-      f.baseChange Bmax (linearFrob ρ s m y) = linearFrob ρ' s m (f.baseChange Bmax y) :=
-    baseChange_linearFrob h hs h' f hf y
+  have h_frob := baseChange_linearFrob h hs h' f hf
   have h_coef (a : R) (y : Bmax ⊗[ℤ_[p]] T) :
       f.baseChange Bmax (coeffEnd R T a y) = coeffEnd R' T' (φ a) (f.baseChange Bmax y) := by
     induction y with
@@ -518,10 +516,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   have h_pcr : IsPotentiallyCrystalline ρ' := IsAdmissible.of_jointly_injective le_rfl h_pot f
     (fun i ↦ (hf i).filter_mono (le_sup_left.trans h_le)) hi
   -- Each `1 ⊗ f i` intertwines `Q(β)` on `T'` with `φ(Q)(β)` on `S i`.
-  have h_comm (i : κ) (Q : R'[X]) (x : Bmax ⊗[ℤ_[p]] T') :
-      (f i).baseChange Bmax (eval₂ (coeffEnd R' T') (linearFrob ρ' s m) Q x) =
-        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) :=
-    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i)) Q x
+  have h_comm (i : κ) :=
+    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i))
   -- The `1 ⊗ f i` are jointly injective, and `P(β) = 0` on each `S i`.
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine ⟨h_pcr, ext fun x ↦ hΨ.injective ?_⟩
