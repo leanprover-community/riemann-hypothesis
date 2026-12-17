@@ -1,11 +1,11 @@
 module
 
-import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.CM.FormalGroup.IntegralParameter
 public import Lib.CM.Integrality.TorsionValues
 import Lib.CM.GoodReduction
 import Lib.General.Algebra.SeriesBounds
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
 import TauCeti.RingTheory.PowerSeries.Rescale
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 
@@ -49,7 +49,7 @@ Duke Math. J. 153 (2010), 229-295, after Norman and Mazur–Tate.
 
 @[expose] public section
 
-open PowerSeries
+open PowerSeries TauCeti
 
 namespace New
 
@@ -62,6 +62,26 @@ lemma taylorVia_comp_mul_rescale {p : ℕ} [Fact p.Prime] [PadicPlace p] (f : �
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ} {m : ℕ}
   {P : Polynomial ℂ}
+
+-- Bridge `CMLattice` to Tau Ceti's `PeriodPair.IsNormalizedPointed` API.
+private lemma isNormalizedPointed : C.periodPair.IsNormalizedPointed C.t C.a₁ :=
+  ⟨C.t_notMem, two_mul C.t ▸ C.two_t_mem, C.g₂_eq, C.a₁_sq⟩
+
+private lemma form_eq : (ZLattice.sigmaSignData C.Λ).form = C.hermitianForm := by
+  ext l; rw [ZLattice.form_sigmaSignData_apply, C.periodPair.covolume_lattice, ← PeriodPair.area,
+    hermitianForm_apply, mul_one, one_mul]
+
+private lemma sigma_eq : C.σ = C.periodPair.reducedSigma :=
+  PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData
+    ((AppellHumbertData.mem_thetaSpace_iff _).2 ⟨differentiable_sigma, fun l z ↦ by
+      rw [AppellHumbertData.factor_def, ZLattice.semichar_sigmaSignData, ZLattice.coe_sigmaSign,
+        C.form_eq]
+      exact sigma_add_of_mem_lattice l.2 z⟩) deriv_sigma_zero
+
+private lemma theta_eq : C.θ = C.periodPair.translatedTheta C.t := funext fun z ↦ by
+  rw [CMLattice.θ, PeriodPair.translatedTheta_def, twistedTranslate, one_smul, thetaShift_apply,
+    thetaShift_apply, C.form_eq, C.sigma_eq, map_zero, zero_add, neg_zero, add_zero,
+    Complex.exp_add, mul_assoc, mul_div_mul_left _ _ (Complex.exp_ne_zero _), mul_div_assoc]
 
 /-! ### Sections as polynomials in `x` and `y` -/
 
@@ -101,43 +121,18 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
 
 /-- For every `c : ℂ`, there is `z : ℂ` with `z + C.t ∉ C.Λ` and `C.translatedX z = c`. -/
 lemma exists_translatedX_eq (c : ℂ) : ∃ z : ℂ, z + C.t ∉ C.Λ ∧ C.translatedX z = c := by
-  obtain ⟨w, hw, hw_eq⟩ := C.periodPair.exists_weierstrassP_eq (c + C.weierstrassP C.t)
-  exact ⟨w - C.t, by simpa using hw, by simp [translatedX, hw_eq]⟩
-
-/-- Odd-part vanishing for `eq_zero_of_even_of_eq_theta_pow_mul_eval`: if an even function `f`
-equals `θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, then `x'(z) P₁(x(z)) = 0` off `t + Λ`. -/
-private lemma deriv_translatedX_mul_eval_eq_zero {P₀ P₁ : Polynomial ℂ} (hf_even : f.Even)
-    (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
-      (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
-    {z : ℂ} (hz : z + C.t ∉ C.Λ) :
-    deriv C.translatedX z * P₁.eval (C.translatedX z) = 0 := by
-  have h_neg : f z = C.θ z ^ m * (P₀.eval (C.translatedX z) +
-      C.translatedY (-z) * P₁.eval (C.translatedX z)) := by
-    simpa only [hf_even z, theta_neg, translatedX_neg] using
-      h_eq (-z) (by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff])
-  refine mul_left_cancel₀ (pow_ne_zero m (mt C.theta_eq_zero_iff.1 hz)) ?_
-  rw [← translatedY_sub_translatedY_neg]
-  linear_combination h_neg - h_eq z hz
+  exact (C.periodPair.exists_translatedX_eq C.t c).imp fun _ h ↦
+    ⟨h.1, (PeriodPair.translatedX_apply ..).symm.trans h.2⟩
 
 /-- If an even function `f` is `θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where `x = translatedX` and
 `y = translatedY`, then `P₁ = 0`. -/
 lemma eq_zero_of_even_of_eq_theta_pow_mul_eval {P₀ P₁ : Polynomial ℂ} (hf_even : f.Even)
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
       (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z))) : P₁ = 0 := by
-  -- As `θ` and `x` are even, the odd part `x' P₁(x) / 2` of the bracket vanishes.
-  have h_odd (z : ℂ) (hz : z + C.t ∉ C.Λ) :
-      deriv C.translatedX z * P₁.eval (C.translatedX z) = 0 :=
-    C.deriv_translatedX_mul_eval_eq_zero hf_even h_eq hz
-  -- Multiply by `x'`, whose square is `x Q(x)`; as `x` takes every value, `X Q P₁ = 0`.
-  let Q : Polynomial ℂ := 4 * .X ^ 2 + .C (C.a₁ ^ 2) * .X + 4
-  have hQ (c : ℂ) : Q.eval c = 4 * c ^ 2 + C.a₁ ^ 2 * c + 4 := by simp [Q]
-  have hQ_ne : Q ≠ 0 := fun h ↦ by simpa [h] using hQ 0
-  have h_prod : Polynomial.X * Q * P₁ = 0 := by
-    refine Polynomial.funext fun c ↦ ?_
-    obtain ⟨z, hz, rfl⟩ := C.exists_translatedX_eq c
-    rw [Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_X, hQ, Polynomial.eval_zero,
-      ← C.deriv_translatedX_sq hz, sq, mul_assoc, h_odd z hz, mul_zero]
-  exact (mul_eq_zero_iff_left (mul_ne_zero Polynomial.X_ne_zero hQ_ne)).1 h_prod
+  refine C.isNormalizedPointed.eq_zero_of_even_of_eq_translatedTheta_pow_mul_eval (m := m)
+    (P₀ := P₀) hf_even fun z hz ↦ ?_
+  rw [PeriodPair.translatedY_apply, PeriodPair.translatedX_apply, ← C.theta_eq]
+  exact h_eq z hz
 
 /-- An even section of degree `m` is `θ ^ m P(x)` off `t + Λ`, with `x = translatedX` and
 `2 i ≤ m` for every term `x ^ i` of `P`. -/
@@ -290,48 +285,6 @@ lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
     exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
       (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
 
-/-- Let `C` be a CM lattice with point `t` of order two, lattice `Λ`, theta function `θ` and
-coefficient `a₁`, let `ιₚ : ℂ → ℂ_p` be a `p`-adic place, and let `f : ℂ → ℂ` and `m : ℕ` satisfy
-`f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever `z + t ∉ Λ`, with `x = translatedX` and
-`y = translatedY`, and let `f` be bounded by the `m`-th power of the naive height. At a point `z`
-with `z + t ∉ Λ` where `x z` is integral and `x z (4 (x z) ^ 2 + a₁ ^ 2 x z + 4)` is a unit, the
-values `P₀(x z)` and `P₁(x z)` are integral. -/
-private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
-    (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
-      (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
-    (h_le : C.IsHeightBounded m f) {z : ℂ} (hz : z + C.t ∉ C.Λ)
-    (hc : ‖ιₚ (C.translatedX z)‖ ≤ 1)
-    (h_unit : ‖ιₚ (C.translatedX z *
-      (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4))‖ = 1) :
-    ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 ∧ ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
-  have hz_neg : -z + C.t ∉ C.Λ := by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff]
-  -- Where `x` is integral and finite, the height is `‖ιₚ θ‖`, so the bracket is integral.
-  let F (w : ℂ) : ℂ := P₀.eval (C.translatedX w) + C.translatedY w * P₁.eval (C.translatedX w)
-  have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_isHeightBounded h_eq h_le hz hc
-  have hFz_neg : ‖ιₚ (F (-z))‖ ≤ 1 :=
-    C.norm_le_one_of_isHeightBounded h_eq h_le hz_neg (by rwa [translatedX_neg])
-  -- The difference of the brackets at `z` and `-z` is `x' P₁(x)`, and `x'²` is a unit.
-  have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
-    have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
-      rw [← norm_pow, ← map_pow, C.deriv_translatedX_sq hz, h_unit]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq
-  have h₁ : ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_diff : deriv C.translatedX z * P₁.eval (C.translatedX z) = F z - F (-z) := by
-      simp only [F, ← translatedY_sub_translatedY_neg, translatedX_neg]
-      ring
-    have h_mul : ‖ιₚ (deriv C.translatedX z * P₁.eval (C.translatedX z))‖ ≤ 1 := by
-      rw [h_diff, map_sub]
-      exact sub_mem (mem_valRingCp.2 hFz) (mem_valRingCp.2 hFz_neg)
-    rwa [map_mul, norm_mul, h_deriv, one_mul] at h_mul
-  -- The coordinate `y` is integral, as a root of the cubic equation, so `P₀(x)` is integral.
-  have hy : ‖ιₚ (C.translatedY z)‖ ≤ 1 := C.norm_translatedY_le_one hz hc
-  have h₀ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_sum : ιₚ (P₀.eval (C.translatedX z)) + ιₚ (C.translatedY z) *
-        ιₚ (P₁.eval (C.translatedX z)) ∈ valRingCp p := by
-      simpa only [F, map_add, map_mul] using mem_valRingCp.2 hFz
-    exact (add_mem_cancel_right (mul_mem (mem_valRingCp.2 hy) (mem_valRingCp.2 h₁))).1 h_sum
-  exact ⟨h₀, h₁⟩
-
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let
 `ιₚ : ℂ → ℂ_p` be a `p`-adic place. Suppose `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever
 `z + t ∉ Λ`, where `x = translatedX` is `℘(z + t) - ℘(t)` and `y = translatedY` is
@@ -342,28 +295,15 @@ lemma norm_coeff_le_one_of_isHeightBounded {P₀ P₁ : Polynomial ℂ}
       (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
     (h_le : C.IsHeightBounded m f) :
     (∀ n : ℕ, ‖ιₚ (P₀.coeff n)‖ ≤ 1) ∧ ∀ n : ℕ, ‖ιₚ (P₁.coeff n)‖ ≤ 1 := by
-  -- Take an integral `c` at which `P₀`, `P₁` and the cubic `Q` with `x'² = Q(x)` are at least as
-  -- large as their coefficients. It suffices to show that `P₀(c)` and `P₁(c)` are integral.
-  let Q : Polynomial ℂ := .monomial 3 4 + .monomial 2 (C.a₁ ^ 2) + .monomial 1 4
-  obtain ⟨c, hc, h_general⟩ := exists_norm_coeff_le_norm_eval (p := p) ![P₀, P₁, Q]
-  have hQ_eval : Q.eval c = c * (4 * c ^ 2 + C.a₁ ^ 2 * c + 4) := by
-    simp only [Q, Polynomial.eval_add, Polynomial.eval_monomial]
-    ring
-  -- The value `Q(c)` is a unit, since it is at least as large as the coefficients `4` and `a₁²`
-  -- of `Q`.
-  have hQ_norm : ‖ιₚ (Q.eval c)‖ = 1 := by
-    have h_four_le : ‖ιₚ 4‖ ≤ ‖ιₚ (Q.eval c)‖ := by
-      simpa [Q, Polynomial.coeff_monomial] using h_general 2 1
-    have h_a₁_le : ‖ιₚ (C.a₁ ^ 2)‖ ≤ ‖ιₚ (Q.eval c)‖ := by
-      simpa [Q, Polynomial.coeff_monomial] using h_general 2 2
-    rw [hQ_eval] at h_four_le h_a₁_le ⊢
-    exact C.norm_cubic_eq_one hc h_four_le h_a₁_le
-  obtain ⟨z, hz, rfl⟩ := C.exists_translatedX_eq c
-  -- At `z` the values `P₀(x)` and `P₁(x)` are integral, as `Q(x)` is a unit.
-  obtain ⟨h₀, h₁⟩ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 ∧
-      ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 :=
-    C.norm_eval_translatedX_le_one h_eq h_le hz hc (by rwa [hQ_eval] at hQ_norm)
-  exact ⟨fun n ↦ (h_general 0 n).trans h₀, fun n ↦ (h_general 1 n).trans h₁⟩
+  have h := C.isNormalizedPointed.norm_coeff_le_one_of_eq_translatedTheta_pow_mul (f := f) (m := m)
+    (P₀ := P₀) (P₁ := P₁) ιₚ (C.norm_disc_eq_one ιₚ) (fun z hz ↦ by
+      rw [PeriodPair.translatedY_apply, PeriodPair.translatedX_apply, ← C.theta_eq]
+      exact h_eq z hz) fun u n hn hnu ↦ by
+      rw [AppellHumbertData.torsionValue_eq, AppellHumbertData.form_nsmul, C.form_eq]
+      have htor := h_le.hasIntegralValues u ⟨n, hn, hnu⟩
+      rwa [torsionValue, twistedTranslate, thetaShift_apply, map_zero, neg_zero, add_zero,
+        zero_add] at htor
+  exact ⟨fun n ↦ (h n).1, fun n ↦ (h n).2⟩
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and fix a `p`-adic place `ιₚ`. Let `f` be a section of degree
 `m` (a theta function for `Λ` of degree `m`) that is bounded by the `m`-th power of the naive
