@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
+public import TauCeti.GroupTheory.Coset.CoverMultiplicity
 import TauCeti.Topology.Algebra.Group.CoverMultiplicity
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
@@ -61,26 +62,23 @@ variable (S A) in
 /-- The multiplicity with which the translates of `T` under `S`, counted modulo `S ⊓ A`, cover `t`:
 the number of classes in `S ⧸ (S ⊓ A)` that have a representative `r` with `r⁻¹ • t ∈ T`, and zero
 if there are infinitely many. -/
-noncomputable def coverMultiplicity (t : H ⧸ J) : ℕ :=
-  (QuotientGroup.mk (s := A.subgroupOf S) '' {r : S | r⁻¹ • t ∈ T}).ncard
+noncomputable abbrev coverMultiplicity (t : H ⧸ J) : ℕ :=
+  S.coverMultiplicity A (T : Set (H ⧸ J)) t
 
-/-- Inverting coset representatives identifies the local count with Tau Ceti's orbit weight. -/
-private lemma coverMultiplicity_eq_orbitWeight (t : H ⧸ J) :
-    coverMultiplicity S A T t = (A.subgroupOf S).orbitWeight (T : Set (H ⧸ J)) t := by
+/-- Inverting coset representatives identifies the counted right cosets with the left cosets
+whose representatives satisfy `r⁻¹ • t ∈ T`. -/
+private lemma coverMultiplicity_eq_ncard_leftCosets (t : H ⧸ J) :
+    coverMultiplicity S A T t =
+      (QuotientGroup.mk (s := A.subgroupOf S) '' {r : S | r⁻¹ • t ∈ T}).ncard := by
   let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel (A.subgroupOf S)
-  rw [coverMultiplicity, Subgroup.orbitWeight_def, ← ncard_image_of_injective _ e.injective]
+  rw [coverMultiplicity, Subgroup.coverMultiplicity_def, Subgroup.orbitWeight_def,
+    ← ncard_image_of_injective _ e.injective]
   have h : (A.subgroupOf S).orbitWeightCosets (T : Set (H ⧸ J)) t =
       Quotient.mk (rightRel (A.subgroupOf S)) '' {r : S | r • t ∈ T} :=
     Set.ext fun _ ↦ Subgroup.mem_orbitWeightCosets
   rw [h, image_image]
-  exact congrArg Set.ncard (image_inv_of_apply_inv_eq (s := {r : S | r • t ∈ T}) fun _ _ ↦ rfl)
-
-/-- The number `coverMultiplicity S A T t` of classes of `r ∈ S` modulo `S ⊓ A` with `r⁻¹ • t ∈ T`
-is constant on the `S`-orbit of the coset `t ∈ H ⧸ J`. -/
-lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
-    coverMultiplicity S A T (p • t) = coverMultiplicity S A T t := by
-  rw [coverMultiplicity_eq_orbitWeight, coverMultiplicity_eq_orbitWeight]
-  exact Subgroup.orbitWeight_smul p
+  exact (congrArg Set.ncard
+    (image_inv_of_apply_inv_eq (s := {r : S | r • t ∈ T}) fun _ _ ↦ rfl)).symm
 
 /-- A union of `n ≥ 1` left cosets of a measurable subgroup `J` has measure `n * μ J` for any left
 invariant measure `μ`. -/
@@ -129,7 +127,7 @@ lemma exists_finset_coverMultiplicity_dvd_pow {S A J : Subgroup (Gf E ι)} [hA :
     hT (p : Gf E ι) ⟨p.property, hp⟩ t
   refine ⟨T, fun p hp t ↦ ⟨stable p hp t, fun ht ↦ ?_⟩, fun _ hx ↦ hB _ hx, fun x hx ↦ ?_⟩
   · simpa using stable p⁻¹ (A.inv_mem hp) _ ht
-  · simpa only [coverMultiplicity_eq_orbitWeight, Subgroup.coverMultiplicity_def] using hmult x hx
+  · exact hmult x hx
 
 /-- Let `A` and `J` be levels in the finite adelic unitary group `Gf E ι`, let `η` be a left
 invariant measure on the subgroup `S` giving `S ⊓ A` mass one, and let the finite set `T` of cosets
@@ -157,7 +155,11 @@ lemma lintegral_indicator_inv_coverMultiplicity {S A J : Subgroup (Gf E ι)} [hA
   · rw [← lintegral_indicator_const hR_meas]
     refine lintegral_congr fun u ↦ ?_
     by_cases hu : u⁻¹ • t ∈ T
-    · rw [indicator_of_mem hu, indicator_of_mem (show u ∈ R from hu), coverMultiplicity_smul]
+    · rw [indicator_of_mem hu, indicator_of_mem (show u ∈ R from hu)]
+      have h_mult : coverMultiplicity S A T (u⁻¹ • t) = coverMultiplicity S A T t := by
+        rw [Subgroup.smul_def]
+        exact Subgroup.coverMultiplicity_smul (S.inv_mem u.property) t
+      rw [h_mult]
     · rw [indicator_of_notMem hu, indicator_of_notMem (show u ∉ R from hu), ENNReal.coe_zero]
   by_cases h_ne : coverMultiplicity S A T t ≠ 0
   · -- `R` is a union of `coverMultiplicity S A T t` cosets of `S ⊓ A`, each of mass one.
@@ -166,9 +168,14 @@ lemma lintegral_indicator_inv_coverMultiplicity {S A J : Subgroup (Gf E ι)} [hA
       have h_mem : r⁻¹ * s ∈ A.subgroupOf S := QuotientGroup.eq.mp hsr.symm
       have hs' := (hT (r⁻¹ * s) h_mem (s⁻¹ • t)).mp hs
       rwa [← mul_smul, mul_assoc, mul_inv_cancel, mul_one] at hs'
+    have h_count : (QuotientGroup.mk (s := A.subgroupOf S) '' R).ncard =
+        coverMultiplicity S A T t :=
+      (coverMultiplicity_eq_ncard_leftCosets T t).symm
+    have h_count_ne : (QuotientGroup.mk (s := A.subgroupOf S) '' R).ncard ≠ 0 := by
+      rwa [h_count]
     have hR_mass : η R = coverMultiplicity S A T t := by
-      rw [hR_sat, measure_union_cosets hA.isOpen.preimage_val.measurableSet h_ne, hη, mul_one,
-        coverMultiplicity]
+      rw [hR_sat, measure_union_cosets hA.isOpen.preimage_val.measurableSet h_count_ne, hη,
+        mul_one, h_count]
     rw [hR_mass, indicator_of_mem h_ne, Pi.one_apply, ENNReal.coe_inv (Nat.cast_ne_zero.2 h_ne),
       ENNReal.coe_natCast,
       ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 h_ne) (ENNReal.natCast_ne_top _)]
