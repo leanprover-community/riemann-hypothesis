@@ -642,6 +642,111 @@ lemma eq_of_lift_star_sub [IsAlgClosed k] [Fact (ringChar k).Prime] (h_rig : x�
 
 open scoped Pointwise in
 open NumberField in
+/-- If every `𝔭`-torsion point `y` of `x₀.groupScheme` with values in a finite local `k`-algebra
+has `snd (ω (c • Y y)) l = 0`, then the Drinfeld lift `G` of `(star D.β - b) * c` from the constant
+deformation `z₀` to the pull-back `z` of `x` along `l` kills every finite local `k[ε]`-point `y` of
+`z₀.groupScheme` annihilated by `c`. -/
+private lemma comp_drinfeldLift_eq_zero_of_smul_eq_zero
+    {c t : 𝓞 E} (ht : t - 1 ∈ ker x₀.baseHom) (hct : t • ker x₀.baseHom ≤ Ideal.span {c}) {b : ℤ}
+    {l : M} {z z₀ : ThetaObject X (Spec (of (TrivSqZeroExt k k)))}
+    (hz : IsPullbackAlong (specMap (TrivSqZeroExt.map (Dual.eval k M l)).toRingHom) z x)
+    (hz₀ : IsPullbackAlong (specMap (algebraMap k k[ε])) z₀ x₀)
+    (hq : IsPullbackAlong (sqZeroReduction k k) x₀ z)
+    (hq₀ : IsPullbackAlong (sqZeroReduction k k) x₀ z₀)
+    (ω : ∀ ⦃C : CommRingCat⦄ ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄,
+      (Over.mk s ⟶ x.groupScheme) → C)
+    (ω_smul : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
+      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
+      IsInfinitesimal ψ z → ∀ a : 𝓞 E, ω (a • z) = preimage s (inl (x₀.baseHom a)) * ω z)
+    (ω_ker : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
+      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
+      IsInfinitesimal ψ z → ω z = 0 → (star D.β - b) • z = 0)
+    (ω_red : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
+      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
+      IsInfinitesimal ψ z → ψ (ω z) = 0)
+    (ω_comp : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
+      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
+      IsInfinitesimal ψ z →
+      ∀ ⦃C₁ : CommRingCat⦄ ⦃χ : C ⟶ C₁⦄ ⦃s₁ : Spec C₁ ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄
+        (a : Over.mk s₁ ⟶ Over.mk s), a.left = Spec.map χ → ω (a ≫ z) = χ (ω z))
+    (Y : ∀ ⦃C : Type⦄ [CommRing C] [Algebra k C] [IsLocalRing C],
+      (specOver k C ⟶ x₀.groupScheme) →
+        (Over.mk (specMap (sqZeroMap (ofId k C))) ⟶ x.groupScheme))
+    (hY : ∀ ⦃C : Type⦄ [CommRing C] [Algebra k C] [IsLocalRing C]
+      (y : specOver k C ⟶ x₀.groupScheme),
+      toSqZeroSpec C ≫ Y y = hp.isGroupBaseChange.pointEquiv y)
+    (ω_lift : ∀ {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C] (y : placeTorsion x₀ C)
+      (Z : Over.mk (specMap (sqZeroMap (ofId k C))) ⟶ x.groupScheme),
+      toSqZeroSpec C ≫ Z = hp.isGroupBaseChange.pointEquiv y → ω (c • Y y.val) = ω (c • Z))
+    (hl : ∀ (C : Type) [CommRing C] [Algebra k C] [IsLocalRing C] [Module.Finite k C]
+      (y : placeTorsion x₀ C), snd (ω (c • Y y.val)) l = 0)
+    {G : z₀.groupScheme ⟶ z.groupScheme}
+    (G_agree : ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ z.groupScheme)
+      (y : T ⟶ z₀.groupScheme),
+      AgreeModEps hq hq₀ T y' y → y ≫ G = ((star D.β - b) * c) • y')
+    (S : Type) [CommRing S] [IsLocalRing S] [Algebra k[ε] S] [Module.Finite k[ε] S]
+    (y : specOver k[ε] S ⟶ z₀.groupScheme) (hy : y ≫ (c • 𝟙 _) = 0) :
+    y ≫ G = 0 := by
+  -- View `y` as a point `v` of `x₀.groupScheme`, and pull `Y v` back along `(a, φ) ↦ a + ε φ(l)` to
+  -- a point `y'` of `z.groupScheme`, which agrees with `y` modulo `ε`.
+  algebraize [(algebraMap k[ε] S).comp (inlHom k k)]
+  have : Module.Finite k S := .trans k[ε] S
+  -- `θ` is the ring map `(a, φ) ↦ a + ε φ(l)` on `S ⊕ Hom(M, S)`, `d` the morphism of spectra.
+  let θ := (liftEquivOfComm (A := S) ⟨(ε : k[ε]) • .applyₗ' (R := k) S l, by simp [smul_smul]⟩).1
+  let d : (map (specMap (map (eval k M l)).toRingHom)) (specOver _ S) ⟶
+      .mk (specMap (sqZeroMap (ofId k S))) :=
+    homMk (specMap θ) (homEquiv.injective (by
+      ext
+      simp [θ, TrivSqZeroExt.map, smul_def, algebraMap_toAlgebra, mul_comm, ↓ lift_def,
+        ↓ algebraMap_eq_inl']))
+  let v : specOver k S ⟶ x₀.groupScheme :=
+    homMk (V := (Over.map _).obj (specOver k[ε] S)) (𝟙 (Spec _))
+      (by simp [← map_comp, ← ofHom_comp]) ≫ hz₀.isGroupBaseChange.pointEquiv y
+  have hv : c • v = 0 := by simpa [map_smul] using congr(_ ≫ hz₀.isGroupBaseChange.pointEquiv $hy)
+  let y' : specOver k[ε] S ⟶ z.groupScheme := hz.isGroupBaseChange.pointEquiv.symm (d ≫ Y v)
+  obtain ⟨_, ψ, _, -, _, ψ_ker, ψ_univ⟩ := exists_isReductionModEps (specOver k[ε] S).hom
+  have θ_red : ofHom θ ≫ ψ = ofHom (fstHom S S _).toRingHom ≫ ψ := by
+    ext
+    simp [θ, smul_def, ψ_ker, -map_mul, ↓ lift_def]
+  have h_agree : AgreeModEps hq hq₀ _ y' y := by
+    have hy' : y'.left ≫ hz.schemeMap.left ≫ x.toFamily.left =
+        (d ≫ Y v).left ≫ x.toFamily.left := by
+      rw [← Category.assoc]
+      exact congrArg (· ≫ x.toFamily.left)
+        (congrArg Over.Hom.left (hz.isGroupBaseChange.pointEquiv.apply_symm_apply (d ≫ Y v)))
+    intro _ _ s
+    obtain ⟨s', hs'⟩ := ψ_univ s.w
+    ext
+    simp only [← hs', ← hz.comp_toFamily, pointEquiv_apply, Over.comp_left, Over.map_map_left,
+      Category.assoc]
+    rw [hy', Over.comp_left, show d.left = specMap θ from rfl]
+    simpa [hp.comp_toFamily, hz₀.comp_toFamily, v, toSqZeroSpec, θ_red, pointEquiv_apply,
+      ← map_comp_assoc, -map_comp] using
+      s' ≫= map ψ ≫= congr($(hY v).1 ≫ x.toFamily.1)
+  -- So `y ≫ G = (β' - b) c • y'`, which by `ω_ker` is zero once
+  -- `ω (d ≫ c • Y v)`, which is `θ (ω (c • Y v))`, is zero.
+  refine (G_agree _ y' y h_agree).trans (hz.isGroupBaseChange.pointEquiv.injective ?_)
+  have v_tiny : IsInfinitesimal (ofHom (fstHom S S _).toRingHom) (c • Y v) :=
+    isInfinitesimal_of_comp_eq_zero _
+      (by rw [ModuleObj.comp_smul, hY, ← LinearEquiv.map_smul, hv, map_zero])
+  -- `t • v` is killed by `𝔭`, and `t ≡ 1` modulo `𝔭`, so `hl` for `t • v` computes `ω (c • Y v)`.
+  have htv : t • v ∈ placeTorsion x₀ S := by
+    simpa [← smul_smul] using fun a ha ↦
+      (Ideal.torsionOf _ _ v).span_singleton_le_iff_mem.mpr hv (hct ⟨a, ha, mul_comm ..⟩)
+  have h_lift : toSqZeroSpec S ≫ (t • Y v) = hp.isGroupBaseChange.pointEquiv (t • v) := by
+    rw [ModuleObj.comp_smul, hY, map_smul]
+  have h_snd : snd (ω (c • Y v)) l = 0 := by
+    simpa [smul_comm c, ω_smul v_tiny, (sub_mem_ker_iff _).mp ht] using
+      congr(snd $(ω_lift ⟨t • v, htv⟩ (t • Y v) h_lift) l).symm.trans (hl S _)
+  -- the first component of `ω (c • Y v)` vanishes by `ω_red`, the second at `l` by `h_snd`
+  have h_log : ω (d ≫ (c • Y v)) = 0 := by
+    simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
+  rw [LinearEquiv.map_zero, ← smul_smul, LinearEquiv.map_smul, LinearEquiv.map_smul,
+    hz.isGroupBaseChange.pointEquiv.apply_symm_apply, ← ModuleObj.comp_smul]
+  exact ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
+
+open scoped Pointwise in
+open NumberField in
 /-- The last step of the tangent bound. Let `k` be algebraically closed of prime characteristic,
 `x₀` rigid (`h_rig`), `𝓞 E` map to `k ⊕ M*` through `k` (`hρ`), and let `l ∈ M` be `0` as soon as
 the pull-back of `x` along `(a, φ) ↦ a + φ(l) ε` is constant (`h_const`). If for every `𝔭`-torsion
@@ -705,59 +810,15 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
   -- A lift of `β' - b` forces `z₀ = z`, so `l = 0`.
   obtain ⟨G, _, hG, G_agree⟩ := drinfeld_lift (c := (star D.β - b) * c) hq₀ hq
     fun _ _ h_inf ↦ (h_inf.ringChar_smul_and_smul_eq_zero).right hzρ hb hc
-  suffices G_ker : ∀ (C : Type) [CommRing C] [IsLocalRing C] [Algebra k[ε] C] [Module.Finite k[ε] C]
-      (y : specOver _ C ⟶ z₀.groupScheme), y ≫ (c • 𝟙 _) = 0 → y ≫ G = 0 by
-    obtain ⟨g, _, hg⟩ := exists_isAdditive_schemeMap_comp_eq_smul (hq' := hq₀) (c • 𝟙 _) (by simp)
-      hc_ne hq G _ hG fun C _ _ _ _ _ y hy _ ↦ G_ker C y hy
-    have h_eq : z₀ = z := eq_of_lift_star_sub h_rig hq hq₀ hz₀ hzρ hb h_coprime h_level g hg
-    exact h_const (hz.trans (h_eq.symm.trans hz₀.symm))
-  intro C _ _ _ _ y hy
-  -- View `y` as a point `v` of `x₀.groupScheme`, and pull `Y v` back along `(a, φ) ↦ a + ε φ(l)` to
-  -- a point `y'` of `z.groupScheme`, which agrees with `y` modulo `ε`.
-  algebraize [(algebraMap k[ε] C).comp (inlHom k k)]
-  have : Module.Finite k C := .trans k[ε] C
-  -- `θ` is the ring map `(a, φ) ↦ a + ε φ(l)` on `C ⊕ Hom(M, C)`, `d` the morphism of spectra.
-  let θ := (liftEquivOfComm (A := C) ⟨(ε : k[ε]) • .applyₗ' (R := k) C l, by simp [smul_smul]⟩).1
-  let d : (map m) (specOver _ C) ⟶ .mk (specMap (sqZeroMap (ofId k C))) :=
-    homMk (specMap θ) (homEquiv.injective (by
-      ext
-      simp [m, θ, TrivSqZeroExt.map, smul_def, algebraMap_toAlgebra, mul_comm, ↓ lift_def,
-        ↓ algebraMap_eq_inl']))
-  let v : specOver k C ⟶ x₀.groupScheme :=
-    homMk (V := (Over.map _).obj (specOver k[ε] C)) (𝟙 (Spec _))
-      (by simp [← map_comp, ← ofHom_comp]) ≫ hz₀.isGroupBaseChange.pointEquiv y
-  have hv : c • v = 0 := by simpa [map_smul] using congr(_ ≫ hz₀.isGroupBaseChange.pointEquiv $hy)
-  let y' : specOver k[ε] C ⟶ z.groupScheme := hz.isGroupBaseChange.pointEquiv.symm (d ≫ Y v)
-  obtain ⟨_, ψ, _, -, _, ψ_ker, ψ_univ⟩ := exists_isReductionModEps (specOver k[ε] C).hom
-  have θ_red : ofHom θ ≫ ψ = ofHom (fstHom C C _).toRingHom ≫ ψ := by
-    ext
-    simp [θ, smul_def, ψ_ker, -map_mul, ↓ lift_def]
-  have h_agree : AgreeModEps hq hq₀ _ y' y := by
-    intro _ _ s
-    obtain ⟨s', hs'⟩ := ψ_univ s.w
-    ext
-    simpa [← hs', hp.comp_toFamily, hz₀.comp_toFamily, ← hz.comp_toFamily, y', d, v, toSqZeroSpec,
-      θ_red, pointEquiv, ← map_comp_assoc, -map_comp] using
-      s' ≫= map ψ ≫= congr($(hY v).1 ≫ x.toFamily.1)
-  -- So `y ≫ G = (β' - b) c • y'`, which by `ω_ker` is zero once
-  -- `ω (d ≫ c • Y v)`, which is `θ (ω (c • Y v))`, is zero.
-  refine (G_agree _ y' y h_agree).trans (hz.isGroupBaseChange.pointEquiv.injective ?_)
-  have v_tiny : IsInfinitesimal (ofHom (fstHom C C _).toRingHom) (c • Y v) :=
-    isInfinitesimal_of_comp_eq_zero _
-      (by rw [ModuleObj.comp_smul, hY, ← LinearEquiv.map_smul, hv, map_zero])
-  -- `t • v` is killed by `𝔭`, and `t ≡ 1` modulo `𝔭`, so `hl` for `t • v` computes `ω (c • Y v)`.
-  have htv : t • v ∈ placeTorsion x₀ C := by
-    simpa [← smul_smul] using fun a ha ↦
-      (Ideal.torsionOf _ _ v).span_singleton_le_iff_mem.mpr hv (hct ⟨a, ha, mul_comm ..⟩)
-  have h_lift : toSqZeroSpec C ≫ (t • Y v) = hp.isGroupBaseChange.pointEquiv (t • v) := by
-    rw [ModuleObj.comp_smul, hY, map_smul]
-  have h_snd : snd (ω (c • Y v)) l = 0 := by
-    simpa [smul_comm c, ω_smul v_tiny, (sub_mem_ker_iff _).mp ht] using
-      congr(snd $(ω_lift ⟨t • v, htv⟩ (t • Y v) h_lift) l).symm.trans (hl C _)
-  -- the first component of `ω (c • Y v)` vanishes by `ω_red`, the second at `l` by `h_snd`
-  have h_log : ω (d ≫ (c • Y v)) = 0 := by
-    simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
-  simpa [y', ← smul_smul] using ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
+  have G_ker : ∀ (C : Type) [CommRing C] [IsLocalRing C] [Algebra k[ε] C] [Module.Finite k[ε] C]
+      (y : specOver _ C ⟶ z₀.groupScheme), y ≫ (c • 𝟙 _) = 0 → y ≫ G = 0 :=
+    fun C _ _ _ _ y hy ↦
+      comp_drinfeldLift_eq_zero_of_smul_eq_zero hp ht hct hz hz₀ hq hq₀ ω ω_smul ω_ker ω_red
+        ω_comp Y hY ω_lift hl G_agree C y hy
+  obtain ⟨g, _, hg⟩ := exists_isAdditive_schemeMap_comp_eq_smul (hq' := hq₀) (c • 𝟙 _) (by simp)
+    hc_ne hq G _ hG fun C _ _ _ _ _ y hy _ ↦ G_ker C y hy
+  have h_eq : z₀ = z := eq_of_lift_star_sub h_rig hq hq₀ hz₀ hzρ hb h_coprime h_level g hg
+  exact h_const (hz.trans (h_eq.symm.trans hz₀.symm))
 
 /-- The projection `(a, φ) ↦ (a.fst, fun l ↦ (φ l).fst)` from `k[ε] ⊕ Hom_k(M, k[ε])` to
 `k ⊕ Hom_k(M, k)` is a square-zero extension. -/
