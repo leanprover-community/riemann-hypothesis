@@ -640,6 +640,58 @@ private lemma specMap_fstHom_comp_specMap_algebraMap :
   rw [specMap, specMap, ← Spec.map_comp, ← ofHom_comp]
   exact (congrArg (fun φ ↦ Spec.map (ofHom φ)) (RingHom.ext fun _ ↦ rfl)).trans (Spec.map_id _)
 
+/-- A jet `τ` of `u.expMap` at `0` maps under a group base change `h_bc` to an infinitesimal
+dual-number point of `𝒜`: its special fibre is `(u.expMap 0) ≫ p = 0`, matching the zero section
+of `𝒜` pulled back along `Spec ℂ → Spec ℂ[ε]`. -/
+private lemma Uniformisation.isInfinitesimal_pointEquiv_of_isJet {O : Type} [CommRing O]
+    [ModuleObj O A] {𝒜 : Over S} [AddObj 𝒜] [ModuleObj O 𝒜] {s : Spec (CommRingCat.of ℂ) ⟶ S}
+    {p : (Over.map s).obj A ⟶ 𝒜} (h_bc : IsGroupBaseChange (R := O) s p)
+    (zero_p : (AddMonObj.zero (X := A)).left ≫ p.left = s ≫ (AddMonObj.zero (X := 𝒜)).left)
+    {v : V} (τ : specOver ℂ (TrivSqZeroExt ℂ ℂ) ⟶ A)
+    (hτ : IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ v) τ.left) :
+    IsInfinitesimal (ofHom (fstHom ℂ ℂ ℂ).toRingHom) (h_bc.pointEquiv τ) := by
+  refine OverMorphism.ext ((hτ.fst_comp =≫ _).trans ?_)
+  have h_sec : specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) =
+      𝟙 (Spec (CommRingCat.of ℂ)) :=
+    specMap_fstHom_comp_specMap_algebraMap
+  rw [Hom.zero_def]
+  change (u.expMap 0).left ≫ p.left =
+    (specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ s) ≫
+      (AddMonObj.zero (X := 𝒜)).left
+  rw [map_zero, Hom.zero_def]
+  change (𝟙 _ ≫ (AddMonObj.zero (X := A)).left) ≫ p.left = _
+  rw [Category.id_comp, zero_p, ← Category.assoc, h_sec, Category.id_comp]
+
+/-- Along an étale chart `h_etale` of `𝒜` around the zero section, a linear map `D₀` computing the
+tangent coordinates of the jets `τ v` of `u.expMap` at `0` is injective: if `D₀ v = 0`, the image
+of `τ v` in `𝒜` has zero tangent coordinates and therefore vanishes by étaleness, forcing `v = 0`
+because `u` is a holomorphic immersion. -/
+private lemma Uniformisation.injective_chartDeriv {O : Type} {d : ℕ} [CommRing O] [ModuleObj O A]
+    {𝒜 : Over S} [AddObj 𝒜] [ModuleObj O 𝒜] {s : Spec (CommRingCat.of ℂ) ⟶ S} {U : 𝒜.left.Opens}
+    {z : Fin d → Γ(𝒜.left, U)} {p : (Over.map s).obj A ⟶ 𝒜} (h_etale : IsEtaleChart 𝒜.hom U z)
+    (h_bc : IsGroupBaseChange (R := O) s p)
+    (zero_p : (AddMonObj.zero (X := A)).left ≫ p.left = s ≫ (AddMonObj.zero (X := 𝒜)).left)
+    (h_zero_mem : LandsIn (0 : (Over.map s).obj (specOver ℂ (TrivSqZeroExt ℂ ℂ)) ⟶ 𝒜).left U)
+    (τ : V → (specOver ℂ (TrivSqZeroExt ℂ ℂ) ⟶ A))
+    (jet : ∀ v : V, IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ v) (τ v).left)
+    {D₀ : V →ₗ[ℂ] Fin d → ℂ}
+    (dv_eq : ∀ v : V, tangentCoords z (h_bc.pointEquiv (τ v)) = inr ∘ D₀ v) :
+    Function.Injective D₀ := by
+  obtain ⟨-, h_imm_p⟩ := u.isHolomorphicImmersionAt_of_isPullback h_bc.isPullback 0
+  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ h_imm_p v ?_
+  have h_coords_zero : tangentCoords z (h_bc.pointEquiv (τ v)) = 0 := by simp [dv_eq, hv]
+  have τ_zero : h_bc.pointEquiv (τ v) = 0 :=
+    h_etale.eq_zero_of_tangentCoords_eq_zero h_zero_mem
+      (u.isInfinitesimal_pointEquiv_of_isJet h_bc zero_p (τ v) (jet v)) h_coords_zero
+  have const : (τ v).left ≫ p.left =
+      specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ atGeneric u.expMap 0 ≫ p.left := by
+    refine (congrArg CommaMorphism.left τ_zero).trans ?_
+    simp [zero_p, Hom.zero_def]
+  have h_jet_p : IsJet (M := ℂ) (atGeneric u.expMap · ≫ p.left) 0 (.applyₗ v)
+      ((τ v).left ≫ p.left) :=
+    (jet v).comp_hom p.left
+  rwa [const] at h_jet_p
+
 /-- The derivative linear equivalence `V ≃ₗ[ℂ] Fin d → ℂ` of a uniformisation `u` along a
 Lie chart `h_lieChart` on `𝒜`, intertwining `F a` with left-multiplication by `m a` (`m a *ᵥ ·`). -/
 private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type} {d : ℕ}
@@ -666,46 +718,22 @@ private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type}
     simpa [Hom.zero_def] using h_comp_zero
   have zero_mem : LandsIn (s ≫ (AddMonObj.zero (X := 𝒜)).left) U := by
     simpa [Hom.zero_def] using (h_chart (map_id _ =≫ s)).left
-  have h_infinitesimal (v : V) :
-      IsInfinitesimal (ofHom (fstHom ℂ ℂ ℂ).toRingHom) (h_bc.pointEquiv (τ v)) := by
-    refine OverMorphism.ext (((jet v).fst_comp =≫ _).trans ?_)
-    have h_sec : specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) =
-        𝟙 (Spec (CommRingCat.of ℂ)) :=
-      specMap_fstHom_comp_specMap_algebraMap
-    rw [Hom.zero_def]
-    change (u.expMap 0).left ≫ p.left =
-      (specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ s) ≫
-        (AddMonObj.zero (X := 𝒜)).left
-    rw [map_zero, Hom.zero_def]
-    change (𝟙 _ ≫ (AddMonObj.zero (X := A)).left) ≫ p.left = _
-    rw [Category.id_comp, zero_p, ← Category.assoc, h_sec, Category.id_comp]
   let D₀ : V →ₗ[ℂ] Fin d → ℂ := LinearMap.pi fun j ↦
     (fderiv ℂ (fun w ↦ PointFn.ofSection (z j) _ (atGeneric u.expMap w ≫ p.left)) 0).toLinearMap
   -- The coordinates of `τ v` differ from those of `0` by `ε • D₀ v`, by the definition of a jet.
   have dv_eq (v : V) : tangentCoords z (h_bc.pointEquiv (τ v)) = inr ∘ D₀ v := by
     simp [isRegularOn_ofSection _ _, tangentCoords, τ, zero_p, D₀, (jet v).comp_hom _ U,
       IsGroupBaseChange.pointEquiv, zero_mem, funext_iff, Hom.zero_def, algebraMap_eq_inl]
-  -- If `D₀ v = 0`, the image of `τ v` in `𝒜` is `0` as `z` is a chart; and `u` is an immersion.
-  have D₀_inj : Function.Injective D₀ := by
-    obtain ⟨-, h_imm_p⟩ := u.isHolomorphicImmersionAt_of_isPullback h_bc.isPullback 0
-    refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ h_imm_p v ?_
-    have h_coords_zero : tangentCoords z (h_bc.pointEquiv (τ v)) = 0 := by simp [dv_eq, hv]
-    have τ_zero : h_bc.pointEquiv (τ v) = 0 :=
-      h_etale.eq_zero_of_tangentCoords_eq_zero (h_chart rfl).left (h_infinitesimal v) h_coords_zero
-    have const : τ₀ v ≫ p.left =
-        specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ atGeneric u.expMap 0 ≫ p.left := by
-      refine (congrArg CommaMorphism.left τ_zero).trans ?_
-      simp [zero_p, Hom.zero_def]
-    have h_jet_p : IsJet (M := ℂ) (atGeneric u.expMap · ≫ p.left) 0 (.applyₗ v) (τ₀ v ≫ p.left) :=
-      (jet v).comp_hom p.left
-    rwa [const] at h_jet_p
+  have D₀_inj : Function.Injective D₀ :=
+    u.injective_chartDeriv h_etale h_bc zero_p (h_chart rfl).left τ jet dv_eq
   let D : V ≃ₗ[ℂ] Fin d → ℂ := D₀.linearEquivOfInjective D₀_inj (by simpa using hd)
   have τ_F (a : O) (v : V) : τ (F a v) = a • τ v :=
     u.isJet_apply_eq_smul hF (jet v) (jet (F a v))
   -- Take the `ε`-part of the equation `tangentCoords z (a • y) = m a *ᵥ tangentCoords z y` of the
   -- chart, for the image `y` of `τ v` in `𝒜`.
   refine ⟨D, fun a v ↦ ?_⟩
-  obtain ⟨h_act, -⟩ := (h_chart rfl).right (h_infinitesimal v)
+  obtain ⟨h_act, -⟩ :=
+    (h_chart rfl).right (u.isInfinitesimal_pointEquiv_of_isJet h_bc zero_p (τ v) (jet v))
   have hD_apply (w : V) : D w = D₀ w := rfl
   simpa [dv_eq, mulVec_eq_sum, snd_sum, ← map_smul, ← τ_F, funext_iff, hD_apply,
     algebraMap_eq_inl] using congrArg (fun c ↦ snd ∘ c) (h_act a)
