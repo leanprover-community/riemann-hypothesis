@@ -335,6 +335,8 @@ lemma radicalElement_mem_radicalSubgroup (c : Matrix r Unit (𝔸 E)) (b : Matri
     X.radicalElement c b ∈ radicalSubgroup X :=
   (mem_radicalSubgroup_iff X _).2 ⟨c, b, rfl⟩
 
+/-- Since `radicalPoint X` is a closed embedding whose range is `radicalSubgroup X`, the radical
+subgroup is closed in `G E t'`. -/
 lemma isClosed_radicalSubgroup : IsClosed (radicalSubgroup X : Set (G E t')) :=
   (isClosedEmbedding_radicalPoint X).isClosed_range
 
