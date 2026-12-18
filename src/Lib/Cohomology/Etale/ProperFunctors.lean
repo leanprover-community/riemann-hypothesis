@@ -2,6 +2,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.CategoryTheory.Sites.LocalSite
+import TauCeti.Algebra.Category.Grp.ChainInduction
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
@@ -182,57 +183,13 @@ lemma TestCohomology.mayer_vietoris_injective (hUW : U ≤ W) (hVW : V ≤ W)
   subst hT
   exact mayer_vietoris_injective_of_sub_surjective hUW hVW h_dense n
 
-/-- Downward induction by Zorn's lemma. Let `P` be a property of the elements above `a`. If every
-nonempty chain of counterexamples has an upper bound that is a counterexample, and `P` holds at `m`
-as soon as it holds strictly above `m`, then `P` holds everywhere above `a`. -/
-lemma forall_gt_of_chain_counterexample {α : Type*} [PartialOrder α] {a : α}
-    {P : ∀ b : α, a < b → Prop}
-    (h_chain : ∀ c : Set α,
-      (∀ b ∈ c, ∃ h : a < b, ¬P b h) →
-      IsChain (· ≤ ·) c → c.Nonempty →
-      ∃ (m : α) (h : a < m), ¬P m h ∧ ∀ b ∈ c, b ≤ m)
-    (h_step : ∀ (m : α) (h : a < m), (∀ (b : α) (hb : m < b), P b (h.trans hb)) → P m h) (b : α)
-    (hb : a < b) :
-    P b hb := by
-  by_contra h_fail
-  -- A maximal counterexample `m` contradicts `h_step`.
-  obtain ⟨m, -, h_max⟩ : ∃ m : α, b ≤ m ∧ Maximal (· ∈ {b : α | ∃ h : a < b, ¬P b h}) m := by
-    refine zorn_le_nonempty₀ _ (fun c hc_sub hc_chain z hz ↦ ?_) b ⟨hb, h_fail⟩
-    obtain ⟨ub, ha_ub, hub_fail, h_le_ub⟩ := h_chain c hc_sub hc_chain ⟨z, hz⟩
-    exact ⟨ub, ⟨ha_ub, hub_fail⟩, h_le_ub⟩
-  obtain ⟨ha_m, hm_fail⟩ := h_max.prop
-  refine hm_fail (h_step m ha_m fun d hd ↦ ?_)
-  by_contra hd_fail
-  exact h_max.not_gt ⟨ha_m.trans hd, hd_fail⟩ hd
-
-/-- Downward induction along cocones for a predicate `P` on `F : α ⥤ Ab`. Suppose every nonempty
-directed subset `c` of `α` has a cocone satisfying `Q c` (`h_colim`), that `P` holding at the
-vertex of such a cocone over `a` implies `P` at some member of `c` (`h_desc`), and that `P` holds
-at `m` whenever it holds strictly above `m` (`h_step`). Then `P` holds at `a`. -/
-private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ Ab}
-    {P : ∀ b : α, F.obj b → Prop} {a : α} {y : F.obj a}
-    {Q : ∀ c : Set α, Limits.Cocone (Subtype.mono_coe fun a : α ↦ a ∈ c).functor → Prop}
-    (h_colim : ∀ {c : Set α} [IsDirectedOrder c] [Nonempty c], ∃ m, Q c m)
-    (h_desc : ∀ {c} (t) (_ : Q c t) (hc : ∀ b : c, a < b), c → ∀ hat : a < t.pt,
-      P t.pt (F.map hat.le.hom y) → ∃ b : c, P b (F.map (hc b).le.hom y))
-    (h_step : ∀ m u, (∀ b (hb : m < b), P b (F.map hb.le.hom u)) → P m u) : P a y := by
-  refine h_step a y (forall_gt_of_chain_counterexample
-    (P := fun b hab ↦ P b (F.map hab.le.hom y)) ?_ ?_)
-  · -- a chain of counterexamples is bounded by the vertex of a colimit cocone
-    intro c hc_sub h_chain ⟨z, hz⟩
-    have hc_directed : IsDirectedOrder c := ⟨h_chain.directed⟩
-    have hc_nonempty : Nonempty c := ⟨⟨z, hz⟩⟩
-    obtain ⟨t, ht⟩ := h_colim (c := c)
-    have hc : ∀ b : c, a < b := fun b ↦ (hc_sub b b.property).1
-    have h_le_vertex : ∀ b ∈ c, b ≤ t.pt := fun b hb ↦ leOfHom (t.ι.app ⟨b, hb⟩)
-    have hat : a < t.pt := (hc ⟨z, hz⟩).trans_le (h_le_vertex z hz)
-    refine ⟨t.pt, hat, fun h_pt ↦ ?_, h_le_vertex⟩
-    obtain ⟨d, hd⟩ := h_desc t ht hc ⟨z, hz⟩ hat h_pt
-    exact (hc_sub d d.property).2 hd
-  · -- if `P` holds strictly above `m`, it holds at `m`
-    refine fun m ham hm ↦ h_step m (F.map ham.le.hom y) fun b hb ↦ ?_
-    rw [← F.map_comp_apply]
-    exact hm b hb
+/-- Lift a natural family `π a : G a →+ K a` across universes into a morphism of functors. -/
+private def uliftNatTrans.{u, v} {α : Type} [PartialOrder α] {G : α ⥤ Ab.{u}} {K : α ⥤ Ab.{v}}
+    {π : ∀ a : α, G.obj a →+ K.obj a}
+    (h_nat : ∀ {a b : α} (f : a ⟶ b) (x : G.obj a), K.map f (π a x) = π b (G.map f x)) :
+    G ⋙ AddCommGrpCat.uliftFunctor.{v, u} ⟶ K ⋙ AddCommGrpCat.uliftFunctor.{u, v} where
+  app a := AddCommGrpCat.ofHom (.mk' (fun ⟨x⟩ ↦ ⟨π a x⟩) fun _ _ ↦ ULift.ext (map_add ..))
+  naturality _ _ f := AddCommGrpCat.ext fun ⟨x⟩ ↦ ULift.ext (h_nat f x).symm
 
 /-- Downward induction, injective half. Let `π` be a natural map (`h_nat`) between functors `G`, `K`
 from a partial order `α` to abelian groups, such that every nonempty directed subset has a cocone
@@ -248,14 +205,14 @@ lemma injective_of_isFilteredColimit_of_map_eq_zero {α : Type} [PartialOrder α
       (∀ (b : α) (hab : a < b), G.map hab.le.hom x = 0) → x = 0)
     (a : α) :
     Injective (π a) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ prop_of_cocone_descent (F := G)
-    (P := fun b u ↦ π b u = 0 → u = 0) (y := x) h_colim (fun t ⟨⟨hG_ker, _⟩, _⟩ hc z _ h_zero ↦ ?_)
-    (fun m u hm hu ↦ h_step m u hu fun b hb ↦ hm b hb (by rw [← h_nat, hu, map_zero])) hx
-  -- if `x` dies at the vertex, it dies at some member `b` of the chain
-  have h_zero_vertex : (G.mapCocone t).ι.app z (G.map (hc z).le.hom x) = 0 :=
-    (G.map_comp_apply _ (t.ι.app z) x).symm.trans (h_zero (by rw [← h_nat, hx, map_zero]))
-  obtain ⟨b, f, hb⟩ := hG_ker z (G.map (hc z).le.hom x) h_zero_vertex
-  exact ⟨b, fun _ ↦ (G.map_comp_apply (hc z).le.hom (homOfLE (leOfHom f)) x).trans hb⟩
+  -- Lift `G` and `K` to a common universe and apply downward chain induction.
+  refine fun x y hxy ↦ ULift.up.inj <|
+    (uliftNatTrans h_nat).app_injective_of_isChain_of_map_eq_zero (fun c hch ⟨z, hz⟩ ↦ by
+      obtain ⟨m, hG, -⟩ := @h_colim c ⟨hch.directed⟩ ⟨⟨z, hz⟩⟩
+      exact ⟨m.pt, fun b hb ↦ leOfHom (m.ι.app ⟨b, hb⟩), fun b hb ⟨x⟩ hx ↦
+        (hG.1 ⟨b, hb⟩ x (ULift.up.inj hx)).elim fun d ⟨f, hd⟩ ↦ ⟨d, d.2, leOfHom f, ULift.ext hd⟩⟩)
+    (fun a ⟨x⟩ hx h ↦ ULift.ext <|
+      h_step a x (ULift.up.inj hx) fun b hab ↦ ULift.up.inj (h b hab)) a (congrArg ULift.up hxy)
 
 /-- Downward induction, surjective half. Let `G, K : α ⥤ Ab` be functors on a partial order `α`,
 with homomorphisms `π a : G a → K a` natural in `a` (`h_nat`). Suppose that every nonempty directed
@@ -274,17 +231,16 @@ lemma surjective_of_isFilteredColimit_of_exists_lift {α : Type} [PartialOrder �
       ∃ x : G.obj a, π a x = y)
     (a : α) :
     Surjective (π a) := by
-  refine fun y ↦ prop_of_cocone_descent (F := K) (P := fun b u ↦ ∃ x, π b x = u) (y := y)
-    h_colim (fun t ⟨⟨_, hG_surj⟩, ⟨hK_ker, _⟩⟩ hc _ hat ⟨x₀, hx₀⟩ ↦ ?_) h_step
-  -- A lift `x₀` at the vertex comes from some `x` at a member `b` of the chain. The difference
-  -- of `π b x` and the image of `y` dies at the vertex, so at a later member `d`.
-  obtain ⟨b, x, rfl⟩ := hG_surj x₀
-  have h_eq {d} (h : b.1 ≤ d) (had : a < d) : K.map h.hom (π b x - K.map (hc b).le.hom y) = 0 ↔
-      π d (G.map h.hom x) = K.map had.le.hom y := by
-    rw [map_sub, ← K.map_comp_apply, sub_eq_zero, h_nat]
-    rfl
-  obtain ⟨d, f, hd⟩ := hK_ker b _ ((h_eq (leOfHom (t.ι.app b)) hat).2 hx₀)
-  exact ⟨d, G.map (leOfHom f).hom x, (h_eq (leOfHom f) (hc d)).1 hd⟩
+  -- Lift `G` and `K` to a common universe and apply downward chain induction.
+  refine fun y ↦ ((uliftNatTrans h_nat).app_surjective_of_isChain_of_map_eq_zero
+    (fun c hch ⟨z, hz⟩ ↦ by
+      obtain ⟨m, hG, hK⟩ := @h_colim c ⟨hch.directed⟩ ⟨⟨z, hz⟩⟩
+      exact ⟨m.pt, fun b hb ↦ leOfHom (m.ι.app ⟨b, hb⟩),
+        fun ⟨x₀⟩ ↦ (hG.2 x₀).elim fun b ⟨x, hx⟩ ↦ ⟨b, b.2, ⟨x⟩, ULift.ext hx⟩,
+        fun b hb ⟨y⟩ hy ↦ (hK.1 ⟨b, hb⟩ y (ULift.up.inj hy)).elim
+          fun d ⟨f, hd⟩ ↦ ⟨d, d.2, leOfHom f, ULift.ext hd⟩⟩)
+    (fun a ⟨y⟩ h ↦ (h_step a y fun b hab ↦ (h b hab).elim fun ⟨x⟩ hx ↦ ⟨x, ULift.up.inj hx⟩).elim
+      fun x hx ↦ ⟨⟨x⟩, ULift.ext hx⟩) a ⟨y⟩).elim fun ⟨x⟩ hx ↦ ⟨x, ULift.up.inj hx⟩
 
 /-- The subfunctors `U a ⊆ Y`, for ideals `a` of `R`, behave like the zero loci `V(a)` of the
 ideals in `Spec R`. -/
