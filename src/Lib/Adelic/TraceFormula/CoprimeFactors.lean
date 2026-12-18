@@ -8,8 +8,10 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
-import TauCeti.Algebra.Ring.Idempotent.Pair
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Iwasawa
+import TauCeti.RingTheory.Idempotents.Radical
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Ring.Idempotent
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
 public import Lib.LocalGL.Iwahori.ParahoricStructure
@@ -82,62 +84,14 @@ def blockDiagonalGroup : Subgroup (GL n k) where
 `ε` if and only if `h` commutes with `ε`, that is, `h ε = ε h`. -/
 lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 * ε = ε * h.1 := Iff.rfl
 
-/-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
-block. -/
-lemma mem_range_radicalHom (hε : IsIdempotentElem ε) {u : GL n k} :
-    u ∈ (radicalHom hε).range ↔ u.val - 1 ∈ TauCeti.upperBlocks k ε := by
-  refine ⟨?_, fun hu ↦ ⟨ofAdd (u.val - 1), Units.ext ?_⟩⟩
-  · rintro ⟨Y, rfl⟩
-    simpa [coe_radicalHom] using hε.mul_mul_one_sub_mem_upperBlocks (k := k) Y.toAdd
-  · rw [coe_radicalHom_of_mem hε hu, add_sub_cancel]
+/-- `New.radicalHom` coincides with `IsIdempotentElem.radicalHom`. -/
+private lemma radicalHom_eq (hε : IsIdempotentElem ε) : radicalHom hε = hε.radicalHom :=
+  MonoidHom.ext fun Y ↦ Units.ext (by rw [coe_radicalHom, hε.coe_radicalHom])
 
-/-- The block diagonal group of an idempotent `ε` normalises the radical of `ε`. -/
-lemma conj_mem_range_radicalHom (hε : IsIdempotentElem ε) {h u : GL n k}
-    (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range) :
-    h⁻¹ * u * h ∈ (radicalHom hε).range := by
-  have h_keeps {g : GL n k} (hg : g ∈ blockDiagonalGroup ε) : ε * (g.val * ε) = g.val * ε := by
-    rw [← mul_assoc, ← mem_blockDiagonalGroup.1 hg, mul_assoc, hε.eq]
-  have h_eq : (h⁻¹ * u * h).val - 1 = h⁻¹.val * (u.val - 1) * h.val := by simp [mul_sub, sub_mul]
-  rw [mem_range_radicalHom, h_eq]
-  exact TauCeti.mul_mem_upperBlocks_right (h_keeps hh)
-    (TauCeti.mul_mem_upperBlocks_left (h_keeps (inv_mem hh)) ((mem_range_radicalHom hε).1 hu))
-
-/-- `u - 1` maps into the image of `ε` and vanishes there, so its square is zero. -/
-private lemma radical_identities {hε : IsIdempotentElem ε} {u : GL n k}
-    (hu : u ∈ (radicalHom hε).range) :
-    ε * (u.val - 1) = u.val - 1 ∧ u.val * ε = ε ∧ (u.val - 1) * (u.val - 1) = 0 := by
-  have hz := (mem_range_radicalHom hε).1 hu
-  obtain ⟨hl, hr⟩ := TauCeti.mem_upperBlocks_iff.mp hz
-  exact ⟨hl, by simpa [sub_mul, sub_eq_zero] using hr, TauCeti.mul_eq_zero_of_mem_upperBlocks hz hl⟩
-
-/-- For `h` block diagonal and `u` in the radical of the idempotent `ε`, the two diagonal blocks of
-`h u` add up to `h`. -/
-lemma diagonal_blocks_mul_radical (hε : IsIdempotentElem ε) {h u : GL n k}
-    (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range) :
-    ε * (h * u).val * ε + (1 - ε) * (h * u).val * (1 - ε) = h.val := by
-  obtain ⟨h_left, h_fix, -⟩ := radical_identities hu
-  have h_comm : h.val * ε = ε * h.val := mem_blockDiagonalGroup.1 hh
-  have h_first : ε * (h.val * u.val) * ε = h.val * ε := by
-    rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, hε.eq]
-  have h_second : (1 - ε) * (h.val * u.val) = h.val * (1 - ε) := by
-    linear_combination (norm := noncomm_ring) h_comm * u.val - h.val * h_left
-  simp [h_first, h_second, mul_assoc h.val, hε.one_sub.eq, ← mul_add]
-
-/-- Let the idempotent `ε` have entries in the subring `O`. If `h u` lies in `GL_n(O)`, with `h`
-block diagonal and `u` in the radical, then `h` lies in `GL_n(O)`. -/
-lemma mem_intGL_of_mul_radical (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.matrix) {h u : GL n k}
-    (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range)
-    (h_int : h * u ∈ intGL n O) : h ∈ intGL n O := by
-  have h_entries {g v : GL n k} (hg : g ∈ blockDiagonalGroup ε) (hv : v ∈ (radicalHom hε).range)
-      (hgv : (g * v).val ∈ O.matrix) : g.val ∈ O.matrix := by
-    have h_compl : 1 - ε ∈ O.matrix := sub_mem (one_mem _) hε_int
-    rw [← diagonal_blocks_mul_radical hε hg hv]
-    apply_rules [add_mem, mul_mem]
-  have h_inv : (h * u)⁻¹ = h⁻¹ * (h⁻¹⁻¹ * u⁻¹ * h⁻¹) := by group
-  obtain ⟨h_val, h_val_inv⟩ := mem_intGL.1 h_int
-  rw [h_inv] at h_val_inv
-  exact mem_intGL.2 ⟨h_entries hh hu h_val, h_entries (inv_mem hh)
-    (conj_mem_range_radicalHom hε (inv_mem hh) (inv_mem hu)) h_val_inv⟩
+/-- `blockDiagonalGroup ε` coincides with the units of the centralizer of `{ε}`. -/
+private lemma blockDiagonalGroup_eq_units_centralizer :
+    blockDiagonalGroup ε = (Submonoid.centralizer {ε}).units :=
+  Subgroup.ext fun _ ↦ Submonoid.mem_units_centralizer_singleton_iff.symm
 
 /-- The set `GL_n(O) N`, with `N` the radical of the idempotent `ε`. -/
 noncomputable def iwasawaSet (hε : IsIdempotentElem ε) (O : Subring k) : Set (GL n k) :=
@@ -158,36 +112,28 @@ and `h` block diagonal, `g h` lies in `GL_n(O) N` exactly if `h` lies in `GL_n(O
 lemma mul_mem_iwasawaSet_iff (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.matrix) {g h : GL n k}
     (hg : g ∈ iwasawaSet hε O) (hh : h ∈ blockDiagonalGroup ε) :
     g * h ∈ iwasawaSet hε O ↔ h ∈ intGL n O := by
-  obtain ⟨a, ha, u, hu, rfl⟩ := hg
-  have hu_conj : h⁻¹ * u * h ∈ (radicalHom hε).range := conj_mem_range_radicalHom hε hh hu
-  refine ⟨?_, fun h_int ↦ ⟨a * h, mul_mem ha h_int, h⁻¹ * u * h, hu_conj, by group⟩⟩
-  rintro ⟨a', ha', u', hu', h_eq⟩
-  have h_quot : h * (h⁻¹ * u * h * u'⁻¹) = a⁻¹ * a' := by
-    rw [eq_mul_inv_of_mul_eq h_eq]
-    group
-  refine mem_intGL_of_mul_radical hε hε_int hh (mul_mem hu_conj (inv_mem hu')) ?_
-  simpa only [h_quot] using mul_mem (inv_mem ha) ha'
+  rw [iwasawaSet, radicalHom_eq] at hg ⊢
+  rw [blockDiagonalGroup_eq_units_centralizer] at hh
+  exact hε.mul_mem_mul_range_radicalHom_iff hε_int hg hh
 
 /-- If `e` is a projection onto the image of the idempotent `ε`, then the element `1 + (ε - e)` of
 the radical conjugates `ε` to `e`. -/
 lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
     (h_range : ε * e = e) (h_fix : e * ε = ε) :
     SemiconjBy (radicalHom hε (ofAdd (ε - e))).val ε e := by
-  have h_mem : ε - e ∈ TauCeti.upperBlocks k ε := TauCeti.mem_upperBlocks_iff.mpr
-    ⟨by rw [mul_sub, hε.eq, h_range], by rw [sub_mul, hε.eq, h_fix, sub_self]⟩
-  have h_idem : e * e = e := by rw [← h_range, mul_assoc, ← mul_assoc e, h_fix, ← mul_assoc, hε.eq]
-  rw [SemiconjBy, coe_radicalHom_mul_idempotent, coe_radicalHom_of_mem hε h_mem, mul_add, mul_sub,
-    h_fix,
-    h_idem, mul_one, add_sub_cancel]
+  rw [radicalHom_eq]
+  exact hε.semiconjBy_radicalHom_sub h_range h_fix
 
 /-- An element `u` of the radical is recovered from the idempotent `e = u ε u⁻¹` as
 `1 + (ε - e)`. -/
 lemma radicalHom_sub_eq (hε : IsIdempotentElem ε) {u : GL n k} (hu : u ∈ (radicalHom hε).range)
     {e : Matrix n n k} (he : SemiconjBy u.val ε e) : radicalHom hε (ofAdd (ε - e)) = u := by
-  have h_mem : u.val - 1 ∈ TauCeti.upperBlocks k ε := (mem_range_radicalHom hε).1 hu
-  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hu
+  have h_mem : u.val - 1 ∈ TauCeti.upperBlocks k ε :=
+    (hε.mem_range_radicalHom_iff (k := k)).1 (radicalHom_eq hε ▸ hu)
+  obtain ⟨h_left, h_right⟩ := TauCeti.mem_upperBlocks_iff.mp h_mem
+  have h_sq : (u.val - 1) * (u.val - 1) = 0 := TauCeti.mul_eq_zero_of_mem_upperBlocks h_mem h_left
   have h_sub : ε - e = u.val - 1 := u.isUnit.mul_right_cancel <| by
-    linear_combination (norm := noncomm_ring) he.eq - h_fix + h_left - h_sq
+    linear_combination (norm := noncomm_ring) he.eq - h_right + h_left - h_sq
   exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε h_mem, add_sub_cancel])
 
 end Levi
@@ -233,20 +179,6 @@ end ColumnSpace
 section Projector
 
 variable {n F : Type} [Fintype n] [DecidableEq n] [Field F]
-
-/-- Over a field where `2 ≠ 0`, an element of the radical of `ε` is conjugate to its square by
-`1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
-lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n F}
-    (hε : IsIdempotentElem ε) {m : GL n F} (hm : m ∈ (radicalHom hε).range) : IsConj m (m * m) := by
-  have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
-    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
-      inv_mul_cancel₀ (NeZero.ne (2 : F))]
-  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hm
-  -- With `m = 1 + z`, both sides equal `1 + ε + 2 z`.
-  have h_semiconj : (1 + ε) * m.val = m.val * m.val * (1 + ε) := by
-    linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_fix
-  exact isConj_iff.2 ⟨⟨1 + ε, 1 - (2⁻¹ : F) • ε, h_inv, mul_eq_one_comm.1 h_inv⟩,
-    mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
 
 /-- The image of a diagonal matrix is the coordinate subspace of its non-zero entries. -/
 lemma columnSpace_diagonal {d : n → F} {T : Finset n} (hT : ∀ i : n, i ∈ T ↔ d i ≠ 0) :
@@ -326,13 +258,7 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
   obtain ⟨u, hu, hu_semiconj⟩ := exists_mem_iwasawaSet_semiconjBy hO h_idem h_rank
   exact ⟨g⁻¹ * u, h_semiconj.units_inv_symm_left.mul_left hu_semiconj, by simpa using hu⟩
 
-variable {A B u v : F[X]} {y : Matrix n n F}
-
-/-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then `(v B)(y)` is
-idempotent (it is the projection onto the kernel of `A(y)` along the kernel of `B(y)`). -/
-lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    IsIdempotentElem (aeval y (v * B)) :=
-  Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hy ▸ aeval_self_charpoly y)
+variable {A B : F[X]} {y : Matrix n n F}
 
 /-- If `A B` is a characteristic polynomial and neither factor is a unit, some proper non-empty set
 of coordinates has `deg A` elements. -/
@@ -351,48 +277,6 @@ lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : 
 end Projector
 
 /-! ### Step 1: the block diagonal elements form a slice -/
-
-section Topology
-
-variable {n F : Type*} [Fintype n] [DecidableEq n]
-
-/-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
-closed set. -/
-lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologicalRing F] [T2Space F]
-    (P : F[X]) : IsClosed {M : Matrix n n F | M.charpoly = P} := by
-  simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
-
-open scoped Matrix.Norms.Operator in
-/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
-lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
-    IsOpenEmbedding fun g : GL n F ↦ g.val := by
-  -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
-  let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
-  have : CompleteSpace (Matrix n n F) := Pi.complete _
-  exact Units.isOpenEmbedding_val
-
-/-- Over a complete normed ring, let the idempotent matrices `e y` tend to the idempotent `e₀`
-along a filter `l`, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
-`g e₀ g⁻¹` for some `g ∈ O`. -/
-lemma eventually_exists_semiconjBy_of_isIdempotentElem [NormedRing F] [CompleteSpace F] {Y : Type*}
-    {l : Filter Y} {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
-    (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
-    {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
-    ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by
-  -- The intertwiner tends to `1`, so it eventually belongs to the prescribed neighbourhood.
-  have h_cont : Continuous (fun q ↦ TauCeti.intertwiner e₀ q) := by
-    simp only [TauCeti.intertwiner_def]
-    fun_prop
-  have h_tendsto : Tendsto (fun y : Y ↦ TauCeti.intertwiner e₀ (e y)) l (𝓝 (1 : GL n F).1) := by
-    simpa only [Function.comp_def, h_idem₀.intertwiner_self, Units.val_one] using
-      (h_cont.tendsto e₀).comp h_lim
-  filter_upwards [h_idem, h_tendsto.eventually
-    (isOpenEmbedding_coe_generalLinearGroup.image_mem_nhds.2 hO)] with y hy ⟨g, hg, hg_val⟩
-  refine ⟨g, hg, ?_⟩
-  simpa only [SemiconjBy, hg_val] using h_idem₀.intertwiner_mul hy
-
-end Topology
 
 section Place
 
@@ -478,7 +362,7 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
     IsSlice (atSplitContinuous hw) (blockDiagonalGroup (coordProjector T)) (charpolyLocus n (A * B))
       (blockLocus n (A * B) (v * B) (coordProjector T)) where
   isClosed_subgroup := isClosed_eq (by fun_prop) (by fun_prop)
-  isClosed := (isClosed_setOf_charpoly_eq (A * B)).preimage
+  isClosed := (Matrix.isClosed_setOf_charpoly_eq (A * B)).preimage
     (Units.continuous_val.comp (Gf.continuous_atPlace w))
   mem_iff x := by
     refine ⟨fun hx ↦ ?_, fun ⟨g, hg⟩ ↦ ((conj_mem_blockLocus_iff hw).1 hg).1⟩
@@ -493,9 +377,11 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
       (continuous_aeval_atPlace (v * B)).continuousWithinAt.tendsto.mono_right (by rw [hy.2])
     have h_idem : ∀ᶠ x : Gf E n in 𝓝[charpolyLocus n (A * B)] y,
         IsIdempotentElem (aeval (x.atPlace w).val (v * B)) :=
-      eventually_mem_nhdsWithin.mono fun x hx ↦ isIdempotentElem_aeval_of_charpoly_eq huv hx
-    filter_upwards [eventually_mem_nhdsWithin, eventually_exists_semiconjBy_of_isIdempotentElem
-      h_lim (isIdempotentElem_coordProjector T) h_idem hO] with x hx ⟨g, hg, hg_semiconj⟩
+      eventually_mem_nhdsWithin.mono fun x hx ↦
+        Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hx ▸ aeval_self_charpoly _)
+    filter_upwards [eventually_mem_nhdsWithin,
+      (isIdempotentElem_coordProjector T).eventually_exists_semiconjBy h_lim h_idem hO]
+      with x hx ⟨g, hg, hg_semiconj⟩
     exact ⟨g, hg, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg_semiconj⟩⟩
 
 /-! ### Step 3: the choice of the function `Ψ` -/
@@ -628,9 +514,15 @@ lemma map_mul_right_eq_self_of_mem_range_radicalHom (μ : Measure (GL n (LocFiel
     {ε : Matrix n n (LocField w)} (hε : IsIdempotentElem ε) {m : GL n (LocField w)}
     (hm : m ∈ (radicalHom hε).range) : μ.map (· * m) = μ := by
   -- As `m` is conjugate to `m ^ 2`, the value `Δ` of the modular character has `Δ = Δ ^ 2`.
+  let : Invertible (2 : LocField w) := invertibleOfNonzero two_ne_zero
+  let : Invertible (2 : Matrix n n (LocField w)) :=
+    (Invertible.map (algebraMap (LocField w) (Matrix n n (LocField w))) 2).copy _
+      (map_ofNat _ 2).symm
   have h_sq : Measure.modularCharacter m =
       Measure.modularCharacter m * Measure.modularCharacter m := by
-    simpa using Measure.modularCharacter.map_isConj (isConj_mul_self_of_mem_range_radicalHom hε hm)
+    rw [← map_mul]
+    exact isConj_iff_eq.1 (Measure.modularCharacter.map_isConj
+      (hε.isConj_mul_self_of_mem_range_radicalHom (radicalHom_eq hε ▸ hm)))
   have h_one : Measure.modularCharacterFun m = 1 :=
     (left_eq_mul₀ (Measure.modularCharacterFun_pos m).ne').1 h_sq
   rw [Measure.map_right_mul_eq_modularCharacterFun_smul, h_one, one_smul]
