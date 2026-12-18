@@ -161,6 +161,7 @@ lemma frobenius_spec :
     simpa using map_mem_closure (continuous_mul_const i) ((closure_range_zpow_eq_pow φ).le hs)
       (Set.forall_mem_range.mpr fun n ↦ Set.mem_range_self (n, i'))
 
+/-- There exists an arithmetic Frobenius element `φ ∈ Γ` for `A` over `K`. -/
 lemma exists_isFrob :
     ∃ φ : Γ, IsFrob A (residueCard K A) φ :=
   L.frobenius_spec.left
@@ -208,6 +209,8 @@ lemma IsUniformizer.valuationVia_eq {π π' : k} (hπ : IsUniformizer A π)
     (hπ' : IsUniformizer A π') : valuationVia k A π = valuationVia k A π' :=
   ((hπ' π).mp hπ.valuationVia_lt_one).antisymm ((hπ π').mp hπ'.valuationVia_lt_one)
 
+/-- In the valuation subring `A ∩ k`, `x` divides `y` if and only if
+`valuationVia k A y ≤ valuationVia k A x`. -/
 lemma dvd_iff_valuationVia_le {x y : valRingBelow k A} :
     x ∣ y ↔ valuationVia k A y ≤ valuationVia k A x :=
   (integer.integers _).dvd_iff_le
@@ -385,6 +388,8 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
   exact ⟨.mk0 (π : k) (by simpa using hπ.ne_zero),
     isUniformizer_iff_irreducible.mpr ⟨π.property, hπ⟩⟩
 
+/-- The normalised rational valuation `ordRat k A x` vanishes if and only if `x` is a unit of
+`A` (its valuation `A x.toMul` equals `1`). -/
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
   simpa using (L.exists_isUniformizer.choose_spec.valuation_eq_zpow_iff_ordRat_eq L 0).symm
@@ -647,7 +652,7 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
   let N : ℕ+ := ⟨residueCard k A ^ addOrderOf r - 1, hN_pos⟩
   -- `N` is a unit of `A`, as `q` lies in the maximal ideal.
   have hN : A N = 1 := by
-    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one', r.isAddTorsion,
+    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one, r.isAddTorsion,
       valuation_residueCard_lt_one]
   -- Let `n` be the order of the image of `φ`. Then `φ ^ n`, a `q ^ n`-Frobenius, fixes the `N`-th
   -- roots of unity, so `q ^ m - 1 ∣ q ^ n - 1`, and `m ∣ n`.
