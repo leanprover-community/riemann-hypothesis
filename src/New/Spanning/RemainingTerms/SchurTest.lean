@@ -1,8 +1,6 @@
 module
 
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.RemainingTerms.OneRealPlace
 import New.Spanning.Unfolding.AmplitudeSums
 public import New.Spanning.Unfolding.CutoffIntegral
