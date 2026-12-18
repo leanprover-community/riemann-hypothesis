@@ -462,8 +462,7 @@ lemma finite_Z1 [IsLocalGalois Γ k A] ⦃R : Type⦄ [CommRing R] (M : Discrete
       fun g g' ↦ by simpa [hz_mul z] using! h_equiv f g _⟩,
       by simp [Subtype.ext_iff, funext_iff, ← map_nsmul]⟩
   refine .of_injective (fun z ↦ (fun q : Γ ⧸ U.toSubgroup ↦ z.val q.out, res z)) fun y z hyz ↦ ?_
-  have h_out_eq : (fun q : Γ ⧸ U.1 ↦ y.val q.out) = fun q ↦ z.val q.out := congrArg Prod.fst hyz
-  have h_res_eq : res y = res z := congrArg Prod.snd hyz
+  obtain ⟨h_out_eq, h_res_eq⟩ := Prod.mk.inj hyz
   ext g
   obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U g
   -- Characters with values in `Ωˣ` separate the points of `M`, so `y` and `z` agree on `U`.
