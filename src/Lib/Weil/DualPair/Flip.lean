@@ -484,9 +484,9 @@ private lemma Modulus.flipCoords_map_vacTranslate {c : (Ô E)ˣ}
   have h_vec : idem 𝔪.places • -(↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ matrixToVec v =
       (flipCoords (s := s) hc_neg (neg_neg t).symm).finEquiv
         (star (idem 𝔪.places • (↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ y)) := by
-    simp [y, flipCoords, starCoordEquiv, funext_iff, matrixToVec]
-    intro i j
-    linear_combination (-(idem 𝔪.places * ((↑𝔪.generator⁻¹ : 𝔸f E) * (v i j : 𝔸f E)))) * hc
+    have h_entry (x : 𝔸f E) : (c : 𝔸f E) * (x * star (c : 𝔸f E)) = -x := by
+      linear_combination x * hc
+    simp [y, flipCoords, starCoordEquiv, funext_iff, matrixToVec, ← mul_assoc, h_entry]
   rw [vacTranslate, h_vec, ← apply_finVec, map_rho, map_vacElem, ← projOn_vacElem (S := 𝔪.places),
     ← 𝔪.schrodingerOp_char_eq_translate_projOn, projOn_vacElem]
   congr with x
@@ -622,9 +622,11 @@ lemma Modulus.exists_modKernel_flip (c : (Ô E)ˣ) (hc : star (c : 𝔸f E) * c 
   let l : G E t := (1, scalarFin m (divStar (star α)))
   have h_point : (T.x : Matrix m m (𝔸 E)) * l.adeleMatrix = star (flipIdele (-c) 1 : 𝔸 E) •
     V.x := by
-    simp [l, ← hV, val_flipIdele, smul_smul, Prod.star_def, adeleMatrix_scalarFin, coe_divStar]
-    congr 2
-    linear_combination (star ((α : (𝔸f E)ˣ) : 𝔸f E) * ↑(α : (𝔸f E)ˣ)⁻¹) * hc
+    have h_fin : -(star (c : 𝔸f E) * star α.val * (α⁻¹ : (𝔸f E)ˣ).val * (c : 𝔸f E)) =
+        star α.val * (α⁻¹ : (𝔸f E)ˣ).val := by
+      linear_combination -(star α.val * (α⁻¹ : (𝔸f E)ˣ).val) * hc
+    simp [l, ← hV, val_flipIdele, smul_smul, Prod.star_def, adeleMatrix_scalarFin, coe_divStar,
+      h_fin]
   have hc_neg : star ((-c : (Ô E)ˣ) : 𝔸f E) * ((-c : (Ô E)ˣ) : 𝔸f E) = -1 := by simpa using hc
   -- `exists_pairTheta_flip`: a number `z` of modulus one relates the theta function of `(V, S)` at
   -- `(g, h)` to that of `(S, T)` at `(h, l g)`, for the datum moved by `flipCoords`.
