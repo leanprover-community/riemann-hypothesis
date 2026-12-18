@@ -763,7 +763,7 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
   loss := 2 / P.modulus α
   isCompact_ofSize j := isCompact_O.preimage_smul (α ^ j)
   two_le_loss := two_le_two_div_modulus hα
-  loss_ne_top := by simp [div_eq_top]
+  loss_ne_top := by simp
   pairs_le := h.zeta_le_and_le_card.2.1
   one_le_kernelBound := by simp [data_normalised]
   levelUnit_mem_ofSize := by simp [hα, h.integral_data, mul_mem]
@@ -784,7 +784,7 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
     rw [closePairs_eq]
     refine ⟨fun k ↦ by simpa [pow_succ', mul_assoc] using mul_mem hα (h₁ k), fun k ↦ ?_⟩
     convert integers.mul_mem hM (integers.sub_mem (h₁ k) (h₂ k)) using 1
-    simp
+    simp only [Units.val_pow_eq_pow_val, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pow_one]
     ring
   modulus_le j u hu := (inv_modulus_pow_le α j).trans'
          (by simpa [mul_comm] using modulus_le_one (α ^ j * u) hu)
