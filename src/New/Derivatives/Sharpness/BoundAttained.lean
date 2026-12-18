@@ -413,6 +413,28 @@ lemma exists_le_norm_coeff_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Pri
       rw [← norm_mul, ← map_mul, h_vac]
     _ ≤ _ := h_indicator_bound
 
+/-- If each loss product at an infinite place is at most `B ^ D.lossFactorCount` for a positive
+real `B`, then the integer factor formed by `D.M ^ (D.f * 12)` and the squared loss products is
+bounded by the corresponding exponential in `Real.log D.M` and `Real.log B`. -/
+private lemma mul_prod_lossProduct_sq_le_exp {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
+    {B : ℝ} (hB : 0 < B)
+    (h_loss : ∀ τ : D.Φ, (D.lossProduct (l τ) : ℝ) ≤ B ^ D.lossFactorCount) :
+    ((D.M ^ (D.f * 12) * ∏ τ : D.Φ, D.lossProduct (l τ) ^ 2 : ℕ) : ℝ) ≤
+      exp (12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log B) := by
+  calc _ ≤ (D.M : ℝ) ^ (D.f * 12) * ∏ _τ : D.Φ, (B ^ D.lossFactorCount) ^ 2 := by
+        push_cast
+        gcongr with τ _
+        exact h_loss τ
+    _ = exp (Real.log D.M) ^ (D.f * 12) *
+          (exp (Real.log B) ^ D.lossFactorCount) ^ (2 * D.f) := by
+        rw [exp_log (Nat.cast_pos.2 (NeZero.pos D.M)), exp_log hB, prod_const,
+          Finset.card_univ, ← pow_mul]
+    _ = _ := by
+        simp only [← exp_natCast_mul, ← exp_add]
+        congr 1
+        push_cast
+        ring
+
 /-- Let `D` be admissible data for the parameters `P`, with CM field `E = D.E`, whose `f = D.f`
 infinite places form `D.Φ`. For degrees `l ≤ κ + x ^ 42` at the weights `κ = D.weight`, all
 conjugates of `t = M ^ (12 f) c₀ ∏ B_τ ^ 2` are at most `exp (f m b / k)` in absolute value. Here
@@ -446,21 +468,8 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
     exact add_le_add ((Nat.cast_le.2 tsub_le_self).trans
       ((hl τ).trans (weight_add_x_pow_le_two_mul_b D τ))) le_rfl
   have h_int : ((D.M ^ (D.f * 12) * ∏ τ : D.Φ, D.lossProduct (l τ) ^ 2 : ℕ) : ℝ) ≤
-      exp (12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log lossBase) := by
-    have h_lossBase_pos : 0 < lossBase := by positivity
-    calc _ ≤ (D.M : ℝ) ^ (D.f * 12) * ∏ _τ : D.Φ, (lossBase ^ D.lossFactorCount) ^ 2 := by
-          push_cast
-          gcongr with τ _
-          exact h_loss τ
-      _ = exp (Real.log D.M) ^ (D.f * 12) *
-            (exp (Real.log lossBase) ^ D.lossFactorCount) ^ (2 * D.f) := by
-          rw [exp_log (Nat.cast_pos.2 (NeZero.pos D.M)), exp_log h_lossBase_pos, prod_const,
-            Finset.card_univ, ← pow_mul]
-      _ = _ := by
-          simp only [← exp_natCast_mul, ← exp_add]
-          congr 1
-          push_cast
-          ring
+      exp (12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log lossBase) :=
+    mul_prod_lossProduct_sq_le_exp D (by positivity) h_loss
   have h_exponent : 12 * D.f * Real.log D.M + 2 * D.f * D.lossFactorCount * Real.log lossBase +
       12 * (P.constantBound * D.q₁ ^ 2) ≤ D.f * D.m / D.k * D.b := by
     rw [h_lossBase, lossFactorCount]
