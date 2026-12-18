@@ -1,6 +1,6 @@
 module
 
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TotalExternalProduct
 public import Lib.Cohomology.Etale.BijectiveComparisons -- shake: keep (instance attribute)
 
 /-!
@@ -81,7 +81,7 @@ def abTensor : AbFunctor C ⥤ AbFunctor C ⥤ AbFunctor C :=
 on the pure tensors `a ⊗ b`. -/
 lemma abTensor_hom_ext {f g : abTensor F G ⟶ G'}
     (h_tmul : ∀ (c : C) (a : F.obj c) (b : G.obj c), f c (a ⊗ₜ b) = g c (a ⊗ₜ b)) : f = g :=
-  NatTrans.ext (funext fun c ↦ addCommGrp_tensor_hom_ext (h_tmul c))
+  objectwiseTensor.hom_ext h_tmul
 
 /-- Every value F(c) of the functor F from C to abelian groups is a flat ℤ-module. -/
 class HasFlatValues (F : AbFunctor C) where
@@ -91,27 +91,20 @@ class HasFlatValues (F : AbFunctor C) where
 instance (φ : C' ⥤ C) [HasFlatValues F] : HasFlatValues (C := C') (φ ⋙ F) :=
   ⟨fun c ↦ HasFlatValues.flat (φ.obj c)⟩
 
-instance : (abTensor F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ tmul_add ..⟩
+instance [HasFlatValues F] : F.HasFlatValues :=
+  ⟨HasFlatValues.flat⟩
 
-instance : (abTensor.flip F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ add_tmul ..⟩
+instance : (abTensor F).Additive :=
+  inferInstanceAs ((objectwiseTensor C).obj F).Additive
 
-/-- An additive functor between functor categories that sends exact short complexes to exact
-short complexes is an exact functor. -/
-lemma IsExactFunctor.of_map_exact (Ξ : AbFunctor C ⥤ AbFunctor C') [Ξ.Additive]
-    (h_exact : ∀ S : ShortComplex (AbFunctor C), S.Exact → (S.map Ξ).Exact) :
-    IsExactFunctor Ξ := by
-  obtain ⟨_, _⟩ := (Ξ.exact_tfae.out 2 4 :).mp h_exact
-  exact ⟨⟩
+instance : (abTensor.flip F).Additive :=
+  inferInstanceAs ((objectwiseTensor C).flip.obj F).Additive
 
 instance [HasFlatValues F] : IsExactFunctor (abTensor F) :=
-  -- Exactness is tested object by object, where it is the flatness of `F.obj c`.
-  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).lTensor_exact _
-    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
+  inferInstanceAs (IsExactFunctor ((objectwiseTensor C).obj F))
 
 instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) :=
-  -- The same argument, with the flat factor on the right.
-  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).rTensor_exact _
-    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
+  inferInstanceAs (IsExactFunctor ((objectwiseTensor C).flip.obj F))
 
 /-! ### Total cohomology and the Yoneda product -/
 
@@ -161,19 +154,11 @@ extends the Yoneda composition of homogeneous classes. The `choose` makes no rea
 keeps the formula from unfolding. See `TotalH.comp_def` and `TotalH.comp_of`. -/
 @[irreducible]
 def TotalH.comp : TotalH M N →+ TotalH N F →+ TotalH M F :=
-  (@exists_eq (TotalH M N →+ TotalH N F →+ TotalH M F)
-    (toAddMonoid fun a ↦
-      (toAddMonoid fun b ↦
-        ((bilinearComp M N F a b (a + b) rfl).compr₂
-          (DirectSum.of (H M F) (a + b))).flip).flip)).choose
+  (@exists_eq (TotalH M N →+ TotalH N F →+ TotalH M F) TotalExt.comp).choose
 
-/-- `comp` is the biadditive extension to the direct sums of the Yoneda compositions
-`Ext^a(M, N) × Ext^b(N, F) → Ext^(a + b)(M, F)`. -/
+/-- `comp` agrees with `CategoryTheory.Abelian.TotalExt.comp`. -/
 lemma TotalH.comp_def :
-    (comp : TotalH M N →+ TotalH N F →+ TotalH M F) =
-      toAddMonoid fun a : ℕ ↦ (toAddMonoid fun b : ℕ ↦
-        ((bilinearComp M N F a b (a + b) rfl).compr₂
-          (DirectSum.of (H M F) (a + b))).flip).flip := by
+    (comp : TotalH M N →+ TotalH N F →+ TotalH M F) = TotalExt.comp := by
   unfold comp
   exact exists_eq.choose_spec
 
@@ -182,8 +167,8 @@ lemma TotalH.comp_def :
 lemma TotalH.comp_of (x : H M N a) (y : H N F b) (h : a + b = n) :
     comp (DirectSum.of (H M N) a x) (DirectSum.of (H N F) b y) =
       DirectSum.of (H M F) n (x.comp y h) := by
-  subst h
-  simp [comp_def]
+  rw [comp_def]
+  exact TotalExt.comp_of_of x y h
 
 /-- A class x in Ext^n(N,F), as the element of the total group ⊕_m Ext^m(N,F) concentrated in
 degree n. -/
@@ -202,18 +187,19 @@ obtained by applying `Φ` in each degree. See `TotalH.map_def` and `TotalH.map_o
 `Ext` groups. -/
 @[irreducible, elab_without_expected_type]
 def map : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F) :=
-  (@exists_eq (TotalH N F →+ TotalH (Φ N) (Φ F)) (DirectSum.map (Φ.mapExtAddHom N F))).choose
+  (@exists_eq (TotalH N F →+ TotalH (Φ N) (Φ F)) (TotalExt.map Φ)).choose
 
-/-- `map Φ` is the direct sum of the maps induced by `Φ` on `Ext` in each degree. -/
+/-- `map Φ` agrees with `CategoryTheory.Abelian.TotalExt.map Φ`. -/
 @[local simp]
 lemma map_def :
-    map Φ =
-      (DirectSum.map (Φ.mapExtAddHom N F) : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) := by
+    map Φ = (TotalExt.map Φ : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) := by
   unfold map
   exact exists_eq.choose_spec
 
 lemma map_map (Θ : (C' ⥤ Ab) ⥤ AbFunctor A) [IsExactFunctor (C' := A) Θ] (x : TotalH N F) :
-    map Θ (map Φ x) = map (Φ ⋙ Θ) x := by aesop (add simp mapExactFunctor_mapExactFunctor)
+    map Θ (map Φ x) = map (Φ ⋙ Θ) x := by
+  simp only [map_def]
+  exact TotalExt.map_map Φ Θ x
 
 /-- For an exact functor Φ and u in total Ext(ΦF,K), the additive map x ↦ Φx·u (Yoneda product)
 from total Ext(N,F) to total Ext(ΦN,K). -/
@@ -222,22 +208,10 @@ def mapThenComp {K : AbFunctor C'} (u : TotalH (Φ F) K) : TotalH N F →+ Total
 
 variable {Φ Ψ} {x : TotalH M N} (r : R) (y : TotalH N F)
 
-/-- Associativity of the Yoneda product on `TotalH`, reduced by biadditivity to
-homogeneous `Ext` classes. -/
+/-- Associativity of the Yoneda product on `TotalH`. -/
 lemma comp_assoc (y : TotalH N F) (z : TotalH F G) : comp (comp x y) z = comp x (comp y z) := by
-  -- Both sides are additive in each variable, so reduce to homogeneous classes.
-  induction z using DirectSum.induction_on with
-  | zero => simp
-  | add z z' hz hz' => simp_all
-  | of c z =>
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | add y y' hy hy' => simp_all
-    | of b y =>
-      induction x using DirectSum.induction_on with
-      | zero => simp
-      | add x x' hx hx' => simp_all
-      | of a x => simp [add_assoc, comp_of, Ext.comp_assoc]
+  simp only [comp_def]
+  exact TotalExt.comp_assoc x y z
 
 /-- A morphism f: N → F as a degree-zero element of total Ext(N,F). -/
 abbrev homClass (f : N ⟶ F) : TotalH N F := DirectSum.of (H N F) 0 (mk₀ f)
@@ -251,22 +225,17 @@ abbrev pullbackAlong (f : N ⟶ F) : TotalH F G →+ TotalH N G := comp (homClas
 lemma map_of (x : H N F a) :
     map Φ (DirectSum.of (H N F) a x) =
       DirectSum.of (H (Φ.obj N) (Φ.obj F)) a (x.mapExactFunctor Φ) := by
-  simp [map_def]
+  rw [map_def]
+  exact TotalExt.map_of Φ x
 
-lemma map_homClass : map Φ (homClass f) = homClass (Φ.map f) := by simp [mapExactFunctor_mk₀]
+lemma map_homClass : map Φ (homClass f) = homClass (Φ.map f) := by
+  rw [map_def]
+  exact TotalExt.map_mk₀ Φ f
 
-/-- Compatibility of an exact functor `Φ` with Yoneda composition on `TotalH`,
-reduced by additivity to homogeneous `Ext` classes. -/
+/-- Compatibility of an exact functor `Φ` with Yoneda composition on `TotalH`. -/
 lemma map_comp : map Φ (comp x y) = comp (map Φ x) (map Φ y) := by
-  -- Both sides are additive in `x` and `y`, so reduce to homogeneous classes.
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x x' hx hx' => simp_all
-  | of a x =>
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | add y y' hy hy' => simp_all
-    | of b y => simp [comp_of, mapExactFunctor_comp]
+  simp only [map_def, comp_def]
+  exact TotalExt.map_comp Φ x y
 
 /-- An exact functor commutes with the pull-back along a morphism `f`. -/
 lemma map_pullbackAlong {f : G ⟶ M} :
@@ -304,36 +273,30 @@ lemma toTotalH_comp_homClass_eq {x : H M N n} {y : H F G n} {α : M ⟶ F} {β :
 
 @[simp]
 lemma comp_id : comp x (homClass (𝟙 N)) = x := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x x' hx hx' => simp_all
-  | of a x => simp
+  rw [comp_def]
+  exact TotalExt.comp_mk₀_id x
 
 /-- Pulling back along `f` is `New.Variety.H.map` in every degree. -/
-lemma pullbackAlong_eq_map : pullbackAlong f = DirectSum.map (H.map G f) := by
-  aesop (add simp comp_of)
+lemma pullbackAlong_eq_map : pullbackAlong f = DirectSum.map (H.map G f) :=
+  AddMonoidHom.ext fun x ↦ by
+    simp only [pullbackAlong, comp_def]
+    exact TotalExt.mk₀_comp f x
 
 /-- Pulling back along the identity `𝟙 M` fixes every class (`pullbackAlong (𝟙 M) x = x`). -/
 lemma pullbackAlong_id : pullbackAlong (𝟙 M) x = x := by
-  ext
-  simp [pullbackAlong_eq_map]
+  simp only [pullbackAlong, comp_def]
+  exact TotalExt.mk₀_id_comp x
 
 lemma map_id : map (𝟭 (AbFunctor C)) x = x := by
-  ext n
-  -- The identity functor fixes every class.
-  have h_id : (𝟭 (AbFunctor C)).mapExtAddHom M N n (x n) = x n := (x n).id_mapExactFunctor
-  simpa using h_id
+  rw [map_def]
+  exact TotalExt.map_id x
 
 /-- For a natural transformation `η : Φ ⟶ Ψ` of exact functors, pushing `Φ x` along `η F` equals
 pulling `Ψ x` back along `η N`. -/
 lemma naturality (η : Φ ⟶ Ψ) (x : TotalH N F) :
     comp (map Φ x) (homClass (η F)) = pullbackAlong (η N) (map Ψ x) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp only [_root_.map_zero, AddMonoidHom.zero_apply]
-  | of n x =>
-    rw [map_of, map_of]
-    exact toTotalH_comp_homClass_eq (mapExactFunctor_naturality η x)
-  | add x y hx hy => simp only [_root_.map_add, AddMonoidHom.add_apply, hx, hy]
+  simp only [pullbackAlong, comp_def, map_def]
+  exact TotalExt.comp_map_mk₀ Φ η x
 
 /-- The action of a scalar `r` of `R` on the coefficients `F` (`CoeffAction R F` gives each `r` an
 endomorphism `CoeffAction.act r` of `F`) is the product with the class of its action map. -/
@@ -392,28 +355,9 @@ lemma exact_precomp {ξ : H M N e} {ζ : H G M b}
       y = 0 ∨ ∃ (a : ℕ) (ha : e + a = n) (x : Abelian.Ext N F a), ξ.comp (b := a) x ha = y)
     (h_comp : ζ.comp ξ rfl = 0) :
     Exact (comp (F := F) ξ.toTotalH) (comp ζ.toTotalH) := by
-  classical
-  -- The composite vanishes by `h_comp`. A class `y` killed by `ζ` is the sum of its homogeneous
-  -- parts; each part is killed by `ζ`, so by `h_ker` it is zero or comes from `ξ`.
-  have h_composite (x : TotalH N F) : comp ζ.toTotalH (comp ξ.toTotalH x) = 0 := by
-    simp [← comp_assoc, comp_of ζ ξ rfl, h_comp]
-  refine .of_comp_of_mem_range (funext h_composite) fun y hy ↦ ?_
-  have h_part (z : TotalH M F) (n m : ℕ) (hm : b + n = m) :
-      ζ.comp (z n) hm = comp ζ.toTotalH z m := by
-    induction z using DirectSum.induction_on with
-    | zero => simp
-    | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
-    | of i w =>
-      subst hm
-      rw [comp_of ζ w rfl]
-      obtain rfl | h_ne := eq_or_ne i n
-      · simp
-      · simp [of_apply, h_ne]
-  rw [← sum_support_of y]
-  refine (comp ξ.toTotalH).range.sum_mem fun n _ ↦ ?_
-  rcases h_ker (y := y n) (fun m hm ↦ by simp [h_part, hy]) with h_zero | ⟨a, ha, x, hx⟩
-  · simp [h_zero]
-  · exact ⟨DirectSum.of (H N F) a x, by rw [← hx, comp_of]⟩
+  simp only [comp_def]
+  exact TotalExt.exact_comp_of_of h_comp fun n m hm y hy ↦
+    h_ker fun m' hm' ↦ by subst hm hm'; exact hy
 
 /-- The long exact sequence of a short exact sequence `S` in the first variable, as an exact
 triangle of total groups: pull-back along `S.g`, pull-back along `S.f` and composition with the
@@ -425,26 +369,8 @@ lemma exact_triangle (h : S.ShortExact) (F : AbFunctor C) :
     Exact (pullbackAlong (G := F) S.f) (comp h.extClass.toTotalH) ∧
     -- (c) at the classes on the quotient
     Exact (comp (F := F) h.extClass.toTotalH) (pullbackAlong S.g) := by
-  -- By `exact_precomp` it is enough to argue degree by degree, in the long exact Ext sequence `L`.
-  let L := LongExactSeq.contravariant h F
-  -- The zero of `H` is the zero of Mathlib's group structure on `Ext`, in which Mathlib and `L`
-  -- state their results.
-  have h_zero {X Y : AbFunctor C} {m : ℕ} {z : H X Y m} :
-      z = 0 ↔ z = (letI := Ext.instAddCommGroup (X := X) (Y := Y) (n := m); 0) := .rfl
-  have h_f_g : (mk₀ S.f).comp (mk₀ S.g) (zero_add 0) = 0 := by simp
-  have h_extClass_f : h.extClass.comp (mk₀ S.f) rfl = 0 := h_zero.2 h.extClass_comp
-  have h_g_extClass : (mk₀ S.g).comp h.extClass rfl = 0 := h_zero.2 h.comp_extClass
-  refine ⟨exact_precomp (fun {n y} hy ↦ ?_) h_f_g,
-    exact_precomp (fun {n y} hy ↦ ?_) h_extClass_f,
-    exact_precomp (fun {n y} hy ↦ ?_) h_g_extClass⟩
-  · exact .inr ⟨n, zero_add n, (L.exact_f_g n y).1 (h_zero.1 (hy n (zero_add n)))⟩
-  · exact .inr ⟨n, zero_add n, (L.exact_g_delta n y).1 (h_zero.1 (hy (n + 1) (add_comm 1 n)))⟩
-  · rcases n with _ | n
-    · -- in degree 0 nothing comes from the extension class, but the first map is injective
-      exact .inl (h_zero.2
-        ((injective_iff_map_eq_zero (L.f 0)).1 L.injective_f y (h_zero.1 (hy 0 rfl))))
-    · exact .inr ⟨n, add_comm 1 n,
-        (L.exact_delta_f n y).1 (h_zero.1 (hy (n + 1) (zero_add (n + 1))))⟩
+  simp only [pullbackAlong, comp_def]
+  exact TotalExt.exact_triangle h F
 
 /-- The cohomology Ext(`freeAb (reprBy c)`, G) of the free abelian functor ℤ[Hom(c, −)] on a
 representable functor is concentrated in degree zero. -/
@@ -480,18 +406,22 @@ of M ⊗ y and x ⊗ G in total Ext(M ⊗ N, F ⊗ G). -/
 def TotalH.cup : TotalH ((abTensor.obj M).obj N) ((abTensor.obj F).obj G) :=
   (y.map (abTensor M)).comp (F := abTensor F G) (x.map (abTensor.flip G))
 
+private lemma TotalH.cup_eq_totalExt :
+    TotalH.cup x y = TotalExt.externalProduct x y := by
+  simp only [TotalH.cup, comp_def, map_def, TotalExt.externalProduct_apply]
+  rfl
+
 /-- Pushing the first factor along `β` pushes the external product along `β ⊗ G`. -/
 lemma TotalH.cup_comp_homClass_left (β : F ⟶ F') :
     cup (comp x (homClass (F := F') β)) y = comp (cup x y) (homClass (abTensor.map β G)) := by
-  simp [cup, map_comp, comp_assoc_of_eq, mapExactFunctor_mk₀]
+  simp only [cup_eq_totalExt, comp_def]
+  exact TotalExt.externalProduct_comp_mk₀_left β x y
 
 /-- Pushing the second factor along `γ` pushes the external product along `F ⊗ γ`. -/
 lemma TotalH.cup_comp_homClass_right (γ : G ⟶ G') :
     cup x (comp y (homClass (F := G') γ)) = comp (cup x y) (homClass ((abTensor F).map γ)) := by
-  -- `γ` sits between the classes of `y` and `x`; naturality moves it past the class of `x`.
-  have h_flip (P : AbFunctor C) : (abTensor.obj P).map γ = (abTensor.flip.map γ).app P := rfl
-  rw [cup, cup, map_comp_assoc, comp_assoc, map_homClass, h_flip M, h_flip F]
-  exact congrArg (comp (map (abTensor.obj M) y)) (naturality (abTensor.flip.map γ) x).symm
+  simp only [cup_eq_totalExt, comp_def]
+  exact TotalExt.externalProduct_comp_mk₀_right γ x y
 
 variable {K : AbFunctor C} (μ : abTensor F G ⟶ K) (x : H M F a) (y : H N G b)
 
@@ -503,15 +433,20 @@ N, K): their external product pushed along μ: F ⊗ G → K.
 `New.Variety.TotalH.map`. -/
 @[elab_without_expected_type]
 def cup (h : b + a = n) : H ((abTensor.obj M).obj N) K n :=
-  push ((abTensor.obj M).obj N) μ n
-    ((y.mapExactFunctor (abTensor M)).comp (x.mapExactFunctor (abTensor.flip G)) h)
+  ((y.mapExactFunctor (abTensor M)).comp (x.mapExactFunctor (abTensor.flip G)) h).comp
+    (mk₀ μ) (add_zero n)
+
+private lemma cup_eq_externalProduct (h : b + a = n) :
+    cup μ x y h = Ext.externalProduct μ x y (add_comm a b ▸ h) :=
+  (Ext.externalProduct_def μ x y (add_comm a b ▸ h)).symm
 
 /-- On homogeneous classes, the external product of total classes followed by `μ` is
 `New.Variety.cup`. -/
 lemma TotalH.cup_of (h : b + a = n) :
     comp (cup (DirectSum.of (H M F) a x) (DirectSum.of (H N G) b y)) (homClass μ) =
       DirectSum.of (H ((abTensor.obj M).obj N) K) n (Variety.cup μ x y h) := by
-  simp [cup, Variety.cup, h, push]
+  simp only [cup_eq_totalExt, comp_def, cup_eq_externalProduct]
+  exact TotalExt.externalProduct_of_of_comp_mk₀ μ x y (add_comm a b ▸ h)
 
 /-- The product `New.Variety.cup` is natural in both spaces. Here `H N F n` is `Ext^n(N, F)` for
 functors from `C` to abelian groups, `⊗` is their pointwise tensor product `abTensor`, and `H.map`
@@ -525,27 +460,8 @@ lemma cup_map {M' : AbFunctor C} [HasFlatValues M'] (hn : b + a = n) (α : M' �
     (h : γ' ≫ (abTensor.map α).app N' ≫ (abTensor.obj M).map β = γ) :
     H.map K γ n (cup μ x y hn) =
       H.map K γ' n (cup μ (H.map F α a x) (H.map G β b y) hn) := by
-  -- On the right `α` sits between the classes of `y` and `x`; naturality moves it past the class
-  -- of `y` to the space, where `γ'`, `α` and `β` compose to `γ` by `h`.
-  let z : H ((abTensor.obj M).obj G) K a :=
-    push ((abTensor.obj M).obj G) μ a (x.mapExactFunctor (abTensor.flip.obj G))
-  have h_nat :
-      push ((abTensor.obj M').obj N) ((abTensor.map α).app G) b
-          (y.mapExactFunctor (abTensor.obj M')) =
-        H.map ((abTensor.obj M).obj G) ((abTensor.map α).app N) b
-          (y.mapExactFunctor (abTensor.obj M)) :=
-    mapExactFunctor_naturality (abTensor.map α) y
-  calc H.map K γ n (cup μ x y hn)
-      = H.map K (γ' ≫ (abTensor.obj M').map β) n
-          ((H.map ((abTensor.obj M).obj G) ((abTensor.map α).app N) b
-            (y.mapExactFunctor (abTensor.obj M))).comp z hn) := by
-        simp [z, cup, H.push, H.map, Ext.comp_assoc, hn, h]
-    _ = H.map K (γ' ≫ (abTensor.obj M').map β) n
-          ((push ((abTensor.obj M').obj N) ((abTensor.map α).app G) b
-            (y.mapExactFunctor (abTensor.obj M'))).comp z hn) := by
-        rw [h_nat]
-    _ = H.map K γ' n (cup μ (H.map F α a x) (H.map G β b y) hn) := by
-        simp [z, cup, H.push, H.map, Ext.comp_assoc, hn, mapExactFunctor_comp, mapExactFunctor_mk₀]
+  simp only [cup_eq_externalProduct]
+  exact Ext.mk₀_comp_externalProduct μ x y (add_comm a b ▸ hn) α β h
 
 variable {F' : AbFunctor C'} {c : Comparison F F'}
 
@@ -608,23 +524,11 @@ lemma Comparison.pull_comp_restrictAlong {N N' : AbFunctor A} {Θ : C ⥤ A} {Θ
   simpa [h, pull, H.map, H.push, mapExtAddHom, mapExactFunctor_comp,
     mapExactFunctor_mapExactFunctor, Ext.comp_assoc] using! h_total
 
-/-- Restricting a cup product along `c.functor` and pushing along `c.coeffHom` gives the
-`μ'`-cup product of the restricted and pushed classes, whenever `c` carries `μ` to `μ'`. -/
-private lemma Comparison.push_mapExactFunctor_cup {M M' : AbFunctor C}
-    [HasFlatValues F] [HasFlatValues F'] [HasFlatValues M]
-    {μ : (abTensor.obj F).obj F ⟶ F} {μ' : (abTensor.obj F').obj F' ⟶ F'} (hμ :
-      (abTensor.map c.coeffHom).app (c.functor ⋙ F) ≫ (abTensor.obj F').map c.coeffHom ≫ μ' =
-        c.functor.whiskerLeft μ ≫ c.coeffHom)
-    (x : H M F a) (y : H M' F b) (h : b + a = n) :
-    c.pushRestrict (cup μ x y h) = cup μ' (c.pushRestrict x) (c.pushRestrict y) h := by
-  have h_nat := congrArg (push _ ((abTensor.map c.coeffHom).app F' ≫ μ') a)
-    (mapExactFunctor_naturality (abTensor.flip.map c.coeffHom) (c.restrictClass x))
-  -- Simplify `h_nat` in place: stated in simplified form it would need the degree equations
-  -- written out.
-  simp [hμ, H.push, mapExactFunctor_mapExactFunctor, H.map] at h_nat
-  simp [Comparison.pushRestrict, Comparison.restrictClass, cup, ← h_nat, H.push,
-    mapExactFunctor_comp, mapExactFunctor_mapExactFunctor, mapExactFunctor_mk₀]
-  rfl -- restricting along `c.functor` commutes with `⊗` by definition
+private lemma Comparison.pull_eq_extComparison {N : AbFunctor C} {N' : AbFunctor C'}
+    (α : N' ⟶ c.functor ⋙ N) (n : ℕ) (x : H N F n) :
+    c.pull α n x = Functor.extComparison c.functor c.coeffHom α n x := by
+  rw [Comparison.pull, Functor.extComparison_apply]
+  rfl
 
 /-- Let `c` be a comparison from `F` on `C` to `F'` on `C'`, let `η : Θ' ⟶ c.functor ⋙ Θ` be a
 natural transformation, and let `x ∈ H (Θ ⋙ N) F a` and `y ∈ H (Θ ⋙ N') F b` be Ext classes with
@@ -639,19 +543,16 @@ lemma Comparison.pull_cup {N N' : AbFunctor A} {Θ : C ⥤ A} {Θ' : C' ⥤ A}
     (x : H (Θ ⋙ N) F a) (y : H (Θ ⋙ N') F b) (h : b + a = n) :
     c.pull (whiskerRight η ((abTensor.obj N).obj N')) n (cup μ x y h :) =
       cup μ' (c.pull (whiskerRight η N) a x) (c.pull (whiskerRight η N') b y) h := by
-  -- A pull-back is restriction along `c.functor` and push along `c.coeffHom`, then pull-back along
-  -- `η`; the product commutes with each of the two steps. The restrictions are taken between the
-  -- categories `AbFunctor C` and `AbFunctor C'`, in which `H` is stated.
-  let x' : H (c.functor ⋙ Θ ⋙ N) F' a := c.pushRestrict x
-  let y' : H (c.functor ⋙ Θ ⋙ N') F' b := c.pushRestrict y
-  -- Second step: `η` on a tensor product is `η` on each factor, so `cup_map` applies.
-  have h_eta : 𝟙 _ ≫ (abTensor.map (whiskerRight η N)).app (Θ' ⋙ N') ≫
-      (abTensor.obj _).map (whiskerRight η N') = whiskerRight η ((abTensor.obj N).obj N') :=
+  have h_eta : (((objectwiseTensor C').map (whiskerRight η N)).app (Θ' ⋙ N') ≫
+      ((objectwiseTensor C').obj (c.functor ⋙ Θ ⋙ N)).map (whiskerRight η N') :
+        _ ⟶ c.functor ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')) =
+      whiskerRight η ((abTensor.obj N).obj N') :=
     abTensor_hom_ext fun _ _ _ ↦ rfl
-  have h_map : H.map F' (whiskerRight η ((abTensor.obj N).obj N')) n (cup μ' x' y' h) =
-      cup μ' (H.map F' (whiskerRight η N) a x') (H.map F' (whiskerRight η N') b y') h :=
-    (cup_map μ' x' y' h _ _ h_eta).trans (map_id _)
-  exact (congrArg (H.map F' _ n) (c.push_mapExactFunctor_cup hμ x y h)).trans h_map
+  have h_main := Functor.extComparison_externalProduct c.functor c.coeffHom c.coeffHom c.coeffHom
+    hμ x y (whiskerRight η N) (whiskerRight η N') (add_comm a b ▸ h)
+  rw [← pull_eq_extComparison, ← pull_eq_extComparison, ← pull_eq_extComparison, h_eta] at h_main
+  rw [cup_eq_externalProduct, cup_eq_externalProduct]
+  exact h_main
 
 end New.Variety
 
