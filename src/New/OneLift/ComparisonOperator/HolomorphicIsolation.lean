@@ -500,7 +500,7 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
     calc _ = ∫ h, star (F (z * (rot θ, 1) * (h, 1))) * K θ h * holMinorsPi s u' h *
           starRingEnd ℂ (∏ τ, ∏ i, ↑((θ.toCircle ^ o i) ^ u τ i)⁻¹) := by
           congr with h
-          simp [W, mul_assoc z]
+          simp only [W, map_mul, mul_assoc z, Prod.mk_mul_mk, mul_one, Complex.star_def]
           ring
       _ = 0 := by rw [integral_mul_const, hK_orth, zero_mul]
   -- As `h ↦ F (z h)` is holomorphic of weight `u`, this quotient has circle mean `m_u * F z`.
