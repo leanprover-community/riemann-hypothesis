@@ -75,6 +75,7 @@ variable {p : ℕ} [ThePrime p] {d : Type}
   (c : Chart) [Fintype d] [DecidableEq d]
   (U : Matrix d d BPlus) (h : ℕ) (v : Ainfˣ)
 
+/-- The element `tau` of `A_inf` is nonzero (since `theta tau ≠ 0`). -/
 @[simp]
 lemma tau_ne_zero : tau ≠ 0 := ne_zero_of_map theta_tau_ne_zero
 
@@ -654,6 +655,7 @@ def _root_.New.Period.HasInvariantColumns (ρ : Representation ℤ_[p] Γ T) (e 
 noncomputable def matrixIncl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax :=
   (ofId BPlus Bmax).mapMatrix
 
+/-- `matrixIncl` acts entrywise via the inclusion `algebraMap BPlus Bmax`. -/
 @[simp]
 lemma matrixIncl_apply (U : Matrix ι ι BPlus) : matrixIncl U = U.map (algebraMap BPlus Bmax) :=
   rfl
