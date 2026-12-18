@@ -479,13 +479,16 @@ G = G_∞ × G_f are the entries of the finite component of `g`. -/
 @[simp]
 lemma G.adeleMatrix_snd (i j : n) : (g.adeleMatrix i j).2 = g.2.val i j := rfl
 
+/-- The adelic matrix of the identity element of `G E s` is the identity matrix. -/
 @[simp]
 lemma G.adeleMatrix_one : adeleMatrix (1 : G E s) = 1 := by simp
 
+/-- Taking the adelic matrix `G.adeleMatrix` respects multiplication in `G E s`. -/
 @[simp]
 lemma G.adeleMatrix_mul (g k : G E s) : (g * k).adeleMatrix = g.adeleMatrix * k.adeleMatrix := by
   simp
 
+/-- The embedding `G.adeleMatrix : G E s → Matrix n n (𝔸 E)` is continuous. -/
 @[fun_prop]
 lemma G.continuous_adeleMatrix : Continuous (adeleMatrix : G E s → Matrix n n (𝔸 E)) := by
   refine continuous_matrix fun i j ↦ Continuous.prodMk (continuous_pi fun w ↦ ?_) ?_
