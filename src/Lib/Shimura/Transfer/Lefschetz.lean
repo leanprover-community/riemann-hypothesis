@@ -452,6 +452,57 @@ private lemma Model.bijOn_tripleClass_fiber (h_neat : IsNeat n 𝔑)
         h_fixed.mem_solutionLattice⟩
     exact ⟨⟨c, ⟨y⟩⟩, ⟨h_mem, by rwa [← r_unique _ h_mem _ ⟨h_fixed, rfl⟩]⟩, rfl⟩
 
+/-- Given a finite set `S` of coincidences at level `i` whose local terms sum to `0` and whose
+fibres under `tripleClass` biject with `Set.range (X.solutionDeckPoint i α p t)`, the unweighted
+marked-pair terms `countTerm True b 1` have finite support and the weighted terms
+`countTerm True b (fun P μ ↦ (localTerm (2 * α) P μ).coeff h)` sum to `0`. -/
+private lemma Model.finite_and_finsum_countTerm_eq_zero_of_coincidences [Nonempty n]
+    (h_neat : IsNeat n 𝔑) (h_reg : IsRegularHecke b) {h : ℕ} (α : Fin ν → 𝓞 E)
+    (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n))
+    {S : Set (Σ _ : (heckeCosetFn b).support, ULift (specOver R ℂ ⟶ X.cover i))}
+    {q : (specOver R ℂ ⟶ X.cover i) → ModuliPoint E n ν}
+    {r : (Σ _ : (heckeCosetFn b).support, ULift (specOver R ℂ ⟶ X.cover i)) → GL n E × n}
+    (S_finite : S.Finite)
+    (sum_zero : ∑ᶠ s ∈ S, heckeCosetFn b s.fst *
+        (localTerm (2 * α) ((r s).fst : Matrix n n E).charpoly (r s).snd).coeff h /
+        (localTerm (2 * α) ((r s).fst : Matrix n n E).charpoly (r s).snd).eval 1 = 0)
+    (hr : ∀ s ∈ S, IsFixedPair b α (q s.snd.down) (r s) ∧
+      invAutInFrame (r s).fst (q s.snd.down).frame = (s.fst : GL n (𝔸f E) ⧸ levelGU n 𝔑))
+    (h_bij : ∀ {p : ModuliPoint E n ν} {t : GL n E × n}, IsFixedPair b α p t →
+      {s ∈ S | tripleClass 𝔑 (q s.snd.down).frame (r s) = tripleClass 𝔑 p.frame t}.BijOn
+        (fun s ↦ s.snd.down) (Set.range (X.solutionDeckPoint i α p t))) :
+    (Function.support (countTerm True b 1)).Finite ∧
+      ∑ᶠ c, countTerm True b (fun P μ ↦ (localTerm (2 * α) P μ).coeff h) c = 0 := by
+  -- A class with non-zero term comes from a coincidence: take the vectors `P = 0`.
+  have support_subset (ω : E[X] → n → ℂ)
+      (c : MulAction.orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n))
+      (hc : countTerm True b ω c ≠ 0) :
+      c ∈ (fun s ↦ tripleClass 𝔑 (q s.snd.down).frame (r s)) '' S := by
+    obtain ⟨p, h_fixed, h_cl_p⟩ := exists_isFixedPair_of_countTerm_ne_zero h_reg α hc
+    obtain ⟨s, ⟨hs, h_cl⟩, -⟩ := (h_bij h_fixed).surjOn ⟨(0, 1), rfl⟩
+    exact ⟨s, hs, h_cl.trans h_cl_p⟩
+  refine ⟨(S_finite.image _).subset (support_subset _), ?_⟩
+  -- Sum over the fibres (`finsum_image_eq_zero_of_fibers`): the term of a class divided by the
+  -- size of its fibre is the local term of the coincidence divided by `|X.deckGroup i|`.
+  have h_sum :
+      ∑ᶠ c ∈ (fun s ↦ tripleClass 𝔑 (q s.snd.down).frame (r s)) '' S,
+        countTerm True b (fun P μ ↦ (localTerm (2 * α) P μ).coeff h) c = 0 := by
+    refine finsum_image_eq_zero_of_fibers S_finite _ sum_zero (D := Nat.card (X.deckGroup i)) fun s
+      hs ↦ ?_
+    obtain ⟨h_fixed, hγ⟩ := hr s hs
+    have h_card :
+        Nat.card {s' ∈ S | tripleClass 𝔑 (q s'.snd.down).frame (r s') =
+            tripleClass 𝔑 (q s.snd.down).frame (r s)} =
+          Nat.card (∀ j : Fin ν, SolutionQuotient (q s.snd.down).frame (r s).fst (α j)) *
+            Nat.card (X.deckGroup i) := by
+      rw [card_congr (h_bij h_fixed).equiv,
+        card_range_of_injective (X.point_comp_deck_injective h_neat i _
+          fun j ↦ solutionLattice (q s.snd.down).frame (r s).fst (α j)),
+        card_prod]
+    rw [h_card, countTerm_mk, ite_eq_left h_fixed.isSignedFrame, hγ, cast_mul,
+      ← eval_one_localTerm h_fixed, div_div]
+  rwa [finsum_mem_def, Set.indicator_eq_self.mpr (support_subset _)] at h_sum
+
 /-- The Lefschetz formula as a sum over marked pairs. Let `𝔑` be neat. If on all large levels `i`
 and for all `α` the combination of the maps `X.leg i q ≫ X.mulMap α`, `q` a coset with coefficient
 the value of `b` at `q`, is `h`-null in the geometric sense (`New.Variety.IsNullFamily`, dimension
@@ -513,34 +564,7 @@ lemma Model.isNullHecke_of_isNullFamily [Nonempty n] (h_neat : IsNeat n 𝔑) {h
       {s ∈ S | tripleClass 𝔑 (q s.snd.down).frame (r s) = tripleClass 𝔑 p.frame t}.BijOn
         (fun s ↦ s.snd.down) (Set.range (X.solutionDeckPoint i α p t)) :=
     X.bijOn_tripleClass_fiber h_neat i hq (fun c y ↦ (mem_S_iff c y).mpr) hr r_unique ht
-  -- A class with non-zero term comes from a coincidence: take the vectors `P = 0`.
-  have support_subset (ω : E[X] → n → ℂ)
-      (c : MulAction.orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n))
-      (hc : countTerm True b ω c ≠ 0) :
-      c ∈ (fun s ↦ tripleClass 𝔑 (q s.snd.down).frame (r s)) '' S := by
-    obtain ⟨p, h_fixed, h_cl_p⟩ := exists_isFixedPair_of_countTerm_ne_zero h_reg α hc
-    obtain ⟨s, ⟨hs, h_cl⟩, -⟩ := (h_bij h_fixed).surjOn ⟨(0, 1), rfl⟩
-    exact ⟨s, hs, h_cl.trans h_cl_p⟩
-  refine ⟨(S_finite.image _).subset (support_subset _), ?_⟩
-  -- Sum over the fibres (`finsum_image_eq_zero_of_fibers`): the term of a class divided by the
-  -- size of its fibre is the local term of the coincidence divided by `|X.deckGroup i|`.
-  have h_sum :
-      ∑ᶠ c ∈ (fun s ↦ tripleClass 𝔑 (q s.snd.down).frame (r s)) '' S,
-        countTerm True b (fun P μ ↦ (localTerm (2 * α) P μ).coeff h) c = 0 := by
-    refine finsum_image_eq_zero_of_fibers S_finite _ sum_zero (D := Nat.card (X.deckGroup i)) fun s
-      hs ↦ ?_
-    obtain ⟨h_fixed, hγ⟩ := hr s hs
-    have h_card :
-        Nat.card {s' ∈ S | tripleClass 𝔑 (q s'.snd.down).frame (r s') =
-            tripleClass 𝔑 (q s.snd.down).frame (r s)} =
-          Nat.card (∀ j : Fin ν, SolutionQuotient (q s.snd.down).frame (r s).fst (α j)) *
-            Nat.card (X.deckGroup i) := by
-      rw [card_congr (h_bij h_fixed).equiv,
-        card_range_of_injective (X.point_comp_deck_injective h_neat i _
-          fun j ↦ solutionLattice (q s.snd.down).frame (r s).fst (α j)),
-        card_prod]
-    rw [h_card, countTerm_mk, ite_eq_left h_fixed.isSignedFrame, hγ, cast_mul,
-      ← eval_one_localTerm h_fixed, div_div]
-  rwa [finsum_mem_def, Set.indicator_eq_self.mpr (support_subset _)] at h_sum
+  exact X.finite_and_finsum_countTerm_eq_zero_of_coincidences h_neat h_reg α i S_finite sum_zero hr
+    h_bij
 
 end New.Variety
