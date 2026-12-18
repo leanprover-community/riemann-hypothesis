@@ -772,6 +772,51 @@ private lemma New.GaloisRep.exists_padicRep_of_pel_twist {ℓ : ℕ} {E : Type} 
   simp +contextual [J, h_s₀ w hw, hμ, hv₀, AlgHeckeChar.baseChange, apply_ite, algebraMap_toAlgebra,
     Pi.single_apply]
 
+/-- Given a form `f` on definite `U(a)` transforming by a cuspidal type `χ` at a split place `w₀`
+and spherical at a distinct split place `w₁`, a nonzero `GL_a(𝔸_f)`-form `ψ` intertwined locally
+with `f` by `L` away from `star` of the level `𝔑` is a test vector (`IsTestVector`) at `(w₀, w₁)`
+when `𝔑` lies in `w₁`, avoids `star w₀` and `star w₁`, and `levelGU` maps into the congruence
+subgroup at `w₀` and the pro-Iwahori subgroup at `w₁`. -/
+private lemma New.GaloisRep.isTestVector_of_local_intertwiner {E : Type} {a : ℕ} {W : Type}
+    [Field E] [CMType E] [AddCommGroup W] [Module ℂ W] {f : Gf E (Fin a) → W} {𝔑 : 𝓞 E}
+    {ψ : GL (Fin a) (𝔸f E) → W}
+    {L : ∀ w : SplitFinPlace E, 𝔑 ∉ (star w.val).asIdeal →
+      (Gf E (Fin a) → W) →ₗ[ℂ] GL (Fin a) (𝔸f E) → W}
+    (hL : ∀ (w : SplitFinPlace E) (hw : 𝔑 ∉ (star w.val).asIdeal)
+      (g : GL (Fin a) (LocField (w : FinPlace E))),
+      rightRegular ℂ (GL (Fin a) (𝔸f E)) W (conjAtSplit w g) ψ =
+        L w hw (rightRegular ℂ (Gf E (Fin a)) W (ofSplitPlace w.prop g) f))
+    {w₀ w₁ : SplitFinPlace E} (h_ne : w₀.val ≠ w₁.val) (h𝔑_star_w₀ : 𝔑 ∉ (star w₀.val).asIdeal)
+    (h𝔑_w₁ : 𝔑 ∈ w₁.val.asIdeal) (h𝔑_star_w₁ : 𝔑 ∉ (star w₁.val).asIdeal)
+    {χ : localCongruence (Fin a) w₀.val 0 →* ℂ}
+    (hχ_type : IsCuspidalType (localCongruence (Fin a) w₀.val 0) χ)
+    (hχ : ∀ j : localCongruence (Fin a) w₀.val 0,
+      rightRegular ℂ (Gf E (Fin a)) W (ofSplitPlace w₀.prop j.val) f = χ j • f)
+    (h_sph : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) W) w₁.val)
+    (h_level_w₀ : ∀ u : Gf E (Fin a), invTransposeGL u.val ∈ levelGU (Fin a) 𝔑 →
+      Gf.atPlace w₀.val u ∈ localCongruence (Fin a) w₀.val 0)
+    (h_level_w₁ : ∀ u : Gf E (Fin a), invTransposeGL u.val ∈ levelGU (Fin a) 𝔑 →
+      Gf.atPlace w₁.val u ∈ proIwahori)
+    (hψ_ne : ψ ≠ 0) :
+    IsTestVector 𝔑 (rightRegular ℂ (GL (Fin a) (𝔸f E)) W) ψ w₀ w₁ χ := by
+  have hL_f (w : SplitFinPlace E) (hw : 𝔑 ∉ (star w.val).asIdeal) : L w hw f = ψ := by
+    simpa using (hL w hw 1).symm
+  refine
+    { place_ne := h_ne
+      notMem_star_fst := h𝔑_star_w₀
+      mem_snd := h𝔑_w₁
+      notMem_star_snd := h𝔑_star_w₁
+      level_le := fun g hg ↦ by simpa using h_level_w₀ _ hg
+      le_localIntGL := fun _ hg ↦ hg.1
+      isCuspidalType := hχ_type
+      level_le_proIwahori := fun g hg ↦ by simpa using h_level_w₁ _ hg
+      ne_zero := hψ_ne
+      isEigenvector := fun j ↦ (hL _ h𝔑_star_w₀ _).trans (by rw [hχ, map_smul, hL_f])
+      fixed := fun g ↦ ?_ }
+  have h_fix : rightRegular ℂ _ _ (ofSplitPlace w₁.prop g.val) f = f := by
+    simpa using (mem_sphericalAt_iff w₁.prop).mp h_sph g
+  exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, MonoidHom.one_apply, one_smul])
+
 /-- The representation for one embedding. Under the hypotheses of
 `New.GaloisRep.exists_rep_of_cuspidal_type` other than the free jumps, for each complex embedding
 `τ₀` of `E` some continuous representation satisfies `IsSphericalAbove` at the places of the
@@ -848,25 +893,10 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
     ⟨w₀, hw₀_split.isSplit_of_below⟩ h𝔑_star_w₀ (exists_apply_mul_eq_of_mem_unitary hf hξ)
       h_level_fix
   choose L hL using hψ_loc
-  have hL_f (w : SplitFinPlace E) (hw : D.level ∉ (star w.val).asIdeal) : L w hw f = ψ := by
-    simpa using (hL w hw 1).symm
   have h_test : IsTestVector D.level (rightRegular ..) ψ ⟨_, hw₀_split.isSplit_of_below⟩ ⟨_, hw₁⟩
-    χ := by
-    refine
-      { place_ne := hS.ne_of_notMem hw₁S
-        notMem_star_fst := h𝔑_star_w₀
-        mem_snd := h𝔑_w₁
-        notMem_star_snd := h𝔑_star_w₁
-        level_le := fun g hg ↦ by simpa using h_level_w₀ _ hg
-        le_localIntGL := fun _ hg ↦ hg.1
-        isCuspidalType := hχ_type
-        level_le_proIwahori := fun g hg ↦ by simpa using h_level_w₁ _ hg
-        ne_zero := hψ_ne
-        isEigenvector := fun j ↦ (hL _ h𝔑_star_w₀ _).trans (by rw [hχ, map_smul, hL_f])
-        fixed := fun g ↦ ?_ }
-    have h_fix : rightRegular ℂ _ _ (ofSplitPlace hw₁ g.val) f = f := by
-      simpa using (mem_sphericalAt_iff hw₁).mp (h_eig _ hw₁ hw₁S hw₁S').left g
-    exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, MonoidHom.one_apply, one_smul])
+      χ :=
+    isTestVector_of_local_intertwiner hL (hS.ne_of_notMem hw₁S) h𝔑_star_w₀ h𝔑_w₁ h𝔑_star_w₁
+      hχ_type hχ (h_eig _ hw₁ hw₁S hw₁S').left h_level_w₀ h_level_w₁ hψ_ne
   -- `ω` is an algebraic Hecke character, and its base change is unramified at the safe places.
   obtain ⟨hω, h_unr⟩ := centralChar_mem_algHeckeChars_and_charUnramifiedAt h_neat.1 hψ_mem hψ_ne
     hψ_cen hξ_centre
