@@ -273,6 +273,32 @@ lemma realPairWeil_mem_span_pairedDetProd (i : p → n') {Y : Matrix n' n' E} (h
   -- by definition `pairedDetProd` is a product of minors in the rows `row w c`
   exact sum_smul_mem _ _ fun r _ ↦ subset_span ⟨r, rfl⟩
 
+/-- The permutation matrix sending each row index `i` to the element of `n'` in decreasing position
+`i` under `equivFin n'`, constant across infinite places. -/
+private noncomputable abbrev highestRowMat (E n' : Type) [Field E] [Fintype n'] [DecidableEq n'] :
+    InfinitePlace E → Matrix (Fin (card n')) n' ℂ := fun τ ↦
+  of fun i a ↦ permArray (fun (_ : InfinitePlace E) (x : n') ↦
+    decreasingPosition (fun y : n' ↦ (equivFin n' y : ℤ)) x) (⟨τ, a⟩, i.val)
+
+omit [DecidableEq n] [CMType E] in
+/-- Under the composite substitution `(fockLetters s o c).comp (rowSubst (highestRowMat E n'))`,
+the `p`-th principal minor at infinite place `τ` maps to the renamed determinant of the
+`p`-th `staircaseBlock` of sign `c`. -/
+private lemma fockLetters_rowSubst_minor (o : n → ℕ) (c : ℤˣ) (τ : InfinitePlace E)
+    (p : Fin (card n')) :
+    ((fockLetters s o c).comp (rowSubst (highestRowMat E n')))
+        (minor ℂ (Sigma.mk τ ∘ Fin.castLE p.is_le')) =
+      (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) c p).det.rename
+        fun x : n' × n ↦ (τ, x) := by
+  have hc : (c.val • fun x : n' ↦ (c * equivFin n' x : ℤ)) =
+      fun x : n' ↦ (equivFin n' x : ℤ) :=
+    funext fun x ↦ by fin_cases c <;> simp
+  rw [minor, AlgHom.map_det, AlgHom.map_det]
+  congr 1
+  ext i j
+  simp [highestRowMat, fockLetters, rowSubst, permArray, staircaseBlock, hc, ite_and, sum_filter,
+    apply_ite]
+
 /-- Let the order `O` put the sign `+1` first. (a) Within each sign the parameter `l` increases
 along `O`, and `l` is injective. (b) `o a` counts the indices `b` of the sign of `a`
 with `s a * l a < s a * l b`. (c) The column multiplicities `κ τ i` vanish for `i` above the
@@ -310,23 +336,13 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
   -- Unfold the highest vector: it is the product of these minors.
   -- Let `φ` be the composite substitution sending the generic highest polynomial to the Fock
   -- variables at each place `τ`.
-  let rowMat : InfinitePlace E → Matrix (Fin (card n')) n' ℂ := fun τ ↦
-    of fun i a ↦ permArray (fun (_ : InfinitePlace E) (x : n') ↦
-      decreasingPosition (fun y : n' ↦ (equivFin n' y : ℤ)) x) (⟨τ, a⟩, i.val)
-  let φ := (fockLetters s o c).comp (rowSubst rowMat)
+  let φ := (fockLetters s o c).comp (rowSubst (highestRowMat E n'))
   -- At each place `τ` and size `p`, `φ` sends the `p`-th principal minor to the staircase minor.
   have h_minor (τ : InfinitePlace E) (p : Fin (card n')) :
       φ (minor ℂ (Sigma.mk τ ∘ Fin.castLE p.is_le')) =
         (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) c p).det.rename
-          fun x : n' × n ↦ (τ, x) := by
-    have hc : (c.val • fun x : n' ↦ (c * equivFin n' x : ℤ)) =
-        fun x : n' ↦ (equivFin n' x : ℤ) :=
-      funext fun x ↦ by fin_cases c <;> simp
-    rw [minor, AlgHom.map_det, AlgHom.map_det]
-    congr 1
-    ext i j
-    simp [φ, rowMat, fockLetters, rowSubst, permArray, staircaseBlock, hc, ite_and, sum_filter,
-      apply_ite]
+          fun x : n' × n ↦ (τ, x) :=
+    fockLetters_rowSubst_minor o c τ p
   -- Compare both products over places `τ` and minor sizes `p`.
   rw [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply, highestVector, toPoly_weylEval,
     weylKernel]
