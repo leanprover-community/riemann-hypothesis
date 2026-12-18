@@ -14,6 +14,7 @@ import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
+import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -157,6 +158,36 @@ private theorem isHolOfWeight_weightMinors_one (ε : n → ℤˣ) (ho : o.Inject
     IsHolOfWeight ε o w fun g ↦ ∏ τ, weightMinors (w τ) (g τ) := by
   simpa only [one_mul] using isHolOfWeight_weightMinors ho 1 hw (by simp) (ε := ε)
 
+private def unitaryEquiv : TauCeti.Fock.unitaryGroup ε ≃* USign ε :=
+  MulEquiv.subgroupCongr <| by
+    rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]
+    rfl
+
+open scoped Matrix.Norms.L2Operator in
+private theorem IsHolOfWeight.toTauCeti (hF : IsHolOfWeight ε o u F) :
+    TauCeti.DiscreteSeries.IsHolOfWeight ε o u (fun g ↦ F fun τ ↦ unitaryEquiv (g τ)) := by
+  obtain ⟨G, hG⟩ := hF
+  refine TauCeti.DiscreteSeries.isHolOfWeight_iff.mpr ⟨G, fun h b _ ↦ ?_⟩
+  have hB (τ : Φ) : IsBorelMatrix o ((b τ : GL n ℂ) : Matrix n n ℂ) :=
+    ⟨TauCeti.mem_blockTriangularGroup_iff.mp (b τ).property,
+      Matrix.GeneralLinearGroup.det_ne_zero _⟩
+  obtain ⟨h_an, h_eq⟩ := hG (fun τ ↦ unitaryEquiv (h τ)) (fun τ ↦ (b τ : GL n ℂ)) hB fun _ ↦
+    ⟨mem_blockDiagAlg_one, mem_blockDiagAlg_one⟩
+  -- Tau Ceti takes the analytic extension in matrix entry coordinates.
+  let e := (LinearEquiv.piCongrRight fun _ : Φ ↦
+    Matrix.ofLinearEquiv (R := ℂ) (m := n) (n := n) (α := ℂ)).toContinuousLinearEquiv
+  refine ⟨h_an.comp (e.toContinuousLinearMap.analyticAt _), ?_⟩
+  simpa [unitaryEquiv, Matrix.diagChar_def, diagChar] using h_eq
+
+private theorem holMinorsPi_eq_tauCeti (h : Φ → USign ε) :
+    TauCeti.DiscreteSeries.holMinorsPi ε u (fun τ ↦ unitaryEquiv.symm (h τ)) =
+      holMinorsPi ε u h := by
+  rw [TauCeti.DiscreteSeries.holMinorsPi_def, holMinorsPi]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  rw [TauCeti.DiscreteSeries.holMinors_def, holMinors]
+  simp only [unitaryEquiv, MulEquiv.subgroupCongr_symm_apply,
+    weightMinors_eq_principalMinorProd (Matrix.GeneralLinearGroup.det_ne_zero (h τ).val)]
+
 section PosFirstKDominant
 
 variable (ho : IsPosFirstOrder ε o) (hu : ∀ τ : Φ, IsKDominant ε o (u τ))
@@ -195,47 +226,23 @@ theorem isHolOfWeight_holMinorsPi : IsHolOfWeight ε o u (holMinorsPi ε u) := b
   field_simp
   rfl
 
-/-- Let `o` put the signs `1` first, let each `u τ` be K-dominant for `o` (decreasing weakly within
-the indices of each sign), and let `F` be holomorphic of weight `u` (`New.IsHolOfWeight`:
-analytically extensible with the character of weight `u` as factor under triangular matrices).
-Translate `h` on the left by the diagonal matrix with entries `s ^ o i` and divide `F` by the
-character of weight `u`. The mean over `s` in the unit circle is `holMinorsPi ε u h * F 1`, where
-`holMinorsPi` is the product of the quotients of principal minors of weights `u τ`. -/
+/-- For `F` holomorphic of weight `u`, average `F (diag (s ^ o) * h)` over the unit circle after
+dividing by the character of weight `u`. If `o` puts the signs `1` first and each `u τ` is
+K-dominant for `o`, the mean is `holMinorsPi ε u h * F 1`. In Tau Ceti's proof the character of
+the denominator of `holMinorsPi` cancels against the character of the shifted weight. -/
 theorem IsHolOfWeight.circle_mean_holMinorsPi
     (hF : IsHolOfWeight ε o u F) (h : Φ → USign ε) :
     ∫ θ : UnitAddCircle, F ((fun _ : Φ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
         ∏ τ : Φ, ∏ i : n, ((((θ.toCircle ^ o i) ^ u τ i)⁻¹ : Circle) : ℂ) =
       holMinorsPi ε u h * F 1 := by
-  -- Multiply `F` by the denominator of `holMinorsPi`, of weight `c`: the product has the weight
-  -- `u + c`, dominant for the whole order, so `IsHolOfWeight.circle_mean_weightMinors` applies.
-  let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  have h_den := isHolOfWeight_weightMinors_one ε ho.1 c fun τ ↦ (ho.isKDominant_shift hu τ).2
-  have h_dom (τ : Φ) : IsKDominant 1 o ((u + c) τ) := (ho.isKDominant_shift hu τ).1
-  let r (θ : UnitAddCircle) : Φ → USign ε := fun _ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i
-  let χ (w : Φ → n → ℤ) (θ : UnitAddCircle) : ℂ := ∏ τ, ∏ i, ((θ.toCircle : ℂ) ^ o i) ^ w τ i
-  have h_mean : ∫ θ : UnitAddCircle,
-      F (r θ * h) * (∏ τ : Φ, weightMinors (c τ) ((r θ * h) τ)) * (χ (u + c) θ)⁻¹ =
-        (∏ τ : Φ, weightMinors (u τ + c τ) (h τ)) * F 1 := by
-    -- `circle_mean_weightMinors` allows a block restriction `ε'` and an analytic factor `q`;
-    -- it is applied to `F` times the denominator with both of these equal to `1`.
-    simpa [r, Pi.add_def, Pi.mul_def] using
-      (hF.mul ho.1 h_den).circle_mean_weightMinors (g := h) ho.1 (.inl rfl) h_dom (by simp) 1
-        analyticOnNhd_const
-  -- Under rotation the denominator changes by its own character, which cancels.
-  have h_rot (θ : UnitAddCircle) : ∏ τ : Φ, weightMinors (c τ) ((r θ * h) τ) =
-      χ c θ * ∏ τ : Φ, weightMinors (c τ) (h τ) := by
-    simp [r, χ, prod_mul_distrib, diagTorus, Matrix.GeneralLinearGroup.det_ne_zero, zpow_ne_zero]
-  have h_cancel (θ : UnitAddCircle) : χ c θ * (χ (u + c) θ)⁻¹ = (χ u θ)⁻¹ := by
-    have h_ne : χ c θ ≠ 0 := by simp [χ, prod_ne_zero_iff, zpow_ne_zero]
-    rw [show χ (u + c) θ = χ u θ * χ c θ by simp [χ, prod_mul_distrib, zpow_ne_zero, zpow_add₀]]
-    field_simp
-  rw [holMinorsPi_eq_div u h, div_mul_eq_mul_div, eq_div_iff (shiftMinors_ne_zero u h), ← h_mean,
-    ← integral_mul_const]
-  refine integral_congr_ae (.of_forall fun θ ↦ ?_)
-  have h_coe : ∏ τ : Φ, ∏ i : n, ((((θ.toCircle ^ o i) ^ u τ i)⁻¹ : Circle) : ℂ) = (χ u θ)⁻¹ := by
-    simp [χ]
-  simp only [h_rot, h_coe, ← h_cancel]
-  ring
+  have h_torus (t : n → Circle) : unitaryEquiv (TauCeti.Fock.diagTorus ε t) = diagTorus ε t := by
+    refine Subtype.ext (Units.ext ?_)
+    rw [unitaryEquiv, MulEquiv.subgroupCongr_apply, TauCeti.Fock.val_diagTorus]
+    exact (IsUnit.unit_spec _).symm
+  simpa [AddCircle.volume_eq_smul_haarAddCircle, h_torus, holMinorsPi_eq_tauCeti,
+    Pi.mul_def, Pi.one_def] using hF.toTauCeti.integral_haarAddCircle_eq_holMinorsPi_mul
+    (TauCeti.DiscreteSeries.isPosFirstOrder_iff.mpr ho)
+    (fun τ ↦ TauCeti.isKDominant_iff.mpr (hu τ)) (fun τ ↦ unitaryEquiv.symm (h τ))
 
 /-- The reproducing formula. Let `o` put the signs `1` first, let each `u τ` be K-dominant for `o`
 (decreasing weakly within the indices of each sign), and let `F` be holomorphic of weight `u` on
@@ -273,22 +280,12 @@ Then `F` is `F 1` times `New.holMinorsPi ε u`, the product of quotients of prin
 theorem IsHolOfWeight.eq_holMinorsPi_mul (hF : IsHolOfWeight ε o u F)
     (hF_inv : ∀ g : Φ → USign ε, F g⁻¹ = conj (F g))
     (h : Φ → USign ε) : F h = holMinorsPi ε u h * F 1 := by
-  -- conjugating the law for right translation by the torus gives the law for left translation
-  have h_left (t : n → Circle) (y : Φ → USign ε) :
-      F ((fun _ ↦ diagTorus ε t)⁻¹ * y) =
-        (∏ τ : Φ, ∏ i : n, (((t i ^ u τ i)⁻¹ : Circle) : ℂ)) * F y := by
-    simpa [← hF_inv, ← coe_inv_eq_conj, ← coe_zpow] using
-      congrArg conj (hF.apply_mul_diagTorus y⁻¹ t)
-  -- so the integrand of the circle mean is the constant `F h`
-  have h_const (t : n → Circle) :
-      F ((fun _ ↦ diagTorus ε t) * h) * ∏ τ : Φ, ∏ i : n, (((t i ^ u τ i)⁻¹ : Circle) : ℂ) =
-        F h := by
-    rw [mul_comm, ← h_left, inv_mul_cancel_left]
-  calc F h = ∫ _ : UnitAddCircle, F h := by simp [Measure.real]
-    _ = ∫ θ : UnitAddCircle, F ((fun _ : Φ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
-          ∏ τ : Φ, ∏ i : n, ((((θ.toCircle ^ o i) ^ u τ i)⁻¹ : Circle) : ℂ) := by
-        simp only [h_const]
-    _ = holMinorsPi ε u h * F 1 := hF.circle_mean_holMinorsPi ho hu h
+  simpa [holMinorsPi_eq_tauCeti, Pi.one_def] using
+    TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul
+      (TauCeti.DiscreteSeries.isPosFirstOrder_iff.mpr ho)
+      (fun τ ↦ TauCeti.isKDominant_iff.mpr (hu τ)) hF.toTauCeti
+      (fun g ↦ by simpa [Pi.inv_def] using hF_inv (fun τ ↦ unitaryEquiv (g τ)))
+      (fun τ ↦ unitaryEquiv.symm (h τ))
 
 end PosFirstKDominant
 
