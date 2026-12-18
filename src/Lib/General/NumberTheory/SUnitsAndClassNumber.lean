@@ -82,7 +82,8 @@ namespace New
 
 /-- Complex conjugation sends `quadGen d` to `1 - quadGen d`. -/
 lemma conj_quadGen {d : ℕ} : starRingEnd ℂ (quadGen d) = 1 - quadGen d := by
-  simp [quadGen, map_ofNat]
+  rw [quadGen, map_div₀, map_add, map_one, map_mul, Complex.conj_I, Complex.conj_ofReal,
+    map_ofNat]
   ring
 
 variable {d : ℕ} [PrimeSevenModEight d]
