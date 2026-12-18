@@ -289,15 +289,10 @@ theorem IntegralPlace.IsLargeLatticeData.besselOrbitalIntegral_besselVector_appl
     QuotientGroup.eq.2 (by simpa [t, mul_assoc] using hab)
   rw [kloostermanSum_congr x hst]
   -- Put `y b` for `y`, reducing to the integral at `t = a b⁻¹`.
-  calc
-    _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * (a.out : T.G)⁻¹) *
-          star (extendedBesselChar F.levelUnit (x⁻¹ * y * (b.out : T.G)⁻¹)) ∂F.groupMeasure := by
-      simp [besselOrbitalIntegral, IntermediateGroup.besselVector]
-    _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * t⁻¹) *
-          star (extendedBesselChar F.levelUnit (x⁻¹ * y)) ∂F.groupMeasure := by
-      rw [← integral_mul_right_eq_self _ (b.out : T.G)]
-      simp only [t, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel, mul_one]
-    _ = _ := hF.integral_extendedBesselChar_mul_star_eq x ht
+  refine Eq.trans ?_ (hF.integral_extendedBesselChar_mul_star_eq x ht)
+  simp only [besselOrbitalIntegral, IntermediateGroup.besselVector]
+  refine (integral_mul_right_eq_self _ (b.out : T.G)).symm.trans ?_
+  simp [t, mul_assoc]
 
 end New.Floors
 
