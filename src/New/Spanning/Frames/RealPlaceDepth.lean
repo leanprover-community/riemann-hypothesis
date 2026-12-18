@@ -295,28 +295,18 @@ lemma RealPlaceSizes.closedBall_subset_image_commonVectors
 `(volume W)⁻¹` at most `36 / t`. -/
 lemma inv_volume_le_of_closedBall_subset {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     (hW : closedBall 0 (√t / 2) ⊆ W) : (volume W)⁻¹ ≤ (ENNReal.ofReal (t / 36))⁻¹ := by
-  refine ENNReal.inv_le_inv.2 ?_
-  calc ENNReal.ofReal (t / 36) ≤ ENNReal.ofReal (π * (√t / 2) ^ 2) := by
-        rw [div_pow, sq_sqrt ht.le]
-        exact ofReal_le_ofReal (by nlinarith [pi_gt_three])
-    _ = volume (closedBall (0 : ℂ) (√t / 2)) :=
-        (New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)).symm
-    _ ≤ volume W := measure_mono hW
+  refine ENNReal.inv_le_inv.2 (le_trans ?_ (measure_mono hW))
+  rw [New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity), div_pow, sq_sqrt ht.le]
+  exact ofReal_le_ofReal (by nlinarith [pi_gt_three])
 
 /-- For `t > 0`, a subset of the disc of radius `2 / √t` in `ℂ` has area at most `36 / t`. -/
 lemma volume_le_of_subset_closedBall {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     (hW : W ⊆ closedBall 0 (2 / √t)) : volume W ≤ (ENNReal.ofReal (t / 36))⁻¹ := by
-  calc volume W ≤ volume (closedBall (0 : ℂ) (2 / √t)) := measure_mono hW
-    _ = ENNReal.ofReal (π * (2 / √t) ^ 2) :=
-        New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)
-    _ = ENNReal.ofReal (4 * π / t) := by
-        rw [div_pow, sq_sqrt ht.le]
-        ring_nf
-    _ ≤ ENNReal.ofReal (36 / t) := by
-        gcongr
-        linarith only [pi_le_four]
-    _ = (ENNReal.ofReal (t / 36))⁻¹ := by
-        rw [← ofReal_inv_of_pos (by positivity), inv_div]
+  refine le_trans (measure_mono hW) ?_
+  rw [New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity), div_pow, sq_sqrt ht.le,
+    ← ofReal_inv_of_pos (by positivity), inv_div, ← mul_div_assoc]
+  gcongr
+  linarith only [pi_le_four]
 
 /-- At `ℂ` the span `X'` of the free orthonormal basis vectors has rank `s + 1 + 3 n`. -/
 lemma RealPlaceSizes.card_freeIndex_complexData :
