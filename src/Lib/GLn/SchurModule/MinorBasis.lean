@@ -161,7 +161,12 @@ lemma hasLeadingTerm_rowExpansion_minor_border {k e : ℕ} (I : Fin k → {a : m
   · -- the minor does not involve row `x`
     have h_const : rowExpansion x (minor S fun s : Fin (k + 0) ↦
         if hs : s < k then (I ⟨s, hs⟩).val else x) = monomial (Finsupp.single k 0) (minor S I) := by
-      simp [rowExpansion, (I _).prop, monomial_eq, minor, det_apply']
+      simp only [ne_eq, rowExpansion, minor, Nat.add_zero, is_lt, ↓reduceDIte, Fin.eta, det_apply',
+        of_apply, map_sum, AlgEquiv.trans_apply, renameEquiv_apply, Equiv.coe_trans,
+        Equiv.prodCongr_apply, Equiv.Perm.coe_one, map_mul, map_intCast, map_prod, rename_X,
+        Function.comp_apply, Prod.map_apply, Equiv.optionSubtypeNe_symm_apply, (I _).prop,
+        Subtype.coe_eta, id_eq, optionProdEquiv_mk_some, sumAlgEquiv_X_inr, Finsupp.single_zero,
+        monomial_eq, prod_zero_index, mul_one]
     rw [h_const]
     exact hasLeadingTerm_monomial _ _
   · -- Expand along the last row: column `s` contributes a cofactor times `X (x, s)`.
@@ -170,15 +175,40 @@ lemma hasLeadingTerm_rowExpansion_minor_border {k e : ℕ} (I : Fin k → {a : m
     -- The variable of the last column is the largest.
     have h_lt (s : Fin (k + 1)) (hs : s ≠ last k) :
         Finsupp.single s.val 1 ≺[columnOrder] Finsupp.single k 1 := by
-      grind [columnOrder_lt_of_eq_above k]
+      refine columnOrder_lt_of_eq_above k _ (fun a ha ↦ ?_) ?_
+      · simp only [Finsupp.single_eq_of_ne' (by omega : s.val ≠ a),
+          Finsupp.single_eq_of_ne' (by omega : k ≠ a)]
+      · have hs' : s.val ≠ k := by simpa only [val_last] using Fin.val_ne_of_ne hs
+        simp only [Finsupp.single_eq_of_ne' hs', Finsupp.single_eq_same]
+        omega
     have h_expand : rowExpansion x (minor S fun s : Fin (k + 1) ↦
         if hs : s < k then (I ⟨s, hs⟩).val else x) =
           ∑ s : Fin (k + 1), monomial (Finsupp.single s.val 1) (cofactor s) := by
       rw [minor, det_succ_row _ (last k), map_sum]
       refine sum_congr rfl fun s _ ↦ ?_
-      simp [cofactor, rowExpansion, (I _).prop, monomial_eq, mul_comm, mul_left_comm,
-        mul_assoc, det_apply']
-    have h_last : cofactor (last k) = minor S I := by simp [cofactor, minor]
+      have hX : rowExpansion x (X (x, s.val) : MatrixPoly m S) = MvPolynomial.X s.val := by
+        simp only [rowExpansion, AlgEquiv.trans_apply, renameEquiv_apply, Equiv.coe_trans,
+          Equiv.prodCongr_apply, Equiv.Perm.coe_one, rename_X, Function.comp_apply, Prod.map_apply,
+          Equiv.optionSubtypeNe_symm_apply, ↓reduceDIte, id_eq, optionProdEquiv_mk_none,
+          sumAlgEquiv_X_inl]
+      have hdet : rowExpansion x (det ((of fun a t : Fin (k + 1) ↦
+          (X ((if hs : a.val < k then (I ⟨a.val, hs⟩).val else x), t.val) :
+            MatrixPoly m S)).submatrix (last k).succAbove s.succAbove)) =
+          C (det (of fun a t ↦ (X (I a, (s.succAbove t).val) : MatrixPoly {a // a ≠ x} S))) := by
+        rw [det_apply', map_sum, det_apply', map_sum]
+        refine sum_congr rfl fun σ _ ↦ ?_
+        simp only [submatrix_apply, of_apply, succAbove_last, val_castSucc, Fin.is_lt, ↓reduceDIte,
+          Fin.eta, rowExpansion, AlgEquiv.trans_apply, renameEquiv_apply, Equiv.coe_trans,
+          Equiv.prodCongr_apply, Equiv.Perm.coe_one, map_mul, map_intCast, map_prod, rename_X,
+          Function.comp_apply, Prod.map_apply, Equiv.optionSubtypeNe_symm_apply, (I _).prop,
+          Subtype.coe_eta, id_eq, optionProdEquiv_mk_some, sumAlgEquiv_X_inr]
+      simp only [of_apply, val_last, lt_self_iff_false, ↓reduceDIte, map_mul, map_pow, map_neg,
+        map_one, hX, hdet, cofactor, monomial_eq, mul_assoc]
+      rw [mul_comm (MvPolynomial.X s.val),
+        Finsupp.prod_single_index (h := fun n e ↦ MvPolynomial.X n ^ e) (pow_zero _), pow_one]
+    have h_last : cofactor (last k) = minor S I := by
+      simp only [ne_eq, val_last, Even.add_self, Even.neg_pow, one_pow, succAbove_last,
+        val_castSucc, one_mul, minor, cofactor]
     rw [h_expand, ← h_last]
     exact .sum (γ := fun s : Fin (k + 1) ↦ Finsupp.single s.val 1) (a := cofactor)
       (fun s ↦ hasLeadingTerm_monomial _ _) (last k) (fun s _ ↦ h_lt s) (absurd (mem_univ (last k)))
@@ -286,12 +316,17 @@ lemma alternant_succ {N : ℕ} (hl_anti : Antitone l) (i : Fin (N + 1)) (x : Fin
   -- used by `grind` in the bijection below
   have h_beyond {n : ℕ} (hn : N + 1 ≤ n) : l n ≤ l (N + 1) := hl_anti hn
   let p (j : Fin (N + 1)) : ℕ := l j.rev + j
-  have h_mono (j : Fin N) : p j.castSucc ≤ p j.succ := add_le_add (hl_anti (by grind)) (by simp)
+  have h_mono (j : Fin N) : p j.castSucc ≤ p j.succ :=
+    add_le_add (hl_anti (by simp only [val_castSucc, val_succ, val_rev]; omega))
+      (Nat.le_succ _)
   rw [alternant, interlacing, det_pow_eq_det_sub_mul_geom_sum x i p h_mono, det_succ_row _ i]
   -- Write both sides as sums over permutations, the left side also over the exponents `g`.
-  simp [p, alternant, sum_univ_succ, det_apply', prod_univ_sum, Finset.mul_sum,
-    Equiv.prod_comp _ fun a ↦ x (i.succAbove a) - x i, -val_rev, prod_mul_distrib,
-    prod_pow_eq_pow_sum]
+  simp only [Nat.succ_eq_add_one, rev_zero, val_last, coe_ofNat_eq_mod, Nat.zero_mod, add_zero,
+    val_castSucc, val_succ, Nat.add_succ_sub_one, Finset.mul_sum, of_apply, sub_self, zero_mul,
+    sum_const_zero, det_apply', submatrix_apply, sum_univ_succ, cons_val_zero, zero_succAbove,
+    cons_val_succ, prod_univ_sum, prod_mul_distrib,
+    Equiv.prod_comp _ fun a ↦ x (i.succAbove a) - x i, prod_pow_eq_pow_sum, mul_zero, alternant,
+    Pi.sub_apply, Function.comp_apply, mul_ite, p]
   rw [univ.sum_comm, ite_sum_zero, ← sum_filter, ← sum_filter]
   -- Both sides are now sums over permutations `σ` of `Fin N`: on the left also over the exponents
   -- `g j` chosen from the geometric sums, on the right also over the interlacing `γ`.
@@ -311,15 +346,82 @@ lemma alternant_succ {N : ℕ} (hl_anti : Antitone l) (i : Fin (N + 1)) (x : Fin
   let μ (g : Fin N → ℕ) (n : ℕ) : ℕ := if hn : n < N then g (rev ⟨n, hn⟩) - rev ⟨n, hn⟩ else 0
   refine sum_bij' (fun g hg ↦ onFinset (range (N + 1)) (fun n ↦ l n - μ g n) ?support)
     (fun γ _ j ↦ (l - γ) j.rev + j) ?to_mem ?inv_mem ?left_inv ?right_inv ?terms
-  case support => grind
+  case support =>
+    intro n hn
+    by_contra hmem
+    have hge : N + 1 ≤ n := by simpa only [mem_range, not_lt] using hmem
+    have hl_0 : l n ≤ l (N + 1) := h_beyond hge
+    have hμ0 : μ g n = 0 := dite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
+    simp only [hμ0, tsub_zero] at hn
+    exact absurd (Nat.eq_zero_of_le_zero (hl_0.trans (Nat.le_of_eq (mem_filter.mp hg).2))) hn
   -- the four conditions of the bijection are one computation with `μ`
-  case to_mem | inv_mem | left_inv | right_inv =>
-    simp [μ, interlacing, le_tsub_iff_left (hl_anti _), -val_rev, Finsupp.le_def]
+  case to_mem =>
+    simp only [filter_const, interlacing, mem_filter, mem_Icc, _root_.zero_le, Finsupp.le_def,
+      onFinset_apply, coe_tsub, Pi.sub_apply, comapDomain_apply, Nat.succ_eq_add_one,
+      le_add_iff_nonneg_right, le_tsub_iff_left (hl_anti _), true_and, lt_self_iff_false,
+      ↓reduceDIte, tsub_zero, tsub_self, and_true, μ]
+    grind
+  case inv_mem =>
+    simp only [interlacing, mem_filter, mem_Icc, _root_.zero_le, Finsupp.le_def, coe_tsub,
+      Pi.sub_apply, comapDomain_apply, Nat.succ_eq_add_one, le_add_iff_nonneg_right,
+      le_tsub_iff_left (hl_anti _), true_and, filter_const, and_imp]
+    grind
+  case left_inv =>
+    simp only [filter_const, coe_tsub, coe_onFinset, Pi.sub_apply, is_lt, ↓reduceDIte, Fin.eta,
+      rev_rev, μ]
+    grind
+  case right_inv =>
+    simp only [interlacing, mem_filter, mem_Icc, _root_.zero_le, Finsupp.le_def, coe_tsub,
+      Pi.sub_apply, comapDomain_apply, Nat.succ_eq_add_one, le_add_iff_nonneg_right,
+      le_tsub_iff_left (hl_anti _), true_and, rev_rev, add_tsub_cancel_right, dite_eq_ite,
+      forall_and_index, μ]
     grind
   case terms =>
-    simp [μ, degree_eq_weight_one, weight_apply, sum_range_succ, sum_range,
-      ← rev_bijective.sum_comp (l · - _), -val_rev]
-    grind
+    intro g hg
+    simp only [degree_eq_weight_one, weight_apply, smul_eq_mul, mul_one, mem_range,
+      Order.lt_add_one_iff, implies_true, sum_onFinset, sum_range_succ, sum_range, is_lt,
+      ↓reduceDIte, Fin.eta, ← rev_bijective.sum_comp (l · - _), rev_rev, lt_self_iff_false,
+      tsub_zero, onFinset_apply, μ]
+    have hg_mem := Fintype.mem_piFinset.mp (mem_filter.mp hg).1
+    have h_l_sub (j : Fin N) : l j.rev.val - (l j.rev.val - (g j - j.val)) + j.val = g j := by
+      have hj := mem_Ico.mp (hg_mem j)
+      have hj_le : l (j.castSucc.rev : ℕ) + j.val ≤ g j := hj.1
+      have hj_lt : g j < l (j.succ.rev : ℕ) + (j.val + 1) := hj.2
+      have hrev_succ : (j.succ.rev : ℕ) = (j.rev : ℕ) := by simp only [val_rev, val_succ]; omega
+      rw [hrev_succ] at hj_lt
+      omega
+    have h_sum_eq :
+        ∑ j : Fin N, (l (j.succ.rev : ℕ) + j.val - g j) =
+          ∑ j : Fin N, (l j.rev.val - (g j - j.val)) := by
+      refine sum_congr rfl fun j _ ↦ ?_
+      have hj := mem_Ico.mp (hg_mem j)
+      have hj_le : l (j.castSucc.rev : ℕ) + j.val ≤ g j := hj.1
+      have hrev : (j.succ.rev : ℕ) = (j.rev : ℕ) := by simp only [val_rev, val_succ]; omega
+      rw [hrev]
+      omega
+    have h_xi_pow :
+        x i ^ l N * x i ^ ∑ j : Fin N, (l (j.succ.rev : ℕ) + (j : ℕ) - g j) =
+          x i ^ ((∑ j : Fin N, (l j.rev.val - (g j - j.val))) + l N) := by
+      rw [h_sum_eq, add_comm _ (l N), pow_add]
+    refine sum_congr rfl fun σ _ ↦ ?_
+    have h_prod_eq :
+        ∏ j : Fin N, x (i.succAbove (σ j)) ^ g j =
+          ∏ j : Fin N, x (i.succAbove (σ j)) ^ (l j.rev.val - (l j.rev.val - (g j - j.val)) +
+            j.val) :=
+      prod_congr rfl fun j _ ↦ congrArg (x (i.succAbove (σ j)) ^ ·) (h_l_sub j).symm
+    rw [← h_prod_eq]
+    calc (-1) ^ (i : ℕ) * x i ^ l N * (((Equiv.Perm.sign σ : ℤ) : ℂ) *
+          ((∏ a : Fin N, (x (i.succAbove a) - x i)) *
+            ((∏ j : Fin N, x (i.succAbove (σ j)) ^ g j) *
+              x i ^ ∑ j : Fin N, (l (j.succ.rev : ℕ) + (j : ℕ) - g j))))
+        = ((-1) ^ (i : ℕ) * ∏ a : Fin N, (x (i.succAbove a) - x i)) *
+            ((x i ^ l N * x i ^ ∑ j : Fin N, (l (j.succ.rev : ℕ) + (j : ℕ) - g j)) *
+              (((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ j : Fin N, x (i.succAbove (σ j)) ^ g j)) := by
+          ring
+      _ = ((-1) ^ (i : ℕ) * ∏ a : Fin N, (x (i.succAbove a) - x i)) *
+            (x i ^ ((∑ j : Fin N, (l j.rev.val - (g j - j.val))) + l N) *
+              (((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ j : Fin N, x (i.succAbove (σ j)) ^ g j)) := by
+          rw [h_xi_pow]
 
 end New.GL
 
@@ -451,32 +553,44 @@ private def rowShiftScale (x : m) :
 /-- Applying `borelMul c (rowShiftBlock c x i)` to `rowShiftMap c x i ∘ X` factors through the
 scaling `rowShiftScale x` (`T ↦ s T`): each entry of `y b` is `rowShiftScale x` of the entry of `y`
 plus the value at `T = 0` of the entry of `y b - y`. -/
-private lemma aeval_borelMul_rowShift_eq_comp_scale (c : m → Φ) (x : m) (i : ℕ) :
+private lemma aeval_borelMul_rowShift_eq_comp_scale [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
     aeval (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X)) =
       (mapAlgHom (rowShiftScale (R := R) x)).comp
         (aeval (mapAlgHom (Polynomial.aeval 0) ∘
             (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X) -
               rowShiftMap (R := R) c x i ∘ X) +
           rowShiftMap (R := R) c x i ∘ X)) := by
-  classical
   -- Multiplying by `rowShiftBlock` scales columns `i` and `i + 1` of colour `c x` by `s` and `T`,
   -- and subtracts column `i` from column `i + 1`.
-  have h_mul
-      (Y : m × ℕ → MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))))
-      (y : m) (j : ℕ) :
+  let P : Type _ := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))
+  have h_mul (Y : m × ℕ → MvPolynomial ℕ P) (y : m) (j : ℕ) :
       borelMul c (rowShiftBlock (R := R) c x i) Y (y, j) =
-        Y (y, j) * C (.C .X ^ single (c x, i) 1 (c y, j) * .X ^ single (c x, i + 1) 1 (c y, j)) -
+        Y (y, j) * C ((Polynomial.C Polynomial.X : P) ^ single (c x, i) 1 (c y, j) *
+            (Polynomial.X : P) ^ single (c x, i + 1) 1 (c y, j)) -
           if (c x, i + 1) = (c y, j) then Y (y, i) else 0 := by
     rcases eq_or_ne (i + 1) j with rfl | hj
-    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, eq_comm]
-    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, hj, hj.symm,
-        eq_comm]
+    · simp only [ne_eq, borelMul, rowShiftBlock, single_apply, eq_comm, Prod.mk.injEq,
+        ite_and, pow_ite, pow_one, pow_zero, mul_ite, ite_mul, one_mul, mul_one,
+        Nat.add_right_cancel_iff, mul_sub, mul_zero, sum_sub_distrib, Finset.sum_ite_eq',
+        mem_range, lt_add_iff_pos_right, Order.lt_one_iff, ↓reduceIte, Nat.left_eq_add,
+        zero_ne_one, ite_self, sum_ite_irrel, Finset.sum_ite_eq, Order.lt_add_one_iff,
+        le_add_iff_nonneg_right, _root_.zero_le, sum_const_zero, and_false, and_true]
+    · simp only [ne_eq, borelMul, rowShiftBlock, single_apply, eq_comm, Prod.mk.injEq,
+        ite_and, pow_ite, pow_one, pow_zero, mul_ite, ite_mul, one_mul, mul_one, mul_sub,
+        mul_zero, sum_sub_distrib, Finset.sum_ite_eq, mem_range, lt_add_iff_pos_right,
+        Order.lt_one_iff, ↓reduceIte, hj.symm, ite_self, sum_ite_irrel,
+        Order.lt_add_one_iff, sum_const_zero, sub_zero, and_false]
   -- The values of `rowShiftMap` on the variables of row `x` and of another row `y`.
   have hΨx (j : ℕ) : rowShiftMap (R := R) c x i (X (x, j)) = shiftVar _ i j := by
     simp [rowShiftMap, rowExpansion]
   have hΨy (y : m) (hy : y ≠ x) (j : ℕ) :
-      rowShiftMap (R := R) c x i (X (y, j)) = C (rowShiftTheta (R := R) c x i (X (⟨y, hy⟩, j))) :=
-    by simp [rowShiftMap, rowExpansion, hy, algHom]
+      rowShiftMap (R := R) c x i (X (y, j)) =
+        C (rowShiftTheta (R := R) c x i (X (⟨y, hy⟩, j))) := by
+    simp only [rowShiftMap, algHom, rowExpansion, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+      AlgEquiv.coe_trans, Function.comp_apply, renameEquiv_apply, Equiv.coe_trans,
+      Equiv.prodCongr_apply, Equiv.Perm.coe_one, rename_X, Prod.map_apply,
+      Equiv.optionSubtypeNe_symm_apply, hy, ↓reduceDIte, id_eq, optionProdEquiv_mk_some,
+      sumAlgEquiv_X_inr, aevalTower_C, IsScalarTower.coe_toAlgHom', algebraMap_eq]
   refine algHom_ext fun ⟨y, j⟩ ↦ ?_
   rcases eq_or_ne y x with rfl | hy
   · -- Row `x`: casework on the column `j` against `i` and `i + 1`; each case is a ring identity.
@@ -495,12 +609,25 @@ private lemma aeval_borelMul_rowShift_eq_comp_scale (c : m → Φ) (x : m) (i : 
     refine congrArg C ?_
     by_cases hα : (c x, i) = (c y, j)
     · obtain ⟨hc, rfl⟩ := Prod.mk.inj hα
-      simp [rowShiftTheta, rowShiftScale, hc]
+      simp only [ne_eq, rowShiftTheta, hc, Polynomial.X_mul_C, aeval_X, single_eq_same,
+        pow_one, Prod.mk.injEq, Nat.left_eq_add, one_ne_zero, and_false,
+        not_false_eq_true, single_eq_of_ne, pow_zero, mul_one, Nat.add_eq_left,
+        ↓reduceIte, sub_zero, rowShiftScale, AlgHom.coe_restrictScalars,
+        RingHom.coe_coe, Polynomial.aeval_sub, map_mul, map_add, Polynomial.aeval_C,
+        Polynomial.algebraMap_eq, Polynomial.aeval_X, mul_zero, add_zero]
       ring
     by_cases hβ : (c x, i + 1) = (c y, j)
     · obtain ⟨hc, rfl⟩ := Prod.mk.inj hβ
-      simp [rowShiftTheta, rowShiftScale, hc]
-    · simp [rowShiftTheta, rowShiftScale, hα, hβ]
+      simp only [ne_eq, rowShiftTheta, hc, Polynomial.X_mul_C, aeval_X, Prod.mk.injEq,
+        Nat.add_eq_left, one_ne_zero, and_false, not_false_eq_true, single_eq_of_ne,
+        map_zero, zero_mul, add_zero, pow_zero, single_eq_same, pow_one, one_mul,
+        ↓reduceIte, sub_add_cancel_right, rowShiftScale, AlgHom.coe_restrictScalars,
+        RingHom.coe_coe, Polynomial.aeval_sub, Polynomial.aeval_neg,
+        Polynomial.aeval_C, Polynomial.algebraMap_eq, sub_add_cancel]
+    · simp only [ne_eq, rowShiftTheta, Polynomial.X_mul_C, aeval_X, hα,
+        not_false_eq_true, single_eq_of_ne', map_zero, zero_mul, add_zero, pow_zero,
+        hβ, mul_one, ↓reduceIte, sub_zero, rowShiftScale, AlgHom.coe_restrictScalars,
+        sub_self, RingHom.coe_coe, zero_add, Polynomial.aeval_C, Polynomial.algebraMap_eq]
 
 /-- Let `f` be a Borel semi-invariant of weight `l` for the row colouring `c` (`f ∈ nabla R c l`),
 and let `γ` be the leading exponent of `f` in the variables `X (x, i)` of the row `x`, for the order
@@ -522,17 +649,27 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   rw [Finsupp.curry_apply, Finsupp.curry_apply]
   by_contra! h_lt : l (c x, i) - l (c x, i + 1) < γ i
   -- As `γ ≠ 0`, the polynomial `rowExpansion x f` is not zero, nor is its leading coefficient `G`.
-  have hG : (rowExpansion x f).coeff γ ≠ 0 := by grind [degree_zero, coeff_degree_eq_zero_iff]
+  have hG : (rowExpansion x f).coeff γ ≠ 0 := by
+    intro h0
+    have hγ0 : γ = 0 := by
+      change columnOrder.degree (rowExpansion x f) = 0
+      rw [coeff_degree_eq_zero_iff.mp h0, degree_zero]
+    simp only [hγ0, FunLike.coe_zero, Pi.zero_apply, Nat.not_lt_zero] at h_lt
   -- Coefficients lie in `P`, polynomials in `s` and `T`: `T` is `Polynomial.X` and `s` is `.C .X`.
   -- `θ` replaces `v` by `v + T v'` in the rows other than `x`.
   let P : Type _ := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))
   let θ : MatrixPoly {a // a ≠ x} R →ₐ[R] P := rowShiftTheta c x i
   have hθ (p : MatrixPoly {a // a ≠ x} R) : (θ p).coeff 0 = .C p := by
     induction p using MvPolynomial.induction_on with
-    | C r => simp [P, θ, rowShiftTheta, Polynomial.algebraMap_apply]
+    | C r =>
+      simp only [algHom_C, Polynomial.algebraMap_apply, algebraMap_eq,
+        Polynomial.coeff_C_zero, P, θ, rowShiftTheta]
     | add p q hp hq => rw [map_add, Polynomial.coeff_add, hp, hq, map_add]
     | mul_X p y hp =>
-      have h_X : (θ (X y)).coeff 0 = .C (X y) := by simp [P, θ, rowShiftTheta]
+      have h_X : (θ (X y)).coeff 0 = .C (X y) := by
+        simp only [aeval_X, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
+          Polynomial.coeff_C_zero, Polynomial.mul_coeff_zero, Polynomial.coeff_X_zero,
+          zero_mul, add_zero, P, θ, rowShiftTheta]
       rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
   -- `Ψ` does the same in row `x`, at `v = 0` and `v' = X i * X (i + 1)`.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P := rowShiftMap c x i
@@ -548,18 +685,21 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     aeval_borelMul_rowShift_eq_comp_scale c x i
   -- After `T ↦ s T` the coefficient of `T ^ a` is divisible by `s ^ a`.
   have h_scale (p : P) {a k : ℕ} (hk : k < a) : ((scale p).coeff a).coeff k = 0 := by
-    simp [P, scale, rowShiftScale, ← Polynomial.comp_eq_aeval, Polynomial.coeff_mul_X_pow',
-      hk.not_ge]
+    simp only [AlgHom.coe_restrictScalars', ← Polynomial.comp_eq_aeval,
+      Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_mul_X_pow', hk.not_ge, ↓reduceIte, P,
+      scale, rowShiftScale]
   have h_left : (((aeval (borelMul c b (Ψ ∘ X)) f).coeff δ).coeff (l (c x, i + 1) + γ i)).coeff
       (l (c x, i)) = 0 := by
-    have h_deg_lt : l (c x, i) < l (c x, i + 1) + γ i := by lia
+    have h_deg_lt : l (c x, i) < l (c x, i + 1) + γ i := by omega
     rw [h_factor, AlgHom.comp_apply, mapAlgHom_apply, coeff_map]
     exact h_scale _ h_deg_lt
   -- Right side: the weight factor, and the coefficient of `T ^ γ i` at `δ` in `Ψ f`.
   have h_weight :
-      (l.prod fun p k ↦ b (p.1, p.2, p.2) ^ k) = C (.C .X ^ l (c x, i) * .X ^ l (c x, i + 1)) := by
-    -- The flags stop `simp` from splitting the powers `s ^ [p = (c x, i)]` into cases, and from
-    -- rewriting `C (a ^ n)` as `C a ^ n`.
+      (l.prod fun p k ↦ b (p.1, p.2, p.2) ^ k) =
+        C ((Polynomial.C Polynomial.X : P) ^ l (c x, i) *
+          (Polynomial.X : P) ^ l (c x, i + 1)) := by
+    -- The flags stop `simp` from splitting the powers `s ^ [p = (c x, i)]` into cases,
+    -- and from rewriting `C (a ^ n)` as `C a ^ n`.
     simp [b, rowShiftBlock, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum,
       ↓if_mem_support, prod, single_apply, mul_pow, ← pow_mul, -C_pow]
   -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
@@ -568,8 +708,9 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   -- By semi-invariance the coefficient in `h_left` is the one in `h_top`, so `G = 0`.
   apply hG
   rw [← h_top, ← h_left, mem_nabla.mp hf (MvPolynomial ℕ P) b (Ψ ∘ X), h_weight, ← aeval_unique]
-  -- `← map_pow` gathers powers inside `C`, which `C_pow` would undo.
-  simp [P, Polynomial.coeff_X_pow_mul', ← map_pow, mul_assoc, -C_pow]
+  simp only [← map_pow, C_mul, mul_assoc, coeff_C_mul, Polynomial.coeff_C_mul,
+    Polynomial.coeff_X_pow_mul', le_add_iff_nonneg_right, _root_.zero_le, ↓reduceIte,
+    add_tsub_cancel_left, Std.le_refl, tsub_self, P]
 
 omit [DecidableEq m] [CommRing R] in
 /-- For an upper triangular matrix `β`, the `(x, j)` entry of `y β` (viewed as a polynomial in the
