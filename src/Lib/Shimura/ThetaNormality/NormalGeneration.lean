@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Analysis.Complex.AppellHumbert.SchurOrthogonality
 public import Lib.Shimura.GoodReduction.TorsionSizes
 import Lib.Shimura.ComplexTheta.DimensionFormula
+import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Reduction
 
 /-!
 # Orthogonality of theta translates and balls of integral theta functions
@@ -547,71 +548,6 @@ lemma exists_eq_smul_normBall (hg : g ∈ B.thetaSpace χ) :
   exact G.exists_smul_thetaNorm_eq hf hf_ne le_rfl G.isAppellHumbert hf hg fun u hu ↦
     G.thetaShift_mem_normBall hu (G.mem_normBall.mpr ⟨hf, le_rfl⟩)
 
-attribute [local instance] Ideal.Quotient.field in
-omit G hf hf_ne in
-/-- A reduction map whose kernel is contained in the maximal ideal times the module
-has image dimension equal to the minimal number of generators. -/
-private lemma finrank_range_eq_spanFinrank {R k M Q : Type*} [CommRing R] [IsLocalRing R] [Field k]
-    [AddCommGroup M] [Module R M] [AddCommGroup Q] [Module k Q]
-    {P : Submodule R M} (hP : P.FG) {σ : R →+* k} [RingHomSurjective σ] (f : P →ₛₗ[σ] Q)
-    (hker : f.ker ≤ maximalIdeal R • (⊤ : Submodule R P)) :
-    finrank k f.range = P.spanFinrank := by
-  let I := maximalIdeal R • (⊤ : Submodule R P)
-  have hI : I ≤ f.ker := by
-    refine Submodule.smul_le.mpr fun a ha x _ ↦ ?_
-    change f (a • x) = 0
-    rw [map_smulₛₗ, show σ a = 0 from (ker_eq_maximalIdeal σ σ.surjective).ge ha, zero_smul]
-  -- The map out of the residue quotient is injective and has the same image as f.
-  have hinj := LinearMap.ker_eq_bot.mp (I.ker_liftQ_eq_bot f hI hker)
-  calc
-    finrank k f.range = (⊤ : Submodule R (P ⧸ I)).spanFinrank := by
-      simpa only [Module.finrank_eq_spanFinrank_of_free, Submodule.spanFinrank_top,
-        Submodule.map_top, I.range_liftQ] using
-        (Submodule.spanFinrank_map_eq_of_injective (I.liftQ f hI) hinj (p := ⊤))
-    _ = finrank (R ⧸ maximalIdeal R) (P ⧸ I) := by
-      rw [Module.finrank_eq_spanFinrank_of_free]
-      exact congrArg Cardinal.toNat (Submodule.spanRank_restrictScalars_eq
-        (R := R) (Ideal.Quotient.mk_surjective (I := maximalIdeal R))
-        (⊤ : Submodule (R ⧸ maximalIdeal R) (P ⧸ I)))
-    _ = P.spanFinrank := (spanFinrank_eq_finrank_quotient P hP).symm
-
-/-- Under good reduction (`G`) for the valuation `v` on `ℂ` and the full lattice `L` with form `B`
-and multiplier `χ`, let `f ≠ 0` be a theta function for `(L, B, χ)` (`hf`, `hf_ne`), `ballMap` a
-linear map from a finite `v.valuationSubring`-module `W` onto `normBall B χ v f` (`h_range`),
-`φ : v.valuationSubring →+* k` a surjective ring map onto a field `k`, and
-`reduction : W →ₛₗ[φ] Q` a `φ`-semilinear map into a `k`-vector space `Q` vanishing at `w`
-exactly when `B.thetaNorm v (ballMap w) < B.thetaNorm v f` (`h_zero`). Then
-`finrank k reduction.range` equals `ballMap.range.spanFinrank`. -/
-private lemma finrank_range_reduction_eq_spanFinrank (h_range : ballMap.range = normBall B χ v f)
-    {k Q : Type*} [Field k] [AddCommGroup Q] [Module k Q] [Module.Finite v.valuationSubring W]
-    {φ : v.valuationSubring →+* k} [RingHomSurjective φ] {reduction : W →ₛₗ[φ] Q}
-    (h_zero : ∀ w : W, reduction w = 0 ↔ B.thetaNorm v (ballMap w) < B.thetaNorm v f) :
-    finrank k reduction.range = ballMap.range.spanFinrank := by
-  -- Descend the reduction map to the ball.
-  have h_ker : ballMap.ker ≤ reduction.ker := fun w hw ↦ by
-    simp [h_zero, LinearMap.mem_ker.mp hw, G.thetaNorm_pos hf hf_ne]
-  let e := ballMap.quotKerEquivRange.symm
-  let redBall := (ballMap.ker.liftQ reduction h_ker).comp e.toLinearMap
-  have h_image : redBall.range = reduction.range := by
-    rw [LinearMap.range_comp_of_range_eq_top _ e.range, ballMap.ker.range_liftQ]
-  -- A function with zero reduction is a small scalar times a function in the ball.
-  have h_small : redBall.ker ≤ maximalIdeal v.valuationSubring •
-      (⊤ : Submodule v.valuationSubring ballMap.range) := by
-    rintro ⟨_, w, rfl⟩ ht
-    change ballMap.ker.liftQ reduction h_ker (e ⟨ballMap w, w, rfl⟩) = 0 at ht
-    rw [show e ⟨ballMap w, w, rfl⟩ = ballMap.ker.mkQ w from
-      ballMap.quotKerEquivRange_symm_apply_image w ⟨w, rfl⟩] at ht
-    have h_lt := (h_zero w).mp ht
-    obtain ⟨a, z, hz, hw, h_norm⟩ :=
-      G.exists_eq_smul_normBall hf hf_ne (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).left
-    have ha : v a < 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using h_lt
-    have h_factor : (⟨ballMap w, w, rfl⟩ : ballMap.range) =
-        (⟨a, ha.le⟩ : v.valuationSubring) • ⟨z, h_range.ge hz⟩ := Subtype.ext hw
-    rw [h_factor]
-    exact Submodule.smul_mem_smul (v.mem_maximalIdeal_iff.mpr ha) trivial
-  rw [← h_image]
-  exact finrank_range_eq_spanFinrank (Module.Finite.iff_fg.mp inferInstance) redBall h_small
-
 omit G hf hf_ne in
 /-- The reduction of a ball has the dimension of the space of theta functions.
 
@@ -632,28 +568,36 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
     {φ : v.valuationSubring →+* k} (hφ : Function.Surjective φ) {reduction : W →ₛₗ[φ] Q}
     (h_zero : ∀ w : W, reduction w = 0 ↔ B.thetaNorm v (ballMap w) < B.thetaNorm v f) :
     finrank k (span k (range reduction)) = finrank ℂ (B.thetaSpace χ) := by
-  -- The ball is finite and torsion free over the valuation ring, hence free.
-  have h_flat_ℂ : Flat v.valuationSubring ℂ :=
-    IsLocalization.flat ℂ (nonZeroDivisors v.valuationSubring)
-  -- By `h_flat_ℂ`, functions into `ℂ` and hence the ball inherit torsion-freeness.
-  have h_flat : Flat v.valuationSubring ballMap.range :=
-    Flat.flat_iff_torsion_eq_bot_of_isBezout.2
-      (Submodule.isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
-  have h_free : Free v.valuationSubring ballMap.range := free_of_flat_of_isLocalRing
-  have h_surj : RingHomSurjective φ := ⟨hφ⟩
-  have h_span : span ℂ (ballMap.range : Set (V → ℂ)) = B.thetaSpace χ := by
-    refine span_eq_of_le _ (fun z hz ↦ (G.mem_normBall.mp (h_range.le hz)).left) fun g hg ↦ ?_
-    -- Every theta function is a multiple of an element of the ball.
-    obtain ⟨c, z, hz, rfl, -⟩ := G.exists_eq_smul_normBall hf hf_ne hg
-    exact smul_mem _ c (subset_span (h_range.ge hz))
-  -- Both sides are the rank of the ball; on the right, `ℂ` is flat over the valuation ring.
-  calc
-    finrank k (span k (range reduction)) = finrank v.valuationSubring ballMap.range := by
-      rw [← reduction.coe_range, span_eq,
-        G.finrank_range_reduction_eq_spanFinrank hf hf_ne h_range h_zero,
-        Module.finrank_eq_spanFinrank_of_free, Submodule.spanFinrank_top]
-    _ = finrank ℂ (span ℂ (ballMap.range : Set (V → ℂ))) := by simp
-    _ = finrank ℂ (B.thetaSpace χ) := by rw [h_span]
+  let D := G.isAppellHumbert.toAppellHumbertData
+  have h_positive : D.IsPositive := G.isAppellHumbert.isPositive_toAppellHumbertData G.isPosRiemann
+  have h_space : D.thetaSpace = B.thetaSpace χ :=
+    Submodule.ext fun _ ↦ G.isAppellHumbert.mem_thetaSpace_toAppellHumbertData
+  obtain ⟨N, hN, h_kills⟩ := G.dual_torsion
+  rw [← G.isAppellHumbert.toAppellHumbertData_dualSubmodule] at h_kills
+  -- On theta functions the sizes are bounded, so both suprema give the same norm.
+  have h_norm {g : V → ℂ} (hg : g ∈ B.thetaSpace χ) :
+      TauCeti.AppellHumbertData.thetaNorm L v D.form g = (B.thetaNorm v g : ENNReal) := by
+    have h_bdd : BddAbove (range (B.sizeAt v g)) :=
+      bddAbove_of_mem_sizes ⟨G.toIsAmpleType, hg⟩
+    have h_size (x : L.torsionPoints) :
+        TauCeti.AppellHumbertData.thetaSize L v D.form g x = B.sizeAt v g x := by
+      simp [D, IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.thetaSize_apply,
+        LatticeForm.sizeAt, thetaShift_apply]
+    simpa only [TauCeti.AppellHumbertData.thetaNorm_def, h_size] using
+      (ENNReal.coe_iSup h_bdd).symm
+  have h_ball : normBall B χ v f = D.normBall v f := by
+    ext g
+    rw [G.mem_normBall, TauCeti.AppellHumbertData.mem_normBall, h_space]
+    refine and_congr_right fun hg ↦ ?_
+    rw [h_norm hg, h_norm hf, ENNReal.coe_le_coe]
+  have h_reduction (w : W) :
+      reduction w = 0 ↔ TauCeti.AppellHumbertData.thetaNorm L v D.form (ballMap w) <
+        TauCeti.AppellHumbertData.thetaNorm L v D.form f := by
+    have hw := (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).1
+    rw [h_norm hw, h_norm hf, ENNReal.coe_lt_coe, h_zero]
+  rw [← h_space]
+  exact h_positive.finrank_span_range_eq_finrank_thetaSpace hN h_kills
+    (h_space.symm.le hf) hf_ne (h_range.trans h_ball) hφ h_reduction
 
 omit hf hf_ne in
 include G in
