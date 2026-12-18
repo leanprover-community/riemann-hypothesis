@@ -376,23 +376,22 @@ private lemma exists_lagrangian_fibre_encard_le
       ← (lag_eq L).congr (lag_eq M)]
 
 open Pointwise in
-/-- Let `P` be a complete splitting of `S` into `p` hyperbolic planes and let `T` have rank greater
-than `2 p`. There is a summable function `c` on the Lagrangians `L` of `S` such that, for every
-`x : p → ℕ`, the operator norm of `Lagrangian.zeroTerm T L` composed with `normalisedTorus T P x` is
-at most `c L`. Here the zero term along `L` sends `f` to its value at `0` in the Schrödinger model
-of a splitting whose frame `k` spans `L`, and `normalisedTorus T P x` is `splitWeil S T` of the Levi
-element `diag (2 ^ x i)` (entries `1` at the finite places) scaled by
-`2 ^ (-d * rank T * ∑ i, x i)`, with `d` the number of infinite places. At `x = 0` this is the
-convergence of the Eisenstein series in the Siegel–Weil formula. -/
-lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) :
-    ∃ c : Lagrangian S → ℝ,
-      Summable c ∧
-      ∀ (x : p → ℕ) (L : Lagrangian S),
-        ‖Lagrangian.zeroTerm T L ∘L normalisedTorus T P x‖ ≤ c L := by
-  -- Put each `L` in the normal form `exists_compact_parabolic_normal_form` at `g = 1`, with torus
-  -- exponents `d + t L`, `t L ∈ ℕ^p`. Then the term of `L` is `O(2 ^ (-f ∑ t L i * card m))` with
-  -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
-  -- `t`; the geometric series converges as `2 * card p < card m`.
+/-- Uniform parabolic normal form for all Lagrangians of `S` relative to the complete splitting `P`.
+There exist compact sets `N`, `Ω`, `K` and for every Lagrangian `L` a non-negative torus exponent
+`t L : p → ℕ`, rational isometry `δ L : U S.J`, rational unipotent parameter `b L`, and
+`(ν L, κ L) ∈ Ω` such that `δ L` carries `P` to `L`, `b L + a_{t L} ν L a_{t L}ᴴ ∈ N`, and
+`n(b L) a_{t L} (δ L)⁻¹ ∈ K`. -/
+private lemma exists_lagrangian_normal_form :
+    ∃ (N : Set (Matrix p p (𝔸 E))) (Ω : Set (Matrix p p (𝔸 E) × G E s)) (K : Set (G E s))
+      (t : Lagrangian S → p → ℕ) (δ : Lagrangian S → U S.J) (b : Lagrangian S → Matrix p p E)
+      (ν : Lagrangian S → Matrix p p (𝔸 E)) (κ : Lagrangian S → G E s),
+      IsCompact N ∧ IsCompact Ω ∧ IsCompact K ∧
+      (∀ L, (ν L, κ L) ∈ Ω) ∧
+      (∀ L, (b L).map toAdele +
+        (natDyadicDiag E (t L)).val * ν L * (natDyadicDiag E (t L)).valᴴ ∈ N) ∧
+      (∀ L, P.radicalElement 0 ((b L).map toAdele) * P.levi (natDyadicDiag E (t L), 1) *
+        S.ratEmbed (δ L)⁻¹ ∈ K) ∧
+      (∀ L, CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L) := by
   obtain ⟨Ω, hΩ, normal⟩ := exists_compact_parabolic_normal_form P
   obtain ⟨N, hN, hN_cover⟩ :=
     IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
@@ -418,8 +417,6 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   let K : Set (G E s) :=
     P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
   have hK : IsCompact K := (hN.image_of_continuous _).mul (hΩ.image_of_continuous _)
-  -- A uniform bound on the operators attached to points of `K`.
-  obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
   -- Restate `hy` with matrices over `E`.
   replace hy (L : Lagrangian S) :
       (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
@@ -437,6 +434,30 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   have lag_eq (L : Lagrangian S) :
       CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L :=
     lagrangian_isometrySplitting_comp_eq P L (hγ L) (hy L)
+  exact ⟨N, Ω, K, t, δ, b, ν, _, hN, hΩ, hK, hκ, b_mem, h_inK, lag_eq⟩
+
+open Pointwise in
+/-- Let `P` be a complete splitting of `S` into `p` hyperbolic planes and let `T` have rank greater
+than `2 p`. There is a summable function `c` on the Lagrangians `L` of `S` such that, for every
+`x : p → ℕ`, the operator norm of `Lagrangian.zeroTerm T L` composed with `normalisedTorus T P x` is
+at most `c L`. Here the zero term along `L` sends `f` to its value at `0` in the Schrödinger model
+of a splitting whose frame `k` spans `L`, and `normalisedTorus T P x` is `splitWeil S T` of the Levi
+element `diag (2 ^ x i)` (entries `1` at the finite places) scaled by
+`2 ^ (-d * rank T * ∑ i, x i)`, with `d` the number of infinite places. At `x = 0` this is the
+convergence of the Eisenstein series in the Siegel–Weil formula. -/
+lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) :
+    ∃ c : Lagrangian S → ℝ,
+      Summable c ∧
+      ∀ (x : p → ℕ) (L : Lagrangian S),
+        ‖Lagrangian.zeroTerm T L ∘L normalisedTorus T P x‖ ≤ c L := by
+  -- Put each `L` in the normal form `exists_lagrangian_normal_form`, with non-negative torus
+  -- exponents `t L ∈ ℕ^p`. Then the term of `L` is `O(2 ^ (-f ∑ t L i * card m))` with
+  -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
+  -- `t`; the geometric series converges as `2 * card p < card m`.
+  obtain ⟨N, Ω, K, t, δ, b, ν, _, hN, hΩ, hK, hκ, b_mem, h_inK, lag_eq⟩ :=
+    exists_lagrangian_normal_form P
+  -- A uniform bound on the operators attached to points of `K`.
+  obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
   obtain ⟨C, F, hC, fibre_le⟩ :=
     exists_lagrangian_fibre_encard_le P hN hΩ hK hκ b_mem h_inK lag_eq
   let bound (L : Lagrangian S) : ℝ≥0∞ :=
@@ -452,15 +473,16 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
       P.lagrangian.zeroTerm T (splitWeil S T (S.ratEmbed (δ L)⁻¹, 1) g) := by
     rw [← zeroTerm_lagrangian_isometrySplitting_comp, lag_eq L]
   have h_norm (g : 𝒮 (S.hom T)) : ‖P.lagrangian.zeroTerm T (splitWeil S T
-      (P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed (δ L)⁻¹, 1) g)‖ =
-      √(ideleAbs (diagT L).det) ^ card m * ‖L.zeroTerm T g‖ := by
+      (P.radicalElement 0 ((b L).map toAdele) * P.levi (natDyadicDiag E (t L), 1) *
+        S.ratEmbed (δ L)⁻¹, 1) g)‖ =
+      √(ideleAbs (natDyadicDiag E (t L)).det) ^ card m * ‖L.zeroTerm T g‖ := by
     rw [mul_assoc, norm_zeroTerm_parabolic_mul (a := 1) (by simp [actsOnFrame_radicalElement]),
       norm_zeroTerm_parabolic_mul (actsOnFrame_levi ..), h_term]
     simp
-  have h_bound : √(ideleAbs (diagT L).det) ^ card m *
+  have h_bound : √(ideleAbs (natDyadicDiag E (t L)).det) ^ card m *
       ‖L.zeroTerm T (normalisedTorus T P x f)‖ ≤ R * ‖f‖ := by
     simpa [← h_norm] using hR _ (h_inK L) x x rfl f
-  simpa [bound, diagT, field, mul_comm, ideleAbs_det_dyadicDiag_natCast,
+  simpa [bound, field, mul_comm, ideleAbs_det_dyadicDiag_natCast,
     Real.sqrt_sq_eq_abs] using h_bound
 
 end New.SiegelWeil
