@@ -2,7 +2,7 @@ module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CosetNorm
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CosetNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Group.CompleteLattice
@@ -78,11 +78,11 @@ namespace New
 variable {𝔰 : Shape} {y s : 𝔰.G₁} (a : Fin (𝔰.ϱ + 1))
 
 /-- For y in G₁, the infimum of ‖sy‖ + 1 (operator norm) over s in the Bessel subgroup S. -/
-def besselLength (y : 𝔰.G₁) : ℝ := ⨅ s : besselS, (‖(s.val * y).val.val‖ + 1)
+def besselLength (y : 𝔰.G₁) : ℝ := besselS.rightCosetOpNorm y + 1
 
 /-- The length `besselLength y`, an infimum of numbers `‖s * y‖ + 1`, is nonnegative. -/
 lemma besselLength_nonneg (y : 𝔰.G₁) : 0 ≤ besselLength y :=
-  Real.iInf_nonneg fun _ ↦ by positivity
+  add_nonneg (besselS.le_rightCosetOpNorm_iff.mpr fun _ ↦ norm_nonneg _) zero_le_one
 
 /-- For real ρ, the set of y in G₁ such that every vector y⁻¹f_a of the moved frame has Euclidean
 norm at most ρ. -/
@@ -163,46 +163,39 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
 (operator norm). -/
 lemma besselLength_le_norm_mul_add_one (hs : s ∈ besselS) :
     besselLength y ≤ ‖(s * y).val.val‖ + 1 :=
-  csInf_le ⟨1, Set.forall_mem_range.mpr (by simp)⟩ ⟨⟨s, hs⟩, rfl⟩
+  add_le_add_left (besselS.rightCosetOpNorm_le y ⟨s, hs⟩) 1
 
 /-- If `besselLength y ≤ T`, then some `u` in the unipotent group `besselU` gives `‖u * y‖ ≤ T` in
 operator norm. -/
 lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y ≤ T) :
     ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ T := by
-  -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
+  -- The coset norm is less than `T`, so some `s` has `‖s * y‖ < T`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
-  obtain ⟨s, _⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
+  have h_lt : besselS.rightCosetOpNorm y < T := (lt_add_one _).trans_le hT
+  rw [Subgroup.rightCosetOpNorm_def] at h_lt
+  obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt h_lt
   obtain ⟨u, hu, w, _⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
-  linarith
+  exact hs.le
 
 /-- The length `besselLength` is left invariant under the Bessel subgroup: `besselLength (s * y)` is
 `besselLength y` for `s` in `besselS`. -/
 lemma besselLength_besselS_mul (hs : s ∈ besselS) : besselLength (s * y) = besselLength y :=
-  (Equiv.mulRight ⟨s, hs⟩).iInf_congr (by simp [mul_assoc])
+  congrArg (· + 1) (besselS.rightCosetOpNorm_mul_left y ⟨s, hs⟩)
 
 /-- The length `besselLength` changes by at most the factor `‖x⁻¹ * y‖` from `x` to `y`. -/
 lemma besselLength_le_norm_inv_mul_mul_besselLength (x y : 𝔰.G₁) :
     besselLength y ≤ ‖(x⁻¹ * y).val.val‖ * besselLength x := by
-  -- `‖s * y‖ ≤ ‖s * x‖ * ‖x⁻¹ * y‖` and `1 ≤ ‖x⁻¹ * y‖`; then take the infimum over `s`
-  have h_bound (s : besselS) :
-      besselLength y ≤ ‖(x⁻¹ * y).val.val‖ * (‖(s.val * x).val.val‖ + 1) := by
-    grw [besselLength_le_norm_mul_add_one s.property, mul_comm, add_mul, ← norm_mul_le,
-      ← U.one_le_norm]
-    simp [mul_assoc]
-  simpa [besselLength.eq_1 x, Real.mul_iInf_of_nonneg] using le_ciInf h_bound
+  simpa [besselLength, mul_add, mul_comm] using
+    add_le_add (besselS.rightCosetOpNorm_mul_le x (x⁻¹ * y)) (U.one_le_norm (x⁻¹ * y))
 
 /-- The length `besselLength y`, the infimum of `‖s * y‖ + 1` (operator norm) over `s` in the Bessel
 subgroup `besselS`, is a continuous function of `y` in the unitary group `𝔰.G₁`. -/
 @[fun_prop]
-lemma continuous_besselLength : Continuous (besselLength : 𝔰.G₁ → ℝ) := by
-  refine (besselS.continuous_rightCosetOpNorm.add (continuous_const (y := (1 : ℝ)))).congr
-    fun y ↦ ?_
-  change besselS.rightCosetOpNorm y + 1 = besselLength y
-  rw [Subgroup.rightCosetOpNorm_def, besselLength]
-  exact ciInf_add ⟨0, by rintro _ ⟨s, rfl⟩; positivity⟩ 1
+lemma continuous_besselLength : Continuous (besselLength : 𝔰.G₁ → ℝ) :=
+  besselS.continuous_rightCosetOpNorm.add (continuous_const (y := (1 : ℝ)))
 
 end New
 
