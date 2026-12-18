@@ -423,8 +423,12 @@ omit [Fintype n] in
 `t a b ^ 2 + t b a ^ 2`. -/
 private lemma norm_sq_hermOfReal_of_ne (t : Matrix n n ℝ) {a b : n} (hab : a ≠ b) :
     ‖hermOfReal t a b‖ ^ 2 = t a b ^ 2 + t b a ^ 2 := by
-  simp [hermOfReal, skewOfReal, hab, div_pow, RCLike.norm_sq_eq_def]
-  ring
+  have hre : (hermOfReal t a b).re = (t a b + t b a) / √2 := by
+    simp [hermOfReal, skewOfReal, hab]
+  have him : (hermOfReal t a b).im = -((t a b - t b a) / √2) := by
+    simp [hermOfReal, skewOfReal, hab]
+  rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hre, him]
+  grind [Real.sq_sqrt]
 
 /-- Splitting the real coordinates `t` of a hermitian matrix along `e : n₁ ⊕ n₂ ≃ n` into its two
 diagonal real blocks and its complex off-diagonal block preserves the sum of squared norms. -/
@@ -461,7 +465,8 @@ theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] (e : n
       map_smul' := by simp [hermOfReal, submatrix_smul, submatrix_neg, smul_comm I] }
   have h_rank : Module.finrank ℝ (Matrix n n ℝ) =
       Module.finrank ℝ (Matrix n₁ n₁ ℝ × Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ) := by
-    simp [Module.finrank_matrix, ← card_congr e]
+    simp only [Module.finrank_prod, Module.finrank_matrix, Complex.finrank_real_complex,
+      Module.finrank_self, ← card_congr e, card_sum]
     ring
   -- The instances for the triple product are found once those for its last two factors are known.
   have : IsAddHaarMeasure (volume : Measure (Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ)) :=
