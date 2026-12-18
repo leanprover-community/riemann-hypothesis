@@ -1,9 +1,9 @@
 module
 
-import Mathlib.RingTheory.Unramified.LocalStructure
 public import Lib.Cohomology.ProjectiveLine.ConstantLineFormula
 public import Lib.PadicComparison.Duality.GoodPairs
 import Lib.Cohomology.Etale.DenseSubfunctors
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.SmoothCharts
 
 /-!
 # Charted varieties, and smooth base change from a valuation ring to its fraction field
@@ -51,7 +51,7 @@ duality in abstract 6-functor formalisms (arXiv 2301.03821) and Li-Reinecke-Zavy
 namespace New.Variety
 
 open CategoryTheory AlgebraicGeometry ObjectProperty Function Ideal nonZeroDivisors Algebra
-  PrimeSpectrum CommRingCat Set Localization TensorProduct IsSmoothAt Comparison
+  CommRingCat TensorProduct Comparison
 
 section BaseChange
 
@@ -103,77 +103,6 @@ end BaseChange
 variable {C : Type _} [Category C] {ℓ : ℕ} {R : CommRingCat} {A : Type} [CommRing A]
   [Algebra R A] [InvertsPrime A ℓ] {g : C ⥤ TestOver A} (D : ComparedTheory g)
 
-/-- If `B[1/a]` is standard étale over `MvPolynomial (Fin d) A`, then for every `f : B`, the unit
-locus `testUnitLocus (a * f)` lies in `P`. -/
-private lemma ComparedTheory.mem_testUnitLocus_mul_of_isStandardEtale [PreValuationRing A]
-    {P : TestOver A ⥤ Ab → Prop} (hP : IsClosedClass P)
-    (h_iff : ∀ {X : TestOver A ⥤ Type 1},
-      P (freeAb X) ↔ D.IsFiniteLerayHirsch (relFreeAb (offClosedFiber X)))
-    (h_pt : P (freeAb (reprBy (TestOver.ofSelf A))))
-    {B : CommAlgCat A} {a : B} {d : ℕ}
-    [Algebra (MvPolynomial (Fin d) A) (Away a)]
-    [IsScalarTower A (MvPolynomial (Fin d) A) (Away a)]
-    (h_etale : IsStandardEtale (MvPolynomial (Fin d) A) (Away a)) (f : B) :
-    P (freeAb (testUnitLocus (a * f)).toFunctor) := by
-  -- `B[1/(a * f)]` is again standard étale over `S = MvPolynomial (Fin d) A`, so it is
-  -- `(S[X]/E.f)[1/E.g]` for a standard étale pair `E`, and `S[X]` is again a polynomial ring.
-  obtain ⟨⟨E⟩⟩ :
-      IsStandardEtale (MvPolynomial (Fin d) A) (Away (algebraMap B (Away a) f)) :=
-    .of_isLocalizationAway (algebraMap B (Away a) f)
-  have h_std : P (freeAb (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor) :=
-    h_iff.2 (D.isFiniteLerayHirsch_standard_etale
-      (h_iff.1 (hP.freeAb_of_bijective _ pointMap_ofSelf_bijective h_pt)) _
-      (MvPolynomial.finSuccEquiv A d))
-  -- Both unit loci are represented by localisations, and these are isomorphic over `A`.
-  let iso := CommAlgCat.isoMk ((E.equivRing.trans E.equivAwayAdjoinRoot).restrictScalars A)
-  let e : (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor ⟶
-      (testUnitLocus (a * f)).toFunctor :=
-    (testUnitLocus.nonempty_iso_away _).some.inv ≫ (ι _).whiskerLeft (reprMap iso.hom) ≫
-      (testUnitLocus.nonempty_iso_away _ _).some.hom
-  exact (hP.iff_of_isIso (freeAb.map e)).1 h_std
-
-/-- Let `A` be a valuation ring (`PreValuationRing`) in which `ℓ` is a unit, `D` a compared theory
-along a functor `g` from a category `C` to tests over `A`, and `P` a closed class of functors on
-tests over `A` that contains `ℤ[Hom(A, -)]`, holds at `ℤ[Y]` whenever it holds at `ℤ[U]` for a
-subfunctor `U` that is Zariski locally all of `Y`, and holds at `ℤ[Y]` for each functor `Y` on
-tests over `A` exactly when `D.IsFiniteLerayHirsch` holds for `ℤ[Y] / ℤ[offClosedFiber Y]`. Then
-`P` holds at `ℤ[testSpec A B]` for every smooth `A`-algebra `B`. -/
-private lemma ComparedTheory.mem_testSpec_of_smooth [PreValuationRing A]
-    {P : TestOver A ⥤ Ab → Prop} (hP : IsClosedClass P)
-    (h_iff : ∀ {X : TestOver A ⥤ Type 1},
-      P (freeAb X) ↔ D.IsFiniteLerayHirsch (relFreeAb (offClosedFiber X)))
-    (h_pt : P (freeAb (reprBy (TestOver.ofSelf A))))
-    (of_cover : ∀ {Y : TestOver A ⥤ Type 1} (U : Subfunctor Y),
-      IsZariskiLocallyTop (ringOf (𝟭 _)) U → P (freeAb U.toFunctor) → P (freeAb Y))
-    (B : CommAlgCat A) [Algebra.Smooth A B] :
-    P (freeAb (testSpec A B)) := by
-  -- Reduce from a chart to a finite cover by standard étale pieces; for these
-  -- `ComparedTheory.isFiniteLerayHirsch_standard_etale` applies.
-  -- For each prime `x` there is `a x ∉ x` with `B[1/(a x)]` standard étale over the polynomial ring
-  -- `S = MvPolynomial (Fin (d x)) A`; finitely many of the unit loci of the `a x` cover `Spec B`.
-  -- `ha x : a x ∉ x`; `algebra_x`, `tower_x` make `Away (a x)` an algebra over the polynomial ring
-  -- `MvPolynomial (Fin (d x)) A`, standard étale by `h_etale x`.
-  choose a ha d algebra_x tower_x h_etale using fun x : PrimeSpectrum B ↦
-    exists_isStandardEtale_mvPolynomial (R := A) (p := x.asIdeal)
-  obtain ⟨s, hs⟩ :
-      ∃ s : Finset (PrimeSpectrum B), ⋃ x ∈ s, (basicOpen (a x) : Set (PrimeSpectrum B)) = ⊤ :=
-    CompactSpace.elim_nhds_subcover _ fun x ↦ isOpen_basicOpen.mem_nhds (ha x)
-  have h_piece (x : PrimeSpectrum B) (f : B) : P (freeAb (testUnitLocus (a x * f)).toFunctor) := by
-    exact D.mem_testUnitLocus_mul_of_isStandardEtale hP h_iff h_pt (h_etale x) f
-  refine of_cover (⨆ x : s, testUnitLocus (a x)) (fun t φ m hm ↦ ?_) ?_
-  · -- The prime of `B` below `m` misses `a x` for some `x ∈ s`.
-    obtain ⟨x, hx, h_unit⟩ := iUnion₂_eq_univ_iff.1 hs (comap φ.down.hom'.toRingHom ⟨m, hm.isPrime⟩)
-    refine ⟨_, h_unit, fun B' f hf ↦ ?_⟩
-    -- After `f` the point lies in the unit locus of `a x`, one of the pieces of the union.
-    aesop
-  · -- Mayer–Vietoris (`IsClosedClass.freeAb_iSup`): the unit loci of the `a x * f` form a family
-    -- that is closed under intersection, so `P` passes to finite unions.
-    refine hP.freeAb_iSup (range fun y : PrimeSpectrum B × B ↦ testUnitLocus (a y.1 * y.2)) ?_ ?_
-      fun x ↦ ⟨(x, 1), by simp⟩
-    · exact Set.forall_mem_range.2 fun y ↦ h_piece y.1 y.2
-    · rintro _ ⟨⟨x, f⟩, rfl⟩ _ ⟨⟨y, f'⟩, rfl⟩
-      exact ⟨(x, f * a y * f'), by simp only [← testUnitLocus_mul, mul_assoc]⟩
-
 /-- Let `A` be a valuation ring (`PreValuationRing`) and a `k`-algebra in which `ℓ` is a unit, `D` a
 compared theory along `g`, and `P` a closed class of functors on tests over `A` that contains
 `ℤ[Hom(A, -)]` and holds at `ℤ[Y]`, for each functor `Y` on tests over `A`, exactly when
@@ -189,9 +118,10 @@ lemma ComparedTheory.mem_of_isClosedClass_of_isCharting [PreValuationRing A]
     (hV : ∃ V : Subfunctor X, IsCharting (k := k) V)
     (h_pt : P (freeAb (reprBy (TestOver.ofSelf A)))) :
     P (freeAb ((ι _ ⋙ restrictAlg k A) ⋙ X)) := by
-  -- Reduce from `X` to `V`, from `V` to affine charts (`mem_testSpec_of_smooth`). `P` is local: by
-  -- excision (`ComparedTheory.isFiniteLerayHirsch_iff_of_locally_bijective`) it passes from `U` to
-  -- `Y` if `U` is locally all of `Y`.
+  -- Reduce from `X` to `V`, from `V` to affine charts, and from smooth `A`-algebras to standard
+  -- étale pieces via `ObjectProperty.IsClosedClass.prop_free_uliftCoyoneda_of_smooth`. `P` is
+  -- local: by excision (`ComparedTheory.isFiniteLerayHirsch_iff_of_locally_bijective`) it passes
+  -- from `U` to `Y` if `U` is locally all of `Y`.
   have of_cover {Y : TestOver A ⥤ Type 1} (U : Subfunctor Y)
       (hU : IsZariskiLocallyTop (ringOf (𝟭 _)) U)
       (h_mem : P (freeAb U.toFunctor)) : P (freeAb Y) := by
@@ -213,7 +143,21 @@ lemma ComparedTheory.mem_of_isClosedClass_of_isCharting [PreValuationRing A]
     (hP.comap (restrictAlong (ι _))).freeAb_of_bijective
       (Y := restrictAlg k A ⋙ reprBy chart.coordRing) _
       (pointMap_algBaseChange_unit_bijective _) hB
-  exact D.mem_testSpec_of_smooth hP h_iff h_pt of_cover B
+  -- Reduce from smooth `A`-algebras to standard étale `A`-algebras over polynomial rings.
+  have : ObjectProperty.IsClosedClass P :=
+    ⟨fun hZ ↦ hP.1 _ (hZ.eq_of_src _ _), fun hS h₁ ↦ hP.2 _ hS h₁⟩
+  refine ObjectProperty.IsClosedClass.prop_free_uliftCoyoneda_of_smooth (ι _)
+    (fun _ U hU ↦ of_cover U ((Subfunctor.isZariskiLocallyTop_iff _ U).mp hU))
+    (fun d S _ _ _ _ _ ↦ ?_) B
+  obtain ⟨⟨E⟩⟩ := ‹IsStandardEtale (MvPolynomial (Fin d) A) S›
+  have h_std : P (freeAb (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor) :=
+    h_iff.2 (D.isFiniteLerayHirsch_standard_etale
+      (h_iff.1 (hP.freeAb_of_bijective _ pointMap_ofSelf_bijective h_pt)) _
+      (MvPolynomial.finSuccEquiv A d))
+  let iso := CommAlgCat.isoMk ((E.equivRing.trans E.equivAwayAdjoinRoot).restrictScalars A)
+  let e : (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor ⟶ testSpec A S :=
+    (testUnitLocus.nonempty_iso_away _).some.inv ≫ (ι _).whiskerLeft (reprMap iso.hom)
+  exact (hP.iff_of_isIso (freeAb.map e)).1 h_std
 
 /-- Let `A` be a valuation ring of `Ω` (a `ClosurePlace`) with the prime `p` in its maximal ideal.
 Then `A` has rank one: for every nonzero `a ∈ A`, the maximal ideal lies in the radical of `(a)`. -/
