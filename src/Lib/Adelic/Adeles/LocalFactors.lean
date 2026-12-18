@@ -476,7 +476,7 @@ lemma _root_.Membership.mem.transpose_mem_schwartzBruhat
     (fun y : Matrix b n F ↦ Ψ yᵀ) ∈ schwartzBruhat {x : Matrix b n F | HasLeftInv xᵀ} :=
   schwartzBruhat.comp h transpose transpose_transpose fun _ hx ↦ hx
 
-omit [DecidableEq n] in
+omit [Fintype b] [DecidableEq n] in
 /-- A locally constant function that vanishes off the primitive matrices has compact support and
 vanishes off the matrices with a left inverse. -/
 lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
