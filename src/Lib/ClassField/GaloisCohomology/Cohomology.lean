@@ -124,6 +124,8 @@ def resZ1 : Z1 A.ρ →ₗ[R] Z1 (A.restrictAlong φ).ρ where
 
 lemma coe_resZ1_apply (z : Z1 A.ρ) (g : G) : (A.resZ1 φ z : G → A) g = (z : Γ → A) (φ g) := rfl
 
+/-- If `z` is the coboundary of `m`, its restriction along `φ` is the coboundary of the same `m`
+for the restricted action. So restriction of cocycles induces a map on `H¹`. -/
 lemma resZ1_mem_B1 {z : Z1 A.ρ} (hz : z ∈ B1 A.ρ) : A.resZ1 φ z ∈ B1 (A.restrictAlong φ).ρ := by
   obtain ⟨m, hm⟩ := mem_B1_iff.1 hz
   exact mem_B1_iff.2 ⟨m, fun g ↦ hm (φ g)⟩
@@ -191,6 +193,8 @@ def π₂ : Z2 A.ρ →ₗ[R] A.H 2 where
     rw [← explicitH2AddEquivContinuousCohomology_smul, TauCeti.ContCohomology.H2.smul_mk]
     rfl
 
+/-- For a locally compact `Γ`, Tau Ceti identifies `H²(Γ, A)` with continuous 2-cocycles modulo
+coboundaries, so every class is the class of a continuous 2-cocycle. -/
 lemma π₂_surjective : Function.Surjective A.π₂ := by
   refine (explicitH2AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩
