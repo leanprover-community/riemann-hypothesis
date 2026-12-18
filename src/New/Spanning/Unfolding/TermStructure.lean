@@ -397,6 +397,7 @@ lemma finrank_linkedX₀_add_finrank_commonIsotropic (γ : S.G E) :
   rw [← (framePerpToX₀ γ).finrank_range_add_finrank_ker, range_framePerpToX₀, ker_framePerpToX₀,
     (Submodule.submoduleOfEquivOfLe (commonIsotropic_le_framePerp γ)).finrank_eq]
 
+/-- The rank of the sum of two disjoint submodules is the sum of their ranks. -/
 private lemma finrank_sup_of_disjoint {P Q : Submodule E (𝔰.BesselIndex → E)} (h : Disjoint P Q) :
     finrank E ↥(P ⊔ Q) = finrank E P + finrank E Q := by
   rw [← Submodule.finrank_sup_add_finrank_inf_eq, h.eq_bot, finrank_bot, add_zero]
