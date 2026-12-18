@@ -170,6 +170,9 @@ noncomputable def embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p
     (ζ : LetterRoot O) (i : Letter) : Finset (O →ₐ[ℤ_[p]] ℂ_[p]) :=
   {g | g ζ = (theta (k.letterTeich i) : ℂ_[p])}
 
+/-- An embedding `g : O →ₐ[ℤ_[p]] ℂ_[p]` lies in `k.embeddingsAbove ζ i` if and only if
+`g ζ = (theta (k.letterTeich i) : ℂ_[p])`, where `k.letterTeich i` is the Teichmüller lift of
+the letter `i`. -/
 @[simp]
 lemma mem_embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p] {ζ : LetterRoot O}
     {i : Letter} {g : O →ₐ[ℤ_[p]] ℂ_[p]} :
@@ -435,6 +438,8 @@ lemma Hom.wittMap_mem_frobKisinAinf :
 
 /-! ### The projectors to the letters -/
 
+/-- The underlying `O`-linear map of `L.mulZeta` is left scalar multiplication by `O.ζ` on
+`L.Carrier`. -/
 @[simp]
 lemma mulZeta_toLinearMap : L.mulZeta.toLinearMap = LinearMap.lsmul O L.Carrier O.ζ := rfl
 
