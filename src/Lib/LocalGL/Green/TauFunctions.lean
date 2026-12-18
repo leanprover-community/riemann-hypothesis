@@ -1,7 +1,5 @@
 module
 
-import Mathlib.NumberTheory.MulChar.Duality
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
 import TauCeti.Analysis.Real.Inequalities
 public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
@@ -232,41 +230,13 @@ lemma thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) {r a : �
 
 variable [IsFaithfulMulChar K T]
 
-/-- Let `T` be faithful (`New.IsFaithfulMulChar`) and `a` a unit of the finite field `k`. If θ_a,
-formed with Q = |k|, is trivial on the units of `k`, then `a = 1`. -/
-lemma eq_one_of_thetaChar_algebraMap_eq_one {a : kˣ}
-    (h_theta_one :
-      ∀ y : kˣ, thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) = 1) :
-    a = 1 := by
-  exact T.eq_one_of_thetaChar_algebraMap_eq_one
-    (fun x hx ↦ val_eq_one.mp ((map_eq_one_iff (algebraMap k K) (algebraMap k K).injective).mp
-      ((map_eq_one_iff T IsFaithfulMulChar.injective).mp hx)))
-    h_theta_one
-
 /-- For `T` faithful (`New.IsFaithfulMulChar`), the group isomorphism χ ↦ x_χ from the
 multiplicative characters of `k` to `kˣ`, inverse to a ↦ θ_a restricted to `k`, with θ_a formed
 with Q = |k|. -/
-noncomputable def charName : MulChar k ℂ ≃* kˣ :=
-  -- `R a` is the restriction of θ_a to `k`.
-  let R : kˣ →* MulChar k ℂ :=
-    MonoidHom.mk'
-      (fun a ↦ ⟨(thetaChar T (Nat.card k) (algebraMap k K a)).toMonoidHom.comp (algebraMap k K),
-        by simp⟩)
-      (fun a b ↦ MulChar.ext fun y ↦ by
-        -- At `y`, this is θ_{ab} = θ_a θ_b on the (|k| - 1)-th roots of unity.
-        change thetaChar T (Nat.card k) (algebraMap k K ↑(a * b)) (algebraMap k K y) =
-          thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) *
-            thetaChar T (Nat.card k) (algebraMap k K b) (algebraMap k K y)
-        simp [thetaChar_mul T one_lt_card, algebraMap_pow_card_pred_eq_one])
-  MulEquiv.symm
-    (MulEquiv.ofBijective R (by
-      -- `R` is injective, and `kˣ` has as many elements as its character group.
-      have h_inj : Function.Injective R :=
-        (injective_iff_map_eq_one R).mpr fun a ha ↦
-          eq_one_of_thetaChar_algebraMap_eq_one T fun y ↦
-            -- `R a y` is by definition the value of θ_a at `y`.
-            (DFunLike.congr_fun ha (y : k)).trans (MulChar.one_apply_coe y)
-      exact h_inj.bijective_of_nat_card_le (card_eq_card_units_of_hasEnoughRootsOfUnity k ℂ).le))
+@[no_expose] noncomputable def charName : MulChar k ℂ ≃* kˣ :=
+  T.thetaCharMulEquiv fun _ hx ↦
+    val_eq_one.mp ((map_eq_one_iff (algebraMap k K) (algebraMap k K).injective).mp
+      ((map_eq_one_iff T IsFaithfulMulChar.injective).mp hx))
 
 /-- Let `T` be faithful (`K` algebraically closed, `T : K → ℂ` injective), and let θ_a = T^j
 (j = `MulChar.thetaExponent`) be formed with Q = |k|. Let x_χ = `charName T χ` ∈ kˣ be the element
@@ -274,7 +244,7 @@ attached to a multiplicative character χ of `k` by inverting the isomorphism a 
 `k`. Then θ_{x_χ}(y) = χ(y) for all y ∈ k, so every χ is the restriction of θ_{x_χ} to `k`. -/
 lemma thetaChar_charName (χ : MulChar k ℂ) (y : k) :
     thetaChar T (Nat.card k) (algebraMap k K (charName T χ)) (algebraMap k K y) = χ y := by
-  exact DFunLike.congr_fun ((charName T).symm_apply_apply χ) y
+  exact T.thetaChar_thetaCharMulEquiv _ χ y
 
 variable {T}
 
@@ -392,29 +362,21 @@ lemma rankPart_greenCuspidal_pow (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 
   exact TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow T
     hP.natDegree_pos.ne' hx_pow (NeZero.ne a)
 
-variable [IsFaithfulMulChar K T]
-
 /-- For irreducible `P` with `P.coeff 0 ≠ 0`, any root `x` of `P` may replace the chosen one in the
 definition of `greenTau T P`.
 
 This is a case of Green's independence of the cuspidal character from the chosen root, with the
 class function defined by Green's formula rather than by Deligne–Lusztig induction. -/
-lemma greenTau_eq (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) {x : K} (hx : P.aeval x = 0) :
+lemma greenTau_eq [IsFaithfulMulChar K T] (hP : Irreducible P) (_h0 : P.coeff 0 ≠ 0)
+    {x : K} (hx : P.aeval x = 0) :
     greenTau T P = (-1 : ℂ) ^ P.natDegree •
       (greenCuspidal k (thetaChar T (Nat.card k ^ P.natDegree) x)).rankPart P.natDegree := by
-  -- The chosen root is a Frobenius conjugate `x ^ Nat.card k ^ i` of `x`, and Frobenius permutes
-  -- the eigenvalues over which `brauerLift` sums.
-  obtain ⟨i, -, hi⟩ : ∃ i < P.natDegree, x ^ Nat.card k ^ i = chosenRoot K P :=
-    exists_pow_card_pow_eq_of_root hP hx (aeval_chosenRoot hx)
-  have h_roots (c : SimClass k) :
-      (c.charpoly.aroots K).map (fun z : K ↦ z ^ Nat.card k ^ i) = c.charpoly.aroots K := by
-    let h_fintype : Fintype k := Fintype.ofFinite k
-    rw [← aroots_map_frobenius_pow (.id k) (by simp [pow_card_pow]), c.charpoly.map_id]
-  have h_brauer (η : K → ℂ) :
-      brauerLift k (fun z : K ↦ η (z ^ Nat.card k ^ i)) = brauerLift k η := by
-    funext c
-    simpa [brauerLift] using congrArg (fun s ↦ (s.map η).sum) (h_roots c)
-  simp_rw [greenTau, ← hi, rankPart_greenCuspidal_pow hP h0 hx, greenCuspidal, h_brauer]
+  apply hallEquiv.injective
+  rw [hallEquiv_greenTau hP hx, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal,
+    TauCeti.HallAlgebra.greenTau_eq T hP hx]
+  rfl
+
+variable [IsFaithfulMulChar K T]
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
