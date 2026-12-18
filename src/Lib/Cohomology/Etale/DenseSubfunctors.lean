@@ -7,6 +7,7 @@ import Mathlib.CategoryTheory.Abelian.CommSq
 import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import TauCeti.RingTheory.Idempotents.Product
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
+import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
@@ -536,7 +537,7 @@ idempotents, and the coefficient `New.Variety.locConstCoeff Λ` of locally const
 
 section LocConstPartitions
 
-open PrimeSpectrum ULift CommRingCat Ideal Quotient
+open CommRingCat Ideal Quotient
 
 namespace New.Variety
 
@@ -559,27 +560,11 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
       ⟨ofHom (mk (span {e}))⟩, mk_singleton_self _, exists_rep, by simp, fun B f _ ↦ ?_⟩
     -- `f` kills `e`, hence the ideal `(e)`, so it factors through the quotient
     exact ⟨⟨ofHom (lift _ f.hom.hom (by simp_all [mem_span_singleton']))⟩, by aesop⟩
-  · -- the spectrum of `A ≃ B₁ × B₂` is the disjoint union of the two spectra
-    let spec_sum : PrimeSpectrum A.obj ≃ₜ PrimeSpectrum B₁.obj ⊕ PrimeSpectrum B₂.obj :=
-      (homeomorphOfRingEquiv (.ofBijective (RingHom.prod ..) h_bij)).trans primeSpectrumProdHomeo
-    -- a locally constant function on a disjoint union is a pair of such functions
-    let restrict (S T : Type) [TopologicalSpace S] [TopologicalSpace T] :
-        LocallyConstant (S ⊕ T) Λ ≃ ULift (LocallyConstant S Λ) × ULift (LocallyConstant T Λ) :=
-      { toFun x := (up (x.comap (.mk .inl)), up (x.comap (.mk .inr)))
-        invFun := fun (⟨x⟩, ⟨y⟩) ↦
-          ⟨Sum.elim x y, fun s ↦ isOpen_sum_iff.mpr ⟨x.isLocallyConstant s, y.isLocallyConstant s⟩⟩
-        left_inv := by cat_disch }
-    -- the composite bijection is the pair of pull-backs along `π₁` and `π₂`: a prime of `B₁` or
-    -- `B₂` is sent to its preimage in `A`
-    refine Eq.subst ?_
-      (Equiv.ulift.trans ((LocallyConstant.congrLeft spec_sum).trans (restrict ..))).bijective
-    ext x
-    all_goals
-      refine congrArg x.down ?_
-      ext
-      -- `primeSpectrumProdHomeo.symm` is `primeSpectrumProd.symm` after unfolding
-      refine (mem_prod ..).trans ?_
-      simp
+  · -- The spectrum splits as a disjoint union. Lift the resulting bijection to the
+    -- coefficient groups used on test rings.
+    have h_restrict := locallyConstantSpec_map_prod_bijective (Λ := Λ) π₁.hom π₂.hom h_bij
+    exact (Equiv.ulift.prodCongr Equiv.ulift).symm.bijective.comp
+      (h_restrict.comp Equiv.ulift.bijective)
 
 end New.Variety
 
