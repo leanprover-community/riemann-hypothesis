@@ -536,6 +536,43 @@ variable {Φ : Type} [Fintype Φ] [DecidableEq Φ] {n N : Φ → Type} [∀ τ :
   [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)] [∀ τ : Φ, DecidableEq (N τ)]
   (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ) {κ₀ γ κ' : Φ → ℕ → ℕ}
 
+/-- If `T` intertwines `schur (γ + κ') (blockScalar ι g 1)` with `schur κ₀ g` up to the
+determinant factor `∏ τ, (g τ).det ^ κ' τ (rankAt n τ)`, then its `weylGramOver`-adjoint `C`
+satisfies the dual intertwining relation `schur (γ + κ') (blockScalar ι g 1) * C = det • (C *
+schur κ₀ g)`. -/
+private lemma schur_blockScalar_mul_adjoint_eq
+    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ}
+    {C : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily n κ₀) ℂ}
+    {G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ}
+    {G : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily N (γ + κ')) ℂ}
+    (hG₀ : G₀ = weylGramOver) (hG : G = weylGramOver) (hG_det : IsUnit G.det)
+    (hGC : G * C = Tᵀ * G₀)
+    (hT_block : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
+      T * schur (γ + κ') (blockScalar ι g 1) =
+        (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T))
+    (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
+    schur (γ + κ') (blockScalar ι g 1) * C =
+      (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
+  have h_tr : (fun τ : Φ ↦ (blockScalar ι g 1 τ)ᵀ) = blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1 := by
+    funext τ
+    simp [blockScalar, fromBlocks_transpose]
+  have h_cancel : G * (schur (γ + κ') (blockScalar ι g 1) * C) =
+      G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
+    calc G * (schur (γ + κ') (blockScalar ι g 1) * C)
+      _ = (T * schur (γ + κ') (blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1))ᵀ * G₀ := by
+        rw [← Matrix.mul_assoc, hG, weylGramOver_mul_schur, ← hG, h_tr, Matrix.mul_assoc, hGC,
+          ← Matrix.mul_assoc, transpose_mul]
+      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (Tᵀ * (G₀ * schur κ₀ g)) := by
+        rw [hT_block, hG₀, weylGramOver_mul_schur]
+        simp only [transpose_smul, transpose_mul, Matrix.smul_mul, Matrix.mul_assoc, det_transpose]
+      _ = G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
+        rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
+  calc schur (γ + κ') (blockScalar ι g 1) * C
+    _ = G⁻¹ * (G * (schur (γ + κ') (blockScalar ι g 1) * C)) :=
+      (nonsing_inv_mul_cancel_left _ _ hG_det).symm
+    _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
+      rw [h_cancel, nonsing_inv_mul_cancel_left _ _ hG_det]
+
 /-- The `weylGramOver`-adjoint `C` of a block-equivariant matrix `T` satisfies the dual
 equivariance, so `T * C` commutes with `schur κ₀` and is a scalar multiple of the identity. -/
 private lemma exists_adjoint_mul_eq_smul_one
@@ -556,27 +593,8 @@ private lemma exists_adjoint_mul_eq_smul_one
   -- `schur (γ + κ') (diag(g, 1)) * C = det • (C * schur κ₀ g)`: the adjoint of the equivariance.
   have h_adj (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
       schur (γ + κ') (blockScalar ι g 1) * C =
-        (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
-    have h_tr : (fun τ : Φ ↦ (blockScalar ι g 1 τ)ᵀ) = blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1 := by
-      funext τ
-      simp [blockScalar, fromBlocks_transpose]
-    have h_cancel : G * (schur (γ + κ') (blockScalar ι g 1) * C) =
-        G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
-      calc G * (schur (γ + κ') (blockScalar ι g 1) * C)
-        _ = (T * schur (γ + κ') (blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1))ᵀ * G₀ := by
-          rw [← Matrix.mul_assoc, hG, weylGramOver_mul_schur, ← hG, h_tr, Matrix.mul_assoc, hGC,
-            ← Matrix.mul_assoc, transpose_mul]
-        _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (Tᵀ * (G₀ * schur κ₀ g)) := by
-          rw [hT_block, hG₀, weylGramOver_mul_schur]
-          simp only [transpose_smul, transpose_mul, Matrix.smul_mul, Matrix.mul_assoc,
-            det_transpose]
-        _ = G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
-          rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
-    calc schur (γ + κ') (blockScalar ι g 1) * C
-      _ = G⁻¹ * (G * (schur (γ + κ') (blockScalar ι g 1) * C)) :=
-        (nonsing_inv_mul_cancel_left _ _ hG_det).symm
-      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
-        rw [h_cancel, nonsing_inv_mul_cancel_left _ _ hG_det]
+        (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) :=
+    schur_blockScalar_mul_adjoint_eq ι hG₀ hG hG_det hGC hT_block g
   obtain ⟨m, hm⟩ := mem_range_scalar_of_commute_schur (T := T * C) fun g hg ↦ by
     have h_det : (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (det_ne_zero_of_left_inverse (hg τ))
