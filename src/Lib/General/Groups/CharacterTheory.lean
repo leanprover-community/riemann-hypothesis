@@ -156,9 +156,11 @@ lemma finMean_prod (f : α × β → ℂ) :
 `f ∘ p` over `α` equals the mean of `f` over `β`. -/
 @[to_additive finMean_comp_surjective /-- Let `p : α →+ β` be a surjective homomorphism of finite
 additive groups. Then the mean of `f ∘ p` over `α` equals the mean of `f` over `β`. -/]
+/-- Pulling `f` back along a surjective group homomorphism `p : α →* β` preserves its finite group
+average: `α` is in bijection with `β × p.ker`, so averaging over `α` averages constantly over each
+fiber `p.ker` and reduces to `finMean f`. -/
 lemma finMean_comp_surjective_mul [Group α] [Group β] (p : α →* β) (hp : Function.Surjective p)
     (f : β → ℂ) : finMean (fun x : α ↦ f (p x)) = finMean f := by
-  -- `α` is in bijection with `β × ker p`, and `p` becomes the first projection
   let e : α ≃ β × p.ker :=
     (Equiv.sigmaFiberEquiv p).symm.trans (.sigmaEquivProdOfEquiv (p.fiberEquivKerOfSurjective hp))
   calc
