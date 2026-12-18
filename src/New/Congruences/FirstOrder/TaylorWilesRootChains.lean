@@ -324,7 +324,7 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
   have hW (ν : ℕ) (g : AbsGal D) : ∃ δ : Gal(Ω/D.E), cyclotomicChar Ω ℓ δ = 1 ∧
       W ∈ mostFrobeniiAt D.E (δ ^ ℓ ^ ν * g) :=
     exists_eventually_hasRootChain_mostFrobeniiAt hϑ B h_int hR ν g
-  obtain ⟨-, h_rank⟩ : card r ≤ D.r ∧ O.rankDiff ≤ D.t := hc.rank_le
+  have h_rank : O.rankDiff ≤ D.t := hc.rank_le.2
   have h_gap : D.cyclotomicConductor + O.rankDiff < D.halfGap := by
     grw [h_rank]
     exact D.nat_lt_of_hasLogBound
@@ -339,12 +339,8 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
   -- The polynomials of `x₀` are those of the twist of `R` times the chain, as the traces of all
   -- powers agree.
   have hx₀ (g : AbsGal D) : χ x₀ g = twisted g * chain g := h_trace.charpoly_eq_mul g
-  have h_good (j : J) : Q.place j ∉ badPlaces D ℓ := by
-    obtain ⟨h_notMem, -⟩ := hQ j
-    exact h_notMem
-  have h_offLevel (j : J) : B.IsOffLevel (ℓ := ℓ) ![] (Q.place j) := by
-    obtain ⟨-, h_off, -⟩ := hQ j
-    exact h_off
+  have h_good (j : J) : Q.place j ∉ badPlaces D ℓ := (hQ j).1
+  have h_offLevel (j : J) : B.IsOffLevel (ℓ := ℓ) ![] (Q.place j) := (hQ j).2.1
   -- So the condition in `W` applies with `S` the polynomial of the twist.
   have h_shape (j : J) (x : Near) :
       ∃ e : EllAdicIntegers[X], HasShape x.val (Q.frobData j) e ∧ e.eval 1 = 1 := by
