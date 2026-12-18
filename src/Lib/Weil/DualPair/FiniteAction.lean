@@ -367,12 +367,10 @@ lemma pairWeil_boxProd_source (h : G E s') (f : 𝒮 (V₁.hom T)) (f' : 𝒮 (V
         (pairWeil V₂ T b' a (g₂, h) f') := by
   -- The determinant of a block matrix splits the scalar factor; `omega_boxProd` splits the action.
   have det_eq : (G.sum (g₁, g₂)).det = g₁.det * g₂.det := by simp [Subtype.ext_iff]
-  have h_ω : ((V₁.sum V₂).hom T).ω (onHom (G.sum (g₁, g₂), h)) (boxProd homSigns_sum_source f f') =
-      boxProd homSigns_sum_source ((V₁.hom T).ω (onHom (g₁, h)) f)
-        ((V₂.hom T).ω (onHom (g₂, h)) f') :=
-    omega_boxProd _ (by simp [adeleMatrix_inv, stdForm, ← ext_iff]) f f'
-  simp [pairWeil_apply, det_eq, h_ω]
-  module
+  simp [pairWeil_apply, det_eq, smul_smul]
+  congr 1
+  · ac_rfl
+  · exact omega_boxProd _ (by simp [adeleMatrix_inv, stdForm, ← ext_iff]) f f'
 
 /-- Let e split the coordinates of V compatibly with the signs, and let g be block diagonal along e
 with blocks g₁, g₂. Then on Hom(T,V), ω_{a,bb'}(h,g)(f ⊠ f') = ω_{a,b}(h,g₁)f ⊠ ω_{a,b'}(h,g₂)f' for
@@ -386,12 +384,10 @@ lemma pairWeil_boxProd_target (hs : s ∘ e = s₁ ⊕ᵥ s₂) (T : Space E n' 
   -- The determinant of a block matrix splits the scalar factor; `omega_boxProd` splits the action.
   have det_eq : g.det = g₁.det * g₂.det := by
     simpa [Subtype.ext_iff] using congrArg Matrix.det h_block
-  have h_omega : (T.hom V).ω (G.onHom (h, g)) (boxProd (homSigns_sum_target hs) f f') =
-      boxProd (homSigns_sum_target hs) ((T.hom V₁).ω (G.onHom (h, g₁)) f)
-        ((T.hom V₂).ω (G.onHom (h, g₂)) f') :=
-    omega_boxProd _ (by simp_all [← ext_iff]) f f'
-  simp [pairWeil_apply, det_eq, h_omega]
-  module
+  simp [pairWeil_apply, det_eq, smul_smul]
+  congr 1
+  · ac_rfl
+  · exact omega_boxProd _ (by simp_all [← ext_iff]) f f'
 
 end Sums
 
