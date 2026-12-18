@@ -103,15 +103,21 @@ lemma mem_vanishingAt {γ : G} {z : Z1 ρ} : z ∈ vanishingAt ρ γ ↔ (z : G 
 section Normalised
 
 variable {γ : G} {ζ : R} (hγ : ∀ m : M, ρ γ m = ζ • m) (hζ : IsUnit (ζ - 1))
-include hγ hζ
+include hγ in
+omit [TopologicalSpace G] [TopologicalSpace M] [DiscreteTopology M] in
+/-- When `ζ - 1` is a unit, evaluation at `γ` determines the parameter of a coboundary:
+apply the inverse scalar to recover `m` or to choose it for a prescribed value. -/
+private lemma coboundary_at_scalar (m : M) : ρ γ m - m = (ζ - 1) • m := by
+  rw [hγ, sub_smul, one_smul]
 
+include hγ hζ
 
 /-- If `γ` acts by a scalar `ζ` with `ζ - 1` a unit, a coboundary that vanishes at `γ` is zero. -/
 theorem eq_zero_of_mem_B1_of_apply_eq_zero {z : Z1 ρ} (hz : z ∈ B1 ρ) (hzγ : (z : G → M) γ = 0) :
     z = 0 := by
   obtain ⟨m, hm⟩ := mem_B1_iff.1 hz
   have hm0 : m = 0 := hζ.smul_left_cancel.1 <| by
-    rw [smul_zero, sub_smul, one_smul, ← hγ, hm, hzγ]
+    rw [smul_zero, ← coboundary_at_scalar hγ, hm, hzγ]
   ext g
   simp [← hm, hm0]
 
@@ -123,8 +129,8 @@ theorem exists_sub_mem_B1_apply_eq_zero (hρ : ∀ m : M, Continuous fun g : G �
   have hm : (ζ - 1) • m = (z : G → M) γ := by
     rw [← hζ.unit_spec, ← Units.smul_def, smul_inv_smul]
   refine ⟨coboundaryZ1 hρ m, range_coboundaryZ1 hρ ▸ LinearMap.mem_range_self _ _, ?_⟩
-  rw [mem_vanishingAt, Submodule.coe_sub, Pi.sub_apply, coe_coboundaryZ1_apply, hγ, ← hm,
-    sub_smul, one_smul, sub_self]
+  rw [mem_vanishingAt, Submodule.coe_sub, Pi.sub_apply, coe_coboundaryZ1_apply,
+    coboundary_at_scalar hγ, hm, sub_self]
 
 variable (hρ : ∀ m : M, Continuous fun g : G ↦ ρ g m)
 include hρ
