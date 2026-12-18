@@ -138,6 +138,75 @@ private lemma mul_theta_twistedPairWeil_mul_eq
   have h_reorder (θQ θP : ℂ) : z * θQ * (θP * v) = v * (z * (θP * θQ)) := by ring
   rw [h_reorder, ← hz, arrowProduct_twistedPairWeil]
 
+/-- For a product of renamed Fock polynomials `P` on `Hom(X, X')` and `Q` on `Hom(X', X'')`, the
+double theta integral against `arrowTensor y` equals a coefficient of the composite lift. On a pure
+tensor `Φ ⊗ₜ Φ'`, the arrow product turns `P Q ⊗ arrowTensor (Φ ⊗ₜ Φ')` into the join of `P ⊗ Φ`
+and `Q ⊗ Φ'`, whose theta value factors as `z` times the product of the two theta values, so Fubini
+reduces the double integral to the iterated lifts `hk'` and `hk`; the general case follows by
+linearity in `y`. -/
+private lemma exists_integral_tripleWeil_prod_polyVector_eq
+    {κ : NumberField.InfinitePlace E → ℕ → ℕ}
+    {e e' e'' : NumberField.InfinitePlace E → ℤ} {O : Type*}
+    {k : O → ↥((stdSpace E X).hom (stdSpace E X')).finitePart →ₗ[ℂ]
+      ↥(AlgForm X κ e) →ₗ[ℂ] ↥(AlgForm X' κ e')}
+    {k' : O → ↥((stdSpace E X').hom (stdSpace E X'')).finitePart →ₗ[ℂ]
+      ↥(AlgForm X' κ e') →ₗ[ℂ] ↥(AlgForm X'' κ e'')}
+    {a b : O → AutChar E} (hk : IsThetaLift κ e e' (fun o : O ↦ rankTwist (a o)) k)
+    (hk' : IsThetaLift κ e' e'' (fun o : O ↦ rankTwist (b o)) k') {z : ℂ}
+    (hz : ∀ (f₁ : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+      (f₂ : 𝒮 ((stdSpace E X').hom (stdSpace E X''))),
+      θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X''))) (arrowProduct f₁ f₂) =
+        z * (((stdSpace E X).hom (stdSpace E X')).θ f₁ *
+          ((stdSpace E X').hom (stdSpace E X'')).θ f₂))
+    (P : MvPolynomial (NumberField.InfinitePlace E × X' × X) ℂ)
+    (Q : MvPolynomial (NumberField.InfinitePlace E × X'' × X') ℂ)
+    (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) :
+    let L (o : O) : TensorProduct ℂ ↥((stdSpace E X).hom (stdSpace E X')).finitePart
+        ↥((stdSpace E X').hom (stdSpace E X'')).finitePart →ₗ[ℂ]
+          ↥(AlgForm X κ e) →ₗ[ℂ] ↥(AlgForm X'' κ e'') :=
+      TensorProduct.lift (LinearMap.flip
+        (compl₁₂ (llcomp ℂ (AlgForm X κ e) (AlgForm X' κ e') (AlgForm X'' κ e'')) (k' o) (k o)))
+    ∃ t'' : (WeylIndex X'' κ → ℂ) →ₗ[ℂ] ℂ, ∀ (o : O)
+      (y : TensorProduct ℂ ↥((stdSpace E X).hom (stdSpace E X')).finitePart
+        ↥((stdSpace E X').hom (stdSpace E X'')).finitePart)
+      (φ : ↥(AlgForm X κ e)) (g : G E (1 : X'' → ℤˣ)),
+      algFormCoeff 1 t'' (L o y φ) g =
+        ∫ x : G E (1 : X → ℤˣ) × G E (1 : X' → ℤˣ), algFormCoeff 1 t φ x.1 *
+          θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+            (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x.1, x.2, g)
+              (integrated ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+                (polyVector (realSigns E (homSigns (1 : X' → ℤˣ) (-(1 : X → ℤˣ) ⊕ᵥ (1 : X'' → ℤˣ))))
+                  (rename (fun (v, j, i) ↦ (v, Sum.inl i, j)) P *
+                    rename (fun (v, i, j) ↦ (v, Sum.inr i, j)) Q))
+                (arrowTensor y)))
+          ∂(stdSpace E X).quotMeasure.prod (stdSpace E X').quotMeasure := by
+  intro L
+  obtain ⟨t', ht'⟩ := hk P t
+  obtain ⟨t'', ht''⟩ := hk' (z • Q) t'
+  refine ⟨t'', fun o y φ g ↦ ?_⟩
+  have h_int (f : 𝒮 ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))) :=
+    integrable_algFormCoeff_mul_theta_tripleWeil (a o) (b o) t φ g f
+  induction y with
+  | tmul Φ Φ' =>
+    have h_lift : L o (Φ ⊗ₜ Φ') φ = k' o Φ' (k o Φ φ) := by simp [L]
+    rw [h_lift, ← ht'', integral_prod_symm _ (h_int _)]
+    simp only [← ht', _root_.smul_apply, smul_eq_mul, map_smul]
+    refine integral_congr_ae (.of_forall fun r ↦ ?_)
+    dsimp only
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    have h_integrand := mul_theta_twistedPairWeil_mul_eq (a := a o) (b := b o) hz
+      (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+      (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')
+      x r g (algFormCoeff 1 t φ x)
+    simpa only [arrowProduct_integrated_polyVector] using! h_integrand
+  | add y y' ih ih' =>
+    rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih',
+      ← integral_add (h_int _) (h_int _)]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp [map_add, mul_add]
+
 /-- Write U(X) for the adelic unitary group of the standard definite space `stdSpace E X`, and
 `flipSum` for the sum X⁻ ⊕ X'' of X with its form negated and X''. Let the families `k`, `k'`
 compute the theta lifts of algebraic forms from `X` to `X'` and from `X'` to `X''` (`IsThetaLift`)
@@ -238,31 +307,12 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
   refine Submodule.mul_induction_on hR ?_ fun P₁ P₂ h₁ h₂ ↦ by
     simpa only [Set.mem_preimage, SetLike.mem_coe, map_add, h_add] using add_mem h₁ h₂
   rintro _ ⟨P, rfl⟩ _ ⟨Q, rfl⟩
-  obtain ⟨t', ht'⟩ := hk P t
-  obtain ⟨t'', ht''⟩ := hk' (z • Q) t'
-  use t''
+  obtain ⟨t'', ht''⟩ := exists_integral_tripleWeil_prod_polyVector_eq hk hk' hz P Q t
+  refine ⟨t'', ?_⟩
   ext o y φ g
   change algFormCoeff 1 t'' (L o y φ) g = _
-  induction y with
-  | tmul Φ Φ' =>
-    -- Unfold the left side by `ht''` and `ht'`: both sides are iterated integrals, and by `hz`
-    -- the kernel of `P Q` is `z` times the product of the two theta kernels.
-    have h_lift : L o (Φ ⊗ₜ Φ') φ = k' o Φ' (k o Φ φ) := by simp [L]
-    rw [h_lift, ← ht'', hJ, integral_prod_symm _ (hF _)]
-    simp only [← ht', F, _root_.smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul, map_smul]
-    refine integral_congr_ae (.of_forall fun r ↦ ?_)
-    dsimp only
-    rw [← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    dsimp only
-    have h_integrand := mul_theta_twistedPairWeil_mul_eq (a := a o) (b := b o) hz
-      (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
-      (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')
-      x r g (algFormCoeff 1 t φ x)
-    simpa only [arrowProduct_integrated_polyVector] using! h_integrand
-  | add y y' ih ih' =>
-    rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
-    simp [J]
+  rw [hJ]
+  exact ht'' o y φ g
 
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''`, and let `D` be data for two
 consecutive lifts. The constant term `Y.constTerm Y'.gradeOf f w` is the mean of the theta function
