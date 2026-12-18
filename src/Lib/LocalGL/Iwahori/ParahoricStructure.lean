@@ -102,6 +102,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] (σ : Perm n) {O
 to e_{σ(i)}. -/
 abbrev permGL : Perm n →* GL n R := permMatrixHom.toHomUnits
 
+/-- Every permutation matrix has entries in `O` and unit determinant, so lies in `intGL n O`. -/
 lemma permGL_mem_intGL : permGL σ ∈ intGL n O := ⟨permGL σ, by aesop⟩
 
 /-- Moving `diagGL t` past `permGL σ` permutes the diagonal entries to `t ∘ σ`, used in
@@ -120,6 +121,8 @@ lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
 
 variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
+/-- Moving `permGL σ` past an elementary transvection `transvectionGL hij a` shifts its
+off-diagonal index pair from `(i, j)` to `(σ i, σ j)`. -/
 lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
     permGL σ * transvectionGL hij a = transvectionGL (σ.injective.ne hij) a * permGL σ := by
   have h_conj := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
@@ -214,6 +217,7 @@ instance : CompactSpace (proIwahori : Subgroup (GL n F)) :=
   isCompact_iff_compactSpace.mp isCompact_residuePreimage
 
 omit [CompactSpace 𝒪[F]] in
+/-- The pro-`p` Iwahori subgroup `proIwahori` is open in `GL n F`. -/
 lemma isOpen_proIwahori : (proIwahori : Subgroup (GL n F)).IsOpen := (residuePreimage ..).isOpen
 
 /-- Upper unitriangular matrices in the RH and Tau Ceti conventions agree. -/
@@ -263,6 +267,8 @@ def torusChar {N : ℕ} : (Fin N → Fˣ →* ℂˣ) ≃ ((Fin N → Fˣ) →* �
   (Equiv.mulRight fun i : Fin N ↦ normAbsChar (F := F) ^ i.rev.val).trans
     (Pi.monoidHomMulEquiv (fun _ ↦ Fˣ) (ℂˣ)).symm.toEquiv
 
+/-- On a single-coordinate torus element `Pi.mulSingle i x`, `torusChar θ` evaluates to
+`θ i x * normAbsChar x ^ i.rev.val`, i.e. `θ i x * |x| ^ (N - 1 - i)`. -/
 @[simp]
 lemma torusChar_mulSingle {N : ℕ} {θ : Fin N → Fˣ →* ℂˣ} (i : Fin N) (x : Fˣ) :
     torusChar θ (Pi.mulSingle i x) = θ i x * normAbsChar x ^ i.rev.val := by
@@ -512,8 +518,10 @@ abbrev cyclicSpan (y : V) : Submodule ℂ V := span ℂ (Set.range fun g : G ↦
 
 variable {ρ} {y : V} {K : Subgroup G}
 
+/-- The generator `y` belongs to its own cyclic subrepresentation `cyclicSpan ρ y`. -/
 lemma self_mem_cyclicSpan : y ∈ cyclicSpan ρ y := subset_span ⟨1, by simp⟩
 
+/-- The cyclic span `cyclicSpan ρ y` is invariant under the action of every `g : G`. -/
 lemma apply_mem_cyclicSpan (g : G) : ∀ x ∈ cyclicSpan ρ y, ρ g x ∈ cyclicSpan ρ y :=
   fun _ hx ↦ Representation.apply_mem_span_range_apply y g hx
 
