@@ -467,6 +467,44 @@ lemma New.Fock.hasDerivAt_realHeisenbergOp_realHeisenbergOp {ι : Type*} [Fintyp
   rw [funext fun r : ℝ ↦ h_line r (realHeisenbergOp z (polyVector ε P))]
   exact (HasDerivAt.comp_sub_const s s (by rwa [sub_self])).map_clm (realHeisenbergOp (s • y))
 
+/-- Pointwise derivative bound along `r ↦ ℓ (ρ(r • y) (ρ(z) v_P))`: for any real `s`, if `‖y‖ ≤ t`
+and each shifted polynomial value `‖ℓ (ρ(s • y) (ρ(z) v_Q))‖` is at most `C Q * m`, then the value
+at the Heisenberg derivative polynomial has norm at most
+`(∑ i, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))) * m * (t * (1 + ‖z‖))`. -/
+private lemma New.Fock.norm_realHeisenbergOp_deriv_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {ε : ι → ℤˣ} (P : MvPolynomial ι ℂ) {C : MvPolynomial ι ℂ → ℝ} {t m s : ℝ}
+    {ℓ : fockSpace ε →L[ℂ] ℂ} {y z : ι → ℂ} (ht : 0 ≤ t) (hy : ‖y‖ ≤ t)
+    (h_shift : ∀ Q : MvPolynomial ι ℂ,
+      ‖ℓ (realHeisenbergOp (s • y) (realHeisenbergOp z (polyVector ε Q)))‖ ≤ C Q * m) :
+    ‖ℓ (realHeisenbergOp (s • y) (realHeisenbergOp z
+      (polyVector ε ((star z ⬝ᵥ signMatrix ε *ᵥ y - star y ⬝ᵥ signMatrix ε *ᵥ z) • P +
+        heisenbergDeriv ε y P))))‖ ≤
+      (∑ i : ι, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))) * m * (t * (1 + ‖z‖)) := by
+  -- The polynomial in the derivative, coordinate by coordinate.
+  let c (i : ι) : ℂ := star (z i) * (ε i * y i) - star (y i) * (ε i * z i)
+  have h_sum : (star z ⬝ᵥ signMatrix ε *ᵥ y - star y ⬝ᵥ signMatrix ε *ᵥ z) • P +
+      heisenbergDeriv ε y P = ∑ i : ι,
+        (c i • P + y i • raiseOp ε i P - star (y i * ε i) • lowerOp ε i P) := by
+    simp [c, heisenbergDeriv, dotProduct, signMatrix, Matrix.mulVec_diagonal,
+      ← Finset.sum_sub_distrib, Finset.sum_smul, ← Finset.sum_add_distrib, add_sub_assoc]
+  have hy_i (i : ι) : ‖y i‖ ≤ t * (1 + ‖z‖) :=
+    ((norm_le_pi_norm y i).trans hy).trans (le_mul_of_one_le_right ht (by simp))
+  have h_sign (i : ι) : ‖(ε i : ℂ)‖ = 1 := by simp [abs_unit_intCast]
+  have hc (i : ι) : ‖c i‖ ≤ 2 * (t * (1 + ‖z‖)) := by
+    have h_term : ‖y i‖ * ‖z i‖ ≤ t * (1 + ‖z‖) := by
+      grw [norm_le_pi_norm y, hy, norm_le_pi_norm z, ← le_add_of_nonneg_left zero_le_one]
+    grw [norm_sub_le]
+    simp only [norm_mul, norm_star, h_sign, one_mul]
+    linarith
+  simp only [h_sum, map_sum, map_sub, map_add, map_smul, Finset.sum_mul]
+  refine norm_sum_le_of_le _ fun i _ ↦ ?_
+  have h_star : ‖star (y i * ε i)‖ = ‖y i‖ := by rw [norm_star, norm_mul, h_sign, mul_one]
+  -- Each of the three terms is a coefficient times a value bounded by `h_shift`.
+  grw [norm_sub_le, norm_add_le]
+  simp only [norm_smul, h_star]
+  grw [hc, hy_i, h_shift, h_shift, h_shift]
+  exact le_of_eq (by ring)
+
 /-- Let `ε` be a signature on a finite type `ι`, `P` a complex polynomial in `ι`, `C` a real-valued
 function on complex polynomials in `ι`, `ℓ` a bounded linear functional on `fockSpace ε`, `t ≥ 0`,
 `m : ℝ`, and `y, z : ι → ℂ` with `‖y‖ ≤ t`. Suppose that for every `s ∈ [0, 1)` and polynomial `Q`,
@@ -481,35 +519,12 @@ private lemma New.Fock.norm_sub_realHeisenbergOp_polyVector_le {ι : Type*} [Fin
     ‖ℓ (realHeisenbergOp z (polyVector ε P)) -
         ℓ (realHeisenbergOp y (realHeisenbergOp z (polyVector ε P)))‖ ≤
       (∑ i : ι, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))) * m * (t * (1 + ‖z‖)) := by
-  let D : ℝ := ∑ i : ι, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))
-  -- The polynomial in the derivative, coordinate by coordinate.
-  let κ : ℂ := star z ⬝ᵥ signMatrix ε *ᵥ y - star y ⬝ᵥ signMatrix ε *ᵥ z
-  let c (i : ι) : ℂ := star (z i) * (ε i * y i) - star (y i) * (ε i * z i)
-  have h_sum : κ • P + heisenbergDeriv ε y P = ∑ i : ι,
-      (c i • P + y i • raiseOp ε i P - star (y i * ε i) • lowerOp ε i P) := by
-    simp [κ, c, heisenbergDeriv, dotProduct, signMatrix, Matrix.mulVec_diagonal,
-      ← Finset.sum_sub_distrib, Finset.sum_smul, ← Finset.sum_add_distrib, add_sub_assoc]
-  have hy_i (i : ι) : ‖y i‖ ≤ t * (1 + ‖z‖) :=
-    ((norm_le_pi_norm y i).trans hy).trans (le_mul_of_one_le_right ht (by simp))
-  have h_sign (i : ι) : ‖(ε i : ℂ)‖ = 1 := by simp [abs_unit_intCast]
-  have hc (i : ι) : ‖c i‖ ≤ 2 * (t * (1 + ‖z‖)) := by
-    have h_term : ‖y i‖ * ‖z i‖ ≤ t * (1 + ‖z‖) := by
-      grw [norm_le_pi_norm y, hy, norm_le_pi_norm z, ← le_add_of_nonneg_left zero_le_one]
-    grw [norm_sub_le]
-    simp only [norm_mul, norm_star, h_sign, one_mul]
-    linarith
   have h_deriv (s : ℝ) (hs : s ∈ Set.Ico (0 : ℝ) 1) :
       ‖ℓ (realHeisenbergOp (s • y) (realHeisenbergOp z
-        (polyVector ε (κ • P + heisenbergDeriv ε y P))))‖ ≤
-        D * m * (t * (1 + ‖z‖)) := by
-    simp only [h_sum, map_sum, map_sub, map_add, map_smul, D, Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun i _ ↦ ?_
-    have h_star : ‖star (y i * ε i)‖ = ‖y i‖ := by rw [norm_star, norm_mul, h_sign, mul_one]
-    -- Each of the three terms is a coefficient times a value bounded by `h_shift`.
-    grw [norm_sub_le, norm_add_le]
-    simp only [norm_smul, h_star]
-    grw [hc, hy_i, h_shift s hs, h_shift s hs, h_shift s hs]
-    exact le_of_eq (by ring)
+        (polyVector ε ((star z ⬝ᵥ signMatrix ε *ᵥ y - star y ⬝ᵥ signMatrix ε *ᵥ z) • P +
+          heisenbergDeriv ε y P))))‖ ≤
+        (∑ i : ι, (2 * C P + C (raiseOp ε i P) + C (lowerOp ε i P))) * m * (t * (1 + ‖z‖)) :=
+    New.Fock.norm_realHeisenbergOp_deriv_le P ht hy (h_shift s hs)
   have h_mean_value := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (fun s _ ↦ ((hasDerivAt_realHeisenbergOp_realHeisenbergOp y z P s).map_clm
       ℓ).hasDerivWithinAt) h_deriv
