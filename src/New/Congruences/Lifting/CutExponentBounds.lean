@@ -563,6 +563,28 @@ lemma SidePairing.exists_stop_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.L
       (sub_mem_kerWithOrders_of_pointsOver hx (phi_pow_smul_mem_pointsOver hx₀)) hq'
       fun a u hu v _ ↦ h_rule a u hu v⟩
 
+/-- Over a side whose jumps fit the low and far windows and at every killing cut `i` with bounded
+nearest-cut distance `l i ≤ 2 J + 1`, there is a family of standard points over `p ^ (6 κ) d`
+satisfying both the cut-order/standard-depth condition and the raised-order/plain-depth
+condition. -/
+private lemma exists_pointsOver_cutOrders_and_plainDepth (R : PairingSide O)
+    {cut : k.Letter → Prop} {σ : k.Letter → ℤˣ} {s β l : k.Letter → ℕ}
+    {η V W X δ κ b n J s₀ G : ℕ} (hη : 1 ≤ η) (hW : V + 4 * η ≤ W)
+    (hR : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (R.jumpSet i))
+    (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (h_shift : ∀ i : k.Letter, s i + W ≤ p * n)
+    (h_killing : ∀ i : k.Letter, cut i → i.IsKillingCut s β W J G s₀ κ)
+    (hl_le : ∀ i : k.Letter, l i ≤ 2 * J + 1) (d : R.paramLattice) :
+    ∃ x : k.Letter → R.extensionLattice.Ambient,
+      (∀ i, cut i → x i ∈ R.pointsOver d i (6 * κ) (cutOrders (s i) η (l i))
+        (standardDepth (s i) η (l i + 1))) ∧
+      ∀ i, cut i →
+        x i ∈ R.pointsOver d i (6 * κ) (raisedOrdersAtZero (-η))
+          (plainDepth (s i) η (l i) η) := by
+  choose! x hx using fun i hi ↦
+    pointsOver_cutOrders_nonempty hη hW hR h_sizes le_rfl (h_shift i) (h_killing i hi) (hl_le i) d
+  exact ⟨x, hx, fun i hi ↦
+    mem_pointsOver_plainDepth_of_cutOrders (hR i) (h_killing i hi) (hx i hi)⟩
+
 /-- The scheme of cuts, a chosen set of letters. Let paired sides have their jumps in the low window
 `[-η, η]` and in opposite far windows `∓ε i • [β i, β i + V]`. Suppose that `η ≥ 1`, `V + 4 η ≤ W`,
 that the shifts have `s i + W ≤ p n`, and that the size conditions `CutSizes` hold: `2 b` bounds all
@@ -604,21 +626,11 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
     have h_near := tateDualSide_jump_near h (h_window j) hw
     simp only [abs_eq_max_neg] at h_near
     omega
-  -- The standard points of a side `R`; they also have the depth that a plain cut asks.
-  have h_points {R : PairingSide O} {σ : k.Letter → ℤˣ}
-      (hR : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (R.jumpSet i)) (d : R.paramLattice) :
-      ∃ x : k.Letter → R.extensionLattice.Ambient,
-        (∀ i, cut i → x i ∈ R.pointsOver d i (6 * κ) (cutOrders (s i) η (l i))
-          (standardDepth (s i) η (l i + 1))) ∧
-        ∀ i, cut i →
-          x i ∈ R.pointsOver d i (6 * κ) (raisedOrdersAtZero (-η))
-            (plainDepth (s i) η (l i) η) := by
-    choose! x hx using fun i hi ↦
-      pointsOver_cutOrders_nonempty hη hW hR h_sizes le_rfl (h_shift i) (h_killing i hi) (hl_le i) d
-    exact ⟨x, hx, fun i hi ↦
-      mem_pointsOver_plainDepth_of_cutOrders (hR i) (h_killing i hi) (hx i hi)⟩
-  obtain ⟨x, hx, hx_plain⟩ := h_points hU c
-  obtain ⟨x', hx', hx'_plain⟩ := h_points hU' c'
+  -- The standard points of both sides; they also have the depth that a plain cut asks.
+  obtain ⟨x, hx, hx_plain⟩ := S.exists_pointsOver_cutOrders_and_plainDepth hη hW hU h_sizes h_shift
+    h_killing hl_le c
+  obtain ⟨x', hx', hx'_plain⟩ := S'.exists_pointsOver_cutOrders_and_plainDepth hη hW hU' h_sizes
+    h_shift h_killing hl_le c'
   refine h.isScaledCupCoboundary_of_stops cut l s x x' hl_least h_kill
     (fun i hi ↦ mem_standardPoints_of_plainDepth (hx_plain i hi))
     (fun i hi ↦ mem_standardPoints_of_plainDepth (hx'_plain i hi)) (fun i hi ↦ ?_) (by omega)
