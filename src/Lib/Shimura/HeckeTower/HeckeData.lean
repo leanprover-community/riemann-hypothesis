@@ -934,7 +934,7 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
       mem_iInf.2 fun a ↦ intGL.map_eq_one.1 (h_red a) i j
     exact Submodule.mem_map_of_mem h_entry_mem
   have h_under : under (𝓞 E) J ≤ ∏ i : ι, (w i).asIdeal := by
-    simp [J, IsConcreteLE.le_iff, mem_prod_finPlace_iff hw]
+    simp [J, IsMemLE.le_iff_mem_imp_mem, mem_prod_finPlace_iff hw]
   obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong h_under
   exact Subtype.ext (Units.ext (NumberField.IsCMField.eq_one_of_trace_sub_one_mem h_isom
     (by rwa [map_prod]) ht_mem ht_eq))
