@@ -903,25 +903,35 @@ def SchurLe (W : 𝔰.G₁ → EuclideanSpace ℂ I) (D : ENNReal) : Prop :=
   ∀ φ : 𝔰.G₁ → ℂ, Integrable φ →
     ∫⁻ γ : 𝔰.G₁, ‖∫ y : 𝔰.G₁, φ y • W (γ * y)‖ₑ ^ 2 ∂besselQuotMeasure ≤ D * ∫⁻ y : 𝔰.G₁, ‖φ y‖ₑ ^ 2
 
+/-- The functions `V w` on `G₁`, `w` a word in pairs of indices, are the iterated right derivatives
+of `V []`. A pair `(a, b)` stands for the matrix unit `E_{a b}`, and `V ((a, b) :: w)` is the
+derivative of `V w` in this direction. A single `E_{a b}` lies in the complexified Lie algebra of
+`G₁` and is usually not tangent to a curve in `G₁`, so the condition is the chain rule: if a curve
+has logarithmic derivative `X` at `t`, that is `γ' t = γ t * X`, then
+`(V w ∘ γ)' t = ∑ a b, X a b • V ((a, b) :: w) (γ t)`. -/
+def RealPlace.IsRightDerivFamily {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (V : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → E) : Prop :=
+  ∀ (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) (γ : ℝ → 𝔰.G₁)
+    (X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (t : ℝ),
+    HasDerivAt (fun s : ℝ ↦ (γ s).val.val) (γ t * X) t →
+    HasDerivAt (V w ∘ γ)
+      (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex, X a b • V ((a, b) :: w) (γ t)) t
+
 /-- There is a family `V w` of continuous vector-valued functions on `G₁`, `w` a word in pairs of
-indices, with `V [] = W`, such that (a) each `V w` is a Bessel function of type `rep`: it is
-bounded and transforms on the left by a fixed character under 𝖴 and by `rep` under U(κ); (b)
-the `V ((a, b) :: w)` are the coefficients of the right derivative of `V w`: if a curve has
-`γ' t = γ t * X`, then `(V w ∘ γ)' t = ∑ a b, X a b • V ((a, b) :: w) (γ t)`; (c) if `w` has length
-at most `2 (ϱ + 1) ^ 2`, then `V w` satisfies `New.SchurLe` with constant
+indices, with `V [] = W`, such that (a) the `V w` are the iterated right derivatives of `W`
+(`New.RealPlace.IsRightDerivFamily`); (b) each `V w` is a Bessel function of type `rep`: it is
+bounded and transforms on the left by a fixed character under 𝖴 and by `rep` under U(κ); (c) if `w`
+has length at most `2 (ϱ + 1) ^ 2`, then `V w` satisfies `New.SchurLe` with constant
 `B ^ (2 * w.length) * D`. -/
 def RealPlace.HasSchurBound (W : 𝔰.G₁ → EuclideanSpace ℂ I)
     (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ) (B : ℝ) (D : ENNReal) : Prop :=
   ∃ V : List (𝔰.BesselIndex × 𝔰.BesselIndex) → C(𝔰.G₁, EuclideanSpace ℂ I),
     W = V [] ∧
+    -- (a) the `V w` are the iterated right derivatives of `W`
+    RealPlace.IsRightDerivFamily (fun w ↦ V w) ∧
     ∀ w : List (𝔰.BesselIndex × 𝔰.BesselIndex),
-      -- (a) `V w` is a Bessel function
+      -- (b) `V w` is a Bessel function
       IsBesselFunction rep (V w) ∧
-      -- (b) the chain rule along a curve `γ` with logarithmic derivative `X` at `t`
-      (∀ (γ : ℝ → 𝔰.G₁) (X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (t : ℝ),
-        HasDerivAt (fun s : ℝ ↦ (γ s).val.val) (γ t * X) t →
-        HasDerivAt (V w ∘ γ)
-          (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex, X a b • V ((a, b) :: w) (γ t)) t) ∧
       -- (c) Schur's bound for short words, at the price of `B ^ 2` for each letter
       (w.length ≤ 2 * 𝔰.n ^ 2 → SchurLe (V w) (ENNReal.ofReal (B ^ (2 * w.length)) * D))
 
