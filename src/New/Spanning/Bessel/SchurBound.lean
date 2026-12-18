@@ -302,6 +302,17 @@ private lemma integral_inner_translate_eq_dsCoeffInFrame_mul
     hF.integral_inner_translate (d := l.formalDegree) rfl (by simp) hF.map_unipotent_mul F_int
       (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
 
+/-- The `L²`-norm squared of the discrete-series matrix coefficient `l.dsCoeffInFrame` on `𝔰.G₁`,
+written as an extended Lebesgue integral, equals `ENNReal.ofReal l.formalDegree⁻¹`. -/
+private lemma lintegral_enorm_sq_dsCoeffInFrame {l : HCParam ε} {A : ℕ}
+    (h_gap : l.HasLargeGap A) :
+    ∫⁻ g : 𝔰.G₁, ‖l.dsCoeffInFrame g‖ₑ ^ 2 = .ofReal l.formalDegree⁻¹ := by
+  rw [lintegral_enorm_sq (integrable_dsCoeffInFrame h_gap)
+    (IsBoundedMeasurable.of_continuous ⟨1, fun _ ↦ norm_dsCoeff_le_one h_gap _⟩).memLp_top,
+    HCParam.formalDegree, inv_inv, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
+  -- `formalDegree` is the inverse of the integral of `‖dsCoeff‖ ^ 2`.
+  rfl
+
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
 function for `rep`, integrable over `𝖴 ∖ G₁` (`besselQuotMeasure`) and fixed by convolution with
@@ -320,12 +331,8 @@ theorem lintegral_enorm_sq_integral_inner_translate
   have h_coeff (g : 𝔰.G₁) : ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
       l.dsCoeffInFrame g * (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
     hF.integral_inner_translate_eq_dsCoeffInFrame_mul h_gap F_int F_conv g
-  have h_norm : ∫⁻ g : 𝔰.G₁, ‖l.dsCoeffInFrame g‖ₑ ^ 2 = .ofReal l.formalDegree⁻¹ := by
-    rw [lintegral_enorm_sq (integrable_dsCoeffInFrame h_gap)
-      (IsBoundedMeasurable.of_continuous ⟨1, fun _ ↦ norm_dsCoeff_le_one h_gap _⟩).memLp_top,
-      HCParam.formalDegree, inv_inv, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
-    -- `formalDegree` is the inverse of the integral of `‖dsCoeff‖ ^ 2`.
-    rfl
+  have h_norm : ∫⁻ g : 𝔰.G₁, ‖l.dsCoeffInFrame g‖ₑ ^ 2 = .ofReal l.formalDegree⁻¹ :=
+    lintegral_enorm_sq_dsCoeffInFrame h_gap
   simp_rw [h_coeff, eNorm_mul, mul_pow, lintegral_mul_const' _ _ (pow_ne_top eNorm_ne_top)]
   rw [h_norm, lintegral_enorm_sq F_int hF.memLp_top, ← ofReal_norm,
     Complex.norm_of_nonneg (integral_nonneg fun _ ↦ sq_nonneg _)]
