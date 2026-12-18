@@ -283,14 +283,10 @@ lemma toPoly_eq_mul_of_comulMatrix_mulVec_eq [IsDomain R] [Infinite R] [Decidabl
     toPoly n (κ + κ') ζ = toPoly n κ ξ * toPoly n κ' η := by
   -- The multiplication matrix is an isometry, so its transpose sends `G ξ ⊗ G η` to `G ζ`.
   have h_coord : (vecMulVec (weylGramOver *ᵥ η) (weylGramOver *ᵥ ξ)).vec ᵥ* comulMatrix R n κ κ' =
-      weylGramOver *ᵥ ζ :=
-    calc (vecMulVec (weylGramOver *ᵥ η) (weylGramOver *ᵥ ξ)).vec ᵥ* comulMatrix R n κ κ'
-      _ = (comulMatrix R n κ κ')ᵀ *ᵥ ((weylGram n κ).map (Int.cast : ℤ → R) ⊗ₖ
-            (weylGram n κ').map (Int.cast : ℤ → R)) *ᵥ (vecMulVec η ξ).vec := by
-        simp only [kronecker_mulVec_vec, mul_vecMulVec, vecMulVec_mul, vecMul_transpose,
-          mulVec_transpose]
-      _ = weylGramOver *ᵥ ζ := by
-        rw [← h_tensor, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, comulMatrix_isometry]
+      weylGramOver *ᵥ ζ := by
+    simpa only [← mulVec_mulVec, h_tensor, kronecker_mulVec_vec, mul_vecMulVec,
+      vecMulVec_mul, vecMul_transpose, mulVec_transpose] using
+      congrArg (· *ᵥ ζ) (comulMatrix_isometry (κ := κ) (κ' := κ'))
   exact (vecMul_comulMatrix_eq_iff.mp h_coord).symm
 
 omit [∀ τ, DecidableEq (n τ)] in
