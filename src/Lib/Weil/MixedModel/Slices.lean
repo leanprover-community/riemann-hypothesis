@@ -2,6 +2,7 @@ module
 
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.Group.AddChar.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 public import Lib.SiegelWeil.Tower.LineTerms
 public import Lib.Weil.MixedModel.FockSections
 public import Lib.Weil.TameGaussSum
@@ -279,28 +280,31 @@ variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} {p : Type _} [Fintyp
   {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'} {T : Space E r t} {T' : Space E r' t'}
   {F : Type} [V : SemilocalField F] {S : Set (FinPlace E)} {π : 𝔸f E →+* F}
 
-/-- A chosen continuous additive section of `π` that takes `π x` to `idem S * x`, where `idem S` is
-the idempotent of `𝔸f E` that is 1 at the places of `S` and 0 elsewhere
-(`ReadsAt.continuous_lift_and_apply_lift`). -/
-def ReadsAt.lift (h : ReadsAt S π) : F →+ 𝔸f E := h.exists_section.2.choose
+/-- The project and library idempotents both keep precisely the components at `S`. -/
+private lemma idem_eq_indicatorOne : idem S =
+    IsDedekindDomain.FiniteAdeleRing.indicatorOne (K := E) S := by
+  exact DFunLike.ext _ _ fun w ↦
+    (idem_apply S w).trans (IsDedekindDomain.FiniteAdeleRing.indicatorOne_apply S w).symm
 
-/-- The chosen section `h.lift` is continuous, satisfies `π (h.lift y) = y` for all `y`, and
-`h.lift (π x) = idem S * x` for all `x`. -/
-lemma ReadsAt.continuous_lift_and_apply_lift (h : ReadsAt S π) :
-    Continuous h.lift ∧ (∀ y : F, π (h.lift y) = y) ∧ ∀ x : 𝔸f E, h.lift (π x) = idem S * x :=
-  h.exists_section.2.choose_spec
+/-- A projection that reads `S` also satisfies the library conditions on its additive section. -/
+lemma ReadsAt.toTauCeti (h : ReadsAt S π) : TauCeti.ReadsAt O S π :=
+  ⟨fun x ↦ idem_eq_indicatorOne (E := E) (S := S) ▸ h.mem_iff x,
+    h.exists_section.1, idem_eq_indicatorOne (E := E) (S := S) ▸ h.exists_section.2⟩
+
+/-- A chosen continuous additive section of `π`: applying `π` after the section recovers its input,
+and applying it to `π x` retains precisely the components of `x` at `S` (`ReadsAt.lift_apply`). -/
+def ReadsAt.lift (h : ReadsAt S π) : F →+ 𝔸f E := h.toTauCeti.lift
 
 lemma ReadsAt.continuous_lift (h : ReadsAt S π) : Continuous h.lift :=
-  h.continuous_lift_and_apply_lift.1
+  h.toTauCeti.continuous_lift
 
-lemma ReadsAt.apply_lift (h : ReadsAt S π) (y : F) : π (h.lift y) = y := by
-  obtain ⟨-, h_section, -⟩ := h.continuous_lift_and_apply_lift
-  exact h_section y
+lemma ReadsAt.apply_lift (h : ReadsAt S π) (y : F) : π (h.lift y) = y :=
+  h.toTauCeti.apply_lift y
 
 /-- The lift of `π x` equals the multiplication `idem S * x`. -/
 lemma ReadsAt.lift_apply (h : ReadsAt S π) (x : 𝔸f E) : h.lift (π x) = idem S * x := by
-  obtain ⟨-, -, h_idem⟩ := h.continuous_lift_and_apply_lift
-  exact h_idem x
+  rw [idem_eq_indicatorOne]
+  exact h.toTauCeti.lift_apply_map x
 
 section
 
@@ -309,23 +313,18 @@ variable [WeilData E]
 /-- The additive character `y ↦ selfDualAddChar E (σ y)` of `F` (`selfDualAddChar E` is the
 character of `𝔸f E` for which `Ô E` is self-dual), where `σ = h.lift` is a chosen section of `π`
 with `σ (π x) = idem S * x`. -/
-def ReadsAt.ψ (h : ReadsAt S π) : AddChar F ℂ := (selfDualAddChar E).compAddMonoidHom h.lift
+def ReadsAt.ψ (h : ReadsAt S π) : AddChar F ℂ := h.toTauCeti.addChar (selfDualAddChar E)
 
-lemma ReadsAt.psi_apply (h : ReadsAt S π) (z : 𝔸f E) : h.ψ (π z) = selfDualAddChar E (idem S * z) :=
-  congrArg (selfDualAddChar E) (h.lift_apply z)
+lemma ReadsAt.psi_apply (h : ReadsAt S π) (z : 𝔸f E) :
+    h.ψ (π z) = selfDualAddChar E (idem S * z) := by
+  rw [ReadsAt.ψ, TauCeti.ReadsAt.addChar_apply_map, idem_eq_indicatorOne]
 
 /-- If `π` reads the components at `S`, the induced character `h.ψ` of `F` has conductor the ring
 of integers `O`: it is continuous, and `h.ψ (t * ·)` is trivial on `O` exactly for `t ∈ O`. -/
 lemma ReadsAt.hasIntegralConductor_psi (h : ReadsAt S π) : HasIntegralConductor h.ψ := by
-  refine ⟨continuous_selfDualAddChar.comp h.continuous_lift, fun t ↦ ?_⟩
-  -- Write `t = π (h.lift t)`; this becomes self-duality of `Ô E` for `idem S * h.lift t`.
-  rw [← h.apply_lift t, h.mem_iff, ← forall_selfDualAddChar_mul_eq_one_iff]
-  refine ⟨fun h_triv u hu ↦ ?_, fun h_triv s hs ↦ ?_⟩
-  · rw [mul_assoc, ← h.psi_apply, map_mul]
-    exact h_triv (π u) ((h.mem_iff u).2 (mul_mem (idem_mem_Ô S) hu))
-  · rw [← h.apply_lift s] at hs ⊢
-    rw [← map_mul, h.psi_apply, ← idem_mul_self S, mul_mul_mul_comm]
-    exact h_triv (idem S * h.lift s) ((h.mem_iff _).1 hs)
+  -- Self-duality of `Ô E` gives the conductor after projecting to `S`.
+  exact ⟨h.toTauCeti.continuous_addChar _ continuous_selfDualAddChar,
+    h.toTauCeti.forall_addChar_mul_eq_one_iff _ forall_selfDualAddChar_mul_eq_one_iff⟩
 
 end
 
