@@ -1,10 +1,10 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Connected.Separation
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.System
 public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import New.Congruences.Selmer.SelmerData
@@ -144,74 +144,8 @@ lemma IsTiedPrimes.universalChar_tame_gen (hJ : IsTiedPrimes ℓ S₀ V W N P₀
 
 end UniversalTwist
 
-section Relations
-
-variable {Γ 𝒢 n Λ O B : Type} [Fintype 𝒢] [Fintype n] [DecidableEq n] [CommRing Λ] [CommRing O]
-  [AddCommGroup B] [Module O B]
-
-/-- `mapRel ev` sends `single g m` to `single g (m.map ev)`. -/
-lemma mapRel_single (ev : Λ →+* O) (g : Γ) (m : Matrix n n Λ) :
-    mapRel ev (.single g m) = .single g (m.map ev) := Finsupp.mapRange_single
-
-/-- Mapping the entries of a relation by `e` and then by `ev` is mapping them by `ev ∘ e`. -/
-lemma mapRel_mapRel {Λ' : Type} [CommRing Λ'] (e : Λ' →+* Λ) (ev : Λ →+* O)
-    (f : Γ →₀ Matrix n n Λ') : mapRel ev (mapRel e f) = mapRel (ev.comp e) f :=
-  Finsupp.ext fun _ ↦ Matrix.map_map
-
-/-- Applying `ev` to all matrix entries carries the relations that express the cocycle identity for
-`ρ` onto those that express it for `g ↦ ev (ρ g)`. -/
-lemma mapRel_image_cocycleRelations [Mul Γ] (ev : Λ →+* O) (ρ : Γ → Matrix n n Λ) :
-    mapRel ev '' cocycleRelations ρ = cocycleRelations fun g : Γ ↦ (ρ g).map ev := by
-  have h_rel (g g' : Γ) : mapRel ev (.single (g * g') 1 - .single g 1 - .single g' (ρ g)) =
-      .single (g * g') 1 - .single g 1 - .single g' ((ρ g).map ev) := by
-    simp [mapRel, Finsupp.mapRange_sub']
-  simp only [Set.ext_iff, Set.mem_image, cocycleRelations, Set.mem_ofPred_eq]
-  aesop
-
-/-- The linear equations that a set `R` of relations imposes on the functions on `Γ` that factor
-through `π : Γ → 𝒢`. The unknowns are the coordinates of the values on `𝒢`, and there is one
-equation for each relation and each coordinate. -/
-def relationMatrix {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
-    (R : Set (Γ →₀ Matrix n n Λ)) : Matrix (R × n) (𝒢 × n) Λ :=
-  .of fun (f, i) (c, j) ↦ f.val.mapDomain π c i j
-
-/-- The entry of `relationMatrix π R` at row `(f, i)` and column `c` is the `(i, c.2)`-entry of
-the pushed-forward relation `f.mapDomain π` at `c.1`. -/
-lemma relationMatrix_apply {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
-    (R : Set (Γ →₀ Matrix n n Λ)) (f : R) (i : n) (c : 𝒢 × n) :
-    relationMatrix π R (f, i) c = (f : Γ →₀ Matrix n n Λ).mapDomain π c.1 i c.2 := rfl
-
-/-- For `π : Γ → 𝒢`, let `f.mapDomain π` be `f` pushed forward along `π`, adding the matrices over
-each fibre. Then `∑ c, ev (f.mapDomain π c.1 i c.2) • w c` is coordinate `i` of
-`relEval B (mapRel ev f)` applied to `g ↦ w (π g, ·)`, that is, of `∑ g, ev (f g) • w (π g, ·)`. -/
-lemma sum_mapDomain_smul_eq_relEval (π : Γ → 𝒢) (ev : Λ →+* O) (w : 𝒢 × n → B)
-    (f : Γ →₀ Matrix n n Λ) (i : n) :
-    ∑ c : 𝒢 × n, ev (f.mapDomain π c.1 i c.2) • w c =
-      relEval B (mapRel ev f) (fun (g : Γ) (j : n) ↦ w (π g, j)) i := by
-  -- First change coefficients and sum over the fibres of π. Pairing the result with w is
-  -- the same as pairing the original relation with the pullback of w.
-  calc _ = (Finsupp.linearCombination (Matrix n n O) (Function.curry w)
-      ((mapRel ev f).mapDomain π)) i := by
-        rw [mapRel, Finsupp.mapDomain_mapRange π f _ _ (map_add ev.mapMatrix),
-          Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp),
-          Finset.sum_apply, Fintype.sum_prod_type]
-        rfl
-    _ = _ := congrFun (Finsupp.linearCombination_mapDomain _ _ _) i
-
-/-- A vector `w` solves the linear system `relationMatrix π R`, with entries mapped by `ev`, if and
-only if the function `g ↦ w (π g, ·)` obeys the relations of `R` mapped by `ev`. -/
-lemma mem_ker_relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) (ev : Λ →+* O)
-    (w : 𝒢 × n → B) :
-    w ∈ ((relationMatrix π R).map ev).ker B ↔
-      (fun (g : Γ) (i : n) ↦ w (π g, i)) ∈ obeying (mapRel ev '' R) B := by
-  simp only [Matrix.mem_ker, mem_obeying, Set.forall_mem_image, Prod.forall, Subtype.forall,
-    funext_iff, ← sum_mapDomain_smul_eq_relEval, Matrix.map_apply, relationMatrix_apply,
-    Pi.zero_apply]
-
-end Relations
-
-variable {E G n σ Λ O O' : Type} [Field E] [EmbeddedNumberField E] [Monoid G] [Fintype n]
-  [DecidableEq n] [Fintype σ] [CommRing Λ] [CommRing O] [CommRing O'] {q : ℕ} {S : Set (FinPlace E)}
+variable {E G n σ O O' : Type} [Field E] [EmbeddedNumberField E] [Monoid G] [Fintype n]
+  [DecidableEq n] [Fintype σ] [CommRing O] [CommRing O'] {q : ℕ} {S : Set (FinPlace E)}
 
 /-- Finitely many locally constant functions on an open subgroup `G'` of `Gal(Ω/E)` are all constant
 on some open normal subgroup `G''` of `Gal(Ω/E)` that is contained in `G'`. -/
@@ -228,11 +162,11 @@ lemma exists_openNormalSubgroup_forall_apply_eq_apply_one (G' : OpenSubgroup Gal
   exact ⟨u.property, Set.mem_iInter₂.1 hu⟩
 
 /-- The `B = ZMod m` case of `exists_openNormalSubgroup_forall_eq_zero`: there is an open normal
-subgroup `G''` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that is
-additive on `G'` and vanishes on `inertiaAbove Sᶜ` vanishes. -/
+subgroup `G'' ≤ G'` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that
+is additive on `G'` and vanishes on `inertiaAbove Sᶜ` vanishes. -/
 private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ)
     [NeZero m] (hS : S.Finite) :
-    ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
+    ∃ G'' : OpenNormalSubgroup Gal(Ω/E), G''.toSubgroup ≤ G'.toSubgroup ∧
       ∀ y : Gal(Ω/E) → ZMod m,
         IsLocallyConstant y →
         (∀ g ∈ G', ∀ g' ∈ G', y (g * g') = y g + y g') →
@@ -254,7 +188,7 @@ private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup G
   obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_apply_eq_apply_one G'
     (finite_cocycles_unramified_outside V hS' : Y.Finite)
     fun y ⟨⟨hy_cont, _⟩, _⟩ ↦ (IsLocallyConstant.iff_continuous y).2 hy_cont
-  refine ⟨G'', fun y hy_const hy_add hy_unr g hg ↦ ?_⟩
+  refine ⟨G'', fun g hg ↦ (hG'' g hg).1, fun y hy_const hy_add hy_unr g hg ↦ ?_⟩
   have hy_one : y 1 = 0 := by simpa using hy_add 1 (one_mem G') 1 (one_mem G')
   have h_cocycle : (fun u : H ↦ y u) ∈ Z1 V.ρ := by
     refine ⟨hy_const.continuous.comp continuous_subtypeVal, fun u u' ↦ ?_⟩
@@ -266,105 +200,26 @@ private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup G
   simpa only [Subgroup.coe_one, hy_one] using h_const _ h_mem
 
 /-- Let `G'` be an open subgroup of `Gal(Ω/E)`, let `m ≠ 0` and let `S` be a finite set of primes of
-the number field `E`. There is one open normal subgroup `G''` such that, for every abelian group `B`
-killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and vanishes on
-`inertiaAbove Sᶜ`, the union of the inertia groups above the primes outside `S`, vanishes on
-`G''`. -/
+the number field `E`. There is one open normal subgroup `G'' ≤ G'` such that, for every abelian
+group `B` killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and
+vanishes on `inertiaAbove Sᶜ` (the union of the inertia groups above the primes outside `S`)
+vanishes on `G''`. -/
 lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m]
     (hS : S.Finite) :
-    ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
+    ∃ G'' : OpenNormalSubgroup Gal(Ω/E), G''.toSubgroup ≤ G'.toSubgroup ∧
       ∀ (B : Type) [AddCommGroup B], (∀ b : B, m • b = 0) → ∀ z : Gal(Ω/E) → B,
         IsLocallyConstant z →
         (∀ g ∈ G', ∀ g' ∈ G', z (g * g') = z g + z g') →
         (∀ g ∈ inertiaAbove Sᶜ, z g = 0) →
         ∀ g ∈ G'', z g = 0 := by
-  obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_zmod_eq_zero (S := S) G' m hS
-  refine ⟨G'', fun B _ hm z hz_const hz_add hz_unr g hg ↦ ?_⟩
+  obtain ⟨G'', hG''_le, hG''⟩ := exists_openNormalSubgroup_forall_zmod_eq_zero (S := S) G' m hS
+  refine ⟨G'', hG''_le, fun B _ hm z hz_const hz_add hz_unr g hg ↦ ?_⟩
   -- The homomorphisms `χ : B → ℤ / m` separate the points of `B`, and `χ ∘ z` vanishes on `G''`.
   by_contra h_ne
   obtain ⟨χ, hχ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero hm h_ne
   exact hχ (hG'' (fun x ↦ χ (z x)) (hz_const.comp χ)
     (fun a ha b hb ↦ by rw [hz_add a ha b hb, map_add])
     (fun a ha ↦ by rw [hz_unr a ha, map_zero]) g hg)
-
-/-- If every element of the Selmer module of `ev ∘ ρ` with relations `mapRel ev '' L` is right
-invariant under an open normal subgroup `G''` of `Gal(Ω/E)`, then the Selmer module is isomorphic
-to the kernel of `(relationMatrix π R).map ev` on functions on the finite quotient
-`Gal(Ω/E) ⧸ G''`, where `R` consists of the cocycle, unramifiedness, and `L` relations. -/
-private lemma selmerModule_equiv_ker_relationMatrix (ρ : Gal(Ω/E) → Matrix n n Λ)
-    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) (G'' : OpenNormalSubgroup Gal(Ω/E))
-    [Fintype (Gal(Ω/E) ⧸ G''.toSubgroup)] (ev : Λ →+* O')
-    (B : Type) [AddCommGroup B] [Module O' B]
-    (h_inv : ∀ z ∈ selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B,
-      ∀ (g : Gal(Ω/E)) (g'' : G''.toSubgroup), z (g * g'') = z g) :
-    Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-      ((relationMatrix (QuotientGroup.mk (s := G''.toSubgroup))
-        (cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L)).map ev).ker
-        B) := by
-  let 𝒢 : Type := Gal(Ω/E) ⧸ G''.toSubgroup
-  let π : Gal(Ω/E) → 𝒢 := QuotientGroup.mk
-  let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
-    cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
-  let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
-  let Ker : Submodule O' (𝒢 × n → B) := ((relationMatrix π R).map ev).ker B
-  -- A function on `𝒢` is a vector `w` with coordinates in `B`; it gives a member of `Sel` if and
-  -- only if it satisfies the equations.
-  let pull : (𝒢 × n → B) →ₗ[O'] Gal(Ω/E) → n → B := .pi fun g ↦ .pi fun i ↦ .proj (π g, i)
-  have h_rel : mapRel ev '' R = cocycleRelations (fun g ↦ (ρ g).map ev) ∪
-      (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ mapRel ev '' L := by
-    simp [R, Set.image_union, mapRel_image_cocycleRelations, Set.image_image, mapRel_single]
-  have h_mem (w : 𝒢 × n → B) : w ∈ Ker ↔ pull w ∈ Sel := by
-    have h_const : IsLocallyConstant (pull w) :=
-      (IsLocallyConstant.of_discrete w.curry).comp_continuous QuotientGroup.continuous_mk
-    have h_Sel : pull w ∈ Sel ↔
-        pull w ∈ obeying (mapRel ev '' R) B ∧ IsLocallyConstant (pull w) := by
-      rw [h_rel]
-      exact Submodule.mem_inf
-    rw [h_Sel, and_iff_left h_const]
-    exact mem_ker_relationMatrix π R ev w
-  have h_inj : Function.Injective pull := fun w w' h_eq ↦ funext fun (c, i) ↦ by
-    obtain ⟨g, rfl⟩ : ∃ g : Gal(Ω/E), π g = c := QuotientGroup.mk_surjective c
-    exact congr_fun₂ h_eq g i
-  have h_map : Ker.map pull = Sel := by
-    refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun w hw ↦ (h_mem w).1 hw) fun z hz ↦ ?_
-    -- Right invariance lets z descend to the coset set by quotient elimination.
-    let w : 𝒢 → n → B := Quotient.lift z fun g h hrel ↦ by
-      simpa using (h_inv z hz g ⟨g⁻¹ * h, QuotientGroup.leftRel_apply.1 hrel⟩).symm
-    exact ⟨Function.uncurry w, (h_mem _).2 hz, rfl⟩
-  exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm⟩
-
-/-- Let `ρ` be a function from `Gal(Ω/E)` to matrices over a ring `Λ`, let `L` be a set of relations
-`∑ γ, f γ • c γ = 0` with matrix coefficients over `Λ`, let `G'` be an open subgroup, let `m ≠ 0`
-and let `S` be a finite set of primes of `E`. There is one matrix `A` over `Λ`, with columns indexed
-by a finite type `k`, such that for every `ev : Λ → O'` and every `O'`-module `B` killed by `m`, if
-`G'` acts trivially on `B ^ n` through `ev ρ`, the Selmer module of `ev ρ` in `B ^ n` is isomorphic
-to the kernel of `ev A` on `B ^ k`. -/
-theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
-    (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m] (hS : S.Finite)
-    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) :
-    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ),
-      ∀ (O' : Type) [CommRing O'] (ev : Λ →+* O') (B : Type) [AddCommGroup B] [Module O' B],
-        (∀ b : B, m • b = 0) →
-        (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
-        Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-          (A.map ev).ker B) := by
-  -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
-  -- the equations that define the Selmer module among the functions on `𝒢`.
-  obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
-  let : Fintype (Gal(Ω/E) ⧸ G''.toSubgroup) := .ofFinite _
-  -- The equations: the cocycle rule, vanishing on inertia outside `S`, and the relations `L`.
-  let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
-    cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
-  refine ⟨R × n, (Gal(Ω/E) ⧸ G''.toSubgroup) × n, inferInstance,
-    relationMatrix (QuotientGroup.mk (s := G''.toSubgroup)) R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
-  -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
-  refine selmerModule_equiv_ker_relationMatrix ρ L G'' ev B fun z hz g g'' ↦ ?_
-  obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
-  have h_add : ∀ u ∈ G', ∀ u' ∈ G', z (u * u') = z u + z u' :=
-    fun u hu u' _ ↦ by rw [h_cocycle, h_triv u hu]
-  have h_vanish : z g'' = 0 :=
-    h_zero (n → B) (fun b ↦ funext fun i ↦ hm (b i)) z h_const h_add h_unr g'' g''.property
-  rw [h_cocycle, h_vanish, smul_zero, add_zero]
 
 /-- The matrices `ψ_x(g) ρ(g)` over `O'`, where `ψ_x(g)` is the value of
 `ψ_X(g) = universalChar h g` at the point `x` and `ρ(g)` is mapped by `e`. The function `ψ_x` need
@@ -415,25 +270,58 @@ theorem exists_matrix_selmerAtPoint_equiv (h_char_const : ∀ j : σ, IsLocallyC
       ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O'),
         Nonempty (selmerAtPoint ℓ M h ρ S L e x ≃ₗ[O']
           (A.map (eval₂Hom e x)).ker (QuotSpan (ℓ ^ M : O'))) := by
+  classical
   -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
   let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
     change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
     rw [Subgroup.coe_iInf]
     exact (isOpen_iInter_of_finite fun j ↦ (h_char_const j).isOpen_fiber 1).inter
       (hρ.isOpen_fiber 1)⟩
-  let ρX (g : Gal(Ω/E)) : Matrix n n (MvPolynomial σ O) := universalChar (R := O) h g • (ρ g).map C
-  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerModule_equiv ρX G' (ℓ ^ M) hS (mapRel C '' L)
-  refine ⟨r, k, inferInstance, A, fun O' _ e x ↦ ?_⟩
-  -- At `X = x` the matrices `ρX g` and the relations are those of `Sel(x)`.
-  have h_twist (g : Gal(Ω/E)) : (ρX g).map (eval₂Hom e x) = pointTwist h x e ρ g := by
-    ext i j
-    simp [ρX, pointTwist, universalChar]
-  rw [selmerAtPoint, ← funext h_twist,
-    show mapRel e '' L = mapRel (eval₂Hom e x) '' (mapRel C '' L) by
-      simp [Set.image_image, mapRel_mapRel]]
-  refine hA O' (eval₂Hom e x) (QuotSpan (ℓ ^ M : O')) (nsmul_quot_eq_zero dvd_rfl) fun g hg b ↦ ?_
-  obtain ⟨hg_char, hg_red⟩ := Subgroup.mem_inf.1 hg
-  rw [h_twist, pointTwist_smul_eq_self (Subgroup.mem_iInf.1 hg_char) (MonoidHom.mem_ker.1 hg_red)]
+  obtain ⟨G'', hG''_le, h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' (ℓ ^ M) hS
+  let : Fintype (Gal(Ω/E) ⧸ G''.toSubgroup) := .ofFinite _
+  let hAdd (j : σ) (g : Gal(Ω/E)) : ZMod q := (h j g).toAdd
+  let ρX := TauCeti.polynomialTwistMatrix (⇑ρ) hAdd
+  let LX : Set (Gal(Ω/E) →₀ Matrix n n (MvPolynomial σ O)) :=
+    Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L
+  have hh (j : σ) (g : Gal(Ω/E)) (m : Gal(Ω/E)) (hm : m ∈ G''.toSubgroup) :
+      hAdd j (g * m) = hAdd j g := by
+    have hm' : h j m = 1 := Subgroup.mem_iInf.1 (Subgroup.mem_inf.1 (hG''_le hm)).1 j
+    simp [hAdd, map_mul, hm']
+  have hρ_dvd (g : Gal(Ω/E)) (m : Gal(Ω/E)) (hm : m ∈ G''.toSubgroup) (p s : n) :
+      (ℓ ^ M : O) ∣ ρ (g * m) p s - ρ g p s := by
+    have hm' : reduceModPow ℓ M ρ m = 1 := (Subgroup.mem_inf.1 (hG''_le hm)).2
+    have h_eq : reduceModPow ℓ M ρ (g * m) p s = reduceModPow ℓ M ρ g p s := by
+      rw [map_mul, hm', mul_one]
+    exact Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 h_eq)
+  have hρX := TauCeti.C_dvd_polynomialTwistMatrix_mul_sub (ρ := ⇑ρ) (h := hAdd) hh hρ_dvd
+  refine ⟨_, (Gal(Ω/E) ⧸ G''.toSubgroup) × n, inferInstance,
+    TauCeti.cocycleSelmerMatrix G''.toSubgroup ρX (inertiaAbove Sᶜ) LX, fun O' _ e x ↦ ?_⟩
+  let ev : MvPolynomial σ O →+* O' := eval₂Hom e x
+  have h_twist : (fun g ↦ ev.mapMatrix (ρX g)) = pointTwist h x e ρ := funext fun g ↦
+    (TauCeti.mapMatrix_eval₂Hom_polynomialTwistMatrix e x (⇑ρ) hAdd g).trans <| by
+      simp [pointTwist, eval_universalChar, hAdd]
+  have hL : Finsupp.mapRange ev.mapMatrix (map_zero _) '' LX = mapRel e '' L := by
+    rw [Set.image_image]
+    exact Set.image_congr fun R _ ↦ Finsupp.ext fun g ↦ Matrix.ext fun p s ↦ by simp [mapRel, ev]
+  have h_sel : selmerAtPoint ℓ M h ρ S L e x =
+      TauCeti.cocycleSelmerModule O' (n → QuotSpan (ℓ ^ M : O')) (pointTwist h x e ρ)
+        (inertiaAbove Sᶜ ∪ G''.toSubgroup) (mapRel e '' L) := by
+    ext z
+    rw [selmerAtPoint, mem_selmerModule_iff, mem_obeying, TauCeti.mem_cocycleSelmerModule_iff]
+    refine ⟨fun ⟨hcoc, hunr, hrel, hloc⟩ ↦ ⟨hloc, hcoc, fun g hg ↦ ?_, hrel⟩,
+      fun ⟨hloc, hcoc, hg, hrel⟩ ↦ ⟨hcoc, fun g h ↦ hg g (.inl h), hrel, hloc⟩⟩
+    rcases hg with hg | hg
+    · exact hunr g hg
+    · refine h_zero (n → QuotSpan (ℓ ^ M : O'))
+        (fun b ↦ funext fun i ↦ nsmul_quot_eq_zero dvd_rfl (b i)) z hloc
+        (fun u hu u' _ ↦ ?_) hunr g hg
+      obtain ⟨hu_char, hu_red⟩ := Subgroup.mem_inf.1 hu
+      rw [hcoc, pointTwist_smul_eq_self (Subgroup.mem_iInf.1 hu_char) (MonoidHom.mem_ker.1 hu_red)]
+  have h_ev : ev (MvPolynomial.C (ℓ ^ M : O)) = (ℓ ^ M : O') := by simp [ev]
+  have h_equiv := TauCeti.cocycleSelmerModuleEquivKer G''.toSubgroup ρX (inertiaAbove Sᶜ) LX
+    G''.isOpen hρX ev
+  rw [h_ev, h_twist, hL] at h_equiv
+  exact ⟨(LinearEquiv.ofEq _ _ h_sel).trans h_equiv⟩
 
 /-- Let `ℓ ≠ 0`, let the homomorphisms `h j : Gal(Ω/E) → ℤ / q` and the representation `ρ` over `O`,
 taken modulo `ℓ ^ M`, be locally constant, let `S` be a finite set of primes of `E` and let `L` be
