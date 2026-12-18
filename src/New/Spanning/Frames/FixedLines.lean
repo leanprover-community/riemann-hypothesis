@@ -851,19 +851,11 @@ lemma IsFillingData.massIntegral_pi_mul_le (h : S.IsFillingData T F)
         F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
   -- Mass integral and volume of a product are products, up to constants that agree on both sides.
   obtain ⟨t, h_prod⟩ := h.exists_massIntegral_pi_eq blk h'
-  calc F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) *
-        F.groupMeasure ((Subgroup.pi .univ W).comap (S.toFibers T blk)) * ∏ i : ι, c i
-    _ = ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i : ι,
-        (F' i).massIntegral (Y i) * (F' i).groupMeasure (W i) * c i := by
-      simp only [h_prod, prod_mul_distrib]
-      ring
-    _ ≤ ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i : ι,
-        (F' i).massIntegral (W i) * (F' i).groupMeasure (Y i) := by
-      grw [prod_le_prod fun i _ ↦ h_le i]
-    _ = F.massIntegral ((Subgroup.pi .univ W).comap (S.toFibers T blk)) *
-        F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
-      simp only [h_prod, prod_mul_distrib]
-      ring
+  have h_pi := prod_le_prod (s := univ) fun i _ ↦ h_le i
+  simp only [prod_mul_distrib] at h_pi
+  simp only [h_prod]
+  rw [mul_mul_mul_comm _ _ t, mul_assoc, mul_mul_mul_comm _ _ t]
+  exact mul_le_mul_right h_pi _
 
 end Measures
 
