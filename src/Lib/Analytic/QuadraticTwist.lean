@@ -172,9 +172,7 @@ private lemma mollifier_eq_gaussianMollifier (hT : 0 < T) :
   refine setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_
   rw [cpow_smul_gaussianThetaSeries z ((inv_pos.2 hT).trans hu), smul_eq_mul]
   congr 1
-  rw [TauCeti.gaussianTheta_def, TauCeti.gaussianDirichletTheta_def,
-    ← Equiv.pnatEquivNat.symm.tsum_eq]
-  simp [TauCeti.gaussianMonomial_def, Nat.succPNat]
+  exact TauCeti.gaussianTheta_eq_gaussianDirichletTheta j _ u
 
 variable [NeZero q]
 
