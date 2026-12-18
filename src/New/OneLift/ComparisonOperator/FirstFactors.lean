@@ -701,6 +701,129 @@ lemma exists_star_leftSideSeries_eq_classSum :
   rw [Pi.star_apply, Pi.smul_apply, smul_eq_mul, h_scalar, h_series]
   simp [h_coord, map_classSum, θ, ← Int.cast_smul_eq_zsmul ℂ H]
 
+/-- Integrality of a single summand in the double class sum expansion of
+`star (scale • leftSideSeries ϑ j (u, i) h)`. Given kernel normalisation constants `c₀, c₁, c₂`
+and a denominator `H` making `H • stackedDetProdCoords` homogeneous of degree `n` over the matrix
+entries, each summand has `weylGauge ≤ 1` at every prime `p` coprime to `ϑ.normQ`. -/
+private lemma weylGauge_star_leftSideSeriesTerm_le_one {n : ℕ} {H : ℤ} {c₀ c₁ c₂ : ℂ}
+    (K₀ : IsModKernelScale (Fin D.m) D.CarrierIndex D 0 c₀)
+    (K₁ : IsModKernelScale (Fin j) (FirstFactorIndex j) D 0 c₁)
+    (K₂ : IsModKernelScale (AddedIndex j) (FirstFactorIndex j) D n c₂)
+    (h_denom : ∀ (i : D.RowChoice) (Y : Matrix D.FlatIndex D.FlatIndex D.E)
+      (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus),
+      IsHomogeneousOverEntries j Y n (H • stackedDetProdCoords j i Y l))
+    (u : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+    (i : D.RowChoice) (ϑ : D.TameChar) (h : Gf D.E (FirstFactorIndex j))
+    {p : ℕ} [Fact p.Prime] [PadicPlace p] (hp : p.Coprime ϑ.normQ)
+    (w : Gf D.E D.CarrierIndex) (v : Gf D.E (Fin D.m)) :
+    let 𝔪 : Modulus D.E := D.twistModulus ϑ 2
+    let b' : AutChar D.E :=
+      (firstFactorChar ϑ j)⁻¹ * WeilData.upsilonU1 ^ Nat.card (FirstFactorIndex j)
+    let Ψ : Matrix (FirstFactorIndex j) (Fin j) 𝔪.ResidueRing → ℂ := fun x ↦
+      (conj ∘ Pi.single (inclMatrix 𝔪.ResidueRing (inl ∘ inr ∘ inl)) 1) (𝔪.normNegOne • x)
+    let k₀ : ℂ := c₀ * modKernelStdSpace (stdSpace D.E (Fin D.m)) (twistedChiMPow ϑ j) 1
+      (unitModulus D.E) 1 1 (1, v) w
+    let k₁ : ℂ := c₁ * modKernelStdSpace (stdSpace D.E (Fin j)) 1 b' 𝔪 Ψ 1 (1, 1) h
+    let θ : MvPolynomial (D.Φ × FirstFactorIndex j × AddedIndex j) ℂ →ₗ[ℂ] ℂ :=
+      modKernelBilin (stdSpace D.E (AddedIndex j)) (stdSpace D.E (FirstFactorIndex j))
+        (firstFactorChar ϑ j) (firstFactorChar ϑ j) 𝔪
+        (1, U.blockSumOne (1, U.blockSumOne (i.classRep, w))) (1, h) (addedDatum ϑ j u)
+    weylGauge (untwistedDescentPair j).colsPlus 0 h
+      (star ((k₀ * conj k₁) • c₂ • θ ∘ (H • stackedDetProdCoords j i (D.shortRows i)))) ≤ 1 := by
+  intro 𝔪 b' Ψ k₀ k₁ θ
+  have hb : (firstFactorChar ϑ j).HasWeight (firstFactorCharExp j + -D.liftWeight j ·)
+      (D.liftTamePart ϑ j) := inferInstance
+  have hb' : b'.HasWeight _ (D.liftTamePart ϑ j)⁻¹ := hb.inv.mul_upsilonU1_pow _
+  have hΨ (x : Matrix (FirstFactorIndex j) (Fin j) 𝔪.ResidueRing) :
+      Ψ x ∈ Seesaw.integralAway ϑ.normQ := by
+    simp [Ψ, apply_ite, Pi.single_apply]
+  have h𝔪 : ↑(ϑ.normQ * D.M ^ 2) ∈ 𝔪.ideal := normQ_mul_M_pow_mem_modulus
+  -- The vector is a complex conjugate, so its factors are read at the place ι = `ιₚ ∘ conj`.
+  let ι : ℂ →+* ℂ_[p] := ιₚ.comp conj
+  have int₀ : ‖ι k₀‖ ≤ 1 :=
+    let _ : PadicPlace p := ⟨ι⟩
+    norm_mul_modKernelStdSpace_twistedChiMPow_le_one K₀ v w
+  have int₁ : ‖ιₚ k₁‖ ≤ 1 := norm_mul_modKernelStdSpace_one_le_one K₁ hb' h𝔪 hΨ hp h
+  have gauge₂ : weylGauge (untwistedDescentPair j).colsPlus 0 h
+      (star (c₂ • θ ∘ (H • stackedDetProdCoords j i (D.shortRows i)))) ≤ 1 := by
+    refine weylGauge_modKernelBilin_stackedDetProdCoords_le_one j i _ c₂ H
+      (fun g' hg' h' hh' Y hY l ↦ ?_) w h
+    let _ : PadicPlace p := ⟨ι⟩
+    exact K₂.norm_le_one hb hb h𝔪 (addedDatum_mem_integralAway j u · ϑ.normQ)
+      (isHomogeneous_iff_aeval_smul_X.2 (h_denom i Y l).aeval_smul_X) hp hg' hh'
+      ((h_denom i Y l).mem_range _ hY)
+  rw [star_smul, weylGauge_smul]
+  refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans gauge₂
+  simpa [ι] using (mul_le_of_le_one_left (norm_nonneg _) int₀).trans int₁
+
+/-- Archimedean size bound for the double class sum expansion of
+`star (scale • leftSideSeries ϑ j (u, i) h)` when `ϑ.Q = ∅`: for every `φ ∈ Aut(ℂ)`, its
+`φ`-conjugate has squared Weyl norm at most `exp (f m b log² b)`. -/
+private lemma weylNormSq_star_leftSideSeries_classSum_le {q n : ℕ} {H : ℤ} {c₀ c₁ c₂ : ℂ}
+    (h_detCount : ∑ τ : D.Φ, card (DetIndex j τ) ≤ q)
+    (hq : q ≤ card D.Φ * (D.natB + D.offWeight + D.gap + D.m * D.gap))
+    (hn : n ≤ (10 * D.m + 1) * q) (hn_le_M : n ≤ D.M)
+    (H_pos : 0 < H) (H_le : H ≤ (n ^ n) ^ 3)
+    (K₀ : IsModKernelScale (Fin D.m) D.CarrierIndex D 0 c₀)
+    (K₁ : IsModKernelScale (Fin j) (FirstFactorIndex j) D 0 c₁)
+    (K₂ : IsModKernelScale (AddedIndex j) (FirstFactorIndex j) D n c₂)
+    (h_denom : ∀ (i : D.RowChoice) (Y : Matrix D.FlatIndex D.FlatIndex D.E)
+      (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus),
+      IsHomogeneousOverEntries j Y n (H • stackedDetProdCoords j i Y l))
+    (u : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+    (i : D.RowChoice) {ϑ : D.TameChar} (hQ_empty : ϑ.Q = ∅) (h : Gf D.E (FirstFactorIndex j))
+    (φ : ℂ ≃+* ℂ) :
+    let 𝔪 : Modulus D.E := D.twistModulus ϑ 2
+    let b' : AutChar D.E :=
+      (firstFactorChar ϑ j)⁻¹ * WeilData.upsilonU1 ^ Nat.card (FirstFactorIndex j)
+    let Ψ : Matrix (FirstFactorIndex j) (Fin j) 𝔪.ResidueRing → ℂ := fun x ↦
+      (conj ∘ Pi.single (inclMatrix 𝔪.ResidueRing (inl ∘ inr ∘ inl)) 1) (𝔪.normNegOne • x)
+    let k₀ (v : Gf D.E (Fin D.m)) (w : Gf D.E D.CarrierIndex) : ℂ :=
+      c₀ * modKernelStdSpace (stdSpace D.E (Fin D.m)) (twistedChiMPow ϑ j) 1 (unitModulus D.E) 1 1
+        (1, v) w
+    let k₁ : ℂ := c₁ * modKernelStdSpace (stdSpace D.E (Fin j)) 1 b' 𝔪 Ψ 1 (1, 1) h
+    let θ (w : Gf D.E D.CarrierIndex) :
+        MvPolynomial (D.Φ × FirstFactorIndex j × AddedIndex j) ℂ →ₗ[ℂ] ℂ :=
+      modKernelBilin (stdSpace D.E (AddedIndex j)) (stdSpace D.E (FirstFactorIndex j))
+        (firstFactorChar ϑ j) (firstFactorChar ϑ j) 𝔪
+        (1, U.blockSumOne (1, U.blockSumOne (i.classRep, w))) (1, h) (addedDatum ϑ j u)
+    weylNormSq (φ ∘ ((D.chosenGroupOrder ^ 2 : ℂ) •
+        stdClassSum (stdLevel D.E D.CarrierIndex) fun w ↦
+          stdClassSum (stdLevel D.E (Fin D.m)) fun v ↦
+            star ((k₀ v w * conj k₁) • c₂ • θ w ∘ (H • stackedDetProdCoords j i (D.shortRows i)))))
+      ≤ rexp (D.f * D.m * D.b * D.logB ^ 2) := by
+  intro 𝔪 b' Ψ k₀ k₁ θ
+  have hb : (firstFactorChar ϑ j).HasWeight (firstFactorCharExp j + -D.liftWeight j ·)
+      (D.liftTamePart ϑ j) := inferInstance
+  have hb' : b'.HasWeight _ (D.liftTamePart ϑ j)⁻¹ := hb.inv.mul_upsilonU1_pow _
+  have h𝔪 : ↑(D.M ^ 2) ∈ 𝔪.ideal := by
+    simpa [hQ_empty] using (normQ_mul_M_pow_mem_modulus (ϑ := ϑ) : ↑(ϑ.normQ * D.M ^ 2) ∈ 𝔪.ideal)
+  -- With σ = φ ∘ conj, bound the σ-conjugates of the three kernels.
+  let σ : ℂ ≃+* ℂ := starRingAut.trans φ
+  obtain ⟨hm, h_carrier, hj, h_first, h_added⟩ := card_le_gap j
+  have size₀ (v : Gf D.E (Fin D.m)) (w : Gf D.E D.CarrierIndex) : ‖σ (k₀ v w)‖ ≤ rexp D.x₁ := by
+    simpa [k₀] using K₀.norm_map_le hm h_carrier (Nat.zero_le _) (twistedChiMPow_hasWeight ϑ j)
+      .one (𝔪 := unitModulus D.E) (Ψ := 1) (A := 1) (B := 1) Submodule.mem_top (by simp)
+      (isHomogeneous_one _ _) σ (by simp) v w
+  have size₁ : ‖σ (conj k₁)‖ ≤ rexp D.x₁ := by
+    simpa [k₁] using K₁.norm_map_le hj h_first (Nat.zero_le _) .one hb' h𝔪 (Ψ := Ψ) (A := 1)
+      (B := 1) (by simp [Ψ, apply_ite, ite_apply, Pi.single_apply]) (isHomogeneous_one _ _)
+      (starRingAut.trans σ) (by simp) 1 h
+  -- N bounds the datum `addedDatum`, and B the vector H·`stackedDetProdCoords` at small points.
+  let N : ℕ := card (GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing)
+  let B : ℝ := √((H : ℝ) ^ 2 * (D.M ^ 9) ^ ((12 * D.m + 1) * q))
+  -- By duality it is enough to bound the kernel at every Q that is small at the small points.
+  refine weylNormSq_stdClassSum_stdClassSum_le hq hn hn_le_M H_pos H_le φ fun w v ↦
+    sqrt_weylNormSq_comp_le_of_eval_le σ ((k₀ v w * conj k₁) • c₂ • θ w)
+      (S := {z | ∀ x, ‖σ (z x)‖ ≤ D.M ^ 4})
+      (fun l ↦ isHomogeneous_iff_aeval_smul_X.2 (h_denom i (D.shortRows i) l).aeval_smul_X)
+      (fun z hz ↦ sqrt_weylNormSq_smul_eval_stackedDetProdCoords_le j i h_detCount H σ hz)
+      fun Q hQ_hom hQ_le ↦ ?_
+  have size₂ : ‖σ (c₂ * θ w Q)‖ ≤ rexp D.x₁ * N * B :=
+    K₂.norm_map_le h_added h_first hn_le_M hb hb h𝔪 (norm_map_addedDatum_le j u) hQ_hom σ hQ_le
+      _ h
+  simpa [mul_assoc] using norm_mul_le_of_le (norm_mul_le_of_le (size₀ v w) size₁) size₂
+
 /-- For 1 ≤ j ≤ m there is one c ≠ 0, independent of i, ϑ and h, such that every vector y = conj
 (c · Υ) is integral and small in the sense of `New.Data.IsIntegralAndSmall`: for every prime p that
 does not divide `ϑ.normQ`, the product of the norms of the places in `ϑ.Q`, the coordinates of
@@ -712,9 +835,7 @@ lemma exists_isIntegralAndSmall_leftSideSeries :
       IsIntegralAndSmall ϑ j h (star (c • leftSideSeries ϑ j i h)) := by
   -- Write the vector y as a double class sum of terms conj(k₀ · conj k₁ · k₂), three kernels of
   -- definite pairs, each made integral by a constant from `exists_ne_zero_isModKernelScale`;
-  -- the last is evaluated on H·`stackedDetProdCoords`. Integrality: move the classes into the
-  -- p-integral points and multiply the three bounds. Size: bound each term by duality, count the
-  -- classes, via `weylNormSq_stdClassSum_stdClassSum_le`. `q` bounds the total number of
+  -- the last is evaluated on H·`stackedDetProdCoords`. `q` bounds the total number of
   -- determinants, over the infinite places.
   let q : ℕ := card D.Φ * (D.natB + D.offWeight + D.gap + D.m * D.gap)
   have h_detCount : ∑ τ : D.Φ, card (DetIndex j τ) ≤ q :=
@@ -730,94 +851,16 @@ lemma exists_isIntegralAndSmall_leftSideSeries :
   -- p-integral points and has bounded conjugates.
   obtain ⟨c₀, hc₀, K₀⟩ := exists_ne_zero_isModKernelScale (Fin D.m) D.CarrierIndex D 0
   obtain ⟨c₁, hc₁, K₁⟩ := exists_ne_zero_isModKernelScale (Fin j) (FirstFactorIndex j) D 0
-  obtain ⟨c₂, hc₂, K₂⟩ := exists_ne_zero_isModKernelScale (AddedIndex j) (FirstFactorIndex j) D
-    n
+  obtain ⟨c₂, hc₂, K₂⟩ := exists_ne_zero_isModKernelScale (AddedIndex j) (FirstFactorIndex j) D n
   obtain ⟨c, hc, h_expand⟩ := exists_star_leftSideSeries_eq_classSum j
   let scale : ℂ := D.chosenGroupOrder * D.chosenGroupOrder * c₂ * H * c₀ * conj c₁ * c
-  refine ⟨scale, ?_, ?_⟩
-  · simp [scale, H_pos.ne', ne, ← norm_pos_iff, hc, hc₀, hc₁, hc₂]
-  intro ⟨u, i⟩ ϑ h
-  -- The characters and the data of the kernels; the data are integral away from `ϑ.normQ`.
-  let 𝔪 : Modulus D.E := D.twistModulus ϑ 2
-  let b' : AutChar D.E := (firstFactorChar ϑ j)⁻¹ * WeilData.upsilonU1 ^ Nat.card
-    (FirstFactorIndex j)
-  have hb : (firstFactorChar ϑ j).HasWeight (firstFactorCharExp j + -D.liftWeight j ·)
-    (D.liftTamePart ϑ j) :=
-    inferInstance
-  have hb' : b'.HasWeight _ (D.liftTamePart ϑ j)⁻¹ := hb.inv.mul_upsilonU1_pow _
-  let Ψ : Matrix (FirstFactorIndex j) (Fin j) 𝔪.ResidueRing → ℂ := fun x ↦
-    (conj ∘ Pi.single (inclMatrix 𝔪.ResidueRing (inl ∘ inr ∘ inl)) 1) (𝔪.normNegOne • x)
-  have hΨ (x : Matrix (FirstFactorIndex j) (Fin j) 𝔪.ResidueRing) :
-    Ψ x ∈ Seesaw.integralAway ϑ.normQ := by
-    simp [Ψ, apply_ite, Pi.single_apply]
-  have h𝔪 : ↑(ϑ.normQ * D.M ^ 2) ∈ 𝔪.ideal := normQ_mul_M_pow_mem_modulus
-  -- The kernels: `k₀`, `k₁` with their constants, and `θ w` as a linear map on polynomials.
-  let k₀ (v : Gf D.E (Fin D.m)) (w : Gf D.E D.CarrierIndex) : ℂ :=
-    c₀ * modKernelStdSpace (stdSpace D.E (Fin D.m)) (twistedChiMPow ϑ j) 1 (unitModulus D.E) 1 1
-      (1, v)
-      w
-  let k₁ : ℂ := c₁ * modKernelStdSpace (stdSpace D.E (Fin j)) 1 b' 𝔪 Ψ 1 (1, 1) h
-  let θ (w : Gf D.E D.CarrierIndex) : MvPolynomial (D.Φ × FirstFactorIndex j × AddedIndex j) ℂ →ₗ[ℂ]
-    ℂ :=
-    modKernelBilin (stdSpace D.E (AddedIndex j)) (stdSpace D.E (FirstFactorIndex j))
-      (firstFactorChar ϑ j)
-      (firstFactorChar ϑ j) 𝔪 (1, U.blockSumOne (1, U.blockSumOne (i.classRep, w))) (1, h)
-      (addedDatum ϑ j u)
-  have hy : star (scale • leftSideSeries ϑ j (u, i) h) =
-      (D.chosenGroupOrder ^ 2 : ℂ) •
-        stdClassSum (stdLevel D.E D.CarrierIndex) fun w ↦
-          stdClassSum (stdLevel D.E (Fin D.m)) fun v ↦
-          star ((k₀ v w * conj k₁) • c₂ • θ w ∘ (H • stackedDetProdCoords j i (D.shortRows i))) :=
-    h_expand c₀ c₁ c₂ H u i ϑ h
-  rw [hy]
-  refine ⟨fun p _ _ hp ↦ ?_, fun hQ_empty φ ↦ ?_⟩
-  · -- Integrality of each term of the double class sum.
-    refine weylGauge_stdClassSum_stdClassSum_le_one h fun w v ↦ ?_
-    -- The vector is a complex conjugate, so its factors are read at the place ι = `ιₚ ∘ conj`.
-    let ι : ℂ →+* ℂ_[p] := ιₚ.comp conj
-    have int₀ : ‖ι (k₀ v w)‖ ≤ 1 :=
-      let _ : PadicPlace p := ⟨ι⟩
-      norm_mul_modKernelStdSpace_twistedChiMPow_le_one K₀ v w
-    have int₁ : ‖ιₚ k₁‖ ≤ 1 := norm_mul_modKernelStdSpace_one_le_one K₁ hb' h𝔪 hΨ hp h
-    have gauge₂ : weylGauge (untwistedDescentPair j).colsPlus 0 h
-        (star (c₂ • θ w ∘ (H • stackedDetProdCoords j i (D.shortRows i)))) ≤ 1 := by
-      refine weylGauge_modKernelBilin_stackedDetProdCoords_le_one j i _ c₂ H
-        (fun g' hg' h' hh' Y hY l ↦ ?_) w h
-      let _ : PadicPlace p := ⟨ι⟩
-      exact K₂.norm_le_one hb hb h𝔪 (addedDatum_mem_integralAway j u · ϑ.normQ)
-        (isHomogeneous_iff_aeval_smul_X.2 (h_denom i Y l).aeval_smul_X) hp hg' hh'
-        ((h_denom i Y l).mem_range _ hY)
-    rw [star_smul, weylGauge_smul]
-    refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans gauge₂
-    simpa [ι] using (mul_le_of_le_one_left (norm_nonneg _) int₀).trans int₁
-  · -- Size. With σ = φ ∘ conj, bound the σ-conjugates of the three kernels.
-    let σ : ℂ ≃+* ℂ := starRingAut.trans φ
-    have h_level : ϑ.normQ = 1 := by simp [hQ_empty]
-    rw [h_level, one_mul] at h𝔪
-    obtain ⟨hm, h_carrier, hj, h_first, h_added⟩ := card_le_gap j
-    have size₀ (v : Gf D.E (Fin D.m)) (w : Gf D.E D.CarrierIndex) : ‖σ (k₀ v w)‖ ≤ rexp D.x₁ := by
-      simpa [k₀] using K₀.norm_map_le hm h_carrier (Nat.zero_le _) (twistedChiMPow_hasWeight ϑ j)
-        .one
-        (𝔪 := unitModulus D.E) (Ψ := 1) (A := 1) (B := 1) Submodule.mem_top (by simp)
-        (isHomogeneous_one _ _) σ (by simp) v w
-    have size₁ : ‖σ (conj k₁)‖ ≤ rexp D.x₁ := by
-      simpa [k₁] using K₁.norm_map_le hj h_first (Nat.zero_le _) .one hb' h𝔪 (Ψ := Ψ) (A := 1)
-        (B := 1) (by simp [Ψ, apply_ite, ite_apply, Pi.single_apply]) (isHomogeneous_one _ _)
-        (starRingAut.trans σ) (by simp) 1 h
-    -- N bounds the datum `addedDatum`, and B the vector H·`stackedDetProdCoords` at small points.
-    let N : ℕ := card (GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing)
-    let B : ℝ := √((H : ℝ) ^ 2 * (D.M ^ 9) ^ ((12 * D.m + 1) * q))
-    -- By duality it is enough to bound the kernel at every Q that is small at the small points.
-    refine weylNormSq_stdClassSum_stdClassSum_le le_rfl hn hn_le_M H_pos H_le φ fun w v ↦
-      sqrt_weylNormSq_comp_le_of_eval_le σ ((k₀ v w * conj k₁) • c₂ • θ w)
-        (S := {z | ∀ x, ‖σ (z x)‖ ≤ D.M ^ 4})
-        (fun l ↦ isHomogeneous_iff_aeval_smul_X.2 (h_denom i (D.shortRows i) l).aeval_smul_X)
-        (fun z hz ↦ sqrt_weylNormSq_smul_eval_stackedDetProdCoords_le j i h_detCount H σ hz)
-        fun Q hQ_hom hQ_le ↦ ?_
-    have size₂ : ‖σ (c₂ * θ w Q)‖ ≤ rexp D.x₁ * N * B :=
-      K₂.norm_map_le h_added h_first hn_le_M hb hb h𝔪 (norm_map_addedDatum_le j u) hQ_hom σ hQ_le
-        _ h
-    simpa [mul_assoc] using norm_mul_le_of_le (norm_mul_le_of_le (size₀ v w) size₁) size₂
+  refine ⟨scale, by simp [scale, H_pos.ne', ne, ← norm_pos_iff, hc, hc₀, hc₁, hc₂],
+    fun ⟨u, i⟩ ϑ h ↦ ?_⟩
+  rw [h_expand c₀ c₁ c₂ H u i ϑ h]
+  exact ⟨fun p _ _ hp ↦ weylGauge_stdClassSum_stdClassSum_le_one h fun w v ↦
+      weylGauge_star_leftSideSeriesTerm_le_one j K₀ K₁ K₂ h_denom u i ϑ h hp w v,
+    fun hQ_empty φ ↦ weylNormSq_star_leftSideSeries_classSum_le j h_detCount le_rfl hn hn_le_M H_pos
+      H_le K₀ K₁ K₂ h_denom u i hQ_empty h φ⟩
 
 end New.Data
 
