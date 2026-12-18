@@ -694,11 +694,14 @@ lemma norm_quotMean_le {F : B → ℂ} {C : ℝ} (h : ∀ x : B, ‖F x‖ ≤ C
 
 variable {B₀ F}
 
+/-- Scaling a function by a constant scales its quotient mean over `B ⧸ B₀` by the same constant. -/
 @[simp]
 lemma quotMean_const_mul (c : ℂ) (F : B → ℂ) :
     quotMean B₀ (fun x : B ↦ c * F x) = c * quotMean B₀ F :=
   integral_const_mul c _
 
+/-- The quotient mean of a constant function over `B ⧸ B₀` is that constant, because the Haar
+measure on the quotient is normalized to total mass `1`. -/
 @[simp]
 lemma quotMean_const (c : ℂ) : quotMean B₀ (fun _ : B ↦ c) = c := by simp [quotMean]
 
