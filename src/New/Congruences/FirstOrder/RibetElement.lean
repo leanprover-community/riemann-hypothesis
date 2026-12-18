@@ -286,6 +286,104 @@ lemma exists_length_le_loss_add_crystallineSelmerLength {ν : ℕ} {w : K → Fi
     (a := (ℓ ^ m : ↑O)) (NeZero.ne _) (h_main.trans_lt h_prec)
   exact ⟨b₀, lossT, h_eq.trans_le h_main, hb₀, h_loc⟩
 
+/-- Construct Ribet's element and bound its valuation once a common coefficient ring `O` carries
+the block-diagonal lattices `u'`, the twisted main summands `T x = ψ' x ⊗ R₀ x`, the lifted tie
+polynomials `H'`, the local-loss bound `(b₀, lossT)` at `π`, and the tame relations `(q, δ, o)`. -/
+private lemma ribet_columns_of_coeffRing {ν t' : ℕ} [NeZero t'] {w : K → FinPlace D.E}
+    {τ φ : K → AbsGal D} [PadicIso ℓ] {O : CoeffRing ℓ} {Q : Finset (FinPlace D.E)} {ram : ℝ≥0∞}
+    [Fintype K] [LinearOrder K] {ty : K →o {e : Fin t' // 0 < e.val}} {g₀ : AbsGal D} {h : ℕ}
+    (ht' : t' ≤ D.t) (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t' ty (D.halfGap * h) (D.halfGap ^ 22 * h))
+    (h_odd : ∀ e < D.t, ∀ ν : ℕ, length O (shaOdd ℓ D.E O e ν) ≤ addVal O (oddClassBound D))
+    {u : Y → GalRep ℓ D.E n} (h_dual : ∀ x : Y, IsConjSelfDual t' (u x))
+    {𝓧 : Set Y} {R : 𝓧 → GalRep ℓ D.E r} {ψ : AbsGal D →* PadicAlgCl ℓ} {γ : 𝓧 → AbsGal D}
+    {R₀ : 𝓧 → AbsGal D →* Matrix r r O} {ψ' : 𝓧 → AbsGal D →* O} {ζ' : 𝓧 → ↑O}
+    {u' : Y → AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t')) ≃ n}
+    (h_tw : ∀ x : 𝓧, IsTwistedLattice ψ (R x) (γ x) (R₀ x) (ψ' x) (ζ' x))
+    (hT_span : ∀ x : 𝓧, Submodule.span O (.range (twistRep (.id O) (ψ' x) (R₀ x))) = ⊤)
+    (hu' : ∀ x : Y, IsLatticeIn (u x) (u' x))
+    (hu'_block : ∀ (x : 𝓧) (g : AbsGal D), u' x g = reindex ϵ ϵ (blockDiagonal' fun i :
+      Option (Fin t') ↦ summandRep (twistRep (.id O) (ψ' x) (R₀ x)) i g))
+    (hu'_cont : ∀ x : Y, Continuous (u' x))
+    (hu'_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
+      (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ, ∀ x : Y, u' x g = 1)
+    {S : Subalgebra (intQpBar ℓ) (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {𝒥 : Submodule S (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {H : K → (intQpBar ℓ)[X]} {H' : K → O[X]}
+    (h𝒥 : IsTraceIdeal 𝒥 (fun (x : Y) (g : AbsGal D) ↦ (u x g).val) (ℓ ^ ν) τ φ id H)
+    (hH' : ∀ j : K, (H' j).map (algebraMap O (PadicAlgCl ℓ)) = (H j).map (intQpBar ℓ).subtype)
+    (hH'_one : ∀ j : K, (H' j).eval 1 = 1)
+    (π : 𝓧) {b₀ : ℕ} {lossT : ℕ∞} {sel : ℝ≥0∞}
+    (hb₀ : length O (ribetCocyclesVanishingOn u' (twistRep (.id O) (ψ' π) (R₀ π))
+      (DivisibleQuot O) (.range (withConjInv τ)) (γ π)) ≤ b₀)
+    (hb₀_eq : (b₀ : ℕ∞) = lossT + crystallineSelmerLength (twistRep (.id O) (ψ' π) (R₀ π)) Q (γ π))
+    (h_loc : O.normLength lossT +
+      ∑ e : Fin t', O.normLength (crystallineColength (tateTwist ℓ D.E O e) u' ν) ≤
+        card r * localDefectBound D ℓ)
+    (h_selT : O.normLength (crystallineSelmerLength (twistRep (.id O) (ψ' π) (R₀ π)) Q (γ π)) ≤ sel)
+    {W : Type} [Fintype W] {q : W → FinPlace D.E} {δ : W → AbsGal D} {o : W × Bool → O[X]}
+    (hq : IsTameGeneratorFamily 0 q δ 1)
+    (hq_cover : placesAboveM D ∪ .conjClosure Q ⊆ placesDividing D.E ℓ ∪ (Set.range q).conjClosure)
+    (hδ : ∀ (k : W × Bool) (x : Y), aeval (u' x (withConjInv δ k)) (o k * (X - 1)) = 0)
+    (ho : O.normLength (∑ k : W × Bool, addVal O ((o k).eval 1)) ≤
+      2 * ram + 8 * D.f * padicValNat ℓ D.chosenGroupOrder) :
+    ∃ d : PadicAlgCl ℓ,
+      IsCommonRibetElement 𝒥 (fun (g : AbsGal D) (x : Y) ↦ (1 - (u x g).val).det) π d ∧
+      ellVal d + 2 * padicValNat ℓ D.chosenGroupOrder ≤
+        sel + 2 * t' * ram + card r * localDefectBound D ℓ + denominatorError D ℓ := by
+  classical
+  let T (x : 𝓧) : AbsGal D →* Matrix r r O := twistRep (.id O) (ψ' x) (R₀ x)
+  have hw : IsTameGeneratorFamily ν w τ φ := h_tri.isTameGeneratorFamily
+  -- the test points `s`, which detect cocycles together with `g₀`
+  obtain ⟨s, -, hs_card : (card K + (#s + 1)) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h, hs, -⟩ :=
+    h_tri.exists_test_points
+  have h_detect (e : ℕ) : IsDetectedBy (selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅
+      (QuotSpan (ℓ ^ ν : ↑O))) (insert g₀ s) :=
+    fun z hz h_zero ↦ hs O e z hz (h_zero g₀ (by simp)) fun g hg ↦ h_zero g (by simp [hg])
+  let s' : Finset (AbsGal D) := insert g₀ s ∪ image (withConjInv τ) univ
+  have hs'_card : #s' ≤ 2 * (card K + (#s + 1)) := by
+    grw [card_union_le, card_insert_le, card_image_le, card_univ, card_prod, card_bool]
+    omega
+  -- the characters `χ e`, which `g₀` separates up to `ℓ ^ (halfGap h)`
+  let χ (e : Fin t') : AbsGal D →* O := cyclotomicInv ℓ D.E O ^ e.val
+  have h_sep (e : Fin t') : ∏ e' ∈ {e}ᶜ, (χ e g₀ - χ e' g₀) ∣ ℓ ^ (D.halfGap * h) := by
+    simpa [χ, cyclotomicInv] using map_dvd (algebraMap ℤ_[ℓ] O) (h_tri.prod_dvd e)
+  let ϵ' : r ⊕ Fin t' ≃ n := (summandCoordIndexEquiv r t').trans ϵ
+  have h_block (x : 𝓧) (g : AbsGal D) :
+      u' x g = reindex ϵ' ϵ' (fromBlocks (T x g) 0 0 (diagonal fun e ↦ χ e g)) := by
+    simp [ϵ', χ, T, hu'_block x, blockDiagonal'_summandRep]
+  have hχγ (x : 𝓧) (e : Fin t') : χ e (γ x) = 1 := by
+    simp [χ, cyclotomicInv, (h_tw x).cyclotomicChar_eq_one]
+  have hχδ (k : W × Bool) (e : Fin t') : χ e (withConjInv δ k) = 1 := by
+    simp [χ, (hq.cyclotomicInv_withConjInv_eq_one_and_dvd O k).1]
+  -- the trace ideal over `O` for the doubled families, whose factors are `1` modulo `ℓ ^ ν`
+  have h𝒥' := h𝒥.of_isLatticeIn hw h_dual hu' hH'
+  have hH'_dvd (e : Fin t') (k : K × Bool) :
+      (ℓ ^ ν : ↑O) ∣ (H' k.1).eval (χ e (withConjInv φ k)) - 1 :=
+    hw.dvd_eval_cyclotomicInv_sub_one (hH'_one k.1) e k
+  -- the cost of the character `χ e`
+  let cost (e : Fin t') : ℕ∞ :=
+    crystallineColength (tateTwist ℓ D.E O e) u' ν + length O (shaOdd ℓ D.E O e ν)
+  have h_cost (e : Fin t') (Z : Submodule O (AbsGal D → Unit → QuotSpan (ℓ ^ ν : ↑O)))
+      (hZ : ∀ z ∈ Z, IsCharacterCocycle u' (χ e) (withConjInv δ) (γ π) g₀ z) :
+      HasTriangleCost Z τ (fun j ↦ (conjGal (τ j))⁻¹) φ (fun j ↦ (conjGal (φ j))⁻¹)
+        {j : K | (ty j).val = e} (ℓ ^ (D.halfGap * h)) (cost e) ∧ IsDetectedBy Z s' :=
+    hasTriangleCost_of_isCharacterCocycle h_tri hu'_cont hq hq_cover hu'_unr e
+      (h_tw π).mem_inertiaAbove (h_detect e) hZ
+  obtain ⟨d, ⟨h_mem, h_zero, f, hf_mem, hf_low, hf_top⟩, hd_le⟩ :=
+    exists_isCommonRibetElement_addVal_le u' _ ϵ' π T
+      (hξ₀ := by simp [χ]) (hu_block := h_block) (hρ_span := hT_span π)
+      (hργ := fun x ↦ (h_tw x).apply_eq_smul) (hy_unit := fun x ↦ (h_tw x).isUnit_sub_one)
+      (hξγ := hχγ) (hp := NeZero.ne _) (h𝒥 := h𝒥') (hε := hH'_dvd) (a := g₀) (hC_dvd := h_sep)
+      (ty := ⟨fun j ↦ ty j, ty.mono⟩) (hb₀ := hb₀) (hξδ := hχδ) (hδ_poly := hδ) (hb := h_cost)
+  rw [hb₀_eq] at hd_le
+  refine ⟨d, ?_, ellVal_add_le_of_addVal_le ht' h_le hs_card hs'_card h_loc h_selT
+    (fun e ↦ h_odd e (e.isLt.trans_le ht') ν) ho hd_le⟩
+  -- `det (1 - u x g)` is the determinant of the combination `∑ ω g' (u' x g' - 1)`, where the
+  -- coefficient function `ω` is `-1` at `g` and `0` elsewhere
+  simp only [(hu' _).det_one_sub]
+  exact ⟨fun g ↦ h_mem _, fun g x ↦ h_zero _ x, f, fun g ↦ hf_mem _, hf_low, hf_top⟩
+
 /-- Ribet's element for conjugate self-dual representations, with `t' = V.rankDiff`, the difference
 `card n - card r` of the ranks of the descent pair `V`, and `r' = card r`. Let `V` with type
 polynomials `c i` over the residue fields at its chosen places above `p₀`, `p₁` form a lift setting
@@ -381,58 +479,11 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
   obtain ⟨b₀, lossT, hb₀, hb₀_eq, h_loc⟩ :=
     exists_length_le_loss_add_crystallineSelmerLength hw hu_cl hT_cl h_sum hu'_cont hu'_unr
       ((h_tw π).twistRep_eq_one_of_mem_inertiaAbove hψ (h_summand π)) (γ π) h_selT h_fin
-  -- the tame places, and the test points `s`, which detect cocycles together with `g₀`
+  -- the tame places, and then Ribet's lemma over the fixed coefficient ring `O`
   obtain ⟨W, _, q, δ, o, hq, hq_cover, hδ, ho⟩ :=
     exists_tame_relations hc h_twist h_type h_quad hu' (h_tw π).twist_eq
-  obtain ⟨s, -, hs_card : (card K + (#s + 1)) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h, hs, -⟩ :=
-    h_tri.exists_test_points
-  have h_detect (e : ℕ) : IsDetectedBy (selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅
-      (QuotSpan (ℓ ^ ν : ↑O))) (insert g₀ s) :=
-    fun z hz h_zero ↦ hs O e z hz (h_zero g₀ (by simp)) fun g hg ↦ h_zero g (by simp [hg])
-  let s' : Finset (AbsGal D) := insert g₀ s ∪ image (withConjInv τ) univ
-  have hs'_card : #s' ≤ 2 * (card K + (#s + 1)) := by
-    grw [card_union_le, card_insert_le, card_image_le, card_univ, card_prod, card_bool]
-    omega
-  -- the characters `χ e`, which `g₀` separates up to `ℓ ^ (halfGap h)`
-  let χ (e : Fin V.rankDiff) : AbsGal D →* O := cyclotomicInv ℓ D.E O ^ e.val
-  have h_sep (e : Fin V.rankDiff) : ∏ e' ∈ {e}ᶜ, (χ e g₀ - χ e' g₀) ∣ ℓ ^ (D.halfGap * h) := by
-    simpa [χ, cyclotomicInv] using map_dvd (algebraMap ℤ_[ℓ] O) (h_tri.prod_dvd e)
-  let ϵ' : r ⊕ Fin V.rankDiff ≃ n := (summandCoordIndexEquiv r V.rankDiff).trans ϵ
-  have h_block (x : 𝓧) (g : AbsGal D) :
-      u' x g = reindex ϵ' ϵ' (fromBlocks (T x g) 0 0 (diagonal fun e ↦ χ e g)) := by
-    simp [ϵ', χ, T, hu'_block x, blockDiagonal'_summandRep]
-  have hχγ (x : 𝓧) (e : Fin V.rankDiff) : χ e (γ x) = 1 := by
-    simp [χ, cyclotomicInv, (h_tw x).cyclotomicChar_eq_one]
-  have hχδ (k : W × Bool) (e : Fin V.rankDiff) : χ e (withConjInv δ k) = 1 := by
-    simp [χ, (hq.cyclotomicInv_withConjInv_eq_one_and_dvd O k).1]
-  -- the trace ideal over `O` for the doubled families, whose factors are `1` modulo `ℓ ^ ν`
-  have h𝒥' := h𝒥.of_isLatticeIn hw h_dual hu' hH'
-  have hH'_dvd (e : Fin V.rankDiff) (k : K × Bool) :
-      (ℓ ^ ν : ↑O) ∣ (H' k.1).eval (χ e (withConjInv φ k)) - 1 :=
-    hw.dvd_eval_cyclotomicInv_sub_one (hH'_one k.1) e k
-  -- the cost of the character `χ e`
-  let cost (e : Fin V.rankDiff) : ℕ∞ :=
-    crystallineColength (tateTwist ℓ D.E O e) u' ν + length O (shaOdd ℓ D.E O e ν)
-  have h_cost (e : Fin V.rankDiff) (Z : Submodule O (AbsGal D → Unit → QuotSpan (ℓ ^ ν : ↑O)))
-      (hZ : ∀ z ∈ Z, IsCharacterCocycle u' (χ e) (withConjInv δ) (γ π) g₀ z) :
-      HasTriangleCost Z τ (fun j ↦ (conjGal (τ j))⁻¹) φ (fun j ↦ (conjGal (φ j))⁻¹)
-        {j : K | (ty j).val = e} (ℓ ^ (D.halfGap * h)) (cost e) ∧ IsDetectedBy Z s' :=
-    hasTriangleCost_of_isCharacterCocycle h_tri hu'_cont hq hq_cover hu'_unr e
-      (h_tw π).mem_inertiaAbove (h_detect e) hZ
-  obtain ⟨d, ⟨h_mem, h_zero, f, hf_mem, hf_low, hf_top⟩, hd_le⟩ :=
-    exists_isCommonRibetElement_addVal_le u' _ ϵ' π T
-      (hξ₀ := by simp [χ]) (hu_block := h_block) (hρ_span := hT_span π)
-      (hργ := fun x ↦ (h_tw x).apply_eq_smul) (hy_unit := fun x ↦ (h_tw x).isUnit_sub_one)
-      (hξγ := hχγ) (hp := NeZero.ne _) (h𝒥 := h𝒥') (hε := hH'_dvd) (a := g₀) (hC_dvd := h_sep)
-      (ty := ⟨fun j ↦ ty j, ty.mono⟩) (hb₀ := hb₀) (hξδ := hχδ) (hδ_poly := hδ) (hb := h_cost)
-  rw [hb₀_eq] at hd_le
-  have ht' : V.rankDiff ≤ D.t := (h_summand π).t_le
-  refine ⟨d, ?_, ellVal_add_le_of_addVal_le ht' h_le hs_card hs'_card h_loc h_selT
-    (fun e ↦ h_odd e (e.isLt.trans_le ht') ν) ho hd_le⟩
-  -- `det (1 - u x g)` is the determinant of the combination `∑ ω g' (u' x g' - 1)`, where the
-  -- coefficient function `ω` is `-1` at `g` and `0` elsewhere
-  simp only [(hu' _).det_one_sub]
-  exact ⟨fun g ↦ h_mem _, fun g x ↦ h_zero _ x, f, fun g ↦ hf_mem _, hf_low, hf_top⟩
+  exact ribet_columns_of_coeffRing (h_summand π).t_le h_le h_tri h_odd h_dual h_tw hT_span hu'
+    hu'_block hu'_cont hu'_unr h𝒥 hH' hH'_one π hb₀ hb₀_eq h_loc h_selT hq hq_cover hδ ho
 
 end RibetColumns
 
