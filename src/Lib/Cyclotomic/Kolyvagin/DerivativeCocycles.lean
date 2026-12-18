@@ -72,6 +72,8 @@ variable {O : Type} [CommRing O] {B : ClosurePlace} {g : Gal(Ω/ℚ)} {u : Discr
   {γ : Gal(Ω/ℚ)} {q : Nat.Primes} {τ φ : Gal(Ω/ℚ)} {Y : ZMod q → DiscreteUnits Ω}
   {y : DiscreteUnits Ω} {v : (ZMod q)ˣ} {lg : (ZMod q)ˣ → ℤ}
 
+/-- A unit `x` lies in `principalUnits B` if and only if `x - 1` has valuation strictly less than
+`1` at `B`. -/
 private lemma mem_principalUnits_iff {x : DiscreteUnits Ω} :
     x ∈ principalUnits B ↔ B.valuation ((x.toMul : Ω) - 1) < 1 :=
   Iff.rfl
