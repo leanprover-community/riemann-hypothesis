@@ -400,6 +400,32 @@ private noncomputable abbrev orbitalNumerator (l : HCParam ε) (ε' : n → ℤ�
 private abbrev orbitalTop (l : HCParam ε) : n → ℤ :=
   numeratorExponent l + (4 * card n ^ 2) • (-l).lowerCount Ne
 
+/-- At a torus point `x` where the orbital integral splits as the lowest `K`-type character minus
+`offOrbitIntegral`, subtracting `l.formalDegree * kTypeNormSq * s / σ` times `orbitalNumerator l 1`
+from an orbital Laurent polynomial `P` cancels the character term and leaves a multiple of
+`offOrbitIntegral`. -/
+private lemma torusEval_sub_orbitalNumerator_eq [Nonempty n] {l : HCParam ε}
+    (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ)) {P : ℂ[n → ℤ]}
+    (hP : IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1)) P) {s σ : ℂ}
+    (hσ : σ ≠ 0) (hs : (-l).rootProd Ne = s • l.rootProd Ne) {x : n → Circle}
+    (h_orb : σ * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
+      l.compactForm.lowestKType.kTypeNormSq * l.compactForm.lowestKType.kTypeChar (diagTorusK x) -
+        offOrbitIntegral l (signMatrix ε * diagTorus ε x)) :
+    torusEval x (P - (l.formalDegree * l.compactForm.lowestKType.kTypeNormSq * s / σ) •
+        orbitalNumerator l 1) =
+      torusEval x (-(l.formalDegree * s / σ) •
+          (l.compactForm.rootProd Eq * (-l).rootProd Ne ^ (4 * card n ^ 2))) *
+        offOrbitIntegral l (signMatrix ε * diagTorus ε x) := by
+  have integral_eq : ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
+      (l.compactForm.lowestKType.kTypeNormSq *
+          l.compactForm.lowestKType.kTypeChar (diagTorusK x) -
+        offOrbitIntegral l (signMatrix ε * diagTorus ε x)) / σ :=
+    eq_div_of_mul_eq hσ ((mul_comm _ _).trans h_orb)
+  simp only [orbitalNumerator, map_sub, map_smul, map_mul, map_pow, hP.torusEval_eq,
+    integral_eq, ← torusEval_rootProd_mul_kTypeChar hgap, ← prod_compact_mul_prod_noncompact l,
+    pow_succ, hs, smul_eq_mul]
+  ring
+
 /-- Given `IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 n² + 1)) P` for a parameter `l` of gap
 `500 n³ + 10 n⁵`, if every nonzero exponent of `P` and of `orbitalNumerator l ε` has a `K`-Weyl
 conjugate of level at most that of `orbitalTop l`, then `P = c • orbitalNumerator l ε` for a
@@ -437,15 +463,8 @@ private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
       torusEval x (P - scalar • orbitalNumerator l 1) =
         torusEval x (-(l.formalDegree * noncompactSign / σ) •
             (l.compactForm.rootProd Eq * (-l).rootProd Ne ^ (4 * card n ^ 2))) *
-          offOrbitIntegral l (signMatrix ε * diagTorus ε x) := by
-    have integral_eq : ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
-        (Λ.kTypeNormSq * Λ.kTypeChar (diagTorusK x) -
-          offOrbitIntegral l (signMatrix ε * diagTorus ε x)) / σ :=
-      eq_div_of_mul_eq σ_ne ((mul_comm _ _).trans (orbital x hx))
-    simp only [orbitalNumerator, scalar, Λ, map_sub, map_smul, map_mul, map_pow, hP.torusEval_eq,
-      integral_eq, ← torusEval_rootProd_mul_kTypeChar hgap, ← prod_compact_mul_prod_noncompact l,
-      pow_succ, D_eq, smul_eq_mul]
-    ring
+          offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
+    torusEval_sub_orbitalNumerator_eq hgap hP σ_ne D_eq (orbital x hx)
   have vanish (γ : n → ℤ) (hγ : o ⬝ᵥ γ ≤ o ⬝ᵥ orbitalTop l) :
       (P - scalar • orbitalNumerator l 1).coeff γ = 0 :=
     coeff_eq_zero_of_low_level hgap off_orbit o_anti γ fun β hβ ↦
