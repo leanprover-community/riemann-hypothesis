@@ -69,6 +69,7 @@ noncomputable section
   endomorphisms of the latter that keep integral forms.
 * `New.Patching.BaseLevel.Eigensystem`, `New.Patching.BaseLevel.IsOffLevel`: the systems of
   eigenvalues that occur, and the places at which all of them have their eigenvalues.
+* `New.Patching.TaylorWilesPlaces.IsOffBaseLevel`: every auxiliary place is off the base level.
 -/
 
 namespace New.Patching
@@ -659,8 +660,16 @@ lemma localOperators.commute_heckeAction {a : integralEnd Q.place} (ha : a ∈ D
 In the results below, the hypothesis `hQ`, where it is assumed, says that the place `w j` used, or
 every place `w j`, is off the base level: `w j` and its conjugate are not in `D.places`, `w j` is
 not above `ℓ`, and the forms of base level in each system have its eigenvalues at `w j`
-(`New.Patching.BaseLevel.IsOffLevel`).
+(`New.Patching.BaseLevel.IsOffLevel`). The second form is
+`New.Patching.TaylorWilesPlaces.IsOffBaseLevel`.
 -/
+
+omit [Fintype J] in
+/-- Every auxiliary place `Q.place j` is off the base level of `D`
+(`New.Patching.BaseLevel.IsOffLevel`), as needed where all of `∏ GL_N(k_{w j})` acts on forms. -/
+def _root_.New.Patching.TaylorWilesPlaces.IsOffBaseLevel (Q : TaylorWilesPlaces E J (ℓ ^ ν))
+    (D : BaseLevel V κ c) : Prop :=
+  ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j)
 
 /-- Let the place `w j` be off the base level. For an integral matrix `k` at `w j`, its reduction
 placed at the index `j` acts on a form `y` of principal level as `k` does in the representation
@@ -854,7 +863,7 @@ private noncomputable abbrev offBasePart (x : stdLevel E n) : stdLevel E n :=
 /-- Pointwise multiplication by a `levelOf Q.place ⊥`-invariant weight `w : Gf E n ⧸ V.Γf → ℕ`
 preserves the space of integral forms of level `Q.place`, defining an element `Ψ` of
 `D.integralEnd Q.place` with `(Ψ.val y) g = w ↑g⁻¹ • y g`. -/
-private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+private lemma exists_weightMulEnd (hQ : Q.IsOffBaseLevel D)
     (h_cut : ∀ x : stdLevel E n, reduceFamily Q.place (D.offBasePart x) = reduceFamily Q.place x)
     (w : Gf E n ⧸ V.Γf → ℕ)
     (h_inv : ∀ (q : Gf E n ⧸ V.Γf) (x : Gf E n), x ∈ levelOf Q.place ⊥ → w (x⁻¹ • q) = w q) :
@@ -896,7 +905,7 @@ the common multiple of the stabiliser orders fixed in `D`.
 
 The proof follows [Clozel, Harris and Taylor, *Automorphy for some l-adic lifts of automorphic
 mod l Galois representations* (§3.3, Lemma 3.3.1, p. 99)][clozel-harris-taylor2008]. -/
-lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma exists_higman_operator (hQ : Q.IsOffBaseLevel D)
     {Δ : Type*} [Group Δ] [Fintype Δ]
     (φ : Δ →* ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) (hφ : Function.Injective φ) :
     ∃ Ψ : D.integralEnd Q.place, ∑ g : Δ,
