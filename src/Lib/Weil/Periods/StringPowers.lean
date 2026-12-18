@@ -50,10 +50,13 @@ the string vector `i`, and `0` for `s ≤ i`. -/
 def stringPower (i : ℕ) (k : ι) : E :=
   (Y.indexEquiv.symm k).elim 0 fun b : Fin s ↦ if b.val = i then Y.powerCoeff i else 0
 
+/-- The vector `Y.stringPower i` vanishes on the `X`-coordinates `Y.indexEquiv (.inl a)`. -/
 @[simp]
 lemma stringPower_apply_inl (i : ℕ) (a : X) : Y.stringPower i (Y.indexEquiv (.inl a)) = 0 := by
   simp [stringPower]
 
+/-- On the string coordinate `b`, `Y.stringPower i` equals `Y.powerCoeff i` if `b.val = i` and
+`0` otherwise. -/
 @[simp]
 lemma stringPower_apply_inr (i : ℕ) (b : Fin s) :
     Y.stringPower i (Y.indexEquiv (.inr b)) = if b.val = i then Y.powerCoeff i else 0 := by
