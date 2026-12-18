@@ -9,6 +9,7 @@ import TauCeti.Topology.Algebra.UnitaryGroup
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.Adelic.Reduction.FiniteVolume
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RepresentationTheory.HeckeOperator.WeightedTrace
 import Lib.Shimura.Transfer.MarkedPairs
 
 /-!
@@ -68,133 +69,6 @@ section TraceFormula
 
 open Function LinearMap New Finset Variety
 
-/-- Let `S g` be finite sets of elements of `Γ` with `γ ∈ S g ↔ g⁻¹ * (e γ * r) ∈ K`, empty for
-`g ∈ D`. Then for every `v ∈ W` the function `g ↦ ∑ γ ∈ S g, ρ γ v` is equivariant along `e`
-(it lies in `ρ.coindV e`), vanishes on `D` and is right `K`-invariant. -/
-private lemma New.pi_sum_apply_mem_coindV_inf_levelSpace {A G Γ W : Type*} [Field A] [Group G]
-    [Group Γ] [AddCommGroup W] [Module A W] {e : Γ →* G} {ρ : Representation A Γ W}
-    {K : Subgroup G} {D : Set G} (r : G) (S : G → Finset Γ)
-    (h_mem_S : ∀ (g : G) (γ : Γ), γ ∈ S g ↔ g⁻¹ * (e γ * r) ∈ K) (h_empty : ∀ g ∈ D, S g = ∅)
-    (v : W) :
-    LinearMap.pi (fun g : G ↦ ∑ γ ∈ S g, ρ γ) v ∈
-      ρ.coindV e ⊓ Submodule.pi D ⊥ ⊓ levelSpace (rightRegular A G W) K := by
-  -- equivariance: multiplication by `γ⁻¹` matches `S (e γ * g)` with `S g`
-  have equivariant (γ : Γ) (g : G) : ∑ δ ∈ S (e γ * g), ρ δ v = ∑ δ ∈ S g, ρ γ (ρ δ v) :=
-    Finset.sum_equiv (.mulLeft γ⁻¹)
-      (fun δ ↦ by
-        change δ ∈ S (e γ * g) ↔ γ⁻¹ * δ ∈ S g
-        rw [h_mem_S, h_mem_S, map_mul, map_inv, mul_inv_rev, mul_assoc, mul_assoc])
-      (fun δ _ ↦ by
-        change ρ δ v = ρ γ (ρ (γ⁻¹ * δ) v)
-        rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left])
-  have invariant (k : K) (g : G) : S (g * k) = S g := by
-    ext γ
-    rw [h_mem_S, h_mem_S, mul_inv_rev, mul_assoc, mul_mem_cancel_left (inv_mem k.property)]
-  refine ⟨⟨fun γ g ↦ ?_, fun g hg ↦ ?_⟩, fun k ↦ funext fun g ↦ ?_⟩
-  · rw [LinearMap.pi_apply, LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.sum_apply, map_sum,
-      equivariant γ g]
-  · change (LinearMap.pi fun g ↦ ∑ γ ∈ S g, ρ γ) v g = 0
-    rw [LinearMap.pi_apply, h_empty g hg, Finset.sum_empty, LinearMap.zero_apply]
-  · rw [rightRegular_apply_apply, MonoidHom.one_apply, one_smul, LinearMap.pi_apply,
-      LinearMap.pi_apply, invariant]
-
-/-- The trace of one term of the trace formula `New.trace_eq_weighted_sum`. Let `J : W → M` be
-linear with `ι (J v) g = ∑ γ ∈ S g, ρ γ v`, where `γ ∈ S g ↔ g⁻¹ * (e γ * r) ∈ K`; let `σ` be an
-automorphism of `G` preserving `K`, and let `T` send `F` to the right translate of `s ∘ F ∘ σ⁻¹` by
-the group ring element `a`. Then the trace of `T ∘ J ∘ (F ↦ F r) ∘ ι` on `M` is `∑ᶠ γ, cosetFn K a
-(r⁻¹ * σ (e γ) * σ r) * trace (s * ρ γ)`. Here `cosetFn K a x` is the sum of the coefficients `a g`
-over the `g` with `g K = x K`. -/
-private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*} [Field A]
-    [Group G] [Group Γ] [AddCommGroup W] [Module A W] [Module.Finite A W] [AddCommGroup M]
-    [Module A M] [Module.Finite A M] {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G}
-    (ι : M →ₗ[A] G → W) (r : G) (S : G → Finset Γ)
-    (h_mem_S : ∀ (g : G) (γ : Γ), γ ∈ S g ↔ g⁻¹ * (e γ * r) ∈ K)
-    (σ : G ≃* G) (hσ : K.comap (σ : G →* G) = K)
-    {s : Module.End A W} {a : MonoidAlgebra A G} {T : Module.End A M}
-    (hT : ∀ ψ : M,
-      ι (T ψ) = (rightRegular A G W).asAlgebraHom a fun g : G ↦ s (ι ψ (σ.symm g)))
-    (J : W →ₗ[A] M) (ι_J : ∀ (v : W) (g : G), ι (J v) g = ∑ γ ∈ S g, ρ γ v) :
-    trace A M (T * J ∘ₗ proj r ∘ₗ ι) =
-      ∑ᶠ γ : Γ, cosetFn K a (r⁻¹ * σ (e γ) * σ r) * trace A W (s * ρ γ) := by
-  classical
-  -- Moved over to `W`, the map is `v ↦ ι (T (J v)) r`, which `hT` computes.
-  let S' (g : G) : Finset Γ := S (σ.symm (r * g))
-  have on_W :
-      (proj r ∘ₗ ι) ∘ₗ T ∘ₗ J = ∑ g ∈ a.coeff.support, ∑ γ ∈ S' g, a.coeff g • (s * ρ γ) := by
-    ext v
-    simp only [LinearMap.comp_apply, proj_apply, hT, asAlgebraHom_eq_sum_support,
-      LinearMap.sum_apply, LinearMap.smul_apply, Pi.smul_apply, rightRegular_apply_apply,
-      ι_J, map_sum, mul_apply_eq_comp, smul_sum, S']
-  -- `γ` occurs in `S' g` exactly for the `g` of one coset, as `σ` preserves `K`.
-  have mem_S' (γ : Γ) (g : G) : γ ∈ S' g ↔ (g : G ⧸ K) = (r⁻¹ * σ (e γ) * σ r : G) := by
-    rw [h_mem_S, ← hσ, Subgroup.mem_comap, hσ, map_mul, map_inv]
-    change (σ (σ.symm (r * g)))⁻¹ * σ (e γ * r) ∈ K ↔ _
-    rw [σ.apply_symm_apply, map_mul, QuotientGroup.eq, mul_inv_rev, mul_assoc, mul_assoc,
-      ← mul_assoc r⁻¹]
-  have h_coset (q : G ⧸ K) :
-      cosetFn K a q = ∑ g ∈ a.coeff.support, if (g : G ⧸ K) = q then a.coeff g else 0 := by
-    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.single_apply, eq_comm]
-  calc
-    trace A M ((T ∘ₗ J) ∘ₗ proj r ∘ₗ ι) = trace A W ((proj r ∘ₗ ι) ∘ₗ T ∘ₗ J) :=
-      trace_comp_comm' _ _
-    _ = ∑ x ∈ a.coeff.support.sigma S', a.coeff x.fst * trace A W (s * ρ x.snd) := by
-      rw [on_W, map_sum, sum_sigma]
-      refine sum_congr rfl fun g _ ↦ ?_
-      rw [map_sum]
-      exact sum_congr rfl fun γ _ ↦ by rw [map_smul, smul_eq_mul]
-    _ = ∑ᶠ γ : Γ, cosetFn K a (r⁻¹ * σ (e γ) * σ r) * trace A W (s * ρ γ) := by
-      -- group the pairs `(g, γ)` by `γ`
-      rw [← finsum_sum_filter fun x ↦ x.snd]
-      refine finsum_congr fun γ ↦ ?_
-      rw [sum_filter, sum_sigma, h_coset, sum_mul]
-      refine sum_congr rfl fun g _ ↦ ?_
-      rw [Finset.sum_ite_eq']
-      simp only [mem_S', ite_mul, zero_mul]
-
-/-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
-`K`-invariant, let `γ ∈ S i g` exactly when `g⁻¹ * (e γ * r i) ∈ K`, let `S i g` be empty for `g`
-in `D`, and let `∑ i, w i * #(S i g) = 1` for `g` off `D`. Then the functions
-`g ↦ ∑ γ ∈ S i g, ρ γ v` lie in the range of `ι`, giving linear maps `J i : W → M`, and the maps
-`ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. -/
-private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] [Group G]
-    [Group Γ] [AddCommGroup W] [Module A W] [AddCommGroup M] [Module A M] [Fintype I]
-    {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G} {D : Set G}
-    (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
-    (hι_range : ι.range = ρ.coindV e ⊓ Submodule.pi D ⊥ ⊓ levelSpace (rightRegular A G W) K)
-    (r : I → G) (w : I → A) (S : I → G → Finset Γ)
-    (h_mem_S : ∀ (i : I) (g : G) (γ : Γ), γ ∈ S i g ↔ g⁻¹ * (e γ * r i) ∈ K)
-    (h_empty : ∀ g ∈ D, ∀ i : I, S i g = ∅)
-    (h_count : ∀ g ∉ D, ∑ i : I, w i * #(S i g) = 1) :
-    ∃ J : I → W →ₗ[A] M, (∀ (i : I) (v : W) (g : G), ι (J i v) g = ∑ γ ∈ S i g, ρ γ v) ∧
-      ∀ ψ : M, ∑ i, w i • J i (ι ψ (r i)) = ψ := by
-  classical
-  have mem_range (i : I) (v : W) : pi (fun g ↦ ∑ γ ∈ S i g, ρ γ) v ∈ ι.range :=
-    hι_range.ge (pi_sum_apply_mem_coindV_inf_levelSpace (r i) (S i) (h_mem_S i)
-      (fun g hg ↦ h_empty g hg i) v)
-  let J (i : I) : W →ₗ[A] M :=
-    codRestrictOfInjective (pi fun g ↦ ∑ γ ∈ S i g, ρ γ) ι hι_injective (mem_range i)
-  have ι_J (i : I) (v : W) (g : G) : ι (J i v) g = ∑ γ ∈ S i g, ρ γ v := by simp [J]
-  refine ⟨J, ι_J, fun ψ ↦ ?_⟩
-  refine hι_injective (funext fun g ↦ ?_)
-  obtain ⟨⟨equivariant, vanishes⟩, invariant⟩ := hι_range.le (mem_range_self ι ψ)
-  -- Each `γ ∈ S i g` contributes `ρ γ (ι ψ (r i)) = ι ψ (e γ * r i) = ι ψ g`.
-  have h_rho_apply_eq (i : I) (γ : Γ) (hγ : γ ∈ S i g) : ρ γ (ι ψ (r i)) = ι ψ g := by
-    rw [← equivariant]
-    -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
-    have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
-    rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
-      mul_inv_cancel_left] at h_inv
-  calc
-    ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
-      rw [map_sum, Finset.sum_apply, sum_smul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_rho_apply_eq i γ hγ,
-        Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
-    _ = ι ψ g := by
-      by_cases hg : g ∈ D
-      · rw [show ι ψ g = 0 from vanishes g hg, smul_zero]
-      · rw [h_count g hg, one_smul]
-
 /-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
 `K`-invariant; `T` sends `F` to the right translate of `s ∘ F ∘ σ⁻¹` by `a`, and `σ` preserves `K`.
 For points `r i` of `G` and weights `w i` such that `S i g = {γ | e γ * r i ∈ g K}` is empty on `D`
@@ -221,27 +95,48 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
       ∑ i : I, w i *
         ∑ᶠ γ : Γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * trace A W (s * ρ γ) := by
   classical
-  -- For `v : W` the function `g ↦ ∑ γ ∈ S i g, ρ γ v` lies in `M`; call it `J i v`. The maps
-  -- `ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. So `M` is a quotient
-  -- of `I → W`, and the trace of `T` is a weighted sum of traces that can be moved over to `W`.
-  obtain ⟨J, ι_J, sum_J⟩ := exists_sum_smul_comp_eq_self ι hι_injective hι_range r w S h_mem_S
-    h_empty h_count
-  have h_finite : Module.Finite A M :=
-    .of_surjective (lsum A (fun _ : I ↦ W) A J) fun ψ ↦
-      ⟨fun i ↦ w i • ι ψ (r i), by
-        simpa only [lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply, proj_apply, map_smul]
-          using sum_J ψ⟩
-  have T_eq : T = ∑ i, w i • (T * J i ∘ₗ proj (r i) ∘ₗ ι) := by
-    ext ψ
-    rw [LinearMap.sum_apply]
-    simpa only [LinearMap.smul_apply, mul_apply_eq_comp, LinearMap.comp_apply, proj_apply,
-      map_sum, map_smul] using congrArg T (sum_J ψ).symm
-  have trace_T : trace A M T = ∑ i, w i * trace A M (T * J i ∘ₗ proj (r i) ∘ₗ ι) := by
-    conv_lhs => rw [T_eq]
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul]
-  refine ⟨h_finite, trace_T.trans (sum_congr rfl fun i _ ↦ ?_)⟩
-  rw [trace_mul_comp_proj_comp_eq_finsum_cosetFn ι (r i) (S i) (h_mem_S i) σ hσ hT (J i) (ι_J i)]
+  -- Unpack the range condition into equivariance, vanishing on `D`, and right `K`-invariance.
+  have hι_range' (F : G → W) : F ∈ ι.range ↔
+      F ∈ ρ.coindV e ∧ (∀ g ∈ D, F g = 0) ∧ ∀ g, ∀ k ∈ K, F (g * k) = F g := by
+    rw [hι_range]
+    simp only [Submodule.mem_inf, Submodule.mem_pi, mem_levelSpace, funext_iff,
+      rightRegular_apply_apply, MonoidHom.one_apply, one_smul, and_assoc]
+    exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun g k hk ↦ h3 ⟨k, hk⟩ g⟩,
+      fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun k g ↦ h3 g k k.2⟩⟩
+  have : IsNoetherian A M := Representation.isNoetherian_of_sum_mul_card_eq_one ι hι_injective
+    (fun ψ ↦ (hι_range' _).mp (mem_range_self ι ψ)) r w S h_mem_S h_count
+  -- Express the group-ring action `a` on `K`-invariant functions through its coset function.
+  have h_mapDomain : cosetFn K a = a.coeff.mapDomain QuotientGroup.mk := by
+    ext q
+    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.mapDomain, Finsupp.sum,
+      Finsupp.single_apply]
+  have hf_fin : (support fun q : G ⧸ K ↦ cosetFn K a (q.out : G)).Finite := by
+    simp only [QuotientGroup.out_eq']
+    exact (cosetFn K a).hasFiniteSupport
+  have hT' (ψ : M) (x : G) :
+      ι (T ψ) x = ∑ᶠ q : G ⧸ K, cosetFn K a (q.out : G) • s (ι ψ (σ.symm (x * q.out))) := by
+    have h_inv := ((hι_range' _).mp (mem_range_self ι ψ)).2.2
+    -- Right `K`-invariance of `ι ψ` and `σ`-invariance of `K` make the summand depend on `g K`.
+    have h_right (g k : G) (hk : k ∈ K) :
+        s (ι ψ (σ.symm (x * (g * k)))) = s (ι ψ (σ.symm (x * g))) := by
+      have hσk : σ.symm k ∈ K := by
+        rw [← hσ, Subgroup.mem_comap]
+        exact (σ.apply_symm_apply k).symm ▸ hk
+      rw [← mul_assoc, map_mul, h_inv _ _ hσk]
+    simp_rw [QuotientGroup.out_eq']
+    rw [finsum_eq_sum_of_support_subset _ (s := (cosetFn K a).support) fun q hq ↦
+      Finsupp.mem_support_iff.mpr (left_ne_zero_of_smul hq)]
+    change _ = (cosetFn K a).sum fun q c ↦ c • s (ι ψ (σ.symm (x * q.out)))
+    rw [h_mapDomain,
+      Finsupp.sum_mapDomain_index (fun (q : G ⧸ K) ↦ zero_smul A (s (ι ψ (σ.symm (x * q.out)))))
+        (fun (q : G ⧸ K) _ _ ↦ add_smul _ _ (s (ι ψ (σ.symm (x * q.out)))))]
+    simp only [hT, asAlgebraHom_eq_sum_support, LinearMap.sum_apply, LinearMap.smul_apply,
+      Finset.sum_apply, Pi.smul_apply, rightRegular_apply_apply, Finsupp.sum,
+      QuotientGroup.apply_out_mk (f := fun g ↦ s (ι ψ (σ.symm (x * g)))) h_right]
+  exact ⟨inferInstance,
+    Representation.trace_eq_sum_mul_finsum_mul_trace (f := fun g : G ↦ cosetFn K a g) ι
+      hι_injective hι_range' r w S h_mem_S h_empty h_count σ hσ
+      (fun g k hk ↦ congrArg (cosetFn K a) (QuotientGroup.mk_mul_of_mem g hk)) hf_fin hT'⟩
 
 end TraceFormula
 
