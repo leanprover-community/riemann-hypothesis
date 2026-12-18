@@ -241,7 +241,8 @@ lemma mul_E_pow_mem_liftIdeal_one {S : PairingSide O} {r : ℕ} {i : Letter} {n 
   refine mem_liftIdeal_iff.2 ⟨t * k.E ^ n, fun c ↦
     ⟨k.frobEUnit 0 ^ (n : ℤ) • x c, frobEUnit_zpow_smul_mem_withOrders 0 n (hx c) ?_, ?_⟩⟩
   · rintro (_ | a) <;> simp +contextual [hn, stdOrders]
-  · simp [frobEUnit_pow_smul, hx_pr, Chart.frobE]
+  · simp only [zpow_natCast, frobEUnit_pow_smul, Chart.frobE, pow_zero, RingHom.coe_one, id_eq,
+      LinearMap.map_smul_of_tower, hx_pr, nsmul_eq_mul]
     module
 
 /-- Nakayama step: if p^c lies in the ideal J_l(i) with modulus p^{c+1}
@@ -416,7 +417,9 @@ lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMo
   refine ⟨α • y, smul_mem _ α hy_mem, hd ?_⟩
   have h_diff : S.projTrivial.wittMap (g • x - x) =
       (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) • S.constantAt i c := by
-    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, gal_smul_constantAt, smul_sub]
+    simp only [k.galMonoid.smul_def, map_sub, Hom.wittMap_smul, hx_pr, nsmul_eq_mul,
+      AddSubgroupClass.coe_sub, MulMemClass.coe_mul, SubringClass.coe_natCast,
+      frobGroup_smul_smul, smul_sub, smul_mul', smul_natCast', gal_smul_constantAt]
     module
   have h_scalar : α * (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) =
       d * (s - r • (α * v)) := by
