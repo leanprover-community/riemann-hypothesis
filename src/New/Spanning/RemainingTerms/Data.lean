@@ -7,8 +7,9 @@ public import New.Spanning.RemainingTerms.OrbitSize
 /-!
 # The data of a term and of a pair of terms
 
-The lattice `L_γ` of a term, the common lattice `L₁₂` of two terms, the gauge `𝗀*` with the factor
-due to the level, the size of a term, and the terms and pairs that are counted.
+The lattice `Λ ∩ V` of a class in a subspace `V`, the lattice `L_γ` of a term, the common lattice
+`L₁₂` of two terms, the gauge `𝗀*` with the factor due to the level, the size of a term, and the
+terms and pairs that are counted.
 
 We write `X₀` for the definite hermitian space with coordinates `𝔰.κ`, and `z` for the vector that
 spans the rest of the middle part.
@@ -50,6 +51,27 @@ variable [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) (j : Fin (𝔰.ϱ +
 `S.classCoordX₀ c` sends to integral vectors. -/
 def classLatticeX₀ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := preimageLattice (Ô E) (S.classCoordX₀ c)
 
+/-- The lattice `Λ ∩ V` of the class `c` in a subspace `V` of `X₀`, in rational coordinates: the
+adelic points of `V` that lie in `S.classLatticeX₀ c`. Its rank is the dimension of `V`, and its
+discriminant is `S.latticeDisc c V`. -/
+def classSublattice (V : Submodule E (𝔰.κ → E)) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
+  saturatedLattice (S.gram_classCoordX₀ c) V
+
+omit [HasEnoughRootsOfUnity E 5040] in
+lemma classSublattice_le (V : Submodule E (𝔰.κ → E)) :
+    S.classSublattice c V ≤ S.classLatticeX₀ c :=
+  saturatedLattice_le _ V
+
+omit [HasEnoughRootsOfUnity E 5040] in
+lemma isLatticeOfRank_classSublattice (V : Submodule E (𝔰.κ → E)) :
+    IsLatticeOfRank (finrank E V) (S.classSublattice c V) :=
+  isLatticeOfRank_saturatedLattice _ V
+
+omit [HasEnoughRootsOfUnity E 5040] in
+lemma discriminant_classSublattice (V : Submodule E (𝔰.κ → E)) :
+    discriminant (finrank E V) (S.classSublattice c V) = S.latticeDisc c V :=
+  discriminant_saturatedLattice _ V
+
 /-- The lattice `L_γ` of a term: the vectors `v` of `Λ ∩ X₀` such that some vector of
 `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`, taken in the lattice coordinates of `c` and `c'`
 (the frame of `S.translateByClassReps c c' γ`). The condition says that the products of `v` with
@@ -64,12 +86,12 @@ def termLattice : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
 /-- The part of the lattice `L_γ` of the term `γ` in `commonLink γ γ'`, the vectors of `X₀` that
 are the first entry of a pair, orthogonal to `z`, lying in both links. -/
 def commonPart : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
-  saturatedLattice (S.gram_classCoordX₀ c) (commonLink γ γ') ⊓ S.termLattice c c' γ
+  S.classSublattice c (commonLink γ γ') ⊓ S.termLattice c c' γ
 
 /-- The common lattice `L₁₂` of two terms: the part of `L_γ ∩ L_γ'` in `commonLink γ γ'`, the
 vectors of `X₀` that are the first entry of a pair, orthogonal to `z`, lying in both links. -/
 def pairLattice : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
-  saturatedLattice (S.gram_classCoordX₀ c) (commonLink γ γ') ⊓
+  S.classSublattice c (commonLink γ γ') ⊓
     (S.termLattice c c' γ ⊓ S.termLattice c c' γ')
 
 /-- The discriminant of the common lattice `L₁₂` of two terms, a lattice in `commonLink γ γ'`. -/

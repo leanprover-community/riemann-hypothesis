@@ -586,7 +586,7 @@ lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an a
 lattice of `commonLink γ γ'`. If `y` is orthogonal to the frame of `γ`, then `(γ' γ⁻¹ - 1) y` lies
 in `A + γ' A`. Here each term acts by its `S.translateByClassReps`. -/
 lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E} {v : 𝔰.κ → 𝔸f E}
-    (hv : v ∈ saturatedLattice (S.gram_classCoordX₀ c) (commonLink γ γ'))
+    (hv : v ∈ S.classSublattice c (commonLink γ γ'))
     {y : 𝔰.BesselIndex → 𝔸f E} (hy : y = a ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0))
     (h_orth : ((frameImage (S.translateByClassReps c c' γ :
       Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
@@ -749,9 +749,9 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
     (h_over' : γ' ∈ S.termsOver c s c') :
     submoduleIndex (S.pairLattice c c' γ γ') (S.commonPart c c' γ γ') ∣
       S.torsionIndex (S.translateByClassReps c c' γ') := by
-  have h_le : S.commonPart c c' γ γ' ≤ preimageLattice (Ô E) (S.classCoordX₀ c) :=
-    inf_le_left.trans (saturatedLattice_le _ _)
-  rw [pairLattice_eq_commonPart_inf, submoduleIndex_inf_of_le le_rfl, termLattice, classLatticeX₀,
+  have h_le : S.commonPart c c' γ γ' ≤ S.classLatticeX₀ c :=
+    inf_le_left.trans (S.classSublattice_le c _)
+  rw [pairLattice_eq_commonPart_inf, submoduleIndex_inf_of_le le_rfl, termLattice,
     submoduleIndex_inf_comap _ h_le]
   refine submoduleIndex_dvd_of_le _ (colLattice_le ?_) (map_commonPart_le h_over h_over')
   let k := S.translateByClassReps c c' γ'
@@ -822,8 +822,8 @@ private lemma pairDiscriminant_le_discriminant_mul_torsionIndex :
 (`S.Agrees s`). Then `S.pairDiscriminant c c' γ γ'`, the discriminant of the common lattice of `γ`
 and `γ'`, is at least `1`, as this lattice lies in an integral one. -/
 lemma one_le_pairDiscriminant : 1 ≤ S.pairDiscriminant c c' γ γ' := by
-  have h_le : S.pairLattice c c' γ γ' ≤ preimageLattice (Ô E) (S.classCoordX₀ c) :=
-    inf_le_left.trans (saturatedLattice_le _ _)
+  have h_le : S.pairLattice c c' γ γ' ≤ S.classLatticeX₀ c :=
+    inf_le_left.trans (S.classSublattice_le c _)
   obtain ⟨V, T, -, hT_int, -, h_disc⟩ :=
     (isLatticeOfRank_pairLattice h_agrees h_over h_over' h_cell
       h_cell').exists_eq_colLattice_sublatticeBasis_mul (S.gram_classCoordX₀ c) h_le

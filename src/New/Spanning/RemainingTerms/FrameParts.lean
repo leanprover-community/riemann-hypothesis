@@ -505,7 +505,7 @@ variable [HasEnoughRootsOfUnity E 5040]
 span the same space as `L`. -/
 noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classes)
     (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
-  saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
+  S.classSublattice c (LinearMap.ker yᴴ.mulVecLin)
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `Λ` be the lattice of the class `c`. A rational vector of `Λ ∩ X₀` that is orthogonal to the
@@ -523,7 +523,7 @@ lemma submoduleIndex_smul_complementLattice {c : S.Classes} {r : ℕ} {y : Matri
     {l : ℕ} (hy : HasLeftInv y) (h_rank : r + l = 𝔰.k) {d : (𝔸f E)ˣ} (hd : d.val ∈ Ô E) :
     (submoduleIndex (d • S.complementLattice c y) (S.complementLattice c y) : ℝ) =
       genIndex d.val ^ l := by
-  rw [complementLattice, submoduleIndex_smul_saturatedLattice _ _ hd,
+  rw [complementLattice, classSublattice, submoduleIndex_smul_saturatedLattice _ _ hd,
     finrank_ker_conjTranspose h_rank hy]
 
 end

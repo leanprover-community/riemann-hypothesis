@@ -349,18 +349,18 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `V` be a subspace of `X₀` and let `Λ` be the lattice of the class `c`. Let the frame be
 `e₁, …, e_ϱ, z`, with isotropic part `A` spanned by `e₁, …, e_ϱ`, and let
-`k = S.translateByClassReps c c' γ`. The index of `Λ ∩ V ∩ L_γ` in the saturated lattice `Λ ∩ V`
-(`saturatedLattice`) is read on the products with the image of the frame under `k`. It is the index,
+`k = S.translateByClassReps c c' γ`. The index of `Λ ∩ V ∩ L_γ` in the lattice `Λ ∩ V`
+(`classSublattice`) is read on the products with the image of the frame under `k`. It is the index,
 in the module of the products of vectors of `Λ ∩ V` with this image, of those products that are `M`
 times the products of a vector of `Λ ∩ A`. -/
 lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
-    submoduleIndex (S.termLattice c c' γ) (saturatedLattice (S.gram_classCoordX₀ c) V) =
+    submoduleIndex (S.termLattice c c' γ) (S.classSublattice c V) =
       sublatticeIndex (S.gram_classCoordX₀ c) V
         ((frameMiddle (S.translateByClassReps c c' γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ
           *
           S.latticeMiddle (𝔸f E))
         (S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)) := by
-  rw [termLattice, classLatticeX₀, submoduleIndex_inf_comap _ (saturatedLattice_le _ V),
+  rw [termLattice, submoduleIndex_inf_comap _ (S.classSublattice_le c V), classSublattice,
     sublatticeIndex, saturatedLattice, ← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
 
 omit [HasEnoughRootsOfUnity E 5040] in
@@ -437,18 +437,18 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
   exact colLattice_le fun i ↦ smul_mem_pointwise_smul _ _ _ (hu_mem i)
 
 /-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
-`r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
-(colSpan p) ⊓ S.termLattice c c' γ` has positive finite index in the saturated lattice `Λ`, and
-`(sublatticeDiscriminant * submoduleIndex L Λ) ^ 2` is bounded by
+`r` with nonsingular Gram matrix `pᴴ * p`, then `L = Λ ⊓ S.termLattice c c' γ` has positive
+finite index in the lattice `Λ = S.classSublattice c V` of the class in the column span `V` of `p`,
+and `(S.latticeDisc c V * submoduleIndex L Λ) ^ 2` is bounded by
 `genIndex (det (pᴴ * p)) * genIndex (det a) ^ 2`. -/
-private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
+private lemma latticeDisc_mul_submoduleIndex_termLattice_sq_le
     {c c' : S.Classes} {γ : S.G E} {r : ℕ} {p : Matrix 𝔰.κ (Fin r) E}
     (h_rank : finrank E (colSpan p) = r) (h_det : (pᴴ * p).det ≠ 0) {a : GL (Fin r) (𝔸f E)}
     (h_columns : colLattice (Ô E) (finAdeleMatrix p * a.val) ≤ S.termLattice c c' γ) :
     let V : Submodule E (𝔰.κ → E) := colSpan p
-    let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := saturatedLattice (S.gram_classCoordX₀ c) V
+    let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := S.classSublattice c V
     let L : Submodule (Ô E) (𝔰.κ → 𝔸f E) := Λ ⊓ S.termLattice c c' γ
-    (sublatticeDiscriminant (S.gram_classCoordX₀ c) V * submoduleIndex L Λ) ^ 2 ≤
+    (S.latticeDisc c V * submoduleIndex L Λ) ^ 2 ≤
         genIndex (finAdeleMatrix (pᴴ * p)).det * genIndex a.val.det ^ 2 ∧
       1 ≤ submoduleIndex L Λ := by
   intro V Λ L
@@ -463,7 +463,7 @@ private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
         S.ideleM • S.isotropicProducts k :=
       (h_columns (col_mem_colLattice i)).2
     rwa [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] at h_col
-  -- `L` has finite index in the saturated lattice `Λ` of `V`.
+  -- `L` has finite index in the lattice `Λ` of the class in `V`.
   have h_index : submoduleIndex L Λ = sublatticeIndex (S.gram_classCoordX₀ c) V Y
       (S.ideleM • S.isotropicProducts k) := by
     rw [submoduleIndex_inf_of_le le_rfl, submoduleIndex_termLattice]
@@ -477,7 +477,7 @@ private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
 on which both `z`-forms vanish: `zRowBlockDiagonal (S.ratMiddle E) * m = 0`, the rows indexed by `z`
 in each copy. Let `p = m.toRows₁.toRows₁` be the parts in `X₀`. Let the lattice with basis `m a` lie
 in `L⁺_γ` (`HasLevelLifts`): it has integral lifts whose part in `A` is divisible by the level `M`.
-Let `V` be the span of the columns of `p`. Let `L` be the intersection of `saturatedLattice` of `V`
+Let `V` be the span of the columns of `p`. Let `L` be the intersection of `S.classSublattice c V`
 with `L_γ = S.termLattice c c' γ`. Then `r = finrank E V`, and `L` is a lattice of rank `r`. Its
 squared discriminant is at most `S.linkDiscSq m a`, the squared discriminant of `m a`, as `L`
 contains the columns of `p a`. -/
@@ -487,13 +487,12 @@ lemma HasLevelLifts.discriminant_sq_le {c : S.Classes} {γ : S.G E} {r : ℕ}
     {a : GL (Fin r) (𝔸f E)} (h_lift : HasLevelLifts c γ (finAdeleMatrix m * a.val))
     (c' : S.Classes) :
     let V : Submodule E (𝔰.κ → E) := colSpan m.toRows₁.toRows₁
-    let L : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
-      saturatedLattice (S.gram_classCoordX₀ c) V ⊓ S.termLattice c c' γ
+    let L : Submodule (Ô E) (𝔰.κ → 𝔸f E) := S.classSublattice c V ⊓ S.termLattice c c' γ
     r = finrank E V ∧
       IsLatticeOfRank (finrank E V) L ∧
       discriminant (finrank E V) L ^ 2 ≤ S.linkDiscSq m a := by
   -- The projected columns of `m a` span a sublattice of the term lattice. Compare its
-  -- discriminant with that of the intersection `L` inside the saturated lattice of `V`.
+  -- discriminant with that of the intersection `L` inside the lattice `Λ` of the class in `V`.
   intro V L
   let p : Matrix 𝔰.κ (Fin r) E := m.toRows₁.toRows₁
   have h_gram : mᴴ * S.linkMetric * m = pᴴ * p := gram_linkMetric_eq_gram_toRows₁ hm_link hm_forms
@@ -507,17 +506,16 @@ lemma HasLevelLifts.discriminant_sq_le {c : S.Classes} {γ : S.G E} {r : ℕ}
     simp [← genIndex_algebraMap, RingHom.map_det, linkDiscSq, h_gram]
   have h_columns : colLattice (Ô E) (finAdeleMatrix p * a.val) ≤ S.termLattice c c' γ :=
     h_lift.colLattice_le_termLattice hm_forms c'
-  let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := saturatedLattice (S.gram_classCoordX₀ c) V
+  let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := S.classSublattice c V
   obtain ⟨h_le, h_finite⟩ :
-      (sublatticeDiscriminant (S.gram_classCoordX₀ c) V * submoduleIndex L Λ) ^ 2 ≤ S.linkDiscSq m a
-        ∧ 1 ≤ submoduleIndex L Λ := by
+      (S.latticeDisc c V * submoduleIndex L Λ) ^ 2 ≤ S.linkDiscSq m a ∧ 1 ≤ submoduleIndex L Λ := by
     rw [h_disc]
-    exact sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le h_rank.symm h_det h_columns
+    exact latticeDisc_mul_submoduleIndex_termLattice_sq_le h_rank.symm h_det h_columns
   obtain ⟨h_lattice, h_disc_eq⟩ : IsLatticeOfRank (finrank E V) L ∧
       discriminant (finrank E V) L = discriminant (finrank E V) Λ * submoduleIndex L Λ :=
-    (isLatticeOfRank_saturatedLattice _ V).of_le_and_discriminant_eq_mul_index inf_le_left
+    (S.isLatticeOfRank_classSublattice c V).of_le_and_discriminant_eq_mul_index inf_le_left
       (Nat.one_le_iff_ne_zero.1 h_finite)
-  rw [h_disc_eq, discriminant_saturatedLattice]
+  rw [h_disc_eq, discriminant_classSublattice]
   exact ⟨h_rank, h_lattice, h_le⟩
 
 variable (S) in
