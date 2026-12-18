@@ -110,6 +110,9 @@ abbrev CoeffRing : Type :=
 
 variable {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
 
+/-- Identifies `CoeffRing ℓ` (elements of `PadicAlgCl ℓ` of valuation `≤ 1`) with
+`TauCeti.PadicAlgCl.integerSubalgebra ℓ`, giving an order isomorphism between the two coefficient
+rings. -/
 private def coeffRingOrderIso : CoeffRing ℓ ≃o TauCeti.PadicAlgCl.CoeffRing ℓ :=
   have h : (⟨NormedField.valuation.integer.toSubsemiring, fun r : ℤ_[ℓ] ↦
       (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property⟩ :
