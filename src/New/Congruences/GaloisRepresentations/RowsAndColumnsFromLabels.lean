@@ -592,6 +592,47 @@ lemma eventually_span_eq_top_and_exists_scalar_of_tame_pair {R : GalRep ℓ D.E 
   refine ⟨h_span, φ ^ card r, l, α, ?_, by rwa [inv_inv] at hα⟩
   simp only [map_pow, Units.val_pow_eq_pow_val, hφ.cyclotomicChar_eq ℓ h_val, D.q_eq_levelPrime hlw]
 
+omit [PadicIso ℓ] in
+/-- Let `y` be a common `e`-th power of the roots of `scaledTypePoly O c i` for `1 ≤ j ≤ D.m`
+(`IsCommonRootPower`), and let `τ` be an injective multiplicative map from the algebraic closure
+of the residue field to `ℚ̄_ℓ`. Suppose `s` lies in inertia at a place `A` over `O.chosenPlace i`,
+`R s` is killed by every polynomial vanishing on the `τ`-images of those roots, and some root `ξ`
+has `τ ξ` of finite order. Then `R (s ^ e)` is the scalar `τ y • 1`, and
+`‖(τ y) ^ (ℓ ^ a * t) - 1‖ = 1` for every `a` and every `1 ≤ t ≤ 4 * card r + 2`. -/
+private lemma IsCommonRootPower.scalar_inertia {i : O.ChosenIndex} {j e : ℕ}
+    {y : AlgebraicClosure (ResField (O.chosenPlace i))} (hy : IsCommonRootPower ℓ O c i j e y)
+    (hc : IsLiftSetting O c ϑ) (hj : j ∈ Set.Icc 1 D.m) {R : GalRep ℓ D.E r} {A : ClosurePlace}
+    {s : inertiaGroup (AbsGal D) A}
+    {τ : AlgebraicClosure (ResField (O.chosenPlace i)) →* PadicAlgCl ℓ}
+    (hτ : Function.Injective τ)
+    (h_kill : ∀ p : (PadicAlgCl ℓ)[X],
+      (∀ η ∈ (Selmer.scaledTypePoly O c i).aroots (AlgebraicClosure (ResField (O.chosenPlace i))),
+        p.IsRoot (τ η)) → aeval (R s).val p = 0)
+    {ξ : AlgebraicClosure (ResField (O.chosenPlace i))}
+    (hξ : ξ ∈ (Selmer.scaledTypePoly O c i).aroots
+      (AlgebraicClosure (ResField (O.chosenPlace i))))
+    (h_ord : IsOfFinOrder (τ ξ)) :
+    (R ↑(s ^ e)).val = τ y • 1 ∧
+      ∀ a t : ℕ, t ∈ Set.Icc 1 (4 * card r + 2) → ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
+  refine ⟨?_, fun a t ht ↦ ?_⟩
+  · -- the scalar is `R (s ^ e) = τ y`, as `X ^ e - τ y` kills `R s`
+    have h_aeval : aeval (R s).val (X ^ e - C (τ y) : (PadicAlgCl ℓ)[X]) = 0 :=
+      h_kill _ fun η hη ↦ by
+        simp only [IsRoot.def, eval_sub, eval_pow, eval_X, ← map_pow, hy.pow_eq η hη, eval_C,
+          sub_self]
+    simpa only [SubmonoidClass.coe_pow, map_pow, Units.val_pow_eq_pow_val, Algebra.smul_def,
+      mul_one, aeval_sub, aeval_X, aeval_C, sub_eq_zero] using h_aeval
+  · -- `y ^ (ℓ ^ a * t)` does not have `ℓ`-power order, as `q₂` does not divide `j * ℓ ^ b * t`
+    have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grw [ht.2, hc.rank_le.1]⟩
+    have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
+      fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
+    have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
+    have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
+      refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
+      simpa only [pow_add, pow_mul, pow_right_comm, map_pow, hτy, map_one, pow_zero,
+        one_pow] using hu
+    simpa only [hτy, pow_mul, pow_zero] using h_norm
+
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, and let
 `M = D.levelPrime 0 * D.levelPrime 1`. Let `R` be a representation of a type of rank `card r` and
 empty level: in particular `R^c ≅ R^∨(1 - k)` on traces, `R` has Hodge–Tate jumps `J` and is
@@ -641,26 +682,7 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
   obtain ⟨-, N, -, hN, hRN, -⟩ := hR.exists_map_pow_eq_one_and_ellVal_det_le hc hwM hwℓ hA
   have h_large := eventually_span_eq_top_and_exists_scalar_of_tame_pair hli hA h_val h_fin hN hRN
     h_ord h_eigen h_fix h_dist
-  -- the scalar is `R (s ^ e) = τ y`, as `X ^ e - τ y` kills `R s`
-  have h_scalar : (R ↑(s ^ e)).val = τ y • 1 := by
-    have h_aeval : aeval (R s).val (X ^ e - C (τ y) : (PadicAlgCl ℓ)[X]) = 0 :=
-      h_kill _ fun η hη ↦ by
-        simp only [IsRoot.def, eval_sub, eval_pow, eval_X, ← map_pow, hy.pow_eq η hη, eval_C,
-          sub_self]
-    simpa only [SubmonoidClass.coe_pow, map_pow, Units.val_pow_eq_pow_val, Algebra.smul_def,
-      mul_one, aeval_sub, aeval_X, aeval_C, sub_eq_zero] using h_aeval
-  -- `y ^ (ℓ ^ a * t)` does not have `ℓ`-power order, as `q₂` does not divide `j * ℓ ^ b * t`
-  have h_unit (a t : ℕ) (ht : t ∈ Set.Icc 1 (4 * card r + 2)) :
-      ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
-    have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grw [ht.2, hc.rank_le.1]⟩
-    have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
-      fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
-    have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
-    have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
-      refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
-      simpa only [pow_add, pow_mul, pow_right_comm, map_pow, hτy, map_one, pow_zero,
-        one_pow] using hu
-    simpa only [hτy, pow_mul, pow_zero] using h_norm
+  obtain ⟨h_scalar, h_unit⟩ := hy.scalar_inertia hc hj hτ h_kill hξ h_ord
   have h_inertia : (↑(s ^ e) : AbsGal D) ∈
       inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
     ⟨w, ⟨hwM, hwℓ⟩, A, hA, (s ^ e).prop⟩
