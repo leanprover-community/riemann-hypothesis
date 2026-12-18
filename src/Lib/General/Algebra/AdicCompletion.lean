@@ -18,6 +18,8 @@ import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
+import TauCeti.RingTheory.Regular.Pair
 public import Lib.Speed
 
 /-!
@@ -625,19 +627,15 @@ lemma New.free_finite_of_rank_le {S M : Type} [CommRing S] [AddCommGroup M]
     (hz : ∀ x y : M, z • x = p • y → ∃ w : M, x = p • w) (d : ℕ) (h_rank : Module.rank S M ≤ d)
     (hp : ∀ x : M, p • x = 0 → p = 0 ∨ x = 0) :
     Module.Free S M ∧ Module.Finite S M := by
-  let : Nontrivial S := nontrivial_of_ne 1 0 fun h ↦
-    (inferInstance : I.IsMaximal).ne_top ((Ideal.eq_top_iff_one I).2 (h.symm ▸ I.zero_mem))
-  -- `M` has a topological basis `c.b` with coordinate forms dual to it (`c.dual`). It is linearly
-  -- independent, so finite by the bound on the rank; it spans `M` modulo `I` (`c.dense`), so it
-  -- spans `M` (`S` is complete and `M` is separated).
-  obtain ⟨c : Lift.AdicBasis I M, -⟩ := Lift.exists_adicBasis hI hz ∅ (by simp) hp
-  have h_indep : LinearIndependent S c.b :=
-    linearIndependent_iff.2 fun f hf ↦ f.ext fun i ↦ by simp [← c.dual i f, hf]
-  have : Finite c.Index :=
-    Cardinal.mk_lt_aleph0_iff.1 ((h_indep.cardinal_le_rank.trans h_rank).trans_lt (by simp))
-  let e : (c.Index →₀ S) ≃ₗ[S] M :=
-    .ofBijective _ ⟨h_indep, surjective_of_mkQ_comp_surjective c.dense⟩
-  exact ⟨.of_equiv e, .equiv e⟩
+  have : IsHausdorff I M := h_sep
+  have hp_reg : p = 0 ∨ IsSMulRegular M p := or_iff_not_imp_left.mpr fun hp_ne ↦
+    .of_right_eq_zero_of_smul fun x hx ↦ (hp x hx).resolve_left hp_ne
+  have hz_reg : IsSMulRegular (QuotSMulTop p M) z := by
+    refine TauCeti.isSMulRegular_quotSMulTop_iff.mpr fun x y hxy ↦ ?_
+    obtain ⟨w, rfl⟩ := hz x y hxy.symm
+    exact ⟨w, Submodule.mem_top, rfl⟩
+  exact TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0 hI hp_reg hz_reg
+    (h_rank.trans_lt (Cardinal.natCast_lt_aleph0 (n := d)))
 
 /-!
 ## The subgroup nX of multiples and the p-adic filtration
