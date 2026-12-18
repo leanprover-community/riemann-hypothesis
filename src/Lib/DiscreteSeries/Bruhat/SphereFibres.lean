@@ -117,6 +117,21 @@ private lemma withDensity_sphereDensity_apply (i₀ : κ)
         volume.map (spherePoint i₀ (2 * β.val.im)) := by
   rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl]
 
+omit hκ in
+/-- Integrating a measurable function `F` against the `sphereDensity`-weighted kernel at `β`
+equals `ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)` times the integral of
+`h ↦ F (spherePoint i₀ (2 * β.val.im) h)` over the unitary group `U 1`. -/
+private lemma lintegral_withDensity_sphereDensity (i₀ : κ)
+    {l : Kernel (skewAdjoint ℂ) (κ → ℂ)} [IsSFiniteKernel l]
+    (hl : ∀ β : skewAdjoint ℂ, l β = volume.map (spherePoint i₀ (2 * β.val.im)))
+    (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
+    ∫⁻ x : κ → ℂ, F x ∂l.withDensity
+        (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+      ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
+        ∫⁻ h : U (1 : Matrix κ κ ℂ), F (spherePoint i₀ (2 * β.val.im) h) := by
+  rw [withDensity_sphereDensity_apply i₀ hl, lintegral_smul_measure,
+    lintegral_map hF (by fun_prop), smul_eq_mul]
+
 /-- If `l` is a kernel whose fibre at `β : skewAdjoint ℂ` is the pushforward of the invariant
 measure on `U 1` to the sphere of squared radius `2 * β.val.im`, then weighting `l` by
 `sphereDensity (card κ) (2 * β.val.im)⁺` gives a disintegration of the volume of `ℂ^κ` along
@@ -126,13 +141,6 @@ private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
     (hl : ∀ β : skewAdjoint ℂ, l β = volume.map (spherePoint i₀ (2 * β.val.im))) :
     complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ)
       (l.withDensity fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) := by
-  have h_lintegral (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
-      ∫⁻ x : κ → ℂ, F x ∂l.withDensity
-          (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
-        ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
-          ∫⁻ h : U (1 : Matrix κ κ ℂ), F (spherePoint i₀ (2 * β.val.im) h) := by
-    rw [withDensity_sphereDensity_apply i₀ hl, lintegral_smul_measure,
-      lintegral_map hF (by fun_prop), smul_eq_mul]
   refine ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩
   · -- the integrands are continuous on the compact unitary group
     let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
@@ -141,12 +149,13 @@ private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
         ∫⁻ x : κ → ℂ, g x ∂l.withDensity
             (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
           ∫⁻ h : U (1 : Matrix κ κ ℂ), integrand β h := by
-      rw [h_lintegral β (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+      rw [lintegral_withDensity_sphereDensity i₀ hl β (by fun_prop),
+        ← lintegral_const_mul _ (by fun_prop)]
       rfl
     simp only [h_integral]
     exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
       fun β h _ ↦ mem_univ h
-  · simp (disch := fun_prop) only [h_lintegral]
+  · simp (disch := fun_prop) only [lintegral_withDensity_sphereDensity i₀ hl]
     exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
 
 /-- Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
