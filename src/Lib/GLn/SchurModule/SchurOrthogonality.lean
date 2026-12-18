@@ -296,8 +296,8 @@ lemma weightMinors_add_sum_ite {N : ℕ} (p : n → Fin N) {x : Matrix n n ℂ} 
           c + ∑ h' ∈ t, if p i < h' then (k h' : ℤ) else 0 := by
       gcongr
       lia
-    simp [add_comm (ite ..), ← add_assoc, weightMinors_add_ite hx (k h).cast_nonneg h_anti, ht, ih]
-    ring
+    simp [add_comm (ite ..), ← add_assoc, weightMinors_add_ite hx (k h).cast_nonneg h_anti, ht, ih,
+      mul_comm, mul_left_comm]
 
 /-- Let v be the evaluation vector of weight κ at the array `permArray` with entry 1 in row i of
 block τ exactly in column p_τ(i), for bijections p_τ : n_τ ≃ Fin (rankAt n τ), so rankAt n
@@ -365,8 +365,8 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
     mem_range_scalar_of_commute_conjWeylMatrix e h_comm
   -- The trace of the integrand is `gramForm a c` at every point, and the group has volume one.
   have hz : gramForm a c = z * card (WeylIndex n κ) := by
-    simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_toLin'_eq, ← smul_one_eq_diagonal]
-      using h_mean (traceLinearMap _ ℂ ℂ)
+    simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_mulVecLin_eq,
+        ← smul_one_eq_diagonal] using h_mean (traceLinearMap _ ℂ ℂ)
   calc
     _ = z * f b := by
       simp_rw [mul_comm (f _)]
