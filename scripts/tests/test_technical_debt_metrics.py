@@ -61,6 +61,19 @@ class CountLine(unittest.TestCase):
         self.assertEqual(keys("elab_rules : tactic"), {(STRONG, "tactics defined with `elab`")})
         self.assertEqual(keys("elab \"foo\" : term => bar"), set())
 
+    def test_set_option_multiple_spaces(self):
+        cases = [
+            ("set_option  linter.unusedSectionVars false in",
+             (STRONG, "disabled `linter.unusedSectionVars`")),
+            ("set_option linter.unusedVariables  false in",
+             (WEAK, "disabled `linter.unusedVariables`")),
+            ("set_option  backward.isDefEq.respectTransparency false in",
+             (STRONG, "`backward.isDefEq.respectTransparency`")),
+        ]
+        for line, expected in cases:
+            with self.subTest(line=line):
+                self.assertEqual(debt.count_line(line), [expected])
+
     def test_no_catastrophic_backtracking(self):
         start = time.monotonic()
         self.assertEqual(debt.count_line("dsimp " + "+" * 5000 + " instances"), [])
