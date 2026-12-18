@@ -693,7 +693,8 @@ private lemma isParam_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data
     rw [card_gridIndex, CentreSystem.rank, card_stem_gridCentres]
     simp [gridBlocks, gridCentres, add_assoc]
   · change univ.image (fun x ↦ D.gridParam z o i j τ x +
-        (D.gridCentres τ z).lowering (gridBlocks o i j)) = (D.gridCentres τ z).entries (gridBlocks o i j)
+        (D.gridCentres τ z).lowering (gridBlocks o i j)) =
+      (D.gridCentres τ z).entries (gridBlocks o i j)
     have h_shift (p : ℕ → Prop) :
         (∃ l : ℕ, (o ≤ l ∧ l < o + j) ∧ p l) ↔ ∃ l < j, p (o + l) :=
       ⟨fun ⟨l, _, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, _, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩

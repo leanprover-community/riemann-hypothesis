@@ -633,7 +633,7 @@ lemma HyperbolicBasis.map_floorBasis_volume :
         exact hx ▸ x.2
       · cases hx
     · exact iff_of_true ⟨inl m, rfl⟩
-        (by rcases m with m | m <;> simp only [floorOf]; exact b.isLt.le; exact b.is_le)
+        (by rcases m with m | m <;> simp only [floorOf]; exacts [b.isLt.le, b.is_le])
     · refine ⟨?_, fun h ↦ ⟨inr (inr ⟨a, h⟩), rfl⟩⟩
       rintro ⟨x | x | x, hx⟩
       · cases hx
