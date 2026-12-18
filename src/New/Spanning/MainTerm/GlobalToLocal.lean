@@ -898,12 +898,9 @@ lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G 
       ← Complex.inv_eq_conj h_phase, mul_assoc] using
       besselKernel_besselU_mul (side := side) (inv_mem hu) (inv_mem hu') γ (S.ratToInf u * y)
   ext i
-  calc
-    _ = ∫ y, S.besselKernel side (u⁻¹ * γ * u') y i := rfl
-    _ = χ * ∫ y, S.besselKernel side γ (S.ratToInf u * y) i := by
-      simp only [h_kernel, PiLp.smul_apply, smul_eq_mul, integral_const_mul]
-    _ = χ * ∫ y, S.besselKernel side γ y i := by
-      rw [integral_mul_left_eq_self (S.besselKernel side γ · i)]
+  change (∫ y, S.besselKernel side (u⁻¹ * γ * u') y i) = χ * ∫ y, S.besselKernel side γ y i
+  simp only [h_kernel, PiLp.smul_apply, integral_smul]
+  exact congrArg (χ * ·) (integral_mul_left_eq_self (S.besselKernel side γ · i) _)
 
 variable [WeilData E]
 
