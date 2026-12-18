@@ -560,6 +560,27 @@ private abbrev twistedLastEntryDensity (π : Aˣ) (Z : F.IntermediateGroup) (p q
     (ξ t : A) : ℂ :=
   P.ψ (ξ * t) * lastEntryDensity π Z (update p 𝔰.ϱ (unitOrOne t)) (update q 𝔰.ϱ (unitOrOne t))
 
+/-- A compactly supported, continuous, uniformly locally constant extension `Φ` of
+`fiberPairing Z p q` from `lastVectorQuadric` to the ambient space `𝔰.BesselIndex → A`. -/
+private lemma exists_continuous_step_eqOn_fiberPairing (p q : ℕ → Aˣ)
+    [h : P.IsLargeLatticeData F] [IsOpenUnits A] :
+    ∃ Φ : (𝔰.BesselIndex → A) → ℂ,
+      HasCompactSupport Φ ∧ Continuous Φ ∧
+      (∀ᶠ v : 𝔰.BesselIndex → A in nhds 0, ∀ x : 𝔰.BesselIndex → A, Φ (x + v) = Φ x) ∧
+      ∀ e ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N), Φ e = fiberPairing Z p q e := by
+  obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
+  exact ⟨Φ, Φ_supp, (isLocallyConstant_of_eventually_add Φ_unif).continuous, Φ_unif, Φ_eq⟩
+
+/-- Any function `Φ` agreeing with `fiberPairing Z p q` on `lastVectorQuadric` agrees with it
+almost everywhere along `vectorOfLastEntry π t` for the sphere measure `normFiberMeasure`. -/
+private lemma ae_eq_fiberPairing_vectorOfLastEntry (p q : ℕ → Aˣ)
+    (hN : π * star ↑π = N) (t : A) {Φ : (𝔰.BesselIndex → A) → ℂ}
+    (Φ_eq : ∀ e ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N), Φ e = fiberPairing Z p q e) :
+    (fun x : 𝔰.κ → A ↦ Φ (vectorOfLastEntry π t x)) =ᵐ[P.normFiberMeasure 𝔰.κ
+        (lastEntrySphereIndex π t)]
+      fun x : 𝔰.κ → A ↦ fiberPairing Z p q (vectorOfLastEntry π t x) :=
+  (ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card t).mono fun _ ↦ Φ_eq _
+
 /-- For any function `Φ` agreeing with `fiberPairing Z p q` on `lastVectorQuadric`, the slice
 integral `lastEntrySlice π (twistedFloorIntegrand N ξ Φ)` agrees almost everywhere with
 `twistedLastEntryDensity π Z p q ξ`. -/
@@ -578,8 +599,7 @@ private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ)
     (lastEntrySphereIndex π t) =
       ∫ x, fiberPairing Z p q (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
         (lastEntrySphereIndex π t) :=
-    integral_congr_ae ((ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card _).mono
-      fun _ ↦ Φ_eq _)
+    integral_congr_ae (ae_eq_fiberPairing_vectorOfLastEntry Z p q hN t Φ_eq)
   have h_last (x : 𝔰.κ → A) :
       ((latticeMiddleGram 𝔰 N).splitGram *ᵥ vectorOfLastEntry π (t : A) x) 𝔰.z = t :=
     (form_vectorOfLastEntry hN).2
@@ -605,8 +625,7 @@ lemma integral_lastEntryDensity (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F]
   -- Both sides are the integral over the top quadric of `g e = ψ (ξ ⟨z, e⟩) Φ e`, where `Φ` is the
   -- step function that extends the fiber pairing.
   intro f
-  obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
-  have Φ_cont : Continuous Φ := (isLocallyConstant_of_eventually_add Φ_unif).continuous
+  obtain ⟨Φ, Φ_supp, Φ_cont, -, Φ_eq⟩ := exists_continuous_step_eqOn_fiberPairing Z p q
   let g : (𝔰.BesselIndex → A) → ℂ := twistedFloorIntegrand N ξ Φ
   have g_cont : Continuous g := .mul (by fun_prop) Φ_cont
   let slice : A → ℂ := lastEntrySlice π g
@@ -627,8 +646,7 @@ lemma continuous_lastEntryDensity [h : P.IsLargeLatticeData F] [IsOpenUnits A]
   -- Near `(p, q)` the fiber pairing does not change, and its step function `Φ` does not see the
   -- change of the last entry. What moves is the sphere; the fiber measures are weakly continuous.
   refine continuous_iff_continuousAt.2 fun (p, q) ↦ ?_
-  obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
-  have Φ_cont : Continuous Φ := (isLocallyConstant_of_eventually_add Φ_unif).continuous
+  obtain ⟨Φ, Φ_supp, Φ_cont, Φ_unif, Φ_eq⟩ := exists_continuous_step_eqOn_fiberPairing Z p q
   have h_emb : Topology.IsClosedEmbedding
       (vectorOfLastEntry π (p 𝔰.ϱ) : (𝔰.κ → A) → 𝔰.BesselIndex → A) :=
     isClosedEmbedding_vectorOfLastEntry
@@ -670,13 +688,11 @@ lemma integrable_fiberPairing_vectorOfLastEntry (p q : ℕ → Aˣ) [h : P.IsLar
   let μ : Measure (𝔰.κ → A) := P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)
   have h_emb : Topology.IsClosedEmbedding (vectorOfLastEntry π t : (𝔰.κ → A) → 𝔰.BesselIndex → A) :=
     isClosedEmbedding_vectorOfLastEntry
-  obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
-  have Φ_cont : Continuous Φ := (isLocallyConstant_of_eventually_add Φ_unif).continuous
+  obtain ⟨Φ, Φ_supp, Φ_cont, -, Φ_eq⟩ := exists_continuous_step_eqOn_fiberPairing Z p q
   have Φ_int : Integrable (Φ ∘ vectorOfLastEntry π t) μ :=
     (isDisintegration_normFiberMeasure F.two_le_card).integrable_of_hasCompactSupport
       (Φ_cont.comp h_emb.continuous) (Φ_supp.comp_isClosedEmbedding h_emb) _
-  exact Φ_int.congr ((ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card _).mono fun _ ↦
-    Φ_eq _)
+  exact Φ_int.congr (ae_eq_fiberPairing_vectorOfLastEntry Z p q hN t Φ_eq)
 
 /-- For heads `ω a` with a common last entry `t`, the sum of the densities against a matrix `R` is
 `(modulus π)⁻¹` times the sum against `R` of the integrals of the fiber pairings over the sphere of
