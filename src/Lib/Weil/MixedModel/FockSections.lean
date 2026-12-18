@@ -91,6 +91,24 @@ structure MixedModel where
 
 variable {ε' ε p} (h : MixedModel ε' ε p)
 
+omit [DecidableEq p] in
+/-- Multiplying `(1 + ‖a‖ₑ) ^ M` by the Gaussian `‖exp (-(star (a + b) ⬝ᵥ (a + b)))‖ₑ` shifts the
+polynomial weight from `a` to `b` at the cost of `exp (M ^ 2)`. -/
+private lemma one_add_enorm_pow_mul_exp_neg_dotProduct_le (M : ℕ) (a b : p → ℂ) :
+    (1 + ‖a‖ₑ) ^ M * ‖(-(star (a + b) ⬝ᵥ (a + b))).exp‖ₑ ≤
+      .ofReal (.exp (M ^ 2)) * (1 + ‖b‖ₑ) ^ M := by
+  have h_tri : 1 + ‖a‖ ≤ (‖a + b‖ + 1) * (1 + ‖b‖) := by
+    nlinarith only [norm_le_add_norm_add a b, norm_nonneg (a + b), norm_nonneg b]
+  -- `exp (-|x|²) ≤ exp (-|x|² / 2) = realVac x`, and `pow_mul_realVac_le` turns `h_tri` into
+  -- `(1 + ‖a‖) ^ M * ‖realVac (a + b)‖ ≤ exp (M ^ 2) * (1 + ‖b‖) ^ M`.
+  have h_half : ‖(-(star (a + b) ⬝ᵥ (a + b))).exp‖ ≤ ‖realVac (a + b)‖ := by
+    -- (`↓` applies the norm identity before the default simp lemmas)
+    simp [realVac, Complex.norm_exp, ↓star_dotProduct_self_eq_norm_sq, neg_div, sq,
+      mul_self_nonneg]
+  grw [← ofReal_norm (Complex.exp _), h_half]
+  simpa (disch := bound) [ENNReal.ofReal_add] using
+    ofReal_le_ofReal (pow_mul_realVac_le M h_tri (by positivity))
+
 open Norms.Operator in
 /-- Rapid decay in a mixed model: for all `N`, `M` there is a finite `C` with
 `(1 + ‖a‖) ^ M * fockMoment N (slice a v) ≤ C * fockMoment (N + M) v` for all `a` and `v`. -/
@@ -104,18 +122,8 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
   obtain ⟨A, W, B, h_span⟩ := h.exists_decomp
   have h_gauss (a b : p → ℂ) :
       (1 + ‖a‖ₑ) ^ M * ‖(-(star (a + b) ⬝ᵥ (a + b))).exp‖ₑ ≤
-        .ofReal (.exp (M ^ 2)) * (1 + ‖b‖ₑ) ^ M := by
-    have h_tri : 1 + ‖a‖ ≤ (‖a + b‖ + 1) * (1 + ‖b‖) := by
-      nlinarith only [norm_le_add_norm_add a b, norm_nonneg (a + b), norm_nonneg b]
-    -- `exp (-|x|²) ≤ exp (-|x|² / 2) = realVac x`, and `pow_mul_realVac_le` turns `h_tri` into
-    -- `(1 + ‖a‖) ^ M * ‖realVac (a + b)‖ ≤ exp (M ^ 2) * (1 + ‖b‖) ^ M`.
-    have h_half : ‖(-(star (a + b) ⬝ᵥ (a + b))).exp‖ ≤ ‖realVac (a + b)‖ := by
-      -- (`↓` applies the norm identity before the default simp lemmas)
-      simp [realVac, Complex.norm_exp, ↓star_dotProduct_self_eq_norm_sq, neg_div, sq,
-        mul_self_nonneg]
-    grw [← ofReal_norm (Complex.exp _), h_half]
-    simpa (disch := bound) [ENNReal.ofReal_add] using
-      ofReal_le_ofReal (pow_mul_realVac_le M h_tri (by positivity))
+        .ofReal (.exp (M ^ 2)) * (1 + ‖b‖ₑ) ^ M :=
+    one_add_enorm_pow_mul_exp_neg_dotProduct_le M a b
   set C : ℝ≥0∞ :=
     .ofReal (.exp (M ^ 2)) * (1 + ‖A‖ₑ) ^ M *
       ((1 + ‖W‖ₑ) ^ N * fockMoment N (vacVector : fockSpace ε))
