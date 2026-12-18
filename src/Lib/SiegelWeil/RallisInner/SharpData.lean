@@ -127,6 +127,7 @@ lemma IsSharp.isOpen_level (hF : IsSharp b S₀ F J c) : IsOpen (J : Set (Gf E n
       (ite_eq_right (mt And.left h_not))
   exact J.isOpen_of_mem_nhds (mem_nhds_iff.2 ⟨U, h_sub, h_open, h_one⟩)
 
+/-- The mass `c` of a sharp datum `F` for `J` is nonzero. -/
 lemma IsSharp.mass_ne_zero (hF : IsSharp b S₀ F J c) : c ≠ 0 := by
   simp [← hF.mass_eq, hF.self_ne_zero, isCompact_stdLevel.relIndex_ne_zero hF.isOpen_level]
 
@@ -780,6 +781,7 @@ inverse Euler factor of ζ_F(2k). -/
 noncomputable def placeSign (w : FinPlace E) : ℂ := if WellOrderingRel w (star w) then -1 else 1
 
 omit [WeilData E] in
+/-- The sign `placeSign w` (which takes values `±1`) has norm at most `1`. -/
 lemma norm_placeSign_le (w : FinPlace E) : ‖placeSign w‖ ≤ 1 := by
   simp [placeSign, apply_ite]
 
