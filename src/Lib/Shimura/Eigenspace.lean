@@ -760,6 +760,41 @@ end EichlerShimura
 
 end New.Variety.Model
 
+/-- Good reduction of an eigenquotient of `X`'s cohomology at a place `A` above a finite place `w`
+where `R` is integral: away from `ℓ`, inertia acts trivially on each `V^n(Z)` whose images span
+`r`; at `ℓ`, the quotient is crystalline whenever the cohomology groups `V^n(Z)` are crystalline. -/
+private lemma New.Variety.Model.isGoodAt_of_isEigenQuotient {E : Type} [Field E] [CMBase E]
+    {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
+    [IsNoetherianRing R] (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [ThePrime ℓ] [Algebra E Ω]
+    {w : FinPlace E} {A : ClosurePlace} (hA : IsPlaceOver A w)
+    (hR : ∀ x : CommRingCat.of R, algebraMap (CommRingCat.of R) Ω x ∈ A)
+    {ι : Type*} {T : ∀ n : Set.Iic (X.dimension + X.dimension),
+      ι → End ℚ_[ℓ] ((ellAdicCohom (.of R) Ω n).obj (.op X.base))}
+    {χ : ι → PadicAlgCl ℓ} {N : ℕ} {r : Gal(Ω/E) →* GL (Fin N) (PadicAlgCl ℓ)}
+    {F : ∀ n : Set.Iic (X.dimension + X.dimension),
+      (ellAdicCohom (.of R) Ω n).obj (.op X.base) →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ}
+    (h_eig : Variety.IsEigenQuotient
+      (fun n : Set.Iic (X.dimension + X.dimension) ↦ galoisAction (.of R) Ω Gal(Ω/E) X.base n)
+      T χ r F)
+    (h_cut : Variety.IsEigenQuotient
+      (fun n : Set.Iic (X.dimension + X.dimension) ↦
+        galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n)
+      T χ (r.comp (decompGroup Gal(Ω/E) A).subtype) F)
+    (h_crys : ∀ [PadicPlaceEmbedding E A ℓ] (n : ℕ),
+      IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n)) :
+    IsGoodAt r A := by
+  -- the residue characteristic `t` of `w`, which is not a unit at `A`
+  obtain ⟨t, -, -, ht_mem, ht_prime, -⟩ := w.asIdeal.exists_prime_and_absNorm_eq_pow
+  have t_prime : Fact t.Prime := ⟨ht_prime⟩
+  have ht_val : A.valuation t < 1 := hA.valuation_natCast_lt_one_iff.mpr ht_mem
+  refine ⟨fun hℓ s hs ↦ ?_, isCrystalline h_cut (h_crys ·)⟩
+  -- unramified: inertia acts trivially on the `V^n`, whose images span
+  refine Units.ext (toLin'.injective (ext_on_range h_eig.span_range_eq_top fun x ↦
+    (h_eig.map_equivariant x.fst s x.snd).trans ?_))
+  rw [galoisAction_eq_one_of_inertia hR
+    (by simpa [ValuationSubring.valuation_eq_one_iff]) ht_val hs]
+  simp
+
 open scoped Classical in
 /-- The Galois representation cut out of the cohomology of the model `X` by the system `θ` of Hecke
 eigenvalues. Let `R` be `𝓞 E` localized at `M`, prime to every safe place, and `J` a multiset
@@ -832,19 +867,9 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
         galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n) T
       (ιℓ ∘ ↿θ) (r.comp (decompGroup Gal(Ω/E) A).subtype) F :=
     { h_eig with map_equivariant := fun n g x ↦ h_eig.map_equivariant n g x }
-  -- the residue characteristic `t` of `w`, which is not a unit at `A`
-  obtain ⟨t, -, -, ht_mem, ht_prime, -⟩ := w.val.val.asIdeal.exists_prime_and_absNorm_eq_pow
-  have t_prime : Fact t.Prime := ⟨ht_prime⟩
-  have ht_val : A.valuation t < 1 := hA.valuation_natCast_lt_one_iff.mpr ht_mem
-  refine ⟨⟨fun hℓ s hs ↦ ?_, isCrystalline h_cut (h_crys ·)⟩,
+  exact ⟨X.isGoodAt_of_isEigenQuotient hA hR h_eig h_cut h_crys,
     X.jumpsRelAt_of_isEigenQuotient hN θ J hJ_nonneg hJ_occurs hR hT hT_gal h_cut h_crys,
     fun s hs ↦ ⟨X.aeval_heckePoly_eq_zero_of_isEigenQuotient M θ hA hR hl h_inj hT_pull h_eig hs,
       X.isKilledBy_heckePoly_of_isEigenQuotient M θ hA hR hl h_inj hT_pull_cris h_cut h_crys hs⟩⟩
-  · -- unramified: inertia acts trivially on the `V^n`, whose images span
-    refine Units.ext (toLin'.injective (ext_on_range h_eig.span_range_eq_top fun x ↦
-      (h_eig.map_equivariant x.fst s x.snd).trans ?_))
-    rw [galoisAction_eq_one_of_inertia hR (by simpa
-      [ValuationSubring.valuation_eq_one_iff]) ht_val hs]
-    simp
 
 end GaloisRep
