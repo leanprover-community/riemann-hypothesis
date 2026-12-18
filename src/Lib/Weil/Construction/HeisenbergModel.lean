@@ -706,6 +706,32 @@ lemma exists_lift {K : W → X} (hK : Continuous K) {C : ℝ} (hC : ∀ y : W, �
   rw [strongIntegral_apply _ _ h_int, ← M.integral_comp_comm (h_int v), map_eq_integral]
   exact integral_congr_ae (.of_forall h_point)
 
+/-- Evaluating an invariant integrated sesquilinear form `∫ B z · · ∂ν` on `(f, vacElem)` equals
+`(∫ B z vacElem vacElem ∂ν) * conj (f 0)`. -/
+private lemma integral_form_vacElem_eq [LocallyCompactSpace W] {Z : Type*} {m : MeasurableSpace Z}
+    {ν : Measure Z} (B : Z → Model H →L⋆[ℂ] Model H →L[ℂ] ℂ)
+    (hB_int : ∀ v w : Model H, Integrable (fun z : Z ↦ B z v w) ν)
+    (h_right : ∀ f u : Model H, strongIntegral ν (B · f) u = ∫ z : Z, B z f u ∂ν)
+    (h_move : ∀ (x : W) (f u : Model H),
+      ∫ z : Z, B z f (heisenbergOp x u) ∂ν = ∫ z : Z, B z (heisenbergOp (-x) f) u ∂ν)
+    (f : Model H) :
+    ∫ z : Z, B z f vacElem ∂ν = (∫ z : Z, B z vacElem vacElem ∂ν) * conj (f 0) := by
+  obtain ⟨T, hT⟩ :
+      ∃ T : Model H →L[ℂ] ℂ, ∀ f : Model H, T f = conj (∫ z : Z, B z f vacElem ∂ν) := by
+    refine ⟨strongIntegral ν fun z ↦ innerSLFlip ℂ 1 ∘SL (B z).flip vacElem, fun f ↦ ?_⟩
+    rw [strongIntegral_apply _ _ fun f ↦ (hB_int f vacElem).inner_const _]
+    simp [← integral_conj]
+  apply (starRingEnd ℂ).injective
+  calc conj (∫ z : Z, B z f vacElem ∂ν)
+    _ = conj (∫ y : W, e y * ∫ z : Z, B z (heisenbergOp y f) vacElem ∂ν ∂μ) := by
+      rw [← h_right, map_eq_integral, ← integral_neg_eq_self]
+      simp [h_right, h_move, he.apply_neg]
+    _ = T (he.heisenbergRep.integrated vacElem f) := by
+      rw [Rep.map_integrated_eq_integral, ← integral_conj]
+      simp [hT, he.conj_apply]
+    _ = conj ((∫ z : Z, B z vacElem vacElem ∂ν) * conj (f 0)) := by
+      simp [hT, mul_comm, integral_const_mul]
+
 /-- Uniqueness of the invariant form, a form of Schur's lemma for the Heisenberg representation. Let
 W be a locally compact, second countable abelian group with Haar measure μ, and let e be a vacuum
 for the bicharacter β of `H` and μ. Let `Model H` be the space of integrable v with v(x) = ∫ v(y)
@@ -728,23 +754,9 @@ lemma integral_form_eq_mul_modelInner [LocallyCompactSpace W] {Z : Type*} {m : M
   have h_move (x : W) (f u : Model H) :
       ∫ z : Z, B z f (heisenbergOp x u) ∂ν = ∫ z : Z, B z (heisenbergOp (-x) f) u ∂ν := by
     simpa [Rep.mul, self_eq_one] using hB_inv x (heisenbergOp (-x) f) u
-  obtain ⟨T, hT⟩ :
-      ∃ T : Model H →L[ℂ] ℂ, ∀ f : Model H, T f = conj (∫ z : Z, B z f vacElem ∂ν) := by
-    refine ⟨strongIntegral ν fun z ↦ innerSLFlip ℂ 1 ∘SL (B z).flip vacElem, fun f ↦ ?_⟩
-    rw [strongIntegral_apply _ _ fun f ↦ (hB_int f vacElem).inner_const _]
-    simp [← integral_conj]
   have h_vac (f : Model H) :
-      ∫ z : Z, B z f vacElem ∂ν = (∫ z : Z, B z vacElem vacElem ∂ν) * conj (f 0) := by
-    apply (starRingEnd ℂ).injective
-    calc conj (∫ z : Z, B z f vacElem ∂ν)
-      _ = conj (∫ y : W, e y * ∫ z : Z, B z (heisenbergOp y f) vacElem ∂ν ∂μ) := by
-        rw [← h_right, map_eq_integral, ← integral_neg_eq_self]
-        simp [h_right, h_move, he.apply_neg]
-      _ = T (he.heisenbergRep.integrated vacElem f) := by
-        rw [Rep.map_integrated_eq_integral, ← integral_conj]
-        simp [hT, he.conj_apply]
-      _ = conj ((∫ z : Z, B z vacElem vacElem ∂ν) * conj (f 0)) := by
-        simp [hT, mul_comm, integral_const_mul]
+      ∫ z : Z, B z f vacElem ∂ν = (∫ z : Z, B z vacElem vacElem ∂ν) * conj (f 0) :=
+    he.integral_form_vacElem_eq B hB_int h_right h_move f
   have h_form :
       strongIntegral ν (B · v) = (∫ z : Z, B z vacElem vacElem ∂ν) • modelInner v := by
     refine hom_ext fun y ↦ ?_
