@@ -429,6 +429,8 @@ lemma nonempty_infinitePlace_equiv_chosenPlace : Nonempty (D.Φ ≃ D.ChosenPlac
 /-- A chosen bijection from the infinite places of E to the chosen places above p_i. -/
 def chosenEquiv : D.Φ ≃ D.ChosenPlace i := (nonempty_infinitePlace_equiv_chosenPlace i).some
 
+/-- There are `D.f` chosen places above `p_i = D.levelPrime i`, where `D.f` is the number of
+infinite places of `E`. -/
 lemma card_chosenPlace : Fintype.card (D.ChosenPlace i) = D.f :=
   (card_congr (D.chosenEquiv i)).symm
 
@@ -610,6 +612,7 @@ lemma card_classAut_dvd_chosenGroupOrder (hn : Fintype.card n ≤ 2 * D.n D.m)
 
 /-! ### The residue characters, and size bounds -/
 
+/-- The complex conjugate `star w` of a chosen place `w` is not chosen. -/
 lemma IsChosen.not_star (hw : D.IsChosen w) : ¬D.IsChosen (star w) := by
   obtain ⟨i, -, hw_mem⟩ := D.isChosen_iff.1 hw
   exact fun hw_star ↦ (isChosen_star_iff hw_mem).1 hw_star hw
