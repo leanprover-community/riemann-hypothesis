@@ -229,6 +229,34 @@ private lemma exists_place_not_local_pow {p : ℕ} {T : Set (FinPlace E)} (hp : 
   refine ⟨w, hwT, hw_prime, fun h_loc_pow ↦ hσ_moves ?_⟩
   exact hA.smul_root_eq_of_local_pow h_loc_pow hρ σ hσ_decomp (mem_ker.mp hσ_H)
 
+omit [Algebra E Ω] in
+/-- For a set of places `T` and a character `ψ` killed by `p`, suppose that for every class `q` of
+`T`-units modulo `p`-th powers whose representative is not killed by `ψ`, there is a place `w q`
+where that representative is not a local `p`-th power. Then `ψ` kills every principal idele that is
+a unit outside `T` and a `p`-th power at every `w q`. -/
+private lemma apply_principalIdele_eq_one_of_mem_inf_iInf_pow {p : ℕ} {T : Set (FinPlace E)}
+    {ψ : (𝔸f E)ˣ →* Multiplicative QZ} (hψ_pow : ∀ a : (𝔸f E)ˣ, ψ a ^ p = 1)
+    (w : {q : T.unit E ⧸ (powMonoidHom p).range // ψ (principalIdele q.out) ≠ 1} → FinPlace E)
+    (hw_not_pow : ∀ q, principalIdele q.val.out ∉ (powMonoidHom p).range.comap (ideleAt (w q)))
+    {x : Eˣ}
+    (hx : principalIdele x ∈
+      idelesUnitOff T ⊓ ⨅ q, (powMonoidHom p).range.comap (ideleAt (w q))) :
+    ψ (principalIdele x) = 1 := by
+  by_contra h_ne
+  -- The representative of the class of `x` is `x * y ^ p`; it would be a `p`-th power at its own
+  -- place `w q`, against the choice of `w q`.
+  obtain ⟨hx_units, hx_R⟩ := hx
+  let xT : T.unit E := ⟨x, principalIdele_mem_idelesUnitOff.mp hx_units⟩
+  obtain ⟨⟨_, y, rfl⟩, h_out : (xT : T.unit E ⧸ (powMonoidHom p).range).out = xT * y ^ p⟩ :=
+    mk_out_eq_mul (powMonoidHom p).range xT
+  have hq_ne : ψ (principalIdele ((xT : T.unit E ⧸ (powMonoidHom p).range).out : Eˣ)) ≠ 1 := by
+    simpa [h_out, hψ_pow] using h_ne
+  let q : {q : T.unit E ⧸ (powMonoidHom p).range // ψ (principalIdele q.out) ≠ 1} := ⟨xT, hq_ne⟩
+  have h_loc_pow : principalIdele q.val.out ∈ (powMonoidHom p).range.comap (ideleAt (w q)) := by
+    rw [show (q.val.out : Eˣ) = x * y ^ p from congrArg Subtype.val h_out, map_mul]
+    exact mul_mem (Subgroup.mem_iInf.mp hx_R q) (by simp)
+  exact hw_not_pow q h_loc_pow
+
 /-- Grunwald's theorem in prime exponent. Let `E` be totally complex, `p` prime, `S` a finite set of
 finite places, and `ψ` a character of the finite ideles with values in `ℚ/ℤ` (written
 multiplicatively), with open kernel and killed by `p`; it need not be trivial on `Eˣ`. Then some
@@ -273,20 +301,8 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
   -- units outside `T`
   let R (q : Q) : Subgroup (𝔸f E)ˣ := (powMonoidHom p).range.comap (ideleAt (w q))
   let U : Subgroup (𝔸f E)ˣ := idelesUnitOff T ⊓ iInf R
-  have h_principal (x : Eˣ) (hx : principalIdele x ∈ U) : ψ (principalIdele x) = 1 := by
-    by_contra h_ne
-    -- The representative of the class of `x` is `x * y ^ p`; it would be a `p`-th power at its own
-    -- place `w q`, against the choice of `w q`.
-    obtain ⟨hx_units, hx_R : principalIdele x ∈ iInf R⟩ := hx
-    let xT : T.unit E := ⟨x, principalIdele_mem_idelesUnitOff.mp hx_units⟩
-    obtain ⟨⟨_, y, rfl⟩, h_out : (xT : T.unit E ⧸ N).out = xT * y ^ p⟩ := mk_out_eq_mul N xT
-    have hq_ne : ψ (principalIdele ((xT : T.unit E ⧸ N).out : Eˣ)) ≠ 1 := by
-      simpa [h_out, hψ_pow] using h_ne
-    let q : Q := ⟨xT, hq_ne⟩
-    have h_loc_pow : principalIdele q.val.out ∈ R q := by
-      rw [show (q.val.out : Eˣ) = x * y ^ p from congrArg Subtype.val h_out, map_mul]
-      exact mul_mem (Subgroup.mem_iInf.mp hx_R q) (by simp [R])
-    exact hw_not_pow q h_loc_pow
+  have h_principal (x : Eˣ) (hx : principalIdele x ∈ U) : ψ (principalIdele x) = 1 :=
+    apply_principalIdele_eq_one_of_mem_inf_iInf_pow hψ_pow w hw_not_pow hx
   have hR_open (q : Q) : (R q).IsOpen :=
     (isOpen_of_forall_pow_mem hp.ne_zero fun y ↦ mem_range.mpr ⟨y, rfl⟩).preimage_of_continuous
   have hU_open : U.IsOpen := by
