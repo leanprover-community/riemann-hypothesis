@@ -222,8 +222,8 @@ component. -/
 @[simp]
 lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
     V.ω g (V.finHeisenbergOp x f) = V.finHeisenbergOp (g.snd *ᵥ x) (V.ω g f) := by
-  simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho]
-  rfl
+  have hg : g.adeleMatrix.map (fun a : 𝔸 E ↦ a.snd) = g.snd.val := rfl
+  simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho, hg]
 
 /-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
 places equals the identity element `1` in `𝔸f E`. -/
@@ -366,13 +366,13 @@ lemma dataInner_vacElem_smul_vacElem :
     (congrArg (· • V.vacElem) (modelInner_vacElem ..)).trans (integrated_eq_smul ..).symm
   rw [h_int, vacElem, ← (adelicSum E s).tmul_vacElem,
     integrated_tmul, map_projOn_eq_integral, map_integrated_eq_integral]
-  -- By definition, the finite vacuum is `semichar` on the lattice and `0` off it.
+  -- By definition, the finite vacuum is `semichar` on the lattice and `0` off it, and `projReal`
+  -- integrates the real vacuum against the real Heisenberg operators.
   have h_finVac (y) : finVac y = (stdLattice E n : Set (n → 𝔸f E)).indicator semichar y := rfl
+  have h_projReal :
+      V.projReal = (V.heisenbergRep.left (adelicSum E s)).integrated IsVacuum.vacElem := rfl
   simp [← integral_indicator, indicator_smul_left, ← heisenbergRep_right_rho, finHeisenbergOp,
-    isOpen_stdLattice, IsOpen.measurableSet, h_finVac, Set.conjClosure]
-  -- What remains is the definition of `projReal`: integrating the real vacuum against the real
-  -- Heisenberg operators; a rewrite lemma for it does not match the implicit arguments here.
-  rfl
+    isOpen_stdLattice, IsOpen.measurableSet, h_finVac, h_projReal, Set.conjClosure]
 
 /-- `integrated v` commutes with the finite Heisenberg operators. -/
 lemma integrated_finHeisenbergOp (y : n → 𝔸f E) (v : Model (realHeisenberg (realSigns E s)))
@@ -552,12 +552,15 @@ lemma projOn_empty (f : 𝒮 V) : V.projOn ∅ f = f := by
 lemma projOn_union {S' : Set (FinPlace E)} (f : 𝒮 V) :
     V.projOn (S ∪ S') f = V.projOn S (V.projOn S' f) := by
   classical
-  refine IsVacuum.ext ?_
+  refine IsVacuum.ext fun x ↦ ?_
   -- By `projOn_val` both sides are `f x` times indicators of integrality conditions above the
   -- places; the condition for `S ∪ S'` is the conjunction of those for `S` and for `S'`.
-  -- (`grind` alone does not unfold `boxIndicator`, so `simp` first states them place by place.)
-  simp [projOn_val, mem_integralBox, idem_mul_mem_Ô]
-  grind
+  have hmem : finCoord x ∈ integralBox n (S ∪ S').conjClosure ↔
+      finCoord x ∈ integralBox n S.conjClosure ∧ finCoord x ∈ integralBox n S'.conjClosure := by
+    simp [mem_integralBox, idem_mul_mem_Ô, Set.conjClosure, or_imp, forall_and, and_and_and_comm]
+  by_cases hS : finCoord x ∈ integralBox n S.conjClosure <;>
+    by_cases hS' : finCoord x ∈ integralBox n S'.conjClosure <;>
+    simp [projOn_val, hmem, hS, hS']
 
 /-- P^S is the operator on 𝒮(V) given by the mean over y in Ô^n of the finite Heisenberg operators
 ϱ_f at the part of y above S ∪ S̄. P^S is a projection: P^S(P^S f) = P^S f. -/
