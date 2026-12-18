@@ -7,6 +7,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.Minor
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
@@ -177,8 +178,9 @@ indices satisfying `p`, since the `p × p` submatrix is diagonal with those entr
 @[simp]
 theorem principalMinor_diagonal (d : n → ℂ) :
     principalMinor (diagonal d) p = ∏ i : n, if p i then d i else 1 := by
-  simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
-    ite_mul, sub_ite]
+  rw [principalMinor, toSquareBlockProp, toBlock, Matrix.det_submatrix_diagonal d Subtype.val_injective,
+    Finset.prod_ite, Finset.prod_const_one, mul_one,
+    Finset.prod_subtype _ (by simp : ∀ i, i ∈ Finset.univ.filter p ↔ p i)]
 
 /-- A principal minor of the transpose equals the same principal minor of the matrix. -/
 @[simp]
