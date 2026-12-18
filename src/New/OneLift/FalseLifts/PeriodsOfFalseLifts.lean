@@ -431,6 +431,67 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
   rw [← star_eq_zero, ← starRingEnd_apply, ← integral_conj, ← h_zero]
   simp [y₁, y]
 
+omit [Nonempty r] in
+/-- For a splitting `ε : N ⊕ l ≃ n`, a linear functional `L`, and a datum `φ` for `(O.W, I_l)`, the
+product of the conjugate theta kernel at `(g, h₂)` with the matrix coefficient of `Ξ` at
+`blockEmb ((1, h₁), h₂) * (1, x)` is continuous, left `Γ`-invariant on `U(I_l)`, and integrable
+over its compact quotient. -/
+private lemma continuous_fixesLeft_integrable_conj_pairTheta_mul_algFormCoeff
+    {Ξ : O.FormV} (ε : N ⊕ l ≃ n) (L : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ)
+    (g : G E O.signs) (b : AutChar E) (φ : 𝒮 (O.W.hom (stdSpace E l)))
+    (h₁ : Gf E N) (x : Gf E n) :
+    let F (h₂ : G E 1) : ℂ :=
+      conj (pairTheta O.W (stdSpace E l) O.charW b φ (g, h₂)) *
+        algFormCoeff 1 L Ξ.val (blockEmb (e := ε) elim_one_one.symm ((1, h₁), h₂) * (1, x))
+    Continuous F ∧ (stdSpace E l).Γ.FixesLeft F ∧ Integrable F (stdSpace E l).quotMeasure := by
+  intro F
+  let diag : G E 1 × G E 1 →* G E 1 := blockEmb (e := ε) elim_one_one.symm
+  have hy : (stdSpace E n).IsAutomorphic (algFormCoeff 1 L Ξ.val) :=
+    isAutomorphic_algFormCoeff Ξ.val
+  have h_cont : Continuous F := .mul (by fun_prop) (hy.continuous.comp (by fun_prop))
+  have h_rat : (stdSpace E l).Γ.FixesLeft F := fun δ hδ h₂ ↦ by
+    have h_diag : diag ((1, h₁), δ * h₂) = diag (1, δ) * diag ((1, h₁), h₂) := by
+      rw [← map_mul diag, mk_mul_mk 1, one_mul]
+    refine congrArg₂ (conj · * ·)
+      ((pairThetaKer O.W (stdSpace E l) O.charW b).swap.theta_rat_mul δ hδ h₂) ?_
+    rw [h_diag, mul_assoc, hy.rat_mul (diag (1, δ)) (by simpa [diag])]
+  exact ⟨h_cont, h_rat, integrable_of_isCocompact (stdSpace E l).isCocompact_Gamma h_cont h_rat⟩
+
+omit [Nonempty r] in
+open scoped Classical in
+/-- Expanding `ϑ h` in the standard basis and using equivariance of `C` expresses
+`gramForm (C (ϑ h)) (Ξ (U.block ε (h₁, h) * x))` as a finite sum over `j` of `c j` times the
+product of the `j`-th conjugate theta kernel and the `j`-th matrix coefficient of `Ξ`. -/
+private lemma sum_conj_pairTheta_mul_algFormCoeff_eq_gramForm
+    {Ξ : O.FormV} (ε : N ⊕ l ≃ n) {κ : InfinitePlace E → ℕ → ℕ}
+    (C : (WeylIndex l κ → ℂ) →ₗ⋆[ℂ] WeylIndex n O.columnCount → ℂ)
+    (hC : ∀ (g : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l κ → ℂ),
+      (∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL ε (blockGL (1, y τ))) →
+        conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep κ 0 y ζ))
+    (ϑ : Gf E l → WeylIndex l κ → ℂ)
+    {c : WeylIndex l κ → ℂ} {g : WeylIndex l κ → G E O.signs} {b : WeylIndex l κ → AutChar E}
+    {φ : WeylIndex l κ → 𝒮 (O.W.hom (stdSpace E l))}
+    (h_coord : ∀ (j : WeylIndex l κ) (u : GInf E (1 : l → ℤˣ)) (h : Gf E l),
+      conjWeylRep κ 0 u⁻¹ (ϑ h) j =
+        c j * conj (pairTheta O.W (stdSpace E l) O.charW (b j) (φ j) (g j, u, h)))
+    (h₁ : Gf E N) (x : Gf E n) (u : GInf E (1 : l → ℤˣ)) (h : Gf E l) :
+    ∑ j : WeylIndex l κ, c j *
+        (conj (pairTheta O.W (stdSpace E l) O.charW (b j) (φ j) (g j, u, h)) *
+          algFormCoeff 1 (gramForm (C (Pi.single j 1))) Ξ.val
+            (blockEmb (e := ε) elim_one_one.symm ((1, h₁), u, h) * (1, x))) =
+      gramForm (C (ϑ h)) (Ξ (U.block ε (h₁, h) * x)) := by
+  let diag : G E 1 × G E 1 →* G E 1 := blockEmb (e := ε) elim_one_one.symm
+  let k : GInf E (1 : n → ℤˣ) := (diag ((1, h₁), u, h)).1⁻¹
+  have h_move : gramForm (C (ϑ h)) (Ξ (U.block ε (h₁, h) * x)) =
+      gramForm (C (conjWeylRep κ 0 u⁻¹ (ϑ h)))
+        (conjWeylRep O.columnCount O.detExp k (Ξ (U.block ε (h₁, h) * x))) := by
+    rw [← hC k u⁻¹ (ϑ h) fun _ ↦ rfl, gramForm_conjWeylRep]
+  simp only [← mul_assoc (c _), ← h_coord, h_move]
+  generalize conjWeylRep κ 0 u⁻¹ (ϑ h) = v
+  conv_rhs => rw [pi_eq_sum_univ' v]
+  simp [algFormCoeff_apply, -map_inv]
+  rfl
+
 open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
@@ -469,41 +530,25 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
   let F (j : WeylIndex l κ) (h₂ : G E 1) : ℂ :=
     conj (pairTheta O.W (stdSpace E l) O.charW (b j) (φ j) (g j, h₂)) *
       y j (diag ((1, h₁), h₂) * (1, x))
-  have hy (j : WeylIndex l κ) : (stdSpace E n).IsAutomorphic (y j) :=
-    isAutomorphic_algFormCoeff Ξ.val
-  have hF_cont (j : WeylIndex l κ) : Continuous (F j) :=
-    .mul (by fun_prop) ((hy j).continuous.comp (by fun_prop))
-  have hF_rat (j : WeylIndex l κ) : (stdSpace E l).Γ.FixesLeft (F j) := fun δ hδ h₂ ↦ by
-    have h_diag : diag ((1, h₁), δ * h₂) = diag (1, δ) * diag ((1, h₁), h₂) := by
-      rw [← map_mul diag, mk_mul_mk 1, one_mul]
-    refine congrArg₂ (conj · * ·)
-      ((pairThetaKer O.W (stdSpace E l) O.charW (b j)).swap.theta_rat_mul δ hδ h₂) ?_
-    rw [h_diag, mul_assoc, (hy j).rat_mul (diag (1, δ)) (by simpa [diag])]
-  have hF_int (j : WeylIndex l κ) : Integrable (F j) (stdSpace E l).quotMeasure :=
-    integrable_of_isCocompact (stdSpace E l).isCocompact_Gamma (hF_cont j) (hF_rat j)
+  have hF (j : WeylIndex l κ) : Continuous (F j) ∧ (stdSpace E l).Γ.FixesLeft (F j) ∧
+      Integrable (F j) (stdSpace E l).quotMeasure :=
+    continuous_fixesLeft_integrable_conj_pairTheta_mul_algFormCoeff ε
+      (gramForm (C (Pi.single j 1))) (g j) (b j) (φ j) h₁ x
   -- The sum of the `c j * F j` is `f` at the finite part, since `C` is equivariant.
-  have h_sum (u : GInf E (1 : l → ℤˣ)) (h : Gf E l) : ∑ j, c j * F j (u, h) = f h := by
-    let k : GInf E (1 : n → ℤˣ) := (diag ((1, h₁), u, h)).1⁻¹
-    have h_move : f h = gramForm (C (conjWeylRep κ 0 u⁻¹ (ϑ h)))
-        (conjWeylRep O.columnCount O.detExp k (Ξ (U.block ε (h₁, h) * x))) := by
-      rw [← hC k u⁻¹ (ϑ h) fun _ ↦ rfl, gramForm_conjWeylRep]
-    simp only [F, ← mul_assoc (c _), ← h_coord, h_move]
-    generalize conjWeylRep κ 0 u⁻¹ (ϑ h) = v
-    conv_rhs => rw [pi_eq_sum_univ' v]
-    simp [y, algFormCoeff_apply, -map_inv]
-    rfl
+  have h_sum (u : GInf E (1 : l → ℤˣ)) (h : Gf E l) : ∑ j, c j * F j (u, h) = f h :=
+    sum_conj_pairTheta_mul_algFormCoeff_eq_gramForm ε C hC ϑ h_coord h₁ x u h
   refine ⟨fun δ hδ h ↦ ?_, fun K _ hK ↦ ?_⟩
   · rw [← h_sum (δ.1 * 1) (δ.2 * h), ← h_sum 1 h]
-    exact Finset.sum_congr rfl fun j _ ↦ congrArg (c j * ·) (hF_rat j δ hδ (1, h))
+    exact Finset.sum_congr rfl fun j _ ↦ congrArg (c j * ·) ((hF j).2.1 δ hδ (1, h))
   -- The class sum of `f` is a linear combination of the periods of the `F j`.
   have h_class : ∫ h₂, ∑ j, c j * F j h₂ ∂(stdSpace E l).quotMeasure =
       (stdLevelIndex K : ℂ)⁻¹ * stdClassSum K f :=
-    integral_quotMeasure_eq_classSum (fun δ hδ h₂ ↦ by simp only [hF_rat _ δ hδ h₂])
-      (by simp [h_sum]) K hK (continuous_finsetSum _ fun j _ ↦ (hF_cont j).const_mul _)
+    integral_quotMeasure_eq_classSum (fun δ hδ h₂ ↦ by simp only [(hF _).2.1 δ hδ h₂])
+      (by simp [h_sum]) K hK (continuous_finsetSum _ fun j _ ↦ (hF j).1.const_mul _)
   have h_period (j : WeylIndex l κ) : ∫ h₂, F j h₂ ∂(stdSpace E l).quotMeasure = 0 :=
     integral_conj_pairTheta_mul_algFormCoeff_eq_zero hO_fits h_twist h_ann h_rank
       ε _ (b j) (g j) (1, h₁) hx (hφ j)
-  simpa [integral_finsetSum _ fun j _ ↦ (hF_int j).const_mul _, integral_const_mul, h_period]
+  simpa [integral_finsetSum _ fun j _ ↦ (hF j).2.2.const_mul _, integral_const_mul, h_period]
     using h_class
 
 open scoped Classical in
