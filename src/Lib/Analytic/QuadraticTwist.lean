@@ -166,6 +166,9 @@ lemma norm_cpow_smul_gaussianThetaSeries_le (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) 
 
 variable {q : ℕ} {χ : DirichletCharacter ℂ q}
 
+/-- Identifies `mollifier j (χ ·) T z` with `χ.gaussianMollifier j.val T⁻¹ z` for `T > 0` by
+matching their integrals over `Ioi`: scaling `z` by `u` in `gaussianThetaSeries` and reindexing the
+`ℕ` sum over `ℕ+` aligns both theta kernels term by term. -/
 private lemma mollifier_eq_gaussianMollifier (hT : 0 < T) :
     mollifier j (χ ·) T z = χ.gaussianMollifier j.val T⁻¹ z := by
   rw [mollifier, DirichletCharacter.gaussianMollifier_def]
