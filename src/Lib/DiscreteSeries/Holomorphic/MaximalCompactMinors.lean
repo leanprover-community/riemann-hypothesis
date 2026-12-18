@@ -140,6 +140,7 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 
+/-- The product of two complex square matrices with nonzero determinants has nonzero determinant. -/
 private lemma det_mul_ne_zero {x y : Matrix n n ℂ} (hx : x.det ≠ 0) (hy : y.det ≠ 0) :
     (x * y).det ≠ 0 :=
   (det_mul x y).trans_ne (mul_ne_zero hx hy)
