@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Scaling
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 public import Lib.CM.Integrality.LogTheta
@@ -234,39 +235,6 @@ lemma exists_rescale_piPrime_formalParam_eq : ∃ g : (valRingCp p)⟦X⟧,
     exists_eq_one_add_mul_of_congruencePart_eq hg₀ h_part hn
   exact ⟨g, hg, h_degree, hg₁, C.isUnit_coeff_primeNorm_of_rescale_formalParam_eq hg h_degree hg₁⟩
 
-omit [PadicPlace p] in
-/-- Let `T : ℂ_[p]⟦X⟧` have `constantCoeff T = 0` and `coeff 1 T = 1`, let `1 < q`, and let
-`π : valRingCp p` (`π ≠ 0`, `‖π‖ < 1`) and `ϖ : ℂ_[p]` (`ϖ ≠ 0`). Suppose
-`rescale π T = subst T (seriesToCp g)` and
-`rescale ϖ (seriesToCp g) = (ϖ * π) • seriesToCp (X - X ^ q + .C π * E)` with `X ^ 2 ∣ E`.
-Then `Y' = ϖ⁻¹ • rescale ϖ T` is the image of an integral power series `Y : (valRingCp p)⟦X⟧`
-with `rescale ϖ T = ϖ • seriesToCp Y`, `constantCoeff Y = 0`, and `.C π ∣ Y - Y ^ q - X`. -/
-private lemma exists_integral_rescaled_of_rescale_eq {T : ℂ_[p]⟦X⟧} (hT₀ : constantCoeff T = 0)
-    (hT₁ : coeff 1 T = 1) {q : ℕ} (hq : 1 < q) {π : valRingCp p} (hπ₀ : π ≠ 0)
-    (hπ_norm : ‖(π : ℂ_[p])‖ < 1) {ϖ : ℂ_[p]} (hϖ₀ : ϖ ≠ 0) {g E : (valRingCp p)⟦X⟧}
-    (hE : X ^ 2 ∣ E) (hg : rescale (π : ℂ_[p]) T = subst T (seriesToCp g))
-    (h_scaled : rescale ϖ (seriesToCp g) = (ϖ * π) • seriesToCp (X - X ^ q + .C π * E)) :
-    ∃ Y : (valRingCp p)⟦X⟧, rescale ϖ T = ϖ • seriesToCp Y ∧ constantCoeff Y = 0 ∧
-      .C π ∣ Y - Y ^ q - X := by
-  -- The series `Y' = T(ϖ z) / ϖ` satisfies `Y'(π z) / π = Y' - Y' ^ q + π E(Y')`.
-  set Y' : ℂ_[p]⟦X⟧ := ϖ⁻¹ • rescale ϖ T with hY'
-  have hY'₀ : constantCoeff Y' = 0 := by simp [hY', constantCoeff_rescale, hT₀]
-  have hY'₁ : coeff 1 Y' = 1 := by simp [hY', coeff_rescale, hT₁, hϖ₀]
-  have hTY : rescale ϖ T = ϖ • Y' := (smul_inv_smul₀ hϖ₀ _).symm
-  have h_eq : rescale (π : ℂ_[p]) Y' =
-      (π : ℂ_[p]) • subst Y' (seriesToCp (X - X ^ q + .C π * E)) := by
-    have hY'_subst : HasSubst Y' := .of_constantCoeff_zero' hY'₀
-    calc rescale (π : ℂ_[p]) Y' = ϖ⁻¹ • rescale ϖ (rescale (π : ℂ_[p]) T) := by
-          rw [hY', rescale_smul, rescale_rescale, rescale_rescale, mul_comm]
-      _ = ϖ⁻¹ • subst Y' (rescale ϖ (seriesToCp g)) := by
-          rw [subst_rescale_eq_subst_smul Y' hY'_subst, ← hTY, ← rescale_subst hT₀, ← hg]
-      _ = _ := by rw [h_scaled, subst_smul hY'_subst, mul_smul, inv_smul_smul₀ hϖ₀]
-  obtain ⟨Y, hY, h_dvd⟩ : ∃ Y : (valRingCp p)⟦X⟧,
-      seriesToCp Y = Y' ∧ .C π ∣ Y - Y ^ q - X :=
-    exists_seriesToCp_eq_of_rescale_eq hπ₀ hπ_norm hq hE hY'₀ hY'₁ h_eq
-  have hY₀ : constantCoeff Y = 0 := by simpa [← hY, constantCoeff_seriesToCp] using hY'₀
-  exact ⟨Y, by rw [hTY, hY], hY₀, h_dvd⟩
-
 open scoped Classical in
 /-- Let `d` be a prime `≡ 7 mod 8`, `p` a prime, and `ιₚ : ℂ → ℂ_p` the fixed `p`-adic place. Let
 `q = primeNorm d p` (`p²` if `(p/d) = -1`, else `p`), and let `T = C.formalParam` be the part in
@@ -280,27 +248,51 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
     rescale ϖ C.formalParam = ϖ • seriesToCp Y ∧
     PowerSeries.C (piPrimeInt d) ∣ Y - Y ^ primeNorm d p - X ∧
     ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0 := by
-  have hq : 1 + (primeNorm d p - 1) = primeNorm d p :=
-    Nat.add_sub_cancel' (one_lt_primeNorm d p).le
+  set k : ℕ := primeNorm d p - 1
+  have hq : k + 1 = primeNorm d p := Nat.sub_add_cancel (one_lt_primeNorm d p).le
   -- Write `T(π z) = g(T)` with `g = π z + b₁ z ^ q + ⋯` and take `ϖ ^ (q - 1) = -π / b₁`.
-  obtain ⟨g, _, h_degree, hg₁, b₁, hb₁⟩ := C.exists_rescale_piPrime_formalParam_eq (p := p)
+  obtain ⟨g, hg, h_degree, hg₁, b₁, hb₁⟩ := C.exists_rescale_piPrime_formalParam_eq (p := p)
   set π : valRingCp p := piPrimeInt d
-  have hπ : (π : ℂ_[p]) = ιₚ (piPrime d p) := coe_piPrimeInt d
-  have hπ₀ : π ≠ 0 := by simp [← ZeroMemClass.coe_eq_zero, hπ, piPrime_ne_zero]
-  have hπ_norm : ‖(π : ℂ_[p])‖ < 1 := by simpa only [hπ] using norm_piPrime_lt_one d
-  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : ℂ_[p], ϖ ^ (primeNorm d p - 1) = (π * -b₁⁻¹ : valRingCp p) :=
-    IsAlgClosed.exists_pow_nat_eq _ (NeZero.pos (primeNorm d p - 1))
+  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : ℂ_[p], ϖ ^ k = (π * -b₁⁻¹ : valRingCp p) :=
+    IsAlgClosed.exists_pow_nat_eq _ (NeZero.pos k)
   have hϖ_norm : ‖ϖ‖ = (p : ℝ) ^ (-varpiValuation d p) :=
     norm_eq_rpow_neg_varpiValuation_of_pow_eq b₁⁻¹.isUnit.neg hϖ
-  have hϖ₀ : ϖ ≠ 0 :=
-    norm_pos_iff.1 (hϖ_norm.trans_gt (Real.rpow_pos_of_pos (mod_cast NeZero.pos p) _))
-  obtain ⟨E, hE, h_scaled⟩ : ∃ E : (valRingCp p)⟦X⟧, X ^ 2 ∣ E ∧ rescale ϖ (seriesToCp g) =
-      (ϖ * π) • seriesToCp (X - X ^ (1 + (primeNorm d p - 1)) + .C π * E) :=
-    exists_rescale_eq_smul_X_sub_X_pow (NeZero.ne _) hπ₀ h_degree hg₁ (by rw [hq, hb₁]) hϖ
-  rw [hq] at h_scaled
-  obtain ⟨Y, hTY, hY₀, h_dvd⟩ := exists_integral_rescaled_of_rescale_eq C.constantCoeff_formalParam
-    C.coeff_one_formalParam (one_lt_primeNorm d p) hπ₀ hπ_norm hϖ₀ hE (by rwa [hπ]) h_scaled
-  refine ⟨ϖ, Y, hϖ_norm, hTY, h_dvd, ?_⟩
+  let c : valRingCp p := ⟨ϖ, (pow_le_one_iff_of_nonneg (norm_nonneg _) (NeZero.ne k)).1
+    (by rw [← norm_pow, hϖ]; exact (π * -b₁⁻¹).property)⟩
+  have hc : (b₁ : valRingCp p) * c ^ k = -π := Subtype.ext <| by
+    have h_inv : ((b₁ : valRingCp p) : ℂ_[p]) * ((b₁⁻¹ : (valRingCp p)ˣ) : valRingCp p) = 1 :=
+      mod_cast b₁.mul_inv
+    rw [Subring.coe_mul, Subring.coe_pow, show (c : ℂ_[p]) = ϖ from rfl, hϖ]
+    push_cast
+    linear_combination -(π : ℂ_[p]) * h_inv
+  -- As `g` is supported in degrees `1 + i k`, terms past `z ^ q` are divisible by `z ^ (2k + 1)`.
+  obtain ⟨H, hH⟩ : X ^ (2 * k + 1) ∣
+      g - (PowerSeries.C π * X + PowerSeries.C (b₁ : valRingCp p) * X ^ (k + 1)) := by
+    refine X_pow_dvd_iff.2 fun n hn ↦ ?_
+    simp only [map_sub, map_add, coeff_C_mul, coeff_X, coeff_X_pow]
+    rcases eq_or_ne n 1 with rfl | hn1
+    · simp [hg₁, NeZero.ne k]
+    rcases eq_or_ne n (k + 1) with rfl | hnq
+    · simp [hq, ← hb₁, (one_lt_primeNorm d p).ne']
+    have hgn : coeff n g = 0 := by_contra fun h ↦ by
+      obtain ⟨_ | _ | i, rfl⟩ := h_degree n h <;> grind
+    simp [hgn, hn1, hnq]
+  have hT : rescale (algebraMap (valRingCp p) ℂ_[p] π) C.formalParam =
+      (PowerSeries.C π * X + PowerSeries.C (b₁ : valRingCp p) * X ^ (k + 1) +
+        X ^ (2 * k + 1) * H).subst C.formalParam := by
+    rw [← sub_eq_iff_eq_add'.1 hH,
+      ← subst_map_algebraMap (.of_constantCoeff_zero' C.constantCoeff_formalParam)]
+    exact hg
+  have hπ_reg : IsLeftRegular (algebraMap (valRingCp p) ℂ_[p] π) :=
+    (IsRegular.of_ne_zero (by
+      rw [valRingCp.algebraMap_apply, coe_piPrimeInt]
+      exact (map_ne_zero_iff ιₚ ιₚ.injective).2 (piPrime_ne_zero d))).left
+  -- Apply Lubin–Tate scaling over `valRingCp p` to obtain the integral series `Y = T(ϖ z) / ϖ`.
+  obtain ⟨Y, hTY, hY₀, -, h_dvd⟩ := exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq
+    ((mem_maximalIdeal _).2 not_isUnit_piPrimeInt) hπ_reg hc
+    C.constantCoeff_formalParam C.coeff_one_formalParam H hT
+  rw [hq] at h_dvd
+  refine ⟨ϖ, Y, hϖ_norm, by rwa [← smul_eq_C_mul] at hTY, h_dvd, ?_⟩
   obtain ⟨e, he, hqe⟩ := exists_primeNorm_eq_pow d p
   rw [hqe] at h_dvd ⊢
   exact dvd_coeff_sub_of_C_dvd_sub_pow_sub_X (piPrimeInt_dvd_natCast d) he hY₀ h_dvd
