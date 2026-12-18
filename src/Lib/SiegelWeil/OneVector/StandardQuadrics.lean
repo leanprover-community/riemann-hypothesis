@@ -292,6 +292,35 @@ private lemma lintegral_quadricFibre_coordinateBox_le
         rw [hW_eq, ← h_form, lintegral_mul_const' _ _ (by simp)]
 
 omit [DecidableEq ν] in
+/-- Integrating the content index of the last `σ`-block over the coordinate box
+`{x | u * x ∈ P.integers}` on `Fin 2 ⊕ σ ⊕ ν ⊕ σ` is bounded by
+`idealZeta P.integers μ * (P.modulus u)⁻¹ ^ (2 * card σ + card ν + 1)`. -/
+private lemma lintegral_coordinateBox_contentIndex_le {μ : ℕ} (hμ : idealZeta P.integers μ ≤ 2)
+    (hσ : μ + 1 ≤ card σ) (u : Aˣ) (i₀ : σ)
+    (hS : MeasurableSet (coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers})) :
+    ∫⁻ x : Fin 2 ⊕ σ ⊕ ν ⊕ σ → A,
+        (coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers}).indicator 1 x *
+          contentIndex i₀ (fun k : σ ↦ x (inr (inr (inr k)))) ≤
+      idealZeta P.integers μ * (P.modulus u)⁻¹ ^ (2 * card σ + card ν + 1) := by
+  classical
+  let eσ : (Fin 2 ⊕ σ ⊕ ν) ⊕ σ ≃ Fin 2 ⊕ σ ⊕ ν ⊕ σ :=
+    (Equiv.sumAssoc _ _ _).trans (Equiv.sumCongr (Equiv.refl _) (Equiv.sumAssoc _ _ _))
+  have h_card : card (Fin 2 ⊕ σ ⊕ ν) + (card σ - 1) = 2 * card σ + card ν + 1 := by
+    simp only [card_sum, card_fin]
+    lia
+  have h_le := lintegral_contentIndex_pow_le (P := P) (s := 1) hμ (k := card σ - 1) eσ i₀
+    (V := 1) u (one_mem _) ⟨h_card, by lia, by lia⟩
+  calc ∫⁻ x, (coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers}).indicator 1 x *
+          contentIndex i₀ (fun k : σ ↦ x (inr (inr (inr k))))
+      = ∫⁻ x in coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers},
+          contentIndex i₀ (fun k : σ ↦ x (inr (inr (inr k)))) := by
+        rw [← lintegral_indicator hS]
+        refine lintegral_congr fun x ↦ ?_
+        by_cases hx : x ∈ coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers} <;>
+          simp [hx]
+    _ ≤ _ := by simpa [eσ, coordinateBox, Fin.forall_fin_two] using h_le
+
+omit [DecidableEq ν] in
 /-- Let `ζ_R(μ) ≤ 2` and let `σ` have at least `μ + 1` elements. On the quadric of any skew `b`
 for one hyperbolic plane, the hyperbolic planes indexed by `σ` and a hermitian form `T`, the points
 `y` with `u y` integral, `u` a unit, have mass at most `ζ_R(μ) |u|^(-d)`, where `d + 1` is the
@@ -347,19 +376,8 @@ theorem quadricMeasure_coordinateBox_le {μ : ℕ} (hμ : idealZeta P.integers �
           (lintegral_prod_symm' _ hΦ_pair).symm
       _ = ∫⁻ x, Φ x := measurePreserving_pair_sumElim.lintegral_comp hΦ
   have h_final : ∫⁻ x, Φ x ≤
-      idealZeta P.integers μ * (P.modulus u)⁻¹ ^ (2 * card σ + card ν + 1) := by
-    let eσ : (Fin 2 ⊕ σ ⊕ ν) ⊕ σ ≃ Fin 2 ⊕ σ ⊕ ν ⊕ σ :=
-      (Equiv.sumAssoc _ _ _).trans (Equiv.sumCongr (Equiv.refl _) (Equiv.sumAssoc _ _ _))
-    have h_card : card (Fin 2 ⊕ σ ⊕ ν) + (card σ - 1) = 2 * card σ + card ν + 1 := by
-      simp only [card_sum, card_fin]
-      lia
-    have h_le := lintegral_contentIndex_pow_le (P := P) (s := 1) hμ (k := card σ - 1) eσ i₀
-      (V := 1) u (one_mem _) ⟨h_card, by lia, by lia⟩
-    calc ∫⁻ x, Φ x = ∫⁻ x in S, W fun k ↦ x (inr (inr k)) := by
-          rw [← lintegral_indicator hS]
-          refine lintegral_congr fun x ↦ ?_
-          by_cases hx : x ∈ S <;> simp [Φ, ind, hx]
-      _ ≤ _ := by simpa [eσ, W, S, coordinateBox, Fin.forall_fin_two] using h_le
+      idealZeta P.integers μ * (P.modulus u)⁻¹ ^ (2 * card σ + card ν + 1) :=
+    lintegral_coordinateBox_contentIndex_le hμ hσ u i₀ hS
   rw [h_left]
   refine le_trans ?_ (h_mid.le.trans h_final)
   rw [h_split hFb, h_split hM]
