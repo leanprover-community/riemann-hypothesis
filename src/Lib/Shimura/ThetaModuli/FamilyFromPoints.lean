@@ -271,6 +271,19 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     exact smooth_of_grpObj _
   exact mem_smoothLocus_of_smooth_pullback π hx h_geom
 
+omit [FinComplexSpace V] in
+/-- If `y` separates a flat scheme `B` over `S` with base indices `idx : J → κ`, and for each `i`
+the points `e i v` separate the fibre of a reduced flat scheme `A` over `η i`, then the lifted pairs
+`(e (idx s) v, y s)` separate `A ⊗ B`. -/
+private lemma isSeparatingFamily_lift [IsLocallyNoetherian S] {J : Type} {A B : Over S}
+    [Flat A.hom] [Flat B.hom] [LocallyOfFiniteType A.hom] [LocallyOfFiniteType B.hom]
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)} (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+    (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
+    (h_red : IsReduced A.left) {idx : J → κ} {y : ∀ s : J, Over.mk (η (idx s)) ⟶ B}
+    (hy : IsSeparatingFamily fun s : J ↦ (y s).left) :
+    IsSeparatingFamily fun z : J × V ↦ (lift (e (idx z.1) z.2) (y z.1)).left :=
+  hy.prod (y := y) (e := fun s : J ↦ e (idx s)) hη h_red fun s : J ↦ (he_sep (idx s)).right
+
 /-- Given morphisms `m : A ⊗ A ⟶ A`, `o : 𝟙_ (Over S) ⟶ A`, and `neg : A ⟶ A` extending the
 addition, zero, and negation of a complex vector space `V` on separating families of points `e i`
 of `A` and `A ⊗ A`, assemble the commutative group object structure `AddObj A`. -/
@@ -285,12 +298,12 @@ private noncomputable def addObjOfSeparatingFamily [IsLocallyNoetherian S] {A : 
     (hm : ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ m)
     (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0)
     (hneg : ∀ (i : κ) (z : V), e i z ≫ neg = e i (-z)) : AddObj A :=
-  have h_red : IsReduced A.left := And.left h_sep
   have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
   have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
       (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
-    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
-      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
+    isSeparatingFamily_lift (B := A ⊗ A) j hη he_sep h_sep.1
+      (idx := fun s : (κ × V) × V ↦ s.1.1)
+      (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2)) h_pairs
   have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
     apply hom_ext
     · simp only [leftUnitor_inv_fst, lift_fst]
@@ -335,11 +348,10 @@ lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
   -- Every axiom is an equality of morphisms out of A, A ⊗ A or A ⊗ A ⊗ A. The points e, their
   -- pairs and their triples separate these schemes, so each axiom reduces to the same law in V.
   -- `IsSeparatingFamily` is the conjunction of reducedness and density.
-  have h_red : IsReduced A.left := And.left h_sep
   have h_pairs : IsSeparatingFamily fun z : (κ × V) × V ↦
       (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left :=
-    h_sep.prod (y := fun s : κ × V ↦ e s.1 s.2) (e := fun s : κ × V ↦ e s.1) hη h_red
-      fun s : κ × V ↦ (he_sep s.1).right
+    isSeparatingFamily_lift (B := A) j hη he_sep h_sep.1 (idx := fun s : κ × V ↦ s.1)
+      (y := fun s : κ × V ↦ e s.1 s.2) h_sep
   let _ : AddObj A := addObjOfSeparatingFamily j hη he_sep h_sep h_pairs m o (f (-1)) hm ho
     fun i z ↦ by simpa using hf (-1) i z
   have h_add (T : Over S) (x y : T ⟶ A) : x + y = lift x y ≫ m := rfl
@@ -1192,8 +1204,8 @@ theorem Variety.exists_thetaFamily_of_points [IsLocallyNoetherian S] (j : ι →
     ⟨(inferInstance : IsReduced S), hη.of_comp⟩
   have he_pairs :
       IsSeparatingFamily fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left :=
-    he_sep.prod (y := fun s : κ × V ↦ e s.1 s.2) (e := fun s ↦ e s.1) hη he_sep.1
-      fun s ↦ (he_fibre s.1).right
+    isSeparatingFamily_lift (B := A) j hη he_fibre he_sep.1 (idx := fun s : κ × V ↦ s.1)
+      (y := fun s : κ × V ↦ e s.1 s.2) he_sep
   -- The linear systems `c l` are the coordinates of sections `σ l` of `A`.
   have h_section (l : D.levelTorsion) : ∃ σ : 𝟙_ (Over S) ⟶ A,
       (∀ i : κ, toUnit (Over.mk (η i)) ≫ σ = e i ((x i).torsionLift l)) ∧ N.pull σ.left = c l :=
