@@ -607,14 +607,9 @@ lemma norm_subOnePair_mul_intDiagonal_sq_le :
     change _ = formAdjoint ε ε _
     rw [formAdjoint_mul (η := ε), formAdjoint_intDiagonal, formAdjoint_sub_one]
     simp only [map_inv, Prod.fst_inv]
-  calc ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2
-      = ‖intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1‖ ^ 2 := by
-        rw [h_inv, norm_signMatrix_mul_conjTranspose_mul_signMatrix]
-    _ ≤ 6 * (‖noncompactPart ε (j s⁻¹).1‖ ^ 2 + ‖noncompactPart η (j s⁻¹).2‖ ^ 2) :=
-        hj.norm_intDiagonal_mul_subOnePair_sq_le hB s⁻¹
-    _ = 6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
-        rw [map_inv, Prod.fst_inv, Prod.snd_inv, norm_noncompactPart_inv,
-          norm_noncompactPart_inv]
+  have h_rows := hj.norm_intDiagonal_mul_subOnePair_sq_le hB s⁻¹
+  rw [h_inv, norm_signMatrix_mul_conjTranspose_mul_signMatrix] at h_rows
+  simpa only [map_inv, Prod.fst_inv, Prod.snd_inv, norm_noncompactPart_inv] using h_rows
 
 end IsLaplaceDatum
 
