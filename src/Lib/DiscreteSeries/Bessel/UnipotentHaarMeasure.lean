@@ -853,15 +853,17 @@ theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
     map_apply (by fun_prop) (isClosed_homogeneousBall t).measurableSet
   let D : 𝔰.UnipotentParams →ₗ[ℝ] 𝔰.UnipotentParams := .prodMap (ρ • .id) (ρ ^ 2 • .id)
   have h_det : D.det = ρ ^ (2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ)) := by
-    simp [D, LinearMap.det_prodMap, Module.finrank_matrix]
-    ring
+    have h_exp : 𝔰.ϱ * Fintype.card 𝔰.κ * 2 + 2 * (𝔰.ϱ * 𝔰.ϱ) = 2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ) := by
+      dsimp [Shape.k]
+      ring
+    simp [D, LinearMap.det_prodMap, Module.finrank_matrix, ← pow_mul, ← pow_add, h_exp]
   have h_vectors (q : 𝔰.UnipotentParams) :
       eichlerVectors (unipotentOf (D q)) = ρ • eichlerVectors (unipotentOf q) := by
     simp [D, eichlerVectors_unipotentOf, star_trivial ρ]
   have h_scalars (q : 𝔰.UnipotentParams) :
       eichlerScalars (unipotentOf (D q)) = ρ ^ 2 • eichlerScalars (unipotentOf q) := by
-    simp [D, eichlerScalars_unipotentOf]
-    module
+    simp [D, eichlerScalars_unipotentOf, smul_sub, smul_smul, sq, star_trivial ρ,
+      smul_comm (2⁻¹ : ℂ)]
   have h_ball : D ⁻¹' (param ⁻¹' homogeneousBall ρ) = param ⁻¹' homogeneousBall 1 := by
     ext q
     simp [param, homogeneousBall, h_vectors, h_scalars, norm_smul, hρ, abs_of_pos]
