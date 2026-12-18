@@ -159,8 +159,8 @@ lemma besselKernel_besselU_mul {u u' : (S.ratMiddle E).G} (hu : u ∈ besselU) (
   have h_conj : starRingEnd ℂ (S.unipotentChar (S.ratToFin u')) =
       (S.unipotentChar (S.ratToFin u'))⁻¹ := by simp [unipotentChar, ← inv_eq_conj]
   simp only [besselKernel, PiLp.smul_apply, h_arg, besselFn_ratToInf_mul hu,
-    besselFn_ratToInf_mul hu']
-  simp [h_conj]
+    besselFn_ratToInf_mul hu', Pi.smul_apply, smul_eq_mul, star_mul', star_inv₀, star_def, h_conj,
+    inv_inv]
   ring
 
 /-- Unfolding: let each `w v` be measurable and left invariant under the unipotent group `besselU`
@@ -256,8 +256,8 @@ lemma tsum_classCutoff_mul_inv_pow_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmiss
   have h_dim : Module.finrank ℝ (⊤ : Submodule ℝ
       (InfinitePlace E → Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex)) =
       2 * 𝔰.n * 𝔰.r * numInfPlaces E := by
-    simp [finrank_top, Module.finrank_pi_fintype, finrank_real_of_complex]
-    ring
+    simp [finrank_top, Module.finrank_pi_fintype, finrank_real_of_complex,
+      mul_left_comm, mul_comm]
   have h_count (R : ℝ) (hR : R ≥ 1) :
       ∑' p, {p | S.scaledBesselLengthProd (z p) ≤ R}.indicator weight p ≤
         .ofReal ((S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2) ^ (2 * 𝔰.n * 𝔰.r * numInfPlaces E)) := by
