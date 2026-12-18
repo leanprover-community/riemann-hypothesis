@@ -426,6 +426,21 @@ private lemma exists_comb_eq_tau_pow_smul_of_mem_ainfLattice (F : Frame L) {x : 
   simpa [comb, F.Q_mul_Q', pow_add, Fintype.linearCombination_apply, mul_smul, smul_mulVec] using
     F.tau_pow_smul_sum_eq_latticeVec (F.Q' *ᵥ α)
 
+/-- An `S`-linear map `f : Ainf → S` carries a linear relation `∑ i, c i • v i = 0` among vectors
+whose values under every form in `L.forms` lie in `k.valueField 0` to a sum
+`∑ i, (f (c i) : Ainf) • v i` killed by every crystalline form `μ ∈ L.crysForms`. -/
+private lemma crysForm_sum_map_smul_eq_zero (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
+    (v : ι → L.Ambient) (c : ι → Ainf)
+    (hv_val : ∀ i : ι, ∀ μ ∈ L.forms, μ (v i) ∈ k.valueField 0) (hc : ∑ i : ι, c i • v i = 0)
+    {μ : L.Functional} (hμ : μ ∈ L.crysForms) :
+    μ (∑ i : ι, (f (c i) : Ainf) • v i) = 0 := by
+  have h_rel : ∑ i, phiInvToBdR 0 (c i) * μ (v i) ∈ (⊥ : Submodule BPlus BdR) := by
+    simpa [smul_def', phiInvToBdR] using congrArg μ hc
+  have h_zero : ∑ i, algebraMap Ainf BdR (f (c i)).val * μ (v i) = 0 := by
+    simpa [phiInvToBdR] using
+      sum_phiInvToBdR_map_mul_mem_of_mem_valueField f _ c (fun i ↦ hv_val i μ hμ.1) (W := ⊥) h_rel
+  simpa [smul_def'] using h_zero
+
 /-- Clause (a) of `frame_theorem`: an `S`-linear map `f : Ainf → S` carries a linear relation among
 vectors of `L.valueFieldPoints L.fracSpan` to the relation with coefficients `f (c i)`. -/
 private lemma sum_map_smul_eq_zero_of_sum_smul_eq_zero (F : Frame L) (f : Ainf →ₗ[k.S] k.S)
@@ -438,14 +453,10 @@ private lemma sum_map_smul_eq_zero_of_sum_smul_eq_zero (F : Frame L) (f : Ainf �
   choose hv_frac hv_val using hv
   obtain ⟨r, hr, h_mem⟩ := fracSpan.sum_smul_mem (fun i ↦ f (c i)) (t := univ) fun i _ ↦ hv_frac i
   obtain ⟨t, ht⟩ := F.exists_comb_eq_tau_pow_smul_of_mem_ainfLattice h_mem
-  have h_kill : ∀ μ ∈ L.crysForms, μ (F.comb 0 t) = 0 := by
-    rintro μ ⟨hμ, -⟩
-    have h_rel : ∑ i, phiInvToBdR 0 (c i) * μ (v i) ∈ (⊥ : Submodule BPlus BdR) := by
-      simpa [smul_def', phiInvToBdR] using congrArg μ hc
-    have h_zero : ∑ i, algebraMap Ainf BdR (f (c i)).val * μ (v i) = 0 := by
-      simpa [phiInvToBdR] using
-        sum_phiInvToBdR_map_mul_mem_of_mem_valueField f _ c (fun i ↦ hv_val i μ hμ) (W := ⊥) h_rel
-    simp [ht, smul_def', h_zero]
+  have h_kill : ∀ μ ∈ L.crysForms, μ (F.comb 0 t) = 0 := fun μ hμ ↦ by
+    have h_sum : μ (∑ i : ι, (f (c i) : Ainf) • v i) = 0 :=
+      crysForm_sum_map_smul_eq_zero f v c hv_val hc hμ
+    rw [ht, map_smul, map_smul, h_sum, smul_zero, smul_zero]
   have ht_zero (i : Fin (finrank ℤ_[p] L.Carrier)) : t i = 0 :=
     F.coeff_eq_zero_of_forall_crysForms t h_kill i
   simpa [comb, nonZeroDivisors.ne_zero hr, ht_zero, smul_eq_val_smul,
