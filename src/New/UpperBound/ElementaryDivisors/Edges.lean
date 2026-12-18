@@ -10,6 +10,7 @@ public import New.UpperBound.ElementaryDivisors.TwistingData
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.InvariantAverage
 import New.UpperBound.ElementaryDivisors.RootLemma
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 
 /-!
 # Edges, halfway lattices and duality
@@ -104,16 +105,9 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
     (h_dual : ∀ j ∈ s, ∀ i : E, (R * Q) i j = if i = j then 1 else 0)
     (h_mem : ∀ j ∈ s, ∀ x : X, (fun i : I ↦ residue O (Q (x, i) j)) ∈ S) :
     #s ≤ Fintype.card X * finrank (ResidueField O) S := by
-  let v (j : s) (x : X) : S := ⟨fun i ↦ residue O (Q (x, i) j), h_mem j (coe_mem j) x⟩
-  have h_indep : LinearIndependent (ResidueField O) v := by
-    let coords : (X → S) →ₗ[ResidueField O] (X × I → ResidueField O) :=
-      LinearMap.pi fun y ↦ LinearMap.proj y.2 ∘ₗ S.subtype ∘ₗ LinearMap.proj y.1
-    let row (i : s) := LinearMap.proj i.val ∘ₗ (R.map (residue O)).mulVecLin ∘ₗ coords
-    have h (i j : s) : row i (v j) = if i = j then 1 else 0 := by
-      change (R.map (residue O) * Q.map (residue O)) i.val j.val = _
-      simp [← Matrix.map_mul, h_dual]
-    exact .of_pairwise_dual_eq_zero_one v row (fun i j hij ↦ by simp [h, hij]) (by simp [h])
-  simpa [finrank_pi_fintype] using h_indep.fintype_card_le_finrank
+  exact Matrix.card_le_mul_finrank_of_dual_rows Q R (residue O)
+    (fun i hi ↦ by simp [h_dual i hi])
+    (fun i _ j hj hij ↦ by simp [h_dual j hj, hij]) h_mem
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
