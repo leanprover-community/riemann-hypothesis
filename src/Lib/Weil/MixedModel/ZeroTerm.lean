@@ -225,6 +225,8 @@ lemma ratMap_mul_ratMap (i : Matrix n n₀ E) (k : Matrix n₀ n₁ E) :
 
 variable [Fintype p]
 
+/-- Multiplication by an `E`-valued matrix embedded into `𝔸 E` maps rational vectors of `E^p`
+into rational vectors of `E^q`. -/
 lemma map_mulVec_mem_ratVectors (c : Matrix q p E) :
     ∀ b ∈ New.ratVectors E p, c.map toAdele *ᵥ b ∈ New.ratVectors E q := by
   rintro _ ⟨a, rfl⟩
@@ -701,6 +703,7 @@ lemma tsum_enorm_slice_le :
   have h_fin : (φ ⁻¹' B).Finite := isCovolOneLattice_ratVectors.finite_preimage hB
   exact ⟨(φ ⁻¹' B).ncard * M, fun f ↦ by simpa [← h_fin.cast_ncard_eq] using! hM φ f⟩
 
+/-- For `f ∈ 𝒮(V)`, the norms `‖D.slice ξ f‖` are summable over rational vectors `ξ ∈ E^p`. -/
 lemma summable_norm_slice : Summable fun ξ : p → E ↦ ‖D.slice (toAdele ∘ ξ) f‖ := by
   obtain ⟨M, hM⟩ := D.tsum_enorm_slice_le
   exact (ENNReal.summable_toReal ((hM f).trans_lt (by finiteness)).ne :)
