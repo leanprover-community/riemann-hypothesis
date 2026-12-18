@@ -438,7 +438,7 @@ lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.par
             (S'.wittFst (inr g.val • (inr h.val • x' - x'))) +
           (inr g.val • δ h - δ (g * h) + δ g) := by
     rw [map_sub, h_cup]
-    simp [δ, smul_sub]
+    simp only [δ, smul_sub, map_sub, map_add, DiagTensor.smul_mk, smul_one, snd_inr]
     abel
   have h_small : P.scaledWittPairing e₃ (inr g.val • x - x)
         (S'.wittFst (inr g.val • (inr h.val • x' - x'))) ∈ smallPart P.exponent :=
