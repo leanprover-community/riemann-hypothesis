@@ -98,13 +98,16 @@ def ideleAt : (𝔸f K)ˣ →* (LocField v)ˣ := map (evalAt v).toMonoidHom
 /-- The group of finite ideles of K whose components at all places outside S are units. -/
 def idelesUnitOff : Subgroup (𝔸f K)ˣ := ⨅ v ∉ S, ((map Valued.v.toMonoidHom).comp (ideleAt v)).ker
 
+/-- The component of `locIdele v x` at `v` is `x`. -/
 @[simp]
 lemma locIdele_apply_self (x : (LocField v)ˣ) : (locIdele v x).val v = x := by simp [locIdele]
 
+/-- Taking the component at `v` of `locIdele v x` recovers `x`. -/
 @[simp]
 lemma ideleAt_locIdele (x : (LocField v)ˣ) : ideleAt v (locIdele v x) = x :=
   ext (locIdele_apply_self v x)
 
+/-- Projection of finite ideles to the component at `v` is continuous. -/
 @[fun_prop]
 lemma continuous_ideleAt : Continuous (ideleAt v) := (continuous_evalAt v).units_map
 
