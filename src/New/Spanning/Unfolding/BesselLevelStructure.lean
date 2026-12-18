@@ -2,10 +2,10 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import Lib.Adelic.Adeles.LocalFactors
 public import New.Spanning.Unfolding.Setup
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Shimura.HeckeTower.HeckeData
 
