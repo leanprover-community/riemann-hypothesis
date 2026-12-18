@@ -6,6 +6,7 @@ import Lib.General.LinearAlgebra.HermiteForm
 import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 /-!
@@ -362,32 +363,27 @@ variable {E : Type*} [Field E] [NumberField E] {w : FinPlace E} {N : ℕ} [NeZer
 lemma exists_clear_first_row (hg : g ∈ blockParahoric (min 1)) :
     ∃ u ∈ proIwahori, ∀ j ≠ (0 : Fin N), (u * g :) 0 j = 0 := by
   obtain ⟨hg_int, hg_below_small⟩ := mem_blockParahoric.mp hg
-  have h_int (j : Fin N) : v (g⁻¹ 0 j) ≤ 1 := (v.mem_integer_iff _).mp (hg_int.isIntMatrix_inv 0 j)
-  -- some `g⁻¹ 0 r` and `g r 0` are both units, and `g r 0` is not a unit for `r ≠ 0`
+  -- Some entries `g⁻¹ 0 r` and `g r 0` are both units. Below the corner, `g r 0` is never a unit.
   have h_unit : v (g⁻¹ 0 0) = 1 := by
     obtain ⟨r, hr_inv, hr⟩ := exists_v_entry_eq_one_of_mem_intGL hg_int 0
     have hr0 : r = 0 := by_contra fun h ↦
       (hg_below_small r 0 (by simp [Fin.pos_iff_ne_zero.mpr h])).ne hr
     exact hr0 ▸ hr_inv
-  have h_ne : g⁻¹ 0 0 ≠ 0 := fun h ↦ by simp [h] at h_unit
-  -- `u` is the identity with first row replaced by that of `g⁻¹`, scaled to have corner entry `1`
-  let u : Matrix (Fin N) (Fin N) (LocField w) := updateRow 1 0 ((g⁻¹ 0 0)⁻¹ • g⁻¹ 0)
-  have hu : IsUnit u.det := by simpa [u, ← cramer_transpose_apply] using h_ne
-  refine ⟨.mk'' u hu, ?_, fun j hj ↦ ?_⟩
-  · -- `-coe_units_inv` keeps the entries of `g⁻¹` in the form of `h_unit` and `h_int`
-    simp [u, mem_proIwahori, h_unit, Matrix.one_apply, apply_ite v, updateRow_apply,
-      -coe_units_inv]
-    refine ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
-    · by_cases hi : i = 0
-      · simpa [hi, coe_units_inv] using h_int j
-      · simp only [hi, ↓reduceIte]; split_ifs <;> simp
-    · have hi0 : i ≠ 0 := ((Fin.zero_le j).trans_lt hij).ne'
-      simp [hi0, hij.ne']
-    · by_cases hi : i = 0
-      · simp [hi, -coe_units_inv, h_ne]
-      · simp [hi]
-  · -- the first row of `u g` is a multiple of the first row of `g⁻¹ g = 1`
-    simp [u, updateRow_mul, smul_vecMul, ← mul_apply_eq_vecMul, hj.symm]
+  obtain ⟨g₀, rfl⟩ := hg_int
+  rw [← map_inv, GeneralLinearGroup.map_apply] at h_unit
+  have h_corner : IsUnit (g₀⁻¹ 0 0) :=
+    (Valuation.integer.integers v).isUnit_iff_valuation_eq_one.mpr h_unit
+  -- Clear the row over the valuation ring. Upper unitriangular matrices there map into proIwahori.
+  obtain ⟨u, hu, h_row⟩ := TauCeti.exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero h_corner
+  obtain ⟨h_below, h_diag⟩ := (Matrix.isUpperUnitriangular_def _).mp
+    (TauCeti.UpperUnitriangularGroup.mem_iff.mp hu)
+  refine ⟨u.map 𝒪[LocField w].subtype, ⟨⟨u, rfl⟩, ?_, ?_⟩, fun j hj ↦ ?_⟩
+  · intro i j hji
+    simp [GeneralLinearGroup.map_apply, h_below hji]
+  · intro i
+    simp [GeneralLinearGroup.map_apply, h_diag i]
+  · rw [← map_mul, GeneralLinearGroup.map_apply]
+    exact (congrArg 𝒪[LocField w].subtype (h_row j hj)).trans (map_zero _)
 
 /-- The vectors fixed by the pro-p Iwahori group on which each `k` in the parahoric subgroup of the
 level function `f` acts by the scalar `c k`. -/
