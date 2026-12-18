@@ -142,6 +142,9 @@ variable (V κ) in
 lemma Space.isUnitary_formTranslation : IsUnitary (V.formTranslation κ) (V.invariantForm κ) :=
   (V.exists_isUnitary_formTranslation κ).choose_spec
 
+/-- The local group `GL_N(E_w)` acts on forms through its embedding `embedAtSplit hw` into `G_f`,
+followed by right translation. Right translation by all of `G_f` is unitary for
+`V.invariantForm κ`, so the local representation is unitary for the same form. -/
 lemma isUnitary_localFormRep : IsUnitary (localFormRep V κ hw).ρ (V.invariantForm κ) := by
   obtain ⟨h_pos, h_inv⟩ := V.isUnitary_formTranslation κ
   exact ⟨h_pos, fun a ↦ h_inv (embedAtSplit hw a)⟩
