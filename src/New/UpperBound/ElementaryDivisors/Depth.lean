@@ -77,6 +77,47 @@ section Weight
 variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] [NeZero N]
   (T : FrobeniusCycle N W K)
 
+/-- Equivalence between local `Exponents N k n` (degree `n` in each letter) and Tau Ceti's
+`TauCeti.FrobeniusCycle.Exponent N k n`. -/
+private noncomputable def exponentEquiv (N k n : ℕ) [NeZero N] :
+    Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n where
+  toFun β := ⟨exponentOf β, fun s ↦ by
+    have hmem := (mem_finsuppAntidiag'.mp (β s).property).1
+    simpa [exponentOf, Finsupp.sum_fintype] using hmem⟩
+  invFun γ s :=
+    ⟨Finsupp.equivFunOnFinite.symm (fun b : Fin k ↦ γ.val (b, s)), by
+      rw [mem_finsuppAntidiag']
+      refine ⟨?_, by simp⟩
+      simpa [Finsupp.sum_fintype] using γ.property s⟩
+  left_inv β := by
+    ext s b
+    simp [exponentOf]
+  right_inv γ := by
+    ext x
+    simp [exponentOf]
+
+/-- Under `exponentEquiv`, the matrix action `T.letterRep n g` agrees with Tau Ceti's
+`T.toTauCeti.letterRep n g`. -/
+private lemma letterRep_mulVec_eq_toTauCeti {n : ℕ} (g : GL (Fin k) W)
+    (H : Exponents N k n → K) (β : Exponents N k n) :
+    (T.letterRep n g *ᵥ H) β =
+      (T.toTauCeti.letterRep n g *ᵥ (H ∘ (exponentEquiv N k n).symm)) (exponentEquiv N k n β) := by
+  classical
+  -- The coefficient of the form at `β` is the coefficient of its polynomial at `x ^ β`.
+  have hcoeff (H' : Exponents N k n → K) (α : Exponents N k n) :
+      (polyOfCoeffs H').coeff (exponentOf α) = H' α := by
+    simp [polyOfCoeffs, coeff_monomial, exponentOf.injective.eq_iff]
+  refine Fintype.sum_equiv (exponentEquiv N k n) _ _ fun γ ↦ ?_
+  simp only [Function.comp_apply, Equiv.symm_apply_apply]
+  apply congrArg (· * H γ)
+  have hsingle : polyOfCoeffs (R := K) (Pi.single γ 1) = monomial (exponentOf γ) 1 := by
+    simp [polyOfCoeffs, Pi.single_apply, apply_ite]
+  rw [TauCeti.FrobeniusCycle.letterRep_apply]
+  change (T.letterRep n g) β γ =
+    (T.toTauCeti.twistedAction g (monomial (exponentOf γ) 1)).coeff (exponentOf β)
+  rw [T.twistedAction_toTauCeti, ← hsingle, T.polyAction_polyOfCoeffs, hcoeff]
+  simp
+
 /-- Let `K` have characteristic `p` and `2 r ≤ k`. A non-zero `F` in `T.deepForms k n r τ` has
 `F β ≠ 0` for a monomial `β` of weight at least `τ`. The weight is the sum over the variables of the
 exponent (`exponentOf β`) times `P ^ (-2 r)` for a deep variable with `2 r ≤ b`, `1 / P` for a deep
@@ -97,38 +138,12 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
     simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, cycle, toTauCeti]
     cases h_even : T.isEven v.2 <;> by_cases hr : r ≤ (v.1 : ℕ) <;> simp [hr]
   -- Exponents of degree `n` in each letter are Tau Ceti's exponents.
-  let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n :=
-    { toFun := fun β ↦ ⟨exponentOf β, fun s ↦ by
-        have hmem := (mem_finsuppAntidiag'.mp (β s).property).1
-        simpa [exponentOf, Finsupp.sum_fintype] using hmem⟩
-      invFun := fun γ ↦ fun s ↦
-        ⟨Finsupp.equivFunOnFinite.symm (fun b : Fin k ↦ γ.val (b, s)),
-          by
-            rw [mem_finsuppAntidiag']
-            refine ⟨?_, by simp⟩
-            simpa [Finsupp.sum_fintype] using γ.property s⟩
-      left_inv := fun β ↦ by
-        ext s b
-        simp [exponentOf]
-      right_inv := fun γ ↦ by
-        ext x
-        simp [exponentOf] }
+  let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n := exponentEquiv N k n
   have hcoe (β : Exponents N k n) : (e β).val = exponentOf β := rfl
-  -- The coefficient of the form at `β` is the coefficient of its polynomial at `x ^ β`.
-  have hcoeff (H : Exponents N k n → K) (β : Exponents N k n) :
-      (polyOfCoeffs H).coeff (exponentOf β) = H β := by
-    simp [polyOfCoeffs, coeff_monomial, exponentOf.injective.eq_iff]
   -- Each letter matrix takes the coefficient of the same transformed monomial.
   have hvec (g : GL (Fin k) W) (H : Exponents N k n → K) (β : Exponents N k n) :
-      (T.letterRep n g *ᵥ H) β = (cycle.letterRep n g *ᵥ (H ∘ e.symm)) (e β) := by
-    refine Fintype.sum_equiv e _ _ fun γ ↦ ?_
-    simp only [Function.comp_apply, Equiv.symm_apply_apply]
-    apply congrArg (· * H γ)
-    have hsingle : polyOfCoeffs (R := K) (Pi.single γ 1) = monomial (exponentOf γ) 1 := by
-      simp [polyOfCoeffs, Pi.single_apply, apply_ite]
-    rw [TauCeti.FrobeniusCycle.letterRep_apply, hcoe, hcoe, T.twistedAction_toTauCeti,
-      ← hsingle, T.polyAction_polyOfCoeffs, hcoeff]
-    simp
+      (T.letterRep n g *ᵥ H) β = (cycle.letterRep n g *ᵥ (H ∘ e.symm)) (e β) :=
+    T.letterRep_mulVec_eq_toTauCeti g H β
   -- Depth is the degree in the deep variables, for either description of them.
   have hdepth (β : Exponents N k n) :
       T.depth k n r β = cycle.depth r (exponentOf β) := by
