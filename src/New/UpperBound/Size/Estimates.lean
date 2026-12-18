@@ -175,13 +175,11 @@ lemma diagramWeight_le_rowMainLength_add_rowSlack {j : ℕ} (hj : j < D.m) (τ :
 automorphism `σ` of `ℂ` has squared absolute value `M`. -/
 lemma norm_map_star_piMBar_sq (σ : ℂ ≃+* ℂ) : ‖σ (star (D.piMBar : P.K).val)‖ ^ 2 = D.M := by
   let ι : P.K →+* ℂ := σ.toRingHom.comp (ComplexEmbedding.conjugate P.K.val.toRingHom)
-  have hι (z : P.K) : ι z = σ (star z.val) := rfl
   have h_norm : (D.piMBar : P.K) * star (D.piMBar : P.K) = D.M := by
     simpa [M] using congrArg (algebraMap (𝓞 P.K) P.K) D.piMBar_mul_star
-  have h_conj : ‖ι (star (D.piMBar : P.K))‖ = ‖ι D.piMBar‖ := by simp
-  calc ‖σ (star (D.piMBar : P.K).val)‖ ^ 2
-    _ = ‖ι D.piMBar‖ * ‖ι (star (D.piMBar : P.K))‖ := by rw [h_conj, hι, sq]
-    _ = D.M := by rw [← norm_mul, ← map_mul, h_norm, map_natCast, Complex.norm_natCast]
+  -- Since ι commutes with conjugation, the two factors have the same norm.
+  change ‖ι D.piMBar‖ ^ 2 = (D.M : ℝ)
+  simpa [← sq, -RingHom.coe_comp] using congrArg (fun z ↦ ‖ι z‖) h_norm
 
 /-- Let `M = D.M = p₀ p₁` be the product of the two level primes of the data, let `E = D.E` and let
 `Ω = P.bigOmega D.towerExp = exp (γ - Re L'/L(1, χ_K)) · 2π / rd_E`, with `γ` Euler's constant and
