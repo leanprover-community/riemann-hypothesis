@@ -109,6 +109,34 @@ theorem negIndex_posRowIndex_injective_and_padSigns :
   all_goals simp [signsW, rowIndexOfNumber]
   all_goals grind
 
+/-- The scale `q₁ / piM ^ 2` in `D.E` used to clear the denominators of `α` times the ideal of
+`D.untwistedModulus 2`. -/
+private noncomputable abbrev clearModulusScale (D : Data P) : D.E :=
+  D.q₁ / algebraMap (𝓞 D.E) D.E (D.piM ^ 2)
+
+/-- At each infinite place `w`, the product `D.b ^ 6 * ‖Φ w (clearModulusScale D)‖` is bounded by
+`√(2 π Im (Φ w j))` times the first minimum of `(V.move g).hom (V'.move g')`, whenever `V`, `V'`
+have ranks at most `D.t` and the product of their moved first minima is at least `(D.b ^ 13)⁻¹`. -/
+private lemma b_pow_six_mul_norm_clearModulusScale_le {n n' : Type} [Fintype n] [DecidableEq n]
+    [Fintype n'] [DecidableEq n'] [Nonempty n] [Nonempty n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+    (V : Space D.E n s) (V' : Space D.E n' s') (h_rank : card n ≤ D.t) (h_rank' : card n' ≤ D.t)
+    {g : New.G D.E s} {g' : New.G D.E s'}
+    (h_min : (D.b ^ 13)⁻¹ ≤ (V.move g).firstMinimum * (V'.move g').firstMinimum) (w : D.Φ) :
+    D.b ^ 6 * ‖Φ w (clearModulusScale D)‖ ≤
+      √(2 * .pi * (Φ w WeilData.j).im) * ((V.move g).hom (V'.move g')).firstMinimum := by
+  have h_norm : ‖Φ w (clearModulusScale D)‖ = (D.q₁ : ℝ) / D.M := by
+    simpa [clearModulusScale, sq, -Nat.cast_mul] using
+      congrArg (fun x : 𝓞 D.E ↦ (D.q₁ : ℝ) / ‖Φ w (x : D.E)‖) D.piM_mul_star
+  have h_cond : D.cyclotomicConductor ≠ 0 := NeZero.ne _
+  have ht_pos : 0 < D.t := D.t_odd.pos
+  have h_hom : (D.b ^ 13)⁻¹ / (6 * D.cyclotomicConductor * (D.f * D.t : ℝ) ^ 2 * D.t * D.t) ≤
+      ((V.move g).hom (V'.move g')).firstMinimum := by
+    grw [← firstMinimum_mul_le_hom _ P.conductor_mem_differentIdeal, Space.shortBasisConst,
+      ← h_min, h_rank, h_rank', h_rank]
+    simp [Data.f]
+  grw [← h_hom, h_norm, P.phi_weilData_j]
+  simpa using D.le_of_hasLogBound
+
 /-- Sparse sums. The data `D` give the CM field `E` with its `f` infinite places `D.Φ`, a large real
 scale `b = D.b`, the numbers `t = D.t` and `n_* = nStar D = 2 f t ^ 3`, and the modulus
 `untwistedModulus 2 = ϖ²`. Let `V`, `V'` be hermitian spaces of ranks at most `t`, let the
@@ -134,7 +162,7 @@ theorem exists_datum_norm_modKernel_sub_polyMatrixCoeff_le {n n' : Type} [Fintyp
         (D.b ^ (20 * nStar D))⁻¹ * (maxOpNorm h * maxOpNorm h') ^ (6 * nStar D) *
           ‖polyMatrixCoeff s s' γ e Q 1 1‖ := by
   -- The scale `c = q₁ / piM ^ 2` clears the denominators of `α` times the ideal of the modulus.
-  let c : D.E := D.q₁ / algebraMap (𝓞 D.E) D.E (D.piM ^ 2)
+  let c : D.E := clearModulusScale D
   have piM_sq_ne_zero : algebraMap (𝓞 D.E) D.E (D.piM ^ 2) ≠ 0 := by simp
   have h_int : ∀ z : Ô D.E, (D.untwistedModulus 2).reduction z = 0 →
       algebraMap D.E (𝔸f D.E) c * (α.val * z.val) ∈ Ô D.E := by
@@ -151,19 +179,8 @@ theorem exists_datum_norm_modKernel_sub_polyMatrixCoeff_le {n n' : Type} [Fintyp
   -- The points of the sparse lattice are `b ^ 6`-separated: the first minimum of the lattice of
   -- homomorphisms is at least `λ₁(g) λ₁(g')` over a constant, and `|Φ w c| = q₁ / M` is small.
   have h_sep (w : D.Φ) : D.b ^ 6 * ‖Φ w c‖ ≤
-      √(2 * .pi * (Φ w WeilData.j).im) * ((V.move g).hom (V'.move g')).firstMinimum := by
-    have h_norm : ‖Φ w c‖ = (D.q₁ : ℝ) / D.M := by
-      simpa [c, sq, -Nat.cast_mul] using
-        congrArg (fun x : 𝓞 D.E ↦ (D.q₁ : ℝ) / ‖Φ w (x : D.E)‖) D.piM_mul_star
-    have h_cond : D.cyclotomicConductor ≠ 0 := NeZero.ne _
-    have ht_pos : 0 < D.t := D.t_odd.pos
-    have h_hom : (D.b ^ 13)⁻¹ / (6 * D.cyclotomicConductor * (D.f * D.t : ℝ) ^ 2 * D.t * D.t) ≤
-        ((V.move g).hom (V'.move g')).firstMinimum := by
-      grw [← firstMinimum_mul_le_hom _ P.conductor_mem_differentIdeal, Space.shortBasisConst,
-        ← h_min, h_rank, h_rank', h_rank]
-      simp [Data.f]
-    grw [← h_hom, h_norm, P.phi_weilData_j]
-    simpa using D.le_of_hasLogBound
+      √(2 * .pi * (Φ w WeilData.j).im) * ((V.move g).hom (V'.move g')).firstMinimum :=
+    b_pow_six_mul_norm_clearModulusScale_le V V' h_rank h_rank' h_min w
   have h_dim : card (D.Φ × n' × n) < 2 * nStar D := by
     grw [card_prod, card_prod, h_rank, h_rank']
     exact D.nat_lt_of_hasLogBound
