@@ -502,6 +502,34 @@ private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
     simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, R.root_injective.eq_iff]
 
+omit [Finite G] in
+/-- For a choice of roots `r` and an element `s` in the coset over `σ` with `s ^ orderOf σ = j γ`,
+pairing `δ ↦ conjCount π s (r δ)` against a class function `F` on `G` gives `F γ`. By
+`conjCount_root`, the count at `r δ` is the number of `v` with `δ = v⁻¹ * γ * v`, so the pairing
+averages `F` over the conjugates of `γ`, where `F` takes the constant value `F γ`. -/
+private lemma classInner_conjCount_eq [Fintype G] [DecidableEq G] {s : E} {γ : G}
+    (hs : π s = σ) (hγ : s ^ orderOf σ = j γ) {F : G → ℂ} (hF_class : IsClassFunction F) :
+    classInner (conjCount π s ∘ r) F = F γ := by
+  have h_conj_fst (t t' x : E) (hx : π x = 1) :
+      conjCount π (x * t' * x⁻¹) t = conjCount π t' t := by
+    simpa using conjCount_conj (hx.trans π.map_one.symm).symm t' t
+  have h_count (δ : G) :
+      conjCount π s (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
+    -- `s` may be replaced by the root `r γ`
+    have h_at_root : conjCount π s (r δ) = conjCount π (r γ) (r δ) :=
+      R.descendsOnCoset_comp (g := fun t ↦ conjCount π t (r δ)) (h_conj_fst _) s γ hs hγ
+    rw [h_at_root, R.conjCount_root γ δ]
+  -- For each `v`, the indicator selects one conjugate of `γ`.
+  have h_term (v : G) :
+      finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
+        F γ / Nat.card G := by
+    have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
+    simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
+  have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
+  simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
+    ← Nat.card_eq_fintype_card, field]
+
 end IsRootChoice
 
 private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
@@ -529,9 +557,6 @@ lemma DescendsOnCoset.induce
   have h_conj_snd (t x : E) (hx : π x = 1) :
       conjCount π s (x * t * x⁻¹) = conjCount π s t := by
     simpa using conjCount_conj (hx.trans π.map_one.symm) s t
-  have h_conj_fst (t t' x : E) (hx : π x = 1) :
-      conjCount π (x * t' * x⁻¹) t = conjCount π t' t := by
-    simpa using conjCount_conj (hx.trans π.map_one.symm).symm t' t
   -- the count vanishes off the coset of σ
   have h_coset : (fun t ↦ conj (conjCount π s (ρ t)) * h t) =
       fun t ↦ if π.comp ρ t = σ then conj (conjCount π s (ρ t)) * h t else 0 := by
@@ -556,33 +581,15 @@ lemma DescendsOnCoset.induce
     rw [h_coset]
     exact R'.index_mul_finMean_eq_classInner h_lifts h_lift
       (fun t x hx ↦ by simpa using h_conj_snd (ρ t) (ρ x) hx) fun t x _ ↦ h_class t x
-  have h_count (δ : G) :
-      conjCount π s (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-    -- `s` may be replaced by the root `r γ`
-    have h_at_root : conjCount π s (r δ) = conjCount π (r γ) (r δ) :=
-      R.descendsOnCoset_comp (g := fun t ↦ conjCount π t (r δ)) (h_conj_fst _) s γ hs hγ
-    rw [h_at_root, R.conjCount_root γ δ]
   have h_count_class : IsClassFunction (conjCount π s ∘ r) := fun γ v ↦ by
     change conjCount π s (r (v * γ * v⁻¹)) = conjCount π s (r γ)
     rw [R.map_conj, h_conj_snd _ _ (R.apply_emb_eq_one v)]
-  -- `F` is a class function, so the mean over `δ` of the count at `r δ` times `F δ` is `F γ`
-  have h_mean_count : classInner (conjCount π s ∘ r) F = F γ := by
-    -- For each `v`, the indicator selects one conjugate of `γ`.
-    have h_term (v : G) :
-        finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
-          F γ / Nat.card G := by
-      have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
-      simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
-    have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
-    simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
-      ← Nat.card_eq_fintype_card, field]
   calc induceClassFn π ρ h s
       = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := h_induce
     _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := (conj_classInner _ _).symm
     _ = conj (classInner F (conjCount π s ∘ r)) := by rw [hF _ h_count_class]
     _ = classInner (conjCount π s ∘ r) F := conj_classInner _ _
-    _ = F γ := h_mean_count
+    _ = F γ := R.classInner_conjCount_eq hs hγ hF_class
 
 end CosetRoots
 
