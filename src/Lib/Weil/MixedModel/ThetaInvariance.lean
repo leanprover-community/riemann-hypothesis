@@ -380,21 +380,18 @@ private lemma exists_norm_sq_and_phase_of_zeroTerm_omega_levi {c : ℂ}
     simp [← hC, h, integral_const_mul, integral_complex_ofReal]
   have h_uu : w * star w * I = C := by
     refine (pair u u fun x ↦ ?_).trans (by simp [u])
-    simp [hu]
-    ring
+    simp [hu, mul_assoc, mul_left_comm, mul_comm]
   -- the scalar product of `u` and `ω(g) u` is `(conj weilMultiplier(k⁻¹gk))⁻¹`
   have h_coeff : V.dataInner u v = (star (weilMultiplier g₁ * weilMultiplier g₀))⁻¹ := by
     rw [← D.weilMultiplier_conj_levi g₀ a hs h_frame hg₁]
     exact V.dataInner_omega_vacElem_omega g k
   have h_uv : w * star w * c * (star (weilMultiplier g₀))⁻¹ * J = C * V.dataInner u v := by
     refine pair u v fun x ↦ ?_
-    simp [hu, hv, dataInner_vacElem_omega_vacElem]
-    ring
+    simp [hu, hv, dataInner_vacElem_omega_vacElem, mul_assoc, mul_left_comm, mul_comm]
   have h_vv : w * star w * (c * star c) * ↑((ideleAbs a.det)⁻¹ * I) = C := by
     rw [← h_scale]
     refine (pair v v fun x ↦ ?_).trans (by simp [u, v])
-    simp [hu, hv]
-    ring
+    simp [hu, hv, mul_assoc, mul_left_comm, mul_comm]
   rw [← h_uu] at h_vv
   rw [← h_uu, h_coeff] at h_uv
   have h_phase : c * J * star (weilMultiplier g₁) = I := by
