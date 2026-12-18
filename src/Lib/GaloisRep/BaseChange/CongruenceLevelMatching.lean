@@ -97,15 +97,12 @@ lemma New.exists_det_one_add_smul_eq {O R k : Type} [CommRing O] [CommRing R] [A
   use w
   have h_eval (r : O) : algebraMap O R (Q.eval r) = (1 + r • C).det := by
     rw [← eval_map_apply, hQ, reverse_charpoly, charpolyRev]
+    let φ := (evalRingHom (algebraMap O R r)).mapMatrix (m := k)
     change evalRingHom (algebraMap O R r) (1 - (X : R[X]) • (-C).map Polynomial.C).det = _
-    rw [RingHom.map_det]
-    congr 1
-    ext i j
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.one_apply,
-      Matrix.smul_apply, Matrix.neg_apply, Matrix.add_apply, coe_evalRingHom, eval_sub,
-      smul_eq_mul, eval_mul, eval_X, eval_C, mul_neg, sub_neg_eq_add]
-    rw [Algebra.smul_def]
-    split_ifs <;> simp only [eval_one, eval_zero]
+    rw [RingHom.map_det, φ.map_sub, φ.map_one, RingHom.mapMatrix_apply,
+      coe_evalRingHom, Matrix.map_smul' (eval _) X _ (fun _ _ ↦ eval_mul)]
+    simp only [eval_X, Matrix.map_map, Function.comp_def, eval_C, map_id', smul_neg,
+      algebraMap_smul, sub_neg_eq_add]
   rw [← hw, map_sub, h_eval m, h_eval 0, zero_smul, add_zero, Matrix.det_one, add_sub_cancel]
 
 /-- Let `ι Y = v • (g - 1)`. For a polynomial `r` over `O`, the characteristic polynomial of `r Y`
