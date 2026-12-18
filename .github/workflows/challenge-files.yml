@@ -23,11 +23,22 @@ name: challenge files
 #   Mathlib there, or lists a package that is not a Git repository of leanprover-community or
 #   leanprover on GitHub, nor one of the repositories in `TRUSTED_REPOS` below (Tau Ceti,
 #   Literature Links);
+# - lists a package in `lake-manifest.json` twice, or gives a key of a JSON object twice;
+# - lists a package of its own there that `lakefile.toml` does not require, or changes where Lake
+#   loads such a package from (its `configFile`, `subDir` and `manifestFile`, which for a new
+#   package are `lakefile.toml`, none and `lake-manifest.json`), or pins it to a commit that is not
+#   on the default branch of its repository nor under the tag its `inputRev` names. GitHub serves
+#   the commits of every pull request to a repository through the repository's address, so the
+#   address alone does not say the commit was published there;
+# - lists a package inherited from Mathlib other than exactly as Mathlib's own `lake-manifest.json`
+#   does, at the commit this one pins.
 # - names a toolchain in `lean-toolchain` other than a release of leanprover/lean4;
 # - adds files under `.lake/`.
 #
 # A Mathlib or toolchain bump passes: it changes `rev`, the packages' revisions and
-# `lean-toolchain`. label-pr.yml labels it `changes-lake`.
+# `lean-toolchain`, with the inherited packages copied from Mathlib's manifest, as `lake update`
+# does. label-pr.yml labels it `changes-lake`. The rules on a package's commit and on the inherited
+# packages ask GitHub's API, with the workflow's token, which can read public repositories.
 #
 # A dependency from anywhere else is trusted by its exact address, not by its organisation, and not
 # because the base branch lists it: a pull request picks its base branch and its history, so a check
@@ -134,7 +145,7 @@ jobs:
           # pull request.
           # shellcheck disable=SC2086 # one argument for each merge base
           python3 -I - "$head" $forks <<'PY' || status=1
-          import json, re, subprocess, sys, tomllib
+          import functools, json, re, subprocess, sys, tomllib
 
           head, *forks = sys.argv[1:]
           # What a pull request may change in lakefile.toml, besides the `rev` of a `require` and a
@@ -147,6 +158,11 @@ jobs:
           # exact address as it appears in lake-manifest.json. See the note at the top of this file.
           TRUSTED_REPOS = {"https://github.com/TauCetiProject/TauCeti",
                            "https://github.com/mathlib-initiative/literature-links"}
+          # Where Lake finds a package's configuration and manifest in its repository, for a package
+          # that the branch the pull request is based on does not list.
+          DEFAULTS = {"configFile": "lakefile.toml", "subDir": None, "manifestFile": "lake-manifest.json"}
+          SHA = re.compile(r"[0-9a-f]{40}")
+          TAG = re.compile(r"(?!.*\.\.)[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*")
           errors = []
 
           def error(path, message):
@@ -188,10 +204,76 @@ jobs:
                       return None
               return extra + list(rest)
 
+          class Unreadable(ValueError):
+              """lake-manifest.json is not a list of packages that each have their own name."""
+
+          def unique(pairs):
+              """A JSON object, or Unreadable if it gives a key twice: Python's parser would keep the
+              last value, and another reader might keep the first."""
+              keys = [key for key, _ in pairs]
+              if len(set(keys)) != len(keys):
+                  raise Unreadable(f"an object in lake-manifest.json gives a key twice: {keys}")
+              return dict(pairs)
+
+          def plain(name):
+              """A package's name without the «» that Lake writes around a name that is not an
+              identifier, such as «literature-links»."""
+              return name[1:-1] if len(name) > 1 and name[0] == "«" and name[-1] == "»" else name
+
           def manifest(text):
-              data = json.loads(text)
-              packages = {package.get("name"): package for package in data.get("packages", [])}
+              """The settings of lake-manifest.json, and its packages by name. Two packages of the same
+              name are an error, rather than one hiding the other."""
+              data = json.loads(text, object_pairs_hook=unique)
+              if not isinstance(data, dict) or not isinstance(data.get("packages", []), list):
+                  raise Unreadable("lake-manifest.json is not an object with a list of packages")
+              packages = {}
+              for package in data.get("packages", []):
+                  if not isinstance(package, dict) or not isinstance(package.get("name"), str):
+                      raise Unreadable("lake-manifest.json lists a package without a name")
+                  name = plain(package["name"])
+                  if name in packages:
+                      raise Unreadable(f"lake-manifest.json lists the package {name} more than once")
+                  packages[name] = package
               return {key: value for key, value in data.items() if key != "packages"}, packages
+
+          def gh(*args):
+              """The output of `gh api` with these arguments. The workflow's token can read public
+              repositories."""
+              return subprocess.run(["gh", "api", *args], capture_output=True, text=True,
+                                    check=True, timeout=60).stdout
+
+          def repository(url):
+              """`owner/name` of a trusted address, which is always a repository on GitHub."""
+              return url.removeprefix("https://github.com/")
+
+          def entry(package):
+              """A package as a manifest lists it, apart from whether it is inherited: Mathlib's own
+              manifest lists its requirements as not inherited."""
+              return {key: value for key, value in package.items() if key != "inherited"}
+
+          @functools.cache
+          def published(url, rev, tag):
+              """Whether the package's `rev` is a commit on the default branch of its repository, or
+              under the tag that its `inputRev` names. That Lake can fetch the commit from the
+              repository's address proves nothing: GitHub serves the commits of every pull request
+              made to the repository through that address, merged or not, from forks too."""
+              repo = repository(url)
+              if not (isinstance(rev, str) and SHA.fullmatch(rev)):
+                  return False
+              # A base built here from a tag name, never one taken from the pull request: the compare
+              # API also accepts `refs/pull/<number>/head`.
+              bases = [json.loads(gh(f"repos/{repo}"))["default_branch"]]
+              if isinstance(tag, str) and TAG.fullmatch(tag):
+                  bases.append(f"refs/tags/{tag}")
+              for base in bases:
+                  try:
+                      status = gh(f"repos/{repo}/compare/{base}...{rev}?per_page=1", "--jq", ".status").strip()
+                  except subprocess.CalledProcessError:
+                      continue
+                  # `behind`: the base contains `rev`.
+                  if status in ("behind", "identical"):
+                      return True
+              return False
 
           try:
               if any(read(fork, "lakefile.lean") != read(head, "lakefile.lean") for fork in forks):
@@ -210,24 +292,61 @@ jobs:
                           and names.count(name) == 1 and trusted(require["git"])):
                       error("lakefile.toml", f"The added requirement {name} is not a name, git and rev alone, under a name of its own, for a Git repository of leanprover-community or leanprover on GitHub or one listed in TRUSTED_REPOS in challenge-files.yml.")
               settings, packages = manifest(read(head, "lake-manifest.json") or "{}")
+              old_manifests = []
               for fork in forks:
                   old_settings, old_packages = manifest(read(fork, "lake-manifest.json") or "{}")
+                  old_manifests.append(old_packages)
                   if old_settings != settings:
                       error("lake-manifest.json", "This pull request changes the settings of lake-manifest.json.")
                   if (old_packages.get("mathlib") or {}).get("url") != (packages.get("mathlib") or {}).get("url"):
                       error("lake-manifest.json", "This pull request changes where Mathlib comes from.")
+              required = {require.get("name"): require.get("git") for require in requires}
+              direct = {name: package for name, package in packages.items() if package.get("inherited") is not True}
+              for name, url in required.items():
+                  if name not in direct or direct[name].get("url") != url:
+                      error("lake-manifest.json", f"lakefile.toml requires {name}, but lake-manifest.json does not list it as a package of its own from {url}.")
               for name, package in packages.items():
                   url = str(package.get("url"))
                   if package.get("type") != "git" or not trusted(url):
                       error("lake-manifest.json", f"The package {name} is not a Git repository of leanprover-community or leanprover on GitHub, nor one listed in TRUSTED_REPOS in challenge-files.yml.")
+                      continue
+                  if name not in direct:
+                      continue
+                  if name not in required:
+                      error("lake-manifest.json", f"The package {name} is neither required in lakefile.toml nor inherited from Mathlib.")
+                  # Where Lake looks for the package's configuration and manifest. A change could
+                  # point it at a lakefile.lean, which runs when Lake loads, or outside the package.
+                  olds = [old[name] for old in old_manifests if name in old] or [DEFAULTS]
+                  if any(package.get(key) != old.get(key) for old in olds for key in DEFAULTS):
+                      error("lake-manifest.json", f"This pull request changes configFile, subDir or manifestFile of the package {name}. They stay as they are, and a new package has {DEFAULTS}.")
+                  if not published(url, package.get("rev"), package.get("inputRev")):
+                      error("lake-manifest.json", f"The rev of the package {name} is not a commit on the default branch of {url}, nor under the tag its inputRev names.")
+              # The packages that Mathlib requires, directly or not, have to be exactly those in
+              # Mathlib's own manifest at the commit this one pins, which the check above has found
+              # on Mathlib's default branch or under a tag.
+              mathlib = direct.get("mathlib")
+              inherited = {name: package for name, package in packages.items() if name not in direct}
+              if (inherited and mathlib and trusted(str(mathlib.get("url")))
+                      and published(mathlib["url"], mathlib.get("rev"), mathlib.get("inputRev"))):
+                  _, theirs = manifest(gh("-H", "Accept: application/vnd.github.raw",
+                                          f"repos/{repository(mathlib['url'])}/contents/lake-manifest.json?ref={mathlib['rev']}"))
+                  for name, package in inherited.items():
+                      if name not in theirs or entry(package) != entry(theirs[name]):
+                          error("lake-manifest.json", f"The package {name} is not listed as it is in Mathlib's lake-manifest.json at {mathlib['rev']}.")
+              elif inherited:
+                  error("lake-manifest.json", f"The packages {', '.join(inherited)} are inherited, but there is no published Mathlib to compare them with.")
               toolchain = (read(head, "lean-toolchain") or "").strip()
               if not re.fullmatch(r"leanprover/lean4:v[0-9][0-9A-Za-z.+-]*", toolchain):
                   error("lean-toolchain", f"The toolchain {toolchain!r} is not a release of leanprover/lean4.")
               if subprocess.run(["git", "-C", "pr", "ls-tree", "--name-only", head, "--", ".lake"],
                                 capture_output=True, text=True, check=True).stdout:
                   error(".lake", "This pull request adds files under .lake/, where Lake keeps what it builds and fetches.")
-          except (ValueError, tomllib.TOMLDecodeError, json.JSONDecodeError, AttributeError) as problem:
+          except Unreadable as problem:
+              error("lake-manifest.json", f"lake-manifest.json could not be read: {problem}")
+          except (ValueError, TypeError, tomllib.TOMLDecodeError, json.JSONDecodeError, AttributeError) as problem:
               error("lakefile.toml", f"The build configuration could not be read: {problem}")
+          except subprocess.SubprocessError as problem:
+              error("lake-manifest.json", f"The check could not finish: {problem}")
           for line in errors:
               print(line)
           if not errors:
