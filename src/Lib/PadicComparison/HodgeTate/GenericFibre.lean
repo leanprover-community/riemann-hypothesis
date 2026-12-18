@@ -163,6 +163,8 @@ lemma thickeningProj_surjective_and_ker_thetaGeneric :
         span {algebraMap Ainf (Localization.Away (p : WittVector p c.TiltRing)) xi} :=
   ⟨c.thickeningProj_surjective, c.ker_thetaGeneric_eq_span_xi⟩
 
+/-- Because the thickening quotients out the square of the kernel ideal of `thetaGeneric`, the
+kernel of `c.thickeningProj` has square zero. -/
 lemma ker_thickeningProj_sq : ker c.thickeningProj ^ 2 = ⊥ := by
   simp [thickeningProj, ker_quotient_lift, ← Ideal.map_pow]
 
