@@ -912,7 +912,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
 - `Lib/General/LinearAlgebra/MatricesNearIdentity` (262): Matrices near the identity: Jacobi's formula and norm estimates
 - `Lib/General/LinearAlgebra/MinorProducts` (296): Products of principal minors and Fischer's inequality
-- `Lib/General/LinearAlgebra/GramDeterminant` (78): Gram determinants
+- `Lib/General/LinearAlgebra/GramDeterminant` (78): Completing an independent family to a basis
 - `Lib/General/LinearAlgebra/MatrixPolynomials` (123): Minors and polynomials of matrices
 - `Lib/General/LinearAlgebra/IdempotentRadical` (123): The unipotent radical attached to an idempotent matrix
 - `Lib/General/LinearAlgebra/HermiteForm` (139): Hermite forms over valuation pairs and integral matrices over valued fields
