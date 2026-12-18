@@ -87,9 +87,9 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
   have hN_pow_f : (N.pow m).IsProjEmbedding f.left :=
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
       hN_pow.eq_of_transition_eq ha hb h_coord (by rw [← f.w, reassoc_of% h_base])⟩
-  refine locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦ ?_
-  exact isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
-    (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
+  exact locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦
+    isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
+      (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)
