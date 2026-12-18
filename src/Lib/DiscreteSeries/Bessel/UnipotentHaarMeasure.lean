@@ -912,6 +912,9 @@ lemma norm_le_of_mem_homogeneousBall {ρ : ℝ} {u : (𝔰.middleGram (1 : ℂ))
     _ ≤ 1 + ρ + ρ + ρ ^ 2 := by grw [l2_opNorm_conjTranspose, hu_ω, hu_μ]
     _ = (1 + ρ) ^ 2 := by ring
 
+/-- Elements of `homogeneousBall ρ` have operator norm at most `(1 + ρ) ^ 2` and `besselU0` is
+closed in `U`, so `homogeneousBall ρ` is a closed subset of the preimage of a compact norm ball and
+is therefore compact. -/
 lemma isCompact_homogeneousBall (ρ : ℝ) : IsCompact (homogeneousBall (𝔰 := 𝔰) ρ) :=
   .of_isClosed_subset ((isCompact_U_norm_le ((1 + ρ) ^ 2)).preimage_val
     (isClosed_of_entries_eq_one mem_besselU0_iff_apply)) (isClosed_homogeneousBall ρ)
