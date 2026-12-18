@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.Haar.ContentIndex
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 public import Lib.SiegelWeil.Mass
@@ -248,69 +249,28 @@ theorem measurable_contentIndex {i : ι} : Measurable (P.contentIndex i) := by
     measurable_smul isOpen_isCompact_volume_intVectors.1.measurableSet
   exact .ite h_units (measurable_measure_prodMk_right h_integral) measurable_const
 
-/-- The box of vectors `y : ι → A` whose `n`-coordinates satisfy `β y ∈ O` and whose
-`κ`-coordinates satisfy `β y ∈ I`, split along `σ : n ⊕ κ ≃ ι`. -/
-private abbrev scaledIdealBox {n : Type*} (σ : n ⊕ κ ≃ ι) (β : Aˣ) (I : Ideal P.integers) :
-    Set (ι → A) :=
-  univ.pi fun i ↦ (β.val * ·) ⁻¹' ite (σ.symm i).isLeft ↑P.integers (integers.subtype '' I)
-
-omit [DecidableEq ι] in
-/-- When `I` corresponds to the principal ideal `(t * β) O`, the box `scaledIdealBox σ β I` has
-volume `(P.modulus β)⁻¹ ^ card n * P.modulus t ^ card κ`. -/
-private lemma volume_scaledIdealBox_eq {n : Type*} [Fintype n] (σ : n ⊕ κ ≃ ι) (β t : Aˣ)
-    {I : Ideal P.integers}
-    (hI_eq : integers.subtype '' (I : Set P.integers) = {x : A | (t * β)⁻¹.val * x ∈ integers}) :
-    volume (scaledIdealBox σ β I) = (P.modulus β)⁻¹ ^ card n * P.modulus t ^ card κ := by
-  simp only [scaledIdealBox, hI_eq]
-  simp [volume_pi_pi, ← σ.prod_comp, preimage, mul_mul_mul_comm, modulus_inv]
-
 /-- Let ζ_O(μ) ≤ 2, V ∈ GL_ι(O), β a unit, and single out the coordinates indexed by κ of Vᴴw,
 through σ. Suppose |κ| = s + k with k ≥ μ, and put d = |n| + k, so that d = |ι| − s. The integral of
 the s-th power of the content index (`New.Floors.IntegralPlace.contentIndex`) of these coordinates
 over the w with βw integral is at most ζ_O(μ)·md(β)^(−d), where md is the modulus, O is the ring of
 integers, GL_ι(O) is `intGL ι integers` and ζ_O is `New.idealZeta integers`. -/
-theorem lintegral_contentIndex_pow_le {s μ : ℕ} (hμ : idealZeta P.integers μ ≤ 2) {n : Type*}
+theorem lintegral_contentIndex_pow_le {s μ : ℕ} (_hμ : idealZeta P.integers μ ≤ 2) {n : Type*}
     {k d : ℕ} [Fintype n] (σ : n ⊕ κ ≃ ι) (i : κ) {V : GL ι A} (β : Aˣ) (hV : V ∈ intGL ι integers)
     (hd : card n + k = d ∧ card κ = s + k ∧ μ ≤ k) :
     ∫⁻ w : ι → A in {w : ι → A | ∀ j : ι, β.val * w j ∈ integers},
         contentIndex i (fun j : κ ↦ (V.valᴴ *ᵥ w) (σ (inr j))) ^ s ≤
       idealZeta P.integers μ * (P.modulus β)⁻¹ ^ d := by
-  classical
-  -- Put `y = Vᴴ w`, a change of variables that keeps the volume. If the singled out coordinates of
-  -- `y` have content `t`, those of `β y` lie in the ideal `I = t β O`. Sum over `I`: by
-  -- `lintegral_le_idealZeta_mul` it is enough to bound `[O : I] ^ μ` times the integrand times the
-  -- volume of the box of `I`.
-  obtain ⟨rfl, (hκ_card : card κ = s + k), (hμ_le : μ ≤ k)⟩ := hd
-  have h_vol : MeasurePreserving V.valᴴ.mulVec :=
-    P.measurePreserving_mulVec_of_modulus_det_one _ (by simp) (by simpa using modulus_det_eq_one hV)
-  refine lintegral_le_idealZeta_mul (hμ.trans_lt ENNReal.ofNat_lt_top).ne
-    (fun I ↦ V.valᴴ.mulVec ⁻¹' scaledIdealBox σ β I) ?_
-  filter_upwards [h_vol.quasiMeasurePreserving.ae (tendsto_eval_ae_ae.eventually ae_isUnit)]
-    with w (hw_unit : IsUnit ((V.valᴴ *ᵥ w) (σ (inr i)))) hw_int
-  obtain ⟨t, -, -, -, (ht : ∀ c : A, (∀ j : κ, c * (V.valᴴ *ᵥ w) (σ (inr j)) ∈ integers) ↔ t * c ∈
-    integers)⟩ :=
-    exists_content (p := fun j ↦ (V.valᴴ *ᵥ w) (σ (inr j))) hw_unit
-  have hy_int (j : ι) : β.val * (V.valᴴ *ᵥ w) j ∈ P.integers := by
-    simpa [mulVec_smul] using hV.isIntMatrix.conjTranspose.mulVec (v := β.val • w) hw_int j
-  obtain ⟨I, hI_ne, hI_eq, hI_card⟩ := exists_ideal_cardQuot_eq (t * β) (by simp [← ht, hy_int])
-  have h_box_eq : scaledIdealBox σ β I = univ.pi fun j : ι ↦
-      (β.val * ·) ⁻¹' ite (σ.symm j).isLeft ↑P.integers {x : A | (t * β)⁻¹.val * x ∈ integers} := by
-    simp only [scaledIdealBox, hI_eq]
-  refine ⟨I, hI_ne, by simp [h_box_eq, reindex_equiv σ, mul_mul_mul_comm, hy_int, ht], ?_⟩
-  have h_index : contentIndex i (fun j ↦ (V.valᴴ *ᵥ w) (σ (inr j))) = (P.modulus t)⁻¹ := by
-    simp only [contentIndex, iInf_pos hw_unit, ht, volume_setOf_mul_mem]
-  have h_box : volume (scaledIdealBox σ β I) = (P.modulus β)⁻¹ ^ card n * P.modulus t ^ (s + k) :=
-    hκ_card ▸ volume_scaledIdealBox_eq σ β t hI_eq
-  -- In the product of the indices of `I` and of the content with the volume of the box, the powers
-  -- of `modulus t` cancel.
-  grw [hμ_le, hI_card, h_vol.measure_preimage_le, h_box, h_index]
-  · calc
-      _ = ((P.modulus t)⁻¹ * (P.modulus β)⁻¹) ^ k *
-          ((P.modulus t)⁻¹ ^ s * ((P.modulus β)⁻¹ ^ card n * P.modulus t ^ (s + k))) := by
-        simp [ENNReal.mul_inv]
-      _ = (P.modulus β)⁻¹ ^ (card n + k) * (P.modulus t * (P.modulus t)⁻¹) ^ (s + k) := by ring
-      _ ≤ (P.modulus β)⁻¹ ^ (card n + k) := by grw [(P.modulus t).mul_inv_le_one, one_pow, mul_one]
-  · exact_mod_cast hI_ne.pos
+  obtain ⟨rfl, hκ, hμ_le⟩ := hd
+  obtain ⟨U, hU⟩ : star V ∈ intGL ι integers :=
+    mem_intGL.2 ⟨hV.isIntMatrix.conjTranspose, hV.isIntMatrix_inv.conjTranspose⟩
+  have hβ : (P.modulus β)⁻¹ = (distribHaarChar A β : ℝ≥0∞)⁻¹ := by
+    simp [modulus_eq_inv_genIndex, genIndex, ofReal_inv_of_pos, distribHaarChar_pos]
+  have hci (p : κ → A) : P.contentIndex i p = P.integers.contentIndex volume i p := by
+    by_cases hp : IsUnit (p i) <;> simp [contentIndex, hp]
+  simp_rw [← star_eq_conjTranspose, ← Units.coe_star, ← hU, hci, idealZeta,
+    ← Module.submoduleZeta_def, hβ]
+  exact P.integers.setLIntegral_contentIndex_pow_le (isValuationPair_iff.1 isValuationPair)
+    isCompact_O volume_O P.ae_isUnit σ i U β hκ hμ_le
 
 end IntegralPlace
 
