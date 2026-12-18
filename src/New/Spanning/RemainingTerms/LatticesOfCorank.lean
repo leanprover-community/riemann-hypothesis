@@ -1,14 +1,12 @@
 module
 
-import Mathlib.CategoryTheory.Shift.Basic
-import Mathlib.RingTheory.PicardGroup
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import Lib.General.LinearAlgebra.PartnerAlgebra
 public import New.Spanning.RemainingTerms.Data
 import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Reduction.DefiniteClassSums
-import New.Spanning.RemainingTerms.FramesOverLattice
+import New.Spanning.RemainingTerms.FrameParts
 import New.Spanning.Unfolding.Climbing
-import New.Spanning.Unfolding.ReducedPoints
 
 /-!
 # Sums over lattices of given corank and small discriminant
@@ -299,97 +297,7 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
 
 section
 
-variable {R : Type} [CommRing R] {O : Subring R}
-
-/-- A vector lies in `d O ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
-lemma mem_smul_intVectors_iff {ι : Type} {d : Rˣ} {v : ι → R} :
-    v ∈ d • intVectors O ι ↔ d⁻¹ • v ∈ intVectors O ι :=
-  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors O ι : Set _))
-
-/-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
-`firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
-of `U` are, and if their values on `m A`, divided by `d`, differ by a combination of the rows of
-`A` with integral coefficients. -/
-lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π] {r l : ℕ}
-    {e : Fin r ⊕ Fin l ≃ π} {U : GL π R} (hU : U ∈ intGL π O)
-    {A : GL (Fin r) R} {d : Rˣ} {v w : π → R}
-    (h_rows : d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val) ∈
-      colLattice O A.valᵀ)
-    (h_rest : (fun i : Fin l ↦ (v ᵥ* U.val) (e (.inr i)) - (w ᵥ* U.val) (e (.inr i))) ∈
-      d • intVectors O (Fin l)) :
-    v - w ∈ d • intVectors O π := by
-  obtain ⟨s, hs_int, hs : A.valᵀ *ᵥ s =
-    d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val)⟩ := h_rows
-  let z : π → R := d⁻¹ • (v - w)
-  have h_first : z ᵥ* firstCols e U = s := by
-    refine vecMul_injective_of_isUnit A.isUnit ?_
-    change (z ᵥ* firstCols e U) ᵥ* A.val = s ᵥ* A.val
-    rw [← mulVec_transpose A.val s, hs, vecMul_vecMul, smul_vecMul, sub_vecMul, smul_sub]
-  have h_values : z ᵥ* U.val ∈ intVectors O π := by
-    intro p
-    obtain ⟨i | i, rfl⟩ := e.surjective p
-    · rw [show (z ᵥ* U.val) (e (.inl i)) = s i from congrFun h_first i]
-      exact hs_int i
-    · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
-        mem_smul_intVectors_iff.1 h_rest i
-  exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
-
-end
-
-section
-
 variable [HasEnoughRootsOfUnity E 5040]
-
-/-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
-unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
-`L` be its sublattice with the basis `m A`. For `a` in a set `B` let `Y a` be integral linear forms
-whose values on `L` are divisible by the integral idele `d` and which are pairwise incongruent
-modulo `d`. Then `B` has at most `[det A] [d] ^ l` elements, where `[·]` is the generalised index
-and `[det A]` is the index of `L` in the primitive sublattice. -/
-lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : Set α}
-    (Y : α → π → 𝔸f E) {m : Matrix π (Fin r) (𝔸f E)} {A : GL (Fin r) (𝔸f E)} {d : (𝔸f E)ˣ}
-    (hY : ∀ a ∈ B, Y a ∈ intVectors (Ô E) π) (hm : IsPrimitiveMatrix (Ô E) m)
-    (h_rank : r + l = card π) (hA : IsIntMatrix (Ô E) A.val) (hd : d.val ∈ Ô E)
-    (h_kills : ∀ a ∈ B, Y a ᵥ* (m * A.val) ∈ d • intVectors (Ô E) (Fin r))
-    (h_incongruent : ∀ a ∈ B, ∀ b ∈ B, Y a - Y b ∈ d • intVectors (Ô E) π → a = b) :
-    B.encard ≤ ENNReal.ofReal (genIndex A.val.det * genIndex d.val ^ l) := by
-  classical
-  -- Extend `m` to a basis `U` of `Ô ^ π`, and write the values of `Y a` on `m A` as `d W a`. The
-  -- class of `W a` modulo the rows of `A` fixes the values on `m` modulo `d`, and the values on the
-  -- other `l` basis vectors have `[d] ^ l` classes modulo `d`.
-  let e : Fin r ⊕ Fin l ≃ π := equivOfCardEq (by simpa using h_rank)
-  obtain ⟨U, hU, rfl⟩ : ∃ U ∈ intGL π (Ô E), m = firstCols e U :=
-    (isValuationPair_Ô.exists_firstCols_iff e).2 hm
-  let W (a : α) : Fin r → 𝔸f E := d⁻¹ • Y a ᵥ* (firstCols e U * A.val)
-  let rest (a : α) (i : Fin l) : 𝔸f E := (Y a ᵥ* U.val) (e (.inr i))
-  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) :=
-    fun i ↦ hU.isIntMatrix.vecMul (hY a ha) (e (.inr i))
-  have hW_int (a : α) (ha : a ∈ B) : W a ∈ intVectors (Ô E) (Fin r) :=
-    mem_smul_intVectors_iff.1 (h_kills a ha)
-  have hA_pos : 0 < genIndex A.val.det := genIndex_pos A.det
-  have h_index : (submoduleIndex (colLattice (Ô E) A.valᵀ) (intVectors (Ô E) (Fin r)) : ℝ) =
-      genIndex A.val.det := by
-    rw [← det_transpose]
-    exact submoduleIndex_colLattice_intVectors (M := transposeGL A) hA.transpose
-  have h_unique (a : α) (ha : a ∈ B) (b : α) (hb : b ∈ B)
-      (h_rows : W a - W b ∈ colLattice (Ô E) A.valᵀ)
-      (h_rest : rest a - rest b ∈ d • intVectors (Ô E) (Fin l)) : a = b :=
-    h_incongruent a ha b hb (sub_mem_smul_intVectors_of_values hU h_rows h_rest)
-  -- Sort the forms by the class of `W a`, and those in one such class by the class of `rest a`.
-  have h_class (C : Set α) (hC : C ⊆ B)
-      (h_rows : ∀ a ∈ C, ∀ b ∈ C, W a - W b ∈ colLattice (Ô E) A.valᵀ) :
-      C.encard ≤ ENNReal.ofReal (genIndex d.val ^ l) := by
-    refine (encard_le_of_coloring (fun a (_ : Unit) ↦ rest a) (submoduleIndex_smul_ne_zero (c := d))
-      (fun a ha _ ↦ h_rest_int a (hC ha)) (x := 1) fun D hD _ _ h_rest ↦ ?_).trans_eq ?_
-    · have h_single : D.encard ≤ 1 := Set.encard_le_one_iff.2 fun a b ha hb ↦
-        h_unique a (hC (hD ha)) b (hC (hD hb)) (h_rows a (hD ha) b (hD hb)) (h_rest a ha b hb ())
-      exact_mod_cast h_single
-    · rw [submoduleIndex_smul_intVectors hd, card_unit, pow_one, mul_one, Fintype.card_fin]
-  have h_finite : submoduleIndex (colLattice (Ô E) A.valᵀ) (intVectors (Ô E) (Fin r)) ≠ 0 :=
-    mod_cast h_index.trans_ne hA_pos.ne'
-  refine (encard_le_of_coloring (fun a (_ : Unit) ↦ W a) h_finite (fun a ha _ ↦ hW_int a ha)
-    fun C hC _ _ h_rows ↦ h_class C hC fun a ha b hb ↦ h_rows a ha b hb ()).trans_eq ?_
-  rw [h_index, card_unit, pow_one, ofReal_mul hA_pos.le]
 
 /-- Let `E` contain a primitive 5040th root of unity, and let `S` be filling data over `E` with
 prime `N = π π̄` and `π̄ = S.piN`. The set `S.LatticeStabilizerCoset` is the quotient of `stdLevel`,
@@ -408,31 +316,43 @@ lemma encard_rowVanishesModPiN_le (u : Gf E 𝔰.κ) {y : S.LatticeStabilizerCos
     {φ : S.LatticeStabilizerCoset | S.RowVanishesModPiN u (y φ)
         (colLattice (Ô E) ((sublatticeBasis u.val.val_inv V).val * A.val))}.encard ≤
       ENNReal.ofReal (genIndex A.val.det * (S.N ^ numInfPlaces E) ^ l) := by
-  -- Count the rows `k₀` of the `(y φ)⁻¹` modulo `piN`; congruent rows belong to one coset.
+  -- Extend `u⁻¹ m` to `U ∈ GL_κ(Ô)` and lift `A`, `π̄`, and the rows `k₀` of `(y φ)⁻¹` to `Ô`.
   let m : Matrix 𝔰.κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis u.val.val_inv V).val
   let B : Set S.LatticeStabilizerCoset :=
     {φ | S.RowVanishesModPiN u (y φ) (colLattice (Ô E) (m * A.val))}
-  let row (φ : S.LatticeStabilizerCoset) : 𝔰.κ → 𝔸f E :=
-    (((y φ)⁻¹ : stdLevel E 𝔰.κ) : Gf E 𝔰.κ).val.val 𝔰.k₀
-  have h_kills (φ : S.LatticeStabilizerCoset) (hφ : φ ∈ B) : row φ ᵥ* (u.val.inv * m * A.val) ∈
-      S.piN • intVectors (Ô E) (Fin (finrank E V)) := by
-    rw [Matrix.mul_assoc]
-    have h_entry (i : Fin (finrank E V)) : ∃ a ∈ Ô E,
-        (row φ ᵥ* (u.val.inv * (m * A.val))) i = S.piN * a :=
-      mem_span_singleton_iff_exists_mul.1 (hφ _ (col_mem_colLattice i))
-    choose a ha h_value using h_entry
-    exact ⟨a, ha, (funext h_value).symm⟩
-  have h_apart (φ : S.LatticeStabilizerCoset) (_ : φ ∈ B) (φ' : S.LatticeStabilizerCoset)
-    (_ : φ' ∈ B)
-      (h_congr : row φ - row φ' ∈ S.piN • intVectors (Ô E) 𝔰.κ) : φ = φ' := by
-    obtain ⟨a, ha, h_value⟩ := h_congr
+  let e : Fin (finrank E V) ⊕ Fin l ≃ 𝔰.κ := equivOfCardEq (by simp [h_rank])
+  obtain ⟨_, ⟨U₀, rfl⟩, hU⟩ := (isValuationPair_Ô.exists_firstCols_iff e).2
+    (isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V)
+  let A₀ : Matrix _ _ (Ô E) := .of fun i j ↦ ⟨A.val i j, hA i j⟩
+  let d₀ : Ô E := ⟨S.piN.val, S.piN_mem⟩
+  let row (φ : S.LatticeStabilizerCoset) (j : 𝔰.κ) : Ô E :=
+    ⟨(((y φ)⁻¹ : Gf E 𝔰.κ) : Matrix 𝔰.κ 𝔰.κ (𝔸f E)) 𝔰.k₀ j, (y φ).property.isIntMatrix_inv 𝔰.k₀ j⟩
+  -- Forms vanishing on `m A` modulo `π̄` vanish on `(u⁻¹ m) A` over `Ô`.
+  have h_kills φ (hφ : φ ∈ B) : ∃ w, row φ ᵥ* (firstCols e U₀ * A₀) = d₀ • w := by
+    choose a ha hval using fun i ↦ mem_span_singleton_iff_exists_mul.1 (hφ _ (col_mem_colLattice i))
+    refine ⟨fun i ↦ ⟨a i, ha i⟩, funext fun i ↦ Subtype.ext ?_⟩
+    change (Ô E).subtype (∑ x, row φ x * ∑ j, U₀.val x (e (.inl j)) * A₀ j i) =
+      (Ô E).subtype (d₀ * ⟨a i, ha i⟩)
+    simp only [map_sum, map_mul, Subring.coe_subtype, A₀, d₀, of_apply]
+    rw [← hval i, ← col_mul_eq_mulVec_col, ← Matrix.mul_assoc, hU]; rfl
+  -- Congruent rows `k₀` modulo `π̄` belong to the same coset in `S.LatticeStabilizerCoset`.
+  have h_apart φ φ' : (∃ a, row φ - row φ' = d₀ • a) → φ = φ' := fun ⟨a, ha⟩ ↦ by
     rw [← hy φ, ← hy φ']
     refine QuotientGroup.eq.2 (inv_mul_mem_of_inverseRowsCongruent (colLattice_le fun i ↦ ?_))
     -- Entry `i` of the difference of the two rows is `π̄ a i`.
-    exact mem_span_singleton_iff_exists_mul.2 ⟨a i, ha i, (congrFun h_value i).symm⟩
-  rw [← S.genIndex_piN_eq_pow]
-  exact encard_le_of_vecMul_mem_smul row (fun φ _ ↦ (y φ).property.isIntMatrix_inv 𝔰.k₀)
-    (isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V) h_rank hA S.piN_mem h_kills h_apart
+    refine mem_span_singleton_iff_exists_mul.2 ⟨(a i).val, (a i).2, ?_⟩
+    exact (map_sub (Ô E).subtype (row φ i) (row φ' i)).symm.trans <|
+      (congrArg (Ô E).subtype (congrFun ha i)).trans (map_mul (Ô E).subtype d₀ ⟨(a i).val, (a i).2⟩)
+  -- Apply Tau Ceti's bound on forms vanishing modulo `π̄` and match the generalised indices.
+  have h_bound := FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul e U₀ (A := A₀)
+    A.det.isUnit (d := d₀) S.piN.isUnit (B := B) row h_kills fun φ _ φ' _ ↦ h_apart φ φ'
+  have h_idx (g : Ô E) (hg : IsUnit (g : 𝔸f E)) :
+      (FiniteAdeleRing.genIndex E g : ℝ) = genIndex (g : 𝔸f E) := by
+    rw [genIndex_eq_card isOpen_Ô isCompact_Ô g.2 hg, FiniteAdeleRing.genIndex_eq_cardQuot hg]
+    exact Rat.cast_natCast _
+  rw [← S.genIndex_piN_eq_pow, ← h_bound.1.cast_ncard_eq, ENat.toENNReal_coe, ← ofReal_natCast,
+    ← h_idx ⟨A.val.det, hA.det_mem⟩ A.det.isUnit, ← h_idx d₀ S.piN.isUnit]
+  exact ofReal_le_ofReal (by exact_mod_cast h_bound.2)
 
 /-- Let `E` contain a primitive 5040th root of unity, and let `S` be filling data over `E` with
 prime `N = π π̄` and `π̄ = S.piN`. The set `S.LatticeStabilizerCoset` is the quotient of `stdLevel`,
