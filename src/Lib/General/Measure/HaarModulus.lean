@@ -207,10 +207,8 @@ lemma map_addHaar_eq_smul_of_semiconj (μ : Measure B) [μ.IsAddHaarMeasure] {ν
     rw [h_unique, smul_comm c, ← hν]
     simp (disch := fun_prop) only [Measure.map_smul]
   have hφ : φ = e.symm ∘ ψ ∘ e := funext fun x ↦ by simp [← h_semiconj]
-  calc μ.map φ = ((μ.map e).map ψ).map e.symm := by
-        rw [hφ, Measure.map_map hψ (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-    _ = c • (μ.map e).map e.symm := by simp (disch := fun_prop) only [h_map, Measure.map_smul]
-    _ = c • μ := by simp (disch := fun_prop) [Measure.map_map, comp_def]
+  simpa (disch := fun_prop) [Measure.map_map, Measure.map_smul, hφ, comp_def] using
+    congrArg (Measure.map e.symm) h_map
 
 /-- `MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul` with the scalar written as
 `ENNReal.ofReal` of a real number: `a : G` pushes a Haar measure `ν` on `A` forward to `ν`
