@@ -188,6 +188,8 @@ def HasSimpleZero (g : GL n (LocField w)) : Prop :=
 abbrev residueKer (z : Matrix m n (LocField w)) : Submodule (ResField w) (n → ResField w) :=
   (z.map residueOrZero).mulVecLin.ker
 
+/-- On an element of the local integer ring `LocInt w`, `residueOrZero` agrees with the canonical
+residue map `residue (LocInt w)`. -/
 lemma residueOrZero_coe (y : LocInt w) : residueOrZero y.val = residue (LocInt w) y :=
   dite_eq_left y.prop
 
@@ -199,6 +201,8 @@ lemma residueOrZero_eq_zero {x : LocField w} : residueOrZero x = 0 ↔ v x ≠ 1
   -- An integral element has residue `0` exactly when its valuation is `< 1`.
   exact (forall_congr' fun _ ↦ residue_eq_zero_iff_valuation_lt_one).trans (by grind)
 
+/-- For an integral element `x` of `LocField w` (`v x ≤ 1`), its reduction `residueOrZero x`
+vanishes if and only if `x` lies in the maximal ideal (`v x < 1`). -/
 lemma residueOrZero_eq_zero_iff_lt {x : LocField w} (hx_le : v x ≤ 1) :
     residueOrZero x = 0 ↔ v x < 1 :=
   residueOrZero_eq_zero.trans hx_le.lt_iff_ne.symm
@@ -323,6 +327,9 @@ lemma exists_residueKer_eq_and_inv_mul_mem_localIntGL (hg : g ∈ basicDoubleCos
   exact Set.smul_mem_smul_set_iff (a := reduceGL l) (s := (U : Set (n → ResField w)))
 
 omit [DecidableEq n] in
+/-- Every subspace `U` of `(ResField w) ^ n` admits a subset of basis indices of cardinality
+`finrank (ResField w) U`, providing the support for a diagonal representative in the same double
+coset. -/
 lemma exists_card_eq_finrank : ∃ s : Finset n, #s = finrank (ResField w) U := by
   obtain ⟨s, -, hs⟩ := exists_subset_card_eq (U.finrank_le.trans_eq (finrank_pi _))
   exact ⟨s, hs⟩
@@ -350,6 +357,8 @@ double coset, K = GL_n(O_w). -/
 def basicCosetRep : GL n (LocField w) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose
 
+/-- First defining property of `basicCosetRep U`: it lies in the basic double coset of index
+`finrank (ResField w) U`, pairing with `residueKer_basicCosetRep`. -/
 lemma basicCosetRep_mem_basicDoubleCoset :
     basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
@@ -392,6 +401,8 @@ lemma basicDoubleCoset_eq (hg : g ∈ basicDoubleCoset n w j) :
   · rintro ⟨k, hk, k', hk', rfl⟩
     exact mul_mul_mem_basicDoubleCoset hg hk hk'
 
+/-- The index `j` of a nonempty basic double coset `basicDoubleCoset n w j` cannot exceed `#n`,
+since `j` is the dimension of the residue kernel in `(ResField w) ^ n`. -/
 lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
     j ≤ Fintype.card n := by
   simp [← finrank_residueKer hg, finrank_ker_mulVecLin]
