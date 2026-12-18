@@ -431,34 +431,32 @@ lemma exists_isLieLine {R : Type} [CommRing R] [IsLocalRing R] [Algebra R k]
 `ρ : 𝓞 E → k` and an integer `b` be such that `L` is a line of tangent vectors at `0` of
 `x.groupScheme` over `k` on which `𝓞 E` acts through `ρ` and into which `star D.β - b` maps all
 tangent vectors. Let `d` in `𝓞 E` satisfy `ρ d = 0` and be coprime to `star D.β - b`, and let
-`ι : Spec S ⟶ x.groupScheme` be the kernel of `d`: a monomorphism over `Spec R` that is killed by
-`d` and through which every point killed by `d` factors. Then at each `k`-point `o` of `Spec S`
-there is a function `T` in `S` such that every tangent vector at `o` (a `k[ε]`-point reducing to
-`o`) along which `T` has zero derivative is itself zero. -/
+`ι : Spec S ⟶ x.groupScheme` be the kernel of `d`, with `S` finite over `R`
+(`New.Variety.IsFiniteKernelRing`). Then at each `k`-point `o` of `Spec S` there is a function `T`
+in `S` such that every tangent vector at `o` (a `k[ε]`-point reducing to `o`) along which `T` has
+zero derivative is itself zero. -/
 lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
     {x : ThetaObject X (Spec (.of R))} {ρ : 𝓞 E →+* k} {b : ℤ}
     {L : k →+ (specOver R k[ε] ⟶ x.groupScheme)} (hL : IsLieLine x ρ b L) {d : 𝓞 E} (hd : ρ d = 0)
-    (h_coprime : IsCoprime d (star D.β - b)) {S : Type} [CommRing S] [Algebra R S]
-    (ι : specOver R S ⟶ x.groupScheme) [Mono ι.left] (h_ker : d • ι = 0)
-    (h_lift : ∀ ⦃W : Over (Spec (.of R))⦄ (w : W ⟶ x.groupScheme), d • w = 0 →
-      ∃ u : W ⟶ specOver R S, u ≫ ι = w)
-    (o : S →ₐ[R] k) :
+    (h_coprime : IsCoprime d (star D.β - b)) {S : CommAlgCat R} {ι : specOver R S ⟶ x.groupScheme}
+    (hι : IsFiniteKernelRing (d • 𝟙 x.groupScheme) S ι) (o : S →ₐ[R] k) :
     ∃ T : S, ∀ v : S →ₐ[R] k[ε],
       (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0 := by
   -- Every tangent vector of `Spec S` at `o` is a multiple of one vector `v₀`.
   obtain ⟨r, c, hc⟩ : ∃ r c : 𝓞 E, r * d + c * (star D.β - b) = 1 := h_coprime
   have h_tors (W : Over (Spec (.of R))) (w : W ⟶ specOver R S) : d • w ≫ ι = 0 := by
-    simpa using w ≫= h_ker
+    simpa using w ≫= hι.comp_eq_zero
   -- `p` is the zero tangent vector at `o`, and `v₀` its translate by the generator `L 1`.
   let p : specOver R k[ε] ⟶ x.groupScheme := specOver.map ((inlAlgHom R k k).comp o) ≫ ι
   obtain ⟨v₀, hv₀⟩ : ∃ v₀ : S →ₐ[R] k[ε], specOver.map v₀ ≫ ι = L 1 + p :=
     specOver.map_bijective.surjective.exists.mp
-      (h_lift (L 1 + p) (by simp [p, hL.smul_apply, hd, h_tors]))
+      (hι.exists_comp_eq (L 1 + p) (by simp [p, hL.smul_apply, hd, h_tors]))
   -- `T` is any function with nonzero derivative along `v₀`, if there is one
   obtain ⟨T, hT⟩ : ∃ T : S, (v₀ T).snd = 0 → ∀ a : S, (v₀ a).snd = 0 :=
     forall_imp_iff_exists_imp.mp id
   refine ⟨T, fun v hv hvT a ↦ ?_⟩
   -- As `c * (star β - b) = 1` on points of `Spec S`, `v - p = L m` for some `m`: `v = m • v₀`.
+  have : IsClosedImmersion ι.left := hι.isClosedImmersion
   have : Mono ι := Over.mono_of_mono_left ι
   have h_tangent : specOver.map (fstHom R k k) ≫ (c • (specOver.map v ≫ ι - p)) = 0 := by
     simp [p, hv, AddGrpObj.comp_sub, specOver.map_comp_assoc, sub_eq_zero_of_eq, cancel_mono,
@@ -485,23 +483,20 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
 
 /-- Let `y` be an object over a local ring `R`, and let `ρ : 𝓞 E → k` be `y.baseHom` followed by
 `R → k`. Let `ρ` send `β` to the integer `b`, with `β - b` coprime to `star β - b`. Let
-`ι : Spec S → y.groupScheme` be the kernel of `(β - b) ^ (M + 1)`: a closed immersion killed by it,
-through which every point that it kills factors. Let `o` be a `k`-point of `Spec S`. Some function
-`T` on `Spec S` has nonzero derivative along every nonzero tangent vector at `o`. -/
-lemma exists_detecting_tangent_vectors {R S : Type} [CommRing R] [IsLocalRing R] [Algebra R k]
-    [CommRing S] [Algebra R S] (y : ThetaObject X (Spec (.of R))) {ρ : 𝓞 E →+* k}
+`ι : Spec S → y.groupScheme` be the kernel of `(β - b) ^ (M + 1)`, with `S` finite over `R`
+(`New.Variety.IsFiniteKernelRing`), and let `o` be a `k`-point of `Spec S`. Some function `T` on
+`Spec S` has nonzero derivative along every nonzero tangent vector at `o`. -/
+lemma exists_detecting_tangent_vectors {R : Type} [CommRing R] [IsLocalRing R] [Algebra R k]
+    (y : ThetaObject X (Spec (.of R))) {ρ : 𝓞 E →+* k}
     (hρ : ρ = (algebraMap R k).comp y.baseHom) {b : ℤ} (hb : ρ (D.β - b) = 0)
-    (h_coprime : IsCoprime (D.β - b) (star D.β - b)) {M : ℕ} {ι : specOver R S ⟶ y.groupScheme}
-    [IsClosedImmersion ι.left] (ι_ker : ι ≫ ((D.β - b) ^ (M + 1) • 𝟙 y.groupScheme) = 0)
-    (ι_lift : ∀ ⦃W : Over (Spec (.of R))⦄ (w : W ⟶ y.groupScheme),
-      w ≫ ((D.β - b) ^ (M + 1) • 𝟙 y.groupScheme) = 0 → ∃ u : W ⟶ specOver R S, u ≫ ι = w)
-    (o : S →ₐ[R] k) :
+    (h_coprime : IsCoprime (D.β - b) (star D.β - b)) {M : ℕ} {S : CommAlgCat R}
+    {ι : specOver R S ⟶ y.groupScheme}
+    (hι : IsFiniteKernelRing ((D.β - b) ^ (M + 1) • 𝟙 y.groupScheme) S ι) (o : S →ₐ[R] k) :
     ∃ T : S, ∀ v : S →ₐ[R] k[ε],
       (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0 := by
   obtain ⟨L, hL⟩ := exists_isLieLine y hρ hb
   have h_pow : ρ ((D.β - b) ^ (M + 1)) = 0 := by simp [pow_succ, hb]
-  exact hL.exists_detects_tangent h_pow h_coprime.pow_left ι (by simpa using ι_ker)
-    (fun W w hw ↦ ι_lift w (by simp [hw])) o
+  exact hL.exists_detects_tangent h_pow h_coprime.pow_left hι o
 
 section VanishesAlong
 
@@ -657,18 +652,16 @@ private lemma map_eq_zero_of_vanishesAlong_of_sections {J : Type} {κ : J → Ad
     simpa [hz', hu, specMap, ← Spec.map_comp_assoc, -Spec.map_comp] using hl
   exact h_kill (mem_span_singleton_self F)
 
-/-- A torsion section of `y.groupScheme` that `d` kills factors through any
-`ι : Spec S → y.groupScheme` through which every point killed by `d` factors: it is given by a
-`V`-point `θ` of `Spec S`. -/
+/-- A torsion section of `y.groupScheme` that `d` kills factors through the kernel
+`ι : Spec S → y.groupScheme` of `d`: it is given by a `V`-point `θ` of `Spec S`. -/
 private lemma exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero {S : CommAlgCat V}
     {ι : specOver V S ⟶ y.groupScheme} {d : 𝓞 E}
-    (ι_lift : ∀ ⦃W : Over (Spec (.of V))⦄ (w : W ⟶ y.groupScheme),
-      w ≫ (d • 𝟙 y.groupScheme) = 0 → ∃ u : W ⟶ specOver V S, u ≫ ι = w)
+    (hι : IsFiniteKernelRing (d • 𝟙 y.groupScheme) S ι)
     {s : AdelicTorsion E D.Index} (hs : d • s = 0) :
     ∃ θ : S →ₐ[V] V, Spec.map (ofHom θ) ≫ ι.left = (e.torsionPoint s).left := by
   obtain ⟨θ, hθ⟩ : ∃ θ : S →ₐ[V] V,
       specOver.map θ ≫ ι = toUnit (specOver V V) ≫ e.torsionPoint s :=
-    specOver.map_bijective.surjective.exists.mp (ι_lift _ (by simp [hs, ← map_smul]))
+    specOver.map_bijective.surjective.exists.mp (hι.exists_comp_eq _ (by simp [hs, ← map_smul]))
   exact ⟨θ, by simpa [specOver.map, OverMorphism.ext_iff] using hθ⟩
 
 /-- Let the sections `e.torsionPoint (κ i)` factor through the closed immersion `ι` as distinct
@@ -746,8 +739,9 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
     exact not_isCoprime_zero_zero (by rwa [h_eq, h_star] at h_coprime)
   have h_isog : IsIsogeny ((D.β - b) ^ (M + 1) • 𝟙 y.groupScheme) :=
     y.isIsogeny_smul_id (pow_ne_zero (M + 1) h_ne)
-  obtain ⟨S, ι, hS_finite, hS_flat, hι_closed, ι_ker, ι_lift⟩ :=
+  obtain ⟨S, ι, hι⟩ :=
     exists_finite_kernel_ring (f := (D.β - b) ^ (M + 1) • 𝟙 y.groupScheme) inferInstance
+  have ⟨hS_finite, hS_flat, hι_closed, _, ι_lift⟩ := hι
   obtain ⟨z', rfl⟩ := ι_lift z (by simp [mul_smul, hz, pow_succ'])
   -- The point `z'` is `Spec` of a ring map `γ` compatible with `φ`, as is every point of `Spec S`.
   obtain ⟨γ, hγ, hz'⟩ : ∃ γ : of S ⟶ of B,
@@ -757,8 +751,7 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
   -- Now `z` is given by a ring map `γ : S → B`, and `o = π ∘ γ`.
   let o : S →ₐ[V] k :=
     { toRingHom := .comp π γ.hom, commutes' := by simp [hγ, algebraMap_toAlgebra] }
-  obtain ⟨T, hT⟩ :=
-    exists_detecting_tangent_vectors y ho.baseHom_eq_comp hb h_coprime ι_ker ι_lift o
+  obtain ⟨T, hT⟩ := exists_detecting_tangent_vectors y ho.baseHom_eq_comp hb h_coprime hι o
   let t : B := algebraMap k B (o T) - γ T
   refine ⟨t, by simp [t, o], fun J c c_inj c_mem ↦ ?_⟩
   -- The sections `e.torsionPoint (c i)` lie in `Spec S`; they are the distinct algebra maps `θ i`.
@@ -766,7 +759,7 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
       ∃ θ : S →ₐ[V] V, Spec.map (ofHom θ) ≫ ι.left = (e.torsionPoint (c i)).left := by
     have h_killed : (D.β - b) ^ (M + 1) • c i = 0 := by
       rw [pow_succ, mul_smul, (mem_torsionBySet_iff _ _).mp (c_mem i) ⟨_, hb⟩, smul_zero]
-    exact exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero e ι_lift h_killed
+    exact exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero e hι h_killed
   choose θ hθ using h_sections
   have θ_inj : θ.Injective := fun i j h_eq ↦
     c_inj (e.injective (by simp [← hθ, h_eq, OverMorphism.ext_iff]))
