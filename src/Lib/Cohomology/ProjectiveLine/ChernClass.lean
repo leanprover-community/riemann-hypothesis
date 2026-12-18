@@ -710,18 +710,14 @@ private def rowDet (p p' : projLine B) : B :=
 private lemma map_rowDet (p p' : projLine B) :
     f (rowDet p p') = (rowUnit f (.of p + .of p')).down.toMul.val *
       rowDet (projLine.map f p) (projLine.map f p') := by
-  have h_fst (r : projLine B) : f (unimodularRow r).fst =
-      (rowUnit f (.of r)).down.toMul.val * (unimodularRow (projLine.map f r)).fst :=
-    congrArg Prod.fst (unimodularRow_map f r)
-  have h_snd (r : projLine B) : f (unimodularRow r).snd =
-      (rowUnit f (.of r)).down.toMul.val * (unimodularRow (projLine.map f r)).snd :=
-    congrArg Prod.snd (unimodularRow_map f r)
+  have h_row (r : projLine B) := Prod.ext_iff.mp (unimodularRow_map f r)
+  simp only [Prod.map_fst, Prod.map_snd, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h_row
   -- The sum in `Gm` is the product of the units.
   have h_add : (rowUnit f (.of p + .of p')).down.toMul.val =
       (rowUnit f (.of p)).down.toMul.val * (rowUnit f (.of p')).down.toMul.val := by
     rw [map_add]
     rfl
-  simp only [rowDet, map_sub, map_mul, h_fst, h_snd, h_add]
+  simp only [rowDet, map_sub, map_mul, h_row, h_add]
   ring
 
 /-- Two points of the projective line are equal exactly when their rows have determinant zero. -/
