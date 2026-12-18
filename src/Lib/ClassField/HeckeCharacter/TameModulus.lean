@@ -99,19 +99,13 @@ elsewhere. -/
 lemma localChar_det (ξ : HeckeChar E) (k : ℤ) (g : Gf E n) :
     localChar P ξ k (atPlaces P g).val.det =
       ξ.val (detOn P g.val) * √(ideleAbs (detOn P g.val)) ^ k := by
-  -- Both sides are products over the places `w` of `P` of `ξ (t w) * √‖t w‖ ^ k`, where `t w` is
-  -- the idele with the component of the determinant of `g` at `w` and `1` elsewhere.
-  let t (w : P) : (𝔸 E)ˣ := locFullIdele w.val (GeneralLinearGroup.det (atPlace w.val g))
-  calc localChar P ξ k (atPlaces P g).val.det
-    _ = ∏ w : P, (ξ.val (t w) * √(ideleAbs (t w)) ^ k : ℂ) := by
-      rw [← GeneralLinearGroup.val_det_apply, localChar, MulChar.ofUnitHom_coe]
-      simp [t, g.val.map_det, atPlaces, atPlace, ideleAbs_locFullIdele, prod_mul_distrib]
-      -- The values of `ξ` agree factor by factor, by the definitions of `finPart` and
-      -- `locFullIdele`.
-      exact .inl rfl
-    _ = ξ.val (∏ w, t w) * √(ideleAbs (∏ w, t w)) ^ k := by
-      simp [t, Circle.coe_prod, Real.sqrt_prod, ideleAbs_locFullIdele, prod_zpow, prod_mul_distrib]
-    _ = _ := by rw [detOn_eq_prod, ← P.prod_coe_sort]
+  -- Expand the determinant idele over `P` and compare the two characters place by place.
+  rw [detOn_eq_prod, ← P.prod_coe_sort, ← GeneralLinearGroup.val_det_apply, localChar,
+    MulChar.ofUnitHom_coe]
+  simp [g.val.map_det, atPlaces, atPlace, Circle.coe_prod, Real.sqrt_prod,
+    ideleAbs_locFullIdele, prod_zpow, prod_mul_distrib]
+  -- The values of `ξ` agree by the definitions of `finPart` and `locFullIdele`.
+  exact .inl rfl
 
 /-- Every invertible matrix over the product of the completions at the ramified places
 `𝔠.ramifiedPlaces` is the family of components at `𝔠.ramifiedPlaces` of an element of the finite
