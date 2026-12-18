@@ -399,14 +399,15 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   · simp [comm]
   rintro ⟨hw, h_eq⟩
   -- Let `i` be the moved index of largest `l`, and `w j = i`; `w i` and `j` are moved too.
-  obtain ⟨i, hi, h_max⟩ := w.support.exists_max_image l
-    (nonempty_of_ne_empty (mt Perm.support_eq_empty_iff.1 h_ne))
+  obtain ⟨i, hi, h_max⟩ := w.supportFinset.exists_max_image l
+    (nonempty_of_ne_empty (mt Perm.supportFinset_eq_empty_iff.1 h_ne))
   obtain ⟨j, hj⟩ := w.surjective i
-  have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
+  have hwi_ne : w i ≠ i := Perm.mem_supportFinset_iff.1 hi
   have hwi : l (w i) < l i :=
-    (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
+    (h_max (w i) (Perm.apply_mem_supportFinset.2 hi)).lt_of_ne (hl.ne hwi_ne)
   have hj_ne_i : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
-  have hj_supp : j ∈ w.support := Perm.mem_support.2 fun h ↦ hj_ne_i (h.symm.trans hj)
+  have hj_supp : j ∈ w.supportFinset :=
+    Perm.mem_supportFinset_iff.2 fun h ↦ hj_ne_i (h.symm.trans hj)
   have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
@@ -547,7 +548,7 @@ private lemma blockDiagonal_toSquareBlock_eq_submatrix {A : Matrix n n ℂ}
   ext ⟨s, i, hi⟩ ⟨t, j, hj⟩
   by_cases hst : s = t
   · subst hst
-    simp [sigmaFiberEquiv, toSquareBlock_def]
+    simp [sigmaFiberEquiv]
   · have h_off := mem_blockDiagAlg.1 hA i j (by rwa [hi, hj])
     simp [sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
 
@@ -684,7 +685,7 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
       have h_blk_y : (fun τ ↦ (blocks y τ : Matrix (m τ) (m τ) ℂ)) = g := by
         rw [← hy]
         ext τ i j
-        exact (h_blk_eq y τ i j).trans (by simp [toSquareBlock_def])
+        exact (h_blk_eq y τ i j).trans (by simp)
       have h_comm : A * R y = R y * A := hA y
       dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk] at h_comm
       rw [h_blk_y, mul_smul_comm, smul_mul_assoc] at h_comm
@@ -824,7 +825,7 @@ lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (x : n → Circle) :
   have hδ_q (j : Fin (Fintype.card {i : n // ε i = τ})) : δ (q τ j) = (j : ℤ) := by
     simp [δ, lowerCount, (q τ j).property, filter_lt_eq_map_Iio q hq]
   congr with i j
-  simp [toSquareBlock_def, Z, (q τ _).property, hν_q, hδ_q, zpow_add₀, pow_add, mul_assoc]
+  simp [Z, (q τ _).property, hν_q, hδ_q, zpow_add₀, pow_add, mul_assoc]
 
 /-- Weyl's character formula for `K`. Let `l` be injective and `ν` dominant for `K` in the order of
 `l`: `ν b ≤ ν a` if `ε a = ε b` and `l b < l a` (this is `New.IsKDominant ε (-l) ν`). Let `χ x` be
