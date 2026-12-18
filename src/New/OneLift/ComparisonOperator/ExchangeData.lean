@@ -664,10 +664,14 @@ lemma hasHolGap_conjHolomorphicWeight :
   rw [kernelWeight_of_eq_one j τ pos] at kernel_gap
   omega
 
+/-- At every infinite place, `kernelWeight j` is `K`-dominant and has holomorphic gap
+`300 * nStar D` for `(D.signsW j, orderW j)` (`D.IsDominantWithGap`). -/
 lemma isDominantWithGap_kernelWeight :
     D.IsDominantWithGap (D.signsW j) (orderW j) (kernelWeight j) :=
   ⟨isKDominant_kernelWeight j, hasHolGap_kernelWeight j⟩
 
+/-- At every infinite place, `conjHolomorphicWeight j` is `K`-dominant and has holomorphic gap
+`300 * nStar D` for `(D.signsW j, orderW j)` (`D.IsDominantWithGap`). -/
 lemma isDominantWithGap_conjHolomorphicWeight :
     D.IsDominantWithGap (D.signsW j) (orderW j) (conjHolomorphicWeight j) :=
   ⟨isKDominant_conjHolomorphicWeight j, hasHolGap_conjHolomorphicWeight j⟩
