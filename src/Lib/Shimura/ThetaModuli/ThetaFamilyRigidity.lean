@@ -461,25 +461,6 @@ lemma exists_isTangentLog {b : ℤ} (hb : y.baseHom (D.β - b) = 0) :
   obtain ⟨V, z, m, h_lie, Y, ξ, k, hY_unit, hY_eigen, h_rank_one⟩ := X.signature b y
   exact ⟨signatureLog b z k, isTangentLog_of_signature hb h_lie hY_unit hY_eigen h_rank_one⟩
 
-/-- The five properties of a logarithm (`New.ThetaObject.exists_isTangentLog`) as one conjunction:
-(a) equivariance, (b) kernel, (c) additivity, (d) infinitesimal values, (e) naturality. -/
-lemma exists_tangent_log {b : ℤ} (hb : y.baseHom (D.β - b) = 0) :
-    ∃ ω : ∀ ⦃C : CommRingCat⦄ ⦃t : Spec C ⟶ Spec ⟨R⟩⦄, (Over.mk t ⟶ y.groupScheme) → C,
-      ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ] ⦃t : Spec C ⟶ Spec (CommRingCat.of R)⦄
-          ⦃x : Over.mk t ⟶ y.groupScheme⦄,
-      IsInfinitesimal ψ x →
-      (∀ c : 𝓞 E, ω (c • x) = preimage t (y.baseHom c) * ω x) ∧
-      (ω x = 0 → (Star.star D.β - b) • x = 0) ∧
-      (∀ ⦃x' : Over.mk t ⟶ y.groupScheme⦄, IsInfinitesimal ψ x' → ω (x + x') = ω x + ω x') ∧
-      ψ (ω x) = 0 ∧
-      ∀ ⦃C₁ : CommRingCat⦄ ⦃χ : C ⟶ C₁⦄ ⦃t₁ : Spec C₁ ⟶ Spec (CommRingCat.of R)⦄
-          (a : Over.mk (t₁ : Spec C₁ ⟶ Spec ⟨R⟩) ⟶ Over.mk t),
-        a.left = Spec.map χ →
-        ω (a ≫ x) = χ (ω x) := by
-  refine (exists_isTangentLog hb).imp fun ω h_log C C' ψ _ t x hx ↦ ?_
-  obtain ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩ := h_log hx
-  exact ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩
-
 /-- Let the object be over a local ring. Then the translation by an `m`-torsion point of a full
 structure lifts to `y.lineBundle.pow m`, the `m`-th power of the line bundle of `y`. -/
 lemma FullLevelStructure.exists_isTranslationLift (e : y.FullLevelStructure) {m : ℕ}

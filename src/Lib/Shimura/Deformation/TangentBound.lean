@@ -50,6 +50,9 @@ Notions from other files:
   y⟩ = (x + y)^*c − x^*c − y^*c + 0^*c in Pic T (`New.Pic.atPoint` is x ↦ x^*c).
 * `New.IsGroupBaseChange.pointEquiv`: For an O-compatible base change p : A' → A and an S'-scheme T,
   the O-linear bijection x ↦ p∘x from T-points of A' over S' to T-points of A over S.
+* `New.ThetaObject.IsTangentLog`: A logarithm ω of x along the line of the signature for an integer
+  b: on infinitesimal points it is additive and natural, turns the action of O_E into
+  multiplication, and star β - b kills its zeros.
 
 ## Relation to the literature
 
@@ -645,7 +648,7 @@ open NumberField in
 /-- The last step of the tangent bound. Let `k` be algebraically closed of prime characteristic,
 `x₀` rigid (`h_rig`), `𝓞 E` map to `k ⊕ M*` through `k` (`hρ`), and let `l ∈ M` be `0` as soon as
 the pull-back of `x` along `(a, φ) ↦ a + φ(l) ε` is constant (`h_const`). If for every `𝔭`-torsion
-point `y` (`𝔭 = ker x₀.baseHom`) with values in a finite local `k`-algebra the logarithm of
+point `y` (`𝔭 = ker x₀.baseHom`) with values in a finite local `k`-algebra the logarithm `ω` of
 `c • Y y` has second component `0` at `l`, then `l = 0`. -/
 private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (ringChar k).Prime]
     (h_rig : x₀.HasSpanningCoords)
@@ -657,20 +660,7 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
       Ideal.span {D.level} ⊔ ker x₀.baseHom * Ideal.span {↑(ringChar k), star D.β - b} = ⊤)
     (ω : ∀ ⦃C : CommRingCat⦄ ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄,
       (Over.mk s ⟶ x.groupScheme) → C)
-    (ω_smul : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
-      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
-      IsInfinitesimal ψ z → ∀ a : 𝓞 E, ω (a • z) = preimage s (inl (x₀.baseHom a)) * ω z)
-    (ω_ker : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
-      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
-      IsInfinitesimal ψ z → ω z = 0 → (star D.β - b) • z = 0)
-    (ω_red : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
-      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
-      IsInfinitesimal ψ z → ψ (ω z) = 0)
-    (ω_comp : ∀ ⦃C C' : CommRingCat⦄ ⦃ψ : C ⟶ C'⦄ [IsSqZeroExt ψ]
-      ⦃s : Spec C ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄ ⦃z : Over.mk s ⟶ x.groupScheme⦄,
-      IsInfinitesimal ψ z →
-      ∀ ⦃C₁ : CommRingCat⦄ ⦃χ : C ⟶ C₁⦄ ⦃s₁ : Spec C₁ ⟶ Spec (of (TrivSqZeroExt k (M →ₗ[k] k)))⦄
-        (a : Over.mk s₁ ⟶ Over.mk s), a.left = Spec.map χ → ω (a ≫ z) = χ (ω z))
+    (hω : x.IsTangentLog b ω)
     (Y : ∀ ⦃C : Type⦄ [CommRing C] [Algebra k C] [IsLocalRing C],
       (specOver k C ⟶ x₀.groupScheme) →
         (Over.mk (specMap (sqZeroMap (ofId k C))) ⟶ x.groupScheme))
@@ -739,7 +729,7 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
     simpa [← hs', hp.comp_toFamily, hz₀.comp_toFamily, ← hz.comp_toFamily, y', d, v, toSqZeroSpec,
       θ_red, pointEquiv, ← map_comp_assoc, -map_comp] using
       s' ≫= map ψ ≫= congr($(hY v).1 ≫ x.toFamily.1)
-  -- So `y ≫ G = (β' - b) c • y'`, which by `ω_ker` is zero once
+  -- So `y ≫ G = (β' - b) c • y'`. As `β' - b` kills the zeros of `ω`, this is zero once
   -- `ω (d ≫ c • Y v)`, which is `θ (ω (c • Y v))`, is zero.
   refine (G_agree _ y' y h_agree).trans (hz.isGroupBaseChange.pointEquiv.injective ?_)
   have v_tiny : IsInfinitesimal (ofHom (fstHom C C _).toRingHom) (c • Y v) :=
@@ -752,12 +742,14 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
   have h_lift : toSqZeroSpec C ≫ (t • Y v) = hp.isGroupBaseChange.pointEquiv (t • v) := by
     rw [ModuleObj.comp_smul, hY, map_smul]
   have h_snd : snd (ω (c • Y v)) l = 0 := by
-    simpa [smul_comm c, ω_smul v_tiny, (sub_mem_ker_iff _).mp ht] using
+    simpa [smul_comm c, (hω v_tiny).map_smul, hρ, (sub_mem_ker_iff _).mp ht] using
       congr(snd $(ω_lift ⟨t • v, htv⟩ (t • Y v) h_lift) l).symm.trans (hl C _)
-  -- the first component of `ω (c • Y v)` vanishes by `ω_red`, the second at `l` by `h_snd`
+  -- the first component of `ω (c • Y v)` vanishes as `c • Y v` is infinitesimal, the second at `l`
+  -- by `h_snd`
   have h_log : ω (d ≫ (c • Y v)) = 0 := by
-    simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
-  simpa [y', ← smul_smul] using ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
+    simpa [↓(hω v_tiny).naturality d rfl, h_snd, θ, ↓ lift_def] using (hω v_tiny).infinitesimal
+  simpa [y', ← smul_smul] using
+    (hω (v_tiny.precomp d rfl ψ θ_red)).smul_eq_zero_of_eq_zero h_log
 
 /-- The projection `(a, φ) ↦ (a.fst, fun l ↦ (φ l).fst)` from `k[ε] ⊕ Hom_k(M, k[ε])` to
 `k ⊕ Hom_k(M, k)` is a square-zero extension. -/
@@ -819,13 +811,10 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
   -- integer `b` with `D.β - b ∈ 𝔭` coprime to `star D.β - b`.
   obtain ⟨_, ⟨-, c, hc, hc_ne, t, ht, hct⟩, b, hb, h_coprime, h_level⟩ :=
     ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker hw
-  -- On points `y` infinitesimal for `ψ` the logarithm `ω` is additive and natural, takes values in
-  -- the kernel of `ψ` (`ω_red`), turns the action of `a` into multiplication by
-  -- `x₀.baseHom a` (`ω_smul`), and `ω y = 0` forces `(star D.β - b) • y = 0` (`ω_ker`).
-  choose ω ω_smul ω_ker ω_add ω_red ω_comp using by
-    simpa only [hρ, coe_comp, Function.comp_apply, ↓algebraMap_eq_inl', algebraMap_self,
-      RingHomCompTriple.comp_apply, mk_left] using
-      x.exists_tangent_log (b := b) (by simp [hρ, hb])
+  -- On points `y` infinitesimal for a square-zero extension `ψ` the logarithm `ω` is additive and
+  -- natural, takes values in the kernel of `ψ`, turns the action of `a` into multiplication by
+  -- `x₀.baseHom a`, and `ω y = 0` forces `(star D.β - b) • y = 0`.
+  obtain ⟨ω, hω⟩ := x.exists_isTangentLog (b := b) (by simp [hρ, hb])
   choose Y hY using exists_point_lift hp
   have c_Y_infinitesimal {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C]
       (y : placeTorsion x₀ C) : IsInfinitesimal (ofHom (fstHom C C _).toRingHom) (c • Y y.val) := by
@@ -842,22 +831,22 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
       ω (c • Y y.val) = ω (c • Z) := by
     have h_diff : IsInfinitesimal (ofHom (fstHom C C _).toRingHom) (Z - Y y.val) :=
       isInfinitesimal_of_comp_eq_zero _ (by simp [hY, hZ, AddGrpObj.comp_sub])
-    simpa [← smul_add, ω_smul h_diff, hc] using
-      (ω_add (h_diff.smul c) (c_Y_infinitesimal y)).symm
+    simpa [← smul_add, (hω h_diff).map_smul, hρ, hc] using
+      ((hω (h_diff.smul c)).map_add (c_Y_infinitesimal y)).symm
   let f (C : Type) [CommRing C] [Algebra k C] [IsLocalRing C] :
       placeTorsion x₀ C →ₛₗ[x₀.baseHom] M →ₗ[k] C :=
     { toFun y := snd (ω (c • Y y.val))
       map_add' y z := by
         simp [↓ω_lift (y + z) (Y y + Y z) (by rw [comp_add, hY, hY, Submodule.coe_add, map_add]),
-          ω_add (c_Y_infinitesimal y) (c_Y_infinitesimal z)]
+          (hω (c_Y_infinitesimal y)).map_add (c_Y_infinitesimal z)]
       map_smul' a y := by
         simp [↓ω_lift (a • y) (a • Y y)
             (by rw [ModuleObj.comp_smul, hY, Submodule.coe_smul, map_smul]), smul_comm c,
-          ω_smul (c_Y_infinitesimal y)] }
+          (hω (c_Y_infinitesimal y)).map_smul, hρ, ↓algebraMap_eq_inl'] }
   refine finrank_le_of_placeTorsion hw h_spec h_full f (fun φ y ↦ ?_) (fun y hy ↦ ?_) fun l hl ↦ ?_
   · -- Naturality: `sqZeroSpecMap φ ≫ Y y` is a lift of `placeTorsionMap φ y`.
     simp [f, ω_lift (placeTorsionMap φ y) _ (sqZeroSpecMap_point_lift hp φ (hY _)),
-      ← ModuleObj.comp_smul, ω_comp (c_Y_infinitesimal y) (sqZeroSpecMap φ) rfl]
+      ← ModuleObj.comp_smul, (hω (c_Y_infinitesimal y)).naturality (sqZeroSpecMap φ) rfl]
   · -- Tangent vectors: as `y` is `0` at `ε = 0`, we get a lift `Z'` of `y` vanishing at `ε = 0`,
     -- so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
     have : IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
@@ -865,10 +854,10 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
     obtain ⟨Z', (hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y),
         (Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z')⟩ :=
       exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero hp hy (Y y.val) (hY y.val)
-    simp [f, (ω_lift y Z' hZ').trans (ω_smul Z'_infinitesimal c), hc]
+    simp [f, (ω_lift y Z' hZ').trans ((hω Z'_infinitesimal).map_smul c), hρ, hc]
   -- Let all `f C y` kill `l`; then `l = 0` by the last step.
   exact eq_zero_of_forall_snd_logarithm_eq_zero hp h_rig hρ hc hc_ne ht hct hb h_coprime h_level
-    ω ω_smul ω_ker ω_red ω_comp Y hY ω_lift (h_const l) hl
+    ω hω Y hY ω_lift (h_const l) hl
 
 end New.Variety.TangentBound
 
