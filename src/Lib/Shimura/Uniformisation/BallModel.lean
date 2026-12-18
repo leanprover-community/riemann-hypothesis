@@ -209,6 +209,45 @@ private abbrev AnalyticFamily.periodComparison (f : AnalyticFamily D)
     (b₀ b : BallBase D.Index) : BallFibre E D.Index ≃L[ℝ] BallFibre E D.Index :=
   (f.torus b₀).realEquiv.symm.trans (f.torus b).realEquiv
 
+/-- The summand of the Poincaré series of the member `p.1` pulled back to the lattice of `b₀`
+via `f.periodComparison b₀`. -/
+private noncomputable abbrev AnalyticFamily.poincareSeriesTerm (f : AnalyticFamily D)
+    (b₀ : BallBase D.Index) (w : BallFibre E D.Index)
+    (p : BallBase D.Index × BallFibre E D.Index) (l : (f.torus b₀).latticeOver D.lagrangian) : ℂ :=
+  ((f.torus b₀).automorphyForm w
+        (p.2 - f.periodComparison b₀ p.1 w + f.periodComparison b₀ p.1 l) -
+      (f.torus b₀).automorphyForm l p.2 -
+      (f.torus b₀).automorphyForm l (f.periodComparison b₀ p.1 l) / 2).exp /
+    (f.torus b₀).multiplier l
+
+/-- The pulled-back Poincaré series over the fixed lattice of `b₀` is complex-analytic in
+`(b, z)` at `(b₀, z)` for any `b₀ ∈ f.domain`. -/
+private lemma AnalyticFamily.analyticAt_tsum_poincareSeriesTerm (f : AnalyticFamily D)
+    {b₀ : BallBase D.Index} (hb₀ : b₀ ∈ f.domain) (w z : BallFibre E D.Index) :
+    AnalyticAt ℂ
+      (fun p : BallBase D.Index × BallFibre E D.Index ↦ ∑' l, f.poincareSeriesTerm b₀ w p l)
+      (b₀, z) := by
+  let Q := f.periodComparison b₀
+  have hQ : ∀ᶠ b : BallBase D.Index in nhds b₀, ∀ x : BallFibre E D.Index,
+      AnalyticAt ℂ (fun b' : BallBase D.Index ↦ (Q b').toContinuousLinearMap x) b :=
+    (f.domain.isOpen.eventually_mem hb₀).mono fun b hb x ↦ f.analyticAt b hb _
+  have h_pos (x : BallFibre E D.Index) (hx : x ≠ 0) :
+      0 < ((f.torus b₀).automorphyForm x (Q b₀ x)).re := by
+    simp [Q, f.re_pos, hx]
+  have hQw : AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦
+      (f.torus p.1).realEquiv ((f.torus b₀).realEquiv.symm w)) (b₀, z) :=
+    (f.analyticAt b₀ hb₀ _).comp_of_eq analyticAt_fst rfl
+  have h_param :
+      AnalyticAt ℂ (fun p ↦ (p.1, (f.torus b₀).automorphyForm w, p.2 - Q p.1 w, p.2))
+        (b₀, z) := by
+    dsimp [Q, AnalyticFamily.periodComparison]
+    fun_prop
+  -- A theta series with positive quadratic part is analytic in all its parameters.
+  obtain ⟨-, h_sum_an⟩ :=
+    (f.torus b₀).isAppellHumbert_latticeOver_lagrangian.summable_and_analyticAt_tsum hQ h_pos
+      ((f.torus b₀).automorphyForm w, z - Q b₀ w, z)
+  exact (h_sum_an.comp_of_eq h_param rfl).congr .rfl
+
 /-- For an analytic family `f`, a base point `b₀ ∈ f.domain`, and vectors `w, z` in the fibre,
 the Poincaré series of the member `b` at `(Q_b (Q_{b₀}⁻¹ w), z)` is analytic in `(b, z)` at
 `(b₀, z)`. -/
@@ -229,31 +268,10 @@ private lemma AnalyticFamily.analyticAt_poincareSeries (f : AnalyticFamily D)
       ContinuousLinearEquiv.eq_symm_apply]
   -- The series over the lattice of `b₀`, with `B` and `multiplier` of `b₀`; only `Q b` depends on
   -- `b`.
-  let term (p : BallBase D.Index × BallFibre E D.Index)
-      (l : (f.torus b₀).latticeOver D.lagrangian) : ℂ :=
-    ((f.torus b₀).automorphyForm w (p.2 - Q p.1 w + Q p.1 l) - (f.torus b₀).automorphyForm l p.2 -
-      (f.torus b₀).automorphyForm l (Q p.1 l) / 2).exp / (f.torus b₀).multiplier l
+  let term := f.poincareSeriesTerm b₀ w
   have h_series_an :
-      AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦ ∑' l, term p l) (b₀, z) := by
-    have hQ : ∀ᶠ b : BallBase D.Index in nhds b₀, ∀ x : BallFibre E D.Index,
-        AnalyticAt ℂ (fun b' : BallBase D.Index ↦ (Q b').toContinuousLinearMap x) b :=
-      (f.domain.isOpen.eventually_mem hb₀).mono fun b hb x ↦ f.analyticAt b hb _
-    have h_pos (x : BallFibre E D.Index) (hx : x ≠ 0) :
-        0 < ((f.torus b₀).automorphyForm x (Q b₀ x)).re := by
-      simp [Q, f.re_pos, hx]
-    have hQw : AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦
-        (f.torus p.1).realEquiv ((f.torus b₀).realEquiv.symm w)) (b₀, z) :=
-      (f.analyticAt b₀ hb₀ _).comp_of_eq analyticAt_fst rfl
-    have h_param :
-        AnalyticAt ℂ (fun p ↦ (p.1, (f.torus b₀).automorphyForm w, p.2 - Q p.1 w, p.2))
-          (b₀, z) := by
-      dsimp [Q, AnalyticFamily.periodComparison]
-      fun_prop
-    -- A theta series with positive quadratic part is analytic in all its parameters.
-    obtain ⟨-, h_sum_an⟩ :=
-      (f.torus b₀).isAppellHumbert_latticeOver_lagrangian.summable_and_analyticAt_tsum hQ h_pos
-        ((f.torus b₀).automorphyForm w, z - Q b₀ w, z)
-    exact (h_sum_an.comp_of_eq h_param rfl).congr .rfl
+      AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦ ∑' l, term p l) (b₀, z) :=
+    f.analyticAt_tsum_poincareSeriesTerm hb₀ w z
   -- Term by term it is the Poincaré series of `b`, as `β` and `B (Q ·)` are free of `b`
   -- (`f.form_const`).
   have h_series_eq (p : BallBase D.Index × BallFibre E D.Index) :
@@ -270,8 +288,8 @@ private lemma AnalyticFamily.analyticAt_poincareSeries (f : AnalyticFamily D)
         Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv, LinearEquiv.trans_apply,
         ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
         ContinuousLinearEquiv.symm_apply_apply, riemannForm_eq, Subtype.forall, mem_classLattice,
-        forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, implies_true, term, Q,
-        AnalyticFamily.periodComparison]
+        forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, implies_true, term,
+        AnalyticFamily.poincareSeriesTerm, Q, AnalyticFamily.periodComparison]
     rw [tsum_congr h_term, Equiv.tsum_eq, ThetaTori.LatticeForm.poincareSeries]
   exact h_series_an.congr (.of_forall h_series_eq)
 
