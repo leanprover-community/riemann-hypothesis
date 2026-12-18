@@ -1,7 +1,10 @@
 module
 
-import Mathlib.RingTheory.PicardGroup
+import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
+import TauCeti.Algebra.Homology.Ext.Transfer
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.LiftNearPrime
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Lib.Cohomology.PointClass.NoetherNormalization
 public import Lib.PadicComparison.HodgeTate.GenericFibre
 import Lib.PadicComparison.Descent.TestCovers
@@ -82,12 +85,9 @@ variable {k d} {A : CommAlg k} {v w : Fin (d + 1) → A} (i : Fin (d + 1))
 
 /-- Over a local ring `A`, a vector whose entries generate the unit ideal has a unit entry. -/
 lemma exists_isUnit_of_span_eq_top [IsLocalRing A] (hv : span (Set.range v) = ⊤) :
-    ∃ i : Fin (d + 1), IsUnit (v i) := by
-  -- Otherwise all entries lie in the maximal ideal, and so does the unit ideal.
-  by_contra h_none
-  have h_le : span (Set.range v) ≤ maximalIdeal A := by
-    simpa [span_le, range_subset_iff] using h_none
-  exact (maximalIdeal.isMaximal A).ne_top (eq_top_mono h_le hv)
+    ∃ i : Fin (d + 1), IsUnit (v i) :=
+  TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
+    (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr hv)
 
 /-- For `v` in `A ^ (d + 1)` whose entries generate the unit ideal (`h`), the point
 `[v 0 : … : v d]` of projective `d`-space. -/
@@ -133,33 +133,18 @@ lemma mk_mem_stdChart_iff {hv : span (Set.range v) = ⊤} :
 
 /-! ### The map `ℙ^d × ℙ¹ → ℙ^(d+1)` -/
 
+private lemma isUnit_sub_natCast [CharZero k] (i j : Fin (d + 1)) (hij : i ≠ j) :
+    IsUnit ((j : A) - i) := by
+  rw [← map_natCast (algebraMap k A), ← map_natCast (algebraMap k A), ← map_sub]
+  exact (sub_ne_zero.mpr fun h ↦ hij (Fin.ext (Nat.cast_injective h)).symm).isUnit.map _
+
 section LineProductLocal
 
+open TauCeti.CommAlgCat.projSpace (exists_isUnit_coord_of_mul_eq_zero)
 variable [CharZero k] [IsLocalRing A] {u : Fin 2 → A} (hv : span (Set.range v) = ⊤)
   (hu : span (Set.range u) = ⊤) (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0)
 
 include hv hu h_mul_eq_zero
-
-/-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`, with
-`(u 1 - i * u 0) * v i = 0` for all `i`. Then for some `j`, `v j` and `u 0` are units,
-`j * u 0 = u 1`, and `v i = 0` for `i ≠ j`. -/
-private lemma exists_isUnit_coord_of_mul_eq_zero :
-    ∃ j : Fin (d + 1), IsUnit (v j) ∧ IsUnit (u 0) ∧ j * u 0 = u 1 ∧ ∀ i ≠ j, v i = 0 := by
-  -- In a local ring some coordinate `v j` is a unit, which forces `u = [1 : j]`.
-  -- As `i - j` is invertible in `k` for `i ≠ j`, all other `v i` vanish.
-  obtain ⟨j, hj⟩ := exists_isUnit_of_span_eq_top hv
-  have hu1 : j * u 0 = u 1 := (sub_eq_zero.mp (hj.mul_left_eq_zero.mp (h_mul_eq_zero j))).symm
-  -- `u 0` divides `u 1 = j * u 0`, so it generates the unit ideal.
-  have h_le : span (Set.range u) ≤ span {u 0} := by
-    simp [span_le, range_subset_iff, mem_span_singleton, ← hu1]
-  have hu0 : IsUnit (u 0) := span_singleton_eq_top.mp (eq_top_mono h_le hu)
-  refine ⟨j, hj, hu0, hu1, fun i hij ↦ ?_⟩
-  -- Put `u 1 = j * u 0` in `h_mul_eq_zero i`: `(j - i) * (u 0 * v i) = 0`, with `j - i` a unit.
-  have h_ne : (j : k) - i ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (Fin.ext (Nat.cast_injective h)).symm
-  have h_unit : IsUnit ((j : A) - i) := by simpa using h_ne.isUnit.map (algebraMap k A)
-  refine hu0.mul_right_eq_zero.mp (h_unit.mul_right_eq_zero.mp ?_)
-  rw [← h_mul_eq_zero i, ← hu1]
-  ring
 
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`,
 of lengths `d + 1` and `2`, with `(u 1 - i * u 0) * v i = 0` for all `i`. Then the first
@@ -167,7 +152,8 @@ coordinate `u 0 * ∑ i, v i` of `New.Variety.projSpace.lineProductMap` at `([v]
 lemma isUnit_mul_sum_of_mul_eq_zero :
     IsUnit (u 0 * ∑ i : Fin (d + 1), v i) := by
   -- The sum is `v j`, as the other entries vanish.
-  obtain ⟨j, hj, hu0, -, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hv hu h_mul_eq_zero
+  obtain ⟨j, hj, hu0, -, h_zero⟩ :=
+    exists_isUnit_coord_of_mul_eq_zero isUnit_sub_natCast hv hu h_mul_eq_zero
   simpa only [Fintype.sum_eq_single j h_zero] using hu0.mul hj
 
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`, with
@@ -178,7 +164,8 @@ lemma exists_eq_map_affinePoint_of_mul_eq_zero :
     ∃ j : Fin (d + 1),
       (mk v hv, mk u hu) =
         (projSpace k d ⊗ projSpace k 1).map structureMap (affinePoint j 0, affinePoint 0 ![j]) := by
-  obtain ⟨j, hj, hu0, hu1, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hv hu h_mul_eq_zero
+  obtain ⟨j, hj, hu0, hu1, h_zero⟩ :=
+    exists_isUnit_coord_of_mul_eq_zero isUnit_sub_natCast hv hu h_mul_eq_zero
   refine ⟨j, Prod.ext ?_ ?_⟩
   · -- `v` is `v j` times the `j`-th coordinate vector, as its other entries vanish.
     change mk v hv = (projSpace k d).map structureMap (affinePoint j 0)
@@ -235,17 +222,8 @@ lemma span_range_cons_mul_eq_top [CharZero k] {u : Fin 2 → A} (hv : span (Set.
     (hu : span (Set.range u) = ⊤) :
     span (Set.range
       (cons (u 0 * ∑ i : Fin (d + 1), v i) fun i : Fin (d + 1) ↦ (u 1 - i * u 0) * v i :
-        Fin (d + 2) → A)) = ⊤ := by
-  -- It suffices that no map `ψ` to a field kills all entries; if it kills the later entries,
-  -- `isUnit_mul_sum_of_mul_eq_zero` says that it sends the first one to a unit.
-  refine (eq_top_iff_forall_isField _).mpr fun K ψ hK h_le ↦ ?_
-  let fieldK : Field K := hK.toField
-  rw [span_le, range_subset_iff] at h_le
-  have h_first : ψ (u 0 * ∑ i : Fin (d + 1), v i) = 0 := h_le 0
-  have h_rest (i : Fin (d + 1)) : ψ ((u 1 - i * u 0) * v i) = 0 := h_le i.succ
-  simp only [map_mul, map_sum, map_sub, map_natCast] at h_first h_rest
-  exact (isUnit_mul_sum_of_mul_eq_zero (unimodular.map ψ (a := ⟨v⟩) hv)
-    (unimodular.map ψ (a := ⟨u⟩) hu) h_rest).ne_zero h_first
+        Fin (d + 2) → A)) = ⊤ :=
+  TauCeti.CommAlgCat.projSpace.span_range_cons_mul_eq_top isUnit_sub_natCast hv hu
 
 /-- In characteristic `0`, the map `ℙ^d × ℙ¹ → ℙ^(d+1)` that sends `([v], [w 0 : w 1])` to the
 point with coordinates `w 0 * ∑ i, v i` and `(w 1 - i * w 0) * v i` for `i = 0, …, d`. -/
@@ -416,34 +394,6 @@ private def New.Variety.CutsOutLocus.galoisCover {k ι G : Type} [Field k] {R : 
         ⟨(_, φ.hom.comp x.val.snd), fun σ ↦ (x.property.left σ).comp φ,
           unimodular.map φ (a := ⟨_⟩) x.property.right⟩
 
-/-- Let `f` be a `k`-algebra map from the polynomial ring `k[X₀, …, X_d]` to `B`, and write
-`f ∘ X` for the images of the variables. Let `m` be a prime of `A`, let `w` generate the unit
-ideal of `A`, and let `v` from `B` to the residue field of `m` be the reduction of a map of sets
-`s : B → A`, with `v ∘ f ∘ X` the reduction of `w`. If the forms `Λ` take `c` to `f ∘ X`, then for
-some `i` the entry `(v ∘ c) i` is nonzero, and so `s (c i) ∉ m`. -/
-private lemma New.Variety.CutsOutLocus.exists_coord_notMem {k ι : Type} [Field k]
-    {d : ℕ} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)} {B : CommAlg k}
-    {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B} {c : ι → B} (hc : evalForms Λ c = f ∘ X)
-    {A : CommAlg k} (m : Ideal A) [hm : m.IsPrime] {w : Fin (d + 1) → A}
-    (hw : span (Set.range w) = ⊤) {s : B → A} {v : B →ₐ[k] m.ResidueField}
-    (hv : v ∘ f ∘ X = algebraMap A m.ResidueField ∘ w)
-    (hv_s : ∀ y : B, v y = algebraMap A m.ResidueField (s y)) :
-    ∃ i : ι, s (c i) ∉ m := by
-  -- `v ∘ c` does not vanish: otherwise the forms `Λ` vanish there, so the entries of `w` lie
-  -- in `m`.
-  have h_ne : v ∘ c ≠ 0 := by
-    intro h_zero
-    have h_forms : v ∘ f ∘ X = 0 := by
-      rw [← hc, ← evalForms_map, h_zero]
-      simpa only [zero_smul] using evalForms_smul Λ (u := (0 : m.ResidueField)) (v := 0)
-    rw [hv] at h_forms
-    have h_le : span (Set.range w) ≤ m := by
-      rw [span_le, Set.range_subset_iff]
-      exact fun j ↦ algebraMap_residueField_eq_zero.mp (congrFun h_forms j)
-    exact hm.ne_top (eq_top_mono h_le hw)
-  obtain ⟨i, hi⟩ := ne_iff.mp h_ne
-  exact ⟨i, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
-
 /-- Let `L` embed `Y` in projective space, and let `ξ` be an `F`-point of `Y` with coordinates `g`,
 some `g i` a unit. Take a prime `m` of a test ring `A`, i.e. `A` is reduced and absolutely
 integrally closed, and any `a, b` admit an idempotent `e` with `a ∣ e b` and `b ∣ (1 − e) a`. A
@@ -465,29 +415,25 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
     ∃ a ∉ m, ∀ (C : CommAlg k) (ψ : A ⟶ C), IsUnit (ψ a) →
       ∃ (y : G → PointsIn Y C) (v : B →ₐ[k] C),
         (∀ σ : G, IsCoordsWithUnit L (y σ) (v ∘ b σ)) ∧ v ∘ f ∘ X = ψ ∘ w := by
-  -- Lift `w` to `B` near `m` through a map of sets `s`. Each `b σ` has an entry `b σ (i σ)` whose
-  -- lift does not lie in `m`; where all these lifts are units, each `v ∘ b σ` has a unit entry and
-  -- so is a coordinate vector of a point of `Y`.
-  obtain ⟨a, ha, s, h_lift⟩ := exists_lift_near_prime hA m h_fin h_inj w
-  obtain ⟨v, hv, hv_s⟩ :
-      ∃ v : B →ₐ[k] m.ResidueField, v ∘ f ∘ X = algebraMap A m.ResidueField ∘ w ∧
-        ∀ y : B, v y = algebraMap A m.ResidueField (s y) :=
-    h_lift (.of k m.ResidueField) (IsScalarTower.toAlgHom k A m.ResidueField)
-      (isUnit_iff_ne_zero.mpr (mt algebraMap_residueField_eq_zero.mp ha))
-  -- In the residue field each `v ∘ b σ` has a nonzero entry, at an index `i σ`; the lift of that
-  -- entry does not lie in `m`.
-  choose i h_notMem using fun σ : G ↦
-    exists_coord_notMem (hb_forms σ) m hw hv hv_s
-  refine ⟨a * ∏ σ : G, s (b σ (i σ)), m.primeCompl.mul_mem ha (prod_mem fun σ _ ↦ h_notMem σ),
-    fun C ψ h_unit ↦ ?_⟩
-  rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit
-  obtain ⟨ha_unit, h_unit_s⟩ := h_unit
-  obtain ⟨v', hv', hv'_s⟩ := h_lift C ψ.hom ha_unit
-  have h_unit' (σ : G) : IsUnit (v' (b σ (i σ))) := (hv'_s _).symm ▸ h_unit_s σ
-  have h_point (σ : G) : ∃ y : PointsIn Y C, IsCoordsWithUnit L y (v' ∘ b σ) :=
-    exists_point_of_isUnit_coord hξ ((hb_hom σ).map v') (h_unit' σ)
-  choose y hy using h_point
-  exact ⟨y, v', hy, hv'⟩
+  -- Lift `aeval w` along `f` to `Localization.Away a` with a unit coordinate for each `b σ`.
+  have := Fintype.ofFinite ι
+  have : TauCeti.IsAbsolutelyIntegrallyClosed A := ⟨hA.exists_root⟩
+  have : IsDomain (Localization.AtPrime m) := (hA.exists_valuationSubring_atPrime m).1.toIsDomain
+  obtain ⟨a, ha, _, v₀, hv₀, h_unit_v₀⟩ :=
+    TauCeti.IsAbsolutelyIntegrallyClosed.exists_algHom_lift_away_isUnit_coord m f (aeval w)
+      h_fin.to_isIntegral (RingHom.FinitePresentation.of_finiteType.mp h_fin.finiteType)
+      (comap_bot_le_of_injective _ h_inj) (fun j i ↦ (Λ j).val.coeff (Finsupp.single i 1)) X b
+      (fun σ j ↦ by
+        simp only [← aeval_X (R := k) (b σ), ← map_smul, ← map_sum,
+          ← homogeneousComponent_one_eq_sum, homogeneousComponent_eq_self (Λ j).prop]
+        exact congrFun (hb_forms σ) j)
+      (by rwa [show (aeval w : _ →ₐ[k] A) ∘ X = w from funext (aeval_X w)])
+  refine ⟨a, ha, fun C ψ h_unit ↦ ?_⟩
+  obtain ⟨χ, rfl⟩ := (CommAlg.exists_toAway_comp_iff a ψ).mpr h_unit
+  choose y hy using fun σ ↦
+    exists_point_of_isUnit_coord hξ ((hb_hom σ).map (χ.hom.comp v₀)) ((h_unit_v₀ σ).map χ.hom)
+  exact ⟨y, χ.hom.comp v₀, hy, funext fun j ↦
+    (congrArg χ.hom (AlgHom.congr_fun hv₀ (X j))).trans (by rw [AlgHom.comp_apply, aeval_X]; rfl)⟩
 
 /-- Near a prime `m` of a test ring `A` (reduced, absolutely integrally closed, and any `a`, `b`
 admit an idempotent `e` with `a ∣ e b` and `b ∣ (1 − e) a`), two families of points over one point
@@ -540,17 +486,9 @@ lemma New.Variety.injective_H_map_of_comp_eq_nsmul {C : Type 1} [Category C] (k 
     [CharZero k] {F : AbFunctor C} [CoeffAction k F] {N N' Q : AbFunctor C} {α : N' ⟶ N}
     {ν : Q ⟶ N'} {l : Q ⟶ N} {n : ℕ} (hn : n ≠ 0) (h_comp : ν ≫ α = n • l)
     (h_l : IsCohomEquiv F l) (m : ℕ) :
-    Injective (H.map F α m) := by
-  -- `H(ν) ∘ H(α) = n • H(l)`, and multiplication by `n` is injective on a vector space over `k`.
-  have h_fun : H.map F ν m ∘ H.map F α m = fun x ↦ n • H.map F l m x := by
-    funext x
-    rw [Function.comp_apply, ← H.map_comp]
-    have h_hom : H.mapHom F Q N m (ν ≫ α) = n • H.mapHom F Q N m l := by rw [h_comp, map_nsmul]
-    exact DFunLike.congr_fun h_hom x
-  have h_torsionFree : HasUniqueDiv (H Q F m) := .of_isTorsionFree k (H Q F m)
-  refine Injective.of_comp (f := H.map F ν m) ?_
-  rw [h_fun]
-  exact (nsmul_right_injective hn).comp (h_l m).injective
+    Injective (H.map F α m) :=
+  Abelian.Ext.precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom (CoeffAction.act (R := k)) hn h_comp
+    (h_l m).injective
 
 /-- Each point of `galoisCover L f b` over `A` yields, for every `σ : G`, a point of `O A` lying
 over `projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right`. -/
