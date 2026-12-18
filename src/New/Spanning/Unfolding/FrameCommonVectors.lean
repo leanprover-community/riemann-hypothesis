@@ -87,6 +87,39 @@ end
 variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
   {S : Filling E 𝔰}
 
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- Modulo a place `w` above `M` where `star x` vanishes, the Eichler map `eichlerMap` of
+`r • frameImage 1 *ᵥ x`, `v` (with `star v ᵥ* splitGram = m`), and any scalar `ς` reduces to
+`1 + r (f x) m`, where `f x = frameImage 1 *ᵥ x`. -/
+private lemma map_reduceAboveM_eichlerMap (r : Ô E) (x : Fin (𝔰.ϱ + 1) → Ô E)
+    {v m : 𝔰.BesselIndex → Ô E} (hv : star v ᵥ* (S.latticeMiddle (Ô E)).splitGram = m)
+    (ς : Ô E) (w : (Σ i : Fin 2, S.chosenPlaces i) × Bool)
+    (hw : ∀ i : Fin (𝔰.ϱ + 1), S.reduceAboveM w (star (x i)) = 0) :
+    (eichlerMap (S.latticeMiddle (Ô E)).splitGram (r • frameImage 1 *ᵥ x) v ς).map
+        (S.reduceAboveM w) =
+      1 + S.reduceAboveM w r •
+        vecMulVec (frameImage 1 *ᵥ S.reduceAboveM w ∘ x) (S.reduceAboveM w ∘ m) := by
+  -- The last term of `eichlerMap` carries the factor `star x`, so it vanishes modulo `w`.
+  have h_x : S.reduceAboveM w ∘ star (r • frameImage 1 *ᵥ x) = 0 := by
+    funext k
+    simp only [Function.comp_apply, Pi.star_apply, Pi.smul_apply, frameImage_one_mulVec]
+    rcases k with k | ((k | k) | k) <;> simp [Fin.init, hw]
+  have h_mul : S.reduceAboveM w ∘
+      (star (r • frameImage 1 *ᵥ x) ᵥ* (S.latticeMiddle (Ô E)).splitGram) = 0 := by
+    funext j; rw [Function.comp_apply, RingHom.map_vecMul, h_x, zero_vecMul]
+  have h_frame : S.reduceAboveM w ∘ (r • frameImage 1 *ᵥ x) =
+      S.reduceAboveM w r • (frameImage 1 *ᵥ S.reduceAboveM w ∘ x) := by
+    funext i
+    simp [RingHom.map_mulVec, frameImage, ← submatrix_map, ← RingHom.mapMatrix_apply]
+  have map_vmv (a b : 𝔰.BesselIndex → Ô E) :
+      (vecMulVec a b).map (S.reduceAboveM w) =
+        vecMulVec (S.reduceAboveM w ∘ a) (S.reduceAboveM w ∘ b) := by
+    ext i j; exact (S.reduceAboveM w).map_mul _ _
+  rw [eichlerMap, hv, Matrix.map_sub _ (S.reduceAboveM w).map_sub,
+    Matrix.map_add _ (S.reduceAboveM w).map_add,
+    Matrix.map_one _ (S.reduceAboveM w).map_zero (S.reduceAboveM w).map_one,
+    map_vmv, map_vmv, h_mul, Matrix.vecMulVec_zero, sub_zero, h_frame, Matrix.smul_vecMulVec]
+
 /-- Let the coordinates `x` in the frame vanish from `a` on, and let the linear form `m` kill the
 frame vectors below `a`; both are integral, and so is `r`. Then some `u` in the stabilizer of the
 lattice, an Eichler map, lies in the Bessel unipotent group, and the sum of its superdiagonal
@@ -113,26 +146,8 @@ lemma exists_eichler_mem_latticeStabilizer (a : Fin (𝔰.ϱ + 1)) (r : Ô E) (x
   refine ⟨⟨u', _, rfl⟩, hu.map_mem_agreeWithOneOn _, by rw [hu'_sum, hu_sum, Subring.coe_mul],
     fun w hw ↦ ?_⟩
   change u.val.val.map (S.reduceAboveM w) = _
-  -- The last term of `eichlerMap` carries the factor `star x`, so it vanishes modulo `w`.
-  have h_x : S.reduceAboveM w ∘ star (r • frameImage 1 *ᵥ x) = 0 := by
-    funext k
-    simp only [Function.comp_apply, Pi.star_apply, Pi.smul_apply, frameImage_one_mulVec]
-    rcases k with k | ((k | k) | k) <;> simp [Fin.init, hw]
-  have h_mul : S.reduceAboveM w ∘
-      (star (r • frameImage 1 *ᵥ x) ᵥ* (S.latticeMiddle (Ô E)).splitGram) = 0 := by
-    funext j; rw [Function.comp_apply, RingHom.map_vecMul, h_x, zero_vecMul]
-  have h_frame : S.reduceAboveM w ∘ (r • frameImage 1 *ᵥ x) =
-      S.reduceAboveM w r • (frameImage 1 *ᵥ S.reduceAboveM w ∘ x) := by
-    funext i
-    simp [RingHom.map_mulVec, frameImage, ← submatrix_map, ← RingHom.mapMatrix_apply]
-  have map_vmv (a b : 𝔰.BesselIndex → Ô E) :
-      (vecMulVec a b).map (S.reduceAboveM w) =
-        vecMulVec (S.reduceAboveM w ∘ a) (S.reduceAboveM w ∘ b) := by
-    ext i j; exact (S.reduceAboveM w).map_mul _ _
-  rw [hu_eq, eichlerMap, hv, Matrix.map_sub _ (S.reduceAboveM w).map_sub,
-    Matrix.map_add _ (S.reduceAboveM w).map_add,
-    Matrix.map_one _ (S.reduceAboveM w).map_zero (S.reduceAboveM w).map_one,
-    map_vmv, map_vmv, h_mul, Matrix.vecMulVec_zero, sub_zero, h_frame, Matrix.smul_vecMulVec]
+  rw [hu_eq]
+  exact map_reduceAboveM_eichlerMap r x hv _ w hw
 
 /-- The lifted pairing `lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))` in `Ô E`. -/
 private abbrev liftedFramePairing {p : Σ i : Fin 2, S.chosenPlaces i}
