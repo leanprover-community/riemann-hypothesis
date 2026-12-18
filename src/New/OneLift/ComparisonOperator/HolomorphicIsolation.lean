@@ -369,7 +369,8 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
     integrable_mul_holMinorsPi h_rank ho hu hu' hu_le
       (hW.mul (hK.sub hK')) hdiff_le
   have hsub : ∫ h, (K * holMinorsPi s u') h * W h - (W * (K - K') * holMinorsPi s u') h = 0 :=
-    (integral_congr_ae (.of_forall fun h ↦ by simp; ring)).trans h_orth
+    (integral_congr_ae (.of_forall fun h ↦ by simp only [Pi.mul_apply, Pi.sub_apply]; ring)).trans
+      h_orth
   rw [integral_sub h_int hdiff_int, sub_eq_zero] at hsub
   rwa [hsub]
 
