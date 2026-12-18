@@ -1,14 +1,16 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Tube
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.FreeEntries
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.LevelDilation
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.CategoryTheory.Countable
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
@@ -21,8 +23,6 @@ import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.General.Analysis.GaussianIntegral
-import Lib.General.Measure.HaarModulus
 
 /-!
 # Haar measures on the Bessel unipotent groups 𝖴⁰ ⊆ 𝖴 and σ-finiteness on G₁
@@ -46,9 +46,7 @@ parametrisations.
   (`New.RealPlace.IsUnimodularHaar`). An instance gives the same for `New.Shape.besselHaar`.
 * `New.RealPlace.eichlerVectors`, `New.RealPlace.eichlerScalars`: the matrices ω and μ that describe
   an element of 𝖴⁰ as an Eichler map with matrix entries (`New.RealPlace.eichlerMatrix`).
-* `New.RealPlace.homogeneousBall`: the balls ‖ω‖ ≤ ρ, ‖μ‖ ≤ ρ² in 𝖴⁰. Radii add under multiplication
-  (`New.RealPlace.mul_mem_homogeneousBall`), and the volume is proportional to a power of the radius
-  (`New.RealPlace.besselHaar₀_homogeneousBall`).
+* `New.RealPlace.homogeneousBall`: the balls ‖ω‖ ≤ ρ, ‖μ‖ ≤ ρ² in 𝖴⁰.
 * `New.RealPlace.exists_tube`: there is a compact set whose slices along 𝖴⁰ have controlled measure
   (`New.RealPlace.IsTube`).
 
@@ -75,7 +73,7 @@ Beuzart-Plessis, Astérisque 418 (2020).
 Right translations act on the free entries by volume preserving maps
 (`New.RealPlace.exists_measurePreserving_freeEntries`), which gives right invariance. Conjugations
 by the Bessel subgroup keep Haar measure (`New.RealPlace.measurePreserving_conj_bessel`) because
-dilations (`New.RealPlace.exists_dilation`) conjugate each element of 𝖴 into one fixed ball.
+level dilations conjugate each element of `besselS` into one fixed compact ball.
 `New.RealPlace.IsUnimodularHaar.of_freeEntries` combines the two for a subgroup of 𝖴 cut out by
 prescribing entries.
 -/
@@ -111,85 +109,67 @@ measurable weight on G₁ has integral one over each orbit. -/
 class IsUnimodularHaar {S : Subgroup 𝔰.G₁} (ν : Measure S) : Prop extends ν.IsHaarMeasure,
   ν.IsMulRightInvariant, ν.IsInvInvariant, SigmaFinite ν, HasCutoff ν 𝔰.G₁
 
-/-! ### The dilation and conjugation invariance -/
+/-! ### Bridge to Tau Ceti subgroups and conjugation invariance -/
 
-/-- Dilations. For T ≥ 1 there is a d in G₁ such that conjugation u ↦ d⁻¹ud multiplies the matrix
-entry (i, j) by T^{level i − level j}, and ‖d⁻¹ud‖ ≤ 1 + r²‖u‖/T for u in the Bessel unipotent group
-𝖴 (`besselU`). Here ϱ is the number of hyperbolic planes, r = `𝔰.r` the number of basis indices, and
-the level is a at e_a, ϱ on the middle block and 2ϱ − a at e*_a, with a counted from 0. -/
-theorem exists_dilation {T : ℝ} (hT : 1 ≤ T) :
-    ∃ d : 𝔰.G₁,
-      -- (a) conjugation by `d` rescales each entry by a power of `T`
-      (∀ (u : 𝔰.G₁) (i j : 𝔰.BesselIndex),
-        (d⁻¹ * u * d).val.val i j = T ^ (level i - level j : ℤ) * u.val.val i j) ∧
-      -- (b) on `besselU`, conjugation by `d` brings the norm close to `1` when `T` is large
-      ∀ u ∈ besselU, ‖(d⁻¹ * u * d).val.val‖ ≤ 1 + 𝔰.r ^ 2 * (‖u.val.val‖ / T) := by
-  -- `d` is the diagonal matrix with entries `T ^ (𝔰.ϱ - level i)`.
-  have hT_pos : 0 < T := by linarith
-  have hT_ne : (T : ℂ) ≠ 0 := mod_cast hT_pos.ne'
-  obtain ⟨d, hd⟩ : ∃ d : 𝔰.G₁,
-      d.val.val = diagonal fun i : 𝔰.BesselIndex ↦ (T : ℂ) ^ (𝔰.ϱ - level i : ℤ) := by
-    refine exists_U_coe_eq ?_
-    -- The form pairs e_a with e*_a, and the exponents at these two indices add up to `0`.
-    simp [← ext_iff, level, ← zpow_add₀ hT_ne]
-    grind [zpow_zero]
-  have h_conj (u : 𝔰.G₁) (i j : 𝔰.BesselIndex) :
-      (d⁻¹ * u * d).val.val i j = T ^ (level i - level j : ℤ) * u.val.val i j := by
-    simp [inv_diagonal, Ring.inverse, Pi.isUnit_iff, zpow_sub₀, field, hd, hT_ne]
-  refine ⟨d, h_conj, fun u hu ↦ ?_⟩
-  -- For `u` in `besselU` the entries of `d⁻¹ * u * d - 1` vanish unless `level i < level j`,
-  -- and are then those of `u` divided by a positive power of `T`.
-  have h_entry (i j : 𝔰.BesselIndex) : ‖((d⁻¹ * u * d).val.val - 1) i j‖ ≤ ‖u.val.val‖ / T := by
-    rw [Matrix.sub_apply, h_conj]
-    obtain hij | hij := le_or_gt (level j) (level i)
-    · rw [mem_besselU.1 hu i j hij]
-      by_cases h_eq : i = j <;> simp [h_eq, div_nonneg, hT_pos.le]
-    · suffices T ^ (level i - level j : ℤ) * ‖u.val.val i j‖ ≤ ‖u.val.val‖ / T by
-        simpa [ne_of_apply_ne level hij.ne, abs_of_pos hT_pos]
-      grw [norm_apply_le_l2_opNorm, show (level i - level j : ℤ) ≤ -1 by lia]
-      simp [field]
-  calc ‖(d⁻¹ * u * d).val.val‖
-      ≤ ‖(1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ + ‖(d⁻¹ * u * d).val.val - 1‖ :=
-        norm_le_insert' _ 1
-    _ ≤ 1 + 𝔰.r ^ 2 * (‖u.val.val‖ / T) := by grw [norm_one, l2_opNorm_le_of_apply h_entry, sq]
+/-- The basis level `level` agrees with `TauCeti.splitLevel`. -/
+private lemma level_eq_splitLevel (i : 𝔰.BesselIndex) : level i = TauCeti.splitLevel i := by
+  rcases i with a | i | a <;> simp [level]
+
+/-- The split Gram matrix of `𝔰.middleGram 1` agrees with `TauCeti.splitGram`. -/
+private lemma splitGram_eq_tauCeti :
+    (𝔰.middleGram (1 : ℂ)).splitGram =
+      TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) := by
+  rw [TauCeti.splitGram_eq_fromBlocks]
+  ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
+    simp [Shape.Form.splitGram, Floors.hyperbolicGram, Shape.middleGram]
+
+/-- Identification of `𝔰.G₁` with Tau Ceti's unitary group of the split form. -/
+private noncomputable def toTauCetiG₁ :
+    𝔰.G₁ ≃ₜ* unitaryGroupOf (TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ))) where
+  toFun g := ⟨g.1, mem_unitaryGroupOf_iff.2 (splitGram_eq_tauCeti ▸ mem_unitaryGroupOf_iff.1 g.2)⟩
+  invFun g := ⟨g.1, mem_unitaryGroupOf_iff.2
+    (splitGram_eq_tauCeti.symm ▸ mem_unitaryGroupOf_iff.1 g.2)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+/-- Membership in `besselU` matches `TauCeti.besselU` under `toTauCetiG₁`. -/
+private lemma mem_besselU_iff_tauCeti {g : 𝔰.G₁} :
+    g ∈ besselU ↔
+      toTauCetiG₁ g ∈ TauCeti.besselU 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) := by
+  simp only [mem_besselU, TauCeti.mem_besselU_iff_forall_le, ← level_eq_splitLevel]
+  rfl
+
+/-- Membership in `besselU0` matches `TauCeti.besselU0` under `toTauCetiG₁`. -/
+private lemma mem_besselU0_iff_tauCeti {g : 𝔰.G₁} :
+    g ∈ besselU0 ↔
+      toTauCetiG₁ g ∈ TauCeti.besselU0 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) := by
+  have hfr : Set.range 𝔰.besselFrame = Set.range TauCeti.besselFrame :=
+    congrArg Set.range (funext fun b ↦ by induction b using Fin.lastCases <;> simp)
+  rw [mem_besselU0_iff_apply, TauCeti.mem_besselU0, ← mem_besselU_iff_tauCeti, mem_besselU,
+    TauCeti.mem_frameFixingSubgroup, ← hfr]
+  simp only [or_imp, forall_and]
+  rfl
+
+/-- Identification of `besselU0` with `TauCeti.besselU0`. -/
+private noncomputable def toTauCetiBesselU0 :
+    (𝔰.middleGram (1 : ℂ)).besselU0 ≃ₜ*
+      TauCeti.besselU0 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) where
+  toFun u := ⟨toTauCetiG₁ u.1, mem_besselU0_iff_tauCeti.1 u.2⟩
+  invFun u := ⟨toTauCetiG₁.symm u.1, mem_besselU0_iff_tauCeti.2 u.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := (toTauCetiG₁.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (toTauCetiG₁.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 section
 variable {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
   (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔ ∀ i j : 𝔰.BesselIndex, P i j →
     u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
 include hS
-/-- For a shape `𝔰`, let `S` be a subgroup of `𝔰.G₁` cut out by asking that the entries at the
-positions `P` be those of `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`.
-Every element `t ∈ besselS` has an element `z` in the normaliser of `S` with norm at most
-`1 + 𝔰.r ^ 2` such that every homomorphism `χ` from the normaliser of `S` to a commutative group
-takes the same value at `t` and at `z`. -/
-private lemma exists_normalizer_norm_le_and_map_eq
-    (h_norm : besselS ≤ normalizer S) {t : 𝔰.G₁} (ht : t ∈ besselS) :
-    ∃ z : normalizer (S : Set 𝔰.G₁), ‖z.val.val.val‖ ≤ 1 + 𝔰.r ^ 2 ∧
-      ∀ {M : Type} [CommGroup M] (χ : normalizer (S : Set 𝔰.G₁) →* M),
-        χ ⟨t, h_norm ht⟩ = χ z := by
-  obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
-  -- The dilation `d` with `T = ‖u‖` rescales entries, so it normalises `S`.
-  obtain ⟨d, d_entry, d_norm⟩ := exists_dilation (U.one_le_norm u)
-  have hd : d ∈ normalizer (S : Set 𝔰.G₁) := by
-    refine mem_normalizer_iff''.2 fun v ↦ ?_
-    simp_rw [hS, d_entry, Matrix.one_apply]
-    congr! 3
-    -- The factor is `1` on the diagonal and nonzero elsewhere.
-    split <;> simp [*, zpow_ne_zero]
-  -- As `χ` has commuting values, `χ (u * h) = χ (h * (d⁻¹ * u * d))`, and this last element
-  -- `z` has norm at most `1 + 𝔰.r ^ 2`.
-  let u' : normalizer (S : Set 𝔰.G₁) :=
-    ⟨u, h_norm (mem_partialUnitriangularGroup_of_mem_besselU hu)⟩
-  let h : normalizer (S : Set 𝔰.G₁) :=
-    ⟨_, h_norm (𝔰.embedH_mem_besselS w)⟩
-  let z : normalizer (S : Set 𝔰.G₁) := h * (⟨d, hd⟩⁻¹ * u' * ⟨d, hd⟩)
-  have hz : ‖z.val.val.val‖ ≤ 1 + 𝔰.r ^ 2 := (norm_embedH_mul _).trans_le <|
-    (d_norm u hu).trans (by grw [div_self_le_one, mul_one])
-  refine ⟨z, hz, fun χ ↦ ?_⟩
-  change χ (u' * h) = χ z
-  simp [z, mul_comm (χ u'), mul_assoc]
-
 /-- Let `S` be a subgroup of G₁ cut out by asking that the entries at the positions `P` be those of
 `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`; each of its elements is an
 element of 𝖴 times an element `toBesselH w`. Conjugation by an element `s` of the Bessel subgroup
@@ -198,43 +178,39 @@ lemma measurePreserving_conj_bessel
     {μ : Measure S} {s : (𝔰.middleGram (1 : ℂ)).G} [IsHaarMeasure μ]
     (h_norm : besselS ≤ normalizer S) (hs : s ∈ besselS) :
     MeasurePreserving (fun u : S ↦ ⟨s * u.val * s⁻¹, (h_norm hs u).mp u.property⟩) μ μ := by
-  -- Let `χ t` be the factor by which conjugation by `t` scales `μ`. The supremum `b` of
-  -- `χ t * μ (ball 2)` over `besselS` is positive and finite, and `χ s * b = b`; so `χ s = 1`.
-  have h_closed : IsClosed (S : Set 𝔰.G₁) := isClosed_of_entries_eq_one hS
-  let conj (t : normalizer (S : Set 𝔰.G₁)) : S ≃ₜ* S := by
-    use S.normalizerMonoidHom t <;> exact .subtype_mk (by fun_prop) _
-  let χ : normalizer (S : Set 𝔰.G₁) →* NNRealˣ :=
-    .mk' (fun t ↦ Units.mk0 _ (mulEquivHaarChar_pos (conj t)).ne') fun t t' ↦ by
-      -- `conj (t * t')` is by definition the composite of `conj t'` and `conj t`.
-      rw [mul_comm (Units.mk0 ..)]
-      simp [Units.ext_iff, ← mulEquivHaarChar_trans, conj]
-      rfl
-  let ball (r : ℝ) : Set S := {y | ‖y.val.val.val‖ ≤ r}
-  let C : ℝ := 1 + 𝔰.r ^ 2
-  have h_bound (t : besselS) : χ (inclusion h_norm t) * μ (ball 2) ≤ μ (ball (C * 2 * C)) := by
-    obtain ⟨z, hz, h_map⟩ : ∃ z : normalizer (S : Set 𝔰.G₁), ‖z.val.val.val‖ ≤ C ∧
-        ∀ {M : Type} [CommGroup M] (χ : normalizer (S : Set 𝔰.G₁) →* M),
-          χ ⟨t, h_norm t.property⟩ = χ z :=
-      exists_normalizer_norm_le_and_map_eq hS h_norm t.property
-    have h_scale : χ (inclusion h_norm t) = χ z := h_map χ
-    -- `z` has norm at most `C`, so conjugation by it maps `ball 2` into `ball (C * 2 * C)`.
-    have h_maps : ball 2 ⊆ conj z ⁻¹' ball (C * 2 * C) := fun y hy ↦
-      norm_mul_le_of_le (norm_mul_le_of_le hz hy) ((U.norm_inv _).trans_le hz)
-    calc χ (inclusion h_norm t) * μ (ball 2)
-        ≤ χ z * μ (conj z ⁻¹' ball (C * 2 * C)) := by grw [h_scale, h_maps]
-      _ = μ (ball (C * 2 * C)) := mulEquivHaarChar_smul_preimage ..
-  let b : ℝ≥0∞ := ⨆ t : besselS, χ (inclusion h_norm t) * μ (ball 2)
-  have hb_pos : b ≠ 0 := by simpa [b] using measure_sublevel_ne_zero μ (by simp)
-  have hb_fin : b ≠ ∞ :=
-    ne_top_of_le_ne_top (isCompact_U_norm_le _).preimage_val.measure_ne_top (iSup_le h_bound)
-  -- Left multiplication by `s` permutes `besselS`.
-  have h_fix : χ (inclusion h_norm ⟨s, hs⟩) * b = b :=
-    .trans (by simp [b, mul_iSup, mul_assoc]) (Equiv.mulLeft (⟨s, hs⟩ : besselS)).iSup_comp
-  have χ_eq : mulEquivHaarChar (conj ⟨s, h_norm hs⟩) = 1 :=
-    mod_cast (ENNReal.mul_eq_right hb_pos hb_fin).1 h_fix
-  have h_map : μ.map (conj ⟨s, h_norm hs⟩) = μ := by
-    simpa [χ_eq] using mulEquivHaarChar_smul_map μ (conj ⟨s, h_norm hs⟩)
-  exact ⟨by fun_prop, h_map⟩
+  have : IsClosed (S : Set 𝔰.G₁) := isClosed_of_entries_eq_one hS
+  have : TopologicalSpace.PseudoMetrizableSpace 𝔰.G₁ := .subtype _
+  have : TopologicalSpace.PseudoMetrizableSpace S := .subtype _
+  -- Every `t = u * embedH w ∈ besselS` is conjugated by the level dilation for `‖u‖` into
+  -- `{‖g‖ ≤ 1 + 𝔰.r}`: `d` normalises `S`, commutes with `embedH w`, and contracts `u`.
+  have h_conj (t : 𝔰.G₁) (ht : t ∈ besselS) :
+      ∃ d ∈ normalizer (S : Set 𝔰.G₁), d⁻¹ * t * d ∈ {g : 𝔰.G₁ | ‖g.val.val‖ ≤ 1 + 𝔰.r} := by
+    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
+    obtain ⟨d₀, hd_entry, hd_norm⟩ := TauCeti.exists_levelDilation (ϱ := 𝔰.ϱ)
+      (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) (U.one_le_norm u)
+    let d : 𝔰.G₁ := toTauCetiG₁.symm d₀
+    have hd_apply (v : 𝔰.G₁) i j : (d⁻¹ * v * d).val.val i j =
+        (‖u.val.val‖ : ℂ) ^ ((TauCeti.splitLevel i : ℤ) - TauCeti.splitLevel j) * v.val.val i j :=
+      hd_entry v.val.val i j
+    have hd : d ∈ normalizer (S : Set 𝔰.G₁) := mem_normalizer_iff''.2 fun v ↦ by
+      simp_rw [hS, hd_apply, Matrix.one_apply]
+      congr! 3
+      split <;> simp [*, zpow_ne_zero, (zero_lt_one.trans_le (U.one_le_norm u)).ne']
+    have hd_comm : d⁻¹ * embedH w * d = embedH w :=
+      Subtype.ext (Units.ext (Matrix.ext fun i j ↦ (hd_apply _ i j).trans <| by
+        rcases i with a | (k | ⟨⟩) | a <;> rcases j with b | (l | ⟨⟩) | b <;>
+          simp +contextual [val_toBesselH_apply_coe, Matrix.one_apply, mul_ite]))
+    refine ⟨d, hd, ?_⟩
+    have hmul : d⁻¹ * (u * embedH w) * d = (d⁻¹ * u * d) * embedH w := by
+      nth_rw 2 [← hd_comm]; group
+    rw [Set.mem_ofPred_eq, hmul, ← U.norm_inv, _root_.mul_inv_rev, ← map_inv, norm_embedH_mul,
+      U.norm_inv]
+    have hdu : ‖(d⁻¹ * u * d).val.val‖ ≤ 1 + 𝔰.r * ‖u.val.val‖ / ‖u.val.val‖ :=
+      hd_norm (toTauCetiG₁ u) (mem_besselU_iff_tauCeti.1 hu)
+    exact hdu.trans (by grw [mul_div_assoc, div_self_le_one, mul_one])
+  exact (Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem μ h_norm
+    (isCompact_U_norm_le (1 + 𝔰.r)) h_conj hs).congr (by fun_prop)
+    (.of_forall fun u ↦ Subtype.ext (Subgroup.coe_normalizerConj_apply S _ u))
 
 /-! ### Lebesgue measure in the free entries is a two-sided Haar measure -/
 
@@ -542,55 +518,22 @@ theorem injective_freeEntries_besselU :
     Injective fun u : (𝔰.middleGram (1 : ℂ)).besselU ↦
       freeEntries IsFreeEntry (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) := by
   intro u v huv
-  classical
-  -- Multiply on the right by `v⁻¹`: the element `w = u * v⁻¹` has the coordinates of `1`.
-  obtain ⟨T, -, hT_act⟩ :=
-    exists_measurePreserving_freeEntries mem_besselU isFreeEntry_iff_level v⁻¹.property
-  let w : 𝔰.G₁ := u * v⁻¹
-  have hw_one : freeEntries IsFreeEntry w.val.val = freeEntries IsFreeEntry 1 := by
-    have hw_coe : w.val.val = u.val.val * (v⁻¹).val.val.val := by
-      simp only [w, Units.val_mul, Subgroup.coe_mul]
-    change freeEntries IsFreeEntry u.val.val.val = freeEntries IsFreeEntry v.val.val.val at huv
-    rw [hw_coe, hT_act u.val u.property, huv, ← hT_act v.val v.property]
-    simp only [← Subgroup.coe_mul, ← Units.val_mul, mul_inv_cancel, OneMemClass.coe_one,
-      Units.val_one]
-  have hw_entry {a : Fin 𝔰.ϱ} {j : 𝔰.BesselIndex} (h_free : IsFreeEntry (a, j)) :
-      w.val.val (.inl a) j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (.inl a) j :=
-    congrFun (congrArg Prod.fst hw_one) ⟨(a, j), h_free⟩
-  -- The frame columns above the level diagonal are free entries, so `w` fixes the frame.
-  have h_frame : ∀ i j : 𝔰.BesselIndex, level i < level j → j ∈ Set.range 𝔰.besselFrame →
-      ∃ a : Fin 𝔰.ϱ, i = .inl a ∧ IsFreeEntry (a, j) := by
-    -- An index outside the rows e_a has level at least ϱ, and the frame has level at most ϱ.
-    rintro i j hij ⟨k, rfl⟩
-    obtain a | (m | ⟨_⟩) | a := i
-    · refine ⟨a, rfl, ?_⟩
-      revert hij
-      refine k.lastCases (fun _ ↦ ?_) (fun b hij ↦ ?_)
-      · rw [besselFrame_top]; trivial
-      · rw [besselFrame_castSucc] at hij ⊢
-        simpa only [IsFreeEntry, level, Sum.elim_inl, Fin.lt_def] using hij
-    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr, Sum.elim_inl] at hij
-      exact absurd hij (not_lt_of_ge k.is_le)
-    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr, Sum.elim_inl] at hij
-      exact absurd hij (not_lt_of_ge k.is_le)
-    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr] at hij
-      have hk := k.is_le
-      omega
-  have hw_mem : w ∈ besselU0 := by
-    refine mem_besselU0_iff_apply.2 fun i j hij ↦ ?_
-    obtain h_le | h_lt := le_or_gt (level j) (level i)
-    · exact mem_besselU.1 (mul_mem u.property (inv_mem v.property)) i j h_le
-    · obtain ⟨a, rfl, h_free⟩ := h_frame i j h_lt (hij.resolve_left h_lt.not_ge)
-      exact hw_entry h_free
-  -- On 𝖴⁰ the coordinates are injective, and its free positions are among those of 𝖴.
-  have h_sub : ∀ x : Fin 𝔰.ϱ × 𝔰.BesselIndex, IsFreeEntry₀ x → IsFreeEntry x := by
-    rintro ⟨a, i⟩ (⟨m, rfl⟩ | ⟨b, hb, rfl⟩) <;> [trivial; exact hb]
-  have hw_one₀ : freeEntries IsFreeEntry₀ w.val.val = freeEntries IsFreeEntry₀ 1 :=
-    Prod.ext (funext fun x ↦ hw_entry (h_sub _ x.property)) (congrArg Prod.snd hw_one :)
-  -- So `w = 1`, that is `u = v`.
-  have h_eq : (⟨w, hw_mem⟩ : (𝔰.middleGram (1 : ℂ)).besselU0) = 1 :=
-    injective_freeEntries_besselU0 hw_one₀
-  exact SetLike.coe_eq_coe.1 <| mul_inv_eq_one.1 (congrArg (Subtype.val : _ → 𝔰.G₁) h_eq)
+  have h_pos (x : Fin 𝔰.ϱ × 𝔰.BesselIndex) (hx : TauCeti.IsBesselUFreePos x) : IsFreeEntry x :=
+    (isFreeEntry_iff_level x.1 x.2).2 <| by
+      obtain ⟨h₁, h₂⟩ := TauCeti.isBesselUFreePos_iff.1 hx
+      rw [level_eq_splitLevel, level_eq_splitLevel, TauCeti.splitLevel_inl]
+      exact ⟨not_le.2 h₁, h₂⟩
+  have heq : Matrix.besselUFreeEntries u.val.val.val = Matrix.besselUFreeEntries v.val.val.val :=
+    Prod.ext (funext fun x ↦ by
+      rw [Matrix.besselUFreeEntries_fst_apply, Matrix.besselUFreeEntries_fst_apply]
+      exact congrFun (congrArg Prod.fst huv) ⟨x.1, h_pos x.1 x.2⟩)
+    (funext fun a ↦ by
+      rw [Matrix.besselUFreeEntries_snd_apply, Matrix.besselUFreeEntries_snd_apply]
+      exact congrFun (congrArg Prod.snd huv) a)
+  have h := TauCeti.injective_besselUFreeEntries (ϱ := 𝔰.ϱ) (κ := 𝔰.κ) (N := (1 : ℂ)) one_ne_zero
+    (a₁ := ⟨toTauCetiG₁ u.1, mem_besselU_iff_tauCeti.1 u.2⟩)
+    (a₂ := ⟨toTauCetiG₁ v.1, mem_besselU_iff_tauCeti.1 v.2⟩) heq
+  exact Subtype.ext (toTauCetiG₁.injective (congrArg Subtype.val h))
 
 open scoped Classical in
 /-- The free entries of 𝖴 are those of 𝖴⁰ together with the entries above the diagonal
@@ -734,22 +677,6 @@ def eichlerMatrix (ω : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ) (μ : Matrix (Fin 𝔰
   1 + 𝔰.isotropicCols * ωᴴ * 𝔰.definiteColsᴴ - 𝔰.definiteCols * ω * 𝔰.dualColsᴴ -
     𝔰.isotropicCols * μ * 𝔰.dualColsᴴ
 
-/-- The group law: the product of (ω, μ) and (ω', μ') is (ω + ω', μ + μ' + ωᴴ ω'). -/
-lemma eichlerMatrix_mul (ω ω' : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ) (μ μ' : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ) :
-    eichlerMatrix ω μ * eichlerMatrix ω' μ' = eichlerMatrix (ω + ω') (μ + μ' + ωᴴ * ω') := by
-  -- Multiply out. The basis columns are orthonormal, so the only product of two terms other than
-  -- `1` that survives is that of the term with `ωᴴ` and the term with `ω'`.
-  simp [eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
-    Matrix.add_mul, Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero]
-  abel
-
-/-- For q = (a, b), the element `New.RealPlace.unipotentOf q` is the Eichler map with ω = aᴴ and
-μ = ½ a aᴴ − sk b, where sk is `New.skewOfReal`. So b gives the skew-hermitian part of μ. -/
-lemma coe_unipotentOf_eq_eichlerMatrix (q : 𝔰.UnipotentParams) :
-    (unipotentOf q).val.val = eichlerMatrix q.1ᴴ ((2⁻¹ : ℂ) • (q.1 * q.1ᴴ) - skewOfReal q.2) := by
-  rw [eichlerMatrix, val_unipotentOf_coe, conjTranspose_conjTranspose, ← neg_sub (skewOfReal q.2),
-    Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add]
-
 /-- Minus the block of u in the rows x_i and the columns e*_a. For u in 𝖴⁰ this is the matrix ω in
 u e* = e* − x ω − e μ; its columns are vectors of the span X₀ of the x_i. -/
 def eichlerVectors (u : 𝔰.G₁) : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ :=
@@ -770,44 +697,14 @@ lemma continuous_eichlerVectors : Continuous (eichlerVectors (𝔰 := 𝔰)) := 
 lemma continuous_eichlerScalars : Continuous (eichlerScalars (𝔰 := 𝔰)) := by
   fun_prop [eichlerScalars]
 
-section
-
-variable {u : 𝔰.G₁} {ω : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ} {μ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ}
-
-/-- The vector parameter extracted from an Eichler matrix equals its defining vector `ω`. -/
-lemma eichlerVectors_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichlerVectors u = ω := by
-  simp [eichlerVectors, hu, eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
-    Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
-    inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero]
-
-/-- The Eichler scalars of `u` evaluate to `μ` when `u = eichlerMatrix ω μ`. -/
-lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichlerScalars u = μ := by
-  simp [eichlerScalars, hu, eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
-    Matrix.add_mul, Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
-    inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero]
-
-end
-
-/-- The Eichler vectors of `unipotentOf q` evaluate to the conjugate transpose `q.1ᴴ`. -/
-lemma eichlerVectors_unipotentOf (q : 𝔰.UnipotentParams) : eichlerVectors (unipotentOf q) = q.1ᴴ :=
-  eichlerVectors_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
-
-lemma eichlerScalars_unipotentOf (q : 𝔰.UnipotentParams) :
-    eichlerScalars (unipotentOf q) = (2⁻¹ : ℂ) • (q.1 * q.1ᴴ) - skewOfReal q.2 :=
-  eichlerScalars_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
-
 /-- An element of 𝖴⁰ is the Eichler map of its pair (ω, μ). -/
 lemma coe_eq_eichlerMatrix_of_mem_besselU0 {u : 𝔰.G₁} (hu : u ∈ besselU0) :
     u.val.val = eichlerMatrix (eichlerVectors u) (eichlerScalars u) := by
-  obtain ⟨q, rfl⟩ := mem_besselU0_iff_unipotentOf.1 hu
-  rw [eichlerVectors_unipotentOf, eichlerScalars_unipotentOf, coe_unipotentOf_eq_eichlerMatrix]
-
-/-- The group law for two elements of 𝖴⁰, in terms of their pairs (ω, μ). -/
-lemma coe_mul_eq_eichlerMatrix {u v : 𝔰.G₁} (hu : u ∈ besselU0) (hv : v ∈ besselU0) :
-    (u * v).val.val = eichlerMatrix (eichlerVectors u + eichlerVectors v)
-      (eichlerScalars u + eichlerScalars v + (eichlerVectors u)ᴴ * eichlerVectors v) := by
-  rw [← eichlerMatrix_mul, ← coe_eq_eichlerMatrix_of_mem_besselU0 hu,
-    ← coe_eq_eichlerMatrix_of_mem_besselU0 hv, Subgroup.coe_mul, Units.val_mul]
+  refine (TauCeti.besselEichler_besselOmega_besselMu (ϱ := 𝔰.ϱ) (κ := 𝔰.κ) (N := (1 : ℂ))
+    isRegular_one.left (mem_besselU0_iff_tauCeti.1 hu)).symm.trans ?_
+  ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
+    simp [eichlerMatrix, eichlerVectors, eichlerScalars, Matrix.besselEichler_def, inclMatrix,
+      Matrix.mul_apply, Matrix.one_apply, toTauCetiG₁]
 
 /-- The ball of radius ρ in 𝖴⁰, in which ω has degree one and μ degree two: ‖ω‖ ≤ ρ and ‖μ‖ ≤ ρ²,
 in the operator norm. -/
@@ -818,79 +715,6 @@ def homogeneousBall (ρ : ℝ) : Set (𝔰.middleGram (1 : ℂ)).besselU0 :=
 /-- The homogeneous ball of radius `ρ` is closed in the topology. -/
 lemma isClosed_homogeneousBall (ρ : ℝ) : IsClosed (homogeneousBall (𝔰 := 𝔰) ρ) := by
   apply IsClosed.and <;> exact isClosed_le (by fun_prop) continuous_const
-
-/-- Radii add under multiplication: the product of an element of the ball of radius ρ and an element
-of the ball of radius ρ' lies in the ball of radius ρ + ρ'. -/
-lemma mul_mem_homogeneousBall {ρ ρ' : ℝ} {u v : (𝔰.middleGram (1 : ℂ)).besselU0}
-    (hu : u ∈ homogeneousBall ρ) (hv : v ∈ homogeneousBall ρ') :
-    u * v ∈ homogeneousBall (ρ + ρ') := by
-  obtain ⟨hu_ω, hu_μ⟩ := hu
-  obtain ⟨hv_ω, hv_μ⟩ := hv
-  have hρ : 0 ≤ ρ := (norm_nonneg _).trans hu_ω
-  have h_mul := coe_mul_eq_eichlerMatrix u.property v.property
-  constructor
-  · rw [Subgroup.coe_mul, eichlerVectors_eq_of_coe_eq h_mul]
-    exact norm_add_le_of_le hu_ω hv_ω
-  · rw [Subgroup.coe_mul, eichlerScalars_eq_of_coe_eq h_mul]
-    calc ‖eichlerScalars u.val + eichlerScalars v.val +
-          (eichlerVectors u.val)ᴴ * eichlerVectors v.val‖ ≤ ρ ^ 2 + ρ' ^ 2 + ρ * ρ' := by
-          grw [norm_add₃_le, l2_opNorm_mul, l2_opNorm_conjTranspose, hu_ω, hu_μ, hv_ω, hv_μ]
-      _ ≤ (ρ + ρ') ^ 2 := by linarith [mul_nonneg hρ ((norm_nonneg _).trans hv_ω)]
-
-/-- On the frame-fixing unipotent group 𝖴⁰, the measure `besselHaar₀` is the pushforward of Lebesgue
-measure under `unipotentOf`. For ρ > 0 it gives `homogeneousBall ρ` (‖ω‖ ≤ ρ, ‖μ‖ ≤ ρ² in operator
-norm) mass ρ ^ (2ϱ(k + ϱ)) times that of the ball of radius one, where ϱ = n − 1 is the number of
-hyperbolic planes and k = |κ|. -/
-theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
-    𝔰.besselHaar₀ (homogeneousBall ρ) =
-      .ofReal (ρ ^ (2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ))) * 𝔰.besselHaar₀ (homogeneousBall 1) := by
-  -- In the parameters (a, b), where ω = aᴴ and μ = ½ a aᴴ − sk b, the measure is Lebesgue measure
-  -- and the dilation (ω, μ) ↦ (ρ ω, ρ² μ) is the linear map `D (a, b) = (ρ a, ρ² b)`.
-  let param (q : 𝔰.UnipotentParams) : (𝔰.middleGram (1 : ℂ)).besselU0 :=
-    ⟨unipotentOf q, unipotentOf_mem_besselU0 q⟩
-  have h_volume (t : ℝ) :
-      𝔰.besselHaar₀ (homogeneousBall t) = volume (param ⁻¹' homogeneousBall t) :=
-    map_apply (by fun_prop) (isClosed_homogeneousBall t).measurableSet
-  let D : 𝔰.UnipotentParams →ₗ[ℝ] 𝔰.UnipotentParams := .prodMap (ρ • .id) (ρ ^ 2 • .id)
-  have h_det : D.det = ρ ^ (2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ)) := by
-    simp [D, LinearMap.det_prodMap, Module.finrank_matrix]
-    ring
-  have h_vectors (q : 𝔰.UnipotentParams) :
-      eichlerVectors (unipotentOf (D q)) = ρ • eichlerVectors (unipotentOf q) := by
-    simp [D, eichlerVectors_unipotentOf, star_trivial ρ]
-  have h_scalars (q : 𝔰.UnipotentParams) :
-      eichlerScalars (unipotentOf (D q)) = ρ ^ 2 • eichlerScalars (unipotentOf q) := by
-    simp [D, eichlerScalars_unipotentOf]
-    module
-  have h_ball : D ⁻¹' (param ⁻¹' homogeneousBall ρ) = param ⁻¹' homogeneousBall 1 := by
-    ext q
-    simp [param, homogeneousBall, h_vectors, h_scalars, norm_smul, hρ, abs_of_pos]
-  have h_surj : Surjective D := (D.equivOfDetNeZero (h_det.trans_ne (by positivity))).surjective
-  have : (volume (α := 𝔰.UnipotentParams)).IsAddHaarMeasure := prod.instIsAddHaarMeasure ..
-  rw [h_volume, h_volume, ← h_ball, ← abs_of_pos (pow_pos hρ _), ← h_det,
-    ← addHaar_image_linearMap, Set.image_preimage_eq _ h_surj]
-
-/-- Because `eichlerVectors` and `eichlerScalars` vanish at `1` and vary continuously, every
-homogeneous ball of positive radius `ρ` is a neighborhood of `1` and hence has nonzero Haar
-measure. -/
-lemma besselHaar₀_homogeneousBall_ne_zero {ρ : ℝ} (hρ : 0 < ρ) :
-    𝔰.besselHaar₀ (homogeneousBall ρ) ≠ 0 := by
-  have h_nhds : homogeneousBall ρ ∈ nhds (1 : (𝔰.middleGram (1 : ℂ)).besselU0) := by
-    apply Filter.Eventually.and <;> apply (ContinuousAt.tendsto (by fun_prop)).eventually_le_const
-    · simpa [eichlerVectors, inclMatrix_gram_eq_zero]
-    · simpa [eichlerScalars, inclMatrix_gram_eq_zero] using pow_pos hρ 2
-  exact (measure_pos_of_mem_nhds _ h_nhds).ne'
-
-/-- An element of 𝖴⁰ of operator norm at most t lies in the ball of radius t. -/
-lemma mem_homogeneousBall_of_norm_le {t : ℝ} {u : (𝔰.middleGram (1 : ℂ)).besselU0}
-    (hu : ‖(u : 𝔰.G₁).val.val‖ ≤ t) : u ∈ homogeneousBall t := by
-  -- Up to sign, ω and μ are blocks of the matrix of `u`; and `t ≤ t ^ 2`, as `1 ≤ ‖u‖ ≤ t`.
-  have h_block {m : Type} [Fintype m] [DecidableEq m] {e : m → 𝔰.BesselIndex} (he : Injective e) :
-      ‖-((inclMatrix ℂ e)ᴴ * (u : 𝔰.G₁).val.val * 𝔰.dualCols)‖ ≤ t := by
-    rw [norm_neg, conjTranspose_inclMatrix_mul_mul_inclMatrix]
-    exact (l2_opNorm_submatrix_le _ he (by simp [Injective])).trans hu
-  exact ⟨h_block (by simp [Injective]), (h_block Sum.inl_injective).trans
-    (le_self_pow₀ ((U.one_le_norm _).trans hu) two_ne_zero)⟩
 
 /-- On the ball of radius ρ the operator norm is at most (1 + ρ)². -/
 lemma norm_le_of_mem_homogeneousBall {ρ : ℝ} {u : (𝔰.middleGram (1 : ℂ)).besselU0}
@@ -916,40 +740,6 @@ lemma isCompact_homogeneousBall (ρ : ℝ) : IsCompact (homogeneousBall (𝔰 :=
   .of_isClosed_subset ((isCompact_U_norm_le ((1 + ρ) ^ 2)).preimage_val
     (isClosed_of_entries_eq_one mem_besselU0_iff_apply)) (isClosed_homogeneousBall ρ)
     fun _ ↦ norm_le_of_mem_homogeneousBall
-
-/-- Enlarging the radius from r² t to r² t + t, where r is the number of basis indices, at most
-triples the volume of a ball. -/
-lemma besselHaar₀_homogeneousBall_add_le {t : ℝ} (ht : 0 < t) :
-    𝔰.besselHaar₀ (homogeneousBall (𝔰.r ^ 2 * t + t)) ≤
-      3 * 𝔰.besselHaar₀ (homogeneousBall (𝔰.r ^ 2 * t)) := by
-  -- The radius grows by the factor `1 + 1 / r ^ 2`, and the exponent `d` is at most `r ^ 2`.
-  set d : ℕ := 2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ) with hd_def
-  have hd : d ≤ 𝔰.r ^ 2 := by
-    rw [hd_def, 𝔰.r_eq]
-    nlinarith
-  have h_factor : (1 + 1 / (𝔰.r ^ 2 : ℝ)) ^ d ≤ 3 := by
-    grw [hd, ← Nat.cast_pow]
-    · exact (Real.one_add_div_pow_le_exp (by bound)).trans Real.exp_one_lt_three.le
-    · exact le_add_of_nonneg_right (by positivity)
-  rw [besselHaar₀_homogeneousBall (by positivity),
-    besselHaar₀_homogeneousBall (ρ := 𝔰.r ^ 2 * t) (by positivity), ← mul_assoc]
-  grw [show 𝔰.r ^ 2 * t + t = (1 + 1 / (𝔰.r ^ 2 : ℝ)) * (𝔰.r ^ 2 * t) by field, mul_pow, h_factor,
-    ENNReal.ofReal_mul zero_le_three, ENNReal.ofReal_ofNat]
-
-open scoped Pointwise in
-/-- If ‖y‖ ≤ T and u y lies in the product of the ball of radius ρ in 𝖴⁰ with the set of elements
-of G₁ of norm at most T, then u lies in the ball of radius ρ + T². -/
-lemma mem_homogeneousBall_of_mul_mem_smul {ρ T : ℝ} {u : (𝔰.middleGram (1 : ℂ)).besselU0}
-    {y : 𝔰.G₁} (hy : ‖y.val.val‖ ≤ T)
-    (huy : (u : 𝔰.G₁) * y ∈ homogeneousBall (𝔰 := 𝔰) ρ • {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T}) :
-    u ∈ homogeneousBall (ρ + T ^ 2) := by
-  -- If `u * y = u₁ * g`, then `u₁⁻¹ * u = g * y⁻¹` has norm at most `T ^ 2`.
-  obtain ⟨u₁, hu₁, g, hg, h_eq⟩ := huy
-  have h_norm : ‖(u₁⁻¹ * u).val.val.val‖ ≤ T ^ 2 := by
-    rw [show (u₁⁻¹ * u).val = g * y⁻¹ by
-      simp [eq_mul_inv_iff_mul_eq, mul_assoc, ← h_eq, Subgroup.smul_def], sq]
-    exact norm_mul_le_of_le hg ((U.norm_inv y).trans_le hy)
-  simpa using mul_mem_homogeneousBall hu₁ (mem_homogeneousBall_of_norm_le h_norm)
 
 /-- `B` is a tube of size `T` along 𝖴⁰ with base `Ω`: a compact set in G₁ of norm at most `T ^ 10`
 that contains the `Ω`-translates of the elements of norm at most `T` and meets every orbit of 𝖴⁰ in
@@ -984,7 +774,6 @@ lemma IsTube.lintegral_indicator_le {T : ℝ} {B : Set 𝔰.G₁}
       3 * 𝔰.besselHaar₀ Ω :=
   (lintegral_indicator_one_le _).trans (h_tube.measure_slice_le y)
 
-open scoped Pointwise in
 /-- Tubes exist. If `T ≥ 8 r`, where r is the number of basis indices of `𝔰.G₁`, then there are a
 set `B` in the unitary group G₁ and a set `Ω` in 𝖴⁰ (the elements of the Bessel unipotent group
 fixing each frame vector) with the following properties. `B` is compact, its elements have operator
@@ -992,42 +781,32 @@ norm at most `T ^ 10`, and it contains the `Ω`-translates of the elements of no
 also meets every 𝖴⁰-orbit in `New.Shape.besselHaar₀`-measure at most three times that of `Ω`. -/
 theorem exists_tube {T : ℝ} (hT : 8 * 𝔰.r ≤ T) :
     ∃ (B : Set 𝔰.G₁) (Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0), IsTube T B Ω := by
-  -- Take for `Ω` the ball of radius `ρ = r ^ 2 T ^ 2` and put `B = Ω • {‖y‖ ≤ T}`.
-  have hr_one : (1 : ℝ) ≤ 𝔰.r := mod_cast card_pos
-  have hT_one : 1 ≤ T := by linarith
-  let ρ : ℝ := 𝔰.r ^ 2 * T ^ 2
-  have hρ_one : 1 ≤ ρ := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hr_one) (one_le_pow₀ hT_one)
-  let Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0 := homogeneousBall ρ
-  have hΩ : IsCompact Ω := isCompact_homogeneousBall ρ
-  let B : Set 𝔰.G₁ := Ω • {y : 𝔰.G₁ | ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T}
-  refine ⟨B, Ω,
-    { isCompact := hΩ.smul_set (isCompact_U_norm_le T)
-      measurableSet := hΩ.measurableSet
-      measure_ne_zero := besselHaar₀_homogeneousBall_ne_zero (one_pos.trans_le hρ_one)
-      measure_ne_top := hΩ.measure_ne_top
-      norm_le := ?_
-      mul_mem := fun u hu y hy ↦ Set.smul_mem_smul hu hy
-      measure_slice_le := fun y ↦ ?_ }⟩
-  · rintro _ ⟨u, hu, z, hz, rfl⟩
-    have hρ_le : 1 + ρ ≤ T ^ 4 :=
-      calc 1 + ρ ≤ (8 * 𝔰.r) ^ 2 * T ^ 2 := by linarith
-        _ ≤ T ^ 4 := by grw [hT, ← pow_add]
-    calc _ ≤ (1 + ρ) ^ 2 * T := norm_mul_le_of_le (norm_le_of_mem_homogeneousBall hu) hz
-      _ ≤ (T ^ 4) ^ 2 * T ^ 2 := by grw [hρ_le, ← le_self_pow₀ hT_one two_ne_zero]
-      _ = T ^ 10 := by ring
-  · -- If the orbit of `y` meets `B`, say `u * y = s * z`, it has the point `z = g * y` of norm at
-    -- most `T`, where `g = s⁻¹ * u`; and `v * y = v / g * z`. So a right translate of the slice
-    -- lies in the ball of radius `ρ + T ^ 2`, and the measure is right invariant.
-    let slice : Set (𝔰.middleGram (1 : ℂ)).besselU0 := {u | u * y ∈ B}
-    have h_translate : ∀ u ∈ slice, ∃ g : (𝔰.middleGram (1 : ℂ)).besselU0,
-        ∀ v ∈ slice, v / g ∈ homogeneousBall (ρ + T ^ 2) := by
-      rintro u ⟨s, -, z, hz, huy⟩
-      refine ⟨s⁻¹ * u, fun v hv ↦ mem_homogeneousBall_of_mul_mem_smul hz ?_⟩
-      rwa [show (v / (s⁻¹ * u)).val * z = v * y by
-        simp [eq_inv_mul_of_mul_eq huy, div_eq_mul_inv, mul_assoc]]
-    calc 𝔰.besselHaar₀ slice
-        ≤ 𝔰.besselHaar₀ (homogeneousBall (ρ + T ^ 2)) := measure_le_of_div_mem h_translate
-      _ ≤ 3 * 𝔰.besselHaar₀ Ω := besselHaar₀_homogeneousBall_add_le (by positivity)
+  obtain ⟨B, Ω, h⟩ := TauCeti.exists_isBesselTube (ϱ := 𝔰.ϱ) (κ := 𝔰.κ) (T := T) (by linarith)
+  have : LocallyCompactSpace (TauCeti.besselU0 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ))) :=
+    (Matrix.isClosed_besselU0 _).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  -- By Haar uniqueness on `𝖴⁰`, `besselHaar₀` is a positive multiple of `TauCeti.besselU0Volume`.
+  let μ₁ := 𝔰.besselHaar₀.map toTauCetiBesselU0
+  let μ₂ := TauCeti.besselU0Volume 𝔰.ϱ 𝔰.κ 1
+  have : μ₁.IsHaarMeasure := toTauCetiBesselU0.isHaarMeasure_map 𝔰.besselHaar₀
+  have hc (s) : 𝔰.besselHaar₀ (toTauCetiBesselU0 ⁻¹' s) = haarScalarFactor μ₁ μ₂ * μ₂ s :=
+    ((toTauCetiBesselU0.toHomeomorph.measurableEmbedding.map_apply 𝔰.besselHaar₀ s).symm.trans
+      (congrArg (· s) (isMulLeftInvariant_eq_smul μ₁ μ₂))).trans
+      (by rw [smul_apply, ENNReal.smul_def, smul_eq_mul])
+  refine ⟨toTauCetiG₁ ⁻¹' B, toTauCetiBesselU0 ⁻¹' Ω,
+    { isCompact := toTauCetiG₁.toHomeomorph.isCompact_preimage.2 h.isCompact
+      measurableSet := h.measurableSet.preimage toTauCetiBesselU0.continuous.measurable
+      measure_ne_zero := by
+        rw [hc]
+        exact mul_ne_zero (coe_ne_zero.2 (haarScalarFactor_pos_of_isHaarMeasure μ₁ μ₂).ne')
+          h.measure_pos.ne'
+      measure_ne_top := by rw [hc]; exact mul_ne_top coe_ne_top h.measure_lt_top.ne
+      norm_le := fun y hy ↦ h.norm_le (toTauCetiG₁ y) hy
+      mul_mem := fun u hu y hy ↦ h.mul_mem (toTauCetiBesselU0 u) hu (toTauCetiG₁ y) hy
+      measure_slice_le := fun y ↦ by
+        change 𝔰.besselHaar₀ (toTauCetiBesselU0 ⁻¹' {u : _ |
+          (u : unitaryGroupOf _) * toTauCetiG₁ y ∈ B}) ≤ _
+        rw [hc, hc, mul_left_comm]
+        exact mul_le_mul_right (h.measure_slice_le (toTauCetiG₁ y)) _ }⟩
 
 end New.RealPlace
 
