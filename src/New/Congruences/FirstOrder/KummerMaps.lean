@@ -295,6 +295,8 @@ lemma cyclotomicKerPlus_le_ker (ν : ℕ) :
   obtain ⟨s, rfl⟩ := (mem_inf.1 hg).left
   simpa [cyclotomicPlusMod_apply] using toGalPlus_mem_cyclotomicKerPlus_iff.1 hg
 
+/-- The kernel of `cyclotomicPlusMod ℓ E ν` contains the open subgroup `cyclotomicKerPlus ℓ E ν`
+and is therefore open in the Galois group. -/
 lemma isOpen_ker_cyclotomicPlusMod (ν : ℕ) :
     IsOpen ((cyclotomicPlusMod ℓ E ν).ker : Set Gal(Ω/maximalRealSubfield E)) :=
   isOpen_mono (cyclotomicKerPlus_le_ker ν) (cyclotomicKerPlus ℓ E ν).isOpen
