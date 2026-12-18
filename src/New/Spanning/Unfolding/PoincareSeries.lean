@@ -702,6 +702,31 @@ theorem amplitudeSum_apply_eq_integral_tsum [HasEnoughRootsOfUnity E 5040] {S : 
     tsum_integral_apply (by fun_prop) h_fin i
 
 open scoped Classical in
+/-- Evaluating `X.cutBessel (c', i')` at `(X.ratEquiv γ⁻¹) * ((x, X.classPoint c) * (1, k))` for
+`k ∈ stdLevel` with reduction `s` vanishes unless `γ ∈ S.termsOver c s c'`, in which case it equals
+`S.classCutoff c'` times `S.besselFn .full` at `(S.ratToInf γ)⁻¹ * X.realHomeomorph x` and `i'`. -/
+private lemma cutBessel_ratEquiv_inv_mul_classPoint {S : Filling E 𝔰}
+    {V : Space E 𝔰.BesselIndex ε} {l : NumberField.InfinitePlace E → HCParam ε}
+    {kw : NumberField.InfinitePlace E → ℕ → ℕ}
+    {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ} {X : S.Fits V l kw Y η}
+    (c c' : S.Classes) (i' : S.BesselCoord) {k : stdLevel E 𝔰.BesselIndex} {s : S.ResidueGL}
+    (hk_mem : X.finiteEquiv k.val ∈ S.latticeStabilizer)
+    (hk_red : S.reduction (⟨X.finiteEquiv k.val, hk_mem⟩ : S.latticeStabilizer) = s)
+    (x : GInf E ε) (γ : S.G E) :
+    X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =
+      if γ ∈ S.termsOver c s c' then
+        (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
+          S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' else 0 := by
+  have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
+  rw [cutBessel_ratEquiv_mul, Prod.fst_mul, mul_one, Prod.snd_mul, X.finiteEquiv.map_mul,
+    classPoint, X.finiteEquiv.apply_symm_apply, mul_assoc (S.inclHFin η)⁻¹ (S.classRep c),
+    mul_inv_cancel_left, S.ratToInf.map_inv, S.ratToFin.map_inv]
+  change (if (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ *
+      (S.classRep c * (⟨X.finiteEquiv k.val, hk_mem⟩ : S.latticeStabilizer).val)) ∈
+      S.principalLevel then _ else 0) = _
+  rw [mem_principalLevel_iff_mem_termsOver c' h_one hk_red γ]
+
+open scoped Classical in
 /-- Let the hermitian space `V` with grading `Y` and central element `η` fit the admissible filling
 data `S` via `X` (with infinite-place parameters `l` and `kw`), let `c` and `c'` be classes of
 `S`, let `i'` be a Bessel coordinate, and let `k` in `New.stdLevel` have reduction `s` at the
@@ -725,19 +750,12 @@ private lemma formRep_poincareMap_classPoint [HasEnoughRootsOfUnity E 5040] {S :
           S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' := by
   -- At `(x, x_c)` the term `γ⁻¹` of the series survives exactly when `γ` lies over `(c, s, c')`.
   obtain ⟨hk_mem, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
-  have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
   have h_term (γ : S.G E) :
       X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =
         if γ ∈ S.termsOver c s c' then
           (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
-            S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' else 0 := by
-    rw [cutBessel_ratEquiv_mul, Prod.fst_mul, mul_one, Prod.snd_mul, X.finiteEquiv.map_mul,
-      classPoint, X.finiteEquiv.apply_symm_apply, mul_assoc (S.inclHFin η)⁻¹ (S.classRep c),
-      mul_inv_cancel_left, S.ratToInf.map_inv, S.ratToFin.map_inv]
-    change (if (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ *
-        (S.classRep c * (⟨X.finiteEquiv k.val, hk_mem⟩ : S.latticeStabilizer).val)) ∈
-        S.principalLevel then _ else 0) = _
-    rw [mem_principalLevel_iff_mem_termsOver c' h_one hk_red γ]
+            S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' else 0 :=
+    cutBessel_ratEquiv_inv_mul_classPoint c c' i' hk_mem hk_red x γ
   calc
     _ = ∑' γ : S.G E,
         X.cutBessel (c', i')
