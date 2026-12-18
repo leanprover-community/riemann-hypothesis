@@ -159,6 +159,8 @@ lemma depth_unipotentBelow_mul {ν : T.G} (hν : ν ∈ unipotentBelow a) :
     F.depth a x (x⁻¹ * (ν * y)) = F.depth a x (x⁻¹ * y) := by
   rw [depth, depth, stableProducts_unipotentBelow_mul hν]
 
+/-- The depth `F.depth a x y` is at least `D` if and only if the volume of
+`F.stableProducts a x y` is at most `D⁻¹`. -/
 lemma le_depth_iff {D : ℝ≥0∞} : D ≤ F.depth a x y ↔ volume (F.stableProducts a x y) ≤ D⁻¹ :=
   ENNReal.le_inv_iff_le_inv
 
@@ -295,7 +297,7 @@ lemma floorMassLe_depth_pow (hx : x ∈ F.positions) :
   · exact (setLIntegral_orthonormalPart_le (j := 7) (hρ := .inr rfl)
       (hφ.lintegral_le 11)).trans <|
       (pow_add ..).symm.trans_le (pow_le_pow_right₀ Γ.one_le_loss (by lia))
-  · exact pow_le_pow_left' (hφ.depth_le fun w _ ↦
+  · exact pow_le_pow_left (hφ.depth_le fun w _ ↦
       (isOrthogonalBelow_orthonormalPart_mulVec w).mulVec
         (mem_partialUnitriangularGroup_of_mem_floorGroup hσ) le_rfl) _
 
@@ -410,7 +412,7 @@ lemma lintegral_depth_pow_section_le :
     have h_size : sectionPoint a c.val n ∈ Γ.vecsOfSize (20 * 𝔰.n) :=
       sectionPoint_mem_vecsOfSize_of_isNear hp hy hn hν h_near
     simp only [Ψ, indicator_of_mem h_size]
-    exact pow_le_pow_left' (h_depth n hn) _
+    exact pow_le_pow_left (h_depth n hn) _
   have h_modulus : F.floorModulus a c⁻¹ = F.floorModulus a (p a)⁻¹ := by simp [floorModulus, c]
   rw [← h_modulus]
   exact (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans
