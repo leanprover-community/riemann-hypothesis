@@ -569,6 +569,123 @@ private lemma thetaTerm_stdRowDatum_translate_eq {σ' : b ⊕ b ⊕ n ≃ m}
     thetaTerm_stdRowDatum_eq X D V' 𝔠 v h_std c z g Y _ h_fin_large, h_int_iff]
 
 open scoped Classical in
+/-- Pointwise comparison at a single `y : G E t'` inside `exists_integral_thetaTerm_eq_of_periods`:
+when `U.blockSumOne (u₁, u₂) * u ∈ stdLevel` and `(δ₁, δ₂)` realises the period identity at `gInf`,
+integrating the translated large theta term over `[U W₁]` yields `ρ gInf * (κ₀ ε ν(d₀ / d̄₀) I₀)`
+times the small theta term at `y`. -/
+private lemma integral_thetaTerm_stdRowDatum_translate_eq {σ' : b ⊕ b ⊕ n ≃ m}
+    {v : PairFock E r (t' ⊕ᵥ s)} {v' : PairFock E r t'} {ρ : GInf E (t' ⊕ᵥ s) → ℝ} {I₀ ε : ℂ}
+    (hn : 2 ∣ card n) (h_lFrame : IsIntMatrix O (adaptedFrame 𝔠.readsAt D).dualL)
+    (h_std : stdRowDatum σ' 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL =
+      (adaptedFrame 𝔠.readsAt D).stdDatum fun x :
+        Matrix (b ⊕ n) (b ⊕ n) (LocProd 𝔠.ramifiedPlaces) ↦
+        ε * invOnUnits 𝔠.semilocalChar x.det)
+    (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (g : G E s) {Y : GL b (𝔸 E)} {k : GL b (𝔸f E)}
+    (hk : k ∈ intGL b (Ô E))
+    (hY : Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) * k ∈ U 1)
+    (gInf : GInf E (t' ⊕ᵥ s)) (u : Gf E (b ⊕ n))
+    (δ₁ : G E t') (δ₂ : G E s) (u₁ : Gf E b) (u₂ : Gf E n)
+    (hu₀ : U.blockSumOne (u₁, u₂) * u ∈ stdLevel E (b ⊕ n))
+    (h_identity : ∀ (B : GL b (𝔸 E)) (β : AutChar E) (f : 𝒮 (W₁.hom V')) (x : Matrix b n (𝔸 E))
+      (g : G E s) (y : G E t'),
+      ∫ u : G E s, thetaOnRealData W₁ (V'.sum W₁) (rankTwist 𝔠.character⁻¹ n)
+            (rankTwist 𝔠.character⁻¹ n * β)
+            (Space.boxProd (homSigns_sum_target signs_comp_refl) f
+              (namedVector W₁ W₁ (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt))
+            (fromRows x 0) (g, G.sum (y, u))
+            (realPairWeil (fun w : NumberField.InfinitePlace E ↦ card n / 2 - μ w) 0
+              (1, (G.sum (δ₁, δ₂)).1 * gInf) (realSlice D (V'.sum W₁)
+                (G.adeleMatrix ((G.sum (δ₁, δ₂)).1 * gInf, 1)⁻¹ *
+                  fromRows B.val (0 : Matrix n b (𝔸 E))) v))
+            ∂W₁.quotMeasure =
+          ρ gInf * I₀ / (𝔠.character.baseChange.val (realIdele (infiniteDet B)) *
+              √(ideleAbs (realIdele (infiniteDet B))) ^ card n) *
+            thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f x (g, y) (realSlice D V' B v'))
+    {p : G E r} (hp : p = D.radicalElement c z * D.levi (scaleIdele E • V'.x * Y, g))
+    {lFrame : Matrix b m (LocProd 𝔠.ramifiedPlaces)}
+    (hlFrame : lFrame = (adaptedFrame 𝔠.readsAt D).dualL)
+    {d₀ : (𝔸 E)ˣ} (hd₀ : d₀ = (scaleIdele E • V'.x).det)
+    {κ₀ : ℂ} (hκ₀ : κ₀ = vacuumFactor (isAdapted_homSource D (V'.sum W₁)) /
+      vacuumFactor (isAdapted_homSource D V') * √(ideleAbs d₀) ^ card n)
+    {k' : G E t' × G E s} (hk' : k' = ((δ₁.1, u₁), (δ₂.1, u₂)))
+    (y : G E t') :
+    ∫ y' : G E s,
+        D.thetaTerm (V'.sum W₁) (rankTwist 𝔠.character⁻¹ m) (rankTwist 𝔠.character⁻¹ m)
+          (localDatum X (V'.sum W₁) v (stdRowDatum σ' 𝔠.semilocalChar lFrame) 𝔠.readsAt) p
+            (fromRows 1 0)
+          (G.sum (y, y') * (G.sum k' * (gInf, u))) ∂W₁.quotMeasure =
+      (ρ gInf : ℂ) * (κ₀ * ε * 𝔠.character.baseChange.val d₀ * I₀ *
+        D.thetaTerm V' (rankTwist 𝔠.character m) (upsilonU1 ^ card b)
+          (localDatum X V' v' (fun w : Matrix b m (LocProd 𝔠.ramifiedPlaces) ↦
+            stdColDatum 𝔠.semilocalChar lFrame wᵀ)
+            𝔠.readsAt.star) p 1 y) := by
+  obtain ⟨N, hN⟩ := hn
+  -- `x` is the finite part of `B = y⁻¹ Y`
+  let B : GL b (𝔸 E) := y⁻¹.toUnitary * Y
+  let x : GL b (𝔸f E) := y.2⁻¹ * Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
+  -- The standard datum is fixed by `stdLevel`, so the finite part of the translate drops out.
+  let w : G E (t' ⊕ᵥ s) := ((G.sum (δ₁, δ₂)).1 * gInf, 1)
+  have h_row (y' : G E s) :
+      D.thetaTerm (V'.sum W₁) (rankTwist 𝔠.character⁻¹ m) (rankTwist 𝔠.character⁻¹ m)
+          (localDatum X (V'.sum W₁) v (stdRowDatum σ' 𝔠.semilocalChar lFrame) 𝔠.readsAt)
+          p (fromRows 1 0) (G.sum (y, y') * (G.sum k' * (gInf, u))) =
+        stdAddChar E (toAdele 2⁻¹ * (z * V'.J.map toAdele).trace) *
+          ((((rankTwist 𝔠.character⁻¹ m).spaceChar (card (b ⊕ n))).val
+              (scaleIdele E • V'.x * Y).det : ℂ)⁻¹ *
+            √(ideleAbs (scaleIdele E • V'.x * Y).det) ^ card (b ⊕ n) *
+            ((if IsIntMatrix (Ô E) x.val then (vacuumFactor (isAdapted_homSource D (V'.sum W₁))).val
+                else 0) *
+              thetaOnRealData W₁ (V'.sum W₁) (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ m)
+                (namedVector W₁ (V'.sum W₁)
+                  (fun y₂ : Matrix (b ⊕ n) n (LocProd 𝔠.ramifiedPlaces) ↦ if IsIntMatrix O y₂ then
+                    ε * invOnUnits 𝔠.semilocalChar
+                      (fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces)) y₂).det
+                    else 0) 𝔠.readsAt)
+                (fromRows V'.x.inv 0 * cᴴ * stdForm E s) (g, G.sum (y, y') * w)
+                (realSlice D (V'.sum W₁)
+                  ((G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0) v))) := by
+    rw [hlFrame]
+    exact thetaTerm_stdRowDatum_translate_eq X D V' 𝔠 v h_lFrame h_std c z g Y
+      δ₁ δ₂ u₁ u₂ gInf u hu₀ y y' hp hk' (w := w) rfl (x := x) rfl
+  have h_fin_small : (y⁻¹.adeleMatrix * Y.val).map Prod.snd = x.val :=
+    map_snd_adeleMatrix_inv_mul y Y.val
+  simp_rw [h_row, hp, hlFrame,
+    thetaTerm_stdColDatum_eq X D V' 𝔠 v' c z g Y y h_fin_small, integral_const_mul]
+  -- Both terms vanish unless `x` is integral, and then `det x` is a unit.
+  split_ifs with hx
+  on_goal 2 => ring
+  have det_unit : x.det ∈ idelesUnitOff ∅ :=
+    det_mem_idelesUnitOff_of_mul_mem hk hx (by simp [x, mul_assoc, mul_mem, hY])
+  -- The finite slices are multiples of the vector in `h_identity` and of the vacuum.
+  rw [namedVector_det_fromCols_eq_boxProd V' 𝔠 ε hx, namedVector_det_star_eq_vacElem V' 𝔠 x,
+    rankTwist_eq_mul_of_splitting D]
+  -- Bring the integrand over `[U W₁]` into the form of `h_identity`: the real point `w` acts
+  -- through the real slice.
+  have h_slice (y' : G E s) : (G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0 =
+      w⁻¹.adeleMatrix * fromRows (m₂ := n) B.val 0 := adeleMatrix_inv_sum_mul_mul_fromRows ..
+  simp_rw [h_slice, w, thetaOnRealData_mul_real, thetaOnRealData_smul, fromRows_mul,
+    Matrix.zero_mul, integral_const_mul]
+  rw [h_identity B]
+  -- Compare the scalars: `det B = det Y / det y` splits into an infinite and a finite factor;
+  -- `det y` is unitary and `det x` is a unit of `Ô E`, so both have absolute value `1`.
+  have det_inf : realIdele (infiniteDet B) = B.det * (finIdeleIncl x.det)⁻¹ := eq_mul_inv_of_mul_eq
+    (det_eq_realIdele_mul_finIdeleIncl (Matrix.map_mul (f := RingHom.snd _ _))).symm
+  have det_y : y.toUnitary.val.det = Unitary.toUnits y.det := Units.ext rfl
+  have abs_inf : ideleAbs (realIdele (infiniteDet B)) = ideleAbs Y.det := by
+    rw [det_inf]
+    simp [B, det_y, ideleAbs_eq_one_of_mem_unitary, ideleAbs_finIdeleIncl_eq_one det_unit]
+  -- on a unit `ζ` of `Ô E`, `χ⁻¹ (ζ̄) = χ⁻¹ (ζ) * ν (ζ / ζ̄)`
+  have cut_star : invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces x.det) *
+    𝔠.character.baseChange.finPart x.det =
+      invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
+    eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
+  -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
+  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
+  simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, hκ₀,
+    hd₀, hN, B, G.adeleMatrix, Matrix.mul_assoc]
+  field (disch := simp)
+
+open scoped Classical in
 /-- Let `D` split `X` as `W₁`, of even rank `n`, plus a hyperbolic space, let `lFrame` be the
 L-block of the dual frame at the ramified places of `𝔠`, and let
 `p = radicalElement c z * levi (q, g)` with `q = scaleIdele • V'.x * Y`, where the finite part of
@@ -611,7 +728,6 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
                 stdColDatum 𝔠.semilocalChar lFrame wᵀ)
                 𝔠.readsAt.star) p 1 y) := by
   intro p lFrame d₀ κ₀
-  obtain ⟨N, hN⟩ := hn
   have h_lFrame : IsIntMatrix O lFrame :=
     (adaptedFrame 𝔠.readsAt D).blockRelations.isIntMatrix_dualL
   split_ifs with hu
@@ -629,69 +745,8 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
   use k'
   simp_rw [← integral_const_mul]
   congr with y
-  -- `x` is the finite part of `B = y⁻¹ Y`
-  let B : GL b (𝔸 E) := y⁻¹.toUnitary * Y
-  let x : GL b (𝔸f E) := y.2⁻¹ * Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
-  -- The standard datum is fixed by `stdLevel`, so the finite part of the translate drops out.
-  let w : G E (t' ⊕ᵥ s) := ((G.sum (δ₁, δ₂)).1 * gInf, 1)
-  have h_row (y' : G E s) :
-      D.thetaTerm (V'.sum W₁) (rankTwist 𝔠.character⁻¹ m) (rankTwist 𝔠.character⁻¹ m)
-          (localDatum X (V'.sum W₁) v (stdRowDatum σ' 𝔠.semilocalChar lFrame) 𝔠.readsAt)
-          p (fromRows 1 0) (G.sum (y, y') * (G.sum k' * (gInf, u))) =
-        stdAddChar E (toAdele 2⁻¹ * (z * V'.J.map toAdele).trace) *
-          ((((rankTwist 𝔠.character⁻¹ m).spaceChar (card (b ⊕ n))).val
-              (scaleIdele E • V'.x * Y).det : ℂ)⁻¹ *
-            √(ideleAbs (scaleIdele E • V'.x * Y).det) ^ card (b ⊕ n) *
-            ((if IsIntMatrix (Ô E) x.val then (vacuumFactor (isAdapted_homSource D (V'.sum W₁))).val
-                else 0) *
-              thetaOnRealData W₁ (V'.sum W₁) (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ m)
-                (namedVector W₁ (V'.sum W₁)
-                  (fun y₂ : Matrix (b ⊕ n) n (LocProd 𝔠.ramifiedPlaces) ↦ if IsIntMatrix O y₂ then
-                    ε * invOnUnits 𝔠.semilocalChar
-                      (fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces)) y₂).det
-                    else 0) 𝔠.readsAt)
-                (fromRows V'.x.inv 0 * cᴴ * stdForm E s) (g, G.sum (y, y') * w)
-                (realSlice D (V'.sum W₁)
-                  ((G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0) v))) :=
-    thetaTerm_stdRowDatum_translate_eq X D V' 𝔠 v h_lFrame h_std c z g Y
-      δ₁ δ₂ u₁ u₂ gInf u hu₀ y y' (p := p) rfl (k' := k') rfl (w := w) rfl (x := x) rfl
-  have h_fin_small : (y⁻¹.adeleMatrix * Y.val).map Prod.snd = x.val :=
-    map_snd_adeleMatrix_inv_mul y Y.val
-  simp_rw [h_row, p, lFrame,
-    thetaTerm_stdColDatum_eq X D V' 𝔠 v' c z g Y y h_fin_small, integral_const_mul]
-  -- Both terms vanish unless `x` is integral, and then `det x` is a unit.
-  split_ifs with hx
-  on_goal 2 => ring
-  have det_unit : x.det ∈ idelesUnitOff ∅ :=
-    det_mem_idelesUnitOff_of_mul_mem hk hx (by simp [x, mul_assoc, mul_mem, hY])
-  -- The finite slices are multiples of the vector in `h_identity` and of the vacuum.
-  rw [namedVector_det_fromCols_eq_boxProd V' 𝔠 ε hx, namedVector_det_star_eq_vacElem V' 𝔠 x,
-    rankTwist_eq_mul_of_splitting D]
-  -- Bring the integrand over `[U W₁]` into the form of `h_identity`: the real point `w` acts
-  -- through the real slice.
-  have h_slice (y' : G E s) : (G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0 =
-      w⁻¹.adeleMatrix * fromRows (m₂ := n) B.val 0 := adeleMatrix_inv_sum_mul_mul_fromRows ..
-  simp_rw [h_slice, w, thetaOnRealData_mul_real, thetaOnRealData_smul, fromRows_mul,
-    Matrix.zero_mul, integral_const_mul]
-  rw [h_identity B]
-  -- Compare the scalars: `det B = det Y / det y` splits into an infinite and a finite factor;
-  -- `det y` is unitary and `det x` is a unit of `Ô E`, so both have absolute value `1`.
-  have det_inf : realIdele (infiniteDet B) = B.det * (finIdeleIncl x.det)⁻¹ := eq_mul_inv_of_mul_eq
-    (det_eq_realIdele_mul_finIdeleIncl (Matrix.map_mul (f := RingHom.snd _ _))).symm
-  have det_y : y.toUnitary.val.det = Unitary.toUnits y.det := Units.ext rfl
-  have abs_inf : ideleAbs (realIdele (infiniteDet B)) = ideleAbs Y.det := by
-    rw [det_inf]
-    simp [B, det_y, ideleAbs_eq_one_of_mem_unitary, ideleAbs_finIdeleIncl_eq_one det_unit]
-  -- on a unit `ζ` of `Ô E`, `χ⁻¹ (ζ̄) = χ⁻¹ (ζ) * ν (ζ / ζ̄)`
-  have cut_star : invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces x.det) *
-    𝔠.character.baseChange.finPart x.det =
-      invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
-    eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
-  -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
-  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
-  simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, κ₀, hN,
-    B, G.adeleMatrix, Matrix.mul_assoc]
-  field (disch := simp)
+  exact integral_thetaTerm_stdRowDatum_translate_eq X D V' 𝔠 hn h_lFrame h_std c z g hk hY gInf u
+    δ₁ δ₂ u₁ u₂ hu₀ h_identity rfl rfl rfl rfl rfl y
 
 /-- Let `D` split `X` as `W₁` plus a hyperbolic space, let `𝔠` be a tame character, let `v` be a
 Schwartz vector in the real (Fock) data `PairFock` of `(X, V' ⊕ W₁)`, and take the row datum
