@@ -230,12 +230,18 @@ variable (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
   (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
 include hc0 hv_eq
 
+omit hv_eq in
+/-- Multiplication by a nonzero natural `c` cancels division by `c` in the complex uniformisation. -/
+private lemma nsmul_expMap_inv_smul (z : W) :
+    c • a.uniformisation.expMap ((c : ℂ)⁻¹ • z) = a.uniformisation.expMap z := by
+  simp [← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+
 /-- Let `v z = expMap (z / c)` for a model `a` and `c ≠ 0`. Then multiplication by `c` sends the
 complex point of `v z` to that of `expMap z`. -/
 private lemma atGeneric_comp_nsmul (z : W) :
     atGeneric v z ≫ (c • 𝟙 y.groupScheme).left = atGeneric a.uniformisation.expMap z := by
   have hv : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+    simpa only [hv_eq] using nsmul_expMap_inv_smul a hc0 z
   simp [atGeneric, ← hv, ← Over.comp_left, comp_nsmul]
 
 /-- Along the rescaled uniformisation `v z = expMap (z / c)`, the bundle `[c]^* N`
@@ -321,7 +327,7 @@ private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pull
         (translation (a.uniformisation.expMap b)).left) = 0 := by
   let z := a.uniformisation.expMap ((c : ℂ)⁻¹ • b)
   have hz : c • z = a.uniformisation.expMap b := by
-    simp [z, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+    simpa only [z] using nsmul_expMap_inv_smul a hc0 b
   -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `z`
   have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
       z.left ≫ (c • 𝟙 y.groupScheme).left := by
