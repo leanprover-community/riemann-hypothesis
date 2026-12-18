@@ -349,6 +349,41 @@ private lemma col_framePartX₀_sub_mem_complementLattice {r : ℕ} {y : Matrix 
     funext fun a ↦ congrFun₂ h_zero a i
   exact coe_mem_complementLattice h_col (col_framePartX₀_sub_mem hg₂ hg₁ hZ i)
 
+omit [S.IsAdmissible] in
+/-- Suppose two terms `g`, `g₁` of cell rank `j` are moved by `u, u₁ ∈ S.classUnipotent₀ c` to
+elements with the same `frameProducts = Z`, and the columns of their `X₀`-parts differ from a
+reference matrix `x₀` by congruent vectors modulo `d • S.complementLattice c y`, where `d` is `S.M`
+times the `j`-th leading minor of `Z`. Then a single move `u' ∈ S.classUnipotent₀ c` brings the
+`X₀`-part of `g` to `framePartX₀ (u₁ * g₁)`. -/
+private lemma exists_classUnipotent₀_framePartX₀_eq_of_sub_mem {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E}
+    {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E} {d : (𝔸f E)ˣ} {g g₁ u u₁ : S.G E}
+    {x₀ : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E}
+    (hg : S.HasCellRank j g) (hg₁ : S.HasCellRank j g₁)
+    (hu : u ∈ S.classUnipotent₀ c) (hu₁ : u₁ ∈ S.classUnipotent₀ c)
+    (hZ : S.frameProducts (u * g) = Z) (hZ₁ : S.frameProducts (u₁ * g₁) = Z)
+    (hZ_int : ∀ a b, IsIntegral ℤ (Z a b))
+    (hd : d.val = ((S.M * leadingMinor Z j : E) : 𝔸f E))
+    (h_congr : ∀ i : Fin (𝔰.ϱ + 1),
+      ((↑) : E → 𝔸f E) ∘ (framePartX₀ (u * g) - x₀).col i -
+          ((↑) : E → 𝔸f E) ∘ (framePartX₀ (u₁ * g₁) - x₀).col i ∈
+        d • S.complementLattice c y) :
+    ∃ u' ∈ S.classUnipotent₀ c, framePartX₀ (u' * g) = framePartX₀ (u₁ * g₁) := by
+  have h_multiple (i : Fin (𝔰.ϱ + 1)) :
+      ((↑) : E → 𝔸f E) ∘ (framePartX₀ (u * g) - framePartX₀ (u₁ * g₁)).col i ∈
+        d • S.classLatticeX₀ c := by
+    obtain ⟨v, hv, h_value⟩ : ∃ v ∈ S.complementLattice c y, d.val • v =
+        ((↑) : E → 𝔸f E) ∘ (framePartX₀ (u * g) - x₀).col i -
+          ((↑) : E → 𝔸f E) ∘ (framePartX₀ (u₁ * g₁) - x₀).col i :=
+      (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h_congr i)
+    exact ⟨v, saturatedLattice_le _ _ hv, h_value.trans (by ext a; simp)⟩
+  have hg_moved : S.HasCellRank j (u * g) := hg.mul_of_mem_classUnipotent₀ hu
+  have hg₁_moved : S.HasCellRank j (u₁ * g₁) := hg₁.mul_of_mem_classUnipotent₀ hu₁
+  obtain ⟨v, hv, h_moved⟩ :
+      ∃ v ∈ S.classUnipotent₀ c, framePartX₀ (v * (u * g)) = framePartX₀ (u₁ * g₁) :=
+    hg₁_moved.exists_framePartX₀_mul_eq_of_sub_mem hg_moved (hZ.trans hZ₁.symm)
+      (by rw [hZ₁, hd]) (by rwa [hZ₁]) h_multiple
+  exact ⟨v * u, mul_mem hv hu, by rwa [mul_assoc]⟩
+
 /-- **The part in `X₀`, the anisotropic space.** Let `E` be a CM field with a primitive 5040-th root
 of unity and `S` admissible filling data over `E`. Take near terms of cell rank `j`, with frames
 different modulo moves and one matrix of products `Z`, whose leading minor of order `j` is `δ`.
@@ -396,23 +431,10 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
   refine encard_le_of_coloring (fun p i ↦ ((↑) : E → 𝔸f E) ∘ (x p - x p₀).col i) h_index_ne h_mem
     fun D hD p₁ hp₁ h_congr ↦ ?_
   -- In one class `D` the parts in `X₀` are congruent modulo `d`; a move removes the difference.
-  have h_join : ∀ p ∈ D, ∃ u' ∈ S.classUnipotent₀ c, framePartX₀ (u' * p.2) = x p₁ := by
-    intro p hp
-    have h_multiple (i : Fin (𝔰.ϱ + 1)) :
-        ((↑) : E → 𝔸f E) ∘ (x p - x p₁).col i ∈ d • S.classLatticeX₀ c := by
-      obtain ⟨v, hv, h_value⟩ : ∃ v ∈ P, d.val • v =
-          ((↑) : E → 𝔸f E) ∘ (x p - x p₀).col i - ((↑) : E → 𝔸f E) ∘ (x p₁ - x p₀).col i :=
-        (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h_congr p hp p₁ hp₁ i)
-      exact ⟨v, saturatedLattice_le _ _ hv, h_value.trans (by ext a; simp)⟩
-    have h_moved_cellRank (q : S.Classes × S.G E) (hq : q ∈ B) : S.HasCellRank j (u q * q.2) :=
-      (h_cellRank q hq).mul_of_mem_classUnipotent₀ (hu q hq)
-    have hZ₁ : S.frameProducts (u p₁ * p₁.2) = Z := hZ_moved p₁ (hD hp₁)
-    have hZ_eq : S.frameProducts (u p * p.2) = S.frameProducts (u p₁ * p₁.2) :=
-      (hZ_moved p (hD hp)).trans hZ₁.symm
-    obtain ⟨v, hv, h_moved⟩ : ∃ v ∈ S.classUnipotent₀ c, framePartX₀ (v * (u p * p.2)) = x p₁ :=
-      (h_moved_cellRank p₁ (hD hp₁)).exists_framePartX₀_mul_eq_of_sub_mem
-        (h_moved_cellRank p (hD hp)) hZ_eq (by rw [hZ₁, hd]) (by rwa [hZ₁]) h_multiple
-    exact ⟨v * u p, mul_mem hv (hu p (hD hp)), by rwa [mul_assoc]⟩
+  have h_join : ∀ p ∈ D, ∃ u' ∈ S.classUnipotent₀ c, framePartX₀ (u' * p.2) = x p₁ := fun p hp ↦
+    exists_classUnipotent₀_framePartX₀_eq_of_sub_mem (h_cellRank p (hD hp))
+      (h_cellRank p₁ (hD hp₁)) (hu p (hD hp)) (hu p₁ (hD hp₁)) (hZ_moved p (hD hp))
+      (hZ_moved p₁ (hD hp₁)) hZ_int hd (h_congr p hp p₁ hp₁)
   choose! u' hu' h_eq using h_join
   exact (hB.mono hD).encard_le_of_framePartX₀_eq (fun p hp ↦ h_cellRank p (hD hp))
     (fun p hp ↦ hZ p (hD hp)) hu' (fun p hp q hq ↦ (h_eq p hp).trans (h_eq q hq).symm) hd'
