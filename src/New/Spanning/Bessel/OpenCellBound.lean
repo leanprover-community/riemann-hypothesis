@@ -830,6 +830,79 @@ private lemma New.toReal_inv_mul_mul_le_pow {m ω : ℝ≥0∞} {M M₀ P c δ :
   exact mul_le_mul_of_nonneg_right (scale_mul_le_pow hM hM₀ hP)
     (div_nonneg (sq_nonneg _) (mul_pos hδ hc).le)
 
+/-- On a tube `A` of size `M₀ ^ 5` over `Ω ⊆ besselU0`, the bounding measure
+`((μ (univ ×ˢ Ω))⁻¹ * K) • ν₀` is finite and has total mass at most
+`M ^ (10⁵ n⁴) |I|² / (X.deg * c)`, where the unknown volume `besselHaar₀ Ω` cancels. -/
+private lemma New.BesselSystem.isFiniteMeasure_and_measureReal_univ_le_of_isTube {M M₀ P c : ℝ}
+    {A : Set 𝔰.G₁} {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (h_tube : IsTube (M₀ ^ 5) A Ω)
+    (hM_one : 1 ≤ M) (hM₀_def : M₀ = M ^ (9 * 𝔰.n)) (hP_def : P = (M₀ ^ 5) ^ 𝔰.n) (hc : 0 < c)
+    (h_mass : ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2 ≤
+      .ofReal (M₀ ^ 5) * 𝔰.besselHaar₀ Ω * .ofReal ((M * (P ^ 20 * P ^ 20)) ^ (2 * 𝔰.n ^ 2)) *
+        card X.Index)
+    {μ : Measure 𝔰.FixerFactors} (hμΩ : μ (.univ ×ˢ Ω) = .ofReal c * 𝔰.besselHaar₀ Ω)
+    (hμ_ne_zero : μ (.univ ×ˢ Ω) ≠ 0)
+    {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index))
+    {ν₀ : Measure 𝔰.G₁}
+    (hν₀ : ν₀ = volume.withDensity fun y ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) :
+    IsFiniteMeasure (((μ (.univ ×ˢ Ω))⁻¹ * K) • ν₀) ∧
+      (((μ (.univ ×ˢ Ω))⁻¹ * K) • ν₀).real .univ ≤
+        M ^ (10 ^ 5 * 𝔰.n ^ 4) * (card X.Index ^ 2 / (X.deg * c)) := by
+  subst hK hν₀
+  refine ⟨?_, ?_⟩
+  · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
+      h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
+        h_tube.measure_ne_top.lt_top) ofReal_lt_top) (natCast_lt_top _))
+    have : IsFiniteMeasure
+        (volume.withDensity fun y ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) :=
+      isFiniteMeasure_withDensity h_lt.ne
+    exact smul_finite _ (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hμ_ne_zero)
+      (ENNReal.mul_ne_top ofReal_ne_top (ENNReal.mul_ne_top ofReal_ne_top (natCast_ne_top _))))
+  · -- in the mass of `ν` the volume of `Ω` cancels
+    have hν : (((μ (.univ ×ˢ Ω))⁻¹ *
+        (.ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index))) •
+        volume.withDensity fun y ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2).real .univ =
+        ((μ (.univ ×ˢ Ω))⁻¹ *
+          (.ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)) *
+          ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2).toReal := by
+      rw [Measure.real_def, smul_apply, smul_eq_mul,
+        withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    rw [hν, hμΩ]
+    exact toReal_inv_mul_mul_le_pow hM_one hM₀_def hP_def hc X.deg_pos h_tube.measure_ne_zero
+      h_tube.measure_ne_top h_mass
+
+/-- Schur's `L²` contraction on a tube `A` of size `M₀ ^ 5` over `Ω ⊆ besselU0` for the section
+`g x = s γ_Z (v h)⁻¹`: the sizes stay bounded by `P` near `Z`, and `A` contains `Ω`, so
+`X.isL2Contraction_gramSection` applies directly. -/
+private lemma New.BesselSystem.isL2Contraction_gramSection_of_isTube {M M₀ P : ℝ}
+    {A : Set 𝔰.G₁} {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (h_tube : IsTube (M₀ ^ 5) A Ω)
+    (hB : 8 * 𝔰.r ≤ B) (hBM : B ≤ M) (hM_eight : 8 * (𝔰.ϱ + 1) ≤ M) (hM₀_def : M₀ = M ^ (9 * 𝔰.n))
+    (hM₀ : M ≤ M₀) (h_le_pow : M₀ ≤ M₀ ^ 5) (h_pow_le : M₀ ^ 5 ≤ P)
+    (h_disc : M⁻¹ ≤ gramDiscReal Z) (h_disc_half : 0 < gramDiscReal Z / 2)
+    (hZ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ M ^ 2)
+    (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20)
+    {s : 𝔰.G₁} (hs : s ∈ besselS) {g t : 𝔰.FixerFactors → 𝔰.G₁}
+    (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
+    (hg_eq : ∀ x : 𝔰.FixerFactors, g x = s * (gramSection Z * (x.2 * embedH x.1)⁻¹))
+    {μ : Measure 𝔰.FixerFactors} (hμ : μ ≤ 𝔰.fixerMeasure (gramDiscReal Z / 2))
+    {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index))
+    {ν₀ : Measure 𝔰.G₁}
+    (hν₀ : ν₀ = volume.withDensity fun y ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) :
+    IsL2Contraction μ[|.univ ×ˢ Ω] (volume.restrict A) (((μ (.univ ×ˢ Ω))⁻¹ * K) • ν₀)
+      fun (i : X.Index × X.Index) (x : 𝔰.FixerFactors) (z : 𝔰.G₁) ↦
+        X.besselFn .full (g x * z) i.1 * conj (X.besselFn .full (t x * z) i.2) := by
+  subst hν₀
+  have hΩA (v : besselU0) (hv : v ∈ Ω) : (v : 𝔰.G₁) ∈ A := by
+    have h := h_tube.mul_mem v hv 1 (norm_one.trans_le (by linarith))
+    rwa [mul_one] at h
+  have hBP : B ^ 5 ≤ P :=
+    (pow_le_pow_left₀ (by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.r]) (hBM.trans hM₀) 5).trans
+      h_pow_le
+  rw [funext hg_eq]
+  exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
+    (fun hY ↦ gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ
+      (hM₀_def ▸ h_le_pow.trans h_pow_le) (ball_subset_closedBall hY))
+    h_tube.isCompact.measurableSet h_tube.isCompact.measure_ne_top hA_norm hΩA hs ht hμ hK
+
 /-- The open cell bound at the section `γ_Z = gramSection Z`, for the uncut function
 `W = X.besselFn .full` of a Bessel system `X` with scale `B`. Here `n = ϱ + 1` and `I = X.Index`.
 
@@ -893,34 +966,13 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [hμΩ]
     exact ENNReal.mul_ne_top ofReal_ne_top h_tube.measure_ne_top
   let ν₀ : Measure 𝔰.G₁ := volume.withDensity fun y ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2
+  have hν_pair := X.isFiniteMeasure_and_measureReal_univ_le_of_isTube h_tube hM_one
+    hM₀_def hP_def hc h_mass hμΩ hμ_ne_zero rfl rfl
   refine ⟨A, ((μ (.univ ×ˢ Ω))⁻¹ * K) • ν₀, μ[|.univ ×ˢ Ω], h_tube.isCompact, ?_,
-    cond_isProbabilityMeasure_of_finite hμ_ne_zero hμ_ne_top, ?_, ?_, ?_⟩
-  · -- the contraction: the sizes stay bounded by `P` near `Z`, so Schur's bound applies
-    have hΩA (v : besselU0) (hv : v ∈ Ω) : (v : 𝔰.G₁) ∈ A := by
-      have h := h_tube.mul_mem v hv 1 (norm_one.trans_le (by linarith))
-      rwa [mul_one] at h
-    have hBP : B ^ 5 ≤ P :=
-      (pow_le_pow_left₀ (by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.r]) (hBM.trans hM₀) 5).trans
-        h_pow_le
-    rw [funext hg_eq]
-    exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
-      (fun hY ↦ gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ
-        (h_le_pow.trans h_pow_le) (ball_subset_closedBall hY))
-      h_tube.isCompact.measurableSet h_tube.isCompact.measure_ne_top hA_norm hΩA hs ht le_rfl rfl
-  · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
-      h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
-        h_tube.measure_ne_top.lt_top) ofReal_lt_top) (natCast_lt_top _))
-    have : IsFiniteMeasure ν₀ := isFiniteMeasure_withDensity h_lt.ne
-    exact smul_finite ν₀ (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hμ_ne_zero)
-      (ENNReal.mul_ne_top ofReal_ne_top (ENNReal.mul_ne_top ofReal_ne_top (natCast_ne_top _))))
-  · -- in the mass of `ν` the volume of `Ω` cancels
-    have hν : (((μ (.univ ×ˢ Ω))⁻¹ * K) • ν₀).real .univ = ((μ (.univ ×ˢ Ω))⁻¹ * K *
-        ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2).toReal := by
-      rw [Measure.real_def, smul_apply, smul_eq_mul,
-        withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    rw [hν, hμΩ, mul_assoc X.deg, ← hc_def]
-    exact toReal_inv_mul_mul_le_pow hM_one hM₀_def hP_def hc X.deg_pos h_tube.measure_ne_zero
-      h_tube.measure_ne_top h_mass
+    cond_isProbabilityMeasure_of_finite hμ_ne_zero hμ_ne_top, hν_pair.1, ?_, ?_⟩
+  · exact X.isL2Contraction_gramSection_of_isTube h_tube hB hBM hM_eight hM₀_def hM₀ h_le_pow
+      h_pow_le h_disc h_disc_half hZ hA_norm hs ht hg_eq le_rfl rfl rfl
+  · simpa only [mul_assoc X.deg, ← hc_def] using hν_pair.2
   · filter_upwards [ae_cond_mem (.prod .univ h_tube.measurableSet)] with ⟨h, v⟩ ⟨_, hv⟩ z hz hgz
     rw [hg_eq] at hgz
     exact h_tube.mem_of_besselLength_le hM_eight h_disc hZ hs hv hz hgz
