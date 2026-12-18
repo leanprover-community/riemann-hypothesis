@@ -490,6 +490,95 @@ private lemma Gauge.loss_pow_mul_loss_pow_le_floorsConst :
   rw [← pow_add]
   exact pow_le_pow_right₀ Γ.one_le_loss (by linarith)
 
+/-- Given two pairing kernels `k₁`, `k₂` at floor `j` shifted by a common `t ∈ floorGroup j` so
+that `t * g₁` and `t * g₂` have bounded matrix sizes, the double integral of
+`ψ (η * ⟨orbitPoint j σ, orbitPoint j τ⟩)` against the product of their partial correlations has
+squared `eNorm` bounded by `(P.kernelBound / P.modulus ξ) ^ card F.FreeIndex * Γ.floorsConst` times
+the product of their `L²` norms over `F.floorMeasure j`. -/
+private lemma Gauge.eNorm_doubleIntegral_sq_le_of_char {j : Fin 𝔰.n} {η : A}
+    (hφ : ∀ z ∈ Γ.ofSize (200 * 𝔰.n ^ 2), ψ (η * z) = ψ (ξ * z))
+    {t g₁ y₁ g₂ y₂ u₁ u₂ : T.G} {k₁ k₂ : T.G → T.G → ℂ} (ht : t ∈ floorGroup j)
+    (h_size₁ : Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (t * g₁).val.val)
+    (h_size₂ : Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t * g₂).val.val)
+    (ker₁ : F.IsPairingKernel j k₁ u₁) (ker₂ : F.IsPairingKernel j k₂ u₂) :
+    ‖∫ σ, ∫ τ, ψ (η * star (orbitPoint j σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint j τ) *
+        (F.partialCorrelation (j + 1) k₁ (σ * g₁) (σ * y₁) *
+          conj (F.partialCorrelation (j + 1) k₂ (τ * g₂) (τ * y₂)))
+        ∂F.floorMeasure j ∂F.floorMeasure j‖ₑ ^ 2 ≤
+      (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex * Γ.floorsConst *
+        (∫⁻ σ, ‖F.partialCorrelation (j + 1) k₁ (σ * g₁) (σ * y₁)‖ₑ ^ 2 ∂F.floorMeasure j) *
+        ∫⁻ τ, ‖F.partialCorrelation (j + 1) k₂ (τ * g₂) (τ * y₂)‖ₑ ^ 2 ∂F.floorMeasure j := by
+  let f (σ : T.G) : ℂ := F.partialCorrelation (j + 1) k₁ (σ * g₁) (σ * y₁)
+  let f' (τ : T.G) : ℂ := F.partialCorrelation (j + 1) k₂ (τ * g₂) (τ * y₂)
+  let S : Set T.G := {σ | t.val.val *ᵥ orbitPoint j σ ∈ Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6)}
+  let S' : Set T.G := {τ | t.val.val *ᵥ orbitPoint j τ ∈ Γ.vecsOfSize (99 * 𝔰.n ^ 2 + 6)}
+  have h_supp : ∀ᵐ σ ∂F.floorMeasure j, f σ ≠ 0 → σ ∈ S :=
+    Γ.correlation_support ht h_size₁ ker₁ y₁
+  have h_supp' : ∀ᵐ τ ∂F.floorMeasure j, f' τ ≠ 0 → τ ∈ S' :=
+    Γ.correlation_support ht h_size₂ ker₂ y₂
+  let G (v : 𝔰.BesselIndex → A) : ℂ :=
+    ∫ τ, ψ ((-ξ).val * star (v + 0) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint j τ) * f' τ
+      ∂F.floorMeasure j
+  have hf' : Measurable f' := by
+    have h := (ker₂.stronglyMeasurable_partialCorrelation (l := j + 1)).measurable.comp
+      ((continuous_mul_const g₂).prodMk (continuous_mul_const y₂)).measurable
+    exact h
+  have h_tv : Continuous fun σ : T.G ↦ t.val.val *ᵥ orbitPoint j σ :=
+    continuous_const.matrix_mulVec (continuous_orbitPoint (b := j))
+  have h_ker : Continuous fun q : (𝔰.BesselIndex → A) × T.G ↦
+      ψ ((-ξ).val * star (q.1 + 0) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint j q.2) :=
+    P.continuous_psi.comp (continuous_const.mul
+      (((continuous_fst.add continuous_const).star).dotProduct
+        (continuous_const.matrix_mulVec (h_tv.comp continuous_snd))))
+  have hG : Measurable G :=
+    New.measurable_integral (h_ker.measurable.mul (hf'.comp measurable_snd))
+  have h_inner : ∀ᵐ σ ∂F.floorMeasure j,
+      ∫ τ, ψ (η * star (orbitPoint j σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint j τ) *
+        (f σ * conj (f' τ)) ∂F.floorMeasure j = f σ * conj (G (t *ᵥ orbitPoint j σ)) := by
+    filter_upwards [h_supp] with σ hσ
+    rw [← integral_conj, ← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [h_supp'] with τ hτ
+    by_cases hfσ : f σ = 0
+    · simp [hfσ]
+    by_cases hfτ : f' τ = 0
+    · simp [hfτ]
+    rw [Γ.psi_mul_splitGram_orbitPoint_eq hφ (hσ hfσ) (hτ hfτ)]
+    simp [P.ψ.map_neg_eq_inv, inv_eq_conj, mul_left_comm _ (ψ _)]
+  have h_bound : ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j ≤
+      Γ.floorsConst * (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex *
+        ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j := by
+    calc ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j
+        = ∫⁻ v in Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6), ‖G v‖ₑ ^ 2 ∂F.floorQuadricMeasure j :=
+          (measurePreserving_mulVec_orbitPoint j ht).setLIntegral_comp_preimage
+            (f := fun v ↦ ‖G v‖ₑ ^ 2) measurableSet_vecsOfSize (hG.eNorm.pow_const 2)
+      _ ≤ Γ.loss ^ (99 * 𝔰.n * (60 * 𝔰.n ^ 2 + 6 + 6)) * Γ.loss ^ (99 * 𝔰.n * (99 * 𝔰.n ^ 2 + 12)) *
+            (P.kernelBound / P.modulus (-ξ).val) ^ card F.FreeIndex *
+            ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j :=
+          Γ.correlation_plancherel ht h_size₂ ker₂ y₂
+            (by rw [inv_mul_cancel]; exact one_mem _) (-ξ) 0 (.inr rfl)
+      _ ≤ _ := by
+          rw [Units.val_neg, (P.modulus_star_and_neg _).2]
+          exact mul_le_mul' (mul_le_mul' Γ.loss_pow_mul_loss_pow_le_floorsConst le_rfl) le_rfl
+  have h_off : ∀ᵐ σ ∂F.floorMeasure j, σ ∉ S → f σ * conj (G (t *ᵥ orbitPoint j σ)) = 0 :=
+    h_supp.mono fun σ hσ h_out ↦ mul_eq_zero_of_left (of_not_not (mt hσ h_out)) _
+  have hf : Measurable f := by
+    have h := (ker₁.stronglyMeasurable_partialCorrelation (l := j + 1)).measurable.comp
+      ((continuous_mul_const g₁).prodMk (continuous_mul_const y₁)).measurable
+    exact h
+  rw [integral_congr_ae h_inner, ← setIntegral_eq_integral_of_ae_compl_eq_zero h_off]
+  calc ‖∫ σ in S, f σ * conj (G (t *ᵥ orbitPoint j σ)) ∂F.floorMeasure j‖ₑ ^ 2
+      ≤ (∫⁻ σ in S, ‖f σ * conj (G (t *ᵥ orbitPoint j σ))‖ₑ ∂F.floorMeasure j) ^ 2 :=
+        pow_le_pow_left' (eNorm_integral_le_lintegral_eNorm _) 2
+    _ ≤ (∫⁻ σ in S, ‖f σ‖ₑ ^ 2 ∂F.floorMeasure j) *
+          ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j :=
+        sq_lintegral_le (hf.eNorm.pow_const 2).aemeasurable
+          ((hG.comp h_tv.measurable).eNorm.pow_const 2).aemeasurable
+          fun σ ↦ by rw [eNorm_mul, eNorm_conj, mul_pow]
+    _ ≤ (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex * Γ.floorsConst *
+          (∫⁻ σ, ‖f σ‖ₑ ^ 2 ∂F.floorMeasure j) * ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j :=
+        (mul_le_mul' (setLIntegral_le_lintegral _ _) h_bound).trans_eq (by ring)
+
 /-- Let `W` be a cut Bessel function, `p` a head of length j ≤ ϱ, `q` a second sequence of units,
 `x` a position and `F.groupMeasure` a Haar measure. Let ψ be the additive character of the place,
 and let ψ(ηz) = ψ(ξz) for the unit ξ and all numbers z of size 200 n² (n = `𝔰.n`) in the gauge
@@ -531,76 +620,8 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
   obtain ⟨t, ht, h_size, h_size'⟩ := Γ.exists_hasMatrixSize_of_isNear hj hp
     ((ker₁.isNear_of_partialCorrelation_ne_zero hfσ).of_floorGroup_mul hσ (Nat.le_succ _))
     ((ker₂.isNear_of_partialCorrelation_ne_zero hfτ).of_floorGroup_mul hτ (Nat.le_succ _))
-  let S : Set T.G := {σ | t.val.val *ᵥ orbitPoint j σ ∈ Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6)}
-  let S' : Set T.G := {τ | t.val.val *ᵥ orbitPoint j τ ∈ Γ.vecsOfSize (99 * 𝔰.n ^ 2 + 6)}
-  have h_supp : ∀ᵐ σ ∂F.floorMeasure j, f σ ≠ 0 → σ ∈ S :=
-    Γ.correlation_support ht h_size ker₁ (g * x)
-  have h_supp' : ∀ᵐ τ ∂F.floorMeasure j, f' τ ≠ 0 → τ ∈ S' :=
-    Γ.correlation_support ht h_size' ker₂ ((weylElem j p)⁻¹ * (g * x))
-  let G (v : 𝔰.BesselIndex → A) : ℂ :=
-    ∫ τ, ψ ((-ξ).val * star (v + 0) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint j τ) * f' τ
-      ∂F.floorMeasure j
-  have hf' : Measurable f' := by
-    have h := (ker₂.stronglyMeasurable_partialCorrelation (l := j + 1)).measurable.comp
-      ((continuous_mul_const ((weylElem j p)⁻¹ * g)).prodMk
-        (continuous_mul_const ((weylElem j p)⁻¹ * (g * x)))).measurable
-    exact h
-  have h_tv : Continuous fun σ : T.G ↦ t.val.val *ᵥ orbitPoint j σ :=
-    continuous_const.matrix_mulVec (continuous_orbitPoint (b := j))
-  have h_ker : Continuous fun q : (𝔰.BesselIndex → A) × T.G ↦
-      ψ ((-ξ).val * star (q.1 + 0) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint j q.2) :=
-    P.continuous_psi.comp (continuous_const.mul
-      (((continuous_fst.add continuous_const).star).dotProduct
-        (continuous_const.matrix_mulVec (h_tv.comp continuous_snd))))
-  have hG : Measurable G :=
-    New.measurable_integral (h_ker.measurable.mul (hf'.comp measurable_snd))
-  have h_inner : ∀ᵐ σ ∂F.floorMeasure j,
-      ∫ τ, ψ (η * star (orbitPoint j σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint j τ) *
-        (f σ * conj (f' τ)) ∂F.floorMeasure j = f σ * conj (G (t *ᵥ orbitPoint j σ)) := by
-    filter_upwards [h_supp] with σ hσ
-    rw [← integral_conj, ← integral_const_mul]
-    refine integral_congr_ae ?_
-    filter_upwards [h_supp'] with τ hτ
-    by_cases hfσ : f σ = 0
-    · simp [hfσ]
-    by_cases hfτ : f' τ = 0
-    · simp [hfτ]
-    rw [Γ.psi_mul_splitGram_orbitPoint_eq hφ (hσ hfσ) (hτ hfτ)]
-    simp [P.ψ.map_neg_eq_inv, inv_eq_conj, mul_left_comm _ (ψ _)]
-  have h_bound : ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j ≤
-      Γ.floorsConst * (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex *
-        ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j := by
-    calc ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j
-        = ∫⁻ v in Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6), ‖G v‖ₑ ^ 2 ∂F.floorQuadricMeasure j :=
-          (measurePreserving_mulVec_orbitPoint j ht).setLIntegral_comp_preimage
-            (f := fun v ↦ ‖G v‖ₑ ^ 2) measurableSet_vecsOfSize (hG.eNorm.pow_const 2)
-      _ ≤ Γ.loss ^ (99 * 𝔰.n * (60 * 𝔰.n ^ 2 + 6 + 6)) * Γ.loss ^ (99 * 𝔰.n * (99 * 𝔰.n ^ 2 + 12)) *
-            (P.kernelBound / P.modulus (-ξ).val) ^ card F.FreeIndex *
-            ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j :=
-          Γ.correlation_plancherel ht h_size' ker₂ ((weylElem j p)⁻¹ * (g * x))
-            (by rw [inv_mul_cancel]; exact one_mem _) (-ξ) 0 (.inr rfl)
-      _ ≤ _ := by
-          rw [Units.val_neg, (P.modulus_star_and_neg _).2]
-          exact mul_le_mul' (mul_le_mul' Γ.loss_pow_mul_loss_pow_le_floorsConst le_rfl) le_rfl
-  have h_off : ∀ᵐ σ ∂F.floorMeasure j, σ ∉ S → f σ * conj (G (t *ᵥ orbitPoint j σ)) = 0 :=
-    h_supp.mono fun σ hσ h_out ↦ mul_eq_zero_of_left (of_not_not (mt hσ h_out)) _
-  have hf : Measurable f := by
-    have h := (ker₁.stronglyMeasurable_partialCorrelation (l := j + 1)).measurable.comp
-      ((continuous_mul_const g).prodMk (continuous_mul_const (g * x))).measurable
-    exact h
-  rw [integral_congr_ae h_inner, ← setIntegral_eq_integral_of_ae_compl_eq_zero h_off]
-  calc ‖∫ σ in S, f σ * conj (G (t *ᵥ orbitPoint j σ)) ∂F.floorMeasure j‖ₑ ^ 2
-      ≤ (∫⁻ σ in S, ‖f σ * conj (G (t *ᵥ orbitPoint j σ))‖ₑ ∂F.floorMeasure j) ^ 2 :=
-        pow_le_pow_left' (eNorm_integral_le_lintegral_eNorm _) 2
-    _ ≤ (∫⁻ σ in S, ‖f σ‖ₑ ^ 2 ∂F.floorMeasure j) *
-          ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j :=
-        sq_lintegral_le (hf.eNorm.pow_const 2).aemeasurable
-          ((hG.comp h_tv.measurable).eNorm.pow_const 2).aemeasurable
-          fun σ ↦ by rw [eNorm_mul, eNorm_conj, mul_pow]
-    _ ≤ (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex * Γ.floorsConst *
-          (∫⁻ σ, ‖f σ‖ₑ ^ 2 ∂F.floorMeasure j) * ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j :=
-        (mul_le_mul' (setLIntegral_le_lintegral _ _) h_bound).trans_eq (by ring)
-    _ = _ := by simp only [f, f', mul_assoc]
+  simpa only [f, f', mul_assoc] using
+    Γ.eNorm_doubleIntegral_sq_le_of_char hφ ht h_size h_size' ker₁ ker₂
 
 /-- Let `t₀`, `t` lie in `floorGroup (a + 1)`, and let the matrices `t₀ n₀ g` and `t n g` have size
 `s` in the gauge (all their entries lie in `Γ.ofSize s`). Then the column of `t₀ n₀ (t₀ n)⁻¹ - 1` at
