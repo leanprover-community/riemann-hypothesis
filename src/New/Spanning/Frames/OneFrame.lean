@@ -608,6 +608,30 @@ lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     gcongr with g
     exact Γ.lintegral_cutSquare_mconv_le hK hjl hl.le_pred h_factor_succ g
 
+/-- For a pairing kernel `k` at floor `j` and a floor `l ≤ ϱ`, the integral of the depth weight
+`F.depthWeight l g` restricted to the position ball `Γ.positionsOfSize` along the unipotent orbit
+`g⁻¹ * (ν * y)`, multiplied by the squared modulus of the partial correlation above floor `l`, is at
+most the product of the climb constants below floor `l` times `Γ.cutSquare k l g y`. -/
+private lemma Gauge.lintegral_depthWeight_mul_partialCorrelation_le {k : T.G → T.G → ℂ} {d : T.G}
+    {l : ℕ} (hK : F.IsPairingKernel j k d) (hl : l ≤ 𝔰.ϱ)
+    (h_positions : MeasurableSet Γ.positionsOfSize) (g y : T.G) :
+    (∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight l g) (g⁻¹ * (ν * y))
+        ∂ascConv heisenbergMeasure l) * ‖F.partialCorrelation (l + 1) k g y‖ₑ ^ 2 ≤
+      (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y := by
+  by_cases h_up : F.partialCorrelation (l + 1) k g y = 0
+  · simp [h_up]
+  by_cases h_closeMass : Γ.closeMass l g y = 0
+  · -- Almost no `ν` has `g⁻¹ ν y` in `Γ.positionsOfSize`, so the integral of the weight vanishes.
+    rw [lintegral_congr_of_ae_imp ((lintegral_eq_zero_iff (by fun_prop)).1 h_closeMass)
+      (g := fun _ ↦ 0) (by simp +contextual)]
+    simp
+  · have h_near : F.IsNear l g := (hK.isNear_of_partialCorrelation_ne_zero h_up).anti l.le_succ
+    rw [cutSquare, top_mul h_closeMass, top_inf_eq]
+    grw [Γ.lintegral_depthWeight_le hl g y h_near]
+    gcongr with a ha
+    have ha_lt : a < 𝔰.ϱ := (mem_range.1 ha).trans_le hl
+    rw [climbConst, ite_eq_left ha_lt]
+
 /-- One frame, one pivot. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ`. Over the
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted
 by `F.depthWeight l`, has integral at most the product of the costs `Γ.floorConst` of the floors
@@ -635,20 +659,8 @@ theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
   intro y
   have h_bound : (∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight l g) (g⁻¹ * (ν * y))
         ∂ascConv heisenbergMeasure l) * ‖F.partialCorrelation (l + 1) k g y‖ₑ ^ 2 ≤
-      (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y := by
-    by_cases h_up : F.partialCorrelation (l + 1) k g y = 0
-    · simp [h_up]
-    by_cases h_closeMass : Γ.closeMass l g y = 0
-    · -- Almost no `ν` has `g⁻¹ ν y` in `Γ.positionsOfSize`, so the integral of the weight vanishes.
-      rw [lintegral_congr_of_ae_imp ((lintegral_eq_zero_iff (by fun_prop)).1 h_closeMass)
-        (g := fun _ ↦ 0) (by simp +contextual)]
-      simp
-    · have h_near : F.IsNear l g := (hK.isNear_of_partialCorrelation_ne_zero h_up).anti l.le_succ
-      rw [cutSquare, top_mul h_closeMass, top_inf_eq]
-      grw [Γ.lintegral_depthWeight_le hl g y h_near]
-      gcongr with a ha
-      have ha_lt : a < 𝔰.ϱ := (mem_range.1 ha).trans_le hl
-      rw [climbConst, ite_eq_left ha_lt]
+      (∏ a ∈ range l, Γ.climbConst a) * Γ.cutSquare k l g y :=
+    Γ.lintegral_depthWeight_mul_partialCorrelation_le hK hl h_positions g y
   refine le_of_eq_of_le ?_ h_bound
   rw [← lintegral_mul_const _ (by fun_prop)]
   refine lintegral_congr_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦ ?_
