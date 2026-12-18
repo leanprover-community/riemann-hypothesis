@@ -321,11 +321,10 @@ lemma sum_heckePolyCoeff_smul_pairWeil
           (√(ideleAbs (locFullIdele w (basicCosetRep U).det)) : ℂ) ^ card m =
         b.frobValue m w ^ Module.finrank (ResField w) U :=
     spaceChar_div_sqrt_ideleAbs_pow hb (basicCosetRep_mem_basicDoubleCoset U).2.2
-  have h_tr (U : Submodule (ResField w) (m → ResField w))
-      (y : Matrix m n (LocField w)) (i : m) (j : n) :
-      ((transposeGL (basicCosetRep U))⁻¹.val * y) i j = (yᵀ * (basicCosetRep U)⁻¹.val) j i := by
-    change (((basicCosetRep U)⁻¹.val)ᵀ * y) i j = _
-    simp [Matrix.mul_apply, mul_comm]
+  have h_tr (U : Submodule (ResField w) (m → ResField w)) (y : Matrix m n (LocField w)) :
+      (transposeGL (basicCosetRep U))⁻¹.val * y = (yᵀ * (basicCosetRep U)⁻¹.val)ᵀ := by
+    rw [transpose_mul, transpose_transpose]
+    rfl
   have h_dat (d : ℕ) (c : ℂ) :
       residueDatum (fun () ↦ w) (fun x ↦ qPochhammer w.q (d - (x ()).rank) (X * c)) =
         fun x ↦ if ∀ (i : m) (j : n), v (loc x i j) ≤ 1 then
@@ -336,8 +335,8 @@ lemma sum_heckePolyCoeff_smul_pairWeil
     pairWeil_ofSplitPlace a b hw hf, h_dat, smul_schrodingerOp, ← _root_.sum_apply, ← map_sum]
   constructor
   · congr with x
-    simpa [loc, h_tr, transpose_map, forall_comm (α := n), ← h_frob_T, div_eq_mul_inv,
-      -coe_units_inv] using
+    simpa [loc, h_tr, -transpose_mul, transpose_map, forall_comm (α := n), ← h_frob_T,
+      div_eq_mul_inv, -coe_units_inv] using
       sum_heckePolyCoeff_mul_ite_integral_eq X (a.frobValue n w) (loc x)ᵀ
   · congr with x
     simpa [loc, ← h_frob_S, div_eq_mul_inv] using
