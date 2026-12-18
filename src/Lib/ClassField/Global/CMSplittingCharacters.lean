@@ -436,9 +436,11 @@ lemma star_eq_of_star_principalIdele_mul_norm {a : Eˣ} {z : (𝔸f E)ˣ}
     simpa [mul_comm] using congrArg Units.val h_star
   exact (algebraMap E (𝔸f E)).injective ((Units.mul_left_inj (z * star z)).mp h_alg)
 
+variable [SplittingChar E]
+
 /-- A splitting character `υ` is `1` on the ideles `a z z̄` of `IsRealTimesNorm`: it is trivial
 on `E^×`, and `υ(z̄) = υ(z)⁻¹`. -/
-lemma upsilon_eq_one_of_isRealTimesNorm [SplittingChar E] {x : (𝔸 E)ˣ}
+lemma upsilon_eq_one_of_isRealTimesNorm {x : (𝔸 E)ˣ}
     (hx : IsRealTimesNorm E x) : υ.val x = 1 := by
   obtain ⟨a, z, -, rfl⟩ := hx
   rw [map_mul, map_mul, υ_star, mul_inv_cancel, mul_one, upsilon_toAdele]
@@ -453,7 +455,7 @@ private lemma ofReal_div_norm_eq_of_sign {t : ℝ} {s : ℤˣ} (h_sign : 0 < ((s
 /-- Let `r` be an idele of `E` with real components at infinity and finite part `1`, on which the
 splitting character `υ` is `1`. Then the signs `s w` of its components at infinity have product
 `1`. -/
-private lemma exists_signs_of_upsilon_eq_one [SplittingChar E] {r : (𝔸 E)ˣ}
+private lemma exists_signs_of_upsilon_eq_one {r : (𝔸 E)ˣ}
     (h_real : ∀ w : InfinitePlace E, (((r : 𝔸 E).1 w).re : ℂ) = (r : 𝔸 E).1 w)
     (hr_fin : (r : 𝔸 E).2 = 1) (h_one : υ.val r = 1) :
     ∃ s : InfinitePlace E → ℤˣ, ∏ w : InfinitePlace E, s w = 1 ∧
@@ -483,7 +485,7 @@ private lemma exists_signs_of_upsilon_eq_one [SplittingChar E] {r : (𝔸 E)ˣ}
 /-- Let `r` be an idele of `E` fixed by conjugation (an idele of the maximal real subfield), with
 finite part `1`, on which the splitting character `υ` is `1`. Then `r = b v v̄` for some `b ∈ E^×`
 fixed by conjugation and some idele `v` (`IsRealTimesNorm`). -/
-lemma isRealTimesNorm_of_finPart_eq_one [SplittingChar E] {r : (𝔸 E)ˣ} (hr : star r = r)
+lemma isRealTimesNorm_of_finPart_eq_one {r : (𝔸 E)ˣ} (hr : star r = r)
     (hr_fin : (r : 𝔸 E).2 = 1) (h_one : υ.val r = 1) : IsRealTimesNorm E r := by
   -- The components of `r` at infinity are real, and `υ(r) = 1` is the product of their signs.
   -- Some `b ∈ E^×` fixed by conjugation has these signs, and `r / b` is `v v̄` for the idele `v`
@@ -526,7 +528,7 @@ lemma isRealTimesNorm_of_finPart_eq_one [SplittingChar E] {r : (𝔸 E)ˣ} (hr :
 be an idele of `E` fixed by conjugation (an idele of the maximal real subfield) with `υ x = 1`. Then
 `x = a z z̄` for some `a ∈ E^×` fixed by conjugation and some idele `z` of `E`
 (`IsRealTimesNorm`). -/
-lemma isRealTimesNorm_of_upsilon_eq_one [SplittingChar E] {x : (𝔸 E)ˣ} (hx : star x = x)
+lemma isRealTimesNorm_of_upsilon_eq_one {x : (𝔸 E)ˣ} (hx : star x = x)
     (h_one : υ.val x = 1) : IsRealTimesNorm E x := by
   -- The finite part of `x` is `a z z̄` with `a ∈ E^×` fixed by conjugation. Divided by
   -- `y = a z z̄`, `x` leaves an idele fixed by conjugation with finite part `1`.
@@ -561,7 +563,7 @@ lemma isRealTimesNorm_of_upsilon_eq_one [SplittingChar E] {x : (𝔸 E)ˣ} (hx :
 /-- On an idele `x` of `E` fixed by conjugation, that is, an idele of the maximal real subfield
 `F`, a splitting character `υ` equals the quadratic character `η` of `E/F`
 (`quadraticIdeleChar`). -/
-theorem upsilon_eq_quadraticIdeleChar [SplittingChar E] {x : (𝔸 E)ˣ} (hx : star x = x) :
+theorem upsilon_eq_quadraticIdeleChar {x : (𝔸 E)ˣ} (hx : star x = x) :
     (υ.val x : ℂ) = quadraticIdeleChar E x := by
   -- `υ(x)² = υ(x) υ(x̄) = 1`, so `υ(x) = ±1`; and `υ(x) = 1` exactly on `F^× N(𝔸_E^×)`.
   have h_sq : (υ.val x : ℂ) * υ.val x = 1 := by
@@ -580,7 +582,7 @@ is a unitary Hecke character with `υ x̄ = (υ x)⁻¹`, and it equals `∏ x_�
 finite part is a unit of `Ô`. If `w` is a finite place of `E` with `star w = w` and `ϖ ∈ E_w^×` has
 valuation `exp(-1)` (a uniformiser), then `υ` takes the value `-1` on `locFullIdele w ϖ`, the idele
 that is `ϖ` at `w` and `1` at every other place. -/
-theorem upsilon_locFullIdele_eq_neg_one_of_star_eq [SplittingChar E] (w : FinPlace E)
+theorem upsilon_locFullIdele_eq_neg_one_of_star_eq (w : FinPlace E)
     (ϖ : (LocField w)ˣ) (hw : star w = w) (hϖ : Valued.v (ϖ : LocField w) = WithZero.exp (-1)) :
     (υ.val (locFullIdele w ϖ) : ℂ) = -1 := by
   -- `υ` is `η` on the ideles fixed by conjugation, so it is `-1` at some `t` that is `1` off `w`.
@@ -601,7 +603,7 @@ theorem upsilon_locFullIdele_eq_neg_one_of_star_eq [SplittingChar E] (w : FinPla
   norm_num [upsilon_eq_atUniformizer_zpow w h_unit, h_one] at h_value
 
 /-- A splitting character is `-1` at the chosen uniformiser at a finite place `w = w̄`. -/
-lemma upsilon_atUniformizer_eq_neg_one [SplittingChar E] (w : FinPlace E) (hw : star w = w) :
+lemma upsilon_atUniformizer_eq_neg_one (w : FinPlace E) (hw : star w = w) :
     υ.atUniformizer w = -1 :=
   upsilon_locFullIdele_eq_neg_one_of_star_eq w (uniformizer w) hw (v_uniformizer w)
 
