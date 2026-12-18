@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -125,30 +126,13 @@ extend to a basis of `L` by the columns of a matrix `y`, a basis of `L ⊓ ker A
 lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : (A * x).det ≠ 0)
     {L : Submodule k (P → k)} (hL : colSpan x ≤ L) :
     ∃ s : ℕ, ∃ y : Matrix P (Fin s) k, IsKernelExtension A x L y := by
-  classical
-  -- Take for `y` a basis of `L ⊓ ker A`, with left inverse `l`. As `A * y = 0`, the matrix
-  -- `C = (A * x)⁻¹ * A` reads off the `x`-coordinates of a combination of the columns of `x` and
-  -- `y`, and `l - l * x * C` its `y`-coordinates.
-  obtain ⟨y, ⟨l, hl⟩, hy⟩ := exists_hasLeftInv_colSpan_eq (L ⊓ A.mulVecLin.ker)
-  have hyL : colSpan y ≤ L := hy.le.trans inf_le_left
-  have hAy : A * y = 0 := mul_eq_zero_of_colSpan_le_ker (hy.le.trans inf_le_right)
-  let C : Matrix σ P k := (A * x)⁻¹ * A
-  have hCx : C * x = 1 := by simp [C, Matrix.mul_assoc, h_det]
-  have hCy : C * y = 0 := by simp [C, Matrix.mul_assoc, hAy]
-  refine ⟨_, y, {
-    hasLeftInv := ⟨_, fromRows_mul_fromCols_eq_one hCx hCy hl⟩
-    colSpan_fromCols :=
-      (Matrix.range_mulVecLin_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
-    colSpan_le := hyL
-    mul_eq_zero := hAy
-    eq_zero_of_mulVec_mem := ?_ }⟩
-  · have h_ker : A *ᵥ (v - x *ᵥ C *ᵥ v) = 0 := by simp [C, mulVec_sub, ← A.mul_assoc, h_det]
-    have h_rest : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
-      hy.ge ⟨sub_mem hv (hL ⟨C *ᵥ v, rfl⟩), h_ker⟩
-    exact Submodule.mem_sup.mpr ⟨_, ⟨C *ᵥ v, rfl⟩, _, h_rest, by simp⟩
-  · rintro t ⟨r, hr : x *ᵥ r = y *ᵥ t⟩
-    have hr0 : r = 0 := by simpa [mulVec_mulVec, hCx, hCy] using congrArg (C *ᵥ ·) hr
-    simpa [hr0, mulVec_mulVec, hl] using congrArg (l *ᵥ ·) hr.symm
+  obtain ⟨s, y, hy⟩ := Matrix.exists_isKernelExtension h_det hL
+  exact ⟨s, y, {
+    hasLeftInv := hy.exists_mul_eq_one
+    colSpan_fromCols := hy.range_mulVecLin_fromCols
+    colSpan_le := hy.range_le
+    mul_eq_zero := hy.mul_eq_zero
+    eq_zero_of_mulVec_mem := hy.eq_zero_of_mulVec_mem }⟩
 
 /-! ### The discriminant of the integral points of a subspace -/
 
