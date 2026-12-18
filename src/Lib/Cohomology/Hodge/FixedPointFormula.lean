@@ -647,6 +647,68 @@ private lemma apply_tangent_sub_sum_eq_zero {E : Type} [Field E] [Algebra k E]
 
 variable [CharZero k]
 
+/-- Evaluating `scaledGraph t u c` at the universal section `ν` of the chart `a` produces a point
+`y` in `O` at which `δ` is the local symbol of the lifted coordinate differences `F` (with first
+component `f`), and the locus where some `f i` is a unit lands in the preimage of `offDiagonal X`
+along `pointMap y`. -/
+private lemma isLocalSymbol_scaledGraph_eval {E : Type} [Field E] [Algebra k E]
+    {W : CommAlg E ⥤ Type 1} {u c : W ⟶ restrictAlg k E ⋙ X} {t : E}
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d} {A : EtaleChart d X} {O : Subfunctor (X ⊗ X)}
+    (hO : IsOpenSubfunctor O) (h_near : IsDiagonalSymbolOn δ A O) {a : EtaleChart d W}
+    (ha_O : a.point ∈
+      ((O.whisker (restrictAlg k E)).preimage (CartesianMonoidalCategory.lift u c)).obj a.coordRing)
+    {φ ψ : A.coordRing ⟶ (restrictAlg k E).obj a.coordRing}
+    (hφ : X.map φ A.point = u.app a.coordRing a.point)
+    (hψ : X.map ψ A.point = c.app a.coordRing a.point) {f : Fin d → a.coordRing}
+    (hf : f = (φ ∘ A.coordinate : Fin d → a.coordRing) - (ψ ∘ A.coordinate : Fin d → a.coordRing))
+    (ν : a.coordRing ⟶ sqZeroExt.obj ⟨a.coordRing, Fin d⟩)
+    (ν_fst : ∀ x : a.coordRing, TrivSqZeroExt.fst (ν x) = x) :
+    let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
+    let P : HodgeTest E := ⟨a.coordRing, Fin d⟩
+    let S : CommAlg k := r.obj (sqZeroExt.obj P)
+    let y : (X ⊗ X).obj S := (scaledGraph t u c).app P (W.map ν a.point)
+    let φ' : A.coordRing ⟶ S := (φ ≫ r.map ν) ≫ r.map ((scaleModule t sqZeroExt).app P)
+    let ψ' : A.coordRing ⟶ S := ψ ≫ r.map ν
+    let F : Fin d → S := fun i ↦ φ' (A.coordinate i) - ψ' (A.coordinate i)
+    (∀ i : Fin d, TrivSqZeroExt.fst (F i) = f i) ∧
+      IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1 ∧
+      someUnitLocus (c := P) f ≤
+        ((((offDiagonal X).preimage (pointMap y)).whisker r).whisker sqZeroExt).preimage
+          (pointMap (A := P) ⟨𝟙 S⟩) := by
+  intro r P S y φ' ψ' F
+  have hy_O : y ∈ O.obj S :=
+    preimage_lift_le_preimage_scaledGraph t u c hO.whisker_restrictAlg _ (Subfunctor.map _ ν ha_O)
+  have h_loc : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1 :=
+    h_near.isLocalSymbol hy_O
+      (map_comp_map_point_eq_app_map_of_map_point_eq
+        (map_comp_map_point_eq_app_map_of_map_point_eq hφ _) _)
+      (map_comp_map_point_eq_app_map_of_map_point_eq hψ _)
+  have F_fst (i : Fin d) : TrivSqZeroExt.fst (F i) = f i := by
+    rw [hf]
+    exact congrArg₂ Sub.sub (ν_fst (φ (A.coordinate i))) (ν_fst (ψ (A.coordinate i)))
+  refine ⟨F_fst, h_loc, fun C σ ⟨i, hi⟩ ↦ ?_⟩
+  rw [← F_fst i] at hi
+  exact h_loc.1.preimage_fieldLocus_not.ge _
+    (projSpace.span_eq_top_of_isUnit i (isUnit_iff_isUnit_fst.2 hi))
+
+omit [CharZero k] in
+/-- Base-changing a local symbol identity `δ.map γ = 1 • symbolClass.map γ'` from `k` to `E`
+identifies the pullback of `δ.baseChange` along `γ` with the pullback of `symbolClass` along
+`γ'`. -/
+private lemma hodgeH_map_baseChange_eq_symbolClass {E : Type} [Field E] [Algebra k E]
+    {S : CommAlg k} {y : (X ⊗ X).obj S} {F : Fin d → S}
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d}
+    (h_loc : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1) :
+    let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
+    let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_loc.2.1
+    let γ' := relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩)
+      h_loc.1.preimage_fieldLocus_not.le
+    HodgeH.map (r.whiskerLeft γ) δ.baseChange = HodgeH.map (r.whiskerLeft γ') symbolClass := by
+  intro r γ γ'
+  calc _ = HodgeH.baseChange (k := E) (δ.map γ) := (HodgeH.baseChange_map ..).symm
+    _ = HodgeH.baseChange (symbolClass.map γ') := congrArg _ (h_loc.2.2.trans (one_smul ..))
+    _ = _ := (HodgeH.baseChange_map ..).trans (congrArg _ symbolClass_baseChange)
+
 /-- The multiplicity at one coincidence. On `O`, the class `δ` (relative to the complement of the
 diagonal) is the symbol of the coordinate differences of the chart `A`; `lift u c` maps the chart
 `a` of `W`, with a point `ζ`, into `O`; `φ`, `ψ` write `u`, `c` on `a`; their difference `f` cuts
@@ -704,28 +766,14 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
   let φ' : A.coordRing ⟶ S := (φ ≫ r.map ν) ≫ r.map ((scaleModule t sqZeroExt).app P)
   let ψ' : A.coordRing ⟶ S := ψ ≫ r.map ν
   let F : Fin d → S := fun i ↦ φ' (A.coordinate i) - ψ' (A.coordinate i)
-  have hy_O : y ∈ O.obj S :=
-    preimage_lift_le_preimage_scaledGraph t u c hO.whisker_restrictAlg _ (Subfunctor.map _ ν ha_O)
-  obtain ⟨F_cut, h_refl, δ_eq⟩ : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1 :=
-    h_near.isLocalSymbol hy_O
-      (map_comp_map_point_eq_app_map_of_map_point_eq
-        (map_comp_map_point_eq_app_map_of_map_point_eq hφ _) _)
-      (map_comp_map_point_eq_app_map_of_map_point_eq hψ _)
-  have F_fst (i : Fin d) : TrivSqZeroExt.fst (F i) = f i := by
-    rw [hf]
-    exact congrArg₂ Sub.sub (ν_fst (φ (A.coordinate i))) (ν_fst (ψ (A.coordinate i)))
+  obtain ⟨F_fst, h_loc, unit_le⟩ :=
+    isLocalSymbol_scaledGraph_eval hO h_near ha_O hφ hψ hf ν ν_fst
   let V' := (offDiagonal X).preimage (pointMap y)
-  have unit_le : someUnitLocus (c := P) f ≤
-      ((V'.whisker r).whisker sqZeroExt).preimage (pointMap (A := P) ⟨𝟙 S⟩) := by
-    intro C σ ⟨i, hi⟩
-    rw [← F_fst i] at hi
-    exact F_cut.preimage_fieldLocus_not.ge _
-      (projSpace.span_eq_top_of_isUnit i (isUnit_iff_isUnit_fst.2 hi))
   let β : relFreeAb (someUnitLocus (c := P) f) ⟶ sqZeroExt ⋙ r ⋙ relFreeAb V' :=
     (relFreeAb.map _ unit_le :)
-  let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_refl
+  let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_loc.2.1
   let γ' := relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩)
-    F_cut.preimage_fieldLocus_not.le
+    h_loc.1.preimage_fieldLocus_not.le
   have h_square : (e ≫ sqZeroExt.whiskerLeft ρ) ≫ q =
       β ≫ sqZeroExt.whiskerLeft (r.whiskerLeft γ) := by
     refine relFreeAb.hom_ext fun C σ ↦ congrArg (relFreeAb.mk _) ?_
@@ -733,9 +781,7 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
       ((scaledGraph t u c).naturality_apply σ.down (W.map ν a.point))
   have δ_bc : HodgeH.map (r.whiskerLeft γ) δ.baseChange =
       HodgeH.map (r.whiskerLeft γ') symbolClass :=
-    calc _ = HodgeH.baseChange (k := E) (δ.map γ) := (HodgeH.baseChange_map ..).symm
-      _ = HodgeH.baseChange (symbolClass.map γ') := congrArg _ (δ_eq.trans (one_smul ..))
-      _ = _ := (HodgeH.baseChange_map ..).trans (congrArg _ symbolClass_baseChange)
+    hodgeH_map_baseChange_eq_symbolClass h_loc
   -- The transformation law: `F = (f, t du - dc)`, `ν ∘ f = (f, du - dc)`, and modulo `f` the
   -- second components are related by `Q`, whose determinant is `m`.
   have h_symbol : H.map _ (β ≫ sqZeroExt.whiskerLeft (r.whiskerLeft γ')) d symbolClass =
