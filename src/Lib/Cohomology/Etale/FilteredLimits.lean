@@ -14,7 +14,8 @@ import Mathlib.CategoryTheory.Subfunctor.Subobject
 import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
-import TauCeti.Algebra.Category.Ring.TestRing
+import TauCeti.Algebra.Category.Ring.TestRing.Envelope
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
@@ -287,33 +288,13 @@ lemma isFilteredColimit_locConstSpec {c : Cocone L}
     (h_surj : ∀ y : c.pt, ∃ (j : J) (x : L.obj j), c.ι j x = y)
     (h_zero : ∀ (j : J) (x : L.obj j), c.ι j x = 0 → ∃ (i : J) (f : j ⟶ i), L.map f x = 0) :
     IsFilteredColimit ((locConstSpec Λ).mapCocone c) := by
-  refine ⟨fun j x hx ↦ ?_, fun y ↦ ?_⟩
-  · -- the zero set of `x` is that of an idempotent `e`, whose image in `c.pt` lies in every prime
-    obtain ⟨e, he, h_locus⟩ :
-        ∃ e : L.obj j, IsIdempotentElem e ∧ {p | x.toFun p = 0} = zeroLocus {e} :=
-      isClopen_iff_zeroLocus.mp ((LocallyConstant.isLocallyConstant x).isClopen_fiber 0)
-    have h_nil : IsNilpotent (c.ι.app j e) := by
-      refine nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_
-      -- `x` vanishes at the image of `P` in the spectrum of `L.obj j`
-      have h_val : x.toFun (comap (c.ι.app j).hom ⟨P, hP⟩) = 0 :=
-        congrArg (fun g : LocallyConstant (PrimeSpectrum c.pt) Λ ↦ g ⟨P, hP⟩) hx
-      exact h_locus.le h_val rfl
-    -- so `e` vanishes in `c.pt`, hence at a later stage `i`, and `x` vanishes there
-    obtain ⟨i, f, hf⟩ := h_zero j e ((he.map _).eq_zero_of_isNilpotent h_nil)
-    exact ⟨i, f, ext fun p ↦ h_locus.ge (by simp [mem_zeroLocus, hf])⟩
-  · -- it suffices to lift the function that is `a` on the locus of an idempotent and `0` elsewhere
-    obtain ⟨z, hz⟩ : y ∈ (desc (C := Ab) _ ((locConstSpec Λ).mapCocone c)).hom.range := by
-      refine locallyConstant_mem_of_indicator (fun a e he ↦ ?_) y
-      obtain ⟨j, e, rfl⟩ := h_surj e
-      -- a representative of the idempotent becomes idempotent at a later stage
-      obtain ⟨i, f, hf⟩ := h_zero j (e * e - e) (by simp [he.eq])
-      have h_idem : IsIdempotentElem (L.map f e) := by rwa [map_sub, map_mul, sub_eq_zero] at hf
-      -- the indicator of `L.map f e` at stage `i` maps to the indicator of the image of `e`
-      let ind : LocallyConstant (PrimeSpectrum (L.obj i)) Λ :=
-        indicator (LocallyConstant.const _ a) (isClopen_iff.mpr ⟨L.map f e, h_idem, rfl⟩)
-      simpa only [← c.w f] using ⟨_, ι_desc_apply ((locConstSpec Λ).mapCocone c) i ind⟩
-    obtain ⟨j, x, rfl⟩ := colimit_exists_rep _ z
-    exact ⟨j, x, by simpa using hz⟩
+  -- The elementwise conditions make `c` a colimit cocone in `CommRingCat`.
+  have hc : IsColimit c := isColimitOfReflects (forget CommRingCat) <|
+    Types.FilteredColimit.isColimitOf' _ _ (fun y ↦ (h_surj y).imp fun _ ↦ (·.imp fun _ ↦ .symm))
+      fun i x y hxy ↦ (h_zero i (x - y) (by rw [map_sub, sub_eq_zero]; exact hxy)).imp
+        fun _ h ↦ h.imp fun f hf ↦ sub_eq_zero.mp ((map_sub (L.map f).hom x y).symm.trans hf)
+  exact ⟨fun j x hx ↦ locallyConstantFunctor_isColimit_exists_of_rep_eq hc x 0 hx,
+    locallyConstantFunctor_isColimit_exists_rep hc⟩
 
 /-- For q: T → h_B on test rings, the map from locally constant functions Spec B → Λ to
 Hⁿ(T, Λ): pull-back along q for n = 0, zero for n > 0. -/
@@ -389,16 +370,15 @@ lemma IsAcyclicOver.isCohomEquiv (hB : IsDomain B) (hB' : IsDomain B') (u : T' �
       obtain ⟨_, rfl⟩ := h_onto' (n + 1) y
       exact ⟨0, map_zero _⟩
 
+private lemma isTest_iff_tauCeti {A : Type*} [CommRing A] : IsTest A ↔ TauCeti.IsTestRing A :=
+  ⟨fun h ↦ (TauCeti.isTestRing_iff A).mpr ⟨⟨h.exists_root⟩, h.isReduced, h.isComparableRing⟩,
+   fun h ↦ let ⟨h1, h2, h3⟩ := (TauCeti.isTestRing_iff A).mp h; ⟨⟨h1.exists_root⟩, h3, h2⟩⟩
+
 /-- A filtered colimit of test rings, taken in commutative rings, is a test ring: absolutely
 integrally closed, comparable for divisibility after splitting by an idempotent, and reduced. -/
 lemma IsTest.filtered_colimit (hL : ∀ j : J, IsTest (L.obj j)) : IsTest ↑(colimit L) := by
-  have (j : J) : TauCeti.IsTestRing (L.obj j) :=
-    { exists_root := (hL j).exists_root
-      eq_zero := (hL j).isReduced.eq_zero
-      exists_isIdempotentElem_dvd_mul := (hL j).isComparableRing }
-  have h : TauCeti.IsTestRing ↑(colimit L) := TauCeti.IsTestRing.of_isColimit (isColimit L)
-  exact ⟨⟨h.toIsAbsolutelyIntegrallyClosed.exists_root⟩,
-    h.exists_isIdempotentElem_dvd_mul, h.toIsReduced⟩
+  have (j : J) : TauCeti.IsTestRing (L.obj j) := isTest_iff_tauCeti.mp (hL j)
+  exact isTest_iff_tauCeti.mpr (TauCeti.IsTestRing.of_isColimit (isColimit L))
 
 /-- If B is a test ring and q : T → h_B is bijective on points in every test ring, then H⁰(T, Λ)
 is, via q, the group of locally constant functions Spec B → Λ, and Hⁿ(T, Λ) = 0 for n > 0. -/
@@ -493,7 +473,7 @@ test rings are cut down to a small family.
 
 section TestEnvelope
 
-open CommRingCat MvPolynomial Ideal.Quotient
+open CommRingCat MvPolynomial Ideal.Quotient TauCeti.TestRingCat
 
 variable (B : Type _) {W V J : Type} [CommRing B] [CommRing W] [CommRing V] (g : W →+* V)
 
@@ -541,16 +521,17 @@ lemma exists_isSolutionClosed (φ : B →+* V) :
   use mk _ (X (.op o n P t))
   simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
 
+private lemma IsSolutionClosed.toTauCeti (h : IsSolutionClosed g) :
+    TauCeti.TestRing.IsSolutionClosed g :=
+  ⟨h.1, fun o a ⟨x, hx⟩ ↦
+    have heq (y) : TauCeti.TestRing.IsSolution (g ∘ a) y o ↔ IsSolution (g ∘ a) y o := by
+      rcases o with _ | _ | o <;> simp [IsSolution]
+    (h.2 o a ⟨x, (heq x).mp hx⟩).imp fun y ↦ (heq (g y)).mpr⟩
+
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
 lemma IsSolutionClosed.map_dvd_iff (h : IsSolutionClosed g) {x y : W} : g x ∣ g y ↔ x ∣ y := by
-  obtain ⟨hg_inj, hg_closed⟩ := h
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, map_dvd g⟩
-  -- equation `4` for the coefficients `-y, x` is the linear equation `-y + x * z = 0` in `z`
-  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x)
-    ⟨c, by simp [IsSolution, Finset.sum_range_succ, hc]⟩
-  have h_eq : g (-y + x * z) = g 0 := by simpa [IsSolution, Finset.sum_range_succ] using hz
-  exact ⟨z, neg_add_eq_zero.mp (hg_inj h_eq)⟩
+  exact h.toTauCeti.map_dvd_iff
 
 /-- If `g : W →+* V` is solution-closed (`IsSolutionClosed`: `g` is injective, and every equation of
 the kind `IsSolution` with coefficients in `g(W)` that has a solution in `V` already has one in
@@ -559,21 +540,8 @@ admit an idempotent `e` with `a ∣ e b` and `b ∣ (1 − e) a`), then `W` is a
 that roots of monic polynomials, the idempotents that compare two elements, and reducedness all pull
 back along `g`. -/
 lemma IsSolutionClosed.isTest (h : IsSolutionClosed g) (hV : IsTest V) : IsTest W := by
-  have := hV.isReduced
-  refine { toIsAbsIntegrallyClosed := ⟨fun P h_monic h_deg ↦ ?_⟩, isComparableRing := fun x y ↦ ?_,
-           isReduced := isReduced_of_injective g h.1 }
-  · -- `P(x) = 0` is equation number `n + 2` for the `n = P.natDegree + 1` coefficients of `P`
-    obtain ⟨x, hx⟩ := hV.toIsAbsIntegrallyClosed.exists_eval₂_eq_zero g h_monic h_deg
-    obtain ⟨x, hx⟩ := h.2 (P.natDegree + 3) P.coeff
-      ⟨x, by simpa [IsSolution, P.eval₂_eq_sum_range] using hx⟩
-    refine ⟨x, (P.eval_eq_sum_range x).trans (h.1 ?_)⟩
-    simpa [IsSolution] using hx
-  · -- equation `0` for the coefficients `x, y`; divisibility descends along `g`
-    obtain ⟨e, he_idem, h_dvd_x, h_dvd_y⟩ :=
-      h.2 0 (fun k ↦ [x].getD k y) (hV.isComparableRing (g x) (g y))
-    exact ⟨e, h.1 ((map_mul g e e).trans he_idem.eq),
-      by simpa [← h.map_dvd_iff] using h_dvd_x,
-      by simpa [← h.map_dvd_iff] using h_dvd_y⟩
+  have := isTest_iff_tauCeti.mp hV
+  exact isTest_iff_tauCeti.mpr h.toTauCeti.isTestRing
 
 /-- For any family of commutative rings R o there are an endofunctor E of commutative rings and a
 natural map θ : A → E(A) such that (a) every E(A) is a test ring, and (b) every ring map φ from
@@ -586,26 +554,11 @@ lemma exists_natTrans_isTest_and_factors (R : J → CommRingCat) :
       -- (b)
       ∀ (o : J) (A : TestRing) (φ : (𝟭 CommRingCat).obj (R o) ⟶ A.obj),
         ∃ ψ : E (R o) ⟶ A.obj, θ (R o) ≫ ψ = φ := by
-  -- `E S` is the product, over all maps from `S` to the test rings of a fixed small family, of
-  -- these rings. The family consists of the quotients of `MvPolynomial (SolutionName (R o)) (R o)`
-  -- that are test rings; by `exists_isSolutionClosed` every map from `R o` to a test ring factors
-  -- through one of them.
-  let Fam : Type := {q : Σ o : J, Ideal (MvPolynomial (SolutionName (R o)) (R o)) //
-    IsTest (MvPolynomial (SolutionName (R q.fst)) (R q.fst) ⧸ q.snd)}
-  let Q (q : Fam) : Type := MvPolynomial (SolutionName (R q.val.fst)) (R q.val.fst) ⧸ q.val.snd
-  -- the maps from `S` to the rings of the family, and the projection to the factor of one of them
-  let Idx (S : CommRingCat) : Type := Σ q : Fam, S ⟶ of (Q q)
-  let proj {S : CommRingCat} (x : Idx S) : ((y : Idx S) → Q y.fst) →+* Q x.fst :=
-    Pi.evalRingHom (fun y : Idx S ↦ Q y.fst) x
-  let E : CommRingCat ⥤ CommRingCat :=
-    { obj S := of ((x : Idx S) → Q x.fst)
-      map f := ofHom (.pi fun x ↦ proj ⟨x.fst, f ≫ x.snd⟩) }
-  let θ : 𝟭 CommRingCat ⟶ E := { app S := ofHom (.pi fun x : Idx S ↦ x.snd.hom) }
-  refine ⟨E, θ, fun S ↦ .pi fun x : Idx S ↦ x.fst.property, fun o A φ ↦ ?_⟩
-  obtain ⟨g, hg_comp, hg_closed⟩ := exists_isSolutionClosed φ.hom
-  -- the quotient by the kernel of `g` is a test ring of the family; project to it, embed in `A`
-  let q : Fam := ⟨⟨o, RingHom.ker g⟩, hg_closed.isTest A.property⟩
-  exact ⟨ofHom (g.kerLift.comp (proj ⟨q, ofHom (algebraMap (R o) (Q q))⟩)), hom_ext hg_comp⟩
+  -- Delegate to Tau Ceti's functorial test-ring envelope.
+  refine ⟨envelopeFunctor R ⋙ isTestRing.ι, envelopeUnit R,
+    fun A ↦ isTest_iff_tauCeti.mpr ((isTestRing_iff _).mp ((envelopeFunctor R).obj A).2),
+    fun o A φ ↦ have := isTest_iff_tauCeti.mp A.2;
+      (exists_ringHom_comp_envelopeUnit R o φ.hom).elim fun ψ hψ ↦ ⟨ofHom ψ, hom_ext hψ⟩⟩
 
 end New.Variety.Envelope
 
