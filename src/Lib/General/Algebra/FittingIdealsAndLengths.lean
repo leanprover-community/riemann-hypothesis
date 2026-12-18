@@ -147,9 +147,8 @@ lemma relLength_iInf_le (T : m → Submodule A M) :
 
 /-- The length of `S` is the sum of its length modulo `T` and the length of `S ⊓ T`. -/
 lemma relLength_add_length_inf : relLength S T + length A ↥(S ⊓ T) = length A S := by
-  rw [relLength, ← (T.submoduleOfEquivInf S).length_eq, add_comm]
-  exact (length_eq_add_of_exact (T.submoduleOf S).subtype (T.submoduleOf S).mkQ
-    (Submodule.subtype_injective _) (mkQ_surjective _) (LinearMap.exact_subtype_mkQ _)).symm
+  simpa [relLength, ← (T.submoduleOfEquivInf S).length_eq, length_submodule, ← length_eq_height,
+    add_comm] using (T.submoduleOf S).mkQ.length_eq_length_ker_add_length_range.symm
 
 /-- If `L` has length at most `m` modulo `L'` and `L'` has length at most `n` modulo `L''`, then
 `L` has length at most `m + n` modulo `L''`. -/
