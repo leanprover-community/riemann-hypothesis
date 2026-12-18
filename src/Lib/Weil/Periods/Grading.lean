@@ -9,6 +9,7 @@ import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Rigidity.KernelFixes
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 
 /-!
 # Graded hermitian spaces X ⊕ J_s, Bessel subgroups, the map T, and c_λ in a frame
@@ -492,6 +493,50 @@ lemma formAdjoint_apply (y : Matrix ι' ι (𝔸 E)) (a : ι) (b : ι') :
 
 /-! ### The Bessel subgroup and its projection to U(X) -/
 
+omit [Fintype X] in
+private lemma map_J_submatrix_eq :
+    (V.J.map toAdele).submatrix Y.indexEquiv Y.indexEquiv =
+      TauCeti.gradedGram X s (toAdele N) := by
+  refine Matrix.ext fun i k ↦ ?_
+  rcases i with x | a <;> rcases k with y | b
+  · simp [Y.gram_eq, gradedGram, Matrix.one_apply]
+  · simp [Y.gram_eq, gradedGram]
+  · simp [Y.gram_eq, gradedGram]
+  · by_cases h : a = b.rev <;>
+      simp [Y.gram_eq, gradedGram, apply_ite toAdele, h,
+        show a.rev = b ↔ a = b.rev from Fin.rev_eq_iff]
+
+private def toTauCeti :
+    G E ε ≃* Matrix.unitaryGroupOf (TauCeti.gradedGram X s (toAdele N)) :=
+  V.toRatCoords.trans (U.reindex Y.indexEquiv.symm Y.map_J_submatrix_eq)
+
+private lemma coe_toTauCeti (g : G E ε) :
+    ((Y.toTauCeti g : GL (X ⊕ Fin s) (𝔸 E)) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) (𝔸 E)) =
+      (V.ratCoordMatrix g).submatrix Y.indexEquiv Y.indexEquiv := rfl
+
+omit [Fintype X] in
+include Y in
+private lemma isLeftRegular_toAdele_N : IsLeftRegular (toAdele N) :=
+  fun a b h ↦ by
+    simpa [← mul_assoc, ← map_mul, Y.N_ne_zero_and_star_eq.1] using congrArg (toAdele N⁻¹ * ·) h
+
+omit [Fintype X] in
+private lemma gradedGrade_eq (k : X ⊕ Fin s) :
+    TauCeti.gradedGrade X s k = Y.gradeOf (Y.indexEquiv k) := by
+  cases k <;> simp
+
+private lemma mem_besselGroup_iff_toTauCeti {g : G E ε} :
+    g ∈ Y.besselGroup ↔ Y.toTauCeti g ∈ TauCeti.gradedBesselGroup X s (toAdele N) := by
+  rw [Y.mem_besselGroup, TauCeti.mem_gradedBesselGroup_iff]
+  simp [reindex_equiv Y.indexEquiv, coe_toTauCeti, ← Y.gradedGrade_eq, Matrix.one_apply]
+
+private lemma mem_unipotent_iff_toTauCeti {g : G E ε} :
+    g ∈ Y.unipotent ↔ Y.toTauCeti g ∈ TauCeti.gradedUnipotent X s (toAdele N) := by
+  rw [Y.mem_unipotent, TauCeti.mem_gradedUnipotent_iff]
+  simp only [HasDegreeGe, Matrix.sub_apply, sub_eq_zero, coe_toTauCeti, Matrix.submatrix_apply,
+    reindex_equiv Y.indexEquiv, ← Y.gradedGrade_eq, Int.lt_add_one_iff, Matrix.one_apply,
+    Equiv.apply_eq_iff_eq]
+
 /-- g lies in `New.Grading.besselGroup` if and only if its matrix agrees with the identity at every
 entry (i, k) such that weight(i) ≤ weight(k) and i or k is an index of the string. -/
 lemma mem_besselGroup_iff {g : G E ε} :
@@ -501,44 +546,20 @@ lemma mem_besselGroup_iff {g : G E ε} :
         V.ratCoordMatrix g i k = (1 : Matrix ι ι (𝔸 E)) i k := by
   refine ⟨fun hg i k hle h_string ↦ ?_,
     fun h_one ↦ Y.mem_besselGroup.2 fun i k hk _ hle ↦ h_one i k hle (.inr hk)⟩
-  -- `mem_besselGroup_iff_sub_one` gives the entries `(i, k)` with `k` on the string and of weight
-  -- `≥ 0`. For the others `i` is on the string and of weight `≤ 0`; they come from `g⁻¹`, since the
-  -- adjoint of `g⁻¹ - 1` is `g - 1` and duality negates the weights.
-  have adj : V.formAdjoint V (V.ratCoordMatrix g⁻¹ - 1) = V.ratCoordMatrix g - 1 := by
-    -- apply `(g⁻¹ y)† = y† g` to y = 1, and subtract 1† = 1
-    simpa [formAdjoint, mul_sub, sub_mul, map_J_inv_mul_map_J] using
-      V.formAdjoint_ratCoordMatrix_mul V g⁻¹ 1
-  have of_dual :
-      (V.ratCoordMatrix g⁻¹ - 1) (Y.stringReversal k) (Y.stringReversal i) = 0 →
-      (V.ratCoordMatrix g - 1) i k = 0 :=
-    fun h_dual ↦ by rw [← adj, Y.formAdjoint_apply Y, h_dual, star_zero, mul_zero, zero_mul]
-  have direct : (if (Y.indexEquiv.symm k).isRight then 0 else 1) ≤ Y.gradeOf k →
-      Y.gradeOf i ≤ Y.gradeOf k → (V.ratCoordMatrix g - 1) i k = 0 :=
-    Y.mem_besselGroup_iff_sub_one.1 hg i k
-  have dual : (if (Y.indexEquiv.symm (Y.stringReversal i)).isRight then 0 else 1) ≤
-        Y.gradeOf (Y.stringReversal i) →
-      Y.gradeOf (Y.stringReversal k) ≤ Y.gradeOf (Y.stringReversal i) →
-      (V.ratCoordMatrix g⁻¹ - 1) (Y.stringReversal k) (Y.stringReversal i) = 0 :=
-    Y.mem_besselGroup_iff_sub_one.1 (inv_mem hg) (Y.stringReversal k) (Y.stringReversal i)
-  suffices (V.ratCoordMatrix g - 1) i k = 0 by rwa [Matrix.sub_apply, sub_eq_zero] at this
-  -- Test the column threshold first. If it fails, the reversed row meets its threshold:
-  -- at weight zero at least one of the two indices is on the string.
-  by_cases hk : (if (Y.indexEquiv.symm k).isRight then 0 else 1) ≤ Y.gradeOf k
-  · exact direct hk hle
-  have hi_rev :
-      (Y.indexEquiv.symm (Y.stringReversal i)).isRight = (Y.indexEquiv.symm i).isRight := by
-    simp only [stringReversal, Equiv.symm_apply_apply]
-    cases Y.indexEquiv.symm i <;> rfl
-  refine of_dual (dual ?_ ?_)
-  · rw [hi_rev, gradeOf_stringReversal]
-    have hlt : Y.gradeOf i < (if (Y.indexEquiv.symm k).isRight then 0 else 1) :=
-      hle.trans_lt (lt_of_not_ge hk)
-    split_ifs with hi
-    · exact neg_nonneg.mpr (Int.lt_add_one_iff.mp (hlt.trans_le (by split <;> decide)))
-    · rw [ite_eq_left (h_string.resolve_left hi)] at hlt
-      exact Int.add_one_le_iff.mpr (neg_pos.mpr hlt)
-  · rw [gradeOf_stringReversal, gradeOf_stringReversal]
-    exact neg_le_neg hle
+  have hτ := Y.mem_besselGroup_iff_toTauCeti.1 hg
+  obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
+    obtain ⟨y | b, rfl⟩ := Y.indexEquiv.surjective k
+  · simp at h_string
+  · simpa only [coe_toTauCeti, Matrix.submatrix_apply, Matrix.one_apply,
+      Equiv.apply_eq_iff_eq] using TauCeti.mem_gradedBesselGroup_iff.mp hτ (.inl x) b
+      (by simpa [Y.gradedGrade_eq] using hle) (by simpa [Y.gradedGrade_eq] using hle)
+  · simpa only [coe_toTauCeti, Matrix.submatrix_apply, Matrix.one_apply_ne, ne_eq,
+      Equiv.apply_eq_iff_eq, reduceCtorEq, not_false_eq_true] using
+      TauCeti.apply_inr_inl_eq_zero_of_mem_gradedBesselGroup_of_isLeftRegular
+        Y.isLeftRegular_toAdele_N hτ y (by simpa [Y.gradedGrade_eq] using hle)
+  · simpa only [coe_toTauCeti, Matrix.submatrix_apply, Matrix.one_apply,
+      Equiv.apply_eq_iff_eq] using TauCeti.apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup hτ
+      (by simpa [Y.gradedGrade_eq] using hle)
 
 /-- The matrix of an element of `New.Grading.besselGroup` in rational coordinates does not lower
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/
@@ -558,16 +579,6 @@ lemma submatrix_inl_map_J :
       stdForm E (1 : X → ℤˣ) := by
   simp [← ext_iff, Y.gram_eq, gradedGram, Matrix.one_apply]
 
-/-- An element of `Y.besselGroup` agrees with the identity at every entry `(i, k)` with `i` or
-`k` on the string and the weight of `i` at most that of `k`. The basis vector `inl x` of `X` has
-weight `0`, so its image under `g`, the column `inl x`, has no component along a string vector
-`inr a` of weight `≤ 0`. -/
-private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
-    (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
-    V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
-  rw [Y.mem_besselGroup_iff.1 hg _ _ (by rwa [gradeOf_inl]) (by simp),
-    Matrix.one_apply_ne (by simp)]
-
 /-- For g in `New.Grading.besselGroup`, the X-block B of its matrix in rational coordinates
 satisfies Bᴴ S B = S, where S is the standard form of the definite space on X. -/
 lemma submatrix_inl_ratCoordMatrix_unitary {g : G E ε} (hg : g ∈ Y.besselGroup) :
@@ -575,27 +586,13 @@ lemma submatrix_inl_ratCoordMatrix_unitary {g : G E ε} (hg : g ∈ Y.besselGrou
         stdForm E (1 : X → ℤˣ) *
         (V.ratCoordMatrix g).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) =
       stdForm E (1 : X → ℤˣ) := by
-  have h_zero (a : Fin s) (x : X) (ha : s ≤ 2 * a.val + 1) :
-      V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
-    exact ratCoordMatrix_inr_inl_eq_zero Y hg a x (by simp; omega)
-  calc
-    _ = ((V.ratCoordMatrix g)ᴴ * V.J.map toAdele * V.ratCoordMatrix g).submatrix
-          (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) := by
-      -- The string contributes nothing, since dual string indices have opposite weights and g has
-      -- no entry from X to a string index of weight ≤ 0.
-      simp [← ext_iff, Matrix.mul_apply, reindex_equiv Y.indexEquiv, Y.gram_eq, gradedGram,
-        Matrix.one_apply]
-      intro x y
-      refine Finset.sum_eq_zero fun a _ ↦ ?_
-      obtain ha | ha := le_or_gt s (2 * a.val + 1)
-      · rw [h_zero a y ha, mul_zero]
-      · rw [Finset.sum_eq_zero fun b _ ↦ ?_, zero_mul]
-        by_cases hb : b = a.rev
-        · rw [hb, h_zero a.rev x (by rw [Fin.val_rev]; omega), star_zero, zero_mul]
-        · simp only [hb, ↓reduceIte, map_zero, mul_zero]
-    _ = _ := by
-      rw [show (V.ratCoordMatrix g)ᴴ * V.J.map toAdele * V.ratCoordMatrix g = V.J.map toAdele from
-        mem_unitaryGroupOf_iff.1 (V.toRatCoords g).property, Y.submatrix_inl_map_J]
+  have h := Matrix.mem_unitaryGroup_iff'.mp <|
+    TauCeti.toBlocks₁₁_mem_unitaryGroup_of_mem_gradedBesselGroup
+      (Y.mem_besselGroup_iff_toTauCeti.1 hg)
+  have h_one : stdForm E (1 : X → ℤˣ) = 1 := Matrix.ext fun i j ↦ by
+    by_cases hij : i = j <;> simp [stdForm, Matrix.one_apply, hij, Prod.ext_iff, funext_iff]
+  rw [h_one, Matrix.mul_one]
+  exact h
 
 /-- On `New.Grading.besselGroup`, the X-block of the matrix in rational coordinates is
 multiplicative. -/
@@ -604,16 +601,10 @@ lemma submatrix_inl_ratCoordMatrix_mul {g h : G E ε} (hg : g ∈ Y.besselGroup)
     (V.ratCoordMatrix (g * h)).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) =
       (V.ratCoordMatrix g).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) *
         (V.ratCoordMatrix h).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) := by
-  -- The string contributes nothing: an entry of `h` from `X` to a string vector needs its weight
-  -- `> 0`, and an entry of `g` from it back to `X` needs its weight `< 0`.
-  have h_string (x y : X) (a : Fin s) :
-      V.ratCoordMatrix g (Y.indexEquiv (Sum.inl x)) (Y.indexEquiv (Sum.inr a)) *
-        V.ratCoordMatrix h (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl y)) = 0 := by
-    obtain h_nonneg | h_nonpos := le_total 0 (Y.gradeOf (Y.indexEquiv (Sum.inr a)))
-    · rw [Y.mem_besselGroup_iff.1 hg _ _ (by rwa [gradeOf_inl]) (by simp),
-        Matrix.one_apply_ne (by simp), zero_mul]
-    · rw [ratCoordMatrix_inr_inl_eq_zero Y hh a y h_nonpos, mul_zero]
-  exact Matrix.ext fun x y ↦ by simp [Matrix.mul_apply, reindex_equiv Y.indexEquiv, h_string]
+  have hmul := TauCeti.toBlocks₁₁_mul_of_mem_gradedBesselGroup
+    (Y.mem_besselGroup_iff_toTauCeti.1 hg) (Y.mem_besselGroup_iff_toTauCeti.1 hh)
+  rw [← map_mul] at hmul
+  exact hmul
 
 /-- The projection from `New.Grading.besselGroup` to the adelic unitary group of the standard
 definite space on X: it takes an element to the X-block of its matrix in rational coordinates. -/
@@ -647,22 +638,16 @@ lemma besselProj_inclX (a : G E (1 : X → ℤˣ)) :
 is trivial. -/
 lemma mem_unipotent_iff_besselProj_eq_one (r : Y.besselGroup) :
     (r : G E ε) ∈ Y.unipotent ↔ Y.besselProj r = 1 := by
-  -- Off the `X`-block, the conditions for the unipotent and the Bessel group are the same.
-  have hr := Y.mem_besselGroup_iff.1 r.property
-  rw [← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff, ratCoordMatrix_stdSpace,
-    map_one, adeleMatrix_besselProj, ← Matrix.submatrix_one (Y.indexEquiv ∘ Sum.inl)
-      (Y.indexEquiv.injective.comp Sum.inl_injective), ← Matrix.ext_iff]
-  constructor
-  · intro h x y
-    have hxy := Y.mem_unipotent.1 h (Y.indexEquiv (.inl x)) (Y.indexEquiv (.inl y))
-      (by simp only [gradeOf_inl]; omega)
-    exact sub_eq_zero.1 hxy
-  · intro h
-    refine Y.mem_unipotent.2 fun i k hlt ↦ sub_eq_zero.2 ?_
-    obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
-      obtain ⟨y | b, rfl⟩ := Y.indexEquiv.surjective k
-    · exact h x y
-    all_goals exact hr _ _ (by omega) (by simp)
+  let rτ : TauCeti.gradedBesselGroup X s (toAdele N) :=
+    ⟨Y.toTauCeti r, Y.mem_besselGroup_iff_toTauCeti.1 r.property⟩
+  have hker := SetLike.ext_iff.mp (TauCeti.ker_gradedBesselProj Y.isLeftRegular_toAdele_N) rτ
+  rw [Y.mem_unipotent_iff_toTauCeti]
+  change rτ ∈ (TauCeti.gradedUnipotent X s (toAdele N)).subgroupOf _ ↔ _
+  rw [← hker, MonoidHom.mem_ker, Subtype.ext_iff,
+    ← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff]
+  simp only [TauCeti.coe_gradedBesselProj, OneMemClass.coe_one, ratCoordMatrix_stdSpace, map_one,
+    adeleMatrix_besselProj]
+  rfl
 
 /-- An element `r` of the Bessel group agrees with the embedding of its projection to U(X) up to a
 unipotent factor on the left. -/
