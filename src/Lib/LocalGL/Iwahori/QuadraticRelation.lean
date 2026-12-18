@@ -190,9 +190,16 @@ lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
         mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
     have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
     have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
-    obtain ⟨_, _⟩ := h
-    simp
-    grind [one_pos]
+    intro i j
+    by_cases hij : swap a b i = a ∧ swap a b j = b
+    · exact .inl (by simpa [hij.1, hij.2] using h0)
+    · refine .inr ?_
+      have h_ord : j < i → swap a b j < swap a b i := by
+        obtain ⟨_, _⟩ := h
+        grind
+      by_cases hji : j < i
+      · simp [hji, h_ord hji]
+      · by_cases hji' : swap a b j < swap a b i <;> simp [hji, hji']
   exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
 
 /-- If `v u = 1`, every entry of the diagonal torus element with `-u⁻¹` at `a`, `u` at `b` and `1`
