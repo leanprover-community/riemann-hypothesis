@@ -413,9 +413,17 @@ private lemma aeval_mapMatrix_detPolyMatrix (F : InfinitePlace E → Matrix n r 
         rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.property (h.trans a.property)), zero_smul]
     rw [h_sub w a j (a.property.trans j.property.symm), ← h_split, h_zero, add_zero]
     simp [smul_eq_C_mul]
-  simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, h_var, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Fintype.sum_congr _ _ fun i ↦ Fintype.sum_congr _ _ fun j ↦ by ring
+  calc ((aeval (sub ∘ Subtype.val)).mapMatrix (detPolyMatrix s t F w σ)) l a
+      = ∑ j : {j : n // s j = σ}, ∑ i : {i : r // t i = σ},
+          C (star (F w j.val l.val)) * X (w, i.val, j.val) *
+            C ((g w : Matrix r r ℂ) i.val a.val) := by
+        simp [detPolyMatrix, h_var, Finset.mul_sum, mul_left_comm, mul_comm]
+    _ = ∑ i : {i : r // t i = σ}, ∑ j : {j : n // s j = σ},
+          C (star (F w j.val l.val)) * X (w, i.val, j.val) *
+            C ((g w : Matrix r r ℂ) i.val a.val) :=
+        Finset.sum_comm
+    _ = _ := by
+        simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, Finset.sum_mul]
 
 omit [CMType E] [DecidableEq n] in
 /-- A substitution that multiplies the rows of the positive variables by a block diagonal matrix
@@ -449,11 +457,13 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
   have h_half : card n / 2 = k + negCount s := by omega
   have h_exp_pos (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = -1} = -(m w : ℤ) := by
-    simp [targetWeight, h_half, hμ w, negCount]
+    rw [targetWeight, h_half, Pi.neg_apply, hμ w, Nat.card_eq_fintype_card, ← negCount]
+    push_cast
     ring
   have h_exp_neg (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = - -1} = -((m w + 2 * k : ℕ) : ℤ) := by
-    simp [targetWeight, h_half, hμ w, h_card_pos]
+    rw [targetWeight, h_half, Pi.neg_apply, hμ w, neg_neg, Nat.card_eq_fintype_card, h_card_pos]
+    push_cast
     ring
   have h_poly (sub : InfinitePlace E × r × n → MvPolynomial (InfinitePlace E × r × n) ℂ)
       (h_sub : ∀ (w : InfinitePlace E) (a : r) (b : n), t a = s b →
