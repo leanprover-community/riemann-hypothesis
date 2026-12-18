@@ -1,6 +1,7 @@
 module
 
 public import Aesop.BuiltinRules
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.LinearAlgebra.Alternating.IdealCongruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
 import Mathlib.RingTheory.RegularLocalRing.Defs
@@ -126,20 +127,13 @@ lemma CutsOutLocus.preimage_fieldLocus_not (h : CutsOutLocus X P x g) :
     (fieldLocus fun (K : CommAlg k) (y : X.obj K) ↦ ¬P K y).preimage (pointMap x) =
       unimodular.preimage (pointMap ⟨g⟩) := by
   ext C ⟨φ⟩
-  -- Both sides say that no map `ψ` from `C` to a field kills the image of the ideal of the `g i`.
-  have h_left : ⟨φ⟩ ∈ ((fieldLocus fun (K : CommAlg k) (y : X.obj K) ↦ ¬P K y).preimage
-        (pointMap x)).obj C ↔
-      ∀ (K : CommAlg k) (ψ : C ⟶ K), IsField K → ¬span (range g) ≤ ker (φ ≫ ψ).hom.toRingHom := by
-    refine forall₃_congr fun K ψ _ ↦ ?_
-    rw [h K (φ ≫ ψ), X.map_comp_apply]
-    rfl
-  have h_right : ⟨φ⟩ ∈ (unimodular.preimage (pointMap ⟨g⟩)).obj C ↔
-      (span (range g)).map φ.hom.toRingHom = ⊤ := by
-    rw [map_span, ← range_comp]
-    rfl
-  rw [h_left, h_right]
-  simp only [AlgHom.toRingHom_eq_coe]
-  rw [map_eq_top_iff_forall_isField]
+  -- Both sides say no map from C to a field kills the images of all the g i.
+  change (∀ (K : CommAlg k) (ψ : C ⟶ K), IsField K → ¬P K (X.map ψ (X.map φ x))) ↔
+    span (Set.range ((φ.hom : R →+* C) ∘ g)) = ⊤
+  rw [Set.range_comp, ← Ideal.map_span, Ideal.map_eq_top_iff_forall_isField_not_le_ker]
+  refine forall₃_congr fun K ψ _ ↦ ?_
+  rw [← X.map_comp_apply]
+  exact not_congr (h K (φ ≫ ψ)).symm
 
 end CutsOut
 
