@@ -357,8 +357,7 @@ private lemma comp_cohomClass_scaleModule (t : k) :
     | add y y' hy hy' => simp [hy, hy']
     | ι_mul y v hy =>
       -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
-      simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
-      module
+      simp [hy, h_snd_scale, h_smul, smul_sub, -LinearMap.map_smul_of_tower]
   exact congrArg ULift.up (h_contraction_scale x.down)
 
 /-- On pairs `(S, M)` of a `p`-adic test `S` and a free module `M = T^n` over `T = S[1/p]`, let `Λ`
@@ -514,7 +513,7 @@ def HodgeTatePair.cross {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
   map_add' := by simp [TotalH.cup, comp_assoc]
   map_smul' t x := by
     -- the multiplication is linear in its first factor: `(t • a) * b = t • (a * b)`
-    simp [smul_eq_comp, cup_comp_homClass_left, comp_assoc]
+    simp only [smul_eq_comp, cup_comp_homClass_left, comp_assoc, RingHom.id_apply]
     refine congrArg (comp (x.cup y)) ?_
     refine (homClass_comp ..).symm.trans ((congrArg TotalH.homClass ?_).trans (homClass_comp ..))
     exact abTensor_hom_ext fun _ _ _ ↦ congrArg _ (smul_mul_assoc ..)
