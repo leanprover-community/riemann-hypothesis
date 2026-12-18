@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift -- shake: keep (needed public by an exposed definition)
+public import TauCeti.NumberTheory.ThetaLift.UpOperator
 public import Lib.ClassField.HeckeCharacter.SplitTameCharacters
 public import Lib.General.LinearAlgebra.TensorChains
 
@@ -15,16 +15,11 @@ place. Everything here is written in a basis of `L` whose last vector lifts `ε`
 * the stabiliser of `(L, ε)` is `mirabolic`, and `diagNInv` takes `L` to `L⁺ = L + 𝒪 ε / N`;
 * the direct datum `1[S L ⊆ L', S ε = ε']` is `directDatum`; in bases of `L⁺` and `L'⁺` it is
   `lastRowDatum`;
-* the mirror datum `1[S L ⊆ L'⁺] ψ_N (u' (S ε))`, where `u'` is the linear form on `L'⁺` with kernel
-  `L'` and `u' (ε' / N) = 1`, is `mirrorDatum` in bases of `L` and `L'⁺`;
 * the operator `Up`, which replaces `L` by `L⁺` and sums against `ψ_N` over the primitive vectors
   with unit last entry, is `upOperator`.
 
-A `LiftLaw` records how a lift depends on its datum. On ramified vectors the following hold. A
-mirror lift, moved by `diagNInv`, is `Up` after a direct lift, and `Up` moves through a direct lift
-up to the factor `γ` of its law. A glued double lift is the number of primitive vectors times a
-mirror lift after a direct lift; hence, moved by `diagNInv`, it is a scalar times two direct lifts
-after `Up`. So a chain of glued double lifts is a scalar times a chain of direct lifts after a power
+A `LiftLaw` records how a lift depends on its datum. On ramified vectors, `TauCeti.ThetaLift`
+shows that a chain of glued double lifts is a scalar times a chain of direct lifts after a power
 of `Up`.
 
 Notions from other files:
@@ -138,14 +133,6 @@ abbrev inclGL {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
 abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) :=
   GeneralLinearGroup.map Λ.reduction
 
-/-- A section of `reductionGL`. -/
-abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
-  surjInv (Matrix.GeneralLinearGroup.map_surjective Λ.reduction reduction_surjective)
-
-/-- The matrix reduction `reductionGL` retracts the section `Λ.liftGL`:
-`reductionGL (Λ.liftGL k) = k`. -/
-lemma reductionGL_liftGL (k : GL n (P → ZMod N)) : reductionGL (Λ.liftGL k) = k := surjInv_eq _ k
-
 /-- The matrix `diag (1, …, 1, N⁻¹)` at all places of `P`. -/
 abbrev diagNInv : GL (n ⊕ Unit) (LocProd P) := (diagN (N := N) n P)⁻¹
 
@@ -157,45 +144,24 @@ def psiN (y : P → ZMod N) : ℂ := stdLattice.selfDualAddChar E (-residueOverN
 /-- The last basis vector modulo `N`. -/
 abbrev lastBasisVector : n ⊕ Unit → P → ZMod N := Pi.single (.inr ()) 1
 
-/-- A vector whose last entry is a unit is both the last column and the last row of an invertible
-matrix. -/
-lemma exists_GL_last_col_and_row {R : Type*} [CommRing R] :
-    ∃ k : (n ⊕ Unit → R) → GL (n ⊕ Unit) R, ∀ y : n ⊕ Unit → R, IsUnit (y (.inr ())) →
-      (k y).val.col (.inr ()) = y ∧ (k y).val.row (.inr ()) = y := by
-  classical
-  -- For `y` with unit last entry `u`, multiply the identity with last column `y` by the identity
-  -- with last row `u⁻¹ • y`; the determinants are `u` and `1`.
-  have det_unit (y : n ⊕ Unit → R) (h : IsUnit (y (.inr ()))) :
-      IsUnit (updateCol 1 (Sum.inr ()) y * updateRow 1 (Sum.inr ()) (h.unit⁻¹.val • y)).det := by
-    simp [← cramer_apply, ← cramer_transpose_apply, h]
-  refine ⟨fun y ↦ if h : IsUnit (y (.inr ())) then mk'' _ (det_unit y h) else 1, fun y h ↦ ?_⟩
-  -- The second factor has the last basis vector as its last column, and the last row of the first
-  -- factor is `u` times that vector.
-  constructor <;> ext a <;> simp [h, Matrix.mul_apply, ← mul_assoc]
-
 /-- For `y` with unit last entry, an integral invertible matrix whose last column and last row are
 both `y` modulo `N`. -/
 def lastRowColGL (y : n ⊕ Unit → P → ZMod N) : GL (n ⊕ Unit) (O (F := LocProd P)) :=
-  Λ.liftGL (exists_GL_last_col_and_row.choose y)
+  (TauCeti.ThetaLift.exists_isUpFamily Λ.reduction reduction_surjective
+    (Sum.inr () : n ⊕ Unit)).choose y
 
-/-- If the last entry of `y` is a unit, then `y` is both the last column and the last row of
-`lastRowColGL y` modulo `N`. -/
-lemma lastRowColGL_col_and_row {y : n ⊕ Unit → P → ZMod N} (hy : IsUnit (y (.inr ()))) :
-    (reductionGL (Λ.lastRowColGL y)).val.col (.inr ()) = y ∧
-      (reductionGL (Λ.lastRowColGL y)).val.row (.inr ()) = y := by
-  simpa only [lastRowColGL, reductionGL_liftGL] using exists_GL_last_col_and_row.choose_spec y hy
+/-- `Λ.lastRowColGL` is a Tau Ceti `Up`-family for `Λ.reduction` at the last index `.inr ()`. -/
+private lemma isUpFamily_lastRowColGL :
+    TauCeti.ThetaLift.IsUpFamily Λ.reduction (Sum.inr () : n ⊕ Unit) (Λ.lastRowColGL (n := n)) :=
+  (TauCeti.ThetaLift.exists_isUpFamily Λ.reduction reduction_surjective
+    (Sum.inr () : n ⊕ Unit)).choose_spec
 
 /-- If the last entry of `y` is a unit, then `lastRowColGL y` takes the last basis vector to `y`
 modulo `N`. -/
-lemma lastRowColGL_smul_lastBasisVector {y : n ⊕ Unit → P → ZMod N} (hy : IsUnit (y (.inr ()))) :
+private lemma lastRowColGL_smul_lastBasisVector {y : n ⊕ Unit → P → ZMod N}
+    (hy : IsUnit (y (.inr ()))) :
     reductionGL (Λ.lastRowColGL y) • lastBasisVector = y := by
-  simpa [Units.smul_def] using (lastRowColGL_col_and_row hy).left
-
-/-- If the last entry of `y` is a unit, then `lastRowColGL y`, acting on row vectors, takes the last
-basis vector to `y` modulo `N`. -/
-lemma lastBasisVector_vecMul_lastRowColGL {y : n ⊕ Unit → P → ZMod N} (hy : IsUnit (y (.inr ()))) :
-    lastBasisVector ᵥ* (reductionGL (Λ.lastRowColGL y)).val = y := by
-  simpa using (lastRowColGL_col_and_row hy).right
+  simpa [Units.smul_def] using (isUpFamily_lastRowColGL (Λ := Λ)).col_eq y hy
 
 open scoped Classical in
 variable [WeilData E] in
@@ -270,12 +236,6 @@ def charDatum (y : n → P → ZMod N) : Matrix (n' ⊕ Unit) n (LocProd P) → 
 vector modulo `N`. For marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L', S ε = ε']`. -/
 abbrev directDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
   Λ.lastColDatum lastBasisVector
-
-/-- The mirror datum: `ψ_N` of the corner entry modulo `N` on integral matrices, zero elsewhere. For
-marked lattices `(L, ε)`, `(L', ε')` it is `1[S L ⊆ L'⁺] ψ_N (u' (S ε))` in bases of `L` and
-`L'⁺ = L' + 𝒪 ε' / N`, where `u'` is the last coordinate on `L'⁺` modulo `N`. -/
-abbrev mirrorDatum : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ :=
-  Λ.charDatum lastBasisVector
 
 /-- The glued datum of a double lift: on pairs of integral matrices, `ψ_N` of the corner entry of
 the product `R T`. -/
@@ -513,16 +473,6 @@ lemma directDatum_mul_mul_of_mem_mirabolic {g : GL (n ⊕ Unit) (LocProd P)}
           then 1 else 0) T := (congrFun (liftFn_comp_mul _ a b) T).symm
     _ = Λ.directDatum T := by simp only [h_col, directDatum, lastColDatum]
 
-/-- A linear map `T` from `π` to `π'` that commutes with integral unit scalars sends ramified
-vectors to ramified vectors. -/
-lemma map_mem_ramified (T : π →ₗ[ℂ] π')
-    (hT : ∀ (x : (O (F := LocProd P))ˣ) (ψ : π),
-      π'.ρ (inclGL (scalar (n' ⊕ Unit) x)) (T ψ) = T (π.ρ (inclGL (scalar (n ⊕ Unit) x)) ψ))
-    (hφ : φ ∈ ramified π) : T φ ∈ ramified π' := by
-  intro w
-  obtain ⟨x, hx_one, ψ, rfl⟩ := hφ w
-  exact ⟨x, hx_one, T ψ, (congrArg (T ψ - ·) (hT x ψ)).trans (map_sub T ψ _).symm⟩
-
 /-! ## The operator `Up` -/
 
 section
@@ -567,299 +517,94 @@ lemma commute_upOperator {T : Module.End ℂ π}
     (hT : ∀ g : GL (n ⊕ Unit) (LocProd P), Commute T (π.ρ g)) : Commute T (upOperator π) :=
   (hT _).mul_right (Commute.sum_right _ _ _ fun _ _ ↦ (hT _).smul_right _)
 
-lemma scalar_commute_upOperator (x : (O (F := LocProd P))ˣ) :
-    Commute (π.ρ (inclGL (scalar (n ⊕ Unit) x))) (upOperator π) :=
-  commute_upOperator fun g ↦ by
-    rw [map_scalar]
-    exact (show Commute _ g from GeneralLinearGroup.scalar_commute _ g).map π.ρ
-
-/-- `Up` (`upOperator`) commutes with integral unit scalars, so it preserves ramified vectors. -/
-lemma upOperator_mem_ramified (hφ : φ ∈ ramified π) : upOperator π φ ∈ ramified π :=
-  map_mem_ramified _ (fun x ψ ↦ LinearMap.congr_fun (scalar_commute_upOperator x).eq ψ) hφ
-
-/-- The powers of `Up` (`upOperator`) preserve ramified vectors. -/
-lemma upOperator_pow_mem_ramified (hφ : φ ∈ ramified π) (q : ℕ) :
-    (upOperator π ^ q) φ ∈ ramified π := by
-  induction q with
-  | zero => exact hφ
-  | succ q ih => simpa [pow_succ'] using upOperator_mem_ramified ih
-
 end
 
-/-! ## Cutting a datum into pieces, and consequences of the lift law -/
+/-! ## Bridge to Tau Ceti's `ThetaLift` -/
 
-/-- Let `L` be linear in its datum. If the datum is `g (r T)` for a function `r` of the matrix `T`
-modulo `N` with finitely many values, then the lift is the sum over the values `y` of `g y` times
-the lift by the indicator of `r T = y`. -/
-lemma liftFn_comp_eq_sum_smul {ι : Type} [Fintype ι] [DecidableEq ι]
-    (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι) (g : ι → ℂ) :
-    L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦ g (r T)) φ =
-      ∑ y : ι, g y • L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦
-        if r T = y then 1 else 0) φ := by
-  have h_sort : (fun T ↦ g (r T)) = ∑ y : ι, g y • fun T ↦ if r T = y then 1 else 0 := by ext; simp
-  simp only [h_sort, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
+/-- `inclGL` agrees with `GeneralLinearGroup.map (algebraMap O (LocProd P))`. -/
+private lemma inclGL_eq_map_algebraMap {m : Type} [Fintype m] [DecidableEq m]
+    (g : GL m (O (F := LocProd P))) :
+    inclGL g = GeneralLinearGroup.map (algebraMap (O (F := LocProd P)) (LocProd P)) g := by
+  ext i j
+  rfl
 
-omit [CMType E] [IsSplitLevel P N] in
-/-- A vector modulo `N` that is non-zero at every place of `P` is the image of the last basis
-vector under an invertible matrix modulo `N`. -/
-lemma exists_GL_smul_lastBasisVector {y : n ⊕ Unit → P → ZMod N}
-    (hy : ∀ w : P, ∃ a : n ⊕ Unit, IsUnit (y a w)) :
-    ∃ k : GL (n ⊕ Unit) (P → ZMod N), k • lastBasisVector = y := by
-  -- Choose such a matrix at each place and assemble them.
-  choose g hg using fun w : P ↦ exists_GL_smul_single (hy w) (Sum.inr ())
-  obtain ⟨k, hk⟩ : IsUnit (piRingEquiv.symm fun w : P ↦ (g w).val) :=
-    (Pi.isUnit_iff.2 fun w ↦ (g w).isUnit).map piRingEquiv.symm
-  refine ⟨k, funext₂ fun a w ↦ ?_⟩
-  have h_entry := congrFun (hg w) a
-  rw [Units.smul_def, smul_eq_mulVec, mulVec_single_one, col_apply] at h_entry
-  rw [Units.smul_def, smul_eq_mulVec, mulVec_single_one, col_apply, hk, piRingEquiv_symm_apply,
-    of_apply, h_entry]
-
-namespace LiftLaw
-
-section
-
-variable (H : LiftLaw π π' L γ)
-include H
-
-/-- Let the lift `L Ψ : π → π'`, linear in its datum `Ψ`, obey the lift law. Then the lift by any
-function `f` of matrices modulo `N`, extended by zero off the integral matrices (`liftFn f`),
-preserves ramified vectors, because scalars pass through it. -/
-lemma mem_ramified (f : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ℂ)
-    (hφ : φ ∈ ramified π) : L (liftFn f) φ ∈ ramified π' := by
-  refine map_mem_ramified _ (fun x ψ ↦ ?_) hφ
-  rw [← H.integral_equivariant (scalar (n ⊕ Unit) x)⁻¹ (scalar (n' ⊕ Unit) x) f
-    (π.ρ (inclGL (scalar (n ⊕ Unit) x)) ψ)]
-  simp only [val_map_apply, coe_scalar, scalar_apply, diagonal_map Λ.reduction.map_zero,
-    ← smul_eq_diagonal_mul, smul_eq_mul_diagonal, map_inv, coe_units_inv, Matrix.mul_assoc,
-    det_diagonal, prod_const, card_univ, Fintype.card_sum, Fintype.card_unique, ne_eq,
-    Nat.add_eq_zero_iff, one_ne_zero, and_false, not_false_eq_true, isUnit_pow_iff,
-    _root_.isUnit_map_iff, Units.isUnit, mul_nonsing_inv, Matrix.mul_one,
-    Representation.inv_self_apply]
-
-/-- Let the lift `L Ψ : π → π'`, linear in its datum `Ψ`, obey the lift law, and let the function
-`f` of matrices modulo `N` be invariant under the unit scalars that are `1` away from the place `w`.
-Then the lift by `f`, extended by zero off the integral matrices (`liftFn f`), annihilates ramified
-vectors: such a vector is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away from
-`w`. -/
-lemma apply_liftFn_eq_zero_of_smul_invariant (hφ : φ ∈ ramified π) (w : P)
-    {f : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ℂ}
-    (hf : ∀ c : P → ZMod N, IsUnit c → (∀ w' : P, w' ≠ w → c w' = 1) →
-      ∀ T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N), f (c • T) = f T) :
-    L (liftFn f) φ = 0 := by
-  obtain ⟨x, hx_one, ψ, rfl⟩ := hφ w
-  have h_fix : L (liftFn f) (π.ρ (inclGL (scalar (n ⊕ Unit) x)) ψ) = L (liftFn f) ψ := by
-    simp only [← H.integral_equivariant (scalar (n ⊕ Unit) x) 1 f ψ, map_one, Units.val_one,
-      Matrix.one_mul, val_map_apply, coe_scalar, scalar_apply, diagonal_map Λ.reduction.map_zero,
-      ← smul_eq_mul_diagonal, hf _ (Λ.reduction.isUnit_map x.isUnit) hx_one, one_apply_eq_self]
-  exact (map_sub _ _ _).trans (sub_eq_zero.2 h_fix.symm)
-
-/-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ`, a function on matrices at `P`, and obey
-the lift law; in particular integral invertible matrices move freely between the datum and the two
-representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for an integral unit
-scalar `x` that is `1` modulo `N` away from `w`. Let `r` map matrices modulo `N` to vectors modulo
-`N` and commute with scalars, and let the vector `y` vanish at some place `w`. Then `φ` is
-annihilated by the lift whose datum is the indicator of the integral matrices with reduction `T`
-satisfying `r T = y`. -/
-lemma apply_liftFn_indicator_eq_zero (hφ : φ ∈ ramified π) {ι : Type}
-    [DecidableEq (ι → P → ZMod N)] (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι → P → ZMod N)
-    (hr : ∀ (c : P → ZMod N) (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)), r (c • T) = c • r T)
-    {y : ι → P → ZMod N} {w : P} (hy : ∀ a : ι, y a w = 0) :
-    L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦ if r T = y then 1 else 0) φ =
-      0 := by
-  refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc _ T ↦ ?_
-  have h_fix : c • y = y := funext₂ fun a w' ↦ by
-    by_cases w' = w <;> simp [*]
-  have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
-  simp only [hr, h_iff]
-
-/-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ` and obey the lift law `H`; in particular
-integral invertible matrices move freely between the datum and the two representations. Let `k` be
-an integral invertible matrix at `P`, and let `lastColDatum y` be the indicator of the integral
-matrices with last column `y` modulo `N`. For every vector `φ` of `π`, the action of `inclGL k` on
-`π'` takes the lift of `φ` by `lastColDatum y` to the lift of `φ` by
-`lastColDatum (reductionGL k • y)`. -/
-lemma inclGL_lastColDatum (k : GL (n' ⊕ Unit) (O (F := LocProd P)))
-    (y : n' ⊕ Unit → P → ZMod N) :
-    π'.ρ (inclGL k) (L (lastColDatum y) φ) = L (lastColDatum (reductionGL k • y)) φ := by
-  -- The last column of `k T` is `k y` exactly if that of `T` is `y`.
-  have h_col (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)) :
-      ((reductionGL k).val * T)ᵀ (.inr ()) = reductionGL k • y ↔ Tᵀ (.inr ()) = y := by
-    change reductionGL k • Tᵀ (.inr ()) = reductionGL k • y ↔ _
-    rw [smul_left_cancel_iff]
-  refine .trans ?_ (H.integral_equivariant 1 k _ φ)
-  simp only [lastColDatum, map_one, Units.val_one, Matrix.mul_one, h_col, one_apply_eq_self]
-
-end
-
-variable [WeilData E] (H : LiftLaw π π' L γ)
-include H
-
-/-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ` and obey the lift law `H`; in particular
-integral invertible matrices move freely between the datum and the two representations. Let `k` be
-an integral invertible matrix at `P`, with reduction `reductionGL k` modulo `N` and image `inclGL k`
-among all invertible matrices. Let `charDatum y` be `ψ_N` of the last row paired with `y` modulo `N`
-on integral matrices and zero elsewhere. For every vector `φ` of `π`, the lift of `π.ρ (inclGL k) φ`
-by `charDatum (reductionGL k • y)` is the lift of `φ` by `charDatum y`. -/
-lemma charDatum_inclGL (k : GL (n ⊕ Unit) (O (F := LocProd P)))
-    (y : n ⊕ Unit → P → ZMod N) :
-    L (charDatum (reductionGL k • y)) (π.ρ (inclGL k) φ) = L (charDatum y) φ := by
-  have h_pair (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)) :
-      (T * (reductionGL k).val) (.inr ()) ⬝ᵥ y = T (.inr ()) ⬝ᵥ reductionGL k • y :=
-    (dotProduct_mulVec (T (.inr ())) (reductionGL k).val y).symm
-  refine .trans ?_ (H.integral_equivariant k 1 _ φ)
-  simp only [charDatum, map_one, Units.val_one, Matrix.one_mul, h_pair, one_apply_eq_self]
-
-open scoped Classical in
-/-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ` and obey the lift law; in particular
-integral invertible matrices move freely between the datum and the two representations. Let `φ` be
-ramified: at each place `w` of `P` it is `ψ - x ψ` for an integral unit scalar `x` that is `1`
-modulo `N` away from `w`. Then the lift of `φ` does not change if `mirrorDatum` is restricted to the
-matrices whose corner entry is a unit modulo `N`. -/
-lemma mirrorDatum_eq_unitCorner (hφ : φ ∈ ramified π) :
-    L mirrorDatum φ = L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦
-      if IsUnit (T (.inr ()) (.inr ())) then psiN (T (.inr ()) (.inr ())) else 0) φ := by
-  -- The datum is `ψ_N` of the corner entry `t`; sort both sides by `t`.
-  simp only [mirrorDatum, charDatum, dotProduct_single_one]
-  rw [liftFn_comp_eq_sum_smul _ psiN,
-    liftFn_comp_eq_sum_smul _ fun t ↦ if IsUnit t then psiN t else 0]
-  refine sum_congr rfl fun t _ ↦ ?_
-  split_ifs with ht
-  · rfl
-  obtain ⟨w, hw⟩ : ∃ w : P, t w = 0 := by simpa [Pi.isUnit_iff] using ht
-  suffices h_zero : L (liftFn fun T ↦ if T (.inr ()) (.inr ()) = t then 1 else 0) φ = 0 by
-    simp [h_zero]
-  simpa [funext_iff (α := Unit)] using H.apply_liftFn_indicator_eq_zero hφ
-    (fun T _ ↦ T (.inr ()) (.inr ())) (fun _ _ ↦ rfl) (y := fun _ : Unit ↦ t) fun _ ↦ hw
-
-open scoped Classical in
-/-- On a ramified vector, group the mirror lift by the values of a row or column of the reduced
-matrix whose last coordinate is the corner entry. Only values with unit last coordinate
-contribute, with coefficient `psiN` of that coordinate. -/
-lemma mirrorDatum_eq_sum_unitFibers (hφ : φ ∈ ramified π)
-    {ι : Type} [Fintype ι] [DecidableEq ι]
-    (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι ⊕ Unit → P → ZMod N)
-    (h_corner : ∀ T, r T (.inr ()) = T (.inr ()) (.inr ())) :
-    L mirrorDatum φ = ∑ y : ι ⊕ Unit → P → ZMod N with IsUnit (y (.inr ())),
-      psiN (y (.inr ())) • L (liftFn fun T ↦ if r T = y then 1 else 0) φ := by
-  rw [H.mirrorDatum_eq_unitCorner hφ]
-  simpa only [h_corner, ite_smul, zero_smul, ← sum_filter] using
-    (liftFn_comp_eq_sum_smul (L := L) (φ := φ) r
-      (fun y ↦ if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0))
-
-/-- **Mirror data through direct data, on the target.** Let the lift `L Ψ : π → π'` be linear in its
-datum `Ψ` and obey the lift law; in particular integral invertible matrices move freely between the
-datum and the two representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for
-an integral unit scalar `x` that is `1` modulo `N` away from `w`. Then the mirror lift of `φ`, moved
-by `D = diagNInv = diag (1, …, 1, N⁻¹)`, is `Up` of the direct lift of `φ`. -/
-lemma mirror_eq_upOperator_direct (hφ : φ ∈ ramified π) :
-    π'.ρ (diagNInv (P := P) (N := N)) (L mirrorDatum φ) = upOperator π' (L directDatum φ) := by
-  classical
-  -- Sort by the last column `y`; its term is the translate of the direct lift by `lastRowColGL y`.
-  have h_term (y : n' ⊕ Unit → P → ZMod N) (hy : IsUnit (y (.inr ()))) :
-      L (lastColDatum y) φ = π'.ρ (inclGL (lastRowColGL y)) (L directDatum φ) := by
-    rw [H.inclGL_lastColDatum, lastRowColGL_smul_lastBasisVector hy]
-  rw [H.mirrorDatum_eq_sum_unitFibers hφ (fun T ↦ Tᵀ (.inr ())) (fun _ ↦ rfl), upOperator,
-    mul_apply_eq_comp]
+omit [DecidableEq n'] in
+/-- `Λ.liftFn` carries Tau Ceti's `lastRowDatum` at `lastBasisVector` to `Λ.lastRowDatum`. -/
+private lemma liftFn_tauCeti_lastRowDatum :
+    Λ.liftFn (TauCeti.ThetaLift.lastRowDatum ℂ (Sum.inr () : n' ⊕ Unit)
+      (lastBasisVector (P := P) (N := N) (n := n))) = Λ.lastRowDatum := by
   congr 1
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply]
-  exact sum_congr rfl fun y hy ↦ congrArg (psiN (y (.inr ())) • ·) (h_term y (mem_filter.1 hy).2)
+  ext T
+  rw [TauCeti.ThetaLift.lastRowDatum_apply]
+  rfl
 
-/-- **Mirror data through direct data, on the source.** Let `π`, `π'` be representations (action
-`ρ`) of `GL (n ⊕ Unit)`, `GL (n' ⊕ Unit)` over `LocProd P`. Let the lift `L Ψ : π → π'` be linear in
-its datum `Ψ` and obey the lift law `H : LiftLaw`. Also, `D = diagNInv = diag (1, …, 1, N⁻¹)` moves
-from `π'` to `π` at the cost `γ`, turning `lastRowDatum` into `directDatum`. Let `φ` be ramified: at
-each place `w` of `P` it is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away
-from `w`. Then the lift of `φ` by `mirrorDatum`, moved by `D`, is `γ` times the direct lift
-`L directDatum` of `Up φ`. -/
-lemma mirror_eq_direct_upOperator (hφ : φ ∈ ramified π) :
-    π'.ρ (diagNInv (P := P) (N := N)) (L mirrorDatum φ) = γ • L directDatum (upOperator π φ) := by
-  classical
-  -- Sort by the last row `y`; its term is the lift by `lastRowDatum` after `lastRowColGL y`.
-  have h_term (y : n ⊕ Unit → P → ZMod N) (hy : IsUnit (y (.inr ()))) :
-      L (liftFn fun T ↦ if T (.inr ()) = y then 1 else 0) φ =
-        L lastRowDatum (π.ρ (inclGL (lastRowColGL y)) φ) := by
-    have h_row (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)) :
-        (T * (reductionGL (lastRowColGL y)).val) (.inr ()) = y ↔ T (.inr ()) = lastBasisVector :=
-      (vecMul_injective_of_isUnit (reductionGL (lastRowColGL y)).isUnit).eq_iff'
-        (lastBasisVector_vecMul_lastRowColGL hy)
-    rw [← H.integral_equivariant (lastRowColGL y) 1]
-    simp only [lastRowDatum, map_one, Units.val_one, Matrix.one_mul, h_row, one_apply_eq_self]
-  rw [H.mirrorDatum_eq_sum_unitFibers hφ (fun T ↦ T (.inr ())) (fun _ ↦ rfl), upOperator,
-    mul_apply_eq_comp, ← H.diagNInv_lastRowDatum]
+omit [DecidableEq n] [DecidableEq n'] in
+/-- `Λ.liftFn` carries Tau Ceti's `lastColDatum` to `Λ.lastColDatum`. -/
+private lemma liftFn_tauCeti_lastColDatum (y : n' → P → ZMod N) :
+    Λ.liftFn (TauCeti.ThetaLift.lastColDatum ℂ (Sum.inr () : n ⊕ Unit) y) = Λ.lastColDatum y := by
   congr 1
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul]
-  exact sum_congr rfl fun y hy ↦ by rw [h_term y (mem_filter.1 hy).2]
+  ext T
+  rw [TauCeti.ThetaLift.lastColDatum_apply]
+  rfl
 
-/-- Let the lift `L Ψ : π → π'`, linear in its datum `Ψ`, obey the lift law with factor `γ`, and let
-`φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for an integral unit scalar `x` that is
-`1` modulo `N` away from `w`. Then `Up` (`upOperator`) moves through the lift by `directDatum`, the
-indicator of the integral matrices whose last column is the last basis vector modulo `N`, at the
-cost of the factor `γ`. -/
-lemma upOperator_direct (hφ : φ ∈ ramified π) :
-    upOperator π' (L directDatum φ) = γ • L directDatum (upOperator π φ) :=
-  (H.mirror_eq_upOperator_direct hφ).symm.trans (H.mirror_eq_direct_upOperator hφ)
+omit [DecidableEq n] in
+/-- `Λ.liftFn` carries Tau Ceti's `directDatum` to `Λ.directDatum`. -/
+private lemma liftFn_tauCeti_directDatum :
+    Λ.liftFn (TauCeti.ThetaLift.directDatum ℂ (Sum.inr () : n ⊕ Unit) (Sum.inr () : n' ⊕ Unit)) =
+      Λ.directDatum := by
+  rw [TauCeti.ThetaLift.directDatum_def]
+  exact liftFn_tauCeti_lastColDatum lastBasisVector
+
+omit [DecidableEq n] [DecidableEq n'] in
+/-- `Λ.liftFn` carries Tau Ceti's `charDatum` to `Λ.charDatum`. -/
+private lemma liftFn_tauCeti_charDatum [WeilData E] (y : n → P → ZMod N) :
+    Λ.liftFn (TauCeti.ThetaLift.charDatum (psiN (P := P) (N := N)) (Sum.inr () : n' ⊕ Unit) y) =
+      Λ.charDatum y := by
+  congr 1
+  ext T
+  rw [TauCeti.ThetaLift.charDatum_apply]
+  rfl
+
+/-- A `LiftLaw` on lifted data yields Tau Ceti's `TauCeti.ThetaLift.LiftLaw` for `L ∘ₗ Λ.liftFn`. -/
+private lemma LiftLaw.toTauCeti (H : LiftLaw π π' L γ) :
+    TauCeti.ThetaLift.LiftLaw Λ.reduction π.ρ π'.ρ (diagNInv (P := P) (N := N))
+      (diagNInv (P := P) (N := N)) (.inr ()) (.inr ()) (L.comp Λ.liftFn) γ where
+  equivariant a b Ψ φ := by
+    simpa only [← inclGL_eq_map_algebraMap, LinearMap.comp_apply] using
+      H.integral_equivariant a b Ψ φ
+  pole φ := by
+    simpa only [LinearMap.comp_apply, liftFn_tauCeti_lastRowDatum, liftFn_tauCeti_directDatum] using
+      H.diagNInv_lastRowDatum φ
+
+/-- `φ ∈ ramified π` is equivalent to `TauCeti.ThetaLift.IsRamified Λ.reduction π.ρ φ`. -/
+private lemma mem_ramified_iff :
+    φ ∈ ramified π ↔ TauCeti.ThetaLift.IsRamified Λ.reduction π.ρ φ := by
+  rw [TauCeti.ThetaLift.isRamified_iff]
+  refine forall_congr' fun w ↦ ⟨?_, ?_⟩
+  · rintro ⟨x, hx, ψ, hψ⟩
+    exact ⟨x, ψ, hx, by
+      simpa only [LinearMap.sub_apply, one_apply_eq_self, inclGL_eq_map_algebraMap] using hψ.symm⟩
+  · rintro ⟨x, ψ, hx, hψ⟩
+    exact ⟨x, hx, ψ, by
+      simpa only [LinearMap.sub_apply, one_apply_eq_self, inclGL_eq_map_algebraMap] using hψ.symm⟩
+
+omit [CMType E] Λ in
+open scoped Classical in
+/-- Over the finite field `ZMod N`, `primitiveVectors` agrees with `TauCeti.piNonzeroVectors`. -/
+private lemma primitiveVectors_eq_piNonzeroVectors (m : Type) [Fintype m] [DecidableEq m] :
+    primitiveVectors (P := P) (N := N) m = TauCeti.piNonzeroVectors m P (ZMod N) := by
+  ext y
+  simp [TauCeti.mem_piNonzeroVectors]
 
 open scoped Classical in
-/-- Let the lifts `L Ψ : π → π'` and `L' Ψ : π' → π''` be linear in their data and obey the lift
-law; in particular integral invertible matrices move freely between the datum and the two
-representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for an integral unit
-scalar `x` that is `1` modulo `N` away from `w`. Then the sum over `y` of
-`L' (charDatum y) (L (lastColDatum y) φ)` equals the number of primitive vectors times
-`L' mirrorDatum (L directDatum φ)`. -/
-lemma sum_charDatum_lastColDatum [DecidableEq n'']
-    {π'' : Rep ℂ (GL (n'' ⊕ Unit) (LocProd P))}
-    {L' : (Matrix (n'' ⊕ Unit) (n' ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π' →ₗ[ℂ] π''} {γ' : ℂ}
-    (H' : LiftLaw π' π'' L' γ') (hφ : φ ∈ ramified π) :
-    ∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ) =
-      #(primitiveVectors (P := P) (N := N) (n' ⊕ Unit)) • L' mirrorDatum (L directDatum φ) := by
-  -- A term whose `y` vanishes at some place is zero.
-  have h_support (y : n' ⊕ Unit → P → ZMod N)
-      (hy : L' (charDatum y) (L (lastColDatum y) φ) ≠ 0) (w : P) :
-      ∃ a : n' ⊕ Unit, IsUnit (y a w) := by
-    by_contra! h_nonunit
-    refine hy ?_
-    rw [lastColDatum, H.apply_liftFn_indicator_eq_zero hφ (fun T ↦ Tᵀ (.inr ())) (fun _ _ ↦ rfl)
-      (fun a ↦ by simpa using h_nonunit a), map_zero]
-  -- The integral invertible matrices permute the primitive vectors transitively and cancel between
-  -- the two lifts.
-  have h_term (y : n' ⊕ Unit → P → ZMod N) (hy : y ∈ primitiveVectors (n' ⊕ Unit)) :
-      L' (charDatum y) (L (lastColDatum y) φ) = L' mirrorDatum (L directDatum φ) := by
-    obtain ⟨k, rfl⟩ := exists_GL_smul_lastBasisVector (mem_filter.1 hy).2
-    rw [← reductionGL_liftGL k, ← H.inclGL_lastColDatum, H'.charDatum_inclGL]
-  rw [← sum_eq_card_nsmul h_term, sum_filter_of_ne fun y _ ↦ h_support y]
-
-open scoped Classical in
-/-- Let the lifts `L Ψ : π → π'` and `L' Ψ : π' → π''` be linear in their data and obey the lift law
-with factors `γ`, `γ'`: integral invertible matrices move freely between the datum and the two
-representations, and `D = diagNInv = diag (1, …, 1, N⁻¹)` moves from target to source at the cost of
-the factor, turning `lastRowDatum` into `directDatum`. Let `φ` be ramified: at each place `w` of `P`
-it is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away from `w`. Then the
-double lift of `φ` by `∑ y, lastColDatum y ⊗ charDatum y`, moved by `D`, is a scalar times the two
-direct lifts of `Up φ` (`upOperator`). The scalar is `γ' γ` times the number of primitive
-vectors. -/
-lemma glued_eq_direct_direct_upOperator [DecidableEq n'']
-    {π'' : Rep ℂ (GL (n'' ⊕ Unit) (LocProd P))}
-    {L' : (Matrix (n'' ⊕ Unit) (n' ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π' →ₗ[ℂ] π''} {γ' : ℂ}
-    (H' : LiftLaw π' π'' L' γ') (hφ : φ ∈ ramified π) :
-    π''.ρ (diagNInv (P := P) (N := N))
-      (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ)) =
-      (#(primitiveVectors (P := P) (N := N) (n' ⊕ Unit)) • (γ' * γ)) •
-        L' directDatum (L directDatum (upOperator π φ)) := by
-  -- Separate into a mirror lift after a direct lift, replace the mirror lift by a direct lift after
-  -- `Up`, and move `Up` through the first lift.
-  let c : ℕ := #(primitiveVectors (P := P) (N := N) (n' ⊕ Unit))
-  have h_ramified : L directDatum φ ∈ ramified π' := H.mem_ramified _ hφ
-  calc π''.ρ (diagNInv (P := P) (N := N))
-          (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ))
-      = c • π''.ρ (diagNInv (P := P) (N := N)) (L' mirrorDatum (L directDatum φ)) := by
-        rw [H.sum_charDatum_lastColDatum H' hφ, map_nsmul]
-    _ = c • γ' • L' directDatum (γ • L directDatum (upOperator π φ)) := by
-        rw [H'.mirror_eq_direct_upOperator h_ramified, H.upOperator_direct hφ]
-    _ = (c • (γ' * γ)) • L' directDatum (L directDatum (upOperator π φ)) := by
-        rw [map_smul, smul_smul γ' γ, smul_assoc]
-
-end LiftLaw
+/-- `upOperator π` agrees with `TauCeti.ThetaLift.upOperator`. -/
+private lemma upOperator_eq_tauCeti [WeilData E] :
+    upOperator (P := P) (N := N) π =
+      TauCeti.ThetaLift.upOperator π.ρ (diagNInv (P := P) (N := N)) (.inr ()) Λ.lastRowColGL
+        (psiN (P := P) (N := N)) := by
+  ext φ
+  rw [TauCeti.ThetaLift.upOperator_apply]
+  simp [upOperator, inclGL_eq_map_algebraMap]
 
 end IsSplitLevel
 
@@ -879,31 +624,7 @@ variable {X : ℕ → Type} [∀ j : ℕ, Fintype (X j)] [∀ j : ℕ, Decidable
     (Matrix (X (j + 1) ⊕ Unit) (X j ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π j →ₗ[ℂ] π (j + 1)}
   {γ : ℕ → ℂ}
 
-/-- If each `L j`, a lift from `π j` to `π (j + 1)` for places `P` above the split prime `N`, obeys
-the lift law, then the composite of the first `j` direct lifts preserves ramified vectors. -/
-lemma compUpTo_direct_mem_ramified (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1)) (L j) (γ j))
-    {φ : π 0} (hφ : φ ∈ ramified (π 0)) (j : ℕ) :
-    compUpTo (fun l : ℕ ↦ L l directDatum) j φ ∈ ramified (π j) := by
-  induction j with
-  | zero => exact hφ
-  | succ j ih => exact (law j).mem_ramified _ ih
-
 variable [WeilData E]
-
-/-- Let each lift `L j Ψ : π j → π (j + 1)` obey the lift law with factor `γ j`. On ramified vectors
-`Up` (`upOperator`) moves through the composite `L (j - 1) Ψ ∘ ⋯ ∘ L 0 Ψ` of the first `j` lifts by
-`Ψ = directDatum` at the cost of `∏ l < j, γ l`. -/
-lemma upOperator_compUpTo_direct (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1)) (L j) (γ j))
-    {φ : π 0} (hφ : φ ∈ ramified (π 0)) (j : ℕ) :
-    upOperator (π j) (compUpTo (fun l : ℕ ↦ L l directDatum) j φ) =
-      (∏ l ∈ range j, γ l) •
-        compUpTo (fun l : ℕ ↦ L l directDatum) j (upOperator (π 0) φ) := by
-  induction j with
-  | zero => simp [compUpTo]
-  | succ j ih =>
-    simp only [compUpTo, LinearMap.comp_apply]
-    rw [(law j).upOperator_direct (compUpTo_direct_mem_ramified π law hφ j), ih, map_smul,
-      smul_smul, prod_range_succ_comm]
 
 /-- The `i`-th glued double lift of a chain of lifts `L j` between representations `π j`: it is
 `d i` times the sum over the vectors `y` modulo `N` of the lift `L (2 i + 1)` by `charDatum y` after
@@ -916,6 +637,33 @@ abbrev gluedLift
   d i • (π (2 * i + 1 + 1)).ρ (diagNInv (P := P) (N := N)) ∘ₗ
     ∑ y : X (2 * i + 1) ⊕ Unit → P → ZMod N,
       L (2 * i + 1) (charDatum y) ∘ₗ L (2 * i) (lastColDatum y)
+
+omit [WeilData E] in
+/-- `compUpTo` of direct lifts agrees with `TauCeti.ThetaLift.directChain`. -/
+private lemma compUpTo_direct_eq_directChain (j : ℕ) :
+    compUpTo (fun l : ℕ ↦ L l directDatum) j =
+      TauCeti.ThetaLift.directChain (m := fun l ↦ X l ⊕ Unit)
+        (fun l ↦ (L l).comp Λ.liftFn) (fun _ ↦ Sum.inr ()) j := by
+  induction j with
+  | zero => rw [TauCeti.ThetaLift.directChain_zero]; rfl
+  | succ j ih =>
+    simp only [compUpTo, TauCeti.ThetaLift.directChain_succ, ih, LinearMap.comp_apply,
+      liftFn_tauCeti_directDatum]
+
+open scoped Classical in
+/-- `compUpTo` of glued double lifts agrees with `TauCeti.ThetaLift.gluedChain`. -/
+private lemma compUpTo_gluedLift_eq_gluedChain (d : ℕ → ℂ) (p : ℕ) :
+    compUpTo (M := fun i : ℕ ↦ π (2 * i)) (gluedLift π L d) p =
+      TauCeti.ThetaLift.gluedChain (m := fun l ↦ X l ⊕ Unit) (fun j ↦ (π j).ρ)
+        (fun _ ↦ diagNInv (P := P) (N := N)) (fun l ↦ (L l).comp Λ.liftFn)
+        (fun _ ↦ Sum.inr ()) psiN d p := by
+  induction p with
+  | zero => rw [TauCeti.ThetaLift.gluedChain_zero]; rfl
+  | succ p ih =>
+    ext φ
+    simp only [compUpTo, gluedLift, TauCeti.ThetaLift.gluedChain_succ, LinearMap.smul_apply,
+      LinearMap.comp_apply, LinearMap.sum_apply, TauCeti.ThetaLift.gluedLift_apply, ih,
+      liftFn_tauCeti_charDatum, liftFn_tauCeti_lastColDatum]
 
 open scoped Classical in
 /-- **All lifts become direct.** Let each lift `L j Ψ : π j → π (j + 1)` be linear in its datum `Ψ`
@@ -934,36 +682,13 @@ lemma compUpTo_gluedLift_eq_smul (law : ∀ j : ℕ, LiftLaw (π j) (π (j + 1))
     (∏ i ∈ range p, d i * #(primitiveVectors (P := P) (N := N) (X (2 * i + 1) ⊕ Unit)) •
         ∏ l ∈ range (2 * i + 2), γ l) •
       compUpTo (fun l : ℕ ↦ L l directDatum) (2 * p) ((upOperator (π 0) ^ p) φ) := by
-  induction p with
-  | zero => simp [compUpTo]
-  | succ q ih =>
-    let directLifts (j : ℕ) : π j :=
-      compUpTo (fun l ↦ L l directDatum) j ((upOperator (π 0) ^ q) φ)
-    have h_ramified (j : ℕ) : directLifts j ∈ ramified (π j) :=
-      compUpTo_direct_mem_ramified π law (upOperator_pow_mem_ramified hφ q) j
-    -- Move the `Up` of the last double lift through the earlier lifts to the source.
-    have h_up : upOperator (π (2 * q)) (directLifts (2 * q)) = (∏ l ∈ range (2 * q), γ l) •
-        compUpTo (fun l ↦ L l directDatum) (2 * q) ((upOperator (π 0) ^ (q + 1)) φ) := by
-      rw [pow_succ', mul_apply_eq_comp]
-      exact upOperator_compUpTo_direct π law (upOperator_pow_mem_ramified hφ q) (2 * q)
-    -- The scalar of the last double lift, with the cost of moving its `Up` to the source.
-    have h_scalar : (d q * #(primitiveVectors (P := P) (N := N) (X (2 * q + 1) ⊕ Unit)) •
-          (γ (2 * q + 1) * γ (2 * q))) * ∏ l ∈ range (2 * q), γ l =
-        d q * #(primitiveVectors (P := P) (N := N) (X (2 * q + 1) ⊕ Unit)) •
-          ∏ l ∈ range (2 * q + 2), γ l := by
-      simp only [prod_range_succ, nsmul_eq_mul]
-      ring
-    -- Separate the last double lift into two direct lifts after `Up`.
-    have h_pair : gluedLift π L d q (directLifts (2 * q)) =
-        (d q * #(primitiveVectors (P := P) (N := N) (X (2 * q + 1) ⊕ Unit)) •
-          ∏ l ∈ range (2 * q + 2), γ l) •
-          compUpTo (fun l ↦ L l directDatum) (2 * (q + 1)) ((upOperator (π 0) ^ (q + 1)) φ) := by
-      simp only [gluedLift, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply]
-      rw [(law (2 * q)).glued_eq_direct_direct_upOperator (law (2 * q + 1))
-        (h_ramified (2 * q)), smul_smul (d q), h_up, map_smul, map_smul, smul_smul, h_scalar]
-      -- The composite of `2 (q + 1)` lifts is by definition two lifts after the first `2 q`.
-      rfl
-    rw [compUpTo, LinearMap.comp_apply, ih, map_smul, prod_range_succ, mul_smul, h_pair]
+  rw [compUpTo_gluedLift_eq_gluedChain, compUpTo_direct_eq_directChain, upOperator_eq_tauCeti]
+  have h := TauCeti.ThetaLift.gluedChain_eq_smul_directChain (red := Λ.reduction)
+    (π := fun j ↦ (π j).ρ) (D := fun _ ↦ diagNInv (P := P) (N := N))
+    (l := fun _ ↦ Sum.inr ()) (L := fun l ↦ (L l).comp Λ.liftFn)
+    reduction_surjective p (fun j _ ↦ (law j).toTauCeti) (isUpFamily_lastRowColGL (Λ := Λ))
+    (mem_ramified_iff.1 hφ) psiN d
+  simpa only [primitiveVectors_eq_piNonzeroVectors, nsmul_eq_mul, mul_assoc] using h
 
 end IsSplitLevel
 
