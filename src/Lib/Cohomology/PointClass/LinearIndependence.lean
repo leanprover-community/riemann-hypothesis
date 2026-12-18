@@ -587,27 +587,35 @@ private lemma exists_isCoincidenceSet_of_etaleChart [Field k] [IsAlgClosed k]
   exact (congrArg (fun f : C.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
 
 variable (L) in
-/-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
-a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
-dimension `d`. Let `pointClass d z` denote the class of a `k`-point `z` of `Y` in degree-`d` Hodge
-cohomology. Then for a `k`-point `z₀` and a finite set `T` of `k`-points, there are a functor `W`
-from `k`-algebras to sets and a map `j : W ⟶ Y` with two properties: pull-back along `j` kills the
-class of every point of `T` whose class differs from that of `z₀`, and the Hodge–Tate map
-`hodgeTateMap d` does not kill the pull-back of the class of `z₀`. -/
-lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsAlgClosed k]
+/-- Given a generic chart `c`, a Noether normalisation `Λ` on its coordinates, and an étale
+projection chart `U` covering the fibre over `Q = projSpace.affinePoint 0 q`, construct an open
+subfunctor `O` of the graph of `Λ` that is separated and chart-covered of dimension `n`, with
+point-injective first projection `j : O ⟶ Y` avoiding all points of `T` whose class differs from
+`pointClass n z₀`, and second projection `proj : O ⟶ ℙⁿ` whose pull-back is injective on
+degree-`(n + n)` `genericCoeff` cohomology and whose fibre over `Q` is a finite reduced
+coincidence set `t` mapping into `U.locus`. -/
+private lemma exists_separating_graph_open {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsAlgClosed k]
     [Algebra R.carrier k] [HasAtlas d (algPointsOf k R Y)] [Finite ι]
-    [Fact (L.IsProjEmbedding Y.hom)] (z₀ : PointsIn Y (of k k)) {T : Set (PointsIn Y (of k k))}
-    (hT : T.Finite) :
-    ∃ (W : CommAlg k ⥤ Type 1) (j : W ⟶ algPointsOf k R Y),
-      hodgeTateMap d (HodgeH.map (freeAb.map j) (pointClass d z₀)) ≠ 0 ∧
-      ∀ z ∈ T,
-        pointClass d z ≠ pointClass d z₀ → HodgeH.map (freeAb.map j) (pointClass d z) = 0 := by
-  -- Project the component of `z₀` by a Noether normalisation `Λ`. Over a point `Q` the class of
-  -- `Q` pulls back to points with the class of `z₀`; pull-back along the projection is injective.
-  obtain ⟨c, F, _, _, κ, w₀, n, Λ, v₀, ⟨hκ, hw₀, hw₀₁, hΛ, hz₀, hv₀⟩⟩ :=
-    exists_generic_chart (d := d) L z₀
-  obtain ⟨rfl, U, w, q, hw, hw_hom, hw₁, hU, h_fibre⟩ := exists_etale_projection c hκ hw₀ hw₀₁ hΛ
-  have hg : IsCoordsWithUnit L (PointsIn.map κ c.point) (κ ∘ w₀) := hw₀.comp κ
+    [Fact (L.IsProjEmbedding Y.hom)] {z₀ : PointsIn Y (of k k)} {T : Set (PointsIn Y (of k k))}
+    (hT : T.Finite) {c : EtaleChart d (algPointsOf k R Y)} {F : Type} [Field F] [Algebra k F]
+    {κ : c.coordRing ⟶ of k F} {w₀ : ι → c.coordRing} {n : ℕ}
+    {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1} {v₀ : ι → k}
+    (hg : IsCoordsWithUnit L (PointsIn.map κ c.point) (κ ∘ w₀))
+    (hΛ : IsNoetherNormalization Λ (κ ∘ w₀))
+    (hz₀ : IsCoordsWithUnit L z₀ v₀) (hv₀ : IsHomogeneousSolution k (κ ∘ w₀) v₀)
+    {U : EtaleChart n (algPointsOf k R Y)} {w : ι → U.coordRing} {q : Fin n → k}
+    (hproj : IsEtaleProjection L (κ ∘ w₀) Λ U w q) (hn : n = d) :
+    ∃ (O : CommAlg k ⥤ Type 1) (j : O ⟶ algPointsOf k R Y) (proj : O ⟶ projSpace k n)
+      (_ : IsSeparatedFunctor O) (_ : IsChartCovered n O) (t : Finset (O.obj (of k k))),
+      (∀ A : CommAlg k, Function.Injective (j.app A)) ∧
+      Function.Injective
+        (H.map genericCoeff (genericOver.whiskerLeft (freeAb.map proj)) (n + n)) ∧
+      IsCoincidenceSet (constMap (projSpace.affinePoint 0 q)) proj t ∧
+      (∀ y ∈ t, j.app (of k k) y ∈ U.locus.obj (of k k)) ∧
+      (∀ K : CommAlg k, IsField K → ∀ z ∈ T, pointClass n z ≠ pointClass n z₀ →
+        ∀ y : O.obj K, j.app K y ≠ (constMap z).app K y) := by
+  subst hn
+  obtain ⟨hw, hw_hom, hw₁, hU, h_fibre⟩ := hproj
   let Q : (projSpace k n).obj (of k k) := projSpace.affinePoint 0 q
   -- `Γ` is the graph of the projection; its first projection `π` is injective.
   let Γ : Subfunctor (algPointsOf k R Y ⊗ projSpace k n) :=
@@ -660,26 +668,51 @@ lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsA
       ⟨⟨_, _, hx, rfl⟩, mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hx hv _, fun K φ hK e ↦ by
         obtain ⟨u, hu⟩ := mk_eq_mk_iff_exists_unit.mp e.symm
         exact h_fibre K hK _ _ (hv.smul _ _) (by simpa using! hu) (hx.map_unit_smul φ u)⟩
-  refine ⟨O.toFunctor, j, ?_, fun z hz h_ne ↦ ?_⟩
-  · -- A point `y` of `t` lies in `U`, so `j y` has the class of `z₀`. The fibre of `j` over
-    -- `j y` is `{y}`, so the class of `y` is the pull-back of the class of `z₀`.
-    refine hodgeTateMap_ne_zero_of_isCoincidenceSet proj h_inj Q t ht _ fun y hy ↦ ?_
-    obtain ⟨-, h_t_mem, -⟩ := ht
-    obtain ⟨ζ, hζ⟩ : y ∈ C.locus.obj (of k k) := h_over (h_t_mem y hy)
-    -- `ζ` sends the point of `U` to `j y`, so `j y` avoids the points of another class.
-    have h_point : (algPointsOf k R Y).map ζ.down U.point =
-        (algPointsOf k R Y).map structureMap (j.app (of k k) y) := by
-      simp [← hζ]
-      rfl
-    have h_eq : pointClass n (j.app (of k k) y) = pointClass n z₀ := by
-      by_contra h_ne
-      exact mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom {j.app _ y} _ ζ.down
-        (toIsField k) ⟨_, ⟨rfl, h_ne⟩, h_point⟩
-    rw [← h_eq, map_pointClass_app_of_injective j hj y]
-  · -- No point of `O` lies over `z`, as `O` avoids the points of `T` of another class.
-    refine map_pointClass_eq_zero_of_injective j hj z fun K hK y hy ↦ ?_
-    obtain ⟨h_off, -⟩ := y.prop
-    exact (mem_offPoints_iff hK).mp h_off ⟨z, ⟨hz, h_ne⟩, hy⟩
+  refine ⟨O.toFunctor, j, proj, h_sep, hO, t, hj, h_inj, ht, fun y hy ↦ ?_,
+    fun K hK z hz h_ne y hy ↦ (mem_offPoints_iff hK).mp y.prop.1 ⟨z, ⟨hz, h_ne⟩, hy⟩⟩
+  exact (U.range_pointMap_eq_preimage_locus j rfl).le _ (h_over (ht.2.1 y hy))
+
+variable (L) in
+/-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
+a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
+dimension `d`. Let `pointClass d z` denote the class of a `k`-point `z` of `Y` in degree-`d` Hodge
+cohomology. Then for a `k`-point `z₀` and a finite set `T` of `k`-points, there are a functor `W`
+from `k`-algebras to sets and a map `j : W ⟶ Y` with two properties: pull-back along `j` kills the
+class of every point of `T` whose class differs from that of `z₀`, and the Hodge–Tate map
+`hodgeTateMap d` does not kill the pull-back of the class of `z₀`. -/
+lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsAlgClosed k]
+    [Algebra R.carrier k] [HasAtlas d (algPointsOf k R Y)] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] (z₀ : PointsIn Y (of k k)) {T : Set (PointsIn Y (of k k))}
+    (hT : T.Finite) :
+    ∃ (W : CommAlg k ⥤ Type 1) (j : W ⟶ algPointsOf k R Y),
+      hodgeTateMap d (HodgeH.map (freeAb.map j) (pointClass d z₀)) ≠ 0 ∧
+      ∀ z ∈ T,
+        pointClass d z ≠ pointClass d z₀ → HodgeH.map (freeAb.map j) (pointClass d z) = 0 := by
+  -- Project the component of `z₀` by a Noether normalisation `Λ`. Over a point `Q` the class of
+  -- `Q` pulls back to points with the class of `z₀`; pull-back along the projection is injective.
+  obtain ⟨c, F, _, _, κ, w₀, n, Λ, v₀, ⟨hκ, hw₀, hw₀₁, hΛ, hz₀, hv₀⟩⟩ :=
+    exists_generic_chart (d := d) L z₀
+  obtain ⟨rfl, U, w, q, hproj⟩ := exists_etale_projection c hκ hw₀ hw₀₁ hΛ
+  have hg : IsCoordsWithUnit L (PointsIn.map κ c.point) (κ ∘ w₀) := hw₀.comp κ
+  obtain ⟨O, j, proj, _, _, t, hj, h_inj, ht, h_in_U, h_avoid⟩ :=
+    exists_separating_graph_open L hT hg hΛ hz₀ hv₀ hproj rfl
+  refine ⟨O, j, ?_, fun z hz h_ne ↦
+    map_pointClass_eq_zero_of_injective j hj z fun K hK y ↦ h_avoid K hK z hz h_ne y⟩
+  -- A point `y` of `t` lies in `U`, so `j y` has the class of `z₀`. The fibre of `j` over
+  -- `j y` is `{y}`, so the class of `y` is the pull-back of the class of `z₀`.
+  refine hodgeTateMap_ne_zero_of_isCoincidenceSet proj h_inj (projSpace.affinePoint 0 q) t ht _
+    fun y hy ↦ ?_
+  obtain ⟨ζ, hζ⟩ := h_in_U y hy
+  -- `ζ` sends the point of `U` to `j y`, so `j y` avoids the points of another class.
+  have h_point : (algPointsOf k R Y).map ζ.down U.point =
+      (algPointsOf k R Y).map structureMap (j.app (of k k) y) := by
+    simpa using! hζ
+  obtain ⟨hw, hw_hom, -, -, -⟩ := hproj
+  have h_eq : pointClass n (j.app (of k k) y) = pointClass n z₀ := by
+    by_contra h_ne
+    exact mem_offPoints_of_isHomogeneousSolution hg hz₀ hv₀ hw hw_hom {j.app _ y} _ ζ.down
+      (toIsField k) ⟨_, ⟨rfl, h_ne⟩, h_point⟩
+  rw [← h_eq, map_pointClass_app_of_injective j hj y]
 
 /-- Let `k` be an algebraically closed field with a map to `Q̄_p` and `Y` a projectively embedded
 scheme over `R` whose points in `k`-algebras have an atlas of dimension `d`. Then the Hodge–Tate
