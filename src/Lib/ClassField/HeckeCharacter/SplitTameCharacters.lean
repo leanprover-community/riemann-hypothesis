@@ -388,11 +388,8 @@ lemma isIntegralUnit_iff_v_eq_one {E : Type} [Field E] [NumberField E] {P : Fins
   have h_unit_iff (ht : t ∈ O) : IsIntegralUnit t ↔ ∀ i : P, 1 ≤ Valued.v (t i) := by
     simpa only [ne_eq, residueAt_eq_zero, not_lt] using
       (isIntegralUnit_iff_isUnit (u := ⟨t, ht⟩)).trans isUnit_iff_residueAt_ne_zero
-  constructor
-  · rintro ⟨ht_O, ht_inv⟩ i
-    exact le_antisymm (mem_O_locProd.mp ht_O i) ((h_unit_iff ht_O).mp ⟨ht_O, ht_inv⟩ i)
-  · intro h_val
-    exact (h_unit_iff (mem_O_locProd.mpr fun i ↦ (h_val i).le)).mpr fun i ↦ (h_val i).ge
+  simp only [le_antisymm_iff, forall_and, ← mem_O_locProd]
+  exact (and_iff_right_of_imp fun h : IsIntegralUnit t ↦ h.1).symm.trans (and_congr_right h_unit_iff)
 
 namespace SplitTameChar
 
