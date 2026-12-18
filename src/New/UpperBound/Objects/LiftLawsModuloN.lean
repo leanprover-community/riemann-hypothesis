@@ -567,6 +567,9 @@ lemma commute_upOperator {T : Module.End ℂ π}
     (hT : ∀ g : GL (n ⊕ Unit) (LocProd P), Commute T (π.ρ g)) : Commute T (upOperator π) :=
   (hT _).mul_right (Commute.sum_right _ _ _ fun _ _ ↦ (hT _).smul_right _)
 
+/-- `upOperator π` is built from the operators `π.ρ g`, so an operator that commutes with all of
+them commutes with it (`commute_upOperator`). A scalar matrix is central in
+`GL (n ⊕ Unit) (LocProd P)`, so its image under `π.ρ` commutes with every `π.ρ g`. -/
 lemma scalar_commute_upOperator (x : (O (F := LocProd P))ˣ) :
     Commute (π.ρ (inclGL (scalar (n ⊕ Unit) x))) (upOperator π) :=
   commute_upOperator fun g ↦ by
