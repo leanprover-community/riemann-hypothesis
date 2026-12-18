@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.NumberTheory.NumberField.FrequencySum
 public import New.Spanning.Unfolding.BesselLevelStructure
 public import Lib.Adelic.Adeles.SemilocalProducts
@@ -217,14 +218,15 @@ lemma stdAddChar_div_deltaE {y : E} (hy : y ∈ ratIntegralOff T) {z : 𝔸 E}
   let w (v : InfinitePlace E) : ℂ := Φ v y / Φ v S.deltaE * z.1 v
   have h_inf : (fourierChar (-∑ v, 2 * ((toAdele (y / S.deltaE) * -z).1 v).re) : ℂ) =
       ∏ v : InfinitePlace E, wave (2 * π * .I / Φ v S.deltaE * Φ v y * z.1 v) := by
-    have h_arg (v : InfinitePlace E) : (toAdele (y / S.deltaE) * -z).1 v = -w v := by simp [w]
+    have h_arg v : (toAdele (y / S.deltaE) * -z).1 v = -w v := by simp [w]
     have h_wave (v : InfinitePlace E) :
         2 * π * .I / Φ v S.deltaE * Φ v y * z.1 v = 2 * π * .I * w v := by ring
     calc
       _ = (fourierChar (∑ v, 2 * (w v).re) : ℂ) := by
-        simp_rw [h_arg, neg_re, mul_neg, sum_neg_distrib, neg_neg]
+        simp only [h_arg, neg_re]; simp
       _ = ∏ v, (fourierChar (2 * (w v).re) : ℂ) := by
-        simp only [fourierChar_apply, mul_sum, ofReal_sum, sum_mul, Complex.exp_sum]
+        rw [AddChar.map_sum_eq_prod]
+        exact map_prod Circle.coeHom _ _
       _ = _ := by simp only [h_wave, wave_two_pi_I_mul]
   have h_fin : (ψf E (toAdele (y / S.deltaE) * -z).2 : ℂ) =
       S.charOnPlaces T (evalPlaces T (algebraMap E (𝔸f E) y * z.2)) := by
