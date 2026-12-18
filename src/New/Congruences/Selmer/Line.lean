@@ -256,6 +256,26 @@ lemma reduceModPow_eq_one {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
   simp [reduceModPow, T.unramified g ⟨v, fun h_mem ↦ hv (T.subset h_mem), hg_v⟩]
 
 open scoped Classical in
+/-- Dropping the tie relations at the first prime `P₀` (and its conjugate) increases the length of
+`T.tiedSelmer` by at most `T.firstPrimeTerm`, when `M < N`, elements satisfying `V i` act
+trivially on `T` modulo `ℓ ^ M`, and the Frobenius element of `P₀` and its conjugate inverse act
+modulo `ℓ ^ M` as `g₀` and `g₀^{-c}`. -/
+private lemma relLength_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+    (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hMN : M < N) (i : ι)
+    (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1)
+    (h_first : ∀ b : Bool, reduceModPow ℓ M T.ρ (idOrConjInv b (d P₀).1.frob) =
+      reduceModPow ℓ M T.ρ (idOrConjInv b g₀)) :
+    relLength (T.tiedSelmer J (J.erase P₀) d i (ℓ ^ M)) (T.tiedSelmer J J d i (ℓ ^ M)) ≤
+      T.firstPrimeTerm := by
+  have h_ties : tieRelations (n := n) J d i =
+      tieRelations (J.erase P₀) d i ∪ tieRelations {P₀} d i := by
+    rw [← tieRelations_union, union_comm, ← insert_eq, insert_erase h_primes.first_mem]
+  simp only [tiedSelmer, h_ties, ← Set.union_assoc]
+  exact h_primes.relLength_tieRelations_le_sum_addVal_det (Nat.ne_zero_of_lt hMN) i
+    (fun _ hg ↦ T.reduceModPow_eq_one hg) hV hMN.le h_first (unionWithConj T.places J)
+    (T.classRelations ∪ tieRelations (J.erase P₀) d i)
+
+open scoped Classical in
 /-- Let `J` be a set of tied primes (`IsTiedPrimes`): auxiliary primes with a first prime `P₀ ∈ J`,
 whose Frobenius element `(d P₀).1.frob` lies in `W`, and with Frobenius elements `φ_w`, tame
 generators `γ_w` and slopes given by `d`. Let `M < N`. Suppose that the elements with the property
@@ -273,14 +293,8 @@ lemma length_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) ×
   let Z := T.tiedSelmer J J d i (ℓ ^ M)
   let Z₀ := T.tiedSelmer J (J.erase P₀) d i (ℓ ^ M)
   -- Dropping the ties at `P₀` and its conjugate costs at most `T.firstPrimeTerm`.
-  have h_release : relLength Z₀ Z ≤ T.firstPrimeTerm := by
-    have h_ties : tieRelations (n := n) J d i =
-        tieRelations (J.erase P₀) d i ∪ tieRelations {P₀} d i := by
-      rw [← tieRelations_union, union_comm, ← insert_eq, insert_erase h_primes.first_mem]
-    simp only [Z₀, Z, tiedSelmer, h_ties, ← Set.union_assoc]
-    exact h_primes.relLength_tieRelations_le_sum_addVal_det (Nat.ne_zero_of_lt hMN) i
-      (fun _ hg ↦ T.reduceModPow_eq_one hg) hV hMN.le h_first (unionWithConj T.places J)
-      (T.classRelations ∪ tieRelations (J.erase P₀) d i)
+  have h_release : relLength Z₀ Z ≤ T.firstPrimeTerm :=
+    T.relLength_tiedSelmer_erase_le h_primes hMN i hV h_first
   calc length O Z₀ ≤ T.firstPrimeTerm + (T.globalTerm + T.placesTerm) :=
         length_le_of_relLength_le h_release h_tied
     _ = T.β := by rw [β, localTerms, add_comm, add_assoc]
