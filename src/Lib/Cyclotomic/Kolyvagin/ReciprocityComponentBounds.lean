@@ -808,6 +808,7 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   rw [h_twice, ← h_unit.dvd_mul_left, h_euler_mod]
   exact ⟨w, mul_right_comm ..⟩
 
+/-- A natural number coprime to the prime `l` is nonzero. -/
 private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl
   exact L.out.ne_one ((Nat.coprime_zero_right l).1 hla)
@@ -1111,6 +1112,7 @@ private def IsTight (m : ℕ) (T : Finset Primes) : Prop :=
   (∀ r ∈ T, r ≡ 1 [MOD N * l]) ∧
     ∀ y ∈ dualCocycles l e ψ m T, l • y = 0 → y ∈ dualCocycles l e ψ m ∅
 
+/-- Every prime in a tight set `T` is congruent to `1` modulo `N * l`. -/
 private lemma IsTight.modEq_one {m : ℕ} {T : Finset Primes} (hT : IsTight l e ψ m T) :
     ∀ r ∈ T, r ≡ 1 [MOD N * l] :=
   hT.1
