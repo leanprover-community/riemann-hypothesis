@@ -424,7 +424,9 @@ conjugates, both being the places above `N`. -/
 lemma idem_add_star_eq [hP : IsSplitLevel P N] (hS : IsSplitLevel S N) :
     (idem P + star (idem P) : 𝔸f E) = idem S + star (idem S) := by
   ext w
-  simp [idem_apply]
+  simp only [IsDedekindDomain.FiniteAdeleRing.add_apply, idem_apply, SetLike.mem_coe,
+    finAdele_star_apply, MonoidWithZeroHom.map_ite_one_zero,
+    IsDedekindDomain.HeightOneSpectrum.adicCompletion.toCompletion_add]
   grind [hP.star_notMem w, hS.star_notMem w, hP.natCast_mem_iff w, hS.natCast_mem_iff w]
 
 variable [Fact N.Prime]
@@ -518,12 +520,13 @@ lemma sum_translate_eq_gluedDatum [hP : IsSplitLevel P N] (hS : IsSplitLevel S N
       sum_mem fun i _ ↦ ((hb i).2 ⟨hTR i, rfl⟩).elim mul_mem
     have h_red : j * (∑ i, R (.inr (), i) * T (i, .inr ()) - residueOverN c) ∈ Ô E := by
       refine (reduction_eq_iff_idem_mul_mem ?_).1 hc
-      simp [-map_mul, mul_sum]
+      simp only [AddSubmonoidClass.coe_finsetSum, mul_sum, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ congrArg (evalPlaces P) ?_
       rw [mul_comm (T (i, .inr ())) p, ← mul_assoc _ p, mul_right_comm _ (R (.inr (), i)) p,
         mul_comm ((N : 𝔸f E) + 1 - p) p, hp_mul, mul_assoc]
     apply selfDualAddChar_congr 0 (sub_mem h_prod h_red)
-    simp [← sum_add_distrib, ← sum_neg_distrib, ← sum_sub_distrib, ← sub_add, mul_sub, mul_sum]
+    simp only [star_zero, add_zero, ← sum_add_distrib, ← sum_neg_distrib, ← sum_sub_distrib,
+      ← sub_add, mul_sub, mul_sum]
     rw [idem_mul_residueOverN c, add_comm _ (residueOverN c), ← add_assoc, neg_add_cancel,
       zero_add]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
