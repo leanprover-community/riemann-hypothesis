@@ -4,14 +4,15 @@ public import Mathlib.RepresentationTheory.Invariants
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.GroupTheory.IndexNSmul
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 public import Lib.Speed
 import Lib.ClassField.Places.ProfiniteGalois
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.GroupTheory.Index.Exact
+import TauCeti.RepresentationTheory.NormSplit.EquivariantCount
 
 /-!
 # Coker/ker indices and Tate's index formula for cyclic actions of prime order
@@ -53,7 +54,7 @@ variable {l : ℕ}
   {A B C : Type} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   (f : A →ₗ[ℤ] B) (g : B →ₗ[ℤ] C)
 
-open Nat Function LinearMap Submodule Module Matrix AddSubgroup Representation MonoidAlgebra
+open Nat Function LinearMap Submodule Module AddSubgroup Representation MonoidAlgebra
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -177,79 +178,6 @@ variable (l)
   {σ : Representation ℤ Δ V} {τ : V →+ V}
 
 omit [NeZero l] in
-/-- Let `L` be a free `ℤ`-module of finite rank with basis `b` and `Δ`-action `ρ`, and `V` an
-`𝔽_l`-space (`l` prime) with basis `c` and `Δ`-action `σ`. If `τ` satisfies
-`∑ g, σ g ∘ τ ∘ σ g⁻¹ = id` (`hτ`), the averaging operator `π f = ∑ g, σ g ∘ τ ∘ f ∘ ρ g⁻¹` projects
-`Hom(L, V)` onto the equivariant maps. So their number is `l ^ m`, with `m` the multiplicity of `1`
-as a root modulo `l` of the characteristic polynomial of an integral lift of `π`, built from the
-transposed matrices of `ρ g⁻¹` and integral lifts `T g` of the matrices of `σ g ∘ τ`. -/
-lemma card_invariants_linHom (hτ : ∀ a : V, ∑ g : Δ, σ g (τ (σ g⁻¹ a)) = a) [Module (ZMod l) V]
-    {ι κ L : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [AddCommGroup L]
-    (c : Basis κ (ZMod l) V) {T : Δ → Matrix κ κ ℤ}
-    (hT : ∀ (g : Δ) (i j : κ), T g i j = c.repr (σ g (τ (c j))) i) (b : Basis ι ℤ L)
-    (ρ : Representation ℤ Δ L) :
-    Nat.card (linHom ρ σ).invariants =
-      Nat.card (ZMod l) ^
-        ((∑ g : Δ, (toMatrix b b (ρ g⁻¹))ᵀ.kronecker (T g)).charpoly.map
-            (algebraMap ℤ (ZMod l))).rootMultiplicity 1 := by
-  -- The matrix of `π` in the basis `e` built from `b` and `c` is the integral lift modulo `l`.
-  let π : (L →ₗ[ℤ] V) →ₗ[ZMod l] L →ₗ[ℤ] V :=
-    ((∑ g, ρ.linHom σ g) ∘ₗ .compRight ℤ τ.toIntLinearMap).toAddMonoidHom.toZModLinearMap l
-  let e : Basis (ι × κ) (ZMod l) (L →ₗ[ℤ] V) :=
-    ((Pi.basis fun _ ↦ c).reindex (.sigmaEquivProd ι κ)).map (b.constr (ZMod l))
-  have matrix_eq : (∑ g : Δ, (toMatrix b b (ρ g⁻¹))ᵀ.kronecker (T g)).map (algebraMap ℤ (ZMod l)) =
-      toMatrix e e π := by
-    aesop (add simp Pi.single_apply) (add simp [Matrix.sum_apply, toMatrix_apply])
-  have h_finite_hom : Module.Finite (ZMod l) (L →ₗ[ℤ] V) := Module.Finite.of_basis e
-  have h_π_fixed (x : L →ₗ[ℤ] V) (hx : x ∈ (linHom ρ σ).invariants) : π x = x := by
-    ext y
-    simp_all [π, isIntertwiningMap_iff]
-  have π_mem (x : L →ₗ[ℤ] V) : π x ∈ (linHom ρ σ).invariants := fun g ↦ self_norm_apply _ g _
-  -- So the invariants are the generalised eigenspace of `π` for the eigenvalue `1`.
-  rw [← charpoly_map, matrix_eq, π.charpoly_toMatrix, ← finrank_maxGenEigenspace_eq,
-    ← natCard_eq_pow_finrank]
-  congr! 3 with x
-  refine ⟨fun hx ↦ End.eigenspace_le_maxGenEigenspace ?_, fun hx ↦ ?_⟩
-  · rw [End.mem_eigenspace_iff, one_smul, h_π_fixed x hx]
-  -- The difference π x - x is also in the zero eigenspace, hence vanishes.
-  have h : π x - x ∈ End.eigenspace π 0 := End.mem_eigenspace_iff.2 (by
-    rw [map_sub, h_π_fixed _ (π_mem x), sub_self, zero_smul])
-  have heq := (Submodule.disjoint_def.1 (End.disjoint_genEigenspace π one_ne_zero ⊤ 1)) _
-    (sub_mem (End.mapsTo_maxGenEigenspace_of_comm (Commute.refl π) 1 hx) hx) h
-  exact (sub_eq_zero.mp heq) ▸ π_mem x
-
-omit [AddCommGroup V] [Fact l.Prime] in
-/-- Let `Δ` act on the lattice `L` by `ρ` and suppose that some real basis `γ` of `Hom(L, ℝ)` is
-permuted as `Δ` permutes `Z`. For integral matrices `T g`, the sum of the Kronecker products of
-the transposed matrices of `ρ g⁻¹` with `T g` then has the same characteristic polynomial as the
-same sum for the permutation representation on `ℤ[Z]`. -/
-private lemma charpoly_sum_kronecker_eq_of_perm {ι κ L : Type} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] [Fintype Z] [DecidableEq Z] [AddCommGroup L] (b : Basis ι ℤ L)
-    (ρ : Representation ℤ Δ L) (γ : Basis Z ℝ (L →ₗ[ℤ] ℝ))
-    (hγ : ∀ (g : Δ) (z : Z), (ρ g⁻¹).lcomp ℝ ℝ (γ z) = γ (g • z)) (T : Δ → Matrix κ κ ℤ) :
-    (∑ g : Δ, (toMatrix b b (ρ g⁻¹))ᵀ.kronecker (T g)).charpoly =
-      (∑ g : Δ, (toMatrix (MonoidAlgebra.basis Z ℤ) (MonoidAlgebra.basis Z ℤ)
-        (ofMulAction ℤ Δ Z g⁻¹))ᵀ.kronecker (T g)).charpoly := by
-  -- Both are matrices of one real operator `Φ`, taking on the first tensor factor the basis dual
-  -- to `b` or the basis `γ`.
-  let Φ : Module.End ℝ (TensorProduct ℝ (L →ₗ[ℤ] ℝ) (κ → ℝ)) :=
-    ∑ g, TensorProduct.map (lcomp ℝ ℝ (ρ g⁻¹)) (toLin' ((T g).map (algebraMap ℤ ℝ)))
-  simp_rw [← (Polynomial.map_injective _ (algebraMap ℤ ℝ).injective_int).eq_iff, ← charpoly_map]
-  let e_b := ((Pi.basisFun ℝ ι).map (b.constr ℝ)).tensorProduct (Pi.basisFun ℝ κ)
-  let e_γ := γ.tensorProduct (Pi.basisFun ℝ κ)
-  have h_mat_b : (∑ g, (toMatrix b b (ρ g⁻¹))ᵀ.kronecker (T g)).map (algebraMap ℤ ℝ) =
-      toMatrix e_b e_b Φ := by
-    ext ⟨⟩ ⟨⟩
-    simp [e_b, Φ, Pi.single_apply, mul_comm, Matrix.sum_apply, toMatrix_apply]
-  have h_mat_γ : (∑ g, (toMatrix (MonoidAlgebra.basis Z ℤ) (MonoidAlgebra.basis Z ℤ)
-      (ofMulAction ℤ Δ Z g⁻¹))ᵀ.kronecker (T g)).map (algebraMap ℤ ℝ) = toMatrix e_γ e_γ Φ := by
-    ext ⟨⟩ ⟨⟩
-    simp [e_γ, Φ, mul_comm, hγ, basis, Finsupp.single_apply, eq_inv_smul_iff, eq_comm,
-      Matrix.sum_apply, toMatrix_apply]
-  have : Module.Finite ℝ (L →ₗ[ℤ] ℝ) := Module.Finite.of_basis γ
-  rw [h_mat_b, h_mat_γ, Φ.charpoly_toMatrix, Φ.charpoly_toMatrix]
-
-omit [NeZero l] in
 /-- Let the finite `𝔽_l[Δ]`-module `V` be projective in Higman's sense: some additive `τ` has
 `∑ g, g τ g⁻¹ = 1`. Let `A` be a finitely generated `ℤ[Δ]`-module of rank at most `#Z` with real
 linear forms `Λ z` that are linearly independent over `ℝ` and permuted by `Δ` as `Z` is. Then there
@@ -261,53 +189,39 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
     (h_rank : finrank ℤ A ≤ Nat.card Z) :
     Nat.card {f : IntertwiningMap ρ σ // torsion ℤ A ≤ ker f.toLinearMap} =
       Nat.card {F : Z → V // ∀ (g : Δ) (z : Z), F (g • z) = σ g (F z)} := by
-  classical
-  -- Both sides count invariants of `Hom(L, V)`, for `L = A / torsion` and for `L = ℤ[Z]`. The two
-  -- integral matrices of `card_invariants_linHom` become conjugate over `ℝ`.
-  let c := finBasis (ZMod l) V
-  let T (g : Δ) : Matrix (Fin (finrank (ZMod l) V)) (Fin (finrank (ZMod l) V)) ℤ :=
-    of fun i j ↦ (c.repr (σ g (τ (c j))) i).val
-  have hT (g : Δ) (i j : Fin (finrank (ZMod l) V)) : T g i j = c.repr (σ g (τ (c j))) i := by
-    simp [T]
-  -- `ρ` keeps torsion, and the forms `Λ z` kill it, as `ℝ` has no torsion.
-  have h_torsion_stable (g : Δ) : torsion ℤ A ≤ (torsion ℤ A).comap (ρ g) :=
-    (ρ g).le_comap_torsion
-  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := (Λ z).torsion_le_ker
-  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) := ρ.quotient (torsion ℤ A) h_torsion_stable
-  -- So the forms `Λ z` descend to independent forms on `A / torsion`.
-  let Λ' (z : Z) : A ⧸ torsion ℤ A →ₗ[ℤ] ℝ := liftQ _ (Λ z) (h_torsion_ker z)
-  have indep : LinearIndependent ℝ Λ' := h_indep.of_comp (lcomp ℝ ℝ (mkQ _))
-  have h_finite_Z : Finite Z := indep.finite
-  -- By `h_rank` they are a basis `γ` of `Hom(A / torsion, ℝ)`, and `Δ` permutes it as it does `Z`.
-  let γ : Basis Z ℝ (A ⧸ torsion ℤ A →ₗ[ℤ] ℝ) :=
-    basisOfLinearIndependentOfCardEqFinrank' Λ' indep (indep.fintype_card_le_finrank.antisymm
-      (by simp_all [finrank_linearMap, finrank_quotient_eq_of_le_torsion]))
-  have γ_perm (g : Δ) (z : Z) : (ρ' g⁻¹).lcomp ℝ ℝ (γ z) = γ (g • z) := by
-    -- On the class of `y : A` both sides are `Λ z (ρ g⁻¹ y) = Λ (g • z) y`.
-    ext y
-    have h_ρ'_mk : ρ' g⁻¹ (Submodule.Quotient.mk y) = Submodule.Quotient.mk (ρ g⁻¹ y) := rfl
-    simpa [γ, Λ', h_ρ'_mk] using hΛ g z y
-  let b := finBasis ℤ (A ⧸ torsion ℤ A)
-  let b₀ := MonoidAlgebra.basis Z ℤ
-  let ρ₀ : Representation ℤ Δ (MonoidAlgebra ℤ Z) := ofMulAction ℤ Δ Z
-  -- An equivariant map on `A` that kills the torsion is an equivariant map on `A / torsion`.
-  let descend :
-      {f : IntertwiningMap ρ σ // torsion ℤ A ≤ ker f.toLinearMap} ≃ IntertwiningMap ρ' σ :=
-    { toFun f := ⟨liftQ (torsion ℤ A) f.val.toLinearMap f.property,
-        fun g ↦ linearMap_qext _ (f.val.isIntertwining' g)⟩
-      invFun x := ⟨x.comp ⟨mkQ (torsion ℤ A), fun _ ↦ rfl⟩, le_comap_mkQ _ x.toLinearMap.ker⟩ }
-  calc
-    _ = Nat.card (linHom ρ' σ).invariants :=
-      card_congr (descend.trans (invariantsEquivIntertwiningMap ρ' σ).symm.toEquiv)
-    _ = Nat.card (linHom ρ₀ σ).invariants := by
-      rw [card_invariants_linHom l hτ c hT b, card_invariants_linHom l hτ c hT b₀,
-        charpoly_sum_kronecker_eq_of_perm b ρ' γ γ_perm T]
-    -- An equivariant map on `ℤ[Z]` is given by its values on the basis `Z`.
-    _ = Nat.card {F : Z → V // ∀ (g : Δ) (z : Z), F (g • z) = σ g (F z)} := by
-      refine card_congr ((b₀.constr ℕ).symm.subtypeEquiv fun F ↦ ?_)
-      -- Invariance under every `g⁻¹`, read on the basis, is equivariance of the values.
-      refine inv_surjective.forall.trans ?_
-      simp [b₀, ρ₀, MonoidAlgebra.lhom_ext'_iff, LinearMap.ext_ring_iff, inv_apply_eq_iff]
+  -- Equip `A` with the `Δ`-action of `ρ` and `V` with the `ℤ[Δ]`-module structure of `σ`.
+  let : DistribMulAction Δ A := DistribMulAction.compHom A ρ
+  let : Module (MonoidAlgebra ℤ Δ) V := Module.compHom V σ.asAlgebraHom.toRingHom
+  have hσ (g : Δ) (v : V) : of ℤ Δ g • v = σ g v :=
+    LinearMap.congr_fun (Representation.asAlgebraHom_of σ g) v
+  have hV : TauCeti.IsHigmanProjective ℤ Δ V :=
+    (TauCeti.isHigmanProjective_iff ℤ Δ V).2 ⟨τ, fun a ↦ by simp only [hσ]; exact hτ a⟩
+  have hl (v : V) : l • v = 0 := by
+    rw [← Nat.cast_smul_eq_nsmul (ZMod l), ZMod.natCast_self, zero_smul]
+  -- The linearly independent real forms `Λ z` descend to `A / torsion`, so `Z` is finite.
+  have : Finite Z := (LinearIndependent.of_comp (lcomp ℝ ℝ (torsion ℤ A).mkQ)
+    (v := fun z ↦ liftQ _ (Λ z) (Λ z).torsion_le_ker) h_indep).finite
+  have hΛ_indep : LinearIndependent ℝ fun z : Z ↦ ⇑(Λ z).toAddMonoidHom :=
+    h_indep.map' ⟨⟨fun f ↦ ⇑f, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+      (LinearMap.ker_eq_bot.2 DFunLike.coe_injective)
+  have hΛg (g : Δ) (z : Z) (a : A) : Λ (g • z) (ρ g a) = Λ z a := by
+    rw [← hΛ g z (ρ g a), ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
+      one_apply_eq_self]
+  -- Match intertwining maps killing torsion with equivariant additive maps killing finite-order
+  -- elements, then apply Tau Ceti's equivariant count.
+  let e : {f : IntertwiningMap ρ σ // torsion ℤ A ≤ ker f.toLinearMap} ≃
+      {f : A →+ V // (∀ (g : Δ) a, f (g • a) = of ℤ Δ g • f a) ∧
+        ∀ a, IsOfFinAddOrder a → f a = 0} :=
+    { toFun f := ⟨f.1.toLinearMap.toAddMonoidHom,
+        fun g a ↦ (LinearMap.congr_fun (f.1.isIntertwining' g) a).trans (hσ g _).symm,
+        fun a ha ↦ f.2 (TauCeti.mem_torsion_int_iff.2 ha)⟩
+      invFun f := ⟨⟨f.1.toIntLinearMap,
+          fun g ↦ LinearMap.ext fun a ↦ (f.2.1 g a).trans (hσ g _)⟩,
+        fun a ha ↦ f.2.2 a (TauCeti.mem_torsion_int_iff.1 ha)⟩ }
+  rw [Nat.card_congr e,
+    hV.natCard_equivariant_addMonoidHom_torsion_le_ker_eq_natCard_equivariant hl
+      (Nat.card_eq_fintype_card (α := Z) ▸ h_rank) (fun z ↦ (Λ z).toAddMonoidHom) hΛ_indep hΛg]
+  simp only [hσ]
 
 end New
 
