@@ -1,9 +1,9 @@
 module
 
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 public import Aesop.BuiltinRules
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
-import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Order.Star.Rat
@@ -481,7 +481,7 @@ with value `v` at `1`.
 section KummerTorsor
 
 open CategoryTheory Function CommAlgCat Filter Period Finset Pi IsScalarTower Fin ShortComplex
-  ModuleCat PreTilt Nat AddConstMapClass
+  ModuleCat PreTilt Nat
 
 variable {p : ℕ} [ThePrime p] (R : Type _) [CommRing R] [Algebra OFlat R]
 
@@ -520,13 +520,10 @@ lemma periodicSeq.mem_of_periodic {f : ℕ → R} (n : ℕ) (hn_pos : 0 < n) (h_
 private lemma periodicSeq.sum_range_mem {m : ℕ} (hm : 0 < m) (h_char : (m : R) = 0)
     (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
-  -- a shift by the period `n !` adds a constant, so a shift by `m * n !` adds `m` times it,
-  -- which is `0` in `R`
-  let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
-  have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
-    simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
+  -- Shifting by `m * n !` adds `m` times the sum over one period, which is zero in `R`.
   refine mem_of_periodic (m * n !) (Nat.mul_pos hm (factorial_pos n)) fun k ↦ ?_
-  simpa [h_char] using map_add_nsmul (AddConstMap.mk s h_shift) k m
+  rw [add_comm k, sum_range_mul_add_of_periodic hn]
+  simp [← Nat.cast_smul_eq_nsmul R, h_char]
 
 /-- Let `R` be an `O^♭`-algebra, so of characteristic `p`. Let `γ` be the shift. The inclusion of
 the constants in the periodic sequences is injective, and its image contains the kernel of `γ - 1`.
