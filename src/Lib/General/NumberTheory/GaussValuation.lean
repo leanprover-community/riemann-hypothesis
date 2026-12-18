@@ -251,10 +251,16 @@ lemma gaussVal_mul (f g : (intQpBar ℓ)[X]) :
     _ = ellVal (f.eval y).val + ellVal (g.eval y).val := by rw [eval_mul, ellVal_val_mul]
     _ = gaussVal ρ f + gaussVal ρ g := congrArg₂ (· + ·) (hy 0) (hy 1)
 
+/-- The Gauss valuation turns multiplication of integral polynomials into addition. -/
+private def gaussValMonoidHom (ρ : ℚ≥0) : (intQpBar ℓ)[X] →* Multiplicative ℝ≥0∞ where
+  toFun g := Multiplicative.ofAdd (gaussVal ρ g)
+  map_one' := gaussVal_one
+  map_mul' := gaussVal_mul
+
 /-- The Gauss valuation of a finite product of polynomials is the sum of their Gauss valuations. -/
 lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
-    gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) := by
-  induction s using Finset.cons_induction <;> simp [gaussVal_one, gaussVal_mul, *]
+    gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) :=
+  map_prod (gaussValMonoidHom ρ) g s
 
 /-! ### The Gauss valuation and the roots -/
 
@@ -287,9 +293,11 @@ valuation ring `intQpBar ℓ` of ℚ̄_ℓ), the Gauss valuation `gaussVal ρ` o
 lemma gaussVal_prod_X_sub_C (R : Multiset (intQpBar ℓ)) :
     gaussVal ρ (R.map fun α : intQpBar ℓ ↦ X - C α).prod =
       (R.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
-  induction R using Multiset.induction_on with
-  | empty => simp [gaussVal_one]
-  | cons α R ih => simp [gaussVal_mul, ih, gaussVal_X_sub_C]
+  calc
+    gaussVal ρ (R.map fun α : intQpBar ℓ ↦ X - C α).prod =
+        ((R.map fun α : intQpBar ℓ ↦ X - C α).map (gaussVal ρ)).sum :=
+      map_multiset_prod (gaussValMonoidHom ρ) _
+    _ = _ := by simp only [Multiset.map_map, Function.comp_def, gaussVal_X_sub_C]
 
 /-- An integral polynomial `q` without integral roots has the same valuation `ellVal` at all
 integral points: if `q ≠ 0`, each root `β` in `ℚ̄_ℓ` has `‖β‖ > 1`, so `‖y - β‖ = ‖β‖` for integral
