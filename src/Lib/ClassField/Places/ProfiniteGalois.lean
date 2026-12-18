@@ -177,14 +177,10 @@ Then there is a continuous homomorphism `φ : Γ' → Γ` with `j (φ g • x) =
 lemma exists_galois_restrict [IsProGalois Γ' L Ω']
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x)) :
     ∃ φ : Γ' →ₜ* Γ, ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x := by
-  -- The embeddings `j` and `g • j` agree on `K`, so they differ by an element of `Γ`.
-  have h_exists (g : Γ') : ∃ σ : Γ, ∀ x : Ω, j (σ • x) = g • j x :=
-    exists_apply_smul_eq_of_comp_algebraMap_eq Γ j ((toRingHom Γ' Ω' g).comp j)
-      (RingHom.ext (h_fix g)).symm
-  choose f hf using h_exists
-  have h_mul (g g' : Γ') : f (g * g') = f g * f g' :=
-    G.faithful.eq_of_smul_eq_smul fun x ↦ j.injective (by simp [hf, mul_smul])
-  exact ⟨⟨.mk' f h_mul, continuous_of_equivariant_emb j hf⟩, hf⟩
+  -- Tau Ceti also asks that Γ be Hausdorff, which follows from total disconnectedness.
+  let : TauCeti.IsProfiniteGaloisGroup Γ K Ω := { G with toT2Space := inferInstance }
+  exact (TauCeti.IsProfiniteGaloisGroup.existsUnique_continuousMonoidHom_apply_smul_eq
+    j (fun x ↦ IsProGalois.isOpen_stabilizer (K := L) (j x)) h_fix).exists
 
 variable {Γ Γ'} [Algebra K L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [IsScalarTower K L Ω]
   [J : IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
