@@ -57,9 +57,11 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
 /-! ### Ranks -/
 
+/-- The common link subspace `commonLink γ γ'` is symmetric in `γ` and `γ'`. -/
 lemma commonLink_comm : commonLink γ γ' = commonLink γ' γ := by
   rw [commonLink, commonLink, inf_comm (link γ')]
 
+/-- The link corank `S.linkCorank γ γ'` is symmetric in `γ` and `γ'`. -/
 lemma linkCorank_comm : S.linkCorank γ γ' = S.linkCorank γ' γ := by
   rw [linkCorank, linkCorank, inf_comm]
 
@@ -734,6 +736,8 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   abel
 
 omit [HasEnoughRootsOfUnity E 5040] in
+/-- The common lattice `S.pairLattice c c' γ γ'` is the intersection of `S.commonPart c c' γ γ'`
+with `S.termLattice c c' γ'`. -/
 lemma pairLattice_eq_commonPart_inf :
     S.pairLattice c c' γ γ' = S.commonPart c c' γ γ' ⊓ S.termLattice c c' γ' := by
   rw [pairLattice, commonPart, inf_assoc]
@@ -834,10 +838,12 @@ lemma one_le_pairDiscriminant : 1 ≤ S.pairDiscriminant c c' γ γ' := by
 end PairLattice
 
 omit [HasEnoughRootsOfUnity E 5040] in
+/-- The common lattice `S.pairLattice c c' γ γ'` is symmetric in `γ` and `γ'`. -/
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by
   rw [pairLattice, pairLattice, commonLink_comm, inf_comm (S.termLattice c c' γ)]
 
 omit [HasEnoughRootsOfUnity E 5040] in
+/-- The pair discriminant `S.pairDiscriminant c c' γ γ'` is symmetric in `γ` and `γ'`. -/
 lemma pairDiscriminant_comm : S.pairDiscriminant c c' γ γ' = S.pairDiscriminant c c' γ' γ := by
   rw [pairDiscriminant, pairDiscriminant, commonLink_comm, pairLattice_comm]
 
