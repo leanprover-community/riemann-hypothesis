@@ -230,35 +230,40 @@ lemma exists_stdClassSum_modKernelStdSpace_neg_eq_one {m : ℕ} :
       star_inj.2 (h_sum (G.neg.symm y))
   simpa [← smul_eq_mul, ← smul_def, ← modKernelBilin_apply, ← smul_assoc] using h_star
 
-/-- Let `E` be a CM field and `m = 2e > 0`. There is a constant `C` such that each character `c` of
-`U(1)(𝔸)` of weight 0 that is tame for `(𝔪, χ)` has a `γ` with (a) `‖γ‖ ^ 2 = C / (lValueProd (c⁻¹ υ
-^ m, m) * lValueProd (c υ ^ e, e))`, and (b) `γ Σ_h carrierCoeff m c h · θ_{υ^m,c}[χ ∘ det, 1](x,
-h) = φ°(x)` for all `x` in `G E (1 ⊕ᵥ -1)`, the adelic unitary group of the space `S` of signature
-`(2m, m)`. The sum is the class sum on the finite adelic group `Gf` of the standard definite space
-of rank `3m`, at the level `stdLevel`, and θ is the theta kernel of `S` and that space. -/
-lemma exists_mul_stdClassSum_eq_carrierForm {m : ℕ} [NeZero m] (hm_even : Even m) :
+/-- The hermitian space of signature `(2m, m)` carrying the carrier form `carrierForm E m`. -/
+private noncomputable abbrev carrierSpace (E : Type) [Field.{0} E] [CMType E] [WeilData E]
+    (m : ℕ) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) :=
+  signedSpace E (1 ⊕ᵥ -1)
+
+/-- Chaining the conjugated first exchange on `I_m⁻` with the second exchange on
+`(I_m ⊕ S, I_{3m})` yields a constant `C` such that every weight-0 character `c` that is tame for
+`(𝔪, χ)` has a `γ` of the expected norm squared for which the double class sum of split theta
+kernels on `I_m` and `S` equals the integral of the `c`-twisted theta kernel on `(I_m⁻, S)`. -/
+private lemma exists_mul_stdClassSum_carrier_split {m : ℕ} [NeZero m] (hm_even : Even m) :
     ∃ C : ℝ, ∀ {𝔪 : Modulus E} {c : AutChar E} {χ : MulChar 𝔪.ResidueRing ℂ},
       IsTameFor 𝔪 c 0 χ → ∃ γ : ℂ,
-        -- (a) the size of the constant
         ‖γ‖ ^ 2 = C / (lValueProd 𝔪.places (c⁻¹ * upsilonU1 ^ m) m *
           lValueProd 𝔪.places (c * upsilonU1 ^ (m / 2)) (m / 2)) ∧
-        -- (b) the carrier as a class sum
-        ∀ x : G E (1 ⊕ᵥ -1), γ * stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m))
-          (fun h : Gf E (Fin (2 * m) ⊕ Fin m) ↦ carrierCoeff m c h *
-            modKernelStdSpace (signedSpace E (1 ⊕ᵥ -1)) (upsilonU1 ^ m) c 𝔪
-              (fun y : Matrix (Fin (2 * m) ⊕ Fin m) (Fin (2 * m) ⊕ Fin m) 𝔪.ResidueRing ↦ χ y.det)
-              1 x h) = carrierForm E m x := by
+        ∀ x : G E (1 ⊕ᵥ -1),
+          stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m)) (fun h ↦
+            stdClassSum (stdLevel E (Fin m)) fun g ↦ γ *
+              (modKernelStdSpace (stdSpace E (Fin m)) c 1 𝔪 1 1 (1, g) h *
+                modKernelStdSpace (carrierSpace E m) (upsilonU1 ^ m) 1 𝔪
+                  (χ ·.det) 1 x h)) =
+            ∫ y : G E (-1), modKernel (stdSpace E (Fin m)).neg (carrierSpace E m)
+              (c * upsilonU1 ^ m) 1 𝔪 1
+              (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x
+              ∂(stdSpace E (Fin m)).neg.quotMeasure := by
   -- Two exchanges are chained by `mul_stdClassSum_eq_integral_mul_modKernel`. The first is
   -- `exists_mul_stdClassSum_modKernelStdSpace_eq_one` for `c⁻¹`, conjugated so that it lives on
   -- `I_m⁻`; the second is `exists_mul_stdClassSum_eq_integral_modKernel` with `W = I_m ⊕ S`,
   -- `V' = I_m⁻` and `V = I_{3m}`. The kernel on `W` then splits into the summand of `carrierCoeff`
-  -- and the kernel on `S`. Below, `J` is `I_m` and `H` is `S`.
+  -- and the kernel on `S`. Below, `J` is `I_m`.
   let J : Space E (Fin m) 1 := stdSpace E (Fin m)
-  let H := signedSpace E (1 ⊕ᵥ -1 : Fin (2 * m) ⊕ Fin m → ℤˣ)
   obtain ⟨C₁, h_full⟩ := exists_mul_stdClassSum_modKernelStdSpace_eq_one (m := m) E hm_even 0
   obtain ⟨C₂, h_match⟩ :=
-    exists_mul_stdClassSum_eq_integral_modKernel (J.sum H) (.emptySum Empty _) J.neg 1
-      (.trans (.emptySum ..) (.sumComm ..))
+    exists_mul_stdClassSum_eq_integral_modKernel (J.sum (carrierSpace E m)) (.emptySum Empty _)
+      J.neg 1 (.trans (.emptySum ..) (.sumComm ..))
       (.sumAssoc ..) (by ext1 (_ | (_ | _)) <;> rfl) (d := m) (by simp +arith)
       (by simp [Fintype.card_sum, Fintype.card_fin]; have := NeZero.pos m; omega)
       fun _ : InfinitePlace E ↦ Empty
@@ -278,67 +283,90 @@ lemma exists_mul_stdClassSum_eq_carrierForm {m : ℕ} [NeZero m] (hm_even : Even
   -- The conjugate of the first exchange: the class sum on `I_m` of kernels of `(I_m⁻, I_m)` is
   -- constant on `U(I_m⁻)`.
   have h_neg := h_conj 𝔪 c χ γ₁ (by simpa using h_sum₁)
-  -- The kernel on `I_m ⊕ H` is a product of two kernels.
+  -- The kernel on `I_m ⊕ S` is a product of two kernels.
   have h_seesaw (b : AutChar E) (g : G E (1 : Fin m → ℤˣ)) (h : G E 1) :
-      modKernel (J.sum H) (stdSpace E _) (c * b) 1 𝔪 (χ ·.toCols₂.det) 1 (.sum (g, x)) h =
+      modKernel (J.sum (carrierSpace E m)) (stdSpace E _) (c * b) 1 𝔪
+          (χ ·.toCols₂.det) 1 (.sum (g, x)) h =
         modKernel J (stdSpace E _) c 1 𝔪 1 1 g h *
-          modKernel H (stdSpace E (Fin (2 * m) ⊕ Fin m)) b 1 𝔪 (χ ·.det) 1 x h := by
-    simpa using modKernel_sum_left J (stdSpace E _) c 1 𝔪 H b 1 (χ ·.det) 1 1 g x h
+          modKernel (carrierSpace E m) (stdSpace E (Fin (2 * m) ⊕ Fin m)) b 1 𝔪
+            (χ ·.det) 1 x h := by
+    simpa using modKernel_sum_left J (stdSpace E _) c 1 𝔪 (carrierSpace E m) b 1
+      (χ ·.det) 1 1 g x h
   -- The second exchange, with the datum `Ψ' = 1`, is summed over the classes of `I_m` by `h_neg`:
   -- a multiple of a double class sum of kernels of `(W, I_{3m})` is the integral of the kernel of
-  -- `(I_m⁻, H)` with datum 1.
-  have h_move := mul_stdClassSum_eq_integral_mul_modKernel J.neg H (β' := 1) h_tame.1
-    (P := ∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) (g := x) h_neg
+  -- `(I_m⁻, S)` with datum 1.
+  have h_move := mul_stdClassSum_eq_integral_mul_modKernel J.neg (carrierSpace E m) (β' := 1)
+    h_tame.1 (P := ∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) (g := x) h_neg
     (Ψ' := 1) (fun _ _ ↦ rfl) fun Φ Ψ h_partner h ↦ by
       simpa [det_apply, two_mul, ← tsub_tsub, variableMinor, stackedDetProd, matchedPoly,
         pairedDetProd] using! h_sum₂ 0 h_partner 1 (.sum ((1, h), x))
   simp_rw [mul_classSum, classSum_comm (G := Gf E (Fin m))] at h_move
-  -- Split the kernel on `W`; the result is the claim times `c (det x)` on both sides.
-  have h_split :
-      stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m)) (fun h ↦
-        stdClassSum (stdLevel E (Fin m)) fun g ↦ γ₂ * star γ₁ * (n * (χ 𝔪.normNegOne ^ m)⁻¹ *
-          (modKernelStdSpace J c 1 𝔪 1 1 (1, g) h *
-            modKernelStdSpace H (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x h))) =
-        ∫ y : G E (-1), modKernel J.neg H (c * upsilonU1 ^ m) 1 𝔪 1
-          (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x ∂J.neg.quotMeasure := by
-    simpa [h_seesaw] using h_move
+  -- Split the kernel on `W`.
+  simpa [h_seesaw, div_eq_mul_inv, mul_assoc] using h_move
+
+/-- Let `E` be a CM field and `m = 2e > 0`. There is a constant `C` such that each character `c` of
+`U(1)(𝔸)` of weight 0 that is tame for `(𝔪, χ)` has a `γ` with (a) `‖γ‖ ^ 2 = C / (lValueProd (c⁻¹ υ
+^ m, m) * lValueProd (c υ ^ e, e))`, and (b) `γ Σ_h carrierCoeff m c h · θ_{υ^m,c}[χ ∘ det, 1](x,
+h) = φ°(x)` for all `x` in `G E (1 ⊕ᵥ -1)`, the adelic unitary group of the space `S` of signature
+`(2m, m)`. The sum is the class sum on the finite adelic group `Gf` of the standard definite space
+of rank `3m`, at the level `stdLevel`, and θ is the theta kernel of `S` and that space. -/
+lemma exists_mul_stdClassSum_eq_carrierForm {m : ℕ} [NeZero m] (hm_even : Even m) :
+    ∃ C : ℝ, ∀ {𝔪 : Modulus E} {c : AutChar E} {χ : MulChar 𝔪.ResidueRing ℂ},
+      IsTameFor 𝔪 c 0 χ → ∃ γ : ℂ,
+        -- (a) the size of the constant
+        ‖γ‖ ^ 2 = C / (lValueProd 𝔪.places (c⁻¹ * upsilonU1 ^ m) m *
+          lValueProd 𝔪.places (c * upsilonU1 ^ (m / 2)) (m / 2)) ∧
+        -- (b) the carrier as a class sum
+        ∀ x : G E (1 ⊕ᵥ -1), γ * stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m))
+          (fun h : Gf E (Fin (2 * m) ⊕ Fin m) ↦ carrierCoeff m c h *
+            modKernelStdSpace (signedSpace E (1 ⊕ᵥ -1)) (upsilonU1 ^ m) c 𝔪
+              (fun y : Matrix (Fin (2 * m) ⊕ Fin m) (Fin (2 * m) ⊕ Fin m) 𝔪.ResidueRing ↦ χ y.det)
+              1 x h) = carrierForm E m x := by
+  obtain ⟨C, h_split_all⟩ := exists_mul_stdClassSum_carrier_split (E := E) hm_even
+  refine ⟨C, fun {𝔪 c χ} h_tame ↦ ?_⟩
+  obtain ⟨γ, h_norm, h_split_x⟩ := h_split_all h_tame
+  refine ⟨γ, h_norm, fun x ↦ ?_⟩
+  -- The split exchange gives the claim multiplied by `c (det x)` on both sides.
+  have h_split := h_split_x x
   let cx : ℂ := ((c.val x.det : Circle) : ℂ)
   have hcx_ne : cx ≠ 0 := Circle.coe_ne_zero _
   have h_mod1 (g : Gf E (Fin m)) (h : Gf E (Fin (2 * m) ⊕ Fin m)) :
-      modKernelStdSpace J c 1 𝔪 1 1 (1, g) h =
-        modKernelStdSpace J c 1 (unitModulus E) 1 1 (1, g) h :=
+      modKernelStdSpace (stdSpace E (Fin m)) c 1 𝔪 1 1 (1, g) h =
+        modKernelStdSpace (stdSpace E (Fin m)) c 1 (unitModulus E) 1 1 (1, g) h :=
     modKernel_factor (𝔪 := unitModulus E) le_top 1 _ _ _
   have h_mod2 (h : Gf E (Fin (2 * m) ⊕ Fin m)) :
-      modKernelStdSpace H (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x h =
-        cx * modKernelStdSpace H (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x h := by
-    have ht := modKernel_twist H (stdSpace E (Fin (2 * m) ⊕ Fin m)) (upsilonU1 ^ m) 1 𝔪 1 c
-      (χ ·.det) 1 x (1, h)
+      modKernelStdSpace (carrierSpace E m) (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x h =
+        cx * modKernelStdSpace (carrierSpace E m) (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x h := by
+    have ht := modKernel_twist (carrierSpace E m) (stdSpace E (Fin (2 * m) ⊕ Fin m))
+      (upsilonU1 ^ m) 1 𝔪 1 c (χ ·.det) 1 x (1, h)
     rw [mul_one, one_mul] at ht
-    change modKernel H (stdSpace E (Fin (2 * m) ⊕ Fin m)) (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x (1, h) =
-      cx * modKernel H (stdSpace E (Fin (2 * m) ⊕ Fin m)) (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x (1, h)
+    change modKernel (carrierSpace E m) (stdSpace E (Fin (2 * m) ⊕ Fin m))
+        (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x (1, h) =
+      cx * modKernel (carrierSpace E m) (stdSpace E (Fin (2 * m) ⊕ Fin m))
+        (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x (1, h)
     rw [ht]
     have h1 : (((1 : AutChar E).val (G.det (s := 1) (1, h)) : Circle) : ℂ) = 1 := rfl
     rw [h1, one_div, mul_inv_cancel_left₀ hcx_ne]
   have h_mod3 (y : G E (-1)) :
-      modKernel J.neg H (c * upsilonU1 ^ m) 1 𝔪 1
+      modKernel (stdSpace E (Fin m)).neg (carrierSpace E m) (c * upsilonU1 ^ m) 1 𝔪 1
           (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x =
-        cx * modKernel J.neg H (upsilonU1 ^ m) 1 (unitModulus E) 1
-          (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x := by
-    have ht := modKernel_twist J.neg H (upsilonU1 ^ m) 1 𝔪 c 1 1
-      (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x
+        cx * modKernel (stdSpace E (Fin m)).neg (carrierSpace E m) (upsilonU1 ^ m) 1
+          (unitModulus E) 1 (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x := by
+    have ht := modKernel_twist (stdSpace E (Fin m)).neg (carrierSpace E m)
+      (upsilonU1 ^ m) 1 𝔪 c 1 1 (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x
     rw [mul_one] at ht
     rw [mul_comm c, ht]
     have h1 : (((1 : AutChar E).val y.det : Circle) : ℂ) = 1 := rfl
     rw [h1, div_one]
     congr 1
     exact modKernel_factor (𝔪 := unitModulus E) le_top 1 _ _ _
-  have h_factor : cx * (γ₂ * star γ₁ * n / χ 𝔪.normNegOne ^ m *
+  have h_factor : cx * (γ *
       stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m)) (fun h ↦ carrierCoeff m c h *
-        modKernelStdSpace H (upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h)) =
+        modKernelStdSpace (carrierSpace E m) (upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h)) =
       cx * carrierForm E m x := by
     rw [carrierForm, lift, ← integral_const_mul]
     refine Eq.trans ?_ (h_split.trans ?_)
-    · simp_rw [h_mod1, h_mod2, carrierCoeff, div_eq_mul_inv, mul_classSum, classSum_mul]
+    · simp_rw [h_mod1, h_mod2, carrierCoeff, mul_classSum, classSum_mul]
       congr 1; funext h
       rw [mul_classSum, mul_classSum]
       congr 1; funext g; ring
@@ -357,11 +385,6 @@ open Exchange Matrix Function MeasureTheory SiegelWeil Finset Sum Heisenberg.IsV
 open NumberField (InfinitePlace RingOfIntegers)
 
 variable {E : Type} [Field.{0} E] [CMType E] [WeilData E]
-
-/-- The hermitian space of signature `(2m, m)` carrying the carrier form `carrierForm E m`. -/
-private noncomputable abbrev carrierSpace (E : Type) [Field.{0} E] [CMType E] [WeilData E]
-    (m : ℕ) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) :=
-  signedSpace E (1 ⊕ᵥ -1)
 
 /-- The polynomial-`1` theta kernel on `carrierSpace E m` at a finite adelic point `h`. -/
 private noncomputable abbrev carrierTheta {m : ℕ} {𝔪 : Modulus E} (c : AutChar E)
