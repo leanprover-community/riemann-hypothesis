@@ -357,14 +357,14 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 
 /-- The determinant of an integral matrix over `R` lies in `R`. -/
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
+  let N : Matrix n n R := hM.integralLift
   have h_det : N.det = M.det := R.subtype.map_det N
   simp [← h_det]
 
 /-- The adjugate matrix of an integral matrix is integral. -/
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
+  let N : Matrix n n R := hM.integralLift
   have h_adj : N.adjugate.map R.subtype = M.adjugate := R.subtype.map_adjugate N
   simp [← h_adj, IsIntMatrix]
 

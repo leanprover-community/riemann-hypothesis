@@ -341,11 +341,16 @@ abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.re
 
 namespace IsIntMatrix
 
+/-- View an integral matrix over the subring itself. Mapping its entries back to the ambient
+ring gives the original matrix by definition. -/
+def integralLift (hM : IsIntMatrix R M) : Matrix m n R :=
+  of fun i j ↦ ⟨M i j, hM i j⟩
+
 /-- If the entries of a matrix over `A` lie in the subring `R`, it is the image of a matrix over
 `R` under the inclusion of coefficients. -/
 lemma exists_integral_lift (hM : IsIntMatrix R M) :
     ∃ M₀ : Matrix m n R, M₀.map Subtype.val = M :=
-  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+  ⟨hM.integralLift, rfl⟩
 
 /-- The sum of two matrices with integral entries has integral entries. -/
 lemma add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
