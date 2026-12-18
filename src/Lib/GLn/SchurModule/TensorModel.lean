@@ -134,6 +134,9 @@ def minorsMatrix (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
   of fun T T' : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
     ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det
 
+/-- Unfolding an entry of `minorsMatrix κ z`: at column fillings `(T, T')`, it is the product over
+every place `τ`, column height `h`, and column index `j` of the minor of `z τ` with rows
+`fillingRows T τ h j` and columns `fillingRows T' τ h j`. -/
 lemma minorsMatrix_apply (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (T T' : ColumnFilling n κ) :
     minorsMatrix κ z T T' = ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
       ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det :=
