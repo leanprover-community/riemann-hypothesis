@@ -46,6 +46,10 @@ It keeps the published Lean source unchanged and provides a prebuilt cache for i
 Comparator checks that `Main.lean` proves exactly those statements, that it uses no axioms other than `propext`, `Quot.sound` and
 `Classical.choice`, and that Lean's kernel and nanoda both accept the proof.
 
+[`comparator/TextbookBridge.lean`](comparator/TextbookBridge.lean) proves that each statement of
+[`src/Statements.lean`](src/Statements.lean) is equivalent to the same statement with ζ and
+L(χ, s) defined as in textbooks, instead of by Mathlib's construction.
+
 A second Comparator setup, in [`comparator/`](comparator/), takes as its challenge the Riemann
 Hypothesis and the Generalized Riemann Hypothesis as
 [formal-conjectures](https://github.com/google-deepmind/formal-conjectures) states them.
