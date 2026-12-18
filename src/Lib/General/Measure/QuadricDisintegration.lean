@@ -320,16 +320,20 @@ lemma measurePreserving_mulVec (h_det_norm : star T.det * T.det = 1) :
 
 variable {T b μ}
 
+/-- The modulus of the inverse of a unit `u` is the inverse of the modulus of `u`. -/
 @[simp]
 lemma modulus_inv : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
   ENNReal.eq_inv_of_mul_eq_one_left (by rw [← map_mul, Units.inv_mul, map_one])
 
+/-- The modulus of a unit `u` is neither `0` nor `∞`. -/
 @[simp]
 lemma modulus_ne_zero_and_ne_top : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
   isUnit_iff.1 (u.isUnit.map P.modulus)
 
+/-- The modulus of a unit `u` is nonzero. -/
 lemma modulus_ne_zero : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
+/-- The modulus of a unit `u` is finite. -/
 lemma modulus_ne_top : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
 /-- Scaling each of `card ι` coordinates by a unit multiplies the pushforward volume by the
@@ -360,6 +364,7 @@ lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → 
   rw [lintegral_eq_mul_lintegral_map (P.map_smul_volume_pi ι u) (by simp) (by simp)]
   exact congrArg _ (lintegral_map_equiv f (Homeomorph.smul u).toMeasurableEquiv)
 
+/-- The inverse of the skew unit `P.skewUnit` is skew-adjoint. -/
 @[simp]
 lemma star_skewUnit_inv : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
   have h_star : star P.skewUnit = -P.skewUnit := Units.ext star_skewUnit
@@ -431,6 +436,7 @@ variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace
   {ι : Type} [Fintype ι] (u : Aˣ) {T : Matrix ι ι A} {b : skewAdjoint A}
   {μ : Measure (ι → A)} {κ : Type} [Fintype κ]
 
+/-- The chart `flatChart T` is measurable in all its arguments. -/
 @[fun_prop]
 lemma measurable_flatChart :
     Measurable fun p : skewAdjoint A × (A × (ι → A)) × skewAdjoint A ↦ flatChart T p.1 p.2 := by
