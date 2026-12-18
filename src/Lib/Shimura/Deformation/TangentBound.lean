@@ -126,11 +126,8 @@ lemma exists_isReductionModEps {C : CommRingCat} (s : Spec C ⟶ Spec (of (TrivS
     aesop
   · -- A point `t` that lies over `sqZeroReduction k k` kills `ε`, so it factors through the
     -- quotient.
-    have h_eps : preimage t (preimage s ε) = 0 :=
-      calc preimage t (preimage s ε)
-          _ = preimage (t ≫ s) ε := by simp
-          _ = preimage (b' ≫ sqZeroReduction k k) ε := by rw [h_t]
-          _ = 0 := by simp
+    have h_eps : preimage t (preimage s ε) = 0 := by
+      simpa using congrArg (fun f ↦ preimage f ε) h_t
     rw [← map_preimage t]
     exact le_ker_iff_factors.mp ((Ideal.span_singleton_le_iff_mem _).mpr h_eps)
 
