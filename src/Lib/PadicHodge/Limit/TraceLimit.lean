@@ -227,6 +227,37 @@ private lemma New.Period.exists_hodgeFrame_tensor_lift {p : ℕ} [ThePrime p] (�
   exact ⟨Y, W, k, of fun i l ↦ 1 ⊗ₜ ⟨Y.val i l, hY_mem i l⟩, hF,
     by ext; simp [amaxTensorMap]⟩
 
+/-- For a `Γ`-equivariant map `u : T →ₗ[ℤ_[p]] Matrix r.Index r.Index (PadicAlgCl p)` and a
+Hodge–Tate basis `b` of `matrixRep r.rep` at `γ` with matrix `P` and weights `k₁`, each matrix
+entry `t ↦ (P⁻¹ * (u t).map γ) i c` lies in the `ℂ_[p]`-span of the Hodge–Tate forms `β l` on `T`
+of weight `k₁ i`. -/
+private lemma New.Period.exists_mem_span_inv_mul_map_apply {p : ℕ} [ThePrime p] {Γ T ι : Type}
+    [Group Γ] [OverGp Γ p] [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
+    {ρ : Representation ℤ_[p] Γ T} {k : ι → ℤ}
+    {β : Basis ι ℂ_[p] (T →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p])}
+    (hβ : ∀ l : ι, β l ∈ hodgeTateMaps ρ (ofId ℤ_[p] ℂ_[p]) (k l))
+    {γ : PadicAlgCl p →ₐ[ℤ_[p]] ℂ_[p]} {r : PadicRep Γ p}
+    {u : T →ₗ[ℤ_[p]] Matrix r.Index r.Index (PadicAlgCl p)}
+    (hu : ∀ (g : Γ) (y : T), u (ρ g y) = (r.rep g).val * u y)
+    {P : GL r.Index ℂ_[p]} {k₁ : r.Index → ℤ}
+    {b : r.Index → (r.Index → PadicAlgCl p) →ₛₗ[(γ : PadicAlgCl p →+* ℂ_[p])] ℂ_[p]}
+    (hb : ∀ i : r.Index, b i ∈ hodgeTateMaps (matrixRep r.rep) γ (k₁ i))
+    (hbP : ∀ (i j : r.Index),
+      b i (Pi.basisFun (PadicAlgCl p) r.Index j) = (↑P⁻¹ : Matrix r.Index r.Index ℂ_[p]) i j)
+    (i c : r.Index) :
+    ∃ φ ∈ Submodule.span ℂ_[p] (⇑β '' {l | k l = k₁ i}),
+      ∀ t : T, φ t = ((↑P⁻¹ : Matrix r.Index r.Index ℂ_[p]) * (u t).map γ) i c := by
+  let φ : hodgeTateMaps ρ (ofId ℤ_[p] ℂ_[p]) (k₁ i) :=
+    hodgeTateMaps.pull (φ := algebraMap ℤ_[p] (PadicAlgCl p))
+      ⟨applyVec u (Pi.single c 1), by simp⟩ (by simp [hu, -mulVec_single]) ⟨b i, hb i⟩
+  refine ⟨φ.val, Submodule.span_induction (fun _ hx ↦ Submodule.subset_span hx)
+    (Submodule.zero_mem _) (fun _ _ _ _ ↦ Submodule.add_mem _) (fun a f _ hf ↦
+      (LinearMap.ext (f := (a : ℂ_[p]) • f) (g := a • f) fun y ↦
+        IsScalarTower.algebraMap_smul ℂ_[p] a (f y)) ▸ Submodule.smul_mem _ _ hf)
+    (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _)), fun t ↦ ?_⟩
+  change b i (u t *ᵥ Pi.single c 1) = ((↑P⁻¹ : Matrix r.Index r.Index ℂ_[p]) * (u t).map γ) i c
+  simp [pi_eq_sum_univ' (col _ c), ← hbP, ↓Matrix.mul_apply, mul_comm]
+
 /-- Hodge–Tate projectors of lattices with jumps in `[0, n]` have bounded denominators (`𝒥` maps `Γ`
 to `Gp p` with open image). Some `t ∈ ℂ_p`, depending on `Γ`, `n`, `w` only, serves each crystalline
 `T` with jumps in `[0, n]`, basis `ε`, `x ∈ T`. Some `z` has (a) `‖z s‖ ≤ 1` and (b) for potentially
@@ -289,20 +320,10 @@ lemma New.Period.exists_uniform_trace_sum_eq_jump {p : ℕ} [ThePrime p] (Γ : T
   -- `u` takes `θ z` to the projector onto the jump `w` of `r` in this frame, so the
   -- multiplicity of `w` among the weights `k₁` is the trace that `h_formula` reads off.
   rw [h_jumps w, Multiset.count_map, ← Finset.filter_val, Finset.card_val, ← h_formula P k₁
-    (fun t ↦ (u t).map γ) (by simp [hx]) fun i c ↦ ?_]
-  · exact congrArg ((thetaBdR κ)⁻¹ * ·)
-      (Finset.sum_congr rfl fun s _ ↦ congrArg (z s * ·) (AddMonoidHom.map_trace γ _))
-  · -- Entry `(i, c)` of `P⁻¹ * γ (u ·)` has weight `k₁ i`, hence lies in the `k₁ i`-span.
-    let φ : hodgeTateMaps ρ (ofId ℤ_[p] ℂ_[p]) (k₁ i) :=
-      hodgeTateMaps.pull (φ := algebraMap ℤ_[p] (PadicAlgCl p))
-        ⟨applyVec u (Pi.single c 1), by simp⟩ (by simp [hu, -mulVec_single]) ⟨b i, hb i⟩
-    refine ⟨φ.val, Submodule.span_induction (fun _ hx ↦ Submodule.subset_span hx)
-      (Submodule.zero_mem _) (fun _ _ _ _ ↦ Submodule.add_mem _) (fun a f _ hf ↦
-        (LinearMap.ext (f := (a : ℂ_[p]) • f) (g := a • f) fun y ↦
-          IsScalarTower.algebraMap_smul ℂ_[p] a (f y)) ▸ Submodule.smul_mem _ _ hf)
-      (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _)), fun t ↦ ?_⟩
-    change b i (u t *ᵥ Pi.single c 1) = ((↑P⁻¹ : Matrix r.Index r.Index ℂ_[p]) * (u t).map γ) i c
-    simp [pi_eq_sum_univ' (col _ c), ← hbP, ↓Matrix.mul_apply, mul_comm]
+    (fun t ↦ (u t).map γ) (by simp [hx])
+    (New.Period.exists_mem_span_inv_mul_map_apply hβ hu hb hbP)]
+  exact congrArg ((thetaBdR κ)⁻¹ * ·)
+    (Finset.sum_congr rfl fun s _ ↦ congrArg (z s * ·) (AddMonoidHom.map_trace γ _))
 
 end HodgeTateProjectors
 
