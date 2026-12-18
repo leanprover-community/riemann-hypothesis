@@ -217,9 +217,7 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
   -- Pulled back to `G`, the map `u` kills `V`, hence is continuous.
   let ψ : G →* Multiplicative QZ := (u.toMultiplicativeRight.comp π).comp f
   have h_le : V.toSubgroup ≤ ψ.ker := by
-    intro g hg
-    have h_one : π (f g) = 1 := (QuotientGroup.eq_one_iff (f g)).2 (mem_map_of_mem f hg)
-    simp [ψ, h_one]
+    simp [ψ, π, ← MonoidHom.comap_ker, ← map_le_iff_le_comap]
   have h_cont : Continuous ψ := ψ.continuous_of_isOpen_ker (isOpen_mono h_le V.isOpen)
   let χ : QZChar G := ⟨fun g ↦ (ψ g).toAdd, continuous_toAdd.comp h_cont, by simp⟩
   have χ_apply (g : G) : χ.val g = u (.ofMul (π (f g))) := rfl
@@ -364,8 +362,7 @@ lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [ContinuousMul 
     (continuous_pi continuous_abelianLift).isClosedEmbedding fun g g' h_eq ↦
       abelianization_ext (congrFun h_eq)
   rw [h_emb.continuous_iff, continuous_pi_iff]
-  exact forall_congr' fun χ ↦ ⟨fun h_cont ↦ h_cont.isOpen_preimage {1} (isOpen_discrete _),
-    ((abelianLift χ).comp f).continuous_of_isOpen_ker⟩
+  exact forall_congr' fun χ ↦ ((abelianLift χ).comp f).continuous_iff_isOpen_ker
 
 end QZChar
 
