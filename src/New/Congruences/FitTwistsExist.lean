@@ -1,6 +1,9 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.OddClassBudget
+import TauCeti.NumberTheory.ThetaLift.LocalDefectBudget
+import TauCeti.NumberTheory.ThetaLift.TwistAllowance
 public import New.Congruences.FirstOrder.TraceRelations
 public import New.Determinant.Twist.FitTwists
 import New.Congruences.FirstOrder.DenominatorBound
@@ -77,24 +80,10 @@ lemma New.Selmer.sum_padicValNat_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, 
     (hab : a ≤ b) : ∑ l ∈ T, (padicValNat l a : ℝ) * log l ≤ log b :=
   calc ∑ l ∈ T, (padicValNat l a : ℝ) * log l = ∑ l ∈ T, a.factorization l * log l :=
       sum_congr rfl fun l hl ↦ by rw [a.factorization_def (hT l hl), Nat.padicValNat_def]
-    _ ≤ ∑ l ∈ T ∪ a.factorization.support, a.factorization l * log l := by
-      grw [← T.subset_union_left]
-    _ = log a := by
-      rw [log_nat_eq_sum_factorization,
-        Finsupp.sum_of_support_subset _ subset_union_right _ (by simp)]
+    _ ≤ log a := a.sum_factorization_mul_log_le_log T
     _ ≤ log b := by
       rw [← log_of_nat_eq_posLog, ← log_of_nat_eq_posLog]
       exact posLog_le_posLog (by linarith [a.cast_nonneg (α := ℝ)]) (Nat.cast_le.2 hab)
-
-/-- The sum of `(1 / 2) ^ l * log l` over any finite set `T` of natural numbers
-is bounded above by `2`. -/
-lemma New.Selmer.sum_half_pow_mul_log_le (T : Finset ℕ) :
-    ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l ≤ 2 :=
-  calc ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l ≤ ∑ l ∈ T, l * (1 / 2 : ℝ) ^ l :=
-      sum_le_sum fun l _ ↦ by grw [log_le_self l.cast_nonneg, mul_comm]
-    _ ≤ 1 / 2 / (1 - 1 / 2) ^ 2 :=
-      sum_le_hasSum T (by simp) (hasSum_coe_mul_geometric_of_norm_lt_one (by norm_num))
-    _ = 2 := by norm_num
 
 namespace New.Selmer
 
@@ -104,48 +93,6 @@ section Budgets
 
 variable (D : Data P)
 
-/-- Let `natB` be the weight `b` of the data `D` as a natural number, and `halfGap = r ^ 8`. The
-product of the natural numbers `k` with `natB - 5 halfGap³ < k ≤ natB + 5 halfGap³` (truncated
-subtraction), which enters the crystalline loss `crystallineLoss`, is at most
-`(natB + 5 halfGap³) ^ (10 halfGap³)`. -/
-lemma prod_Ioc_natB_le_pow :
-    ∏ k ∈ Finset.Ioc (D.natB - 5 * D.halfGap ^ 3) (D.natB + 5 * D.halfGap ^ 3), k ≤
-      (D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3) := by
-  have h_pos : 0 < D.halfGap := Nat.zero_lt_of_lt D.k_add_t_add_one_le_halfGap
-  refine (prod_le_pow_card _ _ _ fun k hk ↦ (Finset.mem_Ioc.1 hk).2).trans ?_
-  apply Nat.pow_le_pow_right (by positivity)
-  rw [Nat.card_Ioc]
-  omega
-
-/-- Let `m` be the number of lifts, `r` the rank of the target, `k = r + 1 - m` the rank of the
-source, `b = D.natB` the weight as a natural number, `h = D.halfGap = r ^ 8`, and `M = D.M` the
-product of the two level primes. The local loss `defectBound D l` is
-`10⁶ (m / k) (b v_l(M) + v_l((2 b)! Π ^ h³))`, where `v_l` is the `l`-adic valuation and `Π` is the
-product of the positive integers in `(b - 5 h³, b + 5 h³]`. Summed over any finite set `T` of
-primes `l` with weights `log l`, these losses are at most
-`10⁶ (m / k) (b log M + log ((2 b)! (b + 5 h³) ^ (10 h⁶)))`. -/
-lemma sum_defectBound_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, l.Prime) :
-    ∑ l ∈ T, (defectBound D l : ℝ) * log l ≤
-      10 ^ 6 * ((D.m : ℝ) / D.k) * (D.natB * log D.M +
-        log ((2 * D.natB).factorial *
-          ((D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ)) := by
-  -- `defectBound` is a combination of two valuations; bound each weighted sum by a logarithm
-  set hCube : ℕ := D.halfGap ^ 3
-  let N : ℕ := (2 * D.natB).factorial *
-    (∏ k ∈ Finset.Ioc (D.natB - 5 * hCube) (D.natB + 5 * hCube), k) ^ hCube
-  have hN : N ≤ (2 * D.natB).factorial * ((D.natB + 5 * hCube) ^ (10 * hCube)) ^ hCube :=
-    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (prod_Ioc_natB_le_pow D) _)
-  calc ∑ l ∈ T, (defectBound D l : ℝ) * log l
-      = 10 ^ 6 * ((D.m : ℝ) / D.k) * (D.natB * ∑ l ∈ T, (padicValNat l D.M : ℝ) * log l +
-          ∑ l ∈ T, (padicValNat l N : ℝ) * log l) := by
-        rw [mul_sum, ← sum_add_distrib, mul_sum]
-        refine sum_congr rfl fun l _ ↦ ?_
-        push_cast [defectBound, crystallineLoss, N, hCube]
-        ring
-    _ ≤ _ := by
-        gcongr
-        exacts [sum_padicValNat_mul_log_le T hT le_rfl, sum_padicValNat_mul_log_le T hT hN]
-
 /-- **Bound for the local loss.** The numbers `localDefectBound D l = 4 f · defectBound D l` have
 `∑ localDefectBound D l · log l ≤ 4 · 10⁶ e¹⁸⁰ f (m / k) b log b` over every finite set `T` of
 primes. Here `f` is the number of infinite places of `D.E`, `m` the number of lifts, `k = r + 1 - m`
@@ -154,17 +101,25 @@ sum of `l`-adic valuations of integers attached to `D`. -/
 lemma sum_localDefectBound_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, l.Prime) :
     ∑ l ∈ T, (localDefectBound D l : ℝ) * log l ≤
       4 * 10 ^ 6 * exp 180 * (D.f * ((D.m : ℝ) / D.k) * D.b * D.logB) := by
-  have h_bracket : D.natB * log D.M + log ((2 * D.natB).factorial *
-      ((D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ) ≤
-        exp 180 * D.b * D.logB := by
-    push_cast
-    exact D.le_of_hasLogBound (by scale_grind D)
-  calc ∑ l ∈ T, (localDefectBound D l : ℝ) * log l = 4 * D.f * ∑ l ∈ T,
-         (defectBound D l : ℝ) * log l := by
-        simp [localDefectBound, mul_sum, mul_assoc]
-    _ ≤ 4 * D.f * (10 ^ 6 * ((D.m : ℝ) / D.k) * (exp 180 * D.b * D.logB)) := by
-        grw [sum_defectBound_mul_log_le D T hT, h_bracket]
-    _ = _ := by ring
+  -- The crystalline window `(b - 5h³, b + 5h³]` lies inside Tau Ceti's `(b - 30h³, b + 30h³]`.
+  let P (c : ℕ) := (2 * D.natB).factorial * (∏ k ∈ Ioc (D.natB - c) (D.natB + c), k) ^ D.halfGap ^ 3
+  have hP_pos (c : ℕ) : 0 < P c := mul_pos (Nat.factorial_pos _) <|
+    pow_pos (Finset.prod_pos fun _ hk ↦ Nat.zero_lt_of_lt (Finset.mem_Ioc.1 hk).1) _
+  have h_fac : (P (5 * D.halfGap ^ 3)).factorization ≤ (P (30 * D.halfGap ^ 3)).factorization :=
+    (Nat.factorization_le_iff_dvd (hP_pos _).ne' (hP_pos _).ne').2 <| mul_dvd_mul_left _ <|
+      pow_dvd_pow_of_dvd (prod_dvd_prod_of_subset _ _ _ (Ioc_subset_Ioc (by omega) (by omega))) _
+  calc ∑ l ∈ T, (localDefectBound D l : ℝ) * log l
+      ≤ ∑ l ∈ T, TauCeti.ThetaLift.localDefectBound D.f D.m D.k D.M D.halfGap D.natB l * log l := by
+        refine sum_le_sum fun l hl ↦ mul_le_mul_of_nonneg_right ?_ (log_natCast_nonneg l)
+        push_cast [localDefectBound, defectBound, crystallineLoss,
+          TauCeti.ThetaLift.localDefectBound_def, TauCeti.ThetaLift.crystallineLoss_def]
+        rw [Nat.padicValNat_def, ← D.M.factorization_def (hT l hl), Nat.padicValNat_def,
+          ← (P _).factorization_def (hT l hl), ← mul_assoc, mul_right_comm (4 : ℝ), ← mul_assoc]
+        gcongr; exact h_fac l
+    _ ≤ 4 * 10 ^ 6 * exp 180 * D.f * ((D.m : ℝ) / D.k) * D.natB * log D.natB :=
+        TauCeti.ThetaLift.sum_localDefectBound_mul_log_le T D.nat_le_of_hasLogBound
+          D.nat_le_of_hasLogBound (by exact_mod_cast D.cast_natB ▸ D.M_mem_Icc.2)
+    _ = _ := by rw [← D.exp_logB, log_exp]; ring
 
 /-- **The odd classes are few.** The integer `oddClassBound D` is at most `2 ^ (4 (N + t + 3) ^ 27)`
 times the class number of `D.E`, for the cyclotomic conductor `N`. Its `l`-adic valuation bounds the
@@ -174,32 +129,21 @@ with weights `log l` they sum to at most `D.x ^ 2000` over every finite set of p
 lemma isNegligible_padicValNat_oddClassBound :
     D.IsNegligible 2000 fun l : ℕ ↦ padicValNat l (oddClassBound D) := by
   refine ⟨fun T hT ↦ ?_⟩
-  calc ∑ l ∈ T, (padicValNat l (oddClassBound D) : ℝ) * log l
-      ≤ log (2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 27) * NumberField.classNumber D.E : ℕ) :=
-        sum_padicValNat_mul_log_le T hT (oddClassBound_le D)
-    _ = 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + log (NumberField.classNumber D.E) := by
-        generalize D.cyclotomicConductor = c
-        rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
-          log_mul (by positivity) (Nat.cast_ne_zero.mpr (NumberField.classNumber_ne_zero D.E)),
-          log_pow]
-        simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + D.x ^ 30 :=
-      add_le_add_right D.log_classNumber_le _
-    _ ≤ D.x ^ 2000 := D.le_of_hasLogBound (by scale_split D)
+  rw [← sum_subtype_of_mem (p := Nat.Prime) (f := fun l ↦ (padicValNat l _ : ℝ) * log l) hT]
+  exact TauCeti.OneSidedBound.sum_padicValNat_oddClassBound_mul_log_le D.le_of_hasLogBound
+    D.le_of_hasLogBound (by rw [Data.t, Data.x, ← exp_natCast_mul]; push_cast; linarith [D.r_mem.2])
+    D.log_classNumber_le (oddClassBound_le D)
 
 /-- The numbers `twistError l D = (4 f + 3) r v_l(D.chosenGroupOrder) + 2⁻ˡ` are negligible with
 the exponent `999`: with weights `log l` they sum to at most `D.x ^ 999` over every finite set of
 primes. -/
 lemma isNegligible_twistError :
     D.IsNegligible 999 fun l : ℕ ↦ twistError l D := by
-  refine ⟨fun T hT ↦ ?_⟩
-  calc ∑ l ∈ T, (twistError l D : ℝ) * log l
-      = (4 * D.f + 3) * D.r * ∑ l ∈ T, (padicValNat l D.chosenGroupOrder : ℝ) * log l +
-          ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l := by
-        simp [twistError, add_mul, sum_add_distrib, mul_sum, mul_assoc]
-    _ ≤ (4 * D.f + 3) * D.r * log D.chosenGroupOrder + 2 := by
-        grw [sum_padicValNat_mul_log_le T hT le_rfl, sum_half_pow_mul_log_le T]
-    _ ≤ D.x ^ 999 := D.le_of_hasLogBound
+  refine ⟨fun T hT ↦ ((sum_congr rfl fun l hl ↦ ?_).trans_le
+      (TauCeti.ThetaLift.sum_twistAllowance_mul_log_le D.f D.r D.chosenGroupOrder T)).trans
+      D.le_of_hasLogBound⟩
+  simp [twistError, TauCeti.ThetaLift.twistAllowance_def,
+    D.chosenGroupOrder.factorization_def (hT l hl), Nat.padicValNat_def]
 
 /-- The error term `denominatorError D l` of the bound for the denominators of projections to lifts
 is finite: it is an explicit combination of the `l`-adic valuations of `oddClassBound D`, the bound
