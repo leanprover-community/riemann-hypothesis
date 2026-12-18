@@ -601,6 +601,39 @@ lemma IsKernelExtension.card_add_eq_finrank [Fintype τ] {P : Type} [Fintype P] 
 
 end
 
+/-- The `u`-block discriminant step of `nonempty_linkSplitting`: when `m` spans the kernel of the
+two `z`-forms in `link γ ⊓ link γ'` and `u` extends `m` orthogonally to `link γ ⊓ link γ'` with
+integral-lift lattice `v₀` and shear `z₀`, the two `z`-forms are injective on the span of `u` and
+`x ^ 2 * S.minorNorm j γ ^ 2 ≤ S.linkDiscSq u v₀ * G ^ 2`, where `G` is the larger of
+`S.termDiscNorm γ` and `S.N ^ f * S.minorNorm j γ`. -/
+private lemma minorNorm_sq_le_linkDiscSq_of_kernelExtension {c c' : S.Classes} {γ γ' : S.G E}
+    {j : Fin (𝔰.ϱ + 2)} {s : S.ResidueGL} {x t r : ℕ} (hs : S.Agrees s)
+    (h_term : γ ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ) (hx : x ≤ S.meetNorm s)
+    (h_top : x ≠ 1 → 𝔰.ϱ < j) (h_corank : x ≠ 1 → S.linkCorank γ γ' = 0)
+    {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin t) E}
+    (hm_span : colSpan m = link γ ⊓ link γ' ⊓ (zRowBlockDiagonal (S.ratMiddle E)).mulVecLin.ker)
+    (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0)
+    {u : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin r) E}
+    (hu : IsKernelExtension (mᴴ * S.linkMetric) m (link γ ⊓ link γ') u)
+    (h_rank₁ : finrank E (commonLink γ γ') + r = finrank E ↥(link γ ⊓ link γ'))
+    {v₀ : GL (Fin r) (𝔸f E)} {z₀ : Matrix (Fin t) (Fin r) (𝔸f E)}
+    (hv₀ : HasIntegralLifts c γ (finAdeleMatrix m * z₀ + finAdeleMatrix u * v₀.val)) :
+    x ^ 2 * S.minorNorm j γ ^ 2 ≤
+      S.linkDiscSq u v₀ * (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
+  -- The part `u` has rank `r ≤ 2`, and the two `z`-forms are injective on its span.
+  have hr_le : r ≤ 1 + (j - 𝔰.ϱ) :=
+    Nat.le_of_add_le_add_left (h_rank₁.trans_le (h_cell.finrank_link_inf_le γ'))
+  have hr_eq (hx_ne : x ≠ 1) : r = 2 := Nat.add_left_cancel
+    (h_rank₁.trans (h_cell.finrank_link_inf_eq_add_two (h_top hx_ne) (h_corank hx_ne)))
+  have hu_inv : HasLeftInv (zRowBlockDiagonal (S.ratMiddle E) * u) := .of_ker_le_bot fun w hw ↦
+    hu.eq_zero_of_mulVec_mem w (hm_span.ge ⟨hu.colSpan_le ⟨w, rfl⟩, by simpa using hw⟩)
+  have hu_forms : finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) *
+      (finAdeleMatrix m * z₀ + finAdeleMatrix u * v₀.val) =
+        finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E) * u) * v₀.val := by
+    simp [← Matrix.mul_assoc, ← Matrix.map_mul, hm_forms, Matrix.mul_add]
+  exact minorNorm_sq_le_linkDiscSq_mul hs h_term h_cell hx hr_le hr_eq
+    (hu.colSpan_le.trans inf_le_left) hu_inv v₀ hv₀ hu_forms
+
 /-- **The splitting.** Let `γ` be a term of cell rank `j` over the classes `c`, `c'` with reduction
 `s`, where `s` is compatible with the unipotent character (`S.Agrees s`). Let `x` be a natural
 number that is at most the norm `S.meetNorm s` of the product of the places with `S.MeetsAt s`, and
@@ -665,20 +698,10 @@ theorem nonempty_linkSplitting {c c' : S.Classes} {γ : S.G E} {j : Fin (𝔰.ϱ
     rw [linkCorank]
     omega
   -- The part `u` has rank `r ≤ 2`, and the two `z`-forms are injective on its span.
-  have hr_le : r ≤ 1 + (j - 𝔰.ϱ) :=
-    Nat.le_of_add_le_add_left (h_rank₁.trans_le (h_cell.finrank_link_inf_le γ'))
-  have hr_eq (hx_ne : x ≠ 1) : r = 2 := Nat.add_left_cancel
-    (h_rank₁.trans (h_cell.finrank_link_inf_eq_add_two (h_top hx_ne) (h_corank hx_ne)))
-  have hu_inv : HasLeftInv (zRowBlockDiagonal (S.ratMiddle E) * u) := .of_ker_le_bot fun w hw ↦
-    hu.eq_zero_of_mulVec_mem w (hm_span.ge ⟨hu.colSpan_le ⟨w, rfl⟩, by simpa using hw⟩)
   set G : ℝ := S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ
-  have hu_forms : finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E)) *
-      (finAdeleMatrix m * z₀ + finAdeleMatrix u * v₀.val) =
-        finAdeleMatrix (zRowBlockDiagonal (S.ratMiddle E) * u) * v₀.val := by
-    simp [← Matrix.mul_assoc, ← Matrix.map_mul, hm_forms, Matrix.mul_add]
   have hu_disc : x ^ 2 * S.minorNorm j γ ^ 2 ≤ S.linkDiscSq u v₀ * G ^ 2 :=
-    minorNorm_sq_le_linkDiscSq_mul hs h_term h_cell hx hr_le hr_eq
-      (hu.colSpan_le.trans inf_le_left) hu_inv v₀ hv₀.hasIntegralLifts hu_forms
+    minorNorm_sq_le_linkDiscSq_of_kernelExtension hs h_term h_cell hx h_top h_corank hm_span
+      hm_forms hu h_rank₁ hv₀.hasIntegralLifts
   refine ⟨{
     CommonIndex := Fin t ⊕ Fin r
     commonCols := fromCols m u
