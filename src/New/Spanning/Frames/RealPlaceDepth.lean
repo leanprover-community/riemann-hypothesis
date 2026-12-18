@@ -519,18 +519,18 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
       loss := .ofReal L ^ 2
       isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
       two_le_loss := by
-        simp (disch := positivity)
-        bound [sq_nonneg (L - 1)]
+        rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat]
+        exact ofReal_le_ofReal (by nlinarith)
       loss_ne_top := by simp
       pairs_le := by simp
       one_le_kernelBound := by simpa [abs_of_pos pi_pos] using by linarith [two_le_pi]
       levelUnit_mem_ofSize := by simpa using by linarith
       hasMatrixSize_basisMatrix := by
-        simp [HasMatrixSize, apply_ite, complexBasis, Pi.single_apply, Matrix.one_apply]
-        grind [norm_add_le, norm_one, norm_I]
-      traceOne_div_mem_ofSize := by
-        simp
-        linarith
+        have h_half : ‖(1 + I : ℂ)‖ ≤ 2 := (norm_add_le 1 I).trans (by norm_num)
+        have h_half' : ‖(1 - I : ℂ)‖ ≤ 2 := (norm_sub_le 1 I).trans (by norm_num)
+        simpa [HasMatrixSize, apply_ite, complexBasis, Pi.single_apply, Matrix.one_apply] using
+          by grind
+      traceOne_div_mem_ofSize := by simpa using by linarith
       hasMatrixSize_boxSet := by
         simp +contextual [HasMatrixSize, (norm_apply_le_l2_opNorm ..).trans, hρ.trans']
       mem_vecsOfSize_of_mem_closePairs ω₁ ω₂ h_close := by
@@ -544,10 +544,13 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
           by simp [abs_of_nonneg, h4.trans'],
           fun _ h₁ _ h₂ ↦ hF.smul_mem_closePairs hρ h₁ h₂⟩
       modulus_le := by
-        simp (disch := positivity) [← ofReal_norm, pow_right_comm]
+        simp (disch := positivity) only [mem_ofPred_eq, complexPlace_modulus_apply, ← ofReal_norm,
+          ← ENNReal.ofReal_pow, pow_right_comm, ofReal_le_ofReal_iff]
         bound
       volume_ofSize_le := by
-        simp (disch := positivity) [← mem_closedBall_zero_iff, -mem_closedBall]
+        simp (disch := positivity) only [← mem_closedBall_zero_iff, ofPred_mem_eq,
+          Complex.volume_closedBall, ← ENNReal.ofReal_pow, ← ofReal_coe_nnreal, NNReal.coe_real_pi,
+          ← ENNReal.ofReal_mul, ofReal_le_ofReal_iff]
         grw [pi_le_four, h4]
         ring_nf
         bound
