@@ -93,12 +93,11 @@ private lemma New.Rows.blockRowDatum_eq_mul_blockColDatum_refl {a b R : Type} [F
   set y : Matrix (b ⊕ a) b R := firstCols (.refl _) k
   -- Jacobi's identity: `det (s; x) * det k = det (s y)`, here for the rows `s = (1 0)`
   have h_det : y.toRows₁.det = x.toCols₂.det * k.val.det := by
-    set s : Matrix b (b ⊕ a) R := fromCols 1 0 with hs
-    have jacobi : (fromRows s x).det * k.val.det = (s * y).det :=
-      det_fromRows_invLastRows (.refl _) k s
-    rwa [hs, ← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂, det_one,
-      one_mul, ← y.fromRows_toRows, fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
-      add_zero, eq_comm] at jacobi
+    have jacobi : (fromRows (fromCols 1 0) x).det * k.val.det = (fromCols 1 0 * y).det :=
+      det_fromRows_invLastRows (.refl _) k _
+    rw [← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂,
+      ← y.fromRows_toRows, fromCols_mul_fromRows] at jacobi
+    simpa using jacobi.symm
   -- the relation `x y = 0` in blocks
   have h_ker : x.toCols₁ * y.toRows₁ + x.toCols₂ * y.toRows₂ = 0 := by
     simpa [← fromCols_mul_fromRows] using invLastRows_mul_firstCols (.refl _) k
