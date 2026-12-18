@@ -127,6 +127,113 @@ lemma exists_root_prod_integralAlgebraicPart {n : Type} [Fintype n] [DecidableEq
   grw [h_le, map_mul, norm_mul, norm_map_integralAlgebraicPart_le (hq₃ φ),
     norm_map_integralAlgebraicPart_le (hq₁ χ), sq]
 
+/-- The scalar factor relating the scaled Taylor coefficient of the first-block kernel at `1`
+to its unscaled value in `exists_isTestForm_le_norm_inner_trivialLift`. -/
+private abbrev taylorCoeffScale (p : D.CriticalPair) (t : ℂ)
+    (α : NumberField.InfinitePlace D.E × Fin 12 × Unit →₀ ℕ) : ℂ :=
+  P.vacuumScale D.towerExp ^ 12 / t * (∏ τ, (p.negWeight τ - p.z).factorial :) *
+    ((starRingEnd ℂ D.piMBar.1.1 * P.jetScale D.towerExp) ^ α.degree /
+      α.prod fun _ k ↦ (k.factorial : ℂ))
+
+/-- The first-block theta kernel on `U(1)` at point `x₀` and monomial `α` for character `χ₀`. -/
+private abbrev firstBlockKernel {j : D.LiftIndex} {p : D.CriticalPair} (hp : p.IsMainPair j)
+    (ϑ : D.Twist) (χ₀ : AutChar D.E)
+    (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
+    (α : NumberField.InfinitePlace D.E × Fin 12 × Unit →₀ ℕ) (g : Gf D.E Unit) : ℂ :=
+  modKernel (stdSpace ..) (stdSpace ..) 1 χ₀ ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false)
+    (Pi.single x₀ 1) (.monomial α 1) (1, g) 1
+
+/-- The algebraic pairing identity in `exists_isTestForm_le_norm_inner_trivialLift`: given a test
+form `Ξ` whose pairings with the kernel forms of `lValueData hp.hasLiftRank ϑ` factor into the four
+blocks (`h_pair`), averaging over the classes of `U(1)` expresses `N ^ 2 * ⟪Ξ, trivialLift⟫ /
+q₂.ratio ϑ` as the product of `t`, the untwisted algebraic parts of `q₂`, `q₃`, `q₁`, the scalar
+`taylorCoeffScale p t α`, and the twisted class-sum average of the first-block kernel. -/
+private lemma mul_inner_trivialLift_div_ratio {j : D.LiftIndex} {p q₁ q₂ q₃ : D.CriticalPair}
+    (hp : p.IsMainPair j) (hq₁ : q₁.HasEmptyRow (Fin (2 * p.z - 20)))
+    (hq₂ : q₂.HasEmptyRow (Fin 4)) (hq₃ : q₃.HasEmptyRow (Fin 4)) {ϑ : D.Twist}
+    {t : ℂ} (ht_ne : t ≠ 0) {α : NumberField.InfinitePlace D.E × Fin 12 × Unit →₀ ℕ}
+    {x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing}
+    (hα : ∀ τ : NumberField.InfinitePlace D.E,
+      ∑ i : Fin 12, α (τ, i, ()) = p.negWeight τ - p.z)
+    {χ₀ ψ : AutChar D.E} {z : Gf D.E Unit}
+    {Ξ : (lValueData hp.hasLiftRank ϑ).descentPair.FormV}
+    (hN : stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel 1 =
+      (Nat.card (StdClasses (n := Unit) D.chosenLevel) : ℂ))
+    (h_pair : ∀ g : Gf D.E Unit,
+      inner ℂ Ξ ((lValueData hp.hasLiftRank ϑ).kernelForm g) *
+          (stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel 1 ^ 3 *
+            P.vacuumScale D.towerExp ^ (2 * p.z - 20 + 8)) =
+        (∏ τ : NumberField.InfinitePlace D.E,
+            ((lValueData hp.hasLiftRank ϑ).rowLength τ).factorial : ℕ) /
+          α.prod (fun _ (k : ℕ) ↦ (k.factorial : ℂ)) *
+          q₁.integralAlgebraicPart hq₁.hasLiftRank .one *
+          q₃.integralAlgebraicPart hq₃.hasLiftRank .one *
+          q₂.integralAlgebraicPart hq₂.hasLiftRank ϑ *
+          modKernel (stdSpace D.E Unit) (stdSpace D.E (Fin 12)) 1 (χ₀ / ψ)
+            ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false) (Pi.single x₀ 1)
+            (MvPolynomial.monomial α 1) (1, g) (1, 1)) :
+    t * q₂.integralAlgebraicPart hq₂.2 .one *
+        (q₃.integralAlgebraicPart hq₃.2 .one * q₁.integralAlgebraicPart hq₁.2 .one) *
+        (taylorCoeffScale p t α *
+          (stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel
+              (fun g ↦ ψ.val (detFin 1 (g * z)) * firstBlockKernel hp ϑ χ₀ x₀ α (g * z)) /
+            stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel 1)) =
+      (Nat.card (StdClasses (n := Unit) D.chosenLevel) : ℂ) ^ 2 *
+        inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) / q₂.ratio ϑ := by
+  let N : ℕ := Nat.card (StdClasses (n := Unit) D.chosenLevel)
+  let L_twist : ℂ := q₂.integralAlgebraicPart hq₂.2 .one
+  let W : ℂ := q₃.integralAlgebraicPart hq₃.2 .one * q₁.integralAlgebraicPart hq₁.2 .one
+  let A : ℂ :=
+    stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel
+        (fun g ↦ ψ.val (detFin 1 (g * z)) * firstBlockKernel hp ϑ χ₀ x₀ α (g * z)) /
+      stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel 1
+  let V : ℂ := P.vacuumScale D.towerExp
+  let J : ℂ := (starRingEnd ℂ D.piMBar.1.1 * P.jetScale D.towerExp) ^ p.rowLengthSum
+  let T : ℂ := (∏ τ, (p.negWeight τ - p.z).factorial :) / α.prod fun _ k ↦ (k.factorial : ℂ)
+  let I : ℂ := inner ℂ Ξ (lValueData hp.hasLiftRank ϑ).trivialLift
+  have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  -- Each pairing with the kernel is a constant times `ψ (det g) * firstBlockKernel ... g`; sum
+  -- over the classes.
+  have h_term (g : Gf D.E Unit) :
+      inner ℂ Ξ ((lValueData hp.hasLiftRank ϑ).kernelForm g) * (N ^ 3 * V ^ (2 * p.z - 20 + 8)) =
+        T * W * q₂.integralAlgebraicPart hq₂.2 ϑ *
+          (ψ.val (detFin 1 g) * firstBlockKernel hp ϑ χ₀ x₀ α g) := by
+    rw [← hN, h_pair, modKernel_div_apply, mul_assoc (_ / _),
+      mul_comm (integralAlgebraicPart hq₁.2 _)]
+    rfl
+  have h_sum : I * (N ^ 3 * V ^ (2 * p.z - 20 + 8)) =
+      T * W * q₂.integralAlgebraicPart hq₂.2 ϑ * (A * N) := by
+    have h_adjoint : I = stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel fun g ↦
+        inner ℂ Ξ ((lValueData hp.hasLiftRank ϑ).kernelForm (g * z)) := by
+      unfold I
+      rw [trivialLift_eq_stdClassSum_translate _ z]
+      exact map_classSum (innerSL ℂ Ξ) _
+    dsimp only [A]
+    rw [← hN, div_mul_cancel₀ _ (hN.trans_ne hN_ne), hN, h_adjoint, classSum_mul, mul_classSum]
+    exact congrArg _ (funext fun g ↦ h_term (g * z))
+  -- The scalars of `taylorCoeffScale` and of `trivialLift` agree up to `T / t` and a power of `V`.
+  have h_c : taylorCoeffScale p t α = V ^ 12 / t * T * J := by
+    have h_degree : α.degree = p.rowLengthSum := by
+      simp [α.degree_eq_sum, sum_prod_type, hα]
+    simp only [taylorCoeffScale, V, T, J, h_degree]
+    ring
+  have h_lift : inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) =
+      V ^ 12 * V ^ (2 * p.z - 20 + 8) * J * I := by
+    have h_card : card (RankOneIndex p.z) = 12 + (2 * p.z - 20 + 8) := by
+      simp only [card_sum, Fintype.card_fin]
+      ring
+    rw [CriticalPair.trivialLift, inner_smul_right, h_card, pow_add]
+    rfl
+  have h_twist_ne : q₂.integralAlgebraicPart hq₂.2 ϑ ≠ 0 := by simp
+  change t * L_twist * W * (taylorCoeffScale p t α * A) =
+    (N : ℂ) ^ 2 * inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) / q₂.ratio ϑ
+  rw [ratio_eq_integralAlgebraicPart_div hq₂.2, h_lift, h_c, div_div_eq_mul_div,
+    eq_div_iff h_twist_ne]
+  apply mul_left_cancel₀ hN_ne
+  linear_combination -(L_twist * V ^ 12 * J) * h_sum +
+    N * L_twist * W * V ^ 12 * T * J * A * q₂.integralAlgebraicPart hq₂.2 ϑ *
+      mul_inv_cancel₀ ht_ne
+
 /-- A form with small pairing. Let `1 ≤ j ≤ m`, let `p` be a main pair for `j` (`IsMainPair`) and
 `q₂ = (ν₂, 2)` a pair with empty row on `Fin 4`. There is a number `c₀ ≠ 0` whose conjugates have
 size at most `exp (f m b / k + 3 x ^ 34)` such that, for every prime `l`, every embedding
@@ -199,8 +306,7 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
   obtain ⟨α, x₀, hα, h_coeff⟩ :=
     h_depth (D.twistModulus ϑ 1 false)
       (pow_one D.piM ▸ D.ideal_untwistedModulus_eq_span (c := 1)) l
-  let s (g : Gf D.E Unit) : ℂ :=
-    modKernel (stdSpace ..) (stdSpace ..) 1 χ₀ _ (Pi.single x₀ 1) (.monomial α 1) (1, g) 1
+  let s : Gf D.E Unit → ℂ := firstBlockKernel hp ϑ χ₀ x₀ α
   -- Averaging: a character `ψ` whose twisted mean of `s` is as large as `s 1`, and a
   -- factorisation `ψ = ψ₃ ψ₁` whose product of values is as large as `L`.
   have h_chosen (i : (D.levelPlaces ϑ).ChosenIndex) :
@@ -220,20 +326,18 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
     rw [show (lValueData hp.hasLiftRank ϑ).chosenLevel = D.chosenLevel from rfl]
     simp [classSum, h_free, N, ↓ finsum_eq_sum_of_fintype]
     rfl
-  -- The scaled Taylor coefficient bounded below in `h_coeff` is `s 1` times the scalar `c`.
-  let c : ℂ := P.vacuumScale D.towerExp ^ 12 / t * (∏ τ, (p.negWeight τ - p.z).factorial :) *
-    ((starRingEnd ℂ D.piMBar.1.1 * P.jetScale D.towerExp) ^ α.degree / α.prod fun _ k ↦
-      (k.factorial : ℂ))
-  have h_lower : (l : ℝ) ^ (-D.localPrimeSumTotal l) ≤ ‖ιₚ c‖ * ‖ιₚ (s 1)‖ := by
+  -- The scaled Taylor coefficient bounded below in `h_coeff` is `s 1` times `taylorCoeffScale`.
+  have h_lower :
+      (l : ℝ) ^ (-D.localPrimeSumTotal l) ≤ ‖ιₚ (taylorCoeffScale p t α)‖ * ‖ιₚ (s 1)‖ := by
     rw [← norm_mul, ← map_mul]
     refine h_coeff.trans_eq (congrArg (‖ιₚ ·‖) ?_)
     have h_vac0 :
         (Fock.vacVector (ε := realSigns D.E (homSigns (1 : Unit → ℤˣ) (1 : Fin 12 → ℤˣ))) :
           _ → ℂ) 0 = 1 := by
       simp [Fock.realVac]
-    simp only [c, s, MvPowerSeries.coeff_apply, Space.jetSeries_apply, modKernel, pairTheta,
-      modDatum, Prod.mk_one_one, map_one, one_apply_eq_self, Space.integrated_integrated,
-      h_vac0, one_smul, mul_assoc]
+    simp only [taylorCoeffScale, s, MvPowerSeries.coeff_apply, Space.jetSeries_apply, modKernel,
+      pairTheta, modDatum, Prod.mk_one_one, map_one, one_apply_eq_self,
+      Space.integrated_integrated, h_vac0, one_smul, mul_assoc]
     rfl
   set W : ℂ := (q₃ ψ₃).integralAlgebraicPart (hq₃ ψ₃).2 .one * (q₁ ψ₁).integralAlgebraicPart
     (hq₁ ψ₁).2 .one
@@ -242,55 +346,14 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
         (fun g ↦ ψ.val.1.val (detFin 1 (g * z)) * s (g * z)) /
       stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel 1
   -- By adjointness the pairing with `trivialLift` is the class sum of the pairings of `h_pair`,
-  -- whose kernels are `ψ` times `s`. The factor `t` cancels the `/ t` of `c`, and dividing by
-  -- `q₂.ratio` turns the twisted value `q₂.integralAlgebraicPart hq₂.2 ϑ` into the untwisted value
-  -- `L_twist`.
-  have h_inner : t * L_twist * W * (c * A) =
-      N ^ 2 * inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) / q₂.ratio ϑ := by
-    let V : ℂ := P.vacuumScale D.towerExp
-    let J : ℂ := (starRingEnd ℂ D.piMBar.1.1 * P.jetScale D.towerExp) ^ p.rowLengthSum
-    let T : ℂ := (∏ τ, (p.negWeight τ - p.z).factorial :) / α.prod fun _ k ↦ (k.factorial : ℂ)
-    let I : ℂ := inner ℂ Ξ (lValueData hp.hasLiftRank ϑ).trivialLift
-    have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-    -- Each pairing with the kernel is a constant times `ψ (det g) * s g`; sum over the classes.
-    have h_term (g : Gf D.E Unit) :
-        inner ℂ Ξ ((lValueData hp.hasLiftRank ϑ).kernelForm g) * (N ^ 3 * V ^ (2 * p.z - 20 + 8)) =
-          T * W * q₂.integralAlgebraicPart hq₂.2 ϑ * (ψ.val.1.val (detFin 1 g) * s g) := by
-      rw [← hN, h_pair, modKernel_div_apply, mul_assoc (_ / _),
-        mul_comm (integralAlgebraicPart (hq₁ ψ₁).2 _)]
-      rfl
-    have h_sum : I * (N ^ 3 * V ^ (2 * p.z - 20 + 8)) =
-        T * W * q₂.integralAlgebraicPart hq₂.2 ϑ * (A * N) := by
-      have h_adjoint : I = stdClassSum (lValueData hp.hasLiftRank ϑ).chosenLevel fun g ↦
-          inner ℂ Ξ ((lValueData hp.hasLiftRank ϑ).kernelForm (g * z)) := by
-        unfold I
-        rw [trivialLift_eq_stdClassSum_translate _ z]
-        exact map_classSum (innerSL ℂ Ξ) _
-      rw [← hN, div_mul_cancel₀ _ (hN.trans_ne hN_ne), hN, h_adjoint, classSum_mul, mul_classSum]
-      simp only [h_term]
-    -- The scalars of `c` and of `trivialLift` agree up to `T / t` and a power of `V`.
-    have h_c : c = V ^ 12 / t * T * J := by
-      have h_degree : α.degree = p.rowLengthSum := by
-        simp [α.degree_eq_sum, sum_prod_type, hα]
-      simp only [c, V, T, J, h_degree]
-      ring
-    have h_lift : inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) =
-        V ^ 12 * V ^ (2 * p.z - 20 + 8) * J * I := by
-      have h_card : card (RankOneIndex p.z) = 12 + (2 * p.z - 20 + 8) := by
-        simp only [card_sum, Fintype.card_fin]
-        ring
-      rw [CriticalPair.trivialLift, inner_smul_right, h_card, pow_add]
-      rfl
-    have h_twist_ne : q₂.integralAlgebraicPart hq₂.2 ϑ ≠ 0 := by simp
-    rw [ratio_eq_integralAlgebraicPart_div hq₂.2, h_lift, h_c, div_div_eq_mul_div,
-      eq_div_iff h_twist_ne]
-    apply mul_left_cancel₀ hN_ne
-    linear_combination -(L_twist * V ^ 12 * J) * h_sum +
-      N * L_twist * W * V ^ 12 * T * J * A * q₂.integralAlgebraicPart hq₂.2 ϑ *
-        mul_inv_cancel₀ ht_ne
+  -- whose kernels are `ψ` times `s`. The factor `t` cancels the `/ t` of `taylorCoeffScale`, and
+  -- dividing by `q₂.ratio` turns `q₂.integralAlgebraicPart hq₂.2 ϑ` into `L_twist`.
+  have h_inner : t * L_twist * W * (taylorCoeffScale p t α * A) =
+      N ^ 2 * inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) / q₂.ratio ϑ :=
+    mul_inner_trivialLift_div_ratio hp (hq₁ ψ₁) hq₂ (hq₃ ψ₃) ht_ne hα hN h_pair
   rw [norm_map_mul_le_iff_le_div ιₚ (q₂.ratio_ne_zero ϑ 1)]
   calc ‖ιₚ (t * L_twist * L)‖ * (l : ℝ) ^ (-D.localPrimeSumTotal l)
-      ≤ ‖ιₚ (t * L_twist)‖ * ‖ιₚ W‖ * (‖ιₚ c‖ * ‖ιₚ A‖) := by
+      ≤ ‖ιₚ (t * L_twist)‖ * ‖ιₚ W‖ * (‖ιₚ (taylorCoeffScale p t α)‖ * ‖ιₚ A‖) := by
         grw [map_mul, norm_mul, h_lower, hL_l, h_avg]
     _ = ‖ιₚ (N ^ 2 * inner ℂ Ξ (CriticalPair.trivialLift hp.hasLiftRank ϑ) / q₂.ratio ϑ)‖ := by
         simp only [← h_inner, map_mul, norm_mul]
