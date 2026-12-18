@@ -1,8 +1,7 @@
 module
 
-import Mathlib.CategoryTheory.Shift.Basic
 import Mathlib.GroupTheory.Nilpotent
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.RepresentationTheory.Induction.Artin.HigmanProjective
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 
 /-!
@@ -34,8 +33,8 @@ Notions from other files:
 
 Known result: The Cartan map has finite cokernel. It is stated for multiplicative functions with
 nonnegative rational values on finite modules killed by a prime on which one element, central modulo
-the level, fixes no nonzero vector, with projectivity read as Higman's property. It is proved using
-functions on two parallel affine hyperplanes instead of Brauer characters or Artin induction.
+the level, fixes no nonzero vector, with projectivity read as Higman's property. It is proved by
+passing to `R[G ⧸ U]`-modules and applying `TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman`.
 Source: J.-P. Serre, Linear Representations of Finite Groups (1977), Thm 35; for the route by
 induction from cyclic subgroups in the local Euler characteristic formula, Milne, Arithmetic Duality
 Theorems, I 2.10-2.12.
@@ -329,148 +328,6 @@ lemma exists_diagonalPermModule_isHigmanProjective (l : ℕ) [Fact l.Prime] (U :
   exact ⟨S, hS, fun hA Y _ _ ↦ ⟨hA.diagonalPermModule hz_mem Y,
     isHigmanProjective_diagonalPermModule hA.nsmul_eq_zero hS_card⟩⟩
 
-/-- The complement of the orbit of `y` in the `Δ`-set `Y`, as a `Δ`-set. -/
-abbrev orbitCompl (Δ : Type*) {Y : Type*} [Group Δ] [MulAction Δ Y] (y : Y) : SubMulAction Δ Y :=
-  (SubMulAction.mk (orbit Δ y) fun g : Δ ↦ mem_orbit_of_mem_orbit g)ᶜ
-
-/-- Let `Δ` be a finite group and `f` a function of finite `Δ`-sets with values in `ℚ≥0` that is `1`
-on empty sets and has `f Y = f (Y ∖ Δ y) * f (Δ ⧸ Stab y)` for `y` in `Y`. If `X` has a fixed point
-`x` and `f (X × Δ ⧸ K) = 1` for all subgroups `K`, then `f (Δ ⧸ K) = 1` for all `K`. -/
-lemma eq_one_of_prod_quotient.{u, v} (Δ : Type (max u v)) {X : Type u} [Group Δ] [Finite Δ]
-    [Finite X] [MulAction Δ X] (f : ∀ (Y : Type (max u v)) [Finite Y] [MulAction Δ Y], ℚ≥0)
-    (x : MulAction.fixedPoints Δ X)
-    (h_empty : ∀ (Y : Type (max u v)) [Finite Y] [MulAction Δ Y], IsEmpty Y → f Y = 1)
-    (h_orbit : ∀ (Y : Type (max u v)) [Finite Y] [MulAction Δ Y] (y : Y),
-      f Y = f (orbitCompl Δ y) * f (Δ ⧸ stabilizer Δ y))
-    (h_prod : ∀ K : Subgroup Δ, f (X × Δ ⧸ K) = 1) :
-    ∀ K : Subgroup Δ, f (Δ ⧸ K) = 1 := by
-  -- Induction on `K`: assume the claim for all smaller subgroups.
-  refine wellFounded_lt.fix fun K ih ↦ ?_
-  -- A set over `Δ ⧸ K` has orbits `Δ ⧸ K'` with `K' ≤ K`, so `f` of it is a power of `f (Δ ⧸ K)`.
-  have mem_powers : ∀ (Y : Type (max u v)) [Finite Y] [MulAction Δ Y],
-      (Y →[Δ] Δ ⧸ K) → f Y ∈ Submonoid.powers (f (Δ ⧸ K)) := by
-    refine (measure Nat.card).wf.fix fun Y ihY _ _ p ↦ ?_
-    obtain hY | ⟨⟨y₀⟩⟩ := isEmpty_or_nonempty Y
-    · simp [h_empty Y hY]
-    -- move `y₀` to a point `y` over the base point, whose stabilizer lies in `K`
-    obtain ⟨y, hy⟩ : ∃ y : Y, p y = ⟦1⟧ :=
-      (exists_smul_eq Δ (p y₀) ⟦1⟧).elim fun g hg ↦ ⟨g • y₀, (map_smul p g y₀).trans hg⟩
-    have stab_le : stabilizer Δ y ≤ K := fun a ha ↦ by
-      simpa [hy, QuotientGroup.eq, mem_stabilizer_iff.1 ha] using (map_smul p a y).symm
-    rw [h_orbit Y y]
-    refine mul_mem (ihY _ (card_subtype_lt (x := y) fun h_compl ↦ h_compl (mem_orbit_self y))
-      ⟨fun y' ↦ p y', by simp⟩) ?_
-    obtain h_eq | h_lt := stab_le.eq_or_lt
-    · rw [h_eq]
-      exact Submonoid.mem_powers _
-    · simp [ih _ h_lt]
-  -- The orbit of `y = (x, 1)` in `X × Δ ⧸ K` is a copy of `Δ ⧸ K`, and its complement lies over
-  -- `Δ ⧸ K`. So `1 = f (Δ ⧸ K) ^ (n + 1)` for some `n`.
-  let y : X × Δ ⧸ K := (x, ⟦1⟧)
-  have h_stab : stabilizer Δ y = K :=
-    SetLike.ext fun g ↦ by simp [y, QuotientGroup.eq, x.property g]
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, f (Δ ⧸ K) ^ n = f (orbitCompl Δ y) :=
-    mem_powers _ ⟨fun y' ↦ y'.val.2, by simp⟩
-  have h_pow : f (Δ ⧸ K) ^ (n + 1) = 1 := by
-    rw [pow_succ, hn, ← h_prod K, h_orbit (X × Δ ⧸ K) y, h_stab]
-  exact (pow_eq_one_iff_of_nonneg zero_le n.succ_ne_zero).1 h_pow
-
-/-- Let `A` be a discrete `G`-module, let `Δ` be a finite group acting on a finite set `Y`, and let
-the discrete group `Γ` act through `q : Γ →* Δ`. For a `Γ`-set `X`, `A.permModule X` is the
-`G × Γ`-module of functions `f : X → A` with `((g, γ) f) x = g (f (γ⁻¹ x))`. There is a short exact
-sequence of these modules from the functions on the complement `C` of the orbit of `y`, to those on
-`Y`, to those on the orbit `Δ ⧸ Stab y`. -/
-lemma exists_isShortExact_permModule (A : DiscreteModule R G) {Γ Δ Y : Type} [Group Γ]
-    [TopologicalSpace Γ] [DiscreteTopology Γ] [Group Δ] [Finite Δ] [Finite Y] [MulAction Δ Y]
-    (q : Γ →* Δ) (y : Y) :
-    let C : SubMulAction Δ Y := orbitCompl Δ y
-    let : MulAction Γ C := compHom C q
-    let : MulAction Γ Y := compHom Y q
-    let : MulAction Γ (Δ ⧸ stabilizer Δ y) := compHom (Δ ⧸ stabilizer Δ y) q
-    ∃ (ι : (A.permModule (Δ := Γ) C).Hom (A.permModule Y))
-      (π : (A.permModule (Δ := Γ) Y).Hom (A.permModule (Δ ⧸ stabilizer Δ y))),
-      IsShortExact ι π := by
-  classical
-  intro C _ _ _
-  -- `Y` is the disjoint union of the orbit `Δ ⧸ Stab y` and `C`, so functions on `Y` split as
-  -- pairs; `ι` is extension by zero and `π` is restriction to the orbit
-  let e : (Δ ⧸ stabilizer Δ y) ⊕ C ≃ Y :=
-    ((orbitEquivQuotientStabilizer Δ y).symm.sumCongr (.refl C)).trans
-      (sumCompl fun x : Y ↦ x ∈ orbit Δ y)
-  let E : (Y → A) ≃ₗ[R] (Δ ⧸ stabilizer Δ y → A) × (C → A) :=
-    LinearEquiv.funCongrLeft R A e ≪≫ₗ .sumArrowLequivProdArrow _ _ R A
-  let ι : (C → A) →ₗ[R] (Y → A) := E.symm ∘ₗ .inr R (Δ ⧸ stabilizer Δ y → A) (C → A)
-  let π : (Y → A) →ₗ[R] (Δ ⧸ stabilizer Δ y → A) := .fst R (Δ ⧸ stabilizer Δ y → A) (C → A) ∘ₗ E
-  have h_exact : Exact ι π := (E.conj_symm_exact_iff_exact _ _).2 .inr_fst
-  have π_apply (v : Y → A) (d : Δ) : π v (d : Δ ⧸ stabilizer Δ y) = v (d • y) := rfl
-  have ι_orbit (w : C → A) (d : Δ) : ι w (d • y) = 0 := by
-    simp [← π_apply (ι w), h_exact.apply_apply_eq_zero]
-  have ι_compl (w : C → A) (c : C) : ι w c = w c := show ι w (e (.inr c)) = w c by simp [ι, E]
-  refine ⟨⟨ι, fun g ↦ LinearMap.ext fun w ↦ funext fun x ↦ ?_⟩,
-    ⟨π, fun g ↦ LinearMap.ext fun v ↦ funext fun δ ↦ δ.inductionOn fun d ↦ ?_⟩,
-    E.symm.injective.comp LinearMap.inr_injective, h_exact, Prod.fst_surjective.comp E.surjective⟩
-  · -- `ι` is equivariant: check at a point `x` in the orbit of `y` or outside
-    by_cases hx : x ∈ orbit Δ y
-    · obtain ⟨d, rfl⟩ := hx
-      simp [compHom_smul_def, smul_smul, ι_orbit]
-    · lift x to C using hx
-      simpa [compHom_smul_def, ι_compl] using congrArg (A.ρ g.1) (ι_compl w ((q g.2)⁻¹ • x)).symm
-  · -- `π` is equivariant: check at the coset of `d`
-    simp [π_apply, compHom_smul_def, mul_smul]
-
-/-- A permutation of an additive group killed by `n` that preserves differences is a translation,
-so its `n`-th power is trivial. -/
-lemma perm_pow_eq_one_of_map_sub {V : Type*} [AddGroup V] {n : ℕ}
-    (h_killed : ∀ x : V, n • x = 0) {σ : Perm V} (hσ : ∀ x y : V, σ x - σ y = x - y) :
-    σ ^ n = 1 := by
-  have h_transl : σ = .addRight (σ 0) :=
-    Equiv.ext fun x ↦ by simpa [sub_eq_iff_eq_add] using hσ x 0
-  rw [h_transl]
-  simp [h_killed]
-
-/-- The sum `a ↦ ∑ g, a g` of the values of a function on a finite type. -/
-def sumValuesHom (Δ M : Type) [Fintype Δ] [AddCommGroup M] : (Δ → M) →+ M :=
-  .mk' (fun a : Δ → M ↦ ∑ g : Δ, a g) fun _ _ ↦ sum_add_distrib
-
-/-- A finite group `Δ` acts on the functions `Δ → M` by `(g • a) d = a (g⁻¹ * d)`, and this keeps
-the sum of the values. This is its action on the hyperplane of functions with the same sum as `e`,
-moved to the functions of sum zero by letting `x` stand for `e + x`. -/
-abbrev hyperplaneAction {Δ M : Type} [Group Δ] [Fintype Δ] [AddCommGroup M] (e : Δ → M) :
-    MulAction Δ (sumValuesHom Δ M).ker where
-  smul g x := ⟨fun d : Δ ↦ -e d + (e (g⁻¹ * d) + x.val (g⁻¹ * d)), by
-    have h_sum (a : Δ → M) : ∑ d : Δ, a (g⁻¹ * d) = ∑ d : Δ, a d := sum_comp (.mulLeft g⁻¹) a
-    simp [sumValuesHom, sum_add_distrib, h_sum, show ∑ d : Δ, x.val d = 0 from x.property]⟩
-  one_smul x := Subtype.ext <| funext fun d ↦
-    show -e d + (e (1⁻¹ * d) + x.val (1⁻¹ * d)) = x.val d by simp
-  mul_smul g h x := Subtype.ext <| funext fun d ↦ by
-    change -e d + (e ((g * h)⁻¹ * d) + x.val ((g * h)⁻¹ * d)) = -e d + (e (g⁻¹ * d) +
-      (-e (g⁻¹ * d) + (e (h⁻¹ * (g⁻¹ * d)) + x.val (h⁻¹ * (g⁻¹ * d)))))
-    simp [mul_assoc]
-
-/-- The value at `d` of the image of `x` under `g`, for the action on the hyperplane through `e`. -/
-lemma hyperplaneAction_toPerm_apply {Δ M : Type} [Group Δ] [Fintype Δ] [AddCommGroup M] (e : Δ → M)
-    (g : Δ) (x : (sumValuesHom Δ M).ker) (d : Δ) :
-    ((hyperplaneAction e).toPerm g x).val d = -e d + (e (g⁻¹ * d) + x.val (g⁻¹ * d)) :=
-  rfl
-
-/-- The action on the hyperplane through `e` is affine, and its linear part is the action on the
-hyperplane through `0`. -/
-lemma hyperplaneAction_toPerm_sub {Δ M : Type} [Group Δ] [Fintype Δ] [AddCommGroup M] (e : Δ → M)
-    (g : Δ) (x y : (sumValuesHom Δ M).ker) :
-    (hyperplaneAction e).toPerm g x - (hyperplaneAction e).toPerm g y =
-      (hyperplaneAction 0).toPerm g (x - y) := by
-  ext d
-  simp only [AddSubgroupClass.coe_sub, Pi.sub_apply, hyperplaneAction_toPerm_apply, Pi.zero_apply]
-  abel
-
-/-- On the hyperplane through `e`, where `y` stands for `e + y`, the sum over `Δ` of the translates
-of evaluation at `1` is constant, equal to the sum of the values of `e`. -/
-lemma sum_hyperplaneAction_toPerm_apply_one {Δ M : Type} [Group Δ] [Fintype Δ] [AddCommGroup M]
-    (e : Δ → M) (y : (sumValuesHom Δ M).ker) :
-    ∑ g : Δ, (e 1 + ((hyperplaneAction e).toPerm g⁻¹ y).val 1) = ∑ g : Δ, e g := by
-  simp only [hyperplaneAction_toPerm_apply]
-  simp [sum_add_distrib, show ∑ g : Δ, y.val g = 0 from y.property]
-
 /-- A function `φ` of the modules that are finite, killed by `n` and fixed by `Q`, with `ρ z - m`
 injective, is multiplicative: `φ B = φ A * φ D` for every short exact `0 → A → B → D → 0` with `B`
 of this kind. -/
@@ -480,165 +337,75 @@ def IsMultiplicative {n : ℕ} {Q : Subgroup G} {z : G} {m : ℕ}
     (hB : B.FiniteKilledFixedInj n Q z m),
     φ B hB = φ A (hB.left_of_isShortExact h_exact) * φ D (hB.right_of_isShortExact h_exact)
 
-section Multiplicative
-variable {l : ℕ} {U : OpenNormalSubgroup G} {z : G} [IsTopologicalGroup G] [CompactSpace G]
-  {φ : ∀ A : DiscreteModule R G, A.FiniteKilledFixedInj l U z 1 → ℚ≥0}
+section QuotientBridge
 
-/-- Let `φ` be a function of the modules that are finite, killed by `l` and fixed by `U`, with
-`ρ z - 1` injective. If `φ` is multiplicative in short exact sequences and `1` on the modules with
-Higman's property relative to `U`, then it takes the same value on isomorphic modules. -/
-lemma apply_eq_of_equiv (h_mul : IsMultiplicative φ)
-    (h_higman : ∀ {B : DiscreteModule R G} (hB : B.FiniteKilledFixedInj l U z 1),
-      B.IsHigmanProjective U → φ B hB = 1)
-    {A B : DiscreteModule R G} {hA : A.FiniteKilledFixedInj l U z 1}
-    {hB : B.FiniteKilledFixedInj l U z 1} (u : A.ρ.Equiv B.ρ) : φ A hA = φ B hB := by
-  -- `0 → Z → A → B → 0` is short exact for the zero module `Z`, which has Higman's property
-  let Z : DiscreteModule R G := of (V := Unit) 1
-  have h_exact : IsShortExact (0 : Z.Hom A) u.toIntertwiningMap :=
-    ⟨injective_of_subsingleton _, fun a ↦ by simp, u.surjective⟩
-  rw [h_mul h_exact hA, h_higman (hA.left_of_isShortExact h_exact) ⟨0, fun _ ↦ rfl⟩, one_mul]
+open CategoryTheory
+open scoped MonoidAlgebra
 
-/-- Let `φ` be a function of the modules that are finite, killed by the prime `l` and fixed by `U`,
-with `ρ z - 1` injective, that is multiplicative in short exact sequences and `1` on the modules
-with Higman's property relative to `U`. If `s t : G → H` agree modulo a normal subgroup `P` killed
-by `l`, then the restrictions of an `H`-module along `s` and `t` have the same `φ`. -/
-lemma apply_restrictAlong_eq_of_inv_mul_mem [Fact l.Prime] (h_mul : IsMultiplicative φ)
-    (h_higman : ∀ {B : DiscreteModule R G} (hB : B.FiniteKilledFixedInj l U z 1),
-      B.IsHigmanProjective U → φ B hB = 1)
-    {H : Type} [Group H] [TopologicalSpace H] (P : Subgroup H) [P.Normal]
-    (hP_pow : ∀ g ∈ P, g ^ l = 1) {s t : G →ₜ* H} (h_st : ∀ g : G, (t g)⁻¹ * s g ∈ P)
-    (B : DiscreteModule R H) (hs : (B.restrictAlong s).FiniteKilledFixedInj l U z 1)
-    (ht : (B.restrictAlong t).FiniteKilledFixedInj l U z 1) :
-    φ (B.restrictAlong s) hs = φ (B.restrictAlong t) ht := by
-  -- By dévissage we may assume that `P` acts trivially. With `Q = ⊥`, `z = 1` and `m = 0` only
-  -- "finite and killed by `l`" is asked of `B`.
-  have hB : B.FiniteKilledFixedInj l ⊥ 1 0 :=
-    ⟨hs.finite, hs.nsmul_eq_zero, by simp [TrivialOn], fun x y ↦ by simp⟩
-  revert hs ht
-  refine devissage_induction (pow_one l) P ⊥ (fun g hg ↦ ⟨1, by simpa using hP_pow g hg⟩)
-    ?_ ?_ B hB
-  · intro B _ hB_fixed hs ht
-    have h_action (g : G) : B.ρ (s g) = B.ρ (t g) :=
-      B.ρ.eq_iff.2 (LinearMap.ext (hB_fixed.trivialOn _ (h_st g)))
-    exact apply_eq_of_equiv h_mul h_higman (.mk 1 h_action)
-  · intro A B C ι π h_exact _ ihA ihC hs ht
-    rw [h_mul (h_exact.restrictAlong s) hs, h_mul (h_exact.restrictAlong t) ht, ihA, ihC]
+variable [IsTopologicalGroup G] (U : OpenNormalSubgroup G)
 
-/-- Let `φ` be a function of the modules that are finite, killed by the prime `l` and fixed by `U`,
-with `ρ z - 1` injective, that is multiplicative in short exact sequences and `1` on the modules
-with Higman's property relative to `U`. Let `V` be a finite abelian group killed by `l` with two
-actions `α`, `β` of `(G ⧸ U) ⧸ S`, where `α` is additive and `β` is affine with linear part `α`.
-Then for a `G`-module `B` the functions `V → B` with the diagonal action of `G`
-(`diagonalPermModule`) have the same `φ` for `α` and for `β`. -/
-lemma apply_diagonalPermModule_eq_of_affine [Fact l.Prime] (h_mul : IsMultiplicative φ)
-    (h_higman : ∀ {B : DiscreteModule R G} (hB : B.FiniteKilledFixedInj l U z 1),
-      B.IsHigmanProjective U → φ B hB = 1)
-    {S : Subgroup (G ⧸ (U : Subgroup G))} [S.Normal] {V : Type} [AddCommGroup V] [Finite V]
-    (hV_killed : ∀ x : V, l • x = 0) {α β : MulAction ((G ⧸ (U : Subgroup G)) ⧸ S) V}
-    (hα_sub : ∀ (δ : (G ⧸ (U : Subgroup G)) ⧸ S) (x y : V),
-      α.toPerm δ x - α.toPerm δ y = α.toPerm δ (x - y))
-    (hβ_sub : ∀ (δ : (G ⧸ (U : Subgroup G)) ⧸ S) (x y : V),
-      β.toPerm δ x - β.toPerm δ y = α.toPerm δ (x - y))
-    (B : DiscreteModule R G)
-    (hα : (letI := α; B.diagonalPermModule U S V).FiniteKilledFixedInj l U z 1)
-    (hβ : (letI := β; B.diagonalPermModule U S V).FiniteKilledFixedInj l U z 1) :
-    φ (letI := α; B.diagonalPermModule U S V) hα =
-      φ (letI := β; B.diagonalPermModule U S V) hβ := by
-  let : TopologicalSpace (Perm V) := ⊥
-  have : DiscreteTopology (Perm V) := ⟨rfl⟩
-  -- the quotient map, and the permutations of `V` by which `G` acts
-  let q : G →* (G ⧸ (U : Subgroup G)) ⧸ S := (mk' S).comp (mk' (U : Subgroup G))
-  let a : G →* Perm V := (α.toPermHom _ V).comp q
-  let b : G →* Perm V := (β.toPermHom _ V).comp q
-  have h_cont (c : (G ⧸ (U : Subgroup G)) ⧸ S →* Perm V) : Continuous (c.comp q) :=
-    (continuous_of_discreteTopology (f := c.comp (mk' S))).comp continuous_mk
-  -- `H` consists of the pairs `(g, σ)`, `σ` an affine map of `V` with linear part `a g`
-  let H : Subgroup (G × Perm V) :=
-    { carrier := {p | ∀ x y : V, p.2 x - p.2 y = a p.1 (x - y)}
-      mul_mem' := fun hp hq x y ↦ by simp [hp _, hq _]
-      one_mem' := by simp
-      inv_mem' := fun hp x y ↦ by simp [eq_symm_apply, ← hp _] }
-  -- `a` and `b` give sections of the projection `H → G`
-  let s : G →ₜ* H := ⟨((MonoidHom.id G).prod a).codRestrict H fun g ↦ hα_sub (q g),
-    (continuous_id.prodMk (h_cont _)).subtype_mk _⟩
-  let t : G →ₜ* H := ⟨((MonoidHom.id G).prod b).codRestrict H fun g ↦ hβ_sub (q g),
-    (continuous_id.prodMk (h_cont _)).subtype_mk _⟩
-  -- they differ by the translations `(1, σ)`, which form a normal subgroup killed by `l`
-  let P : Subgroup H := ((MonoidHom.fst G (Perm V)).domRestrict H).ker
-  have hP_pow : ∀ g ∈ P, g ^ l = 1 := by
-    rintro ⟨⟨g, σ⟩, h_affine⟩ (rfl : g = 1)
-    simpa [Subtype.ext_iff] using
-      perm_pow_eq_one_of_map_sub hV_killed fun x y ↦ by simpa using h_affine x y
-  have h_st (g : G) : (t g)⁻¹ * s g ∈ P := inv_mul_cancel g
-  -- by definition the two modules are the restrictions, along `s` and `t`, of the `H`-module of
-  -- functions `V → B`
-  exact apply_restrictAlong_eq_of_inv_mul_mem h_mul h_higman P hP_pow h_st
-    ((B.permModule (Δ := Perm V) V).restrictTo H) hα hβ
+/-- View an `R[G ⧸ U]`-module as a discrete `G`-module over `R`, with `G` acting through the
+quotient `G ⧸ U`. -/
+private noncomputable def ofQuotientModule (M : ModuleCat.{0} R[G ⧸ (U : Subgroup G)]) :
+    DiscreteModule R G :=
+  letI : TopologicalSpace M := ⊥
+  haveI : DiscreteTopology M := ⟨rfl⟩
+  letI : Module R M := Module.compHom M (algebraMap R R[G ⧸ (U : Subgroup G)])
+  have hsmul (g : G) (r : R) (m : M) :
+      MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G)) •
+          (algebraMap R R[G ⧸ (U : Subgroup G)] r • m) =
+        algebraMap R R[G ⧸ (U : Subgroup G)] r •
+          (MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G)) • m) := by
+    rw [smul_smul, smul_smul, Algebra.commutes]
+  of (V := M)
+    { toFun g :=
+        { toFun m := MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G)) • m
+          map_add' := smul_add _
+          map_smul' := hsmul g }
+      map_one' := by
+        ext m
+        show MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (1 : G ⧸ (U : Subgroup G)) • m = m
+        rw [map_one, one_smul]
+      map_mul' g h := by
+        ext m
+        show MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) ((g : G ⧸ (U : Subgroup G)) * h) • m =
+          MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G)) •
+            (MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (h : G ⧸ (U : Subgroup G)) • m)
+        rw [map_mul, mul_smul] }
+    (by
+      rw [continuous_prod_of_discrete_right]
+      intro m
+      exact (continuous_of_discreteTopology (f := fun d : G ⧸ (U : Subgroup G) ↦
+        MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) d • m)).comp continuous_mk)
 
-omit [IsTopologicalGroup G] [CompactSpace G] in
-variable (U) in
-/-- The finite quotient `(G ⧸ U) ⧸ S` for an open normal subgroup `U` of `G` and a subgroup `S` of
-`G ⧸ U`. -/
-private abbrev quotBySubgroup (S : Subgroup (G ⧸ (U : Subgroup G))) : Type :=
-  (G ⧸ (U : Subgroup G)) ⧸ S
+/-- An `R[G ⧸ U]`-linear map induces a morphism of the associated discrete `G`-modules. -/
+private noncomputable def mapOfQuotientModule {M N : ModuleCat.{0} R[G ⧸ (U : Subgroup G)]}
+    (f : M ⟶ N) : (ofQuotientModule U M).Hom (ofQuotientModule U N) :=
+  { toFun := f
+    map_add' := map_add f.hom
+    map_smul' r (m : M) := map_smul f.hom (algebraMap R R[G ⧸ (U : Subgroup G)] r) m
+    isIntertwining' g := LinearMap.ext fun (m : M) ↦
+      map_smul f.hom (MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G))) m }
 
-omit [CompactSpace G] in
-variable (φ) in
-/-- The value of `φ` on the diagonal permutation module `A.diagonalPermModule U S Y` for a finite
-`quotBySubgroup U S`-set `Y`. -/
-private abbrev applyDiagonalPermModule [Fact l.Prime]
-    {A : DiscreteModule R G} (hA : A.FiniteKilledFixedInj l U z 1)
-    {S : Subgroup (G ⧸ (U : Subgroup G))} [S.Normal] {j : ℕ}
-    (hz_mem : (z : G ⧸ (U : Subgroup G)) ^ l ^ j ∈ S)
-    (Y : Type) [Finite Y] [MulAction (quotBySubgroup U S) Y] : ℚ≥0 :=
-  φ (A.diagonalPermModule U S Y) (hA.diagonalPermModule hz_mem Y)
+/-- A finite `R[G ⧸ U]`-module killed by `l` on which `z` fixes no nonzero vector satisfies
+`FiniteKilledFixedInj l U z 1` as a discrete `G`-module. -/
+private lemma finiteKilledFixedInj_ofQuotientModule {l : ℕ} {z : G}
+    (M : ModuleCat.{0} R[G ⧸ (U : Subgroup G)]) (h_fin : Finite M) (h_killed : ∀ m : M, l • m = 0)
+    (hz : ∀ m : M, MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (z : G ⧸ (U : Subgroup G)) • m = m →
+      m = 0) :
+    (ofQuotientModule U M).FiniteKilledFixedInj l U z 1 :=
+  ⟨h_fin, h_killed,
+    fun g hg (m : M) ↦ by
+      show MonoidAlgebra.of R (G ⧸ (U : Subgroup G)) (g : G ⧸ (U : Subgroup G)) • m = m
+      rw [(eq_one_iff g).2 hg, map_one, one_smul],
+    (injective_iff_map_eq_zero _).2 fun m hm ↦
+      have hmz : (ofQuotientModule U M).ρ z m = m := by simpa [sub_eq_zero] using hm
+      hz m hmz⟩
 
-open scoped Classical in
-/-- Let `φ` be a function of the modules that are finite, killed by the prime `l` and fixed by
-`U`, with `ρ z - 1` injective, that is multiplicative in short exact sequences and `1` on the
-modules with Higman's property relative to `U`. Let `S` be normal in `G ⧸ U` of order prime to `l`
-containing the image of `z ^ l ^ j`, let `Δ = quotBySubgroup U S`, and let `V` be the hyperplane of
-functions `Δ → ZMod l` of sum zero with action `hyperplaneAction 0`. For any subgroup `K` of `Δ`
-and any such `G`-module `A`, `applyDiagonalPermModule φ hA hz_mem (V × Δ ⧸ K) = 1`. -/
-private lemma apply_diagonalPermModule_hyperplane_prod_eq_one [Fact l.Prime]
-    (h_mul : IsMultiplicative φ)
-    (h_higman : ∀ {B : DiscreteModule R G} (hB : B.FiniteKilledFixedInj l U z 1),
-      B.IsHigmanProjective U → φ B hB = 1)
-    {S : Subgroup (G ⧸ (U : Subgroup G))} [S.Normal] {j : ℕ}
-    (hz_mem : (z : G ⧸ (U : Subgroup G)) ^ l ^ j ∈ S) (hS_card : ¬l ∣ Nat.card S)
-    {A : DiscreteModule R G} (hA : A.FiniteKilledFixedInj l U z 1)
-    (K : Subgroup (quotBySubgroup U S)) :
-    let V : AddSubgroup (quotBySubgroup U S → ZMod l) :=
-      (sumValuesHom (quotBySubgroup U S) (ZMod l)).ker
-    let : MulAction (quotBySubgroup U S) V := hyperplaneAction 0
-    applyDiagonalPermModule φ hA hz_mem (V × quotBySubgroup U S ⧸ K) = 1 := by
-  intro V _
-  -- `C e`: the functions `V → Δ ⧸ K → A`, where `V` is read as the hyperplane through `e`
-  let B : DiscreteModule R G := A.diagonalPermModule U S (quotBySubgroup U S ⧸ K)
-  have hB : B.FiniteKilledFixedInj l U z 1 :=
-    hA.diagonalPermModule hz_mem (quotBySubgroup U S ⧸ K)
-  let C (e : quotBySubgroup U S → ZMod l) : DiscreteModule R G :=
-    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e; B.diagonalPermModule U S V
-  have hC (e : quotBySubgroup U S → ZMod l) : (C e).FiniteKilledFixedInj l U z 1 :=
-    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e; hB.diagonalPermModule hz_mem V
-  let e₁ : quotBySubgroup U S → ZMod l := Pi.single 1 1
-  have hC_higman : (C e₁).IsHigmanProjective U :=
-    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e₁
-    isHigmanProjective_diagonalPermModule hB.nsmul_eq_zero hS_card (fun y : V ↦ e₁ 1 + y.val 1)
-      fun y ↦ (sum_hyperplaneAction_toPerm_apply_one e₁ y).trans (by simp [e₁])
-  have hV_killed (x : V) : l • x = 0 := by simp [Subtype.ext_iff, funext_iff, ZMod.natCast_self]
-  -- curry, then pass from the hyperplane through `0` to the one through `e₁`
-  calc applyDiagonalPermModule φ hA hz_mem (V × quotBySubgroup U S ⧸ K)
-      = φ (C 0) (hC 0) :=
-        apply_eq_of_equiv h_mul h_higman
-          (.mk (.curry R A V (quotBySubgroup U S ⧸ K)) fun _ ↦ rfl)
-    _ = φ (C e₁) (hC e₁) :=
-        apply_diagonalPermModule_eq_of_affine h_mul h_higman hV_killed
-          (hyperplaneAction_toPerm_sub 0) (hyperplaneAction_toPerm_sub e₁) B (hC 0) (hC e₁)
-    _ = 1 := h_higman (hC e₁) hC_higman
+end QuotientBridge
 
-end Multiplicative
-
+open CategoryTheory in
+open scoped MonoidAlgebra in
 variable (R) in
 /-- Let `l` be prime, `G` a compact topological group and `U` open normal, and let every commutator
 `⁅z, g⁆` lie in `U`. Consider the discrete `G`-modules over `R` that are finite, killed by `l` and
@@ -657,31 +424,74 @@ lemma IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective (l : ℕ) [Fact l.
       B.IsHigmanProjective U → φ B hB = 1) :
     φ A hA = 1 := by
   classical
-  -- Let `Δ = (G/U)/S` with `S` from `exists_normal_pow_mem_not_dvd_card`, and `f Y` be `φ` of the
-  -- `A`-valued functions on the `Δ`-set `Y`. We apply `eq_one_of_prod_quotient` to the hyperplane
-  -- `V` of functions `Δ → ZMod l` of sum zero. Functions on `V × Δ ⧸ K` have the same `φ` as
-  -- functions on the product of `Δ ⧸ K` with the hyperplane of sum `1`, which have Higman's
-  -- property.
-  obtain ⟨S, j, hS, hz_mem, hS_card⟩ := exists_normal_pow_mem_not_dvd_card l U hz_central
-  let Δ : Type := quotBySubgroup U S
-  let V : AddSubgroup (Δ → ZMod l) := (sumValuesHom Δ (ZMod l)).ker
-  let : MulAction Δ V := hyperplaneAction 0
-  let f (Y : Type) [Finite Y] [MulAction Δ Y] : ℚ≥0 := applyDiagonalPermModule φ hA hz_mem Y
-  have h_empty (Y : Type) [Finite Y] [MulAction Δ Y] (hY : IsEmpty Y) : f Y = 1 :=
-    h_higman _ ⟨0, by simp [funext_iff]⟩
-  have h_orbit (Y : Type) [Finite Y] [MulAction Δ Y] (y : Y) :
-      f Y = f (orbitCompl Δ y) * f (Δ ⧸ stabilizer Δ y) := by
-    obtain ⟨ι, π, h_exact⟩ := A.exists_isShortExact_permModule (mk' S) y
-    exact h_mul (h_exact.restrictAlong _) (hA.diagonalPermModule hz_mem Y)
-  have h_prod (K : Subgroup Δ) : f (V × Δ ⧸ K) = 1 :=
-    apply_diagonalPermModule_hyperplane_prod_eq_one h_mul h_higman hz_mem hS_card hA K
-  -- `A` is the module of functions on the point `Δ ⧸ ⊤`
-  have h_point : φ A hA = f (Δ ⧸ (⊤ : Subgroup Δ)) := by
-    have : Subsingleton (Δ ⧸ (⊤ : Subgroup Δ)) := subsingleton_quotient_top
-    let : Unique (Δ ⧸ (⊤ : Subgroup Δ)) := uniqueOfSubsingleton ⟦1⟧
-    exact apply_eq_of_equiv h_mul h_higman (.mk (LinearEquiv.funUnique _ R A).symm fun _ ↦ rfl)
-  have h_zero : (0 : V) ∈ MulAction.fixedPoints Δ V := fun g ↦
-    Subtype.ext <| funext fun d ↦ (hyperplaneAction_toPerm_apply 0 g 0 d).trans (by simp)
-  exact h_point.trans (eq_one_of_prod_quotient Δ f ⟨0, h_zero⟩ h_empty h_orbit h_prod ⊤)
+  let Δ : Type := G ⧸ (U : Subgroup G)
+  let ψ (M : ModuleCat.{0} R[Δ]) : ℚ≥0 :=
+    if h : (ofQuotientModule U M).FiniteKilledFixedInj l U z 1 then
+      φ (ofQuotientModule U M) h
+    else 1
+  -- Transport `φ` to `R[Δ]`-modules and apply Tau Ceti's Cartan-map theorem.
+  have hψ_mul : ∀ S : CategoryTheory.ShortComplex (ModuleCat.{0} R[Δ]), S.ShortExact →
+      Finite S.X₂ → (∀ m : S.X₂, l • m = 0) →
+      (∀ m : S.X₂, MonoidAlgebra.of R Δ (z : Δ) • m = m → m = 0) →
+      ψ S.X₂ = ψ S.X₁ * ψ S.X₃ := by
+    intro S hS h_fin h_killed hz
+    have h₂ : (ofQuotientModule U S.X₂).FiniteKilledFixedInj l U z 1 :=
+      finiteKilledFixedInj_ofQuotientModule U S.X₂ h_fin h_killed hz
+    have h_exact : IsShortExact (mapOfQuotientModule U S.f) (mapOfQuotientModule U S.g) :=
+      ⟨by exact hS.moduleCat_injective_f,
+        by exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hS.exact,
+        by exact hS.moduleCat_surjective_g⟩
+    have h₁ := h₂.left_of_isShortExact h_exact
+    have h₃ := h₂.right_of_isShortExact h_exact
+    simp only [ψ, h₂, h₁, h₃, ↓reduceDIte]
+    exact h_mul h_exact h₂
+  have hψ_higman : ∀ P : ModuleCat.{0} R[Δ], Finite P → (∀ m : P, l • m = 0) →
+      (∀ m : P, MonoidAlgebra.of R Δ (z : Δ) • m = m → m = 0) →
+      TauCeti.IsHigmanProjective R Δ P → ψ P = 1 := by
+    intro P h_fin h_killed hz h_proj
+    obtain ⟨τ, hτ⟩ := (TauCeti.isHigmanProjective_iff R Δ P).1 h_proj
+    have hP := finiteKilledFixedInj_ofQuotientModule U P h_fin h_killed hz
+    simp only [ψ, hP, ↓reduceDIte]
+    refine h_higman hP ⟨τ, fun (x : P) ↦ ?_⟩
+    show ∑ g : Δ, MonoidAlgebra.of R Δ ((g.out : G) : Δ) •
+      τ (MonoidAlgebra.of R Δ ((g.out⁻¹ : G) : Δ) • x) = x
+    simpa using hτ x
+  have hz_comm (g : Δ) : (z : Δ) * g = g * (z : Δ) := by
+    have hz : (z : Δ) ∈ Subgroup.center Δ :=
+      (upperCentralSeriesStep_eq_comap_center (U : Subgroup G)).le hz_central
+    exact (Subgroup.mem_center_iff.1 hz g).symm
+  -- Give `A` the `R[Δ]`-module structure from `A.ρ` and compare it with `ofQuotientModule`.
+  let ρΔ : Δ →* Module.End R A :=
+    QuotientGroup.lift (U : Subgroup G) A.ρ fun g hg ↦
+      LinearMap.ext (hA.trivialOn g hg)
+  let : Module R[Δ] A :=
+    Module.compHom A (MonoidAlgebra.lift R (Module.End R A) Δ ρΔ).toRingHom
+  let M : ModuleCat.{0} R[Δ] := ModuleCat.of R[Δ] A
+  have hM_smul (g : G) (a : A) :
+      MonoidAlgebra.of R Δ (g : Δ) • (a : M) = A.ρ g a := by
+    change (MonoidAlgebra.lift R (Module.End R A) Δ ρΔ) (MonoidAlgebra.of R Δ (g : Δ)) a = A.ρ g a
+    simp [ρΔ]
+    rfl
+  have hM_eq : ψ M = 1 := by
+    have : Finite M := hA.finite
+    refine TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman hz_comm Fact.out ψ hψ_mul
+      hψ_higman M hA.nsmul_eq_zero fun m hm ↦ ?_
+    exact (injective_iff_map_eq_zero _).1 hA.injective m
+      (sub_eq_zero.2 (by simpa [← hM_smul] using hm))
+  -- `A` and `ofQuotientModule U M` are isomorphic discrete `G`-modules, so `φ` agrees on them.
+  let Z : DiscreteModule R G := of (V := Unit) 1
+  let u : A.Hom (ofQuotientModule U M) :=
+    { toFun := id
+      map_add' _ _ := rfl
+      map_smul' r a := by
+        change r • a = (MonoidAlgebra.lift R (Module.End R A) Δ ρΔ) (algebraMap R R[Δ] r) a
+        simp
+      isIntertwining' g := LinearMap.ext fun a ↦ (hM_smul g a).symm }
+  have h_exact : IsShortExact (0 : Z.Hom A) u :=
+    ⟨injective_of_subsingleton _, fun a ↦ by simp [u]; exact Iff.rfl, Function.surjective_id⟩
+  have hM_fin : (ofQuotientModule U M).FiniteKilledFixedInj l U z 1 :=
+    hA.right_of_isShortExact h_exact
+  rw [h_mul h_exact hA, h_higman (hA.left_of_isShortExact h_exact) ⟨0, fun _ ↦ rfl⟩, one_mul]
+  simpa [ψ, hM_fin] using hM_eq
 
 end New.DiscreteModule
