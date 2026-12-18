@@ -417,12 +417,7 @@ lemma injective_Amax_BPlus : Injective ((↑) : Amax → BPlus) :=
 /-- For every `y` in `B⁺ = A[1/p]` there is a power `p ^ m` such that `p ^ m * y` is the image of
 an element `b` of the period ring `A`. -/
 lemma BPlus.exists_p_pow_mul_eq_amax : ∃ (m : ℕ) (b : Amax), p ^ m * y = (b : BPlus) := by
-  obtain ⟨m, b, hb⟩ : ∃ (m : ℕ) (b : Amax),
-      y * algebraMap Amax BPlus (p : Amax) ^ m = algebraMap Amax BPlus b :=
-    surj (p : Amax) y
-  refine ⟨m, b, ?_⟩
-  rw [mul_comm, ← map_natCast (algebraMap Amax BPlus) p]
-  exact hb
+  simpa only [map_natCast, mul_comm y] using surj (p : Amax) y
 
 /-- Each power of `x` contributes `1` modulo `x - 1`. -/
 lemma sub_one_dvd_geom_sum_sub (x : Ainf) (m : ℕ) : x - 1 ∣ ∑ i ∈ Finset.range m, x ^ i - m := by
@@ -526,28 +521,15 @@ of the image `amaxImage` of `A` in `B⁺` with `p ^ m * y = a + p ^ (m + k) * μ
 `μ = [ε] - 1`. -/
 lemma BPlus.exists_Ainf_approx (y : BPlus) (k n : ℕ) :
     ∃ (m : ℕ) (a : Ainf), ∃ w ∈ amaxImage, p ^ m * y = (a : BPlus) + p ^ (m + k) * mu ^ n * w := by
-  obtain ⟨m, b, hb⟩ : ∃ (m : ℕ) (b : Amax), p ^ m * y = (b : BPlus) := y.exists_p_pow_mul_eq_amax
-  obtain ⟨d, c, w, hw⟩ : ∃ (d : ℕ) (c : Ainf) (w : Amax),
-      (c : Amax) = p ^ d * (b - p ^ (m + k + n + n) * w) :=
-    b.exists_algebraMap_eq_p_pow_mul_sub (m + k + n + n)
+  obtain ⟨m, b, hb⟩ := y.exists_p_pow_mul_eq_amax
+  obtain ⟨d, c, w, hw⟩ := b.exists_algebraMap_eq_p_pow_mul_sub (m + k + n + n)
   -- Split the error term twice, to gain the factor `τⁿ ξⁿ = μⁿ` at the price of `p²ⁿ`.
-  obtain ⟨a, z, hz⟩ : ∃ (a : Ainf) (z : Amax), p ^ n * w = a + tau ^ n * z :=
-    w.exists_p_pow_mul_eq_add exists_tau_dvd_xi_sub_p_mul n
-  obtain ⟨a', z', hz'⟩ : ∃ (a' : Ainf) (z' : Amax), p ^ n * z = a' + xi ^ n * z' :=
-    z.exists_p_pow_mul_eq_add ⟨0, by simp⟩ n
-  have h_mu : (mu : Amax) = xi * tau := by rw [← xi_mul_tau, algebraMap.coe_mul]
-  have h_w : p ^ (n + n) * w = p ^ n * a + tau ^ n * a' + mu ^ n * z' :=
-    calc p ^ (n + n) * w = p ^ n * (p ^ n * w) := by ring
-      _ = p ^ n * a + tau ^ n * (p ^ n * z) := by
-        rw [hz]
-        ring
-      _ = p ^ n * a + tau ^ n * a' + mu ^ n * z' := by
-        rw [hz', h_mu]
-        ring
-  -- Substitute this into `pᵈ b = c + p ^ (d + m + k) * (p²ⁿ w)` and map to `BPlus`.
+  obtain ⟨a, z, hz⟩ := w.exists_p_pow_mul_eq_add exists_tau_dvd_xi_sub_p_mul n
+  obtain ⟨a', z', hz'⟩ := z.exists_p_pow_mul_eq_add (ν := xi) ⟨0, by simp⟩ n
   have h_b : p ^ d * b =
       c + p ^ (d + m + k) * (p ^ n * a + tau ^ n * a') + p ^ (d + m + k) * mu ^ n * z' := by
-    linear_combination -hw + (p : Amax) ^ (d + m + k) * h_w
+    rw [← xi_mul_tau, algebraMap.coe_mul]
+    linear_combination -hw + (p : Amax) ^ (d + m + k) * (p ^ n * hz + (tau : Amax) ^ n * hz')
   refine ⟨d + m, c + p ^ (d + m + k) * (p ^ n * a + tau ^ n * a'), (z' : BPlus), ⟨z', rfl⟩, ?_⟩
   rw [pow_add, mul_assoc, hb]
   simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap Amax BPlus) h_b
@@ -567,13 +549,12 @@ lemma BPlus.dvd_of_thetaBPlus_frobEnd_eq_zero (y : BPlus) {ν : Ainf} {s : ℕ �
     (hν : ∀ {a : Ainf}, (∀ j : ℕ, theta (frobEnd^[s j] a) = 0) → ν ∣ a)
     (hθ : ∀ j : ℕ, thetaBPlus (frobEnd^[s j] y) = 0) :
     ↑ν ∣ y := by
-  -- Write `pⁿ y = a + pⁿ μ z` and transfer simultaneous-kernel divisibility from `A_inf` to `B⁺`.
-  obtain ⟨n, a, z, -, hy⟩ := y.exists_Ainf_approx 0 1
+  obtain ⟨n, a, z, hy⟩ := BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p epsTilt y
   refine (algebraMap Ainf BPlus).dvd_of_forall_iterate_map_eq_zero frobEnd frobEnd
     frobEnd_algebraMap ((valRingCp p).subtype.comp theta) thetaBPlus.toRingHom thetaBPlus_ainf
     (p := (p : Ainf)) (μ := mu) (map_natCast (algebraMap Ainf BPlus) p ▸ BPlus.isUnit_p)
     (fun j ↦ by rw [RingHom.comp_apply, theta_iterate_frobEnd_mu, map_zero])
-    ⟨n, a, p ^ n * z, by rw [map_natCast, hy, add_zero, pow_one]; ring⟩
+    ⟨n, a, z, by rw [map_natCast, mu_eq_tauCeti]; exact hy⟩
     (fun a ha ↦ hν fun j ↦ Subtype.ext (ha j)) hθ
 
 /-- For `y` in `B⁺`, `θ y = 0` if and only if `ξ` divides `y` in `B⁺`; that is, the kernel of
@@ -649,37 +630,26 @@ in `A_inf` such that `ξ ^ n` divides `p ^ m * x - r` in `B_dR⁺`. -/
 lemma BdRPlus.exists_Ainf_approx (x : BdRPlus) (n : ℕ) :
     ∃ m : ℕ, ∃ r : Ainf, (xi : BdRPlus) ^ n ∣ p ^ m * x - r := by
   -- approximate `x` by `z ∈ BPlus`, and `p ^ m * z` by `a` modulo `μ ^ n = (ξ τ) ^ n`
-  -- `hz : x - z = ξ ^ n * c`
   obtain ⟨z, c, hz⟩ := x.exists_xi_pow_dvd_sub n
-  obtain ⟨m, a, v, -, ha⟩ : ∃ (m : ℕ) (a : Ainf), ∃ v ∈ amaxImage,
-      p ^ m * z = a + p ^ m * mu ^ n * v := by
-    simpa using z.exists_Ainf_approx 0 n
+  obtain ⟨m, a, v, -, ha⟩ := z.exists_Ainf_approx 0 n
   refine ⟨m, a, ?_⟩
   -- in `B_dR⁺`, `p ^ m z = a + p ^ m ξ ^ n τ ^ n v`, as `μ = ξ τ`
   have h_z : (p : BdRPlus) ^ m * z = a + p ^ m * (xi ^ n * tau ^ n) * v := by
     simpa [← xi_mul_tau, mul_pow, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap BPlus BdRPlus) ha
-  -- so `p ^ m x - a = p ^ m (x - z) + p ^ m μ ^ n v`, and `ξ ^ n` divides `x - z`
-  have h_eq : (p : BdRPlus) ^ m * x - a = xi ^ n * (p ^ m * c + p ^ m * tau ^ n * v) := by
-    linear_combination (p : BdRPlus) ^ m * hz + h_z
-  rw [h_eq]
-  exact dvd_mul_right _ _
+  refine ⟨p ^ m * c + p ^ m * tau ^ n * v, ?_⟩
+  linear_combination (p : BdRPlus) ^ m * hz + h_z
 
 /-- For `x` in `B_dR⁺`, `θ x = 0` if and only if `ξ` divides `x`: the kernel of
 `θ : B_dR⁺ → ℂ_p` is `ξ B_dR⁺`. -/
 @[local simp ←]
 lemma thetaBdR_eq_zero_iff : thetaBdR x = 0 ↔ ↑xi ∣ x := by
-  -- `x = y + ξ c` with `y ∈ B⁺`; both sides of the statement for `x` are those for `y`, and there
-  -- the statement is `thetaBPlus_eq_zero_iff`
-  -- `hc : x - y = ξ ^ 1 * c`
-  obtain ⟨y, c, hc⟩ := x.exists_xi_pow_dvd_sub 1
-  have hx : x = y + xi * c := by linear_combination hc
-  have h_theta : thetaBdR x = thetaBPlus y := by simp [hx, theta_xi]
-  have h_dvd_y : (xi : BdRPlus) ∣ y ↔ (xi : BPlus) ∣ y := by
-    simpa only [pow_one] using xi_pow_dvd_iff (y := y) (n := 1)
-  have h_dvd : (xi : BdRPlus) ∣ x ↔ (xi : BPlus) ∣ y := by
-    rw [hx, dvd_add_left (dvd_mul_right _ _), h_dvd_y]
-  rw [h_theta, h_dvd, thetaBPlus_eq_zero_iff]
+  change thetaEquiv (AdicCompletion.evalOneₐ (span {(xi : BPlus)}) x) = 0 ↔ _
+  rw [map_eq_zero_iff thetaEquiv thetaEquiv.injective]
+  change x ∈ RingHom.ker (AdicCompletion.evalOneₐ (span {(xi : BPlus)})).toRingHom ↔ _
+  rw [AdicCompletion.ker_evalOneₐ_eq_map _ (Submodule.fg_span_singleton _),
+    Ideal.map_span, Set.image_singleton]
+  exact Ideal.mem_span_singleton (x := x) (y := (xi : BdRPlus))
 
 local instance : (span {(xi : BPlus)}).IsMaximal :=
   Ideal.Quotient.maximal_of_isField _
