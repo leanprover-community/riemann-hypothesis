@@ -316,10 +316,12 @@ def layerCol (x : T.Layer s w t) : C := (T.varEquiv.symm x).2
 
 variable {T s w t}
 
+/-- Applying `T.varEquiv` to the row and column of a variable `x` in layer `t` recovers `x`. -/
 theorem varEquiv_layerRow_layerCol (x : T.Layer s w t) :
     T.varEquiv (T.layerRow s w t x, T.layerCol s w t x) = x :=
   T.varEquiv.apply_symm_apply x
 
+/-- Any two variables in the same layer `t` have columns with the same sign `ε'`. -/
 theorem sign_layerCol_eq (x y : T.Layer s w t) :
     ε' (T.layerCol s w t x) = ε' (T.layerCol s w t y) :=
   congrArg Prod.snd (s.injective (x.property.right.trans y.property.right.symm))
