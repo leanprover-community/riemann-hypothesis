@@ -5,6 +5,7 @@ public import New.OneLift.HeckeValues.CharacterLiftNorm
 import New.Determinant.Twist.FitTwists
 import New.OneLift.ComparisonOperator.FirstFactors
 import New.UpperBound.Divisibility.ChainValuation
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The lift of a character: denominators, and one group ring element for all twists
@@ -82,13 +83,10 @@ lemma TameChar.IsIntegralMeasure.norm_sq {F : D.TameChar → ℂ} (hF : ϑ.IsInt
   refine ⟨α × α, inferInstance, fun (x, y) ↦ u x * (u y)⁻¹, fun (x, y) ↦ c x * star (c y),
     fun (x, y) ↦ mul_mem (h_int x) fun l _ hl j ↦ h_int y l hl (j.comp (starRingEnd ℂ)),
     fun ϑ' hQ ↦ ?_⟩
-  calc (‖F ϑ'‖ : ℂ) ^ 2 = F ϑ' * starRingEnd ℂ (F ϑ') := (mul_conj' _).symm
-    _ = ∑ x : α, ∑ y : α, c x * ϑ'.toAutChar.val (u x) *
-          starRingEnd ℂ (c y * ϑ'.toAutChar.val (u y)) := by
-      rw [eq_sum ϑ' hQ, map_sum, univ.sum_mul_sum]
-    _ = _ := by
-      simp only [sum_prod_type, map_mul, map_inv, Circle.coe_mul, coe_inv_eq_conj, RCLike.star_def]
-      exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ mul_mul_mul_comm ..
+  simp only [← mul_conj', eq_sum ϑ' hQ, map_sum]
+  simpa only [dotProduct, map_mul, map_inv, Circle.coe_mul, coe_inv_eq_conj, RCLike.star_def]
+    using (Matrix.mul_dotProduct_mul c (fun i ↦ (ϑ'.toAutChar.val (u i) : ℂ))
+      (fun i ↦ star (c i)) (fun i ↦ star (ϑ'.toAutChar.val (u i) : ℂ))).symm
 
 namespace CriticalPair
 
