@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Duality
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Satake.Recursion
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -757,43 +758,18 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1))
     {l : Rep.of ρ →ₗ[ℂ] ℂ} (hl : IsExponent (Rep.of ρ) (torusChar θ) l) {r : ℕ} (hr_le : r ≤ N) :
     ∀ j : ℕ, l (partialHecke ρ r j x) =
       esymm ((List.ofFn fun i : Fin N ↦ (θ i ϖ).val).drop r) j / w.q ^ j.choose 2 * l x := by
-  -- Descend in `r` from `r = N`. The count of hyperplanes for `ψ = l` becomes the
-  -- recursion `e_{j+1}(y_r, …) = e_{j+1}(y_{r+1}, …) + y_r e_j(y_{r+1}, …)`.
-  intro j
-  induction hr_le using Nat.decreasingInduction generalizing j with
-  | self => cases j <;> simp [partialHecke_zero_right hx, esymm]
-  | of_succ r hr ih =>
-    obtain _ | j := j
-    · simp [partialHecke_zero_right hx, esymm]
-    have hq : (w.q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr w.q_ne_zero
-    set t : Fin N → (LocField w)ˣ := mulSingle ⟨r, hr⟩ ϖ
-    -- the valuations of the entries of `t`, against the levels `i + 1 - (r + 1)` of the
-    -- parahoric subgroup that fixes `partialHecke ρ (r + 1) j x`
-    have h_levels : ∀ a b : Fin N, b < a → v (t b).val ≤ v (t a).val ∨
-        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 :=
-      fun a b hba ↦ valuation_mulSingle_le_or hϖ hr hba
-    -- the eigenvalue of the diagonal matrix with `ϖ` at `r`, on a vector fixed by the parahoric
-    have h_eigen : l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
-        θ ⟨r, hr⟩ ϖ / w.q ^ (N - (r + 1)) * l (partialHecke ρ (r + 1) j x) := by
-      simpa [t, coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, div_eq_mul_inv] using
-        hl.apply_monomial_translate hϖ (partialHecke_mem_levelSpace hx (m := r + 1) (j := j))
-          And.left 1 h_levels
-    -- divide the count of hyperplanes by `q ^ j`; the factors `q ^ (N - (r + 1))` cancel
-    have h_rec : l (partialHecke ρ r (j + 1) x) = l (partialHecke ρ (r + 1) (j + 1) x) +
-        θ ⟨r, hr⟩ ϖ / w.q ^ j * l (partialHecke ρ (r + 1) j x) := by
-      have h_count : (w.q ^ (N - (r + 1)) : ℂ) • l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
-          l ((w.q : ℂ) ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x)) :=
-        partialHecke_hyperplane_count_of_invariant hϖ hx ⟨r, hr⟩
-          (fun k hk _ ↦ hl.apply_proIwahori k hk) j
-      rw [h_eigen, map_smul, map_sub, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-        mul_div_cancel₀ _ (pow_ne_zero _ hq)] at h_count
-      have h_div := congrArg (· / (w.q : ℂ) ^ j) h_count
-      rw [mul_div_cancel_left₀ _ (pow_ne_zero _ hq), mul_div_right_comm] at h_div
-      exact eq_add_of_sub_eq' h_div.symm
-    rw [h_rec, ih, ih, List.drop_eq_getElem_cons (i := r) (by simpa using hr)]
-    -- `e_{j+1}(y_r ::ₘ s) = e_{j+1}(s) + y_r e_j(s)` and `(j + 1).choose 2 = j.choose 2 + j`
-    simp [esymm, sum_map_mul_left, Nat.choose, ← cons_coe, pow_add, div_eq_mul_inv]
-    ring
+  -- Feed the hyperplane count and the diagonal eigenvalue into the staged Satake recursion.
+  refine TauCeti.eq_esymm_div_pow_choose_two_smul (q := (w.q : ℂ)) (by exact_mod_cast w.q_ne_zero)
+    (y := fun i : Fin N ↦ (θ i ϖ).val) (w₀ := l x) (a := fun r j ↦ l (partialHecke ρ r j x))
+    (b := fun i j ↦ l (ρ (diagGL (mulSingle i ϖ)) (partialHecke ρ (i.val + 1) j x)))
+    (by simp [partialHecke_zero_right hx]) (by simp [partialHecke_top_eq_zero]) ?_ ?_ hr_le
+  · intro i j
+    simpa only [Fin.val_rev, map_smul, map_sub] using
+      partialHecke_hyperplane_count_of_invariant hϖ hx i (fun k hk _ ↦ hl.apply_proIwahori k hk) j
+  · intro i j
+    simpa [Fin.val_rev, coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, div_eq_mul_inv] using
+      hl.apply_monomial_translate hϖ (partialHecke_mem_levelSpace hx (m := i.val + 1) (j := j))
+        And.left 1 (fun _ _ hba ↦ valuation_mulSingle_le_or hϖ i.isLt hba)
 
 /-- For `k ≤ N` and a uniformiser `ϖ`, `partialCosets m k` equals `partialMinusculeCosets`. -/
 private lemma partialCosets_eq_tauCeti (hϖ : v ϖ.val = exp (-1)) {k : ℕ} (hk : k ≤ N) :
