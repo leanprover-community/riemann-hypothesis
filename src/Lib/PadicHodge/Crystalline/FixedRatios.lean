@@ -3,6 +3,8 @@ module
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.RingTheory.DiscreteValuationRing.AlgebraicRatio
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Ratio
 public import Lib.PadicHodge.Kisin.Bicommutant
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.TateSen
@@ -207,23 +209,6 @@ lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChart
     (by simp [aeval_algebraMap_apply]) h_xi_dvd m
   exact ⟨s, s.prop, hs⟩
 
-/-- If each `t l ∈ B⁺` approximates `a l ∈ BdRPlus` modulo `ξ ^ m`, then divisibility of
-`∑ l, t l * y l` by `c.E ^ m` in `B⁺` is equivalent to divisibility of `∑ l, a l * y l` by `ξ ^ m`
-in `BdRPlus`. -/
-private lemma Lift.Chart.E_pow_dvd_sum_iff_xi_pow_dvd {ι : Type*} [Fintype ι] {m : ℕ}
-    {a : ι → BdRPlus} {t : ι → BPlus}
-    (ht : ∀ l : ι, (xi : BdRPlus) ^ m ∣ algebraMap BPlus BdRPlus (t l) - a l) (y : ι → BPlus) :
-    algebraMap Ainf BPlus c.E ^ m ∣ ∑ l : ι, t l * y l ↔
-      (xi : BdRPlus) ^ m ∣ ∑ l : ι, a l * algebraMap BPlus BdRPlus (y l) := by
-  have h_sum : (xi : BdRPlus) ^ m ∣
-      ∑ l : ι, (algebraMap BPlus BdRPlus (t l) - a l) * algebraMap BPlus BdRPlus (y l) :=
-    Finset.dvd_sum fun l _ ↦ (ht l).mul_right _
-  calc _ ↔ algebraMap Ainf BPlus xi ^ m ∣ ∑ l : ι, t l * y l :=
-        (c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left
-    _ ↔ (xi : BdRPlus) ^ m ∣ algebraMap BPlus BdRPlus (∑ l : ι, t l * y l) :=
-        xi_pow_dvd_iff.symm
-    _ ↔ _ := dvd_iff_dvd_of_dvd_sub (by simpa [sub_mul, Finset.sum_sub_distrib] using h_sum)
-
 /-- Let `c` be a chart for `toGp` (`hc`): `c` is a Λ-algebra map Λ[[X]] → A_inf sending X to a
 Teichmüller lift z, and every g in G_p fixing Λ pointwise and fixing θ(z) lies in the image of
 `toGp`. Let `a l` be finitely many elements of the field fixed by `toGp Γ`, `y l ∈ B⁺`, and `f` a
@@ -238,32 +223,15 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
   -- Approximate each `a l` modulo `ξ ^ m` by an element of `c.bicommutant`, over which
   -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
   -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
-  choose t ht_mem ht using fun m l ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m
-  -- `c.extendToBPlus f` is linear over `c.bicommutant`, which contains `c.E` and the `t m l`
-  have h_pow (m : ℕ) :
-      (xi : BdRPlus) ^ m ∣ ∑ l, (a l : BdRPlus) * algebraMap BPlus BdRPlus (y l) →
-        (xi : BdRPlus) ^ m ∣
-          ∑ l, (a l : BdRPlus) * algebraMap BPlus BdRPlus (c.extendToBPlus f (y l)) := by
-    rw [← c.E_pow_dvd_sum_iff_xi_pow_dvd (ht m) y,
-      ← c.E_pow_dvd_sum_iff_xi_pow_dvd (ht m) fun l ↦ c.extendToBPlus f (y l)]
-    rintro ⟨u, hu⟩
-    refine ⟨c.extendToBPlus f u, ?_⟩
-    simpa [c.extendToBPlus_mul, pow_mem, ht_mem] using congrArg (c.extendToBPlus f) hu
-  -- in a DVR, divisibility is a comparison of valuations, tested on the powers of `ξ`
-  simpa [← IsDiscreteValuationRing.addVal_le_iff_dvd, prime_xi.irreducible,
-    ENat.forall_natCast_le_iff_le] using h_pow
-
-/-- If a nonzero `x` algebraic over the field `K ⊆ R` equals `z * v` with `z` in `R` and `v`
-integral over `R`, then `z` is a unit of `R`. -/
-lemma isUnit_of_isIntegral_eq_mul {K R L : Type*} [Field K] [CommRing R] [Field L] [Algebra K R]
-    [Algebra R L] [Algebra K L] [IsScalarTower K R L] [FaithfulSMul R L] {x v : L} {z : R}
-    (hx : IsIntegral K x) (hx₀ : x ≠ 0) (hv : IsIntegral R v) (hx_eq : x = algebraMap R L z * v) :
-    IsUnit z := by
-  -- `z` has the inverse `x⁻¹ * v` in the integral closure, and integral extensions reflect units
-  have h_faithful : FaithfulSMul R (integralClosure R L) := .tower_bot R _ L
-  refine .of_map (algebraMap R (integralClosure R L)) z
-    (.of_mul_eq_one ⟨x⁻¹ * v, hx.inv.tower_top.mul hv⟩ (Subtype.ext ?_))
-  simpa [mul_left_comm, inv_mul_eq_one₀ hx₀] using hx_eq
+  refine RingHom.sum_mul_dvd_sum_mul_of_forall_pow_dvd (algebraMap BPlus BdRPlus)
+    prime_xi.irreducible c.bicommutant.toSubmonoid (c.extendToBPlus f).toAddMonoidHom
+    (fun t ht x ↦ c.extendToBPlus_mul f ht x) (fun m x hx ↦ ?_) Finset.univ
+    (fun l ↦ (a l : BdRPlus)) (fun m l _ ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m) y
+  -- `ξ ^ m` is associated to `c.E ^ m`, which lies in `c.bicommutant`
+  obtain ⟨u, rfl⟩ : algebraMap Ainf BPlus c.E ^ m ∣ x :=
+    (c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left.2 (xi_pow_dvd_iff.1 hx)
+  refine xi_pow_dvd_iff.2 ((c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left.1 ?_)
+  exact ⟨c.extendToBPlus f u, by simp [c.extendToBPlus_mul, pow_mem]⟩
 
 /-- Let `c` be a chart for `j = 𝒥.toGp`, let `a` lie in the field fixed by `j Γ`, and let
 `B, C ∈ B⁺` satisfy `B = a C` in `B_dR`. Then the `i`-th extended coordinates of the chart satisfy
@@ -306,40 +274,6 @@ namespace Lift.Chart
 
 variable {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
 
-/-- Let `c` be a chart over the prime `p`, let `m : ℕ` and `γ, u : Fin 2 → B⁺`, and let
-`w : Fin 2 → W(𝔽_{p^f})`, where `f = c.f` and `z = c.z`, be such that
-`p ^ m * γ l = w l + z * u l` in `B⁺` for `l = 0, 1`. If `γ 0 = a γ 1` in `B_dR` for some
-`a ∈ Q̄_p`, and `γ 0`, `γ 1` are not both divisible by `z`, then `a w 1 = w 0` in `B_dR`. -/
-private lemma mul_wittFq_eq_of_pow_mul_eq
-    (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
-    (hγa : algebraMap BPlus BdR (γ 0) =
-      algebraMap (PadicAlgCl p) BdR a * algebraMap BPlus BdR (γ 1))
-    {m : ℕ} {w : Fin 2 → WittFq c.f} {u : Fin 2 → BPlus}
-    (h_dec : ∀ l : Fin 2, p ^ m * γ l =
-      Chart.ainfToBPlus (algebraMap (WittFq c.f) Ainf (w l)) + Chart.ainfToBPlus c.z * u l) :
-    (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) := by
-  have hw_int (v : WittFq c.f) : IsIntegral ℚ_[p] ((v : Ainf) : BdR) :=
-    (IsIntegral.of_finite ℤ_[p] _).algebraMap.algebraMap.tower_top
-  have ha_int : IsIntegral ℚ_[p] (a : BdR) := (isIntegral ℚ_[p] a).algebraMap
-  -- `a w 1 - w 0` is algebraic over `ℚ_[p]` and, by `hγa` and `h_dec`, a multiple of `z`;
-  -- if it were not zero, `z` would be a unit of `BPlus` and would divide `γ`
-  by_contra h_ne
-  -- `w 0 + z u 0 = p ^ m γ 0 = a p ^ m γ 1 = a (w 1 + z u 1)`
-  have h_dec_BdR (l : Fin 2) : (p : BdR) ^ m * (γ l : BdR) =
-      ((w l : Ainf) : BdR) + ((c.z : Ainf) : BdR) * (u l : BdR) := by
-    simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BPlus BdR) (h_dec l)
-  have h_eq : (a : BdR) * ((w 1 : Ainf) : BdR) - ((w 0 : Ainf) : BdR) =
-      ((c.z : Ainf) : BdR) * ((u 0 : BdR) - (u 1 : BdR) * (a : BdR)) := by
-    linear_combination h_dec_BdR 0 - (a : BdR) * h_dec_BdR 1 - (p : BdR) ^ m * hγa
-  have h_alg : IsIntegral ℚ_[p] ((a : BdR) * (w 1 : Ainf) - (w 0 : Ainf)) :=
-    (ha_int.mul (hw_int _)).sub (hw_int _)
-  have h_int : IsIntegral BPlus ((u 0 : BdR) - u 1 • (a : BdR)) :=
-    isIntegral_algebraMap.sub (ha_int.tower_top.smul (u 1))
-  have hz_unit : IsUnit (Chart.ainfToBPlus c.z : BPlus) :=
-    isUnit_of_isIntegral_eq_mul h_alg (sub_ne_zero.mpr h_ne) h_int
-      (by simpa [smul_def, ← IsScalarTower.algebraMap_apply] using h_eq)
-  exact h_not_dvd (Pi.isUnit_iff.mpr fun _ ↦ hz_unit).dvd
-
 /-- Let `γ 0, γ 1` lie in `c.bicommutant`, not both divisible by `z = c.z`, with `γ 0 = a γ 1` in
 `B_dR` for some `a ∈ Q̄_p`. Here `c.bicommutant` is the ring S_B of elements of `B⁺` commuting with
 every `c.S`-linear map of `B⁺` that keeps the image of A_max, and `z` is the image of `X` under the
@@ -358,9 +292,16 @@ lemma exists_wittFq_mul_eq_of_eq_mul
         Chart.ainfToBPlus (algebraMap (WittFq c.f) Ainf w) + Chart.ainfToBPlus c.z * u :=
     (Filter.eventually_all.mpr fun l ↦ c.eventually_exists_pow_mul_eq_add_z_mul (hγ_mem l)).exists
   choose w u _ h_dec using hm
+  have hw_int (v : WittFq c.f) : IsIntegral ℚ_[p] ((v : Ainf) : BdR) :=
+    (IsIntegral.of_finite ℤ_[p] _).algebraMap.algebraMap.tower_top
+  have h_dec_BdR (l : Fin 2) : algebraMap BPlus BdR ((p : BPlus) ^ m * γ l) =
+      ((w l : Ainf) : BdR) + algebraMap BPlus BdR (Chart.ainfToBPlus c.z * u l) := by
+    simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BPlus BdR) (h_dec l)
   -- `a w 1 = w 0`: the difference is algebraic over `ℚ_[p]` and a multiple of `z`
   have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) :=
-    mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
+    IsIntegral.mul_eq_of_isIntegral_of_mul_eq_add_mul (K := ℚ_[p])
+      ((isIntegral ℚ_[p] a).algebraMap) (hw_int _) (hw_int _)
+      (fun hu ↦ h_not_dvd (Pi.isUnit_iff.mpr fun _ ↦ hu).dvd) hγa (h_dec_BdR 0) (h_dec_BdR 1)
   -- `w 1 ≠ 0`: otherwise `w 0 = 0` too, and `z` would divide `p ^ m * γ l`, hence `γ`
   refine ⟨w 0, w 1, fun hw₁_zero ↦ h_not_dvd ?_, h_aw⟩
   have hw₀_zero : algebraMap (WittFq c.f) Ainf (w 0) = 0 := by simpa [hw₁_zero] using h_aw.symm
