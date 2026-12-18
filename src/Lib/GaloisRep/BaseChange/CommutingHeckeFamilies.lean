@@ -445,10 +445,8 @@ private lemma levelSpace_eq_inf_of_isLocalRetraction {N : Subgroup (Gf E n)}
   have hk_off : k * (a (r k))⁻¹ ∈ trivialOn n S ⊓ L := ⟨h_ker.le hk_ker, hk_L⟩
   have h_fix_local : π (a (r k)) v = v := by
     simpa using mem_levelSpace.1 hv_local ⟨r k, hk_local⟩
-  calc π k v = π (k * (a (r k))⁻¹) (π (a (r k)) v) := by
-        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
-    _ = π (k * (a (r k))⁻¹) v := by rw [h_fix_local]
-    _ = (1 : ℂ) • v := mem_levelSpace.1 hv_off ⟨k * (a (r k))⁻¹, hk_off⟩
+  simpa only [map_mul, mul_apply_eq_comp, π.inv_apply_eq_iff.mpr h_fix_local.symm] using!
+    mem_levelSpace.1 hv_off ⟨k * (a (r k))⁻¹, hk_off⟩
 
 /-- If `a : A →* Gf E n` lands in `supportedOn n S` and `w` is a split place outside `S ∪ S̄`, then
 for every `i : ℕ`, the spherical Hecke operator `heckeSplit π hw i` commutes with every `π (a g)`
