@@ -430,6 +430,8 @@ variable {n w} (hw : star w ≠ w)
 field at `w`. Here `hw` is a proof that `star w ≠ w`. -/
 noncomputable def heckePolyOp : ℂ → Module.End ℂ W := heckePolyEval n w (heckeSplit π hw)
 
+/-- Evaluating the Hecke polynomial operator `heckePolyOp π hw X` on `y` gives
+`∑ i ≤ Fintype.card n, ((-X) ^ i * w.q ^ i.choose 2) • heckeSplit π hw i y`. -/
 lemma heckePolyOp_apply (X : ℂ) (y : W) :
     heckePolyOp π hw X y =
       ∑ i ∈ Finset.range (Fintype.card n + 1),
