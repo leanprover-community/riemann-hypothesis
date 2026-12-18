@@ -92,64 +92,114 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
-/-- For a form `T` of shape `𝔰` over `A`, a size structure `S : Size T`, a size `c : ℕ`, matrices
-`M`, `M'` over `𝔰.BesselIndex`, a unit `r : Aˣ`, vectors `ω`, `ζ`, `ζ'`, `ω₀'`, `f'`, and scalars
-`α`, `μ`, suppose that `α` has size `kα`, `r⁻¹ μ` has size `kμ`, `M' f'` has size `c`,
-`r⁻¹ (M ζ - M' ζ')` has size `c`, and `r⁻¹ (M (ω - α ζ) - M' ω₀')` has size `k₀`. If `k` is at least
-each of `k₀`, `kα + c`, and `kμ + c`, then `r⁻¹ (M ω - M' (α ζ' + (ω₀' - μ f')))` has size
-`k + 2`. -/
-private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
-    {ω ζ ζ' ω₀' f' : 𝔰.BesselIndex → A} {α μ : A} {kα kμ k₀ k : ℕ}
-    (hα : α ∈ S.ofSize kα) (hμ : r⁻¹.val * μ ∈ S.ofSize kμ) (hf' : M' *ᵥ f' ∈ S.vecsOfSize c)
-    (hζ : r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize c)
-    (hω₀ : r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') ∈ S.vecsOfSize k₀)
-    (hk₀ : k₀ ≤ k) (hkα : kα + c ≤ k) (hkμ : kμ + c ≤ k) :
-    r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) ∈ S.vecsOfSize (k + 2) := by
-  have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
-      r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') -
-        (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
-    simp only [mulVec_add, mulVec_sub, mulVec_smul]
-    module
-  have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (kα + c) :=
-    smul_mem_vecsOfSize (neg_mem_ofSize hα) hζ
-  have h_frame_term : (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (kμ + c) :=
-    smul_mem_vecsOfSize hμ hf'
-  rw [h_terms]
-  exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀ (by omega))
-    (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
-      (mem_vecsOfSize_mono h_frame_term hkμ))
+/-- The `b`-th hyperbolic frame vector `e_b` for `b < ϱ`, extended by `0` for `b ≥ ϱ` so it can
+be passed to Tau Ceti's `TauCeti.GramSize` flag API. -/
+private def frameBasis (b : ℕ) : 𝔰.BesselIndex → A :=
+  if h : b < 𝔰.ϱ then Pi.single (inl ⟨b, h⟩) 1 else 0
+
+omit [StarRing A] [IsHermitianUnit T.splitGram] in
+private lemma frameBasis_of_lt {b : ℕ} (hb : b < 𝔰.ϱ) :
+    frameBasis (A := A) (𝔰 := 𝔰) b = Pi.single (inl ⟨b, hb⟩) 1 := by
+  simp [frameBasis, hb]
 
 omit [IsHermitianUnit T.splitGram] in
-/-- Let `f` be a lift of `e_a = Pi.single (inl a) 1` in `Y^(a)` with `g⁻¹ f` of size `c`, and
-let `ζ` be orthogonal below `a` with `ζ (eStar a) = 1` and `g⁻¹ ζ` of size `c`. If `ω` is
-orthogonal below `a` with `g⁻¹ ω` of size `i`, then `α = ω (eStar a)` has size `c + i + 3`, and
-`ω - α • ζ` is orthogonal below `a + 1` with `g⁻¹ (ω - α • ζ)` of size `c + i + 3 + c + 1`. -/
-private lemma sub_smul_isOrthogonalBelow_succ {f ζ ω : 𝔰.BesselIndex → A} {i : ℕ}
-    (hf : CongrBelow a (Pi.single (inl a) 1) f) (hf_len : S.LengthLeAt g c f)
-    (hζ : IsOrthogonalBelow a ζ) (hζ_one : ζ (eStar a) = 1) (hζ_len : S.LengthLeAt g c ζ)
-    (hω : IsOrthogonalBelow a ω) (hω_len : S.LengthLeAt g i ω) :
-    ω (eStar a) ∈ S.ofSize (c + i + 3) ∧
-      IsOrthogonalBelow (a + 1) (ω - ω (eStar a) • ζ) ∧
-      S.LengthLeAt g (c + i + 3 + c + 1) (ω - ω (eStar a) • ζ) := by
-  have hα_size : ω (eStar a) ∈ S.ofSize (c + i + 3) := by
-    have h_form : star (g⁻¹.val.val *ᵥ f) ⬝ᵥ T.splitGram *ᵥ g⁻¹.val.val *ᵥ ω = ω (eStar a) := by
-      rw [U.form_mulVec_mulVec, hf.form_eq_left hω a.is_lt.le]
-      simp
-    rw [← h_form]
-    exact form_mem_ofSize hf_len hω_len
-  refine ⟨hα_size, fun b hb ↦ ?_, ?_⟩
-  · obtain hb | hb := Nat.lt_succ_iff_lt_or_eq.1 hb
-    · simp [hω b hb, hζ b hb]
-    · simp [Fin.ext hb, hζ_one]
-  · simpa only [LengthLeAt, mulVec_sub, mulVec_smul] using
-      sub_mem_vecsOfSize (mem_vecsOfSize_mono hω_len) (smul_mem_vecsOfSize hα_size hζ_len)
+private lemma star_frameBasis_dotProduct_splitGram {b : ℕ} (hb : b < 𝔰.ϱ)
+    (ω : 𝔰.BesselIndex → A) :
+    star (frameBasis (A := A) (𝔰 := 𝔰) b) ⬝ᵥ T.splitGram *ᵥ ω = ω (eStar ⟨b, hb⟩) := by
+  rw [frameBasis_of_lt hb]
+  simp [Pi.star_single, splitGram_mulVec_apply (inl ⟨b, hb⟩) hb]
+
+omit [IsHermitianUnit T.splitGram] in
+private lemma isOrthogonalBelow_iff_forall_dotProduct {l : ℕ} (hl : l ≤ 𝔰.ϱ)
+    {ω : 𝔰.BesselIndex → A} :
+    (∀ b < l, star (frameBasis (A := A) (𝔰 := 𝔰) b) ⬝ᵥ T.splitGram *ᵥ ω = 0) ↔
+      IsOrthogonalBelow l ω := by
+  constructor
+  · intro h b hb
+    simpa [star_frameBasis_dotProduct_splitGram b.is_lt] using h b.val hb
+  · intro h b hb
+    rw [star_frameBasis_dotProduct_splitGram (hb.trans_le hl)]
+    exact h ⟨b, hb.trans_le hl⟩ hb
+
+omit [StarRing A] [IsHermitianUnit T.splitGram] in
+private lemma sub_mem_span_frameBasis_iff_congrBelow {l : ℕ} (hl : l ≤ 𝔰.ϱ)
+    {ω ω' : 𝔰.BesselIndex → A} :
+    ω - ω' ∈ Submodule.span A (frameBasis (A := A) (𝔰 := 𝔰) '' Set.Iio l) ↔
+      CongrBelow l ω ω' := by
+  constructor
+  · intro h k hk
+    have h_zero : (ω - ω') k = 0 := by
+      refine Submodule.span_induction (p := fun v _ ↦ v k = 0) ?_ rfl
+        (fun x y _ _ hx hy ↦ by simp [hx, hy]) (fun c x _ hx ↦ by simp [hx]) h
+      rintro _ ⟨b, hb, rfl⟩
+      rw [frameBasis_of_lt (hb.trans_le hl)]
+      refine Pi.single_eq_of_ne (ne_of_apply_ne level ?_) _
+      exact (lt_of_lt_of_le hb hk).ne'
+    exact (sub_eq_zero.mp h_zero).symm
+  · intro h
+    have h_eq : ω - ω' = ∑ b ∈ univ.filter (fun b : Fin 𝔰.ϱ ↦ b.val < l),
+        (ω (inl b) - ω' (inl b)) • frameBasis (A := A) (𝔰 := 𝔰) b.val := by
+      ext k
+      simp only [Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      obtain hk | hk := le_or_gt l (level k)
+      · rw [h k hk, sub_self, eq_comm]
+        refine Finset.sum_eq_zero fun b hb ↦ ?_
+        have hbl : b.val < l := (Finset.mem_filter.mp hb).2
+        rw [frameBasis_of_lt b.is_lt, Pi.single_eq_of_ne (ne_of_apply_ne level
+          (lt_of_lt_of_le hbl hk).ne'), mul_zero]
+      · obtain ⟨b, hbl, rfl⟩ := exists_eq_inl_of_level_lt hk hl
+        rw [Finset.sum_eq_single b]
+        · rw [frameBasis_of_lt b.is_lt, Pi.single_eq_same, mul_one]
+        · intro b' _ hb'
+          rw [frameBasis_of_lt b'.is_lt, Pi.single_eq_of_ne (by simpa using hb'.symm), mul_zero]
+        · intro hb
+          exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hbl⟩) hb
+    rw [h_eq]
+    refine Submodule.sum_mem _ fun b hb ↦ Submodule.smul_mem _ _ ?_
+    exact Submodule.subset_span ⟨b.val, (Finset.mem_filter.mp hb).2, rfl⟩
+
+omit [IsHermitianUnit T.splitGram] in
+private lemma toGramSize_inducedLengthLe_iff {l : ℕ} (hl : l ≤ 𝔰.ϱ) {y : 𝔰.BesselIndex → A} :
+    S.toGramSize.InducedLengthLe (frameBasis (A := A) (𝔰 := 𝔰)) l g.val c y ↔
+      S.InducedLengthLe g l c y := by
+  simp only [TauCeti.GramSize.inducedLengthLe_iff, TauCeti.GramSize.lengthLeAt_iff,
+    InducedLengthLe, LengthLeAt, sub_mem_span_frameBasis_iff_congrBelow hl,
+    S.toGramSize.mem_vecsOfSize]
+  rfl
+
+omit [IsHermitianUnit T.splitGram] in
+private lemma toGramSize_agreesWithLift_iff {l : ℕ} (hl : l ≤ 𝔰.ϱ) {g' : T.G}
+    {ω : 𝔰.BesselIndex → A} :
+    S.toGramSize.AgreesWithLift (frameBasis (A := A) (𝔰 := 𝔰)) l r g.val g'.val i ω ↔
+      S.AgreesModulo r g g' l i ω := by
+  simp only [TauCeti.GramSize.agreesWithLift_iff, AgreesModulo,
+    sub_mem_span_frameBasis_iff_congrBelow hl, S.toGramSize.mem_vecsOfSize]
+  rfl
+
+omit [IsHermitianUnit T.splitGram] in
+private lemma toGramSize_lengthsDifferLe_iff {l : ℕ} (hl : l ≤ 𝔰.ϱ) {g' : T.G} {t : ℕ} :
+    S.toGramSize.LengthsDifferLe (frameBasis (A := A) (𝔰 := 𝔰)) l r g.val g'.val t ↔
+      S.GaugesDifferLe r g g' l t := by
+  simp only [TauCeti.GramSize.lengthsDifferLe_iff, TauCeti.GramSize.lengthLeAt_iff,
+    GaugesDifferLe, LengthLeAt, isOrthogonalBelow_iff_forall_dotProduct hl,
+    toGramSize_agreesWithLift_iff hl, S.toGramSize.mem_vecsOfSize]
+  rfl
+
+omit [IsHermitianUnit T.splitGram] in
+private lemma toGramSize_hasShortDual_iff {g' : T.G} :
+    S.toGramSize.HasShortDual (frameBasis (A := A) (𝔰 := 𝔰)) a.val r g.val g'.val c ↔
+      S.HasShortDual r g g' a c := by
+  simp only [TauCeti.GramSize.hasShortDual_iff, TauCeti.GramSize.lengthLeAt_iff, HasShortDual,
+    LengthLeAt, isOrthogonalBelow_iff_forall_dotProduct a.is_lt.le,
+    star_frameBasis_dotProduct_splitGram a.is_lt, toGramSize_agreesWithLift_iff a.is_lt.le,
+    S.toGramSize.mem_vecsOfSize]
+  rfl
 
 namespace GaugesDifferLe
 
 variable {g' : T.G} {t : ℕ} (hr_star : star r.val = r) (hr_size : ↑r ∈ S.ofSize 1)
 include hr_star hr_size
 
-omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
 orthogonal to e_0, …, e_(l-1) modulo the span of these. Assume that the class of
 e_a = `Pi.single (inl a) 1` in Y^(a) has lifts f, f' with g⁻¹ f and g'⁻¹ f' of size c. Assume also
@@ -160,35 +210,20 @@ they differ by at most L^(t + 4 c + 12) modulo r on Y^(a). -/
 lemma of_succ (hg : S.InducedLengthLe g a c (Pi.single (inl a) 1))
     (hg' : S.InducedLengthLe g' a c (Pi.single (inl a) 1)) (h_dual : S.HasShortDual r g g' a c)
     (h : S.GaugesDifferLe r g g' (a + 1) t) : S.GaugesDifferLe r g g' a (t + (4 * c + 12)) := by
-  -- Write ω = α ζ + ω₀ with α = ⟨e_a, ω⟩, so that ω₀ is orthogonal to e_a. The class of ω₀ in
-  -- Y^(a+1) has a lift ω₀' with g'⁻¹ ω₀' close to g⁻¹ ω₀ modulo r. Pairing with the dual ζ bounds
-  -- μ / r, where μ is the coefficient of e_a in ω₀' - ω₀, and α ζ' + ω₀' - μ f' is the lift of ω,
-  -- where f' is the short lift of e_a at g'.
-  intro i ω hω hω_len
-  obtain ⟨f, hf, hf_len⟩ : ∃ f, CongrBelow a (Pi.single (inl a) 1) f ∧ S.LengthLeAt g c f := hg
-  obtain ⟨f', hf', hf'_len⟩ :
-      ∃ f', CongrBelow a (Pi.single (inl a) 1) f' ∧ S.LengthLeAt g' c f' := hg'
-  obtain ⟨ζ, hζ, hζ_one, hζ_len, ζ', hζ', hζ_agree⟩ : ∃ ζ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧
-      S.LengthLeAt g c ζ ∧ S.AgreesModulo r g g' a c ζ := h_dual
-  set α : A := ω (eStar a)
-  set ω₀ : 𝔰.BesselIndex → A := ω - α • ζ with hω₀
-  obtain ⟨hα_size, hω₀_orth, hω₀_len⟩ :=
-    sub_smul_isOrthogonalBelow_succ hf hf_len hζ hζ_one hζ_len hω hω_len
-  obtain ⟨ω₀', hω₀', hω₀_agree⟩ : S.AgreesModulo r g g' (a + 1) (c + i + 3 + c + 1 + t) ω₀ :=
-    h _ ω₀ hω₀_orth hω₀_len
-  set μ : A := ω₀' (inl a) - ω₀ (inl a) with hμ
-  have hμ_size : r⁻¹.val * μ ∈ S.ofSize (c + (c + i + 3 + c + 1 + t) + 6) := by
-    rw [hμ, ← hω₀'.form_sub_form (T := T) hω₀_orth hζ hζ_one hζ', ← U.form_mulVec_mulVec g'⁻¹,
-      ← U.form_mulVec_mulVec g⁻¹ ζ]
-    exact form_sub_form_mem_ofSize hr_star hr_size hζ_len hζ_agree (mem_vecsOfSize_mono hω₀_len)
-      hω₀_agree
-  refine ⟨α • ζ' + (ω₀' - μ • f'), fun k hk ↦ ?_, ?_⟩
-  · rw [Pi.add_apply, hω₀'.sub_smul hf' k hk]
-    simp [hω₀, hζ' k hk]
-  · exact mem_vecsOfSize_mono (diff_decomp_mem_vecsOfSize hα_size hμ_size hf'_len hζ_agree
-      hω₀_agree (k := c + (c + i + 3 + c + 1 + t) + 6 + c) (by omega) (by omega) (by omega))
+  have he : ∀ b < a.val, ∀ b' ≤ a.val,
+      star (frameBasis (A := A) (𝔰 := 𝔰) b) ⬝ᵥ T.splitGram *ᵥ frameBasis b' = 0 := by
+    intro b hb b' hb'
+    rw [star_frameBasis_dotProduct_splitGram (hb.trans a.is_lt),
+      frameBasis_of_lt (hb'.trans_lt a.is_lt), Pi.single_eq_of_ne (by simp)]
+  have h_res := ((toGramSize_lengthsDifferLe_iff a.is_lt).mpr h).of_succ
+    IsHermitianUnit.conjTranspose_eq g.property g'.property hr_star hr_size he
+    ((toGramSize_inducedLengthLe_iff a.is_lt.le).mpr (by simpa [frameBasis_of_lt a.is_lt] using hg))
+    ((toGramSize_inducedLengthLe_iff a.is_lt.le).mpr
+      (by simpa [frameBasis_of_lt a.is_lt] using hg'))
+    (toGramSize_hasShortDual_iff.mpr h_dual)
+  rw [add_assoc] at h_res
+  exact (toGramSize_lengthsDifferLe_iff a.is_lt.le).mp h_res
 
-omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries, r a self-adjoint unit of size 1 and j ≤ ϱ. For each a < j, let the
 class of e_a = `Pi.single (inl a) 1` in Y^(a) have lifts f, f' with g⁻¹ f and g'⁻¹ f' of size c. Let
 e_a also have a short dual ζ in Y^(a): ⟨e_a, ζ⟩ = 1, and g⁻¹ ζ and (g⁻¹ ζ - g'⁻¹ ζ') / r have size c
@@ -200,16 +235,20 @@ lemma on_whole_space_of_hasShortDual (hj : j ≤ 𝔰.ϱ)
     (hg' : ∀ a : Fin 𝔰.ϱ, a.val < j → S.InducedLengthLe g' a c (Pi.single (inl a) 1))
     (h_dual : ∀ a : Fin 𝔰.ϱ, a.val < j → S.HasShortDual r g g' a c)
     (h : S.GaugesDifferLe r g g' j t) : S.GaugesDifferLe r g g' 0 (t + (4 * c + 12) * j) := by
-  induction j generalizing t with
-  | zero => simpa using h
-  | succ j ih =>
-    lift j to Fin 𝔰.ϱ using hj
-    have hj_lt : j.val < j.val + 1 := j.val.lt_succ_self
-    have h_step : S.GaugesDifferLe r g g' j (t + (4 * c + 12)) :=
-      h.of_succ hr_star hr_size (hg j hj_lt) (hg' j hj_lt) (h_dual j hj_lt)
-    rw [show t + (4 * c + 12) * (j.val + 1) = t + (4 * c + 12) + (4 * c + 12) * j.val by ring]
-    exact ih j.is_lt.le (fun a ha ↦ hg a (ha.trans hj_lt)) (fun a ha ↦ hg' a (ha.trans hj_lt))
-      (fun a ha ↦ h_dual a (ha.trans hj_lt)) h_step
+  have he : ∀ b < j, ∀ b' < j,
+      star (frameBasis (A := A) (𝔰 := 𝔰) b) ⬝ᵥ T.splitGram *ᵥ frameBasis b' = 0 := by
+    intro b hb b' hb'
+    rw [star_frameBasis_dotProduct_splitGram (hb.trans_le hj),
+      frameBasis_of_lt (hb'.trans_le hj), Pi.single_eq_of_ne (by simp)]
+  exact (toGramSize_lengthsDifferLe_iff (Nat.zero_le _)).mp
+    (((toGramSize_lengthsDifferLe_iff hj).mpr h).zero_of_hasShortDual
+      IsHermitianUnit.conjTranspose_eq g.property g'.property hr_star hr_size he
+      (fun a ha ↦
+        ⟨(toGramSize_inducedLengthLe_iff (ha.trans_le hj).le).mpr
+            (by simpa [frameBasis_of_lt (ha.trans_le hj)] using hg ⟨a, ha.trans_le hj⟩ ha),
+          (toGramSize_inducedLengthLe_iff (ha.trans_le hj).le).mpr
+            (by simpa [frameBasis_of_lt (ha.trans_le hj)] using hg' ⟨a, ha.trans_le hj⟩ ha),
+          toGramSize_hasShortDual_iff.mpr (h_dual ⟨a, ha.trans_le hj⟩ ha)⟩))
 
 end GaugesDifferLe
 
@@ -218,20 +257,10 @@ the lengths at g and g x differ by at most L^i modulo r on the whole space. Then
 size i + 4. Size i means entries in `S.ofSize i`, for the scale L of `S`. -/
 lemma GaugesDifferLe.hasMatrixSize_sub_one (hr_star : star r.val = r)
     (h : S.GaugesDifferLe r g (g * x) 0 i) :
-    S.HasMatrixSize (i + 4) (r⁻¹.val • ((x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) - 1)) := by
-  -- At level zero the flag span is trivial and each class has a unique lift.
-  have h_lengths : S.toGramSize.LengthsDifferLe (fun _ ↦ 0) 0 r g.val (g * x).val i := by
-    apply TauCeti.GramSize.lengthsDifferLe_iff.mpr
-    intro k ω _ hω
-    obtain ⟨ω', h_congr, h_agree⟩ :=
-      h k ω (fun b hb ↦ (Nat.not_lt_zero b.val hb).elim)
-        (S.toGramSize.mem_vecsOfSize.mp (TauCeti.GramSize.lengthLeAt_iff.mp hω))
-    have h_eq : ω' = ω := funext fun a ↦ h_congr a (Nat.zero_le _)
-    subst ω'
-    exact TauCeti.GramSize.agreesWithLift_iff.mpr
-      ⟨ω, by simp, S.toGramSize.mem_vecsOfSize.mpr h_agree⟩
-  exact S.toGramSize.mem_matsOfSize.mp
-    (h_lengths.smul_sub_one_mem_matsOfSize IsHermitianUnit.isUnit x.property hr_star)
+    S.HasMatrixSize (i + 4) (r⁻¹.val • ((x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) - 1)) :=
+  S.toGramSize.mem_matsOfSize.mp
+    (((toGramSize_lengthsDifferLe_iff (Nat.zero_le _)).mpr h).smul_sub_one_mem_matsOfSize
+      IsHermitianUnit.isUnit x.property hr_star)
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
