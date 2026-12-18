@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -56,27 +57,33 @@ open Matrix NumberField Function ComplexConjugate IsAlgClosed Module Real Finset
 open LinearMap Space «GL» LevelPlaces.LevelForm Selmer IsUltrametricDist
 open scoped ComplexOrder
 
-/-- Let `u : U → V` be an injective linear map of finite-dimensional complex inner product spaces,
-`pr` the orthogonal projection of `V` to the range of `u`, and `T` an operator on `V`. The
-determinant of `pr T` on the range of `u`, times `u.normDet ^ 2 = det (u* u)`, is `det (u* T u)`. -/
+/-- Let `u : U → V` be a linear map of finite-dimensional complex inner product spaces and
+`T` an operator on `V`. The determinant of `T` compressed to the range of `u`, times the Gram
+determinant `u.normDet ^ 2`, is `det (u* T u)`. -/
 lemma normDet_sq_mul_det_compression {U V : Type}
     [NormedAddCommGroup U] [InnerProductSpace ℂ U] [Module.Finite ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Function.Injective u) :
+    (T : End ℂ V) {u : U →ₗ[ℂ] V} :
     u.normDet ^ 2 * (u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range).det =
       (u.adjoint ∘ₗ T ∘ₗ u).det := by
-  -- `u*` kills the orthogonal complement of the range, so `u* u (u⁻¹ pr T u) = u* T u`.
-  let e : U ≃ₗ[ℂ] u.range := .ofInjective u hu
-  let S : End ℂ u.range := u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range
-  have h_apply (z : u.range) : u (e.symm z) = z := congrArg Subtype.val (e.apply_symm_apply z)
-  have h_comp : u.adjoint ∘ₗ T ∘ₗ u =
-      (u.adjoint ∘ₗ u) ∘ₗ (e.symm.toLinearMap ∘ₗ S ∘ₗ e.symm.symm.toLinearMap) := by
-    refine LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_
-    have h_proj : inner ℂ (u x) (u.range.starProjection (T (u y))) = inner ℂ (u x) (T (u y)) :=
-      u.range.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨u x, x, rfl⟩ (T (u y))
-    simpa [adjoint_inner_right, h_apply, S, e] using h_proj.symm
-  rw [h_comp, det_comp, LinearMap.det_conj, ← normDet_sq, RCLike.ofReal_pow]
-  rfl
+  let : CompleteSpace U := FiniteDimensional.completeSpace ℂ U
+  let : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  let T' : V →L[ℂ] V := LinearMap.toContinuousLinearMap T
+  let u' : U →L[ℂ] V := LinearMap.toContinuousLinearMap u
+  have h_range : (T'.compression u.range.subtypeL).toLinearMap =
+      u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range := by
+    apply LinearMap.ext
+    intro x
+    change T'.compression u.range.subtypeL x = u.range.orthogonalProjectionOnto (T x)
+    rw [ContinuousLinearMap.compression_apply, u.range.adjoint_subtypeL]
+    rfl
+  have h_pullback : (T'.compression u').toLinearMap = u.adjoint ∘ₗ T ∘ₗ u := by
+    simp only [T', u', ContinuousLinearMap.compression_def, ContinuousLinearMap.toLinearMap_comp,
+      ← adjoint_toContinuousLinearMap, coe_toContinuousLinearMap]
+  have h := T'.normDet_sq_mul_det_compression_range u'
+  change ((u.normDet ^ 2 : ℝ) : ℂ) * (T'.compression u.range.subtypeL).toLinearMap.det =
+    (T'.compression u').toLinearMap.det at h
+  simpa only [h_range, h_pullback, Complex.ofReal_pow] using h
 
 /-- A determinant is the product of the eigenvalues. So if `‖f α‖ ≤ B` for every eigenvalue `α` of
 `u` (`h_eigen`), then `‖f u.det‖ ≤ B ^ finrank ℂ L`, for the ring map `f : ℂ →+* K` into a normed
@@ -656,7 +663,7 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq :
     refine LinearMap.ext fun y ↦ ext_inner_left ℂ fun y' ↦ ?_
     rw [LinearMap.smul_apply, inner_smul_right, ← h_inner]
     exact (D.goodLift ϑ j).adjoint_inner_right y' (U ϑ (D.goodLift ϑ j y))
-  rw [liftCompression, normDet_sq_mul_det_compression _ (by simp [singleLift_injective]), h_comp,
+  rw [liftCompression, normDet_sq_mul_det_compression _, h_comp,
     LinearMap.det_smul, mul_comm]
 
 /-- For parameters `P`, data `D : Data P`, a lift index `j`, a comparison operator `U`, a twist
