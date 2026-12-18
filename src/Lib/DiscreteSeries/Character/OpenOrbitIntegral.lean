@@ -805,6 +805,56 @@ private lemma coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero {s : Finset (n → �
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, χ] using h_sum e.toAdd
   exact linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) s c sum_zero β hβ
 
+/-- The weighted evaluation of `t ^ (m - k) * R` at `x = ε * t ^ o * 2⁻¹ ^ e`, used to pass to the
+level-`k` slice as `t → 0`. -/
+private noncomputable abbrev levelSliceEval (ε : n → ℤˣ) (o e : n → ℤ) (k : ℤ)
+    (R : ℂ[n → ℤ]) (m : ℤ) (t : ℂ) : ℂ :=
+  ∑ γ ∈ R.coeff.support,
+    R.coeff γ * weightMinors γ (signMatrix ε) * t ^ (o ⬝ᵥ γ - (k - m)) * 2⁻¹ ^ (e ⬝ᵥ γ)
+
+/-- Along `t = (1 / 2) ^ s`, if `P(x) = Q(x) · offOrbitIntegral l (J x)` on accretive torus points
+and `offOrbitIntegral` decays like `c * (2⁻¹ ^ s) ^ (o ⬝ᵥ paramAddRho l + h)`, then
+`‖levelSliceEval ε o e k P 0 ((1 / 2) ^ s)‖ ≤ ‖levelSliceEval ε o e k Q L ((1 / 2) ^ s)‖ * c`
+eventually as `s → ∞`, where `L = o ⬝ᵥ paramAddRho l + h`. -/
+private lemma eventually_norm_levelSliceEval_le {P Q : ℂ[n → ℤ]}
+    (hP : ∀ x : n → Circle, (signMatrix ε * diagTorus ε x).IsAccretive →
+      torusEval x P = torusEval x Q * offOrbitIntegral l (signMatrix ε * diagTorus ε x))
+    {o : n → ℤ} {k : ℤ} {e : n → ℤ} {c : ℝ}
+    (decay : ∀ᶠ s : ℕ in atTop,
+      ‖offOrbitIntegral l (diagonal (2⁻¹ ^ (s • o + e) ·))‖ ≤
+        c * (2⁻¹ : ℝ) ^ ((s : ℤ) * (o ⬝ᵥ paramAddRho l + h))) :
+    ∀ᶠ s : ℕ in atTop,
+      ‖levelSliceEval ε o e k P 0 ((1 / 2) ^ s : ℝ)‖ ≤
+        ‖levelSliceEval ε o e k Q (o ⬝ᵥ paramAddRho l + h) ((1 / 2) ^ s : ℝ)‖ * c := by
+  let L : ℤ := o ⬝ᵥ paramAddRho l + h
+  filter_upwards [decay] with s hs
+  have S_eq (R : ℂ[n → ℤ]) (m : ℤ) : levelSliceEval ε o e k R m (2⁻¹ ^ s) =
+      2⁻¹ ^ (s * (m - k)) * ∑ γ ∈ R.coeff.support,
+        R.coeff γ * weightMinors γ (signMatrix ε) * 2⁻¹ ^ ((s • o + e) ⬝ᵥ γ) := by
+    -- The powers of `2⁻¹ ^ s` add up.
+    simp only [levelSliceEval, mul_sum, smul_dotProduct, Int.nsmul_eq_mul, add_dotProduct]
+    refine sum_congr rfl fun δ _ ↦ ?_
+    have h2 : (2⁻¹ : ℂ) ≠ 0 :=
+      by simp only [ne_eq, inv_eq_zero, OfNat.ofNat_ne_zero, not_false_eq_true]
+    rw [← zpow_natCast (2⁻¹ : ℂ) s, ← _root_.zpow_mul, mul_assoc (R.coeff δ * _),
+      ← zpow_add₀ h2, mul_left_comm (2⁻¹ ^ _), ← zpow_add₀ h2]
+    congr 2
+    ring
+  have eq_mul : levelSliceEval ε o e k P 0 (2⁻¹ ^ s) =
+      levelSliceEval ε o e k Q L (2⁻¹ ^ s) / 2⁻¹ ^ (s * L) *
+        offOrbitIntegral l (diagonal (2⁻¹ ^ (s • o + e) ·)) := by
+    rw [S_eq, S_eq,
+      eq_mul_offOrbitIntegral_of_pos hP _ (by simp only [inv_pos, Nat.ofNat_pos])]
+    simp only [zero_sub, mul_neg, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast,
+      inv_pow, _root_.inv_zpow', inv_inv, nsmul_eq_mul, add_dotProduct, neg_add_rev,
+      Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, ne_eq, inv_eq_zero, pow_eq_zero_iff',
+      OfNat.ofNat_ne_zero, false_and, not_false_eq_true, zpow_sub₀, div_inv_eq_mul,
+      fieldEq]
+  push_cast
+  grw [one_div, eq_mul, norm_mul, hs]
+  simp only [inv_pow, _root_.inv_zpow', _root_.zpow_neg, div_inv_eq_mul, Complex.norm_mul,
+    norm_zpow, norm_ofNat, fieldLe, Std.le_refl, L]
+
 /-- If `P(x) = Q(x) · offOrbitIntegral l (J x)` on accretive torus points, every exponent of `P`
 has `o`-level at least `k`, and every exponent `δ` of `Q` satisfies
 `k < o ⬝ᵥ paramAddRho l + o ⬝ᵥ δ + h`, then the level-`k` slice of `P` vanishes at
@@ -820,39 +870,13 @@ private lemma sum_level_slice_eq_zero_of_eq_mul_offOrbitIntegral (hg : l.HasGap 
       P.coeff γ * weightMinors γ (signMatrix ε) * (0 : ℂ) ^ (o ⬝ᵥ γ - k) * 2⁻¹ ^ (e ⬝ᵥ γ) = 0 := by
   let L : ℤ := o ⬝ᵥ paramAddRho l + h
   -- `S R m t` is the value of `t ^ (m - k) * R` at `x = ε * t ^ o * 2⁻¹ ^ e`.
-  let S (R : ℂ[n → ℤ]) (m : ℤ) (t : ℂ) : ℂ := ∑ γ ∈ R.coeff.support,
-    R.coeff γ * weightMinors γ (signMatrix ε) * t ^ (o ⬝ᵥ γ - (k - m)) * 2⁻¹ ^ (e ⬝ᵥ γ)
-  suffices S P 0 0 = 0 by simpa only [S, sub_zero] using this
+  let S (R : ℂ[n → ℤ]) (m : ℤ) (t : ℂ) : ℂ := levelSliceEval ε o e k R m t
+  suffices S P 0 0 = 0 by simpa only [S, levelSliceEval, sub_zero] using this
   obtain ⟨c, decay⟩ := exists_norm_offOrbitIntegral_le hg ho e
   -- At `t = 2⁻¹ ^ s` the bound `O(t ^ L)` for `offOrbitIntegral` makes up for the shift by `L`.
   have le_small : ∀ᶠ s : ℕ in atTop,
-      ‖S P 0 ((1 / 2) ^ s : ℝ)‖ ≤ ‖S Q L ((1 / 2) ^ s : ℝ)‖ * c := by
-    filter_upwards [decay] with s hs
-    have S_eq (R : ℂ[n → ℤ]) (m : ℤ) : S R m (2⁻¹ ^ s) = 2⁻¹ ^ (s * (m - k)) *
-        ∑ γ ∈ R.coeff.support,
-          R.coeff γ * weightMinors γ (signMatrix ε) * 2⁻¹ ^ ((s • o + e) ⬝ᵥ γ) := by
-      -- The powers of `2⁻¹ ^ s` add up.
-      simp only [S, mul_sum, smul_dotProduct, Int.nsmul_eq_mul, add_dotProduct]
-      refine sum_congr rfl fun δ _ ↦ ?_
-      have h2 : (2⁻¹ : ℂ) ≠ 0 :=
-        by simp only [ne_eq, inv_eq_zero, OfNat.ofNat_ne_zero, not_false_eq_true]
-      rw [← zpow_natCast (2⁻¹ : ℂ) s, ← _root_.zpow_mul, mul_assoc (R.coeff δ * _),
-        ← zpow_add₀ h2, mul_left_comm (2⁻¹ ^ _), ← zpow_add₀ h2]
-      congr 2
-      ring
-    have eq_mul : S P 0 (2⁻¹ ^ s) = S Q L (2⁻¹ ^ s) / 2⁻¹ ^ (s * L) *
-        offOrbitIntegral l (diagonal (2⁻¹ ^ (s • o + e) ·)) := by
-      rw [S_eq, S_eq,
-        eq_mul_offOrbitIntegral_of_pos hP _ (by simp only [inv_pos, Nat.ofNat_pos])]
-      simp only [zero_sub, mul_neg, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast,
-        inv_pow, _root_.inv_zpow', inv_inv, nsmul_eq_mul, add_dotProduct, neg_add_rev,
-        Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, ne_eq, inv_eq_zero, pow_eq_zero_iff',
-        OfNat.ofNat_ne_zero, false_and, not_false_eq_true, zpow_sub₀, div_inv_eq_mul,
-        fieldEq]
-    push_cast
-    grw [one_div, eq_mul, norm_mul, hs]
-    simp only [inv_pow, _root_.inv_zpow', _root_.zpow_neg, div_inv_eq_mul, Complex.norm_mul,
-      norm_zpow, norm_ofNat, fieldLe, Std.le_refl, L]
+      ‖S P 0 ((1 / 2) ^ s : ℝ)‖ ≤ ‖S Q L ((1 / 2) ^ s : ℝ)‖ * c :=
+    eventually_norm_levelSliceEval_le hP decay
   -- Every exponent of `P` has level `≥ k`, and every exponent of `Q` has level `> k - L`: both
   -- sums are polynomials in `t`, so the inequality passes to `t = 0`, where that of `Q` vanishes.
   have closed : IsClosed {t : ℝ | ‖S P 0 t‖ ≤ ‖S Q L t‖ * c} := by
