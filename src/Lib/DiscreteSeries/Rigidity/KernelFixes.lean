@@ -179,6 +179,15 @@ theorem isIdempotentKernel_dsKernel :
       ring
     simp only [h_integrand, integral_const_mul, h_schur, h_value]
 
+/-- Left convolution by `f` reproduces `e_λ = l.dsKernel` at `g` if and only if it reproduces
+`c_λ = l.dsCoeff` at `g⁻¹`:
+`∫ y, f y * e_λ (y⁻¹ * g) = e_λ g ↔ ∫ y, f y * c_λ (g⁻¹ * y) = c_λ g⁻¹`. -/
+lemma integral_mul_dsKernel_eq_iff (f : USign ε → ℂ) (g : USign ε) :
+    (∫ y : USign ε, f y * l.dsKernel (y⁻¹ * g) = l.dsKernel g) ↔
+      ∫ y : USign ε, f y * l.dsCoeff ↑(g⁻¹ * y) = l.dsCoeff ↑g⁻¹ := by
+  -- `dsCoeff` at an inverse is the conjugate (`dsCoeff_inv`)
+  simp [↓← dsCoeff_inv, mul_left_comm (f _), dsKernel, integral_const_mul, ne_of_gt]
+
 /-- For `n ≥ 1` and `λ = l / 2` with gap `500 n³ + A`, let `e_λ = l.dsKernel`. Then there is a
 smooth compactly supported `α` on `U(diag ε)` with `∫ α(x⁻¹) e_λ(x⁻¹ g) dx = e_λ(g)` for all `g`. So
 `β * e_λ = e_λ` for the function `β(x) = α(x⁻¹)`; the inverse comes from the convention of
@@ -190,10 +199,10 @@ theorem exists_bump_conv_dsKernel :
   obtain ⟨α, hα⟩ : ∃ α : Bumps ε, (smear l.dsCoeffSmooth.val) α = l.dsGenerator.val :=
     exists_smear_dsCoeffSmooth_eq hg l.dsGenerator
   refine ⟨α, fun g ↦ ?_⟩
-  -- evaluate at `g⁻¹`; `dsCoeff` at an inverse is the conjugate (`dsCoeff_inv`)
+  -- evaluate at `g⁻¹`
   have h_eval : ∫ y : USign ε, α.val.val y⁻¹ * l.dsCoeff ↑(g⁻¹ * y) = l.dsCoeff ↑g⁻¹ := by
     simpa using congrFun hα g⁻¹
-  simpa [↓← dsCoeff_inv, mul_left_comm, dsKernel, integral_const_mul, ne_of_gt] using h_eval
+  exact (hg.integral_mul_dsKernel_eq_iff _ g).2 h_eval
 
 end HCParam.HasLargeGap
 
@@ -783,8 +792,7 @@ theorem integratedRep_fix_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
   -- itself.
   by_contra h_ne
   have h_psi (g : USign ε) : ∫ y : USign ε, f y * l.dsCoeff ↑(g * y) = l.dsCoeff g := by
-    simpa [↓← dsCoeff_inv, mul_left_comm (f _), dsKernel, integral_const_mul, ne_of_gt] using
-      h_repr g⁻¹
+    simpa only [inv_inv] using (hg.integral_mul_dsKernel_eq_iff f g⁻¹).1 (h_repr g⁻¹)
   let d : X := integratedRep π f (ι v) - ι v
   have h_orth (g : USign ε) : B d (π g (ι v)) = 0 := by
     rw [← hu.conj_symm, map_sub, map_integratedRep hu hf, ← inv_inv g]
