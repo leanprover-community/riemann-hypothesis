@@ -75,6 +75,24 @@ standard form with signs `t` is not represented by the signs `t'` at the infinit
 def SlicesVanishOutside [IsBaseAdapted D] (t' : b → ℤˣ) (v : PairFock E r t) : Prop :=
   ∀ x : Matrix a b (𝔸 E), realSlice D V x v ≠ 0 → RepresentedBy t' (xᴴ * stdForm E t * x)
 
+/-- Multiplying the frame `(D.k | D.i)` in standard coordinates by the block upper-triangular
+matrix attached to `(c, q, g)` equals the action of the parabolic element
+`D.radicalElement c z * D.levi (q, g)` on `(D.kAdelic | D.iAdelic)`. -/
+private lemma inv_mul_fromCols_mul_fromBlocks (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E))
+    (q : GL b (𝔸 E)) (g : G E s) :
+    X.x⁻¹.val * (D.k.fromCols D.i).map toAdele *
+        fromBlocks q.val (cᴴ * stdForm E s * g.adeleMatrix) 0 (W₁.x.val * g.adeleMatrix) =
+      (D.radicalElement c z * D.levi (q, g)).adeleMatrix * D.kAdelic.fromCols D.iAdelic := by
+  trans fromCols (D.kAdelic * q.val)
+    (D.iAdelic * g.adeleMatrix + D.kAdelic * (cᴴ * stdForm E s * g.adeleMatrix))
+  · simp [kAdelic, iAdelic, Space.ratMap, fromCols_map, fromCols_mul_fromBlocks,
+      Matrix.mul_assoc, add_comm]
+  · conv_rhs =>
+      rw [G.adeleMatrix_mul, mul_fromCols, Matrix.mul_assoc, D.actsOnFrame_levi,
+        ← Matrix.mul_assoc, D.actsOnFrame_radicalElement, Matrix.mul_one, Matrix.mul_assoc,
+        D.levi_mul_iAdelic, ← Matrix.mul_assoc, D.radicalElement_mul_iAdelic, Matrix.add_mul,
+        Matrix.mul_assoc]
+
 /-- Let the splitting `D` write `X` as `W₁` plus the spans of two dual isotropic frames; `D.k` is
 one of the frames and `D.i` the embedding of `W₁`, as matrices over `E`, and `D.kAdelic`,
 `D.iAdelic` are the same in the standard coordinates over the adeles. The point
@@ -91,16 +109,8 @@ lemma coordMatrix_mul_fromBlocks_eq_fromCols (c : Matrix n b (𝔸 E)) (z : Matr
   -- the frame times the triangular matrix is the image of the frame under `p`
   have h_image : X.x⁻¹.val * (D.k.fromCols D.i).map toAdele *
       fromBlocks q.val (cᴴ * stdForm E s * g.adeleMatrix) 0 (W₁.x.val * g.adeleMatrix) =
-        p.adeleMatrix * D.kAdelic.fromCols D.iAdelic := by
-    trans fromCols (D.kAdelic * q.val)
-      (D.iAdelic * g.adeleMatrix + D.kAdelic * (cᴴ * stdForm E s * g.adeleMatrix))
-    · simp [kAdelic, iAdelic, Space.ratMap, fromCols_map, fromCols_mul_fromBlocks,
-        Matrix.mul_assoc, add_comm]
-    · conv_rhs =>
-        rw [G.adeleMatrix_mul, mul_fromCols, Matrix.mul_assoc, D.actsOnFrame_levi,
-          ← Matrix.mul_assoc, D.actsOnFrame_radicalElement, Matrix.mul_one, Matrix.mul_assoc,
-          D.levi_mul_iAdelic, ← Matrix.mul_assoc, D.radicalElement_mul_iAdelic, Matrix.add_mul,
-          Matrix.mul_assoc]
+        p.adeleMatrix * D.kAdelic.fromCols D.iAdelic :=
+    inv_mul_fromCols_mul_fromBlocks W₁ D c z q g
   rw [coordMatrix, Matrix.mul_assoc, h_image, ← Matrix.mul_assoc]
   simp [G.adeleMatrix]
 
