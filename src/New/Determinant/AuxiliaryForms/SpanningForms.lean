@@ -137,6 +137,37 @@ lemma generator_inv_mul_normQ_mul_star_mem (ϑ : D.MFoldTwist) :
   exact mul_mem h_red (mul_mem
     (star_mem_Ô (mul_mem (gridModulus ϑ).generator_mem P.q₁_mul_alpha_mem)) P.inv_alpha_mem)
 
+/-- The unitary finite adele `star (t * α) / (t * α)` attached to `gridModulus ϑ`, where `t`
+generates `gridModulus ϑ` and `α = P.α D.towerExp`. -/
+private noncomputable abbrev flipUnitary (ϑ : D.MFoldTwist) : unitary (𝔸f D.E) :=
+  divStar (star ((gridModulus ϑ).generator * P.α D.towerExp))
+
+/-- The integral adele obtained by multiplying `flipUnitary ϑ` by `ϑ.normQ * D.M ^ D.natB * D.q₁`,
+written in the factored form shown integral by `generator_inv_mul_normQ_mul_star_mem`. -/
+private noncomputable abbrev scaledFlipAdele (ϑ : D.MFoldTwist) : 𝔸f D.E :=
+  (gridModulus ϑ).generator⁻¹.val *
+      algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.natB) *
+    (star ((gridModulus ϑ).generator.val * (P.q₁ D.towerExp * (P.α D.towerExp).val)) *
+      (P.α D.towerExp)⁻¹.val)
+
+/-- The factored integral adele `scaledFlipAdele ϑ` equals the natural number
+`ϑ.normQ * (D.M ^ D.natB * D.q₁)` times `flipUnitary ϑ`. -/
+private lemma scaledFlipAdele_eq (ϑ : D.MFoldTwist) :
+    scaledFlipAdele ϑ = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) *
+      (flipUnitary ϑ).val := by
+  have hnat : (algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E)
+      ↑(ϑ.normQ * D.M ^ D.natB) : 𝔸f D.E) = ((ϑ.normQ * D.M ^ D.natB : ℕ) : 𝔸f D.E) := by
+    simp
+  have hu : (flipUnitary ϑ).val = star (gridModulus ϑ).generator.val * star (P.α D.towerExp).val *
+      (gridModulus ϑ).generator⁻¹.val * (P.α D.towerExp)⁻¹.val := by
+    simp only [flipUnitary, coe_divStar, _root_.mul_inv_rev, Units.val_mul, ← star_inv,
+      Units.coe_star, star_mul', star_star]
+    ring
+  dsimp only [scaledFlipAdele]
+  rw [hnat, hu]
+  simp only [star_mul', star_natCast, Nat.cast_mul, Nat.cast_pow]
+  ring
+
 /-- Let `ϑ` be an `m`-fold twist, `ϑ.normQ` the product of the norms of its places, and `p` a prime
 that does not divide it. Let `u` be the flip scalar `star (t * α) / (t * α)` of the modulus
 `gridModulus ϑ` (`t` generates the modulus, `α` is a fixed idele), as a `1 × 1` matrix (index type
@@ -152,24 +183,10 @@ lemma norm_mul_det_flipScalar_zpow_le_one {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.
   -- According to the sign of `l`, the number has the norm of a power of the integral adele `a` or
   -- of its conjugate, because `ϑ.normQ` is a `p`-adic unit.
   let f : 𝔸f D.E →+* ℂ_[p] := adeleExtension (weightEmbedding ιₚ τ)
-  let u : unitary (𝔸f D.E) := divStar (star ((gridModulus ϑ).generator * P.α D.towerExp))
-  let a : 𝔸f D.E := (gridModulus ϑ).generator⁻¹.val *
-      algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.natB) *
-    (star ((gridModulus ϑ).generator.val * (P.q₁ D.towerExp * (P.α D.towerExp).val)) *
-      (P.α D.towerExp)⁻¹.val)
-  have ha_eq : a = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * u.val := by
-    have hnat : (algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E)
-        ↑(ϑ.normQ * D.M ^ D.natB) : 𝔸f D.E) = ((ϑ.normQ * D.M ^ D.natB : ℕ) : 𝔸f D.E) := by
-      simp
-    have hu : u.val = star (gridModulus ϑ).generator.val * star (P.α D.towerExp).val *
-        (gridModulus ϑ).generator⁻¹.val * (P.α D.towerExp)⁻¹.val := by
-      simp only [u, coe_divStar, _root_.mul_inv_rev, Units.val_mul, ← star_inv, Units.coe_star,
-        star_mul', star_star]
-      ring
-    dsimp only [a]
-    rw [hnat, hu]
-    simp only [star_mul', star_natCast, Nat.cast_mul, Nat.cast_pow]
-    ring
+  let u : unitary (𝔸f D.E) := flipUnitary ϑ
+  let a : 𝔸f D.E := scaledFlipAdele ϑ
+  have ha_eq : a = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * u.val :=
+    scaledFlipAdele_eq ϑ
   have hstar_a_eq : star a = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * (u⁻¹).val := by
     rw [ha_eq, star_mul', star_natCast]
     rfl
