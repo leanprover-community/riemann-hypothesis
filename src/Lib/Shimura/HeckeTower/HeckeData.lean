@@ -2,11 +2,10 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.Analysis.Matrix.PosDef.Similitude
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryCongruence
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.Shimura.Uniformisation.AdelicFrames
 public import Lib.Weil.Unramified.HeckeGL
@@ -591,6 +590,22 @@ lemma isSignedFrameFor_one (g : Gf E n) : IsSignedFrameFor g.val 1 1 :=
   ⟨⟨1, by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property⟩,
       by simp [PosDef.one]⟩
 
+/-- If `y` scales `β` by `c` and fixes `ℓ` under `ratConj`, then at each infinite place `w`,
+`Φ w y` scales `Φ w β * J` by `c`, where `J = ℓ` at `v₀` and `1` elsewhere. -/
+private lemma conjTranspose_map_mul_mul_ite_eq_smul
+    (h_form : y.valᴴ * β * y.val = (c : E) • β) (hℓ : ratConj y ℓ = ℓ) (w : InfinitePlace E) :
+    (y.val.map (Φ w))ᴴ * (β.map (Φ w) * if w = v₀ then ℓ else 1) * y.val.map (Φ w) =
+      (c : ℂ) • (β.map (Φ w) * if w = v₀ then ℓ else 1) := by
+  have h_comm : Commute (y.val.map (Φ w)) (if w = v₀ then ℓ else 1) := by
+    rcases eq_or_ne w v₀ with rfl | hw
+    · rw [ite_eq_left rfl]
+      exact (y.map (Φ v₀)).mul_inv_eq_iff_eq_mul.1 hℓ
+    · rw [ite_eq_right hw]
+      exact Commute.one_right _
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← h_comm.eq, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+    ← map_conjTranspose_mul_mul (Φ w) (map_star_complex (Φ w)), h_form,
+    map_smul' _ _ _ (map_mul _), Matrix.smul_mul, map_ratCast]
+
 section
 
 variable [Nonempty n]
@@ -723,33 +738,8 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
   -- form `Φ w β * J` by `c`, and evaluating this on an eigenvector gives `r * star r = c`.
   have h_form : y.valᴴ * β * y.val = (c : E) • β := h.conjTranspose_mul_mul_eq_smul h h_frame
   refine ⟨h_form, fun w r hr ↦ ?_⟩
-  obtain ⟨-, h_pos_all⟩ := h
-  let J : Matrix n n ℂ := if w = v₀ then ℓ else 1
-  have h_pos : (β.map (Φ w) * J).PosDef := h_pos_all w
-  -- `J` is `ℓ` at `v₀`, which `y` fixes by `hℓ`, and `1` at the other places.
-  have hJ_fixed : ConjAct.toConjAct (y.map (Φ w)) • J = J := by
-    rcases eq_or_ne w v₀ with rfl | hw
-    · simpa [J, ratConj] using hℓ
-    · simp [J, hw]
-  have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
-    (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
-  obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
-    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
-    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
-    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
-  -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
-  -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
-  have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'
-  refine mul_right_cancel₀ hq_ne ?_
-  calc r * star r * (star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u)
-      = star u ᵥ* (y.valᴴ * β * y.val).map (Φ w) ⬝ᵥ J *ᵥ u := by
-        rw [mul_assoc]
-        symm
-        simp [map_conjTranspose_mul_mul (Φ w) (map_star_complex (Φ w)), ← vecMul_vecMul,
-          ← star_mulVec, ← dotProduct_mulVec, ← J.mulVec_mulVec, ← hu, h_comm, mulVec_smul]
-    _ = star u ᵥ* ((c : E) • β).map (Φ w) ⬝ᵥ J *ᵥ u := by rw [h_form]
-    _ = c * (star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u) := by
-        simp [map_smul', ← dotProduct_mulVec, smul_mulVec]
+  exact (h.2 w).mul_star_eq_of_mem_roots (conjTranspose_map_mul_mul_ite_eq_smul h_form hℓ w)
+    (by rwa [charpoly_map])
 
 end
 
@@ -773,63 +763,6 @@ private lemma exists_eq_trace_sub_one_mem_of_mem_congruenceGL {I : Ideal (𝓞 E
   obtain ⟨⟨a, ha_int⟩, ha_mem, ⟨⟩⟩ := h_mem
   exact ⟨⟨(y.val - 1).trace, algebraMap_mem_Ô.1 ha_int⟩, rfl, hJI ha_mem⟩
 
-/-- If every complex eigenvalue `r` of `y` at the infinite place `v` has `r * star r = 1`, then the
-image of the trace of `y - 1` under `Φ v` has modulus at most `2 * card n`. -/
-private lemma norm_trace_sub_one_le_of_mul_star_eq_one (v : InfinitePlace E)
-    (h_root : ∀ r ∈ (y.val.charpoly.map (Φ v)).roots, r * star r = 1) :
-    ‖Φ v (y.val - 1).trace‖ ≤ 2 * card n := by
-  have h_unit (r : ℂ) (hr : r ∈ (y.val.charpoly.map (Φ v)).roots) : ‖r‖ ≤ 1 := by
-    simpa [← sq] using (congrArg norm (h_root r hr)).le
-  have h_sum : Φ v (y.val - 1).trace = (y.val.charpoly.map (Φ v)).roots.sum - card n := by
-    simp [map_trace, trace_eq_sum_roots_charpoly, charpoly_map]
-  grw [h_sum, norm_sub_le, norm_multiset_sum_le, sum_map_le_sum_map _ 1 h_unit]
-  simp [IsAlgClosed.card_roots_eq_natDegree, two_mul]
-
-section
-
-variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {x : GL n (𝔸f E)} {y : GL n E}
-  {β : Matrix n n E}
-
-omit Ψ in
-/-- Let `x⁻¹ y x` be congruent to `1` modulo the ideal `J` of `Ô E`, where `J` meets `𝓞 E` inside an
-ideal `I` of norm above `(2 * card n) ^ [E : ℚ]`. If the images of the trace of `y - 1` under all
-the embeddings `Φ v` have modulus at most `2 * card n`, then the trace of `y` is `card n`. -/
-private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType E]
-    {x : GL n (𝔸f E)} {y : GL n E} {I : Ideal (𝓞 E)} {J : Ideal (Ô E)}
-    (h_cong : x⁻¹ * toFinGL y * x ∈
-      congruenceGL (Submodule.map (Algebra.linearMap (Ô E) (𝔸f E)) J) id)
-    (hJI : under (𝓞 E) J ≤ I) (h_large : (2 * card n) ^ finrank ℚ E < absNorm I)
-    (h_conj_le : ∀ v : InfinitePlace E, ‖Φ v (y.val - 1).trace‖ ≤ 2 * card n) :
-    y.val.trace = card n := by
-  obtain ⟨t, ht_eq, ht_mem⟩ : ∃ t : 𝓞 E, (t : E) = (y.val - 1).trace ∧ t ∈ I :=
-    exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
-  -- A nonzero `t ∈ I` gives `absNorm I ≤ (2 * card n) ^ [E : ℚ]`, contradicting `h_large`.
-  have h_zero : t = 0 := by
-    by_contra ht
-    have hle := NumberField.RingOfIntegers.absNorm_le_pow_of_mem ht_mem ht fun σ ↦ by
-      simpa only [← ht_eq, PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
-    rify at h_large
-    exact h_large.not_ge hle
-  simpa [h_zero, sub_eq_zero] using ht_eq.symm
-
-omit Ψ in
-/-- Let `β` be positive definite at the infinite place `w`. If `y` preserves `β` (`yᴴ β y = β`) and
-the trace of `y` is `card n`, then `y = 1`: the positive definite form `A ↦ tr (β⁻¹ Aᴴ β A)` at
-`w` takes the value `n - n - n + n = 0` at `A = y - 1`. -/
-private lemma eq_one_of_conjTranspose_mul_mul_eq_of_trace_eq {E : Type} [Field.{0} E] [CMType E]
-    {y : GL n E} {β : Matrix n n E} (w : InfinitePlace E)
-    (h_pos : (β.map (Φ w)).PosDef) (h_form : y.valᴴ * β * y.val = β)
-    (h_trace : y.val.trace = card n) :
-    y = 1 := by
-  refine Units.ext (map_injective (Φ w).injective ?_)
-  -- `vec_sub` is left out: it would split `vec (y - 1)` before the form is evaluated.
-  simpa [kronecker_mulVec_vec, star_vec_dotProduct_vec, sub_mul, ← mul_assoc,
-    ← map_conjTranspose_mul_mul, -vec_sub, h_pos.det_pos.ne', ← map_trace, h_form, h_trace,
-    sub_eq_zero, trace_mul_cycle] using
-    (h_pos.inv.transpose.kronecker h_pos).dotProduct_mulVec_pos (x := vec (y.map (Φ w) - 1))
-
-end
-
 variable [Nonempty n] in
 /-- Let `(x, ℓ, β)` be a signed frame, let `y ∈ GL_n(E)` fix `ℓ` under `ratConj`, and let
 `(x⁻¹ y x)⁻¹` be a frame for the identity form (so `y` is an automorphism of the object given by
@@ -842,19 +775,22 @@ lemma IsSignedFrameFor.eq_one_of_congr_large_norm (h : IsSignedFrameFor x ℓ β
     (hℓ : ratConj y ℓ = ℓ) (h_large : (2 * card n) ^ finrank ℚ E < absNorm I)
     (hJI : under (𝓞 E) J ≤ I) :
     y = 1 := by
-  -- The eigenvalues of `y` have modulus `1`, so the conjugates of `tr y - n` have modulus at most
-  -- `2 * n`. This number lies in `I`, so its norm is a multiple of `absNorm I` and smaller, hence
-  -- `0`. An isometry of a positive form whose trace is `n` is the identity.
-  obtain ⟨h_form, h_root⟩ := h.similitude_and_root_norm h_frame hℓ
+  -- At each embedding `Φ w`, `y` preserves a positive definite form and is therefore conjugate to
+  -- a unitary matrix; the conjugate embeddings follow by entrywise complex conjugation.
+  have h_form := h.conjTranspose_mul_mul_eq_smul h h_frame
   obtain ⟨-, h_pos_all⟩ := h
-  have h_conj_le (v : InfinitePlace E) : ‖Φ v (y.val - 1).trace‖ ≤ 2 * card n :=
-    norm_trace_sub_one_le_of_mul_star_eq_one v fun r hr ↦ by exact_mod_cast h_root v r hr
-  have h_trace : y.val.trace = card n :=
-    trace_eq_card_of_mem_congruenceGL h_cong hJI h_large h_conj_le
-  have h_isom : y.valᴴ * β * y.val = β := by simpa using h_form
-  obtain ⟨w, hw⟩ := exists_ne (v₀ : InfinitePlace E)
-  have h_pos : (β.map (Φ w)).PosDef := by simpa [hw] using h_pos_all w
-  exact eq_one_of_conjTranspose_mul_mul_eq_of_trace_eq w h_pos h_isom h_trace
+  obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
+  refine Units.ext (eq_one_of_trace_sub_one_mem_of_archimedean_unitary (fun σ ↦ ?_) h_large
+    ht_mem ht_eq)
+  have hY := conjTranspose_map_mul_mul_ite_eq_smul h_form hℓ (.mk σ)
+  rw [Rat.cast_one, one_smul] at hY
+  have hunit := (h_pos_all (.mk σ)).exists_conj_mem_unitaryGroup hY
+  rcases InfinitePlace.mk_eq_iff.1 (mk_Φ (.mk σ)) with hσ | hσ
+  · exact hσ ▸ hunit
+  · have hmap : (y.val.map (Φ (.mk σ))).map (starRingEnd ℂ) = y.val.map σ := by
+      rw [Matrix.map_map, ← RingHom.coe_comp]
+      exact congrArg (fun f : E →+* ℂ ↦ y.val.map f) hσ
+    exact hmap ▸ exists_conj_mem_unitaryGroup_map_star hunit
 
 /-! ### Neat levels and freeness -/
 
