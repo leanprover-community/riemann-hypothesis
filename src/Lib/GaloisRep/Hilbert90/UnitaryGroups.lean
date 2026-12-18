@@ -87,9 +87,7 @@ private lemma aeval_X_mul_neg_pow_eq_of_mul_one_add_smul_pow_eq {A : Type*} [Rin
   have h_inv : (1 + m • B) * aeval B w = 1 := by simpa [hB] using congrArg (aeval B) hw₀
   interval_cases k
   · simpa using hC.symm
-  · calc (X * (-w) ^ 1).aeval B = (-1) ^ 1 * B * aeval B w := by simp
-      _ = C * ((1 + m • B) ^ 1 * aeval B w) := by rw [← hC, mul_assoc]
-      _ = C := by rw [pow_one, h_inv, mul_one]
+  · simpa [mul_assoc, h_inv] using congrArg (· * aeval B w) hC.symm
 
 omit [StarRing O] in
 /-- If `θ` acts on `O[X]/Q` by applying `τ` to the coefficients, then its `i`-th iterate applies
