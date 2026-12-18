@@ -167,22 +167,16 @@ lemma heisenbergElem_mem_floorUnipotent : heisenbergElem (T := T) a p ∈ floorU
   · rw [h_entry]
     by_cases hje : j = eStar a
     · subst hje
-      have hi_ne : i ≠ inl a := by
-        rintro rfl
-        simp only [floorOf, BesselIndex.level, elim_inl, elim_inr, Nat.lt_add_one,
-          ↓reduceIte] at hij
-        lia
+      have hi_ne : i ≠ inl a := by rintro rfl; simp [BesselIndex.level] at hij; lia
       have hi_fl : floorOf i ≤ a := le_of_not_gt fun hlt ↦ by
-        rw [ite_eq_right (Nat.not_lt.2 hlt)] at hij
-        simp only [floorOf, BesselIndex.level, elim_inr, Nat.lt_add_one, ↓reduceIte] at hij
+        simp [BesselIndex.level, hlt.not_ge] at hij
         lia
       rw [ite_eq_left rfl, ite_eq_right hi_ne, hv_zero hi_fl, add_zero, add_zero]
     · rw [ite_eq_right hje, ite_eq_right hje, add_zero]
       split_ifs with hia
       · subst hia
         have hj_fl : floorOf j ≤ a := le_of_not_gt fun hlt ↦ by
-          rw [ite_eq_right (Nat.not_lt.2 hlt)] at hij
-          simp only [floorOf, BesselIndex.level, elim_inl, Nat.lt_add_one, ↓reduceIte] at hij
+          simp [BesselIndex.level, hlt.not_ge] at hij
           lia
         rw [h_orth hj_fl, sub_self, add_zero]
       · rw [add_zero]
