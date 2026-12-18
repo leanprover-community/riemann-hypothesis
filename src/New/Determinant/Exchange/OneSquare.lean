@@ -721,6 +721,7 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
   rw [integral_downIntegrand A' U₁ U₂ ν₀ hb (h_int y hy),
     integral_transposedLift_mul_transposedLift _ _ _ h₁ h₂]
 
+/-- A complex number whose squared norm equals a nonzero real number is nonzero. -/
 lemma ne_zero_of_norm_sq_eq {c : ℂ} {r : ℝ} (h : ‖c‖ ^ 2 = r) (hr : r ≠ 0) : c ≠ 0 := by
   rintro rfl
   exact hr (by simpa using h.symm)
@@ -787,6 +788,7 @@ noncomputable abbrev IsSquare.rowLift
 
 end Edges
 
+/-- If `a = b + c` and `b = c + 2 * t`, then `a` is even. -/
 private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
