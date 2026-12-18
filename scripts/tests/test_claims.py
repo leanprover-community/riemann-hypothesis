@@ -583,6 +583,18 @@ class GraphQLTransportTests(unittest.TestCase):
             ["#8863", "#8900", "leanprover-community/mathlib4#50"],
         )
 
+    def test_bors_title_only_counts_as_landed_upstream(self):
+        repo = "leanprover-community/riemann-hypothesis"
+        transport = graphql_mod.ClaimsGraphQL(repo, "tok")
+        prs = [
+            {"number": 17, "state": "CLOSED", "title": "[Merged by Bors] - feat: lemma",
+             "repository": {"nameWithOwner": name}}
+            for name in (repo, "TauCetiProject/TauCeti", "leanprover-community/Mathlib4")
+        ]
+        issue = {"closedByPullRequestsReferences": {"nodes": prs}}
+        self.assertEqual(transport._landed_prs(issue),
+                         ["TauCetiProject/TauCeti#17", "leanprover-community/mathlib4#17"])
+
     def test_close_completed_and_dry_run_sends_no_mutations(self):
         transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok", dry_run=True)
         transport.issues = {10: {"id": "I_10"}}

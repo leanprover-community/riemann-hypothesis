@@ -187,16 +187,20 @@ class ClaimsGraphQL:
         """Pull requests in this repository or a trusted one that link the issue and have landed.
 
         A pull request here lands in a batch: GitHub marks it merged but does not close the issues
-        it names. mathlib4 lands pull requests through Bors, which closes them unmerged with a
-        `[Merged by Bors]` title.
+        it names. Mathlib and Tau Ceti mark landed pull requests with a `[Merged by Bors]`
+        title even when GitHub reports them as closed rather than merged.
         """
         return sorted({
             ref for pr in self._linked_prs(issue)
-            if (
+            if (ref := self._pr_ref(pr))
+            and (
                 pr.get("state") == "MERGED"
-                or (pr.get("state") == "CLOSED" and (pr.get("title") or "").startswith(BORS_MERGED_PREFIX))
+                or (
+                    pr.get("state") == "CLOSED"
+                    and not ref.startswith("#")
+                    and (pr.get("title") or "").startswith(BORS_MERGED_PREFIX)
+                )
             )
-            and (ref := self._pr_ref(pr))
         })
 
     def snapshot(self) -> bool:
