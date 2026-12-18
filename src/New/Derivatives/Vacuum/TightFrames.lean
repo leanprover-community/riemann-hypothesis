@@ -117,6 +117,7 @@ lemma cmCurve_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 * √P.d / 2 
 `cmCurve`. See `norm_iota_chowlaSelbergUnit` and `area_mul_norm_chowlaSelbergUnit_sq`. -/
 def chowlaSelbergUnit : ℂ := P.cmCurve.chowla_selberg.choose
 
+/-- For every prime `p` and `p`-adic place `ιₚ`, `chowlaSelbergUnit` has `p`-adic norm `1`. -/
 lemma norm_iota_chowlaSelbergUnit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
     ‖ιₚ P.chowlaSelbergUnit‖ = 1 :=
   P.cmCurve.chowla_selberg.choose_spec.1 p
@@ -617,11 +618,15 @@ def resolutionLinearForm (a : ℂ) (w : I → P.E s) (i : I × n) :
     (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
   ∑ τ : InfinitePlace (P.E s), (a * conj (Φ τ (w i.1))) • .proj (τ, i.2)
 
+/-- Evaluating `resolutionLinearForm a w i` at `z` gives
+`∑ τ, a * conj (Φ τ (w i.1)) * z (τ, i.2)`. -/
 lemma resolutionLinearForm_apply {n : Type} (a : ℂ) (w : I → P.E s) (i : I × n)
     (z : InfinitePlace (P.E s) × n → ℂ) :
     resolutionLinearForm a w i z = ∑ τ, a * conj (Φ τ (w i.1)) * z (τ, i.2) := by
   simp [resolutionLinearForm]
 
+/-- Evaluating `resolutionLinearForm a w i` at `z` equals the dot product of
+`resolutionFormCoeff a w i` with `z`. -/
 lemma resolutionLinearForm_apply_eq_dotProduct (a : ℂ) (w : I → P.E s) (i : I × n)
     (z : InfinitePlace (P.E s) × n → ℂ) :
       resolutionLinearForm a w i z = resolutionFormCoeff a w i ⬝ᵥ z := by
