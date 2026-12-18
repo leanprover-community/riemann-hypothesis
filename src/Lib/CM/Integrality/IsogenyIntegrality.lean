@@ -1,6 +1,7 @@
 module
 
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Subst.Subring
 public import Lib.CM.FormalGroup.IntegralParameter
 public import Lib.CM.Integrality.TorsionValues
 import Lib.CM.Integrality.IntegralSections
@@ -92,6 +93,13 @@ private lemma taylorVia_translatedYThetaCube :
   simp (disch := fun_prop) only [taylorVia, taylorAtZero_mul, taylorAtZero_pow, map_mul, map_pow,
     C.taylorAtZero_congr fun _ hz ↦ C.translatedYThetaCube_eq_translatedY_mul_theta_cube hz]
 
+omit [PrimeSevenModEight d] in
+/-- `C.integralSeriesRing` is Tau Ceti's `substSubring` for `valRingCp p` and `C.translatedY`. -/
+private lemma integralSeriesRing_eq_substSubring :
+    C.integralSeriesRing = substSubring (valRingCp p) (taylorVia ιₚ C.translatedY) (by simp) := by
+  rw [substSubring_def, integralSeriesRing]
+  rfl
+
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and write `y = translatedY`, that is, `y(z) = ½(℘′(z + t) − a₁ x(z))` with
 `x(z) = ℘(z + t) − ℘(t)` for the chosen point `t` of order two of each lattice. Then the series of
@@ -101,24 +109,14 @@ lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
-  -- with `R₁`, `R₃` in `𝒪[[y_Λ]]` and `R₁(0) = 1`. So the series of `y_Λ'(a z)` is `R₃ / R₁ ^ 3`.
-  obtain ⟨R₁, hR₁, h_const, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
-  obtain ⟨R₃, hR₃, h_cube⟩ : ∃ R₃ ∈ C.integralSeriesRing,
-      (taylorVia ιₚ C'.translatedYThetaCube).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ 3 * R₃ :=
-    C.exists_rescale_eq_theta_pow_mul h_isog C'.translatedYThetaCube_mem_sections
-      C'.isHeightBounded_translatedYThetaCube
-  -- Both theta series have constant term `1`, so `R₁` is a unit of `𝒪[[y]]`, with inverse `S`.
-  obtain ⟨S, hS, h_inv⟩ : ∃ S ∈ C.integralSeriesRing, R₁ * S = 1 :=
-    C.isSeriesGenerator_translatedY.exists_mul_eq_one hR₁ (by rw [h_const, norm_one])
-  have hθ_ne : (taylorVia ιₚ C.θ ^ N) ^ 3 ≠ 0 :=
-    pow_ne_zero 3 (pow_ne_zero N (ne_of_apply_ne constantCoeff (by simp)))
-  have h_quot : (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) * R₁ ^ 3 = R₃ := by
-    rw [C'.taylorVia_translatedYThetaCube, map_mul, map_pow, hθ] at h_cube
-    exact mul_left_cancel₀ hθ_ne (by linear_combination h_cube)
-  have hy : (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) = R₃ * S ^ 3 := by
-    rw [← h_quot, mul_assoc, ← mul_pow, h_inv, one_pow, mul_one]
-  rw [hy]
-  exact mul_mem hR₃ (pow_mem hS 3)
+  -- with `R₁`, `R₃` in `𝒪[[y_Λ]]` and `R₁(0) = 1`.
+  obtain ⟨R₁, hR₁, -, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
+  obtain ⟨R₃, hR₃, h_cube⟩ := C.exists_rescale_eq_theta_pow_mul (p := p) h_isog
+    C'.translatedYThetaCube_mem_sections C'.isHeightBounded_translatedYThetaCube
+  rw [C'.taylorVia_translatedYThetaCube] at h_cube
+  rw [C.integralSeriesRing_eq_substSubring] at hR₁ hR₃ ⊢
+  exact rescale_mem_substSubring_of_mul_pow (k := 3) (by simp) (by simp)
+    ⟨R₁, hR₁, hθ⟩ ⟨R₃, hR₃, h_cube⟩
 
 /-- If multiplication by `a` maps the lattice `Λ` of `C` into the lattice `Λ'` of `C'`, then `a` is
 integral at `p`: its image under the embedding `ιₚ : ℂ →+* ℂ_[p]` has norm at most `1`. This relies
@@ -129,10 +127,10 @@ lemma norm_le_one_of_mapsTo_lattice (h_maps : ∀ x ∈ C.Λ, a * x ∈ C'.Λ) :
   -- The coefficient of `z` in the series of `y_Λ'(a z)`, which lies in `𝒪[[y_Λ]]`, is `ιₚ a`.
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C'.periodPair a N :=
     exists_isIsogeny_of_mul_mem_lattice h_maps
-  have h_le : ‖coeff 1 ((taylorVia ιₚ C'.translatedY).rescale (ιₚ a))‖ ≤ 1 :=
-    C.isSeriesGenerator_translatedY.norm_coeff_one_le_one
-      (C.rescale_translatedY_mem_integralSeriesRing hN)
-  rwa [coeff_rescale, C'.isSeriesGenerator_translatedY.coeff_one, pow_one, mul_one] at h_le
+  have hmem := C.rescale_translatedY_mem_integralSeriesRing hN
+  rw [C.integralSeriesRing_eq_substSubring] at hmem
+  exact mem_of_rescale_mem_substSubring (by simp [C.isSeriesGenerator_translatedY.coeff_one])
+    C'.isSeriesGenerator_translatedY.coeff_one hmem
 
 /-- Let `δ ≠ 0`, let multiplication by the conjugate `δ̄` be an isogeny of degree `N` of the
 lattice `Λ` to itself, and let `δ v ∈ Λ`. Let `T_v θ = C.twistedTranslate 1 v C.θ`, the function
