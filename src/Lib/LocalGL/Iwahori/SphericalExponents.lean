@@ -518,6 +518,36 @@ private lemma New.le_of_swap_eq_zero_above {m j : Fin N} {x : ρ} (h_ne : l x �
   le_of_not_gt fun h_lt ↦ h_ne (by
     simpa [← Perm.one_def] using h_swap m (Fin.succ_le_castSucc_iff.mpr h_lt))
 
+omit [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] [New.IsSmoothRep ρ.ρ] in
+/-- Weighted swap coefficient `q ^ N * ((1 - q⁻¹) / q ^ (N - 1 - i)) * l ((m i) x)` appearing in
+the descent average for `New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero`. -/
+private noncomputable abbrev New.swapWeight (q : ℂ) (l : ρ →ₗ[ℂ] ℂ) (m : Fin N) (x : ρ)
+    (i : Fin N) : ℂ :=
+  q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
+
+omit [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] [New.IsSmoothRep ρ.ρ] in
+/-- If `l ((m i') x) = 0` for all `i' > j`, and `z` satisfies the shift formula under `b` and the
+upper-tail sum formula in terms of `New.swapWeight`, then the linear combination
+`θ_j(ϖ) • (b z) - q ^ N • (1 - q⁻¹) • x` is killed by `l ∘ (m i)` for every `i ≥ j`: at `i = j`
+the two terms cancel, and for `i > j` both terms vanish. -/
+private lemma New.apply_permGL_swap_sub_eq_zero {m j i : Fin N} {x z : ρ} {b : GL (Fin N) F}
+    {q : ℂ} (hq_zero : q ≠ 0) (hmj : m ≤ j) (hi : j.castSucc ≤ i.castSucc)
+    (h_swap : ∀ i' : Fin N, j.succ ≤ i'.castSucc → l (ρ (permGL (Equiv.swap m i')) x) = 0)
+    (h_shift : ∀ i' : Fin N, l (ρ (permGL (Equiv.swap m i')) (ρ b z)) =
+      (θ i' ϖ).val⁻¹ * q ^ i'.rev.val * l (ρ (permGL (Equiv.swap m i')) z))
+    (hz_sum : ∀ i' ≥ m, l (ρ (permGL (Equiv.swap m i')) z) =
+      (1 - q⁻¹) * ∑ k > i', New.swapWeight q l m x k + New.swapWeight q l m x i') :
+    l (ρ (permGL (Equiv.swap m i)) ((θ j ϖ).val • ρ b z - q ^ N • (1 - q⁻¹) • x)) = 0 := by
+  have h_beyond : ∑ i' > i, New.swapWeight q l m x i' = 0 :=
+    sum_eq_zero fun i' hi' ↦ by
+      simp [New.swapWeight, h_swap i' (Fin.succ_le_castSucc_iff.mpr
+        (lt_of_le_of_lt hi (mem_Ioi.mp hi')))]
+  have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = New.swapWeight q l m x i := by
+    rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
+  obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
+  · simp [h_shift, hz_i, New.swapWeight, field]
+  · simp [h_shift, hz_i, New.swapWeight, h_swap i h_lt]
+
 /-- Single descent step for `New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero`: if `l x ≠ 0`
 while `l ((m i) x) = 0` for all `i > j` with `m ≤ j`, and the descent property holds at level `j`
 (`ih`), then `θ_j(ϖ) = q · θ_m(ϖ)` where `q = Nat.card 𝓀[F]`. -/
@@ -532,15 +562,17 @@ private lemma New.IsExponent.char_eq_card_mul_of_apply_permGL_swap_eq_zero
       (∀ i : Fin N, j.castSucc ≤ i.castSucc → l (ρ (permGL (Equiv.swap m i)) y) = 0) → l y = 0)
     (h_ne : l x ≠ 0) (hq_lt : 1 < Nat.card 𝓀[F]) :
     (θ j ϖ).val = (Nat.card 𝓀[F] : ℂ) * (θ m ϖ).val := by
-  -- Put `a i = (q - 1) q ^ i l_i x`. There are an average over `P` on which `l` is
-  -- `∑_{i ≥ m} a i`, and a vector `z` fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal,
-  -- with `l_i z = a i + (1 - 1 / q) ∑_{i' > i} a i'` for `i ≥ m`.
+  -- For the weights `New.swapWeight q l m x i = (q - 1) q ^ i l_i x`, there are an average over
+  -- `P` on which `l` is `∑_{i ≥ m} New.swapWeight q l m x i`, and a vector `z` fixed by the
+  -- `p ∈ P` with row `m` in `𝔭` off the diagonal, with
+  -- `l_i z = New.swapWeight q l m x i + (1 - 1 / q) ∑_{i' > i} New.swapWeight q l m x i'` for
+  -- `i ≥ m`.
   set q : ℂ := ↑(Nat.card 𝓀[F]) with hq
-  let a (i : Fin N) : ℂ := q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
   obtain ⟨y, z, hz, hy_sum, hz_sum⟩ :
       ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
-        l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, a i ∧
-        ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ i' > i, a i' + a i :=
+        l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, New.swapWeight q l m x i ∧
+        ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) =
+          (1 - q⁻¹) * ∑ i' > i, New.swapWeight q l m x i' + New.swapWeight q l m x i :=
     exists_compactMean_and_swap_eq_sum hx h_invariant
   have hq_zero : q ≠ 0 := Nat.cast_ne_zero.mpr hq_lt.ne_bot
   have hq_one : q - 1 ≠ 0 := by simpa [hq, sub_eq_zero] using hq_lt.ne'
@@ -557,27 +589,20 @@ private lemma New.IsExponent.char_eq_card_mul_of_apply_permGL_swap_eq_zero
   -- For `i ≥ j` the terms beyond `i` vanish; the two parts of `l_i x'` cancel if `i = j` and are
   -- both zero if `i > j`.
   have h_swap' (i : Fin N) (hi : j.castSucc ≤ i.castSucc) :
-      l (ρ (permGL (Equiv.swap m i)) x') = 0 := by
-    have h_beyond : ∑ i' > i, a i' = 0 :=
-      sum_eq_zero fun i' hi' ↦ by
-        simp [a, h_swap i' (Fin.succ_le_castSucc_iff.mpr
-          (lt_of_le_of_lt hi (mem_Ioi.mp hi')))]
-    have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = a i := by
-      rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
-    obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
-    · simp [x', h_shift, hz_i, a, field]
-    · simp [x', h_shift, hz_i, a, h_swap i h_lt]
+      l (ρ (permGL (Equiv.swap m i)) x') = 0 :=
+    New.apply_permGL_swap_sub_eq_zero hq_zero hmj hi h_swap h_shift hz_sum
   have hx'_zero :
       (θ j ϖ).val * l (ρ (permGL (Equiv.swap m m)) (ρ b z)) = q ^ N * ((1 - q⁻¹) * l x) := by
     simpa [x', sub_eq_zero, ← Perm.one_def] using ih x' hx' h_swap'
-  -- By `h_mean_eq_zero` the terms beyond `m` add up to `-a m`, so `l z = a m / q`.
-  have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = a m / q := by
+  -- By `h_mean_eq_zero` the terms beyond `m` add up to `-New.swapWeight q l m x m`, so
+  -- `l z = New.swapWeight q l m x m / q`.
+  have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = New.swapWeight q l m x m / q := by
     rw [h_mean_eq_zero y, ← sum_Ioi_add_eq_sum_Ici, eq_comm, add_eq_zero_iff_eq_neg] at hy_sum
     rw [hz_sum m le_rfl, hy_sum]
     ring
   -- Both sides of `hx'_zero` are now multiples of `q ^ N * (1 - 1 / q) * l x ≠ 0`.
   rw [h_shift, hz_m] at hx'_zero
-  simp only [a, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
+  simp only [New.swapWeight, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
   field_simp at hx'_zero
   rw [hx'_zero, mul_comm]
 
