@@ -475,10 +475,10 @@ lemma exists_tangent_log {b : ℤ} (hb : y.baseHom (D.β - b) = 0) :
       ∀ ⦃C₁ : CommRingCat⦄ ⦃χ : C ⟶ C₁⦄ ⦃t₁ : Spec C₁ ⟶ Spec (CommRingCat.of R)⦄
           (a : Over.mk (t₁ : Spec C₁ ⟶ Spec ⟨R⟩) ⟶ Over.mk t),
         a.left = Spec.map χ →
-        ω (a ≫ x) = χ (ω x) := by
-  refine (exists_isTangentLog hb).imp fun ω h_log C C' ψ _ t x hx ↦ ?_
-  obtain ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩ := h_log hx
-  exact ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩
+        ω (a ≫ x) = χ (ω x) :=
+  (exists_isTangentLog hb).imp fun _ h_log _ _ _ _ _ _ hx ↦
+    let ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩ := h_log hx
+    ⟨h_smul, h_zero, h_add, h_inf, h_nat⟩
 
 /-- Let the object be over a local ring. Then the translation by an `m`-torsion point of a full
 structure lifts to `y.lineBundle.pow m`, the `m`-th power of the line bundle of `y`. -/
