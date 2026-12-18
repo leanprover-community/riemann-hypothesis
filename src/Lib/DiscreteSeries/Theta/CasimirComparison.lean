@@ -301,14 +301,14 @@ private theorem rename_oscillator_operators (x : R × C) :
         ((renameEquiv ℂ T.varEquiv).symm P)) = _
     rw [TauCeti.rename_oscRaise (q := fun i ↦ T.indexSign i = 1) T.varEquiv.injective h_even,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
-    by_cases hx : T.varSign x = 1 <;> simp [raiseOp, hx]
+    rw [TauCeti.Fock.raiseOp_eq_oscRaise]
   · change rename T.varEquiv
       (TauCeti.oscLower ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x
         ((renameEquiv ℂ T.varEquiv).symm P)) = _
     rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) x (h_even x)
         fun _ _ h ↦ T.varEquiv.injective h,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
-    by_cases hx : T.varSign x = 1 <;> simp [lowerOp, hx]
+    rw [TauCeti.Fock.lowerOp_eq_oscLower]
 
 /-- An integer scalar acts on the polynomial module by a multiple of the identity. -/
 private theorem intCast_end_eq_smul_one (k : ℤ) :
