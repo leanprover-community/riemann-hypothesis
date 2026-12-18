@@ -452,9 +452,8 @@ lemma restrictToPairs_map {n : ℕ} (α : N' ⟶ N) (x : H (genericOver ⋙ N) g
         restrictToPairs (N := N')
           (((Ext.mk₀ α).mapExactFunctor (restrictAlong genericOver)).comp x (zero_add n)) :=
     Comparison.pull_comp_restrictAlong (.mk₀ α) x (zero_add n)
-  change restrictToPairs ((Ext.mk₀ (genericOver.whiskerLeft α)).comp x (zero_add n)) =
-    comp (Ext.mk₀ (pairAlg.whiskerLeft α)).toTotalH (restrictToPairs x)
-  simpa [Ext.mapExactFunctor_mk₀] using h_nat.symm
+  simp only [Ext.mapExactFunctor_mk₀] at h_nat
+  exact h_nat.symm
 
 /-- The Hodge–Tate map is natural in the functor `N` from `k`-algebras to abelian groups: for
 `α : N' ⟶ N` and a Hodge class `x` on `N`, `λ_h` of the pull-back of `x` along `α` is `PairH.map α`
@@ -466,15 +465,8 @@ lemma hodgeTateMap_map {q h : ℕ} (α : N' ⟶ N) (x : HodgeH N q) :
   have h_nat := comp_assoc_of_eq (Comparison.pull_comp_restrictAlong
     (c := Comparison.restrict toHodgeTest hodgeCoeff) (η := toSqZero) (.mk₀ α) x (zero_add q))
     (contractionPow h)
-  -- both sides, written as precompositions with the classes of `α`
-  change comp ((Comparison.restrict toHodgeTest hodgeCoeff).pull
-        (Functor.whiskerRight toSqZero N') q
-        ((Ext.mk₀ (HodgeTest.sqZeroExt.whiskerLeft α)).comp x (zero_add q))).toTotalH
-      (contractionPow h) =
-    comp (Ext.mk₀ (pairAlg.whiskerLeft α)).toTotalH
-      (comp ((Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N) q
-        x).toTotalH (contractionPow h))
-  simpa [Ext.mapExactFunctor_mk₀] using h_nat.symm
+  simp only [Ext.mapExactFunctor_mk₀] at h_nat
+  exact h_nat.symm
 
 /-- The map `λ_h` has weight `h`: for `t : k` it turns `HodgeH.scale t`, the endomorphism of Hodge
 cohomology induced by `(a, m) ↦ (a, t m)` on `A ⊕ M`, into multiplication by `t ^ h`. -/
