@@ -3,6 +3,7 @@ module
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.RingTheory.Coprime.Splitting
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.Convergence
@@ -50,19 +51,16 @@ polynomials of positive degree. -/
 lemma exists_isCoprime_mul_of_not_irreducible {F : Type} [Field F] {R : F[X]} (h_monic : R.Monic)
     (h_red : ¬Irreducible R) (h_pow : ∀ (Q : F[X]) (j : ℕ), 1 < j → R ≠ Q ^ j) :
     ∃ A B : F[X], IsCoprime A B ∧ ¬IsUnit A ∧ ¬IsUnit B ∧ R = A * B := by
+  classical
   have h_not_unit : ¬IsUnit R := fun h_unit ↦
     h_pow 1 2 one_lt_two (by simp [h_monic.isUnit_iff.1 h_unit])
-  -- Split off the largest power of a monic irreducible factor `Q`.
-  obtain ⟨Q, hQ_monic, hQ_irred, hQ_dvd⟩ := R.exists_monic_irreducible_factor h_not_unit
-  obtain ⟨i, A, h_not_dvd, rfl⟩ : ∃ (i : ℕ) (A : F[X]), ¬Q ∣ A ∧ R = Q ^ i * A :=
-    WfDvdMonoid.max_power_factor h_monic.ne_zero hQ_irred
-  have hi : i ≠ 0 := fun hi ↦ h_not_dvd (by simpa [hi] using hQ_dvd)
-  refine ⟨Q ^ i, A, (hQ_irred.coprime_iff_not_dvd.2 h_not_dvd).pow_left,
-    mt (isUnit_pow_iff hi).1 hQ_irred.not_isUnit, fun h_unit ↦ ?_, rfl⟩
-  obtain rfl : A = 1 := ((hQ_monic.pow i).of_mul_monic_left h_monic).isUnit_iff.1 h_unit
-  obtain rfl | hi_gt : i = 1 ∨ 1 < i := by omega
-  · exact h_red (by simpa using hQ_irred)
-  · exact h_pow Q i hi_gt (mul_one _)
+  refine PrincipalIdealRing.exists_isCoprime_mul_of_not_irreducible_of_not_associated_pow
+    h_monic.ne_zero h_not_unit h_red ?_
+  intro Q j hQ hj h_associated
+  -- In each associate class, a nonzero polynomial has a unique monic representative.
+  apply h_pow (normalize Q) j hj
+  exact eq_of_monic_of_associated h_monic ((monic_normalize hQ.ne_zero).pow j)
+    (h_associated.trans (associated_normalize Q).pow_pow)
 
 namespace Space
 
