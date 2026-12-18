@@ -2,6 +2,8 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Duality
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Satake.Recursion
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -756,111 +758,32 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1))
     {l : Rep.of ρ →ₗ[ℂ] ℂ} (hl : IsExponent (Rep.of ρ) (torusChar θ) l) {r : ℕ} (hr_le : r ≤ N) :
     ∀ j : ℕ, l (partialHecke ρ r j x) =
       esymm ((List.ofFn fun i : Fin N ↦ (θ i ϖ).val).drop r) j / w.q ^ j.choose 2 * l x := by
-  -- Descend in `r` from `r = N`. The count of hyperplanes for `ψ = l` becomes the
-  -- recursion `e_{j+1}(y_r, …) = e_{j+1}(y_{r+1}, …) + y_r e_j(y_{r+1}, …)`.
-  intro j
-  induction hr_le using Nat.decreasingInduction generalizing j with
-  | self => cases j <;> simp [partialHecke_zero_right hx, esymm]
-  | of_succ r hr ih =>
-    obtain _ | j := j
-    · simp [partialHecke_zero_right hx, esymm]
-    have hq : (w.q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr w.q_ne_zero
-    set t : Fin N → (LocField w)ˣ := mulSingle ⟨r, hr⟩ ϖ
-    -- the valuations of the entries of `t`, against the levels `i + 1 - (r + 1)` of the
-    -- parahoric subgroup that fixes `partialHecke ρ (r + 1) j x`
-    have h_levels : ∀ a b : Fin N, b < a → v (t b).val ≤ v (t a).val ∨
-        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 :=
-      fun a b hba ↦ valuation_mulSingle_le_or hϖ hr hba
-    -- the eigenvalue of the diagonal matrix with `ϖ` at `r`, on a vector fixed by the parahoric
-    have h_eigen : l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
-        θ ⟨r, hr⟩ ϖ / w.q ^ (N - (r + 1)) * l (partialHecke ρ (r + 1) j x) := by
-      simpa [t, coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, div_eq_mul_inv] using
-        hl.apply_monomial_translate hϖ (partialHecke_mem_levelSpace hx (m := r + 1) (j := j))
-          And.left 1 h_levels
-    -- divide the count of hyperplanes by `q ^ j`; the factors `q ^ (N - (r + 1))` cancel
-    have h_rec : l (partialHecke ρ r (j + 1) x) = l (partialHecke ρ (r + 1) (j + 1) x) +
-        θ ⟨r, hr⟩ ϖ / w.q ^ j * l (partialHecke ρ (r + 1) j x) := by
-      have h_count : (w.q ^ (N - (r + 1)) : ℂ) • l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
-          l ((w.q : ℂ) ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x)) :=
-        partialHecke_hyperplane_count_of_invariant hϖ hx ⟨r, hr⟩
-          (fun k hk _ ↦ hl.apply_proIwahori k hk) j
-      rw [h_eigen, map_smul, map_sub, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-        mul_div_cancel₀ _ (pow_ne_zero _ hq)] at h_count
-      have h_div := congrArg (· / (w.q : ℂ) ^ j) h_count
-      rw [mul_div_cancel_left₀ _ (pow_ne_zero _ hq), mul_div_right_comm] at h_div
-      exact eq_add_of_sub_eq' h_div.symm
-    rw [h_rec, ih, ih, List.drop_eq_getElem_cons (i := r) (by simpa using hr)]
-    -- `e_{j+1}(y_r ::ₘ s) = e_{j+1}(s) + y_r e_j(s)` and `(j + 1).choose 2 = j.choose 2 + j`
-    simp [esymm, sum_map_mul_left, Nat.choose, ← cons_coe, pow_add, div_eq_mul_inv]
-    ring
+  -- Feed the hyperplane count and the diagonal eigenvalue into the staged Satake recursion.
+  refine TauCeti.eq_esymm_div_pow_choose_two_smul (q := (w.q : ℂ)) (by exact_mod_cast w.q_ne_zero)
+    (y := fun i : Fin N ↦ (θ i ϖ).val) (w₀ := l x) (a := fun r j ↦ l (partialHecke ρ r j x))
+    (b := fun i j ↦ l (ρ (diagGL (mulSingle i ϖ)) (partialHecke ρ (i.val + 1) j x)))
+    (by simp [partialHecke_zero_right hx]) (by simp [partialHecke_top_eq_zero]) ?_ ?_ hr_le
+  · intro i j
+    simpa only [Fin.val_rev, map_smul, map_sub] using
+      partialHecke_hyperplane_count_of_invariant hϖ hx i (fun k hk _ ↦ hl.apply_proIwahori k hk) j
+  · intro i j
+    simpa [Fin.val_rev, coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, div_eq_mul_inv] using
+      hl.apply_monomial_translate hϖ (partialHecke_mem_levelSpace hx (m := i.val + 1) (j := j))
+        And.left 1 (fun _ _ hba ↦ valuation_mulSingle_le_or hϖ i.isLt hba)
 
-/-- The diagonal in lattice duality has valuation `exp (-(i + j))`, so it exchanges the two
-determinant conditions. -/
-private lemma dual_partialCosets_det_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
-    (h_sum : m + (i + j) = N) :
-    v ((diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g).val.det =
-      exp (-(i : ℤ)) ↔ v g.val.det = exp (-(j : ℤ)) := by
-  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
-  have h_prod_c :
-      ∏ a : Fin N, v (if a.val < m then (1 : (LocField w)ˣ) else ϖ⁻¹)⁻¹.val =
-        exp (-((i + j : ℕ) : ℤ)) := by
-    subst h_sum
-    -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
-    have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
-    simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
-  have h_det :
-      v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
-    rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
-      map_prod, det_invTransposeGL, Units.val_inv_eq_inv_val,
-      Matrix.GeneralLinearGroup.val_det_apply, map_inv₀]
-    simp only [Pi.inv_apply, h_prod_c]
-  have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
-  rw [h_det, Nat.cast_add, neg_add, exp_add, mul_assoc, mul_eq_left₀ exp_pos.ne',
-    ← div_eq_mul_inv, div_eq_one_iff_eq h_ne, eq_comm]
-
-/-- For a uniformiser `ϖ` and `m + (i + j) = N`, the duality involution `g ↦ c⁻¹ * (gᵀ)⁻¹`,
-where `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` has `m` entries `1`, sends `partialCosets m j` into
-`partialCosets m i`. -/
-private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
-    (h_sum : m + (i + j) = N) :
-    g ∈ partialCosets m j →
-      (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
-        partialCosets m i := by
-  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
-  have h_inv_val : v ϖ⁻¹.val = exp 1 := by
-    rw [Units.val_inv_eq_inv_val, map_inv₀, hϖ, WithZero.exp_neg, inv_inv]
-  have h_mul (a b : Fin N) :
-      (c⁻¹ * invTransposeGL g).val a b = (if a.val < m then 1 else ϖ.val) * g⁻¹.val b a := by
-    rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply,
-      invTransposeGL_apply]
-    dsimp only [transposeGL]
-    rw [transpose_apply]
-    split_ifs <;> simp
-  have h_im (a b : Fin N) :
-      ((c⁻¹ * invTransposeGL g)⁻¹).val a b =
-        g.val b a * (if b.val < m then 1 else ϖ⁻¹.val) := by
-    rw [_root_.mul_inv_rev, inv_inv, ← map_inv, Units.val_mul, hc, coe_diagGL, mul_diagonal,
-      invTransposeGL_apply, inv_inv]
-    dsimp only [transposeGL]
-    rw [transpose_apply]
-    split_ifs <;> simp
-  intro hg
-  obtain ⟨h_entries, h_inv, h_det⟩ := mem_partialCosets_iff_entry_bounds.mp hg
-  refine mem_partialCosets_iff_entry_bounds.mpr
-    ⟨fun a b ↦ ?_, fun a b ↦ ?_, (dual_partialCosets_det_iff hϖ h_sum).2 h_det⟩
-  · -- Each row of the dual lattice comes from a column of the original inverse.
-    rw [h_mul, map_mul]
-    by_cases ha : a.val < m
-    · simpa [ha] using h_inv b a
-    · simpa only [ha, ↓reduceIte, hϖ, WithZero.exp_neg,
-        inv_mul_le_iff₀ (exp_pos (a := (1 : ℤ))), mul_one] using h_inv b a
-  · rw [h_im, map_mul]
-    by_cases hb : b.val < m
-    · simpa [hb] using h_entries b a
-    · simp only [hb, ↓reduceIte, h_inv_val]
-      simpa only [one_mul] using
-        (mul_le_mul_iff_left₀ (exp_pos (a := (1 : ℤ))) (b := v (g.val b a)) (c := 1)).2
-          (h_entries b a)
+/-- For `k ≤ N` and a uniformiser `ϖ`, `partialCosets m k` equals `partialMinusculeCosets`. -/
+private lemma partialCosets_eq_tauCeti (hϖ : v ϖ.val = exp (-1)) {k : ℕ} (hk : k ≤ N) :
+    partialCosets (w := w) m k = HeckeRing.GLn.partialMinusculeCosets (LocInt w) ϖ N m k := by
+  have hdiag : HeckeRing.GLn.minusculeDiag ϖ N k ∈ basicDoubleCoset (Fin N) w k := by
+    have h := diagGL_ite_mem_basicDoubleCoset hϖ (univ.map (Fin.castLEEmb hk))
+    rw [card_map, Finset.card_fin, diagGL_eq_tauCeti] at h
+    rw [HeckeRing.GLn.minusculeDiag_def]; convert h using 3 with a
+    simp [Fin.exists_iff, Fin.ext_iff]
+  ext x
+  rw [partialCosets, HeckeRing.GLn.mem_partialMinusculeCosets, Set.mem_sep_iff,
+    basicDoubleCoset_eq hdiag]
+  exact and_congr_right fun _ ↦
+    ⟨fun h a b hb ↦ ⟨⟨_, h b a hb⟩, rfl⟩, fun h b a hb ↦ let ⟨y, hy⟩ := h a b hb; hy ▸ y.2⟩
 
 /-- Duality on `partialCosets`: for a uniformiser `ϖ`, `m + (i + j) = N`, and the diagonal matrix
 `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` with `m` entries equal to `1`, the involution
@@ -870,13 +793,19 @@ lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
     g ∈ partialCosets m j ↔
       (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
         partialCosets m i := by
-  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)
-  -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
-  refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ h_sum, fun h ↦ ?_⟩
-  have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)
-  have h_back := inv_mul_invTransposeGL_mem_partialCosets hϖ (i := j) (by rwa [Nat.add_comm j i]) h
-  rwa [map_mul, map_inv, hc_inv, inv_inv, ← mul_assoc, inv_mul_cancel, one_mul,
-    show invTransposeGL (invTransposeGL g) = g from invTransposeGL.symm_apply_apply g] at h_back
+  -- Identify `ϖ` as an irreducible uniformiser of `LocInt w` and apply Tau Ceti's duality.
+  let π : LocInt w := ⟨ϖ.val, show v ϖ.val ≤ 1 by rw [hϖ]; decide⟩
+  have hπ : Irreducible π := (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 <|
+    Valuation.IsUniformizer.is_generator (v := v) (π := π) <| hϖ.trans
+      (congrArg Units.val <|
+        Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨ϖ.val, hϖ⟩).symm
+  have hdiag : (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ =
+      GeneralLinearGroup.diagonal (fun a : Fin N ↦ if (a : ℕ) < m then 1 else ϖ) := by
+    rw [← map_inv, diagGL_eq_tauCeti]; congr 1; funext a; by_cases ha : a.val < m <;> simp [ha]
+  rw [partialCosets_eq_tauCeti hϖ (by omega), partialCosets_eq_tauCeti hϖ (by omega), hdiag,
+    show invTransposeGL g = _ from Units.ext (GeneralLinearGroup.coe_inverseTranspose g).symm]
+  exact (HeckeRing.GLn.diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff
+    hπ rfl (by omega) g).symm
 
 /-- Duality of lattices. Let `ϖ` be a uniformiser, `x` a vector fixed by `GL N (𝒪)`, and
 `m + i + j = N`. The operator `partialHecke _ m j` of the representation `g ↦ ρ (gᵀ)⁻¹` sends `x`
