@@ -277,8 +277,7 @@ theorem norm_mollified_error_le_three_lines :
           grw [norm_sub_le, norm_mul, norm_pow, hG z (by norm_num [hz]), h_prod, h𝓜]
       _ ≤ C * B ^ 2 := by
         have hB_sq : 1 ≤ B ^ 2 := one_le_pow₀ hB
-        dsimp [C]
-        nlinarith only [sq_nonneg B, mul_nonneg (sq_nonneg G) (sub_nonneg.mpr hB_sq)]
+        dsimp [C]; linarith only [sq_nonneg B, mul_nonneg (sq_nonneg G) (sub_nonneg.mpr hB_sq)]
   have h_right (z : ℂ) (hz : z.re = 2) : ‖Ψ z‖ ≤ C * T ^ (-1 : ℝ) := by
     grw [norm_mul_mollifier_sub_le hT hz, rpow_neg_one, div_eq_mul_inv,
       show 9 ≤ C from le_add_of_nonneg_right (sq_nonneg G)]
