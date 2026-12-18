@@ -13,6 +13,7 @@ public import Lib.DiscreteSeries.Bruhat.FloorGroups
 public import Lib.General.Measure.QuadricDisintegration
 public import Lib.Adelic.QuotientMeasure.Basic
 import Lib.General.Measure.IntegralOperators
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Heisenberg elements, measures of the floors, hyperbolic bases and Plancherel at a place
@@ -739,16 +740,12 @@ lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
     (h : s ∈ floorGroup l) :
     MeasurePreserving fun v : { a // l ≤ floorOf a } → A ↦
       (s : GL 𝔰.BesselIndex A).val.toSquareBlockProp (l ≤ floorOf ·) *ᵥ v := by
-  -- `s` is block triangular with the identity on the indices of floor below `l`, so the block has
-  -- the determinant of `s`, which has norm one
-  have outside : s.val.val.toBlock (¬l ≤ floorOf ·) (¬l ≤ floorOf ·) = 1 := by
-    ext i j
-    have h_entry : s.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
-      h i j (by grind)
-    simpa [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using h_entry
   have h_det : s.val.val.det = (s.val.val.toSquareBlockProp (l ≤ floorOf ·)).det := by
-    rw [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside,
-      det_one, mul_one]
+    -- The coordinates below floor `l` have identity columns.
+    refine det_eq_det_submatrix_of_col_eq_one _ (Function.Embedding.subtype _) ?_
+    intro j hj i
+    apply mem_floorGroup.1 h i j
+    exact Nat.lt_of_not_ge fun h_floor ↦ hj ⟨⟨j, h_floor⟩, rfl⟩
   have h_unitary : s.val.val.det ∈ unitary A := (U.det (H.isUnit.map detMonoidHom) s).property
   refine measurePreserving_mulVec _ ?_
   rw [← h_det]
