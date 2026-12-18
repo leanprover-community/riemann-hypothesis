@@ -362,8 +362,8 @@ lemma nsmul_exponent_eq_sub {g' : Gal(Ω/ℚ)} {y' : DiscreteUnits Ω} {t s s' :
   apply (rootPowHom Ω m).property.1
   linear_combination (norm := skip) galUnitsRep_conj_of_nsmul_eq_zero γ (g * g') hgy -
     galUnitsRep_conj_of_nsmul_eq_zero γ g hgy - g_pow
-  -- `-nsmul_eq_mul` keeps `a •` outside `rootPowHom`, where `abel` can match it.
-  simp [ht, hs, hs', -nsmul_eq_mul]
+  simp only [map_nsmul, ht, map_mul, mul_apply_eq_comp, mul_inv_rev, map_sub, inv_self_apply,
+    hs, hs']
   abel
 
 /-- Let `B` lie above the prime `q` and let `M` be a unit at `B`. For a unit `v` mod `q` there is
