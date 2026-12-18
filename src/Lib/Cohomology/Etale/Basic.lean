@@ -574,15 +574,12 @@ lemma IsTest.isComparableRing_of_associated (h : IsTest A)
     (hf : ∀ y : B, ∃ x : A, Associated (f x) y) : IsComparableRing f := by
   -- Up to units, two elements of `B` are images of elements of `A`, and these are comparable.
   intro y z
-  obtain ⟨a, u, rfl⟩ : ∃ a : A, Associated (f a) y := hf y
-  obtain ⟨b, v, rfl⟩ : ∃ b : A, Associated (f b) z := hf z
-  obtain ⟨e, he_idem, h_dvd_ab, h_dvd_ba⟩ :
-      ∃ e : A, IsIdempotentElem e ∧ a ∣ e * b ∧ b ∣ (1 - e) * a := h.isComparableRing a b
-  have h_dvd_yz : f a * u ∣ f e * (f b * v) := by
-    simpa [← mul_assoc] using f.map_dvd h_dvd_ab
-  have h_dvd_zy : f b * v ∣ (1 - f e) * (f a * u) := by
-    simpa [← mul_assoc] using f.map_dvd h_dvd_ba
-  exact ⟨e, he_idem, h_dvd_yz, h_dvd_zy⟩
+  obtain ⟨a, u, rfl⟩ := hf y
+  obtain ⟨b, v, rfl⟩ := hf z
+  obtain ⟨e, he_idem, h_dvd_ab, h_dvd_ba⟩ := h.isComparableRing a b
+  exact ⟨e, he_idem,
+    by simpa [← mul_assoc] using f.map_dvd h_dvd_ab,
+    by simpa [← mul_assoc] using f.map_dvd h_dvd_ba⟩
 
 /-- If any two elements of `B` are comparable by an idempotent `e` of `A` through `f`, then they are
 comparable by the idempotent `f e` of `B` itself. -/
