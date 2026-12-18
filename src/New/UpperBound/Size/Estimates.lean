@@ -304,10 +304,10 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
     rw [h_logX₁, h_logB, ← Real.exp_log h_logX₁_pos, ← Real.exp_natCast_mul, Nat.cast_ofNat]
     exact (Real.exp_le_exp.mpr D.log_logX₁_le_log_logB).trans_eq (Real.exp_log h_logB_pos)
   have h_m : D.m ^ 2 ≤ 4 * D.natX := by
-    have h_square := pow_le_pow_left₀ (show 0 ≤ (D.m : ℝ) by positivity) D.m_mem.2 2
-    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
-      show (2 : ℝ) * (D.logX / 2) = D.logX by ring, D.exp_logX] at h_square
-    exact_mod_cast (show (D.m : ℝ) ^ 2 ≤ 4 * (D.natX : ℝ) by linarith)
+    have h_square := pow_le_pow_left₀ (Nat.cast_nonneg _) D.m_mem.2 2
+    rw [mul_pow, sq (Real.exp _), ← Real.exp_add, add_halves, D.exp_logX] at h_square
+    norm_num at h_square
+    exact_mod_cast h_square
   have h_level : Real.log D.N ≤ 30 * D.m * Real.log D.natB := by
     rw [h_logB]
     exact D.log_N_mem_Icc.2
