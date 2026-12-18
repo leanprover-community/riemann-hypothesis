@@ -56,7 +56,7 @@ variable (hMN : ColengthDvd M N z)
 include hMN
 
 lemma of_dvd (hz : z ∣ z') : ColengthDvd M N z' :=
-  fun n Φ hΦ ↦ (hMN n Φ hΦ).imp fun _ ⟨h_det, h_mem⟩ ↦ ⟨h_det.trans hz, h_mem⟩
+  fun n Φ hΦ ↦ let ⟨m, h_det, h_mem⟩ := hMN n Φ hΦ; ⟨m, h_det.trans hz, h_mem⟩
 
 /-- Colength bounds multiply along chains. Let `M`, `N`, `P` be submodules of `V`, with no inclusion
 assumed. If every finite family in `M` is carried into `N` by a square matrix whose determinant
