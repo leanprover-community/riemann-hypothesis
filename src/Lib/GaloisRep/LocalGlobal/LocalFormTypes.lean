@@ -284,64 +284,47 @@ private lemma sum_eq_zero_of_finsum_comp_eq_zero {G H : Type*} [Group G] [Group 
   rw [finMean, finMean, h_sum] at h_mean
   simpa [finsum_eq_sum_of_fintype] using h_mean
 
-/-- A parahoric type gives a label. Let `σ` be a representation of `GL ρ (k_w)` on `V`, `L` an
-injective linear map from `V` to functions on the finite adelic group, and `y` a vector not killed
-by the idempotent `labelIdem ρ c` (a multiple of `∑ x, star ((labelChar T c).evalGL x) • x`, with
-`T` as below; it is zero unless `c` is a label of degree `card ρ`). Let `f` have a parahoric type
-with distinct `χ l`: `b` cuts `n` into blocks `0, …, s` and `e` numbers block `0`. An integral `k`
-whose reduction is block triangular with block `0` equal to `x` sends `f` to
-`∏ l, χ l (det k_(l+1))` times `ψ (det x)` times `L (σ x y)`. Let `T` be
-`faithfulChar (ResField w)`, a chosen faithful character of the algebraic closure of `ResField w`
-and `a` be `c` with its roots scaled by `charName T ψ`. If no `charName T (χ l)` is a root of `a`,
-then `f` has the label `labelChar T a * ∏ l, (χ l ∘ det)` of degree `card ρ`, with blocks `l + 1`
-(`New.HasProductLabel`). -/
-lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSplit} {e : ρ ↪ n} {y : V}
-    {b : n → Fin (s + 1)} {c : (ResField w)[X]} {ψ : MulChar (ResField w) ℂ}
-    {χ : Fin s → MulChar (ResField w) ℂ} (L : V →ₗ[ℂ] Gf E n → M → ℂ) (hL : Injective L)
-    (h_idem : σ.asAlgebraHom (labelIdem ρ c) y ≠ 0)
+/-- If `f` has a parahoric type at `w` with block `0` acting via `ψ (det x) • L (σ x y)` and `c`
+is a label of degree `card ρ`, then vanishing of the induced character sum of
+`labelChar T (c.scaleRoots (charName T ψ)) * ∏ l, (detChar (χ l)).rankPart _` against `f` forces
+`L (σ.asAlgebraHom (labelIdem ρ c) y) = 0`. -/
+private lemma HasParahoricType.apply_labelIdem_eq_zero_of_sum_eq_zero {f : Gf E n → M → ℂ}
+    {hw : w.IsSplit} {e : ρ ↪ n} {y : V} {b : n → Fin (s + 1)} {c : (ResField w)[X]}
+    {ψ : MulChar (ResField w) ℂ} {χ : Fin s → MulChar (ResField w) ℂ}
+    {L : V →ₗ[ℂ] Gf E n → M → ℂ}
     (h_type : HasParahoricType f hw e b ψ χ fun x : GL ρ (ResField w) ↦ L (σ x y))
-    (hχ : Injective χ) :
-    let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
-    let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
-    (h_root : ∀ l : Fin s, ¬a.IsRoot (charName T (χ l)).val) →
-    HasProductLabel f hw T (Fintype.card ρ) a χ fun l : Fin s ↦
-      Fintype.card {i // b i = l.succ} := by
+    (hc : IsLabel (card ρ) c)
+    (h_zero :
+      let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
+      let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
+      ∑ᶠ x : GL n (ResField w),
+        star ((labelChar T a * ∏ l : Fin s,
+            (detChar (χ l)).rankPart (card {i // b i = l.succ})).evalGL x) •
+          rightRegular ℂ (Gf E n) (M → ℂ)
+            (ofSplitPlace hw (surjInv reduceGL_surjective x).val) f = 0) :
+    L (σ.asAlgebraHom (labelIdem ρ c) y) = 0 := by
   -- Frobenius reciprocity (`sum_evalGL_prod_eq_zero_iff`) turns the sum over `GL n` against the
   -- induced character into a sum over the parabolic subgroup. There the characters `χ l` cancel and
   -- `ψ` undoes the scaling of `c`; what is left is, through `L`, the idempotent of `c` applied to
   -- `y`.
-  intro T a h_root
-  -- A matrix with trivial reduction acts as the identity matrix does.
-  have h_ker (k : intGL n Valued.v.integer) (hk : reduceGL k = 1) :
-      rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw k.val) f = f :=
-    h_type.rightRegular_eq_self_of_reduceGL_eq_one hk
-  obtain ⟨h_block, h_act⟩ := h_type
-  have hc : IsLabel (card ρ) c := by
-    by_contra hc
-    simp [labelIdem, hc] at h_idem
+  let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
+  let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
   have ha : IsLabel (card ρ) a := hc.scaleRoots _
-  have ha_sqfree : Squarefree a := by
-    obtain ⟨-, h_sqfree, -⟩ := ha
-    exact h_sqfree
-  let ε : {i // b i = 0} ≃ ρ := (Equiv.subtypeEquivRight h_block).trans e.toEquivRange.symm
+  let ε : {i // b i = 0} ≃ ρ := (Equiv.subtypeEquivRight h_type.1).trans e.toEquivRange.symm
   let π : parabolic b →* GL ρ (ResField w) := (reindexGL ε).toMonoidHom.comp (blockHom b 0)
   have h_par (k : intGL n Valued.v.integer) (hk : reduceGL k ∈ parabolic b) :
       rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw k.val) f =
         (∏ l, χ l (blockHom b l.succ ⟨reduceGL k, hk⟩).det.val) •
           ψ (π ⟨reduceGL k, hk⟩).det.val • L (σ (π ⟨reduceGL k, hk⟩) y) :=
-    h_act k (π ⟨reduceGL k, hk⟩) hk rfl
-  refine ⟨ha, ?_, ?_, h_ker, fun h_zero ↦ h_idem (hL ?_)⟩
-  · -- `a` is squarefree, the `charName T (χ l)` are distinct, and none of them is a root of `a`.
-    exact separable_mul_prod_X_sub_C ha_sqfree
-      (Units.val_injective.comp ((charName T).injective.comp hχ)) h_root
-  · simp [← card_congr (.sigmaFiberEquiv b), sum_univ_succ, card_congr ε]
+    h_type.2 k (π ⟨reduceGL k, hk⟩) hk rfl
   -- On `f` the action of integral matrices factors through `GL n (ResField w)`.
   let τ : GL n (ResField w) → intGL n Valued.v.integer := surjInv reduceGL_surjective
   let A (g : GL n (ResField w)) : (Gf E n → M → ℂ) →ₗ[ℂ] Gf E n → M → ℂ :=
     rightRegular ℂ (Gf E n) (M → ℂ) (ofSplitPlace hw (τ g).val)
   have h_mul (g x : GL n (ResField w)) : A g (A x f) = A (g * x) f := by
     simpa [A, Representation.inv_apply_eq_iff] using
-      h_ker ((τ (g * x))⁻¹ * τ g * τ x) (by simp [τ, surjInv_eq])
+      h_type.rightRegular_eq_self_of_reduceGL_eq_one (k := (τ (g * x))⁻¹ * τ g * τ x)
+        (by simp [τ, surjInv_eq])
   -- `Ξ i` is the class function on block `i`.
   let Ξ : Fin (s + 1) → Hall (ResField w) := cons (labelChar T a) fun l ↦ detChar (χ l)
   -- The hypothesis `h_zero`, with the class function written block by block: block `0`, of size
@@ -386,6 +369,45 @@ lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSpli
       ∑ x : GL ρ (ResField w), starRingEnd ℂ ((labelChar T c).evalGL x) * L (σ x y) g m = 0 by
     simpa [T, labelIdem, hc, Representation.asAlgebraHom_eq_sum, mul_assoc, ← mul_sum] using h_or
   exact .inr h_sum_Φ
+
+/-- A parahoric type gives a label. Let `σ` be a representation of `GL ρ (k_w)` on `V`, `L` an
+injective linear map from `V` to functions on the finite adelic group, and `y` a vector not killed
+by the idempotent `labelIdem ρ c` (a multiple of `∑ x, star ((labelChar T c).evalGL x) • x`, with
+`T` as below; it is zero unless `c` is a label of degree `card ρ`). Let `f` have a parahoric type
+with distinct `χ l`: `b` cuts `n` into blocks `0, …, s` and `e` numbers block `0`. An integral `k`
+whose reduction is block triangular with block `0` equal to `x` sends `f` to
+`∏ l, χ l (det k_(l+1))` times `ψ (det x)` times `L (σ x y)`. Let `T` be
+`faithfulChar (ResField w)`, a chosen faithful character of the algebraic closure of `ResField w`
+and `a` be `c` with its roots scaled by `charName T ψ`. If no `charName T (χ l)` is a root of `a`,
+then `f` has the label `labelChar T a * ∏ l, (χ l ∘ det)` of degree `card ρ`, with blocks `l + 1`
+(`New.HasProductLabel`). -/
+lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSplit} {e : ρ ↪ n} {y : V}
+    {b : n → Fin (s + 1)} {c : (ResField w)[X]} {ψ : MulChar (ResField w) ℂ}
+    {χ : Fin s → MulChar (ResField w) ℂ} (L : V →ₗ[ℂ] Gf E n → M → ℂ) (hL : Injective L)
+    (h_idem : σ.asAlgebraHom (labelIdem ρ c) y ≠ 0)
+    (h_type : HasParahoricType f hw e b ψ χ fun x : GL ρ (ResField w) ↦ L (σ x y))
+    (hχ : Injective χ) :
+    let T : MulChar (AlgebraicClosure (ResField w)) ℂ := faithfulChar (ResField w)
+    let a : (ResField w)[X] := c.scaleRoots (charName T ψ)
+    (h_root : ∀ l : Fin s, ¬a.IsRoot (charName T (χ l)).val) →
+    HasProductLabel f hw T (Fintype.card ρ) a χ fun l : Fin s ↦
+      Fintype.card {i // b i = l.succ} := by
+  intro T a h_root
+  have hc : IsLabel (card ρ) c := by
+    by_contra hc
+    simp [labelIdem, hc] at h_idem
+  have ha : IsLabel (card ρ) a := hc.scaleRoots _
+  have ha_sqfree : Squarefree a := by
+    obtain ⟨-, h_sqfree, -⟩ := ha
+    exact h_sqfree
+  refine ⟨ha, ?_, ?_, fun _ hk ↦ h_type.rightRegular_eq_self_of_reduceGL_eq_one hk,
+    fun h_zero ↦ h_idem (hL
+      ((h_type.apply_labelIdem_eq_zero_of_sum_eq_zero hc h_zero).trans L.map_zero.symm))⟩
+  · -- `a` is squarefree, the `charName T (χ l)` are distinct, and none of them is a root of `a`.
+    exact separable_mul_prod_X_sub_C ha_sqfree
+      (Units.val_injective.comp ((charName T).injective.comp hχ)) h_root
+  · simp [← card_congr (.sigmaFiberEquiv b), sum_univ_succ,
+      card_congr ((Equiv.subtypeEquivRight h_type.1).trans e.toEquivRange.symm)]
 
 end ParahoricTypeLabel
 
