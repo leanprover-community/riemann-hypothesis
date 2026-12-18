@@ -1,11 +1,10 @@
 module
 
-import TauCeti.Analysis.Matrix.OstrowskiTaussky
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
-import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
 # Products of principal minors and Fischer's inequality
@@ -19,8 +18,6 @@ m_w and the closure properties of the invertible triangular matrices `New.IsBore
 
 * `New.weightMinors_eq_det_zpow_mul_prod`: the finite form `x.det ^ a * ∏_{a < t ≤ b}` of minors,
   when `a ≤ w ≤ b`.
-* `New.fischer_det_inequality`: for a positive semidefinite matrix in 2×2 block form,
-  |det z| ≤ |det z₁₁| · |det z₂₂|.
 * `New.fischer_inequality`: for positive semidefinite z, the principal minor
   (`New.principalMinor`) on a disjoint union of two index sets is at most, in absolute value, the
   product of the two principal minors.
@@ -108,21 +105,6 @@ theorem weightMinors_eq_det_zpow_mul_prod (hx : x.det ≠ 0) (a b : ℤ)
   simp only [prod_mul_distrib, prod_div_distrib, prod_ite_mem, inter_eq_right.2 h_sub_pos,
     inter_eq_right.2 h_sub_nonpos, inter_eq_right.2 h_sub, prod_const, h_pow]
 
-/-- The product of principal minors `m_w` is complex analytic at every invertible matrix. -/
-lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors w) x := by
-  -- Near `x` the determinant does not vanish, so there `weightMinors w` is a power of the
-  -- determinant times a finite product of principal minors, which is differentiable.
-  let S : ℤ := ∑ j, |w j|
-  have h_det : ∀ᶠ y in nhds x, y.det ≠ 0 := ContinuousAt.eventually_ne (by fun_prop) hx
-  have h_formula : (fun y ↦ y.det ^ (-S) * ∏ t ∈ Ioc (-S) S, principalMinor y (t ≤ w ·)) =ᶠ[nhds x]
-      weightMinors w := h_det.mono fun _ hy ↦
-    (weightMinors_eq_det_zpow_mul_prod hy _ _ (neg_sum_abs_le_and_le_sum_abs w)).symm
-  refine (analyticAt_of_eventually_differentiableAt (h_det.mono fun y hy ↦ ?_)).congr h_formula
-  -- Expand the determinants as polynomials in the entries; the product is indexed by a subtype
-  -- for `fun_prop`.
-  simp_rw [← (Ioc (-S) S).prod_coe_sort, principalMinor_eq_det, det_apply'] at hy ⊢
-  fun_prop (disch := tauto)
-
 /-- For the constant weight `c`, `weightMinors` of an invertible `x` is `x.det ^ c`. -/
 @[simp]
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
@@ -204,17 +186,20 @@ lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Pr
 lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
     weightMinors w x = x.principalMinorProd w := by
   let N : ℕ := univ.sup fun a ↦ (w a).natAbs
-  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} :=
-    principalMinor_eq_matrix_principalMinor x (t ≤ w ·)
-  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
-    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
-    omega
-  -- The nonpositive levels contribute exactly N factors of the determinant.
-  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
-    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
-  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
-    zpow_natCast, div_eq_mul_inv, mul_comm]
-  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
+  -- Outside `(-N, N]`, each factor is `x.det / x.det = 1` or `1 / 1 = 1`.
+  have hN (a : n) : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+  rw [weightMinors, finprod_eq_prod_of_mulSupport_subset _ (s := Ioc (-(N : ℤ)) N)
+    (Function.mulSupport_subset_iff'.2 fun t ht ↦ by
+      grind [principalMinor_of_forall, principalMinor_of_forall_not]), principalMinorProd_def]
+  exact prod_congr rfl fun t _ ↦ by rw [principalMinor_eq_matrix_principalMinor]
+
+/-- The product of principal minors `m_w` is complex analytic at every invertible matrix. -/
+lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors w) x :=
+  -- Near `x`, `y.det ≠ 0`, so `weightMinors w` agrees with `principalMinorProd w`.
+  (analyticAt_principalMinorProd (f := id)
+    (fun i j ↦ (entryLinearMap ℂ ℂ i j).toContinuousLinearMap.analyticAt x) hx w).congr <|
+    (ContinuousAt.eventually_ne (by fun_prop) hx).mono fun _ hy ↦
+      (weightMinors_eq_principalMinorProd hy).symm
 
 /-- For invertible `x` and a diagonal matrix with non-zero entries `d i`, multiplying `x` by the
 diagonal on the left multiplies the product of principal minors `weightMinors w x` by
@@ -275,38 +260,12 @@ end New
 
 /-! ## Fischer's inequality for principal minors of positive semidefinite matrices -/
 
-section FischerInequality
-
-open Matrix ComplexOrder Fin
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- Fischer's inequality: for a positive semidefinite complex matrix z in 2×2 block form,
-|det z| ≤ |det z₁₁| · |det z₂₂|, with z₁₁, z₂₂ the diagonal blocks. -/
-theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
-    {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef) :
-    ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
-  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `2 • z = Θ + Θᴴ`, and apply
-  -- the Ostrowski–Taussky inequality `‖det z‖ ≤ ‖det Θ‖ = ‖det A‖ · ‖det D‖`.
-  let Θ := fromBlocks z.toBlocks₁₁ (z.toBlocks₁₂ + z.toBlocks₁₂) 0 z.toBlocks₂₂
-  have hΘ_add : (2 : ℂ) • z = Θ + Θᴴ := by
-    ext (i | i) (j | j) <;>
-      simp [Θ, two_mul, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
-  simpa [Θ] using hz.norm_det_le_norm_det_of_two_smul_eq hΘ_add
-
+open Matrix ComplexOrder in
 /-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
 disjoint union of `p` and `q`. Then the principal minor of `z` on `r` has norm at most the product
 of the norms of the principal minors on `p` and `q`. -/
-theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n → Prop)
-    {r : n → Prop} [DecidablePred p] [DecidablePred q] [DecidablePred r]
-    (h_disj : ∀ i : n, p i → ¬q i) (h_union : ∀ i : n, r i ↔ p i ∨ q i) :
-    ‖principalMinor z r‖ ≤ ‖principalMinor z p‖ * ‖principalMinor z q‖ := by
-  -- Reindex `r` as the disjoint union of `p` and `q`; the two diagonal blocks are then the
-  -- principal submatrices on `p` and on `q`.
-  let σ : {i // r i} ≃ {i // p i} ⊕ {i // q i} :=
-    (Equiv.subtypeEquivRight h_union).trans (subtypeOrEquiv p q (by tauto))
-  have h_reindexed : (reindex σ σ (z.toSquareBlockProp r)).PosSemidef := hz.submatrix _
-  rw [principalMinor, ← det_reindex_self σ]
-  exact fischer_det_inequality h_reindexed
-
-end FischerInequality
+theorem New.fischer_inequality {n : Type*} [Fintype n] [DecidableEq n] {z : Matrix n n ℂ}
+    (hz : z.PosSemidef) (p q : n → Prop) {r : n → Prop} [DecidablePred p] [DecidablePred q]
+    [DecidablePred r] (h_disj : ∀ i : n, p i → ¬q i) (h_union : ∀ i : n, r i ↔ p i ∨ q i) :
+    ‖principalMinor z r‖ ≤ ‖principalMinor z p‖ * ‖principalMinor z q‖ :=
+  hz.norm_det_toBlock_le_mul h_disj h_union
