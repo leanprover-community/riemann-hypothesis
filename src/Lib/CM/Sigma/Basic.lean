@@ -279,32 +279,8 @@ lemma IsAppellHumbert.finrank_thetaSpace_nsmul [h : IsAppellHumbert L.hermitianF
 `f′(l)²` at each lattice point `l`, where `℘` has its poles. -/
 lemma differentiable_weierstrassPMulSq (f_diff : Differentiable ℂ f)
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
-    Differentiable ℂ (L.weierstrassPMulSq f) := by
-  intro z
-  by_cases hz : z ∈ L.lattice
-  · -- Near a lattice point `z` the pole of `℘` is separated:
-    -- `℘ w = 1 / (w - z) ^ 2 - 1 / z ^ 2 + ℘[L - z] w`, and `f w / (w - z)` is `dslope f z w`
-    -- as `f z = 0`.
-    have slope_analytic : AnalyticAt ℂ (dslope f z) z :=
-      let ⟨_, hp⟩ := f_diff.analyticAt z
-      hp.dslope_fslope.analyticAt
-    have near : L.weierstrassPMulSq f =ᶠ[nhds z]
-        dslope f z ^ 2 - (z⁻¹ • f) ^ 2 + ℘[L - z] * f ^ 2 := by
-      filter_upwards [L.compl_lattice_sdiff_singleton_mem_nhds z] with w hw
-      obtain rfl | hwz := eq_or_ne w z
-      · simp [weierstrassPMulSq_of_mem hz, f_lattice w hz]
-      · have hw_notMem : w ∉ L.lattice := fun hw_mem ↦ hw ⟨hw_mem, hwz⟩
-        have slope_eq : dslope f z w = f w / (w - z) := by
-          simp [dslope_of_ne f hwz, slope_def_field, f_lattice z hz]
-        simp [weierstrassPMulSq_of_notMem hw_notMem, slope_eq, div_pow,
-          ← L.weierstrassPExcept_add ⟨z, hz⟩ w]
-        ring
-    exact .congr_of_eventuallyEq (by fun_prop) near
-  · -- Off the lattice `℘` is analytic.
-    have weierstrassP_analytic : AnalyticAt ℂ ℘[L] z := L.analyticOnNhd_weierstrassP z hz
-    exact .congr_of_eventuallyEq (f := ℘[L] * f ^ 2) (by fun_prop) <| by
-      filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw
-      exact weierstrassPMulSq_of_notMem hw
+    Differentiable ℂ (L.weierstrassPMulSq f) :=
+  PeriodPair.differentiable_weierstrassPMulSq f_diff f_lattice
 
 /-- A theta function that vanishes at `0` vanishes on the lattice. -/
 lemma theta_eq_zero_of_mem_lattice (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_zero : f 0 = 0)
@@ -335,19 +311,9 @@ independent. -/
 lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0)
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
     LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] := by
-  -- If `℘ f² = c f²`, then `f` vanishes wherever `℘ ≠ c`, so near the pole `0`; hence `f = 0`.
-  rw [LinearIndependent.pair_iff' (pow_ne_zero 2 hf_ne)]
-  intro c hc
-  have vanishes (z : ℂ) (hz_ne : ℘[L] z ≠ c) : f z = 0 := by
-    by_cases hz : z ∈ L.lattice
-    · exact f_lattice z hz
-    · simpa [weierstrassPMulSq_of_notMem hz, hz_ne.symm] using congrFun hc z
-  have pole : Filter.Tendsto ℘[L] (nhdsWithin 0 {0}ᶜ) (Bornology.cobounded ℂ) :=
-    tendsto_cobounded_of_meromorphicOrderAt_neg (by simp +decide [order_weierstrassP])
-  have frequently_zero : ∃ᶠ z : ℂ in nhdsWithin 0 {0}ᶜ, f z = 0 :=
-    (pole.eventually_ne_cobounded c).frequently.mono vanishes
-  exact hf_ne
-    (f_diff.contDiff.analyticOnNhd.eq_of_frequently_eq analyticOnNhd_const frequently_zero)
+  -- Tau Ceti proves the stronger statement without the lattice-vanishing hypothesis.
+  have _ := f_lattice
+  exact PeriodPair.linearIndependent_sq_weierstrassPMulSq (L := L) f_diff hf_ne
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
 `f 0 = 0`, the functions `℘ f²` (`L.weierstrassPMulSq f`) and `f²` span the theta functions for
