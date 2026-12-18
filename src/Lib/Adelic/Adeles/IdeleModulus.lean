@@ -321,13 +321,9 @@ measure `μ` on vectors forward to `μ` divided by the module `New.finIdeleAbs` 
 lemma map_mulVec_haar_finAdele (μ : Measure (n → 𝔸f E)) [IsAddHaarMeasure μ] (a : GL n (𝔸f E)) :
     μ.map (fun x : n → 𝔸f E ↦ a.val *ᵥ x) = ENNReal.ofReal (finIdeleAbs a.det)⁻¹ • μ := by
   -- `a` scales Haar measure on vectors as `det a` does on the finite adeles.
-  calc μ.map (fun x : n → 𝔸f E ↦ a • x)
-    _ = ENNReal.ofReal (distribHaarChar (n → 𝔸f E) a : ℝ)⁻¹ • μ :=
-      map_smul_eq_inv_distribHaarChar_smul a
-    _ = ENNReal.ofReal (genIndex a.det.val) • μ := by
-      rw [inv_distribHaarChar_GL_eq_genIndex_det isOpen_Ô isCompact_Ô isValuationPair_Ô,
-        GeneralLinearGroup.val_det_apply]
-    _ = ENNReal.ofReal (finIdeleAbs a.det)⁻¹ • μ := by rw [genIndex_eq_inv_finIdeleAbs]
+  refine (map_smul_eq_inv_distribHaarChar_smul (ν := μ) a).trans ?_
+  rw [inv_distribHaarChar_GL_eq_genIndex_det isOpen_Ô isCompact_Ô isValuationPair_Ô,
+    ← genIndex_eq_inv_finIdeleAbs, GeneralLinearGroup.val_det_apply]
 
 /-- For `a` in `GL_n` of the adeles `𝔸 E`, with `n` a finite index type, the map `x ↦ a x` pushes
 the Haar measure `volume` on adelic `n`-vectors forward to itself divided by the module
