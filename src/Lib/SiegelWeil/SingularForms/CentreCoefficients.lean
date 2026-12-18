@@ -82,6 +82,7 @@ private lemma continuous_quotMean {X B : Type*} [TopologicalSpace X] [LocallyCom
   simp only [Function.uncurry_apply_pair, (hF _).apply_out_mk]
   exact hcont
 
+/-- The quotient mean of `F - c * G` equals the quotient mean of `F` minus `c` times that of `G`. -/
 private lemma quotMean_sub_const_mul {B : Type*} [AddCommGroup B] [TopologicalSpace B]
     [IsTopologicalAddGroup B] {B₀ : AddSubgroup B} [CompactSpace (B ⧸ B₀)] {F G : B → ℂ}
     (hF : IsContPeriodic B₀ F) (hG : IsContPeriodic B₀ G) (c : ℂ) :
@@ -305,10 +306,14 @@ lemma symm_lCoord (H : W.Splitting W₂ p) : H.symm.lCoord = H.kCoord := rfl
 @[simp]
 lemma symm_iCoord (H : W.Splitting W₂ p) : H.symm.iCoord = H.iCoord := rfl
 
+/-- Exchanging the isotropic frames of a splitting twice recovers the original splitting. -/
 @[simp]
 lemma symm_symm (H : W.Splitting W₂ p) : H.symm.symm = H := rfl
 
+/-- The adelic `l`-frame of `H.symm` is the adelic `k`-frame of `H`. -/
 @[simp] private lemma symm_lAdelic (H : W.Splitting W₂ p) : H.symm.lAdelic = H.kAdelic := rfl
+
+/-- The `k`-coordinate of `H.symm` is the `l`-coordinate of `H`. -/
 @[simp] private lemma symm_kCoord (H : W.Splitting W₂ p) : H.symm.kCoord = H.lCoord := rfl
 
 /-- For the composite of the splittings A of W and B of the complement W₀, the coordinate
