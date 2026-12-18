@@ -348,6 +348,8 @@ def levelTranslate (O : DescentPair E r n) :
   map_mul' h k := LinearMap.ext fun Ψ ↦ funext fun x ↦ by
     simpa [mul_assoc] using mul_left_comm (star (O.levelChar h)) (star (O.levelChar k)) _
 
+/-- Pointwise formula for the twisted level translation `O.levelTranslate h`: it evaluates `Ψ` at
+the left translate `h⁻¹ x` and multiplies by the conjugate of `O.levelChar h`. -/
 lemma levelTranslate_apply (h : O.levelGroup) (Ψ : (n × r → 𝔸f E) → ℂ) (x : n × r → 𝔸f E) :
     O.levelTranslate h Ψ x = star (O.levelChar h) * Ψ (leftMul E r n h.val⁻¹ x) := rfl
 
