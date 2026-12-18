@@ -229,12 +229,16 @@ lemma frobenius_pow_congr (x : W) : (T.p : R) ∣ T.embedding (s + n) x - T.embe
 variable {n r i a a' g x}
 
 omit [NeZero N] in
+/-- In characteristic zero, `T.p` is nonzero in `R`; since `T.sqrtPrime ^ 2 = T.p`, `T.sqrtPrime`
+cannot vanish. -/
 lemma sqrtPrime_ne_zero [CharZero R] : T.sqrtPrime ≠ 0 := by
   intro hw
   have hp : (T.p : R) = 0 := by simp [← T.sqrtPrime_sq, hw]
   exact T.prime.ne_zero (Nat.cast_eq_zero.1 hp)
 
 omit [NeZero N] in
+/-- The residue field of `W` has cardinality `P ^ N > 0` (since `T.prime.ne_zero`), so it is
+finite. -/
 lemma finite_residueField (T : FrobeniusCycle N W R) : Finite (IsLocalRing.ResidueField W) :=
   Nat.finite_of_card_ne_zero (by simp [T.card_residueField, T.prime.ne_zero])
 
