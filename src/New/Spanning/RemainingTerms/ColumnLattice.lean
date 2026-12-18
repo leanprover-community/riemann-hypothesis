@@ -219,8 +219,7 @@ private lemma even_of_isIntegral_sub_mul_I_div_two {p q : ℤ}
   have h_norm : IsIntegral ℤ (algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4)) := by
     have h_eq : algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4) = z * starRingEnd ℂ z := by
       rw [Complex.mul_conj]
-      simp [z, Complex.normSq_apply]
-      ring
+      norm_num [z, Complex.normSq_apply, sq]
     rw [h_eq]
     exact h.mul (map_isIntegral_int (starRingEnd ℂ) h)
   obtain ⟨m, hm⟩ : ∃ m : ℤ, algebraMap ℤ ℚ m = (p ^ 2 + q ^ 2) / 4 :=
