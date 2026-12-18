@@ -125,6 +125,9 @@ def integralColumns (ι : Type) (c : S.Classes) : AddSubgroup (Matrix 𝔰.κ ι
   neg_mem' hq := by simpa [Matrix.map_neg] using hq.neg
 
 variable {S} in
+/-- A matrix `q` lies in `S.integralColumns ι c` if and only if its coordinates
+`S.classCoordX₀ c * finAdeleMatrix q` in the lattice basis of class `c` are integral at every
+finite place. -/
 lemma mem_integralColumns {ι : Type} {c : S.Classes} {q : Matrix 𝔰.κ ι E} :
     q ∈ S.integralColumns ι c ↔ IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q) :=
   .rfl
