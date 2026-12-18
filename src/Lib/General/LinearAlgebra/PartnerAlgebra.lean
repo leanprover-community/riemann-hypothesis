@@ -4,6 +4,7 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 import Lib.Adelic.Unitary.ComponentsAndBlockSums
 import Lib.Adelic.Witt.WittTheorem
 import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -208,37 +209,33 @@ lemma det_fromRows_invLastRows [DecidableEq b] (s : Matrix b n R) :
       invLastRows_mul_firstCols, h_one]
   rw [← det_mul, ← det_submatrix_equiv_self e, h_blocks, det_fromBlocks_zero₂₁, det_one, mul_one]
 
-omit [Fintype a] in
-/-- A matrix `y` that is killed by `invLastRows e k` is a combination of the columns
-`firstCols e k`, with coefficients `invFirstRows e k * y`. -/
-lemma firstCols_mul_invFirstRows_mul (h_kill : invLastRows e k * y = 0) :
-    firstCols e k * (invFirstRows e k * y) = y := by
-  let : Fintype a := fintypeRight e
-  -- Cut the product `k * k⁻¹ = 1` along `e`.
-  have h_sum : firstCols e k * invFirstRows e k + lastCols e k * invLastRows e k = 1 := by
-    rw [← k.mul_inv]
-    ext i j
-    simp [lastCols, Matrix.mul_apply, ← e.sum_comp, Fintype.sum_sum_type]
-  simpa [Matrix.add_mul, Matrix.mul_assoc, h_kill] using congrArg (· * y) h_sum
-
 /-- If the rows `a` of `γ⁻¹` and `γ'⁻¹` agree, then the columns `b` of `γ'` are those of `γ`
 multiplied on the right by an invertible `h` with `det γ' = det γ * det h`. -/
 lemma Exchange.exists_firstCols_eq_mul_of_invLastRows_eq {R a b n : Type} [Fintype b]
     [DecidableEq b] [Fintype n] [DecidableEq n] [CommRing R] {e : b ⊕ a ≃ n} {γ γ' : GL n R}
     (h_eq : invLastRows e γ = invLastRows e γ') :
     ∃ h : GL b R, firstCols e γ' = firstCols e γ * h.val ∧ γ'.val.det = γ.val.det * h.val.det := by
-  have h_cols : firstCols e γ * (invFirstRows e γ * firstCols e γ') = firstCols e γ' :=
-    firstCols_mul_invFirstRows_mul e γ (by rw [h_eq, invLastRows_mul_firstCols])
-  let h : GL b R := .mk'' (invFirstRows e γ * firstCols e γ') <|
-    isUnit_det_of_left_inverse (B := invFirstRows e γ' * firstCols e γ) <| by
-      rw [Matrix.mul_assoc, h_cols, invFirstRows_mul_firstCols]
-  refine ⟨h, h_cols.symm, ?_⟩
-  let d : R := ((fromRows (invFirstRows e γ) (invLastRows e γ)).submatrix e.symm id).det
-  have h_one : d * γ.val.det = 1 := by
-    rw [det_fromRows_invLastRows, invFirstRows_mul_firstCols, det_one]
-  have h_mixed : d * γ'.val.det = h.val.det := by
-    simp only [d, h, h_eq, det_fromRows_invLastRows, GeneralLinearGroup.val_mk'']
-  linear_combination γ.val.det * h_mixed - γ'.val.det * h_one
+  classical
+  let : Fintype a := fintypeRight e
+  -- Reindex by `e` so that the first columns and the last inverse rows are sum blocks.
+  let reindex := e.symm.reindexGL R
+  have invRows (g : GL n R) : (reindex g)⁻¹.val.toRows₂ = (invLastRows e g).submatrix id e := by
+    rw [← map_inv]
+    ext i j
+    simp [reindex, Matrix.toRows₂, invLastRows]
+  have cols (g : GL n R) : ((reindex g).val.toCols₁).submatrix e.symm id = firstCols e g := by
+    ext i j
+    simp [reindex, Matrix.toCols₁, firstCols]
+  have det_reindex (g : GL n R) : (reindex g).val.det = g.val.det := by
+    simpa only [reindex, Equiv.coe_reindexGL, Equiv.symm_symm] using
+      Matrix.det_submatrix_equiv_self e g.val
+  obtain ⟨u, hu, -⟩ :=
+    (reindex γ).existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (reindex γ')
+      (by rw [invRows, invRows, h_eq])
+  refine ⟨u, ?_, by simpa only [det_reindex] using hu.2⟩
+  have h := congrArg (fun M : Matrix (b ⊕ a) b R ↦ M.submatrix e.symm id) hu.1
+  simpa only [← Matrix.submatrix_mul_equiv _ _ e.symm (Equiv.refl b) id, Equiv.coe_refl,
+    Matrix.submatrix_id_id, cols] using h
 
 variable [DecidableEq a] [DecidableEq b]
 
