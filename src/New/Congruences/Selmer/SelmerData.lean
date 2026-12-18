@@ -6,7 +6,7 @@ public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
 import TauCeti.Algebra.Module.CharacterModule.MulOpposite
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CommutatorSpan
 
 /-!
 # Selmer data, tied Selmer groups and classes as functions
@@ -570,28 +570,55 @@ lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) :
     Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
 
-/-- A cocycle `z` with values in `B ^ n` that vanishes at `γ_* = T.γ` and on the group
-`H = T.sahGroup` is zero, by Sah's identity.
-
-The proof follows [Baker and Ribet, *Galois theory and torsion points on curves*
-(Appendix A, Lemma A.2 (Sah's lemma), p. 29)][baker-ribet2003]. -/
-lemma cocycle_eq_zero_of_sahGroup {z : Gal(Ω/E) → n → B}
-    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
-    (hH : ∀ h ∈ T.sahGroup, z h = 0) : z = 0 := by
-  -- Use the Galois action through `T.ρ` to view `z` as a cocycle in TauCeti.
-  let := DistribMulAction.compHom (n → B) T.ρ
-  have h_cocycle : groupCohomology.IsCocycle₁ z :=
-    fun g h ↦ (hz g h).trans (add_comm _ _)
-  funext g
-  -- The commutator in TauCeti’s identity is conjugate to `[g, γ_*]`.
-  have h_mem : (T.γ * g)⁻¹ * (g * T.γ) ∈ T.sahGroup := by
-    convert Normal.conj_mem _ (T.commutator_γ_mem g) (T.γ * g)⁻¹ using 1
-    simp [commutatorElement_def, mul_assoc]
-  apply (T.bijective_γ_smul_sub (B := B)).injective
-  change T.γ • z g - z g = T.γ • (0 : n → B) - 0
-  simpa [hγ] using h_cocycle.smul_apply_sub_apply_eq (hH _ h_mem)
-
 end Cocycles
+
+/-- If `R` is a commutative `O`-algebra onto which `O` surjects and `z` is a `T.ρ`-cocycle with
+values in `R ^ n` that vanishes at `γ_*` and has some value with a unit coordinate, then `z` on
+`T.sahGroup` spans `R ^ n` over `O`. -/
+private lemma span_image_sahGroup_eq_top_of_surjective {R : Type} [CommRing R] [Algebra O R]
+    (hR : Function.Surjective (algebraMap O R)) {z : Gal(Ω/E) → n → R}
+    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
+    (hz_unit : ∃ (g : Gal(Ω/E)) (j : n), IsUnit (z g j)) :
+    Submodule.span O (z '' T.sahGroup) = ⊤ := by
+  let := DistribMulAction.compHom (n → R) T.ρ
+  have h_comm (B : Matrix n n O) (c : R) (v : n → R) : B • (c • v) = c • (B • v) := by
+    obtain ⟨r, rfl⟩ := hR c
+    rw [algebraMap_smul, algebraMap_smul]
+    exact smul_comm B r v
+  have : SMulCommClass Gal(Ω/E) R (n → R) := ⟨fun g c v ↦ h_comm (T.ρ g) c v⟩
+  have h_cocycle : groupCohomology.IsCocycle₁ z := fun g h ↦ (hz g h).trans (add_comm _ _)
+  have h_scalar (v : n → R) : T.γ • v = (algebraMap O R T.ζ) • v := by
+    change T.ρ T.γ • v = _
+    rw [T.ρ_γ, smul_one_smul, algebraMap_smul]
+  have h_unit : IsUnit (1 - algebraMap O R T.ζ) := by
+    simpa [sub_eq_add_neg, neg_add_eq_sub] using T.isUnit_ζ_sub_one.neg.map (algebraMap O R)
+  -- Since `T.ρ` spans all `O`-matrices, the Galois endomorphisms span `End_R(Rⁿ)`.
+  let S := Submodule.span R
+    (Set.range (DistribSMul.toLinearMap R (n → R) : Gal(Ω/E) → Module.End R (n → R)))
+  let φ : Matrix n n O →ₗ[O] Module.End R (n → R) :=
+    { toFun := fun B ↦
+        { toFun := fun v ↦ B • v
+          map_add' := fun _ _ ↦ smul_add B _ _
+          map_smul' := fun c v ↦ by simpa using h_comm B c v }
+      map_add' := fun _ _ ↦ LinearMap.ext fun v ↦ add_smul _ _ v
+      map_smul' := fun c B ↦ LinearMap.ext fun v ↦ smul_assoc c B v }
+  have h_mem_S : ∀ B : Matrix n n O, φ B ∈ S := by
+    have h_le : Submodule.span O (Set.range T.ρ) ≤ (S.restrictScalars O).comap φ :=
+      Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact Submodule.subset_span ⟨g, rfl⟩)
+    exact fun B ↦ h_le (T.span_range_eq_top ▸ Submodule.mem_top)
+  have h_span : S = ⊤ := Submodule.eq_top_iff'.2 fun f ↦ by
+    choose c hc using fun i j ↦ hR (f (Pi.single j 1) i)
+    convert h_mem_S (Matrix.of c) using 1
+    ext j i
+    simp [φ, Matrix.Module.smul_apply, Algebra.smul_def, hc, Pi.single_apply]
+  obtain ⟨g, j, hj⟩ := hz_unit
+  obtain ⟨u, hu⟩ := hj.exists_left_inv
+  have hg : Module.IsUnimodular R (z g) :=
+    Module.isUnimodular_iff.mpr ⟨u • LinearMap.proj j, by simpa [smul_eq_mul] using hu⟩
+  have htop : Submodule.span R (z '' T.sahGroup) = ⊤ :=
+    h_cocycle.span_image_eq_top_of_commutatorElement_mem T.commutator_γ_mem h_scalar h_unit hγ
+      h_span hg
+  rw [← Submodule.restrictScalars_span O R hR, htop, Submodule.restrictScalars_top]
 
 section SahQuot
 
@@ -600,45 +627,11 @@ variable {a : O} {z : Gal(Ω/E) → n → QuotSpan a}
   (hz_unit : ∃ (g : Gal(Ω/E)) (j : n), IsUnit (z g j))
 include hz hγ hz_unit
 
-/-- Let `O` be the integer ring of a finite extension of `ℚ_ℓ`, and let `O / a` be nonzero. Let `z`
-be a cocycle for `T.ρ` with values in `(O / a) ^ n` that vanishes at `γ_*`. If some value of `z` has
-a unit coordinate, then so does some value on `H = T.sahGroup`, the group generated by the
-commutators with `γ_*` and with its conjugate `conjGal T.γ`. -/
-lemma exists_mem_sahGroup_isUnit_apply [Nontrivial (QuotSpan a)] :
-    ∃ h ∈ T.sahGroup, ∃ j : n, IsUnit (z h j) := by
-  have : IsLocalRing (QuotSpan a) :=
-    .of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
-  let z₀ : Gal(Ω/E) → n → IsLocalRing.ResidueField (QuotSpan a) :=
-    fun g j ↦ IsLocalRing.residue _ (z g j)
-  have hz₀ (g h : Gal(Ω/E)) : z₀ (g * h) = z₀ g + T.ρ g • z₀ h := by
-    funext j
-    simp [z₀, hz, Matrix.Module.smul_apply, Algebra.smul_def,
-      IsScalarTower.algebraMap_apply O (QuotSpan a) (IsLocalRing.ResidueField (QuotSpan a))]
-  by_contra! h_nonunit
-  have h_zero : z₀ = 0 := by
-    refine cocycle_eq_zero_of_sahGroup hz₀ (funext fun j ↦ by simp [z₀, hγ]) fun h hh ↦ ?_
-    exact funext fun j ↦ (IsLocalRing.residue_eq_zero_iff _).2 (h_nonunit h hh j)
-  obtain ⟨g, j, hj⟩ := hz_unit
-  exact (IsLocalRing.residue_ne_zero_iff_isUnit _).2 hj (congrFun₂ h_zero g j)
-
 /-- Let `z` be a cocycle for `T.ρ` with values in `W = (O / a) ^ n` that vanishes at `γ_*`. Suppose
 some value of `z` has a unit coordinate. Then `z(H)` spans `W`, where `H = T.sahGroup` is the group
 generated by the commutators with `γ_*` and with its conjugate `γ_*^c = conjGal T.γ`. -/
-lemma span_image_sahGroup_eq_top : Submodule.span O (z '' T.sahGroup) = ⊤ := by
-  nontriviality QuotSpan a
-  set X : Submodule O (n → QuotSpan a) := Submodule.span O (z '' T.sahGroup)
-  have h_mem {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) : z h ∈ X :=
-    Submodule.subset_span (Set.mem_image_of_mem z hh)
-  -- The span is stable under `G`, as `g z(h) = z (g h g⁻¹)` and `H` is normal.
-  have h_stable (g : Gal(Ω/E)) : ∀ u ∈ X, T.ρ g • u ∈ X := by
-    refine fun _ ↦ smul_mem_span_of_forall_smul_mem (T.ρ g) ?_
-    rintro _ ⟨h, hh, rfl⟩
-    rw [← cocycle_conj_eq_smul hz (γ := g) (g := h) (by simp [ρ_eq_one_of_mem_sahGroup hh])]
-    exact h_mem (Normal.conj_mem h hh g)
-  -- It contains a vector with a unit coordinate.
-  obtain ⟨h, hh, j, h_unit⟩ := exists_mem_sahGroup_isUnit_apply hz hγ hz_unit
-  exact eq_top_of_stable_of_isUnit T.span_range_eq_top (Set.forall_mem_range.2 h_stable)
-    (h_mem hh) h_unit
+lemma span_image_sahGroup_eq_top : Submodule.span O (z '' T.sahGroup) = ⊤ :=
+  span_image_sahGroup_eq_top_of_surjective Ideal.Quotient.mk_surjective hz hγ hz_unit
 
 end SahQuot
 
