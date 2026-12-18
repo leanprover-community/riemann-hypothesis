@@ -116,6 +116,32 @@ section UniformBound
 
 open New.Period TensorProduct Matrix Module Submodule MulSemiringAction Function algebraMap
 
+/-- If matrices `U` and `U'` over `Amax` satisfy `U * U' = a • 1` and the columns of `U` are
+`Γ`-invariant for `ρ` in the basis `e`, then `a ⊗ₜ t` lies in the `Amax`-span of the fixed periods
+of `ρ` for every `t : T`. -/
+private lemma New.Lift.tmul_mem_span_fixedPeriods_of_exists_matrix {p : ℕ} [ThePrime p] {Γ : Type}
+    [Group Γ] [OverGp Γ p] {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι]
+    [DecidableEq ι] (e : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T} {a : Amax}
+    (h_matrix : ∃ U U' : Matrix ι ι Amax,
+      U * U' = a • 1 ∧
+      ∀ g : Γ,
+        ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) = U)
+    (t : T) : a ⊗ₜ t ∈ span Amax (fixedPeriods ρ Amax ⊤) := by
+  -- If `u` is the linear map with matrix `U`, then `a ⊗ t = U U' (1 ⊗ t)` is a combination of the
+  -- columns `u (b n)` of `U`, which are invariant.
+  let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
+  obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
+  -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
+  have h_comb : a ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
+    simpa [toLinAlgEquiv_apply, smul_tmul'] using
+      (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
+  refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
+  have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
+    funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
+  refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
+  rw [h_coord]
+  exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
+
 /-- **Uniform period bound.** For `Γ` over `G_p` with open image (instance `OverGp Γ p`) and `h : ℕ`
 there is `a` in `A = Amax`, a unit in `B = Bmax`, such that for every crystalline `ρ` on `T` with
 basis `e` and jumps in `[0, h]`: (a) each `a ⊗ t` lies in the `A`-span of the invariants of `A ⊗ T`;
@@ -149,21 +175,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
   refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
   intro T ι _ _ _ _ e ρ hρ
   -- It suffices to prove (b), from which (a) follows.
-  refine (and_iff_right_of_imp fun h_matrix t ↦ ?_).mpr ?_
-  · -- Claim (a) follows from (b): if `u` is the linear map with matrix `U`, then
-    -- `a ⊗ t = U U' (1 ⊗ t)` is a combination of the columns `u (b n)` of `U`, which are invariant.
-    let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
-    obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
-    -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
-    have h_comb : (α (k.E * tau) ^ h) ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
-      simpa [toLinAlgEquiv_apply, smul_tmul'] using
-        (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
-    refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
-    have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
-      funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
-    refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
-    rw [h_coord]
-    exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
+  refine (and_iff_right_of_imp (tmul_mem_span_fixedPeriods_of_exists_matrix e)).mpr ?_
   -- Take a period matrix `U` over `BPlus`, equal over `Bmax` to a matrix `M` with invariant
   -- columns, and its frame: `Q L = τ ^ h` over `Ainf`, `U Z = E ^ h Q`, `Z' Z = E ^ h`, and
   -- `g Z = Z G` with `G` over `Ainf` for `g` fixing `Λ` and `θ z` (`Z_gal`).
