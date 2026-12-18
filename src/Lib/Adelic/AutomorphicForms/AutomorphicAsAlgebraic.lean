@@ -145,6 +145,13 @@ lemma toAlgFormFun_mem_algForm {y : G E (1 : n → ℤˣ) → ℂ}
         (weightRep κ e (stdSpace E n) γ).toContinuousLinearMap.integral_comp_comm
           integrable_of_compactSpace
 
+/-- Evaluate the algebraic form against a linear functional inside the integral over `G_∞`. -/
+private lemma apply_toAlgFormFun {y : G E (1 : n → ℤˣ) → ℂ} (hy : Continuous y)
+    (g : Gf E n) (L : (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ) :
+    L (toAlgFormFun κ e l y g) = ∫ x : GInf E (1 : n → ℤˣ),
+      L ((card (WeylIndex n κ) * y (x, g)) • conjWeylRep κ e x (highestVector κ l)) :=
+  (L.toContinuousLinearMap.integral_comp_comm integrable_of_compactSpace).symm
+
 /-- Let `l` be twice the Harish-Chandra parameter of the weight `(κ, e)`. The convolution over
 `G_∞` of a continuous `y` with `typeKernel l 1` is `(x, g) ↦ ⟨v, x⁻¹ y♭(g)⟩`, where `v` is the
 highest vector and `y♭ = toAlgFormFun κ e l y`. -/
@@ -160,15 +167,10 @@ lemma realConv_typeKernel (h : IsHCParam (n := n) κ e l) {y : G E (1 : n → �
       typeKernel, dsKernel, Finset.prod_mul_distrib, -card_pi]
   let L : (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ := gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e x⁻¹
   symm
-  calc L (toAlgFormFun κ e l y g)
-      = ∫ z, L ((card (WeylIndex n κ) * y (z, g)) • conjWeylRep κ e z (highestVector κ l)) :=
-        (L.toContinuousLinearMap.integral_comp_comm integrable_of_compactSpace).symm
-    _ = ∫ z, L ((card (WeylIndex n κ) * y (x * z, g)) •
-          conjWeylRep κ e (x * z) (highestVector κ l)) :=
-        (integral_mul_left_eq_self _ x).symm
-    _ = realConv (typeKernel l 1) y (x, g) := by
-        refine integral_congr_ae (.of_forall fun z ↦ ?_)
-        simp [L, h_kernel, mul_assoc, mul_comm (y (x * z, g))]
+  change L (toAlgFormFun κ e l y g) = _
+  rw [apply_toAlgFormFun hy, ← integral_mul_left_eq_self _ x]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp [L, h_kernel, mul_assoc, mul_comm (y (x * z, g))]
 
 /-- Let `l` be twice the Harish-Chandra parameter of `(κ, e)` and `ψ` an algebraic form of weight
 `(κ, e)`. Then `(ψ♮)♭ = ψ`. Here `ψ♮ = ofAlgForm l 1 ψ` is the function `g ↦ ⟨v⁺, ρ(g_∞⁻¹) ψ(g_f)⟩`
@@ -319,16 +321,12 @@ theorem integral_mul_eq_classIntegral_toAlgFormFun (K : Subgroup (Gf E n)) [hK :
       (stdLevelIndex K : ℂ)⁻¹ *
         classIntegral stdRatPoints K fun g : Gf E n ↦ L g (toAlgFormFun κ e l y g) := by
   set d : ℂ := ((card (WeylIndex n κ) : ℕ) : ℂ)
-  have h_cont : Continuous y := hy.continuous
   -- Integrate over `G_∞` first.
   have h_infinite (g : Gf E n) :
       ∫ x, d * (y' (x, g) * y (x, g)) = L g (toAlgFormFun κ e l y g) := by
-    calc ∫ x, d * (y' (x, g) * y (x, g))
-      _ = ∫ x, L g ((d * y (x, g)) • conjWeylRep κ e (s := 1) x (highestVector κ l)) := by
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        simp [hy'_eq, mul_comm, mul_assoc]
-      _ = L g (toAlgFormFun κ e l y g) :=
-        (L g).toContinuousLinearMap.integral_comp_comm integrable_of_compactSpace
+    rw [apply_toAlgFormFun hy.continuous]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [d, hy'_eq, map_smul, smul_eq_mul, mul_assoc, mul_comm (y (x, g))]
   rw [← integral_const_mul, integral_eq_classIntegral_of_isLevel
     (hy'.map₂ hy fun a b ↦ d * (a * b)) hK]
   simp only [h_infinite]
