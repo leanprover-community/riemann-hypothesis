@@ -127,11 +127,8 @@ lemma kronecker_mulVec_eq_matrixToVec [CommSemiring R] [Fintype m] [Fintype m'] 
     (B : Matrix m l R) (x : m' × m → R) :
     A ⊗ₖ Bᵀ *ᵥ x = matrixToVec (A * vecToMatrix x * B) := by
   -- Mathlib's `kronecker_mulVec_vec`, for the transpose of `vecToMatrix x`
-  calc A ⊗ₖ Bᵀ *ᵥ x = A ⊗ₖ Bᵀ *ᵥ vec (vecToMatrix x)ᵀ := rfl
-    _ = vec (Bᵀ * (vecToMatrix x)ᵀ * Aᵀ) := kronecker_mulVec_vec Bᵀ (vecToMatrix x)ᵀ A
-    _ = matrixToVec (A * vecToMatrix x * B) := by
-      rw [← transpose_mul, ← transpose_mul, Matrix.mul_assoc]
-      rfl
+  simpa only [← transpose_mul, Matrix.mul_assoc] using!
+    kronecker_mulVec_vec Bᵀ (vecToMatrix x)ᵀ A
 
 section
 
