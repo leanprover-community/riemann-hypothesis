@@ -277,6 +277,37 @@ private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.
     ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
   simp [variableMinor, det_apply, -Valuation.valuationSubring_comap]
 
+/-- The untwisted determinant kernel at modulus `D.twistModulus ϑ 2` for a critical pair `p`,
+with weight `fun τ ↦ p.negWeight τ - 1` and indicator `Pi.single 1 1`. -/
+private noncomputable abbrev baseDetKernel (p : D.CriticalPair) (ϑ : D.TameChar) :
+    Gf D.E (Fin 2) → ℂ :=
+  detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+    (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1)
+
+/-- For any tame character `ϑ'` sharing the conductor `ϑ.Q`, the determinant period of
+`p.character * ϑ'.toAutChar * upsilonU1 ^ 1` equals the standard class sum of `baseDetKernel p ϑ`
+weighted by `ϑ'.toAutChar.val ∘ detFin 1`. -/
+private lemma detPeriod_eq_stdClassSum_baseDetKernel (p : D.CriticalPair) {ϑ ϑ' : D.TameChar}
+    (h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight
+      (fun τ : D.Φ ↦ -((p.negWeight τ - 1 : ℕ) : ℤ)) (p.tamePart * ϑ'.tamePart))
+    (hQ : ϑ'.Q = ϑ.Q) :
+    detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1)
+        (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ' 2) (p.tamePart * ϑ'.tamePart) =
+      stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
+        GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
+        ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) *
+          baseDetKernel p ϑ (x * (liftMod y).val) := by
+  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
+      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
+          (D.twistModulus ϑ 2) (Pi.single 1 1) x =
+        μ.val (detFin 1 x) * baseDetKernel p ϑ x := by
+    simp [baseDetKernel, detKernel, modKernel_twist]
+    ac_rfl
+  obtain ⟨μ, Q, ψ⟩ := ϑ'
+  subst hQ
+  simp_rw [← h_twist]
+  exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
 the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
@@ -302,9 +333,7 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
   let g (x : StdClasses (stdLevel D.E (Fin 2)) × GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing) :
     Gf D.E (Fin 2) :=
     x.1.out * (Rows.liftMod x.2).val
-  let θ : Gf D.E (Fin 2) → ℂ :=
-    detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ 2)
-      (Pi.single 1 1)
+  let θ : Gf D.E (Fin 2) → ℂ := baseDetKernel p ϑ
   -- The point of the measure at `x` is `det (g x)`; its coefficient is `chosenGroupOrder` over
   -- the order of the automorphism group of the class, times `N * θ`.
   let coeff (x : StdClasses (stdLevel D.E (Fin 2)) × GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing) :
@@ -317,24 +346,14 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     exact Seesaw.div_mem_integralAway
       ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
         x.1.out).mul_right (_ ^ 0))
-  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
-      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) c (D.twistModulus ϑ 2) (Pi.single 1 1) x =
-        μ.val (detFin 1 x) * θ x := by
-    simp [θ, detKernel, modKernel_twist]
-    ac_rfl
   -- So the period at a character of modulus `ϑ.Q` is a sum of multiples of its values.
   have h_period (ϑ' : D.TameChar) (hQ : ϑ'.Q = ϑ.Q) :
       detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ' 2)
         (p.tamePart * ϑ'.tamePart) =
         stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
           GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
-          ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) := by
-    have h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·)
-      (p.tamePart * ϑ'.tamePart) := weight ϑ'
-    obtain ⟨μ, Q, ψ⟩ := ϑ'
-    subst hQ
-    simp_rw [← h_twist]
-    exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+          ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) :=
+    detPeriod_eq_stdClassSum_baseDetKernel p (weight ϑ') hQ
   refine .norm_sq _ ⟨_, inferInstance, fun x ↦ detFin 1 (g x), coeff, h_coeff, fun ϑ' hQ ↦ ?_⟩
   simp [↓h_period ϑ' hQ, coeff, g, c, classSum, mul_sum, Fintype.sum_prod_type, Rat.smul_def,
     division_def, ↓finsum_eq_sum_of_fintype]
