@@ -162,6 +162,38 @@ private lemma sizeAt_eq_thetaSize (g : V → ℂ) :
   ext x
   simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
 
+/-- Extend the bundled semicharacter of `D` from the lattice `L` to all of `V` by `1` outside
+`L`. -/
+private noncomputable abbrev extendSemichar (D : TauCeti.AppellHumbertData L) : V → ℂ :=
+  Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
+
+/-- Extending the semicharacter of an ample Tau Ceti `AppellHumbertData` datum `D` by `1` outside
+`L` yields a local `IsAmpleType` datum for `D.form`. -/
+private lemma isAmpleType_extendSemichar {D : TauCeti.AppellHumbertData L} (hD : D.IsAmpleType) :
+    IsAmpleType (L := L) D.form (extendSemichar D) := by
+  have hχ (l : L) : extendSemichar D l = D.semichar l := Subtype.val_injective.extend_apply _ _ l
+  exact
+    { isAppellHumbert :=
+        { re_symm := D.re_form_comm
+          norm_eq_one := fun l hl ↦ by rw [hχ ⟨l, hl⟩]; exact Circle.norm_coe _
+          semicharacter := fun l hl m hm ↦ by
+            rw [hχ ⟨l + m, L.add_mem hl hm⟩, hχ ⟨l, hl⟩, hχ ⟨m, hm⟩]
+            have h_sum : (⟨l, hl⟩ : L) + ⟨m, hm⟩ = ⟨l + m, L.add_mem hl hm⟩ :=
+              Subtype.ext rfl
+            have h_add := congrArg ((↑) : Circle → ℂ)
+              (D.semichar_add_eq_circleExp_mul ⟨l, hl⟩ ⟨m, hm⟩)
+            simpa only [h_sum, Circle.coe_mul, Circle.coe_exp,
+              TauCeti.AppellHumbertData.riemannForm_apply,
+              riemannForm_def, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
+              using h_add }
+      isPosRiemann := ⟨fun u hu ↦ by
+        simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def] using
+          hD.isPositive.pos hu⟩
+      finite_order := by
+        obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
+        exact ⟨n, hn, fun l hl ↦ by
+          rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
+
 /-- The two size predicates measure the same theta functions on the torsion points of `V/L`.
 The local multiplier is a function on `V`, while the bundled semicharacter is defined on `L`. -/
 private lemma mem_sizes_iff_mem_thetaSizes :
@@ -183,29 +215,9 @@ private lemma mem_sizes_iff_mem_thetaSizes :
       sizeAt_eq_thetaSize g⟩
   · rintro ⟨D, rfl, hD, g, hg, rfl⟩
     -- The translation law only evaluates the multiplier at lattice points.
-    let χ : V → ℂ := Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
+    let χ : V → ℂ := extendSemichar D
     have hχ (l : L) : χ l = D.semichar l := Subtype.val_injective.extend_apply _ _ l
-    have h_ample : IsAmpleType (L := L) D.form χ :=
-      { isAppellHumbert :=
-          { re_symm := D.re_form_comm
-            norm_eq_one := fun l hl ↦ by rw [hχ ⟨l, hl⟩]; exact Circle.norm_coe _
-            semicharacter := fun l hl m hm ↦ by
-              rw [hχ ⟨l + m, L.add_mem hl hm⟩, hχ ⟨l, hl⟩, hχ ⟨m, hm⟩]
-              have h_sum : (⟨l, hl⟩ : L) + ⟨m, hm⟩ = ⟨l + m, L.add_mem hl hm⟩ :=
-                Subtype.ext rfl
-              have h_add := congrArg ((↑) : Circle → ℂ)
-                (D.semichar_add_eq_circleExp_mul ⟨l, hl⟩ ⟨m, hm⟩)
-              simpa only [h_sum, Circle.coe_mul, Circle.coe_exp,
-                TauCeti.AppellHumbertData.riemannForm_apply,
-                riemannForm_def, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
-                using h_add }
-        isPosRiemann := ⟨fun u hu ↦ by
-          simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def] using
-            hD.isPositive.pos hu⟩
-        finite_order := by
-          obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
-          exact ⟨n, hn, fun l hl ↦ by
-            rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
+    have h_ample : IsAmpleType (L := L) D.form χ := isAmpleType_extendSemichar hD
     rw [← sizeAt_eq_thetaSize]
     obtain ⟨hg_diff, hg_translate⟩ := D.mem_thetaSpace_iff.mp hg
     refine .of_mem_thetaSpace h_ample ⟨hg_diff, fun l hl z ↦ ?_⟩
