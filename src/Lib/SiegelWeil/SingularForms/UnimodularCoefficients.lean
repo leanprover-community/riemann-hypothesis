@@ -172,25 +172,22 @@ variable {S : Set (FinPlace E)} {W : Space E n s} {W₁ : Space E n₁ s₁} {f 
 variable {T : Matrix p p E} {s₂ : n₂ → ℤˣ} {W₀ : Space E ((p ⊕ p) ⊕ n₂) (hyperbolicSigns p ⊕ᵥ s₂)}
   {W₂ : Space E n₂ s₂} {A : W.Splitting W₀ Unit} {B : W₀.Splitting W₂ p} {U : Set (FinPlace E)}
 
-/-- The ring of adeles that are integral at the places of S ∪ S̄. -/
+/-- The ring of adeles integral on S ∪ S̄, with membership tested by the adelic projector. -/
 def closureIntegers {E : Type} [Field E] [NumberField E] [IsCMField E] (S : Set (FinPlace E)) :
-    Subring (𝔸 E) where
-  -- the set is closed under the ring operations, as one sees place by place
-  carrier := {x | (idemAdele S.conjClosure * x).2 ∈ Ô E}
-  mul_mem' {a b} ha hb := by
-    have h : (idemAdele S.conjClosure * (a * b)).2 =
-        (idemAdele S.conjClosure * a).2 * (idemAdele S.conjClosure * b).2 := by
-      rw [← snd_mul, mul_mul_mul_comm]
-      simp [idem_mul_self]
-    change (idemAdele S.conjClosure * (a * b)).2 ∈ Ô E
-    rw [h]
-    exact (Ô E).mul_mem ha hb
-  one_mem' := by
-    change (idemAdele S.conjClosure * 1).2 ∈ Ô E
-    simpa only [mul_one] using idem_mem_Ô S.conjClosure
-  add_mem' ha hb := by simpa [mul_add] using (Ô E).add_mem ha hb
-  zero_mem' := by simp
-  neg_mem' ha := by simpa using (Ô E).neg_mem ha
+    Subring (𝔸 E) :=
+  let R := IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (S.conjClosure)ᶜ
+  (R.toSubring.comap (RingHom.snd _ _)).copy
+    {x | (idemAdele S.conjClosure * x).2 ∈ Ô E} (Set.ext fun x ↦ by
+      classical
+      change idem S.conjClosure * x.2 ∈ Ô E ↔ x.2 ∈ R
+      rw [mem_Ô, IsDedekindDomain.FiniteAdeleRing.mem_sIntegralAdeles]
+      simp only [Set.mem_compl_iff, not_not,
+        IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
+      refine ⟨fun h w hw ↦ ?_, fun h w ↦ ?_⟩
+      · simpa [idem_apply, hw] using h w
+      · by_cases hw : w ∈ S.conjClosure
+        · simpa [idem_apply, hw] using h w hw
+        · simp [hw])
 
 /-- The endomorphism of the adelic unitary group that keeps the components on S ∪ S̄ and
 replaces all others by 1. -/
@@ -225,7 +222,9 @@ lemma snd_idemAdele_conjClosure_mul_mul (x y : 𝔸 E) :
 
 instance {E : Type} [Field E] [NumberField E] [IsCMField E] {S : Set (FinPlace E)} :
     IsStarStable (closureIntegers S) :=
-  ⟨fun h ↦ by simpa [closureIntegers] using star_mem_Ô h⟩
+  ⟨fun {x} h ↦ by
+    show (idemAdele S.conjClosure * star x).2 ∈ Ô E
+    simpa using star_mem_Ô h⟩
 
 /-- The matrix of `closurePart S g` is that of `g` on S ∪ S̄ and the identity elsewhere. -/
 @[simp]
@@ -526,7 +525,7 @@ lemma isIntMatrix_closureIntegers_of_actsOnFrame [IsBaseAdapted D] {k : G E s}
     simpa [ha, ← Matrix.mul_assoc] using (isIntMatrix_kAdelic_and_lCoord D.symm).2.mul
       (hk_int.mul (isIntMatrix_kAdelic_and_lCoord D).1)
   intro i j
-  simpa [closureIntegers] using mul_mem (idem_mem_Ô S.conjClosure) (ha_int i j)
+  simpa [mem_closureIntegers_iff] using mul_mem (idem_mem_Ô S.conjClosure) (ha_int i j)
 
 /-! ### Iwasawa blocks -/
 
