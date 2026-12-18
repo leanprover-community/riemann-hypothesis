@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Star
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
@@ -133,9 +134,8 @@ lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal 
 
 /-- Polynomials congruent modulo the characteristic polynomial of `Y` agree at `Y`. -/
 lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
-    aeval Y p = aeval Y q := by
-  rw [← sub_eq_zero, ← map_sub]
-  exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
+    aeval Y p = aeval Y q :=
+  Polynomial.aeval_eq_aeval_of_dvd_sub Y.aeval_self_charpoly h
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves
