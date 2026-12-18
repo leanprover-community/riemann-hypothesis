@@ -985,6 +985,158 @@ private lemma exists_isTodaCancellation_etaClass_of_squares [Algebra A ℂ_[ℓ]
   rw [← h_eta, ← h_gen]
   exact h_toda
 
+open Period in
+/-- The untilt map from the tilt of a `p`-adic test `c` to its generic ring `c.GenericRing`. -/
+private noncomputable abbrev untiltMonoidHom {p : ℕ} [ThePrime p] (c : PadicTest (p := p)) :
+    PadicTest.tilt c →*₀ c.GenericRing :=
+  .comp (.ofClass (algebraMap ..)) (Perfection.teichmuller₀ ..)
+
+open Period in
+/-- The untilt map `untiltMonoidHom` is natural in the `ℓ`-adic test `c`. -/
+private lemma untiltMonoidHom_natural [Algebra A ℂ_[ℓ]]
+    (c d : PadicTest (p := ℓ)) (f : c ⟶ d) (x : PadicTest.tilt c) :
+    (ringOf (genericTestOver A)).map f (untiltMonoidHom c x) =
+      untiltMonoidHom d (PreTilt.map _ f.toRingHom x) :=
+  -- These lemmas match `(ringOf (genericTestOver A)).map f` and `untiltMonoidHom` only up to
+  -- unfolding definitions.
+  (c.mapGeneric_algebraMap _ _).trans (congrArg _ (PreTilt.untilt_natural ..).symm)
+
+open Period in
+/-- On a constant `s` from `OFlat`, `untiltMonoidHom c` returns the generic structure image of
+`s.untilt`. -/
+private lemma untiltMonoidHom_algebraMap {p : ℕ} [ThePrime p] (c : PadicTest (p := p))
+    (s : OFlat) :
+    untiltMonoidHom c (algebraMap _ _ s) = c.genericStructureMap s.untilt :=
+  -- As for `untiltMonoidHom_natural`, these lemmas match only up to unfolding definitions.
+  ((c.genericStructureMap_coe _).trans
+    (congrArg _ (PreTilt.untilt_natural c.structureMap s).symm)).symm
+
+open AddMonoidAlgebra Period in
+/-- The untilts of the `ℚ`-powers of the coordinate of a torus point `t` on an `ℓ`-adic test `c`,
+viewed in the middle term `(kummerSeq (genericTestOver A)).X₂ c` of the Kummer sequence. -/
+private noncomputable abbrev torusUntiltPow [Algebra A ℂ_[ℓ]]
+    (c : PadicTest (p := ℓ)) (t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
+    (kummerSeq (genericTestOver A)).X₂ c :=
+  .comp (.mk' ULift.up fun _ _ ↦ rfl)
+    ((untiltMonoidHom c).toMonoidHom.comp
+      (t.down.hom.toRingHom.toMonoidHom.comp (of OFlat ℚ))).toHomUnits.toAdditiveRight
+
+open AddMonoidAlgebra Period freeAb in
+/-- The map from `freeAb (tiltPointsSum pointOrTorus)` to `(kummerSeq (genericTestOver A)).X₂`
+sending a torus point `t` to `torusUntiltPow c t` and killing the base point. -/
+private noncomputable abbrev kummerTorusMap [Algebra A ℂ_[ℓ]] :
+    freeAb (tiltPointsSum pointOrTorus) ⟶ (kummerSeq (genericTestOver A)).X₂ :=
+  projFirst ≫ desc torusUntiltPow fun c d φ _ ↦
+    AddMonoidHom.ext fun _ ↦ Gm.ext.2 (untiltMonoidHom_natural (A := A) c d φ _).symm
+
+open AddMonoidAlgebra Period freeAb in
+/-- On a torus generator `⟨⟨true⟩, q⟩`, `kummerTorusMap` evaluates to `torusUntiltPow c q`. -/
+private lemma kummerTorusMap_apply_torus [Algebra A ℂ_[ℓ]]
+    (c : PadicTest (p := ℓ)) (q : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
+    ((kummerTorusMap (A := A)).app c).hom
+        (FreeAddCommGroup.of (⟨⟨true⟩, q⟩ : (tiltPointsSum pointOrTorus).obj c)) =
+      torusUntiltPow c q :=
+  (projFirst_comp_true (B := pointOrTorus) _ c q).trans (freeAb.desc_of torusUntiltPow _ c q)
+
+open AddMonoidAlgebra Period freeAb in
+/-- The map from `freeAb twoDiscs` to `(kummerSeq (genericTestOver A)).X₁` sending the first disc
+to `tateGen` and killing the second disc. -/
+private noncomputable abbrev kummerDiscMap [Algebra A ℂ_[ℓ]] :
+    freeAb twoDiscs ⟶ (kummerSeq (genericTestOver A)).X₁ :=
+  projFirst ≫ freeAb.map (toUnit _) ≫ tateGen _
+
+open AddMonoidAlgebra Period freeAb in
+/-- The Kummer square for `exists_isTodaCancellation_etaClass`: twisting the torus coordinate by a
+character `χ` lifting `compatibleRootsOfUnity` multiplies its untilted powers by the roots of unity
+of `tateGen`, so `oneSub (pointOrTorusTwist χ) ≫ kummerTorusMap` equals
+`gluing ≫ kummerDiscMap ≫ (kummerSeq (genericTestOver A)).f`. -/
+private lemma oneSub_pointOrTorusTwist_comp_kummerTorusMap [Algebra A ℂ_[ℓ]]
+    (χ : Multiplicative ℚ →* OFlat)
+    (hχ : ∀ s : Multiplicative ℚ,
+      ((χ s).untilt : ℂ_[ℓ]) = algebraMap A ℂ_[ℓ]
+        ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val s : A)) :
+    oneSub (pointOrTorusTwist χ) ≫ kummerTorusMap (A := A) =
+      gluing ≫ kummerDiscMap (A := A) ≫ (kummerSeq (genericTestOver A)).f := by
+  -- `charTwist χ` multiplies the untilted powers by the roots of unity of `tateGen`.
+  refine hom_ext ?_
+  rintro c ⟨⟨_ | _⟩, y⟩
+  · let y₀ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨false⟩, y⟩
+    let z : twoDiscs.obj c := ⟨⟨false⟩, ⟨evalZero (PadicTest.tilt.obj c)⟩⟩
+    have h_twist : ((oneSub (pointOrTorusTwist χ)).app c).hom
+        (FreeAddCommGroup.of y₀) = 0 := by
+      change FreeAddCommGroup.lift _ (FreeAddCommGroup.of y₀) = _
+      rw [FreeAddCommGroup.lift_apply_of]
+      change Sub.sub (FreeAddCommGroup.of y₀)
+        (FreeAddCommGroup.of (⟨⟨false⟩, ⟨𝟙 _ ≫ y.down⟩⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0
+      rw [Category.id_comp]
+      exact sub_self _
+    have h_glue : (gluing.app c).hom (FreeAddCommGroup.of y₀) = FreeAddCommGroup.of z := by
+      simpa only [y₀, z, evalZero_comp] using gluing_apply_point c y
+    change ((kummerTorusMap (A := A)).app c).hom
+        (((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₀)) =
+      ((kummerSeq (genericTestOver A)).f.app c).hom
+        (((kummerDiscMap (A := A)).app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₀)))
+    rw [h_twist, h_glue, projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z.snd]
+    simp only [map_zero]
+  · let y' : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c := y
+    let y₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, y'⟩
+    let t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c :=
+      ⟨charTwist χ (AddMonoidHom.id ℚ) ≫ y'.down⟩
+    let t₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, t⟩
+    let z₀ : twoDiscs.obj c := ⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ y'.down⟩⟩
+    let z₁ : twoDiscs.obj c := ⟨⟨true⟩, ⟨discToTorus NNRat.coeHom ≫ y'.down⟩⟩
+    let τ := ((tateGen (genericTestOver A)).app c).hom
+    have h_zero : ((kummerDiscMap (A := A)).app c).hom (FreeAddCommGroup.of z₀) = 0 :=
+      projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₀.snd
+    have h_one : ((kummerDiscMap (A := A)).app c).hom (FreeAddCommGroup.of z₁) =
+        τ (FreeAddCommGroup.of PUnit.unit) :=
+      (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₁.snd).trans
+        (congrArg τ (freeAb.map_of ..))
+    have h_lhs : ((kummerTorusMap (A := A)).app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom
+        (FreeAddCommGroup.of y₁)) = torusUntiltPow c y' - torusUntiltPow c t := by
+      have h_sub : ((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₁) =
+          FreeAddCommGroup.of y₁ - FreeAddCommGroup.of t₁ := freeAb.desc_of ..
+      exact (congrArg ((kummerTorusMap (A := A)).app c).hom h_sub).trans
+        ((_root_.map_sub ((kummerTorusMap (A := A)).app c).hom _ _).trans
+          (congrArg₂ (· - ·) (kummerTorusMap_apply_torus c y') (kummerTorusMap_apply_torus c t)))
+    have h_κ_glue : ((kummerDiscMap (A := A)).app c).hom ((gluing.app c).hom
+        (FreeAddCommGroup.of y₁)) = -τ (FreeAddCommGroup.of PUnit.unit) := by
+      have h_sub : ((kummerDiscMap (A := A)).app c).hom ((gluing.app c).hom
+          (FreeAddCommGroup.of y₁)) =
+          ((kummerDiscMap (A := A)).app c).hom (FreeAddCommGroup.of z₀) -
+            ((kummerDiscMap (A := A)).app c).hom (FreeAddCommGroup.of z₁) :=
+        (congrArg ((kummerDiscMap (A := A)).app c).hom (gluing_apply_torus c y')).trans
+          (_root_.map_sub ((kummerDiscMap (A := A)).app c).hom _ _)
+      rw [h_sub, h_zero, h_one, zero_sub]
+    change ((kummerTorusMap (A := A)).app c).hom
+        (((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₁)) =
+      ((kummerSeq (genericTestOver A)).f.app c).hom
+        (((kummerDiscMap (A := A)).app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁)))
+    rw [h_lhs, h_κ_glue, map_neg]
+    apply neg_injective
+    rw [neg_sub, neg_neg]
+    refine sub_eq_of_eq_add (AddMonoidHom.ext fun s ↦ Gm.ext.2 ?_)
+    -- The twist sends the power `X^s` to `χ s · X^s`, whose untilt is the root of unity at `s`
+    -- times the untilt of `X^s`.
+    have h_twist : untiltMonoidHom c (y'.down.hom (lift OFlat OFlat[ℚ] ℚ
+          (((algebraMap OFlat OFlat[ℚ] : OFlat →* OFlat[ℚ])).comp χ * of OFlat ℚ)
+          (of OFlat ℚ (.ofAdd s)))) =
+        c.genericStructureMap (algebraMap A ℂ_[ℓ]
+            ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) *
+          untiltMonoidHom c (y'.down.hom (of OFlat ℚ (.ofAdd s))) := by
+      rw [lift_of, MonoidHom.mul_apply, map_mul, map_mul, ← hχ, ← untiltMonoidHom_algebraMap]
+      exact congrArg (fun z ↦ untiltMonoidHom c z * _) (y'.down.hom.commutes _)
+    -- `tateGen` is the family of these roots of unity by definition.
+    have h_tateGen : ((τ (FreeAddCommGroup.of PUnit.unit)).val s).down.toMul.val =
+        c.genericStructureMap (algebraMap A ℂ_[ℓ]
+          ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) :=
+      congrArg (fun u : tateModule (genericTestOver A) c ↦ (u.val s).down.toMul.val)
+        (freeAb.desc_of (Y := onePointFunctor PadicTest) _ _ c PUnit.unit)
+    exact h_twist.trans
+      (congrArg (fun x : c.GenericRing ↦
+          x * untiltMonoidHom c (y'.down.hom (of OFlat ℚ (.ofAdd s))))
+        h_tateGen.symm)
+
 open AddMonoidAlgebra Period freeAb in
 /-- On the cover of the perfect projective line by two discs glued along the torus (`gluing`), the
 class `η` is cancelled, with `ε` the generator `tateGen` of the Tate module. That is, some `δ`, `q`,
@@ -1023,35 +1175,23 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       simp only [Prod.map_apply, RingHom.map_add, RingHom.map_one, RingHom.map_mul]
     have h_row := hε (R.obj d) (R.map f x.1, R.map f x.2)
     exact Prod.ext (add_rowUnit_eq (R.map f) _ (h_image.trans h_row)) rfl
-  -- The untilt `ρ` is natural, and it sends a constant `s` from `OFlat` to the untilt of `s`.
-  let ρ (c : PadicTest) : PadicTest.tilt c →*₀ c.GenericRing :=
-    .comp (.ofClass (algebraMap ..)) (Perfection.teichmuller₀ ..)
-  have ρ_nat (c d : PadicTest) (f : c ⟶ d) (x : PadicTest.tilt c) :
-      R.map f (ρ c x) = ρ d (PreTilt.map _ f.toRingHom x) := by
-    -- These lemmas match `R.map f` and `ρ` only up to unfolding definitions.
-    exact (c.mapGeneric_algebraMap _ _).trans (congrArg _ (PreTilt.untilt_natural ..).symm)
-  have ρ_const (c : PadicTest) (s : OFlat) :
-      ρ c (algebraMap _ _ s) = c.genericStructureMap s.untilt := by
-    -- As for `ρ_nat`, these lemmas match only up to unfolding definitions.
-    exact ((c.genericStructureMap_coe _).trans
-      (congrArg _ (PreTilt.untilt_natural c.structureMap s).symm)).symm
   -- With `X` the untilt of the coordinate, `f` is `[(1, 0)] - [(X, 1)]` on the disc `true` and
   -- `[(1, 0)] - [(1, X)]` on the other one.
   let f : freeAb twoDiscs ⟶ (cocycle (genericTestOver A)).extension.X₂ := desc
     (fun c y ↦ F c (0, 0) -
       F c (cond y.fst.down (fun X ↦ (X - 1, 1)) (fun X ↦ (0, X))
-        (ρ c (y.snd.down.hom (single 1 1)))))
+        (untiltMonoidHom c (y.snd.down.hom (single 1 1)))))
     (by
       -- On each disc, `twoDiscs.map` keeps the disc and composes the point, by definition.
       rintro c d j ⟨⟨_ | _⟩, y⟩
       · let x := y.down.hom (single 1 1)
-        change F d (0, 0) - F d (0, ρ d (PreTilt.map _ j.toRingHom x)) =
-          ((cocycle _).extension.X₂.map j).hom (F c (0, 0) - F c (0, ρ c x))
-        rw [_root_.map_sub, F_nat c d j (0, 0), F_nat c d j (0, ρ c x)]
-        simp [ρ_nat]
+        change F d (0, 0) - F d (0, untiltMonoidHom d (PreTilt.map _ j.toRingHom x)) =
+          ((cocycle _).extension.X₂.map j).hom (F c (0, 0) - F c (0, untiltMonoidHom c x))
+        rw [_root_.map_sub, F_nat c d j (0, 0), F_nat c d j (0, untiltMonoidHom c x)]
+        rw [map_zero, untiltMonoidHom_natural (A := A) c d j x]
       · let x := y.down.hom (single 1 1)
-        let xc : R c := ρ c x
-        let xd : R d := ρ d (PreTilt.map _ j.toRingHom x)
+        let xc : R c := untiltMonoidHom c x
+        let xd : R d := untiltMonoidHom d (PreTilt.map _ j.toRingHom x)
         change F d (0, 0) - F d (xd - 1, 1) =
           ((cocycle _).extension.X₂.map j).hom (F c (0, 0) - F c (xc - 1, 1))
         rw [_root_.map_sub, F_nat c d j (0, 0), F_nat c d j (xc - 1, 1)]
@@ -1059,29 +1199,15 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
         have h_coordinate :
             R.map j (xc - 1) = xd - 1 :=
           (map_sub (R.map j).hom _ _).trans
-            (congrArg₂ (· - ·) (ρ_nat c d j x) (map_one (R.map j).hom))
+            (congrArg₂ (· - ·) (untiltMonoidHom_natural (A := A) c d j x) (map_one (R.map j).hom))
         exact congrArg (fun a : R d ↦ F d (a, 1)) h_coordinate.symm)
-  -- `α` sends a point `t` of the torus to `pow c t`, the untilts of the powers of the coordinate.
-  let pow (c : PadicTest) (t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
-      (kummerSeq (genericTestOver A)).X₂ c :=
-    .comp (.mk' ULift.up fun _ _ ↦ rfl)
-      ((ρ c).toMonoidHom.comp
-        (t.down.hom.toRingHom.toMonoidHom.comp (of OFlat ℚ))).toHomUnits.toAdditiveRight
-  let α : freeAb (tiltPointsSum pointOrTorus) ⟶ (kummerSeq (genericTestOver A)).X₂ :=
-    projFirst ≫ desc pow fun c d φ t ↦ AddMonoidHom.ext fun s ↦ Gm.ext.2 (ρ_nat c d φ _).symm
-  let κ : freeAb twoDiscs ⟶ (kummerSeq (genericTestOver A)).X₁ :=
-    projFirst ≫ freeAb.map (toUnit _) ≫ tateGen _
   -- The three squares that `exists_isTodaCancellation_etaClass_of_squares` needs, each checked on
   -- the generators of a free functor.
   have h_f_app (c : PadicTest) (y : twoDiscs.obj c) :
       (f.app c).hom (FreeAddCommGroup.of y) = F c (0, 0) -
         F c (cond y.fst.down (fun X ↦ (X - 1, 1)) (fun X ↦ (0, X))
-          (ρ c (y.snd.down.hom (single 1 1)))) := freeAb.desc_of ..
-  have h_alpha (c : PadicTest) (q : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
-      (α.app c).hom (FreeAddCommGroup.of (⟨⟨true⟩, q⟩ : (tiltPointsSum pointOrTorus).obj c)) =
-        pow c q :=
-    (projFirst_comp_true (B := pointOrTorus) _ c q).trans (freeAb.desc_of pow _ c q)
-  have h_torus : (α ≫ (kummerSeq (genericTestOver A)).g) ≫
+          (untiltMonoidHom c (y.snd.down.hom (single 1 1)))) := freeAb.desc_of ..
+  have h_torus : (kummerTorusMap (A := A) ≫ (kummerSeq (genericTestOver A)).g) ≫
       (cocycle (genericTestOver A)).extension.f = gluing ≫ f := by
     -- On the torus the frames `(X, 1)` and `(1, X⁻¹)` differ by the unit `X`.
     refine hom_ext ?_
@@ -1090,20 +1216,22 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       let z : twoDiscs.obj c := ⟨⟨false⟩, ⟨evalZero (PadicTest.tilt.obj c)⟩⟩
       have h_glue : (gluing.app c).hom (FreeAddCommGroup.of y₀) = FreeAddCommGroup.of z := by
         simpa only [y₀, z, evalZero_comp] using gluing_apply_point c y
-      have h_a : (α.app c).hom (FreeAddCommGroup.of y₀) = 0 := projFirst_comp_false _ c y
+      have h_a : ((kummerTorusMap (A := A)).app c).hom (FreeAddCommGroup.of y₀) = 0 :=
+        projFirst_comp_false _ c y
       change ((cocycle _).extension.f.app c).hom
-          (((kummerSeq (genericTestOver A)).g.app c).hom ((α.app c).hom (FreeAddCommGroup.of y₀))) =
+          (((kummerSeq (genericTestOver A)).g.app c).hom
+            (((kummerTorusMap (A := A)).app c).hom (FreeAddCommGroup.of y₀))) =
         (f.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₀))
       rw [h_a, h_glue, h_f_app]
       simp [z, evalZero]
       exact (map_zero ((cocycle (genericTestOver A)).extension.f.app c).hom).trans
         (sub_self _).symm
     · let y' : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c := y
-      let X : R c := ρ c (y'.down.hom (single 1 1))
-      let X' : R c := ρ c (y'.down.hom (single (-1) 1))
+      let X : R c := untiltMonoidHom c (y'.down.hom (single 1 1))
+      let X' : R c := untiltMonoidHom c (y'.down.hom (single (-1) 1))
       let v : (cocycle (genericTestOver A)).extension.X₂ c :=
         ((cocycle (genericTestOver A)).extension.f.app c).hom
-          (((kummerSeq (genericTestOver A)).g.app c).hom (pow c y'))
+          (((kummerSeq (genericTestOver A)).g.app c).hom (torusUntiltPow c y'))
       -- The first component of `v` is the unit `X`, with inverse `X'`.
       have h_rows : (v + F c (0, X')).1.down.val • unimodularRow (B := R c) ⟨⟦(0, X')⟧⟩ =
           (F c (X - 1, 1)).1.down.val • unimodularRow (B := R c) ⟨⟦(X - 1, 1)⟧⟩ := by
@@ -1119,13 +1247,15 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       let y₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, y'⟩
       let z₀ : twoDiscs.obj c := ⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ y'.down⟩⟩
       let z₁ : twoDiscs.obj c := ⟨⟨true⟩, ⟨discToTorus NNRat.coeHom ≫ y'.down⟩⟩
-      have h_a : (α.app c).hom (FreeAddCommGroup.of y₁) = pow c y' := h_alpha c y'
+      have h_a : ((kummerTorusMap (A := A)).app c).hom (FreeAddCommGroup.of y₁) =
+          torusUntiltPow c y' := kummerTorusMap_apply_torus c y'
       have h_rhs : (f.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁)) =
           (f.app c).hom (FreeAddCommGroup.of z₀) - (f.app c).hom (FreeAddCommGroup.of z₁) :=
         (congrArg (f.app c).hom (gluing_apply_torus c y')).trans
           (_root_.map_sub (f.app c).hom _ _)
       change ((cocycle _).extension.f.app c).hom
-          (((kummerSeq (genericTestOver A)).g.app c).hom ((α.app c).hom (FreeAddCommGroup.of y₁))) =
+          (((kummerSeq (genericTestOver A)).g.app c).hom
+            (((kummerTorusMap (A := A)).app c).hom (FreeAddCommGroup.of y₁))) =
         (f.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁))
       rw [h_a, h_rhs, h_f_app, h_f_app]
       have h_coord (g : ℚ≥0 →+ ℚ) :
@@ -1146,84 +1276,15 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
     refine (_root_.map_sub (f.app c).hom _ _).trans ?_
     refine (congrArg₂ (· - ·) (h_f_app c y) (h_f_app c y')).trans ?_
     rcases y with ⟨⟨_ | _⟩, y⟩ <;>
-      simp [y', discTwist, charTwist, ρ_const, hχ, h_root, -coe_algebraMap, -Functor.comp_obj]
-  have h_kummer : oneSub (pointOrTorusTwist χ) ≫ α =
-      gluing ≫ κ ≫ (kummerSeq (genericTestOver A)).f := by
-    -- `charTwist χ` multiplies the untilted powers by the roots of unity of `tateGen`.
-    refine hom_ext ?_
-    rintro c ⟨⟨_ | _⟩, y⟩
-    · let y₀ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨false⟩, y⟩
-      let z : twoDiscs.obj c := ⟨⟨false⟩, ⟨evalZero (PadicTest.tilt.obj c)⟩⟩
-      have h_twist : ((oneSub (pointOrTorusTwist χ)).app c).hom
-          (FreeAddCommGroup.of y₀) = 0 := by
-        change FreeAddCommGroup.lift _ (FreeAddCommGroup.of y₀) = _
-        rw [FreeAddCommGroup.lift_apply_of]
-        change Sub.sub (FreeAddCommGroup.of y₀)
-          (FreeAddCommGroup.of (⟨⟨false⟩, ⟨𝟙 _ ≫ y.down⟩⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0
-        rw [Category.id_comp]
-        exact sub_self _
-      have h_glue : (gluing.app c).hom (FreeAddCommGroup.of y₀) = FreeAddCommGroup.of z := by
-        simpa only [y₀, z, evalZero_comp] using gluing_apply_point c y
-      change (α.app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₀)) =
-        ((kummerSeq (genericTestOver A)).f.app c).hom
-          ((κ.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₀)))
-      rw [h_twist, h_glue, projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z.snd]
-      simp only [map_zero]
-    · let y' : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c := y
-      let y₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, y'⟩
-      let t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c :=
-        ⟨charTwist χ (AddMonoidHom.id ℚ) ≫ y'.down⟩
-      let t₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, t⟩
-      let z₀ : twoDiscs.obj c := ⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ y'.down⟩⟩
-      let z₁ : twoDiscs.obj c := ⟨⟨true⟩, ⟨discToTorus NNRat.coeHom ≫ y'.down⟩⟩
-      let τ := ((tateGen (genericTestOver A)).app c).hom
-      have h_zero : (κ.app c).hom (FreeAddCommGroup.of z₀) = 0 :=
-        projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₀.snd
-      have h_one : (κ.app c).hom (FreeAddCommGroup.of z₁) = τ (FreeAddCommGroup.of PUnit.unit) :=
-        (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₁.snd).trans
-          (congrArg τ (freeAb.map_of ..))
-      have h_lhs : (α.app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom
-          (FreeAddCommGroup.of y₁)) = pow c y' - pow c t := by
-        have h_sub : ((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₁) =
-            FreeAddCommGroup.of y₁ - FreeAddCommGroup.of t₁ := freeAb.desc_of ..
-        exact (congrArg (α.app c).hom h_sub).trans
-          ((_root_.map_sub (α.app c).hom _ _).trans
-            (congrArg₂ (· - ·) (h_alpha c y') (h_alpha c t)))
-      have h_κ_glue : (κ.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁)) =
-          -τ (FreeAddCommGroup.of PUnit.unit) := by
-        have h_sub : (κ.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁)) =
-            (κ.app c).hom (FreeAddCommGroup.of z₀) - (κ.app c).hom (FreeAddCommGroup.of z₁) :=
-          (congrArg (κ.app c).hom (gluing_apply_torus c y')).trans
-            (_root_.map_sub (κ.app c).hom _ _)
-        rw [h_sub, h_zero, h_one, zero_sub]
-      change (α.app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₁)) =
-        ((kummerSeq (genericTestOver A)).f.app c).hom
-          ((κ.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₁)))
-      rw [h_lhs, h_κ_glue, map_neg]
-      apply neg_injective
-      rw [neg_sub, neg_neg]
-      refine sub_eq_of_eq_add (AddMonoidHom.ext fun s ↦ Gm.ext.2 ?_)
-      -- The twist sends the power `X^s` to `χ s · X^s`, whose untilt is the root of unity at `s`
-      -- times the untilt of `X^s`.
-      have h_twist : ρ c (y'.down.hom (lift OFlat OFlat[ℚ] ℚ
-            (((algebraMap OFlat OFlat[ℚ] : OFlat →* OFlat[ℚ])).comp χ * of OFlat ℚ)
-            (of OFlat ℚ (.ofAdd s)))) =
-          c.genericStructureMap (algebraMap A ℂ_[ℓ]
-              ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) *
-            ρ c (y'.down.hom (of OFlat ℚ (.ofAdd s))) := by
-        rw [lift_of, MonoidHom.mul_apply, map_mul, map_mul, ← hχ, ← ρ_const]
-        exact congrArg (fun z ↦ ρ c z * _) (y'.down.hom.commutes _)
-      -- `tateGen` is the family of these roots of unity by definition.
-      have h_tateGen : ((τ (FreeAddCommGroup.of PUnit.unit)).val s).down.toMul.val =
-          c.genericStructureMap (algebraMap A ℂ_[ℓ]
-            ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) :=
-        congrArg (fun u : tateModule (genericTestOver A) c ↦ (u.val s).down.toMul.val)
-          (freeAb.desc_of (Y := onePointFunctor PadicTest) _ _ c PUnit.unit)
-      exact h_twist.trans
-        (congrArg (fun x : c.GenericRing ↦ x * ρ c (y'.down.hom (of OFlat ℚ (.ofAdd s))))
-          h_tateGen.symm)
-  have h_gen : origin ⟨true⟩ ≫ κ = tateGen (genericTestOver A) := hom_ext fun _ _ ↦ rfl
-  exact exists_isTodaCancellation_etaClass_of_squares χ f α κ h_torus h_disc h_kummer h_gen
+      simp [y', discTwist, charTwist, untiltMonoidHom_algebraMap, hχ, h_root, -coe_algebraMap,
+        -Functor.comp_obj]
+  have h_kummer : oneSub (pointOrTorusTwist χ) ≫ kummerTorusMap (A := A) =
+      gluing ≫ kummerDiscMap (A := A) ≫ (kummerSeq (genericTestOver A)).f :=
+    oneSub_pointOrTorusTwist_comp_kummerTorusMap χ hχ
+  have h_gen : origin ⟨true⟩ ≫ kummerDiscMap (A := A) = tateGen (genericTestOver A) :=
+    hom_ext fun _ _ ↦ rfl
+  exact exists_isTodaCancellation_etaClass_of_squares χ f (kummerTorusMap (A := A))
+    (kummerDiscMap (A := A)) h_torus h_disc h_kummer h_gen
 
 open Period in
 /-- Let `O^♭` be the inverse limit of `O_C/ℓ` along `x ↦ x^ℓ`, `M` an `O^♭`-module, and `ℂ_ℓ` an
