@@ -105,7 +105,7 @@ def homSource : (V.hom T).Splitting (V₀.hom T) (n' × p) where
   gram_ik := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
   gram_il := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
   card_eq := by
-    simp [D.card_eq]
+    simp only [Fintype.card_prod, D.card_eq]
     ring
 
 /-- From a splitting (k, l, ι) of V over V₀, the splitting of Hom(T,V) over Hom(T,V₀) with
@@ -121,7 +121,7 @@ def homTarget : (T.hom V).Splitting (T.hom V₀) (p × n') where
   gram_ik := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
   gram_il := by simp [conjTranspose_kronecker, hom_J, ← mul_kronecker_mul]
   card_eq := by
-    simp [D.card_eq]
+    simp only [Fintype.card_prod, D.card_eq]
     ring
 
 /-- The zero term on Hom(V,T) is the same for two splittings of V with orthogonal frames k and
