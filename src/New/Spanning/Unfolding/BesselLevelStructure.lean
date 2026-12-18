@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import Lib.Adelic.Adeles.LocalFactors
 public import New.Spanning.Unfolding.Setup
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
@@ -122,15 +123,12 @@ lemma toLatticeBasis_mem_besselU {x : S.G (𝔸f E)} : S.toLatticeBasis x ∈ be
 lattice basis does. -/
 @[simp]
 lemma ratToFin_mem_besselU_iff {γ : S.G E} : S.ratToFin γ ∈ besselU ↔ γ ∈ besselU := by
-  have h_entry (i j : 𝔰.BesselIndex) :
-      (S.toLatticeBasis.symm (S.ratToFin γ)).val i j = algebraMap E (𝔸f E) (γ.val i j) := by
-    simp [ratToFin, adelicToFin, ratToAdelic, U.map]
   rw [← S.toLatticeBasis.apply_symm_apply (S.ratToFin γ), toLatticeBasis_mem_besselU]
-  -- The conditions on the entries are reflected by the injective map `E → 𝔸f E`.
-  have h_one (i j : 𝔰.BesselIndex) : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) i j =
-      algebraMap E (𝔸f E) ((1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) i j) := by
-    simp [Matrix.one_apply]
-  simp only [mem_besselU, h_entry, h_one, (algebraMap E (𝔸f E)).injective.eq_iff]
+  -- The injective map to the finite adeles reflects block unitriangularity.
+  simpa [mem_besselU, ratToFin, adelicToFin, ratToAdelic, U.map,
+    Matrix.blockUnitriangular_iff_forall_le, GeneralLinearGroup.map_apply] using
+    SetLike.ext_iff.mp (TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup
+      BesselIndex.level (algebraMap E (𝔸f E)).injective) γ.val
 
 /-- The inclusion `S.inclHFin` of the finite adelic points of the unitary group of `X₀` lands in
 `besselH`, the isometries that fix the basis vectors outside `κ`. -/
