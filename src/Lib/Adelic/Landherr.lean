@@ -223,7 +223,8 @@ private lemma Core.hermEntry_smul_add_smul {R : Type*} [CommRing R] [StarRing R]
     Core.hermEntry K (a • u + b • v) (a • u + b • v) =
       star a * a * Core.hermEntry K u u + star a * b * Core.hermEntry K u v +
         star b * a * Core.hermEntry K v u + star b * b * Core.hermEntry K v v := by
-  simp [Core.hermEntry, Matrix.add_mul, Matrix.mul_add]
+  simp only [Core.hermEntry, conjTranspose_add, conjTranspose_smul, Matrix.mul_add, Matrix.mul_smul,
+    Matrix.add_mul, smul_mul, smul_add, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   ring
 
 /-- Given elements `p, q, r, s` fixed by `star` with `p * r + q * s = 0` and an element `i` with
@@ -284,7 +285,10 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
       star a * a * N u + star a * b * form u v + star b * a * form v u + star b * b * N v :=
     Core.hermEntry_smul_add_smul K u v a b
   have hB : form u v + form v u = 2 * B := by
-    simp [form, Core.hermEntry, B, N, Matrix.add_mul, Matrix.mul_add]
+    have h1 := h_expand 1 1
+    simp only [one_smul, star_one, one_mul] at h1
+    change form u v + form v u = 2 * ((form (u + v) (u + v) - N u - N v) / (1 + 1))
+    rw [h1]
     ring
   have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
   have hI_star : star (i : E) = -i := congrArg (algebraMap (𝓞 E) E) hi_star
@@ -377,7 +381,8 @@ private lemma Core.exists_adelic_frame_compl {j : n} {t : Finset n} (hj : j ∉ 
   let ρ : Matrix Unit n (𝔸 E) := a * r + -uᴴ
   let X' : Matrix n n (𝔸 E) := X + X * u * ρ
   have h_pair : v * X' = b * r := by
-    simp [← hb, X', ρ, r, Matrix.mul_add, Matrix.mul_assoc, Matrix.add_mul]
+    simp only [X', ρ, r, ← hb, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+      Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc, neg_add_rev]
     abel
   have h_row : uᴴ * D = toAdele c • uᴴ := by
     simpa [D, conjTranspose_sum, c] using congrArg Matrix.conjTranspose h_column
@@ -390,7 +395,9 @@ private lemma Core.exists_adelic_frame_compl {j : n} {t : Finset n} (hj : j ∉ 
       _ = D + toAdele c • (u * ρ + (u * ρ)ᴴ + ρᴴ * ρ) :=
           conjTranspose_one_add_mul_mul_self hu h_column h_row ρ
       _ = _ := by
-          simp [hD, ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+          simp only [hD, ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul,
+            Matrix.mul_assoc, conjTranspose_add, conjTranspose_mul, conjTranspose_neg,
+            conjTranspose_conjTranspose, neg_add_rev, neg_neg, smul_add, smul_neg]
           abel
   -- Let `J'` be `J` projected to the orthogonal complement of `w`. The shear adds `c rᴴ aᴴ a r`
   -- to the Gram matrix for `t`, and the projection subtracts `c rᴴ bᴴ b r`, which is the same.
