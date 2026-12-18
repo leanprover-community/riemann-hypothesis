@@ -115,19 +115,26 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
     exact .of_pairwise_dual_eq_zero_one v row (fun i j hij ↦ by simp [h, hij]) (by simp [h])
   simpa [finrank_pi_fintype] using h_indep.fintype_card_le_finrank
 
+/-- If `t` divides `w ^ x`, then `t` divides `w ^ l`, where `l` counts the exponents `δ < x`
+such that `t` does not divide `w ^ δ`. -/
+private lemma dvd_pow_card_filter_not_dvd {O : Type*} [CommMonoid O]
+    [DecidableRel fun y z : O ↦ y ∣ z] {t w : O} {x : ℕ} (ht : t ∣ w ^ x) :
+    t ∣ w ^ #{δ ∈ range x | ¬t ∣ w ^ δ} := by
+  have h_ex : ∃ l : ℕ, t ∣ w ^ l := ⟨x, ht⟩
+  have h_range : range (Nat.find h_ex) ⊆ {δ ∈ range x | ¬t ∣ w ^ δ} := by
+    simp only [subset_iff, mem_filter, Finset.mem_range]
+    exact fun δ hδ ↦ ⟨hδ.trans_le (Nat.find_min' h_ex ht), Nat.find_min h_ex hδ⟩
+  refine (Nat.find_spec h_ex).trans (pow_dvd_pow w ?_)
+  simpa only [Finset.card_range] using card_le_card h_range
+
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
 lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z : O ↦ y ∣ z]
     [Fintype I] {t : I → O} {w : O} {x : ℕ} (ht : ∀ i : I, t i ∣ w ^ x) :
     ∏ i : I, t i ∣ w ^ ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by
   -- The least `l` with `t i ∣ w ^ l` is at most the number of `δ < x` with `¬t i ∣ w ^ δ`.
-  have h_one (i : I) : t i ∣ w ^ #{δ ∈ range x | ¬t i ∣ w ^ δ} := by
-    have h_ex : ∃ l : ℕ, t i ∣ w ^ l := ⟨x, ht i⟩
-    have h_range : range (Nat.find h_ex) ⊆ {δ ∈ range x | ¬t i ∣ w ^ δ} := by
-      simp only [subset_iff, mem_filter, Finset.mem_range]
-      exact fun δ hδ ↦ ⟨hδ.trans_le (Nat.find_min' h_ex (ht i)), Nat.find_min h_ex hδ⟩
-    refine (Nat.find_spec h_ex).trans (pow_dvd_pow w ?_)
-    simpa only [Finset.card_range] using card_le_card h_range
+  have h_one (i : I) : t i ∣ w ^ #{δ ∈ range x | ¬t i ∣ w ^ δ} :=
+    dvd_pow_card_filter_not_dvd (ht i)
   have h_count : ∑ i : I, #{δ ∈ range x | ¬t i ∣ w ^ δ} =
       ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by simp only [card_filter, sum_comm (s := range x)]
   rw [← h_count, ← prod_pow_eq_pow_sum]
