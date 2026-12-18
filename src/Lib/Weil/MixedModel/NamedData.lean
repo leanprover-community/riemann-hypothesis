@@ -156,21 +156,25 @@ lemma localInner_boxIndicator_mulVec (g : GL n (𝔸f E)) :
       integral_indicator_one hA_open.measurableSet]
   -- The left side is the integral of the indicators over all vectors.
   rw [h_volume, localInner, ← integral_indicator isOpen_integralBox.measurableSet]
-  congr
   -- Compare the two indicators place by place: the cut matrix acts as `g` on `S`, as one off `S`.
-  simp [hA, Set.indicator, mem_Ô, cutGL, add_mulVec, ↓idem_mul_mem_Ô, apply_ite, mem_integralBox,
-    smul_mulVec, mem_stdLattice, idem_apply]
+  have h_mem (x : n → 𝔸f E) :
+      (x ∈ integralBox n Sᶜ ∧ x ∈ integralBox n S ∧ g.val *ᵥ x ∈ integralBox n S) ↔ x ∈ A := by
+    simp only [hA, Set.mem_ofPred_eq, mem_integralBox, mem_stdLattice, mem_Ô, ↓idem_mul_mem_Ô,
+      Set.mem_compl_iff]
+    refine ⟨fun ⟨h_off, h_on, h_mul⟩ ↦ ⟨fun i w ↦ ?_, fun i w ↦ ?_⟩,
+      fun ⟨h_cut, h_int⟩ ↦ ⟨fun i w _ ↦ h_int i w, fun i w _ ↦ h_int i w, fun i w hw ↦ ?_⟩⟩
+    · by_cases hw : w ∈ S
+      · simpa [cutGL, add_mulVec, smul_mulVec, idem_apply, hw] using h_mul i w hw
+      · simpa [cutGL, add_mulVec, smul_mulVec, idem_apply, hw] using h_off i w hw
+    · by_cases hw : w ∈ S
+      · exact h_on i w hw
+      · exact h_off i w hw
+    · simpa [cutGL, add_mulVec, smul_mulVec, idem_apply, hw] using h_cut i w
+  congr 1
   funext x
-  rw [← ite_and, ← ite_and]
-  refine if_congr ⟨fun ⟨⟨h_off, h_mul⟩, h_on⟩ ↦ ⟨fun i w ↦ ?_, fun i w ↦ ?_⟩,
-    fun ⟨h_cut, h_int⟩ ↦ ⟨⟨fun i w _ ↦ h_int i w, fun i w hw ↦ ?_⟩, fun i w _ ↦ h_int i w⟩⟩ rfl rfl
-  · by_cases hw : w ∈ S
-    · simpa [hw] using h_mul i w hw
-    · simpa [hw] using h_off i w hw
-  · by_cases hw : w ∈ S
-    · exact h_on i w hw
-    · exact h_off i w hw
-  · simpa [hw] using h_cut i w
+  by_cases h_off : x ∈ integralBox n Sᶜ <;> by_cases h_on : x ∈ integralBox n S <;>
+    by_cases h_mul : g.val *ᵥ x ∈ integralBox n S <;>
+    simp [Set.indicator, boxIndicator, ← h_mem, h_off, h_on, h_mul]
 
 omit [DecidableEq n] in
 /-- Over the vectors x integral off S, the integral of F x = 1(x+m) χ(z*(x+m)_S) c 1(z), with 1 the
