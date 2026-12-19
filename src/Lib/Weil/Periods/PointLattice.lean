@@ -53,9 +53,9 @@ section
 
 variable {E ι : Type} [Field E] [CMType E]
 
-/-- An inclusion `c • A ≤ B` of submodules over a subring can be checked on the vectors of `A`. -/
-lemma smul_le_iff_forall {R : Type} [CommRing R] {O : Subring R} {ι : Type}
-    {c : R} {A B : Submodule O (ι → R)} :
+/-- An inclusion `c • A ≤ B` of submodules holds if and only if `c • y ∈ B` for every `y ∈ A`. -/
+lemma smul_le_iff_forall {O R M : Type*} [Semiring O] [AddCommMonoid M] [Module O M]
+    [Monoid R] [DistribMulAction R M] [SMulCommClass R O M] {c : R} {A B : Submodule O M} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
 
