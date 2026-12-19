@@ -483,7 +483,7 @@ theorem map_heckePolyOp (T : ℂ)
 /-- Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first
 variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is
 H_{w̄}(σX): B(H_w(X)y, z) = B(y, H_{w̄}(σX)z). -/
-theorem heckePolyOp_adjoint (hw : w.IsSplit) {Z : Type*} [AddCommGroup Z] [Module ℂ Z] {z : W'}
+theorem heckePolyOp_adjoint (hw : w.IsSplit) {Z : Type*} [AddCommMonoid Z] [Module ℂ Z] {z : W'}
     (B : W →ₛₗ[σ] W' →ₗ[ℂ] Z) (hy : y ∈ sphericalAt π w) (hz : z ∈ sphericalAt π' w)
     (hB : ∀ (g : Gf E n) (x : W) (y' : W'), B (π g x) (π' g y') = B x y') (X : ℂ) :
     B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z) := by
