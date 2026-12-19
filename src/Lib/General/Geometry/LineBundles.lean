@@ -209,13 +209,19 @@ def H0 : Submodule R (ι → PointFn X) where
       L.IsSection s ∧
       ∀ (i : ι) (A : CommRingCat) (t : Spec A ⟶ X), ¬LandsIn t (L.opens i) → s i A t = 0}
   add_mem' := by
-    simp [IsSection, PointFn.IsRegularOn]
-    grind
+    rintro a b ⟨⟨ha_reg, ha_tr⟩, ha_zero⟩ ⟨⟨hb_reg, hb_tr⟩, hb_zero⟩
+    refine ⟨⟨fun i A B φ t ht ↦ ?_, fun i j A t hi hj ↦ ?_⟩, fun i A t ht ↦ ?_⟩
+    · simp [ha_reg i φ t ht, hb_reg i φ t ht]
+    · simp [ha_tr i j A t hi hj, hb_tr i j A t hi hj, mul_add]
+    · simp [ha_zero i A t ht, hb_zero i A t ht]
   zero_mem' := by simp [IsSection, PointFn.IsRegularOn]
   smul_mem' := by
     -- at a point `t` a scalar acts by multiplication with its image in the ring of `t`
-    simp [IsSection, PointFn.IsRegularOn, HSMul.hSMul, SMul.smul]
-    grind
+    rintro r s ⟨⟨hs_reg, hs_tr⟩, hs_zero⟩
+    refine ⟨⟨fun i A B φ t ht ↦ ?_, fun i j A t hi hj ↦ ?_⟩, fun i A t ht ↦ ?_⟩
+    · simp [HSMul.hSMul, SMul.smul, hs_reg i φ t ht, preimage_comp]
+    · simp [HSMul.hSMul, SMul.smul, hs_tr i j A t hi hj, mul_left_comm]
+    · simp [HSMul.hSMul, SMul.smul, hs_zero i A t ht]
 
 variable {L R} in
 /-- A global section in `H0` has regular components satisfying the transition equations. -/
