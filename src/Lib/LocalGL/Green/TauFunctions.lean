@@ -9,6 +9,7 @@ import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.Irreducible
 public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
@@ -150,17 +151,11 @@ def detChar : Hall k := fun c : SimClass k ↦ χ ((-1) ^ c.dim * c.charpoly.coe
 open Matrix in
 /-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
 def hyperplaneGroup {k r : Type*} [Field k] [Fintype r] [DecidableEq r]
-    (l : r → k) : Subgroup (GL r k) where
-  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
-  one_mem' := ⟨0, by simp⟩
-  mul_mem' := by
-    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
-    refine ⟨v + s.val *ᵥ v', ?_⟩
-    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
-  inv_mem' := by
-    rintro s ⟨v, hv⟩
-    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
-    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
+    (l : r → k) : Subgroup (GL r k) :=
+  -- Keep the matrix equation as the defining membership condition.
+  (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l).copy
+    {s | ∃ v, s.val = 1 + vecMulVec v l}
+    (Set.ext fun _ ↦ TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneFixingSubgroup_iff.symm)
 
 open scoped Classical in
 /-- For a vector `l : n → k`, the element ∑ χ(det h)⁻¹ h of ℂ[GL_n(k)], summed over the invertible
