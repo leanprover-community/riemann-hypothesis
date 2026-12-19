@@ -2,10 +2,7 @@ module
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
-import Lib.Adelic.Hecke.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 
 /-!
@@ -97,8 +94,12 @@ lemma setIntegral_eq_finsum [IsFiniteMeasureOnCompacts ν] [CompleteSpace X] [T2
     (hF : ∀ x y : M, -(x : V) + y ∈ L → F y = F x) :
     ∫ x : V in M, F x ∂ν = ν.real (L ∩ M) • ∑ᶠ q : M ⧸ L.addSubgroupOf M, F q.out := by
   classical
-  -- `M` is compact and `L` is open, so there are finitely many cosets.
-  let : Fintype (M ⧸ L.addSubgroupOf M) := fintypeOfIndexNeZero (hM.relIndex_ne_zero_add hL)
+  -- `M` is compact and `L` is open, so the quotient `M ⧸ (L ∩ M)` is compact and discrete.
+  have : CompactSpace M := isCompact_iff_compactSpace.mp hM
+  have : DiscreteTopology (M ⧸ L.addSubgroupOf M) :=
+    QuotientAddGroup.discreteTopology (hL.preimage continuous_subtypeVal)
+  have : Finite (M ⧸ L.addSubgroupOf M) := finite_of_compact_of_discrete
+  let : Fintype (M ⧸ L.addSubgroupOf M) := Fintype.ofFinite _
   -- On `M`, `F` is the sum over the cosets `q` of the constant `F q.out` on `q.out + L`.
   let G (q : M ⧸ L.addSubgroupOf M) (x : V) : X := indicator L (fun _ ↦ F q.out) (-q.out + x)
   have h_sum : EqOn F (fun x : V ↦ ∑ q : M ⧸ L.addSubgroupOf M, G q x) M := by
