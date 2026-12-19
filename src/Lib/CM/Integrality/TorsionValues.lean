@@ -187,7 +187,7 @@ namespace New
 
 /-- A bounded function `r` into an Archimedean strictly ordered ring with some value at least
 `r z ^ 2` whenever `r z > 1` is at most `1`. -/
-lemma le_one_of_forall_exists_sq_le {α R : Type*} [CommRing R] [LinearOrder R]
+lemma le_one_of_forall_exists_sq_le {α R : Type*} [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] [Archimedean R] {r : α → R} {K : R} (h_bdd : ∀ z : α, r z ≤ K)
     (h_sq : ∀ z : α, 1 < r z → ∃ z' : α, r z ^ 2 ≤ r z') (z : α) : r z ≤ 1 := by
   by_contra! h_lt
