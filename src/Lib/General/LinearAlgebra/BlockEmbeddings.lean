@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import Lib.Weil.DualPair.Defs
 public import Lib.Weil.Unramified.HeckeGL
 import Lib.DiscreteSeries.Haar.CayleyChart
@@ -46,10 +47,11 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
+omit [Fintype n] in
 /-- For an embedding `ι : r ↪ n`, left multiplication by `inclMatrix k ι` is injective. -/
 lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
-  mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
+  Matrix.mulVec_submatrix_one_injective k ι
 
 /-- A matrix b over a field with linearly independent columns extends to an invertible matrix u:
 column ι(j) of u is column j of b. -/
