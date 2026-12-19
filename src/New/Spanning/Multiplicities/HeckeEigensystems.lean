@@ -60,7 +60,7 @@ indexed by `n`, let `S` be a set of finite places of `E`, and let `H = trivialOn
 subgroup of the elements with component `1` at the places of `S`. In every representation `ρ` of
 `G_f`, an element `a` of the group algebra of `H` commutes with the action of each `k` that is
 supported at the places of `S` and their conjugates. -/
-lemma commute_asAlgebraHom_mapDomain_trivialOn {A W : Type*} [CommRing A] [AddCommGroup W]
+lemma commute_asAlgebraHom_mapDomain_trivialOn {A W : Type*} [CommSemiring A] [AddCommMonoid W]
     [Module A W] (ρ : Representation A (Gf E n) W) {k : Gf E n} (hk : k ∈ supportedOn n S)
     (a : A[trivialOn n S]) :
     Commute (ρ k) (ρ.asAlgebraHom (mapDomain (trivialOn n S).subtype a)) := by
