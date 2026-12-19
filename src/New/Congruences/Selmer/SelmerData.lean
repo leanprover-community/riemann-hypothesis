@@ -445,12 +445,13 @@ section Sah
 
 open Matrix.Module Subgroup commutatorElement
 
-/-- If a matrix maps a set of vectors into its span, it maps the span into itself. -/
-lemma smul_mem_span_of_forall_smul_mem {O n B : Type} [CommRing O] [Fintype n] [DecidableEq n]
-    [AddCommGroup B] [Module O B] (A : Matrix n n O) {s : Set (n → B)}
-    (h : ∀ u ∈ s, A • u ∈ Submodule.span O s) {u : n → B} (hu : u ∈ Submodule.span O s) :
-    A • u ∈ Submodule.span O s :=
-  (Submodule.span_le (p := (Submodule.span O s).comap (DistribSMul.toLinearMap O _ A))).2 h hu
+/-- If a scalar action commuting with `O` maps a set into its `O`-span, it maps the span into
+itself. -/
+lemma smul_mem_span_of_forall_smul_mem {O α M : Type*} [Semiring O] [AddCommMonoid M] [Module O M]
+    [DistribSMul α M] [SMulCommClass α O M] (a : α) {s : Set M}
+    (h : ∀ u ∈ s, a • u ∈ Submodule.span O s) {u : M} (hu : u ∈ Submodule.span O s) :
+    a • u ∈ Submodule.span O s :=
+  (Submodule.span_le (p := (Submodule.span O s).comap (DistribSMul.toLinearMap O _ a))).2 h hu
 
 /-- Let `X` be a submodule of `(O / a) ^ n` that is stable under a set of matrices which spans all
 matrices over `O`. If `X` contains a vector with a unit coordinate, it is the whole module. -/
