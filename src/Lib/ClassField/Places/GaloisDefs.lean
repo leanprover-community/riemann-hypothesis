@@ -238,7 +238,7 @@ lemma IsFrob.mul_iff (h : IsFrob A q σ) : IsFrob A (q * q') (σ * τ) ↔ IsFro
   -- `σ τ x - x ^ (q * q') = σ (τ x - x ^ q') + (σ y - y ^ q)` with `y = x ^ q'`; the last term is
   -- small as `σ` is a Frobenius, and `σ` preserves smallness as it stabilises `A`
   have h_small : σ • x ^ q' - (x ^ q') ^ q ∈ A.nonunits :=
-    h.valuation_sub_pow_lt_one (by simpa using pow_le_one' hx q')
+    h.valuation_sub_pow_lt_one (by simpa using pow_le_one hx q')
   have h_split :
       (σ * τ) • x - x ^ (q * q') = σ • (τ • x - x ^ q') + (σ • x ^ q' - (x ^ q') ^ q) := by
     rw [mul_smul, smul_sub, pow_mul']
