@@ -318,6 +318,47 @@ lemma HasCellRank.det_subframeBlock_ne_zero [S.IsAdmissible] (h_rank : S.HasCell
   rw [← norm_pos_iff, h_rank.norm_det_subframeBlock]
   positivity
 
+/-- If `γ` has cell rank `j`, then the first `min ϱ j` isotropic rows `ξ` of `S.frameProducts γ`
+admit a rational right inverse `ξ'`, so any rational matrix `x` whose adelic coordinates
+`S.classCoordX₀ c * finAdeleMatrix x` equal `M • (Wᴴ * finAdeleMatrix ξ)` for an integral matrix
+`W` factors as `x = S.M • (l * ξ)` with `l ∈ S.integralColumns (Fin (min 𝔰.ϱ j)) c`. -/
+private lemma HasCellRank.exists_integralColumns_mul_eq (h_rank : S.HasCellRank j γ)
+    {x : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E} {W : Matrix (Fin (min 𝔰.ϱ j)) 𝔰.MiddleIndex (𝔸f E)}
+    (hW_int : IsIntMatrix (Ô E) W)
+    (h_adelic : S.classCoordX₀ c * finAdeleMatrix x =
+      (S.M : 𝔸f E) • (Wᴴ * finAdeleMatrix
+        ((isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j) _root_.id))) :
+    ∃ l ∈ S.integralColumns (Fin (min 𝔰.ϱ j)) c,
+      x = S.M • (l *
+        (isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j) _root_.id) := by
+  -- The rows of `ξ` are independent, so the adelic coefficients `W` come from a rational `l`.
+  set ξ : Matrix (Fin (min 𝔰.ϱ j)) (Fin (𝔰.ϱ + 1)) E :=
+    (isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j) _root_.id with hξ
+  let ξ' : Matrix (Fin (𝔰.ϱ + 1)) (Fin (min 𝔰.ϱ j)) E :=
+    (paddedLeading j (S.frameProducts γ))⁻¹.submatrix _root_.id (castSucc ∘ initialIsotropicIndex j)
+  have h_inv : ξ * ξ' = 1 := by
+    ext a b
+    have ha : a.val < j.val := a.isLt.trans_le (min_le_right _ _)
+    simpa [hξ, ξ', paddedLeading, Matrix.mul_apply, ha, Matrix.one_apply, Fin.ext_iff] using
+      congrFun₂ h_rank.paddedLeading_mul_inv (initialIsotropicIndex j a).castSucc
+        (initialIsotropicIndex j b).castSucc
+  let l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E := (S.M : E)⁻¹ • (x * ξ')
+  have hl : S.classCoordX₀ c * finAdeleMatrix l = Wᴴ := by
+    have h_cancel : (((S.M : E)⁻¹ : E) : 𝔸f E) * (S.M : 𝔸f E) = 1 := by
+      simpa [Nat.Prime.ne_zero, -Nat.cast_mul] using
+        (map_mul (algebraMap E (𝔸f E)) (S.M : E)⁻¹ S.M).symm
+    rw [finAdeleMatrix_smul, finAdeleMatrix_mul, Matrix.mul_smul, ← Matrix.mul_assoc, h_adelic,
+      Matrix.smul_mul, Matrix.mul_assoc, ← finAdeleMatrix_mul, h_inv, smul_smul, h_cancel]
+    simp
+  refine ⟨l, by simpa only [mem_integralColumns, hl] using hW_int.conjTranspose, ?_⟩
+  -- `classCoordX₀ c` has a left inverse, so it is enough to compare coordinates.
+  have h_coords : S.classCoordX₀ c * finAdeleMatrix x =
+      S.classCoordX₀ c * finAdeleMatrix ((S.M : E) • (l * ξ)) := by
+    simp [h_adelic, finAdeleMatrix_smul, ← Matrix.mul_assoc, hl]
+  rw [← Nat.cast_smul_eq_nsmul E]
+  exact Matrix.map_injective (algebraMap E (𝔸f E)).injective
+    (mul_right_injective_of_inv _ _ (gram_classCoordX₀ c) h_coords)
+
 /-- Let `γ` have cell rank `j` (`HasCellRank`), let `ξ` be the first `min ϱ j` isotropic rows of
 `frameProducts γ`, and let `p₀`, `p` have the same matrix of products as `γ`. Suppose the middle
 parts (`frameMiddle`) of the frames moved by `translateByClassReps c c' p` and
@@ -332,42 +373,18 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
           (finAdeleMatrix ((isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j)
             id))ᴴ) :
     ∃ l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E, IsLatticeTranslate c γ p₀ p l := by
-  -- The rows of `ξ` are independent, so the adelic coefficients `W` come from a rational `l`.
-  set ξ : Matrix (Fin (min 𝔰.ϱ j)) (Fin (𝔰.ϱ + 1)) E :=
-    (isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j) id with hξ
-  let ξ' : Matrix (Fin (𝔰.ϱ + 1)) (Fin (min 𝔰.ϱ j)) E :=
-    (paddedLeading j (S.frameProducts γ))⁻¹.submatrix id (castSucc ∘ initialIsotropicIndex j)
-  have h_inv : ξ * ξ' = 1 := by
-    ext a b
-    have ha : a.val < j.val := a.isLt.trans_le (min_le_right _ _)
-    simpa [hξ, ξ', paddedLeading, Matrix.mul_apply, ha, Matrix.one_apply, Fin.ext_iff] using
-      congrFun₂ h_rank.paddedLeading_mul_inv (initialIsotropicIndex j a).castSucc
-        (initialIsotropicIndex j b).castSucc
   have h_eq : S.frameProducts p = S.frameProducts p₀ := hZ.trans hZ₀.symm
   set x : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle p.1.1 - frameMiddle p₀.1.val).toRows₁ with hx
   rw [frameMiddle_translateByClassReps_sub h_eq, ← colLattice_smul] at h_rows
   obtain ⟨W, hW_int, hW⟩ := exists_isIntMatrix_mul_eq (colLattice_le h_rows)
-  have h_adelic : S.classCoordX₀ c * finAdeleMatrix x = (S.M : 𝔸f E) • (Wᴴ * finAdeleMatrix ξ) := by
+  have h_adelic : S.classCoordX₀ c * finAdeleMatrix x =
+      (S.M : 𝔸f E) • (Wᴴ * finAdeleMatrix
+        ((isotropicRows (S.frameProducts γ)).submatrix (initialIsotropicIndex j) id)) := by
     rw [← conjTranspose_conjTranspose (S.classCoordX₀ c * finAdeleMatrix x), ← hW]
     simp [Units.smul_def, ideleM_val]
-  let l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E := (S.M : E)⁻¹ • (x * ξ')
-  have hl : S.classCoordX₀ c * finAdeleMatrix l = Wᴴ := by
-    have h_cancel : (((S.M : E)⁻¹ : E) : 𝔸f E) * (S.M : 𝔸f E) = 1 := by
-      simpa [Nat.Prime.ne_zero, -Nat.cast_mul] using
-        (map_mul (algebraMap E (𝔸f E)) (S.M : E)⁻¹ S.M).symm
-    rw [finAdeleMatrix_smul, finAdeleMatrix_mul, Matrix.mul_smul, ← Matrix.mul_assoc, h_adelic,
-      Matrix.smul_mul, Matrix.mul_assoc, ← finAdeleMatrix_mul, h_inv, smul_smul, h_cancel]
-    simp
-  have h_rational : x = S.M • (l * ξ) := by
-    -- `classCoordX₀ c` has a left inverse, so it is enough to compare coordinates.
-    have h_coords : S.classCoordX₀ c * finAdeleMatrix x =
-        S.classCoordX₀ c * finAdeleMatrix ((S.M : E) • (l * ξ)) := by
-      simp [h_adelic, finAdeleMatrix_smul, ← Matrix.mul_assoc, hl]
-    rw [← Nat.cast_smul_eq_nsmul E]
-    exact Matrix.map_injective (algebraMap E (𝔸f E)).injective
-      (mul_right_injective_of_inv _ _ (gram_classCoordX₀ c) h_coords)
-  refine ⟨l, by simpa only [mem_integralColumns, hl] using hW_int.conjTranspose, ?_⟩
-  rw [← hξ, ← h_rational]
+  obtain ⟨l, hl_mem, h_rational⟩ := h_rank.exists_integralColumns_mul_eq hW_int h_adelic
+  refine ⟨l, hl_mem, ?_⟩
+  rw [← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]
   · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ h_eq 𝔰.top b
