@@ -303,7 +303,7 @@ theorem LeGramFiber.append {E : Matrix ι n ℂ} {E₁ : Matrix ι n₁ ℂ} {E�
     exists_measurePreserving_hermBlocks e
   have φ_gram (Y : Matrix ι n ℂ) : (π₁ Y, π₂ Y) = φ (gramCoords J Y) := by
     rw [φ_apply, hermOfReal_gramCoords IsHermitianInvolution.isHermitian]
-    simp [π₁, π₂, split, joinCols, gramCoords, skewCoords, Matrix.mul_apply, ← ext_iff]
+    ext <;> (simp [π₁, π₂, split, joinCols, gramCoords, skewCoords, Matrix.mul_apply]; rfl)
   have h_base : (gramCoords J E₁, E₁ᴴ * J * E₂, gramCoords J E₂) = φ (gramCoords J E) := by
     simp only [← φ_gram, ← hE, π₁, π₂, split, LinearEquiv.symm_apply_apply]
   have h_both : LeFibreMeasure volume (volume.prod volume) (fun Y ↦ φ (gramCoords J Y))
