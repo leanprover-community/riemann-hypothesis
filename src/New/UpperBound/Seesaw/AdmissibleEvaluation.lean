@@ -723,6 +723,39 @@ variable (X X'') in
 elsewhere. -/
 def lastScaling (δ : 𝔸f E) : PairIndex X X'' → 𝔸f E := 1 ⊕ᵥ (1 ⊕ᵥ fun _ ↦ δ)
 
+/-- Source-block membership for `liftsNeighbours_lastDoubleLift`: if `y` has source coordinates
+`flipScale E * x (Sum.inl i)` on `X ⊕ Unit` and `π⁻¹ * (δ * x lastTarget)` on the length-1 string
+of `V`, then `V.xFin⁻¹ *ᵥ ((flipScale E)⁻¹ • y)` lies in `stdLattice E ι` whenever `(c, x)` is a
+neighbour vector and `flipScale E * u = star normNegOne * δ`. -/
+private lemma inv_xFin_mulVec_mem_lastDoubleLift_source {V : Space E ι ε} {N : ℕ}
+    {Y : Grading V N (X ⊕ Unit) 1} {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {δ c : 𝔸f E}
+    {x : PairIndex X X'' → 𝔸f E} {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
+    (h_scale : (flipScale E : 𝔸f E) * u = star (normNegOne (E := E) : 𝔸f E) * δ)
+    (hx : IsNeighbourVector π δ c x)
+    (hy_source : ∀ i : X ⊕ Unit, y (Y.indexEquiv (Sum.inl i)) = flipScale E * x (Sum.inl i))
+    (hy_string : ∀ b : Fin 1, y (Y.indexEquiv (Sum.inr b)) = ↑π⁻¹ * (δ * x lastTarget)) :
+    V.xFin⁻¹.val *ᵥ ((flipScale E)⁻¹.val • y) ∈ stdLattice E ι := by
+  -- Add `η = normNegOne` times the congruence at `e''` to the congruence at the last basis vector
+  -- `e` of `X ⊕ Unit`. As `η̄ η = -1`, the terms in `c` cancel.
+  let η : 𝔸f E := normNegOne (E := E)
+  have h_congr : -(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget) ∈ Ô E := by
+    rw [show -(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget) =
+        (c - ↑π⁻¹ * x lastSource) + η * (star η * c - ↑π⁻¹ * x lastTarget) by
+      linear_combination -c * star_normNegOne_mul_self (E := E)]
+    exact add_mem hx.sub_source_mem (mul_mem normNegOne_mem hx.sub_target_mem)
+  refine inv_xFin_mulVec_mem_of_spansLattice hL odd_one (x := x ∘ Sum.inl)
+    (fun i : X ↦ hx.mem_of_ne _ (by simp) (by simp))
+    (hx.star_mul_mem lastSource) h_congr (fun i ↦ ?_) fun b ↦ ?_
+  · simp [hy_source]
+  · -- The coordinate at `z` is `s⁻¹ p⁻¹ δ x e''`, and `s⁻¹ δ = -η u`.
+    have h_δ : (↑(flipScale E)⁻¹ : 𝔸f E) * δ = -(η * u) := by
+      rw [Units.inv_mul_eq_iff_eq_mul]
+      linear_combination η * h_scale + δ * star_normNegOne_mul_self (E := E)
+    have h_coord : (↑(flipScale E)⁻¹ : 𝔸f E) * (↑π⁻¹ * (δ * x lastTarget)) =
+        u * (↑π⁻¹ * x lastSource + (-(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget))) := by
+      linear_combination ↑π⁻¹ * x lastTarget * h_δ
+    simpa [hy_string, show 2 * b.val + 1 = 1 by lia] using h_coord
+
 /-- Let `Y`, `Y'`, `Y''` present the hermitian spaces `V`, `V'`, `V''` as orthonormal vectors
 `X ⊕ Unit`, `X' ⊕ Unit`, `X''` plus strings of `1`, `0`, `0` further basis vectors, with
 `Y.genericConst = Y'.genericConst` (`h_string`, `hm`). Let `V''` be standard, `dim V + dim V''` even
@@ -748,45 +781,26 @@ lemma liftsNeighbours_lastDoubleLift {V : Space E ι ε} {V' : Space E ι' ε'}
     (lastDoubleLift Y Y' Y'' h_string h_card hp hm).LiftsNeighbours π u (lastScaling X X'' δ)
       δ := by
   intro c x hx
+  subst hm
   -- The entries of the lift `y`: those of `x`, scaled by `s = flipScale E` in `X ⊕ Unit`, and
   -- `p⁻¹ δ x e''` at the string vector `z`.
   set y : ι ⊕ ι'' → 𝔸f E :=
-    (lastDoubleLift Y Y' Y'' h_string h_card hp hm).liftVector u (lastScaling X X'' δ) c x with hy
+    (lastDoubleLift Y Y' Y'' h_string h_card hp rfl).liftVector u (lastScaling X X'' δ) c x with hy
   obtain ⟨hy_source, hy_string, hy_target⟩ :
       (∀ i : X ⊕ Unit, y (Sum.inl (Y.indexEquiv (Sum.inl i))) = flipScale E * x (Sum.inl i)) ∧
-      (∀ b : Fin m, y (Sum.inl (Y.indexEquiv (Sum.inr b))) = ↑π⁻¹ * (δ * x lastTarget)) ∧
+      (∀ b : Fin 1, y (Sum.inl (Y.indexEquiv (Sum.inr b))) = ↑π⁻¹ * (δ * x lastTarget)) ∧
       ∀ i : X'', y (Sum.inr (Y''.indexEquiv (Sum.inl i))) = x (Sum.inr (Sum.inl i)) := by
-    subst hm
     simp [hy, liftVector, lastDoubleLift, lastScaling, mulVec, dotProduct, univ_eq_empty, ← hπ,
       Fin.forall_fin_one]
   refine (inv_xFin_flipSum_mulVec_mem_iff V V'' y).2 ⟨?_, ?_⟩
-  · -- Add `η = normNegOne` times the congruence at `e''` to the congruence at the last basis vector
-    -- `e` of `X ⊕ Unit`. As `η̄ η = -1`, the terms in `c` cancel.
-    let η : 𝔸f E := normNegOne (E := E)
-    have h_congr : -(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget) ∈ Ô E := by
-      rw [show -(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget) =
-          (c - ↑π⁻¹ * x lastSource) + η * (star η * c - ↑π⁻¹ * x lastTarget) by
-        linear_combination -c * star_normNegOne_mul_self (E := E)]
-      exact add_mem hx.sub_source_mem (mul_mem normNegOne_mem hx.sub_target_mem)
-    refine inv_xFin_mulVec_mem_of_spansLattice hL h_string.odd_length (x := x ∘ Sum.inl)
-      (fun i : X ↦ hx.mem_of_ne _ (by simp) (by simp))
-      (hx.star_mul_mem lastSource) h_congr (fun i ↦ ?_) fun b ↦ ?_
-    · simp [hy_source]
-    · -- The coordinate at `z` is `s⁻¹ p⁻¹ δ x e''`, and `s⁻¹ δ = -η u`.
-      have h_δ : (↑(flipScale E)⁻¹ : 𝔸f E) * δ = -(η * u) := by
-        rw [Units.inv_mul_eq_iff_eq_mul]
-        linear_combination η * h_scale + δ * star_normNegOne_mul_self (E := E)
-      have h_coord : (↑(flipScale E)⁻¹ : 𝔸f E) * (↑π⁻¹ * (δ * x lastTarget)) =
-          u * (↑π⁻¹ * x lastSource + (-(↑π⁻¹ * x lastSource) - η * (↑π⁻¹ * x lastTarget))) := by
-        linear_combination ↑π⁻¹ * x lastTarget * h_δ
-      simpa [hy_string, show 2 * b.val + 1 = m by lia] using h_coord
+  · exact inv_xFin_mulVec_mem_lastDoubleLift_source hL h_scale hx hy_source hy_string
   · -- The point of `V''` is the identity and its string is empty, so the coordinates are entries
     -- of `x` other than those at `e` and `e''`.
     have h_point : V''.xFin = 1 := by simp [xFin, IsStd.point_eq_one]
     intro i
     obtain ⟨i | b, rfl⟩ := Y''.indexEquiv.surjective i
     · simpa [h_point, hy_target] using hx.mem_of_ne _ (by simp) (by simp)
-    · exact (b.cast (by rw [h_string.length_last, h_string.length_middle, hm])).elim0
+    · exact (b.cast (by rw [h_string.length_last, h_string.length_middle])).elim0
 
 /-- Let `Y`, `Y'`, `Y''` present the hermitian spaces `V`, `V'`, `V''` as orthonormal vectors
 `X ⊕ Unit`, `X' ⊕ Unit`, `X''` plus strings of `m = 1`, `m' = 0`, `m'' = 0` further basis vectors,
