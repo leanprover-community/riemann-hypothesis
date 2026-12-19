@@ -83,10 +83,9 @@ lemma tau_ne_zero : tau ≠ 0 := ne_zero_of_map theta_tau_ne_zero
 /-- If `x - 1` is not a unit of `A_inf` and `p ∤ m`, then `1 + x + ⋯ + x ^ (m - 1)` is a unit. -/
 lemma isUnit_geom_sum {x : Ainf} {m : ℕ} (hx : ¬IsUnit (x - 1)) (hm : ¬p ∣ m) :
     IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
-  -- The sum is `m` modulo `x - 1`, and `A_inf` is `(x - 1)`-adically complete.
-  have h_complete : IsAdicComplete (span {x - 1}) Ainf := isAdicComplete_span_singleton hx
-  have hm_unit : IsUnit (m : Ainf) := WittVector.isUnit_natCast_iff.mpr hm
-  exact isUnit_of_dvd_sub hm_unit (sub_one_dvd_geom_sum_sub x m)
+  have := isAdicComplete_span_singleton hx  -- This puts `x - 1` in the Jacobson radical.
+  refine TauCeti.isUnit_geom_sum_of_sub_one_mem_jacobson ?_ (WittVector.isUnit_natCast_iff.mpr hm)
+  exact IsAdicComplete.le_jacobson (span {x - 1}) (subset_span rfl)
 
 /-- Lifting the exponent. Let f: A_inf → R be a surjective ring map, v a non-unit dividing x − 1,
 with p·f(x − 1)·f(v) dividing f(x − 1)^p. For n ≠ 0, f(x^n − 1) divides p^{v_p(n)} f(x − 1). -/
