@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
@@ -99,18 +100,12 @@ end
 /-- In a CM field `E` only finitely many places of prime norm are fixed by complex conjugation. -/
 lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMField E] :
     {w : FinPlace E | w.q.Prime ∧ star w = w}.Finite := by
-  -- Such a place divides `y - ȳ` for every integer `y` of `E`, as `y` is congruent to a rational
-  -- integer, and `y - ȳ ≠ 0` for some `y`.
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, y - star y ≠ 0 := by
-    by_contra! h_fixed
-    have h_int (z : 𝓞 E) : IsCMField.complexConj E z = z :=
-      congrArg (algebraMap (𝓞 E) E) (sub_eq_zero.1 (h_fixed z)).symm
-    have h_conj : starRingEnd E = RingHom.id E :=
-      IsFractionRing.ringHom_ext (A := 𝓞 E) h_int
-    exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
-  have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
-    simp [← dvd_span_singleton, finite_factors, hy]
-  exact h_divisors.subset fun w ⟨hq, hw⟩ ↦ w.sub_star_mem_of_prime_norm hq hw y
+  have h_conj (w : FinPlace E) : w.conjPlace = star w := by
+    apply IsDedekindDomain.HeightOneSpectrum.ext
+    rw [IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace,
+      ← NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul]
+    exact Ideal.map_comap_of_equiv (I := w.asIdeal) (starRingAut : 𝓞 E ≃+* 𝓞 E)
+  simpa only [h_conj] using TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
   {w : FinPlace E}
