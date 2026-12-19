@@ -604,17 +604,17 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
   refine (D.gridBlockEquiv (z := false) (i := 0)).forall_congr_left.2 ?_
   rintro ((⟨y, _⟩ | ⟨⟨-, ⟨⟩⟩, -⟩) | ⟨l, b⟩)
   · -- The entry `y` of the target parameter; the summand indexed by `Fin 0` is empty.
-    simp [paramY, gridParam, h_even]
     by_cases h_head : y + 1 < D.k
-    · exact ⟨y, by grind [D.k_le_n D.m], (ite_eq_left h_head).symm⟩
+    · refine ⟨y, by grind [D.k_le_n D.m], ?_⟩
+      simp [paramY, gridParam, h_even, sortedParamY, h_head]
     · obtain ⟨i, rfl⟩ : ∃ i : ℕ, y = D.k - 1 + i := Nat.exists_eq_add_of_le (by omega)
       have hi : i < D.m := by grind [D.r_add_one]
-      exact ⟨D.n i - 1, by grind [D.n_pos i, h_rank i hi], (D.sortedParamY_n_sub_one i τ).symm⟩
+      refine ⟨D.n i - 1, by grind [D.n_pos i, h_rank i hi], ?_⟩
+      simpa [paramY, gridParam, h_even] using (D.sortedParamY_n_sub_one i τ).symm
   · -- Entry `b` of block `l + 1`.
     refine ⟨D.n l + b, by grind [h_rank l l.isLt], ?_⟩
     rw [D.sortedParamY_block l τ b.isLt]
-    simp [paramY, gridParam, h_even, twiceBlockEntry]
-    ring
+    simp +arith [paramY, gridParam, h_even, twiceBlockEntry]
 
 lemma card_rowIndex_sum_fin : Fintype.card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := by
   rw [Fintype.card_sum, card_rowIndex, Fintype.card_fin]
