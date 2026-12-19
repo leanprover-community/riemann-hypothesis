@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.Etale.Weakly
+import TauCeti.RepresentationTheory.NormDeformation.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 public import New.Congruences.FirstOrder.FittingBlock
 public import New.Congruences.FirstOrder.TiedTraces
@@ -248,7 +249,7 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
       exact hB f _
     have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
         heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
-      (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
+      (mul_assoc ..).trans (congrArg _ (TauCeti.sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
     have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self (hQ j) hB k
     have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
       heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
@@ -294,9 +295,9 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
   -- Multiply the factors `Nm j + α j ∂ j`, one for each place.
   choose der der_mem norm_kills tie der_mul_sub_one using fun j : J ↦
     exists_mul_traceElement_tameGenerator_eq_frob Q hQ hN ha j ht δ' (h_chain j) hσ
-  obtain ⟨𝒩, comm, h_empty, h_last⟩ := exists_empty_eq_sum_and_insert_eq_mul (D.residueRep Q)
-    (fun j ↦ (D.localOperators Q j).toSubring) (commute_of_mem_localOperators_of_ne Q)
-    (fun _ ↦ residueRep_mem_localOperators (hQ _)) der_mem
+  obtain ⟨𝒩, comm, h_empty, h_last⟩ := TauCeti.exists_empty_eq_sum_and_insert_eq_mul
+    (D.residueRep Q) (fun j ↦ (D.localOperators Q j).toSubring)
+    (commute_of_mem_localOperators_of_ne Q) (fun _ ↦ residueRep_mem_localOperators (hQ _)) der_mem
   have hecke_comm (s : D.heckeAlgebra Q.place) (S : Finset J) : Commute (heckeAction s) (𝒩 S) :=
     comm _ (fun _ _ h ↦ localOperators.commute_heckeAction h s) S
   obtain ⟨Ψ, hΨ⟩ := exists_higman_operator hQ (.id _) Function.injective_id
