@@ -39,6 +39,35 @@ variable {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] 
   [Algebra O L] [CommRing R] [Algebra R L]
   {S : Subalgebra R (Y → L)} [Fintype N] [DecidableEq N] [Ring Λ] [Algebra R Λ]
 
+/-- If an `A`-algebra map `ρ : A[G] →ₐ[A] Matrix σ σ (Y → L)` agrees at `x` with `u x` on the
+group elements `G`, and `κ : O →+* A` lifts `algebraMap O (Y → L)`, then `ρ (mapRingHom G κ r)`
+agrees at `x` with `u x r` for every `r : O[G]`. -/
+private lemma apply_mapRingHom_of_single {A : Type*} [CommRing A] [Algebra A (Y → L)]
+    (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
+    (hκ : (algebraMap A (Y → L)).comp κ = algebraMap O (Y → L))
+    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+    (hρ : ∀ (x : Y) (g : G) (i j : σ),
+      ρ (.single g 1) i j x = algebraMap O L (u x (.single g 1) i j))
+    (x : Y) (r : O[G]) (i j : σ) :
+    ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j) := by
+  have hκ_apply (c : O) : algebraMap A (Y → L) (κ c) x = algebraMap O L c :=
+    congrFun (RingHom.congr_fun hκ c) x
+  induction r using induction_on with
+  | of g =>
+    change ρ (mapRingHom G κ (.single g 1)) i j x = algebraMap O L (u x (.single g 1) i j)
+    rw [mapRingHom_single, κ.map_one]
+    exact hρ x g i j
+  | add r r' hr hr' =>
+    rw [map_add (mapRingHom G κ), map_add ρ, map_add (u x),
+      Matrix.add_apply, Matrix.add_apply, Pi.add_apply, map_add (algebraMap O L), hr, hr']
+  | smul c r hr =>
+    have h_smul : mapRingHom G κ (c • r) = κ c • mapRingHom G κ r := by
+      rw [Algebra.smul_def, map_mul (mapRingHom G κ), Algebra.smul_def]
+      congr 1
+      exact RingHom.congr_fun (mapRingHom_comp_algebraMap (M := G) κ) c
+    rw [h_smul, map_smul ρ, Matrix.smul_apply, Algebra.smul_def, Pi.mul_apply, hκ_apply,
+      hr, map_smul (u x), Matrix.smul_apply, smul_eq_mul, map_mul (algebraMap O L)]
+
 /-- Let `u x` (`x : Y`) be representations of `O[G]` such that the coefficients of the
 characteristic polynomials of the group elements, as functions `Y → L` of `x`, lie in the image of
 `A`, and let `κ : O → A` agree with `algebraMap O (Y → L)` after `algebraMap A (Y → L)`. Then the
@@ -64,38 +93,19 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
     change (lift A (Matrix σ σ (Y → L)) G _ (.single g 1)) i j x = _
     rw [lift_single, one_smul]
     rfl
-  have hκ_apply (c : O) (x : Y) : algebraMap A (Y → L) (κ c) x = algebraMap O L c :=
-    congrFun (RingHom.congr_fun hκ c) x
-  refine ⟨ρ, fun x r i j ↦ ?_, amitsur_charpoly_mem_of_span ρ ?_⟩
-  · induction r using induction_on with
-    | of g =>
-      change ρ (mapRingHom G κ (.single g 1)) i j x = algebraMap O L (u x (.single g 1) i j)
-      rw [mapRingHom_single, κ.map_one]
-      exact hρ x g i j
-    | add r r' hr hr' =>
-      rw [map_add (mapRingHom G κ), map_add ρ, map_add (u x),
-        Matrix.add_apply, Matrix.add_apply, Pi.add_apply, map_add (algebraMap O L),
-        hr, hr']
-    | smul c r hr =>
-      have h_smul : mapRingHom G κ (c • r) = κ c • mapRingHom G κ r := by
-        rw [Algebra.smul_def, map_mul (mapRingHom G κ), Algebra.smul_def]
-        congr 1
-        exact RingHom.congr_fun (mapRingHom_comp_algebraMap (M := G) κ) c
-      rw [h_smul, map_smul ρ, Matrix.smul_apply, Algebra.smul_def, Pi.mul_apply, hκ_apply,
-        hr, map_smul (u x), Matrix.smul_apply, smul_eq_mul,
-        map_mul (algebraMap O L)]
-  · -- The group elements span `A[G]`.
-    refine eq_top_mono (span_mono ?_) (basis G A).span_eq
-    rintro _ ⟨g, rfl⟩ k
-    obtain ⟨c, hc⟩ := h_coeff g k
-    refine ⟨c, hc.trans (funext fun x ↦ ?_)⟩
-    have h_eval : (u x (.single g 1)).map (algebraMap O L) =
-        (ρ (.single g 1)).map (Pi.evalRingHom (fun _ ↦ L) x) := by
-      ext i j
-      exact (hρ x g i j).symm
-    change ((u x (.single g 1)).map (algebraMap O L)).charpoly.coeff k =
-      (ρ (.single g 1)).charpoly.coeff k x
-    rw [h_eval, charpoly_map, Polynomial.coeff_map, Pi.evalRingHom_apply]
+  refine ⟨ρ, apply_mapRingHom_of_single u κ hκ ρ hρ, amitsur_charpoly_mem_of_span ρ ?_⟩
+  -- The group elements span `A[G]`.
+  refine eq_top_mono (span_mono ?_) (basis G A).span_eq
+  rintro _ ⟨g, rfl⟩ k
+  obtain ⟨c, hc⟩ := h_coeff g k
+  refine ⟨c, hc.trans (funext fun x ↦ ?_)⟩
+  have h_eval : (u x (.single g 1)).map (algebraMap O L) =
+      (ρ (.single g 1)).map (Pi.evalRingHom (fun _ ↦ L) x) := by
+    ext i j
+    exact (hρ x g i j).symm
+  change ((u x (.single g 1)).map (algebraMap O L)).charpoly.coeff k =
+    (ρ (.single g 1)).charpoly.coeff k x
+  rw [h_eval, charpoly_map, Polynomial.coeff_map, Pi.evalRingHom_apply]
 
 
 /-- Cayley–Hamilton for a family. Let `ρ` be a representation of `Λ` over `Y → L` whose
