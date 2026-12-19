@@ -670,11 +670,13 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
     exact Matrix.ext fun a b ↦ Z.J_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_ll := by
-    simp [← Matrix.mul_assoc, V.isHermitian_J.inv.eq, conjTranspose_inclMatrix_mul_mul_inclMatrix]
-    exact Matrix.ext fun a b ↦ Z.inv_J_apply_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
+    ext a b
+    simpa [← Matrix.mul_assoc, V.isHermitian_J.inv.eq,
+      conjTranspose_inclMatrix_mul_mul_inclMatrix] using
+      Z.inv_J_apply_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_lk := by
-    simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq]
-    exact inclMatrix_gram_eq_one fun _ _ ↦ Subtype.ext
+    simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq] using
+      inclMatrix_gram_eq_one fun _ _ ↦ Subtype.ext
   gram_ii := Z.gram_incl
   gram_ik := by
     simp [mul_inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply]
@@ -948,7 +950,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     congr 1
     norm_cast
     refine congrArg _ (Additive.ofMul.injective ?_)
-    simp
+    simp only [ofMul_mul, ofMul_pow, ofMul_inv]
     match_scalars <;> omega
   · -- The group element is the identity away from weight zero.
     simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv, ratCoordMatrix_sum,
