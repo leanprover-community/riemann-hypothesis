@@ -331,14 +331,20 @@ lemma exists_C_of_toLaurent_sub_invert_eq {R : Type} [CommRing R] (f g : R) (P Q
         linear_combination h_eq
     _ = invert (Q - (C g - C f * X) * V).toLaurent := by simp only [map_sub, map_mul]
 
-/-- If p = 0 in S, every S-algebra k that is a field maps injectively to a perfect S-algebra. -/
-lemma exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type) [Field k] [Algebra S k] :
+/-- If `p = 0` in `S`, every reduced `S`-algebra `k` maps injectively to a perfect `S`-algebra. -/
+lemma exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type) [CommRing k] [IsReduced k]
+    [Algebra S k] :
     ∃ (K : PerfectAlg p S) (η : k →ₐ[S] K.obj), Injective η := by
-  have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
-  algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
-  exact ⟨⟨.of S (PerfectClosure k p), inferInstance⟩,
-    { toRingHom := PerfectClosure.of k p
-      commutes' := fun _ ↦ rfl }, (PerfectClosure.of k p).injective⟩
+  rcases subsingleton_or_nontrivial k with h_sub | h_nt
+  · have : PerfectRing k p :=
+      ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun y ↦ ⟨y, Subsingleton.elim _ _⟩⟩
+    exact ⟨⟨.of S k, inferInstance⟩, AlgHom.id S k, injective_id⟩
+  · have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
+    algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
+    exact ⟨⟨.of S (PerfectClosure k p), inferInstance⟩,
+      { toRingHom := PerfectClosure.of k p
+        commutes' := fun _ ↦ rfl },
+      fun x y h ↦ (PerfectClosure.eq_iff k p (0, x) (0, y)).1 h⟩
 
 omit [ThePrime p] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
