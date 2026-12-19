@@ -39,7 +39,7 @@ Notions from other files:
   (`TwistedLattice.covolume_add_index_nonneg`) and the height of `Z(1) / Z(ξ_ι)`
   (`heightLe_chainDeterminant_one_div`).
 * Hadamard's bound for the covolume: `TwistedLattice.covolumeLe_of_normSqAt_le`.
-* The sign of the main amount: `mainAmount_nonneg`.
+* The lower bound for the main amount: `le_mainAmount`.
 
 ## What cancels, and where
 
@@ -66,9 +66,10 @@ Notions from other files:
 | index    | Theorems A (b), B | `20 log (1 + 2 b²) · f a log³ b`    |
 | covolume | Theorem C         | `3 f a log⁴ b`                      |
 
-The table includes both index charges. The chosen forms cover at least seven eighths of the
-target dimension. The three charges then give `m rem ≤ 56 f a log⁴ b`, and the admissible scale
-has `56 ≤ log b` by `New.Reduction.Data.Sizes`.
+Write `S = f a log⁴ b`. The doubled index costs at most `45 S`, and the covolume costs
+`3 S`. By `le_mainAmount`, the remaining lower bound `mainAmount - 48 S` is positive.
+We may therefore compare both sides at the full target dimension. The size term adds
+one more `S`, giving `m rem ≤ 49 S`. The near-full rank bound is still needed in Theorem C.
 
 ## Relation to the literature
 
@@ -127,6 +128,21 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     exact (D.indexLe_normalizedPoincare t hy_int).mono h_translate_budget
   exact ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩
 
+/-- Deduct both index charges before comparing ranks. The positive lower bound forces
+the upper bound per form to be positive, so replacing `n` by `d` preserves the inequality. -/
+private lemma remainder_le_of_volume_index {d n M R S I : ℝ}
+    (hd : 0 < d) (hn : 0 ≤ n) (hnd : n ≤ d) (hmain : 48 * S < M)
+    (hindex : I ≤ 45 / 2 * S)
+    (hvol : d * (M - 3 * S) ≤ n * (M - R + S) + 2 * (d * I)) :
+    R ≤ 49 * S := by
+  have hlower : d * (M - 48 * S) ≤ n * (M - R + S) := by
+    linarith only [hvol, mul_le_mul_of_nonneg_left hindex hd.le]
+  have hpos : 0 < M - R + S :=
+    pos_of_mul_pos_right ((mul_pos hd (sub_pos.mpr hmain)).trans_le hlower) hn
+  have hrow : M - 48 * S ≤ M - R + S :=
+    le_of_mul_le_mul_left (hlower.trans (mul_le_mul_of_nonneg_right hnd hpos.le)) hd
+  linarith only [hrow]
+
 /-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
 
 The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
@@ -160,37 +176,28 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       (S := short) (fun _ h ↦ h.1) (fun _ h ↦ h.2) D.span_short_integralRamified_eq_top
       h_index_budget h_span_dimension
   have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
-  -- C: apply the lower bound to the same family. The index is counted twice (the two Gram
-  -- variables); the nonnegative main amount cancels using `n ≤ targetDim`.
+  -- Theorem C uses the near-full rank bound and charges the index twice.
   have h_volume_index_lower :
       D.targetDim * (D.mainAmount - 3 * sizeError) ≤
         n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
     integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
   have h_size : 0 ≤ sizeError := (HasLogBound.pos D).le
-  have h_share : (7 / 8 : ℝ) * D.targetDim ≤ n := by
-    refine le_trans ?_ h_near_full_rank
-    gcongr
-    linarith [show 4 / D.b ^ 2 ≤ 1 / 8 from D.le_of_hasLogBound]
   have h_logs : log (1 + 2 * D.b ^ 2) ≤ (9 / 4 : ℝ) * D.logB :=
     (log_le_iff_le_exp (by positivity)).2 D.le_of_hasLogBound
   have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError := calc
     _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num)) h_errorUnit_nonneg
     _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
-  have hn_pos : 0 < (n : ℝ) :=
-    (mul_pos (by norm_num : (0 : ℝ) < 7 / 8) (Nat.cast_pos.mpr h_dim_pos)).trans_le h_share
-  -- The extra factor of log b absorbs the error per covered dimension.
-  have h_budget : 56 * sizeError ≤ D.f * D.a * D.logB ^ 5 := calc
+  have h_main : 48 * sizeError < D.mainAmount := by
+    have h : 1 + 48 * sizeError ≤ D.x ^ 4 * D.f * D.a := D.le_of_hasLogBound
+    linarith only [h.trans D.le_mainAmount]
+  have h_remainder : D.m * D.totalRemainder ≤ 49 * sizeError :=
+    remainder_le_of_volume_index (Nat.cast_pos.mpr h_dim_pos) (Nat.cast_nonneg n)
+      hn_le h_main h_index_cost h_volume_index_lower
+  calc D.m * D.totalRemainder
+      ≤ 49 * sizeError := h_remainder
     _ ≤ D.logB * sizeError :=
-      mul_le_mul_of_nonneg_right (show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
+      mul_le_mul_of_nonneg_right (show (49 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
     _ = _ := by dsimp [sizeError]; ring
-  -- Compare the two bounds after multiplying by the number of independent forms.
-  refine le_trans (le_of_mul_le_mul_left ?_ hn_pos) h_budget
-  change n * (D.m * D.totalRemainder) ≤ n * (56 * sizeError)
-  dsimp only [logNormBound] at h_volume_index_lower
-  have h_main_compare := mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_size)
-  linarith only [h_volume_index_lower, h_main_compare,
-    mul_le_mul_of_nonneg_left h_index_cost (Nat.cast_nonneg D.targetDim),
-    mul_le_mul_of_nonneg_right h_share (show 0 ≤ 56 * sizeError by positivity)]
 
 end New
