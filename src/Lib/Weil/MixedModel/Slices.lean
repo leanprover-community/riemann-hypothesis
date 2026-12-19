@@ -3,6 +3,7 @@ module
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.Group.AddChar.Basic
 public import Lib.SiegelWeil.Tower.LineTerms
+import TauCeti.LinearAlgebra.Matrix.IntegralFrame
 public import Lib.Weil.MixedModel.FockSections
 public import Lib.Weil.TameGaussSum
 public import Lib.Base
@@ -500,13 +501,15 @@ variable {E : Type} [Field E] [CMType E] [WeilData E] {n : Type} {a : Type _} {b
   [DecidableEq m] {s : n → ℤˣ} {t : a → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
   {F : Type} [SemilocalField F] {S : Set (FinPlace E)} {π : 𝔸f E →+* F}
 
-/-- A matrix has entries in `O` exactly when its three blocks of coordinates in an integral frame
-do. -/
-lemma IntegralFrame.isIntMatrix_iff_blocks (A : IntegralFrame F m n b) (z : Matrix a m F) :
-    IsIntMatrix O z ↔
-      IsIntMatrix O (z * A.K) ∧ IsIntMatrix O (z * A.I) ∧ IsIntMatrix O (z * A.L) := by
-  obtain ⟨hP, hQ, hPQ, -⟩ := A.isIntMatrix_and_mul_eq_one
-  simpa [mul_fromCols, IsIntMatrix, forall_and] using (hP.mul_right_iff hQ hPQ z).symm
+/-- Read the integral frame as a Tau Ceti frame over the semilocal integers. -/
+private def IntegralFrame.toTauCeti (A : IntegralFrame F m n b) :
+    TauCeti.IntegralFrame (O : Subring F) m n b :=
+  { K := A.K, I := A.I, L := A.L
+    dualK := A.dualK, dualI := A.dualI, dualL := A.dualL
+    mem_P := A.isIntMatrix_and_mul_eq_one.1
+    mem_Q := A.isIntMatrix_and_mul_eq_one.2.1
+    P_mul_Q := A.isIntMatrix_and_mul_eq_one.2.2.1
+    Q_mul_P := A.isIntMatrix_and_mul_eq_one.2.2.2 }
 
 /-- The matrix with blocks of coordinates `k`, `w`, `l` in the frame `A` has first block `k`. -/
 lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F)
@@ -522,16 +525,11 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
     (k l : Matrix a b F) (w : Matrix a n F) :
     A.stdDatum G (k * A.dualK + l * A.dualL + w * A.dualI) =
       if IsIntMatrix O k ∧ IsIntMatrix O w ∧ IsIntMatrix O l then G (fromCols k w) else 0 := by
-  have h_blocks : A.BlockRelations := A.blockRelations
-  have hI : (k * A.dualK + l * A.dualL + w * A.dualI) * A.I = w := by
-    simp [Matrix.add_mul, Matrix.mul_assoc, h_blocks.dualK_mul_I, h_blocks.dualL_mul_I,
-      h_blocks.dualI_mul_I]
-  have hL : (k * A.dualK + l * A.dualL + w * A.dualI) * A.L = l := by
-    simp [Matrix.add_mul, Matrix.mul_assoc, h_blocks.dualK_mul_L, h_blocks.dualL_mul_L,
-      h_blocks.dualI_mul_L]
-  simp only [stdDatum, A.isIntMatrix_iff_blocks (k * A.dualK + l * A.dualL + w * A.dualI),
-    mul_fromCols,
-    A.blocks_mul_K k l w, hI, hL]
+  rw [add_right_comm (k * A.dualK)]
+  have h_blocks := A.toTauCeti.stdDatum_blocks G k l w
+  simp only [IntegralFrame.stdDatum, TauCeti.IntegralFrame.stdDatum_apply,
+    IntegralFrame.toTauCeti, IsIntMatrix] at h_blocks ⊢
+  convert h_blocks using 1 <;> exact if_congr Iff.rfl rfl rfl
 
 open scoped Classical in
 /-- Orthogonality of characters: the integral of `t ↦ h.ψ (c * t)` over `O` is `1` if `c` lies in
