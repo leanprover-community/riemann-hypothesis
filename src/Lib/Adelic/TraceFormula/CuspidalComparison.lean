@@ -37,8 +37,8 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 /-- An element `a` of the group algebra of the finite adelic group is integral at almost all places
 `v`: it is a combination of group elements whose component at `v` lies in
 `localIntGL n v = GL_n(O_v)`. -/
-lemma eventually_mem_spanOn_atPlace_mem_localIntGL (a : ℂ[Gf E n]) :
-    ∀ᶠ v : FinPlace E in cofinite, a ∈ spanOn ℂ {g : Gf E n | g.atPlace v ∈ localIntGL n v} := by
+lemma eventually_mem_spanOn_atPlace_mem_localIntGL {R : Type*} [CommRing R] (a : R[Gf E n]) :
+    ∀ᶠ v : FinPlace E in cofinite, a ∈ spanOn R {g : Gf E n | g.atPlace v ∈ localIntGL n v} := by
   have h_support : ∀ᶠ v : FinPlace E in cofinite,
       ∀ g ∈ a.coeff.support, g.atPlace v ∈ localIntGL n v :=
     a.coeff.support.eventually_all.2 fun g _ ↦ g.eventually_atPlace_mem_localIntGL
@@ -51,12 +51,12 @@ variable [HasEnoughRootsOfUnity E 5040]
 element `a` of the group algebra and a finite set `S` of places, there is a split place `v` outside
 `S` and its conjugates. The group `K` contains `maxCompactAt n v` (the integral elements that are
 `1` away from `v` and its conjugate), and `a` is a combination of elements integral at `v`. -/
-lemma exists_auxiliary_place {K : Subgroup (Gf E n)} (hK : K.IsOpen) (a : ℂ[Gf E n])
-    {S : Set (FinPlace E)} (hS : S.Finite) :
+lemma exists_auxiliary_place {R : Type*} [CommRing R] {K : Subgroup (Gf E n)} (hK : K.IsOpen)
+    (a : R[Gf E n]) {S : Set (FinPlace E)} (hS : S.Finite) :
     ∃ v : FinPlace E, v.IsSplit ∧
       v ∉ S.conjClosure ∧
       maxCompactAt n v ≤ K ∧
-      a ∈ spanOn ℂ {g : Gf E n | g.atPlace v ∈ localIntGL n v} := by
+      a ∈ spanOn R {g : Gf E n | g.atPlace v ∈ localIntGL n v} := by
   -- There are infinitely many split places, and the other conditions hold at almost all places.
   have h_split : ∃ᶠ v : FinPlace E in cofinite, v.IsSplit :=
     frequently_prime_q.mono fun _ ↦ isSplit_of_q_prime
