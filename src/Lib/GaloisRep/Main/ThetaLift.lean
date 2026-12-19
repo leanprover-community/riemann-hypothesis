@@ -61,7 +61,8 @@ lemma New.eval_heckePoly {E n : Type*} [Field E] [NumberField E] [Fintype n] (w 
   -- Term by term, `x ^ (n - j) = x ^ n * x⁻¹ ^ j` for `j ≤ n`.
   rw [heckePoly, heckePolyEval, Polynomial.eval_finsetSum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  simp [pow_sub₀ x hx_ne (Finset.mem_range_succ_iff.mp hj), neg_pow x⁻¹]
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+    pow_sub₀ x hx_ne (Finset.mem_range_succ_iff.mp hj), neg_pow x⁻¹]
   ring
 
 /-!
@@ -260,12 +261,18 @@ private lemma weilMatrixCoeff_finHeisenbergOp_eq_zero {m : Type} [Fintype m] [De
   have h_pt : (((1, g), 1) : G E (1 : n → ℤˣ) × G E (1 : m → ℤˣ)) = ((1, g), 1, 1) := rfl
   rw [weilMatrixCoeff, pairWeil_apply, h_pt, onHom_fin, omega_finHeisenbergOp, omega_vacElem,
     ← dataInner_finHeisenbergOp _ (-matrixToVec (z • x))]
-  simp [finHeisenbergOp_finHeisenbergOp, mulVec_smul]
-  -- `simp` leaves a product of scalars and an inner product; it is enough that the last vanishes:
-  -- the inner product of the vacuum with a translate of `ω(g) P ω(g⁻¹)` of the vacuum.
-  refine .inr (.inr (.inr ?_))
-  change dataInner _ (vacElem _)
-      (finHeisenbergOp _ (-(z • matrixToVec x) + _) (ω _ _ (projOn _ univ (ω _ _ (vacElem _))))) = 0
+  -- The expression is a product of scalars and the inner product of the vacuum with a translate of
+  -- `ω(g) P ω(g⁻¹)` of the vacuum; it is enough that this inner product vanishes.
+  suffices h_inner : dataInner ((stdSpace E n).hom (stdSpace E m)) (vacElem _)
+      (finHeisenbergOp _
+        (-(z • matrixToVec x) +
+          z • ((onHom (s := (1 : n → ℤˣ)) (s' := (1 : m → ℤˣ)) ((1, g), 1, 1)).2.val.val *ᵥ
+            matrixToVec x))
+        (ω _ (1, (onHom (s := (1 : n → ℤˣ)) (s' := (1 : m → ℤˣ)) ((1, g), 1, 1)).2)
+          (projOn _ univ
+            (ω _ (1, (onHom (s := (1 : n → ℤˣ)) (s' := (1 : m → ℤˣ)) ((1, g), 1, 1)).2⁻¹)
+              (vacElem _))))) = 0 by
+    simp [finHeisenbergOp_finHeisenbergOp, mulVec_smul, h_inner]
   -- The inner projection is a mean over integral `u`, so it is enough that each term vanishes
   -- (`map_projOn_eq_const`). The projection that fixes the left vacuum, moved to the right, kills
   -- translates of the vacuum by vectors that are not integral.
