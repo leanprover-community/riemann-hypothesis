@@ -547,6 +547,8 @@ noncomputable def Rows.modulusResidue {w : FinPlace E} (h : w ∈ 𝔪.places) :
   Ideal.Quotient.lift 𝔪.ideal (algebraMap (𝓞 E) (ResField w)) fun _ hx ↦
     algebraMap_ResField_eq_zero.2 (h hx)
 
+/-- Reducing an integral finite adele modulo `𝔪` and then to the residue field at a place `w`
+dividing `𝔪` agrees with direct reduction at `w`. -/
 @[simp]
 lemma Rows.modulusResidue_reduction {w : FinPlace E} (h : w ∈ 𝔪.places) (x : Ô E) :
     modulusResidue 𝔪 h (𝔪.reduction x) = reduceAt w x :=
