@@ -252,11 +252,17 @@ noncomputable def planeSplitting :
       (Unit × (n ⊕ Unit) ⊕ r × Unit) := by
   -- `A.kᴴ * W'.J`, `A.lᴴ * W'.J` and `W.J⁻¹ * A.iᴴ * W'.J` are the coordinates on `W'` along
   -- `A*`, `A` and `W`. The relations of the frame follow from those of `A` and `X`.
-  use fromCols (X.k ⊗ₖ (fromRows (W.J * (W.J⁻¹ * A.iᴴ * W'.J)) (A.kᴴ * W'.J))ᵀ)
-      ((X.i * V.J⁻¹) ⊗ₖ (A.kᴴ * W'.J)ᵀ),
-    fromCols (X.l ⊗ₖ (fromRows (W.J⁻¹ * A.iᴴ * W'.J) (A.lᴴ * W'.J))ᵀ) (X.i ⊗ₖ (A.lᴴ * W'.J)ᵀ),
-    fromCols (fromCols (X.k ⊗ₖ (A.lᴴ * W'.J)ᵀ) (X.l ⊗ₖ (A.kᴴ * W'.J)ᵀ))
-      (X.i ⊗ₖ (W.J⁻¹ * A.iᴴ * W'.J)ᵀ)
+  refine
+    { k := fromCols (X.k ⊗ₖ (fromRows (W.J * (W.J⁻¹ * A.iᴴ * W'.J)) (A.kᴴ * W'.J))ᵀ)
+        ((X.i * V.J⁻¹) ⊗ₖ (A.kᴴ * W'.J)ᵀ)
+      l := fromCols (X.l ⊗ₖ (fromRows (W.J⁻¹ * A.iᴴ * W'.J) (A.lᴴ * W'.J))ᵀ)
+        (X.i ⊗ₖ (A.lᴴ * W'.J)ᵀ)
+      i := fromCols (fromCols (X.k ⊗ₖ (A.lᴴ * W'.J)ᵀ) (X.l ⊗ₖ (A.kᴴ * W'.J)ᵀ))
+        (X.i ⊗ₖ (W.J⁻¹ * A.iᴴ * W'.J)ᵀ)
+      gram_kk := ?_, gram_ll := ?_, gram_lk := ?_, gram_ii := ?_, gram_ik := ?_, gram_il := ?_
+      card_eq := by
+        simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_unit, A.card_eq, X.card_eq]
+        ring }
   all_goals
     simp [hom, hyperbolicSum, conjTranspose_J, ← W'.J⁻¹.mul_assoc, ← Matrix.mul_assoc _ (i _),
       conjTranspose_nonsing_inv, conjTranspose_fromCols_eq_fromRows_conjTranspose,
@@ -264,9 +270,7 @@ noncomputable def planeSplitting :
       gram_ii, gram_lk, gram_kl, gram_ik, conjTranspose_kronecker,
       conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
   -- `↓`: the Gram relations must fire before their subterms are simplified.
-  all_goals simp [← ext_iff, A.card_eq, X.card_eq, Matrix.mul_assoc, ↓gram_ik, ↓gram_ii, ↓gram_il,
-    fromBlocks_one]
-  ring
+  all_goals simp [← ext_iff, Matrix.mul_assoc, ↓gram_ik, ↓gram_ii, ↓gram_il, fromBlocks_one]
 
 variable (W V) in
 /-- The two splittings over `Hom(W, V)` of the plane `Hom(A, B) ⊕ Hom(A*, B*)` plus `Hom(W, V)`.
