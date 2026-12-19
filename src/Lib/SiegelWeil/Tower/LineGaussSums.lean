@@ -374,11 +374,33 @@ lemma mul_stdColDatum_triangularForm (ε : ℂ) (β : Bool) (c : F) (p : Matrix 
   let M : Matrix n n F := (p.fromRows y).submatrix σ.symm id
   have h_int : IsIntMatrix O (triangularForm σ β c p y z) ↔
       IsIntMatrix O M ∧ c ∈ O ∧ ∀ i, z i ∈ O := by
-    cases β <;> simp [triangularForm, M, IsIntMatrix, reindex_equiv σ, Unique.forall_iff,
-      vecToMatrix] <;>
-      simp only [show (0 : Unit × Unit) = (PUnit.unit, PUnit.unit) from rfl] at * <;> grind
+    refine ⟨fun h ↦ ⟨fun i j ↦ h (.inr (.inl i)) (.inr (.inl j)), ?_, ?_⟩, ?_⟩
+    · cases β
+      · simpa [triangularForm] using h (.inr (.inr ())) (.inr (.inr ()))
+      · simpa [triangularForm] using h (.inl ()) (.inl ())
+    · rintro ((⟨⟨⟩, j⟩ | ⟨i, ⟨⟩⟩) | ⟨⟨⟩, ⟨⟩⟩)
+      · simpa [triangularForm, vecToMatrix] using h (.inl ()) (.inr j)
+      · simpa [triangularForm, reindex_equiv σ, vecToMatrix] using
+          h (.inr (.inl (σ (.inr i)))) (.inr (.inr ()))
+      · cases β
+        · simpa [triangularForm] using h (.inl ()) (.inl ())
+        · simpa [triangularForm] using h (.inr (.inr ())) (.inr (.inr ()))
+    · rintro ⟨hM, hc, hz⟩ (⟨⟩ | i | ⟨⟩) (⟨⟩ | j | ⟨⟩)
+      · cases β <;> simp [triangularForm, hc, hz]
+      · simpa [triangularForm, vecToMatrix] using hz (.inl (.inl ((), .inl j)))
+      · simpa [triangularForm, vecToMatrix] using hz (.inl (.inl ((), .inr ())))
+      · simp [triangularForm]
+      · exact hM i j
+      · rcases h : σ.symm i with a | a
+        · simp [triangularForm, h]
+        · simpa [triangularForm, h, vecToMatrix] using hz (.inl (.inr (a, ())))
+      · simp [triangularForm]
+      · simp [triangularForm]
+      · cases β <;> simp [triangularForm, hc, hz]
   have h_det : (triangularForm σ β c p y z).det = c * z (.inr 0) * M.det := by
-    cases β <;> simp [triangularForm, M, det_fromBlocks_zero₂₁] <;> ring
+    rw [triangularForm, det_fromBlocks_zero₂₁, det_fromBlocks_zero₂₁,
+      det_smul, det_smul, det_one, Fintype.card_unique, pow_one, mul_one, mul_one]
+    cases β <;> dsimp only [cond, M] <;> ring
   have h_prod : (∏ i, if z i ∈ O then f i (z i) else 0) =
       if ∀ i, z i ∈ O then ε * invOnUnits χ c * invOnUnits χ (z (.inr 0)) else 0 := by
     simp [f, prod_ite_zero, prod_prod_type]
