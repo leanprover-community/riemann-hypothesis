@@ -1,6 +1,7 @@
 module
 
 public import Lib.Weil.Periods.PointLattice
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 
 /-!
 # The string of a graded space as the powers `𝔢 ^ i`
@@ -59,18 +60,24 @@ lemma stringPower_apply_inr (i : ℕ) (b : Fin s) :
     Y.stringPower i (Y.indexEquiv (.inr b)) = if b.val = i then Y.powerCoeff i else 0 := by
   simp [stringPower]
 
-/-- For a grading `Y` whose string has length `s`, the vector `𝔢 ^ i` is `Y.powerCoeff i` times the
-`i`-th string vector. If that vector has nonnegative grade `s − 1 − 2i` (`2 * i < s`), this
-coefficient is `c ^ n` for `n = i - s / 2`, where `c` is the constant `Y.genericConst`. -/
-lemma powerCoeff_of_lt {i : ℕ} {n : ℤ} (hi : 2 * i < s) (hn : n = i - s / 2) :
-    Y.powerCoeff i = Y.genericConst.val ^ n := by
-  rw [powerCoeff, ite_eq_left hi, hn]
-
-/-- In negative grade (`s ≤ 2 * i`) the coefficient of `𝔢 ^ i` is `-N * c ^ n` for
-`n = i - (s - 1) / 2`. -/
-lemma powerCoeff_of_le {i : ℕ} {n : ℤ} (hi : s ≤ 2 * i) (hn : n = i - (s - 1) / 2) :
-    Y.powerCoeff i = -N * Y.genericConst.val ^ n := by
-  rw [powerCoeff, ite_eq_right hi.not_gt, hn]
+/-- Under `Y.indexEquiv`, the vector `Y.stringPower i` agrees with Tau Ceti's
+`TauCeti.stringPower`. -/
+private lemma stringPower_comp_indexEquiv (i : ℕ) :
+    Y.stringPower i ∘ Y.indexEquiv = TauCeti.stringPower X s N Y.genericConst.val i := by
+  have hc : Y.genericConst.val ≠ 0 := Y.genericConst.property.left
+  ext (a | b)
+  · simp
+  · simp only [Function.comp_apply, stringPower_apply_inr, TauCeti.stringPower_inr]
+    split_ifs with h
+    · rw [powerCoeff, TauCeti.stringPowerCoeff_def, Ring.inverse_eq_inv']
+      split_ifs with hi
+      · rw [show (s : ℤ) / 2 = ((s / 2 : ℕ) : ℤ) by omega, zpow_sub₀ hc, zpow_natCast,
+          zpow_natCast, div_eq_inv_mul, inv_pow]
+      · rw [show ((s : ℤ) - 1) / 2 = (((s - 1) / 2 : ℕ) : ℤ) by omega, zpow_sub₀ hc,
+          zpow_natCast, zpow_natCast, show (s + 1) / 2 = (s - 1) / 2 + 1 by omega, inv_pow]
+        field_simp [hc]
+        ring
+    · rfl
 
 /-- The coefficient `Y.powerCoeff i` of `𝔢 ^ i` is nonzero, as `c` and `N` are. -/
 lemma powerCoeff_ne_zero (i : ℕ) : Y.powerCoeff i ≠ 0 := by
@@ -87,46 +94,15 @@ lemma stringPower_eq_single (i : Fin s) :
 /-- The `i`-th string power `Y.stringPower i` vanishes for all indices `i ≥ s`. -/
 lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
   funext k
-  obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k
-  · simp
-  · simp [show b.val ≠ i by omega]
+  obtain ⟨k', rfl⟩ := Y.indexEquiv.surjective k
+  simpa [TauCeti.stringPower_eq_zero (X := X) N Y.genericConst.val hi] using
+    congrFun (Y.stringPower_comp_indexEquiv i) k'
 
 section StringMap
 
 variable (Y' : Grading V' N X' (s - 1)) (hc : Y'.genericConst = Y.genericConst)
 
 include hc
-
-/-- For gradings `Y` and `Y'` of string lengths `s` and `s - 1` with the same constant `c`, the
-factor of `Y.stringMap Y'` at the string vector `i` (the two `if`s below) times the coefficient of
-`𝔢 ^ i` in `Y` is its coefficient in `Y'`. -/
-lemma stringMap_factor_mul_powerCoeff (i : ℕ) :
-    (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) * (if 2 * i + 1 = s then -N else 1) *
-      Y.powerCoeff i = Y'.powerCoeff i := by
-  have hc_ne : Y.genericConst.val ≠ 0 := Y.genericConst.property.left
-  -- The exponent of `c` in the factor.
-  set e : ℤ := if s % 2 = 1 ↔ 2 * i + 1 < s then 0 else 1
-  have h_factor : (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) = Y.genericConst.val ^
-    e := by
-    simp [e, Nat.odd_iff]
-  rw [h_factor]
-  have h_nonneg (hi : 2 * i < s) : Y.powerCoeff i = Y.genericConst.val ^ (i - s / 2 : ℤ) :=
-    Y.powerCoeff_of_lt hi rfl
-  -- The grade of `𝔢 ^ i` is positive, `0` or negative.
-  obtain h | h | h := lt_trichotomy (2 * i + 1) s
-  · have h_right : Y'.powerCoeff i = Y'.genericConst.val ^ (e + (i - s / 2) : ℤ) :=
-      Y'.powerCoeff_of_lt (by omega) (by omega)
-    rw [ite_eq_right h.ne, mul_one, h_nonneg (by omega), h_right, hc, zpow_add₀ hc_ne]
-  · have h_right : Y'.powerCoeff i = -N * Y'.genericConst.val ^ (e + (i - s / 2) : ℤ) :=
-      Y'.powerCoeff_of_le (by omega) (by omega)
-    rw [ite_eq_left h, h_nonneg (by omega), h_right, hc, zpow_add₀ hc_ne]
-    ring
-  · have h_left : Y.powerCoeff i = -N * Y.genericConst.val ^ (i - (s - 1) / 2 : ℤ) :=
-      Y.powerCoeff_of_le (by omega) rfl
-    have h_right : Y'.powerCoeff i = -N * Y'.genericConst.val ^ (e + (i - (s - 1) / 2) : ℤ) :=
-      Y'.powerCoeff_of_le (by omega) (by omega)
-    rw [ite_eq_right h.ne', h_left, h_right, hc, zpow_add₀ hc_ne]
-    ring
 
 /-- Let `Y'` be a grading of a second space `V'` with the same `N` and string length `s - 1`. Assume
 `Y'` carries the same constant `c` as `Y`, where `c = c̄ ≠ 0` is the element of `E` that each
@@ -135,13 +111,37 @@ grading carries for the generic character. Then for `i < s` the matrix `Y.string
 `toAdele`) to `Y'.stringPower i` (the vector `𝔢 ^ i` of `V'`), which is `0` for `i = s - 1`. -/
 lemma stringMap_mulVec_stringPower (i : Fin s) :
     Y.stringMap Y' *ᵥ toAdele ∘ Y.stringPower i = toAdele ∘ Y'.stringPower i := by
-  funext k
-  rw [stringMap, ← RingHom.map_mulVec, stringPower_eq_single, mulVec_single]
-  obtain ⟨a | b, rfl⟩ := Y'.indexEquiv.surjective k
-  · simp
-  · -- At the string index `b` both sides are `Y'.powerCoeff i` if `b = i`, else `0`.
-    by_cases hb : b.val = i <;>
-      simp [hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
+  cases s with
+  | zero => exact i.elim0
+  | succ s' =>
+    have : Fintype X :=
+      Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv.injective.comp Sum.inl_injective)
+    let M : Matrix ι' ι E :=
+      gradedBlocks Y'.indexEquiv Y.indexEquiv 0 <| Matrix.of fun (b : Fin s') (a : Fin (s' + 1)) ↦
+        if (b : ℕ) = a then
+          (if Odd (s' + 1) ↔ 2 * a + 1 < s' + 1 then 1 else Y.genericConst.val) *
+            (if 2 * a + 1 = s' + 1 then -N else 1)
+        else 0
+    have hM : M.submatrix Y'.indexEquiv Y.indexEquiv =
+        TauCeti.stringMap X X' s' N Y.genericConst.val := by
+      ext (a' | b') (a | b) <;> simp [M, gradedBlocks, TauCeti.stringMapCoeff_def, Nat.odd_iff,
+        Nat.even_iff, Fin.ext_iff, eq_comm]
+      split_ifs <;> first | (exfalso; omega) | ring
+    have h_step := TauCeti.stringMap_mulVec_stringPower (X := X) (X' := X') (s := s') (N := N)
+      (c := Y.genericConst.val) (IsUnit.mk0 _ Y.genericConst.property.left) i
+    funext k
+    obtain ⟨k', rfl⟩ := Y'.indexEquiv.surjective k
+    rw [stringMap, ← RingHom.map_mulVec]
+    change toAdele ((M *ᵥ Y.stringPower i) (Y'.indexEquiv k')) = toAdele _
+    congr 1
+    have h_reindex : (M *ᵥ Y.stringPower i) (Y'.indexEquiv k') =
+        (TauCeti.stringMap X X' s' N Y.genericConst.val *ᵥ
+          TauCeti.stringPower X (s' + 1) N Y.genericConst.val i) k' := by
+      rw [← hM, ← Y.stringPower_comp_indexEquiv, mulVec, mulVec, dotProduct, dotProduct,
+        ← Equiv.sum_comp Y.indexEquiv]
+      rfl
+    rw [h_reindex, h_step, ← hc]
+    exact (congrFun (Y'.stringPower_comp_indexEquiv i) k').symm
 
 end StringMap
 
