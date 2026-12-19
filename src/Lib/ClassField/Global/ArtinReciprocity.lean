@@ -252,6 +252,45 @@ private lemma abelianLift_artinAt_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} (hξ : 
       norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat P.out.pos) hq.out.ne'⟩
   exact abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
 
+omit P hq in
+/-- Away from the place `v` of `v.q`, a character `ξ` with kernel `cycloGalGroup v.q` is unramified,
+so its value on the local Artin symbol of `x : ℚˣ` at `w ≠ v` is the `(w.valuation ℚ x).log`-th
+power of `ξ` at any Frobenius element `σ` over `w`. -/
+private lemma abelianLift_artinAt_of_ne_place {ξ : QZChar Gal(Ω/ℚ)} {v w : FinPlace ℚ}
+    [NeZero v.q] (hξ : ker ξ = cycloGalGroup v.q) (hq_unit : w.valuation ℚ (v.q : ℚ) = 1)
+    {σ : Gal(Ω/ℚ)} (hσ : IsFrob (placeOver w) w.q σ) (x : ℚˣ) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) w (ideleAt w (principalIdele x))) =
+      .ofAdd ((w.valuation ℚ x).log • ξ.val σ) := by
+  have hq_val : (placeOver w).valuation v.q = 1 :=
+    w.isPlaceOver_placeOver.valuationVia_eq_one_iff.mpr hq_unit
+  exact w.isPlaceOver_placeOver.abelianLift_artinAt_of_inertiaGroup_le_ker ξ
+    (fun g hg ↦ hξ.ge (cyclotomicCharMod_eq_one_of_mem_inertiaGroup hg hq_val)) hσ x
+
+omit P hq in
+/-- If `ξ` has kernel `cycloGalGroup v.q` (with `v.q` a unit at every `u ≠ v`) and `x : ℚˣ` is a
+unit away from `w`, then only `v` and `w` contribute to the global Artin symbol of `x` under `ξ`. -/
+private lemma abelianLift_artinMap_principalIdele_eq_prod_pair [DecidableEq (FinPlace ℚ)]
+    {ξ : QZChar Gal(Ω/ℚ)} {v : FinPlace ℚ} [NeZero v.q] (hξ : ker ξ = cycloGalGroup v.q)
+    (hq_unit : ∀ u ≠ v, u.valuation ℚ (v.q : ℚ) = 1) (w : FinPlace ℚ) {x : ℚˣ}
+    (hx : ∀ u ≠ w, u.valuation ℚ x = 1) :
+    abelianLift ξ (artinMap Gal(Ω/ℚ) (principalIdele x)) =
+      ∏ u ∈ ({v, w} : Finset (FinPlace ℚ)),
+        abelianLift ξ (artinAt Gal(Ω/ℚ) u (ideleAt u (principalIdele x))) := by
+  have h_support : Function.mulSupport (fun u : FinPlace ℚ ↦
+        abelianLift ξ (artinAt Gal(Ω/ℚ) u (ideleAt u (principalIdele x)))) ⊆
+      ({v, w} : Finset (FinPlace ℚ)) := by
+    intro u hu
+    simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
+    by_contra h_ne
+    obtain ⟨huv, huw⟩ := not_or.mp h_ne
+    obtain ⟨σ, hσ⟩ := u.isPlaceOver_placeOver.exists_isFrob Gal(Ω/ℚ)
+    have h_one : abelianLift ξ (artinAt Gal(Ω/ℚ) u (ideleAt u (principalIdele x))) = 1 := by
+      rw [abelianLift_artinAt_of_ne_place hξ (hq_unit u huv) hσ x, hx u huw]
+      simp
+    exact hu h_one
+  exact (abelianLift_artinMap_eq_finprod ξ (principalIdele x)).trans
+    (finprod_eq_prod_of_mulSupport_subset _ h_support)
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
 private lemma artin_reciprocity_cyclotomic_rat :
@@ -263,51 +302,40 @@ private lemma artin_reciprocity_cyclotomic_rat :
       (isCyclic_of_injective _ (QuotientGroup.kerLift_injective _))
   -- `v` is the place of `q`: `q` is a uniformiser at `v` and a unit at the other places.
   obtain ⟨v, ⟨rfl, hq_unit⟩, hq_val, -⟩ := exists_rat_place_of_prime P.out
-  have h_over (w : FinPlace ℚ) : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-  have h_frob (w : FinPlace ℚ) : ∃ σ : Gal(Ω/ℚ), IsFrob (placeOver w) w.q σ :=
-    (h_over w).exists_isFrob Gal(Ω/ℚ)
-  choose σ hσ using h_frob
   -- `F x` and `Floc w x` are the values of `ξ` on the global symbol and on the symbol at `w`.
   let F : ℚˣ →* Multiplicative QZ := (abelianLift ξ).comp ((artinMap _).comp principalIdele)
   let Floc (w : FinPlace ℚ) (x : ℚˣ) : Multiplicative QZ :=
     abelianLift ξ (artinAt _ w (ideleAt w (principalIdele x)))
   -- From here on `q` is `v.q`. At the place over `v`, `(ζ - 1) * η` is a `(q - 1)`-th root of `q`
   -- for a primitive `q`-th root of unity `ζ` and a unit `η` (`exists_zeta_sub_one_mul_pow_eq`).
-  have h_unif : IsUniformizer (placeOver v) (v.q : ℚ) := (h_over v).isUniformizer_iff.mpr hq_val
+  have h_unif : IsUniformizer (placeOver v) (v.q : ℚ) :=
+    v.isPlaceOver_placeOver.isUniformizer_iff.mpr hq_val
   obtain ⟨ζ, η, hζ, hζ_cong, hη_unit, h_root⟩ := exists_zeta_sub_one_mul_pow_eq h_unif
   -- The symbol at `v` of an integer `k` that is a unit at `v` acts on `ζ` as the power `k`.
   have h_tame (k : ℤ) (g : Gal(Ω/ℚ)) (x : ℚˣ) (hu : v.valuation ℚ x = 1) (hx : x.val = k) :
       Floc v x = toHom ξ g ↔ k = (cyclotomicCharMod Ω v.q g).val :=
     abelianLift_artinAt_eq_toHom_iff_of_tame hξ h_unif hζ hζ_cong hη_unit h_root k g x hu hx
-  -- At the places `w ≠ v` the character `ξ` is unramified.
-  have hq_val' (w : FinPlace ℚ) (hw : w ≠ v) : (placeOver w).valuation v.q = 1 :=
-    (h_over w).valuationVia_eq_one_iff.mpr (hq_unit w hw)
-  have h_unr (w : FinPlace ℚ) (hw : w ≠ v) (x : ℚˣ) :
-      Floc w x = .ofAdd ((w.valuation ℚ x).log • ξ.val (σ w)) :=
-    (h_over w).abelianLift_artinAt_of_inertiaGroup_le_ker ξ
-      (fun g hg ↦ hξ.ge (cyclotomicCharMod_eq_one_of_mem_inertiaGroup hg (hq_val' w hw))) (hσ w) x
-  -- So if `x` is a unit away from `w`, only `v` and `w` contribute to the global symbol.
-  have h_two (w : FinPlace ℚ) (x : ℚˣ) (hx : ∀ u ≠ w, u.valuation ℚ x = 1) :
-      F x = ∏ u ∈ {v, w}, Floc u x := by
-    have h_support : Function.mulSupport (fun u ↦ Floc u x) ⊆ ({v, w} : Finset (FinPlace ℚ)) := by
-      simp +contextual [subset_def, not_imp_comm, h_unr, hx]
-    exact (abelianLift_artinMap_eq_finprod ξ (principalIdele x)).trans
-      (finprod_eq_prod_of_mulSupport_subset (fun u ↦ Floc u x) h_support)
   have h_prime (p : ℕ) (hp : p.Prime) (h0 : (p : ℚ) ≠ 0) : F (.mk0 p h0) = 1 := by
     obtain ⟨w, ⟨rfl, hp_unit⟩, hp_val, -⟩ := exists_rat_place_of_prime hp
-    rw [h_two w (.mk0 _ h0) hp_unit]
+    rw [show F (.mk0 w.q h0) = ∏ u ∈ {v, w}, Floc u (.mk0 w.q h0) from
+      abelianLift_artinMap_principalIdele_eq_prod_pair hξ hq_unit w hp_unit]
     obtain rfl | hw := eq_or_ne w v
     · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
       simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w h0
     · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
-      have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
-        simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
-      have h_v : Floc v (.mk0 _ h0) = .ofAdd (ξ.val (σ w)) :=
+      obtain ⟨σ, hσ⟩ := w.isPlaceOver_placeOver.exists_isFrob Gal(Ω/ℚ)
+      have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q σ).val := by
+        simp [hσ.cyclotomicCharMod_eq
+          (w.isPlaceOver_placeOver.valuationVia_eq_one_iff.mpr (hq_unit w hw))]
+      have h_v : Floc v (.mk0 _ h0) = .ofAdd (ξ.val σ) :=
         (h_tame w.q _ _ (hp_unit v hw.symm) rfl).mpr h_cyc
-      simp [Finset.prod_pair hw.symm, h_v, h_unr w hw, hp_val]
+      simp [Finset.prod_pair hw.symm, h_v, Floc,
+        abelianLift_artinAt_of_ne_place hξ (hq_unit w hw) hσ, hp_val]
   -- The symbol of `-1` acts on `ζ` as the power `-1`, which is not `1` as `2 < q`.
   have h_neg : F (-1) ≠ 1 := by
-    simpa [h_two v, neg_one_ne_one] using h_tame (-1) 1 (-1) (by simp) rfl
+    have h_pair := abelianLift_artinMap_principalIdele_eq_prod_pair hξ hq_unit v (x := -1)
+      (by simp)
+    simpa [F, Floc, h_pair, neg_one_ne_one] using h_tame (-1) 1 (-1) (by simp) rfl
   exact ⟨ξ, hξ, map_eq_one_iff_pos F h_prime h_neg⟩
 
 /-- Artin's law for `K(μ_q)`, `q` an odd prime. Some character `χ` (a) has the same kernel as the
