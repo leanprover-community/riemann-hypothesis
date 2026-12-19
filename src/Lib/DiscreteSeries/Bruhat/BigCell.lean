@@ -56,8 +56,7 @@ private lemma group_step_eq {u u' w a fw τ b w' : G}
     (ha : w * a = a * w) (hfw : w * fw = fw * w) (hw' : w' = fw * w) :
     u⁻¹ * (w * (a * fw * τ * b⁻¹)) * u' = (a⁻¹ * u)⁻¹ * (w' * τ) * (b⁻¹ * u') := by
   rw [hw', _root_.mul_inv_rev, inv_inv]
-  simp only [mul_assoc]
-  rw [← mul_assoc w a, ha, mul_assoc a, ← mul_assoc w fw, hfw, mul_assoc]
+  grind
 
 private lemma group_cancel_sides {y y' v v' w₁ w₂ σ τ : G}
     (h : (y * v)⁻¹ * (w₁ * σ) * (y' * v') = v⁻¹ * (w₂ * τ) * v') :
@@ -82,9 +81,7 @@ private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.Bess
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
   rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Shape.Form.splitGram, hyperbolicGram, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-    fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromRows_apply_inl, Matrix.zero_apply, zero_mul,
-    Finset.sum_const_zero, zero_add, add_zero]
+  simp [Shape.Form.splitGram, hyperbolicGram]
 
 /-- Let `σ` fix all hyperbolic pairs (`σ ∈ floorGroup ϱ`), and let `w_p` send `e_a` to `p a • e*_a`
 and `e*_a` to `(star (p a))⁻¹ • e_a`. In the blocks `(e, (middle, e*))` the matrix of `w_p σ`
@@ -138,8 +135,7 @@ theorem frameGram_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
       rfl
     | cast k =>
       rw [snoc_castSucc, diagonal_apply_ne _ (castSucc_lt_last k).ne', splitGram_mul_apply_inr_inl]
-      exact Finset.sum_eq_zero fun m' _ ↦ by
-        simp only [fromBlocks_apply₂₁, fromRows_apply_inl, Matrix.zero_apply, mul_zero]
+      simp
   | cast i =>
     rw [snoc_castSucc]
     cases k using Fin.lastCases with
@@ -207,9 +203,7 @@ lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
   change Pi.single (eStar j) 1 + w + μ • Pi.single (inl j) 1 ∈ intVectors R 𝔰.BesselIndex at hv
   have hμ : μ ∈ R := by
     have h1 := hv (inl j)
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, eStar, reduceCtorEq,
-      ↓reduceIte, hw_zero, add_zero, zero_add, mul_one] at h1
-    exact h1
+    simp_all
   have hw : w ∈ intVectors R 𝔰.BesselIndex := fun i ↦
     (add_mem_cancel_left (single_mem_intVectors (eStar j) i)).1
       ((add_mem_cancel_right (mul_mem hμ (single_mem_intVectors (inl j) i))).1 (hv i))
@@ -421,11 +415,7 @@ theorem exists_integral_big_cell_decomp (hγ : γ.val ∈ intGL 𝔰.BesselIndex
       exact group_step_eq (commute_weylElem ha_floor).eq
         (commute_weylElem (floorWeyl_mem_floorGroup (l := j) (c := x.val))).eq h_w
     · -- the new entry `x` and the first `j` entries of `p` are units of `R`
-      obtain rfl | h_ne := eq_or_ne c j
-      · rwa [update_self]
-      · have h_lt : c < (j.castSucc : ℕ) := lt_of_le_of_ne (Nat.le_of_lt_succ hc) h_ne
-        rw [update_of_ne h_ne]
-        exact p_int c h_lt
+      grind
 
 end IntegralDecomp
 

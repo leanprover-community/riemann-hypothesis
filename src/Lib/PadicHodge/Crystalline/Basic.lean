@@ -331,12 +331,6 @@ variable {p : ℕ} [ThePrime p] {T T' T'' A A' : Type} [AddCommGroup T] [Module 
   [CommRing A'] [Algebra ℤ_[p] A] [Algebra ℤ_[p] A']
   (b : T →ₗ[ℤ_[p]] T' →ₗ[ℤ_[p]] T'')
 
--- A shortcut instance: without it, the instance searches for `FaithfulSMul Ainf _` in later files
--- do not finish.
-open scoped Classical in
-/-- The ideals of `OFlat` (the tilt `O^♭`) are linearly ordered. -/
-noncomputable instance : LinearOrder (Ideal OFlat) := by infer_instance
-
 /-- The `A`-bilinear map `(A ⊗ T) × (A ⊗ T') → A ⊗ T''` obtained from a `ℤ_p`-bilinear map
 `b : T × T' → T''` by extension of scalars. -/
 noncomputable def baseChangePairing : A ⊗[ℤ_[p]] T →ₗ[A] A ⊗[ℤ_[p]] T' →ₗ[A] A ⊗[ℤ_[p]] T'' :=

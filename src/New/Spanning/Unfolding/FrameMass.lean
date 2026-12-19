@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Spanning.Bessel.FillingData
 import Lib.SiegelWeil.OneVector.SiegelClassSum
 
@@ -112,8 +111,7 @@ lemma frameMass_pos (v : D.Φ) : 0 < D.frameMass v :=
 
 /-- The rank `r` of the data equals `k + (2 ϱ + 1)`, where `k` is the smaller rank of the data and
 `ϱ` the number of hyperbolic planes. -/
-lemma r_eq_k_add_two_mul_varrho_add_one : D.r = D.k + (2 * D.ϱ + 1) := by
-  linarith only [D.r_add_one, D.m_eq_two_mul_varrho_add_two]
+lemma r_eq_k_add_two_mul_varrho_add_one : D.r = D.k + (2 * D.ϱ + 1) := by grind
 
 /-- For the ranks `k ≤ r` of the data there are `2 ϱ + 1` integers `i` with `k ≤ i < r`, where `ϱ`
 is the number of hyperbolic planes. -/
@@ -257,8 +255,7 @@ lemma prod_frameMass_mul_openCellConst_eq :
   refine log_injOn_pos (Set.mem_Ioi.mpr (by positivity)) (Set.mem_Ioi.mpr (by positivity)) ?_
   simp (disch := positivity) only [log_mul, log_div, log_pow, log_inv, log_sqrt,
     log_prod_frameMass, log_openCellConst]
-  push_cast
-  ring
+  grind
 
 end New.Data
 

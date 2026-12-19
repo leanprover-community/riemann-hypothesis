@@ -754,10 +754,6 @@ lemma exists_sum_columnsY_le_and_pow_le_exp :
     -- large numerals of `scale_inequalities'`: derive bounds with small numerals for `grind`.
     exact D.le_of_hasLogBound (by
       obtain ⟨⟨h64, -, -, -⟩, hc, hL, hX, hX₁, -⟩ := New.Data.scale_inequalities' D
-      have hcL : P.constantBound ≤ Real.log D.logB := by linarith
-      have hXB : D.logX ≤ D.logB := by linarith
-      clear hc hX hX₁
-      simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat]
       grind)
 
 /-- There is an integer matrix `br` from the Weyl module on `X_m` to that on `Y_m` that is a

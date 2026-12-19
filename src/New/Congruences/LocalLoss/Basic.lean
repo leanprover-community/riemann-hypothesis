@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Ribet
 public import Lib.GaloisRep.Main.LocalConditions
@@ -121,7 +120,7 @@ lemma lt_natAbs_of_abs_add_liftWeight_le {D : Data P} {j B : ℕ} {σ : D.E →+
     B < u.natAbs := by
   rw [abs_le] at h_near
   obtain hσ | hσ := Int.units_eq_one_or (cmSign σ) <;>
-    simp only [hσ, Units.val_neg, Units.val_one] at h_near <;> omega
+    simp only [hσ, Units.val_neg, Units.val_one] at h_near <;> lia
 
 /-- The crystalline loss of three natural numbers h, b, l: the l-adic valuation of the product of
 (2b)! and P^(h³), where P is the product of the natural numbers k with
@@ -640,8 +639,7 @@ lemma eq_of_complexEmbeddingOf_localChart_eq [EmbeddedNumberField E] {v w : plac
   have h_norm :
       ‖(ιℓ (complexEmbeddingOf ((localChart ℓ E v).e.comp (algebraMap E Ω)) g x) : ℂ_[ℓ])‖ < 1 ↔
       ‖(ιℓ (complexEmbeddingOf ((localChart ℓ E w).e.comp (algebraMap E Ω)) g' x) : ℂ_[ℓ])‖ <
-        1 := by
-    rw [h_eq]
+        1 := by simp_all
   simpa [← h_over v x, ← h_over w x, comap_apply_lt_one_iff, complexEmbeddingOf,
     ← UniformSpace.Completion.algEquiv_smul_coe] using h_norm
 

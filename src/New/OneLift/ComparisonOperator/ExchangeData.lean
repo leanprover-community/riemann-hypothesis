@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Linter.Style
 public import Lib.Weil.DualPair.HolomorphicData
 public import New.OneLift.HeckeValues.CharacterLift
@@ -647,7 +646,7 @@ lemma hasHolGap_kernelWeight : HasHolGap (D.signsW j) (kernelWeight j τ) (300 *
       (card D.SecondFactorIndex), ((untwistedDescentPair j).colsMinus τ x : ℤ) :=
     mod_cast mul_nStar_le_sum_colsMinus j τ neg
   rw [kernelWeight_of_eq_one j τ pos, kernelWeight_of_eq_neg_one j τ neg]
-  omega
+  lia
 
 /-- Every entry of the weight `conjHolomorphicWeight j τ` at a vector of sign `-1` exceeds every
 entry at a vector of sign `+1` by at least `300 n_*`. Here `n_* = nStar D = 2 f t ^ 3`, with
@@ -662,7 +661,7 @@ lemma hasHolGap_conjHolomorphicWeight :
       (card (FirstFactorIndex j)), ((untwistedDescentPair j).colsPlus τ x : ℤ) := by positivity
   rw [conjHolomorphicWeight_of_eq_one j τ pos, conjHolomorphicWeight_of_eq_neg_one j τ neg]
   rw [kernelWeight_of_eq_one j τ pos] at kernel_gap
-  omega
+  lia
 
 lemma isDominantWithGap_kernelWeight :
     D.IsDominantWithGap (D.signsW j) (orderW j) (kernelWeight j) :=

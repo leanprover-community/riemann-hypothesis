@@ -341,7 +341,6 @@ lemma posPart_sub_weight_le_posPart_longRow (hp : D.IsSmallNonsplit p) (S : Fins
   swap
   · simp only [h_aPlace, mem_inter, false_and, and_false, ite_false, add_zero]
     positivity
-  have h_nonneg : (0 : ℝ) ≤ D.weight τ' := Nat.cast_nonneg _
   simp only [IsCollision, ← hτ', mem_inter, h_aPlace, he, posPart_def, longRow]
   by_cases τ ∈ S
   · -- A removed row: only the surplus at `e = 1` is to be absorbed.
@@ -510,9 +509,7 @@ lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add (S : Finset D.Φ) (τ : D.Φ
           (∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) +
           clog p ⌈D.x₁⌉₊ * (2 * D.x ^ 60) by
     rw [← boole_mul (τ ∈ D.aPlaces)]
-    refine le_of_eq_of_le ?_ ((mul_le_mul_of_nonneg_left h_div hv_pos.le).trans_eq ?_)
-    · field
-    · field
+    refine le_of_eq_of_le ?_ ((mul_le_mul_of_nonneg_left h_div hv_pos.le).trans_eq ?_) <;> grind
   have h_gain (y : ℝ) : HasSum (fun e : ℕ ↦ if e ∈ positivePartnerExponents P.d p then
         (y / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ))⁺ else 0)
       (D.localPrimeSum p y τ / piPrimeValuation P.d p) := by

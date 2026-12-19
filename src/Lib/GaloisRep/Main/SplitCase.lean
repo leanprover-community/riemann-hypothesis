@@ -12,6 +12,7 @@ import Lib.GaloisRep.Main.CuspidalTypes
 import Lib.GaloisRep.Main.SeedRepresentation
 import Lib.PadicComparison.ToricTower
 import Lib.PadicHodge.Limit.TraceLimit
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Attached Galois representations in odd rank: the split case
@@ -304,7 +305,7 @@ lemma New.HasNoSmallRelations.exists_mem_jumps {E : Type} {a : ℕ} [Field E] [C
       ((∑ h ∈ Finset.Ioo ↑i a, (κ.1 τ h + 1) : ℕ) : ℤ) =
         (∑ h ∈ Finset.Ioo ↑i a, κ.1 τ h : ℕ) + (a - 1 - i) := by
     rw [sum_add_distrib, ← card_eq_sum_ones, Nat.card_Ioo]
-    omega
+    lia
   by_cases hσ : σ = Φ τ
   · refine ⟨_, h_free.const_add_mul (a - 1 - κ.2 τ) one_ne_zero, fun i ↦ Multiset.mem_map.2
       ⟨i, Multiset.mem_range.2 i.isLt, (ite_eq_left hσ).trans (by linarith [h_sum i])⟩⟩

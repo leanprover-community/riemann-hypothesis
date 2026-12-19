@@ -119,9 +119,8 @@ lemma norm_jet_jetSeries_le_one {f : 𝒮 V} (hf : f ∈ standardData V δ)
 private lemma mul_jetScale_eq_div_mul (c : ℂ) :
     c * P.jetScale s =
       c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
-  have h_ne : star (δ : ℂ) * P.d ≠ 0 :=
-    mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
-  rw [← mul_assoc, div_mul_cancel₀ _ h_ne]
+  have h_ne : star (δ : ℂ) * P.d ≠ 0 := mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
+  grind
 
 /-- **Integrality at all primes.** Let `V` be a standard hermitian space over `E = P.E s`, and let
 `f` be standard data of level `δ ≠ 0` at `p` on it (`standardData V δ`): a `p`-integral combination

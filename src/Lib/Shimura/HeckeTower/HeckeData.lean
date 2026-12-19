@@ -107,9 +107,7 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
         v ∈ levelSpace π K →
         π.asAlgebraHom a v ∈ levelSpace (π.comp ι) J χ}
   add_mem' ha hb := by
-    intro W _ _ π v hv
-    rw [map_add, LinearMap.add_apply]
-    exact add_mem (ha hv) (hb hv)
+    simp_all
   zero_mem' := by
     intro W _ _ π v _
     rw [map_zero, LinearMap.zero_apply]
@@ -157,8 +155,7 @@ lemma spanOn.mul (ha : a ∈ spanOn k D) (hb : b ∈ spanOn k D')
   rw [spanOn, spanOn, span_mul_span] at h_prod
   -- `[g] [g'] = [g g']`, and `g g' ∈ D''`
   refine span_mono (Set.mul_subset_iff.mpr ?_) h_prod
-  rintro _ ⟨g, hg, rfl⟩ _ ⟨g', hg', rfl⟩
-  exact ⟨g * g', h_mul g hg g' hg', map_mul (of k G) g g'⟩
+  grind
 
 end New.Variety
 
@@ -204,19 +201,12 @@ lemma New.GaloisRep.IsSplitPrimeToDisc.isSplit_and_prime_q {w : FinPlace (QuadFi
   -- `w` contains `QuadField.betaK d - b` but not its conjugate, which is coprime to it.
   have h_ne : star w ≠ w := by
     intro h_eq
-    have h_mem_star : QuadField.betaK d - (b : 𝓞 (QuadField d)) ∈ (star w).asIdeal := by
-      rwa [h_eq]
+    have h_mem_star : QuadField.betaK d - (b : 𝓞 (QuadField d)) ∈ (star w).asIdeal := by simp_all
     have h_star_mem : star (QuadField.betaK d - (b : 𝓞 (QuadField d))) ∈ w.asIdeal :=
       mem_star_place.mp h_mem_star
     exact w.isPrime.notMem_of_isCoprime_of_mem hx_coprime hx h_star_mem
   have hp_star : (p : 𝓞 (QuadField d)) ∈ (star w).asIdeal := by simpa using hp_mem
-  obtain rfl : star w = J := ((h_over (star w)).mp hp_star).resolve_left h_ne
-  -- The inert case `w = J` is excluded, so `w.q = p`.
-  obtain rfl : w.q = p := by
-    rcases h_cases with ⟨h_inert, -⟩ | ⟨h_norm, -⟩
-    · exact absurd h_inert.symm h_ne
-    · exact h_norm
-  exact ⟨h_ne, hp, fun u ↦ (h_over u).symm⟩
+  grind
 
 /-- The number d is 3 mod 4, and the field E is an algebra over the imaginary quadratic field
 ℚ(i√d). -/
@@ -419,8 +409,7 @@ def heckeAlgebra : Subalgebra k (MonoidAlgebra k (GL n (𝔸f E))) :=
   (spanOn k (GUPlus E n) ⊓
     fixedToEigen (levelGU n 𝔑) (MonoidHom.id (GL n (𝔸f E))) (levelGU n 𝔑)).toSubalgebra
     ⟨Submodule.subset_span ⟨1, by simp, rfl⟩, fun _ _ _ π v hv ↦ by
-      rw [map_one, one_apply_eq_self]
-      exact hv⟩ fun a b ha hb ↦
+      simp_all⟩ fun a b ha hb ↦
       -- `GUPlus E n` is closed under products, and `a * b` acts as `b` followed by `a`
       ⟨spanOn.mul ha.1 hb.1 fun _ hg _ ↦ mul_mem hg, fun _ _ _ π v hv ↦ by
         rw [map_mul, mul_apply_eq_comp]
@@ -526,7 +515,7 @@ instance [HasEnoughRootsOfUnity E 5040] : Nontrivial (InfinitePlace E) := by
       (totient_mul_totient_le_finrank _ 1 rfl .one hζ)
   have h_finrank : Module.finrank ℚ E = 2 * Fintype.card (InfinitePlace E) :=
     finrank_eq_two_mul_card_infinitePlace E
-  exact one_lt_card_iff_nontrivial.1 (by omega)
+  exact one_lt_card_iff_nontrivial.1 (by lia)
 
 /-- If `xᴴ x` is the scalar matrix of a finite idele `a` of `ℚ`, then the idele norm
 `finIdeleAbs a` is a rational number `c`, and `x` is a frame for the positive scalar form `c • 1`.

@@ -286,7 +286,6 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
     exact ⟨β, mem_filter.2 ⟨mem_univ β, le_floor h_cost⟩, hβ⟩
   by_cases hk_zero : k = 0
   · subst k
-    let : IsEmpty (Fin 0 × ZMod N) := ⟨fun x ↦ Fin.elim0 x.1⟩
     have h_zero (d : ℕ) : finrank K (T.deepForms 0 n r (d + 1)) = 0 :=
       Nat.eq_zero_of_le_zero ((h_rank d).trans_eq
         (by simp [cost, weight_eq_sum, Finset.sum_of_isEmpty]))
@@ -313,9 +312,7 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
           (div_nonneg (mul_nonneg (pow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg _)) hk_pos.le)
     _ = T.divisorConstant k n r * total := by
         rw [divisorConstant]
-        have hk_ne : (k : ℝ) ≠ 0 := hk_pos.ne'
-        have hP_ne : (T.P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (pow_pos T.prime.pos _).ne'
-        field_simp
+        grind
 
 end DepthCount
 

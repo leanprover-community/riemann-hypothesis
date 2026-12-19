@@ -116,8 +116,7 @@ lemma centreCoeff_mul_right_sub_smul {D' : G E s → ℂ} (hD : IsAutFunction W 
     H.centerCoeff T ((fun x : G E s ↦ D (x * Y)) - c • D') g =
       H.centerCoeff T D (g * Y) - c * H.centerCoeff T D' g := by
   -- the mean is linear, both integrands being periodic and continuous, hence integrable
-  simpa only [centerCoeff, Pi.sub_apply, mul_assoc, Pi.smul_apply, smul_eq_mul, mul_sub,
-    mul_left_comm _ c] using quotMean_sub_const_mul
+  simpa [centerCoeff, mul_assoc, mul_sub, mul_left_comm _ c] using quotMean_sub_const_mul
       (isContPeriodic_mul (H.isContPeriodic_radicalCentre hD (g * Y)) T)
       (isContPeriodic_mul (H.isContPeriodic_radicalCentre hD' g) T) c
 
@@ -346,9 +345,7 @@ def frameStabilizer (D : W.Splitting W₁ p) (e : 𝔸 E) : Subgroup (G E s) whe
   mul_mem' {g h : G E s} hg hh := by
     change (g * h).adeleMatrix * e • D.kAdelic = e • D.kAdelic
     rw [G.adeleMatrix_mul, Matrix.mul_assoc, hh, hg]
-  one_mem' := by
-    change (1 : G E s).adeleMatrix * e • D.kAdelic = e • D.kAdelic
-    rw [G.adeleMatrix_one, Matrix.one_mul]
+  one_mem' := by simp
   inv_mem' {g : G E s} hg := by
     change g⁻¹.adeleMatrix * e • D.kAdelic = e • D.kAdelic
     rw [← hg, ← Matrix.mul_assoc, ← G.adeleMatrix_mul, inv_mul_cancel, G.adeleMatrix_one,
@@ -547,8 +544,7 @@ lemma lineShift_mul_lineShift_symm (a b : Matrix Unit p (𝔸 E)) :
   have hZ_all : Z * (Y + X + Y * X) = 0 := by
     rw [Matrix.mul_add, Matrix.mul_add, hZY, hZX, ← Matrix.mul_assoc, hZY, Matrix.zero_mul,
       add_zero, add_zero]
-  rw [hZ_all, add_zero, hXY, hYX, hZ]
-  abel
+  grind
 
 variable (hf : IsAutFunction W f)
 include hf

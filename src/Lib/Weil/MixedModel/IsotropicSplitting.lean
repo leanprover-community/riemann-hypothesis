@@ -705,8 +705,7 @@ def levi : GL p (𝔸 E) × G E s₀ →* G E s :=
 lemma adeleMatrix_levi (a : GL p (𝔸 E)) (g₀ : G E s₀) :
     (D.levi (a, g₀)).adeleMatrix =
       D.kAdelic * a.val * D.kCoord + D.iAdelic * g₀.adeleMatrix * D.iCoord +
-        D.lAdelic * a⁻¹.valᴴ * D.lCoord := by
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+        D.lAdelic * a⁻¹.valᴴ * D.lCoord := by simp
 
 /-- The Levi element of `(a, g)` sends the adelic frame `l` to `l (a⁻¹)ᴴ`. -/
 lemma levi_mul_lAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
@@ -1023,11 +1022,8 @@ lemma exists_eq_radicalElement_mul_levi (hk : D.ActsOnFrame g a) :
         Matrix.mul_sub, conjTranspose_nonsing_inv]
       -- The coefficients of `k X l` and `k a lᴴ Yᴴ ε₀ Y l` agree as `j⁻¹ j = 1` and
       -- `2⁻¹ + 2⁻¹ = 1`.
-      have hj : toAdele (j⁻¹ : E) * toAdele (j : E) = 1 := by
-        rw [← toAdele.map_mul, inv_mul_cancel₀ j_ne_zero, toAdele.map_one]
-      match_scalars <;>
-        simp only [hj, mul_one, ← neg_add, neg_neg, (toAdele_half_add_half (E := E)),
-          neg_add_cancel, neg_zero]
+      have hj : toAdele (j⁻¹ : E) * toAdele (j : E) = 1 := by grind
+      match_scalars <;> simp [hj, ← neg_add, (toAdele_half_add_half (E := E))]
   · -- The matrix of `g₀` is the `V₀`-block of `g`.
     simp [g₀, hg, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_add]
 

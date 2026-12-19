@@ -343,8 +343,7 @@ lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero
     (comp T' M.cupClass.toTotalH) = 0
   rw [← comp_pull_etaOneClass_eq_pullbackAlong_oneLocConst (M := M) (T := T') u,
     h_generic, comparison_pull_zero]
-  exact (congrArg (fun x ↦ comp x T') (DirectSum.of _ 2).map_zero).trans
-    (DFunLike.congr_fun comp.map_zero T')
+  simp
 
 /-- If `New.Variety.etaOneClass` vanishes at a test k over A that is a field, then it vanishes at
 the residue field of A at its generic point. -/
@@ -367,8 +366,7 @@ lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.
       etaOneClass (ℓ := ℓ) (residueTest (TestOver.ofSelf A) P).right = 0} := by
     convert isDetectedAtPoints_projLine.isOpen_setOf_map_eq_zero
       (TestOver.ofSelf A) 2 (etaOneClass (TestOver.ofSelf A)) using 1
-    ext P
-    simp only [Set.mem_ofPred_eq, map_etaOneClass]
+    simp only [map_etaOneClass]
     rfl
   have h_specializes : (⊥ : PrimeSpectrum A) ⤳ Q := (PrimeSpectrum.le_iff_specializes ..).mp bot_le
   exact h_specializes.mem_open h_open h_eta_under

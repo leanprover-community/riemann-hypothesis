@@ -88,7 +88,8 @@ lemma conjTranspose_mul_isotropicShear :
   have h_adj : (1 + z • (x * xᴴ))ᴴ = 1 - z • (x * xᴴ) := by
     rw [conjTranspose_add, conjTranspose_one, conjTranspose_smul, conjTranspose_mul,
       conjTranspose_conjTranspose, hz, neg_smul, sub_eq_add_neg]
-  have h_sq' : z • (x * xᴴ) * (z • (x * xᴴ)) = 0 := by rw [smul_mul_smul_comm, h_sq, smul_zero]
+  have h_sq' : z • (x * xᴴ) * (z • (x * xᴴ)) = 0 := by
+    rw [smul_mul_smul_comm, h_sq, smul_zero]
   rw [h_adj, Matrix.mul_one]
   rw [← (Commute.one_left _).mul_self_sub_mul_self_eq', one_mul, h_sq', sub_zero]
 

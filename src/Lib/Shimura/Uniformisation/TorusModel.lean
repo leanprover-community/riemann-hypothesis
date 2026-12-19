@@ -3,12 +3,10 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.Valuation.Integral
 public import Lib.Shimura.ThetaModuli.ThetaFamilyRigidity
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Shimura.AbelianScheme.IsogenyFlatness
-import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.ArcExtension
 import Lib.Shimura.Uniformisation.AppellHumbert
 import Lib.Shimura.Uniformisation.BallModel
@@ -426,7 +424,6 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
     ∃ ε : (Ô ℚ)ˣ, ∀ t : 𝔸f E, ∃ c : O,
       algebraMap O ℂ c = ψf E t ∧ φ c = ψf E (t * finAdeleIncl ℚ E ε) := by
   -- Roots of unity are integral, so they lie in `O`: `ζ z` is the preimage of `z`.
-  have : IsIntegrallyClosed O := (ValuationRing.integers O ℂ).isIntegrallyClosed
   have h_lift (z : ℂ) (hz : IsOfFinOrder z) : ∃ c : O, algebraMap O ℂ c = z :=
     isIntegral_iff (R := O).mp
       ((IsPrimitiveRoot.orderOf z).isIntegral (orderOf_pos_iff.mpr hz)).tower_top
@@ -487,11 +484,9 @@ noncomputable def fullStructure : y.FullLevelStructure where
         simp only [← map_add, m.expMap_periodPoint_eq_iff, frameTorsionClass_ratLift,
           map_add (frameTorsionClass g), implies_true]
       map_smul' := by
-        simp only [RingHom.id_apply, ← equivariant, ← toRealVectors_smul,
-          m.expMap_periodPoint_eq_iff, frameTorsionClass_ratLift, map_smul, implies_true] }
-  injective _ := by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, m.expMap_periodPoint_eq_iff,
-      frameTorsionClass_ratLift, imp_self, implies_true]
+        simp [← equivariant, ← toRealVectors_smul, m.expMap_periodPoint_eq_iff,
+          frameTorsionClass_ratLift] }
+  injective _ := by simp [m.expMap_periodPoint_eq_iff, frameTorsionClass_ratLift]
   levelPoints_eq := m.level_eq
   weil_pairing ι := by
     -- The frame `g` scales the form by a unit `a`, and `ι` acts on roots of unity through `ε`.
@@ -650,12 +645,7 @@ lemma multiplier_eq_canonicalMultiplier (l : V) (hl : l ∈ m.uniformisation.lat
   have h_ne : m.χ l * m.χ (F D.β l) ≠ 0 :=
     mul_ne_zero (m.hasThetaCoords.isAppellHumbert.ne_zero hl)
       (m.hasThetaCoords.isAppellHumbert.ne_zero (hF_mem l hl))
-  have h_eq :
-      m.χ l * m.χ (F D.β l) * m.χ l =
-        m.χ l * m.χ (F D.β l) * canonicalMultiplier Y.automorphyForm (F D.β) l := by
-    rw [← h_add, ← h_mult]
-    ring
-  exact mul_left_cancel₀ h_ne h_eq
+  grind
 
 end New.ThetaObject.TorusModel
 
@@ -766,9 +756,7 @@ lemma exists_matrix_of_hom (m : x.TorusModel Y) (m' : x'.TorusModel Y')
   -- Isomorphic bundles with theta coordinates have the same Riemann form
   -- (`riemannForm_eq_of_isFrame`); here `x.lineBundle ^ μ` and `ψ^* x'.lineBundle`.
   have hF_mem : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := fun l hl ↦
-    (m'.uniformisation.eq_zero_iff (F l)).mpr <| by
-      rw [hF, (m.uniformisation.eq_zero_iff l).mp hl]
-      exact (IsAddMonHom.addMonoidHom ψ _).map_zero
+    (m'.uniformisation.eq_zero_iff (F l)).mpr <| by simp_all
   have h_cls : (x.lineBundle.pow μ).picClass = (x'.lineBundle.pull ψ.left).picClass := by
     simp [← Pic.pull_picClass, hψ_cls]
   have h_generic (w : V) :

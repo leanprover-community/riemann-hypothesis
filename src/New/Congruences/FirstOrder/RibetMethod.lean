@@ -68,19 +68,12 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
     congrFun (RingHom.congr_fun hκ c) x
   refine ⟨ρ, fun x r i j ↦ ?_, amitsur_charpoly_mem_of_span ρ ?_⟩
   · induction r using induction_on with
-    | of g =>
-      change ρ (mapRingHom G κ (.single g 1)) i j x = algebraMap O L (u x (.single g 1) i j)
-      rw [mapRingHom_single, κ.map_one]
-      exact hρ x g i j
-    | add r r' hr hr' =>
-      rw [map_add (mapRingHom G κ), map_add ρ, map_add (u x),
-        Matrix.add_apply, Matrix.add_apply, Pi.add_apply, map_add (algebraMap O L),
-        hr, hr']
+    | of g => simp_all
+    | add r r' hr hr' => simp_all
     | smul c r hr =>
       have h_smul : mapRingHom G κ (c • r) = κ c • mapRingHom G κ r := by
         rw [Algebra.smul_def, map_mul (mapRingHom G κ), Algebra.smul_def]
-        congr 1
-        exact RingHom.congr_fun (mapRingHom_comp_algebraMap (M := G) κ) c
+        simp
       rw [h_smul, map_smul ρ, Matrix.smul_apply, Algebra.smul_def, Pi.mul_apply, hκ_apply,
         hr, map_smul (u x), Matrix.smul_apply, smul_eq_mul,
         map_mul (algebraMap O L)]
@@ -109,7 +102,6 @@ lemma Selmer.exists_mul_eq_algebraMap_det {A Λ : Type*} [CommRing A] [Ring Λ]
     (w : O[G]) (w' : Λ) (hρw : ∀ (x : Y) (i j : σ), ρ w' i j x = algebraMap O L (u x w i j)) :
     ∃ D : A, (algebraMap A (Y → L) D = fun x : Y ↦ algebraMap O L (u x w).det) ∧
       ∃ v : Λ, ρ (v * w') = algebraMap A (Matrix σ σ (Y → L)) D := by
-  let _ := instAL
   obtain ⟨v, D, hD, hv, -⟩ := exists_adjugate_of_charpoly_mem ρ h_charpoly w'
   refine ⟨D, funext fun x ↦ ?_, v, ?_⟩
   · change Pi.evalRingHom (fun _ : Y ↦ L) x (algebraMap A (Y → L) D) = algebraMap O L (u x w).det

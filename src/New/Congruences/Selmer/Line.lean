@@ -743,7 +743,7 @@ theorem exists_twistPolynomials (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val
   obtain ⟨P₀, J, d, h_primes, _, h_tied⟩ := h_descent N hMN
   obtain ⟨h_frob_datum, h_frob_system⟩ := h_frob _ h_primes.first_frob_mem
   exact nonempty_twistPolynomials_of_isTiedPrimes T Y h_primes h_tied h_frob_datum h_frob_system
-    hM.β_lt hM' hc h_rank h_exps hs₀ (Nat.mul_le_mul_left _ (by omega)) hr hMN hN hN'
+    hM.β_lt hM' hc h_rank h_exps hs₀ (Nat.mul_le_mul_left _ (by lia)) hr hMN hN hN'
 
 end New.Selmer
 

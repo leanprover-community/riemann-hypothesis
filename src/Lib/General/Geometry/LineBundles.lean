@@ -340,15 +340,13 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
   have h_nat (i : κ) {A B : CommRingCat} (φ : Spec B ⟶ Spec A) (t : Spec A ⟶ (V i).toScheme) :
       F₀ i (φ ≫ t) = φ ≫ F₀ i t := by
     obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
-    simpa only [F₀, assoc] using
-      h i i A B ψ (t ≫ (V i).ι) landsIn_comp_incl (landsIn_comp_incl.comp _)
+    grind
   let G (i : κ) : (V i).toScheme ⟶ X := Scheme.homOfAffinePoints (F₀ i) (h_nat i)
   have h_eval (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) :
       t ≫ G i = F₀ i t := Scheme.comp_homOfAffinePoints (F₀ i) (h_nat i) t
   have h_same (i j : κ) {A : CommRingCat} (x : Spec A ⟶ (V i).toScheme)
       (y : Spec A ⟶ (V j).toScheme) (h_point : x ≫ (V i).ι = y ≫ (V j).ι) : F₀ i x = F₀ j y := by
-    have hj : LandsIn (Spec.map (𝟙 A) ≫ (x ≫ (V i).ι)) (V j) := by
-      simpa [h_point] using (landsIn_comp_incl (t := y))
+    have hj : LandsIn (Spec.map (𝟙 A) ≫ (x ≫ (V i).ι)) (V j) := by grind
     simpa [F₀, h_point] using (h i j A A (𝟙 A) (x ≫ (V i).ι) landsIn_comp_incl hj).symm
   -- The two local maps agree on the overlap because its points have the same image in `Y`.
   have hG (i j : κ) : fst (V i).ι (V j).ι ≫ G i = snd (V i).ι (V j).ι ≫ G j := by
@@ -917,8 +915,7 @@ lemma exists_eq_mul (hs : L.IsSection s) :
       inverse (u a A t) * s a A t = inverse (u b A t) * s b A t := by
     have h_inv : inverse (u a A t) = L.transition b a A t * inverse (u b A t) :=
       inv_eq a b A t ha hb
-    rw [h_inv, s_eq a b A t ha hb]
-    linear_combination (inverse (u b A t) * s b A t) * transition_mul_transition L hb ha
+    grind
   obtain ⟨c, hc⟩ : ∃ c : Γ(X, ⊤), ∀ (a : ι) (A : CommRingCat) (t : Spec A ⟶ X),
       LandsIn t (L.opens a) → ofSection c A t = inverse (u a A t) * s a A t := by
     simpa using exists_ofSection_glue (𝟙 X) (U := ⊤) L.isOpenCover
@@ -990,8 +987,7 @@ lemma LineBundle.picClass_eq_of_le (e : κ → ι) (h_le : ∀ a : κ, M.opens a
   obtain ⟨u, hu⟩ : ∃ u : ι × ι → PointFn X, (L.mul L.inv).IsFrame u := IsIsomorphic.refl L
   have h_frame : (L.mul M.inv).IsFrame (u ∘ Prod.map id e) := by
     refine hu.comp_of_le (Prod.map id e) (fun i ↦ inf_le_inf le_rfl (h_le i.2)) ?_
-    rintro ⟨i, a⟩ ⟨j, b⟩ A t - hj
-    simp [h_transition b a A t (landsIn_inf.1 hj).2]
+    simp_all
   exact picClass_eq_iff.2 ⟨_, h_frame⟩
 
 /-- The tensor product of line bundles is associative up to isomorphism. -/

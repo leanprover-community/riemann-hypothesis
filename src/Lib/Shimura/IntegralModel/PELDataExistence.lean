@@ -104,8 +104,7 @@ lemma eventually_hasPadding {E : Type} [Field E] [NumberField E] [IsCMField E] (
     sum_add_distrib, zeros, Nat.cast_add, Nat.cast_sum, Nat.cast_one]
   have hsq : (∑ i : Fin d, (((n i * n i).natAbs : ℕ) : 𝓞 E)) =
       ∑ i : Fin d, (n i : 𝓞 E) * (n i : 𝓞 E) :=
-    Finset.sum_congr rfl fun i _ ↦ by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg (mul_self_nonneg (n i)), Int.cast_mul]
+    Finset.sum_congr rfl fun i _ ↦ by simp
   rw [hsq, hn, hn_star]
   ring
 
@@ -281,12 +280,7 @@ lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [
     IsTotallyComplex.complexEmbedding_not_isReal (f.comp i)
   refine ⟨{ v₀ := mk σ, Φ := Φfun, mk_Φ := hmk }, ite_eq_left rfl, fun v hv ↦ ?_⟩
   change (Φfun v).comp i ≠ (Φfun (mk σ)).comp i
-  dsimp only [Φfun]
-  rw [ite_eq_left rfl]
-  split_ifs with h1 h_eq
-  · exact absurd h1 hv
-  · exact h_eq ▸ h_star_ne v.embedding
-  · exact h_eq
+  grind
 
 /-- On integers, the map `𝓞 (QuadField d) → 𝓞 E` induced by the inclusion is the algebra map. -/
 private lemma mapRingHom_algebraMap_eq {d : ℕ} {E : Type} [Field E]
@@ -350,10 +344,8 @@ lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero [IsCMField E] {m : Type} [Fintyp
   have heq : xiForm (r ^ 2 * ξ) x y = (star (r • y) ⬝ᵥ r • x) * algebraMap E (𝔸f E) ξ := by
     simp only [xiForm, dotProduct, Pi.star_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply,
       star_mul, star_natCast, map_mul, map_pow, map_natCast, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ring
-  rw [heq]
-  exact hξ _ h_int
+    grind
+  simp_all
 
 /-- If a subgroup `T` of `AdelicTorsion E m` is killed by `κ : 𝓞 E`, then every prime dividing
 `Nat.card T` divides `Ideal.absNorm (span {κ})`. -/
@@ -386,9 +378,7 @@ lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞
   have hs_zero : (s : 𝓞 E ⧸ P) = 0 := by
     rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
     simpa [← Int.ofNat_dvd, ← mem_span_singleton (α := ℤ), ← hP_under] using hps
-  have hκ_neg_one : Ideal.Quotient.mk P κ = -1 := by
-    rw [hκ, map_mul, map_sub, map_mul, map_natCast, map_one, map_pow, map_natCast,
-      Nat.cast_succ, hs_zero, zero_mul, zero_sub, zero_add, one_pow, mul_one]
+  have hκ_neg_one : Ideal.Quotient.mk P κ = -1 := by simp_all
   have hκ_zero : Ideal.Quotient.mk P κ = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.dvd_span_singleton.mp hPκ)
   exact neg_ne_zero.mpr one_ne_zero (hκ_neg_one.symm.trans hκ_zero)
@@ -449,8 +439,7 @@ private lemma dualTorsionOfIntegral_le_torsionBySet {n s r : ℕ} {ξ : E} {c m 
       · subst h
         rw [Pi.single_eq_same]
         exact star_mem_Ô hu
-      · rw [Pi.single_eq_of_ne h]
-        exact Subring.zero_mem _
+      · simp_all
   simpa [smul_def, mul_left_comm, mul_assoc, xiForm] using hx _ h_int
 
 end
@@ -630,7 +619,7 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   have hs_large : r₀ + B.sup FinPlace.q + 2 ≤ s := self_le_factorial _
   let r : ℕ := s.succ
   obtain ⟨ξ, c, hξ_star, hξ_im, hξ_int, m, hm, hmξ⟩ :=
-    exists_star_eq_neg_and_im_pos (E := E) (s := s) (by omega)
+    exists_star_eq_neg_and_im_pos (E := E) (s := s) (by lia)
   -- The `r`-torsion is isotropic for the pairing `ψf (r ^ 2 ξ yᴴ x)`, and lies in a Lagrangian `Λ`.
   obtain ⟨Λ, hΛ_tors, hΛ⟩ := exists_lagrangian_xiForm (n := n) (r := r) hξ_star hξ_int
   -- `T` is the image of the dual of the integral vectors.

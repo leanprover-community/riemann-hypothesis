@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.UpperBound.Objects.AuxiliaryPair
 public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Objects.Parameters
@@ -550,7 +549,7 @@ theorem isCuspKernel_typeKernel_paramW [hs : ∀ v : D.Φ, (toHCParam s (D.param
   have h_size : 500 * D.r ^ 3 ≤ D.halfGap := D.nat_le_of_hasLogBound
   refine isCuspKernel_typeKernel fun v ↦ (hs v).mono ?_
   rw [gapThreshold, card_rowIndex, gap]
-  omega
+  lia
 
 variable [∀ v : D.Φ, (toHCParam s (D.paramW v)).HasGap D.gap] in
 /-- If at each infinite place 2ς is a parameter of gap h for the signs s of V, the forms on V of
@@ -651,7 +650,7 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
   have h_rank : D.r + 1 = D.k + D.m := D.r_add_one
   have h_j : 1 ≤ (j : ℕ) ∧ (j : ℕ) ≤ D.m := j.prop
   rw [negCount, Fintype.card_subtype, D.card_filter_basisNumber _ _ h_neg le_rfl, posRank]
-  omega
+  lia
 
 /-- Above height `D.posRank j`, the entry `ς_τ(i - 1)` lies below `-w_j - halfGap`, so
 `colsPlus` vanishes. -/
@@ -659,9 +658,7 @@ private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
   have h_far := D.targetParameter_add_liftWeight_le_neg_halfGap τ (Nat.le_sub_one_of_lt hi)
   dsimp only [descentPair]
-  rw [Int.toNat_eq_zero]
-  have h_le := le_max_right (D.targetParameter τ i) (D.t / 2 - D.liftWeight j τ : ℤ)
-  omega
+  grind
 
 /-- When `D.r - i < D.posRank j`, the entry `ς_τ(r - i)` lies above `-w_j + halfGap`, so
 `colsMinus` vanishes. -/
@@ -669,9 +666,7 @@ private lemma colsMinus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D
     {i : ℕ} (hi : D.r - i < D.posRank j) : (D.descentPair ϑ j).colsMinus τ i = 0 := by
   have h_far := D.halfGap_le_targetParameter_add_liftWeight τ hi
   dsimp only [descentPair]
-  rw [Int.toNat_eq_zero]
-  have h_le := min_le_right (D.targetParameter τ (D.r - i - 1)) (-D.liftWeight j τ - D.t / 2 : ℤ)
-  omega
+  grind
 
 /-- Let `ϑ` be a tame character, `τ` an infinite place and `1 ≤ j ≤ m`. The weight at `τ` of the
 forms on the space `V_j` of the `j`-th descent pair, of rank `r + t = card (D.RowIndex ⊕ Fin D.t)`,

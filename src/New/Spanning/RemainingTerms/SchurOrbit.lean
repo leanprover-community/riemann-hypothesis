@@ -10,13 +10,12 @@ import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.RemainingTerms.ColumnLattice
 public import New.Spanning.RemainingTerms.SchurTest
 public import New.Spanning.RemainingTerms.OrbitSize
-import Lib.Cohomology.Etale.Basic
-import Lib.General.Analysis.HolomorphicIntegrals
 import New.Spanning.RemainingTerms.FrameParts
 import New.Spanning.RemainingTerms.LinkLattice
 import New.Spanning.Unfolding.AmplitudeSums
 import New.Spanning.Unfolding.Packing
 import New.Spanning.Unfolding.ReducedPoints
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # Schur's test for one orbit
@@ -71,8 +70,7 @@ lemma HasCellRank.of_mem_doubleCoset {δ : S.G E}
   obtain ⟨u, ⟨-, hu_bessel, -⟩, x, ⟨-, hx_bessel, -⟩, rfl⟩ := mem_doubleCoset.1 hδ
   have h_stable : S.HasCellRank j (u⁻¹⁻¹ * γ * x) ↔ S.HasCellRank j γ :=
     isStable_hasCellRank j u⁻¹ (inv_mem hu_bessel) x hx_bessel γ
-  rw [inv_inv] at h_stable
-  exact h_stable.2 h_rank
+  simp_all
 
 /-- If `δ` lies in the orbit of `γ`, the double coset under the groups `classUnipotent₀` of the
 classes `c` and `c'`, then `δ` and `γ` have the same matrix of products of the frame with its
@@ -261,7 +259,6 @@ lemma IsLatticeTranslate.frameX₀Part_eq {p p₀ : S.G E} {q : Matrix 𝔰.κ (
         S.realM v ^ (𝔰.ϱ - initialIsotropicIndex j l) / √S.N := by simp [basisScale]
     have h_sqrt : (S.N : ℂ) = √S.N * √S.N := by
       rw [← Complex.ofReal_mul, mul_self_sqrt S.N.cast_nonneg, Complex.ofReal_natCast]
-    have h_ne : (√S.N : ℂ) ≠ 0 := by simp [Nat.Prime.ne_zero]
     simp only [realFrameGram_ratToInf, basisScale_besselFrame, h_scale, val_castSucc]
     push_cast
     rw [h_sqrt]
@@ -530,9 +527,7 @@ lemma HasCellRank.exists_majorant_lintegral_le_kernelBound [S.IsAdmissible]
         .ofReal ((volumeRatio g (y v))⁻¹ ^ (𝔰.k + min 𝔰.ϱ j)) ≤ φ A := by
   have h_box : y v ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hy v
   have h_cut : InCut (y v) S.b := inCut_of_mem_boxedPoints hy v
-  have h_seven : 7 ≤ 𝔰.k := by
-    have h_base : 2 ^ 9 ≤ (2 * 𝔰.ϱ + 2) ^ 9 := Nat.pow_le_pow_left (by lia) 9
-    grind [S.pow_le_k]
+  have h_seven : 7 ≤ 𝔰.k := by grind [S.pow_le_k]
   obtain ⟨φ₀, h_meas, h_int, h_le⟩ := exists_majorant_volumeRatio_inv_pow (min_le_left 𝔰.ϱ j)
     h_box h_cut j.is_le (hij := rfl) h_seven hg₀_gram hg₀_pair (h_rank.det_subframeBlock_ne_zero v)
   -- Pass to the parameters of the shift; the term `+ 0` is the form that
@@ -676,7 +671,6 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
         ((S.b ^ 13 / S.M ^ 2) ^ min 𝔰.ϱ j * S.N ^ (j - 𝔰.ϱ) /
           ‖Φ v (leadingMinor (S.frameProducts γ) j)‖) ^ 𝔰.k := by
   have hb : 2 ≤ S.b := two_le_b
-  have hM : 2 ≤ S.M := two_le_M
   have hN : 0 < S.N := S.N_prime.pos
   have hδ : 0 < ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ := by
     simpa using h_rank.leadingMinor_ne_zero
@@ -883,8 +877,7 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
       simp (disch := positivity) only [← ofReal_mul, ← hd, le_refl]
     _ = _ := by
       simp only [div_pow, inv_pow]
-      congr 1
-      field_simp
+      grind
 
 /-- **Schur's test.** Let `S` be admissible data over a CM field `E` with a primitive 5040th root of
 unity, with size parameter `b`, `M = p₀ p₁` and `k = dim X₀`. Let `γ` have cell rank `j ≥ 1` and lie
@@ -981,7 +974,6 @@ lemma tsum_amplitudeMajorant_orbit_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 
       S.amplitudeMajorant .cut c c' δ ≤
       .ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' γ)) := by
   classical
-  have hτ : 2 ≤ S.tailScale := two_le_tailScale
   have h_identityMoment_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_rankMoment_nonneg : 0 ≤ S.cellRankSecondMoment j := cellRankSecondMoment_nonneg j
   have hV : 0 < S.unipotentCovolume := S.unipotentCovolume_pos

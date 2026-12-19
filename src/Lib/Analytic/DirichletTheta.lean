@@ -5,7 +5,6 @@ import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.GaussianTheta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
@@ -112,9 +111,8 @@ lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.v
   rw [TauCeti.gaussianMellin_eq ((neg_nonpos.2 (Nat.cast_nonneg _)).trans_lt hs), Gammaℝ_def]
   ring
 
-/-- Integration term by term: if `|c(n)| ≤ 1` and `re s > 1`, the Mellin transform of
-`∑_{n ≥ 1} c(n) w(n u)` at `s` is `Γ_j(s) L(s, c)`, where `Γ_j` is the Mellin transform of the
-weight `w(z) = z ^ j e^(-π z²)`. -/
+/-- For `|c(n)| ≤ 1` and `re s > 1`, the Mellin transform of
+`∑_{n ≥ 1} c(n) w(n u)` at `s` is `Γ_j(s) L(s, c)`. -/
 lemma mellin_gaussianTheta (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
     mellin (gaussianTheta j c) s = gaussianMellin j s * LSeries c s := by
   -- Bounded coefficients give absolute convergence of the Dirichlet series for `re s > 1`.
@@ -277,8 +275,7 @@ lemma gaussianTheta_poisson_summation (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) 
     two_mul_gaussianTheta _ h_parity_dual h_zero_dual
       (hasSum_invDFT_mul_gaussianMonomial χ h_dual)
   have h_eq : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹ =
-      I ^ j.val * t * gaussianTheta j (fun n : ℕ ↦ χ n) t := by
-    linear_combination h_sum_dual / 2 - I ^ j.val * t / 2 * h_sum
+      I ^ j.val * t * gaussianTheta j (fun n : ℕ ↦ χ n) t := by grind
   rw [h_eq]
   simp [abs_of_pos ht]
 

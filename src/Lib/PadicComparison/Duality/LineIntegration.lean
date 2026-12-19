@@ -207,11 +207,7 @@ lemma isZariskiLocallyTop_preimage_topLocus_inf_sup
   -- if `L` and `J` both lay in `m`, then at `c'` the family `L'` would agree with `L` and be zero
   have h_not : ¬L.ideal c ≤ m ∨ ¬J.ideal c ≤ m := by
     refine not_and_or.1 fun ⟨hL_le, hJ_le⟩ ↦ hm.ne_top ?_
-    have hL_eq : L.ideal c' = L'.ideal c' := h_eq c' ((bot_iff J).2 hJ_le)
-    have hL'_bot : L'.ideal c' = ⊥ := by
-      rw [← hL_eq]
-      exact (bot_iff L).2 hL_le
-    exact eq_top_mono ((bot_iff L').1 hL'_bot) hL'_top
+    grind
   rcases h_not with hL | hJ
   · obtain ⟨a, ha, h_top⟩ := L.exists_notMem_eq_top hL
     exact ⟨a, ha, fun B f hf ↦ ⟨Subtype.prop _, .inl (h_top B f hf)⟩⟩

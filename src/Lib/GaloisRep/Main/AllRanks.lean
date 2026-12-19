@@ -548,7 +548,7 @@ lemma New.GaloisRep.sphericalCompat_std {ℓ : ℕ} {E n : Type} [ThePrime ℓ] 
   let R (i : Fin 2) (w : FinPlace E) : ℂ[X] := ∏ l : Fin t, (X - C (heckeCoeff (θ i l).val.1 ∅ w))
   choose ρ hρ hρ_loc using fun i : Fin 2 ↦
     exists_attached_mul_prod_X_sub_C (ℓ := ℓ) (hμ i) hc_le hf hP w t (Nat.lt_add_one _)
-      ⟨card n, by omega⟩
+      ⟨card n, by lia⟩
   obtain ⟨hf_ne, hf_hecke⟩ := hP
   -- Most Frobenii lie at split places where `f` has the polynomial `P`, and there the avatars of
   -- the characters take the Hecke values.
@@ -717,8 +717,7 @@ lemma heckeFun_mem_localGroupAlgebra {G : Type*} [Group G] (hw : w.IsSplit)
 private lemma mem_eigenformsAt_iff : f ∈ eigenformsAt V κ w t ↔ ∀ hw : w.IsSplit,
     f ∈ sphericalAt (V.formTranslation κ) w ∧
       ∀ j : ℕ, heckeSplit (V.formTranslation κ) hw j f = t j • f := by
-  simp only [eigenformsAt, Submodule.mem_iInf, Submodule.mem_inf, LinearMap.mem_eqLocus,
-    LinearMap.smul_apply, LinearMap.id_apply]
+  simp [eigenformsAt]
 
 /-- A form in `eigenformsAt V κ w t`, for a split place `w`, has the Hecke polynomial
 `heckePoly w.q (card n) t` at `w`. -/

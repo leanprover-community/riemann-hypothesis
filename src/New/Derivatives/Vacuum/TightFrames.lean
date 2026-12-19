@@ -523,8 +523,7 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
     simp only [truncFinset, LinearMap.coe_mk, AddHom.coe_mk, map_sum, coeff_rename]
     refine sum_congr rfl fun d _ ↦ ?_
     rw [MvPolynomial.eval_monomial, coeff_rescale, mul_comm]
-  have h_trunc : S.truncFinset ℂ A = T.truncFinset ℂ A :=
-    MvPolynomial.funext fun v ↦ by rw [h_eval, h_eval, h_line]
+  have h_trunc : S.truncFinset ℂ A = T.truncFinset ℂ A := MvPolynomial.funext fun v ↦ by simp_all
   rw [← coeff_truncFinset_of_mem S hα, ← coeff_truncFinset_of_mem T hα, h_trunc]
 
 /-- At `z = 0`, the Gaussian exponential factor in `entireTheta` becomes `1`, so `entireTheta f 0`
@@ -891,9 +890,7 @@ lemma normalizedShift_prod_comp_of_mem_lattice
     ext z
     rw [thetaShift_prod, Finset.prod_apply, Pi.smul_apply, smul_eq_mul, Finset.prod_apply, ← hχ,
       ← prod_mul_distrib]
-    refine prod_congr rfl fun i _ ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply]
-    exact congrFun (hf i (A i u) (hu i)) (A i z)
+    simp_all
   change χ⁻¹ • B.thetaShift u (∏ i, f i ∘ A i) = _
   rw [h_shift, inv_smul_smul₀ (show χ ≠ 0 from exp_ne_zero _)]
 
@@ -979,7 +976,6 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
   generalize hb : a / conj (δ : ℂ) = b
   have hδ : conj (δ : ℂ) ≠ 0 := right_ne_zero_of_mul (hN.trans_ne (Nat.cast_ne_zero.2 hN_ne))
   obtain rfl : a = b * conj (δ : ℂ) := (div_eq_iff hδ).1 hb
-  obtain rfl : ε = 1 := hV.signs_eq_one
   let A (i : I × n) : (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
     resolutionLinearForm (b / P.areaScale) w i
   let B := sumPullForm C m A
@@ -995,10 +991,7 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
       rintro - ⟨γ, hγ, rfl⟩
       exact resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
-    (Φ 1).injective <| by
-      rw [map_mul, ← map_star_CM, P.phi_algebraMap s 1, P.phi_algebraMap s 1, coe_star_eq_conj,
-        map_natCast]
-      exact hN
+    (Φ 1).injective <| by simp_all
   obtain ⟨F, hF, hΘ⟩ : ∃ F ∈ V.finitePart, entireTheta F = S :=
     V.exists_entireTheta_eq_of_isThetaFunction (coe_mem_Ô (algebraMap _ _ δ)) hN_ne hN_E hS_theta
   -- Translation by the finite image of `γ` shifts the factor `i` of `entireTheta F` by

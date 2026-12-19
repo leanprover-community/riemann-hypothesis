@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Category.Grp.Ulift
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Etale.Weakly
@@ -15,8 +14,6 @@ public import Lib.Cohomology.TorsionTheories
 public import Lib.PadicComparison.Descent.AlmostDescent
 public import Lib.PadicComparison.HodgeTate.GenericFibre
 public import Lib.PadicHodge.ArtinSchreierSequence
-import Lib.PadicComparison.Completion
-import Lib.PadicComparison.Descent.TestCovers
 public import Lib.PadicComparison.Primitive.TiltProducts
 
 /-!
@@ -139,14 +136,12 @@ lemma exists_isReductionMod_wittOfMaxIdeal {p : ℕ} [ThePrime p] :
   have h_zero_iff : c ⟨x, hx⟩ = 0 ↔ x ∈ Set.range fun y : Ainf ↦ p • y :=
     Subtype.ext_iff.trans (h_mod.right x)
   refine h_zero_iff.trans ?_
-  suffices h_iff : (∃ y : Ainf, p * y = x) ↔ ∃ y ∈ wittOfMaxIdeal, p * y = x by
-    simpa [Subtype.ext_iff] using h_iff
+  suffices h_iff : (∃ y : Ainf, p * y = x) ↔ ∃ y ∈ wittOfMaxIdeal, p * y = x by simp_all
   constructor
   · rintro ⟨y, rfl⟩
     -- The Witt vectors of the residue field form a domain, and `p` is nonzero there.
     exact ⟨y, by simpa [wittOfMaxIdeal, p_ne_zero] using hx, rfl⟩
-  · rintro ⟨y, -, rfl⟩
-    exact ⟨y, rfl⟩
+  · grind
 
 /-- There are `S`-linear maps between `S ⊗ W(𝔪)` and `S`, with `W(𝔪) = wittOfMaxIdeal`, that compose
 to `τ` in both orders: `s ⊗ w ↦ w s` and `s ↦ s ⊗ τ`. -/

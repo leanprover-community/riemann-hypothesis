@@ -420,7 +420,7 @@ lemma apply_smul_wittPairing_mem_hodgeFil {n : ℤ} {x : L.Ambient}
     have hβ (t' : Rep.of (overZp L.ρ)) :
         β (A.letterProj j (.mk 1 t)) (.mk 1 t') ∈ hodgeFil (-u) := by
       simpa [β, wittPairing_letterProj_left] using hu.2 (b t t')
-    exact hodgeFil_anti (by omega) (h_fil (β (A.letterProj j (.mk 1 t))) (-u) hβ)
+    exact hodgeFil_anti (by lia) (h_fil (β (A.letterProj j (.mk 1 t))) (-u) hβ)
   exact h_terms κ ν hν σ hσ hσ_type
 
 /-- The extension `wittPairing b` of a bilinear map `b` of lattices maps

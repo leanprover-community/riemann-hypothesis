@@ -43,6 +43,8 @@ Notions from other files:
 
 noncomputable section
 
+open TauCeti (GridPath TwoGridPath)
+
 namespace New.Data
 
 open MeasureTheory Fintype Function Exchange Finset Space Matrix Submodule
@@ -478,9 +480,7 @@ lemma isTurn_diagonalCorner (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1
     obtain ⟨h_end, h_diag⟩ := hg
     refine ⟨update (update g (false, j, j) k) (true, j, j) (blockInlGL (D.gridDiagEquiv j) k),
       ⟨fun z ↦ ?_, fun a ↦ ?_⟩, ?_, by simp, fun p hp hp' ↦ ?_⟩
-    · have h_ne (b : Bool) : (z, 0, D.m) ≠ (b, j, j) := by grind
-      rw [update_of_ne (h_ne true), update_of_ne (h_ne false)]
-      exact h_end z
+    · grind
     · obtain rfl | ha := eq_or_ne a j
       · simp
       · simpa [ha] using h_diag a

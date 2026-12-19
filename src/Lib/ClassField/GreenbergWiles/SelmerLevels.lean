@@ -6,7 +6,6 @@ public import Lib.ClassField.Local.ArtinMap
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.LocalDuality.KummerFiniteness
-import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
@@ -113,7 +112,8 @@ instance : MulAction G (PlaceAboveLevel N) :=
     -- on the infinite places `G` acts through the automorphisms of `Ω` over `ℚ`
     (.compHom _ (toAlgAut G ℚ Ω))
 
-instance (Q : Subgroup G) [Q.Normal] : MulAction (G ⧸ Q) (MulAction.orbitRel.Quotient Q X) where
+instance mulActionQuotientOrbitRel (Q : Subgroup G) [Q.Normal] :
+    MulAction (G ⧸ Q) (MulAction.orbitRel.Quotient Q X) where
   -- if `a` and `b` are in one coset and `q • y = x`, then `a * q * b⁻¹` lies in `Q` and carries
   -- `b • y` to `a • x`
   smul :=
@@ -586,8 +586,7 @@ lemma PlaceAboveLevel.bijective_orbits {A : FinPlace K → ClosurePlace}
       have h_under :
           (liftInfinite w).comap (algebraMap K Ω) = (liftInfinite v).comap (algebraMap K Ω) :=
         InfinitePlace.mem_orbit_iff.1 ⟨MulSemiringAction.toAlgEquiv K Ω g, h_smul⟩
-      rw [comap_lift, comap_lift] at h_under
-      rw [h_under]
+      simp_all
   · -- Surjectivity: `G` is transitive on the places of `Ω` over a given place of `K`.
     rintro ⟨⟨B, hB⟩ | u⟩
     · obtain ⟨v, hv⟩ : ∃ v : FinPlace K, IsPlaceOver B v :=

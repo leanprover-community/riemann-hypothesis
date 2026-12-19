@@ -4,8 +4,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.RingTheory.PiTensorProduct
 public import Mathlib.Topology.Algebra.Group.Matrix -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Topology
 public import Lib.Adelic.Adeles.Basic
@@ -330,9 +328,7 @@ lemma singleGL_mul_star_singleGL_inv_mem_U (hw : w.IsSplit) (g : GL n (LocField 
   refine GL_ext_evalAt fun u ↦ ?_
   rcases eq_or_ne u w with rfl | hu
   · simp [ha, hw]
-  rcases eq_or_ne (star u) w with rfl | hu_star
-  · simp [ha, hu]
-  · simp [ha, hu, hu_star]
+  simp_all
 
 /-- For a split place w, the homomorphism GL_n(E_w) → G_f sending g to the unitary element with
 component g at w, the inverse conjugate transpose of g at w̄, and 1 at all other places. -/
@@ -493,8 +489,6 @@ lemma G.continuous_adeleMatrix : Continuous (adeleMatrix : G E s → Matrix n n 
     fun_prop
   · change Continuous fun g : G E s ↦ g.2.val i j
     fun_prop
-
-instance : PolishSpace (GL n (𝔸f E)) where
 
 deriving instance LocallyCompactSpace, BorelSpace, IsTopologicalGroup for Gf E n, G E s
 

@@ -98,7 +98,7 @@ lemma HasCellRank.exists_isotropic_inter_vector (hj : S.HasCellRank j γ) (d : F
       (frameImage_mulVec _ x).symm.trans hxy.symm
     refine ⟨x, y, hx_top, hy_top, fun a ha ↦ ?_, h_frame⟩
     simpa using hx a.castSucc ha
-  · exact ⟨0, 0, rfl, rfl, fun a ha ↦ by omega, by simp⟩
+  · exact ⟨0, 0, rfl, rfl, fun a ha ↦ by lia, by simp⟩
 
 /-- For filling data `S` of shape `𝔰` over a CM field `E`, let `γ` have cell rank `j`, let `A` be
 the span of the isotropic basis vectors `e₁, …, e_ϱ`, let `w` lie in `link γ`, and let

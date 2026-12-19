@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.AutomorphicForms.Cuspidality
@@ -441,7 +440,8 @@ theorem exists_norm_partialKernel_spanStabilizer_le (he : IsCuspKernel B k) {J :
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq,
       mul_mem_cancel_left (mem_spanStabilizer_of_mem_dilationGroup hν)]
     exact and_congr_right fun hγ ↦ by
-        rw [A.isIsotropicFrame.charpoly_radical_mul hν hγ]; exact Iff.rfl
+        rw [A.isIsotropicFrame.charpoly_radical_mul hν hγ]
+        simp
   -- As a function of `g`, the partial kernel is bounded, of level `J` and fixed by `k`, hence
   -- continuous.
   let F (g : G E s) : ℂ := V.partialKernel k φ Z g x

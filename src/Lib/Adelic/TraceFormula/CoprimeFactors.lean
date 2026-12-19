@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Algebra.Polynomial.AlgebraMap
@@ -681,8 +680,7 @@ lemma sum_indicator_iwasawaSet_mul_eq_zero {ε : Matrix n n (LocField w)} (hε :
             (ofSplitPlace hw u)⁻¹) * (ofSplitPlace hw k)⁻¹) := by
           simp only [map_mul, _root_.mul_inv_rev, mul_assoc]
       _ = φ (ofSplitPlace hw u * (y * ofSplitPlace hw (radicalHom hε (κ i))) *
-        (ofSplitPlace hw u)⁻¹) := by
-          rw [h_inv k hk, h_conj]
+        (ofSplitPlace hw u)⁻¹) := by simp_all
       _ = φ (ofSplitPlace hw u * y * (ofSplitPlace hw u)⁻¹ * ofSplitPlace hw
         (radicalHom hε (κ i))) := by
           simp only [mul_assoc, h_comm.eq]

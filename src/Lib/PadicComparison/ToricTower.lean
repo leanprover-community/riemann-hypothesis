@@ -8,7 +8,6 @@ import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Order.Star.Rat
 public import Lib.PadicComparison.Descent.AlmostDescent
-import Lib.PadicComparison.Descent.TestCovers
 public import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
@@ -133,8 +132,7 @@ lemma TimesBNat.isLine_fst {X : C ⥤ Type 1} :
     rintro ⟨g₁, g₂⟩ ⟨h_image, h_comp⟩
     -- the second coordinate of the image of `(y, 0)` is `0` shifted by `g₂`, which is `g₂`
     have h_snd : g₂ = k := congrArg (fun p ↦ p.snd.down) h_image
-    have h_fst : g₁ = f := by simpa using h_comp
-    rw [h_fst, h_snd]
+    simp_all
   · -- the coefficients are pulled back along the identity of `A`
     simpa [Function.id_def] using bijective_id
 
@@ -311,9 +309,7 @@ private lemma wangPow_comp_homOfValue {A : C} {q : Y ⟶ TimesBNat.fst C ⋙ rep
   have r_app : (homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) (F'.map i y)).app D
       (.of (x, k)) = F'.map (e.inv.app D.1 x).down (F'.map i y) := homOfValue_app ..
   change F'.map (ψ.map (q.app D ((shiftEnd Y k.down).asHom.app D.1 x)).down) y = _
-  calc
-    _ = F'.map (i ≫ (e.inv.app D.1 x).down) y := by rw [h_shift, h_comp]
-    _ = _ := (F'.map_comp_apply _ _ _).trans r_app.symm
+  simp_all
 
 end TimesBNat
 

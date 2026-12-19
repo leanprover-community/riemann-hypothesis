@@ -345,8 +345,7 @@ lemma form_eq_zero_of_mem_inertiaGroup
       unitsRep (s.φ 1 * (1 * s.φ 1 * 1⁻¹)) y = unitsRep (s.φ τ) y := by
     have h_coset : ((s.φ 1 * (1 * s.φ 1 * 1⁻¹) : Gal(Ω/K)) : Gal(Ω/K) ⧸ O.toSubgroup) =
         ↑(1 : Gal(Ω/K)) := by simp [φ_one]
-    rw [← hO _ _ (φ_coset τ hτU) y hy, τ_fix y hy, ← hO _ _ h_coset y hy]
-    simp
+    grind
   simpa [D.form_one_eq_zero hS hO φ_coset hγ hν] using D.form_eq_add hS hγ hν hφ a
 
 /-- Given a split-place family `s'` extending `s` by extra split primes indexed by `J`, with tame

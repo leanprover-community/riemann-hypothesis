@@ -575,8 +575,6 @@ lemma mainSecondMoment_div_identitySecondMoment_eq :
   have h_rank : D.shape.r = D.r := D.card_rowIndex
   have card_image_ne_zero : (Nat.card (D.filling.reducedImage besselH) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have h_dim : (D.filling.sourceDim : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.mul_pos Fintype.card_pos Fintype.card_pos).ne'
   calc
     _ = D.filling.sourceDim / (Nat.card (D.filling.reducedImage besselS) *
         (D.filling.besselDegree * mass D.E D.r)) := by
@@ -645,7 +643,7 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   -- Expand the logarithms and the sums: `sum_range_sub` telescopes the mass terms, and
   -- `sum_range_id` evaluates the sums of the indices. What is left is linear in the logarithms, in
   -- the sums of `log i!` and in `log b`.
-  simp (disch := intros; first | positivity | omega) only [log_div, log_mul, log_pow, log_sqrt,
+  simp (disch := intros; first | positivity | lia) only [log_div, log_mul, log_pow, log_sqrt,
     sum_add_distrib, sum_const, Finset.card_range, nsmul_eq_mul, sum_range_id,
     ← Nat.choose_two_right, card_univ, logLevelTarget, New.Parameters.logLevelMin,
     abs_le, ↓sum_Ico_eq_sub, Set.mem_Icc, sum_sub_distrib, ← mul_sum,
@@ -680,20 +678,17 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc :
   obtain ⟨_, _⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
   constructor
   · rw [← log_le_log_iff (by positivity) ratio_pos, log_pow, log_exp]
-    push_cast
-    linarith
+    grind
   · rw [← log_le_log_iff ratio_pos (by positivity), log_pow, log_div M_pos.ne' (by positivity),
       log_pow, log_exp]
-    push_cast
-    linarith
+    grind
 
 /-- The prime level `N` is at most `b ^ (60 n)`, where `n` is `D.shape.n`. -/
 lemma N_le_pow : (D.N : ℝ) ≤ D.b ^ (60 * D.shape.n) := by
   have h_log : log D.N ≤ 30 * (2 * D.ϱ + 2) * D.logB := by
     simpa [D.m_eq_two_mul_varrho_add_two] using D.log_N_mem_Icc.2
   rw [← log_le_log_iff (Nat.cast_pos.2 D.N_prime.pos) (by positivity), log_pow, log_exp]
-  push_cast
-  linarith
+  grind
 
 /-- Replacing `N ^ k` by `N ^ k - 1` loses at most the factor `b`, as both `b` and `N ^ k` are at
 least `2`. -/

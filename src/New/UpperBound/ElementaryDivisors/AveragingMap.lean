@@ -129,9 +129,7 @@ lemma frobContraction_evalAtOne (r ℓ : ℕ) (z : O) :
     rw [T.substitutionOperator_map_eq_conj ev (one_mem _), inv_one, MonoidHom.map_one,
       Matrix.one_mul, Matrix.mul_one]
     have h_fn : (fun s d ↦ T.letterConj 1 s ((T.frobGenericMatrix s d).map ev)) =
-        fun _ _ ↦ 1 := by
-      funext s d
-      rw [h_factor, MonoidHom.map_one]
+        fun _ _ ↦ 1 := by simp_all
     rw [h_fn, substitutionOperator_one]
   ext β β'
   rw [frobContraction, Matrix.map_apply, tensorDual_evalAtOne, ZMod.card, Matrix.smul_apply,
@@ -298,8 +296,7 @@ lemma conjSubst_contractOtherCopies_one {g : GL (Fin k) W}
   have h_mul : (T.letterRep n g⁻¹ *ᵥ T.letterRep n g *ᵥ v) γ = v γ := by
     rw [mulVec_mulVec, ← MonoidHom.map_mul, inv_mul_cancel, MonoidHom.map_one, one_mulVec]
   rw [h_lhs, ← h_mul, coeff_sum, mulVec, dotProduct]
-  refine sum_congr rfl fun β _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, h_frame]
+  simp_all
 
 end ContractOtherCopies
 
@@ -362,8 +359,7 @@ lemma abs_weight_div_sub_defect_le [IsDomain O] [CharZero O] {a r : Fin k} {ℓ 
       (T.embedding i) T.prime.pos hp (rootVector a r) (hl i) h_ne)
   have h_weight : T.copyWeight ℓ a r j ν =
       ((ν.curry j).weight (fun v : Fin k × Fin k ↦ rootVector a r v.1) : ℤ) / T.P ^ ℓ := by
-    rw [copyWeight,
-      Finset.sum_eq_zero fun i hi ↦ by rw [h_balanced i hi, sub_self, mul_zero], add_zero]
+    rw [copyWeight, Finset.sum_eq_zero fun i hi ↦ by simp_all, add_zero]
   rw [← h_weight, abs_sub_comm]
   exact T.abs_defect_sub_copyWeight_le ha j h_size hℓ g hν
 
@@ -398,18 +394,8 @@ lemma lt_weight_and_lt_defect_of_not_dvd_coeff_contractOtherCopies [IsDomain O] 
       2 * defectThreshold k c < wt / (T.P : ℝ) ^ ℓ := by
     rw [lt_div_iff₀ (pow_pos (zero_lt_one.trans T.one_lt_P) ℓ), ← Int.cast_lt (R := ℝ),
       Int.cast_mul, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_natCast, Int.cast_ofNat]
-  obtain ⟨h_lower, h_upper⟩ :=
-    abs_le.1 (T.abs_weight_div_sub_defect_le hp ha h_size hℓ hl h_coeff)
-  rw [h_bad_iff]
-  have h3 : (3 : ℝ) * defectThreshold k c = 2 * defectThreshold k c + defectThreshold k c := by
-    rw [← Nat.cast_ofNat (n := 3), show (3 : ℕ) = 2 + 1 from rfl, Nat.cast_add, Nat.cast_ofNat,
-      Nat.cast_one, add_mul, one_mul]
-  refine ⟨fun h1 ↦ lt_of_add_lt_add_right (a := (defectThreshold k c : ℝ)) ?_,
-    fun h2 ↦ lt_of_add_lt_add_left (a := (defectThreshold k c : ℝ)) ?_⟩
-  · rw [← h3]
-    exact h1.trans_le (neg_le_sub_iff_le_add.1 h_lower)
-  · rw [← two_mul]
-    exact h2.trans_le (sub_le_iff_le_add.1 h_upper)
+  obtain ⟨h_lower, h_upper⟩ := abs_le.1 (T.abs_weight_div_sub_defect_le hp ha h_size hℓ hl h_coeff)
+  grind
 
 /-! ### The averaging map -/
 
@@ -589,11 +575,8 @@ theorem exists_average_mem_defectConditions_and_dvd_sub [IsDomain O] [CharZero O
       ∀ (h : Exponents N k n → O), ∀ h' ∈ T.allEdgesForms k n r,
         T.sqrtPrime ^ c ∣ h' ⬝ᵥ (b * Av *ᵥ h) -
           (T.p : O) ^ (N * T.multinomialExponent k) * h' ⬝ᵥ (b * h) := by
-  have h_eq : N * n * k * (ℓ + 2) = N * k * (ℓ + 2) * n := by
-    rw [mul_right_comm N n k, mul_right_comm (N * k) n (ℓ + 2)]
-  have h_small : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ := by
-    rw [h_eq]
-    exact ((Nat.le_add_right _ n).trans (Nat.le_add_right _ k)).trans h_size.le
+  have h_eq : N * n * k * (ℓ + 2) = N * k * (ℓ + 2) * n := by grind
+  have h_small : N * n * k * (ℓ + 2) ≤ T.P ^ ℓ := by grind
   have hℓ_le : ℓ ≤ N := hℓ ▸ Nat.le_add_right ℓ ℓ
   -- `D` bounds the degree in one copy; it is small against `P ^ N`, so the averages exist.
   let D : ℕ := N * n * k * (ℓ + 2) * T.P ^ ℓ

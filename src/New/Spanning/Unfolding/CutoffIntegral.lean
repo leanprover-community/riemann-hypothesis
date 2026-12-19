@@ -11,6 +11,7 @@ import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.Weil.Construction.FiniteMultiplier
 import New.Spanning.Unfolding.Packing
 import New.Spanning.Unfolding.ReducedPoints
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # The Bessel kernel and the integral of a class cutoff over the real unipotent group
@@ -311,7 +312,7 @@ private lemma freeEntry_cross_eq_zero
     (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1)) (a : Fin 𝔰.ϱ) :
     ∀ i, ¬IsFreeEntry (a, i) → ∀ j, IsFreeEntry (a, j) → b i j = 0 := by
   simp [Matrix.one_apply, hb]
-  omega
+  lia
 
 open scoped Classical in
 /-- If `b` differs from the identity only in its middle block, then its square block on the free

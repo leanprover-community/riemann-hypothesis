@@ -10,7 +10,6 @@ public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Shimura.Uniformisation.BallModel
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Geometry.SerreTheorem
-import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.ArcExtension
 
 /-!
@@ -400,9 +399,8 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
     -- in particular on the orbit of the reduction of `expMap 0`.
     have hw_β (i : D.dualTorsion) (z : W) (hz : a.θ z i ≠ 0) :
         (w () : y.lineBundle.H0 O).val i (.of ℂ) (atGeneric a.uniformisation.expMap z) =
-          algebraMap O ℂ β * f z / a.θ z i := by rw [hw () i z hz, hβ]
-    have h_eq : Λ (w ()) = β • ω :=
-      a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (w ()) β hw_β
+          algebraMap O ℂ β * f z / a.θ z i := by simp_all
+    have h_eq : Λ (w ()) = β • ω := a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (w ()) β hw_β
     obtain ⟨b, -, _j, i, h_ne⟩ := h_orbit _ (specMap (residue O) ≫ (a.uniformisation.expMap 0).left)
     exact h_ne (a.val_residue_translation_eq_zero_of_pullSections_eq_smul hc0 ω (w ())
       (h_nonunit (w ()) β h_eq) h_eq b i)

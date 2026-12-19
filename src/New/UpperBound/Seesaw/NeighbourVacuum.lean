@@ -3,7 +3,6 @@ module
 public import New.UpperBound.Seesaw.NeighbourLattice
 public import Lib.Weil.DualPair.TwoEdges
 public import New.UpperBound.Objects.Columns
-import New.UpperBound.Seesaw.EdgePairEvaluation
 
 /-!
 # The vacuum of the neighbour lattice
@@ -269,9 +268,8 @@ lemma arrowTensor_doubleLiftGluing (hπ : IsSplitSquarefree P (N : E) π)
         semichar (fun q : X' × (X ⊕ Unit) ↦ neighbourTranslation X X'' y (Sum.inl q.2, q.1)) = 1 :=
       semichar_eq_one_of_smul_eq hπ <|
         funext fun q ↦ congrFun (star_idem_smul_neighbourTranslation y) (Sum.inl q.2, q.1)
-    simp only [doubleLiftGluing, LinearMap.sum_apply, map_sum, map_tmul, arrowTensor_tmul,
-      finHeisenbergOp_arrowProduct, h_column, h_row, h_phase, one_pow, one_smul,
-      heisenbergFinPart_apply_coe]
+    simp [doubleLiftGluing, LinearMap.sum_apply, arrowTensor_tmul, finHeisenbergOp_arrowProduct,
+      h_column, h_row, h_phase]
 
 open scoped Classical in
 /-- Let `N` be a prime that splits as `N = π π̄`, where `π` is a uniformiser at the places of `P`

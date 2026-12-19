@@ -1,8 +1,6 @@
 module
 
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
@@ -199,9 +197,7 @@ private lemma exists_quad_congr_mod_q₁ :
   obtain ⟨y, hy⟩ := Finite.surjective_of_injective h_inj (-1 : ZMod N)
   have h_dvd : N ∣ n * y.val ^ 2 + y.val + 1 := by
     rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
-    linear_combination hy
+    simp_all
   obtain ⟨e, he⟩ := h_dvd
   exact ⟨y.val, y.val_lt, e, he⟩
 

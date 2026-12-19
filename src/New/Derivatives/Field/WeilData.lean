@@ -158,17 +158,11 @@ lemma nonempty_infinitePlace_equiv_finPlace (hp_mod : p ≡ 1 [MOD P.q₁ s * P.
   · -- `place u = place v` makes `v • w` equal to `u • w` or to its conjugate
     have place_eq : place u = place v := congrArg Subtype.val huv
     have h_or : v • w = u • w ∨ v • w = star (u • w) := by
-      rcases place_cases u with hu | hu <;> rcases place_cases v with hv | hv
-      · exact .inl (by rw [← hu, place_eq, hv])
-      · exact .inr (by rw [← hu, place_eq, hv, star_star])
-      · exact .inr (by rw [← hu, place_eq, hv])
-      · exact .inl (star_injective (by rw [← hu, place_eq, hv]))
+      rcases place_cases u with hu | hu <;> rcases place_cases v with hv | hv <;> simp_all
     exact eq_of_smul_eq_or_smul_eq_star hp_mod hw h_or
   · -- `w'` is `v • w` or its conjugate for some `v`, and `a` lies in just one of the two
     obtain ⟨w', ha_mem, hp_mem⟩ := w'
-    obtain ⟨v, rfl | rfl⟩ := exists_smul_eq_or_star hw hp_mem
-    · exact ⟨v, Subtype.ext (ite_eq_left ha_mem)⟩
-    · exact ⟨v, Subtype.ext (ite_eq_right ((star_iff v).1 ha_mem))⟩
+    obtain ⟨v, rfl | rfl⟩ := exists_smul_eq_or_star hw hp_mem <;> grind
 
 end SplitPrimes
 

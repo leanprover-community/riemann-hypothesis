@@ -10,7 +10,6 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.FinEquiv
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.Adelic.Adeles.LocalFactors
-import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.Algebra.ValuativeIntegrality
 import Lib.General.NumberTheory.FrobeniusOrbits
 
@@ -202,8 +201,7 @@ lemma stickelberger (hB : B.valuation p < 1) {ψ : AddChar (ZMod p) (𝓞 Ω)}
     refine hv.exists_ordRat_eq_intCast (Γ := Gal(Ω/ℚ)) fun σ hσ ↦ ?_
     have hK_inert (s : ZMod r) : galUnitsRep σ (g s) = K σ s + g s := by
       simp [hK, cyclotomicCharMod_eq_one_of_mem_inertiaGroup hσ, h_cop.valuation_eq_one hB]
-    simp only [map_sub, map_add, hK_inert]
-    abel
+    grind
   -- So the class of `ord (g t)` in `ℚ/ℤ` is additive in `t`.
   have S_add (a b : ZMod r) :
       QZ.mk (ordRat ℚ B (g (a + b))) = QZ.mk (ordRat ℚ B (g a)) + QZ.mk (ordRat ℚ B (g b)) := by

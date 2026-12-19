@@ -689,11 +689,9 @@ private lemma val_thetaShift_div_lt_one_of_scaled_lt_one
   -- unit.
   have h_cross : scaled d (c d) * (B.thetaShift u (ballMap w₀) (pt b) / s b) =
       scaled d w₀ * (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-    simp only [hp_eq, h_quasi, h_shift_val]
-    ring
+    grind
   calc
-    _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by
-      rw [← map_mul, ← h_cross, map_mul, hc, one_mul]
+    _ = v (scaled d w₀) * v (B.thetaShift u (ballMap (c d)) (pt b) / s b) := by grind
     _ < 1 :=
       mul_lt_one_of_lt_of_le (h_small d)
         (h_int_b _ (G.thetaShift_mem_normBall hu (h_range.le ⟨c d, rfl⟩)))

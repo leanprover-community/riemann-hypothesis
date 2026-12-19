@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
@@ -178,8 +177,7 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   have hA_one : 1 ≤ ‖A.eval 1‖ := by
     -- the two norms differ, so the norm of the sum is their maximum
     have h := norm_add_eq_max_of_norm_ne_norm (h_diff_one.trans_le hA'_one).ne'
-    rw [← eval_add, add_sub_cancel] at h
-    exact h ▸ le_max_of_le_left hA'_one
+    simp_all
   have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
   obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
     (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
@@ -491,8 +489,7 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
   -- and stable under the Hecke operators off `S` and its conjugate, so it is spanned by eigenforms;
   -- these lie in `N`.
   let S : Finset (FinPlace D.E) := Finset.univ.image O.placeAt
-  have hS : (S : Set (FinPlace D.E)) = O.places := by
-    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]
+  have hS : (S : Set (FinPlace D.E)) = O.places := by grind
   let Z' : Submodule ℂ ((stdSpace D.E n).forms (O.columnCount, O.detExp)) := Z.map toSmoothForm
   let τ : Representation ℂ _ ((stdSpace D.E n).forms (O.columnCount, O.detExp)) :=
     (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)

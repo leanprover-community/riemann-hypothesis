@@ -4,7 +4,6 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.PiTensorProduct
 public import Lib.Shimura.Uniformisation.AdelicFrames
@@ -530,8 +529,7 @@ lemma existsUnique_mul_toRealVectors_add_mem [DecidableEq n] {t : RealVectors E 
   obtain ⟨y, hy, rfl⟩ := h_mem.1 hl
   refine ⟨y + y₀, ⟨by simpa [mul_add, add_assoc] using hlF, by simp [hy]⟩, ?_⟩
   rintro y' ⟨hy'F, hy'⟩
-  have hy'_shift : t * toRealVectors (y' - y₀) + (t * toRealVectors y₀ + z) ∈ F := by
-    simpa [mul_sub, ← add_assoc] using hy'F
+  have hy'_shift : t * toRealVectors (y' - y₀) + (t * toRealVectors y₀ + z) ∈ F := by grind
   have h_eq : t * toRealVectors (y' - y₀) = t * toRealVectors y :=
     congrArg Subtype.val (hl_eq ⟨_, h_mem.2 ⟨y' - y₀, by simp [hy'], rfl⟩⟩ hy'_shift)
   exact sub_eq_iff_eq_add.1 (toRealVectors_injective (ht.mul_left_cancel h_eq))

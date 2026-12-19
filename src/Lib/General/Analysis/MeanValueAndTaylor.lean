@@ -95,8 +95,7 @@ lemma le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x
   have h_sup : iSup f ≤ max (|iSup f| / 2) c :=
     Real.iSup_le (fun y ↦ le_max_iff.2 <| h_halve |iSup f| (abs_nonneg _)
       (fun z ↦ (h_le_sup z).trans (le_abs_self _)) y) (le_max_of_le_right hc)
-  have h_sup_le : iSup f ≤ c := by grind
-  exact (h_le_sup x).trans h_sup_le
+  grind
 
 end New
 

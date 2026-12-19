@@ -200,8 +200,7 @@ lemma exists_eq_C_mul_map_residue_ne_zero (g : (intQpBar ℓ)[X]) :
     · exact dvd_iff_ellVal_le.2 (h_min i hi)
     · simp [notMem_support_iff.1 hi]
   obtain ⟨q, hq⟩ : C (g.coeff k) ∣ g := (C_dvd_iff_dvd_coeff (g.coeff k) g).2 h_dvd
-  have h_one : q.coeff k = 1 :=
-    mul_left_cancel₀ (mem_support_iff.1 hk) (by rw [← coeff_C_mul, ← hq, mul_one])
+  have h_one : q.coeff k = 1 := mul_left_cancel₀ (mem_support_iff.1 hk) (by grind)
   refine ⟨g.coeff k, q, hq, support_nonempty.1 ⟨k, by simp [h_one]⟩, le_antisymm ?_ ?_⟩
   · exact le_iInf fun i ↦ (dvd_iff_ellVal_le.1 (h_dvd i)).trans le_self_add
   · simpa using gaussVal_le_coeff (ρ := 0) g k
@@ -380,7 +379,7 @@ lemma exists_one_add_pow_eq {m j : ℕ} (hj : j ∈ Set.Icc 1 m) {x : intQpBar �
       _ ≤ ellVal x'.val * m := by grw [mul_comm, hj_le]
   refine ⟨x', ?_, ?_⟩
   · simpa [g, sub_eq_zero, sub_eq_iff_eq_add', add_comm] using isRoot_of_mem_roots hx'
-  · rw [NNRat.cast_div, NNRat.cast_natCast, ENNReal.coe_div (Nat.cast_ne_zero.2 (by omega))]
+  · rw [NNRat.cast_div, NNRat.cast_natCast, ENNReal.coe_div (Nat.cast_ne_zero.2 (by lia))]
     exact ENNReal.div_le_of_le_mul h_le
 
 /-- If `v(α - 1) ≥ ρ` with `ρ ≤ 1`, where `v` is the valuation `ellVal`, then `∑_{i < ℓ ^ n} α ^ i`
@@ -451,7 +450,7 @@ lemma ellVal_pow_sub_one_le (hρ : ρ < 1) {m j h : ℕ} (hj : j ∈ Set.Icc 1 m
   have h_order : IsPrimitiveRoot ζ (ℓ ^ (k + 1)) := by simpa [hk] using IsPrimitiveRoot.orderOf ζ
   have h_ratio : m * (Nat.totient (ℓ ^ (k + 1)) : ℝ≥0∞)⁻¹ ≤ (ρ : ℝ≥0) := by
     rw [ellVal_sub_one_of_isPrimitiveRoot h_order, NNRat.cast_div, NNRat.cast_natCast,
-      ENNReal.coe_div (Nat.cast_ne_zero.2 (by omega))] at hζρ
+      ENNReal.coe_div (Nat.cast_ne_zero.2 (by lia))] at hζρ
     exact (mul_le_mul_right hζρ _).trans ENNReal.mul_div_le
   have h_lt : m < Nat.totient (ℓ ^ (k + 1)) := by
     have h_lt_one : m / (Nat.totient (ℓ ^ (k + 1)) : ℝ≥0∞) < 1 := h_ratio.trans_lt (mod_cast hρ)

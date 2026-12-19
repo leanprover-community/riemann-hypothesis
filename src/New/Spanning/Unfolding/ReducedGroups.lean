@@ -98,7 +98,7 @@ lemma splitGram_apply_eq_zero {A : Type} [CommRing A] {𝔰 : Shape} (T : 𝔰.F
   case inl.inr.inr | inr.inr.inl =>
     have h_ne : a ≠ b := by
       simp only [BesselIndex.level, Sum.elim_inl, Sum.elim_inr] at h_level
-      omega
+      lia
     simp [splitGram, h_ne]
   case inr.inl.inr.inl => exact absurd (two_mul 𝔰.ϱ).symm h_level
   -- The six remaining blocks are zero.
@@ -117,7 +117,7 @@ lemma splitGram_mul_conjTranspose_mul_splitGram_apply_eq_zero {A : Type} [CommRi
   refine sum_eq_zero fun d _ ↦ sum_eq_zero fun c _ ↦ ?_
   by_cases h_left : BesselIndex.level i + BesselIndex.level c = 2 * 𝔰.ϱ
   · by_cases h_right : BesselIndex.level d + BesselIndex.level j = 2 * 𝔰.ϱ
-    · rw [conjTranspose_apply, hZ d c (by omega), star_zero, mul_zero, zero_mul]
+    · rw [conjTranspose_apply, hZ d c (by lia), star_zero, mul_zero, zero_mul]
     · rw [splitGram_apply_eq_zero T h_right, mul_zero]
   · rw [splitGram_apply_eq_zero T' h_left, zero_mul, zero_mul]
 
@@ -134,8 +134,7 @@ lemma exists_invAdjoint_unitriangular {A : Type} [CommRing A] [StarRing A] {𝔰
   obtain ⟨T', hT'⟩ : ∃ T' : 𝔰.Form A, T * T' = 1 := hT.exists_right_inv
   have h_inv : T.splitGram * T'.splitGram = 1 := splitGram_mul_splitGram_eq_one hT'
   refine ⟨1 + T'.splitGram * (u⁻¹.val - 1)ᴴ * T.splitGram, ?_, fun i j hij ↦ ?_⟩
-  · calc _ = u.valᴴ * (1 + T.splitGram * T'.splitGram * (u⁻¹.val - 1)ᴴ) * T.splitGram := by
-          noncomm_ring
+  · calc _ = u.valᴴ * (1 + T.splitGram * T'.splitGram * (u⁻¹.val - 1)ᴴ) * T.splitGram := by grind
       _ = (u⁻¹.val * u.val)ᴴ * T.splitGram := by simp [h_inv, -Units.inv_mul, -coe_units_inv]
       _ = T.splitGram := by rw [u.inv_mul, conjTranspose_one, one_mul]
   · rw [Matrix.add_apply, add_eq_left]

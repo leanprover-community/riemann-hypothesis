@@ -4,7 +4,6 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.Tactic.Linter.Style
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 public import Lib.GaloisRep.Main.AttachedRepresentations
 import Lib.ClassField.Global.ArtinMap
@@ -367,8 +366,6 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
       fun l ↦ (charName T).symm (Units.map j.toMonoidHom (charName T (χ l)))
     ∃ (f' : Gf (stepField μ) n → WeylIndex n κ.baseChange.1 → ℂ)
       (P' : FinPlace (stepField μ) → ℂ[X]) (r' : GalRep ℓ (stepField μ) n),
-      letI : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
-      letI : WeilData (stepField μ) := h_step.nonempty_weilData.some
       f' ∈ (stdSpace (stepField μ) n).forms κ.baseChange ∧
       IsEigenform f' P' ∧ Attached P' r' ∧ DescendsAt μ r' r A ∧
       HasProductLabel f' h_step.isSplit T d (c.map j) χ' t := by
@@ -385,8 +382,7 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
     (isChar_of_mem_virtualChars
       (lift_mul_prod_rankPart (K := K) (lift_labelChar_self T h_label)
         fun _ ↦ rfl).evalGL_mem_virtualChars)
-    (lift_mul_prod_rankPart (K := K)
-      (shintani_lift_labelChar (by rwa [h_res_rank]) T h_label) hχ') h_has
+    (lift_mul_prod_rankPart (K := K) (shintani_lift_labelChar (by simp_all) T h_label) hχ') h_has
   obtain ⟨r', hr'⟩ := (sphericalCompat_std u hf' he').1
   have h_sep' : (c.map j * ∏ l, (X - C (charName T (χ' l)).val)).Separable := by
     simpa [hχ', Polynomial.map_prod] using h_sep.map (f := j)
@@ -463,9 +459,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     obtain ⟨h_fin, h_jump⟩ : IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n)) := by
       let φ : ResField u →ₐ[ResField w] K := IsAlgClosed.lift
       algebraize [φ.toRingHom]
-      have : IsScalarTower (ResField w) (ResField u) K :=
-        .of_algebraMap_eq fun y ↦ (φ.commutes y).symm
-      exact descend.1
+      simp_all
     refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
     have hσ := h_tame.mem_inertiaGroup
     obtain ⟨_, _, h_tame'⟩ := h_tame.of_unramified T

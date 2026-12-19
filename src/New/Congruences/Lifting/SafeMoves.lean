@@ -735,8 +735,7 @@ end SidePairing
 /-- If `Q` holds at the jumps at the letter `i`, it holds at the jumps at `i.stepBack a` for all
 `a < 1`, that is, for `a = 0`. -/
 lemma forall_mem_U_stepBack_of_lt_one {Q : ℤ → Prop} (hQ : ∀ u ∈ S.jumpSet i, Q u) :
-    ∀ a : ℕ, a < 1 → ∀ u ∈ S.jumpSet (i.stepBack a), Q u := by
-  simpa only [Nat.lt_one_iff, forall_eq, stepBack_zero] using hQ
+    ∀ a : ℕ, a < 1 → ∀ u ∈ S.jumpSet (i.stepBack a), Q u := by simp_all
 
 /-- The case where the side `S` is down. Let `x` be a standard point over `p ^ e c` at the letter
 `i`: it has orders `raisedOrdersAtZero (-η)` (`-u` on the line of jump `u`, lowered by `η` at the

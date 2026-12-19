@@ -2,7 +2,6 @@ module
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.PadicHodge.Kisin.Bicommutant
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.TateSen
@@ -91,8 +90,7 @@ lemma pow_smul_mem_range_BPlus (y : Bmax) (a : ℕ) {ν : Ainf} (hν : mu ∣ ν
     obtain ⟨d, rfl⟩ : (mu : BPlus) ∣ c := mu_dvd_of_mul_pow_eq_BPlus hν hy hc
     -- cancel one factor `μ` in `hc`
     refine ih d ((algebraMap_isUnit (mu : BPlus)).mul_left_cancel ?_)
-    rw [← map_mul, ← hc]
-    ring
+    grind
 
 /-- Kernel in the fundamental exact sequence: an element y of B with φ(y) = y whose image in
 B_dR lies in B_dR^+ belongs to Q_p. -/

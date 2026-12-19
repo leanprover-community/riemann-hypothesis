@@ -208,8 +208,7 @@ lemma IsCommonBound.depth_le {v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A}
   refine le_trans ?_ (hφ.inv_volume_le _)
   rw [depth]
   gcongr
-  rintro _ ⟨w, hw, rfl⟩
-  exact h_mem w hw
+  grind
 
 /-- The weight of length a + 1 is the weight of length a times depth^(-s) of e_a, where
 s = `F.volumeExponent`. -/

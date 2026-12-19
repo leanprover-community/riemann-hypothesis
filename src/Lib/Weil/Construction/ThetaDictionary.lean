@@ -423,8 +423,7 @@ lemma Space.range_apply_finVec_eq_range_ratShift_entireTheta {φ : 𝒮 V} (hφ 
       exists_finiteImage_approx hφ x
     have h_at : φ (finVec (finiteImage γ)) = φ (finVec x) := by rw [← theta_rho, hγ, theta_rho]
     exact ⟨-γ, by simp only [h_value, neg_neg, h_at]⟩
-  · rintro _ ⟨γ, rfl⟩
-    exact ⟨finiteImage (-γ), (h_value γ).symm⟩
+  · grind
 
 /-- Let `V` be a standard space (all signs `+1`, point the identity matrix), `φ` a vector of its
 Weil representation `𝒮 V`, and `γ` any vector of `Eⁿ` with finite image `x = α⁻¹ γ`, where `α` is

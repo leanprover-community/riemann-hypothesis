@@ -162,8 +162,7 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
   obtain ⟨i, _⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
-    obtain rfl : n = g := h_dim i n h_fibre
-    exact ⟨U, hU, V, hV, hxV, hVU, hn⟩
+    grind
   -- Let `j` be the inclusion of the open part of the fibre that lies over `V`.
   let π : Limits.pullback A.hom (η i) ⟶ A.left := fst A.hom (η i)
   let j : Limits.pullback hV.fromSpec π ⟶ Limits.pullback A.hom (η i) := snd hV.fromSpec π

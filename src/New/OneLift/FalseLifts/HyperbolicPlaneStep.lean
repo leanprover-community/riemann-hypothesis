@@ -316,7 +316,6 @@ lemma exists_norm_theta_sub_zeroTerm_le (D : W'.Splitting W Unit) (χ : AutChar 
   -- In `exists_norm_pairWeil_schrodingerVacuum_le`, the decay from this short frame cancels
   -- the growth of the functional `ℓ = θ - θ₀`.
   let ℓ : 𝒮 (W'.hom V) →L[ℂ] ℂ := θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm
-  let v : fockSpace (realSigns E (homSigns t 1)) := polyVector (realSigns E (homSigns t 1)) P
   obtain ⟨C, i, h_growth⟩ := (pairThetaKer W' V χ 1).swap.moderate_growth
   obtain ⟨c, h_basis⟩ := V.exists_short_basis_matrix
   obtain ⟨K, h_bound⟩ := exists_norm_pairWeil_schrodingerVacuum_le (S := W') (T := V)
@@ -443,10 +442,8 @@ lemma lift_eq_zero_of_heckePolyOp_eq_zero (hY : V.IsAutomorphic Y) {w : FinPlace
     have h_ratio : √(w.q : ℝ) ^ (2 * k) * √w.q ^ card m / √w.q ^ (card m + k) = √w.q ^ k := by
       field
     simp [hX', norm_frobValue, h_sqrt, hk, h_ratio]
-  have h_factor : qPochhammer w.q k X₀ ≠ 0 := qPochhammer_ne_zero w.one_lt_q <| by
-    rwa [h_norm₀, h_sqrt, ← mul_assoc, ← pow_add, add_comm]
-  have h_small : w.q ^ (card m + 1) * ‖X'‖ ≤ 1 := by
-    rwa [h_norm', h_sqrt, ← mul_assoc, ← pow_add]
+  have h_factor : qPochhammer w.q k X₀ ≠ 0 := qPochhammer_ne_zero w.one_lt_q <| by grind
+  have h_small : w.q ^ (card m + 1) * ‖X'‖ ≤ 1 := by grind
   exact eq_zero_of_heckePolyOp_eq_zero hw hF_sph
     ((smul_eq_zero.1 h_hecke).resolve_left h_factor) h_small h_bdd
 
@@ -496,8 +493,7 @@ lemma descentsVanish_add_planes {A : Set (FinPlace E)} (hA : A.IsConjDisjoint)
   have hχ : CharUnramifiedAt χ.baseChange.finPart (star w) := fun u hu ↦ by
     simp [hχ_eq, ha u hu, charUnramifiedAt_upsilon _ u hu]
   have hφ : projOn (W'.hom V) {star w} φ = φ := by
-    rw [projOn_integrated,
-      projOn_schrodingerOp_vacElem _ (by simpa [or_comm, and_comm] using hw_off)]
+    rw [projOn_integrated, projOn_schrodingerOp_vacElem _ (by simp_all)]
   have h_card : card m = card r + 2 * (l + 1) := by rw [D.card_eq, hl]
   -- Here `|X|⁻¹ = √q ^ d` with `d = r' + 2 (t' - 1)`, and both exponents needed are at most `d`.
   have h_one_le : 1 ≤ √(w.q : ℝ) := one_le_sqrt.2 (mod_cast w.one_lt_q.le)
@@ -506,9 +502,9 @@ lemma descentsVanish_add_planes {A : Set (FinPlace E)} (hA : A.IsConjDisjoint)
       rw [hX, pow_add, pow_mul, sq_sqrt (Nat.cast_nonneg _)]
     rw [h_norm, mul_inv_le_iff₀ (by positivity), one_mul]
     exact pow_le_pow_right₀ h_one_le hj
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, card n = card m + k := Nat.exists_eq_add_of_le (by omega)
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, card n = card m + k := Nat.exists_eq_add_of_le (by lia)
   -- So both size conditions of `lift_eq_zero_of_heckePolyOp_eq_zero` hold.
-  exact lift_eq_zero_of_heckePolyOp_eq_zero hY hw hχ hY_sph hY_hecke hφ hk (h_size (by omega))
-    (h_size (by omega)) h_bdd
+  exact lift_eq_zero_of_heckePolyOp_eq_zero hY hw hχ hY_sph hY_hecke hφ hk (h_size (by lia))
+    (h_size (by lia)) h_bdd
 
 end New.SiegelWeil

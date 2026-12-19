@@ -237,9 +237,7 @@ lemma exists_modulus_places_eq (hw : ∀ i j : ι, star (w i) ≠ w j) :
     let ⟨i, _, hi⟩ := Ideal.isPrime_bot.inf_le'.1 h_bot.le; (w i).ne_bot (le_bot_iff.1 hi)
   -- By `hw`, a prime and its conjugate do not both contain `I`.
   refine ⟨⟨I, h_ne, fun u hu hu' ↦ ?_⟩, Set.ext h_le, le_rfl⟩
-  obtain ⟨i, rfl⟩ := (h_le u).1 hu
-  obtain ⟨j, hj⟩ := (h_le _).1 hu'
-  exact hw i j hj.symm
+  grind
 
 end
 
@@ -368,7 +366,6 @@ lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [C
   obtain ⟨u, rfl⟩ := hy
   obtain ⟨p, hp, hzero⟩ := Algebra.IsIntegral.isIntegral (R := K) (↑u⁻¹ : B)
   refine ⟨p.reverse, by simpa using hp.leadingCoeff, ?_⟩
-  let : Invertible (↑u⁻¹ : B) := u⁻¹.invertible
   simpa only [invOf_units, Units.val_inv_eq_inv_val, inv_inv, aeval_def] using
     (Polynomial.eval₂_reverse_eq_zero_iff (algebraMap K B) (↑u⁻¹ : B) p).2 hzero
 

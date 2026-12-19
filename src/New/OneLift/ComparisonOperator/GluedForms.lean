@@ -113,8 +113,7 @@ lemma letterPoly_schur_inclMatrix_mulVec {Φ : Type} [Fintype Φ] [DecidableEq �
   let : DecidableEq N := Classical.decEq N
   -- The Schur matrix acts on polynomials by substituting the transpose, with no determinant factor.
   have h_toPoly : toPoly (fun _ : Φ ↦ n) κ (schur κ (fun _ : Φ ↦ inclMatrix ℂ f) *ᵥ y) =
-      rowSubst (fun _ : Φ ↦ (inclMatrix ℂ f)ᵀ) (toPoly (fun _ : Φ ↦ N) κ y) := by
-    rw [toPoly_schur hκ.fitsRanks, hκ.schurDetExp_eq_zero, detPow_zero, mul_one]
+      rowSubst (fun _ : Φ ↦ (inclMatrix ℂ f)ᵀ) (toPoly (fun _ : Φ ↦ N) κ y) := by simp_all
   -- This substitution sends the variable in row `i` to that in row `f i`.
   rw [letterPoly, letterPoly, LinearMap.comp_apply, LinearMap.comp_apply, h_toPoly]
   simp [rowSubst, fockLetters, inclMatrix, comp_aeval_apply, Matrix.one_apply]
@@ -233,8 +232,7 @@ private lemma levelResidueAt_twistPlace_inv_mul (x : n × r → 𝔸f E)
   have h_one : L.point⁻¹.val.val.map (evalAt (O.twistPlace l)) = 1 :=
     congrArg Units.val (atPlace_twistPlace_eq_one (inv_mem L.mem_supportedOn) l)
   have h_comp : (L.point⁻¹.val.val * vecToMatrix x).map (evalAt (O.twistPlace l)) =
-      (vecToMatrix x).map (evalAt (O.twistPlace l)) := by
-    rw [Matrix.map_mul, h_one, Matrix.one_mul]
+      (vecToMatrix x).map (evalAt (O.twistPlace l)) := by simp_all
   exact congrFun₂ h_comp i j
 
 /-- If `idem * x` is integral and its reduction `T` satisfies
@@ -399,8 +397,7 @@ lemma normalizedDescent_classForm_mul [WeilData E]
   refine congrArg conj ?_
   -- Write the point as `(g, h) * (1, γ)`, so that `γ` acts on the datum.
   have h_pt : (g, ((1 : GInf E (fun _ : n ↦ 1)), h * L.point)) =
-      (g, (1, h)) * (((1 : GInf E O.signs), (1 : Gf E r)), (1, L.point)) := by
-    simp only [Prod.mk_mul_mk, mul_one, Prod.mk_one_one]
+      (g, (1, h)) * (((1 : GInf E O.signs), (1 : Gf E r)), (1, L.point)) := by simp
   have h_scalar :
       ((O.charW.spaceChar (Fintype.card r)).val (detOn (O.levelModulus 2).places L.point.val) /
           (O.charV.spaceChar (Fintype.card n)).val

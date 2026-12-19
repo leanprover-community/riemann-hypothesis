@@ -74,8 +74,7 @@ omit [Fintype n] in
 lemma exists_eq_smul_single_iff {z : n → F} :
     (∃ c : F, z = c • Pi.single i 1) ↔ ∀ j ≠ i, z j = 0 := by
   refine ⟨?_, fun hz ↦ ⟨z i, by ext j; by_cases hj : j = i <;> simp [hj, hz]⟩⟩
-  rintro ⟨c, rfl⟩ j hj
-  simp [hj]
+  simp_all
 
 /-- The elements `g` and `h` have the same left coset of `parabolic (· ≠ i)`, the stabiliser of
 the line of `e_i`, exactly when `h e_i` lies on the line of `g e_i`. -/

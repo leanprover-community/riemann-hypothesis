@@ -406,8 +406,7 @@ lemma IsCouplingFamily.norm_coeff_pairExponent {pr : ℕ → Φ → Φ} {Φ₀ :
     (Φ₀.sigma fun τ : Φ ↦ range (j τ))
   have h_jet : jetPairing (.monomial (pairExponent ν' ν'') 1) G =
       κ ^ (∑ τ ∈ Φ₀, j τ) * jetPairing (.monomial ν'₀ 1) (seriesToCp g * G) := by
-    simp only [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, card_sigma, card_range, ν'',
-      hν'₀]
+    simp [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, ν'', hν'₀]
   -- Step 2: put `z'' = 0`.
   have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 :=
     he.norm_coeff_mapDomain_mul_prod_copySubst hl hU h_prod hg_res

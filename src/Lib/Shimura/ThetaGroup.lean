@@ -327,9 +327,8 @@ lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
   -- as `f` is dominant it suffices to compare the pull-backs of `s` and `s'` along `f`;
   -- these agree after multiplication by the unit `u`
   refine H0_ext fun {i} h₁ h₂ ↦ h₁.ext_of_dominant f h₂ L' fun a A t hti hta ↦ ?_
-  have h_pull : u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by
-    rw [← hΦ_eq s a i A t hta hti, ← hΦ_eq s' a i A t hta hti, h_eq]
-  exact (hu_unit (a, i) A t (by tauto)).mul_right_inj.mp h_pull
+  have h_pull : u (a, i) A t * s.val i A (t ≫ f) = u (a, i) A t * s'.val i A (t ≫ f) := by grind
+  exact (hu_unit (a, i) A t (by simp_all)).mul_right_inj.mp h_pull
 
 end SectionLifts
 

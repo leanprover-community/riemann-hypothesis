@@ -129,8 +129,7 @@ lemma sigmaSign_neg (w : ℂ) : sigmaSign L (-w) = sigmaSign L w := by
 
 /-- Scalar scaling by 2 on the lattice hermitian form evaluates to twice its value. -/
 lemma two_nsmul_hermitianForm_apply (l z : ℂ) :
-    (2 • L.hermitianForm) l z = 2 * L.hermitianForm l z := by
-  simp [-hermitianForm_apply]
+    (2 • L.hermitianForm) l z = 2 * L.hermitianForm l z := by simp
 
 /-- The Riemann form of the hermitian form (π/A)·l̄z of a period lattice of area A takes (u, v)
 to Im(ūv)/A. -/
@@ -358,7 +357,7 @@ lemma IsAppellHumbert.thetaSpace_two_eq_span_pair [IsAppellHumbert L.hermitianFo
   -- `f²` and `℘ f²` are independent elements of a space `V` of dimension two.
   let V : Submodule ℂ (ℂ → ℂ) := (2 • L.hermitianForm).thetaSpace (χ ^ 2)
   have dimension : finrank ℂ V = 2 := finrank_thetaSpace_nsmul
-  have : FiniteDimensional ℂ V := FiniteDimensional.of_finrank_pos (by omega)
+  have : FiniteDimensional ℂ V := FiniteDimensional.of_finrank_pos (by lia)
   have h_span : span ℂ {L.weierstrassPMulSq f, f ^ 2} ≤ V := span_le.2 <| pair_subset
     (weierstrassPMulSq_mem_thetaSpace hf hf_zero) (thetaSpace.pow hf 2)
   have independent : LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] :=
@@ -367,7 +366,7 @@ lemma IsAppellHumbert.thetaSpace_two_eq_span_pair [IsAppellHumbert L.hermitianFo
   have span_finrank : finrank ℂ (span ℂ {L.weierstrassPMulSq f, f ^ 2}) = 2 := by
     rw [pair_comm, ← Matrix.range_cons_cons_empty (f ^ 2) (L.weierstrassPMulSq f) ![],
       finrank_span_eq_card independent, Fintype.card_fin]
-  exact (eq_of_le_of_finrank_le h_span (by omega)).symm
+  exact (eq_of_le_of_finrank_le h_span (by lia)).symm
 
 /-- For Appell–Humbert data `(L.hermitianForm, χ)` and a theta function `f ≠ 0` with `f 0 = 0`,
 the functions `℘ f²` and `f` have no common zero. -/
@@ -616,8 +615,7 @@ lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     EqOn.deriv (fun v hv ↦ sigma_add_mul_sigma_sub hz hv) L.isClosed_lattice.isOpen_compl hz
   have key : -L.σ (z + z) = ℘'[L] z * (L.σ z ^ 2 * L.σ z ^ 2) := by
     simpa (disch := fun_prop) [deriv_comp_const_sub] using h_deriv
-  rw [two_mul]
-  linear_combination -key
+  grind
 
 /-! The zeros of the Weierstrass derivative are the points whose double lies in the lattice,
 by `PeriodPair.derivWeierstrassP_eq_zero_iff`. -/

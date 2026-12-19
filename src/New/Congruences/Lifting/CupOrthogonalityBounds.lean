@@ -130,7 +130,7 @@ noncomputable abbrev KummerChart.universalSide {F : Filter Γ}
     embJumps := U
     inClass := ⟨h.isAdmissible.mono (by gcongr), h.mem_of_jump_ne_zero, h.isKilledBy_of_isWeilPair⟩
     embJumps_subset := fun {g} {_} hg _ hu ↦
-      mem_insert_of_mem (mem_biUnion.2 ⟨g, by simpa using hg, hu⟩)
+      mem_insert_of_mem (mem_biUnion.2 ⟨g, KummerChart.mem_embeddingsAbove.2 hg, hu⟩)
     -- the module of all crystalline cocycles, with the trivial action
     paramLattice := ⟨crysCocycles L.ρ, 1⟩
     cocycleMap := LinearMap.id
@@ -259,9 +259,8 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
       simp only [abs_eq_max_neg] at h_near
       have h_bound := h_height i
       -- The gap around zero excludes the nonzero multiple p itself.
-      have h_radius : ¬ p ≤ n := fun hpn ↦ h_gap i p (by omega)
-        (.inl (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast hpn)) dvd_rfl
-      cases a <;> simp only [Nat.mul_zero, Nat.mul_succ] at * <;> omega
+      have h_radius : ¬ p ≤ n := fun hpn ↦ h_gap i p (by lia) (.inl (by simp_all)) dvd_rfl
+      cases a <;> simp only [Nat.mul_zero, Nat.mul_succ] at * <;> lia
   -- The two cases of `h_small` pass from the embeddings to the letters.
   have h_small_letters :
       (∀ (i : k.Letter) (u : ℤ), u ∈ k.letterJumps ζ U i ∨ u ∈ k.letterJumps ζ U' i →
@@ -473,7 +472,13 @@ lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overG
   obtain ⟨β, ker_open, hβ, hβ_surj⟩ := d.exists_inertiaLinearFrobHom h_bij hY
   have β_pow (g : inertiaGroup (Gp p) (intQpBar p)) : β g ^ d.e = 1 := by
     obtain ⟨t, ht_weil, hgt⟩ := hβ_surj g
-    simpa [hgt, sub_eq_zero] using (h_killed t ht_weil).2
+    have h_zero := (h_killed t ht_weil).2
+    have h_eval : eval₂ (coeffEnd O Y.Carrier) (linearFrob Y.ρ t 0) (X ^ d.e - 1) =
+        linearFrob Y.ρ t 0 ^ d.e - 1 := by
+      simpa only [eval₂_X_pow, eval₂_one] using
+        (eval₂_sub (p := X ^ d.e) (q := 1) (coeffEnd O Y.Carrier) (x := linearFrob Y.ρ t 0))
+    rw [hgt]
+    exact sub_eq_zero.mp (h_eval.symm.trans h_zero)
   have stabilizer_le : MulAction.stabilizer (inertiaGroup (Gp p) (intQpBar p)) d.ϖ ≤ β.ker :=
     (isLocalGalois_padic.tame_inertia isUniformizer_ell (valuation_natCast_eq_one d.tame)
       d.varpi_pow_eq β ker_open β_pow).left
@@ -559,7 +564,7 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   -- All jumps of the three sides are at most `b + η + max η W`.
   have window_le {s : ℤˣ} {V : Finset ℤ} (hV : FitsWindows η s b W V) :
       ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
-        (hV.le_add (W := W + η) le_rfl hu).trans (by omega)
+        (hV.le_add (W := W + η) le_rfl hu).trans (by lia)
   -- The jumps of the Tate dual side are `0` and the `-(v + v') - 1`.
   have tateDual_le (i : d.Letter) :
       ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by

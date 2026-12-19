@@ -334,8 +334,7 @@ instance New.Data.finite_criticalPair {P : Parameters} {D : Data P} : Finite D.C
     rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ _
     obtain ⟨hc, _, hψ⟩ := h_data (hq.trans hq'.symm)
     cases q
-    cases q'
-    congr
+    simp_all
 
 end FinitePairs
 

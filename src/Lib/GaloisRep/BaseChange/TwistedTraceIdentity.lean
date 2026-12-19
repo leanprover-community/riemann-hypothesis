@@ -219,8 +219,7 @@ private lemma New.Space.sum_inv_card_classAut_mul_card_eq_relIndex {L J : Subgro
       (((Nat.card (classAut V.Γf J i.out) : ℚ)⁻¹ : ℚ) : ℂ) * #(S x i.out) = 1 := by
     simp [h_card, out_eq', ↓card_classAut_out x, -mem_classAut, -MonoidHom.coe_range]
   simp_rw [classSum, finsum_eq_sum_of_fintype, Rat.smul_def] at h_sum
-  rw [h_sum, h_one]
-  simp
+  simp_all
 
 /-- The `L`-fixed forms of weight `κ` on `V`, seen as functions on `Gf E n`, are the functions that
 are equivariant for `ρ = V.weightRep κ.fst κ.snd` (`ψ (V.embFin γ * g) = ρ γ (ψ g)`) and right
@@ -311,10 +310,7 @@ lemma New.Space.isSampleTotal_twisted_trace {K L : Subgroup (Gf E n)} (σ : Gf E
             ((V.formTranslation κ).asAlgebraHom a v : V.forms κ) :=
         congrArg Subtype.val (hT v)
       -- `using!`: the twist of `ψ` is `g ↦ s (ψ (σ⁻¹ g))` only by unfolding `restrict`
-      simpa only [mul_apply_eq_comp, domRestrict_apply, Submodule.subtype_apply,
-        asAlgebraHom_eq_sum_support, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply,
-        Pi.smul_apply, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-        formTranslation_apply_apply_coe] using! h_T_val _
+      simpa [asAlgebraHom_eq_sum_support] using! h_T_val _
     · -- reindex by `τ`, using `hτ` and `hs`
       have h_reindex (x : Gf E n) :
           ∑ᶠ γ : U V.J, cosetFn L a (x⁻¹ * j (τ γ) * σ x) *
@@ -650,8 +646,7 @@ lemma New.exists_isRootQuotient_of_isNormRoot {E E' n : Type} [Field E] [CMType 
     refine ⟨hν'_C, (hA_uniq _ hν'_C _ ?_).symm, (hB_uniq _ hν'_C _ ?_).symm⟩
     · simpa only [← hq, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul, coe_units_inv] using
         isRootQuotient_conj hg.symm (hA ν hν_C)
-    · simpa only [← hq, Gf.coe_mul, Gf.coe_inv, Units.val_mul, coe_units_inv, Subgroup.coe_mul,
-        InvMemClass.coe_inv] using isRootQuotient_conj (hg.map e).symm (hB ν hν_C)
+    · simpa [← hq] using isRootQuotient_conj (hg.map e).symm (hB ν hν_C)
   · -- Roots multiply: the roots for the three factors of `x` have product `B ν`.
     obtain ⟨-, -, h_unit_z⟩ := h_unit hν_C
     obtain ⟨r, hr, -⟩ := existsUnique_isRootQuotient h_unit_z
@@ -769,8 +764,7 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ by
       change algebraMap E' (𝔸f E') (algebraMap E E' _) =
         adeleMap (algebraMap E E') (((stdSpace E n).embFin γ).val.val a b)
-      rw [stdSpace_embFin]
-      exact (adeleMap_algebraMap (algebraMap E E') _).symm)),
+      simp)),
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ σ.commutes ((γ : Matrix n n E) a b))),
     fun g ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (adeleMap_adeleMap _ _ _).trans (congrArg (fun f ↦ adeleMap f _) hσ_alg))),
@@ -880,9 +874,7 @@ private lemma New.exists_isMatchingRoots (hσ : σ ≠ 1) {μ : (𝔸f E)ˣ →*
       (e δ : Matrix n n (𝔸f E')).charpoly = (q δ).map (algebraMap E' (𝔸f E')) := charpoly_map _ _
   have charpoly_conj (x : Gf E' n) (ν : U (1 : Matrix n n E')) :
       ((x⁻¹ * e ν * x : Gf E' n) : Matrix n n (𝔸f E')).charpoly =
-        (q ν).map (algebraMap E' (𝔸f E')) := by
-    change (x.val⁻¹ * (e ν).val * x.val).val.charpoly = _
-    rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj', charpoly_e]
+        (q ν).map (algebraMap E' (𝔸f E')) := by simp_all
   let supp : Set (Gf E' n) :=
     baseChangeGf '' support f ∪ twistedNorm (galoisGf σ) (finrank E E') '' support φ
   let C (P : E'[X]) : Prop := P.map (algebraMap E' (𝔸f E')) ∈

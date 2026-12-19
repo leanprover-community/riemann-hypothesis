@@ -134,8 +134,7 @@ lemma mem_levelSpace_cutLevel_iff (hK : maxCompactAt n w ≤ K) (hJ : J ≤ loca
       ofSplitPlace_mem_of_maxCompactAt_le hw hK (mem_stdLevel_iff.1 (IsLevel.le hk) w)
     exact hy ⟨offPlace hw k, hk_off, by simp [atPlace_offPlace]⟩
   · rintro ⟨x, hx⟩
-    exact hy ⟨ofSplitPlace hw x, ofSplitPlace_mem_of_maxCompactAt_le hw hK (hJ hx),
-      by simpa [atPlace_ofSplitPlace] using hx⟩
+    exact hy ⟨ofSplitPlace hw x, ofSplitPlace_mem_of_maxCompactAt_le hw hK (hJ hx), by simp_all⟩
   · rintro ⟨h_off, h_local⟩ ⟨k, hk, hk_local⟩
     rw [apply_eq_offRep_localRep hw, apply_of_mem_levelSpace h_local hk_local]
     exact h_off ⟨k, hk⟩

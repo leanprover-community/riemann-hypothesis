@@ -1,13 +1,10 @@
 module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
-import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 public import Lib.Cohomology.ProjectiveLine.TiltedLineFormula
 public import Lib.PadicComparison.Duality.LineIntegration
-import Lib.Cohomology.Etale.DenseSubfunctors
-import Lib.PadicComparison.Descent.TestCovers
 
 /-!
 # Good pairs: excision, Thom retraction and Alexander duality for principal opens
@@ -227,8 +224,7 @@ lemma multihomogeneousIdeal_eq_top_iff {a : T} {c : TestOver A}
       funext i
       change affinePt (B := (ringOf (𝟭 (TestOver A))).obj c)
         (MvPolynomial.aeval x (e.symm (e (.X i)))) = q i
-      rw [AlgEquiv.symm_apply_apply, MvPolynomial.aeval_X]
-      simpa using hx i
+      simp_all
     subst h_pt
     exact ⟨⟨_, (multihomogeneousIdeal_affineToLines_eq_top_iff e _).mp h_top⟩, rfl⟩
   · rintro ⟨⟨ψ, hψ⟩, rfl⟩
@@ -551,9 +547,7 @@ private lemma isZariskiLocallyTop_range_rootPairsToProdLine_sup :
   -- Where `ε` is a unit, `f q₁ = f q₂ * (x - y)`, so `(x - y : 1)` is the image of `q`.
   have h_one : f.hom.hom ε = 1 := h_unit.mul_eq_left.mp (h_idem.map _)
   have h_row : f.hom.hom (unimodularRow q).1 = f.hom.hom (unimodularRow q).2 *
-      (f.hom.hom (ψ X) - f.hom.hom (asAlgHom w.val (root P.f))) := by
-    rw [hψ_X, map_add, add_sub_cancel_left, map_mul, ← mul_assoc, ← map_mul f.hom.hom, ← hz,
-      h_one, one_mul]
+      (f.hom.hom (ψ X) - f.hom.hom (asAlgHom w.val (root P.f))) := by grind
   exact .inl ⟨⟨_, h_mem⟩, Prod.ext rfl (affinePt_eq_map _ _ _ h_row)⟩
 
 /-! ### Principal open sets of affine space and standard étale charts -/

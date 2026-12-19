@@ -440,7 +440,7 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
   obtain ⟨μ, _, D, h_det_M, h_det_c, h_real, h_gauss⟩ :=
     h.exists_haar_integral_exp_form_eq c hκ
   have : IsFiniteMeasure (L.toAddSubgroup.quotMeasure μ) :=
-    isFiniteMeasure_addOrbitMeasure μ isCocompact_of_isFullRankLattice
+    isFiniteMeasure_addQuotMeasure_of_cocompact μ isCocompact_of_isFullRankLattice
   -- `h.quadExp κ c` is the Gaussian, and `h.quadExp κ α` below gives the terms of the Gauss sum.
   have h_gauss_ne : ∫ x, h.quadExp κ c x ∂μ ≠ 0 := by simp [h_gauss, h_det_M, h_det_c]
   have h_intg (z : V) (c' : ℂ) : Integrable (fun x ↦ c' * h.quadExp κ c (x + z)) μ :=

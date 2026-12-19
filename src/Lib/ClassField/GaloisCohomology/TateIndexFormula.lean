@@ -93,12 +93,7 @@ lemma cokerKerIndex_comp :
     -- `↑g` and `g.toAddMonoidHom` are the same additive map only by unfolding the coercion.
     rfl
   simp only [cokerKerIndex, ← cardQuot_apply, ker_g, ker_comp, coker_f, coker_comp, Nat.cast_mul]
-  constructor
-  · ring
-  · intro h_ne
-    -- If `t = 0`, the formulas for `coker f` and `ker g` make both indices vanish.
-    have t_ne : (t : ℚ) ≠ 0 := fun ht0 ↦ by simp [ht0] at h_ne
-    field_simp
+  grind
 
 open scoped Pointwise in
 /-- The index of multiplication by `l` is the Euler quotient of `l`-torsion. -/

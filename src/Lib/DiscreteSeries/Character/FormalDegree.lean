@@ -198,7 +198,6 @@ lemma prod_compact_mul_prod_noncompact {ε : n → ℤˣ} (l : HCParam ε) :
     l.rootProd Eq * l.rootProd Ne = l.compactForm.rootProd Eq := by
   simp only [rootProd, prod_filter, ← prod_mul_distrib, Pi.one_apply]
   -- Each pair is either compact or noncompact.
-  congr! 2 with a - b
   grind
 
 /-- If `l` has a gap (so that its entries are distinct), then reversing the order of `l` multiplies
@@ -251,9 +250,8 @@ lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ
   by_cases N * card n < κ i - κ j
   · grw [card_le_univ]
     lia
-  · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by
-      grind [gap a i, gap a j, two_κ i, two_κ j]
-    refine add_lt_add_of_lt_of_le (by grind [two_κ i, two_κ j]) ?_
+  · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by grind
+    refine add_lt_add_of_lt_of_le (by grind) ?_
     gcongr 3
     grind
 

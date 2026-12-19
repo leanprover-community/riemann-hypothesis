@@ -179,8 +179,7 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
   -- Near `0`, `σ` is `exp g / Φ 0`, with `g` solving the logarithm of the doubling equation.
   let f (z : V) : ℂ := log (c z * Φ 0 (z + z) / Φ 0 z ^ 4)
   have hf : AnalyticAt ℂ f 0 := by
-    have h_an : AnalyticAt ℂ (fun z : V ↦ c z * Φ 0 (z + z) / Φ 0 z ^ 4) 0 := by
-      simpa only [add_zero] using c_an 0
+    have h_an : AnalyticAt ℂ (fun z : V ↦ c z * Φ 0 (z + z) / Φ 0 z ^ 4) 0 := by grind
     exact h_an.clog (by simp [c_zero, Φ_zero])
   obtain ⟨g, q, hg, hg_double⟩ := exists_analyticAt_double_eq hf
   obtain ⟨r, hr, h_small⟩ : ∃ r > 0, ∀ ⦃z : V⦄, ‖z‖ < r →
@@ -196,8 +195,7 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
       div_ne_zero (mul_ne_zero (c_ne z) h_ne₂) (pow_ne_zero 4 h_ne)
     rw [h_double, exp_add, exp_add, show f z = log (c z * Φ 0 (z + z) / Φ 0 z ^ 4) from rfl,
       exp_log h_arg, div_pow, ← Nat.cast_ofNat (n := 4), exp_natCast_mul]
-    field_simp [h_ne, h_ne₂]
-    exact mul_comm _ _
+    grind
   suffices σ_spec : ∀ z : V, σ z ≠ 0 ∧ AnalyticAt ℂ (σ * Φ z) z from
     ⟨σ, q, fun z ↦ (σ_spec z).1, fun z ↦ (σ_spec z).2, σ_double⟩
   refine induction_on_double hr (fun z hz ↦ ?_) fun x ⟨h_ne, h_an⟩ ↦ ?_
@@ -327,7 +325,6 @@ private lemma New.exists_const_logDeriv {V : Type*} [NormedAddCommGroup V] [Norm
   ext v
   simp only [smul_apply, add_apply, sub_apply, neg_apply, Function.comp_apply, Pi.mul_apply,
     smul_eq_mul, T_add, sub_self]
-  have := W_ne (l + x, x)
   have := g_ne 0
   field_simp
   ring
@@ -379,12 +376,10 @@ private lemma New.isAppellHumbert_of_double_eq {V : Type*} [FinComplexSpace V] {
   · have h_four : σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 :=
       New.pow_four_eq_mul_of_double_eq σ_ne σ_double σ_add hl
     refine norm_eq_one_of_pow_eq_one ?_ four_ne_zero
-    rw [div_pow, div_pow, h_four, exp_half (B l l)]
-    field_simp [σ_ne]
+    grind
   · have h_form : Real.pi * I * B.riemannForm m l = (B m l - B l m) / 2 := by
       apply Complex.ext
-      · simp only [mul_re, ofReal_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, zero_mul,
-          sub_re, div_ofNat_re, hB_symm m l, zero_div]
+      · simp [hB_symm m l]
       · simp only [mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero, sub_im,
           div_ofNat_im, riemannForm_def]
         rw [zero_add, mul_comm 2 Real.pi, ← mul_div_assoc, mul_div_mul_left _ _ Real.pi_ne_zero]
@@ -410,11 +405,7 @@ private lemma New.Uniformisation.isPosRiemann_of_hasThetaCoords
       ((u.expMap (t • v)).w.trans (u.expMap 0).w.symm)
       (by simpa only [h_mult, atGeneric_eq] using h_theta.hasFieldCoords (t • v))
       ((h_theta.hasFieldCoords 0).smul (exp_ne_zero _).isUnit) (N.exists_landsIn _))
-  exact ContinuousLinearMap.toSpanSingleton_inj.1
-    (u.linear_ext fun t : ℂ ↦ by
-      rw [ContinuousLinearMap.toSpanSingleton_apply, ContinuousLinearMap.toSpanSingleton_apply,
-        smul_zero]
-      exact h_line t)
+  exact ContinuousLinearMap.toSpanSingleton_inj.1 (u.linear_ext fun t : ℂ ↦ by simp_all)
 
 /-- If `σ` has no zero, `σ * Φ z` is analytic at every `z`, `Φ z z = 1` with `Φ z` nonzero near
 `z`, and `C x y * Φ (a - b) (x - y) * Φ (a + b) (x + y) / (Φ a x * Φ b y) ^ 2` is analytic at
@@ -506,9 +497,6 @@ private lemma New.exists_const_logDeriv_of_double_eq {V : Type} [FinComplexSpace
           (σ x * σ z) ^ 8 * (C (e x) (e x) * C (e z) (e z)) ^ 2 *
             (exp (q x x) ^ 2 * exp (q z z) ^ 2) by ring, hq]
       have := σ_ne x; have := σ_ne z; have := σ_ne (x - z); have := σ_ne (x + z)
-      have := C_ne (e x) (e z); have := C_ne (e (x - z)) (e (x - z))
-      have := C_ne (e (x + z)) (e (x + z))
-      have := exp_ne_zero (q (x - z) (x - z)); have := exp_ne_zero (q (x + z) (x + z))
       field_simp
     refine exists_linear_logDeriv_of_periodic (L := L) W_ne W_an fun x y l hl ↦ ?_
     rw [h_ratio x (y + l), h_ratio x y]

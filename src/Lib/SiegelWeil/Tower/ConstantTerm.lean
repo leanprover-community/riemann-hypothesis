@@ -4,8 +4,6 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.LinearAlgebra.Matrix.CharP
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Compactness.Paracompact
-import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -16,11 +14,8 @@ public import Lib.Weil.DualPair.ThetaIntegrals
 import Lib.Adelic.QuotientMeasure.IwasawaUnfolding
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.RationalPoints
-import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
-import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.Weil.DualPair.WeilAction
 
 /-!
 # The constant term of a theta integral, unfolded along isotropic lines
@@ -437,12 +432,12 @@ lemma lintegral_levi_unfold (f : (𝔸 E)ˣ × G E t → ENNReal) (hf : Measurab
         ∂((principalAdeleUnits E).quotMeasure haar).prod V.quotMeasure := by
   have h_unitary (u : (𝔸 E)ˣ) :
       ∫⁻ h : G E t, f (u, h) = ∑' γ : V.Γ, ∫⁻ h : G E t, f (u, γ * h) ∂V.quotMeasure := by
-    rw [← lintegral_orbitMeasure_lintegral (ν := count (α := V.Γ)) (by fun_prop),
+    rw [← lintegral_cutoffMeasure_lintegral (ν := count (α := V.Γ)) (by fun_prop),
       ← lintegral_tsum (by fun_prop)]
     simp only [lintegral_count, Subgroup.smul_def, _root_.smul_eq_mul]
   -- Unfold in the idele variable, then in the unitary one.
   rw [lintegral_prod _ (by fun_prop), lintegral_prod _ (by fun_prop),
-    ← lintegral_orbitMeasure_lintegral (ν := count (α := principalAdeleUnits E)) (by fun_prop)]
+    ← lintegral_cutoffMeasure_lintegral (ν := count (α := principalAdeleUnits E)) (by fun_prop)]
   refine lintegral_congr fun u ↦ ?_
   rw [lintegral_count, lintegral_tsum (by fun_prop), tsum_prod']
   simp [h_unitary, Subgroup.smul_def]

@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.RingTheory.Henselian
@@ -152,8 +151,7 @@ private lemma span_eval_coordSection_pow_eq_formSpan {k ι : Type} [CommRing k]
   ext y
   rw [mem_pow_iff_prod]
   constructor
-  · rintro ⟨c, rfl⟩
-    exact ⟨fun a ↦ x (c a), fun a ↦ mem_range_self (c a), (h_eval c).symm⟩
+  · grind
   · rintro ⟨g, hg, rfl⟩
     choose c hc using hg
     exact ⟨c, by simp [h_eval, hc]⟩

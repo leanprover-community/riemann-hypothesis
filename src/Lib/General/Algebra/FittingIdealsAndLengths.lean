@@ -7,7 +7,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
 public import Aesop.BuiltinRules
-import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -222,8 +221,7 @@ lemma mem_obeying_cocycleRelations [Mul Γ] {ρ : Γ → Matrix n n O} :
     c ∈ obeying (cocycleRelations ρ) B ↔ ∀ g h : Γ, c (g * h) = c g + ρ g • c h := by
   simp only [mem_obeying, cocycleRelations, Set.mem_ofPred_eq, forall_exists_index]
   refine ⟨fun h g k ↦ by simpa [sub_eq_iff_eq_add'] using h _ g k rfl, ?_⟩
-  rintro h f g k rfl
-  simp [h g k]
+  simp_all
 
 /-! ### Maps and monotonicity of relative lengths -/
 

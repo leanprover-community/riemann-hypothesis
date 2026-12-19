@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Weil.Periods.PointLattice
 import Lib.Adelic.Adeles.IdeleModulus

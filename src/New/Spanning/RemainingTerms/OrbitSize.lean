@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.Unfolding.Terms
 
 /-!
@@ -372,7 +371,6 @@ lemma pairingBoundConst_le [S.IsAdmissible] :
   have h_scale : 0 < S.frameScaleProd := S.frameScaleProd_pos
   have h_degree : 0 < S.besselDegree := S.besselDegree_pos
   have h_const : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
-  have h_volume : (0 : ℝ) < volÔ E := by rw [volÔ_eq]; positivity [rootDiscr_pos E]
   have h_moment : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   have h_pairs : 0 < S.pairCountScale := pairCountScale_pos
   have hM : 2 ≤ S.M := two_le_M
@@ -411,8 +409,7 @@ lemma prod_pairingBoundSq_le [S.IsAdmissible] (h_one_le : 1 ≤ S.termDiscNorm �
   have h_const : 0 ≤ S.mainSecondMoment /
     (S.pairCountScale * S.M ^ (2 * 𝔰.ϱ * numInfPlaces E * 𝔰.k)) :=
     div_nonneg mainSecondMoment_nonneg (mul_nonneg pairCountScale_pos.le (by positivity))
-  have h_exponent : 𝔰.k ≤ 10 ^ 5 * 𝔰.n ^ 4 + (𝔰.k - 1) := by
-    grind [Nat.pow_pos (n := 4) 𝔰.ϱ.succ_pos]
+  have h_exponent : 𝔰.k ≤ 10 ^ 5 * 𝔰.n ^ 4 + (𝔰.k - 1) := by grind
   calc
     _ ≤ (S.unipotentCovolume * S.tailScale ^ 2 / 2) ^ 2 *
         (S.mainSecondMoment / (S.pairCountScale * S.M ^ (2 * 𝔰.ϱ * numInfPlaces E * 𝔰.k))) /

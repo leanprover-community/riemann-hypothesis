@@ -374,8 +374,7 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
       k⁻¹ * γ₀ * k = ν d := by
     rcases hγ₀_mem with ⟨x, hx, rfl⟩ | ⟨δ, hδ, rfl⟩
     · exact exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx
-    · obtain ⟨k, hk, d, hd, -, h_norm⟩ := h_of_norm hδ rfl
-      exact ⟨k, hk, d, hd, h_norm⟩
+    · grind
   have hP : γ₀.val.charpoly = (diagonal (ρ d₀)).charpoly := by
     simp only [← hν, ← h_conj₀, Units.val_mul, coe_units_inv, charpoly_units_conj']
   have h_inj {d : Fin N → Fˣ} (hd : diagGL d ∈ proIwahori) :

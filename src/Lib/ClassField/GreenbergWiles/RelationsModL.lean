@@ -4,7 +4,6 @@ import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 public import Lib.ClassField.GreenbergWiles.Relations
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
-import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.GreenbergWiles.CocycleCounts
 public import Lib.ClassField.GreenbergWiles.SelmerRelations
@@ -199,8 +198,7 @@ lemma exists_add_two_primes [NeZero ℓ] [NeZero N]
     (fun j ↦ U.isOpen.preimage (continuous_const_mul (x j).val))
     (fun j ↦ ⟨(x j).val⁻¹, by simp⟩) ((finite_natCast_mem N).union (Set.finite_range s.v))
   choose hv hB hφU hφ using hv
-  have h_new (j : Bool) : ↑N ∉ (v j).asIdeal ∧ ∀ i, s.v i ≠ v j := by
-    simpa using hv j
+  have h_new (j : Bool) : ↑N ∉ (v j).asIdeal ∧ ∀ i, s.v i ≠ v j := by grind
   let s' : SplitPlaces (K := K) ℓ N _ O (ι ⊕ Bool) :=
     { cyclotomicCharMod_eq_one := hO
       dvd_level := hm.trans s.dvd_level
@@ -477,7 +475,7 @@ lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
   calc t * ℓ ^ (k + 1) * ℓ ^ (k' + 3) = t * ℓ ^ (k + k' + 4) := by ring
     _ ≤ sel * ℓ ^ (#D.localPrimes + card (InfinitePlace K)) :=
       Nat.mul_le_mul (D.card_torsionBy_cocycles_le h_range (Set.finite_range _))
-        (Nat.pow_le_pow_right (NeZero.pos ℓ) (by omega))
+        (Nat.pow_le_pow_right (NeZero.pos ℓ) (by lia))
     _ ≤ ℓ ^ (card ι + 3) * ℓ ^ k' := by grw [h_selmer, h_prod]
     _ = ℓ ^ card ι * ℓ ^ (k' + 3) := by ring
 

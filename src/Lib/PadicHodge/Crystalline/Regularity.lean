@@ -280,8 +280,7 @@ lemma IsWeilPair.smul_eq_of_fixed_nearOne (hs : IsWeilPair (toGp s) m) {b : Bmax
   have h_red : toWittResidue (algebraMap _ _ w') = toWittResidue (algebraMap _ _ w) := by
     rw [← hw', toWittResidue_smul_of_isFrob hs]
   obtain rfl : w' = w := wittFq_map_residue_injective h_red
-  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by
-    rw [hw, mul_one, smul_algebraMap_eq_algebraMap_smul, hw']
+  have h_fix : (ofAdd m, toGp s) • (p ^ n * b) = p ^ n * b := by simp_all
   -- Cancel `p ^ n`, which is fixed and not zero.
   simpa [(NeZero.of_faithfulSMul ℚ_[p] Bmax p).out] using h_fix
 
@@ -486,8 +485,7 @@ lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] 
   ext x
   have h_expand : (1 : Bmax) ⊗ₜ[ℤ_[p]] x = ∑ l, coeffEnd R T (v.repr x l) (1 ⊗ₜ v l) := by
     simp [← tmul_sum, v.sum_repr]
-  change linearFrob ρ g 0 ((1 : Bmax) ⊗ₜ[ℤ_[p]] x) = (1 : Bmax) ⊗ₜ[ℤ_[p]] x
-  simp only [h_expand, map_sum, h_term]
+  simp_all
 
 include hB_equiv
 
