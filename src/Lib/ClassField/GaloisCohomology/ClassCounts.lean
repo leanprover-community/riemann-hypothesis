@@ -146,12 +146,15 @@ theorem map_inf_vanishingAt_eq_map {H : Type*} [AddGroup H] (π : Z1 ρ →+ H)
 /-- Let `γ` act by a scalar `ζ` with `ζ - 1` a unit, and let `π` be an `R`-linear map on the
 cocycles with kernel `B¹`. For a submodule `W` of cocycles containing `B¹`, the members of `W` that
 vanish at `γ` map onto the image of `W`. -/
-theorem map_inf_vanishingAt_eq_map_of_linear {H : Type*} [AddCommGroup H] [Module R H]
+theorem map_inf_vanishingAt_eq_map_of_linear {H : Type*} [AddCommMonoid H] [Module R H]
     (π : Z1 ρ →ₗ[R] H) (hπ : LinearMap.ker π = B1 ρ) {W : Submodule R (Z1 ρ)} (hBW : B1 ρ ≤ W) :
     (W ⊓ vanishingAt ρ γ).map π = W.map π := by
-  apply Submodule.toAddSubgroup_injective
-  exact map_inf_vanishingAt_eq_map hγ hζ hρ π.toAddMonoidHom
-    (congrArg Submodule.toAddSubgroup hπ) ((Submodule.toAddSubgroup_le _ _).2 hBW)
+  refine le_antisymm (Submodule.map_mono inf_le_left) ?_
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨b, hb, hzb⟩ := exists_sub_mem_B1_apply_eq_zero hγ hζ hρ z
+  have hπb : π b = 0 := LinearMap.mem_ker.1 (hπ ▸ hb)
+  refine ⟨z - b, ⟨W.sub_mem hz (hBW hb), hzb⟩, ?_⟩
+  rw [← add_zero (π (z - b)), ← hπb, ← map_add, sub_add_cancel]
 
 variable {H : Type*} [AddGroup H] (π : Z1 ρ →+ H) (hπ : π.ker = (B1 ρ).toAddSubgroup)
 include hπ
