@@ -536,7 +536,7 @@ lemma torsionClass_mem_map_iff {E : Type} [Field E] [NumberField E] {m : Type}
   SetLike.ext_iff.1 (A.comap_map_eq_self (f := torsionClass.toAddMonoidHom) hA) x
 
 /-- If `r ^ l • t ∈ T` with `l ≤ k`, then `t` is killed by every multiple of `r ^ k * #T`. -/
-lemma mem_torsionBy_of_pow_smul_mem {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+lemma mem_torsionBy_of_pow_smul_mem {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
     {T : AddSubgroup M} {r k l : ℕ} {a : R} (hl : l ≤ k)
     (ha : ((r ^ k * Nat.card T : ℕ) : R) ∣ a) {t : M} (ht : r ^ l • t ∈ T) :
     t ∈ Submodule.torsionBy R M a := by
