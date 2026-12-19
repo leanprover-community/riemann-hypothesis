@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.CompactLift.ThetaKernelDefs
@@ -66,69 +67,6 @@ namespace New.IsHCParam
 variable (hl : IsHCParam κ ec l)
 include hl
 
-/-- The image of `l w` under a map `f`, for `l` twice the Harish-Chandra parameter of `(κ, ec)`
-(`New.IsHCParam`), is the image of the first `card n` values of `hcParameter`. -/
-lemma image_comp_eq (w : InfinitePlace E) (f : ℤ → ℤ) :
-    univ.image (fun i : n ↦ f (l w i)) =
-      (range (card n)).image (fun p : ℕ ↦ f (hcParameter κ ec (card n) w p)) := by
-  simpa [image_image, Function.comp_def] using congrArg (image f) (hl.image_eq w)
-
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def shiftedEntry shiftedEntry_def)
-
-/-- When `(κ, ec)` lifts from rank `n` to rank `n'` along `eb`, at each infinite place `w` the
-shifted entries of `l w` together with `doubledBlock (card n' - card n)` match the first `card n'`
-shifted entries `hcParameter κ ea (card n') w p - 2 * ea w + card n`, and every shifted entry of
-`l w` is positive. -/
-private lemma image_shiftedEntry_union_doubledBlock (hκ : IsLiftWeight n n' κ eb ec)
-    (w : InfinitePlace E) :
-    univ.image (shiftedEntry (eb w) (card n') (l w)) ∪ doubledBlock (card n' - card n) =
-        (range (card n')).image
-          (fun p : ℕ ↦ hcParameter κ ea (card n') w p - 2 * ea w + card n) ∧
-      ∀ c : n, 0 < shiftedEntry (eb w) (card n') (l w) c := by
-  obtain ⟨fits, h_lt, rfl⟩ := hκ
-  -- No column has height strictly between the two ranks.
-  have sum_eq (p : ℕ) :
-      ∑ x ∈ Ioo p (card n'), κ w x = ∑ x ∈ Ioc p (card n), κ w x :=
-    (sum_subset (Ioc_subset_Ioo_right h_lt) fun x hx hnx ↦
-      (fits w).2 x (mem_Ioo.2 ⟨not_le.1 fun hle ↦
-        hnx (mem_Ioc.2 ⟨(mem_Ioo.1 hx).1, hle⟩), (mem_Ioo.1 hx).2⟩)).symm
-  -- The shifted entries of the parameter of `(κ, ea)` in rank `n'`, in decreasing order.
-  let entry (p : ℕ) : ℤ := hcParameter κ ea (card n') w p - 2 * ea w + card n
-  -- The first `card n` of them are positive, and they are the shifted entries of `l`.
-  have h_low (p : ℕ) (hp : p < card n) :
-      hcParameter κ (fun τ ↦ eb τ + κ τ (card n)) (card n) w p - 2 * eb w + card n' = entry p ∧
-        0 < entry p := by
-    have h_split : (Ioo p (card n)).sum (κ w) + κ w (card n) = ∑ x ∈ Ioc p (card n), κ w x :=
-      sum_Ioo_add_eq_sum_Ioc hp
-    simp only [entry, hcParameter, diagramWeight_apply, sum_eq]
-    omega
-  -- The others form the block `[n' - n]`.
-  have h_high (p : ℕ) (hp : card n ≤ p) : entry p = card n' + card n - 1 - 2 * p := by
-    simp only [entry, hcParameter, diagramWeight_apply, sum_eq, Ioc_eq_empty hp.not_gt,
-      Finset.sum_empty]
-    omega
-  have h_small : univ.image (shiftedEntry (eb w) (card n') (l w)) =
-      (range (card n)).image entry := by
-    rw [show shiftedEntry (eb w) (card n') (l w) = _ from funext (shiftedEntry_def _ _ _)]
-    exact (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
-      (image_congr fun p hp ↦ (h_low p (mem_range.1 hp)).1)
-  have h_block : doubledBlock (card n' - card n) = (Ico (card n) (card n')).image entry := by
-    -- Number the tail indices starting at zero.
-    have h_indices : (Ico (card n) (card n')).image (· - card n) = range (card n' - card n) := by
-      rw [Nat.image_sub_const_Ico le_rfl, Nat.sub_self, ← range_eq_Ico]
-    rw [doubledBlock_def, ← h_indices, image_image]
-    refine image_congr fun p hp ↦ ?_
-    have hp_low := (mem_Ico.1 hp).1
-    rw [Function.comp_apply, h_high p hp_low]
-    omega
-  refine ⟨?_, fun c ↦ ?_⟩
-  · rw [h_small, h_block, ← image_union, range_eq_Ico, range_eq_Ico,
-      Ico_union_Ico_eq_Ico (Nat.zero_le _) h_lt.le]
-  · obtain ⟨p, hp, hc⟩ : ∃ p < card n, l w c = hcParameter κ _ (card n) w p := (hl w).2 c
-    have ⟨h_eq, h_pos⟩ := h_low p hp
-    rw [shiftedEntry_def]
-    omega
-
 /-- Theta correspondence of definite spaces of ranks `n < n'`. Let `E` be a number field, let
 `κ τ h` be the number of columns of height `h` at the infinite place `τ`, and let the weight
 `(κ, ec)` go up from rank `n` to rank `n'` along `eb` (`New.IsLiftWeight`): `card n < card n'`, no
@@ -140,25 +78,17 @@ its conditions: the entries `l' w - 2 ea w + card n` are those of `l w - 2 eb w 
 of U(1) of weights `ea`, `eb`) exactly when `l'` is the parameter of `(κ, ea)`. -/
 lemma paramsCorrespond_iff (hκ : IsLiftWeight n n' κ eb ec) :
     ParamsCorrespond (n := n) (n' := n') ea eb l l' 1 1 ↔ IsHCParam κ ea l' := by
-  have h_lt : card n < card n' := hκ.2.1
-  constructor
-  · intro h_rule w
-    have h_entries := (hl.image_shiftedEntry_union_doubledBlock (ea := ea) hκ w).1
-    refine ⟨(h_rule w).hasGap_right.injective, fun r ↦ ?_⟩
-    obtain ⟨p, hp, h_eq⟩ : ∃ p ∈ range (card n'),
-        hcParameter κ ea (card n') w p - 2 * ea w + card n =
-          shiftedEntry (ea w) (card n) (l' w) r :=
-      mem_image.1 (by
-        rw [← h_entries, ← (h_rule w).entries_of_le h_lt.le]
-        exact mem_image_of_mem _ (mem_univ r))
-    exact ⟨p, mem_range.1 hp, by simp only [shiftedEntry_def] at h_eq; omega⟩
-  · intro hl' w
-    obtain ⟨h_entries, h_pos⟩ := hl.image_shiftedEntry_union_doubledBlock (ea := ea) hκ w
-    refine ⟨hl.hasGap w _, hl'.hasGap w _, fun _ ↦ ?_, fun h_ge ↦ absurd h_lt h_ge.not_gt,
-      -- The signs are all `1`; the last condition concerns negative shifted entries of `l`.
-      fun _ _ _ _ ↦ rfl, fun c _ _ h_neg ↦ absurd (h_pos c) h_neg.not_gt⟩
-    rw [show shiftedEntry (ea w) (card n) _ = _ from funext (shiftedEntry_def _ _ _)]
-    exact (hl'.image_comp_eq w fun y : ℤ ↦ y - 2 * ea w + card n).trans h_entries.symm
+  obtain ⟨fits, h_lt, rfl⟩ := hκ
+  have h_iff {ι : Type} [Fintype ι] (e : InfinitePlace E → ℤ) (m : InfinitePlace E → ι → ℤ)
+      (w : InfinitePlace E) :
+      ((m w).Injective ∧ ∀ i, ∃ p < card ι, m w i = hcParameter κ e (card ι) w p) ↔
+        TauCeti.IsDoubledHCParameter (κ w) (e w) (m w) := by
+    simp only [TauCeti.isDoubledHCParameter_iff, TauCeti.doubledHCParameter_eq, hcParameter,
+      diagramWeight_apply, Nat.cast_sum]
+  refine forall_congr' fun w ↦ ?_
+  rw [isBlockRule_iff_tauCeti, h_iff ea l' w]
+  exact ((h_iff _ l w).1 (hl w)).isBlockRule_one_one_iff h_lt
+    (fun h h1 h2 ↦ (fits w).2 h (mem_Ioo.2 ⟨h1, h2⟩)) _
 
 end New.IsHCParam
 
