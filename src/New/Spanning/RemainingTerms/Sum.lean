@@ -665,6 +665,45 @@ private lemma tsum_le_of_pair_blocks {ι α : Type*} {A B : ι → Set α} {T : 
   exact (tsum_le_tsum bound).trans <| (tsum_sigma' fun x ↦ k * w (pair x)).symm.trans_le <|
     (tsum_comp_le_tsum_of_injective inj fun q : T ↦ k * w q).trans_eq ENNReal.tsum_mul_left
 
+/-- For a stable subset `T ⊆ S.remainingTerms`, the sum of products of norms of piece amplitude
+sums over off-diagonal pairs of pieces (not of the form `(some Λ, some Λ)`) is at most
+`S.unipotentCovolume ^ 2` times the sum of products of `S.termSize` over pairs of near
+representatives of `T` that do not lie in the same link class. -/
+private lemma tsum_piece_prod_compl_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+    [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {c c' : S.Classes} {T : Set (S.G E)}
+    (hT : S.IsStable T) (h_sub : T ⊆ S.remainingTerms) (s : S.ResidueGL) :
+    let part (κ : Piece E 𝔰) : ℝ≥0∞ := ‖S.amplitudeSum .cut (T ∩ S.piece ⁻¹' {κ}) c s c'‖ₑ
+    let diagonal : Set (Piece E 𝔰 × Piece E 𝔰) := Set.range fun Λ ↦ (some Λ, some Λ)
+    ∑' p : ↥diagonalᶜ, part p.val.1 * part p.val.2 ≤
+      .ofReal (S.unipotentCovolume ^ 2) *
+        ∑' q : {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
+            ¬S.InSameLinkClass q.1 q.2},
+          .ofReal
+            (S.termSize c c' (q : S.G E × S.G E).1 * S.termSize c c' (q : S.G E × S.G E).2) := by
+  intro part diagonal
+  let nearRepsOfPiece (κ : Piece E 𝔰) : Set (S.G E) :=
+    S.nearRepresentativesOver (T ∩ S.piece ⁻¹' {κ}) c s c'
+  let apart : Set (S.G E × S.G E) :=
+    {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
+      ¬S.InSameLinkClass q.1 q.2}
+  have h_nearReps_subset {κ : Piece E 𝔰} :
+      nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
+    fun q ⟨⟨⟨hγ, _⟩, h_over⟩, h_rest⟩ ↦ ⟨⟨hγ, h_over⟩, h_rest⟩
+  have h_piece {κ : Piece E 𝔰} {q : S.G E} (hq : q ∈ nearRepsOfPiece κ) : S.piece q = κ :=
+    (mem_of_mem_nearRepresentativesOver hq).right
+  have h_mem (p : ↥diagonalᶜ) (q : nearRepsOfPiece p.val.1) (q' : nearRepsOfPiece p.val.2) :
+      (q.val, q'.val) ∈ apart := by
+    refine ⟨⟨h_nearReps_subset q.prop, h_nearReps_subset q'.prop⟩,
+      fun ⟨h_disc, h_disc', h_link⟩ ↦ p.prop ?_⟩
+    exact ⟨link q.val, by simp [Prod.ext_iff, ← h_piece q.prop, ← h_piece q'.prop, piece,
+      h_disc, h_disc', h_link]⟩
+  apply tsum_le_of_pair_blocks (fun q ↦ .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)) h_mem
+  · intro i j a b ha hb ha' hb'
+    exact Subtype.ext (Prod.ext ((h_piece ha).symm.trans (h_piece ha'))
+      ((h_piece hb).symm.trans (h_piece hb')))
+  · exact fun p ↦ enorm_amplitudeSum_mul_le (hT.inter_piece p.val.1) (hT.inter_piece p.val.2)
+      (Set.inter_subset_left.trans h_sub) (Set.inter_subset_left.trans h_sub)
+
 /-- Let `E` be a CM field with a primitive root of unity of order 5040, and let `S` be data of the
 filling theorem over `E` that satisfy the standing hypotheses `S.IsAdmissible`. Let
 `T ⊆ Γ* = S.remainingTerms` be stable (invariant on both sides under the rational points of the
@@ -709,38 +748,13 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
     have h_set : T ∩ S.piece ⁻¹' {some Λ} = T ∩ {γ | S.termDisc γ ≠ 0} ∩ link ⁻¹' {Λ} :=
       Set.ext fun γ ↦ by simp [piece_eq_some_iff, and_assoc]
     simp only [product, part, h_set, sq]
-  let nearRepsOfPiece (κ : Piece E 𝔰) : Set (S.G E) :=
-    S.nearRepresentativesOver (T ∩ S.piece ⁻¹' {κ}) c s c'
-  let apart : Set (S.G E × S.G E) :=
-    {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
-      ¬S.InSameLinkClass q.1 q.2}
-  have h_nearReps_subset {κ : Piece E 𝔰} :
-      nearRepsOfPiece κ ⊆ S.nearRepresentativesOver T c s c' :=
-    fun q ⟨⟨⟨hγ, _⟩, h_over⟩, h_rest⟩ ↦ ⟨⟨hγ, h_over⟩, h_rest⟩
-  have h_piece {κ : Piece E 𝔰} {q : S.G E} (hq : q ∈ nearRepsOfPiece κ) : S.piece q = κ :=
-    (mem_of_mem_nearRepresentativesOver hq).right
-  have h_mem (p : ↥diagonalᶜ) (q : nearRepsOfPiece p.val.1) (q' : nearRepsOfPiece p.val.2) :
-      (q.val, q'.val) ∈ apart := by
-    refine ⟨⟨h_nearReps_subset q.prop, h_nearReps_subset q'.prop⟩,
-      fun ⟨h_disc, h_disc', h_link⟩ ↦ p.prop ?_⟩
-    exact ⟨link q.val, by simp [Prod.ext_iff, ← h_piece q.prop, ← h_piece q'.prop, piece,
-      h_disc, h_disc', h_link]⟩
-  have h_others : ∑' p : ↥diagonalᶜ, product p ≤
-      .ofReal (S.unipotentCovolume ^ 2) * ∑' q : apart, .ofReal
-        (S.termSize c c' (q : S.G E × S.G E).1 * S.termSize c c' (q : S.G E × S.G E).2) := by
-    apply tsum_le_of_pair_blocks (fun q ↦ .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)) h_mem
-    · intro i j a b ha hb ha' hb'
-      exact Subtype.ext (Prod.ext ((h_piece ha).symm.trans (h_piece ha'))
-        ((h_piece hb).symm.trans (h_piece hb')))
-    · exact fun p ↦ enorm_amplitudeSum_mul_le (hT.inter_piece p.val.1) (hT.inter_piece p.val.2)
-        (Set.inter_subset_left.trans h_sub) (Set.inter_subset_left.trans h_sub)
   calc
     _ ≤ (∑' κ, part κ) ^ 2 := by grw [enorm_amplitudeSum_le_tsum_fiber S.piece]
     _ = ∑' p : Piece E 𝔰 × Piece E 𝔰, product p := by
       simp_rw [product, sq, ← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, ← tsum_prod]
     _ = ∑' p : diagonal, product p + ∑' p : ↥diagonalᶜ, product p :=
       (CompleteLattice.summable.tsum_add_tsum_compl (s := diagonal) CompleteLattice.summable).symm
-    _ ≤ _ := add_le_add h_diagonal.le h_others
+    _ ≤ _ := add_le_add h_diagonal.le (tsum_piece_prod_compl_le hT h_sub s)
 
 /-- A rational point that is a near representative over both `(c, s, c')` and `(c, s', c')`
 determines its reduction: `s = s'`. -/
