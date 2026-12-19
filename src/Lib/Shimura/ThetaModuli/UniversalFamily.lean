@@ -282,6 +282,7 @@ abbrev complexPoint (b : B) : Spec (.of ℂ) ⟶ C.scheme.left := (C.point b).le
 /-- The structure map of the closure to `Spec (𝓞 E)`. -/
 abbrev toIntegers : C.scheme.left ⟶ Spec (.of (𝓞 E)) := C.scheme.hom ≫ specMap (algebraMap (𝓞 E) R)
 
+/-- The pulled-back hyperplane bundle `C.coordBundle ω` for the factor `ω` is a linear system. -/
 lemma isLinearSystem_coordBundle (ω : D.levelTorsion) : (C.coordBundle ω).IsLinearSystem :=
   (isLinearSystem_hyperplaneBundle.pull _).pull _
 
