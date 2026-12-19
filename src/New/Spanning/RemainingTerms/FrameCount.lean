@@ -201,17 +201,17 @@ lemma norm_adjugate_le_pow {e : ℕ} {A : 𝔰.FrameMatrix}
     _ ≤ (S.b ^ 2 * S.b ^ e) ^ 𝔰.ϱ := by gcongr
     _ = S.b ^ ((2 + e) * 𝔰.ϱ) := by ring
 
-/-- Let `y` be a point of the real unitary group `𝔰.G₁`. Let the vectors `y⁻¹ f_l = frameVector y l`
-of the frame `f = (e₁, …, e_ϱ, z)` have length at most `S.frameBoxRadius = b ^ (37 n)`. Let `y` also
-have length at most `b ^ (7 n)`. Here `b = S.b`, `ϱ` is the number of hyperbolic planes, and
-`n = ϱ + 1`. The length `besselLength y` is the infimum of the operator norm `‖s y‖ + 1` over `s` in
-the Bessel subgroup. Then each coefficient `x a` of the combination `∑ x l • frameVector y l` is at
-most `b ^ (46 n²)` times the length of the combination. -/
-lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox S.frameBoxRadius)
-    (h_size : besselLength y ≤ S.b ^ (7 * 𝔰.n)) (x : Fin (𝔰.ϱ + 1) → ℂ) (a : Fin (𝔰.ϱ + 1)) :
-    ‖x a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ l : Fin (𝔰.ϱ + 1), x l • frameVector y l‖ := by
+/-- For a point `y ∈ frameBox S.frameBoxRadius` with `besselLength y ≤ S.b ^ (7 * 𝔰.n)`, some
+unipotent matrix `T` on the frame has determinant `1`, entries bounded by `S.b ^ (7 n + 37 n)`,
+and `(T *ᵥ x) i` bounded by `S.b ^ (7 n)` times `‖∑ l, x l • frameVector y l‖`. -/
+private lemma exists_frameMatrix_bounds_of_besselLength_le {y : 𝔰.G₁}
+    (h_box : y ∈ frameBox S.frameBoxRadius) (h_size : besselLength y ≤ S.b ^ (7 * 𝔰.n)) :
+    ∃ T : 𝔰.FrameMatrix, T.det = 1 ∧
+      (∀ (x : Fin (𝔰.ϱ + 1) → ℂ) (i : Fin (𝔰.ϱ + 1)),
+        ‖(T *ᵥ x) i‖ ≤ S.b ^ (7 * 𝔰.n) * ‖∑ l : Fin (𝔰.ϱ + 1), x l • frameVector y l‖) ∧
+      ∀ i k : Fin (𝔰.ϱ + 1), ‖T i k‖ ≤ S.b ^ (7 * 𝔰.n + 37 * 𝔰.n) := by
   -- Take `u` unipotent with `u y` small, and let `T` be its unitriangular matrix on the frame. As
-  -- `u f = (u y) (y⁻¹ f)`, both `T` and `T x` are small, and `x = adj T (T x)`.
+  -- `u f = (u y) (y⁻¹ f)`, both `T` and `T x` are small.
   have hb : 0 ≤ S.b := b_pos.le
   obtain ⟨u, hu, h_small⟩ : ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ S.b ^ (7 * 𝔰.n) :=
     RealPlace.exists_norm_le_of_besselLength_le h_size
@@ -224,16 +224,30 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
       _ ≤ ‖(u * y).val.val‖ * ‖∑ l, x l • frameVector y l‖ :=
         norm_sum_le_mul_norm_sum_frameVector id x _
       _ ≤ _ := by gcongr
-  have h_entry (i k : Fin (𝔰.ϱ + 1)) : ‖T i k‖ ≤ S.b ^ (7 * 𝔰.n + 37 * 𝔰.n) :=
-    calc ‖T i k‖ ≤ S.b ^ (7 * 𝔰.n) * ‖frameVector y k‖ := by
-          simpa [Pi.single_apply] using h_image (Pi.single k 1) i
-      _ ≤ _ := by
-        grw [pow_add, h_box k]
-        rfl
+  refine ⟨T, det_eq_one_of_unitriangular (frameMatrix_unitriangular hu), h_image, fun i k ↦ ?_⟩
+  calc ‖T i k‖ ≤ S.b ^ (7 * 𝔰.n) * ‖frameVector y k‖ := by
+        simpa [Pi.single_apply] using h_image (Pi.single k 1) i
+    _ ≤ _ := by
+      grw [pow_add, h_box k]
+      rfl
+
+/-- Let `y` be a point of the real unitary group `𝔰.G₁`. Let the vectors `y⁻¹ f_l = frameVector y l`
+of the frame `f = (e₁, …, e_ϱ, z)` have length at most `S.frameBoxRadius = b ^ (37 n)`. Let `y` also
+have length at most `b ^ (7 n)`. Here `b = S.b`, `ϱ` is the number of hyperbolic planes, and
+`n = ϱ + 1`. The length `besselLength y` is the infimum of the operator norm `‖s y‖ + 1` over `s` in
+the Bessel subgroup. Then each coefficient `x a` of the combination `∑ x l • frameVector y l` is at
+most `b ^ (46 n²)` times the length of the combination. -/
+lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox S.frameBoxRadius)
+    (h_size : besselLength y ≤ S.b ^ (7 * 𝔰.n)) (x : Fin (𝔰.ϱ + 1) → ℂ) (a : Fin (𝔰.ϱ + 1)) :
+    ‖x a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ l : Fin (𝔰.ϱ + 1), x l • frameVector y l‖ := by
+  -- Use a unipotent frame matrix `T` with small entries and small `T x`, and recover
+  -- `x = adj T (T x)`.
+  have hb : 0 ≤ S.b := b_pos.le
+  obtain ⟨T, hT_det, h_image, h_entry⟩ :=
+    exists_frameMatrix_bounds_of_besselLength_le h_box h_size
   have h_cramer : x a = ∑ i, T.adjugate a i * (T *ᵥ x) i := by
     change x a = (T.adjugate *ᵥ T *ᵥ x) a
-    rw [mulVec_mulVec, adjugate_mul, det_eq_one_of_unitriangular (frameMatrix_unitriangular hu),
-      one_smul, one_mulVec]
+    rw [mulVec_mulVec, adjugate_mul, hT_det, one_smul, one_mulVec]
   have h_exponent : 1 + ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ + 7 * 𝔰.n) ≤ 46 * 𝔰.n ^ 2 := by
     nlinarith only [S.ten_pow_five_le_varrho, (rfl : 𝔰.n = 𝔰.ϱ + 1)]
   calc ‖x a‖ ≤ ∑ i, ‖T.adjugate a i‖ * ‖(T *ᵥ x) i‖ := by
