@@ -1,6 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import Lib.Adelic.Adeles.StrongApproximation
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
@@ -472,11 +472,10 @@ lemma vecMul_J_apply (y : ι → 𝔸 E) :
 
 /-- The inverse of the Gram matrix `V.J` is the graded Gram matrix with `N⁻¹` in place of `N`. -/
 lemma J_inv_eq_gradedGram : V.J⁻¹ = gradedGram Y.indexEquiv N⁻¹ := by
-  rw [Y.gram_eq]
-  refine inv_eq_left_inv ?_
-  -- Blockwise: on the string both matrices are antidiagonal, with middle product (-N⁻¹) * (-N).
-  simp [gradedGram, ← ext_iff, Matrix.mul_apply, reindex_equiv Y.indexEquiv, Matrix.one_apply]
-  grind [Y.N_ne_zero_and_star_eq]
+  have h_string (c : E) : (of fun a b : Fin s ↦ if a = b.rev then if a = b then -c else 1 else 0) =
+      TauCeti.gradedStringGram s c := Matrix.ext fun a b ↦ by simp [Fin.rev_eq_iff]
+  simp [Y.gram_eq, gradedGram, gradedBlocks, h_string, ← TauCeti.gradedGram_eq_fromBlocks,
+    TauCeti.inv_gradedGram (mul_inv_cancel₀ Y.N_ne_zero_and_star_eq.1)]
 
 /-- The entry (a, b) of the adjoint J⁻¹ yᴴ J' is the conjugate of the entry of y at the dual indices
 (σ'b, σa), times the entries J⁻¹(a, σa) and J'(σ'b, b). Here σ and σ' are the dual indices
@@ -506,7 +505,7 @@ lemma mem_besselGroup_iff {g : G E ε} :
   -- adjoint of `g⁻¹ - 1` is `g - 1` and duality negates the weights.
   have adj : V.formAdjoint V (V.ratCoordMatrix g⁻¹ - 1) = V.ratCoordMatrix g - 1 := by
     -- apply `(g⁻¹ y)† = y† g` to y = 1, and subtract 1† = 1
-    simpa [formAdjoint, mul_sub, sub_mul, map_J_inv_mul_map_J] using
+    simpa [Space.formAdjoint, mul_sub, sub_mul, map_J_inv_mul_map_J] using
       V.formAdjoint_ratCoordMatrix_mul V g⁻¹ 1
   have of_dual :
       (V.ratCoordMatrix g⁻¹ - 1) (Y.stringReversal k) (Y.stringReversal i) = 0 →
