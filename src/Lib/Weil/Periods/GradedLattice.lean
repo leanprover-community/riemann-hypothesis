@@ -59,9 +59,12 @@ section DegreeZeroApply
 
 variable (A : Matrix ι' ι R)
 
+/-- Entry `(i, k)` of `degreeZeroPart w' w A` is `A i k` when `w' i = w k`, and `0` otherwise. -/
 lemma degreeZeroPart_apply (i : ι') (k : ι) :
     degreeZeroPart w' w A i k = if w' i = w k then A i k else 0 := rfl
 
+/-- The degree-`0` part of any matrix `A` has degree at least `0`: its entries vanish wherever
+`w' i < w k`. -/
 lemma hasDegreeGe_degreeZeroPart :
     HasDegreeGe w' w 0 (degreeZeroPart w' w A) :=
   fun i k _ ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
@@ -74,6 +77,8 @@ lemma HasDegreeGe.sub_degreeZeroPart {A : Matrix ι' ι R} (hA : HasDegreeGe w' 
     HasDegreeGe w' w 1 (A - degreeZeroPart w' w A) := by
   grind [HasDegreeGe, degreeZeroPart_apply, Matrix.sub_apply]
 
+/-- The degree-`0` part of the identity matrix, for the same weights `w` on rows and columns, is
+the identity matrix. -/
 lemma degreeZeroPart_one [DecidableEq ι] : degreeZeroPart w w (1 : Matrix ι ι R) = 1 := by
   ext i k
   grind [degreeZeroPart_apply, Matrix.one_apply_ne]
