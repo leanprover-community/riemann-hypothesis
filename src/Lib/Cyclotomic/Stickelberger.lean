@@ -81,12 +81,16 @@ lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) 
     ∑ b : ZMod r, floorDiff m (x + ofZMod r (v * b)) = floorDiff m (r • x) := by
   -- In `ℚ`, `⌊m ⟨y⟩⌋ = m ⟨y⟩ - ⟨m y⟩`, so `floorDiff m y = m ⟨y⟩ - ⟨m y⟩ - m ⟨-y⟩ + ⟨-(m y)⟩`.
   have hm : IsUnit (m : ZMod r) := (isUnit_iff_coprime m r).mpr h_cop
+  have h_floor (y : QZ) : (floorDiff m y : ℚ) =
+      m * y.fracRep - (m • y).fracRep - (m * (-y).fracRep - (-(m • y)).fracRep) := by
+    simp [floorDiff, map_nsmul, ← nsmul_eq_mul, ← fracRep_mk, ← self_sub_fract]
   qify
-  simp [floorDiff, map_nsmul, ← nsmul_eq_mul, ← fracRep_mk, ← self_sub_fract]
   -- Apply Hermite's identity `sum_fracRep_add_ofZMod_mul` with `v`, `m * v`, `-v` and `-(m * v)`.
   -- The constant `∑ b, b / r` occurs with the coefficients `m - 1 - m + 1 = 0`.
-  simp [sum_fracRep_add_ofZMod_mul, hm, hv, smul_comm r, ← map_neg, ← neg_mul, add_comm,
-    ← mul_sum, ← map_nsmul, ← mul_assoc]
+  simp only [h_floor, sum_sub_distrib, ← mul_sum, smul_add, neg_add, ← map_nsmul, ← map_neg,
+    nsmul_eq_mul, ← neg_mul, ← mul_assoc, sum_fracRep_add_ofZMod_mul _ hv,
+    sum_fracRep_add_ofZMod_mul _ (hm.mul hv), sum_fracRep_add_ofZMod_mul _ hv.neg,
+    sum_fracRep_add_ofZMod_mul _ (hm.neg.mul hv), smul_comm r, smul_neg]
   ring
 
 /-- Kronecker's theorem in `Ω = ℚ̄`: an element of `Ω` that lies in every valuation ring of `Ω` and
