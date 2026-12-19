@@ -87,6 +87,8 @@ def reductionKer (M N : ℕ) : OpenNormalSubgroup Gal(Ω/E) where
   isOpen' := .inter (T.isLocallyConstant M {1}) isOpen_ker_cyclotomicCharMod.out
   isNormal' := inferInstanceAs (Subgroup.Normal (_ ⊓ _))
 
+/-- An element `g` lies in `T.reductionKer M N` if and only if `T.ρ g` reduces to `1` modulo
+`ℓ ^ M` and `g` acts trivially on the roots of unity of order `ℓ ^ N`. -/
 lemma mem_reductionKer {g : Gal(Ω/E)} :
     g ∈ T.reductionKer M N ↔ reduceModPow ℓ M T.ρ g = 1 ∧ cyclotomicCharMod Ω (ℓ ^ N) g = 1 :=
       Iff.rfl
