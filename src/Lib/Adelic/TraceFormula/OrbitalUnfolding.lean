@@ -442,7 +442,13 @@ def tripleRotate (γ : U V.J) (p : G E s × GInf E s × GInf E s) : G E s × GIn
 /-- The triple kernel is invariant under the rotation of triples. -/
 lemma tripleKernel_tripleRotate (φ : Gf E n → ℂ) (γ : U V.J) (p : G E s × GInf E s × GInf E s) :
     V.tripleKernel e φ γ (V.tripleRotate γ p) = V.tripleKernel e φ γ p := by
-  simp [tripleKernel, tripleRotate, mul_assoc]
+  have h_inf : (p.2.2⁻¹ * (p.2.1⁻¹ * (p.1⁻¹ * V.ratEmbed γ * p.1).1))⁻¹ *
+      (p.2.2⁻¹ * ((p.1 * (p.2.1, 1))⁻¹ * V.ratEmbed γ * (p.1 * (p.2.1, 1))).1) = p.2.1 := by
+    simp [mul_assoc]
+  have h_fin : ((p.1 * (p.2.1, 1))⁻¹ * V.ratEmbed γ * (p.1 * (p.2.1, 1))).2 =
+      (p.1⁻¹ * V.ratEmbed γ * p.1).2 := by
+    simp [mul_assoc]
+  simp only [tripleKernel, tripleRotate, h_inf, h_fin]
   ring
 
 /-- The triple kernel of `γ` is left invariant in `x` under the rational points commuting with
