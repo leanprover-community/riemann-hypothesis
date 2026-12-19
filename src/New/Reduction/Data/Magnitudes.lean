@@ -256,13 +256,21 @@ lemma hasLogUpper_iff : D.HasLogUpper F l ↔ |F| ≤ exp l :=
 lemma hasLogLower_iff : D.HasLogLower F l ↔ exp l ≤ F :=
   ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
+/-- A lower exponent `l` of `F` gives `exp l ≤ F`. -/
+lemma HasLogBound.exp_le [h : D.HasLogLower F l] : exp l ≤ F :=
+  D.hasLogLower_iff.1 h
+
+/-- An upper exponent `l` of `F` gives `|F| ≤ exp l`. -/
+lemma HasLogBound.abs_le_exp [h : D.HasLogUpper F l] : |F| ≤ exp l :=
+  D.hasLogUpper_iff.1 h
+
 /-- A number with a lower bound `exp l` is positive. -/
 lemma HasLogBound.pos [D.HasLogLower F l] : 0 < F :=
-  (exp_pos l).trans_le (D.hasLogLower_iff.1 inferInstance)
+  (exp_pos l).trans_le (HasLogBound.exp_le D)
 
 /-- An upper exponent bounds `F` itself without a sign assumption. -/
 lemma HasLogBound.le_exp [h : D.HasLogUpper F l] : F ≤ exp l :=
-  le_of_abs_le (D.hasLogUpper_iff.1 h)
+  le_of_abs_le (HasLogBound.abs_le_exp D (h := h))
 
 section
 
@@ -276,7 +284,7 @@ lemma HasLogBound.of_mem_Icc {F l l' c : ℝ} {u : Bool} (G H : ℝ)
     (h_mem : F ∈ Set.Icc G H) (h_exp : if u then l' ≤ c else c ≤ l) :
     HasLogBound D u F c := by
   obtain ⟨hG, hH⟩ : G ≤ F ∧ F ≤ H := h_mem
-  have h_lower : exp l ≤ F := (D.hasLogLower_iff.1 inferInstance).trans hG
+  have h_lower : exp l ≤ F := (HasLogBound.exp_le D).trans hG
   have h_upper : F ≤ exp l' := hH.trans (HasLogBound.le_exp D)
   cases u
   · exact D.hasLogLower_iff.2 ((exp_le_exp.2 h_exp).trans h_lower)
@@ -323,17 +331,17 @@ instance : HasLogBound D u (F ^ A) (A * l) := by
   cases u
   · refine D.hasLogLower_iff.2 ?_
     rw [exp_natCast_mul]
-    exact pow_le_pow_left₀ (exp_pos l).le (D.hasLogLower_iff.1 inferInstance) A
+    exact pow_le_pow_left₀ (exp_pos l).le (HasLogBound.exp_le D) A
   · refine D.hasLogUpper_iff.2 ?_
     rw [exp_natCast_mul, abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg F) (D.hasLogUpper_iff.1 inferInstance) A
+    exact pow_le_pow_left₀ (abs_nonneg F) (HasLogBound.abs_le_exp D) A
 
 /-- Exponents are halved under taking square roots. -/
 instance : HasLogBound D u √F (l / 2) := by
   cases u
   · refine D.hasLogLower_iff.2 ?_
     rw [exp_half]
-    exact sqrt_le_sqrt (D.hasLogLower_iff.1 inferInstance)
+    exact sqrt_le_sqrt (HasLogBound.exp_le D)
   · refine D.hasLogUpper_iff.2 ?_
     rw [exp_half, abs_of_nonneg (sqrt_nonneg F)]
     exact sqrt_le_sqrt (HasLogBound.le_exp D)
@@ -344,13 +352,13 @@ variable [HasLogBound D u G l']
 then `l + l'` is an exponent of `F * G`. -/
 instance hasLogBound_mul : HasLogBound D u (F * G) (l + l') := by
   cases u
-  · have hF : exp l ≤ F := D.hasLogLower_iff.1 inferInstance
-    have hG : exp l' ≤ G := D.hasLogLower_iff.1 inferInstance
+  · have hF : exp l ≤ F := HasLogBound.exp_le D
+    have hG : exp l' ≤ G := HasLogBound.exp_le D
     refine D.hasLogLower_iff.2 ?_
     rw [exp_add]
     exact mul_le_mul hF hG (exp_pos l').le ((exp_pos l).le.trans hF)
-  · have hF : |F| ≤ exp l := D.hasLogUpper_iff.1 inferInstance
-    have hG : |G| ≤ exp l' := D.hasLogUpper_iff.1 inferInstance
+  · have hF : |F| ≤ exp l := HasLogBound.abs_le_exp D
+    have hG : |G| ≤ exp l' := HasLogBound.abs_le_exp D
     refine D.hasLogUpper_iff.2 ?_
     rw [exp_add, abs_mul]
     exact mul_le_mul hF hG (abs_nonneg G) (exp_pos l).le
@@ -359,15 +367,15 @@ instance hasLogBound_mul : HasLogBound D u (F * G) (l + l') := by
 `1` is an upper exponent of `F + G`. -/
 instance hasLogBound_add : HasLogBound D u (F + G) (max l l' + if u then 1 else 0) := by
   cases u
-  · have hF : exp l ≤ F := D.hasLogLower_iff.1 inferInstance
-    have hG : exp l' ≤ G := D.hasLogLower_iff.1 inferInstance
+  · have hF : exp l ≤ F := HasLogBound.exp_le D
+    have hG : exp l' ≤ G := HasLogBound.exp_le D
     refine D.hasLogLower_iff.2 ?_
     simp only [Bool.false_eq_true, ite_false, add_zero]
     calc exp (max l l') = max (exp l) (exp l') := exp_monotone.map_max
       _ ≤ exp l + exp l' := max_le_add_of_nonneg (exp_pos l).le (exp_pos l').le
       _ ≤ F + G := add_le_add hF hG
-  · have hF : |F| ≤ exp l := D.hasLogUpper_iff.1 inferInstance
-    have hG : |G| ≤ exp l' := D.hasLogUpper_iff.1 inferInstance
+  · have hF : |F| ≤ exp l := HasLogBound.abs_le_exp D
+    have hG : |G| ≤ exp l' := HasLogBound.abs_le_exp D
     refine D.hasLogUpper_iff.2 ?_
     simp only [ite_true]
     calc |F + G| ≤ |F| + |G| := abs_add_le F G
@@ -382,7 +390,7 @@ instance hasLogBound_add : HasLogBound D u (F + G) (max l l' + if u then 1 else 
 instance [D.HasLogLower F l] : D.HasLogUpper F⁻¹ (-l) := by
   refine D.hasLogUpper_iff.2 ?_
   rw [abs_of_pos (inv_pos.2 (HasLogBound.pos D)), exp_neg]
-  exact inv_anti₀ (exp_pos l) (D.hasLogLower_iff.1 inferInstance)
+  exact inv_anti₀ (exp_pos l) (HasLogBound.exp_le D)
 
 /-- The negative of an upper exponent of a positive `F` is a lower exponent of `F⁻¹`. -/
 instance [D.HasLogUpper F l] [D.HasLogLower F l'] : D.HasLogLower F⁻¹ (-l) := by
@@ -450,7 +458,7 @@ instance (priority := low) [D.HasLogUpper F l] [D.HasLogLower F l'] :
     D.HasLogUpper (Real.log F) (max (99 + Real.log D.logB) (max l (-l') - 99 * D.logB) + 1) := by
   have h_pos : 0 < F := HasLogBound.pos D
   have h_lower : l' ≤ Real.log F :=
-    (le_log_iff_exp_le h_pos).2 (D.hasLogLower_iff.1 inferInstance)
+    (le_log_iff_exp_le h_pos).2 (HasLogBound.exp_le D)
   have h_upper : Real.log F ≤ l := (log_le_iff_le_exp h_pos).2 (HasLogBound.le_exp D)
   have h_abs : |Real.log F| ≤ max l (-l') :=
     abs_le.2 ⟨by linarith [le_max_right l (-l')], h_upper.trans (le_max_left l (-l'))⟩
@@ -468,7 +476,7 @@ lemma hasLogUpper_of_le [D.HasLogUpper A l] (hBA : B ≤ A) : D.HasLogUpper B l 
 
 /-- If `exp l' ≤ G ≤ F`, then `exp l' ≤ F`: a lower exponent of `G` is one of `F`. -/
 lemma hasLogLower_of_le [D.HasLogLower G l'] (hGF : G ≤ F) : D.HasLogLower F l' :=
-  D.hasLogLower_iff.2 ((D.hasLogLower_iff.1 inferInstance).trans hGF)
+  D.hasLogLower_iff.2 ((HasLogBound.exp_le D).trans hGF)
 
 /-! ### Comparing two quantities by their exponents -/
 
@@ -488,7 +496,7 @@ protected lemma lt_of_hasLogBound
     F < G :=
   calc F ≤ exp l := HasLogBound.le_exp D
     _ < exp l' := exp_lt_exp.2 h_exp
-    _ ≤ G := D.hasLogLower_iff.1 inferInstance
+    _ ≤ G := HasLogBound.exp_le D
 
 /-- If `|F| ≤ exp l`, `exp l' ≤ G` and `l < l'`, then `F ≤ G`. -/
 protected lemma le_of_hasLogBound
