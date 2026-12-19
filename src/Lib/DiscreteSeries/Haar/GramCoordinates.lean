@@ -51,21 +51,20 @@ variable {ι n n₁ n₂ : Type}
 
 /-- The linear isomorphism that sends a pair of matrices to the matrix with the columns of both, in
 the places given by `e`. -/
-def joinCols (e : n₁ ⊕ n₂ ≃ n) : (Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) ≃ₗ[ℝ] Matrix ι n ℂ where
-  toFun p := (fromCols p.1 p.2).submatrix id e.symm
-  invFun Y := (Y.submatrix id (e ∘ Sum.inl), Y.submatrix id (e ∘ Sum.inr))
-  map_add' := by simp [← ext_iff, e.surjective.forall]
-  map_smul' := by simp [← ext_iff, e.surjective.forall]
-  left_inv := by simp [Function.LeftInverse, Prod.ext_iff, ← ext_iff]
-  right_inv := by simp [Function.RightInverse, Function.LeftInverse, ← ext_iff, e.surjective.forall]
+def joinCols (e : n₁ ⊕ n₂ ≃ n) : (Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) ≃ₗ[ℝ] Matrix ι n ℂ :=
+  let transposeBlocks := (transposeLinearEquiv ι n₁ ℝ ℂ).prodCongr (transposeLinearEquiv ι n₂ ℝ ℂ)
+  transposeBlocks ≪≫ₗ (LinearEquiv.sumArrowLequivProdArrow n₁ n₂ ℝ (ι → ℂ)).symm ≪≫ₗ
+    transposeLinearEquiv (n₁ ⊕ n₂) ι ℝ ℂ ≪≫ₗ reindexLinearEquiv ℝ ℂ (Equiv.refl ι) e
 
 @[simp]
 theorem joinCols_inl (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (a : n₁) :
-    joinCols e p i (e (.inl a)) = p.1 i a := by simp [joinCols]
+    joinCols e p i (e (.inl a)) = p.1 i a := by
+  simp [joinCols, LinearEquiv.trans_apply, reindex_apply]; rfl
 
 @[simp]
 theorem joinCols_inr (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (b : n₂) :
-    joinCols e p i (e (.inr b)) = p.2 i b := by simp [joinCols]
+    joinCols e p i (e (.inr b)) = p.2 i b := by
+  simp [joinCols, LinearEquiv.trans_apply, reindex_apply]; rfl
 
 /-- Joining two groups of columns is continuous. -/
 @[fun_prop]
