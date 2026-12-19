@@ -112,9 +112,10 @@ private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSu
       ((unitsModule Γ).sum _).mapH2 β =
         cupProduct (unitsModule Γ) M N b h_equivariant z ((N.sum _).mapZ1 F) :=
     -- The cocycles agree pointwise: the sum over the cosets commutes with the action.
-    congrArg (Quotient.mk _) (by
-      simp [← (sum ..).isIntertwining]
-      simp [sum])
+    congrArg (Quotient.mk _) (Subtype.ext (funext fun p ↦ by
+      change (unitsModule Γ).sum _ _ = b (z.val p.1) (N.ρ p.1 (N.sum _ (F.val p.2)))
+      rw [← (N.sum _).isIntertwining]
+      simp [sum]))
   -- The Shapiro image is the restriction of a class of invariant `s`, and the sum has
   -- invariant `U.index • s`; so `U.index • s = 0` and the restriction vanishes.
   obtain ⟨s, hs⟩ : ∃ s : QZ, (unitsModule Γ).resH2 U (classOfInvariant Γ k A s) = shapiroH2 U β :=
