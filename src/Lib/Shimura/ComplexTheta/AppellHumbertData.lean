@@ -66,6 +66,7 @@ instance : SMulCommClass ℂ ℝ ℂ := inferInstance
 
 instance : ContinuousAdd ℂ := inferInstance
 
+/-- The additive character `𝐞 t` coerced to `ℂ` equals `exp (2 * π * I * t)`. -/
 @[simp]
 lemma coe_fourierChar_eq_exp (t : ℝ) : 𝐞 t = exp (2 * π * I * t) := by
   simp [Real.fourierChar_apply, mul_right_comm]
@@ -174,6 +175,7 @@ abbrev RealComplexForm.latticeInDual (B : ThetaTori.LatticeForm L) : AddSubgroup
 export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift thetaShift_apply
   thetaSpace)
 
+/-- The theta translation `B.thetaShift u` preserves complex differentiability. -/
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
@@ -190,6 +192,7 @@ variable {B} {B' : RealComplexForm V} {f g : V → ℂ} (n : ℕ)
 /-- Skew-symmetry of the Riemann form. -/
 lemma riemannForm_swap : B.riemannForm v u = -B.riemannForm u v := by simp [riemannForm, fieldEq]
 
+/-- The Riemann form vanishes on the diagonal. -/
 @[simp] lemma riemannForm_self : B.riemannForm u u = 0 := by simp [riemannForm]
 
 /-- Pointwise evaluation of the theta translation `B.thetaShift a f` at `z`. -/
@@ -207,14 +210,19 @@ lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module
   have h : (-1 : ℂ) = 1 := by simpa [hx, mul_right_comm _ _ (2⁻¹ : ℂ)] using h_exp x
   norm_num at h
 
+/-- Translating by `0` leaves a function unchanged under `B.thetaShift`. -/
 @[simp]
 lemma thetaShift_zero : B.thetaShift 0 f = f := by
   simp [funext_iff, thetaShift_apply]
 
+/-- Theta translation is multiplicative in the form and the function:
+`(B + B').thetaShift u (f * g) = B.thetaShift u f * B'.thetaShift u g`. -/
 @[simp]
 lemma thetaShift_mul : (B + B').thetaShift u (f * g) = B.thetaShift u f * B'.thetaShift u g := by
   simp [funext_iff, thetaShift_apply, add_div, exp_add, exp_neg, fieldEq]
 
+/-- Taking the `n`-th power of a function scales the form of its theta translation by `n`:
+`(n • B).thetaShift u (f ^ n) = B.thetaShift u f ^ n`. -/
 @[simp]
 lemma thetaShift_pow : (n • B).thetaShift u (f ^ n) = B.thetaShift u f ^ n := by
   simp [funext_iff, thetaShift_apply, exp_add, exp_neg, mul_pow, ← exp_nsmul, mul_div]
