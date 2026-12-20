@@ -6,6 +6,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import New.UpperBound.ElementaryDivisors.TwistingData
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.InvariantAverage
@@ -362,22 +363,15 @@ def edgeRestriction (n r : ℕ) (src : E → X) (g : E → GL (Fin k) W) :
   of fun (x : E × Exponents N k n) (y : X × Exponents N k n) ↦
     if src x.1 = y.1 then (T.depthScaling k n r * T.letterRep n (g x.1)) x.2 y.2 else 0
 
-/-- The functions `ψ` on edges, with values in the halfway lattices, that depend only on the origin:
-some `sqrtPrime ^ m • ψ` is the image under `edgeRestriction` of an integral function `φ` on
-origins. -/
+/-- The submodule of functions on edges that depend only on the origin, obtained by saturating the
+image of the edge restriction by powers of `sqrtPrime`. -/
 def originFunctions (n r : ℕ) (src : E → X) (g : E → GL (Fin k) W) :
-    Submodule O (E × Exponents N k n → O) where
-  carrier := {ψ : E × Exponents N k n → O | ∃ (m : ℕ) (φ : X × Exponents N k n → O),
-    T.sqrtPrime ^ m • ψ = T.edgeRestriction n r src g *ᵥ φ}
-  add_mem' := by
-    rintro ψ ψ' ⟨m, φ, hψ⟩ ⟨m', φ', hψ'⟩
-    refine ⟨m + m', T.sqrtPrime ^ m' • φ + T.sqrtPrime ^ m • φ', ?_⟩
-    rw [mulVec_add, mulVec_smul, mulVec_smul, ← hψ, ← hψ', pow_add]
-    module
-  zero_mem' := ⟨0, 0, by simp⟩
-  smul_mem' := by
-    rintro c ψ ⟨m, φ, hψ⟩
-    exact ⟨m, c • φ, by rw [mulVec_smul, ← hψ, smul_comm]⟩
+    Submodule O (E × Exponents N k n → O) :=
+  ((T.edgeRestriction n r src g).mulVecLin.range.saturation (Submonoid.powers T.sqrtPrime)).copy
+    {ψ | ∃ (m : ℕ) (φ : X × Exponents N k n → O),
+      T.sqrtPrime ^ m • ψ = T.edgeRestriction n r src g *ᵥ φ} (by
+        ext ψ
+        simp [Submonoid.mem_powers_iff, eq_comm])
 
 variable {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
 
