@@ -116,54 +116,50 @@ section UniformBound
 
 open New.Period TensorProduct Matrix Module Submodule MulSemiringAction Function algebraMap
 
-/-- **Uniform period bound.** For `Γ` over `G_p` with open image (instance `OverGp Γ p`) and `h : ℕ`
-there is `a` in `A = Amax`, a unit in `B = Bmax`, such that for every crystalline `ρ` on `T` with
-basis `e` and jumps in `[0, h]`: (a) each `a ⊗ t` lies in the `A`-span of the invariants of `A ⊗ T`;
-(b) some `U`, `U'` over `A` have `U U' = a · 1` and `ρ(g) · g(U) = U`, with `ρ(g)` the matrix of
-`ρ g` in `e`: the columns of `U` are invariant vectors.
-Known result: Dwork's trick (an integral crystalline comparison with a uniform denominator). -/
-lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ] [OverGp Γ p] (h : ℕ) :
-    ∃ a : Amax, IsUnit (a : Bmax) ∧
-      ∀ {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
-        (e : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T}, IsCrystallineUpTo h ρ →
-        -- (a)
-        (∀ t : T, a ⊗ₜ t ∈ span Amax (fixedPeriods ρ Amax ⊤)) ∧
-        -- (b)
-        ∃ U U' : Matrix ι ι Amax,
-          U * U' = a • 1 ∧
-          ∀ g : Γ,
-            ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) =
-              U := by
-  -- A period matrix `U` of `ρ` has entries in `BPlus = Amax [1/p]`. After a Frobenius power `m`
-  -- that depends on `Γ` only, a change of basis fixed by `toGp Γ` brings it into `Amax`. The Kummer
-  -- chart `k` of the fixed field of `toGp Γ` has a coordinate `z` and an Eisenstein element `E` of
-  -- degree `k.e`; `toGp Γ` fixes its constants `Λ` and `θ z` (`h_fix`).
-  obtain ⟨k, h_fix, -⟩ := exists_kummerChart Γ
-  -- `m` is `φ ^ l` with `3 k.e ≤ p ^ l` (as the radius lemma asks), `α : Ainf → Amax` is `m`
-  -- followed by the structure map, and `a = α (E τ) ^ h`, a unit of `Bmax` as `E τ ∣ μ`.
-  let m : FrobGal := (.ofAdd (p.clog (3 * k.e)), 1)
-  let α : Ainf →+* Amax := (algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)
-  have h_unit : IsUnit ((α (k.E * tau) ^ h : Amax) : Bmax) := by
-    simpa [α, ← IsScalarTower.algebraMap_apply] using
-      (isUnit_smul_of_dvd_mu m k.associated_E_mul_tau_mu.dvd).pow h
-  refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
-  intro T ι _ _ _ _ e ρ hρ
-  -- It suffices to prove (b), from which (a) follows.
-  refine (and_iff_right_of_imp fun h_matrix t ↦ ?_).mpr ?_
-  · -- Claim (a) follows from (b): if `u` is the linear map with matrix `U`, then
-    -- `a ⊗ t = U U' (1 ⊗ t)` is a combination of the columns `u (b n)` of `U`, which are invariant.
-    let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
-    obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
-    -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
-    have h_comb : (α (k.E * tau) ^ h) ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
-      simpa [toLinAlgEquiv_apply, smul_tmul'] using
-        (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
-    refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
-    have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
-      funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
-    refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
-    rw [h_coord]
-    exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
+/-- If matrices `U, U'` over `Amax` satisfy `U * U' = a • 1` and `ρ(g) · g(U) = U` for all `g : Γ`
+(with `ρ(g)` the matrix of `ρ g` in the basis `e`), then every `a ⊗ₜ t` lies in the `Amax`-span of
+the invariants of `Amax ⊗ T`. -/
+private lemma New.Lift.tmul_mem_span_fixedPeriods_of_matrix {p : ℕ} [ThePrime p] {Γ : Type}
+    [Group Γ] [OverGp Γ p] {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι]
+    [DecidableEq ι] (e : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T} {a : Amax}
+    {U U' : Matrix ι ι Amax}
+    (h_mul : U * U' = a • 1)
+    (h_inv : ∀ g : Γ,
+      ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) = U)
+    (t : T) :
+    a ⊗ₜ t ∈ span Amax (fixedPeriods ρ Amax ⊤) := by
+  -- If `u` is the linear map with matrix `U`, then `a ⊗ t = U U' (1 ⊗ t)` is a combination of the
+  -- columns `u (b n)` of `U`, which are invariant.
+  let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
+  obtain ⟨u, rfl⟩ := (toLinAlgEquiv b).symm.surjective U
+  -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
+  have h_comb : a ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
+    simpa [toLinAlgEquiv_apply, smul_tmul'] using
+      (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
+  refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
+  have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
+    funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
+  refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
+  rw [h_coord]
+  exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
+
+/-- Given a Kummer chart `k` whose constants `Λ` and `θ z` are fixed by `toGp Γ`, a Frobenius power
+`m = (Multiplicative.ofAdd l, 1)` with `3 k.e ≤ p ^ l`, and a crystalline representation `ρ` on `T`
+with basis `e` and Hodge–Tate jumps in `[0, h]`, there exist matrices `U, U'` over `Amax` with
+`U * U' = α (k.E * tau) ^ h • 1` and `ρ(g) · g(U) = U` for all `g : Γ`, where `α : Ainf →+* Amax`
+applies `m` followed by the structure map. -/
+private lemma New.Lift.exists_period_matrix_of_kummerChart {p : ℕ} [ThePrime p] {Γ : Type}
+    [Group Γ] [OverGp Γ p] {k : KummerChart ⟨Γ⟩} (h_fix : ∀ g : Γ, k.FixesThetaZ (toGp g))
+    {l : ℕ} (hl : 3 * k.e ≤ p ^ l) {h : ℕ} {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T]
+    [Fintype ι] [DecidableEq ι] (e : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T}
+    (hρ : IsCrystallineUpTo h ρ) :
+    let m : FrobGal := (.ofAdd l, 1)
+    let α : Ainf →+* Amax := (algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)
+    ∃ U U' : Matrix ι ι Amax,
+      U * U' = α (k.E * tau) ^ h • 1 ∧
+      ∀ g : Γ,
+        ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) = U := by
+  intro m α
   -- Take a period matrix `U` over `BPlus`, equal over `Bmax` to a matrix `M` with invariant
   -- columns, and its frame: `Q L = τ ^ h` over `Ainf`, `U Z = E ^ h Q`, `Z' Z = E ^ h`, and
   -- `g Z = Z G` with `G` over `Ainf` for `g` fixing `Λ` and `θ z` (`Z_gal`).
@@ -178,7 +174,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
   obtain ⟨t, ht⟩ := k.exists_smul_z 1
   obtain ⟨G, hG⟩ := Z_gal _ (h_fix t.val)
   obtain ⟨V, C, hC, hV, -⟩ :=
-    k.radius_lemma (h_fix t.val) (by simpa using ht) hZ hZ' hG (p.le_pow_clog Fact.out _) 0
+    k.radius_lemma (h_fix t.val) (by simpa using ht) hZ hZ' hG hl 0
   -- on matrices: `act x` is the action of `x`, and `incl` the inclusion of `Amax` in `BPlus`
   let act (x : FrobGal) : Matrix ι ι BPlus →+* Matrix ι ι BPlus :=
     (toRingHom FrobGal BPlus x).mapMatrix
@@ -214,7 +210,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
     -- after unfolding
     have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
-      Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
+      New.Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
     have incl_gal (X : Matrix ι ι Amax) :
         incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
       ext fun _ _ ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) _).symm
@@ -225,6 +221,42 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     -- in `U_inv` only after unfolding the casts
     simpa [map_mul, incl_gal, ↓h_new_matrix, mul_assoc, C_fix, act, m, comp_def, smul_smul] using!
       congrArg (act m · * C) U_inv
+
+/-- **Uniform period bound.** For `Γ` over `G_p` with open image (instance `OverGp Γ p`) and `h : ℕ`
+there is `a` in `A = Amax`, a unit in `B = Bmax`, such that for every crystalline `ρ` on `T` with
+basis `e` and jumps in `[0, h]`: (a) each `a ⊗ t` lies in the `A`-span of the invariants of `A ⊗ T`;
+(b) some `U`, `U'` over `A` have `U U' = a · 1` and `ρ(g) · g(U) = U`, with `ρ(g)` the matrix of
+`ρ g` in `e`: the columns of `U` are invariant vectors.
+Known result: Dwork's trick (an integral crystalline comparison with a uniform denominator). -/
+lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ] [OverGp Γ p] (h : ℕ) :
+    ∃ a : Amax, IsUnit (a : Bmax) ∧
+      ∀ {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
+        (e : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T}, IsCrystallineUpTo h ρ →
+        -- (a)
+        (∀ t : T, a ⊗ₜ t ∈ span Amax (fixedPeriods ρ Amax ⊤)) ∧
+        -- (b)
+        ∃ U U' : Matrix ι ι Amax,
+          U * U' = a • 1 ∧
+          ∀ g : Γ,
+            ((ρ g).toMatrix e e).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) =
+              U := by
+  -- A period matrix `U` of `ρ` has entries in `BPlus = Amax [1/p]`. After a Frobenius power `m`
+  -- that depends on `Γ` only, a change of basis fixed by `toGp Γ` brings it into `Amax`. The Kummer
+  -- chart `k` of the fixed field of `toGp Γ` has a coordinate `z` and an Eisenstein element `E` of
+  -- degree `k.e`; `toGp Γ` fixes its constants `Λ` and `θ z` (`h_fix`).
+  obtain ⟨k, h_fix, -⟩ := exists_kummerChart Γ
+  -- `m` is `φ ^ l` with `3 k.e ≤ p ^ l` (as the radius lemma asks), `α : Ainf → Amax` is `m`
+  -- followed by the structure map, and `a = α (E τ) ^ h`, a unit of `Bmax` as `E τ ∣ μ`.
+  let m : FrobGal := (.ofAdd (p.clog (3 * k.e)), 1)
+  let α : Ainf →+* Amax := (algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)
+  have h_unit : IsUnit ((α (k.E * tau) ^ h : Amax) : Bmax) := by
+    simpa [α, ← IsScalarTower.algebraMap_apply] using
+      (isUnit_smul_of_dvd_mu m k.associated_E_mul_tau_mu.dvd).pow h
+  refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
+  intro T ι _ _ _ _ e ρ hρ
+  obtain ⟨U, U', h_mul, h_inv⟩ :=
+    exists_period_matrix_of_kummerChart h_fix (p.le_pow_clog Fact.out _) e hρ
+  exact ⟨tmul_mem_span_fixedPeriods_of_matrix e h_mul h_inv, U, U', h_mul, h_inv⟩
 
 end UniformBound
 
