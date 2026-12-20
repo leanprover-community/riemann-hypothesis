@@ -211,7 +211,7 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
     cutMultiplicity ϑ j hj ((D.gradingY j hj).inclXFin b • c) = cutMultiplicity ϑ j hj c := by
   cases j with
   | zero => rfl
-  | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
+  | succ k => exact Subgroup.coverMultiplicity_smul (inclXFin_gradingY_mem_besselFin hj b) c
 
 variable {ϑ} in
 /-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k ≤ D.m`. Let `T` be a finite
