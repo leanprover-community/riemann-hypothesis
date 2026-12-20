@@ -4,7 +4,7 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
-import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
+import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
@@ -179,21 +179,12 @@ integral `c` such that the transposition of `a` and `b` conjugates `g (1 + c E_a
 lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
     ∃ c : 𝒪[F],
       MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL h.ne c.val) ∈ proIwahori := by
-  -- Choose `c` so `transvectionGL h.ne c` clears entry `(a, b)`, the only entry swapped across
-  -- the diagonal.
-  let c : F := -g a b / g a a
-  have hc : v c ≤ 1 := by simp_all [c, v_diag_eq_one_of_mem_proIwahori, mem_proIwahori]
-  have h_mem : (permGL (swap a b) * diagGL 1)⁻¹ * (g * transvectionGL h.ne c) *
-      (permGL (swap a b) * diagGL 1) ∈ proIwahori :=
-    mem_proIwahori_iff_blockParahoric.mpr <| conj_monomial_mem_blockParahoric 1 (swap a b) _
-      (mem_proIwahori_iff_blockParahoric.mp <|
-        mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
-    have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
-    have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
-    obtain ⟨_, _⟩ := h
-    simp
-    grind [one_pos]
-  exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
+  rw [proIwahori_eq_map_iwahoriOne] at hg
+  obtain ⟨c, hc⟩ := TauCeti.exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne _ h hg
+  refine ⟨⟨c.val, c.prop⟩, ?_⟩
+  rw [proIwahori_eq_map_iwahoriOne, permGL_eq_tauCeti]
+  rw [TauCeti.transvectionUnit_eq_transvection] at hc
+  exact hc
 
 /-- If `v u = 1`, every entry of the diagonal torus element with `-u⁻¹` at `a`, `u` at `b` and `1`
 elsewhere has valuation `1`. -/
@@ -288,14 +279,14 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
-  obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
+  obtain ⟨t, ht, h_bij⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_bijective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
     (ϖ := ϖ) (heq.lt_one_iff_lt_one.mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
       rw [hϖ]
       exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hx)
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  have hx' := (injective_iff_map_eq_zero _).mp h_inj
+  have hx' := (injective_iff_map_eq_zero _).mp h_bij.injective
     ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
       simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
         ZeroMemClass.coe_zero, ← diagGL_eq_tauCeti]

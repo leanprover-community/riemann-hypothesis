@@ -170,8 +170,8 @@ lemma isIntegralAbove_of_finiteImage_mem (hp_not_dvd : ¬p ∣ P.q₁ s) {y : n 
     (i : n) : IsIntegralAbove p (y i) := by
   intro w hw
   have h_unit : Valued.v (P.q₁ s : LocField w) = 1 := by
-    simpa using v_algebraMap_eq_one (w.isPrime.notMem_of_isCoprime_of_mem
-      ((Fact.out : p.Prime).coprime_iff_not_dvd.2 hp_not_dvd).cast hw)
+    simpa using v_algebraMap_eq_one (natCast_notMem_of_coprime
+      ((Fact.out : p.Prime).coprime_iff_not_dvd.2 hp_not_dvd) hw)
   have hα : Valued.v ((P.α s).val w) ≤ 1 := by
     have h_int : Valued.v ((P.q₁ s : LocField w) * (P.α s).val w) ≤ 1 := mem_Ô.1 q₁_mul_alpha_mem w
     rwa [map_mul, h_unit, one_mul] at h_int
@@ -179,7 +179,7 @@ lemma isIntegralAbove_of_finiteImage_mem (hp_not_dvd : ¬p ∣ P.q₁ s) {y : n 
     simp [finiteImage, WeilData.α]
   calc w.valuation (P.E s) (y i) = Valued.v ((P.α s).val w) * Valued.v (finiteImage y i w) := by
         simpa using congrArg (fun x : 𝔸f (P.E s) ↦ Valued.v (x w)) h_global
-    _ ≤ 1 := mul_le_one' hα (by simpa using hy i w hw)
+    _ ≤ 1 := mul_le_one hα (by simpa using hy i w hw)
 
 /-- **Normal form at a non-split prime.** Let `V` be a standard hermitian space over the cyclotomic
 extension `E = P.E s` of `ℚ(√-d)` (`IsStd`: all signs are `+1` and the adelic point is the identity

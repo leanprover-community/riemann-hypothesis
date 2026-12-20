@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import TauCeti.NumberTheory.Padics.Factorial
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FactorialLoss
 public import New.Derivatives.FormalGroup.ThetaProducts
 public import New.UpperBound.Size.PrimeMeasures
 import New.Reduction.Data.LevelAndTwists
@@ -40,7 +40,7 @@ Notions from other files:
   `New.Data.IsNearPair.end_ne_start`: for `p ≤ k t` no place occurs twice among the starts
   and ends of near pairs; two pairs that share a place contradict sparseness.
 * `New.Data.lossProduct`: a product `B` of `n♯ = ⌈6 b / k⌉` consecutive integers, the last ones up
-  to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)`.
+  to `l` if `n♯ ≤ l`.
 * `New.Data.mul_sum_weight_sub_localPrimeSumTotal`: `γ_p |κ| - S_p = v(π_p) ∑ R_τ`, where `|κ|` is
   the sum of the weights.
 * `New.Data.partnerMinSum_le`, `New.Data.error_le_padicValNat_lossProduct`: for `p ≤ k` the terms of
@@ -97,17 +97,14 @@ lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) (y : ℝ) (σ : D.Φ) :
     exact sup_le ((sub_le_self _ (cast_nonneg _)).trans (le_norm_self _)) (norm_nonneg _)
   · simp
 
-/-- Sparseness along the powers of `-p`: for a prime `p ≤ D.k * D.t` that does not split in
-`K = ℚ(√-d)`, that is `χ_K(p) = chiK P.d p ≠ 1`, and `0 < i < j < l₀`, the places `σ`, `(-p) ^ i σ`,
-`(-p) ^ j σ`, distinct or not, are not all `b`-places. -/
+/-- Sparseness along the powers of `-p`: if `p ≤ D.k * D.t` is prime and coprime to `q₀`, and
+`0 < i < j < l₀`, the places `σ`, `(-p) ^ i σ`, and `(-p) ^ j σ` cannot all be `b`-places. -/
 lemma notMem_bPlaces_of_two_partners (D : Data P) {p : ℕ} (hp : p.Prime)
-    (h_nonsplit : chiK P.d p ≠ 1)
+    (h_coprime : IsCoprime (-p : ℤ) P.q₀)
     (hk : p ≤ D.k * D.t) (σ : D.Φ) (i j : ℕ) (hi : 0 < i) (hij : i < j) (hj : j < l₀ D.towerExp)
     (hσ : σ ∈ D.bPlaces) (hσi : D.placeOfInt (-p) ^ i * σ ∈ D.bPlaces)
     (hσj : D.placeOfInt (-p) ^ j * σ ∈ D.bPlaces) : False := by
   have : Fact p.Prime := ⟨hp⟩
-  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h ↦ h_nonsplit (P.chiK_eq_one_of_dvd h)
-  have h_coprime : IsCoprime (-p : ℤ) P.q₀ := (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left
   -- The two ratios are `(-p) ^ i = ± p ^ i` and `(-p) ^ j = ± p ^ j`.
   -- Sparseness is stated modulo `ordCompl[p] q₁`, the part of `q₁` prime to `p`.
   have h_ratio (n : ℕ) :
@@ -154,6 +151,13 @@ lemma inert (h : D.IsNearPair p τ e) : chiK P.d p = -1 := h.inert_and_odd.1
 /-- The prime of a near pair does not split in the quadratic extension. -/
 lemma nonsplit (h : D.IsNearPair p τ e) : chiK P.d p ≠ 1 := by norm_num [h.inert]
 
+/-- The negative of the prime of a near pair is coprime to `q₀`. -/
+private lemma isCoprime_neg_q₀ (h : D.IsNearPair p τ e) (hp : p.Prime) :
+    IsCoprime (-p : ℤ) P.q₀ := by
+  have : Fact p.Prime := ⟨hp⟩
+  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h_dvd ↦ h.nonsplit (P.chiK_eq_one_of_dvd h_dvd)
+  exact (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left
+
 /-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
 lemma odd (h : D.IsNearPair p τ e) : Odd e := h.inert_and_odd.2
 
@@ -177,7 +181,7 @@ lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k * D.t) (h : D.Is
   wlog hlt : e < e' generalizing e e' with h_symm
   · exact h_symm h' h (Ne.symm hne) (by lia)
   -- For `e < e'` the `b`-places `τ`, `-p ^ e τ`, `-p ^ e' τ` are a triple that sparseness excludes.
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e e' h.pos hlt
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ e e' h.pos hlt
     (by linarith [h'.two_mul_lt]) h.start_mem h.pow_mul_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ D.k * D.t`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
@@ -194,8 +198,9 @@ lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤
   obtain rfl : τ = D.placeOfInt (-p) ^ (e' - e) * τ' := by
     apply mul_left_cancel (a := D.placeOfInt (-p) ^ e)
     rw [← h.partner_eq, h_end, h'.partner_eq, ← mul_assoc, pow_mul_pow_sub _ hlt.le]
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
-    (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem h.start_mem h'.pow_mul_mem
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ' (e' - e) e'
+    (Nat.sub_pos_of_lt hlt) (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem
+    h.start_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ D.k * D.t`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
 of a near pair `(τ', e')`. -/
@@ -205,7 +210,7 @@ lemma end_ne_start {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k * D.t)
   rintro rfl
   have h_end : D.placeOfInt (-p) ^ (e' + e) * τ ∈ D.bPlaces := by
     simpa only [pow_add, mul_assoc, h.partner_eq] using h'.pow_mul_mem
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e (e' + e) h.pos
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ e (e' + e) h.pos
     (lt_add_of_pos_left e h'.pos) (by linarith [h.two_mul_lt, h'.two_mul_lt]) h.start_mem
       h.pow_mul_mem h_end
 
@@ -215,24 +220,7 @@ end New.Data
 
 /-! ## The losses allowed in the sharpness bound -/
 
-namespace New
-
-/-- The `p`-adic valuation is monotone for divisibility of nonzero natural numbers. -/
-lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a ∣ b) (hb : b ≠ 0) :
-    padicValNat p a ≤ padicValNat p b := by
-  rw [Nat.padicValNat_def, Nat.padicValNat_def]
-  exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
-
-/-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
-`v = padicValNat p` and `n / p` taken as real division. -/
-lemma div_sub_one_le_padicValNat_factorial {p : ℕ} [Fact p.Prime] (n : ℕ) :
-    (n / p - 1 : ℝ) ≤ padicValNat p n ! := by
-  have h_div : n / p ≤ padicValNat p n ! := by
-    rw [TauCeti.padicValNat_factorial_eq_add_sum p n 1]
-    simp
-  grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, h_div]
-
-namespace Data
+namespace New.Data
 
 variable {P : Parameters} (D : Data P)
 
@@ -248,62 +236,23 @@ noncomputable def lossProduct (l : ℕ) : ℕ :=
 /-- The loss product `D.lossProduct l` is strictly nonzero. -/
 lemma lossProduct_ne_zero (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos _ _).ne'
 
-/-- `v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`, as the product
-`B = D.lossProduct l` of `n♯ = D.lossFactorCount` consecutive integers is a multiple of `n♯!`. -/
-lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
-    padicValNat p D.lossFactorCount ! ≤ padicValNat p (D.lossProduct l) :=
-  padicValNat_mono_of_dvd (factorial_dvd_ascFactorial _ _) (D.lossProduct_ne_zero l)
-
 /-- `x ^ 42 ≤ n♯ = ⌈6 b / k⌉` for the numbers `x`, `b` and `k` of the data `D`, as `b` is far larger
 than `x` and `k`. -/
 lemma x_pow_le_lossFactorCount : D.x ^ 42 ≤ D.lossFactorCount :=
   (D.le_of_hasLogBound : D.x ^ 42 ≤ (⌈6 * D.b / D.k⌉₊ : ℝ))
 
-/-- If `3 ≤ p` and `n ≤ 2 * exp L`, then `n < p ^ (⌈L⌉₊ + 1)`: the number of digits of `n` in base
-`p ≥ e` is at most `⌈L⌉₊ + 1`. -/
-private lemma lt_pow_ceil_add_one_of_le_two_mul_exp {p n : ℕ} {L : ℝ} (hp3 : 3 ≤ p)
-    (hn : (n : ℝ) ≤ 2 * exp L) : n < p ^ (⌈L⌉₊ + 1) := by
-  rify
-  calc (n : ℝ) ≤ 2 * exp L := hn
-    _ < exp 1 * exp L := mul_lt_mul_of_pos_right exp_one_gt_two (exp_pos _)
-    _ ≤ exp 1 ^ (⌈L⌉₊ + 1) := by grw [_root_.pow_succ', exp_one_pow, ← le_ceil]
-    _ ≤ p ^ (⌈L⌉₊ + 1) := by grw [exp_one_lt_three.le, ← hp3, cast_ofNat]
-
-/-- If `n` has at most `⌈log b⌉₊ + 1` digits in base `p`, then its factorial valuation lies
-between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`. -/
-lemma padicValNat_factorial_mem_Icc_of_lt_pow {p : ℕ} [Fact p.Prime] {n : ℕ}
-    (h_digits : n < p ^ (⌈D.logB⌉₊ + 1)) :
-    (padicValNat p n ! : ℝ) ∈ Set.Icc (n / (p - 1) - (D.logB + 2)) (n / (p - 1) : ℝ) := by
-  have h_logB : 0 ≤ D.logB := (HasLogBound.pos D).le
-  refine Set.Icc_subset_Icc_left ?_ (padicValNat_factorial_mem_Icc h_digits)
-  push_cast
-  linarith only [ceil_lt_add_one h_logB]
-
 /-- For `p ≥ 3` and `n₁ + n₂ + n₃ ≤ 2 b`, the multinomial coefficient
 `(n₁ + n₂ + n₃)! / (n₁! n₂! n₃!)` has valuation at most `3 (log b + 2)`.
 
-This is a consequence of Legendre's formula for the `p`-adic valuation of factorials, applied
-through two-sided bounds on `v(n!)` for `n ≤ 2 b`. -/
-lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
+This is a consequence of Legendre's formula for the `p`-adic valuation of factorials. -/
+lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (_ : 3 ≤ p)
     {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
     (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
       padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
-  have h_digits : n₁ + n₂ + n₃ < p ^ (⌈D.logB⌉₊ + 1) :=
-    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn
-  -- In Legendre's formula the main terms `n / (p - 1)` cancel.
-  have h_lower {n : ℕ} (h_le : n ≤ n₁ + n₂ + n₃) :
-      (n / (p - 1) - (D.logB + 2) : ℝ) ≤ padicValNat p n ! :=
-    (D.padicValNat_factorial_mem_Icc_of_lt_pow (h_le.trans_lt h_digits)).1
-  have h_upper : (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤ (n₁ + n₂ + n₃ : ℕ) / (p - 1) :=
-    (D.padicValNat_factorial_mem_Icc_of_lt_pow h_digits).2
-  rw [cast_add, cast_add, add_div, add_div] at h_upper
-  linarith [h_lower (n := n₁) (by lia), h_lower (n := n₂) (by lia), h_lower (n := n₃) (by lia)]
-
-/-- `n♯ / p - 1 ≤ v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`,
-`n♯ = D.lossFactorCount` and the product `B = D.lossProduct l` of `n♯` consecutive integers. -/
-lemma lossFactorCount_div_sub_one_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
-    (D.lossFactorCount / p - 1 : ℝ) ≤ padicValNat p (D.lossProduct l) := by
-  grw [div_sub_one_le_padicValNat_factorial, D.padicValNat_factorial_lossFactorCount_le l]
+  have hn' : n₁ + n₂ + n₃ ≤ 2 * D.natB := by exact_mod_cast D.cast_natB.symm ▸ hn
+  have hlog : Real.log D.natB = D.logB := by rw [D.cast_natB, Data.b, Real.log_exp]
+  simpa only [Nat.padicValNat_def, hlog] using
+    TauCeti.OneSidedBound.multiplicity_factorial_add_add_le_log (p := p) hn'
 
 /-- The term `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` for `e ∈ I_p = positivePartnerExponents P.d p`, and
 `0` for the other `e`; `κ` is the weight of a place. -/
@@ -466,23 +415,16 @@ lemma error_le_padicValNat_lossProduct {p : ℕ} [hp : Fact p.Prime] (hk : p ≤
     (l : ℕ) :
     3 * (D.logB + 2) + D.x ^ 42 + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) ≤
       padicValNat p (D.lossProduct l) := by
-  have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
-  have hk_pos : (0 : ℝ) < D.k := mod_cast D.k_pos
-  have h_small : 3 * (D.logB + 2) + D.x ^ 42 + 1 ≤ D.a / D.x₁ := D.le_of_hasLogBound
-  have h_one : (1 : ℝ) ≤ (l₀ D.towerExp + 1) * (D.a / D.x₁) :=
-    one_le_mul_of_one_le_of_one_le (by simp) D.le_of_hasLogBound
-  have h_gap : (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ D.b / (D.k * p) :=
-    calc (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ (81 * D.towerExp + 1) * (D.a / D.x₁) := by
-          grw [TauCeti.OneSidedBound.l₀_le D.towerExp_ne_zero, cast_mul, cast_ofNat]
-      _ ≤ D.b / (D.k * D.k) := D.le_of_hasLogBound
-      _ ≤ D.b / (D.k * p) := by grw [hk]
-  have h_length : 6 * (D.b / (D.k * p)) ≤ D.lossFactorCount / p := by
-    grw [lossFactorCount, ← le_ceil, ← mul_div_assoc, div_div]
-  calc 3 * (D.logB + 2) + D.x ^ 42 + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p)
-      ≤ 3 * (D.b / (D.k * p)) := by linarith [h_small, h_gap, mul_div_assoc 2 D.b (D.k * p)]
-    _ ≤ D.lossFactorCount / p - 1 := by linarith [h_one, h_gap, h_length]
-    _ ≤ padicValNat p (D.lossProduct l) := D.lossFactorCount_div_sub_one_le l
+  have hlog : Real.log D.b = D.logB := Real.log_exp D.logB
+  have hs : (D.towerExp : ℝ) ≤ 32 * Real.log D.x := by
+    rw [Data.x, Real.log_exp]
+    exact D.towerExp_le
+  have hk_le : (D.k : ℝ) ≤ 3 * D.x ^ 5 :=
+    (Nat.cast_le.2 D.k_le_r).trans (by simpa [Data.x, ← Real.exp_natCast_mul] using D.r_mem.2)
+  simpa only [Nat.padicValNat_def, hlog, D.cast_a, lossProduct, lossFactorCount,
+    TauCeti.OneSidedBound.lossProduct_def, TauCeti.OneSidedBound.lossFactorCount_def] using
+    TauCeti.OneSidedBound.lossBudget_le_multiplicity_lossProduct hp.out.one_lt
+      (D.le_of_hasLogBound : 2 ≤ D.x) (D.le_of_hasLogBound : D.x ^ 64 ≤ D.x₁)
+      (D.le_of_hasLogBound : D.x₁ ≤ D.b) hk_le (by exact_mod_cast hk) hs l
 
-end Data
-
-end New
+end New.Data

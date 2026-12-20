@@ -88,16 +88,6 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
   change ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ (v ⊕ᵥ 0) = 0
   simp [linkVectors_mulVec, mem_linkedX₀.1 hv]
 
-/-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
-of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
-lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
-    ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y = 0 ↔
-      (∀ a : Fin 𝔰.ϱ,
-        ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
-      ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) 𝔰.z = 0 := by
-  rw [conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← orthogonal_frame_iff (S := S)]
-  simp only [form_frameImage_coe]
-
 end LinkVectors
 
 /-- Let `γ` have a cell rank `j` (`HasCellRank`): it is in the normal form
@@ -245,13 +235,6 @@ lemma conjTranspose_linkVectorPairs_mul_mulVec_apply {p : 𝔰.MiddleIndex ⊕ �
     -(star ((linkVectors γ).col (zFormIndex a)) ⬝ᵥ S.positiveGram *ᵥ linkSource E 𝔰 p)
   rw [linkMetric_form_of_mem_link (col_linkVectorPairs_mem γ a) hp, linkSource_col_linkVectorPairs,
     star_neg, neg_dotProduct]
-
-omit [CMType E] in
-/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
-lies in `V`. -/
-lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
-    (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := by
-  classical exact hy ⟨Pi.single a 1, y.mulVec_single_one a⟩
 
 /-- Let the columns of `w` lie in the link of `γ`. Their products with the columns of
 `linkVectorPairs γ` for `S.linkMetric` are the two rows `zRowBlockDiagonal (S.ratMiddle E)` applied

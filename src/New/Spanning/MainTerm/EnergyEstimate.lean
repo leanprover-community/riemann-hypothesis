@@ -110,7 +110,7 @@ lemma IsOpenElement.leadingMinor_ne_zero {c c' : S.Classes} {s : S.ResidueGL}
 most `1 + S.b⁻¹ ^ 9`, because `f ≤ S.b / 1000` by the hypothesis `S.IsAdmissible`. -/
 lemma one_add_inv_pow_ten_pow_le :
     (1 + S.b⁻¹ ^ 10) ^ Core.numInfPlaces E ≤ 1 + S.b⁻¹ ^ 9 := by
-  have hb_one : 1 ≤ S.b := le_trans (by norm_num) S.thousand_le_b
+  have hb_one : 1 ≤ S.b := S.one_le_b
   set u : ℝ := S.b⁻¹ ^ 9 / 1000 with hu_def
   have hu : 0 ≤ u := by positivity
   have h_le_one : S.b⁻¹ ^ 9 ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hb_one)
@@ -432,7 +432,7 @@ lemma gramScalar_mul_headDensity
     {T : Finset (FinPlace E)} [T.StarStable] {P : Floors.IntegralPlace (LocProd T)}
     {G : Floors.PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T))
       (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)} {kPred : ℕ} (hk : 𝔰.k = kPred + 1)
-    {T₀ : Finset Eˣ} (hT₀ : ∀ x ∈ T₀, x.val ∈ ratIntegralOff T ∧ x⁻¹.val ∈ ratIntegralOff T)
+    {T₀ : Finset Eˣ} (hT₀ : ∀ x ∈ T₀, x ∈ (T : Set (FinPlace E)).unit E)
     {t : Eˣ} (h_large : ∀ v : NumberField.InfinitePlace E, S.N ^ 2 < ‖Φ v t.val‖ ^ 2)
     (p : Fin 𝔰.ϱ → T₀) :
     let x (v : NumberField.InfinitePlace E) (a : ℕ) : ℂˣ :=
@@ -550,7 +550,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] {T : 
     (h_tail : ∀ i : ι, S.frameProducts (σ i) 𝔰.top 𝔰.top = t i)
     (h_large : ∀ (i : ι) (v : NumberField.InfinitePlace E), S.N ^ 2 < ‖Φ v (t i).val‖ ^ 2)
     (hn_mem_Y : ∀ i : ι, S.toPlaces T (n i) ∈ Y.val) {T₀ : Finset Eˣ}
-    (hT₀ : ∀ x ∈ T₀, x.val ∈ ratIntegralOff T ∧ x⁻¹.val ∈ ratIntegralOff T)
+    (hT₀ : ∀ x ∈ T₀, x ∈ (T : Set (FinPlace E)).unit E)
     (hT_basis : S.latticeBasis ∈ intGL 𝔰.BesselIndex (integralOff T))
     (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
     (h_off : ∀ i : ι, S.IsIntegralOff T (S.translateByClassReps (c i) (c' i) (σ i))) :
@@ -598,8 +598,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] {T : 
             (Floors.FloorGroups.weylElem 𝔰.ϱ (padTuple (fun a ↦ (p a).val) (t i)) * σ j)) :=
       prod_bandLimit_eq_gram (hσ j) (h_fiber_tail j)
     have h_head (p : Fin 𝔰.ϱ → T₀) (l : ℕ) (hl : l < 𝔰.ϱ) :
-        (padTuple (fun a ↦ (p a).val) (t i) l).val ∈ ratIntegralOff T ∧
-          (padTuple (fun a ↦ (p a).val) (t i) l)⁻¹.val ∈ ratIntegralOff T := by
+        padTuple (fun a ↦ (p a).val) (t i) l ∈ (T : Set (FinPlace E)).unit E := by
       simpa only [padTuple, dite_eq_left hl] using hT₀ _ (p ⟨l, hl⟩).property
     exact hG.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity hT_basis hT_N
       (j := {j // t j = t i})
@@ -634,7 +633,7 @@ lemma sum_norm_sum_cosetAmplitude_sq_le {ι : Type} [Fintype ι] {c c' : ι → 
     (h_large : ∀ (i : ι) (v : NumberField.InfinitePlace E), S.N ^ 2 < ‖Φ v (t i).val‖ ^ 2)
     (hn_fix : ∀ i : ι, S.reduction (n i) ∈ S.fixer Sg D)
     {T₀ : Finset Eˣ} (ht : ∀ i : ι, t i ∈ T₀) {T : Finset (FinPlace E)} [T.StarStable]
-    (hT₀ : ∀ x ∈ T₀, x.val ∈ ratIntegralOff T ∧ x⁻¹.val ∈ ratIntegralOff T)
+    (hT₀ : ∀ x ∈ T₀, x ∈ (T : Set (FinPlace E)).unit E)
     [hT_M : Fact (S.ideleM⁻¹.val ∈ integralOff T)]
     (hT_basis : S.latticeBasis ∈ intGL 𝔰.BesselIndex (integralOff T))
     (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)

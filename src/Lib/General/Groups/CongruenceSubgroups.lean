@@ -114,14 +114,6 @@ lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
 
 namespace New
 
-/-- A unit lifts along an injective monoid map if its value and inverse both lift. -/
-lemma exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] (f : M →* N)
-    (hf : Function.Injective f) {u : Nˣ} (hu : ↑u ∈ Set.range f)
-    (hv : ↑u⁻¹ ∈ Set.range f) : ∃ v : Mˣ, Units.map f v = u := by
-  obtain ⟨a, ha⟩ := hu
-  obtain ⟨b, hb⟩ := hv
-  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
-
 section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]
@@ -159,11 +151,11 @@ lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
   ext ⟨⟩ ⟨⟩
   exact (dotProduct_mulVec (star x) J y).symm
 
-variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
-
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
-lemma mul_inclMatrix {l : Type*} (M : Matrix l n R) (u : m → n) :
+lemma mul_inclMatrix [Fintype n] [Semiring R] {l : Type*} (M : Matrix l n R) (u : m → n) :
     M * inclMatrix R u = M.submatrix id u := mul_submatrix_one (Equiv.refl n) u M
+
+variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying on the left by the adjoint of an inclusion matrix selects rows. -/
 lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : Matrix n m R) :

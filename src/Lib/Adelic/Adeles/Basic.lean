@@ -353,8 +353,8 @@ lemma exists_v_locMap_eq_pow (hw : w.comap f = u) :
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
   -- Take for `e` the ramification index of `w` over `u` in Tau Ceti's valuation formula
   -- (`valued_adicCompletionExtension`), which is nonzero since `w` lies over the prime `u`.
-  exact ⟨u.asIdeal.ramificationIdx' w.asIdeal,
-    IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal u.ne_bot,
+  exact ⟨w.asIdeal.ramificationIdx (𝓞 K),
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal u.ne_bot).ne',
     u.valued_adicCompletionExtension K L w⟩
 
 attribute [irreducible] locMap
@@ -914,6 +914,11 @@ lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) :=
 lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
+
+/-- The projections to a set of finite places and to its complement reconstruct the vector. -/
+lemma idem_smul_add_compl_smul {ι : Type*} (z : ι → 𝔸f E) :
+    idem S • z + idem Sᶜ • z = z := by
+  rw [← add_smul, idem_compl, add_sub_cancel, one_smul]
 
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite
 idele (a unit of the finite adeles `𝔸f E`) whose component at each place `w` is the chosen

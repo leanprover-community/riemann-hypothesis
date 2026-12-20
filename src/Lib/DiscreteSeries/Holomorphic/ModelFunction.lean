@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
@@ -13,6 +14,7 @@ import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The holomorphic model function and discrete series coefficients in the holomorphic chamber
@@ -140,17 +142,9 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
     (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (τ : Φ) :
     (IsKDominant 1 o fun i : n ↦ u τ i + if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0) ∧
       IsKDominant 1 o fun i : n ↦ if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0 := by
-  -- Sign `1` comes first, so two indices in order lie in one block or go from `1` to `-1`.
-  have h_signs {i j : n} (hij : o i < o j) : ε i = ε j ∨ ε i = 1 ∧ ε j = -1 := by
-    grind [IsPosFirstOrder, units_eq_one_or (ε i), units_eq_one_or (ε j)]
-  -- The shift is at least the difference of any two entries of `u τ`.
-  have h_diff (i j : n) : u τ j ≤ u τ i + 2 * ∑ k : n, |u τ k| := by
-    linarith [(neg_sum_abs_le_and_le_sum_abs (u τ) i).1, (neg_sum_abs_le_and_le_sum_abs (u τ) j).2]
-  refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> obtain h_same | ⟨hi, hj⟩ := h_signs hij
-  · simpa [h_same] using hu τ i j h_same hij
-  · simpa [hi, hj] using h_diff i j
-  · simp [h_same]
-  · simp [hi, hj, sum_nonneg]
+  have ⟨h_shifted, h_shift⟩ := TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift
+    (TauCeti.DiscreteSeries.isPosFirstOrder_iff.2 ho) (TauCeti.isKDominant_iff.2 (hu τ))
+  exact ⟨TauCeti.isKDominant_iff.1 h_shifted, TauCeti.isKDominant_iff.1 h_shift⟩
 
 /-- The product of the denominators of `holMinors` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
@@ -340,9 +334,9 @@ theorem IsInCornerBlock.conj_sub_one {s : ℤˣ} {x : Matrix n n ℂ}
     (hx : IsInCornerBlock ε s (x - 1)) (k : maxCompactU ε) :
     IsInCornerBlock ε s ((k : Matrix n n ℂ)ᴴ * x * k - 1) := by
   have hk_mem : (k : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)⁻¹ * (x - 1) * k := by
-    simp [mul_sub, sub_mul, ← maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero]
-  simpa only [h_conj] using hx.mul_mul (blockDiagAlg.inv_mem hk_mem) hk_mem
+  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)ᴴ * (x - 1) * k := by
+    simp [mul_sub, sub_mul, maxCompactU.conjTranspose_mul_self]
+  simpa only [h_conj] using hx.mul_mul (conjTranspose_mem_blockDiagAlg hk_mem) hk_mem
 
 /-- Let `x - 1` lie in the corner block with rows of sign `s`, and let the injective order `o` put
 the signs `s` before the signs `-s`. Then `x` is upper unipotent for `o`: it is invertible and upper

@@ -815,13 +815,12 @@ lemma hyperplaneSum_apply_eq_zero {Ξ : (D.descentPair ϑ j).FormV}
   obtain ⟨x, rfl⟩ := hΞ
   have h_tame : ϑ.tamePart (D.chosenPlace i) = 1 :=
     ϑ.toTameChar.tamePart_eq_one_of_isChosen (D.range_chosenPlace.le ⟨i, rfl⟩)
-  set T : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := piTensorElem fun k ↦
+  let t (k : (D.descentPair ϑ j).ChosenIndex) :=
     hyperplaneSum ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k)
+  let T : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := piTensorElem t
   let e₀ : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := D.e₀
   have h_kill : T * e₀ = 0 :=
-    D.hyperplaneSum_mul_e₀ (x := fun k ↦ hyperplaneSum
-      ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k))
-      i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
+    D.hyperplaneSum_mul_e₀ (x := t) i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
   let ρ := (D.descentPair ϑ j).formAction.asAlgebraHom
   calc ρ T (ρ e₀ x) = ρ (T * e₀) x := (LinearMap.congr_fun (map_mul ρ T e₀) x).symm
     _ = 0 := by rw [h_kill, map_zero, LinearMap.zero_apply]
@@ -991,7 +990,7 @@ lemma inner_periodLift (y : D.goodForms (D.spaceW j)) (ζ : FormTuples j) :
       ∫ g : G D.E (D.signsW j), (y : G D.E (D.signsW j) → ℂ) g * choiceFn j i g *
         thetaKernelPairing j (fun c : D.SecondFactorClasses ↦ ζ (i, c)) g
           ∂(D.spaceW j).quotMeasure := by
-  simpa [periodLift] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
+  simpa [periodLift, inner_smul_right] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
 
 /-- The seesaw identity `c′_ϑ glue_ϑ* Θ_{j,ϑ} = Θ°`: the number `twistFactor j ϑ` times the
 composite of the lift `goodLift` with the adjoint of the gluing map `glue` is the map

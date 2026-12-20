@@ -75,6 +75,8 @@ Notions from other files:
   over `E`, the absolute Galois group of `E`.
 * `New.Selmer.tateTwist`: the rank-one representation O(−e), the character cyc^{−e} with values in
   O, as 1 × 1 matrices.
+* `New.Selmer.tateSelmer`: the locally constant cocycles for O(−e) with values in O/lⁿ, unramified
+  outside a set of places.
 * `New.conjGal`: the endomorphism g ↦ c g c of Gal(Ω / E), where c is `New.cmConj`, the complex
   conjugation fixed in Gal(Ω / ℚ); a cocycle z is odd if z (c g c) = -z g.
 
@@ -153,9 +155,9 @@ open scoped Matrix.Module in
 /-- Few points detect unramified cocycles. Let `E` be a number field whose image in the algebraic
 closure `Ω` lies in `ℚ(μ_N)` (`h_sub`), and `l` a prime. There is a finite set `s` in `Gal(Ω/E)`
 with (a) `#s ≤ y ^ 20` whenever `N ≤ y` and `l ≤ y ^ 2`; (b) for all `O` (the integers of a finite
-extension of `ℚ_l`), `n`, `e`, a cocycle `z` in `selmerModule (tateTwist l E O e) (placesDividing E
-l) ∅ (O / lⁿ)` (locally constant, for the character `cyc⁻ᵉ`, unramified off `l`) that vanishes on
-`s` is zero.
+extension of `ℚ_l`), `n`, `e`, a cocycle `z` in `tateSelmer l E O e n (placesDividing E l)`
+(locally constant, for the character `cyc⁻ᵉ`, with values in `O / lⁿ`, unramified off `l`) that
+vanishes on `s` is zero.
 
 This is a cocycle analogue, with the crude bound `y ^ 20`, of the class field theory bound on the
 number of generators of the Galois group of the maximal pro-`l` extension unramified outside `l`. -/
@@ -165,8 +167,7 @@ lemma exists_detecting_points_cocycles :
       (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
       -- (b)
       ∀ {O : Type} [CommRing O] [PadicIntegerRing O l] {n e : ℕ},
-        ∀ z ∈ selmerModule (tateTwist l E O e) (placesDividing E l) ∅ (QuotSpan (l ^ n : O)),
-          (∀ g ∈ s, z g = 0) → z = 0 := by
+        ∀ z ∈ tateSelmer l E O e n (placesDividing E l), (∀ g ∈ s, z g = 0) → z = 0 := by
   classical
   -- Put `M = N l²`, `K = ℚ(μ_M)`. The points are representatives of the cosets of `G_K` in `G_E`
   -- and the points of `exists_detecting_points_hom` for `K`. If `M • z = 0`, then `G_K` acts
@@ -178,7 +179,7 @@ lemma exists_detecting_points_cocycles :
   have h_fix (g : cycloGalGroup M) : cyclotomicCharMod Ω N (g : Gal(Ω/ℚ)) = 1 :=
     cyclotomicCharMod_eq_one_of_dvd ⟨l ^ 2, hM⟩ g.prop
   let r (g : cycloGalGroup M) : Gal(Ω/E) :=
-    { (g : Gal(Ω/ℚ)) with commutes' := fun x ↦ h_sub x ⟨g, h_fix g⟩ }
+    .ofCommutes (g : Gal(Ω/ℚ)).toRingEquiv fun x ↦ h_sub x ⟨g, h_fix g⟩
   let K : IntermediateField ℚ Ω := cycloField M
   have hM_gt : 2 < M := by nlinarith [pos N, (Fact.out : 1 < l)]
   have hK_complex : IsTotallyComplex K := isTotallyComplex K hM_gt
@@ -259,8 +260,7 @@ lemma exists_detecting_points_mem_ker {g₀ : Gal(Ω/E)}
       (∀ g ∈ s, cyclotomicChar Ω l g = 1) ∧
       (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
       ∀ {O : Type} [CommRing O] [PadicIntegerRing O l] {n e : ℕ},
-        ∀ z ∈ selmerModule (tateTwist l E O e) (placesDividing E l) ∅ (QuotSpan (l ^ n : O)),
-          z g₀ = 0 → (∀ g ∈ s, z g = 0) → z = 0 := by
+        ∀ z ∈ tateSelmer l E O e n (placesDividing E l), z g₀ = 0 → (∀ g ∈ s, z g = 0) → z = 0 := by
   classical
   -- Write each point `p` of `exists_detecting_points_cocycles` as `h p * q p`, with `h p` in the
   -- kernel and `q p` in the closure of the powers of `g₀`, and keep the `h p`.
@@ -467,7 +467,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   have hι : Topology.IsClosedEmbedding ι :=
     isClosedEmbedding_of_smul_eq_smul (K := ℚ) (L := E) ι fun _ _ ↦ rfl
   have h_lift : ∀ g ∈ cycloGalGroup N, ∃ w : Gal(Ω/E), ι w = g :=
-    fun g hg ↦ ⟨⟨g, g.map_mul', g.map_add', fun x ↦ h_sub x ⟨g, hg⟩⟩, rfl⟩
+    fun g hg ↦ ⟨.ofCommutes g.toRingEquiv fun x ↦ h_sub x ⟨g, hg⟩, rfl⟩
   have h_conj (g : Gal(Ω/E)) : ι (conjGal g) = cmConj * ι g * cmConj := rfl
   have h_cyc : cyclotomicChar Ω l = (cyclotomicChar Ω l).comp ι := rfl
   -- Lifts `σ t` of `t` with `σ 1 = 1`, and lifts `b u g` to `Gal(Ω/E)` of the commutator

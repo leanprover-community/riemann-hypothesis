@@ -129,7 +129,7 @@ lemma forall_colSpan_dot_eq_zero_iff {y : n → E} :
   classical
   refine ⟨fun h ↦ funext fun j ↦ h (A.col j) ⟨Pi.single j 1, A.mulVec_single_one j⟩, ?_⟩
   rintro h _ ⟨a, rfl⟩
-  simp [star_mulVec_dotProduct, h]
+  simp [Matrix.star_mulVec_dotProduct, h]
 
 omit [WeilData E] in
 /-- Let `D₁` be a splitting of `S` over `S₁`, with isotropic frame `k` and embedding `i` of `S₁`.
@@ -291,7 +291,7 @@ lemma mem_comap_iff_forall_dot_eq_zero {L : Lagrangian S} (hL : colSpan D₁.k �
       ∀ x ∈ L.val.comap D₁.i.mulVecLin, star x ⬝ᵥ S₁.J *ᵥ y = 0 := by
   have h_isometry (a : r → E) (w : n₁ → E) :
       star (D₁.k *ᵥ a + D₁.i *ᵥ w) ⬝ᵥ S.J *ᵥ D₁.i *ᵥ y = star w ⬝ᵥ S₁.J *ᵥ y := by
-    simp [star_mulVec_dotProduct, ← Matrix.mul_assoc]
+    simp [Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc]
   rw [Submodule.mem_comap, mulVecLin_apply, L.property]
   refine ⟨fun h w hw ↦ by simpa [← h_isometry 0 w] using h (D₁.i *ᵥ w) hw, fun h x hx ↦ ?_⟩
   -- A vector of `L` is orthogonal to `k`, so is `k a + i w`, and `i w` lies in `L`.
@@ -327,7 +327,7 @@ lemma exists_lagrangian_equiv_containing :
   have le_up (L : Lagrangian S₁) : colSpan D₁.k ≤ up L :=
     fun _ ⟨a, ha⟩ ↦ (mem_up L _).2 ⟨a, 0, zero_mem _, by simpa using ha⟩
   have down_up (L : Lagrangian S₁) : down ⟨up L, le_up L⟩ = L :=
-    (eq_of_le fun w hw ↦ (mem_up L (D₁.i *ᵥ w)).2 ⟨0, w, hw, by simp⟩).symm
+    (Lagrangian.eq_of_le fun w hw ↦ (mem_up L (D₁.i *ᵥ w)).2 ⟨0, w, hw, by simp⟩).symm
   have up_down (L : {L : Lagrangian S // colSpan D₁.k ≤ L}) : up (down L) = L :=
     eq_of_le fun y hy ↦ by
       obtain ⟨a, w, hw, rfl⟩ := (mem_up (down L) y).1 hy

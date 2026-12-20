@@ -74,14 +74,14 @@ lemma linkCorank_eq_zero_iff : S.linkCorank γ γ' = 0 ↔ link γ = link γ' :=
     Submodule.eq_of_le_of_finrank_le inf_le_right ((finrank_link γ').trans_le h_le)
   exact h_left.symm.trans h_right
 
-/-- Let `γ` have cell rank `j`. The codimension in `X₀` of `commonLink γ γ'`, the space of the
-vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
+/-- Let `γ` have cell rank `j`. The corank `S.commonCorank γ γ'`, the codimension in `X₀` of the
+space of the vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each of them, and
 the natural number `j - ϱ` is `1` at the top rank and `0` below. -/
-lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
-    𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
+lemma commonCorank_le (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
+    S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
   have h_inf := h_cell.finrank_link_inf_le γ'
-  rw [linkCorank]
+  rw [commonCorank, linkCorank]
   omega
 
 /-- Let `γ` and `γ'` have cell ranks and the same link. Then `𝗀 = S.termDisc` vanishes at `γ` if and
@@ -276,7 +276,7 @@ lemma det_conjTranspose_mul_linkForm_mul_ne_zero {ρ : Type} [Fintype ρ] {i : �
       gram_linkForm_eq_zero_of_le_link hm hy', ht]
   rw [mem_link_iff_orthogonal, ← hmy]
   rintro _ ⟨w, rfl⟩
-  rw [mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
+  rw [mulVecLin_apply, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
     dotProduct_zero]
 
 /-- Let `a w` and `b w'` be adelic combinations of the rational columns `a` and `b`. Their matrix
@@ -537,7 +537,7 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   obtain ⟨e, b, h_one : y * e + b * Q = 1⟩ := exists_mul_add_mul_eq_one (x := Q) (y := y) hy.ge
   have h_col (i : Fin (finrank E Q.mulVecLin.ker)) :
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
-    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
+    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := col_mem_of_colSpan_le hy.le i
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
     rw [col_mul_eq_mulVec_col, ← mulVec_mulVec]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
@@ -653,18 +653,17 @@ private lemma exists_mem_intVectors_inf_mulVec_eq {R : Type*} [CommRing R] {O : 
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Given a vector `v : 𝔰.κ → 𝔸f E` whose image under `S.classCoordX₀ c` is integral and whose
-products with the frame of `g = S.translateByClassReps c c' γ` lie in `M` times the isotropic
-column lattice, there is an integral vector `a : Fin 𝔰.ϱ → 𝔸f E` such that the lifted vector
-`-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)` is integral and orthogonal to the frame of `γ`. -/
+products with the frame of `g = S.translateByClassReps c c' γ` lie in `M` times the lattice
+`S.isotropicProducts g`, there is an integral vector `a : Fin 𝔰.ϱ → 𝔸f E` such that the lifted
+vector `-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)` is integral and orthogonal to the frame of
+`γ`. -/
 private lemma exists_lift_orthogonal_frameImage {v : 𝔰.κ → 𝔸f E}
     (hv_int : S.classCoordX₀ c *ᵥ v ∈ intVectors (Ô E) 𝔰.MiddleIndex)
     (hv_products :
       ((frameMiddle (S.translateByClassReps c c' γ :
           Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
         S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v ∈
-      S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-          (S.translateByClassReps c c' γ)))ᴴ) :
+      S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)) :
     ∃ a ∈ intVectors (Ô E) (Fin 𝔰.ϱ),
       -(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0) ∈ intVectors (Ô E) 𝔰.BesselIndex ∧
       ((frameImage (S.translateByClassReps c c' γ :
@@ -700,9 +699,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
             ((frameImage (S.translateByClassReps c c' γ' :
               Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
               (S.latticeMiddle (𝔸f E)).splitGram).mulVecLin.restrictScalars (Ô E)) ⊔
-        S.ideleM • colLattice (Ô E)
-          (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-            (S.translateByClassReps c c' γ')))ᴴ := by
+        S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ') := by
   -- The vector `v` has a lift `y = v - M a`, `a ∈ Λ ∩ A`, orthogonal to the frame of `γ`. The
   -- element `m = γ' γ⁻¹` is congruent to `1` modulo `M`, and `m y` is orthogonal to the frame of
   -- `γ'`. So `v = M a + M w + m y` with `w = -M⁻¹ (m - 1) y` integral.
@@ -757,24 +754,19 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
   rw [pairLattice_eq_commonPart_inf, submoduleIndex_inf_of_le le_rfl, termLattice, classLatticeX₀,
     submoduleIndex_inf_comap _ h_le]
   refine submoduleIndex_dvd_of_le _ (colLattice_le ?_) (map_commonPart_le h_over h_over')
-  let k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
-  have h_products := toRows₂_gram_framePair_isotropicFramePair (S.translateByClassReps c c' γ')
-  rintro (a | a)
-  · -- The products of `e_a` with the frame are a column of the matrix that spans the lattice.
-    have h_col : (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ.col a =
-        ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) :=
-      congrArg (fun M ↦ M.col (.inl a)) h_products.symm
-    rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
-      ← h_col]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ (col_mem_colLattice a)
-  · -- The products of `k e_a` with the frame of `k` vanish, as `k` is an isometry.
-    have h_zero : ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 :=
-      congrArg (fun M ↦ M.col (.inr a)) h_products
-    rw [Submodule.mem_comap, LinearMap.smul_apply,
-      LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
-    exact zero_mem _
+  let k := S.translateByClassReps c c' γ'
+  -- The products with the frame of `k` form two blocks. The first generates the target lattice,
+  -- and the second vanishes because `k` is an isometry.
+  have h_products : (frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * isotropicFramePair k =
+      fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0 :=
+    toRows₂_gram_framePair_isotropicFramePair k
+  intro i
+  rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+    ← col_mul_eq_mulVec_col, h_products]
+  refine Submodule.smul_mem_pointwise_smul _ _ _ ?_
+  rcases i with a | a
+  · exact col_mem_colLattice a
+  · exact zero_mem _
 
 section PairLattice
 

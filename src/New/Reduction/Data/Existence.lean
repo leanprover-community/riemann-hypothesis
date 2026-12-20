@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
@@ -265,14 +266,6 @@ lemma Parameters.q₂_sq_le (P : Parameters) {s n : ℕ} {y W : ℝ} (hy : 2 ≤
   push_cast
   -- The exponent of `q₀ d` in `q₂²` satisfies `2 (s + 6) ≤ 64 y + 12 ≤ 99 y`.
   nlinarith only [mul_le_mul_of_nonneg_right hs h_prod, mul_le_mul_of_nonneg_right hy h_prod]
-
-/-- For `0 ≤ W`, the logarithm of the integer `⌊exp W⌋` lies in `[W - 1, W]`. -/
-lemma log_floor_exp_mem_Icc {W : ℝ} (hW : 0 ≤ W) : log ⌊exp W⌋₊ ∈ Set.Icc (W - 1) W := by
-  have h_one : (1 : ℝ) ≤ ⌊exp W⌋₊ := mod_cast Nat.floor_pos.2 (one_le_exp hW)
-  rw [Set.mem_Icc, le_log_iff_exp_le (by linarith), log_le_iff_le_exp (by linarith), exp_sub,
-    div_le_iff₀ (exp_pos 1)]
-  -- `exp W ≤ ⌊exp W⌋ e`, since `exp W < ⌊exp W⌋ + 1 ≤ 2 ⌊exp W⌋` and `2 ≤ e`
-  exact ⟨by nlinarith [Nat.lt_floor_add_one (exp W), add_one_le_exp 1], Nat.floor_le (exp_pos W).le⟩
 
 /-- `W ^ n exp W ≤ exp (W ^ 6)` if `n + 1 ≤ W`. -/
 lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hn : n + 1 ≤ W) :
@@ -569,8 +562,9 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
     h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   obtain rfl : b = b' := h_adm.isLeast_b.unique hb
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
-  obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
-    log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
+  obtain ⟨h_log_lower, hx₁_upper⟩ := Real.log_natFloor_exp_mem_Icc (zero_le_one.trans hW_one)
+  have hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊ :=
+    (sub_le_sub_left (Real.log_two_lt_d9.le.trans (by norm_num)) W).trans h_log_lower
   have hb_large : 2e8 * W ≤ log b := h_scale.mul_W_le_pow_six.trans h_log_b.1
   have h_log_log : log (log ⌊exp W⌋₊) ≤ log W :=
     log_le_log (by linarith [h_scale.mul_y_le_W]) hx₁_upper
@@ -622,12 +616,13 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       log N ∈ Set.Icc (P.logLevelMin s m κ (p₀ * p₁) L) (P.logLevelMin s m κ (p₀ * p₁) L + √L) ∧
       (β * star β : 𝓞 (P.E s)) = N := by
   have hW_one : 1 ≤ W := h_scale.one_le
-  have hW_pos : 0 < W := by linarith
+  have hW_pos : 0 < W := zero_lt_one.trans_le hW_one
   have hy : 100 ≤ y := h_scale.hundred_le
   have h_large : 2e6 * y ≤ W := h_scale.mul_y_le_W
   have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
   have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_pow_six.trans hL.1
-  have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by exact_mod_cast le_of_lt hm_two)
+  have hL_nonneg : 0 ≤ L := (sq_nonneg W).trans hL_sq
+  have hm_mul : L ≤ m * L := le_mul_of_one_le_left hL_nonneg (by exact_mod_cast le_of_lt hm_two)
   -- primes and level, from windows that start in `[L, 24 m L] ⊆ [W, W ^ (n + 7)]`
   replace h_window (U : ℝ) (h_lower : L ≤ U) (h_upper : U ≤ 24 * m * L) :
       ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W) := by
@@ -637,8 +632,7 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       (h_scale.q₂_sq_le hs).trans (pow_le_pow_right₀ hW_one (n.le_add_right 7))
     rw [Parameters.q₂, ← pow_mul] at h_modulus ⊢
     refine h_window _ (by omega) (mod_cast h_modulus) U ⟨by linarith, ?_⟩
-    have hL_nonneg : 0 ≤ L := by linarith
-    calc U ≤ m * (24 * L) := by linarith
+    calc U ≤ m * (24 * L) := by rwa [mul_left_comm, ← mul_assoc]
       _ ≤ W ^ (n + 7) := by grw [hm_le, h_top, pow_add]
   have h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L := by
     grw [h_scale.classNumber_le, ← sq, hL_sq]

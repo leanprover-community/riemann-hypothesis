@@ -9,6 +9,7 @@ import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.RingTheory.WittVector.FiniteField
 public import Lib.PadicHodge.Kisin.Charts
 public import Lib.ClassField.Places.DecompositionCompletion
 public import Lib.PadicHodge.Crystalline.Basic
@@ -56,6 +57,9 @@ noncomputable section
 
 namespace New.Lift
 
+-- keeps `valRingBelow` folded in `simp`
+attribute [-simp] Valuation.valuationSubring_comap
+
 /-! ## Embedding the Witt coefficients in ℚ̄_p by θ -/
 
 section WittEmbedding
@@ -78,7 +82,7 @@ lemma coe_wittToQpBar : wittToQpBar c = (theta (algebraMap (WittFq 𝔣) Ainf c)
 lemma wittToQpBar_injective : Function.Injective (wittToQpBar (p := p) (𝔣 := 𝔣)) :=
   -- `WittFq 𝔣` is integral over `ℤ_[p]`, and the kernel lies over `⊥`, so it is `⊥`
   (injective_iff_map_eq_zero _).mpr (Ideal.eq_bot_of_liesOver_bot ℤ_[p]
-    ((⊥ : Ideal _).comap (wittToQpBar (p := p) (𝔣 := 𝔣)))).le
+    ((⊥ : Ideal _).comap (wittToQpBar (p := p) (𝔣 := 𝔣) : WittFq 𝔣 →+* PadicAlgCl p))).le
 
 /-- An element g of G_p fixes the image in A_inf of c ∈ Λ if and only if g fixes the image of c
 in Q̄_p under `New.Lift.wittToQpBar`. -/
@@ -175,17 +179,11 @@ Every x in K with x^{p^f} = x is s([a]) for the Teichmüller lift [a] of some a 
 lemma exists_flatFq_teichmuller_eq {K : Type*} [Field K] (s : WittFq f →+* K) (x : K)
     (hx : x ≠ 0 → x ^ (p ^ f.val - 1) = 1) :
     ∃ a : flatFq f, s (teichmuller p a) = x := by
-  -- `a ↦ s [a]` is injective and multiplicative, so it carries a primitive `(p ^ f - 1)`-th root
-  -- of unity `g` to one in `K`, whose powers are all the nonzero solutions `x`.
-  obtain ⟨g, hg⟩ : ∃ g : flatFq f, IsPrimitiveRoot g (p ^ f.val - 1) := prim
-  have h_inj : Function.Injective ((s : WittFq f →* K).comp (teichmuller p)) := by
-    intro a b h_eq
-    by_contra h_ne
-    exact ((isUnit_teichmuller_sub h_ne).map s).ne_zero (by simpa [sub_eq_zero] using h_eq)
   obtain rfl | hx₀ := eq_or_ne x 0
   · exact ⟨0, by simp⟩
-  · obtain ⟨i, -, hi⟩ := (hg.map_of_injective h_inj).eq_pow_of_pow_eq_one (hx hx₀)
-    exact ⟨g ^ i, by simpa using hi⟩
+  · obtain ⟨a, ha⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller s x).1
+      (by simpa [card_flatFq] using hx hx₀)
+    exact ⟨a, ha⟩
 
 /-- An element of G_p fixes all (p^f - 1)-th roots of unity in Q̄_p if and only if it fixes the
 image of W(F_{p^f}) in A_inf pointwise. -/
@@ -262,8 +260,10 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
     refine Set.inter_subset_inter_right _ fun g h_next ↦ ?_
     have h_eq : ((g • b u (n + 1) : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot (n + 1)).val := h_next
     -- `↓`: with the plain lemma simp unfolds one Frobenius too many on each side
-    simpa [← UniformSpace.Completion.algEquiv_smul_coe, hb, untiltRoot, ↓Function.iterate_succ',
-      ← untilt_iterate_frobeniusEquiv_symm_pow (_^[n] _) 1] using congrArg (· ^ p) h_eq
+    have h := congrArg (· ^ p) h_eq
+    simp [← UniformSpace.Completion.algEquiv_smul_coe, hb, untiltRoot, ↓Function.iterate_succ',
+      ← untilt_iterate_frobeniusEquiv_symm_pow (_^[n] _) 1] at h ⊢
+    convert h using 1
   have hX_ne (n : ℕ) : (X n).Nonempty := by
     have h_pow_eq : b v n ^ (p ^ n * e) = b u n ^ (p ^ n * e) := by simp [hb_pow, hv]
     obtain ⟨g, hg_C, hg_smul⟩ : ∃ g ∈ C, g • b u n = b v n :=
@@ -562,7 +562,10 @@ lemma exists_kummerChart (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] :
   -- inertia and `φ` fix every `ζ` with `ζ ^ (p ^ f - 1) = 1`, hence so does all of `toGp.range`
   have h_fix (g : 𝒥.toGp.range) : FixesLambda f (g : Gp p) := by
     refine (fixes_roots_iff_fixesLambda _).mp fun ζ hζ ↦
-      (h_dense hφ).induction_on g (isClosed_setOf_smul ζ fun x ↦ x = ζ) fun n ↦ ?_
+      (h_dense hφ).induction_on g
+        (by simpa [Subgroup.smul_def, AlgEquiv.smul_def] using
+          isClosed_setOf_smul (Γ := 𝒥.toGp.range) ζ fun x ↦ x = ζ)
+        fun n ↦ ?_
     refine (apply_eq_pow_of_isFrob ((hφ.pow n.fst).mul_iff.mpr n.snd.prop)
       not_dvd_pow_sub_one hζ).trans ?_
     simp [pow_eq_pow_of_modEq ((Nat.modEq_sub one_le).pow _) hζ]

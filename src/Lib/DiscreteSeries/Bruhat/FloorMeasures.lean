@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
@@ -741,13 +742,14 @@ lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
       (s : GL 𝔰.BesselIndex A).val.toSquareBlockProp (l ≤ floorOf ·) *ᵥ v := by
   -- `s` is block triangular with the identity on the indices of floor below `l`, so the block has
   -- the determinant of `s`, which has norm one
-  have outside : s.val.val.toSquareBlockProp (¬l ≤ floorOf ·) = 1 := by
+  have outside : s.val.val.toBlock (¬l ≤ floorOf ·) (¬l ≤ floorOf ·) = 1 := by
     ext i j
     have h_entry : s.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
       h i j (by grind)
-    simpa [toSquareBlockProp_def, Matrix.one_apply, Subtype.ext_iff] using h_entry
+    simpa [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using h_entry
   have h_det : s.val.val.det = (s.val.val.toSquareBlockProp (l ≤ floorOf ·)).det := by
-    simp [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside]
+    rw [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside,
+      det_one, mul_one]
   have h_unitary : s.val.val.det ∈ unitary A := (U.det (H.isUnit.map detMonoidHom) s).property
   refine measurePreserving_mulVec _ ?_
   rw [← h_det]
@@ -882,12 +884,7 @@ lemma ae_mem_mconv (hμ : ∀ᵐ x : T.G ∂μ, x ∈ S) (hν : ∀ᵐ x : T.G �
 /-- If `dirac s` commutes with `ν` for `μ`-almost every `s`, then `μ` commutes with `ν` under
 convolution. -/
 lemma mconv_comm_of_ae (h : ∀ᵐ s : T.G ∂μ, dirac s ∗ₘ ν = ν ∗ₘ dirac s) : μ ∗ₘ ν = ν ∗ₘ μ := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  calc lintegral (μ ∗ₘ ν) f = ∫⁻ s, ∫⁻ y, f (s * y) ∂ν ∂μ := lintegral_mconv hf
-    _ = ∫⁻ s, ∫⁻ y, f (y * s) ∂ν ∂μ :=
-      lintegral_congr_of_ae_imp h fun s hs ↦ by
-        rw [← lintegral_dirac_mconv, hs, lintegral_mconv_dirac]
-    _ = lintegral (ν ∗ₘ μ) f := (lintegral_mconv_symm hf).symm
+  exact Measure.mconv_comm_of_ae_dirac_comm h
 
 /-- A descending convolution of `i + j` terms splits after the first `i` indices. -/
 lemma descConv_add (i j a : ℕ) :

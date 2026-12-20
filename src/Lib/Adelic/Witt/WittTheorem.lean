@@ -1,5 +1,7 @@
 module
 
+import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -7,6 +9,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Matrix
 public import Lib.Adelic.Unitary.Defs
 public import Lib.General.LinearAlgebra.IntegralLattices
 import Lib.Adelic.Adeles.IdeleModulus
@@ -119,10 +122,8 @@ variable {X Y : Matrix n k R}
 omit [DecidableEq n] in
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
-  classical
-  obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
-  refine ⟨g.toMatrix', toLin'.injective ?_⟩
-  rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
+  apply Matrix.exists_mul_eq_one_of_linearIndependent_col
+  exact Matrix.mulVec_injective_iff.1 (LinearMap.ker_eq_bot.1 (le_bot_iff.1 h_ker))
 
 omit [DecidableEq n] in
 /-- A nonzero vector over a field, read as a matrix with one column, has a left inverse. -/
@@ -136,12 +137,8 @@ omit [DecidableEq n] in
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
-  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := (Module.finBasis R L).equivFun.symm
-  let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
-  have h_lin : f.toMatrix'.mulVecLin = f := toLin'_toMatrix' f
-  have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
-  have h_range : f.range = L := by simp [f]
-  exact ⟨f.toMatrix', .of_ker_le_bot (by rw [h_lin, h_ker]), by rw [colSpan, h_lin, h_range]⟩
+  obtain ⟨x, l, hl, hx⟩ := L.exists_matrix_mul_eq_one_range_mulVecLin_eq
+  exact ⟨x, ⟨l, hl⟩, hx⟩
 
 variable [StarRing R] {J : Matrix n n R}
 
@@ -311,42 +308,11 @@ lemma isPrimitiveMatrix_iff {R : Type*} [CommRing R] {O : Subring R} {g : Matrix
     obtain ⟨hx_int, hx_inv_int⟩ := mem_intGL.1 hx
     exact ⟨hx_int, ↑x⁻¹, hx_inv_int, x.inv_mul⟩
 
-/-- A square matrix over the ring `Ô E` of integral finite adeles is invertible if its reduction
-to the residue field at every finite place is invertible. -/
-lemma isUnit_of_forall_isUnit_reduceAt {M : Matrix n n (Ô E)}
-    (hM : ∀ w : FinPlace E, IsUnit ((reduceAt w).mapMatrix M)) : IsUnit M := by
-  rw [isUnit_iff_isUnit_det, isUnit_Ô]
-  intro w
-  have h_ne : reduceAt w M.det ≠ 0 := by
-    simpa [RingHom.map_det] using ((isUnit_iff_isUnit_det _).1 (hM w)).ne_zero
-  exact (mem_Ô.1 M.det.property w).eq_of_not_lt (by rwa [← reduceAt_eq_zero])
-
 /-- For square matrices `a`, `x`, `y` over the ring `Ô E` of integral finite adeles of a number
 field `E`, there is a matrix `c` such that `a + (1 - a * x) * c * (1 - y * a)` is invertible. -/
 lemma exists_isUnit_add_Ô (a x y : Matrix n n (Ô E)) :
-    ∃ c : Matrix n n (Ô E), IsUnit (a + (1 - a * x) * c * (1 - y * a)) := by
-  -- Write `a = p * D * q` in Smith form and take `c = p * e * q`, where the diagonal idempotent `e`
-  -- has `i`-th entry `1` at the places where `d i` reduces to zero, and `0` at the others.
-  obtain ⟨p, -, q, -, d, rfl : a = p.val * diagonal d * q.val⟩ :=
-    isValuationPair_Ô.top.smith_normal_form a
-  set D : Matrix n n (Ô E) := diagonal d
-  let e : Matrix n n (Ô E) := diagonal fun i ↦ ⟨idem {w | reduceAt w (d i) = 0}, idem_mem_Ô _⟩
-  refine ⟨p * e * q, isUnit_of_forall_isUnit_reduceAt fun w ↦ ?_⟩
-  set r : Matrix n n (Ô E) →+* Matrix n n (ResField w) := (reduceAt w).mapMatrix (m := n)
-  -- modulo `w`, in each diagonal position exactly one of `D` and `e` is non-zero
-  have ⟨D_mul_e, e_mul_D, e_mul_e⟩ : r D * r e = 0 ∧ r e * r D = 0 ∧ r e * r e = r e := by
-    simp [D, e, r, diagonal_map (map_zero _), funext_iff, -reduceAt_eq_zero]
-  -- these relations show that `D + e` is a two-sided multiple of the matrix modulo `w`
-  refine isUnit_of_mul_isUnit_right (x := r ((1 + D * q * x * p * e) * p⁻¹))
-    (isUnit_of_mul_isUnit_left (y := r (q⁻¹ * (1 + e * q * y * p * D))) ?_)
-  suffices h : IsUnit (r D + r e) by
-    convert h using 1
-    rw [← map_mul, ← map_mul]
-    simp [add_assoc, mul_assoc, mul_add, add_mul, mul_sub, sub_mul, D_mul_e, e_mul_D, e_mul_e,
-      ← mul_assoc (r D) (r e), ← mul_assoc (r e) (r D), ← mul_assoc (r e) (r e)]
-  simp [D, e, r, diagonal_map (map_zero _), isUnit_iff_isUnit_det, Finset.prod_ne_zero_iff,
-    -reduceAt_eq_zero]
-  grind
+    ∃ c : Matrix n n (Ô E), IsUnit (a + (1 - a * x) * c * (1 - y * a)) :=
+  IsDedekindDomain.FiniteAdeleRing.exists_isUnit_add_mul_mul (R := 𝓞 E) (K := E) a x y
 
 variable [IsCMField E] [Fintype k]
 
@@ -648,9 +614,8 @@ lemma exists_unitary_eq_eichlerMap {J : Matrix n n A} {x u : n → A} {ς : A} (
       star_zero, neg_zero]
   · simp only [star_neg, mulVec_neg, dotProduct_neg, neg_dotProduct, neg_neg]
     linear_combination -hς
-  · have hstar (w : n → A) : starRingEnd A ∘ w = star w := by ext; simp [starRingEnd_apply]
-    simp only [siegelTransvection_mulVec, eichlerMap_mulVec, hstar, star_neg, neg_dotProduct,
-      one_mul]
+  · simp only [siegelTransvection_mulVec, eichlerMap_mulVec, TauCeti.starRingEnd_comp_eq_star,
+      star_neg, neg_dotProduct, one_mul]
     module
 
 variable {𝔰 : Shape} {T : 𝔰.Form A} {γ : T.G}

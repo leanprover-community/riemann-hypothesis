@@ -270,8 +270,9 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
-    simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
-      mul_left_comm (c (u : G)), Complex.mul_conj', hc]
+    rw [Subgroup.smul_def, smul_eq_mul, mul_assoc (u : G) y, hF_left _ u.property,
+      hF_left _ u.property, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hc]
+    simp
   have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq
@@ -363,7 +364,7 @@ omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishS
 private lemma IsIdempotentKernel.isBoundedMeasurable (hψ : IsIdempotentKernel ψ) :
     IsBoundedMeasurable ψ := by
   let f (z : G) : ℝ := ‖ψ z‖ ^ 2
-  have hf : Integrable f := hψ.toTauCeti.memLp_two.norm.integrable_sq
+  have hf : Integrable f := hψ.memLp_two.norm.integrable_sq
   refine ⟨hψ.continuous.stronglyMeasurable, ∫ z, f z, fun y ↦ ?_⟩
   have h_bound : ‖∫ z, ψ z * ψ (z⁻¹ * y)‖ ≤ ∫ z, (f z + f (y⁻¹ * z)) / 2 := by
     refine norm_integral_le_of_norm_le ((hf.add (hf.comp_mul_left y⁻¹)).div_const 2)
@@ -624,7 +625,7 @@ omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyC
 squared absolute value of the kernel. -/
 theorem IsIdempotentKernel.apply_one_nonneg (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) :
     0 ≤ d := by
-  rw [Complex.ofReal_injective (hψ_one.symm.trans hψ.toTauCeti.apply_one_eq_integral_norm_sq)]
+  rw [Complex.ofReal_injective (hψ_one.symm.trans hψ.apply_one_eq_integral_norm_sq)]
   positivity
 
 /-- If `w : G → Lp E 2 ν` is bounded strongly measurable and each `w a` represents the right

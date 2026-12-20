@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
@@ -41,8 +40,7 @@ noncomputable section
 namespace New
 
 open Fintype Finset
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock
-  centeredBlock_def shiftedEntry shiftedEntry_def)
+open TauCeti.DiscreteSeries (doubledBlock centeredBlock shiftedEntry shiftedEntry_def)
 
 /-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
@@ -76,10 +74,8 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
 /-- An integer `y` belongs to `centeredBlock e d` if and only if `y = 2 * e + d - 1 - 2 * b` for
 some natural number `b < d`. -/
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
-    y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
-  simp only [centeredBlock_def, doubledBlock_def, Finset.image_image, Finset.mem_image,
-    Finset.mem_range, Function.comp_apply]
-  exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
+    y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b :=
+  TauCeti.DiscreteSeries.mem_centeredBlock_iff_exists_lt
 
 section BlockRule
 variable {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
@@ -167,8 +163,14 @@ oscillator pair with rows for T and columns for S. -/
 theorem isBlockRule_iff_isMatch :
     IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
-  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
-    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
+  -- `TauCeti.DiscreteSeries.IsMatchedPair` is not exposed, so it is unfolded by hand.
+  have e {c r} := @TauCeti.DiscreteSeries.isMatchedPair_iff _ _ _ _ s t γ γ' l l' c r
+  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg',
+      fun r ↦ (hr r).imp_left fun ⟨c, h⟩ ↦ ⟨c, e.1 h⟩,
+      fun c ↦ (hc c).imp_left fun ⟨r, h⟩ ↦ ⟨r, e.1 h⟩⟩,
+    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩,
+      fun r ↦ (hr r).imp_left fun ⟨c, h⟩ ↦ ⟨c, e.2 h⟩,
+      fun c ↦ (hc c).imp_left fun ⟨r, h⟩ ↦ ⟨r, e.2 h⟩⟩⟩
 
 namespace IsBlockRule
 

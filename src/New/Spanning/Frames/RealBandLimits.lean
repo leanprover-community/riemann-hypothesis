@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -102,7 +103,7 @@ lemma continuous_normalizedCellIntegral :
   have boost_cont : Continuous fun c : (ℕ → ℂˣ) × 𝔰.G₁ ↦ cellChart 𝔰 𝔰.ϱ (c.1 𝔰.ϱ) := by
     -- At a nonzero entry of the top floor, `cellChart` is given by the formula for the boost.
     have chart_eq (c : ℂˣ) : cellChart 𝔰 𝔰.ϱ c =
-        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (one_le_norm_div_min c.ne_zero) :=
+        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (TauCeti.one_le_norm_div_min c.ne_zero) :=
       dite_eq_left ⟨rfl, c.ne_zero⟩
     simp only [continuous_U_iff_matrix, chart_eq]
     fun_prop (disch := simp [ne_of_gt])
@@ -136,14 +137,16 @@ Let `σ` fix the hyperbolic basis vectors of floor below `ϱ`, with h(z, σ
 z) = `realFrameGram σ 𝔰.top 𝔰.top` equal to `p ϱ`. Then the inner product of
 `normalizedCellIntegral F p` and `normalizedCellIntegral F q` equals that of
 `normalizedOrbitalIntegral σ F p` and `normalizedOrbitalIntegral σ F q`. -/
-lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
+lemma inner_normalizedCellIntegral_eq_of_last_entry
     {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     {p q : ℕ → ℂˣ} (hp : realFrameGram σ 𝔰.top 𝔰.top = p 𝔰.ϱ) (hq : q 𝔰.ϱ = p 𝔰.ϱ) :
     ⟪normalizedCellIntegral F p, normalizedCellIntegral F q⟫_ℂ =
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
   by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
   · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
-    simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero']
+    have h_sqrt : √(‖(p 𝔰.ϱ).val‖ ^ 2 - 1) = 0 :=
+      sqrt_eq_zero'.2 (by nlinarith [norm_nonneg (p 𝔰.ϱ).val])
+    simp [normalizedCellIntegral, hq, h_sqrt, hF.k_eq, normalizedOrbitalIntegral]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
@@ -218,7 +221,7 @@ times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times th
 `hF.complexData.groupMeasure` with the convolved measure
 `(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
 `hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
-private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
+private lemma mul_inner_normalizedCellIntegral_eq
     (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
     φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z),
         normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ =
@@ -236,8 +239,8 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
-    simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,
-      sqrt_eq_zero']
+    have h_sqrt : √(‖z.val‖ ^ 2 - 1) = 0 := sqrt_eq_zero'.2 (by nlinarith [norm_nonneg z.val])
+    simp [normalizedCellIntegral, norm_z, h_sqrt, hF.k_eq, normalizedOrbitalIntegral, cellDensity]
   -- On the right both measures are `groupMeasure`, which is `haarRatio` times `volume`.
   have top_stack :
       (hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure (𝔰.top : ℕ)) ∗ₘ
@@ -264,7 +267,8 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   -- Both sides are φ z times the constant times the integral.
   simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
-      head_q, prod_smul_left, prod_smul_right,
+      head_q, prod_smul_left, prod_smul_right, inner_smul_left_eq_star_smul,
+    inner_smul_right_eq_smul, conj_trivial,
     realFrameGram_cellChart norm_z.le, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),
     normalizedOrbitalIntegral, cellChart_mem_floorGroup, weylRatio]
   rw [integral_eq]
@@ -474,7 +478,7 @@ lemma norm_le_of_mem_positionBall {x : 𝔰.G₁}
     (hx : x ∈ positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))) :
     ‖(x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ b ^ (700 * 𝔰.n * 𝔰.r) := by
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
+  have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have ρ_le : ρ ≤ b ^ (7 * 𝔰.n) := hF.rho_le_pow
   let X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := x
   let R : ℝ := (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)) ^ (99 * 𝔰.n)
@@ -604,7 +608,7 @@ lemma scaledVolumeRatio_mul_pow_div_pow_le :
     realShellBound 𝔰 ρ ρ s (b ^ (6 * 𝔰.r)) ≤ b⁻¹ ^ 12 / deg := by
   rw [realShellBound]
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have hρ : 0 ≤ ρ := by linarith [hF.four_le]
+  have hρ : 0 ≤ ρ := zero_le_one.trans hF.one_le_rho
   have hρ_le := hF.rho_le_pow
   have hΘ := (le_div_iff₀' deg_pos).2 deg_le
   refine le_trans (by gcongr : _ ≤ b ^ (4 * 𝔰.r ^ 2) / deg * (b ^ (7 * 𝔰.n)) ^ _ *

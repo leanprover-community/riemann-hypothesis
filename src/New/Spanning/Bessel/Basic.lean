@@ -151,7 +151,13 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
       ‖(s * y).val.val‖ * ‖∑ a : ι, c a • frameVector y (e a)‖ := by
   -- The left side is an entry of `(s * y) *ᵥ ∑ c a • frameVector y (e a)`.
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
-  simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
+  refine le_of_eq (congrArg norm ?_)
+  simp only [frameVector, mulVec_sum, mulVec_smul, WithLp.ofLp_sum, WithLp.ofLp_smul,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  -- each term is an entry of `(s * y) * y⁻¹ = s`
+  refine Finset.sum_congr rfl fun a _ ↦ congrArg (c a * ·) ?_
+  rw [mulVec, dotProduct, ← Matrix.mul_apply, ← Units.val_mul, ← Subgroup.coe_mul,
+    mul_inv_cancel_right]
 
 /-- For `s` in the Bessel subgroup `besselS`, the length `besselLength y` is at most `‖s * y‖ + 1`
 (operator norm). -/
@@ -214,6 +220,7 @@ end SizeFunction
 namespace New
 
 open Matrix RealPlace Norms.L2Operator Finset WithLp Subgroup CStarRing InnerProductSpace
+open scoped WithCStarModule
 
 variable {𝔰 : Shape} (γ y : 𝔰.G₁) (a b : Fin (𝔰.ϱ + 1)) {M : ℝ}
 
@@ -405,16 +412,14 @@ subgroup `besselS`, the group of the elements of `𝔰.G₁` that map each vecto
 e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
-  rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
-  -- The frame matrix of `s` is unitriangular.
-  rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
-    frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,
-    add_sub_cancel_left]
-  refine Submodule.sum_mem _ fun b hb ↦ ?_
-  obtain hba | hab := (ne_of_mem_erase hb).lt_or_gt
-  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, hba, rfl⟩)
-  · simp [frameMatrix_unitriangular_of_mem_besselS hs b a hab.le, hab.ne']
+  have h_matrix : (frameMatrix s).IsUpperUnitriangular := by
+    refine (Matrix.isUpperUnitriangular_iff _).mpr ⟨?_, ?_⟩
+    · intro a b hba
+      simpa [hba.ne'] using frameMatrix_unitriangular_of_mem_besselS hs a b hba.le
+    · simpa using fun a ↦ frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl
+  have h_frame := funext fun a ↦ frameVector_eq_sum_of_mem_besselS (y := y) a hs
+  simpa only [orthoFrame, ← h_frame] using
+    (gramSchmidt_eq_of_isUpperUnitriangular (frameVector (s * y)) h_matrix).symm
 
 /-- The vectors of the moved frame are linearly independent because they are distinct columns
 of the invertible matrix `y⁻¹`. -/

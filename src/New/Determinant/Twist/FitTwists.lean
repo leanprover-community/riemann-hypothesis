@@ -20,6 +20,9 @@ index separately. The same family of twists must also satisfy the inverse-ratio 
 
 ## Main definitions
 
+* `New.Data.CriticalPair.lowerPoint`, `New.Data.CriticalPair.ratio_lowerPoint`: for a pair `p`
+  and a point `z`, the pair with the character of `p` and the point `z` clamped to `[1, p.z]`, and
+  for `1 ≤ z ≤ p.z` its ratio as a quotient of `L`-values at `z`.
 * `New.Data.goodLift`: the lift `New.Data.singleLift` restricted to good forms, whose range is the
   space of lifts.
 * `New.Data.CriticalPair.IsRamified`, `New.Data.CriticalPair.IsMainPair`: ramified pairs and main
@@ -87,6 +90,66 @@ their conjugates. -/
 noncomputable def CriticalPair.ratio (p : D.CriticalPair) (ϑ : D.TameChar) (s : ℤˣ := 1) : ℂ :=
   (‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z‖ /
     ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} p.z‖ : ℂ)
+
+namespace CriticalPair
+
+variable (p : D.CriticalPair)
+
+/-- For a critical pair `p : D.CriticalPair`, `(1 : ℝ) ≤ p.z`. -/
+lemma one_le_cast_z : (1 : ℝ) ≤ p.z := mod_cast p.z_mem.left
+
+/-- The weight `-c` of the character `ν` of a pair `p = (ν, z)`, that is, the function
+`v ↦ -(p.negWeight v)` on `D.Φ` with `c = p.negWeight`, is not zero, as `1 ≤ z ≤ c(v)` for every
+`v`. -/
+lemma neg_negWeight_ne_zero : (fun v : D.Φ ↦ -(p.negWeight v : ℤ)) ≠ 0 := by
+  refine Function.ne_iff.2 ⟨1, ?_⟩
+  simpa [Nat.one_le_iff_ne_zero] using p.z_mem.left.trans (p.le_negWeight 1)
+
+/-- Let `p = (ν, z)` be a pair, `ϑ` a tame character and `s` an integer. The `L`-function of
+`(ν ϑ ^ s)⁻¹`, without the Euler factors at the chosen places, the modulus `ϑ.Q` and their
+conjugates, is not zero at `z`. -/
+lemma L_mul_zpow_inv_ne_zero (ϑ : D.TameChar) (s : ℤ) :
+    (p.character * ϑ.toAutChar ^ s)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z ≠ 0 := by
+  -- As `ϑ` has weight zero, `(ν ϑ ^ s)⁻¹` has weight `c ≠ 0`.
+  refine (p.hasWeight.mul (ϑ.hasWeight.zpow s)).inv.L_ne_zero
+    (D.finite_isChosen.union ϑ.Q.finite_toSet) ?_ p.one_le_cast_z
+  simpa using p.neg_negWeight_ne_zero
+
+/-- For a pair `p = (ν, z)`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s` of
+the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of `ν⁻¹` is nonzero. -/
+lemma ratio_ne_zero (ϑ : D.TameChar) (s : ℤˣ) : p.ratio ϑ s ≠ 0 := by
+  have h_den : p.character⁻¹.L {w | D.IsChosen w} p.z ≠ 0 := by
+    simpa [toAutChar_one_and_toTwist_one_and_Q_one] using p.L_mul_zpow_inv_ne_zero .one 0
+  simpa [ratio, -mul_inv_rev] using ⟨p.L_mul_zpow_inv_ne_zero ϑ s, h_den⟩
+
+/-- For a pair `p`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s`, a quotient
+of absolute values, is real: complex conjugation fixes it. -/
+lemma star_ratio (ϑ : D.TameChar) (s : ℤˣ) :
+    star (p.ratio ϑ s) = p.ratio ϑ s := by
+  simp [ratio]
+
+/-- The pair with the same character as `p` and the point `max 1 (min z p.z)`; for `1 ≤ z ≤ p.z`
+this is `z`. Clamping makes the definition total. -/
+def lowerPoint (z : ℕ) : CriticalPair D :=
+  { p with
+    z := 1 ⊔ z ⊓ p.z
+    z_mem :=
+      ⟨le_sup_left,
+        sup_le (p.z_mem.left.trans p.z_mem.right) (inf_le_right.trans p.z_mem.right)⟩
+    le_negWeight := fun v ↦ sup_le (p.z_mem.left.trans (p.le_negWeight v))
+      (inf_le_right.trans (p.le_negWeight v)) }
+
+/-- For `1 ≤ z ≤ p.z`, the ratio of the pair `p.lowerPoint z = (ν, z)` at a tame character `ϑ` and
+a sign `s` is the quotient of the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of
+`ν⁻¹`. -/
+lemma ratio_lowerPoint (s : ℤˣ) (ϑ : D.TameChar) {z : ℕ} (hz : z ∈ Finset.Icc 1 p.z) :
+    (p.lowerPoint z).ratio ϑ s =
+      ‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) z‖ /
+        ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z‖ := by
+  simp only [ratio, lowerPoint, inf_of_le_left (Finset.mem_Icc.1 hz).right,
+    sup_of_le_right (Finset.mem_Icc.1 hz).left]
+
+end CriticalPair
 
 end LValueRatio
 

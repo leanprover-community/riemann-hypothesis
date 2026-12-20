@@ -19,6 +19,7 @@ import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Base
 public import Lib.Weil.Construction.FiniteCocycle -- shake: keep (needed public by an exposed definition)
+public import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The adelic Weil representation on 𝒮(V) and its theta functional
@@ -581,7 +582,7 @@ lemma isDualFamily_beta_sq :
         stdForm E s *ᵥ x = toAdele a * (V.x *ᵥ x) i := by
       -- `-mulVec_single` keeps `V.J⁻¹ *ᵥ Pi.single i _` whole, so that `map_J_inv` applies.
       simp [vecAtPoint, comp_def, ← map_mul, ← mul_assoc (toAdele j), j_ne_zero, mul_assoc,
-        map_J_inv, star_mulVec_dotProduct, RingHom.map_mulVec, -mulVec_single,
+        map_J_inv, Matrix.star_mulVec_dotProduct, RingHom.map_mulVec, -mulVec_single,
         Pi.apply_single fun _ ↦ toAdele (E := E)]
     have h_test := hx (V.J⁻¹ *ᵥ Pi.single i (star (j⁻¹ * a)))
     rw [β_sq, h_arg] at h_test

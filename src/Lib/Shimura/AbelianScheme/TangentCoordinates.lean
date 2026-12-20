@@ -10,6 +10,7 @@ import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.RingTheory.PiTensorProduct
 public import Lib.Shimura.AbelianScheme.Basic
 import Lib.General.Geometry.PointsOfProperSchemes
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # Étale coordinates at zero, infinitesimal points and unramified torsion
@@ -177,16 +178,16 @@ private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R :
     ∃! ρ : D ⟶ C, ρ ≫ ψ = ξ ∧ ρ.hom.comp g = α := by
   algebraize [g, α, ψ.hom.comp α]
   have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
-  let ξ_alg : D →ₐ[R] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
-  let ψ_alg : C →ₐ[R] C' := ⟨ψ.hom, fun _ ↦ rfl⟩
+  let ξ_alg : D →ₐ[R] C' := { toRingHom := ξ.hom, commutes' := RingHom.congr_fun hξ }
+  let ψ_alg : C →ₐ[R] C' := { toRingHom := ψ.hom, commutes' := fun _ ↦ rfl }
   have : FormallyEtale R D := h_etale.formallyEtale
   obtain ⟨ρ, hρ, h_unique⟩ :=
-    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
+    FormallyEtale.existsUnique_lift_of_surjective ψ_alg hψ.coe_surjective h_nil ξ_alg
   have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
     ext a
     exact AlgHom.congr_fun hρ a
   refine ⟨ofHom ρ.toRingHom, ⟨h_lift, RingHom.ext ρ.commutes⟩, fun ρ' ⟨h_red, h_alg⟩ ↦ ?_⟩
-  have h_eq : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
+  have h_eq : ({ toRingHom := ρ'.hom, commutes' := RingHom.congr_fun h_alg } : D →ₐ[R] C) = ρ :=
     h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
   exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
 

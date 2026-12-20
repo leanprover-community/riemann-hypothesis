@@ -125,8 +125,8 @@ lemma relLength_ker : relLength S f.ker = length A (S.map f) := by
   exact (f.domRestrict S).quotKerEquivRange.length_eq
 
 /-- The relative length of a submodule quotient equals the length of its quotient image. -/
-lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) := by
-  simp [← relLength_ker]
+lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) :=
+  (TauCeti.length_map_mkQ S T).symm
 
 /-- The length of `S` modulo `T'.comap f` equals the length of `S.map f` modulo `T'`. -/
 lemma relLength_comap : relLength S (Submodule.comap f T') = relLength (S.map f) T' := by
@@ -234,7 +234,7 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
   -- `S ⧸ f⁻¹ T'` surjects onto `S ⧸ T` and injects into `S' ⧸ T'`.
   let K : Submodule A S := (T'.submoduleOf S').comap (f.restrict h_maps)
   have hK : K ≤ T.submoduleOf S := fun x ↦ h_back x x.property
-  calc relLength S T ≤ length A (S ⧸ K) := length_le_of_surjective _ (factor_surjective hK)
+  calc relLength S T ≤ length A (S ⧸ K) := TauCeti.length_quotient_anti hK
     _ ≤ relLength S' T' :=
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
         (by simp [K, ← ker_eq_bot, ker_mapQ])
@@ -329,9 +329,8 @@ lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
       simp
   · -- Embed `O ⧸ (p)` into `K ⧸ O`, whose `M`-kernel has length `addVal O M.det`.
     let K := FractionRing O
-    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) :=
-      Submodule.subtype _ ∘ₗ (TauCeti.quotientEquivTorsionBySet (K := K) hp).toLinearMap
-    have hι : Function.Injective ι := Subtype.val_injective.comp (LinearEquiv.injective _)
+    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) := TauCeti.divQuotient p
+    have hι : Function.Injective ι := TauCeti.divQuotient_injective hp
     have h_maps : ∀ w ∈ ker (M • 1 : End O (n → QuotSpan p)),
         ι.compLeft n w ∈ M.ker (K ⧸ range (Algebra.linearMap O K)) := fun w hw ↦
       Matrix.mem_ker.2 fun i ↦ by
