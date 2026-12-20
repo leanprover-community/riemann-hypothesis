@@ -23,6 +23,7 @@ import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Matrix.Lattice
 import TauCeti.RepresentationTheory.Semisimplification
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.General.LinearAlgebra.MatrixPolynomials
@@ -491,12 +492,10 @@ variable {r : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O}
 image of that of `u g` under the inclusion `O.val.val` of `O` into `ℚ̄_ℓ`. -/
 lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
     (r g).val.charpoly = (u g).charpoly.map O.val.val := by
-  obtain ⟨P, hP⟩ := h_lattice
-  rw [← charpoly_map]
-  change _ = ((u g).map O.val.val).charpoly
-  rw [← hP g]
-  -- Conjugation by `P` does not change the characteristic polynomial.
-  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
+  -- Read the conjugacy of representations as an equality of matrices.
+  let ρ := (Units.coeHom (Matrix n n (PadicAlgCl ℓ))).comp r
+  have h : u.IsLatticeIn ρ := MonoidHom.isLatticeIn_iff.2 h_lattice
+  exact h.charpoly_eq_map g
 
 /-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
 group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
