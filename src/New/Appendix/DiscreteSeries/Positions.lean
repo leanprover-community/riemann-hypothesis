@@ -374,13 +374,10 @@ lemma IsStationary.phase_eq (hP : IsStationary l k e e' d v i₀) {Y : Matrix n 
   obtain ⟨N, -, hN, hσ⟩ := hY
   obtain ⟨N', -, hN', hσ'⟩ := hYadj
   -- The weight moves `v_j` to `v_{j + 1}`.
-  have h_split : (intDiagonal l.lowestKType * Y).trace =
-      (formAdjoint ε η i₀ * intDiagonal l.lowestKType * i₀ * Y').trace +
-        ∑ a : Fin d, N a a.succ + conj (∑ a : Fin d, N' a a.succ) :=
-    hP.trace_mul_eq_trace_add_sum_of_inducesOn (formAdjoint_intDiagonal l.lowestKType) hP.shift hY'
-      hN hN'
-  rw [HCParam.phase, h_split, hP.adjoint_weight_mul_eq, hσ, hσ']
-  ring
+  have h_split := hP.trace_mul_eq_trace_add_sum_of_inducesOn
+    (formAdjoint_intDiagonal l.lowestKType) hP.shift hY' hN hN'
+  rw [HCParam.phase, sub_eq_iff_eq_add']
+  simpa only [hP.adjoint_weight_mul_eq, hσ, hσ', add_assoc] using h_split
 
 end New.DiscreteSeries
 
