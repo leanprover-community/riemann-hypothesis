@@ -91,7 +91,7 @@ lemma conjTranspose_one_add_smul_sub_one_mul_mul_eq {J u u' : Matrix n n R} {e :
 has the entry zero at `(i, j)` unless the levels of `i` and `j` add up to `2ϱ`. The level is `a`
 at the index `a` of the first block, `ϱ` on the middle block and `2ϱ - a` at the index `a` of the
 last block. -/
-lemma splitGram_apply_eq_zero {A : Type} [CommRing A] {𝔰 : Shape} (T : 𝔰.Form A)
+lemma splitGram_apply_eq_zero {A : Type*} [CommRing A] {𝔰 : Shape} (T : 𝔰.Form A)
     {i j : 𝔰.BesselIndex} (h_level : BesselIndex.level i + BesselIndex.level j ≠ 2 * 𝔰.ϱ) :
     T.splitGram i j = 0 := by
   rcases i with a | a | a <;> rcases j with b | b | b
@@ -108,7 +108,7 @@ lemma splitGram_apply_eq_zero {A : Type} [CommRing A] {𝔰 : Shape} (T : 𝔰.F
 the entries `(d, c)` where the level of `c` is at most that of `d`. Then so is
 `T'.splitGram * Zᴴ * T.splitGram`: the transpose reverses the order of the levels, and the two Gram
 matrices reverse it back. -/
-lemma splitGram_mul_conjTranspose_mul_splitGram_apply_eq_zero {A : Type} [CommRing A] [StarRing A]
+lemma splitGram_mul_conjTranspose_mul_splitGram_apply_eq_zero {A : Type*} [CommRing A] [StarRing A]
     {𝔰 : Shape} (T' T : 𝔰.Form A) {Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
     (hZ : ∀ d c : 𝔰.BesselIndex, BesselIndex.level c ≤ BesselIndex.level d → Z d c = 0)
     {i j : 𝔰.BesselIndex} (hij : BesselIndex.level j ≤ BesselIndex.level i) :
@@ -124,7 +124,7 @@ lemma splitGram_mul_conjTranspose_mul_splitGram_apply_eq_zero {A : Type} [CommRi
 /-- Let `J = T.splitGram` be the Gram matrix of `ϱ` hyperbolic planes and a middle space with
 invertible Gram matrix `T`. A matrix `u` that is block unitriangular for `BesselIndex.level` has an
 inverse adjoint `u'`, that is `uᴴ J u' = J`, which is again block unitriangular. -/
-lemma exists_invAdjoint_unitriangular {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape}
+lemma exists_invAdjoint_unitriangular {A : Type*} [CommRing A] [StarRing A] {𝔰 : Shape}
     {T : 𝔰.Form A} (hT : IsUnit T)
     {u : GL 𝔰.BesselIndex A} (hu : u ∈ unitriangular BesselIndex.level A) :
     ∃ u' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A, u.valᴴ * T.splitGram * u' = T.splitGram ∧
