@@ -598,10 +598,8 @@ private lemma conjTranspose_map_mul_mul_ite_eq_smul
       (c : ℂ) • (β.map (Φ w) * if w = v₀ then ℓ else 1) := by
   have h_comm : Commute (y.val.map (Φ w)) (if w = v₀ then ℓ else 1) := by
     rcases eq_or_ne w v₀ with rfl | hw
-    · rw [ite_eq_left rfl]
-      exact (y.map (Φ v₀)).mul_inv_eq_iff_eq_mul.1 hℓ
-    · rw [ite_eq_right hw]
-      exact Commute.one_right _
+    · rw [ite_eq_left rfl]; exact (y.map (Φ v₀)).mul_inv_eq_iff_eq_mul.1 hℓ
+    · simp [hw]
   rw [Matrix.mul_assoc, Matrix.mul_assoc, ← h_comm.eq, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     ← map_conjTranspose_mul_mul (Φ w) (map_star_complex (Φ w)), h_form,
     map_smul' _ _ _ (map_mul _), Matrix.smul_mul, map_ratCast]
@@ -763,6 +761,25 @@ private lemma exists_eq_trace_sub_one_mem_of_mem_congruenceGL {I : Ideal (𝓞 E
   obtain ⟨⟨a, ha_int⟩, ha_mem, ⟨⟩⟩ := h_mem
   exact ⟨⟨(y.val - 1).trace, algebraMap_mem_Ô.1 ha_int⟩, rfl, hJI ha_mem⟩
 
+section
+
+variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {x : GL n (𝔸f E)} {y : GL n E}
+  {β : Matrix n n E}
+
+omit Ψ in
+/-- A deep congruence forces an everywhere unitarizable matrix to be the identity. -/
+private lemma eq_one_of_mem_congruenceGL_of_unitary {E : Type} [Field.{0} E] [NumberField E]
+    {x : GL n (𝔸f E)} {y : GL n E} {I : Ideal (𝓞 E)} {J : Ideal (Ô E)}
+    (h_cong : x⁻¹ * toFinGL y * x ∈
+      congruenceGL (Submodule.map (Algebra.linearMap (Ô E) (𝔸f E)) J) id)
+    (hJI : under (𝓞 E) J ≤ I) (h_large : (2 * card n) ^ finrank ℚ E < absNorm I)
+    (hu : ∀ σ : E →+* ℂ, ∃ u : GL n ℂ,
+      (↑u⁻¹ : Matrix n n ℂ) * y.val.map σ * (u : Matrix n n ℂ) ∈ unitaryGroup n ℂ) : y = 1 := by
+  obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
+  exact Units.ext (eq_one_of_trace_sub_one_mem_of_archimedean_unitary hu h_large ht_mem ht_eq)
+
+end
+
 variable [Nonempty n] in
 /-- Let `(x, ℓ, β)` be a signed frame, let `y ∈ GL_n(E)` fix `ℓ` under `ratConj`, and let
 `(x⁻¹ y x)⁻¹` be a frame for the identity form (so `y` is an automorphism of the object given by
@@ -775,21 +792,16 @@ lemma IsSignedFrameFor.eq_one_of_congr_large_norm (h : IsSignedFrameFor x ℓ β
     (hℓ : ratConj y ℓ = ℓ) (h_large : (2 * card n) ^ finrank ℚ E < absNorm I)
     (hJI : under (𝓞 E) J ≤ I) :
     y = 1 := by
-  -- At each embedding `Φ w`, `y` preserves a positive definite form and is therefore conjugate to
-  -- a unitary matrix; the conjugate embeddings follow by entrywise complex conjugation.
+  -- The positive form at `Φ w` gives unitarity up to conjugacy, also at the conjugate embedding.
   have h_form := h.conjTranspose_mul_mul_eq_smul h h_frame
   obtain ⟨-, h_pos_all⟩ := h
-  obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
-  refine Units.ext (eq_one_of_trace_sub_one_mem_of_archimedean_unitary (fun σ ↦ ?_) h_large
-    ht_mem ht_eq)
+  refine eq_one_of_mem_congruenceGL_of_unitary h_cong hJI h_large fun σ ↦ ?_
   have hY := conjTranspose_map_mul_mul_ite_eq_smul h_form hℓ (.mk σ)
   rw [Rat.cast_one, one_smul] at hY
   have hunit := (h_pos_all (.mk σ)).exists_conj_mem_unitaryGroup hY
   rcases InfinitePlace.mk_eq_iff.1 (mk_Φ (.mk σ)) with hσ | hσ
   · exact hσ ▸ hunit
-  · have hmap : (y.val.map (Φ (.mk σ))).map (starRingEnd ℂ) = y.val.map σ := by
-      rw [Matrix.map_map, ← RingHom.coe_comp]
-      exact congrArg (fun f : E →+* ℂ ↦ y.val.map f) hσ
+  · have hmap := congrArg (fun f : E →+* ℂ ↦ y.val.map f) hσ
     exact hmap ▸ exists_conj_mem_unitaryGroup_map_star hunit
 
 /-! ### Neat levels and freeness -/
@@ -870,7 +882,7 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
       mem_iInf.2 fun a ↦ intGL.map_eq_one.1 (h_red a) i j
     exact Submodule.mem_map_of_mem h_entry_mem
   have h_under : under (𝓞 E) J ≤ ∏ i : ι, (w i).asIdeal := by
-    simp [J, IsConcreteLE.le_iff, mem_prod_finPlace_iff hw]
+    simp [J, IsMemLE.le_iff_mem_imp_mem, mem_prod_finPlace_iff hw]
   obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong h_under
   exact Subtype.ext (Units.ext (NumberField.IsCMField.eq_one_of_trace_sub_one_mem h_isom
     (by rwa [map_prod]) ht_mem ht_eq))
