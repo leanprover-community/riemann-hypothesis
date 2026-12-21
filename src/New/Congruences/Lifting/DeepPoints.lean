@@ -79,7 +79,8 @@ lemma sum_cost_eq_card_mul {n : ℕ} {b : ℤ} {s : Finset ℤ} (h : NoMultipleN
   have h_val : padicValInt p y = 0 := padicValInt.eq_zero_iff.2 (by tauto)
   simp [cost, h_val]
 
-/-- The integers within `n` of `0`, `b` or `-b`, described by inequalities. -/
+/-- An integer `y` belongs to `twoWindows n b ∪ twoWindows n (-b)` if and only if it lies within
+`n` of `0`, `b`, or `-b`, i.e., `-n ≤ y ≤ n`, `b - n ≤ y ≤ b + n`, or `-b - n ≤ y ≤ -b + n`. -/
 lemma mem_twoWindows_union_iff {n : ℕ} {b y : ℤ} :
     y ∈ twoWindows n b ∪ twoWindows n (-b) ↔
       -n ≤ y ∧ y ≤ n ∨ b - n ≤ y ∧ y ≤ b + n ∨ -b - n ≤ y ∧ y ≤ -b + n := by
