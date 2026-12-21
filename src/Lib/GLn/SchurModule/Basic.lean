@@ -610,11 +610,8 @@ lemma fockPairing_eq_sum : fockPairing R p q =
   simp [fockPairing, jetPairing_eq_sum]
 
 /-- The Fock pairing is symmetric. -/
-lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
-  -- Both sides are sums of `p.coeff d * d! * q.coeff d`; the terms outside the common support
-  -- vanish.
-  rw [fockPairing_eq_sum, fockPairing_eq_sum]
-  exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
+lemma fockPairing_comm : fockPairing R p q = fockPairing R q p :=
+  jetPairing_comm p q
 
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
@@ -658,7 +655,6 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
-  classical
   set w : MatrixPoly ((τ : Φ) × n τ) R →ₐ[R] MatrixPoly ((τ : Φ) × n' τ) R :=
     rowSubst fun τ ↦ (z τ)ᵀ
   -- The chain rule for the transposed substitution `w`.

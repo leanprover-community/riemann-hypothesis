@@ -63,7 +63,6 @@ namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ} {m : ℕ}
   {P : Polynomial ℂ}
 
--- Bridge `CMLattice` to Tau Ceti's `PeriodPair.IsNormalizedPointed` API.
 private lemma isNormalizedPointed : C.periodPair.IsNormalizedPointed C.t C.a₁ :=
   ⟨C.t_notMem, two_mul C.t ▸ C.two_t_mem, C.g₂_eq, C.a₁_sq⟩
 
