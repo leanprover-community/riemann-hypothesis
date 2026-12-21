@@ -137,12 +137,11 @@ namespace New.Data
 
 section FixedPrime
 
-variable {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace p]
+variable {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime]
   {Λ : Finset (FinPlace D.E)}
 
 /-! ## The valuation of the chains of lifts of a weak chain datum -/
 
-omit [PadicPlace p] in
 /-- At a small non-split prime, the exponent cost of a lift is at most the collision sum plus
 its share of `loss p - gain p`, less the valuation credited for the long rows removed at `S`. -/
 private lemma neg_divisibilityBound_le {j : ℕ} (hj : j < D.m) (hp_small : D.IsSmallNonsplit p)
@@ -165,6 +164,10 @@ private lemma sum_lift_cost_le {cost : ℕ → ℝ} {C loss gain : ℝ}
     sum_le_card_nsmul _ _ _ h
 
 variable {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
+
+section
+
+variable [PadicPlace p]
 
 namespace IsWeakChainDatum
 
@@ -371,13 +374,13 @@ theorem IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow (hΛ : D.IsMark
     (mul_le_mul_of_nonneg_right hΛ.mul_sum_heckeScalingExponent_le_loss (Nat.cast_nonneg _)),
       h_index⟩
 
-omit [PadicPlace p] in
+end
+
 /-- A prime `p` lies in `D.smallNonsplitPrimes` if and only if `p < x₁` and `χ_K(p) ≠ 1`. -/
 lemma mem_smallNonsplitPrimes_iff_isSmallNonsplit :
     p ∈ D.smallNonsplitPrimes ↔ D.IsSmallNonsplit p := by
   simp [Nat.lt_ceil, hp.out]
 
-omit [PadicPlace p] in
 /-- A prime `p` outside `D.smallNonsplitPrimes` splits in `K`, that is `χ_K(p) = 1`, or is at least
 `x₁`. -/
 lemma chiK_eq_one_or_le_of_notMem_smallNonsplitPrimes (h_notMem : p ∉ D.smallNonsplitPrimes) :
@@ -385,12 +388,13 @@ lemma chiK_eq_one_or_le_of_notMem_smallNonsplitPrimes (h_notMem : p ∉ D.smallN
   rwa [mem_smallNonsplitPrimes_iff_isSmallNonsplit, not_and_or, not_lt, not_ne_iff, or_comm]
     at h_notMem
 
-omit [PadicPlace p] in
 /-- Outside the small non-split primes and the level prime, neither a gain nor a loss occurs. -/
 lemma gain_allowedLoss_eq_zero (h_notMem : p ∉ D.smallNonsplitPrimes) (hN : p ≠ D.N) :
     D.gain p = 0 ∧ D.allowedLoss p = 0 :=
   ⟨D.gain_eq_zero (chiK_eq_one_or_le_of_notMem_smallNonsplitPrimes h_notMem),
     by simp [allowedLoss, h_notMem, hN]⟩
+
+variable [PadicPlace p]
 
 open scoped Pointwise in
 /-- Let `Ψ` be a chain datum for the twist `ϑ`, with `p` prime to the norm of the level of `ϑ`. Let
