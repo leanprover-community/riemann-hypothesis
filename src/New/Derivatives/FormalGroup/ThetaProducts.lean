@@ -1,11 +1,9 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.NumberTheory.Padics.Coupling.Resolution
 import TauCeti.NumberTheory.Padics.Coupling.Scale
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.LinearPullback
-import TauCeti.RingTheory.PowerSeries.Rescale
 public import New.Derivatives.Divisibility.NormalForm
 public import New.Derivatives.FormalGroup.Resolution
 public import New.Derivatives.Vacuum.TightFrames
