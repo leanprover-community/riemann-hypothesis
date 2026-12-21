@@ -318,21 +318,26 @@ lemma lineTerm_eq_comp_zeroTerm (β : Bool) (a : 𝔸 E) :
   cases β <;> simp [lineTerm, homSlice, slice, ← zeroTerm_rho_iAdelic, ← zeroTerm_comp, h_point,
     ← zeroTerm_planeSplitting_comp_planeModel A X]
 
+/-- Summing the theta functional `θ (W.hom V)` over the rational line terms
+`lineTerm A X b (toAdele ξ) f` in either model `b : Bool` recovers the theta value of the zero
+term of `f` for `planeSplitting A X`. -/
+private lemma tsum_theta_lineTerm_eq_zeroTerm (b : Bool) (f : 𝒮 (W'.hom V')) :
+    ∑' ξ : E, θ (W.hom V) (lineTerm A X b (toAdele ξ) f) =
+      θ (hyperbolicSum (Unit × Unit) (W.hom V)) ((planeSplitting A X).zeroTerm f) := by
+  let _ : Unique (Unit × Unit) := Unique.mk' (Unit × Unit)
+  let e : (Unit × Unit → E) ≃ E := Equiv.funUnique (Unit × Unit) E
+  have h_point (ξ : E) : matrixToVec (scalar Unit (toAdele ξ)) = toAdele ∘ e.symm ξ :=
+    funext fun _ ↦ by simp [e, matrixToVec]
+  simp only [lineTerm_eq_comp_zeroTerm, h_point, ContinuousLinearMap.comp_apply]
+  rw [← ((planeModel W V b).hasSum_theta_slice _).tsum_eq, ← e.symm.tsum_eq]
+
 /-- Poisson's formula along the line: the values of the theta functional `θ` at the line terms,
 summed over the rational points `ξ : E`, have the same sum in the model `β` as in `true`. -/
 lemma tsum_lineTerm (β : Bool) (f : 𝒮 (W'.hom V')) :
     ∑' ξ : E, θ (W.hom V) (lineTerm A X true (toAdele ξ) f) =
       ∑' ξ : E, θ (W.hom V) (lineTerm A X β (toAdele ξ) f) := by
   -- Both sums are the theta value of the zero term of `f` for `planeSplitting`.
-  have h_sum (b : Bool) : ∑' ξ : E, θ (W.hom V) (lineTerm A X b (toAdele ξ) f) =
-      θ (hyperbolicSum (Unit × Unit) (W.hom V)) ((planeSplitting A X).zeroTerm f) := by
-    let _ : Unique (Unit × Unit) := Unique.mk' (Unit × Unit)
-    let e : (Unit × Unit → E) ≃ E := Equiv.funUnique (Unit × Unit) E
-    have h_point (ξ : E) : matrixToVec (scalar Unit (toAdele ξ)) = toAdele ∘ e.symm ξ :=
-      funext fun _ ↦ by simp [e, matrixToVec]
-    simp only [lineTerm_eq_comp_zeroTerm, h_point, ContinuousLinearMap.comp_apply]
-    rw [← ((planeModel W V b).hasSum_theta_slice _).tsum_eq, ← e.symm.tsum_eq]
-  rw [h_sum, h_sum]
+  rw [tsum_theta_lineTerm_eq_zeroTerm, tsum_theta_lineTerm_eq_zeroTerm]
 
 /-- The splitting of `Hom(W', V')` over `Hom(W, V)` behind the model `β`. -/
 noncomputable def lineTermSplitting (β : Bool) : (W'.hom V').Splitting (W.hom V) (LineIndex n r) :=
