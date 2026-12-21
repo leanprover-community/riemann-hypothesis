@@ -171,8 +171,8 @@ private def unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
   .mk' (fun x ↦ unflip (truncate k x)) fun x y ↦ LocallyConstant.ext fun a ↦
     ((truncate k).comp (map (FunLike.evalRingHom (LocallyConstant X (ZMod ℓ)) a))).map_add x y
 
-/-- `unflipTruncate` is surjective, and its kernel consists of the Witt vectors whose first `k`
-coordinates vanish. -/
+/-- `unflipTruncate k` is surjective, and `unflipTruncate k x = 0` holds if and only if the first
+`k` coordinates of `x` vanish. -/
 private lemma surjective_and_eq_zero_iff_unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
     Surjective (unflipTruncate (ℓ := ℓ) (X := X) k) ∧
       ∀ x : WittVector ℓ (LocallyConstant X (ZMod ℓ)),
