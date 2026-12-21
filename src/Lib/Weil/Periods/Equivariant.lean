@@ -43,10 +43,14 @@ Known; see `Lib.Weil.Periods.Unfolding` for sources.
 open Matrix
 noncomputable section
 namespace New.Grading
-variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
+variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [DecidableEq X]
   {s : ℕ} {ε : ι → ℤˣ} {N : E} {V : Space E ι ε} (Y : Grading V N X s)
 
 /-! ### The factor in `H` of an element of `R = U ⋊ H` -/
+
+section
+
+variable [Fintype X]
 
 /-- The factor `h ∈ H` of an element `u h` of `R = U ⋊ H`: the continuous homomorphism
 `New.Grading.besselProj : R → H`, a retraction of `New.Grading.inclX` with kernel `U`. -/
@@ -92,13 +96,6 @@ lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X �
           Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ := by rw [map_mul]
     _ = a := by rw [h_unip, leviPart_inclX, one_mul]
 
-omit [Fintype X] in
-/-- If `u` lies in `U`, so does its finite part `(1, u_fin)`. -/
-lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) ∈ Y.unipotent := by
-  apply Y.mem_unipotent_one_snd_iff.2
-  simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
-    (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
-
 /-- The factor in `H` of a real point of `R` (a point with finite part `1`) is a real point. -/
 lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
     (Y.leviPart r).2 = 1 := by
@@ -113,9 +110,16 @@ lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
   simpa [Matrix.one_apply] using Matrix.ext_iff.mpr h_fin (Y.indexEquiv (.inl i))
     (Y.indexEquiv (.inl j))
 
+end
+
+/-- If `u` lies in `U`, so does its finite part `(1, u_fin)`. -/
+lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) ∈ Y.unipotent := by
+  apply Y.mem_unipotent_one_snd_iff.2
+  simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
+    (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
+
 /-! ### The character `ψ_U` -/
 
-omit [Fintype X] in
 /-- The shift `𝔢` lowers grades by `2`: its entry `(a, b)` vanishes unless
 `gradeOf b = gradeOf a + 2`. -/
 lemma shift_apply_eq_zero {a b : ι} (hab : Y.gradeOf b ≠ Y.gradeOf a + 2) : Y.shift a b = 0 := by
@@ -129,7 +133,6 @@ lemma shift_apply_eq_zero {a b : ι} (hab : Y.gradeOf b ≠ Y.gradeOf a + 2) : Y
     simp [shift, h_ne]
   all_goals simp [shift]
 
-omit [Fintype X] in
 /-- Let `𝔢 = Y.shift` be the matrix that kills `X` and the last string vector and sends each string
 vector to a multiple of the next one, so that it lowers grades by `2`. Then for every adelic matrix
 `A` on the basis of `V`, `tr (𝔢 A) = tr (𝔢 A₂)`, where `A₂ = Y.degreePart 2 A` keeps only the
@@ -140,6 +143,10 @@ lemma trace_shift_mul (A : Matrix ι ι (𝔸 E)) :
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   by_cases hab : Y.gradeOf b = Y.gradeOf a + 2 <;>
     simp [degreePart_apply, hab, Y.shift_apply_eq_zero]
+
+section
+
+variable [Fintype X]
 
 /-- The matrix in rational coordinates of a point of `H` commutes with the shift `𝔢`. -/
 lemma commute_shift_ratCoordMatrix_inclX (a : G E (1 : X → ℤˣ)) :
@@ -161,6 +168,10 @@ lemma hasDegreeGe_conj {d : ℤ} {r u : G E ε} (hr : r ∈ Y.besselGroup)
   rw [h_conj]
   exact h_left.mul (Y.hasDegreeGe_zero_of_mem_besselGroup (inv_mem hr)) (add_zero d).ge
 
+end
+
+section
+
 variable [WeilData E]
 
 /-- The function `ψ_U (u) = ψ (½ ȷ tr (𝔢 u))` on `G`, where `ψ` is the standard additive character,
@@ -169,14 +180,12 @@ coordinates. -/
 def unipotentChar (u : G E ε) : ℂ :=
   stdAddChar E (↑(WeilData.j / 2 : E) * (Y.shift * V.ratCoordMatrix u).trace)
 
-omit [Fintype X] in
 /-- The function `Y.unipotentChar` on `G E ε` is continuous. -/
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
   have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
   exact continuous_subtypeVal.comp (continuous_stdAddChar.comp (by fun_prop))
 
-omit [Fintype X] in
 /-- For a grading `Y` presenting `V` as `X ⊕ J_s`, and Weil data on `E`, consider
 `ψ_U (u) = ψ (½ ȷ tr (𝔢 u))` (`Y.unipotentChar`, with `𝔢 = Y.shift` and `u` taken as its matrix in
 rational coordinates). This function is multiplicative on elements `u` of `G` for which `u - 1`
@@ -194,7 +203,6 @@ lemma unipotentChar_mul {u u' : G E ε}
   rw [unipotentChar, h_trace, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, unipotentChar,
     unipotentChar]
 
-omit [Fintype X] in
 /-- For a grading `Y` presenting `V` as `X ⊕ J_s`, and Weil data on `E`, the function
 `ψ_U (u) = ψ (½ ȷ tr (𝔢 u))` (`Y.unipotentChar`, with `𝔢 = Y.shift`) equals `1` at every rational
 point `u ∈ V.Γ` of `G`, not only on the unipotent part. -/
@@ -204,6 +212,10 @@ lemma unipotentChar_of_mem_Gamma {u : G E ε} (hu : u ∈ V.Γ) : Y.unipotentCha
   have h_mat : V.ratCoordMatrix u = (of a).map toAdele := Matrix.ext fun i k ↦ (ha i k).symm
   rw [unipotentChar, shift, h_mat, ← Matrix.map_mul, ← AddMonoidHom.map_trace, ← map_mul,
     stdAddChar_toAdele, Circle.coe_one]
+
+section
+
+variable [Fintype X]
 
 /-- The function `ψ_U` is invariant under conjugation by `H(𝔸)`. -/
 lemma unipotentChar_conj (a : G E (1 : X → ℤˣ)) (u : G E ε) :
@@ -344,6 +356,14 @@ lemma IsEquivariant.eq_sourceFn {W : Y.besselGroup → ℂ} (hW : Y.IsEquivarian
   exact hW.unipotent_mul ⟨u, Y.unipotent_le_besselGroup hu⟩ (Y.hasDegreeGe_two_of_odd hs hu)
     ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩
 
+end
+
+end
+
+section
+
+variable [Fintype X]
+
 /-- The group `R(F_∞)` of real points of `R`. -/
 def besselReal : Subgroup (GInf E ε) := Y.besselGroup.comap (MonoidHom.inl (GInf E ε) (Gf E ι))
 
@@ -357,17 +377,17 @@ it. -/
 def realLeviPart : Y.besselReal →* GInf E (1 : X → ℤˣ) :=
   (MonoidHom.fst _ _).comp (Y.leviPart.comp ((MonoidHom.inl (GInf E ε) (Gf E ι)).subgroupComap _))
 
-omit [WeilData E] in
 /-- The factor in `H` of `(s, 1)`, for a real point `s` of `R`, is `(Y.realLeviPart s, 1)`. -/
 lemma leviPart_mk_inl (s : Y.besselReal) :
     Y.leviPart ⟨(s.val, 1), s.property⟩ = (Y.realLeviPart s, 1) :=
   Prod.ext rfl (Y.leviPart_snd_eq_one rfl)
 
-omit [WeilData E] in
 /-- The Levi part `Y.realLeviPart` of a real point is continuous in it. -/
 @[fun_prop]
 lemma continuous_realLeviPart : Continuous Y.realLeviPart :=
   (by fun_prop : Continuous fun s : Y.besselReal ↦ (Y.leviPart ⟨(s.val, 1), s.property⟩).1)
+
+end
 
 end New.Grading
 
