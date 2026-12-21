@@ -150,6 +150,24 @@ lemma thickeningOver.shortExact_oneSubMu :
       (.of_map (RingHom.quotientKerEquivOfSurjective (h_surj c)) _ ⟨u, hb.symm⟩)
     exact ⟨⟨h_unit.unit⟩, Gm.ext.mpr hb⟩
 
+/-- Multiplicative contraction identity on `thickeningOver`, turning multiplication by
+`1 - mulMu (-contraction)` into addition of `mulMu (f.snd m).fst`. -/
+private lemma thickeningOver_map_mul_one_sub_mulMu_contraction {X Y : HodgeTatePair}
+    (f : X ⟶ Y) (b : thickeningOver.obj X.test) {a : X.GenericRing}
+    (hb : (proj.app X.test) b = a) {m w : Fin X.rank → X.GenericRing} (hw : a • w = m) :
+    thickeningOver.map f.fst b *
+        (1 - mulMu Y.test (-ExteriorAlgebra.algebraMapInv (contraction f.snd (.ι _ w)))) =
+      thickeningOver.map f.fst b + mulMu Y.test (f.snd m).fst := by
+  -- `mulMu` is linear over `B` (`mulMu_proj_mul`); `proj (f b) = f a` and `m = a • w`.
+  have h_proj : (proj.app Y.test) (thickeningOver.map f.fst b) = genericOver.map f.fst a :=
+    (proj.naturality_apply f.fst b).trans (congrArg (genericOver.map f.fst) hb)
+  have h_con : ExteriorAlgebra.algebraMapInv (contraction f.snd (.ι _ w)) = (f.snd w).fst := by
+    rw [← mul_one (ExteriorAlgebra.ι _ w), contraction_ι_mul, contraction_one, mul_zero, sub_zero,
+      map_one, map_smul, map_one, smul_eq_mul, mul_one]
+  rw [mul_one_sub, ← mulMu_proj_mul, h_proj, h_con, ← hw, map_smulₛₗ, mul_neg, map_neg,
+    sub_neg_eq_add]
+  rfl
+
 /-- Let `ω` be a form on `𝔸¹ ∖ 0` over Hodge tests that sends a point `a + m` to a one-form `w`
 with `a • w = m`, so that `ω = dT / T` (such an `ω` is given by `New.Variety.symbolClass_one`). On
 Hodge–Tate pairs, the pull-back of `ω` followed by one contraction
@@ -225,31 +243,8 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
     change _ *
       (1 - mulMu (HodgeTatePair.toTest.obj Y)
         (-ExteriorAlgebra.algebraMapInv (contraction f.2 (.ι _ w)))) = _ + _
-    -- `mulMu` is linear over `B` (`mulMu_proj_mul`); `v 0 = (b, a + m)` with `proj b = a` (the
-    -- fibre product condition) and `m = a • w` (`hw_smul`).
-    let a : X.GenericRing := (v 0).val.2.fst
-    let m : Fin X.rank → X.GenericRing := (v 0).val.2.snd
-    let w' : Fin X.rank → X.GenericRing := w
-    change a • w' = m at hw_smul
     erw [freeAb.desc_of]
-    have h_proj : (proj.app Y.test) (thickeningOver.map f.fst (v 0).val.fst) =
-        genericOver.map f.fst a :=
-      (proj.naturality_apply f.fst (v 0).val.fst).trans
-        (congrArg (genericOver.map f.fst) (v 0).property)
-    rw [mul_one_sub]
-    let b : thickeningOver.obj X.test := (v 0).val.1
-    let b' := thickeningOver.map f.fst b
-    change b' - b' * mulMu Y.test (-ExteriorAlgebra.algebraMapInv
-      (contraction f.snd (.ι _ w'))) = b' + mulMu Y.test (f.snd m).fst
-    rw [← mulMu_proj_mul, h_proj]
-    let a' : Y.GenericRing := genericOver.map f.fst a
-    change b' - mulMu Y.test (a' * -ExteriorAlgebra.algebraMapInv
-      (contraction f.snd (.ι _ w'))) = b' + mulMu Y.test (f.snd m).fst
-    rw [← hw_smul, map_smulₛₗ]
-    -- After unfolding `contraction`, both sides read `f b + mulMu (f a * f w)`, through maps of
-    -- pairs that agree by definition.
-    simp [contraction]
-    rfl
+    exact thickeningOver_map_mul_one_sub_mulMu_contraction f (v 0).val.1 (v 0).property hw_smul
 
 /-- The Hodge–Tate map on `[dT / T]` in dimension one: `λ₁ [dT / T]` is the image under
 `New.Variety.restrictToPairs` of a degree-two class on `p`-adic tests. This class is the Yoneda
