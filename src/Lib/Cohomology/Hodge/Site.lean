@@ -51,7 +51,7 @@ open CategoryTheory Functor Function Module ExteriorAlgebra TrivSqZeroExt CommAl
 
 namespace New.Variety
 
-variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddCommGroup M']
+variable {T T' M M' : Type*} [CommRing T] [CommRing T'] [AddCommGroup M] [AddCommGroup M']
   [Module T M] [Module T' M'] {a : T →+* T'} (m : M →ₛₗ[a] M')
 
 /-! ### Semilinear maps on exterior algebras -/
