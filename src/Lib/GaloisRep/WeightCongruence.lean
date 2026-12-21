@@ -6,6 +6,9 @@ import Mathlib.Topology.Algebra.Group.CompactOpen
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
 import TauCeti.Topology.ContinuousMap.UltrametricStoneWeierstrass
+import TauCeti.Combinatorics.Additive.FreeIntegers
+import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
+import TauCeti.Topology.UniformSpace.UniformConvergence.LinearMap
 public import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 import Lib.Adelic.Adeles.StrongApproximation
@@ -194,44 +197,11 @@ variable {X k : Type} [TopologicalSpace X] [CompactSpace X] [NormedField k] [IsU
 lemma natCast_le_rank_of_isAlgClosed {l : ℕ} [Fact l.Prime] {K : Type*} [Field K]
     [Algebra ℚ_[l] K] [IsAlgClosed K] (L : IntermediateField ℚ_[l] K) [Module.Finite ℚ_[l] L]
     (N : ℕ) : N ≤ Module.rank L K := by
-  by_contra! rank_lt
-  have : Module.Finite L K :=
-    rank_lt_aleph0_iff.mp (rank_lt.trans (Cardinal.natCast_lt_aleph0 (n := N)))
-  have : Module.Finite ℚ_[l] K := .trans L K
-  -- With `n` the degree, take an `(n + 1)`-th root `β` of `l`. The valuations of the norms give
-  -- `(n + 1) ∣ n`.
-  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (l : K) (finrank ℚ_[l] K).succ_pos
-  have val_eq : (finrank ℚ_[l] K + 1) * (Algebra.norm ℚ_[l] β).valuation = finrank ℚ_[l] K := by
-    simpa [Algebra.norm_natCast] using congrArg (fun x ↦ (Algebra.norm ℚ_[l] x).valuation) hβ
-  have h_le : (finrank ℚ_[l] K + 1 : ℤ) ≤ finrank ℚ_[l] K :=
-    Int.le_of_dvd (mod_cast finrank_pos) ⟨_, val_eq.symm⟩
-  lia
-
-/-- Natural numbers `y 0, …, y (n - 1)` in which each `y j` is below `y i / (n + 1) ^ 2` for all
-`i < j` give free integers `-y i` (`New.HasNoSmallRelations`: a short sum of them, with its number
-of terms, determines how often each occurs). -/
-lemma hasNoSmallRelations_of_lacunary {n : ℕ} (y : Fin n → ℕ)
-    (h_gap : ∀ i : Fin n, ∀ j > i, y j < y i / (n + 1) ^ 2) :
-    HasNoSmallRelations fun i : Fin n ↦ -(y i : ℤ) := by
-  -- On the vectors `α` of a fixed total `d ≤ (n + 1) ^ 2`, the sum `∑ i, α i * y i` is strictly
-  -- increasing for the lexicographic order.
-  refine fun d hd ↦ StrictAntiOn.injOn (α := Lex _) ?_
-  rintro (α : Fin n →₀ ℕ) (hα : Finsupp.degree α = d) (β : Fin n →₀ ℕ) (hβ : Finsupp.degree β = d)
-    (⟨j, h_eq, h_lt⟩ : α.Lex _ _ β)
-  -- Compare term by term: `α i = β i` for `i < j`, at `i = j` we gain `y j + 1`, and for `j < i`
-  -- each of the `α i` summands `y i + 1` is at most `y j / (n + 1) ^ 2`.
-  have h_term (i : Fin n) : α i * y i + α i + (if i = j then y j + 1 else 0) ≤
-      β i * y i + β i + α i * (y j / (n + 1) ^ 2) := by
-    grind [mt (Nat.mul_le_mul_left (α i) ∘ h_gap j i), mul_le_mul_left h_lt (y j)]
-  have h_sum : ∑ i : Fin n, α i * y i + d + (y j + 1) ≤
-      ∑ i : Fin n, β i * y i + d + d * (y j / (n + 1) ^ 2) := by
-    have hα_sum : ∑ i, α i = d := by simpa [Finsupp.degree_eq_sum] using hα
-    have hβ_sum : ∑ i, β i = d := by simpa [Finsupp.degree_eq_sum] using hβ
-    simpa [← sum_mul, hα_sum, hβ_sum, sum_add_distrib] using sum_mono h_term
-  -- The loss is at most `y j`, since `d ≤ (n + 1) ^ 2`.
-  have h_loss : d * (y j / (n + 1) ^ 2) ≤ y j := by grw [hd, Nat.mul_div_le]
-  simpa [Finsupp.weight_eq_sum] using
-    Int.ofNat_lt.mpr (show ∑ i, α i * y i < ∑ i, β i * y i by lia)
+  -- `Padic.mulValuation` is nontrivial at `l`, so `K` has infinite degree over `L`.
+  exact (Cardinal.natCast_le_aleph0 (n := N)).trans <|
+    (Padic.mulValuation (p := l)).aleph0_le_rank_of_isAlgClosed (x := (l : ℚ_[l]))
+      (by simp [Nat.Prime.ne_zero Fact.out])
+      (by simp [Padic.mulValuation, Nat.Prime.ne_zero Fact.out, ← WithZero.exp_zero])
 
 /-- Column multiplicities `κ h` that equal `(N + 1) ^ (4 * (N - h))` for `h ≥ 2` and are at least
 that for `h = 1` give a weight whose shifted entries `-∑_{j < h < N} (κ h + 1)`, `j < N`, are free
@@ -240,22 +210,19 @@ lemma hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     (hκ_one : (N + 1) ^ (4 * (N - 1)) ≤ κ 1)
     (hκ : ∀ h ≥ (2 : ℕ), κ h = (N + 1) ^ (4 * (N - h))) :
     HasNoSmallRelations fun j : Fin N ↦ -∑ h ∈ Ioo (j : ℕ) N, (κ h + 1) := by
-  let y (j : Fin N) : ℕ := ∑ h ∈ Ioo j.val N, (κ h + 1)
-  refine hasNoSmallRelations_of_lacunary y fun i j _ ↦ ?_
-  -- The sum `y j` has at most `N` terms, all small against the term `κ j` of `y i`.
-  have term_le (a : ℕ) (ha : a ∈ Ioo j.val N) : κ a + 1 ≤ (N + 1) ^ (4 * (N - j) - 3) := by
+  suffices h : TauCeti.HasNoSmallRelations ((N + 1) ^ 2) _ from
+    fun d hd α hα β hβ heq ↦ h.eq (hα.trans hβ.symm) (hβ ▸ hd) heq
+  refine TauCeti.hasNoSmallRelations_neg_sum_Ioo fun j _ _ ↦ ?_
+  -- Each term of the sum is small against `κ j`, and there are at most `N` terms.
+  have term_le (a : ℕ) (ha : a ∈ Ioo j N) : κ a + 1 ≤ (N + 1) ^ (4 * (N - j) - 3) := by
     rw [hκ a (by grind), Nat.succ_le_iff]
-    gcongr <;> grind -- `1 < N + 1` as there is a `j : Fin N`, and `j < a`
-  calc
-    y j < (N + 1) * (N + 1) ^ (4 * (N - j) - 3) :=
-      (sum_le_card_nsmul _ _ _ term_le).trans_lt
-        (Nat.mul_lt_mul_of_pos_right (by grind [Nat.card_Ioo]) (by simp))
-    _ = (N + 1) ^ (4 * (N - j)) / (N + 1) ^ 2 := by
-      rw [Nat.pow_div (by grind) (by simp), ← pow_succ']
-      grind
-    _ ≤ (κ j + 1) / (N + 1) ^ 2 := Nat.div_le_div_right (by grind)
-    _ ≤ y i / (N + 1) ^ 2 :=
-      Nat.div_le_div_right (single_le_sum (f := fun h ↦ κ h + 1) (by simp) (by grind))
+    gcongr <;> grind
+  calc (N + 1) ^ 2 * ∑ h ∈ Ioo j N, (κ h + 1)
+      < (N + 1) ^ 2 * ((N + 1) * (N + 1) ^ (4 * (N - j) - 3)) :=
+        Nat.mul_lt_mul_of_pos_left ((sum_le_card_nsmul _ _ _ term_le).trans_lt
+          (Nat.mul_lt_mul_of_pos_right (by grind [Nat.card_Ioo]) (by simp))) (by positivity)
+    _ = (N + 1) ^ (4 * (N - j)) := by rw [← mul_assoc, ← pow_succ, ← pow_add]; grind
+    _ < κ j + 1 := by grind
 
 /-- The triangular evaluation matrix `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0` otherwise. -/
 private abbrev triangularEvalPoint {Φ : Type} {N : ℕ} (v : Fin N → k)
@@ -550,22 +517,6 @@ lemma GaloisRep.exists_padicModel_hecke_contraction (j : ℕ) :
 
 attribute [local fun_prop] Continuous.if_const
 
-/-- A linear map that is bounded for the uniform norms and sends `S` into the span of `D` sends
-uniform limits from the span of `S` to uniform limits from the span of `D`. -/
-lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X → k)}
-    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ}
-    (h_bound : ∀ (φ : X → k) (δ : ℝ), 0 < δ → (∀ x : X, ‖φ x‖ ≤ δ) → ∀ y : Y, ‖L φ y‖ ≤ C * δ)
-    (hS : ∀ φ ∈ S, L φ ∈ span k D) {φ : X → k} (hφ : φ ∈ uniformClosure S) :
-    L φ ∈ uniformClosure D := by
-  refine mem_uniformClosure.mpr fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, h_small⟩ := exists_pos_mul_lt hε C
-  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ δ :=
-    mem_uniformClosure.mp hφ δ hδ
-  refine ⟨L ψ, (map_span_le ..).mpr hS ⟨ψ, hψ, rfl⟩, fun y ↦ ?_⟩
-  calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
-    _ ≤ C * δ := h_bound _ _ hδ h_near y
-    _ ≤ ε := h_small.le
-
 open scoped Classical in
 /-- Splitting a finite index type into `T` and its complement writes `weylRep` as a Kronecker
 product up to a reindexing `σ` of rows and columns. The pair `p` consists of the restrictions of
@@ -765,11 +716,14 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- free shifted weights. `offPlaceTwist` is bounded on the compact `K`, so `transporterLinearMap`
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
-  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) (C := B)
-    (fun φ δ _ hφ x ↦ ?_) ?_
-    (mem_uniformClosure_weylRep_coeff z _
+  have hmem {Z : Type} {A : Set (Z → PadicAlgCl l)} {ψ : Z → PadicAlgCl l} :
+      ψ ∈ uniformClosure A ↔
+        UniformFun.ofFun ψ ∈ closure (UniformFun.ofFun '' (span (PadicAlgCl l) A : Set _)) := by
+    rw [Equiv.image_eq_preimage_symm]; rfl
+  refine hmem.2 <| LinearMap.ofFun_mem_closure_span_of_bound (transporterLinearMap κ θ T c y)
+    (C := B) (fun φ δ _ hφ x ↦ ?_) ?_ <| hmem.1 <| mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)
-      hΦ h_factor)
+      hΦ h_factor
   · exact norm_sum_le_of_forall_le_of_nonneg (by positivity) fun γ _ ↦
       norm_mul_le_of_le ((norm_le_pi_norm (fun i ↦ offPlaceTwist κ θ T c
         ⟨_, mem_transporter.1 γ.property⟩ i y) x.2).trans (hR_le _ ⟨_, rfl⟩)) (hφ _)
