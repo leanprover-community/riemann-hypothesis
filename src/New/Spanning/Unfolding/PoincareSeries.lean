@@ -699,7 +699,7 @@ theorem amplitudeSum_apply_eq_integral_tsum [HasEnoughRootsOfUnity E 5040] {S : 
     grw [enorm_toReal_smul_le]
     exact tsum_amplitudeMajorant_class_lt_top T c s c'
   simpa only [amplitudeSum, amplitude, PiLp.smul_apply] using
-    tsum_integral_apply (by fun_prop) h_fin i
+    tsum_integral_apply (fun _ ↦ Measurable.aestronglyMeasurable (by fun_prop)) h_fin i
 
 open scoped Classical in
 /-- Let the hermitian space `V` with grading `Y` and central element `η` fit the admissible filling
