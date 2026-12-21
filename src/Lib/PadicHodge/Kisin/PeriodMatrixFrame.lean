@@ -64,8 +64,8 @@ reduction of `Q` modulo `p` into the kernel of the reduction of `C`: if `π(Q) a
 `π(C) m(a) = 0`. -/
 lemma map_mulVec_comp_eq_zero_of_eq_mul_smul {ρ C : Matrix d d Ainf} {m : FrobGal}
     {a : d → OFlat} (hC : C = ρ * m • Q) (ha : Q.map π *ᵥ a = 0) :
-    C.map π *ᵥ toRingHom FrobGal OFlat m ∘ a = 0 := by
-  exact mulVec_comp_eq_zero_of_eq_mul_map (by rw [hC, Matrix.map_mul]; rfl) ha
+    C.map π *ᵥ toRingHom FrobGal OFlat m ∘ a = 0 :=
+  mulVec_comp_eq_zero_of_eq_mul_map (by rw [hC, Matrix.map_mul]; rfl) ha
 
 /-- Apply `m` to `U Z = E ^ h Q`, given `ρ m(U) = U F` and `w m(E) = E r`: then
 `U w ^ h F m(Z) = E ^ h r ^ h ρ m(Q)`. Here `m` in `FrobGal` acts entrywise on matrices. -/
@@ -106,8 +106,8 @@ lemma exists_det_ne_zero_and_mulVec_eq_coord
     ∃ (N : Matrix d d c.S) (σ : d → c.adicBasis.Index) (τ : d → d),
       π N.det.val ≠ 0 ∧
       ∀ (k : d) (t : d → c.S),
-        (N *ᵥ t) k = c.adicBasis.coord (σ k) ((Q *ᵥ fun i : d ↦ (t i : Ainf)) (τ k)) := by
-  exact exists_map_det_ne_zero_and_mulVec_eq_linearMap (π.domRestrict c.S) c.adicBasis.coord Q
+        (N *ᵥ t) k = c.adicBasis.coord (σ k) ((Q *ᵥ fun i : d ↦ (t i : Ainf)) (τ k)) :=
+  exists_map_det_ne_zero_and_mulVec_eq_linearMap (π.domRestrict c.S) c.adicBasis.coord Q
     fun t ht ↦ hsat t fun j ↦ p_dvd_of_forall_coord_eq_zero fun i ↦ ht i j
 
 /-- If `s` over `c.S` matches component `M` of `a` at component `M + n` (with `a ν = 1`),
@@ -317,8 +317,8 @@ lemma exists_mul_eq_of_mul_eq_smul
       ∀ (δ : Ainf) (l g : d → Ainf), ¬↑p ∣ δ → l ᵥ* Q = δ • g → δ ∣ l ⬝ᵥ x)
     (hp : ¬↑p ∣ Q.det) {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
     (hY : U * Y = c.E.val ^ h • X.map ainfToBPlus) :
-    ∃ L : Matrix d d Ainf, Q * L = X := by
-  exact (exists_mul_eq_iff_forall_vecMul_eq_smul_dvd
+    ∃ L : Matrix d d Ainf, Q * L = X :=
+  (exists_mul_eq_iff_forall_vecMul_eq_smul_dvd
     (mem_nonZeroDivisors_of_ne_zero fun h ↦ hp (h ▸ dvd_zero _))).mpr fun l g hlg j ↦
     hdvd _ _ (congrFun (congrArg col hY) j) _ l g hp hlg
 
