@@ -57,8 +57,14 @@ starting with `batch/` on the self-hosted `rh-pr-trusted` runners, and every mer
 repository on the self-hosted `rh-big` runner (all described below), with the exact record if
 there is one and the baseline otherwise. It
 fails if `lake build` fails, if the build log contains `` declaration uses `sorry` ``, or if
-`scripts/PrintAxioms.lean` reports any axiom other than `propext`, `Classical.choice` and
-`Quot.sound` for the five theorems. It never publishes anything.
+one of the five theorems depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`. Except for pull requests, that last check is a kernel replay: the toolchain's
+`leanexport` writes out the five theorems of `Main` and of `Challenge.lean` with everything they
+depend on, and the toolchain's `con-leche --compare` checks both exports with its own kernel,
+checks that `Main` proves the statements of `Challenge.lean`, and permits no other axiom. Pull
+requests run the faster `scripts/PrintAxioms.lean` instead, which only reports what
+`#print axioms` prints; the merge queue replays them before they land. It never publishes
+anything.
 
 On the `rh-big` runner, except for pull requests, which upload nothing, the job builds with
 `lake build -o`, then `scripts/ci-cache-stage.py` writes the map, the module manifest and the

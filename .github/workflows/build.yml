@@ -7,8 +7,12 @@ name: build
 # rh-big runner (see CACHE.md, "Self-hosted runners"), with the shared build cache (CACHE.md). So
 # the merge queue and batch pull requests never wait behind other pull requests. It fails if the
 # build fails, if any module reports `sorry`, or if one of the five theorems of src/Main.lean
-# depends on an axiom other than propext, Classical.choice and Quot.sound. The job is called
-# `lake build` in every case: it is the merge queue's required check.
+# depends on an axiom other than propext, Classical.choice and Quot.sound. Except for pull
+# requests, this last check is a kernel replay: con-leche checks every declaration the five
+# theorems depend on again, and checks that they prove the statements of Challenge.lean. Pull
+# requests get the faster `#print axioms` instead, which code under src can fool; the merge queue
+# replays every pull request before it lands. The job is called `lake build` in every case: it is
+# the merge queue's required check.
 #
 # Pull requests run their own code, so they use `pull_request` (not `pull_request_target`), a
 # read-only token and no secrets. A pull request from a fork runs only on the rh-pr-fork runners,
@@ -166,7 +170,9 @@ jobs:
           fi
 
       - name: Check the axioms of the five theorems
-        if: steps.queue.outputs.tested != 'true'
+        # Quick feedback for pull requests. It is not a security check: code that Main imports
+        # can change what `#print axioms` prints. The merge queue runs the kernel replay below.
+        if: github.event_name == 'pull_request'
         run: |
           set -o pipefail
           lake env lean scripts/PrintAxioms.lean 2>&1 | tee axioms.log
@@ -175,6 +181,41 @@ jobs:
             LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive > expected-axioms.log
           if ! diff -u expected-axioms.log axioms.log; then
             echo "::error::The five theorems must depend on exactly propext, Classical.choice and Quot.sound."
+            exit 1
+          fi
+
+      - name: Check the five theorems by kernel replay
+        # `#print axioms` after `import Main` is not enough: code that Main imports runs while it
+        # is elaborated, and a declaration can reach an .olean file without the kernel having
+        # checked it. So leanexport (from the toolchain) writes out the five theorems of Main and
+        # of Challenge.lean, with every declaration they depend on, and con-leche (also from the
+        # toolchain) checks both exports with its own kernel. `--compare` checks that each theorem
+        # of Main has the type of the theorem of the same name in Challenge, and permits only
+        # propext, Classical.choice and Quot.sound. Exporting Main takes about six minutes on one
+        # thread, so pull requests skip this step; every merge queue group runs it.
+        if: github.event_name != 'pull_request' && steps.queue.outputs.tested != 'true'
+        run: |
+          set -o pipefail
+          start=$SECONDS
+          lake build Challenge
+          bin="$(lake env lean --print-prefix)/bin"
+          names=(riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re
+            LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive)
+          lake env "$bin/leanexport" Challenge -- "${names[@]}" > "$RUNNER_TEMP/challenge.ndjson"
+          lake env "$bin/leanexport" Main -- "${names[@]}" > "$RUNNER_TEMP/main.ndjson"
+          export_seconds=$((SECONDS - start))
+          status=0
+          "$bin/con-leche" --compare --progress=60s "$RUNNER_TEMP/challenge.ndjson" \
+            "$RUNNER_TEMP/main.ndjson" 2>&1 | tee "$RUNNER_TEMP/con-leche.log" || status=$?
+          rm -f "$RUNNER_TEMP/challenge.ndjson" "$RUNNER_TEMP/main.ndjson"
+          {
+            printf '### Kernel replay timing\n\n'
+            printf '| Build and export seconds | con-leche seconds |\n| ---: | ---: |\n'
+            printf '| %s | %s |\n' "$export_seconds" "$((SECONDS - start - export_seconds))"
+          } >> "$GITHUB_STEP_SUMMARY"
+          justified=$(grep -c '^con-leche: theorem .* justified by the solution$' "$RUNNER_TEMP/con-leche.log" || true)
+          if [[ "$status" != 0 || "$justified" != "${#names[@]}" ]]; then
+            echo "::error::con-leche did not accept the five theorems (exit $status). Each must prove its statement in Challenge.lean, pass the kernel check and use no axiom other than propext, Classical.choice and Quot.sound."
             exit 1
           fi
 
