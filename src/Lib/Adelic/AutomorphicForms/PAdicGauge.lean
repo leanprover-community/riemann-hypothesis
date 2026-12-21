@@ -442,11 +442,11 @@ lemma norm_map_stdClassSum_gramForm_le {κ : InfinitePlace E → ℕ → ℕ} (K
       norm_star_dotProduct_weylGramOver_mulVec_sq_le (σ' ∘ u) (σ ∘ v)
     rw [← sqrt_mul (h_nonneg N _)]
     refine le_sqrt_of_sq_le ?_
-    calc ‖σ ((N : ℚ)⁻¹ • gramForm u v)‖ ^ 2
-      _ = (N : ℝ)⁻¹ ^ 2 * ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 := by
-        simp [h_map, Rat.smul_def, mul_pow]
-      _ ≤ (N : ℝ)⁻¹ ^ 2 * (weylNormSq (σ ∘ v) * weylNormSq (σ' ∘ u)) := by gcongr
-      _ = _ := by simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]; ring
+    calc
+      _ = (N : ℝ)⁻¹ ^ 2 * ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 := by simp [h_map, Rat.smul_def, mul_pow]
+      _ ≤ (N : ℝ)⁻¹ ^ 2 * (weylNormSq (σ ∘ v) * weylNormSq (σ' ∘ u)) :=
+        mul_le_mul_of_nonneg_left h_cs (sq_nonneg _)
+      _ = _ := by rw [sq, mul_comm (weylNormSq _), mul_mul_mul_comm]; simp [Rat.smul_def]
   let m (c : DoubleCosets (stdSpace E n).Γf K) : ℕ := Nat.card (classAut (stdSpace E n).Γf K c.out)
   simp_rw [classSum, finsum_eq_sum_of_fintype, map_sum]
   calc
