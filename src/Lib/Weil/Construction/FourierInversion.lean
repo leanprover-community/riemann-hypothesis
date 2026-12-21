@@ -476,10 +476,10 @@ lemma Space.finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Space E n �
   rw [← theta_rho, finHeisenbergOp_rho_finVec, map_smul, rho_finVec_rho_finVec]
   simp only [map_smul, smul_eq_mul, ← mul_assoc, ← AddChar.map_add_eq_mul, theta_rho]
 
-/-- Under any multiplicative map to a normed field, the finite-order phase
+/-- Under any multiplicative map to a normed division ring, the finite-order phase
 has norm one. The norm therefore reads the value at the same translated point. -/
 lemma Space.norm_map_finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Space E n ε)
-    {R F : Type*} [NormedField R] [FunLike F ℂ R] [MonoidHomClass F ℂ R] (ι : F)
+    {R F : Type*} [NormedDivisionRing R] [FunLike F ℂ R] [MonoidHomClass F ℂ R] (ι : F)
     (a b x : n → 𝔸f E) (φ : 𝒮 V) :
     ‖ι (V.finHeisenbergOp a (V.ϱ (finVec b) φ) (finVec x))‖ =
       ‖ι (φ (finVec (x + (a + b))))‖ := by
