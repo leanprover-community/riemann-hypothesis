@@ -207,8 +207,8 @@ variable {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ} {x y : PadicAlgCl ℓ} {
 
 /-! ### The valuation on ℚ̄_ℓ -/
 
-/-- For `x`, `y` in ℚ̄_ℓ with `‖y‖ ≤ 1` and a real `c ≥ 0`, the inequality v(x) ≤ c + v(y) means
-`ℓ ^ (-c) * ‖y‖ ≤ ‖x‖`, where v = `ellVal` is the normalised valuation. -/
+/-- For `x`, `y` in ℚ̄_ℓ with `‖y‖ ≤ 1` and a real `c ≥ 0`, `ellVal x ≤ c + ellVal y` holds if
+and only if `ℓ ^ (-c) * ‖y‖ ≤ ‖x‖`. -/
 lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) :
     ellVal x ≤ c + ellVal y ↔ ℓ ^ (-c.toReal) * ‖y‖ ≤ ‖x‖ := by
   have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
@@ -226,7 +226,7 @@ lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) :
     logb_div (by simpa) hy_pos.ne']
   grind
 
-/-- For `c ≥ 0`, the inequality v(x) ≤ c means `ℓ ^ (-c) ≤ ‖x‖`, where v = `ellVal`. -/
+/-- For `c ≥ 0`, `ellVal x ≤ c` holds if and only if `ℓ ^ (-c) ≤ ‖x‖`. -/
 lemma ellVal_le_iff : ellVal x ≤ c ↔ ℓ ^ (-c.toReal) ≤ ‖x‖ := by
   simpa [ellVal] using ellVal_le_add_iff norm_one.le
 
