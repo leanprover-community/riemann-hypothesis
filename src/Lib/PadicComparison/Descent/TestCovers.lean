@@ -6,12 +6,12 @@ import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.Data.List.Intervals
 import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful
 import TauCeti.RingTheory.Perfectoid.Integral.Pi
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
+import TauCeti.RingTheory.Valuation.ValuationRing.CompleteOverPrime
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.General.Algebra.CohomologyBaseChange
 public import Lib.General.Geometry.EtaleCharts
@@ -304,147 +304,25 @@ end TiltAdjunction
 
 section TestCover
 
-open CategoryTheory Ideal ValuationRing Pi Filter Germ Envelope Quot Adic IsLocalization Function
-  HasBaseChange PadicTest
+open CategoryTheory Ideal ValuationRing Pi Envelope Quot Adic Function HasBaseChange PadicTest
 
 variable {p : ℕ}
 
-section HyperfilterGerm
-
-variable {R : Type} [CommRing R]
-
-/-- An ultrapower of a ring in which divisibility is total, along the hyperfilter on `ℕ`, is again
-such a ring (`PreValuationRing`): of two germs, one divides the other at almost all indices. -/
-lemma preValuationRing_hyperfilter_germ [PreValuationRing R] :
-    PreValuationRing ((hyperfilter ℕ).Germ R) := by
-  refine ⟨fun a b ↦ Germ.inductionOn₂ a b fun a b ↦ ?_⟩
-  choose c hc using fun n ↦ cond (a n) (b n)
-  have h_ae : (∀ᶠ n in hyperfilter ℕ, a n * c n = b n) ∨ ∀ᶠ n in hyperfilter ℕ, b n * c n = a n :=
-    Ultrafilter.eventually_or.mp (Filter.Eventually.of_forall hc)
-  exact ⟨(c : (hyperfilter ℕ).Germ R), h_ae.imp sound sound⟩
-
-/-- In an ultrapower along the hyperfilter on `ℕ`, every system `x j - a * x (j + 1) = c j` is
-solvable (`shiftDiff`), for a natural number `a`. -/
-lemma surjective_shiftDiff_hyperfilter_germ (a : ℕ) :
-    Surjective (shiftDiff ((hyperfilter ℕ).Germ R) (a : (hyperfilter ℕ).Germ R)) := by
-  let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  refine hγ.comp_left.forall.mpr fun c ↦ ?_
-  -- At index `k`, the finite sum `c j + a * c (j + 1) + ⋯ + a ^ (k - 1 - j) * c (k - 1)` solves
-  -- the equations with `j < k`.
-  let x : ℕ → ℕ → R := fun j k ↦ (List.Ico j k).foldr (fun i z ↦ c i k + a * z) 0
-  refine ⟨fun j ↦ γ (x j), funext fun j ↦ sound (Nat.hyperfilter_le_atTop ?_)⟩
-  exact (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk]
-
-end HyperfilterGerm
-
 /-! ### Cells and universal covers -/
-
-/-- Let `p : ℕ` and let `G` be a commutative ring with total divisibility (`PreValuationRing G`)
-that is absolutely integrally closed and `p`-torsion-free, in which `p` does not divide `1`, and
-such that the canonical map from `G` to its `p`-adic completion `PrincipalCompletion G p` is
-surjective. Then `PrincipalCompletion G p` is a cell (`IsCell p`). -/
-private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRing G]
-    (hG_reg : IsSMulRegular G p) (hp_not_dvd : ¬ (p : G) ∣ 1)
-    (hG_aic : IsAbsIntegrallyClosed G)
-    (hπ : Surjective (algebraMap G (PrincipalCompletion G p))) :
-    IsCell p (PrincipalCompletion G p) := by
-  let W : Type := PrincipalCompletion G p
-  let π : G →+* W := algebraMap G W
-  have h_reg : IsSMulRegular W p := isSMulRegular_completion (R := G) hG_reg
-  -- `W` is nontrivial: `π p = 1` would make `p` divide `1` in `G`.
-  have hW_nontrivial : Nontrivial W :=
-    nontrivial_of_ne (π p ^ 1) (π 1) fun h_eq ↦ hp_not_dvd (by simpa using pow_dvd_iff.mp h_eq.dvd)
-  have hW_val : PreValuationRing W := hπ.preValuationRing π.toMulHom
-  -- Let `a * b = 0`, `b ≠ 0`. If `a ∣ p ^ n` then `p ^ n * b = 0`, which is impossible; so all
-  -- powers of `p` divide `a`, and `a = 0` in the completion.
-  have hW_nzd : NoZeroDivisors W := by
-    refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
-    refine (dvd_total _ a).resolve_right ?_
-    rintro ⟨d, _⟩
-    refine hb (h_reg.pow n ?_)
-    have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
-    simp [h_pow, mul_right_comm, hab]
-  have hW_domain : IsDomain W := NoZeroDivisors.to_isDomain W
-  exact
-    { toIsAdicComplete := isAdicComplete
-      toIsAbsIntegrallyClosed := hG_aic.of_surjective hπ
-      p_ne_zero := by simpa using h_reg.ne one_ne_zero }
-
-/-- If `f : Localization.AtPrime m →+* U` is a local ring homomorphism and `φ` is the constant-germ
-composite `(coeRingHom ↑(hyperfilter ℕ)).comp (.pi fun _ ↦ f.comp (algebraMap B _))`, then for
-every `z ∈ m` the image `φ z` does not divide `1` in `(hyperfilter ℕ).Germ U`. -/
-private lemma not_dvd_one_hyperfilter_germ_of_isLocalHom {B U : Type*} [CommRing B] [CommRing U]
-    {m : Ideal B} [m.IsPrime] {f : Localization.AtPrime m →+* U} [IsLocalHom f]
-    {φ : B →+* (hyperfilter ℕ).Germ U}
-    (hφ : φ = (coeRingHom (↑(hyperfilter ℕ))).comp (.pi fun _ : ℕ ↦ f.comp (algebraMap B _)))
-    {z : B} (hz : z ∈ m) :
-    ¬(φ z ∣ 1) := by
-  -- An inverse in the ultrapower gives an inverse in `U` at some index, and `f` is local.
-  subst hφ
-  intro h_dvd
-  obtain ⟨w, hw⟩ := h_dvd
-  obtain ⟨w, rfl⟩ := exists_rep w
-  obtain ⟨n, hn⟩ := (coe_eq.mp hw).exists
-  have h_unit : IsUnit (f (algebraMap B (Localization.AtPrime m) z)) := isUnit_of_dvd_one ⟨w n, hn⟩
-  exact (AtPrime.isUnit_to_map_iff (Localization.AtPrime m) m z).mp
-    (IsLocalHom.map_nonunit _ h_unit) hz
-
-/-- If `p` is regular on `B` and `U` is a valuation subring of a field `K` receiving
-`FractionRing (Localization.AtPrime m)`, then `p` is regular on `(hyperfilter ℕ).Germ U`. -/
-private lemma isSMulRegular_hyperfilter_germ_of_isSMulRegular {B K : Type*} [CommRing B] [Field K]
-    (m : Ideal B) [m.IsPrime] [Algebra (FractionRing (Localization.AtPrime m)) K]
-    (U : ValuationSubring K) (hp_reg : IsSMulRegular B p) :
-    IsSMulRegular ((hyperfilter ℕ).Germ U) p := by
-  -- `p` is regular in `B`, so also in `Localization.AtPrime m`; hence it is a unit in `K`.
-  let L := Localization.AtPrime m
-  have hp_mem : (p : B) ∈ nonZeroDivisors B :=
-    isRegular_iff_mem_nonZeroDivisors.mp (isRegular_natCast.mpr hp_reg)
-  have hp_nzd : algebraMap B L p ∈ nonZeroDivisors L :=
-    nonZeroDivisors_le_comap m.primeCompl L hp_mem
-  have hp_unit : IsUnit (p : K) := by
-    simpa using (map_units (FractionRing L) ⟨_, hp_nzd⟩).map (algebraMap _ K)
-  refine fun {a b} ↦ Germ.inductionOn₂ a b fun a b hab ↦ ?_
-  refine sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
-  -- In `K`, cancel the unit `p`.
-  exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
 
 /-- If B is p-torsion-free and m is a prime ideal of B containing p, there are a cell W
 (`New.Variety.IsCell`) and a ring map B → W sending every element of m to a non-unit. -/
 lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsPrime m)
     (hp_reg : IsSMulRegular B p) (hp : ↑p ∈ m) :
     ∃ W : Type, ∃ (_ : CommRing W) (_ : IsCell p W) (y : B →+* W), ∀ z ∈ m, ¬IsUnit (y z) := by
-  -- Take an absolutely integrally closed valuation ring `U` with centre `m` in which `p ≠ 0`, and
-  -- its ultrapower `G`. Then `G` maps onto its `p`-adic completion `W`, which is the cell.
-  let L : Type := Localization.AtPrime m
-  let K : Type :=
-    AlgebraicClosure (Classical.arbitrary (PrimeSpectrum (FractionRing L))).asIdeal.ResidueField
-  -- `K` is an algebraically closed field with a map from `FractionRing L`, and `U ⊆ K` a
-  -- valuation subring that receives `L` by a local map
-  obtain ⟨U, hU, hU_local⟩ : ∃ (U : ValuationSubring K) (hU : ∀ x, algebraMap L K x ∈ U.toSubring),
-      IsLocalHom ((algebraMap L K).codRestrict U.toSubring hU) :=
-    IsLocalRing.exists_factor_valuationRing _
-  let G : Type := (hyperfilter ℕ).Germ U
-  let γ : (ℕ → U) →+* G := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  let φ : B →+* G := γ.comp (.pi fun _ ↦ .comp (.codRestrict _ U.toSubring hU) (algebraMap B L))
-  have hφ (z : B) (hz : z ∈ m) : ¬φ z ∣ 1 :=
-    not_dvd_one_hyperfilter_germ_of_isLocalHom (φ := φ) rfl hz
-  have hG_val : PreValuationRing G := preValuationRing_hyperfilter_germ
-  have h_precomplete : IsPrecomplete (span {(p : G)}) G := by
-    simpa using isPrecomplete_of_shiftDiff_surjective (surjective_shiftDiff_hyperfilter_germ p)
-      (surjective_shiftDiff_hyperfilter_germ p)
-  let W : Type := PrincipalCompletion G p
-  let π : G →+* W := algebraMap G W
-  have hπ : Surjective π := AdicCompletion.of_surjective_iff.mpr h_precomplete
-  have hG_reg : IsSMulRegular G p := isSMulRegular_hyperfilter_germ_of_isSMulRegular m U hp_reg
-  -- `U` is absolutely integrally closed as `K` is; so are `ℕ → U` and its quotients
-  have h_test : IsTest (ℕ → U) := IsTest.pi fun _ ↦ isTest_of_preValuationRing
-  have h_cell : IsCell p W :=
-    isCell_principalCompletion hG_reg (by simpa using hφ p hp) (h_test.of_surjective hγ) hπ
-  -- the elements of `m` go to non-units, as `π` is local
-  exact ⟨W, inferInstance, h_cell, π.comp φ,
-    fun z hz hu ↦ hφ z hz (hπ.isLocalHom.map_nonunit _ hu).dvd⟩
+  -- Regularity keeps p nonzero in the complete valuation ring supplied by Tau Ceti.
+  obtain ⟨W, _, _, _, _, y, hcomp, hne, hnu⟩ :=
+    TauCeti.exists_isAdicComplete_valuationRing_of_isRegular hm_prime.ne_top
+      (isRegular_natCast.mpr hp_reg) hp
+  rw [map_natCast] at hcomp hne
+  exact ⟨W, inferInstance,
+    { toIsAdicComplete := hcomp, exists_root := TauCeti.IsAbsolutelyIntegrallyClosed.exists_root,
+      p_ne_zero := hne }, y, hnu⟩
 
 /-- A subring `g : W → V` of a cell is again a cell if every equation `IsSolution` with coefficients
 in `W` that is solvable in `V` is solvable in `W` (`New.Variety.Envelope.IsSolutionClosed`). -/
