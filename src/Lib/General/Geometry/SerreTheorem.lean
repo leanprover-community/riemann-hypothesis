@@ -47,8 +47,6 @@ projective embedding.
 
 @[expose] public section
 
-universe u v
-
 namespace New.Variety
 
 /-! ## The absolute Frobenius and classes of linear systems -/
