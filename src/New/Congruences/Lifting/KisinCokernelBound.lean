@@ -416,8 +416,12 @@ lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMo
   refine ⟨α • y, smul_mem _ α hy_mem, hd ?_⟩
   have h_diff : S.projTrivial.wittMap (g • x - x) =
       (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) • S.constantAt i c := by
-    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, gal_smul_constantAt, smul_sub]
-    module
+    rw [map_sub, k.galMonoid.smul_def, Hom.wittMap_smul, hx_pr, frobGroup_smul_smul,
+      gal_smul_constantAt, ← sub_smul]
+    congr 1
+    rw [AddSubgroupClass.coe_sub, AddSubgroupClass.coe_nsmul, smul_sub, smul_comm, smul_sub,
+      ← k.galMonoid.smul_def, ← k.galMonoid.smul_def]
+    abel
   have h_scalar : α * (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) =
       d * (s - r • (α * v)) := by
     simp only [nsmul_eq_mul]
