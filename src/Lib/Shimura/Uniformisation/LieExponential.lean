@@ -31,6 +31,8 @@ such group, and it gives a uniformisation of A by ℂᵈ, where d is the dimensi
 * `New.exists_lie_exponential` constructs the exponential map of a compact commutative group with a
   chart at `0` in which addition is complex analytic. The value at `v` is a limit of `n • ψ (v / n)`
   along an ultrafilter on `ℕ`, which exists by compactness; no differential equation is solved.
+* `New.IsHolomorphicChartAt`: a map from the complex points to `ℂᵈ` is a holomorphic chart at a
+  point, with a given inverse.
 * `New.exists_holomorphic_chart`: a smooth scheme has a holomorphic chart at every complex point.
 * `New.LineBundle.IsProjEmbedding.compactSpace_complexPoint`: the complex points of a projective
   variety are compact.
@@ -542,6 +544,27 @@ private noncomputable abbrev sectionCoords {U : A.left.Opens} {ι : Type} (u : �
     (y : ComplexPoint A) (i : ι) : ℂ :=
   PointFn.ofSection (u i) (CommRingCat.of ℂ) y.left
 
+/-- The map `φ : A(ℂ) → ℂᵈ` is a holomorphic chart of `A` at the complex point `x`, with inverse
+`ψ : ℂᵈ → A(ℂ)` near `0`. There is no complex structure on `A(ℂ)` here, only the notion of a
+holomorphic family of points (`New.HolomorphicAt`). So `ψ` is holomorphic when it is such a family,
+and `φ` is when it turns such families into analytic maps. -/
+structure IsHolomorphicChartAt (φ : ComplexPoint A → Fin d → ℂ) (ψ : (Fin d → ℂ) → ComplexPoint A)
+    (x : ComplexPoint A) : Prop where
+  /-- The chart is centred at `x`. -/
+  map_eq_zero : φ x = 0
+  /-- `ψ` is a left inverse of `φ` near `x`, where `φ` is continuous. -/
+  eventually_left_inv : ∀ᶠ y : ComplexPoint A in 𝓝 x, ψ (φ y) = y ∧ ContinuousAt φ y
+  /-- `ψ` is a right inverse of `φ` near `0`. -/
+  eventuallyEq_id : φ ∘ ψ =ᶠ[𝓝 0] id
+  /-- `ψ` is a holomorphic family of points. -/
+  holomorphicAt_symm : HolomorphicAt (fun z : Fin d → ℂ ↦ (ψ z).left) 0
+  /-- `φ` takes holomorphic families through `x` to analytic maps. In a direction in which the
+  family is constant to first order, the resulting map has derivative zero. -/
+  analyticAt_comp {P : Type} [FinComplexSpace P] {γ : P → ComplexPoint A} {w : P} (hγ : γ w = x)
+    (h_hol : HolomorphicAt (fun z : P ↦ (γ z).1) w) :
+    AnalyticAt ℂ (φ ∘ γ) w ∧
+      ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0
+
 /-- Transport an analytic chart `(c, g)` for a subset `Z ⊆ ℂ^ι` back to a holomorphic chart on
 `ComplexPoint A` near `x`, via a finite family of coordinate sections `u` on an affine open
 `U ∋ x`. Once every section on `U` is an analytic function of these coordinates, `U` maps into
@@ -564,15 +587,8 @@ private lemma exists_holomorphic_chart_of_sectionCoords {U : A.left.Opens} (hU :
     (hg_an : AnalyticAt ℂ g 0)
     (hg : ∀ᶠ z : Fin d → ℂ in 𝓝 0, g z ∈ Z ∧ c (g z) = z)
     (h_inv : ∀ᶠ p : ι → ℂ in 𝓝 (sectionCoords u x), p ∈ Z → g (c p) = p) :
-    ∃ φ : ComplexPoint A → Fin d → ℂ, ∃ ψ : (Fin d → ℂ) → ComplexPoint A,
-      φ x = 0 ∧
-      (∀ᶠ y : ComplexPoint A in 𝓝 x, ψ (φ y) = y ∧ ContinuousAt φ y) ∧
-      φ ∘ ψ =ᶠ[𝓝 0] id ∧
-      HolomorphicAt (fun z : Fin d → ℂ ↦ (ψ z).left) 0 ∧
-      ∀ {P : Type} [FinComplexSpace P] {γ : P → ComplexPoint A} {w : P}, γ w = x →
-        HolomorphicAt (fun z : P ↦ (γ z).1) w →
-        AnalyticAt ℂ (φ ∘ γ) w ∧
-        ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0 := by
+    ∃ (φ : ComplexPoint A → Fin d → ℂ) (ψ : (Fin d → ℂ) → ComplexPoint A),
+      IsHolomorphicChartAt φ ψ x := by
   have : Nonempty (ComplexPoint A) := ⟨x⟩
   choose! ψ hψ using h_pt
   -- `U` is a neighbourhood of its points, and sections over `U` (so the coordinates) are
@@ -613,25 +629,10 @@ private lemma exists_holomorphic_chart_of_sectionCoords {U : A.left.Opens} (hU :
     simp [isFirstOrderConst_iff.mp hv, ← Pi.zero_def, fderiv_pi, differentiableAt, h_an, h_lands]
 
 /-- A scheme smooth of relative dimension `d` over ℂ has a holomorphic chart at every complex point
-`x`: maps `φ` to ℂᵈ and `ψ` back with `φ x = 0`, such that `ψ` inverts `φ` near `x` and near `0`,
-`φ` is continuous near `x`, `ψ` is a holomorphic family at `0`, and along every holomorphic family
-`γ` through `x` the map `φ ∘ γ` is analytic, with derivative zero in each direction in which `γ`
-is constant to first order. -/
+`x`: maps `φ` to `ℂᵈ` and `ψ` back as in `New.IsHolomorphicChartAt`. -/
 lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : ComplexPoint A) :
-    ∃ φ : ComplexPoint A → Fin d → ℂ, ∃ ψ : (Fin d → ℂ) → ComplexPoint A,
-      φ x = 0 ∧
-      -- (a) `ψ` is a left inverse of `φ` near `x`, where `φ` is continuous
-      (∀ᶠ y : ComplexPoint A in 𝓝 x, ψ (φ y) = y ∧ ContinuousAt φ y) ∧
-      -- (b) `ψ` is a right inverse of `φ` near `0`
-      φ ∘ ψ =ᶠ[𝓝 0] id ∧
-      -- (c) `ψ` is a holomorphic family of points
-      HolomorphicAt (fun z : Fin d → ℂ ↦ (ψ z).left) 0 ∧
-      -- (d) `φ` takes holomorphic families through `x` to analytic maps, and a zero
-      -- tangent vector of the family to a zero derivative
-      ∀ {P : Type} [FinComplexSpace P] {γ : P → ComplexPoint A} {w : P}, γ w = x →
-        HolomorphicAt (fun z : P ↦ (γ z).1) w →
-        AnalyticAt ℂ (φ ∘ γ) w ∧
-        ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0 := by
+    ∃ (φ : ComplexPoint A → Fin d → ℂ) (ψ : (Fin d → ℂ) → ComplexPoint A),
+      IsHolomorphicChartAt φ ψ x := by
   -- Near x the scheme is cut out of affine space ℂ^ι by equations F with onto derivative. The
   -- chart of the scheme is the chart c of the zeros of F (`exists_zero_set_chart`), applied to
   -- the coordinates of a point.
@@ -810,11 +811,8 @@ private lemma surjective_of_finiteIndex_range [IsAbelianScheme A] {V : Type*} [A
 identity derivative at `0` in a holomorphic chart `φ` around `0` is a holomorphic immersion at
 every point `z`. -/
 private lemma isHolomorphicImmersionAt_of_holomorphicAt_zero [IsAbelianScheme A]
-    {φ : ComplexPoint A → Fin d → ℂ}
-    (h_chart : ∀ {W : Type} [FinComplexSpace W] {γ : W → ComplexPoint A} {w : W},
-      γ w = 0 → HolomorphicAt (fun p ↦ (γ p).left) w →
-      AnalyticAt ℂ (φ ∘ γ) w ∧ ∀ v : W, IsFirstOrderConst (fun p ↦ (γ p).left) w v →
-        fderiv ℂ (φ ∘ γ) w v = 0)
+    {φ : ComplexPoint A → Fin d → ℂ} {ψ : (Fin d → ℂ) → ComplexPoint A}
+    (h_chart : IsHolomorphicChartAt φ ψ 0)
     (e : (Fin d → ℂ) →+ ComplexPoint A) (he_hol : HolomorphicAt (fun z ↦ (e z).left) 0)
     (he_deriv : HasFDerivAt (φ ∘ e) (.id ℂ _) 0) (z : Fin d → ℂ) :
     IsHolomorphicImmersionAt (fun w ↦ (e w).left) z := by
@@ -834,7 +832,8 @@ private lemma isHolomorphicImmersionAt_of_holomorphicAt_zero [IsAbelianScheme A]
     have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
       (hasFDerivAt_comp_add_left (f := φ ∘ e) _).mpr he_deriv_at
     have h_zero : fderiv ℂ (φ ∘ fun w ↦ e (-z + w)) z v = 0 :=
-      (h_chart (γ := fun w ↦ e (-z + w)) (w := z) (by simp) h_shift).right v h_still
+      (h_chart.analyticAt_comp (γ := fun w ↦ e (-z + w)) (w := z) (by simp)
+        h_shift).right v h_still
     rw [h_deriv.fderiv] at h_zero
     simpa using h_zero
 
@@ -852,7 +851,8 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
   -- addition is analytic, so it has an exponential map `e` (`exists_lie_exponential`). It remains
   -- to see that `e` is onto, holomorphic and immersive; translations carry the last two from `0` to
   -- any point.
-  obtain ⟨φ, ψ, hφ0, hψφ, hφψ, hψ_hol, h_chart⟩ := exists_holomorphic_chart hd 0
+  obtain ⟨φ, ψ, h_chart⟩ := exists_holomorphic_chart hd 0
+  have ⟨hφ0, hψφ, hφψ, hψ_hol, h_fam⟩ := h_chart
   -- Addition and negation are morphisms of schemes, hence continuous on complex points.
   have h_group : IsTopologicalAddGroup (ComplexPoint A) := isTopologicalAddGroup_complexPoint hN
   have h_compact : CompactSpace (ComplexPoint A) := hN.compactSpace_complexPoint
@@ -867,7 +867,7 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
   have h_add_hol : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.1 + ψ p.2).left) 0 :=
     (HasGermAt.lift hN h_fst h_snd).comp_hom _
   have h_add : AnalyticAt ℂ (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ φ (ψ p.1 + ψ p.2)) 0 :=
-    (h_chart (γ := fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ ψ p.1 + ψ p.2) (w := 0) (by simp [hψ0])
+    (h_fam (γ := fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ ψ p.1 + ψ p.2) (w := 0) (by simp [hψ0])
       h_add_hol).left
   -- `e` has a lattice as kernel and image of finite index, `φ ∘ e` is analytic at `0` with
   -- derivative `1`, and homomorphisms differentiable in the chart factor linearly through `e`.
@@ -885,6 +885,6 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
             universal := fun γ hγ ↦ ?_ }⟩
   -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
   exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
-    (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
+    (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_fam γ.map_zero hγ).left.differentiableAt
 
 end New
