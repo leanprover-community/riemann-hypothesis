@@ -1,8 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Polynomial.Norm
-import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Polynomial.Monic.Ultrametric
 import TauCeti.Analysis.Polynomial.Ultra
@@ -12,7 +9,6 @@ public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
 import Lib.GaloisRep.Main.QuadraticStep
-import Lib.General.Algebra.SeriesBounds
 import Lib.General.LinearAlgebra.Eigenvalues
 
 /-!
