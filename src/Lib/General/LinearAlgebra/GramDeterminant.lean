@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Aesop.BuiltinRules
@@ -32,15 +33,8 @@ lemma exists_extend_basis_of_span_eq_top {n : ℕ} {S : Set V} {y : Fin n → V}
       (∀ i : Fin n', z i ∈ S) ∧
       LinearIndependent F (Sum.elim y z) ∧
       finrank F V = n + n' := by
-  -- Choose a basis `w` of `V ⧸ span y` among the images of members of `S`, and lift it to `z`.
-  let Y : Submodule F V := span F (Set.range y)
-  obtain ⟨w, hw, -, w_indep⟩ := exists_fun_fin_finrank_span_eq F (Y.mkQ '' S)
-  choose z hz hzw using fun i ↦ (Set.mem_image _ _ _).mp (hw i)
-  have z_indep : LinearIndependent F (Y.mkQ ∘ z) := by rwa [← funext hzw] at w_indep
-  refine ⟨_, z, hz, (linearIndependent_span hy).sumElim_of_quotient z z_indep, ?_⟩
-  have image_spans : span F (Y.mkQ '' S) = ⊤ := by simp [span_image, hS, range_mkQ]
-  rw [image_spans, finrank_top, ← Y.finrank_quotient_add_finrank, finrank_span_eq_card hy,
-    Fintype.card_fin, add_comm]
+  obtain ⟨n', z, hz, h_indep, -, h_rank⟩ := hy.exists_sumElim_mem_of_span_eq_top hS
+  exact ⟨n', z, hz, h_indep, by simpa only [Fintype.card_fin] using h_rank⟩
 
 end Basis
 
