@@ -287,6 +287,9 @@ lemma tendsto_mostFrobeniiAt {X : Type*} {g : Gal(Ω/E)} [TopologicalSpace X] (f
     Tendsto (fun x : FrobeniusDatum E ↦ f x.frob) (mostFrobeniiAt E g) (𝓝 (f g)) :=
   (hf.tendsto g).comp (tendsto_comap.mono_left inf_le_right)
 
+/-- Identifies `mostFrobenii E` with
+`TauCeti.GaloisRep.mostFrobeniiOf FrobeniusDatum.place FrobeniusDatum.frob` by matching the
+cofinite-place Frobenius filter condition on Galois representations. -/
 private lemma mostFrobenii_eq :
     mostFrobenii E = TauCeti.GaloisRep.mostFrobeniiOf FrobeniusDatum.place FrobeniusDatum.frob := by
   ext X
