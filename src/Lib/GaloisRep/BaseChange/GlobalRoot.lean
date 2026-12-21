@@ -5,7 +5,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Algebra.Star.RootQuotient
 import TauCeti.Algebra.Star.SelfAdjoint.OrbitTransport
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
@@ -21,7 +20,7 @@ import Lib.ClassField.Global.NormTheorems
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.MatrixPolynomials
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.Algebra.Star.RootQuotient.Charpoly
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import Lib.General.NumberTheory.CMFields
 import TauCeti.RingTheory.Polynomial.Factors
@@ -445,19 +444,6 @@ section GlobalRoot
 open NumberField Matrix Polynomial UniqueFactorizationMonoid AdjoinRoot MulAction Function
   Norms.L2Operator Algebra AlgEquiv MulDistribMulAction Ideal ComplexConjugate Ring
 
-/-- If `v(γ)` inverts the unitary matrix `γ`, the adjoint of `f(γ)` is obtained by conjugating the
-coefficients of `f` and substituting `v` for `X`. -/
-lemma New.U.conjTranspose_aeval {R n : Type} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
-    {γ : U (1 : Matrix n n R)} {v : R[X]}
-    (hv : aeval (γ : Matrix n n R) v * (γ : Matrix n n R) = 1) (f : R[X]) :
-    (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R) ((f.map conj).comp v) := by
-  have h_inv : (γ : Matrix n n R)ᴴ = aeval (γ : Matrix n n R) v := by
-    simpa [star_eq_conjTranspose] using left_inv_eq_left_inv
-        (mem_unitaryGroupOf_iff.1 γ.property) hv
-  calc (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R)ᴴ (f.map conj) :=
-        star_aeval (R := R) f (γ : Matrix n n R)
-    _ = aeval (γ : Matrix n n R) ((f.map conj).comp v) := by rw [h_inv, aeval_comp]
-
 /-- The complex eigenvalues of a unitary matrix over a CM field have absolute value `1`. -/
 lemma New.U.mul_star_eq_one_of_isRoot_charpoly {K n : Type} [Field K] [NumberField K]
     [IsCMField K] [Fintype n] [DecidableEq n] (γ : U (1 : Matrix n n K)) (φ : K →+* ℂ) {x : ℂ}
@@ -488,43 +474,6 @@ lemma New.exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α
     (hu (τ a)).mul (hx.map (g a))
   exact TauCeti.exists_isSelfAdjoint_along_periodicOrbits τ.injective.mem_periodicPts
     θ (fun a ↦ (ι a).toOneHom) (fun a x ↦ u (τ a) * g a x) h_step_unit hT h_period
-
-/-- If `γ * N(γ)ᴴ = N(γ)` and `v(γ)` inverts `γ`, the same relation holds for the polynomial `N`
-up to nilpotents modulo the characteristic polynomial of `γ`. -/
-lemma New.IsRootQuotient.charpoly_dvd_pow {R n : Type} [CommRing R] [StarRing R] [Fintype n]
-    [DecidableEq n] {γ : U (1 : Matrix n n R)} {v N : R[X]}
-    (hv : aeval (γ : Matrix n n R) v * (γ : Matrix n n R) = 1)
-    (hN : IsRootQuotient γ N (γ : Matrix n n R)) :
-    (γ : Matrix n n R).charpoly ∣ (X * (N.map conj).comp v - N) ^ Fintype.card n := by
-  let D : R[X] := X * (N.map conj).comp v - N
-  have h_vanish : aeval (γ : Matrix n n R) D = 0 := by
-    rw [map_sub, map_mul, aeval_X, ← U.conjTranspose_aeval hv, hN, sub_self]
-  -- `charpoly γ` divides `(charpoly D(γ)).comp D`, and `charpoly 0 = X ^ Fintype.card n`
-  have h_dvd : (γ : Matrix n n R).charpoly ∣ (aeval (γ : Matrix n n R) D).charpoly.comp D :=
-    (γ : Matrix n n R).charpoly_dvd_charpoly_aeval_comp D
-  rwa [h_vanish, charpoly_zero, X_pow_comp] at h_dvd
-
-/-- Let the maps `θ i` detect equality of values at `γ`, and let `β` represent both the adjoint at
-`γ` and `star` under each `θ i`. If `x` has an inverse `x'` and `star c * x` is self-adjoint
-under every `θ i`, then `x(γ)` is invertible, and every `a` with `a * x(γ)ᴴ = x(γ)` also has
-`a * c(γ)ᴴ = c(γ)`. -/
-lemma New.isUnit_and_isRootQuotient_of_isSelfAdjoint {R n ι : Type} [CommRing R] [StarRing R]
-    [Fintype n] [DecidableEq n] {A : ι → Type} [∀ i : ι, CommRing (A i)]
-    [∀ i : ι, StarRing (A i)] [∀ i : ι, Algebra R (A i)] {γ : U (1 : Matrix n n R)}
-    (θ : ∀ i : ι, R[X] →ₐ[R] A i)
-    (h_glue : ∀ {f f' : R[X]}, (∀ i : ι, θ i f = θ i f') →
-      aeval (γ : Matrix n n R) f = aeval (γ : Matrix n n R) f')
-    {β : R[X] → R[X]}
-    (hβ_adjoint : ∀ f : R[X], (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R) (β f))
-    (hβ_star : ∀ (i : ι) (f : R[X]), θ i (β f) = star (θ i f)) {x x' c : R[X]}
-    (h_inv : ∀ i : ι, θ i x * θ i x' = 1)
-    (h_adj : ∀ i : ι, IsSelfAdjoint (star (θ i c) * θ i x)) :
-    IsUnit (aeval (γ : Matrix n n R) x) ∧
-      ∀ a : Matrix n n R, IsRootQuotient γ x a → IsRootQuotient γ c a := by
-  obtain ⟨h_unit, h_quot⟩ :=
-    TauCeti.isUnit_and_isRootQuotient_of_isSelfAdjoint (γ := (γ : Matrix n n R)) θ
-      h_glue (hβ_adjoint x) (hβ_adjoint c) (hβ_star · x) (hβ_star · c) h_inv h_adj
-  exact ⟨h_unit, fun a ha ↦ isRootQuotient_iff.mp (h_quot a (isRootQuotient_iff.mpr ha))⟩
 
 /-- The complex roots of a factor `q` of the characteristic polynomial `P` of a unitary matrix over
 a CM field have absolute value `1`. -/
@@ -572,7 +521,9 @@ lemma New.IsNormRoot.dvd_pow_of_charpoly_eq {R n : Type} [CommRing R] [StarRing 
       Fintype.card n := by
   subst P
   obtain ⟨-, h_quot⟩ := hz.2 γ rfl
-  refine IsRootQuotient.charpoly_dvd_pow ?_ (by simpa using h_quot)
+  refine Polynomial.IsRootQuotient.charpoly_dvd_pow (γ := γ.val.val)
+    (U.toUnitary γ).property.2 ?_
+    (isRootQuotient_iff.mpr (by simpa [star_eq_conjTranspose] using h_quot))
   simpa using map_mul_X_of_bezout (aeval (γ : Matrix n n R)).toRingHom hv (aeval_self_charpoly _)
 
 /-- Let `A` be a finite free algebra over `R` and `D` a subgroup of `Rˣ`. If `det z(M)` lies in `D`
@@ -789,8 +740,10 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
       ((aeval γ.val.val).toRingHom.comp (mapRingHom (algebraMap E' (𝔸f E')))) hv hγP
   have h_inv (q : primeFactors P) : θ q x * θ q x' = 1 := by
     rw [hx'_eq, mul_inverse_cancel _ (x_unit q)]
-  exact isUnit_and_isRootQuotient_of_isSelfAdjoint θ glue (U.conjTranspose_aeval v_inv) hθ_star
-    h_inv x_adj
+  obtain ⟨h_unit, h_quot⟩ :=
+    TauCeti.isUnit_and_isRootQuotient_of_isSelfAdjoint_comp (γ := γ.val.val)
+      (U.toUnitary γ).property.2 v_inv θ glue (hθ_star · x) (hθ_star · c) h_inv x_adj
+  exact ⟨h_unit, fun a ha ↦ isRootQuotient_iff.mp (h_quot a (isRootQuotient_iff.mpr ha))⟩
 
 open scoped Classical in
 /-- Let `E'/E` be a step with character `μ`, `σ ≠ 1` with `σ ^ p = 1`, `p` prime, `P` the `σ`-fixed
