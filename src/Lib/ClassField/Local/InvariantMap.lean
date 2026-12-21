@@ -57,6 +57,28 @@ open Cohomology Function DiscreteModule Subgroup QZChar QuotientGroup QZ Discret
 variable {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω]
   [MulSemiringAction Γ Ω] (V : OpenSubgroup Γ) {A : ValuationSubring Ω} [L : IsLocalGalois Γ k A]
 
+/-- The subgroup of norms in `kˣ` from the fixed field of `H : Subgroup Γ`. -/
+private noncomputable abbrev normSubgroup (H : Subgroup Γ) : Subgroup kˣ :=
+  Subgroup.map (Units.map (Algebra.norm k : fixedFieldOf H →* k)) ⊤
+
+/-- By Tate's index formula, for a local Galois extension fixed by `ker ψ` of prime index, the
+quotient of `kˣ` by norms from `fixedFieldOf (ker ψ)` has order `[Γ : ker ψ]`. -/
+private lemma card_quotient_normSubgroup_eq_index (ψ : QZChar Γ)
+    (h_ext : IsLocalExtension k A (QZChar.ker ψ) (fixedFieldOf (QZChar.ker ψ)))
+    (h_prime : (QZChar.ker ψ).index.Prime) :
+    Nat.card (kˣ ⧸ normSubgroup (k := k) (QZChar.ker ψ)) = (QZChar.ker ψ).index := by
+  set l : ℕ := (QZChar.ker ψ).index
+  have : Fact l.Prime := ⟨h_prime⟩
+  have : NeZero l := ⟨h_prime.ne_zero⟩
+  obtain ⟨qk_ne, qk_eq⟩ := cokerKerIndex_local_units L l (topEquiv (G := kˣ)).toAdditive
+  have qK_eq := (cokerKerIndex_local_units h_ext.isLocalGalois l
+    (topEquiv (G := (fixedFieldOf (QZChar.ker ψ))ˣ)).toAdditive).2
+  rw [h_ext.card_quotient, Nat.cast_pow] at qK_eq
+  have tate := tate_index_formula_norm l (finrank_fixedFieldOf (QZChar.ker ψ)) ⊤ ⊤
+    (comap_top _).symm (fun _ _ _ ↦ mem_top _) (fun _ _ ↦ ⟨1, mem_top _⟩) qk_ne
+  rw [qK_eq, qk_eq, relIndex_top_right] at tate
+  exact Nat.eq_of_pow_sub_one_mul_eq_mul_pow h_prime.one_lt (by rwa [← qk_eq]) tate
+
 /-- Let `V` be an open normal subgroup of prime index in `Γ`. If `β ≠ 0` in `H²(Γ, Ωˣ)` is split
 by `V` (its restriction to `V` is zero), then every class `x` split by `V` is an integer multiple
 of `β`.
@@ -79,23 +101,13 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
   obtain ⟨y, rfl⟩ := ((cyclicClass_spec ψ).1 β).mp hβ
   obtain ⟨z, rfl⟩ := ((cyclicClass_spec ψ).1 x).mp hx
   -- The symbol map kills the group `N` of norms.
-  let N : Subgroup kˣ :=
-    Subgroup.map (Units.map (Algebra.norm k : fixedFieldOf (QZChar.ker ψ) →* k)) ⊤
+  let N : Subgroup kˣ := normSubgroup (k := k) (QZChar.ker ψ)
   let f : kˣ ⧸ N →* Multiplicative (unitsModule Γ).H2 :=
     lift N ((cyclicClass unitsRep ψ).comp (ofBase Γ Ω)).toMultiplicativeRight fun _ ⟨b, _, hb⟩ ↦
       (cyclicClass_eq_zero_iff_norm _).mpr ⟨b, hb⟩
   -- Tate's formula for the norm from `K = fixedFieldOf (ker ψ)` gives `#(kˣ ⧸ N) = [Γ : ker ψ]`.
-  have card_eq : Nat.card (kˣ ⧸ N) = (QZChar.ker ψ).index := by
-    set l : ℕ := (QZChar.ker ψ).index
-    have : NeZero l := ⟨h_prime.ne_zero⟩
-    obtain ⟨qk_ne, qk_eq⟩ := cokerKerIndex_local_units L l (topEquiv (G := kˣ)).toAdditive
-    have qK_eq := (cokerKerIndex_local_units h_ext.isLocalGalois l
-      (topEquiv (G := (fixedFieldOf (QZChar.ker ψ))ˣ)).toAdditive).2
-    rw [h_ext.card_quotient, Nat.cast_pow] at qK_eq
-    have tate := tate_index_formula_norm l (finrank_fixedFieldOf (QZChar.ker ψ)) ⊤ ⊤
-      (comap_top _).symm (fun _ _ _ ↦ mem_top _) (fun _ _ ↦ ⟨1, mem_top _⟩) qk_ne
-    rw [qK_eq, qk_eq, relIndex_top_right] at tate
-    exact Nat.eq_of_pow_sub_one_mul_eq_mul_pow h_prime.one_lt (by rwa [← qk_eq]) tate
+  have card_eq : Nat.card (kˣ ⧸ N) = (QZChar.ker ψ).index :=
+    card_quotient_normSubgroup_eq_index ψ h_ext h_prime
   -- So `z` is a power `y ^ m` modulo `N`, and applying `f` gives `(ψ, z) = m • (ψ, y)`.
   obtain ⟨m, hm⟩ : ∃ m : ℤ, (y : kˣ ⧸ N) ^ m = z := mem_zpowers_of_prime_card card_eq
     fun hy ↦ hβ_ne <| ofAdd_eq_one.mp ((congrArg f hy).trans f.map_one)
