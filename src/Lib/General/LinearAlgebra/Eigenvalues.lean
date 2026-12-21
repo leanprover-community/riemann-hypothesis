@@ -12,12 +12,7 @@ import Mathlib.Algebra.Lie.Weights.Linear
 import TauCeti.RingTheory.PolynomialLaw.Determinant
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.PID
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Finiteness.Nilpotent
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.CongruenceSubgroups
 
 /-!
