@@ -560,7 +560,7 @@ lemma comulMatrix_isometry :
   simp [comulMatrix_mulVec_weylEval, vecMul_comulMatrix_eq_iff,
     nablaCombination_weylGramOver_mulVec,
     pow_add, kronecker_mulVec_vec, mul_vecMulVec, vecMulVec_mul, vecMul_transpose,
-    mulVec_transpose, weylKernel, highestPoly, tableauPoly, Finset.prod_mul_distrib]
+    weylKernel, highestPoly, tableauPoly, Finset.prod_mul_distrib]
 
 /-- Over an infinite domain, the multiplication matrix `C` is equivariant: for the Schur matrices
 `S` of a family `g` of square matrices, `(S κ g ⊗ S κ' g) C = C * S (κ + κ') g`. -/
