@@ -97,8 +97,8 @@ variable [Fintype ι]
 
 /-- For a finite index type `ι`, the lattice of columns `S.columnLattice ι c` is countable, as it
 is the image of a subset of matrices over the countable number field `E`. -/
-instance {S : Filling E 𝔰} {c : S.Classes} : Countable (S.columnLattice ι c) := by
-  exact ((Set.to_countable _).image _).to_subtype
+instance {S : Filling E 𝔰} {c : S.Classes} : Countable (S.columnLattice ι c) :=
+  ((Set.to_countable _).image _).to_subtype
 
 /-- A nonzero vector of `Λ ∩ X₀`, for the lattice `Λ` of the class `c`, has length at least `1` at
 some place, so the lattice of columns is discrete. -/
