@@ -119,10 +119,14 @@ def blockScaling (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] : GL n E :=
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
+/-- The underlying matrix of `blockScaling E q p r` is diagonal with `p` on the first `r`
+coordinates under `q` and `1` on the rest. -/
 lemma coe_blockScaling (q : n ≃ Fin k) :
     (blockScaling E q p r).val = diagonal fun i : n ↦ if q i < r then (p : E) else 1 := by
   simp [blockScaling, apply_ite Units.val]
 
+/-- The underlying matrix of `(blockScaling E q p r)⁻¹` is diagonal with `p⁻¹` on the first `r`
+coordinates under `q` and `1` on the rest. -/
 lemma coe_blockScaling_inv (q : n ≃ Fin k) :
     (blockScaling E q p r)⁻¹.val = diagonal fun i : n ↦ if q i < r then (p : E)⁻¹ else 1 := by
   simp [blockScaling, ← map_inv, apply_ite Units.val, apply_ite Inv.inv]
@@ -233,6 +237,7 @@ def edgeStep (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] {l : FinPlace E} (g : 
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
+/-- If `p` has valuation `exp (-1)` at the finite place `l`, then `p` lies in `l.asIdeal`. -/
 lemma natCast_mem_of_valuation_eq {E : Type} [Field E] [NumberField E] {p : ℕ} {l : FinPlace E}
     (hp : l.valuation E p = exp (-1)) : (p : 𝓞 E) ∈ l.asIdeal :=
   (l.valuation_lt_one_iff_mem (K := E) p).1 (hp.trans_lt (exp_lt_exp.2 (by norm_num)))
