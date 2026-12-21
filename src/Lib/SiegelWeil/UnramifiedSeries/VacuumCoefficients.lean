@@ -140,6 +140,11 @@ lemma IsUnramifiedOn.empty (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n
   have hk_one : k = 1 := eq_of_supportedOn hk_supp (one_mem _) (by simp)
   simp [hk_one, Prod.mk_one_one]
 
+/-- The finite-part determinant `detFin 1` is multiplicative on `Gf E n`. -/
+private lemma detFin_mul (g g' : Gf E n) :
+    detFin 1 (g * g') = detFin 1 g * detFin 1 g' := by
+  simp [← map_mul]
+
 section
 
 variable [WeilData E]
@@ -155,9 +160,9 @@ lemma vacuumCoeff_mul_mul_of_mem {k k' : Gf E n}
     (hk : k ∈ stdLevel E n ⊓ supportedOn n A) (hk' : k' ∈ stdLevel E n ⊓ supportedOn n A)
     (g : Gf E n) :
     vacuumCoeff M b (k * g * k') = vacuumCoeff M b g := by
-  have h_det : detFin 1 (k * g * k') = detFin 1 k * detFin 1 g * detFin 1 k' := by simp [← map_mul]
-  rw [vacuumCoeff, vacuumCoeff, h_det, finMultiplier_mul_mul_of_mem_stdLevel hk.1 hk'.1 g, map_mul,
-    map_mul, hb _ hk, hb _ hk', one_mul, mul_one]
+  rw [vacuumCoeff, vacuumCoeff, detFin_mul, detFin_mul,
+    finMultiplier_mul_mul_of_mem_stdLevel hk.1 hk'.1 g, map_mul, map_mul, hb _ hk, hb _ hk',
+    one_mul, mul_one]
 
 /-- Let `b ∘ det` be trivial on the integral finite points whose component is `1` outside `A` and
 its conjugate (`IsUnramifiedOn`). Then for every `M : ℕ`, the coefficient of the vacuum `vacuumCoeff
@@ -173,10 +178,8 @@ one has component `1`. -/
 lemma vacuumCoeff_mul_of_atPlace (M : ℕ) (b : AutChar E) {g g' : Gf E n}
     (h_atPlace : ∀ w : FinPlace E, g.atPlace w = 1 ∨ g'.atPlace w = 1) :
     vacuumCoeff M b (g * g') = vacuumCoeff M b g * vacuumCoeff M b g' := by
-  have h_det : detFin 1 (g * g') = detFin 1 g * detFin 1 g' := by simp [← map_mul]
-  rw [vacuumCoeff, vacuumCoeff, vacuumCoeff, h_det,
-    finMultiplier_mul_of_forall_atPlace_eq_one_or h_atPlace,
-    map_mul, Circle.coe_mul]
+  rw [vacuumCoeff, vacuumCoeff, vacuumCoeff, detFin_mul,
+    finMultiplier_mul_of_forall_atPlace_eq_one_or h_atPlace, map_mul, Circle.coe_mul]
   ring
 
 /-- The summand `mc(q) · R(q) y(g)` of `rallisSeries M b A y g` at a coset `q` modulo
