@@ -245,59 +245,6 @@ lemma bijective_succ_family {ι : Type*} {L' : ι → LongExactSeq}
   TauCeti.LongExactSeq.IsHom.bijective_succ_family
     (fun i ↦ (hom i).toTauCeti) hb.surjective hc hδ hδ'
 
-/-- The injectivity chase for a morphism (a, b, c) from a long exact sequence L to a second one L':
-if a is onto and b is injective in degree n, then an element of the third term Cⁿ of L that is
-killed by c and by the connecting map δ is zero. -/
-lemma eq_zero_of_delta_eq_zero (h : LongExactSeq.Hom L L' a b c) (ha : Surjective (a n))
-    (hb : Function.Injective (b n)) (x : L.C n) (hc : c n x = 0) (hδ : L.δ n x = 0) : x = 0 := by
-  -- `x = g z`; then `b z = f' (a w) = b (f w)`, so `z = f w` and `x = g (f w) = 0`
-  obtain ⟨z, rfl⟩ : ∃ z : L.B n, L.g n z = x := (L.exact_g_delta n x).1 hδ
-  have hgbz : L'.g n (b n z) = 0 := by rw [← h.comm_g, hc]
-  obtain ⟨w', hw'⟩ : ∃ w' : L'.A n, L'.f n w' = b n z := (L'.exact_f_g n (b n z)).1 hgbz
-  obtain ⟨w, rfl⟩ : ∃ w : L.A n, a n w = w' := ha w'
-  have hzw : L.f n w = z := hb (by rw [h.comm_f, hw'])
-  rw [← hzw, (L.exact_f_g n).apply_apply_eq_zero]
-
-/-- For a morphism (a, b, c) from a long exact sequence L to a second one L', with maps f' : A' → B'
-and g' : B' → C': if a is injective in degree n + 1 and `c x = g' y`, then `x = g z` for some z
-such that `y - b z` lies in the image of f'. -/
-lemma exists_preimage_mod_f (h : LongExactSeq.Hom L L' a b c)
-    (ha_inj : Function.Injective (a n.succ)) (y : L'.B n) (x : L.C n) (hxy : c n x = L'.g n y) :
-    ∃ z : L.B n, (∃ w : L'.A n, y = b n z + L'.f n w) ∧ L.g n z = x := by
-  -- `a (δ x) = δ' (g' y) = 0`, so `δ x = 0` and `x = g z`; then `g'` kills `y - b z`
-  have hδ : L.δ n x = 0 := (map_eq_zero_iff _ ha_inj).1 <| by
-    rw [h.comm_delta, hxy, (L'.exact_g_delta n).apply_apply_eq_zero]
-  obtain ⟨z, hz⟩ := (L.exact_g_delta n x).1 hδ
-  obtain ⟨w, hw⟩ := (L'.exact_f_g n (y - b n z)).1 (by rw [map_sub, ← h.comm_g, hz, hxy, sub_self])
-  exact ⟨z, ⟨w, by rw [hw, add_sub_cancel]⟩, hz⟩
-
-/-- The surjectivity chase for a morphism h = (a, b, c) of long exact sequences L → L': if a is onto
-in degree n and injective in degree n + 1, and `c x = g' y`, then some z has `b z = y` and
-`g z = x`. -/
-lemma exists_preimage (h : Hom L L' a b c) (ha : Surjective (a n))
-    (ha_inj : Function.Injective (a n.succ)) (y : L'.B n) (x : L.C n) (hxy : c n x = L'.g n y) :
-    ∃ z : L.B n, b n z = y ∧ L.g n z = x := by
-  obtain ⟨z, ⟨w', hy⟩, hz⟩ := h.exists_preimage_mod_f ha_inj y x hxy
-  -- lift the correction term along a and add its image to z
-  obtain ⟨w, hw⟩ := ha w'
-  exact ⟨z + L.f n w, by simp [h.comm_f, hw, hy], by simp [hz, (L.exact_f_g n).apply_apply_eq_zero]⟩
-
-/-- For maps c m : C m → C' m, the component in degree n of `rotateMap c` (c m for n = m + 1, a map
-between zero groups for n = 0) is injective if c m is so for n = m + 1. -/
-lemma rotateMap_injective (c : (m : ℕ) → L.C m →+ L'.C m)
-    (hc : ∀ m : ℕ, n = m + 1 → Function.Injective (c m)) : Function.Injective (rotateMap c n) := by
-  cases n with
-  | zero => exact fun (x y : PUnit) _ ↦ Subsingleton.elim x y
-  | succ m => exact hc m rfl
-
-/-- For maps c m : C m → C' m, the component in degree n of `rotateMap c` (c m for n = m + 1, a map
-between zero groups for n = 0) is surjective if c m is so for n = m + 1. -/
-lemma rotateMap_surjective (c : (m : ℕ) → L.C m →+ L'.C m)
-    (hc : ∀ m : ℕ, n = m + 1 → Surjective (c m)) : Surjective (rotateMap c n) := by
-  cases n with
-  | zero => exact fun (y : PUnit) ↦ ⟨0, Subsingleton.elim (α := PUnit) _ y⟩
-  | succ m => exact hc m rfl
-
 /-- Four lemma for a morphism h = (a, b, c) from L to L', long exact sequences
 0 → A⁰ → B⁰ → C⁰ → A¹ → ⋯: if b satisfies the first r of the conditions "injective in degree 0,
 surjective in degree 0, injective in degree 1, …" (`BijectiveUpTo`) and c the first r − 1, then a
