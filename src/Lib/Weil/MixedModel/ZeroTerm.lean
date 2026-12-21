@@ -225,6 +225,7 @@ lemma ratMap_mul_ratMap (i : Matrix n n₀ E) (k : Matrix n₀ n₁ E) :
 
 variable [Fintype p]
 
+/-- A rational matrix maps rational adelic vectors in `E^p` to rational adelic vectors in `E^q`. -/
 lemma map_mulVec_mem_ratVectors (c : Matrix q p E) :
     ∀ b ∈ New.ratVectors E p, c.map toAdele *ᵥ b ∈ New.ratVectors E q := by
   rintro _ ⟨a, rfl⟩
@@ -701,6 +702,7 @@ lemma tsum_enorm_slice_le :
   have h_fin : (φ ⁻¹' B).Finite := isCovolOneLattice_ratVectors.finite_preimage hB
   exact ⟨(φ ⁻¹' B).ncard * M, fun f ↦ by simpa [← h_fin.cast_ncard_eq] using! hM φ f⟩
 
+/-- The norms `‖D.slice (toAdele ∘ ξ) f‖` are summable over all rational vectors `ξ : p → E`. -/
 lemma summable_norm_slice : Summable fun ξ : p → E ↦ ‖D.slice (toAdele ∘ ξ) f‖ := by
   obtain ⟨M, hM⟩ := D.tsum_enorm_slice_le
   exact (ENNReal.summable_toReal ((hM f).trans_lt (by finiteness)).ne :)
