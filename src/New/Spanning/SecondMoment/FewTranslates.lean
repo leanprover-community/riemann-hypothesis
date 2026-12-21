@@ -5,6 +5,7 @@ public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Order.CompletePartialOrder
 import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.LinearAlgebra.Spreading
+public import TauCeti.Analysis.InnerProductSpace.NearIsometry.Basic
 import TauCeti.Analysis.InnerProductSpace.NearIsometry.SecondMoment
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import Lib.Speed
@@ -107,42 +108,25 @@ lemma hilbertSchmidtNorm_adjoint (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A.adjoint = hilbertSchmidtNorm A :=
   frobenius_adjoint A
 
-/-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
-noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
-
 /-- `A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
 its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`. -/
-def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
-  ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
-
-omit [FiniteDimensional ℂ T] in
-/-- `IsNearIsometry A ε` holds if and only if `A.IsNearIsometry ε`, expressing the near-isometry
-bound with Tau Ceti's Frobenius seminorm. -/
-private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
-    IsNearIsometry A ε ↔ A.IsNearIsometry ε :=
-  LinearMap.isNearIsometry_iff.symm
+abbrev IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
+  A.IsNearIsometry ε
 
 /-- If the squared Hilbert–Schmidt norm of `A* A - 1` is at most `ε² dim S`, then
 `IsNearIsometry A ε`: on every subspace `U` the squared Hilbert–Schmidt norm of `A` is at least
 `dim U - ε dim S`. -/
 lemma isNearIsometry_of_hilbertSchmidtNorm_le {A : S →ₗ[ℂ] T} {ε : ℝ} (hε : 0 ≤ ε)
     (h_defect : hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1) ^ 2 ≤ ε ^ 2 * finrank ℂ S) :
-      IsNearIsometry A ε := by
-  apply (isNearIsometry_iff_frobenius A ε).2
-  exact LinearMap.isNearIsometry_of_sq_frobenius_le hε h_defect
-
-omit [FiniteDimensional ℂ T] in
-/-- A near isometry with the error `ε` is one with any larger error. -/
-lemma IsNearIsometry.mono {A : S →ₗ[ℂ] T} {ε ε' : ℝ} (hA : IsNearIsometry A ε) (h_le : ε ≤ ε') :
-    IsNearIsometry A ε' :=
-  fun U ↦ le_trans (by gcongr) (hA U)
+    IsNearIsometry A ε :=
+  LinearMap.isNearIsometry_of_sq_frobenius_le hε h_defect
 
 /-- Let `pr₀` be any endomorphism. If `pr₀ B` is almost an isometry from below in mean square, with
 an error `ε` below `1`, and the source `S` is not zero, then the range of `pr₀` is not zero. -/
 lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} {B : S →ₗ[ℂ] T} {ε : ℝ}
     (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε) (hε : ε < 1) : 0 < finrank ℂ (range pr₀) := by
   -- Otherwise `pr₀ = 0`, so the composite vanishes, contradicting near-isometry for `ε < 1`.
-  have h_ne := ((isNearIsometry_iff_frobenius _ _).1 h_isom).ne_zero hε
+  have h_ne := h_isom.ne_zero hε
   refine Nat.pos_of_ne_zero fun h_zero ↦ ?_
   obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
   exact h_ne (by simp)
@@ -161,9 +145,8 @@ subspaces `U`. If an orthogonal projection `pr` misses at most `δ dim S` of the
 lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearIsometry A ε)
     {pr : T →ₗ[ℂ] T} (hpr : pr.IsSymmetricProjection)
     (h_rest : hilbertSchmidtNorm ((1 - pr) ∘ₗ A) ^ 2 ≤ δ * finrank ℂ S) :
-    IsNearIsometry (pr ∘ₗ A) (ε + δ) := by
-  apply (isNearIsometry_iff_frobenius _ _).2
-  exact ((isNearIsometry_iff_frobenius A ε).1 hA).comp_of_isSymmetricProjection hpr h_rest
+    IsNearIsometry (pr ∘ₗ A) (ε + δ) :=
+  hA.comp_of_isSymmetricProjection hpr h_rest
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
@@ -224,7 +207,7 @@ theorem isSpread_of_second_moment [Fintype Γ]
     rw [← h_onto]
     refine LinearMap.isNearIsometry_iff.2 fun U ↦ ?_
     rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ]
-    exact LinearMap.isNearIsometry_iff.1 ((isNearIsometry_iff_frobenius _ _).1 h_isom) U
+    exact LinearMap.isNearIsometry_iff.1 h_isom U
   have h_spread := TauCeti.isSpread_of_sum_sq_frobenius_le (norm_rep_of_unitary hρ) h_comm' hε
     h_isom' h_moment
   rw [← h_onto] at h_spread
