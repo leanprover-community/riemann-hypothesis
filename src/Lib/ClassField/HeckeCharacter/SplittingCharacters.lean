@@ -2,6 +2,7 @@ module
 
 public import Lib.Weil.DualPair.Defs
 import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import TauCeti.Algebra.Group.Hom.SplittingTwist
 
 /-!
 # Splitting characters
@@ -52,12 +53,8 @@ norm-one ideles). Its space character at rank `card n`, the Hecke character
 theorem spaceChar_rankTwist_eq_ite (ν : AutChar E) (n : Type*) [Fintype n] :
     (rankTwist ν n).spaceChar (card n) =
       if Even (card n) then ν.baseChange else ν.baseChange * υ⁻¹ := by
-  -- `rankTwist` adds `card n / 2` hyperbolic planes to a space of rank `card n % 2`.
-  have h_mod_two : (rankTwist ν n).spaceChar (card n) = ν.spaceChar (card n % 2) := by
-    rw [rankTwist, ← spaceChar_add_two_mul (ν := ν), Nat.mod_add_div]
-  split_ifs with hn
-  · rw [h_mod_two, Nat.even_iff.mp hn, spaceChar, pow_zero, mul_one]
-  · rw [h_mod_two, Nat.not_even_iff.mp hn, spaceChar, pow_one]
+  -- The base change of the norm-one splitting character is the square of υ.
+  exact baseChange.map_mul_pow_div_two_mul_inv_pow_eq_ite baseChange_upsilonU1 ν (card n)
 
 end AutChar
 
