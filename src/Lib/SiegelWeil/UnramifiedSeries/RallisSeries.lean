@@ -54,8 +54,12 @@ namespace New.SiegelWeil
 
 open Matrix MeasureTheory Fintype Space Gf G WeilData NumberField Rows
 
-variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
+variable {E n m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype m]
   {s : n → ℤˣ} {b : AutChar E} {A : Set (FinPlace E)} {y : G E s → ℂ}
+
+section
+
+variable [WeilData E]
 
 /-! ### Convergence, level and forms -/
 
@@ -264,7 +268,8 @@ lemma vacuumSum_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < card
     rallisSeries_union h_rank h_disj hb ⟨1, by simp [one]⟩ fun _ _ _ ↦ rfl
   simpa only [one, rallisSeries_const, mul_one] using congrFun h_series 1
 
-omit [WeilData E] in
+end
+
 /-- For a CM field `E`, a finite index type `n`, a set `A` of finite places of `E`, and a finite
 adelic unitary element `g : Gf E n`, for all large finite sets `R` of finite places (along
 `Filter.atTop`) the coset of `g` modulo `localLevel n A` lies in the range of the map sending a
@@ -289,6 +294,13 @@ private lemma eventually_mem_range_cosetRep_inter (g : Gf E n) :
   · have hg : g.atPlace w ∈ localIntGL n w :=
       by_contra fun h_not ↦ hw_mem ⟨hw, hR (h_finite.mem_toFinset.2 h_not)⟩
     simpa [mem_supportedOn.1 r.property w hw_mem hw_star] using hg
+
+open scoped Classical in
+/-- The finite set of finite places in `R` and their complex conjugates. -/
+private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
+  R.image star ∪ R
+
+variable [WeilData E]
 
 /-- Let `2 * card n < card m`, and let `b ∘ det` be trivial on the integral finite points supported
 on `A` and its conjugate (`IsUnramifiedOn`). Let `vacuumSum n (card m) b A` be the sum, over the
@@ -320,12 +332,6 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
     (fun q ↦ ?_) (.of_forall fun R q ↦ norm_indicator_le_norm_self c q)
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact tendsto_const_nhds.congr' ((h_exhaust g).mono fun R hR ↦ (Set.indicator_of_mem hR c).symm)
-
-open scoped Classical in
-omit [WeilData E] in
-/-- The finite set of finite places in `R` and their complex conjugates. -/
-private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
-  R.image star ∪ R
 
 open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
