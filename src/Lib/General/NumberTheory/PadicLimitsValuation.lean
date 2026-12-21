@@ -2,7 +2,7 @@ module
 
 import TauCeti.NumberTheory.ComplexMultiplication.NormPairClosure
 
-public import Mathlib.NumberTheory.Padics.AddChar
+public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
 public import Lib.ClassField.Places.ValuationSubrings
 public import Lib.General.NumberTheory.CoefficientRings
@@ -33,8 +33,6 @@ rings.
 * `New.CoeffRing.normLength`, `New.CoeffRing.normLength_addVal`: the rescaling of lengths of
   O-modules that sends the additive valuation of x to v(x), so that they become comparable for
   different O.
-* `New.CoeffRing.eventually_exists_isPrimitiveRoot`: all large O hold a primitive k-th root of
-  unity.
 
 ## Relation to the literature
 
@@ -246,7 +244,7 @@ lemma exists_isPrimitiveRoot_norm_eq_one (n : ℕ) [NeZero n] :
 
 namespace CoeffRing
 
-/-! ### Coefficient rings: units, lengths, roots of unity and finite quotients -/
+/-! ### Coefficient rings: units, lengths and finite quotients -/
 
 variable (O) in
 /-- A chosen uniformiser of the discrete valuation ring `O`. -/
@@ -296,10 +294,17 @@ lemma normLength_addVal (x : ↑O) : O.normLength (addVal O x) = ellVal x.val :=
   -- `x = u * ϖ ^ n` with `‖u‖ = 1`, and both sides are `n` times the valuation of `ϖ`
   obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
   have hu_norm : ‖(u : ↑O).val‖ = 1 := (isUnit_iff_norm_eq_one _).1 u.isUnit
-  have h_ellVal : ellVal (u * O.uniformizer ^ n : ↑O).val =
-      n * ENNReal.ofReal (-logb ℓ ‖O.uniformizer.val‖) := by
-    simp [← mul_neg, hϖ.ne_zero, hu_norm, ellVal, logb_pow]
-  rw [addVal_def' u hϖ n, h_ellVal, normLength_natCast]
+  have h_pow_norm : ‖O.uniformizer.val ^ n‖ ≤ 1 := by
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (norm_le_one O.uniformizer)
+  have h_ellVal : ellVal ((u : ↑O).val * O.uniformizer.val ^ n) =
+      n * ellVal O.uniformizer.val := by
+    rw [Selmer.ellVal_mul_eq_add_of_norm_le_one hu_norm.le h_pow_norm,
+      ellVal_eq_zero_iff.2 hu_norm.ge, zero_add, ellVal_pow]
+  rw [addVal_def' u hϖ n, normLength_natCast]
+  change _ = ellVal ((u : ↑O).val * O.uniformizer.val ^ n)
+  rw [h_ellVal]
+  simp [ellVal, hϖ.ne_zero]
 
 /-- The normalised length of `k * g` is `k` times that of `g`, for `k` a natural number. -/
 @[simp]
@@ -311,16 +316,6 @@ lemma normLength_natCast_mul (k : ℕ) (g : ℕ∞) : O.normLength (k * g) = k *
 lemma normLength_mono : Monotone O.normLength := fun a b hab ↦ by
   obtain ⟨c, rfl⟩ := le_iff_exists_add.1 hab
   simp
-
-/-- For `k ≠ 0`, all coefficient rings `O` (rings of integers of finite Galois extensions of ℚ_ℓ
-inside ℚ̄_ℓ) that are sufficiently large with respect to inclusion contain a primitive `k`-th root
-of unity. -/
-lemma eventually_exists_isPrimitiveRoot (k : ℕ) [NeZero k] :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k := by
-  obtain ⟨ζ, hζ, h_norm⟩ := exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) k
-  -- A root of unity has norm `1`, so it lies in all large enough `O`.
-  filter_upwards [eventually_mem h_norm.le] with O hO
-  exact ⟨⟨ζ, hO⟩, .coe_submonoidClass_iff.1 hζ⟩
 
 /-- A coefficient ring is an ℓ-adic integer ring; its quotients by nonzero ideals are finite, as
 these ideals are open and the ring is compact. -/
