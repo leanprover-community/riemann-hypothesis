@@ -811,11 +811,10 @@ lemma exists_isAddFundamentalDomain_of_integral {V σ : Type*} [NormedAddCommGro
       simp [f, Basis.equiv, b₀, EuclideanSpace.basisFun_repr]
     simpa [h_coord, PiLp.inner_apply, starRingEnd_apply, star_trivial, mul_comm] using
       h_int (f x) hx (f y) hy
-  -- The Gram determinant bound gives the desired lower bound on covolume.
+  -- Apply the covolume bound to the integral lattice in Euclidean coordinates.
   have h_covolume : 1 ≤ ZLattice.covolume L μ := by
     rw [← ZLattice.covolume_comap L μ volume hf]
-    exact (one_le_pow_iff_of_nonneg (ZLattice.covolume_nonneg L' volume)
-      two_ne_zero).1 (ZLattice.det_def L' ▸ h_integral.one_le_det)
+    exact h_integral.one_le_covolume (IsZLattice.span_top (K := ℝ) (L := L'))
   let b := Module.Free.chooseBasis ℤ L
   let D := fundamentalDomain (b.ofZLatticeBasis ℝ L)
   have hD := ZLattice.isAddFundamentalDomain b μ
