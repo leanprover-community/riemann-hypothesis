@@ -582,7 +582,7 @@ lemma isDualFamily_beta_sq :
         stdForm E s *ᵥ x = toAdele a * (V.x *ᵥ x) i := by
       -- `-mulVec_single` keeps `V.J⁻¹ *ᵥ Pi.single i _` whole, so that `map_J_inv` applies.
       simp [vecAtPoint, comp_def, ← map_mul, ← mul_assoc (toAdele j), j_ne_zero, mul_assoc,
-        map_J_inv, star_mulVec_dotProduct, RingHom.map_mulVec, -mulVec_single,
+        map_J_inv, Matrix.star_mulVec_dotProduct, RingHom.map_mulVec, -mulVec_single,
         Pi.apply_single fun _ ↦ toAdele (E := E)]
     have h_test := hx (V.J⁻¹ *ᵥ Pi.single i (star (j⁻¹ * a)))
     rw [β_sq, h_arg] at h_test
@@ -1001,9 +1001,7 @@ since `ϱ 0` is the identity. The factor `ϱ 0` makes `V.θ f = f 0` hold by def
 def θ : 𝒮 V →L[ℂ] ℂ := V.rawTheta ∘L V.ϱ 0
 
 /-- The normalised theta functional `V.θ` equals `V.rawTheta`. -/
-lemma theta_eq_rawTheta : V.θ = V.rawTheta := by
-  ext
-  simp [θ]
+lemma theta_eq_rawTheta : V.θ = V.rawTheta := by ext; simp [θ]
 
 /-- The functional `V.rawTheta` is a theta functional of `V`: it is invariant under the rational
 points, and |θ(ϱ(x)vac)|² has mean 1 over adelic vectors x modulo these. -/

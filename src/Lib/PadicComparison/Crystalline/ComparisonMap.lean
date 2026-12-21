@@ -207,7 +207,31 @@ open CategoryTheory ConcreteCategory Ideal Function Period ObjectProperty CommAl
   PadicTest
 open WittVector hiding map_surjective
 
-variable {p : ℕ} [ThePrime p] [h : CrysPeriodAlgebra]
+variable {p : ℕ} [ThePrime p]
+
+open Algebra TensorProduct in
+/-- If the reduction `b` of `T` is trivial, then `p` divides 1 in `T`, so the map to `W(b) = 0`
+induces a bijection on p-adic completions. -/
+private lemma exists_wittMap_of_subsingleton (T : Type) [CommRing T] [Algebra Ainf T]
+    (b : CommAlg OFlat) [Subsingleton b] (e : b ≃ₐ[OFlat] OFlat ⊗[Ainf] T) :
+    ∃ k : CommAlgCat.of Ainf T ⟶ wittFunctor.obj b, IsCompletionBijective p k.hom.toLinearMap := by
+  have : Subsingleton (wittFunctor.obj b) :=
+    ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim ..⟩
+  have h_one : algebraMap Ainf OFlat 1 ⊗ₜ[Ainf] (1 : T) = 0 :=
+    e.symm.injective (Subsingleton.elim ..)
+  obtain ⟨-, h_exact⟩ : IsReductionMod p ((Algebra.linearMap Ainf OFlat).lTensor T) :=
+    (isReductionMod_constantCoeff OFlat _).lTensor _
+  obtain ⟨y, hy⟩ : ∃ y : T ⊗[Ainf] Ainf, p • y = 1 ⊗ₜ 1 :=
+    (h_exact (1 ⊗ₜ 1)).mp ((TensorProduct.comm ..).injective h_one)
+  have hp1 : (p : T) ∣ 1 := ⟨TensorProduct.rid Ainf T y,
+    by simpa [← nsmul_eq_mul] using congrArg (TensorProduct.rid Ainf T) hy.symm⟩
+  let κ : T →ₐ[Ainf] wittFunctor.obj b :=
+    .ofLinearMap 0 (Subsingleton.elim ..) fun _ _ ↦ Subsingleton.elim ..
+  exact ⟨CommAlgCat.ofHom κ, .of_dvd_sub_of_pow_dvd κ
+    (fun _ ↦ ⟨0, by rw [Subsingleton.elim (_ - _) 0]; exact dvd_zero _⟩)
+    fun n t _ ↦ (pow_dvd_pow_of_dvd hp1 n).trans (by simp)⟩
+
+variable [h : CrysPeriodAlgebra]
 
 /-- The functor sending a p-adic test S to the p-adic completion of A_max ⊗_{A_inf} W(S^♭), a
 p-torsion-free p-complete A_max-algebra. -/
@@ -433,24 +457,8 @@ lemma hasCrysComparison_of_etale (G : Type) [AddCommMonoid.{0} G] [Module ℚ≥
             (MonoidHom.ext fun _ ↦ by simp [AddMonoidAlgebra.mapRingHom]))
           (fun _ ↦ rfl)
       exact ⟨CommAlgCat.ofHom κ, hκ⟩
-    · -- If `b = O^♭ ⊗ T` is trivial, then `p ∣ 1` in `T`, so the zero map to `W(b) = 0` is
-      -- bijective on `p`-adic completions.
-      have : Subsingleton b := not_nontrivial_iff_subsingleton.1 hnt
-      have : Subsingleton (wittFunctor.obj b) :=
-        ⟨fun _ _ ↦ WittVector.ext fun _ ↦ Subsingleton.elim ..⟩
-      have h_one : algebraMap Ainf OFlat 1 ⊗ₜ[Ainf] (1 : T) = 0 :=
-        (bc OFlat).symm.injective (Subsingleton.elim ..)
-      obtain ⟨-, h_exact⟩ : IsReductionMod p ((Algebra.linearMap Ainf OFlat).lTensor T) :=
-        (isReductionMod_constantCoeff OFlat _).lTensor _
-      obtain ⟨y, hy⟩ : ∃ y : T ⊗[Ainf] Ainf, p • y = 1 ⊗ₜ 1 :=
-        (h_exact (1 ⊗ₜ 1)).mp ((TensorProduct.comm ..).injective h_one)
-      have hp1 : (p : T) ∣ 1 := ⟨TensorProduct.rid Ainf T y,
-        by simpa [← nsmul_eq_mul] using congrArg (TensorProduct.rid Ainf T) hy.symm⟩
-      let κ : T →ₐ[Ainf] wittFunctor.obj b :=
-        .ofLinearMap 0 (Subsingleton.elim ..) fun _ _ ↦ Subsingleton.elim ..
-      exact ⟨CommAlgCat.ofHom κ, .of_dvd_sub_of_pow_dvd κ
-        (fun _ ↦ ⟨0, by rw [Subsingleton.elim (_ - _) 0]; exact dvd_zero _⟩)
-        fun n t _ ↦ (pow_dvd_pow_of_dvd hp1 n).trans (by simp)⟩
+    · have : Subsingleton b := not_nontrivial_iff_subsingleton.1 hnt
+      exact exists_wittMap_of_subsingleton T b (bc OFlat)
   -- `B ≅ OC ⊗ T`, so `Hom(B, -)` on `OC`-algebras is `Hom(T, -)` over `Ainf`.
   let iso : reprBy B ≅ restrictAlg Ainf OC ⋙ reprBy (.of Ainf T) :=
     reprFunctor.mapIso (CommAlgCat.isoMk ((bc OC).symm.trans (liftIso.restrictScalars OC))).op ≪≫
