@@ -57,6 +57,8 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
 
+/-- Linearity of the Bochner integral for a finite matrix-weighted double sum of integrable
+functions: `∑ a, ∑ b, R a b * ∫ f a b = ∫ ∑ a, ∑ b, R a b * f a b`. -/
 lemma sum_sum_mul_integral {𝕜 X j : Type*} [RCLike 𝕜] [MeasurableSpace X] [Fintype j]
     {μ : Measure X} (R : Matrix j j 𝕜) {f : j → j → X → 𝕜} (hf : ∀ a b : j, Integrable (f a b) μ) :
     ∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ =
