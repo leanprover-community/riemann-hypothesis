@@ -1,9 +1,7 @@
 module
 
-import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Field.UnitPerturbation
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import TauCeti.Analysis.Normed.Ring.Ultra
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
