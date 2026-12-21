@@ -43,6 +43,7 @@ Notions from other files:
   eigenvalues at almost all places) that contain a nonzero form of level `L`. For such an `x`,
   `(x : Isotypic V κ).val` is the space of forms. `w` is off level `L` if it lies off `D.places`,
   its conjugate and `ℓ`, and the forms of level `L` in each system are Hecke eigenforms at `w`.
+* `New.Patching.TaylorWilesPlaces.IsOffBaseLevel`: every place `Q.place j` is off the base level.
 * `New.Patching.BaseLevel.integralEnd`, `New.Patching.BaseLevel.localOperators`: the endomorphisms
   of the forms of level `L` that preserve the integral forms, and those among them that come from
   integral combinations of translations supported at `Q.place j` and its conjugate.
@@ -171,7 +172,7 @@ noncomputable def lineRep (j : J) :
 omit [Nonempty n] [DecidableEq J] in
 /-- If the auxiliary places `w j = Q.place j` are off the base level, the Hecke algebra commutes
 with `D.residueRep Q`, the action of `∏ GL_n(𝔽_{w j})` on the forms of principal level. -/
-lemma commute_heckeAction_residueRep (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma commute_heckeAction_residueRep (hQ : Q.IsOffBaseLevel D)
     (s : D.heckeAlgebra Q.place)
       (g : ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) :
     Commute (heckeAction s) (D.residueRep Q g) := by
@@ -868,7 +869,7 @@ the line (`hB`), where `p = (X - q ^ t) H`, `Ũ = a(φ) U` and `U` is the Hecke 
 algebra, and suppose that the Hecke polynomial at `w j` of every base system where `δ` does not
 vanish is, after scaling by `1 / a(φ)`, a chain of `t + 1` roots `1, q, …, q ^ t` times a divisor of
 `H` (`HasRootChain`). Then `δ Nm U' = 0`, where `Nm` is the sum over `∏ GL_n(𝔽_{w i})`. -/
-lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma heckeAction_mul_norm_mul_eq_zero (hQ : Q.IsOffBaseLevel D)
     (hB : ∀ (f : ZMod (ℓ ^ ν) → ℤ) (y : D.formsOfLevel Q.place), ((B f).val y : V.forms κ) =
       aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).val y))
     (hB_mem : B 1 ∈ D.localOperators Q j) {H : EllAdicIntegers[X]} {t : ℕ}

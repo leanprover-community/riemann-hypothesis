@@ -292,7 +292,7 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
         (D.halfGap ^ 22 * h) ∧
       -- (b)
       (∀ j : J, Q.place j ∉ badPlaces D ℓ) ∧
-      (∀ j : J, B.IsOffLevel (ℓ := ℓ) ![] (Q.place j)) ∧
+      Q.IsOffBaseLevel B ∧
       -- (c)
       ∃ e : J → EllAdicIntegers[X], (∀ j : J, (e j).eval 1 = 1) ∧
         ∀ (j : J) (x : B.Eigensystem ![]),
@@ -342,7 +342,7 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
   have h_good (j : J) : Q.place j ∉ badPlaces D ℓ := by
     obtain ⟨h_notMem, -⟩ := hQ j
     exact h_notMem
-  have h_offLevel (j : J) : B.IsOffLevel (ℓ := ℓ) ![] (Q.place j) := by
+  have h_offLevel : Q.IsOffBaseLevel B := fun j ↦ by
     obtain ⟨-, h_off, -⟩ := hQ j
     exact h_off
   -- So the condition in `W` applies with `S` the polynomial of the twist.
