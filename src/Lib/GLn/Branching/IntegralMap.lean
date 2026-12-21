@@ -424,6 +424,51 @@ private lemma coeff_branchKernel_mem_range_detPowToPoly {c : ℤ} {η : WeylInde
     AddMonoidAlgebra.coeff_sum, FunLike.coe_sum, Finset.sum_apply, Int.zsmul_eq_mul]
     using h_shift
 
+/-- Given `c • (weylKernel n γ₁ P₁ * weylKernel n κ' P) = toPoly n κ₀ η`, there is an integral
+matrix `B` whose image on every evaluation vector `weylEval N (γ + κ') y` represents `c` times
+`branchKernel ι γ κ' x y` through `detPowToPoly n κ₀ κ' T`, over every commutative ring `T`. -/
+private lemma exists_int_matrix_eval_detPowToPoly_eq_branchKernel {c : ℤ}
+    {η : WeylIndexFamily n κ₀ → ℤ}
+    (hη : c • (weylKernel n (fun (τ : Φ) (h : ℕ) ↦ γ τ (h + 1)) (permArray fun (τ : Φ) (a : n τ) ↦
+          ((finRotate (Fintype.card (n τ))).symm (rowEquivFin n τ a) : ℕ)) *
+        weylKernel n κ' (permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ))) =
+      toPoly n κ₀ η) :
+    ∃ B : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℤ,
+      ∀ {T : Type} [CommRing T] (y : Sigma N × ℕ → T) (x : Sigma n × ℕ → T),
+        eval x (detPowToPoly n κ₀ κ' T (B.map (Int.cast : ℤ → T) *ᵥ weylEval N (γ + κ') y)) =
+          c * branchKernel ι γ κ' x y := by
+  -- `c` times the kernel at generic `x` and `y` is a polynomial in `y` over `ℤ[x]`. As a
+  -- semi-invariant it is a combination of the basis `nablaBasis`, with coordinates `f`. The weight
+  -- is written with the zero sum that `nabla_le_span_nablaBasis_mul_detPow 0` expects.
+  have h_semi : c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X ∈
+      nabla (MatrixPoly (Sigma n) ℤ) Sigma.fst (diagramWeight (rankAt N) (γ + κ') +
+        ∑ τ : Φ, (0 : Φ → ℕ) τ • ∑ i ∈ range (rankAt N τ), Finsupp.single (τ, i) 1) := by
+    simp only [diagramWeight_add, Pi.zero_apply, zero_nsmul, sum_const_zero, add_zero, zsmul_eq_mul,
+      mem_nabla, aeval_def, eval₂_mul, ← coe_eval₂Hom, map_intCast, map_branchKernel,
+      Function.comp_apply, eval₂Hom_C, eval₂Hom_X', branchKernel_borelMul, mul_left_comm,
+      implies_true]
+  obtain ⟨f, hf⟩ := LinearMap.mem_range.mp (nabla_le_span_nablaBasis_mul_detPow 0 h_semi)
+  -- Each `y`-coefficient lies in the range of `detPowToPoly n κ₀ κ' ℤ`; by `coord_mem_of_coeff_mem`
+  -- so do the coordinates `f j`, and their preimages `B j` are the columns of the matrix.
+  have h_coeff (δ : Sigma N × ℕ →₀ ℕ) :
+      (c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X).coeff δ ∈
+        (detPowToPoly n κ₀ κ' ℤ).range.toAddSubgroup :=
+    coeff_branchKernel_mem_range_detPowToPoly ι hη δ
+  have h_coord : ∀ j : WeylIndexFamily N (γ + κ'), ∃ b : WeylIndexFamily n κ₀ → ℤ,
+      detPowToPoly n κ₀ κ' ℤ b = f j :=
+    coord_mem_of_coeff_mem _ _ hf h_coeff
+  choose B hB using h_coord
+  refine ⟨(of B)ᵀ, fun {T} _ y x ↦ ?_⟩
+  -- Specialise `hf` at points `x` and `y` over any ring.
+  simpa only [detPowToPoly, transpose_of, mulVec_eq_sum, weylEval, op_smul_eq_smul, map_sum,
+    map_smul, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply, smul_eq_C_mul,
+    map_mul, eval_C, eval_toPoly, dotProduct, transpose_apply, map_apply, of_apply,
+    MulOpposite.op_intCast, Finset.sum_apply, Pi.smul_apply, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_intCast, mul_comm (eval y _), AlgHom.toRingHom_eq_coe, detPow_zero, mul_one,
+    linearCombination_apply, ← hB, C_mul, ← eval_map, map_C, coe_coe, aeval_def,
+    algebraMap_int_eq, map_toPoly, Int.coe_castRingHom, map_intCast, map_detPow, map_nablaBasis,
+    zsmul_eq_mul, map_branchKernel, map_X, eval_X] using congrArg (eval₂ (aeval x).toRingHom y) hf
+
 /-- Let `c • (weylKernel n γ₁ P₁ * weylKernel n κ' P) = toPoly n κ₀ η` for an integer `c` and an
 integer vector `η`, where `γ₁ τ h = γ τ (h + 1)`, `P` is the permutation array of the row order
 `rowEquivFin` and `P₁` that of `rowEquivFin` shifted cyclically by one. (`New.weylKernel` is the
@@ -456,42 +501,10 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
   -- values `m * branchKernel ι γ κ' x y`. We move `η` to the generic point, read off `B` from the
   -- coefficients of the kernel, and get both claims from one fact: `B ev_y` represents `c` times
   -- the kernel at `y`.
-  -- `c` times the kernel at generic `x` and `y` is a polynomial in `y` over `ℤ[x]`. As a
-  -- semi-invariant it is a combination of the basis `nablaBasis`, with coordinates `f`. The weight
-  -- is written with the zero sum that `nabla_le_span_nablaBasis_mul_detPow 0` expects.
-  have h_semi : c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X ∈
-      nabla (MatrixPoly (Sigma n) ℤ) Sigma.fst (diagramWeight (rankAt N) (γ + κ') +
-        ∑ τ : Φ, (0 : Φ → ℕ) τ • ∑ i ∈ range (rankAt N τ), Finsupp.single (τ, i) 1) := by
-    simp only [diagramWeight_add, Pi.zero_apply, zero_nsmul, sum_const_zero, add_zero, zsmul_eq_mul,
-      mem_nabla, aeval_def, eval₂_mul, ← coe_eval₂Hom, map_intCast, map_branchKernel,
-      Function.comp_apply, eval₂Hom_C, eval₂Hom_X', branchKernel_borelMul, mul_left_comm,
-      implies_true]
-  obtain ⟨f, hf⟩ := LinearMap.mem_range.mp (nabla_le_span_nablaBasis_mul_detPow 0 h_semi)
-  -- Each `y`-coefficient lies in the range of `detPowToPoly n κ₀ κ' ℤ`; by `coord_mem_of_coeff_mem`
-  -- so do the coordinates `f j`, and their preimages `B j` are the columns of the matrix.
-  have h_coeff (δ : Sigma N × ℕ →₀ ℕ) :
-      (c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X).coeff δ ∈
-        (detPowToPoly n κ₀ κ' ℤ).range.toAddSubgroup :=
-    coeff_branchKernel_mem_range_detPowToPoly ι hη δ
-  have h_coord : ∀ j : WeylIndexFamily N (γ + κ'), ∃ b : WeylIndexFamily n κ₀ → ℤ,
-      detPowToPoly n κ₀ κ' ℤ b = f j :=
-    coord_mem_of_coeff_mem _ _ hf h_coeff
-  choose B hB using h_coord
-  -- Specialise `hf` at points `x` and `y` over any ring.
-  have hB_kernel {T : Type} [CommRing T] (y : Sigma N × ℕ → T) (x : Sigma n × ℕ → T) :
-      eval x (detPowToPoly n κ₀ κ' T ((of B)ᵀ.map (↑) *ᵥ weylEval N (γ + κ') y)) =
-        c * branchKernel ι γ κ' x y := by
-    simpa only [detPowToPoly, transpose_of, mulVec_eq_sum, weylEval, op_smul_eq_smul, map_sum,
-      map_smul, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply, smul_eq_C_mul,
-      map_mul, eval_C, eval_toPoly, dotProduct, transpose_apply, map_apply, of_apply,
-      MulOpposite.op_intCast, Finset.sum_apply, Pi.smul_apply, MulOpposite.smul_eq_mul_unop,
-      MulOpposite.unop_intCast, mul_comm (eval y _), AlgHom.toRingHom_eq_coe, detPow_zero, mul_one,
-      linearCombination_apply, ← hB, C_mul, ← eval_map, map_C, coe_coe, aeval_def,
-      algebraMap_int_eq, map_toPoly, Int.coe_castRingHom, map_intCast, map_detPow, map_nablaBasis,
-      zsmul_eq_mul, map_branchKernel, map_X, eval_X] using congrArg (eval₂ (aeval x).toRingHom y) hf
-  refine ⟨(of B)ᵀ, MvPolynomial.funext fun y ↦ ?_, ?_⟩
+  obtain ⟨B, hB_kernel⟩ := exists_int_matrix_eval_detPowToPoly_eq_branchKernel ι hη
+  refine ⟨B, MvPolynomial.funext fun y ↦ ?_, ?_⟩
   · -- For `x` the identity matrix, `det x = 1` and the kernel is `branchVector` evaluated at `y`.
-    simpa only [transpose_of, map.eq_1 (of _), of_apply, vecMul_mulVec, ← transpose_map,
+    simpa only [map.eq_1 (of _), of_apply, vecMul_mulVec, ← transpose_map,
       weylGram_isSymm.eq, linearCombination_apply, map_sum, smul_eval, ← weylEval.eq_1,
       ← dotProduct.eq_1, detPowToPoly, detPow, minor, LinearMap.coe_comp, Function.comp_apply,
       LinearMap.mulRight_apply, map_mul, eval_toPoly, mulVec_mulVec, dotProduct_mulVec, map_prod,
@@ -514,7 +527,7 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
   simp only [toLin'_apply', mulVecLin_mul, LinearMap.coe_comp, Function.comp_apply, mulVecLin_apply,
     FitsRanks.refl,
     schurDetExp_self, schur_mulVec_weylEval_of_schurDetExp_eq_zero, hB_kernel,
-    branchKernel_blockScalar ι g s x y, transpose_apply, prod_mul_distrib, mul_smul, map_smul,
+    branchKernel_blockScalar ι g s x y, prod_mul_distrib, mul_smul, map_smul,
     LinearMap.smul_apply, detPowToPoly_smul_schur_mulVec g, smul_eval, eval_rowSubst,
     mul_left_comm]
 
