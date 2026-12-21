@@ -202,28 +202,6 @@ lemma norm_conj_pow_sub_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p)
     exact h_int.sub (h_fermat.mul_right b)
   exact (piPrimeInt_dvd_iff (x := a ^ p ^ e - b)).1 (h_unit.dvd_mul_left.1 h_mul)
 
-/-- Let `E = P.E s` be `K = ℚ(√-d)` with a root of unity of order `q₁ = P.q₁ s` adjoined, `e` in
-`I_p° = partnerExponents P.d p` and `y` a vector over `E` integral above `p`. Then the `p ^ e`-th
-power of the linear form `y† z = ∑ conj (τ(y_c)) z_(τ,c)` is `∑ τ'(y_c) z_(τ,c) ^ p ^ e` modulo
-`π_p`; the sum runs over infinite places `τ` in `P.Φ s` and coordinates `c`.
-`τ' = -p ^ e τ = P.partner s p e τ` is the product of `τ` with the class of `-p ^ e` in the group
-`Gal(E/K) = (ℤ/q₁)ˣ` of places. `μ`, `ν` are the coefficients of the form and of the sum, read as
-integers of `ℂ_p` through the embedding `ιₚ : ℂ → ℂ_p`. -/
-lemma dvd_pow_sub_sum_partner {e : ℕ} {n : Type} [Fintype n] (he : e ∈ partnerExponents P.d p)
-    {y : n → P.E s} (hy : ∀ i : n, IsIntegralAbove p (y i))
-    {μ ν : P.Φ s × n → valRingCp p} (hμ : ∀ x : P.Φ s × n, (μ x : ℂ_[p]) = ιₚ (dagger y x))
-    (hν : ∀ x : P.Φ s × n, (ν x : ℂ_[p]) = ιₚ (Φ (P.partner s p e x.1) (y x.2))) :
-    C (piPrimeInt P.d) ∣ linearSeries μ ^ p ^ e - ∑ x : P.Φ s × n, ν x • X x ^ p ^ e := by
-  have h_add : C (piPrimeInt P.d) ∣ linearSeries μ ^ p ^ e - ∑ x, (μ x • X x) ^ p ^ e :=
-    dvd_sum_pow_sub_sum (mod_cast map_dvd C (piPrimeInt_dvd_natCast P.d)) _ _ e
-  have h_coeff (x : P.Φ s × n) : piPrimeInt P.d ∣ μ x ^ p ^ e - ν x := by
-    rw [piPrimeInt_dvd_iff, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow, hμ, hν]
-    exact norm_conj_pow_sub_partner_le he x.1 (hy x.2)
-  rw [← sub_add_sub_cancel _ (∑ x, (μ x • X x) ^ p ^ e), ← sum_sub_distrib]
-  refine h_add.add (dvd_sum fun x _ ↦ ?_)
-  rw [smul_pow, ← sub_smul, smul_eq_C_mul]
-  exact (map_dvd C (h_coeff x)).mul_right _
-
 variable (P s) in
 /-- For vectors `u_j` over `E = P.E s` integral above `p`, the linear forms `u_j† z`, whose
 coefficient at `z_(τ,c)` is `conj (τ(u_{j,c}))` read in `ℂ_p` through the embedding `ιₚ` of `ℂ`,
@@ -357,11 +335,6 @@ lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fi
     Finset.dvd_sum fun i _ ↦ (h_replace i).mul_left _
   simpa only [nsmul_eq_mul, mul_sub, Finset.sum_sub_distrib, sub_add_sub_cancel] using
     h_sum_replace.add h_tsum_congr
-
-/-- For a series `g` without constant term, `exp (n g) = exp(g) ^ n`. -/
-lemma expSubst_nsmul {σ : Type} {g : MvPowerSeries σ ℂ_[p]} (hg : constantCoeff g = 0) (n : ℕ) :
-    expSubst (n • g) = expSubst g ^ n :=
-  TauCeti.subst_exp_nsmul (.of_constantCoeff_zero hg) n
 
 /-- For a linear form `L = ∑ ν_x z_x` with integral coefficients, `g(L)` at `ϖ z` is the series
 `g(ϖ t)` at `t = L`. -/
