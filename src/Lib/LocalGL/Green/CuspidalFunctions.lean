@@ -1,20 +1,9 @@
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.LinearAlgebra.Semisimple
-public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Algebra.AffineMonoid.UniqueSums
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
-import Mathlib.RingTheory.Artinian.Instances
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.LocalGL.Green.HallAlgebra
-import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # Cuspidal class functions on GL_n over a finite field: μ, supports, values, inner products
@@ -28,8 +17,6 @@ B·μ as a mean over the units of a field extension.
 
 ## Main definitions and results
 
-* `New.Hall.isSemisimple_of_moebius_ne_zero`: μ is a Möbius
-  function on the lattice of stable subspaces, so it vanishes off semisimple classes.
 * `New.Hall.greenCuspidal_mul_constOne`, `New.Hall.isCuspidal_greenCuspidal`: C_η ∗ 𝟙 = −β_η, and
   C_η is cuspidal.
 * `New.greenCuspidal_simClassOf_eq_mul`: the value of `New.Hall.greenCuspidal k η` at the class of
@@ -66,10 +53,10 @@ See also `Lib.LocalGL.Green.TauFunctions`.
 
 namespace New.Hall
 
-open Module Finset StableSubspace Submodule LinearMap ComplexConjugate End Polynomial
+open ComplexConjugate
 
-variable {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
-  {g : End k V} {o : SimClass k} (B : Hall k) [Field K] [Algebra k K] (η : K → ℂ)
+variable {k K : Type*} [Field k] [Finite k] {o : SimClass k} (B : Hall k)
+  [Field K] [Algebra k K] (η : K → ℂ)
 
 /-! ### The inverse of the constant function -/
 
@@ -92,14 +79,6 @@ private lemma hallEquiv_mulMoebius :
     hallEquiv B.mulMoebius = fun c ↦ hallEquiv B c * TauCeti.HallAlgebra.moebius c := by
   rw [← hallEquiv_moebius]
   rfl
-
-/-- An endomorphism at whose class `μ` does not vanish is semisimple.
-
-Reference: [Krasula, *Möbius function and modules with finitely many submodules*
-(Lemma 23)][krasula2024]. -/
-lemma isSemisimple_of_moebius_ne_zero (h_mu_ne : moebius (simClassOf g) ≠ 0) : g.IsSemisimple := by
-  apply Module.End.isSemisimple_of_moebius_ne_zero g
-  rwa [← hallEquiv_moebius, hallEquiv_apply, simClassEquiv_symm_ofEnd]
 
 /-- The Möbius value of an orbit of dimension 0 is 1. -/
 @[simp]
@@ -197,7 +176,7 @@ block triangular maps with the two given diagonal blocks similar.
 
 section CuspidalSupport
 
-open Polynomial Hall LinearMap Module Multiset Submodule StableSubspace
+open Hall Module
 
 variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
   (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
@@ -233,7 +212,7 @@ z.
 
 section CuspidalAtScalars
 
-open Module Matrix Finset Hall Polynomial Fintype Algebra minpoly Lagrange Submodule StableSubspace
+open Module Matrix Finset Hall Polynomial Algebra Lagrange
   GeneralLinearGroup
 
 attribute [local instance low] Fintype.ofFinite
@@ -313,7 +292,7 @@ Let η be a function K → ℂ.
 
 section CuspidalInnerProduct
 
-open Polynomial Finset Hall Module LinearMap minpoly IntermediateField
+open Hall Module LinearMap
   GeneralLinearGroup IsGalois LinearEquiv FiniteField ComplexConjugate Fintype IsTorsionBySet
 
 attribute [local instance low] Fintype.ofFinite
