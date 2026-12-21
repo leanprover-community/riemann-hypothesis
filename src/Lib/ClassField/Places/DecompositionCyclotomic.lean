@@ -170,7 +170,9 @@ lemma eq_of_val_sub_lt_one (hN : A N = 1) {x y : Ω} (hx : x ^ N = 1) (hy : y ^ 
 
 end
 
-variable [IsAlgClosed Ω] [CharZero Ω] [NeZero N] {a M : ℕ} [NeZero M]
+section CyclotomicCharMod
+
+variable [NeZero N] [HasEnoughRootsOfUnity Ω N] {a M : ℕ} [NeZero M]
 
 /-! ### The character modulo `N` -/
 
@@ -191,7 +193,7 @@ lemma cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ : IsPrimitiveRoot ζ N) (hg :
       ← pow_eq_pow_mod a hζ.pow_eq_one]
   exact hζ.pow_inj (val_lt _) (val_lt _) h_pow
 
-/-- Let `Ω` be algebraically closed of characteristic zero and `N ≠ 0`. The character modulo `N`
+/-- For `N ≠ 0` in a field `Ω` with enough `N`-th roots of unity, the character modulo `N`
 takes the value `a` at `g` if and only if `g • ζ = ζ ^ a` for every `N`-th root of unity `ζ`. -/
 lemma cyclotomicCharMod_eq_iff :
     (cyclotomicCharMod Ω N g).val = a ↔ ∀ ζ : Ω, ζ ^ N = 1 → g • ζ = ζ ^ a := by
@@ -202,7 +204,8 @@ lemma cyclotomicCharMod_eq_iff :
     exact cyclotomicCharMod_eq_of_isPrimitiveRoot hζ (h_all ζ hζ.pow_eq_one)
 
 /-- If `M ∣ N`, a value of the character modulo `N` is also its value modulo `M`. -/
-lemma cyclotomicCharMod_eq_of_dvd (h_dvd : M ∣ N) (h_val : (cyclotomicCharMod Ω N g).val = a) :
+lemma cyclotomicCharMod_eq_of_dvd [HasEnoughRootsOfUnity Ω M] (h_dvd : M ∣ N)
+    (h_val : (cyclotomicCharMod Ω N g).val = a) :
     (cyclotomicCharMod Ω M g).val = a := by
   obtain ⟨c, rfl⟩ := h_dvd
   rw [cyclotomicCharMod_eq_iff] at h_val ⊢
@@ -210,7 +213,8 @@ lemma cyclotomicCharMod_eq_of_dvd (h_dvd : M ∣ N) (h_val : (cyclotomicCharMod 
   exact fun ζ hζ ↦ h_val ζ (by rw [pow_mul, hζ, one_pow])
 
 /-- If `M ∣ N`, the kernel of the character modulo `N` lies in that of the character modulo `M`. -/
-lemma cyclotomicCharMod_eq_one_of_dvd (h_dvd : M ∣ N) (h_one : cyclotomicCharMod Ω N g = 1) :
+lemma cyclotomicCharMod_eq_one_of_dvd [HasEnoughRootsOfUnity Ω M] (h_dvd : M ∣ N)
+    (h_one : cyclotomicCharMod Ω N g = 1) :
     cyclotomicCharMod Ω M g = 1 := by
   simpa using cyclotomicCharMod_eq_of_dvd (a := 1) h_dvd (by simp [h_one])
 
@@ -243,7 +247,7 @@ lemma IsFrob.cyclotomicCharMod_eq : (cyclotomicCharMod Ω N σ).val = q := by
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω N) hN
     (fun _ hx ↦ h_frob.valuation_sub_pow_lt_one hx)
 
-/-- Let `Ω` be algebraically closed of characteristic zero, `N ≠ 0` a unit of `A` (`hN`), and `σ`
+/-- Let `Ω` have enough `N`-th roots of unity, with `N ≠ 0` a unit of `A` (`hN`), and let `σ`
 stabilise `A` with `σ x ≡ x ^ q` on `A` (`h_frob`). Then `σ` fixes the `N`-th roots of unity if
 and only if `q ≡ 1 [MOD N]`. -/
 lemma IsFrob.mem_ker_cyclotomicCharMod_iff :
@@ -265,7 +269,10 @@ lemma map_cyclotomicCharMod_mul (μ : ZMod N →+ DiscreteUnits Ω) (g : Γ) (a 
   simp [cyclotomicCharMod_eq_iff_unitsRep.mp
     (ZMod.natCast_zmod_val (cyclotomicCharMod Ω N g : ZMod N)).symm, ← map_nsmul, natCast_self]
 
-variable {l : ℕ} [Fact (Nat.Prime l)] {K : Type*} [Field K] [Algebra K Ω]
+end CyclotomicCharMod
+
+variable [IsAlgClosed Ω] [CharZero Ω] [NeZero N] {a M : ℕ} [NeZero M]
+  {l : ℕ} [Fact (Nat.Prime l)] {K : Type*} [Field K] [Algebra K Ω]
 
 /-! ### The `l`-adic character -/
 
