@@ -170,7 +170,7 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
     simp [restrictToY, c, avg]
   rw [hΓ, h_right]
   simp only [Pi.mul_apply, Pi.star_apply, h_left]
-  have hc : c ≠ 0 := by simp [c, Finset.prod_ne_zero_iff, zpow_ne_zero]
+  have hc : c ≠ 0 := by simp [c, Finset.prod_ne_zero_iff]
   have h_card : (card (WeylIndex (D.Y D.m) D.columnsY) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 card_ne_zero
   field_simp
 
