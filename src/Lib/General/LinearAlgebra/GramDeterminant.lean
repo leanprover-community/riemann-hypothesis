@@ -6,10 +6,11 @@ public import Aesop.BuiltinRules
 public import Lib.Speed
 
 /-!
-# Gram determinants
+# Completing an independent family to a basis
 
-* `New.exists_extend_basis_of_span_eq_top`: an independent family is completed to a basis by members
-  of a spanning set.
+`New.exists_extend_basis_of_span_eq_top` chooses all added vectors from a prescribed spanning set.
+In the quotient by the span of the original family, the images of that set still span, so a basis
+of the quotient gives the additional vectors and their number is the codimension.
 -/
 
 @[expose] public section
