@@ -192,13 +192,26 @@ lemma v_mulSingle_neg_inv_mul_mulSingle_eq_one {u : Fˣ} (hu : v u.val = 1) (i :
     v ((Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u : Fin N → Fˣ) i).val = 1 := by
   aesop (add simp Pi.mulSingle_apply)
 
-/-- Transport the pro-Iwahori mean to the averaging projector of an equal compact subgroup. -/
-private lemma compactMean_proIwahori_eq [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
-    {H : Subgroup (GL (Fin N) F)} [CompactSpace H] (h : proIwahori = H) :
+/-- The mapped Tau Ceti pro-`p` Iwahori subgroup in `GL_N(F)` is compact when `𝒪[F]` is compact. -/
+private instance compactSpace_map_iwahoriOne [CompactSpace 𝒪[F]] :
+    CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ F))) :=
+  (proIwahori_eq_map_iwahoriOne (F := F) (m := Fin N)) ▸ inferInstance
+
+/-- Transport the pro-Iwahori mean to the averaging projector of Tau Ceti's mapped `iwahoriOne`. -/
+private lemma compactMean_proIwahori_eq [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ] :
     compactMean ρ.ρ proIwahori =
-      Representation.smoothAverage (ρ.ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
-  subst H
-  exact compactMean_eq_smoothAverage _ _
+      Representation.smoothAverage
+        (ρ.ρ.comp ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ F))).subtype)
+        (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
+  have h {H : Subgroup (GL (Fin N) F)} [CompactSpace H] (hH : proIwahori = H) :
+      compactMean ρ.ρ proIwahori =
+        Representation.smoothAverage (ρ.ρ.comp H.subtype)
+          (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
+    subst H
+    exact compactMean_eq_smoothAverage _ _
+  exact h proIwahori_eq_map_iwahoriOne
 
 /-- The quadratic relation. Let `b = a + 1`, let `s` be the transposition of `a` and `b`, `q` the
 order of the residue field, and `φ` a linear map invariant under `New.proIwahori`. Let `x` be fixed
@@ -212,14 +225,10 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       φ (ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c) :
     Nat.card 𝓀[F] • φ (ρ (permGL (Equiv.swap a b)) (compactMean ρ.ρ proIwahori x)) =
       φ (ρ (permGL (Equiv.swap a b)) x) + (Nat.card 𝓀[F] - 1) • c := by
-  let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
-    (GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
-  have : CompactSpace I₁ := hI₁ ▸ inferInstance
-  rw [compactMean_proIwahori_eq (ρ := ρ) hI₁, permGL_eq_tauCeti]
+  rw [compactMean_proIwahori_eq (ρ := ρ), permGL_eq_tauCeti]
   exact Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage
     ρ.ρ (TauCeti.hasUnitProOrder_of_algebra ℂ) hab φ c
-    (fun g hg z ↦ hφ g (hI₁.symm ▸ hg) z)
+    (fun g hg z ↦ hφ g ((proIwahori_eq_map_iwahoriOne (F := F) (m := Fin N)).symm ▸ hg) z)
     (fun r ↦ by
       rw [TauCeti.transvectionUnit_eq_transvection]
       exact hx r.val r.prop)
@@ -274,10 +283,6 @@ and Morris injectivity of fixed vectors into the Jacquet module. -/
 lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = exp (-1)) :
     ∃ t : Fin N → Fˣ, ∃ h : StrictMono fun i : Fin N ↦ v (t i).val,
       Function.Injective (iwahoriHeckeHom ρ ⟨t, h.monotone⟩) := by
-  let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
-    (Matrix.GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
-  have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
   obtain ⟨t, ht, h_bij⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_bijective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
@@ -287,10 +292,13 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
   have hx' := (injective_iff_map_eq_zero _).mp h_bij.injective
-    ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
+    ⟨x.val, fun g ↦ by
+      simpa using x.prop ⟨g.1, (proIwahori_eq_map_iwahoriOne (F := F) (m := Fin N)).symm ▸ g.2⟩⟩ <|
+    Subtype.ext <| by
       simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
         ZeroMemClass.coe_zero, ← diagGL_eq_tauCeti]
-      rw [← compactMean_proIwahori_eq (ρ := ρ) hI₁]; exact congrArg Subtype.val hx
+      rw [← compactMean_proIwahori_eq (ρ := ρ)]
+      exact congrArg Subtype.val hx
   exact Subtype.ext (show x.val = 0 from congrArg Subtype.val hx')
 
 /-- Conjugating a lower triangular element of `New.proIwahori` by `diagGL s * permGL σ` lands in
