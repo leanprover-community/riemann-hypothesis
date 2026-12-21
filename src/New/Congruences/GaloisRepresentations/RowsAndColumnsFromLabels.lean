@@ -353,6 +353,48 @@ lemma IsInertiaSpectrum.of_conjPlace {m : Type} [Fintype m] [DecidableEq m] {l :
         conjGal_conjGal] using hμ.polyKillsAt_conjPlace hR
     polyKillsAt_conjPlace hR := hμ.polyKillsAt hR }
 
+/-- Conjugate self-duality carries a polynomial relation `PolyKillsAt R A s P` at a chosen place
+above `D.levelPrime l` to `PolyKillsAt R (conjPlace A) (conjGal s⁻¹) P` at the conjugate place. -/
+private lemma polyKillsAt_conjPlace_of_isRepOfType {m : Type} [Fintype m] [DecidableEq m]
+    {l : Fin 2} {i : O.ChosenIndex}
+    (hv : (D.levelPrime l : 𝓞 D.E) ∈ (O.chosenPlace i).asIdeal) {A : ClosurePlace}
+    (hA : IsPlaceOver A (O.chosenPlace i)) {s : Gal(Ω/D.E)}
+    (hs : s ∈ inertiaGroup Gal(Ω/D.E) A) {R : GalRep ℓ D.E m} {k : ℕ}
+    {J : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {t : ℕ}
+    (hR : IsRepOfType (m := m) O k J (fun j ↦ scaledTypePoly O c j * (X - 1) ^ t) S R)
+    {P : (PadicAlgCl ℓ)[X]} (h_kill : PolyKillsAt R A s P) :
+    PolyKillsAt R (conjPlace A) (conjGal s⁻¹) P := by
+  have h_above : O.chosenPlace i ∈ placesAboveM D := ⟨l, hv⟩
+  obtain ⟨h_fin, -⟩ := hR.local_conditions _ (by
+    simp only [Set.mem_sdiff, mem_placesAboveEllM, h_above, or_true, not_true_eq_false, and_false,
+      not_false_eq_true]) hA
+  obtain ⟨-, -, h_dual⟩ := isFiniteTypeAt_and_hasJumpsAt_of_conjPlace hR.toIsConjSelfDual
+    (A := conjPlace A) (by simpa only [conjPlace_conjPlace] using h_fin)
+  exact h_dual s (by simpa) _ (by simpa only [conjPlace_conjPlace] using h_kill)
+
+/-- For a faithful character `T` on the algebraic closure of `ResField (O.chosenPlace i)` and an
+exponent `a` coprime to `(O.chosenPlace i).q ^ (card r)! - 1`, `1` does not lie in the image of the
+roots of `scaledTypePoly O c i` under `ιℓ ∘ T ^ a`. -/
+private lemma one_notMem_map_aroots_scaledTypePoly (hc : IsLiftSetting O c ϑ) {i : O.ChosenIndex}
+    {a : ℕ} (h_coprime : Nat.Coprime a ((O.chosenPlace i).q ^ (card r).factorial - 1)) :
+    let K : Type := AlgebraicClosure (ResField (O.chosenPlace i))
+    let T : MulChar K ℂ := faithfulChar _
+    1 ∉ ((scaledTypePoly O c i).aroots K).map fun x ↦ ιℓ ((T ^ a) x) := by
+  intro K T h_one
+  have h_label : IsLabel (card r) (scaledTypePoly O c i) := (hc.isLabel i).scaleRoots _
+  obtain ⟨x, hx, hx_image⟩ : ∃ x ∈ (scaledTypePoly O c i).aroots K, ιℓ ((T ^ a) x) = 1 :=
+    mem_map.1 h_one
+  have hx_root : aeval x (scaledTypePoly O c i) = 0 := (mem_aroots.1 hx).2
+  have hxa : x ^ a = 1 := by
+    obtain rfl | ha := eq_or_ne a 0
+    · exact pow_zero x
+    · apply IsFaithfulMulChar.injective (T := T)
+      simpa only [map_pow, ← T.pow_apply' ha, map_one] using ιℓ.map_eq_one_iff.1 hx_image
+  obtain rfl : x = 1 :=
+    (pow_eq_one_iff_of_coprime h_coprime).1 ⟨hxa, (h_label.root_pow_eq_one hx_root).1⟩
+  exact hc.not_isRoot_scaledTypePoly i (by
+    simpa only [IsRoot.def, aeval_def, eval₂_at_one, _root_.map_eq_zero] using hx_root)
+
 /-- The eigenvalues of inertia at a chosen place. Let `O.chosenPlace i` divide `p = D.levelPrime l`,
 and let `A` be a place of `Ω = ℚ̄` over it. Each `s` in inertia at `A` has a multiset `μ` of
 `card r + t` roots of unity (`IsInertiaSpectrum`), each of order dividing `p ^ (card r)! - 1` and
@@ -400,35 +442,16 @@ lemma exists_isInertiaSpectrum_chosenPlace (m : Type) [Fintype m] [DecidableEq m
       pow_factorial_eq_one := forall_mem_map_iff.2 fun x hx ↦ h_image x _ (h_order x hx).1
       exists_pow_eq_one := forall_mem_map_iff.2 fun x hx ↦ ?_
       polyKillsAt := h_kill
-      polyKillsAt_conjPlace := fun hR ↦ ?_ }, fun ht hs_gen h_one ↦ ?_⟩
+      polyKillsAt_conjPlace := fun hR ↦
+        polyKillsAt_conjPlace_of_isRepOfType hv hA hs hR (h_kill hR) }, fun ht hs_gen ↦ ?_⟩
   · obtain ⟨h_monic, -, h_deg, -⟩ := h_label
     simp only [← C_1, card_map, card_aroots_eq_natDegree,
       h_monic.natDegree_mul ((monic_X_sub_C 1).pow t), h_deg, natDegree_pow, natDegree_sub_C,
       natDegree_X, mul_one, μ, roots]
   · obtain ⟨-, d, hd, h_pow_d⟩ := h_order x hx
     exact ⟨d, hd, h_image x _ h_pow_d⟩
-  · -- duality carries the relation to the conjugate place
-    have h_above : O.chosenPlace i ∈ placesAboveM D := ⟨l, hv⟩
-    obtain ⟨h_fin, -⟩ := hR.local_conditions _ (by
-      simp only [Set.mem_sdiff, mem_placesAboveEllM, h_above, or_true, not_true_eq_false, and_false,
-        not_false_eq_true]) hA
-    obtain ⟨-, -, h_dual⟩ := isFiniteTypeAt_and_hasJumpsAt_of_conjPlace hR.toIsConjSelfDual
-      (A := conjPlace A) (by simpa only [conjPlace_conjPlace] using h_fin)
-    exact h_dual s (by simpa) _ (by simpa only [conjPlace_conjPlace] using h_kill hR)
-  · -- For the tame generator `a` is prime to the order of a root `x`, so `T x ^ a = 1` forces
-    -- `x = 1`, which is not a root of the scaled type polynomial.
-    obtain ⟨x, hx, hx_image⟩ : ∃ x ∈ roots, ιℓ ((T ^ a) x) = 1 := mem_map.1 h_one
-    have hxa : x ^ a = 1 := by
-      obtain rfl | ha := eq_or_ne a 0
-      · exact pow_zero x
-      · apply IsFaithfulMulChar.injective (T := T)
-        simpa only [map_pow, ← T.pow_apply' ha, map_one] using ιℓ.map_eq_one_iff.1 hx_image
-    obtain rfl : x = 1 :=
-      (pow_eq_one_iff_of_coprime (h_coprime hs_gen)).1 ⟨hxa, by
-        simpa only [hq] using (h_order x hx).1⟩
-    exact hc.not_isRoot_scaledTypePoly i (by
-      simpa only [IsRoot.def, aeval_def, eval₂_at_one, _root_.map_eq_zero, ht, ne_eq,
-        not_true_eq_false, and_false, or_false] using h_roots 1 hx)
+  · simpa only [μ, roots, ht, pow_zero, mul_one] using
+      one_notMem_map_aroots_scaledTypePoly hc (h_coprime hs_gen)
 
 /-- The eigenvalues of inertia above the two primes `D.levelPrime l` of the level. Let `v` be a
 place of `D.E` dividing `p = D.levelPrime l` and `A` a place of `Ω = ℚ̄` over `v`. There is `γ` in
