@@ -6,7 +6,7 @@ public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 public import New.UpperBound.ElementaryDivisors.Edges
-import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.LinearAlgebra.Matrix.ApproximateInverseGenerators
 
 /-!
 # Near inverses, edge coordinates and size assumptions for the elementary divisor theorem
@@ -15,9 +15,9 @@ This file provides the linear-algebraic and coordinate setup for
 `New.FrobeniusCycle.elementary_divisors` (proved in
 `New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem`):
 
-* Linear algebra over a valuation domain: applying Nakayama's lemma and
-  `New.exists_elementary_divisors_mod_summand` to show that the span of `Add M_all` and few further
-  generators contains `p ^ (2 N c₀) 𝒩` (`New.exists_finset_card_le_smul_top_le_sup_span`).
+* Linear algebra over a valuation domain: the generator bound for a near inverse in Tau Ceti
+  shows that the span of `Add M_all` and few further generators contains `p ^ (2 N c₀) 𝒩`
+  (`New.exists_finset_card_le_smul_top_le_sup_span`).
 * Coordinates for edges: the map `New.pairingMap` (`Add : M_edge → 𝒩`), its near inverse
   `New.nearInverse` (`Inv`), and the coordinate package `New.EdgeCoordinates` for the edges of a
   Hecke operator.
@@ -58,103 +58,6 @@ lemma mem_valuedIn {C : Submodule O (I → O)} {φ : X × I → O} :
 
 variable [IsDomain O] [ValuationRing O] [Fintype E] [DecidableEq E]
 
-/-- Let `Q` have the left inverse `R`, and let `R` kill the columns `j ∈ J` of an invertible matrix
-`U`. If the columns of `Q` and these columns of `U` have all their values in `S` modulo the maximal
-ideal, then `#E + #J ≤ #X * dim S`, because they are independent modulo the maximal ideal. -/
-lemma card_add_card_le_mul_finrank [Fintype X] [Fintype I] [DecidableEq X] [DecidableEq I]
-    {Q : Matrix (X × I) E O} {R : Matrix E (X × I) O} {U : GL (X × I) O} {J : Finset (X × I)}
-    {S : Submodule (ResidueField O) (I → ResidueField O)} (hR : R * Q = 1)
-    (h_ker : ∀ j ∈ J, R *ᵥ U.val.col j = 0)
-    (hQ : ∀ (j : E) (x : X), (fun i : I ↦ residue O (Q (x, i) j)) ∈ S)
-    (hU : ∀ j ∈ J, ∀ x : X, (fun i : I ↦ residue O (U.val (x, i) j)) ∈ S) :
-    Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S := by
-  -- The rows of `R` and of `U⁻¹ - U⁻¹ * Q * R` are dual to these columns.
-  have h_blocks : R.fromRows (U⁻¹.val - U⁻¹.val * Q * R) * Q.fromCols U.val =
-      fromBlocks 1 (R * U.val) 0 (1 - U⁻¹.val * Q * (R * U.val)) := by
-    simp [Matrix.sub_mul, Matrix.mul_assoc, hR]
-  have hRU (i : E) {j : X × I} (hj : j ∈ J) : (R * U.val) i j = 0 := congrFun (h_ker j hj) i
-  rw [← card_univ, ← card_disjSum]
-  refine card_le_mul_finrank_of_dual_rows (Q.fromCols U.val)
-    (R.fromRows (U⁻¹.val - U⁻¹.val * Q * R)) ?_ ?_
-  · rw [h_blocks]
-    rintro (j | j) hj (i | i)
-    · simp [Matrix.one_apply]
-    · simp
-    · simp [hRU i (inr_mem_disjSum.1 hj)]
-    · simp [Matrix.one_apply, Matrix.mul_apply (N := R * U.val), hRU _ (inr_mem_disjSum.1 hj)]
-  · rintro (j | j) hj
-    exacts [hQ j, hU j (inr_mem_disjSum.1 hj)]
-
-omit [DecidableEq E] in
-/-- If `u` is a multiple of `a * w` with `w` in the maximal ideal and `a • O ^ E` lies in
-`G + u • O ^ E`, then `a • O ^ E` lies in `G`, by Nakayama's lemma. -/
-lemma smul_top_le_of_le_sup_smul_top {a u w : O} {G : Submodule O (E → O)}
-    (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
-    (h_le : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤) :
-    a • (⊤ : Submodule O (E → O)) ≤ G := by
-  have h_small : u • ⊤ ≤ maximalIdeal O • a • (⊤ : Submodule O (E → O)) := by
-    obtain ⟨v, rfl : u = a * w * v⟩ := hu
-    rintro _ ⟨η, -, rfl⟩
-    have h_assoc : (a * w * v) • η = w • a • v • η := by rw [mul_comm a w, mul_smul, mul_smul]
-    exact Set.mem_of_eq_of_mem h_assoc (smul_mem_smul hw (smul_mem_pointwise_smul _ a ⊤ mem_top))
-  exact le_of_le_smul_of_le_jacobson (Module.Finite.fg_top.map _)
-    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (h_le.trans (sup_le_sup_left h_small G))
-
-omit [IsDomain O] [ValuationRing O] in
-/-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the image of `B` into
-`G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
-lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {B : Matrix (X × I) E O}
-    {A : Matrix E (X × I) O} {a u : O} {G : Submodule O (E → O)}
-    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
-    (h_map : Submodule.map A.mulVecLin B.mulVecLin.range ≤ G ⊔ u • ⊤) :
-    a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
-  rintro _ ⟨η, -, rfl⟩
-  choose Y hY using h_near
-  have h_matrix : u • of Y = A * B - a • (1 : Matrix E E O) :=
-    Matrix.ext fun i j ↦ (hY i j).symm
-  have h_eq : a • η = A *ᵥ B *ᵥ η - u • of Y *ᵥ η := by
-    rw [mulVec_mulVec, ← smul_mulVec, ← sub_mulVec, h_matrix, sub_sub_cancel, smul_mulVec,
-      one_mulVec]
-  change a • η ∈ G ⊔ u • ⊤
-  rw [h_eq]
-  have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
-    h_map (mem_map_of_mem (LinearMap.mem_range_self _ η))
-  exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
-
-/-- If `u` is a multiple of `a * w` with `w` in the maximal ideal, `B` is a near inverse of `A`
-modulo `u`, and the image of `B` is contained in the span of the image of `Q` and the scaled
-columns `t j • U.val.col j` with `u ∣ t j` outside `J`, then `a • O ^ E` lies in the
-span of the image of `A * Q` and the columns `A *ᵥ U.val.col j` for `j ∈ J`. -/
-private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
-    [DecidableEq X] [DecidableEq I]
-    {Q B : Matrix (X × I) E O} {A : Matrix E (X × I) O} {U : GL (X × I) O} {t : X × I → O}
-    {a u w : O} (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
-    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
-    (h_span : B.mulVecLin.range ≤
-      Q.mulVecLin.range ⊔ span O (Set.range fun j : X × I ↦ t j • U.val.col j))
-    (J : Set (X × I)) (h_dvd : ∀ j : X × I, j ∉ J → u ∣ t j) :
-    a • (⊤ : Submodule O (E → O)) ≤
-      (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J) := by
-  set G : Submodule O (E → O) :=
-    (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J)
-  -- Apply `A` to the module spanned by the images of `Q` and `B`.
-  have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
-      G ⊔ u • ⊤ := by
-    refine (Submodule.map_mono (sup_le le_sup_left h_span)).trans ?_
-    rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
-      span_le]
-    refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
-    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-    rw [SetLike.mem_coe, map_smul, mulVecLin_apply]
-    by_cases hj : j ∈ J
-    · exact mem_sup_left (smul_mem _ _ (mem_sup_right (subset_span ⟨j, hj, rfl⟩)))
-    · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
-      rw [hv, mul_smul]
-      exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
-  have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
-    smul_top_le_sup_smul_top_of_map_le h_near ((Submodule.map_mono le_sup_right).trans h_map)
-  exact smul_top_le_of_le_sup_smul_top hw hu h_mod
-
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
 are a basis of a direct summand of `O ^ (X × I)`, and let `B` be a near inverse of `A`: `A * B ≡ a`
 modulo `u`, where `u` is a multiple of `a` times a non-unit `w`. Let every vector `φ` in the images
@@ -171,36 +74,17 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
     ∃ s : Finset (E → O),
       Fintype.card E + #s ≤ Fintype.card X * finrank (ResidueField O) S ∧
       a • (⊤ : Submodule O (E → O)) ≤ (A * Q).mulVecLin.range ⊔ span O (s : Set (E → O)) := by
-  classical
-  obtain ⟨U, t, h_ker : ∀ j : X × I, t j ≠ 0 → R *ᵥ U.val.col j = 0,
-      h_span : Q.mulVecLin.range ⊔ B.mulVecLin.range =
-        Q.mulVecLin.range ⊔ span O (Set.range fun j : X × I ↦ t j • U.val.col j)⟩ :=
-    exists_elementary_divisors_mod_summand hR B
-  -- The exceptional indices are those with `0 ≠ t j ∣ u`; at the others `u ∣ t j`.
-  let J : Finset (X × I) := {j | t j ∣ u ∧ t j ≠ 0}
-  have hJ {j : X × I} : j ∈ J ↔ t j ∣ u ∧ t j ≠ 0 := mem_filter_univ _
-  have h_dvd (j : X × I) (hj : j ∉ J) : u ∣ t j := by
-    grind [ValuationRing.dvd_total u (t j), dvd_zero]
-  refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, by
-    simpa only [Finset.coe_image] using
-      smul_top_le_range_mul_sup_span_image hw hu h_near
-        (le_sup_right.trans h_span.le) (J : Set (X × I)) h_dvd⟩
-  -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
-  have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
-      (fun i : I ↦ residue O (φ (x, i))) ∈ S :=
-    hS _ (mem_valuedIn.1 hφ x)
-  have hQ_col (j : E) : u • Q.col j ∈ valuedIn X C :=
-    smul_mem _ u (hQ ⟨Pi.single j 1, by simp⟩)
-  have hU_col (j : X × I) (hj : j ∈ J) : u • U.val.col j ∈ valuedIn X C := by
-    obtain ⟨⟨v, hv : u = t j * v⟩, -⟩ := hJ.1 hj
-    have h_mem : t j • U.val.col j ∈ valuedIn X C :=
-      (h_span.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
-    rw [hv, mul_comm, mul_smul]
-    exact smul_mem _ v h_mem
-  have h_count : Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S :=
-    card_add_card_le_mul_finrank hR (fun j hj ↦ h_ker j (hJ.1 hj).right)
-      (fun j ↦ h_reduce (hQ_col j)) fun j hj ↦ h_reduce (hU_col j hj)
-  exact (Nat.add_le_add_left card_image_le _).trans h_count
+  obtain ⟨v, hv⟩ := hu
+  obtain ⟨s, hs, hspan⟩ := A.exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span
+    (S := valuedIn X S) hR ⟨w * v, Ideal.mul_mem_right _ _ hw, hv.trans (mul_assoc ..)⟩
+    h_near hQ hB (fun h hh ↦ mem_valuedIn.mpr fun x ↦ hS _ (mem_valuedIn.mp hh x))
+  let blocks : valuedIn X S →ₗ[ResidueField O] (X → S) :=
+    LinearMap.pi fun x ↦ ((LinearMap.funLeft _ _ (Prod.mk x)).comp
+      (valuedIn X S).subtype).codRestrict S fun h ↦ mem_valuedIn.mp h.property x
+  have hinj : Injective blocks := fun y z h ↦
+    Subtype.ext (funext fun ⟨x, i⟩ ↦ congrFun (congrArg Subtype.val (congrFun h x)) i)
+  exact ⟨s, hs.trans (by simpa [finrank_pi_fintype] using
+    blocks.finrank_le_finrank_of_injective hinj), hspan⟩
 
 end LinearAlgebra
 
