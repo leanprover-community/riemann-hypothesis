@@ -171,20 +171,16 @@ variable {D} in
 `i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i) = poleColumn (D.InitIndex (2 * i)) (y i) := by
-  rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
-  · simp
-  · intro i' _
-    simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) ≠ 2 * i' + 1 by lia]
+  rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i (fun j hj ↦ by simp (disch := lia))]
+  simp
 
 variable {D} in
 /-- At odd lift index `2 * i + 1`, `gluingTuple y` places the conjugate pole row
 `-ȳ i / N` of the `i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul_add_one (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i + 1) = poleRow (D.InitIndex (2 * i + 1 + 1)) (y i) := by
-  rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
-  · simp
-  · intro i' _
-    simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) + 1 ≠ 2 * i' by lia]
+  rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i (fun j hj ↦ by simp (disch := lia))]
+  simp
 
 variable {D} in
 /-- For each class `y` in `D.GluingClasses`, the tuple of translations `gluingTuple y` lies in
