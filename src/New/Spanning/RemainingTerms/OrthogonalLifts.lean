@@ -55,7 +55,7 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {τ : Type}
 abbrev IndexNotBelow (j : Fin (𝔰.ϱ + 2)) : Type := {a : Fin 𝔰.ϱ // ¬a.val < j}
 
 /-- The vectors `z` and `k z`, as columns. -/
-abbrev lastPair {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R} (k : T.G) :
+abbrev lastPair {R : Type*} [CommRing R] [StarRing R] {T : 𝔰.Form R} (k : T.G) :
     Matrix 𝔰.BesselIndex (Unit ⊕ Unit) R :=
   (framePair k).submatrix id (.map (fun _ ↦ 𝔰.top) fun _ ↦ 𝔰.top)
 
