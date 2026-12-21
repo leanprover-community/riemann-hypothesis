@@ -72,6 +72,8 @@ def placesAboveEllM : Set (FinPlace D.E) :=
   placesDividing D.E ℓ ∪ placesAboveM D
 
 omit [ThePrime ℓ] in
+/-- A finite place of `E` lies in `placesAboveEllM D ℓ` if and only if it divides `ℓ` or lies
+above one of the level primes `p₀`, `p₁`. -/
 @[simp]
 lemma mem_placesAboveEllM {v : FinPlace D.E} :
     v ∈ placesAboveEllM D ℓ ↔ v ∈ placesDividing D.E ℓ ∨ v ∈ placesAboveM D :=
