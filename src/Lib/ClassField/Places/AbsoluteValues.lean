@@ -68,7 +68,7 @@ theorem valuation_le_one_iff_of_forall_mem_iff (hA : ∀ x, x ∈ A ↔ w x ≤ 
     A.valuation x ≤ 1 ↔ w x ≤ 1 :=
   (A.valuation_le_one_iff x).trans (hA x)
 
-/-- If `A` is the closed unit ball of `w`, the maximal ideal of `A` is the open unit ball of `w`. -/
+/-- If `A` is the closed unit ball of `w`, then `A.valuation x < 1` if and only if `w x < 1`. -/
 theorem valuation_lt_one_iff_of_forall_mem_iff (hA : ∀ x, x ∈ A ↔ w x ≤ 1) {x : Ω} :
     A.valuation x < 1 ↔ w x < 1 := by
   rw [← ValuationSubring.mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or, hA,
