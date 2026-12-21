@@ -195,6 +195,20 @@ private lemma ThetaTori.PeriodMap.exists_isSection_mul_inv {A : Over (Spec (Comm
     simp +contextual [h_lifts .., hσ_val, hM_pull.hasFieldCoords .., field]
   exact ⟨σ, hσ_val, h_sec⟩
 
+/-- As `e` kills periods, `F` maps them into `u.lattice`. The pullback `θ ∘ F` has type
+`(B.pullForm F, χ ∘ F)`. -/
+private lemma ThetaTori.PeriodMap.pull_thetaCoords {A : Over (Spec ⟨ℂ⟩)} [AddObj A]
+    {W : Type} [FinComplexSpace W] {u : Uniformisation A W} {B : LatticeForm u.lattice}
+    {ι : Type} {M : LineBundle A.left ι} {χ : W → ℂ} {θ : W → ι → ℂ}
+    {e : V →+ ComplexPoint A} {F : V →L[ℂ] W} (h_kill : ∀ l ∈ Y.periodLattice, e l = 0)
+    (hF : ∀ z, u.expMap (F z) = e z) (hM : HasThetaCoords u.lattice (atGeneric u.expMap) M B χ θ) :
+    HasThetaCoords Y.periodLattice (atGeneric e) M (B.pullForm F) (χ ∘ F) (θ ∘ F) := by
+  -- Rewrite `comp_id`, `atGeneric_eq` and `pull_id` for speed.
+  have h := hM.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
+    rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z))
+    fun l hl ↦ by rw [u.eq_zero_iff, hF, h_kill l hl]
+  rwa [LineBundle.pull_id] at h
+
 /-- Let `A` be an abelian scheme over `ℂ` embedded in projective space by `N`, and let
 `e : V → A(ℂ)` be additive with image dense in the reduced scheme `A`, killing `Y.periodLattice`,
 along which `N` has theta coordinates `Y.thetaCoord` of type `(Y.automorphyForm, Y.multiplier)`. Let
@@ -219,19 +233,11 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
   -- The coordinates of `M`, pulled back by `F` and normalised, are sections of `N`; together they
   -- form a section of `N ⊗ M⁻¹`, which is a theta function `G` of type `(0, χ' / χ)` along `u`.
   -- Such a `G` is constant on lines through `0` and `G 0 ≠ 0`; so `χ' / χ` is `1` on `u.lattice`.
-  have h_lifts (z : V) : N.IsHomogeneousCoords (e z).left fun i : D.dualTorsion ↦
-    Y.thetaCoord i z :=
+  have h_lifts (z : V) : N.IsHomogeneousCoords (atGeneric e z) fun i : D.dualTorsion ↦
+      Y.thetaCoord i z :=
     hY.hasFieldCoords z
-  have h_pull {M : LineBundle A.left D.dualTorsion} {χ : W → ℂ} {θ : W → D.dualTorsion → ℂ}
-      (hM : HasThetaCoords (ι := D.dualTorsion) u.lattice (atGeneric u.expMap) M B' χ θ) :
-      HasThetaCoords Y.periodLattice (fun z : V ↦ (e z).left) M (B'.pullForm F) (χ ∘ F)
-        (θ ∘ F) := by
-    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
-    have h := hM.pull F (f := 𝟙 _) (e' := fun z ↦ (e z).left) (fun z ↦ by
-      rw [Category.comp_id, atGeneric_eq]; exact congrArg Over.Hom.left (hF z))
-      fun l hl ↦ by rw [u.eq_zero_iff, hF, h_kill l hl]
-    rwa [LineBundle.pull_id] at h
-  obtain ⟨σ, hσ_val, h_sec⟩ := Y.exists_isSection_mul_inv h_sep hY h_riem (h_pull hM) hχ
+  have hM' := Y.pull_thetaCoords h_kill hF hM
+  obtain ⟨σ, hσ_val, h_sec⟩ := Y.exists_isSection_mul_inv h_sep hY h_riem hM' hχ
   obtain ⟨G, hG, hG_val⟩ := hu.exists_theta_of_isSection hM h_sec (hu.holomorphicAt hN)
     fun l hl z p ↦ by rw [u.atGeneric_add_of_mem l hl z]
   -- `G` has no zero on the image of `F`: where `Y.thetaCoord i z` and `θ (F z) a` are nonzero, the
@@ -239,11 +245,11 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
   have hG_ne (z : V) : G (F z) ≠ 0 := by
     obtain ⟨i, hi⟩ : ∃ i : D.dualTorsion, Y.thetaCoord i z ≠ 0 := (h_lifts z).exists_ne_zero
     obtain ⟨a, ha⟩ : ∃ i : D.dualTorsion, (θ ∘ F) z i ≠ 0 :=
-      ((h_pull hM).hasFieldCoords z).exists_ne_zero
+      (hM'.hasFieldCoords z).exists_ne_zero
     -- Both systems of coordinates are units exactly on the same chart `i`.
     have hi' : θ' (F z) i ≠ 0 := by
       obtain ⟨h_lands_iff, -⟩ := h_lifts z i
-      obtain ⟨h_lands_iff', -⟩ := (h_pull hu).hasFieldCoords z i
+      obtain ⟨h_lands_iff', -⟩ := (Y.pull_thetaCoords h_kill hF hu).hasFieldCoords z i
       exact (h_lands_iff'.mp (h_lands_iff.mpr hi.isUnit)).ne_zero
     intro h_zero
     apply ha
@@ -280,14 +286,8 @@ private lemma ThetaTori.PeriodMap.riemannForm_eq_and_riemannPhase_eq_one_of_pull
         ∀ l ∈ u.lattice, B'.riemannPhase l b = 1 := by
   -- Along `e`, `N` now has two systems of theta coordinates; so their Riemann forms agree
   -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
-  have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
-    rw [u.eq_zero_iff, hF, h_kill l hl]
-  have h_pull :
-      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
-    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
-    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
-      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
-    rwa [LineBundle.pull_id] at h
+  have h_pull : HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) :=
+    Y.pull_thetaCoords h_kill hF hu
   -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
   obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
   obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
