@@ -149,12 +149,9 @@ lemma fockInner_polyVector (P Q : MvPolynomial ι ℂ) :
     simp [fockPairing_C, realVac, h_C]
   | add P P' hP hP' => simp [hP, hP']
   | mul_X P i hP =>
-    calc fockInner (polyVector ε (P * X i)) (polyVector ε Q)
-        = fockInner (polyVector ε P) (polyVector ε (pderiv i Q)) := by
-          rw [mul_comm P (X i), fockInner_X_mul]
-      _ = fockPairing ℂ (MvPolynomial.map conj P) (pderiv i Q) := hP (pderiv i Q)
-      _ = fockPairing ℂ (MvPolynomial.map conj (P * X i)) Q := by
-          rw [map_mul, MvPolynomial.map_X, fockPairing_mul_X]
+    -- Multiplication by Xᵢ is adjoint to differentiation for both pairings.
+    conv_lhs => rw [mul_comm P (X i), fockInner_X_mul, hP]
+    rw [map_mul, MvPolynomial.map_X, fockPairing_mul_X]
 
 /-- The Fock vectors v_P of the polynomials P are dense in the Fock space with signs ε. -/
 lemma denseRange_polyVector : DenseRange (polyVector ε) := by
