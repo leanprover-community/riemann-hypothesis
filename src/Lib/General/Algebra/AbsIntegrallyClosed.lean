@@ -29,13 +29,15 @@ open Polynomial
 
 namespace New.Variety
 
-/-- The ring endomorphism `x ↦ x ^ p ^ f` of a commutative ring `B` in which the prime `p` is
+/-- The ring endomorphism `x ↦ x ^ p ^ f` of a commutative semiring `B` in which the prime `p` is
 zero. -/
 @[simps! -fullyApplied]
-def frobPow {p : ℕ} {B : Type*} [Fact (Nat.Prime p)] [CommRing B] (h : (p : B) = 0) (f : ℕ) :
+def frobPow {p : ℕ} {B : Type*} [Fact (Nat.Prime p)] [CommSemiring B] (h : (p : B) = 0) (f : ℕ) :
     B →+* B :=
   -- The map is additive because the mixed terms of the binomial expansion are multiples of `p`.
-  RingHom.mk' (powMonoidHom (p ^ f)) (by simp [add_pow_prime_pow_eq Fact.out, h])
+  { powMonoidHom (p ^ f) with
+    map_zero' := zero_pow (pow_ne_zero f (Fact.out : Nat.Prime p).ne_zero)
+    map_add' := by simp [add_pow_prime_pow_eq Fact.out, h] }
 
 /-- `A` is absolutely integrally closed: every monic polynomial over `A` of positive degree has a
 root in `A`. -/
