@@ -81,7 +81,7 @@ section PeriodPairs
 
 open Algebra TensorProduct Period
 
-variable (p : ℕ) (S : Type) [CommRing S]
+variable (p : ℕ) (S : Type _) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
   {Ψ : PadicTest ⥤ ModuleCat K}
 
