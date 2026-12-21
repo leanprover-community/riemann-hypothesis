@@ -4,8 +4,7 @@ public import Aesop.BuiltinRules
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
-import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.NumberTheory.ComplexMultiplication.SplitGenerator
 import Lib.General.NumberTheory.PadicLimitsValuation
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
@@ -366,32 +365,7 @@ lemma piPrimeInt_dvd_natCast : piPrimeInt d ∣ (p : valRingCp p) := by
     exact ⟨-piPrimeInt p, Subtype.ext (by simp [coe_piPrimeInt, ← sq, h_sq])⟩
   · exact ⟨1, Subtype.ext (by simp [coe_piPrimeInt, piPrime, hd])⟩
 
-end New
-
-end PrimeNotation
-
-/-! ## An element of prime-power norm at a split prime -/
-
-section SplitGenerator
-
-open NumberField ComplexConjugate
-
-namespace New
-/-- Let `d ≡ 7 mod 8` and `p` be primes with Legendre symbol `chiK d p = (p / d) = 1`, and let `w`
-be a prime of `K = QuadField d = ℚ(√-d)` that contains `p`. Then `w` differs from its complex
-conjugate `star w`. Here `FinPlace` is the type of nonzero prime ideals of the ring of integers. -/
-lemma QuadField.star_ne_of_chiK_eq_one {d p : ℕ} [PrimeSevenModEight d] [Fact p.Prime]
-    (hp : chiK d p = 1) (w : FinPlace (QuadField d))
-    (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) : star w ≠ w := by
-  intro h_star
-  have hq : w.q = p := (q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
-  -- Conjugation fixes residues at `w`, so `betaK d - star (betaK d) = √-d` lies in `w`.
-  -- Squaring gives `p ∣ d`.
-  have h_sqrt : sqrtNegDInt d ∈ w.asIdeal := by
-    simpa [star_betaK, sqrtNegDInt, two_mul, sub_sub_eq_add_sub] using
-      w.sub_star_mem_of_prime_norm (hq ▸ Fact.out) h_star (betaK d)
-  exact w.natCast_prime_notMem_of_ne hw (ne_of_chiK_eq_one hp)
-    (by simpa only [sqrtNegDInt_sq, neg_mem_iff] using w.asIdeal.pow_mem_of_mem h_sqrt 2 two_pos)
+/-! ### An element of prime-power norm at a split prime -/
 
 /-- Let `d ≡ 7 mod 8` and `p` be primes with Legendre symbol `chiK d p = (p / d) = 1`, and let
 `ιₚ : ℂ →+* ℂ_[p]` be the embedding given by a `p`-adic place. Then there are an exponent `h` and
@@ -404,23 +378,22 @@ lemma exists_mul_conj_eq_pow {d p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [
     α ∈ quadInt d ∧
     α * conj α = p ^ h ∧
     ‖ιₚ (conj α)‖ = 1 := by
-  let σ : QuadField d →+* ℂ_[p] := ιₚ.domRestrict (QuadField d)
-  let w : FinPlace (QuadField d) := placeOfEmb σ
-  have hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal := natCast_mem_placeOfEmb σ
-  obtain ⟨h, h_ne, a, ha⟩ : ∃ h ≠ 0, ∃ a : 𝓞 (QuadField d), w.asIdeal ^ h = .span {a} :=
-    exists_ideal_pow_eq_span_singleton w.asIdeal
-  have hq : w.asIdeal.absNorm = p := (QuadField.q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
-  have h_norm : a * star a = p ^ h := by
-    rw [← QuadField.absNorm_span_eq_mul_star, ← ha, map_pow, hq, Nat.cast_pow]
-  -- Since `star w ≠ w`, the generator `a` of `w ^ h` is a unit at `star w`, so `ā ∉ w`.
-  have h_notMem : star a ∉ w.asIdeal := (star w).intValuation_eq_one_iff.1 <|
-    (star w).intValuation_eq_one_of_span_singleton_eq_pow
-      (QuadField.star_ne_of_chiK_eq_one hp w hw) ha.symm
-  have h_unit : ‖σ (star a : 𝓞 (QuadField d))‖ = 1 :=
-    (norm_ringOfIntegers_le σ _).eq_of_not_lt (mt (mem_placeOfEmb σ _).2 h_notMem)
-  refine ⟨h, (a : QuadField d), h_ne, ⟨a, rfl⟩, ?_, by simpa [σ] using h_unit⟩
-  simpa using congr_arg (fun x : 𝓞 (QuadField d) ↦ ((x : QuadField d) : ℂ)) h_norm
+  have hd : d % 4 = 3 := Fact.out
+  obtain ⟨h, α, hh, hα, hnorm, hunit⟩ :=
+    TauCeti.ComplexMultiplication.exists_mul_conj_eq_pow hd
+      ((chiK_eq_legendreSym d p).symm.trans hp) (ιₚ : ℂ →+* ℂ_[p])
+  refine ⟨h, α, hh, ?_, hnorm, hunit⟩
+  obtain ⟨m, k, rfl⟩ := (TauCeti.QuadraticOrder.mem_complexOrder_iff _ _ _).mp hα
+  obtain ⟨j, hj⟩ : 2 ∣ d + 1 := by omega
+  have hgen : TauCeti.QuadraticOrder.complexGenerator (-d) = quadGen d - j := by
+    have he : (d : ℂ) + 1 = 2 * j := by exact_mod_cast hj
+    simp only [TauCeti.QuadraticOrder.complexGenerator_def, quadGen, Int.cast_neg, Int.cast_natCast,
+      neg_neg]
+    linear_combination -he / 2
+  rw [hgen]
+  exact add_mem (intCast_mem _ m) (mul_mem (intCast_mem _ k)
+    (sub_mem CMLattice.quadGen_mem_quadInt (natCast_mem _ _)))
 
 end New
 
-end SplitGenerator
+end PrimeNotation
