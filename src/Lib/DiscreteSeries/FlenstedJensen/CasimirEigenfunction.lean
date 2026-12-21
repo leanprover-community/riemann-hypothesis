@@ -90,6 +90,7 @@ open Matrix MeasureTheory Finset ComplexConjugate ComplexOrder DiscreteSeries No
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
 
+/-- Translates `analyticAt_inverse` from `Ring.inverse` to `Matrix.inv`. -/
 @[fun_prop]
 theorem DiscreteSeries.analyticAt_matrix_inv {𝕜 : Type*} [RCLike 𝕜] {s : Matrix n n 𝕜}
     (hs : s.det ≠ 0) : AnalyticAt 𝕜 (·⁻¹) s := by
