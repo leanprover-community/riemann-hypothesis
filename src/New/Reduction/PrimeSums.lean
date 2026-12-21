@@ -160,8 +160,9 @@ holds since the weight `κ = D.weight` is `a / x` on the set `Φ_b = D.bPlaces` 
 `a / x₁` elsewhere. -/
 lemma sum_log_weight :
     ∑ τ : D.Φ, log (D.weight τ) = D.f * (log D.a - D.logX₁) - #D.bPlaces * (D.logX - D.logX₁) := by
-  rw [D.sum_apply_weight univ (fun τ ↦ τ) log]
-  simp [log_div, (HasLogBound.pos D).ne']
+  rw [D.sum_apply_weight univ (fun τ ↦ τ) log, card_univ, filter_mem_eq_of_subset (subset_univ _),
+    log_div (HasLogBound.pos D).ne' (HasLogBound.pos D).ne',
+    log_div (HasLogBound.pos D).ne' (HasLogBound.pos D).ne', log_exp, log_exp]
   ring
 
 /-- Let `s_main = D.mainPrimeSum = a (log a - f⁻¹ ∑_τ log κ(τ) + c₁)`, the sum running over all `f`
