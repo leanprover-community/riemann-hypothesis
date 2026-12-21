@@ -895,29 +895,18 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
   simpa using mul_le_iSup_of_hasShiftBound hφ hψ (h_one (y - x - 0) (A + A'))
 
 set_option synthInstance.maxHeartbeats 40000 in
-/-- The multiplicative norm from expanding multiplications. Let `R`, a domain of characteristic zero
-and finite over ℤ, act on `V / L` with the hermitian data `h`. Let `p` be a prime with `v p < 1`,
-and let `n`, prime to `p`, map the dual lattice of `B` into `L`. Suppose every neighbourhood of `0`
-holds a right inverse of `F c` for some `c ∈ R` that is not a unit, is prime to `star c`, divides a
-power of `p` and has `v (det (F (star c))) = 1`. Then `V / L` has good reduction at `v` in analytic
-form. For any degrees and any sizes φ, ψ of twisted theta functions f, g of those degrees, the sup
-norm (on torsion points) of φψ, the size of fg, is the product of the sup norms. -/
-lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p : ℕ} (hn : ¬p ∣ n)
+/-- Torsion points killed by an expanding factor `F c` satisfy a shift bound of `1` in every
+degree. -/
+private lemma hasShiftBound_one_of_dvd_pow [CharZero R] {n p : ℕ} (hn : ¬p ∣ n)
     (h_dual : ∀ a ∈ B.dualLattice, n • a ∈ L) (hp : p.Prime) (hv : v p < 1)
-    (h_expand : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ (c : R) (k : ℕ),
-      (∀ x : V, F c (e x) = x) ∧
-      ¬IsUnit c ∧ IsCoprime c (star c) ∧ c ∣ p ^ k ∧
-      v (F (star c)).det = 1) :
-    HasMultiplicativeNorm v L := by
-  -- By `IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound` it is enough to show
-  -- `HasShiftBound` with constant `1`, in any degree `A`, for the points `y` killed by `c`. Take
-  -- `i ≡ n mod p` with `i • B - A` positive and apply `hasShiftBound_one_of_ker` to `i • B` and a
-  -- power of `c`.
-  refine h.hasMultiplicativeNorm_of_frequently_hasShiftBound
-    (h_expand.mono fun e ⟨c, k, h_inv, h_nonunit, h_cop, h_dvd, h_det⟩ ↦ ?_)
+    {c : R} {k : ℕ} (h_nonunit : ¬IsUnit c) (h_cop : IsCoprime c (star c))
+    (h_dvd : c ∣ p ^ k) (h_det : v (F (star c)).det = 1)
+    (A : LatticeForm L) (y : torsionPoints L) (hy : F c y ∈ L) :
+    A.HasShiftBound v y 1 := by
   have hc_ne : c ≠ 0 := fun hc0 ↦ by simp [IsCoprime, hc0] at h_cop
   have hc_inst : NeZero c := ⟨hc_ne⟩
-  refine ⟨c, hc_ne, h_inv, fun A y hy ↦ ?_⟩
+  -- Take `i ≡ n mod p` with `i • B - A` positive and apply `hasShiftBound_one_of_ker` to `i • B`
+  -- and a power of `c`.
   obtain ⟨i, hi, hi0, h_pos⟩ : ∃ i : ℕ, i ≡ n [MOD p] ∧ i ≠ 0 ∧ IsPosRiemann (i • B + -A) :=
     ((Nat.frequently_modEq hp.ne_zero n).and_eventually
       (h.isAmpleType.eventually_isPosRiemann_smul_sub A)).exists
@@ -959,6 +948,28 @@ lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p 
   exact (h.nsmul hi0).hasShiftBound_one_of_ker rfl
     (h_dual_of_dvd h_dvd_pow) (h_dual_of_dvd h_dvd_star) h_ne_star hp hv
     h_det_pow h_pos (by grind [map_mem]) h_cop_pow hy_p
+
+/-- The multiplicative norm from expanding multiplications. Let `R`, a domain of characteristic zero
+and finite over ℤ, act on `V / L` with the hermitian data `h`. Let `p` be a prime with `v p < 1`,
+and let `n`, prime to `p`, map the dual lattice of `B` into `L`. Suppose every neighbourhood of `0`
+holds a right inverse of `F c` for some `c ∈ R` that is not a unit, is prime to `star c`, divides a
+power of `p` and has `v (det (F (star c))) = 1`. Then `V / L` has good reduction at `v` in analytic
+form. For any degrees and any sizes φ, ψ of twisted theta functions f, g of those degrees, the sup
+norm (on torsion points) of φψ, the size of fg, is the product of the sup norms. -/
+lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p : ℕ} (hn : ¬p ∣ n)
+    (h_dual : ∀ a ∈ B.dualLattice, n • a ∈ L) (hp : p.Prime) (hv : v p < 1)
+    (h_expand : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ (c : R) (k : ℕ),
+      (∀ x : V, F c (e x) = x) ∧
+      ¬IsUnit c ∧ IsCoprime c (star c) ∧ c ∣ p ^ k ∧
+      v (F (star c)).det = 1) :
+    HasMultiplicativeNorm v L := by
+  -- By `IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound` it is enough to show
+  -- `HasShiftBound` with constant `1`, in any degree `A`, for the points `y` killed by `c`.
+  refine h.hasMultiplicativeNorm_of_frequently_hasShiftBound
+    (h_expand.mono fun e ⟨c, k, h_inv, h_nonunit, h_cop, h_dvd, h_det⟩ ↦ ?_)
+  have hc_ne : c ≠ 0 := fun hc0 ↦ by simp [IsCoprime, hc0] at h_cop
+  exact ⟨c, hc_ne, h_inv,
+    h.hasShiftBound_one_of_dvd_pow hn h_dual hp hv h_nonunit h_cop h_dvd h_det⟩
 
 end New.ThetaTori.IsHermitianAction
 
