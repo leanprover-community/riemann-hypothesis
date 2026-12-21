@@ -1,8 +1,7 @@
 module
 
-import TauCeti.Algebra.Exact.Triangle
+import TauCeti.Algebra.Homology.Ext.TodaCancellation
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.Cohomology.ProjectiveLine.PerfectLine
 public import Lib.Cohomology.ProperBaseChange.Theorem
@@ -419,23 +418,9 @@ section TiltedLineFormula
 namespace New.Variety
 
 open Limits Abelian PerfectLine projLine
-open ShortComplex (exact_cokernel ShortExact)
 open Function hiding comp comp_id comp_assoc
 
 variable {C : Type 1} [Category.{0} C] {W' W Z₀ : AbFunctor C} {S T : ShortComplex (AbFunctor C)}
-
-/-- Let `B → W → I → B` (maps `a`, `b`, `c`) and `I → P → K → I` (maps `d`, `e`, `f`) be two
-triangles of additive groups that meet at `I`. The hypothesis `h_first` says that the first is exact
-at `W`, `I` and `B`, and `h_second` that the second is exact at `P`, `K` and `I`. If the path
-`d ∘ b` from `W` to `P` is bijective, then so is the path `c ∘ f` from `K` to `B`. -/
-lemma TotalH.bijective_of_two_triangles {K P I W B : Type*} [AddGroup K] [AddGroup P]
-    [AddGroup I] [AddGroup W] [AddGroup B] {a : B → W} {b : W →+ I} {c : I →+ B} {d : I →+ P}
-    {e : P → K} {f : K →+ I} (h_first : Exact a b ∧ Exact b c ∧ Exact c a)
-    (h_second : Exact d e ∧ Exact e f ∧ Exact f d) (h_bij : Bijective (d.comp b)) :
-    Bijective (c.comp f) := by
-  obtain ⟨hab, hbc, hca⟩ := h_first
-  obtain ⟨hde, hef, hfd⟩ := h_second
-  exact Function.Exact.bijective_of_two_triangles hab hbc hca hde hef hfd h_bij
 
 /-- Fix `i : W' ⟶ W`, `δ : W ⟶ W`, `q : W ⟶ X`, a class `η ∈ Ext²(X, Y)` and `ε : Z₀ ⟶ Y`.
 The maps `j : B ⟶ X`, `y : Z₀ ⟶ K` and the class `ω ∈ Ext(B, K)` cancel `η` if `j` has a lifting
@@ -470,97 +455,15 @@ lemma IsTodaCancellation.pullbackAlong_comp_map_eq {X Y B K : AbFunctor C} {i : 
   rw [← pullbackAlong_pullbackAlong, ← pullbackAlong_pullbackAlong,
     h_toda.pullback_eq Φ h_acyclic m s h_eq]
 
-/-- Let `δ' ≫ i = i ≫ δ` with `i` a monomorphism, and let `Φ` be an exact functor after which the
-cokernel of `i` has no Ext into `F` in any degree. Then `Φ` of the map `(i, δ)` out of the
-pushout of `δ'` and `i` is an equivalence for `F`: it induces bijections on `Ext(–, F)`. -/
-lemma isCohomEquiv_pushout_desc {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : W ⟶ W}
-    (h_comm : δ' ≫ i = i ≫ δ) {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E)
-    [IsExactFunctor Φ] {F : AbFunctor E}
-    (h_acyclic : ∀ n : ℕ, Subsingleton (H (Φ (cokernel i)) F n)) :
-    IsCohomEquiv F (Φ.map (pushout.desc i δ h_comm)) := by
-  -- `i` and `pushout.inl` have the same acyclic cokernel, so both are equivalences, and
-  -- `pushout.inl` followed by `(i, δ)` is `i`.
-  have h_eqv {M N : AbFunctor C} (g : M ⟶ N) [Mono g]
-      (hg : ∀ k : ℕ, Subsingleton (H (Φ (cokernel g)) F k)) : IsCohomEquiv F (Φ.map g) :=
-    (isCohomEquiv_iff_subsingleton (.map ⟨exact_cokernel g⟩ Φ)).2 hg
-  have h_sq : IsPushout i δ' (pushout.inr δ' i) (pushout.inl δ' i) :=
-    (IsPushout.of_hasPushout δ' i).flip
-  let e := cokernel.map i (pushout.inl δ' i) δ' (pushout.inr δ' i) h_sq.w.symm
-  have h_iso : IsIso e := isIso_cokernel_map_of_isPushout h_sq
-  have h_inl : IsCohomEquiv F (Φ.map (pushout.inl δ' i)) :=
-    h_eqv (pushout.inl δ' i) fun k ↦
-      (IsCohomEquiv.of_isIso (Φ.map (inv e)) k).surjective.subsingleton
-  refine h_inl.comp_iff.1 ?_
-  rw [← Φ.map_comp, pushout.inl_desc]
-  exact h_eqv i h_acyclic
+private lemma comp_eq_totalExt {M N F : AbFunctor C} :
+    (TotalH.comp : TotalH M N →+ TotalH N F →+ TotalH M F) = TotalExt.comp :=
+  DirectSum.addHom_ext fun _ x ↦ DirectSum.addHom_ext fun _ y ↦
+    (TotalH.comp_of x y rfl).trans (TotalExt.comp_of_of x y rfl).symm
 
-/-- Let `Φ` be an exact functor after which `σ : P ⟶ W` is an equivalence for `F`. Then the
-product with the image under `Φ` of the class of `0 → ker σ → P → W → coker σ → 0`, the product of
-the classes `c₁`, `c₂` of its two halves, is bijective. -/
-private lemma bijective_comp_map_extClass_comp {P : AbFunctor C} (σ : P ⟶ W)
-    (c₁ : (ShortComplex.mk (Abelian.factorThruCoimage σ)
-      (cokernel.π (Abelian.factorThruCoimage σ)) (cokernel.condition _)).ShortExact)
-    (c₂ : (ShortComplex.mk (kernel.ι σ) (cokernel.π (kernel.ι σ))
-      (cokernel.condition (kernel.ι σ))).ShortExact)
-    {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
-    {F : AbFunctor E} (hσ : IsCohomEquiv F (Φ.map σ)) :
-    Bijective (comp (F := F) (TotalH.map Φ (comp c₁.extClass.toTotalH c₂.extClass.toTotalH))) := by
-  have hσ' : Bijective (pullbackAlong (G := F)
-      (Φ.map (cokernel.π (kernel.ι σ)) ≫ Φ.map (Abelian.factorThruCoimage σ))) := by
-    rw [← Φ.map_comp, Abelian.coimage.fac]
-    exact hσ.bijective_pullbackAlong
-  have hσ_comp : Bijective ((pullbackAlong (G := F) (Φ.map (cokernel.π (kernel.ι σ)))).comp
-      (pullbackAlong (Φ.map (Abelian.factorThruCoimage σ)))) := by
-    simpa only [AddMonoidHom.coe_comp, Function.comp_def, pullbackAlong_pullbackAlong] using hσ'
-  -- The connecting maps of the two image sequences compose to a bijection.
-  have h_tri := bijective_of_two_triangles (exact_triangle (c₁.map_of_exact Φ) F)
-    (exact_triangle (c₂.map_of_exact Φ) F) hσ_comp
-  -- `using!`: the image of an extension class under `Φ` is the class of the image sequence only
-  -- up to unfolding `ShortComplex.map` (`Ext.mapExactFunctor_extClass`).
-  simpa [funext (map_comp_assoc _), Ext.mapExactFunctor_extClass] using! h_tri
-
-/-- Given `i : W' ⟶ W` mono with `δ' ≫ i = i ≫ δ`, let `σ = pushout.desc i δ h_comm`, let
-`ι = Abelian.factorThruCoimage σ`, and let `ω` be the product of the extension classes of the two
-halves of `0 → ker σ → P → W → coker ι → 0`. Any factorisations `cokernel.π ι ≫ j = q` and
-`y ≫ u = ε` with `ω ∘ u^* = j^* ∘ η` form a Toda cancellation (`IsTodaCancellation`). -/
-private lemma isTodaCancellation_of_pushout_desc {X Y : AbFunctor C}
-    {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : W ⟶ W} (h_comm : δ' ≫ i = i ≫ δ)
-    {q : W ⟶ X} {η : H X Y 2} {ε : Z₀ ⟶ Y} :
-    let σ : pushout δ' i ⟶ W := pushout.desc i δ h_comm
-    let ι : Abelian.coimage σ ⟶ W := Abelian.factorThruCoimage σ
-    let c₁ : (ShortComplex.mk ι (cokernel.π ι) (cokernel.condition ι)).ShortExact :=
-      ShortExact.mk (exact_cokernel ι)
-    let c₂ : (ShortComplex.mk (kernel.ι σ) (cokernel.π (kernel.ι σ))
-        (cokernel.condition (kernel.ι σ))).ShortExact :=
-      ShortExact.mk (exact_cokernel (kernel.ι σ))
-    let ω : TotalH (cokernel ι) (kernel σ) := comp c₁.extClass.toTotalH c₂.extClass.toTotalH
-    ∀ {j : cokernel ι ⟶ X} {y : Z₀ ⟶ kernel σ} {u : kernel σ ⟶ Y},
-      cokernel.π ι ≫ j = q → y ≫ u = ε →
-      comp ω (homClass u) = comp (homClass j) η.toTotalH →
-      IsTodaCancellation i δ q η ε j y ω := by
-  intro σ ι c₁ c₂ ω j y u hj hyu h_class
-  -- The product with `ω` is bijective because `σ` is an equivalence for `F`.
-  have h_bij {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
-      {F : AbFunctor E} (h_acyclic : ∀ k : ℕ, Subsingleton (H (Φ (cokernel i)) F k)) :
-      Bijective (comp (F := F) (TotalH.map Φ ω)) :=
-    bijective_comp_map_extClass_comp σ c₁ c₂ Φ (isCohomEquiv_pushout_desc h_comm Φ h_acyclic)
-  refine ⟨?_, ?_, ?_⟩
-  · -- `e` kills the image of `σ`, so it factors through the cokernel.
-    intro Q R e r s hi hδ hr
-    have h_ι_e : ι ≫ e = 0 := by
-      refine coequalizer.hom_ext ?_
-      ext1 <;> simp [ι, σ, hi, hδ]
-    exact ⟨cokernel.desc ι e h_ι_e,
-      coequalizer.hom_ext (by rw [cokernel.π_desc_assoc, hr, ← reassoc_of% hj])⟩
-  · -- Cancel `ω` in `j^* (η m) = ω s` to get `s = u^* m`, then `ε = y ≫ u`.
-    intro E _ Φ _ F h_acyclic m s hs
-    have h_nat : comp (TotalH.map Φ ω) (homClass (Φ.map u)) =
-        pullbackAlong (Φ.map j) (TotalH.map Φ η.toTotalH) := by
-      simpa only [TotalH.map_comp, map_homClass] using congr(TotalH.map Φ $h_class)
-    have hs_eq : pullbackAlong (Φ.map u) m = s :=
-      (h_bij Φ h_acyclic).1 ((comp_assoc_of_sq h_nat m).trans hs)
-    rw [← hs_eq, pullbackAlong_pullbackAlong, ← Φ.map_comp, hyu]
-  · exact fun Φ _ _ h_acyclic ↦ (h_bij Φ h_acyclic).2
+private lemma map_eq_totalExt {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E)
+    [IsExactFunctor Φ] {N F : AbFunctor C} :
+    (TotalH.map Φ : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) = TotalExt.map Φ :=
+  DirectSum.addHom_ext fun _ x ↦ by simp [TotalH.map_def, TotalExt.map_of]
 
 /-- Lemma on squares, for short exact `S`, `T`: let `i` be mono with `δ' ≫ i = i ≫ δ`, `z ≫ δ = 0`,
 `f : W ⟶ S.X₂` with `δ ≫ f = 0` and `i ≫ f = α₁ ≫ S.f`, and `α` with `α ≫ T.g = α₁ ≫ n` and
@@ -576,47 +479,15 @@ lemma exists_isTodaCancellation {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : 
     ∃ (B K : AbFunctor C) (j : B ⟶ S.X₃) (y : Z₀ ⟶ K) (ω : TotalH B K),
       IsTodaCancellation i δ (f ≫ S.g) (hS.extClass.comp (H.map T.X₁ n 1 hT.extClass) rfl)
         (z ≫ κ) j y ω := by
-  -- Let `σ` be the map `(i, δ)` out of the pushout `P` of `δ'` and `i`. Then `ω` is the class
-  -- of `0 → ker σ → P → W → coker → 0`, the product of the classes of its halves `c₁`, `c₂`.
-  let σ : pushout δ' i ⟶ W := pushout.desc i δ h_comm
-  let ι : Abelian.coimage σ ⟶ W := Abelian.factorThruCoimage σ
-  have c₁ : (ShortComplex.mk ι (cokernel.π ι) (cokernel.condition ι)).ShortExact :=
-    ShortExact.mk (exact_cokernel ι)
-  have c₂ : (ShortComplex.mk (kernel.ι σ) (cokernel.π (kernel.ι σ))
-      (cokernel.condition (kernel.ι σ))).ShortExact :=
-    ShortExact.mk (exact_cokernel (kernel.ι σ))
-  let ω : TotalH (cokernel ι) (kernel σ) := comp c₁.extClass.toTotalH c₂.extClass.toTotalH
-  have := hS.mono_f
-  have := hT.mono_f
-  -- `f` maps `c₁` to `S`: it restricts to `β` on the coimage of `σ` and induces `j` on the
-  -- cokernel.
-  have hδα₁ : δ' ≫ α₁ = i ≫ 0 := by simp [← cancel_mono S.f, reassoc_of% h_comm, hα₁, hδf]
-  have h_square :
-      CommSq (pushout.desc α₁ 0 hδα₁) (cokernel.π (kernel.ι σ)) S.f (ι ≫ f) :=
-    ⟨by ext1 <;> simp [ι, σ, hα₁, hδf]⟩
-  let β : Abelian.coimage σ ⟶ S.X₁ := h_square.lift
-  have hβ : cokernel.π (kernel.ι σ) ≫ β = pushout.desc α₁ 0 hδα₁ := h_square.fac_left
-  have hβf : β ≫ S.f = ι ≫ f := h_square.fac_right
-  let j : cokernel ι ⟶ S.X₃ := cokernel.desc ι (f ≫ S.g) (by simp [← reassoc_of% hβf])
-  -- `τ = (α, κ ≫ T.f)` maps `c₂` to `T`: it lies over `β ≫ n` and restricts to `u` on the kernel.
-  let τ : pushout δ' i ⟶ T.X₂ := pushout.desc α (κ ≫ T.f) hα
-  have hτ : τ ≫ T.g = cokernel.π (kernel.ι σ) ≫ β ≫ n := by
-    ext1 <;> simp [τ, hn, reassoc_of% hβ]
-  obtain ⟨u, hu⟩ : ∃ u : kernel σ ⟶ T.X₁, u ≫ T.f = kernel.ι σ ≫ τ :=
-    hT.exact.lift' (kernel.ι σ ≫ τ) (by simp [hτ])
-  let y : Z₀ ⟶ kernel σ := kernel.lift σ (z ≫ pushout.inr δ' i) (by simp [σ, hz])
-  have hyu : y ≫ u = z ≫ κ := by simp [← cancel_mono T.f, y, τ, hu]
-  -- Naturality of the classes of `c₁` and `c₂` gives `j^* η = ω u`.
-  have h_nat₁ : c₁.extClass.comp (Ext.mk₀ β) (add_zero 1) =
-      (Ext.mk₀ j).comp hS.extClass (zero_add 1) :=
-    c₁.extClass_naturality hS ⟨β, f, j, hβf, (cokernel.π_desc ..).symm⟩
-  have h_nat₂ : c₂.extClass.comp (Ext.mk₀ u) (add_zero 1) =
-      (Ext.mk₀ (β ≫ n)).comp hT.extClass (zero_add 1) :=
-    c₂.extClass_naturality hT ⟨u, τ, β ≫ n, hu, hτ⟩
-  have h_class : comp ω (homClass u) =
-      comp (homClass j) (hS.extClass.comp (H.map T.X₁ n 1 hT.extClass) rfl).toTotalH := by
-    simp [ω, j, H.map, h_nat₂, ← Ext.comp_assoc (h₁₂ := zero_add 1), comp_of, ← h_nat₁]
-  exact ⟨_, _, j, y, ω, isTodaCancellation_of_pushout_desc h_comm (cokernel.π_desc ..) hyu h_class⟩
+  obtain ⟨B, K, j, y, ω, h⟩ := TotalExt.exists_isTodaCancellation.{2, 2, 1, 2, 1, 2}
+    h_comm z hz hS hT f α κ n α₁ hα₁ hδf hα hn
+  refine ⟨B, K, j, y, ω, h.exists_lift, ?_, ?_⟩
+  · intro E _ Φ _ F h_acyclic m s h_eq
+    simp only [pullbackAlong, comp_eq_totalExt, map_eq_totalExt] at h_eq ⊢
+    exact h.pullback_eq Φ h_acyclic m s h_eq
+  · intro E _ Φ _ F h_acyclic
+    rw [comp_eq_totalExt, map_eq_totalExt]
+    exact h.surjective Φ h_acyclic
 
 section
 
