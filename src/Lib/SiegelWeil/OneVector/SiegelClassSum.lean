@@ -565,6 +565,84 @@ noncomputable def New.normDensity (Φ₀ : (κ → 𝔸f E) → NNReal) (α : �
   ∫ z : selfAdjoint (𝔸f E), ∫ x : κ → 𝔸f E,
     (ψf E ((2⁻¹ : E) * (z.val * (star x ⬝ᵥ x - α))) : ℂ) ∂volume.withDensity fun x ↦ Φ₀ x
 
+/-- Pointwise evaluation of the squared norm of the scaled, shifted vacuum function as the
+archimedean Gaussian times the coset indicator of `z + u • Ô ^ κ`. -/
+private lemma New.SiegelWeil.norm_sq_vacuumFn_eq_gaussian_mul_cosetIndicator [WeilData E]
+    [DecidableEq κ] (u : (𝔸f E)ˣ) (z : κ → 𝔸f E) (t : (𝔸 E)ˣ)
+    (ht : (t : 𝔸 E) = (fun w : InfinitePlace E ↦ (√(2 * π * (Φ w j).im)⁻¹ : ℂ),
+      (WeilData.α * u⁻¹).val))
+    (x : Matrix κ Unit (𝔸 E)) :
+    (‖vacuumFn ((t : 𝔸 E) • (matrixToVec x + fun i ↦ (0, -z i.1)))‖ : ℂ) ^ 2 =
+      cexp (-∑ v : InfinitePlace E, ((star (xᵀ ()) ⬝ᵥ xᵀ ()).1 v).re) *
+        cosetIndicator Set.univ u z fun i : κ ↦ (x i ()).2 := by
+  classical
+  simp only [vacuumFn, ht, mul_assoc, _root_.mul_inv_rev, inv_pos, im_pos, le_of_lt, sqrt_mul,
+    sqrt_inv, pi_pos, ofReal_mul, ofReal_inv, Units.val_mul, Pi.smul_apply, Pi.add_apply,
+    matrixToVec, smul_eq_mul, mul_add, Prod.mk_mul_mk, mul_zero, mul_neg, fst_add, fst_mul,
+    Pi.mul_apply, Pi.zero_apply, add_zero, Complex.norm_mul, norm_inv, norm_real,
+    Real.norm_eq_abs, mul_pow, inv_pow, sq_abs, sq_sqrt, ofNat_pos, ne_eq, ne_of_gt,
+    not_false_eq_true, mul_inv_cancel_left₀, sum_prod_type, univ_unique, PUnit.default_eq_unit,
+    sum_singleton, sum_comm (γ := κ), ofReal_exp, ofReal_neg, ofReal_sum, ofReal_ofNat,
+    Complex.exp_neg, snd_add, snd_mul, Units.inv_mul_cancel_left, Prod.forall, Unique.forall_iff,
+    star_add, star_mul', star_neg, mul_sum, mul_ite, apply_ite norm, norm_exp, re_sum, mul_re,
+    inv_re, re_ofNat, normSq_ofNat, div_self_mul_self', ofReal_re, inv_im, im_ofNat, neg_zero,
+    zero_div, ofReal_im, sub_eq_add_neg, Circle.norm_coe, mul_one, norm_zero, ← ofReal_pow,
+    ite_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, Order.lt_two_iff, _root_.zero_le, zero_pow,
+    dotProduct, Pi.star_apply, fst_sum, fst_star, Finset.sum_apply, Complex.star_def, conj_mul',
+    transpose_apply, boxIndicator_apply, smul_add, smul_neg, mem_integralBox, idem_univ,
+    Pi.neg_apply, one_mul]
+  split_ifs
+  · simp [Complex.ofReal_exp]
+  · simp
+
+/-- Realizes the archimedean Gaussian times a single coset indicator `cosetIndicator Set.univ u z`
+as `mixedValue` of a Heisenberg translate of `ω g vacElem` for an adapted element `g`. -/
+private lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul_cosetIndicator [WeilData E]
+    [DecidableEq κ] (u : (𝔸f E)ˣ) (z : κ → 𝔸f E) :
+    ∃ f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)), ∀ x : Matrix κ Unit (𝔸 E),
+      mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) x f =
+        cexp (-∑ v : InfinitePlace E, ((star (xᵀ ()) ⬝ᵥ xᵀ ()).1 v).re) *
+          cosetIndicator Set.univ u z fun i : κ ↦ (x i ()).2 := by
+  classical
+  -- A coset comes from a translate of `ω g vacElem` with `g` adapted to `star t` for a scalar `t`,
+  -- which is `u⁻¹` up to `WeilData.α` at the finite places and scales the vacuum to the Gaussian
+  -- at infinity.
+  obtain ⟨t, ht⟩ : IsUnit ((fun w ↦ √(2 * π * (Φ w j).im)⁻¹, (WeilData.α * u⁻¹).val) : 𝔸 E) :=
+    Prod.isUnit_iff.mpr ⟨Pi.isUnit_iff.mpr fun w ↦ isUnit_iff_ne_zero.mpr <|
+      Complex.ofReal_ne_zero.mpr
+        (Real.sqrt_pos.mpr (inv_pos.mpr (by positivity [im_pos w]))).ne',
+      (WeilData.α * u⁻¹).isUnit⟩
+  let D := (hyperbolicSplitting E Unit).homSource (stdSpace E κ)
+  let s : GL (κ × Unit) (𝔸 E) := Units.map (Matrix.scalar (κ × Unit)).toMonoidHom (star t)
+  obtain ⟨g, hg, -⟩ := D.exists_isAdapted_and_frame_eq s
+  let V := (hyperbolicSpace E Unit).hom (stdSpace E κ)
+  obtain ⟨c, hc, h_vac⟩ : ∃ c : ℂ, c ≠ 0 ∧ ∀ x : κ × Unit → 𝔸 E,
+    Splitting.slice x (V.ω g V.vacElem) =
+      (c * (‖vacuumFn ((s : Matrix (κ × Unit) (κ × Unit) (𝔸 E))ᴴ *ᵥ x)‖ : ℂ) ^ 2) •
+        ((stdSpace E Empty).hom (stdSpace E κ)).vacElem :=
+    hg.slice_omega_vacElem
+  refine ⟨c⁻¹ • ϱ _ (D.lAdelic *ᵥ fun i ↦ (0, -z i.1)) (ω _ g (vacElem _)), fun x ↦ ?_⟩
+  -- The source term is the mixed term at `x` read as a vector, which `h_vac` evaluates.
+  have h_source : (hyperbolicSplitting E Unit).homSlice (stdSpace E κ) x =
+      D.slice (matrixToVec x) := by
+    simpa using (hyperbolicSplitting E Unit).homSlice_eq_slice (stdSpace E κ) x
+  have hs : (s : Matrix (κ × Unit) (κ × Unit) (𝔸 E))ᴴ = (t : 𝔸 E) • 1 := by
+    have hval : (s : Matrix (κ × Unit) (κ × Unit) (𝔸 E)) = (star t : 𝔸 E) • 1 :=
+      Matrix.ext fun i j ↦ by
+        simp [s, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
+    rw [hval, conjTranspose_smul, conjTranspose_one, star_star]
+  have hvac0 : ((stdSpace E Empty).hom (stdSpace E κ)).vacElem 0 = 1 :=
+    vacElem_apply_of_isEmpty _ _
+  dsimp only [mixedValue, ContinuousLinearMap.comp_apply]
+  rw [map_smul, map_smul, h_source, D.isMixedLaw_slice, mulVec_mulVec, mulVec_mulVec,
+    mulVec_mulVec, D.lCoord_mul_lAdelic, D.kCoord_mul_lAdelic, D.iCoord_mul_lAdelic,
+    one_mulVec, zero_mulVec, zero_mulVec,
+    ((stdSpace E Empty).hom (stdSpace E κ)).heisenbergRep.rho_zero_apply,
+    Heisenberg.beta_zero_right, one_smul, h_vac, hs, smul_mulVec, one_mulVec, map_smul,
+    theta_apply, hvac0, smul_eq_mul, smul_eq_mul, mul_one, ← mul_assoc, inv_mul_cancel₀ hc,
+    one_mul]
+  exact norm_sq_vacuumFn_eq_gaussian_mul_cosetIndicator u z t ht x
+
 /-- For every Schwartz–Bruhat function `Φ₀` on the finite vectors there is a test function `f` on
 `Hom` from the hyperbolic plane to `stdSpace E κ` (the space with form x*x) with the following
 property. Its value `mixedValue` at the column `x`, in the Schrödinger model attached to
@@ -583,74 +661,11 @@ lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul [WeilData E] [DecidableEq
       (LinearMap.pi fun x ↦
         (mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) x).toLinearMap).range
   -- `Φ₀` is a combination of cosets, so it is enough to treat these.
-  suffices coset_mem : ∀ (u : (𝔸f E)ˣ) (z : κ → 𝔸f E), cosetIndicator Set.univ u z ∈ S by
-    obtain ⟨f, hf⟩ : Φ₀ ∈ S :=
-      hΦ₀.mem_of_cosets S fun _ _ ↦ ⟨⊤, by simp, fun u z _ _ ↦ coset_mem u z⟩
-    exact ⟨f, fun x ↦ congrFun hf (replicateCol _ x)⟩
-  intro u z
-  -- A coset comes from a translate of `ω g vacElem` with `g` adapted to `star t` for a scalar `t`,
-  -- which is `u⁻¹` up to `WeilData.α` at the finite places and scales the vacuum to `γ` at
-  -- infinity.
-  obtain ⟨t, ht⟩ : IsUnit ((fun w ↦ √(2 * π * (Φ w j).im)⁻¹, (WeilData.α * u⁻¹).val) : 𝔸 E) :=
-    Prod.isUnit_iff.mpr ⟨Pi.isUnit_iff.mpr fun w ↦ isUnit_iff_ne_zero.mpr <|
-      Complex.ofReal_ne_zero.mpr
-        (Real.sqrt_pos.mpr (inv_pos.mpr (by positivity [im_pos w]))).ne',
-      (WeilData.α * u⁻¹).isUnit⟩
-  let D := (hyperbolicSplitting E Unit).homSource (stdSpace E κ)
-  let s : GL (κ × Unit) (𝔸 E) := Units.map (Matrix.scalar (κ × Unit)).toMonoidHom (star t)
-  obtain ⟨g, hg, -⟩ := D.exists_isAdapted_and_frame_eq s
-  let V := (hyperbolicSpace E Unit).hom (stdSpace E κ)
-  obtain ⟨c, hc, h_vac⟩ : ∃ c : ℂ, c ≠ 0 ∧ ∀ x : κ × Unit → 𝔸 E,
-    Splitting.slice x (V.ω g V.vacElem) =
-      (c * (‖vacuumFn ((s : Matrix (κ × Unit) (κ × Unit) (𝔸 E))ᴴ *ᵥ x)‖ : ℂ) ^ 2) •
-        ((stdSpace E Empty).hom (stdSpace E κ)).vacElem :=
-    hg.slice_omega_vacElem
-  refine ⟨c⁻¹ • ϱ _ (D.lAdelic *ᵥ fun i ↦ (0, -z i.1)) (ω _ g (vacElem _)), funext fun x ↦ ?_⟩
-  -- The source term is the mixed term at `x` read as a vector, which `h_vac` evaluates.
-  have h_source : (hyperbolicSplitting E Unit).homSlice (stdSpace E κ) x =
-      D.slice (matrixToVec x) := by
-    simpa using (hyperbolicSplitting E Unit).homSlice_eq_slice (stdSpace E κ) x
-  have hs : (s : Matrix (κ × Unit) (κ × Unit) (𝔸 E))ᴴ = (t : 𝔸 E) • 1 := by
-    have hval : (s : Matrix (κ × Unit) (κ × Unit) (𝔸 E)) = (star t : 𝔸 E) • 1 :=
-      Matrix.ext fun i j ↦ by
-        simp [s, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply]
-    rw [hval, conjTranspose_smul, conjTranspose_one, star_star]
-  suffices h_norm : (‖vacuumFn ((t : 𝔸 E) • (matrixToVec x + fun i ↦ (0, -z i.1)))‖ : ℂ) ^ 2 *
-        ((stdSpace E Empty).hom (stdSpace E κ)).vacElem 0 =
-      γ (xᵀ ()) * cosetIndicator Set.univ u z fun i ↦ (x i ()).2 by
-    change mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) x
-        (c⁻¹ • ϱ V (D.lAdelic *ᵥ fun i ↦ (0, -z i.1)) (V.ω g V.vacElem)) =
-      γ (xᵀ ()) * cosetIndicator Set.univ u z fun i ↦ (x i ()).2
-    dsimp only [mixedValue, ContinuousLinearMap.comp_apply]
-    rw [map_smul, map_smul, h_source, D.isMixedLaw_slice, mulVec_mulVec, mulVec_mulVec,
-      mulVec_mulVec, D.lCoord_mul_lAdelic, D.kCoord_mul_lAdelic, D.iCoord_mul_lAdelic,
-      one_mulVec, zero_mulVec, zero_mulVec,
-      ((stdSpace E Empty).hom (stdSpace E κ)).heisenbergRep.rho_zero_apply,
-      Heisenberg.beta_zero_right, one_smul, h_vac, hs, smul_mulVec, one_mulVec, map_smul,
-      theta_apply]
-    simpa only [smul_eq_mul, inv_mul_cancel_left₀ hc, mul_assoc] using h_norm
-  -- The vacuum is the indicator of `Ô` at the finite places and a Gaussian at infinity.
-  have hvac0 : ((stdSpace E Empty).hom (stdSpace E κ)).vacElem 0 = 1 :=
-    vacElem_apply_of_isEmpty _ _
-  rw [hvac0, mul_one]
-  simp only [vacuumFn, ht, mul_assoc, _root_.mul_inv_rev, inv_pos, im_pos, le_of_lt, sqrt_mul,
-    sqrt_inv, pi_pos, ofReal_mul, ofReal_inv, Units.val_mul, Pi.smul_apply, Pi.add_apply,
-    matrixToVec, smul_eq_mul, mul_add, Prod.mk_mul_mk, mul_zero, mul_neg, fst_add, fst_mul,
-    Pi.mul_apply, Pi.zero_apply, add_zero, Complex.norm_mul, norm_inv, norm_real,
-    Real.norm_eq_abs, mul_pow, inv_pow, sq_abs, sq_sqrt, ofNat_pos, ne_eq, ne_of_gt,
-    not_false_eq_true, mul_inv_cancel_left₀, sum_prod_type, univ_unique, PUnit.default_eq_unit,
-    sum_singleton, sum_comm (γ := κ), ofReal_exp, ofReal_neg, ofReal_sum, ofReal_ofNat,
-    Complex.exp_neg, snd_add, snd_mul, Units.inv_mul_cancel_left, Prod.forall, Unique.forall_iff,
-    star_add, star_mul', star_neg, mul_sum, mul_ite, apply_ite norm, norm_exp, re_sum, mul_re,
-    inv_re, re_ofNat, normSq_ofNat, div_self_mul_self', ofReal_re, inv_im, im_ofNat, neg_zero,
-    zero_div, ofReal_im, sub_eq_add_neg, Circle.norm_coe, mul_one, norm_zero, ← ofReal_pow,
-    ite_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, Order.lt_two_iff, _root_.zero_le, zero_pow,
-    dotProduct, Pi.star_apply, fst_sum, fst_star, Finset.sum_apply, Complex.star_def, conj_mul',
-    transpose_apply, boxIndicator_apply, smul_add, smul_neg, mem_integralBox, idem_univ,
-    Pi.neg_apply, one_mul, γ]
-  split_ifs
-  · simp [Complex.ofReal_exp]
-  · simp
+  obtain ⟨f, hf⟩ : Φ₀ ∈ S :=
+    hΦ₀.mem_of_cosets S fun _ _ ↦ ⟨⊤, by simp, fun u z _ _ ↦ by
+      obtain ⟨f, hf⟩ := exists_mixedValue_eq_gaussian_mul_cosetIndicator u z
+      exact ⟨f, funext hf⟩⟩
+  exact ⟨f, fun x ↦ congrFun hf (replicateCol _ x)⟩
 
 /-- Laplace's integral for 1/Γ: for an integer k ≥ 1 and real x ≥ 0, the integral over real z of
 e^{2πixz} (1 + 2πiz)^{−(k+1)} equals x^k e^{−x} / k!. -/
