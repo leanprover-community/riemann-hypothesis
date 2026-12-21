@@ -87,6 +87,17 @@ private lemma wellFounded_support_lt {A V ι : Type*} [CommRing A] [AddCommGroup
     WellFounded (InvImage (· < ·) fun v : V ↦ (b v).support) :=
   InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
 
+/-- Support containment is equivalent to preserving all the zero coordinates of the larger vector. -/
+private lemma support_subset_iff_zero {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) {w y : V} :
+    (b y).support ⊆ (b w).support ↔ ∀ i : ι, b w i = 0 → b y i = 0 := by
+  constructor
+  · intro h i hwi
+    by_contra hyi
+    exact (Finsupp.mem_support_iff.mp (h (Finsupp.mem_support_iff.mpr hyi))) hwi
+  · intro h i hi
+    exact Finsupp.mem_support_iff.mpr fun hwi ↦ (Finsupp.mem_support_iff.mp hi) (h i hwi)
+
 /-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
 shrinks the support. -/
 private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
@@ -106,7 +117,7 @@ private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCom
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0)
     {w : V} (hw : w ∈ W) (hw₀ : w ≠ 0) :
-    ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
+    ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ (b u).support ⊆ (b w).support := by
   induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     by_contra h_none
     -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
@@ -117,10 +128,12 @@ private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCom
       by_contra h_ne
       apply h_none
       have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
-      obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (support_elim_lt b h_supp hk)
+      have h_smaller := support_elim_lt b h_supp hk
+      obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ h_smaller
         (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
-      exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
-    exact h_none (h_exists_pivot w hw hw₀ h_prop)
+      exact ⟨u, hu, h_one, hu_supp.trans h_smaller.le⟩
+    obtain ⟨u, hu, h_one, h_supp⟩ := h_exists_pivot w hw hw₀ h_prop
+    exact h_none ⟨u, hu, h_one, (support_subset_iff_zero b).2 h_supp⟩
 
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
@@ -136,8 +149,9 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
   induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     obtain rfl | hw₀ := eq_or_ne w 0
     · exact zero_mem _
-    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ :=
+    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_subset⟩ :=
       exists_pivot_of_proportional b h_exists_pivot hw hw₀
+    have h_supp := (support_subset_iff_zero b).1 h_subset
     -- If `b w k = 0` then `1 = b u k = 0` in `A`, which would force `w = 0`.
     have hwk : b w k ≠ 0 := fun h_zero ↦
       hw₀ (by rw [← one_smul A w, ← hk, h_supp k h_zero, zero_smul])
