@@ -530,25 +530,23 @@ theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (
       (card C - card R < (s : ℤ) * T.centeredParam l r ∧ T.IsMatchedPair l l' r c) ∨
       (∃ d : C, ε' d = ε' c ∧ s * l' d < s * l' c ∧ T.IsMatchedPair l l' r d) ∨
       ∃ a : R, ε a = ε r ∧ s * l r < s * l a ∧ T.IsMatchedPair l l' a c := by
-  refine or_iff_not_imp_left.2 fun _ ↦ ?_
-  -- Row `r` is matched with a column `d`, and the variable `(r, d)` has the sign `s`.
-  have r_not_free : ¬|T.centeredParam l r| < card R - card C := by grind [Units.val_neg]
-  obtain ⟨d, hrd⟩ : ∃ d : C, T.IsMatchedPair l l' r d := (hm.left r).resolve_right r_not_free
-  have sign_rd : T.varSign (r, d) = s := by grind [Units.val_neg, Units.ext_iff]
-  have block_d : ε' d = ε' c := mul_left_cancel (sign_rd.trans hs.symm)
-  have r_large : |(card R - card C : ℤ)| < s * T.centeredParam l r := by
-    simpa only [sign_rd] using hrd.2
-  obtain h_lt | h_eq | _ := lt_trichotomy (s * l' d) (s * l' c)
-  · exact .inr (.inl ⟨d, block_d, h_lt, hrd⟩)
-  · obtain rfl : d = c := hm.hasGap_column.injective (mul_left_cancel₀ s.ne_zero h_eq)
-    exact .inl ⟨((le_abs_self _).trans_eq (abs_sub_comm _ _)).trans_lt r_large, hrd⟩
-  · -- The parameter of column `c` is further out than that of `d`, so `c` is matched too.
-    have c_not_free : ¬|T.swap.centeredParam l' c| < card C - card R := by grind
-    obtain ⟨a, hac⟩ : ∃ a : R, T.IsMatchedPair l l' a c := (hm.right c).resolve_right c_not_free
-    have a_above : s * l r < s * l a := by grind
-    have sign_ac : T.varSign (a, c) = s := by grind [Units.ext_iff]
-    have block_a : ε a = ε r := mul_left_cancel (mul_right_cancel (sign_ac.trans hs.symm))
-    exact .inr (.inr ⟨a, block_a, a_above, hac⟩)
+  have hsign : ε r * (T.globalSign * ε' c) = s := by
+    rw [mul_left_comm, ← mul_assoc]
+    exact hs
+  -- `toTauCetiMatching` puts columns first. Swap back and reverse the comparison of
+  -- column parameters, since the matching uses `-l'`.
+  have h := hm.toTauCetiMatching.symm.lt_or_exists_isMatchedPair r c
+  simp only [hsign, Units.val_neg, TauCeti.DiscreteSeries.shiftedEntry_def, Pi.neg_apply,
+    mul_neg, neg_lt_neg_iff] at h
+  refine h.imp_right ?_
+  rintro (hrc | ⟨d, hd, hlt, hrd⟩ | ⟨a, ha, hlt, hac⟩)
+  · -- For a direct match, the extra bound follows from the absolute gap in `IsMatchedPair`.
+    have hpair := (isMatchedPair_iff_tauCeti r c).2 hrc.symm
+    refine .inl ⟨?_, hpair⟩
+    rw [← hs]
+    exact ((le_abs_self _).trans_eq (abs_sub_comm _ _)).trans_lt hpair.2
+  · exact .inr (.inl ⟨d, mul_left_cancel hd, hlt, (isMatchedPair_iff_tauCeti r d).2 hrd.symm⟩)
+  · exact .inr (.inr ⟨a, ha, hlt, (isMatchedPair_iff_tauCeti a c).2 hac.symm⟩)
 
 /-- Let `l`, `l'` match and let row `a` be matched with column `c`. If `F` is an eigenvector of the
 polarisation `∑ X_ad ∂_rd` from row `r` to row `a`, summed over the columns `d` where `(r, d)` has
