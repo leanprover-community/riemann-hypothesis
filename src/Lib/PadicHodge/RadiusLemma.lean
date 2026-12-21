@@ -5,6 +5,8 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.RingTheory.PowerSeries.Adic.Hom
+import TauCeti.RingTheory.PowerSeries.Matrix.CongruenceSpan
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.Kisin.Bicommutant
 import Lib.PadicHodge.Kisin.PeriodMatrixBasis
@@ -165,33 +167,11 @@ lemma exists_z_pow_eq {n N : ℕ} (h_le : c.e * n ≤ N) :
   obtain ⟨y, hy⟩ : (p : Amax) ^ n ∣ algebraMap Ainf Amax c.z ^ N := by grw [p_dvd, ← pow_mul, h_le]
   exact ⟨y, by simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap Amax BPlus) hy⟩
 
-/-- Truncation of a power series at order `D`, evaluated at `X = z ^ N / p ^ 2`: after clearing the
-denominator `p ^ (2 * D)` the truncation lies in `S` and the tail is a multiple of `z ^ (N * D)`. -/
-lemma exists_p_pow_mul_ev_eq_add_z_pow_mul {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
-    (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (D : ℕ) (G : c.S⟦X⟧) :
-    ∃ s : c.S, ∃ G' : c.S⟦X⟧,
-      p ^ (2 * D) * ev G = ainfToBPlus s + ainfToBPlus c.z ^ (N * D) * ev G' := by
-  induction D with
-  | zero => exact ⟨0, G, by simp⟩
-  | succ D ih =>
-    -- Move the constant term of `G'` into `s`; the factor `p ^ 2` turns `ev X` into `z ^ N`.
-    obtain ⟨s, G', hs⟩ := ih
-    refine ⟨p ^ 2 * (s + constantCoeff G' * c.z ^ (N * D)), .mk fun i ↦ coeff (i + 1) G', ?_⟩
-    rw [G'.eq_X_mul_shift_add_const] at hs
-    linear_combination (norm :=
-      (simp [pow_mul, hX, C_eq_algebraMap, Subalgebra.algebraMap_def, sub_eq_zero]
-       ring) ) p ^ 2 * hs
-
-/-- Values of `ev` at `X = z ^ N / p ^ 2` are fixed by the projection onto `S_B`. -/
-lemma extendedCoord_oneIndex_ev {N : ℕ} (hN : 0 < N) {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
-    (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (G : c.S⟦X⟧) :
-    c.extendedCoord c.oneIndex (ev G) = ev G := by
-  -- The projection fixes the truncations, so the difference is divisible by every power of `z`.
-  refine sub_eq_zero.mp (c.eq_zero_of_z_pow_dvd fun n ↦ ?_)
-  obtain ⟨s, G', hs⟩ := exists_p_pow_mul_ev_eq_add_z_pow_mul hX n G
-  grw [Nat.le_mul_of_pos_left n hN, ← (isUnit_p.pow (2 * n)).dvd_mul_left]
-  simp [mul_sub, ← map_p_pow_mul, hs, _root_.dvd_sub, extendedCoord_oneIndex_eq_self, pow_mem,
-    extendToBPlus_mul]
+/-- Any multiple of `z` in `BPlus` generates a Hausdorff adic topology. -/
+private lemma isHausdorff_span_of_z_dvd {x : BPlus} (hx : ainfToBPlus c.z ∣ x) :
+    IsHausdorff (span {x}) BPlus :=
+  ⟨fun _ hy ↦ c.eq_zero_of_z_pow_dvd fun n ↦ by
+    grw [hx, (TauCeti.sModEq_span_singleton_pow_iff ..).mp (hy n), sub_zero]⟩
 
 /-- The vectors `y` over `S` for which `M y` is congruent modulo `E ^ A` to a vector with entries
 in `ℕ`. -/
@@ -206,25 +186,6 @@ lemma mem_natCongruentSet {M : Matrix d d BPlus} {A : ℕ} {y : d → c.S} :
 
 variable [DecidableEq d]
 
-omit [Fintype d] [DecidableEq d] in
-/-- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element of `S` when `ev` evaluates
-at `X = z ^ N / p ^ 2` with values in `Amax` and `e * A ≤ N * δ`. -/
-private lemma exists_E_pow_dvd_sub_pow_mul_ev {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
-    {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (h_ev : ∀ G : c.S⟦X⟧, ev G = algebraMap Amax BPlus (ev₀ G))
-    (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) {A δ : ℕ} (h_le : c.e * A ≤ N * δ) (G : c.S⟦X⟧) :
-    ∃ s : c.S, ainfToBPlus c.E ^ A ∣ ainfToBPlus s - p ^ (2 * δ) * ev G := by
-  -- The tail of the truncation lies in `p ^ A * Amax` and is fixed by the projection, and `p ^ A`
-  -- times the projection of an element of `Amax` lies in `S + E ^ A * S_B`
-  -- (`exists_pow_mul_extendedCoord_eq_add`).
-  obtain ⟨y, hy⟩ := exists_z_pow_eq h_le
-  obtain ⟨s, G', hs⟩ := exists_p_pow_mul_ev_eq_add_z_pow_mul hX δ G
-  obtain ⟨a, w, -, ha⟩ :=
-    c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul (y * ev₀ G') A
-  have h_tail : ainfToBPlus c.z ^ (N * δ) * ev G' = ainfToBPlus a + ainfToBPlus c.E ^ A * w := by
-    rw [← extendedCoord_oneIndex_ev hN hX G', ← c.extendToBPlus_mul _ (by simp [pow_mem]), hy]
-    simpa [mul_assoc, map_p_pow_mul, h_ev] using ha
-  exact ⟨s + a, by simp [hs, h_tail]⟩
-
 /-- Let `ev` evaluate at `X = z ^ N / p ^ 2` with values in `Amax`, and let `V` be a unit over
 `S⟦X⟧`. For `e * A ≤ N * δ`, the `y` with `ev V y` congruent to a vector in `ℕ ^ d` modulo `E ^ A`
 span a submodule that contains `p ^ (4 * δ) • S ^ d`. -/
@@ -233,40 +194,27 @@ lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →�
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (V : (Matrix d d c.S⟦X⟧)ˣ) {A δ : ℕ}
     (h_le : c.e * A ≤ N * δ) (x : d → c.S) :
     p ^ (4 * δ) • x ∈ Submodule.span c.S (natCongruentSet c (V.val.map ev) A) := by
-  -- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element `s G` of `S`.
-  choose s hs using exists_E_pow_dvd_sub_pow_mul_ev hN h_ev hX h_le
-  refine Submodule.mem_span.mpr fun L hL ↦ ?_
-  simp_rw [natCongruentSet, ← mem_span_singleton, ← Ideal.Quotient.eq] at hs hL
-  -- `f` evaluates matrices modulo `E ^ A`, and `g` reduces matrices over `S`.
-  let f : Matrix d d (c.S)⟦X⟧ →+* Matrix d d (BPlus ⧸ span {ainfToBPlus c.E ^ A}) :=
-    ((Ideal.Quotient.mk (span {ainfToBPlus c.E ^ A})).comp ev.toRingHom).mapMatrix (m := d)
-  let g : Matrix d d c.S →+* Matrix d d (BPlus ⧸ span {ainfToBPlus c.E ^ A}) := f.comp C.mapMatrix
-  have g_map (F : Matrix d d c.S⟦X⟧) : g (F.map s) = p ^ (2 * δ) • f F := by
-    ext i j
-    simpa [f, g, C_eq_algebraMap, Subalgebra.algebraMap_def] using hs (F i j)
-  -- If `V * M` is congruent to a scalar in `ℕ`, the columns of `M` are among the generators.
-  have mem_of_scalar (M : Matrix d d c.S) (r : ℕ) (h_scalar : f V * g M = r) (y : d → c.S) :
-      M *ᵥ y ∈ L := by
-    have h_cols : Set.range M.col ⊆ (L : Set (d → c.S)) := by
-      refine Set.range_subset_iff.mpr fun k ↦ hL ⟨col (r : Matrix d d ℕ) k, fun i ↦ ?_⟩
-      simpa [f, g, Matrix.mul_apply, mulVec, dotProduct, Matrix.natCast_apply, apply_ite,
-        C_eq_algebraMap, Subalgebra.algebraMap_def] using congrFun₂ h_scalar i k
-    exact (range_mulVecLin M).trans_le (L.span_le.mpr h_cols) ⟨y, rfl⟩
-  -- `M` and `M'` approximate `p ^ (2 * δ) • V⁻¹` and `p ^ (2 * δ) • V`, so `V * M ≡ p ^ (2 * δ)`
-  -- and `V * (p ^ (4 * δ) - M * M') ≡ 0`; `p ^ (4 * δ) • x` is a combination of the columns of
-  -- `M` and of `p ^ (4 * δ) - M * M'`.
-  let M : Matrix d d c.S := V⁻¹.val.map s
-  let M' : Matrix d d c.S := V.val.map s
-  have hM : f V * g M = (p ^ (2 * δ) : ℕ) := by
-    -- Without `-nsmul_eq_mul` simp loops (maximum recursion depth); the scalar stays as in `g_map`.
-    simp [M, g_map, ← f.map_mul, -nsmul_eq_mul, ← nsmul_one]
-  have hMM' : f V * g (p ^ (4 * δ) • 1 - M * M') = (0 : ℕ) := by
-    simp [M, M', g_map, ← f.map_mul, -nsmul_eq_mul, ← nsmul_one, smul_smul, ← pow_add,
-      ← add_mul]
-  have h_smul_eq_add : p ^ (4 * δ) • x = (p ^ (4 * δ) • 1 - M * M') *ᵥ x + M *ᵥ M' *ᵥ x := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec, sub_add_cancel]
-  rw [h_smul_eq_add]
-  exact add_mem (mem_of_scalar _ 0 hMM' x) (mem_of_scalar M _ hM _)
+  have : IsHausdorff (span {algebraMap c.S BPlus (c.z ^ N)}) BPlus :=
+    c.isHausdorff_span_of_z_dvd (by rw [map_pow]; exact dvd_pow_self _ hN.ne')
+  obtain ⟨y, hy⟩ := exists_z_pow_eq h_le
+  have h_tail (G : c.S⟦X⟧) :
+      ∃ a : c.S, algebraMap c.S BPlus a - algebraMap c.S BPlus (c.z ^ N) ^ δ * ev G ∈
+        span {ainfToBPlus c.E ^ A} := by
+    obtain ⟨a, w, -, ha⟩ :=
+      c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul (y * ev₀ G) A
+    have h_fix := ev.map_eval_eq_of_isUnit_of_isHausdorff (q := (p : c.S) ^ 2) (z := c.z ^ N)
+      (by rw [map_pow, map_pow, map_natCast]; exact hX) (by simp [isUnit_p])
+      (c.extendedCoord c.oneIndex) (c.extendedCoord_oneIndex_eq_self (one_mem _)) G
+    rw [← map_p_pow_mul, map_mul (algebraMap Amax BPlus), ← h_ev, ← mul_assoc, ← hy,
+      c.extendToBPlus_mul _ (pow_mem (ainfToBPlus_mem_bicommutant _) _), h_fix] at ha
+    exact ⟨a, mem_span_singleton.mpr ⟨-w, by simp [← pow_mul, Subalgebra.algebraMap_def, ha]⟩⟩
+  have hset : natCongruentSet c (V.val.map ev) A =
+      Matrix.natCongruentSet c.S (V.val.map ev) (span {ainfToBPlus c.E ^ A}) :=
+    Set.ext fun _ ↦ by
+      simp [mem_natCongruentSet, mem_span_singleton, Function.comp_def, Subalgebra.algebraMap_def]
+  rw [hset, show 4 * δ = 2 * (2 * δ) by omega, pow_mul]
+  exact ev.pow_nsmul_mem_span_natCongruentSet_of_eval _ (z := c.z ^ N) (q := p ^ 2) (D := δ)
+    (by rw [map_pow, Nat.cast_pow]; exact hX) V h_tail x
 
 section RadiusStep
 
@@ -390,9 +338,7 @@ lemma exists_ev_eq_frobEnd_pow {l : ℕ}
     simpa [hX, (isUnit_p.pow 2).dvd_mul_left, -isUnit_map_iff] using
       dvd_pow_self (ainfToBPlus c.z) (NeZero.ne (p ^ l))
   -- Successive approximation in powers of `ev X`, for which `BPlus` is separated as `z ∣ ev X`.
-  have h_hausdorff : IsHausdorff (span {ev X}) BPlus := by
-    refine ⟨fun x hx ↦ c.eq_zero_of_z_pow_dvd fun n ↦ ?_⟩
-    grw [hz, (TauCeti.sModEq_span_singleton_pow_iff ..).mp (hx n), sub_zero]
+  have h_hausdorff : IsHausdorff (span {ev X}) BPlus := c.isHausdorff_span_of_z_dvd hz
   -- The family: `p ^ (n - v_p n! + 2) * φ ^ l (W' j)` for the rows `W'` over `S_B` such that
   -- `q • Y i - z ^ (n + 1) * W'` is a row over `Ainf`; row `i` of `W` is one, with `n = 0`.
   let Row : Type :=
