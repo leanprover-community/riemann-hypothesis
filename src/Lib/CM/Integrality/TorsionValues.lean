@@ -160,6 +160,8 @@ lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
   simp only [torsionValue, thetaShift_apply, zero_add, neg_zero, add_zero, map_zero,
     ← exp_natCast_mul, ← h_exponent, mul_comm (G u)]
 
+/-- Raising `G` to the `k`-th power and scaling the degree by `k` raises the torsion value to
+the `k`-th power. -/
 lemma torsionValue_pow (k n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue (k * n) (G ^ k) u = C.torsionValue n G u ^ k := by
   simp only [torsionValue_eq, Pi.pow_apply]
@@ -264,6 +266,7 @@ lemma IsHeightBounded.mul {m n : ℕ} {f g : ℂ → ℂ} (hf : C.IsHeightBounde
   exact norm_mul_le_of_le (hf w) (hg w)
 
 variable {C} in
+/-- Raising a function of height-bound degree `m` to the `k`-th power scales the degree by `k`. -/
 lemma IsHeightBounded.pow {m : ℕ} {f : ℂ → ℂ} (hf : C.IsHeightBounded m f) (k : ℕ) :
     C.IsHeightBounded (m * k) (f ^ k) := fun w ↦ by
   rw [Pi.pow_apply, map_pow, norm_pow, pow_mul]
