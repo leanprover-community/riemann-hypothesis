@@ -28,6 +28,9 @@ this.
   `formalDegree * ∫_G ∫_K conj (kTypeChar ν k) ψ(g⁻¹ k g)` is a natural number, `1` for ν equal to
   the lowest `K`-type `New.HCParam.lowestKType l` and `0` for ν off
   `lowestKType l + New.HCParam.rootCone l`.
+* `New.Orbital.meanFunctional`: a functional on `L²(G)` whose values are weighted means over `K` of
+  the discrete series coefficient; on the discrete series module it is the inner product with a
+  highest vector of the `K`-type.
 * `New.Orbital.integrable_mul_dsCoeff_conj`: for the gap 500 n³ + 10 n⁵, the orbital integrals times
   a power of the product over the noncompact roots converge absolutely, uniformly on `K`.
 * `New.Orbital.IsConeSeriesMultiple`: `P` is `D` times a formal series with coefficient `1` at
@@ -104,22 +107,45 @@ lemma integral_conj_kTypeChar :
       integral_mul_left_eq_self (μ := haarK ε) (weightMinors ν ·) (diagTorusK t)
   exact hν (AddMonoidAlgebra.single_left_injective hI (eq_of_torusEval_eq h_eval))
 
+/-- The continuous functional on `L²(G)` that relates means of the discrete series coefficient over
+the conjugates `x K x⁻¹` to the highest vectors of the `K`-type `ν`. Its value at the translate by
+`x⁻¹` of the generator is such a mean, weighted by the conjugate of `weightMinors ν`. On the
+discrete series module it is the inner product with a `K`-highest vector of weight `ν`
+(`exists_isKHighest_inner_eq_mean_coefficient`). This passes to translates of the module, so the
+mean can be computed in both ways, which gives `mean_coefficient_eq_sum_norm_sq`; the multiplicity
+of `ν` is read off from it. -/
+noncomputable def meanFunctional [Nonempty n] (hg : l.HasLargeGap A) (ν : HCParam (n := n) ε)
+    (x : USign ε) : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ :=
+  strongIntegral (haarK ε) fun k ↦ conj (weightMinors ν k) •
+    (innerSL ℂ (hg.toL2 l.dsGenerator) ∘L rightRegularL2 x) ∘L rightRegularL2 k
+
+/-- The functional can be evaluated under the integral over `K`, since the integrand is continuous
+on a compact group. -/
+lemma meanFunctional_apply [Nonempty n] (hg : l.HasLargeGap A) (x : USign ε)
+    (w : USign ε →₂[volume] ℂ) :
+    meanFunctional hg ν x w = ∫ k : maxCompactU ε, conj (weightMinors ν k) *
+      ⟪hg.toL2 l.dsGenerator, rightRegularL2 x (rightRegularL2 k w)⟫_ℂ ∂haarK ε := by
+  have h_cont : ∀ w : Lp ℂ 2 volume, Continuous fun g : USign ε ↦ rightRegularL2 g w :=
+    (isUnitaryRep_rightRegularL2 (ε := ε)).continuous
+  exact strongIntegral_apply _ _ (fun _ ↦ by
+    simpa using integrable_of_compactSpace
+      (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))) w
+
 section
 
 variable [Nonempty n] [hg : l.HasLargeGap A]
 include hg
 
 /-- Let `l` have a large gap and let `ν` be `K`-dominant in the order of `-l`. For
-`u = l.dsGenerator` and `ι = hg.toL2` the embedding of the discrete series module in `L²`, let
-`φ w = ∫_K conj (weightMinors ν k) * ⟪ι u, rightRegularL2 x (rightRegularL2 k w)⟫`. For indices
-`a`, `c` with `ε a = ε c` and `l c ≤ l a`, applying the matrix unit `E c a` to a vector `y` of the
-module multiplies `φ (ι y)` by `ν c` if `c = a`, and by `0` otherwise. -/
+the embedding `ι = hg.toL2` of the discrete series module in `L²`, let `φ` be the functional
+`meanFunctional hg ν x`. For indices `a`, `c` with `ε a = ε c` and `l c ≤ l a`, applying the matrix
+unit `E c a` to a vector `y` of the module multiplies `φ (ι y)` by `ν c` if `c = a`, and by `0`
+otherwise. -/
 lemma mean_coefficient_lowering (hν : IsKDominant ε (-l) ν)
-    {x : USign ε} {φ : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ}
-    (hφ : ∀ w : Lp ℂ 2 volume, φ w = ∫ k : maxCompactU ε, conj (weightMinors ν k) *
-      ⟪hg.toL2 l.dsGenerator, rightRegularL2 x (rightRegularL2 k w)⟫_ℂ ∂haarK ε)
-    (y : l.DsModule) {a c : n} (hε : ε a = ε c) (hl : l c ≤ l a) :
-    φ (hg.toL2 (l.dsAction.E c a y)) = (if c = a then (ν c : ℂ) else 0) * φ (hg.toL2 y) := by
+    (x : USign ε) (y : l.DsModule) {a c : n} (hε : ε a = ε c) (hl : l c ≤ l a) :
+    meanFunctional hg ν x (hg.toL2 (l.dsAction.E c a y)) =
+      (if c = a then (ν c : ℂ) else 0) * meanFunctional hg ν x (hg.toL2 y) := by
+  let φ := meanFunctional hg ν x
   -- Extend `j ↦ φ (rightRegularL2 j (ι y))` from `K` to a function `Φ` analytic at `1`, and
   -- differentiate it in two ways.
   have h_mem : Matrix.single c a 1 ∈ blockDiagAlg ε := mem_blockDiagAlg.2 fun i j hij ↦
@@ -133,8 +159,8 @@ lemma mean_coefficient_lowering (hν : IsKDominant ε (-l) ν)
   have hΦ : HasFDerivAt Φ (fderiv ℂ Φ 1) 1 := Φ_an.differentiableAt.hasFDerivAt
   have Φ_K (j : maxCompactU ε) : φ (rightRegularL2 j (hg.toL2 y)) = Φ j := by
     refine .trans ?_ (integral_mul_right_eq_self _ j)
-    simp [hφ, ← weightMinors_unitary_inv, -map_mul, hg.inner_toL2_dsGenerator_rightRegularL2,
-      rep_apply_apply]
+    simp [φ, meanFunctional_apply, ← weightMinors_unitary_inv, -map_mul,
+      hg.inner_toL2_dsGenerator_rightRegularL2, rep_apply_apply]
   -- Along the Lie algebra of `K`, hence on all of `blockDiagAlg ε`, the derivative is the action
   -- `l.dsAction`.
   have h_lie : fderiv ℂ Φ 1 (Matrix.single c a 1) = φ (hg.toL2 (l.dsAction.E c a y)) := by
@@ -152,21 +178,19 @@ lemma mean_coefficient_lowering (hν : IsKDominant ε (-l) ν)
   rw [← h_lie, h_tri, Φ_one]
 
 /-- Let `l = 2λ` have a large gap and let `ν` be `K`-dominant in the order of `-l`. Let `φ` be the
-mean `w ↦ ∫_K conj (weightMinors ν k) * ⟪ι u, rightRegularL2 x (rightRegularL2 k w)⟫`, where
-`weightMinors ν` is the product of principal minors of weight `ν`, `u = l.dsGenerator` is `c_λ` as
-generator of the discrete series module `U(𝔤)c_λ`, and `ι = hg.toL2` (`f ↦ √deg_λ · f`) is its
-embedding in `L²`. Let `s` bound the excess of the `K`-Casimir eigenvalue of `ν` over that of the
-lowest `K`-type. Then some vector of weight `ν` in step `s` of the filtration (increasing
-finite-dimensional subspaces, each stable under `E c a` for `ε a = ε c`), killed by the compact
-raising operators, represents `y ↦ φ (ι y)` on every step. -/
+functional `meanFunctional hg ν x`, and let `ι = hg.toL2` (`f ↦ √deg_λ · f`) be the embedding in
+`L²` of the discrete series module `U(𝔤)c_λ`, generated by `l.dsGenerator = c_λ`. Let `s` bound
+the excess of the `K`-Casimir eigenvalue of `ν` over that of the lowest `K`-type. Then some vector
+of weight `ν` in step `s` of the filtration (increasing finite-dimensional subspaces, each stable
+under `E c a` for `ε a = ε c`), killed by the compact raising operators, represents `y ↦ φ (ι y)` on
+every step. -/
 lemma exists_isKHighest_inner_eq_mean_coefficient
     (hν : IsKDominant ε (-l) ν) {s : ℕ}
-    (hs : (l.casimirKValue ν - l.casimirKValue l.lowestKType : ℝ) ≤ s)
-    {x : USign ε} {φ : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ}
-    (hφ : ∀ w : Lp ℂ 2 volume, φ w = ∫ k : maxCompactU ε, conj (weightMinors ν k) *
-      ⟪hg.toL2 l.dsGenerator, rightRegularL2 x (rightRegularL2 k w)⟫_ℂ ∂haarK ε) :
+    (hs : (l.casimirKValue ν - l.casimirKValue l.lowestKType : ℝ) ≤ s) (x : USign ε) :
     ∃ v ∈ l.dsAction.filtration ε l.dsGenerator s, l.IsKHighest l.dsAction ν v ∧
-      ∀ t : ℕ, ∀ y ∈ l.dsAction.filtration ε l.dsGenerator t, φ (hg.toL2 y) = ⟪v, y⟫_ℂ := by
+      ∀ t : ℕ, ∀ y ∈ l.dsAction.filtration ε l.dsGenerator t,
+        meanFunctional hg ν x (hg.toL2 y) = ⟪v, y⟫_ℂ := by
+  let φ := meanFunctional hg ν x
   let W : ℕ → Submodule ℂ l.DsModule := l.dsAction.filtration ε l.dsGenerator
   have h_high : l.IsKHighest l.dsAction l.lowestKType l.dsGenerator := isKHighest_dsGenerator hg
   have h_inv : IsUnitaryCasimirGe l l.dsAction := hg.isUnitaryCasimirGe
@@ -185,8 +209,9 @@ lemma exists_isKHighest_inner_eq_mean_coefficient
       _ = φ (hg.toL2 (l.dsAction.E c a y.val)) := by
         simp [h_inv.inner_E_left a, hε, hz (E_mem_filtration y.property hε.symm) le_rfl]
       _ = _ := by
-        rw [mean_coefficient_lowering hν hφ y hε hl]
-        simp +contextual [↓inner_smul_left, hz y.property le_rfl, apply_ite conj, eq_comm (a := c)]
+        rw [mean_coefficient_lowering hν x y hε hl]
+        simp +contextual [φ, ↓inner_smul_left, hz y.property le_rfl, apply_ite conj,
+          eq_comm (a := c)]
   -- Rigidity: `z (s ⊔ t) - z s` is an eigenvector of `casimirK` orthogonal to `W s`. Since
   -- `casimirK` grows along the filtration and `s` is large, it is orthogonal to `W t`.
   refine ⟨z s, (z s).prop, z_high s, fun t y hy ↦ ?_⟩
@@ -198,23 +223,6 @@ lemma exists_isKHighest_inner_eq_mean_coefficient
   have h_zero : ⟪(z (s ⊔ t)).val - (z s).val, y⟫_ℂ = 0 := inner_eq_zero_symm.1 (h_perp y hy)
   rw [inner_sub_left, hz hy le_sup_right, sub_eq_zero] at h_zero
   exact h_zero
-
-omit hg in
-/-- The mean `w ↦ ∫_K conj (weightMinors ν k) * ⟪hg.toL2 l.dsGenerator, rightRegularL2 x
-(rightRegularL2 k w)⟫` is a continuous linear functional on `L²(G)`, constructed as a strong
-integral over `K`. -/
-private lemma exists_mean_coefficient_clm (hg : l.HasLargeGap A)
-    (ν : HCParam (n := n) ε) (x : USign ε) :
-    ∃ φ : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ, ∀ w : Lp ℂ 2 volume,
-      φ w = ∫ k : maxCompactU ε, conj (weightMinors ν k) *
-        ⟪hg.toL2 l.dsGenerator, rightRegularL2 x (rightRegularL2 k w)⟫_ℂ ∂haarK ε := by
-  have h_cont : ∀ w : Lp ℂ 2 volume, Continuous fun g : USign ε ↦ rightRegularL2 g w :=
-    (isUnitaryRep_rightRegularL2 (ε := ε)).continuous
-  let T : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ := innerSL ℂ (hg.toL2 l.dsGenerator) ∘L rightRegularL2 x
-  refine ⟨strongIntegral (haarK ε) fun k ↦ conj (weightMinors ν k) • T ∘L rightRegularL2 k,
-    fun w ↦ strongIntegral_apply _ _ (fun _ ↦ by
-      simpa using integrable_of_compactSpace
-        (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))) w⟩
 
 /-- Analytic-vector extension: if a continuous linear functional `φ` on `L²(G)` agrees with
 `y ↦ ⟪v, y⟫` on every step of the filtration of `l.DsModule`, then it agrees with
@@ -242,7 +250,7 @@ private lemma apply_rightRegularL2_dsGenerator_eq_inner
         exact sub_eq_zero.2 (hv t y hy)) g
   exact sub_eq_zero.1 h_zero
 
-/-- If `v ∈ V` represents the mean functional `φ` on step `s` of the filtration and `b` is an
+/-- If `v ∈ V` represents `meanFunctional hg ν x` on step `s` of the filtration and `b` is an
 orthonormal basis of `V`, then expanding `v` in `b` expresses
 `⟪hg.toL2 v, rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)⟫` as `ν.kTypeNormSq` times
 `∑ i, |b i x|²`. -/
@@ -250,12 +258,10 @@ private lemma inner_toL2_rightRegularL2_dsGenerator_eq_sum
     (hν : IsKDominant ε (-l) ν) {s : ℕ} {V : Submodule ℂ l.DsModule}
     (hV : ∀ v : DsModule (l := l),
       v ∈ V ↔ l.IsKHighest l.dsAction ν v ∧ v ∈ l.dsAction.filtration ε l.dsGenerator s)
-    {I : Type*} [Fintype I] (b : OrthonormalBasis I ℂ V) {x : USign ε}
-    {φ : (USign ε →₂[volume] ℂ) →L[ℂ] ℂ}
-    (hφ : ∀ w : Lp ℂ 2 volume, φ w = ∫ k : maxCompactU ε, conj (weightMinors ν k) *
-      ⟪hg.toL2 l.dsGenerator, rightRegularL2 x (rightRegularL2 k w)⟫_ℂ ∂haarK ε)
+    {I : Type*} [Fintype I] (b : OrthonormalBasis I ℂ V) (x : USign ε)
     {v : l.DsModule} (hv_mem : v ∈ V)
-    (hv_rep : ∀ y ∈ l.dsAction.filtration ε l.dsGenerator s, φ (hg.toL2 y) = ⟪v, y⟫_ℂ) :
+    (hv_rep : ∀ y ∈ l.dsAction.filtration ε l.dsGenerator s,
+      meanFunctional hg ν x (hg.toL2 y) = ⟪v, y⟫_ℂ) :
     ⟪hg.toL2 v, rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)⟫_ℂ =
       ν.kTypeNormSq * ∑ i : I, (b i).val.val.val x * conj ((b i).val.val.val x) := by
   obtain ⟨hd, h_coef, -⟩ := hg.isDerivedAction_toL2_and_inner_toL2
@@ -264,7 +270,7 @@ private lemma inner_toL2_rightRegularL2_dsGenerator_eq_sum
   -- `ν.kTypeNormSq`.
   have v_b (i : I) : ⟪v, (b i).val⟫_ℂ = ν.kTypeNormSq * (b i).val.val.val x := by
     obtain ⟨b_high, b_mem⟩ := (hV _).mp (b i).prop
-    rw [← hv_rep _ b_mem, (hφ (hg.toL2 (b i))).trans
+    rw [← hv_rep _ b_mem, (meanFunctional_apply hg x (hg.toL2 (b i))).trans
       (b_high.integral_conj_weightMinors_mul isUnitaryRep_rightRegularL2 hd hν T)]
     simp [T, h_coef]
   have b_u (i : I) : ⟪hg.toL2 (b i), rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)⟫_ℂ =
@@ -302,19 +308,18 @@ lemma mean_coefficient_eq_sum_norm_sq
     (ν.kTypeNormSq : ℂ)⁻¹ *
         ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff (x * k.val * x⁻¹ :) ∂haarK ε =
       ∑ i : I, (b i).val.val.val x * conj ((b i).val.val.val x) := by
-  -- With `u = l.dsGenerator` and `ι = hg.toL2`, put `φ w = ∫_K conj (weightMinors ν k) * ⟪ι u,
-  -- rightRegularL2 x (rightRegularL2 k w)⟫`. A vector `v` of `V` represents `φ ∘ ι`; compare the
-  -- two at the translate `rightRegularL2 x⁻¹ (ι u)`.
+  -- Put `u = l.dsGenerator`, `ι = hg.toL2` and `φ = meanFunctional hg ν x`. A vector `v` of `V`
+  -- represents `φ ∘ ι`; compare the two at the translate `rightRegularL2 x⁻¹ (ι u)`.
   obtain ⟨-, h_coef, -⟩ := hg.isDerivedAction_toL2_and_inner_toL2
-  obtain ⟨φ, hφ⟩ := exists_mean_coefficient_clm hg ν x
-  obtain ⟨v, v_mem, v_high, v_rep⟩ := exists_isKHighest_inner_eq_mean_coefficient hν hs hφ
+  let φ := meanFunctional hg ν x
+  obtain ⟨v, v_mem, v_high, v_rep⟩ := exists_isKHighest_inner_eq_mean_coefficient hν hs x
   have h_rep : φ (rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)) =
       ⟪hg.toL2 v, rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)⟫_ℂ :=
     apply_rightRegularL2_dsGenerator_eq_inner φ v v_rep x⁻¹
   have φ_u : φ (rightRegularL2 x⁻¹ (hg.toL2 l.dsGenerator)) = ∫ k : maxCompactU ε,
       conj (weightMinors ν k) * l.dsCoeff (x * k.val * x⁻¹ :) ∂haarK ε := by
-    simp [hφ, -map_mul, h_coef, rep_apply_apply, mul_assoc]
-  have h_sum := inner_toL2_rightRegularL2_dsGenerator_eq_sum hν hV b hφ
+    simp [φ, meanFunctional_apply, -map_mul, h_coef, rep_apply_apply, mul_assoc]
+  have h_sum := inner_toL2_rightRegularL2_dsGenerator_eq_sum hν hV b x
     ((hV v).2 ⟨v_high, v_mem⟩) (v_rep s)
   rw [φ_u, h_sum] at h_rep
   simpa [← inv_mul_eq_iff_eq_mul₀, ne_of_gt] using h_rep
