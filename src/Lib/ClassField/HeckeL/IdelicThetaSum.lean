@@ -191,12 +191,12 @@ private lemma thetaSum_eq_tauCeti (ρ : ℝ) (b : (mixedSpace K)ˣ × (𝔸f K)�
   congr 2
   exact toIdele_principal x
 
-/-- The principal ideles are discrete. Let `0 < r < 1` and let `thetaSum d ρ b` be the sum of the
+/-- The principal ideles are discrete. Let `r < 1` and let `thetaSum d ρ b` be the sum of the
 adelic tent of radius `ρ` over the coset of `b` modulo the principal ideles. There are `δ > 0` and
 `C` such that for every `l > 0` some number `i` is within `C * l ^ δ * |thetaSum d r b|` of
 `thetaSum d (r / 3) b`, for all ideles `b` of module `l`. The bound on `r` makes the tents of radius
 `r` and `r / 3` vanish at `0`, so the theta sums may be taken over all of `K`. -/
-lemma exists_abs_sub_thetaSum_le (_hr_pos : 0 < r) (hr : r < 1) :
+lemma exists_abs_sub_thetaSum_le (hr : r < 1) :
     DiscreteTopology (principalIdeles K) ∧
     ∃ δ > (0 : ℝ), ∃ C : ℝ, ∀ l > (0 : ℝ), ∃ i : ℝ, ∀ b : (mixedSpace K)ˣ × (𝔸f K)ˣ,
       ideleModule b = l → |i - thetaSum d (r / 3) b| ≤ C * l ^ δ * |thetaSum d r b| := by
