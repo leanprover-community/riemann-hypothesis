@@ -3,7 +3,6 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.NumberTheory.Multiplicity
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 import TauCeti.NumberTheory.Cyclotomic.ValuationFrobenius
 import TauCeti.RingTheory.RootsOfUnity.Basic
