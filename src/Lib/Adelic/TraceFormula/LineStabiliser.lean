@@ -4,6 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Powers
 public import Lib.Adelic.TraceFormula.LineCount
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.General.LinearAlgebra.HermiteForm
@@ -761,84 +762,48 @@ theorem inner_lineRaise {W : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ
 
 /-! ### The support of the powers of `lineHecke` -/
 
-variable {g h : GL n (LocField w)}
+private lemma lineStabilizer_eq_lineParahoric :
+    lineStabilizer w i = HeckeRing.GLn.lineParahoric (LocInt w) (LocField w) i := by
+  ext g
+  rw [mem_lineStabilizer, HeckeRing.GLn.mem_lineParahoric_iff]
+  constructor
+  · rintro ⟨hg, h_lt⟩
+    obtain ⟨γ, rfl⟩ := hg
+    refine ⟨γ, rfl, fun a ha ↦ ?_⟩
+    rw [← IsLocalRing.residue_eq_zero_iff, ← residueOrZero_coe,
+      residueOrZero_eq_zero_iff_lt (γ.val a i).property]
+    exact h_lt a ha
+  · rintro ⟨γ, rfl, hγ⟩
+    refine ⟨⟨γ, rfl⟩, fun a ha ↦ ?_⟩
+    change v (γ.val a i).val < 1
+    rw [← residueOrZero_eq_zero_iff_lt (γ.val a i).property, residueOrZero_coe,
+      IsLocalRing.residue_eq_zero_iff]
+    exact hγ a ha
 
-/-- The matrix `g` is integral and keeps the line of `e_i` modulo `w`, with an invertible action on
-the quotient by that line. -/
-structure KeepsLineMod (i : n) (g : GL n (LocField w)) : Prop where
-  /-- The entries are integral. -/
-  v_le_one : ∀ a b : n, v (g a b) ≤ 1
-  /-- The reduction has the block shape `(∗ ∗; 0 g')` with `g'` invertible. -/
-  keepsLine : KeepsLine i (g.val.map residueOrZero)
+private lemma lineElement_eq_diagonal :
+    lineElement w i = GeneralLinearGroup.diagonal (Pi.mulSingle i (uniformizer w)) := by
+  apply Units.ext
+  rw [coe_lineElement, GeneralLinearGroup.coe_diagonal_apply]
+  congr 1
+  ext j
+  by_cases hj : j = i <;> simp [hj]
 
-/-- If `g` and `h` are integral and keep the line of `e_i` modulo `w`, then so does `g * h`. -/
-lemma KeepsLineMod.mul (hg : KeepsLineMod i g) (hh : KeepsLineMod i h) :
-    KeepsLineMod i (g * h) where
-  v_le_one a b := (v_matrix_mul_le hg.v_le_one hh.v_le_one a b).trans_eq (one_mul 1)
-  keepsLine := by
-    rw [Units.val_mul, map_residueOrZero_mul hg.v_le_one hh.v_le_one]
-    exact hg.keepsLine.mul hh.keepsLine
-
-/-- If two matrices are integral and keep the line of `e_i` modulo `w`, with invertible actions on
-the quotient, then the `(i, i)` entry of their product reduces to the product of the reduced
-`(i, i)` entries. -/
-lemma KeepsLineMod.residue_mul_apply_self (hg : KeepsLineMod i g) (hh : KeepsLineMod i h) :
-    residueOrZero ((g * h) i i) = residueOrZero (g i i) * residueOrZero (h i i) :=
-  calc residueOrZero ((g * h) i i)
-    _ = (g.val.map residueOrZero * h.val.map residueOrZero) i i :=
-      congrFun₂ (map_residueOrZero_mul hg.v_le_one hh.v_le_one) i i
-    _ = residueOrZero (g i i) * residueOrZero (h i i) := hh.keepsLine.mul_apply_col i
-
-/-- An element of the stabiliser of the line of `e_i` modulo `w` is integral and keeps this line,
-with an invertible action on the quotient. -/
-lemma keepsLineMod_of_mem (hg : g ∈ lineStabilizer w i) : KeepsLineMod i g where
-  v_le_one := v_le_one_of_mem_localIntGL (lineStabilizer_le_localIntGL w i hg)
-  keepsLine := by
-    rw [← coe_reduceGL ⟨g, lineStabilizer_le_localIntGL w i hg⟩]
-    exact keepsLine_of_mem_parabolic (coe_mem_lineStabilizer.1 hg)
-
-/-- The matrix `diag (ϖ, 1, …, 1)`, with the uniformiser at the index `i`, is integral and keeps the
-line of `e_i` modulo `w`, with an invertible action on the quotient. -/
-lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
-  v_le_one a b := by
-    rw [coe_lineElement, diagonal_apply]
-    split_ifs
-    · exact v_uniformizer_lt_one.le
-    all_goals simp
-  keepsLine := by
-    have h_zero : residueOrZero (0 : LocField w) = 0 := (residueOrZero_coe 0).trans (map_zero _)
-    have h_one : residueOrZero (1 : LocField w) = 1 := (residueOrZero_coe 1).trans (map_one _)
-    rw [coe_lineElement, diagonal_map h_zero]
-    refine ⟨fun j hj ↦ diagonal_apply_ne _ hj, ?_⟩
-    have h_block : (diagonal fun j : n ↦ residueOrZero (if j = i then (uniformizer w).val else 1)
-        ).toBlock (· ≠ i) (· ≠ i) = 1 := by
-      ext ⟨a, ha⟩ ⟨b, hb⟩
-      simp [diagonal_apply, Matrix.one_apply, ha, h_one]
-    exact (congrArg det h_block).trans_ne (by simp)
-
-/-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
-`(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
-private lemma KeepsLineMod.mul_residue_eq_zero (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
-    (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
-    KeepsLineMod i (g * h) ∧ residueOrZero ((g * h) i i) = 0 :=
-  ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; exact h_zero⟩
-
-/-- An element `g` of the double coset of `diag (ϖ, 1, …, 1)` by the stabiliser of the line of
-`e_i` is integral, and modulo `w` it has the shape `(0 ∗; 0 g')` with `g'` invertible. -/
-lemma keepsLineMod_of_mem_doubleCoset
-    (hg : g ∈ doubleCoset (lineElement w i) (lineStabilizer w i) (lineStabilizer w i)) :
-    KeepsLineMod i g ∧ residueOrZero (g i i) = 0 := by
-  obtain ⟨j, hj, j', hj', rfl⟩ := mem_doubleCoset.1 hg
-  have h_corner : residueOrZero (lineElement w i i i) = 0 := by
-    simp [coe_lineElement, residueOrZero_eq_zero]
-  obtain ⟨h_left, h_zero⟩ := (keepsLineMod_of_mem hj).mul_residue_eq_zero
-    keepsLineMod_lineElement (.inr h_corner)
-  exact h_left.mul_residue_eq_zero (keepsLineMod_of_mem hj') (.inl h_zero)
+private lemma hasSimpleZero_of_matrix_hasSimpleZero {g : GL n (LocField w)}
+    (hg : Matrix.HasSimpleZero (LocInt w) (g : Matrix n n (LocField w))) :
+    HasSimpleZero g := by
+  obtain ⟨M, hM, hroot⟩ := Matrix.hasSimpleZero_def.mp hg
+  have hM' : M.map (LocInt w).subtype = g.val := hM
+  refine ⟨fun a b ↦ ?_, ?_⟩
+  · rw [← hM', Matrix.map_apply]
+    exact (M a b).property
+  · rw [← hM', map_subtype_residueOrZero M]
+    exact hroot
 
 lemma spanOn_mono {k G : Type*} [CommRing k] [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
     spanOn k D ≤ spanOn k D' :=
   Submodule.span_mono (Set.image_mono h_sub)
 
+open scoped Pointwise in
 variable (w i) in
 /-- For `m > 0`, the `m`-th power of the element `lineHecke w i` of the group algebra, which acts as
 `T⁺`, is supported on the matrices `g` such that every element of `g J_line` is integral, with `0` a
@@ -846,24 +811,36 @@ simple root of its characteristic polynomial modulo `w`. Here `J_line` is the st
 of `e_i` modulo `w`. -/
 theorem lineHecke_pow_mem_spanOn {m : ℕ} (hm : 0 < m) : lineHecke w i ^ m ∈
     spanOn ℂ {g : GL n (LocField w) | ∀ k ∈ lineStabilizer w i, HasSimpleZero (g * k)} := by
-  -- The shape `(0 ∗; 0 g')` modulo `w` is kept by products and by right translation by `J_line`.
-  let D : Set (GL n (LocField w)) := {g | KeepsLineMod i g ∧ residueOrZero (g i i) = 0}
-  have h_mem : lineHecke w i ∈ spanOn ℂ D :=
-    spanOn_mono (fun _ ↦ keepsLineMod_of_mem_doubleCoset)
-      (doubleCosetSum_mem_spanOn (isHeckeFunction_indicator_doubleCoset w i _).1)
-  have h_mul : ∀ g ∈ D, ∀ h : GL n (LocField w), KeepsLineMod i h → g * h ∈ D :=
-    fun g ⟨hg, hg_zero⟩ h hh ↦
-      hg.mul_residue_eq_zero hh (.inl hg_zero)
-  have h_pow : lineHecke w i ^ m ∈ spanOn ℂ D := by
+  let J := lineStabilizer w i
+  let S := doubleCoset (lineElement w i) J J
+  have h_one : lineHecke w i ∈ spanOn ℂ S :=
+    doubleCosetSum_mem_spanOn (isHeckeFunction_indicator_doubleCoset w i _).1
+  have h_pow : lineHecke w i ^ m ∈ spanOn ℂ (S ^ m) := by
     induction hm with
-    | refl => rwa [pow_one]
+    | refl => rwa [pow_one, pow_one]
     | step _ ih =>
-      rw [pow_succ]
-      exact spanOn.mul ih h_mem fun g hg h ⟨hh_keeps, _⟩ ↦ h_mul g hg h hh_keeps
+      rw [pow_succ, pow_succ]
+      exact spanOn.mul ih h_one fun _ ha _ hb ↦ Set.mul_mem_mul ha hb
   refine spanOn_mono ?_ h_pow
   intro g hg k hk
-  obtain ⟨h_keeps, h_zero⟩ : g * k ∈ D := h_mul g hg k (keepsLineMod_of_mem hk)
-  exact ⟨h_keeps.v_le_one, h_keeps.keepsLine.rootMultiplicity_charpoly h_zero⟩
+  -- Right multiplication by `J` preserves `S` and hence `S ^ m` for `m > 0`.
+  have hgk : g * k ∈ S ^ m := by
+    obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
+    rw [pow_succ] at hg ⊢
+    obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_mul.mp hg
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.1 hv
+    rw [mul_assoc, mul_assoc]
+    exact Set.mul_mem_mul hu (mem_doubleCoset.2 ⟨a, ha, b * k, J.mul_mem hb hk, by group⟩)
+  -- Delegate to Tau Ceti's simple-zero theorem for powers of the line-parahoric double coset.
+  let ϖ : LocInt w := ⟨(uniformizer w).val, v_uniformizer_lt_one.le⟩
+  have hϖ : ϖ ∈ IsLocalRing.maximalIdeal (LocInt w) := by
+    rw [← IsLocalRing.residue_eq_zero_iff, ← residueOrZero_coe,
+      residueOrZero_eq_zero_iff_lt ϖ.property]
+    exact v_uniformizer_lt_one
+  dsimp only [S, J] at hgk
+  rw [lineStabilizer_eq_lineParahoric, lineElement_eq_diagonal] at hgk
+  exact hasSimpleZero_of_matrix_hasSimpleZero <|
+    HeckeRing.GLn.hasSimpleZero_of_mem_doubleCoset_pow_lineParahoric hϖ rfl hm.ne' hgk
 
 end LineOperators
 end New
