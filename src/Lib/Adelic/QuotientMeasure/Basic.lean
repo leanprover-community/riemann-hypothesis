@@ -699,6 +699,7 @@ lemma quotMean_const_mul (c : ℂ) (F : B → ℂ) :
     quotMean B₀ (fun x : B ↦ c * F x) = c * quotMean B₀ F :=
   integral_const_mul c _
 
+/-- The Haar measure on `B ⧸ B₀` is normalized to total mass `1`. -/
 @[simp]
 lemma quotMean_const (c : ℂ) : quotMean B₀ (fun _ : B ↦ c) = c := by simp [quotMean]
 
