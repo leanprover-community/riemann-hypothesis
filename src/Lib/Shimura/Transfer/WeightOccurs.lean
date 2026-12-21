@@ -105,6 +105,53 @@ lemma New.Variety.asAlgebraHom_prod_map_tauHecke_apply {E : Type} [Field E] [Num
     have h_head : π.asAlgebraHom (tauHecke s).val φ = ↿θ s • φ := h_eig s.1 s.2
     simp [ih, h_head, smul_smul, mul_comm, -SubmonoidClass.coe_list_prod]
 
+/-- Factors out the `k`-independent embeddings from the product of `rootCoeffEval (lieRoots ...)`
+over all complex embeddings, isolating the single factor at `Φ v₀`. -/
+private lemma New.Variety.prod_rootCoeffEval_lieRoots_eq {E : Type} [Field E] [CMBase E] {a : ℕ}
+    [NeZero a] (ha : Odd a) {q : (E →+* ℂ) → MvPolynomial (Fin a) ℤ} {m : ℕ}
+    (hq_conj : q (star (Φ v₀)) = (-MvPolynomial.X 0) ^ m)
+    (hq_other : ∀ v : InfinitePlace E, v ≠ v₀ → q (Φ v) = (-MvPolynomial.X 0) ^ m)
+    {y : GL (Fin a) E} (hy : y.val.charpoly.Separable) (k : Fin a) :
+    ∏ σ : E →+* ℂ, rootCoeffEval
+        (lieRoots y.val.charpoly (numberedRoots (Φ v₀) y.val.charpoly k) σ) (q σ) =
+      X ^ (m * (a - 1 + a * (Core.numInfPlaces E - 1))) *
+        C (rootCoeffEval (y.val.charpoly.map (star (Φ v₀))).roots (q (star (Φ v₀))) *
+          ∏ v : {v : InfinitePlace E // v ≠ v₀},
+            rootCoeffEval (y.val.charpoly.map (Φ v.val)).roots (q (Φ v.val)) *
+              rootCoeffEval (y.val.charpoly.map (star (Φ v.val))).roots (q (star (Φ v.val)))) *
+        rootCoeffEval
+          (lieRoots y.val.charpoly (numberedRoots (Φ v₀) y.val.charpoly k) (Φ v₀)) (q (Φ v₀)) := by
+  set P : E[X] := y.val.charpoly
+  set r : Fin a ↪ ℂ := numberedRoots (Φ v₀) P
+  let s (σ : E →+* ℂ) : ℂ := rootCoeffEval (P.map σ).roots (q σ)
+  have h_roots (σ : E →+* ℂ) : (P.map σ).roots = univ.val.map (numberedRoots σ P : Fin a ↪ ℂ) :=
+    roots_eq_map_numberedRoots hy σ
+  -- At its conjugate `a - 1` roots are multiplied by `X`.
+  have h_conj : rootCoeffEval (lieRoots P (r k) (star (Φ v₀))) (q (star (Φ v₀))) =
+      X ^ (m * (a - 1)) * C (s (star (Φ v₀))) := by
+    simp only [s, lieRoots, hq_conj, roots_map_conjugate]
+    -- `ite_mul` is left out so that the factors `if … then X else 1` stay whole for `prod_ite`
+    simp [IsLieRoot, h_roots, rootCoeffEval_X_zero_of_odd ha, -ite_mul,
+      (RingHom.injective _).eq_iff,
+      prod_ite, filter_ne', mul_pow, r, ← pow_mul', prod_mul_distrib, -univ_val_map]
+  -- At another place `v` all `a` roots at `Φ v` are multiplied by `X`, and none at its conjugate.
+  have h_other (v : {v // v ≠ v₀}) :
+      rootCoeffEval (lieRoots P (r k) (Φ v.val)) (q (Φ v.val)) = X ^ (m * a) * C (s (Φ v.val)) := by
+    rw [mul_comm (X ^ (m * a))]
+    simp [s, hq_other v v.prop, lieRoots, IsLieRoot, v.prop, h_roots,
+      rootCoeffEval_X_zero_of_odd ha, mul_pow, prod_mul_distrib, ← pow_mul', -univ_val_map]
+  have h_other_conj (v : {v // v ≠ v₀}) :
+      rootCoeffEval (lieRoots P (r k) (star (Φ v.val))) (q (star (Φ v.val))) =
+        C (s (star (Φ v.val))) := by
+    simp [s, lieRoots, IsLieRoot, v.prop, ← rootCoeffEval_map]
+  have h_card : Fintype.card {v : InfinitePlace E // v ≠ v₀} = Core.numInfPlaces E - 1 := by
+    simp [Fintype.card_subtype_compl, Core.numInfPlaces]
+  rw [prod_embeddings_eq_prod_pairs, prod_eq_mul_prod_subtype_ne _ v₀]
+  simp only [h_conj, h_other, h_other_conj, prod_mul_distrib, Finset.prod_const, card_univ, h_card,
+    ← pow_mul, map_mul, map_prod]
+  rw [mul_add, pow_add, mul_assoc m a]
+  ring
+
 /-- The local terms of a regular element `y`, summed over the marked eigenvalue. Let `q` be the
 Schur polynomial of `l` at `Φ v₀`, and `(-X 0) ^ m` (for `a` odd, the `m`-th power of the product of
 the roots) at the conjugate of `Φ v₀` and at the `Φ v` with `v ≠ v₀`. Let `μ k` be the numbered
@@ -138,38 +185,15 @@ lemma New.Variety.sum_basis_comp_mul_prod_rootCoeffEval_eq {E : Type} [Field E] 
   have h_marked (k : Fin a) : lieRoots P (r k) (Φ v₀) =
       univ.val.map fun k' : Fin a ↦ (if k' = k then X else 1) * C (r k') := by
     simp [lieRoots, IsLieRoot, h_roots, r, -ite_mul, -univ_val_map]
-  -- At its conjugate `a - 1` roots are multiplied by `X`.
-  have h_conj (k : Fin a) : rootCoeffEval (lieRoots P (r k) (star (Φ v₀))) (q (star (Φ v₀))) =
-      X ^ (m * (a - 1)) * C (s (star (Φ v₀))) := by
-    simp only [s, lieRoots, hq_conj, roots_map_conjugate]
-    -- `ite_mul` is left out so that the factors `if … then X else 1` stay whole for `prod_ite`
-    simp [IsLieRoot, h_roots, rootCoeffEval_X_zero_of_odd ha, -ite_mul,
-      (RingHom.injective _).eq_iff,
-      prod_ite, filter_ne', mul_pow, r, ← pow_mul', prod_mul_distrib, -univ_val_map]
-  -- At another place `v` all `a` roots at `Φ v` are multiplied by `X`, and none at its conjugate.
-  have h_other (k : Fin a) (v : {v // v ≠ v₀}) :
-      rootCoeffEval (lieRoots P (r k) (Φ v.val)) (q (Φ v.val)) = X ^ (m * a) * C (s (Φ v.val)) := by
-    simp [s, hq_other v v.prop, lieRoots, IsLieRoot, v.prop, h_roots,
-      rootCoeffEval_X_zero_of_odd ha,
-      mul_pow, prod_mul_distrib, -univ_val_map]
-    -- what is left is `A ^ m * (X ^ a) ^ m = X ^ (m * a) * A ^ m`
-    ring
-  have h_other_conj (k : Fin a) (v : {v // v ≠ v₀}) :
-      rootCoeffEval (lieRoots P (r k) (star (Φ v.val))) (q (star (Φ v.val))) =
-        C (s (star (Φ v.val))) := by
-    simp [s, lieRoots, IsLieRoot, v.prop, ← rootCoeffEval_map]
   have h_sum_marked : ∑ k : Fin a, (Lagrange.basis univ r k).comp (X * C (r k)) *
       rootCoeffEval (lieRoots P (r k) (Φ v₀)) (q (Φ v₀)) = C (s (Φ v₀)) * ∑ k : Fin a, X ^ l k := by
     simpa only [h_marked, s, h_roots, hq, smul_eq_mul, comp_eq_aeval] using
       sum_lagrange_smul_rootCoeffEval l r
-  -- The factors at the embeddings other than `Φ v₀` do not depend on `k`: they give `X ^ N * C c`.
-  set N : ℕ := m * (a - 1 + a * (Core.numInfPlaces E - 1)) with hN
+  set N : ℕ := m * (a - 1 + a * (Core.numInfPlaces E - 1))
   set c : ℂ := s (star (Φ v₀)) * ∏ v : {v // v ≠ v₀}, s (Φ v.val) * s (star (Φ v.val)) with hc
   have h_prod (k : Fin a) : ∏ σ : E →+* ℂ, rootCoeffEval (lieRoots P (r k) σ) (q σ) =
-      X ^ N * C c * rootCoeffEval (lieRoots P (r k) (Φ v₀)) (q (Φ v₀)) := by
-    simp [hN, hc, prod_embeddings_eq_prod_pairs, prod_eq_mul_prod_subtype_ne _ v₀, h_conj, h_other,
-      h_other_conj, prod_mul_distrib]
-    ring
+      X ^ N * C c * rootCoeffEval (lieRoots P (r k) (Φ v₀)) (q (Φ v₀)) :=
+    prod_rootCoeffEval_lieRoots_eq ha hq_conj hq_other hy k
   have h_const : ∏ σ : E →+* ℂ, s σ = s (Φ v₀) * c := by
     rw [hc, prod_embeddings_eq_prod_pairs, prod_eq_mul_prod_subtype_ne _ v₀, mul_assoc]
   calc _ = X ^ N * C c * ∑ k : Fin a, (Lagrange.basis univ r k).comp (X * C (r k)) *
