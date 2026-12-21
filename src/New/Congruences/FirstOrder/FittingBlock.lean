@@ -1,10 +1,10 @@
 module
 
-import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.LinearAlgebra.Submodule.CommonUnitRow
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.TriangleCost
-import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -65,6 +65,12 @@ def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (
     ∀ S ≤ Z ⊓ Submodule.pi L ⊥,
       (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
       relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
+
+/-- For a submodule of a finite free coordinate module, its maximal minors generate the
+ideal of square row determinants. -/
+private lemma fittingIdeal_eq_minorsIdeal {R ι : Type} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (N : Submodule R (ι → R)) : fittingIdeal N = N.minorsIdeal (Fintype.card ι) :=
+  (Submodule.minorsIdeal_card_eq_span_det N).symm
 
 /-- Writing a scalar as a function on the singleton index identifies Tau Ceti's module
 of functions with the row-valued forms in Ribet's construction. -/
@@ -156,7 +162,7 @@ lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
   obtain ⟨F, hval, hF⟩ := Submodule.exists_mul_prod_X_mem_minorsIdeal_of_hasTriangleCost
     N (gen := (Subtype.val : s → G)) hp cost hN_smul_p h_basis hτ hτ'
     fun j hj i hij hi ↦ (hI j hj i hij).resolve_left hi
-  refine ⟨F, ?_, (Submodule.minorsIdeal_card_eq_span_det N).le hF⟩
+  refine ⟨F, ?_, (fittingIdeal_eq_minorsIdeal N).symm ▸ hF⟩
   simpa only [Fintype.card_coe, nsmul_eq_mul, Nat.cast_add] using hval
 
 end New.Selmer
@@ -311,15 +317,8 @@ and `0` on the other characters. -/
 lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Algebra Λ A]
     [Fintype E] [DecidableEq E] (η : E → A →ₐ[Λ] Λ) (a : A) {e : E} {c : Λ}
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
-    ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
-  obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let v (k : E) := η k a
-  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun e' ↦ ?_⟩
-  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
-  split_ifs with h
-  · rw [h, Lagrange.eval_nodal, mul_comm]
-  · have he' : e' ∈ ({e}ᶜ : Finset E) := by simpa using h
-    rw [Lagrange.eval_nodal_at_node (v := v) he', mul_zero]
+    ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 :=
+  TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd η a hc
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/
@@ -368,7 +367,6 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [DecidableEq J] {t : ℕ} (ty : J 
     (F : MvPolynomial J O) {i : J →₀ ℕ} (hi : i ≤ ∑ j : J, Finsupp.single j 1) :
     (F * ∏ e : Fin t, d e).coeff i =
       if ∑ j : J, Finsupp.single j 1 = i then constantCoeff (F * ∏ e : Fin t, Γ e) else 0 := by
-  -- Express each `d e` as its leading term plus `-ζ e` and apply the triangular product bound.
   have hd : d = fun e ↦ Γ e * ∏ j : J with ty j = e, MvPolynomial.X j + -ζ e :=
     funext fun e ↦ eq_add_neg_of_add_eq (hdζ e)
   have hζ' (e : Fin t) : ∀ i' ≤ ∑ j : J, Finsupp.single j 1,
@@ -433,6 +431,20 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
   refine ⟨b + (m - m') * ρ₀, add_mem hb h_kill, m', hm', ?_⟩
   rw [sub_mul, add_assoc, sub_add_cancel]
 
+/-- If a linear map `Ψ : (ι → O) →ₗ[O] r → M` satisfies the `ρ`-cocycle rule on `z : G → ι → O`
+and annihilates `linearCombination O z θ` for every linear relation `θ` among the families
+`(u x g - 1)_x`, then `Ψ ∘ z` lies in `ribetCocyclesIn u ρ M`. -/
+private lemma comp_mem_ribetCocyclesIn (u : Y → G →* Matrix σ σ O) {r ι M : Type}
+    [Fintype r] [DecidableEq r] [AddCommGroup M] [Module O M] {ρ : G →* Matrix r r O}
+    {z : G → ι → O} {Ψ : (ι → O) →ₗ[O] r → M}
+    (h_coc : ∀ g h : G, Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h))
+    (h_rel : ∀ θ : G →₀ O, linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0 →
+      Ψ (linearCombination O z θ) = 0) :
+    Ψ ∘ z ∈ ribetCocyclesIn u ρ M := by
+  refine ⟨mem_obeying_cocycleRelations.2 h_coc, fun θ hθ ↦ ?_⟩
+  rw [← Finsupp.apply_linearCombination]
+  exact h_rel θ hθ
+
 /-- Given a tuple `w : ι → r → M` annihilated by `ψ₀ N`, where `N` contains the cocycle relations,
 generator relations, linear relations among `(u x g - 1)_x`, and (through `ψ₀`) the vanishing of
 `z` at `τ k` and `γ`, the map `Fintype.linearCombination O w ∘ z` lies in
@@ -463,12 +475,8 @@ private lemma linearCombination_comp_mem_ribetCocyclesVanishingOn (u : Y → G �
     simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
   have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
     simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination, ← hΨ]
-    exact hw _ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ M :=
-    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ by rw [← hΨ]; exact hw _ (h_rel θ hθ)
   exact ⟨(mem_ribetCocyclesVanishingOn u).2
     ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩, h_gen_eq⟩
 
@@ -534,12 +542,8 @@ lemma isCharacterCocycle_of_mem_formsMod {n ι R : Type} [CommRing R] [Algebra O
     have h_smul : rankOneRep ξ g • Ψ (z h) = ξ g • Ψ (z h) := by simp
     rw [h_smul, ← sub_eq_iff_eq_add', ← sub_eq_zero, ← map_sub, ← map_smul, ← map_sub]
     exact hΨ (h_cocycle g h)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination]
-    exact hΨ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocycles u (rankOneRep ξ) p :=
-    mem_ribetCocycles.2 ⟨h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ hΨ (h_rel θ hθ)
   have h_kill (hγ : Ψ (z γ) = 0) (g : G) : (ξ g - 1) • Ψ (z a) = 0 := by
     have h_fix_eq : Ψ ((ξ g - 1) • (c₁ • z γ + z a)) = 0 := hΨ (h_fix g)
     rwa [map_smul, map_add, map_smul, hγ, smul_zero, zero_add] at h_fix_eq
