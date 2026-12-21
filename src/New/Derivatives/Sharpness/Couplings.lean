@@ -166,7 +166,7 @@ lemma exists_pderiv_mul_eq_smul {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPower
 integral, then `(∏_(i ∈ T) ∂_(t i)) G = κ ^ #T g G` with `g` integral and congruent to `∏ A_i`
 modulo the maximal ideal. The identity is stated after applying each differential operator `f(∂)`
 and evaluating at `0`: `jetPairing f G` is `f(∂) G (0)`. -/
-lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeries Y ℂ_[p]} {ι : Type}
+lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeries Y ℂ_[p]} {ι : Type*}
     {t : ι → Y} {A : ι → MvPowerSeries Y (valRingCp p)}
     (hG : ∀ i : ι, ∃ B : MvPowerSeries Y (valRingCp p),
       pderiv (t i) G = (κ • seriesToCp (A i) + seriesToCp B) * G)
@@ -186,17 +186,17 @@ lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeri
       smul_eq_mul, mul_assoc]
 
 /-- The exponent of the monomial `z' ^ ν' * z'' ^ ν''` in two copies of the variables. -/
-noncomputable def pairExponent (ν' ν'' : X →₀ ℕ) : X × Fin 2 →₀ ℕ :=
+noncomputable def pairExponent {X : Type*} (ν' ν'' : X →₀ ℕ) : X × Fin 2 →₀ ℕ :=
   ν'.mapDomain (fun x : X ↦ (x, 0)) + ν''.mapDomain fun x : X ↦ (x, 1)
 
 /-- Identifying the two copies of the variables sends `z' ^ ν' * z'' ^ ν''` to `z ^ (ν' + ν'')`. -/
-lemma mapDomain_fst_pairExponent (ν' ν'' : X →₀ ℕ) :
+lemma mapDomain_fst_pairExponent {X : Type*} (ν' ν'' : X →₀ ℕ) :
     (pairExponent ν' ν'').mapDomain Prod.fst = ν' + ν'' := by
   simp [pairExponent, Finsupp.mapDomain_add, ← Finsupp.mapDomain_comp]
 
 /-- The product of the factorials of the entries of `pairExponent ν' ν''`, the exponent of
 `z' ^ ν' * z'' ^ ν''`, is `(∏_x (ν' x)!) * (∏_x (ν'' x)!)`, computed in `ℂ_[p]`. -/
-lemma prod_factorial_pairExponent [Fintype X] (ν' ν'' : X →₀ ℕ) :
+lemma prod_factorial_pairExponent {X : Type*} [Fintype X] (ν' ν'' : X →₀ ℕ) :
     ((pairExponent ν' ν'').prod fun (_ : X × Fin 2) (n : ℕ) ↦ (n ! : ℂ_[p])) =
       (∏ x : X, ((ν' x)! : ℂ_[p])) * ∏ x : X, ((ν'' x)! : ℂ_[p]) := by
   have h_apply (ν : X →₀ ℕ) (k k' : Fin 2) (x : X) :
@@ -283,7 +283,7 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
 
 /-- The coefficients of the substitution `z_0 = δ_0 z' + z''`, `z_c = δ_c z'` for `c ≠ 0`, in two
 copies `z'`, `z''` of the variables. -/
-noncomputable def couplingSubst {R : Type} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
+noncomputable def couplingSubst {R : Type*} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
     (c : Fin (n + 1)) : Fin 2 → R := TauCeti.couplingSubst δ 0 c
 
 /-- The coefficients of `couplingSubst δ` are integral if the `δ_c` are. -/
@@ -296,7 +296,7 @@ lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
 first factor involves `z''`, so if `∂_x F = L F`, then the derivative of `G` in `z''_x` is
 `L(z' + z'') G`. -/
-lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [CommRing R] {n : ℕ}
+lemma pderiv_prod_copySubst_couplingSubst {X R : Type*} [CommRing R] {n : ℕ}
     {δ : Fin (n + 1) → R} (hδ : δ 0 = 1) {F L : MvPowerSeries X R} {x : X}
     (hF : pderiv x F = L * F) :
     pderiv (x, 1) (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
@@ -322,7 +322,7 @@ lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ 
 unit and `Ξ(0) = 0`, let `δ 0 = 1` and let `G = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`,
 `z''` of the variables. Differentiating `G` in the variables `z''_(t i)`, `i ∈ T`, gives
 `κ ^ #T g G` with `g` integral and `g(z', 0) ≡ ∏ ∂_(t i) Ξ` modulo the maximal ideal. -/
-lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
+lemma exists_jet_prod_copySubst_couplingSubst {X : Type} {ι : Type*} {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
     {W Ξ : MvPowerSeries X (valRingCp p)} (hW : IsUnit W) (hΞ : Ξ.constantCoeff = 0)
     {F : MvPowerSeries X ℂ_[p]} (hF : F = seriesToCp W * expSubst (κ • seriesToCp Ξ))
     {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]} (hδ : δ 0 = 1) {G : MvPowerSeries (X × Fin 2) ℂ_[p]}
