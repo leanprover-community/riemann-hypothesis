@@ -96,6 +96,9 @@ lemma IsHomogeneousSolution.of_ker {D : Type} [CommSemiring D] [Algebra k D] (χ
 lemma IsHomogeneousSolution.map : IsHomogeneousSolution k g v → IsHomogeneousSolution k g (φ ∘ v) :=
   of_ker 1 φ (by simp)
 
+/-- If `v` lies on the cone of `g`, then so does `u • φ ∘ v` for every `u : C`. A homogeneous
+polynomial `F` over `k` of degree `n` that vanishes at `g` vanishes at `φ ∘ v`, and its value at
+`u • φ ∘ v` is `u ^ n` times that value, hence zero. -/
 lemma IsHomogeneousSolution.smul (u : C) (h : IsHomogeneousSolution k g v) :
     IsHomogeneousSolution k g (u • φ ∘ v) := by
   intro n F hF h_g
