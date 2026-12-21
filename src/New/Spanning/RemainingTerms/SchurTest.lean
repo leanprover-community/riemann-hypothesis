@@ -86,6 +86,20 @@ lemma measurable_schurWeight [HasEnoughRootsOfUnity E 5040] {c : S.Classes} {γ 
     [S.IsAdmissible] (shift : ℕ) : Measurable (S.schurWeight c γ shift) := by
   fun_prop [schurWeight]
 
+/-- For any `g, y : NumberField.InfinitePlace E → 𝔰.G₁` and exponent `n`, the product of the
+inverse `n`-th powers of `volumeRatio (g v) (y v)` and `volumeRatio (g v)⁻¹ ((g v)⁻¹ * y v)` over
+all infinite places equals `1`. -/
+private lemma prod_ofReal_volumeRatio_inv_pow_mul (g y : NumberField.InfinitePlace E → 𝔰.G₁)
+    (n : ℕ) :
+    (∏ v : NumberField.InfinitePlace E, ENNReal.ofReal ((volumeRatio (g v) (y v))⁻¹ ^ n)) *
+      ∏ v : NumberField.InfinitePlace E,
+        ENNReal.ofReal ((volumeRatio (g v)⁻¹ ((g v)⁻¹ * y v))⁻¹ ^ n) = 1 := by
+  rw [← Finset.prod_mul_distrib]
+  refine Finset.prod_eq_one fun v _ ↦ ?_
+  have h_pos : 0 < volumeRatio (g v) (y v) := volumeRatio_pos _ _
+  rw [volumeRatio_inv, inv_inv, ← ENNReal.ofReal_mul (by positivity), ← mul_pow,
+    inv_mul_cancel₀ h_pos.ne', one_pow, ENNReal.ofReal_one]
+
 /-- **Cauchy–Schwarz.** Let `S` be data of the filling theorem over the CM field `E`, which contains
 a primitive root of unity of order `5040`, and let `S` be admissible: its level is the preimage of
 the principal congruence subgroup, reduction is onto, and the size inequalities hold. Let `c`, `c'`
@@ -115,12 +129,8 @@ lemma amplitudeMajorant_sq_le [HasEnoughRootsOfUnity E 5040] {c c' : S.Classes} 
       (∏ v : NumberField.InfinitePlace E,
           ENNReal.ofReal ((volumeRatio (S.ratToInf γ v) (y v))⁻¹ ^ (𝔰.k + shift))) *
         ∏ v : NumberField.InfinitePlace E, ENNReal.ofReal ((volumeRatio (S.ratToInf γ v)⁻¹
-          ((S.ratToInf γ v)⁻¹ * y v))⁻¹ ^ (𝔰.k + shift)) = 1 := by
-    rw [← Finset.prod_mul_distrib]
-    refine Finset.prod_eq_one fun v _ ↦ ?_
-    have h_pos : 0 < volumeRatio (S.ratToInf γ v) (y v) := volumeRatio_pos _ _
-    rw [volumeRatio_inv, inv_inv, ← ENNReal.ofReal_mul (by positivity), ← mul_pow,
-      inv_mul_cancel₀ h_pos.ne', one_pow, ENNReal.ofReal_one]
+          ((S.ratToInf γ v)⁻¹ * y v))⁻¹ ^ (𝔰.k + shift)) = 1 :=
+    prod_ofReal_volumeRatio_inv_pow_mul (S.ratToInf γ) y (𝔰.k + shift)
   refine le_of_eq ?_
   -- Insert the product `h_cancel`, equal to one, on the left; both sides then have equal factors.
   rw [← mul_one (_ ^ 2), ← h_cancel]
