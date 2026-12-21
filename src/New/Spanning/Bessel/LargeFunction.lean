@@ -618,8 +618,11 @@ theorem IsSteep.exists_stationary_point {X : Type} [Fintype X] {l : HCParam ε}
             ∂𝔰.besselGraphMeasure‖ := by
   classical
   have : Nonempty 𝔰.κ := ⟨τ (Sum.inr ())⟩
-  have hX_sign (y : X) : (1 : 𝔰.κ → ℤˣ) (finOneTrans τ (Sum.inl y)) = 1 := Pi.one_apply _
-  have hX_zero := lowestKType_finOneTrans_inl τ ha
+  have hu_partner : IsLaplacePartner u (finOneTrans τ ∘ Sum.inl) B :=
+    { sign_image_eq_one := fun _ ↦ rfl
+      weight_image_eq_zero := lowestKType_finOneTrans_inl τ ha
+      weight_nonneg := fun i ↦ by rw [ha]; split_ifs; exacts [Int.natCast_nonneg a, le_rfl]
+      weight_le := fun h ↦ (h rfl).elim }
   obtain ⟨v, i₀, x, hP, h_isometry, h_frame, h_len⟩ :=
     h_steep.exists_stationary_point_with_frame τ ha hB hb hb_rank
   refine ⟨x, h_len, ?_⟩
@@ -632,10 +635,9 @@ theorem IsSteep.exists_stationary_point {X : Type} [Fintype X] {l : HCParam ε}
       ‖∫ s : 𝔰.besselGraph, l.laplaceIntegrand u (besselPairHom x)
         (fun s' : 𝔰.besselGraph ↦ simpleRootSum s'.val.fst - conj (simpleRootSum s'.val.fst)) s
         ∂𝔰.besselGraphMeasure‖) :=
-    hP.period_lower_bound_of_surjective h_steep hB hX_sign hX_zero
-      (fun i ↦ by rw [ha]; split_ifs; exacts [Int.natCast_nonneg a, le_rfl])
-      (fun _ _ h ↦ (h rfl).elim) hl hu hL hK hβ h_rank h_excess 𝔰.besselGraphMeasure
-      (isProperMap_besselPairHom_fst x) (fun _ ↦ exists_besselPairHom_fst_eq h_frame)
+    hP.period_lower_bound_of_surjective h_steep hB hu_partner hl hu hL hK hβ h_rank h_excess
+      𝔰.besselGraphMeasure (isProperMap_besselPairHom_fst x)
+      (fun _ ↦ exists_besselPairHom_fst_eq h_frame)
       (lowersFlag_besselPairHom · h_frame) (inducesOn_besselPairHom · h_isometry h_frame)
   -- This set contains the unit ball, as `H` is compact.
   have hβ_one : 1 ≤ β := le_trans (by norm_num) hβ

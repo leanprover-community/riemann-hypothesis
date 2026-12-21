@@ -12,9 +12,9 @@ This file begins the localization near the compact subgroups. It concerns a mono
 series. Let `μ` and `μ'` be the diagonal matrices of the weights of their lowest `K`-types. For `s`
 with image `(g, g')`, the Laplace datum requires the phase difference
 `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` to satisfy `φ (s * t) = φ s + φ t` and `(φ s).re = 0`.
-The file defines the phase difference `New.HCParam.phase`, steep parameters, the properties
-`New.DiscreteSeries.IsLaplaceDatum` and the integrand `New.HCParam.laplaceIntegrand`. It also
-proves the polar decomposition of an invertible matrix.
+The file defines the phase difference `New.HCParam.phase`, steep parameters and their partners, the
+properties `New.DiscreteSeries.IsLaplaceDatum` and the integrand `New.HCParam.laplaceIntegrand`. It
+also proves the polar decomposition of an invertible matrix.
 
 ## Main definitions and results
 
@@ -22,6 +22,8 @@ proves the polar decomposition of an invertible matrix.
   Laplace's method uses; `New.HCParam.laplaceIntegrand` is the function that is integrated.
 * `New.DiscreteSeries.IsSteep`: the parameter `l` for the signs `ε` is steep with respect to `B`
   and the splitting `e : X ⊕ Fin M ≃ n` of the coordinates.
+* `New.DiscreteSeries.IsLaplacePartner`: the conditions on the second parameter `k` that go with a
+  steep `l`.
 
 Notions from other files:
 * `New.USign ε`: the unitary group `U(ε)` of the diagonal matrix `signMatrix ε` of the signs `ε`.
@@ -80,6 +82,22 @@ structure IsSteep : Prop where
   /-- On the other `M` indices the weight lies between `-3 B` and `-B`. -/
   weight_mem (i : Fin M) : (l.lowestKType (e (Sum.inr i)) : ℝ) ∈ Set.Icc (-3 * B) (-B)
 
+/-- What Laplace's method needs of the parameter `k` of the second group when that of the first is
+steep (`IsSteep`) for the bound `B`. The conditions on the image of `τ`, which places the common
+coordinates `X`, let `U(X)` act on both factors without changing the integrand. With the
+bounds on the weight, the noncompact part of the group element gives an upper bound for the real
+part of the second phase. -/
+structure IsLaplacePartner : Prop where
+  /-- The sign `η` is `+1` on the image of `τ`. -/
+  sign_image_eq_one (x : X) : η (τ x) = 1
+  /-- The weight `k.lowestKType` of the lowest `K`-type is `0` on the image of `τ`. -/
+  weight_image_eq_zero (x : X) : k.lowestKType (τ x) = 0
+  /-- The weight is nonnegative, opposite to the sign of the weight in `IsSteep`. -/
+  weight_nonneg (i : m) : 0 ≤ k.lowestKType i
+  /-- The weight is at most `3 B` at each index whose sign differs from that of some other index;
+  if `η` takes both signs, this is every index. -/
+  weight_le {i i' : m} (h : η i ≠ η i') : k.lowestKType i ≤ 3 * B
+
 /-- The pair `(g - 1, g' - 1)` for the two components `g`, `g'` of `j s`. -/
 abbrev subOnePair (s : S) : Matrix n n ℂ × Matrix m m ℂ :=
   ((((j s).1 : GL n ℂ) : Matrix n n ℂ) - 1, (((j s).2 : GL m ℂ) : Matrix m m ℂ) - 1)
@@ -92,10 +110,10 @@ def _root_.New.HCParam.laplaceIntegrand (s : S) : ℂ :=
   l.dsCoeff (j s).1 * conj (k.dsCoeff (j s).2) * cexp (-φ s)
 
 /-- The properties of `j : S →* U(ε) × U(η)` and `φ` that Laplace's method uses: `l` is steep, the
-difference of the two phases is an additive and imaginary function `φ`, the two traces agree, the
-weights of `k` are nonnegative, at most `3 B` if `η` takes both signs, and zero on the image of
-`τ`, where the signs are `+1`, and the image of `j` contains a diagonal copy of `U(X)`. -/
-structure IsLaplaceDatum : Prop extends IsSteep l B e where
+parameter `k` is a partner for it (`IsLaplacePartner`), the difference of the two phases is an
+additive and imaginary function `φ`, the two traces agree, and the image of `j` contains a diagonal
+copy of `U(X)`. -/
+structure IsLaplaceDatum : Prop extends IsSteep l B e, IsLaplacePartner k τ B where
   /-- `φ s` is the difference of the two phases at `j s - 1`. -/
   phase_eq (s : S) : l.phase k (subOnePair j s) = φ s
   /-- The two components of `j s`, minus `1`, have the same trace. -/
@@ -104,12 +122,6 @@ structure IsLaplaceDatum : Prop extends IsSteep l B e where
   phase_mul (s t : S) : φ (s * t) = φ s + φ t
   /-- The function `φ` is purely imaginary. -/
   re_phase_eq_zero (s : S) : (φ s).re = 0
-  /-- In the second factor the sign is `+1` and the weight `k.lowestKType` is `0` on the image
-  of `τ`. -/
-  sign_weight_right (x : X) : η (τ x) = 1 ∧ k.lowestKType (τ x) = 0
-  /-- The weight `k.lowestKType` is nonnegative, and at most `3 B` at each index whose sign
-  differs from that of some other index; if `η` takes both signs, this is every index. -/
-  weight_nonneg_and_le (i i' : m) : 0 ≤ k.lowestKType i ∧ (η i ≠ η i' → k.lowestKType i ≤ 3 * B)
   /-- The image of `j` contains a diagonal copy of `U(X)`, placed by `e` in the first factor and by
   `τ` in the second: `inclMatrix ℂ σ` is the matrix of the map `σ` of indices, whose column `x`
   is the standard basis vector at `σ x`. -/

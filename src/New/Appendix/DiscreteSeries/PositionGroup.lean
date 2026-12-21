@@ -36,6 +36,8 @@ Notions from other files:
 * `InducesOn d v i₀ Y Y'`: `Y i₀ = i₀ Y'` modulo `A_{≤ j₀ - 1}`.
 * `IsSteep l B e`: for `e : X ⊕ Fin M ≃ n`, the weight of the lowest `K`-type of `l` is `0` on `X`
   and decreases in `[-3 B, -B]` on the other coordinates, with alternating signs there.
+* `IsLaplacePartner k τ B`: the weight of the lowest `K`-type of `k` is `0` on the image of `τ`,
+  where the signs are `+1`, nonnegative, and at most `3 B` if `η` takes both signs.
 * `IsLaplaceDatum` collects the hypotheses of Laplace's method on a map into `U(ε) × U(η)`.
 -/
 
@@ -340,10 +342,7 @@ contains `U(X)`, embedded diagonally. -/
 theorem IsStationary.isLaplaceDatum [Fintype X] [DecidableEq X] {l : HCParam ε} {k : HCParam η}
     {M M' : ℕ} {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin M' ≃ m} {B : ℝ}
     (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e)
-    (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
-    (h_weight_inl : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
-    (h_weight_nonneg : ∀ i : m, 0 ≤ k.lowestKType i)
-    (h_weight_le : ∀ i i' : m, η i ≠ η i' → k.lowestKType i ≤ 3 * B) :
+    (hk : IsLaplacePartner k (e' ∘ Sum.inl) B) :
     IsLaplaceDatum l k ((positionGroup ε v).subtype.prod hP.inducedHom) (e' ∘ Sum.inl) B e
       fun g : positionGroup ε v ↦ positionSum g - conj (positionSum g) := by
   -- The sum is a homomorphism to the additive group of `ℂ`, so it sends inverses to negatives.
@@ -355,32 +354,27 @@ theorem IsStationary.isLaplaceDatum [Fintype X] [DecidableEq X] {l : HCParam ε}
     simpa [formAdjoint_sub_one, ← h_inv] using lowersFlag_positionSum g⁻¹
   refine
     { toIsSteep := h_steep
+      toIsLaplacePartner := hk
       phase_eq := fun g ↦ by
         rw [sub_eq_add_neg (positionSum g), ← map_neg]
         exact hP.phase_eq (lowersFlag_positionSum g) (hP.inducesOn g) (h_adj g)
       trace_eq := fun g ↦ hP.trace_eq (lowersFlag_positionSum g) (hP.inducesOn g) (h_adj g)
       phase_mul := fun g₁ g₂ ↦ by rw [hP.positionSum_mul, map_add, add_sub_add_comm]
       re_phase_eq_zero := fun g ↦ by simp
-      sign_weight_right := fun x ↦ ⟨h_sign_inl x, h_weight_inl x⟩
-      weight_nonneg_and_le := fun i i' ↦ ⟨h_weight_nonneg i, h_weight_le i i'⟩
-      exists_diagonal := fun _ hu ↦ hP.exists_diagonal h_steep.sign_inl h_sign_inl hu }
+      exists_diagonal := fun _ hu ↦ hP.exists_diagonal h_steep.sign_inl hk.sign_image_eq_one hu }
 
 section
 
 variable [Fintype X] [Nonempty n] [Nonempty m] {l : HCParam ε} {k : HCParam η}
   {M M' L h : ℕ} {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin M' ≃ m} {B β : ℝ}
   (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e) (hB : 1 ≤ B)
-  (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
-  (h_weight_inl : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
-  (h_weight_nonneg : ∀ i : m, 0 ≤ k.lowestKType i)
-  (h_weight_le : ∀ i i' : m, η i ≠ η i' → k.lowestKType i ≤ 3 * B)
+  (hk : IsLaplacePartner k (e' ∘ Sum.inl) B)
   (hl_gap : l.HasLargeGap h) (hk_gap : k.HasLargeGap h)
   (hl_le : ∀ a : n, |l a| ≤ L) (hk_le : ∀ a : m, |k a| ≤ L)
   (hβ : 10 ^ 12 ≤ β) (h_card : Fintype.card n + Fintype.card m + L ≤ β)
   (hh : 10 ^ 30 * ((Fintype.card n + Fintype.card m) ^ 2 * β.log) ^ 3 ≤ h)
 
-include hP h_steep hB h_sign_inl h_weight_inl h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le
-  hβ h_card hh
+include hP h_steep hB hk hl_gap hk_gap hl_le hk_le hβ h_card hh
 
 /-- **Lower bound for the period over the group of a position.** Let the integer vectors `l = 2 λ`
 and `k = 2 λ'` be doubled Harish-Chandra parameters for `U(ε)` and `U(η)`. The weight of `l` is
@@ -417,9 +411,9 @@ theorem IsStationary.integrable_periodIntegrand_and_measure_le
     simp only [continuous_U_iff_matrix, j, MonoidHom.prod_apply, IsPosition.inducedHom_val]
     fun_prop
   rw [h_integrand_eq]
-  exact (hP.isLaplaceDatum h_steep h_sign_inl h_weight_inl h_weight_nonneg
-    h_weight_le).laplace_method ν hP.isClosed_positionGroup.isProperMap_subtypeVal h_cont hl_gap
-    hk_gap hB hl_le hk_le hβ h_card hh
+  exact (hP.isLaplaceDatum h_steep hk).laplace_method ν
+    hP.isClosed_positionGroup.isProperMap_subtypeVal h_cont hl_gap hk_gap hB hl_le hk_le hβ
+    h_card hh
 
 /-- **The period over a group that maps onto the group of a position.** Let `(v, i₀)` be a
 stationary position of `U(η)` in `U(ε)` for the parameters `l = 2 λ` and `k = 2 λ'`: the columns
@@ -466,9 +460,8 @@ theorem IsStationary.period_lower_bound_of_surjective
   have hf_proper : IsProperMap f := isProperMap_of_comp_of_t2 hf continuous_subtypeVal h_proper
   have : IsFiniteMeasureOnCompacts (ν.map f) :=
     ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper
-  obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB h_sign_inl
-    h_weight_inl
-    h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
+  obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB hk
+    hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
   -- The image `g'` in `U(η)` and the sum `σ` are determined by `g`.
   have h_snd (s : S) : hP.inducedHom (f s) = (j s).2 := hP.inducedHom_eq (h_induces s)
   have h_sum (s : S) : positionSum (f s) = σ s :=
@@ -746,7 +739,11 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
   let j := conjInlHom w
   have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
     (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
-  have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
+  have h_partner : IsLaplacePartner (-l) (e ∘ Sum.inl) B :=
+    { sign_image_eq_one := h_steep.sign_inl
+      weight_image_eq_zero := fun x ↦ by simp [h_steep.weight_eq_zero]
+      weight_nonneg := fun i ↦ mod_cast (h_mem i).left
+      weight_le := fun {i _} _ ↦ (h_mem i).right }
   have h_lowers (g : USign ε) :
       LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
     lowersFlag_conj_inl_sub_one hw g
@@ -757,8 +754,7 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
     ‖((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧ ‖((j g).2 : Matrix n n ℂ)‖ ≤ β + 1}
   have h_period : volume Large ≤ ENNReal.ofReal (β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
       ‖∫ g : USign ε, (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g‖) :=
-    hP.period_lower_bound_of_surjective h_steep' hB h_steep.sign_inl h_zero
-      (fun i ↦ mod_cast (h_mem i).left) (fun i _ _ ↦ (h_mem i).right) hl'.neg hl.neg
+    hP.period_lower_bound_of_surjective h_steep' hB h_partner hl'.neg hl.neg
       (by simpa using hL') (by simpa using hL) hβ hn hh volume h_proper
       (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
   -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`

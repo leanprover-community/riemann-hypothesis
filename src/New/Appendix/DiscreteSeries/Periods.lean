@@ -45,8 +45,8 @@ Notions from other files:
   - The parameter `l` is steep (`IsSteep`) for the splitting `e : X ⊕ Fin M ≃ n`: on `X` the sign is
     `+1` and `μ` is `0`; on the other `M` indices the signs are `+, -, +, …` and `μ` decreases
     strictly in `[-3 B, -B]`.
-  - The weight `μ'` is nonnegative, at most `3 B` if `η` takes both signs, and `0` on the image of
-    `τ : X → m`, where the sign is `+1`.
+  - The parameter `k` is a partner for it (`IsLaplacePartner`): the weight `μ'` is nonnegative, at
+    most `3 B` if `η` takes both signs, and `0` on the image of `τ : X → m`, where the sign is `+1`.
   - The phase `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` is additive and imaginary, and
     `tr (g - 1) = tr (g' - 1)`.
   - For each unitary `u` indexed by `X` there is an `s` such that `g - 1` and `g' - 1` are `u - 1`

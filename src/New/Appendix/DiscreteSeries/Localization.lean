@@ -444,8 +444,7 @@ lemma norm_intDiagonal_mul_subOnePair_sq_le :
       · simpa [hj.weight_eq_zero] using zero_le_one.trans hB
       · simpa [neg_le] using (hj.weight_mem a).1)
   have h_snd := norm_sq_add_re_trace_le (j s).2 0 (3 * B) 0 k.lowestKType
-    (fun i ↦ by simpa using (hj.weight_nonneg_and_le i i).1)
-    fun i i' ↦ (hj.weight_nonneg_and_le i i').2
+    (fun i ↦ by simpa using hj.weight_nonneg i) fun _ _ ↦ hj.weight_le
   have h_neg : (intDiagonal (-l.lowestKType) * ((j s).1 - 1)).trace.re =
       -(intDiagonal l.lowestKType * ((j s).1 - 1)).trace.re := by
     simp [← diagonal_neg]
@@ -479,11 +478,6 @@ lemma norm_subOnePair_mul_intDiagonal_sq_le :
 
 end IsLaplaceDatum
 
-/-- In the second factor of a Laplace datum, the sign `η` is `+1` on the image of `τ`. -/
-private lemma IsLaplaceDatum.sign_right (hj : IsLaplaceDatum l k j τ B e φ) (x : X) :
-    η (τ x) = 1 :=
-  (hj.sign_weight_right x).1
-
 /-- Left-multiplying `s` by an element `s₀` whose image under `j` acts as `u` on the `X`-blocks
 (via `e ∘ Sum.inl` and `τ`) and fixes the remaining coordinates leaves `l.laplaceIntegrand k j φ`
 unchanged. -/
@@ -494,16 +488,16 @@ private lemma IsLaplaceDatum.laplaceIntegrand_mul_eq (hj : IsLaplaceDatum l k j 
     (hs₀_snd : ((j s₀).2 : Matrix m m ℂ) - 1 = inclMatrix ℂ τ * ((u - 1) * (inclMatrix ℂ τ)ᴴ))
     (s : S) :
     l.laplaceIntegrand k j φ (s₀ * s) = l.laplaceIntegrand k j φ s := by
-  have hτ_weight (x : X) : k.lowestKType (τ x) = 0 := (hj.sign_weight_right x).2
   have h_phase : φ s₀ = 0 := by
     simp [← hj.phase_eq, phase, intDiagonal_mul_sub_one_eq_zero hj.weight_eq_zero hs₀_fst,
-      intDiagonal_mul_sub_one_eq_zero hτ_weight hs₀_snd]
+      intDiagonal_mul_sub_one_eq_zero hj.weight_image_eq_zero hs₀_snd]
   have h_coeff_fst : l.dsCoeff (j (s₀ * s)).1 = l.dsCoeff (j s).1 := by
     rw [map_mul]
     exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_inl hj.weight_eq_zero hs₀_fst _
   have h_coeff_snd : k.dsCoeff (j (s₀ * s)).2 = k.dsCoeff (j s).2 := by
     rw [map_mul]
-    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_right hτ_weight hs₀_snd _
+    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_image_eq_one hj.weight_image_eq_zero
+      hs₀_snd _
   rw [laplaceIntegrand, laplaceIntegrand, h_coeff_fst, h_coeff_snd, hj.phase_mul, h_phase, zero_add]
 
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
@@ -535,7 +529,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_onBlock_eq (hj : IsLaplaceDa
       (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hj.sign_inl hs₀_fst) _
   · rw [map_mul]
     exact norm_noncompactPart_mul_of_mem_blockDiagAlg
-      (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hj.sign_right hs₀_snd) _
+      (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hj.sign_image_eq_one hs₀_snd) _
 
 /-- Let `j` satisfy `IsLaplaceDatum`, of which only `tr (g - 1) = tr (g' - 1)` is used. For
 `(g, g') = j s` with noncompact parts `y = noncompactPart ε g` and `y' = noncompactPart η g'`, one
