@@ -90,7 +90,7 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)
-  {O : Type} [CommRing O] [ModuleObj O A] (x y z : T ⟶ A) (m : ℕ)
+  {O : Type} [CommRing O] [ModuleObj O A]
 
 /-! ### The pairing of a class that satisfies the parallelogram law -/
 
@@ -189,7 +189,7 @@ lemma isGroupBaseChange_counit :
 
 /-- The pairing `⟨x, y⟩ = (x + y)^*c − x^*c − y^*c + 0^*c` of a class `c` in `Pic A` is symmetric
 in the `T`-points `x`, `y` of `A`. -/
-lemma pairing_comm : c.pairing x y = c.pairing y x := by grind [pairing]
+lemma pairing_comm (x y : T ⟶ A) : c.pairing x y = c.pairing y x := by grind [pairing]
 
 /-- Pairing after pulling `c` back along a homomorphism `f : B → A` is pairing at the images under
 `f`. -/
