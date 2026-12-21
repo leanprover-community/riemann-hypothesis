@@ -147,8 +147,7 @@ def besselSource : D.SourceForm →ₗ[ℂ] ((D.gradingY 0).besselGroup → ℂ)
 `t`: the form `𝒫 φ` represents the Bessel period of `φ`. The measure on `[R₀]` is `besselMeasure`;
 another Haar measure on `R₀(𝔸)` would multiply `𝒫` by a positive constant, which can be absorbed
 in `t`. -/
-def poincareAt (g : GInf D.E (D.signsY 0)) (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) :
-    D.SourceForm →ₗ[ℂ] D.principalForms (D.spaceY 0) :=
+def poincareAt : D.SourceForm →ₗ[ℂ] D.principalForms (D.spaceY 0) :=
   TauCeti.poincareMapOfPeriod (μ := (D.gradingY 0).besselMeasure)
     ((D.besselEval g).comp (D.principalForms (D.spaceY 0)).subtype)
     (D.besselSource t)
