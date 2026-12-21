@@ -228,15 +228,14 @@ section ComponentCocycle
 variable {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
 include hx
 
-/-- A cocycle `x ∈ component l e ψ ν` vanishes at every `g` that fixes the `N m`-th roots of unity
+/-- A cocycle `x ∈ component l e ψ ν` vanishes at every `g` that fixes the `N`-th roots of unity
 and lies in the inertia group of a place `A` of `Ω` prime to `l`, above the place `t` of `ℚ`. -/
 private lemma apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one {A : ClosurePlace}
     {t : FinPlace ℚ} (hA : IsPlaceOver A t) (hA_l : A.valuation l = 1) {g : Gal(Ω/ℚ)}
-    (hg : g ∈ cycloGalGroup (N * m)) (hg_inertia : g ∈ inertiaGroup Gal(Ω/ℚ) A) : x g = 0 := by
-  have hg_N : g ∈ cycloGalGroup N := cyclotomicCharMod_eq_one_of_dvd ⟨_, rfl⟩ hg
+    (hg : g ∈ cycloGalGroup N) (hg_inertia : g ∈ inertiaGroup Gal(Ω/ℚ) A) : x g = 0 := by
   have hg_off : g ∈ inertiaAbove (placesDividing ℚ l)ᶜ :=
     ⟨t, hA.valuation_natCast_eq_one_iff.1 hA_l, A, hA, hg_inertia⟩
-  exact apply_eq_zero_of_mem_vanishingCocycles hx (.inr ⟨hg_N, .inl hg_off⟩)
+  exact apply_eq_zero_of_mem_vanishingCocycles hx (.inr ⟨hg, .inl hg_off⟩)
 
 variable (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0)
 include hx_tors
@@ -329,8 +328,9 @@ private lemma componentChar_local_properties (lam : QuotSpan ((l : O) ^ ν) →+
       (h : cycloGalGroup (N * m)) (hh : h ∈ inertiaGroup (cycloGalGroup (N * m)) A) :
       (componentChar hx hx_tors d lam).val h = 0 := by
     rcases (A.valuation_le_one l).eq_or_lt with h_eq | h_lt
-    · simp [componentChar, apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one hx hA h_eq h.prop
-        hh]
+    · have hN : (h : Gal(Ω/ℚ)) ∈ cycloGalGroup N :=
+        cyclotomicCharMod_eq_one_of_dvd (N.dvd_mul_right m) h.prop
+      simp [componentChar, apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one hx hA h_eq hN hh]
     · exact h_dec A h_lt h (IsFrob.mem_decompGroup hh)
   exact ⟨h_tors, h_conj, h_dec, h_unram⟩
 
@@ -960,9 +960,7 @@ lemma exists_isFrob_forall_isTrivialAbove {r : Primes} {A : ClosurePlace} (hr : 
     exact hσ.conj ρ
   have h_inertia (i : Gal(Ω/ℚ)) (hi : i ∈ inertiaGroup Gal(Ω/ℚ) B) : x i = 0 := by
     obtain ⟨h_fix, h_val, -⟩ := mem_cycloGalGroup_and_valuation_eq_one hr hB hi
-    have h_off_l : i ∈ inertiaAbove (placesDividing ℚ l)ᶜ :=
-      ⟨v, hBv.valuation_natCast_eq_one_iff.1 h_val, B, hBv, hi⟩
-    exact apply_eq_zero_of_mem_vanishingCocycles hx (.inr ⟨h_fix, .inl h_off_l⟩)
+    exact apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one hx hBv h_val h_fix hi
   -- `σ` fixes the `N l`-th roots of unity, so it fixes the values of `x`, which `l` kills.
   have h_conj : x (ρ * σ * ρ⁻¹) = 0 := by
     have h_fix : σ ∈ cycloGalGroup (N * l) :=
