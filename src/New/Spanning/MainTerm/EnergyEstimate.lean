@@ -179,6 +179,69 @@ lemma prod_poissonConst_eq {kPred : ℕ} (hk : 𝔰.k = kPred + 1) :
   rw [pow_mul √𝔰.openCellConst, sq_sqrt 𝔰.openCellConst_pos.le]
   field [prod_eq_zero_iff, h_scale]
 
+/-- The base `(M s² / (2π)) ^ (2ϱ + 1) / (M N)` of the single-place decay factor at
+`s = √(rootDiscr E)`. -/
+private noncomputable abbrev singlePlaceDecay (S : Filling E 𝔰) (s : ℝ) : ℝ :=
+  (S.M * s ^ 2 / (2 * π)) ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)
+
+/-- The single-place factor of `scaledSiegelConst * … * decayConst` at `s = √(rootDiscr E)`,
+whose `f`-th power (up to a common factor) gives the left side of
+`scaledSiegelConst_mul_decayConst_le`. -/
+private noncomputable abbrev singlePlaceSiegel (S : Filling E 𝔰) (s : ℝ) (K : ℕ) : ℝ :=
+  S.M ^ (𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)) *
+    (π ^ 𝔰.k / (𝔰.k - 1).factorial / S.N ^ 𝔰.k * s * (2 / s ^ 2) ^ 𝔰.k) *
+    ((2 / s ^ 2) ^ 𝔰.n / 𝔰.openCellConst) *
+    (𝔰.scaledVolumeRatio * singlePlaceDecay S s ^ K)
+
+/-- The single-place factor of `dim * identitySecondMoment * unipotentCovolume²` at
+`s = √(rootDiscr E)`, whose `f`-th power (up to the same common factor) gives the right side of
+`scaledSiegelConst_mul_decayConst_le`. -/
+private noncomputable abbrev singlePlaceMoment (S : Filling E 𝔰) (s : ℝ) : ℝ :=
+  (S.M ^ (𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)) / S.N ^ 𝔰.k *
+    (s ^ 2 / 2) ^ (𝔰.ϱ * (𝔰.k + 𝔰.ϱ)) * s ^ 𝔰.ϱ) ^ 2
+
+/-- At one infinite place, after cancelling all `k`-dependent factors, `singlePlaceSiegel S s K`
+is nonnegative and at most `S.b ^ 𝔰.n ^ 9` times `singlePlaceMoment S s`, provided `1 ≤ s`,
+`1 ≤ M s² / (2π)`, and `𝔰.k = 𝔰.n ^ 7 + K`. -/
+private lemma singlePlaceSiegel_le [S.IsAdmissible] {s : ℝ} (hs : 1 ≤ s) {K : ℕ}
+    (hK : 𝔰.k = 𝔰.n ^ 7 + K) (hQ : 1 ≤ S.M * s ^ 2 / (2 * π)) :
+    0 ≤ singlePlaceSiegel S s K ∧
+      singlePlaceSiegel S s K ≤ S.b ^ 𝔰.n ^ 9 * singlePlaceMoment S s := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have hM : (1 : ℝ) ≤ S.M := mod_cast one_le_two.trans two_le_M
+  have hN : (1 : ℝ) ≤ S.N := mod_cast S.N_prime.pos
+  -- At one place, `singlePlaceSiegel` is `singlePlaceMoment` times factors that do not depend on
+  -- `k`.
+  have h_place : singlePlaceSiegel S s K = singlePlaceMoment S s *
+      ((2 / s ^ 2) ^ (𝔰.n + 2 * 𝔰.ϱ ^ 2) * (s / s ^ (2 * 𝔰.ϱ)) /
+        (2 * S.M ^ (𝔰.ϱ * (2 * 𝔰.ϱ + 1))) * (singlePlaceDecay S s)⁻¹ ^ 𝔰.n ^ 7) := by
+    have h_x : singlePlaceDecay S s ^ K =
+        singlePlaceDecay S s ^ 𝔰.k * (singlePlaceDecay S s)⁻¹ ^ 𝔰.n ^ 7 := by
+      rw [hK, pow_add, mul_right_comm, ← mul_pow, mul_inv_cancel₀ (by positivity), one_pow, one_mul]
+    simp only [singlePlaceSiegel, singlePlaceMoment, h_x]
+    generalize (singlePlaceDecay S s)⁻¹ ^ 𝔰.n ^ 7 = y
+    simp only [singlePlaceDecay, Shape.openCellConst, Shape.scaledVolumeRatio, sphereDensity,
+      one_pow, mul_pow, div_pow]
+    field [(volU_pos _).ne']
+  -- Those factors are at most `b ^ n⁹`: `2 / s²` is at most `b`, `s / s^(2ϱ)` at most `1` and
+  -- `(singlePlaceDecay S s)⁻¹` at most a power of `b`.
+  have h_factor : (2 / s ^ 2) ^ (𝔰.n + 2 * 𝔰.ϱ ^ 2) * (s / s ^ (2 * 𝔰.ϱ)) /
+      (2 * S.M ^ (𝔰.ϱ * (2 * 𝔰.ϱ + 1))) * (singlePlaceDecay S s)⁻¹ ^ 𝔰.n ^ 7 ≤ S.b ^ 𝔰.n ^ 9 := by
+    have h_two : 2 / s ^ 2 ≤ S.b := (div_le_self zero_le_two (one_le_pow₀ hs)).trans two_le_b
+    have h_s : s / s ^ (2 * 𝔰.ϱ) ≤ 1 :=
+      div_le_one_of_le₀ (le_self_pow₀ hs (by grind [S.ten_pow_five_le_varrho])) (by positivity)
+    have h_inv : (singlePlaceDecay S s)⁻¹ ≤ S.b ^ 23 * S.b ^ (60 * 𝔰.n) := by
+      grw [singlePlaceDecay, inv_div, div_le_self (by positivity) (one_le_pow₀ hQ), S.M_le_b_pow,
+        S.N_le]
+    grw [div_le_self (by positivity) (by bound), h_two, h_s, h_inv, mul_one, ← pow_add, ← pow_mul,
+      ← pow_add]
+    refine pow_le_pow_right₀ hb ?_
+    obtain ⟨m, hm⟩ : ∃ m : ℕ, 𝔰.ϱ = 10 ^ 5 + m := exists_add_of_le S.ten_pow_five_le_varrho
+    simp only [Shape.n, hm]
+    lia
+  rw [h_place, mul_comm (singlePlaceMoment S s)]
+  exact ⟨by positivity, by gcongr⟩
+
 /-- The error is measured against the identity second moment. Let `f` be the number of infinite
 places, `n = 𝔰.n = ϱ + 1` the number of frame vectors, `k = 𝔰.k` and `dim` the number of Bessel
 coordinates. The left side has three factors: the constant `scaledSiegelConst` of Siegel's step; the
@@ -194,72 +257,43 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
         𝔰.openCellConst ^ Core.numInfPlaces E) * S.decayConst ≤
       S.b ^ (𝔰.n ^ 9 * Core.numInfPlaces E) *
         (Fintype.card S.BesselCoord * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
-  -- Apart from the common factor `c`, both sides are `f`-th powers, of `A` and of `b ^ n⁹ * B`.
-  have hb : 1 ≤ S.b := S.one_le_b
-  have hM : (1 : ℝ) ≤ S.M := mod_cast one_le_two.trans two_le_M
-  have hN : (1 : ℝ) ≤ S.N := mod_cast S.N_prime.pos
+  -- Apart from the common factor `c`, both sides are `f`-th powers, of `singlePlaceSiegel S s K`
+  -- and of `b ^ n⁹ * singlePlaceMoment S s`.
   obtain ⟨s, hs, hs_sq⟩ : ∃ s : ℝ, 1 ≤ s ∧ NumberField.rootDiscr E = s ^ 2 :=
     ⟨√(NumberField.rootDiscr E),
       Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
   obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le S.pow_chain.2.2
-  -- `Q ^ f` is the product of the `|κ_v|` and `x` the base of the decay at one place. The power
-  -- `S.M ^ D` is an explicit factor of `A`, and its square is a factor of `B`.
-  let Q : ℝ := S.M * s ^ 2 / (2 * π)
-  let x : ℝ := Q ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)
-  let D : ℕ := 𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)
-  let A : ℝ := S.M ^ D * (π ^ 𝔰.k / (𝔰.k - 1).factorial / S.N ^ 𝔰.k * s * (2 / s ^ 2) ^ 𝔰.k) *
-    ((2 / s ^ 2) ^ 𝔰.n / 𝔰.openCellConst) * (𝔰.scaledVolumeRatio * x ^ K)
-  let B : ℝ := (S.M ^ D / S.N ^ 𝔰.k * (s ^ 2 / 2) ^ (𝔰.ϱ * (𝔰.k + 𝔰.ϱ)) * s ^ 𝔰.ϱ) ^ 2
   let c : ℝ := Nat.card (S.reducedImage besselS) * card S.Classes *
     (card S.BesselCoord / S.frameScaleProd) ^ 2
-  have h_kappa : ∏ v, |S.realM v| = Q ^ Core.numInfPlaces E := by rw [prod_abs_realM, hs_sq]
+  have h_kappa : ∏ v, |S.realM v| = (S.M * s ^ 2 / (2 * π)) ^ Core.numInfPlaces E := by
+    rw [prod_abs_realM, hs_sq]
   have h_disc : √√|(NumberField.discr E : ℝ)| = s ^ Core.numInfPlaces E := by
     rw [abs_discr_eq_rootDiscr_pow, sqrt_sq (pow_pos (rootDiscr_pos E) _).le, hs_sq,
       pow_right_comm, sqrt_sq (by positivity)]
   have h_vol : (volÔ E : ℝ) = (2 / s ^ 2) ^ Core.numInfPlaces E := by
     rw [volÔ_eq, hs_sq, ← inv_pow, inv_div]
   have h_left : S.scaledSiegelConst * (volÔ E ^ 𝔰.n * (card S.BesselCoord / S.frameScaleProd) ^ 2 /
-      𝔰.openCellConst ^ Core.numInfPlaces E) * S.decayConst = c * A ^ Core.numInfPlaces E := by
+      𝔰.openCellConst ^ Core.numInfPlaces E) * S.decayConst =
+      c * singlePlaceSiegel S s K ^ Core.numInfPlaces E := by
     rw [scaledSiegelConst, unipotentOrder, Nat.cast_pow]
     simp only [siegelConst, decayConst, show 𝔰.k - 𝔰.n ^ 7 = K by lia, prod_mul_distrib, prod_pow,
-      prod_div_distrib, prod_const, card_univ, h_kappa, h_disc, h_vol, A, c, x, D, mul_pow, div_pow]
+      prod_div_distrib, prod_const, card_univ, h_kappa, h_disc, h_vol, singlePlaceSiegel,
+      singlePlaceDecay, c, mul_pow, div_pow]
     ring
   have h_right : card S.BesselCoord * S.identitySecondMoment * S.unipotentCovolume ^ 2 =
-      c * B ^ Core.numInfPlaces E := by
+      c * singlePlaceMoment S s ^ Core.numInfPlaces E := by
     simp only [identitySecondMoment, sourceDim, unipotentCovolume, sum_unipotent_row_exponents,
       Nat.add_comm 𝔰.ϱ 𝔰.k, h_disc, h_vol,
-      Nat.cast_mul, B, c, D, mul_pow, div_pow, div_div_eq_mul_div]
+      Nat.cast_mul, singlePlaceMoment, c, mul_pow, div_pow, div_div_eq_mul_div]
     ring
-  -- At one place, `A` is `B` times factors that do not depend on `k`.
-  have hQ : 1 ≤ Q :=
+  have hQ : 1 ≤ S.M * s ^ 2 / (2 * π) :=
     (one_le_pow_iff_of_nonneg (by positivity) Fintype.card_ne_zero).1
       ((Finset.one_le_prod₀ fun v _ ↦ S.one_le_abs_realM v).trans_eq h_kappa)
-  have h_place : A = B * ((2 / s ^ 2) ^ (𝔰.n + 2 * 𝔰.ϱ ^ 2) * (s / s ^ (2 * 𝔰.ϱ)) /
-      (2 * S.M ^ (𝔰.ϱ * (2 * 𝔰.ϱ + 1))) * x⁻¹ ^ 𝔰.n ^ 7) := by
-    have h_x : x ^ K = x ^ 𝔰.k * x⁻¹ ^ 𝔰.n ^ 7 := by
-      simp [hK, pow_add, field]
-    simp only [A, B, h_x]
-    generalize x⁻¹ ^ 𝔰.n ^ 7 = y
-    simp only [x, Q, D, Shape.openCellConst, Shape.scaledVolumeRatio, sphereDensity, one_pow,
-      mul_pow, div_pow]
-    field [(volU_pos _).ne']
-  -- Those factors are at most `b ^ n⁹`: `2 / s²` is at most `b`, `s / s^(2ϱ)` at most `1` and
-  -- `x⁻¹` at most a power of `b`.
-  have h_factor : (2 / s ^ 2) ^ (𝔰.n + 2 * 𝔰.ϱ ^ 2) * (s / s ^ (2 * 𝔰.ϱ)) /
-      (2 * S.M ^ (𝔰.ϱ * (2 * 𝔰.ϱ + 1))) * x⁻¹ ^ 𝔰.n ^ 7 ≤ S.b ^ 𝔰.n ^ 9 := by
-    have h_two : 2 / s ^ 2 ≤ S.b := (div_le_self zero_le_two (one_le_pow₀ hs)).trans two_le_b
-    have h_s : s / s ^ (2 * 𝔰.ϱ) ≤ 1 :=
-      div_le_one_of_le₀ (le_self_pow₀ hs (by grind [S.ten_pow_five_le_varrho])) (by positivity)
-    have h_inv : x⁻¹ ≤ S.b ^ 23 * S.b ^ (60 * 𝔰.n) := by
-      grw [inv_div, div_le_self (by positivity) (one_le_pow₀ hQ), S.M_le_b_pow, S.N_le]
-    grw [div_le_self (by positivity) (by bound), h_two, h_s, h_inv, mul_one, ← pow_add, ← pow_mul,
-      ← pow_add]
-    refine pow_le_pow_right₀ hb ?_
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, 𝔰.ϱ = 10 ^ 5 + m := exists_add_of_le S.ten_pow_five_le_varrho
-    simp only [Shape.n, hm]
-    lia
-  rw [h_left, h_right, pow_mul, mul_left_comm, ← mul_pow, h_place, mul_comm B]
+  obtain ⟨h_nonneg, h_place⟩ : 0 ≤ singlePlaceSiegel S s K ∧
+      singlePlaceSiegel S s K ≤ S.b ^ 𝔰.n ^ 9 * singlePlaceMoment S s :=
+    singlePlaceSiegel_le hs hK hQ
+  rw [h_left, h_right, pow_mul, mul_left_comm, ← mul_pow]
   gcongr
 
 /-- Reserve `6 * 𝔰.k * places` powers of `b` for the sieve denominator at `places` places. Any
