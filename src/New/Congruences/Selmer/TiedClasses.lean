@@ -57,7 +57,8 @@ def tiedCocycles (R J : Finset (FinPlace E)) (x : FinPlace E → AuxPrimeData E 
     (i : ι) (a : O) : Submodule O (Gal(Ω/E) → n → QuotSpan a) :=
   selmerModule T.ρ (unionWithConj T.places R) (T.localRelations ∪ tieRelations J x i) (QuotSpan a)
 
-/-- A member of the tied Selmer group is a member of `T.tiedCocycles` that vanishes at `γ_*`. -/
+/-- A cocycle lies in the tied Selmer group `T.tiedSelmer` if and only if it lies in
+`T.tiedCocycles` and vanishes at `γ_*`. -/
 lemma mem_tiedSelmer_iff {z : Gal(Ω/E) → n → QuotSpan a} :
     z ∈ T.tiedSelmer R J x i a ↔ z ∈ T.tiedCocycles R J x i a ∧ z T.γ = 0 := by
   simp only [tiedSelmer, tiedCocycles, mem_selmerModule_iff, mem_obeying, classRelations,
