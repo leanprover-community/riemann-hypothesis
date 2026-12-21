@@ -113,42 +113,34 @@ private noncomputable def conjBmaxForm {O : d.Coeffs} {L : d.JumpLattice O}
     (l : L.Carrier →ₗ[ℤ_[p]] Bmax) (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
   (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
 
-/-- On a vector of `Bmax ⊗ L` fixed near `1`, applying `conjBmaxForm l 1` after the linearised
-inertia operator for `s ^ k` equals `conjBmaxForm l (s ^ k)`: on such a vector `linearFrob` for
-`s ^ k` acts as `s ^ k`, which moves `conjBmaxForm l 1` to `conjBmaxForm l (s ^ k)` up to the
-scalar `s ^ k`, and that scalar acts trivially because the value is fixed near `1`. -/
-private lemma conjBmaxForm_one_linearFrob_tameGen_pow {O : d.Coeffs} {L : d.JumpLattice O}
+/-- For an inertia element `s` and a period `y`, evaluating the original form on
+`linearFrob L.ρ s 0 y` gives the value of the conjugate form at `y`. Indeed, translating `y`
+by `s` gives another period, so inertia fixes the value of the original form there. -/
+private lemma conjBmaxForm_one_linearFrob {O : d.Coeffs} {L : d.JumpLattice O}
     {μ : L.Functional} (hμ_equiv : μ ∈ L.forms) {l : L.Carrier →ₗ[ℤ_[p]] Bmax}
     (hl : ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t))
-    {y : Bmax ⊗[ℤ_[p]] L.Carrier}
-    (hy : ∀ᶠ g in nearOne Γ, tensorAction Bmax (toGp g) (L.ρ g) y = y) (k : ℕ) :
-    conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = conjBmaxForm l (d.tameGen ^ k) y := by
-  have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
-  have hℓ_act (g g' : Γ) (z : Bmax ⊗[ℤ_[p]] L.Carrier) :
-      conjBmaxForm l g' (tensorAction Bmax (toGp g) (L.ρ g) z) =
-        toGp g • conjBmaxForm l (g' * g) z := by
+    {y : Bmax ⊗[ℤ_[p]] L.Carrier} (hy : y ∈ Dpcris L.ρ) {s : Γ} (hs : IsWeilPair (toGp s) 0) :
+    conjBmaxForm l 1 (linearFrob L.ρ s 0 y) = conjBmaxForm l s y := by
+  have h_act (g : Γ) (z : Bmax ⊗[ℤ_[p]] L.Carrier) :
+      conjBmaxForm l 1 (tensorAction Bmax (toGp g) (L.ρ g) z) =
+        toGp g • conjBmaxForm l g z := by
     induction z with
-    | tmul b t => simp [conjBmaxForm, tensorAction, mul_smul]
+    | tmul b t => simp [conjBmaxForm, tensorAction]
     | add z z' hz hz' => simp only [map_add, smul_add, hz, hz']
-  have hℓ_coset (u : Γ) (g : d.subgroup) : conjBmaxForm l (u * g) = conjBmaxForm l u := by
+  have h_subgroup (g : d.subgroup) : conjBmaxForm l g = conjBmaxForm l 1 := by
     ext t
-    have h_equiv : conjForm μ u (DiagTensor.mk 1 (L.ρ g t)) =
-        toGp g.val • conjForm μ u (DiagTensor.mk 1 t) :=
-      conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh u) hμ_equiv t g
-    simpa [conjBmaxForm, hl, mul_smul, inv_smul_eq_iff, -map_pow] using h_equiv
-  have h_fixed (u : Γ) : ∀ᶠ g in nearOne Γ, toGp g • conjBmaxForm l u y = conjBmaxForm l u y := by
-    -- It suffices to consider `g ∈ Γ'`, since `Γ'` contains the elements near `1`.
-    refine Filter.Eventually.mp hy (d.nearOne_le fun g hg ↦ ?_)
-    calc toGp g.val • conjBmaxForm l u y
-        = conjBmaxForm l u (tensorAction Bmax (toGp g.val) (L.ρ g) y) := by rw [hℓ_act, hℓ_coset]
-      _ = conjBmaxForm l u y := congrArg (conjBmaxForm l u) hg
-  have hs : IsWeilPair (toGp (d.tameGen ^ k)) 0 := d.isWeilPair_tameGen.pow k
-  have h_frob : linearFrob L.ρ (d.tameGen ^ k) 0 y =
-      tensorAction Bmax (toGp (d.tameGen ^ k)) (L.ρ (d.tameGen ^ k)) y :=
-    linearFrob_apply h_crys hs hy
-  calc conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y)
-      = toGp (d.tameGen ^ k) • conjBmaxForm l (d.tameGen ^ k) y := by rw [h_frob, hℓ_act, one_mul]
-    _ = conjBmaxForm l (d.tameGen ^ k) y := hs.smul_eq_of_fixed_nearOne (h_fixed (d.tameGen ^ k))
+    simpa [conjBmaxForm, hl, inv_smul_eq_iff] using hμ_equiv t g
+  -- The original form takes periods to scalars fixed near `1` by equivariance on `Γ'`.
+  have h_fixed {z : Bmax ⊗[ℤ_[p]] L.Carrier} (hz : z ∈ Dpcris L.ρ) :
+      ∀ᶠ g in nearOne Γ, toGp g • conjBmaxForm l 1 z = conjBmaxForm l 1 z := by
+    refine Filter.Eventually.mp hz (d.nearOne_le fun g hg ↦ ?_)
+    calc toGp g.val • conjBmaxForm l 1 z
+        = conjBmaxForm l 1 (tensorAction Bmax (toGp g.val) (L.ρ g) z) := by rw [h_act, h_subgroup]
+      _ = conjBmaxForm l 1 z := congrArg (conjBmaxForm l 1) hg
+  rw [linearFrob_zero_apply L.inClass.isPotentiallyCrystalline hs hy]
+  have h_period := tensorAction_mem_Dpcris 0 s hy
+  apply smul_left_cancel (toGp s)
+  exact (hs.smul_eq_of_fixed_nearOne (h_fixed h_period)).trans (h_act s y)
 
 /-- If `q` kills `β = linearFrob L.ρ d.tameGen 0`, and `l : L → Bmax` represents a `Γ'`-equivariant
 form `μ` on `1 ⊗ L`, then the conjugate `Bmax`-linear forms satisfy
@@ -161,10 +153,10 @@ private lemma sum_coeff_smul_conjBmaxForm_eq_zero {O : d.Coeffs} {L : d.JumpLatt
   have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
   -- The relation is tested on the vectors `y` fixed near `1`, which span.
   refine ext_on h_crys fun y hy ↦ ?_
-  -- `conjBmaxForm l (s ^ k) y` is fixed near `1`, hence by the inertia element `s ^ k`.
+  -- Every power of the tame generator lies in inertia.
   have h_beta (k : ℕ) :
       conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = conjBmaxForm l (d.tameGen ^ k) y :=
-    conjBmaxForm_one_linearFrob_tameGen_pow hμ_equiv hl hy k
+    conjBmaxForm_one_linearFrob hμ_equiv hl hy (d.isWeilPair_tameGen.pow k)
   have h_eval : conjBmaxForm l 1 (aeval (linearFrob L.ρ d.tameGen 0) q y) = 0 := by simp [hq_kills]
   simpa [h_beta, ← linearFrob_pow h_crys d.isWeilPair_tameGen, aeval_eq_sum_range] using h_eval
 
