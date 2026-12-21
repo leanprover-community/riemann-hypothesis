@@ -283,6 +283,29 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
 
+open scoped Classical in
+/-- Add a prime `𝔮 = P` outside `J`, with Frobenius element `l.frob`, tame generator
+`l.tameGenerator` and slopes `s`. The tied Selmer group `Sel(J)` of the Selmer datum `T` modulo
+`a` for the index `j` consists of the cocycles with the local conditions of `T`, unramified outside
+`T.places ∪ J ∪ J̄`, with `z(γ_v) = slope • z(φ_v)` at `v ∈ J` and `v̄`. A member `z` of the new
+group `Sel(J ∪ {𝔮})` lies in `Sel^𝔮(J)` (ties only at `J`, ramification allowed also at `𝔮` and
+`𝔮̄`) and satisfies the tie `ev_γ z = s j • ev_φ z`, where `ev_g = evalConjPair g` evaluates at `g`
+and at `g^{-c} = (conjGal g)⁻¹`, the inverse of its complex conjugate. -/
+lemma tiedSelmer_update_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hP : P ∉ J) (s : ι → O) :
+    T.tiedSelmer (insert P J) (insert P J) (update x P (l, s)) j a ≤
+      T.tiedSelmer (insert P J) J x j a ⊓
+        ker (evalConjPair l.tameGenerator - s j • evalConjPair l.frob) := by
+  intro c hc
+  have h_old : tieRelations (n := n) J x j ⊆ tieRelations (insert P J) (update x P (l, s)) j := by
+    rintro r ⟨⟨⟨v, hv⟩, b⟩, rfl⟩
+    exact ⟨(⟨v, mem_insert_of_mem hv⟩, b), by simp [ne_of_mem_of_not_mem hv hP]⟩
+  have h_new (b : Bool) : c (idOrConjInv b l.tameGenerator) = s j • c (idOrConjInv b l.frob) := by
+    simpa only [Function.update_self] using
+      T.apply_tameGenerator_eq hc (mem_insert_self P J) b
+  refine ⟨mem_selmerModule_of_subset hc (Set.union_subset_union_right _ h_old) .rfl, ?_⟩
+  ext ⟨b, k⟩
+  simp [evalConjPair_apply, h_new b]
+
 section TiedPrimes
 
 variable (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
@@ -357,30 +380,6 @@ lemma tiedSelmer_insert_inf_ker_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N
   rw [tiedSelmer, tiedSelmer, ← h_ker]
   exact T.selmerModule_inf_ker_le (hp.insert_of_isNewAuxiliaryPrime hl 0) ha J
     (T.classRelations ∪ tieRelations J x j)
-
-open scoped Classical in
-omit hp in
-/-- Add a prime `𝔮 = P` outside `J`, with Frobenius element `l.frob`, tame generator
-`l.tameGenerator` and slopes `s`. The tied Selmer group `Sel(J)` of the Selmer datum `T` modulo
-`a` for the index `j` consists of the cocycles with the local conditions of `T`, unramified outside
-`T.places ∪ J ∪ J̄`, with `z(γ_v) = slope • z(φ_v)` at `v ∈ J` and `v̄`. A member `z` of the new
-group `Sel(J ∪ {𝔮})` lies in `Sel^𝔮(J)` (ties only at `J`, ramification allowed also at `𝔮` and
-`𝔮̄`) and satisfies the tie `ev_γ z = s j • ev_φ z`, where `ev_g = evalConjPair g` evaluates at `g`
-and at `g^{-c} = (conjGal g)⁻¹`, the inverse of its complex conjugate. -/
-lemma tiedSelmer_update_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hP : P ∉ J) (s : ι → O) :
-    T.tiedSelmer (insert P J) (insert P J) (update x P (l, s)) j a ≤
-      T.tiedSelmer (insert P J) J x j a ⊓
-        ker (evalConjPair l.tameGenerator - s j • evalConjPair l.frob) := by
-  intro c hc
-  have h_old : tieRelations (n := n) J x j ⊆ tieRelations (insert P J) (update x P (l, s)) j := by
-    rintro r ⟨⟨⟨v, hv⟩, b⟩, rfl⟩
-    exact ⟨(⟨v, mem_insert_of_mem hv⟩, b), by simp [ne_of_mem_of_not_mem hv hP]⟩
-  have h_new (b : Bool) : c (idOrConjInv b l.tameGenerator) = s j • c (idOrConjInv b l.frob) := by
-    simpa only [Function.update_self] using
-      T.apply_tameGenerator_eq hc (mem_insert_self P J) b
-  refine ⟨mem_selmerModule_of_subset hc (Set.union_subset_union_right _ h_old) .rfl, ?_⟩
-  ext ⟨b, k⟩
-  simp [evalConjPair_apply, h_new b]
 
 open scoped Classical in
 /-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold. Let `𝔮 = P` with data `l` be a new auxiliary prime
