@@ -145,6 +145,12 @@ private lemma EtaleChart.diag_mem_locus_away (a : EtaleChart d X)
   rw [← hχ]
   exact ((a.prod a).mem_locus_away e χ).mpr h_unit
 
+/-- Post-composing a difference of functions into a commutative `k`-algebra with a `CommAlg k`
+morphism distributes over subtraction. -/
+private lemma comp_sub {R B : CommAlg k} {ι : Type*} (χ : R ⟶ B) (f g : ι → R) :
+    χ ∘ (f - g) = χ ∘ f - χ ∘ g :=
+  funext fun j ↦ map_sub χ.hom (f j) (g j)
+
 /-- A chart `a` of `X` gives a chart `V` of `X × X` near the diagonal. The point of `V` is a pair of
 points `φ`, `ψ` of `a`, its coordinates are those of `φ` and `ψ`, their differences cut out the
 diagonal, and `V` contains `(z, z)` for every point `z` of `a`. -/
@@ -169,17 +175,17 @@ lemma EtaleChart.exists_chart_near_diagonal (a : EtaleChart d X) :
     a.coordinate :=
     funext fun j ↦ congrArg l
       (Fin.append_right (fun i ↦ a.coordinate i ⊗ₜ 1) (fun i ↦ 1 ⊗ₜ a.coordinate i) j)
-  have h_diff : V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d =
-      fun j ↦ l (a.coordinate j ⊗ₜ 1 - 1 ⊗ₜ a.coordinate j) := by
-    rw [h_fst, h_snd]
-    exact funext fun j ↦ (map_sub l.hom _ _).symm
   refine ⟨V, tensorInl ≫ l, tensorInr ≫ l, ?_, h_fst, h_snd, ?_,
     fun K z hz ↦ EtaleChart.diag_mem_locus_away a
       (fun C α h ↦ ((h_eq_iff C α).mp h).left) K hz⟩
   · rw [X.map_comp_apply, X.map_comp_apply]
     -- the point of `V` is the image under `l` of the pair of points of `a × a`
     rfl
-  · rw [h_diff]
+  · have h_diff : V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d =
+        fun j ↦ l (a.coordinate j ⊗ₜ 1 - 1 ⊗ₜ a.coordinate j) := by
+      rw [h_fst, h_snd]
+      exact (comp_sub l (fun i ↦ a.coordinate i ⊗ₜ 1) (fun i ↦ 1 ⊗ₜ a.coordinate i)).symm
+    rw [h_diff]
     exact EtaleChart.cutsOutLocus_diagonal_away a h_eq_iff
 
 /-- Restricting a relative Hodge class from a subfunctor `W₂` to `W₁ ≤ W₂` preserves its
@@ -222,11 +228,8 @@ private lemma subsingleton_hodgeH_offDiagonal_of_isLocalSymbol
     Subsingleton (HodgeH (relFreeAb ((offDiagonal X).preimage c.locus.ι)) m) := by
   -- Such a chart `c`, with the coordinates of `U`, has differences that cut out the diagonal.
   obtain ⟨⟨χ : U.coordRing ⟶ c.coordRing⟩, hχ⟩ := hc c.coordRing c.point_mem_locus
-  have h_diff : χ ∘ (U.coordinate ∘ Fin.castAdd d - U.coordinate ∘ Fin.natAdd d) =
-      (χ ∘ U.coordinate) ∘ Fin.castAdd d - (χ ∘ U.coordinate) ∘ Fin.natAdd d :=
-    funext fun j ↦ map_sub χ.hom _ _
   obtain ⟨h_cut_c, -, -⟩ := hξ.of_pointMap_eq hχ
-  rw [h_diff] at h_cut_c
+  rw [comp_sub χ] at h_cut_c
   exact (U.restrict hχ c.injective c.isOpenSubfunctor).subsingleton_hodgeH_offDiagonal h_cut_c hm
 
 /-- Two degree-`d` relative Hodge classes on étale charts `U` and `W` of `X ⊗ X` that are each a
@@ -365,8 +368,8 @@ private lemma isDiagonalSymbolOn_of_chart_near_diagonal [CharZero k]
     obtain rfl : ψ = ψ₀ ≫ χ := a.injective B (hψ.trans (congrArg Prod.snd (h_pair χ)))
     have h_diff : (fun j ↦ (φ₀ ≫ χ) (a.coordinate j) - (ψ₀ ≫ χ) (a.coordinate j)) =
         χ ∘ (V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d) := by
-      rw [h_fst, h_snd]
-      exact funext fun j ↦ (map_sub χ.hom _ _).symm
+      rw [comp_sub χ, h_fst, h_snd]
+      rfl
     rw [h_diff]
     exact hδ.map χ
 
