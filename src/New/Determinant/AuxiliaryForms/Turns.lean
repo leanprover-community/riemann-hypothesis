@@ -265,6 +265,36 @@ lemma oldMatrix_oldTuple (hc : c.IsTurn ϑ w) : c.oldMatrix (c.oldTuple S y v) =
 lemma newMatrix_newTuple (hc : c.IsTurn ϑ w) : c.newMatrix (c.newTuple S x v') = x := by
   simp [newMatrix, newTuple, hc.fst_ne_snd]
 
+/-- If `g'` agrees with `k` at `c.low`, with `blockInlGL c.lowEquiv k` at `c.lowExt`, and with `g`
+at all other nodes, then `edgeCharProd g' (c.oldEdges w)` factors into `c.char ϑ k.val.det`, the
+two replaced edge characters at `c.fst` and `c.snd`, and `edgeCharProd g w`. -/
+private lemma edgeCharProd_oldEdges_of_eq_low (hc : c.IsTurn ϑ w) {g g' : NodeFamily ϑ}
+    {k : GL (D.NodeIndex c.low) (gridModulus ϑ).ResidueRing}
+    (h_low : g' c.low = k) (h_ext : g' c.lowExt = blockInlGL c.lowEquiv k)
+    (h_other : ∀ u, u ≠ c.low → u ≠ c.lowExt → g' u = g u) :
+    edgeCharProd g' (c.oldEdges w) =
+      c.char ϑ k.val.det * edgeChar ϑ (c.low, c.fst) (g c.fst).val.det *
+        edgeChar ϑ (c.lowExt, c.snd) (g c.snd).val.det * edgeCharProd g w := by
+  obtain ⟨h_fst, h_snd⟩ : g' c.fst = g c.fst ∧ g' c.snd = g c.snd := by
+    simp [h_other, hc.ne_low_and_ne_lowExt]
+  have h_w : ∀ e ∈ w, g' e.1 = g e.1 ∧ g' e.2 = g e.2 := fun e he ↦ by
+    have ⟨h1, h2⟩ := hc.endpoints_notMem e he
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h1 h2
+    exact ⟨h_other _ h1.1 h1.2, h_other _ h2.1 h2.2.1⟩
+  have h_not1 : (c.lowExt, c.snd) ∉ insert (c.low, c.fst) w :=
+    fun h ↦ (mem_insert.1 h).elim (fun h_eq ↦ hc.fst_ne_snd (Prod.ext_iff.1 h_eq).2.symm)
+      hc.lowExt_notMem
+  have h_det_ext : (blockInlGL c.lowEquiv k).det = k.det :=
+    Units.ext (by simp [blockInlGL, blockGL])
+  have h_ep : edgeCharProd g' w = edgeCharProd g w :=
+    prod_congr rfl fun e he ↦ by simp only [(h_w e he).1, (h_w e he).2]
+  rw [edgeCharProd, oldEdges, prod_insert h_not1, prod_insert hc.low_notMem, ← edgeCharProd,
+    h_ep, h_ext, h_snd, h_low, h_fst, h_det_ext]
+  simp_rw [map_div, div_eq_mul_inv, Units.val_mul, Units.val_inv_eq_inv_val]
+  simp only [MulChar.coe_toUnitHom, GeneralLinearGroup.val_det_apply, char,
+    MulChar.inv_apply_eq_inv', MulChar.mul_apply, mul_inv]
+  ring
+
 end IsTurn
 
 end Tuples
@@ -325,6 +355,57 @@ lemma columnFourier_congr {S S' : EdgeTuple ϑ} (hc : c.IsTurn ϑ w)
   · simp [hc.oldTuple_low]
   · simp [hc.oldTuple_apply_of_mem _ _ he, h_eq e he]
 
+/-- Moving `c.oldTuple S y v` by the family `g'` equal to `k` at `c.low`,
+`blockInlGL c.lowEquiv k` at `c.lowExt`, and `g` elsewhere agrees on every edge of `c.oldEdges w`
+with `c.oldTuple (tupleAction g S) ((c.sumGL g)⁻¹.val * y * k.val) ((c.sndGL g)⁻¹.val * v)`. -/
+private lemma tupleAction_oldTuple_eq_on_oldEdges (hc : c.IsTurn ϑ w)
+    (y : Matrix (D.NodeIndex c.fst ⊕ B) (D.NodeIndex c.low) (gridModulus ϑ).ResidueRing)
+    (v : Matrix B T (gridModulus ϑ).ResidueRing) {g g' : NodeFamily ϑ}
+    {k : GL (D.NodeIndex c.low) (gridModulus ϑ).ResidueRing} (S : EdgeTuple ϑ)
+    (h_low : g' c.low = k) (h_ext : g' c.lowExt = blockInlGL c.lowEquiv k)
+    (h_other : ∀ u, u ≠ c.low → u ≠ c.lowExt → g' u = g u) :
+    ∀ e ∈ c.oldEdges w,
+      tupleAction g' (c.oldTuple S y v) e =
+        c.oldTuple (tupleAction g S) ((c.sumGL g)⁻¹.val * y * k.val)
+          ((c.sndGL g)⁻¹.val * v) e := by
+  obtain ⟨h_fst, h_snd⟩ : g' c.fst = g c.fst ∧ g' c.snd = g c.snd := by
+    simp [h_other, hc.ne_low_and_ne_lowExt]
+  have h_w : ∀ e ∈ w, g' e.1 = g e.1 ∧ g' e.2 = g e.2 := fun e he ↦ by
+    have ⟨h1, h2⟩ := hc.endpoints_notMem e he
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h1 h2
+    exact ⟨h_other _ h1.1 h1.2, h_other _ h2.1 h2.2.1⟩
+  have h_y : (c.sumGL g)⁻¹.val * y * k.val =
+      fromRows ((g c.fst)⁻¹.val * y.toRows₁ * k.val) ((c.sndGL g)⁻¹.val * y.toRows₂ * k.val) := by
+    have h_inv : (c.sumGL g)⁻¹.val = fromBlocks (g c.fst)⁻¹.val 0 0 (c.sndGL g)⁻¹.val := by
+      simp [sumGL, ← map_inv, blockGL]
+    conv_lhs => rw [h_inv, ← y.fromRows_toRows]
+    simp only [fromBlocks_mul_fromRows, Matrix.zero_mul, add_zero, zero_add, fromRows_mul]
+  intro e he
+  obtain rfl | rfl | he : e = (c.lowExt, c.snd) ∨ e = (c.low, c.fst) ∨ e ∈ w := by
+    simpa only [Finset.mem_coe, oldEdges, mem_insert] using he
+  · -- On `Ṽ' → W₂`, conjugate by `sndEquiv` and `lowEquiv` to multiply in blocks.
+    have h_eq := congrArg (·.submatrix c.sndEquiv.symm c.lowEquiv.symm) <| calc
+      (c.sndGL g)⁻¹.val * fromCols y.toRows₂ v * fromBlocks k.val 0 0 1
+          = fromCols ((c.sndGL g)⁻¹.val * y.toRows₂ * k.val) ((c.sndGL g)⁻¹.val * v) := by
+            rw [Matrix.mul_fromCols, fromCols_mul_fromBlocks]
+            simp only [Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add]
+      _ = fromCols ((c.sumGL g)⁻¹.val * y * k.val).toRows₂ ((c.sndGL g)⁻¹.val * v) := by
+            rw [h_y, toRows₂_fromRows]
+    have h_snd_inv : (g c.snd)⁻¹.val =
+        ((c.sndGL g)⁻¹.val).submatrix c.sndEquiv.symm c.sndEquiv.symm := by
+      simp [sndGL, ← map_inv, val_reindexGL_apply]
+    have h_low_inl : (blockInlGL c.lowEquiv k).val =
+        (fromBlocks k.val 0 0 (1 : Matrix T T _)).submatrix
+          c.lowEquiv.symm c.lowEquiv.symm := by
+      simp [blockInlGL, blockGL, val_reindexGL_apply]
+    rw [tupleAction, h_snd, h_ext, h_snd_inv, h_low_inl, oldTuple, update_self,
+      submatrix_mul_equiv, submatrix_mul_equiv, h_eq, oldTuple, update_self]
+  · -- On `V' → W₁` it is the block `y₁` that moves.
+    rw [tupleAction, hc.oldTuple_low, hc.oldTuple_low, h_low, h_fst, h_y, toRows₁_fromRows]
+  · rw [tupleAction, hc.oldTuple_apply_of_mem _ _ he, hc.oldTuple_apply_of_mem _ _ he,
+      (h_w e he).1, (h_w e he).2]
+    rfl
+
 /-- Let the corner be a turn and `Ψ'` a path datum on the old path, let `g` be an admissible family
 and let `k` be an invertible matrix at the removed node `c.low`. Then moving `S` by `g`, replacing
 `v'` by `v' * c.sndGL g` and `y` by `(c.sumGL g)⁻¹ * y * k` changes the column Fourier transform
@@ -342,68 +423,14 @@ lemma columnFourier_tupleAction (hc : c.IsTurn ϑ w)
   -- Let `g'` be `k` at `V'`, `k ⊕ 1` at `Ṽ'` and `g` elsewhere. By invariance `Ψ'` at a tuple moved
   -- by `g'` is its value divided by the characters; the sum over `v` is reindexed by `v ↦ g⁻¹ v`.
   obtain ⟨g', hg', h_low, h_ext, h_other⟩ := hc.exists_eq_low g hg k
-  obtain ⟨h_fst, h_snd⟩ : g' c.fst = g c.fst ∧ g' c.snd = g c.snd := by
-    simp [h_other, hc.ne_low_and_ne_lowExt]
-  have h_w : ∀ e ∈ w, g' e.1 = g e.1 ∧ g' e.2 = g e.2 := fun e he ↦ by
-    have ⟨h1, h2⟩ := hc.endpoints_notMem e he
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h1 h2
-    exact ⟨h_other _ h1.1 h1.2, h_other _ h2.1 h2.2.1⟩
-  have h_not1 : (c.lowExt, c.snd) ∉ insert (c.low, c.fst) w :=
-    fun h ↦ (mem_insert.1 h).elim (fun h_eq ↦ hc.fst_ne_snd (Prod.ext_iff.1 h_eq).2.symm)
-      hc.lowExt_notMem
-  have h_det_ext : (blockInlGL c.lowEquiv k).det = k.det :=
-    Units.ext (by simp [blockInlGL, blockGL])
-  have h_char : edgeCharProd g' (c.oldEdges w) =
-      c.char ϑ k.val.det * edgeChar ϑ (c.low, c.fst) (g c.fst).val.det *
-        edgeChar ϑ (c.lowExt, c.snd) (g c.snd).val.det * edgeCharProd g w := by
-    have h_ep : edgeCharProd g' w = edgeCharProd g w :=
-      prod_congr rfl fun e he ↦ by simp only [(h_w e he).1, (h_w e he).2]
-    rw [edgeCharProd, oldEdges, prod_insert h_not1, prod_insert hc.low_notMem, ← edgeCharProd,
-      h_ep, h_ext, h_snd, h_low, h_fst, h_det_ext]
-    simp_rw [map_div, div_eq_mul_inv, Units.val_mul, Units.val_inv_eq_inv_val]
-    simp only [MulChar.coe_toUnitHom, GeneralLinearGroup.val_det_apply, char,
-      MulChar.inv_apply_eq_inv', MulChar.mul_apply, mul_inv]
-    ring
-  -- Moving the tuple of `S, y, v` by `g'` moves `S`, `y` and `v` separately.
-  have h_y : (c.sumGL g)⁻¹.val * y * k.val =
-      fromRows ((g c.fst)⁻¹.val * y.toRows₁ * k.val) ((c.sndGL g)⁻¹.val * y.toRows₂ * k.val) := by
-    have h_inv : (c.sumGL g)⁻¹.val = fromBlocks (g c.fst)⁻¹.val 0 0 (c.sndGL g)⁻¹.val := by
-      simp [sumGL, ← map_inv, blockGL]
-    conv_lhs => rw [h_inv, ← y.fromRows_toRows]
-    simp only [fromBlocks_mul_fromRows, Matrix.zero_mul, add_zero, zero_add, fromRows_mul]
-  have h_tuple (v : Matrix B T (gridModulus ϑ).ResidueRing) :
-      Ψ' (tupleAction g' (c.oldTuple S y v)) = Ψ' (c.oldTuple (tupleAction g S)
-        ((c.sumGL g)⁻¹.val * y * k.val) ((c.sndGL g)⁻¹.val * v)) := by
-    refine hΨ'.dependsOn fun e he ↦ ?_
-    obtain rfl | rfl | he : e = (c.lowExt, c.snd) ∨ e = (c.low, c.fst) ∨ e ∈ w := by
-      simpa only [Finset.mem_coe, oldEdges, mem_insert] using he
-    · -- On `Ṽ' → W₂`, conjugate by `sndEquiv` and `lowEquiv` to multiply in blocks.
-      have h_eq := congrArg (·.submatrix c.sndEquiv.symm c.lowEquiv.symm) <| calc
-        (c.sndGL g)⁻¹.val * fromCols y.toRows₂ v * fromBlocks k.val 0 0 1
-            = fromCols ((c.sndGL g)⁻¹.val * y.toRows₂ * k.val) ((c.sndGL g)⁻¹.val * v) := by
-              rw [Matrix.mul_fromCols, fromCols_mul_fromBlocks]
-              simp only [Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add]
-        _ = fromCols ((c.sumGL g)⁻¹.val * y * k.val).toRows₂ ((c.sndGL g)⁻¹.val * v) := by
-              rw [h_y, toRows₂_fromRows]
-      have h_snd_inv : (g c.snd)⁻¹.val =
-          ((c.sndGL g)⁻¹.val).submatrix c.sndEquiv.symm c.sndEquiv.symm := by
-        simp [sndGL, ← map_inv, val_reindexGL_apply]
-      have h_low_inl : (blockInlGL c.lowEquiv k).val =
-          (fromBlocks k.val 0 0 (1 : Matrix T T _)).submatrix
-            c.lowEquiv.symm c.lowEquiv.symm := by
-        simp [blockInlGL, blockGL, val_reindexGL_apply]
-      rw [tupleAction, h_snd, h_ext, h_snd_inv, h_low_inl, oldTuple, update_self,
-        submatrix_mul_equiv, submatrix_mul_equiv, h_eq, oldTuple, update_self]
-    · -- On `V' → W₁` it is the block `y₁` that moves.
-      rw [tupleAction, hc.oldTuple_low, hc.oldTuple_low, h_low, h_fst, h_y, toRows₁_fromRows]
-    · rw [tupleAction, hc.oldTuple_apply_of_mem _ _ he, hc.oldTuple_apply_of_mem _ _ he,
-        (h_w e he).1, (h_w e he).2]
-      rfl
-  rw [← h_char, columnFourier, columnFourier,
+  rw [← hc.edgeCharProd_oldEdges_of_eq_low h_low h_ext h_other, columnFourier, columnFourier,
     ← (mul_right_injective_of_invertible (c.sndGL g)⁻¹.val).bijective_of_finite.sum_comp, mul_sum]
   refine sum_congr rfl fun v _ ↦ ?_
   have h_cancel : v' * (c.sndGL g).val * ((c.sndGL g)⁻¹.val * v) = v' * v := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ v, Units.mul_inv, Matrix.one_mul]
+  have h_tuple : Ψ' (tupleAction g' (c.oldTuple S y v)) = Ψ' (c.oldTuple (tupleAction g S)
+      ((c.sumGL g)⁻¹.val * y * k.val) ((c.sndGL g)⁻¹.val * v)) :=
+    hΨ'.dependsOn (hc.tupleAction_oldTuple_eq_on_oldEdges y v S h_low h_ext h_other)
   rw [h_cancel, ← h_tuple, mul_left_comm, hΨ'.invariant g' hg']
 
 /-- If the column Fourier transform of a path datum `Ψ'` on the old path is nonzero at `(v', y)`,
