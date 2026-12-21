@@ -350,7 +350,8 @@ lies in the maximal ideal, or when `a` is integral and `i < j`. -/
 lemma transvectionGL_mem_proIwahori {a : F} (ha : v a < 1 ∨ v a ≤ 1 ∧ i < j) :
     transvectionGL hij a ∈ proIwahori := by
   -- Entry by entry: the identity plus `a` at `(i, j)`, and `i ≠ j` keeps `a` off the diagonal.
-  simp [transvection, Matrix.single, Matrix.one_apply]
+  simp only [mem_proIwahori, val_transvectionGL, transvection, Matrix.single, Matrix.add_apply,
+    Matrix.one_apply, of_apply]
   grind [zero_le, one_pos]
 
 omit [LinearOrder n] in
