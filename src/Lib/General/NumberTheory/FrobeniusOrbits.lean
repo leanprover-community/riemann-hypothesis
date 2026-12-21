@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
