@@ -258,8 +258,7 @@ theorem GlModule.centeredCasimir_apply {M : Type*} [AddCommGroup M] [Module ℂ 
       simp [GlModule.casimir]
     rw [h_casimir, ← TauCeti.sum_add_scalar_mul_add_scalar]
     simp only [centeredCasimir, sub_eq_add_neg, neg_ite, neg_zero, neg_smul]
-  simp [h_expand, hv, ← sum_smul]
-  module
+  simp [h_expand, hv, ← sum_smul, sub_eq_add_neg, smul_smul]
 
 namespace FockDualPair
 
