@@ -461,7 +461,7 @@ theorem USign.eq_of_analyticAt_of_eventually_eq {f f' : Matrix n n ℂ → ℂ}
   obtain ⟨c, hc_zero, rfl, hc, -⟩ : ∃ c : ℝ → USign ε, c 0 = 1 ∧ c 1 = g ∧
       (∀ t : ℝ, AnalyticAt ℝ (fun s : ℝ ↦ (c s : Matrix n n ℂ)) t) ∧
       ∀ t : ℝ, (c t : Matrix n n ℂ) ∈ blockDiagAlg 1 :=
-    exists_analytic_path (ε' := 1) (.inl rfl) g mem_blockDiagAlg_one
+    exists_analytic_path (ε' := 1) g mem_blockDiagAlg_one
   have hc_cont : Continuous c :=
     continuous_U_iff_matrix.2 (continuous_iff_continuousAt.2 fun t ↦ (hc t).continuousAt)
   have h_comp {q : Matrix n n ℂ → ℂ} (hq : ∀ g : USign ε, AnalyticAt ℂ q g) :

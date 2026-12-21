@@ -524,7 +524,7 @@ private theorem New.integral_conj_weightMinors_mul_dsCoeff_eq_mul_ite (hg : l.Ha
         if ν = l.lowestKType then 1 else 0 := by
   -- Both sides are analytic along a path `c` from 1 to `b` and agree near 1. Being block diagonal
   -- for the trivial signs `1`, as `exists_analytic_path` asks, is no condition.
-  obtain ⟨c, hc_zero, rfl, hc, -⟩ := exists_analytic_path (.inl rfl) b (by simp)
+  obtain ⟨c, hc_zero, rfl, hc, -⟩ := exists_analytic_path (ε' := 1) b (by simp)
   let P (s : ℝ) : ℂ :=
     ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(x * k * c s) ∂haarK ε
   let Q (s : ℝ) : ℂ := l.lowestKType.kTypeNormSq * (l.dsCoeff x * l.dsCoeff (c s)) *

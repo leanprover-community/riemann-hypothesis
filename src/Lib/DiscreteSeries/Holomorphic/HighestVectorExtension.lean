@@ -2,18 +2,17 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Calculus.FDeriv.Rays
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
+import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -86,32 +85,13 @@ that commutes with `diag ε`. -/
 theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
     ∃ X : unitaryLie (signMatrix ε),
       expU X = (k : USign ε) ∧ (X : Matrix n n ℂ) ∈ blockDiagAlg ε := by
-  -- A unitary matrix is the exponential of its logarithm `cfc (arg · * I) k`; the logarithm is
-  -- skew-Hermitian and, like `k`, commutes with `signMatrix ε`.
-  let A : Matrix n n ℂ := (k : USign ε)
-  let L : Matrix n n ℂ := cfc (fun z : ℂ ↦ z.arg * I) A
-  have h_unitary : A ∈ unitaryGroup n ℂ := maxCompactU.mem_unitaryGroup k
-  have h_normal : IsStarNormal A := isStarNormal_of_mem_unitary h_unitary
-  have h_comm : Commute A (signMatrix ε) :=
+  obtain ⟨L, h_skew, h_exp_log, h_comm⟩ :=
+    Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup (maxCompactU.mem_unitaryGroup k)
+  have h_log_comm := h_comm (signMatrix ε)
     (DiscreteSeries.mem_blockDiagAlg_iff_commute.1 (mem_maxCompactU.1 k.property)).symm
-  have h_log_comm : Commute L (signMatrix ε) :=
-    h_comm.cfc (h_normal.commute_star_left h_comm) _
-  have h_skew : Lᴴ = -L := by
-    dsimp only [L]
-    rw [← star_eq_conjTranspose, ← cfc_star (R := ℂ), ← cfc_neg]
-    refine cfc_congr fun z _ ↦ ?_
-    simp only [star_mul', star_def, conj_I, conj_ofReal, mul_neg, mul_comm]
   have h_lie : L ∈ unitaryLie (signMatrix ε) := by
     change Lᴴ * signMatrix ε + signMatrix ε * L = 0
     rw [h_skew, neg_mul, h_log_comm.eq, neg_add_cancel]
-  -- the spectrum lies on the unit circle, where `exp (arg z * I) = z`
-  have h_exp : ∀ z ∈ spectrum ℂ A, cexp (z.arg * I) = z := fun z hz ↦ by
-    have h_norm : ‖z‖ = 1 := mem_sphere_zero_iff_norm.1 (subset_circle_of_unitary h_unitary hz)
-    have h := norm_mul_exp_arg_mul_I z
-    rwa [h_norm, Complex.ofReal_one, one_mul] at h
-  have h_exp_log : NormedSpace.exp L = A := by
-    rw [← CFC.complex_exp_eq_normedSpace_exp,
-      ← cfc_comp' (hf := (finite_spectrum A).continuousOn _) cexp, cfc_congr h_exp, cfc_id' ℂ A]
   exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext h_exp_log),
     DiscreteSeries.mem_blockDiagAlg_iff_commute.2 h_log_comm.symm⟩
 
@@ -324,34 +304,25 @@ theorem isBorelMatrix_diagonal (s : Circle) :
     rw [det_diagonal]
     exact Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (Circle.coe_ne_zero s)⟩
 
-/-- Let `ε'` be `1` or `ε`. An element of `U(diag ε)` that is block diagonal for `ε'` is joined to
+private theorem signMatrix_eq_tauCeti {ι : Type} [DecidableEq ι] (ε : ι → ℤˣ) :
+    signMatrix ε = TauCeti.Fock.signMatrix ε := by
+  ext i j
+  simp [signMatrix, TauCeti.Fock.signMatrix_eq_diagonal]
+
+/-- An element of `U(diag ε)` that is block diagonal for `ε'` is joined to
 `1` by a real analytic path of such elements. -/
-theorem exists_analytic_path (hε : ε' = 1 ∨ ε' = ε) (g : USign ε)
+theorem exists_analytic_path (g : USign ε)
     (hg : (g : Matrix n n ℂ) ∈ blockDiagAlg ε') :
     ∃ c : ℝ → USign ε,
       c 0 = 1 ∧
       c 1 = g ∧
       (∀ t : ℝ, AnalyticAt ℝ (fun s : ℝ ↦ (c s : Matrix n n ℂ)) t) ∧
       ∀ t : ℝ, (c t : Matrix n n ℂ) ∈ blockDiagAlg ε' := by
-  have analytic (X : unitaryLie (signMatrix ε)) (t : ℝ) :
-      AnalyticAt ℝ (fun s : ℝ ↦ (expU (s • X) : Matrix n n ℂ)) t :=
-    (NormedSpace.exp_analytic _).comp (f := fun s : ℝ ↦ s • (X : Matrix n n ℂ))
-      (analyticAt_id.smul analyticAt_const)
-  obtain rfl | rfl := hε
-  · -- No condition on the path: write `g` as a product of two exponentials.
-    obtain ⟨X, Y, rfl⟩ := exists_eq_expU_mul_expU g
-    exact ⟨fun t ↦ expU (t • X) * expU (t • Y),
-      by dsimp only; rw [zero_smul, zero_smul, expU_zero, mul_one],
-      by dsimp only; rw [one_smul, one_smul],
-      fun t ↦ (analytic X t).mul (analytic Y t), fun _ ↦ mem_blockDiagAlg_one⟩
-  · -- Here `g` lies in the compact subgroup, so it is the exponential of a block diagonal `X`.
-    obtain ⟨X, exp_X, X_mem⟩ := exists_expU_eq_maxCompactU ⟨g, mem_maxCompactU.2 hg⟩
-    refine ⟨fun t ↦ expU (t • X),
-      by dsimp only; rw [zero_smul, expU_zero],
-      by dsimp only; rw [one_smul, exp_X],
-      analytic X, fun t ↦ ?_⟩
-    rw [mem_blockDiagAlg_iff_commute] at X_mem ⊢
-    exact (X_mem.smul_right t).exp_right
+  have path := TauCeti.DiscreteSeries.exists_analytic_path (ε := ε) (ε' := ε')
+  unfold TauCeti.Fock.unitaryGroup at path
+  rw [← signMatrix_eq_tauCeti] at path
+  simp only [TauCeti.Fock.blockDiagonalSubalgebra_def, ← signMatrix_eq_tauCeti] at path
+  exact path g hg
 
 /-- A function on a product of copies of `U(diag ε)` that is holomorphic of weight `u` (with no
 block condition) is continuous. -/
@@ -781,12 +752,6 @@ structure IsCircleFactorization (w : n → ℤ) (x : Matrix n n ℂ) (A : ℂ �
   /-- The factorisation on the unit circle. -/
   diagonal_mul_eq : ∀ s : Circle,
     diagonal (fun i : n ↦ (s : ℂ) ^ o i) * x = A s * (diagonal (fun i : n ↦ (s : ℂ) ^ o i) * b)
-
-omit [Fintype n] in
-private theorem signMatrix_eq_tauCeti (ε : n → ℤˣ) :
-    signMatrix ε = TauCeti.Fock.signMatrix ε := by
-  ext i j
-  simp [signMatrix, TauCeti.Fock.signMatrix_eq_diagonal]
 
 private theorem mem_blockDiagAlg_iff_tauCeti {x : Matrix n n ℂ} :
     x ∈ blockDiagAlg ε ↔ x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε := by
