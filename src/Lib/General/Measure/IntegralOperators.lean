@@ -3,7 +3,6 @@ module
 public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-import Mathlib.MeasureTheory.Integral.Pi
 public import Lib.Adelic.QuotientMeasure.Basic
 public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -204,7 +203,7 @@ end CocompactIntegrable
 
 section IntegralOperators
 
-open MeasureTheory Measure Fin Fintype
+open MeasureTheory
 
 namespace New
 
@@ -245,112 +244,20 @@ def IsL2Contraction [Fintype I] (m : Measure X) (μ n : Measure Y) (k : I → X 
   ∀ (φ : Y → ℂ) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
 
-namespace IsL2Contraction
-
-private lemma iff_tauceti [Fintype I] {m : Measure X} {n : Measure Y} {k : I → X → Y → ℂ} :
-    IsL2Contraction m μ n k ↔ TauCeti.IsL2Contraction m μ n k :=
-  TauCeti.isL2Contraction_iff.symm
-
-/-- Let `k` and `k'` be finite families of measurable kernels, integrable in the last variable
-against `μ` and `μ'`, each satisfying `IsL2Contraction`. For `k` this means
-`∫ ∑ i, |∫ φ y * k i x y dμ|² dm ≤ ∫ |φ|² dn` for every bounded measurable `φ`. Then, for s-finite
-measures, the family of products `k i x y * k' i' x' y'`, indexed by `I × I'`, satisfies the same
-bound for the product measures `m.prod m'`, `μ.prod μ'` and `n.prod n'`. -/
-lemma prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype I]
-    [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'} [SFinite m]
-    [SFinite μ] [SFinite μ'] [SFinite n] [SFinite n'] {k : I → X → Y → ℂ}
-    {k' : I' → X' → Y' → ℂ} (hk : ∀ i : I, Measurable ↿(k i)) (hk' : ∀ i : I', Measurable ↿(k' i))
-    (hi : ∀ (i : I) (x : X), Integrable (k i x) μ)
-    (hi' : ∀ (i : I') (x : X'), Integrable (k' i x) μ') (h : IsL2Contraction m μ n k)
-    (h' : IsL2Contraction m' μ' n' k') :
-    IsL2Contraction (m.prod m') (μ.prod μ') (n.prod n')
-      fun (i : I × I') (x : X × X') (y : Y × Y') ↦ k i.1 x.1 y.1 * k' i.2 x.2 y.2 := by
-  exact iff_tauceti.mpr
-    (TauCeti.IsL2Contraction.prod hk hk' hi hi' (iff_tauceti.mp h) (iff_tauceti.mp h'))
-
-/-- The bound `New.IsL2Contraction` is unchanged by renaming the indices of the family and by
-measure preserving measurable equivalences in the two variables. -/
-lemma of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
-    [Fintype I] [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'}
-    {k : I → X → Y → ℂ} {k' : I' → X' → Y' → ℂ} (EI : I' ≃ I) {EX : X' ≃ᵐ X} {EY : Y' ≃ᵐ Y}
-    (hm : MeasurePreserving EX m' m) (hμ : MeasurePreserving EY μ' μ)
-    (hn : MeasurePreserving EY n' n)
-    (h_kernel : ∀ (i : I') (x : X') (y : Y'), k (EI i) (EX x) (EY y) = k' i x y)
-    (h : IsL2Contraction m' μ' n' k') :
-    IsL2Contraction m μ n k := by
-  intro φ C _ hC
-  -- After the changes of variables this is the bound for `k'`, applied to `φ ∘ EY`.
-  simp only [← hm.map_eq, ← hμ.map_eq, ← hn.map_eq, lintegral_map_equiv, integral_map_equiv,
-    ← EI.sum_comp, h_kernel]
-  exact h (fun y ↦ φ (EY y)) C (by fun_prop) fun y ↦ hC (EY y)
-
-/-- The case of `New.IsL2Contraction.pi` in which the factors are indexed by `Fin N`. Suppose that,
-for each `j`, the finite family of kernels `k j i : X → Y → ℂ` is jointly measurable, integrable in
-`y` against `μ j`, and an L² contraction for the σ-finite measures `m j`, `μ j`, `n j`; an L²
-contraction means `∫ ∑ᵢ |∫ φ(y) kᵢ(x, y) dμ(y)|² dm(x) ≤ ∫ |φ|² dn` for every bounded measurable
-`φ`. Then the product kernels `(x, y) ↦ ∏ j, k j (i j) (x j) (y j)`, indexed by `i : ∀ j, I j`, form
-an L² contraction for `Measure.pi m`, `Measure.pi μ`, `Measure.pi n`. -/
-lemma pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fintype (I j)]
-    {m : Fin N → Measure X} {μ n : Fin N → Measure Y} [∀ j : Fin N, SigmaFinite (m j)]
-    [∀ j : Fin N, SigmaFinite (μ j)] [∀ j : Fin N, SigmaFinite (n j)]
-    {k : ∀ j : Fin N, I j → X → Y → ℂ} (hk : ∀ (j : Fin N) (i : I j), Measurable ↿(k j i))
-    (hi : ∀ (j : Fin N) (i : I j) (x : X), Integrable (k j i x) (μ j))
-    (h : ∀ j : Fin N, IsL2Contraction (m j) (μ j) (n j) (k j)) :
-    IsL2Contraction (Measure.pi m) (Measure.pi μ) (Measure.pi n)
-      fun (i : ∀ j : Fin N, I j) (x : Fin N → X) (y : Fin N → Y) ↦
-        ∏ j : Fin N, k j (i j) (x j) (y j) := by
-  -- Induct on `N`: split off the factor `0` and apply `IsL2Contraction.prod`.
-  induction N with
-  | zero =>
-    -- no factor: all three measures are Dirac measures on a point and the kernel is `1`
-    simp [IsL2Contraction, pi_of_empty _, prod_empty]
-  | succ N ih =>
-    -- `k'` is the product of the kernels other than `k 0`
-    let k' (i : ∀ j : Fin N, I j.succ) (x : Fin N → X) (y : Fin N → Y) : ℂ :=
-      ∏ j : Fin N, k j.succ (i j) (x j) (y j)
-    have h_rest : IsL2Contraction (.pi fun j : Fin N ↦ m j.succ) (.pi fun j : Fin N ↦ μ j.succ)
-        (.pi fun j : Fin N ↦ n j.succ) k' :=
-      ih (fun j ↦ hk j.succ) (fun j ↦ hi j.succ) fun j ↦ h j.succ
-    have hi' (i : ∀ j : Fin N, I j.succ) (x : Fin N → X) :
-        Integrable (k' i x) (.pi fun j : Fin N ↦ μ j.succ) :=
-      .fintype_prod fun j ↦ hi j.succ (i j) (x j)
-    -- Transport the bound for the factor `0` times the other factors to the product of all factors.
-    let EX : X × (Fin N → X) ≃ᵐ (Fin (N + 1) → X) :=
-      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) ↦ X) 0).symm
-    let EY : Y × (Fin N → Y) ≃ᵐ (Fin (N + 1) → Y) :=
-      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) ↦ Y) 0).symm
-    have h_kernel (i : I 0 × ∀ j : Fin N, I j.succ) (x : X × (Fin N → X)) (y : Y × (Fin N → Y)) :
-        ∏ j : Fin (N + 1), k j (consEquiv I i j) (EX x j) (EY y j) =
-          k 0 i.1 x.1 y.1 * k' i.2 x.2 y.2 := by
-      simp [EX, EY, k', prod_univ_succ]
-    exact .of_comp_equiv (consEquiv I) (measurePreserving_piFinSuccAbove m 0).symm
-      (measurePreserving_piFinSuccAbove μ 0).symm (measurePreserving_piFinSuccAbove n 0).symm
-      h_kernel ((h 0).prod (hk 0) (fun i ↦ by fun_prop) (hi 0) hi' h_rest)
-
 /-- On common spaces `X` and `Y`, let each `k v` be a finite family of measurable kernels,
 integrable in the last variable, whose integral operator has `L²` norm at most one
 (`New.IsL2Contraction` for σ-finite measures `m v` on `X` and `μ v`, `n v` on `Y`). Then the
 same holds for the family of products `∏ v, k v (i v) (x v) (y v)` and the product measures. -/
-lemma pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
+lemma IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
     [∀ v : ι, Fintype (I v)] {m : ι → Measure X} {μ n : ι → Measure Y} [∀ v : ι, SigmaFinite (m v)]
     [∀ v : ι, SigmaFinite (μ v)] [∀ v : ι, SigmaFinite (n v)] {k : ∀ v : ι, I v → X → Y → ℂ}
     (hk : ∀ (v : ι) (i : I v), Measurable ↿(k v i))
     (hi : ∀ (v : ι) (i : I v) (x : X), Integrable (k v i x) (μ v))
     (h : ∀ v : ι, IsL2Contraction (m v) (μ v) (n v) (k v)) :
     IsL2Contraction (Measure.pi m) (Measure.pi μ) (Measure.pi n)
-      fun (i : ∀ v : ι, I v) (x : ι → X) (y : ι → Y) ↦ ∏ v : ι, k v (i v) (x v) (y v) := by
-  -- Number the factors by `e` and reindex the bound for factors indexed by `Fin (card ι)`.
-  let e : Fin (card ι) ≃ ι := (equivFin ι).symm
-  have h_kernel (i : ∀ j : Fin (card ι), I (e j)) (x : Fin (card ι) → X) (y : Fin (card ι) → Y) :
-      ∏ v : ι, k v (e.piCongrLeft I i v) (MeasurableEquiv.piCongrLeft (fun _ ↦ X) e x v)
-          (MeasurableEquiv.piCongrLeft (fun _ ↦ Y) e y v) =
-        ∏ j : Fin (card ι), k (e j) (i j) (x j) (y j) := by
-    simp [← e.prod_comp, MeasurableEquiv.piCongrLeft]
-  exact .of_comp_equiv (e.piCongrLeft I) (measurePreserving_piCongrLeft m e)
-    (measurePreserving_piCongrLeft μ e) (measurePreserving_piCongrLeft n e) h_kernel
-    (pi_fin (fun j ↦ hk (e j)) (fun j ↦ hi (e j)) fun j ↦ h (e j))
-
-end IsL2Contraction
+      fun (i : ∀ v : ι, I v) (x : ι → X) (y : ι → Y) ↦ ∏ v : ι, k v (i v) (x v) (y v) :=
+  TauCeti.isL2Contraction_iff.mp <|
+    TauCeti.IsL2Contraction.pi hk hi fun v ↦ TauCeti.isL2Contraction_iff.mpr (h v)
 
 /-! ### Padded tuples and units -/
 
