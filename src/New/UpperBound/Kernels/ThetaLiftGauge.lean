@@ -306,6 +306,24 @@ lemma omega_mem_raises_of_jet_minorProd_le {B : ℝ}
 
 end DiagonalPoint
 
+/-- Specialization of `omega_mem_raises_of_schurJet_le` to the untranslated datum (`x = d = y = 1`):
+if every standard datum `f` for `δ` has every entry of `schurJet κ (jetSeries c f)` bounded in
+`p`-adic norm by `B`, then `Φ` lies in `(thetaKernel hκ c ha hb K).raises 1 1 B`. -/
+private lemma mem_raises_of_schurJet_le
+    {Φ : ↥((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finitePart}
+    {δ : NumberField.RingOfIntegers P.K}
+    (hΦ : Φ.val ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ) {B : ℝ}
+    (h_bound : ∀ f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ,
+      ∀ (i' : WeylIndex n' κ) (i : WeylIndex n κ),
+      ‖ιₚ (schurJet κ (((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries c f) i' i)‖ ≤
+        B) :
+    Φ ∈ (thetaKernel hκ c ha hb K).raises 1 1 B := by
+  have h_one : (thetaKernel hκ c ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by simp [Prod.mk_one_one]
+  rw [← h_one]
+  refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
+  simpa only [diagonalWeight_one, one_mul] using h_bound f hf i' i
+
 /-- Take the theta kernel (`New.thetaKernel`) of scale `c * P.jetScale s`, at any level `K`, of the
 standard definite spaces of ranks `n`, `n'` over the CM field `P.E s`, with characters `a`, `b` of
 exponents `ea`, `eb` and weight `(κ, e)` (`IsLiftWeight`). Here `P.jetScale s` is the scale at
@@ -322,13 +340,7 @@ lemma mem_raises_of_standardData
     (hΦ : Φ.val ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) δ) :
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
         ((‖ιₚ c‖ / ‖ιₚ (star (δ : ℂ) * P.d)‖) ^ boxes κ (card n')) := by
-  -- Apply `omega_mem_raises_of_schurJet_le` with `x = d = y = 1`; the entrywise bound is
-  -- `norm_jet_jetSeries_le_pow`.
-  have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
-    simp [Prod.mk_one_one]
-  rw [← h_one]
-  refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
-    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
+  refine mem_raises_of_schurJet_le hΦ fun f hf i' i ↦ ?_
   -- The entries of the Schur matrix are homogeneous polynomials with integral coefficients.
   let Q : MvPolynomial (P.Φ s × n' × n) embValRing :=
     schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i
@@ -339,7 +351,7 @@ lemma mem_raises_of_standardData
     .of_map embValRing.subtype_injective (by simpa only [h_map] using isHomogeneous_schur hκ.1 i' i)
   have h_entry (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
       schurJet κ F i' i = jetPairing (Q.map embValRing.subtype) F := by simp [h_map, schurJet]
-  rw [h_entry, diagonalWeight_one, one_mul]
+  rw [h_entry]
   simpa only [map_div₀, norm_div] using norm_jet_jetSeries_le_pow hδ hf c hQ
 
 /-- One lift at a prime `p` that is not split in `P.K = ℚ(√(-P.d))`. Take the theta kernel
@@ -358,15 +370,10 @@ lemma mem_raises_predictedDivisibility
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
       (p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
         divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ)) := by
-  -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
-  -- minors have the predicted divisibility.
   intro N
-  have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
-    simp [Prod.mk_one_one]
-  rw [← h_one]
-  refine omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
-    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' w ↦ ?_
-  simpa [diagonalWeight_one] using norm_jet_minorProd_jetSeries_le hp hf hc i' w
+  refine mem_raises_of_schurJet_le hΦ fun f hf i' i ↦ ?_
+  obtain ⟨w, hw⟩ := exists_norm_iota_schurJet_le_norm_jet_minorProd hκ.1 _ i' i
+  exact hw.trans (norm_jet_minorProd_jetSeries_le hp hf hc i' w)
 
 /-- Take the theta kernel (`New.thetaKernel`) of weight `(κ, e)`, with `κ` giving the column numbers
 of the diagrams, and of scale `c * P.jetScale s`, where `P.jetScale s` is the scale of Taylor series
