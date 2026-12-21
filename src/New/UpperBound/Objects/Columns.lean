@@ -629,8 +629,8 @@ def piNPlaces : Finset (FinPlace D.E) :=
 /-- A finite place `w` lies in `D.piNPlaces` if and only if `D.piN` lies in the ideal of `w`. -/
 lemma mem_piNPlaces : w ∈ D.piNPlaces ↔ D.piN ∈ w.asIdeal := by simp [piNPlaces]
 
-/-- Of a place `w` above the prime `D.N` and its conjugate `star w`, exactly one lies in
-`D.piNPlaces`, that is, divides the integer `D.piN` of E. -/
+/-- For a place `w` above the prime `D.N`, its conjugate `star w` lies in `D.piNPlaces` (divides
+the integer `D.piN` of `E`) if and only if `w` does not. -/
 lemma star_mem_piNPlaces_iff (hN_mem : ↑D.N ∈ w.asIdeal) :
     star w ∈ D.piNPlaces ↔ w ∉ D.piNPlaces := by
   rw [mem_piNPlaces, mem_piNPlaces, mem_star_place]
