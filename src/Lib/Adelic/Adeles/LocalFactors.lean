@@ -447,8 +447,11 @@ namespace New
 
 open Matrix SemilocalField schwartzBruhat
 
-variable {F : Type _} [SemilocalField F] {b n : Type} [Fintype b] [DecidableEq b]
-  [Fintype n] [DecidableEq n]
+variable {F : Type _} [SemilocalField F] {b n : Type} [Fintype n]
+
+section Square
+
+variable [DecidableEq n]
 
 /-- A square matrix over `F` is primitive over the compact open subring `O = SemilocalField.O` of
 `F` (integral, with an integral left inverse) if and only if it is integral and its determinant is a
@@ -466,9 +469,10 @@ lemma isIntegralUnit_det_of_mem_intGL {k : GL n F} (hk : k ∈ intGL n O) :
     IsIntegralUnit k.val.det :=
   (isPrimitiveMatrix_iff_int_and_unit_det.1 ⟨hk.isIntMatrix, _, hk.isIntMatrix_inv, by simp⟩).2
 
-variable {Ψ : Matrix n b F → ℂ}
+end Square
 
-omit [Fintype b] [DecidableEq n] in
+variable [DecidableEq b] {Ψ : Matrix n b F → ℂ}
+
 /-- If `Ψ` is locally constant with compact support in the matrices with a left inverse, then
 `y ↦ Ψ yᵀ` is locally constant with compact support in the matrices with a right inverse. -/
 lemma _root_.Membership.mem.transpose_mem_schwartzBruhat
@@ -476,7 +480,6 @@ lemma _root_.Membership.mem.transpose_mem_schwartzBruhat
     (fun y : Matrix b n F ↦ Ψ yᵀ) ∈ schwartzBruhat {x : Matrix b n F | HasLeftInv xᵀ} :=
   schwartzBruhat.comp h transpose transpose_transpose fun _ hx ↦ hx
 
-omit [Fintype b] [DecidableEq n] in
 /-- A locally constant function that vanishes off the primitive matrices has compact support and
 vanishes off the matrices with a left inverse. -/
 lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
