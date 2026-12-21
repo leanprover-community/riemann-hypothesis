@@ -68,7 +68,7 @@ lemma exists_primitive_residue_addChar [Ring F] {O : Subring F} {π : O →+* R}
     simpa [← map_mul, hφ, mul_assoc] using DFunLike.congr_fun h_triv (π ⟨s, hs⟩)
   exact hr_ne ((hπ_ker x).mpr ((hψ _).mp h_triv_O))
 
-variable [Fintype R] [DecidableEq R] [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
+variable [Fintype R] [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
 
 /-! ### The Fourier transform on matrices -/
 
@@ -87,7 +87,7 @@ def Exchange.IsPrimitiveMulChar : Prop :=
 
 variable {χ : MulChar R ℂ} {ψ : AddChar R ℂ} (hψ : ψ.IsPrimitive)
 
-omit [Fintype R] [DecidableEq R] in
+omit [Fintype R] in
 /-- A primitive character detects a unit congruent to one modulo each nonzero element. -/
 lemma Exchange.IsPrimitiveMulChar.exists_unit (hχ : IsPrimitiveMulChar χ) :
     ∀ r ≠ (0 : R), ∃ c : R, IsUnit (1 + c * r) ∧ χ (1 + c * r) ≠ 1 := by
@@ -98,14 +98,14 @@ include hψ
 /-- Orthogonality of characters along a linear form: for a primitive additive character `ψ` of `R`
 and a vector `z` in `R^a`, the sum of `ψ (z ⬝ᵥ x)` over all `x` in `R^a` is the number of such `x`
 if `z = 0` and `0` otherwise. -/
-lemma sum_addChar_dotProduct (z : a → R) :
+lemma sum_addChar_dotProduct [DecidableEq R] (z : a → R) :
     ∑ x : a → R, ψ (z ⬝ᵥ x) = if z = 0 then Fintype.card (a → R) else 0 := by
   simpa [Fintype.card_fun] using AddChar.sum_apply_dotProduct hψ z
 
 /-- Orthogonality of characters on matrices: for a primitive additive character `ψ` of `R` and an
 `a × N` matrix `ρ`, the sum of `ψ (tr (ρ v))` over all `N × a` matrices `v` is the number of such
 matrices if `ρ = 0` and `0` otherwise. -/
-lemma sum_addChar_trace_mul (ρ : Matrix a N R) :
+lemma sum_addChar_trace_mul [DecidableEq R] (ρ : Matrix a N R) :
     ∑ v : Matrix N a R, ψ (ρ * v).trace = if ρ = 0 then Fintype.card (Matrix N a R) else 0 := by
   -- `tr (ρ v)` is the dot product of the matrices `ρᵀ` and `v` read as vectors
   simpa [← vec_bijective.sum_comp, vec_dotProduct_vec, card_of_bijective vec_bijective]
@@ -115,7 +115,6 @@ section MatrixInversion
 
 variable (f : Matrix N a R → ℂ)
 
-omit [DecidableEq R] in
 /-- Fourier inversion for matrices over a finite commutative ring R with a primitive additive
 character ψ: applying the transform `New.Exchange.matrixFourier` twice to f gives y ↦ f(−y) times
 the number of matrices. -/
@@ -140,7 +139,6 @@ lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
         simp [h_inner, add_eq_zero_iff_eq_neg]
     _ = f (-y) * Fintype.card (Matrix a N R) := by simp
 
-omit [DecidableEq R] in
 /-- For a primitive additive character ψ of a finite commutative ring R, every complex function
 f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), for u
 ranging over the a × N matrices. -/
@@ -154,7 +152,6 @@ lemma exists_sum_smul_addChar_trace_eq :
 
 end MatrixInversion
 
-omit [DecidableEq R] in
 /-- Gauss sums of square matrices over a finite ring `R`. Let `ψ` be primitive and `χ` primitive in
 the sense of `New.Exchange.IsPrimitiveMulChar`, and let `n` be the cardinality of `a`. There is a
 number `γ` with `|γ|² = #R ^ (n²)` such that every function `S` on `n × n` matrices with
