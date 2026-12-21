@@ -1,22 +1,13 @@
 module
 
-import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Algebra.Algebra.Quasiregular
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import Mathlib.RingTheory.LocalRing.Quotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CuspidalType.Congruence
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 public import Lib.PadicHodge.Limit.CrystallineLimit
 import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
-import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.HodgeTateForms
@@ -33,9 +24,9 @@ integers at a place `w` of `E` with uniformiser `ϖ`, and `χ` is the cyclotomic
 ## Main definitions and results
 
 * `New.Variety.exists_isCuspidalType`: a character of `1 + ϖ M_N(O_w)`, trivial on
-  `1 + ϖ² M_N(O_w)`, that is nontrivial on every unipotent radical. It is
-  `k ↦ exp (2πi u (tr (b (k - 1))))` for an integral matrix `b` with irreducible characteristic
-  polynomial modulo `w` and an additive character `u : E_w / ϖ² → ℚ/ℤ` with `u ϖ ≠ 0`.
+  `1 + ϖ² M_N(O_w)`, that is nontrivial on every unipotent radical. Tau Ceti constructs this
+  character on the kernel of reduction modulo the maximal ideal. The valuation bound on each
+  entry of `k - 1` identifies the next level with the kernel modulo its square.
 * `New.Variety.exists_levelGU_invTransposeGL_le`: an open subgroup that contains the integral points
   trivial at a finite set `S` of places contains a principal level `𝔑` (up to inverse transpose).
   The primes of `𝔑` are those of a given `N` and of a set `B` meeting each pair `w, w̄` of `S`.
@@ -80,113 +71,36 @@ See also `Lib.GaloisRep.WeightCongruence`, `Lib.Adelic.Unitary.CongruenceLevels`
 
 namespace New.Variety
 
-open Matrix IsLocalRing Valued Gf FiniteField IsDedekindDomain.HeightOneSpectrum QuotientAddGroup QZ
-  Polynomial Ideal Fintype IsPrime NumberField
+open Matrix IsLocalRing Valued Gf IsDedekindDomain.HeightOneSpectrum Ideal IsPrime NumberField
+  WithZero
 
 variable {E n : Type} [Field E] [NumberField E] [Fintype n] [DecidableEq n] (w : FinPlace E)
 
-/-- Some `N × N` matrix over `LocInt w` (the integers `O_w` of the completion `LocField w = E_w`)
-has irreducible characteristic polynomial modulo `w`: lift the matrix of multiplication by a
-generator of the extension of degree `N` of the residue field. -/
-lemma exists_irreducible_charpoly_residue (N : ℕ) [NeZero N] :
-    ∃ b : Matrix (Fin N) (Fin N) (LocInt w), Irreducible (b.map (residue (LocInt w))).charpoly := by
-  have h_char_prime : Fact (ringChar (ResField w)).Prime := ⟨CharP.prime_ringChar (ResField w)⟩
-  let basis : PowerBasis (ResField w) (Extension (ResField w) (ringChar (ResField w)) N) :=
-    Field.powerBasisOfFiniteOfSeparable (ResField w)
-      (Extension (ResField w) (ringChar (ResField w)) N)
-  rw [← show basis.dim = N from basis.finrank.symm.trans (finrank_extension ..)]
-  -- Lift the matrix of multiplication by the generator entry by entry.
-  obtain ⟨b, hb⟩ : ∃ b : Matrix (Fin basis.dim) (Fin basis.dim) (LocInt w),
-      b.map (residue (LocInt w)) = Algebra.leftMulMatrix basis.basis basis.gen :=
-    residue_surjective.comp_left.comp_left _
-  refine ⟨b, ?_⟩
-  rw [hb, charpoly_leftMulMatrix basis]
-  exact minpoly.irreducible basis.isIntegral_gen
-
-/-- Given an integral `N × N` matrix `b`, an integral unit `k` with image `K`, an invertible matrix
-`q`, a diagonal vector `d` with `d j = 0`, `i ≠ j`, and `t` with `v (d i * t) = exp (-1)`, the
-conjugated transvection `K (1 + single i j (d i * t)) K⁻¹` lies in `1 + ϖ M_N(O_w)`, has the form
-`1 + ε Y (1 - ε)` for `ε = K * diagonal d * q`, and has trace `(k⁻¹ b k) j i * d i * t` against
-`b`. -/
-private lemma exists_localCongruence_eq_one_add_mul_and_trace_eq {N : ℕ}
-    (b : Matrix (Fin N) (Fin N) (LocInt w))
-    {K : GL (Fin N) (LocField w)} {k : GL (Fin N) (LocInt w)}
-    (hk : GeneralLinearGroup.map (LocInt w).toSubring.subtype k = K)
-    (q : GL (Fin N) (LocField w)) {d : Fin N → LocField w} {i j : Fin N} (hj : d j = 0)
-    (h_ne : i ≠ j) {t : LocField w} (h_dt_val : v (d i * t) = .exp (-1)) :
-    ∃ (m : localCongruence (Fin N) w 0) (Y : Matrix (Fin N) (Fin N) (LocField w)),
-      1 + (K.val * diagonal d * q.val) * Y * (1 - K.val * diagonal d * q.val) =
-        (m : GL (Fin N) (LocField w)).val ∧
-      (b.map Subtype.val * ((m : GL (Fin N) (LocField w)).val - 1)).trace =
-        (k⁻¹ * b * k) j i * d i * t := by
-  have h_dt_int : d i * t ∈ v.integer := by simp +decide [v.mem_integer_iff, h_dt_val]
-  have h_transv_mem : transvectionGL h_ne (d i * t) ∈ localCongruence (Fin N) w 0 := by
-    refine ⟨transvectionGL_mem_intGL h_ne h_dt_int, fun i' j' ↦ ?_⟩
-    aesop (add simp [transvection, single_apply])
-  obtain ⟨_, h_red⟩ := mem_localCongruence_zero.mp h_transv_mem
-  have h_conj : K * transvectionGL h_ne (d i * t) * K⁻¹ ∈ localCongruence (Fin N) w 0 :=
-    mem_localCongruence_zero.mpr ⟨_, reduceGL.normal_ker.conj_mem _ h_red ⟨K, k, hk⟩⟩
-  let s : Matrix (Fin N) (Fin N) (LocField w) := Matrix.single i j t
-  have hs_mul_diag : s * diagonal d = 0 := by aesop (add simp single_apply)
-  have hs_single : Matrix.single i j (d i * t) = diagonal d * s := by aesop (add simp single_apply)
-  -- With `Y = q⁻¹ * s * K⁻¹` one has `ε * Y * (1 - ε) = K * (diagonal d * s) * K⁻¹`, as
-  -- `s * diagonal d = 0`.
-  refine ⟨⟨_, h_conj⟩, q⁻¹ * s * K⁻¹, ?_, ?_⟩
-  · simp [mul_add, add_mul, mul_sub, mul_assoc, ← s.mul_assoc, -coe_units_inv, hs_mul_diag,
-      hs_single, transvection]
-  · -- At the test element `m - 1 = K * (diagonal d * s) * K⁻¹`, and the trace against `b` is
-    -- `(k⁻¹ * b * k) j i * d i * t`.
-    have h_sub : (K * transvectionGL h_ne (d i * t) * K⁻¹ : GL (Fin N) (LocField w)).val - 1 =
-        K.val * (diagonal d * (s * K⁻¹.val)) := by
-      simp [mul_add, add_mul, mul_assoc, -coe_units_inv, hs_single, transvection]
-    rw [h_sub]
-    simp [s, ← hk, ← mul_assoc, trace_mul_cycle _ s, trace_mul_single, Matrix.mul_apply,
-      ← map_inv, diagonal]
-
-/-- Let `b` be an integral `N × N` matrix whose characteristic polynomial modulo `w` is
-irreducible, and let `u` be an additive map from `E_w / ϖ² O_w` to `QZ = ℚ/ℤ` with `u a ≠ 0` for
-some `a` whose valuation `v a` is `exp (-1)`. Then for every idempotent matrix `ε ≠ 0, 1` over
-`E_w`, some `k` in `1 + ϖ M_N(O_w)` has the form `1 + ε Y (1 - ε)` and satisfies
-`u (tr (b (k - 1))) ≠ 0`. -/
-lemma exists_eq_one_add_mul_mul_and_map_trace_ne_zero (N : ℕ) {a : LocField w}
-    (ha : v a = .exp (-1)) {b : Matrix (Fin N) (Fin N) (LocInt w)}
-    (hb : Irreducible (b.map (residue (LocInt w))).charpoly)
-    {u : LocField w ⧸ v.leAddSubgroup (.exp (-2)) →+ QZ} (hu : u a ≠ 0)
-    {ε : Matrix (Fin N) (Fin N) (LocField w)} (h_idem : IsIdempotentElem ε) (hε₀ : ε ≠ 0)
-    (hε₁ : ε ≠ 1) :
-    ∃ (k : localCongruence (Fin N) w 0) (Y : Matrix (Fin N) (Fin N) (LocField w)),
-      1 + ε * Y * (1 - ε) = (k : GL (Fin N) (LocField w)).val ∧
-      u (b.map Subtype.val * ((k : GL (Fin N) (LocField w)).val - 1)).trace ≠ 0 := by
-  -- Smith normal form `ε = K * diagonal d * q`, with `K` the image of an integral `k`.
-  obtain ⟨K, ⟨k, hk⟩, q, -, d, rfl⟩ : ∃ K ∈ intGL (Fin N) (LocInt w).toSubring,
-      ∃ q ∈ intGL (Fin N) (LocInt w).toSubring, ∃ d : Fin N → LocField w,
-        ε = K.val * diagonal d * q.val :=
-    (isValuationPair_valuationSubring (LocInt w)).smith_normal_form ε
-  rw [charpoly_map, ← charpoly_units_conj' k, ← charpoly_map] at hb
-  -- As `ε ≠ 0, 1`, some but not all `d i` vanish (an idempotent unit is `1`), so `k⁻¹ b k` has a
-  -- unit entry across the blocks.
-  have h_some : ∃ j : Fin N, d j = 0 := by
-    by_contra! h_ne
-    simp_all [Pi.isUnit_iff, IsIdempotentElem.iff_eq_one_of_isUnit]
-  obtain ⟨j, i, hj, hi, h_entry_ne⟩ :=
-    Matrix.exists_ne_zero_of_irreducible_charpoly hb h_some <| by
-      by_contra! h_eq
-      simp_all [funext h_eq]
-  have h_unit_val : v ((k⁻¹ * b * k) j i : LocField w) = 1 := by
-    simpa [adicCompletionIntegers.isUnit_iff_valued_eq_one] using h_entry_ne
-  -- Write `a = (k⁻¹ b k) j i * d i * t` in the field `LocField w`; then `d i * t` has the
-  -- valuation of `a`. The test element is `K (1 + single i j (d i * t)) K⁻¹`, where the
-  -- trace is `a`.
-  have h_entry_val_ne : ((k⁻¹ * b * k) j i : LocField w) ≠ 0 :=
-    v.ne_zero_iff.mp (ne_of_eq_of_ne h_unit_val one_ne_zero)
-  obtain ⟨t, rfl⟩ : ∃ t : LocField w, a = (k⁻¹ * b * k) j i * d i * t :=
-    ⟨_, (mul_inv_cancel_left₀ (mul_ne_zero h_entry_val_ne hi) a).symm⟩
-  have h_ne : i ≠ j := ne_of_apply_ne d fun h ↦ hi (h.trans hj)
-  have h_dt_val : v (d i * t) = .exp (-1) := by
-    rwa [mul_assoc, map_mul, h_unit_val, one_mul] at ha
-  obtain ⟨m, Y, hY, h_trace⟩ :=
-    exists_localCongruence_eq_one_add_mul_and_trace_eq w b hk q hj h_ne h_dt_val
-  exact ⟨m, Y, hY, by rwa [h_trace]⟩
+/-- The square of the maximal ideal is the ball of radius `exp (-2)`. The uniformiser is
+in the maximal ideal but outside this ball. -/
+private lemma maximalIdeal_sq :
+    (maximalIdeal (LocInt w)) ^ 2 < maximalIdeal (LocInt w) ∧
+    ∀ x : LocInt w, x ∈ maximalIdeal (LocInt w) ^ 2 ↔ v x.val ≤ exp (-2) := by
+  let π : LocInt w := ⟨(uniformizer w).val, by
+    change v (uniformizer w).val ≤ 1
+    rw [v_uniformizer]
+    decide⟩
+  have hπ : v π.val = exp (-1) := v_uniformizer w
+  have hdvd (x y : LocInt w) : x ∣ y ↔ v y.val ≤ v x.val :=
+    (Valuation.integer.integers (v (R := LocField w))).dvd_iff_le
+  have hspan : maximalIdeal (LocInt w) = Ideal.span {π} := by
+    ext x
+    rw [Ideal.mem_span_singleton, hdvd, hπ]
+    refine (Valuation.mem_maximalIdeal_iff (LocField w) v (a := x)).trans ?_
+    simp [← lt_mul_exp_iff_le, ← exp_add]
+  have hsq (x : LocInt w) : x ∈ maximalIdeal (LocInt w) ^ 2 ↔ v x.val ≤ exp (-2) := by
+    rw [hspan, Ideal.span_singleton_pow, Ideal.mem_span_singleton, hdvd]
+    change v x.val ≤ v (π.val ^ 2) ↔ _
+    rw [map_pow, hπ, sq, ← exp_add]
+    rfl
+  refine ⟨lt_of_le_not_ge (Ideal.pow_le_self two_ne_zero) fun h ↦ ?_, hsq⟩
+  have hle := (hsq π).mp (h (by rw [hspan]; exact Ideal.mem_span_singleton_self _))
+  simp [hπ, exp_le_exp] at hle
 
 /-- For N ≥ 1 and a finite place w, some character of 1 + ϖM_N(O_w) is nontrivial on every
 unipotent radical (`New.Variety.IsCuspidalType`) and trivial on 1 + ϖ²M_N(O_w). -/
@@ -194,41 +108,31 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
     ∃ θ : localCongruence (Fin N) w 0 →* ℂ,
       IsCuspidalType (localCongruence (Fin N) w 0) θ ∧
       ∀ k : localCongruence (Fin N) w 0, k.val ∈ localCongruence (Fin N) w 1 → θ k = 1 := by
-  -- Put `θ k = expUnit (u (tr (b (k - 1))))`, where `b` is integral with irreducible characteristic
-  -- polynomial modulo `w`, and `u` is an additive character of `E_w / ϖ²` nontrivial at `a = ϖ`.
-  obtain ⟨a, ha⟩ : ∃ a : LocField w, v a = .exp (-1) := ⟨_, v_uniformizer w⟩
-  obtain ⟨b, hb⟩ := exists_irreducible_charpoly_residue w N
-  -- `a` is not in `ϖ² O_w`, so some additive character of `E_w / ϖ²` does not vanish at `a`.
-  obtain ⟨u, hu⟩ : ∃ u : LocField w ⧸ v.leAddSubgroup (.exp (-2)) →+ QZ, u a ≠ 0 := by
-    have h_a_ne : (a : LocField w ⧸ v.leAddSubgroup (.exp (-2))) ≠ 0 := by simp -dsimp +decide [ha]
-    by_contra! h_zero
-    exact h_a_ne (eq_zero_of_forall_hom_eq_zero h_zero)
-  -- `u` kills the trace of `b * Z` when every entry of `Z` lies in `ϖ² O_w`.
-  have h_small {Z : Matrix (Fin N) (Fin N) (LocField w)}
-      (hZ : ∀ i j : Fin N, v (Z i j) ≤ .exp (-2)) : u (b.map Subtype.val * Z).trace = 0 := by
-    have h_mem : (b.map Subtype.val * Z).trace ∈ v.leAddSubgroup (.exp (-2)) :=
-      sum_mem fun i _ ↦ (v_matrix_mul_le (fun i j ↦ (b i j).prop) hZ i i).trans_eq (one_mul _)
-    rw [(eq_zero_iff _).2 h_mem, map_zero]
-  -- `mat k` is the matrix of `k`.
-  let mat (k : localCongruence (Fin N) w 0) : Matrix (Fin N) (Fin N) (LocField w) :=
-    (k : GL (Fin N) (LocField w))
-  refine ⟨(Units.coeHom ℂ).comp (expUnit.comp
-      (.mk' (fun k ↦ .ofAdd (u (b.map Subtype.val * (mat k - 1)).trace)) fun x y ↦ ?_)),
-    fun ε h_idem hε₀ hε₁ ↦ ?_, fun k hk ↦ ?_⟩
-  · -- Multiplicativity: `xy - 1 = (x - 1) + (y - 1) + (x - 1)(y - 1)`, the last term being `O(ϖ²)`.
-    have hx : ∀ i j : Fin N, v ((mat x - 1) i j) ≤ .exp (-1) := x.prop.right
-    have hy : ∀ i j : Fin N, v ((mat y - 1) i j) ≤ .exp (-1) := y.prop.right
-    have h_cross : u (b.map Subtype.val * ((mat x - 1) * (mat y - 1))).trace = 0 :=
-      h_small (v_matrix_mul_le hx hy)
-    rw [show mat (x * y) = mat x * mat y from rfl, TauCeti.mul_sub_one_eq_add_add_mul]
-    simp only [mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
-  · -- Cuspidality: the test element for `ε` has `θ ≠ 1`.
-    obtain ⟨k, Y, hY, h_trace_ne⟩ :=
-      exists_eq_one_add_mul_mul_and_map_trace_ne_zero w N ha hb hu h_idem hε₀ hε₁
-    exact ⟨k, Y, hY, by simpa [expUnit_eq_one_iff] using h_trace_ne⟩
-  · -- On `1 + ϖ² M_N(O_w)` the entries of `k - 1` lie in `ϖ² O_w`, so the trace term vanishes.
-    have hk_entries : ∀ i j : Fin N, v ((mat k - 1) i j) ≤ .exp (-2) := hk.right
-    simpa [expUnit_eq_one_iff] using h_small hk_entries
+  let I := maximalIdeal (LocInt w)
+  obtain ⟨hI, hsq⟩ := maximalIdeal_sq w
+  obtain ⟨θ, hθ, htriv⟩ := (LocInt w).exists_isCuspidalType hI N
+  -- Read an integral matrix over the valuation ring. Level zero is the kernel of reduction.
+  let J := localCongruence (Fin N) w 0
+  let integral : J →* intGL (Fin N) (LocInt w).toSubring :=
+    J.inclusion fun _ h ↦ h.1
+  let K := (GeneralLinearGroup.map (n := Fin N) (Ideal.Quotient.mk I)).ker
+  let lift : J →* K := ((intGL.map (RingHom.id (LocInt w))).comp integral).codRestrict K
+    fun g ↦ (mem_localCongruence_zero.mp g.property).choose_spec
+  refine ⟨(Units.coeHom ℂ).comp (θ.comp lift), ?_, ?_⟩
+  · intro ε hε h₀ h₁
+    obtain ⟨g, ⟨Y, hY⟩, hg⟩ := TauCeti.isCuspidalType_iff.mp hθ ε hε h₀ h₁
+    let k := GeneralLinearGroup.map (LocInt w).toSubring.subtype g.val
+    have hk : k ∈ J := mem_localCongruence_zero.mpr ⟨⟨g.val, rfl⟩, g.property⟩
+    have hl : lift ⟨k, hk⟩ = g := Subtype.ext (GeneralLinearGroup.ext fun _ _ ↦ rfl)
+    refine ⟨⟨k, hk⟩, Y, hY.symm, fun he ↦ hg ?_⟩
+    rw [← hl]
+    exact Units.val_injective he
+  · intro k hk
+    suffices θ (lift k) = 1 from congrArg Units.val this
+    apply htriv
+    change intGL.map (Ideal.Quotient.mk (I ^ 2)) (integral k) = 1
+    refine intGL.map_eq_one.mpr fun i j ↦ Ideal.Quotient.eq_zero_iff_mem.mpr ?_
+    exact (hsq _).mpr (hk.2 i j)
 
 /-- If an open subgroup `H` of `Gf E n` contains every element of `stdLevel E n` that is trivial at
 the places of `S`, and each `w ∈ S` has `w` or `star w` in `B`, then there are exponents `k w` such
