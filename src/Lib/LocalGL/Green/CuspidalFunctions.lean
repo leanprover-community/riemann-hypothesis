@@ -11,7 +11,7 @@ public import Lib.LocalGL.Green.HallAlgebra
 Let `k` be a finite field. `New.Hall k` is the ring of functions on the similarity classes
 `New.SimClass k` of endomorphisms over `k`, with the parabolic induction product. In it,
 𝟙 = `New.Hall.constOne` is the constant function 1, μ = `New.Hall.moebius` is its inverse, and
-C_η = `New.Hall.greenCuspidal k η`. The file proves that C_η is cuspidal, computes μ and C_η at
+C_η = `New.Hall.greenCuspidal k η`. The file proves that C_η is cuspidal, computes μ and C_η·μ at
 multiplication by a field generator, and writes the inner product of C_η with
 B·μ as a mean over the units of a field extension.
 
@@ -206,8 +206,8 @@ end CuspidalSupport
 /-!
 ## Values of μ and C_η at multiplication by a field generator
 
-Let z generate a finite extension F = k[z] of k; class functions are evaluated at multiplication by
-z.
+Let z generate a finite extension F = k[z] of k. At multiplication by z we compute μ directly
+and express the pointwise product C_η·μ in terms of the centraliser of z.
 -/
 
 section CuspidalAtScalars
@@ -234,28 +234,6 @@ lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
   push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
   rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 
-/-- Let `F = k[z]` be a finite field extension of the finite field `k`, given by a power basis `z`,
-and let `Q` be the number of elements of `F`. Let `V` be an `F`-space of dimension `d`, let
-`N = ∏_{0≤i<d} (X − Q^i)`, and let `g` be multiplication by `z` on `V`, viewed as a `k`-linear
-endomorphism. Then `moebius` (the inverse μ of the constant function 𝟙 under the induction product
-on functions of similarity classes) takes the value `N(0)` at the class of `g`, and
-`greenCuspidal k η` (the class function `C_η = (β_η·μ) ∗ 𝟙`) takes the value `−N′(1)` times the sum
-of `η` over the roots in `K` of the minimal polynomial of `z`. -/
-lemma moebius_and_greenCuspidal_lsmul (η : K → ℂ) :
-    let N : ℂ[X] := nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)
-    let g : Module.End k V := lsmul k k V z.gen
-    moebius (simClassOf g) = N.eval 0 ∧
-    greenCuspidal k η (simClassOf g) =
-      -(((minpoly k z.gen).aroots K).map η).sum * N.derivative.eval 1 := by
-  dsimp only
-  refine ⟨?_, ?_⟩
-  · simpa [← Hall.hallEquiv_moebius] using
-      TauCeti.HallAlgebra.moebius_ofEnd_lsmul (k := k) (V := V) z.adjoin_gen_eq_top
-  · have h :=
-      TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul (k := k) (V := V) z.adjoin_gen_eq_top η
-    rw [neg_mul, mul_comm, ← neg_mul] at h
-    simpa [← Hall.hallEquiv_greenCuspidal] using h
-
 /-- Let F = k[z] have Q elements and let V be an F-space of dimension d. At multiplication by z
 on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i).
 
@@ -263,8 +241,9 @@ This is a special case of [Krasula, *Möbius function and modules with finitely 
 (Lemma 27)][krasula2024]. -/
 lemma moebius_simClassOf_lsmul :
     moebius (simClassOf (lsmul k k V z.gen)) =
-      (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).eval 0 :=
-  (moebius_and_greenCuspidal_lsmul (K := k) z fun _ : k ↦ (0 : ℂ)).1
+      (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).eval 0 := by
+  simpa [← Hall.hallEquiv_moebius] using
+    TauCeti.HallAlgebra.moebius_ofEnd_lsmul (k := k) (V := V) z.adjoin_gen_eq_top
 
 end
 
