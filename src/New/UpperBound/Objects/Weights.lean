@@ -553,6 +553,8 @@ lemma columnsY_le (τ : D.Φ) {u : ℕ} (hu : D.k ≤ u) : D.columnsY τ u ≤ D
 def branchExponent (τ : D.Φ) : ℤ :=
   ∑ p ∈ range (D.n D.m), D.weightX D.m τ p - ∑ p ∈ range (D.n D.m - 1), D.weightY τ p
 
+/-- A block of `n` entries equal to `twiceBlockEntry n b - 2 * w` has sum `-2 * n * w`, since the
+symmetric offsets `twiceBlockEntry n b` sum to zero. -/
 private lemma sum_shiftedBlock {n : ℕ} {w : ℤ} {f : ℕ → ℤ}
     (h : ∀ {b}, b < n → f b = twiceBlockEntry n b - 2 * w) :
     ∑ b ∈ range n, f b = -2 * n * w := by
