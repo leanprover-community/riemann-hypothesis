@@ -175,12 +175,16 @@ def imposes (h : ℕ) : PairingSide → Option (Fin h) → Bool
   | .partner, none => c.partnerPairing h
   | .partner, some _ => c.partnerEntries h
 
+/-- The number of congruences imposed by `c` on the source side at height `h` equals
+`c.sourceCount h`. -/
 lemma sum_imposes_source (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .source form then 1 else 0) = c.sourceCount h :=
   calc _ = (if c.sourcePairing h then 1 else 0) +
         ∑ _k : Fin h, if c.sourceEntries h then 1 else 0 := Fintype.sum_option _
     _ = c.sourceCount h := by rw [sourceCount, Fin.sum_const, smul_eq_mul]
 
+/-- The number of congruences imposed by `c` on the partner side at height `h` equals
+`c.partnerCount h`. -/
 lemma sum_imposes_partner (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .partner form then 1 else 0) = c.partnerCount h :=
   calc _ = (if c.partnerPairing h then 1 else 0) +
