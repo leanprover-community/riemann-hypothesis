@@ -48,6 +48,7 @@ noncomputable def scalarIsometry (ζ : R) (hζ : ζ * star ζ = 1) : U J :=
   ⟨⟨ζ • 1, star ζ • 1, by simp [smul_smul, mul_comm, hζ], by simp [smul_smul, hζ]⟩,
     mem_unitaryGroupOf_iff.2 <| show (ζ • 1)ᴴ * J * (ζ • 1) = J by simp [smul_smul, hζ]⟩
 
+/-- The scalar isometry associated with `1` is the identity element of `U J`. -/
 lemma scalarIsometry_one (h : (1 : R) * star 1 = 1) : scalarIsometry J 1 h = 1 := by
   ext : 2
   simp [scalarIsometry]
@@ -270,6 +271,7 @@ lemma InScalarCoset.not_isOpenElement {ζ : Ô E} {s : S.ResidueGL} (hs : S.InSc
     simp [h_eq, apply_besselFrame_zero_of_mem_reducedImage ht, hj]
   exact hw ⟨1, Nat.succ_lt_succ hϱ⟩ (leadingMinor_frameGram_eq_zero _ hϱ h_col one_pos)
 
+/-- Every element of the reduced image of the Bessel subgroup lies in the scalar coset for `1`. -/
 lemma inScalarCoset_one {s : S.ResidueGL} (hs : s ∈ S.reducedImage besselS) : S.InScalarCoset 1 s :=
   ⟨s, hs, by simp⟩
 
