@@ -142,14 +142,12 @@ lemma two_mul_sum_gain_mul_log :
     rw [smallNonsplitPrimes, ← filter_filter]
     exact sum_filter_of_ne fun p _ h_ne h_split ↦ h_ne (by simp [D.gain_eq_zero (Or.inl h_split)])
   -- Each prime sum is the sum of its local terms over the same primes.
-  have h_aPlaces : ∑ τ ∈ D.aPlaces, D.primeSum D.a τ =
-      ∑ p ∈ range ⌈D.x₁⌉₊ with p.Prime, ∑ τ ∈ D.aPlaces, 2 * D.localPrimeSum p D.a τ * log p :=
-    (sum_congr rfl fun τ _ ↦ D.primeSum_eq_sum_localPrimeSum le_rfl τ le_rfl).trans sum_comm
-  have h_allPlaces : ∑ τ : D.Φ, D.primeSum (D.weight τ) τ =
-      ∑ p ∈ range ⌈D.x₁⌉₊ with p.Prime,
-        ∑ τ : D.Φ, 2 * D.localPrimeSum p (D.weight τ) τ * log p :=
-    (sum_congr rfl fun τ _ ↦
-      D.primeSum_eq_sum_localPrimeSum le_rfl τ D.le_of_hasLogBound).trans sum_comm
+  have h_places (S : Finset D.Φ) (w : D.Φ → ℝ) (hw : ∀ τ, w τ ≤ D.a) :
+      ∑ τ ∈ S, D.primeSum (w τ) τ =
+        ∑ p ∈ range ⌈D.x₁⌉₊ with p.Prime, ∑ τ ∈ S, 2 * D.localPrimeSum p (w τ) τ * log p :=
+    (sum_congr rfl fun τ _ ↦ D.primeSum_eq_sum_localPrimeSum le_rfl τ (hw τ)).trans sum_comm
+  have h_aPlaces := h_places D.aPlaces (fun _ ↦ D.a) (fun _ ↦ le_rfl)
+  have h_allPlaces := h_places univ (fun τ ↦ D.weight τ) (fun _ ↦ D.le_of_hasLogBound)
   rw [h_primes, h_aPlaces, h_allPlaces, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun p _ ↦ ?_
   simp only [gain, localPrimeSumTotal, ← sum_mul, ← mul_sum]
