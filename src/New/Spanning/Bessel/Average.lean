@@ -1,7 +1,6 @@
 module
 
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
-import TauCeti.Topology.Algebra.Group.SemidirectGraph
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 public import Lib.Weil.Periods.Grading
 public import Lib.DiscreteSeries.Bessel.Basic
