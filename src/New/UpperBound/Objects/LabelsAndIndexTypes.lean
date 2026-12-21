@@ -51,7 +51,7 @@ namespace New
 
 open Polynomial Finset Nat
 
-variable {k : Type*} [Field k] [Finite k] {c : k[X]} {r : ℕ}
+variable {k : Type*} [Field k] {c : k[X]} {r : ℕ}
 
 /-- The polynomial `c` is a primitive polynomial: an irreducible label of degree `r` over `k` with a
 root of order `|k| ^ r - 1`, that is, a root that generates the units of the field with `|k| ^ r`
@@ -61,11 +61,9 @@ def IsPrimitivePolynomial (r : ℕ) (c : k[X]) : Prop :=
 
 namespace IsPrimitivePolynomial
 
-omit [Finite k] in
 /-- The degree recorded by a primitive label is the natural degree of its polynomial. -/
 lemma natDegree_eq (hc : IsPrimitivePolynomial r c) : c.natDegree = r := hc.1.2.2.1
 
-omit [Finite k] in
 /-- A primitive label of degree `r` has a root of order `|k| ^ r - 1` in the algebraic closure. -/
 lemma exists_primitiveRoot (hc : IsPrimitivePolynomial r c) :
     ∃ ξ : AlgebraicClosure k, c.aeval ξ = 0 ∧ IsPrimitiveRoot ξ (Nat.card k ^ r - 1) := by
@@ -74,6 +72,10 @@ lemma exists_primitiveRoot (hc : IsPrimitivePolynomial r c) :
   refine ⟨ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr ?_⟩
   simpa only [hc.natDegree_eq] using
     ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc.2).2.2
+
+section
+
+variable [Finite k]
 
 /-- If there is a primitive polynomial of degree `r` over `k`, then `|k| ^ r ≥ 2`. -/
 lemma two_le_card_pow (hc : IsPrimitivePolynomial r c) :
@@ -137,6 +139,8 @@ lemma isPrimitiveRoot_prod_aroots_and_exists_pow_eq
   ⟨hc.isPrimitiveRoot_prod_aroots, ∑ i ∈ range r, Nat.card k ^ i,
     fun _ hξ ↦ hc.pow_geom_sum_eq_prod_aroots (mem_aroots.1 hξ).2⟩
 
+end
+
 end IsPrimitivePolynomial
 
 /-- The polynomial `c` is an allowed polynomial: a label of degree `r` over `k` that has no root `x`
@@ -144,12 +148,10 @@ in `k` with `x ^ M = 1`. -/
 def IsAllowedPolynomial (M r : ℕ) (c : k[X]) : Prop :=
   IsLabel r c ∧ ∀ x : k, x ^ M = 1 → ¬c.IsRoot x
 
-omit [Finite k] in
 /-- If `c` is an allowed polynomial for `r` (`IsAllowedPolynomial M r c`),
 then `c` is a label: `IsLabel r c`. -/
 lemma IsAllowedPolynomial.isLabel {M : ℕ} (hc : IsAllowedPolynomial M r c) : IsLabel r c := hc.1
 
-omit [Finite k] in
 /-- An allowed polynomial does not vanish at an `M`-th root of unity of `k`. -/
 lemma IsAllowedPolynomial.not_isRoot {M : ℕ} (hc : IsAllowedPolynomial M r c) {x : k}
     (hx : x ^ M = 1) :
