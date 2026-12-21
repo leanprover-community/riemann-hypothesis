@@ -8,10 +8,10 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.Algebra.Ring.Idempotent.Pair
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Iwasawa
 import TauCeti.RingTheory.Idempotents.Radical
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Ring.Idempotent
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
 public import Lib.LocalGL.Iwahori.ParahoricStructure
@@ -47,7 +47,7 @@ Notions from other files:
   idempotent `ε`; `coordProjector T` is the projector on the coordinates in `T`.
 * `intGL n O` is `GL_n(O)`, and `localIntGL n w` is `GL_n(O_w)`. A `TestFunction` on a space is a
   locally constant function to `ℂ` with compact support; `φ.1` is the function itself.
-* `IsSlice j H C X`, for a continuous homomorphism `j` of `Γ` into a group, says that
+* `TauCeti.IsSlice j H X C`, for a homomorphism `j` of `Γ` into a group, says that
   `(g, y) ↦ j g * y * (j g)⁻¹` takes `Γ × X` onto the closed set `C`, has local sections, and has
   the orbits of `H` as fibres; `IsImage j ν X Ψ f` says that `f` is the integral of `Ψ` over the
   fibres.
@@ -220,6 +220,14 @@ lemma rank_coordProjector (T : Finset n) : (coordProjector T : Matrix n n F).ran
   classical
   simp [coordProjector, rank_diagonal]
 
+/-- If a unit semiconjugates an idempotent, its image is idempotent: semiconjugate
+the square and cancel the unit on the right. -/
+private lemma isIdempotentElem_of_semiconj_unit {M : Type*} [Monoid M] {g a b : M}
+    (hg : IsUnit g) (h : SemiconjBy g a b) (ha : IsIdempotentElem a) : IsIdempotentElem b := by
+  have h_square := (h.mul_right h).eq
+  rw [ha.eq] at h_square
+  exact hg.mul_right_cancel (h_square.symm.trans h.eq)
+
 /-- **Iwasawa decomposition, for idempotents.** Let `O` be a subring of `F` with `IsValuationPair O`
 (for instance a valuation subring). An idempotent `e` of rank `|T|` is `g ε g⁻¹`, with `ε` the
 coordinate projector of `T`, for some `g` in `GL_n(O) N`, where `N` is the radical of `ε`. -/
@@ -231,8 +239,8 @@ lemma exists_mem_iwasawaSet_semiconjBy {O : Subring F} (hO : IsValuationPair O) 
   obtain ⟨a, ha, h_col⟩ := exists_columnSpace_eq_smul_coordProjector hO e hT
   set e' : Matrix n n F := a⁻¹.val * e * a.val with he'
   have h_semiconj : SemiconjBy a.val e' e := by simp [SemiconjBy, he', mul_assoc]
-  have h_idem : IsIdempotentElem e' := by
-    simp [IsIdempotentElem, he', mul_assoc, ← mul_assoc e, he.eq]
+  have h_idem : IsIdempotentElem e' :=
+    isIdempotentElem_of_semiconj_unit (Units.isUnit a⁻¹) h_semiconj.units_inv_symm_left he
   have h_col' : columnSpace e' = columnSpace (coordProjector T) := by
     rw [columnSpace_eq_smul a⁻¹ a⁻¹ h_semiconj.units_inv_symm_left.eq.symm, h_col, inv_smul_smul]
   refine ⟨a * radicalHom (isIdempotentElem_coordProjector T) (ofAdd (coordProjector T - e')),
@@ -249,16 +257,22 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
       g * h ∈ iwasawaSet (isIdempotentElem_coordProjector T) O := by
   set e : Matrix n n F := g.val * coordProjector T * g⁻¹.val with he
   have h_semiconj : SemiconjBy g.val (coordProjector T) e := by simp [SemiconjBy, he]
-  have h_idem : IsIdempotentElem e := by
-    simp [IsIdempotentElem, he, mul_assoc, ← mul_assoc (coordProjector T),
-      (isIdempotentElem_coordProjector T).eq]
+  have h_idem : IsIdempotentElem e :=
+    isIdempotentElem_of_semiconj_unit (Units.isUnit g) h_semiconj
+      (isIdempotentElem_coordProjector T)
   have h_rank : T.card = e.rank := by
     rw [he, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units g⁻¹),
       rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units g), rank_coordProjector]
   obtain ⟨u, hu, hu_semiconj⟩ := exists_mem_iwasawaSet_semiconjBy hO h_idem h_rank
   exact ⟨g⁻¹ * u, h_semiconj.units_inv_symm_left.mul_left hu_semiconj, by simpa using hu⟩
 
-variable {A B : F[X]} {y : Matrix n n F}
+variable {A B u v : F[X]} {y : Matrix n n F}
+
+/-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then `(v B)(y)` is
+idempotent (it is the projection onto the kernel of `A(y)` along the kernel of `B(y)`). -/
+lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
+    IsIdempotentElem (aeval y (v * B)) :=
+  Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hy ▸ aeval_self_charpoly y)
 
 /-- If `A B` is a characteristic polynomial and neither factor is a unit, some proper non-empty set
 of coordinates has `deg A` elements. -/
@@ -277,6 +291,48 @@ lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : 
 end Projector
 
 /-! ### Step 1: the block diagonal elements form a slice -/
+
+section Topology
+
+variable {n F : Type*} [Fintype n] [DecidableEq n]
+
+/-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
+closed set. -/
+lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologicalRing F] [T2Space F]
+    (P : F[X]) : IsClosed {M : Matrix n n F | M.charpoly = P} := by
+  simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
+
+open scoped Matrix.Norms.Operator in
+/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
+lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
+    IsOpenEmbedding fun g : GL n F ↦ g.val := by
+  -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
+  let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
+  have : CompleteSpace (Matrix n n F) := Pi.complete _
+  exact Units.isOpenEmbedding_val
+
+/-- Over a complete normed ring, let the idempotent matrices `e y` tend to the idempotent `e₀`
+along a filter `l`, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
+`g e₀ g⁻¹` for some `g ∈ O`. -/
+lemma eventually_exists_semiconjBy_of_isIdempotentElem [NormedRing F] [CompleteSpace F] {Y : Type*}
+    {l : Filter Y} {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
+    (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
+    {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
+    ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by
+  -- The intertwiner tends to `1`, so it eventually belongs to the prescribed neighbourhood.
+  have h_cont : Continuous (fun q ↦ TauCeti.intertwiner e₀ q) := by
+    simp only [TauCeti.intertwiner_def]
+    fun_prop
+  have h_tendsto : Tendsto (fun y : Y ↦ TauCeti.intertwiner e₀ (e y)) l (𝓝 (1 : GL n F).1) := by
+    simpa only [Function.comp_def, h_idem₀.intertwiner_self, Units.val_one] using
+      (h_cont.tendsto e₀).comp h_lim
+  filter_upwards [h_idem, h_tendsto.eventually
+    (isOpenEmbedding_coe_generalLinearGroup.image_mem_nhds.2 hO)] with y hy ⟨g, hg, hg_val⟩
+  refine ⟨g, hg, ?_⟩
+  simpa only [SemiconjBy, hg_val] using h_idem₀.intertwiner_mul hy
+
+end Topology
 
 section Place
 
@@ -359,30 +415,43 @@ variable {A B u v : (LocField w)[X]}
 polynomial `v B` in `y_w`, so the block diagonal elements form a slice of the set of elements with
 characteristic polynomial `A B`, for the block diagonal group. -/
 lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card = A.natDegree) :
-    IsSlice (atSplitContinuous hw) (blockDiagonalGroup (coordProjector T)) (charpolyLocus n (A * B))
-      (blockLocus n (A * B) (v * B) (coordProjector T)) where
-  isClosed_subgroup := isClosed_eq (by fun_prop) (by fun_prop)
-  isClosed := (Matrix.isClosed_setOf_charpoly_eq (A * B)).preimage
-    (Units.continuous_val.comp (Gf.continuous_atPlace w))
-  mem_iff x := by
-    refine ⟨fun hx ↦ ?_, fun ⟨g, hg⟩ ↦ ((conj_mem_blockLocus_iff hw).1 hg).1⟩
-    obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
-    exact ⟨g, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩⟩
-  conj_mem_iff y hy g := by
-    rw [atSplitContinuous_apply, conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1,
-      mem_blockDiagonalGroup, SemiconjBy]
-  eventually_exists_conj_mem O hO y hy := by
+    IsClosed (blockDiagonalGroup (coordProjector T : Matrix n n (LocField w)) :
+      Set (GL n (LocField w))) ∧
+      TauCeti.IsSlice (atSplitContinuous hw).toMonoidHom (blockDiagonalGroup (coordProjector T))
+        (blockLocus n (A * B) (v * B) (coordProjector T)) (charpolyLocus n (A * B)) := by
+  refine ⟨isClosed_eq (by fun_prop) (by fun_prop), ?_⟩
+  refine
+    { isClosed := (isClosed_setOf_charpoly_eq (A * B)).preimage
+        (Units.continuous_val.comp (Gf.continuous_atPlace w))
+      mem_iff := ?_
+      conj_mem_iff := ?_
+      eventually_exists_conj := ?_ }
+  · intro x
+    refine ⟨fun hx ↦ ?_, ?_⟩
+    · obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
+      exact ⟨g, _, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩,
+        by simp [atSplitContinuous_apply, mul_assoc]⟩
+    · rintro ⟨g, y, hy, rfl⟩
+      exact ((conj_mem_blockLocus_iff hw (g := g) (p := v * B) (ε := coordProjector T)).1
+        (by simpa [atSplitContinuous_apply, mul_assoc] using hy)).1
+  · intro g y hy
+    change ofSplitPlace hw g * y * (ofSplitPlace hw g)⁻¹ ∈ _ ↔ _
+    have h_conj : (ofSplitPlace hw g⁻¹)⁻¹ * y * ofSplitPlace hw g⁻¹ ∈
+        blockLocus n (A * B) (v * B) (coordProjector T) ↔
+          g⁻¹ ∈ blockDiagonalGroup (coordProjector T) := by
+      rw [conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1, mem_blockDiagonalGroup, SemiconjBy]
+    simpa [map_inv] using h_conj
+  · intro y hy O hO
     have h_lim : Tendsto (fun x : Gf E n ↦ aeval (x.atPlace w).val (v * B))
         (𝓝[charpolyLocus n (A * B)] y) (𝓝 (coordProjector T)) :=
       (continuous_aeval_atPlace (v * B)).continuousWithinAt.tendsto.mono_right (by rw [hy.2])
     have h_idem : ∀ᶠ x : Gf E n in 𝓝[charpolyLocus n (A * B)] y,
         IsIdempotentElem (aeval (x.atPlace w).val (v * B)) :=
-      eventually_mem_nhdsWithin.mono fun x hx ↦
-        Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hx ▸ aeval_self_charpoly _)
-    filter_upwards [eventually_mem_nhdsWithin,
-      (isIdempotentElem_coordProjector T).eventually_exists_semiconjBy h_lim h_idem hO]
-      with x hx ⟨g, hg, hg_semiconj⟩
-    exact ⟨g, hg, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg_semiconj⟩⟩
+      eventually_mem_nhdsWithin.mono fun x hx ↦ isIdempotentElem_aeval_of_charpoly_eq huv hx
+    filter_upwards [eventually_mem_nhdsWithin, eventually_exists_semiconjBy_of_isIdempotentElem
+      h_lim (isIdempotentElem_coordProjector T) h_idem hO] with x hx ⟨g, hg, hg_semiconj⟩
+    exact ⟨g, hg, _, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg_semiconj⟩,
+      by simp [atSplitContinuous_apply, mul_assoc]⟩
 
 /-! ### Step 3: the choice of the function `Ψ` -/
 
@@ -650,15 +719,14 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
   -- Step 1: the block diagonal elements `X` form a slice for the block diagonal group `H`.
   let H : Subgroup (GL n (LocField w)) := blockDiagonalGroup (coordProjector T)
   let X : Set (Gf E n) := blockLocus n (A * B) (v * B) (coordProjector T)
-  have h_slice : IsSlice (atSplitContinuous hw) H (charpolyLocus n (A * B)) X :=
-    isSlice_blockLocus hw huv hT_card
-  have : LocallyCompactSpace H := h_slice.isClosed_subgroup.locallyCompactSpace
+  obtain ⟨h_closed, h_slice⟩ := isSlice_blockLocus hw huv hT_card
+  have : LocallyCompactSpace H := h_closed.locallyCompactSpace
   -- Step 3: a non-zero multiple of `ψ` is the image of a function `Ψ`, equal to `ψ (g y g⁻¹)` on
   -- `GL_n(O_w) N × X` and to `0` on the rest of `GL_n(E_w) × X`, whose integrals over `g` vanish.
   obtain ⟨Ψ, hΨ⟩ := exists_testFunction_eq_indicator hw (isIdempotentElem_coordProjector T) (v * B)
     h_inv
   let vol : ℝ := (Measure.haar : Measure H).real ((localIntGL n w).subgroupOf H)
-  have h_vol : vol ≠ 0 := measureReal_subgroupOf_localIntGL_ne_zero h_slice.isClosed_subgroup _
+  have h_vol : vol ≠ 0 := measureReal_subgroupOf_localIntGL_ne_zero h_closed _
   have h_image : IsImage (atSplitContinuous hw) (Measure.haar : Measure H) X Ψ ((vol : ℂ) • ψ) :=
     isImage_blockLocus_smul hw Measure.haar hΨ
   have h_integral (y : Gf E n) (hy : y ∈ X) :
@@ -668,7 +736,7 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
       (by simpa only [hΨ y hy.2] using integrable_prodMk_left Ψ Measure.haar y)
   -- Step 2: `I` kills the image of `Ψ`.
   have h_zero : I ((vol : ℂ) • ψ) = 0 :=
-    hI.eq_zero_of_isImage h_slice Measure.haar h_integral h_image
+    hI.eq_zero_of_isImage h_slice h_closed Measure.haar h_integral h_image
   rw [map_smul, hI.map_compactMean] at h_zero
   simpa [h_vol] using h_zero
 
