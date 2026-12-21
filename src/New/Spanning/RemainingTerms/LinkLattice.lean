@@ -364,6 +364,56 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
     rw [mulVec_mulVec]
     exact funext fun b ↦ congrFun₂ (hu.classOf_toCols₂_orthogonal_isotropicFramePair hq e) b x
 
+/-- Bounds the squared link discriminant times the squared isotropic-and-torsion index product by
+`S.minorNorm j γ ^ 2`, and records that this index product is nonzero. -/
+private lemma IsOrthogonalLift.linkDiscSq_mul_index_sq_le [HasEnoughRootsOfUnity E 5040]
+    [Fintype τ] [DecidableEq τ] {t : S.ResidueGL} (hu : IsOrthogonalLift j γ v u)
+    (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
+    (hι_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val))
+    (hγ : γ ∈ S.termsOver c t c') (hj : S.HasCellRank j γ)
+    (h_rank : card μ = card (IndexBelow j ⊕ IndexBelow j) + card τ) {e : GL τ (𝔸f E)}
+    (h_prim : IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val)) :
+    let k : S.GFin := S.translateByClassReps c c' γ
+    let w : ℝ := S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k
+    S.linkDiscSq v e * w ^ 2 ≤ S.minorNorm j γ ^ 2 ∧ w ≠ 0 := by
+  intro k w
+  have hk_int : IsIntMatrix (Ô E) (framePair k) :=
+    isIntMatrix_framePair (termsOver.isIntMatrix_translateByClassReps hγ)
+  let latticeIndex : ℕ := submoduleIndex (intVectors (Ô E) (IndexBelow j ⊕ IndexBelow j))
+    (preimageLattice (Ô E) (q * listPair j k))
+  obtain ⟨h_eq, h_span⟩ : S.linkDiscSq v e * latticeIndex ^ 2 = S.minorNorm j γ ^ 2 ∧
+      ∀ x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ, (q * isotropicFramePair k).col x ∈ colSpan (q * listPair j k) :=
+    hu.linkDiscSq_mul_sq_eq hq hj hk_int h_rank h_prim
+  have h_frames :
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram *
+        framePair k = 0 := by
+    rw [← classCoord_mul_framePair (c := c) (c' := c')]
+    exact classCoord_orthogonal hu.toCols₁_mul_framePair a
+  have h_dvd : S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ∣
+      latticeIndex :=
+    isotropicRowsIndex_mul_dvd_submoduleIndex hq hk_int h_frames
+      (hu.col_mem_colLattice_isotropicFramePair hι_int k) h_span
+  -- As the minor is not zero, the index is finite, so its divisor is nonzero and at most as large.
+  have h_index_ne : latticeIndex ≠ 0 := by
+    intro h_zero
+    have h_minor : S.minorNorm j γ ^ 2 = 0 := by
+      rw [← h_eq, h_zero]
+      simp
+    exact (pow_pos hj.minorNorm_pos 2).ne' h_minor
+  obtain ⟨h_ne, h_le⟩ :
+      S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ≠ 0 ∧
+        S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ≤
+          latticeIndex :=
+    ne_zero_and_le_of_dvd h_index_ne h_dvd
+  refine ⟨?_, ?_⟩
+  · unfold w
+    rw [← h_eq, linkDiscSq]
+    gcongr
+    exact_mod_cast h_le
+  · unfold w
+    exact_mod_cast h_ne
+
 end Classes
 
 /-- For a CM field `E` containing a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`),
@@ -466,47 +516,14 @@ lemma exists_lifts_linkDiscSq_le [Fintype τ] [HasEnoughRootsOfUnity E 5040] [De
     exists_orthogonal_lift hj hL
   obtain ⟨r, a, _, q, e, h_card, hι_int, hq, h_prim, h_lifts⟩ :=
     hu.exists_quotientBasis_and_hasIntegralLifts (c := c) hv
-  have hk_int : IsIntMatrix (Ô E) (framePair k) :=
-    isIntMatrix_framePair (termsOver.isIntMatrix_translateByClassReps hγ)
   have h_rank : card (Fin r) = card (IndexBelow j ⊕ IndexBelow j) + card τ := by
     have h_link : card τ = card 𝔰.κ + 1 := by rw [hv.card_eq_finrank_colSpan, hL, finrank_link]
     have h_levels : card (IndexBelow j) + card (IndexNotBelow j) = 𝔰.ϱ := by
       rw [← card_sum, card_congr (sumCompl fun a : Fin 𝔰.ϱ ↦ a.val < j), Fintype.card_fin]
     simp only [card_sum, Fintype.card_unit, Fintype.card_fin] at h_card ⊢
     omega
-  let latticeIndex : ℕ := submoduleIndex (intVectors (Ô E) (IndexBelow j ⊕ IndexBelow j))
-    (preimageLattice (Ô E) (q * listPair j k))
-  obtain ⟨h_eq, h_span⟩ : S.linkDiscSq v e * latticeIndex ^ 2 = S.minorNorm j γ ^ 2 ∧
-      ∀ x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ, (q * isotropicFramePair k).col x ∈ colSpan (q * listPair j k) :=
-    hu.linkDiscSq_mul_sq_eq hq hj hk_int h_rank h_prim
-  have h_frames :
-      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram *
-        framePair k = 0 := by
-    rw [← classCoord_mul_framePair (c := c) (c' := c')]
-    exact classCoord_orthogonal hu.toCols₁_mul_framePair a
-  have h_dvd : S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ∣
-      latticeIndex :=
-    isotropicRowsIndex_mul_dvd_submoduleIndex hq hk_int h_frames
-      (hu.col_mem_colLattice_isotropicFramePair hι_int k) h_span
-  -- As the minor is not zero, the index is finite, so its divisor is nonzero and at most as large.
-  have h_index_ne : latticeIndex ≠ 0 := by
-    intro h_zero
-    have h_minor : S.minorNorm j γ ^ 2 = 0 := by
-      rw [← h_eq, h_zero]
-      simp
-    exact (pow_pos hj.minorNorm_pos 2).ne' h_minor
-  obtain ⟨h_ne, h_le⟩ :
-      S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ≠ 0 ∧
-        S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ≤
-          latticeIndex :=
-    ne_zero_and_le_of_dvd h_index_ne h_dvd
-  refine ⟨e, h_lifts, ?_, ?_⟩
-  · unfold w
-    rw [← h_eq, linkDiscSq]
-    gcongr
-    exact_mod_cast h_le
-  · unfold w
-    exact_mod_cast h_ne
+  obtain ⟨h_le, h_ne⟩ := hu.linkDiscSq_mul_index_sq_le hq hι_int hγ hj h_rank h_prim
+  exact ⟨e, h_lifts, h_le, h_ne⟩
 
 section IndicesPos
 
