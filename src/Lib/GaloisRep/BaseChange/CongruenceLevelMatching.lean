@@ -1,13 +1,11 @@
 module
 
-import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Valuation.Integral
 public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.ClassField.Local.ArtinMap
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
@@ -79,29 +77,10 @@ lemma New.exists_det_one_add_smul_eq {O R k : Type} [CommRing O] [CommRing R] [A
     [Fintype k] [DecidableEq k] (h_closed : IsIntegrallyClosedIn O R) {C : Matrix k k R} {F : O[X]}
     (hF : F.Monic) (hC : aeval (-C) (F.map (algebraMap O R)) = 0) {m M : O} (hM : M ∣ m) :
     ∃ w : O, (1 + m • C).det = 1 + algebraMap O R (M * w) := by
-  -- The characteristic polynomial of `-C` divides a power of `F`, so its coefficients are integral
-  -- and come from `O`. Its reverse takes the value `det (1 + m • C)` at `m` and `1` at `0`.
-  have h_dvd : (-C).charpoly ∣ (F ^ Fintype.card k).map (algebraMap O R) := by
-    simpa [hC] using (-C).charpoly_dvd_charpoly_aeval_comp (F.map (algebraMap O R))
-  have h_int : (-C).charpoly.reverse ∈ lifts (algebraMap O R) := by
-    refine (reverse _).lifts_iff_coeff_lifts.mpr fun i ↦ h_closed.isIntegral_iff.mp ?_
-    simpa [reverse] using isIntegral_coeff_of_dvd _ _ (hF.pow _) (charpoly_monic _) h_dvd _
-  obtain ⟨Q, hQ⟩ := (mem_lifts _).mp h_int
-  obtain ⟨w, hw⟩ : M ∣ Q.eval m - Q.eval 0 :=
-    hM.trans (by simpa only [sub_zero] using Q.sub_dvd_eval_sub m 0)
-  use w
-  have h_eval (r : O) : algebraMap O R (Q.eval r) = (1 + r • C).det := by
-    rw [← eval_map_apply, hQ, reverse_charpoly, charpolyRev]
-    change evalRingHom (algebraMap O R r) (1 - (X : R[X]) • (-C).map Polynomial.C).det = _
-    rw [RingHom.map_det]
-    congr 1
-    ext i j
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.one_apply,
-      Matrix.smul_apply, Matrix.neg_apply, Matrix.add_apply, coe_evalRingHom, eval_sub,
-      smul_eq_mul, eval_mul, eval_X, eval_C, mul_neg, sub_neg_eq_add]
-    rw [Algebra.smul_def]
-    split_ifs <;> simp only [eval_one, eval_zero]
-  rw [← hw, map_sub, h_eval m, h_eval 0, zero_smul, add_zero, Matrix.det_one, add_sub_cancel]
+  have : IsIntegrallyClosedIn O R := h_closed
+  obtain ⟨q, rfl⟩ := hM
+  obtain ⟨w, hw⟩ := exists_det_one_sub_smul_eq_one_add_mul hF hC (M * q)
+  exact ⟨q * w, by rwa [smul_neg, sub_neg_eq_add, mul_assoc] at hw⟩
 
 /-- Let `ι Y = v • (g - 1)`. For a polynomial `r` over `O`, the characteristic polynomial of `r Y`
 at `r (v • (B - 1))` is a multiple of the characteristic polynomial of `g` at `B`. -/
@@ -211,21 +190,11 @@ lemma New.exists_det_one_add_smul_aeval_eq_of_smul_sub_one {O R n k : Type} [Com
     (h_prod : aeval (v • (B - 1)) ((1 + m • z') * (1 + m • z)) = 1) :
     ∃ w w' : O, (1 + algebraMap O R (M * w)) * (1 + algebraMap O R (M * w')) = 1 ∧
       (1 + m • aeval (v • (B - 1)) z).det = 1 + algebraMap O R (M * w) := by
-  -- For a polynomial `r` over `O`, the matrix `-r (v • (B - 1))` is killed by the characteristic
-  -- polynomial of `-r Y`, since `B` is a root of the characteristic polynomial of `g`.
-  set ι : O →+* R := algebraMap O R
-  have h_det (r : O[X]) : ∃ w : O, (1 + m • aeval (v • (B - 1)) r).det = 1 + ι (M * w) := by
-    have h_killed : aeval (-aeval (v • (B - 1)) r) ((aeval Y (-r)).charpoly.map ι) = 0 := by
-      simpa [ι, hB] using aeval_charpoly_dvd_of_smul_sub_one hY B (-r)
-    exact exists_det_one_add_smul_eq h_closed (charpoly_monic _) h_killed (Dvd.intro_left u hm_eq)
-  obtain ⟨w, hw⟩ := h_det z
-  obtain ⟨w', hw'⟩ := h_det z'
-  -- Take determinants in `(1 + m z') (1 + m z) = 1` at `v • (B - 1)`.
-  have h_prod_eval : (1 + m • aeval (v • (B - 1)) z') * (1 + m • aeval (v • (B - 1)) z) = 1 := by
-    simpa only [map_mul, map_add, map_one, map_smul] using h_prod
-  have h_inv : (1 + ι (M * w')) * (1 + ι (M * w)) = 1 := by
-    rw [← hw, ← hw', ← Matrix.det_mul, h_prod_eval, Matrix.det_one]
-  exact ⟨w, w', mul_eq_one_symm h_inv, hw⟩
+  have : IsIntegrallyClosedIn O R := h_closed
+  obtain ⟨w, w', h_inv, h_det⟩ :=
+    exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one hY hB h_prod
+  have hmul (x : O) : M * (u * x) = m * x := by rw [← hm_eq, ← mul_assoc, mul_comm M u]
+  exact ⟨u * w, u * w', by rwa [hmul, hmul], by rwa [hmul]⟩
 
 /-- Read a polynomial over `O` as a polynomial over `R` in the shifted coordinate `v • (X - 1)`. -/
 private noncomputable abbrev New.shiftedPolyMap {O R : Type} [CommRing O] [CommRing R]
