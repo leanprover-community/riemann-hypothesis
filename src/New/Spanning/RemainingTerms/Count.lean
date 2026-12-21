@@ -41,7 +41,7 @@ variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : 
 
 /-- If every index `i` is related by `R` to some `y` of the same weight, and at most `x` indices are
 related to each `y`, then the sum over the indices is at most `x` times the sum over the `y`. -/
-lemma tsum_le_tsum_mul_of_encard_le {I Y : Type} {v : I → ℝ≥0∞} {w : Y → ℝ≥0∞} {x : ℝ≥0∞}
+lemma tsum_le_tsum_mul_of_encard_le {I Y : Type*} {v : I → ℝ≥0∞} {w : Y → ℝ≥0∞} {x : ℝ≥0∞}
     (R : I → Y → Prop) (h_cover : ∀ i : I, ∃ y : Y, R i y ∧ v i = w y)
     (h_fibre : ∀ y : Y, {i : I | R i y}.encard ≤ x) : ∑' i : I, v i ≤ (∑' y : Y, w y) * x := by
   choose chosenY h_over h_weight using h_cover
