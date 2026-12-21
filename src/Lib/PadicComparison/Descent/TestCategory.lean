@@ -4,6 +4,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import Mathlib.RingTheory.TotallySplit
+public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 public import Lib.Cohomology.Etale.Basic
 public import Lib.PadicHodge.PeriodRings.Ainf
 import TauCeti.RingTheory.Regular.TensorProduct
@@ -58,31 +59,21 @@ No divided power structure is chosen.
 
 section CrystallineTests
 
-open CategoryTheory ObjectProperty Ideal Nat Finset Adic
+open CategoryTheory ObjectProperty Ideal Nat Adic
 
 variable {p : ℕ} [ThePrime p] (S : Type) [CommRing.{0} S]
   {B k : Type} [CommRing B] [CommRing k] (f : B →+* k)
 
 /-- The ideal 𝔡(S) of the elements x of S such that n! divides x^n for every n. -/
-def pdIdeal : Ideal S where
-  carrier := {x : S | ∀ n : ℕ, ↑n ! ∣ x ^ n}
-  add_mem' {x y : S} hx hy n := by
-    rw [add_pow]
-    refine dvd_sum fun j hj ↦ ?_
-    -- Each term of the binomial expansion is divisible by `n ! = j ! * (n - j)! * n.choose j`.
-    have h_fact : (n ! : S) = j ! * (n - j)! * n.choose j := by
-      rw [← choose_mul_factorial_mul_factorial (mem_range_succ_iff.mp hj), cast_mul, cast_mul,
-        mul_assoc, mul_comm]
-    rw [h_fact]
-    exact mul_dvd_mul_right (mul_dvd_mul (hx j) (hy (n - j))) _
-  zero_mem' n := by cases n <;> simp
-  smul_mem' (c : S) {x : S} hx n := by
-    simpa [mul_pow] using dvd_mul_of_dvd_right (hx n) (c ^ n)
+def pdIdeal : Ideal S :=
+  -- Keep membership reducible to the factorial divisibility condition.
+  (TauCeti.factorialDvdPowIdeal S).copy {x | ∀ n : ℕ, (n ! : S) ∣ x ^ n}
+    (Set.ext fun _ ↦ TauCeti.mem_factorialDvdPowIdeal.symm)
 
 /-- A ring map `f : B → k` sends the ideal `pdIdeal B` of the `x` with `n! ∣ x ^ n` for all `n`
 into `pdIdeal k`. -/
-lemma pdIdeal_le_comap : pdIdeal B ≤ comap f (pdIdeal k) :=
-  fun x hx n ↦ by simpa using map_dvd f (hx n)
+lemma pdIdeal_le_comap : pdIdeal B ≤ comap f (pdIdeal k) := by
+  simpa only [pdIdeal, Submodule.copy_eq] using TauCeti.factorialDvdPowIdeal_le_comap f
 
 /-- The quotient map S → S/𝔡(S), where 𝔡(S) = `New.Variety.pdIdeal` S is the ideal of the x with n!
 dividing x^n for all n. -/
