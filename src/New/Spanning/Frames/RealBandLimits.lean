@@ -143,11 +143,6 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry
     {p q : ℕ → ℂˣ} (hp : realFrameGram σ 𝔰.top 𝔰.top = p 𝔰.ϱ) (hq : q 𝔰.ϱ = p 𝔰.ϱ) :
     ⟪normalizedCellIntegral F p, normalizedCellIntegral F q⟫_ℂ =
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
-  by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
-  · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
-    have h_sqrt : √(‖(p 𝔰.ϱ).val‖ ^ 2 - 1) = 0 :=
-      sqrt_eq_zero'.2 (by nlinarith [norm_nonneg (p 𝔰.ϱ).val])
-    simp [normalizedCellIntegral, hq, h_sqrt, hF.k_eq, normalizedOrbitalIntegral]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
