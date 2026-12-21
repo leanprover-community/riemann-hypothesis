@@ -179,7 +179,7 @@ private lemma conj_blockScaling_entries_mem_iff (q : n ≃ Fin k) (hp : l.valuat
   · -- the block that is divided by `p`
     rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
     simp [hi, not_lt.1 hj, ← exp_add]
-  · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
+  · simpa [hi] using mul_le_one h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
   · simpa [hi] using h_int
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
@@ -520,7 +520,7 @@ lemma heckeSplit_apply_rep [Fintype (ParahoricCosets (valuationRingAt l) k r)]
   simp only [h_sum, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
   refine sum_congr rfl fun b _ ↦ ?_
   change φ.val (C.rep x * ofSplitPlace hl (δ b.out)) = _
-  rw [C.rep_mul_edgeStep_eq, levelSpace_smoothFormRep_apply hφ, MonoidHom.one_apply, one_smul]
+  rw [C.rep_mul_edgeStep_eq, levelSpace_smoothFormRep_apply hφ, one_apply, one_smul]
 
 end HeckeEdges
 
