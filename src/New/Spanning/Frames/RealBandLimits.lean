@@ -1,9 +1,11 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 public import New.Spanning.Frames.RealShells
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
@@ -20,7 +22,7 @@ bounds `New.HasLocalBounds` read by the sieve, given bounds on the matrix coeffi
 volumes of balls. The place ℂ lies over a real place of the totally real subfield, and the
 docstrings call it a real place.
 
-`New.HasLocalBounds` asks for a system of forms `New.SieveSystem` on floors `0, …, ϱ + 1`, each
+`New.HasLocalBounds` asks for a system of forms `TauCeti.SieveSystem` on floors `0, …, ϱ + 1`, each
 below the top an integral of the next one.
 
 Throughout `F` is the cut of the Bessel function `W`, n = ϱ + 1, k = card κ and r is the rank of G₁.
@@ -102,7 +104,7 @@ lemma continuous_normalizedCellIntegral :
   have boost_cont : Continuous fun c : (ℕ → ℂˣ) × 𝔰.G₁ ↦ cellChart 𝔰 𝔰.ϱ (c.1 𝔰.ϱ) := by
     -- At a nonzero entry of the top floor, `cellChart` is given by the formula for the boost.
     have chart_eq (c : ℂˣ) : cellChart 𝔰 𝔰.ϱ c =
-        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (one_le_norm_div_min c.ne_zero) :=
+        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (TauCeti.one_le_norm_div_min c.ne_zero) :=
       dite_eq_left ⟨rfl, c.ne_zero⟩
     simp only [continuous_U_iff_matrix, chart_eq]
     fun_prop (disch := simp [ne_of_gt])
@@ -343,7 +345,7 @@ lemma sq_lintegral_enorm_inner_le {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA
   rw [← h_translate]
   refine sq_lintegral_le (by fun_prop) (by fun_prop) fun y ↦ ?_
   rw [← mul_pow]
-  exact pow_le_pow_left' (coe_mono (nnNorm_inner_le_nnNorm ..)) 2
+  exact pow_le_pow_left (coe_mono (nnNorm_inner_le_nnNorm ..)) 2
 
 /-!
 ## The mass on the bottom floor, decay, and the local bounds
@@ -438,19 +440,6 @@ lemma formIntegrandL1Norm_zero_eq (p q : ℕ → ℂˣ)
     ofReal_toReal ratio_ne_top]
 
 end IsCutBessel
-
-/-- Minkowski's inequality in `L²`: if `g` and `h` have `L²` norms at most `α` and `β`, then `g + h`
-has `L²` norm at most `α + β`. -/
-lemma lintegral_add_sq_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {g h : X → ℝ≥0∞}
-    {α β : ℝ≥0∞} (hg : AEMeasurable g μ) (hh : AEMeasurable h μ)
-    (hα : ∫⁻ x : X, g x ^ 2 ∂μ ≤ α ^ 2) (hβ : ∫⁻ x : X, h x ^ 2 ∂μ ≤ β ^ 2) :
-    ∫⁻ x : X, (g x + h x) ^ 2 ∂μ ≤ (α + β) ^ 2 := by
-  have root_le_iff {a c : ℝ≥0∞} : a ^ (1 / 2 : ℝ) ≤ c ↔ a ≤ c ^ 2 := by
-    rw [one_div, rpow_inv_le_iff two_pos, ENNReal.rpow_two]
-  have minkowski : (∫⁻ x, (g x + h x) ^ 2 ∂μ) ^ (1 / 2 : ℝ) ≤
-      (∫⁻ x, g x ^ 2 ∂μ) ^ (1 / 2 : ℝ) + (∫⁻ x, h x ^ 2 ∂μ) ^ (1 / 2 : ℝ) := by
-    simpa only [ENNReal.rpow_two, Pi.add_apply] using lintegral_Lp_add_le hg hh one_le_two
-  exact root_le_iff.1 (minkowski.trans (add_le_add (root_le_iff.2 hα) (root_le_iff.2 hβ)))
 
 namespace IsCutBessel
 
@@ -581,15 +570,14 @@ lemma setLIntegral_quotientPairing_sq_le :
   let α : ℝ≥0∞ := .ofReal √deg⁻¹ * card I
   have α_sq : α ^ 2 = .ofReal deg⁻¹ * card I ^ 2 := by
     rw [mul_pow, ← ofReal_pow (sqrt_nonneg _), sq_sqrt (by positivity)]
-  have h_meas : StronglyMeasurable (quotientPairing W W) := .integral_prod_right (by fun_prop)
   have h_schur : ∫⁻ x in C, ‖quotientPairing W W x‖ₑ ^ 2 ≤ α ^ 2 := by
     grw [setLIntegral_le_lintegral, h_coeff, α_sq]
   calc
     _ ≤ ∫⁻ x in C, (‖quotientPairing W W x‖ₑ + 2 * (ε * card I)) ^ 2 := by
-      refine lintegral_mono fun x ↦ pow_le_pow_left' ?_ 2
+      refine lintegral_mono fun x ↦ pow_le_pow_left ?_ 2
       grw [← hF.enorm_quotientPairing_sub_le x, ← eNorm_add_le, add_sub_cancel]
     _ ≤ (α + .ofReal (b⁻¹ ^ 12) * α) ^ 2 :=
-      lintegral_add_sq_le (by fun_prop) aemeasurable_const h_schur
+      TauCeti.lintegral_add_sq_le_of_le aemeasurable_const h_schur
         ((hF.setLIntegral_positionBall_error_sq_le deg_pos h_ball h_degree).trans_eq
           (by rw [mul_pow, α_sq]))
     _ = (1 + .ofReal (b⁻¹ ^ 12)) ^ 2 * (.ofReal deg⁻¹ * card I ^ 2) := by
@@ -786,33 +774,35 @@ lemma exists_hasLocalBounds_of_isCutBessel :
   have J_top (p q : ℕ → ℂˣ) : J (𝔰.ϱ + 1) p q = ⟪normalizedCellIntegral F p,
     normalizedCellIntegral F q⟫_ℂ :=
     ite_eq_right (Nat.not_succ_le_self 𝔰.ϱ)
+  -- Descent: the transform in the next entry is the form of floor `i` with the weight `ω`.
+  have h_step {i : ℕ} (hi : i ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ξ : ℂ) :
+      Integrable (fun c : ℂ ↦
+        wave (ξ * c) * J (i + 1) (update p i (unitOrOne c)) (update q i (unitOrOne c))) ∧
+      ∫ c : ℂ, wave (ξ * c) * J (i + 1) (update p i (unitOrOne c)) (update q i (unitOrOne c)) =
+        hF.formConst * hF.complexData.floorForm i p q F
+          fun x : 𝔰.G₁ ↦ wave (ξ * (realFrameGram x).diag ⟨i, Nat.lt_succ_of_le hi⟩) := by
+    obtain hlt | rfl := hi.lt_or_eq
+    · simpa only [J_floor hlt] using hF.integrable_and_integral_wave_mul_floorForm_succ hlt p q ξ
+    · simp only [J_top]
+      exact hF.integrable_and_integral_wave_mul_inner_normalizedCellIntegral p q ξ
   -- The local bounds do not keep the factor `card I` of the bounds for the decay.
   have one_le_card : (1 : ℝ) ≤ card I := mod_cast card_pos
   refine ⟨J,
     { psi_zero := by simp [wave]
-      integrable_and_integral_update := fun i p q ξ hi ↦ ?_
+      integrable_mul_update := fun i hi p q ξ ↦ (h_step hi p q ξ).1
+      integral_update := fun i hi p q ↦ ?_
+      norm_integral_mul_update_le := fun i hi p q ξ ξ_unit ↦ ?_
       posSemidef := fun a _ _ ↦ ?_
       continuous := ?_
       norm_bot_le := fun p q ↦ ?_
-      norm_le_of_isUnit_sub := fun i p q hi ξ_unit ↦ ?_ },
+      norm_le_of_isUnit_sub := fun i hi p q ξ_unit ↦ ?_ },
     fun σ hσ p q hp hq ↦ (J_top p q).trans
       (hF.inner_normalizedCellIntegral_eq_of_last_entry hσ hp hq)⟩
-  · -- Descent: the transform in the next entry is the form of floor `i` with the weight `ω`.
-    let ω (x : 𝔰.G₁) : ℂ := wave (ξ * (realFrameGram x).diag ⟨i, Nat.lt_succ_of_le hi⟩)
-    intro Φ
-    have ⟨Φ_integrable, integral_Φ⟩ : Integrable Φ ∧
-        ∫ c, Φ c = hF.formConst * hF.complexData.floorForm i p q F ω := by
-      obtain hlt | rfl := hi.lt_or_eq
-      · simpa only [Φ, J_floor hlt] using hF.integrable_and_integral_wave_mul_floorForm_succ hlt p q
-          ξ
-      · simp only [Φ, J_top]
-        exact hF.integrable_and_integral_wave_mul_inner_normalizedCellIntegral p q ξ
-    rw [integral_Φ]
-    refine ⟨Φ_integrable, fun ξ_zero ↦ ?_, fun ξ_unit ↦ ?_⟩
-    · have ω_eq : ω = 1 := funext fun x ↦ by simp [ω, ξ_zero, wave]
-      rw [ω_eq, J_floor hi]
-    · exact (le_mul_of_one_le_left (norm_nonneg _) one_le_card).trans
-        (hF.norm_floorForm_wave_le hi p q ξ_unit.unit)
+  · -- At `ξ = 0` the weight is `1`.
+    simpa [wave, J_floor hi, Pi.one_def] using (h_step hi p q 0).2
+  · rw [(h_step hi p q ξ).2]
+    exact (le_mul_of_one_le_left (norm_nonneg _) one_le_card).trans
+      (hF.norm_floorForm_wave_le hi p q ξ_unit.unit)
   · -- The top form is a Gram form, so it is positive semidefinite.
     simp only [J_top]
     exact posSemidef_gram ℂ fun i ↦ normalizedCellIntegral F (a i)

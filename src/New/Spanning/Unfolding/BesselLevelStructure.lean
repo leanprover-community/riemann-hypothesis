@@ -124,11 +124,12 @@ lattice basis does. -/
 @[simp]
 lemma ratToFin_mem_besselU_iff {γ : S.G E} : S.ratToFin γ ∈ besselU ↔ γ ∈ besselU := by
   rw [← S.toLatticeBasis.apply_symm_apply (S.ratToFin γ), toLatticeBasis_mem_besselU]
-  -- The injective map to the finite adeles reflects block unitriangularity.
-  simpa [mem_besselU, ratToFin, adelicToFin, ratToAdelic, U.map,
-    Matrix.blockUnitriangular_iff_forall_le, GeneralLinearGroup.map_apply] using
-    SetLike.ext_iff.mp (TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup
-      BesselIndex.level (algebraMap E (𝔸f E)).injective) γ.val
+  simp [ratToFin, adelicToFin]
+  have h := SetLike.ext_iff.mp (TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup
+    BesselIndex.level (algebraMap E (𝔸f E)).injective) γ.val
+  rw [Subgroup.mem_comap, TauCeti.mem_unitriangularSubgroup, TauCeti.mem_unitriangularSubgroup,
+    blockUnitriangular_iff_forall_le, blockUnitriangular_iff_forall_le] at h
+  exact h
 
 /-- The inclusion `S.inclHFin` of the finite adelic points of the unitary group of `X₀` lands in
 `besselH`, the isometries that fix the basis vectors outside `κ`. -/
