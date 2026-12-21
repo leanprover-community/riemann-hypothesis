@@ -7,6 +7,7 @@ import TauCeti.LinearAlgebra.BilinearMap.Adjoint
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Submodule.FixedBySemilinear
+import TauCeti.LinearAlgebra.TensorProduct.Eventual
 import TauCeti.LinearAlgebra.TensorProduct.Retraction
 public import Lib.PadicHodge.Crystalline.Basic
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -464,30 +465,11 @@ This is a form of the finiteness of the inertia action on Fontaine's Weil–Deli
 lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] [Free.{0} R T]
     (h : IsPotentiallyCrystalline ρ) :
     ∀ᶠ g : Γ in nearOne Γ, IsWeilPair (toGp g) 0 → linearFrob ρ g 0 = 1 := by
-  -- Write the `1 ⊗ v l`, for a basis `v` of `T`, through finitely many fixed elements `d l i`,
-  -- and take `g` that fixes all of them.
-  let v : Basis (ChooseBasisIndex R T) R T := chooseBasis R T
-  have h_span (l : ChooseBasisIndex R T) : ∃ (n : ℕ) (a : Fin n → Bmax) (d : Fin n → Dpcris ρ),
-      ∑ i, a i • (d i : Bmax ⊗[ℤ_[p]] T) = 1 ⊗ₜ v l :=
-    mem_span_set'.mp (h.ge (x := 1 ⊗ₜ v l) trivial)
-  choose n a d hd using h_span
-  filter_upwards [eventually_all.mpr fun l ↦ eventually_all.mpr fun i ↦ (d l i).prop]
-    with g h_fix hg
-  have beta_fixed (l : ChooseBasisIndex R T) (i : Fin (n l)) : linearFrob ρ g 0 (d l i) = d l i :=
-    (linearFrob_zero_apply h hg (d l i).prop).trans (h_fix l i)
-  have beta_basis (l : ChooseBasisIndex R T) : linearFrob ρ g 0 (1 ⊗ₜ v l) = 1 ⊗ₜ v l := by
-    simp [← hd, beta_fixed]
-  -- `linearFrob` is linear over `Bmax` and commutes with the action of `R` (`coeffEnd`), and the
-  -- `1 ⊗ v l` generate `Bmax ⊗ T` over `Bmax` and `R`.
-  have h_term (l : ChooseBasisIndex R T) (r : R) :
-      linearFrob ρ g 0 (coeffEnd R T r (1 ⊗ₜ v l)) = coeffEnd R T r (1 ⊗ₜ v l) := by
-    rw [← mul_apply_eq_comp, ← (commute_coeffEnd_linearFrob h hg r).eq, mul_apply_eq_comp,
-      beta_basis]
-  ext x
-  have h_expand : (1 : Bmax) ⊗ₜ[ℤ_[p]] x = ∑ l, coeffEnd R T (v.repr x l) (1 ⊗ₜ v l) := by
-    simp [← tmul_sum, v.sum_repr]
-  change linearFrob ρ g 0 ((1 : Bmax) ⊗ₜ[ℤ_[p]] x) = (1 : Bmax) ⊗ₜ[ℤ_[p]] x
-  simp only [h_expand, map_sum, h_term]
+  -- The fixed periods span, and the linear extension commutes with the coefficient action.
+  filter_upwards [Filter.eventually_eq_one_of_span_eq_top_of_commute
+    (R := R) (D := Dpcris ρ) (l := nearOne Γ) h
+    (fun g ↦ tensorAction Bmax (toGp g) (ρ g)) (fun _ hd ↦ hd)] with g hfix hg
+  exact hfix _ (commute_coeffEnd_linearFrob h hg) fun _ hd ↦ linearFrob_zero_apply h hg hd
 
 include hB_equiv
 
