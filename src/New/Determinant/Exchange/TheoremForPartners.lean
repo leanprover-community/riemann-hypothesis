@@ -661,9 +661,8 @@ lemma eq_mul_of_integral_pairTheta (J : Space E n 1) (γ : AutChar E) (f : 𝒮 
     _ = c * ∫ h, ∫ g, pairTheta J J γ γ f (h, g) ∂J.quotMeasure ∂J.quotMeasure := by
         rw [integral_const_mul, h_swap]
     _ = _ := by simp only [h_target]
-  simp only [integral_const, Complex.real_smul] at h_mean
-  exact mul_left_cancel₀ (Complex.ofReal_ne_zero.2 measureReal_univ_ne_zero)
-    (by linear_combination h_mean)
+  rw [← integral_const_mul] at h_mean
+  simpa [integral_const, Complex.real_smul, measureReal_univ_ne_zero] using h_mean
 
 section EqualRankExchange
 
