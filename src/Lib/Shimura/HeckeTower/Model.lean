@@ -240,12 +240,11 @@ lemma conj_conjAtSplit {g : GL n (𝔸f E)} (hg : g ∈ GU E n) (m : GL n (LocFi
     simp [mem_unitaryGroupOf_iff, star_eq_conjTranspose, h_scalar]
   -- Hence both sides are unitary. They are trivial off `w` and its conjugate, and they have the
   -- same component at `w`.
-  have h_mem' : conjAtSplit w (dualComponent w g * m * (dualComponent w g)⁻¹) ∈
-      U (1 : Matrix n n (𝔸f E)) := by
-    rw [mem_unitaryGroupOf_iff, Matrix.mul_one, star_eq_conjTranspose]
-    exact conjAtSplit_unitary (w := w) (dualComponent w g * m * (dualComponent w g)⁻¹)
+  have h_mem' (x : GL n (LocField (w : FinPlace E))) :
+      conjAtSplit w x ∈ U (1 : Matrix n n (𝔸f E)) := by
+    simp [mem_unitaryGroupOf_iff, star_eq_conjTranspose]
   have h_conj_eq : U.conj g rfl ⟨conjAtSplit w m, h_mem⟩ =
-      ⟨conjAtSplit w (dualComponent w g * m * (dualComponent w g)⁻¹), h_mem'⟩ := by
+      ⟨conjAtSplit w (dualComponent w g * m * (dualComponent w g)⁻¹), h_mem' _⟩ := by
     refine Gf.eq_of_supportedOn (S := {w.val}) ?_ ?_ ?_ <;>
       simp_all [Gf.atPlace, dualComponent, evalAt_conjAtSplit_of_ne]
   exact congrArg Subtype.val h_conj_eq
