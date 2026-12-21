@@ -1,6 +1,7 @@
 module
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -143,64 +144,22 @@ end FactorisationIdeal
 
 section ProperSchemes
 
-open CategoryTheory Limits AlgebraicGeometry CommRingCat Scheme Spec terminal Ideal TopologicalSpace
-  PrimeSpectrum Set Cofan.IsColimit IsOpenImmersion Fintype prod
+open CategoryTheory Limits AlgebraicGeometry CommRingCat Scheme Spec terminal Ideal prod
 
 variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R)
-
-/-- For any open cover `𝒰` of a scheme `X` and any comparable ring `O`, every morphism
-`z : Spec O ⟶ X` factors through the coproduct morphism `Sigma.desc 𝒰.f : (∐ 𝒰.X) ⟶ X`. -/
-private lemma New.Variety.exists_comp_sigmaDesc_eq_of_isComparableRing.{u} {X : Scheme.{u}}
-    (𝒰 : X.OpenCover.{u}) {O : CommRingCat.{u}} (h_comparable : IsComparableRing (id : O → O))
-    (z : Spec O ⟶ X) :
-    ∃ glued : Spec O ⟶ ∐ 𝒰.X, glued ≫ Sigma.desc 𝒰.f = z := by
-  -- Around each prime `x` there is a clopen piece sent into one member of `𝒰`: take a maximal
-  -- ideal `m ⊇ x`, a basic open `D(g) ∋ m` sent into one member, and an idempotent `e ∉ m`
-  -- divisible by `g` (this is where `h_comparable` is used). The clopen `D(e)` contains `x` and
-  -- lies in `D(g)`.
-  have h_local (x : Spec O) :
-      ∃ (C : Clopens (Spec O)) (i : 𝒰.I₀), x ∈ C ∧ ∀ y ∈ C, z y ∈ range (𝒰.f i) := by
-    obtain ⟨m, hm, hxm⟩ := exists_le_maximal x.asIdeal x.isPrime.ne_top
-    obtain ⟨j, hj⟩ : ∃ j : 𝒰.I₀, z ⟨m, hm.isPrime⟩ ∈ range (𝒰.f j) := ⟨_, 𝒰.covers _⟩
-    obtain ⟨_, ⟨g, rfl⟩, hg, hg_sub⟩ := isTopologicalBasis_basic_opens.isOpen_iff.1
-      (z ⁻¹ᵁ Hom.opensRange (𝒰.f j)).isOpen ⟨m, hm.isPrime⟩ hj
-    obtain ⟨e, hem, he, hge⟩ := exists_dvd_idempotent_of_notMem h_comparable hm hg
-    refine ⟨isIdempotentElemEquivClopens ⟨e, he⟩, j, fun hex ↦ hem (hxm hex), fun y hy ↦ ?_⟩
-    exact hg_sub fun hgy ↦ hy (mem_of_dvd _ hge hgy)
-  choose C i mem_C hC using h_local
-  -- Finitely many pieces cover; shrink them to be disjoint, so that `Spec O` is their coproduct.
-  obtain ⟨t, _⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
-  obtain ⟨D, hD_le, _, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
-  have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Opens.ι (D x).toOpens) = ⊤ := by
-    simp_all [Clopens.ext_iff, iUnion_subtype]
-  obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x ↦ Opens.ι (D x).toOpens)) :=
-    nonempty_isColimit_cofanMk_of _ hD_cover (hD_disj.mono (by simp [← Opens.coe_disjoint]))
-  -- Lift `z` on each piece and glue along the coproduct `c`; equality is checked piece by piece.
-  let piece (x : t) : Opens.toScheme (D x).toOpens ⟶ 𝒰.X (i x) :=
-    lift (𝒰.f (i x)) (Opens.ι _ ≫ z) (range_subset_iff.2 fun y ↦ hC x y.val (hD_le x y.property))
-  refine ⟨desc c fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x), hom_ext c _ _ fun x ↦ ?_⟩
-  rw [reassoc_of% (Cofan.IsColimit.fac c (fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)) x)]
-  simp [piece]
 
 /-- If X is quasi-compact, there is a morphism a: Spec T → X, locally of finite type, through
 which every morphism Spec O → X factors, for all rings O whose identity map satisfies
 `New.Variety.IsComparableRing`: any two elements are comparable for divisibility after a partition
-by an idempotent. -/
+by an idempotent. The affine scheme is the disjoint union of a finite affine open cover.
+Comparability lets each point lift along a finite clopen partition of its source. -/
 lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] :
     ∃ (T : CommRingCat) (a : Spec T ⟶ X),
       LocallyOfFiniteType a ∧
       ∀ O : CommRingCat,
         IsComparableRing (id : O → O) →
-          ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z := by
-  -- Take the disjoint union of a finite affine open cover `𝒰` of `X`; every `O`-valued point
-  -- factors through `Sigma.desc 𝒰.f` by `exists_comp_sigmaDesc_eq_of_isComparableRing`.
-  let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
-  have : LocallyOfFiniteType (Sigma.desc 𝒰.f) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
-  refine ⟨_, inv (toSpecΓ _) ≫ Sigma.desc 𝒰.f, locallyOfFiniteType_comp ..,
-    fun O h_comparable z ↦ ?_⟩
-  obtain ⟨glued, h_glued⟩ := exists_comp_sigmaDesc_eq_of_isComparableRing 𝒰 h_comparable z
-  exact ⟨preimage (glued ≫ toSpecΓ _), by simpa using h_glued⟩
+          ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z :=
+  Scheme.exists_locallyOfFiniteType_forall_factors X
 
 /-- For two `A`-valued points of a separated scheme, pulling back the diagonal gives an ideal
 of `A`. The points agree after a ring map exactly when it kills this ideal. -/
