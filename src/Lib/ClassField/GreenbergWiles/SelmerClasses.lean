@@ -82,18 +82,6 @@ lemma resH1_π₁_eq_zero_iff {U : Subgroup Gal(Ω/K)} (hU : ∀ g ∈ U, M.ρ g
     rw [coe_resZ1_apply, map_zero, sub_zero]
     exact (h g g.property).symm
 
-/-- A cocycle that vanishes at `c` vanishes at every power of `c`. -/
-lemma apply_zpow_eq_zero (z : Z1 M.ρ) {c : Gal(Ω/K)} (h : (z : Gal(Ω/K) → M) c = 0) (n : ℤ) :
-    (z : Gal(Ω/K) → M) (c ^ n) = 0 := by
-  have h_mul (g : Gal(Ω/K)) : (z : Gal(Ω/K) → M) (g * c) = (z : Gal(Ω/K) → M) g := by
-    rw [z.property.2, h, map_zero, add_zero]
-  induction n using Int.induction_on with
-  | zero =>
-    have h1 := z.property.2 1 1
-    simpa using h1
-  | succ n ih => rwa [zpow_add_one, h_mul]
-  | pred n ih => rwa [← h_mul, ← zpow_add_one, sub_add_cancel]
-
 /-- If the local condition `L` contains the coboundaries, the class of the restriction of a cocycle
 `z` to `D` lies in the class condition of `L` exactly when the restriction lies in `L`. -/
 lemma resH1_π₁_mem_classCondition_iff {D : Subgroup Gal(Ω/K)} {L : Submodule R (D → M)}
@@ -139,12 +127,11 @@ theorem comap_π₁_eq (hu : ∀ g ∈ inertiaAbove Sᶜ, M.ρ g = 1)
       M.resH1 (subgroupIncl (Subgroup.zpowers c)) (M.π₁ z) = 0) ↔
       ∀ c : Gal(Ω/K), IsComplexConj c → (z : Gal(Ω/K) → M) c = 0 := by
     refine forall₂_congr fun c hc ↦ ?_
-    have h_triv : ∀ g ∈ Subgroup.zpowers c, M.ρ g = 1 := fun g hg ↦
-      MonoidHom.mem_ker.1 (Subgroup.zpowers_le.2 (MonoidHom.mem_ker.2 (hcM hc)) hg)
+    -- For both the action and the cocycle, it suffices to test the generator.
+    have h_triv : ∀ g ∈ Subgroup.zpowers c, M.ρ g = 1 :=
+      (Subgroup.zpowers_le (g := c) (H := M.ρ.ker)).2 (hcM hc)
     rw [resH1_π₁_eq_zero_iff h_triv]
-    exact ⟨fun h ↦ h c (Subgroup.mem_zpowers c), fun h g ⟨n, hn⟩ ↦ by
-      rw [← hn]
-      exact apply_zpow_eq_zero z h n⟩
+    exact Subgroup.zpowers_le (g := c) (H := cocycleKer M.ρ z.property.2)
   simp only [Submodule.mem_comap, selmerH1, Submodule.mem_inf, Submodule.mem_iInf,
     LinearMap.mem_ker, Submodule.subtype_apply]
   rw [h_unr, h_loc, h_conj]
