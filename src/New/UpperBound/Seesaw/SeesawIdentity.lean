@@ -110,6 +110,15 @@ private lemma apply_eq_algFormCoeff_blockEmb_of_lastGrading
     simp [← ext_iff, lastGrading, ↓ratCoordMatrix_inclX, ratCoordMatrix_eq, IsStd.point_eq_one]
   · exact New.G.ext_adeleMatrix (by simp [← ext_iff, New.G.blockEmb])
 
+/-- On the definite top space `Y_m`, the complex conjugate of a form `x` at `(a, g)` is the Gram
+pairing of its algebraic form `toAlgForm _ D.isHCParam_paramY x` at `g` with the translate of the
+highest vector by `a`. -/
+private lemma star_formY_last_apply (x : D.FormY D.m) (a : GInf D.E (D.signsY D.m))
+    (g : Gf D.E (D.Y D.m)) :
+    star (x.val (a, g)) = gramForm ((toAlgForm _ D.isHCParam_paramY x).val g)
+      (conjWeylRep D.columnsY (D.lastEntry D.m) a (highestVector D.columnsY (D.paramY D.m))) := by
+  rw [← star_ofAlgForm D.isStd_spaceY_last.signs_eq_one, ofAlgForm_toAlgForm]
+
 /-- Let `M = m`, the number of lifts. For every linear form `t` on the values of forms on `X_m`
 there is a constant `C` as follows. Let `x` be a form on `Y_m`, `ψ` one on `X_m` and `F` a function
 on `G_m = U(Y_m)`, whose signs at infinity are `D.signsY M`. The last grading `D.lastGrading hM`
@@ -128,7 +137,6 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
         C * inner ℂ x (restrictToFormY hM ψ) := by
   subst hM
   have hs : D.signsY D.m = 1 := D.isStd_spaceY_last.signs_eq_one
-  have hw : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) := D.isHCParam_paramY
   -- The integral over `[G_m]` of an automorphic function made from the highest vector against the
   -- matrix coefficient `h ↦ t (ψ (diag (h, 1)))` is `C` times a mean over the finite points.
   obtain ⟨C, hC⟩ := integral_algFormCoeff_blockEmb (D.spaceY D.m) (by simp [hs])
@@ -136,12 +144,8 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
     (highestVector D.columnsY (D.paramY D.m))
   let c : ℂ := ∏ τ, New.Φ τ (star ↑D.piN) ^ D.branchExponent τ
   refine ⟨C * card (WeylIndex (D.Y D.m) D.columnsY) * c, fun x ψ F hF ↦ ?_⟩
-  -- `x̄` is the pairing of its algebraic form `xAlg` with the translates of the highest vector.
-  let xAlg : AlgForm (D.Y D.m) D.columnsY (D.lastEntry D.m) := toAlgForm _ hw x
-  have h_conj (a : GInf D.E (D.signsY D.m)) (g : Gf D.E (D.Y D.m)) : star (x.val (a, g)) =
-      gramForm (xAlg.val g) (conjWeylRep D.columnsY (D.lastEntry D.m) a
-        (highestVector D.columnsY (D.paramY D.m))) := by
-    rw [← star_ofAlgForm hs, ofAlgForm_toAlgForm]
+  let xAlg : AlgForm (D.Y D.m) D.columnsY (D.lastEntry D.m) :=
+    toAlgForm _ D.isHCParam_paramY x
   -- `avg` is the common mean over the finite points of both sides.
   let avg : ℂ := classIntegral stdRatPoints (stdLevel D.E (D.Y D.m)) fun h ↦
     gramForm (xAlg.val h) (D.branching.map (↑) *ᵥ ψ.val (D.borderU h))
@@ -156,7 +160,8 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
   have h_left : ∫ g, F g * star (x.val g) ∂(D.spaceY D.m).quotMeasure = C * avg := by
     simp_rw [mul_comm (F _), hF']
     refine (hC ψ (star x.val) 1 (fun g ↦ gramForm (xAlg.val g)) (stdLevel D.E (D.Y D.m))
-      x.property.conj.toIsAutomorphic h_conj).trans ?_
+      x.property.conj.toIsAutomorphic
+      (star_formY_last_apply x)).trans ?_
     -- The index of `stdLevel` in itself is `1`, and `D.borderU h` is the point `diag (h, 1)`.
     have h_index : stdLevelIndex (stdLevel D.E (D.Y D.m)) = 1 := by simp
     rw [h_index, Nat.cast_one, div_one]
@@ -165,12 +170,12 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
   -- map divided by `c`.
   have h_right : inner ℂ x (restrictToFormY rfl ψ) =
       (card (WeylIndex (D.Y D.m) D.columnsY) : ℂ)⁻¹ * (c⁻¹ * avg) := by
-    refine (integral_mul_eq_classIntegral hw (stdLevel D.E (D.Y D.m)) x.2.conj.toIsAutomorphic _
-      h_conj).trans ?_
-    simp [restrictToY, c, avg]
+    refine (integral_mul_eq_classIntegral D.isHCParam_paramY (stdLevel D.E (D.Y D.m))
+      x.2.conj.toIsAutomorphic _ (star_formY_last_apply x)).trans ?_
+    simp [restrictToY, c, avg, xAlg]
   rw [hΓ, h_right]
   simp only [Pi.mul_apply, Pi.star_apply, h_left]
-  have hc : c ≠ 0 := by simp [c, Finset.prod_ne_zero_iff, zpow_ne_zero]
+  have hc : c ≠ 0 := by simp [c, Finset.prod_ne_zero_iff]
   have h_card : (card (WeylIndex (D.Y D.m) D.columnsY) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 card_ne_zero
   field_simp
 
