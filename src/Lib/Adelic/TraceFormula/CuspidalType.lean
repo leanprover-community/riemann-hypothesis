@@ -236,12 +236,8 @@ lemma sum_coeff_tupleIdem_radicalHom {k : ι → Type} [∀ i : ι, Field (k i)]
   -- The coefficient is a product over `ι`, and only the factor at `x` depends on `Z`.
   have h_coeff (u : GL n (k x)) : (tupleIdem n c).coeff (s * Pi.mulSingle x u) =
       (labelIdem n (c x)).coeff (s x * u) * ∏ i ∈ {x}ᶜ, (labelIdem n (c i)).coeff (s i) := by
-    have h_prod : (tupleIdem n c).coeff (s * Pi.mulSingle x u) = ∏ i : ι,
-        (labelIdem n (c i)).coeff (s i * Pi.mulSingle (M := fun i : ι ↦ GL n (k i)) x u i) := by
-      simp [tupleIdem]
-    rw [h_prod, Fintype.prod_eq_mul_prod_compl x, Pi.mulSingle_eq_same]
-    exact congrArg _ (prod_congr rfl fun i _ ↦ by
-      simp_all [Pi.mulSingle_eq_of_ne])
+    simp +contextual [tupleIdem, Fintype.prod_eq_mul_prod_compl x, prod_congr rfl,
+      Pi.mulSingle_eq_of_ne]
   simp only [h_coeff]
   rw [← finsum_mul, sum_coeff_labelIdem_radicalHom hc hc_irr hT_empty hT_univ, zero_mul]
 
