@@ -67,7 +67,7 @@ lemma exists_lift_of_dense_preimage {X Y Z : Scheme} [IsReduced X] (i : Y ⟶ Z)
   have h_ker : i.ker ≤ f.ker := by simpa using (map_gc f).le_u (support_eq_top_iff.1 h_supp).le
   exact ⟨_, IsClosedImmersion.lift_fac i f h_ker⟩
 
-variable {Z : Type} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X))
+variable {Z : Type*} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X))
 
 /-- The images of the complex points `ξ z : Spec ℂ ⟶ X` form a dense subset of `X`. -/
 abbrev IsDenseFamily : Prop :=
@@ -111,7 +111,7 @@ open CategoryTheory AlgebraicGeometry Limits Set Over LineBundle PointFn
 
 /-- A family of complex points is dense if each point of a dense family is a
 specialization of one of its points. -/
-lemma IsDenseFamily.of_specializes {Z W : Type} {X : Scheme}
+lemma IsDenseFamily.of_specializes {Z W : Type*} {X : Scheme}
     {ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)} (hξ : IsDenseFamily ξ)
     {η : W → (Spec (CommRingCat.of ℂ) ⟶ X)}
     (h : ∀ z, ∃ w, η w (IsLocalRing.closedPoint ℂ) ⤳ ξ z (IsLocalRing.closedPoint ℂ)) :
@@ -123,7 +123,7 @@ lemma IsDenseFamily.of_specializes {Z W : Type} {X : Scheme}
 
 /-- A universally closed morphism `f : Y ⟶ X` is surjective if every point `ξ z` of a dense family
 of complex points of `X` lifts to a complex point `y z` of `Y`. -/
-lemma IsDenseFamily.surjective {Z : Type} {X Y : Scheme}
+lemma IsDenseFamily.surjective {Z : Type*} {X Y : Scheme}
     {ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)} (hξ : IsDenseFamily ξ) (f : Y ⟶ X) [UniversallyClosed f]
     (y : Z → (Spec (CommRingCat.of ℂ) ⟶ Y)) (h_lift : ∀ z : Z, y z ≫ f = ξ z) :
     Surjective f := by
@@ -137,7 +137,7 @@ namespace IsSeparatingFamily
 /-- Let `X` be reduced and the complex points `ξ z` dense. Two functions on ring-valued points that
 are regular on an open `U` (compatible with ring maps at points of `U`) and agree at all `ξ z`
 landing in `U` agree at every ring-valued point `t` landing in `U`. -/
-lemma pointFn_ext {Z : Type} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)}
+lemma pointFn_ext {Z : Type*} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)}
     (hξ : IsSeparatingFamily ξ) {U : X.Opens} {f g : PointFn X} (hf : IsRegularOn f U)
     (hg : IsRegularOn g U)
     (h_agree : ∀ z : Z, LandsIn (ξ z) U → f (CommRingCat.of ℂ) (ξ z) = g (CommRingCat.of ℂ) (ξ z))
@@ -161,7 +161,7 @@ lemma pointFn_ext {Z : Type} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ)
 /-- Let `e z` be complex points of the `S`-scheme `X` over the points `η z` of `S`, with `X` reduced
 and the `e z` dense. Two morphisms over `S` from `X` to a separated `G` that agree at every `e z`
 are equal. -/
-lemma hom_ext {Z : Type} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶ S)} {X G : Over S}
+lemma hom_ext {Z : Type*} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶ S)} {X G : Over S}
     {e : ∀ z : Z, Over.mk (η z) ⟶ X} (he : IsSeparatingFamily fun z : Z ↦ (e z).left)
     [IsSeparated G.hom] {f g : X ⟶ G} (h_agree : ∀ z : Z, e z ≫ f = e z ≫ g) :
     f = g := by
@@ -179,7 +179,8 @@ lemma hom_ext {Z : Type} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶
 `G`, both with the finite index set `ι`, give `e z` and `p z` the same homogeneous coordinates
 `v z`, then some morphism `d : X ⟶ G` over `S` sends each `e z` to `p z` and pulls the charts and
 transition functions of `M` back to those of `W`. -/
-lemma exists_map_of_coords {Z ι : Type} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶ S)}
+lemma exists_map_of_coords {Z : Type*} {ι : Type} {S : Scheme}
+    {η : Z → (Spec (CommRingCat.of ℂ) ⟶ S)}
     [Finite ι] {v : Z → ι → ℂ} {X G : Over S} {e : ∀ z : Z, Over.mk (η z) ⟶ X}
     (he : IsSeparatingFamily fun z : Z ↦ (e z).left) {p : ∀ z : Z, Over.mk (η z) ⟶ G}
     {W : LineBundle X.left ι} {M : LineBundle G.left ι}
@@ -467,7 +468,7 @@ private lemma exists_nnreal_valuation_factor_localHom {O : Type*} [CommRing O] [
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
 along `Spec ℂ ⟶ Spec V` (the map `specMap` of the inclusion) and sends the closed point to `s`. -/
-lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyNoetherian S]
+lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type*} [IsLocallyNoetherian S]
     [Finite ι] (η : ι → (Spec (of ℂ) ⟶ S)) (hη : IsDenseFamily η) (s : S) :
     ∃ (i : ι) (v : Valuation ℂ NNReal) (a : Spec (of v.valuationSubring) ⟶ S),
       specMap v.valuationSubring.subtype ≫ a = η i ∧
