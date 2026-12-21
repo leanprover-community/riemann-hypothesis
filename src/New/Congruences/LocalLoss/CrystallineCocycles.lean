@@ -383,6 +383,17 @@ lemma New.Selmer.CrystallineSizes.differentBound_mul_add_log_le {k : KummerChart
   grw [h_bracket, h_last]
   nlinarith only [hK, hb]
 
+/-- If `HasFewLowJumps L h μ η U U'` holds and `v < h / 5`, then `h / 2 > 2 * (v + 1)`, so no jump
+in `U g` or `U' g` lies in `[-2 * (v + 1), 0)`. -/
+private lemma New.Selmer.HasFewLowJumps.notMem_Ico_of_lt_div_five {h μ η v : ℕ}
+    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_low : HasFewLowJumps L h μ η U U')
+    (hv_small : v < h / 5) (g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ) (h_mem : u ∈ U g ∨ u ∈ U' g) :
+    u ∉ Ico (-(2 * (v + 1) : ℕ) : ℤ) 0 := by
+  intro hu
+  obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
+  have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
+  omega
+
 variable [TopologicalSpace Γ]
 
 /-- The exponent for small primes `ℓ ≤ Q`. Let `Γ → G_ℓ` be an open embedding. The hypothesis
@@ -513,18 +524,6 @@ private lemma New.Selmer.CrystallineSizes.defect_bound_le {Q m h μ G b δ η W 
   have hW_lt_K : W + 1 ≤ K := Nat.le_of_mul_le_mul_right (by omega) hQ_pos
   grw [show 8 * (2 * (v + 1)) + 1 ≤ 33 * v by omega, ← hm_pos, hW_lt_K]
   ring_nf
-  omega
-
-omit [TopologicalSpace Γ] in
-/-- If `HasFewLowJumps L h μ η U U'` holds and `v < h / 5`, then `h / 2 > 2 * (v + 1)`, so no jump
-in `U g` or `U' g` lies in `[-2 * (v + 1), 0)`. -/
-private lemma New.Selmer.HasFewLowJumps.notMem_Ico_of_lt_div_five {h μ η v : ℕ}
-    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_low : HasFewLowJumps L h μ η U U')
-    (hv_small : v < h / 5) (g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ) (h_mem : u ∈ U g ∨ u ∈ U' g) :
-    u ∉ Ico (-(2 * (v + 1) : ℕ) : ℤ) 0 := by
-  intro hu
-  obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
-  have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
   omega
 
 /-- Let `Γ → G_ℓ` be an open embedding, `ℓ ≥ 7`, and `O` the ring of integers of a finite Galois
