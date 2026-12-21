@@ -1,5 +1,7 @@
 module
 
+-- Import before the RH adeles so that `xiForm` uses RH conjugation on finite adeles.
+import TauCeti.NumberTheory.NumberField.CMField.PELData
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
@@ -67,45 +69,8 @@ of `c` (`New.Variety.HasPadding E r c`). A padding is a choice of `r - 3` intege
 span `𝓞 E` over `ℤ` and satisfy `r = c̄ c + 3 + ∑ₗ āₗ aₗ` in `𝓞 E`, where the bar is complex
 conjugation. -/
 lemma eventually_hasPadding {E : Type} [Field E] [NumberField E] [IsCMField E] (c : 𝓞 E) :
-    ∀ᶠ r : ℕ in atTop, HasPadding E r c := by
-  -- Let `v` list `c` and a `ℤ`-basis `b` (of length `d`), and write `∑ (1 - v̄ v) = ∑ n i * b i`.
-  -- This sum is real, so the norms of `c`, `c`, the `b i` and the `b i + n i` add up to the integer
-  -- `2 * (1 + d) + ∑ n i ^ 2`. Pad with `∑ n i ^ 2 + 1` zeros and any number `m` of ones.
-  let b : Module.Basis (Fin (Module.finrank ℤ (𝓞 E))) ℤ (𝓞 E) := Module.finBasis ℤ (𝓞 E)
-  let d : ℕ := Module.finrank ℤ (𝓞 E)
-  let v : Fin (1 + d) → 𝓞 E := append ![c] b
-  obtain ⟨n, hn⟩ : ∃ a : Fin (Module.finrank ℤ (𝓞 E)) → ℤ, b.equivFun.symm a = ∑ l : Fin (1 + d),
-    (1 - star (v l) * v l) := b.equivFun.symm.surjective (∑ l, (1 - star (v l) * v l))
-  have hn_star : star (b.equivFun.symm n) = star (∑ l : Fin (1 + d), (1 - star (v l) * v l)) := by
-    rw [hn]
-  let zeros : ℕ := (∑ i, (n i * n i).natAbs) + 1
-  -- A large `r` is `m + (1 + d + (d + zeros) + 3)` for some `m`.
-  rw [← map_add_atTop_eq_nat (1 + d + (d + zeros) + 3), eventually_map]
-  filter_upwards with m
-  refine ⟨append (m := m) 1 (append v (append (n := zeros) (fun i ↦ b i + n i) 0)), ?_, ?_⟩
-  · -- The list contains the basis `b`, so it spans.
-    refine top_unique (b.span_eq.ge.trans (Submodule.span_mono ?_))
-    rintro _ ⟨i, rfl⟩
-    exact ⟨natAdd _ (castAdd _ (natAdd _ i)), by simp [v]⟩
-  change star c * c + 3 + ∑ l : Fin (m + (1 + d + (d + zeros))), _ = _
-  rw [sum_univ_add]
-  -- Expand the norms of `b i + n i`: the cross terms `∑ n i * b i` and `∑ n i * star (b i)` are
-  -- given by `hn` and `hn_star`, and they cancel the norms of `c` and of the `b i`.
-  -- After this unfolding, the goal is an identity in `∑ n i * b i` and its conjugate.
-  simp only [Module.Basis.equivFun_symm_apply, zsmul_eq_mul, sum_univ_add, Fin.sum_univ_one,
-    append_left, append_right, v, Matrix.cons_val_zero, sum_sub_distrib, Fin.sum_const,
-    nsmul_eq_mul, mul_one, star_sum, star_mul, star_intCast, star_sub, star_add, star_one,
-    star_natCast, star_star, Nat.cast_add, Nat.cast_one] at hn hn_star
-  simp only [append_left, append_right, Pi.one_apply, star_one, mul_one, Fin.sum_const,
-    nsmul_eq_mul, sum_univ_add, Pi.zero_apply, star_zero, mul_zero, sum_const_zero, add_zero, v,
-    Fin.sum_univ_one, Matrix.cons_val_zero, star_add, star_intCast, mul_add, add_mul,
-    sum_add_distrib, zeros, Nat.cast_add, Nat.cast_sum, Nat.cast_one]
-  have hsq : (∑ i : Fin d, (((n i * n i).natAbs : ℕ) : 𝓞 E)) =
-      ∑ i : Fin d, (n i : 𝓞 E) * (n i : 𝓞 E) :=
-    Finset.sum_congr rfl fun i _ ↦ by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg (mul_self_nonneg (n i)), Int.cast_mul]
-  rw [hsq, hn, hn_star]
-  ring
+    ∀ᶠ r : ℕ in atTop, HasPadding E r c :=
+  (TauCeti.eventually_hasPadding E c).mono fun _ h ↦ TauCeti.hasPadding_iff.mp h
 
 /-- For `s ≠ 0`, the inverse different of a number field `K` contains an `a` with `μ a ≡ 1` modulo
 `s` for some `μ` in the different: `c s + μ a = 1` for an integer `c` of `K`. -/
