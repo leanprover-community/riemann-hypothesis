@@ -115,7 +115,7 @@ namespace New.Exchange
 
 open TauCeti.ArrowTriangle
 
-variable {I : Type} {F : ℕ → ℕ → Type} [∀ i n, NormedAddCommGroup (F i n)]
+variable {I : Type*} {F : ℕ → ℕ → Type*} [∀ i n, NormedAddCommGroup (F i n)]
   [∀ i n, InnerProductSpace ℂ (F i n)]
   {w : I → ℕ → ℝ} {a : I → ∀ i n, F i n →ₗ[ℂ] F i (n + 1)}
 
