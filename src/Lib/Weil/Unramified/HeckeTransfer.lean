@@ -101,6 +101,7 @@ variable {E n m W Z : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fi
 
 /-! ### Hecke polynomials as sums over subspaces of the residue space -/
 
+/-- The residue field cardinality `w.q` of a finite place `w`, cast to `ℂ`, equals `(√w.q) ^ 2`. -/
 lemma FinPlace.coe_q_eq_sq_sqrt {E : Type} [Field E] [NumberField E] {w : FinPlace E} :
     (w.q : ℂ) = √w.q ^ 2 := mod_cast by simp
 
