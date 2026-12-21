@@ -43,7 +43,7 @@ section HilbertSchmidt
 
 open Complex
 
-variable {S T : Type}
+variable {S T : Type*}
   [NormedAddCommGroup S] [InnerProductSpace ℂ S] [FiniteDimensional ℂ S]
   [NormedAddCommGroup T] [InnerProductSpace ℂ T] [FiniteDimensional ℂ T]
 
@@ -89,14 +89,14 @@ lemma hilbertSchmidtNorm_sq_eq_trace (A : S →ₗ[ℂ] T) :
 omit [FiniteDimensional ℂ T] in
 /-- The squared Hilbert–Schmidt norm of `A` is the sum of `‖A (b i)‖ ^ 2` over the vectors `b i` of
 any orthonormal basis `b` of `S`. -/
-lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type} [Fintype ι] (b : OrthonormalBasis ι ℂ S)
+lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ S)
     (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A ^ 2 = ∑ i : ι, ‖A (b i)‖ ^ 2 :=
   sq_frobenius_apply b A
 
 omit [FiniteDimensional ℂ T] in
 /-- The squared Hilbert–Schmidt norm is the sum of the squared moduli of the matrix entries. -/
-lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype κ]
+lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type*} [Fintype ι] [Fintype κ]
     (b : OrthonormalBasis ι ℂ S) (c : OrthonormalBasis κ ℂ T) (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A ^ 2 = ∑ j : κ, ∑ i : ι, ‖⟪A (b i), c j⟫_ℂ‖ ^ 2 := by
   rw [hilbertSchmidtNorm_sq_eq_sum b, sum_comm]
@@ -165,7 +165,7 @@ lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearI
   apply (isNearIsometry_iff_frobenius _ _).2
   exact ((isNearIsometry_iff_frobenius A ε).1 hA).comp_of_isSymmetricProjection hpr h_rest
 
-variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
+variable {Γ : Type*} [Group Γ] {ρ : Representation ℂ Γ T}
 
 section UnitaryRep
 
