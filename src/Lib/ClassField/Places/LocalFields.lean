@@ -1,19 +1,14 @@
 module
 
 import Mathlib.Algebra.CharP.Quotient
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.RingTheory.Invariant.Profinite
-import Mathlib.RingTheory.Valuation.LocalSubring
-import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import TauCeti.FieldTheory.Galois.IsLocalGaloisGroup.Frobenius
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
-import TauCeti.Topology.Algebra.MulAction.Discrete
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.ProfiniteGalois
 import Lib.ClassField.Places.ValuationSubrings
-import Lib.General.Groups.ProfiniteCharacters
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -67,23 +62,31 @@ tag 09EE.
 
 section LocalFrobenius
 
-open IsLocalRing FiniteField Polynomial Ideal.Quotient MulSemiringAction Subgroup
-
-/-- If every element of `Γ` maps the valuation subring `A` of `Ω` to itself, then `A`, as the
-subring `New.valRingBelow Ω A` of `Ω`, is stable under `Γ`. -/
-private lemma New.isInvariantSubring_valRingBelow_of_forall_mem_decompGroup {Γ Ω : Type*}
-    [Group Γ] [Field Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (h_decomp : ∀ g : Γ, g ∈ decompGroup Γ A) :
-    IsInvariantSubring Γ (valRingBelow Ω A).toSubring := by
-  constructor
-  intro g x hx
-  simpa [mem_decompGroup_iff.mp (h_decomp g) x] using hx
+open TauCeti.IsLocalGaloisGroup ValuationSubring
 
 namespace New.IsLocalGalois
 
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} [L : IsLocalGalois Γ K A]
+
+private lemma below_eq_comap (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) :
+    valRingBelow K A = A.comap (algebraMap K Ω) := by ext; simp [valRingBelow]
+
+private lemma frob_iff {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {q : ℕ} {g : Γ} :
+    IsFrob A q g ↔ A.IsFrob Γ q g := by
+  simp only [IsFrob, ValuationSubring.isFrob_iff, ValuationSubring.mem_decompositionGroup_iff,
+    MulAction.mem_stabilizer_iff, valuation_le_one_iff, ValuationSubring.mem_nonunits_iff]
+
 include L
+
+private lemma toLocalGroup : TauCeti.IsLocalGaloisGroup Γ K A where
+  toT2Space := inferInstance
+  mem_decompositionGroup g := by
+    simpa only [ValuationSubring.mem_decompositionGroup_iff, MulAction.mem_stabilizer_iff]
+      using L.mem_decompGroup g
+  isDiscreteValuationRing := by rw [← below_eq_comap]; exact L.isDiscreteValuationRing
+  finite_residueField := by rw [← below_eq_comap]; exact L.finite_residue
+  __ := L
 
 /-- Let `Γ` be the absolute Galois group of a henselian local field `K`, `A` the valuation ring of
 the algebraic closure `Ω`, and `q` the order of the residue field of `A ∩ K`.
@@ -99,59 +102,14 @@ lemma frobenius_spec :
       DenseRange fun p : ℕ × inertiaGroup Γ A ↦ φ ^ p.1 * (p.2 : Γ)) ∧
     -- (c) the valuation ring of `Ω` is integral over that of `K`
     ∀ x : valRingBelow Ω A, IsIntegral (valRingBelow K A) (x : Ω) := by
-  -- The extension valuation ring is centred at its maximal ideal. Apply the valuation-ring
-  -- Frobenius theorem there, over the ring of integers of the base.
-  have h_proGalois : IsProGalois Γ K Ω := L.toIsProGalois
-  let B : ValuationSubring Ω := valRingBelow Ω A
-  let : TopologicalSpace Ω := ⊥
-  have : DiscreteTopology Ω := ⟨rfl⟩
-  have : ContinuousSMul Γ Ω := continuousSMul_iff_stabilizer_isOpen.mpr L.isOpen_stabilizer
-  let action_B : MulSemiringAction Γ B.toSubring :=
-    (New.isInvariantSubring_valRingBelow_of_forall_mem_decompGroup
-      L.mem_decompGroup).toMulSemiringAction
-  have : SMulDistribClass Γ B Ω := ⟨fun g b x ↦ smul_mul' g (b : Ω) x⟩
-  have : SMulCommClass Γ (valRingBelow K A) B :=
-    ⟨fun g x y ↦ Subtype.ext (smul_comm g x (y : Ω))⟩
-  have h_inv : Algebra.IsInvariant (valRingBelow K A) B Γ := by
-    refine ⟨fun ⟨x, hx⟩ h_fix ↦ ?_⟩
-    obtain ⟨y, rfl⟩ : ∃ y : K, algebraMap K Ω y = x :=
-      L.isInvariant.isInvariant x fun g ↦ congrArg Subtype.val (h_fix g)
-    exact ⟨⟨y, hx⟩, rfl⟩
-  have h_int : Algebra.IsIntegral (valRingBelow K A) B :=
-    (IsFractionRing.injective B Ω).elim_continuousSMul_discreteTopology (G := Γ)
-      (fun _ _ ↦ algebraMap.smul' ..) h_inv.isIntegral_of_profinite
-  let Q : Ideal B := maximalIdeal B
-  have hcenter : A.IsCenteredAt Q := by
-    refine ⟨fun x ↦ (A.valuation_le_one_iff _).mp x.property, fun x ↦ ?_⟩
-    rw [A.mem_nonunits_iff]
-    exact (Valuation.mem_maximalIdeal_iff Ω (A.valuation.comap (algebraMap Ω Ω))).symm
-  have hQ_under : Q.under (valRingBelow K A) = maximalIdeal (valRingBelow K A) :=
-    Ideal.ext fun x ↦ by simp [Q]
-  have : Finite (valRingBelow K A ⧸ Q.under (valRingBelow K A)) := by
-    rw [hQ_under]; exact L.finite_residue
-  have hcard : Nat.card (valRingBelow K A ⧸ Q.under (valRingBelow K A)) = residueCard K A := by
-    rw [hQ_under]; rfl
-  have isFrob_iff {g : Γ} {q : ℕ} :
-      IsFrob A q g ↔ ∀ x ∈ A, g • x - x ^ q ∈ A.nonunits := by
-    simp only [IsFrob, and_iff_right (L.mem_decompGroup g), A.mem_nonunits_iff,
-      A.valuation_le_one_iff]
-  refine ⟨?_, fun {φ} hφ g ↦ ?_, fun x ↦ (h_int.isIntegral x).algebraMap⟩
-  · obtain ⟨φ, -, hφ⟩ := hcenter.exists_mem_stabilizer_forall_smul_sub_pow_mem_nonunits
-      (G := Γ) (R := valRingBelow K A)
-    exact ⟨φ, isFrob_iff.mpr (by simpa only [hcard] using hφ)⟩
-  · open scoped Pointwise in
-    have hmul := hcenter.topologicalClosure_zpowers_mul_inertia_eq_stabilizer
-      (R := valRingBelow K A) (by simpa only [hcard] using isFrob_iff.mp hφ)
-    open scoped Pointwise in
-    obtain ⟨s, hs, i, hi, rfl⟩ :
-        g ∈ ((Subgroup.zpowers φ).topologicalClosure : Set Γ) * (Q.inertia Γ : Set Γ) :=
-      hmul.symm ▸ L.mem_decompGroup g
-    have hi_mem : i ∈ inertiaGroup Γ A :=
-      New.mem_inertiaGroup_iff.mpr <| isFrob_iff.mpr <| by
-        simpa only [pow_one] using hcenter.mem_inertia_iff.mp hi
-    let i' : inertiaGroup Γ A := ⟨i, hi_mem⟩
-    simpa using map_mem_closure (continuous_mul_const i) ((closure_range_zpow_eq_pow φ).le hs)
-      (Set.forall_mem_range.mpr fun n ↦ Set.mem_range_self (n, i'))
+  let := L.toLocalGroup
+  have hi : inertiaGroup Γ A = A.inertiaGroup Γ := Subgroup.ext fun _ ↦
+    New.mem_inertiaGroup_iff.trans (frob_iff.trans (ValuationSubring.mem_inertiaGroup_iff Γ A).symm)
+  rw! [hi, residueCard, below_eq_comap, ← TauCeti.IsLocalGaloisGroup.residueCard_def]
+  simp_rw [frob_iff]
+  refine ⟨TauCeti.IsLocalGaloisGroup.exists_isFrob K,
+    fun h ↦ denseRange_pow_mul_inertiaGroup h, fun x ↦ ?_⟩
+  exact isIntegral_comap Γ (by simpa [valRingBelow] using x.property)
 
 lemma exists_isFrob :
     ∃ φ : Γ, IsFrob A (residueCard K A) φ :=
@@ -174,6 +132,8 @@ lemma isIntegral_valRingBelow (x : valRingBelow Ω A) :
 end New.IsLocalGalois
 
 end LocalFrobenius
+
+attribute [-simp] Valuation.valuationSubring_comap
 
 namespace New
 
@@ -631,38 +591,18 @@ continuous character `χ : Γ → ℚ/ℤ` (an element of `New.QZChar Γ`, appli
 trivial on inertia and has `χ φ = r`. -/
 lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) φ) (r : QZ) :
     ∃! χ : QZChar Γ, (∀ g ∈ inertiaGroup Γ A, χ.val g = 0) ∧ χ.val φ = r := by
-  -- Let `m` be the order of `r` and `N = q ^ m - 1`. The action on the `N`-th roots of unity is
-  -- unramified, and a character of `(ℤ/N)ˣ` takes the image of `φ` to `r`.
-  have h_fin : Finite (IsLocalRing.ResidueField (valRingBelow k A)) := L.finite_residue
-  have hq : 1 < residueCard k A := Finite.one_lt_card
-  have hN_pos : 0 < residueCard k A ^ addOrderOf r - 1 := by simp [hq, r.isAddTorsion]
-  let N : ℕ+ := ⟨residueCard k A ^ addOrderOf r - 1, hN_pos⟩
-  -- `N` is a unit of `A`, as `q` lies in the maximal ideal.
-  have hN : A N = 1 := by
-    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one, r.isAddTorsion,
-      valuation_residueCard_lt_one]
-  -- Let `n` be the order of the image of `φ`. Then `φ ^ n`, a `q ^ n`-Frobenius, fixes the `N`-th
-  -- roots of unity, so `q ^ m - 1 ∣ q ^ n - 1`, and `m ∣ n`.
-  have order_dvd : addOrderOf r ∣ orderOf (cyclotomicCharMod Ω N φ) := by
-    have h_mod : residueCard k A ^ orderOf (cyclotomicCharMod Ω N φ) ≡ 1 [MOD N] :=
-      ((hφ.pow _).mem_ker_cyclotomicCharMod_iff hN).mp (by simp)
-    exact (Nat.pow_sub_one_dvd_pow_sub_one_iff hq).mp h_mod.symm.dvd'
-  -- So `i ↦ i • r` factors through the powers of the image of `φ`, and it extends to `(ℤ/N)ˣ`
-  -- because `ℚ/ℤ` is divisible.
-  have h_ker : (zmultiplesHom (Additive (ZMod N)ˣ) (.ofMul (cyclotomicCharMod Ω N φ))).ker ≤
-      (zmultiplesHom QZ r).ker := by
-    simpa [zmultiplesHom_ker_eq, Int.mem_zmultiples_iff, Int.ofNat_dvd] using order_dvd
-  obtain ⟨e, he⟩ :
-      ∃ e : Additive (ZMod N)ˣ →+ QZ, ∀ i : ℤ, e (i • .ofMul (cyclotomicCharMod Ω N φ)) = i • r :=
-    QZ.exists_extend _ _ h_ker
-  have h_cont := (cyclotomicCharMod Ω N : Γ →* (ZMod N)ˣ).continuous_of_isOpen_ker Fact.out
-  let χ : QZChar Γ :=
-    ⟨(e ∘ .ofMul) ∘ cyclotomicCharMod Ω N, .comp (by fun_prop) h_cont, by simp⟩
-  refine existsUnique_of_exists_of_unique ⟨χ, fun g hg ↦ ?_, ?_⟩ fun a b ha hb ↦
+  let := L.toLocalGroup
+  have hφ' := IsLocalGalois.frob_iff.mp hφ
+  rw! [residueCard, IsLocalGalois.below_eq_comap,
+    ← TauCeti.IsLocalGaloisGroup.residueCard_def] at hφ'
+  obtain ⟨χ, ⟨ho, hi, hr⟩, -⟩ := TauCeti.IsLocalGaloisGroup.existsUnique_unramifiedChar hφ' r
+  let ψ : Additive Γ →+ QZ := χ
+  let χ : QZChar Γ := ⟨ψ ∘ .ofMul, (ψ.continuous_of_isOpen_ker ho).comp continuous_ofMul, by simp⟩
+  refine existsUnique_of_exists_of_unique ⟨χ, fun g hg ↦ ?_, hr⟩ fun a b ha hb ↦
     qzChar_eq_of_agree_on_frobenius_and_inertia hφ (ha.2.trans hb.2.symm) fun g hg ↦
       (ha.1 g hg).trans (hb.1 g hg).symm
-  · simp [χ, cyclotomicCharMod_eq_one_of_mem_inertiaGroup hg hN]
-  · simpa [χ] using he 1
+  exact hi g ((ValuationSubring.mem_inertiaGroup_iff Γ A).mpr
+    (IsLocalGalois.frob_iff.mp (mem_inertiaGroup_iff.mp hg)))
 
 /-- The additive map sending `r` to the unramified character with Frobenius value `r`. -/
 noncomputable def unramifiedCharOfFrobValue {φ : Γ}
