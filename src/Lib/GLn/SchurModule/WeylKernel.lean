@@ -392,11 +392,7 @@ lemma GL.weylGram_eq_submatrix {Ψ : Type} [Fintype Ψ] [DecidableEq Ψ] (κ : �
     simp [nablaBasis, tableauPoly, minor, e, AlgHom.map_det, Matrix.map, reindex_equiv p.symm]
   refine toLin'.injective (ext_weylEval 0 (fun y _ _ ↦ ?_) Set.infinite_univ)
   refine nablaCombination_injective ((toPoly_weylEval y).trans ?_)
-  have h_eval (i : WeylIndexFamily (fun σ ↦ n (p.symm σ)) fun σ ↦ κ (p.symm σ)) :
-      eval (y ∘ e) (nablaBasis ℤ (fun σ ↦ n (p.symm σ)) (fun σ ↦ κ (p.symm σ)) i) =
-        eval y (nablaBasis ℤ n κ
-          ((p.piCongrLeft' fun τ ↦ BasisTableau (n τ) (rankAt n τ) (κ τ)).symm i)) := by
-    rw [← eval_rename, h_basis]
+  have h_eval (i) := (eval_rename e y _).symm.trans (congrArg (MvPolynomial.eval y) (h_basis i))
   have h := congrArg (rename (R := ℤ) e)
     (toPoly_weylEval (κ := fun σ ↦ κ (p.symm σ)) (y ∘ e)).symm
   simp [toPoly, rowSubst, e, weylKernel, highestPoly, reindex_equiv p.symm,
