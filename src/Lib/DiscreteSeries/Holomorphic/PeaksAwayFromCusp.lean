@@ -1,12 +1,14 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
+public import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.TransvectionBound
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -63,7 +65,8 @@ Saunders, Math. Comp. 28 (1974) 505-535.
 
 @[expose] public section
 
-open NumberField Matrix Real Finset Function Prod New Space G Norms.L2Operator
+open NumberField Matrix Real Finset UpperHalfPlane Function Prod New Space G
+  Norms.L2Operator
 
 namespace New.Rows
 
@@ -72,41 +75,25 @@ namespace New.Rows
 private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [DecidableEq n]
     (Q : Matrix n n ℂ) (v : n → ℂ) (t : ℂ) :
     Q.unitaryTransvection (starRingEnd ℂ) v (-t) = 1 - t • vecMulVec v (star v) * Q := by
-  have h_star : starRingEnd ℂ ∘ v = star v :=
-    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
-  simp [unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg]
+  simp [unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star, vecMulVec_mul, sub_eq_add_neg]
 
-/-- A peak of a bounded function is a point where its modulus exceeds half of its supremum. -/
-structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
-  /-- The function is bounded. -/
-  bddAbove : BddAbove (Set.range fun y : X ↦ ‖F y‖)
-  /-- The modulus at `x` exceeds half of the supremum. -/
-  half_lt : (⨆ y : X, ‖F y‖) / 2 < ‖F x‖
+/-- The Schwarz lemma at the cusp: a holomorphic function on the upper half plane of period `1`
+that vanishes at `i∞` and is bounded by `M` is at most `M exp (-2 π)` at `i`. -/
+lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘ ofComplex) 1)
+    (f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f)
+    (f_zero : IsZeroAtImInfty f) (f_bdd : ∀ z : ℍ, ‖f z‖ ≤ M) :
+    ‖f UpperHalfPlane.I‖ ≤ M * Real.exp (-(2 * π)) := by
+  simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
+    f_zero (by simpa using f_bdd) UpperHalfPlane.I
 
-namespace IsPeak
-
-variable {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x)
-include hx
-
-/-- At a peak `x` of `F`, every value `‖F y‖` is at most twice `‖F x‖`. -/
-lemma norm_le (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
-  linarith [le_ciSup hx.bddAbove y, hx.half_lt]
-
-/-- A function `F` does not vanish at a peak `x`. -/
-lemma ne_zero : F x ≠ 0 :=
-  norm_pos_iff.1 (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
-
-/-- Any point `y` where `‖F y‖ ≥ ‖F x‖` for a peak `x` is also a peak of `F`. -/
-lemma of_norm_le {y : X} (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
-  ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
-
-end IsPeak
+/-- A peak of a bounded complex-valued function is a point where its modulus exceeds half of its
+supremum. -/
+abbrev IsPeak {X : Type*} (F : X → ℂ) (x : X) : Prop := TauCeti.IsPeak F x
 
 /-- A nonzero bounded function has a peak. -/
 lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x‖ ≤ C)
-    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x := by
-  obtain ⟨x, hx⟩ := TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
-  exact ⟨x, hx.bddAbove, hx.half_lt⟩
+    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x :=
+  TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
@@ -149,9 +136,9 @@ private lemma isHolOfWeight_toTauCeti {Φ : Type} [Fintype Φ] {o : n → ℤ} {
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
 Let `u` have gap `1` (`u w i + 1 ≤ u w j` whenever `s i = 1`, `s j = -1`) and entries in `[-A, A]`,
 `A ≥ 2`. Let `F` be bounded by `C > 0` and left invariant under `t`, which at each place is the
-transvection `1 - a y y^* J` along an isotropic vector `y` with `J = diag s` (unitarity of `t`
-forces `a` to be purely imaginary). If the sizes `η w = im (a w) |y w|²` are positive and
-`A ∑ η ≤ 1`, then `|F 1| ≤ C exp (2 - 2 π)`.
+transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imaginary and
+`J = diag s`. If the sizes `η w = im (a w) |y w|²` are positive and `A ∑ η ≤ 1`, then
+`|F 1| ≤ C exp (2 - 2 π)`.
 
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
@@ -165,6 +152,7 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
     (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A)
     (h_hol : IsHolOfWeight s o u F) (le_sup : ∀ h : GInf E s, ‖F h‖ ≤ C) (C_pos : 0 < C)
+    (_re_eq : ∀ w : InfinitePlace E, (a w).re = 0)
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
     (η_pos : ∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖y w i‖ ^ 2)
     (η_sum : A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖y w i‖ ^ 2 ≤ 1)
@@ -173,6 +161,7 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
         1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
     (t_fix : ∀ h : GInf E s, F (t * h) = F h) :
     ‖F 1‖ ≤ C * exp (2 + -(2 * π)) := by
+  -- The general bound uses unitarity of `t` and needs no separate condition on the real parts.
   -- Transport `F` and `t` to `TauCeti.Fock.unitaryGroup s`, apply the Tau Ceti transvection decay
   -- bound, and relax `2 * A * ∑ η` to `2` via `A * ∑ η ≤ 1`.
   let e := fockUnitaryEquiv s
@@ -265,7 +254,7 @@ a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is le
 rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` is
 positive, `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
 `(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
-`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`,
+`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
 scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
 `signMatrix s` such that `0 < (a w).im * ∑ i, ‖v w i‖ ^ 2` at each `w`,
 `A * ∑ w, (a w).im * ∑ i, ‖v w i‖ ^ 2 ≤ 1`, each `t w` equals
@@ -280,6 +269,7 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
     (hy : y ∈ (V.move g).baseLattice) (hy₀ : y ≠ 0)
     (short : ‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹) :
     ∃ (t : GInf E s) (a : InfinitePlace E → ℂ) (v : InfinitePlace E → n → ℂ),
+      (∀ w : InfinitePlace E, (a w).re = 0) ∧
       (∀ w : InfinitePlace E, star (v w) ⬝ᵥ signMatrix s *ᵥ v w = 0) ∧
       (∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖v w i‖ ^ 2) ∧
       A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖v w i‖ ^ 2 ≤ 1 ∧
@@ -304,6 +294,8 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
           simp [← t_split, mul_assoc]
       _ = F (g * (h, 1) * (1, t.2⁻¹)) := h_rat _ t_rat _
       _ = F (g * (h, 1)) := h_level _ (inv_mem t_cong) _
+  have re_eq (w : InfinitePlace E) : (Φ w p.val).re = 0 := self_eq_neg.1 <| by
+    simpa [coe_star_ringOfIntegers] using congr_arg (fun q : 𝓞 E ↦ (Φ w q.val).re) hp
   have iso_inf (w : InfinitePlace E) :
       star (fun i ↦ (Y i).1 w) ⬝ᵥ signMatrix s *ᵥ (fun i ↦ (Y i).1 w) = 0 := by
     simp [← stdForm_dotProduct_fst, iso]
@@ -316,7 +308,7 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
   exact ⟨t.1, fun w ↦ Φ w p.val, fun w i ↦ (Y i).1 w,
-    iso_inf, size_pos, size_sum, t_eq, t_fix⟩
+    re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩
 
 end New.Rows
 
@@ -351,13 +343,12 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
     inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
   refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
   by_contra! short
-  obtain ⟨_, _, _, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
+  obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
     exists_transvection_of_short_baseLattice (by linarith) le_one hp hp_im h_rat
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
-    rw [← mul_one g, ← Prod.mk_one_one]
-    exact norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun _ ↦ le_sup _) C_pos iso_inf size_pos size_sum t_eq t_fix
+    simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
+      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.Analysis.Normed.Ring.Multiset
 public import New.Determinant.Chain.NormOfChain
 public import New.OneLift.ComparisonOperator.GluingMaps
 import Lib.GLn.SchurModule.SchurNorm
@@ -85,11 +86,9 @@ lemma norm_map_det_le_pow {K L : Type} [NormedField K] [AddCommGroup L] [Module 
     [Module.Finite ℂ L] (f : ℂ →+* K) (u : End ℂ L) {B : ℝ}
     (h_eigen : ∀ (α : ℂ) (z : L), u.HasEigenvector α z → ‖f α‖ ≤ B) :
     ‖f u.det‖ ≤ B ^ finrank ℂ L := by
-  let N : ℂ →* ℝ := (normHom (α := K)).toMonoidHom.comp f.toMonoidHom
-  change N u.det ≤ B ^ finrank ℂ L
-  rw [End.det_eq_prod_roots_charpoly_of_splits (splits _), map_multiset_prod,
+  rw [End.det_eq_prod_roots_charpoly_of_splits (splits _), map_multiset_prod f,
     ← u.charpoly_natDegree, ← card_roots_eq_natDegree]
-  refine Multiset.prod_map_le_pow_card (fun α _ ↦ norm_nonneg (f α)) fun α hα ↦ ?_
+  refine u.charpoly.roots.norm_prod_map_le_pow_card f fun α hα ↦ ?_
   obtain ⟨z, hz⟩ := ((End.hasEigenvalue_iff_isRoot_charpoly u α).2
     (Polynomial.isRoot_of_mem_roots hα)).exists_hasEigenvector
   exact h_eigen α z hz
@@ -679,17 +678,13 @@ private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one
   obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
       ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
     DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
-  have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-      (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
+  have h_image : ((Λ * liftCompression U ϑ) (c • z) : (D.descentPair ϑ j).FormV) ∈
+      integralForms ιp :=
     -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
     hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
       (hU.isOrthogonalToFalseLifts ϑ (c • z))
-  have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
-    hz.apply_eq_smul
-  have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-      (D.descentPair ϑ j).FormV) = α • c • z.val := by
-    rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
-    rfl
+  have h_eigen : (Λ * liftCompression U ϑ) (c • z) = α • c • z := by
+    rw [map_smul, hz.apply_eq_smul, smul_comm α c]
   rw [h_eigen] at h_image
   -- The place `ιp` is `ι` followed by the isometric inclusion of `ℚ̄_l` into `ℂ_l`.
   have h_norm : ‖algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime] (ι.iso α)‖ ≤ 1 := h_least α h_image
