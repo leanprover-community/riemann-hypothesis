@@ -150,7 +150,7 @@ lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : S
 
 /-- Choose distinct finite primes outside `S` whose Frobenius elements lie in prescribed nonempty
 open subsets of the absolute Galois group, one prime for each index in a finite family. -/
-lemma chebotarev_family {ι : Type} [Finite ι] {W : ι → Set Gal(Ω/K)}
+lemma chebotarev_family {ι : Type*} [Finite ι] {W : ι → Set Gal(Ω/K)}
     (hW : ∀ i, IsOpen (W i)) (hW_ne : ∀ i, (W i).Nonempty) {S : Set (FinPlace K)} (hS : S.Finite) :
     ∃ (v : ι → FinPlace K) (A : ι → ClosurePlace) (σ : ι → Gal(Ω/K)),
       Function.Injective v ∧ ∀ i, v i ∉ S ∧ IsPlaceOver (A i) (v i) ∧ σ i ∈ W i ∧
