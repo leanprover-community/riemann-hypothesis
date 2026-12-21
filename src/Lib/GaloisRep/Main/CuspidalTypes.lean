@@ -329,7 +329,7 @@ section MultiplicityFreeSum
 open Matrix New Period Metric Filter Submodule Polynomial
 
 /-- Let `f` and `f'` be algebra maps from a product of matrix algebras `∏ M_{d i}(k)` to matrix
-algebras, with `k` algebraically closed of characteristic `0`. If `f` kills no block unit
+algebras, with `k` a field of characteristic `0`. If `f` kills no block unit
 `piMatrixUnit i` (the matrix unit `E₀₀` in factor `i`, zero in the other factors) and every
 `f' (piMatrixUnit i)` has trace `1`, then `f'` is a retract of `f`: some `B` with a left inverse `C`
 satisfies `f z * B = B * f' z` for all `z`. -/
