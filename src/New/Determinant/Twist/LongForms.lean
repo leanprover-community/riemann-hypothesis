@@ -235,10 +235,8 @@ lemma heightLe_chainDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist} (h
 
 section LowerBound
 
-variable {n : ℕ} {y : Fin n → D.targetForms} {δ c : ℝ} (hy : LinearIndependent ℂ y)
-include hy
+variable {n : ℕ} {y : Fin n → D.targetForms} {δ c : ℝ}
 
-omit hy in
 /-- Product-formula lower bound for a family `y` completed to a basis of `D.targetForms` by
 auxiliary forms `z : Fin n' → D.targetForms` for `γ`: if `θ` has small ratios, the inverse
 squared norms of `γ ∘ θ` have height at most `D.b`, and the twisted volume ratio
@@ -272,7 +270,6 @@ private lemma covolume_add_index_nonneg_of_auxiliary_extension
     (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
     hz_short h_auxiliary_scalar_height h_chain_ratio_height
 
-omit hy in
 /-- If `θ` has small ratios and `‖γ ϑ‖` is `(ϑ.normQ) ^ (e / 2)` times the product of the turn
 ratios `D.turnRatio i j ϑ` over `i, j < D.m`, then the family `ι ↦ (‖γ (θ ι)‖ ^ 2)⁻¹` has height
 at most `D.b`. -/
@@ -285,6 +282,9 @@ private lemma heightLe_inv_norm_sq_of_hasSmallRatios {θ : PrimePadicIso → D.M
   refine ((h_small_ratios.heightLe_inv_rpow_mul_prod_turnRatio e).pow 2).mono (mod_cast h_cost)
     fun ι ↦ le_of_eq ?_
   rw [hγ_norm, Pi.pow_apply, inv_pow]
+
+variable (hy : LinearIndependent ℂ y)
+include hy
 
 /-- The covolume bound with the cost of each of the `d - n` auxiliary forms made explicit.
 Here `d = D.targetDim`, and every independent family with index at most `δ` and covolume at most
