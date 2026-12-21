@@ -25,8 +25,7 @@ is crystalline when the linear Frobenius operators are trivial on inertia.
 
 ## Main definitions and results
 
-* `New.Period.fontaine_regularity`, `New.Period.IsAdmissible.exists_basis`: regularity of `B`; bases
-  of fixed elements.
+* `New.Period.IsAdmissible.exists_basis`: regularity of `B` gives a basis of fixed elements.
 * `New.Period.IsAdmissible.of_jointly_injective`, `New.Period.IsKilledBy.of_jointly_injective`:
   subobjects of finite sums.
 * `New.Period.linearFrob_apply`, `New.Period.linearFrob_mul`,
@@ -151,23 +150,6 @@ private lemma dvd_of_fixed_ratio (hF : nearOne Γ ≤ F) ⦃a b : Bmax⦄ (hb : 
   obtain ⟨f, n, c, hc⟩ := exists_witt_ratio hb <| nhds_one_le_map_nearOne Γ <|
     hF (h.mono fun _ hg ↦ (mul_comm _ _).trans (hg.trans (mul_comm _ _)))
   exact ((BPlus.isUnit_p.pow n).map (algebraMap BPlus Bmax)).dvd_mul_left.mp (by simp [hc])
-
-/-- Part of Fontaine's regularity of `B = Bmax` (fixed fractions lie in `B`). Let
-`nearOne Γ ≤ F`, let `w : ι →₀ Bmax` and `b ≠ 0` in `Bmax`. If the fraction `w / b` is fixed
-along `F`, in the sense that `b • g w = (g b) • w` for `F`-almost all `g` (acting through
-`toGp`), then `w = b • a` for some `a` fixed by `F`-almost all `g`. -/
-lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax) (hb : b ≠ 0)
-    (h_ratio : ∀ᶠ g : Γ in F, b • toGp g • w = (toGp g • b) • w) :
-    ∃ a : ι →₀ Bmax, w = b • a ∧ ∀ᶠ g : Γ in F, toGp g • a = a := by
-  obtain ⟨a, rfl, -⟩ := TauCeti.exists_smul_eq_of_eventually_mapRange_eq
-    (ρ := fun g ↦ MulSemiringAction.toRingHom (Gp p) Bmax (toGp g))
-    (dvd_of_fixed_ratio hF) w hb h_ratio
-  refine ⟨a, rfl, h_ratio.mono fun g hg ↦ Finsupp.ext fun i ↦ ?_⟩
-  -- Cancel `b` and `toGp g • b` in `hg`, coordinate by coordinate.
-  have hgb : toGp g • b ≠ 0 := (smul_ne_zero_iff_ne _).mpr hb
-  have hg_i : b * (toGp g • b * toGp g • a i) = b * (toGp g • b * a i) := by
-    simpa [mul_left_comm b] using DFunLike.congr_fun hg i
-  simpa [hb, hgb] using hg_i
 
 include hF in
 /-- Let `hF : nearOne Γ ≤ F`. Let `W` be a submodule of the free `Bmax`-module `ι →₀ Bmax` that is
