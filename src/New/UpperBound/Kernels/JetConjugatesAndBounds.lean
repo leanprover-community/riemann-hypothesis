@@ -447,6 +447,33 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
 
 namespace New.Parameters.IsJetConjugation
 
+/-- On a standard space `V`, a jet conjugation `L` sends the integral vacuum `intVacuum V` to a
+scalar multiple `a` of a unit vacuum `V.ω (1, scalarFin n u) V.vacElem`, with
+`‖a‖ ≤ exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n`. -/
+private lemma exists_map_intVacuum_eq_smul_and_norm_le {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ}
+    {b : 𝔸f (E P s)} {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V}
+    (hL : IsJetConjugation V σ t b L) [hV : V.IsStd] :
+    ∃ (a : ℂ) (u : unitary (𝔸f (E P s))),
+      L (intVacuum V) = a • V.ω (1, scalarFin n u) V.vacElem ∧
+      ‖a‖ ≤ exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n := by
+  obtain ⟨c, u, h_vac : L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem, -⟩ :=
+    hL.scalesTranslations.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
+  obtain rfl : ε = 1 := hV.signs_eq_one
+  let a : ℂ := σ (P.vacuumScale s ^ card n) * c
+  have h_mem : intVacuum V ∈ V.finitePart := V.finitePart.smul_mem _ V.vacElem_mem_finitePart
+  have h_image : L (intVacuum V) = a • V.ω (1, scalarFin n u) V.vacElem := by
+    simp [a, intVacuum, h_vac, smul_smul]
+  have h_value (w : n → 𝔸f (E P s)) :
+      ‖L (intVacuum V) (finVec w)‖ ≤ exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n := by
+    obtain ⟨w', rfl⟩ := hL.scalesTranslations.isUnit.smul_bijective.surjective w
+    simpa only [← hL.map_apply_finVec h_mem] using norm_gal_intVacuum_le σ
+  have ha : ‖a‖ ≤ exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n := by
+    have h_norm : ‖V.dataInner (L (intVacuum V)) (L (intVacuum V))‖ ≤
+        (exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n) ^ 2 := norm_dataInner_self_le h_value
+    exact (sq_le_sq₀ (norm_nonneg a) (by positivity)).1 (by simpa [h_image, sq] using h_norm)
+  exact ⟨a, u, h_image, ha⟩
+
 /-- Let `V` be a standard space of rank `n` (all signs `+1`, the point the identity matrix), and
 let the `σ`-semilinear map `L` conjugate jets by `σ` at the scale `t`, scaling finite translations
 by `b`. Then every value of `L ϱ(x) ω(g) (intVacuum V)`, for finite `x` and `g`, has norm at most
@@ -462,25 +489,11 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
     (x : n → 𝔸f (E P s)) (g : Gf (E P s) n) (y : n → 𝔸 (E P s)) :
     ‖L (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V))) y‖ ≤
       exp (P.constantBound * (P.q₁ s * card n + 1) ^ 2) := by
-  -- `L (intVacuum V)` is `a` times a unit vacuum. So `‖a‖²` is its squared norm, which its values
-  -- at finite points bound, and the values of unit vacua are bounded by `norm_omega_vac_le`.
-  obtain ⟨c, u, h_vac : L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem, -⟩ :=
-    hL.scalesTranslations.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
+  obtain ⟨a, u, h_image, ha⟩ := hL.exists_map_intVacuum_eq_smul_and_norm_le
   obtain rfl : ε = 1 := hV.signs_eq_one
-  let a : ℂ := σ (P.vacuumScale s ^ card n) * c
   -- `C` is a summand of `P.constantBound`.
   let C : ℕ := P.vacuumBoundConst
   have h_mem : intVacuum V ∈ V.finitePart := V.finitePart.smul_mem _ V.vacElem_mem_finitePart
-  have h_image : L (intVacuum V) = a • V.ω (1, scalarFin n u) V.vacElem := by
-    simp [a, intVacuum, h_vac, smul_smul]
-  have h_value (w : n → 𝔸f (E P s)) :
-      ‖L (intVacuum V) (finVec w)‖ ≤ exp (C * P.q₁ s ^ 2) ^ card n := by
-    obtain ⟨w', rfl⟩ := hL.scalesTranslations.isUnit.smul_bijective.surjective w
-    simpa only [← hL.map_apply_finVec h_mem] using norm_gal_intVacuum_le σ
-  have ha : ‖a‖ ≤ exp (C * P.q₁ s ^ 2) ^ card n := by
-    have h_norm : ‖V.dataInner (L (intVacuum V)) (L (intVacuum V))‖ ≤
-        (exp (C * P.q₁ s ^ 2) ^ card n) ^ 2 := norm_dataInner_self_le h_value
-    exact (sq_le_sq₀ (norm_nonneg a) (by positivity)).1 (by simpa [h_image, sq] using h_norm)
   have h_rank : (card n * P.q₁ s ^ 2 : ℝ) ≤ (P.q₁ s * card n + 1) ^ 2 := by
     have h_sq : (card n : ℝ) ≤ card n ^ 2 := mod_cast Nat.le_self_pow two_ne_zero _
     calc (card n * P.q₁ s ^ 2 : ℝ) ≤ (P.q₁ s * card n) ^ 2 := by grw [mul_pow, ← h_sq, mul_comm]
