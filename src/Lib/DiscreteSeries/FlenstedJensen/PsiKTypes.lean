@@ -170,7 +170,6 @@ theorem integral_weightMinors_mul_conj {o : n → ℤ} (ho : Function.Injective 
       (fun g : Unit → USign ε ↦ ∏ τ, weightMinors w (a * g τ)) ε :=
     isHolOfWeight_weightMinors ho a (fun _ ↦ hw) ha
   simpa using h_hol.integral_mul_conj_weightMinors ho hw
-    (by fun_prop (disch := simp [ha, GeneralLinearGroup.det_ne_zero]))
 
 /-- Let `l = 2λ` be a parameter of gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let c_λ = `l.dsCoeff`, c_λ(g) = Ξ(a, a⁻¹g) with a the
