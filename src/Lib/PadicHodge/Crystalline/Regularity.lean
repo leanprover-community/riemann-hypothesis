@@ -114,7 +114,7 @@ lemma coeffEnd_tmul (a : R) (b : Bmax) (x : T) : coeffEnd R T a (b ⊗ₜ x) = b
 /-- Let K be algebraically closed of characteristic 0 and φ: K[X] → A a ring homomorphism with
 φ(X)^n = 1 for some n > 0. If φ(Q) = 0, then φ(P) = 0 for every P vanishing at all roots of
 Q. -/
-lemma map_eq_zero_of_roots {K A : Type*} [Field K] [IsAlgClosed K] [CharZero K] [Ring A]
+lemma map_eq_zero_of_roots {K A : Type*} [Field K] [IsAlgClosed K] [CharZero K] [Semiring A]
     (φ : K[X] →+* A) {P Q : K[X]} (h_unity : ∃ n > (0 : ℕ), φ X ^ n = 1) (hQ : φ Q = 0)
     (h_roots : ∀ x : K, Q.IsRoot x → P.IsRoot x) :
     φ P = 0 := by
