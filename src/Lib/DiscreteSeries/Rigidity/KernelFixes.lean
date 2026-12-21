@@ -265,8 +265,8 @@ theorem exists_integration_by_parts :
   · -- a complex matrix is `Y₁ + I • Y₂` with `Y₁`, `Y₂` in the real Lie algebra
     rw [eq_unitaryLiePart_add_I_smul ε Y]
     -- expand both sides by linearity and use `h_real` on `Y₁` and `Y₂`
-    simp [↓map_add, P, integratedRep, h_int, h_real, strongIntegral_apply]
-    abel
+    simpa [↓map_add, P, integratedRep, h_int, h_real, strongIntegral_apply, smul_add] using
+      add_comm _ _
 
 /-- Let `l = 2λ` have gap `500 n³ + A`, let `e_λ = l.dsKernel`, and let `π` be a representation of
 `U(diag ε)` on `X` with `IsUnitaryRep A π B` (strongly continuous, `‖π g‖ ≤ C‖g‖^A`, `B` hermitian,
