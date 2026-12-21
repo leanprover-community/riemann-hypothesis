@@ -53,15 +53,13 @@ namespace New
 
 section Tensors
 
-variable {Φ R : Type} [CommRing R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
-
 /-- The strictly increasing sequences of length `h` in `Fin N`. -/
 abbrev IncreasingMap (N h : ℕ) : Type := {f : Fin h → Fin N // StrictMono f}
 
 /-- The Cauchy–Binet formula as a sum over increasing sequences: the determinant of the product of
 an `h × N` and an `N × h` matrix is the sum, over the increasing sequences `I` of length `h`, of
 the products of the two minors at `I`. -/
-lemma det_mul_eq_sum_increasing {N h : ℕ}
+lemma det_mul_eq_sum_increasing {R : Type*} [CommRing R] {N h : ℕ}
     (A : Matrix (Fin h) (Fin N) R) (B : Matrix (Fin N) (Fin h) R) :
     (A * B).det =
       ∑ I : IncreasingMap N h, (A.submatrix id I.val).det * (B.submatrix I.val id).det := by
@@ -70,6 +68,8 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
   exact Fintype.sum_equiv
     (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
     _ _ fun _ ↦ rfl
+
+variable {Φ R : Type} [CommRing R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
 
 /-- Rewriting the `h × h` matrix `(s, t) ↦ ∑ a, c s a • X (⟨τ, a⟩, t)` as the product of
 `c.submatrix id (rowEquivFin n τ).symm` (mapped into `MatrixPoly`) and the `rankAt n τ × h` matrix
