@@ -8,10 +8,9 @@ public import Lib.Weil.Fock.OscillatorPair
 public import Lib.Weil.Periods.Grading
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
-import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.Weil.MixedModel.ThetaInvariance
+import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 
 /-!
 # Laws of the Weil action of a pair: translations, real points, levels, rational maps
@@ -359,133 +358,24 @@ lemma continuous_realPairWeil :
   simp only [realPairWeil_apply_apply]
   fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero, zpow_ne_zero])
 
-/-- Let the isometry `u` of signs `s` be block diagonal for the partition of the indices by sign
-(it lies in `New.blockDiagAlg s`, the matrices that commute with the sign matrix). Then its
-determinant is the product, over the signs `σ`, of its principal minors on the indices of
-sign `σ`. -/
-lemma det_eq_prod_principalMinor {u : USign s}
-    (hu : (u : Matrix n n ℂ) ∈ blockDiagAlg s) :
-    (u : Matrix n n ℂ).det = ∏ σ : ℤˣ, principalMinor u (s · = σ) := by
-  -- `u` is block diagonal, hence block triangular, for the partition of the indices by sign.
-  have h_tri : BlockTriangular (u : Matrix n n ℂ) s :=
-    fun i j h_lt ↦ mem_blockDiagAlg.mp hu i j h_lt.ne'
-  exact h_tri.det_fintype
-
-/-- A right factor preserving the sign blocks multiplies the principal minor on each block. -/
-private lemma principalMinor_mul_blockDiag {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    {B : Matrix ι ι ℂ} (hB : B ∈ blockDiagAlg ε) (M : Matrix ι ι ℂ) (σ : ℤˣ) :
-    principalMinor (M * B) (ε · = σ) = principalMinor M (ε · = σ) * principalMinor B (ε · = σ) :=
-  principalMinor_mul fun _ j k _ hj hk ↦
-    .inr (mem_blockDiagAlg.1 hB j k fun h ↦ hj (h.trans hk))
-
-namespace Fock
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {u : USign ε}
-  (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε)
-include hu
-
-/-- For a block diagonal isometry `u = diag(γ, z)` of the form with signs `ε` (`z` is the block on
-the negative coordinates), the multiplier of the real Weil representation is `det z⁻¹`. -/
-lemma realMultiplier_of_mem_blockDiagAlg :
-    realMultiplier u = (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ := by
-  -- The multiplier is the negative minor of `u⁻¹`, and minors of block diagonal matrices multiply.
-  rw [realMultiplier, ← U.principalMinor_coe_inv]
-  apply eq_inv_of_mul_eq_one_left
-  rw [← principalMinor_mul_blockDiag hu, show (↑u⁻¹ : Matrix ι ι ℂ) * ↑u = 1 from u.val.inv_mul,
-    principalMinor_one]
-
-/-- A block diagonal isometry is a unitary matrix, so it preserves the Gaussian `realVac`, which
-depends on `y` only through `star y ⬝ᵥ y`. -/
-lemma realVac_mulVec_of_mem_blockDiagAlg (y : ι → ℂ) :
-    realVac ((u : Matrix ι ι ℂ) *ᵥ y) = realVac y := by
-  have h_unitary : (u : Matrix ι ι ℂ)ᴴ * 1 * (u : Matrix ι ι ℂ) = 1 :=
-    mem_unitaryGroupOf_iff.1 (Subgroup.mem_subgroupOf.1 (mem_maxCompactU.2 hu))
-  rw [mul_one] at h_unitary
-  rw [realVac, realVac, star_mulVec, dotProduct_mulVec, vecMul_vecMul, h_unitary, vecMul_one]
-
-/-- Let `u = diag(γ, z)` be a block diagonal isometry of the form with signs `ε`, with `γ` on the
-positive and `z` on the negative coordinates. The real Weil representation of `u` acts on the Fock
-vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitution
-`X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
-This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
-*Harmonic Analysis in Phase Space*).
-
-This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
-with the generalized unit disk* ((1.9b), p. 39)][davidson1987]. -/
-lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
-    realWeil u (polyVector ε P) =
-      (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •
-        polyVector ε (aeval (fun i : ι ↦ ∑ j : ι,
-          (if ε i = 1 then (u : Matrix ι ι ℂ) j i else (↑u⁻¹ : Matrix ι ι ℂ) i j) • X j) P) := by
-  -- The isometry `u` preserves the Gaussian, so it acts by its multiplier times the substitution
-  -- `y ↦ u⁻¹ y`; compare the values at `y`.
-  let A (i j : ι) : ℂ := if ε i = 1 then (u : Matrix ι ι ℂ) j i else (↑u⁻¹ : Matrix ι ι ℂ) i j
-  have h_inv : (↑u⁻¹ : Matrix ι ι ℂ) = (u : Matrix ι ι ℂ)ᴴ :=
-    (Matrix.coe_units_inv u.val).trans (maxCompactU.coe_inv ⟨u, mem_maxCompactU.2 hu⟩)
-  have h_gauss (y : ι → ℂ) : realVac (u • y) = realVac y :=
-    realVac_mulVec_of_mem_blockDiagAlg hu y
-  -- The coordinate of `u⁻¹ y` is conjugated at a positive index, where `conj uᴴ = uᵀ`.
-  have h_coord (y : ι → ℂ) (i : ι) :
-      holomorphicCoord ε (u⁻¹ • y) i = ∑ j : ι, A i j * holomorphicCoord ε y j := by
-    have h_term (j : ι) : A i j * holomorphicCoord ε y j =
-        if ε i = 1 then star ((↑u⁻¹ : Matrix ι ι ℂ) i j * y j)
-        else (↑u⁻¹ : Matrix ι ι ℂ) i j * y j := by
-      simp only [A, h_inv]
-      by_cases h_sign : ε j = ε i
-      · by_cases hi : ε i = 1 <;> simp [holomorphicCoord_eq, h_sign, hi]
-      · simp [mem_blockDiagAlg.1 hu j i h_sign]
-    have h_smul : (u⁻¹ • y) i = ∑ j : ι, (↑u⁻¹ : Matrix ι ι ℂ) i j * y j := rfl
-    simp only [h_term, Finset.sum_ite_irrel, ← star_sum, ← h_smul]
-    simp only [holomorphicCoord_eq, Pi.star_apply]
-  have h_value (y : ι → ℂ) : polyVector ε P (u⁻¹ • y) =
-      polyVector ε (aeval (fun i : ι ↦ ∑ j : ι, A i j • X j) P) y := by
-    rw [polyVector_apply, polyVector_apply, ← h_gauss (u⁻¹ • y), smul_inv_smul, funext (h_coord y),
-      ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply]
-    simp only [map_sum, map_smul, aeval_X, smul_eq_mul]
-  have h_delta : (realAction ε).Δ u = realMultiplier u := rfl
-  ext y
-  rw [weilRep_apply_of_vacuum_smul _ _ _ h_gauss, h_delta, Heisenberg.IsVacuum.smul_apply,
-    ← realMultiplier_of_mem_blockDiagAlg hu, h_value]
-
-end Fock
-
-/-- The Kronecker product of matrices that are block diagonal for the signs `s'` and `s` is block
-diagonal for the product signs `New.homSigns s s'`. -/
-private lemma kronecker_mem_blockDiagAlg {A : Matrix n' n' ℂ} {B : Matrix n n ℂ}
-    (hA : A ∈ blockDiagAlg s') (hB : B ∈ blockDiagAlg s) :
-    A ⊗ₖ B ∈ blockDiagAlg (homSigns s s') := by
-  refine mem_blockDiagAlg.2 fun ⟨a, b⟩ ⟨i, j⟩ h_sign ↦ ?_
-  by_cases h_row : s' a = s' i
-  · have h_col : s b ≠ s j := fun h_col ↦ h_sign (by simp [pairSign, h_row, h_col])
-    simp [mem_blockDiagAlg.1 hB b j h_col]
-  · simp [mem_blockDiagAlg.1 hA a i h_row]
-
-/-- For finite index types `n` and `n'` with signs `s` and `s'`, an element `x` of
-`U (signMatrix s)`, and an element `y` of `U (signMatrix s')` that is block diagonal for `s'`, the
-real multiplier of `pairHom s' s (x, y)` is
-`(det x⁻) ^ p' * (det x⁺) ^ q' / ((det y⁻) ^ p * (det y⁺) ^ q)`, where `det x⁺`, `det x⁻` are the
-principal minors of `x` on the `+1` and `-1` signs of `s` (and similarly for `y` and `s'`), and
-`(p, q)`, `(p', q')` are the counts of `+1` and `-1` signs of `s` and `s'`. -/
-private lemma realMultiplier_pairHom (x : U (signMatrix s)) (y : U (signMatrix s'))
-    (hy : (y : Matrix n' n' ℂ) ∈ blockDiagAlg s') :
-    realMultiplier (pairHom s' s (x, y)) =
-      principalMinor x (s · = -1) ^ card {i : n' // s' i = 1} *
-        principalMinor x (s · = 1) ^ card {i : n' // s' i = -1} /
-        (principalMinor y (s' · = -1) ^ card {i : n // s i = 1} *
-          principalMinor y (s' · = 1) ^ card {i : n // s i = -1}) := by
-  -- `realMultiplier` is the negative minor of `(y ⊗ₖ x⁻¹ᵀ)⁻¹`, that of `1 ⊗ₖ xᵀ` divided by that of
-  -- `y ⊗ₖ 1`.
-  have hy_mem : (y : Matrix n' n' ℂ) ⊗ₖ 1 ∈ blockDiagAlg (homSigns s s') :=
-    kronecker_mem_blockDiagAlg hy (one_mem _)
-  have hy_ne : principalMinor ((y : Matrix n' n' ℂ) ⊗ₖ 1) (homSigns s s' · = -1) ≠ 0 := by
-    simpa [pairHom] using U.principalMinor_sign_ne_zero (-1) (pairHom s' s (1, y))
-  rw [realMultiplier, ← U.principalMinor_coe_inv,
-    eq_div_of_mul_eq hy_ne (principalMinor_mul_blockDiag hy_mem _ (-1)).symm]
-  -- Group the rows and the columns by their sign.
-  simp [← map_inv, ← mul_kronecker_mul, principalMinor_kronecker_one, one_kronecker,
-    principalMinor_blockDiagonal, pairHom, pairSign,
-    ← prod_fiberwise' s fun c ↦ principalMinor y (s' · * c = -1),
-    ← prod_fiberwise' s' fun c ↦ principalMinor x (c * s · = -1)]
+/-- Pointwise agreement between `realWeil` and `TauCeti.Fock.weilRep` on polynomial vectors,
+for matching sign functions and matrices. -/
+private lemma realWeil_polyVector_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {ε ε' : ι → ℤˣ} (hε : ε = ε') {u : USign ε} {u' : TauCeti.Fock.unitaryGroup ε'}
+    (hu : (u : Matrix ι ι ℂ) = (u' : GL ι ℂ)) (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
+    realWeil u (polyVector ε P) x =
+      TauCeti.Fock.weilRep ε' u' (TauCeti.Fock.polyVector ε' P) x := by
+  subst hε
+  have hdet : (TauCeti.Fock.negBlock ε ((u' : GL ι ℂ) : Matrix ι ι ℂ)).det =
+      principalMinor (u : Matrix ι ι ℂ) (ε · = -1) :=
+    congrArg det (Matrix.ext fun i j ↦
+      (TauCeti.Fock.negBlock_apply ..).trans (congrFun (congrFun hu.symm i) j))
+  rw [weilRep_apply_eq_integral, TauCeti.ReproducingModel.weilRep_apply]
+  simp only [realAction, realMultiplier, TauCeti.Fock.multiplier_apply, hdet,
+    measure_eq_normalizedVolume, gaussian_eq_realVac, polyVector_apply,
+    TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord, TauCeti.Fock.smul_def,
+    unitary_smul_eq_mulVec, hu, TauCeti.Fock.heisenbergDatum_apply,
+    TauCeti.Fock.signMatrix_eq_diagonal, realHeisenberg, signMatrix]
 
 /-- The maximal compact subgroups act by a substitution and the character of the vacuum. Let `x`,
 `y` be block diagonal for the signs `s`, `s'` of signatures `(p, q)`, `(p', q')`. The scalar
@@ -510,38 +400,38 @@ lemma realPairWeil_polyVector {x : GInf E s} {y : GInf E s'}
         (aeval (fun ((w, a, b) : NumberField.InfinitePlace E × n' × n) ↦ ∑ i : n', ∑ j : n,
           (if s' a = s b then (y w : Matrix n' n' ℂ) i a * (↑(x w)⁻¹ : Matrix n n ℂ) b j
             else (↑(y w)⁻¹ : Matrix n' n' ℂ) a i * (x w : Matrix n n ℂ) j b) • X (w, i, j)) P) := by
-  -- The point `pairHomInf (x, y)` is block diagonal, so it acts by its multiplier times a
-  -- substitution (`realWeil_polyVector_of_mem_blockDiagAlg`). Compute both from `x` and `y`.
-  have h_place (w : NumberField.InfinitePlace E) :
-      (y w : Matrix n' n' ℂ) ⊗ₖ (x w : Matrix n n ℂ)⁻¹ᵀ ∈ blockDiagAlg (homSigns s s') :=
-    kronecker_mem_blockDiagAlg (hy w) (mem_blockDiagAlg.2 fun i j h_sign ↦
-      mem_blockDiagAlg.1 (blockDiagAlg.inv_mem (hx w)) j i h_sign.symm)
-  have h_mem : ↑(pairHomInf (x, y)) ∈ blockDiagAlg (realSigns E (homSigns s s')) := by
-    refine mem_blockDiagAlg.2 fun ⟨w, c⟩ ⟨w', c'⟩ h_sign ↦ ?_
-    have h_zero : ((y w : Matrix n' n' ℂ) ⊗ₖ (x w : Matrix n n ℂ)⁻¹ᵀ) c c' = 0 :=
-      mem_blockDiagAlg.1 (h_place w) c c' h_sign
-    simpa [pairHomInf, pairHom, blockDiagonal_apply] using fun _ ↦ mul_eq_zero.1 h_zero
-  have hΔ (w : NumberField.InfinitePlace E) : realMultiplier (pairHom s' s (x w, y w)) =
-      principalMinor (x w) (s · = -1) ^ card {i : n' // s' i = 1} *
-        principalMinor (x w) (s · = 1) ^ card {i : n' // s' i = -1} /
-        (principalMinor (y w) (s' · = -1) ^ card {i : n // s i = 1} *
-          principalMinor (y w) (s' · = 1) ^ card {i : n // s i = -1}) :=
-    realMultiplier_pairHom (x w) (y w) (hy w)
-  -- The multiplier of `pairHomInf (x, y)` is the product of those at the places.
-  have h_multiplier : realMultiplier (pairHomInf (x, y)) =
-      ∏ w : NumberField.InfinitePlace E, realMultiplier (pairHom s' s (x w, y w)) :=
-    realMultiplier_blockU _
-  rw [realPairWeil_apply_apply, realWeil_polyVector_of_mem_blockDiagAlg h_mem,
-    ← realMultiplier_of_mem_blockDiagAlg h_mem, h_multiplier, smul_smul, ← prod_mul_distrib]
-  congrm (∏ w, ?_) • polyVector _ (aeval (fun c ↦ ?_) P)
-  · -- The determinants of `x w` and `y w` are products of their two principal minors.
-    rw [hΔ]
-    simp [det_eq_prod_principalMinor, hx, hy, mul_zpow, zpow_sub₀, U.principalMinor_sign_ne_zero]
-    ring
-  · -- Only the variables at the place of `c` occur; there the entries are those of `y ⊗ₖ x⁻¹ᵀ`
-    -- and of its inverse.
-    rw [← map_inv]
-    simp [pairHom, pairHomInf, pairSign, blockDiagonal_apply, sum_prod_type, mul_eq_one_iff_eq_inv]
+  -- Identify `realPairWeil γ γ' (x, y)` with `TauCeti.Fock.piPairWeil` at `(y, x)` and `(γ, -γ')`.
+  let p := (fun w ↦ toTauCetiUnitary (y w), fun w ↦ toTauCetiUnitary (x w))
+  have hε : realSigns E (homSigns s s') =
+      TauCeti.Fock.blockSign (NumberField.InfinitePlace E) (TauCeti.pairSigns s' s) :=
+    funext fun ⟨_, _, _⟩ ↦ by
+      simp [homSigns, pairSign, TauCeti.Fock.blockSign, TauCeti.pairSigns_apply]
+  have h_mat : (pairHomInf (x, y)).val.val =
+      (TauCeti.Fock.piPairHom s' s (NumberField.InfinitePlace E) p).val.val := by
+    ext ⟨w, a, b⟩ ⟨w', i, j⟩
+    simp [pairHomInf, TauCeti.Fock.piPairHom_apply, pairHom, toTauCetiUnitary, p]
+  have h_char : (∏ w : NumberField.InfinitePlace E,
+      (y w).val.val.det ^ γ w * ((x w).val.val.det ^ γ' w)⁻¹) =
+      (TauCeti.Fock.piPairCharacter s' s (NumberField.InfinitePlace E) γ (-γ') p : ℂ) := by
+    simp [TauCeti.Fock.piPairCharacter_apply, TauCeti.Fock.pairCharacter_apply,
+      toTauCetiUnitary, p]
+  ext z
+  rw [realPairWeil_apply_apply, Heisenberg.IsVacuum.smul_apply]
+  dsimp only
+  rw [h_char, realWeil_polyVector_apply_eq hε h_mat, ← TauCeti.ReproducingModel.smul_apply,
+    ← Pi.smul_apply, ← FunLike.coe_smul, ← TauCeti.Fock.piPairWeil_def,
+    TauCeti.Fock.piPairWeil_polyVector_of_signBlocks _ γ (-γ') p
+      (fun w ↦ mem_blockDiagAlg.1 (hy w)) (fun w ↦ mem_blockDiagAlg.1 (hx w)) P,
+    TauCeti.ReproducingModel.smul_apply, Heisenberg.IsVacuum.smul_apply,
+    TauCeti.Fock.polyVector_apply, polyVector_apply, tauCeti_holomorphicCoord,
+    gaussian_eq_realVac, hε, MvPolynomial.linearSubst_eq_aeval]
+  -- Match the vacuum character exponents and the per-place linear substitution.
+  congrm ?_ * (eval _ (aeval ?_ P) * _)
+  · simp [show (Finset.univ : Finset ℤˣ) = {1, -1} by decide, Nat.card_eq_fintype_card,
+      neg_add_eq_sub, toTauCetiUnitary, p, principalMinor, toSquareBlock_def]
+  · funext ⟨w, a, b⟩
+    simp [Fintype.sum_prod_type, apply_ite C, Finset.sum_ite_eq, ← smul_eq_C_mul, smul_smul,
+      toTauCetiUnitary, p]
 
 end
 

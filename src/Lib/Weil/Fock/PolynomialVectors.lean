@@ -28,7 +28,8 @@ with signs ε. On this space U(ε) acts by the Weil representation ω₀ = `New.
   v_Q on v_P, where Q = `New.Fock.weilDeriv` ε Y P.
 
 The action of block diagonal isometries on the v_P by substitution is
-`New.Fock.realWeil_polyVector_of_mem_blockDiagAlg` in `Lib.Weil.DualPair.WeilAction`.
+`TauCeti.Fock.weilRep_polyVector_of_signBlocks`, applied to dual pairs in
+`New.realPairWeil_polyVector` in `Lib.Weil.DualPair.WeilAction`.
 
 Notions from other files:
 * `New.Fock.vacVector`: The Gaussian exp(−|x|²/2) regarded as an element of the Fock space.
