@@ -31,6 +31,8 @@ ideles (`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_k
 `New.idelesPowAt S n` is the group of finite ideles that are `n`-th powers at the places of `S`.
 
 * `New.exists_comp_artinMap`: the existence theorem.
+* `New.IsKummerCharMap`: the additive maps that send an invariant `x` of `Ωˣ` to its Kummer
+  character modulo `m`.
 * `New.exists_kummer_chars`: Kummer characters, and the ideles killed by those of the `S`-units.
 * `New.index_idelesPowAt_eq_prod`: the index factors into the indices at the prescribed places.
 * `New.index_pow_local_le`, `New.index_idelesPowAt_ne_zero_and_le`: bounds on the index of local
@@ -389,6 +391,17 @@ lemma kummerValue_eq_zero_iff_fixes_root {d : ZMod n} {r : DiscreteUnits Ω} {g 
 
 end
 
+/-- A Kummer map: an additive map `κ` from the `G`-invariants of `Ωˣ` to the characters `G → ℤ/m`
+with `ζ ^ κ x g = g r / r` whenever `r ^ m = x` (written additively in `New.DiscreteUnits Ω`), where
+`ζ` is the root of unity of order `m` chosen in `New.rootPowHom`. For `G` the Galois group of `Ω`
+over a field that contains the `m`-th roots of unity, `New.kummerChar` is such a map. -/
+def IsKummerCharMap {G : Type} [Group G] [TopologicalSpace G] [MulSemiringAction G Ω] {m : ℕ}
+    [NeZero m]
+    (κ : (unitsRep : Representation ℤ G (DiscreteUnits Ω)).invariants →+
+      Z1 (Representation.trivial ℤ G (ZMod m))) : Prop :=
+  ∀ (x : (unitsRep : Representation ℤ G (DiscreteUnits Ω)).invariants) (r : DiscreteUnits Ω),
+    m • r = ↑x → ∀ g : G, (rootPowHom Ω m).val ((κ x).val g) = unitsRep g r - r
+
 /-- The Kummer character `κ x` of an element `x` of valuation one vanishes on inertia at a place
 that does not divide `m`. -/
 lemma kummer_eq_zero_of_mem_inertiaGroup
@@ -396,11 +409,9 @@ lemma kummer_eq_zero_of_mem_inertiaGroup
     [MulSemiringAction G Ω] [IsProGalois G K Ω] {m : ℕ} [NeZero m]
     {A : ClosurePlace} {v : FinPlace K}
     {κ : (unitsModule G).H0 →+ Z1 (Representation.trivial ℤ G (ZMod m))}
-    (hκ : ∀ (x : ↥(unitsModule G).H0) (r : DiscreteUnits Ω), m • r = ↑x → ∀ g : G,
-      (rootPowHom Ω m).val ((κ x).val g) = unitsRep g r - r)
-    (h : IsPlaceOver A v) (hm : ↑m ∉ v.asIdeal) (x : ↥(unitsModule G).H0)
-    (hx : A x.val.toMul.val = 1) {g : G} (hg : g ∈ inertiaGroup G A) :
-    (κ x).val g = 0 := by
+    (hκ : IsKummerCharMap κ) (h : IsPlaceOver A v) (hm : ↑m ∉ v.asIdeal)
+    (x : ↥(unitsModule G).H0) (hx : A x.val.toMul.val = 1) {g : G}
+    (hg : g ∈ inertiaGroup G A) : (κ x).val g = 0 := by
   obtain ⟨r, hr⟩ : ∃ r : DiscreteUnits Ω, m • r = x.val := exists_nsmul _ (NeZero.ne m)
   -- `r` is an `m`-th root of `x`, which `g` fixes, so `g` fixes `r`
   have h_fix : unitsRep g r = r :=
@@ -416,15 +427,12 @@ variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] {n : ℕ} [NeZ
 variable (K) in
 include K in
 /-- Let `Γ` be the Galois group of `Ω/K`, where `Ω` is the fixed algebraic closure of `ℚ`, and let
-`Γ` fix the `n`-th roots of unity. Let `ζ` be the root of unity of order `n` chosen in
-`New.rootPowHom`. There is an additive map `κ` from the invariants of `Ωˣ` to the characters
-`Γ → ℤ/n` such that `ζ ^ κ x g = g a / a` whenever `a ^ n = x` (written additively in
-`New.DiscreteUnits Ω`). -/
+`Γ` fix the `n`-th roots of unity. There is a Kummer map (`New.IsKummerCharMap`) from the invariants
+of `Ωˣ` to the characters `Γ → ℤ/n`: the value `g a / a` does not depend on the choice of the root
+`a` of `x`, and it is multiplicative in `x`. -/
 lemma exists_kummer_hom (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) :
     ∃ κ : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants →+
-        Z1 (Representation.trivial ℤ Γ (ZMod n)),
-      ∀ (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) (a : DiscreteUnits Ω),
-        n • a = ↑x → ∀ g : Γ, (rootPowHom Ω n).val ((κ x).val g) = unitsRep g a - a := by
+        Z1 (Representation.trivial ℤ Γ (ZMod n)), IsKummerCharMap κ := by
   -- For each invariant `x`, choose an `n`-th root `root x` and the Kummer cocycle `κ₀ x`.
   choose root κ₀ h_root_pow h_kummer using exists_kummer_cocycle (K := K) h_fix
   -- `κ₀ x` may be computed from any root of `x`, and `root x + root y` is a root of `x + y`; so
@@ -654,19 +662,18 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
 
 /-! ### Kummer theory and the existence theorem -/
 
-/-- Let `Γ`, the Galois group of `Ω/K`, fix the `n`-th roots of unity, and let `ζ` be the root of
-unity of order `n` chosen in `New.rootPowHom`. There is an additive map `κ` from the `Γ`-invariant
-units of `Ω` to the characters `Γ → ℤ/n` such that (a) `ζ ^ κ x g = g a / a` whenever `a ^ n = x`,
-and (b) for `K` totally complex and `S` a finite set of finite places such that `Kˣ` and the ideles
-that are units outside `S` generate the finite ideles and that contains the places above `n` (the
-three unnamed hypotheses, in this order), an idele whose Artin symbol is killed by `κ u` (short for
-`κ (ofBase Γ Ω u)`) for every `S`-unit `u` is a principal idele times an idele that is an `n`-th
-power at each place of `S` and a unit elsewhere. The map is `New.kummerChar`. -/
+/-- Let `Γ`, the Galois group of `Ω/K`, fix the `n`-th roots of unity. There is an additive map `κ`
+from the `Γ`-invariant units of `Ω` to the characters `Γ → ℤ/n` such that (a) `κ` is a Kummer map
+(`New.IsKummerCharMap`), and (b) for `K` totally complex and `S` a finite set of finite places such
+that `Kˣ` and the ideles that are units outside `S` generate the finite ideles and that contains the
+places above `n` (the three unnamed hypotheses, in this order), an idele whose Artin symbol is
+killed by `κ u` (short for `κ (ofBase Γ Ω u)`) for every `S`-unit `u` is a principal idele times an
+idele that is an `n`-th power at each place of `S` and a unit elsewhere. The map is
+`New.kummerChar`. -/
 lemma exists_kummer_chars :
     ∃ κ : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants →+
         Z1 (Representation.trivial ℤ Γ (ZMod n)),
-      (∀ (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) (a : DiscreteUnits Ω),
-        n • a = ↑x → ∀ g : Γ, (rootPowHom Ω n).val ((κ x).val g) = unitsRep g a - a) ∧
+      IsKummerCharMap κ ∧
       ∀ [IsTotallyComplex K] {S : Set (FinPlace K)}, S.Finite →
         principalIdele.range ⊔ idelesUnitOff S = ⊤ →
         (∀ v : FinPlace K, ↑n ∈ v.asIdeal → v ∈ S) →
@@ -682,6 +689,29 @@ end FixedRoots
 end Kummer
 
 universe u_1 u_2 u_3
+
+open TauCeti.ClassFieldTheory in
+/-- The kernel of a finite idele character trivial on principal ideles is the norm group
+of an abelian class field, together with the totally positive principal ideles. -/
+private lemma QZChar.exists_classField_normGroup_eq_ker {K : Type} [Field K] [NumberField K]
+    (ψ : QZChar (𝔸f K)ˣ)
+    (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0) :
+    ∃ V : OpenNormalSubgroup (TauCeti.AbsoluteGaloisGroup K), V.IsAbelianClassFieldLayer ∧
+      TauCeti.GlobalNumberFields.finiteIdeleNormGroupWithTotallyPositiveUnits K (classField K V) =
+        (toHom ψ).ker := by
+  obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker (toHom ψ)
+    (fun x ↦ (mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)) (isOpen_ker ψ)
+  obtain ⟨V, hV_ab, hV⟩ :=
+    (⟨μ.ker, hμ_open⟩ : OpenSubgroup _).exists_absoluteGlobalArtinMap_mem_iff
+  refine ⟨V, hV_ab, ?_⟩
+  ext b
+  rw [← comap_range_ideleClassNormMap_eq_finiteIdeleNormGroupWithTotallyPositiveUnits, mem_comap]
+  change IdeleClassGroup.ofFiniteIdele (𝓞 K) K b ∈
+      (TauCeti.GlobalNumberFields.ideleClassNormMap K (classField K V) :
+        IdeleClassGroup (𝓞 (classField K V)) (classField K V) →* _).range ↔ _
+  rw [← globalNormSubgroup_eq_range_classField K V, ← hV, ← inv_mem_iff,
+    IdeleClassGroup.ofFiniteIdele_apply, ← finiteIdeleArtinMap_apply]
+  exact (congrArg (· = 1) (DFunLike.congr_fun hμ b)).to_iff
 
 section ExistenceTheorem
 
@@ -718,27 +748,9 @@ the kernel of the global Artin map. -/
 private lemma QZChar.apply_eq_zero_of_artinMap_eq_one (ψ : QZChar (𝔸f K)ˣ)
     (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0)
     {a : (𝔸f K)ˣ} (ha : artinMap Γ a = 1) : ψ.val a = 0 := by
-  -- Factor `ψ` through Tau Ceti's global Artin map and extract the abelian class field `L`
-  -- whose norm group on finite ideles is `ker ψ`.
-  obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker (toHom ψ)
-    (fun x ↦ (mem_ker_iff_val_eq_zero ψ _).mpr (hψ_rat x)) (isOpen_ker ψ)
-  obtain ⟨V, hV_ab, hV⟩ :=
-    (⟨μ.ker, hμ_open⟩ : OpenSubgroup _).exists_absoluteGlobalArtinMap_mem_iff
+  obtain ⟨V, hV_ab, hker⟩ := QZChar.exists_classField_normGroup_eq_ker ψ hψ_rat
   set L := classField K V
   have : IsMulCommutative Gal(L/K) := (isAbelianGalois_classField_iff.mpr hV_ab).toIsMulCommutative
-  have hker :
-      TauCeti.GlobalNumberFields.finiteIdeleNormGroupWithTotallyPositiveUnits K L =
-        (toHom ψ).ker := by
-    ext b
-    rw [← comap_range_ideleClassNormMap_eq_finiteIdeleNormGroupWithTotallyPositiveUnits, mem_comap]
-    change IdeleClassGroup.ofFiniteIdele (𝓞 K) K b ∈
-        (TauCeti.GlobalNumberFields.ideleClassNormMap K (classField K V) :
-          IdeleClassGroup (𝓞 (classField K V)) (classField K V) →* _).range ↔ _
-    rw [← globalNormSubgroup_eq_range_classField K V, ← hV, ← inv_mem_iff,
-      IdeleClassGroup.ofFiniteIdele_apply, ← finiteIdeleArtinMap_apply]
-    exact (congrArg (· = 1) (DFunLike.congr_fun hμ b)).to_iff
-  -- Embed `L` into `Ω` over `K` and pull back the faithful character
-  -- `Gal(L/K) ≃* Gal(L/K)^ab ≃* (𝔸f K)ˣ ⧸ ker ψ ↪ ℚ/ℤ`.
   let ι : L →ₐ[K] Ω := IsAlgClosed.lift
   let : Algebra L Ω := ι.toRingHom.toAlgebra
   have : IsScalarTower K L Ω := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
@@ -764,7 +776,6 @@ private lemma QZChar.apply_eq_zero_of_artinMap_eq_one (ψ : QZChar (𝔸f K)ˣ)
       forall_apply_eq_imp_iff]
     exact forall_congr' fun x ↦ by rw [← (algebraMap L Ω).injective.eq_iff, h_act]
   have : IsProGalois (ker χ) L Ω := .of_fixingSubgroup_eq (K := K) hχ_ker
-  -- Since `artinMap Γ a = 1`, `χ ∘ artinMap` kills `a`, so `a` is principal times a norm from `L`.
   obtain ⟨x, y, -, rfl⟩ := (abelianLift_artinMap_eq_one_iff (L := L) χ a).mp (by rw [ha, map_one])
   have h_norm : Units.map (adeleNorm K L) y =
       Units.map (TauCeti.GlobalNumberFields.finiteAdeleNorm K L) y :=
@@ -785,8 +796,6 @@ This is a special case of [Milne, *Class Field Theory*
 lemma exists_comp_artinMap [IsTotallyComplex K] [T1Space C] (θ : (𝔸f K)ˣ →* C) (hθ : Continuous θ)
     (hθ_rat : ∀ x : Kˣ, θ (principalIdele x) = 1) :
     ∃ μ : Γ →* C, Continuous μ ∧ ∀ (x : (𝔸f K)ˣ) (g : Γ), artinMap Γ x = g → μ g = θ x := by
-  -- It is enough that `θ` kills the kernel of `artinMap`. Characters `ψ` with values in `ℚ/ℤ`
-  -- separate closed subgroups from points, and each `ψ` trivial on `Kˣ` kills `ker (artinMap)`.
   refine exists_comp_artinMap_of_ker_le Γ θ hθ fun a (ha : artinMap Γ a = 1) ↦ ?_
   by_contra h_not
   obtain ⟨ψ, hψ, hψa⟩ : ∃ ψ : QZChar (𝔸f K)ˣ, (∀ b ∈ θ.ker, ψ.val b = 0) ∧ ψ.val a ≠ 0 := by
