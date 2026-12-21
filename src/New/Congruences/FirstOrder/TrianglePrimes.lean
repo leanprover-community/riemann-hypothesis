@@ -177,7 +177,7 @@ map of exponent `e`. Suppose the reductions modulo `ℓ` (`reductionModL`) of th
 with `cyclotomicCharMod Ω (ℓ ^ ν) u = 1` has `ψ i u = 0` for all `i` and
 `ψ₀ u = ∏_{k ≠ e} (cyc γ ^ e - cyc γ ^ k)` over the `k < t`. Here `cyc` is
 `cyclotomicCharMod Ω (ℓ ^ ν)` and `Ω` is the algebraic closure of `ℚ`. -/
-lemma exists_separating_element {ν t : ℕ} (γ : Gal(Ω/E)) (e : Fin t) {I : Type}
+lemma exists_separating_element {ν t : ℕ} (γ : Gal(Ω/E)) (e : Fin t) {I : Type*}
     [Fintype I] (ty : I → Fin t) {ψ : I → Gal(Ω/E) → ZMod (ℓ ^ ν)}
     (hψ : ∀ i : I, HasKummerType ν (ty i) (ψ i))
     (h_indep : LinearIndependent (ZMod ℓ) fun i : {i : I | ty i = e} ↦ reductionModL (ψ i))
@@ -293,7 +293,7 @@ lemma evenClasses_eventually_eq_two_nsmul {ν : ℕ} (e : ℕ) {δ g u : Gal(Ω/
 /-- Choice along a well-founded order: if, for every `f` whose values before `j` satisfy `P` with
 their predecessors, some value satisfies `P j` with the values of `f` before `j`, then some function
 satisfies `P` at every index with its values at the earlier ones. -/
-lemma exists_forall_of_wellFoundedLT {J X : Type} [Preorder J] [WellFoundedLT J]
+lemma exists_forall_of_wellFoundedLT {J X : Type*} [Preorder J] [WellFoundedLT J]
     [Nonempty X] {P : ∀ j : J, (Set.Iio j → X) → X → Prop}
     (h_step : ∀ (f : J → X) (j : J),
       (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
@@ -621,7 +621,7 @@ lemma IsNuSplitPlace.prime_pow_dvd_q_sub_one {ν : ℕ} {x : FrobeniusDatum E}
 
 /-- Places of prime norm above distinct primes of the real subfield are distinct from each other and
 from all their conjugates. -/
-lemma isConjApart_of_injective_primeBelowPlus {J : Type} {x : J → FrobeniusDatum E}
+lemma isConjApart_of_injective_primeBelowPlus {J : Type*} {x : J → FrobeniusDatum E}
     (hx : Injective fun j : J ↦ primeBelowPlus (x j).place) :
     IsConjApart fun j : J ↦ (x j).place := by
   refine ⟨.of_comp (f := primeBelowPlus) hx, fun i j hij ↦ ?_⟩
