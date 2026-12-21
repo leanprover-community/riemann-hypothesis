@@ -609,10 +609,8 @@ lemma IsTwistedReduction.pull_picClass_eq_nsmul (hg : IsTwistedReduction hx₀ h
   rw [mul_nsmul, picClass_pull_absFrobenius _ _ x₀.isProjEmbedding.isLinearSystem,
     hx.lineBundle_eq_pull, hx₀.lineBundle_eq_pull]
   -- on underlying schemes, `g` followed by the map to `y'` is the Frobenius followed by `ψ`
-  have h_pull : pull (hx.isGroupBaseChange.pointEquiv (𝟙 x₀.groupScheme ≫ g)).left
-      y'.lineBundle.picClass = pull ((frobeniusTwist π l f).app x₀.groupScheme ≫
-        hx₀.isGroupBaseChange.pointEquiv (𝟙 x₀.groupScheme) ≫ ψ).left y'.lineBundle.picClass := by
-    rw [hg.pointEquiv_comp]
+  have h_pull := congrArg (fun φ ↦ pull φ.left y'.lineBundle.picClass)
+    (hg.pointEquiv_comp (𝟙 x₀.groupScheme))
   simpa [← pull_picClass, pull_comp, hψ, pointEquiv_apply, frobeniusTwist] using h_pull
 
 /-- If `π` and `ψ` are surjective, then so is a twisted reduction `g` of `ψ`, on underlying
