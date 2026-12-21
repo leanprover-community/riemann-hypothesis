@@ -2,7 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 public import TauCeti.LinearAlgebra.Spreading
-public import New.Spanning.Unfolding.Moments
+public import New.Spanning.Unfolding.GoodForms
 public import New.Spanning.Unfolding.SeriesPeriod
 import Lib.DiscreteSeries.Character.FormalDegree
 import New.Determinant.AuxiliaryForms.RegularParameters
