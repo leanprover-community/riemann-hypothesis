@@ -981,7 +981,7 @@ lemma smul_sub_phiInvToBdR_mul_mem_hodgeFil_succ {t : k.galMonoid} {ω : Ainfˣ}
   -- it modulo `hodgeFil 1`. Multiply by `t π ^ n = ω ^ n π ^ n`.
   let π : BdR := phiInvToBdR a (k.frobE a)
   let w : BdR := π ^ (-n) * y
-  have hw : π ^ n * w = y := by simp [w, π, zpow_ne_zero]
+  have hw : π ^ n * w = y := by simp [w, π]
   have hw_int : w ∈ hodgeFil 0 := by
     simpa [w, π] using mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil a (-n)) hy_fil
   have h_fix : t • w - w ∈ hodgeFil 1 := smul_sub_mem_hodgeFil_one_of_mem_valueField ht
