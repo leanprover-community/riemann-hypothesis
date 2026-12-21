@@ -242,13 +242,13 @@ lemma IndexLe.sumElim {y : S → V} {y' : S' → V} {δ δ' : ℝ} (hy : L.Index
   · obtain ⟨⟨u, hu⟩, ⟨u', hu'⟩⟩ := h_carries ι, h_carries' ι
     exact ⟨fromBlocks u 0 0 u', hu.fromBlocks hu'⟩
 
-/-- Let `t` be a finite set of indices, and suppose that for each `s ∈ t` every finite family in the
-set `A s ⊆ V` has index at most `δ`. Then a finite family `y` with all its members in the union of
-these sets has index at most `#t δ`. -/
-lemma indexLe_card_mul {y : S → V} {δ : ℝ} {κ : Type} {A : κ → Set V} (t : Finset κ)
-    (hA : ∀ s ∈ t, ∀ (n : ℕ) (z : Fin n → V), (∀ i : Fin n, z i ∈ A s) → L.IndexLe z δ)
+/-- If every finite family in `A s` has index at most `δ s`, then a finite family covered by
+the sets `A s` for `s ∈ t` has index at most the sum of these bounds. Even if the sets overlap,
+we can assign each vector to just one set containing it. -/
+lemma indexLe_sum {y : S → V} {κ : Type*} {A : κ → Set V} {δ : κ → ℝ} (t : Finset κ)
+    (hA : ∀ s ∈ t, ∀ (n : ℕ) (z : Fin n → V), (∀ i : Fin n, z i ∈ A s) → L.IndexLe z (δ s))
     (hy : ∀ i : S, ∃ s ∈ t, y i ∈ A s) :
-    L.IndexLe y (#t * δ) := by
+    L.IndexLe y (∑ s ∈ t, δ s) := by
   induction t using Finset.cons_induction generalizing S with
   | empty =>
     have : IsEmpty S := ⟨fun i ↦ by simpa using hy i⟩
@@ -258,14 +258,13 @@ lemma indexLe_card_mul {y : S → V} {δ : ℝ} {κ : Type} {A : κ → Set V} (
     classical
     let p (i : S) : Prop := y i ∈ A s
     let f : Fin (Fintype.card {i : S // p i}) ≃ {i : S // p i} := (Fintype.equivFin _).symm
-    have h_mem : L.IndexLe (fun i : {i : S // p i} ↦ y i) δ :=
+    have h_mem : L.IndexLe (fun i : {i : S // p i} ↦ y i) (δ s) :=
       .of_comp_equiv f (hA s (mem_cons_self s t) _ _ fun i ↦ (f i).prop)
-    have h_rest : L.IndexLe (fun i : {i : S // ¬p i} ↦ y i) (#t * δ) := by
+    have h_rest : L.IndexLe (fun i : {i : S // ¬p i} ↦ y i) (∑ s ∈ t, δ s) := by
       refine ih (fun s' hs' ↦ hA s' (mem_cons_of_mem hs')) fun i ↦ ?_
       simpa [i.prop, p] using hy i
     refine .of_comp_equiv (Equiv.sumCompl p) ?_
-    rw [card_cons, Nat.cast_succ, add_one_mul, add_comm,
-      ← Sum.elim_comp_inl_inr (y ∘ Equiv.sumCompl p)]
+    rw [sum_cons, ← Sum.elim_comp_inl_inr (y ∘ Equiv.sumCompl p)]
     exact h_mem.sumElim h_rest
 
 end Index

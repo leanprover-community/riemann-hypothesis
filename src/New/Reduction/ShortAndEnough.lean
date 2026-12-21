@@ -318,10 +318,9 @@ lemma indexLe_of_mem_image_normalizedPoincare (s : D.chosenGL) {n : ℕ} {y : Fi
 theorem indexLe_normalizedPoincare (t : Finset D.chosenGL) {n : ℕ} {y : Fin n → D.targetForms}
     (hy : ∀ i : Fin n, ∃ s ∈ t, y i ∈ D.normalizedPoincare s '' D.integralRamified) :
     D.targetLattice.IndexLe y (#t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)) := by
-  -- Sort the family by translates; indices add over a union of families.
-  rw [mul_assoc]
-  exact TwistedLattice.indexLe_card_mul t
-    (fun s _ _ _ ↦ D.indexLe_of_mem_image_normalizedPoincare s) hy
+  -- Each translate contributes the same index bound.
+  rw [mul_assoc, ← nsmul_eq_mul, ← sum_const]
+  exact TwistedLattice.indexLe_sum t (fun s _ _ _ ↦ D.indexLe_of_mem_image_normalizedPoincare s) hy
 
 /-! ### Theorem B -/
 
