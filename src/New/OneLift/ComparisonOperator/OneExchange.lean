@@ -554,6 +554,17 @@ variable [DecidableEq R] {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : 
 include hF
 
 open scoped Classical in
+/-- Left invariance of `F` under the row stabilizer lets us drop the inverse action on the
+first block: if `x = (x′ | x″)` and `x″` represents a stabilizer element, then
+`F (x″⁻¹ * x′) = F x′`. Thus the restricted datum agrees with the full datum on this locus
+and vanishes off it. -/
+private lemma rowStabilizerDatum_eq_ite (x : Matrix b (a ⊕ b) R) :
+    rowStabilizerDatum χ φ w e F x =
+      if ∃ Z ∈ rowStabilizer φ w e, Z.val = x.toCols₂ then fullDatum χ F x else 0 := by
+  simp only [rowStabilizerDatum, fullDatum]
+  convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF x.toCols₁ x.toCols₂
+
+open scoped Classical in
 /-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
 `rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
 of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
@@ -562,17 +573,12 @@ private lemma twistedTranslate_rowStabilizerDatum (A : GL b R) (x : Matrix b (a 
       if ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ then
         fullDatum χ F x
       else 0 := by
-  have Φ₀_eq (z : Matrix b (a ⊕ b) R) :
-      rowStabilizerDatum χ φ w e F z =
-        if ∃ Z ∈ rowStabilizer φ w e, Z.val = z.toCols₂ then fullDatum χ F z else 0 := by
-    simp only [rowStabilizerDatum, fullDatum]
-    convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF z.toCols₁ z.toCols₂
   have shift : (∃ Z ∈ rowStabilizer φ w e, Z.val = A⁻¹.val * x.toCols₂) ↔
       ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ :=
     (Equiv.mulLeft A).exists_congr fun Z ↦ by simp [← Units.eq_inv_mul_iff_mul_eq]
   rw [← twistedTranslate_fullDatum χ F A, ← x.fromCols_toCols]
-  simp only [twistedTranslate, Pi.smul_apply, Φ₀_eq, smul_ite, smul_zero, mul_fromCols,
-    toCols₂_fromCols, shift]
+  simp only [twistedTranslate, Pi.smul_apply, rowStabilizerDatum_eq_ite χ hF, smul_ite, smul_zero,
+    mul_fromCols, toCols₂_fromCols, shift]
 
 /-- If `F` is left invariant under `rowStabilizer φ w e`, then `rowStabilizerDatum χ φ w e F` is
 invariant under `twistedTranslate χ A` for every `A` in `rowStabilizer φ w e`. -/
@@ -581,10 +587,7 @@ private lemma twistedTranslate_rowStabilizerDatum_of_mem {A : GL b R}
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
   classical
   ext x
-  have h1 : rowStabilizerDatum χ φ w e F x =
-      if ∃ Z ∈ rowStabilizer φ w e, Z.val = x.toCols₂ then fullDatum χ F x else 0 := by
-    simpa [twistedTranslate, Matrix.one_mul] using twistedTranslate_rowStabilizerDatum χ hF 1 x
-  rw [twistedTranslate_rowStabilizerDatum χ hF A x, h1]
+  rw [twistedTranslate_rowStabilizerDatum χ hF A x, rowStabilizerDatum_eq_ite χ hF x]
   simp [(rowStabilizer φ w e).mul_mem_cancel_left (inv_mem hA)]
 
 /-- If `H = rowStabilizer φ w e` has finite index in `GL_b(R)` and `F` is left invariant under
