@@ -100,34 +100,6 @@ noncomputable def daggerForms (u : J → n → E) (j : J) (x : InfinitePlace E �
     ℂ_[p] :=
   ιₚ (dagger (u j) x)
 
-/-- For a resolution datum `(u, m)` and integral `ℂ_p` lifts `ν`, `μ` of the frame and
-dual-form values at `x`, the weighted sum `∑ j, m j * ν j * μ j y` equals `1` if `x = y` and
-`0` otherwise. -/
-private lemma sum_mul_valRingCp_eq_ite {u : J → n → E} {m : J → ℕ} (hu : IsResolution u m)
-    (x : InfinitePlace E × n)
-    {ν : J → valRingCp p} {μ : J → InfinitePlace E × n → valRingCp p}
-    (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
-    (hμ : ∀ (j : J) (y : InfinitePlace E × n), (μ j y : ℂ_[p]) = daggerForms u j y)
-    (y : InfinitePlace E × n) :
-    ∑ j : J, m j * ν j * μ j y = if x = y then 1 else 0 := by
-  ext
-  simpa [hν, hμ, daggerForms, mul_assoc, apply_ite] using congrArg ιₚ (hu x y)
-
-/-- Let `∑ m_j u_j u_j† = 1` (`IsResolution u m`), where `u j` in `Eⁿ` is read as the complex vector
-with coordinates `Φ w (u j c)`, and fix `x = (w, c)`. Suppose the integral elements `ν j` of `ℂ_p`
-are the images of `Φ w (u j c)` under the embedding `ιₚ` of `ℂ`, and the integral vectors `μ j` are
-the coefficients `daggerForms u j` of the forms `u_j† z`, read in `ℂ_p` by `ιₚ`. Then
-`∑ m_j ν_j (μ_j z) = z_x` as power series over the valuation ring `valRingCp p` of `ℂ_p`. -/
-lemma IsResolution.sum_smul_linearSeries [Fintype n] {u : J → n → E} {m : J → ℕ}
-    (hu : IsResolution u m) (x : InfinitePlace E × n) {ν : J → valRingCp p}
-    {μ : J → InfinitePlace E × n → valRingCp p}
-    (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
-    (hμ : ∀ (j : J) (y : InfinitePlace E × n), (μ j y : ℂ_[p]) = daggerForms u j y) :
-    ∑ j : J, (m j * ν j) • linearSeries (μ j) = MvPowerSeries.X x := by
-  simp_rw [← linearSeries_smul]
-  rw [← linearSeries_sum]
-  simp [linearSeries, Finset.sum_apply, sum_mul_valRingCp_eq_ite hu x hν hμ]
-
 /-- The product `∏ θ(μ_j z) ^ m j` of copies of the theta function `C.θ` along linear forms `μ_j`,
 as a power series with coefficients in `ℂ_p`. Here `C` is a lattice in `ℂ` with a point `t` of
 order two, stable under the ring of integers of `ℚ(√-d)` if `d ≠ 0`; `C.θ` is the twisted
