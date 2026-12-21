@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
@@ -9,8 +10,7 @@ public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
-import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
+import TauCeti.LinearAlgebra.Matrix.Rank.PowMinor
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -99,30 +99,17 @@ of its first `m` powers vanish, then `y.charpoly = p * q` with `p` of degree les
 lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
     (h_minor : ∀ a : Fin m → N × N, powMinor y m a = 0) :
     ∃ p q : R[X], y.charpoly = p * q ∧ p.natDegree < m ∧ p.aeval y = 0 := by
-  -- Over the fraction field the first `m` powers of `y` are dependent.
-  let F : Type := FractionRing R
-  let z : Matrix N N F := (ofId R F).mapMatrix y
-  have h_lt : (minpoly F z).natDegree < m := by
-    by_contra! h_le
-    have hz_minor (a : Fin m → N × N) : powMinor z m a = 0 := by
-      rw [← map_powMinor y a (ofId R F), h_minor a, map_zero]
-    have h_pow : LinearIndependent F fun j : Fin m ↦ z ^ (j : ℕ) :=
-      (linearIndependent_pow z).comp (castLE h_le) (castLE_injective h_le)
-    exact TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
-      (h_pow.of_comp (LinearEquiv.curry (R := F) (M := F) (V := N) (V₂ := N)).toLinearMap)
-  -- By Gauss's lemma the minimal polynomial comes from a monic factor `p` of `y.charpoly`.
-  have h_monic : (minpoly F z).Monic := minpoly.monic z.isIntegral
-  have h_dvd : minpoly F z ∣ y.charpoly.map (algebraMap R F) :=
-    z.minpoly_dvd_charpoly.trans (charpoly_map y (algebraMap R F)).dvd
-  obtain ⟨p, hp⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd F y.charpoly_monic h_dvd
-  rw [h_monic.leadingCoeff, map_one, mul_one] at hp
-  have hi := IsFractionRing.injective R F
-  simp only [← hp, ← hi.monic_map_iff, natDegree_map_eq_of_injective hi] at h_monic h_lt h_dvd
-  obtain ⟨q, hq⟩ : p ∣ y.charpoly := (map_dvd_map (algebraMap R F) hi h_monic).mp h_dvd
-  -- The image of `p(y)` over `F` is `p(z)`, a value of the minimal polynomial of `z`.
-  have hz_root : (ofId R F).mapMatrix (p.aeval y) = 0 := by
-    rw [← aeval_algHom_apply, ← Polynomial.aeval_map_algebraMap F, hp, minpoly.aeval]
-  exact ⟨p, q, hq, h_lt, Matrix.map_injective hi (by simpa [ofId] using hz_root)⟩
+  -- The local minors list powers in columns, so transpose to use the row criterion.
+  have h_vanish (a : Fin m → N × N) : Matrix.powMinor y m a = 0 := by
+    rw [Matrix.powMinor_def, ← det_transpose]
+    convert h_minor a using 2
+    ext i j
+    simp [flip_def, uncurry, comp_def]
+  have h_dep : ¬LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ) :=
+    Matrix.forall_powMinor_eq_zero_iff.mp h_vanish
+  obtain ⟨p, _, ⟨q, hq⟩, h_lt, hp_root⟩ :=
+    Matrix.exists_monic_dvd_charpoly_natDegree_lt_and_aeval_eq_zero h_dep
+  exact ⟨p, q, hq, h_lt, hp_root⟩
 
 /-- Let `c : N → Fin n` and let `x` be a matrix over `k`. Each minor `powMinor` of order `m` of
 the product of the diagonal matrix with entries `X (c a)` and `x`, over the polynomials in the
