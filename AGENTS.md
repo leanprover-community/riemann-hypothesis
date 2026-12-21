@@ -23,6 +23,10 @@ GRH roadmap.
   steps would depend on its exact output, or use `simp only` to pin the rewrites. Don't expand
   tactics into long rewrite lists or manual steps for a small speed or line-count gain. Add or
   widen a `seal` only when timing shows it is needed.
+- **Prefer `lia` over `omega` in new proofs.** If `lia` is slow, `clear`ing unrelated hypotheses
+  often helps. If it fails on a goal that needs a fact hidden behind an equation, an `abbrev` or a
+  `match`, try `lia -filterFacts` or `lia +splitMatch`; `omega` remains acceptable where `lia`
+  doesn't work.
 
 ## Documentation
 
