@@ -311,7 +311,6 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
     refine eq_one_of_isIntegral_and_norm_sub_le hg h_close
       (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
     grw [norm_Φ_frameProducts_sub_le g 1 (z v), h_box v b, ← mul_assoc]
-  -- Matching frame pairings fix `e*_i` and `z`, and unitarity kills the middle coordinates.
   have hJ : (S.ratMiddle E).splitGram = TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (S.N : E)) := by
     ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;> simp [splitGram, middleGram]
   have hf : 𝔰.besselFrame = TauCeti.besselFrame :=
