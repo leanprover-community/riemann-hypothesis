@@ -62,7 +62,7 @@ namespace New
 
 open Finset Pointwise TensorProduct TensorChain Kernel
 
-variable {E : Type} {M : Type*} [Field E] [CMType E] [AddCommGroup M] [Module ℚ M]
+variable {E : Type} {M : Type*} [Field E] [CMType E] [AddCommGroup M]
   [Module ℂ M] {n S : ℕ → Type} [∀ j, Fintype (n j)] [∀ j, DecidableEq (n j)]
   [∀ j, AddCommGroup (S j)] [∀ j, Module ℂ (S j)] {κ : NumberField.InfinitePlace E → ℕ → ℕ}
   {e : ℕ → NumberField.InfinitePlace E → ℤ} {K : (j : ℕ) → Subgroup (Gf E (n j))}
@@ -198,7 +198,7 @@ def kernelProduct (Φ : (j : ℕ) → S j) (φ : AlgForm (n 0) κ (e 0)) (g : �
     (m : ℕ) : WeylIndex (n m) κ → ℂ :=
   compUpTo (fun j ↦ (k j).jetMap ((k j).ω (g j, g (j + 1)) (Φ j))) m (φ.val (g 0))
 
-omit [Module ℚ M] [Module ℂ M] in
+omit [Module ℂ M] in
 /-- A sum over tuples of `m + 1` double cosets, sorted by the last one. For a tuple `c` of classes
 `c j` in `StdClasses (K j)`, the family `classPoints c g` lists their chosen representatives and
 continues with the points `g j`. The sum of `F` over the tuples of length `m + 1` is the sum, over
@@ -238,7 +238,7 @@ private abbrev lastIntegrand (j : ℕ) (Φ : ∀ i : ℕ, S i) (φ : AlgForm (n 
     (b : Gf E (n (j + 1))) (a : Gf E (n j)) : WeylIndex (n (j + 1)) κ → ℂ :=
   (k j).jetMap ((k j).ω (a, b) (Φ j)) ((chain k Φ j φ).val a)
 
-omit [∀ j, IsLevel (K j)] [Module ℚ M] in
+omit [∀ j, IsLevel (K j)] in
 /-- Absorbing the last kernel `(k j).jetMap ((k j).ω (a, b) (Φ x j))` into the linear coefficients
 `L x` turns a jointly invariant family of length `j + 1` into one of length `j`. -/
 private lemma IsJointlyInvariant.comp_last {X : Type*} {j : ℕ} {s : Finset X}
@@ -249,7 +249,6 @@ private lemma IsJointlyInvariant.comp_last {X : Type*} {j : ℕ} {s : Finset X}
   simpa [liftLastKernel_pure, hc, Prod.mk_one_one] using
     h_inv c (fun i hi ↦ hc i (by omega)) (liftLastKernel k j a b β)
 
-omit [Module ℚ M] in
 /-- For a jointly invariant family of length `j + 1` and a `K 0`-invariant form `φ`, the summed
 integrand of the last lift at `b` is right `K j`-invariant. -/
 private lemma IsJointlyInvariant.le_rightStabilizer_sum_lastIntegrand {X : Type*} {j : ℕ}
@@ -272,7 +271,7 @@ each datum `Φ x j` by `ω(a j, a (j + 1))`, with `a m = 1`. Let the levels `K j
 trivial stabilisers `classAut`. Then ∑_x L_x(value at `g m` of the chain with data `Φ x` applied to
 `φ`) is the sum, over tuples `c` of double cosets `StdClasses (K j)`, `j < m`, of ∑_x
 L_x(`kernelProduct`). -/
-theorem IsJointlyInvariant.sum_chain_eq_sum_kernelProduct
+theorem IsJointlyInvariant.sum_chain_eq_sum_kernelProduct [Module ℚ M]
     {X : Type*} {m : ℕ} {s : Finset X}
     {L : X → (WeylIndex (n m) κ → ℂ) →ₗ[ℂ] M} {Φ : X → ∀ j : ℕ, S j}
     (h_inv : IsJointlyInvariant k m s L Φ)
@@ -342,7 +341,7 @@ lemma apply_kernelProduct_le_prod_mul (size : ∀ j : ℕ, Gf E (n j) → (WeylI
     _ ≤ r j * ((∏ i ∈ range j, r i) * B) := mul_le_mul_of_nonneg_left hv (hr j)
     _ = (∏ i ∈ range (j + 1), r i) * B := by rw [prod_range_succ_comm, mul_assoc]
 
-omit [Module ℚ M] [∀ j, IsLevel (K j)] in
+omit [∀ j, IsLevel (K j)] in
 /-- If `P` holds for the values of `φ`, each kernel `k j` preserves `P`, and `∑ x ∈ s, L x (v x)`
 lies in `A` whenever `v x` has `P` at `q m` and is the image of the pure tensor `pure (Φ x) m`
 under one linear map, then `∑ x ∈ s, L x (kernelProduct k (Φ x) φ q m)` lies in `A`. -/
@@ -374,7 +373,7 @@ private lemma sum_kernelProduct_mem_of_induction {X : Type*} {m : ℕ} {s : Fins
 pure tensors of the data `Φ x` under one linear map. Then the value at `p` of the combination of the
 chains applied to `φ` is a sum of elements of `A`, one for each tuple of double cosets in
 `StdClasses (K j)`, `j < m`. -/
-lemma IsJointlyInvariant.sum_chain_mem_nsmul {X : Type*} {m : ℕ} {s : Finset X}
+lemma IsJointlyInvariant.sum_chain_mem_nsmul [Module ℚ M] {X : Type*} {m : ℕ} {s : Finset X}
     {L : X → (WeylIndex (n m) κ → ℂ) →ₗ[ℂ] M} {Φ : X → ∀ j : ℕ, S j}
     (h_inv : IsJointlyInvariant k m s L Φ)
     (h_free : ∀ j < m, ∀ g : Gf E (n j), classAut stdRatPoints (K j) g = ⊥)
