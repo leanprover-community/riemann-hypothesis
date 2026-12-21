@@ -501,31 +501,32 @@ theorem heckePolyOp_comm {u : FinPlace E} (hw : w.IsSplit) (hu : u.IsSplit) (X Y
   simpa [heckePolyOp_apply, Finset.smul_sum, smul_smul, heckeSplit_comm hw hu _ _ hy,
     mul_comm] using Finset.sum_comm
 
-/-- If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for all complex `U`, with `Q(0) = 1`,
-then for each `r ∈ s`, `a r` is the coefficient of `X ^ r` in the power series
+/-- If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for all `U` in an infinite field `K`,
+with `Q(0) = 1`, then for each `r ∈ s`, `a r` is the coefficient of `X ^ r` in the power series
 `Q⁻¹ * ∑_{i ∈ t} X ^ i • b i`. -/
-lemma sum_coeff_invOfUnit_smul_eq {R V : Type*} [CommRing R] [Algebra R ℂ] [AddCommGroup V]
-    [Module ℂ V] {a b : ℕ → V} {s t : Finset ℕ} {r : ℕ} {Q : R[X]} (hQ : Q.coeff 0 = 1) (hr : r ∈ s)
-    (h_rel : ∀ U : ℂ, ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i) :
+lemma sum_coeff_invOfUnit_smul_eq {R K V : Type*} [CommRing R] [Field K] [Infinite K] [Algebra R K]
+    [AddCommGroup V] [Module K V] {a b : ℕ → V} {s t : Finset ℕ} {r : ℕ} {Q : R[X]}
+    (hQ : Q.coeff 0 = 1) (hr : r ∈ s)
+    (h_rel : ∀ U : K, ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i) :
     ∑ i ∈ t,
-      algebraMap R ℂ (PowerSeries.coeff r (invOfUnit Q 1 * PowerSeries.X ^ i)) • b i = a r := by
-  -- Test with a linear form `f`: the relation becomes an identity of complex polynomials.
-  refine Module.eval_apply_injective ℂ (LinearMap.ext fun f ↦ ?_)
-  have h_poly : (∑ i ∈ t, f (b i) • .X ^ i : Polynomial ℂ) =
-      Q.map (algebraMap R ℂ) * ∑ i ∈ s, f (a i) • .X ^ i := Polynomial.funext fun U ↦ by
+      algebraMap R K (PowerSeries.coeff r (invOfUnit Q 1 * PowerSeries.X ^ i)) • b i = a r := by
+  -- Test with a linear form `f`: the relation becomes an identity of polynomials over `K`.
+  refine Module.eval_apply_injective K (LinearMap.ext fun f ↦ ?_)
+  have h_poly : (∑ i ∈ t, f (b i) • .X ^ i : Polynomial K) =
+      Q.map (algebraMap R K) * ∑ i ∈ s, f (a i) • .X ^ i := Polynomial.funext fun U ↦ by
     simpa [Polynomial.eval_finsetSum, mul_comm] using congrArg f (h_rel U)
   -- Multiply by the inverse of `Q` as a power series and read the coefficient of `X ^ r`.
-  have h_inv : map (algebraMap R ℂ) (invOfUnit Q 1) * map (algebraMap R ℂ) (Q : R⟦X⟧) = 1 := by
+  have h_inv : map (algebraMap R K) (invOfUnit Q 1) * map (algebraMap R K) (Q : R⟦X⟧) = 1 := by
     rw [← map_mul, invOfUnit_mul (Q : R⟦X⟧) 1 (hQ), map_one]
   -- The coefficient of `X ^ r` in `Q⁻¹ * X ^ i`, summed against `f (b i)`, is `f (a r)`.
   have h_eq : ∑ i ∈ t,
-      algebraMap R ℂ (PowerSeries.coeff r (invOfUnit Q 1 * PowerSeries.X ^ i)) * f (b i) =
+      algebraMap R K (PowerSeries.coeff r (invOfUnit Q 1 * PowerSeries.X ^ i)) * f (b i) =
         f (a r) :=
-    calc _ = PowerSeries.coeff r (map (algebraMap R ℂ) (invOfUnit Q 1) *
-          coeToPowerSeries.ringHom (∑ i ∈ t, f (b i) • .X ^ i : Polynomial ℂ)) := by
+    calc _ = PowerSeries.coeff r (map (algebraMap R K) (invOfUnit Q 1) *
+          coeToPowerSeries.ringHom (∑ i ∈ t, f (b i) • .X ^ i : Polynomial K)) := by
           simp [mul_sum, mul_comm (f _), ← PowerSeries.coeff_map]
-      _ = PowerSeries.coeff r (map (algebraMap R ℂ) (invOfUnit Q 1) *
-          coeToPowerSeries.ringHom (Q.map (algebraMap R ℂ) * ∑ i ∈ s, f (a i) • .X ^ i)) := by
+      _ = PowerSeries.coeff r (map (algebraMap R K) (invOfUnit Q 1) *
+          coeToPowerSeries.ringHom (Q.map (algebraMap R K) * ∑ i ∈ s, f (a i) • .X ^ i)) := by
           rw [h_poly]
       _ = f (a r) := by simp [← mul_assoc, h_inv, hr]
   simpa [Algebra.smul_def] using h_eq
