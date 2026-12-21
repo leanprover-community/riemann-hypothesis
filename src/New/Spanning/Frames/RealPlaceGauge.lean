@@ -94,18 +94,19 @@ lemma heisenbergElem_mulVec_single_eStar_of_lt {a b : Fin 𝔰.ϱ} (hb : b < a)
   rw [heisenbergElem_mulVec]
   simp [inclMatrix_val_mulVec, hb.ne', hb.not_gt]
 
-/-- Let `ν` lie in the unitriangular group `unipotentBelow a` of the floors below `a`, and let `n`
-be the Heisenberg element of floor `a` with vector `v` and skew parameter `β`. The Gaussian
-`dualColumnGaussian` in the free entries of the columns `e*_b`, `b ≤ a`, of `ν n` is
-`exp (-π (|v|² + (Im β)²))` times the Gaussian in those of the columns `e*_b`, `b < a`, of `ν`. -/
-lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G₁}
+/-- For `ν` in `unipotentBelow a` and the floor-`a` Heisenberg element with vector `v` and skew
+parameter `β`, column `e*_a` of `ν * heisenbergElem a (v, β)` has `v i` in every free entry `i`
+of floor above `a`, and imaginary part `(β : ℂ).im` at `e_a`. -/
+private lemma unipotentBelow_mul_heisenbergElem_eStar_entries {a : Fin 𝔰.ϱ} {ν : 𝔰.G₁}
     (hν : ν ∈ unipotentBelow a)
     (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) (β : skewAdjoint ℂ) :
-    dualColumnGaussian (a + 1) (ν * TraceOne.heisenbergElem a (v, β)) =
-      ‖rexp (-π * (∑ i : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}, ‖v i‖ ^ 2 +
-        (β : ℂ).im ^ 2))‖ₑ * dualColumnGaussian a ν := by
-  -- The element `n` puts `v` and `Im β` into the free entries of column `e*_a` and fixes the
-  -- earlier vectors `e*_b`; the element `ν` keeps the free entries of column `e*_a`.
+    (∀ i : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i},
+        ((ν : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
+          ((TraceOne.heisenbergElem a (v, β) : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
+          Pi.single (eStar a) 1) i = v i) ∧
+      (((ν : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
+        ((TraceOne.heisenbergElem a (v, β) : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
+        Pi.single (eStar a) 1) (.inl a)).im = (β : ℂ).im := by
   let col : 𝔰.BesselIndex → ℂ :=
     ((TraceOne.heisenbergElem a (v, β) : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
       Pi.single (eStar a) 1
@@ -125,6 +126,22 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
     simp [inclMatrix_val_mulVec, Fin.ne_of_lt hb, Fin.not_lt.2 hb.le]
   have col_kept (i : 𝔰.BesselIndex) (hi : a ≤ floorOf i) : (ν *ᵥ col) i = col i :=
     unipotentBelow_mulVec_apply hν col_zero i (.inl hi)
+  exact ⟨fun i ↦ (col_kept i (Nat.le_of_succ_le i.property)).trans (col_free i),
+    by rw [col_kept (.inl a) le_rfl, col_im]⟩
+
+/-- Let `ν` lie in the unitriangular group `unipotentBelow a` of the floors below `a`, and let `n`
+be the Heisenberg element of floor `a` with vector `v` and skew parameter `β`. The Gaussian
+`dualColumnGaussian` in the free entries of the columns `e*_b`, `b ≤ a`, of `ν n` is
+`exp (-π (|v|² + (Im β)²))` times the Gaussian in those of the columns `e*_b`, `b < a`, of `ν`. -/
+lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G₁}
+    (hν : ν ∈ unipotentBelow a)
+    (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) (β : skewAdjoint ℂ) :
+    dualColumnGaussian (a + 1) (ν * TraceOne.heisenbergElem a (v, β)) =
+      ‖rexp (-π * (∑ i : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}, ‖v i‖ ^ 2 +
+        (β : ℂ).im ^ 2))‖ₑ * dualColumnGaussian a ν := by
+  -- The element `n` puts `v` and `Im β` into the free entries of column `e*_a` and fixes the
+  -- earlier vectors `e*_b`; the element `ν` keeps the free entries of column `e*_a`.
+  obtain ⟨h_free, h_im⟩ := unipotentBelow_mul_heisenbergElem_eStar_entries hν v β
   have h_erase : ({b : Fin 𝔰.ϱ | b.val < a + 1} : Finset (Fin 𝔰.ϱ)).erase a =
       ({b : Fin 𝔰.ϱ | b.val < a} : Finset (Fin 𝔰.ϱ)) := by grind
   push_cast [dualColumnGaussian, ← mulVec_mulVec]
@@ -133,8 +150,8 @@ lemma dualColumnGaussian_succ_mul_heisenbergElem {a : Fin 𝔰.ϱ} {ν : 𝔰.G�
     ← sum_subtype_eq_sum_filter, subtype_univ]
   congr 4
   · congr 1
-    · exact sum_congr rfl fun i _ ↦ by rw [col_kept i i.property.le, col_free]
-    · rw [col_kept (.inl a) le_rfl, col_im]
+    · exact sum_congr rfl fun i _ ↦ by rw [h_free]
+    · rw [h_im]
   · exact sum_congr rfl fun b hb ↦ by
       rw [heisenbergElem_mulVec_single_eStar_of_lt (by simpa using hb)]
 
