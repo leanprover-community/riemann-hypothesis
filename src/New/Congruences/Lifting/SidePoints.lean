@@ -964,29 +964,27 @@ lemma tateDualSide_jump_near {σ : ℤˣ} {η W : ℕ} {T : PairingSide O} (P : 
   · exact .inl rfl
   · exact .inr (by simpa only [sub_add_cancel, abs_neg] using h_window.abs_add hv hw)
 
-/-- A side is down, that is, its jumps are at most `η`, at a letter where they lie in the windows
-`[-η, η]` and `σ [β, β + V]` and the far window is negative or ends at or below `η`. -/
-lemma jump_le_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
-    (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, u ≤ η := by
+/-- All jumps in `U` are at most `η` if the far window is negative or lies inside the low
+window `[-η, η]`. For the jump set of a side at a letter, this says the side is down there. -/
+lemma jump_le_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} {U : Finset ℤ}
+    (hU : FitsWindows η σ β V U) (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ U, u ≤ η := by
   intro u hu
-  obtain h_low | ⟨h_pos, h_far⟩ | ⟨-, h_far⟩ := hU u hu
-  · omega
-  · obtain rfl | h_small := h_sign
-    · exact absurd h_pos (by decide)
-    · omega
-  · omega
+  have h_window := hU u hu
+  obtain rfl | h_small := h_sign
+  · simp at h_window
+    lia
+  · lia
 
-/-- A side is up, that is, its jumps are at least `-η`, at a letter where they lie in the windows
-`[-η, η]` and `σ [β, β + V]` and the far window is positive or ends at or below `η` in modulus. -/
-lemma neg_le_jump_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
-    (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, -η ≤ u := by
+/-- All jumps in `U` are at least `-η` if the far window is positive or lies inside the low
+window `[-η, η]`. For the jump set of a side at a letter, this says the side is up there. -/
+lemma neg_le_jump_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} {U : Finset ℤ}
+    (hU : FitsWindows η σ β V U) (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ U, -η ≤ u := by
   intro u hu
-  obtain h_low | ⟨-, h_far⟩ | ⟨h_neg, h_far⟩ := hU u hu
-  · omega
-  · omega
-  · obtain rfl | h_small := h_sign
-    · exact absurd h_neg (by decide)
-    · omega
+  have h_window := hU u hu
+  obtain rfl | h_small := h_sign
+  · simp at h_window
+    lia
+  · lia
 
 end Points
 
