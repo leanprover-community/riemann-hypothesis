@@ -131,7 +131,9 @@ private lemma integral_adaptedSliceTerm_integrated_eq_of_slice_eq (D : X.Splitti
     funext p
     change ((WeilData.scaleIdele E).val.1 p.1 * y.1 p) / (WeilData.scaleIdele E).val.1 p.1 = y.1 p
     exact mul_div_cancel_left₀ _ (Units.ne_zero _)
-  rw [(adelicSum E 1).integral_eq_integral_prod, (adelicSum E 1).integral_eq_integral_prod]
+  rw [(adelicSum E 1).integral_eq_integral_prod (μ₁ := normalizedVolume _)
+      (μ₂ := latticeMeasure E _),
+    (adelicSum E 1).integral_eq_integral_prod (μ₁ := normalizedVolume _) (μ₂ := latticeMeasure E _)]
   have h_lhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
       (W₁.hom V').integrated (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Λ)
         ((D.homSource V').slice (g⁻¹.valᴴ *ᵥ fun i ↦ (0, ((adelicSum E 1).equiv y i).2))
@@ -334,11 +336,13 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
     calc
       _ ≤ 1 + (‖p.1‖ₑ + ‖p.2‖ₑ) + ‖p.1‖ₑ * ‖p.2‖ₑ := le_self_add
       _ = _ := by ring
-  rw [fockMoment, ← S.measurePreserving_equiv.lintegral_comp (by fun_prop)]
+  rw [fockMoment, ← (S.measurePreserving_equiv (μ := normalizedVolume ι)
+    (μ₁ := normalizedVolume ι₁) (μ₂ := normalizedVolume ι₂)).lintegral_comp (by fun_prop)]
   refine ne_top_of_le_ne_top (mul_ne_top (hv N) (hw N)) ?_
   rw [fockMoment, fockMoment, ← lintegral_prod_mul (by fun_prop) (by fun_prop)]
   refine lintegral_mono fun p ↦ ?_
-  rw [realBoxProd, Heisenberg.OrthogonalSum.tmul_apply, S.equiv.symm_apply_apply, eNorm_mul]
+  rw [realBoxProd, TauCeti.HeisenbergDatum.OrthogonalSum.tmul_apply, S.equiv.symm_apply_apply,
+    eNorm_mul]
   exact (mul_le_mul_left (h_weight p) _).trans_eq (by ac_rfl)
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is

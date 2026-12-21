@@ -1177,7 +1177,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Construction**: Construction of the adelic Weil representation
 
-- `Lib/Weil/Construction/HeisenbergModel` (425): Heisenberg cocycles, vacua, the reproducing model and Schur's lemma
 - `Lib/Weil/Construction/WeilOperators` (541): Weil operators, orthogonal sums and transport of the reproducing model
 - `Lib/Weil/Construction/WeilData` (87): Splitting characters, Weil data, and the adelic Heisenberg cocycle and vacuum
 - `Lib/Weil/Construction/FiniteMultiplier` (600): Finite Heisenberg datum, its lattice vacuum and the finite multiplier

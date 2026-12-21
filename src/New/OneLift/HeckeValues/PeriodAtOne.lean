@@ -251,7 +251,7 @@ coset representative of a subspace `U` of `(O/v)^n`, placed at `v` in the unitar
 inverse of `α.frobValue n v`, is the datum of `χ ∘ det` modulo `𝔪'`. -/
 lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum {v : FinPlace E} (hv : v ∉ 𝔪.places)
     (h_places : 𝔪'.places = insert v 𝔪.places) (h_split : v.IsSplit)
-    (P : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns 1 1)))) :
+    (P : Fock.fockSpace (realSigns E (homSigns 1 1))) :
     ∑ U : Submodule (ResField v) (n → ResField v),
         heckePolyCoeff (α.frobValue n v)⁻¹ U • pairWeil (stdSpace E n) (stdSpace E n) α α
           ((1, 1), 1, ofSplitPlace h_split (transposeGL (basicCosetRep U)))

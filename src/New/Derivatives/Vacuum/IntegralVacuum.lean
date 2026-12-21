@@ -175,7 +175,7 @@ lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
     rw [map_zero]
     ext i : 1
     exact Prod.ext rfl (mul_zero _)
-  rw [h_fin0, Heisenberg.Rep.rho_zero_apply] at h0
+  rw [h_fin0, TauCeti.HeisenbergDatum.Representation.zero_apply] at h0
   rw [h0]
   refine Finset.prod_eq_one fun k _ ↦ Finset.prod_eq_one fun j _ ↦ ?_
   have h_coord0 : P.zetaCoord s k 0 = 0 := by
@@ -513,7 +513,7 @@ lemma norm_dataInner_self_le {f : 𝒮 V} {M : ℝ}
   refine isClosed_property (.piMap fun _ ↦ denseRange_Φ.prodMap denseRange_id)
     (isClosed_le hf.norm continuous_const) fun (p : n → P.E s × 𝔸f (P.E s)) ↦ ?_
   rw [← V.apply_vecAtPoint_add _ (fun i ↦ -(p i).1), vecAtPoint_neg_add_eq_finVec p,
-    norm_mul, Heisenberg.norm_eq_one, one_mul]
+    norm_mul, TauCeti.HeisenbergDatum.norm_apply, one_mul]
   exact h_bound _
 
 /-- For a standard space `V`, there is a finite adelic vector `x` such that the integral vacuum

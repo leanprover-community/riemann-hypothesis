@@ -183,13 +183,13 @@ lemma exp_ratRiemannForm (γ γ' : n → E) :
     exp (Real.pi * I * ratRiemannForm γ γ') =
       selfDualAddChar E (half * star (finiteImage γ') ⬝ᵥ finiteImage γ) := by
   -- Both sides are inverse to the real cocycle `β` at the real images of `γ` and `γ'`.
-  set β : ℂ := (Fock.realHeisenberg fun _ : InfinitePlace E × n ↦ 1).β (realImage γ) (realImage γ')
+  set β : ℂ := (Fock.realHeisenberg fun _ : InfinitePlace E × n ↦ 1) (realImage γ) (realImage γ')
   have h_real : exp (Real.pi * I * ratRiemannForm γ γ') * β = 1 := by
     have h_sub : star (realImage γ) ⬝ᵥ realImage γ' - star (realImage γ') ⬝ᵥ realImage γ =
         2 * Real.pi * I * (fockForm _).riemannForm (realImage γ) (realImage γ') :=
       isAppellHumbert_fockForm.sub_eq_riemannForm (realImage γ) (realImage γ')
     have h_sign : signMatrix (fun _ : InfinitePlace E × n ↦ 1) = 1 := signMatrix_one
-    simp only [β, Fock.realHeisenberg, ← exp_add, ratRiemannForm, h_sign, Matrix.one_mulVec]
+    simp only [β, Fock.realHeisenberg_apply, ← exp_add, ratRiemannForm, h_sign, Matrix.one_mulVec]
     rw [← exp_zero]
     congr 1
     linear_combination (-1 / 2 : ℂ) * h_sub
@@ -270,14 +270,14 @@ lemma semichar_finiteImage_add {γ γ' : n → E}
   have h_one := selfDualAddChar_traceOne_dotProduct_eq_one
     (mem_idealLattice.1 hγ) (mem_idealLattice.1 hγ')
   -- The finite cocycle is by definition `ψ₀ (x'* x / 2)`; the product formula evaluates it.
-  have h_cocycle : (finHeisenberg E n).β (finiteImage γ) (finiteImage γ') =
+  have h_cocycle : finHeisenberg E n (finiteImage γ) (finiteImage γ') =
       exp (Real.pi * I * ratRiemannForm γ γ') :=
     (exp_ratRiemannForm γ γ').symm
   calc semichar (finiteImage (γ + γ'))
       = selfDualAddChar E (star traceOneAdele * star (finiteImage γ') ⬝ᵥ finiteImage γ) *
           semichar (finiteImage γ + finiteImage γ') := by rw [h_one, one_mul, map_add]
     _ = semichar (finiteImage γ) * semichar (finiteImage γ') *
-          (finHeisenberg E n).β (finiteImage γ) (finiteImage γ') := (semichar_add _ _).symm
+          finHeisenberg E n (finiteImage γ) (finiteImage γ') := (semichar_add _ _).symm
     _ = semichar (finiteImage γ) * semichar (finiteImage γ') *
           exp (Real.pi * I * ratRiemannForm γ γ') := by rw [h_cocycle]
 

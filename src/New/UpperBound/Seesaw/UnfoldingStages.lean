@@ -234,9 +234,9 @@ by the map `stackedStringMap` along the strings, and cut down to
 independent of the tame character `ϑ` and the finite points `y`, and of `evaluatedDatum ϑ y i`, the
 value of `D.doubleLiftEvalY i` on the finite factors, carried to this space by `arrowTensor`. -/
 lemma exists_zeroTerm_eq_integrated :
-    ∃ v : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns D.E
+    ∃ v : Fock.fockSpace (realSigns D.E
       (homSigns (1 : D.X (2 * i + 1) → ℤˣ)
-        (Sum.elim (-(1 : D.X (2 * i) → ℤˣ)) (1 : D.X (2 * i + 2) → ℤˣ))))),
+        (Sum.elim (-(1 : D.X (2 * i) → ℤˣ)) (1 : D.X (2 * i + 2) → ℤˣ)))),
       ∀ (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E (D.Y k)),
       R.splitting.zeroTerm (homHeisenbergOp
         (stackedStringMap (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi) Y)

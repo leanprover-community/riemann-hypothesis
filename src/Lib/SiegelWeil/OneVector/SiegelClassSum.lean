@@ -188,8 +188,8 @@ lemma New.SiegelWeil.zeroTerm_shearSplitting [WeilData E] [DecidableEq κ]
     neg_neg, stdForm_one, add_zero, smul_zero, neg_zero, Matrix.diag_apply, Matrix.smul_apply,
     replicateRow_mul_replicateCol_apply, smul_eq_mul, sum_const, card_singleton, one_smul,
     ← mul_assoc, ← map_mul, ne_eq, j_ne_zero, not_false_eq_true, mul_inv_cancel_right₀,
-    Matrix.mul_zero, matrixToVec_zero, Heisenberg.Rep.rho_zero_apply, map_smul, theta_apply,
-    h_value, mul_comm (Ψ x)]
+    Matrix.mul_zero, matrixToVec_zero, TauCeti.HeisenbergDatum.Representation.zero_apply,
+    map_smul, theta_apply, h_value, mul_comm (Ψ x)]
 
 /-- **The Siegel–Weil formula for one vector**, for `stdSpace E κ` of rank at least 3. Let `l`, `k`
 be the standard basis of the hyperbolic plane and `j` the purely imaginary element of the Weil data.
@@ -625,8 +625,8 @@ lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul [WeilData E] [DecidableEq
     rw [map_smul, map_smul, h_source, D.isMixedLaw_slice, mulVec_mulVec, mulVec_mulVec,
       mulVec_mulVec, D.lCoord_mul_lAdelic, D.kCoord_mul_lAdelic, D.iCoord_mul_lAdelic,
       one_mulVec, zero_mulVec, zero_mulVec,
-      ((stdSpace E Empty).hom (stdSpace E κ)).heisenbergRep.rho_zero_apply,
-      Heisenberg.beta_zero_right, one_smul, h_vac, hs, smul_mulVec, one_mulVec, map_smul,
+      ((stdSpace E Empty).hom (stdSpace E κ)).heisenbergRep.zero_apply,
+      TauCeti.HeisenbergDatum.apply_zero, one_smul, h_vac, hs, smul_mulVec, one_mulVec, map_smul,
       theta_apply]
     simpa only [smul_eq_mul, inv_mul_cancel_left₀ hc, mul_assoc] using h_norm
   -- The vacuum is the indicator of `Ô` at the finite places and a Gaussian at infinity.

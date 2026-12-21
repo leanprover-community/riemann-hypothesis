@@ -115,7 +115,7 @@ with `e` half the rank of `X`, rounded down. Here `L_*(e) = lValueProdInt 𝔠 e
 `∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2` for `ν = 𝔠.character` and
 `S = 𝔠.ramifiedPlaces`. -/
 noncomputable def equalRankThetaRatio
-    (v : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns r r)))) : ℝ :=
+    (v : Fock.fockSpace (realSigns E (homSigns r r))) : ℝ :=
   ‖thetaLarge X X 𝔠 v (stdColDatum 𝔠.semilocalChar 1) 1‖ ^ 2 / lValueProdInt 𝔠 (card m / 2)
 
 /-- The exchange identity for standard data. The real vectors `v` and `y` are Schwartz vectors (all

@@ -10,7 +10,7 @@ import New.Determinant.Exchange.NegativeIndices
 
 Helper lemmas for `New.Determinant.Exchange.LargeTriple`:
 * `New.Exchange.thetaOnRealData`: the theta functional on real data of a pair `(W₁, V)`,
-  translated by `pairWeil` and `Heisenberg.Rep.ρ`.
+  translated by `pairWeil` and the Heisenberg operator `New.Space.ϱ`.
 * `New.Exchange.thetaTerm_eq_and_centreCoeff_eq_zero` (together with its parts
   `New.Exchange.hasIntegrableTerms_localDatum_of_eq_stdDatum`,
   `New.Exchange.thetaTerm_localDatum_of_eq_stdDatum`, and
@@ -47,7 +47,7 @@ characters α, γ at a point p of U(W₁) × U(V) and then by the Heisenberg tra
 matrix x. -/
 noncomputable def thetaOnRealData (α γ : AutChar E) (F : 𝒮 (W₁.hom V)) (x : Matrix a n (𝔸 E))
     (p : G E s × G E t) :
-    Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns s t))) →L[ℂ] ℂ :=
+    Fock.fockSpace (realSigns E (homSigns s t)) →L[ℂ] ℂ :=
   θ (W₁.hom V) ∘L ϱ (W₁.hom V) (matrixToVec x) ∘L pairWeil W₁ V α γ p ∘L
     (integrated (W₁.hom V)).flip F
 
@@ -328,7 +328,7 @@ lemma thetaOnRealData_boxProd_eq_mul {t' : b → ℤˣ} {W₁ : Space E n s} (V'
   have h_heis (f₁ : 𝒮 (W₁.hom V')) (f₂ : 𝒮 (W₁.hom W₁)) :
       ϱ (W₁.hom (V'.sum W₁)) (matrixToVec (fromRows c 0)) (box f₁ f₂) =
         box (ϱ (W₁.hom V') (matrixToVec c) f₁) f₂ :=
-    (rho_boxProd ..).trans (congrArg (box _) (Heisenberg.Rep.rho_zero_apply ..))
+    (rho_boxProd ..).trans (congrArg (box _) (TauCeti.HeisenbergDatum.Representation.zero_apply ..))
   simp only [thetaOnRealData, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   rw [← boxProd_integrated, mul_comm α β, h_weil, h_heis, pairTheta]
   exact theta_boxProd_target (hs := rfl) (h_block := rfl) ..
