@@ -142,7 +142,7 @@ and a linear map `jetMap` from S to linear maps from functions on `WeylIndex n �
 `WeylIndex n' κ`, equivariant for the rational points Γ × Γ' in weight e on the source and ea on
 the target; every datum has an open stabiliser. The subgroup K does not enter the fields: it is the
 level at which `New.Kernel.lift` integrates. -/
-structure Kernel (K : Subgroup (Gf E n)) (S : Type*) [AddCommGroup S] [Module ℂ S] where
+structure Kernel (K : Subgroup (Gf E n)) (S : Type*) [AddCommMonoid S] [Module ℂ S] where
   /-- The action of the finite points `G_f × G'_f` on the data. -/
   ω : Representation ℂ (Gf E n × Gf E n') S
   /-- The jet map of a datum, a linear map from vectors of rank `n` to vectors of rank `n'`. -/
@@ -163,7 +163,7 @@ variable {E n n' : Type} [Field E] [CMType E] [Fintype n]
 
 namespace Kernel
 
-variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
+variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommMonoid S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
 /-- The representation `k.ω` of `Gf E n × Gf E n'` on `S` is multiplicative. -/
