@@ -220,12 +220,11 @@ lemma exists_expansion_pow_E (hk : k.IsUnramified) (s : k.S) :
   choose w t h_div using exists_sub_smul_one_eq_E_mul hk
   -- The remainders of the iterated quotients `t^[n] s` are the digits.
   refine ⟨fun n : ℕ ↦ w (t^[n] s), fun N ↦ ⟨t^[N] s, ?_⟩⟩
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [sum_range_succ, Function.iterate_succ_apply']
-    simp only [Algebra.smul_def, mul_one] at h_div
-    linear_combination ih + k.E ^ N * h_div (t^[N] s)
+  simp only [Algebra.smul_def, mul_one] at h_div
+  -- Each term is the difference between `E ^ n * t^[n] s` and `E ^ (n + 1) * t^[n + 1] s`.
+  have h_sum := sum_range_sub' (fun n ↦ k.E ^ n * t^[n] s) N
+  simpa [Function.iterate_succ_apply', pow_succ, mul_assoc, ← mul_sub, ← h_div] using
+    sub_eq_iff_eq_add.mp h_sum.symm
 
 /-- Expansion in powers of `E` with nearly invariant coefficients, on an unramified chart (`e = 1`).
 Let `x` be a vector of the Kisin module of `L` with all `φ^a E` inverted at the letter `i`, with the
