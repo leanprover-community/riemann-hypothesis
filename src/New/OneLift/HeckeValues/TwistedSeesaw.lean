@@ -635,6 +635,39 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
       exact congrArg (fromRows _) h_col_i
 
 open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
+/-- When the integer vector `c` is fixed by `weylRep` on matrices whose first-block columns are
+those of the identity, the block-diagonal point form `testPointForm hq hp ϑ x₀ c h₂ h₃ h₁` lies in
+`LevelForm.integralForms v` at every `l`-adic place `v`. -/
+private lemma testPointForm_mem_integralForms {l : ℕ} [Fact l.Prime]
+    (hq : q.HasEmptyRow (Fin (2 * p.z - 20))) {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist)
+    (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
+    {c : WeylIndex (RankOneIndex p.z) (lValueData hp.hasLiftRank ϑ).descentPair.columnCount → ℤ}
+    (h_fix : ∀ {R : Type} [Field R] [CharZero R] {g : D.Φ → GL (RankOneIndex p.z) R},
+      (∀ (τ : D.Φ) (a : Fin 12) (b : RankOneIndex p.z),
+        (g τ).val b (.inl (.inl a)) = if b = .inl (.inl a) then 1 else 0) →
+      weylRep (lValueData hp.hasLiftRank ϑ).descentPair.columnCount
+        (lValueData hp.hasLiftRank ϑ).descentPair.detExp
+        g *ᵥ ((↑) ∘ c) = (↑) ∘ c)
+    (h₂ h₃ : Gf D.E (Fin 4)) (v : PadicPlace l) (h₁ : Gf D.E (Fin (2 * p.z - 20))) :
+    testPointForm hq hp ϑ x₀ c h₂ h₃ h₁ ∈ LevelForm.integralForms v := by
+  let X : LValueData D.E (RankOneIndex p.z) := lValueData hp.hasLiftRank ϑ
+  dsimp only [testPointForm]
+  refine pointForm_mem_integralForms v ?_
+  -- the coefficients are rational integers, and the point fixes them
+  have h_cast : v.ιₚ ∘ (Int.cast ∘ c) = Int.cast ∘ c := funext fun i ↦ map_intCast v.ιₚ (c i)
+  have h_col_fix :
+      weylRep X.descentPair.columnCount X.descentPair.detExp
+        (fun τ ↦ GeneralLinearGroup.map (adeleExtension (weightEmbedding v.ιₚ τ))
+          (U.blockSumOne (U.blockSumOne (1, U.blockSumOne (h₂, h₃)), h₁))⁻¹.val) *ᵥ
+        ((↑) ∘ c) = (↑) ∘ c :=
+    h_fix fun τ a b ↦ by
+      simp [← map_inv, U.sum]
+      rcases b with ((b | b) | b) <;> simp [Matrix.one_apply]
+  dsimp only [weylGauge]
+  rw [h_cast, h_col_fix]
+  simp [pi_norm_le_iff_of_nonneg, norm_intCast_le_one]
+
+open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
 /-- Let `l` be a prime, `p` a main pair for `j` with point `z = p.z`, whose `2 z` indices form
 blocks of sizes `12`, `4`, `4`, `2 z - 20`, and `ϑ` a twist. Let `q` be flat on the last block. Take
 the point forms at the block diagonal points `diag (1, h₂, h₃, h₁)` of `U(2 z)(𝔸_f)` whose datum is
@@ -667,25 +700,9 @@ theorem isTestForm_trivialLiftClassSum_pointForm {l : ℕ} [Fact l.Prime]
     testPointForm hq hp ϑ x₀ c h₂ h₃
   change X.descentPair.IsTestForm l (trivialLiftClassSum hq u F)
   -- `F` is integral: the point is `1` on the first block, so it fixes the integral vector `c`.
-  have h_int (v : PadicPlace l) (h₁ : Gf D.E (Fin (2 * p.z - 20))) :
-      F h₁ ∈ LevelForm.integralForms v := by
-    dsimp only [F, testPointForm]
-    refine pointForm_mem_integralForms v ?_
-    -- the coefficients are rational integers, and the point fixes them
-    have h_cast : v.ιₚ ∘ (Int.cast ∘ c) = Int.cast ∘ c := funext fun i ↦ map_intCast v.ιₚ (c i)
-    have h_col_fix :
-        weylRep X.descentPair.columnCount X.descentPair.detExp
-          (fun τ ↦ GeneralLinearGroup.map (adeleExtension (weightEmbedding v.ιₚ τ))
-            (U.blockSumOne (U.blockSumOne (1, U.blockSumOne (h₂, h₃)), h₁))⁻¹.val) *ᵥ
-          ((↑) ∘ c) = (↑) ∘ c :=
-      h_fix fun τ a b ↦ by
-        simp [← map_inv, U.sum]
-        rcases b with ((b | b) | b) <;> simp [Matrix.one_apply]
-    dsimp only [weylGauge]
-    rw [h_cast, h_col_fix]
-    simp [pi_norm_le_iff_of_nonneg, norm_intCast_le_one]
-  refine ⟨fun v ↦ trivialLiftClassSum_mem hq hu (h_int v), fun w hw hS y hy ↦
-    inner_eq_zero_symm.1 ?_⟩
+  refine ⟨fun v ↦ trivialLiftClassSum_mem hq hu
+      (testPointForm_mem_integralForms hq hp ϑ x₀ h_fix h₂ h₃ v),
+    fun w hw hS y hy ↦ inner_eq_zero_symm.1 ?_⟩
   -- Pair the sum with a `y` in the image of the idempotent that the Hecke polynomial and the
   -- descent kill.
   -- Expanding `trivialLift` over `U(1)` gives a sum of periods, and these vanish.
