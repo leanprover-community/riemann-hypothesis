@@ -56,10 +56,10 @@ open Matrix Finset ValuationRing
 
 namespace New
 
-variable {A n k : Type*} [CommRing A] {R : Subring A} [Fintype n] [DecidableEq n]
+variable {A n k : Type*} [CommRing A] {R : Subring A} [Fintype n]
 
 /-- The transvection `1 + a E_{ij}` with `a` in the subring `R` lies in `GL_n(R)`. -/
-lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) :
+lemma transvectionGL_mem_intGL [DecidableEq n] {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) :
     transvectionGL hij a ∈ intGL n R :=
   ⟨TauCeti.transvectionUnit hij (⟨a, ha⟩ : R),
     (TauCeti.map_transvectionUnit R.subtype hij _).trans
@@ -69,19 +69,21 @@ lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) 
 lemma isValuationPair_top [PreValuationRing A] : IsValuationPair (⊤ : Subring A) :=
   isValuationPair_iff.mpr Subring.isValuationPair_top
 
-variable [Fintype k] {α : Type*} [Preorder α]
-
 namespace IsValuationPair
 
 variable (hR : IsValuationPair R)
 include hR
+
+section
+
+variable [Fintype k] {α : Type*} [Preorder α]
 
 /-- Hermite form: let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of
 `u - e * (u - v)` for some idempotent `e` of `R`), and let `ι` embed `k` in `n`.
 Then an `n × k` matrix `y` over `A` is `U_ι * D` with `U ∈ GL_n(R)` and `U_ι` its columns at `ι`.
 Here `D` consists of the rows at `ι` of `U⁻¹ * y` and is block upper triangular for the given
 column weight `wt : k → α`, where `α` is any preorder. The default weight is constant. -/
-lemma hermite (ι : k ↪ n) (y : Matrix n k A)
+lemma hermite [DecidableEq n] (ι : k ↪ n) (y : Matrix n k A)
     (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ U ∈ intGL n R, ∃ D : Matrix k k A,
       -- (a) `D` is block triangular for the weight
@@ -102,7 +104,6 @@ lemma hermite (ι : k ↪ n) (y : Matrix n k A)
         change U⁻¹.val a i * (U.val * y) i j = 0
         rw [hrows i hi j, mul_zero]
 
-omit [DecidableEq n] in
 /-- If (A, R) satisfies `New.IsValuationPair` (any u, v in A are R-multiples of u - e(u - v) for
 some idempotent e of R) and the n × k matrix X over A has a left inverse, there is an invertible
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
@@ -121,7 +122,6 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     exact (Matrix.map_mul (f := R.subtype)).symm.trans <| by
       rw [hMY, Matrix.map_one _ (map_zero _) (map_one _)]
 
-omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n k A} :
@@ -144,14 +144,15 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
       _ = 1 := by rw [hLb, Matrix.mul_one, Units.mul_inv]
 
-omit [Fintype k] in
+end
+
 /-- Transposed Hermite form: if the subring R of A satisfies `New.IsValuationPair` (any u, v in A
 are R-multiples of u - e(u - v) for some idempotent e of R), then for a k×n matrix M over A and an
 injection ι: k → n, some V in GL_n(R) makes the columns of MV outside the image of ι vanish.
 
 A weaker form of the Hermite normal form, without triangular shape, normalised pivots or
 uniqueness. -/
-lemma exists_mul_clear_cols (M : Matrix k n A) (ι : k ↪ n) :
+lemma exists_mul_clear_cols [DecidableEq n] (M : Matrix k n A) (ι : k ↪ n) :
     ∃ V ∈ intGL n R, ∀ a : k, ∀ j ∉ Set.range ι, (M * V.val) a j = 0 := by
   -- Clear the nonpivot rows of the transpose, then transpose back.
   obtain ⟨W, -, hzero⟩ :=
