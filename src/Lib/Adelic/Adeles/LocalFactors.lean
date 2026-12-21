@@ -5,6 +5,7 @@ public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (nee
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdelicGenerator
 import TauCeti.Topology.LocallyConstant.Compact
 public import Lib.General.Analysis.FiniteFourier
 public import Lib.General.LinearAlgebra.IntegralLattices
@@ -78,53 +79,13 @@ section
 
 variable {E : Type*} [Field E] [NumberField E]
 
-/-- For a nonzero ideal `I` of `𝓞 E` there is a finite idele `t` whose order at every finite place
-`w` is the multiplicity of `w` in `I` and which is `1` at the places not dividing `I`. -/
-lemma exists_idele_v_eq_exp_neg_multiplicity {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) :
-    ∃ t : (𝔸f E)ˣ,
-      (∀ w : HeightOneSpectrum (𝓞 E), v (t.val w) = .exp (-multiplicity w.asIdeal I)) ∧
-      ∀ w : HeightOneSpectrum (𝓞 E), ¬I ≤ w.asIdeal → t.val w = 1 := by
-  obtain ⟨t, ht⟩ := exists_idele_eq_uniformizer_zpow (fun w ↦ -multiplicity w.asIdeal I)
-    ((finite_factors hI).subset fun w hw ↦ dvd_of_multiplicity_pos (by simp_all [pos_iff_ne_zero]))
-  refine ⟨t, fun w ↦ by simp [ht], fun w hw ↦ ?_⟩
-  simp [ht, multiplicity_eq_zero_of_not_dvd (dvd_iff_le.not.2 hw)]
-
-/-- Let `I` be a nonzero ideal of `𝓞 E` and `t` an integral finite adele whose order at every finite
-place `w` is the multiplicity of `w` in `I`. Then the ideal `t Ô` of the ring `Ô` of integral finite
-adeles contracts to `I`. -/
-lemma under_span_singleton_of_v_eq {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) {t : Ô E}
-    (ht : ∀ w : HeightOneSpectrum (𝓞 E), v (t.val w) = .exp (-multiplicity w.asIdeal I)) :
-    (span {t}).under (𝓞 E) = I := by
-  -- An integer lies in `t Ô` iff it lies in `w ^ multiplicity w I` for all `w`, that is, in `I`.
-  refine .trans (ext fun c ↦ ?_) (iInf_maxPowDividing_eq hI)
-  calc c ∈ (span {t}).under (𝓞 E)
-    _ ↔ ∀ w : HeightOneSpectrum (𝓞 E), w.intValuation c ≤ .exp (-multiplicity w.asIdeal I) := by
-      simp [ht, Subtype.ext_iff, exists_eq_mul_iff_v_le, valuation_of_algebraMap,
-        mem_span_singleton, dvd_def]
-    _ ↔ c ∈ ⨅ w : HeightOneSpectrum (𝓞 E), w.maxPowDividing I := by
-      simp [hI, maxPowDividing_eq_pow_multiplicity, ← intValuation_le_pow_iff_mem]
-
-/-- Let `Ô` be the ring of integral finite adeles and `y` a finite adele. If the ideal `I` of `𝓞 E`
-generates the principal ideal `t Ô` of `Ô`, then `I y ⊆ Ô` if and only if `t y ∈ Ô`. -/
-lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (ht_mem : t ∈ Ô E)
-    (ht : I.map (algebraMap (𝓞 E) (Ô E)) = span {⟨t, ht_mem⟩}) (y : 𝔸f E) :
-    (∀ c ∈ I, c • y ∈ Ô E) ↔ t * y ∈ Ô E := by
-  -- The `c` in `Ô` with `c y ∈ Ô` form an ideal `J`; it contains `I` iff it contains `I Ô = t Ô`.
-  let J : Ideal (Ô E) := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
-  have mem_J (c : Ô E) : c ∈ J ↔ c.val * y ∈ Ô E := by
-    rw [Submodule.mem_colon_singleton, Submodule.mem_one]
-    exact Set.ext_iff.mp (Subtype.range_coe (s := Ô E)) (c.val * y)
-  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) :=
-        forall₂_congr fun c _ ↦ (mem_J (algebraMap _ _ c)).symm
-    _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
-    _ ↔ t * y ∈ Ô E := by simp [mem_J]
-
 /-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
 multiplication by `t⁻¹` leaves it integral. -/
 lemma mem_span_integralIdele_iff {t : (𝔸f E)ˣ} (ht : t.val ∈ Ô E) (x : Ô E) :
     x ∈ span {(⟨t.val, ht⟩ : Ô E)} ↔ t⁻¹.val * x.val ∈ Ô E := by
   simp [← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def, Subtype.ext_iff]
 
+open FiniteAdeleRing in
 /-- A nonzero ideal `I` of `𝓞 E` becomes principal in the ring `Ô` of integral finite adeles
 (a subring of the finite adeles `𝔸f E`), and `Ô / I Ô = 𝓞 / I`. There is a ring
 map `ρ : Ô → 𝓞 / I` that (a) extends the reduction modulo `I` and (b) has kernel `I Ô`, and a
@@ -141,25 +102,22 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
          ∀ x : Ô E, ρ x = 0 ↔ t⁻¹.val * x ∈ Ô E) ∧
         (∀ w : HeightOneSpectrum (𝓞 E), v (t.val w) = .exp (-multiplicity w.asIdeal I)) ∧
         ∀ y : 𝔸f E, (∀ c ∈ I, c • y ∈ Ô E) ↔ t.val * y ∈ Ô E := by
-  -- The ideal `T = t Ô` contracts to `I`, so `I Ô = T` and `𝓞 / I → Ô / T` is bijective; `ρ` is
-  -- the reduction modulo `T` followed by the inverse.
-  obtain ⟨t, h_val, h_one⟩ := exists_idele_v_eq_exp_neg_multiplicity hI
-  obtain ⟨a, ha_mem, ha_ne⟩ := I.ne_bot_iff.1 hI
-  have h_int : t.val ∈ Ô E := by simp [mem_Ô, h_val, ← log_le_log]
-  let T : Ideal (Ô E) := span {⟨t, h_int⟩}
-  have h_under : T.under (𝓞 E) = I := under_span_singleton_of_v_eq (t := ⟨t, h_int⟩) hI h_val
-  have h_map : I.map (algebraMap (𝓞 E) (Ô E)) = T := by
-    rw [← map_under_Ô (I := T) ha_ne (h_under.ge ha_mem), h_under]
-  let e : (𝓞 E ⧸ I) ≃+* Ô E ⧸ T := ofBijective _ (bijective_quot_Ô ha_ne h_under ha_mem)
-  have h_extends (c : 𝓞 E) :
-      e.symm (Ideal.Quotient.mk T (algebraMap (𝓞 E) (Ô E) c)) = Ideal.Quotient.mk I c := by
-    simp [e, symm_apply_eq]
-  have h_ker {x : Ô E} : e.symm (Ideal.Quotient.mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
-  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E :=
-    mem_span_integralIdele_iff h_int x
-  exact ⟨e.symm.toRingHom.comp (Ideal.Quotient.mk T), h_extends, h_ker.trans (by rw [h_map]), t,
-    ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
-    forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩
+  obtain ⟨t, _, h_one, h_ord, h_ker, h_mem⟩ := exists_idelicGenerator (K := E) hI
+  have ht : (t : (𝔸f E)ˣ).val ∈ Ô E := mem_integralFiniteIdeles.mp t.property
+  refine ⟨integralAdelesToQuotient E hI, integralAdelesToQuotient_algebraMap hI, ?_,
+    t, ⟨ht, h_one, fun x ↦ ?_⟩, fun w ↦ ?_, fun y ↦ ?_⟩
+  · intro x
+    have hx := RingHom.mem_ker (f := integralAdelesToQuotient E hI) (r := x)
+    rw [ker_integralAdelesToQuotient, completedIdeal_def] at hx
+    exact hx.symm
+  · have hx := RingHom.mem_ker (f := integralAdelesToQuotient E hI) (r := x)
+    rw [h_ker] at hx
+    exact hx.symm.trans (mem_span_integralIdele_iff ht x)
+  · have h := h_ord w
+    rw [adicOrd_def, FractionalIdeal.count_coeIdeal _ _ hI,
+      Ideal.count_associates_factors_eq_multiplicity] at h
+    rw [← h, neg_neg, exp_log (valued_coe_units_apply_ne_zero _ _)]
+  · simpa only [Algebra.smul_def] using! h_mem y
 
 variable (E) in
 /-- A finite idele generating the different identifies the trace dual of the integral adeles. -/
