@@ -526,8 +526,8 @@ lemma Φ_algebraMap_betaK_eq_of_comp_ne {d : ℕ} {E : Type} [Field E] [CMBase E
   rw [star_star]
   exact DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (betaK d).val
 
-/-- A subgroup of `m → 𝔸f E` that contains the integral vectors is the preimage under
-`torsionClass` of its image. -/
+/-- For a subgroup `A` of `m → 𝔸f E` containing the kernel of `torsionClass`, the class
+`torsionClass x` lies in the image of `A` if and only if `x ∈ A`. -/
 lemma torsionClass_mem_map_iff {E : Type} [Field E] [NumberField E] {m : Type}
     (A : AddSubgroup (m → 𝔸f E)) (hA : ∀ x, torsionClass x = 0 → x ∈ A) (x : m → 𝔸f E) :
     torsionClass x ∈ A.map torsionClass.toAddMonoidHom ↔ x ∈ A :=
