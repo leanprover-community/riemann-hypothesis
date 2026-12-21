@@ -151,11 +151,6 @@ lemma greenCuspidal_mul_constOne : greenCuspidal k η * constOne = -brauerLift k
   simp [hallEquiv_greenCuspidal, show hallEquiv (brauerLift k η) =
     TauCeti.HallAlgebra.eigenvalueSum K η from TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp]
 
-/-- The value of `New.Hall.greenCuspidal k η` in dimension zero is zero. -/
-lemma greenCuspidal_eq_zero_of_dim_lt_one (c : SimClass k) :
-    c.dim < 1 → greenCuspidal k η c = 0 := by
-      simp_all [eq_simClassOf_zero_of_dim_eq_zero, greenCuspidal]
-
 /-- `New.Hall.greenCuspidal k η` is cuspidal: its block averages vanish when both blocks have
 positive size. -/
 lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal := by
