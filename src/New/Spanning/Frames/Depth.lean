@@ -159,6 +159,9 @@ lemma depth_unipotentBelow_mul {ν : T.G} (hν : ν ∈ unipotentBelow a) :
     F.depth a x (x⁻¹ * (ν * y)) = F.depth a x (x⁻¹ * y) := by
   rw [depth, depth, stableProducts_unipotentBelow_mul hν]
 
+/-- Because the depth `F.depth a x y` is the inverse of the volume of the set `𝔡_a`
+(`F.stableProducts a x y`) of stable products, bounding the depth from below by `D` is equivalent
+to bounding that volume from above by `D⁻¹`. -/
 lemma le_depth_iff {D : ℝ≥0∞} : D ≤ F.depth a x y ↔ volume (F.stableProducts a x y) ≤ D⁻¹ :=
   ENNReal.le_inv_iff_le_inv
 
