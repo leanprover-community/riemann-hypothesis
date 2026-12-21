@@ -270,12 +270,12 @@ lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
 
 end Covered
 
-/-- Let a vector `f` in a module over a field `k` of characteristic zero have finitely many
+/-- Let a vector `f` in a module over a semifield `k` of characteristic zero have finitely many
 translates under a group `J`. There is a vector `f₁`, the mean of these translates, that is
 invariant under `J` and such that `L f₁ = c` for every `k`-linear form `L` with the constant value
 `c` on the translates. -/
-lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [CharZero k] [Group J]
-    [AddCommMonoid V] [Module k V] (ρ : Representation k J V) {f : V}
+lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Semifield k] [CharZero k]
+    [Group J] [AddCommMonoid V] [Module k V] (ρ : Representation k J V) {f : V}
     (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
     ∃ f₁ : V, (∀ h : J, ρ h f₁ = f₁) ∧
       ∀ (L : V →ₗ[k] k) (c : k), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
