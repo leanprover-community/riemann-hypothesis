@@ -25,8 +25,9 @@ open Function
 variable (k : Type*) [Field k] [Finite k]
 
 /-- A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
-(arbitrary if there is none). For finite `k` one exists (`New.exists_injective_mulChar`), so the
-chosen character is injective (the instance `New.faithfulChar_injective`). -/
+(arbitrary if there is none). For finite `k` one exists
+(`MulChar.exists_injective_algebraicClosure`), so the chosen character is injective (the instance
+`New.faithfulChar_injective`). -/
 def faithfulChar : MulChar (AlgebraicClosure k) ℂ :=
   Classical.epsilon fun T : MulChar (AlgebraicClosure k) ℂ ↦ Injective T
 
@@ -37,16 +38,11 @@ class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
   /-- The character T is injective. -/
   injective : Injective T
 
-/-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
-theorem exists_injective_mulChar :
-    ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T :=
-  MulChar.exists_injective_algebraicClosure k ℂ
-
 /-- For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
 characters from the algebraic closure of `k` to `ℂ`, is injective, so it is faithful
 (`IsFaithfulMulChar`). -/
 instance faithfulChar_injective {k : Type*} [Field k] [Finite k] :
     IsFaithfulMulChar (AlgebraicClosure k) (faithfulChar k) where
-  injective := Classical.epsilon_spec (exists_injective_mulChar k)
+  injective := Classical.epsilon_spec (MulChar.exists_injective_algebraicClosure k ℂ)
 
 end New
