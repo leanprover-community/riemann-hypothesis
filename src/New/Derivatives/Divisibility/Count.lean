@@ -487,6 +487,7 @@ lemma boxes_eq_sum :
   simp only [boxes, heightOneColumns, lowBoxCount, ← Nat.cast_add, ← Nat.cast_sum,
     ← sum_add_distrib, ← h_split]
 
+/-- Every term in `deductionAt` combines nonnegative column and box counts divided by `p ^ e`. -/
 lemma deductionAt_nonneg [Fact d.Prime] (e : ℕ) : 0 ≤ deductionAt d p pr κ N e := by
   simp only [deductionAt, deductionTerm_empty]
   positivity
