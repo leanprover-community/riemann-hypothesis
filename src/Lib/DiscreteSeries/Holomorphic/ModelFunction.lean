@@ -7,6 +7,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.LDU
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
@@ -15,6 +16,7 @@ import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.HolomorphicChamber
 
 /-!
 # The holomorphic model function and discrete series coefficients in the holomorphic chamber
@@ -119,19 +121,15 @@ quotients of principal minors of weights `u τ`) by the character of weight `u` 
 theorem holMinorsPi_diagTorus_mul (t : n → Circle) (h : Φ → USign ε) :
     holMinorsPi ε u ((fun _ : Φ ↦ diagTorus ε t) * h) =
       (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * holMinorsPi ε u h := by
-  have h_minors (w : n → ℤ) (g : USign ε) :
-      weightMinors w ((diagTorus ε t * g : USign ε) : Matrix n n ℂ) =
-        (∏ i : n, (t i : ℂ) ^ w i) * weightMinors w g := by
-    simp [diagTorus, Matrix.GeneralLinearGroup.det_ne_zero]
-  simp only [holMinorsPi, ← prod_mul_distrib]
+  simp only [holMinorsPi, Pi.mul_apply, ← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
-  -- the characters of the numerator and of the denominator differ by that of weight `u τ`
-  have h_char (w w' : n → ℤ) :
-      ∏ i, (t i : ℂ) ^ (w i + w' i) = (∏ i, (t i : ℂ) ^ w i) * ∏ i, (t i : ℂ) ^ w' i := by
-    simp [zpow_add₀, prod_mul_distrib]
-  have h_ne (w : n → ℤ) : ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
-  simp only [Pi.mul_apply, holMinors, h_minors, h_char]
-  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (h_ne _)]
+  have h_minors (g : USign ε) :
+      holMinors ε (u τ) g = TauCeti.DiscreteSeries.holMinors ε (u τ) (g : Matrix n n ℂ) := by
+    rw [holMinors, TauCeti.DiscreteSeries.holMinors_def]
+    simp only [weightMinors_eq_principalMinorProd (Matrix.GeneralLinearGroup.det_ne_zero g.val)]
+  rw [h_minors (diagTorus ε t * h τ), h_minors (h τ)]
+  simpa only [Subgroup.coe_mul, Units.val_mul, diagTorus, IsUnit.unit_spec] using
+    TauCeti.DiscreteSeries.holMinors_diagonal_mul ε (u τ) (coe_ne_zero <| t ·) (h τ : Matrix n n ℂ)
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- Let the order `o` be injective with the signs `1` first and each `u τ` be K-dominant, that is,
@@ -319,14 +317,9 @@ def IsInCornerBlock (ε : n → ℤˣ) (s : ℤˣ) (y : Matrix n n ℂ) : Prop :
 /-- A corner block is stable under multiplication by block diagonal matrices on both sides. -/
 theorem IsInCornerBlock.mul_mul {s : ℤˣ} {y p q : Matrix n n ℂ} (hy : IsInCornerBlock ε s y)
     (hp : p ∈ blockDiagAlg ε) (hq : q ∈ blockDiagAlg ε) : IsInCornerBlock ε s (p * y * q) := by
-  intro i j _
-  have h_term (a b : n) : p i a * y a b * q b j = 0 := by
-    by_cases h_row : ε i = ε a
-    · by_cases h_col : ε b = ε j
-      · simp [hy a b (by rwa [← h_row, h_col])]
-      · simp [mem_blockDiagAlg.1 hq b j h_col]
-    · simp [mem_blockDiagAlg.1 hp i a h_row]
-  simp only [Matrix.mul_apply, sum_mul, h_term, sum_const_zero]
+  exact Matrix.isInCornerBlock_iff.mp <|
+    Matrix.IsInCornerBlock.mul_mul (Matrix.isInCornerBlock_iff.mpr hy)
+      (mem_blockDiagAlg.1 hp) (mem_blockDiagAlg.1 hq)
 
 /-- If `x - 1` lies in a corner block, then so does `kᴴ * x * k - 1` for `k` in
 `K = U(diag ε) ∩ U(n)`. -/
@@ -631,34 +624,30 @@ private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n]
     (hl_eq : ∀ a : n, l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ)) :
     l.HasLargeGap A ∧ (∀ a b : n, ε a = ε b → o a < o b → l b < l a) ∧
       (∀ a b : n, ε a = 1 → ε b = -1 → l a < l b) := by
-  have h_inj : o.Injective := ho.1
-  -- Along `o`, `l` decreases inside a block and jumps up by at least `2 (γ - n)` across the blocks.
-  have h_same (a b : n) (h_sign : ε a = ε b) (hab : o a < o b) : l b < l a := by
-    have h_rho : twoRho o ⊤ a < twoRho o ⊤ b := twoRho_lt_twoRho hab
-    simp only [twoRho, Pi.top_apply, Prop.top_eq_true, true_and] at h_rho
-    grind [hw_dom a b h_sign hab]
-  have h_jump (a b : n) (h_sign : ε a ≠ ε b) (hab : o a < o b) :
-      2 * (γ - card n : ℤ) ≤ l b - l a := by
-    obtain ⟨ha, hb⟩ : ε a = 1 ∧ ε b = -1 := by
-      grind [IsPosFirstOrder, units_eq_one_or (ε a), units_eq_one_or (ε b)]
-    -- Each of the two counts in `hl_eq` is less than `card n`.
-    grind [hw_gap a b ha hb, card_lt_add_card_gt_add_one h_inj a,
-      card_lt_add_card_gt_add_one h_inj b]
-  have h_cross (a b : n) (ha : ε a = 1) (hb : ε b = -1) : l a < l b := by
-    grind [h_jump a b (by simp [ha, hb]) (ho.2 a b ha hb)]
-  have hl_gap : l.HasLargeGap A := by
-    have h_distinct : Function.Injective l := fun a b ↦ by
-      -- By `h_same` within a block and by `h_jump` across the blocks.
-      grind [(o a).lt_or_le (o b), eq_or_ne (ε a) (ε b)]
-    have h_parity (a : n) : Even (l a + card n - 1) := by
-      -- The two counts in `hl_eq` add up to `card n - 1`.
-      grind [card_lt_add_card_gt_add_one h_inj a]
-    have h_apart (a b : n) (h_sign : ε a ≠ ε b) : 2 * (gapThreshold n A : ℤ) ≤ |l a - l b| := by
-      -- By `h_jump` and `hγ`.
-      rw [gapThreshold]
-      grind
-    exact ⟨h_distinct, h_parity, h_apart⟩
-  exact ⟨hl_gap, h_same, h_cross⟩
+  have hl : (l : n → ℤ) = TauCeti.DiscreteSeries.holParam o w :=
+    funext fun a ↦ by rw [hl_eq, TauCeti.DiscreteSeries.holParam_apply_eq_card_sub, add_sub_assoc]
+  have h_dom : TauCeti.IsKDominant ε o w := TauCeti.isKDominant_iff.mpr hw_dom
+  have h_gap : TauCeti.DiscreteSeries.HasHolGap ε w γ :=
+    TauCeti.DiscreteSeries.hasHolGap_iff.mpr hw_gap
+  have h_card : Fintype.card n ≤ γ := by omega
+  have h_threshold : gapThreshold n A + Fintype.card n ≤ γ + 1 := by
+    unfold gapThreshold
+    omega
+  have h_param_gap :=
+    TauCeti.DiscreteSeries.hasGap_holParam ho.1 h_dom h_gap h_card h_threshold
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [hl]
+    exact h_param_gap.injective
+  · intro a
+    simpa only [congrFun hl] using h_param_gap.parity a
+  · intro a b hab
+    simpa only [congrFun hl] using h_param_gap.gap_le a b hab
+  · intro a b hab hoab
+    rw [congrFun hl b, congrFun hl a]
+    exact TauCeti.DiscreteSeries.holParam_lt_of_same_sign h_dom hab hoab
+  · intro a b ha hb
+    rw [congrFun hl a, congrFun hl b]
+    exact TauCeti.DiscreteSeries.holParam_lt_of_hasHolGap h_gap h_card ha hb
 
 /-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
 decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,

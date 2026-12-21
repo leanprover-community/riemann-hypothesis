@@ -78,15 +78,16 @@ it under the conjugate-linear map with `[u] ↦ [u⁻¹]`. -/
 lemma TameChar.IsIntegralMeasure.norm_sq {F : D.TameChar → ℂ} (hF : ϑ.IsIntegralMeasure F) :
     ϑ.IsIntegralMeasure fun ϑ' : D.TameChar ↦ (‖F ϑ'‖ : ℂ) ^ 2 := by
   obtain ⟨α, _, u, c, h_int, eq_sum⟩ := hF
-  -- `‖F ϑ'‖² = F ϑ' * conj (F ϑ')` is a double sum, and `conj (ϑ'.toAutChar u) = ϑ'.toAutChar u⁻¹`
-  -- the conjugate of `c y` is integral at `j` since `c y` is integral at `j ∘ conj`
+  -- Conjugation inverts character values and sends integrality at `j ∘ conj` to integrality at `j`.
   refine ⟨α × α, inferInstance, fun (x, y) ↦ u x * (u y)⁻¹, fun (x, y) ↦ c x * star (c y),
     fun (x, y) ↦ mul_mem (h_int x) fun l _ hl j ↦ h_int y l hl (j.comp (starRingEnd ℂ)),
     fun ϑ' hQ ↦ ?_⟩
-  simp only [← mul_conj', eq_sum ϑ' hQ, map_sum]
-  simpa only [dotProduct, map_mul, map_inv, Circle.coe_mul, coe_inv_eq_conj, RCLike.star_def]
-    using (Matrix.mul_dotProduct_mul c (fun i ↦ (ϑ'.toAutChar.val (u i) : ℂ))
-      (fun i ↦ star (c i)) (fun i ↦ star (ϑ'.toAutChar.val (u i) : ℂ))).symm
+  let χ (x : α) : ℂ := ϑ'.toAutChar.val (u x)
+  calc (‖F ϑ'‖ : ℂ) ^ 2 = F ϑ' * starRingEnd ℂ (F ϑ') := (mul_conj' _).symm
+    _ = (c ⬝ᵥ χ) * (star c ⬝ᵥ star χ) := by simp [eq_sum ϑ' hQ, χ, dotProduct]
+    _ = _ := by
+      rw [← mul_dotProduct_mul]
+      simp [dotProduct, χ, -Circle.coe_inv, coe_inv_eq_conj]
 
 namespace CriticalPair
 
