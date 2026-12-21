@@ -129,8 +129,9 @@ private lemma neg_swap_relWeight_eq_fockRelWeight {h : ℕ} (hg : l'.HasGap h) (
   dsimp only [FockDualPair.swap]
   omega
 
-/-- Matched pairs for `T` agree with `TauCeti.DiscreteSeries.IsMatchedPair` for the negated column
-parameter `-l'` and signs `T.globalSign * ε'`. -/
+/-- `(r, c)` is a matched pair for `T` if and only if `(c, r)` satisfies
+`TauCeti.DiscreteSeries.IsMatchedPair` for the negated column parameter `-l'` and signs
+`T.globalSign * ε'`. -/
 private lemma isMatchedPair_iff_tauCeti (r : R) (c : C) :
     T.IsMatchedPair l l' r c ↔
       TauCeti.DiscreteSeries.IsMatchedPair (fun d ↦ T.globalSign * ε' d) ε T.rowShift
