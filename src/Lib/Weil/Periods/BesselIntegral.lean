@@ -849,9 +849,9 @@ private lemma hasLeftInv_submatrix_of_survives {x : Matrix ι' ι E}
         ∀ (p : ι') (q : ι), (0 : ι' → ℤ) p + Y.gradeOf q ≤ 0 →
           x.map toAdele p (Y.stringReversal k) = 0 ∨ v q = 0 := by
       rw [v_ker]
-      simp [v, k, A, reindex_equiv Y.indexEquiv]
-      exact ⟨fun b hb hb' ↦ ih b hb' (Fin.lt_def.mpr (by omega)),
-        fun p b hb ↦ Or.inr fun h ↦ absurd h (by omega)⟩
+      simpa [v, k, A, reindex_equiv Y.indexEquiv] using
+        ⟨fun b hb hb' ↦ ih b hb' (Fin.lt_def.mpr (by omega)),
+          fun p b hb ↦ Or.inr fun h ↦ absurd h (by omega)⟩
     obtain ⟨h_shift, -⟩ : V.formAdjoint V' (Y.stringMap Y') * Y.stringMap Y' = Y.shift ∧
         (Y'.genericConst = Y.genericConst → Y.stringMap Y' * V.formAdjoint V' (Y.stringMap Y') =
           Y'.shift) :=
