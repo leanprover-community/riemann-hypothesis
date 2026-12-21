@@ -33,8 +33,7 @@ virtual lifts.
 * `New.exists_torus_induced_descendsTo`: the character induced from (k' ⊗ L)ˣ ⋊ Gal(k'/k), for
   [L:k] = m, descends to C_θ·μ over k, where C_θ = `New.Hall.greenCuspidal` k θ.
 * `New.exists_lift_brauerLift`: the eigenvalue sum `β_θ = New.Hall.brauerLift k θ` has a virtual
-  lift. It is obtained from `New.exists_torus_induced_descendsTo` by recursion on the rank and
-  `β_θ = −C_θ ∗ 𝟙`.
+  lift by transport of `TauCeti.HallAlgebra.exists_liftsTo_eigenvalueSum`.
 
 Notions from other files:
 * `New.Hall.constOne`: The complex-valued function on classes of endomorphisms that takes the value
@@ -45,8 +44,6 @@ Notions from other files:
   of the conjugate of F times H.
 * `New.IsRootChoice` (`Lib.LocalGL.Shintani.CosetRootChoice`): a conjugation-equivariant choice of
   `(ord σ)`-th roots over `σ`.
-* `New.induceClassFn` (`Lib.LocalGL.Shintani.CosetRootChoice`): induction of class functions
-  along `ρ` over `Γ`.
 
 ## Relation to the literature
 
@@ -194,28 +191,6 @@ variable {k k' Z : Type*} {k₀ R : Type*} [Field k] [Field k'] [Field k₀] [Al
   {F G : Hall k} {F' G' : Hall k'} {σ : Gal(k'/k)} {n : Type*} [Fintype n] [DecidableEq n]
   {Φ : GalSemidirect k k' n → ℂ} (X : Hall k₀)
 
-/-- Renumbering the rows and columns along `e` commutes with the action of `τ` on the entries. -/
-private lemma reindexGL_comp_galActionGL {n' : Type*} [Fintype n'] [DecidableEq n'] (e : n ≃ n')
-    (τ : Gal(k'/k)) :
-    (reindexGL e).toMonoidHom.comp (galActionGL k k' n τ).toMonoidHom =
-      (galActionGL k k' n' (MonoidHom.id Gal(k'/k) τ)).toMonoidHom.comp (reindexGL e).toMonoidHom :=
-  rfl
-
-omit [Finite k₀] in
-/-- Renumbering the rows and columns along `e` keeps the relation `DescendsTo` with `X`. -/
-lemma descendsTo_comp_reindexGL {n' : Type*} [Fintype n'] [DecidableEq n'] (e : n ≃ n')
-    {Ψ : GalSemidirect k k' n' → ℂ} {X : Hall k₀} (hΨ : DescendsTo Ψ X) :
-    DescendsTo
-    (Ψ ∘ SemidirectProduct.map (φ₁ := galActionGL k k' n) (φ₂ := galActionGL k k' n')
-      (reindexGL e).toMonoidHom (MonoidHom.id Gal(k'/k)) (by exact reindexGL_comp_galActionGL e))
-      X := by
-  rw [descendsTo_iff_tauCeti]
-  convert (descendsTo_iff_tauCeti.mp hΨ).comp_reindex e using 1
-  funext s
-  refine congrArg Ψ (SemidirectProduct.ext ?_ (by simp [galSemidirectEquiv]))
-  ext i j
-  simp [galSemidirectEquiv, reindexGL, Equiv.coe_reindexGL]
-
 /-- If (F, F') is a lift with coefficients in Z, then for every finite index set n some
 Z-combination of characters of GL_n(k')⋊Gal(k'/k) descends (`New.DescendsTo`) to F over k and to F'
 over k'. -/
@@ -272,17 +247,6 @@ lemma DescendsTo.iff_comp_inl_eq_evalGL :
     hallEquiv_apply, simClassEquiv_symm_ofEnd, evalGL]
   rfl
 
-/-- If in every rank some Z-combination of characters descends to F, then F lifts to some class
-function G over k'. -/
-lemma Lift.exists_lift_of_descendsTo
-    (h : ∀ m : ℕ, ∃ Φ ∈ virtualChars Z (GalSemidirect k k' (Fin m)), DescendsTo Φ F) :
-    ∃ G : Hall k', Lift Z F G := by
-  obtain ⟨G, hG⟩ := TauCeti.HallAlgebra.LiftsTo.exists_of_descendsTo (Z := Z) (k := k) (k' := k')
-    (F := hallEquiv F) fun m ↦ let ⟨Φ, hΦ, hF⟩ := h m
-      ⟨Φ ∘ galSemidirectEquiv.symm, comp_mem_virtualChars hΦ galSemidirectEquiv.symm.toMonoidHom,
-        descendsTo_iff_tauCeti.mp hF⟩
-  exact ⟨hallEquiv.symm G, lift_iff_tauCeti.mpr (by rw [hallEquiv.apply_symm_apply]; exact hG)⟩
-
 /-- Suppose Gal(k'/k) is trivial, F' on GL_n(k') is a Z-combination of characters, and F' agrees
 with F on GL_n(k). Then some Z-combination of characters of GL_n(k') ⋊ Gal(k'/k) descends
 (`New.DescendsTo`) to both F and F'. -/
@@ -337,71 +301,6 @@ variable [Finite k]
 F - G lifts to F' - G'. -/
 lemma Lift.sub (h : Lift R F F') (h' : Lift R G G') : Lift R (F - G) (F' - G') := by
   exact lift_iff_tauCeti.mpr ((lift_iff_tauCeti.mp h).sub (lift_iff_tauCeti.mp h'))
-
-omit [Finite k] in
-/-- Let `b` split the indices `n` into ordered blocks. Let `P` be the subgroup of
-`GL_n(k') ⋊ Gal(k'/k)` whose matrix part is block upper triangular for `b`, and let `β i` send an
-element of `P` to its `i`-th diagonal block together with its Galois part. If each `Ψ i` is a
-`Z`-combination of characters of its block's group that descends to `Y i` (its value at `s` over `σ`
-with fixed field `k₀` is `Y i` at `s ^ orderOf σ`), then the function induced along `P`
-(`induceClassFn`; it conjugates only by matrices, since `rightHom` is the Galois part) from the
-product of the `Ψ i ∘ β i` descends to the induction product of the `Y i`, each `Y i` taken in the
-dimension of its block. -/
-lemma DescendsTo.induceClassFn_parabolic {ι : Type*} [Fintype ι] [LinearOrder ι] {b : n → ι}
-    {P : Subgroup (GalSemidirect k k' n)}
-    (hP : ∀ s : GalSemidirect k k' n, s ∈ P ↔ s.left ∈ parabolic b)
-    (β : ∀ i : ι, P →* GalSemidirect k k' {j // b j = i})
-    (hβ : ∀ (i : ι) (s : P),
-      β i s = ⟨blockHom b i ⟨(s : GalSemidirect k k' n).left, (hP s).mp s.property⟩,
-        (s : GalSemidirect k k' n).right⟩)
-    {Ψ : ∀ i : ι, GalSemidirect k k' {j // b j = i} → ℂ}
-    (hΨ : ∀ i : ι, Ψ i ∈ virtualChars Z (GalSemidirect k k' {j // b j = i})) {Y : ι → Hall k₀}
-    (hY : ∀ i : ι, DescendsTo (Ψ i) (Y i)) :
-    DescendsTo (induceClassFn rightHom P.subtype (∏ i : ι, Ψ i ∘ β i))
-      (∏ i : ι, (Y i).rankPart (Nat.card {j // b j = i})) := by
-  intro σ hσ
-  simp only [Nat.card_eq_fintype_card]
-  obtain ⟨r, hr, hr_sub⟩ := exists_isRootChoice_GL (n := n) hσ
-  -- Block triangular matrices form a subalgebra, so the roots of elements of the parabolic
-  -- subgroup lie in `P`, and `r` restricts to a choice of roots for the two subgroups.
-  have hr_mem : ∀ γ ∈ parabolic b, r γ ∈ P := fun γ hγ ↦ (hP _).mpr
-    (hr_sub (blockTriangularSubalgebra k' k' b) γ (mem_blockTriangularSubalgebra.mpr (.map _ hγ)))
-  -- The preimage of `P` in `GL n k₀` is the parabolic subgroup.
-  have h_comap :
-      Subgroup.comap (MonoidHom.comp inl (GeneralLinearGroup.map (algebraMap k₀ k'))) P =
-        parabolic b := by
-    simp [Subgroup.ext_iff, hP, parabolic, BlockTriangular]
-  have h_class : IsClassFunction (∏ i : ι, Ψ i ∘ β i) :=
-    isClassFunction_of_mem_virtualChars (prod_mem fun i _ ↦ comp_mem_virtualChars (hΨ i) _)
-  -- Descent commutes with induction (`DescendsOnCoset.induce`), and the product of the `Y i` is
-  -- induced from the parabolic subgroup (`classInner_evalGL_prod`). This reduces the claim to `P`,
-  -- where it holds block by block.
-  refine DescendsOnCoset.induce hr h_class (fun γ : parabolic (R := k₀) b ↦ (γ : GL n k₀))
-    (fun _ ↦ rfl) (hr.restrict_subgroup P h_comap hr_mem) (fun s γ hs hpow ↦ ?_)
-      isClassFunction_evalGL
-    (classInner_evalGL_prod b Y fun j ↦ mem_univ (b j))
-  simp only [Finset.prod_apply]
-  refine prod_congr rfl fun i _ ↦ ?_
-  have h_pow : β i s ^ orderOf σ = inl ((blockHom b i γ).map (algebraMap k₀ k')) := by
-    rw [← map_pow, hpow, hβ]
-    -- the diagonal block of the image of `γ` is the image of the diagonal block of `γ`
-    rfl
-  exact hY i σ hσ (β i s) (blockHom b i γ) (by simpa [hβ] using hs) h_pow
-
-/-- The value of the product `F * G` at `γ` in `GL_m(k)`, sorted by the dimension `a` of the stable
-subspace: it is the sum over `a ≤ m` of the value at `γ` of the product of the part of `F` of
-dimension `#{j < a} = a` and the part of `G` of dimension `#{j ≥ a} = m - a`. -/
-lemma sum_evalGL_prod_rankPart {m : ℕ} (γ : GL (Fin m) k) :
-    ∑ a ∈ Iic m,
-        (∏ i : Bool, rankPart (Nat.card {j : Fin m // decide (j.val < a) = i}) (cond i F G)).evalGL
-          γ =
-      (F * G).evalGL γ := by
-  -- Expand both products over the stable subspaces `W` and exchange the sums: only `a = dim W`
-  -- contributes, and then the quotient has dimension `m - a`.
-  -- (`mul_ite` and `not_lt` are erased: without that this simp runs out of steps)
-  simp +contextual [mul_simClassOf, -not_lt, -mul_ite, -Nat.not_lt, sum_comm,
-    card_fin_lt_of_le ∘ mem_Iic.mp, finrank_quotient, (finrank_le _).trans, evalGL,
-    finsum_eq_sum_of_fintype]
 
 omit [Finite k] in
 /-- `F` lifts to `F'` over `Z` (`New.Lift`) when, for every `m`, one `Z`-combination of characters
@@ -480,18 +379,6 @@ variable (k k' : Type*) {K L : Type*}
   {m : ℕ} [Field k] [Field k'] [Algebra k k'] [Finite k'] [Field K]
   [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
   (θ : MulChar K ℂ) [Field L] [Finite L] [Algebra k L]
-
-/-- For a basis `b` of a finite `k`-algebra `A` and an element `t` of `A`, the matrix of left
-multiplication by `t` in the basis `b` and left multiplication by `t` on `A` have the same
-similarity class. -/
-lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Finite A] [Fintype ι]
-    [DecidableEq ι] (b : Basis ι k A) (t : A) :
-    simClassOf (leftMulMatrix b t).toLin' = simClassOf (mulLeft k t) := by
-  -- The coordinates in `b` turn multiplication by `t` into its matrix.
-  have h_coords (x : A) :
-      b.equivFun (mulLeft k t x) = Matrix.toLin' (leftMulMatrix b t) (b.equivFun x) := by
-    simp [leftMulMatrix_mulVec_repr]
-  exact (simClassOf_eq_of_equiv b.equivFun h_coords).symm
 
 variable [Finite k]
 
