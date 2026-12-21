@@ -360,9 +360,9 @@ lemma exists_sq_le_realDepth {hL : ρ ≤ L}
     ⟨(Units.mk0 (T : ℂ) (by simpa using T_pos.ne'))⁻¹,
       by simpa [hF.stableProducts_eq, inv_mul_lt_one₀ (pow_pos T_pos 2)] using h_shallow a ha,
       by simp [Γ, hF.mem_ofSize_gauge, abs_of_pos T_pos]⟩
-  have h_size := Γ.hasMatrixSize_sub_one_of_stableProducts (hF.gauge hL) hp hq (fun _ ↦ h_level)
-    (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩ hy.isNear_left
-    hy.isNear_right h_disc
+  have h_size := Γ.hasMatrixSize_sub_one_of_stableProducts (hF.gauge hL)
+    ⟨hp, hq, fun _ ↦ h_level⟩ (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩
+    hy.isNear_left hy.isNear_right h_disc
   exact hx fun a c ↦ by simpa [Γ, hF.mem_ofSize_gauge] using h_size a c
 
 /-- Far means deep at a real place. Let `F` be a cut Bessel function and `p`, `q` heads of length

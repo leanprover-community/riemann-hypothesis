@@ -32,6 +32,8 @@ Notions from other files:
   are stable at two points `x` and `x * y`.
 * `New.Floors.PlaceData.IsNear`: `x` is near at `j` if a translate of `x` by
   `T.partialUnitriangularGroup j` lies in the box.
+* `New.Floors.Gauge.IsHeadPair`: the inverses of the leading products of both heads have size 1,
+  and so has `g⁻¹` unless the heads are empty.
 * `New.Floors.PlaceData.IsActive`: `y` is active at the position `x` if the values of the Bessel
   function at `y` and `y * x` are not orthogonal and both points are near at `j` after the Weyl
   elements of the two heads are undone.
@@ -381,17 +383,15 @@ the congruence subgroup of level `g` and the group of integral points, let `j �
 `q` be sequences of units of `A`. Suppose that the majorant `F.formMajorant` of their form of floor
 `j`, for the Bessel vector of `Z`, is not zero at some point. Then there is a unit `α` of `A`, lying
 in `integers` and fixed by the involution, with the following properties in the gauge `Γ` of scale
-`α`. The inverses of the products `p 0 ⋯ p (l - 1)` and `q 0 ⋯ q (l - 1)`, `l ≤ j`, have size 1
-(`Γ.IsHead`); so have `g⁻¹` if `j ≠ 0` and `1 / p i - 1 / q i` for `i < j`; and if `4 E ≤ K`, then
-`Γ.loss ^ E` is at most `(2 / modulus g) ^ K` times the weights `New.finHeadWeight K j` of `p` and
-`q`. -/
+`α`. The sequences `p`, `q` are a head pair of length `j` (`Γ.IsHeadPair`): the inverses of the
+products `p 0 ⋯ p (l - 1)` and `q 0 ⋯ q (l - 1)`, `l ≤ j`, have size 1, and so has `g⁻¹` if `j ≠ 0`.
+Also `1 / p i - 1 / q i` has size 1 for `i < j`; and if `4 E ≤ K`, then `Γ.loss ^ E` is at most
+`(2 / modulus g) ^ K` times the weights `New.finHeadWeight K j` of `p` and `q`. -/
 theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q : ℕ → Aˣ)
     (h_ne : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0) :
     ∃ (α : Aˣ) (hα_mem : α.val ∈ integers) (hα_star : star α.val = α.val),
       let Γ : Gauge F := h.gauge α hα_mem hα_star
-      Γ.IsHead j p ∧
-      Γ.IsHead j q ∧
-      (j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) ∧
+      Γ.IsHeadPair j p q ∧
       (∀ i : ℕ, i < j → (p i)⁻¹.val - (q i)⁻¹.val ∈ Γ.ofSize 1) ∧
       ∀ E : ℕ, 4 * E ≤ K →
         Γ.loss ^ E ≤
@@ -420,7 +420,7 @@ theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q
     exact sub_mem (h_dvd_left (p i) (hβ_entry i hi)) (h_dvd_right (q i) (hγ_entry i hi))
   have hp_head : Γ.IsHead j p := fun l hl ↦ (h_size _).2 (h_dvd_left _ (hβ_minor l hl))
   have hq_head : Γ.IsHead j q := fun l hl ↦ (h_size _).2 (h_dvd_right _ (hγ_minor l hl))
-  refine ⟨α, hα_mem, hα_star, hp_head, hq_head, fun _ ↦ (h_size _).2 h_dvd_g,
+  refine ⟨α, hα_mem, hα_star, ⟨hp_head, hq_head, fun _ ↦ (h_size _).2 h_dvd_g⟩,
     fun i hi ↦ (h_size _).2 (h_close i hi), fun E hE ↦ ?_⟩
   change (2 / P.modulus α) ^ E ≤ _
   rw [hβ_weight, hγ_weight]
@@ -510,8 +510,7 @@ denominators of `(x - 1) / g` satisfies
 `P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)) ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n))`. -/
 private lemma modulus_inv_mul_pow_le_loss_pow {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
     {α : Aˣ} {hα_mem : α.val ∈ integers} {hα_star : star α.val = α.val}
-    (hΓ : Γ = h.gauge α hα_mem hα_star) (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
-    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {c : Aˣ}
+    (hΓ : Γ = h.gauge α hα_mem hα_star) (hpq : Γ.IsHeadPair j p q) {c : Aˣ}
     (h_den : ∀ ε : A, ε ∈ integers →
       (∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers) →
         c⁻¹.val * ε ∈ integers)
@@ -532,7 +531,7 @@ private lemma modulus_inv_mul_pow_le_loss_pow {j : ℕ} {p q : ℕ → Aˣ} {Γ 
   have hd_inv (i : Fin 𝔰.ϱ) (hi : j ≤ i) : (d i)⁻¹.val ∈ Γ'.ofSize 1 := by
     simpa [Γ', mul_assoc, div_eq_mul_inv] using mul_mem (pow_mem hα_mem _) (hC_div i hi)
   have h_size : Γ'.HasMatrixSize (99 * 𝔰.n) (F.levelUnit⁻¹.val • (x.val.val - 1)) :=
-    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hp_head hq_head hg_size (fun _ ↦ h_subset)
+    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hpq (fun _ ↦ h_subset)
       (exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero Z hy.inner_ne_zero) hy.isNear_left
       hy.isNear_right fun i hi ↦ ⟨d i, hd_mem i, hd_inv i hi⟩
   -- That power of the scale is then a common denominator, so `c` divides it.
@@ -549,15 +548,15 @@ private lemma modulus_inv_mul_pow_le_loss_pow {j : ℕ} {p q : ℕ → Aˣ} {Γ 
 subgroup of level `g` and the group of integral points, let `n = 𝔰.n`, and let `Γ` be the gauge of
 scale `α`, in which size 1 means that `α` times the element lies in `integers` and
 `Γ.loss = 2 / modulus α`. Let `c` divide every common denominator in `integers` of the entries of
-`(x - 1) / g`, let `σ < 1` satisfy `modulus c * Γ.loss ^ (10 n · 99 n) ≤ σ ^ (400 n²)`, let `p`, `q`
-be heads of length `j` for `Γ`, and let `g⁻¹` have size 1 if `j ≠ 0`. Suppose that the point `y` is
-active at `x` (`F.IsActive`) for these heads and the Bessel vector of `Z`. Then for some `i ≥ j` the
-set `F.stableProducts i y x`, the coordinates at the dual of e_i of the vectors that are stable at
-`y` and `y * x`, has volume at most `σ ^ 2`. -/
+`(x - 1) / g`, let `σ < 1` satisfy `modulus c * Γ.loss ^ (10 n · 99 n) ≤ σ ^ (400 n²)`, and let `p`,
+`q` be a head pair of length `j` for `Γ` (`Γ.IsHeadPair`). Suppose that the point `y` is active at
+`x` (`F.IsActive`) for these heads and the Bessel vector of `Z`. Then for some `i ≥ j` the set
+`F.stableProducts i y x`, the coordinates at the dual of e_i of the vectors that are stable at `y`
+and `y * x`, has volume at most `σ ^ 2`. -/
 theorem exists_volume_stableProducts_le {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
     {α : Aˣ} {hα_mem : α.val ∈ integers} {hα_star : star α.val = α.val}
-    (hΓ : Γ = h.gauge α hα_mem hα_star) (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
-    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {c : Aˣ} {σ : ℝ≥0∞} (hσ_lt : σ < 1)
+    (hΓ : Γ = h.gauge α hα_mem hα_star) (hpq : Γ.IsHeadPair j p q) {c : Aˣ}
+    {σ : ℝ≥0∞} (hσ_lt : σ < 1)
     (hσ_bound : P.modulus c * Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) ≤ σ ^ (400 * 𝔰.n ^ 2))
     (h_den : ∀ ε : A, ε ∈ integers →
       (∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers) →
@@ -575,8 +574,7 @@ theorem exists_volume_stableProducts_le {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gaug
     exists_star_eq_common_multiple hd_int hσ_lt.le fun i hi ↦
       (h_large i hi).le.trans (hd_vol i)
   have h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) :=
-    h.modulus_inv_mul_pow_le_loss_pow Z hΓ hp_head hq_head hg_size h_den hy hd_mem hC
-      hC_star hC_div
+    h.modulus_inv_mul_pow_le_loss_pow Z hΓ hpq h_den hy hd_mem hC hC_star hC_div
   -- Compare moduli (`not_modulus_mul_pow_le_of_lt_one`).
   exact not_modulus_mul_pow_le_of_lt_one hσ_lt hC_md h_md hσ_bound
 

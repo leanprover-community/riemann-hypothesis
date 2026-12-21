@@ -22,6 +22,8 @@ Notions from other files:
   `2 / modulus α`.
 * `New.Floors.Size.IsHead`: `p` is a head of length `j` if the inverses of the products
   `p 0 ⋯ p (l - 1)`, `l ≤ j`, have size 1.
+* `New.Floors.Gauge.IsHeadPair`: `p` and `q` are a head pair of length `j` if both are heads of
+  length `j` and `g⁻¹` has size 1 or `j = 0`.
 * `New.Floors.PlaceData.HasDeepVector`: at a given position, every active point has a vector after
   the head of at least the given depth.
 * `New.Floors.PlaceData.formIntegrandL1Norm`, `New.Floors.PlaceData.formMajorant`: the modulus of
@@ -124,19 +126,17 @@ theorem exists_generator_of_mem_idealShell {J : Ideal P.integers} {x : T.G}
     SetLike.coe_injective (integers.subtype_injective.image_injective h_image)
   exact ⟨c, hc, h_card, hJ'⟩
 
-/-- An ideal of denominators of large index forces a deep vector. Let `F` be a large lattice datum
-with level unit `g = F.levelUnit`, and let `Γ = h.gauge α` be the gauge of scale `α`. Let `p`, `q`
-be heads of length `j` for `Γ`, and let `g⁻¹` have size 1 if `j ≠ 0`. Let `x` lie in the shell
-`F.idealShell J` of the ideal `J` of `R = P.integers`. Suppose `σ < 1` and
-`Γ.loss ^ (990 𝔰.n²) ≤ σ ^ (400 𝔰.n²) · J.cardQuot`. Then
+/-- An ideal of denominators of large index forces a deep vector. Let `F` be a large lattice datum,
+and let `Γ = h.gauge α` be the gauge of scale `α`. Let `p`, `q` be a head pair of length `j` for `Γ`
+(`Γ.IsHeadPair`). Let `x` lie in the shell `F.idealShell J` of the ideal `J` of `R = P.integers`.
+Suppose `σ < 1` and `Γ.loss ^ (990 𝔰.n²) ≤ σ ^ (400 𝔰.n²) · J.cardQuot`. Then
 `F.HasDeepVector j p q Z.besselVector x (σ²)⁻¹` holds: at every point `y` that is active at `x` for
 the Bessel vector of `Z`, the depth `F.depth a y x` is at least `σ⁻²` for some index `a ≥ j`. -/
 theorem hasDeepVector_of_mem_idealShell {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
     [h : IsLargeLatticeData F] {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
     {α : Aˣ} {hα : α.val ∈ integers} {hα_star : star α.val = α} (hΓ : Γ = h.gauge α hα hα_star)
-    (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
-    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1)
-    {J : Ideal P.integers} {x : T.G} (hx : x ∈ F.idealShell J) {σ : ℝ≥0∞} (hσ_lt : σ < 1)
+    (hpq : Γ.IsHeadPair j p q) {J : Ideal P.integers} {x : T.G} (hx : x ∈ F.idealShell J)
+    {σ : ℝ≥0∞} (hσ_lt : σ < 1)
     (hσ : Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) ≤ σ ^ (400 * 𝔰.n ^ 2) * J.cardQuot) :
     F.HasDeepVector j p q Z.besselVector x (σ ^ 2)⁻¹ := by
   obtain ⟨c, -, h_card, hJ_eq⟩ :
@@ -152,7 +152,7 @@ theorem hasDeepVector_of_mem_idealShell {F : PlaceData ι T (m + 1)} (Z : F.Inte
       c⁻¹.val * ε ∈ integers :=
     (hx_den.trans hJ_eq).subset ⟨hε, h_den⟩
   exact hasDeepVector_inv_iff.2 fun _ ↦
-    exists_volume_stableProducts_le Z hΓ hp_head hq_head hg_size hσ_lt h_root h_dvd
+    exists_volume_stableProducts_le Z hΓ hpq hσ_lt h_root h_dvd
 
 /-- Let `F` be a large lattice datum, `Γ` a gauge and `J` an ideal of finite index of
 `R = P.integers`. Then some gauge `Γ'` contains the shell `F.idealShell J` in `Γ'.positionsOfSize`:
@@ -248,16 +248,14 @@ private theorem exists_cover_dyadicShell (t : ℕ) (Γ : Gauge F) :
     grw [card_image_le, hS_card, pow_le_pow_right₀ h_one_le hm.le]
   exact ⟨S.image G, h_few, hS_cover, hS_scale⟩
 
-/-- Let `F` be a large lattice datum with level unit `g = F.levelUnit`, let `Γ = h.gauge α` be the
-gauge of scale `α`, let `p`, `q` be heads of length `j` for `Γ`, and let `g⁻¹` have size 1
-unless `j = 0`. Then `F.dyadicShell t` is a shell of height `2 ^ t` for the Bessel vector of `Z`: it
-is covered by the position balls of few gauges `Γ'` with `Γ'.loss ≤ Γ.loss (2 ^ t)²`, and a large
-height forces a deep vector. -/
+/-- Let `F` be a large lattice datum, let `Γ = h.gauge α` be the gauge of scale `α`, and let `p`,
+`q` be a head pair of length `j` for `Γ` (`Γ.IsHeadPair`). Then `F.dyadicShell t` is a shell of
+height `2 ^ t` for the Bessel vector of `Z`: it is covered by the position balls of few gauges `Γ'`
+with `Γ'.loss ≤ Γ.loss (2 ^ t)²`, and a large height forces a deep vector. -/
 theorem isShell_dyadicShell {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
     [h : IsLargeLatticeData F] {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F} {α : Aˣ}
     {hα : α.val ∈ integers} {hα_star : star α.val = α} (hΓ : Γ = h.gauge α hα hα_star)
-    (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
-    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) (t : ℕ) :
+    (hpq : Γ.IsHeadPair j p q) (t : ℕ) :
     Γ.IsShell j p q Z.besselVector (F.dyadicShell t) (2 ^ t) := by
   classical
   have h_one_le : (1 : ℝ≥0∞) ≤ 2 ^ t := one_le_pow₀ one_le_two
@@ -274,21 +272,20 @@ theorem isShell_dyadicShell {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGrou
         _ ≤ 2 * (σ ^ (400 * 𝔰.n ^ 2) * J.cardQuot) := by grw [hσ, h_half, mul_left_comm]
     have h_large : Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) ≤ σ ^ (400 * 𝔰.n ^ 2) * J.cardQuot := by
       rwa [ENNReal.mul_le_mul_iff_right two_ne_zero ofNat_ne_top] at h_double
-    exact hasDeepVector_of_mem_idealShell Z hΓ hp_head hq_head hg_size hxJ hσ_lt h_large
+    exact hasDeepVector_of_mem_idealShell Z hΓ hpq hxJ hσ_lt h_large
 
-/-- The sum over the shells at the finite places. Let `F` be a large lattice datum with level unit
-`g = F.levelUnit`, let `Γ = h.gauge α` be the gauge of scale `α`, let `p`, `q` be heads of length
-`j ≤ 𝔰.ϱ` for `Γ`, let `g⁻¹` have size 1 if `j ≠ 0`, and let `r + 10⁸ 𝔰.n⁴ ≤ 𝔰.k`. Let `f` lie below
-the majorant `F.formMajorant` of `p`, `q` and the Bessel vector of `Z` and, if `e < 1`, have a
-square at most `(e ^ s)²` times `Γ.weightedSquareProduct` at every position, where
-`s = F.volumeExponent`. Then `F.headDensity j p q` times the integral of `f` is at most
+/-- The sum over the shells at the finite places. Let `F` be a large lattice datum, let
+`Γ = h.gauge α` be the gauge of scale `α`, let `p`, `q` be a head pair of length `j ≤ 𝔰.ϱ` for `Γ`
+(`Γ.IsHeadPair`), and let `r + 10⁸ 𝔰.n⁴ ≤ 𝔰.k`. Let `f` lie below the majorant `F.formMajorant` of
+`p`, `q` and the Bessel vector of `Z` and, if `e < 1`, have a square at most `(e ^ s)²` times
+`Γ.weightedSquareProduct` at every position, where `s = F.volumeExponent`. Then
+`F.headDensity j p q` times the integral of `f` is at most
 `min 1 e ^ r · Z.massRatio · Γ.loss ^ (10⁹ 𝔰.n⁴)`. -/
 theorem lintegral_shells_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
     [h : IsLargeLatticeData F] {j : ℕ} (r : ℕ) {p q : ℕ → Aˣ} {Γ : Gauge F} (hj : j ≤ 𝔰.ϱ)
     (hr : r + 10 ^ 8 * 𝔰.n ^ 4 ≤ 𝔰.k) {α : Aˣ} {hα : (α : A) ∈ integers}
     {hα_star : star (α : A) = (α : A)} (hΓ : Γ = h.gauge α hα hα_star)
-    (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
-    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {f : T.G → ℝ≥0∞} {e : ℝ≥0∞}
+    (hpq : Γ.IsHeadPair j p q) {f : T.G → ℝ≥0∞} {e : ℝ≥0∞}
     (hf : ∀ {x : T.G}, f x ≤ F.formMajorant j p q Z.besselVector x)
     (he : e < 1 → ∀ x ∈ F.positions,
       f x ^ 2 ≤ (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x) :
@@ -321,8 +318,8 @@ theorem lintegral_shells_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGrou
   calc F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
       ≤ 2 ^ (99 * (𝔰.n * 13)) * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *
           F.shellNormalization Z.besselVector :=
-        Γ.lintegral_le_of_shells (isShell_dyadicShell Z hΓ hp_head hq_head hg_size) h_cover
-          (isCut_besselVector Z) hj hp_head hq_head h_mass one_le_mass (fun _ ↦ hf) h_gain h_exp
+        Γ.lintegral_le_of_shells (isShell_dyadicShell Z hΓ hpq) h_cover
+          (isCut_besselVector Z) hj hpq.left hpq.right h_mass one_le_mass (fun _ ↦ hf) h_gain h_exp
     _ ≤ min 1 e ^ r * Z.massRatio * Γ.loss ^ (99 * (𝔰.n * 13) + 4 * 10 ^ 8 * 𝔰.n ^ 4) := by
         grw [h_unit, Γ.two_le_loss]
         exact le_of_eq (by ring)
@@ -345,13 +342,13 @@ theorem lintegral_formMajorant_ne_top {F : PlaceData ι T (m + 1)} (Z : F.Interm
   -- `F.headDensity j p q ≠ 0`.
   by_cases! h_ne : ∀ x : T.G, F.formMajorant j p q Z.besselVector x = 0
   · simp [h_ne]
-  obtain ⟨α, hα, hα_star, hp_head, hq_head, hg_size, -⟩ :=
+  obtain ⟨α, hα, hα_star, hpq, -⟩ :=
     exists_gauge_of_formMajorant_ne_zero Z hj 0 p q h_ne
   set Γ : Gauge F := h.gauge α hα hα_star
   have h_bound : F.headDensity j p q *
       ∫⁻ x : T.G, F.formMajorant j p q Z.besselVector x ∂F.groupMeasure ≤
         min 1 (1 : ℝ≥0∞) ^ r * Z.massRatio * Γ.loss ^ (10 ^ 9 * 𝔰.n ^ 4) :=
-    lintegral_shells_le Z r hj hr rfl hp_head hq_head hg_size le_rfl (by simp)
+    lintegral_shells_le Z r hj hr rfl hpq le_rfl (by simp)
   have h_density : F.headDensity j p q ≠ 0 := by simp [headDensity, prod_eq_zero_iff]
   have h_finite : min 1 (1 : ℝ≥0∞) ^ r * Z.massRatio * Γ.loss ^ (10 ^ 9 * 𝔰.n ^ 4) ≠ ∞ := by
     simp [massRatio_ne_zero_and_ne_top, mul_eq_top, Γ.loss_ne_top]
@@ -556,11 +553,11 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
   by_cases! h_ne : ∀ x : T.G, F.formMajorant j p q Z.besselVector x = 0
   · grw [PlaceData.enorm_floorForm_le, h_major]
     simp [h_ne]
-  obtain ⟨α, hα_mem, hα_star, hp_head, hq_head, hg_size, h_close, h_loss_pow⟩ :=
+  obtain ⟨α, hα_mem, hα_star, hpq, h_close, h_loss_pow⟩ :=
     exists_gauge_of_formMajorant_ne_zero Z hj K p q h_ne
   set Γ : Gauge F := h.gauge α hα_mem hα_star
   obtain ⟨e, h_gain, h_pow⟩ :=
-    exists_shell_gain_le Z t hj hα_mem hα_star hp_head hg_size h_close hω
+    exists_shell_gain_le Z t hj hα_mem hα_star hpq.left hpq.levelUnit_inv_mem h_close hω
   set s : ℝ≥0∞ := sqrtGenIndex ξ.val
   set d : ℝ≥0∞ := invDenomIndex ξ.val
   -- The exponents of `Γ.loss` add up to at most `K / 4`.
@@ -573,7 +570,7 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
         F.formIntegrandL1Norm j p q Z.besselVector x ω ∂F.groupMeasure :=
         PlaceData.enorm_floorForm_le ω
     _ ≤ min 1 e ^ (t + 12) * Z.massRatio * Γ.loss ^ (10 ^ 9 * 𝔰.n ^ 4) :=
-        lintegral_shells_le Z (t + 12) hj (by lia) rfl hp_head hq_head hg_size h_major h_gain
+        lintegral_shells_le Z (t + 12) hj (by lia) rfl hpq h_major h_gain
     _ ≤ s ^ t * (d * Γ.loss ^ (200 * 𝔰.n ^ 2)) ^ 6 * Z.massRatio * Γ.loss ^ (10 ^ 9 * 𝔰.n ^ 4) := by
         grw [h_pow]
     _ = Z.massRatio * (s ^ t * d ^ 6 * Γ.loss ^ E) := by ring
@@ -646,7 +643,7 @@ theorem hasDeepVector_of_notMem_congruenceSubgroup {F : PlaceData ι T (m + 1)} 
       exact (h_big a ha).not_ge (hc_vol.trans (he c hc h_not))
     exact ⟨c, hc_mem, by simpa [Γ] using hc_inv⟩
   have h_size : Γ.HasMatrixSize (99 * 𝔰.n) (F.levelUnit⁻¹.val • (x.val.val - 1)) :=
-    Γ.hasMatrixSize_sub_one_of_stableProducts Γ h_head h_head (hM := by simp) (hS := by simp)
+    Γ.hasMatrixSize_sub_one_of_stableProducts Γ ⟨h_head, h_head, by simp⟩ (hS := by simp)
       (exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero Z hy) h_near_p h_near_q h_unit
   -- In the gauge of scale `1` every size means integral.
   have h_int : IsIntMatrix integers (F.levelUnit⁻¹.val • (x.val.val - 1)) := fun i k ↦ by
@@ -685,7 +682,7 @@ theorem setLIntegral_compl_congruenceSubgroup_le_pow {F : PlaceData ι T (m + 1)
   have h_shell : ∫⁻ x : T.G, f x ∂F.groupMeasure ≤
       min 1 e ^ r * Z.massRatio * 2 ^ (10 ^ 9 * 𝔰.n ^ 4) := by
     simpa [headDensity, Γ] using lintegral_shells_le Z r bot_le hr (Γ := Γ) rfl
-      h_head h_head (fun h_ne ↦ absurd rfl h_ne) h_major h_gain
+      ⟨h_head, h_head, fun h_ne ↦ absurd rfl h_ne⟩ h_major h_gain
   have h_meas : MeasurableSet (F.congruenceSubgroup : Set T.G) := measurableSet_unitaryLevel
   rwa [lintegral_indicator h_meas.compl] at h_shell
 

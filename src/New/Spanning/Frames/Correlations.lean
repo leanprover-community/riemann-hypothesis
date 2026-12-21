@@ -17,6 +17,8 @@ correlation is a kernel on pairs of points with a character law; integrating it 
 
 * `New.Floors.Gauge`, `New.Floors.Gauge.positionsOfSize`: a scale with its constant Λ =
   `Γ.loss`, and the close positions.
+* `New.Floors.Gauge.IsHeadPair`: the two heads of a form are adapted to the scale of a gauge, and
+  the inverse of the level has size 1 unless the heads are empty.
 * `New.Floors.PlaceData.IsPairingKernel`, `New.Floors.PlaceData.partialCorrelation`: kernels and
   partial correlations.
 * `New.Floors.PlaceData.weightedSquare`, `New.Floors.PlaceData.weightedSquareIntegral`: the second
@@ -175,6 +177,19 @@ structure Gauge extends Size T where
   `IsCommonBound`. -/
   exists_commonBound : ∀ g ∈ F.boxSet, ∀ z ∈ F.positions, ∀ v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A,
       ∃ φ : (F.FreeIndex → A) → ℝ≥0∞, F.IsCommonBound toSize loss (F.commonVectors g z v) φ
+
+/-- The two heads p, q of a form of floor j are a head pair for the gauge Γ: the inverses of their
+leading products have size 1 (`New.Floors.Size.IsHead`), and so has the inverse of the level
+M = `F.levelUnit` if j ≠ 0. With the level, short vectors have multiples that form close pairs
+(`exists_unit_smul_mem_closePairs`); this is why a head pair keeps the frame vectors e_a, a < j,
+shallow. For j = 0 there is no such vector, and nothing is asked of the level. -/
+structure Gauge.IsHeadPair {F : PlaceData ι T m} (Γ : Gauge F) (j : ℕ) (p q : ℕ → Aˣ) : Prop where
+  /-- The first head is adapted to the scale. -/
+  left : Γ.IsHead j p
+  /-- The second head is adapted to the scale. -/
+  right : Γ.IsHead j q
+  /-- If the heads are not empty, 1 / M has size 1. -/
+  levelUnit_inv_mem : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1
 
 /-- The constant Λ of a gauge is at least 1. -/
 @[simp]

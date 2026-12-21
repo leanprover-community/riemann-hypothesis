@@ -51,7 +51,7 @@ to 12 prepare.
    `New.Floors.Gauge.lintegral_heisenbergMeasure_inv_depth_le`.
 10. A position of large height has a deep vector after the head.
     `New.Floors.Gauge.hasMatrixSize_sub_one_of_stableProducts`,
-    `New.Floors.Gauge.exists_unit_mem_stableProducts_of_isHead`.
+    `New.Floors.Gauge.exists_unit_mem_stableProducts_of_isHeadPair`.
 11. One frame, along the Heisenberg groups. `New.Floors.Gauge.lintegral_weightedSquareIntegral_le`.
 12. A weight made of depths separates the two frames.
     `New.Floors.Gauge.sq_lintegral_le_mul_lintegral`,
