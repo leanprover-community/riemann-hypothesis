@@ -120,10 +120,10 @@ end Kernel
 
 end Raises
 
-/-- The weight of the row `i` for diagonal matrices `u τ` over a normed field `K` and exponents
-`e τ`: the product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over
-the boxes of the filling `i τ`, where `b` is the index in the box. -/
-noncomputable def diagonalWeight {K : Type*} [NormedField K]
+/-- The weight of the row `i` for diagonal matrices `u τ` over a type `K` with a norm and exponents
+`e τ`: the product over the places `τ` of `(∏ b, ‖u τ b‖) ^ e τ` and of the `‖u τ b‖` over the
+boxes of the filling `i τ`, where `b` is the index in the box. -/
+noncomputable def diagonalWeight {K : Type*} [Norm K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) : ℝ :=
   ∏ τ : NumberField.InfinitePlace (P.E s),
@@ -132,7 +132,7 @@ noncomputable def diagonalWeight {K : Type*} [NormedField K]
 
 omit [DecidableEq n] in
 /-- The diagonal weight `diagonalWeight e u i` is nonnegative. -/
-lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
+lemma diagonalWeight_nonneg {K : Type*} [SeminormedAddGroup K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
     0 ≤ diagonalWeight e u i := by
@@ -141,7 +141,7 @@ lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
 
 omit [DecidableEq n] in
 /-- The diagonal weight at the constant `1` tuple equals `1`. -/
-lemma diagonalWeight_one {K : Type*} [NormedField K]
+lemma diagonalWeight_one {K : Type*} [Norm K] [One K] [NormOneClass K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
   simp [diagonalWeight]
