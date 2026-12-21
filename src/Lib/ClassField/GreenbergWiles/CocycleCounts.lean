@@ -129,11 +129,9 @@ lemma Representation.apply_sum_trace_eq_add {Δ X V : Type} [Group Δ] [Fintype 
   have h_shift (δ : Δ) : W g (W δ (τ (W δ⁻¹ (F (δ • x₀))))) =
       W (g * δ) (τ (W (g * δ)⁻¹ (F ((g * δ) • x₀)))) + W (g * δ) (τ (W (g * δ)⁻¹ c)) := by
     simp [← map_add, ← hF, mul_smul]
-  calc W g (∑ δ : Δ, W δ (τ (W δ⁻¹ (F (δ • x₀)))))
-      = ∑ δ : Δ, W g (W δ (τ (W δ⁻¹ (F (δ • x₀))))) := map_sum ..
-    _ = ∑ δ : Δ, (W δ (τ (W δ⁻¹ (F (δ • x₀)))) + W δ (τ (W δ⁻¹ c))) :=
-      sum_equiv (.mulLeft g) _ _ h_shift
-    _ = _ := by simp [sum_add_distrib, hτ]
+  refine (map_sum ..).trans ?_
+  simpa only [sum_add_distrib, hτ] using
+    sum_equiv (.mulLeft g) _ (fun δ ↦ W δ (τ (W δ⁻¹ (F (δ • x₀)))) + W δ (τ (W δ⁻¹ c))) h_shift
 
 section SymbolMaps
 
