@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Normed.Ring.Units
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Module.Constructions
@@ -111,14 +112,12 @@ lemma inv_one_add_mul_one_add (hX : ‖X‖ < 1) : (1 + X)⁻¹ * (1 + X) = 1 :=
 
 /-- If `X` has Hilbert–Schmidt norm at most `1 / 2`, then `(1 + X)⁻¹` is within `2 * ‖X‖` of `1`. -/
 lemma norm_inv_one_add_sub_one_le (hX : ‖X‖ ≤ 2⁻¹) : ‖(1 + X)⁻¹ - 1‖ ≤ 2 * ‖X‖ := by
-  set V : Matrix n n ℂ := (1 + X)⁻¹ - 1
-  have h_inv : (V + 1) * (1 + X) = 1 := by
-    simp [V, inv_one_add_mul_one_add (hX.trans_lt two_inv_lt_one)]
-  have h_eq : V = -(X + V * X) := by linear_combination (norm := noncomm_ring) h_inv
-  have h_bound : ‖X + V * X‖ ≤ ‖X‖ + ‖V‖ * 2⁻¹ :=
-    norm_add_le_of_le le_rfl (norm_mul_le_of_le le_rfl hX)
-  rw [← norm_neg, ← h_eq] at h_bound
-  linarith
+  calc
+    ‖(1 + X)⁻¹ - 1‖ ≤ ‖X‖ / (1 - ‖X‖) :=
+      NormedRing.norm_sub_one_le_div_of_mul_one_add_eq_one
+        (inv_one_add_mul_one_add (hX.trans_lt two_inv_lt_one)) (hX.trans_lt two_inv_lt_one)
+    _ ≤ ‖X‖ / (1 / 2) := div_le_div_of_nonneg_left (norm_nonneg _) (by norm_num) (by linarith)
+    _ = 2 * ‖X‖ := by ring
 
 /-- A matrix commuting with `X` also commutes with `(1 + s • X)⁻¹` for every real scalar `s`. -/
 lemma commute_inv_one_add_smul (hY : Commute Y X) (s : ℝ) : Commute Y (1 + s • X)⁻¹ := by
