@@ -151,6 +151,7 @@ variable {p : ℕ} [ThePrime p] (g : Gp p) (x : OC)
 
 instance : MulSemiringAction (Gp p) OC := (IsInvariantSubring.mk (by simp)).toMulSemiringAction
 
+/-- The Galois action of `Gp p` on `O_C` is the restriction of its action on `ℂ_p`. -/
 @[simp]
 lemma OC.coe_smul : (g • x).val = g • x := rfl
 
