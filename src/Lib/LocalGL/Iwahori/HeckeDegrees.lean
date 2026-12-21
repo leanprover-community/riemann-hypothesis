@@ -318,6 +318,9 @@ lemma mul_mem_partialCosets_iff :
   · simpa using h_mul_mul_mem (g * k) 1 k⁻¹ (inv_mem hk) (one_mem _) h
   · simpa using h_mul_mul_mem g 1 k hk (one_mem _) h
 
+/-- Because `partialCosets m j` is a subset of `basicDoubleCoset (Fin N) w j` and the latter is
+supported on finitely many left cosets of `localIntGL (Fin N) w`, its indicator also has finite
+coset support. -/
 lemma hasFiniteCosets_partialCosets :
     HasFiniteCosets (A := ℂ) (localIntGL (Fin N) w) ((partialCosets m j).indicator 1) := by
   have h_sub : partialCosets m j ⊆ basicDoubleCoset (Fin N) w j := Set.sep_subset _ _
