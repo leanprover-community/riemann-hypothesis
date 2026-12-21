@@ -1,10 +1,17 @@
 module
 
+import TauCeti.RingTheory.Hilbert90.TameLevel
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import Mathlib.Algebra.Divisibility.Prod
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
-import TauCeti.RingTheory.Hilbert90.Profinite
 public import Lib.GaloisRep.BaseChange.Defs
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
+import Lib.Adelic.Adeles.AdditiveCharacter
+import TauCeti.RingTheory.Hilbert90.Profinite
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -25,8 +32,8 @@ natural number `M ≠ 0`, for `N` in a set of the hyperfilter.
 * `New.IsTameAtLevel.exists_prod_range_pow_apply_eq`: a fixed unit `≡ 1 mod m` is the norm of a unit
   `≡ 1 mod m`.
 
-The main Hilbert 90, descent, norm surjectivity, and profiniteness results delegate to
-Tau Ceti's library for tame actions on Artinian, finite, and profinite rings.
+Matrix Hilbert 90 and norm surjectivity follow from Tau Ceti's results for tame actions.
+In the profinite case these pass to the limit over the finite quotients.
 
 ## Relation to the literature
 
@@ -43,12 +50,12 @@ P. Scholze, The Langlands-Kottwitz approach for some simple Shimura varieties, 2
 
 section TameDescent
 
-open Matrix Finset Function Ideal Quotient
+open Matrix Finset Filter Subgroup Nat Function Ideal Quotient MulEquiv Algebra
 
 namespace New
 
-variable {R n B V : Type*} [CommRing R] [CommRing B] [Fintype n]
-  {σ : R →+* R} {p : ℕ} {m x : R} {θ : B →+* B} [AddCommGroup V] [Module R V]
+variable {R n B : Type*} [CommRing R] [CommRing B] [Fintype n]
+  {σ : R →+* R} {p : ℕ} {m x : R} {θ : B →+* B}
 
 /-! ### The five conditions of a tame action -/
 
@@ -79,11 +86,14 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
 
 private lemma IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
     TauCeti.TameHilbert90.IsTameAtLevel σ p m :=
-  let ⟨hm, he, hp, hpos, hi⟩ := h; ⟨hm, he, hp, hpos, fun {_} ↦ hi _⟩
+  ⟨h.apply_eq_self, h.exists_dvd_sum_sub_one, h.pow_eq_one, h.pos,
+    fun _ hi P _ h_triv ↦ h.mem_of_forall_sub_mem hi P h_triv⟩
 
-private lemma IsTameAtLevel.ofTauCeti (h : TauCeti.TameHilbert90.IsTameAtLevel σ p m) :
-    IsTameAtLevel σ p m :=
-  ⟨h.1, h.2, h.3, h.4, fun _ hi ↦ h.5 hi⟩
+private lemma twistedNorm_eq_tau {M : Type*} [Monoid M] (τ : M →* M) (d : M) (j : ℕ) :
+    twistedNorm τ j d = τ.twistedNorm j d := by
+  induction j with
+  | zero => rw [twistedNorm]; simp
+  | succ j ih => rw [twistedNorm_succ', MonoidHom.twistedNorm_succ, ih]
 
 /-! ### Norms, traces and examples of tame actions -/
 
@@ -99,8 +109,18 @@ lemma iterate_mul_apply :
 level 1, with exponent the order of σ. -/
 lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Gal(L/K))
     [Finite Gal(L/K)] :
-    IsTameAtLevel (R := L) σ (orderOf σ) 1 :=
-  .ofTauCeti (AlgEquiv.isTameAtLevel_orderOf σ (isOfFinOrder_of_finite σ))
+    IsTameAtLevel (R := L) σ (orderOf σ) 1 := by
+  -- At level `1` the first two conditions are trivial.
+  refine ⟨map_one _, ⟨0, by simp⟩, ?_, orderOf_pos σ, ?_⟩
+  · -- `(σ : L →+* L) ^ k` acts as `σ ^ k`, and `σ ^ orderOf σ = 1` in `Gal(L/K)`
+    ext y
+    simp [← AlgEquiv.coe_pow]
+  · -- the only prime of the field `L` is `⊥`, so `σ ^ i = 1`, which `0 < i < orderOf σ` excludes
+    intro i ⟨hi_pos, hi_lt⟩ P _ h_triv
+    have h_id : σ ^ i = 1 := by
+      ext y
+      simpa [eq_bot_of_prime P, sub_eq_zero, ← AlgEquiv.coe_pow] using h_triv y
+    exact absurd h_id (pow_ne_one_of_lt_orderOf hi_pos.ne' hi_lt)
 
 /-- The identity automorphism acts tamely at level `m` with exponent `1`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
@@ -110,12 +130,26 @@ lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
 and `σ m = m`, then `σ` acts tamely (`New.IsTameAtLevel`) at level `m` with exponent `2`. -/
 lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (x - σ x))
     (hm : σ m = m) :
-    IsTameAtLevel σ 2 m :=
-  .ofTauCeti (.of_sq_eq_one_of_isUnit_sub hσ hx hm)
+    IsTameAtLevel σ 2 m := by
+  obtain ⟨z, hz⟩ := hx.exists_right_inv
+  have hσσ (y : R) : σ (σ y) = y := by simpa [sq] using RingHom.congr_fun hσ y
+  -- `σ` negates `x - σ x`, hence also its inverse `z`, so `x * z` has trace `(x - σ x) * z = 1`
+  have h_map : (σ x - x) * σ z = 1 := by simpa [hσσ] using congrArg σ hz
+  have hσz : σ z = -z := by linear_combination (-σ z) * hz - z * h_map
+  refine ⟨hm, ⟨x * z, ?_⟩, hσ, two_pos, ?_⟩
+  · have h_trace : x * z + σ x * σ z = 1 := by linear_combination σ x * hσz + hz
+    simp [sum_range_succ, h_trace]
+  · -- `σ` is not trivial modulo any prime, since `x - σ x` is a unit
+    intro i ⟨hi_pos, hi_lt⟩ P _ h_triv
+    obtain rfl : i = 1 := by omega
+    have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
+    exact P.mem_of_dvd hx.dvd h_mem
 
 /-- If `σ ^ p = 1`, the norm `∏ i ∈ range p, (σ ^ i) x` is fixed by `σ`. -/
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
-  Finset.isFixedPt_prod_range_pow_apply hσ x
+  Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
+    (by rw [hσ, pow_zero])
+    fun i ↦ by simp [iterate_succ_apply', -iterate_succ]
 
 /-! ### Profinite rings -/
 
@@ -125,12 +159,16 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
   (IsDedekindDomain.FiniteAdeleRing.isProfiniteRing_integralAdeles
     (R := NumberField.RingOfIntegers E) (K := E)).existsUnique_ultralim
 
+private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
+    IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
+  ⟨fun h ↦ ⟨h⟩, fun h ↦ h.existsUnique_ultralim⟩
+
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an
 additive group to `n → R`, through `coords`, for a finite type `n`. -/
 lemma IsProfiniteRing.of_addEquiv_pi (hR : IsProfiniteRing R) (coords : B ≃+ (n → R)) :
     IsProfiniteRing B := by
-  have : TauCeti.IsProfiniteRing R := ⟨hR⟩
-  exact (TauCeti.IsProfiniteRing.of_addEquiv coords).existsUnique_ultralim
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
+  exact isProfiniteRing_iff_tauCeti.mpr (TauCeti.IsProfiniteRing.of_addEquiv coords)
 
 /-- If `R` is profinite (`New.IsProfiniteRing`) and `σ` is tame at level `0`, so that `σ ^ p = 1`
 and some element of `R` has trace `1`, then the subring `σ.eqLocus 1` of elements fixed by `σ` is
@@ -142,123 +180,25 @@ lemma IsProfiniteRing.eqLocus (hR : IsProfiniteRing R) (h_tame : IsTameAtLevel �
   apply (TauCeti.isProfiniteRing_eqLocus h_tame.pow_eq_one (e := e) ?_).existsUnique_ultralim
   simpa [sub_eq_zero] using he
 
-/-! ### Passing to finite quotients and descent at a prime -/
+/-! ### Passing to finite quotients -/
 
 /-- Tameness passes along a ring homomorphism `f : R →+* B` that intertwines `σ` with an
 endomorphism `θ` of `B`, provided `θ ^ p = 1`; the level becomes `f m`. -/
 lemma IsTameAtLevel.of_semiconj (h_tame : IsTameAtLevel σ p m) (f : R →+* B) (hf : Semiconj f σ θ)
-    (hθ : θ ^ p = 1) : IsTameAtLevel θ p (f m) :=
-  .ofTauCeti (h_tame.toTauCeti.of_semiconj f (RingHom.ext fun x ↦ (hf x).symm) hθ)
+    (hθ : θ ^ p = 1) : IsTameAtLevel θ p (f m) := by
+  obtain ⟨e, he⟩ : ∃ e : R, m ∣ ∑ i ∈ range p, (σ ^ i) e - 1 := h_tame.exists_dvd_sum_sub_one
+  -- `f` intertwines the powers of `σ` with those of `θ`
+  have h_pow (i : ℕ) (y : R) : (θ ^ i) (f y) = f ((σ ^ i) y) := by
+    rw [RingHom.coe_pow, RingHom.coe_pow, (hf.iterate_right i).eq]
+  have h_trace : f m ∣ ∑ i ∈ range p, (θ ^ i) (f e) - 1 := by simpa [h_pow] using map_dvd f he
+  refine ⟨IsFixedPt.map h_tame.apply_eq_self hf, ⟨f e, h_trace⟩, hθ, h_tame.pos,
+    fun i hi P _ h_triv ↦ ?_⟩
+  have h_comap (y : R) : (σ ^ i) y - y ∈ P.comap f := by simpa [h_pow] using h_triv (f y)
+  exact h_tame.mem_of_forall_sub_mem hi (P.comap f) h_comap
 
-/-- Galois descent at a prime. Let `σ` be tame at level `m`, meaning `σ m = m`, `σ ^ p = 1` with
-`0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime ideal modulo
-which `σ ^ i` is the identity contains `m`. If `τ` is a `σ`-semilinear map on `V` with `τ^[p] = id`
-and `P` is a prime not containing `m`, then some `r ∉ P` multiplies `V` into the span of the vectors
-fixed by `τ`. -/
-lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ p m)
-    (τ : V →ₛₗ[σ] V) (hτ : ∀ v : V, τ^[p] v = v) (P : Ideal R) [hP : IsPrime P] (hm : m ∉ P) :
-    ∃ r ∉ P, ∀ v : V, r • v ∈ Submodule.span R (fixedPoints τ) :=
-  h_tame.toTauCeti.exists_smul_mem_span_fixedPoints τ hτ P hm
-
-/-! ### Hilbert 90 and norms at level `m` -/
-
-/-- Let `R` be Artinian, `σ` tame at level `m`, `d ≡ 1 mod m`, and let the ideal `M` contain every
-`(σ ^ i) d`. Then some `σ`-fixed multiple `N` of `m` is `≡ 1 mod M` and lies in each prime that
-does not contain `d`. -/
-lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
-    (hart : IsArtinianRing R) {d : R} (hd : m ∣ 1 - d) {M : Ideal R}
-    (hM : ∀ i : ℕ, (σ ^ i) d ∈ M) :
-    ∃ N : R,
-      σ N = N ∧
-      m ∣ N ∧
-      Ideal.Quotient.mk M N = 1 ∧
-      ∀ P : Ideal R, P.IsPrime → d ∉ P → N ∈ P := by
-  -- With `d ^ (l + 1) * y = d ^ l`, every prime contains `d` or `1 - d * y`. Take for `N` the norm
-  -- of `a = (1 - d) * (1 - d * y)`.
-  obtain ⟨l, y, hy⟩ := hart.exists_pow_succ_smul_dvd d (1 : R)
-  have hy_mul : d ^ (l + 1) * y = d ^ l := by simpa [smul_eq_mul] using hy
-  let a : R := (1 - d) * (1 - d * y)
-  have ha_dvd : a ∣ ∏ i ∈ range p, (σ ^ i) a := dvd_prod_of_mem _ (mem_range.mpr h_tame.pos)
-  -- each factor `(σ ^ i) a` is `≡ 1 mod M`, because `(σ ^ i) d ∈ M`
-  have h_one : Ideal.Quotient.mk M (∏ i ∈ range p, (σ ^ i) a) = 1 := by
-    rw [map_prod]
-    exact prod_eq_one fun i _ ↦ by simp [a, -RingHom.coe_pow, eq_zero_iff_mem.mpr (hM i)]
-  -- `d ^ l * a = 0`, so a prime that does not contain `d` contains `a`, hence the norm
-  have h_zero : d ^ l * a = 0 := by
-    calc d ^ l * a = (1 - d) * (d ^ l - d ^ (l + 1) * y) := by simp only [a]; ring
-      _ = 0 := by rw [hy_mul, sub_self, mul_zero]
-  refine ⟨∏ i ∈ range p, (σ ^ i) a, isFixedPt_prod_range_pow_apply h_tame.pow_eq_one,
-    (hd.mul_right _).trans ha_dvd, h_one, fun P hP hdP ↦ ?_⟩
-  have ha_mem : a ∈ P :=
-    (hP.mem_or_mem_of_mul_eq_zero h_zero).resolve_left (P.primeCompl.pow_mem hdP l)
-  exact P.mem_of_dvd ha_dvd ha_mem
+/-! ### Hilbert 90 for matrices and units -/
 
 variable [DecidableEq n]
-
-/-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace
-`∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is the identity
-contains `m`. Let `τ v = c * σ v` be a `σ`-semilinear map of period `p` on `n × n` matrices over
-`R`, and let `P` be a prime not containing `m`. Then some `τ`-fixed matrix has determinant outside
-`P`. -/
-lemma IsTameAtLevel.exists_fixed_det_notMem (h_tame : IsTameAtLevel σ p m) {c : Matrix n n R}
-    {τ : Matrix n n R →ₛₗ[σ] Matrix n n R}
-    (hτ : ∀ v : Matrix n n R, τ v = c * v.map σ) (hτ_period : ∀ v : Matrix n n R, τ^[p] v = v)
-    (P : Ideal R) [P.IsPrime] (hm : m ∉ P) : ∃ v : Matrix n n R, τ v = v ∧ v.det ∉ P := by
-  -- `r • 1` is a combination of fixed matrices `G i`, with `r ∉ P`. Expand its determinant, a power
-  -- of `r`, by columns. As `τ` acts column by column, a matrix whose columns are taken from the
-  -- `G i` is fixed, and one of these has determinant outside `P`.
-  by_contra! h_all
-  obtain ⟨r, hr, h_span⟩ := h_tame.exists_smul_mem_span_fixedPoints τ hτ_period P hm
-  obtain ⟨k, s, G, hG⟩ : ∃ (k : ℕ) (s : Fin k → R) (G : Fin k → fixedPoints τ),
-      ∑ i : Fin k, s i • (G i : Matrix n n R) = r • 1 :=
-    Submodule.mem_span_set'.mp (h_span 1)
-  have h_det : (∑ i, s i • (G i).val).det ∈ P :=
-    det_sum_smul_mem_of_forall_det_mem fun f ↦ by
-      have h_fixed : τ (of fun i j : n ↦ (G (f j)).val i j) =
-          of fun i j : n ↦ (G (f j)).val i j :=
-        (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
-      exact h_all _ h_fixed
-  -- but the determinant of `r • 1` is a power of `r`, which lies outside `P`
-  have h_pow : r ^ Fintype.card n ∈ P := by simpa [hG] using h_det
-  exact P.primeCompl.pow_mem hr (Fintype.card n) h_pow
-
-/-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace
-`∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is the identity
-contains `m`. Let `τ v = c * σ v` be a `σ`-semilinear map on `n × n` matrices over `R`, where
-`c = 1 + m • Y` and `τ^[p]` is the identity. Then some `τ`-fixed matrix is `≡ 1 mod m`, that is, of
-the form `1 + m • W`. -/
-lemma IsTameAtLevel.exists_fixed_eq_one_add_smul (h_tame : IsTameAtLevel σ p m)
-    {c Y : Matrix n n R} (hY : c = 1 + m • Y) {τ : Matrix n n R →ₛₗ[σ] Matrix n n R}
-    (hτ : ∀ v : Matrix n n R, τ v = c * v.map σ) (hτ_period : ∀ v : Matrix n n R, τ^[p] v = v) :
-    ∃ g : Matrix n n R, τ g = g ∧ ∃ W : Matrix n n R, g = 1 + m • W := by
-  -- Average `e • 1` over the orbit of `τ`, where `e` has trace `1 + m * w`.
-  obtain ⟨e, w, he⟩ := h_tame.exists_dvd_sum_sub_one
-  -- `τ` maps `1 + m • v` to `1 + m • (Y + τ v)`, so `τ^[i] 1 = 1 + m • Z i`
-  have h_step (v : Matrix n n R) : τ (1 + m • v) = 1 + m • (Y + τ v) := by
-    simp [hτ, hY, Matrix.map_add, Matrix.map_smul, h_tame.apply_eq_self, mul_add, add_mul,
-      smul_add, add_assoc]
-  let Z (i : ℕ) : Matrix n n R := (fun v : Matrix n n R ↦ Y + τ v)^[i] 0
-  have hZ (i : ℕ) : τ^[i] 1 = 1 + m • Z i := by
-    induction i with
-    | zero => simp [Z]
-    | succ i ih => simp only [iterate_succ_apply', ih, h_step, Z]
-  -- `τ^[i]` is `σ ^ i`-semilinear
-  have h_smul (i : ℕ) (a : R) (v : Matrix n n R) : τ^[i] (a • v) = (σ ^ i) a • τ^[i] v := by
-    induction i with
-    | zero => simp
-    | succ i ih => simp [iterate_succ_apply', ih, -iterate_succ]
-  have h_fixed : τ (∑ i ∈ range p, τ^[i] (e • 1)) = ∑ i ∈ range p, τ^[i] (e • 1) :=
-    Finset.map_sum_range_eq_self_of_periodic τ.toAddMonoidHom (fun i ↦ τ^[i] (e • 1))
-      (hτ_period (e • 1)) fun i ↦ iterate_succ_apply' τ i (e • 1)
-  refine ⟨_, h_fixed, w • 1 + ∑ i ∈ range p, (σ ^ i) e • Z i, ?_⟩
-  calc
-    ∑ i ∈ range p, τ^[i] (e • 1) = ∑ i ∈ range p, (σ ^ i) e • (1 + m • Z i) := by
-      simp only [h_smul, hZ]
-    _ = (∑ i ∈ range p, (σ ^ i) e) • 1 + m • ∑ i ∈ range p, (σ ^ i) e • Z i := by
-      simp only [smul_add, sum_add_distrib, sum_smul, smul_sum, smul_comm m]
-    _ = 1 + m • (w • 1 + ∑ i ∈ range p, (σ ^ i) e • Z i) := by
-      rw [eq_add_of_sub_eq' he]
-      simp [add_smul, mul_smul, add_assoc]
 
 /-- Hilbert 90 for `GL n` at level `m` over an Artinian ring `R`, the main case of
 `New.IsTameAtLevel.hilbert90_gl`. Let `σ` be tame at level `m`, meaning `σ m = m`, `σ ^ p = 1` with
@@ -270,10 +210,10 @@ lemma IsTameAtLevel.hilbert90_gl_of_isArtinianRing (h_tame : IsTameAtLevel σ p 
     (hart : IsArtinianRing R) (c : GL n R) {Y : Matrix n n R} (hY : c.val = 1 + m • Y)
     (hc : twistedNorm (GeneralLinearGroup.map σ) p c = 1) :
     ∃ k : GL n R, ∃ W : Matrix n n R, c * k.val.map σ = k ∧ k.val = 1 + m • W := by
-  obtain ⟨k, W, hk, hW⟩ :=
-    h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one c hY
-      (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate])
-  exact ⟨k, W, congrArg Units.val hk, hW⟩
+  let : IsArtinianRing R := hart
+  rw [twistedNorm_eq_tau] at hc
+  obtain ⟨k, W, h_fix, h_level⟩ := h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one c hY hc
+  exact ⟨k, W, congrArg Units.val h_fix, h_level⟩
 
 /-- Hilbert 90 for `GL n` at level `m`. Let `R` be Artinian or profinite, and let `σ` be tame at
 level `m`, meaning `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`,
@@ -286,7 +226,7 @@ lemma IsTameAtLevel.hilbert90_gl (h_tame : IsTameAtLevel σ p m)
     ∃ k : GL n R, ∃ W : Matrix n n R, c * k.val.map σ = k ∧ k.val = 1 + m • W := by
   rcases hR with hart | hR
   · exact h_tame.hilbert90_gl_of_isArtinianRing hart c hY hc
-  have : TauCeti.IsProfiniteRing R := ⟨hR⟩
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
   obtain ⟨k, W, hk, hW⟩ :=
     h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing c hY
       (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate])
@@ -302,13 +242,21 @@ lemma IsTameAtLevel.hilbert90_unit (h_tame : IsTameAtLevel σ p m)
     (hR : IsArtinianRing R ∨ IsProfiniteRing R) (hx : IsUnit x) (hx_one : m ∣ x - 1)
     (hx_norm : ∏ i ∈ range p, (σ ^ i) x = 1) :
     ∃ g : Rˣ, m ∣ g - 1 ∧ x * σ g = g := by
-  suffices ∃ g : Rˣ, m ∣ (g : R) - 1 ∧ hx.unit * Units.map (σ : R →* R) g = g by
-    obtain ⟨g, hg, hgu⟩ := this
-    exact ⟨g, hg, congrArg Units.val hgu⟩
-  rcases hR with _ | hR
-  · exact h_tame.toTauCeti.exists_mul_map_eq_of_prod_eq_one hx_one hx_norm
-  · have : TauCeti.IsProfiniteRing R := ⟨hR⟩
-    exact h_tame.toTauCeti.exists_mul_map_eq_of_prod_eq_one_of_isProfiniteRing hx_one hx_norm
+  -- apply `hilbert90_gl` to the `1 × 1` matrix `x` and take the determinant of the solution
+  obtain ⟨y, hy⟩ : ∃ y : R, x - 1 = m * y := hx_one
+  let c : GL Unit R := diagGL fun _ : Unit ↦ hx.unit
+  have hc_val : c.val = 1 + m • of fun _ _ ↦ y := by
+    ext i j
+    simpa [c] using eq_add_of_sub_eq' hy
+  have hc_norm : twistedNorm (GeneralLinearGroup.map σ) p c = 1 := by aesop
+  obtain ⟨k, W, hk, hW⟩ := h_tame.hilbert90_gl hR c hc_val hc_norm
+  -- `k` is a `1 × 1` matrix, so its determinant is its only entry
+  refine ⟨k.det, ?_, ?_⟩
+  · have h_det : (k.det : R) = 1 + m * W () () := by simp [hW]
+    rw [h_det, add_sub_cancel_left]
+    exact dvd_mul_right m _
+  · have h_entry : (c.val * k.val.map σ) () () = k.val () () := by rw [hk]
+    simpa [c] using h_entry
 
 /-- The case of `New.IsTameAtLevel.exists_prod_range_pow_apply_eq` where `R` is finite. Let `σ` be
 tame at level `m`, meaning `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has
@@ -317,8 +265,11 @@ identity contains `m`. Then every `σ`-fixed unit `x ≡ 1 mod m` is the norm `�
 unit `z` with `z ≡ 1 mod m` and `z⁻¹ ≡ 1 mod m`. -/
 lemma IsTameAtLevel.exists_norm_of_finite (h_tame : IsTameAtLevel σ p m) [Finite R] (hx : IsUnit x)
     (hσx : σ x = x) (hx_one : m ∣ x - 1) :
-    ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x :=
-  h_tame.toTauCeti.exists_prod_range_pow_eq_of_finite (x := hx.unit) hσx hx_one
+    ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x := by
+  let u := hx.unit
+  have hu : (u : R) = x := hx.unit_spec
+  simpa only [hu] using h_tame.toTauCeti.exists_prod_range_pow_eq_of_finite
+    (x := u) (by rwa [hu]) (by rwa [hu])
 
 /-- Norms for a tame action at level `m`, meaning that `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e`
 has trace `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is
@@ -332,7 +283,7 @@ lemma IsTameAtLevel.exists_prod_range_pow_apply_eq (h_tame : IsTameAtLevel σ p 
     ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x := by
   rcases hR with hfin | hR
   · exact h_tame.exists_norm_of_finite hx hσx hx_one
-  have : TauCeti.IsProfiniteRing R := ⟨hR⟩
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
   exact h_tame.toTauCeti.exists_prod_range_pow_eq_of_isProfiniteRing (x := hx.unit) hσx hx_one
 
 end New
