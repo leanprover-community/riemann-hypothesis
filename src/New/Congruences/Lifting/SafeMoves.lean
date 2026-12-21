@@ -344,8 +344,9 @@ lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) 
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
   split_ifs <;> omega
 
-/-- The shifted order of the Tate dual side plus the rule bound is one. Thus the rule bound
-is the least sum of order and depth that makes the total positive. -/
+/-- At jumps `u` and `u'`, one side contributes the order of the move and the other the
+depth of the point at rest. The shifted order of the Tate dual side is one minus `ruleBound`,
+so the total is positive exactly when `x + y` reaches that bound. -/
 private lemma ruleBound_le_iff_pos {l t a : ℕ} {u u' x y : ℤ} :
     ruleBound l t a (u + u') ≤ x + y ↔
       0 < shiftedOrders l 0 (raisedOrdersAtZero (-t)) a (-u - u' - 1) + x + y := by
