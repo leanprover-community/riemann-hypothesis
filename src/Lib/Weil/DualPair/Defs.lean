@@ -483,7 +483,7 @@ end
 
 /-- Let `f` and `g` be ring homomorphisms to `S` from `𝓞 E ⧸ 𝔪` and from `Ô E`. If they agree on
 every global integer, then `f (𝔪.reduction x) = g x` for every `x` in `Ô E`. -/
-lemma apply_reduction_eq_of_algebraMap {S : Type*} [CommRing S] {f : 𝔪.ResidueRing →+* S}
+lemma apply_reduction_eq_of_algebraMap {S : Type*} [Ring S] {f : 𝔪.ResidueRing →+* S}
     {g : Ô E →+* S} (h_agree : ∀ a : 𝓞 E, f a = g (algebraMap (𝓞 E) (Ô E) a)) :
     f (𝔪.reduction x) = g x := by
   -- `x` is congruent to a global integer modulo a nonzero `d` in `𝔪`, and both maps kill `d`
