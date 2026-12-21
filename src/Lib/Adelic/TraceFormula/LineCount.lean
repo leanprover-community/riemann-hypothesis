@@ -37,7 +37,7 @@ attribute [local instance] Prop.linearOrder
 
 section Field
 
-variable {F n : Type} [Field F] [Fintype n] [DecidableEq n] {i : n} {g h : GL n F}
+variable {F n : Type*} [Field F] [Fintype n] [DecidableEq n] {i : n} {g h : GL n F}
 
 /-- In the order of propositions by implication, `p < q` says that `q` holds and `p` does not. -/
 lemma prop_lt_iff_not_and {p q : Prop} : p < q ↔ ¬p ∧ q := by
@@ -45,7 +45,7 @@ lemma prop_lt_iff_not_and {p q : Prop} : p < q ↔ ¬p ∧ q := by
   tauto
 
 /-- An element lies in `parabolic lev` exactly when its matrix is block triangular for `lev`. -/
-lemma mem_parabolic_iff_blockTriangular {α : Type} [LinearOrder α] {lev : n → α} :
+lemma mem_parabolic_iff_blockTriangular {α : Type*} [LinearOrder α] {lev : n → α} :
     g ∈ parabolic lev ↔ (g : Matrix n n F).BlockTriangular lev :=
   Iff.rfl
 
@@ -109,7 +109,7 @@ lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :
     TauCeti.exists_smul_eq_of_ne_zero (v := Pi.single i 1) (Function.ne_iff.2 ⟨i, by simp⟩) hz
 
 /-- A fibre of a surjective additive homomorphism has size `#A / #B`, viewed in `ℂ`. -/
-private lemma cast_card_fiber_of_surjective {A B : Type} [AddGroup A] [Fintype A] [AddGroup B]
+private lemma cast_card_fiber_of_surjective {A B : Type*} [AddGroup A] [Fintype A] [AddGroup B]
     [Fintype B] [DecidableEq B] (p : A →+ B) (hp : Function.Surjective p) (b : B) :
     (#{a : A | p a = b} : ℂ) = Fintype.card A / Fintype.card B := by
   apply (eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero)).2
@@ -172,7 +172,7 @@ private lemma sum_incidence_of_vanishing_on_line {W : Type*} [AddCommMonoid W] [
 multiples of `e_i`. Then the sum of `f z` over all forms `ξ` with `ξ e_i = 1` and all vectors `z`
 with `ξ z = 1` is `q ^ (n - 2)` times the sum of `y` and all `f z` with `z ≠ 0`. Here `ξ` stands
 for a hyperplane that does not contain `e_i`, and `z` for a line outside this hyperplane. -/
-lemma sum_sum_dotProduct_eq_one_eq_smul {W : Type} [AddCommGroup W] [Module ℂ W] {f : (n → F) → W}
+lemma sum_sum_dotProduct_eq_one_eq_smul {W : Type*} [AddCommGroup W] [Module ℂ W] {f : (n → F) → W}
     {y : W} (hf : ∀ z : n → F, z ≠ 0 → (∀ j ≠ i, z j = 0) → f z = y) :
     ∑ ξ : n → F with ξ i = 1, ∑ z : n → F with ξ ⬝ᵥ z = 1, f z =
       (Fintype.card F : ℂ) ^ (Fintype.card n - 2 : ℤ) • (y + ∑ z : n → F with z ≠ 0, f z) := by
@@ -198,7 +198,7 @@ section Shape
 
 open Polynomial
 
-variable {F n : Type} [Field F] [Fintype n] [DecidableEq n] {i : n} {M N : Matrix n n F}
+variable {F n : Type*} [Field F] [Fintype n] [DecidableEq n] {i : n} {M N : Matrix n n F}
 
 /-- The matrix `M` has the block shape `(∗ ∗; 0 g')` with `g'` invertible, where the first block is
 the index `i`. -/
@@ -228,7 +228,7 @@ lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M *
 
 /-- If the column `i` of `M` vanishes off the diagonal, then `det M` is the product of `M i i` and
 the determinant of the block on the other indices. -/
-lemma det_eq_mul_det_block {R : Type} [CommRing R] {M : Matrix n n R} (hM : ∀ j ≠ i, M j i = 0) :
+lemma det_eq_mul_det_block {R : Type*} [CommRing R] {M : Matrix n n R} (hM : ∀ j ≠ i, M j i = 0) :
     M.det = M i i * (M.toBlock (· ≠ i) (· ≠ i)).det := by
   have h_corner : (M.toBlock (· = i) (· = i)).det = M i i := by
     rw [det_eq_elem_of_subsingleton _ ⟨i, rfl⟩, toBlock_apply]
