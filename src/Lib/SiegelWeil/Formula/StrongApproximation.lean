@@ -1,10 +1,8 @@
 module
 
-import Mathlib.Topology.Algebra.Group.Units
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Adelic.Witt.WittTheorem
 import Lib.Adelic.Unitary.RationalPoints
-import Lib.Adelic.Unitary.WeakApproximation
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 
 /-!
