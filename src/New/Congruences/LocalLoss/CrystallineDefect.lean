@@ -561,8 +561,37 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
 section OnePlaceDefect
 
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [hp : ThePrime ℓ] {Γ : Type} [Group Γ]
-  {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ} [PadicIso ℓ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
-  {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} (hJ : New.Selmer.IsMainSummandWeights D r t J)
+  {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ} [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
+  {t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ}
+
+/-- For a summand `L c` of a crystalline class, the true-jump sets `U'` of `(L c).tateDual` either
+satisfy `HasFewLowJumps` (for the main summand `c = none`) or lie in `[-(D.halfGap ^ 2 + 1), 0]`
+(for a character `c = some _`). -/
+private lemma New.Selmer.hasFewLowJumps_or_subset_Icc_tateDual
+    {L : Option (Fin t) → GalLattice O Γ}
+    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {c : Option (Fin t)}
+    (hJ : New.Selmer.IsMainSummandWeights D (finrank O (L none)) t J)
+    (h_crys : IsPotentiallyCrystalline (L c).ρ)
+    {lift : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Gp ℓ}
+    (h_count : ∀ (b : Option (Fin t)) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ),
+      jump (L b).ρ γ u = Multiset.count u (b.elim (J (complexEmbeddingOf e (lift γ)))
+        fun c' : Fin t ↦ {↑c'}))
+    (hU : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U γ,
+      u ∈ J (complexEmbeddingOf e (lift γ)) ∨ ∃ c' < t, u = (c' : ℕ))
+    (hU' : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U' γ, jump (L c).tateDual.ρ γ u ≠ 0) :
+    HasFewLowJumps (L c).tateDual D.halfGap
+        (finrank O (L c) * D.m / (D.k * (if c = none then 1 else D.t : ℕ)))
+        (D.halfGap ^ 2 + 1) U U' ∨
+      ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], U' γ ⊆ Finset.Icc (-(D.halfGap ^ 2 + 1 : ℕ) : ℤ) 0 := by
+  cases c with
+  | none =>
+    refine .inl ?_
+    simpa using hasFewLowJumps_tateDual_of_isMainSummandWeights h_crys hJ (h_count none) hU hU'
+  | some c =>
+    exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_crys (c.isLt.trans_le hJ.t_le)
+      (h_count (some c)) (hU' γ)
+
+variable [TopologicalSpace Γ] {r : ℕ} (hJ : New.Selmer.IsMainSummandWeights D r t J)
   (h_group : New.Selmer.IsCompletionGroup e 𝒥.toGp)
 
 include hJ h_group
@@ -617,25 +646,16 @@ private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline
   refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
     (finrank O (L c) * D.m / (D.k * (if c = none then 1 else D.t : ℕ)))
     (crystallineSizes_data D hi)
-    (fun γ ↦ ⟨(h_win γ).1, fun u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)⟩) h_dual' ?_
+    (fun γ ↦ ⟨(h_win γ).1, fun u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)⟩) h_dual'
+    (hasFewLowJumps_or_subset_Icc_tateDual hJ h_in.isPotentiallyCrystalline h_count hU hU')
     (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
     (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
     (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
     ?_ h_group.1 k ζ h_reads'
-  · cases c with
-    | none =>
-      -- The main summand: the negative jumps are at most `-h₂ / 2`, and few jumps are low.
-      refine .inl ?_
-      simpa using hasFewLowJumps_tateDual_of_isMainSummandWeights h_in.isPotentiallyCrystalline
-        hJ (h_count none) hU hU'
-    | some c =>
-      -- A character: the only jump is `-c - 1`, which is low and negative.
-      exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_in.isPotentiallyCrystalline
-        (c.isLt.trans_le hJ.t_le) (h_count (some c)) (hU' γ)
-  · rw [finrank_linearMap_self]
-    refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
-    norm_cast
-    omega
+  rw [finrank_linearMap_self]
+  refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
+  norm_cast
+  omega
 
 /-- The defect bound at one place above `ℓ`. Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the
 elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that fix `e E`, where `E = D.E`; each `g` in `G_ℓ` gives a
