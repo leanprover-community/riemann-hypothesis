@@ -381,6 +381,32 @@ theorem exists_adjoint_chain_comp_eq_smul_rallisProduct :
     exact ⟨‖c 1‖, e, c, h_pos, h_norm,
       fun ϑ ↦ D.adjoint_chain_comp_eq_smul_rallisProduct ϑ (h_gram ϑ)⟩
 
+/-- Factorizing `D.chainDeterminant ϑ` in terms of the single-lift determinants
+`D.liftDeterminant ϑ j`: when the chain Gram operator `(Θ ϑ)* (Θ ϑ)` equals
+`(c * cQ ^ m) • rallisProduct ϑ` and each single-lift determinant equals
+`(A i * cQ) ^ d * rallisDet i` with `∏ i, A i ≠ 0`, the common modulus factors `cQ` and Rallis
+determinants cancel, leaving `(c * (∏ i, A i)⁻¹) ^ d * ∏ j ∈ Icc 1 m, D.liftDeterminant ϑ j`. -/
+private lemma chainDeterminant_eq_pow_mul_prod_liftDeterminant (ϑ : D.MFoldTwist)
+    {A : Fin D.m → ℂ} {c cQ : ℂ} {rallisDet : ℕ → ℂ}
+    (h_normalizers_ne : ∏ i, A i ≠ 0)
+    (h_chain_gram : (D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ = (c * cQ ^ D.m) • D.rallisProduct ϑ)
+    (h_rallis_det : (D.rallisProduct ϑ).det = ∏ i : Fin D.m, rallisDet i)
+    (h_liftDet : ∀ i : Fin D.m,
+      D.liftDeterminant ϑ (i + 1) = (A i * cQ) ^ D.targetDim * rallisDet i)
+    (h_reindex_lifts : ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j =
+      ∏ i : Fin D.m, D.liftDeterminant ϑ (i + 1)) :
+    D.chainDeterminant ϑ =
+      (c * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j := by
+  calc D.chainDeterminant ϑ = ((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ).det := by
+        simpa [chainDeterminant] using (D.Θ ϑ).normDet_sq
+    _ = (c * cQ ^ D.m) ^ D.targetDim * ∏ i : Fin D.m, rallisDet i := by
+      rw [h_chain_gram, det_smul, h_rallis_det]
+    _ = (c * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ i, ((A i * cQ) ^ D.targetDim * rallisDet i) := by
+      simp_rw [prod_mul_distrib, prod_pow, prod_mul_distrib, Fin.prod_const]
+      rw [← mul_assoc, ← mul_pow]
+      field_simp
+    _ = _ := by simp_rw [h_reindex_lifts, h_liftDet]
+
 /-- There are a constant `C > 0` and an integer `e` such that for every `m`-fold twist `ϑ` `det (Θ*
 Θ) = (C (Nm Q) ^ (e / 2) ∏_{1 ≤ i < j ≤ m} quotientRatio i j ϑ) ^ d ∏_{1 ≤ j ≤ m} λ_j`. Here
 `Θ = D.Θ ϑ` is the chain of lifts from forms on `Y₀` to forms on `Y_m`, restricted to the target
@@ -415,16 +441,9 @@ lemma exists_chainDeterminant_eq_pow_mul_prod_liftDeterminant :
     rw [← prod_range fun i ↦ D.liftDeterminant ϑ (i + 1), range_eq_Ico, prod_Ico_add',
       zero_add, Ico_add_one_right_eq_Icc]
   have h_chain_factorization : D.chainDeterminant ϑ =
-      (c ϑ * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j := by
-    calc D.chainDeterminant ϑ = ((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ).det := by
-          simpa [chainDeterminant] using (D.Θ ϑ).normDet_sq
-      _ = (c ϑ * cQ ^ D.m) ^ D.targetDim * ∏ i : Fin D.m, rallisDet i := by
-        rw [h_chain_gram, det_smul, h_rallis_det]
-      _ = (c ϑ * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ i, ((A i * cQ) ^ D.targetDim * rallisDet i) := by
-        simp_rw [prod_mul_distrib, prod_pow, prod_mul_distrib, Fin.prod_const]
-        rw [← mul_assoc, ← mul_pow]
-        field_simp
-      _ = _ := by simp_rw [h_reindex_lifts, h_liftDet]
+      (c ϑ * (∏ i, A i)⁻¹) ^ D.targetDim * ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j :=
+    D.chainDeterminant_eq_pow_mul_prod_liftDeterminant ϑ h_normalizers_ne (h_chain_gram ϑ)
+      h_rallis_det h_liftDet h_reindex_lifts
   -- The determinants are squares of real numbers, so they equal their norms.
   rw [mul_right_comm, ← hc]
   simpa [chainDeterminant, liftDeterminant] using
