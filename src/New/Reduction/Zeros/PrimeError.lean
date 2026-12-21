@@ -2,9 +2,8 @@ module
 
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.NumberTheory.LSeries.Linearity
-import Mathlib.NumberTheory.LSeries.SumCoeff
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 public import Lib.Analytic.EntireLFunction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
@@ -157,21 +156,36 @@ lemma analyticAt_logDerivMean_div_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
 
 variable {d q}
 
+/-- Both means use the same quadratic twist and cancel the pole of the principal character. -/
+private lemma logDerivMean_eq_tauCeti (s : ℂ) :
+    logDerivMean d q s = TauCeti.OneSidedBound.logDerivMean d q s := by
+  have h_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : entireL χ = χ.entireLFunction := by
+    by_cases hχ : χ = 1
+    · subst hχ; simp [entireL]
+    · simp [entireL, DirichletCharacter.entireLFunction_of_ne_one, hχ]
+  simp only [logDerivMean, TauCeti.OneSidedBound.logDerivMean_def,
+    TauCeti.OneSidedBound.quadraticTwist_eq_legendreTwist, h_eq]
+
+/-- Subtracting the two weighted sums gives the kernel `1 / n - 1 / y` in Tau Ceti's remainder. -/
+lemma primeRemainder_eq_tauCeti (y : ℝ) :
+    primeRemainder d q y = TauCeti.OneSidedBound.primeRemainder d q y := by
+  rw [primeRemainder, TauCeti.OneSidedBound.primeRemainder_def, logDerivMean_eq_tauCeti,
+    lambdaKSum, lambdaKSum, pow_zero, pow_one, div_one, Finset.sum_div, ← Finset.sum_sub_distrib]
+  simp only [sub_left_inj]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hn).1)
+  rw [lambdaKResidueClass_eq_primeWeight, pow_zero, mul_one, pow_one, div_mul_cancel₀ _ hn0]
+  ring
+
 /-- The prime remainder is the normalized first Riesz sum of its quadratic weights
 after subtracting the logarithmic main term and the constant at infinity. -/
 lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} :
     (primeRemainder d q y : ℂ) =
       TauCeti.rieszSum (fun n ↦ (lambdaKResidueClass d q n : ℂ)) y / y -
         (φ q : ℂ)⁻¹ * Real.log y - (logDerivMean d q 1).re := by
-  have weight (n : ℕ) (hn : n ∈ Icc 1 ⌊y⌋₊) (w : ℂ) :
-      w / n - w / n * n / y = w * ((y : ℂ) / n - 1) / y := by
-    have hn_pos : 0 < n := (mem_Icc.1 hn).1
-    have hn_le : (n : ℝ) ≤ y := (Nat.le_floor_iff' hn_pos.ne').mp (mem_Icc.1 hn).2
-    have hy : 0 < y := (Nat.cast_pos.mpr hn_pos).trans_le hn_le
-    field [hn_pos.ne', hy.ne']
-  simpa [primeRemainder, lambdaKSum, TauCeti.rieszSum_def, ← div_eq_inv_mul, sum_div,
-    ← sum_sub_distrib] using
-    (sum_congr (rfl : Icc 1 ⌊y⌋₊ = _) fun n hn ↦ weight n hn (lambdaKResidueClass d q n))
+  simp only [primeRemainder_eq_tauCeti, lambdaKResidueClass_eq_primeWeight,
+    logDerivMean_eq_tauCeti, TauCeti.OneSidedBound.ofReal_re_logDerivMean_one]
+  rw [TauCeti.OneSidedBound.ofReal_primeRemainder_eq, div_eq_inv_mul (Real.log y : ℂ)]
 
 /-- Multiplying the positive part of a difference of reciprocals by a nonnegative scale is
 the positive part of the corresponding scaled difference. -/
@@ -218,49 +232,17 @@ lemma LSeriesHasSum_lambdaKResidueClass (hd : d ≠ 2) (h_cop : q.Coprime d) {s 
     (hs : 1 < s.re) :
     LSeriesHasSum (fun n : ℕ ↦ lambdaKResidueClass d q n) s
       (s / (φ q * (s - 1)) + logDerivMean d q s) := by
-  -- Orthogonality of the characters mod `q` expresses `λ` through `ψ Λ - ψ χ_K Λ`.
-  let a (ψ : DirichletCharacter ℂ q) : ℕ → ℂ :=
-    (fun n : ℕ ↦ ψ n * vonMangoldt n) - fun n : ℕ ↦ ψ.legendreTwist d n * vonMangoldt n
-  have h_orth (n : ℕ) :
-      (lambdaKResidueClass d q n : ℂ) = ((φ q : ℂ)⁻¹ • ∑ ψ : DirichletCharacter ℂ q, a ψ) n := by
-    simp [a, lambdaKResidueClass, chiK_eq_legendreSym, residueClass_apply, ← sum_mul, field]
-  -- No twist is principal, so only `ψ = 1` contributes the term `1 / (s - 1)`.
-  let D (ψ : DirichletCharacter ℂ q) : ℂ :=
-    logDeriv (entireL (ψ.legendreTwist d)) s - logDeriv (entireL ψ) s
-  have h_series (ψ : DirichletCharacter ℂ q) :
-      LSeriesHasSum (a ψ) s ((if ψ = 1 then 1 else 0) / (s - 1) + D ψ) := by
-    convert (LSeriesHasSum_mul_vonMangoldt ψ hs).sub
-      (LSeriesHasSum_mul_vonMangoldt (ψ.legendreTwist d) hs)
-    rw [ite_eq_right (legendreTwist_ne_one ψ d hd h_cop)]
-    ring
-  have h_total : LSeriesHasSum (∑ ψ : DirichletCharacter ℂ q, a ψ) s (1 / (s - 1) + ∑ ψ, D ψ) := by
-    simpa [sum_add_distrib, ite_div] using LSeriesHasSum.sum (S := univ) fun ψ _ ↦ h_series ψ
-  have hs_sub_ne : s - 1 ≠ 0 := sub_ne_zero.2 (ne_of_apply_ne re hs.ne')
-  rw [LSeriesHasSum_congr _ _ (fun _ ↦ h_orth _)]
-  convert h_total.smul (φ q : ℂ)⁻¹ using 1
-  unfold logDerivMean
-  field
+  simp only [lambdaKResidueClass_eq_primeWeight, logDerivMean_eq_tauCeti]
+  exact TauCeti.OneSidedBound.LSeriesHasSum_primeWeight hd h_cop hs
 
 /-- For an odd prime `d` coprime to `q ≥ 1`, the Laplace transform of `v ↦ R_q(e ^ v)` at
 `s - 1` converges absolutely when `re s > 1` and has value `(G_q(s) / s - re G_q(1)) / (s - 1)`. -/
 lemma hasLaplace_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs : 1 < s.re) :
     TauCeti.HasLaplace (fun v : ℝ ↦ (primeRemainder d q (Real.exp v) : ℂ)) (s - 1)
       ((logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1)) := by
-  let a (n : ℕ) : ℂ := lambdaKResidueClass d q n
-  have h_series : LSeriesHasSum a s _ := LSeriesHasSum_lambdaKResidueClass hd h_cop hs
-  have h_remainder (u : ℝ) : (primeRemainder d q (rexp u) : ℂ) =
-      TauCeti.rieszSum a (rexp u) / (rexp u : ℂ) - (φ q : ℂ)⁻¹ * u -
-        re (logDerivMean d q 1) := by
-    simpa only [Real.log_exp] using primeRemainder_eq_normalized_rieszSum (d := d) (q := q)
-      (y := rexp u)
-  have h := TauCeti.hasLaplace_normalized_riesz_remainder hs h_series.LSeriesSummable
-    (φ q : ℂ)⁻¹ (re (logDerivMean d q 1))
-  have hs_ne : s ≠ 0 := ne_zero_of_re_pos (by linarith)
-  have h_value : (LSeries a s / s - (φ q : ℂ)⁻¹ / (s - 1) - re (logDerivMean d q 1)) / (s - 1) =
-      (logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1) := by
-    rw [h_series.LSeries_eq]
-    field
-  simpa only [← h_remainder, h_value] using h
+  simp only [primeRemainder_eq_tauCeti, logDerivMean_eq_tauCeti,
+    TauCeti.OneSidedBound.ofReal_re_logDerivMean_one]
+  exact TauCeti.OneSidedBound.hasLaplace_primeRemainder hd h_cop hs
 
 /-- For an odd prime `d` coprime to `q ≥ 1` and `re s > 1`, the Laplace transform of
 `v ↦ R_q(e ^ v)` at `s - 1` is `(G_q(s) / s - re G_q(1)) / (s - 1)`. -/
@@ -270,31 +252,10 @@ lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs
   simpa only [neg_sub, smul_eq_mul, mul_comm (cexp _)] using
     (hasLaplace_primeRemainder hd h_cop hs).integral_eq
 
-/-- For an odd prime `d` coprime to `q ≥ 1`, the number `G_q(1)` is real, so it equals the constant
-`re G_q(1)` subtracted in `primeRemainder d q`. Here `G_q = logDerivMean d q` is
-`(∑_ψ (E_{ψ χ_K}' / E_{ψ χ_K} - E_ψ' / E_ψ) - 1) / φ(q)`, summed over the characters `ψ` mod `q`,
-where `χ_K = (·/d)` is the Legendre symbol and `E_χ = entireL χ` is `L(s, χ)`, times `s - 1` if `χ`
-is principal. -/
-lemma ofReal_re_logDerivMean_one (hd : d ≠ 2) (h_cop : q.Coprime d) :
+/-- The compensated logarithmic derivative mean is real at one, even when a twist is principal. -/
+lemma ofReal_re_logDerivMean_one :
     ((logDerivMean d q 1).re : ℂ) = logDerivMean d q 1 := by
-  -- The transform is real on `(1, ∞)`, so its numerator is real at `1` by continuity.
-  let F (s : ℂ) : ℂ := logDerivMean d q s / s - re (logDerivMean d q 1)
-  have h_real (x : ℝ) (hx : 1 < x) : (F x).im = 0 := by
-    have h_eq : F x =
-        (∫ v : ℝ in .Ioi 0, primeRemainder d q (rexp v) * cexp ((1 - x : ℂ) * v)) * (x - 1) := by
-      rw [integral_primeRemainder hd h_cop (by simpa),
-        div_mul_cancel₀ _ (mod_cast (by linarith : 0 < x - 1).ne')]
-    rw [h_eq]
-    norm_cast
-  have hc : ContinuousAt (fun x : ℝ ↦ (F x).im) 1 := by
-    have hG := (analyticAt_logDerivMean_of_one_le_re d q (s := 1) (by simp)).continuousAt
-    dsimp only [F]
-    fun_prop (disch := norm_num)
-  have h_im : (F (1 : ℝ)).im = 0 := by
-    refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[>] (1 : ℝ))
-      hc.continuousWithinAt (g := fun _ : ℝ ↦ (0 : ℝ)) tendsto_const_nhds ?_
-    filter_upwards [self_mem_nhdsWithin] with x hx using h_real x hx
-  exact Complex.ext (ofReal_re _) (by simpa [F, eq_comm] using h_im)
+  rw [logDerivMean_eq_tauCeti, TauCeti.OneSidedBound.ofReal_re_logDerivMean_one]
 
 /-! ### The poles of the Laplace transform -/
 
@@ -371,7 +332,7 @@ lemma isPolar_primeRemainder (hd_ne : d ≠ 2) (h_cop : q.Coprime d) :
   obtain rfl | hρ₁ := eq_or_ne ρ 1
   · have hF : AnalyticAt ℂ F 1 :=
       (analyticAt_logDerivMean_div_of_one_le_re d q one_re.ge).sub analyticAt_const
-    have hF_one : F 1 = 0 := by simp [F, c, ofReal_re_logDerivMean_one hd_ne h_cop]
+    have hF_one : F 1 = 0 := by simp [F, c, ofReal_re_logDerivMean_one]
     have h_lim : Tendsto F (𝓝[≠] 1) (𝓝 0) := by
       simpa [hF_one] using hF.continuousAt.continuousWithinAt.tendsto
     simp only [sub_self, mul_zero, div_zero]
