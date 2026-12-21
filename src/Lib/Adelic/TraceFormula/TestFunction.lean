@@ -136,7 +136,7 @@ lemma isIdempotentElem_coordProjector {n k : Type*} [Fintype n] [DecidableEq n] 
 /-- A ring homomorphism `f`, applied entrywise, takes the element `1 + ε Z (1 - ε)` of the unipotent
 radical (`radicalHom`), with `ε` the diagonal projector on the coordinates in `T`, to the element
 attached in the same way to `T` and `f(Z)`. -/
-lemma map_radicalHom_coordProjector {n k k' : Type} [Fintype n] [DecidableEq n] [CommRing k]
+lemma map_radicalHom_coordProjector {n k k' : Type*} [Fintype n] [DecidableEq n] [CommRing k]
     [CommRing k'] (T : Finset n) (f : k →+* k') (Z : Matrix n n k) :
     GeneralLinearGroup.map f (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)) =
       radicalHom (isIdempotentElem_coordProjector T) (ofAdd (Z.map f)) := by
