@@ -45,9 +45,9 @@ section SelmerLevels
 open Module Submodule
 
 variable {O : Type} [CommRing O]
-  {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
+  {E : Type} {n : Type*} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
   (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
-  {B B' : Type} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
+  {B B' : Type*} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
 
 /-- Post-composing a function `z : X → α` with an injective map `f : α → β` preserves and reflects
 local constancy: `f ∘ z` is locally constant if and only if `z` is. -/
@@ -127,7 +127,8 @@ end SelmerLevels
 
 section DivisibleLength
 
-variable {E O n : Type} [Field E] [EmbeddedNumberField E] [CommRing O] [Fintype n] [DecidableEq n]
+variable {E O : Type} {n : Type*} [Field E] [EmbeddedNumberField E] [CommRing O] [Fintype n]
+  [DecidableEq n]
   {ρ : Gal(Ω/E) → Matrix n n O} {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
 
 variable (ρ S L) in
