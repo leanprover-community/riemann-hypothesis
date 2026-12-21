@@ -87,14 +87,7 @@ lemma New.Selmer.exists_diagonal_mem_norm_ge {ℓ : ℕ} [ThePrime ℓ] [PadicIs
   -- Pull back the `ℓ`-adic valuation along `ιℓ : ℂ ≃+* ℚ̄_ℓ` and apply Tau Ceti's diagonal theorem.
   let v : Valuation ℂ NNReal := (valuation (K := PadicAlgCl ℓ)).comap ιℓ.toRingHom
   let e : v.valuationSubring ≃+* (valuation (K := PadicAlgCl ℓ)).valuationSubring :=
-    { toFun x := ⟨ιℓ x.1, x.2⟩
-      invFun y := ⟨ιℓ.symm y.1, by
-        change valuation (ιℓ (ιℓ.symm y.1)) ≤ 1
-        rw [ιℓ.apply_symm_apply]; exact y.2⟩
-      left_inv x := Subtype.ext (ιℓ.symm_apply_apply x.1)
-      right_inv y := Subtype.ext (ιℓ.apply_symm_apply y.1)
-      map_mul' _ _ := Subtype.ext (map_mul ιℓ _ _)
-      map_add' _ _ := Subtype.ext (map_add ιℓ _ _) }
+    ιℓ.restrict _ _ fun _ ↦ Iff.rfl
   have : Infinite (IsLocalRing.ResidueField v.valuationSubring) :=
     (IsLocalRing.ResidueField.mapEquiv e).toEquiv.infinite_iff.mpr inferInstance
   obtain ⟨μ, hμ_good, hμ_le⟩ := v.exists_toLin_diagonal_mem_and_map_le b
