@@ -2,8 +2,12 @@ module
 
 public import Mathlib.Tactic.Monotonicity.Lemmas
 public import Mathlib.Algebra.DualNumber
-import TauCeti.LinearAlgebra.Determinant.JacobianRatio
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Cohomology.Hodge.GrothendieckSymbol
+import TauCeti.LinearAlgebra.Determinant.JacobianRatio
 import Lib.Cohomology.Hodge.DiagonalClass
 import Lib.Cohomology.Hodge.Kunneth
 import Lib.General.Algebra.MultivariatePolynomials

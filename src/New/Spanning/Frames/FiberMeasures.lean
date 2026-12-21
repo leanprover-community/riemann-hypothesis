@@ -40,8 +40,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 noncomputable section
 namespace New.Floors
-open Matrix MeasureTheory Measure ENNReal NNReal Sum Fintype FloorGroups Place SemilocalField
-  Function Filter Topology
+open Matrix MeasureTheory Measure ENNReal Sum Fintype FloorGroups Place Function Topology
 
 section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
@@ -298,7 +297,7 @@ lemma ae_normFiberMeasure_dotProduct_eq (b : skewAdjoint A) :
   -- The chart takes values on the quadric where the parameter `p.1.1` is a unit, so almost surely.
   filter_upwards [quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae P.ae_isUnit)]
     with p hp
-  rw [star_mulVec_dotProduct, mulVec_mulVec, hB]
+  rw [Matrix.star_mulVec_dotProduct, mulVec_mulVec, hB]
   exact form_flatChart conjTranspose_one hp
 
 end NormFiberMeasure
