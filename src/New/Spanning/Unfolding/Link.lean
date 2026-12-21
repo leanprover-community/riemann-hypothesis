@@ -276,14 +276,14 @@ lemma Filling.isStable_hasCellRank {E : Type} [Field E] [CMType E] {S : Filling 
 
 /-! ### The big cell -/
 
-/-- Over a field `A` with involution, let `T.splitGram` be hermitian and invertible, with isometry
-group `T.G`. Let `σ` fix the hyperbolic planes, and let `w_p = weylElem 𝔰.ϱ p` send `e_a` to
-`p a • e*_a`. Let `t = T.frameGram σ 𝔰.top 𝔰.top` be the product of the last frame vector `z` with
-`σ z`, and let `d` be the product of the first `ϱ` units of `p`. Let `T.frameGram (w_p σ)` be the
-matrix of products of the frame `(e₁, …, e_ϱ, z)` with its image under `w_p σ`. Then `frameDisc N`
-of this matrix, that is `|D_{ϱ+1}|² - N² |D_ϱ|²` in its leading minors `D_l`, equals
+/-- Over a commutative ring `A` with involution, let `T.splitGram` be hermitian and invertible,
+with isometry group `T.G`. Let `σ` fix the hyperbolic planes, and let `w_p = weylElem 𝔰.ϱ p` send
+`e_a` to `p a • e*_a`. Let `t = T.frameGram σ 𝔰.top 𝔰.top` be the product of the last frame vector
+`z` with `σ z`, and let `d` be the product of the first `ϱ` units of `p`. Let `T.frameGram (w_p σ)`
+be the matrix of products of the frame `(e₁, …, e_ϱ, z)` with its image under `w_p σ`. Then
+`frameDisc N` of this matrix, that is `|D_{ϱ+1}|² - N² |D_ϱ|²` in its leading minors `D_l`, equals
 `d d̄ (t t̄ - N²)`. -/
-theorem Filling.frameDisc_weylElem_mul {A : Type} [Field A] [StarRing A] {T : 𝔰.Form A}
+theorem Filling.frameDisc_weylElem_mul {A : Type} [CommRing A] [StarRing A] {T : 𝔰.Form A}
     {σ : T.G} {p : ℕ → Aˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ) (N : A) :
     let t : A := T.frameGram σ 𝔰.top 𝔰.top
     let d : A := ∏ a : Fin 𝔰.ϱ, (p a).val
@@ -298,11 +298,11 @@ theorem Filling.frameDisc_weylElem_mul {A : Type} [Field A] [StarRing A] {T : �
   rw [frameDisc, h_det, h_minor, star_mul']
   ring
 
-/-- Over a field with involution, let `T.splitGram` be hermitian and invertible. Let `ρ` fix the
-hyperbolic planes, and let `w_r = weylElem 𝔰.ϱ r` send `e_a` to `r a • e*_a`. The link of `w_r ρ` is
-the graph of the middle block of `ρ`: a pair lies in it if and only if its first member is the image
-of the second under this block. -/
-lemma Filling.mem_link_weylElem_mul_iff {A : Type} [Field A] [StarRing A] {T : 𝔰.Form A}
+/-- Over a commutative ring with involution, let `T.splitGram` be hermitian and invertible. Let `ρ`
+fix the hyperbolic planes, and let `w_r = weylElem 𝔰.ϱ r` send `e_a` to `r a • e*_a`. The link of
+`w_r ρ` is the graph of the middle block of `ρ`: a pair lies in it if and only if its first member
+is the image of the second under this block. -/
+lemma Filling.mem_link_weylElem_mul_iff {A : Type} [CommRing A] [StarRing A] {T : 𝔰.Form A}
     {ρ : T.G} (hρ : ρ ∈ floorGroup 𝔰.ϱ) (r : ℕ → Aˣ)
     {v : 𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → A} :
     v ∈ link (weylElem 𝔰.ϱ r * ρ) ↔ ρ.val.val.toBlocks₂₂.toBlocks₁₁ *ᵥ (v ∘ inr) = v ∘ inl := by
@@ -311,10 +311,10 @@ lemma Filling.mem_link_weylElem_mul_iff {A : Type} [Field A] [StarRing A] {T : �
   rw [mem_link, coe_weylElem_mul hρ]
   simp [← elim_add_add, elim_eq_iff, h_ker, fromBlocks_mulVec]
 
-/-- Over a field with involution, let `T.splitGram` be hermitian and invertible. Let `σ`, `τ` fix
-the hyperbolic planes, and let `w_p = weylElem 𝔰.ϱ p` send `e_a` to `p a • e*_a`. Then `w_p σ` and
-`w_q τ` have the same link exactly when `σ = τ`. -/
-theorem Filling.link_weylElem_mul_eq_iff {A : Type} [Field A] [StarRing A] {T : 𝔰.Form A}
+/-- Over a commutative ring with involution, let `T.splitGram` be hermitian and invertible. Let
+`σ`, `τ` fix the hyperbolic planes, and let `w_p = weylElem 𝔰.ϱ p` send `e_a` to `p a • e*_a`. Then
+`w_p σ` and `w_q τ` have the same link exactly when `σ = τ`. -/
+theorem Filling.link_weylElem_mul_eq_iff {A : Type} [CommRing A] [StarRing A] {T : 𝔰.Form A}
     {σ τ : T.G} {p q : ℕ → Aˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hτ : τ ∈ floorGroup 𝔰.ϱ) :
     link (weylElem 𝔰.ϱ p * σ) = link (weylElem 𝔰.ϱ q * τ) ↔ σ = τ := by
