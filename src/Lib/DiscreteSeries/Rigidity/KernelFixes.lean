@@ -87,6 +87,16 @@ lemma conj_dsKernel_neg {h : ℕ} (hg : l.HasGap h) (x : USign ε) :
 with π(f)x = ∫ f(g)π(g)x dg, when such a bounded operator exists. -/
 noncomputable def integratedRep : X →L[ℂ] X := strongIntegral volume fun g ↦ f g • π g
 
+/-- If `σ` on the range of `f : M →ₗ[ℂ] H` intertwines `ρ`, then the action of
+`σ.generatedModule x` on any filtration element coming from `u : M` has underlying vector
+`f (ρ Y u)` in `H`. -/
+private lemma coe_generatedModule_of_intertwines {M H : Type*} [AddCommGroup M] [Module ℂ M]
+    [AddCommGroup H] [Module ℂ H] {ρ : GlModule n M} {f : M →ₗ[ℂ] H} {σ : GlModule n f.range}
+    (hσ : ∀ (Y : Matrix n n ℂ) (w : M), σ Y (f.rangeRestrict w) = f.rangeRestrict (ρ Y w))
+    {x : f.range} (Y : Matrix n n ℂ) (u : M) (hu_mem : f.rangeRestrict u ∈ σ.filtration 1 x 0) :
+    (σ.generatedModule x Y ⟨f.rangeRestrict u, hu_mem⟩ : H) = f (ρ Y u) :=
+  congrArg Subtype.val (hσ Y u)
+
 variable {π f} [Nonempty n]
   {M Y W : Type*} [AddCommGroup M] [Module ℂ M]
   {B : X →L⋆[ℂ] X →L[ℂ] ℂ} {ι : M →ₗ[ℂ] X} {v : M} {c : ℝ} {ρ : GlModule n M}
@@ -635,10 +645,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
   · rintro a b ⟨y, _⟩ ⟨z, _⟩
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     obtain ⟨w, rfl⟩ := jι.surjective_rangeRestrict z
-    have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
-        (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
-      congrArg Subtype.val (σ_apply Y u)
-    simp [coe_inner, gen_apply, jι, inner_j, skew]
+    simp [coe_inner, coe_generatedModule_of_intertwines σ_apply, jι, inner_j, skew]
   · -- `Ω` acts on all of the generated module by `c`
     have Ω_x : σ.casimirK 1 x = ofReal c • x := by
       ext
@@ -687,9 +694,6 @@ private lemma exists_bounded_coeffMap_prodL2 {H : Type*} [NormedAddCommGroup H]
       ∀ (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
         ‖coef g w‖ ≤ (‖j (ι v)‖ + ‖inner ℂ x x‖) * ‖w‖ := by
   let jι : M →ₗ[ℂ] H := j.toLinearMap ∘ₗ ι
-  have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
-      (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
-    congrArg Subtype.val (σ_apply Y u)
   let coef (g : USign ε) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ :=
     { toFun w := B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g
       map_add' w w' := by simp [mul_add, add_sub_add_comm]
@@ -699,7 +703,9 @@ private lemma exists_bounded_coeffMap_prodL2 {H : Type*} [NormedAddCommGroup H]
   refine ⟨coef, coef_apply, ?_, fun g w ↦ ?_⟩
   · rintro g Y ⟨⟨y, _⟩, w⟩ t
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
-    simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
+    simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd,
+      coe_generatedModule_of_intertwines σ_apply, jι, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap]
     refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))
     simpa [jι] using hd.isCoeffMap (B (ι v)) g Y u t
   · have h_fst : ‖B (ι v) (π g (j.symm w.fst))‖ ≤ ‖j (ι v)‖ * ‖w‖ := by
