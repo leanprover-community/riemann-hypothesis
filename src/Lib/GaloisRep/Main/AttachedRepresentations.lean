@@ -6,6 +6,8 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Polynomial.Monic.Ultrametric
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.RepresentationTheory.LinearCharacter.Extension
 import TauCeti.Topology.Algebra.Group.Basic
 public import Lib.PadicHodge.Characters
 public import Lib.Weil.DualPair.FiniteAction
@@ -270,30 +272,6 @@ right translation. `New.scalarFin (Fin 1) (New.divStar x)` is the element `x / s
 open Finset Matrix Fintype Filter Representation New
 open NumberField (InfinitePlace)
 
-/-- Let `K` be a field whose group of units is divisible. The scalars in `K` by which elements of a
-commutative group act on a non-zero vector `f` extend to a character of the whole group with values
-in `Kˣ`. -/
-lemma New.exists_character_of_eigenvalues {K A V : Type*} [Field K] [IsDivisibleBy (Additive Kˣ) ℕ]
-    [CommGroup A] [AddCommGroup V] [Module K V] (ρ : Representation K A V) {f : V} (hf : f ≠ 0) :
-    ∃ χ : A →* Kˣ, ∀ (x : A) (c : K), ρ x f = c • f → χ x = c := by
-  -- On the subgroup `H` of pairs `(x, c)` with `ρ x f = c • f`, `c` is determined by `x`; since
-  -- `Kˣ` is divisible, the second projection extends to a character of `A`.
-  let H : Subgroup (A × Kˣ) :=
-    { carrier := {p | ρ p.1 f = p.2 • f}
-      mul_mem' := fun {p q} (hp : ρ p.1 f = p.2 • f) (hq : ρ q.1 f = q.2 • f) ↦ by
-        simp [hp, hq, smul_smul, mul_comm]
-      one_mem' := by simp
-      inv_mem' := fun {p} (hp : ρ p.1 f = p.2 • f) ↦ by
-        simp [inv_apply_eq_iff, hp, smul_smul] }
-  have h_ker (a : H) (ha : a.val.1 = 1) : a.val.2 = 1 := by
-    have h_act : ρ a.val.1 f = (a.val.2 : K) • f := a.prop
-    exact Units.ext ((smul_left_inj hf).mp (by simp [← h_act, ha]))
-  obtain ⟨χ, -, hχ⟩ : ∃ χ : A →* Kˣ, ⊥ ≤ χ.ker ∧ ∀ a : H, χ a.val.1 = a.val.2 :=
-    exists_monoidHom_extend (.domRestrict (.fst A Kˣ) H) (.domRestrict (.snd A Kˣ) H) ⊥ h_ker
-  refine ⟨χ, fun x c hc ↦ ?_⟩
-  have hc_ne : c ≠ 0 := fun h ↦ hf (by simpa [h, hc] using (ρ.inv_self_apply x f).symm)
-  exact congrArg Units.val (hχ ⟨(x, .mk0 c hc_ne), hc⟩)
-
 variable {E : Type} [Field E] [CMType E]
 
 /-- The map `x ↦ x / star x` (`divStar`) from the finite ideles of `E` to the norm-one adeles, read
@@ -397,7 +375,7 @@ private lemma New.exists_isRankOneCharacter_of_mem_forms {E : Type} [Field E] [C
   let π := rightRegular ℂ (Gf E (Fin 1)) (WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ)
   let z : (𝔸f E)ˣ →* Gf E (Fin 1) := (scalarFin (E := E) (Fin 1)).comp divStar.toMonoidHom
   obtain ⟨χ, hχ⟩ : ∃ χ : (𝔸f E)ˣ →* ℂˣ, ∀ (x : (𝔸f E)ˣ) (c : ℂ), π (z x) f = c • f → χ x = c :=
-    exists_character_of_eigenvalues (π.comp z) hf_ne
+    Representation.exists_monoidHom_coe_eq_of_apply_eq_smul (π.comp z) hf_ne
   -- The kernel of `χ` contains the open group of `x` for which `z x` fixes `f`.
   have h_open : IsOpen (χ.ker : Set (𝔸f E)ˣ) :=
     isOpen_ker_of_eigenvalues continuous_scalarFin_divStar (f := f) hf.1 hχ
