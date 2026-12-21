@@ -653,39 +653,36 @@ lemma lintegral_formMajorant_ne_top [Nonempty I] (hj : j ≤ 𝔰.ϱ) :
   rw [← mul_assoc, ← mul_assoc] at h_finite
   exact (ENNReal.lt_top_of_mul_ne_top_right h_finite h_factor).ne
 
-/-- For `1 ≤ ρ`, `0 < r`, and natural numbers `a ≤ k`, `m`, and `s` with `m + (k - a + 6) ≤ s`,
-the quotient `ρ ^ (24 * k) * max 1 (ρ ^ 24 * r) ^ m / max 1 (ρ ^ 24 * r) ^ s` is at most
-`ρ ^ (24 * a) * dampedPower (k - a) r⁻¹`. -/
-private lemma pow_mul_max_div_le_mul_dampedPower {a k m : ℕ} {r : ℝ} (one_le_ρ : 1 ≤ ρ)
-    (r_pos : 0 < r) (ha : a ≤ k) (hs : m + (k - a + 6) ≤ s) :
-    ρ ^ (24 * k) * max 1 (ρ ^ 24 * r) ^ m / max 1 (ρ ^ 24 * r) ^ s ≤
-      ρ ^ (24 * a) * dampedPower (k - a) r⁻¹ := by
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, k = a + K := exists_add_of_le ha
-  rw [hK, Nat.add_sub_cancel_left] at hs ⊢
-  set t : ℝ := max 1 (ρ ^ 24 * r)
-  have one_le_t : 1 ≤ t := le_max_left ..
-  have mul_le_t : ρ ^ 24 * r ≤ t := le_max_right ..
-  have div_le : ρ ^ 24 / t ≤ r⁻¹ := by
+/-- After cancelling `t ^ m`, pair `k - a` factors of `c` with factors of `t⁻¹`.
+Each pair is at most `r⁻¹`, and six more factors of `t⁻¹` give the damping factor in
+`dampedPower`. -/
+private lemma pow_mul_div_le_mul_dampedPower {a k m : ℕ} {c r : ℝ}
+    (one_le_c : 1 ≤ c) (r_pos : 0 < r) (one_le_t : 1 ≤ t) (mul_le_t : c * r ≤ t)
+    (ha : a ≤ k) (hs : m + (k - a + 6) ≤ s) :
+    c ^ k * t ^ m / t ^ s ≤ c ^ a * dampedPower (k - a) r⁻¹ := by
+  obtain ⟨K, rfl⟩ := exists_add_of_le ha
+  rw [Nat.add_sub_cancel_left] at hs ⊢
+  have div_le : c / t ≤ r⁻¹ := by
     rwa [div_le_iff₀ (by positivity), le_inv_mul_iff₀' r_pos]
   have inv_le : t⁻¹ ≤ min 1 r⁻¹ :=
-    le_min (inv_le_one_of_one_le₀ one_le_t) (inv_anti₀ r_pos
-      ((le_mul_of_one_le_left r_pos.le (one_le_pow₀ one_le_ρ)).trans mul_le_t))
+    le_min (inv_le_one_of_one_le₀ one_le_t)
+      (inv_anti₀ r_pos ((le_mul_of_one_le_left r_pos.le one_le_c).trans mul_le_t))
   calc
-    _ ≤ ρ ^ (24 * (a + K)) * t ^ m / t ^ (m + (K + 6)) := by grw [← hs]
-    _ = ρ ^ (24 * a) * ((ρ ^ 24 / t) ^ K * t⁻¹ ^ 6) := by
-      simp [field, pow_add, div_pow, mul_add, pow_mul]
-    _ ≤ ρ ^ (24 * a) * (r⁻¹ ^ K * min 1 r⁻¹ ^ 6) := by grw [div_le, inv_le]
+    _ ≤ c ^ (a + K) * t ^ m / t ^ (m + (K + 6)) := by grw [← hs]
+    _ = c ^ a * ((c / t) ^ K * t⁻¹ ^ 6) := by simp [field, pow_add, div_pow]
+    _ ≤ c ^ a * (r⁻¹ ^ K * min 1 r⁻¹ ^ 6) := by grw [div_le, inv_le]
     _ = _ := rfl
 
 include hF in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, `0 < r` and `1 ≤ L`, and let `H ≥ 0`
-satisfy `L ^ n ^ 6 ≤ ρ ^ n ^ 6 * H`. At `t = max 1 (ρ ^ 24 * r)`, the bound for the sum over all
-shells (`formConst_mul_lintegral_le`) is at most `scaledVolumeRatio * b ^ (2000 n ^ 9) * dampedPower
-(k - n ^ 7) r⁻¹ * H`. -/
-lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r)
+satisfy `L ^ n ^ 6 ≤ ρ ^ n ^ 6 * H`. For any gain parameter `t ≥ max 1 (ρ ^ 24 * r)`, the bound
+for the sum over all shells (`formConst_mul_lintegral_le`) is at most
+`scaledVolumeRatio * b ^ (2000 n ^ 9) * dampedPower (k - n ^ 7) r⁻¹ * H`. -/
+lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r) (ht : max 1 (ρ ^ 24 * r) ≤ t)
     (one_le_L : 1 ≤ L) (H_nonneg : 0 ≤ H) (L_le : L ^ 𝔰.n ^ 6 ≤ ρ ^ 𝔰.n ^ 6 * H) :
-    realShellBound 𝔰 ρ L s (max 1 (ρ ^ 24 * r)) ≤
+    realShellBound 𝔰 ρ L s t ≤
       𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹ * H := by
+  obtain ⟨one_le_t, mul_le_t⟩ := max_le_iff.mp ht
   have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
   have const_pos : 0 < 𝔰.scaledVolumeRatio := scaledVolumeRatio_pos 𝔰
@@ -698,19 +695,18 @@ lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r)
     have hk : 𝔰.n ^ 7 ≤ 𝔰.k := hF.pow_seven_le_k
     simp only [hF.k_eq, Shape.n, hN] at hk ⊢
     lia
-  have const_le : ρ ^ 𝔰.n ^ 6 * ρ ^ (24 * 𝔰.n ^ 7) ≤ b ^ (2000 * 𝔰.n ^ 9) := by
+  have const_le : ρ ^ 𝔰.n ^ 6 * (ρ ^ 24) ^ (𝔰.n ^ 7) ≤ b ^ (2000 * 𝔰.n ^ 9) := by
     -- Both sides are powers of `b`, as `ρ = b ^ (6 * 𝔰.n + 2)`: compare exponents.
     simp only [hF.rho_eq, ← pow_mul, ← pow_add]
     exact pow_le_pow_right₀ one_le_b (by lia)
   calc
     _ = 𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) *
-        (ρ ^ (24 * 𝔰.k) * max 1 (ρ ^ 24 * r) ^ (10 ^ 8 * 𝔰.n ^ 4) /
-          max 1 (ρ ^ 24 * r) ^ s) := by ring
+        ((ρ ^ 24) ^ 𝔰.k * t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by ring
     _ ≤ 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * H) *
-        (ρ ^ (24 * 𝔰.n ^ 7) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹) := by
-      grw [exp_L, L_le,
-        pow_mul_max_div_le_mul_dampedPower one_le_ρ r_pos hF.pow_seven_le_k exp_t]
-    _ = 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * ρ ^ (24 * 𝔰.n ^ 7)) *
+        ((ρ ^ 24) ^ (𝔰.n ^ 7) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹) := by
+      grw [exp_L, L_le, pow_mul_div_le_mul_dampedPower (one_le_pow₀ one_le_ρ) r_pos
+        one_le_t mul_le_t hF.pow_seven_le_k exp_t]
+    _ = 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * (ρ ^ 24) ^ (𝔰.n ^ 7)) *
         dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹ * H := by ring
     _ ≤ _ := by
       rw [dampedPower]
@@ -857,7 +853,7 @@ lemma norm_floorForm_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) (y : ℂˣ)
         hF.norm_floorForm_le_of_isHead hj hp hq y hω (h_local (hF.gauge hL) hp)
     _ ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
           dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(y : ℂ)‖⁻¹ * H :=
-        hF.shell_bound_le_dampedPower y_pos (hF.one_le_rho.trans hL) H_nonneg L_le
+        hF.shell_bound_le_dampedPower y_pos le_rfl (hF.one_le_rho.trans hL) H_nonneg L_le
 
 end IsCutBessel
 
