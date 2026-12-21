@@ -41,6 +41,8 @@ def nonInducedPlaces : Finset (FinPlace D.E) :=
   univ.image fun τ : D.Φ ↦ star (D.inducedPlace τ)
 
 open scoped Classical in
+/-- For each `τ : D.Φ`, the conjugate of the induced place `D.inducedPlace τ` lies in
+`D.nonInducedPlaces`. -/
 lemma star_inducedPlace_mem_nonInducedPlaces (τ : D.Φ) :
     star (D.inducedPlace τ) ∈ D.nonInducedPlaces :=
   mem_image_of_mem _ (mem_univ τ)
