@@ -6,7 +6,6 @@ import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.RepresentationTheory.Iwahori.Parahoric.Descent
-import TauCeti.RepresentationTheory.Iwahori.Parahoric.Swap
 import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 /-!
@@ -58,61 +57,16 @@ Source: Casselman, The unramified principal series of p-adic groups I, Compositi
 noncomputable section
 
 /-!
-## Orbit sums for a parahoric subgroup
-
-* `New.exists_v_entry_eq_one_of_mem_intGL`: a matrix of `GL_N(𝒪)` and its inverse have unit entries
-  in matching positions of a column and a row.
-* `New.sum_by_last_nonzero_coord`: the count of residue vectors by their last non-zero coordinate.
-* `New.exists_compactMean_and_swap_eq_sum`: vectors whose values under an Iwahori-invariant form are
-  explicit sums over the translates of `x` by the swaps `(m j)`.
+## Comparing the parahoric subgroups over the field and its ring of integers
 -/
 
 namespace New
 
-open Matrix Valued Finset Equiv IsLocalRing WithZero Function
+open Matrix Valued WithZero Function
 
 attribute [local instance low] Fintype.ofFinite
 
 variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)}
-  {m : Fin N} {x : ρ} {φ : ρ →ₗ[ℂ] ℂ}
-
-/-- For `k` in `GL_N(𝒪)` there is an index `r` such that the entries `k r m` and `k⁻¹ m r` are both
-units. -/
-lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (Fin N) 𝒪[F])
-    (m : Fin N) :
-    ∃ r : Fin N, v (k⁻¹ m r) = 1 ∧ v (k r m) = 1 := by
-  obtain ⟨k₀, rfl⟩ := hk
-  obtain ⟨r, hr₁, hr₂⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply k₀ m
-  exact ⟨r, by rw [← map_inv]; exact (Valuation.integer.integers v).valuation_unit hr₁.unit,
-    (Valuation.integer.integers v).valuation_unit hr₂.unit⟩
-
-open scoped Classical in
-/-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
-nonzero coordinate of a vector `c : Fin N → κ`. The sum of `a (j(c))` over vectors nonzero on `I`
-with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
-above. -/
-lemma sum_by_last_nonzero_coord {κ K : Type*} [Fintype κ] [Zero κ] [Field K] [CharZero K]
-    (a : Fin N → K) (I : Finset (Fin N)) :
-    letI q : K := Nat.card κ
-    ∑ c : Fin N → κ with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
-      ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
-        q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
-  -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
-  -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : K := ↑(Nat.card κ)
-  let allowed (j r : Fin N) : Finset κ := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
-  refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
-    (sum_congr rfl fun j hj ↦ ?_)
-  -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
-  have card_allowed (r : Fin N) : (#(allowed j r) : K) =
-      q * ((if r ∈ insert j I then 1 - q⁻¹ else 1) / if r ∈ Ioi j then q else 1) := by
-    split_ifs with h_insert h_Ioi h_Ioi
-    · grind
-    · simp_all [q, allowed, mul_sub, ← card_subtype, NeZero.one_le, -mem_Ioi]
-    · simp_all [q, allowed, ← card_subtype, -mem_Ioi]
-    · simp_all [q, allowed, -mem_Ioi]
-  simp only [sum_const, nsmul_eq_mul, Fintype.card_piFinset, Nat.cast_prod,
-    card_allowed, prod_mul_distrib, prod_div_distrib, prod_ite_mem_eq, prod_const, card_fin]
 
 private lemma blockParahoric_eq_map {α : Type*} [LinearOrder α] {b : ℕ → ℕ} {τ : Fin N → α}
     (hτ : ∀ i j : Fin N, b j.val < b i.val ↔ τ i < τ j) : blockParahoric (F := F) b =
@@ -145,49 +99,6 @@ private lemma mem_levelSpace_of_invariants {K : Subgroup (GL (Fin N) F)}
     (hy : y ∈ Representation.invariants ((ρ.ρ.comp (GeneralLinearGroup.map 𝒪[F].subtype)).comp
       H.subtype)) : y ∈ levelSpace ρ.ρ K := mem_levelSpace.mpr fun ⟨_, h⟩ ↦ by
   obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp (hK ▸ h); exact (hy ⟨k, hk⟩).trans (one_smul ℂ _).symm
-
-variable [CompactSpace 𝒪[F]]
-
-/-- Let `F` be a field valued in `ℤᵐ⁰` with compact `𝒪[F]`, `ρ` a smooth representation of
-`GL_N(F)`, `φ : ρ →ₗ[ℂ] ℂ`, `m : Fin N`, `P = blockParahoric (min m)` (the `p` in `GL_N(𝒪)` with
-`p i j ∈ 𝔭` whenever `j < i` and `j < m`), and `x : ρ` fixed by the `p ∈ P` with column `m` in `𝔭`
-off the diagonal, and `φ` invariant under the Iwahori group `blockParahoric (min N)`. For `q` the
-order of `𝓀[F]` and `a j = (q - 1) q ^ j φ (ρ (permGL (swap m j)) x)` there are `y` and `z`, `z`
-fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal, with (a) `φ` of the mean of `y` over `P`
-equal to `∑_{j ≥ m} a j`; (b) `φ (ρ (permGL (swap m i)) z) = a i + (1 - 1 / q) ∑_{j > i} a j` for
-`i ≥ m`. -/
-lemma exists_compactMean_and_swap_eq_sum [IsSmoothRep ρ.ρ]
-    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
-    (hφ : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, φ (ρ k z) = φ z) :
-    let q : ℂ := Nat.card 𝓀[F]
-    let a (j : Fin N) : ℂ :=
-      q ^ N * ((1 - q⁻¹) / q ^ j.rev.val) * φ (ρ (permGL (Equiv.swap m j)) x)
-    ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
-      -- (a) the value of the mean of `y`
-      φ (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ j ≥ m, a j ∧
-      -- (b) the values of the swapped vectors `z`
-      ∀ i ≥ m, φ (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ j > i, a j + a i := by
-  let ι := GeneralLinearGroup.map (n := Fin N) 𝒪[F].subtype
-  obtain ⟨y, hy, z, hz, hy_sum, hz_sum⟩ := Representation.exists_parahoric_invariant_and_swap_sum
-    (ρ.ρ.comp ι) φ m x
-    (fun p hp h ↦ hx (ι p) (blockParahoric_min_eq_map (F := F) m ▸ Subgroup.mem_map_of_mem _ hp)
-      fun r hr ↦ (Valuation.mem_maximalIdeal_iff _ _).mp (h r hr))
-    (fun k hk z ↦ hφ (ι k) (blockParahoric_min_N_eq_map (F := F) ▸ Subgroup.mem_map_of_mem _ hk) z)
-  set q : ℂ := ↑(Nat.card 𝓀[F]); have hq : q ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  have hmap σ : (ρ.ρ.comp ι) (TauCeti.permutationGL σ) = ρ (permGL σ) := by
-    rw [MonoidHom.comp_apply, TauCeti.map_permutationGL, ← permGL_eq_tauCeti]
-  have hcoeff (j : Fin N) : (((Nat.card 𝓀[F] - 1) * Nat.card 𝓀[F] ^ #{r | r < j} : ℕ) : ℂ) =
-      q ^ N * ((1 - q⁻¹) / q ^ j.rev.val) := by
-    rw [filter_gt_eq_Iio, Fin.card_Iio, Fin.val_rev]; push_cast [Nat.cast_sub Nat.card_pos]
-    change (q - 1) * q ^ _ = _; field_simp
-    rw [mul_comm q, mul_assoc _ q, ← pow_succ', mul_assoc, ← pow_add, Nat.add_sub_cancel' j.isLt]
-  refine ⟨y, z, mem_levelSpace_of_invariants (blockParahoric_update_eq_map m) hz, ?_, fun i hi ↦ ?_⟩
-  · rw [compactMean_eq_self _ (mem_levelSpace_of_invariants (blockParahoric_min_eq_map m) hy),
-      hy_sum, filter_le_eq_Ici]; simp only [hmap, nsmul_eq_mul, hcoeff]
-  · have hi' := hz_sum i hi
-    simp only [hmap, filter_lt_eq_Ioi, nsmul_eq_mul, hcoeff, Nat.cast_sub Nat.card_pos,
-      Nat.cast_one] at hi'
-    change q * _ = (q - 1) * _ + q * _ at hi'; apply mul_left_cancel₀ hq; rw [hi']; field_simp
 
 end New
 
@@ -287,7 +198,7 @@ end HeckeOnLineStabiliser
 ## Unramified sorted exponents on spherical vectors
 
 The proof descends from `GL_N(𝒪)` to the Iwahori group through the parahoric groups
-`New.blockParahoric (min m)`, using the vectors built in `New.exists_compactMean_and_swap_eq_sum`.
+`New.blockParahoric (min m)`, using Tau Ceti's descent for Iwahori-invariant linear forms.
 -/
 
 section SphericalExponent
