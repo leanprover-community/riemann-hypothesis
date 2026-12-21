@@ -1104,7 +1104,7 @@ lemma GraphClosure.exists_level_point_eq (C : U.GraphClosure γ ν) :
       ModuliPoint.IsLevelIso (levelGU D.Index m) z a b → C.point a = C.point b := by
   classical
   -- Take a level `m` so deep that every `γ j` conjugates `K(m)` into `K(𝔑) ⊓ K((γ j).1)`.
-  obtain ⟨m, hm⟩ := exists_level_conj_mem D.level_ne_zero (Finset.image γ Finset.univ)
+  obtain ⟨m, hm⟩ := exists_isDeepLevel D.level_ne_zero (Finset.image γ Finset.univ)
   refine ⟨m, fun {a b z} h_iso ↦ C.hom_ext fun j ↦ ?_⟩
   -- Then `z` is also an isomorphism of the translates by `γ j` at that level.
   have h_iso_γ : IsLevelIso (levelGU D.Index D.level ⊓ levelGU D.Index (γ j).1) z (a.act (γ j).2)

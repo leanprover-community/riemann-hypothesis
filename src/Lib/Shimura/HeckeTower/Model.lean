@@ -33,7 +33,8 @@ proves finiteness statements for multiplication by integers on the abelian schem
   model and a functor F with descent.
 * `New.card_torsionBySet_adelicTorsion`: for `I ≠ 0` the `I`-torsion of `New.AdelicTorsion E n` has
   `N(I) ^ card n` elements.
-* `New.Variety.exists_level_conj_mem`: a principal level deep enough for finitely many isogenies.
+* `New.Variety.IsDeepLevel`: a principal level deep enough for a finite set of isogenies;
+  `New.Variety.exists_isDeepLevel`: there is one.
 
 Notions from other files:
 * `New.Variety.SplitFinPlace`: The finite places w of E with w̄ ≠ w, that is, those split over the
@@ -907,13 +908,20 @@ lemma levelGU_inf_one : levelGU n 𝔑 ⊓ levelGU n 1 = levelGU n 𝔑 :=
   inf_eq_left.mpr fun _ hg ↦ mem_levelGU_of_map_evalAt_eq (Subgroup.mem_inf.mp hg).left
     (Subgroup.mem_inf.mp hg).right.left fun w hw ↦ (w.isPrime.one_notMem hw).elim
 
+/-- The level `m` is deep enough for the finite set `s` of pairs `(𝔞, g)` of a nonzero integer of
+`E` and a similitude in `New.Variety.GUPlus`: `g⁻¹ K(m) g ⊆ K(𝔑) ∩ K(𝔞)` for all `(𝔞, g)` in `s`.
+Translating two points by `g` conjugates the level of an isomorphism between them by `g`. So if two
+points are isomorphic at level `K(m)`, then for every pair in `s` their translates by `g` are
+isomorphic at level `K(𝔑) ∩ K(𝔞)`. -/
+def IsDeepLevel (𝔑 : 𝓞 E) (m : (𝓞 E)⁰) (s : Finset ((𝓞 E)⁰ × GUPlus E n)) : Prop :=
+  ∀ x ∈ s, ∀ k ∈ levelGU n (m : 𝓞 E),
+    (x.2 : GL n (𝔸f E))⁻¹ * k * x.2 ∈ levelGU n 𝔑 ⊓ levelGU n x.1
+
 open scoped Classical in
-/-- Let `𝔑 ≠ 0` and let `s` be a finite set of pairs `(𝔞, g)` of a nonzero integer of `E` and a
-similitude in `New.Variety.GUPlus`. There is a level `m` with `g⁻¹ K(m) g ⊆ K(𝔑) ∩ K(𝔞)` for all
-`(𝔞, g)` in `s` and for the pairs `(1, 1)` and `(m, 1)`. -/
-lemma exists_level_conj_mem (h𝔑 : 𝔑 ≠ 0) (s : Finset ((𝓞 E)⁰ × GUPlus E n)) :
-    ∃ m : (𝓞 E)⁰, ∀ x ∈ insert (m, 1) (insert 1 s), ∀ k ∈ levelGU n (m : 𝓞 E),
-      (x.2 : GL n (𝔸f E))⁻¹ * k * x.2 ∈ levelGU n 𝔑 ⊓ levelGU n x.1 := by
+/-- For `𝔑 ≠ 0` and any finite set `s` of pairs there is a level `m` that is deep enough for `s` and
+also for the pairs `(1, 1)` and `(m, 1)`: each of the finitely many conditions holds near `1`. -/
+lemma exists_isDeepLevel (h𝔑 : 𝔑 ≠ 0) (s : Finset ((𝓞 E)⁰ × GUPlus E n)) :
+    ∃ m : (𝓞 E)⁰, IsDeepLevel 𝔑 m (insert (m, 1) (insert 1 s)) := by
   -- Each condition on `k` is open and holds at `k = 1`, so the finitely many of them hold on a
   -- congruence subgroup of some non-zero integer level `M`.
   obtain ⟨M, _, hL⟩ := exists_congruenceGL_subset <| (insert 1 s).eventually_all.mpr fun x _ ↦

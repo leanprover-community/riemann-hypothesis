@@ -436,8 +436,7 @@ of the point of `a` may be computed with the representative `κ` instead of the 
 differ by an element of level `M`, which `hM` conjugates into the level of every pair. -/
 private lemma UniversalFamily.GraphClosure.point_comp_proj_towerPairs
     {M : nonZeroDivisors (𝓞 E)} {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν) {a : ModuliPoint E D.Index ν}
     (x : ↥(insert (M, 1) (insert 1 i))) (κ : levelGU D.Index D.level) :
     C.point a ≫ C.proj (⟦κ⟧, x) =
@@ -456,8 +455,7 @@ open scoped Classical in
 that permutes the factors, `(q, x) ↦ (κ⁻¹ q, x)`, and translates complex points by `κ⁻¹`. -/
 private lemma UniversalFamily.GraphClosure.exists_deck_towerPairs
     {M : nonZeroDivisors (𝓞 E)} {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν) (κ : levelGU D.Index D.level) :
     ∃ p : C.scheme ⟶ C.scheme,
       (∀ j : TowerQuot D M × ↥(insert (M, 1) (insert 1 i)),
@@ -477,8 +475,7 @@ then `κ` and `κ'` have the same class in `New.Variety.TowerQuot D M`. Compare 
 private lemma UniversalFamily.GraphClosure.eq_of_point_comp_deck_eq
     (hN : IsNeat D.Index D.level) {M : nonZeroDivisors (𝓞 E)}
     {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν) {p : levelGU D.Index D.level → (C.scheme ⟶ C.scheme)}
     (hp : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
       C.point a ≫ p κ = C.point (a.act (levelToGUPlus D κ⁻¹)))
@@ -511,8 +508,7 @@ simply transitively on complex fibers. -/
 private lemma UniversalFamily.GraphClosure.isGaloisCovering_towerCover [NeZero ν]
     (hN : IsNeat D.Index D.level) {M : nonZeroDivisors (𝓞 E)}
     {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν)
     {deck : TowerQuot D M →* End C.scheme}
     (pt_deck : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
@@ -540,8 +536,7 @@ open scoped Classical in
 point `U.datumPoint 1 a` of level one. -/
 private lemma UniversalFamily.GraphClosure.point_comp_proj_one_towerPairs
     {M : nonZeroDivisors (𝓞 E)} {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν) (a : ModuliPoint E D.Index ν) :
     C.point a ≫ C.proj ⟨⟦1⟧, 1, by simp⟩ = U.datumPoint 1 a := by
   rw [C.point_comp_proj_towerPairs hM]
@@ -553,8 +548,7 @@ open scoped Classical in
 transformations: the class of `κ` acts by a map that translates complex points by `κ⁻¹`. -/
 private lemma UniversalFamily.GraphClosure.exists_towerQuot_deck
     {M : nonZeroDivisors (𝓞 E)} {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
-    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : IsDeepLevel D.level M (insert (M, 1) (insert 1 i)))
     (C : U.GraphClosure (towerPairs D M i) ν) :
     ∃ deck : TowerQuot D M →* End C.scheme,
       ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
@@ -582,8 +576,7 @@ translates complex points by `g`: it lifts once `i` contains the `g`-translates 
 level `j`. -/
 private lemma eventually_exists_point_comp_eq_point_act
     {M : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index) → nonZeroDivisors (𝓞 E)}
-    (hM : ∀ i, ∀ x ∈ insert (M i, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M i : 𝓞 E),
-      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (hM : ∀ i, IsDeepLevel D.level (M i) (insert (M i, 1) (insert 1 i)))
     (C : ∀ i, U.GraphClosure (towerPairs D (M i) i) ν) {g : GL D.Index (𝔸f E)}
     (hg : g ∈ GUPlus E D.Index) (j : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)) :
     ∀ᶠ i in atTop, ∃ f : (C i).scheme ⟶ (C j).scheme,
@@ -621,9 +614,9 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
   -- `κ * g`, with `κ` in the finite quotient `New.Variety.TowerQuot D (M i)` of
   -- `levelGU D.Index D.level` and `(𝔪, g)` in `i` or equal to `(1, 1)` or `(M i, 1)`
   -- (`New.Variety.towerPairs`). All maps between covers are lifts of translations of points, and
-  -- are determined by them. `M i` is chosen so that `g⁻¹ K(M i) g ⊆ K(𝔑) ∩ K(𝔪)` for all these
-  -- `(𝔪, g)`.
-  choose M hM using exists_level_conj_mem (n := D.Index) hN.ne_zero
+  -- are determined by them. `M i` is chosen deep enough (`New.Variety.IsDeepLevel`), so that
+  -- `g⁻¹ K(M i) g ⊆ K(𝔑) ∩ K(𝔪)` for all these `(𝔪, g)`.
+  choose M hM using exists_isDeepLevel (n := D.Index) hN.ne_zero
   -- The base is the fibre power at level `1`: smooth, with dense complex points, and `m α`
   -- multiplies the marked points by `α`.
   obtain ⟨smooth, dense, m, hm⟩ := U.smooth_and_isDenseFamily_and_exists_comp_eq_act ν
