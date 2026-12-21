@@ -326,6 +326,8 @@ private lemma filtration_eq_glBlockFiltration (s : ℕ) :
     simp only [filtration, TauCeti.glBlockFiltration_succ, ih]
     rfl
 
+/-- The Lie-algebra filtration `ρ.filtration ε x` generated from `x` is increasing in the stage
+index `s` (each stage `M_s` is contained in `M_{s + 1}`). -/
 theorem filtration_mono : Monotone (ρ.filtration ε x) :=
   monotone_nat_of_le_succ fun _ ↦ le_sup_left
 
