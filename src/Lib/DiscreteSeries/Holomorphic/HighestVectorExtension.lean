@@ -274,12 +274,6 @@ theorem eventually_exists_lowerMask_mul_borel {P Q : Set (Matrix n n ℂ)}
 variable {ε ε' : n → ℤˣ} {o : n → ℤ} {M X : Type*} [AddCommGroup M] [Module ℂ M]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-private lemma diagChar_one (w : n → ℤ) : diagChar w (1 : Matrix n n ℂ) = 1 := by
-  simp only [diagChar, Matrix.one_apply_eq, _root_.one_zpow, prod_const_one]
-
-private lemma isBorelMatrix_one : IsBorelMatrix o (1 : Matrix n n ℂ) :=
-  ⟨blockTriangular_one, by rw [det_one]; exact one_ne_zero⟩
-
 /-- Let `D` be a continuous family of `ℂ`-linear maps from `E` to `X`. If
 `t ↦ f (t • Y)` has derivative `D (t • Y) Y` at every real `t`, for all `Y`, then `f` is complex
 differentiable at `0` with derivative `D 0`. -/
@@ -352,20 +346,6 @@ theorem exists_analytic_path (hε : ε' = 1 ∨ ε' = ε) (g : USign ε)
       analytic X, fun t ↦ ?_⟩
     rw [mem_blockDiagAlg_iff_commute] at X_mem ⊢
     exact (X_mem.smul_right t).exp_right
-
-/-- A function on a product of copies of `U(diag ε)` that is holomorphic of weight `u` (with no
-block condition) is continuous. -/
-theorem IsHolOfWeight.continuous {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
-    (hF : IsHolOfWeight ε o u F) : Continuous F := by
-  -- Taking `b = 1`: `F` agrees with its extension `F'`, which is analytic at every `h`.
-  obtain ⟨F', hF'⟩ := hF
-  have at_one (h : Φ → USign ε) : AnalyticAt ℂ F' (fun τ ↦ h τ) ∧ F' (fun τ ↦ h τ) = F h := by
-    have h_at := hF' h 1 (fun _ ↦ isBorelMatrix_one)
-      (fun _ ↦ ⟨mem_blockDiagAlg_one, mem_blockDiagAlg_one⟩)
-    simpa only [Pi.one_apply, Matrix.mul_one, diagChar_one, prod_const_one, one_mul] using h_at
-  refine .congr (continuous_iff_continuousAt.2 fun h ↦ ?_) fun h ↦ (at_one h).2
-  exact (at_one h).1.continuousAt.comp_of_eq
-    (continuous_pi fun τ ↦ continuous_U_iff_matrix.1 (continuous_apply τ)).continuousAt rfl
 
 /-- For injective `o`, weights `u τ` that are dominant within the blocks of `ε'` for the order `o`,
 and invertible `a`, the function `g ↦ ∏ τ, weightMinors (u τ) (a * g τ)`, a product of principal
@@ -821,6 +801,12 @@ private theorem toTauCeti {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
   obtain ⟨han, heq⟩ := hF' (fun τ ↦ ofTauCetiUSign (h τ)) (fun τ ↦ (b τ : GL n ℂ)) hb hblk
   refine ⟨han.comp (e.toContinuousLinearMap.analyticAt _), ?_⟩
   simpa only [ofTauCetiUSign, Matrix.diagChar_def, diagChar] using heq
+
+/-- A holomorphic function of weight `u` with no block condition is continuous. -/
+theorem continuous {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
+    (hF : IsHolOfWeight ε o u F) : Continuous F :=
+  hF.toTauCeti.continuous.comp (f := fun (h : Φ → USign ε) τ ↦ toTauCetiUSign (h τ))
+    (continuous_pi fun τ ↦ (continuous_subtypeVal.comp (continuous_apply τ)).subtype_mk _)
 
 /-- Right translation by a diagonal unitary acts by the weight character `u`. -/
 theorem apply_mul_diagTorus {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
