@@ -669,11 +669,8 @@ lemma mem_range_of_approx [s : Fact (shiftDiff N π).Surjective]
   obtain ⟨u, hu⟩ : ∃ u : ℕ → N, shiftDiff N π u = fun j ↦ n (y^[j] x) := s.out _
   have key : shiftDiff M π' (f ∘ u) = shiftDiff M π' fun j ↦ g (y^[j] x) := by
     ext j
-    calc
-      shiftDiff M π' (f ∘ u) j = f (u j - π • u (j + 1)) := by simp [shiftDiff, hf]
-      _ = f (n (y^[j] x)) := congrArg f (congrFun hu j)
-      _ = g (y^[j] x) - π' • g (y^[j + 1] x) := by
-        simp [Function.iterate_succ_apply', hstep (y^[j] x)]
+    simpa [shiftDiff, hf, Function.iterate_succ_apply', hstep (y^[j] x)] using
+      congrArg f (congrFun hu j)
   exact ⟨u 0, by simpa using congrFun (i.out key) 0⟩
 
 /-- An element that is not divisible by every power of `π` is `π ^ n * c` for some `n` and some
