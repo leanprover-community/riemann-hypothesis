@@ -790,13 +790,8 @@ private lemma measurePreserving_section_shear {X Y : Type*} [AddCommGroup X] [Ad
   have shear₃ : MeasurePreserving (fun q : X × Y ↦ (q.1, p q.1 - q.2)) (μ.prod ν) (μ.prod ν) :=
     (MeasurePreserving.id μ).skew_product (g := fun x y ↦ p x - y) (by fun_prop)
       (.of_forall fun x ↦ ν.map_sub_left_eq_self (p x))
-  have h_eq : (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1)) =
-      (fun q ↦ (q.1, p q.1 - q.2)) ∘ Prod.swap ∘ (fun q ↦ (q.1, ι q.1 + q.2)) ∘
-        Prod.swap ∘ fun q ↦ (q.1, q.2 - p q.1) := by
-    ext q <;> simp [h_sec]
-  rw [h_eq]
-  exact shear₃.comp (measurePreserving_swap.comp
-    (shear₂.comp (measurePreserving_swap.comp shear₁)))
+  simpa [Function.comp_def, h_sec] using
+    shear₃.comp (measurePreserving_swap.comp (shear₂.comp (measurePreserving_swap.comp shear₁)))
 
 /-- For s-finite, translation-invariant measures `μ` on `X` and `ν` on `Y` (additive groups, with
 `ν` also invariant under negation), let measurable maps `ι : Y → X` and `p : X → Y` satisfy
