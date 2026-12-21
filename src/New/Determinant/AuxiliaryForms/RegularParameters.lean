@@ -35,8 +35,8 @@ namespace New.Exchange
 
 variable {Φ n : Type} [Fintype Φ] [Fintype n] {l : Φ → n → ℤ}
 
-/-- Characterize `IsHCParam κ e l` at every place `w : Φ` by the
-doubled Harish-Chandra parameter condition `TauCeti.IsDoubledHCParameter`. -/
+/-- `IsHCParam κ e l` holds if and only if `TauCeti.IsDoubledHCParameter (κ w) (e w) (l w)` holds
+at every place `w : Φ`. -/
 private lemma isHCParam_iff {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} :
     IsHCParam κ e l ↔ ∀ w, TauCeti.IsDoubledHCParameter (κ w) (e w) (l w) := by
   simp only [IsHCParam, TauCeti.isDoubledHCParameter_iff, TauCeti.doubledHCParameter_eq,
