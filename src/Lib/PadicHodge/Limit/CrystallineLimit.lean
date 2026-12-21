@@ -14,7 +14,6 @@ import Lib.PadicHodge.Kisin.KummerChartExistence
 import Lib.PadicHodge.Kisin.PeriodMatrixFrame
 import Lib.PadicHodge.RadiusLemma
 import TauCeti.RepresentationTheory.GroupAlgebra.MatrixQuotient
-import TauCeti.RepresentationTheory.PeriodRing.DworkDescent
 import TauCeti.RepresentationTheory.TraceBound
 import TauCeti.RingTheory.AdicCompletion.TopologicalBasis.SpanLimit
 
@@ -145,12 +144,22 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
       (isUnit_smul_of_dvd_mu m k.associated_E_mul_tau_mu.dvd).pow h
   refine ⟨α (k.E * tau) ^ h, h_unit, ?_⟩
   intro T ι _ _ _ _ e ρ hρ
-  let : MulSemiringAction Γ Amax := MulSemiringAction.compHom Amax OverGp.toGp
-  let : MulSemiringAction Γ BPlus := MulSemiringAction.compHom BPlus OverGp.toGp
-  have : SMulCommClass Γ ℤ_[p] Amax := ⟨fun g r x ↦ smul_comm (toGp g) r x⟩
-  -- It suffices to prove (b), from which (a) follows by column-span invariance.
-  refine (and_iff_right_of_imp fun ⟨U, U', h_mul, h_inv⟩ t ↦
-    Representation.tmul_mem_span_invariant_of_mul_eq_smul_one ρ e h_mul h_inv t).mpr ?_
+  -- It suffices to prove (b), from which (a) follows.
+  refine (and_iff_right_of_imp fun h_matrix t ↦ ?_).mpr ?_
+  · -- Claim (a) follows from (b): if `u` is the linear map with matrix `U`, then
+    -- `a ⊗ t = U U' (1 ⊗ t)` is a combination of the columns `u (b n)` of `U`, which are invariant.
+    let b : Basis ι Amax (Amax ⊗[ℤ_[p]] T) := e.baseChange Amax
+    obtain ⟨u, U', h_mul, h_inv⟩ := (toLinAlgEquiv b).symm.surjective.exists.mp h_matrix
+    -- apply both sides of `h_mul`, as maps, to `1 ⊗ t`
+    have h_comb : (α (k.E * tau) ^ h) ⊗ₜ t = ∑ n, (U' *ᵥ b.repr (1 ⊗ₜ t)) n • u (b n) := by
+      simpa [toLinAlgEquiv_apply, smul_tmul'] using
+        (congrArg (toLinAlgEquiv b · (1 ⊗ₜ t)) h_mul).symm
+    refine Set.mem_of_eq_of_mem h_comb (sum_smul_mem _ _ fun n _ ↦ subset_span fun g ↦ ?_)
+    have h_coord : b.equivFun (u (b n)) = ((toLinAlgEquiv b).symm u).col n :=
+      funext fun _ ↦ by simp [LinearMap.toMatrixAlgEquiv_apply]
+    refine b.equivFun.injective ((equivFun_tensorAction ..).trans ?_)
+    rw [h_coord]
+    exact congrArg (fun X : Matrix ι ι Amax ↦ X.col n) (h_inv g)
   -- Take a period matrix `U` over `BPlus`, equal over `Bmax` to a matrix `M` with invariant
   -- columns, and its frame: `Q L = τ ^ h` over `Ainf`, `U Z = E ^ h Q`, `Z' Z = E ^ h`, and
   -- `g Z = Z G` with `G` over `Ainf` for `g` fixing `Λ` and `θ z` (`Z_gal`).
@@ -166,30 +175,52 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
   obtain ⟨G, hG⟩ := Z_gal _ (h_fix t.val)
   obtain ⟨V, C, hC, hV, -⟩ :=
     k.radius_lemma (h_fix t.val) (by simpa using ht) hZ hZ' hG (p.le_pow_clog Fact.out _) 0
-  -- Descend the framed period matrix to `Amax`: `W = α (E ^ h Q) V⁻¹` and `W' = V α L`.
-  let ι := IsScalarTower.toAlgHom ℤ_[p] Amax BPlus
+  -- on matrices: `act x` is the action of `x`, and `incl` the inclusion of `Amax` in `BPlus`
+  let act (x : FrobGal) : Matrix ι ι BPlus →+* Matrix ι ι BPlus :=
+    (toRingHom FrobGal BPlus x).mapMatrix
+  let incl : Matrix ι ι Amax →+* Matrix ι ι BPlus := (algebraMap Amax BPlus).mapMatrix
+  have h_act_Z : act m Z = C * incl V.val := by
+    simpa [← ext_iff, act, m, incl, FrobGal.smul_def] using hV
+  -- The new matrix is `α (E ^ h Q) V⁻¹`, over `Amax`; over `BPlus` it equals `(m U) C`.
+  have h_new_matrix : incl ((k.E.val ^ h • Q).map α * V.val⁻¹) = act m U * C := by
+    -- multiplied by `incl V`, both sides become `m (U Z) = m (E ^ h Q)`
+    have h_mul_V : incl ((k.E.val ^ h • Q).map α) = act m U * C * incl V.val := by
+      rw [mul_assoc, ← h_act_Z, ← _root_.map_mul, hUZ]
+      ext i j
+      simp only [incl, act, α, RingHom.mapMatrix_apply, map_apply, Matrix.smul_apply, smul_eq_mul,
+        RingHom.comp_apply, toRingHom_apply, ← IsScalarTower.algebraMap_apply,
+        Algebra.smul_def (A := BPlus), smul_algebraMap_eq_algebraMap_smul, _root_.map_mul]
+    rw [_root_.map_mul, ← coe_units_inv, h_mul_V, mul_assoc, ← _root_.map_mul, Units.mul_inv,
+      _root_.map_one, mul_one]
   refine ⟨(k.E.val ^ h • Q).map α * V.val⁻¹, V * L.map α, ?_, fun g ↦ ?_⟩
-  · rw [← coe_units_inv, TauCeti.dwork_framed_descent_mul α hQL, ← mul_pow, map_pow]; rfl
-  · rw [← coe_units_inv]
-    exact TauCeti.dwork_framed_descent_twistedInvariant (M := fun g ↦ (ρ g).toMatrix e e)
-      (algebraMap Ainf Amax) ι injective_Amax_BPlus
-      (fun g a ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) a).symm)
-      (toRingHom FrobGal BPlus m) (fun r ↦ by simp [smul_algebraMap])
-      (fun g b ↦ by
-        simp only [toRingHom_apply, m, FrobGal.smul_def, one_smul]
-        exact (Commute.iterate_right (smul_frobEnd (toGp g)) _ b).symm) α
-      (RingHom.ext fun x ↦ by
-        simp [α, ι, ← IsScalarTower.algebraMap_apply Ainf Amax BPlus,
-          smul_algebraMap_eq_algebraMap_smul])
-      (by
-        rw [hUZ]; ext i j
-        simp [ι, ← IsScalarTower.algebraMap_apply, Algebra.smul_def (A := BPlus),
-          Chart.ainfToBPlus])
-      (by
-        rw [pow_zero, one_smul] at hV
-        exact (Matrix.ext fun _ _ ↦ by simp [m, FrobGal.smul_def]).trans hV)
-      (fun g ↦ Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g))
-      (fun g ↦ hC _ (h_fix g).left) g
+  · -- `α (E ^ h Q) V⁻¹ · V α L = α (E ^ h τ ^ h)`, as `Q L = τ ^ h`
+    calc (k.E.val ^ h • Q).map α * V.val⁻¹ * (V * L.map α)
+      _ = α (k.E.val ^ h) • (Q * L).map α := by
+          rw [Matrix.map_smul' (hf := _root_.map_mul α), Matrix.smul_mul, Matrix.smul_mul,
+            mul_assoc, ← mul_assoc V.val⁻¹, ← coe_units_inv, Units.inv_mul, one_mul,
+            ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← _root_.map_mul,
+            RingHom.mapMatrix_apply]
+      _ = α (k.E * tau) ^ h • 1 := by
+          rw [hQL, Matrix.map_smul' (hf := _root_.map_mul α),
+            Matrix.map_one α (map_zero α) (_root_.map_one α), smul_smul, ← _root_.map_mul,
+            ← mul_pow, map_pow]
+          rfl
+  · -- Invariance can be checked over `BPlus`: `U` is invariant, `m` commutes with `toGp g`, and
+    -- `toGp g` fixes `C`.
+    -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
+    -- after unfolding
+    have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
+      Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
+    have incl_gal (X : Matrix ι ι Amax) :
+        incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
+      ext fun _ _ ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) _).symm
+    have C_fix : act (1, toGp g) C = C := hC _ (h_fix g).left
+    apply map_injective injective_Amax_BPlus
+    change incl _ = incl _
+    -- `using!`: the matrix of `ρ g` with entries cast to `Amax` and then to `BPlus` matches the one
+    -- in `U_inv` only after unfolding the casts
+    simpa [map_mul, incl_gal, ↓h_new_matrix, mul_assoc, C_fix, act, m, comp_def, smul_smul] using!
+      congrArg (act m · * C) U_inv
 
 end UniformBound
 
@@ -452,14 +483,20 @@ lemma exists_forall_sub_mem_nsmulRange_of_sub_mem {M : Type} [AddCommGroup M] [M
 
 /-- For finite families `b k` in a module with topological basis `c` there are increasing finite
 sets `S k` of indices that give every `b k i` modulo `I ^ k`; the other coordinates of `b k i` lie
-in `I ^ k`. -/
+in `I ^ k`. Tau Ceti obtains the increasing sets by taking successive unions of finite
+supports that approximate each family modulo `I ^ k`. -/
 lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A] [Module Λ A]
     {I : Ideal Λ} (c : AdicBasis I A) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → A) :
     ∃ S : ℕ → Finset c.Index, Monotone S ∧
       (∀ (k : ℕ) (i : Fin (n k)),
         b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule Λ A)) ∧
-      ∀ (k : ℕ) (i : Fin (n k)) (s : c.Index), s ∉ S k → c.coord s (b k i) ∈ I ^ k :=
-  (TauCeti.AdicBasis.mk c.b c.coord c.dense c.dual).exists_monotone_coord_support b
+      ∀ (k : ℕ) (i : Fin (n k)) (s : c.Index), s ∉ S k → c.coord s (b k i) ∈ I ^ k := by
+  let basis : TauCeti.AdicBasis c.Index I A :=
+    { b := c.b
+      coord := c.coord
+      dense := c.dense
+      dual := c.dual }
+  exact basis.exists_monotone_coord_support b
 
 /-- Passage to the limit. Let `A = Amax` be an algebra over a `p`-adically complete ring `Λ` with
 `(p)` maximal. Let `Q : M → N` and `Q' k : M → N' k` be `A`-linear, with `Q` zero modulo `p ^ k` on

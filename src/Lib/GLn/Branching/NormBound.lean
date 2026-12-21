@@ -301,7 +301,7 @@ private lemma diagramWeight_add_eq_of_add_eq
     diagramWeight (rankAt n) (β + α) =
       diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
   ext ⟨τ, i⟩
-  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
+  rw [add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
     ← sum_add_distrib]
   refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
     (add_comm _ _)
@@ -346,7 +346,7 @@ lemma diagramWeight_add_le_of_ne_zero {q : ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (
   have hi : (e τ a : ℕ) < q := (Nat.le_succ _).trans_lt h_lt
   have h_eq := DFunLike.congr_fun (diagramWeight_add_eq_of_add_eq h_sum) (τ, (e τ a : ℕ))
   rw [hκ' ((he τ a).trans_lt h_lt)]
-  simpa only [diagramWeight_add, Finsupp.add_apply, diagramWeight_eq_first_of_lt hi (hα τ),
+  simpa only [diagramWeight_add, add_apply, diagramWeight_eq_first_of_lt hi (hα τ),
     hκ' hi] using h_eq.le
 
 omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
@@ -607,7 +607,7 @@ private lemma weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul {κ : Φ → ℕ �
     rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
   have h_C (y : WeylIndexFamily n κ₀ → ℂ) :
       (weylNormSq (C *ᵥ y) : ℂ) = m * weylNormSq y := by
-    rw [coe_weylNormSq, coe_weylNormSq, star_mulVec_dotProduct]
+    rw [coe_weylNormSq, coe_weylNormSq, Matrix.star_mulVec_dotProduct]
     simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
   have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
     rw [h_C, hv, Complex.ofReal_one, mul_one]
@@ -642,7 +642,7 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
   have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
     rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
   have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
-    rw [h_coe₀, star_mulVec_dotProduct, hT_real]
+    rw [h_coe₀, Matrix.star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
   have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
     have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))

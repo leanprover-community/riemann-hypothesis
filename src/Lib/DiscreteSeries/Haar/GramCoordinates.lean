@@ -2,13 +2,8 @@ module
 
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.Calculus.FDeriv.Star
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.HermitianMatrices
@@ -232,6 +227,12 @@ theorem hermOfReal_gramCoords {J : Matrix ι ι ℂ} (hJ : J.IsHermitian) (Y : M
   have h_skew : (I • (Yᴴ * J * Y))ᴴ = -(I • (Yᴴ * J * Y)) := by
     simp [conjTranspose_smul, hJ.eq, Matrix.mul_assoc]
   simp [hermOfReal, gramCoords, skewOfReal_skewCoords h_skew, smul_smul]
+
+/-- Left multiplication by an element of the unitary group `U J` preserves the Gram coordinates
+`gramCoords J Y`. -/
+theorem gramCoords_U_mul [DecidableEq ι] {J : Matrix ι ι ℂ} (g : U J) (Y : Matrix ι n ℂ) :
+    gramCoords J ((g : Matrix ι ι ℂ) * Y) = gramCoords J Y := by
+  rw [gramCoords, U.gram_invariant, gramCoords]
 
 /-- The Gram map `gramCoords J`, sending `Y` to the real coordinates
 of `Yᴴ J Y`, is continuous. -/
