@@ -2,13 +2,9 @@ module
 
 public import Aesop.BuiltinRules
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import Lib.Adelic.Adeles.Basic
-import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Adeles.StrongApproximation
 
 /-!
