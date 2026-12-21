@@ -5,8 +5,6 @@ public import Mathlib.Order.CompletePartialOrder
 public import TauCeti.Algebra.Category.Ring.PlaceSpace
 import TauCeti.Algebra.Category.Ring.PlaceSpace.LocalPoint
 import TauCeti.RingTheory.Valuation.Composite.Basic
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Cohomology.Etale.FilteredLimits
 
 /-!
