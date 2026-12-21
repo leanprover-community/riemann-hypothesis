@@ -164,6 +164,39 @@ lemma invAvatar_eq_one_of_mem_inertiaAbove {P : Parameters} {D : Data P} {ℓ : 
   exact h_anti.eq_one_of_mem_inertiaAbove γ
     ⟨v, fun h ↦ h.elim (h_off hv) (h_off (star_mem_placesAboveM.2 hv)), h_inertia⟩
 
+/-- Finds a cyclotomic-trivial shift `δ` whose `ℓ ^ ν`-th power moves `g` into a neighbourhood
+where `1 ≤ ‖(ϑ.invAvatar φ • (R φ).val).charpoly.eval 1‖`. -/
+private lemma exists_shift_eventually_one_le_norm_eval_charpoly {P : Parameters} {D : Data P}
+    {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {r : Type} [Fintype r] [DecidableEq r] {ϑ : D.Twist}
+    {ram : ENNReal} (hϑ : IsAuxTwist (badPlaces D ℓ) ϑ.Q ϑ.invAvatar ram)
+    {t : ℕ} {wt : (D.E →+* ℂ) → Multiset ℤ} {R : GalRep ℓ D.E r}
+    (hR : IsMainSummandLike D t wt R) (ν : ℕ) (g : AbsGal D) :
+    ∃ δ : Gal(Ω/D.E), cyclotomicChar Ω ℓ δ = 1 ∧
+      ∀ᶠ φ : AbsGal D in nhds (δ ^ ℓ ^ ν * g),
+        1 ≤ ‖(ϑ.invAvatar φ • (R φ).val).charpoly.eval 1‖ := by
+  -- The inertial `γ` acts on `R` by a scalar `y` of residually large order and is killed by the
+  -- twist and by the cyclotomic character.
+  obtain ⟨γ, ⟨v, ⟨hv_above, hv_off⟩, h_inertia⟩, y, hγy, hy⟩ :
+      ∃ γ ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ),
+      ∃ y : PadicAlgCl ℓ, (R γ : Matrix r r (PadicAlgCl ℓ)) = y • 1 ∧
+        ∀ a j : ℕ, j ∈ Set.Icc 1 (4 * card r + 2) → ‖(y ^ ℓ ^ a) ^ j - 1‖ = 1 := by
+    simpa only [pow_mul] using hR.exists_scalar_inertia
+  have h_twist : ϑ.invAvatar γ = 1 :=
+    invAvatar_eq_one_of_mem_inertiaAbove hϑ ⟨v, hv_above, h_inertia⟩
+  have h_cyc : cyclotomicChar Ω ℓ γ = 1 :=
+    cyclotomicChar_eq_one_of_mem_inertiaAbove ⟨v, hv_off, h_inertia⟩
+  -- Multiplying by a suitable power of `γ` moves the eigenvalues of the twist `T` away from `1`.
+  let T (φ : AbsGal D) : Matrix r r (PadicAlgCl ℓ) := ϑ.invAvatar φ • (R φ).val
+  have hT_cont : Continuous T := by
+    obtain ⟨-, h_anti : IsFromU1 (placesDividing D.E ℓ) ϑ.Q ϑ.invAvatar, -⟩ := hϑ
+    exact h_anti.isLocallyConstant.continuous.smul (continuous_val.comp hR.continuous)
+  have hT_scale (i : ℕ) : T ((γ ^ i) ^ ℓ ^ ν * g) = (y ^ ℓ ^ ν) ^ i • T g := by
+    simp [T, h_twist, hγy, _root_.smul_pow, smul_comm (ϑ.invAvatar g), pow_right_comm y]
+  obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ᶠ φ : AbsGal D in nhds ((γ ^ i) ^ ℓ ^ ν * g),
+      1 ≤ ‖(T φ).charpoly.eval 1‖ :=
+    exists_eventually_one_le_norm_eval_charpoly hT_cont _ hT_scale (hy ν)
+  exact ⟨γ ^ i, by simp [h_cyc], hi⟩
+
 /-- Let `ϑ` be an auxiliary twist of ramification at most `ram` and `B` base data whose systems, the
 Hecke eigenspaces of level `![]`, have normalised Galois representations with integral
 characteristic polynomials. Let `R` be a row of weights `wt` (`IsMainSummandLike`). For every `ν`
@@ -203,36 +236,17 @@ lemma exists_eventually_hasRootChain_mostFrobeniiAt {P : Parameters} {D : Data P
             e.eval 1 = 1) ∧
         -- (c)
         1 ≤ ‖(ϑ.invAvatar y.frob • (R y.frob).val).charpoly.eval 1‖ := by
-  -- The inertial `γ` acts on `R` by a scalar `y` of residually large order and is killed by the
-  -- twist and by the cyclotomic character.
-  obtain ⟨γ, ⟨v, ⟨hv_above, hv_off⟩, h_inertia⟩, y, hγy, hy⟩ :
-      ∃ γ ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ),
-      ∃ y : PadicAlgCl ℓ, (R γ : Matrix r r (PadicAlgCl ℓ)) = y • 1 ∧
-        ∀ a j : ℕ, j ∈ Set.Icc 1 (4 * card r + 2) → ‖(y ^ ℓ ^ a) ^ j - 1‖ = 1 := by
-    simpa only [pow_mul] using hR.exists_scalar_inertia
-  have h_twist : ϑ.invAvatar γ = 1 :=
-    invAvatar_eq_one_of_mem_inertiaAbove hϑ ⟨v, hv_above, h_inertia⟩
-  have h_cyc : cyclotomicChar Ω ℓ γ = 1 :=
-    cyclotomicChar_eq_one_of_mem_inertiaAbove ⟨v, hv_off, h_inertia⟩
-  -- Multiplying by a suitable power of `γ` moves the eigenvalues of the twist `T` away from `1`.
-  let T (φ : AbsGal D) : Matrix r r (PadicAlgCl ℓ) := ϑ.invAvatar φ • (R φ).val
-  have hT_cont : Continuous T := by
-    obtain ⟨-, h_anti : IsFromU1 (placesDividing D.E ℓ) ϑ.Q ϑ.invAvatar, -⟩ := hϑ
-    exact h_anti.isLocallyConstant.continuous.smul (continuous_val.comp hR.continuous)
-  have hT_scale (i : ℕ) : T ((γ ^ i) ^ ℓ ^ ν * g) = (y ^ ℓ ^ ν) ^ i • T g := by
-    simp [T, h_twist, hγy, _root_.smul_pow, smul_comm (ϑ.invAvatar g), pow_right_comm y]
-  obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ᶠ φ : AbsGal D in nhds ((γ ^ i) ^ ℓ ^ ν * g),
-      1 ≤ ‖(T φ).charpoly.eval 1‖ :=
-    exists_eventually_one_le_norm_eval_charpoly hT_cont _ hT_scale (hy ν)
-  let F : Filter (FrobeniusDatum D.E) := mostFrobeniiAt D.E ((γ ^ i) ^ ℓ ^ ν * g)
+  obtain ⟨δ, hδ_cyc, h_nbhd⟩ := exists_shift_eventually_one_le_norm_eval_charpoly hϑ hR ν g
+  let F : Filter (FrobeniusDatum D.E) := mostFrobeniiAt D.E (δ ^ ℓ ^ ν * g)
   have hF : F ≤ mostFrobenii D.E := inf_le_left
   have h_good : ∀ᶠ z : FrobeniusDatum D.E in F, z.place ∉ badPlaces D ℓ :=
     hF (eventually_mostFrobenii (badPlaces D ℓ).eventually_cofinite_notMem fun _ hz ↦ hz)
   have h_offLevel : ∀ᶠ z : FrobeniusDatum D.E in F, B.IsOffLevel (ℓ := ℓ) ![] z.place :=
     hF (eventually_mostFrobenii B.eventually_isOffLevel fun _ hz ↦ hz)
-  have h_away : ∀ᶠ z : FrobeniusDatum D.E in F, 1 ≤ ‖(T z.frob).charpoly.eval 1‖ :=
-    mem_inf_of_right (preimage_mem_comap hi)
-  refine ⟨γ ^ i, by simp [h_cyc], h_good.and (h_offLevel.and (.and ?_ h_away))⟩
+  have h_away : ∀ᶠ z : FrobeniusDatum D.E in F,
+      1 ≤ ‖(ϑ.invAvatar z.frob • (R z.frob).val).charpoly.eval 1‖ :=
+    mem_inf_of_right (preimage_mem_comap h_nbhd)
+  refine ⟨δ, hδ_cyc, h_good.and (h_offLevel.and (.and ?_ h_away))⟩
   -- (b) concerns finitely many systems `x`.
   refine eventually_all.2 fun x ↦ eventually_imp_distrib_left.2 fun h_weak ↦ ?_
   obtain ⟨f, ⟨hf, -⟩, hf_ne⟩ := x.prop
