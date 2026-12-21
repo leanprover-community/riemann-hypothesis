@@ -87,7 +87,7 @@ section GluedFormTheta
 open Matrix ComplexConjugate Finset Modulus MvPolynomial Sum
 
 variable {E r n N m a : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
-  [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype m]
+  [DecidableEq n] [Fintype N] [Fintype m]
   {O : DescentPair E r n} {z : r ↪ m} (V : DividedSplitting N m a O z) {L : DividedLattice O}
 
 omit [DecidableEq n] in
@@ -100,7 +100,7 @@ lemma kernelClassSum_smul [DecidableEq m] [WeilData E]
     kernelClassSum O b w e (fun h : Gf E m ↦ c • y h) g = c * kernelClassSum O b w e y g := by
   simp [kernelClassSum, mul_classSum, ← modKernelBilin_apply]
 
-omit [DecidableEq r] [DecidableEq N] in
+omit [DecidableEq r] in
 /-- Let `f : N → n` map the letters `N` to the letters `n`, and let `κ` satisfy
 `HasColumnsBelow n N κ`: `#N ≤ #n`, and `κ` has no column of a height `h` with `#N ≤ h < #n`. The
 polynomial `letterPoly` of the image of `y` under the Schur matrix of the inclusion matrix of `f` is
@@ -119,7 +119,6 @@ lemma letterPoly_schur_inclMatrix_mulVec {Φ : Type} [Fintype Φ] [DecidableEq �
   rw [letterPoly, letterPoly, LinearMap.comp_apply, LinearMap.comp_apply, h_toPoly]
   simp [rowSubst, fockLetters, inclMatrix, comp_aeval_apply, Matrix.one_apply]
 
-omit [DecidableEq N] in
 /-- Let `ε : N ⊕ m ≃ n` split the indices of `V = V″ ⊕ V°`, and let `O.colsPlus` and `O.colsMinus`
 satisfy `HasColumnsBelow`: each column of height below the rank of `V` has height below the rank of
 `V″`, respectively of `V°`. For `y` of weight `O.colsPlus` on `V″` and `η` of weight `O.colsMinus`
@@ -257,7 +256,6 @@ private lemma idem_mul_inv_mul_mem_of_reducedInverse_mul_eq (x : n × r → 𝔸
       reduction_genIntAdele_mul_self, zero_mul]
   exact (reduction_genIntAdele_mul_eq_zero_iff (coe_integralInverse_mul_eq x hx i j)).1 h_mul
 
-omit [DecidableEq N] in
 /-- Let `ϖ` generate the product of the chosen places, with class `V.genResidue` modulo `ϖ²`, let
 `Q` be the product of the twist places, and let `ι` be the inclusion matrix of `O.incl : r ↪ n`. The
 map `liftFn` extends a function on matrices modulo `ϖ² Q` to adelic vectors `x`, by `0` where `x` is
@@ -327,7 +325,6 @@ private lemma detOn_levelModulus_point (L : DividedLattice O) :
         simp [hw, atPlace_twistPlace_eq_one L.mem_supportedOn i]
       · simp [hw, htw]
 
-omit [DecidableEq N] in
 /-- The `liftFn` extension of `O.residueBlockDatum` at `γ⁻¹ x` (where `γ = L.point`) equals the
 `liftFn` extension of the datum supported on `(ϖ γ⁻¹) S ≡ ϖ ι` modulo `ϖ²`, whose value there is
 the product over the twist places of `O.tamePart` on the determinant of the `O.incl` rows of `S`. -/
@@ -360,7 +357,6 @@ private lemma liftFn_residueBlockDatum_point_inv_mul :
   rw [OneMemClass.coe_one, Units.val_one, Matrix.mul_one, h_fn]
   exact V.liftFn_datum_point_inv_mul x
 
-omit [DecidableEq N] in
 /-- Let `v` be a vector of the weight whose columns are counted by `O.columnCount`, and let
 `γ = L.point`, so that `L.reducedInverse` is `ϖ γ⁻¹` modulo `ϖ²`, with `ϖ` generating the product of
 the chosen places. The form `classForm O (h γ) v` on the standard definite space of rank `n` is
@@ -410,7 +406,7 @@ lemma normalizedDescent_classForm_mul [WeilData E]
     smul_eq_mul]
   rfl
 
-omit [DecidableEq n] [DecidableEq N] in
+omit [DecidableEq n] in
 /-- The character `charOfTamePart (O.levelModulus 2) O.tamePart` factors as the product of the
 local residue characters `O.tamePart` over the chosen and twist places of `O`. -/
 private lemma charOfTamePart_levelModulus_eq_finprod (t : (O.levelModulus 2).ResidueRing) :
@@ -418,6 +414,8 @@ private lemma charOfTamePart_levelModulus_eq_finprod (t : (O.levelModulus 2).Res
       ∏ᶠ j, O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) j) (levelResidueAt j t) :=
   (finprod_comp_equiv (.trans (.ofInjective _ O.apart.injective)
     (.subtypeEquivRight fun _ ↦ by rw [places_levelModulus]))).symm
+
+variable [DecidableEq N]
 
 omit [DecidableEq n] in
 /-- If `S` satisfies `ϖ • S ≡ ϖ • ι` modulo `ϖ²`, where `ι` is the inclusion matrix of `e : r ↪ N`,
