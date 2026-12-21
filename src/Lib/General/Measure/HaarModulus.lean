@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Group.MapRestrict
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
@@ -101,35 +102,6 @@ def HasStableLifts (π : Z →* G) (O : Set Z) : Prop :=
 
 variable (μ : Measure Z) [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
 
-/-- Let `μ` be a bi-invariant measure on `Z`, `π : Z →* G` measurable, and `O` a measurable set
-preserved by the translations by suitable lifts of the elements of `G` (`New.HasStableLifts`). Then
-the pushforward of `μ.restrict O` gives every two-sided translate of a measurable set `S` the
-measure `μ (π ⁻¹' S ∩ O)`. -/
-@[to_additive]
-lemma map_restrict_apply_preimage_mul_mul {π : Z →* G} (hπ : Measurable π) {O : Set Z}
-    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) (a b : G) {S : Set G}
-    (hS : MeasurableSet S) :
-    (μ.restrict O).map π ((fun x : G ↦ a * x * b) ⁻¹' S) = μ (π ⁻¹' S ∩ O) := by
-  -- Translate by lifts `g` of `a` and `g'` of `b`, which preserve `O` and `μ`.
-  obtain ⟨g, rfl, hg_left, -⟩ := h_lift a
-  obtain ⟨g', rfl, -, hg'_right⟩ := h_lift b
-  have h_set : π ⁻¹' ((fun x : G ↦ π g * x * π g') ⁻¹' S) ∩ O =
-      (fun z : Z ↦ g * z) ⁻¹' ((fun z : Z ↦ z * g') ⁻¹' (π ⁻¹' S ∩ O)) := by
-    ext z
-    simp [hg_left, hg'_right]
-  rw [map_apply hπ (by measurability), restrict_apply' hO, h_set, measure_preimage_mul,
-    measure_preimage_mul_right]
-
-/-- Let `μ` be a bi-invariant measure on `Z`, `π : Z →* G` measurable, and `O` a measurable set
-with `New.HasStableLifts π O`. Then the pushforward of `μ.restrict O` is left invariant. -/
-@[to_additive]
-lemma isMulLeftInvariant_map_restrict {π : Z →* G} (hπ : Measurable π) {O : Set Z}
-    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) :
-    ((μ.restrict O).map π).IsMulLeftInvariant := by
-  refine (forall_measure_preimage_mul_iff _).1 fun a S hS ↦ ?_
-  rw [map_apply hπ hS, restrict_apply' hO]
-  simpa using map_restrict_apply_preimage_mul_mul μ hπ hO h_lift a 1 hS
-
 variable [MeasurableInv G] [SFinite μ] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant]
 
 /-- Let `μ` be an s-finite bi-invariant measure on `Z`, `η` an s-finite left invariant measure on
@@ -138,17 +110,10 @@ measurable in `G`. Then `η K` times the pushforward of `μ.restrict O` equals `
 times `η.inv`, the image of `η` under inversion. -/
 @[to_additive measure_smul_map_restrict_eq_smul_neg]
 lemma measure_smul_map_restrict_eq_smul_inv {π : Z →* G} (hπ : Measurable π) {O : Set Z}
-    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) {K : Set G} (hK : MeasurableSet K) :
+    (_hO : MeasurableSet O) (h_lift : HasStableLifts π O) {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv := by
-  -- The pushforward `ν` is left invariant and gives all right translates of `K` the same measure.
-  set ν : Measure G := (μ.restrict O).map π
-  have h_left : ν.IsMulLeftInvariant := isMulLeftInvariant_map_restrict μ hπ hO h_lift
-  have h_right (x : G) : ν ((fun z : G ↦ z * x) ⁻¹' K) = μ (π ⁻¹' K ∩ O) := by
-    simpa using map_restrict_apply_preimage_mul_mul μ hπ hO h_lift 1 x hK
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  have h_int : η K * ∫⁻ y, f y ∂ν = ∫⁻ x, ν ((fun z : G ↦ z * x) ⁻¹' K) * f x⁻¹ ∂η :=
-    measure_mul_lintegral_eq η ν hK f hf
-  simpa (disch := fun_prop) [Measure.inv, lintegral_map, h_right] using h_int
+  exact Measure.measure_smul_map_restrict_eq_smul_inv μ η hπ
+    (MonoidHom.hasStableLifts_iff.mpr h_lift) hK
 
 /-- Let `μ` be an s-finite bi-invariant measure on `Z`, `η` an s-finite left invariant measure on
 `G`, `π : Z →* G` measurable, `O` a measurable set with `New.HasStableLifts π O`, and `K`
@@ -158,7 +123,8 @@ lemma isMulLeftInvariant_measure_smul_inv {π : Z →* G} (hπ : Measurable π) 
     (hO : MeasurableSet O) (h_lift : HasStableLifts π O) {K : Set G} (hK : MeasurableSet K) :
     (μ (π ⁻¹' K ∩ O) • η.inv).IsMulLeftInvariant := by
   rw [← measure_smul_map_restrict_eq_smul_inv μ η hπ hO h_lift hK]
-  have := isMulLeftInvariant_map_restrict μ hπ hO h_lift
+  have := Measure.isMulLeftInvariant_map_restrict μ hπ
+    (MonoidHom.hasStableLifts_iff.mpr h_lift).exists_left
   infer_instance
 
 end Invariant
