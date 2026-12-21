@@ -245,6 +245,34 @@ lemma New.SiegelWeil.siegel_weil_one_vector [WeilData E] [DecidableEq κ] (h_car
 
 /-! ### The vectors of one norm, detected by a phase -/
 
+/-- For a real element `a` of `maximalRealSubfield E` and a self-adjoint finite adele `x` equal to
+`(a : E)`, `x` lies in `selfAdjointCodifferent E 1` if and only if `a` lies in the inverse different
+of `maximalRealSubfield E` over `ℤ`, because `E / maximalRealSubfield E` is unramified at finite
+places. -/
+private lemma mem_selfAdjointCodifferent_iff_mem_inv_differentIdeal [WeilData E]
+    (a : maximalRealSubfield E) {x : selfAdjoint (𝔸f E)} (hx : (x : 𝔸f E) = (a : E)) :
+    x ∈ selfAdjointCodifferent E 1 ↔
+      a ∈ ((differentIdeal ℤ (𝓞 (maximalRealSubfield E)) :
+        FractionalIdeal (nonZeroDivisors (𝓞 (maximalRealSubfield E)))
+          (maximalRealSubfield E))⁻¹ :
+        FractionalIdeal (nonZeroDivisors (𝓞 (maximalRealSubfield E)))
+          (maximalRealSubfield E)) := by
+  let R : Subfield E := maximalRealSubfield E
+  -- Both sides say that `d a` is integral, for `d` in the different of `E`, resp. of `R`.
+  suffices (∀ d ∈ Ideal.map (algebraMap (𝓞 R) (𝓞 E)) (differentIdeal ℤ (𝓞 R)),
+      ((d : E) : 𝔸f E) * (a : E) ∈ Ô E) ↔
+      ∀ d ∈ differentIdeal ℤ (𝓞 R), (((d : R) : E) : 𝔸f E) * (a : E) ∈ Ô E by
+    simp [mem_inv_iff, ← algebraMap_mem_Ô, forall_ψf_mul_eq_one_iff, mul_comm a,
+      ← IsIntegralClosure.isIntegral_iff (R := ℤ),
+      ← isIntegral_algebraMap_iff (A := R) (B := E), R, mul_comm x.val,
+      selfAdjointCodifferent,
+      differentIdeal_eq_differentIdeal_mul_differentIdeal ℤ (𝓞 R) (𝓞 E), differentIdeal_ne_bot]
+    rwa [hx]
+  -- The condition is linear, so it may be checked on generators of the extended ideal.
+  let M : Ideal (𝓞 E) := (Subalgebra.toSubmodule ⟨_, coe_mem_Ô (E := E)⟩).comap
+    (.toSpanSingleton (𝓞 E) (𝔸f E) ((a : E) : 𝔸f E))
+  exact Ideal.map_le_iff_le_comap (K := M)
+
 /-- With `R = E⁺` the maximal real subfield of `E`, let `ι` be the diagonal map from `R` to the
 product of the real functions on the places and the self-adjoint finite adeles (`Φ v` is the
 embedding at the place `v`). Then there is a bounded measurable `Ω` of volume `|D_E|^(-1/4)` such
@@ -265,21 +293,8 @@ lemma New.exists_fundamentalDomain_real [WeilData E]
   -- the different of `E` is the extension of that of `R`.
   let J : (FractionalIdeal (nonZeroDivisors (𝓞 R)) R)ˣ :=
     .mk0 (differentIdeal ℤ (𝓞 R))⁻¹ (by simp [differentIdeal_ne_bot])
-  have h_meet (a : R) : (ι a).2 ∈ selfAdjointCodifferent E 1 ↔ a ∈ J.val := by
-    -- Both sides say that `d a` is integral, for `d` in the different of `E`, resp. of `R`.
-    suffices (∀ d ∈ Ideal.map (algebraMap (𝓞 R) (𝓞 E)) (differentIdeal ℤ (𝓞 R)),
-        ((d : E) : 𝔸f E) * (a : E) ∈ Ô E) ↔
-        ∀ d ∈ differentIdeal ℤ (𝓞 R), (((d : R) : E) : 𝔸f E) * (a : E) ∈ Ô E by
-      simp [J, mem_inv_iff, ← algebraMap_mem_Ô, forall_ψf_mul_eq_one_iff, mul_comm a,
-        ← IsIntegralClosure.isIntegral_iff (R := ℤ),
-        ← isIntegral_algebraMap_iff (A := R) (B := E), R, mul_comm (ι a).2.val,
-          selfAdjointCodifferent,
-        differentIdeal_eq_differentIdeal_mul_differentIdeal ℤ (𝓞 R) (𝓞 E), differentIdeal_ne_bot]
-      rwa [ι_snd]
-    -- The condition is linear, so it may be checked on generators of the extended ideal.
-    let M : Ideal (𝓞 E) := (Subalgebra.toSubmodule ⟨_, coe_mem_Ô (E := E)⟩).comap
-      (.toSpanSingleton (𝓞 E) (𝔸f E) ((a : E) : 𝔸f E))
-    exact Ideal.map_le_iff_le_comap (K := M)
+  have h_meet (a : R) : (ι a).2 ∈ selfAdjointCodifferent E 1 ↔ a ∈ J.val :=
+    mem_selfAdjointCodifferent_iff_mem_inv_differentIdeal a (ι_snd a)
   -- `R + selfAdjointCodifferent E 1` is everything: with `c = stdLattice.traceOneAdele`, if
   -- `c z - a` is integral, then so is `z - (a + star a)`, because `c + star c = 1`.
   have h_span (z : selfAdjoint (𝔸f E)) : ∃ a : R, z - (ι a).2 ∈ selfAdjointCodifferent E 1 := by
