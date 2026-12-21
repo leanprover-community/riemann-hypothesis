@@ -442,13 +442,12 @@ lemma isKDominant_sub_lowerCount {l : HCParam ε} (hl : l.Injective) {γ : n →
   replace hji : l j < l i := by simpa using hji
   have h_maps : Set.MapsTo γ ↑(below i \ below j) ↑(Ico (γ j) (γ i)) := fun _ ↦ by grind
   have h_injOn : Set.InjOn γ ↑(below i \ below j) := fun _ ↦ by grind
-  have h_card : #(below i \ below j) ≤ #(Ico (γ j) (γ i)) :=
-    card_le_card_of_injOn γ h_maps h_injOn
-  have h_sdiff : (#(below i \ below j) : ℤ) = #(below i) - #(below j) := cast_card_sdiff (by grind)
-  have h_Ico : (#(Ico (γ j) (γ i)) : ℤ) = γ i - γ j :=
-    card_Ico_of_le _ _ (h_strict j i hε.symm hji).le
+  have h_card : (#(below i) : ℤ) - #(below j) ≤ γ i - γ j := by
+    rw [← cast_card_sdiff (show below j ⊆ below i by grind),
+      ← card_Ico_of_le _ _ (h_strict j i hε.symm hji).le]
+    exact Int.ofNat_le.mpr (card_le_card_of_injOn γ h_maps h_injOn)
   change γ j - #(below j) ≤ γ i - #(below i)
-  lia
+  simpa only [sub_le_sub_iff, add_comm] using h_card
 
 /-- Let `l` be injective and let `l.lowerCount Eq a` count the `b` with `ε a = ε b` and `l b < l a`.
 For every exponent `γ` there are an integer `s` and a weight `ν`, monotone in `l` on each class of
