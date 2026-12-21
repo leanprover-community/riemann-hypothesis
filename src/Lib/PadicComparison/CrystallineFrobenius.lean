@@ -11,6 +11,9 @@ import Lib.PadicComparison.HodgeTate.PeriodMap
 import Lib.PadicComparison.Primitive.ComparisonTheorem
 import Lib.PadicHodge.Crystalline.Regularity
 import TauCeti.RingTheory.Valuation.Ideal.ProductDvd
+import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Twist
+import TauCeti.AlgebraicGeometry.Frobenius.Congruence
+import TauCeti.RingTheory.Spectrum.Prime.Basic
 
 /-!
 # Crystallinity of p-adic cohomology of charted proper schemes and Frobenius congruences
@@ -111,14 +114,9 @@ lemma New.Variety.exists_primes_over_prod_le {T : Type} [CommRing T] [IsNoetheri
     ∃ (J : Type) (_ : Fintype J) (𝔮 : J → Ideal T),
       (∀ l : J, (𝔮 l).IsPrime) ∧ (∀ l : J, α ≤ 𝔮 l) ∧ ∏ l : J, 𝔮 l ≤ α := by
   classical
-  -- Pull back primes of `T ⧸ α` whose product is zero.
-  obtain ⟨Z, hZ⟩ : ∃ Z : Multiset (PrimeSpectrum (T ⧸ α)), (Multiset.map PrimeSpectrum.asIdeal
-    Z).prod ≤ ⊥ := PrimeSpectrum.exists_primeSpectrum_prod_le (T ⧸ α) ⊥
-  refine ⟨Z, inferInstance, fun l ↦ l.fst.asIdeal.comap (Ideal.Quotient.mk α),
-    fun l ↦ inferInstance, fun l ↦ mk_ker.ge.trans (ker_le_comap _), ?_⟩
-  rw [← Z.map_univ, ← prod_eq_multiset_prod] at hZ
-  refine le_trans (le_comap_of_map_le ?_) ((comap_mono hZ).trans mk_ker.le)
-  exact (map_prod (mapHom _) ..).trans_le (prod_le_prod fun _ _ ↦ map_comap_le)
+  obtain ⟨Z, hle, hprod⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le_and_le T α
+  exact ⟨Z, inferInstance, fun l ↦ l.1.asIdeal, fun l ↦ l.1.isPrime, fun l ↦ hle _ Multiset.coe_mem,
+    by rwa [← Z.map_univ, ← prod_eq_multiset_prod] at hprod⟩
 
 /-- Let `Y` be proper over `Spec R`, and let `u i : W ⟶ Y` be maps over `Spec R` with integers `n i`
 and exponents `a i`. Assume `CongruenceRelation n 𝔴 p a u`: at every field-valued point of `W` of
@@ -135,33 +133,14 @@ lemma New.Variety.cancels_quotient_of_congruenceRelation {p : ℕ} [ThePrime p] 
     (hp : (p : T ⧸ 𝔭) = 0) :
     Cancels n fun i : I ↦
       Spec.map (ofHom ((frobPow hp (a i)).comp (Ideal.Quotient.mk 𝔭))) ≫ t ≫ (u i).left := by
-  -- The relation holds in the fraction field `K` of `T ⧸ 𝔭`.
-  let K : Type := 𝔭.ResidueField
-  have h_charP : CharP K p :=
-    (CharP.charP_iff_prime_eq_zero out).mpr (natCast_eq_zero_of_algebra hp _)
-  -- The point of `W` in `K` kills the image of `𝔴`, so the relation holds there.
-  have h_kills (r : R) (hr : r ∈ 𝔴) :
-      (Spec.preimage ((Spec.map (ofHom (algebraMap T K)) ≫ t) ≫ W.hom)).hom r = 0 := by
-    simpa [K] using le_comap_of_map_le h𝔴 hr
-  have h_cancels_residue : Cancels n fun i : I ↦ Spec.map (ofHom (iterateFrobenius K p (a i))) ≫
-      (Spec.map (ofHom (algebraMap T K)) ≫ t) ≫ (u i).left := h_cong K _ h_kills
-  -- Points of the separated `Y` in `T ⧸ 𝔭` that agree in `K` are equal.
-  have h_residue_injective : ∀ a : T ⧸ 𝔭, algebraMap (T ⧸ 𝔭) 𝔭.ResidueField a = 0 → a = 0 :=
-    (injective_iff_map_eq_zero _).mp 𝔭.injective_algebraMap_quotient_residueField
-  refine h_cancels_residue.mono fun i i' heq ↦ up_injective ?_
-  refine (isProperOver_pointsToBase Y.hom).ext_of_jointly_injective
-    ![ofHom (algebraMap (T ⧸ 𝔭) K)] (fun c hc ↦ h_residue_injective c (hc 0)) fun _ ↦ ?_
-  apply up_inj.mpr
-  -- Frobenius commutes with the map to `K`, on both sides of `heq`.
-  have frob_comm (l : I) :
-      Spec.map (ofHom (algebraMap (T ⧸ 𝔭) K)) ≫
-          Spec.map (ofHom ((frobPow hp (a l)).comp (Ideal.Quotient.mk 𝔭))) =
-        Spec.map (ofHom (iterateFrobenius K p (a l))) ≫ Spec.map (ofHom (algebraMap T K)) := by
-    rw [← map_comp, ← map_comp]
-    congr 1 with _
-    simp [K, iterateFrobenius_def]
-  -- `-ofHom_comp` keeps the two `Spec.map` factors apart, so that `frob_comm` applies.
-  simpa [reassoc_of% frob_comm, -ofHom_comp] using heq
+  have : CharP (T ⧸ 𝔭) p := (CharP.charP_iff_prime_eq_zero out).mpr hp
+  have h_frob (k : ℕ) : frobPow hp k = iterateFrobenius (T ⧸ 𝔭) p k :=
+    RingHom.ext fun _ ↦ (iterateFrobenius_def ..).symm
+  simp_rw [h_frob]
+  exact TauCeti.fiberCancels_def.mp <|
+    (TauCeti.AlgebraicGeometry.frobeniusCongruence_def.mpr fun k _ _ x hx ↦
+      TauCeti.fiberCancels_def.mpr (h_cong k x hx)).fiberCancels_quotient t 𝔭
+        (le_comap_of_map_le h𝔴)
 
 /-- Let `Y` be proper and let the relation `CongruenceRelation` hold. Let `t : Spec T ⟶ W` be a
 point and `𝔮` a prime of `T` that contains `p` and the image of `𝔴`. Let a point `x` of `W` in `S`
@@ -180,14 +159,8 @@ lemma New.Variety.cancels_frobPow_comp_of_spec_map_comp_eq {p : ℕ} [ThePrime p
       Spec.map (ofHom ((frobPow hpD (a i)).comp ρ)) ≫ x ≫ (u i).left =
         Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫
           Spec.map (ofHom ((frobPow hp𝔮 (a i)).comp (Ideal.Quotient.mk 𝔮))) ≫ t ≫ (u i).left := by
-    have h_ring_eq : β ≫ ofHom ((frobPow hpD (a i)).comp ρ) =
-        ofHom ((frobPow hp𝔮 (a i)).comp (Ideal.Quotient.mk 𝔮)) ≫
-          ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero) := by
-      ext r
-      -- Both ring maps send `r` to `ρ (β r) ^ p ^ a i`.
-      aesop
-    rw [← hβ]
-    simp only [Category.assoc, ← Spec.map_comp_assoc, h_ring_eq]
+    rw [← hβ, Category.assoc, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc]
+    congr 2; ext; simp
   simp_rw [h_point]
   exact (cancels_quotient_of_congruenceRelation h_cong t 𝔮 h𝔴 hp𝔮).mono fun _ _ ↦
     (Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫= ·)
@@ -336,19 +309,10 @@ lemma exists_tensor_twist {C : Type*} {A S : Type} [Category C] [CommRing A] [Co
           ψ ⋙ (Θ ⋙ algBaseChange S) ⋙ forget₂ (CommAlg S) CommRingCat ⟶
             (Θ ⋙ algBaseChange S) ⋙ forget₂ (CommAlg S) CommRingCat,
       ∀ (c : C) (a : S) (x : Θ.obj (ψ.obj c)),
-      t.app c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x := by
-  let t (c : C) : S ⊗[A] Θ.obj (ψ.obj c) →+* S ⊗[A] Θ.obj c :=
-    mapRingHom (T := Θ.obj (ψ.obj c)) (T' := Θ.obj c) τ σ (s.app c).hom
-      (RingHom.ext hσ) (RingHom.ext (hs c))
-  have ht (c : C) (a : S) (x : Θ.obj (ψ.obj c)) :
-      t c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x := mapRingHom_tmul ..
-  refine ⟨⟨fun c ↦ CommRingCat.ofHom (t c), fun c d f ↦
-    CommRingCat.hom_ext (tmul_ext fun a x ↦ ?_)⟩, ht⟩
-  -- Naturality is checked on pure tensors, where it is the naturality of `s`; the base change of a
-  -- map acts on `a ⊗ x` by `a ⊗ f x`.
-  change t d (a ⊗ₜ[A] (Θ.map (ψ.map f)).hom x) = lTensor S (Θ.map f).hom (t c (a ⊗ₜ[A] x))
-  rw [ht, ht]
-  exact congrArg (σ a ⊗ₜ[A] ·) (s.naturality_apply f x)
+      t.app c (a ⊗ₜ x) = σ a ⊗ₜ show Θ.obj c from s.app c x :=
+  ⟨CommAlgCat.extendScalarsTwist (Θ := ψ ⋙ Θ) (Θ' := Θ) σ (RingHom.ext hσ) s
+      fun c ↦ RingHom.ext (hs c),
+    fun _ _ _ ↦ CommAlgCat.extendScalarsTwist_app_tmul ..⟩
 
 /-- A domain in which `z ^ q = z` for every `z`, for some `q > 1`, is finite: every element is a
 root of the nonzero polynomial `X ^ q - X`. -/
