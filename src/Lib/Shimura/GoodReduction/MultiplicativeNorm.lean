@@ -34,10 +34,13 @@ multiplications `c` and descend along `c`, which gives multiplicativity.
 
 * `New.ThetaTori.IsHermitianAction.hasShiftBound_one_of_ker`: under arithmetic conditions on `c`,
   its kernel has the constant `1`.
+* `New.ThetaTori.IsHermitianAction.HasUndistortedKernel`: the kernel of `c` has the constant `1` in
+  every degree. `New.ThetaTori.IsHermitianAction.HasSmallInverses`: such `c ≠ 0` have
+  arbitrarily small right inverses.
 * `New.ThetaTori.IsHermitianAction.hasShiftBound_of_torsionAction`,
   `New.ThetaTori.IsHermitianAction.eventually_hasShiftBound`: a constant descends along `c`; some
   constant exists.
-* `New.ThetaTori.IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound`: if such `c`
+* `New.ThetaTori.IsHermitianAction.hasMultiplicativeNorm_of_hasSmallInverses`: if such `c`
   have arbitrarily small inverses, `New.ThetaTori.HasMultiplicativeNorm` holds.
 * `New.ThetaTori.hasMultiplicativeNorm_of_expanding`: the multiplicative norm from arithmetic
   conditions on `R`, `B` and `p`.
@@ -631,16 +634,33 @@ private lemma isHermitianAction_pullForm : IsHermitianAction L (B.pullForm (F c)
   · simpa [riemannForm_def, pullForm_apply_apply] using
       h.riemannForm_integral _ (h.map_mem c l hl) _ (h.map_mem c m hm)
 
+variable (L F v) in
+/-- The kernel of multiplication by `c` on `V / L` is undistorted at the valuation `v`: every
+torsion point `y` with `c y ∈ L` has the constant `1` in every degree. So for the size `φ` of a
+twisted theta function, the product of `φ` and its translate by `y` still has the sup norm
+`(sup φ)²`, the largest value it could have. -/
+def HasUndistortedKernel (c : R) : Prop :=
+  ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1
+
+variable (L F v) in
+/-- Arbitrarily close to `0` there are right inverses `e` of multiplications by elements `c ≠ 0` of
+`R` whose kernel is undistorted at `v` (`HasUndistortedKernel`). When `e` is small, `c` expands
+`V`, and for `e` small enough the pull-back `c^* B` exceeds a given multiple of `B`. This is what
+makes the descent along `c` a contraction. -/
+def HasSmallInverses : Prop :=
+  ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
+    HasUndistortedKernel L F v c
+
 set_option synthInstance.maxHeartbeats 40000 in
 /-- Descent along `c ≠ 0`. Say that a torsion point `x` has the constant `C` in degree `A` (a form
 on `V`) when `A.HasShiftBound v x C` holds: for the size function `φ` (taken with `v`) of every
 twisted theta function of degree `A`, `(sup φ)² ≤ C · sup_y φ(y) φ(y + x)`, with `y` running over
-the torsion points. Suppose the torsion points `y` with `c y ∈ L` have the constant `1` in every
-degree, and `c^* B - A` has a positive Riemann form, where `c^* B` is the pull-back
-`B.pullForm (F c)`; then for a torsion point `w`, if `c w` (that is `h.torsionAction c w`) has the
-constant `D` in degree `B`, `w` has the constant `D / v (#(c⁻¹ L / L)) ^ 2` in degree `A`. -/
+the torsion points. Suppose the kernel of `c` is undistorted (`HasUndistortedKernel`), and
+`c^* B - A` has a positive Riemann form, where `c^* B` is the pull-back `B.pullForm (F c)`; then for
+a torsion point `w`, if `c w` (that is `h.torsionAction c w`) has the constant `D` in degree `B`,
+`w` has the constant `D / v (#(c⁻¹ L / L)) ^ 2` in degree `A`. -/
 lemma hasShiftBound_of_torsionAction
-    (h_ker : ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
+    (h_ker : HasUndistortedKernel L F v c)
     (h_pos : IsPosRiemann (B.pullForm (F c) + -A)) {D : ℝ≥0}
     (h_cw : B.HasShiftBound v (h.torsionAction c w) D) :
     A.HasShiftBound v w (D * (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2) := by
@@ -723,8 +743,7 @@ theta functions of type `(2 B, h.multiplier²)`, the evaluation functional at `0
 combination of the evaluation functionals at torsion points `y` for which
 `(B + B).HasShiftBound v (y + y - w) 1`. -/
 private lemma exists_finsupp_thetaShift_eval_eq_zero {w : torsionPoints L}
-    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
-      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) :
+    (h_small : HasSmallInverses L F v) :
     let Θ : Submodule ℂ (V → ℂ) := (2 • B).thetaSpace (h.multiplier ^ 2)
     let ev (x : V) : Θ →ₗ[ℂ] ℂ := proj 0 ∘ₗ ((2 • B).thetaShift x).domRestrict Θ
     ∃ g : {y : torsionPoints L // (B + B).HasShiftBound v (y + y - w) 1} →₀ ℂ,
@@ -743,7 +762,8 @@ private lemma exists_finsupp_thetaShift_eval_eq_zero {w : torsionPoints L}
     -- have arbitrarily small mesh.
     have hf_mid : (f : V → ℂ) ∘ midpoint ℝ (w : V) = 0 := by
       refine eq_zero_of_small_mesh (L := L) (hf_diff.continuous.comp (by fun_prop [midpoint]))
-        (h_frequently.mono fun e ⟨c, hc_ne, h_inv, h_one⟩ ↦ ⟨F c, h_inv, fun z hz ↦ ?_⟩)
+        (Filter.Frequently.mono h_small fun e ⟨c, hc_ne, h_inv, h_one⟩ ↦
+          ⟨F c, h_inv, fun z hz ↦ ?_⟩)
       have hc_inst : NeZero c := ⟨hc_ne⟩
       have h_sum : (w : V) + z ∈ torsionPoints L := add_mem w.property (h.mem_torsionPoints ⟨z, hz⟩)
       have mid_tors : midpoint ℝ (w : V) z ∈ torsionPoints L := by
@@ -759,13 +779,10 @@ private lemma exists_finsupp_thetaShift_eval_eq_zero {w : torsionPoints L}
 form integral on the full lattice `L`, each `F a` preserves `L` with `F (star a)` adjoint to `F a`,
 and `star β = 1 - β`. Here `A.HasShiftBound v y C` means that for the size function φ of every
 twisted theta function of degree `A`, (sup φ)² ≤ `C` · sup_x φ(x) φ(x + `y`), with x over the
-torsion points. Suppose that arbitrarily close to `0` there are continuous linear maps `e` with
-`F c (e x) = x` for some `c ≠ 0` in `R`, such that `A.HasShiftBound v y 1` holds for every form `A`
-and every torsion point `y` with `F c y ∈ L`; then for every torsion point `w`,
-`B.HasShiftBound v w C` holds for all sufficiently large `C`. -/
-lemma eventually_hasShiftBound
-    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
-      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) :
+torsion points. Suppose that arbitrarily close to `0` there are right inverses of multiplications by
+some `c ≠ 0` in `R` with undistorted kernel (`HasSmallInverses`); then for every torsion point
+`w`, `B.HasShiftBound v w C` holds for all sufficiently large `C`. -/
+lemma eventually_hasShiftBound (h_small : HasSmallInverses L F v) :
     ∀ᶠ C : ℝ≥0 in atTop, B.HasShiftBound v w C := by
   -- The evaluation forms `ev y` on the finite-dimensional space `Θ` of theta functions of type
   -- `(2 B, multiplier²)`, taken at the points `y` such that `2 y - w` has the constant `1` in
@@ -775,7 +792,7 @@ lemma eventually_hasShiftBound
   obtain ⟨g, hg⟩ :
       ∃ g : {y : torsionPoints L // (B + B).HasShiftBound v (y + y - w) 1} →₀ ℂ,
         (g.sum fun y a ↦ a • ev y) = ev 0 :=
-    h.exists_finsupp_thetaShift_eval_eq_zero (w := w) h_frequently
+    h.exists_finsupp_thetaShift_eval_eq_zero (w := w) h_small
   filter_upwards [mem_atTop (g.support.sup (v ∘ g))] with C hC φ hφ x
   obtain @⟨χ, f, h_ample, hf⟩ := hφ
   have hφ : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h_ample hf
@@ -808,14 +825,13 @@ private noncomputable abbrev mulKernelShiftConst (v : Valuation ℂ ℝ≥0) (c 
   (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
 
 set_option synthInstance.maxHeartbeats 40000 in
-/-- A single operator `c ≠ 0` with right inverse `e` satisfying `B - e^*(B + B) > 0` and shift bound
-`1` on its kernel yields the degree-independent shift bound `h.mulKernelShiftConst v c` at every
+/-- A single operator `c ≠ 0` with undistorted kernel and a right inverse `e` satisfying
+`B - e^*(B + B) > 0` yields the degree-independent shift bound `h.mulKernelShiftConst v c` at every
 torsion point `w` and every form `A`. -/
 private lemma hasShiftBound_of_isPosRiemann_sub_two
-    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
-      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
+    (h_small : HasSmallInverses L F v)
     {e : V →L[ℂ] V} {c : R} [NeZero c] (hce : ∀ x : V, F c (e x) = x)
-    (h_ker : ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
+    (h_ker : HasUndistortedKernel L F v c)
     (h_pos : IsPosRiemann (B + -pullForm e (B + B)))
     (w : torsionPoints L) (A : LatticeForm L) :
     A.HasShiftBound v w (h.mulKernelShiftConst v c) := by
@@ -846,7 +862,7 @@ private lemma hasShiftBound_of_isPosRiemann_sub_two
       finite_range_nsmul_torsion hn h_factors
     have h_mem : ⋂ y : W, consts y ∈ atTop :=
       (sInter_mem h_fin).mpr
-        (Set.forall_mem_range.mpr fun y ↦ h_mul.eventually_hasShiftBound h_frequently)
+        (Set.forall_mem_range.mpr fun y ↦ h_mul.eventually_hasShiftBound h_small)
     exact Set.nonempty_iInter.mp (nonempty_of_mem h_mem)
   · -- `c` keeps `W`, so a constant on `W` descends along `c` to twice the degree.
     have h_pos' : IsPosRiemann ((a • B).pullForm (F c) + -(a • B + a • B)) := by
@@ -856,16 +872,12 @@ private lemma hasShiftBound_of_isPosRiemann_sub_two
     exact h_mul.hasShiftBound_of_torsionAction h_ker h_pos'
       (hD ⟨h.torsionAction c y, by simpa [W] using h.map_mem c _ y.property⟩)
 
-/-- The contraction. Suppose that arbitrarily close to `0` there are linear maps `e` with (a) `e`
-right inverse to the action `F c` of some `c ≠ 0` in `R`, and (b) every torsion point `y` with
-`c y ∈ L` has the constant `1` in every degree (`A.HasShiftBound v y 1` for every form `A`: for the
-size function `φ` of each twisted theta function of degree `A`, `(sup φ)² ≤ sup_x φ(x) φ(x + y)`
-over torsion points `x`). Then `HasMultiplicativeNorm v L` holds: for any two forms and twisted
-theta functions `f`, `g` of those degrees, the sup norm (with respect to `v`) of `f g` is the
-product of the sup norms of `f` and `g`. -/
-lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
-    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
-      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) :
+/-- The contraction. Suppose that arbitrarily close to `0` there are right inverses of
+multiplications by some `c ≠ 0` in `R` whose kernel is undistorted at `v` (`HasSmallInverses`).
+Then `HasMultiplicativeNorm v L` holds: for any two forms and twisted theta functions `f`, `g` of
+those degrees, the sup norm (with respect to `v`) of `f g` is the product of the sup norms of `f`
+and `g`. -/
+lemma hasMultiplicativeNorm_of_hasSmallInverses (h_small : HasSmallInverses L F v) :
     HasMultiplicativeNorm v L := by
   -- Fix `c` so large that `c^* B - 2 B` is positive. It is enough to show that no torsion point
   -- distorts sizes: `A.HasShiftBound v w 1` for all `A` and `w`.
@@ -874,15 +886,14 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
     simp only [continuous_clm_apply, pullForm_apply_apply, add_apply]
     fun_prop
   obtain ⟨e, ⟨c, hc_ne, hce, h_ker⟩, h_pos⟩ : ∃ e : V →L[ℂ] V,
-      (∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
-        ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) ∧
+      (∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧ HasUndistortedKernel L F v c) ∧
       IsPosRiemann (B + -pullForm e (B + B)) :=
-    (h_frequently.and_eventually
+    (Filter.Frequently.and_eventually h_small
       (h_tendsto.eventually h.isAmpleType.isPosRiemann.eventually_add_neg)).exists
   have hc_inst : NeZero c := ⟨hc_ne⟩
   let C : ℝ≥0 := h.mulKernelShiftConst v c
   have h_const (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w C :=
-    h.hasShiftBound_of_isPosRiemann_sub_two h_frequently hce h_ker h_pos w A
+    h.hasShiftBound_of_isPosRiemann_sub_two h_small hce h_ker h_pos w A
   -- A constant valid in all degrees improves to `1`, by `LatticeForm.HasShiftBound.of_doubling` for
   -- the family of all degrees.
   have h_one (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w 1 := by
@@ -909,11 +920,11 @@ lemma _root_.New.ThetaTori.hasMultiplicativeNorm_of_expanding [CharZero R] {n p 
       ¬IsUnit c ∧ IsCoprime c (star c) ∧ c ∣ p ^ k ∧
       v (F (star c)).det = 1) :
     HasMultiplicativeNorm v L := by
-  -- By `IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound` it is enough to show
+  -- By `IsHermitianAction.hasMultiplicativeNorm_of_hasSmallInverses` it is enough to show
   -- `HasShiftBound` with constant `1`, in any degree `A`, for the points `y` killed by `c`. Take
   -- `i ≡ n mod p` with `i • B - A` positive and apply `hasShiftBound_one_of_ker` to `i • B` and a
   -- power of `c`.
-  refine h.hasMultiplicativeNorm_of_frequently_hasShiftBound
+  refine h.hasMultiplicativeNorm_of_hasSmallInverses
     (h_expand.mono fun e ⟨c, k, h_inv, h_nonunit, h_cop, h_dvd, h_det⟩ ↦ ?_)
   have hc_ne : c ≠ 0 := fun hc0 ↦ by simp [IsCoprime, hc0] at h_cop
   have hc_inst : NeZero c := ⟨hc_ne⟩
