@@ -43,7 +43,7 @@ Notions from other files:
 Known result: Fontaine's period rings and the fundamental exact sequence. Here Colmez's B_max
 replaces B_cris and the period t is built without logarithms. The part of Fontaine's regularity that
 is used, namely that the invariants of the fraction field of B already lie in B, is proved in
-`Lib.PadicHodge.Crystalline.Regularity` (`New.Period.fontaine_regularity`). Source: P. Colmez,
+`Lib.PadicHodge.Crystalline.Regularity` (`dvd_of_fixed_ratio`). Source: P. Colmez,
 Théorie d'Iwasawa des représentations de de Rham d'un corps local, Ann. of Math. 148 (1998),
 III.2-III.3; J.-M. Fontaine, Le corps des périodes p-adiques, Astérisque 223 (1994); X. Caruso, An
 introduction to p-adic period rings (2019), §3.
