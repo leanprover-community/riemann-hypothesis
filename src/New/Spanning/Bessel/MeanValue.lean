@@ -225,6 +225,36 @@ theorem continuousAt_sphereMass {k : ℕ} {r : ℝ} (hr : 0 < r) : ContinuousAt 
   refine h_cont.continuousAt.congr ?_
   filter_upwards [Ioi_mem_nhds hr] with x hx using (sphereMass_of_pos hx).symm
 
+/-- On a vector `-z + ∑ a_b e_b + x`, the product `unipotentOf q * embedH h` rotates the definite
+component `x` by `h` and translates the isotropic coordinates `a` by `q.1 *ᵥ h x`. -/
+private lemma unipotentOf_mul_embedH_mulVec (q : 𝔰.UnipotentParams)
+    (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) :
+    (unipotentOf q * embedH h).val.val *ᵥ
+        (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ a + 𝔰.definiteCols *ᵥ x) =
+      -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ h.val.val *ᵥ x) +
+        𝔰.definiteCols *ᵥ h.val.val *ᵥ x := by
+  have h_fix := mul_embedH_mem_besselFixer (unipotentOf_mem_besselU0 q) h
+  have h_z : (unipotentOf q * embedH h).val.val *ᵥ Pi.single 𝔰.z 1 = Pi.single 𝔰.z 1 := by
+    rw [mulVec_single_one]
+    ext i
+    simpa [Matrix.one_apply, Pi.single_apply] using h_fix i 𝔰.z ⟨𝔰.top, besselFrame_top⟩
+  have h_iso : (unipotentOf q * embedH h).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
+    rw [isotropicCols, mul_inclMatrix]
+    exact Matrix.ext fun i a ↦ h_fix i _ ⟨a.castSucc, besselFrame_castSucc a⟩
+  have h_ud : 𝔰.dualColsᴴ * 𝔰.definiteCols = 0 := inclMatrix_gram_eq_zero (by simp)
+  have h_uni_def : (unipotentOf q).val.val * 𝔰.definiteCols =
+      𝔰.definiteCols + 𝔰.isotropicCols * q.1 := by
+    simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+      Matrix.mul_assoc, h_ud, conjTranspose_definiteCols_mul_self,
+      Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
+  have h_mul_val : (unipotentOf q * embedH h).val.val =
+      (unipotentOf q).val.val * (embedH h).val.val := rfl
+  rw [mulVec_add, mulVec_add, mulVec_neg, h_z, mulVec_mulVec, h_iso, mulVec_mulVec,
+    h_mul_val, Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
+    ← Matrix.mul_assoc _ 𝔰.definiteCols, h_uni_def, Matrix.add_mul, add_mulVec,
+    Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_add]
+  abel
+
 /-- Coordinates for the last vector `-z + ∑ a_b e_b + x` of a tuple dual to the frame
 `(e₁, …, e_ϱ, z)`, where `v = (a, x)` and `x` lies in `X₀ = ℂ ^ κ`, of dimension `k = |κ|` and with
 the basis `x_i`. Fix `u = unipotentOf q`, an element of the unipotent group `𝖴⁰` fixing the frame.
@@ -238,34 +268,6 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
       ∫⁻ p : (Fin 𝔰.ϱ → ℂ) × ℝ, sphereMass 𝔰.k (1 + p.2) * ∫⁻ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
         K ((unipotentOf q * embedH h).val.val *ᵥ (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ p.1 +
           𝔰.definiteCols *ᵥ √(1 + p.2) • Pi.single 𝔰.k₀ 1)) := by
-  -- On these vectors `h` rotates `x` and `u` translates `a`.
-  have h_act (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) :
-      (unipotentOf q * embedH h).val.val *ᵥ
-          (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ a + 𝔰.definiteCols *ᵥ x) =
-        -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ h.val.val *ᵥ x) +
-          𝔰.definiteCols *ᵥ h.val.val *ᵥ x := by
-    -- The product fixes the frame, hence both z and all the isotropic columns.
-    have h_fix := mul_embedH_mem_besselFixer (unipotentOf_mem_besselU0 q) h
-    have h_z : (unipotentOf q * embedH h).val.val *ᵥ Pi.single 𝔰.z 1 = Pi.single 𝔰.z 1 := by
-      rw [mulVec_single_one]
-      ext i
-      simpa [Matrix.one_apply, Pi.single_apply] using h_fix i 𝔰.z ⟨𝔰.top, besselFrame_top⟩
-    have h_iso : (unipotentOf q * embedH h).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
-      rw [isotropicCols, mul_inclMatrix]
-      exact Matrix.ext fun i a ↦ h_fix i _ ⟨a.castSucc, besselFrame_castSucc a⟩
-    have h_ud : 𝔰.dualColsᴴ * 𝔰.definiteCols = 0 := inclMatrix_gram_eq_zero (by simp)
-    have h_uni_def : (unipotentOf q).val.val * 𝔰.definiteCols =
-        𝔰.definiteCols + 𝔰.isotropicCols * q.1 := by
-      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
-        Matrix.mul_assoc, h_ud, conjTranspose_definiteCols_mul_self,
-        Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
-    have h_mul_val : (unipotentOf q * embedH h).val.val =
-        (unipotentOf q).val.val * (embedH h).val.val := rfl
-    rw [mulVec_add, mulVec_add, mulVec_neg, h_z, mulVec_mulVec, h_iso, mulVec_mulVec,
-      h_mul_val, Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
-      ← Matrix.mul_assoc _ 𝔰.definiteCols, h_uni_def, Matrix.add_mul, add_mulVec,
-      Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_add]
-    abel
   let translated (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) : ℝ≥0∞ :=
     K (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ x) + 𝔰.definiteCols *ᵥ x)
   calc
@@ -286,7 +288,7 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
       rw [← lintegral_add_left_eq_self _ 1, volume_eq_prod, lintegral_prod_symm _ (by fun_prop)]
       refine lintegral_congr fun r : ℝ ↦ ?_
       rw [lintegral_lintegral_swap (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-    _ = _ := by simp only [translated, h_act]
+    _ = _ := by simp only [translated, unipotentOf_mul_embedH_mulVec]
 
 /-- Splitting off the last column of a dual tuple `J₁ e + R p` separates the first `ϱ` vectors
 `dualCols + freeCols * p` from the last vector `-z + freeCols *ᵥ v`. -/
