@@ -9,6 +9,7 @@ import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -103,14 +104,14 @@ satisfying `p`, the matrix `1 - D * (1 - x)` has the rows of `x` on `p` and the 
 @[local simp low]
 theorem principalMinor_eq_det :
     principalMinor x p = (1 - diagonal (fun i : n ↦ if p i then 1 else 0) * (1 - x)).det := by
-  -- The matrix is block triangular, with diagonal blocks the block of `x` on `p` and `1`.
-  set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x)
-  have h_tri (i : n) (hi : ¬p i) (j : n) (hj : p j) : A i j = 0 := by
-    aesop (add simp Matrix.one_apply)
-  have h_on : A.toBlock p p = x.toBlock p p := by aesop
-  have h_off : A.toBlock (¬p ·) (¬p ·) = 1 := by
-    aesop (add simp [Matrix.one_apply, toBlock])
-  simp [twoBlockTriangular_det A p h_tri, h_on, h_off, principalMinor]
+  let s := Finset.univ.filter p
+  have h_rows : (1 - diagonal (fun i : n ↦ if p i then 1 else 0) * (1 - x)) =
+      Matrix.of (s.piecewise x.row (1 : Matrix n n ℂ).row) := by
+    ext i j
+    by_cases hi : p i <;> simp [s, Finset.piecewise, hi, diagonal_mul]
+  rw [h_rows, det_piecewise_one_eq_submatrix_det]
+  let e : {i // p i} ≃ s := Equiv.subtypeEquivRight fun i ↦ by simp [s]
+  exact (det_submatrix_equiv_self e.symm (x.submatrix Subtype.val Subtype.val)).symm
 
 /-- A principal minor of the block diagonal matrix with blocks `x` and `y` is the product of the
 principal minors of `x` and `y` on the indices of each block that satisfy `p`. -/
