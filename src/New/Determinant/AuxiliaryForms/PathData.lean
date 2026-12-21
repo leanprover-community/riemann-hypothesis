@@ -248,7 +248,7 @@ instance gridChar_hasWeight :
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). The real Schwartz datum is the Fock
 vector of `gridHarmonic`, a harmonic polynomial that is a highest weight vector for the lowest
 `K`-types of both parameters. -/
-lemma isEdgeFamily_grid_succ_left {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_left {I : Type*} (ϑ : I → D.MFoldTwist)
     (hi : i + 1 ≤ D.m) (hj : j ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) z i) (D.gridKernel z i j)
       (D.gridKernel z (i + 1) j) true (D.gridHarmonic 0 true z i z i j (i + 1) j) :=
@@ -259,7 +259,7 @@ lemma isEdgeFamily_grid_succ_left {I : Type} (ϑ : I → D.MFoldTwist)
 
 /-- The step from the node `(i, j)` to `(i, j + 1)` of grid `z`, for `i, j + 1 ≤ m` and a family
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). -/
-lemma isEdgeFamily_grid_succ_right {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_right {I : Type*} (ϑ : I → D.MFoldTwist)
     (hi : i ≤ D.m) (hj : j + 1 ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) (!z) j) (D.gridKernel z i j)
       (D.gridKernel z i (j + 1)) false (D.gridHarmonic 0 false (!z) j z i j i (j + 1)) :=
