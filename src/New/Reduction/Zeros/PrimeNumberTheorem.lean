@@ -36,30 +36,6 @@ namespace New
 
 variable {d : ℕ} [Fact d.Prime] {q : ℕ} [NeZero q]
 
-/-- `New.logDerivMean d q` agrees with Tau Ceti's `TauCeti.OneSidedBound.logDerivMean d q`. -/
-private lemma logDerivMean_eq_tauCeti (s : ℂ) :
-    logDerivMean d q s = TauCeti.OneSidedBound.logDerivMean d q s := by
-  have h_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : entireL χ = χ.entireLFunction := by
-    by_cases hχ : χ = 1
-    · subst hχ; simp [entireL]
-    · simp [entireL, DirichletCharacter.entireLFunction_of_ne_one, hχ]
-  simp only [logDerivMean, TauCeti.OneSidedBound.logDerivMean_def,
-    TauCeti.OneSidedBound.quadraticTwist_eq_legendreTwist, h_eq]
-
-/-- `New.primeRemainder d q` agrees with Tau Ceti's `TauCeti.OneSidedBound.primeRemainder d q`. -/
-private lemma primeRemainder_eq_tauCeti (y : ℝ) :
-    primeRemainder d q y = TauCeti.OneSidedBound.primeRemainder d q y := by
-  have h_wt (n : ℕ) : lambdaKResidueClass d q n = TauCeti.OneSidedBound.primeWeight d q n := by
-    simp [lambdaKResidueClass, residueClass, chiK_eq_legendreSym,
-      TauCeti.OneSidedBound.primeWeight_def, Set.indicator_apply, ite_mul]
-  rw [primeRemainder, TauCeti.OneSidedBound.primeRemainder_def, logDerivMean_eq_tauCeti,
-    lambdaKSum, lambdaKSum, pow_zero, pow_one, div_one, Finset.sum_div, ← Finset.sum_sub_distrib]
-  simp only [sub_left_inj]
-  refine Finset.sum_congr rfl fun n hn ↦ ?_
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hn).1)
-  rw [h_wt, pow_zero, mul_one, pow_one, div_mul_cancel₀ _ hn0]
-  ring
-
 /-- For `1 ≤ y ≤ z`, the change in the weighted prime remainder is at most `13 (z - y) / y`. -/
 lemma abs_primeRemainder_sub_le {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
     |primeRemainder d q z - primeRemainder d q y| ≤ 13 * ((z - y) / y) := by
