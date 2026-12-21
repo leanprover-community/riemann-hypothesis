@@ -629,7 +629,9 @@ lemma intValuation_natCast_eq_exp_neg_one : w.intValuation p = WithZero.exp (-1)
 end Unramified
 
 open scoped Pointwise in
-/-- The group `Gal(E/ℚ)` acts transitively on the finite places of `E` above a prime `p`. -/
+/-- For finite places `w` and `w'` of `E` above `p`, there exists `σ ∈ Gal(E/ℚ)` such that
+`σ • x ∈ w.asIdeal` if and only if `x ∈ w'.asIdeal` for all `x ∈ 𝓞 E` (transitivity of `Gal(E/ℚ)`
+on places above `p`). -/
 lemma exists_gal_smul_mem_iff (hw : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
     (hw' : (p : 𝓞 (P.E s)) ∈ w'.asIdeal) :
     ∃ σ : Gal(P.E s/ℚ), ∀ x : 𝓞 (P.E s), σ • x ∈ w.asIdeal ↔ x ∈ w'.asIdeal := by
