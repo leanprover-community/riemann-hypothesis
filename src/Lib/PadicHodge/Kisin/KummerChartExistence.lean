@@ -2,17 +2,25 @@ module
 
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Aesop.BuiltinRules
+import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.Perfectoid.Chart.Constants
-import TauCeti.RingTheory.Perfectoid.PreTilt.TransitiveAction
 import TauCeti.RingTheory.PowerSeries.Adic.Surjective
 import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.WittVector.FiniteField
 public import Lib.PadicHodge.Kisin.Charts
 public import Lib.ClassField.Places.DecompositionCompletion
 public import Lib.PadicHodge.Crystalline.Basic
+import Lib.Adelic.Hecke.ClassSums
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.Crystalline.HodgeTateForms -- shake: keep (needed public by an exposed definition)
 
 /-!
@@ -174,17 +182,11 @@ Every x in K with x^{p^f} = x is s([a]) for the Teichmüller lift [a] of some a 
 lemma exists_flatFq_teichmuller_eq {K : Type*} [Field K] (s : WittFq f →+* K) (x : K)
     (hx : x ≠ 0 → x ^ (p ^ f.val - 1) = 1) :
     ∃ a : flatFq f, s (teichmuller p a) = x := by
-  -- `a ↦ s [a]` is injective and multiplicative, so it carries a primitive `(p ^ f - 1)`-th root
-  -- of unity `g` to one in `K`, whose powers are all the nonzero solutions `x`.
-  obtain ⟨g, hg⟩ : ∃ g : flatFq f, IsPrimitiveRoot g (p ^ f.val - 1) := prim
-  have h_inj : Function.Injective ((s : WittFq f →* K).comp (teichmuller p)) := by
-    intro a b h_eq
-    by_contra h_ne
-    exact ((isUnit_teichmuller_sub h_ne).map s).ne_zero (by simpa [sub_eq_zero] using h_eq)
   obtain rfl | hx₀ := eq_or_ne x 0
   · exact ⟨0, by simp⟩
-  · obtain ⟨i, -, hi⟩ := (hg.map_of_injective h_inj).eq_pow_of_pow_eq_one (hx hx₀)
-    exact ⟨g ^ i, by simpa using hi⟩
+  · obtain ⟨a, ha⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller s x).1
+      (by simpa [card_flatFq] using hx hx₀)
+    exact ⟨a, ha⟩
 
 /-- An element of G_p fixes all (p^f - 1)-th roots of unity in Q̄_p if and only if it fixes the
 image of W(F_{p^f}) in A_inf pointwise. -/
@@ -225,18 +227,50 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
     (u v : OFlat) (e : ℕ) [NeZero e] (hu : (u.untilt ^ e).val = π)
     (hv : v.untilt ^ e = u.untilt ^ e) :
     ∃ g ∈ C, g • teichmuller p u = teichmuller p v := by
-  -- Compactness descent on the tower of `(p ^ n * e)`-th roots of `π` via Tau Ceti.
-  obtain ⟨g, hgC, hg⟩ := TauCeti.WittVector.exists_mem_map_teichmuller_eq_of_transitive
-    (p := p) (A := OC) (u := u) (v := v) (e := e) hC.isCompact (valRingCp p).subtype
-    Subtype.val_injective ((↑) : PadicAlgCl p → ℂ_[p]) (MulSemiringAction.toRingHom (Gp p) OC)
-    (· • ·)
-    (fun g _ a b hab ↦ (UniformSpace.Completion.algEquiv_smul_coe g a).symm.trans (hab ▸ rfl))
-    (by rw [← map_pow]; exact hu)
-    (fun n _ hy ↦ PadicComplex.exists_coe_eq_of_pow_eq_coe (NeZero.ne _) hy)
-    (fun _ ↦ h_transitive)
-    (fun a y ↦ hC.inter (isClosed_setOf_smul a fun x ↦ ↑x = y))
-    (by rw [← map_pow (valRingCp p).subtype, ← map_pow (valRingCp p).subtype, hv])
-  exact ⟨g, hgC, (congrArg (WittVector.map · _) (RingHom.ext fun _ ↦ pow_one _)).trans hg⟩
+  -- Compactness: the sets `X n` of `g ∈ C` that send the `n`-th component of `u` to that of `v` are
+  -- closed, decreasing and nonempty; an element of their intersection sends `u` to `v`.
+  -- The components are roots of `X ^ (p ^ n * e) - π`, so they are algebraic.
+  have h_alg (y : OFlat) (hy : y.untilt ^ e = u.untilt ^ e) (n : ℕ) :
+      ∃ x : PadicAlgCl p, x ^ (p ^ n * e) = π ∧ (x : ℂ_[p]) = (untiltRoot n y).val := by
+    have h_root_eval : (Polynomial.X ^ (p ^ n * e) - Polynomial.C π).eval₂
+        (algebraMap (PadicAlgCl p) ℂ_[p]) (untiltRoot n y).val = 0 := by
+      simp [pow_mul, ← SubmonoidClass.coe_pow, untiltRoot, coe_eq, hy, hu]
+    simpa [← coe_eq, sub_eq_zero] using IsAbsIntegrallyClosed.exists_root_map_eq
+      (f := algebraMap ..)
+      (Polynomial.monic_X_pow_sub_C π (ne (p ^ n * e))) h_root_eval
+  -- `b y n` is the `n`-th component of `y`, as an element of `ℚ̄_p`.
+  choose! b hb_pow hb using h_alg
+  let X (n : ℕ) : Set (Gp p) := C.carrier ∩ {g | ↑(g • b u n) = (v.untiltRoot n).val}
+  have hX_closed (n : ℕ) : IsClosed (X n) :=
+    hC.inter (isClosed_setOf_smul (b u n) fun x ↦ ↑x = (v.untiltRoot n).val)
+  -- the `n`-th component is the `p`-th power of the next one
+  have hX_anti (n : ℕ) : X (n + 1) ⊆ X n := by
+    refine Set.inter_subset_inter_right _ fun g h_next ↦ ?_
+    have h_eq : ((g • b u (n + 1) : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot (n + 1)).val := h_next
+    -- `↓`: with the plain lemma simp unfolds one Frobenius too many on each side
+    have h := congrArg (· ^ p) h_eq
+    simp [← UniformSpace.Completion.algEquiv_smul_coe, hb, untiltRoot, ↓Function.iterate_succ',
+      ← untilt_iterate_frobeniusEquiv_symm_pow (_^[n] _) 1] at h ⊢
+    convert h using 1
+  have hX_ne (n : ℕ) : (X n).Nonempty := by
+    have h_pow_eq : b v n ^ (p ^ n * e) = b u n ^ (p ^ n * e) := by simp [hb_pow, hv]
+    obtain ⟨g, hg_C, hg_smul⟩ : ∃ g ∈ C, g • b u n = b v n :=
+      h_transitive (hb_pow u rfl n) h_pow_eq
+    have hg_root : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := by
+      rw [hg_smul, hb v hv n]
+    exact ⟨g, hg_C, hg_root⟩
+  have h_inter : (⋂ n, X n).Nonempty :=
+    (hX_closed 0).isCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed X hX_anti hX_ne
+      hX_closed
+  obtain ⟨g, hg⟩ : ∃ g : Gp p, ∀ n : ℕ, g ∈ X n := Set.nonempty_iInter.mp h_inter
+  have hg_C : g ∈ C := (hg 0).left
+  refine ⟨g, hg_C, (map_teichmuller ..).trans (congrArg _ (Perfection.ext fun n ↦ ?_))⟩
+  -- the `n`-th coefficient is the class of the `n`-th component modulo `p`
+  have hg_n : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := (hg n).right
+  have h_root_eq : g • untiltRoot n u = untiltRoot n v :=
+    Subtype.ext (by simpa [← hb] using hg_n)
+  refine (OFlat.coeff_smul_eq n g u).trans ?_
+  exact (congrArg (Ideal.Quotient.mk (span {(p : OC)})) h_root_eq).trans (v.mk_untiltRoot n)
 
 /-- A Kummer chart for j : Γ → G_p with open image: a chart S = Λ⟦z⟧ ⊂ A_inf, Λ = W(𝔽_{p^f}), and a
 subgroup Γ' (the field `subgroup`) of Γ of index prime to p, with four properties. The image j(Γ')
