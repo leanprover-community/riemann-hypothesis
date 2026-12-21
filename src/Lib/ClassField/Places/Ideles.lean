@@ -136,10 +136,12 @@ section LocIdeleOffPlace
 variable (h_ne : w ≠ v) (x : (LocField v)ˣ)
 include h_ne
 
+/-- The component of `locIdele v x` at any place `w ≠ v` is `1`. -/
 @[simp]
 lemma locIdele_apply_of_ne : (locIdele v x).val w = 1 := by
   simp_all [locIdele]
 
+/-- Taking the component at `w ≠ v` of `locIdele v x` yields `1`. -/
 @[simp]
 lemma ideleAt_locIdele_of_ne : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
@@ -168,6 +170,8 @@ lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
   rw [map_prod, Finset.prod_eq_ite _ fun u _ hu ↦ ideleAt_locIdele_of_ne hu.symm _]
   simp
 
+/-- A finite idele `a` lies in `idelesUnitOff S` if and only if its valuation at every place
+outside `S` equals `1`. -/
 @[simp]
 lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
@@ -185,10 +189,12 @@ lemma div_mem_idelesUnitOff_iff {b : (𝔸f K)ˣ} :
   rw [map_div, Units.val_div_eq_div_val, map_div₀]
   exact div_eq_one_iff_eq (by simp)
 
+/-- Enlarging the exceptional set `S` enlarges the subgroup `idelesUnitOff S`. -/
 lemma idelesUnitOff_mono {T : Set (FinPlace K)} (h_sub : S ⊆ T) :
     idelesUnitOff S ≤ idelesUnitOff T :=
   biInf_mono fun _ hv ↦ Set.notMem_subset h_sub hv
 
+/-- The group `idelesUnitOff ∅` of everywhere-unit finite ideles is compact. -/
 lemma isCompact_idelesUnitOff_empty : IsCompact (idelesUnitOff (K := K) ∅ : Set (𝔸f K)ˣ) := by
   rw [idelesUnitOff_empty]
   exact (Ô K).units_isCompact isCompact_Ô
