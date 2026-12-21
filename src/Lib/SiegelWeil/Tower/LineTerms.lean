@@ -191,13 +191,11 @@ private lemma lineTerm_pairWeil_levi_scalars {d m : ℕ} {u : (𝔸 E)ˣ} (hu : 
       ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
   have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
     simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
-  obtain rfl | rfl := hu
-  · simp only [x, h_char, mul_one, map_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
-      pow_add, inv_one, one_pow, one_mul, one_div]
-    exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
-  · simp only [x, h_char, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
-      Complex.ofReal_mul, pow_add, pow_mul', mul_pow]
-    exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
+  obtain rfl | rfl := hu <;>
+    simp only [x, h_char, mul_one, map_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
+      map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul,
+      pow_add, pow_mul', mul_pow, inv_one, one_pow, one_mul, one_div] <;>
+    constructor <;> field_simp [Circle.coe_ne_zero, h_abs]
 
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
