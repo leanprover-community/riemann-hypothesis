@@ -204,8 +204,8 @@ variable {A ι : Type} {𝔰 : Shape} [CommRing A] [StarRing A] [TopologicalSpac
 
 namespace PlaceData
 
-/-- Being near at j (some element of R^(j) = `partialUnitriangularGroup j` moves the point into
-`F.boxSet`) does not change under left multiplication by an element ξ of R^(j). -/
+/-- For `ξ ∈ partialUnitriangularGroup j`, `ξ * g` is near at `j` (some element of
+`partialUnitriangularGroup j` moves it into `F.boxSet`) if and only if `g` is near at `j`. -/
 @[simp]
 lemma isNear_mul_iff (hξ : ξ ∈ partialUnitriangularGroup j) :
     F.IsNear j (ξ * g) ↔ F.IsNear j g := by
