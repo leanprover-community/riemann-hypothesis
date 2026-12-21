@@ -232,8 +232,7 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P]
   obtain ⟨d, _⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
   let w : Ω := (r • x - x) / y₁ ^ (m * d)
   have w_unit : A.valuation w = 1 := by
-    simp_all [w, valuationVia, ← hy, zpow_mul, ← zpow_natCast, zpow_comm, zpow_left_inj₀,
-      zpow_ne_zero]
+    simp_all [w, valuationVia, ← hy, zpow_mul, ← zpow_natCast, zpow_comm, zpow_left_inj₀]
   -- Each `r ^ i • w / w` is `1` modulo the maximal ideal, but their sum over `i < n`
   -- telescopes to a multiple of `r ^ n • x - x = 0`. So `n` would not be a unit.
   have pow_fix : r ^ n • x = x := hx ⟨r ^ n, by simp [hP]⟩
