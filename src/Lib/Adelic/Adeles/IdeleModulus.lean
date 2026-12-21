@@ -649,7 +649,7 @@ private lemma ideleNormMap_ofFiniteIdele (y : (𝔸f L)ˣ) :
       IdeleGroup.ofFiniteIdele (𝓞 K) K (Units.map (adeleNorm K L) y) := by
   apply Units.ext
   apply Prod.ext
-  · simp [TauCeti.GlobalNumberFields.coe_ideleNormMap]
+  · simp
   · simpa using congrArg Units.val
       (toFiniteIdele_ideleNormMap (K := K) (IdeleGroup.ofFiniteIdele (𝓞 L) L y))
 
