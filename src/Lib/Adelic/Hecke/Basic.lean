@@ -385,10 +385,10 @@ lemma heckeFun_heckeFun (hf_fin : HasFiniteCosets K f) (hf : ∀ (g : G) (k : K)
   exact π.heckeOperator_heckeOperator (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
     (Representation.mem_weightSpace.2 hv) h'
 
-/-- Let `f` live on finitely many cosets `g K` with `f (g * k) = f g` for `k ∈ K` and
-`χ' k * f (k * g) = f g` for `k ∈ K'`. The operator of `f` sends a vector fixed by `K` into the
-level space of `(K', χ')`, where each `k ∈ K'` acts as the scalar `χ' k`. -/
-lemma heckeFun_mem_levelSpace (_hf_fin : HasFiniteCosets K f)
+/-- Suppose `f (g * k) = f g` for `k ∈ K` and `χ' k * f (k * g) = f g` for `k ∈ K'`. The operator
+of `f` sends a vector fixed by `K` into the level space of `(K', χ')`, where each `k ∈ K'` acts as
+the scalar `χ' k`. -/
+lemma heckeFun_mem_levelSpace
     (hf : ∀ (g : G) (k : K), f (g * k) = f g)
     (hf_left : ∀ (g : G) (k : K'), χ' k * f (k * g) = f g)
     (hv : v ∈ levelSpace (A := A) π K) :
@@ -402,8 +402,8 @@ lemma heckeFun_mem_levelSpace (_hf_fin : HasFiniteCosets K f)
 vectors fixed by `K`. -/
 lemma IsHeckeFunction.heckeFun_mem (hv : v ∈ levelSpace (A := A) π K) (hb : IsHeckeFunction K f) :
     heckeFun π K f v ∈ levelSpace π K := by
-  obtain ⟨h_finite, h_inv⟩ := hb
-  exact heckeFun_mem_levelSpace h_finite (fun g k ↦ (h_inv g k k.property).1)
+  obtain ⟨-, h_inv⟩ := hb
+  exact heckeFun_mem_levelSpace (fun g k ↦ (h_inv g k k.property).1)
     (fun g k ↦ by simp [(h_inv g k k.property).2]) hv
 
 end HeckeBasic
