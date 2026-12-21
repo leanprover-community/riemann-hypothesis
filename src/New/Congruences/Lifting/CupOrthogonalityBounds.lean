@@ -517,6 +517,33 @@ lemma TameChart.differentBound_le_one (d : TameChart Γ) : d.differentBound ≤ 
 lemma noMultipleNear_of_add_lt {q n b : ℕ} (h_lt : b + n < q) : NoMultipleNear q n b :=
   fun _ hy_ne _ h_dvd ↦ hy_ne (Int.eq_zero_of_abs_lt_dvd h_dvd (by grind))
 
+/-- Propagates opposite-window containment to letter jump sets and bounds the jumps of both sides
+and of `P.tateDualSide` by `b + η + max η W`. -/
+private lemma KummerChart.letterJumps_and_tateDualSide_le
+    {Y : GalLattice O Γ}
+    {hY_crys : InClass (map k.subgroup.subtype ⊤) ⊥ U Y}
+    {hL_crys : InClass (map k.subgroup.subtype ⊤) ⊥ U' L}
+    {η W b : ℕ} {ε : ℤˣ}
+    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsOppositeWindows η ε b W (U g) (U' g))
+    (P : (k.universalSide ζ le_rfl hY_crys).SidePairing (k.universalSide ζ le_rfl hL_crys)) :
+    (∀ i : k.Letter, FitsOppositeWindows η ε b W (k.letterJumps ζ U i) (k.letterJumps ζ U' i)) ∧
+    (∀ i : k.Letter, ∀ u ∈ k.letterJumps ζ U i, u ≤ (b + η + max η W : ℕ)) ∧
+    (∀ i : k.Letter, ∀ u ∈ k.letterJumps ζ U' i, u ≤ (b + η + max η W : ℕ)) ∧
+    (∀ i : k.Letter, ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ)) := by
+  have h_windows (i : k.Letter) :
+      FitsOppositeWindows η ε b W (k.letterJumps ζ U i) (k.letterJumps ζ U' i) :=
+    ⟨k.fitsWindows_letterJumps ζ (fun g ↦ (hU g).1) i,
+      k.fitsWindows_letterJumps ζ (fun g ↦ (hU g).2) i⟩
+  have window_le {s : ℤˣ} {V : Finset ℤ} (hV : FitsWindows η s b W V) :
+      ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
+        (hV.le_add (W := W + η) le_rfl hu).trans (by omega)
+  refine ⟨h_windows, fun i ↦ window_le (h_windows i).1, fun i ↦ window_le (h_windows i).2,
+    fun i u hu ↦ ?_⟩
+  -- The jumps of the Tate dual side are `0` and the `-(v + v') - 1`.
+  have h_near := PairingSide.tateDualSide_jump_near P (h_windows i) hu
+  simp only [abs_eq_max_neg] at h_near
+  omega
+
 /-- For a coefficient ring `O`, a filter `F` on `Γ`, predicates `K : Γ → O[X] → Prop`, a tame chart
 `d` with ramification index `d.e ≤ p ^ r ^ 2`, a root `ζ` in `d.LetterRoot O`, natural numbers `r`,
 `N`, `η`, `W`, `b` and a sign `ε : ℤˣ`, suppose monic polynomials `q, q' ∈ ℤ_[p][X]` of degree at
@@ -548,21 +575,9 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
       IsKilledBy (Y.tensor L).tateDual.ρ d.tameGen 0 (q''.map (algebraMap ℤ_[p] O)) := by
     simpa only [inv_inv] using exists_isKilledBy_tateDual_tensor hY hL
       d.isWeilPair_tameGen.inv hq' hq hKq' (by rwa [inv_inv])
-  have h_windows (i : d.Letter) :
-      FitsOppositeWindows η ε b W (d.letterJumps ζ U i) (d.letterJumps ζ U' i) :=
-    ⟨d.fitsWindows_letterJumps ζ (fun g ↦ (hU g).1) i,
-      d.fitsWindows_letterJumps ζ (fun g ↦ (hU g).2) i⟩
   -- All jumps of the three sides are at most `b + η + max η W`.
-  have window_le {s : ℤˣ} {V : Finset ℤ} (hV : FitsWindows η s b W V) :
-      ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
-        (hV.le_add (W := W + η) le_rfl hu).trans (by omega)
-  -- The jumps of the Tate dual side are `0` and the `-(v + v') - 1`.
-  have tateDual_le (i : d.Letter) :
-      ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
-    intro u hu
-    have h_near := PairingSide.tateDualSide_jump_near P (h_windows i) hu
-    simp only [abs_eq_max_neg] at h_near
-    omega
+  obtain ⟨h_windows, hU_le, hU'_le, tateDual_le⟩ :=
+    d.toKummerChart.letterJumps_and_tateDualSide_le ζ hU P
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
     Nat.mul_le_mul_left _ (by linarith)
   have h_gap : NoMultipleNear p (η + max η W) b := noMultipleNear_of_add_lt (by omega)
@@ -576,9 +591,9 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp
       (cost_le ((hq''_deg.trans (Nat.mul_le_mul hq'_deg hq_deg)).trans (Nat.le_add_right _ _)))
   · exact d.killsCokernel_of_isKilledBy (hY.isKilledBy_of_isWeilPair hKq d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_windows i).1) hq he_le hp (cost_le (by omega))
+      hU_le hq he_le hp (cost_le (by omega))
   · exact d.killsCokernel_of_isKilledBy (hL.isKilledBy_of_isWeilPair hKq' d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_windows i).2) hq' he_le hp (cost_le (by omega))
+      hU'_le hq' he_le hp (cost_le (by omega))
   · grw [d.differentBound_le_one]
     omega
 
