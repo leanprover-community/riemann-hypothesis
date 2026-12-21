@@ -49,8 +49,8 @@ FIXED = [
     (WEAK, '`dsimp +instances`', re.compile(r'\bdsimp (?:[+-]\S* +)*\+instances')),
 ]
 # These count each option separately: a line counts once for every option it names.
-BACKWARD = re.compile(r'set_option (backward\.[\w.]+)')
-LINTER = re.compile(r'set_option (linter\.[\w.]+) false')
+BACKWARD = re.compile(r'set_option +(backward\.[\w.]+)')
+LINTER = re.compile(r'set_option +(linter\.[\w.]+) +false')
 # A line that matches none of these cannot match any counter.
 PREFILTER = re.compile(r'set_option|erw|attribute|elab|run_tac|Fin\.|instances')
 
