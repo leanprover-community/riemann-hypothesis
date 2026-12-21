@@ -113,14 +113,13 @@ lemma _root_.New.exists_mem_norm_pairWeil_le_mul_height_pow (S : Space E n s) (T
   obtain ⟨C, hC⟩ :=
     exists_norm_pairWeil_mul_real_le S T a b ((isCompact_singleton (x := g)).prod hΩ)
   let N : ℕ := Fintype.card n * Fintype.card n'
-  let c : ℝ := ∏ τ : NumberField.InfinitePlace E, ‖(((1 : GInf E s) τ : GL n ℂ) : Matrix n n ℂ)‖
+  let c : ℝ := archSize (1 : GInf E s)
   refine ⟨|C| * c ^ N, Fintype.card (NumberField.InfinitePlace E) * N, by positivity, fun h ↦ ?_⟩
   obtain ⟨γ, hγ, l, hz, hy, -⟩ := h_reduce h
   have h_eq : ((g, γ * h) : G E s × G E s') =
       (g, γ * h * (l.prod, 1)⁻¹) * (((1 : GInf E s), 1), (l.prod, 1)) :=
     Prod.ext (mul_one g).symm (inv_mul_cancel_right _ _).symm
-  have h_norm : ∏ τ : NumberField.InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤
-      T.height h ^ Fintype.card (NumberField.InfinitePlace E) := by
+  have h_norm : archSize l.prod ≤ T.height h ^ Fintype.card (NumberField.InfinitePlace E) := by
     simpa using Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ (_ : τ ∈ Finset.univ) ↦ hy τ
   refine ⟨γ, hγ, ?_⟩
   grw [h_eq, hC _ (Set.mk_mem_prod rfl hz) 1 l.prod, le_abs_self C, h_norm, mul_pow,

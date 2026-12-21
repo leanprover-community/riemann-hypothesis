@@ -126,7 +126,7 @@ together with the telescoping identity `ℓ * P = a₁ * P + a₂ * P + a₃ * P
 private lemma integrable_tripleKernel_increments (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : GL n E).val.charpoly) {H : GInf E s → ℝ} (ℓ : ℝ) (hH : Measurable H)
-    (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ ∏ w : InfinitePlace E, ‖(b w : Matrix n n ℂ)‖) :
+    (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ archSize b) :
     let P : G E s × GInf E s × GInf E s → ℂ := V.tripleKernel e φ γ
     let m : Measure (G E s × GInf E s × GInf E s) := V.tripleMeasure γ
     let a₁ (p : G E s × GInf E s × GInf E s) : ℝ := H (p.1.1 * p.2.1) - H p.1.1
@@ -140,16 +140,16 @@ private lemma integrable_tripleKernel_increments (hB : 13 * card n ^ 3 ≤ B)
   have h_sum (p : G E s × GInf E s × GInf E s) :
       ℓ * P p = a₁ p * P p + a₂ p * P p + a₃ p * P p := by
     simp [a₁, a₂, a₃, ← add_mul]
-  have one_le (y : GInf E s) : 1 ≤ ∏ w, ‖(y w).val.val‖ := (le_prod_opNorm y).1
   have h₀ : Integrable P m := by
     simpa using V.integrable_mul_tripleKernel hB φ he hγ (a := 1) measurable_one
-      fun _ y u ↦ abs_one.trans_le (one_le_mul_of_one_le_of_one_le (one_le y) (one_le u))
+      fun _ y u ↦ abs_one.trans_le
+        (one_le_mul_of_one_le_of_one_le (one_le_archSize y) (one_le_archSize u))
   have h₁ : Integrable (fun p ↦ a₁ p * P p) m :=
     V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
-      (h_lip x.1 y).trans (le_mul_of_one_le_right (by positivity) (one_le u))
+      (h_lip x.1 y).trans (le_mul_of_one_le_right (by positivity) (one_le_archSize u))
   have h₂ : Integrable (fun p ↦ a₂ p * P p) m :=
     V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
-      (h_lip (x.1 * y) u).trans (le_mul_of_one_le_left (by positivity) (one_le y))
+      (h_lip (x.1 * y) u).trans (le_mul_of_one_le_left (by positivity) (one_le_archSize y))
   have h₃ : Integrable (fun p ↦ a₃ p * P p) m :=
     ((h₀.const_mul ℓ).sub (h₁.add h₂)).congr (.of_forall fun p ↦ sub_eq_of_eq_add' (h_sum p))
   exact ⟨h₀, h₁, h₂, h₃, h_sum⟩
@@ -158,13 +158,14 @@ private lemma integrable_tripleKernel_increments (hB : 13 * card n ^ 3 ≤ B)
 a minimal idempotent with `‖x‖^(B+1) e(x)` integrable, `‖x‖^B e(x)` bounded, and `α ⋆ e = e` for
 some continuous compactly supported `α`. Let the rational point `γ` have an irreducible
 characteristic polynomial, and let `H` be a measurable function on the real group that moves by at
-most `∏_w ‖b_w‖` under right multiplication by `b`. If the real part of `γ` shifts `H` by `ℓ` on the
-left and every rational point that commutes with `γ` shifts it by a constant, then `ℓ` times the
-orbital integral of `e ⊗ φ` at `γ` (over `G` modulo the rational centraliser of `γ`) vanishes. -/
+most the size `archSize b` under right multiplication by `b`. If the real part of `γ`
+shifts `H` by `ℓ` on the left and every rational point that commutes with `γ` shifts it by a
+constant, then `ℓ` times the orbital integral of `e ⊗ φ` at `γ` (over `G` modulo the rational
+centraliser of `γ`) vanishes. -/
 lemma mul_orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : GL n E).val.charpoly) {H : GInf E s → ℝ} {ℓ : ℝ} (hH : Measurable H)
-    (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ ∏ w : InfinitePlace E, ‖(b w : Matrix n n ℂ)‖)
+    (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ archSize b)
     (h_shift : ∀ y : GInf E s, H ((V.ratEmbed γ).1 * y) = ℓ + H y)
     (h_cent : ∀ t : U V.J, Commute γ t →
       ∃ r : ℝ, ∀ y : GInf E s, H ((V.ratEmbed t).1 * y) = r + H y) :
@@ -252,8 +253,8 @@ theorem orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
   obtain ⟨hd_ne, hH_γ⟩ := ne_zero_and_log_norm_mul_eq_add hQ_ne (H := H) (fun _ ↦ rfl) hQA
   have hℓ : (‖d i‖.log : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 hd_ne) h_root)
-  have h_lip (a b : GInf E s) : |H (a * b) - H a| ≤ ∏ v, ‖(b v).val.val‖ :=
-    (abs_log_norm_mul_sub_le hQ_ne w a b).trans ((le_prod_opNorm b).2 w)
+  have h_lip (a b : GInf E s) : |H (a * b) - H a| ≤ archSize b :=
+    (abs_log_norm_mul_sub_le hQ_ne w a b).trans (norm_le_archSize b w)
   have h_cent (t : U V.J) (ht : Commute γ t) :
       ∃ r : ℝ, ∀ y, H ((V.ratEmbed t).1 * y) = r + H y := by
     have h_comm : Commute ((V.ratEmbed t).1 w).val.val A :=

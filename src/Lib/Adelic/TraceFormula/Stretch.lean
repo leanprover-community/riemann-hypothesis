@@ -1,5 +1,6 @@
 module
 
+public import Lib.Adelic.AutomorphicForms.RealConvolution
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import Lib.Adelic.Adeles.StrongApproximation
 
@@ -85,8 +86,7 @@ private lemma one_le_pow_mul_prod_norm_of_smul_mem {c : ℕ} (hc : c ≠ 0) {y y
     (hy' : y' ∈ (V.move x).baseLattice)
     (hδ : ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ)
     (h_ne : star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) ≠ 0) :
-    1 ≤ (c * δ) ^ Core.numInfPlaces E *
-      ∏ w : InfinitePlace E, ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
+    1 ≤ (c * δ) ^ Core.numInfPlaces E * archSize (x⁻¹ * V.ratEmbed γ * x).1 := by
   set t : G E s := x⁻¹ * V.ratEmbed γ * x
   set z : E := star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) with hz
   have h_int : IsIntegral ℤ ((c : E) * z) := by
@@ -101,7 +101,7 @@ private lemma one_le_pow_mul_prod_norm_of_smul_mem {c : ℕ} (hc : c ≠ 0) {y y
         one_le_prod_norm_Φ h_int (mul_ne_zero (Nat.cast_ne_zero.2 hc) h_ne)
     _ ≤ ∏ w : InfinitePlace E, c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
         Finset.prod_le_prod₀ (fun w _ ↦ norm_nonneg _) fun w _ ↦ h_place w
-    _ = (c * δ) ^ Core.numInfPlaces E * ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
+    _ = (c * δ) ^ Core.numInfPlaces E * archSize t.1 := by
         rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
 
 end MovedPoint
@@ -119,8 +119,7 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω)
       y ∈ (V.move x).baseLattice → y' ∈ (V.move x).baseLattice →
       ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ →
       (x⁻¹ * V.ratEmbed γ * x).2 ∈ Ω → star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) ≠ 0 →
-      1 ≤ (c * δ) ^ Core.numInfPlaces E *
-        ∏ w : InfinitePlace E, ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
+      1 ≤ (c * δ) ^ Core.numInfPlaces E * archSize (x⁻¹ * V.ratEmbed γ * x).1 := by
   -- The integer `c` clears denominators, so `c ⟨y', γ y⟩` is a non-zero algebraic integer, of norm
   -- at least `1`. Cauchy–Schwarz bounds it at each infinite place.
   obtain ⟨c, hc, h_denom⟩ := V.exists_smul_mulVec_mem_latticeBall hΩ

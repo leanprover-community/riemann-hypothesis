@@ -33,6 +33,7 @@ term, is a form.
   continuous when F is bounded, measurable and has an open level, and it is automorphic and bounded
   when F is also invariant under the rational points.
 * `New.Space.exists_form_eq_realConv`: convolving with an idempotent kernel gives a form of type e.
+* `New.archSize`: the size of a real point, in which moments and decay on G_∞ are measured.
 * `New.IsCuspKernel`: minimal idempotents e on G_∞ with a moment of order B + 1 and decay of order
   B, and with α ∗ e = e for some continuous compactly supported α.
 * `New.isCuspKernel_typeKernel`: the product kernel `New.typeKernel` over the infinite places is
@@ -89,32 +90,34 @@ noncomputable def bumpProduct (α : NumberField.InfinitePlace E → DiscreteSeri
     obtain ⟨w, hw⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
     exact prod_eq_zero (mem_univ w) (image_eq_zero_of_notMem_tsupport hw))
 
-/-- For a finite family in `U(diag s)` with `n` nonempty, the product of the operator norms is
-at least one and at least each of its factors. -/
-theorem le_prod_opNorm [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) :
-    1 ≤ ∏ w : ι, ‖(g w).val.val‖ ∧
-    ∀ w : ι,
-      ‖(g w).val.val‖ ≤ ∏ v : ι, ‖(g v).val.val‖ := by
-  have h_one (v : ι) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+/-- The size `‖x‖` of a real point `x`: the operator norms of its components, multiplied over the
+infinite places. Moments and decay on the real group are measured by its powers: a cusp kernel
+(`New.IsCuspKernel`) of high order decays fast enough for its sums over rational points to converge.
+The index type is any finite type, because the bounds below do not use the places. -/
+noncomputable abbrev archSize {ι : Type*} [Fintype ι] (g : ι → USign s) : ℝ :=
+  ∏ w : ι, ‖(g w).val.val‖
+
+/-- An element of a unitary group has norm at least one, so a real point has size at least one. -/
+theorem one_le_archSize [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) : 1 ≤ archSize g :=
+  one_le_prod₀ fun w _ ↦ U.one_le_norm (g w)
+
+/-- The size controls each component, because the norms of the others are at least one. -/
+theorem norm_le_archSize [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) (w : ι) :
+    ‖(g w).val.val‖ ≤ archSize g := by
   classical
-  refine ⟨one_le_prod₀ fun v _ ↦ h_one v, fun w ↦ ?_⟩
-  rw [← mul_prod_erase univ _ (mem_univ w)]
-  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_prod₀ fun v _ ↦ h_one v)
+  rw [archSize, ← mul_prod_erase univ _ (mem_univ w)]
+  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_prod₀ fun v _ ↦ U.one_le_norm (g v))
 
 /-- A cusp kernel of order B on G_∞: a minimal idempotent e (`New.IsIdempotentKernel`) such that,
-with ‖x‖ = ∏_w ‖x_w‖ for the operator norms, (a) ‖x‖^(B+1) e(x) is integrable, (b) α ∗ e = e for
-some continuous compactly supported α, and (c) ‖x‖^B e(x) is bounded. -/
+with ‖x‖ the size `New.archSize x`, (a) ‖x‖^(B+1) e(x) is integrable, (b) α ∗ e = e for some
+continuous compactly supported α, and (c) ‖x‖^B e(x) is bounded. -/
 structure IsCuspKernel (B : ℕ) (e : GInf E s → ℂ) extends IsIdempotentKernel e where
-  /-- Moment: |e(x)| ‖x‖ ^ (B + 1) is integrable, where ‖x‖ is the product over the infinite places
-  of the operator norms. -/
-  integrable_moment :
-      Integrable fun x : GInf E s ↦
-        ‖e x‖ * (∏ w : NumberField.InfinitePlace E, ‖(x w).val.val‖) ^ (B + 1)
+  /-- Moment: |e(x)| ‖x‖ ^ (B + 1) is integrable. -/
+  integrable_moment : Integrable fun x : GInf E s ↦ ‖e x‖ * archSize x ^ (B + 1)
   /-- Some continuous compactly supported `α` reproduces `e` by convolution: α ∗ e = e. -/
   exists_bump : ∃ α : GInf E s →C_c ℂ, ∀ y : GInf E s, ∫ x : GInf E s, α x * e (x⁻¹ * y) = e y
   /-- Decay of order `B`: |e(x)| ‖x‖ ^ B is bounded. -/
-  decay : ∃ C : ℝ, ∀ x : GInf E s,
-    ‖e x‖ * (∏ w : NumberField.InfinitePlace E, ‖(x w).val.val‖) ^ B ≤ C
+  decay : ∃ C : ℝ, ∀ x : GInf E s, ‖e x‖ * archSize x ^ B ≤ C
 
 /-- A cusp kernel reproduces itself under convolution. -/
 theorem IsCuspKernel.convolution_self {B : ℕ} {e : GInf E s → ℂ}
@@ -159,17 +162,16 @@ theorem isIdempotentKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlac
 /-- Let E be a CM field, n nonempty and s a family of signs. Suppose every l_w = 2λ_w is a
 Harish-Chandra parameter whose entries λ_i, λ_j of different signs s are at least 500|n|³ + B apart.
 Then `New.typeKernel` l s, the product over the infinite places of the discrete series kernels
-e_(l_w), is a cusp kernel of order B: a minimal idempotent e on G_∞ such that, with ‖x‖ = ∏_w ‖x_w‖
-the product of operator norms, ‖x‖^(B+1) e(x) is integrable, α ∗ e = e for some continuous compactly
-supported α, and ‖x‖^B e(x) is bounded. -/
+e_(l_w), is a cusp kernel of order B: a minimal idempotent e on G_∞ such that, with ‖x‖ the size
+`New.archSize x`, ‖x‖^(B+1) e(x) is integrable, α ∗ e = e for some continuous compactly supported
+α, and ‖x‖^B e(x) is bounded. -/
 theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E → n → ℤ} {B : ℕ}
     (h : ∀ w : NumberField.InfinitePlace E, (toHCParam s (l w)).HasLargeGap B) :
     IsCuspKernel B (typeKernel (E := E) l s) := by
   -- The moment, the bump function and the decay bound are products of the local ones.
   let e (w : NumberField.InfinitePlace E) : USign s → ℂ := (toHCParam s (l w)).dsKernel
   have h_prod (x : GInf E s) : typeKernel l s x = ∏ w, e w (x w) := rfl
-  have h_moment : Integrable fun x : GInf E s ↦
-      ‖typeKernel l s x‖ * (∏ w, ‖(x w).val.val‖) ^ (B + 1) := by
+  have h_moment : Integrable fun x : GInf E s ↦ ‖typeKernel l s x‖ * archSize x ^ (B + 1) := by
     have h_loc : Integrable fun x : GInf E s ↦
         ∏ w, e w (x w) * (‖(x w).val.val‖ : ℂ) ^ (B + 1) :=
       -- `(… :)`: matching `∏ i, ?f i (x i)` against the statement would unfold the product

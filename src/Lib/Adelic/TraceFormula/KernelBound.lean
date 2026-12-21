@@ -8,7 +8,7 @@ public import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Adelic.TraceFormula.TestFunction
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.DiscreteSeries.Haar.CayleyChart
-import Lib.Adelic.AutomorphicForms.RealConvolution
+public import Lib.Adelic.AutomorphicForms.RealConvolution
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.TraceFormula.Stretch
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
@@ -267,7 +267,7 @@ theorem exists_levelBox_disjoint {J : Subgroup (Gf E n)} (hJ : J ≤ stdLevel E 
 /-- The majorant `|φ(y_fin)| ‖y_∞‖ ^ (-A)`, where `‖y_∞‖` is the product of the operator norms at
 the infinite places. -/
 def majorant (φ : Gf E n → ℂ) (A : ℕ) (y : G E s) : ℝ :=
-  ‖φ y.2‖ * ((∏ w : InfinitePlace E, ‖(y.1 w).val.val‖) ^ A)⁻¹
+  ‖φ y.2‖ * (archSize y.1 ^ A)⁻¹
 
 /-- If `φ` is invariant on the right under `J`, then the majorant of exponent `A` grows at most by
 the factor `2 ^ (f A)`, with `f` the number of infinite places, when it is evaluated at `y` instead
@@ -278,15 +278,15 @@ lemma majorant_le_mul_majorant_mul {φ : Gf E n → ℂ} {J : Subgroup (Gf E n)}
     {z : G E s} (hz : z ∈ levelBox E s δ J) :
     majorant φ A y ≤ (2 ^ Core.numInfPlaces E) ^ A * majorant φ A (y * z) := by
   obtain ⟨hz_inf, hz_fin⟩ := mem_levelBox.1 hz
-  set p : ℝ := ∏ w : InfinitePlace E, ‖(y.1 w).val.val‖
-  set q : ℝ := ∏ w : InfinitePlace E, ‖((y * z).1 w).val.val‖
+  set p : ℝ := archSize y.1
+  set q : ℝ := archSize (y * z).1
   have h_norm : q ≤ 2 ^ Core.numInfPlaces E * p :=
     calc q ≤ ∏ w : InfinitePlace E, ‖(y.1 w).val.val‖ * 2 :=
           Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun w _ ↦
             norm_mul_le_of_le le_rfl (norm_le_two_of_norm_sub_one_le ((hz_inf w).trans hδ))
-      _ = 2 ^ Core.numInfPlaces E * p := by simp [Finset.prod_mul_distrib, mul_comm, p]
-  have hq_pos : 0 < q := one_pos.trans_le (le_prod_opNorm _).1
-  have hp_pos : 0 < p := one_pos.trans_le (le_prod_opNorm _).1
+      _ = 2 ^ Core.numInfPlaces E * p := by simp [archSize, Finset.prod_mul_distrib, mul_comm, p]
+  have hq_pos : 0 < q := one_pos.trans_le (one_le_archSize _)
+  have hp_pos : 0 < p := one_pos.trans_le (one_le_archSize _)
   have h_inv : (p ^ A)⁻¹ ≤ (2 ^ Core.numInfPlaces E) ^ A * (q ^ A)⁻¹ := by
     rw [le_mul_inv_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), ← mul_pow, mul_comm]
     gcongr

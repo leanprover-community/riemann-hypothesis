@@ -178,10 +178,6 @@ lemma CuspFrame.isIsotropicFrame {V : Space E n s} {x : G E s} {δ : ℝ}
   ⟨V.isHermitian_J, V.isUnit_J, A.isotropic, A.orthogonal, A.spans⟩
 end
 
-/-- The product over the infinite places of `E` of the operator norms of a real point `g`. -/
-private abbrev archOpNorm (g : GInf E s) : ℝ :=
-  ∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖
-
 /-- The exponent `4 * Core.numInfPlaces E * card n ^ 2` of the height bound for kernel sums. -/
 private abbrev heightExp (E n : Type) [Field E] [CMType E] [Fintype n] : ℕ :=
   4 * Core.numInfPlaces E * card n ^ 2
@@ -190,29 +186,28 @@ private abbrev heightExp (E n : Type) [Field E] [CMType E] [Fintype n] : ℕ :=
 operator norms at the infinite places, then `|k ⊗ φ|` is at most `C` times the majorant
 `|φ(y_f)| / ‖y_∞‖ ^ B` of exponent `B`. -/
 lemma norm_mul_le_majorant {B : ℕ} {k : GInf E s → ℂ} {C : ℝ}
-    (hC : ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
-    (φ : Gf E n → ℂ) (y : G E s) : ‖k y.1 * φ y.2‖ ≤ C * majorant φ B y := by
-  have hN : 1 ≤ archOpNorm y.1 := (le_prod_opNorm y.1).1
-  have h_decay : ‖k y.1‖ ≤ C * (archOpNorm y.1 ^ B)⁻¹ :=
+    (hC : ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C) (φ : Gf E n → ℂ) (y : G E s) :
+    ‖k y.1 * φ y.2‖ ≤ C * majorant φ B y := by
+  have hN : 1 ≤ archSize y.1 := one_le_archSize y.1
+  have h_decay : ‖k y.1‖ ≤ C * (archSize y.1 ^ B)⁻¹ :=
     (le_mul_inv_iff₀ (by positivity)).2 (hC y.1)
-  calc ‖k y.1 * φ y.2‖ ≤ C * (archOpNorm y.1 ^ B)⁻¹ * ‖φ y.2‖ := by rw [norm_mul]; gcongr
+  calc ‖k y.1 * φ y.2‖ ≤ C * (archSize y.1 ^ B)⁻¹ * ‖φ y.2‖ := by rw [norm_mul]; gcongr
     _ = C * majorant φ B y := by rw [majorant]; ring
 
 /-- Let `‖y_∞‖` be the product of the operator norms of `y` at the infinite places. If
 `A + j ≤ B` and `1 ≤ r ‖y_∞‖` unless `φ(y_f) = 0`, then the majorant
 `|φ(y_f)| / ‖y_∞‖ ^ B` of exponent `B` is at most `r ^ j` times that of exponent `A`. -/
 lemma majorant_le_pow_mul {B : ℕ} {φ : Gf E n → ℂ} {A j : ℕ} (hB : A + j ≤ B) {r : ℝ} {y : G E s}
-    (hr : φ y.2 ≠ 0 → 1 ≤ r * ∏ w : InfinitePlace E, ‖((y.1 w : GL n ℂ) : Matrix n n ℂ)‖) :
+    (hr : φ y.2 ≠ 0 → 1 ≤ r * archSize y.1) :
     majorant φ B y ≤ r ^ j * majorant φ A y := by
   by_cases hφ : φ y.2 = 0
   · simp [majorant, hφ]
-  have hN : 1 ≤ archOpNorm y.1 := (le_prod_opNorm y.1).1
-  have h_gain : (archOpNorm y.1 ^ B)⁻¹ ≤ r ^ j * (archOpNorm y.1 ^ A)⁻¹ :=
-    calc (archOpNorm y.1 ^ B)⁻¹ ≤ (r * archOpNorm y.1) ^ j * (archOpNorm y.1 ^ (A + j))⁻¹ :=
+  have hN : 1 ≤ archSize y.1 := one_le_archSize y.1
+  have h_gain : (archSize y.1 ^ B)⁻¹ ≤ r ^ j * (archSize y.1 ^ A)⁻¹ :=
+    calc (archSize y.1 ^ B)⁻¹ ≤ (r * archSize y.1) ^ j * (archSize y.1 ^ (A + j))⁻¹ :=
           (inv_anti₀ (by positivity) (pow_le_pow_right₀ hN hB)).trans
             (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (hr hφ)))
-      _ = r ^ j * (archOpNorm y.1 ^ A)⁻¹ := by field_simp; ring
+      _ = r ^ j * (archSize y.1 ^ A)⁻¹ := by field_simp; ring
   simpa [majorant, mul_left_comm] using mul_le_mul_of_nonneg_left h_gain (norm_nonneg (φ y.2))
 
 
@@ -224,12 +219,10 @@ the moduli of the terms of `Z` in the kernel is at most a constant times `r ^ j`
 the height of `x` (the inverse of the first minimum of the moved space, cut off at `1`). -/
 theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : ℕ}
     (hB : 8 * card n ^ 2 + 1 + j ≤ B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C) :
+    (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C) :
     ∃ C ≥ (0 : ℝ), ∀ (Z : Set (U V.J)) (g x : G E s), ∀ r ≥ (0 : ℝ),
       (∀ γ ∈ Z, (φ : Gf E n → ℂ) (g⁻¹ * V.ratEmbed γ * x).2 ≠ 0 →
-        1 ≤ r * ∏ w : InfinitePlace E,
-          ‖(((g⁻¹ * V.ratEmbed γ * x).1 w : GL n ℂ) : Matrix n n ℂ)‖) →
+        1 ≤ r * archSize (g⁻¹ * V.ratEmbed γ * x).1) →
       ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ₑ ≤
         ENNReal.ofReal (C * r ^ j * V.height x ^ (4 * Core.numInfPlaces E * card n ^ 2)) := by
   obtain ⟨C, hC⟩ := hk
@@ -259,8 +252,7 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
 
 section
 variable {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B) (φ : TestFunction (Gf E n))
-  (hk : ∃ C : ℝ, ∀ g : GInf E s,
-    ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
+  (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C)
 include hB φ hk
 
 /-- If `k` has decay of order `B > 8 (card n)²`, then the sum of the moduli of the terms of any
@@ -274,7 +266,7 @@ theorem exists_tsum_enorm_kernelTerm_le_height :
   refine ⟨C, hC, fun Z g x ↦ ?_⟩
   -- Apply the bound with `r = 1`, since the product of the operator norms is at least `1`.
   simpa only [pow_zero, mul_one] using
-    h_bound Z g x 1 zero_le_one fun γ _ _ ↦ (le_prod_opNorm _).1.trans_eq (one_mul _).symm
+    h_bound Z g x 1 zero_le_one fun γ _ _ ↦ (one_le_archSize _).trans_eq (one_mul _).symm
 
 /-- If `k` has decay of order greater than `8 (card n)²`, then the terms of the rational points in
 `Z` in the kernel of `k ⊗ φ` are summable. -/
@@ -333,8 +325,7 @@ section
 variable {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
 include hB
 section
-variable (hk : ∃ C : ℝ, ∀ g : GInf E s,
-    ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
+variable (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C)
 include hk
 
 /-- Let `‖k(g)‖ ‖g‖^B` be bounded with `B ≥ 13 (card n)³`, where `‖g‖` is the product of the
@@ -363,7 +354,7 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem :
     have hX : 0 ≤ A.lengthX := (norm_nonneg _).trans (A.col_isotropicCols_mem j).2
     exact (mul_nonneg hX (hX.trans A.lengthX_le)).trans A.length_mul_le
   have h_norm (γ : U V.J) (hγ : γ ∈ Z) (hφ : (φ : Gf E n → ℂ) (x⁻¹ * V.ratEmbed γ * x).2 ≠ 0) :
-      1 ≤ (c * δ) ^ f * archOpNorm (x⁻¹ * V.ratEmbed γ * x).1 := by
+      1 ≤ (c * δ) ^ f * archSize (x⁻¹ * V.ratEmbed γ * x).1 := by
     obtain ⟨y, y', hX_mem, hY_mem, h_short, hij⟩ :=
       V.exists_lattice_vecs_dotProduct_ne_zero A (hZ γ hγ)
     exact h_large x γ y y' δ hX_mem hY_mem h_short (subset_tsupport _ hφ) hij

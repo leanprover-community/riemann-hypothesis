@@ -194,14 +194,13 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
   obtain ⟨w₀⟩ : Nonempty (InfinitePlace E) := inferInstance
   have : Nonempty n := (Function.ne_iff.1 (hA_ne w₀)).nonempty
   let H (x : GInf E s) : ℝ := log ‖(((x w₀)⁻¹ : USign s) : Matrix n n ℂ) * A w₀‖
-  let size (x : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(x w : Matrix n n ℂ)‖
   have H_cont : Continuous H := .log (by fun_prop) fun x ↦
     norm_ne_zero_iff.2 (coe_uSign_mul_ne_zero (hA_ne w₀) (x w₀)⁻¹)
-  have H_lip (x z : GInf E s) : |H (x * z) - H x| ≤ size z ^ (B + 1) :=
+  have H_lip (x z : GInf E s) : |H (x * z) - H x| ≤ archSize z ^ (B + 1) :=
     calc |H (x * z) - H x| ≤ ‖(z w₀ : Matrix n n ℂ)‖ := abs_log_norm_inv_mul_sub_le (hA_ne w₀) _ _
-      _ ≤ size z := (le_prod_opNorm z).2 w₀
-      _ ≤ size z ^ (B + 1) := le_self_pow₀ (le_prod_opNorm z).1 B.succ_ne_zero
-  refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H (fun x ↦ size x ^ (B + 1)) P
+      _ ≤ archSize z := norm_le_archSize z w₀
+      _ ≤ archSize z ^ (B + 1) := le_self_pow₀ (one_le_archSize z) B.succ_ne_zero
+  refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H (fun x ↦ archSize x ^ (B + 1)) P
     he.toIsIdempotentKernel H_cont H_lip (fun ⟨r, c⟩ hr x ↦ ?_)
     (fun W hW ↦ ?_) Ψ (fun r hr ↦ hΨ r (mem_P.1 hr)) y
   · exact log_norm_inv_mul_of_mem_dilationGroup (hA_ne w₀) (mem_P.1 hr w₀) (x w₀)

@@ -3,7 +3,7 @@ module
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import Lib.Adelic.AutomorphicForms.Basic
 public import Lib.Weil.DualPair.Defs
-import Lib.Adelic.AutomorphicForms.RealConvolution
+public import Lib.Adelic.AutomorphicForms.RealConvolution
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.DiscreteSeries.CuspKernel
 import Lib.DiscreteSeries.Haar.TotalMass
@@ -260,9 +260,7 @@ multiplier is a product of minors of size at most `card n * card n'`, so
 private lemma norm_pairWeil_real_le [WeilData E] (S : Space E n s) (T : Space E n' t)
     (a b : AutChar E) (y : GInf E s) (y' : GInf E t) :
     ‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ *
-      ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
-        ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
-          (Fintype.card n * Fintype.card n') := by
+      (archSize y * archSize y') ^ (Fintype.card n * Fintype.card n') := by
   have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
       ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
     change ‖pairChar a b _ • (S.hom T).ω _‖ = _
@@ -288,9 +286,7 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
     (T : Space E n' t) (a b : AutChar E) {Ξ : Set (G E s × G E t)} (hΞ : IsCompact Ξ) :
     ∃ C : ℝ, ∀ z ∈ Ξ, ∀ (y : GInf E s) (y' : GInf E t),
       ‖pairWeil S T a b (z * ((y, 1), (y', 1)))‖ ≤ C *
-        ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
-          ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
-            (Fintype.card n * Fintype.card n') := by
+        (archSize y * archSize y') ^ (Fintype.card n * Fintype.card n') := by
   -- The operators are bounded on `Ξ`, and `norm_pairWeil_real_le` bounds the archimedean factor.
   obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩

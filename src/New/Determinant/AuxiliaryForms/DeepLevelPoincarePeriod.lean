@@ -251,9 +251,7 @@ lemma New.Exchange.integrable_translatedCoeff_and_integral_norm_le {E : Type*} {
     (hA_sq : 8 * (card n + 1) ^ 2 < A)
     (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
     (ω α g : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ))) {t : ℝ} (ht : 0 < t)
-    (ht_le : ∀ r : GInf E s,
-      t ≤ ∏ w : NumberField.InfinitePlace E,
-        ‖((g w * inl s 1 (r w) : USign (s ⊕ᵥ 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) :
+    (ht_le : ∀ r : GInf E s, t ≤ archSize (g * inl s 1 ∘ r)) :
     Integrable (fun r : GInf E s ↦ translatedCoeff l α ω (g * inl s 1 ∘ r)) ∧
     ∫ r : GInf E s, ‖translatedCoeff l α ω (g * inl s 1 ∘ r)‖ ≤ sliceConst A α ω * t⁻¹ ^ A := by
   let ψ (r : GInf E s) : ℂ := ∏ w : NumberField.InfinitePlace E,
@@ -464,9 +462,7 @@ times the product of the local operator norms of `(x ⊕ 1)⁻¹ γ (k ⊕ 1)`, 
 lemma New.Space.IsLastColumn.norm_archCoords_le [HasEnoughRootsOfUnity E 5040] {V : Space E n s}
     {γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E} (hy : V.IsLastColumn γ y) (x k : G E s) :
     ‖(V.sumOneAt x).archCoords y‖ ≤
-      (∏ w : NumberField.InfinitePlace E,
-        ‖(((inlLine E s x)⁻¹ * γ * inlLine E s k).1 w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) *
-        Core.numInfPlaces E := by
+      archSize ((inlLine E s x)⁻¹ * γ * inlLine E s k).1 * Core.numInfPlaces E := by
   set Zx := V.sumOneAt x
   set g := (inlLine E s x)⁻¹ * γ * inlLine E s k
   obtain ⟨y₀, hy₀⟩ := V.exists_isLastColumn 1
@@ -474,9 +470,8 @@ lemma New.Space.IsLastColumn.norm_archCoords_le [HasEnoughRootsOfUnity E 5040] {
   have vec_eq : Zx.vecAtPoint y = (1 : ℕ) • g.adeleMatrix *ᵥ Zx.vecAtPoint y₀ := by
     rw [hy k, hy₀ x, mulVec_mulVec]
     simp [g]
-  have norm_le : ‖Zx.archCoords y‖ ≤
-      (1 : ℕ) * (∏ w : NumberField.InfinitePlace E, ‖(g.1 w).val.val‖) * ‖Zx.archCoords y₀‖ :=
-    (mem_and_norm_le_of_vecAtPoint y Zx y₀ g.adeleMatrix 1 (le_prod_opNorm g.1).2 vec_eq).2
+  have norm_le : ‖Zx.archCoords y‖ ≤ (1 : ℕ) * archSize g.1 * ‖Zx.archCoords y₀‖ :=
+    (mem_and_norm_le_of_vecAtPoint y Zx y₀ g.adeleMatrix 1 (norm_le_archSize g.1) vec_eq).2
   grw [norm_le, hy₀.norm_archCoords_one_le x, Nat.cast_one, one_mul]
 
 /-- Let `E` have a primitive root of unity of order `5040`. A sum over the rational points of
@@ -590,8 +585,7 @@ lemma New.Exchange.integral_norm_poincareKernel_le {E n : Type} {s : n → ℤˣ
     (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
     (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ))) {g : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {k : G E s}
     (hk : (g * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a) {t : ℝ} (ht : 0 < t)
-    (ht_le : ∀ h : G E s, t ≤ ∏ w : NumberField.InfinitePlace E,
-      ‖((g * inlLine E s h).1 w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) :
+    (ht_le : ∀ h : G E s, t ≤ archSize (g * inlLine E s h).1) :
     Integrable (fun h : G E s ↦
       poincareKernel (translatedCoeff l α ω) (principalLevel (n ⊕ Unit) a) (g * inlLine E s h)) ∧
     ∫ h : G E s,
@@ -604,8 +598,7 @@ lemma New.Exchange.integral_norm_poincareKernel_le {E n : Type} {s : n → ℤˣ
   have kernel_eq (h : G E s) : kernel (k * h) = ψ h.1 * indicator (principalLevel n a) 1 h.2 := by
     simp only [kernel, map_mul, ← mul_assoc]
     exact poincareKernel_mul_inlLine _ hk h
-  have slice_ge (r : GInf E s) : t ≤ ∏ w : NumberField.InfinitePlace E,
-      ‖((g * inlLine E s k).1 w * inl s 1 (r w)).val.val‖ := by
+  have slice_ge (r : GInf E s) : t ≤ archSize ((g * inlLine E s k).1 * inl s 1 ∘ r) := by
     have h_le := ht_le (k * (r, 1))
     rwa [map_mul, ← mul_assoc] at h_le
   obtain ⟨ψ_int, ψ_le⟩ : Integrable ψ ∧ ∫ r : GInf E s, ‖ψ r‖ ≤ sliceConst A α ω * t⁻¹ ^ A :=
@@ -688,12 +681,9 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
   have col_pos : 0 < ‖col‖ :=
     (V.sumOneAt x).norm_archCoords_pos hy_ne
   have norm_transl_ge (h : G E s) :
-      ‖col‖ / d ≤
-        ∏ w, ‖(((inlLine E s x)⁻¹ * γ * inlLine E s h).1 w :
-          Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ := by
+      ‖col‖ / d ≤ archSize ((inlLine E s x)⁻¹ * γ * inlLine E s h).1 := by
     have column_le : ‖col‖ ≤
-        (∏ w, ‖(((inlLine E s x)⁻¹ * γ * inlLine E s h).1 w :
-          Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) * Core.numInfPlaces E :=
+        archSize ((inlLine E s x)⁻¹ * γ * inlLine E s h).1 * Core.numInfPlaces E :=
       hy.norm_archCoords_le x h
     grw [div_le_iff₀ hd_pos, column_le, hd]
   obtain ⟨kernel_int, kernel_le⟩ :=
@@ -867,7 +857,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   have slice_int (g : GInf E (s ⊕ᵥ 1)) :
       Integrable fun r : GInf E s ↦ translatedCoeff l α ω (g * inl s 1 ∘ r) :=
     (integrable_translatedCoeff_and_integral_norm_le hA_sq h_gap ω α g one_pos
-      fun r ↦ (le_prod_opNorm fun w ↦ g w * inl s 1 (r w)).1).1
+      fun _ ↦ one_le_archSize _).1
   refine ⟨by simpa only [one_mul] using slice_int 1, ?_⟩
   have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
   -- `reps` represents the cosets, `supp` those meeting the level condition, `base` is that of `1`

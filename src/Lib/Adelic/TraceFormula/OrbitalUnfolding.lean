@@ -326,8 +326,7 @@ end CuspKernelTrace
 integral over `[G]`. -/
 lemma lintegral_tsum_polyTerm_lt_top [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖) ^ B ≤ C)
+    (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C)
     {R : E[X]} (hR : Irreducible R) :
     ∫⁻ x : G E s, ∑' γ : U V.J, ‖V.polyTerm k φ {R} γ x‖ₑ ∂V.quotMeasure < ∞ := by
   -- The sum over the `γ` with irreducible polynomial is bounded, and `[G]` has finite volume.
@@ -340,12 +339,12 @@ lemma lintegral_tsum_polyTerm_lt_top [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     _ < ∞ := lintegral_const_lt_top ofReal_ne_top
 
 /-- Let `φ` be a test function on `G_f`, let `k` be measurable on `G_∞` with
-`‖k g‖ (∏_w ‖g_w‖) ^ B` bounded, where `B ≥ 13 n ^ 3`, and let `R` be irreducible. The integral over
-`[G]` of the sum of the terms `(k ⊗ φ)(x⁻¹ γ x)`, over the rational points `γ` with characteristic
-polynomial `R`, is the sum over all classes `c` of their contributions `V.classIntegral k φ R c`. -/
+`‖k g‖ * archSize g ^ B` bounded, where `B ≥ 13 n ^ 3`, and let `R` be irreducible. The integral
+over `[G]` of the sum of the terms `(k ⊗ φ)(x⁻¹ γ x)`, over the rational points `γ` with
+characteristic polynomial `R`, is the sum over all classes `c` of their contributions
+`V.classIntegral k φ R c`. -/
 theorem hasSum_classIntegral [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖) ^ B ≤ C)
+    (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C)
     (hk_meas : Measurable k) {R : E[X]} (hR : Irreducible R) :
     HasSum (V.classIntegral k φ R)
       (∫ x : G E s, ∑' γ : U V.J, V.polyTerm k φ {R} γ x ∂V.quotMeasure) := by
@@ -357,14 +356,13 @@ theorem hasSum_classIntegral [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (φ : Tes
   exact h_terms.tsum_fiberwise fun γ : U V.J ↦ frameClass (V.xFin, (γ : GL n E))
 
 /-- Unfolding: let `φ` be a test function on `G_f` and `k` a measurable function on the real group
-with `‖k g‖ (∏_w ‖g_w‖) ^ B` bounded, where `B ≥ 13 n ^ 3`. If the rational isometry `γ` has an
+with `‖k g‖ * archSize g ^ B` bounded, where `B ≥ 13 n ^ 3`. If the rational isometry `γ` has an
 irreducible characteristic polynomial, then its term `(k ⊗ φ)(x⁻¹ γ x)` is integrable over `G`
 modulo the rational centraliser. Moreover, its orbital integral equals the sum of the integrals over
 `Γ \ G` of the terms of the rational points `γ'` whose pair `(V.xFin, γ')` lies in the class of
 `(V.xFin, γ)`. Here `V.xFin` is the finite part of the frame of `V`. -/
 theorem orbitalIntegral_unfold (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖) ^ B ≤ C)
+    (hk : ∃ C : ℝ, ∀ g : GInf E s, ‖k g‖ * archSize g ^ B ≤ C)
     (hk_meas : Measurable k) {γ : U V.J} (hγ : Irreducible (γ : Matrix n n E).charpoly) :
     Integrable (V.orbitalIntegrand k φ γ) ((centralizer {γ}).map V.ratEmbed).quotMeasure ∧
     V.classIntegral k φ (γ : Matrix n n E).charpoly (frameClass (V.xFin, (γ : GL n E))) =
@@ -498,52 +496,48 @@ lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s
     _ = ∫ x, ∫ q, f (x, q) ∂μ ∂ν := integral_integral_skew_product hT hf (by fun_prop)
     _ = ∫ p, f p ∂V.tripleMeasure γ := (integral_prod _ hf).symm
 
-/-- The product of operator norms over the infinite places of `E`. -/
-private noncomputable abbrev prodOpNorm (y : GInf E s) : ℝ :=
-  ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
-
 /-- Decay bound on the third factor `u⁻¹ * (y⁻¹ * c)` of a triple convolution: if
-`‖e z‖ * prodOpNorm z ^ B ≤ C` for all `z` and `0 < prodOpNorm c`, then
-`‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B`. -/
+`‖e z‖ * archSize z ^ B ≤ C` for all `z` and `0 < archSize c`, then
+`‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (archSize y * archSize u) ^ B / archSize c ^ B`. -/
 private lemma norm_inv_mul_inv_mul_le {C : ℝ}
-    (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C) {c : GInf E s}
-    (hN_pos : 0 < prodOpNorm c) (y u : GInf E s) :
-    ‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B := by
+    (h_decay : ∀ z : GInf E s, ‖e z‖ * archSize z ^ B ≤ C) {c : GInf E s}
+    (hN_pos : 0 < archSize c) (y u : GInf E s) :
+    ‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (archSize y * archSize u) ^ B / archSize c ^ B := by
   let z : GInf E s := u⁻¹ * (y⁻¹ * c)
-  have hc : prodOpNorm c ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := calc
-    prodOpNorm c = prodOpNorm (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
-    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by
-      grw [prodOpNorm, prod_opNorm_mul_le (y * u) z, prod_opNorm_mul_le y u]
+  have hc : archSize c ≤ archSize y * archSize u * archSize z := calc
+    archSize c = archSize (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
+    _ ≤ archSize y * archSize u * archSize z := by
+      grw [archSize_mul_le (y * u) z, archSize_mul_le y u]
   rw [le_div_iff₀ (pow_pos hN_pos B)]
-  calc ‖e z‖ * prodOpNorm c ^ B ≤ ‖e z‖ * (prodOpNorm y * prodOpNorm u * prodOpNorm z) ^ B := by
+  calc ‖e z‖ * archSize c ^ B ≤ ‖e z‖ * (archSize y * archSize u * archSize z) ^ B := by
         gcongr
-    _ = ‖e z‖ * prodOpNorm z ^ B * (prodOpNorm y * prodOpNorm u) ^ B := by ring
-    _ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B := by grw [h_decay z]
+    _ = ‖e z‖ * archSize z ^ B * (archSize y * archSize u) ^ B := by ring
+    _ ≤ C * (archSize y * archSize u) ^ B := by grw [h_decay z]
 
 /-- Pointwise domination of `a (x, y, u) * V.tripleKernel e φ γ (x, y, u)` by the decay constant
-`C` times the orbital integrand for `prodOpNorm ^ (-B)` and the `(B + 1)`-st moments of `e` in `y`
+`C` times the orbital integrand for `archSize ^ (-B)` and the `(B + 1)`-st moments of `e` in `y`
 and `u`. -/
 private lemma norm_mul_tripleKernel_le [Nonempty n] (φ : TestFunction (Gf E n)) {γ : U V.J}
-    {C : ℝ} (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C)
+    {C : ℝ} (h_decay : ∀ z : GInf E s, ‖e z‖ * archSize z ^ B ≤ C)
     {a : G E s × GInf E s × GInf E s → ℝ} (x : G E s) (y u : GInf E s)
-    (ha : |a (x, y, u)| ≤ prodOpNorm y * prodOpNorm u) :
+    (ha : |a (x, y, u)| ≤ archSize y * archSize u) :
     ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖ ≤
-      C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
-        (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
+      C * (‖V.orbitalIntegrand (fun w ↦ ((archSize w : ℂ) ^ B)⁻¹) φ γ x‖ *
+        (‖e y‖ * archSize y ^ (B + 1) * (‖e u‖ * archSize u ^ (B + 1)))) := by
   let c : G E s := x⁻¹ * V.ratEmbed γ * x
   let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
-  have hN_pos : 0 < prodOpNorm c.1 := one_pos.trans_le (le_prod_opNorm c.1).1
-  have hz : ‖e z‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B :=
+  have hN_pos : 0 < archSize c.1 := one_pos.trans_le (one_le_archSize c.1)
+  have hz : ‖e z‖ ≤ C * (archSize y * archSize u) ^ B / archSize c.1 ^ B :=
     norm_inv_mul_inv_mul_le h_decay hN_pos y u
   calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
       = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
         simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
-    _ ≤ prodOpNorm y * prodOpNorm u *
-          (‖e y‖ * (‖e u‖ * (C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B)) *
+    _ ≤ archSize y * archSize u *
+          (‖e y‖ * (‖e u‖ * (C * (archSize y * archSize u) ^ B / archSize c.1 ^ B)) *
             ‖φ.val c.2‖) := by
         gcongr
-    _ = C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
-          (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
+    _ = C * (‖V.orbitalIntegrand (fun w ↦ ((archSize w : ℂ) ^ B)⁻¹) φ γ x‖ *
+          (‖e y‖ * archSize y ^ (B + 1) * (‖e u‖ * archSize u ^ (B + 1)))) := by
         simp only [orbitalIntegrand, c, norm_mul, norm_inv, norm_pow, norm_real,
           Real.norm_of_nonneg hN_pos.le]
         ring
@@ -560,23 +554,21 @@ lemma integrable_mul_tripleKernel (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : Matrix n n E).charpoly) {a : G E s × GInf E s × GInf E s → ℝ}
     (ha_meas : Measurable a)
-    (ha : ∀ (x : G E s) (y u : GInf E s), |a (x, y, u)| ≤
-      (∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖) *
-        ∏ w : InfinitePlace E, ‖(u w : Matrix n n ℂ)‖) :
+    (ha : ∀ (x : G E s) (y u : GInf E s), |a (x, y, u)| ≤ archSize y * archSize u) :
     Integrable (fun p : G E s × GInf E s × GInf E s ↦ a p * V.tripleKernel e φ γ p)
       (V.tripleMeasure γ) := by
   have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Compare with the integrand of `I_γ` for the kernel `‖·‖ ^ (-B)`, times the moments of order
   -- `B + 1` of `e` in `y` and in `u`.
-  obtain ⟨C, h_decay⟩ : ∃ C : ℝ, ∀ x : GInf E s, ‖e x‖ * prodOpNorm x ^ B ≤ C := he.decay
+  obtain ⟨C, h_decay⟩ : ∃ C : ℝ, ∀ x : GInf E s, ‖e x‖ * archSize x ^ B ≤ C := he.decay
   have h_meas : Measurable e := he.continuous.measurable
   -- The kernel `‖·‖ ^ (-B)` has decay of order `B`, so its orbital integral converges.
-  have h_inv_decay (y : GInf E s) : ‖((prodOpNorm y : ℂ) ^ B)⁻¹‖ * prodOpNorm y ^ B ≤ 1 := by
-    simp [prodOpNorm, inv_mul_le_one]
-  have h_orb : Integrable (V.orbitalIntegrand (fun y ↦ ((prodOpNorm y : ℂ) ^ B)⁻¹) φ γ)
+  have h_inv_decay (y : GInf E s) : ‖((archSize y : ℂ) ^ B)⁻¹‖ * archSize y ^ B ≤ 1 := by
+    simp [archSize, inv_mul_le_one]
+  have h_orb : Integrable (V.orbitalIntegrand (fun y ↦ ((archSize y : ℂ) ^ B)⁻¹) φ γ)
       ((centralizer {γ}).map V.ratEmbed).quotMeasure :=
     (V.orbitalIntegral_unfold hB φ ⟨1, h_inv_decay⟩ (by fun_prop) hγ).1
-  have h_moment : Integrable fun y : GInf E s ↦ ‖e y‖ * prodOpNorm y ^ (B + 1) :=
+  have h_moment : Integrable fun y : GInf E s ↦ ‖e y‖ * archSize y ^ (B + 1) :=
     he.integrable_moment
   exact .mono' ((h_orb.norm.mul_prod (h_moment.mul_prod h_moment)).const_mul C) (by fun_prop)
     (.of_forall fun ⟨x, y, u⟩ ↦ V.norm_mul_tripleKernel_le φ h_decay x y u (ha x y u))
