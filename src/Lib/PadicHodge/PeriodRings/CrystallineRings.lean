@@ -319,30 +319,15 @@ end PeriodRings
 /-!
 ## Structure of A: reduction modulo p and divisibility by powers of p
 
-* `New.Period.Amax.exists_reduction_mod_p`: modulo `p` the ring A is the polynomial ring over
-  `A_inf / (p, ξ)`.
-* `New.Period.Amax.mem_span_pow_of_p_pow_dvd`: divisibility by `p ^ m` in A, of an element of
-  `A_inf`, means membership in `(p, ξ) ^ m`.
+`TauCeti.Perfectoid.AMax.quotientSpanNatCastEquiv` identifies A/p with (A_inf/(p, ξ))[X].
 -/
 
 namespace New.Period.Amax
 
-open algebraMap Ideal Quotient Polynomial Set
+open algebraMap Ideal Polynomial
 open TauCeti.Perfectoid (AMax)
 
 variable {p : ℕ} [ThePrime p] {f : Ainf[X]}
-
-/-- Let A (`Amax`) be the p-adic completion of A_inf[ξ/p], and write `X` for the image of the
-generator ξ/p in A, so that p·X = ξ. There is a ring homomorphism from A to (A_inf/(p, ξ))[X] with
-kernel pA that sends P(X) to the reduction of P for every polynomial P over A_inf; so
-A/p = (A_inf/(p, ξ))[X]. -/
-lemma exists_reduction_mod_p :
-    ∃ F : Amax →+* (Ainf ⧸ span {(p : Ainf), xi})[X],
-      (∀ P : Ainf[X], F (aeval xiDivP P) = P.map (mk (span {↑p, xi}))) ∧
-      ∀ y : Amax, ↑p ∣ y ↔ F y = 0 := by
-  rw [xi_eq_tauCeti]
-  exact ⟨AMax.reductionModP p epsTilt isSMulRegular_xi_mod_p,
-    fun _ ↦ AMax.reductionModP_aeval .., fun _ ↦ AMax.natCast_dvd_iff_reductionModP_eq_zero ..⟩
 
 /-- Let `f` be a monic polynomial over `A_inf` and `X = ξ / p` (`xiDivP`). If `p ^ m` divides
 `f(X) y` in the period ring A, then it divides `y`. -/
