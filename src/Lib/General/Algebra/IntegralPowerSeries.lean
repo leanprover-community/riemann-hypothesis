@@ -83,6 +83,12 @@ lemma linearSeries_smul (a : R) (c : ι → R) :
     linearSeries (a • c) = a • linearSeries c := by
   simp [linearSeries, Finset.smul_sum, mul_smul]
 
+/-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
+@[simp]
+lemma constantCoeff_linearSeries (c : ι → R) :
+    MvPowerSeries.constantCoeff (linearSeries c) = 0 := by
+  simp [linearSeries]
+
 end LinearSeries
 
 /-- Summing the coefficients of finitely many linear forms sums their power series. -/
@@ -105,12 +111,6 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       rw [d.unique_single]
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
-
-/-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
-@[simp]
-lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :
-    MvPowerSeries.constantCoeff (linearSeries c) = 0 := by
-  simp [linearSeries]
 
 /-- The linear form `linearSeries c = ∑ x, c x • X x` has constant term zero, so it can be
 substituted into a power series. -/
