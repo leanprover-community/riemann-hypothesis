@@ -6,6 +6,7 @@ public import TauCeti.LinearAlgebra.Submodule.Zeta
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Compact
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 public import Lib.General.Analysis.FiniteFourier
 public import Lib.General.LinearAlgebra.IntegralLattices
 public import Lib.Weil.Construction.WeilData
@@ -343,22 +344,9 @@ finite measure, lies in every subspace `P` that contains all members of the fami
 lemma integral_mem_of_isLocallyConstant [MeasurableSpace Y] [BorelSpace Y] [CompactSpace Y]
     (μ : Measure Y) [IsFiniteMeasure μ] {f : Y → Z → ℂ} (hf : IsLocallyConstant f)
     {P : Submodule ℂ (Z → ℂ)} (h_mem : ∀ g : Y, f g ∈ P) :
-    (fun z : Z ↦ ∫ g : Y, f g z ∂μ) ∈ P := by
-  classical
-  -- `f` takes finitely many values `v`, all in `P`. The integral is their sum, with `v` weighted
-  -- by the measure of the set where `f = v`.
-  let T : Finset (Z → ℂ) := hf.range_finite.toFinset
-  have h_meas (v : Z → ℂ) : MeasurableSet (f ⁻¹' {v}) := (hf _).measurableSet
-  have integral_eq : (fun z : Z ↦ ∫ g, f g z ∂μ) = ∑ v ∈ T, μ.real (f ⁻¹' {v}) • v := by
-    ext z
-    calc ∫ g, f g z ∂μ = ∫ g, ∑ v ∈ T, (f ⁻¹' {v}).indicator (fun _ ↦ v z) g ∂μ := by
-          simp [T, Set.indicator]
-      _ = (∑ v ∈ T, μ.real (f ⁻¹' {v}) • v) z := by
-        rw [integral_finsetSum _ fun v _ ↦ (integrable_const _).indicator (h_meas v)]
-        simp [integral_indicator_const, h_meas]
-  have hT : ∀ v ∈ T, v ∈ P := by simpa [T] using h_mem
-  rw [integral_eq]
-  exact P.sum_mem fun v hv ↦ P.smul_of_tower_mem _ (hT v hv)
+    (fun z : Z ↦ ∫ g : Y, f g z ∂μ) ∈ P :=
+  -- Sum the finitely many values of `f`, weighted by the measures of their fibres.
+  hf.integral_apply_mem (Filter.Eventually.of_forall h_mem)
 
 /-! ### Semilocal fields and their characters -/
 
