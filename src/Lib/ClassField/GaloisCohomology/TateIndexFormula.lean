@@ -189,7 +189,6 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
     (h_rank : finrank ℤ A ≤ Nat.card Z) :
     Nat.card {f : IntertwiningMap ρ σ // torsion ℤ A ≤ ker f.toLinearMap} =
       Nat.card {F : Z → V // ∀ (g : Δ) (z : Z), F (g • z) = σ g (F z)} := by
-  -- Equip `A` with the `Δ`-action of `ρ` and `V` with the `ℤ[Δ]`-module structure of `σ`.
   let : DistribMulAction Δ A := DistribMulAction.compHom A ρ
   let : Module (MonoidAlgebra ℤ Δ) V := Module.compHom V σ.asAlgebraHom.toRingHom
   have hσ (g : Δ) (v : V) : of ℤ Δ g • v = σ g v :=
@@ -198,7 +197,6 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
     (TauCeti.isHigmanProjective_iff ℤ Δ V).2 ⟨τ, fun a ↦ by simp only [hσ]; exact hτ a⟩
   have hl (v : V) : l • v = 0 := by
     rw [← Nat.cast_smul_eq_nsmul (ZMod l), ZMod.natCast_self, zero_smul]
-  -- The linearly independent real forms `Λ z` descend to `A / torsion`, so `Z` is finite.
   have : Finite Z := (LinearIndependent.of_comp (lcomp ℝ ℝ (torsion ℤ A).mkQ)
     (v := fun z ↦ liftQ _ (Λ z) (Λ z).torsion_le_ker) h_indep).finite
   have hΛ_indep : LinearIndependent ℝ fun z : Z ↦ ⇑(Λ z).toAddMonoidHom :=
@@ -207,8 +205,6 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
   have hΛg (g : Δ) (z : Z) (a : A) : Λ (g • z) (ρ g a) = Λ z a := by
     rw [← hΛ g z (ρ g a), ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
       one_apply_eq_self]
-  -- Match intertwining maps killing torsion with equivariant additive maps killing finite-order
-  -- elements, then apply Tau Ceti's equivariant count.
   let e : {f : IntertwiningMap ρ σ // torsion ℤ A ≤ ker f.toLinearMap} ≃
       {f : A →+ V // (∀ (g : Δ) a, f (g • a) = of ℤ Δ g • f a) ∧
         ∀ a, IsOfFinAddOrder a → f a = 0} :=
