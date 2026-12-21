@@ -1,6 +1,5 @@
 module
 
-import Mathlib.RingTheory.PiTensorProduct
 public import Lib.Cohomology.Hodge.FixedPointFormula
 public import Lib.General.Geometry.ProjectiveSpace
 public import Lib.PadicComparison.HodgeTate.Map
