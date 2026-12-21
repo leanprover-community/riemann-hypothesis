@@ -56,7 +56,7 @@ open Finset Function Subgroup ComplexConjugate SemidirectProduct AddMonoidAlgebr
 attribute [local instance low] Fintype.ofFinite
 
 variable {E E' Γ G G' : Type*} [Group E] [Group E'] [Group Γ] [Group G] [Group G'] [Finite E]
-  [Finite E'] [Finite G] [Finite G'] (π : E →* Γ) (σ : Γ)
+  [Finite E'] (π : E →* Γ) (σ : Γ)
 
 /-- The function `h` on `E` descends to `f` on `G` over the coset of `σ`: `h s = f γ` for every
 `s : E` with `π s = σ` and every `γ : G` with `s ^ orderOf σ = j γ`. -/
@@ -206,6 +206,10 @@ private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k']
       MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
     _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
 
+section
+
+variable [Finite G]
+
 /-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
 `σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
 `σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
@@ -352,13 +356,15 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
   exact ⟨FDRep.of ρ, (FDRep.simple_iff_isIrreducible _).2 ((FDRep.of_ρ' ρ).symm ▸ hρ),
     funext fun x ↦ by rw [FDRep.character, FDRep.of_ρ']; exact congrFun hchar x⟩
 
+end
+
 namespace IsRootChoice
 
 variable (R : IsRootChoice π σ j r)
 
 include R
 
-omit [Finite E] [Finite G] in
+omit [Finite E] in
 lemma apply_emb_eq_one (γ : G) : π (j γ) = 1 := by
   rw [← R.pow_orderOf γ, map_pow, R.map_apply, pow_orderOf_eq_one]
 
@@ -372,19 +378,19 @@ private noncomputable def conjRoot (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻
   ⟨(z.fst.out : E) * r z.snd * (z.fst.out : E)⁻¹, by
     simp [π.mem_ker.mp z.fst.out.property, R.map_apply]⟩
 
-omit [Finite E] [Finite G] in
+omit [Finite E] in
 /-- Equal chosen roots have equal powers in the injective image of `j`. -/
 private lemma root_injective : Injective r :=
   fun a b h ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h])
 
-omit [Finite E] [Finite G] in
+omit [Finite E] in
 /-- For a choice of roots, the coset of `σ` has as many elements as the kernel of `π`. -/
 private lemma card_preimage_eq :
     Nat.card (π ⁻¹' {σ}) = Nat.card π.ker := by
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
-omit [Finite E] [Finite G] in
+omit [Finite E] in
 /-- For a choice of roots, `IsRootChoice.conjRoot` is injective: conjugate roots differ by an
 element of `R.rangeInKer` by `IsRootChoice.mem_range_of_conj`, and equal roots determine equal
 elements of `G`. -/
@@ -402,7 +408,6 @@ private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
   rw [R.root_injective h_root]
 
-omit [Finite G] in
 /-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
 injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
 private lemma bijective_conjRoot : Bijective R.conjRoot := by
@@ -412,7 +417,6 @@ private lemma bijective_conjRoot : Bijective R.conjRoot := by
     exact mul_le_mul_right (Finite.card_range_le _) _
   exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
-omit [Finite G] in
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
 lemma exists_conj_eq_of_map_eq {s : E} (hs : π s = σ) :
@@ -420,7 +424,6 @@ lemma exists_conj_eq_of_map_eq {s : E} (hs : π s = σ) :
   obtain ⟨⟨x, γ⟩, hc⟩ := R.bijective_conjRoot.surjective ⟨s, hs⟩
   exact ⟨x.out, γ, π.mem_ker.mp x.out.property, congrArg Subtype.val hc⟩
 
-omit [Finite G] in
 open scoped Classical in
 /-- For a choice of roots `r`, let `h` and `g` descend on the coset of `σ` to `f` and `f'` and be
 invariant under conjugation by the kernel of `π`. Then the index of the kernel times the mean of
@@ -453,7 +456,7 @@ lemma index_mul_finMean_eq_classInner {h g : E → ℂ} {f f' : G → ℂ}
       change finMean (fun _ : π.ker ⧸ R.rangeInKer ↦ classInner f f') = _
       exact finMean_const _
 
-omit [Finite E] [Finite G] in
+omit [Finite E] in
 /-- A choice of roots restricts to a subgroup `H` of `E` and its preimage `H₀` in `G`, if the
 roots of the elements of `H₀` lie in `H`. -/
 lemma restrict_subgroup (H : Subgroup E) {H₀ : Subgroup G}
@@ -467,7 +470,6 @@ lemma restrict_subgroup (H : Subgroup E) {H₀ : Subgroup G}
   obtain ⟨a, ha⟩ : ∃ a : G, j a = u := R.mem_range_of_conj u γ δ hu (congrArg Subtype.val h_conj)
   exact ⟨⟨a, h_comap.le (by simp [mem_comap, ha])⟩, Subtype.ext ha⟩
 
-omit [Finite G] in
 /-- Given a choice of roots `r`, a function `g` on `E` that is invariant under conjugation by the
 kernel of `π` descends on the coset over `σ` to `g ∘ r`. -/
 lemma descendsOnCoset_comp (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
@@ -492,7 +494,6 @@ lemma descendsOnCoset_comp (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹)
   change g s = g (r γ)
   rw [← h_s_eq, h_inv (r δ) x h_ker, R.injective h_j_eq]
 
-omit [Finite G] in
 /-- For a choice of roots `r`, the number of elements of the kernel of `π` that conjugate `r δ` to
 `r γ` is the number of `v : G` with `δ = v⁻¹ * γ * v`. -/
 private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
@@ -504,12 +505,38 @@ private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
     simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, R.root_injective.eq_iff]
 
+/-- For a choice of roots `r` and an element `s` in the coset over `σ` with `s ^ orderOf σ = j γ`,
+pairing `δ ↦ conjCount π s (r δ)` against a class function `F` on `G` gives `F γ`. By
+`conjCount_root`, the count at `r δ` is the number of `v` with `δ = v⁻¹ * γ * v`, so the pairing
+averages `F` over the conjugates of `γ`, where `F` takes the constant value `F γ`. -/
+private lemma classInner_conjCount_eq [Fintype G] [DecidableEq G] {s : E} {γ : G}
+    (hs : π s = σ) (hγ : s ^ orderOf σ = j γ) {F : G → ℂ} (hF_class : IsClassFunction F) :
+    classInner (conjCount π s ∘ r) F = F γ := by
+  have h_conj_fst (t t' x : E) (hx : π x = 1) :
+      conjCount π (x * t' * x⁻¹) t = conjCount π t' t := by
+    simpa using conjCount_conj (hx.trans π.map_one.symm).symm t' t
+  have h_count (δ : G) :
+      conjCount π s (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
+    -- `s` may be replaced by the root `r γ`
+    have h_at_root : conjCount π s (r δ) = conjCount π (r γ) (r δ) :=
+      R.descendsOnCoset_comp (g := fun t ↦ conjCount π t (r δ)) (h_conj_fst _) s γ hs hγ
+    rw [h_at_root, R.conjCount_root γ δ]
+  -- For each `v`, the indicator selects one conjugate of `γ`.
+  have h_term (v : G) :
+      finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
+        F γ / Nat.card G := by
+    have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
+    simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
+  have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
+  simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
+    ← Nat.card_eq_fintype_card, field]
+
 end IsRootChoice
 
 private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
-omit [Finite G] [Finite G'] in
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with
 choices of roots on both sides. If the class function `h` descends to `f`, and the class function
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
@@ -531,9 +558,6 @@ lemma DescendsOnCoset.induce
   have h_conj_snd (t x : E) (hx : π x = 1) :
       conjCount π s (x * t * x⁻¹) = conjCount π s t := by
     simpa using conjCount_conj (hx.trans π.map_one.symm) s t
-  have h_conj_fst (t t' x : E) (hx : π x = 1) :
-      conjCount π (x * t' * x⁻¹) t = conjCount π t' t := by
-    simpa using conjCount_conj (hx.trans π.map_one.symm).symm t' t
   -- the count vanishes off the coset of σ
   have h_coset : (fun t ↦ conj (conjCount π s (ρ t)) * h t) =
       fun t ↦ if π.comp ρ t = σ then conj (conjCount π s (ρ t)) * h t else 0 := by
@@ -558,33 +582,15 @@ lemma DescendsOnCoset.induce
     rw [h_coset]
     exact R'.index_mul_finMean_eq_classInner h_lifts h_lift
       (fun t x hx ↦ by simpa using h_conj_snd (ρ t) (ρ x) hx) fun t x _ ↦ h_class t x
-  have h_count (δ : G) :
-      conjCount π s (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-    -- `s` may be replaced by the root `r γ`
-    have h_at_root : conjCount π s (r δ) = conjCount π (r γ) (r δ) :=
-      R.descendsOnCoset_comp (g := fun t ↦ conjCount π t (r δ)) (h_conj_fst _) s γ hs hγ
-    rw [h_at_root, R.conjCount_root γ δ]
   have h_count_class : IsClassFunction (conjCount π s ∘ r) := fun γ v ↦ by
     change conjCount π s (r (v * γ * v⁻¹)) = conjCount π s (r γ)
     rw [R.map_conj, h_conj_snd _ _ (R.apply_emb_eq_one v)]
-  -- `F` is a class function, so the mean over `δ` of the count at `r δ` times `F δ` is `F γ`
-  have h_mean_count : classInner (conjCount π s ∘ r) F = F γ := by
-    -- For each `v`, the indicator selects one conjugate of `γ`.
-    have h_term (v : G) :
-        finMean (fun δ : G ↦ if δ = v⁻¹ * γ * v then F δ else 0) =
-          F γ / Nat.card G := by
-      have h_value : F (v⁻¹ * γ * v) = F γ := by simpa using hF_class γ v⁻¹
-      simp [finMean_eq, h_value, Nat.card_eq_fintype_card]
-    have h_card : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    -- Leave out `sum_boole` so the count stays a sum over the conjugators `v`.
-    simp [classInner, h_count, apply_ite conj, -sum_boole, sum_mul, finMean_sum, h_term,
-      ← Nat.card_eq_fintype_card, field]
   calc induceClassFn π ρ h s
       = classInner ((conjCount π s ∘ r) ∘ ρ₀) f := h_induce
     _ = conj (classInner f ((conjCount π s ∘ r) ∘ ρ₀)) := (conj_classInner _ _).symm
     _ = conj (classInner F (conjCount π s ∘ r)) := by rw [hF _ h_count_class]
     _ = classInner (conjCount π s ∘ r) F := conj_classInner _ _
-    _ = F γ := h_mean_count
+    _ = F γ := R.classInner_conjCount_eq hs hγ hF_class
 
 end CosetRoots
 
