@@ -237,23 +237,6 @@ lemma IsCompleteTorsionFree.bijective_one_sub_smul {E : Type} [CommRing E] [Alge
   exact TauCeti.IsDerivedComplete.of_isAdicComplete.bijective_one_sub_smul
     (Ideal.mem_span_singleton_self _) W
 
-/-- A criterion for Koszul exactness (`New.Variety.KoszulExact`) of a linear map `i` and an
-endomorphism `g` with `g ∘ i = i`: it suffices that `i` has a left inverse, that `g ∘ S - S` is
-bijective for some `S`, and that `i ∘ ρ - V = S ∘ G` for some `ρ`, `G` and some bijective `V`. -/
-lemma koszulExact_of_bijective_comp_sub {R M N : Type*} [Semiring R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] {i : M →ₗ[R] N} {g : N →ₗ[R] N} {κ ρ : N →ₗ[R] M}
-    {S G V : N →ₗ[R] N} (hκ : κ ∘ₗ i = .id) (hg : g ∘ₗ i = i) (hS : Bijective (g ∘ₗ S - S))
-    (hV : Bijective V) (hG : i ∘ₗ ρ - V = S ∘ₗ G) : KoszulExact i g := by
-  refine ⟨LeftInverse.injective (g := κ) fun x ↦ LinearMap.congr_fun hκ x,
-    fun z hz ↦ ?_, fun z ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := hV.surjective z
-    have hx : S (G x) = i (ρ x) - V x := (LinearMap.congr_fun hG x).symm
-    have hm : g (i (ρ x)) = i (ρ x) := LinearMap.congr_fun hg _
-    have hG_zero : G x = 0 := hS.injective (by simp [hx, hm, hz.eq])
-    exact ⟨ρ x, sub_eq_zero.mp (by simpa [hG_zero] using hx.symm)⟩
-  · obtain ⟨x, hx⟩ := hS.surjective z
-    exact ⟨S x, hx⟩
-
 /-- Let `B → E` be `p`-torsion-free, `p`-complete `A`-algebras, where `E` has the topological
 `B`-basis `u a * y n` (via `j`), `y n = (t - v) ^ n / n !`, `v` a unit, `u 0 = 1`. Let `p ^ 3 ∣ q`
 with `q` a unit in `K`, and let `γ` scale `v` by `q + 1` and each `u a` (`a ≠ 0`) by `η + 1` with
