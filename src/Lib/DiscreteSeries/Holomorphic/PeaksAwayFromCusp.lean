@@ -1,19 +1,11 @@
 module
 
 import TauCeti.Algebra.Star.Pi
-public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
-public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.Basic
 public import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RepresentationTheory.DiscreteSeries.TransvectionBound
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
-import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 
 /-!
 # The peaks of a bounded holomorphic form lie away from the cusps
@@ -31,14 +23,9 @@ is small deep in a cusp.
   least (A A')^(-1/2).
 
 A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·).
-For im z > -1, the transvection n(z) = 1 - p z v v^* J factors as h b, with h preserving J and
-b triangular.
-The factorization also bounds b^u and shows that it tends to 0 as im z → ∞
-(`New.Rows.exists_unitary_mul_triangular_upperHalfPlane`). So z ↦ F(g n(z))
-extends to a bounded holomorphic function of period 1 on im z > -1 that vanishes at i∞, and the
-Schwarz lemma makes F(g) too small for a peak (`New.Rows.norm_le_of_transvection_invariant`). The
-parameter is shifted by i, so that the half plane im z > -1 becomes the upper half plane and z = 0
-becomes i.
+The transvection Schwarz bound (`New.Rows.norm_le_of_transvection_invariant`, delegating to
+`TauCeti.DiscreteSeries.norm_one_le_of_transvection_invariant`) then makes F(g) too small for a
+peak.
 
 Notions from other files:
 * `New.IsPosFirstOrder`: The order o has distinct values and puts every index of sign +1 before
@@ -68,8 +55,7 @@ Saunders, Math. Comp. 28 (1974) 505-535.
 
 @[expose] public section
 
-open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugate New Space G
-  Norms.L2Operator
+open NumberField Matrix Real Finset Function Prod ComplexConjugate New Space G Norms.L2Operator
 
 namespace New.Rows
 
@@ -80,65 +66,18 @@ private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [Dec
     Q.unitaryTransvection (starRingEnd ℂ) v (-t) = 1 - t • vecMulVec v (star v) * Q := by
   simp [unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star, vecMulVec_mul, sub_eq_add_neg]
 
-/-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
-`1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
-isotropic. If `y - η = 1 - re t |v|²` with `1 < y` and `0 < η ≤ 1 / 2`, then `1 - t v v^* J = h b`
-with `h` in `USign s` (preserving `diag s`), `b` invertible and triangular for `o`
-(`IsBorelMatrix`), and `|b ^ u| ≤ exp (2 B η) / √y` (here `b ^ u` is `diagChar u b`, the product of
-the `b k k ^ u k`). -/
-lemma exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o u : n → ℤ} {B η y : ℝ} {v : n → ℂ} {t : ℂ} (ho : IsPosFirstOrder s o)
-    (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B)
-    (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) (ht : y - η = 1 - t.re * ∑ i : n, ‖v i‖ ^ 2) (hy : 1 < y)
-    (hη : 0 < η) (hη' : η ≤ 2⁻¹) :
-    ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
-      1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
-      ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
-  -- Complete squares; then bound the product of the diagonal entries, raised to the weights.
-  -- The leading minors of the Gram matrix, divided by those of `J`, move from `1` to `y - η`, the
-  -- value at the last sign `+1`, and back to `1`.
-  obtain ⟨h, b, hb_tri, hb_det, h_eq, h_norm⟩ :=
-    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le
-      ho.1 ho.2 (fun i j hi hj ↦ by simpa using hu i j hi hj) hB (by linarith) hv ht hy.le hη.le hη'
-  refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, h_norm⟩
-  simpa only [unitaryTransvection_neg_eq_sub_rankOne, signMatrix] using h_eq
+private lemma signMatrix_eq_tauCeti {n : Type} [DecidableEq n] (s : n → ℤˣ) :
+    signMatrix s = TauCeti.Fock.signMatrix s := by
+  ext i j
+  simp [signMatrix, TauCeti.Fock.signMatrix_eq_diagonal]
 
-/-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
-`J = diag s` (`signMatrix s`) multiply by adding their parameters. -/
-lemma transvection_mul {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {y : n → ℂ}
-    (a c : ℂ) (iso : star y ⬝ᵥ signMatrix s *ᵥ y = 0) :
-    (1 - a • vecMulVec y (star y) * signMatrix s) * (1 - c • vecMulVec y (star y) * signMatrix s) =
-      1 - (a + c) • vecMulVec y (star y) * signMatrix s := by
-  simpa only [← neg_add, unitaryTransvection_neg_eq_sub_rankOne] using
-    unitaryTransvection_mul_unitaryTransvection (σ := starRingEnd ℂ) iso (-a) (-c)
+private def toTauCetiUSign {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (g : USign s) :
+    TauCeti.Fock.unitaryGroup s :=
+  ⟨g.val, by simpa only [TauCeti.Fock.unitaryGroup, ← signMatrix_eq_tauCeti] using g.property⟩
 
-/-- The factorisation `exists_unitary_mul_triangular` along the upper half plane. Let the signs `1`
-of `J = diag s` come first in `o`, let the weight `u` have gap `1` and size at most `B ≥ 2` and let
-`v` be isotropic. For purely imaginary `a` with `η = im a |v|²` in `(0, 1 / 2]`, the matrix
-`1 - a (z - i) v v^* J` is `h b` (`h` preserves `J`, `b` is triangular for `o`) with
-`|b ^ u| ≤ exp (2 B η) / √(1 + im z η)`. -/
-lemma exists_unitary_mul_triangular_upperHalfPlane {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o u : n → ℤ} {B η : ℝ} {v : n → ℂ} {a : ℂ}
-    (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B)
-    (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) (ha : a.re = 0)
-    (hη_eq : η = a.im * ∑ i : n, ‖v i‖ ^ 2) (hη : 0 < η) (hη' : η ≤ 2⁻¹) (z : ℍ) :
-    ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
-      1 - (a * (z - .I)) • vecMulVec v (star v) * signMatrix s = h * b ∧
-      ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √(1 + z.im * η) := by
-  have h_re : 1 + z.im * η - η = 1 - (a * (z - .I)).re * ∑ i : n, ‖v i‖ ^ 2 := by
-    simp [ha, hη_eq, mul_sub]
-    ring
-  exact exists_unitary_mul_triangular ho hu hB hB₂ hv h_re
-    (lt_add_of_pos_right 1 (mul_pos z.im_pos hη)) hη hη'
-
-/-- The Schwarz lemma at the cusp: a holomorphic function on the upper half plane of period `1`
-that vanishes at `i∞` and is bounded by `M` is at most `M exp (-2 π)` at `i`. -/
-lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘ ofComplex) 1)
-    (f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f)
-    (f_zero : IsZeroAtImInfty f) (f_bdd : ∀ z : ℍ, ‖f z‖ ≤ M) :
-    ‖f UpperHalfPlane.I‖ ≤ M * Real.exp (-(2 * π)) := by
-  simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
-    f_zero (by simpa using f_bdd) UpperHalfPlane.I
+private def ofTauCetiUSign {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
+    (g : TauCeti.Fock.unitaryGroup s) : USign s :=
+  ⟨g.val, by simpa only [USign, U, signMatrix_eq_tauCeti] using g.property⟩
 
 /-- A peak of a bounded complex-valued function is a point where its modulus exceeds half of its
 supremum. -/
@@ -159,94 +98,37 @@ lemma exists_isPeak_of_mem_rapidOfLevel {V : Space E n s} {a : 𝓞 E} {F : G E 
   obtain ⟨_, hC⟩ := h_rapid.2.bounded
   exact exists_isPeak hC hF₀
 
-/-- For positive `η i`, the product of `c i / √(1 + im z * η i)` over a nonempty finite type tends
-to `0` as `im z → ∞`. -/
-lemma tendsto_prod_div_sqrt_atImInfty {ι : Type} [Fintype ι] [Nonempty ι] {η : ι → ℝ}
-    (c : ι → ℝ) (hη : ∀ i : ι, 0 < η i) :
-    Filter.Tendsto (fun z : ℍ ↦ ∏ i : ι, c i / √(1 + z.im * η i)) atImInfty (nhds 0) := by
-  have h_tendsto (i : ι) :
-      Filter.Tendsto (fun z : ℍ ↦ c i / √(1 + z.im * η i)) atImInfty (nhds 0) :=
-    (tendsto_sqrt_atTop.comp <| tendsto_const_nhds.add_atTop
-      (Filter.tendsto_comap.atTop_mul_const (hη i))).const_div_atTop _
-  simpa [-prod_div_distrib] using tendsto_finsetProd univ fun i _ ↦ h_tendsto i
-
-/-- Along the complexified transvection `x ζ = 1 - a (ζ - i) y y^* J`, suppose `φ` is analytic
-at `x z = h z * b z` and its value is unchanged when `h z` is replaced by `t * h z`.
-Then `φ ∘ x` is holomorphic and `1`-periodic on the upper half plane. -/
-private lemma periodic_and_mdifferentiable_transvection
-    {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
-    {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ} {t : GInf E s}
-    (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
-    (t_eq : ∀ w : InfinitePlace E,
-      ((t w : USign s) : Matrix n n ℂ) =
-        1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
-    (h : ℍ → InfinitePlace E → USign s) (b : ℍ → InfinitePlace E → Matrix n n ℂ)
-    (x_eq : ∀ (z : ℍ) w, 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) *
-      signMatrix s = h z w * b z w)
-    (φ_shift_eq : ∀ z : ℍ,
-      φ (fun w ↦ ((t * h z) w : USign s) * b z w) =
-        φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w))
-    (φ_an : ∀ z : ℍ, AnalyticAt ℂ φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w)) :
-    let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ :=
-      1 - (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
-    Periodic ((fun z : ℍ ↦ φ (x z)) ∘ ofComplex) 1 ∧
-      MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ)
-        (fun z : ℍ ↦ φ (x z)) := by
-  intro x
-  have x_add (ζ : ℂ) (w : InfinitePlace E) : t w * x ζ w = x (ζ + 1) w := by
-    simp only [t_eq, x, transvection_mul _ _ (iso w)]
-    ring_nf
-  refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) ?_, fun z ↦ ?_⟩
-  · -- The factorizations of `x (z + 1) = t * x z` and `x z` give the same value of `φ`.
-    intro z
-    have x_shift : x ((z : ℂ) + 1) = fun w ↦ ((t * h z) w : USign s) * b z w := funext fun w ↦ by
-      rw [← x_add, show x z w = (h z w : Matrix n n ℂ) * b z w from x_eq z w]
-      simp [mul_assoc]
-    simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), x_shift,
-      φ_shift_eq] using (congrArg φ (funext (x_eq z))).symm
-  · have φ_analytic : AnalyticAt ℂ φ (x z) := by
-      rw [show x z = fun w ↦ (h z w : Matrix n n ℂ) * b z w from funext (x_eq z)]
-      exact φ_an z
-    exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
-      z.mdifferentiable_coe
-
-/-- If `f : ℍ → ℂ` satisfies `‖f z‖ ≤ C * ∏ w, exp (2 A η w) / √(1 + z.im * η w)` with
-`0 < C`, `0 < η w` for every infinite place `w`, and `A * ∑ w, η w ≤ 1`, then `‖f z‖ ≤ C * exp 2`
-for all `z : ℍ` and `f` vanishes at `i∞` (`IsZeroAtImInfty`). -/
-private lemma bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le {f : ℍ → ℂ} {A C : ℝ}
-    {η : InfinitePlace E → ℝ} (C_pos : 0 < C) (η_pos : ∀ w : InfinitePlace E, 0 < η w)
-    (η_sum : A * ∑ w : InfinitePlace E, η w ≤ 1)
-    (f_le : ∀ z : ℍ, ‖f z‖ ≤ C * ∏ w : InfinitePlace E, (2 * A * η w).exp / √(1 + z.im * η w)) :
-    (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f := by
-  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
-  refine ⟨fun z ↦ ?_, ?_⟩
-  · grw [f_le, ← mul_pos z.im_pos (η_pos _)]
-    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
-  · refine squeeze_zero_norm f_le ?_
-    simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
+private lemma toTauCeti_isHolOfWeight {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
+    {F : GInf E s → ℂ} (hF : IsHolOfWeight s o u F) :
+    TauCeti.DiscreteSeries.IsHolOfWeight s o u (fun g ↦ F (fun w ↦ ofTauCetiUSign (g w))) := by
+  obtain ⟨F', hF'⟩ := hF
+  let e : (InfinitePlace E → n → n → ℂ) ≃L[ℂ] (InfinitePlace E → Matrix n n ℂ) :=
+    (LinearEquiv.piCongrRight fun _ ↦ Matrix.ofLinearEquiv ℂ).toContinuousLinearEquiv
+  rw [TauCeti.DiscreteSeries.isHolOfWeight_one_iff]
+  refine ⟨F', fun h b ↦ ?_⟩
+  have hb (w : InfinitePlace E) : IsBorelMatrix o ((b w : GL n ℂ) : Matrix n n ℂ) :=
+    ⟨TauCeti.mem_blockTriangularGroup_iff.1 (b w).property, GeneralLinearGroup.det_ne_zero _⟩
+  obtain ⟨han, heq⟩ := hF' (fun w ↦ ofTauCetiUSign (h w)) (fun w ↦ (b w : GL n ℂ)) hb (by simp)
+  refine ⟨han.comp (e.toContinuousLinearMap.analyticAt _), ?_⟩
+  simpa only [ofTauCetiUSign, Matrix.diagChar_def, diagChar] using heq
 
 /-- The analytic part of `IsPeak.le_firstMinimum`. Let the order `o` put the signs `+1` first. Let
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
 Let `u` have gap `1` (`u w i + 1 ≤ u w j` whenever `s i = 1`, `s j = -1`) and entries in `[-A, A]`,
 `A ≥ 2`. Let `F` be bounded by `C > 0` and left invariant under `t`, which at each place is the
-transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imaginary and
-`J = diag s`. If the sizes `η w = im (a w) |y w|²` are positive and `A ∑ η ≤ 1`, then
-`|F 1| ≤ C exp (2 - 2 π)`.
-
-The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
-`1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
-bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`.
+transvection `1 - a y y^* J` along an isotropic vector `y`, with `J = diag s`. If the sizes
+`η w = im (a w) |y w|²` are positive and `A ∑ η ≤ 1`, then `|F 1| ≤ C exp (2 - 2 π)`.
 
 The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
-(Theorem 1.2 (Semihull Theorem))][poor-yuen2000]. -/
+(Theorem 1.2 (Semihull Theorem))][poor-yuen2000], delegating to
+`TauCeti.DiscreteSeries.norm_one_le_of_transvection_invariant`. -/
 lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
     (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A)
     (h_hol : IsHolOfWeight s o u F) (le_sup : ∀ h : GInf E s, ‖F h‖ ≤ C) (C_pos : 0 < C)
-    (re_eq : ∀ w : InfinitePlace E, (a w).re = 0)
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
     (η_pos : ∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖y w i‖ ^ 2)
     (η_sum : A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖y w i‖ ^ 2 ≤ 1)
@@ -255,45 +137,21 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
         1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
     (t_fix : ∀ h : GInf E s, F (t * h) = F h) :
     ‖F 1‖ ≤ C * exp (2 + -(2 * π)) := by
-  -- Along the one-parameter group of `t`, `F` continues to a periodic holomorphic function `f` on
-  -- the upper half plane that vanishes at `i∞`; apply the Schwarz lemma at `i`.
-  -- `x ζ` is the point `ζ - i` of the one-parameter group, so `1 = x i` and `t = x (1 + i)`
-  let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ := 1 -
-    (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
-  let η (w : InfinitePlace E) : ℝ := (a w).im * ∑ i, ‖y w i‖ ^ 2
-  have η_le (w : InfinitePlace E) : η w ≤ 2⁻¹ := by
-    nlinarith [single_le_sum (fun w _ ↦ (η_pos w).le) (mem_univ w), η_pos w]
-  -- factor `x z` as an element of `USign s` times a triangular matrix
-  have factor (z : ℍ) (w : InfinitePlace E) :
-      ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧ x z w = h * b ∧
-        ‖diagChar (u w) b‖ ≤ (2 * A * η w).exp / √(1 + z.im * η w) :=
-    exists_unitary_mul_triangular_upperHalfPlane ho (h_gap w) (h_wt w) hA (iso w) (re_eq w) rfl
-      (η_pos w) (η_le w) z
-  choose h b b_tri x_eq b_le using factor
-  -- `φ` is the holomorphic extension of `F`
-  obtain ⟨φ, hφ⟩ := h_hol
-  have φ_eq (h : InfinitePlace E → USign s) (b : InfinitePlace E → Matrix n n ℂ)
-      (hb : ∀ w, IsBorelMatrix o (b w)) :
-      φ (fun w ↦ h w * b w) = (∏ w, diagChar (u w) (b w)) * F h := (hφ h b hb (by simp)).2
-  let f (z : ℍ) : ℂ := φ (x z)
-  have f_I : f .I = F 1 := by
-    simpa [f, x, diagChar, IsBorelMatrix, blockTriangular_one, mk_one_one] using φ_eq 1 1
-  have f_eq (z : ℍ) : f z = (∏ w, diagChar (u w) (b z w)) * F (h z) :=
-    (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z))
-  have f_le (z : ℍ) : ‖f z‖ ≤ C * ∏ w, (2 * A * η w).exp / √(1 + z.im * η w) := by
-    rw [f_eq, norm_mul, norm_prod, mul_comm]
-    gcongr with w
-    exacts [le_sup _, b_le z w]
-  obtain ⟨f_bdd, f_zero⟩ : (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f :=
-    bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
-  -- periodicity and holomorphy along the complexified transvection
-  obtain ⟨f_per, f_hol⟩ :=
-    periodic_and_mdifferentiable_transvection iso t_eq h b x_eq
-      (fun z ↦ by rw [φ_eq _ _ (b_tri z), φ_eq _ _ (b_tri z), t_fix])
-      fun z ↦ (hφ _ _ (b_tri z) (by simp)).1
-  -- the Schwarz lemma with the bound `C * e ^ 2`
-  rw [← f_I, exp_add, ← mul_assoc]
-  exact norm_I_le_of_periodic f_per f_hol f_zero f_bdd
+  have hη_le (w : InfinitePlace E) : (a w).im * ∑ i, ‖y w i‖ ^ 2 ≤ 2⁻¹ := by
+    nlinarith [single_le_sum (fun v _ ↦ (η_pos v).le) (mem_univ w), η_pos w]
+  have hbound := TauCeti.DiscreteSeries.norm_one_le_of_transvection_invariant
+    (t := fun w ↦ toTauCetiUSign (t w))
+    (TauCeti.DiscreteSeries.isPosFirstOrder_iff.2 ho)
+    (fun w ↦ TauCeti.DiscreteSeries.hasHolGap_iff.2 (h_gap w))
+    h_wt (toTauCeti_isHolOfWeight h_hol) (fun h ↦ le_sup _)
+    (fun w ↦ by simpa only [← signMatrix_eq_tauCeti] using iso w)
+    (fun w ↦ (η_pos w).le) hη_le ⟨Classical.choice inferInstance, η_pos _⟩
+    (fun w ↦ by
+      simpa only [toTauCetiUSign, ← signMatrix_eq_tauCeti,
+        unitaryTransvection_neg_eq_sub_rankOne] using t_eq w)
+    (fun h ↦ t_fix (fun w ↦ ofTauCetiUSign (h w)))
+  refine hbound.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) C_pos.le)
+  linarith
 
 /-- Let `m = 1 - p Y Y^* S`, with `Y` the adelic coordinates of a rational vector `y` and
 `S = stdForm E s` the diagonal form of signs, preserve `S`. Then the element `ofMatrix m hm` of the
@@ -359,8 +217,8 @@ a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is le
 rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` is
 positive, `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
 `(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
-`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
-scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
+`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, scalars
+`a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
 `signMatrix s` such that `0 < (a w).im * ∑ i, ‖v w i‖ ^ 2` at each `w`,
 `A * ∑ w, (a w).im * ∑ i, ‖v w i‖ ^ 2 ≤ 1`, each `t w` equals
 `1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s`, and `F (g * (t * h, 1)) = F (g * (h, 1))`
@@ -374,7 +232,6 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
     (hy : y ∈ (V.move g).baseLattice) (hy₀ : y ≠ 0)
     (short : ‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹) :
     ∃ (t : GInf E s) (a : InfinitePlace E → ℂ) (v : InfinitePlace E → n → ℂ),
-      (∀ w : InfinitePlace E, (a w).re = 0) ∧
       (∀ w : InfinitePlace E, star (v w) ⬝ᵥ signMatrix s *ᵥ v w = 0) ∧
       (∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖v w i‖ ^ 2) ∧
       A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖v w i‖ ^ 2 ≤ 1 ∧
@@ -399,8 +256,6 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
           simp [← t_split, mul_assoc]
       _ = F (g * (h, 1) * (1, t.2⁻¹)) := h_rat _ t_rat _
       _ = F (g * (h, 1)) := h_level _ (inv_mem t_cong) _
-  have re_eq (w : InfinitePlace E) : (Φ w p.val).re = 0 := self_eq_neg.1 <| by
-    simpa [coe_star_ringOfIntegers] using congr_arg (fun q : 𝓞 E ↦ (Φ w q.val).re) hp
   have iso_inf (w : InfinitePlace E) :
       star (fun i ↦ (Y i).1 w) ⬝ᵥ signMatrix s *ᵥ (fun i ↦ (Y i).1 w) = 0 := by
     simp [← stdForm_dotProduct_fst, iso]
@@ -413,7 +268,7 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
   exact ⟨t.1, fun w ↦ Φ w p.val, fun w i ↦ (Y i).1 w,
-    re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩
+    iso_inf, size_pos, size_sum, t_eq, t_fix⟩
 
 end New.Rows
 
@@ -448,12 +303,12 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
     inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
   refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
   by_contra! short
-  obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
+  obtain ⟨_, _, _, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
     exists_transvection_of_short_baseLattice (by linarith) le_one hp hp_im h_rat
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+      (fun _ ↦ le_sup _) C_pos iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]
