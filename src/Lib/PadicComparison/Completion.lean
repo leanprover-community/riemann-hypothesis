@@ -293,13 +293,6 @@ lemma isCompletionBijective_completion :
     IsCompletionBijective p (toAlgHom S B (PrincipalCompletion B p)).toLinearMap :=
   .of_dvd_sub_of_pow_dvd _ exists_dvd_sub_algebraMap fun _ _ ↦ pow_dvd_iff.mp
 
-/-- If `j : X → E` is bijective on the `p`-adic completions, every linear map from `X` to a
-`p`-adically complete module extends uniquely along `j`. -/
-lemma IsCompletionBijective.linearMap_comp_bijective {j : X →ₗ[W] E}
-    (h_bij : IsCompletionBijective p j) [Module W Y] [IsAdicComplete (span {(p : W)}) Y] :
-    Bijective fun f : E →ₗ[W] Y ↦ f ∘ₗ j := by
-  exact AdicCompletion.bijective_comp_of_map_bijective h_bij
-
 /-- A reduction modulo `p` of the `p`-adic completion of `B` restricts to a reduction modulo `p`
 of `B`. -/
 lemma IsReductionMod.comp_algebraMap {q : PrincipalCompletion B p →+ X}
