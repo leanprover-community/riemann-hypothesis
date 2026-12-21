@@ -964,12 +964,20 @@ lemma degreePart_ratCoordMatrix_mul {d : ℤ} (hd : 0 < d) {u u' : G E ε}
     Y.degreePart_one hd.ne', zero_add, sub_zero]
 
 omit [Fintype X] [Fintype X'] in
+/-- A nonzero entry of `Y.stringMap Y'` joins string vectors with the same index `i`. Their grades
+are `s - 1 - 2 i` in the source and `s - 2 - 2 i` in the target. -/
+lemma isRight_and_gradeOf_eq_of_stringMap_ne_zero {b : ι'} {a : ι} (h : Y.stringMap Y' b a ≠ 0) :
+    (Y'.indexEquiv.symm b).isRight ∧ (Y.indexEquiv.symm a).isRight ∧
+      Y'.gradeOf b = Y.gradeOf a + -1 := by
+  obtain ⟨x | b, rfl⟩ := Y'.indexEquiv.surjective b <;>
+    obtain ⟨y | a, rfl⟩ := Y.indexEquiv.surjective a <;> simp [stringMap] at h
+  simp [gradeOf]
+  omega
+
+omit [Fintype X] [Fintype X'] in
 /-- For s' = s − 1, the map T = `New.Grading.stringMap` lowers weights by at most 1. -/
-lemma hasDegreeGe_neg_one_stringMap : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) (Y.stringMap Y') := by
-  -- The only entries of T are between string vectors with the same number a, of weights
-  -- s - 1 - 2 a and s - 2 - 2 a.
-  simp [reindex_equiv Y.indexEquiv, reindex_equiv Y'.indexEquiv, HasDegreeGe, stringMap]
-  lia
+lemma hasDegreeGe_neg_one_stringMap : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) (Y.stringMap Y') :=
+  fun _ _ hlt ↦ by_contra fun h ↦ hlt.ne (Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h).2.2
 
 /-- Let s' = s − 1. For g in `New.Grading.besselGroup` of Y and δ in that of Y', the map δTg − T has
 degree at least 0, where T = `New.Grading.stringMap` and δ, g are read in rational coordinates. -/
@@ -977,36 +985,21 @@ lemma hasDegreeGe_zero_mul_stringMap_mul_sub {g : G E ε} {δ : G E ε'}
     (hg : g ∈ Y.besselGroup) (hδ : δ ∈ Y'.besselGroup) :
     HasDegreeGe Y'.gradeOf Y.gradeOf 0
       (V'.ratCoordMatrix δ * (Y.stringMap Y' * V.ratCoordMatrix g) - Y.stringMap Y') := by
-  -- δTg - T = (δ - 1)Tg + T(g - 1). Here T lowers weights by at most 1 and links only the strings,
+  -- δTg - T = (δ - 1)Tg + T(g - 1). Here T lowers weights by 1 and links only the strings,
   -- and a string entry of δ - 1 or g - 1 raises weights by at least 1.
   set T : Matrix ι' ι (𝔸 E) := Y.stringMap Y'
-  have hT : HasDegreeGe Y'.gradeOf Y.gradeOf (-1) T := Y.hasDegreeGe_neg_one_stringMap
-  have hT_string (b : ι') (a : ι) (h_ne : T b a ≠ 0) :
-      (Y'.indexEquiv.symm b).isRight ∧ (Y.indexEquiv.symm a).isRight := by
-    obtain ⟨x | b, rfl⟩ := Y'.indexEquiv.surjective b <;>
-      obtain ⟨y | a, rfl⟩ := Y.indexEquiv.surjective a
-    · simp [T, stringMap] at h_ne
-    · simp [T, stringMap] at h_ne
-    · simp [T, stringMap] at h_ne
-    · simp only [Equiv.symm_apply_apply, Sum.isRight_inr, and_self]
   have h_left : HasDegreeGe Y'.gradeOf Y.gradeOf 0 ((V'.ratCoordMatrix δ - 1) * T) := by
-    refine fun b a hlt ↦ Finset.sum_eq_zero fun y _ ↦ by_contra fun h_ne ↦ ?_
-    have hTy : T y a ≠ 0 := right_ne_zero_of_mul h_ne
-    have h_deg : ¬Y'.gradeOf y < Y.gradeOf a + -1 := mt (hT y a) hTy
-    have hy : Y'.gradeOf b ≤ Y'.gradeOf y := by omega
-    exact left_ne_zero_of_mul h_ne <| by
-      dsimp only
-      rw [Matrix.sub_apply, Y'.mem_besselGroup_iff.1 hδ b y hy (.inr (hT_string y a hTy).1),
-        sub_self]
+    refine fun b a hlt ↦ Finset.sum_eq_zero fun y _ ↦ ?_
+    by_cases h : T y a = 0
+    · simp [h]
+    obtain ⟨hy, -, h_grade⟩ := Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h
+    simp [Y'.mem_besselGroup_iff.1 hδ b y (by omega) (.inr hy)]
   have h_right : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (T * (V.ratCoordMatrix g - 1)) := by
-    refine fun b a hlt ↦ Finset.sum_eq_zero fun z _ ↦ by_contra fun h_ne ↦ ?_
-    have hTz : T b z ≠ 0 := left_ne_zero_of_mul h_ne
-    have h_deg : ¬Y'.gradeOf b < Y.gradeOf z + -1 := mt (hT b z) hTz
-    have hz : Y.gradeOf z ≤ Y.gradeOf a := by omega
-    exact right_ne_zero_of_mul h_ne <| by
-      dsimp only
-      rw [Matrix.sub_apply, Y.mem_besselGroup_iff.1 hg z a hz (.inl (hT_string b z hTz).2),
-        sub_self]
+    refine fun b a hlt ↦ Finset.sum_eq_zero fun z _ ↦ ?_
+    by_cases h : T b z = 0
+    · simp [h]
+    obtain ⟨-, hz, h_grade⟩ := Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h
+    simp [Y.mem_besselGroup_iff.1 hg z a (by omega) (.inl hz)]
   have h_split : V'.ratCoordMatrix δ * (T * V.ratCoordMatrix g) - T =
       (V'.ratCoordMatrix δ - 1) * T * V.ratCoordMatrix g + T * (V.ratCoordMatrix g - 1) := by
     simp [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]

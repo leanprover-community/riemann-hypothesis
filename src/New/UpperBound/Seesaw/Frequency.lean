@@ -96,14 +96,8 @@ homogeneous of degree `-1`: its entry `(p, q)` vanishes unless the grade of `p` 
 that of `q`. -/
 lemma stringMap_eq_zero_of_gradeOf_ne {p : ι'} {q : ι} (h_grade : Y'.gradeOf p ≠ Y.gradeOf q + -1) :
     Y.stringMap Y' p q = 0 := by
-  obtain ⟨b | b, rfl⟩ := Y'.indexEquiv.surjective p
-  · obtain ⟨a | a, rfl⟩ := Y.indexEquiv.surjective q <;> simp [stringMap]
-  obtain ⟨a | a, rfl⟩ := Y.indexEquiv.surjective q
-  · simp [stringMap]
-  have h_ne : b.val ≠ a.val := by
-    simp only [gradeOf, Equiv.symm_apply_apply, Sum.elim_inr] at h_grade
-    omega
-  simp [stringMap, h_ne]
+  by_contra h
+  exact h_grade (Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h).2.2
 
 /-- The grade-zero block is finite since it embeds into the full basis. -/
 private noncomputable abbrev gradeZeroFintype (Y : Grading V N X s) : Fintype X :=
