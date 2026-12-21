@@ -213,13 +213,12 @@ def shaOdd : Submodule Λ (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : Λ)) wher
     exact ⟨fun g hg ↦ by simp [hz_local g hg], fun he g ↦ by simp [hz_odd he g],
       Submodule.smul_mem _ c hz_sel⟩
 
+variable {ℓ E Λ e ν} in
 /-- `z` lies in `shaOdd ℓ E Λ e ν` exactly when `z` vanishes on `shaLocalSet ℓ E e`, `z` is odd
 under `conjGal` if `e ≠ 0`, and `z` lies in the Selmer module of `Λ(-e)` unramified outside the
 places above `ℓ`, with no further relations. Here `shaLocalSet` holds the local elements above `ℓ`,
 `conjGal g = c g c` for complex conjugation `c`, and `QuotSpan a` is the quotient by `a`. -/
-lemma mem_shaOdd {ℓ : ℕ} [Fact ℓ.Prime] {E : Type} [Field E] [EmbeddedNumberField E]
-    [NumberField.IsCMField E] {Λ : Type} [CommRing Λ] [Algebra ℤ_[ℓ] Λ] {e ν : ℕ}
-    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : Λ)} :
+lemma mem_shaOdd {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : Λ)} :
     z ∈ shaOdd ℓ E Λ e ν ↔
       (∀ g ∈ shaLocalSet ℓ E e, z g = 0) ∧
       (e ≠ 0 → ∀ g : Gal(Ω/E), z (conjGal g) = -z g) ∧
