@@ -195,7 +195,7 @@ lemma injective_aeval_of_isNoetherNormalization {A : Type} [Field k] [CommRing A
 constant term. If an open `V` contains `η`, then for some `q`, every field point `x` of `Y` lies in
 `V` when its `L`-coordinates `v` lie on the cone of `κ ∘ w` (homogeneous polynomials vanishing at
 `κ ∘ w` vanish at `v`) and satisfy `Λ v = [1 : q]`. -/
-lemma exists_fiber_mem_of_isOpenSubfunctor [Field k] [CharZero k] [Algebra R.carrier k]
+lemma exists_fiber_mem_of_isOpenSubfunctor [Field k] [Infinite k] [Algebra R.carrier k]
     [Finite ι] [Fact (L.IsProjEmbedding Y.hom)] {A : CommAlg k} [Field F] [Algebra k F]
     {κ : A ⟶ of k F} (hκ : Function.Injective κ) {w : ι → A}
     {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1} (hw₁ : evalForms Λ w 0 = 1)
