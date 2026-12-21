@@ -1,8 +1,5 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.GroupTheory.Nilpotent
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.ClassField.LocalDuality.CrystallineDuality
 public import Lib.PadicHodge.ArtinSchreierSequence
