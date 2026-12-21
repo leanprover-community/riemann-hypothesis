@@ -1,16 +1,9 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Measure.RegularityCompacts
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Topology.Separation.CompletelyRegular
-import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Convolution.Pointwise
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bessel.Basic
 
 /-!
@@ -360,22 +353,10 @@ theorem continuous_of_inner_eq {w : G → E} {k : G → ℂ} (hk : Continuous k)
   fun_prop
 
 omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] in
-/-- An idempotent kernel is bounded by the square of its `L²` norm. -/
+/-- An idempotent kernel is bounded by its norm at the identity. -/
 private lemma IsIdempotentKernel.isBoundedMeasurable (hψ : IsIdempotentKernel ψ) :
-    IsBoundedMeasurable ψ := by
-  let f (z : G) : ℝ := ‖ψ z‖ ^ 2
-  have hf : Integrable f := hψ.memLp_two.norm.integrable_sq
-  refine ⟨hψ.continuous.stronglyMeasurable, ∫ z, f z, fun y ↦ ?_⟩
-  have h_bound : ‖∫ z, ψ z * ψ (z⁻¹ * y)‖ ≤ ∫ z, (f z + f (y⁻¹ * z)) / 2 := by
-    refine norm_integral_le_of_norm_le ((hf.add (hf.comp_mul_left y⁻¹)).div_const 2)
-      (.of_forall fun z ↦ ?_)
-    have h_inv : (z⁻¹ * y)⁻¹ = y⁻¹ * z := by simp
-    simp only [f, norm_mul, ← h_inv, hψ.apply_inv, Complex.norm_conj]
-    rw [le_div_iff₀' (by norm_num), ← mul_assoc]
-    exact two_mul_le_add_sq ..
-  rw [hψ.convolution_self, integral_div, integral_add hf (hf.comp_mul_left y⁻¹),
-    integral_mul_left_eq_self f y⁻¹, add_div, add_halves] at h_bound
-  exact h_bound
+    IsBoundedMeasurable ψ :=
+  ⟨hψ.continuous.stronglyMeasurable, ‖ψ 1‖, hψ.norm_apply_le⟩
 
 /-- Schur's orthogonality relation on `G`: if `ψ` is an idempotent kernel with `ψ 1 = d` and
 `x` is integrable with `ψ * x = x`, then `∫ x (a⁻¹ g) * conj (x (b⁻¹ g)) dg` is
