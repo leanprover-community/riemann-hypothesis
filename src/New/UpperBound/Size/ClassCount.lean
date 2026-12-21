@@ -41,15 +41,21 @@ namespace New.Space
 
 attribute [local instance 2000] New.instStarRing𝔸f
 
+section
+
+variable (E : Type) [Field E] [CMType E]
+
 /-- Both definitions extend field conjugation continuously to the finite adeles. -/
-private lemma finiteAdeleConj_eq (E : Type) [Field E] [CMType E] :
+private lemma finiteAdeleConj_eq :
     ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
   refine adeleMap_eq_of_continuous (starRingEnd E) _ ?_ IsCMField.finiteAdeleConj_algebraMap
   rw [IsCMField.finiteAdeleConj_def]
   fun_prop
 
+variable (n : Type) [Fintype n] [DecidableEq n]
+
 /-- The same conjugation gives the same unitary group of the identity form. -/
-private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
+private lemma stdFiniteGroup_eq :
     U (1 : Matrix n n (𝔸f E)) = TauCeti.finiteAdelicUnitaryGroup E n := by
   ext g
   rw [mem_unitaryGroupOf_iff, Matrix.mul_one, Matrix.star_eq_conjTranspose, Matrix.conjTranspose]
@@ -60,14 +66,13 @@ private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [D
 
 /-- The isomorphism between the local finite adelic unitary group `Gf E n` and Tau Ceti's
 `TauCeti.finiteAdelicUnitaryGroup E n`. -/
-private def stdFiniteGroupEquiv (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
+private def stdFiniteGroupEquiv :
     Gf E n ≃* TauCeti.finiteAdelicUnitaryGroup E n :=
   MulEquiv.subgroupCongr (stdFiniteGroup_eq E n)
 
 /-- Under `stdFiniteGroupEquiv E n`, the rational points `(stdSpace E n).Γf` map onto
 `(TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints`. -/
-private lemma map_stdSpace_Γf_eq_finiteRationalPoints (E n : Type) [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] :
+private lemma map_stdSpace_Γf_eq_finiteRationalPoints :
     Subgroup.map (stdFiniteGroupEquiv E n).toMonoidHom (stdSpace E n).Γf =
       (TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints := by
   ext g
@@ -88,7 +93,7 @@ private lemma map_stdSpace_Γf_eq_finiteRationalPoints (E n : Type) [Field E] [C
 
 /-- The genus of the standard Hermitian space has the same double cosets in both descriptions:
 the identification preserves its rational points and its integral level. -/
-private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
+private def stdClassesEquivGenus :
     StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
       ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints :
         Set (TauCeti.finiteAdelicUnitaryGroup E n)) (TauCeti.integralAdelicUnitaryGroup E n) := by
@@ -97,6 +102,8 @@ private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [
   · ext g
     exact (Subgroup.mem_map_equiv (f := stdFiniteGroupEquiv E n)).trans
       (mem_stdLevel.trans TauCeti.mem_integralAdelicUnitaryGroup_iff.symm)
+
+end
 
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
