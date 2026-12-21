@@ -537,6 +537,42 @@ variable {Φ : Type} [Fintype Φ] [DecidableEq Φ] {n N : Φ → Type} [∀ τ :
   [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (N τ)] [∀ τ : Φ, DecidableEq (N τ)]
   (ι : ∀ τ : Φ, n τ ⊕ Unit ≃ N τ) {κ₀ γ κ' : Φ → ℕ → ℕ}
 
+/-- If `T` intertwines `schur (γ + κ') (blockScalar ι g 1)` with `schur κ₀ g` up to the
+determinant factor `∏ τ, (g τ).det ^ κ' τ (rankAt n τ)`, then its `weylGramOver`-adjoint `C`
+satisfies the dual intertwining relation `schur (γ + κ') (blockScalar ι g 1) * C = det • (C *
+schur κ₀ g)`. -/
+private lemma schur_blockScalar_mul_adjoint_eq
+    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ}
+    {C : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily n κ₀) ℂ}
+    (hGC : weylGramOver * C = Tᵀ * weylGramOver)
+    (hT_block : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
+      T * schur (γ + κ') (blockScalar ι g 1) =
+        (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T))
+    (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
+    schur (γ + κ') (blockScalar ι g 1) * C =
+      (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
+  let G : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily N (γ + κ')) ℂ := weylGramOver
+  have hG_det : IsUnit G.det := (isUnit_iff_isUnit_det G).1 weylGramOver_posDef.isUnit
+  have h_tr : (fun τ : Φ ↦ (blockScalar ι g 1 τ)ᵀ) = blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1 := by
+    funext τ
+    simp [blockScalar, fromBlocks_transpose]
+  have h_cancel : G * (schur (γ + κ') (blockScalar ι g 1) * C) =
+      G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
+    calc G * (schur (γ + κ') (blockScalar ι g 1) * C)
+      _ = (T * schur (γ + κ') (blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1))ᵀ * weylGramOver := by
+        rw [← Matrix.mul_assoc, weylGramOver_mul_schur, h_tr, Matrix.mul_assoc, hGC,
+          ← Matrix.mul_assoc, transpose_mul]
+      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (Tᵀ * (weylGramOver * schur κ₀ g)) := by
+        rw [hT_block, weylGramOver_mul_schur]
+        simp only [transpose_smul, transpose_mul, Matrix.smul_mul, Matrix.mul_assoc, det_transpose]
+      _ = G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
+        rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
+  calc schur (γ + κ') (blockScalar ι g 1) * C
+    _ = G⁻¹ * (G * (schur (γ + κ') (blockScalar ι g 1) * C)) :=
+      (nonsing_inv_mul_cancel_left _ _ hG_det).symm
+    _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
+      rw [h_cancel, nonsing_inv_mul_cancel_left _ _ hG_det]
+
 /-- The `weylGramOver`-adjoint `C` of a block-equivariant matrix `T` satisfies the dual
 equivariance, so `T * C` commutes with `schur κ₀` and is a scalar multiple of the identity. -/
 private lemma exists_adjoint_mul_eq_smul_one
@@ -546,49 +582,22 @@ private lemma exists_adjoint_mul_eq_smul_one
         (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T)) :
     ∃ (C : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily n κ₀) ℂ) (m : ℂ),
       weylGramOver * C = Tᵀ * weylGramOver ∧ T * C = m • 1 := by
-  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ,
-      G₀ = weylGramOver := ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily N (γ + κ')) ℂ,
-      G = weylGramOver := ⟨_, rfl⟩
-  have hG_det : IsUnit G.det := (isUnit_iff_isUnit_det G).1 (hG ▸ weylGramOver_posDef).isUnit
+  let G : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily N (γ + κ')) ℂ := weylGramOver
+  have hG_det : IsUnit G.det := (isUnit_iff_isUnit_det G).1 weylGramOver_posDef.isUnit
   obtain ⟨C, hGC⟩ : ∃ C : Matrix (WeylIndexFamily N (γ + κ')) (WeylIndexFamily n κ₀) ℂ,
-      G * C = Tᵀ * G₀ :=
-    ⟨G⁻¹ * (Tᵀ * G₀), mul_nonsing_inv_cancel_left _ _ hG_det⟩
-  -- `schur (γ + κ') (diag(g, 1)) * C = det • (C * schur κ₀ g)`: the adjoint of the equivariance.
-  have h_adj (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
-      schur (γ + κ') (blockScalar ι g 1) * C =
-        (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
-    have h_tr : (fun τ : Φ ↦ (blockScalar ι g 1 τ)ᵀ) = blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1 := by
-      funext τ
-      simp [blockScalar, fromBlocks_transpose]
-    have h_cancel : G * (schur (γ + κ') (blockScalar ι g 1) * C) =
-        G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
-      calc G * (schur (γ + κ') (blockScalar ι g 1) * C)
-        _ = (T * schur (γ + κ') (blockScalar ι (fun τ : Φ ↦ (g τ)ᵀ) 1))ᵀ * G₀ := by
-          rw [← Matrix.mul_assoc, hG, weylGramOver_mul_schur, ← hG, h_tr, Matrix.mul_assoc, hGC,
-            ← Matrix.mul_assoc, transpose_mul]
-        _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (Tᵀ * (G₀ * schur κ₀ g)) := by
-          rw [hT_block, hG₀, weylGramOver_mul_schur]
-          simp only [transpose_smul, transpose_mul, Matrix.smul_mul, Matrix.mul_assoc,
-            det_transpose]
-        _ = G * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) := by
-          rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
-    calc schur (γ + κ') (blockScalar ι g 1) * C
-      _ = G⁻¹ * (G * (schur (γ + κ') (blockScalar ι g 1) * C)) :=
-        (nonsing_inv_mul_cancel_left _ _ hG_det).symm
-      _ = (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g) := by
-        rw [h_cancel, nonsing_inv_mul_cancel_left _ _ hG_det]
+      weylGramOver * C = Tᵀ * weylGramOver :=
+    ⟨G⁻¹ * (Tᵀ * weylGramOver), mul_nonsing_inv_cancel_left _ _ hG_det⟩
   obtain ⟨m, hm⟩ := mem_range_scalar_of_commute_schur (T := T * C) fun g hg ↦ by
     have h_det : (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (det_ne_zero_of_left_inverse (hg τ))
     have h_left : T * ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (C * schur κ₀ g)) =
         (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (schur κ₀ g * T) * C := by
-      rw [← h_adj g, ← Matrix.mul_assoc, hT_block]
+      rw [← schur_blockScalar_mul_adjoint_eq ι hGC hT_block g, ← Matrix.mul_assoc, hT_block]
     have h_smul : (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (T * C * schur κ₀ g) =
         (∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • (schur κ₀ g * (T * C)) := by
       rw [Matrix.mul_assoc T C, ← Matrix.mul_smul T, h_left, Matrix.smul_mul, Matrix.mul_assoc]
     exact smul_right_injective _ h_det h_smul
-  refine ⟨C, m, by rwa [← hG, ← hG₀], ?_⟩
+  refine ⟨C, m, hGC, ?_⟩
   rw [← hm, scalar_apply, smul_one_eq_diagonal]
 
 /-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
