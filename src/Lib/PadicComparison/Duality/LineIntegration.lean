@@ -2,6 +2,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Final.Type
 public import Lib.Cohomology.ProjectiveLine.ChernClass
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.TopPoints
 
 /-!
 # Integration over ℙ¹, compared cohomology theories, and moving kernel classes in (ℙ¹)^d
@@ -187,37 +188,6 @@ namespace IdealFamily
 
 variable {X : TestOver A ⥤ Type 1} (I : IdealFamily (ringOf (elementsProj X ⋙ 𝟭 (TestOver A))))
 
-/-- Let every maximal ideal `m` of a ring `g(c)` be the kernel of `g(f)` for some `f : c ⟶ c'`
-(`h_max`), and let the families `L` and `L'` of ideals agree at every object where the family `J` is
-zero. Then, inside the locus where `L'` is the unit ideal, the locus where `L` or `J` is the unit
-ideal is locally everything. -/
-lemma isZariskiLocallyTop_preimage_topLocus_inf_sup
-    (h_max : ∀ (c : C) (m : Ideal ((ringOf g).obj c)), m.IsMaximal →
-      ∃ (c' : C) (f : c ⟶ c'), RingHom.ker ((ringOf g).map f).hom = m)
-    {L L' J : IdealFamily (ringOf g)} (h_eq : ∀ c : C, J.ideal c = ⊥ → L.ideal c = L'.ideal c) :
-    IsZariskiLocallyTop (ringOf g)
-      ((L'.topLocus ⊓ (L.topLocus ⊔ J.topLocus)).preimage L'.topLocus.ι) := by
-  intro c y m hm
-  obtain ⟨c', f, hf⟩ : ∃ (c' : C) (f : c ⟶ c'), RingHom.ker ((ringOf g).map f).hom = m :=
-    h_max c m hm
-  -- a family is zero at `c'` exactly when its ideal at `c` lies in `m`
-  have bot_iff (T : IdealFamily (ringOf g)) : T.ideal c' = ⊥ ↔ T.ideal c ≤ m := by
-    rw [← T.map_eq f, ← hf, Ideal.map_eq_bot_iff_le_ker]
-  have hL'_top : L'.ideal c = ⊤ := y.property
-  -- if `L` and `J` both lay in `m`, then at `c'` the family `L'` would agree with `L` and be zero
-  have h_not : ¬L.ideal c ≤ m ∨ ¬J.ideal c ≤ m := by
-    refine not_and_or.1 fun ⟨hL_le, hJ_le⟩ ↦ hm.ne_top ?_
-    have hL_eq : L.ideal c' = L'.ideal c' := h_eq c' ((bot_iff J).2 hJ_le)
-    have hL'_bot : L'.ideal c' = ⊥ := by
-      rw [← hL_eq]
-      exact (bot_iff L).2 hL_le
-    exact eq_top_mono ((bot_iff L').1 hL'_bot) hL'_top
-  rcases h_not with hL | hJ
-  · obtain ⟨a, ha, h_top⟩ := L.exists_notMem_eq_top hL
-    exact ⟨a, ha, fun B f hf ↦ ⟨Subtype.prop _, .inl (h_top B f hf)⟩⟩
-  · obtain ⟨a, ha, h_top⟩ := J.exists_notMem_eq_top hJ
-    exact ⟨a, ha, fun B f hf ↦ ⟨Subtype.prop _, .inr (h_top B f hf)⟩⟩
-
 /-- The diagonal map from `ℤ[pt]/ℤ[U' ∩ (U ∪ V)]` to `ℤ[pt]/ℤ[U ∩ U'] ⊗ ℤ[pt]/ℤ[V]`: a point
 where `U'` holds together with `U` or `V` maps to `(U ∩ U') × pt` or `pt × V`. -/
 private abbrev moveKernelDiag {U U' V : Subfunctor (onePointFunctor C)} :
@@ -336,8 +306,16 @@ lemma exists_move_kernel_of_eq_imp_eq (K : TorsionCoeff g)
   -- Where `L s'` is the unit ideal, locally `L s` or `J` is the unit ideal too.
   have h_loc :
       IsZariskiLocallyTop (ringOf g)
-        (((L s').topLocus ⊓ ((L s).topLocus ⊔ J.topLocus)).preimage (L s').topLocus.ι) :=
-    isZariskiLocallyTop_preimage_topLocus_inf_sup h_max h_L_eq
+        (((L s').topLocus ⊓ ((L s).topLocus ⊔ J.topLocus)).preimage (L s').topLocus.ι) := by
+    let T (M : IdealFamily (ringOf g)) : CategoryTheory.IdealFamily (ringOf g) :=
+      ⟨M.ideal, M.map_eq⟩
+    have h (M : IdealFamily (ringOf g)) : M.topLocus = (T M).topLocus.{1} := by
+      ext c y
+      exact ((T M).mem_topLocus_iff y).symm
+    rw [h (L s'), h (L s), h J]
+    exact (Subfunctor.isZariskiLocallyTop_iff _ _).mp <|
+      CategoryTheory.IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup h_max
+        (L := T (L s)) (L' := T (L s')) (J := T J) h_L_eq
   -- By Zariski descent, classes relative to `(L s').topLocus ⊓ ((L s).topLocus ⊔ J.topLocus)`
   -- come from classes relative to `(L s').topLocus`. Let δ' be the class that restricts to the
   -- product of δ and ξ, pulled back along the diagonal: a point where `L s'` is the unit ideal,
