@@ -323,6 +323,55 @@ private lemma selfDualAddChar_isotropicShear_eq_one {A : Set (FinPlace E)} {f f�
     ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))] at h_one
 
 open scoped Classical in
+/-- Non-vanishing of the sheared pairing forces `g.2` into `localLevel n A`. -/
+private lemma mem_localLevel_of_dataInner_ne_zero {A : Set (FinPlace E)} {f f₀ : 𝒮 (S.hom T)}
+    (hf : projOn (S.hom T) A f = f) {g : G E s} {z : 𝔸f E} (hz_star : star z = -z)
+    (hz_big : ∀ w ∈ A.conjClosure, 1 < v (z w)) {x : Matrix m n (𝔸f E)}
+    (hx_int : ∀ r k, x r k ∈ Ô E) (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1)
+    (h_ne' : (S.hom T).dataInner ((S.hom T).finHeisenbergOp (frameVec A u) f₀)
+      ((S.hom T).ω (onHom (g, (1 : G E t))) f) ≠ 0)
+    (hf₀ : ∀ (M : Matrix m n (𝔸f E)), matrixToVec M ∈ stdLattice E (m × n) →
+      (S.hom T).finHeisenbergOp
+        (idem A.conjClosure •
+          matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) * M))
+        f₀ = f₀) :
+    g.2 ∈ localLevel n A := by
+  refine mem_localLevel_of_inv fun w hw i k ↦ ?_
+  set h : Matrix n n (𝔸f E) := ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))
+  by_contra h_big
+  rw [not_le] at h_big
+  have : Nonempty n := ⟨i⟩
+  -- a largest entry `h i l` of the row `i` at `w`, and `μ` with `v μ = max (v (z w)) (v (h i l))`
+  obtain ⟨l, hl⟩ := Finite.exists_max fun l ↦ v (h i l w)
+  have h_il : 1 < v (h i l w) := h_big.trans_le (hl k)
+  have hz_w : 1 < v (z w) := hz_big w hw
+  let μ : LocField w := if v (z w) ≤ v (h i l w) then h i l w else z w
+  have hμ : v μ = max (v (z w)) (v (h i l w)) := by
+    by_cases h_le : v (z w) ≤ v (h i l w)
+    · simp [μ, h_le]
+    · simp [μ, h_le, max_eq_left (le_of_not_ge h_le)]
+  have hμ_one : 1 < v μ := hμ ▸ hz_w.trans_le (le_max_left _ _)
+  have hμ_ne : μ ≠ 0 := (Valuation.ne_zero_iff _).1 (ne_of_gt (zero_lt_one.trans hμ_one))
+  set σ : 𝔸f E := singleAdele w μ⁻¹
+  have hσ (y : 𝔸f E) : y * σ ∈ Ô E ↔ v (y w) ≤ v μ := mul_singleAdele_inv_mem_Ô hμ_ne y
+  -- the integrality of the vectors used below
+  have hσ_int : σ ∈ Ô E := by simpa using (hσ 1).2 (by simpa using hμ_one.le)
+  have hzσ_int : z * σ ∈ Ô E := (hσ z).2 (hμ ▸ le_max_left _ _)
+  have hhσ_int (k' : n) : h i k' * σ ∈ Ô E := (hσ _).2 (hμ ▸ (hl k').trans (le_max_right _ _))
+  -- For every integral `d`, the character of `ē ⬝ Y` is trivial, `Y = κ E_{u l, i}(d σ) h`.
+  have h_char (d : 𝔸f E) (hd : d ∈ Ô E) :
+      selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 :=
+    selfDualAddChar_isotropicShear_eq_one hf hz_star hx_int hx_iso hu h_ne' hf₀ hσ_int hzσ_int
+      hhσ_int hd
+  -- so `v (z w) * v (h i l w) ≤ v μ`, against the choice of `μ`
+  have h_le : v (z w) * v (h i l w) ≤ v μ :=
+    mul_valuation_le_of_forall_selfDualAddChar_eq_one hw hμ_ne (hhσ_int l) h_char
+  rw [hμ] at h_le
+  exact (max_lt (lt_mul_of_one_lt_right (zero_lt_one.trans hz_w) h_il)
+    (lt_mul_of_one_lt_left (zero_lt_one.trans h_il) hz_w)).not_ge h_le
+
+open scoped Classical in
 /-- The dual datum. Let `2 rk S ≤ rk T`, let `A` be a finite set of places and let `f` be a vacuum
 above `A` (fixed by `projOn A`). There is a datum `f'` whose matrix coefficient
 `g ↦ ⟨f', ω(g, 1) f⟩` against `f` equals that of `f` at the points `g` integral at `A` and is zero
@@ -388,38 +437,6 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
       rw [map_smul]
       simp only [hK_act] at this
       exact congrArg (finMultiplier K⁻¹ • ·) this
-    refine mem_localLevel_of_inv fun w hw i k ↦ ?_
-    set h : Matrix n n (𝔸f E) := ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))
-    by_contra h_big
-    rw [not_le] at h_big
-    have : Nonempty n := ⟨i⟩
-    -- a largest entry `h i l` of the row `i` at `w`, and `μ` with `v μ = max (v (z w)) (v (h i l))`
-    obtain ⟨l, hl⟩ := Finite.exists_max fun l ↦ v (h i l w)
-    have h_il : 1 < v (h i l w) := h_big.trans_le (hl k)
-    have hz_w : 1 < v (z w) := hz_big w hw
-    let μ : LocField w := if v (z w) ≤ v (h i l w) then h i l w else z w
-    have hμ : v μ = max (v (z w)) (v (h i l w)) := by
-      by_cases h_le : v (z w) ≤ v (h i l w)
-      · simp [μ, h_le]
-      · simp [μ, h_le, max_eq_left (le_of_not_ge h_le)]
-    have hμ_one : 1 < v μ := hμ ▸ hz_w.trans_le (le_max_left _ _)
-    have hμ_ne : μ ≠ 0 := (Valuation.ne_zero_iff _).1 (ne_of_gt (zero_lt_one.trans hμ_one))
-    set σ : 𝔸f E := singleAdele w μ⁻¹
-    have hσ (y : 𝔸f E) : y * σ ∈ Ô E ↔ v (y w) ≤ v μ := mul_singleAdele_inv_mem_Ô hμ_ne y
-    -- the integrality of the vectors used below
-    have hσ_int : σ ∈ Ô E := by simpa using (hσ 1).2 (by simpa using hμ_one.le)
-    have hzσ_int : z * σ ∈ Ô E := (hσ z).2 (hμ ▸ le_max_left _ _)
-    have hhσ_int (k' : n) : h i k' * σ ∈ Ô E := (hσ _).2 (hμ ▸ (hl k').trans (le_max_right _ _))
-    -- For every integral `d`, the character of `ē ⬝ Y` is trivial, `Y = κ E_{u l, i}(d σ) h`.
-    have h_char (d : 𝔸f E) (hd : d ∈ Ô E) :
-        selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 :=
-      selfDualAddChar_isotropicShear_eq_one hf hz_star hx_int hx_iso hu h_ne' hf₀ hσ_int hzσ_int
-        hhσ_int hd
-    -- so `v (z w) * v (h i l w) ≤ v μ`, against the choice of `μ`
-    have h_le : v (z w) * v (h i l w) ≤ v μ :=
-      mul_valuation_le_of_forall_selfDualAddChar_eq_one hw hμ_ne (hhσ_int l) h_char
-    rw [hμ] at h_le
-    exact (max_lt (lt_mul_of_one_lt_right (zero_lt_one.trans hz_w) h_il)
-      (lt_mul_of_one_lt_left (zero_lt_one.trans h_il) hz_w)).not_ge h_le
+    exact mem_localLevel_of_dataInner_ne_zero hf hz_star hz_big hx_int hx_iso hu h_ne' hf₀
 
 end New.SiegelWeil
