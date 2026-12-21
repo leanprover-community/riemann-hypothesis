@@ -403,6 +403,25 @@ private lemma fixesColsOff_iff {R r N : Type} [CommRing R] [Fintype r]
     · simp [hb]
     · simpa [hb] using h a b hb
 
+/-- Decomposes the adelic matrix of the nested block-diagonal point on `AddedIndex j` into its
+three diagonal blocks. -/
+private lemma adeleMatrix_blockSumOne_addedIndex (h_flat : Gf D.E D.FlatIndex)
+    (h' : Gf D.E D.CarrierIndex) :
+    G.adeleMatrix (s := (1 : AddedIndex j → ℤˣ))
+        (1, U.blockSumOne (1, U.blockSumOne (h_flat, h'))) =
+      (1 : Matrix (Fin (2 * D.m + (D.m - j))) _ (𝔸 D.E)).fromBlocks 0 0
+        ((G.adeleMatrix (s := (1 : D.FlatIndex → ℤˣ)) (1, h_flat)).fromBlocks 0 0
+          (G.adeleMatrix (s := (1 : D.CarrierIndex → ℤˣ)) (1, h'))) := by
+  refine Matrix.ext fun a b ↦ Prod.ext (funext fun w ↦ ?_) ?_
+  · rcases a with a | a | a <;> rcases b with b | b | b
+    all_goals simp [G.adeleMatrix_fst, Matrix.one_apply]
+    split_ifs <;> rfl
+  · rcases a with a | a | a <;> rcases b with b | b | b
+    all_goals first
+      | rfl
+      | (simp [G.adeleMatrix_snd, U.blockSumOne, U.sum, Matrix.one_apply]
+         split_ifs <;> rfl)
+
 /-- Regrouping the point `(h', g, 1, 1, h♭)` of `U(E^{3m} ⊕ W')` along `(regroupEquiv j).symm`
 yields the block-diagonal point `(g, 1, (1, h♭, h'))` of `U(W_j ⊕ (E^j)⁻ ⊕ W^add)`. -/
 private lemma reindex_regroupEquiv_symm_sum_enlargedPoint (i : ChoiceIndex j)
@@ -412,21 +431,8 @@ private lemma reindex_regroupEquiv_symm_sum_enlargedPoint (i : ChoiceIndex j)
     G.reindex (regroupEquiv j).symm h_sign (.sum ((1, h'), enlargedPoint j i g)) =
       .sum (g, .sum (1, (1, U.blockSumOne (1, U.blockSumOne (i.rowChoice.classRep, h'))))) := by
   apply G.ext_adeleMatrix
-  have h_blk : G.adeleMatrix (s := (1 : AddedIndex j → ℤˣ))
-        (1, U.blockSumOne (1, U.blockSumOne (i.rowChoice.classRep, h'))) =
-      (1 : Matrix (Fin (2 * D.m + (D.m - j))) _ (𝔸 D.E)).fromBlocks 0 0
-        ((G.adeleMatrix (s := (1 : D.FlatIndex → ℤˣ)) (1, i.rowChoice.classRep)).fromBlocks 0 0
-          (G.adeleMatrix (s := (1 : D.CarrierIndex → ℤˣ)) (1, h'))) := by
-    refine Matrix.ext fun a b ↦ Prod.ext (funext fun w ↦ ?_) ?_
-    · rcases a with a | a | a <;> rcases b with b | b | b
-      all_goals simp [G.adeleMatrix_fst, Matrix.one_apply]
-      split_ifs <;> rfl
-    · rcases a with a | a | a <;> rcases b with b | b | b
-      all_goals first
-        | rfl
-        | (simp [G.adeleMatrix_snd, U.blockSumOne, U.sum, Matrix.one_apply]
-           split_ifs <;> rfl)
-  simp only [G.adeleMatrix_reindex, G.adeleMatrix_sum, G.adeleMatrix_one, h_blk]
+  simp only [G.adeleMatrix_reindex, G.adeleMatrix_sum, G.adeleMatrix_one,
+    adeleMatrix_blockSumOne_addedIndex]
   refine Matrix.ext fun a b ↦ ?_
   rcases a with a | a | a | a | a <;> rcases b with b | b | b | b | b
   all_goals first
