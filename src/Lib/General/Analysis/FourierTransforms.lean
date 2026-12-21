@@ -3,7 +3,10 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.CStarAlgebra.ContinuousMap
+import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.Fourier.CompactAbelian
 import TauCeti.Analysis.Fourier.Parametric.Decay
 import TauCeti.MeasureTheory.Integral.AddChar
@@ -189,8 +192,6 @@ continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of 
 lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
     (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
     HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
-  -- Apply compact abelian Fourier inversion to the negated coefficients `i ↦ a (-i)`,
-  -- then reindex the sum by `i ↦ -i` to match the sign convention of `h_coef`.
   have hsum := hχ.toAddCharFamily.hasSum_addChar_mul (Measure.addHaarMeasure ⊤)
     (fun i ↦ (hχ.periodic i).continuous_out.subtype_mk _)
     (AddChar.injective_iff.2 fun {_} ↦ (hχ.toAddCharFamily_eq_one_iff _).1)
