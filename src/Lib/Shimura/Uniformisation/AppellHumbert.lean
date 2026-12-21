@@ -458,6 +458,41 @@ private lemma New.analyticAt_parallelogram_div {V : Type*} [NormedAddCommGroup V
         (Φ (a - b) (x - y) * Φ (a + b) (x + y)) by ring,
     mul_div_mul_right _ _ (mul_ne_zero hsub hadd), div_div]
 
+/-- The parallelogram ratio `(σ x * σ y) ^ 2 * C (e x) (e y) / σ (x - y) / σ (x + y)` comparing
+`C` with the trivialisation given by `σ`. -/
+private noncomputable abbrev parallelogramDiv {V G : Type*} [AddGroup V]
+    (e : V → G) (C : G → G → ℂ) (σ : V → ℂ) (u : V × V) : ℂ :=
+  (σ u.1 * σ u.2) ^ 2 * C (e u.1) (e u.2) / σ (u.1 - u.2) / σ (u.1 + u.2)
+
+/-- Under the doubling identity `σ (2z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z))` for a bilinear
+form `q`, the ratio `W (2x, 2z) / W (x, z) ^ 4` of the parallelogram quotient `W` cancels all
+factors of `σ` and `exp (q · ·)`, leaving a ratio of values of `C` on images of `e`. -/
+private lemma parallelogramDiv_double_div_pow_four {V : Type} [FinComplexSpace V] {G : Type*}
+    [AddGroup G] {e : V →+ G} {C : G → G → ℂ} {σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ}
+    (C_ne : ∀ x y : G, C x y ≠ 0) (σ_ne : ∀ z : V, σ z ≠ 0)
+    (σ_double : ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z))) (x z : V) :
+    parallelogramDiv e C σ (x + x, z + z) / parallelogramDiv e C σ (x, z) ^ 4 =
+      (C (e x) (e x) * C (e z) (e z)) ^ 2 * C (e (x + x)) (e (z + z)) /
+        (C (e x) (e z) ^ 4 * C (e (x - z)) (e (x - z)) * C (e (x + z)) (e (x + z))) := by
+  dsimp only [parallelogramDiv]
+  rw [add_sub_add_comm, add_add_add_comm, σ_double x, σ_double z, σ_double (x - z),
+    σ_double (x + z)]
+  have hq : exp (q x x) ^ 2 * exp (q z z) ^ 2 =
+      exp (q (x - z) (x - z)) * exp (q (x + z) (x + z)) := by
+    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, ← exp_add]
+    congr 1
+    simp only [map_sub, map_add, sub_apply, add_apply, Nat.cast_ofNat]
+    ring
+  rw [show (σ x ^ 4 * (exp (q x x) * C (e x) (e x)) *
+        (σ z ^ 4 * (exp (q z z) * C (e z) (e z)))) ^ 2 =
+      (σ x * σ z) ^ 8 * (C (e x) (e x) * C (e z) (e z)) ^ 2 *
+        (exp (q x x) ^ 2 * exp (q z z) ^ 2) by ring, hq]
+  have := σ_ne x; have := σ_ne z; have := σ_ne (x - z); have := σ_ne (x + z)
+  have := C_ne (e x) (e z); have := C_ne (e (x - z)) (e (x - z))
+  have := C_ne (e (x + z)) (e (x + z))
+  have := exp_ne_zero (q (x - z) (x - z)); have := exp_ne_zero (q (x + z) (x + z))
+  field_simp
+
 /-- Let `e : V → G` be additive and zero on the lattice `L`. Let `Φ x x = 1`, with `Φ (e z) ∘ e`
 nonzero near `z`. Let `C` have no zero, and let `C (e x) (e y)`, times `Φ` at `x - y` and `x + y`
 over `Φ²` at `x` and `y`, be analytic at each `(a, b)`. If `σ` has no zero, `σ * Φ (e z) ∘ e` is
@@ -477,7 +512,7 @@ private lemma New.exists_const_logDeriv_of_double_eq {V : Type} [FinComplexSpace
     ∀ l : L, ∃ a : V →L[ℂ] ℂ, ∀ z : V,
       HasFDerivAt (fun w : V ↦ σ (l + w) / σ w) ((σ (l + z) / σ z) • a) z := by
   -- `W` compares `C` with the trivialisation given by `σ`; it is entire and has no zero.
-  let W : V × V → ℂ := fun (x, y) ↦ (σ x * σ y) ^ 2 * C (e x) (e y) / σ (x - y) / σ (x + y)
+  let W : V × V → ℂ := parallelogramDiv e C σ
   have W_ne (u : V × V) : W u ≠ 0 :=
     div_ne_zero (div_ne_zero (mul_ne_zero (pow_ne_zero 2 (mul_ne_zero (σ_ne _) (σ_ne _)))
       (C_ne _ _)) (σ_ne _)) (σ_ne _)
@@ -491,25 +526,8 @@ private lemma New.exists_const_logDeriv_of_double_eq {V : Type} [FinComplexSpace
     have h_ratio (x z : V) :
         W (x + x, z + z) / W (x, z) ^ 4 =
           (C (e x) (e x) * C (e z) (e z)) ^ 2 * C (e (x + x)) (e (z + z)) /
-            (C (e x) (e z) ^ 4 * C (e (x - z)) (e (x - z)) * C (e (x + z)) (e (x + z))) := by
-      dsimp only [W]
-      rw [add_sub_add_comm, add_add_add_comm, σ_double x, σ_double z, σ_double (x - z),
-        σ_double (x + z)]
-      have hq : exp (q x x) ^ 2 * exp (q z z) ^ 2 =
-          exp (q (x - z) (x - z)) * exp (q (x + z) (x + z)) := by
-        rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, ← exp_add]
-        congr 1
-        simp only [map_sub, map_add, sub_apply, add_apply, Nat.cast_ofNat]
-        ring
-      rw [show (σ x ^ 4 * (exp (q x x) * C (e x) (e x)) *
-            (σ z ^ 4 * (exp (q z z) * C (e z) (e z)))) ^ 2 =
-          (σ x * σ z) ^ 8 * (C (e x) (e x) * C (e z) (e z)) ^ 2 *
-            (exp (q x x) ^ 2 * exp (q z z) ^ 2) by ring, hq]
-      have := σ_ne x; have := σ_ne z; have := σ_ne (x - z); have := σ_ne (x + z)
-      have := C_ne (e x) (e z); have := C_ne (e (x - z)) (e (x - z))
-      have := C_ne (e (x + z)) (e (x + z))
-      have := exp_ne_zero (q (x - z) (x - z)); have := exp_ne_zero (q (x + z) (x + z))
-      field_simp
+            (C (e x) (e z) ^ 4 * C (e (x - z)) (e (x - z)) * C (e (x + z)) (e (x + z))) :=
+      parallelogramDiv_double_div_pow_four C_ne σ_ne σ_double x z
     refine exists_linear_logDeriv_of_periodic (L := L) W_ne W_an fun x y l hl ↦ ?_
     rw [h_ratio x (y + l), h_ratio x y]
     simp only [map_add, map_sub, hL l hl, add_zero]
@@ -525,7 +543,7 @@ private lemma New.exists_const_logDeriv_of_double_eq {V : Type} [FinComplexSpace
         exact mul_div_mul_right _ _ hw)
   refine exists_const_logDeriv (l := l) W_ne hT (fun z ↦ div_ne_zero (σ_ne _) (σ_ne _))
     h_an.differentiableAt fun x y ↦ ?_
-  dsimp only [W]
+  dsimp only [W, parallelogramDiv]
   rw [add_assoc l x y, add_sub_assoc l x y, map_add e l x, hL l hl, zero_add]
   have := σ_ne x; have := σ_ne (x + y); have := σ_ne (x - y)
   have := σ_ne (l + (x + y)); have := σ_ne (l + (x - y))
