@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.PiTensorProduct
 public import Lib.CM.Sigma.ThetaSections
 public import Lib.General.Algebra.AdicCompletion
 import Lib.CM.GoodReduction
