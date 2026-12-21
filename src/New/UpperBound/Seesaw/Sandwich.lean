@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Tactic.Linter.Style
 public import Lib.Weil.DualPair.FiniteAction
 public import Lib.Weil.Periods.PointLattice
 public import New.UpperBound.Seesaw.AdmissibleCalculus
