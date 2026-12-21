@@ -132,8 +132,8 @@ noncomputable abbrev KummerChart.universalSide {F : Filter Γ}
     cocycleMap := LinearMap.id
     zero_mem := by simp [letterJumps] }
 
-/-- The jumps at the letter `i` are `0` and the elements of the sets `U g` of the embeddings `g`
-with `g ζ = theta (k.letterTeich i)`, the image under `theta` of the Teichmüller lift of `i`. -/
+/-- An integer `u` belongs to `k.letterJumps ζ U i` if and only if `u = 0` or `u ∈ U g` for some
+embedding `g ∈ k.embeddingsAbove ζ i` (that is, with `g ζ = theta (k.letterTeich i)`). -/
 lemma KummerChart.mem_letterJumps {i : k.Letter} {u : ℤ} :
     u ∈ k.letterJumps ζ U i ↔
       u = 0 ∨ ∃ g ∈ k.embeddingsAbove ζ i, u ∈ U g := by
