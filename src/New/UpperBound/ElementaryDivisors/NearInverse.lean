@@ -5,6 +5,7 @@ import Std.Tactic.BVDecide.Normalize.Bool
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.LargeDegree
 public import New.UpperBound.ElementaryDivisors.Edges
 import Lib.General.LinearAlgebra.HermiteForm
 
@@ -371,28 +372,26 @@ lemma two_le_mul_multinomialExponent (hk : 0 < k) : 2 ≤ N * T.multinomialExpon
   exact T.two_le_card_letters.trans (Nat.le_mul_of_pos_right _ h_exponent)
 
 omit [NeZero N] in
-/-- Let `T` be a Frobenius cycle with `N` letters and prime `p = T.p`, and let
-`q = T.q = p ^ (T.frobExp * N)` be the size of the residue field of `W`. Then the number
-`c₀ = T.multinomialExponent k = k ^ 2 log_p q` is at most `3 / 2 * k ^ 2 * log q`, because
-`log p ≥ log 2 ≥ 2 / 3`. -/
-lemma multinomialExponent_le_mul_log (k : ℕ) :
-    (T.multinomialExponent k : ℝ) ≤ 3 / 2 * k ^ 2 * Real.log T.q := by
-  have h_p : Real.log 2 ≤ Real.log T.p := Real.log_le_log two_pos (by exact_mod_cast T.prime.two_le)
-  have h_eq : Real.log T.q = T.frobExp * N * Real.log T.p := by
-    rw [FrobeniusCycle.q, FrobeniusCycle.P, ← pow_mul, Nat.cast_pow, Real.log_pow, Nat.cast_mul]
-  have h_log : (T.frobExp * N : ℝ) ≤ 3 / 2 * Real.log T.q := by
-    nlinarith [Real.log_two_gt_d9, show (0 : ℝ) ≤ T.frobExp * N by positivity]
-  calc (T.multinomialExponent k : ℝ) = k ^ 2 * (T.frobExp * N) := by simp [multinomialExponent]
-    _ ≤ k ^ 2 * (3 / 2 * Real.log T.q) := by gcongr
-    _ = 3 / 2 * k ^ 2 * Real.log T.q := by ring
+private lemma IsLargeDegree.toTauCetiLargeDegree {T : FrobeniusCycle N W O}
+    {r : ℕ} {θ : ℝ}
+    (h_large : T.IsLargeDegree k n r θ) : T.toTauCeti.IsLargeDegree k n r θ := by
+  rw [TauCeti.FrobeniusCycle.isLargeDegree_iff, TauCeti.FrobeniusCycle.q_def,
+    TauCeti.FrobeniusCycle.P_def]
+  exact ⟨h_large.block_pos, h_large.two_mul_block_le, h_large.proportion_pos,
+    h_large.proportion_le_one, h_large.degree_pow_le, h_large.le_degree⟩
 
 omit [NeZero N] in
-/-- Bounds the precision `c` in the final degree estimate (constant `15 / 2 = 5 * 3 / 2`
-from `congruencePrecision = 5 N * multinomialExponent` and `multinomialExponent_le_mul_log`). -/
-lemma congruencePrecision_le_mul_log (k : ℕ) :
-    (T.congruencePrecision k : ℝ) ≤ 15 / 2 * k ^ 2 * N * Real.log T.q := by
-  grw [congruencePrecision, Nat.cast_mul, Nat.cast_mul, T.multinomialExponent_le_mul_log k]
-  exact le_of_eq (by ring)
+/-- Let `T` be a Frobenius cycle: a prime `p`, a power `P = T.P` of `p` and `N` ring maps `W → O`
+(the letters), each the `P`-th power of the one before modulo `p`, where the residue field of `W`
+has `q = P ^ N` elements. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
+`(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. For `2 ℓ = N` one has `N k (ℓ + 2) n + n + k < P ^ ℓ`, because
+`P ^ ℓ = √q ≥ n ^ 2` and `n ≥ (N k) ^ 2 + 2`. -/
+lemma IsLargeDegree.mul_degree_add_lt_P_pow {T : FrobeniusCycle N W O} {r : ℕ} {θ : ℝ}
+    (h_large : T.IsLargeDegree k n r θ) {ℓ : ℕ} (hℓ : ℓ + ℓ = N) :
+    N * k * (ℓ + 2) * n + n + k < T.P ^ ℓ := by
+  have hhalf : N / 2 = ℓ := by omega
+  simpa only [hhalf, TauCeti.FrobeniusCycle.P_def, toTauCeti] using
+    h_large.toTauCetiLargeDegree.mul_degree_add_lt_P_pow
 
 namespace IsLargeDegree
 
@@ -431,42 +430,6 @@ lemma mul_pow_le_degree : (N * k) ^ 5 ≤ n := by
         le_mul_of_one_le_right (by positivity) (one_le_pow₀ T.one_lt_P.le)
     _ ≤ n := h_large.le_degree
 
-/-- Under the size conditions `h_large`, `27 ≤ log T.q`: from `T.q ≥ n ^ 4` and
-`n ≥ (N k) ^ 5 ≥ 4 ^ 5` follows `log T.q ≥ 40 log 2 ≥ 27`. -/
-lemma twenty_seven_le_log_q : 27 ≤ Real.log T.q := by
-  have h_two : 2 ^ 40 ≤ T.q :=
-    calc 2 ^ 40 = (4 ^ 5) ^ 4 := by norm_num
-      _ ≤ ((N * k) ^ 5) ^ 4 := by grw [← h_large.four_le_mul]
-      _ ≤ T.q := (Nat.pow_le_pow_left h_large.mul_pow_le_degree 4).trans h_large.degree_pow_le
-  calc (27 : ℝ) ≤ 40 * Real.log 2 := by linarith [Real.log_two_gt_d9]
-    _ = Real.log (2 ^ 40) := by simp
-    _ ≤ Real.log T.q := Real.log_le_log (by positivity) (mod_cast h_two)
-
-/-- Let `T` be a Frobenius cycle: a prime `p`, a power `P = T.P` of `p` and `N` ring maps `W → O`
-(the letters), each the `P`-th power of the one before modulo `p`, where the residue field of `W`
-has `q = P ^ N` elements. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
-`(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. For `2 ℓ = N` one has `N k (ℓ + 2) n + n + k < P ^ ℓ`, because
-`P ^ ℓ = √q ≥ n ^ 2` and `n ≥ (N k) ^ 2 + 2`. -/
-lemma mul_degree_add_lt_P_pow {ℓ : ℕ} (hℓ : ℓ + ℓ = N) :
-    N * k * (ℓ + 2) * n + n + k < T.P ^ ℓ := by
-  have hN : 2 ≤ N := T.two_le_card_letters
-  have hk : 2 ≤ k := h_large.two_le_rank
-  have h_sqrt : n ^ 2 ≤ T.P ^ ℓ := by
-    rw [← Nat.pow_le_pow_iff_left two_ne_zero, ← pow_mul, ← pow_mul, mul_two ℓ, hℓ]
-    exact h_large.degree_pow_le
-  have hℓ_le : ℓ + 2 ≤ N * k := by nlinarith
-  have h_sq : (N * k) ^ 2 + 2 ≤ n :=
-    calc (N * k) ^ 2 + 2 ≤ (N * k) ^ 2 * 4 ^ 3 := by nlinarith
-      _ ≤ (N * k) ^ 2 * (N * k) ^ 3 :=
-          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h_large.four_le_mul 3)
-      _ = (N * k) ^ 5 := by ring
-      _ ≤ n := h_large.mul_pow_le_degree
-  have hk_lt : k < n := by nlinarith
-  calc N * k * (ℓ + 2) * n + n + k ≤ N * k * (N * k) * n + n + k := by gcongr
-    _ < ((N * k) ^ 2 + 2) * n := by linarith
-    _ ≤ n ^ 2 := by grw [h_sq, sq n]
-    _ ≤ T.P ^ ℓ := h_sqrt
-
 /-- A large degree `n` is greater than `1`, because `n ≥ (N k) ^ 5`. -/
 lemma one_lt_degree : 1 < n :=
   h_large.mul_pow_le_degree.trans_lt' (one_lt_pow₀ (by linarith [h_large.four_le_mul]) (by simp))
@@ -476,15 +439,6 @@ lemma degree_lt_q : n < T.q :=
   (lt_self_pow₀ h_large.one_lt_degree (by norm_num)).trans_le h_large.degree_pow_le
 
 omit [NeZero N] in
-/-- Under the size conditions `h_large`, `(N k log T.q) ^ 5 T.P ^ (3 r) ≤ θ n`: clear the
-denominator in the degree condition `(N k log T.q / θ) ^ 5 T.P ^ (3 r) ≤ n` and use `θ ^ 5 ≤ θ`. -/
-lemma mul_log_pow_mul_le : (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r) ≤ θ * n := by
-  have hθ : 0 < θ := h_large.proportion_pos
-  calc (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r)
-      = θ ^ 5 * ((N * k * Real.log T.q / θ) ^ 5 * T.P ^ (3 * r)) := by field_simp
-    _ ≤ θ ^ 5 * n := by grw [h_large.le_degree]
-    _ ≤ θ * n := by grw [pow_le_of_le_one hθ.le h_large.proportion_le_one (by norm_num)]
-
 /-- Let `T` be a Frobenius cycle with `N` letters and the prime power `P = T.P`, and let
 `q = P ^ N`. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. Then `8 N k c* P ^ (2 r) ≤ θ n`, where
@@ -492,33 +446,9 @@ lemma mul_log_pow_mul_le : (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r) ≤ θ * n
 `c = T.congruencePrecision k = 5 N k ^ 2 log_p q`, `p = T.p`. -/
 lemma mul_defectThreshold_le_mul_degree :
     8 * N * k * defectThreshold k (T.congruencePrecision k) * T.P ^ (2 * r) ≤ θ * n := by
-  -- With `u = N k log q ≥ 27 N k` the left side is at most `180 N k ^ 3 u P ^ (2 r)`.
-  set L : ℝ := Real.log T.q
-  set u : ℝ := N * k * L
-  have hL : 27 ≤ L := h_large.twenty_seven_le_log_q
-  have hN : (2 : ℝ) ≤ N := by exact_mod_cast T.two_le_card_letters
-  have hk : (2 : ℝ) ≤ k := by exact_mod_cast h_large.two_le_rank
-  have hu : 27 * (N * k) ≤ u :=
-    (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left hL (by positivity))
-  have hc : (T.congruencePrecision k : ℝ) ≤ 15 / 2 * (k * u) :=
-    (T.congruencePrecision_le_mul_log k).trans_eq (by ring)
-  have h_const : (180 : ℝ) ≤ 27 ^ 4 * N ^ 3 * k := by
-    nlinarith [pow_le_pow_left₀ zero_le_two hN 3]
-  have h_power : (180 * N * k ^ 3 : ℝ) ≤ u ^ 4 :=
-    calc (180 * N * k ^ 3 : ℝ) ≤ 27 ^ 4 * N ^ 3 * k * N * k ^ 3 := by gcongr
-      _ = (27 * (N * k)) ^ 4 := by ring
-      _ ≤ u ^ 4 := by gcongr
-  calc (8 * N * k * defectThreshold k (T.congruencePrecision k) * T.P ^ (2 * r) : ℝ)
-      = 24 * N * k ^ 2 * T.congruencePrecision k * T.P ^ (2 * r) := by
-        simp only [defectThreshold, Nat.cast_mul, Nat.cast_ofNat]
-        ring
-    _ ≤ 24 * N * k ^ 2 * (15 / 2 * (k * u)) * T.P ^ (2 * r) := by gcongr
-    _ = 180 * N * k ^ 3 * u * T.P ^ (2 * r) := by ring
-    _ ≤ u ^ 4 * u * T.P ^ (3 * r) := by
-        gcongr
-        exacts [T.one_lt_P.le, by norm_num]
-    _ = u ^ 5 * T.P ^ (3 * r) := by ring
-    _ ≤ θ * n := h_large.mul_log_pow_mul_le
+  simpa only [TauCeti.FrobeniusCycle.edgeDefectThreshold_def, TauCeti.FrobeniusCycle.P_def,
+    toTauCeti, defectThreshold, congruencePrecision, multinomialExponent, Nat.mul_assoc] using
+    h_large.toTauCetiLargeDegree.mul_edgeDefectThreshold_le_mul_degree
 
 /-- Let `T` be a Frobenius cycle with `N` letters and the prime power `P = T.P`, and let
 `q = P ^ N`. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
