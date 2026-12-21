@@ -162,6 +162,11 @@ lemma affineAction_eq_one_near (hc_near : ∀ᶠ g : Gal(Ω/E) in nhds 1, c g = 
 lemma cocycle_apply_inv (g : Gal(Ω/E)) : c g⁻¹ = -(ρ g⁻¹ • c g) := by
   rw [eq_neg_iff_add_eq_zero, ← hc, inv_mul_cancel, cocycle_apply_one hc]
 
+/-- For a 1-cocycle `c` of `ρ`, `c g⁻¹ = 0` if and only if `c g = 0`. -/
+lemma cocycle_apply_inv_eq_zero_iff (g : Gal(Ω/E)) : c g⁻¹ = 0 ↔ c g = 0 :=
+  ⟨fun h ↦ by simpa [h] using cocycle_apply_inv hc g⁻¹,
+    fun h ↦ by simp [cocycle_apply_inv hc g, h]⟩
+
 end
 
 /-- A cocycle that vanishes at the tame generator vanishes on inertia. In detail: let `A` be a place
@@ -313,19 +318,18 @@ lemma exists_conj_side_detects [NumberField.IsCMField E] (hB : ∀ b : B, ℓ ^ 
   · -- Argue as in the first case with `c ∘ conjGal`, a cocycle for `ρ ∘ conjGal`.
     refine ⟨false, conjPlace A, hA.conjPlace_star, fun {S L} c hc h_gen ↦ ?_⟩
     obtain ⟨h_cocycle, -, -, h_locConst⟩ := mem_selmerModule_iff.1 hc
-    have h_of_inv (g : Gal(Ω/E)) (hg : c (conjGal g)⁻¹ = 0) : c (conjGal g) = 0 := by
-      simpa [hg] using cocycle_apply_inv h_cocycle (conjGal g)⁻¹
     have h_conj_unram : ∀ g ∈ inertiaGroup Gal(Ω/E) A, c (conjGal g) = 0 :=
       eq_zero_on_inertiaGroup_of_tameGenerator hB hA hP conjGal (c := c ∘ conjGal)
         (by simp [h_cocycle])
         (fun g hg ↦ hρ _ ⟨star P, rfl, conjPlace A, hA.conjPlace_star, hg.conjPlace_conjGal⟩)
-        (h_locConst.comp_continuous continuous_conjGal) (h_of_inv hA.tameGenerator h_gen)
+        (h_locConst.comp_continuous continuous_conjGal)
+        ((cocycle_apply_inv_eq_zero_iff h_cocycle _).mp h_gen)
     have h_unram (g : Gal(Ω/E)) (hg : g ∈ inertiaGroup Gal(Ω/E) (conjPlace A)) : c g = 0 := by
       simpa using h_conj_unram (conjGal g) (conjGal_mem_inertiaGroup_iff.1 (by simpa using hg))
     exact ⟨eq_zero_on_inertiaAbove hA.conjPlace_star hρ h_cocycle h_unram, fun φ hφ hφ_zero ↦
       eq_zero_on_decompGroup hA.conjPlace_star h_cocycle h_locConst h_unram
         (by simp [hφ.conjPlace_conjGal] : IsFrob (conjPlace A) (star P).q (conjGal φ))
-        (h_of_inv φ hφ_zero)⟩
+        ((cocycle_apply_inv_eq_zero_iff h_cocycle _).mp hφ_zero)⟩
 
 end TameCocycles
 
