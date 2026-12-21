@@ -34,6 +34,8 @@ Notions from other files:
   `besselU` and by `rep` under `U(κ)`.
 * `𝔰.r` is the number of indices `BesselIndex` of `G₁`, and `𝔰.n` is one more than the number of
   hyperbolic planes of the shape `𝔰`.
+* `RealPlace.IsRightDerivFamily V`: the functions `V w` on `G₁`, `w` a word in the matrix units, are
+  the iterated right derivatives of `V []`.
 * `RealPlace.HasSchurBound F rep B C`: `F` has right derivatives of all orders that are again Bessel
   functions, those of order `s ≤ 2 n ^ 2` satisfying Schur's `L²` bound with `B ^ (2 s) C`.
 * `besselQuotMeasure` is the measure on `G₁` that represents integration over `besselU ∖ G₁`.
@@ -189,10 +191,9 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
 omit h_gap in
 /-- Right-derivative law for a family of kernels `X w = convolve idem (bump w ∘ frameEquiv)`,
 where `bump ((a, b) :: w) = (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w)` and `idem` is
-integrable. For any bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ`
-with `γ' t = γ t * Z`, `convolve F (X w) ∘ γ` differentiates at `t` to
-`∑ a, ∑ b, Z a b • convolve F (X ((a, b) :: w)) (γ t)`. -/
-private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_int : Integrable idem)
+integrable. For any bounded measurable `F` fixed by right convolution with `idem`, the functions
+`convolve F (X w)` are the iterated right derivatives of `convolve F (X [])`. -/
+private lemma isRightDerivFamily_convolve {idem : 𝔰.G₁ → ℂ} (idem_int : Integrable idem)
     (bump : List (𝔰.BesselIndex × 𝔰.BesselIndex) → Bumps ε)
     (bump_cons : ∀ a b w', (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w') = bump ((a, b) :: w'))
     {X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ}
@@ -201,13 +202,9 @@ private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_i
     (X_eq : ∀ w' : List (𝔰.BesselIndex × 𝔰.BesselIndex),
       convolve idem ((bump w' : USign ε → ℂ) ∘ frameEquiv) = X w')
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBoundedMeasurable F)
-    (F_conv : convolve F idem = F)
-    (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) {γ : ℝ → 𝔰.G₁}
-    {Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ}
-    (hZ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * Z) t) :
-    HasDerivAt (convolve F (X w) ∘ γ)
-      (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
-        Z a b • convolve F (X ((a, b) :: w)) (γ t)) t := by
+    (F_conv : convolve F idem = F) :
+    RealPlace.IsRightDerivFamily fun w ↦ convolve F (X w) := by
+  intro w γ Z t hZ
   have F_cont : Continuous F := F_conv ▸ hF.continuous_convolve idem_int
   -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
   -- prepends `(a, b)` to `w`.
@@ -222,9 +219,8 @@ private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_i
 formal degree, and `r = 𝔰.r` the size of the matrices of `G₁`. To each word `w` in the matrix units
 belongs an integrable kernel `X w`, with `X [] = deg · c_λ` and `X [] * X w = X w`. For a word of
 length `s` the number `‖X w‖₂ ^ 2 / deg` is at most `((r + 1) ^ 4 (L + r + 1 + s)) ^ (2 s)`. For
-every bounded measurable `F` with `F * X [] = F` the functions `F * X w` are the right derivatives
-of `F`: along a curve `γ` with `γ' t = γ t · Z`, the derivative of `F * X w` at `t` is
-`∑ Z a b • (F * X ((a, b) :: w)) (γ t)`. -/
+every bounded measurable `F` with `F * X [] = F` the functions `F * X w` are the iterated right
+derivatives of `F`. -/
 theorem exists_derivative_kernels
     (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) :
     ∃ X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ,
@@ -235,12 +231,7 @@ theorem exists_derivative_kernels
         (∫ g : 𝔰.G₁, ‖X w g‖ ^ 2) / l.formalDegree ≤
           ((𝔰.r + 1) ^ 4 * (L + 𝔰.r + 1 + w.length)) ^ (2 * w.length)) ∧
       ∀ F : 𝔰.G₁ → EuclideanSpace ℂ I, IsBoundedMeasurable F → convolve F (X []) = F →
-        ∀ (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) (γ : ℝ → 𝔰.G₁)
-          (Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (t : ℝ),
-          HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * Z) t →
-          HasDerivAt (convolve F (X w) ∘ γ)
-            (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
-              Z a b • convolve F (X ((a, b) :: w)) (γ t)) t := by
+        RealPlace.IsRightDerivFamily fun w ↦ convolve F (X w) := by
   -- A bump `β` reproduces `c_λ`. Let `bump w` be its derivative along `w`, and
   -- `X w = idem * bump w` with `idem = deg · c_λ`. Then `X w / deg` is a vector of `U(𝔤) c_λ`,
   -- whose norm is bounded letter by letter.
@@ -264,7 +255,7 @@ theorem exists_derivative_kernels
     convolve_formalDegree_mul_dsCoeffInFrame_comp_frameEquiv l (bump w)
   -- The generator is `dsCoeff`, whose pullback by the frame is `dsCoeffInFrame` by definition.
   have X_nil : X [] = idem := funext fun g ↦ congrArg (_ * ·) (congrFun hβ (π g))
-  refine ⟨X, X_nil, fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_, fun F hF F_conv w γ Z t hZ ↦ ?_⟩
+  refine ⟨X, X_nil, fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_, fun F hF F_conv ↦ ?_⟩
   · rw [← X_eq]
     exact integrable_convolve idem_int (bump_int w)
   · rw [X_nil, ← X_eq, ← idem_bdd.convolve_assoc idem_int (bump_int w),
@@ -276,8 +267,7 @@ theorem exists_derivative_kernels
       simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
   · rw [X_nil] at F_conv
-    exact hasDerivAt_convolve_word_kernel idem_int bump (fun _ _ _ ↦ rfl) bump_int X_eq hF F_conv w
-      hZ
+    exact isRightDerivFamily_convolve idem_int bump (fun _ _ _ ↦ rfl) bump_int X_eq hF F_conv
 
 end Kernels
 
@@ -368,7 +358,7 @@ theorem hasSchurBound_of_convolve_eq
     exists_derivative_kernels (I := I) h_gap hL
   have F_conv_nil : convolve F (X []) = F := by rw [X_nil, F_conv]
   refine ⟨fun w ↦ ⟨convolve F (X w), hF.continuous_convolve (X_int w)⟩, F_conv_nil.symm,
-    fun w ↦ ⟨?_, X_deriv F hF.toIsBoundedMeasurable F_conv_nil w, fun hw φ φ_int ↦ ?_⟩⟩
+    X_deriv F hF.toIsBoundedMeasurable F_conv_nil, fun w ↦ ⟨?_, fun hw φ φ_int ↦ ?_⟩⟩
   · exact hF.convolve_of_integrable (X_int w)
   · have idem_conv : convolve idem (X w) = X w := by rw [← X_nil, X_conv]
     have norm_le : (∫ g, ‖X w g‖ ^ 2) / l.formalDegree ≤ B ^ (2 * w.length) :=
