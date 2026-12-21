@@ -5,6 +5,7 @@ public import New.Spanning.Unfolding.Link
 import Lib.Adelic.Adeles.StrongApproximation
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.RowPad
 
 /-!
 # Links, lifts and gauges of a term
@@ -412,38 +413,20 @@ lemma hasLeftInv_isotropicRows_conjTranspose [CommRing R] [StarRing R]
 def paddedLeading [Zero R] [One R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   of fun a b ↦ if a.val < ↑j then Z a b else if a = b then 1 else 0
 
+private lemma paddedLeading_eq_rowPad [Zero R] [One R] :
+    paddedLeading j Z = rowPad (fun a ↦ a.val < j.val) Z := by
+  rw [paddedLeading, rowPad_def]
+  ext a b
+  simp [Matrix.one_apply]
+
 /-- The matrix `paddedLeading j Z` keeps the first `j` rows of `Z` and completes them by the
 remaining rows of the identity matrix. Its determinant is the leading minor `D_j` of `Z`. -/
 @[simp]
 lemma det_paddedLeading [CommRing R] {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} :
     (paddedLeading j Z).det = leadingMinor Z j := by
-  -- Expanding along the rows of `1` leaves the minor on the indices `a < j`, reindexed by `Fin j`.
-  have h_reindex : leadingMinor Z j =
-      (Z.submatrix (fun a : {a : Fin (𝔰.ϱ + 1) // a.val < j} ↦ a.val) Subtype.val).det :=
-    det_submatrix_equiv_self (castLEquiv j.is_le) (Z.submatrix Subtype.val Subtype.val)
-  rw [h_reindex, paddedLeading]
-  -- What is left is to match the piecewise rows and the decidability instances.
-  convert! Z.det_piecewise_one_eq_submatrix_det {a : Fin (𝔰.ϱ + 1) | a.val < j} <;> aesop
-
-/-- If `Z *ᵥ x` is supported on the last coordinate `𝔰.top` and `x` agrees with column `b` of `1`
-from index `j ≤ b` onward, then `paddedLeading j Z *ᵥ x = Pi.single b 1`. -/
-private lemma paddedLeading_mulVec_eq_single [NonAssocSemiring R] {j : Fin (𝔰.ϱ + 2)}
-    {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
-    {x : Fin (𝔰.ϱ + 1) → R} {c : R} (hZ : Z *ᵥ x = Pi.single 𝔰.top c)
-    (hx : ∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = col 1 b a) :
-    paddedLeading j Z *ᵥ x = Pi.single b 1 := by
-  ext a
-  by_cases ha : a.val < j.val
-  · -- A row of index `< j ≤ b` is a row of `Z`, and it is not the last one.
-    have ha_top : a ≠ 𝔰.top := Fin.ne_of_val_ne (by simp; lia)
-    have hab : a ≠ b := Fin.ne_of_val_ne (by lia)
-    calc (paddedLeading j Z *ᵥ x) a = (Z *ᵥ x) a := by
-          simp [paddedLeading, mulVec, dotProduct, ha]
-      _ = (Pi.single b 1 : Fin (𝔰.ϱ + 1) → R) a := by simp [hZ, ha_top, hab]
-  · -- The rows from `j` on are rows of `1`.
-    simp [paddedLeading, mulVec, dotProduct, ha, hx a (not_lt.1 ha), Matrix.one_apply,
-      Pi.single_apply]
+  rw [paddedLeading_eq_rowPad]
+  exact Matrix.det_rowPad_lt j.is_le Z
 
 /-! ### Discriminants and indices -/
 
@@ -596,11 +579,16 @@ lemma exists_shared_frame_vector {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
     exists_frameImage_eq_of_normOnePairOccursFrom h.normOnePairOccursFrom (col 1 b)
   have hZ : S.frameProducts γ *ᵥ x = Pi.single 𝔰.top (-↑S.N * w 𝔰.top) :=
     frameProducts_mulVec_of_frameImage_eq hwx
-  have h_col : paddedLeading j (S.frameProducts γ) *ᵥ x = Pi.single b 1 :=
-    paddedLeading_mulVec_eq_single hjb hZ hx
-  -- The padded matrix is invertible, its determinant being a nonzero leading minor.
   have hx_col : col (paddedLeading j (S.frameProducts γ))⁻¹ b = x := by
-    simp [← mulVec_single_one, ← h_col, h.leadingMinor_ne_zero]
+    have hdet : IsUnit (rowPad (fun a ↦ a.val < j.val) (S.frameProducts γ)).det := by
+      rw [← paddedLeading_eq_rowPad, det_paddedLeading]
+      exact h.leadingMinor_ne_zero.isUnit
+    rw [det_rowPad] at hdet
+    rw [paddedLeading_eq_rowPad]
+    refine col_inv_rowPad_eq_of_mulVec_eq_zero hdet (not_lt.2 hjb) (fun a ha ↦ ?_)
+      (fun a ha ↦ hx a (not_lt.1 ha))
+    have ha_top : a ≠ 𝔰.top := Fin.ne_of_val_ne (by simp; lia)
+    simp [hZ, ha_top]
   exact ⟨w, by rw [hx_col, hwx]⟩
 
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), which includes that `j = ϱ + 1` exactly when
@@ -618,9 +606,9 @@ lemma leadingMinor_eq_zero_of_mulVec_eq_zero {j : Fin (𝔰.ϱ + 2)}
     (hZx : Z *ᵥ x = 0) (h_above : ∀ b : Fin (𝔰.ϱ + 1), j.val ≤ b.val → x b = 0) :
     leadingMinor Z j = 0 := by
   have h_padded : paddedLeading j Z *ᵥ x = 0 := by
-    funext b
-    have hb_row : (Z *ᵥ x) b = 0 := congrFun hZx b
-    by_cases b.val < j.val <;> simp_all [paddedLeading, mulVec, dotProduct]
+    rw [paddedLeading_eq_rowPad]
+    exact (rowPad_mulVec_eq_iff Z x 0).2
+      ⟨fun b _ ↦ congrFun hZx b, fun b hb ↦ h_above b (not_lt.1 hb)⟩
   rw [← det_paddedLeading]
   exact exists_mulVec_eq_zero_iff.1 ⟨x, hx_ne, h_padded⟩
 
