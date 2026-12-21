@@ -11,6 +11,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Calculus.FDeriv.Rays
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
+import TauCeti.RepresentationTheory.DiscreteSeries.Flag.MaximalCompact
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
@@ -51,6 +52,9 @@ weighted means over circles and, for a single copy of the group, their integrals
   weight (`New.IsHolOfWeight`).
 * `New.IsHolOfWeight.integral_mul_conj_weightMinors`: the integral of `F` against
   `conj (weightMinors w)` over the compact group `New.maxCompactU ε`.
+* `New.integral_haarK_mul_left_of_density`: the integral over `New.maxCompactU ε` of a density on
+  the flag variety of the group `K_ℂ` of invertible block diagonal matrices is invariant under left
+  translation by `K_ℂ`.
 
 Notions from other files:
 * `New.unitaryLie J`, `New.expU`: the Lie algebra of U(J), made of the matrices `X` with
@@ -59,6 +63,7 @@ Notions from other files:
   block diagonal matrices for the signs `ε`.
 * `New.IsBorelMatrix o b`: `b` is invertible and `b i j = 0` whenever `o j < o i`.
 * `New.diagChar w b`: the product `∏ i, b i i ^ w i` of powers of the diagonal entries.
+* `New.twoRho l r`: the sum of the roots `e i - e j` with `r i j` that are positive for `l`.
 * `New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`.
 
 ## Relation to the literature
@@ -953,6 +958,42 @@ theorem integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o
   dsimp only
   rw [weightMinors_eq_principalMinorProd (GeneralLinearGroup.det_ne_zero k.val.val)]
   rfl
+
+/-- Let `K_ℂ` be the group of invertible matrices in `blockDiagAlg ε` (entries vanish at indices of
+different sign), and let `K = maxCompactU ε` be its unitary subgroup with Haar measure `haarK ε`.
+Let `l` have distinct entries, let `B_K` be the subgroup of `K_ℂ` of matrices upper triangular in
+the order of decreasing `l`, and let `2 ρ_c` be the sum of the compact roots (those `e i - e j` with
+`ε i = ε j`) positive for `l`. If `F` is continuous on `K_ℂ` and
+`F (y * b) = |∏ i, b i i ^ (-2 ρ_c) i| ^ 2 * F y` for `y` in `K_ℂ` and `b` in `B_K`, then the
+integral of `F (x * k)` over `K` equals that of `F k`, for all `x` in `K_ℂ`.
+
+Multiplication by `x` does not preserve `K` unless `x` lies in `K`, so this does not follow from the
+invariance of `haarK ε`. The rule for `F` says that `F` is a density on the flag variety
+`K_ℂ / B_K`, on which `K` acts transitively by the Iwasawa decomposition `K_ℂ = K B_K`, and `K_ℂ`
+preserves the integral of a density over this variety. -/
+theorem _root_.New.integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective)
+    {F : Matrix n n ℂ → ℂ}
+    (hF_cont : ContinuousOn F {y : Matrix n n ℂ | y ∈ blockDiagAlg ε ∧ y.det ≠ 0})
+    (hF_borel : ∀ y ∈ blockDiagAlg ε, y.det ≠ 0 → ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-l) b →
+      F (y * b) = ‖diagChar (-twoRho l fun i j : n ↦ ε i = ε j) b‖ ^ 2 * F y)
+    {x : Matrix n n ℂ} (hx_mem : x ∈ blockDiagAlg ε) (hx_det : x.det ≠ 0) :
+    ∫ k : maxCompactU ε, F (x * k) ∂haarK ε = ∫ k : maxCompactU ε, F k ∂haarK ε := by
+  let e := maxCompactUEquivTauCeti ε
+  have hmp : MeasurePreserving e (haarK ε) (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)) :=
+    ⟨e.continuous.measurable, map_haarK_eq_haarProb ε⟩
+  have h_rho : twoRho l (fun i j : n ↦ ε i = ε j) = TauCeti.twoRhoOn l fun i j ↦ ε i = ε j :=
+    funext fun i ↦ by rw [twoRho, TauCeti.twoRhoOn_def]
+  have h := TauCeti.DiscreteSeries.integral_haarProb_maxCompact_mul_left_eq_self (ε := ε) (F := F)
+    hl (by simpa [mem_blockDiagAlg_iff_tauCeti, isUnit_iff_isUnit_det] using hF_cont)
+    (fun y b hy hb hb_tri ↦ by
+      rw [hF_borel y (mem_blockDiagAlg_iff_tauCeti.2 hy) (GeneralLinearGroup.det_ne_zero y) b
+        (mem_blockDiagAlg_iff_tauCeti.2 hb) ⟨TauCeti.mem_blockTriangularGroup_iff.1 hb_tri,
+          GeneralLinearGroup.det_ne_zero b⟩, h_rho, Matrix.diagChar_def, diagChar]
+      simp)
+    (x := GeneralLinearGroup.mkOfDetNeZero x hx_det) (mem_blockDiagAlg_iff_tauCeti.1 hx_mem)
+  rw [← hmp.integral_comp e.toHomeomorph.toMeasurableEquiv.measurableEmbedding,
+    ← hmp.integral_comp e.toHomeomorph.toMeasurableEquiv.measurableEmbedding] at h
+  exact h
 
 end IsHolOfWeight
 

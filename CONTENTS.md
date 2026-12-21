@@ -755,7 +755,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `Lib/DiscreteSeries/FlenstedJensen/Defs` (172): Harish-Chandra parameters, c_λ, deg_λ, e_λ and holomorphic discrete series
 - `Lib/DiscreteSeries/FlenstedJensen/RightDerivatives` (308): Right derivatives and bump convolution for smooth functions on U(p,q)
-- `Lib/DiscreteSeries/FlenstedJensen/FlagDensities` (528): Integrals of densities over unitary groups and over the flag variety of `K_ℂ`
+- `Lib/DiscreteSeries/FlenstedJensen/FlagDensities` (335): Integrals of densities over unitary groups
 - `Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction` (513): Flensted-Jensen's integral, analyticity of c_λ and its Casimir eigenvalue
 - `Lib/DiscreteSeries/FlenstedJensen/PsiKTypes` (310): First properties of c_λ and its K-types
 - `Lib/DiscreteSeries/FlenstedJensen/CoefficientDecay` (159): Determinant bounds and decay of the discrete series coefficient c_λ
@@ -772,7 +772,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Holomorphic**: Holomorphic discrete series and holomorphic forms
 
 - `Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors` (170): Maximal compact subgroup, block diagonal matrices and equivariance of minors
-- `Lib/DiscreteSeries/Holomorphic/HighestVectorExtension` (532): Exponentials in U(diag ε) and holomorphic extension of coefficients of highest vectors
+- `Lib/DiscreteSeries/Holomorphic/HighestVectorExtension` (556): Exponentials in U(diag ε) and holomorphic extension of coefficients of highest vectors
 - `Lib/DiscreteSeries/Holomorphic/ModelFunction` (459): The holomorphic model function and discrete series coefficients in the holomorphic chamber
 - `Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp` (441): The peaks of a bounded holomorphic form lie away from the cusps
 

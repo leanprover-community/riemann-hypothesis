@@ -16,7 +16,8 @@ import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 public import Lib.General.Analysis.GaussianIntegral
 public import Lib.General.Analysis.HolomorphicIntegrals
-import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
+import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
