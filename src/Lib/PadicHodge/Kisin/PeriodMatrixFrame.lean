@@ -92,8 +92,7 @@ private lemma p_dvd_of_forall_coord_eq_zero {a : Ainf}
   refine p_dvd_iff.mpr (h_haus.haus' _ fun n ↦ ?_)
   refine SModEq.zero.mpr <| mem_comap.mp <| (Submodule.restrictScalars_mem ..).mp <|
     c.adicBasis.mem_of_coord (n := n) ?_ fun i ↦ mul_mem_right _ _ (ker_le_comap π (ha i))
-  simp [Ideal.map_pow, ← map_le_iff_le_comap, map_span]
-  rfl
+  simp [Ideal.map_pow, ← map_le_iff_le_comap, map_span, Chart.z]
 
 /-- For a chart `c` (a Λ-algebra map Λ[[X]] → `A_inf`, Λ = `WittFq f`, sending X to z = [ϖ^♭]), let
 `S = c.S` be its subring of `A_inf`, with `c.adicBasis` a (p, z)-adic topological basis of `A_inf`
@@ -345,7 +344,6 @@ private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
     (hUZ : U * Z = a • Q.map ainfToBPlus)
     (hZ' : U * Z' = a • ρ.map ainfToBPlus) (hG : Q * G = ρ) :
     Z' = Z * G.map ainfToBPlus := by
-  classical
   have h_eq : U * Z' = U * (Z * G.map ainfToBPlus) := by
     rw [hZ', ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ, Matrix.mul_assoc]
   exact isLeftRegular_iff_mulVec_injective.mpr hU_inj h_eq
