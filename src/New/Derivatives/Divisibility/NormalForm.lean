@@ -10,6 +10,7 @@ import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.Topology.Algebra.Valued.Integer
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
 import Lib.General.Algebra.SeriesCongruences
@@ -26,8 +27,9 @@ import Lib.General.Algebra.SeriesCongruences
   without constant term, then `F(ϖ Z)` is integral in degrees at most `B` if the couplings `Γ_e(Z)`
   with `e ∈ S`, `e ≤ log_p B` are divisible by some `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`.
 * `New.HasNormalForm.of_dvd_sub`: it is enough to know the exponent modulo such a `π`.
-* `New.dvd_pderiv_couplingSum_sub`: the derivatives of `Ξ` modulo `p`, if `0 ∉ S`. They are not
-  needed for the divisibility bound, only for its sharpness.
+* `New.residue_coeff_pderiv_couplingSum` and `New.exists_eq_single_of_residue_coeff_pderiv_ne_zero`:
+  the monomials and coefficients of the derivative of `Ξ` in the residue field, if `0 ∉ S`. These
+  describe when the divisibility bound is sharp.
 
 ## Notation
 
@@ -218,65 +220,16 @@ lemma HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm S pr ϖ l F) {π
   exact mul_mem (coeff d₁ W).property
     (h_exp_integral d₂ ((Finsupp.degree_mono h_degree_bound).trans hm))
 
-variable [DecidableEq Φ] [DecidableEq c]
-
-/-- If `y` is the partner of `x` for `e`, then `z_x ^ p ^ e` has coefficient `1` in
-`partnerPowerSum (valRingCp p) p pr e y`. -/
-lemma coeff_partnerPowerSum_self (e : ℕ) (x : Φ × c) :
-    coeff (.single x (p ^ e)) (partnerPowerSum (valRingCp p) p pr e (pr e x.1, x.2)) = 1 := by
-  simp [partnerPowerSum_def, coeff_X_pow,
-    Finsupp.single_left_inj (pow_ne_zero e (Fact.out : p.Prime).ne_zero)]
-
-/-- The only monomials of the partner power sum are the `z_x ^ p ^ e` with `y` the partner of
-`x` for `e`. -/
-lemma exists_single_of_coeff_partnerPowerSum_ne_zero {e : ℕ} {y : Φ × c} {d : Φ × c →₀ ℕ}
-    (h_ne : coeff d (partnerPowerSum (valRingCp p) p pr e y) ≠ 0) :
-    ∃ x : Φ × c, (pr e x.1, x.2) = y ∧ d = .single x (p ^ e) := by
-  rw [partnerPowerSum_def, map_sum] at h_ne
-  obtain ⟨x, hx, h_coeff⟩ := Finset.exists_ne_zero_of_sum_ne_zero h_ne
-  exact ⟨x, (Finset.mem_filter.1 hx).2, by simpa [coeff_X_pow] using h_coeff⟩
+private lemma norm_natCast_valRingCp_lt_one : ‖(p : valRingCp p)‖ < 1 := by
+  change ‖(p : ℂ_[p])‖ < 1
+  rw [norm_p_eq_inv]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt)
 
 section NonZeroExponents
 
 variable (hS : 0 ∉ S)
 include hS
 
-/-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
-modulo `p` only the linear factors in the terms `j = 0` count in the derivatives:
-`∂Ξ / ∂z_y ≡ ∑_{e ∈ S} λ_{e 0} * partnerPowerSum (valRingCp p) p pr e y`. -/
-lemma dvd_pderiv_couplingSum_sub (y : Φ × c) :
-    C (p : valRingCp p) ∣
-      pderiv y (couplingSum S pr l) - ∑' e : S, l e 0 • partnerPowerSum (valRingCp p) p pr e y := by
-  refine (C_dvd_iff_dvd_coeff _ _).2 fun d ↦ valRingCp.dvd_iff_norm_le.2 ?_
-  change ‖coeff d (pderiv y (couplingSum S pr l) -
-    ∑' e : S, l e 0 • partnerPowerSum (valRingCp p) p pr e y)‖ ≤ ‖(p : valRingCp p)‖
-  have h_norm (e j : ℕ) : ‖l e j‖ ≤ 1 := (l e j).property
-  simpa only [couplingSum, coupling, MvPowerSeries.couplingSum_def,
-    MvPowerSeries.coupling_def, MvPowerSeries.partnerPowerSum_def] using
-    MvPowerSeries.norm_coeff_pderiv_couplingSum_sub_le
-      (Fact.out : p.Prime).one_lt hS h_norm y d
-
-/-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
-modulo the maximal ideal of `valRingCp p` the coefficients of `∂Ξ / ∂z_y` are those of
-`∑_{e ∈ S} λ_{e 0} * partnerPowerSum (valRingCp p) p pr e y`. -/
-lemma residue_coeff_pderiv_couplingSum_eq (y : Φ × c) (d : Φ × c →₀ ℕ) :
-    residue (valRingCp p) (coeff d (pderiv y (couplingSum S pr l))) =
-      residue (valRingCp p)
-        (∑' e : S, l e 0 * coeff d (partnerPowerSum (valRingCp p) p pr e y)) := by
-  have h_summable : Summable fun e : S ↦ l e 0 • partnerPowerSum (valRingCp p) p pr e y :=
-    MvPowerSeries.summable_smul_partnerPowerSum (pr := pr) (S := S)
-      (Fact.out : p.Prime).one_lt (fun e ↦ l e 0) y
-  have h_sum : ∑' e : S, l e 0 * coeff d (partnerPowerSum (valRingCp p) p pr e y) =
-      coeff d (∑' e : S, l e 0 • partnerPowerSum (valRingCp p) p pr e y) :=
-    (hasSum_iff_hasSum_coeff.1 h_summable.hasSum d).tsum_eq
-  obtain ⟨a, ha⟩ : (p : valRingCp p) ∣ coeff d (pderiv y (couplingSum S pr l)) -
-      ∑' e : S, l e 0 * coeff d (partnerPowerSum (valRingCp p) p pr e y) := by
-    simpa only [h_sum, ← map_sub] using
-      (C_dvd_iff_dvd_coeff _ _).1 (dvd_pderiv_couplingSum_sub hS y) d
-  rw [sub_eq_iff_eq_add'] at ha
-  simp only [ha, map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul, add_zero]
-
-omit [DecidableEq Φ] [DecidableEq c] in
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. Let `0 ∉ S` and
 `e ∈ S`, and let `y = (pr e τ, i)` be the partner of `x = (τ, i)` for `e`. Modulo the maximal ideal
 of `valRingCp p`, the coefficient of the one monomial `z_x ^ p ^ e` in `∂Ξ / ∂z_y` is `λ_{e 0}`. -/
@@ -284,29 +237,27 @@ lemma residue_coeff_pderiv_couplingSum {e : ℕ} (he : e ∈ S) (x : Φ × c) :
     residue (valRingCp p)
         (coeff (.single x (p ^ e)) (pderiv (pr e x.1, x.2) (couplingSum S pr l))) =
       residue (valRingCp p) (l e 0) := by
-  classical
-  have h_zero (e' : S) (h_ne : e' ≠ ⟨e, he⟩) :
-      coeff (.single x (p ^ e)) (partnerPowerSum (valRingCp p) p pr e' (pr e x.1, x.2)) = 0 := by
-    by_contra h_ne_zero
-    obtain ⟨x', -, h_eq⟩ := exists_single_of_coeff_partnerPowerSum_ne_zero h_ne_zero
-    have h_pow : p ^ (e' : ℕ) = p ^ e := by
-      rw [← Finsupp.degree_single x (p ^ e), h_eq, Finsupp.degree_single]
-    exact h_ne (Subtype.ext (Nat.pow_right_injective (Fact.out : p.Prime).two_le h_pow))
-  rw [residue_coeff_pderiv_couplingSum_eq hS, tsum_eq_single ⟨e, he⟩ fun e' h_ne ↦ by
-    simp [h_zero e' h_ne], coeff_partnerPowerSum_self, mul_one]
+  apply Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mpr
+  -- The error is bounded by the norm of p, so it vanishes in the residue field.
+  have h_error :
+      ‖coeff (.single x (p ^ e)) (pderiv (pr e x.1, x.2) (couplingSum S pr l)) - l e 0‖ ≤
+        ‖(p : valRingCp p)‖ :=
+    MvPowerSeries.norm_coeff_pderiv_couplingSum_sub_le_of_mem (l := l) (pr := pr)
+      (Fact.out : p.Prime).one_lt hS (fun e j ↦ (l e j).property) he x
+  exact h_error.trans_lt (norm_natCast_valRingCp_lt_one (p := p))
 
-omit [DecidableEq Φ] [DecidableEq c] in
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo the maximal ideal of `𝒪 = valRingCp p` the series `∂Ξ / ∂z_y` has only monomials
 `z_x ^ p ^ e` with `e ∈ S` and `y = (pr e τ, i)` the partner of `x = (τ, i)` for `e`. -/
 lemma exists_eq_single_of_residue_coeff_pderiv_ne_zero {y : Φ × c} {d : Φ × c →₀ ℕ}
     (h_ne : residue (valRingCp p) (coeff d (pderiv y (couplingSum S pr l))) ≠ 0) :
     ∃ e ∈ S, ∃ x : Φ × c, (pr e x.1, x.2) = y ∧ d = .single x (p ^ e) := by
-  classical
-  by_contra h_none
-  have h_zero (e : S) : coeff d (partnerPowerSum (valRingCp p) p pr e y) = 0 :=
-    by_contra fun he ↦ h_none ⟨e, e.property, exists_single_of_coeff_partnerPowerSum_ne_zero he⟩
-  simp [residue_coeff_pderiv_couplingSum_eq hS, h_zero] at h_ne
+  -- A coefficient with nonzero residue has norm at least one.
+  have h_unit : 1 ≤ ‖coeff d (pderiv y (couplingSum S pr l))‖ :=
+    le_of_not_gt fun h ↦ h_ne (Valued.integer.residue_eq_zero_iff_norm_lt_one.mpr h)
+  exact MvPowerSeries.exists_eq_single_of_norm_lt_norm_coeff_pderiv (l := l) (pr := pr)
+    (Fact.out : p.Prime).one_lt hS (fun e j ↦ (l e j).property)
+    ((norm_natCast_valRingCp_lt_one (p := p)).trans_le h_unit)
 
 end NonZeroExponents
 
