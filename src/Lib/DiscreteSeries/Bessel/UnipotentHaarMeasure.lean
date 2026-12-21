@@ -119,7 +119,7 @@ private lemma level_eq_splitLevel (i : 𝔰.BesselIndex) : level i = TauCeti.spl
 private lemma splitGram_eq_tauCeti :
     (𝔰.middleGram (1 : ℂ)).splitGram =
       TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) := by
-  rw [TauCeti.splitGram_eq_fromBlocks]
+  rw [TauCeti.splitGram, TauCeti.hyperbolicGram_eq_fromBlocks]
   ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
     simp [Shape.Form.splitGram, Floors.hyperbolicGram, Shape.middleGram]
 
@@ -181,8 +181,6 @@ lemma measurePreserving_conj_bessel
   have : IsClosed (S : Set 𝔰.G₁) := isClosed_of_entries_eq_one hS
   have : TopologicalSpace.PseudoMetrizableSpace 𝔰.G₁ := .subtype _
   have : TopologicalSpace.PseudoMetrizableSpace S := .subtype _
-  -- Every `t = u * embedH w ∈ besselS` is conjugated by the level dilation for `‖u‖` into
-  -- `{‖g‖ ≤ 1 + 𝔰.r}`: `d` normalises `S`, commutes with `embedH w`, and contracts `u`.
   have h_conj (t : 𝔰.G₁) (ht : t ∈ besselS) :
       ∃ d ∈ normalizer (S : Set 𝔰.G₁), d⁻¹ * t * d ∈ {g : 𝔰.G₁ | ‖g.val.val‖ ≤ 1 + 𝔰.r} := by
     obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
@@ -195,7 +193,7 @@ lemma measurePreserving_conj_bessel
     have hd : d ∈ normalizer (S : Set 𝔰.G₁) := mem_normalizer_iff''.2 fun v ↦ by
       simp_rw [hS, hd_apply, Matrix.one_apply]
       congr! 3
-      split <;> simp [*, zpow_ne_zero, (zero_lt_one.trans_le (U.one_le_norm u)).ne']
+      split <;> simp [*, (zero_lt_one.trans_le (U.one_le_norm u)).ne']
     have hd_comm : d⁻¹ * embedH w * d = embedH w :=
       Subtype.ext (Units.ext (Matrix.ext fun i j ↦ (hd_apply _ i j).trans <| by
         rcases i with a | (k | ⟨⟩) | a <;> rcases j with b | (l | ⟨⟩) | b <;>
@@ -415,7 +413,7 @@ lemma exists_measurePreserving_linearEquiv_freeEntries :
       (fun x ↦ ‖rows q x.1 x.2‖ ^ 2) (fun a b ↦ q.2 b a ^ 2) h_pair
   have h_inj : Injective E₀ := (injective_iff_map_eq_zero E₀).2 fun q hq ↦ by
     have h_zero : ∑ a, ∑ i, ‖q.1 a i‖ ^ 2 + ∑ a, ∑ b, q.2 a b ^ 2 = 0 := by simp [← h_isometry, hq]
-    rw [add_eq_zero_iff_of_nonneg (by positivity) (by positivity)] at h_zero
+    rw [add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)] at h_zero
     simpa [Finset.sum_eq_zero_iff_of_nonneg, Finset.sum_nonneg, sq_nonneg, ← Matrix.ext_iff,
       Prod.ext_iff] using h_zero
   -- Each complex coordinate counts twice in the dimension.
@@ -784,7 +782,6 @@ theorem exists_tube {T : ℝ} (hT : 8 * 𝔰.r ≤ T) :
   obtain ⟨B, Ω, h⟩ := TauCeti.exists_isBesselTube (ϱ := 𝔰.ϱ) (κ := 𝔰.κ) (T := T) (by linarith)
   have : LocallyCompactSpace (TauCeti.besselU0 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ))) :=
     (Matrix.isClosed_besselU0 _).isClosedEmbedding_subtypeVal.locallyCompactSpace
-  -- By Haar uniqueness on `𝖴⁰`, `besselHaar₀` is a positive multiple of `TauCeti.besselU0Volume`.
   let μ₁ := 𝔰.besselHaar₀.map toTauCetiBesselU0
   let μ₂ := TauCeti.besselU0Volume 𝔰.ϱ 𝔰.κ 1
   have : μ₁.IsHaarMeasure := toTauCetiBesselU0.isHaarMeasure_map 𝔰.besselHaar₀
