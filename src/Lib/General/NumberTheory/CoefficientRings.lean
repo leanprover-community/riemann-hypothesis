@@ -123,8 +123,8 @@ private def coeffRingOrderIso : CoeffRing ℓ ≃o TauCeti.PadicAlgCl.CoeffRing 
 /-- The canonical scalar action of `ℤ_[ℓ]` on `PadicAlgCl ℓ` is faithful. -/
 instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ)
 
-/-- A coefficient ring O is cut out by some finite Galois extension K of ℚ_ℓ: its elements are
-those of K of norm at most 1. -/
+/-- A coefficient ring `O` is cut out by some finite Galois extension `K` of `ℚ_ℓ`: an element
+`x` of `ℚ̄_ℓ` belongs to `O` if and only if `‖x‖ ≤ 1` and `x ∈ K`. -/
 lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
     ∃ K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ),
       ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
