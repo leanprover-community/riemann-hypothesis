@@ -52,42 +52,38 @@ for sources.
 
 @[expose] public section
 
+open scoped Topology
+
 open Filter in
-/-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
-`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes
-in the direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_frequently_eq_zero {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
-    {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
-    (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
-    (h_zero : ∃ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
-    fderiv ℂ g w₀ c = -D₂ a u := by
-  -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
-  -- `t = k⁻¹` for arbitrarily large `k`, so its derivative at `0` is zero.
-  let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
-  have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
+/-- Suppose the derivative of `g` has derivative `D₂` at `w₀`. If the derivative of `g` at
+`w₀ + t • a` vanishes in the direction `u + t • c` for nonzero `t` arbitrarily close to zero,
+then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
+lemma fderiv_apply_eq_neg_of_frequently_eq_zero {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {g : F → G} {D₂ : F →L[𝕜] F →L[𝕜] G} {w₀ a u c : F}
+    (hD₂ : HasFDerivAt (fderiv 𝕜 g) D₂ w₀)
+    (h_zero : ∃ᶠ t in 𝓝[≠] (0 : 𝕜), fderiv 𝕜 g (w₀ + t • a) (u + t • c) = 0) :
+    fderiv 𝕜 g w₀ c = -D₂ a u := by
+  -- A nonzero derivative of `δ` at zero would rule out zeros in a punctured neighbourhood.
+  let δ (t : 𝕜) : G := fderiv 𝕜 g (w₀ + t • a) (u + t • c)
+  have hδ : HasDerivAt δ (D₂ a u + fderiv 𝕜 g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
-  -- Otherwise `δ` has no zero in a punctured neighbourhood of `0`.
   by_contra
-  have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
-    tendsto_natCast_atTop_cobounded
-      (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
-  exact h_zero h_ne_seq
+  exact h_zero (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg']))
 
 open Filter Submodule in
 /-- Let the derivative of `g : F₁ × F₂ → ℂ` be complex differentiable at `(b, 0)` on a product
 of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an
 `ℝ`-linear map. Suppose that for some `v : F₁` and every `l ∈ L`, the derivative of `g` at
-`(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every
-`y : F₂`, the derivative of `g` at `(b, 0)` vanishes on
+`(b, t • l)` in the direction `(v, t • T' l)` vanishes for nonzero `t : ℂ` arbitrarily close to
+zero. Then for every `y : F₂`, the derivative of `g` at `(b, 0)` vanishes on
 `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
-private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
+private lemma fderiv_sub_I_smul_eq_zero_of_frequently_eq_zero {F₁ F₂ : Type*}
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
     {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁)
     (h_second : DifferentiableAt ℂ (fderiv ℂ g) (b, 0))
     {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
-    (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
-      fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
+    (h_zero : ∀ l ∈ L, ∃ᶠ t in 𝓝[≠] (0 : ℂ), fderiv ℂ g (b, t • l) (v, t • T' l) = 0)
     (y : F₂) :
     fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
   -- `D₂` is the second derivative of `g` at `(b, 0)`.
@@ -102,7 +98,7 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
     induction h_span using span_induction with
     | mem l hl =>
       refine fderiv_apply_eq_neg_of_frequently_eq_zero hD₂ ?_
-      simpa [i] using (h_zero l hl).frequently
+      simpa [i] using h_zero l hl
     | zero => simp
     | add y y' _ _ hy hy' =>
       simp only [map_add, add_apply, neg_add, hy, hy']
@@ -235,13 +231,16 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic.fderiv.differentiableAt
+  refine fderiv_sub_I_smul_eq_zero_of_frequently_eq_zero v h_analytic.fderiv.differentiableAt
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
   -- The `k`-torsion section through `l` is still (`isFirstOrderConst_torsionSection`), so the
   -- derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all
   -- large `k`.
+  have h_inv : Tendsto (fun k : ℕ ↦ (k : ℂ)⁻¹) atTop (𝓝[≠] 0) :=
+    tendsto_inv₀_cobounded'.comp tendsto_natCast_atTop_cobounded
+  refine h_inv.frequently (Eventually.frequently ?_)
   have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • l)) atTop (nhds (b, 0)) :=
-    tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
+    tendsto_const_nhds.prodMk_nhds ((h_inv.mono_right nhdsWithin_le_nhds).zero_smul_const _)
   filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
   exact isFirstOrderConst_iff.mp (f.isFirstOrderConst_torsionSection m hb h_hol hv hl hk) U r h_in
 
