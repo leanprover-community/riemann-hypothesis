@@ -332,21 +332,6 @@ variable {C : Type _} [Category C]
 abbrev relFreeAb.restrict : relFreeAb (U.preimage A.ι) ⟶ relFreeAb (U.preimage B.ι) :=
   map (homOfLe h) (id le_rfl)
 
-/-- Inside `B`, the image of the inclusion of `A ⊓ B` is the preimage of `A`. -/
-lemma range_homOfLe_eq_preimage_of_inf_eq {D : Subfunctor V} (hD : A ⊓ B = D) :
-    range (homOfLe (hD.ge.trans inf_le_right)) = A.preimage B.ι := by
-  subst D
-  rw [range_homOfLe, inf_comm, preimage_ι_inf]
-
-/-- For subfunctors `A`, `B` of `V` with `A ⊓ B = D`, the restriction and quotient maps form a short
-exact sequence `0 → ℤ[D]/ℤ[U ∩ D] → ℤ[B]/ℤ[U ∩ B] → ℤ[B]/ℤ[(A ∪ U) ∩ B] → 0`. -/
-lemma relFreeAb.shortExact_restrict_of_inf_eq {D : Subfunctor V} (hD : A ⊓ B = D) :
-    ∃ w, ShortComplex.ShortExact ⟨restrict U (hD.ge.trans inf_le_right),
-      map (𝟙 B.toFunctor) (U := A.preimage B.ι ⊔ U.preimage B.ι) le_sup_right, w⟩ := by
-  -- This is `shortExact_triple` for the inclusion of `D` in `B`, whose image is `A ∩ B`.
-  rw [← range_homOfLe_eq_preimage_of_inf_eq hD]
-  exact shortExact_triple ..
-
 /-- Gluing on the union of the `W i`. Let `S` be a set of subfunctors of `V`, closed under
 intersection, whose members `A` have `H^n(A, U ∩ A) = 0` for `n < d`, and let the `W i` lie in `S`.
 On the union `⨆ i, W i`: a class of degree `n ≤ d` that restricts to zero on every `W i` is zero;
