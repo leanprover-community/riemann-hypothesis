@@ -144,10 +144,10 @@ def complexBasis : HyperbolicBasis {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : 
       grind [card_pos_iff.2 ⟨𝔰.k₀⟩]
     modulus_det := by simp [middleGram] }
 
-/-- Polar coordinates on `ℂ^κ`, with `m = |κ|`: for an index `k` in `κ` and measurable
+/-- Polar coordinates on `ℂ^κ`, with `m = |κ|`. For `k : κ` and almost everywhere measurable
 `g : ℂ^κ → [0, ∞]`, `∫ g(ω) dω = ∫₀^∞ π^m r^(m-1) / (m-1)! ∫_{U(m)} g(h (√r x)) dh dr`, where `x` is
 the basis vector of index `k`, `r` is the squared norm and `dh` is the Haar probability measure. -/
-lemma lintegral_eq_polar (k : κ) {g : (κ → ℂ) → ENNReal} (hg : Measurable g) :
+lemma lintegral_eq_polar (k : κ) {g : (κ → ℂ) → ENNReal} (hg : AEMeasurable g) :
     ∫⁻ ω : κ → ℂ, g ω =
       ∫⁻ r : ℝ in Ioi 0,
         ENNReal.ofReal (sphereDensity (card κ) r / 2) *
@@ -158,11 +158,9 @@ lemma lintegral_eq_polar (k : κ) {g : (κ → ℂ) → ENNReal} (hg : Measurabl
     unfold sphereDensity
     ring
   have radialVector (r : ℝ) : √r • (Pi.single k 1 : κ → ℂ) = Pi.single k (√r : ℂ) := by
-    rw [← Pi.single_smul' k]
-    simp [Algebra.smul_def]
+    rw [← Pi.single_smul' k, Complex.real_smul, mul_one]
   simpa only [density, radialVector] using
-    Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single volume k
-      hg.aemeasurable
+    Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single volume k hg
 
 /-- In the squared radius r = 2t + a, the Jacobian of the dilation cancels the half in
 the radial density. For k > 1 its positive-part extension vanishes off the positive half-line. -/
