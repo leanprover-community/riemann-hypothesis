@@ -2,6 +2,7 @@ module
 
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
+import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
@@ -252,29 +253,19 @@ lemma genIndex_eq_relIndex_div [PolishSpace R] (L : AddSubgroup R) (hL_open : Is
 
 variable [PolishSpace R] {O : Subring R}
 
+omit [PolishSpace R] in
 /-- Let `O` be a compact open subring of `R`. For `a ∈ O` that is a unit of `R`, the generalised
 index `genIndex a` (the inverse of the factor by which `a` scales Haar measure on `R`) equals the
 cardinality of the quotient ring of `O` by `a O`. -/
 lemma genIndex_eq_card (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact (O : Set R))
     {a : R} (ha : a ∈ O) (h_unit : IsUnit a) :
     genIndex a = Nat.card (O ⧸ Ideal.span {(⟨a, ha⟩ : O)}) := by
-  -- By `genIndex_eq_relIndex_div` the left side is `[O : a O ∩ O] / [a O : a O ∩ O]`.
-  -- Since `a O ⊆ O`, the denominator is `1` and the numerator is the index of the ideal `(a)`.
   obtain ⟨u, rfl⟩ : ∃ u : Rˣ, u = a := h_unit
-  let L : AddSubgroup R := O.toAddSubgroup
-  have h_le : u • L ≤ L := by
-    rintro _ ⟨r, hr, rfl⟩
-    exact O.mul_mem ha hr
-  have h_span : (Ideal.span {(⟨u, ha⟩ : O)}).toAddSubgroup = (u • L).addSubgroupOf L := by
-    ext ⟨x, hx⟩
-    suffices (∃ r ∈ O, r * u = x) ↔ ∃ r ∈ O, u * r = x by
-      simpa [L, Ideal.mem_span_singleton', mem_addSubgroupOf, mem_smul_pointwise_iff_exists,
-        Subtype.ext_iff, Units.smul_def]
-    simp only [mul_comm]
-  rw [genIndex_eq_relIndex_div L hO_open hO_compact u, relIndex_eq_one.2 h_le, Nat.cast_one,
-    div_one, relIndex, ← h_span]
-  exact congrArg _ (index_eq_card _)
+  rw [genIndex_eq_inv_distribHaarChar]
+  have h_index := O.cardQuot_span_singleton_eq_inv_distribHaarChar hO_compact hO_open ha
+  simpa [Submodule.cardQuot_apply] using congrArg ENNReal.toReal h_index.symm
 
+omit [PolishSpace R] in
 /-- Let `O` be a compact open subring of `R`. If `V` lies in `intGL n O`, that is, `V` and its
 inverse have entries in `O`, then the generalised index `genIndex (det V)` (the inverse of the
 factor by which `det V` scales Haar measure on `R`) is `1`. -/
@@ -373,6 +364,7 @@ lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
 variable [StarRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
   [PolishSpace A]
 
+omit [PolishSpace A] in
 /-- Let `R ⊆ A` satisfy `New.IsAdelic`, so that `R` is compact and open. The generalised index
 `genIndex u` (the inverse of the factor by which `u` scales Haar measure on `A`) is at least `1` if
 `u ∈ R` is a unit of `A`. -/
