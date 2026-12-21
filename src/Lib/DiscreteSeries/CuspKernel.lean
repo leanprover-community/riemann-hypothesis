@@ -108,7 +108,7 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
 factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
 whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
-theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
+theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type*} [Fintype n] [DecidableEq n]
     {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
     (x : U J) {c : ℝ} (hc : 0 ≤ c) :
     ∃ y : U J,
