@@ -51,25 +51,17 @@ lemma logPeriod_eq_of_eq_mul_tau :
   have ha : a ≠ 0 := by
     rintro rfl
     exact (area_pos L).ne' (by simpa using h_area)
+  have h_mem (z : ℂ) :
+      z ∈ (Units.mk0 a ha • τ.periodPair).lattice ↔ ∃ m n : ℤ, a * (m * τ + n) = z := by
+    simp only [PeriodPair.mem_lattice, Units.val_mk0, PeriodPair.smul_ω₁, PeriodPair.smul_ω₂,
+      UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂]
+    exact exists₂_congr fun m n ↦ by constructor <;> (intro h; linear_combination h)
   have h_lat : L.lattice = (Units.mk0 a ha • τ.periodPair).lattice := by
     ext z
-    constructor
-    · intro hz
-      obtain ⟨p, hp⟩ := e.surjective ⟨z, hz⟩
-      have hz' : z = (e p : ℂ) := (congrArg Subtype.val hp).symm
-      rw [hz', hL, PeriodPair.mem_lattice]
-      exact ⟨p.1, p.2, by
-        simp only [Units.val_mk0, PeriodPair.smul_ω₁, PeriodPair.smul_ω₂,
-          UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂]
-        ring⟩
-    · intro hz
-      rw [PeriodPair.mem_lattice] at hz
-      obtain ⟨m, n, rfl⟩ := hz
-      have h_eq : (m : ℂ) * (a * (τ : ℂ)) + (n : ℂ) * a = (e (m, n) : ℂ) := by
-        rw [hL]; ring
-      simpa only [Units.val_mk0, PeriodPair.smul_ω₁, PeriodPair.smul_ω₂,
-        UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, mul_one, h_eq] using
-        (e (m, n)).property
+    rw [h_mem]
+    refine ⟨fun hz ↦ ?_, fun ⟨m, n, hz⟩ ↦ hz ▸ hL (m, n) ▸ (e (m, n)).property⟩
+    obtain ⟨p, hp⟩ := e.surjective ⟨z, hz⟩
+    exact ⟨p.1, p.2, (hL p).symm.trans (congrArg Subtype.val hp)⟩
   rw [UpperHalfPlane.logPeriod_eq_of_lattice_eq h_lat, PeriodPair.covolume_lattice,
     L.weierstrassCurve_Δ, show |(starRingEnd ℂ L.ω₁ * L.ω₂).im| = L.area from rfl,
     Real.log_div (area_pos L).ne' pi_ne_zero]
