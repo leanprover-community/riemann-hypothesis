@@ -7,6 +7,8 @@ import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Etale.Basic
 public import Lib.PadicHodge.PeriodRings.Ainf
 import TauCeti.RingTheory.Regular.TensorProduct
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Comap
 
 /-!
 # Divided power ideal, p-adic test rings, tilt, Witt vectors and reduction modulo p
@@ -417,7 +419,6 @@ section ReductionModP
 
 open PrimeSpectrum CategoryTheory TensorProduct Period Ideal Function Module LinearMap WittVector
   Flat Ainf AlgebraTensorModule LocallyConstant Nat ZMod IsSMulRegular
-  AlgebraicGeometry.StructureSheaf
 
 variable (M S : Type _) {S' Λ : Type*} [CommRing M] [CommRing S] [CommRing S'] [Algebra M S]
   [AddCommGroup Λ] {f : S →+* S'} {p : ℕ} [ThePrime p]
@@ -430,43 +431,16 @@ lemma exists_ringHom_of_locallyConstant :
     ∃ f : LocallyConstant (PrimeSpectrum S) M →+* S,
       ∀ (x : LocallyConstant (PrimeSpectrum S) M) (q : PrimeSpectrum S),
       algebraMap S (Localization.AtPrime q.asIdeal) (f x) =
-        algebraMap M (Localization.AtPrime q.asIdeal) (x q) := by
-  -- A locally constant `x` gives the section `q ↦ x q` of the structure sheaf, and global sections
-  -- come from `S`.
-  have h_sec (x : LocallyConstant (PrimeSpectrum S) M) :
-      ∃ s : S, ∀ q : PrimeSpectrum S, toPiLocalization S s q = algebraMap M _ (x q) := by
-    obtain ⟨s, hs⟩ := toOpenₗ_top_bijective.surjective
-      ⟨fun q ↦ algebraMap M (Localizations S q.val) (x q.val), fun q ↦ by
-        -- On the open fibre `U` of `x` through `q` the section is the fraction `x q / 1`.
-        let U : TopologicalSpace.Opens (PrimeSpectrum S) :=
-          ⟨x ⁻¹' {x q.val}, x.isLocallyConstant {x q.val}⟩
-        have hq : q.val ∈ U := rfl
-        refine ⟨U, hq, homOfLE le_top, algebraMap M S (x q.val), 1, fun q' ↦
-          ⟨(ne_top_iff_one _).mp q'.val.isPrime.ne_top, ?_⟩⟩
-        have h_fibre : x q'.val = x q.val := q'.property
-        rw [← h_fibre]
-        rfl⟩
-    exact ⟨s, fun q ↦ congrArg (fun σ ↦ σ.val ⟨q, trivial⟩) hs⟩
-  choose toFun hf using h_sec
-  -- Each ring map axiom is checked after the injective map `toPiLocalization S`, that is, in
-  -- every localisation, where it holds by `hf`.
-  refine ⟨{ toFun, map_one' := ?_, map_mul' := ?_, map_zero' := ?_, map_add' := ?_ }, hf⟩
-  all_goals simp [← (toPiLocalization_injective S).eq_iff, funext_iff, hf]
+        algebraMap M (Localization.AtPrime q.asIdeal) (x q) :=
+  ⟨(locallyConstantAlgHom M S).toRingHom, fun x q ↦
+    algebraMap_atPrime_locallyConstantAlgHom x q⟩
 
 /-- Let f : S → S' be a ring map such that any two elements of S' become comparable for divisibility
 after the partition given by f(e), for an idempotent e of S (`New.Variety.IsComparableRing`). Then
 pull-back of locally constant Λ-valued functions from Spec S to Spec S' is onto. -/
 lemma comapAddMonoidHom_surjective_of_isComparableRing (h_comparable : IsComparableRing f) :
-    Surjective (comapAddMonoidHom (Z := Λ) ⟨PrimeSpectrum.comap f, continuous_comap f⟩) := by
-  -- It suffices to hit the function equal to `a` on the locus of an idempotent `y`.
-  refine locallyConstant_mem_of_indicator (S := AddMonoidHom.range _) fun a y _ ↦ ?_
-  obtain ⟨e, he, h₁, h₂⟩ : ∃ e : S, IsIdempotentElem e ∧
-      y ∣ f e * (1 - y) ∧ 1 - y ∣ (1 - f e) * y := h_comparable y (1 - y)
-  -- Multiply `h₁` by `1 - y` and `h₂` by `y`: both `f e (1 - y)` and `(1 - f e) y` vanish.
-  have h_fe_mul : f e * (1 - y) = 0 := by grind [dvd_def, IsIdempotentElem]
-  have h_mul_y : (1 - f e) * y = 0 := by grind [dvd_def, IsIdempotentElem]
-  obtain rfl : f e = y := by linear_combination h_fe_mul - h_mul_y
-  exact ⟨indicator (LocallyConstant.const _ a) (isClopen_iff.2 ⟨e, he, rfl⟩), rfl⟩
+    Surjective (comapAddMonoidHom (Z := Λ) ⟨PrimeSpectrum.comap f, continuous_comap f⟩) :=
+  PrimeSpectrum.locallyConstant_comap_surjective_of_dvd_partition f h_comparable
 
 /-- The functor sending a commutative ring S to the ℤ/p-algebra of locally constant functions Spec
 S → ℤ/p. -/
