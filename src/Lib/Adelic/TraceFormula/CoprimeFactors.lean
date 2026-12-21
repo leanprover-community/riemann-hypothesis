@@ -361,13 +361,6 @@ section Topology
 
 variable {n F : Type*} [Fintype n] [DecidableEq n]
 
-/-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
-closed set. -/
-lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologicalRing F] [T2Space F]
-    (P : F[X]) : IsClosed {M : Matrix n n F | M.charpoly = P} := by
-  simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
-
 open scoped Matrix.Norms.Operator in
 /-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
 lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
@@ -486,7 +479,7 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
         (blockLocus n (A * B) (v * B) (coordProjector T)) (charpolyLocus n (A * B)) := by
   refine ⟨isClosed_eq (by fun_prop) (by fun_prop), ?_⟩
   refine
-    { isClosed := (isClosed_setOf_charpoly_eq (A * B)).preimage
+    { isClosed := (Matrix.isClosed_setOf_charpoly_eq (A * B)).preimage
         (Units.continuous_val.comp (Gf.continuous_atPlace w))
       mem_iff := ?_
       conj_mem_iff := ?_
