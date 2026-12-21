@@ -15,6 +15,7 @@ import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
 import TauCeti.Algebra.Category.Ring.TestRing.Envelope
+public import TauCeti.RingTheory.TestRing.SolutionClosed
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
@@ -490,11 +491,7 @@ def IsSolution (a : ℕ → V) (x : V) : ℕ → Prop
 
 /-- Formal names for solutions over B: a term is an equation number o with a sequence of
 coefficients, each a polynomial over B in finitely many earlier terms. -/
-inductive SolutionName
-  /-- Builds a solution name from an equation number `o` and, for each `k`, a polynomial `P k` over
-  `B` in `n k` variables together with the `n k` solution names `t k` substituted into it. -/
-  | op (o : ℕ) (n : ℕ → ℕ) (P : ∀ k : ℕ, MvPolynomial (Fin (n k)) B)
-      (t : ∀ k : ℕ, Fin (n k) → SolutionName)
+abbrev SolutionName := TauCeti.TestRing.SolutionName B
 
 /-- g: W → V is injective, and every equation `New.Variety.Envelope.IsSolution` with coefficients in
 g(W) that has a solution in V has one in g(W). -/
@@ -509,29 +506,31 @@ variable {B g}
 satisfies the closure condition `New.Variety.Envelope.IsSolutionClosed`. -/
 lemma exists_isSolutionClosed (φ : B →+* V) :
     ∃ g : MvPolynomial (SolutionName B) B →+* V, g.comp C = φ ∧ IsSolutionClosed g.kerLift := by
-  -- Send the variable named `op o n P t` to a chosen solution of equation `o` with coefficients the
-  -- polynomials `P k` evaluated at the values of the names `t k`.
-  let val : SolutionName B → V :=
-    SolutionName.rec fun o _ P _ v ↦ Classical.epsilon fun x ↦ IsSolution
-    (fun k ↦ (P k).eval₂ φ (v k)) x o
-  refine ⟨eval₂Hom φ val, by simp, RingHom.kerLift_injective _, fun o ↦ ?_⟩
-  -- lift the coefficients to polynomials `a k`; each is a polynomial `P k` in finitely many names
-  refine mk_surjective.comp_left.forall.2 fun a h_sol ↦ ?_
-  choose n t _ P hP using fun k ↦ (a k).exists_fin_rename
-  use mk _ (X (.op o n P t))
-  simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
+  obtain ⟨g, hg, h_closed⟩ := TauCeti.TestRing.exists_isSolutionClosed φ
+  refine ⟨g, hg, h_closed.injective, fun o a h_solution ↦ ?_⟩
+  have h_equations (x : V) :
+      TauCeti.TestRing.IsSolution (g.kerLift ∘ a) x o ↔ IsSolution (g.kerLift ∘ a) x o := by
+    obtain _ | (_ | o) := o <;> simp [IsSolution]
+  obtain ⟨x, hx⟩ := h_closed.exists_solution o a (h_solution.imp fun x ↦ (h_equations x).mpr)
+  exact ⟨x, (h_equations _).mp hx⟩
 
-private lemma IsSolutionClosed.toTauCeti (h : IsSolutionClosed g) :
-    TauCeti.TestRing.IsSolutionClosed g :=
-  ⟨h.1, fun o a ⟨x, hx⟩ ↦
-    have heq (y) : TauCeti.TestRing.IsSolution (g ∘ a) y o ↔ IsSolution (g ∘ a) y o := by
-      rcases o with _ | _ | o <;> simp [IsSolution]
-    (h.2 o a ⟨x, (heq x).mp hx⟩).imp fun y ↦ (heq (g y)).mpr⟩
+/-- Equation 4 has two coefficients: its constant term is `g a`, and its linear term
+is `g b * z`. -/
+private lemma isSolution_map_linear_iff (a b : W) (z : V) :
+    IsSolution (g ∘ fun k ↦ [a].getD k b) z 4 ↔ g a + g b * z = 0 := by
+  simp [IsSolution, Finset.sum_range_succ]
 
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
 lemma IsSolutionClosed.map_dvd_iff (h : IsSolutionClosed g) {x y : W} : g x ∣ g y ↔ x ∣ y := by
-  exact h.toTauCeti.map_dvd_iff
+  obtain ⟨hg_inj, hg_closed⟩ := h
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, map_dvd g⟩
+  have h_linear := isSolution_map_linear_iff (g := g) (-y) x
+  have h_sol : g (-y) + g x * c = 0 := by rw [map_neg, hc, neg_add_cancel]
+  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x) ⟨c, (h_linear c).2 h_sol⟩
+  have h_eq : g (-y + x * z) = g 0 := by
+    simpa only [map_add, map_mul, map_zero] using (h_linear (g z)).1 hz
+  exact ⟨z, neg_add_eq_zero.mp (hg_inj h_eq)⟩
 
 /-- If `g : W →+* V` is solution-closed (`IsSolutionClosed`: `g` is injective, and every equation of
 the kind `IsSolution` with coefficients in `g(W)` that has a solution in `V` already has one in
@@ -540,8 +539,21 @@ admit an idempotent `e` with `a ∣ e b` and `b ∣ (1 − e) a`), then `W` is a
 that roots of monic polynomials, the idempotents that compare two elements, and reducedness all pull
 back along `g`. -/
 lemma IsSolutionClosed.isTest (h : IsSolutionClosed g) (hV : IsTest V) : IsTest W := by
-  have := isTest_iff_tauCeti.mp hV
-  exact isTest_iff_tauCeti.mpr h.toTauCeti.isTestRing
+  have := hV.isReduced
+  refine { toIsAbsIntegrallyClosed := ⟨fun P h_monic h_deg ↦ ?_⟩, isComparableRing := fun x y ↦ ?_,
+           isReduced := isReduced_of_injective g h.1 }
+  · -- `P(x) = 0` is equation number `n + 2` for the `n = P.natDegree + 1` coefficients of `P`
+    obtain ⟨x, hx⟩ := hV.toIsAbsIntegrallyClosed.exists_eval₂_eq_zero g h_monic h_deg
+    obtain ⟨x, hx⟩ := h.2 (P.natDegree + 3) P.coeff
+      ⟨x, by simpa [IsSolution, P.eval₂_eq_sum_range] using hx⟩
+    refine ⟨x, (P.eval_eq_sum_range x).trans (h.1 ?_)⟩
+    simpa [IsSolution] using hx
+  · -- equation `0` for the coefficients `x, y`; divisibility descends along `g`
+    obtain ⟨e, he_idem, h_dvd_x, h_dvd_y⟩ :=
+      h.2 0 (fun k ↦ [x].getD k y) (hV.isComparableRing (g x) (g y))
+    exact ⟨e, h.1 ((map_mul g e e).trans he_idem.eq),
+      by simpa [← h.map_dvd_iff] using h_dvd_x,
+      by simpa [← h.map_dvd_iff] using h_dvd_y⟩
 
 /-- For any family of commutative rings R o there are an endofunctor E of commutative rings and a
 natural map θ : A → E(A) such that (a) every E(A) is a test ring, and (b) every ring map φ from
