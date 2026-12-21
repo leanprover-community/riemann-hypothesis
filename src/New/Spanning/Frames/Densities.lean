@@ -493,6 +493,94 @@ theorem PlaceData.floorForm_zero_eq_integral (Γ : Gauge F) (hW : F.IsCut W) (p 
     (measurableEmbedding_prod_mk_right 1).integral_map, ← integral_complex_ofReal]
   simp only [h_point, toReal_one, Complex.ofReal_one, one_mul]
 
+/-- The integrand on floor `b + 1` in `PlaceData.integrable_and_integral_succ_eq_mul_floorForm`,
+weighted by `χ (v c)`. -/
+private def PlaceData.succTerm (F : PlaceData ι T m) (p q : ℕ → Aˣ)
+    (W : T.G → EuclideanSpace ℂ I) (b : Fin 𝔰.n) (χ : T.G → ℂ) (v : A → T.G) :
+    (T.G × T.G) × A → ℂ := fun (z, c) ↦
+  χ (v c) * F.partialCorrelationProduct (b + 1) W z.1 (weylRatio b p q) (weylElem b p * v c) z.2
+
+/-- The integrand of `PlaceData.formIntegrand` on floor `b` in
+`PlaceData.integrable_and_integral_succ_eq_mul_floorForm`, weighted by `χ (σ * τ⁻¹)`. -/
+private def PlaceData.formTerm (F : PlaceData ι T m) (p q : ℕ → Aˣ)
+    (W : T.G → EuclideanSpace ℂ I) (b : Fin 𝔰.n) (χ : T.G → ℂ) :
+    ((T.G × T.G) × T.G) × T.G → ℂ := fun (((x, g), σ), τ) ↦
+  χ (σ * τ⁻¹) * F.partialCorrelationProduct (b + 1) W x (weylRatio b p q)
+    (σ * weylElem b p * τ⁻¹) (σ * g)
+
+/-- Under the convolution decomposition `F.floorMeasure b = (volume.withDensity ρ).map (v ·)⁻¹ ∗ₘ ζ`
+with `ζ` supported on `partialUnitriangularGroup (b + 1) ⊓ floorGroup b`, any measurable weight
+`χ : T.G → ℂ` bi-invariant under `partialUnitriangularGroup (b + 1) ⊓ floorGroup b` gives the same
+distribution to the floor-`(b + 1)` integrand `F.succTerm` and the floor-`b` integrand
+`F.formTerm` under their respective product measures. -/
+private lemma PlaceData.identDistrib_succTerm_formTerm {W : T.G → EuclideanSpace ℂ I}
+    (Γ : Gauge F) (hW : F.IsCut W) (b : Fin 𝔰.n) {ζ : Measure T.G} [SFinite ζ] {v : A → T.G}
+    {ρ : A → ℝ≥0∞} {χ : T.G → ℂ} (hχ : Measurable χ)
+    (hχ_left : ∀ {n : T.G}, n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b →
+      ∀ y : T.G, χ (n * y) = χ y)
+    (hχ_right : ∀ {n : T.G}, n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b →
+      ∀ y : T.G, χ (y * n) = χ y)
+    (hζ : ∀ᵐ n : T.G ∂ζ, n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b)
+    (h_conv : F.floorMeasure b = (volume.withDensity ρ).map (fun c : A ↦ (v c)⁻¹) ∗ₘ ζ)
+    (hv : Measurable v) :
+    ProbabilityTheory.IdentDistrib (F.succTerm p q W b χ v) (F.formTerm p q W b χ)
+      ((F.groupMeasure.prod ((ζ ∗ₘ F.floorMeasure b) ∗ₘ F.partialGroupMeasure 0 b)).prod
+        (volume.withDensity ρ))
+      (((F.groupMeasure.prod (F.partialGroupMeasure 0 b)).prod (F.floorMeasure b)).prod
+        (F.floorMeasure b)) := by
+  have h_plain : F.IsPairingKernel b (frameCorrelation W 1) 1 :=
+    Γ.isPairingKernel_frameCorrelation_one hW b
+  have h_twisted : F.IsPairingKernel b (frameCorrelation W (weylRatio b p q)) (weylRatio b p q) :=
+    Γ.isPairingKernel_frameCorrelation hW b p q
+  have h_succ_meas : Measurable (F.succTerm p q W b χ v) := by
+    unfold succTerm
+    fun_prop [partialCorrelationProduct]
+  have h_form_meas : Measurable (F.formTerm p q W b χ) := by
+    unfold formTerm
+    fun_prop [partialCorrelationProduct]
+  have h_invariant (x g σ τ : T.G) {s : T.G}
+      (hs : s ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
+      F.formTerm p q W b χ (((x, g), σ), s * τ) = F.formTerm p q W b χ (((x, g), σ), τ) := by
+    simp [formTerm, partialCorrelationProduct, mul_assoc s, ← mul_assoc σ, hχ_right (inv_mem hs),
+      h_twisted.partialCorrelation_mul_left (b : ℕ).le_succ hs]
+  have h_subst (x g : T.G) (c : A) {σ n : T.G} (hσ : σ ∈ floorGroup b)
+      (hn : n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
+      F.formTerm p q W b χ (((x, g), σ), (v c)⁻¹ * n * σ) =
+        F.succTerm p q W b χ v ((x, n * σ * g), c) := by
+    simp [formTerm, succTerm, partialCorrelationProduct, weylElem_mul_left_comm hn.2,
+      weylElem_mul_left_comm hσ, h_plain.partialCorrelation_mul_left (b : ℕ).le_succ hn,
+      hχ_left (inv_mem hn), mul_assoc]
+  -- For fixed `x`, `g`, `σ`: translate `τ` by `σ`, then expand `F.floorMeasure b` by `h_conv`.
+  have h_fiber {f : ℂ → ℝ≥0∞} (hf : Measurable f) (x g : T.G) {σ : T.G} (hσ : σ ∈ floorGroup b) :
+      ∫⁻ n : T.G, ∫⁻ c : A, f (F.succTerm p q W b χ v ((x, n * σ * g), c))
+          ∂volume.withDensity ρ ∂ζ =
+        ∫⁻ τ : T.G, f (F.formTerm p q W b χ (((x, g), σ), τ)) ∂F.floorMeasure b :=
+    calc
+      _ = ∫⁻ n : T.G, ∫⁻ c : A, f (F.formTerm p q W b χ (((x, g), σ), (v c)⁻¹ * n * σ))
+            ∂volume.withDensity ρ ∂ζ :=
+        lintegral_congr_of_ae_imp hζ fun n hn ↦ by simp only [h_subst x g _ hσ hn]
+      _ = ∫⁻ τ : T.G, f (F.formTerm p q W b χ (((x, g), σ), τ * σ)) ∂F.floorMeasure b := by
+        rw [h_conv, lintegral_mconv_symm (by fun_prop)]
+        exact lintegral_congr fun n ↦ by rw [lintegral_map (by fun_prop) (by fun_prop)]
+      _ = ∫⁻ τ : T.G, f (F.formTerm p q W b χ (((x, g), σ), τ)) ∂F.floorMeasure b :=
+        lintegral_floorMeasure_mul_right
+          (f := fun τ : T.G ↦ f (F.formTerm p q W b χ (((x, g), σ), τ))) le_rfl
+          (fun s hs τ ↦ congrArg f (h_invariant x g σ τ hs))
+          ⟨mem_partialUnitriangularGroup_of_mem_floorGroup hσ, hσ⟩
+  refine ⟨h_succ_meas.aemeasurable, h_form_meas.aemeasurable, ext_of_lintegral _ fun f hf ↦ ?_⟩
+  rw [lintegral_map hf h_succ_meas, lintegral_map hf h_form_meas]
+  -- Write both sides as iterated integrals over `x`, `g`, `σ` and the remaining variables.
+  have hs : Measurable fun z ↦ f (F.succTerm p q W b χ v z) := hf.comp h_succ_meas
+  have hF : Measurable fun z ↦ f (F.formTerm p q W b χ z) := hf.comp h_form_meas
+  rw [lintegral_prod _ hs.aemeasurable, lintegral_prod _ hs.lintegral_prod_right'.aemeasurable,
+    lintegral_prod _ hF.aemeasurable, lintegral_prod _ hF.lintegral_prod_right'.aemeasurable,
+    lintegral_prod _ hF.lintegral_prod_right'.lintegral_prod_right'.aemeasurable]
+  refine lintegral_congr fun x ↦ ?_
+  rw [lintegral_mconv_symm (by fun_prop)]
+  refine lintegral_congr fun g ↦ ?_
+  rw [lintegral_mconv_symm (by fun_prop)]
+  exact lintegral_congr_of_ae_imp ae_floorMeasure_mem fun σ hσ ↦ h_fiber hf x g hσ
+
 /-- The form of floor `b` as an integral of products of correlations from floor `b + 1` on. Let the
 place datum `F` have a gauge, let `W` be a cut Bessel function whose majorant
 `F.formMajorant b p q W`, for sequences of units `p q : ℕ → Aˣ`, has a finite integral against
@@ -527,100 +615,47 @@ lemma PlaceData.integrable_and_integral_succ_eq_mul_floorForm {W : T.G → Eucli
   -- measure; Fubini does the rest.
   let χ (x : T.G) : ℂ := φ (T.frameGram x b b)
   have hχ : Measurable χ := by fun_prop [frameGram]
-  have hχ_left {n : T.G} (hn : n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) (y : T.G) :
-      χ (n * y) = χ y := congrArg φ (frameGram_diag_mul hn y).1
-  have hχ_right {n : T.G} (hn : n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) (y : T.G) :
-      χ (y * n) = χ y := congrArg φ (frameGram_diag_mul hn y).2
-  have h_plain : F.IsPairingKernel b (frameCorrelation W 1) 1 :=
-    Γ.isPairingKernel_frameCorrelation_one hW b
-  have h_twisted : F.IsPairingKernel b (frameCorrelation W (weylRatio b p q)) (weylRatio b p q) :=
-    Γ.isPairingKernel_frameCorrelation hW b p q
-  let succTerm : (T.G × T.G) × A → ℂ := fun (z, c) ↦
-    χ (v c) * F.partialCorrelationProduct (b + 1) W z.1 (weylRatio b p q) (weylElem b p * v c) z.2
-  let formTerm : ((T.G × T.G) × T.G) × T.G → ℂ := fun (((x, g), σ), τ) ↦
-    χ (σ * τ⁻¹) * F.partialCorrelationProduct (b + 1) W x (weylRatio b p q) (σ * weylElem b p * τ⁻¹)
-      (σ * g)
-  have h_succ_meas : Measurable succTerm := by
-    unfold succTerm
-    fun_prop [partialCorrelationProduct]
-  have h_form_meas : Measurable formTerm := by
-    unfold formTerm
-    fun_prop [partialCorrelationProduct]
   let ν : Measure (T.G × T.G) :=
     F.groupMeasure.prod ((ζ ∗ₘ F.floorMeasure b) ∗ₘ F.partialGroupMeasure 0 b)
   let μ_succ : Measure ((T.G × T.G) × A) := ν.prod (volume.withDensity ρ)
   let μ_form : Measure (((T.G × T.G) × T.G) × T.G) :=
     ((F.groupMeasure.prod (F.partialGroupMeasure 0 b)).prod (F.floorMeasure b)).prod
       (F.floorMeasure b)
-  have h_invariant (x g σ τ : T.G) {s : T.G}
-      (hs : s ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
-      formTerm (((x, g), σ), s * τ) = formTerm (((x, g), σ), τ) := by
-    simp [formTerm, partialCorrelationProduct, mul_assoc s, ← mul_assoc σ, hχ_right (inv_mem hs),
-      h_twisted.partialCorrelation_mul_left (b : ℕ).le_succ hs]
-  have h_subst (x g : T.G) (c : A) {σ n : T.G} (hσ : σ ∈ floorGroup b)
-      (hn : n ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
-      formTerm (((x, g), σ), (v c)⁻¹ * n * σ) = succTerm ((x, n * σ * g), c) := by
-    simp [formTerm, succTerm, partialCorrelationProduct, weylElem_mul_left_comm hn.2,
-      weylElem_mul_left_comm hσ, h_plain.partialCorrelation_mul_left (b : ℕ).le_succ hn,
-      hχ_left (inv_mem hn), mul_assoc]
-  -- For fixed `x`, `g`, `σ`: translate `τ` by `σ`, then expand `F.floorMeasure b` by `h_conv`.
-  have h_fiber {f : ℂ → ℝ≥0∞} (hf : Measurable f) (x g : T.G) {σ : T.G} (hσ : σ ∈ floorGroup b) :
-      ∫⁻ n : T.G, ∫⁻ c : A, f (succTerm ((x, n * σ * g), c)) ∂volume.withDensity ρ ∂ζ =
-        ∫⁻ τ : T.G, f (formTerm (((x, g), σ), τ)) ∂F.floorMeasure b :=
-    calc
-      _ = ∫⁻ n : T.G, ∫⁻ c : A, f (formTerm (((x, g), σ), (v c)⁻¹ * n * σ))
-            ∂volume.withDensity ρ ∂ζ :=
-        lintegral_congr_of_ae_imp hζ fun n hn ↦ by simp only [h_subst x g _ hσ hn]
-      _ = ∫⁻ τ : T.G, f (formTerm (((x, g), σ), τ * σ)) ∂F.floorMeasure b := by
-        rw [h_conv, lintegral_mconv_symm (by fun_prop)]
-        exact lintegral_congr fun n ↦ by rw [lintegral_map (by fun_prop) (by fun_prop)]
-      _ = ∫⁻ τ : T.G, f (formTerm (((x, g), σ), τ)) ∂F.floorMeasure b :=
-        lintegral_floorMeasure_mul_right (f := fun τ : T.G ↦ f (formTerm (((x, g), σ), τ))) le_rfl
-          (fun s hs τ ↦ congrArg f (h_invariant x g σ τ hs))
-          ⟨mem_partialUnitriangularGroup_of_mem_floorGroup hσ, hσ⟩
-  have h_law : ProbabilityTheory.IdentDistrib succTerm formTerm μ_succ μ_form := by
-    refine ⟨h_succ_meas.aemeasurable, h_form_meas.aemeasurable, ext_of_lintegral _ fun f hf ↦ ?_⟩
-    rw [lintegral_map hf h_succ_meas, lintegral_map hf h_form_meas]
-    -- Write both sides as iterated integrals over `x`, `g`, `σ` and the remaining variables.
-    dsimp only [μ_succ, μ_form, ν]
-    have hs : Measurable fun z ↦ f (succTerm z) := hf.comp h_succ_meas
-    have hF : Measurable fun z ↦ f (formTerm z) := hf.comp h_form_meas
-    rw [lintegral_prod _ hs.aemeasurable, lintegral_prod _ hs.lintegral_prod_right'.aemeasurable,
-      lintegral_prod _ hF.aemeasurable, lintegral_prod _ hF.lintegral_prod_right'.aemeasurable,
-      lintegral_prod _ hF.lintegral_prod_right'.lintegral_prod_right'.aemeasurable]
-    refine lintegral_congr fun x ↦ ?_
-    rw [lintegral_mconv_symm (by fun_prop)]
-    refine lintegral_congr fun g ↦ ?_
-    rw [lintegral_mconv_symm (by fun_prop)]
-    exact lintegral_congr_of_ae_imp ae_floorMeasure_mem fun σ hσ ↦ h_fiber hf x g hσ
+  have h_law : ProbabilityTheory.IdentDistrib (F.succTerm p q W b χ v) (F.formTerm p q W b χ)
+      μ_succ μ_form :=
+    F.identDistrib_succTerm_formTerm Γ hW b hχ (fun hn y ↦ congrArg φ (frameGram_diag_mul hn y).1)
+      (fun hn y ↦ congrArg φ (frameGram_diag_mul hn y).2) hζ h_conv hv
   -- As `‖χ‖ ≤ 1`, the integral of `‖formTerm‖` is at most that of `F.formMajorant`.
-  have h_form_le : ∫⁻ z : ((T.G × T.G) × T.G) × T.G, ‖formTerm z‖ₑ ∂μ_form ≤
+  have h_form_le : ∫⁻ z : ((T.G × T.G) × T.G) × T.G, ‖F.formTerm p q W b χ z‖ₑ ∂μ_form ≤
       ∫⁻ x : T.G, F.formMajorant b p q W x ∂F.groupMeasure := by
     dsimp only [μ_form]
-    have hF := h_form_meas.eNorm
-    rw [lintegral_prod _ hF.aemeasurable, lintegral_prod _ hF.lintegral_prod_right'.aemeasurable,
-      lintegral_prod _ hF.lintegral_prod_right'.lintegral_prod_right'.aemeasurable]
+    have hF := h_law.aemeasurable_snd.eNorm
+    rw [lintegral_prod _ hF, lintegral_prod _ hF.lintegral_prod_right',
+      lintegral_prod _ hF.lintegral_prod_right'.lintegral_prod_right']
     refine lintegral_mono fun x ↦ lintegral_mono fun g ↦ ?_
     exact hW.lintegral_formTerm_le (ω := χ) (fun y ↦ hφ_le _) x g
-  have h_form_int : Integrable formTerm μ_form :=
-    ⟨h_form_meas.aestronglyMeasurable, h_form_le.trans_lt h_fin.lt_top⟩
-  have h_succ_int : Integrable succTerm μ_succ := h_law.integrable_iff.2 h_form_int
+  have h_form_int : Integrable (F.formTerm p q W b χ) μ_form :=
+    ⟨h_law.aemeasurable_snd.aestronglyMeasurable, h_form_le.trans_lt h_fin.lt_top⟩
+  have h_succ_int : Integrable (F.succTerm p q W b χ v) μ_succ := h_law.integrable_iff.2 h_form_int
   constructor
-  · have h_int : Integrable fun c : A ↦ (ρ c).toReal • ∫ z : T.G × T.G, succTerm (z, c) ∂ν :=
+  · have h_int :
+        Integrable fun c : A ↦ (ρ c).toReal • ∫ z : T.G × T.G, F.succTerm p q W b χ v (z, c) ∂ν :=
       (integrable_withDensity_iff_integrable_smul' hρm hρ).1 h_succ_int.integral_prod_right
     simpa [succTerm, χ, ν, integrable_congr hΨ, mul_assoc, integral_const_mul] using
       (h_int.const_mul _).const_mul t
   · -- The integrals of `succTerm` and `formTerm` are equal; Fubini gives the two sides.
-    have h_fubini : ∫ c : A, (ρ c).toReal • ∫ z : T.G × T.G, succTerm (z, c) ∂ν =
-        ∫ z : T.G × T.G, ∫ σ : T.G, ∫ τ : T.G, formTerm ((z, σ), τ) ∂F.floorMeasure b
-          ∂F.floorMeasure b ∂F.groupMeasure.prod (F.partialGroupMeasure 0 b) := by
-      have h_eq : ∫ z, succTerm z ∂μ_succ = ∫ z, formTerm z ∂μ_form := h_law.integral_eq
+    have h_fubini :
+        ∫ c : A, (ρ c).toReal • ∫ z : T.G × T.G, F.succTerm p q W b χ v (z, c) ∂ν =
+        ∫ z : T.G × T.G, ∫ σ : T.G, ∫ τ : T.G, F.formTerm p q W b χ ((z, σ), τ)
+          ∂F.floorMeasure b ∂F.floorMeasure b ∂F.groupMeasure.prod (F.partialGroupMeasure 0 b) := by
+      have h_eq : ∫ z, F.succTerm p q W b χ v z ∂μ_succ =
+          ∫ z, F.formTerm p q W b χ z ∂μ_form := h_law.integral_eq
       rwa [integral_prod_symm _ h_succ_int, integral_prod _ h_form_int,
         integral_prod _ h_form_int.integral_prod_left,
         integral_withDensity_eq_integral_toReal_smul hρm hρ] at h_eq
     calc ∫ c : A, Ψ c
       _ = t * ((F.headDensity b p q).toReal *
-          ∫ c : A, (ρ c).toReal • ∫ z : T.G × T.G, succTerm (z, c) ∂ν) := by
+          ∫ c : A, (ρ c).toReal • ∫ z : T.G × T.G, F.succTerm p q W b χ v (z, c) ∂ν) := by
         simp [succTerm, χ, ν, integral_congr_ae hΨ, mul_assoc, integral_const_mul]
       _ = t * F.floorForm b p q W χ := by
         simp only [h_fubini, formTerm, floorForm, formIntegrand]
