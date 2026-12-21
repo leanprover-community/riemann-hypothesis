@@ -703,13 +703,11 @@ lemma Filling.mem_imSkewLattice_iff_exists_real {t : InfinitePlace E → ℝ} {�
   have h_real (a : 𝓞 E) :
       star a = a ↔ ∃ a₀ : 𝓞 (maximalRealSubfield E), algebraMap _ (𝓞 E) a₀ = a :=
     IsCMField.ringOfIntegersComplexConj_eq_self_iff (K := E) a
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    obtain ⟨a, rfl⟩ : ι ∣ s := hι_unit.dvd
-    obtain ⟨a₀, rfl⟩ := (h_real a).1 ((h_skew a).1 hs)
-    exact ⟨a₀, (h_val (algebraMap _ (𝓞 E) a₀)).symm⟩
-  · rintro ⟨a₀, rfl⟩
-    exact ⟨_, (h_skew _).2 ((h_real _).2 ⟨a₀, rfl⟩), h_val (algebraMap _ (𝓞 E) a₀)⟩
+  change (∃ s : 𝓞 E, star s = -s ∧ (fun v ↦ t v * (Φ v s.val).im) = l) ↔ _
+  rw [(IsUnit.isUnit_iff_mulLeft_bijective.mp hι_unit).2.exists]
+  simp only [h_skew, h_real, h_val, ← exists_and_right]
+  rw [exists_comm]
+  exact exists_congr fun _ ↦ exists_eq_left'
 
 /-- Let the CM field `E` contain a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`)
 and let all `t v` be nonzero. Then the group `imSkewLattice t` of rescaled imaginary parts of the
