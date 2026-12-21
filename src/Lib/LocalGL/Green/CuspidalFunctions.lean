@@ -67,6 +67,7 @@ Reference: [Krasula, *Möbius function and modules with finitely many submodules
 (Definition 20)][krasula2024]. -/
 lemma moebius_mul_constOne : moebius * constOne = (1 : Hall k) := by grind [isUnit_constOne]
 
+/-- The Hall equivalence sends `moebius` to Tau Ceti's `TauCeti.HallAlgebra.moebius`. -/
 private lemma hallEquiv_moebius :
     hallEquiv (moebius : Hall k) = TauCeti.HallAlgebra.moebius :=
   TauCeti.HallAlgebra.isUnit_constOne.mul_right_cancel <| by
