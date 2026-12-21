@@ -9,6 +9,8 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.GroupTheory.IndexNSmul
+import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
+import TauCeti.LinearAlgebra.Complex.Determinant
 public import Lib.General.Analysis.MeanValueAndTaylor
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
@@ -199,32 +201,20 @@ lemma exists_isIsogeny_of_mul_mem_lattice {M : PeriodPair} {a : ℂ}
 /-- The Riemann form `E` of `L.hermitianForm` is positive: `E(u, iu) > 0` for every `u ≠ 0`. -/
 instance : IsPosRiemann L.hermitianForm := ⟨by simp [← normSq_apply, riemannForm_hermitianForm]⟩
 
-/-- Expansion of `w` in the periods through the Riemann form `E` of `L.hermitianForm`:
-`E(ω₁, ω₂) w = E(w, ω₂) ω₁ - E(w, ω₁) ω₂`. -/
-lemma riemannForm_periods_mul_eq_sub (L : PeriodPair) (w : ℂ) :
-    (L.hermitianForm.riemannForm L.ω₁ L.ω₂ : ℂ) * w =
-      L.hermitianForm.riemannForm w L.ω₂ * L.ω₁ - L.hermitianForm.riemannForm w L.ω₁ * L.ω₂ := by
-  apply Complex.ext <;> simp [riemannForm_hermitianForm] <;> ring
-
 /-- The Riemann form normalized by the area makes a period lattice its own dual. -/
 lemma dualLattice_hermitianForm_eq (L : PeriodPair) :
     L.hermitianForm.dualLattice = L.lattice := by
   apply le_antisymm
   · intro x hx
-    obtain ⟨a, ha⟩ : ∃ a : ℤ, L.hermitianForm.riemannForm x L.ω₁ = a := hx _ L.ω₁_mem_lattice
-    obtain ⟨b, hb⟩ : ∃ b : ℤ, L.hermitianForm.riemannForm x L.ω₂ = b := hx _ L.ω₂_mem_lattice
-    obtain ⟨k, hk, h_riem⟩ := exists_riemannForm_periods_eq_sign L
-    -- If E(x,ω₁) = a, E(x,ω₂) = b and E(ω₁,ω₂) = k = ±1, then x = k b ω₁ - k a ω₂.
-    have h_expand : (k : ℂ) * x = b * L.ω₁ - a * L.ω₂ := by
-      have h_periods : (k : ℂ) * x = L.hermitianForm.riemannForm x L.ω₂ * L.ω₁ -
-          L.hermitianForm.riemannForm x L.ω₁ * L.ω₂ := by
-        simpa [h_riem] using riemannForm_periods_mul_eq_sub L x
-      rw [ha, hb] at h_periods
-      exact_mod_cast h_periods
-    have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
-    refine mem_lattice.2 ⟨k * b, -k * a, ?_⟩
-    push_cast
-    linear_combination x * hk_sq - (k : ℂ) * h_expand
+    apply ZLattice.mem_of_forall_im_hermitianForm_eq_intCast
+    intro l hl
+    obtain ⟨n, hn⟩ : ∃ n : ℤ, L.hermitianForm.riemannForm x l = n := hx l hl
+    have h_area : ZLattice.covolume L.lattice = L.area := by
+      simpa [PeriodPair.area] using ZLattice.covolume_eq_abs_im L.lattice L.latticeBasis
+    -- The two Riemann forms use opposite signs, so the integral value is now `-n`.
+    refine ⟨-n, ?_⟩
+    rw [ZLattice.im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul, h_area, neg_div,
+      ← riemannForm_hermitianForm, hn, Int.cast_neg]
   · exact isAppellHumbert_hermitianForm.le_dualLattice
 
 /-- Conjugating the multiplier of a lattice endomorphism preserves its degree. -/
