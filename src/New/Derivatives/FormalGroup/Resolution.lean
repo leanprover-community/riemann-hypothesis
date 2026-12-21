@@ -151,17 +151,19 @@ open MvPowerSeries
 namespace New
 
 section LinearForms
-variable {R X : Type} [CommRing R]
+variable {R X : Type}
 
 /-- Scaling every variable by `a` in the power series `g.subst (linearSeries c)`, i.e. `g` evaluated
 at the linear form `∑ c_i z_i`, gives `g.subst (linearSeries (a • c))`. -/
-lemma rescale_subst_linearSeries_eq_subst_smul [Fintype X] (a : R) (c : X → R) (g : PowerSeries R) :
+lemma rescale_subst_linearSeries_eq_subst_smul [CommRing R] [Fintype X] (a : R) (c : X → R)
+    (g : PowerSeries R) :
     rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = g.subst (linearSeries (a • c)) :=
   rescale_subst_linearSeries_eq_mul (fun _ ↦ a) c g
 
 /-- Applying a ring homomorphism `φ` to the coefficients turns a scaling of the variables by `a`
 into a scaling by `φ a`. -/
-lemma map_rescale {S : Type} [CommSemiring S] (φ : R →+* S) (a : R) (F : MvPowerSeries X R) :
+lemma map_rescale [CommSemiring R] {S : Type} [CommSemiring S] (φ : R →+* S) (a : R)
+    (F : MvPowerSeries X R) :
     map φ (rescale (fun _ : X ↦ a) F) = rescale (fun _ : X ↦ φ a) (map φ F) := by
   ext α
   simp [Finsupp.prod]
