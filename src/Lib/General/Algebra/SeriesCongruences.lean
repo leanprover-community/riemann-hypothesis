@@ -356,11 +356,12 @@ open PowerSeries
 namespace New
 
 /-- If `F ≡ l G` and `G ≡ H` modulo `D` in an `R`-algebra, then `F ≡ l H` modulo `D`. -/
-lemma dvd_sub_smul_of_dvd_sub {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+lemma dvd_sub_smul_of_dvd_sub {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     {l : R} {D F G H : A} (hF : D ∣ F - l • G) (hG : D ∣ G - H) : D ∣ F - l • H := by
-  have h_eq : F - l • H = (F - l • G) + l • (G - H) := by module
-  rw [h_eq, Algebra.smul_def l (G - H)]
-  exact hF.add (hG.mul_left _)
+  have h_eq : F - l • H = (F - l • G) + (G - H) * algebraMap R A l := by
+    rw [← Algebra.commutes, ← Algebra.smul_def, smul_sub, sub_add_sub_cancel]
+  rw [h_eq]
+  exact hF.add (hG.mul_right _)
 
 /-- In `ℂ_[p]` let `‖t‖ ≤ ‖π‖ < 1` and `‖a‖ ≤ 1`. If `(1 - t) x ≡ a` modulo `π`, then `x ≡ a` modulo
 `π`, where `y ≡ y'` means `‖y - y'‖ ≤ ‖π‖`. -/
