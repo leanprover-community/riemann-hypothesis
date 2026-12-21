@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import Mathlib.Algebra.Order.Star.Real
@@ -36,8 +35,7 @@ of σ and the classical facts on ℘.
 * `New.CMLattice d`: a lattice `Λ` with a point `t` of order two such that `℘''(t) = 2` and a
   square root `a₁` of `12 ℘(t)`. For `d ≠ 0` the lattice is also stable under multiplication by
   `New.quadInt d`, and neither `ω t` nor `ω̄ t` lies in it, where `ω = New.quadGen d`.
-* `New.exists_lattice_eq_mul_tau`: every lattice is a(ℤτ + ℤ) with τ in the upper half plane.
-* `New.g₂_pow_three_sub_g₃_sq_eq_discriminant`: g₂³ − 27 g₃² of that lattice in terms of Δ(τ).
+* `New.weierstrass_disc_ne_zero`: the Weierstrass discriminant of a period pair is nonzero.
 
 Notions from other files:
 * `New.RealComplexForm.thetaSpace` Λ B χ: the entire f with f(z + l) = χ(l)·exp(B(l, z) + B(l,
@@ -733,90 +731,14 @@ end New
 
 end CMLatticeDefs
 
-/-!
-## The invariants g₂, g₃, Δ and lattices with given invariants
-
-* `New.weierstrass_disc_ne_zero`: g₂³ − 27 g₃² ≠ 0, because Δ has no zero.
--/
-
-section LatticeInvariants
-
-open UpperHalfPlane ModularForm PeriodPair Real Complex
+open PeriodPair
 
 namespace New
-
-/-- The area of the period parallelogram is |ω₂|²·|Im(ω₁/ω₂)|. -/
-lemma area_eq_norm_sq_mul_abs_im (L : PeriodPair) :
-    L.area = ‖L.ω₂‖ ^ 2 * |(L.ω₁ * L.ω₂⁻¹).im| := by
-  have hω₂ : normSq L.ω₂ ≠ 0 := normSq_eq_zero.not.2 (L.indep.ne_zero 1)
-  have h_im : -((starRingEnd ℂ) L.ω₁ * L.ω₂).im = normSq L.ω₂ * (L.ω₁ * L.ω₂⁻¹).im := by
-    simp only [mul_im, conj_re, conj_im, inv_re, inv_im]
-    field
-  rw [area, ← abs_neg, h_im, abs_mul, abs_of_nonneg (normSq_nonneg L.ω₂), normSq_eq_norm_sq]
-
-/-- Every period lattice is a(ℤτ + ℤ) with a ≠ 0 and τ in the upper half plane: e enumerates it by
-(m, n) ↦ a(mτ + n). The area of its period parallelogram (`PeriodPair.area`) is then |a|² Im τ. -/
-lemma exists_lattice_eq_mul_tau (L : PeriodPair) :
-    ∃ (a : ℂ) (τ : ℍ) (e : ℤ × ℤ ≃ L.lattice),
-      (∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) ∧
-      a ≠ 0 ∧
-      L.area = ‖a‖ ^ 2 * τ.im := by
-  have hω₂ : L.ω₂ ≠ 0 := L.indep.ne_zero 1
-  -- Take `a = ω₂` and `τ = k ω₁ / ω₂`, the sign `k` chosen to make the imaginary part positive.
-  obtain ⟨k, hk⟩ : ∃ k : ℤˣ, |(L.ω₁ * L.ω₂⁻¹).im| = ((k : ℤˣ) * L.ω₁ * L.ω₂⁻¹).im := by
-    obtain h_pos | h_neg := abs_choice (L.ω₁ * L.ω₂⁻¹).im
-    · exact ⟨1, by simpa using h_pos⟩
-    · exact ⟨-1, by simpa [add_comm] using h_neg⟩
-  let ratio : ℂ := (k : ℤˣ) * L.ω₁ * L.ω₂⁻¹
-  have h_area : L.area = ‖L.ω₂‖ ^ 2 * ratio.im := by rw [area_eq_norm_sq_mul_abs_im, hk]
-  have h_im : 0 < ratio.im :=
-    pos_of_mul_pos_right ((area_pos L).trans_eq h_area) (sq_nonneg ‖L.ω₂‖)
-  let e : ℤ × ℤ ≃ L.lattice := (k.mulLeft.prodCongr 1).trans L.latticeEquivProd.symm.toEquiv
-  refine ⟨L.ω₂, ⟨ratio, h_im⟩, e, fun p ↦ ?_, hω₂, h_area⟩
-  calc (e p : ℂ) = (k : ℤˣ) * p.1 * L.ω₁ + p.2 * L.ω₂ := by simp [e, latticeEquiv_symm_apply]
-    _ = L.ω₂ * (p.1 * ratio + p.2) := by simp [ratio, field]
-
-/-- If the lattice of L is a(ℤτ + ℤ), enumerated by e, then g₂³ − 27 g₃² = (2π/a)¹² Δ(τ), where Δ
-is the modular discriminant.
-
-This generalizes [Siegel, *On Advanced Analytic Number Theory* (Chapter I, §2, p. 14)][siegel1961]. -/
-lemma g₂_pow_three_sub_g₃_sq_eq_discriminant {L : PeriodPair} {a : ℂ} {τ : ℍ}
-    {e : ℤ × ℤ ≃ L.lattice} (h_enum : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) :
-    L.g₂ ^ 3 - 27 * L.g₃ ^ 2 = (2 * π / a) ^ 12 * discriminant τ := by
-  have ha : a ≠ 0 := by
-    rintro rfl
-    have h0 : L.ω₁ = 0 := by simpa using h_enum (e.symm ⟨L.ω₁, L.ω₁_mem_lattice⟩)
-    exact L.indep.ne_zero 0 h0
-  let c : ℂˣ := Units.mk0 a ha
-  have hlat : L.lattice = (c • τ.periodPair).lattice := by
-    ext z
-    constructor
-    · intro hz
-      obtain ⟨p, hp⟩ := e.surjective ⟨z, hz⟩
-      have hzp : z = (c : ℂ) * (p.1 * τ + p.2) := by simpa [c, hp] using h_enum p
-      rw [hzp, PeriodPair.mul_mem_lattice_smul_iff]
-      exact τ.intCast_mul_add_intCast_mem_lattice_periodPair p.1 p.2
-    · intro hz
-      rw [PeriodPair.lattice_smul, Submodule.mem_map] at hz
-      obtain ⟨w, hw, rfl⟩ := hz
-      obtain ⟨m, n, rfl⟩ := mem_lattice.1 hw
-      simpa [c, h_enum (m, n)] using (e (m, n)).property
-  calc L.g₂ ^ 3 - 27 * L.g₃ ^ 2
-    _ = L.weierstrassCurve.Δ := L.weierstrassCurve_Δ.symm
-    _ = (a ^ 12)⁻¹ * τ.periodPair.weierstrassCurve.Δ := by
-          rw [PeriodPair.weierstrassCurve_eq_smul_of_lattice_eq hlat,
-            WeierstrassCurve.variableChange_Δ]
-          simp [c]
-    _ = (2 * π / a) ^ 12 * discriminant τ := by
-          rw [UpperHalfPlane.weierstrassCurve_Δ_periodPair]
-          ring
 
 /-- The Weierstrass discriminant `g₂ L ^ 3 - 27 * g₃ L ^ 2` of a period pair `L` is non-zero. -/
 lemma weierstrass_disc_ne_zero (L : PeriodPair) : g₂ L ^ 3 - 27 * g₃ L ^ 2 ≠ 0 :=
   L.weierstrassCurve_Δ ▸ L.weierstrassCurve_Δ_ne_zero
 
 end New
-
-end LatticeInvariants
 
 end
