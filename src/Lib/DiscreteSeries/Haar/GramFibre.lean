@@ -4,6 +4,7 @@ import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.Measure.FibreMeasure
@@ -148,36 +149,6 @@ theorem leGramFiber_haar :
   rwa [withDensity_const, hσ_base] at h_fibre
 
 /-! ### Choosing vectors in turn -/
-
-omit [DecidableEq ι] [DecidableEq n] in
-/-- The sum of squared norms of the entries of a complex matrix `Y` equals the real part of
-`trace (Yᴴ * Y)`. -/
-theorem sum_norm_sq_eq_re_trace (Y : Matrix ι n ℂ) :
-    ∑ a : ι, ∑ b : n, ‖Y a b‖ ^ 2 = (Yᴴ * Y).trace.re := by
-  simp [trace, Matrix.mul_apply, Finset.sum_comm (s := (Finset.univ : Finset ι)), conj_mul',
-    ← Complex.ofReal_pow]
-
-omit [DecidableEq ι] [DecidableEq n] in
-/-- If the columns of `D` and `R` together form an orthonormal basis of `ℂ ^ ι`, then
-`(M, x) ↦ D M + R x` preserves the volume. -/
-theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n₂ ℂ} (hD : Dᴴ * D = 1)
-    (hR : Rᴴ * R = 1) (hDR : Dᴴ * R = 0) (h_card : card n₁ + card n₂ = card ι) :
-    MeasurePreserving fun p : Matrix n₁ n ℂ × Matrix n₂ n ℂ ↦ D * p.1 + R * p.2 := by
-  classical
-  have hRD : Rᴴ * D = 0 := by simpa using congrArg conjTranspose hDR
-  let f : (Matrix n₁ n ℂ × Matrix n₂ n ℂ) →ₗ[ℝ] Matrix ι n ℂ :=
-    (mulLeftLinearMap n ℝ D).coprod (mulLeftLinearMap n ℝ R)
-  have f_inj : Function.Injective f :=
-    Function.LeftInverse.injective (g := fun y ↦ (Dᴴ * y, Rᴴ * y)) fun p ↦ by
-      simp [f, Matrix.mul_add, ← Matrix.mul_assoc, hD, hR, hDR, hRD]
-  have h_gram (p : Matrix n₁ n ℂ × Matrix n₂ n ℂ) : (f p)ᴴ * f p = p.1ᴴ * p.1 + p.2ᴴ * p.2 := by
-    simp [f, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Dᴴ,
-      ← Matrix.mul_assoc Rᴴ, hD, hR, hDR, hRD]
-  have : IsAddHaarMeasure (volume : Measure (Matrix n₁ n ℂ × Matrix n₂ n ℂ)) :=
-    prod.instIsAddHaarMeasure _ _
-  refine HasGaussianIntegral.measurePreserving (f.linearEquivOfInjective f_inj ?_) fun p ↦ ?_
-  · simp [Module.finrank_matrix, ← h_card, add_mul]
-  · simp [sum_norm_sq_eq_re_trace, h_gram]
 
 omit [Fintype n] in
 /-- The real Gram coordinates `gramCoords J Y` equal `t` if and only if the Hermitian Gram matrix
