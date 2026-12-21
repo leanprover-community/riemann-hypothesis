@@ -750,7 +750,7 @@ open scoped Classical in
 omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
 /-- Given an idele character `X` trivial on principal ideles splitting as
-`X (t, x) = X (t, 1) * ψ x`, an idele `c` of module one, a tent radius `r ∈ (0, 1)` for which the
+`X (t, x) = X (t, 1) * ψ x`, an idele `c` of module one, a tent radius `r < 1` for which the
 infinite tent integrand is integrable, and a finite-place Tate integral formula `h_tate` at level
 `d` outside `T` with factor `κ`, the Mellin integral `F` of the difference between the theta sums
 at `a` and `c * a` is analytic at `1` and equals
@@ -761,7 +761,7 @@ private lemma exists_analyticAt_one_thetaDiff
     (hX_principal : ∀ γ : principalIdeles K, X γ = 1)
     (hX_split : ∀ (t : (mixedSpace K)ˣ) (x : (𝔸f K)ˣ), X (t, x) = X (t, 1) * ψ x)
     {c : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hc_mod : ideleModule c = 1)
-    {r : ℝ} (hr : 0 < r) (hr_one : r < 1) (h_third : r / 3 ≤ r)
+    {r : ℝ} (hr_one : r < 1) (h_third : r / 3 ≤ r)
     (h_tent_int : ∀ ρ ≤ r, ∀ s : ℝ, Integrable (fun t : (mixedSpace K)ˣ ↦
       max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)) .haar)
     {d : (𝔸f K)ˣ} {T : Finset (FinPlace K)} {κ : ℂ}
@@ -783,7 +783,7 @@ private lemma exists_analyticAt_one_thetaDiff
   obtain ⟨h_discrete, δ, hδ, C, h_approx⟩ : DiscreteTopology (principalIdeles K) ∧
       ∃ δ > (0 : ℝ), ∃ C : ℝ, ∀ l > (0 : ℝ), ∃ i : ℝ,
         ∀ a, ideleModule a = l → |i - Θ (r / 3) a| ≤ C * l ^ δ * |Θ r a| :=
-    exists_abs_sub_thetaSum_le r d hr hr_one
+    exists_abs_sub_thetaSum_le r d hr_one
   -- As `a` and `c * a` have the same module, the main terms cancel in the difference.
   have h_diff (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : |Θ (r / 3) a - Θ (r / 3) (c * a)| ≤
       C * ideleModule a ^ δ * (|Θ r a| + |Θ r (c * a)|) :=
@@ -844,8 +844,8 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
   obtain ⟨hA_int, hA_ne⟩ := h_tent (r / 3) h_third
   -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
   obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
-  obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr
-    hr_one h_third (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
+  obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr_one
+    h_third (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
   have hA_an : AnalyticAt ℝ (fun s ↦ ∫ t, A (r / 3) s t ∂.haar) 1 := by
     obtain ⟨-, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
       (by fun_prop) (hA_int 0).hasFiniteIntegral (hA_int 2)
