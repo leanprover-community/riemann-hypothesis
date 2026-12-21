@@ -948,7 +948,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     congr 1
     norm_cast
     refine congrArg _ (Additive.ofMul.injective ?_)
-    simp
+    simp only [ofMul_mul, ofMul_pow, ofMul_inv]
     match_scalars <;> omega
   · -- The group element is the identity away from weight zero.
     simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv, ratCoordMatrix_sum,
