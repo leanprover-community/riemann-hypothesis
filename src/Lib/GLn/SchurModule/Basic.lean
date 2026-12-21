@@ -301,8 +301,7 @@ factorials of the exponents. -/
 lemma fockPairing_monomial :
     fockPairing R (monomial α a) g = α.prod (fun (_k : σ) (j : ℕ) ↦ j !) * (a * g.coeff α) := by
   classical
-  simp
-  grind
+  by_cases ha : a = 0 <;> simp [ha, mul_left_comm, mul_assoc]
 
 /-- The Fock pairing of a constant `a` with `g` is `a` times the constant term of `g`. -/
 lemma fockPairing_C : fockPairing R (C a) g = a * constantCoeff g := by
