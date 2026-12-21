@@ -160,27 +160,6 @@ lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c := by
   rw [hallEquiv_rankPart, hallEquiv_labelChar T hc, ← hc.2.2.1]
   exact TauCeti.HallAlgebra.rankPart_labelChar T c
 
-/-- Let K be an algebraically closed field over the finite field k, with an injective multiplicative
-character T : K → ℂ. A label of degree d is a monic squarefree polynomial of degree d with nonzero
-constant term. Let c be a label of degree r, and P an irreducible label of degree d that does not
-divide c. Then skewing Ξ_c by τ_P in dimension d gives zero: for every class a, the average over
-b ∈ GL_d(k) of conj τ_P(b) times the block average of Ξ_c at (a, b) is 0, where the block average is
-the mean, over the corner block x, of Ξ_c at the block triangular matrix with diagonal blocks a, b
-and corner x. Here τ_P is Green's class function, (−1)^d times the dimension-d part of Green's
-cuspidal function, and Ξ_c is the parabolic-induction product of the τ_Q over the irreducible
-factors Q of c. -/
-lemma skew_greenTau_labelChar_eq_zero {d : ℕ} (hP : Irreducible P)
-    (hP_label : IsLabel d P) (h_not_dvd : ¬P ∣ c) :
-    skew d (greenTau T P) (labelChar T c) = 0 := by
-  obtain ⟨-, -, rfl, hP0⟩ := hP_label
-  refine hallEquiv.injective (funext fun a ↦ ?_)
-  simp only [hallEquiv_apply, skew, rankInner_eq_tauCeti, hallEquiv_blockAverage,
-    Equiv.apply_symm_apply, ← TauCeti.HallAlgebra.mulAdjoint_apply,
-    hallEquiv_greenTau T hP hP0, hallEquiv_labelChar T hc]
-  exact congrFun (TauCeti.HallAlgebra.mulAdjoint_greenTau_labelChar_eq_zero T
-    IsFaithfulMulChar.injective.injOn hP hP0
-    (IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne') hc.2.2.2 h_not_dvd) a
-
 /-- Let T be faithful (`New.IsFaithfulMulChar`) and c a label of degree r with c(1) ≠ 0. Then
 ⟨Ξ_c, A * 1⟩ = ⟨Ξ_c, A⟩ on GL_r(k) for every class function A, where * is parabolic induction and 1
 the constant function. -/
@@ -255,19 +234,6 @@ lemma lift_labelChar_self : Lift ℕ (labelChar T c) (labelChar T c) := by
   intro m
   exact hasCommonLift_of_gal_trivial Subsingleton.eq_one
     (hc.isChar_labelChar (n := Fin m) T).mem_virtualChars fun g ↦ by simp
-
-/-- If x_χ = `New.charName` T χ is not a root of the label c, then the skewing operator of the
-character χ of GL_1(k) kills Ξ_c. -/
-lemma skew_detChar_labelChar_eq_zero {χ : MulChar k ℂ}
-    (h_not_root : c.eval (charName T χ : k) ≠ 0) :
-    skew 1 ((detChar χ).rankPart 1) (labelChar T c) = 0 := by
-  -- `(detChar χ).rankPart 1` is `greenTau T P` for the linear `P = X - charName T χ`.
-  let a : k := charName T χ
-  have h_irred : Irreducible (X - C a) := irreducible_X_sub_C a
-  have h_label : IsLabel 1 (X - C a) :=
-    ⟨monic_X_sub_C a, h_irred.squarefree, natDegree_X_sub_C a, by simp [a]⟩
-  rw [← labelChar_X_sub_C T, labelChar_eq_greenTau T h_irred (monic_X_sub_C a)]
-  exact skew_greenTau_labelChar_eq_zero T hc h_irred h_label (mt dvd_iff_isRoot.mp h_not_root)
 
 end LabelCharacters
 

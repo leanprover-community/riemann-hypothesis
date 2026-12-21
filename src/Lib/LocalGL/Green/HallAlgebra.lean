@@ -24,15 +24,14 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunc
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 
 /-!
-# Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
+# Hall algebra of class functions: induction product and Frobenius reciprocity
 
 `New.Hall k` is the space of complex-valued functions on similarity classes of square matrices of
 all sizes over a field `k`. For finite `k` it is a commutative ℂ-algebra in which the constant
 function `New.Hall.constOne` is invertible. From here on `k` is finite. Let δ denote the block
-average `New.Hall.blockAverage` over block triangular matrices. Then δ is multiplicative (Mackey's
-formula) and adjoint to the induction product. This yields the adjoint `New.Hall.skew` of
-multiplication, a derivation for cuspidal functions, and Frobenius reciprocity along parabolic
-subgroups.
+average `New.Hall.blockAverage` over block triangular matrices. Pairing δ with a class function
+in one variable gives `New.Hall.skew`, the adjoint of multiplication in the corresponding rank.
+The file also proves Frobenius reciprocity along parabolic subgroups.
 
 ## Main definitions and results
 
@@ -41,12 +40,8 @@ subgroups.
   indicator of size `0`. The constant function with value `1` is `New.Hall.constOne`.
 * `New.Hall.blockAverage`, `New.Hall.IsCuspidal`: the average over block triangular maps;
   cuspidality.
-* `New.Hall.blockAverage_mul`: Mackey's formula, `δ(F * H) = δF * δH`, transported from
-  `TauCeti.HallAlgebra.blockAverage_mul` along the equivalence of Hall algebras.
 * `New.Hall.rankInner_mul_eq_rankInner_skew`: for `f` supported in dimension `d`,
   `New.Hall.skew d f` is adjoint to multiplication by `f`.
-* `New.Hall.skew_mul`: for cuspidal `c` and `d ≠ 0`, `New.Hall.skew d c` is a derivation.
-  The Hall equivalence transports this Leibniz rule from `TauCeti.HallAlgebra.mulAdjoint_mul`.
 * `New.classInner_evalGL_prod`: the inner product `New.classInner` of a product with a class
   function `Y` is a mean over the group `New.parabolic b` of matrices that are block upper
   triangular for the levels `b : n → ι`; `New.blockHom b a` is the diagonal block of level `a`.
@@ -57,6 +52,9 @@ Notions from other files:
 * `New.classInner f h`: the average over a finite group of `conj (f g) * h g`.
 
 ## Relation to the literature
+
+Mackey's formula for the block average is available as `TauCeti.HallAlgebra.blockAverage_mul`
+([Chen, *Hopf algebra and the duality operation for 𝔤𝔩_n(𝔽_q)* (Proposition 3.2)][chen2024]).
 
 Known; see `Lib.LocalGL.Green.TauFunctions` and `Lib.LocalGL.Green.CuspidalFunctions` for sources.
 -/
@@ -278,49 +276,6 @@ instance fintypeStableSubspace [Finite k] : Fintype (StableSubspace g) :=
 /-- For finite k, there are finitely many linear maps between two finite-dimensional spaces. -/
 instance fintypeLinearHom [Finite k] : Fintype (V →ₗ[k] V') := @.ofFinite _ (finite_of_finite k)
 
-/-- If `p` is surjective with kernel `W` and intertwines `g` and `g'`, then `g` on `V / W` has the
-class of `g'`. -/
-lemma simClassOf_endOnQuot (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = g' (p x))
-    (W : StableSubspace g) (h_surj : Surjective p) (h_ker : (W : Submodule k V) = p.ker) :
-    simClassOf W.endOnQuot = simClassOf g' := by
-  -- `p` induces an isomorphism `e : V ⧸ W ≃ V'`, which sends the class of `v` to `p v`.
-  let e : (V ⧸ W.val) ≃ₗ[k] V' :=
-    quotEquivOfEq W.val p.ker h_ker ≪≫ₗ p.quotKerEquivOfSurjective h_surj
-  refine simClassOf_eq_of_equiv e fun x ↦ ?_
-  induction x using Submodule.Quotient.induction_on with
-  | H v => simpa [e, StableSubspace.endOnQuot] using hp v
-
-/-- For a `k`-linear map `p` intertwining `g` and `g'`, the preimage `p⁻¹(U)` of a `g'`-stable
-subspace `U`, as a `g`-stable subspace. -/
-def StableSubspace.comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = g' (p x))
-    (U : StableSubspace g') : StableSubspace g :=
-  ⟨Submodule.comap p U, fun x hx ↦ by simpa [hp] using U.prop (p x) hx⟩
-
-/-- For injective `p` intertwining `g` and `g'` and `U` in the image of `p`, `g` on `p⁻¹(U)` has
-the class of `g'` on `U`. -/
-@[simp]
-lemma simClassOf_endOnSub_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = g' (p x))
-    (h_ker : p.ker = ⊥) (U : StableSubspace g') (h_le : (U : Submodule k V') ≤ p.range) :
-    simClassOf (StableSubspace.comap p hp U).endOnSub = simClassOf U.endOnSub :=
-  -- `p` restricts to an isomorphism `p⁻¹(U) ≃ U`; on vectors, the intertwining is `hp`.
-  simClassOf_eq_of_equiv (comap_equiv_self_of_inj_of_le (ker_eq_bot.mp h_ker) h_le)
-    fun x ↦ Subtype.ext (hp x)
-
-/-- For surjective `p` intertwining `g` and `g'`, `g` on `V / p⁻¹(U)` has the class of `g'` on
-`V' / U`. -/
-@[simp]
-lemma simClassOf_endOnQuot_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = g' (p x))
-    (h_range : p.range = ⊤) (U : StableSubspace g') :
-    simClassOf (StableSubspace.comap p hp U).endOnQuot = simClassOf U.endOnQuot := by
-  -- `p` followed by the quotient map is surjective with kernel `p⁻¹(U)`, and intertwines `g` with
-  -- the map induced by `g'` on `V' ⧸ U`.
-  have h_comm (x : V) : (U.val.mkQ ∘ₗ p) (g x) = U.endOnQuot ((U.val.mkQ ∘ₗ p) x) := by
-    simp [hp, StableSubspace.endOnQuot]
-  have h_ker : (StableSubspace.comap p hp U).val = (U.val.mkQ ∘ₗ p).ker := by
-    simp [StableSubspace.comap, LinearMap.ker_comp]
-  exact simClassOf_endOnQuot (U.val.mkQ ∘ₗ p) h_comm _
-    (U.val.mkQ_surjective.comp (LinearMap.range_eq_top.mp h_range)) h_ker
-
 @[simp] lemma simClassEquiv_symm_ofEnd :
     simClassEquiv.symm (TauCeti.SimilarityClass.ofEnd g) = simClassOf g :=
   simClassEquiv.injective (by simp)
@@ -358,23 +313,6 @@ lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
   simp [StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
     Module.End.invtQuot_def]
 
-/-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
-product `f * h` vanishes in dimensions below `m + n`. -/
-lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.dim < m → f c = 0)
-    (hh : ∀ c : SimClass k, c.dim < n → h c = 0) (c : SimClass k) (hc : c.dim < m + n) :
-    (f * h) c = 0 := by
-  have dim_symm (d : TauCeti.SimilarityClass k) : (simClassEquiv.symm d).dim = d.dim := by
-    simpa only [Equiv.apply_symm_apply] using (dim_simClassEquiv (simClassEquiv.symm d)).symm
-  have hf' (d : TauCeti.SimilarityClass k) (hd : d.dim < m) : hallEquiv f d = 0 :=
-    hf _ (by rwa [dim_symm])
-  have hh' (d : TauCeti.SimilarityClass k) (hd : d.dim < n) : hallEquiv h d = 0 :=
-    hh _ (by rwa [dim_symm])
-  -- Through `hallEquiv`, apply the bound: a subspace and its quotient have dimensions
-  -- adding up to `c.dim < m + n`, so one factor vanishes.
-  have h_zero := TauCeti.HallAlgebra.mul_apply_eq_zero_of_dim_lt hf' hh' (simClassEquiv c)
-    (by simpa only [dim_simClassEquiv] using hc)
-  simpa only [← hallEquiv_mul, hallEquiv_apply, Equiv.symm_apply_apply] using h_zero
-
 variable [Finite k]
 
 omit [Finite k] in
@@ -407,22 +345,6 @@ instance : CommRing (Hall k) where
   mul_comm a b := hallEquiv.injective (by simp [mul_comm])
 
 /-! ### The constant function 1 is a unit -/
-
-/-- The m-th power of 1 − 𝟙, where 1 is the unit and 𝟙 the constant function, vanishes in
-dimensions below m. -/
-lemma Hall.one_sub_constOne_pow_apply_eq_zero (m : ℕ) :
-    ∀ c : SimClass k, c.dim < m → ((1 - constOne : Hall k) ^ m) c = 0 := by
-  -- `1 - constOne` vanishes in dimension `0`, and such bounds add under products.
-  have h_zero (c : SimClass k) (hc : c.dim < 1) : (1 - constOne : Hall k) c = 0 := by
-    have h_dim : c.dim = 0 := by omega
-    simp [sub_eq_add_neg, h_dim]
-  induction m with
-  | zero =>
-    intro c hc
-    exact absurd hc (Nat.not_lt_zero _)
-  | succ m ih =>
-    intro c hc
-    simpa only [pow_succ] using mul_apply_eq_zero_of_dim_lt ih h_zero c hc
 
 /-- The class functions form a `ℂ`-algebra: scalars act pointwise. -/
 instance : Algebra ℂ (Hall k) := by
@@ -499,9 +421,9 @@ def greenCuspidal : Hall k := (brauerLift k η).mulMoebius * constOne
 
 end CoproductDefs
 
-/-! ## Mackey's formula for block averages -/
+/-! ## Block averages and the Hall equivalence -/
 
-section MackeyFormula
+section BlockAverages
 
 open Module Submodule.Quotient StableSubspace Free LinearMap Fintype QuotientAddGroup
 
@@ -540,35 +462,7 @@ lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
       exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
         simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
 
-/-- Mackey formula for the block averaging map δ = `New.Hall.blockAverage`, where δF(x, y) averages
-`F` over block upper triangular endomorphisms with diagonal blocks x, y and arbitrary off-diagonal
-block. The claim is that δ(F * H) at the classes of `a` and `b` equals a sum over the `a`-stable
-subspaces `A`, with `A.endOnSub` and `A.endOnQuot` the maps `a` induces on `A` and on `V ⧸ A`. Each
-term is the Hall product of the functions δF(class of `A.endOnSub`, ·) and δH(class of
-`A.endOnQuot`, ·), taken in the second variable and evaluated at the class of `b`.
-
-This is a special case of [Chen, *Hopf algebra and the duality operation for 𝔤𝔩_n(𝔽_q)*
-(Proposition 3.2)][chen2024]. -/
-lemma blockAverage_mul :
-    (F * H).blockAverage (simClassOf a) (simClassOf b) =
-      ∑ A : StableSubspace a,
-        (F.blockAverage (simClassOf A.endOnSub) * H.blockAverage (simClassOf A.endOnQuot))
-          (simClassOf b) := by
-  classical
-  let _ := Fintype.ofFinite k
-  let _ : Fintype a.invtSubmodule := inferInstanceAs (Fintype (StableSubspace a))
-  have mackey := TauCeti.HallAlgebra.blockAverage_mul a b (hallEquiv F) (hallEquiv H)
-  rw [← hallEquiv_mul, ← simClassEquiv_simClassOf, ← hallEquiv_blockAverage, hallEquiv_apply,
-    simClassEquiv_symm_ofEnd, finsum_eq_sum_of_fintype] at mackey
-  refine mackey.trans (Finset.sum_congr rfl fun A _ ↦ ?_)
-  rw [← simClassEquiv_simClassOf (g := a.invtRestrict A.prop),
-    ← simClassEquiv_simClassOf (g := a.invtQuot A.prop),
-    ← hallEquiv_blockAverage, ← hallEquiv_blockAverage, ← hallEquiv_mul,
-    hallEquiv_apply, simClassEquiv_symm_ofEnd]
-  rw [Module.End.invtRestrict_def, Module.End.invtQuot_def]
-  rfl
-
-end MackeyFormula
+end BlockAverages
 
 /-!
 ## Block averages as adjoint of the induction product
@@ -641,9 +535,6 @@ end InductionMean
 
 /-!
 ## Adjoint of multiplication by a class function
-
-* `New.Hall.skew_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`, `New.Hall.skew d f c` is the scalar
-  `New.Hall.rankInner d f c` times the unit.
 -/
 
 section SkewOperator
@@ -659,7 +550,7 @@ lemma eq_simClassOf_zero_of_dim_eq_zero (h_dim : o.dim = 0) :
   rw [← simClassOf_out o]
   exact simClassOf_eq_of_equiv (.funCongrLeft k k (finCongr h_dim.symm)) (by subsingleton)
 
-variable [Finite k] (hc : c.IsCuspidal) (hd : d ≠ 0)
+variable [Finite k]
 
 /-- Here `rankInner m F₁ F₂` is the average over g ∈ GL_m(k) of conj F₁(g)·F₂(g), and `skew d f F`
 sends a class a to the average over b ∈ GL_d(k) of conj f(b) times the block average
@@ -688,32 +579,6 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
   have hq : simClassOf W.endOnQuot = simClassOf g :=
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
   exact congrArg₂ (F · * H ·) hs hq
-
-include hc hd
-
-/-- Take `c` cuspidal in the sense of `New.Hall.IsCuspidal` and `d ≠ 0`. Let `skew d f c` be the
-function x ↦ average over y in GL_d(k) of conj f(y) · δc(x, y), with δ the block average
-`New.Hall.blockAverage`. Then `skew d f c` equals the unit `1` of the Hall algebra times
-`rankInner d f c`, the average over GL_d(k) of conj f · c. -/
-lemma skew_of_isCuspidal : skew d f c = rankInner d f c • 1 := by
-  let := Classical.decEq k; let := Fintype.ofFinite k
-  refine hallEquiv.injective ?_
-  simpa only [hallEquiv_skew, hallEquiv_smul, hallEquiv_one, rankInner_eq_tauCeti] using
-    TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal (isCuspidal_iff_tauCeti.1 hc) hd (hallEquiv f)
-
-/-- `skew d c` is the map sending `F` to the function x ↦ average over y in GL_d(k) of conj
-c(y) · δF(x, y), with δ the block average `New.Hall.blockAverage`. For `c` cuspidal in the sense of
-`New.Hall.IsCuspidal` and `d ≠ 0`, this map is a derivation of the Hall algebra:
-`skew d c (F * H) = skew d c F * H + F * skew d c H`.
-
-This is the derivation property of the adjoint of multiplication by a cuspidal element, from
-Zelevinsky's PSH-algebra structure on class functions of finite general linear groups; only the
-Leibniz rule is stated. -/
-lemma skew_mul : skew d c (F * H) = skew d c F * H + F * skew d c H := by
-  let := Classical.decEq k; let := Fintype.ofFinite k
-  refine hallEquiv.injective ?_
-  simpa only [hallEquiv_skew, hallEquiv_mul, hallEquiv_add] using
-    TauCeti.HallAlgebra.mulAdjoint_mul (isCuspidal_iff_tauCeti.1 hc) hd (hallEquiv F) (hallEquiv H)
 
 end SkewOperator
 
@@ -747,15 +612,6 @@ lemma simClassOf_fromBlocks_zero₁₂ [DecidableEq m] (A : Matrix m m k) (C : M
   refine simClassOf_eq_of_equiv (LinearEquiv.sumArrowLequivProdArrow _ _ k k) ?_
   intro x
   simp [fromBlocks_mulVec, LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
-
-/-- A function on `GL n k` that is invariant under conjugation is the restriction of a function on
-similarity classes. -/
-lemma exists_eq_evalGL {Y : GL n k → ℂ} (h_conj : IsClassFunction Y) :
-    ∃ X : Hall k, Y = Hall.evalGL X := by
-  obtain ⟨X, hX⟩ := TauCeti.HallAlgebra.exists_toClassFunction_eq n
-    ⟨Y, TauCeti.ClassFunction.mem_iff.mpr h_conj⟩
-  refine ⟨hallEquiv.symm X, funext fun g ↦ ?_⟩
-  simpa [Hall.evalGL] using (congrFun (congrArg Subtype.val hX) g).symm
 
 /-- **Frobenius reciprocity.** Let `k` be a finite field. Each `F a` is a complex function on
 similarity classes of square matrices over `k` of all sizes, in `Hall k`, whose product is parabolic
