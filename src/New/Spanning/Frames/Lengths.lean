@@ -3,7 +3,6 @@ module
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GramSize.Determinant
 
 /-!
@@ -360,66 +359,6 @@ lemma form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : 
   rw [splitGram_mulVec_apply (inl b) b.is_lt]
   exact ho b hb
 
-/-- Let l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes, and let o be orthogonal to the e_b, b < l.
-The product ⟨o, ω⟩ for the Gram matrix `T.splitGram` depends only on the class of its right argument
-ω modulo these e_b. So it is unchanged when ω is replaced by a vector ω' congruent to it. -/
-lemma form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
-    star o ⬝ᵥ T.splitGram *ᵥ ω' = star o ⬝ᵥ T.splitGram *ᵥ ω := by
-  rw [dotProduct_mulVec, dotProduct_mulVec]
-  apply h.dotProduct_eq hl
-  intro b hb
-  rw [vecMul_splitGram_apply (inl b) b.is_lt]
-  change star (o (eStar b)) = 0
-  rw [ho b hb, star_zero]
-
-omit [StarRing A] in
-/-- From congruence modulo e_0, …, e_a to congruence modulo e_0, …, e_(a-1), where `inl b` is the
-index of e_b. Let ω' be congruent to ω modulo the e_b, b ≤ a, and let f be congruent to e_a modulo
-the e_b, b < a. Then ω' - c f is congruent to ω modulo the e_b, b < a, where c is the coordinate of
-ω' - ω at e_a. -/
-lemma sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
-    (hf : CongrBelow a (Pi.single (inl a) 1) f) :
-    CongrBelow a ω (ω' - (ω' (inl a) - ω (inl a)) • f) := by
-  intro k hk
-  obtain rfl | h_ne := eq_or_ne k (inl a)
-  · have hf_one : f (inl a) = 1 := (hf (inl a) hk).trans (Pi.single_eq_same _ _)
-    rw [Pi.sub_apply, Pi.smul_apply, hf_one, smul_eq_mul, mul_one, sub_sub_cancel]
-  · have h_level : a + 1 ≤ level k := by
-      by_contra! h_lt
-      obtain ⟨b, _, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < a + 1 ∧ k = inl b :=
-        exists_eq_inl_of_level_lt h_lt a.is_lt
-      have h_le : a.val ≤ b.val := hk
-      have h_eq : b = a := Fin.ext (by omega)
-      exact h_ne (congrArg inl h_eq)
-    have hf_zero : f k = 0 := (hf k hk).trans (Pi.single_eq_of_ne h_ne _)
-    rw [Pi.sub_apply, Pi.smul_apply, hf_zero, smul_zero, sub_zero, h k h_level]
-
-/-- Write ⟨v, w⟩ for the form with Gram matrix `T.splitGram`, so that ⟨e_a, ζ⟩ is the coordinate of
-ζ at e*_a (index `eStar a`). Let ζ be a dual of e_a, that is, orthogonal to the e_b, b < a, with
-⟨e_a, ζ⟩ = 1, and let ζ' be congruent to ζ modulo these e_b. Let ω be orthogonal to the e_b, b ≤ a,
-and let ω' be congruent to ω modulo these vectors. Then ⟨ζ', ω'⟩ - ⟨ζ, ω⟩ is the coordinate of ω' -
-ω at e_a. -/
-lemma form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
-    (hω : IsOrthogonalBelow (a + 1) ω) (hζ : IsOrthogonalBelow a ζ) (hζ_one : ζ (eStar a) = 1)
-    (hζ' : CongrBelow a ζ ζ') :
-    star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - star ζ ⬝ᵥ T.splitGram *ᵥ ω = ω' (inl a) - ω (inl a) := by
-  -- The vector ω' - c e_a is congruent to ω modulo the e_b, b < a, and ⟨ζ', e_a⟩ = 1.
-  set c : A := ω' (inl a) - ω (inl a)
-  have ha : a.val ≤ 𝔰.ϱ := a.is_lt.le
-  have h_congr : CongrBelow a ω (ω' - c • Pi.single (inl a) 1) := h.sub_smul (.refl a _)
-  have hω_orth : IsOrthogonalBelow a ω := fun b hb ↦ hω b (hb.trans a.val.lt_succ_self)
-  have h_one : star ζ' ⬝ᵥ T.splitGram *ᵥ Pi.single (inl a) 1 = 1 := by
-    rw [dotProduct_mulVec, dotProduct_single, mul_one, vecMul_splitGram_apply (inl a) a.is_lt]
-    change star (ζ' (eStar a)) = 1
-    rw [hζ'.apply_eStar ha, hζ_one, star_one]
-  have h_lift : star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - c = star ζ ⬝ᵥ T.splitGram *ᵥ ω :=
-    calc star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - c
-      _ = star ζ' ⬝ᵥ T.splitGram *ᵥ (ω' - c • Pi.single (inl a) 1) := by
-        rw [mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, h_one, smul_eq_mul, mul_one]
-      _ = star ζ' ⬝ᵥ T.splitGram *ᵥ ω := h_congr.form_eq_right (hζ.of_congrBelow hζ' ha) ha
-      _ = star ζ ⬝ᵥ T.splitGram *ᵥ ω := hζ'.form_eq_left hω_orth ha
-  rw [← h_lift, sub_sub_cancel]
-
 end CongrBelow
 
 end Lifts
@@ -584,35 +523,6 @@ lemma lengthLeAt_mulVec_iff : S.LengthLeAt g i (g.val.val *ᵥ v) ↔ v ∈ S.ve
   rw [inv_mul_cancel]
   change (1 : Matrix _ _ _) *ᵥ v ∈ S.vecsOfSize i ↔ _
   rw [one_mulVec]
-
-/-- If v has size i and w has size j, then the product ⟨v, w⟩ for the form `T.splitGram` has size
-i + j + 3. -/
-lemma form_mem_ofSize (hv : v ∈ S.vecsOfSize i) (hw : w ∈ S.vecsOfSize j) :
-    star v ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 3) :=
-  S.toGramSize.star_dotProduct_mulVec_mem
-    (S.toGramSize.mem_vecsOfSize.mpr hv) (S.toGramSize.mem_vecsOfSize.mpr hw)
-
-/-- The form respects closeness modulo r. Write ⟨v, w⟩ for the form with Gram matrix `T.splitGram`.
-Let r be a self-adjoint unit of size 1. If v and (v - v') / r have size i, and w and (w - w') / r
-have size j, then (⟨v', w'⟩ - ⟨v, w⟩) / r has size i + j + 6. -/
-lemma form_sub_form_mem_ofSize {v' w' : 𝔰.BesselIndex → A} (hr_star : star r.val = r)
-    (hr_size : r.val ∈ S.ofSize 1) (hv : v ∈ S.vecsOfSize i)
-    (hv' : r⁻¹.val • (v - v') ∈ S.vecsOfSize i) (hw : w ∈ S.vecsOfSize j)
-    (hw' : r⁻¹.val • (w - w') ∈ S.vecsOfSize j) :
-    r⁻¹.val * (star v' ⬝ᵥ T.splitGram *ᵥ w' - star v ⬝ᵥ T.splitGram *ᵥ w) ∈
-      S.ofSize (i + j + 6) := by
-  have hv'_eq : v' = v - r.val • r⁻¹.val • (v - v') := by
-    rw [smul_smul, Units.mul_inv, one_smul, sub_sub_cancel]
-  have hv'_size : v' ∈ S.vecsOfSize (1 + i + 1) := by
-    rw [hv'_eq]
-    exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hv (by omega)) (smul_mem_vecsOfSize hr_size hv')
-  have h_dv : star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 5) :=
-    mem_ofSize_mono (form_mem_ofSize hv' hw) (by omega)
-  have h_dw : star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w')) ∈ S.ofSize (i + j + 5) :=
-    mem_ofSize_mono (form_mem_ofSize hv'_size hw') (by omega)
-  rw [← neg_sub (star v ⬝ᵥ _) (star v' ⬝ᵥ _), mul_neg, star_dotProduct_mulVec_sub_eq hr_star,
-    Units.inv_mul_cancel_left]
-  exact neg_mem_ofSize (S.toGramSize.add_mem h_dv h_dw)
 
 /-- For the sizes `S` (a matrix has size i if all its entries do): if `Z` is a square matrix of
 order `j ≤ 𝔰.ϱ`, with ϱ the number of hyperbolic planes, and `Z` has size 7, then `Z.det` has size
