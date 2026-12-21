@@ -17,6 +17,7 @@ public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
 public import Mathlib.GroupTheory.Complement
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Defect.Cone
 
 /-!
 # The dimension of the forms of bounded defect
@@ -519,28 +520,14 @@ lemma FrobeniusCycle.defectWeight_dotProduct_pieriStepMap {a a' : Fin k}
     (i : ZMod N) (ν : Fin k × ZMod N → ℝ) :
     T.defectWeight i a a' ⬝ᵥ pieriStepMap T.isEven T.P 1 ν =
       pieriStepMap T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i)) := by
-  -- Each letter `s` contributes `telescope (s - 1) - telescope s`, and these terms cancel in the
-  -- sum over all letters. The letter `i` contributes the right side in addition.
-  have hq : ((T.p : ℝ) ^ T.frobExp) ^ N - 1 ≠ 0 := mod_cast (sub_pos.2 T.one_lt_q).ne'
-  let telescope (s : ZMod N) : ℝ :=
-    T.P ^ (1 + (s - i).val) * (ν (a, s + 1) - ν (a', s + 1)) / (T.q - 1)
-  have h_prev (s : ZMod N) : telescope (s - 1) =
-      T.P ^ (if s = i then N else (s - i).val) * (ν (a, s) - ν (a', s)) / (T.q - 1) := by
-    simp [telescope, one_add_val_sub_one_sub]
-  have h_letter (s : ZMod N) :
-      ∑ b : Fin k, T.defectWeight i a a' (b, s) * pieriStepMap T.isEven T.P 1 ν (b, s) =
-        telescope (s - 1) - telescope s +
-        if s = i then pieriStepMap T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i))
-        else 0 := by
-    rw [h_prev]
-    simp only [telescope, defectWeight, rootVar, one_add_val_sub_one_sub]
-    -- Only the rows a and a' contribute; the cases are s = i or not, and the parity of s.
-    rcases eq_or_ne s i with rfl | hs <;> by_cases T.isEven s <;>
-      simp [div_eq_mul_inv, sub_mul, *] <;> field
-  have h_circle : ∑ s : ZMod N, telescope (s - 1) = ∑ s : ZMod N, telescope s :=
-    (Equiv.subRight 1).sum_comp telescope
-  rw [dotProduct, Fintype.sum_prod_type_right, sum_congr rfl fun s _ ↦ h_letter s]
-  simp [sum_add_distrib, h_circle, -pieriStepMap_apply]
+  rcases eq_or_ne a a' with rfl | ha
+  · have hq : ((T.p : ℝ) ^ T.frobExp) ^ N - 1 ≠ 0 := mod_cast (sub_pos.2 T.one_lt_q).ne'
+    simp only [dotProduct, Fintype.sum_prod_type_right, defectWeight, ite_sub_ite]
+    simp [rootVar, one_add_val_sub_one_sub, ite_sub, ite_div, ite_mul,
+      div_self hq, -pieriStepMap_apply]
+  rw [funext (T.defectWeight_eq_toTauCeti ha)]
+  simpa [TauCeti.FrobeniusCycle.posIndex_eq_ite, rootVar, toTauCeti,
+    TauCeti.FrobeniusCycle.P_def] using T.toTauCeti.defectWeight_dotProduct_pieriStepMap ha i ν
 
 /-- There is an integral vector `σ ≥ 0` of degree `∑ b, σ (b, s)` at most `P ^ (2 (a + 1)) - 1` in
 each letter `s` that lies in `T.defectCone a (-1)`: its defect, at every letter, is at most `-1`
@@ -916,9 +903,7 @@ lemma FrobeniusCycle.pieriStepMap_mem_defectCone_iff {a' : Fin k}
   rw [mem_pieriCone]
   refine forall₄_congr fun i b b' hb ↦ ?_
   rw [defectWeight_dotProduct_pieriStepMap, ite_self, sub_nonpos, rootVar]
-  cases h_even : T.isEven i <;>
-    simp only [h_even, cast_pow, Bool.false_eq_true, ↓reduceIte, pieriStepMap_apply, Pi.one_apply,
-      Equiv.Perm.coe_one, id_eq, neg_mul, one_mul, neg_sub, tsub_le_iff_right, sub_add_cancel]
+  cases h_even : T.isEven i <;> simp [h_even, pieriStepMap_apply]
   constructor <;> intro <;> linarith
 
 /-- For a Frobenius cycle `T` with `q = T.P ^ N`, the cone `T.defectCone a 0` of Pieri's
