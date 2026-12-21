@@ -344,6 +344,14 @@ lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) 
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
   split_ifs <;> omega
 
+/-- The shifted order of the Tate dual side plus the rule bound is one. Thus the rule bound
+is the least sum of order and depth that makes the total positive. -/
+private lemma ruleBound_le_iff_pos {l t a : ℕ} {u u' x y : ℤ} :
+    ruleBound l t a (u + u') ≤ x + y ↔
+      0 < shiftedOrders l 0 (raisedOrdersAtZero (-t)) a (-u - u' - 1) + x + y := by
+  have h_one := shiftedOrders_raisedOrdersAtZero_add_ruleBound l t a u u'
+  omega
+
 /-- The order function `raisedOrdersAtZero t a u` is monotone in `t`. -/
 lemma raisedOrdersAtZero_mono {t t' : ℤ} (h_le : t ≤ t') (a : ℕ) (u : ℤ) :
     raisedOrdersAtZero t a u ≤ raisedOrdersAtZero t' a u := by
@@ -370,9 +378,8 @@ lemma SidePairing.isSafeMoveFst_of_killsCokernel {c' : S'.paramLattice} {P : S.S
       ruleBound l t a (u + u') ≤ o a u + d' a u') :
     P.IsSafeMoveFst κ y x' := by
   obtain ⟨n, hn⟩ := pointsOver_nonempty_of_killsCokernel h_kill 1
-  refine P.isSafeMoveFst_of_orders hn (antitone_raisedOrdersAtZero (-t)) hy hx' fun a u hu u' hu' ↦
-    ?_
-  linarith only [shiftedOrders_raisedOrdersAtZero_add_ruleBound l t a u u', h_sum a u hu u' hu']
+  exact P.isSafeMoveFst_of_orders hn (antitone_raisedOrdersAtZero (-t)) hy hx' fun a u hu u' hu' ↦
+    ruleBound_le_iff_pos.mp (h_sum a u hu u' hu')
 
 /-- Let `p ^ κ * E ^ t` kill the cokernel of the Tate dual side `Hom(Y ⊗ Y', O(1))` of the pairing
 `P` of the sides `S`, `S'` at the letter `l` steps before `i`, `E` being the Eisenstein polynomial
@@ -391,10 +398,8 @@ lemma SidePairing.isSafeMoveSnd_of_killsCokernel {P : S.SidePairing S'}
     P.IsSafeMoveSnd κ x y' := by
   obtain ⟨n, hn⟩ := pointsOver_nonempty_of_killsCokernel h_kill 1
   refine P.isSafeMoveSnd_of_orders hn (antitone_raisedOrdersAtZero (-t)) hx hy' fun a u hu u' hu' ↦
-    ?_
-  have h_bound : ruleBound l t a (u + u') ≤ o' a u' + d a u := by
-    simpa only [add_comm u'] using h_sum a u' hu' u hu
-  linarith [shiftedOrders_raisedOrdersAtZero_add_ruleBound l t a u u']
+    ruleBound_le_iff_pos.mp ?_
+  simpa only [add_comm u', add_comm (o' a u')] using h_sum a u' hu' u hu
 
 /-- The first move of the walk satisfies the rule for `l`: the orders of the move from `φ ^ l` of a
 standard point at the cut before to a stop, and the depth of `φ ^ l` of a standard point at rest,
