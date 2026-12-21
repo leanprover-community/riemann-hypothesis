@@ -143,26 +143,20 @@ private abbrev tensorWittOfMaxIdeal (p : ℕ) [ThePrime p] (S : Type) [CommRing 
     CommAlg OFlat ⥤ ModuleCat S :=
   asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
 
-/-- The zeroth coordinates give a natural map `red b : (S ⊗ W(𝔪)) ⊗ W(b) → b ⊗ (O♭ ⊗ S) ⊗ 𝔪`
-that kills `p` and is reduction modulo `p` for perfect `b`. The same reductions show that `p`
-acts regularly on `S ⊗ W(𝔪)` when it acts regularly on `S`. Here `𝔪` is the maximal ideal of `O♭`
-and `W(𝔪) = wittOfMaxIdeal`. -/
-private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p] (S : Type)
-    [CommRing S] [Algebra Ainf S] (h_reg : IsSMulRegular S p) :
-    IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p ∧
-      ∃ red : ∀ b : CommAlg OFlat,
-        (tensorWittOfMaxIdeal p S).obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b,
+/-- Constructs the natural modulo-`p` reduction map
+`tensorWittOfMaxIdeal p S ⟶ almostCoeff (OFlat ⊗[Ainf] S)` from `c` and `constantCoeff`. -/
+private lemma exists_tensorWittOfMaxIdeal_red {p : ℕ} [ThePrime p] (S : Type)
+    [CommRing S] [Algebra Ainf S]
+    (h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat))
+    (c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat) (hc : IsReductionMod p c) :
+    ∃ red : ∀ b : CommAlg OFlat,
+      (tensorWittOfMaxIdeal p S).obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b,
       (∀ b : CommAlg OFlat, ∀ x ∈ Ideal.span {(p : S)} ^ 1 •
         (⊤ : Submodule S ((tensorWittOfMaxIdeal p S).obj b)), red b x = 0) ∧
       (∀ {b b' : CommAlg OFlat} (f : b ⟶ b'),
         (red b').comp ((tensorWittOfMaxIdeal p S).map f).hom.toAddMonoidHom =
           ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b)) ∧
       ∀ (b : CommAlg OFlat) [PerfectRing b p], IsReductionMod p (red b) := by
-  have h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
-    isReductionMod_constantCoeff OFlat OFlat
-  have h_witt : IsCompleteTorsionFree Ainf := isCompleteTorsionFree_wittVector OFlat OFlat
-  obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
-    exists_isReductionMod_wittOfMaxIdeal
   -- `red b` takes zeroth coordinates, applies `c`, then rearranges the factors.
   have h_smul : TensorProduct.CompatibleSMul Ainf OFlat (OFlat ⊗[Ainf] S) MaxIdealFlat :=
     CompatibleSMul.of_algebraMap_surjective (OFlat ⊗[Ainf] S) MaxIdealFlat h_modW.left
@@ -199,9 +193,31 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
       (isReductionMod_constantCoeff OFlat b).lTensor _
     exact ⟨h_bij.surjective.comp h_mod.left,
       fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
+  exact ⟨red, h_red_zero, h_red_nat, h_red_mod⟩
+
+/-- The zeroth coordinates give a natural map `red b : (S ⊗ W(𝔪)) ⊗ W(b) → b ⊗ (O♭ ⊗ S) ⊗ 𝔪`
+that kills `p` and is reduction modulo `p` for perfect `b`. The same reductions show that `p`
+acts regularly on `S ⊗ W(𝔪)` when it acts regularly on `S`. Here `𝔪` is the maximal ideal of `O♭`
+and `W(𝔪) = wittOfMaxIdeal`. -/
+private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p] (S : Type)
+    [CommRing S] [Algebra Ainf S] (h_reg : IsSMulRegular S p) :
+    IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p ∧
+      ∃ red : ∀ b : CommAlg OFlat,
+        (tensorWittOfMaxIdeal p S).obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b,
+      (∀ b : CommAlg OFlat, ∀ x ∈ Ideal.span {(p : S)} ^ 1 •
+        (⊤ : Submodule S ((tensorWittOfMaxIdeal p S).obj b)), red b x = 0) ∧
+      (∀ {b b' : CommAlg OFlat} (f : b ⟶ b'),
+        (red b').comp ((tensorWittOfMaxIdeal p S).map f).hom.toAddMonoidHom =
+          ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b)) ∧
+      ∀ (b : CommAlg OFlat) [PerfectRing b p], IsReductionMod p (red b) := by
+  have h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
+    isReductionMod_constantCoeff OFlat OFlat
+  have h_witt : IsCompleteTorsionFree Ainf := isCompleteTorsionFree_wittVector OFlat OFlat
+  obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
+    exists_isReductionMod_wittOfMaxIdeal
   exact ⟨isSMulRegular_tensor_of_flat_mod c h_modW hc
-    (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg,
-    red, h_red_zero, h_red_nat, h_red_mod⟩
+      (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg,
+    exists_tensorWittOfMaxIdeal_red S h_modW c hc⟩
 
 /-- Let `red b : P b → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` be natural in `b`, kill `p`, and be reduction modulo `p`
 for perfect `b`, where `𝔪` is the maximal ideal of `O♭`. Then `red` induces a natural map `redCompl`
