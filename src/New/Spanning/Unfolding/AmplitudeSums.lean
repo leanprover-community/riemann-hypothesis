@@ -278,8 +278,9 @@ lemma tsum_classCutoff_mul_inv_pow_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmiss
   have h_exp : 2 * (2 * (2 * 𝔰.n * 𝔰.r * numInfPlaces E)) < 𝔰.r ^ 3 * numInfPlaces E := by
     have hϱ := S.ten_pow_five_le_varrho
     have hr : 2 * 𝔰.ϱ + 1 ≤ 𝔰.r := by simp; lia
-    have h_rank : 8 * 𝔰.n < 𝔰.r ^ 2 := by nlinarith
-    nlinarith [show 0 < 𝔰.r * numInfPlaces E by positivity]
+    have h_rank : 8 * 𝔰.n < 𝔰.r ^ 2 := by rw [sq]; gcongr <;> lia
+    simpa only [pow_succ, ← mul_assoc, Nat.reduceMul] using
+      Nat.mul_lt_mul_of_pos_right h_rank (show 0 < 𝔰.r * numInfPlaces E by positivity)
   calc
     _ = ∑' p, weight p *
         .ofReal ((S.scaledBesselLengthProd (z p))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)) :=

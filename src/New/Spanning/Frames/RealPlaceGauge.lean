@@ -299,8 +299,10 @@ variable {𝔰 : Shape} {ρ : ℝ} {s : ℕ} {b : ℝ} {L : ℝ} (hF : RealPlace
 modulus at most `1`. -/
 lemma norm_apply_le_one_of_sq_add_sq_lt_one {ι : Type} [Fintype ι] {u v : ι → ℂ}
     (h : ‖toLp 2 u‖ ^ 2 + ‖toLp 2 v‖ ^ 2 < 1) (i : ι) : ‖u i‖ ≤ 1 ∧ ‖v i‖ ≤ 1 := by
-  have hu : ‖toLp 2 u‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 v‖]
-  have hv : ‖toLp 2 v‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 u‖]
+  have hu : ‖toLp 2 u‖ ≤ 1 :=
+    (sq_le_one_iff₀ (norm_nonneg _)).mp ((le_add_of_nonneg_right (sq_nonneg _)).trans h.le)
+  have hv : ‖toLp 2 v‖ ≤ 1 :=
+    (sq_le_one_iff₀ (norm_nonneg _)).mp ((le_add_of_nonneg_left (sq_nonneg _)).trans h.le)
   exact ⟨(PiLp.norm_apply_le (toLp 2 u) i).trans hu, (PiLp.norm_apply_le (toLp 2 v) i).trans hv⟩
 
 /-- The Haar measure of the compact group `U(κ)`, carried into `𝔰.G₁` by `embedH`, is invariant
