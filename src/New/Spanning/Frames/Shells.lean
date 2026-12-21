@@ -86,6 +86,20 @@ lemma Gauge.IsShell.subset_positions : S ⊆ F.positions := by
 lemma Gauge.IsShell.inv_height_mul_height : height⁻¹ * height = 1 :=
   ENNReal.inv_mul_cancel (one_pos.trans_le hS.one_le_height).ne' hS.height_ne_top
 
+/-- For a remote shell (`Γ.loss ^ (2400 * 𝔰.n ^ 2) < height`) with `τ ^ (800 * 𝔰.n ^ 2) = height⁻¹`,
+taking square roots gives `Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height`. -/
+private lemma Gauge.IsShell.loss_pow_le_mul_height {τ : ℝ≥0∞}
+    (h_remote : Γ.loss ^ (2400 * 𝔰.n ^ 2) < height)
+    (hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹) :
+    Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height := by
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
+  calc (Γ.loss ^ (1200 * 𝔰.n ^ 2)) ^ 2
+      = Γ.loss ^ (2400 * 𝔰.n ^ 2) := by ring
+    _ ≤ τ ^ (800 * 𝔰.n ^ 2) * height * height := by
+        rw [hτ, hS.inv_height_mul_height, one_mul]
+        exact h_remote.le
+    _ = (τ ^ (400 * 𝔰.n ^ 2) * height) ^ 2 := by ring
+
 /-- Let `S` be a shell of height `height`, let `e ≤ 1` and `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤
 F.volumeExponent`. If `a` is bounded with the gain `V * g ^ F.volumeExponent` for some `g ≤ e` such
 that `g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4)` pays for `height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2)`, then `a` is at most
@@ -118,7 +132,25 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ�
 end IsShellBasic
 
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
-  {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
+  {W : T.G → EuclideanSpace ℂ I} {e V : ℝ≥0∞}
+
+/-- Combining a pointwise majorant bound `y ≤ F.formMajorant j p q W x` with the gain bound
+when `e < 1` gives
+`y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x`,
+unconditionally in `e`. -/
+private lemma Gauge.sq_le_weightedSquareProduct_min_one (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
+    (hp : Γ.IsHead j p) (h_mass : F.FloorMassLe j V 1) {x : T.G} (hx : x ∈ F.positions)
+    {y : ℝ≥0∞} (hy : y ≤ F.formMajorant j p q W x)
+    (h_gain : e < 1 →
+      y ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x := by
+  obtain he_lt | he_ge := lt_or_ge e 1
+  · rw [min_eq_right he_lt.le]
+    exact h_gain he_lt
+  · grw [min_eq_left he_ge, one_pow, mul_one, hy]
+    exact Γ.formMajorant_sq_le_of_floorMassLe hW hj hp hx h_mass
+
+variable {f : T.G → ℝ≥0∞}
 
 /-- Per-frame bound appearing in `Gauge.IsShell.setLIntegral_le` when covering a shell of height
 `height` by gauges with loss at most `Γ.loss * height ^ 2`. -/
@@ -186,21 +218,6 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
         simp only [B, Gauge.shellPieceBound]
         exact le_of_eq (by ring)
 
-omit [F.groupMeasure.IsHaarMeasure] in
-/-- For a remote shell (`Γ.loss ^ (2400 * 𝔰.n ^ 2) < height`) with `τ ^ (800 * 𝔰.n ^ 2) = height⁻¹`,
-taking square roots gives `Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height`. -/
-private lemma Gauge.IsShell.loss_pow_le_mul_height {S : Set T.G} {height τ : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (h_remote : Γ.loss ^ (2400 * 𝔰.n ^ 2) < height)
-    (hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹) :
-    Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height := by
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
-  calc (Γ.loss ^ (1200 * 𝔰.n ^ 2)) ^ 2
-      = Γ.loss ^ (2400 * 𝔰.n ^ 2) := by ring
-    _ ≤ τ ^ (800 * 𝔰.n ^ 2) * height * height := by
-        rw [hτ, hS.inv_height_mul_height, one_mul]
-        exact h_remote.le
-    _ = (τ ^ (400 * 𝔰.n ^ 2) * height) ^ 2 := by ring
-
 /-- Let `S` be a shell of height `height` for the gauge `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let
 `p`, `q` be heads of length `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and
 let `V ≥ 1` with `F.FloorMassLe j V 1`. Let `height > Γ.loss ^ (2400 * 𝔰.n ^ 2)`, and let
@@ -264,23 +281,6 @@ theorem Gauge.IsShell.setLIntegral_le_inv_height {S : Set T.G} {height : ℝ≥0
       exact pow_le_pow_right₀ Γ.one_le_loss (by lia)
     · grw [le_of_not_gt h_le, hτ_pay]
       exact one_le_pow₀ Γ.one_le_loss
-
-omit f in
-/-- Combining a pointwise majorant bound `y ≤ F.formMajorant j p q W x` with the gain bound
-when `e < 1` gives
-`y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x`,
-unconditionally in `e`. -/
-private lemma Gauge.sq_le_weightedSquareProduct_min_one (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
-    (hp : Γ.IsHead j p) (h_mass : F.FloorMassLe j V 1) {x : T.G} (hx : x ∈ F.positions)
-    {y : ℝ≥0∞} (hy : y ≤ F.formMajorant j p q W x)
-    (h_gain : e < 1 →
-      y ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x) :
-    y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x := by
-  obtain he_lt | he_ge := lt_or_ge e 1
-  · rw [min_eq_right he_lt.le]
-    exact h_gain he_lt
-  · grw [min_eq_left he_ge, one_pow, mul_one, hy]
-    exact Γ.formMajorant_sq_le_of_floorMassLe hW hj hp hx h_mass
 
 /-- **The sum over the shells.** Let each `S i` be a shell of height `2 ^ i` for the gauge `Γ` and
 `p`, `q`. Let the `S i` cover the support of `f`. Let `j ≤ 𝔰.ϱ`, and let `p`, `q` be heads of length
