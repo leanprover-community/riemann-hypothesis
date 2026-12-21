@@ -358,21 +358,11 @@ private lemma exists_frobEnd_pow_approx_step {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c
   refine ⟨C (p ^ a * (c.φ ^ l) (s j)), W', p ^ (v + 1) * q,
     p ^ (v + 1) • A + fun k ↦ c.z.val ^ (n + 1) * s k, hW', fun k ↦ ?_, ?_⟩
   · -- The new row is `p ^ (v + 1) • A + z ^ (n + 1) * s`, and `p ^ (v + 1) * W_row - s = z * W'`.
-    suffices h_ring :
-        (p : BPlus) ^ (v + 1) * ((q : BPlus) * Y i k - ainfToBPlus c.z ^ (n + 1) * W_row k) +
-            ainfToBPlus c.z ^ (n + 1) * ((p : BPlus) ^ (v + 1) * W_row k - ainfToBPlus c.z * W' k) =
-          (p : BPlus) ^ (v + 1) * q * Y i k - ainfToBPlus c.z ^ (n + 1 + 1) * W' k by
-      simpa [hA, hs] using h_ring
-    ring
+    simp [hA, hs, mul_sub, mul_left_comm _ _ (W_row k), sub_add_sub_cancel,
+      pow_succ _ (n + 1), mul_assoc]
   · -- Apply `φ ^ l` to `hs j`; the factor `p ^ 2` turns `ev X` into `φ ^ l z`.
-    suffices h_ring :
-        (p : BPlus) ^ (a + v + 1) * (frobEnd ^ l) (W_row j) =
-          (p : BPlus) ^ a *
-              ((p : BPlus) ^ (v + 1) * (frobEnd ^ l) (W_row j) -
-                (p : BPlus) ^ 2 * ev X * (frobEnd ^ l) (W' j)) +
-            ev X * ((p : BPlus) ^ (a + 2) * (frobEnd ^ l) (W' j)) by
-      simpa [h_exp, ← frobEnd_pow_ainfToBPlus, hX, hs, C_eq_algebraMap,
-        Subalgebra.algebraMap_def, -RingHom.coe_pow] using h_ring
+    simp [h_exp, ← frobEnd_pow_ainfToBPlus, hX, hs, C_eq_algebraMap,
+      Subalgebra.algebraMap_def, -RingHom.coe_pow]
     ring
 
 /-- Let `c` be a chart with z = `c.z`, S = `c.S` and S_B = `c.bicommutant`, and let t ∈ G_p fix Λ
