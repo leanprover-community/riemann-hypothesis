@@ -135,6 +135,7 @@ def inclMatrix (R : Type*) [Zero R] [One R] (u : m → n) : Matrix n m R :=
 /-- The diagonal complex matrix whose entries are the signs s_i = ±1. -/
 def signMatrix (s : n → ℤˣ) : Matrix n n ℂ := Matrix.diagonal fun i : n ↦ (s i : ℂ)
 
+/-- The sign matrix of the constant sign `1` is the identity matrix. -/
 @[simp]
 lemma signMatrix_one : signMatrix (n := n) 1 = 1 := by simp [signMatrix]
 
@@ -191,6 +192,7 @@ entries. -/
 def diagGL : (n → Rˣ) →* GL n R :=
   (Units.map (diagonalRingHom n R).toMonoidHom).comp MulEquiv.piUnits.symm.toMonoidHom
 
+/-- The underlying matrix of `diagGL t` is the diagonal matrix with entries `t i`. -/
 @[simp]
 lemma coe_diagGL (t : n → Rˣ) : (diagGL t).val = Matrix.diagonal fun i : n ↦ ↑(t i) := rfl
 
