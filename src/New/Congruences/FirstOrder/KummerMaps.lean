@@ -106,7 +106,8 @@ lemma conjPlus_mul_self : conjPlus E * conjPlus E = 1 := isComplexConj_conjPlus.
 lemma isFrob_toGalPlus_iff {A : ClosurePlace} {q : ℕ} {g : Gal(Ω/E)} :
     IsFrob A q (toGalPlus E g) ↔ IsFrob A q g := Iff.rfl
 
-/-- The inertia group in `G` of a place `A` of `Ω` is the preimage of the one in `G_F`. -/
+/-- An element `g` of `Gal(Ω/E)` maps into the inertia group of `A` in `Gal(Ω/F)` under
+`toGalPlus E` if and only if `g` lies in the inertia group of `A` in `Gal(Ω/E)`. -/
 lemma toGalPlus_mem_inertiaGroup_iff {A : ClosurePlace} {g : Gal(Ω/E)} :
     toGalPlus E g ∈ inertiaGroup Gal(Ω/maximalRealSubfield E) A ↔ g ∈ inertiaGroup Gal(Ω/E) A :=
   Iff.rfl
