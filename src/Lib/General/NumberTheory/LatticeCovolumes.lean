@@ -2,6 +2,10 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Algebra.Order.Star.Real
@@ -124,21 +128,12 @@ lemma exists_mulVec_eq_of_orthogonal [Fintype τ] [StarRing A] {J : GL π A}
     (hFn : Fᴴ * J.val * n = 0) (hπ : card π = card σ + card τ) {v : π → A}
     (hv : nᴴ *ᵥ J.val *ᵥ v = 0) :
     ∃ w : σ → A, F *ᵥ w = v := by
-  -- With `r * F = 1`, `P = Fᴴ * J` and `Q = J⁻¹ * rᴴ`, the square matrix `B = (Q | n)` has a left,
-  -- hence two-sided, inverse `B'` with upper block `P`.
   obtain ⟨r, hrF⟩ := hF
   obtain ⟨l, hln⟩ := hn
-  let P : Matrix σ π A := Fᴴ * J.val
-  let Q : Matrix π σ A := J⁻¹.val * rᴴ
-  have hPQ : P * Q = 1 := by simpa [P, Q, Matrix.mul_assoc] using congrArg conjTranspose hrF
-  let B : Matrix π (σ ⊕ τ) A := fromCols Q n
-  let B' : Matrix (σ ⊕ τ) π A := fromRows P (l - l * Q * P)
-  have h_right : B * B' = 1 := (fromCols_fromRows_inverse hPQ hFn hln hπ).2
-  -- Apply the adjoint of `h_right` for `J` to `v`: the terms through `nᴴ * J` vanish.
-  have h_apply : (J⁻¹.val * (B * B')ᴴ * J.val) *ᵥ v = v := by simp [h_right]
-  refine ⟨Qᴴ *ᵥ J.val *ᵥ v, ?_⟩
-  simpa [← mulVec_mulVec, B, B', P, Q, h_herm, hv, Matrix.mul_assoc, fromCols_mul_fromRows,
-    Matrix.mul_add, add_mulVec, neg_mulVec, sub_eq_add_neg] using h_apply
+  let e : τ ⊕ σ ≃ π := Fintype.equivOfCardEq (by rw [card_sum, add_comm, hπ])
+  exact ⟨r *ᵥ v, (eq_mulVec_mulVec_of_mulVec_eq_zero e
+    (conjTranspose_mul_mul_mul_conjTranspose_eq_one J.mul_inv hln) hrF
+    (orthogonal_symm h_herm hFn) (by rwa [← mulVec_mulVec])).symm⟩
 
 variable [Fintype τ]
 
@@ -198,24 +193,6 @@ lemma exists_preimageLattice_eq_colLattice (hm : HasLeftInv m) :
   obtain ⟨a, -, h_prim⟩ := ad.isValuationPair.exists_isPrimitiveMatrix_mul hm
   exact ⟨a, h_prim.preimageLattice_eq_colLattice, h_prim⟩
 
-omit [DecidableEq π] ad in
-/-- If the Gram matrix of the columns `(F | p)` for the form `J`, with `c` added on the diagonal of
-the `p` block, has a determinant of nonzero generalised index (that is, a unit determinant), then
-`F` has a left inverse over `A`. -/
-lemma hasLeftInv_of_genIndex_det_ne_zero [DecidableEq ρ] {N : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A}
-    {p : Matrix π ρ A} {c : Aˣ}
-    (hN : N = (fromCols F p)ᴴ * J * fromCols F p + fromBlocks 0 0 0 (c • 1))
-    (h_det : genIndex N.det ≠ 0) : HasLeftInv F := by
-  refine ⟨toRows₁ (N⁻¹ * (fromCols F p)ᴴ * J), ?_⟩
-  -- The first block column of `N` is `(F | p)ᴴ * J * F`.
-  have h_col : N.toCols₁ = (fromCols F p)ᴴ * J * F := by
-    rw [hN, mul_fromCols]
-    ext (i | i) j <;> simp
-  have h_cancel : N⁻¹ * N.toCols₁ = (1 : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A).toCols₁ :=
-    congrArg toCols₁ (N.nonsing_inv_mul (genIndex.apply_ne_zero_iff.1 h_det))
-  rw [h_col, ← Matrix.mul_assoc, ← Matrix.mul_assoc] at h_cancel
-  exact (congrArg toRows₁ h_cancel).trans (Matrix.ext fun _ _ ↦ by simp [Matrix.one_apply])
-
 omit [Fintype π] [DecidableEq π] in
 /-- If `F` is integral and the columns of the invertible `a` span `{y | F y integral}`, the index of
 `R^σ` in this lattice is the inverse of the generalised index of `det a`. -/
@@ -232,41 +209,6 @@ lemma submoduleIndex_intVectors_mul_genIndex_det [PolishSpace A] {a : GL σ A} (
   -- the index is nonzero because `genIndex (det a)` is
   have h_pos : 0 < genIndex a.val.det := by simpa using genIndex_pos a.det
   grind
-
-omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] ad in
-/-- Let `P = (F * a)ᴴ * u` with `u` hermitian and `P * Q = 1`, and let `N` be the Gram matrix of the
-columns `(F | p)` for `u` with `c` added on the diagonal of the `p` block. Then the displayed
-matrix, one plus a product of a block column and a block row, is `N` between two block triangular
-matrices. -/
-lemma one_add_fromRows_mul_fromCols_eq [DecidableEq ρ] {u : GL π A} {a : GL σ A}
-    {Q : Matrix π σ A} {p : Matrix π ρ A} {c : Aˣ} {N : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A}
-    (h_herm : u.valᴴ = u.val) (hPQ : (F * a.val)ᴴ * u.val * Q = 1)
-    (hN : N = (fromCols F p)ᴴ * u.val * fromCols F p + fromBlocks 0 0 0 (c • 1)) :
-    1 + fromRows ((F * a.val)ᴴ * u.val) (pᴴ * u.val * (1 - Q * ((F * a.val)ᴴ * u.val))) *
-        fromCols (u⁻¹.val * ((F * a.val)ᴴ * u.val)ᴴ - Q) (c⁻¹ • p) =
-      fromBlocks aᴴ 0 (-pᴴ * u.val * Q * a.valᴴ) 1 * N * fromBlocks a 0 0 (c⁻¹ • 1) := by
-  -- Write both sides as block matrices and compare the four blocks.
-  set P : Matrix σ π A := (F * a.val)ᴴ * u.val
-  set C : Matrix ρ σ A := -pᴴ * u.val * Q * a.valᴴ
-  have hN_blocks : N = fromBlocks (Fᴴ * u.val * F) (Fᴴ * u.val * p) (pᴴ * u.val * F)
-      (pᴴ * u.val * p + c • 1) := by
-    simp [hN, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromBlocks_add]
-  have hPu : u⁻¹.val * Pᴴ = F * a.val := by simp [P, h_herm, ← Matrix.mul_assoc]
-  have h₁₁ : 1 + P * (u⁻¹.val * Pᴴ - Q) = a.valᴴ * (Fᴴ * u.val * F) * a.val := by
-    rw [hPu, Matrix.mul_sub, hPQ]
-    simp [P, Matrix.mul_assoc]
-  have h₂₁ : pᴴ * u.val * (1 - Q * P) * (u⁻¹.val * Pᴴ - Q) =
-      (C * (Fᴴ * u.val * F) + pᴴ * u.val * F) * a.val := by
-    have hQ : (1 - Q * P) * Q = 0 := by simp [Matrix.sub_mul, Matrix.mul_assoc, hPQ]
-    rw [Matrix.mul_sub, Matrix.mul_assoc _ (1 - Q * P) Q, hQ, hPu]
-    simp [P, C, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, sub_eq_neg_add]
-  have h₂₂ : 1 + pᴴ * u.val * (1 - Q * P) * (c⁻¹ • p) =
-      (C * (Fᴴ * u.val * p) + (pᴴ * u.val * p + c • 1)) * (c⁻¹ • (1 : Matrix ρ ρ A)) := by
-    simp [P, C, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, sub_eq_add_neg, add_assoc,
-      add_comm, add_left_comm]
-  rw [hN_blocks, fromRows_mul_fromCols, ← fromBlocks_one, fromBlocks_add, fromBlocks_multiply,
-    fromBlocks_multiply, h₁₁, h₂₂, h₂₁]
-  simp [P, Matrix.mul_assoc]
 
 variable [PolishSpace A]
 
@@ -305,33 +247,24 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
     fromCols_fromRows_inverse hPQ hPn hln hπ
   have hB : IsIntMatrix R B := fun i ↦ Sum.rec (hQ i) (hn_int i)
   have hB' : IsIntMatrix R B' := Sum.rec hP (hl.sub ((hl.mul hQ).mul hP))
-  let X : Matrix π (σ ⊕ ρ) A := fromCols (u⁻¹.val * Pᴴ - Q) (c⁻¹ • p)
-  let Y : Matrix (σ ⊕ ρ) π A := fromRows P (pᴴ * u.val * (1 - Q * P))
-  let H : Matrix π π A := u.val * (1 + X * Y)
-  -- In the basis `B`, `H` is block triangular with diagonal blocks `1` and the form on `n`.
-  have h_tri : (Bᴴ * H * B).det = (nᴴ * (u.val + c⁻¹ • (u.val * p * pᴴ * u.val)) * n).det := by
-    rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul]
-    simp [B, H, X, Y, hPQ, hPn, ← conjTranspose_mul, Units.smul_def, Matrix.mul_add, sub_eq_add_neg,
-      Matrix.mul_assoc, fromCols_mul_fromRows, Matrix.add_mul]
-  -- `1 + Y * X` is `N` up to two block triangular factors, of determinants `det aᴴ` and
-  -- `det a * c⁻¹ ^ card ρ`.
-  have h_swap :
-      1 + Y * X = fromBlocks aᴴ 0 (-pᴴ * u.val * Q * a.valᴴ) 1 * N * fromBlocks a 0 0 (c⁻¹ • 1) :=
-    one_add_fromRows_mul_fromCols_eq h_herm hPQ rfl
-  have h_factor : genIndex H.det =
-      genIndex N.det * genIndex a.val.det ^ 2 * genIndex c⁻¹.val ^ card ρ := by
-    rw [det_mul, det_one_add_mul_comm, h_swap]
-    simp [Units.smul_def, genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu]
-    ring
-  -- Equate the two computations of `genIndex H.det` and cancel the factors of `a` and of `c`.
-  calc _ = genIndex N.det *
-        (submoduleIndex (intVectors R σ) (preimageLattice R F) * genIndex a.val.det) ^ 2 *
-          (genIndex c.val * genIndex c⁻¹.val) ^ card ρ := by
-        rw [← h_tri, ← genIndex_det_conj_of_isIntMatrix hB hB' h_left h_right, h_factor]
-        ring
+  have hnk : nᴴ * u.val * (F * a.val) = 0 := orthogonal_symm h_herm hPn
+  have h_tri := det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols
+    h_herm u.mul_inv hrFa hnk p (c⁻¹ : Aˣ).val
+  have h_gram := congrArg genIndex
+    (det_mul_one_add_fromCols_mul_fromRows_mul_pow u.mul_inv hrFa p c)
+  have h_basis := det_conjTranspose_fromCols_mul_mul_add_fromBlocks F a.val p u.val (c • 1)
+  rw [map_mul, map_pow, genIndex_det_conj_of_isIntMatrix hB hB' h_left h_right, h_tri, map_mul,
+    genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu, one_mul,
+    ← Units.smul_def, ← Units.smul_def, h_basis, map_mul, map_mul, genIndex_star] at h_gram
+  calc _ = (genIndex (nᴴ * (u.val + c⁻¹ • (u.val * p * pᴴ * u.val)) * n).det *
+        genIndex c.val ^ card ρ) *
+        submoduleIndex (intVectors R σ) (preimageLattice R F) ^ 2 := by ring
+    _ = genIndex N.det *
+        (submoduleIndex (intVectors R σ) (preimageLattice R F) * genIndex a.val.det) ^ 2 := by
+      rw [h_gram]
+      ring
     _ = genIndex N.det := by
-        rw [submoduleIndex_intVectors_mul_genIndex_det hF h_sat, ← map_mul]
-        simp
+      rw [submoduleIndex_intVectors_mul_genIndex_det hF h_sat, one_pow, mul_one]
 
 /-- Jacobi's identity, over `R ⊂ A` modelled on `Ô ⊂ 𝔸_f` (`IsAdelic R`). Let `J` be unimodular
 hermitian, `F` integral and `n` primitive, with `Fᴴ J n = 0` and `card π = card σ + card τ`; let `N`
@@ -353,7 +286,9 @@ lemma Filling.jacobi_perp_discriminant [DecidableEq ρ]
     genIndex (nᴴ * (J + c⁻¹ • (J * p * pᴴ * J)) * n).det *
         submoduleIndex (intVectors R σ) (preimageLattice R F) ^ 2 * genIndex c.val ^ card ρ =
       genIndex N.det := by
-  have hF_inv : HasLeftInv F := hFN.elim id (hasLeftInv_of_genIndex_det_ne_zero hN)
+  have hF_inv : HasLeftInv F := hFN.elim id fun h ↦
+    exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks
+      (genIndex.apply_ne_zero_iff.1 (hN ▸ h))
   refine ⟨fun u hu ↦ ?_, ?_⟩
   · obtain ⟨h_herm, J, -, rfl⟩ := hJ
     exact exists_mulVec_eq_of_orthogonal h_herm hF_inv hn.hasLeftInv hFn hπ hu
