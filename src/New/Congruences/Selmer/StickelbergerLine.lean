@@ -1,10 +1,7 @@
 module
 
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
-import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Line
 public import New.Congruences.Selmer.OneSystem
 public import New.Congruences.Selmer.StickelbergerSystems
 public import Lib.General.NumberTheory.GaussValuation
@@ -94,71 +91,6 @@ lemma coe_eval_groupRingEval_universalChar {ℓ : ℕ} [ThePrime ℓ] {E σ : Ty
 section Congruence
 
 variable {ℓ : ℕ} [ThePrime ℓ]
-
-/-- Let `α` and `c` be `ℓ`-adic units. There is an integral polynomial `R` whose Gauss valuation of
-radius `ρ` is at most `2 ρ`, with `R(ζ - 1) = ζ (1 - α ζ c) (1 - (α ζ)⁻¹ c)` for all integral
-`ζ ≠ 0`. It is the product of `1 - α c (1 + X)` and `1 + X - α⁻¹ c`. -/
-lemma exists_polynomial_one_sub_mul_one_sub_inv (ρ : ℚ≥0) {α c : PadicAlgCl ℓ} (hα : ‖α‖ = 1)
-    (hc : ‖c‖ = 1) :
-    ∃ R : (intQpBar ℓ)[X], gaussVal ρ R ≤ 2 * (ρ : ℝ≥0) ∧
-      ∀ ζ : intQpBar ℓ, ζ ≠ 0 → ((R.eval (ζ - 1) : intQpBar ℓ) : PadicAlgCl ℓ) =
-        ζ * ((1 - α * ζ * c) * (1 - (α * ζ)⁻¹ * c)) := by
-  let a : intQpBar ℓ := ⟨α * c, by simp [hα, hc, ← NNReal.coe_le_coe]⟩
-  let b : intQpBar ℓ := ⟨α⁻¹ * c, by simp [hα, hc, ← NNReal.coe_le_coe]⟩
-  have ha_unit : IsUnit a := ellVal_eq_zero_iff_isUnit.1 (by simp [a, ellVal, hα, hc])
-  have h_linear (g : (intQpBar ℓ)[X]) (hg : IsUnit (g.coeff 1)) : gaussVal ρ g ≤ (ρ : ℝ≥0) := by
-    simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) hg
-  refine ⟨(1 - C a * (1 + X)) * (1 + X - C b), ?_, fun ζ hζ ↦ ?_⟩
-  · rw [gaussVal_mul, two_mul]
-    exact add_le_add (h_linear _ (by simpa [coeff_one] using ha_unit))
-      (h_linear _ (by simp [coeff_one]))
-  · have hζ_ne : (ζ : PadicAlgCl ℓ) ≠ 0 := by simpa using hζ
-    calc ((((1 - C a * (1 + X)) * (1 + X - C b)).eval (ζ - 1) : intQpBar ℓ) : PadicAlgCl ℓ)
-        = (1 - α * c * ζ) * (ζ - α⁻¹ * c) := by simp [a, b]
-      _ = ζ * ((1 - α * ζ * c) * (1 - (α * ζ)⁻¹ * c)) := by field_simp
-
-/-- Let `α` and `q` be `ℓ`-adic units and `r` the length of the list `exps`. There is an integral
-polynomial `R` whose Gauss valuation of radius `ρ` is at most `2 r ρ`, with `R(ζ - 1) = ζ ^ r ∏_e
-∏_± (1 - (α ζ) ^ (±1) q ^ (-e))` for all integral `ζ ≠ 0`. The double product, over `e ∈ exps`, is
-`eulerFactor exps (α ζ) q`. -/
-lemma exists_polynomial_eulerFactor (ρ : ℚ≥0) (exps : List ℤ) {α : PadicAlgCl ℓ} (hα : ‖α‖ = 1)
-    {q : ℕ} (hq : ‖(q : PadicAlgCl ℓ)‖ = 1) :
-    ∃ R : (intQpBar ℓ)[X], gaussVal ρ R ≤ exps.length * (2 * (ρ : ℝ≥0)) ∧
-      ∀ ζ : intQpBar ℓ, ζ ≠ 0 → ((R.eval (ζ - 1) : intQpBar ℓ) : PadicAlgCl ℓ) =
-        (ζ : PadicAlgCl ℓ) ^ exps.length * eulerFactor exps (α * (ζ : PadicAlgCl ℓ)) q := by
-  induction exps with
-  | nil => exact ⟨1, by simp [gaussVal_one], fun ζ _ ↦ by simp [eulerFactor_nil]⟩
-  | cons e exps ih =>
-    obtain ⟨R, hR_le, hR_eval⟩ := ih
-    obtain ⟨S, hS_le, hS_eval⟩ :=
-      exists_polynomial_one_sub_mul_one_sub_inv ρ hα (c := (q : PadicAlgCl ℓ) ^ (-e)) (by simp [hq])
-    refine ⟨R * S, ?_, fun ζ hζ ↦ ?_⟩
-    · rw [gaussVal_mul, List.length_cons, Nat.cast_succ, add_one_mul]
-      exact add_le_add hR_le hS_le
-    · rw [eval_mul, MulMemClass.coe_mul, hR_eval ζ hζ, hS_eval ζ hζ, eulerFactor_cons,
-        List.length_cons]
-      ring
-
-/-- A polynomial that vanishes at all `ζ - 1` with `ζ ^ q = 1` is divisible by `(1 + X) ^ q - 1`,
-since these are the `q` distinct roots of this monic polynomial. -/
-lemma one_add_X_pow_sub_one_dvd {q : ℕ} [NeZero q] {D : (intQpBar ℓ)[X]}
-    (hD : ∀ ζ : intQpBar ℓ, ζ ^ q = 1 → D.eval (ζ - 1) = 0) : (1 + X) ^ q - 1 ∣ D := by
-  obtain ⟨η, hη⟩ : ∃ η : PadicAlgCl ℓ, IsPrimitiveRoot η q := HasEnoughRootsOfUnity.prim
-  let ζ : intQpBar ℓ := ⟨η, (hη.isOfFinOrder (NeZero.ne q)).norm_eq_one.le⟩
-  have hζ : IsPrimitiveRoot ζ q := IsPrimitiveRoot.coe_submonoidClass_iff.1 hη
-  have h_monic : IsMonicOfDegree ((1 + X) ^ q - 1 : (intQpBar ℓ)[X]) q := by
-    simpa [add_comm] using ((isMonicOfDegree_X_add_one (1 : intQpBar ℓ)).pow q).sub
-      (natDegree_one.trans_lt (by simpa using NeZero.pos q))
-  have h_inj : Set.InjOn (fun i : ℕ ↦ ζ ^ i - 1) (range q) :=
-    fun i hi j hj h_eq ↦ hζ.injOn_pow hi hj (sub_left_injective h_eq)
-  have h_degree : (D %ₘ ((1 + X) ^ q - 1)).degree < #(range q) :=
-    (degree_modByMonic_lt D h_monic.monic).trans_eq <| by
-      simp [degree_eq_natDegree h_monic.monic.ne_zero, h_monic.natDegree_eq]
-  have h_eval (i : ℕ) : (D %ₘ ((1 + X) ^ q - 1)).eval (ζ ^ i - 1) = 0 := by
-    have h_root : (ζ ^ i) ^ q = 1 := by rw [pow_right_comm, hζ.pow_eq_one, one_pow]
-    simp [modByMonic_eq_sub_mul_div, hD _ h_root, h_root]
-  rw [← modByMonic_eq_zero_iff_dvd h_monic.monic]
-  exact eq_zero_of_degree_lt_of_eval_index_eq_zero (range q) h_inj h_degree fun i _ ↦ h_eval i
 
 /-- If `v(y) ≥ ρ` for the valuation `v = ellVal`, with `ρ ≤ 1`, then `(1 + y) ^ ℓ ^ N - 1` has
 valuation at least `N * ρ`. -/
@@ -337,35 +269,6 @@ abbrev lineEval (Y : StickelbergerSystem ℓ S₀ g₀)
   groupRingEval (lineChar (x P₀).1.character) (Y.element Q)
 
 open scoped Classical in
-/-- If for each `v ∈ J.erase P₀` the polynomial `R v` evaluates at `ζ - 1` (`ζ ≠ 0`) to
-`ζ ^ r * eulerFactor Y.exponents (Y.twistChar (x v).1.frob * ζ) v.q`, then `(1 + X) ^ ℓ ^ N - 1`
-divides `(1 + X) ^ (r * #(J.erase P₀)) * P(X, 0) - R₀(X) * ∏ v ∈ J.erase P₀, R v`. -/
-private lemma one_add_X_pow_sub_one_dvd_lineChar_element {R : FinPlace E → (intQpBar ℓ)[X]}
-    (hR_eval : ∀ v ∈ J.erase P₀, ∀ ζ : intQpBar ℓ, ζ ≠ 0 →
-      ((R v).eval (ζ - 1) : intQpBar ℓ) = (ζ : PadicAlgCl ℓ) ^ Y.exponents.length *
-        eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * (ζ : PadicAlgCl ℓ))
-          v.q) :
-    (1 + X) ^ ℓ ^ N - 1 ∣
-      (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J -
-        Y.lineEval x P₀ {P₀} * ∏ v ∈ J.erase P₀, R v := by
-  let euler (v : FinPlace E) (ζ : intQpBar ℓ) : PadicAlgCl ℓ :=
-    eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * (ζ : PadicAlgCl ℓ)) v.q
-  refine one_add_X_pow_sub_one_dvd fun ζ hζ ↦ ?_
-  have hζ_coe : (ζ : PadicAlgCl ℓ) ^ ℓ ^ N = 1 := mod_cast hζ
-  have hζ_ne : ζ ≠ 0 := (IsUnit.of_pow_eq_one hζ (NeZero.ne _)).ne_zero
-  have h_prod : ((∏ v ∈ J.erase P₀, R v).eval (ζ - 1) : intQpBar ℓ) =
-      (ζ : PadicAlgCl ℓ) ^ (Y.exponents.length * #(J.erase P₀)) * ∏ v ∈ J.erase P₀, euler v ζ := by
-    rw [eval_prod, SubmonoidClass.coe_finsetProd, prod_congr rfl fun v hv ↦ hR_eval v hv ζ hζ_ne,
-      prod_mul_distrib, prod_const, pow_mul]
-  have h_norm_rel : ((Y.lineEval x P₀ J).eval (ζ - 1) : intQpBar ℓ) =
-      ((Y.lineEval x P₀ {P₀}).eval (ζ - 1) : intQpBar ℓ) * ∏ v ∈ J.erase P₀, euler v ζ := by
-    rw [coe_eval_groupRingEval_lineChar _ hζ_coe, coe_eval_groupRingEval_lineChar _ hζ_coe,
-      Y.groupRingEval_element_eq_mul_prod_eulerFactor h_tied hζ_coe]
-  rw [eval_sub, sub_eq_zero, eval_mul, eval_mul, Subtype.ext_iff, MulMemClass.coe_mul,
-    MulMemClass.coe_mul, h_norm_rel, h_prod]
-  simp [mul_left_comm]
-
-open scoped Classical in
 /-- The congruence `(1 + X) ^ j₀ P(X, 0) ≡ R₀(X) R(X)` modulo `(1 + X) ^ ℓ ^ N - 1`, for `N ≠ 0`.
 The polynomials `P(X, 0)` and `R₀(X)` are the values of `(1 + X) ^ h₀` (`lineChar`) at `Θ_J` and
 `Θ_{P₀}`, where `h₀ = (x P₀).1.character`, and `j₀ = #(J \ {P₀}) * r` with `r` the length of
@@ -373,23 +276,53 @@ The polynomials `P(X, 0)` and `R₀(X)` are the values of `(1 + X) ^ h₀` (`lin
 Gauss valuation of radius `ρ` is at most `2 j₀ ρ`. -/
 lemma exists_congruence_lineChar_element (hN : N ≠ 0) (ρ : ℚ≥0) :
     ∃ R : (intQpBar ℓ)[X],
-      gaussVal ρ R ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
+      gaussVal ρ R ≤
+        ((2 * Y.exponents.length * #(J.erase P₀) : ℕ) : ℝ≥0∞) * (ρ : ℝ≥0) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣
         (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J -
           Y.lineEval x P₀ {P₀} * R := by
-  -- `R` is the product of the polynomials for the Euler factors at the primes `v ≠ P₀`. The
-  -- congruence is checked at the roots `ζ - 1` of the modulus, where it is the norm relation.
-  have h_poly (v : FinPlace E) (hv : v ∈ J.erase P₀) : ∃ R : (intQpBar ℓ)[X],
-      gaussVal ρ R ≤ Y.exponents.length * (2 * (ρ : ℝ≥0)) ∧ ∀ ζ : intQpBar ℓ, ζ ≠ 0 →
-        (R.eval (ζ - 1) : intQpBar ℓ) = (ζ : PadicAlgCl ℓ) ^ Y.exponents.length *
-          eulerFactor Y.exponents
-            ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * (ζ : PadicAlgCl ℓ)) v.q :=
-    exists_polynomial_eulerFactor ρ Y.exponents (Y.norm_twistChar _)
-      (norm_natCast_eq_one_of_modEq hN (h_tied.isAuxPrimeDataAt v (mem_of_mem_erase hv)).norm_modEq)
-  choose! R hR_le hR_eval using h_poly
-  refine ⟨∏ v ∈ J.erase P₀, R v, ?_, Y.one_add_X_pow_sub_one_dvd_lineChar_element h_tied hR_eval⟩
-  rw [gaussVal_prod, ← nsmul_eq_mul]
-  exact sum_le_card_nsmul _ _ _ hR_le
+  let ι := {v // v ∈ J.erase P₀} × Fin Y.exponents.length
+  have hu (i : ι) (s : ℤˣ) : ‖(Y.twistChar (x i.1.1).1.frob : PadicAlgCl ℓ) ^ (s : ℤ) *
+      (i.1.1.q : PadicAlgCl ℓ) ^ (-Y.exponents[i.2])‖ = 1 := by
+    simp [Y.norm_twistChar, norm_natCast_eq_one_of_modEq hN
+      (h_tied.isAuxPrimeDataAt i.1.1 (mem_of_mem_erase i.1.2)).norm_modEq]
+  let a (i : ι) : intQpBar ℓ := ⟨_, NNReal.coe_le_coe.1 (hu i 1).le⟩
+  let b (i : ι) : intQpBar ℓ := ⟨_, NNReal.coe_le_coe.1 (hu i (-1)).le⟩
+  let f : intQpBar ℓ →+* PadicAlgCl ℓ := algebraMap (intQpBar ℓ) (PadicAlgCl ℓ)
+  have h_card : #(univ : Finset ι) = Y.exponents.length * #(J.erase P₀) := by simp [ι, mul_comm]
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : PadicAlgCl ℓ, IsPrimitiveRoot ζ (ℓ ^ N) :=
+    HasEnoughRootsOfUnity.prim
+  refine ⟨TauCeti.Stickelberger.clearedEulerProduct (univ : Finset ι) a b, ?_, ?_⟩
+  · refine (gaussVal_le_of_isUnit_coeff (d := 2 * #(univ : Finset ι)) ?_).trans_eq
+      (by rw [mul_comm, h_card, ← mul_assoc])
+    rw [TauCeti.Stickelberger.coeff_two_mul_card_clearedEulerProduct, ← ellVal_eq_zero_iff_isUnit,
+      SubmonoidClass.coe_finsetProd, ellVal_eq_zero_iff, norm_prod]
+    exact (prod_eq_one fun i _ ↦ (norm_neg _).trans (hu i 1)).ge
+  · rw [one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero _ f Subtype.val_injective
+      (Nat.pos_of_ne_zero (NeZero.ne _)) hζ]
+    intro z hz
+    have hz₀ : z ≠ 0 := fun h ↦ by simp [h, NeZero.ne] at hz
+    let z' : intQpBar ℓ := ⟨z, NNReal.coe_le_coe.1
+      (isOfFinOrder_iff_pow_eq_one.2
+        ⟨ℓ ^ N, Nat.pos_of_ne_zero (NeZero.ne _), hz⟩).norm_eq_one.le⟩
+    have h_ev Q : (Y.lineEval x P₀ Q).eval₂ f (z - 1) =
+        groupRingEval ((AddChar.zmodChar (ℓ ^ N) hz).toMonoidHom.comp (x P₀).1.character)
+          (Y.element Q) :=
+      (eval₂_hom f (z' - 1)).trans (coe_eval_groupRingEval_lineChar _ hz _)
+    simp only [eval₂_sub, eval₂_mul, eval₂_pow, eval₂_add, eval₂_one, eval₂_X, add_sub_cancel,
+      h_ev J, h_ev {P₀}, Y.groupRingEval_element_eq_mul_prod_eulerFactor h_tied hz,
+      TauCeti.Stickelberger.eval₂_sub_one_clearedEulerProduct f univ a b hz₀, h_card, sub_eq_zero]
+    rw [mul_left_comm (z ^ _)]
+    congr 2
+    rw [← prod_coe_sort (J.erase P₀), Fintype.prod_prod_type]
+    refine prod_congr rfl fun v _ ↦ ?_
+    conv_lhs => rw [eulerFactor, ← List.ofFn_getElem (xs := Y.exponents), List.map_ofFn,
+      List.prod_ofFn]
+    refine prod_congr rfl fun m _ ↦ ?_
+    simp only [Function.comp_apply, show (univ : Finset ℤˣ) = {1, -1} from rfl,
+      prod_pair (by decide : (1 : ℤˣ) ≠ -1), a, b, f, Units.val_one, zpow_one, Units.val_neg,
+      zpow_neg_one, mul_inv, div_eq_mul_inv, ValuationSubring.algebraMap_apply, Fin.getElem_fin]
+    ring
 
 /-- A Stickelberger system `Y` for a set `S₀` of places and an element `g₀ ∈ Gal(Ω/E)` gives
 elements `Θ_Q = Y.element Q` of the group rings of class groups `Cl_Q` with a norm relation, a
@@ -412,21 +345,6 @@ lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
     ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
     (le_add_self.trans_lt hM)))
 
-omit [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O] h_tied in
-/-- Reassociating `#(J.erase P₀) * (r * (2 * ρ))` and using `#(J.erase P₀) ≤ #J` bounds
-`gaussVal ρ R₁` by `s₀ * ρ` whenever `2 * r * #J ≤ s₀`. -/
-private lemma gaussVal_le_mul_of_card_le {α : Type*} [DecidableEq α] {J : Finset α} {P₀ : α}
-    {r s₀ : ℕ} {ρ : ℚ≥0} {R₁ : (intQpBar ℓ)[X]}
-    (hR₁_le : gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * (2 * (ρ : ℝ≥0)))) (h_card : 2 * r * #J ≤ s₀) :
-    gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
-  have h_count : #(J.erase P₀) * (r * 2) ≤ s₀ :=
-    calc #(J.erase P₀) * (r * 2) ≤ #J * (r * 2) := Nat.mul_le_mul_right _ card_erase_le
-      _ = 2 * r * #J := by ring
-      _ ≤ s₀ := h_card
-  calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * 2) * (ρ : ℝ≥0) := by
-        rwa [mul_assoc, mul_assoc]
-    _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
-
 /-- Let `J` be tied auxiliary primes with first prime `P₀`, let `β = Y.β < M ≤ N`, let
 `ϑ = Y.twistChar` and `φ_{P₀}` the Frobenius at `P₀`, let `r` be the length of `Y.exponents` and
 `v_ρ = gaussVal ρ`. If `ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M` and `2 r #J ≤ s₀`, then for some `j` and
@@ -442,16 +360,13 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
   classical
   have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
   let R₀ : (intQpBar ℓ)[X] := Y.lineEval x P₀ {P₀}
-  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
-      gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
-      (1 + X) ^ ℓ ^ N - 1 ∣
-        (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J - R₀ * R₁ :=
-    Y.exists_congruence_lineChar_element h_tied hN ρ
+  obtain ⟨R₁, hR₁_le, h_congr⟩ := Y.exists_congruence_lineChar_element h_tied hN ρ
   have hR₀ : gaussVal ρ R₀ ≤ Y.β := by
     refine (gaussVal_le_eval_zero R₀).trans ?_
     rw [coe_eval_zero_groupRingEval_lineChar]
     exact Y.ellVal_one_element_singleton_le h_tied hM hMN h_frob
-  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := gaussVal_le_mul_of_card_le hR₁_le h_card
+  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := hR₁_le.trans <|
+    mul_le_mul_left (Nat.cast_le.2 ((Nat.mul_le_mul_left _ card_erase_le).trans h_card)) _
   exact ⟨_, R₁, h_congr, (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)⟩
 
 /-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
