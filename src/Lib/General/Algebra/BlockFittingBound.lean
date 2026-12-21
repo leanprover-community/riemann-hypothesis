@@ -32,7 +32,7 @@ open IsDiscreteValuationRing Matrix Module Submodule LinearMap
 
 namespace New.Selmer
 
-variable {O : Type} [CommRing O]
+variable {O : Type*} [CommRing O]
 
 /-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
 image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
@@ -74,7 +74,7 @@ lemma length_torsionBy_eq_of_compLeft {O B G I : Type*} [CommRing O] [AddCommGro
 
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
-abbrev DivisibleQuot : Type := FractionRing O ⧸ range (Algebra.linearMap O (FractionRing O))
+abbrev DivisibleQuot : Type _ := FractionRing O ⧸ range (Algebra.linearMap O (FractionRing O))
 
 section
 
@@ -111,7 +111,7 @@ variable [DVR O]
 
 section TorsionBy
 
-variable {X : Type} [AddCommGroup X] [Module O X] {a : O}
+variable {X : Type*} [AddCommGroup X] [Module O X] {a : O}
 
 /-- Let `X` be a torsion module over a discrete valuation ring. If the length of the `a`-torsion
 is less than the valuation of `a`, then `a` kills all of `X`. -/
