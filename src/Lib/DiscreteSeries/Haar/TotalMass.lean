@@ -272,6 +272,7 @@ open New U MeasureTheory ENNReal Fintype Matrix.Norms.L2Operator
 variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {S : Type} [Group S] [MeasurableSpace S]
 
+/-- The identity monoid homomorphism on `U J` is a proper map. -/
 theorem IsProperMap.monoidHom_id : IsProperMap (MonoidHom.id (U J)) := by simp
 
 variable [IsHermitianInvolution J]
