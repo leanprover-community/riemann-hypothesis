@@ -3,8 +3,11 @@ module
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.Galois.SquareRoot.Character
+import TauCeti.FieldTheory.Galois.SquareRoot.Involution
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -181,43 +184,7 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
 
 section KummerSign
 
-open scoped Classical
-
-variable {E : Type} [Field E] [EmbeddedNumberField E] {b c : Ω} {x : E}
-
-private lemma sqrtSign_spec (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
-    (((if g c = c then 1 else -1 : ℤˣ) : ℤ) : Ω) * c = g c := by
-  split_ifs with h
-  · simp [h]
-  · simp [(g.apply_eq_or_eq_neg_of_sq_eq hc).resolve_left h]
-
-/-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
-private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
-    Gal(Ω/E) →* ℤˣ :=
-  let ε (g : Gal(Ω/E)) : ℤˣ := if g c = c then 1 else -1
-  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
-  MonoidHom.mk' ε fun g h ↦
-      Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
-    calc ((ε (g * h) : ℤ) : Ω) * c = g (h c) := hε (g * h)
-      _ = g (((ε h : ℤ) : Ω) * c) := by rw [hε h]
-      _ = ((ε h : ℤ) : Ω) * (((ε g : ℤ) : Ω) * c) := by simp [hε g]
-      _ = ((↑(ε g * ε h) : ℤ) : Ω) * c := by push_cast; ring
-
-private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) (g : Gal(Ω/E)) :
-    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
-
-/-- Let `b ≠ 0` be a square root of `x` such that `cmConj b` is a square root of `star x`. Since
-`conjGal g` is `g` conjugated by `cmConj`, it sends `b` to `cmConj (g (cmConj b))`, so the Kummer
-sign of `conjGal g` on `b` is the sign of `g` on `cmConj b`. -/
-private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
-    (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
-    sqrtSign hb hb_ne (conjGal g) = sqrtSign hb_conj (by simpa using hb_ne) g :=
-  Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hb_ne <| by
-    rw [sqrtSign_mul_self]
-    calc (conjGal g) b = cmConj (g (cmConj b)) := rfl
-      _ = cmConj (((sqrtSign hb_conj (by simpa using hb_ne) g : ℤ) : Ω) * cmConj b) := by
-        rw [sqrtSign_mul_self]
-      _ = _ := by simp
+variable {E : Type} [Field E] [EmbeddedNumberField E] (s : Gal(Ω/E) →ₜ* ℤˣ)
 
 private noncomputable def signToQZ : ℤˣ →* Multiplicative QZ :=
   (QZ.ofZMod 2).toMultiplicative.comp
@@ -227,87 +194,47 @@ private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
   apply map_eq_one_iff signToQZ
   exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
-/-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
-private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :
-    QZChar Gal(Ω/E) :=
-  ⟨fun g ↦ Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne g)),
-    ((isLocallyConstant_smul b).comp fun c ↦
-      Multiplicative.toAdd (signToQZ (if c = b then 1 else -1))).continuous,
+/-- View a continuous sign character as a quadratic character with values in `ℚ/ℤ`. -/
+private noncomputable def sqrtChar : QZChar Gal(Ω/E) :=
+  ⟨fun g ↦ Multiplicative.toAdd (signToQZ (s g)),
+    (continuous_of_discreteTopology (f := fun u ↦ Multiplicative.toAdd (signToQZ u))).comp
+      s.continuous,
     fun g h ↦ by simp⟩
 
-private lemma two_nsmul_sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :
-    2 • sqrtChar hb hb_ne = 0 := by
-  ext g; change 2 • Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne g)) = 0
+private lemma two_nsmul_sqrtChar : 2 • sqrtChar s = 0 := by
+  ext g; change 2 • Multiplicative.toAdd (signToQZ (s g)) = 0
   rw [← ofAdd_eq_one, ofAdd_nsmul, ofAdd_toAdd, ← map_pow, Int.units_sq, map_one]
-
-private lemma mem_ker_sqrtChar_iff (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
-    g ∈ ker (sqrtChar hb hb_ne) ↔ g b = b := by
-  change signToQZ (sqrtSign hb hb_ne g) = 1 ↔ _
-  rw [signToQZ_eq_one_iff]; simp [sqrtSign]
 
 /-- `symmetrize` adds the values of the character at `g` and at `conjGal g`. Both are images
 of Kummer signs `±1` under the injective map `signToQZ` into `ℚ/ℤ`, so their sum is `0`
 exactly when the two signs multiply to `1`. -/
-private lemma symmetrise_sqrtChar_eq_zero_iff [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
-    (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
-    (symmetrize (sqrtChar hb hb_ne)).val g = 0 ↔
-      sqrtSign hb hb_ne g * sqrtSign hb hb_ne (conjGal g) = 1 := by
+private lemma symmetrise_sqrtChar_eq_zero_iff [IsCMField E] (g : Gal(Ω/E)) :
+    (symmetrize (sqrtChar s)).val g = 0 ↔ s g * s (conjGal g) = 1 := by
   rw [← ofAdd_eq_one]
-  change Multiplicative.ofAdd (Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne g)) +
-    Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne (conjGal g)))) = 1 ↔ _
+  change Multiplicative.ofAdd (Multiplicative.toAdd (signToQZ (s g)) +
+    Multiplicative.toAdd (signToQZ (s (conjGal g)))) = 1 ↔ _
   rw [ofAdd_add, ofAdd_toAdd, ofAdd_toAdd, ← map_mul, signToQZ_eq_one_iff]
 
-/-- `symmetrize (sqrtChar hb hb_ne)` vanishes at `g` iff `g` fixes `c * b * cmConj b`. -/
-private lemma symmetrise_sqrtChar_apply_eq_zero_iff [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
-    (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) {a : E} (ha : a ≠ 0)
-    (g : Gal(Ω/E)) :
-    (symmetrize (sqrtChar hb hb_ne)).val g = 0 ↔
-      g (algebraMap E Ω a * b * cmConj b) = algebraMap E Ω a * b * cmConj b := by
-  rw [symmetrise_sqrtChar_eq_zero_iff, sqrtSign_conjGal hb hb_conj hb_ne]
-  have h_act : g (algebraMap E Ω a * b * cmConj b) =
-      ((↑(sqrtSign hb hb_ne g * sqrtSign hb_conj (by simpa using hb_ne) g) : ℤ) : Ω) *
-        (algebraMap E Ω a * b * cmConj b) := by
-    rw [_root_.map_mul, _root_.map_mul, AlgEquiv.commutes, ← sqrtSign_mul_self hb hb_ne g,
-      ← sqrtSign_mul_self hb_conj (by simpa using hb_ne) g]; push_cast; ring
-  rw [h_act]
-  exact ⟨fun h ↦ by simp [h], fun h ↦ Units.ext <| Int.cast_injective (α := Ω) <|
-    mul_right_cancel₀ (b := algebraMap E Ω a * b * cmConj b) (by simp [ha, hb_ne])
-      (by simpa using h)⟩
-
-/-- Inertia at `P` and `star P` surjects onto `{±1}²` under `g ↦ (sqrtSign g, sqrtSign gᶜ)`. -/
-private lemma exists_mul_mem_ker_symmetrise_inf_ker [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
-    (hb_ne : b ≠ 0) {n : ℕ} {P : FinPlace E} (hnP : ↑n ∉ P.asIdeal)
+/-- The inertia elements at `P` and `star P` let us correct both signs simultaneously. -/
+private lemma exists_mul_mem_ker_symmetrise_inf_ker [IsCMField E]
+    {n : ℕ} {P : FinPlace E} (hnP : ↑n ∉ P.asIdeal)
     {σ : decompGroup Gal(Ω/E) (placeOver P)}
     (hσ_inertia : σ ∈ inertiaGroup (decompGroup Gal(Ω/E) (placeOver P)) (placeOver P))
-    (hσ_sym : (symmetrize (sqrtChar hb hb_ne)).val σ ≠ 0) {H : Subgroup Gal(Ω/E)}
+    (hσ_sym : (symmetrize (sqrtChar s)).val σ ≠ 0) {H : Subgroup Gal(Ω/E)}
     (hH : inertiaAbove {v : FinPlace E | ↑n ∉ v.asIdeal ∧ v.q ≤ P.q} ⊆ H) (g : Gal(Ω/E)) :
-    ∃ h ∈ H, g * h ∈ ker (symmetrize (sqrtChar hb hb_ne)) ⊓ ker (sqrtChar hb hb_ne) := by
-  let s := sqrtSign hb hb_ne
-  let Ψ : Gal(Ω/E) →* ℤˣ × ℤˣ := s.prod (s.comp conjGal)
+    ∃ h ∈ H, g * h ∈ ker (symmetrize (sqrtChar s)) ⊓ ker (sqrtChar s) := by
   have hσH : (σ : Gal(Ω/E)) ∈ H := hH ⟨P, ⟨hnP, le_rfl⟩, _, P.isPlaceOver_placeOver, hσ_inertia⟩
   have hσH' : conjGal (σ : Gal(Ω/E)) ∈ H :=
     hH ⟨star P, by simp [hnP], _, P.isPlaceOver_placeOver.conjPlace_star,
       hσ_inertia.conjPlace_conjGal⟩
   have hσ_ne : s σ ≠ s (conjGal σ) := fun h_eq ↦
-    hσ_sym ((symmetrise_sqrtChar_eq_zero_iff hb hb_ne σ).mpr (by rw [h_eq, Int.units_mul_self]))
-  have ⟨he₁, he₂⟩ : ((-1, 1) : ℤˣ × ℤˣ) ∈ H.map Ψ ∧ ((1, -1) : ℤˣ × ℤˣ) ∈ H.map Ψ := by
-    have h_neg := Int.units_ne_iff_eq_neg.mp hσ_ne.symm
-    have h_pair : (s σ, -s σ) ∈ H.map Ψ ∧ (-s σ, s σ) ∈ H.map Ψ :=
-      ⟨⟨σ, hσH, Prod.ext rfl h_neg⟩, ⟨conjGal σ, hσH', by simp [Ψ, h_neg]⟩⟩
-    rcases Int.units_eq_one_or (s σ) with h | h
-    · simpa only [h] using h_pair.symm
-    · simpa only [h, neg_neg] using h_pair
-  have h_surj : H.map Ψ = ⊤ := eq_top_iff.mpr fun ⟨u, v⟩ _ ↦ by
-    have hu : (u, (1 : ℤˣ)) ∈ H.map Ψ := by
-      rcases Int.units_eq_one_or u with rfl | rfl <;> [exact one_mem _; exact he₁]
-    have hv : ((1 : ℤˣ), v) ∈ H.map Ψ := by
-      rcases Int.units_eq_one_or v with rfl | rfl <;> [exact one_mem _; exact he₂]
-    simpa using mul_mem hu hv
-  obtain ⟨h, hh, hΨ⟩ := Subgroup.mem_map.mp (h_surj.symm ▸ Subgroup.mem_top (Ψ g)⁻¹)
-  have hΨ_mul : Ψ (g * h) = 1 := by rw [_root_.map_mul, hΨ, mul_inv_cancel]
-  have hs₁ : s (g * h) = 1 := congrArg Prod.fst hΨ_mul
-  have hs₂ : s (conjGal (g * h)) = 1 := congrArg Prod.snd hΨ_mul
-  exact ⟨h, hh, (symmetrise_sqrtChar_eq_zero_iff hb hb_ne _).mpr (by rw [hs₁, hs₂, one_mul]),
+    hσ_sym ((symmetrise_sqrtChar_eq_zero_iff s σ).mpr (by rw [h_eq, Int.units_mul_self]))
+  obtain ⟨h, hh, hs₁, hs₂⟩ :=
+    MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne conjGal s.toMonoidHom hσH hσH' (by simp)
+      hσ_ne g
+  change s (g * h) = 1 at hs₁
+  change s (conjGal (g * h)) = 1 at hs₂
+  exact ⟨h, hh, (symmetrise_sqrtChar_eq_zero_iff s _).mpr (by rw [hs₁, hs₂, one_mul]),
     by change signToQZ (s (g * h)) = 1; rw [hs₁, map_one]⟩
 
 end KummerSign
@@ -468,9 +395,15 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   have hy_ne : y ≠ 0 := by
     simpa using hy.trans_ne (show algebraMap E Ω (-D : 𝓞 E) ≠ 0 by simp [NeZero.ne])
   have hb_ne : b ≠ 0 := right_ne_zero_of_mul (left_ne_zero_of_mul hy_ne)
-  let χ : QZChar Gal(Ω/E) := sqrtChar hb hb_ne
-  have h_sym (g : Gal(Ω/E)) : (symmetrize χ).val g = 0 ↔ g y = y :=
-    symmetrise_sqrtChar_apply_eq_zero_iff hb hb_conj hb_ne (by simp [hi, ht]) g
+  obtain ⟨s, hs⟩ := TauCeti.exists_continuousMonoidHom_apply_eq_zsmul_of_sq_eq hb
+  let χ : QZChar Gal(Ω/E) := sqrtChar s
+  have mem_ker {g : Gal(Ω/E)} (hg : g b = b) : g ∈ ker χ :=
+    (signToQZ_eq_one_iff (s g)).mpr
+      (TauCeti.eq_one_of_apply_eq_zsmul_of_apply_eq_self hb_ne (by norm_num) (hs g) hg)
+  have h_sym (g : Gal(Ω/E)) : (symmetrize χ).val g = 0 ↔ g y = y := by
+    rw [symmetrise_sqrtChar_eq_zero_iff s]
+    exact TauCeti.mul_comp_eq_one_iff_apply_mul_map_eq_self (K := E) (η := s)
+      (by norm_num) hb_ne cmConj.toRingHom (by simp) conjGal (fun _ ↦ rfl) hs (by simp [hi, ht]) g
   have h_dec {A : ClosurePlace} {w : FinPlace E} (hA : IsPlaceOver A w)
       (hw : 2 ∈ w.asIdeal ∨ ↑n ∈ w.asIdeal) : decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ) :=
     fun g hg ↦ (h_sym g).mpr <|
@@ -484,7 +417,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   have hσ_sym : (symmetrize χ).val σ ≠ 0 :=
     mt (h_sym σ).mp (hσ.trans_ne (by simpa [neg_eq_self] using hy_ne))
   have h_sym_ne : symmetrize χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])
-  obtain ⟨h_step, -⟩ := isStep_stepField χ prime_two (two_nsmul_sqrtChar hb hb_ne) h_sym_ne
+  obtain ⟨h_step, -⟩ := isStep_stepField χ prime_two (two_nsmul_sqrtChar s) h_sym_ne
     fun hA hw g hg ↦ h_dec hA (.inl hw) hg.1
   let y' : stepField χ := ⟨y, fun g ↦ (h_sym _).mp g.prop⟩
   let : Algebra (QuadField D) (stepField χ) :=
@@ -493,14 +426,14 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   refine ⟨χ, D, h_quad,
     { isStep := h_step
       exists_mul_mem_of_inertiaAbove_subset := ⟨P.q, fun _ hH g ↦
-        exists_mul_mem_ker_symmetrise_inf_ker hb hb_ne hnP hσ_inertia hσ_sym hH g⟩
+        exists_mul_mem_ker_symmetrise_inf_ker s hnP hσ_inertia hσ_sym hH g⟩
       isSplitPrimeToDisc_below := by
         simp +contextual [IsSplitPrimeToDisc.of_mem, hM, mul_assoc, mul_mem_right]
       decompGroup_le_ker_symmetrise := fun hA hw ↦ h_dec hA (.inr hw)
       inertiaGroup_le_ker_inf := fun {A w} hA hw g hg ↦
-        ⟨h_dec hA (.inr hw) hg.1, (mem_ker_sqrtChar_iff hb hb_ne g).mpr ?_⟩
+        ⟨h_dec hA (.inr hw) hg.1, mem_ker ?_⟩
       decompGroup_le_ker_inf_of_isSplit := fun {A w} hA hw h_split g hg ↦
-        ⟨h_dec hA (.inr hw) hg, (mem_ker_sqrtChar_iff hb hb_ne g).mpr ?_⟩ }⟩
+        ⟨h_dec hA (.inr hw) hg, mem_ker ?_⟩ }⟩
   · rcases ht_local w hw with ⟨u, hu⟩ | ⟨-, hαt, h2⟩
     · exact apply_sqrt_eq_self_of_mem_pow hA (hk w) hg.1 hb hu
     · exact inertia_fixes_root_of_unit hg (hA.valuation_natCast_eq_one_iff.mpr h2) hb
