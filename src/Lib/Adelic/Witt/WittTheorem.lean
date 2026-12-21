@@ -550,16 +550,6 @@ lemma frameGram_inv_mul (hx' : x' ∈ T.besselU) :
   simpa [frameGram, ← mul_assoc, ← U.form_mul_inv_eq] using
     congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * γ.val.val)ᴴ 𝔰.besselFrame)
 
-/-- Let `Z(γ) = T.frameGram γ` be the matrix of the products `h(f_j, γ f_l)` for the frame
-`f = (e₁, …, e_ϱ, z)` and the split form `h` with middle block `T`, whose unitary group is `T.G`.
-Suppose `x`, `x'` lie in the Bessel unipotent group `T.besselU`, the isometries that are block upper
-unitriangular with identity middle block. If `m = frameMatrix x` and `m' = frameMatrix x'` are their
-submatrices on the frame, then `Z(x'⁻¹ γ x) = m'ᴴ Z(γ) m`. -/
-lemma frameGram_inv_mul_mul (hx' : x' ∈ T.besselU) (hx : x ∈ T.besselU) :
-    T.frameGram (x'⁻¹ * γ * x).val = (frameMatrix x')ᴴ * T.frameGram γ * frameMatrix x := by
-  rw [← frameGram_inv_mul hx', frameGram, frameGram, ← submatrix_mul_besselFrame hx]
-  simp [mul_assoc]
-
 end FrameAction
 
 end New
