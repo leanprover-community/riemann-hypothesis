@@ -8,6 +8,7 @@ public import Lib.PadicHodge.Kisin.KummerChartExistence
 public import Lib.PadicHodge.TateSen
 import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Kisin.PeriodMatrixBasis
+import TauCeti.RingTheory.Polynomial.WeierstrassDifferent
 
 /-!
 # Kummer charts: the different, the primes φ^a E of A_inf and their images in B_dR
@@ -95,61 +96,6 @@ variable {a : ℕ} {b : ℕ} (g : k.galMonoid)
 @[simp high]
 lemma frobE_ne_zero : (k.frobE a).val ≠ 0 := fun h ↦ not_p_dvd_val_frobE a (by simp [h])
 
-/-- A polynomial `Q` over `WittFq k.f` of degree `< e`, with `e = k.e`, such that `p ^ m` divides
-`θ (Q(z))` in `O_C`, is `p ^ m` times a polynomial: both `Q` and `p ^ m • rem x` are the Weierstrass
-remainder of `p ^ m * x` modulo `E`, where `x` is a quotient given by
-`exists_frobE_dvd_sub_of_dvd`. -/
-private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
-    (hQ : Q ∈ (WittFq k.f)[X]_k.e) (h_dvd : (p : OC) ^ m ∣ theta (aeval k.z Q).val) :
-    ∃ Q' : (WittFq k.f)[X], Q = p ^ m • Q' := by
-  choose rem h_rem h_uniq using k.weierstrass_division 0 (one_mul k.e)
-  -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
-  -- `S`-linear retraction of `A_inf` onto `S`
-  have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 (aeval k.z Q).val := by
-    simpa [thetaPhiInv_zero] using h_dvd
-  -- (the type of `hx` is left to the elaborator: stated, it sends the check into long unfolding)
-  obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) _ h_dvd_zero
-  rw [k.coord₀_coe] at hx
-  -- `Q` and `p ^ m • rem x` have degree `< e` and are both remainders of `p ^ m * x` modulo `E`
-  -- the polynomials are left to unification: written out, elaboration times out
-  have h_left : (⟨_, hQ⟩ : (WittFq k.f)[X]_k.e) = rem (p ^ m * x) :=
-    h_uniq (p ^ m * x) ⟨_, hQ⟩ (dvd_sub_comm.mp hx)
-  have h_mul : k.frobE 0 ∣ p ^ m * x - (p ^ m • rem x).val.aeval k.z := by
-    simpa [mul_sub] using (h_rem x).mul_left (p ^ m)
-  have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
-  exact ⟨(rem x).val, congrArg Subtype.val (h_left.trans h_right.symm)⟩
-
-/-- For any polynomial `R` over `WittFq k.f` of degree less than `k.e`, the image of
-`(X ^ k.e - R)'(z)` under `θ` divides `p ^ (v_p(k.e) + 1)` in `O_C`. -/
-private lemma theta_derivative_sub_dvd_pow_padicValNat {R : (WittFq k.f)[X]}
-    (hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0) :
-    theta (aeval k.z (X ^ k.e - R).derivative).val ∣ p ^ (padicValNat p k.e + 1) := by
-  -- If `θ (P'(z))` did not divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top
-  -- coefficient is `e`.
-  set m : ℕ := padicValNat p k.e + 1
-  -- divisibility in `O_C` is total, so it suffices to exclude `p ^ m ∣ θ (P'(z))`
-  refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
-  apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
-  rw [← Nat.padicValNat_def]
-  -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
-  have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
-    simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
-    intro i _
-    simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
-  obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
-  -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`
-  have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
-    have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
-      simp [coeff_derivative, hR_deg, NeZero.one_le]
-    exact ⟨Q.coeff (k.e - 1), by
-      rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
-  -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
-  have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
-    simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
-  have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
-    simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using h_coeff_OC
-  exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
-
 /-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
 Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
 let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
@@ -158,22 +104,35 @@ d = `differentBound` is 0 if e = 1 and v_p(e) + 1 otherwise. -/
 lemma exists_derivative_dvd_p_pow :
     ∃ P : (WittFq k.f)[X],
       k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
-  -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`.
-  -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
-  obtain ⟨r, hR : k.frobE 0 ∣ k.z ^ k.e - r.val.aeval k.z⟩ :=
-    (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
-  let R := r.val
-  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
-  have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
-  refine ⟨X ^ k.e - R, hP_dvd, ?_⟩
-  unfold differentBound
-  split_ifs with he_one
-  · -- for `e = 1` the remainder `R` is a constant, so `P' = 1`
-    have hR_derivative : R.derivative = 0 := by
-      ext i
-      simp [coeff_derivative, hR_deg (i + 1) (by omega)]
-    simp [he_one, hR_derivative]
-  exact theta_derivative_sub_dvd_pow_padicValNat hR_deg
+  -- Take `P = X ^ e - r`, with `r` the remainder of `z ^ e` modulo `E`.
+  have hdiv : ∀ s : k.S, ∃! r : (WittFq k.f)[X]_k.e, k.E ∣ s - aeval k.z r.val := by
+    simpa [Chart.frobE] using k.weierstrass_division 0 (one_mul k.e)
+  obtain ⟨r, hR⟩ := (hdiv (k.z ^ k.e)).exists
+  have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - r.val) := by simpa using hR
+  refine ⟨X ^ k.e - r.val, hP_dvd, ?_⟩
+  set m : ℕ := padicValNat p k.e + 1
+  -- The quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
+  -- `S`-linear retraction of `A_inf` onto `S`.
+  have hlift : ∀ s : k.S, (p : OC) ^ m ∣ theta s.val → ∃ x : k.S, k.E ∣ s - (p : k.S) ^ m * x := by
+    intro s h_dvd
+    have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 s.val := by
+      simpa [thetaPhiInv_zero] using h_dvd
+    obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) s h_dvd_zero
+    rw [k.coord₀_coe] at hx
+    exact ⟨x, by simpa [Chart.frobE] using hx⟩
+  -- Pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms.
+  have hndvd : ¬((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
+    intro h_coeff
+    apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
+    rw [← Nat.padicValNat_def]
+    have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
+      simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
+    have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
+      simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using
+        h_coeff_OC
+    exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
+  exact (theta.comp k.S.subtype).map_aeval_derivative_X_pow_sub_dvd_pow
+    hdiv r.property p (fun _ ↦ hlift) (fun _ ↦ hndvd)
 
 /-- The subgroup Γ', with the restriction of j, is a group over G_p: its image is open. -/
 @[simps]
