@@ -461,7 +461,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 ## Lib
 
 - `Lib/Speed` (23): Speed settings
-- `Lib/Base` (7): The adjoint of a matrix for the Hermitian dot product
+- `Lib/Base` (3): Base imports
 
 ### Adelic: Adeles, unitary groups and automorphic forms
 
@@ -565,7 +565,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/CM/KroneckerLimit` (283): Kronecker's first limit formula
 - `Lib/CM/GoodReduction` (541): CM lattices as multiples of fractional ideals, and good reduction of CM curves
 - `Lib/CM/ConjugateCurve` (488): Galois conjugates of CM curves: conjugate sections, isogenies and translates of θ
-- `Lib/CM/FiniteLattices` (114): Finitely many CM lattices
+- `Lib/CM/FiniteLattices` (49): Uniform bound for theta functions of CM lattices
 - `Lib/CM/ChowlaSelberg` (510): Odd class number, ζ_K = ζ·L(s, χ), theta functions with CM and Chowla–Selberg
 
 **FormalGroup**: The formal group of a CM curve
