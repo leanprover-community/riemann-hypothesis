@@ -352,18 +352,17 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le {a b : AutChar D.E}
   -- The coefficients of the scaled vacuum datum have total size at most
   -- `card (N × L → 𝔪.ResidueRing) * A`; the free exponent is taken to be `0`, and `ha`, `hb` enter
   -- as instance arguments.
-  let e : ℝ := P.constantBound * (P.q₁ D.towerExp * card (N × L) + 1) ^ 2 +
-    card (P.Φ D.towerExp × N × L) * log (2 * d + 2)
   have h_jet : ‖σ (scaledVacuumJet D a b Ψ Q g h)‖ ≤
-      card (N × L → 𝔪.ResidueRing) * A * exp e * B := by
-    simpa only [scaledVacuumJet, jetSizeBound, add_zero] using
+      P.jetSizeBound D.towerExp L N (card (N × L → 𝔪.ResidueRing) * A) d 0 * B := by
+    simpa only [scaledVacuumJet] using
       P.norm_jet_le_of_isVacuumCombination (isVacuumCombination_vacuumDatum A hA) g h hB₀ le_rfl
         (hasConjugateGrowth_of_isHomogeneous hd hQ σ hB)
   calc _ = (D.M ^ 2) ^ denomExp L N D * ‖σ (scaledVacuumJet D a b Ψ Q g h)‖ := by
         simp [modKernelScale_mul_modKernelStdSpace_eq hQ g h]
-    _ ≤ (D.M ^ 2) ^ denomExp L N D * (card (N × L → 𝔪.ResidueRing) * A * exp e * B) := by gcongr
-    _ = (D.M ^ 2) ^ denomExp L N D * card (N × L → 𝔪.ResidueRing) * exp e * A * B := by ring
-    _ ≤ exp D.x₁ * A * B := by rw [denomExp]; grw [M_pow_mul_card_mul_exp_le hL hN hd h𝔪]
+    _ ≤ exp D.x₁ * A * B := by
+        grw [h_jet, ← M_pow_mul_card_mul_exp_le hL hN hd h𝔪]
+        simp only [jetSizeBound, add_zero, denomExp, ← mul_assoc]
+        rw [mul_right_comm _ (A : ℝ)]
 
 end ConjugateBounds
 
