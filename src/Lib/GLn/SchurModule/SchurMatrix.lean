@@ -567,7 +567,7 @@ lemma schur_map (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n
     schur κ (fun τ : Φ ↦ (z τ).map φ) = (schur κ z).map φ := by
   -- Apply `φ` to the coefficients in the expansion `sum_schur_smul_nablaBasis`.
   refine schur_eq_of_expansion fun i ↦ ?_
-  simpa [rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, minor, ← C_mul', RingHom.map_det] using
+  simpa [rowSubst, map_aeval_eq_aeval_map_map, minor, ← C_mul', RingHom.map_det] using
     congrArg (MvPolynomial.map (φ : R →+* S)) (sum_schur_smul_nablaBasis h_fits z i)
 
 omit [(τ : Φ) → DecidableEq (n' τ)] in
@@ -897,7 +897,6 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
     φ (nablaBasis R n κ i) =
       φ (weylKernel n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) *
         weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) i := by
-  classical
   by_cases! h_lt : ∀ (τ : Φ) (k : Fin (rankAt n τ)) (j : Fin (κ τ k)) (s : Fin k),
       e τ ((i τ).val k j s) < k
   · -- Every column of height `k` has its entries among the first `k` rows.
@@ -957,7 +956,7 @@ private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Typ
   have h_coeff := congrArg
     (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
     (sum_coords_nablaBasis h_mem)
-  have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
+  have h_ne : ∀ i, d ≠ (φ i : σ →₀ ℕ) := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq.symm⟩
   -- With the coefficients computed, `h_coeff` reads `0 = 1`.
   simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
 
