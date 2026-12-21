@@ -2,6 +2,7 @@ module
 
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.MeasureTheory.Measure.HermitianPlace.Plancherel
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.CategoryTheory.Countable
@@ -1047,7 +1048,8 @@ private lemma Place.enorm_integral_psi_mul_prod_eq (ξ : A) (G : A → ℝ) (z :
     dotProduct, Finset.mul_sum, Finset.prod_mul_distrib, mul_comm, mul_left_comm,
     AddChar.map_sum_eq_prod]
 
-private lemma Place.modulus_eq (u : Aˣ) : P.modulus u = (distribHaarChar A u : ℝ≥0∞) := by
+/-- The modulus on units is the character of the additive Haar measure. -/
+lemma Place.modulus_eq (u : Aˣ) : P.modulus u = (distribHaarChar A u : ℝ≥0∞) := by
   obtain ⟨K⟩ : Nonempty (TopologicalSpace.PositiveCompacts A) := inferInstance
   have h := congrArg (· (K : Set A)) <|
     (P.map_mul_volume u).symm.trans (Measure.map_smul_eq_inv_distribHaarChar_smul volume u)
@@ -1056,7 +1058,8 @@ private lemma Place.modulus_eq (u : Aˣ) : P.modulus u = (distribHaarChar A u : 
       K.isCompact.measure_ne_top, ENNReal.coe_inv distribHaarChar_pos.ne'] at h
   exact inv_involutive.injective h
 
-private def Place.hermitianPlace : TauCeti.HermitianPlace A :=
+/-- A floor place with its character and Plancherel data as a Hermitian place. -/
+def Place.hermitianPlace : TauCeti.HermitianPlace A :=
   { τ := element, τ_add_star := element_add_star, δ := P.skewUnit, star_δ := P.star_skewUnit
     ν := P.skewMeasure, map_prod_ν := P.measurePreserving_split.map_eq
     plancherelConst := P.kernelBound, exists_damping_kernel := P.exists_plancherel_kernel
