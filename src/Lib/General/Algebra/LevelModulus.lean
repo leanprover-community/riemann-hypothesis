@@ -1,7 +1,6 @@
 module
 
 import TauCeti.Algebra.Polynomial.Eval.MulPow
-import TauCeti.RingTheory.IntegralClosure.IsIntegral.Units
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
 public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.Weil.DualPair.KernelDecay
@@ -358,23 +357,6 @@ end New
 section PositiveDegreeDescent
 
 open Polynomial
-
-/-- A unit in a finite commutative algebra satisfies a polynomial relation with constant
-coefficient `1`: reverse a monic relation for its inverse. -/
-lemma New.exists_annihilating_polynomial_of_isUnit {K B : Type*} [CommRing K] [CommRing B]
-    [Algebra K B] [Module.Finite K B] (y : B) (hy : IsUnit y) :
-    ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 :=
-  hy.exists_coeff_zero_eq_one_and_aeval_eq_zero (Algebra.IsIntegral.isIntegral (R := K) _)
-
-/-- Let `K` be a commutative ring, let `S`, `T` lie in a `K`-algebra `Z`, and let `α i`, `a i`
-be scalars with each `a i` invertible. If `∏ (T - a i) = 0`, and
-`∏ (S T ^ k - α i * a i ^ k) = 0` for all `k > 0`, then `∏ (S - α i) = 0`. -/
-lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommRing K] [Ring Z]
-    [Algebra K Z] {α a : Fin n → K} (S T : Z) (hT : aeval T (∏ i : Fin n, (X - C (a i))) = 0)
-    (ha : ∀ i : Fin n, IsUnit (a i))
-    (hST : ∀ k > (0 : ℕ), aeval (S * T ^ k) (∏ i : Fin n, (X - C (α i * a i ^ k))) = 0) :
-    aeval S (∏ i : Fin n, (X - C (α i))) = 0 :=
-  aeval_prod_X_sub_C_eq_zero_of_mul_pow hT (fun i _ ↦ ha i) (Filter.eventually_atTop.2 ⟨1, hST⟩)
 
 /-- Let `g : K →+* A` be a ring map from a commutative ring `K`, let `S`, `T` in `A` commute
 with the image of `g`, and let `α i`, `a i` in `K` with each `a i` invertible. If
