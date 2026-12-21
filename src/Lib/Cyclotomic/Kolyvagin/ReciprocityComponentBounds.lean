@@ -446,9 +446,8 @@ lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : 
   have frob_val (u : (ZMod (N * m))ˣ) :
       x ((s u)⁻¹ * φ * s u) = (u.val.val ^ e * ψ u.val.val : O) • x φ := by
     simpa only [inv_inv] using apply_conj_eq_smul_of_cyclotomicCharMod_eq hx hx_tors hφ_G (hs u)
-  rw [← reciprocity]
-  simp [sum_smul, componentChar, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul]
-  rfl
+  simpa [sum_smul, componentChar, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul] using
+    reciprocity
 
 /-- Hilbert 90 for a cocycle read through `L : M →+ Ωˣ`. Let `κ` be a cocycle for `cyc^(e+1) ψ` with
 values in `M`, killed by `l`. Then on the Galois group over ℚ(μ_{N l}) the map `g ↦ L (κ g)` is a
