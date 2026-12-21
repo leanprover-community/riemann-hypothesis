@@ -241,19 +241,6 @@ than `x` and `k`. -/
 lemma x_pow_le_lossFactorCount : D.x ^ 42 ≤ D.lossFactorCount :=
   (D.le_of_hasLogBound : D.x ^ 42 ≤ (⌈6 * D.b / D.k⌉₊ : ℝ))
 
-/-- For `p ≥ 3` and `n₁ + n₂ + n₃ ≤ 2 b`, the multinomial coefficient
-`(n₁ + n₂ + n₃)! / (n₁! n₂! n₃!)` has valuation at most `3 (log b + 2)`.
-
-This is a consequence of Legendre's formula for the `p`-adic valuation of factorials. -/
-lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (_ : 3 ≤ p)
-    {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
-    (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
-      padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
-  have hn' : n₁ + n₂ + n₃ ≤ 2 * D.natB := by exact_mod_cast D.cast_natB.symm ▸ hn
-  have hlog : Real.log D.natB = D.logB := by rw [D.cast_natB, Data.b, Real.log_exp]
-  simpa only [Nat.padicValNat_def, hlog] using
-    TauCeti.OneSidedBound.multiplicity_factorial_add_add_le_log (p := p) hn'
-
 /-- The term `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` for `e ∈ I_p = positivePartnerExponents P.d p`, and
 `0` for the other `e`; `κ` is the weight of a place. -/
 noncomputable def partnerMinTerm (p : ℕ) (τ : D.Φ) (e : ℕ) : ℝ :=

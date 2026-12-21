@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Finsupp.Pointwise
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FactorialLoss
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.InertPrimeCoupling
 import TauCeti.NumberTheory.Padics.Coupling.Degrees
 public import New.Derivatives.Sharpness.Couplings
@@ -333,24 +334,24 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
       (D.div_le_lossFactorCount hl hk (τ, ())) h_degree (w := w) (fun _ ↦ Nat.cast_nonneg _)
       h_partner
 
-/-- The errors in Legendre's formula. Let `p ≥ 3` be prime, `v` the `p`-adic valuation, and let
+/-- The errors in Legendre's formula. Let `p` be prime, `v` the `p`-adic valuation, and let
 `l = ν' + ν'' + η` have every coordinate at most `2 b`. Then `v(l!)` exceeds
 `v(ν'! ν''! η!)` by at most `3 f (log b + 2)`, where `f = D.f` is the number of infinite places and
 `log b = D.logB` is the logarithm of the weight `b = D.b` at the `b`-places; the number
 `3 (log b + 2)` bounds the valuation of a multinomial coefficient. -/
 lemma valFactorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
-    (h_size : ∀ x : D.Φ × Unit, (l x : ℝ) ≤ 2 * D.b) (hp3 : 3 ≤ p)
+    (h_size : ∀ x : D.Φ × Unit, (l x : ℝ) ≤ 2 * D.b)
     {ν' ν'' η : D.Φ × Unit →₀ ℕ}
     (h_decomp : l = ν' + ν'' + η) :
     valFactorial p l ≤
       valFactorial p ν' + valFactorial p ν'' + valFactorial p η + 3 * D.f * (D.logB + 2) := by
-  subst h_decomp
-  unfold valFactorial
-  have h_place (x : D.Φ × Unit) : (padicValNat p ((ν' + ν'' + η) x)! : ℝ) ≤
-      padicValNat p (ν' x)! + padicValNat p (ν'' x)! + padicValNat p (η x)! + 3 * (D.logB + 2) :=
-    D.padicValNat_factorial_add_add_le hp3 (h_size x)
-  refine (sum_le_sum fun x _ ↦ h_place x).trans_eq ?_
-  simp [sum_add_distrib, mul_left_comm, mul_assoc]
+  have h_size_nat (x : D.Φ × Unit) : l x ≤ 2 * D.natB := by
+    exact_mod_cast D.cast_natB.symm ▸ h_size x
+  have hlog : Real.log D.natB = D.logB := by rw [← D.exp_logB, Real.log_exp]
+  simpa [valFactorial, Nat.padicValNat_def, hlog] using
+    TauCeti.OneSidedBound.sum_multiplicity_factorial_le_add_log (p := p)
+      (u := ν') (v := ν'') (w := η) univ (fun x _ ↦ h_size_nat x)
+      (fun x _ ↦ DFunLike.congr_fun h_decomp x)
 
 /-- Comparison with the predicted valuation `S_p = D.localPrimeSumTotal p`, the sum over the
 places `τ` of `v(π_p) ∑ (κ(τ) / p ^ e - κ(-p ^ e τ))₊` over `e ∈ I_p`, where `κ = D.weight` and
@@ -615,7 +616,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   -- Replace `l!` by `ν'! ν''! η!`.
   have h_legendre : valFactorial p l ≤
       valFactorial p ν' + valFactorial p ν'' + valFactorial p η + 3 * D.f * (D.logB + 2) :=
-    D.valFactorial_le_add (D.le_two_mul_b hl) (by lia) h_decomp
+    D.valFactorial_le_add (D.le_two_mul_b hl) h_decomp
   have h_compare : γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by
     simpa [Fintype.sum_prod_type] using
