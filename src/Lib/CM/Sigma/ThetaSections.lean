@@ -1,11 +1,11 @@
 module
 
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
-import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
+import Lib.General.Groups.CongruenceSubgroups
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
@@ -77,10 +77,7 @@ of Λ. -/
 instance isAppellHumbert_multiplier : IsAppellHumbert C.hermitianForm C.multiplier :=
   .mul_riemannPhase _
 
-/-! ### Bridge to Tau Ceti's normalised pointed lattice and Appell–Humbert API
-
-Identify `C` with Tau Ceti's `PeriodPair.IsNormalizedPointed`, its sigma/theta/cubic functions with
-`reducedSigma`, `translatedTheta`, and `cubicSection`, and its sections with `thetaSpace`. -/
+/-! ### Identifying CM sections with Tau Ceti's theta spaces -/
 section TauCetiBridge
 open TauCeti AppellHumbertData ZLattice
 
@@ -277,13 +274,10 @@ include hz
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
 lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
-  -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
-  have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
-      C.a₁ * ℘'[C.periodPair] (z + C.t)) / 2 := by
-    simp (disch := fun_prop) [translatedY.eq_unfold, translatedX.eq_unfold,
-      deriv_derivWeierstrassP _ hz, deriv_comp_add_const]
-  -- The normalisations `g₂ = 12 ℘(t)² - 4` and `a₁² = 12 ℘(t)` identify the two sides.
-  grind [translatedY, translatedX.eq_1, a₁_sq, g₂_eq]
+  have h_Y : C.periodPair.translatedY C.t C.a₁ = C.translatedY :=
+    funext fun z ↦ by simp [translatedY, translatedX]
+  simpa only [h_Y, PeriodPair.translatedX_apply, translatedX] using
+    (C.periodPair.hasDerivAt_translatedY C.g₂_eq C.a₁_sq hz).deriv
 
 /-- Let ℘ be the Weierstrass function of the lattice `Λ` of `C`, let `t` be its point of order two
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
@@ -342,6 +336,10 @@ lemma exists_notMem_and_add_t_notMem : ∃ z : ℂ, z ∉ C.Λ ∧ z + C.t ∉ C
   simp only [neg_mem_iff, neg_add_eq_sub, sub_half, and_self]
   exact fun h ↦ C.t_notMem (by simpa using add_mem h h)
 
+/-- The complement of t + Λ, the set on which x and y are holomorphic, is open. -/
+lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
+  C.isClosed_lattice.isOpen_compl.preimage_of_continuous
+
 /-- Let Λ be the lattice of `C` with 2-torsion point t, σ the sigma function of Λ, θ = `C.θ`, and
 x(z) = ℘(z + t) − ℘(t) the function `translatedX`. For z with z + t ∉ Λ (so that x(z) is defined),
 σ(z)² = x(z)·θ(z)². -/
@@ -383,12 +381,14 @@ lemma translatedYThetaCube_sq_add (z : ℂ) :
 
 /-! ### Isogenies and the multiplier of θ -/
 
-private lemma isIsogeny_toZLattice {C' : CMLattice d} {a : ℂ} {N : ℕ}
-    (h : C.IsIsogeny C'.periodPair a N) : ZLattice.IsIsogeny C.Λ C'.Λ a N :=
-  ⟨by rintro _ ⟨l, hl, rfl⟩; exact h.1 l hl, by
-    rw [C.covolume_lattice, C'.covolume_lattice]
-    exact ofReal_injective (by
-      rw [ofReal_mul, ofReal_mul, ofReal_pow, ← mul_conj', ofReal_natCast]; exact h.2)⟩
+/-- Let multiplication by a map the lattice Λ of C into the lattice Λ′ of C′ with degree N, that is,
+a·ā·area(Λ) = N·area(Λ′). Then the hermitian forms H of Λ and H′ of Λ′ satisfy
+H′(au, av) = N·H(u, v). -/
+lemma hermitianForm_mul_of_isIsogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
+    (h_isog : C.IsIsogeny C'.periodPair a N) (u v : ℂ) :
+    C'.hermitianForm (a * u) (a * v) = N * C.hermitianForm u v := by
+  -- As H(u, v) = π ū v / area, this is the degree condition a ā area(Λ) = N area(Λ′).
+  grind [hermitianForm_apply, IsIsogeny, ofReal_ne_zero, area_pos]
 
 /-- Twisted translation commutes with pull-back along an isogeny. Here the twisted translation of
 degree m by y for a lattice of area A is (Tf)(z) = exp(−mπ(zȳ + |y|²/2)/A)·f(z + y). Let
@@ -400,27 +400,36 @@ lemma twistedTranslate_comp_isogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.twistedTranslate (n * N) u (fun z : ℂ ↦ G (a * z)) =
       fun z : ℂ ↦ C'.twistedTranslate n (a * u) G (a * z) := by
-  rw [C.twistedTranslate_eq, funext fun z ↦ congrFun (C'.twistedTranslate_eq n (a * u) G) (a * z),
-    ZLattice.sigmaSignData_def, ZLattice.sigmaSignData_def]
-  exact ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq _ _
-    (C.isIsogeny_toZLattice h_isog).norm_sq_mul_covolume n G u
+  -- The form nN·H of Λ is the pull-back along z ↦ az of the form n·H′ of Λ′.
+  have h_form (v w : ℂ) :
+      ((n * N) • C.hermitianForm) v w = (n • C'.hermitianForm) (a * v) (a * w) := by
+    simp [C.hermitianForm_mul_of_isIsogeny h_isog, mul_assoc]
+  funext z
+  rw [twistedTranslate, twistedTranslate, thetaShift_apply, thetaShift_apply, h_form, h_form,
+    mul_add]
 
 variable [PrimeSevenModEight d]
-
-private lemma isCMPoint : C.IsCMPoint d C.t :=
-  have hω : TauCeti.cmOmega d = quadGen d := by rw [TauCeti.cmOmega_def, quadGen, mul_comm]
-  ⟨fun hl ↦ hω ▸ C.mul_mem_of_quadInt quadGen_mem_quadInt hl, C.isNormalizedPointed.two_mul_mem,
-    hω ▸ C.quadGen_mul_t_notMem.1, hω ▸ C.quadGen_mul_t_notMem.2⟩
 
 /-- Let d be a prime ≡ 7 mod 8. For z in Λ and a equal to (1 + √−d)/2 or its conjugate, the
 multiplier of θ at az is 1. -/
 lemma multiplier_quadGen_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen d)) (hz : z ∈ C.Λ) :
     C.multiplier (a * z) = 1 := by
-  have ha' : a = TauCeti.cmOmega d ∨ a = conj (TauCeti.cmOmega d) := by
-    rw [TauCeti.cmOmega_def, mul_comm]; exact ha
-  rw [C.multiplier_eq_semichar (C.isCMPoint.mul_mem ha' hz), thetaData,
-    C.isCMPoint.semichar_translatedTheta_cmOmega_mul PrimeSevenModEight.mod_eight ha' hz,
-    Circle.coe_one]
+  -- By `multiplier_eq_neg_sigmaSign` it suffices that `x = t + a z / 2` is not in `Λ`.
+  -- As `1 - a = ā`, we have `x - a x = ā t + (a ā / 2) z`, and `a ā` is even; so `x ∈ Λ` would put
+  -- `ā t` in `Λ`, against `quadGen_mul_t_notMem`.
+  have h_mul {x : ℂ} (hx : x ∈ C.Λ) : a * x ∈ C.Λ :=
+    C.mul_mem_of_quadInt (a := a) (by grind [quadGen_mem_quadInt, conj_mem_quadInt]) hx
+  have h_norm : quadGen d * conj (quadGen d) = 2 * (d / 8).succ := by
+    have h_cast : (1 + d : ℝ) = 2 ^ 3 * ((d / 8 : ℕ) + 1) := by
+      exact_mod_cast (by grind [PrimeSevenModEight] : 1 + d = 8 * (d / 8).succ)
+    simpa [↓mul_conj, quadGen, normSq, fieldEq] using congrArg ((↑) : ℝ → ℂ) h_cast
+  have h_notMem : (C.t + C.t + a * z) / 2 ∉ C.lattice := fun hx ↦ by
+    have h_diff : (C.t + C.t + a * z) / 2 - a * ((C.t + C.t + a * z) / 2) -
+        (d / 8).succ • z = (1 - a) * C.t := by grind [conj_quadGen]
+    have h_conj : (1 - a) * C.t ∈ C.Λ := by
+      simpa only [← h_diff] using sub_mem (sub_mem hx (h_mul hx)) (nsmul_mem hz (d / 8).succ)
+    grind [conj_quadGen, quadGen_mul_t_notMem]
+  rw [multiplier_eq_neg_sigmaSign _ (h_mul hz), sigmaSign, ite_eq_right h_notMem, neg_neg]
 
 /-- Let d be a prime ≡ 7 mod 8, ω = (1 + √−d)/2 and t the point of order two of C. If `z` is `ω` or
 `ω̄` and `2 x ∈ Λ`, then `z x` or `z (x - t)` lies in `Λ`. -/
@@ -466,15 +475,48 @@ lemma multiplier_eq_canonicalMultiplier (hz : z ∈ C.Λ) :
     one_mul, one_mul] at h_add
   simpa [ThetaTori.canonicalMultiplier] using h_add
 
+/-- Let d be a prime ≡ 7 mod 8, let Λ be the lattice of `C` (stable under the ring of integers of
+ℚ(√-d)) with area A, and let l ∈ Λ. Then |l|²√d/(2A) is an integer n. Moreover, the twisted
+translate `C.twistedTranslate 1 l C.θ`, z ↦ exp(−π(z l̄ + |l|²/2)/A)·θ(z + l) with θ = `C.θ`, equals
+(−1)ⁿθ. -/
+theorem exists_int_twistedTranslate_theta_eq_neg_one_zpow {l : ℂ} (hl : l ∈ C.Λ) :
+    ∃ n : ℤ, (n : ℝ) = ‖l‖ ^ 2 * √(d : ℝ) / (2 * C.area) ∧
+      C.twistedTranslate 1 l C.θ = (-1 : ℂ) ^ n • C.θ := by
+  -- The multiplier at l is exp(πi E(ω̄l, l)), with ω = (1 + √−d)/2 and E the Riemann form; the
+  -- number E(ω̄l, l) = |l|²√d/(2A) is an integer because ω̄l lies in Λ.
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, C.hermitianForm.riemannForm (conj (quadGen d) * l) l = n :=
+    isAppellHumbert_hermitianForm.le_dualLattice
+      (C.mul_mem_of_quadInt (conj_mem_quadInt quadGen_mem_quadInt) hl) l hl
+  have h_value : (n : ℝ) = ‖l‖ ^ 2 * √(d : ℝ) / (2 * C.area) := by
+    rw [← hn, riemannForm_hermitianForm, map_mul, conj_conj, mul_assoc, conj_mul', ← ofReal_pow,
+      im_mul_ofReal]
+    simp [quadGen, field]
+  have h_mult : C.multiplier l = (-1 : ℂ) ^ n :=
+    calc _ = cexp (Real.pi * I * C.hermitianForm.riemannForm (conj (quadGen d) * l) l) := by
+          simp [C.multiplier_eq_canonicalMultiplier hl, ThetaTori.canonicalMultiplier]
+      _ = (-1 : ℂ) ^ n := by rw [hn, ofReal_intCast, mul_comm, exp_intCast_mul, exp_pi_mul_I]
+  exact ⟨n, h_value, by rw [C.twistedTranslate_theta_of_mem hl, h_mult]⟩
+
 /-- Let C, C′ be CM data for a prime d ≡ 7 mod 8, with aΛ ⊂ Λ′ and a·ā·area(Λ) = N·area(Λ′), N
 natural. For l in Λ, the multipliers χ of C and χ′ of C′ satisfy χ′(al) = χ(l)^N. -/
 lemma multiplier_mul_of_isIsogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) {l : ℂ} (hl : l ∈ C.Λ) :
     C'.multiplier (a * l) = C.multiplier l ^ N := by
-  rw [C'.multiplier_eq_semichar (h_isog.1 l hl), C.multiplier_eq_semichar hl, thetaData, thetaData,
-    ← Circle.coe_pow]
-  exact congrArg ((↑) : Circle → ℂ) (C.isCMPoint.semichar_translatedTheta_mul_of_isIsogeny
-    C'.isCMPoint PrimeSevenModEight.mod_eight (C.isIsogeny_toZLattice h_isog) ⟨l, hl⟩)
+  -- The multiplier at l is (−1)ⁿ with n = |l|²√d/(2 area(Λ)); at al the exponent is multiplied
+  -- by N.
+  have h_sign (D : CMLattice d) {w : ℂ} (hw : w ∈ D.Λ) :
+      ∃ n : ℤ, (n : ℝ) = ‖w‖ ^ 2 * √(d : ℝ) / (2 * D.area) ∧ D.multiplier w = (-1 : ℂ) ^ n := by
+    obtain ⟨n, hn, h_translate⟩ := D.exists_int_twistedTranslate_theta_eq_neg_one_zpow hw
+    exact ⟨n, hn, by simpa [D.twistedTranslate_theta_of_mem hw] using congrFun h_translate 0⟩
+  obtain ⟨n, hn, hχ⟩ := h_sign C hl
+  obtain ⟨n', hn', hχ'⟩ := h_sign C' (h_isog.1 l hl)
+  have h_area : ‖a‖ ^ 2 * C.area = N * C'.area :=
+    ofReal_injective (by simpa [mul_conj'] using h_isog.2)
+  have h_exponent : (n' : ℝ) = n * N := by
+    rw [hn, hn', norm_mul, div_mul_eq_mul_div, div_eq_div_iff
+      (mul_ne_zero two_ne_zero (area_pos _).ne') (mul_ne_zero two_ne_zero (area_pos _).ne')]
+    linear_combination 2 * ‖l‖ ^ 2 * √(d : ℝ) * h_area
+  rw [hχ, hχ', show n' = n * N by exact_mod_cast h_exponent, zpow_mul, zpow_natCast]
 
 /-- Let C, C′ be CM data for a prime d ≡ 7 mod 8, with aΛ ⊂ Λ′ and a·ā·area(Λ) = N·area(Λ′), N
 natural. If g is a section of degree k for C′, that is a theta function for Λ′ with form kH′ and
@@ -482,9 +524,16 @@ multiplier χ′^k, then z ↦ g(az) is a section of degree kN for C. -/
 lemma comp_mul_mem_sections {C' : CMLattice d} {a : ℂ} {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) {k : ℕ} {g : ℂ → ℂ} (hg : g ∈ C'.sections k) :
     (fun z : ℂ ↦ g (a * z)) ∈ C.sections (k * N) := by
-  rw [C.mem_sections_iff_mem_thetaSpace]
-  exact C.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny C'.isCMPoint PrimeSevenModEight.mod_eight
-    (C.isIsogeny_toZLattice h_isog) (C'.mem_sections_iff_mem_thetaSpace.mp hg)
+  -- Translate by a point l of Λ: the translation passes through the pull-back and multiplies g by
+  -- χ′(al)^k = χ(l)^(kN).
+  obtain ⟨hg_diff, hg_law⟩ := C'.mem_sections_iff_twistedTranslate.1 hg
+  refine C.mem_sections_iff_twistedTranslate.2 ⟨by fun_prop, fun l hl ↦ ?_⟩
+  calc _ = fun z : ℂ ↦ C'.twistedTranslate k (a * l) g (a * z) :=
+        C.twistedTranslate_comp_isogeny h_isog k g l
+    _ = fun z : ℂ ↦ C'.multiplier (a * l) ^ k * g (a * z) := by
+        simp only [hg_law (a * l) (h_isog.1 l hl), Pi.smul_apply, smul_eq_mul]
+    _ = C.multiplier l ^ (k * N) • fun z : ℂ ↦ g (a * z) := by
+        simp [funext_iff, C.multiplier_mul_of_isIsogeny h_isog hl, pow_mul']
 
 end New.CMLattice
 
@@ -506,6 +555,7 @@ namespace New.CMLattice
 open Submodule Function IsAppellHumbert
 
 variable {d : ℕ} (C : CMLattice d)
+
 
 /-- The degree a + 2b + 3c of a triple of exponents (a, b, c): the degree of the monomial
 `New.CMLattice.monomialSection` of the triple as a section. -/
@@ -715,7 +765,7 @@ lemma taylorAtZero_congr {f g : ℂ → ℂ} (hfg : ∀ z : ℂ, z + C.t ∉ C.�
   -- The complement of `t + Λ` is open and contains 0, so the derivatives at 0 agree.
   ext n
   simp [taylorAtZero, Set.EqOn.iteratedDeriv_of_isOpen (s := {z : ℂ | z + C.t ∉ C.Λ}) hfg
-    (C.isOpen_setOf_add_notMem_lattice C.t) n (show (0 : ℂ) + C.t ∉ C.Λ by simp [C.t_notMem])]
+    C.isOpen_setOf_add_t_notMem n (show (0 : ℂ) + C.t ∉ C.Λ by simpa using C.t_notMem)]
 
 /-- The Taylor series at `0` of the monomial of `e = (a, b, c)` is
 `θ ^ (a + 2 b + 3 c) x ^ b y ^ c`, formed with the Taylor series of `θ`, `x = C.translatedX` and
