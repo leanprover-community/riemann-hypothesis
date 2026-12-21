@@ -320,10 +320,10 @@ a right action of `G` on `B` by `A`-algebra maps, that is `σ 1 = id` and `σ (g
 with `x ∘ σ g = y`; (c) every element of `B` fixed by all `σ g` comes from `A`. Then `B` is étale
 over `A`: by (b), the action `g ↦ σ g⁻¹` is free, so Tau Ceti's `TauCeti.MulSemiringAction.etale`
 applies. -/
-lemma etale_of_simply_transitive {A : Type*} {B : Type} {G : Type*} [CommRing A] [CommRing B]
+lemma etale_of_simply_transitive.{u} {A : Type*} {B : Type u} {G : Type*} [CommRing A] [CommRing B]
     [Algebra A B] [Group G] [Finite G]
     (h_inj : Function.Injective (algebraMap A B)) (σ : G →* (B →ₐ[A] B)ᵐᵒᵖ)
-    (h_points : ∀ (k : Type) [Field k] [Algebra A k] (x y : B →ₐ[A] k),
+    (h_points : ∀ (k : Type u) [Field k] [Algebra A k] (x y : B →ₐ[A] k),
       ∃! g : G, ∀ b : B, x ((σ g).unop b) = y b)
     (h_invariant : ∀ s : B, (∀ g : G, (σ g).unop s = s) → ∃ a : A, algebraMap A B a = s) :
     Algebra.Etale A B := by
