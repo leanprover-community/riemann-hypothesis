@@ -9,8 +9,9 @@ import TauCeti.Analysis.LaplaceTransform.Meromorphic
 
 This part applies Landau's lemma, that the Laplace transform of a function of one sign is not
 analytic at its abscissa of convergence, to transforms satisfying `New.IsPolar`. Assume a one-sided
-bound on the error term `E`, and assume that the residues `r x` at real `x > β` have non-negative
-real part. Then there is no pole to the right of `β`. Together with `Lib.Analytic.EntireLFunction`,
+bound on the error term `E`, and assume that `re (r x) ≥ 0` for real `β < x ≤ 2`. Then there is no
+pole to the right of `β`. The sign condition stops at `2` because the Laplace integral already
+converges for `re s > 2`. Together with `Lib.Analytic.EntireLFunction`,
 these are the analytic tools for passing from a one-sided bound on an error term to the absence of
 zeros of L-functions.
 
@@ -20,7 +21,7 @@ Landau's lemma in the one-sided form used here is Tau Ceti's
 ## Main results
 
 * `New.IsPolar.landau`: let `β ≥ 0`. If `E v ≤ A e^{(β-1)v}` for all large `v` and `re (r x) ≥ 0`
-  for real `x > β`, then `r ρ = 0` for `re ρ > β`.
+  for real `β < x ≤ 2`, then `r ρ = 0` for `re ρ > β`.
 
 Notions from other files:
 * `New.IsPolar` (from `Lib.Analytic.EntireLFunction`): `∫₀^∞ E(v) e^{(1-s)v} dv`, the Laplace
@@ -46,10 +47,10 @@ variable {E : ℝ → ℝ}
 /-- **No pole to the right of `β`**, by Landau's lemma and the sign of the residues at real points.
 Suppose `IsPolar E r`: the transform `∫₀^∞ E(v) e^{(1-s)v} dv` converges for `re s > 2` and has a
 meromorphic continuation to `re s > 0` with at most simple poles of residue `r ρ` there. Let
-`β ≥ 0`. If `E(v) ≤ A e^{(β-1)v}` for all large `v` and the residues at real points right of `β`
+`β ≥ 0`. If `E(v) ≤ A e^{(β-1)v}` for all large `v` and the residues at real `β < x ≤ 2`
 have real part `≥ 0`, then there is no pole in `re s > β`, that is, `r ρ = 0`. -/
 lemma IsPolar.landau {r : ℂ → ℂ} (h : IsPolar E r) {A β : ℝ} (hβ : 0 ≤ β)
-    (hr : ∀ x : ℝ, β < x → 0 ≤ (r x).re)
+    (hr : ∀ x ∈ Ioc β 2, 0 ≤ (r x).re)
     (hE_le : ∀ᶠ v : ℝ in atTop, E v ≤ A * Real.exp ((β - 1) * v))
     {ρ : ℂ} (hρ : β < ρ.re) :
     r ρ = 0 := by
@@ -63,7 +64,7 @@ lemma IsPolar.landau {r : ℂ → ℂ} (h : IsPolar E r) {A β : ℝ} (hβ : 0 �
         _ = A * Real.exp (β * u) := by rw [mul_assoc, ← Real.exp_add]; ring_nf
   have h_sign (x : ℝ) (hx : x ∈ Ioc β 2) (h_neg : meromorphicOrderAt Φ x < 0) :
       0 ≤ (meromorphicTrailingCoeffAt Φ x).re := by
-    simpa [(h_res x (hβ.trans_lt hx.1)).2, h_neg] using hr x hx.1
+    simpa [(h_res x (hβ.trans_lt hx.1)).2, h_neg] using hr x hx
   obtain ⟨h_order, -⟩ := TauCeti.hasLaplace_toMeromorphicNFOn_of_ae_le_exp hg
     (fun z (hz : β < z.re) ↦ hΦ z (hβ.trans_lt hz)) hL h_sign
   simp [(h_res ρ (hβ.trans_lt hρ)).2, not_lt.2 (h_order ρ hρ)]
