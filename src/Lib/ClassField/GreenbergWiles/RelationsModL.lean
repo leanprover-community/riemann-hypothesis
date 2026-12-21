@@ -88,7 +88,7 @@ lemma apply_eq_of_mkQ_eq {ℓ : ℕ} {χ χ' : CharacterModule M}
 in `D.cocycles P`, and suppose that every family of characters of `M` killing these families is the
 family of values at the `φ i` of a relation off `T`. Then every character `χ` of a subgroup `X` of
 `M ^ ι` that kills `X ∩ B` is `x ↦ ∑ i, y (φ i) (x i)` for a relation `y` off `T`. -/
-private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι → Gal(Ω/K)}
+private lemma exists_relation_sum_eq_of_ker {ι : Type*} [Fintype ι] {φ γ : ι → Gal(Ω/K)}
     {P : Set (FinPlace K)} {T : Finset (FinPlace K)}
     (h_forms : ∀ ν : ι → CharacterModule M, (∀ z ∈ D.cocycles P, ∑ i : ι, ν i (z (γ i)) = 0) →
       ∃ y ∈ D.relations T, ∀ i : ι, y (φ i) = ν i)
@@ -115,7 +115,7 @@ private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι
 /-- If `X` is a subgroup of `M ^ ι` killed by `ℓ`, `N` is a subgroup of `X`, and every character
 `χ` of `X / N` is given by `x ↦ ∑ i, y (φ i) (x i)` for some relation `y ∈ D.relations T`, then
 `#(X / N →+ ℚ / ℤ)` is at most `#(D.reductions ℓ T)`. -/
-private lemma card_hom_le_card_reductions [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
+private lemma card_hom_le_card_reductions [Finite M] (ℓ : ℕ) {ι : Type*} [Fintype ι]
     {φ : ι → Gal(Ω/K)} {T : Finset (FinPlace K)} {X : AddSubgroup (ι → M)}
     (hX : ∀ x : X, ℓ • (x : ι → M) = 0) {N : AddSubgroup X}
     (h_rel : ∀ χ : X ⧸ N →+ QZ, ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x) :
@@ -140,7 +140,7 @@ family `ν` of characters of `M` that kills the families `i ↦ z (γ i)` for al
 is the family of values at the `φ i` of a relation off `T` (an element of `D.relations T`). Then
 `#M[ℓ] ^ #ι` is at most the number of reductions modulo `ℓ` of the relations off `T` (with values in
 `M* / ℓ M*`), times the number of cocycles in `D.cocycles P` killed by `ℓ`. -/
-lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
+lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type*} [Fintype ι]
     {φ γ : ι → Gal(Ω/K)} {P : Set (FinPlace K)} (hP : P.Finite) {T : Finset (FinPlace K)}
     (h_forms : ∀ ν : ι → CharacterModule M, (∀ z ∈ D.cocycles P, ∑ i : ι, ν i (z (γ i)) = 0) →
       ∃ y ∈ D.relations T, ∀ i : ι, y (φ i) = ν i) :
