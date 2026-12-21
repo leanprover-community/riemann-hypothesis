@@ -90,8 +90,7 @@ section HodgeFrame
 open Matrix nonZeroDivisors BdRPlus IsDiscreteValuationRing IsScalarTower Finset RingHom Function
   Units Filter algebraMap
 
-variable {p : ℕ} [ThePrime p] {ι : Type*} [Fintype ι] {A : Type*} [CommRing A]
-  [Algebra A (PadicAlgCl p)] [Algebra A BdR] [IsScalarTower A (PadicAlgCl p) BdR]
+variable {p : ℕ} [ThePrime p] {ι : Type*} [Fintype ι] {A : Type*} [CommRing A] [Algebra A BdR]
 
 /-- The columns of `P` are Hodge–Tate vectors of weights `k` for the semilinear map
 `v ↦ N (g • v)` of `ℂ_p ^ ι`: it multiplies the column `j` by `χ(g) ^ (-k j)`, where `χ` is the
@@ -109,11 +108,41 @@ lemma IsHodgeTateFrame.mulVec_twist {N P : Matrix ι ι ℂ_[p]} {k : ι → ℤ
     rw [twist_eq_algebraMap_chi, _root_.algebraMap_smul]; exact h_frame j) w
   simpa only [twist_eq_algebraMap_chi, ← Algebra.smul_def] using htw
 
+/-- If `a : ι → ℚ̄_p` lies in the kernel of `θ(W)` for `W : Matrix ι ι B_dR⁺`, then every entry of
+`W *ᵥ a` lies in `ker θ = maximalIdeal B_dR⁺`, so `a` reduces to a kernel vector of `W` modulo
+the maximal ideal of `B_dR⁺`. -/
+private lemma mulVec_residue_eq_zero_of_mem_ker_thetaBdR {W : Matrix ι ι BdRPlus}
+    {a : ι → PadicAlgCl p}
+    (ha : (fun x ↦ (a x : ℂ_[p])) ∈ LinearMap.ker (W.map thetaBdR).mulVecLin) :
+    W.map (IsLocalRing.residue BdRPlus) *ᵥ
+      (IsLocalRing.residue BdRPlus) ∘ (algebraMap (PadicAlgCl p) BdRPlus ∘ a) = 0 := by
+  funext m
+  rw [← RingHom.map_mulVec, Pi.zero_apply, IsLocalRing.residue_eq_zero_iff,
+    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, BdRPlus.isUnit_iff, not_not]
+  exact Eq.trans (by simp [mulVec, dotProduct, PadicComplex.coe_eq])
+    (congrFun (LinearMap.mem_ker.1 ha) m)
+
 variable [DecidableEq ι]
 
 /-- The matrix `W · diag (t ^ k i)` over `B_dR`, where `t` is the period `tUnit`. -/
 noncomputable def hodgeMatrix (W : Matrix ι ι BdRPlus) (k : ι → ℤ) : Matrix ι ι BdR :=
   W.map (↑) * diagonal fun i ↦ ((tUnit ^ k i : BdRˣ) : BdR)
+
+/-- If `U` is eventually invariant under `M ↦ N g * g • M` and `Y` is eventually fixed over `ℚ̄_p`,
+then any Hodge matrix `W · diag (t ^ k)` equal to `U * Y` inherits the same invariance. -/
+private lemma hodgeMatrix_inv_of_mul_map_eq {Γ : Type*} [Group Γ] [OverGp Γ p] {F : Filter Γ}
+    {U : Matrix ι ι BdR} {N : Γ → Matrix ι ι A}
+    {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus} {k : ι → ℤ}
+    (hU_inv : ∀ᶠ g : Γ in F, (N g).map ((↑) : A → BdR) * U.map (fun x : BdR ↦ toGp g • x) = U)
+    (hY : ∀ᶠ g : Γ in F, Y.val.map (toGp g) = Y)
+    (hUY : U * Y.val.map (↑) = hodgeMatrix W k) :
+    ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k :=
+  hUY ▸ (hU_inv.and hY).mono fun g ⟨hg, hY⟩ ↦ by
+    rw [show toGp g • (U * Y.val.map ((↑) : PadicAlgCl p → BdR)) = U.map (toGp g • ·) *
+      (Y.val.map (toGp g)).map (↑) by simp [← ext_iff, Matrix.mul_apply, smul_sum], hY,
+      ← mul_assoc, hg]
+
+variable [Algebra A (PadicAlgCl p)] [IsScalarTower A (PadicAlgCl p) BdR]
 
 /-- `Y`, `W`, `k` form a Hodge frame for the matrix `U` over `B_dR` and the family `N` along the
 filter `F` on `Γ`: the algebraic, integral, fixed change of basis `Y` turns `U` into the invariant
@@ -213,13 +242,6 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
         W.map (↑) * diagonal fun j ↦ algebraMap BdRPlus BdR tPeriod ^ k j) ↔
       U * Y.val.map (↑) = hodgeMatrix W k := by
     simp [hodgeMatrix, tUnit, Matrix.map_map, ← IsScalarTower.algebraMap_apply, comp_def]
-  have h_inv {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus} {k : ι → ℤ}
-      (hY : ∀ᶠ g : Γ in F, Y.val.map (toGp g) = Y) (hUY : U * Y.val.map (↑) = hodgeMatrix W k) :
-      ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k :=
-    hUY ▸ (hU_inv.and hY).mono fun g ⟨hg, hY⟩ ↦ by
-      rw [show toGp g • (U * Y.val.map ((↑) : PadicAlgCl p → BdR)) = U.map (toGp g • ·) *
-        (Y.val.map (toGp g)).map (↑) by simp [← ext_iff, Matrix.mul_apply, smul_sum], hY,
-        ← mul_assoc, hg]
   have h_step (W : Matrix ι ι BdRPlus) (Y' : SpecialLinearGroup ι BdRPlus) (k : ι → ℤ)
       (hY' : Y' ∈ H)
       (hUY : U * Y'.val.map (algebraMap BdRPlus BdR) =
@@ -231,28 +253,23 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
         ∃ E ∈ H, E.val = updateCol 1 i a := by
     obtain ⟨Y, ⟨_, Y_fix⟩, rfl⟩ := hY'
     obtain ⟨i, a, a_ker, a_int, a_supp, a_one, a_fix⟩ :=
-      exists_hodgeFrame_kernel_vec hF (h_inv Y_fix (h_eq.1 hUY)) hW_nu
+      exists_hodgeFrame_kernel_vec hF
+        (hodgeMatrix_inv_of_mul_map_eq hU_inv Y_fix (h_eq.1 hUY)) hW_nu
     let E₀ : SpecialLinearGroup ι (PadicAlgCl p) :=
       ⟨updateCol 1 i a, by simp [← cramer_apply, a_one]⟩
     -- `E₀ = updateCol 1 i a` inherits integrality and Galois invariance entrywise from `a`.
     have hE₀_mem : E₀ ∈ H₀ :=
       ⟨fun x l ↦ by simp [E₀, updateCol_apply, Matrix.one_apply, ite_mem, a_int],
         (eventually_all.2 a_fix).mono fun g hg ↦ by simp [E₀, map_updateCol, hg, comp_def]⟩
-    -- Since `θ(W) *ᵥ a = 0`, every entry of `W *ᵥ a` lies in `ker θ = maximalIdeal B_dR⁺`.
-    have hWa_res : W.map (IsLocalRing.residue BdRPlus) *ᵥ
-        (IsLocalRing.residue BdRPlus) ∘ (algebraMap (PadicAlgCl p) BdRPlus ∘ a) = 0 := by
-      funext m
-      rw [← RingHom.map_mulVec, Pi.zero_apply, IsLocalRing.residue_eq_zero_iff,
-        IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, BdRPlus.isUnit_iff, not_not]
-      exact Eq.trans (by simp [mulVec, dotProduct, PadicComplex.coe_eq])
-        (congrFun (LinearMap.mem_ker.1 a_ker) m)
     refine ⟨i, algebraMap (PadicAlgCl p) BdRPlus ∘ a,
-      fun x ↦ (a_supp x).imp_right (by simp [·]), hWa_res,
+      fun x ↦ (a_supp x).imp_right (by simp [·]),
+      mulVec_residue_eq_zero_of_mem_ker_thetaBdR a_ker,
       E₀.map _, ⟨E₀, hE₀_mem, rfl⟩,
       by rw [SpecialLinearGroup.map_apply_coe]; simp [E₀, map_updateCol]⟩
   obtain ⟨_, W, k, ⟨Y, ⟨Y_int, Y_fix⟩, rfl⟩, hW, hUY⟩ :=
     prime_tPeriod.irreducible.exists_isUnit_mul_diagonal_zpow H hU h_step
-  exact ⟨Y, W, k, hW, Y_fix, h_eq.1 hUY, h_inv Y_fix (h_eq.1 hUY), Y_int⟩
+  exact ⟨Y, W, k, hW, Y_fix, h_eq.1 hUY, hodgeMatrix_inv_of_mul_map_eq hU_inv Y_fix (h_eq.1 hUY),
+    Y_int⟩
 
 end HodgeFrame
 
