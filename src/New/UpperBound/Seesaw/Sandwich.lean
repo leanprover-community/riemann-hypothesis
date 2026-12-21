@@ -113,8 +113,8 @@ lemma inclXFin_scalarFin_map_evalAt {Y : Grading V N X s} {u : FinPlace E} (hz :
     simpa [Matrix.mulVec_single_one, Matrix.col, hz, Pi.single_apply, Matrix.one_apply, hij,
       eq_comm] using h
 
-/-- For a place `w : FinPlace E` with `star w ≠ w` and an integral unitary adele `z`
-that is `1` off `w` and `star w`, `z.val - 1` factors through `idem {w} + idem {star w}`. -/
+/-- For a place `w : FinPlace E` with `star w ≠ w` and a unitary adele `z` that is `1` off `w` and
+`star w`, `z.val - 1` factors through `idem {w} + idem {star w}`. -/
 private lemma sub_one_eq_mul_idem_add_star_idem {w : FinPlace E} (hw : star w ≠ w)
     (hz_off : ∀ u : FinPlace E, u ≠ w → star u ≠ w → z.val u = 1) :
     z.val - 1 = (z.val - 1) * (idem {w} + idem {star w}) := by
