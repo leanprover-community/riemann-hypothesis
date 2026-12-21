@@ -128,7 +128,6 @@ lemma exists_mulVec_eq_of_orthogonal [Fintype τ] [StarRing A] {J : GL π A}
     (hFn : Fᴴ * J.val * n = 0) (hπ : card π = card σ + card τ) {v : π → A}
     (hv : nᴴ *ᵥ J.val *ᵥ v = 0) :
     ∃ w : σ → A, F *ᵥ w = v := by
-  -- With `l * n = 1` and `r * F = 1`, `nᴴ * J` has right inverse `J⁻¹ * lᴴ` and kills `F`.
   obtain ⟨r, hrF⟩ := hF
   obtain ⟨l, hln⟩ := hn
   let e : τ ⊕ σ ≃ π := Fintype.equivOfCardEq (by rw [card_sum, add_comm, hπ])
@@ -249,7 +248,6 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   have hB : IsIntMatrix R B := fun i ↦ Sum.rec (hQ i) (hn_int i)
   have hB' : IsIntMatrix R B' := Sum.rec hP (hl.sub ((hl.mul hQ).mul hP))
   have hnk : nᴴ * u.val * (F * a.val) = 0 := orthogonal_symm h_herm hPn
-  -- Relate the form on `n` to the added-block Gram determinant on `F * a`, then pass to `F`.
   have h_tri := det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols
     h_herm u.mul_inv hrFa hnk p (c⁻¹ : Aˣ).val
   have h_gram := congrArg genIndex
@@ -258,7 +256,6 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   rw [map_mul, map_pow, genIndex_det_conj_of_isIntMatrix hB hB' h_left h_right, h_tri, map_mul,
     genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu, one_mul,
     ← Units.smul_def, ← Units.smul_def, h_basis, map_mul, map_mul, genIndex_star] at h_gram
-  -- Equate the two computations of `genIndex H.det` and cancel the saturation factor of `a`.
   calc _ = (genIndex (nᴴ * (u.val + c⁻¹ • (u.val * p * pᴴ * u.val)) * n).det *
         genIndex c.val ^ card ρ) *
         submoduleIndex (intVectors R σ) (preimageLattice R F) ^ 2 := by ring

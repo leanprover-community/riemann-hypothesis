@@ -176,7 +176,7 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I :
   let v (i : b.support) (j : ℕ) := hodgeTateMap j (HodgeH.map (freeAbMap (f i)) x.baseChange)
   refine ⟨∑ j ∈ range (d + 1), monomial j (M j (∑ i : b.support, b i • v i j)), ?_, fun t ↦ ?_⟩
   · rw [finsetSum_coeff]
-    simp only [coeff_monomial, Finsupp.single_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    simp only [coeff_monomial, Finsupp.single_apply, sum_ite_eq, mem_range, Nat.lt_succ_iff]
     split_ifs with hd
     · rw [show (∑ i : b.support, b i • v i h) = 0 from h_wt hd, map_zero]
     · rfl
@@ -211,8 +211,7 @@ every class `z` of `Y × Y`, the sum of the `b i · φ (λ_d (Φ t i z))` is pol
 with vanishing coefficient of degree `h`.
 Here `Φ t i z` is `z` pulled back along `(u i ∘ s_t, c)` (`New.Variety.scaledGraph`), with
 `s_t : (a, m) ↦ (a, t m)` on the square-zero extension `B ⊕ M` of a `k`-algebra `B`. -/
-lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZero E]
-    [EmbeddedInQpBar p k]
+lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [EmbeddedInQpBar p k]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (h_null : h ≤ d → ∀ q : ℕ, q ≤ d →
       ∀ x : HodgeH (freeAb.obj ((algPoints E (CommRingCat.of R)).obj Y)) q,
@@ -232,6 +231,7 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZ
   change ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k,
     Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (scaledGraphPullback (d := d) t (u i) c z))
   -- Künneth expresses the class as a sum of cross products. Add their polynomials.
+  have : CharZero E := (algebraMap E k).charZero
   induction kunneth z using AddSubmonoid.closure_induction_left with
   | zero => exact ⟨0, by simp, by simp⟩
   | add_left g hg z _ ih =>
@@ -347,7 +347,7 @@ Hodge class `x` of `Y` over `E` of degree `q ≤ d`, read over `k`, with `λ_h` 
 `New.Variety.hodgeTateMap h`. Then `∑ b i [u i]` is `h`-null: for every `c : W ⟶ Y`, the local terms
 of weight `h` at the coincidences of `c` and the `u i` add up to zero (`New.Variety.IsNullFamily`).
 -/
-lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed k]
+lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [IsAlgClosed k]
     [EmbeddedInQpBar p k] [IsProper Y.hom]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
@@ -361,6 +361,7 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
   -- Apply a linear form taking point classes to one to the weighted pull-back of the diagonal.
   -- Künneth gives a polynomial with zero coefficient at h. The fixed-point formula computes its
   -- values from the tangent polynomials at the coincidences.
+  have : CharZero E := (algebraMap E k).charZero
   let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
   let D (f : W ⟶ Y) :
       algPointsOf k (CommRingCat.of R) W ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
@@ -381,8 +382,8 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
   obtain ⟨s, hs, hS⟩ :=
     exists_coincidenceSet_of_isTangentPoly hW_atlas c (fun _ ↦ ULift.down_inj) hP
   have h_fix (i : b.support) (t : k) :
-      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w := by
-    exact eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
+      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
+    eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
       (P := fun w ↦ P ⟨i, w⟩) (fun w hw ↦ hP ⟨i, w⟩ (by rw [hS]; simpa using hw)) t fun r hr ↦
         (hδ (D (u i)) (D c) (s i) t r (hs i) hr).right
   obtain ⟨Q, hQ, hQeval⟩ :=
