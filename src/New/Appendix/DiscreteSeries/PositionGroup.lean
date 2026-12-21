@@ -618,9 +618,9 @@ lemma IsSteep.lowestKType_neg_mem {B : ℝ} {l : HCParam ε} {M h : ℕ} {e : X 
     ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) := by
   obtain ⟨x | a, rfl⟩ := e.surjective i
   · simpa [h_steep.weight_eq_zero] using hB
-  · obtain ⟨h_lower, h_upper⟩ := h_steep.weight_mem a
-    have h_neg : ((-l).lowestKType (e (Sum.inr a)) : ℝ) = -l.lowestKType (e (Sum.inr a)) := by simp
-    exact ⟨by linarith, by linarith⟩
+  · have ha := h_steep.weight_mem a
+    rw [lowestKType_neg hl_gap, Pi.neg_apply, Int.cast_neg]
+    exact ⟨neg_nonneg.mpr (ha.2.trans (neg_nonpos.mpr hB)), by simpa using neg_le_neg ha.1⟩
 
 /-- If the entries of `i₀` and of the only column of `v` have norm at most `R`, then the square
 matrix `(i₀, v)` of size `card n + 1` has squared operator norm at most `(card n + 1)⁴ R²`. -/
