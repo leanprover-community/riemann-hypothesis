@@ -441,8 +441,8 @@ def flagSpan (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (j : Fin (𝔰.ϱ 
   colSpan ((frameImage M).submatrix id (castLE j.is_le))
 
 omit [CMType E] in
-/-- The vectors of `M A_{≤j}`, the span of the first `j` vectors of the frame `M e_•`, are the
-combinations of that frame whose coefficients vanish from the index `j` on. -/
+/-- A vector `y` lies in `flagSpan M j`, the span of the first `j` vectors of the frame `M e_•`, if
+and only if it is a combination of that frame whose coefficients vanish from index `j` on. -/
 lemma mem_flagSpan {M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E} {j : Fin (𝔰.ϱ + 2)} :
     y ∈ flagSpan M j ↔ ∃ x : Fin (𝔰.ϱ + 1) → E,
       (∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = 0) ∧ frameImage M *ᵥ x = y := by
@@ -450,8 +450,8 @@ lemma mem_flagSpan {M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E} {j : Fin (�
     Set.mem_ofPred_eq, not_lt]
 
 omit [CMType E] in
-/-- The vectors of `M A = ⟨M e_1, …, M e_ϱ⟩` are the combinations of the frame
-`M e_1, …, M e_ϱ, M z_N` whose last coefficient vanishes. -/
+/-- A vector `y` lies in `isotropicSpan M`, the span `⟨M e_1, …, M e_ϱ⟩`, if and only if it is a
+combination of the frame `M e_1, …, M e_ϱ, M z_N` whose last coefficient vanishes. -/
 lemma mem_isotropicSpan {M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E} :
     y ∈ isotropicSpan M ↔ ∃ x : Fin (𝔰.ϱ + 1) → E, x 𝔰.top = 0 ∧ frameImage M *ᵥ x = y := by
   have h_range (a : Fin (𝔰.ϱ + 1)) : a ∉ Set.range castSucc ↔ a = 𝔰.top := by
