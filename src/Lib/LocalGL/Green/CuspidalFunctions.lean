@@ -6,7 +6,7 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 public import Lib.LocalGL.Green.HallAlgebra
 
 /-!
-# Cuspidal class functions on GL_n over a finite field: μ, supports, values, inner products
+# Cuspidal class functions on GL_n over a finite field: μ, values, inner products
 
 Let `k` be a finite field. `New.Hall k` is the ring of functions on the similarity classes
 `New.SimClass k` of endomorphisms over `k`, with the parabolic induction product. In it,
@@ -19,8 +19,6 @@ B·μ as a mean over the units of a field extension.
 
 * `New.Hall.greenCuspidal_mul_constOne`, `New.Hall.isCuspidal_greenCuspidal`: C_η ∗ 𝟙 = −β_η, and
   C_η is cuspidal.
-* `New.greenCuspidal_simClassOf_eq_mul`: the value of `New.Hall.greenCuspidal k η` at the class of
-  `g` depends on `η` only at the elements whose Frobenius orbit gives all eigenvalues of `g`.
 * `New.rankInner_greenCuspidal_mulMoebius`: the inner product on GL_{[L:k]}(k) of C_η
   (`New.Hall.greenCuspidal`) with B·μ (`New.Hall.mulMoebius`) is the mean over z ∈ L^× of conj η(φz)
   times B at multiplication by z.
@@ -166,42 +164,6 @@ lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal := by
 end New.Hall
 
 namespace New
-
-/-!
-## Supports of cuspidal class functions
-
-Idea: the Fitting decomposition for an irreducible factor of the characteristic polynomial makes all
-block triangular maps with the two given diagonal blocks similar.
--/
-
-section CuspidalSupport
-
-open Hall Module
-
-variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
-  (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
-
-variable [Finite k]
-
-/-- Let k be a finite field, `q = |k|`, `d = finrank k V`, and let `greenCuspidal k η` be the class
-function (β_η·μ) ∗ 𝟙, where β_η is the eigenvalue sum of η, μ is the inverse of the constant
-function 𝟙 for the parabolic-induction product ∗, and β_η·μ is pointwise. Suppose `η'` is `a` times
-`η` at every `z` in `K` with `z ^ q ^ d = z` whose Frobenius orbit `z, z ^ q, …, z ^ q ^ (d - 1)`
-lists the eigenvalues of `g` in `K`. Then the value of `greenCuspidal` at the class of `g` for `η'`
-is `a` times the value for `η`. -/
-lemma greenCuspidal_simClassOf_eq_mul {a : ℂ}
-    (h_scale : ∀ z : K,
-      g.charpoly.aroots K =
-        Multiset.map (fun i : ℕ ↦ z ^ Nat.card k ^ i) (Multiset.range (finrank k V)) →
-      z ^ Nat.card k ^ finrank k V = z → a * η z = η' z) :
-    greenCuspidal k η' (simClassOf g) = a * greenCuspidal k η (simClassOf g) := by
-  let := Fintype.ofFinite k
-  simpa [← hallEquiv_greenCuspidal] using
-    TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul (g := g) (a := a) fun z h1 h2 ↦
-      (h_scale z (by simpa [Nat.card_eq_fintype_card] using h1)
-        (by simpa [Nat.card_eq_fintype_card] using h2)).symm
-
-end CuspidalSupport
 
 /-!
 ## Values of μ and C_η at multiplication by a field generator
