@@ -373,8 +373,8 @@ lemma evalAt_liftVector_eq_zero {j : PairIndex X X''} {w : FinPlace E} (hw_star 
     (hl : D.zeroPart.incl l (Sum.inr j) = 0) :
     evalAt (star w) (D.liftVector u κ (neighbourCoeff X X'' P π j)
       ((neighbourMatrix X X'' P π).col j) l) = 0 := by
-  -- At `star w` the column `j` of `neighbourMatrix` is the basis vector `j` and its coefficient
-  -- is `0`, so only the column `j` of the inclusion counts.
+  -- Both plane sums vanish at `star w`. Keep the sum over `PairIndex X X''` intact so that
+  -- the standard basis vector in column `j` selects the inclusion entry in `hl`.
   rw [liftVector, mulVec, dotProduct, map_sum, Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp [-evalAt_apply, -Fintype.sum_sum_type, mul_ite, hl,
     neighbourCoeff_apply_of_notMem hw_star hw_star_star,
