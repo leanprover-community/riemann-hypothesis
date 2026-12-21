@@ -59,7 +59,6 @@ abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [Decidab
     Subgroup (Gf E n) := localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
 
 variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-  [Fact l.Prime]
 
 /-- For natural numbers `c`, `d`, `q` and `k`: if `c` divides `d * q ^ k`, then the complex number
 `d / c` lies in `integralAway q`. -/
@@ -75,13 +74,14 @@ lemma Seesaw.div_mem_integralAway (h_dvd : c ∣ d * q ^ k) : (d / c : ℂ) ∈ 
   exact div_le_one_of_le₀ (mul_le_of_le_one_right (norm_nonneg _) <|
     IsUltrametricDist.norm_natCast_le_one _ _) (norm_nonneg _)
 
-omit [Fact l.Prime] in
 /-- If `l` is coprime to `q`, a finite adelic unitary point that is integral away from `q` is
 integral at the places above `l`. -/
 lemma Seesaw.levelAway_le_integralAbove_of_coprime (hl : l.Coprime q) :
     levelAway E n q ≤ integralAbove n l :=
   -- A place above `l` is not above `q`.
   fun _ hg w hw ↦ hg w (natCast_notMem_of_coprime hl hw)
+
+variable [Fact l.Prime]
 
 /-- Let `E` be a CM field with Weil data, of which only the splitting character `υ` (a Hecke
 character of `E`) is used. For `g` in the finite adelic unitary group `New.Gf E n` of matrices
@@ -486,7 +486,7 @@ lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintyp
     simp [h]]
   simp
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+variable {E n : Type} [Field E] [CMType E]
 
 /-- If `𝔪 ∣ (x)`, the residue ring order is the norm of `𝔪.ideal`, which divides that of `(x)`. -/
 lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E} (hx : x ∈ 𝔪.ideal) :
@@ -494,6 +494,7 @@ lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E}
   rw [ResidueRing, ← absNorm_eq_natCard]
   exact map_dvd absNorm (dvd_span_singleton.2 hx)
 
+variable [Fintype n] [DecidableEq n] in
 /-- Let `𝔪` be a modulus of `E` (a nonzero ideal of `𝓞 E` prime to its conjugate) that divides
 `g q`, for `g` in `𝓞 E` and a natural number `q`. Then the number of vectors over `𝓞 E / 𝔪` divides
 a power of `q` times `N(g) ^ card n`, where `N(g)` is the absolute norm of the ideal `(g)`. -/
@@ -505,7 +506,6 @@ lemma card_residueRing_pi_dvd {g : 𝓞 E} {q : ℕ} (𝔪 : Modulus E) (hg : g 
   rw [card_fun, card_eq_nat_card (α := 𝔪.ResidueRing), pow_mul, ← mul_pow, ← h_norm]
   exact pow_dvd_pow_of_dvd (𝔪.natCard_residueRing_dvd hg) (card n)
 
-omit [Fintype n] [DecidableEq n] in
 /-- Let `𝔪` be a modulus of the CM field `E`, with `𝔪.places` the primes dividing it,
 `𝔪.reduction : Ô → 𝓞 E / 𝔪` the reduction of integral finite adeles and `𝔪.generator` a chosen
 finite idele generating its kernel. Divide a vector `z` of integral finite adeles by `𝔪.generator`,
@@ -535,7 +535,8 @@ lemma star_idem_smul_mem_translations {q : ℕ} (𝔪 : Modulus E) {d : Ô E}
 
 section SchrodingerOp
 
-variable {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E)
+variable [Fintype n] [DecidableEq n] {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ} (V : Space E n s)
+  (𝔪 : Modulus E)
   {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
   (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
   (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
