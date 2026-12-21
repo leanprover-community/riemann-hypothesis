@@ -179,19 +179,19 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     · simp [hd k i h_label]
   obtain hi | hi := units_eq_one_or (ε i)
   · have h_left : fockMatrixCoeff u Q (pderiv i P) = ε i * fockMatrixCoeff u Q (lowerOp ε i P) := by
-      simp [lowerOp, hi]
+      simp [hi]
     rw [h_left, fockMatrixCoeff_lowerOp]
     refine sum_congr rfl fun k _ ↦ ?_
     obtain hk | hk := units_eq_one_or (ε k)
-    · simp [complexLinearPart_apply, raiseOp, hi, hk]
-    · simpa [complexLinearPart_apply, raiseOp, hi, hk] using h_other k
+    · simp [complexLinearPart_apply, hi, hk]
+    · simpa [complexLinearPart_apply, hi, hk] using h_other k
   · have h_left : fockMatrixCoeff u Q (pderiv i P) = -fockMatrixCoeff u Q (raiseOp ε i P) := by
-      simp [raiseOp, hi]
+      simp [hi]
     rw [h_left, fockMatrixCoeff_raiseOp, ← sum_neg_distrib]
     refine sum_congr rfl fun k _ ↦ ?_
     obtain hk | hk := units_eq_one_or (ε k)
-    · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
-    · simp [complexLinearPart_apply, lowerOp, hi, hk]
+    · simpa [complexLinearPart_apply, hi, hk] using h_other k
+    · simp [complexLinearPart_apply, hi, hk]
 
 /-- Let u ∈ U(diag ε) satisfy u_ij = 0 whenever d_i ≠ d_j. Let A = (`New.Fock.complexLinearPart`
 u)⁻¹, where `complexLinearPart u` = P₊ u P₊ + P₋ ū P₋, with P₊ and P₋ the projections onto the

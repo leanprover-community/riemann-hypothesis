@@ -134,9 +134,9 @@ lemma fockInner_X_mul (P Q : MvPolynomial ι ℂ) (i : ι) :
   -- The case `u = 1`, with `P` and `Q` exchanged, of `fockMatrixCoeff_lowerOp` if `ε i = 1` and of
   -- `fockMatrixCoeff_raiseOp` otherwise.
   obtain hε | hε := Int.units_eq_one_or (ε i)
-  · simpa [raiseOp, lowerOp, hε, Matrix.one_apply] using
+  · simpa [hε, Matrix.one_apply] using
       (fockMatrixCoeff_lowerOp (ε := ε) 1 Q P i).symm
-  · simpa [raiseOp, lowerOp, hε, Matrix.one_apply] using
+  · simpa [hε, Matrix.one_apply] using
       (fockMatrixCoeff_raiseOp (ε := ε) 1 Q P i).symm
 
 /-- For polynomials P, Q, the inner product ⟨v_P, v_Q⟩ is the Fischer pairing (P̄(∂)Q)(0), where P̄
@@ -253,7 +253,9 @@ X_b by the signs) takes at 0 the value −1 if a = b has sign −1, and 0 otherw
 entry of 1 − `New.Fock.posProj` ε. -/
 private lemma valueAt_zero_polyVector_glOp_one (a b : ι) :
     valueAt 0 (polyVector ε (glOp ε a b 1)) = -(1 - posProj ε) b a := by
-  aesop (add simp [glOp, raiseOp, lowerOp, realVac, posProj, Matrix.one_apply, diagonal])
+  have ha := Int.units_eq_one_or (ε a)
+  have hb := Int.units_eq_one_or (ε b)
+  aesop (add simp [glOp, realVac, posProj, Matrix.one_apply, diagonal, Pi.single_apply])
 
 /-- The relation `New.Fock.fockMatrixCoeff_raiseOp`, differentiated along a
 curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0. Here `hD` says that ⟨v_Q, D P⟩
@@ -359,12 +361,12 @@ private lemma eq_zero_of_raiseOp_lowerOp_adjoint
   -- sign. So for either sign the moves reduce `P`, and then `Q`, to constants.
   have B_mul_X_right (j : ι) (Q P : MvPolynomial ι ℂ) : B Q (X j * P) = B (pderiv j Q) P := by
     obtain hj | hj := units_eq_one_or (ε j)
-    · simpa [raiseOp, lowerOp, hj, mul_comm] using h_raise j P Q
-    · simpa [raiseOp, lowerOp, hj, mul_comm] using h_lower j P Q
+    · simpa [hj, mul_comm] using h_raise j P Q
+    · simpa [hj, mul_comm] using h_lower j P Q
   have B_mul_X_left (j : ι) (Q P : MvPolynomial ι ℂ) : B (X j * Q) P = B Q (pderiv j P) := by
     obtain hj | hj := units_eq_one_or (ε j)
-    · simpa [raiseOp, lowerOp, hj, mul_comm] using (h_lower j P Q).symm
-    · simpa [raiseOp, lowerOp, hj, mul_comm] using (h_raise j P Q).symm
+    · simpa [hj, mul_comm] using (h_lower j P Q).symm
+    · simpa [hj, mul_comm] using (h_raise j P Q).symm
   exact MvPolynomial.eq_zero_of_X_mul_adjoint_pderiv h_one B_mul_X_left B_mul_X_right
 
 /-- If γ is a curve in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, then

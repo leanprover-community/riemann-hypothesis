@@ -66,14 +66,12 @@ open Matrix Fintype Fock MvPolynomial Finset GlModule
 variable {R C ι : Type}
 
 private theorem oscRaise_eq (η : R → ℤˣ) (a : R) :
-    TauCeti.oscRaise ℂ (fun i ↦ η i = 1) a = raiseOp η a := by
-  ext P
-  by_cases h : η a = 1 <;> simp [raiseOp, h]
+    TauCeti.oscRaise ℂ (fun i ↦ η i = 1) a = raiseOp η a :=
+  (TauCeti.Fock.raiseOp_eq_oscRaise a).symm
 
 private theorem oscLower_eq (η : R → ℤˣ) (a : R) :
-    TauCeti.oscLower ℂ (fun i ↦ η i = 1) a = lowerOp η a := by
-  ext P
-  by_cases h : η a = 1 <;> simp [lowerOp, h]
+    TauCeti.oscLower ℂ (fun i ↦ η i = 1) a = lowerOp η a :=
+  (TauCeti.Fock.lowerOp_eq_oscLower a).symm
 
 /-- The raising operators of the Fock model for the signs `η` commute: `raiseOp η a` is
 multiplication by `X a` if `η a = 1` and `-∂ a` otherwise. -/
@@ -205,9 +203,10 @@ sign when `η i = η j`. Here `raiseOp η i` and `lowerOp η i` are `X i` and `�
 theorem _root_.New.Fock.glOp_neg (η : ι → ℤˣ) (i j : ι) :
     glOp (-η) i j = (if η i = η j then -1 else 1 : ℂ) • (lowerOp η i * raiseOp η j) := by
   -- In each of the four cases of signs both sides are the same product of `X` and `∂`.
+  ext P
   rcases Int.units_eq_one_or (η i) with hi | hi <;>
     rcases Int.units_eq_one_or (η j) with hj | hj <;>
-    simp [raiseOp, lowerOp, hi, hj, glOp]
+    simp [hi, hj, glOp]
 
 /-- The operator by which the matrix unit `E a b` of `gl R` acts on the rows of the variables
 `varEquiv (r, c)`: it is `s • ∑ c, glOp η (varEquiv (a, c)) (varEquiv (b, c)) + γ δ_ab`, where
@@ -338,7 +337,7 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
   have ha : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
   have hb : T.varSign (b, c) = 1 := by
     simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
-  simp [glOp, raiseOp, lowerOp, ha, hb]
+  simp [glOp, ha, hb]
 
 omit [DecidableEq C] [Fintype R] in
 /-- For rows `x` and `z` of the same sign, the matrix unit `E x z` of the row action and the
@@ -559,7 +558,7 @@ theorem oscRows_E_eq_polarization_sub {a b : R} {P : MvPolynomial ι ℂ} (hab :
       if T.varSign (b, c) = 1 then X (T.varEquiv (a, c)) * pderiv (T.varEquiv (b, c)) P
       else -(X (T.varEquiv (b, c)) * pderiv (T.varEquiv (a, c)) P) - if a = b then P else 0 := by
     split_ifs <;>
-      simp [glOp, raiseOp, lowerOp, *]; ring
+      simp [glOp, ← Int.units_ne_iff_eq_neg, *]; ring
   simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarization, vacuumWeight,
     pairSign, units_ne_iff_eq_neg, sum_sub_distrib, DFunLike.ite_apply]
   split_ifs <;> simp [Algebra.smul_def] <;> ring
@@ -625,10 +624,10 @@ theorem glOp_mem_polyDegreeLE {a : ι} {η : ι → ℤˣ} {i j : ℤ} {b : ι} 
   -- `raiseOp η c` changes the degree by `η c` and `lowerOp η c` by `-η c`.
   have h_lower : lowerOp η b P ∈ polyDegreeLE (j - η b) := by
     obtain hb | hb := units_eq_one_or (η b) <;>
-      simp [lowerOp, hb, pderiv_mem_polyDegreeLE hP, X_mul_mem_polyDegreeLE hP]
+      simp [hb, pderiv_mem_polyDegreeLE hP, X_mul_mem_polyDegreeLE hP]
   obtain ha | ha := units_eq_one_or (η a) <;> simp only [ha, Units.val_one, Units.val_neg] at h_deg
-  · simpa [glOp, raiseOp, ha] using X_mul_mem_polyDegreeLE (c := a) (m := i) h_lower (by lia)
-  · simpa [glOp, raiseOp, ha] using pderiv_mem_polyDegreeLE (c := a) (m := i) h_lower (by lia)
+  · simpa [glOp, ha] using X_mul_mem_polyDegreeLE (c := a) (m := i) h_lower (by lia)
+  · simpa [glOp, ha] using pderiv_mem_polyDegreeLE (c := a) (m := i) h_lower (by lia)
 
 /-- The polynomials of degree at most `j` that are orthogonal, for the Fischer inner product, to
 all elements of `G` of degree at most `j`. -/
@@ -668,7 +667,7 @@ private lemma inner_glOp_eq_neg_inner_glOp_swap {a b : R} {c : C} (hab : ε a �
     ⟪Q, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P⟫_ℂ =
       -⟪glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c)) Q, P⟫_ℂ := by
   -- Here the two operators are `-∂ ∂` and `X * X`, and `X` is adjoint to `∂`.
-  simp [glOp, varSign_eq_neg_of_sign_ne (T := T) hab c, hc, raiseOp, lowerOp]
+  simp [glOp, varSign_eq_neg_of_sign_ne (T := T) hab c, hc]
 
 /-- For rows `a` and `b` of opposite sign (`ε a ≠ ε b`), if `T.oscRows.E b a Q ∈ G`, then
 `∑ c : C, glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c)) Q ∈ G`. -/

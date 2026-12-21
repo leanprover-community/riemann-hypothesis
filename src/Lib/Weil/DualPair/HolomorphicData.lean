@@ -151,7 +151,7 @@ private lemma isKHighest_swap_oscRows_of_isJointHighest {γ₀ e₀ : ℤ} (ho :
     grind [units_eq_one_or (s a), units_eq_one_or (s b)]
   have h_second (c : n') : MvPolynomial.pderiv (c, a) (MvPolynomial.pderiv (c, b) P) = 0 :=
     hP.isTermwiseHarmonic_swap a b c hs
-  simp [swap_oscRows_E, pairSign, raiseOp, lowerOp, ne_of_apply_ne s hs, ha, hb, h_second]
+  simp [swap_oscRows_E, pairSign, ne_of_apply_ne s hs, ha, hb, h_second]
 
 /-- The factor representation of `USign s` on the Fock space at a single infinite place,
 twisted by `-e₀`. -/
