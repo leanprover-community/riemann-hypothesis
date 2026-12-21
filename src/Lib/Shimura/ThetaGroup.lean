@@ -512,10 +512,6 @@ lemma pull_eq_of_intertwines {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
 
 end SpanTop
 
-variable (h : IsThetaStructure Lg η hN c)
-
-include h
-
 /-- Let `U : ℤˣ → H → Module.End R (N.H0 R)` satisfy the theta-law coordinate formula
 `U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t))` for a theta structure
 `h : IsThetaStructure Lg η hN c`. If the coordinate sections `coordSection hN` span `N.H0 R`, then
