@@ -42,9 +42,12 @@ namespace New.Exchange
 open RingHom Matrix Pi WeilData SemilocalField Fintype SplitTameChar GeneralLinearGroup
 
 variable {E : Type} [Field E] [CMType E] [WeilData E]
-  {n a b : Type} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
-  {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} (W : Space E n s)
-  (V : Space E a t) (V' : Space E b t') (𝔠 : SplitTameChar E μ)
+  {n a b : Type} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b]
+  {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ}
+
+section LargeSide
+
+variable (W : Space E n s) (V : Space E a t) (𝔠 : SplitTameChar E μ)
 
 /-- The small side: the theta integral over `U(V)`, as a function on `U(W)`, of the datum with real
 part `v` and component `y ↦ Ψ yᵀ`, read in the model at the conjugates of the ramified places of
@@ -119,7 +122,6 @@ lemma pairWeil_inv_localDatum (hn : 2 ∣ card n) (v : PairFock E s t)
   rw [𝔠.readsAt.pairWeil_localDatum_of_mem_supportedOn W V _ _ v hΦ (one_mem _) (inv_mem hk)]
   simp [spaceChar_rankTwist hn, atPlaces_star]
 
-omit [DecidableEq b] in
 /-- Let `𝔠` be a split tame character, with character `ν` of the norm-one ideles and finite set `S`
 of ramified places. Let `rk W = card b + rk V` (`σ`) be even and write `χ` for the character
 `t ↦ ν (t / t̄) |t| ^ (rk W / 2)` at `S` (`localChar`). Let `g ∈ U(W)` be finite, supported at `S`
@@ -158,6 +160,11 @@ lemma thetaLarge_translate_mul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) (v : Pai
       (Submodule.smul_mem _ _ h_trans) hg (one_mem _), h_char,
     div_eq_inv_mul (thetaLarge W V 𝔠 v Φ x), ← h_scalar, ← thetaIntegral_smul, mul_smul]
   simp [k, d, localDatum, atPlaces_star, ← Pi.smul_def, -smul_eq_mul, -localChar_det]
+
+end LargeSide
+
+variable [DecidableEq b] (W : Space E n s) (V : Space E a t) (V' : Space E b t')
+  (𝔠 : SplitTameChar E μ)
 
 /-- By `thetaSmall W V' 𝔠 v' Ψ` is meant the function on `U(W)` that integrates over `[U(V')]` the
 theta kernel of the datum `v'` at the infinite places and `y ↦ Ψ yᵀ` at the conjugates of the
@@ -247,6 +254,22 @@ matched pairs `(Φ, Ψ)` in `sameSectionPairs`. -/
 private noncomputable abbrev sameSectionChar : MulChar (LocProd 𝔠.ramifiedPlaces) ℂ :=
   localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
 
+/-- The linear combination `thetaLarge Φ - c • thetaSmall Ψ` is automorphic whenever `Φ` and `Ψ`
+are Schwartz–Bruhat on matrices of full rank. -/
+private lemma isAutFunction_thetaLarge_sub_smul {v : PairFock E s t} {v' : PairFock E s t'}
+    (hv : IsSchwartzVector v) (hv' : IsSchwartzVector v') (c : ℂ)
+    {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+    {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
+    (hΦ : Φ ∈ schwartzBruhat {x | HasLeftInv xᵀ})
+    (hΨ : Ψ ∈ schwartzBruhat {y | HasLeftInv y}) :
+    IsAutFunction W (thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ) := by
+  -- both theta integrals are automorphic
+  obtain ⟨h_cont, h_inv⟩ : IsAutFunction W (thetaLarge W V 𝔠 v Φ) :=
+    (𝔠.readsAt.isTargetBounded hv hΦ).isAutFunction_thetaIntegral
+  obtain ⟨h_cont', h_inv'⟩ : IsAutFunction W (thetaSmall W V' 𝔠 v' Ψ) :=
+    (𝔠.readsAt.star.isTargetBounded hv' hΨ.transpose_mem_schwartzBruhat).isAutFunction_thetaIntegral
+  exact ⟨by fun_prop, fun γ hγ x ↦ by simp [h_inv γ hγ x, h_inv' γ hγ x]⟩
+
 variable (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
 include hn
 
@@ -313,23 +336,6 @@ section DifferenceLift
 
 variable {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
   (hv' : IsSchwartzVector v') (c : ℂ)
-
-omit hn in
-include hv hv' in
-/-- The linear combination `thetaLarge Φ - c • thetaSmall Ψ` is automorphic whenever `Φ` and `Ψ`
-are Schwartz–Bruhat on matrices of full rank. -/
-private lemma isAutFunction_thetaLarge_sub_smul
-    {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    (hΦ : Φ ∈ schwartzBruhat {x | HasLeftInv xᵀ})
-    (hΨ : Ψ ∈ schwartzBruhat {y | HasLeftInv y}) :
-    IsAutFunction W (thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ) := by
-  -- both theta integrals are automorphic
-  obtain ⟨h_cont, h_inv⟩ : IsAutFunction W (thetaLarge W V 𝔠 v Φ) :=
-    (𝔠.readsAt.isTargetBounded hv hΦ).isAutFunction_thetaIntegral
-  obtain ⟨h_cont', h_inv'⟩ : IsAutFunction W (thetaSmall W V' 𝔠 v' Ψ) :=
-    (𝔠.readsAt.star.isTargetBounded hv' hΨ.transpose_mem_schwartzBruhat).isAutFunction_thetaIntegral
-  exact ⟨by fun_prop, fun γ hγ x ↦ by simp [h_inv γ hγ x, h_inv' γ hγ x]⟩
 
 /-- Translating a same-section pair `(Φ, Ψ)` by `g` supported at `𝔠.ramifiedPlaces` produces another
 same-section pair whose `thetaLarge - c • thetaSmall` difference transforms by
