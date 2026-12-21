@@ -5,9 +5,9 @@ import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Group.CompactOpen
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
+import TauCeti.Topology.ContinuousMap.UltrametricStoneWeierstrass
 import TauCeti.Combinatorics.Additive.FreeIntegers
 import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
-import TauCeti.Topology.ContinuousMap.UltrametricStoneWeierstrass
 import TauCeti.Topology.UniformSpace.UniformConvergence.LinearMap
 public import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
@@ -321,7 +321,7 @@ private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime
   refine mem_uniformClosure.2 fun ε hε ↦ ?_
   obtain ⟨g, hg, h_near⟩ :=
     exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (nablaEvalSpan z v) ⟨φ, hφ⟩ h_local hε
-  refine ⟨g, mapsTo_span (f := FunLike.coeLinearMap k C(X, k)) ?_ hg, (norm_le _ hε.le).mp h_near⟩
+  refine ⟨g, mapsTo_span (f := FunLike.coeLinearMap k _) ?_ hg, (norm_le _ hε.le).mp h_near⟩
   rintro _ ⟨d, F, hF, rfl⟩
   exact ⟨d, F, hF, rfl⟩
 
