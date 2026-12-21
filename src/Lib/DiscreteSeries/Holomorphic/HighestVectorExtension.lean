@@ -920,16 +920,15 @@ private theorem map_haarK_eq_haarProb (ε : n → ℤˣ) :
     ⟨by rw [Measure.map_apply he .univ, Set.preimage_univ, measure_univ]⟩
   exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
 
-/-- Let `o` be injective. Let `F` on a single copy of `U(diag ε)` be continuous and holomorphic of
-weight `w`, with blocks given by `ε` and `w` dominant within the blocks (`w j ≤ w i` whenever
+/-- Let `o` be injective. Let `F` on a single copy of `U(diag ε)` be holomorphic of weight `w`,
+with blocks given by `ε` and `w` dominant within the blocks (`w j ≤ w i` whenever
 `ε i = ε j` and `o i < o j`). Then the integral of `F k * conj (weightMinors w k)` against the Haar
 probability measure `haarK ε` of `K = U(diag ε) ∩ U(n)` is `w.kTypeNormSq * F 1`, where
 `w.kTypeNormSq = ∫ ‖weightMinors w k‖ ^ 2`. A case of Schur's orthogonality relations for `K`:
 integration against `conj (weightMinors w) / w.kTypeNormSq` fixes the highest vectors of weight
 `w`. -/
 theorem integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
-    {w : HCParam ε} (hw : IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε)
-    (_F_cont : Continuous F) :
+    {w : HCParam ε} (hw : IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) :
     ∫ k : maxCompactU ε, F (fun _ : Unit ↦ k) * conj (weightMinors w k) ∂haarK ε =
       w.kTypeNormSq * F 1 := by
   let e := maxCompactUEquivTauCeti ε

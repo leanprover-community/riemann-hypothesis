@@ -126,7 +126,7 @@ theorem HCParam.IsKHighest.integral_conj_weightMinors_mul {h : ℕ} {ν : HCPara
     simpa using isHolOfWeight_coeffMap h_gap.neg.1 (fun _ : Unit ↦ by simpa using hv_highest)
       (fun _ ↦ hd.isCoeffMap φ) (.mkPiAlgebra ℂ Unit ℂ) fun _ ↦ h_cont
   simpa [mul_comm] using
-    h_hol.integral_mul_conj_weightMinors h_gap.neg.1 hν ((h_cont v).comp (continuous_apply ()))
+    h_hol.integral_mul_conj_weightMinors h_gap.neg.1 hν
 
 include hu hf in
 /-- If `π` is a representation as in `New.IsUnitaryRep` of growth exponent `A` and
