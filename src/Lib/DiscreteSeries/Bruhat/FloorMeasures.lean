@@ -8,6 +8,7 @@ import Mathlib.CategoryTheory.Countable
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.MeasureTheory.Group.Convolution.Ordered
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
@@ -830,14 +831,13 @@ def ascConv : ℕ → Measure T.G
   | 0 => dirac 1
   | j + 1 => ascConv j ∗ₘ σ j
 
+omit [TopologicalSpace A] P [∀ l, SFinite (σ l)] in
+/-- Descending floor convolution has the same recursion as ordered convolution of measures. -/
+private lemma descConv_eq_ordered (a i : ℕ) : descConv σ a i = TauCeti.descConv σ a i := by
+  induction i generalizing a <;> simp [descConv, *]
+
 instance (a i : ℕ) : SFinite (descConv σ a i) := by
-  induction i generalizing a with
-  | zero =>
-    have h1 : IsFiniteMeasure (dirac (1 : T.G)) := ⟨by simp⟩
-    exact @instSFiniteOfSigmaFinite _ _ _ h1.toSigmaFinite
-  | succ i ih =>
-    have : SFinite (descConv σ (a + 1) i) := ih (a + 1)
-    exact Measure.sfinite_mconv_of_sfinite (descConv σ (a + 1) i) (σ a)
+  simpa only [descConv_eq_ordered] using TauCeti.sfinite_descConv σ a i
 
 instance : SFinite (ascConv σ j) := by fun_induction ascConv <;> infer_instance
 
@@ -890,13 +890,11 @@ convolution. -/
 lemma mconv_comm_of_ae (h : ∀ᵐ s : T.G ∂μ, dirac s ∗ₘ ν = ν ∗ₘ dirac s) : μ ∗ₘ ν = ν ∗ₘ μ := by
   exact Measure.mconv_comm_of_ae_dirac_comm h
 
+omit [∀ l, SFinite (σ l)] in
 /-- A descending convolution of `i + j` terms splits after the first `i` indices. -/
 lemma descConv_add (i j a : ℕ) :
     descConv σ a (i + j) = descConv σ (a + i) j ∗ₘ descConv σ a i := by
-  fun_induction descConv σ a i with
-  | case1 a => simp
-  | case2 a i ih =>
-    rw [Nat.succ_add, descConv, ih, mconv_assoc, Nat.succ_add, Nat.add_succ a i]
+  simpa only [descConv_eq_ordered] using TauCeti.descConv_add σ a i j
 
 /-- A descending convolution starting at `0` gains its next term `σ i` on the left. -/
 lemma descConv_succ (i : ℕ) : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i := by
