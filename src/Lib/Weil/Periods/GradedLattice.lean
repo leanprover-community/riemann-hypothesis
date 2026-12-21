@@ -48,7 +48,7 @@ namespace New
 
 section DegreeZeroPart
 
-variable {R ι ι' ι'' : Type*} [CommRing R] {w : ι → ℤ} {w' : ι' → ℤ} {w'' : ι'' → ℤ}
+variable {R ι ι' ι'' : Type*} [Ring R] {w : ι → ℤ} {w' : ι' → ℤ} {w'' : ι'' → ℤ}
 
 /-- The part of degree `0` of a matrix `A`, for weights `w'` on the rows and `w` on the columns:
 the entries `(i, k)` with `w' i = w k` are kept and the others are replaced by `0`. -/
@@ -92,9 +92,9 @@ lemma degreeZeroPart_mul [Fintype ι'] {A : Matrix ι'' ι' R} {B : Matrix ι' �
     grind [HasDegreeGe, degreeZeroPart_apply]
   simp [degreeZeroPart_apply (A * B), Matrix.mul_apply, ← h_term]
 
-/-- For weights `w` on a finite index type `ι` and matrices `b`, `n`, `d'` over a commutative ring
-`R`, suppose `b` and `d'` have degree at least `0` (their `(i, k)` entries vanish whenever
-`w i < w k`), `n - 1` has degree at least `1` (its `(i, k)` entries vanish whenever `w i ≤ w k`),
+/-- For weights `w` on a finite index type `ι` and matrices `b`, `n`, `d'` over a ring `R`,
+suppose `b` and `d'` have degree at least `0` (their `(i, k)` entries vanish whenever `w i < w k`),
+`n - 1` has degree at least `1` (its `(i, k)` entries vanish whenever `w i ≤ w k`),
 and the degree-`0` part of `b` times `d'` equals `1`. Then `b * n * d' - 1` has degree at least
 `1`. -/
 private lemma hasDegreeGe_mul_mul_sub_one [Fintype ι] [DecidableEq ι] {b n d' : Matrix ι ι R}
@@ -110,9 +110,10 @@ private lemma hasDegreeGe_mul_mul_sub_one [Fintype ι] [DecidableEq ι] {b n d' 
   intro i k h_lt
   rw [h_eq, Matrix.add_apply, h_left i k h_lt, h_right i k h_lt, add_zero]
 
+omit [Ring R] in
 /-- If all entries of `A` lie in the subring `O`, then so do those of its part of degree `0`. -/
-lemma IsIntMatrix.degreeZeroPart {O : Subring R} {A : Matrix ι' ι R} (hA : IsIntMatrix O A) :
-    IsIntMatrix O (degreeZeroPart w' w A) :=
+lemma IsIntMatrix.degreeZeroPart {R : Type*} [CommRing R] {O : Subring R} {A : Matrix ι' ι R}
+    (hA : IsIntMatrix O A) : IsIntMatrix O (degreeZeroPart w' w A) :=
   fun i k ↦ by simp [degreeZeroPart_apply, ite_mem, hA i k]
 
 variable [StarRing R]
