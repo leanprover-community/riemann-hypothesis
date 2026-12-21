@@ -516,22 +516,6 @@ instance : FaithfulSMul ℤ_[p] (WittVector p k) := by
   simpa [faithfulSMul_iff_algebraMap_injective, algebraMap_toAlgebra] using
     map_injective _ (castHom_injective k)
 
-/-- Let c ∈ A_inf with θ(c) = 0, and let c₀ ∈ O^♭ be its reduction modulo p. If c₀^♯ divides p
-in the integers of C_p, then c generates the kernel of θ. -/
-lemma dvd_of_theta_eq_zero_of_untilt_dvd (hc : theta c = 0)
-    (hc_dvd : (constantCoeff c).untilt ∣ (p : OC)) (ha : theta a = 0) :
-    c ∣ a := by
-  -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `ker θ`, saturated for `p` as `p ≠ 0` in
-  -- the domain `OC`.
-  have h_sat : ∀ x : Ainf, (p : Ainf) * x ∈ ker theta → x ∈ ker theta := by simp [ne p]
-  refine dvd_of_mem_of_constantCoeff_dvd (I := ker theta) (mem_ker.mpr hc) h_sat
-    (fun x hx ↦ ?_) a ha
-  -- modulo `p`, `θ x` is the untilt of the reduction of `x`, and `θ x = 0`
-  have h_dvd : ↑p ∣ (constantCoeff x).untilt := by
-    simp [← Quotient.eq_zero_iff_dvd, ← mk_fontaineTheta, mem_ker.mp hx]
-  -- divisibility in `O^♭` can be read on the untilts
-  exact PreTilt.untilt_dvd_untilt_iff.mp (hc_dvd.trans h_dvd)
-
 /-- `A_inf = W(O^♭)` acts faithfully on `W(C^♭)`, as `O^♭` embeds in its fraction field `C^♭`. -/
 instance : FaithfulSMul Ainf WittCFlat := by
   simpa [faithfulSMul_iff_algebraMap_injective, algebraMap_toAlgebra] using

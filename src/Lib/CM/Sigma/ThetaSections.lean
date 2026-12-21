@@ -466,27 +466,6 @@ lemma multiplier_quadGen_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen
     grind [conj_quadGen, quadGen_mul_t_notMem]
   rw [multiplier_eq_neg_sigmaSign _ (h_mul hz), sigmaSign, ite_eq_right h_notMem, neg_neg]
 
-/-- Let d be a prime ≡ 7 mod 8, ω = (1 + √−d)/2 and t the point of order two of C. If `z` is `ω` or
-`ω̄` and `2 x ∈ Λ`, then `z x` or `z (x - t)` lies in `Λ`. -/
-lemma mul_mem_or_mul_sub_t_mem (hz_quadGen : z = quadGen d ∨ z = conj (quadGen d)) (x : ℂ)
-    (hx : x + x ∈ C.Λ) : z * x ∈ C.Λ ∨ z * (x - C.t) ∈ C.Λ := by
-  -- If neither lay in `Λ`, put `e l = exp (2πi E(l, t))`. Each of `2zx`, `2zt`, `2z(x - t)` has its
-  -- half outside `Λ` and `multiplier = 1`, so `e = -1` on all three; but `e` is a character.
-  by_contra! ⟨hzx, hzxt⟩
-  have hzt : z * C.t ∉ C.Λ := by grind [C.quadGen_mul_t_notMem]
-  let e (l : ℂ) : ℂ := C.hermitianForm.riemannPhase l C.t
-  have e_eq (y : ℂ) (hy : y + y ∈ C.Λ) (hzy : z * y ∉ C.Λ) : e (z * (y + y)) = -1 := by
-    have hχ : C.multiplier (z * (y + y)) = 1 := C.multiplier_quadGen_mul hz_quadGen hy
-    rw [multiplier, sigmaSign, ite_eq_right (by grind)] at hχ
-    linear_combination -hχ
-  have hxt : x - C.t + (x - C.t) ∈ C.Λ := by
-    simpa only [sub_add_sub_comm] using sub_mem hx C.two_t_mem
-  have h_split : e (z * (x + x)) = e (z * (x - C.t + (x - C.t))) * e (z * (C.t + C.t)) := by
-    rw [show z * (x + x) = z * (x - C.t + (x - C.t)) + z * (C.t + C.t) by ring]
-    simp [e, mul_add, exp_add]
-  rw [e_eq x hx hzx, e_eq _ hxt hzxt, e_eq _ C.two_t_mem hzt] at h_split
-  norm_num at h_split
-
 /-- Let d be a prime ≡ 7 mod 8. For z in Λ, the multiplier χ(z) is the canonical one
 `New.ThetaTori.canonicalMultiplier` for multiplication by ω̄, that is χ(z) = exp(πi E(ω̄z, z)), with
 ω = (1 + √−d)/2 and E the Riemann form of H. The linear map z ↦ ω̄z is written as ω̄ times the
