@@ -38,7 +38,6 @@ def main (args : List String) : IO UInt32 := do
         imports := imports.push { module := m }
       else
         missing := missing.push m
-  -- The main theorems and their statements, which docstrings also cite.
   for m in [`Statements, `Main] do
     if ← (← findOLean m).pathExists then
       imports := imports.push { module := m }
