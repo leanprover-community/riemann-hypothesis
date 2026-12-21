@@ -342,6 +342,40 @@ lemma floorQuadricMeasure_castSucc_eq_map (a : Fin 𝔰.ϱ) :
   rw [← h_zero]
   exact (F.isDisintegration_floorVolume _ h_vol).unique h_dis
 
+omit [IsHermitianUnit T.splitGram] in
+/-- For a unit `t`, a vector `u` on floors above `a` and skew `β`, scaling the higher-floor
+coordinate by `t` scales the Hermitian form `h(u, u)` by `t̄ t`, so the chart point
+`flatChart (upperGram (a + 1)) 0 ((t, t • u), β)` simplifies to
+`![(β - element * h(u, u)) * t, t] ⊕ᵥ t • u`. -/
+private lemma flatChart_upperGram_eq (a : Fin 𝔰.ϱ) (t : Aˣ)
+    (u : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) (β : skewAdjoint A) :
+    flatChart (upperGram (T := T) (a + 1)) 0 ((t, t.val • u), β) =
+      ![(β - element * (star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u)) * t, t] ⊕ᵥ t.val • u := by
+  set c : A := star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u with hc
+  have h_cancel : Ring.inverse (star t.val) * star t.val = 1 :=
+    Ring.inverse_mul_cancel _ t.isUnit.star
+  have h_scale : star (t.val • u) ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ t.val • u =
+      star t.val * (t * c) := by
+    simp [mulVec_smul, hc, mul_left_comm]
+  rw [flatChart, h_scale]
+  congr 2
+  rw [ZeroMemClass.coe_zero]
+  linear_combination (-element * t * c) * h_cancel
+
+omit [StarRing A] [TopologicalSpace A] [MeasureSpace A] P in
+/-- Applying `inclMatrix A (floorIndexEnum a)` to `![x, y] ⊕ᵥ w` places `x` on the floor-`a`
+basis vector `.inl a`, `y` on `eStar a`, and extends `w` by zero on floors above `a`. -/
+private lemma inclMatrix_floorIndexEnum_mulVec (a : Fin 𝔰.ϱ) (x y : A)
+    (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) :
+    inclMatrix A (floorIndexEnum a) *ᵥ (![x, y] ⊕ᵥ w) =
+      Pi.single (eStar a) y + inclMatrix A Subtype.val *ᵥ w + x • Pi.single (.inl a) 1 := by
+  rw [floorIndexEnum, inclMatrix_sumElim_mulVec, add_right_comm _ (inclMatrix A Subtype.val *ᵥ w)]
+  refine congrArg (· + inclMatrix A Subtype.val *ᵥ w) ?_
+  ext i
+  rw [mulVec_apply_eq_sum, Fin.sum_univ_two]
+  by_cases h : i = .inl a <;>
+    simp [inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
+
 /-- Let a < ϱ, let t be a unit, u a vector on the floors above a and β skew. The point ((t, t u), β)
 of the chart `flatChart` of the quadric h(v, v) = 0 for a hyperbolic plane plus `upperGram (a + 1)`
 is sent by `inclMatrix A (floorIndexEnum a)` to the image of e_a under the product of the Heisenberg
@@ -356,34 +390,13 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
       Pi.single (eStar a) t.val := by
     ext i
     simp [floorWeyl, weylOn, level, ← Pi.single_apply, col_apply']
-  -- `c = h(u, u)`, written with the Gram matrix of the higher floors or after extension by zero
-  set c : A := star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u with hc
+  -- `h(u, u)` written with `upperGram (a + 1)` agrees with the ambient form after extension by zero
   have h_form : star (inclMatrix A Subtype.val *ᵥ u) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ u
-      = c := by
-    rw [hc, upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, Matrix.star_mulVec_dotProduct,
+      = star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u := by
+    rw [upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, Matrix.star_mulVec_dotProduct,
       mulVec_mulVec, mulVec_mulVec]
-  -- the coordinates of the chart point, where `h(t u, t u) = t̄ t c`
-  have h_chart : flatChart (upperGram (T := T) (a + 1)) 0 ((t, t.val • u), β) =
-      ![(β - element * c) * t, t] ⊕ᵥ t.val • u := by
-    have h_cancel : Ring.inverse (star t.val) * star t.val = 1 :=
-      Ring.inverse_mul_cancel _ t.isUnit.star
-    have h_scale : star (t.val • u) ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ t.val • u =
-        star t.val * (t * c) := by
-      simp [mulVec_smul, hc, mul_left_comm]
-    rw [flatChart, h_scale]
-    congr 2
-    rw [ZeroMemClass.coe_zero]
-    linear_combination (-element * t * c) * h_cancel
-  have h_incl (x y : A) (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) :
-      inclMatrix A (floorIndexEnum a) *ᵥ (![x, y] ⊕ᵥ w) =
-        Pi.single (eStar a) y + inclMatrix A Subtype.val *ᵥ w + x • Pi.single (.inl a) 1 := by
-    rw [floorIndexEnum, inclMatrix_sumElim_mulVec, add_right_comm _ (inclMatrix A Subtype.val *ᵥ w)]
-    refine congrArg (· + inclMatrix A Subtype.val *ᵥ w) ?_
-    ext i
-    rw [mulVec_apply_eq_sum, Fin.sum_univ_two]
-    by_cases h : i = .inl a <;>
-      simp [inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
-  rw [h_chart, h_incl, mulVec_smul, h_weyl, heisenbergElem_mulVec, h_form]
+  rw [flatChart_upperGram_eq, inclMatrix_floorIndexEnum_mulVec, mulVec_smul, h_weyl,
+    heisenbergElem_mulVec, h_form]
   simp [inclMatrix_val_mulVec, ↓splitGram_col]
 
 /-- On the fiber over a unit `t : Aˣ` at floor `a < ϱ`, inverting `heisenbergElem a (u, β)` maps
