@@ -22,8 +22,7 @@ valuation of some element. For a rational number `ρ ≥ 0`, called the radius, 
 * `New.Selmer.gaussVal`, `New.Selmer.gaussVal_le_eval`: `v(g(y)) ≥ v_ρ(g)` if `v(y) ≥ ρ`.
 * `New.Selmer.exists_forall_ellVal_eval_eq_gaussVal`: for finitely many polynomials equality holds
   at one such point.
-* `New.Selmer.gaussVal_mul`, `New.Selmer.gaussVal_eq_add_sum_roots`: `v_ρ` is additive on products,
-  and it is given by `v₀(g)` and the valuations of the integral roots.
+* `New.Selmer.gaussVal_mul`: `v_ρ` is additive on products.
 * `New.Selmer.exists_one_add_pow_eq`: a solution of `(1 + x') ^ j = 1 + x` of large valuation.
 * `New.Selmer.le_ellVal_geom_sum`, `New.Selmer.ellVal_pow_sub_one_le`: bounds for the valuations of
   geometric sums of elements near `1` and of `ζ ^ j - 1` for roots of unity `ζ` of `ℓ`-power order.
@@ -256,100 +255,11 @@ lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
     gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) := by
   induction s using Finset.cons_induction <;> simp [gaussVal_one, gaussVal_mul, *]
 
-/-! ### The Gauss valuation and the roots -/
-
 /-- For one integral polynomial `f` there is an integral point `y` with `v(y) ≥ ρ` at which
 `v(f(y))` is the Gauss valuation `v_ρ(f)`. -/
 lemma exists_ellVal_eval_eq_gaussVal (ρ : ℚ≥0) (f : (intQpBar ℓ)[X]) :
     ∃ y : intQpBar ℓ, (ρ : ℝ≥0) ≤ ellVal y.val ∧ ellVal (f.eval y).val = gaussVal ρ f := by
   simpa using exists_forall_ellVal_eval_eq_gaussVal ρ fun _ : Unit ↦ f
-
-/-- For an integral element `α` the Gauss valuation of radius `ρ` of the linear polynomial `Y - α`
-is `min(v(α), ρ)`, where `v = ellVal`: evaluation at `0` and the leading coefficient
-give `≤`, and a generic point gives `≥`. -/
-lemma gaussVal_X_sub_C (α : intQpBar ℓ) :
-    gaussVal ρ (X - C α : (intQpBar ℓ)[X]) = min (ellVal α.val) (ρ : ℝ≥0) := by
-  refine le_antisymm (le_min ?_ ?_) ?_
-  · have h_eval : (X - C α : (intQpBar ℓ)[X]).eval 0 = -α := by simp
-    rw [← ellVal_neg α, ← h_eval]
-    exact gaussVal_le_eval_zero (X - C α)
-  · simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) (g := X - C α) (d := 1) (by simp)
-  · obtain ⟨y, hy, h_eq⟩ := exists_ellVal_eval_eq_gaussVal ρ (X - C α : (intQpBar ℓ)[X])
-    calc min (ellVal α.val) (ρ : ℝ≥0) ≤ min (ellVal y.val) (ellVal α.val) :=
-          (min_comm _ _).trans_le (min_le_min_right _ hy)
-      _ ≤ ellVal (y - α).val := min_ellVal_le_ellVal_sub y α
-      _ = gaussVal ρ (X - C α) := by rw [← h_eq, eval_sub, eval_X, eval_C]
-
-/-- For a prime `ℓ`, a radius `ρ ≥ 0` and a multiset `R` of integral elements (elements of the
-valuation ring `intQpBar ℓ` of ℚ̄_ℓ), the Gauss valuation `gaussVal ρ` of `∏ (Y - α)` is
-`∑ min(v(α), ρ)`, both over `α` in `R`. Here `v = ellVal` is the ℓ-adic valuation normalised by
-`v(ℓ) = 1`, and `gaussVal ρ g` is the least of `v(y_i) + ρ i` over the coefficients `y_i` of `g`. -/
-lemma gaussVal_prod_X_sub_C (R : Multiset (intQpBar ℓ)) :
-    gaussVal ρ (R.map fun α : intQpBar ℓ ↦ X - C α).prod =
-      (R.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
-  induction R using Multiset.induction_on with
-  | empty => simp [gaussVal_one]
-  | cons α R ih => simp [gaussVal_mul, ih, gaussVal_X_sub_C]
-
-/-- An integral polynomial `q` without integral roots has the same valuation `ellVal` at all
-integral points: if `q ≠ 0`, each root `β` in `ℚ̄_ℓ` has `‖β‖ > 1`, so `‖y - β‖ = ‖β‖` for integral
-`y`. -/
-lemma ellVal_eval_eq_of_roots_eq_zero {q : (intQpBar ℓ)[X]} (hq : q.roots = 0)
-    (y y' : intQpBar ℓ) : ellVal (q.eval y).val = ellVal (q.eval y').val := by
-  obtain rfl | hq₀ := eq_or_ne q 0
-  · simp
-  let Q : (PadicAlgCl ℓ)[X] := q.map (algebraMap (intQpBar ℓ) (PadicAlgCl ℓ))
-  have h_eval (z : intQpBar ℓ) : (q.eval z).val = Q.eval z.val :=
-    (eval_map_apply (algebraMap (intQpBar ℓ) (PadicAlgCl ℓ)) z).symm
-  have h_large (β : PadicAlgCl ℓ) (hβ : β ∈ Q.roots) : 1 < ‖β‖ := by
-    by_contra! h_int
-    -- otherwise `β` is an integral root of `q`
-    let b : intQpBar ℓ := ⟨β, h_int⟩
-    have h_root : b ∈ q.roots :=
-      (mem_roots hq₀).2 (Subtype.ext ((h_eval b).trans (isRoot_of_mem_roots hβ)))
-    simp [hq] at h_root
-  have h_sub (z : intQpBar ℓ) (β : PadicAlgCl ℓ) (hβ : β ∈ Q.roots) : ‖z.val - β‖ = ‖β‖ := by
-    have h_lt : ‖z.val‖ < ‖-β‖ := (norm_coe_le_one z).trans_lt (by simpa using h_large β hβ)
-    rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_lt.ne,
-      max_eq_right h_lt.le, norm_neg]
-  have h_norm (z : intQpBar ℓ) : ‖(q.eval z).val‖ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod :=
-    calc ‖(q.eval z).val‖ =
-        ‖Q.leadingCoeff‖ * (Q.roots.map fun β ↦ ‖z.val - β‖).prod := by
-          simpa [h_eval, aeval_def] using
-            Period.norm_aeval_eq_mul_prod_norm_sub (IsAlgClosed.splits Q) z.val
-      _ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod := by rw [Multiset.map_congr rfl (h_sub z)]
-  exact ellVal_congr_norm ((h_norm y).trans (h_norm y').symm)
-
-section IntegralRoots
-
-variable (g : (intQpBar ℓ)[X])
-
-/-- An integral polynomial `g` is `q ∏ (Y - α)` over its integral roots `α` with multiplicity,
-where `v(q(y)) = v₀(g)` at all integral points `y`. Here `v` is the valuation `ellVal` and `v₀`
-the Gauss valuation of radius `0`. -/
-lemma exists_eq_mul_prod_roots :
-    ∃ q : (intQpBar ℓ)[X],
-      g = q * (g.roots.map fun α : intQpBar ℓ ↦ X - C α).prod ∧
-      ∀ y : intQpBar ℓ, ellVal (q.eval y).val = gaussVal 0 g := by
-  obtain ⟨q, h_eq, -, hq⟩ := g.exists_prod_multiset_X_sub_C_mul
-  refine ⟨q, by rw [mul_comm, h_eq], fun y ↦ ?_⟩
-  obtain ⟨z, -, hz⟩ := exists_ellVal_eval_eq_gaussVal 0 q
-  have h_prod : gaussVal 0 (g.roots.map fun α ↦ X - C α).prod = 0 := by
-    simp [gaussVal_prod_X_sub_C, min_eq_right zero_le]
-  rw [ellVal_eval_eq_of_roots_eq_zero hq y z, hz, ← h_eq, gaussVal_mul, h_prod, zero_add]
-
-/-- The Gauss valuation `v_ρ(g)` of radius `ρ`, the least of the `v(y_i) + ρ i` for the coefficients
-`y_i` of `g`, is `v₀(g) + ∑ min(v(α), ρ)`: the sum is over the integral roots `α` of `g` with
-multiplicity, `v` is the valuation `ellVal` and `v₀` the Gauss valuation of radius `0`. -/
-theorem gaussVal_eq_add_sum_roots :
-    gaussVal ρ g =
-      gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
-  obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
-  obtain ⟨y, -, hy⟩ := exists_ellVal_eval_eq_gaussVal ρ q
-  have h_const : gaussVal ρ q = gaussVal 0 g := hy.symm.trans (hq y)
-  conv_lhs => rw [h_eq, gaussVal_mul, gaussVal_prod_X_sub_C, h_const]
-
-end IntegralRoots
 
 /-! ### Powers of elements near `1`, geometric sums and roots of unity -/
 
