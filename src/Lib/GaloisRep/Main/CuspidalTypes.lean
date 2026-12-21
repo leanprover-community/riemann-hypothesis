@@ -456,6 +456,40 @@ lemma jump_eq_zero_of_jump_eq_zero_of_trace_eq_one
       sum_piMatrixUnit]
   simp only [← v_eq, map_sum, ψ_I, Finset.sum_const_zero, LinearMap.zero_apply]
 
+/-- If `σ` is continuous and trace-nondegenerate with `trace (σ g) = ∑ τ, trace ((ρ τ).rep g)` for
+continuous `ρ τ`, and each `ρ τ` satisfies
+`IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P`, then `σ` itself satisfies
+`IsSphericalAbove σ OccursIn J w P`. -/
+private lemma isSphericalAbove_of_trace_eq_sum
+    [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m]
+    {ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ} (ρ_cont : ∀ τ : E →+* ℂ, Continuous (ρ τ).rep)
+    {σ : GalRep ℓ E m} (σ_cont : Continuous σ) (σ_ss : IsTraceNondeg σ)
+    (σ_trace : ∀ g : Gal(Ω/E), (σ g).val.trace = ∑ τ : E →+* ℂ, ((ρ τ).rep g).val.trace)
+    {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
+    (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
+    IsSphericalAbove σ OccursIn J w P := by
+  classical
+  intro A hA
+  -- The clauses for each `ρ τ` at `A`.
+  have hρ_at (τ : E →+* ℂ) :
+      IsGoodAt (ρ τ).rep A ∧
+      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
+      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
+    h_spherical τ hA
+  choose hρ_good hρ_jumps hρ_poly using hρ_at
+  -- The trace sum gives a constant trace limit. An element of `J τ` is a jump of `ρ τ`,
+  -- so the sum of the multiplicities is nonzero.
+  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
+    .of_trace_eq_sum σ_cont σ_ss ρ_cont hρ_good (by simpa using σ_trace)
+  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), -⟩ :=
+    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
+    fun τ u x n h_occ _ hu_count _ ↦ by
+      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
+      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
+      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
+      exact h_occ () τ h_count_ne hx_zero
+  exact ⟨σ_good, σ_jump, fun s hs ↦ σ_limit.polyKillsAt_of_forall fun _ τ ↦ hρ_poly τ s hs⟩
+
 /-- For a prime `ℓ`, a number field `E` embedded in `ℂ`, a finite index type `m`, a natural number
 `b`, and positive integers `d : Fin b → ℕ`, let `ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ` be a family of
 continuous representations and let `σ : GalRep ℓ E m` be a continuous representation with
@@ -487,28 +521,11 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
     {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
     (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
     IsSphericalAbove (piMatrixRep f' s) OccursIn J w P := by
-  classical
   let r := piMatrixRep f' s
   -- Fix a place `A` over `w`.
   intro A hA
-  -- The clauses for each `ρ τ` at `A`.
-  have hρ_at (τ : E →+* ℂ) :
-      IsGoodAt (ρ τ).rep A ∧
-      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
-      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
-    h_spherical τ hA
-  choose hρ_good hρ_jumps hρ_poly using hρ_at
-  -- The trace sum gives a constant trace limit. An element of `J τ` is a jump of `ρ τ`,
-  -- so the sum of the multiplicities is nonzero.
-  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
-    .of_trace_eq_sum σ_cont σ_ss ρ_cont hρ_good (by simpa using σ_trace)
-  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), -⟩ :=
-    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
-    fun τ u x n h_occ _ hu_count _ ↦ by
-      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
-      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
-      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
-      exact h_occ () τ h_count_ne hx_zero
+  obtain ⟨σ_good, σ_jump, σ_poly⟩ :=
+    isSphericalAbove_of_trace_eq_sum ρ_cont σ_cont σ_ss σ_trace h_spherical hA
   -- Finite type and killing polynomials pass to the retract `r`.
   obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
     local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
@@ -522,7 +539,7 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
   · -- A jump of `σ` is a jump of its retract `r`.
     intro L γ g hg u hu
     exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
-  · exact r_poly s _ (σ_limit.polyKillsAt_of_forall fun _ τ ↦ hρ_poly τ s hs)
+  · exact r_poly s _ (σ_poly s hs)
 
 /-- Suppose that for each embedding `τ` there is a continuous `ρ` which, at `F`-almost all places
 `w`, is unramified or crystalline, has every member of `J τ` among its jumps at `τ`, and has
