@@ -87,6 +87,13 @@ class IsBaseAdapted {E : Type} [Field E] [CMType E] {n m p : Type} [Fintype n]
   at the finite places. -/
   isOrthoIntegral : IsOrthoIntegral ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic)
 
+/-- The adelic frame matrix `(lAdelic, kAdelic, iAdelic)` of a splitting `D` of `V'` over `V`. -/
+private noncomputable abbrev adelicFrame {E : Type*} [Field E] [CMType E] {n m p : Type*}
+    [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
+    {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p) :
+    Matrix m ((p ⊕ p) ⊕ n) (𝔸 E) :=
+  (D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic
+
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n : Type} (p : Type) [Fintype n]
   [DecidableEq n] [Fintype p] [DecidableEq p] {s : n → ℤˣ} (V : Space E n s)
 
@@ -174,7 +181,7 @@ multiplied on the right by the diagonal sign matrix `stdForm E (1 ⊕ᵥ (fun x 
 fun x ↦ s x.2)`, where `F = (A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic`. -/
 private lemma frameAt_homSource_eq_submatrix_mul {E : Type} [Field E] [CMType E]
     {W : Space E n s} {W' : Space E n' s'} (A : W'.Splitting W p) (T : Space E r t) :
-    let F : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E) := (A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic
+    let F : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E) := adelicFrame A
     let e : ((r × p) ⊕ (r × p)) ⊕ (r × n) → r × ((p ⊕ p) ⊕ n) :=
       (prodSumDistrib r (p ⊕ p) n).symm ∘ Sum.map (prodSumDistrib r p p).symm id
     let ε : ((r × p) ⊕ (r × p)) ⊕ (r × n) → ℤˣ :=
@@ -206,8 +213,7 @@ lemma isAdapted_homSource [h : IsBaseAdapted A] :
   -- Up to signs on rows and columns and a reordering of the columns, the frame of the induced
   -- splitting is `1 ⊗ₖ Fᴴᵀ`, where `F` is the frame of `A`.
   have h_kron : IsOrthoIntegral
-      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ
-        ((A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E))ᴴᵀ) :=
+      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ (adelicFrame A)ᴴᵀ) :=
     .mul (.of_stdForm fun x : r × n' ↦ s' x.2) (.kronecker .one h.isOrthoIntegral)
   change IsOrthoIntegral ((A.homSource T).frameAt 1 (adaptedHomBasis p T))
   exact h_kron.of_eq_submatrix_mul _ (.of_stdForm _) (frameAt_homSource_eq_submatrix_mul A T)
@@ -328,9 +334,7 @@ private lemma isBaseAdapted_stageSplitting (e : n₁ ⊕ q ≃ p) :
   have h_C : IsOrthoIntegral C := .block_diag .one
     (isOrthoIntegral_hyperbolicSpace.left.block_diag .one)
   have h_frame :
-      ((stageSplitting D e).lAdelic.fromCols (stageSplitting D e).kAdelic).fromCols
-        (stageSplitting D e).iAdelic =
-      ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic).submatrix id (stageColEquiv e) * C := by
+      adelicFrame (stageSplitting D e) = (adelicFrame D).submatrix id (stageColEquiv e) * C := by
     simp [← ext_iff, Matrix.mul_apply, stageColEquiv, stageSplitting, C, sum, splittingOfGram,
       toCols₁, toCols₂, lAdelic, hyperbolicSum, kAdelic, iAdelic, ratMap, Matrix.one_apply]
   exact ⟨hD.isOrthoIntegral.of_eq_submatrix_mul (stageColEquiv e) h_C h_frame⟩
