@@ -3,6 +3,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.CategoryTheory.Sites.LocalSite
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Order.Zorn
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Lib.Cohomology.Etale.EllAdicCohomology
@@ -182,29 +183,6 @@ lemma TestCohomology.mayer_vietoris_injective (hUW : U ≤ W) (hVW : V ≤ W)
   subst hT
   exact mayer_vietoris_injective_of_sub_surjective hUW hVW h_dense n
 
-/-- Downward induction by Zorn's lemma. Let `P` be a property of the elements above `a`. If every
-nonempty chain of counterexamples has an upper bound that is a counterexample, and `P` holds at `m`
-as soon as it holds strictly above `m`, then `P` holds everywhere above `a`. -/
-lemma forall_gt_of_chain_counterexample {α : Type*} [PartialOrder α] {a : α}
-    {P : ∀ b : α, a < b → Prop}
-    (h_chain : ∀ c : Set α,
-      (∀ b ∈ c, ∃ h : a < b, ¬P b h) →
-      IsChain (· ≤ ·) c → c.Nonempty →
-      ∃ (m : α) (h : a < m), ¬P m h ∧ ∀ b ∈ c, b ≤ m)
-    (h_step : ∀ (m : α) (h : a < m), (∀ (b : α) (hb : m < b), P b (h.trans hb)) → P m h) (b : α)
-    (hb : a < b) :
-    P b hb := by
-  by_contra h_fail
-  -- A maximal counterexample `m` contradicts `h_step`.
-  obtain ⟨m, -, h_max⟩ : ∃ m : α, b ≤ m ∧ Maximal (· ∈ {b : α | ∃ h : a < b, ¬P b h}) m := by
-    refine zorn_le_nonempty₀ _ (fun c hc_sub hc_chain z hz ↦ ?_) b ⟨hb, h_fail⟩
-    obtain ⟨ub, ha_ub, hub_fail, h_le_ub⟩ := h_chain c hc_sub hc_chain ⟨z, hz⟩
-    exact ⟨ub, ⟨ha_ub, hub_fail⟩, h_le_ub⟩
-  obtain ⟨ha_m, hm_fail⟩ := h_max.prop
-  refine hm_fail (h_step m ha_m fun d hd ↦ ?_)
-  by_contra hd_fail
-  exact h_max.not_gt ⟨ha_m.trans hd, hd_fail⟩ hd
-
 /-- Downward induction along cocones for a predicate `P` on `F : α ⥤ Ab`. Suppose every nonempty
 directed subset `c` of `α` has a cocone satisfying `Q c` (`h_colim`), that `P` holding at the
 vertex of such a cocone over `a` implies `P` at some member of `c` (`h_desc`), and that `P` holds
@@ -216,9 +194,10 @@ private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ A
     (h_desc : ∀ {c} (t) (_ : Q c t) (hc : ∀ b : c, a < b), c → ∀ hat : a < t.pt,
       P t.pt (F.map hat.le.hom y) → ∃ b : c, P b (F.map (hc b).le.hom y))
     (h_step : ∀ m u, (∀ b (hb : m < b), P b (F.map hb.le.hom u)) → P m u) : P a y := by
-  refine h_step a y (forall_gt_of_chain_counterexample
-    (P := fun b hab ↦ P b (F.map hab.le.hom y)) ?_ ?_)
+  refine h_step a y (TauCeti.strong_decreasing_induction
+    (P := fun b ↦ ∀ hab : a < b, P b (F.map hab.le.hom y)) ?_ ?_)
   · -- a chain of counterexamples is bounded by the vertex of a colimit cocone
+    simp only [Set.subset_def, Set.mem_ofPred_eq, not_forall, ← exists_and_right]
     intro c hc_sub h_chain ⟨z, hz⟩
     have hc_directed : IsDirectedOrder c := ⟨h_chain.directed⟩
     have hc_nonempty : Nonempty c := ⟨⟨z, hz⟩⟩
@@ -230,9 +209,9 @@ private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ A
     obtain ⟨d, hd⟩ := h_desc t ht hc ⟨z, hz⟩ hat h_pt
     exact (hc_sub d d.property).2 hd
   · -- if `P` holds strictly above `m`, it holds at `m`
-    refine fun m ham hm ↦ h_step m (F.map ham.le.hom y) fun b hb ↦ ?_
+    refine fun m hm ham ↦ h_step m (F.map ham.le.hom y) fun b hb ↦ ?_
     rw [← F.map_comp_apply]
-    exact hm b hb
+    exact hm b hb (ham.trans hb)
 
 /-- Downward induction, injective half. Let `π` be a natural map (`h_nat`) between functors `G`, `K`
 from a partial order `α` to abelian groups, such that every nonempty directed subset has a cocone
