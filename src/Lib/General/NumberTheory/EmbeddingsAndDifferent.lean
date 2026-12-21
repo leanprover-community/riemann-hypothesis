@@ -5,6 +5,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 public import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.RingTheory.Norm.Quadratic
@@ -182,19 +183,6 @@ lemma volÔ_eq : (volÔ E : ℝ) = ((rootDiscr E / 2) ^ Core.numInfPlaces E)⁻�
     simp [abs_discr_eq_rootDiscr_pow, (rootDiscr_pos E).le]
   simp [volÔ, Int.norm_eq_abs, h_places, h_sqrt, div_pow]
 
-/-- For an infinite place `v` of a CM field `E`, the real embedding of the place
-`equivInfinitePlace E v` of `maximalRealSubfield E` maps `a` to `(Φ v (a : E)).re`. -/
-private lemma embedding_of_isReal_equivInfinitePlace_eq {E : Type*} [Field E] [CMType E]
-    (v : InfinitePlace E) (a : maximalRealSubfield E) :
-    embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
-  let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
-  have h_below : equivInfinitePlace E v = .mk φ := by
-    simp [φ, ← comap_mk, mk_Φ]
-  have h_emb : (equivInfinitePlace E v).embedding = φ := by
-    rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
-  change embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (φ a).re
-  rw [← h_emb, ← embedding_of_isReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
-
 open scoped Classical in
 /-- Let `E` be a CM field with a chosen complex embedding `Φ v` at each infinite place `v`. There is
 a measure-preserving real-linear isomorphism from the Minkowski space of the maximal real subfield
@@ -206,19 +194,15 @@ lemma exists_mixedEquiv_maximalRealSubfield {E : Type*} [Field E] [CMType E] :
       ∀ a : maximalRealSubfield E,
         e (mixedEmbedding (maximalRealSubfield E) a) =
           fun v : InfinitePlace E ↦ (Φ v (a : E)).re := by
-  -- The real subfield has no complex place, so its Minkowski space is the space of real functions
-  -- on its real places, and these correspond to the infinite places of `E` by restriction.
-  have h_complex : IsEmpty {w : InfinitePlace (maximalRealSubfield E) // w.IsComplex} :=
-    Fintype.card_eq_zero_iff.1 (nrComplexPlaces_eq_zero _)
-  let σ : InfinitePlace E ≃ {w : InfinitePlace (maximalRealSubfield E) // w.IsReal} :=
-    (equivInfinitePlace E).trans (Equiv.subtypeUnivEquiv isReal).symm
-  refine ⟨.prodUnique ≪≫ₗ .funCongrLeft ℝ ℝ σ, ?_, fun a ↦ funext fun v ↦ ?_⟩
-  · -- dropping the trivial factor and reindexing both preserve the volume
-    have : IsProbabilityMeasure
-        (volume : Measure ({w : InfinitePlace (maximalRealSubfield E) // w.IsComplex} → ℂ)) :=
-      ⟨by simp [volume]⟩
-    exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp measurePreserving_fst
-  · exact embedding_of_isReal_equivInfinitePlace_eq v a
+  obtain ⟨e, he, h_emb⟩ :=
+    NumberField.IsCMField.exists_measurePreserving_mixedSpace_maximalRealSubfield (E := E)
+  refine ⟨e, he, fun a ↦ funext fun v ↦ ?_⟩
+  rw [h_emb]
+  -- The two embeddings at `v` have the same real part, since they differ by at most conjugation.
+  have h_place : InfinitePlace.mk (Φ v) = InfinitePlace.mk v.embedding := by simp
+  rcases mk_eq_iff.mp h_place with h | h
+  · rw [h]
+  · simp [← h, ComplexEmbedding.conjugate_coe_eq]
 
 end New
 
