@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
 public import Lib.Weil.DualPair.Defs
 public import Lib.Weil.Unramified.HeckeGL
@@ -40,7 +41,7 @@ noncomputable section
 
 section ExtendColumns
 
-open Matrix LinearEquiv Submodule
+open Matrix
 
 namespace New
 
@@ -56,15 +57,12 @@ column ι(j) of u is column j of b. -/
 lemma exists_GL_mul_inclMatrix {k : Type*} [Field k] {b : Matrix n r k}
     (h : Function.Injective b.mulVecLin) :
     ∃ u : GL n k, u.val * inclMatrix k ι = b := by
-  -- Both matrices are injective as linear maps, so their ranges are isomorphic. Extend this
-  -- isomorphism to an automorphism `g` of `n → k` and take its matrix.
-  let e : (r → k) ≃ₗ[k] LinearMap.range (inclMatrix k ι).mulVecLin :=
-    ofInjective _ (inclMatrix_mulVecLin_injective ι k)
-  obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (e.symm ≪≫ₗ ofInjective b.mulVecLin h)
-  have h_apply (v : r → k) : g (inclMatrix k ι *ᵥ v) = b *ᵥ v := by
-    simpa [e] using (hg (e v)).symm
-  refine ⟨.mk'' g.toMatrix' (by simp [← coe_det]), ?_⟩
-  simp [ext_iff_mulVec, ← mulVec_mulVec, h_apply]
+  classical
+  -- An injective frame over a field lies in the orbit of the standard coordinate frame.
+  have hb : b ∈ TauCeti.unimodularFrames k n r :=
+    TauCeti.mem_unimodularFrames_iff_injective_mulVecLin.mpr h
+  rw [← TauCeti.orbit_submatrix_one ι.injective] at hb
+  exact hb
 
 end New
 
