@@ -149,7 +149,7 @@ omit [CMType E] in
 reduction modulo every place `w i` is trivial, if and only if it is integral (`stdLevel`) and each
 entry of its matrix minus `1` has valuation less than `1` in the completion at each `w i` (taken by
 `evalAt`). -/
-lemma mem_levelOf_bot [NumberField E] [NumberField.IsCMField E] {I : Type} {w : I → FinPlace E}
+lemma mem_levelOf_bot [NumberField E] [NumberField.IsCMField E] {I : Type*} {w : I → FinPlace E}
     {g : Gf E ι} :
     g ∈ levelOf w ⊥ ↔ g ∈ stdLevel E ι ∧
       ∀ (i : I) (b c : ι), Valued.v (evalAt (w i) ((g.val.val - 1) b c)) < 1 := by
@@ -178,7 +178,7 @@ If a unitary `h` on `X ⊕ Unit` is integral, its last row (index `Sum.inr ()`) 
 `π` (`congruenceGL`) and it is congruent to `1` at every `w i`, then so is its image `Y.inclXFin h`
 in the coordinates of `V.xFin`: it is integral and congruent to `1` at every `w i`. -/
 lemma Grading.inclXFin_mem_levelOf {P : Finset (FinPlace E)} {u : unitary (𝔸f E)}
-    {h : Gf E (X ⊕ Unit)} {I : Type} {w : I → FinPlace E} (hL : Y.SpansLattice a π u)
+    {h : Gf E (X ⊕ Unit)} {I : Type*} {w : I → FinPlace E} (hL : Y.SpansLattice a π u)
     (hπ : IsSplitSquarefree P N π) (h_cong : h.val ∈ congruenceGL (Ô E ∙ π.val) Sum.inr)
     (hw : ∀ i : I, w i ∉ P) (hw_star : ∀ i : I, star (w i) ∉ P) (h_level : h ∈ levelOf w ⊥) :
     Y.inclXFin h ∈ levelOf w ⊥ := by
