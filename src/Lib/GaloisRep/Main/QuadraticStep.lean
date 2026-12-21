@@ -181,16 +181,16 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
 
 section KummerSign
 
-open scoped Classical
-
 variable {E : Type} [Field E] [EmbeddedNumberField E] {b c : Ω} {x : E}
 
+open scoped Classical in
 private lemma sqrtSign_spec (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
     (((if g c = c then 1 else -1 : ℤˣ) : ℤ) : Ω) * c = g c := by
   split_ifs with h
   · simp [h]
   · simp [(g.apply_eq_or_eq_neg_of_sq_eq hc).resolve_left h]
 
+open scoped Classical in
 /-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
 private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
     Gal(Ω/E) →* ℤˣ :=
@@ -227,6 +227,7 @@ private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
   apply map_eq_one_iff signToQZ
   exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
+open scoped Classical in
 /-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
 private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :
     QZChar Gal(Ω/E) :=

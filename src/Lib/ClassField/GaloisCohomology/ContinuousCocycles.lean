@@ -192,8 +192,8 @@ continuous 1-cochains `G → M`.
 
 For a discrete module `A`, this explicit quotient is identified with the cohomology `A.H 2`,
 Mathlib's `continuousCohomology 2`, by `New.DiscreteModule.H2EquivH`. It stays a separate definition
-until the class field theory built on it (`cyclicClass`, `IsLocalArtin`, `localArtin`) moves onto Tau
-Ceti's, which waits on Tau Ceti.
+until the class field theory built on it (`cyclicClass`, `IsLocalArtin`, `localArtin`) moves onto
+Tau Ceti's, which waits on Tau Ceti.
 
 Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
 (Chapter I, §2, inhomogeneous cochains, p. 14)][neukirch-schmidt-wingberg2008]. -/
@@ -385,7 +385,6 @@ Several objects are chosen by `epsilon` from their characteristic property. `New
 section LocalDefs
 
 open NumberField Units
-open scoped Classical
 
 namespace New
 

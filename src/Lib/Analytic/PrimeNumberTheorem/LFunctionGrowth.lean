@@ -28,12 +28,12 @@ Multiplicative Number Theory I, 2007, Lemma 10.15.
 noncomputable section
 
 open Complex Real DirichletCharacter
-open scoped Classical
 
 namespace New
 
 variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
 
+open scoped Classical in
 /-- `𝖿_χ(s)` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. The entire function `entireL χ`
 has the factor `s - 1` in that case; dividing by `s` keeps the size of `L(s, χ)` for large `|s|`. -/
 def regularL (s : ℂ) : ℂ := entireL χ s / if χ = 1 then s else 1
