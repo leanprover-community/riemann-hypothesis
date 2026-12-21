@@ -88,7 +88,7 @@ def find_run(args):
     sha = args.sha
     if not SHA.fullmatch(sha):
         raise ValueError("--sha must be a full commit hash")
-    deadline = time.time() + 60 * args.wait_minutes
+    deadline = time.monotonic() + 60 * args.wait_minutes
     while True:
         candidates = runs(sha)
         if args.run_id:
@@ -107,10 +107,15 @@ def find_run(args):
             print(f"run {run.get('id')} ({run.get('event')}): {reason}", flush=True)
             pending |= run.get("status") != "completed" and run.get("event") in ("push", "workflow_dispatch",
                                                                                  "merge_group")
-        if not pending or time.time() > deadline:
+        # The push build and the publisher start on the same event. The push run can
+        # still be absent from the API, even if an older merge_group run is visible.
+        awaiting_push = not args.run_id and not any(
+            run.get("event") == "push" and run.get("head_branch") == "main" for run in candidates)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not (pending or awaiting_push):
             raise ValueError(f"no successful self-hosted build of {sha} with a cache artifact")
         print("waiting for a build of this commit to finish...", flush=True)
-        time.sleep(30)
+        time.sleep(min(30, remaining))
 
 
 def queue_tested(args):
