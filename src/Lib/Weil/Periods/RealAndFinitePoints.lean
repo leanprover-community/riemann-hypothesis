@@ -65,6 +65,10 @@ def besselProdEquiv : Y.besselReal × Y.besselFin ≃ₜ* Y.besselGroup where
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+/-- The topological group isomorphism `Y.besselProdEquiv` is a measurable embedding. -/
+private lemma measurableEmbedding_besselProdEquiv : MeasurableEmbedding Y.besselProdEquiv :=
+  Y.besselProdEquiv.toHomeomorph.measurableEmbedding
+
 /-- There is a positive scalar `c` such that `Y.besselProdEquiv` is measure preserving from the
 product Haar measure on `R(F_∞) × R(𝔸_fin)` to `c • haar` on `R(𝔸)`. -/
 lemma exists_measurePreserving_besselProdEquiv :
@@ -84,11 +88,9 @@ private lemma isMulRightInvariant_haar_prod_bessel [Fintype X] :
   -- `R(𝔸)` is unimodular and `Y.besselProdEquiv` identifies `haar.prod haar` with `c • haar`.
   obtain ⟨c, -, h_mp⟩ := Y.exists_measurePreserving_besselProdEquiv
   -- Pulling `c • haar` back along the isomorphism gives the product measure.
-  have h_emb : MeasurableEmbedding Y.besselProdEquiv :=
-    Y.besselProdEquiv.toHomeomorph.measurableEmbedding
-  rw [← h_emb.comap_map (haar.prod haar), h_mp.map_eq]
+  rw [← Y.measurableEmbedding_besselProdEquiv.comap_map (haar.prod haar), h_mp.map_eq]
   exact IsMulRightInvariant.comap (c • haar)
-    (f := Y.besselProdEquiv.toMulEquiv.toMonoidHom) h_emb
+    (f := Y.besselProdEquiv.toMulEquiv.toMonoidHom) Y.measurableEmbedding_besselProdEquiv
 
 /-- The group `R(F_∞)` of real points of the Bessel subgroup `R` is unimodular: its left Haar
 measure is right invariant. -/
@@ -118,7 +120,7 @@ private lemma integral_eq_of_besselProdEquiv {c : NNReal} (hc_pos : 0 < c)
     _ = (c⁻¹ : NNReal) * ∫ p : Y.besselReal × Y.besselFin,
           a p.1 * J.indicator 1 p.2 ∂haar.prod haar := by
         rw [← inv_smul_smul₀ hc_pos.ne' (haar : Measure _), integral_smul_nnreal_measure,
-          ← h_mp.integral_comp Y.besselProdEquiv.toHomeomorph.measurableEmbedding]
+          ← h_mp.integral_comp Y.measurableEmbedding_besselProdEquiv]
         simp [h_prod, NNReal.smul_def, Complex.real_smul]
     _ = ((c⁻¹ : NNReal) * haar.real J : ℝ) * ∫ s : Y.besselReal, a s ∂haar := by
         simp [integral_prod_mul, integral_indicator hJ_open.measurableSet, Set.univ_inter,
@@ -146,7 +148,7 @@ private lemma integrable_and_integral_eq_of_besselProdEquiv {c : NNReal}
   have h_int : Integrable (fun p : Y.besselReal × Y.besselFin ↦ a p.1 * J.indicator 1 p.2)
       (haar.prod haar) := by
     simpa only [Function.comp_def, h_prod] using
-      (h_mp.integrable_comp_emb Y.besselProdEquiv.toHomeomorph.measurableEmbedding).2
+      (h_mp.integrable_comp_emb Y.measurableEmbedding_besselProdEquiv).2
         (hf.comp_mul_left τ).smul_measure_nnreal
   obtain ⟨t, ht, h_slice⟩ :=
     exists_mem_of_measure_ne_zero_of_ae hJ_pos (ae_restrict_of_ae h_int.prod_left_ae)
