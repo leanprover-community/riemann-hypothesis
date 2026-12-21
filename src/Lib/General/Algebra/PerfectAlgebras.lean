@@ -4,8 +4,6 @@ import TauCeti.AlgebraicGeometry.Frobenius.Perfect
 import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.Perfect.MonoidAlgebra
 import TauCeti.RingTheory.Perfect.TensorProduct
-import Mathlib.CategoryTheory.Limits.Shapes.Connected
-import Mathlib.RingTheory.PiTensorProduct
 public import Lib.PadicComparison.Descent.TestCategory
 public import Lib.PadicComparison.Descent.TestCovers -- shake: keep (needed public by an exposed definition)
 
